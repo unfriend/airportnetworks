@@ -17,7 +17,7 @@ float gRise(float x, float z) { return 0.045 * sin(1.3 * x + 0.7) * cos(1.1 * z 
 `, rise = (x, z) => .045 * Math.sin(1.3 * x + .7) * Math.cos(1.1 * z - .4) + .026 * Math.sin(2.9 * x - 1.2 * z + 2) + .015 * Math.sin(5.1 * z + 1.7 * x);   // (src/models/grove.mjs has the same)
   const AIRG = `
 uniform vec3 uSkyT, uSkyH, uSkyG, uPoolC; uniform vec4 uMist, uPoolP, uMoon, uFrost;
-vec3 gSky(vec3 d) { float y = d.y, q = max(dot(d, uMoon.xyz), 0.0), g = q * q; g *= g; float g8 = g * g; vec3 hz = uSkyH * (0.10 + uMoon.w * (0.22 * g8 + 0.78 * g8 * g8 * g8)), up = mix(hz, uSkyT * (1.0 + 2.0 * g), 1.0 - exp2(-4.2 * max(y, 0.0))); return y > 0.0 ? up : mix(hz, uSkyG, 1.0 - exp2(5.0 * y)); }
+vec3 gSky(vec3 d) { float y = d.y, q = max(dot(d, uMoon.xyz) - uMist.w, 0.0) / (1.0 - uMist.w), g = q * q; g *= g; float g8 = g * g; vec3 hz = uSkyH * (0.10 + uMoon.w * (0.22 * g8 + 0.78 * g8 * g8 * g8)), up = mix(hz, uSkyT * (1.0 + 2.0 * g), 1.0 - exp2(-4.2 * max(y, 0.0))); return y > 0.0 ? up : mix(hz, uSkyG, 1.0 - exp2(5.0 * y)); }
 // from the eye e to p: what the mist takes (a) and gives (rgb)
 vec4 gAir(vec3 e, vec3 p) {
   vec3 v = p - e; float d = length(v), H = uMist.y, ya = max(e.y, 0.0), yb = max(p.y, 0.0), dy = yb - ya;
@@ -174,23 +174,24 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     const tints = ['#5fb0d0', '#9fd4d8', '#f0e6c8', '#f2bd62', '#e08a4c', '#8a9ee6', '#cf9fe0', '#7fd09a'].map(h => FX.lin(h)), r = K.rng(12); let a = .5;
     for (let i = 0; i < NB; i++) { a = clamp(a + .5 * (r() - .5), 0, .999); const c = tints[Math.floor((r() < .6 ? a : r()) * tints.length)], w = .55 + .45 * r(); e.at.iPos.set([(i + .5) / NB, .5 * (r() - .5), .5 * (r() - .5), .0092 + .0062 * r() * r()], 4 * i); e.at.iCol.set([...c.map(v => 255 * Math.sqrt(v * w)), 60 + 150 * r() * r()], 4 * i); } e.sent(); e.renderOrder = 5; set.group.add(e); }
   // ================================================================ lights: the falling sparks and the climbing ones, the open buds' glow, the lights that run to the pool
-  const NG = 3 * NT + 1, glow = FX.glow(set, NG, { light: 1, fall: 9, uniforms: AIR, head: AIRG, move: 'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * min(r, 0.2) * 0.9;' }), gP = glow.at.iPos, gC = glow.at.iCol; set.group.add(glow);
-  const orb = FX.beads(set, 2 * NT, { rough: .5, coat: .1, glow: 4, minPx: 1.2, split: false, uniforms: AIR, head: AIRG, last: AIRL }), oP = orb.at.iPos, oC = orb.at.iCol; orb.renderOrder = 6; set.group.add(orb);
-  // light that lies on the moss: under each foot while its tree is lit, under the lights that run, and the pool they make. at: place, how wide; col: colour, light
+  const NM = 2 * NT, NG = 3 * NT + NM, glow = FX.glow(set, NG, { light: 1, fall: 9, uniforms: AIR, head: AIRG, move: 'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * min(r, 0.2) * 0.9;' }), gP = glow.at.iPos, gC = glow.at.iCol; set.group.add(glow);
+  const orb = FX.beads(set, 2 * NT + NM, { rough: .5, coat: .1, glow: 4, minPx: 1.2, split: false, uniforms: AIR, head: AIRG, last: AIRL }), oP = orb.at.iPos, oC = orb.at.iCol; orb.renderOrder = 6; set.group.add(orb);
+  // light that lies on the moss: under each foot while its tree is lit, under the lights that run, and the one pool they gather to. at: place, how wide; col: colour, light
   const NL = 2 * NT + 1, lay = { p: new THREE.InstancedBufferAttribute(new Float32Array(4 * NL), 4), c: new THREE.InstancedBufferAttribute(new Uint8Array(4 * NL), 4, true) };
   { const g = new THREE.InstancedBufferGeometry(), P = [], Ix = [], q = 7; for (let j = 0; j <= q; j++) for (let i = 0; i <= q; i++) { P.push(2 * i / q - 1, 0, 2 * j / q - 1); if (i < q && j < q) { const a = j * (q + 1) + i, d = a + q + 1; Ix.push(a, d, a + 1, a + 1, d, d + 1); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(Ix); g.setAttribute('iP', lay.p); g.setAttribute('iC', lay.c); g.instanceCount = NL;
-    const m = FX.add(FX.solid(set, { geo: g, uniforms: Object.assign({ uMoss: { value: MODELS.tex('grove', 'moss', { repeat: true }) } }, AIR), head: 'LAY_V\n' + AIRG + RISE + 'varying vec2 vQ; varying vec4 vL;', move: 'vQ = position.xz; vL = vec4(iC.rgb * iC.rgb, iC.a); p = vec3(iP.x + position.x * iP.w, 0.0, iP.z + position.z * iP.w); p.y = gRise(p.x, p.z) * (1.0 - uAR) + 0.006; if (iC.a < 0.004 || iP.w <= 0.0) on = 0.0;', last: 'vOn = gAir(eye, vP).a; vL.rgb *= vL.a * vOn * uA; gl_Position.xy += 0.0;', fhead: 'uniform sampler2D uMoss;', body: `{
-  float q = dot(vQ, vQ); if (q > 1.0) discard; float e = 1.0 - q; vec3 al = texture2D(uMoss, vP.xz * 0.71).rgb; al *= al; al = mix(al, vec3(al.g), 0.62); if (uAR > 0.5) al = vec3(0.10);
+    const m = FX.add(FX.solid(set, { geo: g, uniforms: Object.assign({ uMoss: { value: MODELS.tex('grove', 'moss', { repeat: true }) } }, AIR), head: 'LAY_V\n' + AIRG + RISE + 'varying vec2 vQ; varying vec4 vL;', move: 'vQ = position.xz * (gl_InstanceID == ' + 2 * NT + ' ? 1.0 : -1.0); vPool = gl_InstanceID == ' + 2 * NT + ' ? 1.0 : 0.0; vL = vec4(iC.rgb * iC.rgb, iC.a); p = vec3(iP.x + position.x * iP.w, 0.0, iP.z + position.z * iP.w); p.y = gRise(p.x, p.z) * (1.0 - uAR) + 0.006; if (iC.a < 0.004 || iP.w <= 0.0) on = 0.0;', last: 'vOn = gAir(eye, vP).a; vL.rgb *= vL.a * vOn * uA; gl_Position.xy += 0.0;', fhead: 'uniform sampler2D uMoss;', body: `{
+  float q = dot(vQ, vQ); if (q > 1.0) discard; float e = 1.0 - q; vec3 pm = vec3(0.0);
+  if (vPool > 0.5) { // the pool: no edge and no ring: brightest where most lights lie, running out between the cushions of the moss along the ways they came
+    float n1 = texture2D(uMoss, vP.xz * 0.19 + 0.31, 3.0).g, n2 = texture2D(uMoss, vP.zx * 0.47, 2.0).g, an = atan(vQ.y, vQ.x), arm = 0.5 + 0.5 * sin(an * 5.0 + 9.0 * n1) * sin(an * 3.0 + 1.3), rr = sqrt(q) * (1.55 - 0.75 * n1 - 0.30 * arm) ; e = exp2(-rr * rr * 5.5) * (0.55 + 1.3 * n2) * smoothstep(1.0, 0.7, q) + 0.9 * exp2(-rr * rr * 26.0) * smoothstep(1.0, 0.7, q); }
+  vec3 al = texture2D(uMoss, vP.xz * 0.71).rgb; al *= al; al = mix(al, vec3(al.g), 0.62); if (uAR > 0.5) al = vec3(0.10);
+  if (vPool > 0.5) { gl_FragColor = vec4(fxFin(vL.rgb * e * (al * 0.85 + 0.020)), 0.0); return; }
   vec3 c = vL.rgb * (e * e * (al * 0.42 * exp2(-q * 3.0) + (al * 1.5 + 0.03) * exp2(-q * 26.0))); gl_FragColor = vec4(fxFin(c), 0.0); return; }` }));
-    m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -40; m.vertexShader = m.vertexShader.replace('LAY_V', 'attribute vec4 iP, iC;'); m.fragmentShader = m.fragmentShader.replace('LAY_V', '');
+    m.polygonOffset = true; m.polygonOffsetFactor = -6; m.polygonOffsetUnits = -40; m.vertexShader = m.vertexShader.replace('LAY_V', 'attribute vec4 iP, iC; varying float vPool;'); m.fragmentShader = m.fragmentShader.replace('LAY_V', 'varying float vPool;');
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 58; set.group.add(e); }
-  // the ways over the ground, from each foot to its place in the pool
-  const seat = Array.from({ length: NT }, (_, i) => { const a = i * 2.399963, q = .40 * Math.sqrt((i + .5) / NT); return [POOL[0] + q * Math.sin(a), POOL[2] + q * Math.cos(a)]; });
-  const run = (t, u) => { const T = I.trees[t], b = [T.x * .45 + (t % 2 ? .4 : -.4) * T.z * .18, T.z * .45 + POOL[2] * .55], s = PLACE[t], v = 1 - u; PC[0] = v * v * T.x + 2 * v * u * b[0] + u * u * seat[s][0]; PC[1] = .03; PC[2] = v * v * T.z + 2 * v * u * b[1] + u * u * seat[s][1]; PC[1] = rise(PC[0], PC[2]) * (1 - FX.u.uAR.value); return PC; };
-  const PLACE = new Uint8Array(NT); let wins = -1;
-  function win(k) { if (k === wins) return; wins = k; const o = Array.from({ length: NT }, (_, i) => i).sort((a, b) => (VOTE[k][a] !== k) - (VOTE[k][b] !== k) || VOTE[k][a] - VOTE[k][b] || a - b); o.forEach((t, i) => { PLACE[t] = i; }); }
-  win(3);
+  // the ways over the ground, from each foot to where its light comes to rest: anywhere in the pool, more of them toward its middle, some on a cushion, some in a hollow
+  const rr = K.rng(41), REST = Array.from({ length: NT }, (_, i) => { const a = 6.2832 * rr(), q = .44 * Math.pow(rr(), .8) * (1 + .35 * Math.sin(3 * a + 1)); return [POOL[0] + 1.25 * q * Math.sin(a), POOL[2] + .9 * q * Math.cos(a), .02 + .07 * rr() * rr(), .6 + .8 * rr(), 6.28 * rr()]; });
+  const run = (i, u) => { const T = I.trees[i], e = REST[i], bx = T.x * .45 + (i % 2 ? .4 : -.4) * T.z * .18, bz = T.z * .45 + POOL[2] * .55, v = 1 - u; PC[0] = v * v * T.x + 2 * v * u * bx + u * u * e[0]; PC[2] = v * v * T.z + 2 * v * u * bz + u * u * e[1]; PC[1] = rise(PC[0], PC[2]) * (1 - FX.u.uAR.value); return PC; };
   const put = (A, i, x, y, z, r) => { A[4 * i] = x; A[4 * i + 1] = y; A[4 * i + 2] = z; A[4 * i + 3] = r; }, tint = (A, i, c, l) => { A[4 * i] = 255 * Math.sqrt(Math.min(1, c[0])); A[4 * i + 1] = 255 * Math.sqrt(Math.min(1, c[1])); A[4 * i + 2] = 255 * Math.sqrt(Math.min(1, c[2])); A[4 * i + 3] = 255 * clamp(l, 0, 1); };
   // ================================================================ the square: a pane of clear glass, the piece of stained page inside it, lit from behind; the vote fills it with the color most trees gave
   const sq = new THREE.Group(); set.group.add(sq);
@@ -200,7 +201,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
   vec2 q = abs(vUv - 0.5) * 2.0; float ed = max(q.x, q.y), px = fwidth(ed) + 1e-4, inn = smoothstep(0.905 + px, 0.905 - px, ed), rim = smoothstep(0.970 - px, 0.985, ed); vec3 Rf = reflect(-V, m.n);
   // the page in it, from the middle outwards: its light, then the color of the vote over it, the drawing still to be read
   vec3 t = texture2D(uMap, (clamp((vUv - 0.5) / 0.905 + 0.5, 0.008, 0.992) + uSq.zw) * 0.5).rgb; t *= t; t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.80); float back = 0.62 + 0.30 * exp2(-dot(q, q) * 1.1), k = uSq.y, lum = dot(t, vec3(0.25, 0.6, 0.15));
-  vec3 page = mix(t * back, uSqC * (0.12 + 1.05 * lum * lum + 0.25 * lum) * (0.75 + 0.6 * exp2(-dot(q, q) * 1.4)), 0.86 * k);
+  float thru = smoothstep(0.05, 0.62, lum); vec3 dyed = (uSqC * (0.030 + 0.78 * thru + 0.66 * thru * thru) + t * (0.10 + 0.08 * thru)) * (0.62 + 0.62 * exp2(-dot(q, q) * 1.5)), page = mix(t * back, dyed, k);
   // the glass round it: what is behind, a little darker, a line of light where the page ends, its ground edge full of light
   vec3 clear = gSky(refract(-V, m.n, 0.75)) * 0.62 + mix(vec3(0.020, 0.042, 0.046), uSqC * 0.16, k); clear += mix(vec3(0.16, 0.24, 0.24), uSqC * 0.8, k) * exp2(-abs(ed - 0.918) * 60.0) * 0.5;
   vec3 gl = mix(vec3(0.42, 0.66, 0.66) * (0.35 + 0.45 * vUv.x + 0.35 * (1.0 - vUv.y)), uSqC * 1.5, k); vec3 c = mix(mix(clear, page, inn), gl, max(rim * 0.55, vEd));
@@ -213,12 +214,13 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
   const legAt = (T, i, u, end) => { const f = T.forks[i], n = f.length + 1, k = Math.min(n - 1, Math.floor(u * n)), q = u * n - k, a = k ? f[k - 1] : 0, b = k < f.length ? f[k] : end; return a + (b - a) * smooth(clamp(q * 1.12, 0, 1)); };
   // your own floor: in a headset the ground lies at your real one, whatever your height
   const down = () => (typeof XR !== 'undefined' && XR.on && GL.world && GL.rig ? clamp(GL.rig.position.y / Math.max(.2, GL.world.scale.y), .8, 2) : EYE);
+  const seated = () => (typeof XR !== 'undefined' && XR.on) || (typeof GL !== 'undefined' && !!GL.seat);   // (GL.seat: the tools' pictures from the headset's seat, src/pages.mjs)
   function update(S, t) {
-    set.group.position.set(0, -down(), BACK);
-    const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind]; win(kind);
+    set.group.position.set(0, -down(), BACK); if (seated()) { AIR.uMist.value.set(.030, .26, .30, 0); AIR.uMoon.value.w = 2.3; } else   // (before the page the lens sees a small piece of the night: the glow is as narrow in it, the mist thinner, the far trees dark)
+       { AIR.uMist.value.set(.020, .24, .15, .68); AIR.uMoon.value.w = 1.6; }
+    const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind];
     // the square: it floats in from high on the left and stays, swaying a very little
     { const q = smooth(come); sq.position.set(SQ[0] - (1 - q) * 1.7, SQ[1] + (1 - q) * 1.0 + .22 * Math.sin(3.1416 * q) * (1 - q) + .012 * Math.sin(t * .8), SQ[2] + (1 - q) * .75); sq.rotation.set(.02 * Math.sin(t * .6) - .05 - (1 - q) * .5, .06 * Math.sin(t * .45) + (1 - q) * 1.1, .012 * Math.sin(t * .7) + (1 - q) * .5); sq.visible = come > .002; uSq.value.set(smooth(clamp(come * 2.5, 0, 1)), smooth(clamp((vote - .73) / .22, 0, 1)), kind % 2, kind >> 1); uSqC.value.fromArray(kindC[kind]); }
-    { const Q = sq.position, k = uSq.value.y; put(gP, 3 * NT, Q.x, Q.y, Q.z - .25, .72); tint(gC, 3 * NT, kindC[kind], .20 * k); }   // (and its light in the mist)
     uStr.value.set(1.0 * smooth(clamp(beads / .62, 0, 1)) + (beads > 0 ? .0001 : 0), 1 - smooth(clamp((climb - .1) / .35, 0, 1)), 0, 0);
     let pool = 0; const pc = AIR.uPoolC.value; pc.set(0, 0, 0);
     for (let i = 0; i < NT; i++) {
@@ -234,13 +236,16 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
       else if (fall >= 1 && u < 1) { onWay(i, k, Math.max(s, .05)); put(gP, i, PC[0], PC[1], PC[2], .085); tint(gC, i, EMBER, .5); put(oP, i, PC[0], PC[1], PC[2], .0075); tint(oC, i, WARM, 1); }
       else { put(gP, i, 0, -9, 0, 0); put(oP, i, 0, -9, 0, 0); }
       // the vote: down inside the glass, then over the ground, then its place in the pool
-      if (vg > 0) { run(i, smooth(vg)); const y = PC[1] + .02; put(oP, NT + i, PC[0], y, PC[2], .0095 * (1 - sett)); tint(oC, NT + i, col, 1); put(gP, 2 * NT + i, PC[0], y + .01, PC[2], lerp(.10, .085, sett)); tint(gC, 2 * NT + i, col, lerp(.8, k === kind ? .20 : .5, sett)); put(lay.p.array, NT + i, PC[0], 0, PC[2], lerp(.34, .42, sett)); tint(lay.c.array, NT + i, col, lerp(1, k === kind ? .075 : .15, sett)); }
+      if (vg > 0) { const e = REST[i], w = smooth(vg); run(i, w); const x = PC[0] + sett * .022 * Math.sin(t * .31 * e[3] + e[4]), z = PC[2] + sett * .022 * Math.cos(t * .27 * e[3] + 2 * e[4]), y = PC[1] + .02 + sett * (e[2] + .010 * Math.sin(t * .5 + e[4])), br = lerp(1, .62 + .22 * Math.sin(t * .7 * e[3] + 3 * e[4]), sett);
+        put(oP, NT + i, x, y, z, lerp(.0095, .0050 + .0022 * e[3], sett)); tint(oC, NT + i, col, br); put(gP, 2 * NT + i, x, y + .008, z, lerp(.10, .042 + .020 * e[3], sett)); tint(gC, 2 * NT + i, col, lerp(.8, .42, sett) * br); put(lay.p.array, NT + i, x, 0, z, .34 * (1 - sett)); tint(lay.c.array, NT + i, col, 1 - sett); }
       else if (vd > 0) { onWay(i, k, Math.max(.03, down)); put(gP, 2 * NT + i, PC[0], PC[1], PC[2], .11); tint(gC, 2 * NT + i, col, .6); put(oP, NT + i, 0, -9, 0, 0); put(lay.p.array, NT + i, 0, -9, 0, 0); }
       else { put(gP, 2 * NT + i, 0, -9, 0, 0); put(oP, NT + i, 0, -9, 0, 0); put(lay.p.array, NT + i, 0, -9, 0, 0); }
       { const warm = fall >= 1 ? .30 + .7 * Math.exp(-s * 2.2) : fall * fall * fall * .6, gone = smooth(clamp((vd - .6) / .4, 0, 1)); put(lay.p.array, i, T.x, 0, T.z, .62); MIXC[0] = lerp(WARM[0], col[0], gone); MIXC[1] = lerp(WARM[1], col[1], gone); MIXC[2] = lerp(WARM[2], col[2], gone); tint(lay.c.array, i, MIXC, warm * (1 - .55 * gone)); }
+      // and small ones keep drifting in after them, each from its tree, each in the color of its vote
+      for (let m = 0; m < 2; m++) { const j = 3 * NT + 2 * i + m, o = 2 * NT + 2 * i + m, ph = (t * (.055 + .02 * LATE[(i + 5 * m) % NT]) + .5 * m + LATE[(3 * i + 11) % NT]) % 1, a = sett * smooth(clamp(ph * 6, 0, 1)) * smooth(clamp((1 - ph) * 5, 0, 1)); if (a > .004) { run(i, .04 + .93 * smooth(ph)); const y = PC[1] + .015 + .05 * Math.sin(3.1416 * ph) * (.4 + LATE[(i + m) % NT]); put(gP, j, PC[0], y, PC[2], .045); tint(gC, j, col, .46 * a); put(oP, o, PC[0], y, PC[2], .0042); tint(oC, o, col, a); } else { put(gP, j, 0, -9, 0, 0); put(oP, o, 0, -9, 0, 0); } }
       pool += sett / NT; pc.x += col[0] * sett / NT; pc.y += col[1] * sett / NT; pc.z += col[2] * sett / NT;
     }
-    AIR.uPoolP.value.w = pool * 1.05; { const m = Math.max(pc.x, pc.y, pc.z, 1e-3); MIXC[0] = pc.x / m; MIXC[1] = pc.y / m; MIXC[2] = pc.z / m; put(lay.p.array, 2 * NT, POOL[0], 0, POOL[2], 1.5); tint(lay.c.array, 2 * NT, MIXC, .62 * pool); } FL.at.needsUpdate = FL.dir.needsUpdate = FL.col.needsUpdate = true; lay.p.needsUpdate = lay.c.needsUpdate = true; glow.sent(); orb.sent();
+    AIR.uPoolP.value.w = pool * 1.05; { const m = Math.max(pc.x, pc.y, pc.z, 1e-3); MIXC[0] = pc.x / m; MIXC[1] = pc.y / m; MIXC[2] = pc.z / m; put(lay.p.array, 2 * NT, POOL[0], 0, POOL[2], pool > 0 ? 1.15 : 0); tint(lay.c.array, 2 * NT, MIXC, pool); } FL.at.needsUpdate = FL.dir.needsUpdate = FL.col.needsUpdate = true; lay.p.needsUpdate = lay.c.needsUpdate = true; glow.sent(); orb.sent();
   }
   return Object.assign(set, {
     mood: { top: '#03070d', low: '#030606', pool: '#1c3d47', size: 2, up: 0 },
@@ -249,7 +254,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     anchors: { center: [0, EYE, -2.1], square: [SQ[0], SQ[1] + .36, SQ[2]], tree: [I.trees[0].x - .1, 1.55, I.trees[0].z], pool: [POOL[0], .30, POOL[2]], numbers: [.95, 2.32, -2.25] },
     labels: [],
     // (seat: where you sit in a headset, between the trunks; one unit is one metre)
-    cam: { default: [-7, -3, 6.1, .15, -.14, -0.1], wide: [-7, -3, 6.1, .15, -.14, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
+    cam: { default: [-7, 5, 5.6, .12, -.10, -0.1], wide: [-7, 5, 5.6, .12, -.10, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
     xr: { unit: 1, seat: 'seat' },
     controls: [],
     explore: () => ({ grove_in: 1, grove_beads: 1, grove_climb: 1, grove_vote: 1 }),
