@@ -3,7 +3,8 @@
 // and throws a hand of shade, every stand a front and a dark back. Troops of daisies are clumps of white in it, the path has its pebbles.
 //   relief(ground) -> at(x, y): the share of light and the colour laid on, for the texel (x, y) of n: [r, g, b] to multiply the ground's own colour with, and how much white
 //   coded(c, m)   the clover's place in a picture of the lawn: there is less red in it than any grass has (sets/park.js, PARK_LAWN reads it back and lays the clover's own picture there)
-import { TAU, D3_SUN, clamp, mix, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
+import { TAU, clamp, mix, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { path, outside, SOLO } from './park-place.mjs';
 import { high, daisyAt, cloverAt } from './park-ground.mjs';
 export const coded = (c, m) => (m > 0 ? [mix(c[0], Math.min(c[0], 0.46 * c[1] - 0.026), m), c[1] * (1 - 0.05 * m), c[2] * (1 + 0.04 * m)] : c);

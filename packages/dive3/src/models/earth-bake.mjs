@@ -96,6 +96,8 @@ const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1
 // the land's colours (bake, below): hue: how red the mean field is (log of red over green), field: how much more one field differs from the next, ripe: from where on it gets no redder than straw; blue over green;
 // how much paler all is, and how much flatter from dark to light; the woods' own red, green and blue
 const LAND = { hue: -.13, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
+// (a town near by: how dark it is painted, how much harder its light and dark, its streets' tint and its tile's)
+const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.20, .99, .74] };
 const CLEAR = [[47.6, 14.2, 3.6, 9.5], [42.6, 13.0, 5.2, 5.0]];
 export function bake(dir, say = () => {}) {
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
@@ -127,7 +129,9 @@ export function bake(dir, say = () => {}) {
     for (let c = 0; c < 3; c++) { const a = blur(C[c].map(v => min(v, .11)), 49), b = blur(Q[c].map(v => min(v, .16)), 49); for (let k = 0; k < far * W; k++) { const f = clamp((a[k] + .002) / (b[k] + .002), .3, 3.5) * Q[c][k]; C[c][k] = mix(C[c][k], f, own[k] * (1 - sea[k])); } } } tick('Sentinel-2');
   // towns are roof and street, a greyish rose, not the ochre of a stubble field: where the lamps of the Black Marble stand and nothing grows
   { const far = rowOf(300e3), T = new Float32Array(far * W); for (let j = 0; j < far; j += 4) for (let i = 0; i < W; i += 4) { const k = j * W + i, l = step(.45, .90, night(S, la[k], lo[k], max(4 * deg[j], .006), v3)); for (let q = j; q < min(far, j + 4); q++) T.fill(l, q * W + i, q * W + i + 4); } const t = blur(T, 4, W, far);
-    for (let k = 0; k < far * W; k++) { const y = lum(C[0][k], C[1][k], C[2][k]), f = .85 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f > 0) { C[0][k] = mix(C[0][k], y * 1.05, f); C[1][k] = mix(C[1][k], y * .985, f); C[2][k] = mix(C[2][k], y * .95, f); } }
+    // (and within some 60 km, where one sees them from near, what is light there is a roof in the evening sun, tile or slate by the quarter, what is dark a street in blue shade: the town's own picture goes on so, city-paint.mjs)
+    const Y = Float32Array.from({ length: far * W }, (_, k) => lum(C[0][k], C[1][k], C[2][k])), Ym = blur(Y, 14, W, far); for (let k = 0; k < far * W; k++) { const y = Y[k], f = .85 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f <= 0) continue; const r = rr[floor(k / W)], g = 1 - step(38e3, 95e3, r), x = clamp(y / (Ym[k] + 1e-4), .4, 1.7), e = r * sin((k % W + .5) * KQ), n = r * cos((k % W + .5) * KQ), clay = .45 + .55 * step(-.35, .35, sin(e / 610 + 2.1 * sin(n / 930)) * sin(n / 540 + 1.7 * sin(e / 1210))), q = step(.80, 1.22, x), y2 = Ym[k] * TOWN.dark * pow(x, TOWN.hard), w = [mix(TOWN.cool[0], mix(1.08, TOWN.warm[0], clay), q), mix(TOWN.cool[1], mix(.985, TOWN.warm[1], clay), q), mix(TOWN.cool[2], mix(.93, TOWN.warm[2], clay), q)];
+      for (let c = 0; c < 3; c++) C[c][k] = mix(C[c][k], mix(y * [1.05, .985, .95][c], y2 * w[c], g), f); }
     // the evening's land is straw, sage and fresh green, its woods a green one can still read: the picture's plains are brick (bare earth on one day in summer) and its woods nearly black. The brown a whole country
     // has is taken off, what one field is redder or greener than the next is made more of; the colour of a thing alone, no light: that is laid on it below and by the shader
     const n = rowOf(440e3) * W, h = new Float32Array(n); for (let k = 0; k < n; k++) h[k] = log((C[0][k] + .002) / (C[1][k] + .002)); const all = blur(h, 40, W, n / W);

@@ -32,9 +32,10 @@ const D3_MOOD = [
   { Z: 5.75, key: ['#ffc88e', 2.9, 285, 8.5, 0], fill: ['#5c7eb2', 1.70], bounce: ['#465054', 0.82], med: '#2f436a', top: '#101a42', haze: .012, exp: .79, ap: .07, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e8a890', .24], thru: ['#ffa86a', 1.4], strip: [60, 25, .55], soft: .11 },
   { Z: 5.4, key: ['#ffcd96', 2.9, 277, 11, 0], fill: ['#5f82b4', 1.70], bounce: ['#4a5450', 0.80], med: '#3c5276', top: '#121d46', haze: .015, exp: .84, ap: .08, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e8a890', .24], thru: ['#ffa466', 1.3], strip: [60, 25, .55], soft: .12 },
   { Z: 4.6, key: ['#ffd09a', 2.8, 270, 15, 0], fill: ['#6d90c0', 1.60], bounce: ['#5a5c48', 0.78], med: '#8fa5ba', top: '#2a4a8a', haze: .02, exp: .92, ap: .15, fh: 0, lamps: 1, sky: ['#98a8e4', .7], rim: ['#f0b090', .24], thru: ['#ffa05c', 1.0], strip: [60, 25, .55], soft: .15 },
-  { Z: 3.6, key: ['#ffd8ac', 2.9, 270, 24, 0], fill: ['#7896c6', 1.38], bounce: ['#686040', 0.70], med: '#b2b8b8', top: '#4a7cba', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#b0c0e8', .7], rim: ['#ffc09a', .22], thru: ['#ffc870', 1.5], strip: [60, 30, .50], soft: .16 },
-  { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#b9bab4', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
-  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#b9bab4', top: '#5c90cc', haze: .007, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
+  { Z: 3.6, key: ['#ffd09a', 2.9, 270, 17, 0], fill: ['#7896c6', 1.38], bounce: ['#686040', 0.70], med: '#bab3aa', top: '#4a7cba', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#b0c0e8', .7], rim: ['#ffc09a', .22], thru: ['#ffc870', 1.5], strip: [60, 30, .50], soft: .16 },
+  { Z: 2.6, key: ['#ffd4a4', 2.95, 270, 22, 0], fill: ['#7c9ad0', 1.18], bounce: ['#6b5f33', 0.61], med: '#c3b8a6', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
+  { Z: .4, key: ['#ffd4a4', 3.0, 270, 23, 0], fill: ['#7c9ad0', 1.18], bounce: ['#655136', 0.62], med: '#c3b7a6', top: '#5c90cc', haze: .0025, exp: .58, ap: .47, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#efc05c', 1.8], strip: [57, 35, .50], soft: .19 },
+  { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#c0b8aa', top: '#5c90cc', haze: .0015, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
   { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#aea7a0', top: '#7f9cc6', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
   // (the belly lies in the sun: the lawn's sky stands over it until its skin is the horizon, and goes dark while you sink into the opening)
   { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#a69c94', top: '#7f91b0', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
@@ -116,7 +117,7 @@ const D3 = (() => {
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   // the evening's own sky, from above the river down to the skin: [Z, how much of the sun's cream lies round it and low, linear, how much cloud]. A row apart from the mood's,
   // for nothing else is lit by it. (The picture of the clouds is the park's: sets/park.js gives it; without it there are none)
-  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .15, .085, .038, 0], [3.6, .30, .175, .075, .75], [2.6, .42, .245, .10, 1], [-1.2, .42, .245, .10, 1], [-1.75, 0, 0, 0, 0]];
+  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.3, .46, .250, .080, 0], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.75, 0, 0, 0, 0]];
   // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
   const LOW = [-.035, -.015, -.055];
   function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.55) / .35); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
@@ -220,7 +221,7 @@ vec3 d3Look(vec3 D) {
 }
 vec3 d3Far(vec3 e) {   // (and outdoors the evening: the sun's cream round it and low down, and the lawn's own haze under the level)
   vec3 D = normalize(e); float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
-  return d3Look(D) + uEve.rgb * (k * k * k * k * k * k * (0.10 + 0.90 * h * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
+  return d3Look(D) + uEve.rgb * (k * k * k * k * (0.04 + 0.96 * h * h * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
 }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
