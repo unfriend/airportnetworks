@@ -1,21 +1,155 @@
-// Inside the ripe follicle (sets/room.js), a stand-in: the round hall's inner faces with their cobble of cells and the red vessels behind it, the hill, the egg in its
-// clear shell (both far larger than life: a real egg would be a grain in here), one cell of its cloud, one frond of the fringe outside.
-// Units: the hall is 1.1 across half (1 centimeter in life).
-//   node packages/ovary3d/src/models/room.mjs      (a few seconds)
-import { F, write, finish } from './lib.mjs';
-const L = F.lin, N = F.noise3(9), N2 = F.noise3(4), TAU = F.TAU, mixc = (a, b, t) => F.mix3(a, b, F.clamp(t)), R = F.rng(5);
-export const HALL = 1.1, HILL = F.norm([.10, -.52, -.84]), TEAR = F.norm([.46, .46, -.76]), EGG = F.mul(HILL, .80), EGGR = .15;
-const at = d => { const h = Math.acos(F.clamp(F.dot(d, HILL), -1, 1)); return F.mul(d, HALL * (1 + .020 * F.fbm(N, ...F.mul(d, 2.6), 3)) - .20 * Math.exp(-((h / .24) ** 2))); };
-const wall = F.grid(150, 84, (i, j) => { const a = i / 150 * TAU, t = Math.PI * j / 84; return at([Math.sin(t) * Math.cos(a), -Math.cos(t), Math.sin(t) * Math.sin(a)]); }, { wrap: true, want: (p, n) => -F.dot(p, n) });
-// (the vessels: a net of ridges in the noise; the cobble is the material's grain)
-F.paint(wall, p => { const d = F.norm(p), f = F.fbm(N, ...F.mul(d, 5), 3), v = Math.abs(F.fbm(N2, d[0] * 4 + .5 * f, d[1] * 4, d[2] * 4, 3)), w = Math.abs(F.fbm(N2, d[0] * 9, d[1] * 9 + f, d[2] * 9, 2)), h = Math.acos(F.clamp(F.dot(d, HILL), -1, 1));
-  let c = mixc(L('#e9b27c'), L('#cf8157'), .5 + 1.1 * f); c = mixc(c, L('#a32a25'), .75 * (1 - F.smooth(.01, .06, v)) + .4 * (1 - F.smooth(.0, .05, w))); return { col: mixc(L('#f3cf98'), c, F.smooth(.16, .42, h)), rough: .42 }; });
-finish(wall, { reach: .5, rays: 20 });
-const ball = (r, rows, sides) => F.lathe(Array.from({ length: rows + 1 }, (_, i) => { const a = Math.PI * (1 - i / rows); return [i % rows ? r * Math.sin(a) : 0, r * Math.cos(a)]; }), sides);
-const egg = ball(1, 26, 40); F.paint(egg, p => ({ col: mixc(L('#d8b684'), L('#f2dcae'), .5 + F.fbm(N, ...F.mul(p, 4), 3)), rough: .4 })); finish(egg, { reach: .3, rays: 16, thick: .5 });
-const cell = ball(1, 8, 12); F.paint(cell, () => ({ col: L('#efb988'), rough: .45 })); finish(cell, { reach: .3, rays: 12, thick: .4 });
-const frond = F.sheet((u, v) => { const w = .13 * (1 + .7 * Math.sin(v * 2.6)); return [(u - .5) * 2 * w + .03 * Math.sin(v * 9), v, .10 * Math.sin(v * 3) + .035 * Math.sin(u * 6 + v * 14) * v]; }, { nu: 8, nv: 18, thick: .03 }); F.paint(frond, p => ({ col: mixc(L('#f0a7a0'), L('#c9525a'), .5 + F.fbm(N, ...F.mul(p, 7), 3)), rough: .36 })); finish(frond, { reach: .3, rays: 16, thick: .1 });
-// the cloud round the egg: [direction and how far out, size, chance]
-const cloud = []; for (let i = 0; i < 260; i++) { const y = 1 - 2 * (i + .5) / 260, a = i * F.GOLDEN, s = Math.sqrt(1 - y * y), r = 1.15 + .95 * R() * R(); cloud.push(s * Math.cos(a) * r, y * r, s * Math.sin(a) * r, .13 + .06 * R(), R()); }
-const motes = []; while (motes.length < 5 * 220) { const p = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1], l = Math.hypot(...p); if (l > .92 || l < .45 || p[2] > .55) continue; motes.push(...p, .004 + .006 * R(), R()); }
-write('room', { meshes: { wall, egg, cell, frond }, arrays: { cloud: new Float32Array(cloud), motes: new Float32Array(motes) }, meta: { HALL, HILL, TEAR, EGG, EGGR } });
+// The hall inside a ripe follicle (data/room.bin): its folded wall, the hill the egg stands on, the piece of roof that thins and tears
+// open, the cells, and the picture of the cobble. Metres, as you stand in it: your head is the origin, x right, y up, -z ahead. In life the
+// follicle is 2 cm across; here about 7 m, so everything is some 350 times as big, but the egg a little more (it would be 4 cm with its shell; it is 11)
+// and the wall's cells more still (they would be 3 mm; they are 3 cm).
+// What it follows (refs/life.md): a wall of several rows of small round cells without vessels of their own, a dense net of capillaries
+// right behind them; the egg in its cloud on a hill at one side; the roof thins, its vessels drawn aside; a slit, not a burst.
+// Usage: node packages/<key>/src/models/room.mjs [--no-tile]
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { F, write } from './lib.mjs';
+const { sub, add, mul, mad, dot, cross, norm, len, clamp, smooth, mix } = F, N = F.noise3(5), N2 = F.noise3(23), N3 = F.noise3(71), R = F.rng(17);
+const dirOf = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };   // (az to the right, el up, from straight ahead)
+export const C = [0, .22, -.30], AX = [3.45, 3.05, 3.35], EGG = [.06, -.30, -1.92], POLE = dirOf(4, 14), LGLOW = norm(sub(mul(dirOf(-27, 27), 3.4), EGG));
+const u0 = dirOf(13, 37);                                    // the opening, seen from the middle of the hall
+// ------------------------------------------------------------------- the wall as a height over every direction --
+const thinOf = u => { const c = dot(u, u0); return smooth(.80, .985, c); };
+const E1 = norm(cross([0, 1, 0], u0)), E2 = cross(u0, E1);
+function folds(u) {   // how far the wall stands into the hall there: long soft pillows that run together at the roof, as a vault's ribs, no two alike
+  const c = dot(u, u0), th = Math.acos(clamp(c, -1, 1)), ph = Math.atan2(dot(u, E2), dot(u, E1)), q = mul(u, 3.3);
+  const s = 9 * ph / (2 * Math.PI) + .85 * N(u[0] * 1.5 + 2, u[1] * 1.5, u[2] * 1.5) + .34 * N2(u[0] * 3.4, u[1] * 3.4, u[2] * 3.4) + .10 * N3(u[0] * 8, u[1] * 8, u[2] * 8), up = smooth(.42, 1.15, th) * smooth(3.0, 2.5, th);
+  const a = .55 + .75 * N(u[0] * 1.9 + 11, u[1] * 1.9, u[2] * 1.9), lobe = Math.pow(Math.abs(Math.sin(Math.PI * s)), .72), s2 = s * 2.1 + .6 * N3(u[0] * 2.6 + 5, u[1] * 2.6, u[2] * 2.6), l2 = Math.pow(Math.abs(Math.sin(Math.PI * s2)), .8);
+  const big = F.fbm(N, q[0] * .36 + 5, q[1] * .36, q[2] * .36, 2);
+  return up * (.44 * clamp(a, .15, 1.1) * lobe + .085 * l2 * smooth(.1, .6, N2(u[0] * 2.2, u[1] * 2.2 + 8, u[2] * 2.2))) + .16 * big * (.35 + .65 * up) + .012 * N2(q[0] * 5, q[1] * 5, q[2] * 5);
+}
+const clump = (() => { const G0 = 9, H = new Map(), at = (i, j, k) => { const q = i + ',' + j + ',' + k; let v = H.get(q); if (!v) { const r = F.rng((i * 73856093 ^ j * 19349663 ^ k * 83492791) >>> 0 || 1); r(); v = [i + r(), j + r(), k + r(), .45 + .55 * r()]; H.set(q, v); } return v; };
+  return u => { const w = [N3(u[0] * 5, u[1] * 5, u[2] * 5), N3(u[1] * 5 + 3, u[2] * 5, u[0] * 5), N3(u[2] * 5 + 6, u[0] * 5, u[1] * 5)], p = [u[0] * G0 + .5 * w[0], u[1] * G0 + .5 * w[1], u[2] * G0 + .5 * w[2]], c = p.map(Math.floor); let s = 0, m = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) { const q = at(c[0] + a, c[1] + b, c[2] + e), d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), h = q[3] * Math.max(0, 1 - d * d / 1.1), t = Math.exp(9 * h); s += h * t; m += t; } return s / m; }; })();
+const rad = u => { const e = 1 / Math.hypot(u[0] / AX[0], u[1] / AX[1], u[2] / AX[2]); return e - folds(u) - (.022 + .040 * smooth(-.1, .5, N(u[0] * 2.1 + 4, u[1] * 2.1, u[2] * 2.1))) * (1 - .75 * smooth(.80, .95, dot(u, u0))) * clump(u); };
+const hall = F.custom((x, y, z) => { const d = [x - C[0], y - C[1], z - C[2]], l = Math.hypot(...d) || 1e-6; return (l - rad([d[0] / l, d[1] / l, d[2] / l])) * .72; }, C, 4.2, 'hall', 1.3);
+// the hill: broad where it leaves the wall, a waist, and a crown the egg's cloud sits in
+const foot = add(C, mul(dirOf(7, -36), 3.45)), waist = [.15, -1.02, -2.28], crown = [.07, -.66, -2.02];
+const hill = F.union(.42, F.roundCone(foot, waist, 1.45, .46), F.roundCone(waist, crown, .38, .20), F.sphere(add(waist, [-.34, -.52, .10]), .30), F.sphere(add(waist, [.42, -.46, .06]), .26));
+const lump = (x, y, z) => .030 * N2(x * 4.2, y * 4.2, z * 4.2) + .012 * N3(x * 11, y * 11, z * 11);
+const field = F.diff(.62, hall, F.displace(hill, lump, .045)), f = F.compile(field);
+console.time('wall'); let wall = F.flipped(F.surface(field, { cell: .046, lip: 4.6 })); console.timeEnd('wall'); console.log(F.tris(wall), 'triangles');
+// ------------------------------------------------------------------- the roof: a ring whose inner edge is a closed, crooked slit --
+const T = add(C, mul(u0, rad(u0))), RT = rad(u0), X1 = norm(cross([0, 1, 0], mul(u0, -1))), Y1 = norm(cross(mul(u0, -1), X1)), RP = 1.42, NA = 168, NR = 26;
+const onWall = (x, y) => { const d = norm(add(mul(u0, RT), add(mul(X1, x), mul(Y1, y)))); let a = RT * .8, b = RT * 1.3; for (let i = 0; i < 26; i++) { const m = (a + b) / 2, p = mad(C, d, m); if (f(p[0], p[1], p[2]) < 0) a = m; else b = m; } return mad(C, d, (a + b) / 2); };
+// the slit's line, walked round once (right end, over the top, up the branch and back, left end, back below)
+const jag = (P, n, amp, s) => { const o = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n, q = F.mix3([...P[i], 0], [...P[i + 1], 0], t), e = Math.sin(Math.PI * t), d = norm(sub([...P[i + 1], 0], [...P[i], 0])), w = amp * e * (N(q[0] * 7 + s, q[1] * 7, 1) + .6 * N2(q[0] * 17 + s, q[1] * 17, 2)); o.push([q[0] - d[1] * w, q[1] + d[0] * w]); } o.push(P[P.length - 1]); return o; };
+const EA = [.80, .30], J = [-.10, .02], EB = [-.78, -.06], EC = [-.30, .30], sA = jag([EA, [.36, .10], J], 12, .07, 21), sB = jag([J, [-.44, -.06], EB], 12, .07, 25), sC = jag([J, [-.17, .17], EC], 10, .06, 29);
+const walk = [...sA, ...sC.slice(1), ...sC.slice(0, -1).reverse(), ...sB.slice(1), ...sB.slice(0, -1).reverse(), ...sA.slice(1, -1).reverse()], end = [Math.atan2(EA[1], EA[0]), Math.atan2(EC[1], EC[0]), Math.atan2(EB[1], EB[0]) + 2 * Math.PI];
+const iC = sA.length - 1 + sC.length - 1, iB = iC + sC.length - 1 + sB.length - 1, L = [0]; for (let i = 1; i <= walk.length; i++) { const a = walk[i - 1], b = walk[i % walk.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+const angAt = [0, iC, iB, walk.length].map(i => L[i]), ang = [end[0], end[1], end[2], end[0] + 2 * Math.PI];
+const at = s => { let i = 0; while (i < walk.length - 1 && L[i + 1] < s) i++; const t = (s - L[i]) / Math.max(1e-9, L[i + 1] - L[i]), a = walk[i], b = walk[(i + 1) % walk.length]; let k = 0; while (k < 2 && s > angAt[k + 1]) k++; const e = (s - angAt[k]) / (angAt[k + 1] - angAt[k]); return { p: [mix(a[0], b[0], t), mix(a[1], b[1], t)], th: mix(ang[k], ang[k + 1], e) }; };
+const per = L[walk.length], rim = Array.from({ length: NA }, (_, i) => at(per * i / NA)), closed = [], open = [], order = [], tz = [];
+const mid = [.02, .13];
+for (let j = 0; j <= NR; j++) for (let i = 0; i < NA; i++) {
+  const { p, th } = rim[i], t = Math.pow(j / NR, 1.45), o = [RP * Math.cos(th), RP * Math.sin(th)], q = [mix(p[0], o[0], t), mix(p[1], o[1], t)]; closed.push(onWall(q[0], q[1]));
+  // open: an uneven round, its edge rolled outward
+  const c = Math.cos(th), s = Math.sin(th), e3 = Math.max(0, Math.cos(1.5 * (th - end[0]))) ** 2, rO = .60 * (1 + .10 * Math.cos(2 * (th - .28)) + .07 * Math.cos(3 * (th - end[1])) + .085 * N(c * 1.7, s * 1.7, 3) + .055 * N2(c * 5, s * 5, 3) + .03 * N3(c * 13, s * 13, 3)), rr = .062 * (1 + .55 * N3(c * 2.6, s * 2.6, 8) + .3 * N(c * 7, s * 7, 8));
+  const roll = .20, B = [mid[0] + rO * c, mid[1] + rO * s], turn = 3.9 * (1 + .30 * N2(c * 3.1, s * 3.1, 6)); let x, y, up = 0;
+  if (t < roll) { const psi = turn * (1 - t / roll), h = rr * (1.2 - .35 * (1 - t / roll)); x = B[0] - c * h * Math.sin(psi); y = B[1] - s * h * Math.sin(psi); up = h * (1 - Math.cos(psi)); } else { const k = (t - roll) / (1 - roll), g = k * (.55 + .45 * k); x = mix(B[0], o[0], g); y = mix(B[1], o[1], g); }
+  const r = Math.hypot(x - mid[0], y - mid[1]), neck = .30 * Math.pow(1 - smooth(rO * .8, RP, r), 1.5), P = onWall(x, y), n = norm(add(u0, mul(add(mul(X1, x), mul(Y1, y)), .22))); open.push(mad(P, n, up + neck));
+  // when it goes: from the middle along the slit to its ends
+  const k = Math.min(1, Math.hypot(p[0] - .02, p[1] - .02) / .80); order.push(clamp(.62 * k + .07 * N2(c * 4, s * 4, 1) + .05)); tz.push(1 - t);
+}
+const tri = []; for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + (i + 1) % NA, c = a + NA, d = b + NA; tri.push(a, b, c, b, d, c); }
+let roof = F.mesh(closed.flat(), tri); { const n = F.at(roof.nrm, NA * 20); if (dot(n, u0) > 0) roof = F.flipped(roof); } roof.patched = true;
+const roofOpen = F.mesh(open.flat(), Array.from(roof.idx));
+// (along the closed slit both lips take the wall's own normal, so nothing shows before it opens)
+for (let i = 0; i < closed.length; i++) { const p = closed[i], g = F.gradient(f, p, .02); F.put ? F.put(roof.nrm, i, mul(norm(g), -1)) : 0; }
+// the wall without that piece: its open edge sewn to the ring's outside
+{
+  const inside = v => { const p = F.at(wall.pos, v), d = norm(sub(p, C)), c = dot(d, u0); if (c < .5) return false; const x = RT / c * dot(d, X1), y = RT / c * dot(d, Y1); return Math.hypot(x, y) < RP + .05; }, keep = []; for (let q = 0; q < wall.idx.length; q += 3) if (!(inside(wall.idx[q]) || inside(wall.idx[q + 1]) || inside(wall.idx[q + 2]))) keep.push(wall.idx[q], wall.idx[q + 1], wall.idx[q + 2]);
+  wall = F.picked(wall, Uint32Array.from(keep)); wall = F.decimate(wall, 72000, p => (len(sub(p, EGG)) < 1.6 ? 1.6 : 1)); console.log('thinned', F.tris(wall));
+  const n0 = F.count(wall), ring = Array.from({ length: NA }, (_, i) => closed[NR * NA + i]), pos = [...wall.pos, ...ring.flat()], W = F.mesh(pos, Array.from(wall.idx)); const rims = F.rims(wall).sort((a, b) => b.length - a.length); console.log('open edges', rims.map(r => r.length).join(' '));
+  for (let i = 0; i < n0; i++) for (let k = 0; k < 3; k++) W.nrm[3 * i + k] = wall.nrm[3 * i + k]; for (let i = 0; i < NA; i++) { const g = mul(norm(F.gradient(f, ring[i], .02)), -1); for (let k = 0; k < 3; k++) W.nrm[3 * (n0 + i) + k] = g[k]; }
+  wall = F.sew(W, rims[0], Array.from({ length: NA }, (_, i) => n0 + i));
+}
+// ------------------------------------------------------------------- shade and color --
+const bv = F.bvh([wall, roof]); console.time('light');
+for (const m of [wall, roof]) F.light(m, { bvh: bv, reach: .85, rays: 96, even: 1 }); console.timeEnd('light');
+const COL = ['#d3a37c', '#bd7f5f', '#e6c19c', '#8f4034'].map(F.lin);
+const paint = m => F.paint(m, (p, n, i) => {
+  const d = sub(p, C), l = len(d), u = mul(d, 1 / l), fo = Math.max(0, folds(u)), hl = smooth(.35, .75, rad(u) - l), a = F.fbm(N, p[0] * .7, p[1] * .7, p[2] * .7, 3), b = N2(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3);
+  let c = F.mix3(COL[0], COL[1], clamp(.45 + .9 * a)); c = F.mix3(c, COL[2], clamp(.25 + .6 * b) * .5); c = F.mix3(c, COL[3], .65 * smooth(.55, .15, m.ao[i])); c = F.mix3(c, COL[2], .5 * hl);
+  return { col: c, rough: .42 + .10 * b };
+});
+paint(wall); paint(roof);
+// how much light comes through from outside: more towards the ovary's skin, less through folds and through the hill
+const THIN = [[-118, 8, .46, .80], [165, 24, .40, .72], [78, -30, .42, .85], [-62, -26, .36, .7], [-150, -36, .40, .62], [118, 40, .34, .66], [-58, 40, .30, .60], [40, -50, .30, .5]].map(([a, e, r, k]) => [dirOf(a, e), r, k]);
+const BACK = norm(sub(mul(dirOf(-27, 27), 3.5), C)), glowAt = p => { const d = sub(p, C), l = len(d), u = mul(d, 1 / l), a = Math.acos(clamp(dot(u, BACK), -1, 1)), fo = Math.max(0, folds(u)), hl = clamp((rad(u) - l) / .9), pat = F.fbm(N3, u[0] * 1.35 + 2, u[1] * 1.35, u[2] * 1.35, 3), p2 = THIN.reduce((v, [c, r, e]) => { const w = .34 * F.fbm(N, u[0] * 2.6 + r * 9, u[1] * 2.6, u[2] * 2.6, 3), q = Math.acos(clamp(dot(u, c), -1, 1)) / r + w * 1.6, k = 1 / (1 + Math.pow(Math.max(0, q), 3) * 1.6); return Math.max(v, e * k); }, 0); return clamp((.085 + .70 * Math.exp(-a * a / .26) * (.75 + .9 * pat) + .10 * Math.exp(-a * a / 1.4) + .62 * p2 * p2) * Math.exp(-2.2 * Math.max(0, fo - .05)) * Math.exp(-1.3 * hl) + .80 * smooth(.05, .45, hl) * Math.exp(-3.0 * Math.max(0, len(sub(p, EGG)) - .34)), 0, 1); };
+const glow = m => { const n = F.count(m); m.thick = new Float32Array(n); for (let i = 0; i < n; i++) m.sun[i] = Math.sqrt(glowAt(F.at(m.pos, i))); };
+const glow0 = m => { const n = F.count(m); m.thick = new Float32Array(n); for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), d = sub(p, C), l = len(d), u = mul(d, 1 / l), k = dot(u, LGLOW), fo = Math.max(0, folds(u)), hl = clamp((rad(u) - l) / .9), pat = F.fbm(N3, u[0] * 1.6, u[1] * 1.6, u[2] * 1.6, 3); m.sun[i] = clamp((.16 + .66 * smooth(-.75, .95, k)) * Math.exp(-3.6 * fo) * Math.exp(-3.2 * hl) * (1 + .75 * pat), 0, 1); m.thick[i] = 0; } };
+glow(wall); glow(roof);
+{ const B0 = mad(C, BACK, 3.0), [b1, b2] = F.onb(BACK), pts = F.poisson ? null : null, S1 = Array.from({ length: 24 }, (_, i) => { const r = .95 * Math.sqrt((i + .5) / 24), a = i * 2.39996; return add(B0, add(mul(b1, r * Math.cos(a)), mul(b2, r * Math.sin(a)))); });
+  for (const m of [wall, roof]) { const n = F.count(m), v = new Float32Array(n); for (let i = 0; i < n; i++) { const o = mad(F.at(m.pos, i), F.at(m.nrm, i), .03); let k = 0; for (const q of S1) { const d = sub(q, o), l = len(d); if (!bv.hit(o, mul(d, 1 / l), l - .05)) k++; } v[i] = k / S1.length; } F.smoothed(m, [v], 2); m.thick = Float32Array.from(v, x => 1.0 * x); m.thickMax = 1; } }
+// a byte or two a point: x: over the wrap of the belt's picture, y: how much it belongs to the piece that thins, z: hill, w: free
+const extra = m => { const n = F.count(m), o = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), d = sub(p, C), l = len(d), u = mul(d, 1 / l), c = dot(u, u0), x = RT / c * dot(u, X1) - mid[0], y = RT / c * dot(u, Y1) - mid[1], r = c > .2 ? Math.hypot(x, y) : 9; { const e = .28, X = x * Math.cos(e) + y * Math.sin(e), Y = y * Math.cos(e) - x * Math.sin(e), a = Math.atan2(Y, X), q = Math.hypot(X / 1.22, Y / .92) * (1 + .30 * N(x * 1.1, y * 1.1, 4) + .07 * N2(x * 3, y * 3, 4)) + .05 * N3(Math.cos(a) * 2.4, Math.sin(a) * 2.4, r * .5) * smooth(.2, .8, r), v = clamp(1 - q / 1.42); o[4 * i + 1] = Math.round(255 * (c > .2 ? v * v * (3 - 2 * v) : 0)); } o[4 * i + 2] = Math.round(255 * smooth(.05, .5, rad(u) - l)); } return o; };
+// the belt's picture runs once round the pole and has to close: the triangles over its joint get points of their own
+const Q1 = norm(cross([0, 1, 0], POLE)), Q2 = cross(POLE, Q1), phi = p => { const d = sub(p, C); return Math.atan2(dot(d, Q2), dot(d, Q1)); };
+{ const n = F.count(wall), twin = new Map(), add1 = []; const T0 = wall.idx; for (let q = 0; q < T0.length; q += 3) { const a = [0, 1, 2].map(k => phi(F.at(wall.pos, T0[q + k]))); if (Math.max(...a) - Math.min(...a) > Math.PI) for (let k = 0; k < 3; k++) if (a[k] < 0) { const v = T0[q + k]; if (!twin.has(v)) { twin.set(v, n + add1.length); add1.push(v); } T0[q + k] = twin.get(v); } }
+  const o = {}; for (const k in wall) if (ArrayBuffer.isView(wall[k]) && k !== 'idx') { const w = wall[k].length / n, a = new wall[k].constructor(wall[k].length + w * add1.length); a.set(wall[k]); add1.forEach((v, i) => { for (let q = 0; q < w; q++) a[wall[k].length + w * i + q] = wall[k][w * v + q]; }); o[k] = a; } wall = { ...wall, ...o, idx: T0 }; wall.patched = true; wall.twins = n; console.log('over the joint', add1.length); }
+const wx = extra(wall); for (let i = wall.twins; i < F.count(wall); i++) wx[4 * i] = 255; const rx = extra(roof);
+// (any of the roof's triangles over the joint? the pole points ahead, the joint lies behind)
+// ------------------------------------------------------------------- the cells that stand free --
+const put = [], cell = (p, a, b, ax, sun, op, fo, c) => put.push({ p, a, b, ax, sun, op, fo, c }), unit = () => { const z = 2 * R() - 1, a = 6.2832 * R(), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
+const grid = new Map(), G = .06, near = (p, a) => { const [i, j, k] = p.map(x => Math.floor(x / G)); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const q of grid.get(`${i + x},${j + y},${k + z}`) || []) if (len(sub(q.p, p)) < (q.a + a) * .80) return true; return false; }, keepAt = (p, a) => { const k = p.map(x => Math.floor(x / G)).join(','), l = grid.get(k); if (l) l.push({ p, a }); else grid.set(k, [{ p, a }]); };
+const CC = [F.lin('#f2cba6'), F.lin('#edba98'), F.lin('#f4d8b6'), F.lin('#e3a486')], pickC = () => mul(F.mix3(CC[Math.floor(4 * R())], CC[Math.floor(4 * R())], R()), .84 + .28 * R());
+// the egg's own crown and cloud: corona standing on the shell (the shell's outside is .055 m), then loosening
+const ES = .125, SH = .70 * ES, open2 = u => smooth(.98, 1.38, Math.acos(clamp(dot(u, norm(sub([0, .12, 0], EGG))), -1, 1)) + .20 * N(u[0] * 3, u[1] * 3, u[2] * 3));
+let nc = 0; const cloud = (n, r0, r1, a0, a1, b, gapless, share) => { let k = 0; for (let t = 0; t < 40000 && k < n; t++) { const u = unit(), r = r0 + (r1 - r0) * Math.pow(R(), 1.3), p = mad(EGG, u, r), a = a0 + (a1 - a0) * R(); if (R() > share(u, r) || (!gapless && near(p, a))) continue; keepAt(p, a); const w = unit(); cell(p, a, a * (1 + (b - 1) * R()), norm(mad(u, w, r < .10 ? .2 : .8)), 0, 0, 1, pickC()); k++; } nc += k; return k; };
+const n1 = cloud(760, SH + .009, SH + .018, .0072, .0096, 2.2, false, u => open2(u)), n2 = cloud(900, SH + .024, SH + .064, .0074, .0104, 1.8, false, u => open2(u)), n3 = cloud(1300, .150, .360, .0074, .0118, 1.5, false, (u, r) => smooth(.70, 1.20, Math.acos(clamp(dot(u, norm(sub([0, .12, 0], EGG))), -1, 1)) + .22 * N(u[0] * 3, u[1] * 3, u[2] * 3 + 4)) * (.25 + .75 * smooth(-.35, .25, N2(u[0] * 2.2 + r * 5, u[1] * 2.2, u[2] * 2.2))) * Math.exp(-3.2 * (r - .15) / .21) * (r < .22 ? mix(open2(u), 1, .15) : .5 + .5 * open2(u)));
+// the hill's skin: true cells, close, thinning out down the slope into the painted cobble
+let nh = 0; { const bias = p => { const d = len(sub(p, EGG)); return d < 2.2 ? Math.exp(-Math.max(0, d - .42) * 5.0) * smooth(.02, .30, rad(norm(sub(p, C))) - len(sub(p, C))) : 0; }, list = F.onMesh(wall, 34000, (p, n) => bias(p), R); for (const q of list) { const p0 = q.p || q.pos || q, n = q.n || q.nrm; if (nh >= 3600) break; const d = len(sub(p0, EGG)), a = mix(.0115, .0185, smooth(.3, 1.0, d)) * (.8 + .4 * R()), p = mad(p0, n, a * mix(.15 + .75 * R(), -.10 + .3 * R(), smooth(.45, 1.15, d))); if (d < .22 || d > .40 + .30 * R() || near(p, a * .52)) continue; keepAt(p, a); cell(p, a, a * (1 + .5 * R()), norm(add(mul(n, .5), unit())), 0, 0, smooth(.60, .24, d) * .45 * R(), (c => { const t = 2.3 * smooth(.30, .80, d) * (.7 + .6 * R()); return [c[0] * Math.exp(-.10 * t), c[1] * Math.exp(-.62 * t), c[2] * Math.exp(-1.05 * t)]; })(pickC())); put[put.length - 1].hill = 1; nh++; } }
+// strings from the hill to the cloud and through it: they will trail behind the egg
+const TO = norm(mul(EGG, -1)), face = p => { const v = sub(p, EGG), z = dot(v, TO); return z > -.02 && len(sub(v, mul(TO, z))) < .108; }, silk = []; let ns = 0; for (let s = 0; s < 46; s++) { const a0 = 6.28 * R(), from = add(crown, [.17 * Math.cos(a0) * (.5 + .5 * R()), -.06 + .10 * R(), .17 * Math.sin(a0) * (.5 + .5 * R())]), to = mad(EGG, unit(), .17), m = 14, bend = mul(unit(), .05), line = []; const far = mad(EGG, sub(to, EGG), .75 + .5 * R()); for (let i = 0; i <= 30; i++) { const t = Math.pow(i / 30, 1.15); line.push(add(F.mix3(from, far, t), mul(bend, Math.sin(Math.PI * t)))); } if (!line.some(face)) silk.push(line); for (let i = 0; i < m; i++) { const t = i / (m - 1), p = add(F.mix3(from, to, t), add(mul(bend, Math.sin(Math.PI * t)), mul(unit(), .006))), a = .0072 + .003 * R(); if (near(p, a * .7) || face(p)) continue; keepAt(p, a); cell(p, a, a * (1.1 + .7 * R()), norm(add(sub(to, from), mul(unit(), .08))), 0, 0, clamp(.10 + .86 * t), pickC()); ns++; } }
+// clumps on the folds, where the cobble is loose
+let nw = 0; { const crest = p => smooth(.40, .62, N3(p[0] * 1.9, p[1] * 1.9 + 5, p[2] * 1.9) + .35 * N(p[0] * 5, p[1] * 5, p[2] * 5)) ** 2, list = F.onMesh(wall, 5200, (p, n) => crest(p) * (p[2] < .8 ? 1 : .5), R); for (const q of list) { const p0 = q.p || q.pos || q, n = q.n || q.nrm; if (nw >= 0) break; if (dot(norm(sub(p0, C)), u0) > .90) continue; const a = .012 + .010 * R(), p = mad(p0, n, a * (.1 + 1.6 * R() * R())); if (near(p, a * .8)) continue; keepAt(p, a); cell(p, a, a * (1 + .4 * R()), unit(), 0, 0, 0, mul(pickC(), .92)); put[put.length - 1].wall = 1; nw++; } }
+console.log('cells: corona', n1, n2, 'cloud', n3, 'hill', nh, 'strings', ns, 'wall', nw, 'all', put.length);
+for (const c of put) { const d = sub(c.p, EGG), l = len(d), t = dot(d, LGLOW), x = Math.sqrt(Math.max(0, l * l - t * t)); let dens = 0, o = 0; const [i, j, k] = c.p.map(v => Math.floor(v / G)); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const q of grid.get(`${i + a},${j + b},${k + e}`) || []) { const w = sub(q.p, c.p), m = len(w); if (m < 1e-6) continue; o += .035; if (dot(w, LGLOW) > .5 * m && m < .06) dens += .13; } const egg = t < 0 && l < .5 ? smooth(.02, .06, x) : 1; c.sun = (.45 + .55 * egg) * (.42 + .58 * Math.exp(-dens)); if (!c.fo && !c.wall || c.hill) c.sun *= .42 + .58 * smooth(.92, .26, l); c.op = clamp(1 - o, .25, 1); if (c.wall) { c.sun = clamp(.04 + 1.1 * glowAt(c.p)); c.op = .30 + .5 * R(); } }
+const n = put.length, cp = new Float32Array(4 * n), ca = new Float32Array(4 * n), cs = new Uint8Array(4 * n), cc = new Uint8Array(4 * n), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
+put.sort((a, b) => b.fo - a.fo || len(b.p) - len(a.p)); put.forEach((c, i) => { cp.set([...c.p, c.a], 4 * i); ca.set([...c.ax, c.b], 4 * i); cs.set([b8(R()), b8(c.sun), b8(c.op), b8(c.fo)], 4 * i); cc.set([...c.c.map(v => b8(Math.sqrt(clamp(v)))), b8(R() < .7 ? .45 + .5 * R() : 0)], 4 * i); });
+// ------------------------------------------------------------------- the cobble's picture: cells and, behind them, the net of capillaries --
+const S = 1024, WORK = process.env.OVARY3D_WORK || fs.mkdtempSync(path.join(os.tmpdir(), 'room-'));   // (OVARY3D_WORK keeps the pictures, so that --no-tile can take them again)
+if (!process.argv.includes('--no-tile') || !fs.existsSync(path.join(WORK, 'room-h.webp'))) {
+  console.time('tile'); const Rt = F.rng(9), P = [], M = 56, big = 1 / M, gc = 48, gr = Array.from({ length: gc * gc }, () => []), wrap = d => d - Math.round(d);
+  const fb = (x, y, p, s, o) => { let v = 0, a = .5, k = 0; for (let i = 0; i < o; i++) { const X = x * p, Y = y * p, i0 = Math.floor(X), j0 = Math.floor(Y), fx = X - i0, fy = Y - j0, h = (i, j) => { let q = Math.imul(((i % p) + p) % p, 374761393) + Math.imul(((j % p) + p) % p, 668265263) + Math.imul(s, 1442695041) | 0; q = Math.imul(q ^ q >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; }, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); v += a * mix(mix(h(i0, j0), h(i0 + 1, j0), u), mix(h(i0, j0 + 1), h(i0 + 1, j0 + 1), u), w); k += a; a *= .5; p *= 2; s += 7; } return v / k; };
+  for (let t = 0; t < 400000 && P.length < 3900; t++) { const x = Rt(), y = Rt(), r = big * (.40 + .24 * Rt() + .24 * fb(x, y, 5, 3, 2)); let ok = true; const ci = Math.floor(x * gc), cj = Math.floor(y * gc); for (let a = -2; a < 3 && ok; a++) for (let b = -2; b < 3 && ok; b++) for (const q of gr[((ci + a + gc) % gc) + gc * ((cj + b + gc) % gc)]) if (Math.hypot(wrap(q.x - x), wrap(q.y - y)) < (q.r + r) * .86) { ok = false; break; } if (!ok) continue; const c = { x, y, r, h: Rt(), a: Rt() * 6.28, id: P.length }; P.push(c); gr[ci + gc * cj].push(c); }
+  // the net: big irregular meshes, some lines wide, some thin
+  const V = [], gv = 12, vg = Array.from({ length: gv * gv }, () => []); for (let t = 0; t < 40000 && V.length < 150; t++) { const x = Rt(), y = Rt(); if (V.some(q => Math.hypot(wrap(q.x - x), wrap(q.y - y)) < .058)) continue; const c = { x, y }; V.push(c); vg[Math.floor(x * gv) + gv * Math.floor(y * gv)].push(c); }
+  const H = new Float32Array(S * S), A = new Float32Array(S * S), B1 = new Float32Array(S * S);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = (i + .5) / S, y = (j + .5) / S, wx1 = x + .0035 * (fb(x, y, 40, 11, 2) - .5) * 2, wy1 = y + .0035 * (fb(x, y, 40, 12, 2) - .5) * 2, ci = Math.floor(x * gc), cj = Math.floor(y * gc); let a = 9, b = 9, ca1 = null;
+    for (let q = -2; q < 3; q++) for (let w = -2; w < 3; w++) for (const c of gr[((ci + q + gc) % gc) + gc * ((cj + w + gc) % gc)]) { const dx = wrap(wx1 - c.x), dy = wrap(wy1 - c.y), e = Math.cos(c.a), g = Math.sin(c.a), u = (dx * e + dy * g) * .90, v = (dy * e - dx * g) * 1.11, d = Math.hypot(u, v) / c.r; if (d < a) { b = a; a = d; ca1 = c; } else if (d < b) b = d; }
+    const edge = clamp((b - a) / .55), dome = Math.sqrt(clamp(1 - Math.min(a, 1.15) ** 2 / 1.33)), k = smooth(-.10, 1.05, edge), gr1 = fb(x, y, 150, 31, 2); H[j * S + i] = clamp(.06 + k * (.18 + .62 * dome + .24 * (ca1.h - .4)) + .12 * (fb(x, y, 7, 21, 3) - .5) + .05 * (gr1 - .5));
+    { const nx = wrap(wx1 - ca1.x - ca1.r * .22 * Math.cos(ca1.a * 3)), ny = wrap(wy1 - ca1.y - ca1.r * .22 * Math.sin(ca1.a * 3)), nd = Math.hypot(nx, ny * (1 + .25 * Math.sin(ca1.a * 5))) / ca1.r, nuc = smooth(.56, .40, nd) * (.55 + .45 * smooth(.10, .20, Math.hypot(nx - .1 * ca1.r, ny) / ca1.r)); B1[j * S + i] = clamp(.62 + .42 * (((ca1.h * 7.13) % 1) - .5) + .22 * (gr1 - .5) - .42 * nuc * k); }
+    const vx = x + .030 * (fb(x, y, 9, 41, 3) - .5) * 2, vy = y + .030 * (fb(x, y, 9, 43, 3) - .5) * 2; let c1 = 9, c2 = 9, I = Math.floor(x * gv), K = Math.floor(y * gv); for (let q = -2; q < 3; q++) for (let w = -2; w < 3; w++) for (const c of vg[((I + q + gv) % gv) + gv * ((K + w + gv) % gv)]) { const d = Math.hypot(wrap(vx - c.x), wrap(vy - c.y)); if (d < c1) { c2 = c1; c1 = d; } else if (d < c2) c2 = d; }
+    const wide = .0045 + .0125 * fb(x, y, 6, 51, 2) ** 2 * 2, e = (c2 - c1) / wide; A[j * S + i] = Math.exp(-e * e * .8) * (.55 + .45 * fb(x, y, 8, 61, 2));
+  }
+  const img = (v, name, q, to = S) => { const b = Buffer.alloc(S * S); for (let i = 0; i < S * S; i++) b[i] = b8(v[i]); const o = path.join(WORK, name + '.webp'); execFileSync('convert', ['-size', `${S}x${S}`, '-depth', '8', 'gray:-', '-resize', to + 'x', '-quality', String(q), o], { input: b, maxBuffer: 1 << 28 }); };
+  for (let q = 0; q < 2; q++) { const T = H.slice(), m = S - 1; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const g = (a, b) => T[((j + b) & m) * S + ((i + a) & m)]; H[j * S + i] = .25 * g(0, 0) + .125 * (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) + .0625 * (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)); } }
+  img(H, 'room-h', 74); img(A, 'room-v', 55, 512); img(B1, 'room-c', 48); console.log('cells in the picture', P.length, 'meshes', V.length); console.timeEnd('tile');
+}
+const pic = k => fs.readFileSync(path.join(WORK, k + '.webp'));
+// ------------------------------------------------------------------- outside: the light, and the frilled fringe of the tube --
+const po = [], pk = [], pc = [], pi = [], side = mul(u0, -1), OX = norm(cross([0, 1, 0], side)), OY = norm(cross(side, OX)), out3 = (x, y, z) => add(T, add(mul(OX, x), add(mul(OY, y), mul(u0, z))));
+{ const n = 40, m = 7; for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const r = 3.4 * j / m, a = i / n * 6.28318; po.push(out3(r * Math.cos(a), r * Math.sin(a), 2.3 - .10 * r * r)); pk.push([0, 0, 0, 0]); pc.push([Math.exp(-r * r / 1.5), 0, 0]); if (j < m) { const q = j * n + i, w = j * n + (i + 1) % n; pi.push(q, w, q + n, w, w + n, q + n); } } }
+const RP2 = F.rng(41); for (let k = 0; k < 9; k++) { const a0 = (k * 4 % 9) / 9 * 6.28318 + .5 * (RP2() - .5) + .2, L0 = 1.45 + .5 * RP2(), tip = .16 + .30 * RP2(), z0 = 1.35 - .10 * k, W0 = .34 + .16 * RP2(), nl = 40, nw = 16, b = po.length, ph = 6.28 * RP2(), cu = .5 * (RP2() - .5), s1 = 40 + 60 * RP2();
+  for (let j = 0; j <= nl; j++) for (let i = 0; i <= nw; i++) { const v = j / nl, u = 2 * i / nw - 1, w = W0 * (.62 + .50 * smooth(0, .7, v)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (v - .55) / .45), 2.6))) * (1 + .13 * N(v * 5 + s1, u, 1)), r = mix(tip + L0, tip, v), a = a0 + cu * v * v, uu = u * w, e = Math.abs(u);
+    const ed = Math.max(Math.pow(e, 2.4), smooth(.80, 1, v) * .9), al = v * (1 - .3 * smooth(.7, 1, v)) + .24 * u * smooth(.72, 1, v), fr = ed * (.115 * Math.sin(al * 26 + ph + (u > 0 ? 1.7 : 0) + 1.8 * N(v * 3 + s1, u, 2)) + .055 * Math.sin(al * 58 + 2 * ph + 1.5 * N(v * 6 + s1, u, 5))), ridge = .030 * Math.sin(u * 9 + 1.8 * N(v * 3, u * 2, s1)) * (1 - .5 * e), z = z0 + .30 * (1 - v) + .30 * v * v * (.5 + e) + fr + ridge;
+    const x = Math.cos(a) * r - Math.sin(a) * uu, y = Math.sin(a) * r + Math.cos(a) * uu; po.push(out3(x, y, z)); pk.push([1, v, .5 + .5 * u, (k + .5) / 9]); pc.push([.55 + .45 * e * e + .25 * N2(v * 6 + s1, u * 3, 1), z0, e]);
+    if (j < nl && i < nw) { const q = b + j * (nw + 1) + i; pi.push(q, q + 1, q + nw + 1, q + 1, q + nw + 2, q + nw + 1); } } }
+const outer = F.mesh(po.flat(), pi), nO = F.count(outer), oa = new Uint8Array(4 * nO), ob = new Uint8Array(4 * nO); F.light(outer, { reach: .6, rays: 48, even: 1 }); for (let i = 0; i < nO; i++) { oa.set(pk[i].map(b8), 4 * i); ob.set([b8(pc[i][0]), b8(outer.ao[i]), b8(pc[i][2]), b8((1 - smooth(.62, 1, pc[i][2])) * (1 - smooth(.80, 1, pk[i][1])))], 4 * i); } outer.patched = true;
+// ------------------------------------------------------------------- written down --
+const nR = F.count(roof), rd = new Float32Array(3 * nR), rn = new Int8Array(4 * nR), ro = new Uint8Array(4 * nR); for (let i = 0; i < nR; i++) { const a = closed[i], b = open[i]; for (let k = 0; k < 3; k++) rd[3 * i + k] = b[k] - a[k]; const nn = F.at(roofOpen.nrm, i), s = 1; for (let k = 0; k < 3; k++) rn[4 * i + k] = Math.round(127 * nn[k] * s); ro[4 * i] = b8(order[i]); ro[4 * i + 1] = b8(tz[i]); }
+const s16 = (a, k) => Int16Array.from(a, v => Math.round(clamp(v / k, -1, 1) * 32767));
+const bleed = [3.75, .35].map(a => { let b = 0, d = 9; for (let i = 0; i < NA; i++) { const q = Math.abs(Math.atan2(Math.sin(rim[i].th - a), Math.cos(rim[i].th - a))); if (q < d) { d = q; b = i; } } return NA * 5 + b; });
+const q16 = (a, k) => Int16Array.from(a, (x, i) => { const v = Math.round(x / k(i) * 32767); if (Math.abs(v) > 32767) throw new Error('out of its range: ' + x); return v; });
+// how far out the wall comes at most: the small hall in the cut ovary has to lie inside that hollow's own lining
+let most = 0; for (let i = 0; i < F.count(wall); i++) most = Math.max(most, len(sub(F.at(wall.pos, i), C)));
+write('room', { meshes: { wall, roof, outer }, arrays: { oa, ob, sn: Uint8Array.from(silk, l => l.length), sp: q16(silk.flat(2), i => 4), wx, rx, rd: s16(rd, 2), rn, ro, cp: q16(cp, i => i % 4 === 3 ? .2 : 4), ca: q16(ca, i => i % 4 === 3 ? .2 : 1), cs, cc }, images: { h: pic('room-h'), v: pic('room-v'), c: pic('room-c') },
+  meta: { C, POLE, Q1, Q2, u0, X1, Y1, T, RT, mid, egg: EGG, es: ES, sp: 4 / 32767, sw: .2 / 32767, glow: LGLOW, back: mad(C, BACK, 3.25), crown, bleed, most, n, moving: put.filter(c => c.fo > 0).length } });
