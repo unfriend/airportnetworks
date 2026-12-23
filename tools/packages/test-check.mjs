@@ -228,6 +228,10 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.renameSync(path.join(pkg, 'aside.js'), path.join(pkg, 'beside.js'));
   r = run();
   ok(!/aside\.js/.test(r.out), 'check.mjs: called something else, nothing said', r.out);
+  ok(r.code === 1 && /^FAIL \S*lintx\/story\.json: aside without engine/m.test(r.out), 'check.mjs: aside in a story the shell does not put together (no engine) fails', r.out);
+  fs.writeFileSync(sjA, JSON.stringify({ ...JSON.parse(wasA), aside: true, engine: 1 }, null, 2));
+  r = run();
+  ok(!/aside without engine/.test(r.out), 'check.mjs: with engine nothing is said of it', r.out);
   fs.writeFileSync(sjA, wasA);
   const flock = path.join(TMP, 'flock');
   fs.mkdirSync(flock);

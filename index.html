@@ -3568,7 +3568,7 @@ HOST.loadSrc = function (key, pk, url, src, fp) {
       done();
       if (!this.factories[key]) {
         if (was) this.factories[key] = was;
-        rej(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`));
+        rej(Object.assign(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`), { ran: true }));   // (ran: it came and threw, so loadAside does not run it again)
         return;
       }
       this.fp[key] = fp || pk.files['main.js'];
@@ -3606,7 +3606,7 @@ HOST.loadAside = async function (key, pk, url, code, fp) {
     c = await caches.open('networks-packages');
     await c.put(at, new Response(code));
     return await this.loadSrc(key, pk, url, at, fp);
-  } catch (e) { if (/ file did not run /.test(e.message)) throw e; return false; } finally {
+  } catch (e) { if (e.ran) throw e; return false; } finally {
     if (c) c.delete(at).then(() => c.keys(at, { ignoreSearch: true })).then(all => Promise.all(all.map(q => {
       const m = /[?&]n=([0-9a-z]+)-/.exec(q.url); return m && now - parseInt(m[1], 36) > 36e5 && c.delete(q);
     }))).catch(() => {});

@@ -423,6 +423,7 @@ function srcOf(raw, ln) {
 if (!all.includes('main.js')) fail(show, 'no main.js');
 // (23 December 2026: the shell's loadAside runs such a story's program from packages/<key>/aside.js and clears that name's old copies away)
 if (sj && sj.aside === true && all.includes('aside.js')) fail(`${show}/aside.js`, 'the name is the shell\'s: a story whose story.json says aside has its program run from this address, so the file would be shadowed; call it something else');
+if (sj && sj.aside === true && sj.engine === undefined) fail(`${show}/story.json`, 'aside without engine does nothing: only a program the shell puts together (engine) can run aside; take aside out');
 // a package built from src/ (the template's build.mjs): is main.js current? Only with --build or --load: that runs the
 // author's own build script, so not before someone has read it (a pull request's code is not run by a check of it); --load
 // runs the package in a page, the same caveat. (The second modularity review, row 1) a failure, not a warning: after a build

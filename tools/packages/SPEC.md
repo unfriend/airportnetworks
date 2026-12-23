@@ -72,7 +72,7 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   put it together or would put it together with older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
 - `aside` (optional, `true` only, 23 December 2026; only with `engine`): the program put together runs from an address the service
   worker answers instead of a Blob, so that the browser compiles it off the main thread (`HOST.loadAside`, "The shell"
-  below). For a big program whose first opening must keep a headset's frames; an older shell ignores it.
+  below). For a big program whose first opening must keep a headset's frames; an older shell ignores it. `check.mjs` refuses it without `engine`.
 
 ## Miniatures (v190)
 
