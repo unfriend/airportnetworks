@@ -1,28 +1,48 @@
 # The living cell: its sources
 
-This folder is the `src/` of the story package `packages/ppicell3d/`, made by `node tools/packages/new.mjs` from the
-template, `tools/packages/template/`. The author's guide is `tools/packages/AUTHORING.md`: start with its
-quick start. Rewrite this file as the story grows: what it shows, its sets and where its data comes from.
+The rules are `tools/packages/AUTHORING.md`; this says what is particular here.
 
-| File | What you write there |
+| File | What it is |
 | --- | --- |
-| `sets/data.js` | the story's data and every number it quotes, `PPICELL3D_DATA` (its `facts` are `FACTS` in the text): a file that is not a set, first in `build.mjs`'s `SETS` |
-| `sets/ppicell3d.js` | the first set, `SETS.ppicell3d`: what the story draws (its params start `ppicell3d_`); more sets go beside it, each listed once, in `build.mjs`'s `SETS`, in the order the story shows them (the build writes `SET_ORDER` from it) |
-| `timeline.json` | the chapters and every timed change: sets shown and hidden, params eased, camera waypoints, labels, panel lines, sound cues; and the narration's timing (`narration`: the story's own clock until `node tools/voice/narrate.mjs ppicell3d` writes a synthetic voice's there, with `audio/narration.mp3`; its last pair is the last chapter's end, so it moves with that end: the build refuses the story until it does and prints the pair) |
-| `text.json` | the story's words, each by its key in each of its languages (`langs`: English only to start; a language more is its words for every key, and a switch shows on the panel): the panel's lines, the chapters' names (`ch.<chapter>`), the labels', the tabs', the scenes' and the controls' words (`tools/packages/AUTHORING.md`, section 15) |
-| `engine/e3_story.js` | `NARROW`, `FACTS`, each chapter's text as `storyHTML()` (its lines named for the timeline, its words `T('<key>')` from `text.json`); the rest is shared, `//#use @story-std` |
-| `engine/e4_explore.js` | explore mode: the scenes, tabs and panes (`PANES`), the shared state (`XDEF`, `COLLAB_V`); the rest is shared, `//#use @explore-std` (with `exploreMore`, `tabPicked` and picking of your own) |
-| `test-data.mjs` | your own test of the data: a check for each number the story quotes |
-
-The other engine files are the shared defaults (`tools/engine/defaults/`). To add to one, write a file of its name in
-`engine/` that begins with the line `//#extend`: your lines join the default's, whose later changes still reach you.
-The parts your pane rows draw with in the headset (a slider's `numRow` ...) the build adds itself (`AUTHORING.md`,
-section 2, "Your own engine file"). From the repository's root:
+| `sets/data.js` | `NETF`: the interactome, addresses and judgement of `packages/ppicell` (its `data`, `pdata`, `sides` and `psides` are built in, never copied), and every number the text quotes, counted once in steps |
+| `sets/look.js` | `LK`: the light, the materials and how a data file is read; a new surface goes through it, so that everything stands in one light |
+| `sets/lens.js` | the page's soft focus, glow and dark corners; never in a headset |
+| `sets/cell.js` | the cell cut open; its rooms light up (`cell_r<n>`), its front opens (`cell_lid`) |
+| `sets/net.js` | the map: a ball of dots, its flight home, the links at home, one protein's own links; `hit(ray)` finds a bead |
+| `sets/crowd.js`, `sets/wall.js`, `sets/pore.js` | the three close-ups, each in one scale (nanometres times `*_NM`) |
+| `models/*.py`, `models/net.mjs` | what makes `../data/*.bin`; below |
+| `timeline.json`, `text.json` | the story's times and words; after a change of a spoken line or a chapter's length the voice is made again |
+| `say.json` | how the voice says RELA and DNA |
+| `minis.js` | the miniature (`node tools/lowpoly/build.mjs --only ppicell3d`) |
+| `test-data.mjs` | the data's own test: the counts, and that each link drawn is one of the data's under its own verdict |
 
 ```
-node packages/ppicell3d/src/build.mjs && node tools/packages/scan.mjs   # after every change in src/
-node packages/ppicell3d/src/test-data.mjs                               # the data's own test
-node tools/packages/check.mjs packages/ppicell3d --load                 # the rules, then the story in a page and the headset's panel
-node tools/engine/shot.mjs ppicell3d ppicell3d --t 3                          # one set in a picture
-node tools/voice/narrate.mjs ppicell3d --lines                          # what a synthetic voice would read (the folder served first: tools/voice/README.md)
+node packages/ppicell3d/src/build.mjs && node tools/packages/scan.mjs
+node packages/ppicell3d/src/test-data.mjs
+node tools/packages/check.mjs packages/ppicell3d --load      # two to three minutes alone on the machine
+node tools/voice/narrate.mjs ppicell3d                       # tools/voice/README.md, "Setup (once)"
 ```
+
+## The models
+
+Only needed to change a shape: the built files are in `../data/`. They are made with Python outside the repository:
+
+```
+uv venv ~/cellenv/b --python 3.13
+uv pip install --python ~/cellenv/b/bin/python numpy scipy numba scikit-image trimesh fast_simplification meshoptimizer gemmi pillow embreex rtree igraph bpy
+~/cellenv/b/bin/python models/cell.py [--only part,part]          # data/cell.bin; parts are kept in ~/cellenv/cache
+~/cellenv/b/bin/python models/mols.py [--only name,name]          # data/mols.bin, pore.bin: PDB files, fetched into ~/cellenv/pdb
+~/cellenv/b/bin/python models/closeups.py [crowd] [ring] [wall] [around]
+node models/net.mjs <net.json> && ~/cellenv/b/bin/python models/place.py <net.json> [--only groups,map,links]   # data/net.bin
+```
+
+`place.py` finds each protein's spot by rays in the finished cell (so a bead is never inside a wall), draws the map from
+its communities (V. A. Traag et al., From Louvain to Leiden, Scientific Reports 9, 5233, 2019) and picks which links are
+drawn. The shade in every file is baked: how much of the sky each point sees.
+
+## Kept true
+
+- A link is drawn through a door only at a real one (a pore of the model, the near side of an organelle); one that cannot
+  be stops at both walls.
+- The pore's two front parts and the threads in front of the middle come away (`pore_open`): a cutaway, said in explore mode.
+- Nothing is made in a frame; the only copies that move by themselves are the few in `pore.js` and `wall.js`.

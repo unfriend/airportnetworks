@@ -66,46 +66,43 @@ def ca(st_X, Ch, R, c): s = Ch == c; r, i = np.unique(R[s], return_index=True); 
 def between(X, Ch, R, a, b): A, B = ca(X, Ch, R, a), ca(X, Ch, R, b); k = sorted(set(A) & set(B)); return fit(np.array([A[i] for i in k], np.float64), np.array([B[i] for i in k], np.float64))
 
 # ------------------------------------------------------------- the list --
-# key: (entry, triangles, colours by chain or name, options). Colours: calm, the light ones for what is common
+# key: (entry, triangles, colours by chain or name, options). Colours by what a molecule does: lilac makes
+# proteins, violet folds them, rust breaks them down, teal and blue feed the cell, green is the skeleton
 C = lambda *h: [lin(x) for x in h]
 def by(fn): return fn
 pal = lambda *hs: (lambda ch, r, g, k=[lin(h) for h in hs], seen={}: k[seen.setdefault(ch, len(seen)) % len(k)])
 def two(small, big): return lambda ch, r, g: lin(small) if ('40S' in g or '18S' in g or 'eS' in g or 'uS' in g) else lin(big)
 LIST = {
     'ribosome': ('4ug0', 4400, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.72, h=.38)),
-    'proteasome': ('6msb', 2800, lambda ch, r, g: lin('#d98a6a') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#e7b48a'), dict(sigma=.60, h=.34)),
-    'tric': ('7lum', 1700, pal('#8fbf9a', '#a8cfa6'), dict(sigma=.55, h=.32)),
-    'hsp90': ('5fwk', 640, lambda ch, r, g: lin('#c9b06a') if ch in 'AB' else lin('#d9cf9a'), dict(sigma=.45, h=.28)),
-    'pkm': ('1t5a-assembly1', 360, pal('#e0876f', '#d47862'), dict(sigma=.45, h=.26)),
-    'gapdh': ('1u8f-assembly1', 320, pal('#6fb7b0', '#7cc4ba'), dict(sigma=.42, h=.24)),
-    'aldolase': ('4ald-assembly1', 340, pal('#8f9fd6', '#a0aee0'), dict(sigma=.42, h=.24)),
-    'ldha': ('1i10-assembly1', 320, pal('#cf8fb0', '#d9a0be'), dict(sigma=.42, h=.24)),
-    'enolase': ('3b97-assembly1', 260, pal('#a7c47c', '#b6d08c'), dict(sigma=.42, h=.24)),
-    'pgk': ('2xe7', 180, pal('#e3b57e'), dict(sigma=.42, h=.22)),
-    'tpi': ('1hti-assembly1', 200, pal('#93b8d9', '#a6c6e2'), dict(sigma=.42, h=.22)),
-    'p1433': ('1qjb-assembly1', 220, pal('#d5a08a', '#dfb09c'), dict(sigma=.42, h=.22)),
+    'proteasome': ('6msb', 3800, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.60, h=.34)),
+    'tric': ('7lum', 1700, pal('#8f83bd', '#a398cc'), dict(sigma=.55, h=.32)),
+    'hsp90': ('5fwk', 800, lambda ch, r, g: lin('#8a93c8') if ch in 'AB' else lin('#a9afd8'), dict(sigma=.45, h=.28)),
+    'pkm': ('1t5a-assembly1', 500, pal('#3f8b98', '#4c9ba6'), dict(sigma=.45, h=.26)),
+    'gapdh': ('1u8f-assembly1', 440, pal('#5fb0a8', '#74c0b4'), dict(sigma=.42, h=.24)),
+    'aldolase': ('4ald-assembly1', 460, pal('#5d86b8', '#6f97c6'), dict(sigma=.42, h=.24)),
+    'ldha': ('1i10-assembly1', 440, pal('#7fa9cc', '#90b7d6'), dict(sigma=.42, h=.24)),
+    'enolase': ('3b97-assembly1', 380, pal('#4c9488', '#5fa598'), dict(sigma=.42, h=.24)),
+    'pgk': ('2xe7', 280, pal('#9ccfc4'), dict(sigma=.42, h=.22)),
+    'tpi': ('1hti-assembly1', 300, pal('#a9cfe0', '#b9dae8'), dict(sigma=.42, h=.22)),
+    'p1433': ('1qjb-assembly1', 320, pal('#c7a48c', '#d2b29b'), dict(sigma=.42, h=.22)),
     'ubiquitin': ('1ubq', 120, pal('#e8d08c'), dict(sigma=.36, h=.18)),
     'trna': ('1ehz', 260, pal('#e7cf62'), dict(sigma=.36, h=.18)),
-    'actin': ('5ooe', 170, pal('#d8706c'), dict(sigma=.42, h=.22, chain='C', free=True, axis=1)),
-    'tubulin': ('6dpu', 190, lambda ch, r, g: lin('#7fae8e') if 'alpha' in g.lower() else lin('#a8cfa2'), dict(sigma=.42, h=.24, dimer=True, free=True)),
-    'grb2': ('1gri', 1500, lambda ch, r, g: lin('#5fc6e8') if r < 59 else lin('#f2c14e') if r < 156 else lin('#8d8ff0'), dict(sigma=.30, h=.15, chain='A')),
+    'actin': ('5ooe', 170, pal('#a3c07e'), dict(sigma=.42, h=.22, chain='C', free=True, axis=1)),
+    'tubulin': ('6dpu', 260, lambda ch, r, g: lin('#6f9f7c') if 'alpha' in g.lower() else lin('#b3d6a6'), dict(sigma=.52, h=.26, dimer=True, free=True)),
+    'grb2': ('1gri', 1900, lambda ch, r, g: lin('#5fc6e8') if r < 59 else lin('#f2c14e') if r < 156 else lin('#8d8ff0'), dict(sigma=.30, h=.15, chain='A')),
     'egfr': ('3njp-assembly1', 3200, lambda ch, r, g: lin('#f39b3c') if 'growth factor' in g.lower() and 'receptor' not in g.lower() else lin('#6d8fd6') if ch.startswith('A') and not ch.endswith('2') else lin('#84a3e0'), dict(sigma=.36, h=.19)),
     'kinase': ('2gs6', 1500, pal('#5f82cf', '#7c9ce0'), dict(sigma=.34, h=.18, chain='A', free=True)),
     'sos': ('1xd2', 1100, lambda ch, r, g: lin('#d98ac0') if 'sos' in g.lower() or 'son of' in g.lower() else lin('#8fd08a'), dict(sigma=.36, h=.19)),
     'shp2': ('2shp', 900, pal('#ef9a86'), dict(sigma=.36, h=.19, chain='A')),
     'cbl': ('2cbl', 800, lambda ch, r, g: lin('#7fc8d8'), dict(sigma=.36, h=.19, chain='A')),
-    'stat3': ('1bg1-assembly1', 1500, lambda ch, r, g: lin('#e7e2d2') if len(g) == 0 or 'DNA' in g or "5'" in g else lin('#e58a5c') if not ch.endswith('2') else lin('#f0a878'), dict(sigma=.36, h=.19)),
     'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e') if 'p50' in g.lower() else lin('#8fa0b0'), dict(sigma=.36, h=.19, chains=('A', 'B', 'E'))),
     'impb': ('1qgk', 1000, lambda ch, r, g: lin('#4fd08a'), dict(sigma=.36, h=.19)),
     'natk': ('7e1z', 900, lambda ch, r, g: lin('#d9a05a') if ch == 'A' else lin('#efc98a'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),
     'albumin': ('1ao6', 260, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
-    'nucleosome': ('2cv5', 420, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
-    'tom': ('7ck6', 1600, lambda ch, r, g: lin('#e5b04f') if '40' in g else lin('#d88f55'), dict(sigma=.36, h=.19, free=True)),
-    'atps': ('8h9s', 1500, None, dict(sigma=.36, h=.20, free=True)),
+    'nucleosome': ('2cv5', 300, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
 }
-ATPS = lambda g: ('#d9705f' if 'alpha' in g else '#e9a06a' if 'subunit beta' in g else '#8fd0c0' if ('gamma' in g or 'delta' in g or 'epsilon' in g) else '#6fa8dc' if ('F(0) complex subunit C' in g or 'lipid-binding' in g or 'subunit C1' in g) else '#9db4d8')
 def one(k):
     p = CACHE + k + '.pkl'
     if os.path.exists(p) and k not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
@@ -122,8 +119,8 @@ def one(k):
             w, q, an, rise = screw(*between(X, Ch, R, A, c))
             if .3 < an < .6 and (best is None or abs(rise) < abs(best[3])): best = (w, q, an, rise)
         w, q, an, rise = best; X = stand(X, w, q); info = {'turn': an, 'rise': rise, 'round': round(2 * np.pi / an)}
-    if k in ('egfr', 'tom'):                                       # the twofold axis stands on the membrane
-        a, b = {'egfr': ('A', None), 'tom': (None, None)}[k]; big = [c for c in np.unique(Ch) if ('receptor' in G[Ch == c][0].lower() if k == 'egfr' else '40' in G[Ch == c][0])][:2]; w, q, an, rise = screw(*between(X, Ch, R, big[0], big[1])); X = stand(X, w, q); info = {'two': an}
+    if k == 'egfr':                                             # the twofold axis stands on the membrane
+        big = [c for c in np.unique(Ch) if 'receptor' in G[Ch == c][0].lower()][:2]; w, q, an, rise = screw(*between(X, Ch, R, big[0], big[1])); X = stand(X, w, q); info = {'two': an}
         low = np.array([v for r_, v in ca(X, Ch, R, big[0]).items() if r_ > max(ca(X, Ch, R, big[0])) - 12]).mean(0)
         if k == 'egfr' and low[2] > X[:, 2].mean(): X = X * np.array([1, -1, -1], F)
         info['foot'] = float(X[:, 2].min())
@@ -140,9 +137,7 @@ def one(k):
                 if best is None or d < best[0]: best = (d, q)
         d, q = best; Q = np.array([q(e) - q(np.zeros(3)) for e in np.eye(3)]); X2 = (X.astype(float) @ Q + q(np.zeros(3))).astype(F); say(f'   the pair: 924 to 682 {d:.2f} nm'); X = np.concatenate([X, X2]); Ch = np.concatenate([Ch, np.full(len(Ch), 'B')]); R, G = np.tile(R, 2), np.tile(G, 2); keep = np.ones(len(X), bool)
         n1, n2, c1, c2 = (ca(X, Ch, R, c)[j] for c, j in (('A', 672), ('B', 672), ('A', 995), ('B', 995))); mid = X.mean(0); w = (n1 + n2) / 2 - mid; X = stand(X, w / np.linalg.norm(w), mid)
-    if k == 'atps':                                               # upright: its long axis, the head up; where the ring in the membrane is
-        c0 = X[np.array(['subunit C1' in g or 'C1, mito' in g or 'lipid' in g.lower() or 'F(0) complex subunit C1' in g for g in G])]; h0 = X[np.array(['alpha' in g for g in G])]; w = h0.mean(0) - c0.mean(0); w = w / np.linalg.norm(w); X = stand(X, w, c0.mean(0)); info = {'ring': 0.0, 'head': float(np.linalg.norm(h0.mean(0) - c0.mean(0)))}
-    X, Ch, R, G = X[keep], Ch[keep], R[keep], G[keep]; fn = col or (lambda ch, r, g: lin(ATPS(g))); memo = {}; cc = np.array([memo.setdefault((c, int(r) if k == 'grb2' else 0, g), fn(c, int(r), g)) for c, r, g in zip(Ch, R, G)], F); mid = X.mean(0) if not o.get('free') else X.mean(0) * 0; X = X - mid
+    X, Ch, R, G = X[keep], Ch[keep], R[keep], G[keep]; fn = col; memo = {}; cc = np.array([memo.setdefault((c, int(r) if k == 'grb2' else 0, g), fn(c, int(r), g)) for c, r, g in zip(Ch, R, G)], F); mid = X.mean(0) if not o.get('free') else X.mean(0) * 0; X = X - mid
     at = lambda c, *rs: [round(float(v), 2) for v in np.mean([ca(X, Ch, R, c)[j] for j in rs], 0)]
     if k == 'kinase': info = {'top': [at('A', 672), at('B', 672)], 'end': [at('A', 995), at('B', 995)]}
     if k == 'egfr': cs = [c for c in np.unique(Ch) if 'receptor' in G[Ch == c][0].lower()][:2]; e = at(cs[0], max(j for j in ca(X, Ch, R, cs[0]) if j < 700)); info['ends'] = [e, [-e[0], -e[1], e[2]]]

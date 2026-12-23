@@ -15,7 +15,7 @@ const LK = (() => {
   const U = {
     uT: { value: 0 }, uSway: { value: .0032 }, uFin: { value: 1 }, uExp: { value: 1 }, uHalf: { value: 400 },
     uKey: { value: key }, uKeyC: { value: V3([2.55, 2.28, 1.95]) }, uSkyC: { value: V3([.50, .66, .92]) }, uGndC: { value: V3([.20, .15, .24]) },
-    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) }, uDet: { value: 1 }, uDf: { value: 105 },
+    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) }, uDet: { value: 1 }, uDf: { value: 105 }, uGr: { value: null },
   };
 
   // =========================================================== the shaders ==
@@ -23,12 +23,13 @@ const LK = (() => {
   const SWAY = `uniform float uT, uSway;
 vec3 sway(vec3 p) { return p + uSway * vec3(sin(p.y * 3.1 + uT * .50) + .5 * sin(p.z * 5.3 - uT * .37), sin(p.z * 2.7 + uT * .43) + .5 * sin(p.x * 4.9 + uT * .31), sin(p.x * 3.3 - uT * .47) + .5 * sin(p.y * 5.1 + uT * .41)); }
 `;
+  const GRID = 'float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }';
   const FIN = `uniform float uFin, uExp;
 vec4 fin(vec3 c, float a) {
   c *= uExp; if (uFin < .5) return vec4(c, a);
   c = mix(c, vec3(dot(c, vec3(.27, .60, .13))), .06); c = max(c - .0015, 0.); c = c * (6.2 * c + .5) / (c * (6.2 * c + 1.7) + .06); return vec4(c, a);
 }
-float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+${GRID}
 `;
   // the light on one place: colour, normal, towards the eye, the key's way and up (all in the eye's frame), what was baked
   const LIGHT = `uniform vec3 uKeyC, uSkyC, uGndC, uRimC, uThru; uniform vec4 uAir;
@@ -44,15 +45,29 @@ vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv
 }
 `;
   // the grain of a surface seen close to: a soft noise in the thing's own space, its slope turning the normal a little and its value
-  // the colour; it fades out before it is finer than the picture (uDet: how strong, 0 where there is no time for it)
-  const GRAIN = `uniform float uDet, uDf; varying vec3 vO;
-vec4 hsh(vec4 n) { return fract(n * fract(n * .1031 + .11) * 57.31); }
-vec4 grain(vec3 p) {
-  vec3 i = floor(p), f = p - i, u = f * f * (3. - 2. * f), du = 6. * f * (1. - f); vec4 h = i.x + i.y * 57.13 + i.z * 113.71 + vec4(0., 1., 57.13, 58.13) + 211.3, a = hsh(h), b = hsh(h + 113.71);
-  vec4 z = mix(a, b, u.z), dz = b - a; vec2 y = mix(z.xy, z.zw, u.y), dy = z.zw - z.xy, dq = mix(dz.xy, dz.zw, u.y); return vec4(mix(y.x, y.y, u.x) - .5, du.x * (y.y - y.x), du.y * mix(dy.x, dy.y, u.x), du.z * mix(dq.x, dq.y, u.x));
-}
+  // the colour. It is baked once into a small block that repeats (32 a side, 8 grains), whose smaller copies fade it out before it is
+  // finer than the picture (measured on a Quest 3: worked out for every pixel it was 2.5 to 4 ms of a frame)
+  const GRAIN = `uniform float uDet, uDf; uniform highp sampler3D uGr; varying vec3 vO;
+const mat3 GM = mat3(.36, .48, -.8, -.8, .6, 0., .48, .64, .6);   // (turned, so that no flat thing shows the block repeating)
+vec4 grain(vec3 q) { q = GM * q; vec4 a = texture(uGr, q * .125) - .5, b = texture(uGr, q.zxy * .28875 + .37) - .5; return vec4(a.x + b.x * .6, ((a.yzw + b.zwy * .8) * GM) * 3.); }
 `;
-  const ROUGH = `if (uDet > .001) { vec3 q = vO * uDf; vec3 w3 = fwidth(q); float w1 = max(w3.x, max(w3.y, w3.z)), k1 = uDet * (1. - smoothstep(.30, .85, w1)); if (k1 > .004) { vec4 g = grain(q); float k2 = uDet * (1. - smoothstep(.13, .38, w1)); if (k2 > .004) { vec4 g2 = grain(q * 2.31 + 7.7); g += g2 * vec4(.6, .8, .8, .8) * (k2 / k1); } N = normalize(N - TURN(g.yzw) * .42 * k1); alb *= 1. + .34 * k1 * g.x; } }`;
+  const ROUGH = `
+#ifdef MOLQ
+  vec4 g = texture(uGr, GM * (vO * uDf) * .17) - .5; g.yzw = (g.yzw * GM) * 3.8; float gk = uDet * .36;
+#else
+  vec4 g = grain(vO * uDf); float gk = uDet;
+#endif
+  N = normalize(N - TURN(g.yzw) * .42 * gk); alb *= 1. + .34 * gk * g.x;`;
+  const GR = (() => {
+    const L = 8, W = 32, h = new Float32Array(L * L * L), d = new Uint8Array(4 * W * W * W); let e = 7; for (let i = 0; i < h.length; i++) { e = (e * 16807) % 2147483647; h[i] = e / 2147483647; }
+    const H = (x, y, z) => h[(x % L) + L * (y % L) + L * L * (z % L)];
+    for (let k = 0, o = 0; k < W; k++) for (let j = 0; j < W; j++) for (let i = 0; i < W; i++, o += 4) {
+      const p = [i, j, k].map(v => (v + .5) * L / W), c = p.map(Math.floor), f = p.map((v, n) => v - c[n]), u = f.map(v => v * v * (3 - 2 * v)), du = f.map(v => 6 * v * (1 - v)); let v = 0, gx = 0, gy = 0, gz = 0;
+      for (let q = 0; q < 8; q++) { const a = q & 1, b = q >> 1 & 1, t = q >> 2, w = H(c[0] + a, c[1] + b, c[2] + t), A = a ? u[0] : 1 - u[0], B = b ? u[1] : 1 - u[1], C = t ? u[2] : 1 - u[2]; v += w * A * B * C; gx += w * (a ? 1 : -1) * du[0] * B * C; gy += w * (b ? 1 : -1) * du[1] * A * C; gz += w * (t ? 1 : -1) * du[2] * A * B; }
+      [v, gx / 3 + .5, gy / 3 + .5, gz / 3 + .5].forEach((x, n) => { d[o + n] = Math.max(0, Math.min(255, Math.round(x * 255))); });
+    }
+    const t = U.uGr.value = new (THREE.Data3DTexture || THREE.DataTexture3D)(d, W, W, W); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  })();
   const SOLID_V = `varying vec3 vO; attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS; uniform float uRoom[16]; uniform vec3 uKey, uOff;
 varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
 void main() {
@@ -105,7 +120,7 @@ void main() {
   vec3 z = normalize(iD), x = normalize(abs(z.y) < .9 ? cross(vec3(0., 1., 0.), z) : cross(vec3(1., 0., 0.), z)), y = cross(z, x); mat3 B = mat3(x, y, z);
   vec3 q = position * vec3(iS.y, iS.y, iS.x); 
 #ifdef BEND
-  q.xy += sin(uT * .9 + iP.zx * 23.) * q.z * q.z * 1.6; 
+  q.xy += (sin(uT * .9 + iP.zx * 23.) * 1.4 + 6. * vec2(sin(iP.x * 91. + iP.y * 57.), cos(iP.z * 83. + iP.y * 71.))) * q.z * q.z; 
 #endif
   vO = iP + B * q; vec4 mv = modelViewMatrix * vec4(sway(iP + uOff) + B * q, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vN = normalMatrix * (B * normal); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol; vL = vec4(iL.x, iL.x, iL.y, .5); vM = vec3(1., .35, uRoom[int(uRm)]);
@@ -121,7 +136,9 @@ void main() {
   float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .9 ? 1.6 : iK.z > .5 ? 1.12 : uRest, uMark));
 }`;
   const none = () => ({ value: new Float32Array(16).fill(1) });
-  const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, U, more);
+  // (uS: how much of a set its own materials leave out while it fades; 1 while the mask below does it for them)
+const share = set => { const d = set.group.userData; if (!d.set) { d.set = set; set.uS = { value: 1 }; } return d.set === set ? set.uS : set.uA; };
+  const uni = (set, more) => Object.assign({ uA: share(set), uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, U, more);
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
@@ -153,9 +170,37 @@ void main() {
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
     const a = make(false), b = make(true); mesh.material = a; mesh.userData.alt = [b]; mesh.frustumCulled = false; (set.swap = set.swap || []).push([mesh, a, b]); set.group.add(mesh);
-    if (!set.swapOn) { set.swapOn = true; const was = set.setAlpha; set.setAlpha = x => { was(x); const soft = x < .995; for (const s of set.swap) s[0].material = soft ? s[2] : s[1]; }; }
     return mesh;
   }
+  // A set that comes or goes is not blended: a part of the picture's points is its own (grid, how many: its uA). A surface that leaves
+  // points out itself (DISSOLVE) hides nothing behind it, and with two sets at once a Quest 3 needed 15 to 22 ms a frame. So a mask
+  // goes first, a depth right before the eye at every point that is not the set's, and its plain materials are skipped there; then
+  // the other set's points, and at the end the mask is wiped to the far end. For that second what is real hides nothing at the wiped
+  // points. A third set at once (never in the story) leaves its points out itself
+  const FD = { m: null, on: [], n: 0 };
+  function maskMake() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    FD.m = [0, 1, 2].map(i => {
+      const m = new THREE.ShaderMaterial({ uniforms: { uLo: { value: 0 }, uK: { value: V3([0, 0, 0]) } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', colorWrite: false, depthFunc: THREE.AlwaysDepth,
+        fragmentShader: `uniform float uLo; uniform vec3 uK; ${GRID} void main() { float k = grid(gl_FragCoord.xy) < uLo ? uK.x : uK.y; if (k < 0.) discard; gl_FragDepth = k; gl_FragColor = vec4(0.); }` });
+      const q = new THREE.Mesh(g, m), G = new THREE.Group(); q.frustumCulled = false; G.add(q); G.renderOrder = [-30, -28, -26][i]; G.visible = false; G.name = 'fade mask'; GL.scene.add(G); return { G, u: m.uniforms };
+    });
+  }
+  const mask = (i, lo, below, above) => { const q = FD.m[i]; q.G.visible = true; q.u.uLo.value = lo; q.u.uK.value.set(below, above, 0); };
+  // (on: not where the page's lens finishes the picture: it reads the depths for its blur, and a computer has the time)
+  function fades(on) {
+    if (!FD.m) { if (!GL.scene) return; maskMake(); }
+    for (const q of FD.m) q.G.visible = false; let n = 0, A = null, B = null, any = false;
+    for (const k in GL.sets) { const s = GL.sets[k]; if (s.swap && s.group.visible) { const a = s.uA.value; if (a < .995) any = true; if (n === 0) A = s; else if (n === 1) B = s; n++; } }
+    const one = on && any && n < 3;
+    if (one) {
+      const a = A.uA.value; if (!B) { mask(0, a, -1, 0); mask(2, a, -1, 1); }
+      else { const lo = Math.max(a, 1 - B.uA.value); mask(0, a, -1, 0); mask(1, lo, 0, 1); mask(2, lo, 1, -1); }
+    }
+    if (BACK.group) BACK.group.renderOrder = one && B ? -40 : 0;   // (behind everything: first while the mask forgets how far away the first set was)
+    for (const k in GL.sets) { const s = GL.sets[k], a = s.uA.value, m = one && !!s.swap, soft = !m && a < .995; if (s.uS) s.uS.value = m ? 1 : a; s.group.renderOrder = !m ? 0 : s === A ? -29 : s === B ? -27 : 0; if (s.swap && s.soft !== soft) { s.soft = soft; for (const x of s.swap) x[0].material = soft ? x[2] : x[1]; } }
+  }
+
   // o: { ball: Float32Array(4n), tint: Uint8Array(4n) (square roots of linear colours; the room), light: Uint8Array(2n), glow, grow }
   function balls(set, o) {
     const g = new THREE.BufferGeometry(), n = o.ball.length / 4; const at = new THREE.BufferAttribute(o.ball, 4); g.setAttribute('position', at); g.setAttribute('aBall', at); g.setAttribute('aTint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('aLt', new THREE.BufferAttribute(o.light, 2, true)); g.setDrawRange(0, n);
@@ -200,8 +245,8 @@ void main() {
 
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
-  function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
-  return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { for (const k in F) delete F[k]; } };
+  function frame(t, o) { fades(!o.linear); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
+  return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; } };
 })();
 
 // Where the cell stands: on a page and in VR in a dark tissue, its neighbours and a few fibres far off and out of focus; in AR
@@ -216,5 +261,5 @@ void main() {
   vec3 w = d + .06 * vec3(sin(d.y * 7. + 1.), sin(d.z * 6.), sin(d.x * 8. + 2.));
   for (int i = 0; i < 10; i++) { vec4 q = uCl[i]; float r = length(w - q.xyz) / q.w, in1 = 1. - smoothstep(.40, 1.35, r); in1 *= in1; if (in1 <= 0.) continue; vec3 n = (w - q.xyz) / q.w; float lit = clamp(dot(n, vec3(-.5, .72, .3)) * .6 + .5, 0., 1.), rim = smoothstep(.1, 1., r) * in1, nu = 1. - smoothstep(.0, .75, length(w - q.xyz - q.w * vec3(.12, -.06, 0.)) / q.w); c = mix(c, vec3(.034, .021, .036) * (.25 + 1.1 * lit) + vec3(.014, .009, .016) * rim * lit + vec3(.008, .008, .024) * nu, in1 * .78); }
   c += (grid(gl_FragCoord.xy) - .5) * .0008; gl_FragColor = fin(c * uK, 1.); }` });
-  const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; scene.add(s); BACK.on = s;
+  const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; const G = BACK.group = new THREE.Group(); G.add(s); scene.add(G); BACK.on = s;
 }, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; } };

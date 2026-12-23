@@ -42,7 +42,7 @@ def crowd():
     # ribosomes on one messenger, in a curl
     P = np.array([[-38, -20, 27], [-20, -31, 36], [3, -22, 44], [18, -8, 46], [36, -21, 32]], float); mr = spline(np.concatenate([[[-52, -2, 12]], P + norm(P) * -2, [[50, -34, 10]]]), 120)
     for i, p in enumerate(P): add('ribosome', turn(r), p, 3)
-    HERO = np.array([13, 9, 46.]); add('grb2', turn(rng(5)), HERO, 0); hero = len(I) - 1
+    HERO = np.array([13, 9, 46.]); EYE = norm(np.array([.27, .21, .94])); add('grb2', turn(rng(5)), HERO, 0); hero = len(I) - 1
     want = [('gapdh', 0), ('proteasome', 5), ('ribosome', 3), ('tric', 6), ('hsp90', 26), ('pkm', 38), ('aldolase', 46), ('gapdh', 74), ('ldha', 48), ('enolase', 78), ('pgk', 72), ('tpi', 60), ('p1433', 60), ('grb2', 8), ('trna', 90), ('ubiquitin', 120)]
     for k, n in want:
         got = 0; T = cKDTree(np.concatenate(occ)); pr = points(k); size = float(np.linalg.norm(pr, axis=1).max()); far = 1.9 if size > 8 else 1.45
@@ -51,6 +51,8 @@ def crowd():
             if got < 1 and k in ('gapdh', 'pkm', 'enolase', 'ldha', 'p1433', 'pgk', 'tpi', 'hsp90'): u = norm(r.normal(size=3) - .55 * norm(HERO)); p = HERO + u * (2.4 + size * (.55 + .5 * r.random()))   # (one of each beside it)
             else: u = norm(r.normal(size=3)); d = R0 * (1 - .46 * r.random() ** 1.5); p = u * min(d, R0 - size * .35)
             Q = turn(r); q = pr @ Q.T + p
+            v = q - HERO; al = v @ EYE; pe = np.linalg.norm(v - al[:, None] * EYE, axis=1)
+            if (al > 1.5).any() and (pe[al > 1.5] < 3.2 + .30 * al[al > 1.5]).any() or (size > 8 and np.linalg.norm(p - HERO) < 24): continue   # (nothing stands before GRB2, no giant beside it)
             if T.query(q, distance_upper_bound=far)[0].min() < far: continue
             add(k, Q, p); got += 1; T = cKDTree(np.concatenate(occ))
         say(f'   {k}: {got}')
@@ -93,8 +95,8 @@ def lay(a, b, u, v):
     f = lambda p, q: np.stack([norm(p), norm(q - p * (q @ p) / (p @ p)), np.cross(norm(p), norm(q - p * (q @ p) / (p @ p)))], 1)
     return f(np.array(u, float), np.array(v, float)) @ f(np.array(a, float), np.array(b, float)).T
 WX, WZ, WY = 46.0, 38.0, 40.0
-def bend(x, z): d = smoothstep(9, 30, np.hypot(x, z)); return d * (1.5 * np.sin(x / 17 + .6) * np.sin(z / 14 + 1.1) + .8 * np.sin(x / 9.5 - z / 12))
-def cut_at(x): return 8.6 - .0032 * x * x + .5 * np.sin(x * .21 + .4) + .35 * np.sin(x * .53)
+def bend(x, z): d = smoothstep(5, 26, np.hypot(x, z)); return d * (1.9 * np.sin(x / 17 + .6) * np.sin(z / 14 + 1.1) + 1.1 * np.sin(x / 9.5 - z / 12)) + .22 * np.sin(x / 3.1 + 1.3 * np.sin(z / 5)) * np.sin(z / 3.7)
+def cut_at(x): return 8.6 - .0032 * x * x + .5 * np.sin(x * .21 + .4) + .35 * np.sin(x * .53) - 8.1 * np.exp(-((x - .1) / 2.9) ** 4)   # (the sheet is cut back at the receptor, whose two threads stand free in it)
 def wall():
     """A piece of the cell's outer wall with what is around it: its lipids one by one, the proteins that stand in it, the crowd just
     below, two threads of actin, a few antibodies and albumins outside, sugar chains; and in front a receptor at work."""
@@ -110,9 +112,9 @@ def wall():
     grb = (QG, gp); sos = (QS, SP); fixed = len(I)
     for k, Q, p in (('grb2', *grb), ('sos', *sos)): occ.append(points(k, r) @ Q.T + p)
     line, hel = [], []
-    def helix(P0, P1): ax = norm(P1 - P0); e, g = [v[0].astype(float) for v in onb(np.array([ax], F))]; n_ = int(np.linalg.norm(P1 - P0) / .54 * 10); t = np.linspace(0, 1, n_); an = t * np.linalg.norm(P1 - P0) / .54 * 2 * np.pi; return P0 + (P1 - P0) * t[:, None] + .24 * (np.cos(an)[:, None] * e + np.sin(an)[:, None] * g)
+    def helix(P0, P1): ax = norm(P1 - P0); e, g = [v[0].astype(float) for v in onb(np.array([ax], F))]; n_ = int(np.linalg.norm(P1 - P0) / .54 * 10); t = np.linspace(0, 1, n_); an = t * np.linalg.norm(P1 - P0) / .54 * 2 * np.pi; return P0 + (P1 - P0) * t[:, None] + .30 * (np.cos(an)[:, None] * e + np.sin(an)[:, None] * g)
     for j, sg in enumerate((1, -1)):
-        top = at(ecto, E['ends'][j]); a0, a1 = np.array([sg * .55, 2.6, sg * .35]), np.array([sg * .75, -2.5, -sg * .30]); H = helix(a0, a1); k0 = min((at(kin, q) for q in K['top']), key=lambda q: abs(q[0] - sg * 1.6)); mid = (H[-1] + k0) / 2 + np.array([sg * .9, .25, .5]); hel.append(tube(spline(np.concatenate([[top, (top + H[0]) / 2 + [.1, 0, .1]], H, [mid, k0]]), 150), .17, 7))
+        top = at(ecto, E['ends'][j]); a0, a1 = np.array([sg * .55, 2.6, sg * .35]), np.array([sg * .75, -2.5, -sg * .30]); H = helix(a0, a1); k0 = min((at(kin, q) for q in K['top']), key=lambda q: abs(q[0] - sg * 1.6)); mid = (H[-1] + k0) / 2 + np.array([sg * .9, .25, .5]); hel.append(tube(spline(np.concatenate([[top, (top + H[0]) / 2 + [.1, 0, .1]], H, [mid, k0]]), 170), .21, 7))
     # what else stands in the wall
     stands = [('natk', 6, 7.5), ('glut', 15, 4.2)]; spots = [(0., 0., 9.)]
     for k, m, wide in stands:
@@ -159,16 +161,16 @@ def wall():
     X = np.concatenate(X); s = np.sign(X[:, 3]); base = X[:, :3].astype(F) + (s * .5)[:, None].astype(F) * np.array([0, 1, 0], F); dirs = sphere_points(64, 3); L = np.zeros((len(X), 2), F)
     for d in dirs: w = np.where(s > 0, d[1], -d[1]); ok = w > .04; h = sc.hit(base, np.broadcast_to(d.astype(F), base.shape), 22.0); L[:, 0] += ok * w * (1 - h.astype(F))
     L[:, 0] /= sum(max(d[1], 0) for d in dirs); jit = norm(KEY + r.normal(size=(12, 3)) * .07).astype(F); L[:, 1] = np.mean([1 - sc.hit(base, np.broadcast_to(j, base.shape), 90.0).astype(F) for j in jit], 0) * (s > 0) + .28 * (s < 0)
-    edge = cut_at(X[:, 0]) - X[:, 2]; side = 1 - ((np.abs(X[:, 0]) / WX) ** 3 + (np.abs(X[:, 2] + 2) / WZ) ** 3); edge = np.minimum(edge, side * 14); o = np.argsort(edge); ne = int((edge < 3.4).sum())
+    xs = np.linspace(-WX, WX, 4000); edge = cKDTree(np.stack([xs, cut_at(xs)], 1)).query(X[:, [0, 2]])[0]; side = 1 - ((np.abs(X[:, 0]) / WX) ** 3 + (np.abs(X[:, 2] + 2) / WZ) ** 3); edge = np.minimum(edge, side * 14); o = np.argsort(edge); ne = int((edge < 3.4).sum())
     # sugar chains: on the receptor, the pumps and many lipids, each a stem and two or three arms
     for i in range(len(I)):
         if I[i][0] == 'egfr' or I[i][0] == 'natk': v = ms[i].pos; v = v[v[:, 1] > bend(I[i][2][0], I[i][2][2]) + 4]; c = I[i][2]; line += [(q, norm(q - np.array([c[0], q[1] - 1.5, c[2]]))) for q in v[r.permutation(len(v))[:11 if I[i][0] == 'egfr' else 3]]]
-    q = X[(s > 0) & (np.hypot(X[:, 0], X[:, 2]) > 7)]; line += [(p[:3] + [0, .3, 0], norm(np.array([0, 1.6, 0]) + r.normal(size=3) * .5)) for p in q[r.permutation(len(q))[:230]]]; T = []
+    q = X[(s > 0) & (np.hypot(X[:, 0], X[:, 2]) > 7)]; line += [(p[:3] + [0, .3, 0], norm(np.array([0, 1.6, 0]) + r.normal(size=3) * .5)) for p in q[np.argsort(r.random(len(q)) + 1.1 * Noise(41)(np.stack([q[:, 0] / 46, q[:, 2] * 0, q[:, 2] / 46], 1).astype(F), 3.2))[::-1][:170]]]; T = []
     for p, d in line:
         l = 1.5 + 1.5 * r.random(); m = p + d * l; T.append([*p, r.random(), *m, .20, *lin('#a9d3a4')])
         for _ in range(r.integers(2, 4)): T.append([*m, r.random(), *(m + norm(d + r.normal(size=3) * .55) * (1.4 + 1.9 * r.random())), .18, *lin(('#a9d3a4', '#cfe6b0', '#8fc7b4', '#e8dfa0')[r.integers(4)])])
-    hx = Mesh(np.concatenate([m.pos for m in hel]), np.concatenate([hel[0].idx, hel[1].idx + len(hel[0].pos)]), np.concatenate([m.nrm for m in hel])); hx.set(col=lin('#7c9ce0'), gloss=F(.4), room=F(0), mem=F(1)); bake(hx, Scene([hx, ms[ecto], ms[kin]]), KEY, rays=80, reach=6., thick=1, soft=.2); hx.set(key=F(1))
-    tail = [[*at(kin, K['end'][0]), .3, *D, .26], [*at(kin, K['end'][1]), .62, 13.5, -15.5, 6.5, .26]]
+    hx = Mesh(np.concatenate([m.pos for m in hel]), np.concatenate([hel[0].idx, hel[1].idx + len(hel[0].pos)]), np.concatenate([m.nrm for m in hel])); hx.set(col=lin('#86a8f0'), gloss=F(.4), room=F(0), mem=F(1)); bake(hx, Scene([hx, ms[ecto], ms[kin]]), KEY, rays=80, reach=6., thick=1, soft=.2); hx.set(key=F(1))
+    tail = [[*at(kin, K['end'][0]), .3, *D, .19], [*at(kin, K['end'][1]), .62, 13.5, -15.5, 6.5, .19]]
     info = {'grb2': [*gp.tolist(), *quat(QG).tolist()], 'sos': [*SP.tolist(), *quat(QS).tolist()], 'tails': [[float(v) for v in t] for t in tail], 'anchors': [[*(QS @ e + SP).tolist(), *((QS @ e + SP) * [1, 0, 1] + [0, -1.2, 0]).tolist()] for e in ends], 'edge': ne, 'kinds': cat, 'at': {k: {a: b for a, b in mol(k).info.items()} for k in ('grb2', 'sos', 'shp2')}, 'kin': I[kin][2].tolist()}
     say(f'   {len(I)} molecules, {sum(m.tris for m in ms)} triangles; {len(X)} lipids, {ne} at the edge; {len(T)} sugar threads'); pack(os.path.join(D_, 'wall.bin'), {'helix': hx}, info, {**more, 'lipid': X[o].astype(F), 'lipidL': np.clip(L[o] * 255, 0, 255).astype(np.uint8), 'sugar': np.array(T, F)})
 def around():

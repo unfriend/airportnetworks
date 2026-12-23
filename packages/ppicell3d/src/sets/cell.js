@@ -12,8 +12,8 @@ SETS.cell = function (K) {
   for (const k of ['chrom', 'nucleolus', 'golgi', 'mito', 'small', 'er', 'env', 'mts', 'pm']) if (H.meshes[k]) { mesh[k] = LK.show(set, new THREE.Mesh(LK.geo('cell', k)), s => (s ? soft : plain)); mesh[k].name = k; }
   // microvilli and the pores' rings: copies
   const f32 = (n, f) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = f(i); return o; }, light = (k, n) => { const a = A(k); return f32(2 * n, i => a[i] / 255); };
-  const finger = LK.turned([[.9, 0], [1, .3], [.86, .92], [0, 1.0]], 5, '#b98892'), fingers = (k, o) => { const V = A(k), n = V.length / 8; return LK.show(set, new THREE.Mesh(LK.copyGeo(finger, { iP: f32(3 * n, i => V[8 * (i / 3 | 0) + i % 3]), iD: f32(3 * n, i => V[8 * (i / 3 | 0) + 3 + i % 3]), iS: f32(2 * n, i => V[8 * (i >> 1) + 6 + i % 2]), iL: light(k + 'L', n) })), LK.copies(set, Object.assign({ room: 9, bend: true }, o))); };
-  fingers('villi', {}).name = 'villi';
+  const finger = LK.turned([[1.3, 0], [.95, .35], [.72, .88], [0, 1.0]], 5, ['#6a4056', '#93627a', '#c598a6', '#e6c4ca']), fingers = (k, o) => { const V = A(k), n = V.length / 8; return LK.show(set, new THREE.Mesh(LK.copyGeo(finger, { iP: f32(3 * n, i => V[8 * (i / 3 | 0) + i % 3]), iD: f32(3 * n, i => V[8 * (i / 3 | 0) + 3 + i % 3]), iS: f32(2 * n, i => V[8 * (i >> 1) + 6 + i % 2]), iL: light(k + 'L', n) })), LK.copies(set, Object.assign({ room: 9, bend: true }, o))); };
+  const vil = fingers('villi', {}), nVil = vil.geometry.instanceCount; vil.name = 'villi';
   // the front of the cell and its fingers: a hole opens in it and grows until nothing is left of it
   const iris = { uIris: { value: new THREE.Vector4(-.12, .34, .92, -.2) }, uIrisG: { value: 0 } }, lid = LK.show(set, new THREE.Mesh(LK.geo('cell', 'lid')), LK.solid(set, { s: H.frame, iris })), lidV = fingers('lidv', { iris }); lid.name = 'lid'; lidV.name = 'lid fingers';
   const P = A('pores'), np = P.length / 7, PL = H.arrays.poresL ? light('poresL', np) : f32(2 * np, () => 1);
@@ -32,6 +32,7 @@ SETS.cell = function (K) {
     update(S) {
       LK.zoom(set, S.cell_zoom, CELL_AT[Math.round(S.cell_at)] || CELL_AT[0]);
       const R = set.uRoom.value, d = clamp(S.cell_dim, 0, 1), l = clamp(S.cell_light, 0, 1); for (let i = 0; i < names.length; i++) { const w = S[names[i]]; R[i] = l * (1 - d * (1 - Math.min(w, 1)) + Math.max(w - 1, 0)); }
+      vil.geometry.instanceCount = Math.round(nVil * (1 - .85 * clamp((S.cell_zoom - .1) * 1.6, 0, 1)));   // (fewer as the view dives past them)
       const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },
     anchors: { nucleus: c3(H.nc), golgi: c3(H.gc), centrosome: c3(H.cent), mito: [.56, -.34, .20] },

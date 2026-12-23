@@ -87,7 +87,7 @@ def make_home():
             X, d = blue(X, np.exp(-up / .02) + .08, n, r); put(ids, X, *envelope(X))
         elif k == 2: X, N, _ = on_mesh(L['nucleolus'], 14000, r, lambda p, g: g('ao') ** 2 + .001); X = X + N * .002; X, d = blue(X, np.ones(len(X)), n, r); put(ids, X, *envelope(X))
         elif k in (3, 10):
-            room = 3 if k == 3 else 10; X, N, _ = on_mesh(L['er'], 40000, r, lambda p, g: (np.abs(g('room') - room) < .1) * (g('ao') ** 1.5 + .002) * ((front(p, .10) + .03) if k == 3 else (cut2(p) < -.004) * 1.0)); X = X + N * .002; X, d = blue(X, np.ones(len(X)), n, r); t = cKDTree(L['er'].pos); i = t.query(X)[1]; put(ids, X, X, L['er'].nrm[i])
+            E = L['er' if k == 3 else 'env']; X, N, _ = on_mesh(E, 40000, r, lambda p, g: (g('ao') ** 1.5 + .002) * ((front(p, .10) + .03) if k == 3 else (cut2(p) < -.004) * 1.0)); X = X + N * .002; X, d = blue(X, np.ones(len(X)), n, r); t = cKDTree(E.pos); i = t.query(X)[1]; put(ids, X, X, E.nrm[i])
         elif k == 4: X, N, _ = on_mesh(L['golgi'], 20000, r, lambda p, g: g('ao') + .02); X = X + N * .002; X, d = blue(X, np.ones(len(X)), n, r); i = cKDTree(L['golgi'].pos).query(X)[1]; put(ids, X, X, L['golgi'].nrm[i])
         elif k == 5:
             m = L['mito']; t = Tubes(np.concatenate([c for c, _, _ in W]), np.concatenate([np.full(len(c), q) for c, q, _ in W])); axis = np.concatenate([c for c, _, _ in W]); tr = np.concatenate([np.full(len(c), q) for c, q, _ in W]); ta = cKDTree(axis)
@@ -102,14 +102,14 @@ def make_home():
                 X, N, _ = on_mesh(m, 40000, r, f); X = X + N * .002; X, d = blue(X, np.ones(len(X)), len(part), r); g = grad(pm, X, .004); put(part, X, X - g * pm(X)[:, None], g)
         elif k == 12: i = r.integers(0, len(ves), 26000); q = norm(r.normal(size=(26000, 3)) + CN * .6); X = ves[i, :3] + q * ves[i, 3:4] * 1.12; X, d = blue(X.astype(F), front(X, .12) + .05, n, r); i = cKDTree(ves[:, :3]).query(X)[1]; q = norm(X - ves[i, :3]); put(ids, X, X, q)
         say(f'   place {k}: {n}, {d:.4f} apart')
-    # the proteins with no address wait outside, in a loose veil round the cell's far side
-    P = np.array(SRC['pl']); un = np.where(P == 0)[0]; u = sphere_points(len(un), 8, .9); u = u[r.permutation(len(u))]; g = u * (1.42 + .26 * r.random((len(u), 1)) ** 2); g = g * [1.06, .86, 1]; f = g @ CN; g = np.where((f > .55)[:, None], g - CN * ((f - .55) * 1.6)[:, None], g); grey = np.zeros((SRC['N'], 3), F); grey[un] = g; return home, wall, way, grey
+    # the proteins with no address wait outside, in a cloud of their own beside the cell: what is left of the map
+    P = np.array(SRC['pl']); un = np.where(P == 0)[0]; X = cached('map', None)[un]; X = X / np.percentile(np.linalg.norm(X, axis=1), 96); X = X * (np.minimum(1, 1.25 / np.maximum(np.linalg.norm(X, axis=1), 1e-6)))[:, None]; g = X * .31 + np.array([1.22, .80, -.10]); grey = np.zeros((SRC['N'], 3), F); grey[un] = g; return home, wall, way, grey
 
 def make_links():
     """Which links are drawn at home, a sample: the links of each verdict, near ones sooner, between which two addresses."""
     home = cached('home', make_home)[0]; v = np.array(SRC['v']); a, b = np.array(SRC['a']), np.array(SRC['b']); prot = np.array(SRC['prot']); mask = np.array(SRC['mask']); place = np.array(SRC['place']); r = rng(23); first = np.searchsorted(prot, np.arange(SRC['N'])); last = np.searchsorted(prot, np.arange(SRC['N']), side='right'); G = {(x, y) for x, y in SRC['gates']} | {(y, x) for x, y in SRC['gates']}; out = []
     gated = lambda x, y: any((s, t) in G for s in range(10) if x >> s & 1 for t in range(10) if y >> t & 1); used = np.zeros(SRC['L'], int)
-    for verdict, many, reach, most in ((0, 1250, .20, 4), (1, 430, .45, 3), (2, 150, .60, 2)):
+    for verdict, many, reach, most in ((0, 560, .30, 3), (1, 250, .45, 2), (2, 150, .60, 2)):
         E = np.where((v == verdict) & (a != b))[0]; c = []
         for i in E:
             best = None
@@ -120,7 +120,7 @@ def make_links():
                     d = float(np.linalg.norm(home[x] - home[y])) + (0 if verdict or place[x] == place[y] else .3)
                     if best is None or d < best[0]: best = (d, x, y)
             if best: c.append(best)
-        w = np.array([np.exp(-q[0] / reach) + .004 for q in c]); o = np.argsort(r.exponential(size=len(c)) / w); n = 0; full = {}; room = {0: 7, 1: 3, 2: 2}[verdict]; H = .11
+        w = np.array([np.exp(-q[0] / reach) + .004 for q in c]); o = np.argsort(r.exponential(size=len(c)) / w); n = 0; full = {}; room = {0: 3, 1: 2, 2: 2}[verdict]; H = .11
         for i in o:
             d, x, y = c[i]
             if used[x] >= most or used[y] >= most or d < .02: continue

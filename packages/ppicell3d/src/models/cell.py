@@ -42,6 +42,10 @@ def pm(P):                                                       # the outer mem
     r, u, R = radial(P, 0, np.array([1.12, .86, 1.02], F), [(nA, 1.3, .06), (nB, 2.7, .028)])
     fold = np.clip(1 - np.abs(nC(u, 3.4)) * 5, 0, 1) * np.clip(nD(u, 2.1) - .05, 0, 1); k = np.abs(nA(u, 7.5)); return (r - R * (1 + .050 * fold) + .006 * nC(u, 9) - .009 * np.clip(1 - k * 7, 0, 1) * np.clip(nB(u, 3.1) + .1, 0, 1)) * F(.94)
 PMT = F(.017)                                                    # its thickness
+def relief(P):                                                   # the outside's own ruffles and fine wrinkles, none at the cut
+    u = P / np.maximum(np.linalg.norm(P, axis=1), 1e-6)[:, None]; e = lambda n, f, w: np.clip(1 - np.abs(n(u, f)) * w, 0, 1)
+    big = e(nC, 2.7, 11) ** F(.8) * smoothstep(-.02, .30, nD(u, 1.9)); mid = e(nB, 6.1, 8) * smoothstep(-.15, .30, nA(u, 2.6)); fine = e(nA, 11, 6); return (F(.066) * big + F(.024) * mid + F(.008) * fine + F(.007) * nD(u, 15)) * smoothstep(.004, .034, np.abs(cutd(P)))
+skin = lambda P: pm(P) - relief(P)
 NC = np.array([-.20, 0, -.10], F); NAX = np.array([.43, .37, .41], F)
 def nuc(P): r, u, R = radial(P, NC, NAX, [(nB, 1.2, .05), (nA, 2.6, .018)]); return (r - R) * F(.96)
 
@@ -66,25 +70,26 @@ def mixcol(a, b, t): return lin(a)[None] * (1 - t[:, None]) + lin(b)[None] * t[:
 def grainy(m, col, amp, f, seed=21): n = Noise(seed); return np.clip(col * (1 + amp * n.fbm(m.pos, f, 3))[:, None], 0, 1)
 
 # ------------------------------------------------------------ outer membrane --
+def crest(m, c):                                                 # a little lighter on the ruffles; the nucleus shows through as a shadow
+    k = smoothstep(.52, .10, nuc(m.pos) + .05 * nA(m.pos, 3)); return np.clip(lerp(c, c * np.array([.62, .60, .92], F), k[:, None] * .8) * (.86 + 4.5 * relief(m.pos))[:, None], 0, 1)
 def make_pm():
-    shell = lambda P: np.abs(pm(P) + PMT / 2) - PMT / 2
-    f = lambda P: smax(shell(P), cutd(P), F(.007))
-    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004)
+    f = lambda P: smax(np.maximum(skin(P), -(pm(P) + PMT)), cutd(P), F(.007))
+    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 40000, e=.004)
     s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); out = smoothstep(-.3, .3, mem)
-    c = mixcol('#5b4a72', '#b27484', out); return paint(m, 9, .55, grainy(m, c, .22, 7), mem)
+    c = mixcol('#5b4a72', '#a8647a', out); return paint(m, 9, .55, grainy(m, crest(m, c), .26, 7), mem)
 
 def make_lid():
     """The front of the cell, which the story lifts off."""
-    f = lambda P: smax(np.abs(pm(P) + PMT / 2) - PMT / 2, -cutd(P) + .001, F(.005))
-    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0085, 13000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, mixcol('#5b4a72', '#b27484', smoothstep(-.3, .3, mem)), .22, 7), mem)
+    f = lambda P: smax(np.maximum(skin(P), -(pm(P) + PMT)), -cutd(P) + .001, F(.005))
+    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, crest(m, mixcol('#5b4a72', '#a8647a', smoothstep(-.3, .3, mem))), .26, 7), mem)
 
 def make_villi():
     """Little fingers (microvilli) and a few long ones, in patches on the outside: where each stands, its way and size."""
-    r = rng(8); u = sphere_points(11000, 3, .8); lo = np.full(len(u), .5); hi = np.full(len(u), 1.5)
-    for _ in range(26): mid = (lo + hi) / 2; s = pm((u * mid[:, None]).astype(F)); hi = np.where(s > 0, mid, hi); lo = np.where(s > 0, lo, mid)
-    P = (u * lo[:, None]).astype(F); n = grad(pm, P, .004); dens = nD.fbm(u, 2.2, 2); keep = (np.abs(cutd(P) + .001) > .012) & (r.random(len(P)) < .10 + smoothstep(-.35, .5, dens) * np.where(cutd(P) < 0, .50, .36)); P, n, d = P[keep], n[keep], dens[keep]
-    way = norm(n + r.normal(size=n.shape) * .28); ln = (.022 + .030 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .02, 2.6, 1); say(f'   {len(P)} fingers')
-    return np.concatenate([P - n * .004, way, ln[:, None], (.0046 + .0020 * r.random(len(P)))[:, None]], 1).astype(F)
+    r = rng(8); u = sphere_points(30000, 3, .8); lo = np.full(len(u), .5); hi = np.full(len(u), 1.5)
+    for _ in range(26): mid = (lo + hi) / 2; s = skin((u * mid[:, None]).astype(F)); hi = np.where(s > 0, mid, hi); lo = np.where(s > 0, lo, mid)
+    P = (u * lo[:, None]).astype(F); n = grad(skin, P, .006); dens = nD.fbm(u, 2.2, 2); keep = (np.abs(cutd(P) + .001) > .012) & (r.random(len(P)) < .06 + smoothstep(-.35, .5, dens) * np.where(cutd(P) < 0, .30, .34) + 6 * np.clip(relief(P), 0, .05)); P, n, d = P[keep], n[keep], dens[keep]
+    way = norm(n + r.normal(size=n.shape) * .28); ln = (.024 + .036 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .012, 2.4, 1); say(f'   {len(P)} fingers')
+    return np.concatenate([P - n * .004, way, ln[:, None], (.0034 + .0016 * r.random(len(P)))[:, None]], 1).astype(F)[r.permutation(len(P))]   # (in any order: some can be left out)
 
 # ------------------------------------------- the nucleus's envelope and the ER --
 ERP = F(.037); ERT = F(.0085)                                    # the sheets' spacing, half a sheet's thickness
@@ -155,7 +160,7 @@ def make_er():
         dn = nuc(X); sh, side = sheets(X, dn); tb = T(X, far=.05); return dn, sh, side, np.where(np.isinf(tb), F(.05), tb)
     def f0(X, cut=False):
         dn, sh, side, tb = parts(X); rest = smax(smin(sh, tb, F(.012)), -dn - NET, F(.003)); return smax(rest, cutd(X), F(.0032)) if cut else rest
-    m = solid(lambda X: f0(X, True), [-1.15, -.95, -1.1], [1.15, .85, .75], .0048, 116000, e=.0026, least=200)
+    m = solid(lambda X: f0(X, True), [-1.15, -.95, -1.1], [1.15, .85, .75], .0048, 116000, e=.0026, least=2600)
     dn, sh, side, tb = parts(m.pos); L = f0(m.pos); tub = smoothstep(.0, .006, sh - tb); mem = np.clip(1 + L / ERT, 0, 1) * np.where((side == 0) | (tub > .02), 1, side)
     return paint(m, 3, .5, grainy(m, mixcol('#3c8580', '#5fb3a4', tub), .20, 9), mem)
 
@@ -209,6 +214,10 @@ def _walk(allow, occ, lo, v, starts, step, R, wander, seed, longest, most):
         if n - n0 < 9: n = n0
         else: c += 1
     return out[:n], cid[:n]
+def dense(P):                                                    # the packed, silent part of the DNA: along the envelope and round the nucleoli, darker
+    k = smoothstep(-.105, -.040, nuc(P) + .018 * nA(P, 9)); 
+    for c, R in ((NUC1, .098), (NUC2, .058)): k = np.maximum(k, .8 * smoothstep(R + .045, R + .018, np.linalg.norm(P - c, axis=1) + .010 * nB(P, 12)))
+    return 1 - k[:, None] * np.array([.62, .66, .40], F)
 def make_chrom():
     """Chromosomes, each in its own part of the nucleus (as chromosome painting shows them), its fibre folded up."""
     def body(P):
@@ -226,13 +235,13 @@ def make_chrom():
     for k in range(cid.max() + 1):
         C = X[cid == k].astype(np.float64)
         for _ in range(3): C[1:-1] = C[1:-1] * .5 + (C[:-2] + C[2:]) * .25
-        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None], 0, 1)))
+        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None] * dense(m.pos), 0, 1)))
     core = solid(lambda P: body(P) + .046, NC - .46, NC + .46, .012, 2600); ms.append(paint(core, 1, .2, '#1f1a44')); m = join(ms); say(f'   {m.tris} triangles'); return m
 def make_nucleolus():
     ms = []
     for c, R, t in ((NUC1, .098, 5000), (NUC2, .058, 2000)):
-        f = lambda P: (lambda d: d + .008 * nA(P, 14) + .010 * nB(P, 26) - .004 * np.abs(nC(P, 60)))(np.linalg.norm((P - c) * [1, 1.08, .96], axis=1) - R)
-        m = solid(f, c - R * 1.4, c + R * 1.4, .0042, t); k = nA(m.pos, 24); ms.append(paint(m, 2, .4, np.clip(mixcol('#8d3f63', '#d58a96', smoothstep(-.35, .45, k)), 0, 1)))
+        f = lambda P: (lambda d: d + .010 * nA(P, 8) + .0035 * nB(P, 24) + .0016 * nC(P, 60))(np.linalg.norm((P - c) * [1, 1.08, .96], axis=1) - R)
+        m = solid(f, c - R * 1.4, c + R * 1.4, .0042, t); hub = c + sphere_points(9, 5, .9) * R * .96; k = nA(m.pos, 24) * .5 + .9 * (1 - smoothstep(.10 * R, .30 * R, cKDTree(hub).query(m.pos)[0] + .05 * R * nB(m.pos, 40))) - .1; ms.append(paint(m, 2, .4, np.clip(mixcol('#a04a74', '#efb0b4', smoothstep(-.35, .8, k)), 0, 1)))
     return join(ms)
 
 # ------------------------------------------------------------------- Golgi --
@@ -288,7 +297,7 @@ def worms():
 def cut_mito(C, R, seed):
     r = rng(100 + seed); n = Noise(200 + seed); T, _, _ = frames(C); t = cKDTree(C); arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]).astype(F); S = arc[-1]; Rk = R
     ks = []; s = -.5 * R
-    while s < S + .5 * R: ks.append((s, r.choice([-1, 1]), r.uniform(-.75, .8), r.uniform(-.55, .55), r.uniform(.0024, .0034))); s += r.uniform(.0115, .0215)
+    while s < S + .5 * R: ks.append((s, r.choice([-1, 1]), r.uniform(.30, .92) if r.random() < .78 else r.uniform(-.5, .3), r.uniform(-.42, .42), r.uniform(.0024, .0034))); s += r.uniform(.0100, .0165)
     def loc(P):
         d, i = t.query(P, workers=-1); q = P - C[i]; al = (q * T[i]).sum(1); sa = arc[i] + al; side = norm(np.cross(T[i], CN)); l = (q * side).sum(1); return d.astype(F), sa, l
     def f(P, full=False):
@@ -360,7 +369,7 @@ def make_mts():
             if dn < .045: g = grad(nuc, p, .01)[0]; d = norm(d + g * (.045 - dn) * 22)
             z = -cutd(p)[0]
             if z < .055: d = norm(d - CN * (.055 - z) * 9)
-            d = norm(d + .035 * np.array([nA(p, 2.5)[0], nB(p, 2.5)[0], nC(p, 2.5)[0]])); C.append(C[-1] + d * .02)
+            d = norm(d + .060 * np.array([nA(p, 2.9)[0], nB(p, 2.9)[0], nC(p, 2.9)[0]])); C.append(C[-1] + d * .02)
         if len(C) > 14: lines.append(np.array(C, F))
     lines = [lines[i] for i in r.permutation(len(lines))[:74]]; say(f'   {len(lines)} microtubules')
     lines = [spline(beside(spline(C, len(C) * 2), F(.0033), .003), len(C)) for C in lines]
@@ -380,7 +389,7 @@ def make_grains():
     ves = np.concatenate([ves, r.uniform(.0062, .0098, (len(ves), 1))], 1)
     er = join([cached('er', make_er), cached('env', make_env)]); a, b, c = (er.pos[er.idx[:, i]] for i in range(3)); ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2; ctr = (a + b + c) / 3; dn = nuc(ctr); env = er.at['room'][er.idx[:, 0]] == 10; ok = np.where(env, (np.abs(dn) < .004) & (pore_rho(ctr) > .021) & (cut2(ctr) < -.004), (dn < .28) & (cutd(ctr) < -.004) & (sheets(ctr, dn)[0] < .003)); pr = ar * ok; t = r.choice(len(ar), 9500, p=pr / pr.sum())
     q = r.random((9500, 2)); q = np.where(q.sum(1, keepdims=True) > 1, 1 - q, q); x = a[t] + (b[t] - a[t]) * q[:, :1] + (c[t] - a[t]) * q[:, 1:]; nn = norm(er.nrm[er.idx[t]].mean(1)); rib = x + nn * .0016
-    free = []; Y = ((r.random((9000, 3)) * 2 - 1) * [1.1, .85, 1.0]).astype(F); Y = Y[clear(Y, .02) & (cutd(Y) < -.004) & (T(Y) > .02) & (sheets(Y, nuc(Y))[0] > .02)][:420]
+    free = []; Y = ((r.random((60000, 3)) * 2 - 1) * [1.1, .85, 1.0]).astype(F); Y = Y[clear(Y, .02) & (cutd(Y) < -.004) & (cutd(Y) > -.42) & (T(Y) > .02) & (sheets(Y, nuc(Y))[0] > .02)][:2400]
     for y in Y:
         e, g = [v[0] for v in onb(norm(r.normal(size=3))[None].astype(F))]; m = r.integers(4, 11); th = np.arange(m) * .85 + r.random() * 6; rr = .006 + .0011 * np.arange(m); free.append(y + e * (rr * np.cos(th))[:, None] + g * (rr * np.sin(th))[:, None])
     free = np.concatenate(free); rib = np.concatenate([rib, free]); rib = rib[cutd(rib) < .002]; say(f'   {len(rib)} ribosomes'); rib = np.concatenate([rib, r.uniform(.0021, .0026, (len(rib), 1))], 1); return ves.astype(F), rib.astype(F)
