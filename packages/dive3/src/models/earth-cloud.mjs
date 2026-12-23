@@ -32,7 +32,7 @@ export function look(cell) {
 }
 // where they stand. A bank: { x, y (m east and north of the spot), puffs: [{ x, y, up, base (m over the drawn plain), half (m),
 // dense, flat (0 a ball, 1 a thin sheet), sun, sky (how much of each reaches it, 0..1), roll, cell }] }
-const SUNWAY = [301 * D2R, 10 * D2R], TO = [cos(SUNWAY[1]) * sin(SUNWAY[0]), cos(SUNWAY[1]) * cos(SUNWAY[0]), sin(SUNWAY[1])];
+const SUNWAY = [270 * D2R, 10 * D2R], TO = [cos(SUNWAY[1]) * sin(SUNWAY[0]), cos(SUNWAY[1]) * cos(SUNWAY[0]), sin(SUNWAY[1])];
 const EYE = [cos(35 * D2R) * sin(200 * D2R), cos(35 * D2R) * cos(200 * D2R), sin(35 * D2R)];
 let made = null;
 export function sky() {
