@@ -80,6 +80,10 @@ round you. Where a seat scene follows another without a shared picture (the fore
 `node tools/voice/narrate.mjs ovary3d` and `node tools/voice/check.mjs ovary3d` (`tools/voice/README.md`). The recording runs 1.1 times the story's time, 6:34 in all; 3.5 s of quiet after `people.b`, 4 s after the
 last line. A changed line changes the times after it: move its events with it. Nothing needed another spelling for the voice (`say.json` is empty).
 
+The card's picture, `icon.png`, is the ovary cut open: `look.mjs organ --p organ_open:1,organ_tube:0,organ_age:30 --cam "-10,10,4.1,0,.02,0" --size 512x512 --out <file.png>`, brought to 256 colors (at most
+200 KB). Its station's miniature is `src/minis.js`. Both are to be made again when the ovary is.
+
 ## State
 
 The first version, 23 December 2026: every scene is a stand-in of the right size and place, but the page's picture, the ring's places and the params are meant to stay. Not seen on a headset; the voice and the sounds not heard.
+Known faults of the first version: at 140 to 141 s the people's lights pass within 0.05 m of a headset's seat (`seat.mjs`); at 93.7 s the ovary goes dark in front of the hall and is gone in one frame (`film.mjs`).
