@@ -145,7 +145,7 @@ function applyTheme() {
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
   S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)], [l, () => LK.settle(GL.renderer, GL.sets[k].group)]); });   // (settle: this story's own step)
   S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
     ['Setting up the camera', () => LENS.warm(GL.renderer) === true, true],   // (this story's own step)
     ['Getting every scene ready', () => SIGHT.step(), true],   // (this story's own step)
