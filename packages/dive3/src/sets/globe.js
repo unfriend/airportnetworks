@@ -21,7 +21,7 @@ float d3Shine(vec3 V, vec3 n, float r2) {
 vec3 d3Water(vec3 V, vec3 n, float r2) { return vec3(0.0110, 0.0215, 0.0195) * (uAmb * 1.7 + uSun * (0.25 + 2.0 * max(dot(n, uKey), 0.0))) + d3Sky(max(dot(n, V), 0.0)) + uSun * vec3(1.0, 0.84, 0.60) * d3Shine(V, n, r2); }
 `;
   // uEs: 1 / (the sun's height at Vienna + 0.05), the sheen, the painted lights, how much of the air. uGr: over 0, uDusk holds the
-  // tiles of real fields instead of the lights, so many tiles a unit of the mesh; how strong the fields are; the sun on the
+  // tile of real fields instead of the lights, so many tiles a unit of the mesh; how strong the fields are; the sun on the
   // ground; the red band and the blue night. uSun, uAmb, uAir: the sun, the light of the sky, the colour of the air
   // the light on land (n: up there, V: the way to the eye): lSun times the light its slope takes (1/4 on the level), lAmb from the whole sky, lOver the air before it.
   // The city's own ground stands in the same light where it meets the land (CITY_GMOVE in city.js)
@@ -57,25 +57,21 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float g = exp2(-34.0 * h) * (1.0 - 0.85 * uMed.w), day = smoothstep(-0.16, 0.12, mu);
     vOver = vec4((uAir * exp2(X * min(low, 14.0) * g) * mix(vec3(0.55, 0.74, 1.05), vec3(1.2, 1.08, 0.94), g) * day + band * uAir * (1.6 * g)) * (exp2(-8.5 * h) * (1.0 - h) * uAirR.z * (1.0 - 0.65 * uMed.w)), 0.0);
   } else {
-    ${LAID}    vOver = vec4(lOver, 1.0); vSun = lSun; vAmb = lAmb;
-    vRef = d3Sky(nv) * T * o; vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
-    if (uGr.x > 0.0) { vG = p.xz * uGr.x; vLs.y = uGr.y * smoothstep(0.18, 0.36, vUv.y); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
+    ${LAID}    vOver = vec4(lOver, 1.0); vSun = 0.1768 * lSun; vAmb = 0.1768 * lAmb;   // (2^-2.5: the finer half's middle)
+    vRef = d3Sky(nv) * T * (1.3 * o); vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
+    if (uGr.x > 0.0) { vG = p.xz * uGr.x; vLs.y = uGr.y * (0.5 + 0.5 * smoothstep(0.14, 0.29, vUv.y)); } else vLs.y = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
   }
 }`;
   // a: the ground's colour and (its alpha) the light on its relief, 1/4 on the flat; uFine: how much brighter this very place is. w: open water, by its
-  // colour. The sun's sheen on it: a small bright heart in a wide dim patch, by how far the surface is from standing half way
-  // between the look and the sun. From far the lights of the night side (uDusk, a root); from near two tiles of real fields
-  // (r, b light against dark, g, a warm against green): the coarser one only where the picture itself has none of it, none on
-  // water, cloud and snow, little in the woods
-  const HEAD = `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver; varying highp vec2 vLs, vG; uniform sampler2D uDay, uFine, uDusk; uniform highp vec4 uGr; uniform highp vec3 uSun;
+  // colour. The sun's sheen on it: a wide dim patch, by how far the surface is from standing half way between the look and the sun. From far the lights of
+  // the night side (uDusk, a root); from near, in the same slot, a tile of real fields (light against dark; little on what is dark: water and the woods)
+  const BODY = fine => `varying highp vec3 vSun, vAmb, vHalf, vRef; varying highp vec4 vOver; varying highp vec2 vLs, vG; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 a = texture2D(uDay, vUv); vec3 d = vHalf - s.N; a.rgb *= exp2(5.0 * texture2D(uFine, vUv).r - 2.5);
-  float w = clamp(1.3 * a.b / (a.r + 0.004) - 1.9, 0.0, 1.0), q = dot(d, d); q = 2.2 * exp2(-60.0 * q) + 0.9 * exp2(-15.0 * q); s.sun = 0.0; s.ao = 0.0;
-`, SUM = 'a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * q)) * w + vOver.rgb', FAR_BODY = HEAD + `  float b = texture2D(uDusk, vG).r;
-  s.glow = ${SUM} + mix(vec3(1.0, 0.42, 0.13), vec3(1.0, 0.72, 0.40), b) * (b * b * vLs.y); d3Hz.x *= vOver.a;
-}`, NEAR_BODY = HEAD + `  vec2 k = ((texture2D(uDusk, vG).rg - 0.5) * vLs.y + (texture2D(uDusk, vG.yx * vec2(3.6923, -3.6923) + 0.37).ba - 0.5) * uGr.y) * ((1.0 - w) * clamp(9.0 * a.g, 0.25, 1.0) * clamp(1.8 - 5.0 * a.g, 0.0, 1.0));
-  a.rgb *= 1.0 + 1.25 * k.x; a.r += a.r * 0.5 * k.y;
-  s.glow = ${SUM}; d3Hz.x *= vOver.a;
+  vec4 a = texture2D(uDay, vUv); vec3 d = vHalf - s.N; float b = texture2D(uDusk, vG).r; a.rgb *= exp2(5.0 * ${fine});
+  s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(-24.0 * dot(d, d)))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vOver.rgb`;
+  // (from far the fine half is read a third of a step softer, or the thinnest veils of cloud crawl)
+  const FAR_BODY = BODY('texture2D(uFine, vUv, 0.35).r') + ` + vec3(1.0, 0.58, 0.27) * (b * b * vLs.y); d3Hz.x *= vOver.a;
+}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * min(9.0 * a.g, 1.0)') + `; d3Hz.x *= vOver.a;
 }`;
   // the river: a ribbon with both edges on its middle line, drawn apart; laid a little nearer to each eye than the ground. Where a pixel is
   // finer than some 80 m and the strip knows the river (vKind.z), it is drawn as it is: the strip says for each place how far it is
@@ -124,20 +120,18 @@ void d3Body(inout Surf s, vec3 L) {
   let U = null, zU = NaN;
   // the uniforms both sets share; made once the pictures are in
   function shared() {
-    if (U) return U; const day = FORMS.tex('earth.day'), fine = FORMS.tex('earth.fine.r'), dusk = FORMS.tex('earth.dusk.r'), grain = FORMS.tex('earth.grain'); grain.wrapT = THREE.RepeatWrapping; for (const t of [day, fine, dusk, grain]) t.wrapS = THREE.RepeatWrapping; day.anisotropy = 8; fine.anisotropy = grain.anisotropy = 16;
-    // (the tiles hold numbers, not colours)
-    if ('colorSpace' in grain) grain.colorSpace = THREE.NoColorSpace; else grain.encoding = THREE.LinearEncoding;
+    if (U) return U; const day = FORMS.tex('earth.day'), fine = FORMS.tex('earth.fine.r'), dusk = FORMS.tex('earth.dusk.r'), grain = FORMS.tex('earth.grain.r'); grain.wrapT = THREE.RepeatWrapping; for (const t of [day, fine, dusk, grain]) t.wrapS = THREE.RepeatWrapping; day.anisotropy = 8; fine.anisotropy = grain.anisotropy = 16;
     U = { uDay: { value: day }, uFine: { value: fine }, uDusk: { value: dusk }, uEs: { value: new THREE.Vector4() }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uAirR: { value: new THREE.Vector4(.016, 1, 0, 0) }, uSun: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uAir: { value: new THREE.Vector3() } }; U.uDusk.pics = [dusk, grain]; U.uLater = { value: grain }; return U;   // (uLater: no shader reads it; the load sends to the card what a material names)
   }
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [5.5, 1], [4.4, .8], [3, .3]], LIT = [[7.3, 1.45], [6.4, 1.75], [5.7, 2.7], [4.6, 2.5], [3, 1.9]];
-  // (from Z 5.7 in the tiles of fields take the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
-  const FIELDS = [[5.7, 1], [2, 1]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
+  // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
+  const FIELDS = [[5.7, .36], [2, .36]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
-    U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 24000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
+    U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
     pale(U.uSun.value, k, .48, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
   }
   // (what is laid over the ground keeps the ground's own share of the picture whole: in AR nothing of the land lets your room through)

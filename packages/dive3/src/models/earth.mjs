@@ -32,8 +32,8 @@ export default {
       return { mesh: [Object.assign(plain(m), { col, rough })], checks: [{ ok: n > 5000 && n < 9000, say: `${n} lamps` }] };
     } },
     // fields, woods and lanes finer than the round picture holds under your own feet (earth-bake.mjs, fields)
-    'earth.grain': { src: ['s2-fields.ppm', 'air-fields.ppm'], closed: false, build(F) {
-      F.src('s2-fields.ppm'); const n = 1024, G = fields(sources(folder()), n), t = G.rgba; return { maps: { 'earth.grain': { col: F.image(n, n, (u, w, x, y) => { const k = 4 * (y * n + x); return [t[k], t[k + 1], t[k + 2], t[k + 3]]; }, { raw: true }), q: .70 } }, checks: [{ ok: true, say: G.say }] };
+    'earth.grain.r': { src: ['air-fields.ppm'], closed: false, build(F) {
+      F.src('air-fields.ppm'); const n = 2048, G = fields(sources(folder()), n), t = G.tile; return { maps: { 'earth.grain.r': { col: F.image(n, n, (u, w, x, y) => { const v = t[y * n + x]; return [v, v, v]; }, { raw: true }), q: .62 } }, checks: [{ ok: true, say: G.say }] };
     } },
     'earth.land': { src: DEMS, closed: false, build(F) {
       F.src('h-64.dem'); const S = sources(folder()), g = land(S.dems), say = g.say;

@@ -22,12 +22,11 @@ export const PICTURES = {
   's2-danube': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [9.9, 43.4, 23.7, 49.4], per: 0.002, cut: [4, 2] },
   's2-1024': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(1024), per: 0.0035, cut: [2, 2] },
   's2-river': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [15.3, 47.9, 17.5, 48.46], per: 0.0003, cut: [3, 1] },
-  's2-fields': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [16.44, 48.29, 16.84, 48.55], per: 0.00016, cut: [2, 1] },
   's2-64': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(64), per: 0.00028, cut: [2, 2] },
 };
-// the ground from the air (basemap.at, Austria's own picture), its tiles joined (web Mercator: over so little the same as degrees): 8 km of the
+// the ground from the air (basemap.at, Austria's own picture), its tiles joined (web Mercator: over so little the same as degrees): 14 km of the
 // Marchfeld at 6.4 m a pixel for the fields under one's feet, and 29 km round the spot at 12.7 m
-const AIR = [{ name: 'air-fields', z: 14, x: [8947, 8951], y: [5675, 5679] }, { name: 'air-near', z: 13, x: [4465, 4473], y: [2836, 2844] }], air = (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`;
+const AIR = [{ name: 'air-fields', z: 14, x: [8945, 8953], y: [5673, 5681] }, { name: 'air-near', z: 13, x: [4465, 4473], y: [2836, 2844] }], air = (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`;
 // heights: Terrarium tiles of zoom z over so many km (null: the whole world)
 export const HEIGHTS = { 'h-world': { z: 3 }, 'h-4096': { z: 5, km: 4096 }, 'h-1024': { z: 7, km: 1024 }, 'h-256': { z: 9, km: 256 }, 'h-64': { z: 11, km: 64 } };
 

@@ -637,7 +637,7 @@ ${MELT.soft}
   // the families: the light's text and the line that uses it; lim: operations a pixel with the set's body, and reads (the
   // plan's table, section 4); cut: what a cap may add by its inside test
   const FAM = {
-    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [130, 2], def: ['D3_NOV'] },
+    dry: { text: DRY, out: 'd3FinO(d3Dry(s))', lim: [130, 3], def: ['D3_NOV'] },   // (three reads for the land's sake: its colour, the finer half of its light, the fields or the lamps)
     gloss: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [177, 2] },
     leaf: { text: LEAF, out: 'd3FinO(d3Leaf(s))', lim: [105, 1], half: true, def: ['D3_NOV'] },
     wet: { text: LIGHT, out: 'd3FinO(d3Light(s, V))', lim: [237, 2], def: ['D3_THIN', 'D3_STRIP'] },

@@ -217,18 +217,14 @@ export function lamps(S, n) {
   for (const c of cells) { keep += pow(c[2], .8) * c[3] / sum * n; for (; keep > rnd(); keep--) { const g = () => (rnd() + rnd() + rnd() - 1.5) * 1.1; out.push([((c[0] + g() * Q) % TAU + TAU) % TAU, c[1] * (1 + g() * Q), clamp(.30 + .9 * c[2]) * (.55 + .45 * rnd()), clamp(c[2] * 1.3 - .1 + .3 * (rnd() - .5)), rnd()]); } }
   return out.sort((a, b) => b[1] - a[1]);
 }
-// two tiles of real country, both repeating, for what is finer than the round picture under your own feet: light against dark and warm against
-// green, each about .5 and nothing broader than a field or two in them (the picture has that). r, g: 24 km north-east of Vienna by Sentinel-2,
-// 23 m a texel; b, a: 6.5 km of the Marchfeld from the air, 6.4 m a texel, with its lanes, hedges, trees and roofs
+// a tile of real country that repeats, for what is finer than the round picture under your own feet: light against dark, about .5, and
+// nothing broader than a field or two in it (the picture has that): 13 km of the Marchfeld from the air, 6.3 m a texel, with its lanes, hedges, trees and roofs
+export const TILE = 13000;
 export function fields(S, n) {
-  const e = 96, m = n + e, v = [0, 0, 0], out = new Float32Array(4 * n * n), say = [];
-  const wrap = G => { const T = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = x < e ? x / e : 1, b = y < e ? y / e : 1, q = (i, j) => G[j * m + i], r = j => a * q(x, j) + (1 - a) * q(min(m - 1, x + n), j); T[y * n + x] = b * r(y) + (1 - b) * r(min(m - 1, y + n)); } return T; };
-  [['s2-fields', 24000 / n, (x, y, d) => PL.latlon(4600 + x * d, 34600 - y * d), n >> 5], ['air-fields', 6500 / n, (x, y, d) => { const b = air.box, s = d / 111195; return [b[3] - y * s - .0005, b[0] + .001 + x * s / cos(48.3 * Math.PI / 180)]; }, n >> 6]].forEach(([name, d, at, w], t) => {
-    const P = S.p(name), F = [0, 1].map(() => new Float32Array(m * m)); air = P; for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const g = at(x, y, d); P.at(g[0], g[1], d / 111195, v); F[0][y * m + x] = log(.012 + .3 * v[0] + .59 * v[1] + .11 * v[2]); F[1][y * m + x] = log((v[0] + .01) / (v[1] + .01)); }
-    F.map(wrap).forEach((T, c) => { const lo = blur(T, w, n, n), hi = Float32Array.from(T, (q, k) => q - lo[k]); let sd = 0; for (const q of hi) sd += q * q; sd = sqrt(sd / n / n); if (!c) say.push(sd.toFixed(2)); for (let k = 0; k < n * n; k++) out[4 * k + 2 * t + c] = .5 + .46 * Math.tanh(hi[k] / sd / 1.9); });
-    // (their mean is .5 to a hair, so far off, where only the mean is left, the land keeps its own tone)
-    for (const c of [2 * t, 2 * t + 1]) { let q = 0; for (let k = 0; k < n * n; k++) q += out[4 * k + c]; q = q / n / n - .5; for (let k = 0; k < n * n; k++) out[4 * k + c] -= q; }
-  });
-  return { rgba: out, say: `the fields' own spread ${say.join(' and ')}` };
+  const e = n >> 4, m = n + e, d = TILE / n, v = [0, 0, 0], P = S.p('air-fields'), b = P.box, F = new Float32Array(m * m), T = new Float32Array(n * n);
+  for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const s = d / 111195; P.at(b[3] - y * s - .001, b[0] + .002 + x * s / cos(48.27 * Math.PI / 180), s, v); F[y * m + x] = log(.012 + .3 * v[0] + .59 * v[1] + .11 * v[2]); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = x < e ? x / e : 1, c = y < e ? y / e : 1, r = j => a * F[j * m + x] + (1 - a) * F[j * m + min(m - 1, x + n)]; T[y * n + x] = c * r(y) + (1 - c) * r(min(m - 1, y + n)); }
+  const lo = blur(T, 48, n, n); let sd = 0, q = 0; for (let k = 0; k < n * n; k++) { T[k] -= lo[k]; sd += T[k] * T[k]; } sd = sqrt(sd / n / n); for (let k = 0; k < n * n; k++) q += T[k] = .5 + .46 * Math.tanh(T[k] / sd / 1.9);
+  // (its mean is .5 to a hair, so far off, where only the mean is left, the land keeps its own tone)
+  q = q / n / n - .5; for (let k = 0; k < n * n; k++) T[k] -= q; return { tile: T, say: `the fields' own spread ${sd.toFixed(2)}` };
 }
-let air = null;
