@@ -1,13 +1,13 @@
 // What stands in the hollow besides the mitochondria (S7), in thousandths of a millimetre from the focus: the rough ER, round the
 // nucleus as walls along the level lines of `away` (cell-place.mjs), further out as stacks of folded sheets (`stacks`), every sheet a
 // flat sac with two faces, a round rim and closed round ends; the sugar's rosettes heaped in their patches with short tubes of
-// smooth ER sunk among them, the Golgi stacks, fat, lysosomes, the cell's skin rolled over its edge, and the dim layer of
+// smooth ER sunk among them, the Golgi stacks, fat, lysosomes and the dim layer of
 // crowded shapes under it all.
 import { TAU, D2R, add, sub, mul, mad, dot, len, norm, cross, mix, mix3, smooth, clamp, bell, lin, rng, noise3, fbm } from '../../../../tools/forms/math.mjs';
 import * as P from './cell-place.mjs';
 
 const n1 = noise3(5), n2 = noise3(83), n3 = noise3(131), { hypot, cos, sin, max, min, abs, exp, PI, atan2 } = Math;
-export const TONE = { er: lin('#356a7e'), lilac: lin('#6f61b0'), rim: lin('#7fb4bf'), rimL: lin('#ab9fd8'), gut: lin('#2f4a5c'), ground: lin('#12303f'), ground2: lin('#1f4753'), sugar: lin('#a3937a'), sugar2: lin('#5d5c6a'), golgi: lin('#b98f96'), golgi2: lin('#e0c2bd'), fat: lin('#b5a884'), lyso: lin('#6a4560'), perox: lin('#7f8f68'), skin: lin('#a86059'), skinLit: lin('#cf8f83'), erWarm: lin('#3f7f80'), back: lin('#3c7f74'), back2: lin('#2b5f68'), back3: lin('#5a4a6e') };
+export const TONE = { er: lin('#356a7e'), lilac: lin('#6f61b0'), rim: lin('#7fb4bf'), rimL: lin('#ab9fd8'), gut: lin('#2f4a5c'), ground: lin('#12303f'), ground2: lin('#1f4753'), sugar: lin('#a3937a'), sugar2: lin('#5d5c6a'), golgi: lin('#b98f96'), golgi2: lin('#e0c2bd'), fat: lin('#b5a884'), lyso: lin('#6a4560'), perox: lin('#7f8f68'), erWarm: lin('#3f7f80'), back: lin('#3c7f74'), back2: lin('#2b5f68'), back3: lin('#5a4a6e') };
 // a heap of points and triangles
 export const heap = () => { const h = { pos: [], idx: [], col: [], part: [], wet: [], rough: [], uv: [], move: [], put(p, col, o = {}) { h.pos.push(p[0], p[1], p[2]); h.col.push(col); h.part.push(o.part || 0); h.wet.push(o.wet === undefined ? 0.25 : o.wet); h.rough.push(o.rough === undefined ? 0.62 : o.rough); h.uv.push(o.u || 0, o.v || 0); h.move.push(o.move || 0); return h.part.length - 1; }, tri(a, b, c) { h.idx.push(a, b, c); }, quad(a, b, c, d) { h.idx.push(a, b, c, a, c, d); } }; return h; };
 export function solid(F, h, grain = 6, strength = 0.4, upright = 0) { if (!h.idx.length) return null; const m = F.mesh(h.pos, h.idx); if (upright) for (let i = 0; i < m.nrm.length; i += 3) { const N = norm([m.nrm[i] * (1 - upright), m.nrm[i + 1] * (1 - upright) + upright, m.nrm[i + 2] * (1 - upright)]); m.nrm.set(N, i); }   // (a thing a few pixels wide: no black side)
@@ -182,23 +182,6 @@ export function rounds(F) {
   P.FAT.forEach((s, i) => { shape([s.at[0], P.top(...s.at) - 0.35 * s.r, s.at[1]], s.r, TONE.fat, 0.05, i * 5, { f: 0.8, v: 0.12, rough: 0.6, wet: 0.2 }); });
   for (const b of P.mito()) if ((b.kind === 'lyso' || b.kind === 'perox')) shape(b.line[0], b.r, b.kind === 'lyso' ? TONE.lyso : TONE.perox, 0.10, b.seed, { f: b.kind === 'lyso' ? 6 : 2, v: b.kind === 'lyso' ? 0.45 : 0.2, rough: 0.6, wet: 0.2 });
   return out;
-}
-
-// ---- the cell's skin, rolled over the edge of its opening: a thick soft lip whose inner side comes and goes in lobes, so that no side
-// of it runs straight; outside it bulges down into the crevice between it and its neighbours, as theirs do ----
-export function skin(F) {
-  const h = heap(), O = P.OWN, S = [0]; for (let i = 0; i < O.length; i++) S.push(S[i] + hypot(O[(i + 1) % O.length][0] - O[i][0], O[(i + 1) % O.length][1] - O[i][1])); const long = S[O.length], at = s => { const d = ((s % long) + long) % long; let i = 0; while (S[i + 1] < d) i++; const f = (d - S[i]) / (S[i + 1] - S[i]), a = O[i], b = O[(i + 1) % O.length]; return [mix(a[0], b[0], f), mix(a[1], b[1], f)]; };
-  let way = 0; for (let i = 0; i < O.length; i++) { const a = O[i], b = O[(i + 1) % O.length]; way += a[0] * b[1] - b[0] * a[1]; } way = Math.sign(way);
-  const n = Math.round(long / 0.62), nrm = s => { const a = at(s - 0.7), b = at(s + 0.7), l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [way * (b[1] - a[1]) / l, -way * (b[0] - a[0]) / l]; }, round = (f, s) => { const w = TAU * s / long; return n1(cos(w) * f, 2.2, sin(w) * f); };   // (noise that closes on itself)
-  // (where a body lies the lobe stops short of it: none looks out through the lip)
-  const lobes = Array.from({ length: n }, (_, i) => { const s = i / n * long, p = at(s), N = nrm(s); let q = 0.02 + 0.85 * smooth(-0.2, 0.55, round(5.2, s)) + 0.30 * round(12, s); const hit = o => { const x = p[0] - N[0] * o, z = p[1] - N[1] * o; return P.away([x, P.top(x, z) + 0.05, z], true)[0] < 0.10 || P.stackAway(x, z) < 0.12; }; while (q > 0.05 && (hit(q + 0.14) || hit(0.6 * q))) q -= 0.08; return q; });
-  let row = null, first = null; for (let i = 0; i <= n; i++) {
-    const s = i / n * long, p = at(s), N = nrm(s), lobe = min(lobes[i % n], (lobes[(i + n - 1) % n] + lobes[i % n] + lobes[(i + 1) % n]) / 3), bulge = 0.10 + 0.16 * round(4.1, s + 9), Q = [p[0] - 0.9 * N[0], p[1] - 0.9 * N[1]], y = P.carve(...Q) + 0.10 + (0.42 + 0.06 * P.rise(...Q)) * round(3.3, s + 3) - 0.03 * P.rise(...Q) + 0.16 * round(11, s), tone = 0.92 + 0.16 * round(7, s);
-    const q = (o, up, c) => h.put([p[0] + N[0] * o, y + up, p[1] + N[1] * o], mul(c, tone), { part: 8, wet: 0.3, rough: 0.5 }), k = TONE.skin, lit = TONE.skinLit, dark = mul(k, 0.45), fat = 0.30 + 0.10 * round(8, s + 4), side = 0.85 + 0.45 * round(4.6, s + 5);
-    const r = i === n ? first : [q(-lobe - 0.34, -2.4, dark), q(-lobe - 0.27, -fat * 0.75, mul(k, 0.8)), q(-lobe - 0.12, -0.05, lit), q(mix(-lobe - 0.12, bulge, 0.5), 0.05, lit), q(bulge, -0.08, lit), q(bulge + 0.34 * side, -fat, mix3(k, lit, 0.7)), q(bulge + 0.72 * side, -1.15, mix3(k, lit, 0.3)), q(bulge + 0.92 * side, -2.4, mul(k, 0.9)), q(bulge + 0.60 * side, -4.2, mul(k, 0.6)), q(bulge, -6.4, mul(k, 0.3))]; if (!first) first = r;
-    if (row) for (let j = 0; j + 1 < r.length; j++) h.quad(row[j], r[j], r[j + 1], row[j + 1]); row = r;
-  }
-  return solid(F, h, 6, 0.2);
 }
 
 // ---- small round bubbles and grains in what is left between: the crowd that is too small to be named ----

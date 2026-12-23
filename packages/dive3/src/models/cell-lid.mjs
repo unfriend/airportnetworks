@@ -88,13 +88,3 @@ export function room(F, say) {
     if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
   const m = F.merge(scraps(F, L)); m.thick.fill(1); m.thickMax = 1; F.light(m, { reach: 0.75, rays: 48, even: 1, add: true }); return small(F, dim(thin(F, seen(F, m), MOST, DEAR, P.nearness, 1.8)), 4, 2);
 }
-
-// ---- the lid: the cell's skin while it is shut (y from the cut up) ----
-export function lid(F) {
-  const h = R.heap(), cell = 0.75, X0 = P.AT[0] - P.BOX[0] - 0.5, Z0 = P.AT[2] - P.BOX[2] - 0.5, O = P.OWN, col = [0.27, 0.05, 0.035];
-  // rows from the middle to the outline: the outline's own points drawn in towards the middle
-  const c = [P.AT[0], P.AT[2]], n = O.length, rows = 14, id = []; for (let j = 0; j <= rows; j++) { const k = Math.sin(j / rows * Math.PI / 2), row = []; for (let i = 0; i < n; i++) { const x = mix(c[0], O[i][0], k), z = mix(c[1], O[i][1], k), d = max(0, P.inside(x, z)); row.push(j ? h.put([x, 1.5 * (1 - exp(-d / 0.9)) - 0.12, z], mul(col, 0.94 + 0.12 * Math.sin(x * 0.9 + 2 * Math.sin(z * 0.7))), { part: 0, wet: 0.35, rough: 0.5 }) : 0); } id.push(row); }
-  const mid = h.put([c[0], 1.38, c[1]], col, { part: 0, wet: 0.35, rough: 0.5 }), low = O.map(p => h.put([p[0], -3, p[1]], mul(col, 0.3), { part: 0 })); let s = 0; for (let i = 0; i < n; i++) { const a = O[i], b = O[(i + 1) % n]; s -= a[0] * b[1] - b[0] * a[1]; }
-  const q = (a, b, c2, d) => (s > 0 ? h.quad(a, d, c2, b) : h.quad(a, b, c2, d)); for (let i = 0; i < n; i++) { const k = (i + 1) % n; if (s > 0) h.tri(mid, id[1][i], id[1][k]); else h.tri(mid, id[1][k], id[1][i]); for (let j = 1; j < rows; j++) q(id[j][i], id[j][k], id[j + 1][k], id[j + 1][i]); q(id[rows][i], id[rows][k], low[k], low[i]); }
-  const m = R.solid(F, h, 6, 0.4); m.thick.fill(1); m.thickMax = 1; return m;
-}

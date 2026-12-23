@@ -17,6 +17,8 @@ highp float cwRim(highp vec2 d) { return uWin.x * mix(0.98 + 0.16 * d.x * d.y + 
   // how much wider than true everything round the nucleus is drawn, our own cell's outer half and its neighbours alike (sets/cells.js), growing from its first number at
   // its second: so you are in the cell, and its rim is past you, before the zoom alone would have brought you there
   WIDE: [.5, -4.57, -5.02], wide(Z) { const x = Math.min(1, Math.max(0, (this.WIDE[1] - Z) / (this.WIDE[1] - this.WIDE[2]))); return 1 + this.WIDE[0] * x * x * (3 - 2 * x); },
+  // how much lower the cell's skin has come to stand than the plane its neighbours' tops ride in, um (what lies in it has come down by Z -4.4)
+  down(Z) { const x = Math.min(1, Math.max(0, (-4.15 - Z) / .6)); return Math.max(0, 2e5 * Math.pow(10, Z) - 2.27) * x * x * (3 - 2 * x); },
   open(Z) {   // (through the table without a jump in its speed)
     const T = this.T, n = T.length - 1; if (Z >= T[0][0]) return 0; if (Z <= T[n][0]) return T[n][1]; let i = 0; while (Z < T[i + 1][0]) i++;
     const g = j => (j < 0 || j >= n ? 0 : (T[j + 1][1] - T[j][1]) / (T[j + 1][0] - T[j][0])), at = j => (j === 0 || j === n ? g(Math.min(j, n - 1)) : 2 * g(j - 1) * g(j) / (g(j - 1) + g(j))), w = T[i + 1][0] - T[i][0], x = (Z - T[i][0]) / w, y = 1 - x;
@@ -42,7 +44,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     highp float in1 = cwRim(a / l) - l, up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - up * uUpto;
     float hs = fract(sin(dot(floor(mc * 300.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     p.y -= low * up1 + (1.0 - up) * (DROP1 * smoothstep(0.34, 0.66, r) + DROP2 * smoothstep(0.66, 1.0, o)) + one * hs * BUMP * smoothstep(0.42, 0.6, r) * low; n = normalize(vec3(n.xz + b * b * b * k * (low * w * n.y * e * (e + 2.0 * RSOFT) / ((e + RSOFT) * (e + RSOFT) * r * r * r)), n.y).xzy);
-    float lit = smoothstep(-0.10, 0.20, in1 + SHADE * dot(uKey.xz, a / l)); vCol.rgb *= mix(vec3(0.16, 0.22, 0.30), vec3(1.0), lit); vBake.xy *= 0.3 + 0.7 * lit;
+    float lit = smoothstep(-0.10, 0.20, in1 + SHADE * dot(uKey.xz, a / l)); vCol.rgb *= mix(vec3(0.22, 0.30, 0.40), vec3(1.0), lit); vBake.xy *= 0.3 + 0.7 * lit;
   }
   p.xz += mc * (g - 1.0); mc *= g; }
   // (its satin, a corner at a time: a broad soft light where the lamp lies, a cool one along every edge that turns away. A pixel at
@@ -74,9 +76,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 const ROOM_FARBODY = 'void d3Body(inout Surf s, vec3 L) { d3Hz = vec2(1.0 - vKind.w, 1.0); s.alb = vec3(0.0); s.wet = 0.0; s.glow = vCol.rgb; }';
 // the skin (src/models/cell-window.mjs says what its corners carry). In the cell's units, WU of them a millionth of a metre. The cushion's height is the tissue's own
 // sum (rise in models/tissue-plan.mjs), so it stands among its neighbours as one of them. uNew: how far it has risen out of the painted ground with
-// them, and what it still lies lower; uGlass: how glassy, and out to where; vGl: where the look goes on to under it, in the tint's picture, and how much of it shows
+// them, and what it still lies lower; uGlass: how glassy, out to where, and how deep under it what shows lies, um; vGl: where the look goes on to under it, in the tint's picture, and how much of it shows
 const SKIN_MOVE = CELL_WIN.glsl + `
-uniform highp float uUp; uniform highp vec2 uNew; uniform highp vec2 uGlass; varying vec4 vGl;
+uniform highp float uUp; uniform highp vec2 uNew; uniform highp vec3 uGlass; varying vec4 vGl;
 highp float cwDome(highp float r, highp float o, vec3 c, float w) {   // (c: how fast the outline comes nearer, how far south the ray goes, how far out the outline lies there: 1 its sides, 1.4 its corners)
   highp float s = max(o - r, 0.0) * c.x / WU, t = 1.0 - min(s / 11.0, 1.0), k = 1.0 - min(s / (2.5 + 2.0 * uWin.w), 1.0), b = (r - w) / WU - 0.5;
   return WU * (uWin.w * smoothstep(0.0, 6.0, s) * (1.4 - 1.1 * c.y * r) - 0.5 - 2.3 * t * t - 2.5 * (1.0 - sqrt(max(1.0 - k * k, 0.0))) - uWin.w * smoothstep(-1.5, 5.0, s) * (2.4 * smoothstep(1.02, 1.36, c.z * r / o) + 1.6 * smoothstep(0.7, 0.95, uWin.x) * smoothstep(1.02, 1.3, c.z) * smoothstep(0.5, 1.0, c.z * r / o)) + 0.24 * uWin.y * exp(-0.8 * b * b));
@@ -87,7 +89,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { highp float m = ro - 1.7 * WU, h = max(0.12 - abs(R - m), 0.0) / 0.12; k *= smoothstep(0.08, -0.08, R - m); R = min(R, m) - h * h * 0.03; }   // (it stops short of the outline)
   highp float r, y; float s;
   if (vKind.x > 2.5) { r = max(ro - 0.5 * WU, R) * (1.0 - vUv.y); y = cwDome(ro, ro, c, R) - p.y; }
-  else if (vKind.x > 1.5) { r = min(R + vUv.y * 8.0 * T, ro - 0.3 * WU); y = cwDome(R + 0.42 * T, ro, c, R) + p.y / WU * T; l = normalize(d - k * a); n = normalize(vec3(l * n.x, n.y).xzy); }
+  else if (vKind.x > 1.5) { r = min(R + vUv.y * 8.0 * T, ro - 0.3 * WU); y = cwDome(R + 0.42 * T, ro, c, R) + p.y / WU * T; if (p.y < -1.1 * WU) y = min(y, cwDome(r, ro, c, R) - 0.4 * T); l = normalize(d - k * a); n = normalize(vec3(l * n.x, n.y).xzy); }
   else if (vKind.x > 0.5) { r = ro + max(p.y - 6.2 * WU, 0.0); y = cwDome(ro, ro, c, R) - p.y; }
   else {
     r = mix(R + 0.86 * T, ro, p.y); y = cwDome(r, ro, c, R); l = normalize(mix(d, n.xz, smoothstep(0.3, 0.9, r / ro)));
@@ -96,7 +98,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   s = (ro - r) * c.x / WU; vKind.w = vKind.x < 0.5 ? smoothstep(1.1, 3.4, s) * (1.0 - 0.75 * uWin.y * exp(-max(r - R, 0.0) / WU * 1.1)) : 0.0;
   if (vKind.x < 0.5) vCol.rgb = mix(vCol.rgb * vec3(0.93, 0.92, 0.98), LIPC, max(0.44 * smoothstep(4.2, 1.4, s) * smoothstep(0.1, 0.9, s), 0.8 * uWin.y * exp(-max(r - R, 0.0) / WU * 1.6)));
   p.xz = (vec2(NUCX, NUCZ) + d * r) * uWide;
-  vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; vec2 u = d * r / (34.0 * WU), v = u - V.xz / max(V.y, 0.2 * length(V)) * (2.2 / 34.0);
+  vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; vec2 u = d * r / (34.0 * WU), v = u - V.xz / max(V.y, 0.35 * length(V)) * (uGlass.z / 34.0);
   vUv = (u + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5); vGl = vec4((v + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5), length(v) * 34.0 / 3.9, vKind.x < 0.5 ? uGlass.x * (1.0 - smoothstep(0.55, 1.0, r / uGlass.y)) : 0.0);
   float h = 0.12 + 0.88 * uNew.x; p.y = PLANEC + uUp - uNew.y - uWin.z + y * h; n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * uNew.x; vKind.y *= uNew.x;
 }`;
@@ -104,14 +106,14 @@ const SKIN_BODY = `
 uniform sampler2D uLids; uniform vec3 uTone; varying vec4 vGl;
 void d3Body(inout Surf s, vec3 L) {
   float w = vKind.w, g = vGl.w; s.alb *= uTone * (texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w));
-  vec3 t = texture(uLids, vGl.xy).rgb; s.alb = mix(s.alb, mix(vec3(0.24, 0.16, 0.42), vec3(0.03, 0.20, 0.16) * (0.25 + 1.9 * t.r), smoothstep(0.93, 1.07, vGl.z)), g); s.rough -= 0.18 * g; s.wet += 0.35 * g;
+  vec3 t = texture(uLids, vGl.xy).rgb; s.alb = mix(s.alb, mix(vec3(0.27, 0.18, 0.46) * (1.0 - 0.6 * vGl.z * vGl.z), vec3(0.03, 0.18, 0.15) * (0.2 + 2.0 * t.r), smoothstep(0.86, 1.12, vGl.z)), g); s.rough -= 0.18 * g; s.wet += 0.35 * g;
 }`;
 const SKIN_NUM = (C, t) => { const k = 12.5, at = C.nucleus.at.map(v => v * 1e6 / k), N = { NUCX: at[0].toFixed(6), NUCZ: at[2].toFixed(6), WU: (1 / k).toFixed(6), PLANEC: (2.27 / k).toFixed(6), LIPC: 'vec3(' + D3.lin('#d39a8c').map(v => v.toFixed(5)) + ')' }; return t.replace(/\b(NUCX|NUCZ|WU|PLANEC|LIPC)\b/g, m => (N[m][0] === '-' ? '(' + N[m] + ')' : N[m])); };
 SETS.cell = function (K) {
   const set = K.newSet('cell'), C = PL.cell, L = ZL(DIVE_LKEY.cell), U = Math.pow(10, L) / 2, UM = 1e-6 / U, u = D3.u, lin = D3.lin, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // (PLANE and reach are models/cell-place.mjs's: how far from the focus there still is cell, in view units)
   const PLANE = 2.27, NEAR = -6.1, TO = -6.8, reach = Z => (Z >= -5.19 ? 1e4 : 6.4 * Math.pow(10, .22 * Math.pow(Math.max(0, 1 - (-5.19 - Z) / .16), 2) - 1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6))), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
-  const FARR = 24, q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), uBall = V4(0, 0, 0, 1), uTurn = V4(0, 0, 0, 1), parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFold = { value: new THREE.Vector3(1e-4, 0, 1) }, uFar = { value: new THREE.Vector3() }, uUp = { value: 0 }, uWin = V4(0, 0, 0, 0), uUpto = { value: 0 }, uWide = { value: 1 }, uNew = { value: new THREE.Vector2(1, 0) }, uGlass = { value: new THREE.Vector2(0, 1) }, uTone = { value: new THREE.Vector3(1, 1, 1) }, uLids = { value: null }, uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
+  const FARR = 24, q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), uBall = V4(0, 0, 0, 1), uTurn = V4(0, 0, 0, 1), parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFold = { value: new THREE.Vector3(1e-4, 0, 1) }, uFar = { value: new THREE.Vector3() }, uUp = { value: 0 }, uWin = V4(0, 0, 0, 0), uUpto = { value: 0 }, uWide = { value: 1 }, uNew = { value: new THREE.Vector2(1, 0) }, uGlass = { value: new THREE.Vector3(0, 1, 0) }, uTone = { value: new THREE.Vector3(1, 1, 1) }, uLids = { value: null }, uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
   const keep = m => { set.mats.push(m); return m; };
   const add = p => { set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
   function* build() {
@@ -145,8 +147,8 @@ SETS.cell = function (K) {
     build,
     update(S, t) {
       const Z = S.dz, s = Math.pow(10, L - Z) * UM;   // (view units a millionth of a metre)
-      uGone.value = reach(Z); uUp.value = uRide.value = Math.max(0, u.uLid.value / s - PLANE) * UM;
-      const h = CELL_WIN.open(Z); uWide.value = CELL_WIN.wide(Z); uWin.value.set(h, Math.min(1, 3.2 * h), 7 * UM * sm(-5.02, -5.13, Z), sm(-3.6, -4.2, Z)); uUpto.value = sm(-4.95, -5.14, Z); uGlass.value.set(.85 * sm(-4.06, -4.24, Z) * (1 - sm(-4.36, -4.46, Z)), (3 + 4 * sm(-4.06, -4.3, Z)) * UM);
+      uGone.value = reach(Z); uRide.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uUp.value = (Math.max(0, u.uPlane.value / s - PLANE) - CELL_WIN.down(Z)) * UM;
+      const h = CELL_WIN.open(Z); uWide.value = CELL_WIN.wide(Z); uWin.value.set(h, Math.min(1, 3.2 * h), 7 * UM * sm(-5.02, -5.13, Z), sm(-3.6, -4.2, Z)); uUpto.value = sm(-4.95, -5.14, Z); uGlass.value.set(.85 * sm(-4.06, -4.24, Z) * (1 - sm(-4.36, -4.46, Z)), (3 + 4.5 * sm(-4.06, -4.3, Z)) * UM, (uUp.value - uRide.value) / UM + .9);
       { const a = 1150 * (-2.95 - Z), q = (x, y) => sm(x, y, a); uNew.value.set(q(0, 130), 2.5 * UM * (1 - q(-20, 25))); uTone.value.setScalar(1 + .12 * sm(-3.4, -4.0, Z)); }
       uDome.value.w = Z < -4.7 ? 1 : .045 * sm(-4.44, -4.56, Z); uCalm.value.w = .7 * (1 - (DIVE.xr ? sm(-4.25, -4.85, Z) : sm(-4.5, -4.95, Z))); uRibo.value.x = .85 * sm(-4.75, -5.05, Z);
       uFold.value.set(s / UM / uGone.value, (DIVE.ar ? .42 : .2) * uGone.value * UM / s * sm(-5.19, -5.5, Z), Math.min(1, Math.pow(10, Z + 4.7))); if (Z > -5.19) uFold.value.x = uFold.value.y = 0; else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
