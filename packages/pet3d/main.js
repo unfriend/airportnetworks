@@ -391,7 +391,17 @@ void main() {
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
   const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
-  return { U, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
+  // everything a set draws, sent to the graphics card in the load and not in the frame that first shows it (its pictures, its meshes: drawn once, unseen, with a plain
+  // material into a picture of one pixel); true while some is left
+  const ST = { list: null, i: 0, rt: null, cam: null, mat: null };
+  function settle(r, group) {
+    if (!ST.list) { ST.list = []; ST.i = 0; group.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isLine) return; for (const m of [o.material, ...(o.userData.alt || [])]) for (const k in m.uniforms || {}) { const t = m.uniforms[k].value; if (t && t.isTexture && !t.isRenderTargetTexture && t.image && !ST.list.includes(t)) ST.list.push(t); } if (o.isMesh) ST.list.push(o); }); if (!ST.rt) { ST.rt = new THREE.WebGLRenderTarget(1, 1); ST.cam = new THREE.PerspectiveCamera(); ST.mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); } }
+    const t0 = performance.now(), was = r.getRenderTarget(), xr = r.xr.enabled; r.xr.enabled = false;
+    try { while (ST.i < ST.list.length && performance.now() - t0 < 30) { const o = ST.list[ST.i++]; if (o.isTexture) { r.initTexture(o); continue; } const m = o.material, v = o.visible, p = o.parent, k = o.children; o.material = ST.mat; o.visible = true; o.children = []; try { r.setRenderTarget(ST.rt); r.render(o, ST.cam); } finally { o.material = m; o.visible = v; o.parent = p; o.children = k; } } }
+    catch (e) { ST.i = ST.list.length; } finally { r.setRenderTarget(was); r.xr.enabled = xr; }
+    if (ST.i < ST.list.length) return true; ST.list = null; return false;
+  }
+  return { U, settle, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; } };
 })();
 
 // What stands behind: a dark, quiet room. A little cool light high up and far away, warmer and darker towards the floor; in AR (your own room behind it)
@@ -1341,7 +1351,7 @@ function applyTheme() {
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
   S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)], [l, () => LK.settle(GL.renderer, GL.sets[k].group)]); });   // (settle: this story's own step)
   S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
     ['Setting up the camera', () => LENS.warm(GL.renderer) === true, true],   // (this story's own step)
     ['Getting every scene ready', () => SIGHT.step(), true],   // (this story's own step)

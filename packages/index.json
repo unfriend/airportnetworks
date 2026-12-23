@@ -1177,8 +1177,8 @@
       "icon": "pet3d.body",
       "needs": 350,
       "engine": 1,
-      "fp": "eb0f38506ee4444e",
-      "bytes": 31903717,
+      "fp": "9b495619b89d131b",
+      "bytes": 31905469,
       "files": {
         "audio/narration.mp3": "babf9285ab438d17",
         "data/body.bin": "c9eb5d435f774fd7",
@@ -1191,7 +1191,7 @@
         "data/mols_hi.bin": "7d519d327532ba55",
         "data/scan.bin": "dd6a4cc73485f51b",
         "data/scan_hi.bin": "c3eca15175c04e39",
-        "main.js": "f5f37fd037a7fb3b",
+        "main.js": "427e24639601306f",
         "minis.js": "8d0393ca874a0ded",
         "story.json": "9397c472749a880b"
       }
