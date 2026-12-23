@@ -46,9 +46,9 @@ export const heaps = once(() => {
       const i = !in_ && w.g < 130 && r() < .30 * (1 - w.g / 130) ? w.j : w.i, s = (in_ ? .84 : .90 + .22 * r()) * (1 - .10 * edge); out.push({ make: Math.floor(r() * MAKES), p: [x, y + (r() - .5) * 34 - 26 * edge + (in_ ? 14 : 0), z], yaw: r() * TAU, tilt: [(r() - .5) * .5, (r() - .5) * .5], s, i, in_, lay, ride: ride(x, z) });
     }
   };
-  layer(0, 112, -92, (x, z, in_, edge, a) => in_ || Math.hypot(x, z) < 640 || (W3(x / 330, 21, z / 330) + .5 * W4(x / 140, 8, z / 140) < .34 && a > .05 + .10 * edge)); layer(1, 140, -172, (x, z, in_, e, a) => !in_ && a > .06);
+  layer(0, 112, -92, (x, z, in_, edge, a) => in_ || Math.hypot(x, z) < 640 || (W3(x / 330, 21, z / 330) + .5 * W4(x / 140, 8, z / 140) < .50 && a > .05 + .10 * edge)); layer(1, 122, -172, (x, z, in_, e, a) => !in_ && a > .06);
   // (of the lower ones only those that show: from above and from the sides, past the upper ones)
-  const top = out.filter(h => !h.lay), D = [[0, 1, 0], ...[0, 1, 2, 3, 4].map(k => [.75 * Math.cos(k * 1.257), .66, .75 * Math.sin(k * 1.257)])]; return out.filter(h => { if (!h.lay) return true; const T = top.filter(t => dist(t.p, h.p) < 330); let n = 0; for (let k = 0; k < 7; k++) { const a = k * 1.05, q = k ? 70 : 0, p = [h.p[0] + q * Math.cos(a), h.p[1] + (k ? 40 : 66), h.p[2] + q * Math.sin(a)]; for (const d of D) if (!T.some(t => { const e = sub(t.p, p), f = [e[0] / 100, e[1] / 68, e[2] / 100], g = [d[0] / 100, d[1] / 68, d[2] / 100], u = dot(f, g) / dot(g, g), w = sub(f, mul(g, Math.max(0, u))); return dot(w, w) < t.s * t.s; })) n++; } h.seen = n; return n > 9; });
+  const top = out.filter(h => !h.lay), D = [[0, 1, 0], ...[0, 1, 2, 3, 4].map(k => [.75 * Math.cos(k * 1.257), .66, .75 * Math.sin(k * 1.257)])]; return out.filter(h => { if (!h.lay) return true; const T = top.filter(t => dist(t.p, h.p) < 330); let n = 0; for (let k = 0; k < 7; k++) { const a = k * 1.05, q = k ? 70 : 0, p = [h.p[0] + q * Math.cos(a), h.p[1] + (k ? 40 : 66), h.p[2] + q * Math.sin(a)]; for (const d of D) if (!T.some(t => { const e = sub(t.p, p), f = [e[0] / 100, e[1] / 68, e[2] / 100], g = [d[0] / 100, d[1] / 68, d[2] / 100], u = dot(f, g) / dot(g, g), w = sub(f, mul(g, Math.max(0, u))); return dot(w, w) < t.s * t.s; })) n++; } h.seen = n; return n > 7; });
 });
 const grid = once(() => { const G = new Map(); for (const h of heaps()) { const a = Math.floor(h.p[0] / 160), b = Math.floor(h.p[2] / 160); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = (a + i + 500) * 4096 + b + j + 500; if (G.has(k)) G.get(k).push(h); else G.set(k, [h]); } } return G; });
 // ================================================================ the bed ==
@@ -131,7 +131,7 @@ export function bedMesh(F, wav, want) {
   const k = F.count(m), uv = new Float32Array(2 * k), tan = new Float32Array(3 * k), cut = new Float32Array(2 * k); m.nrm = new Float32Array(3 * k);
   for (let i = 0; i < k; i++) {
     const x = m.pos[3 * i], z = m.pos[3 * i + 2], [a, b] = slope(x, z, 34), N = norm([-a, 1, -b]), w = ride(x, z); m.nrm.set(N, 3 * i); m.pos[3 * i + 1] = soft(x, z);
-    const u = x / TILE_NM + .05 * W1(x / 414, 2, z / 414), v = z / TILE_NM + .05 * W2(x / 414, 2, z / 414); uv.set([.5 + u / LAPS, .5 + v / LAPS], 2 * i); tan.set(norm(mad([1, 0, 0], N, -N[0])), 3 * i);
+    const u = x / TILE_NM + .05 * W1(x / 1700, 2, z / 1700), v = z / TILE_NM + .05 * W2(x / 1700, 2, z / 1700); uv.set([.5 + u / LAPS, .5 + v / LAPS], 2 * i); tan.set(norm(mad([1, 0, 0], N, -N[0])), 3 * i);
     const X = [x + MID[0], MID[1] + 60, z], l = Math.hypot(X[0], X[2]) || 1, D = [X[0] / l * .78, .626, X[2] / l * .78]; cut.set([w * .1, wav(D) - 1], 2 * i);
   }
   Object.assign(m, { uv, tan, cut }); return m;

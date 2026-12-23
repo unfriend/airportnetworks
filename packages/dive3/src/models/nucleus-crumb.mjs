@@ -75,6 +75,11 @@ function half(R, O, on) {
 export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60 } = {}) {
   const R = raster(beads, box, 2 * s), n = R.w * R.h;
   if (inside) for (let i = 0; i < n; i++) { if (R.H[i] > -9e3) continue; const x = box[0] + (i % R.w + .5) / R.s, z = box[1] + (Math.floor(i / R.w) + .5) / R.s; if (inside(x, z)) { R.H[i] = low; R.N[3 * i + 1] = 1; } }
+  if (inside) {   // (and what is shut in between them: nothing is seen through a clump)
+    const out = new Uint8Array(n), Q = []; for (let i = 0; i < n; i++) { const x = i % R.w, y = Math.floor(i / R.w); if ((x === 0 || y === 0 || x === R.w - 1 || y === R.h - 1) && R.H[i] < -9e3) { out[i] = 1; Q.push(i); } }
+    while (Q.length) { const i = Q.pop(), x = i % R.w; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < R.w - 1], [i - R.w, i >= R.w], [i + R.w, i < n - R.w]]) if (ok && !out[j] && R.H[j] < -9e3) { out[j] = 1; Q.push(j); } }
+    for (let i = 0; i < n; i++) if (!out[i] && R.H[i] < -9e3) { R.H[i] = low; R.N[3 * i + 1] = 1; }
+  }
   const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)); for (let i = 0; i < n; i++) if (on[i]) O[i] *= Math.sqrt(smooth(deep[0], deep[1], R.H[i]) * .90 + .10) * (R.I[i] < 0 ? .22 : .84 + .16 * beads[R.I[i]].tone);
   return half(R, O, on);
 }
