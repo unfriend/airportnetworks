@@ -47,7 +47,7 @@ void main() {
     update(S) { u.uOn.value = clamp(S.towers_on, 0, 1); u.uAge.value.set(clamp(S.towers_age, 0, 1), clamp(S.towers_band, 0, 1)); u.uPick.value.set(Math.round(S.towers_pick), clamp(S.towers_only, 0, 1)); },
     at: i => { const t = T[i]; return t ? [t.x, t.top - 1.15 + .14, t.z] : null; }, list: T,
     anchors: { young: [-2.55, -.95, 1.2], old: [-2.4, 1.1, 1.0], middle: [0, 2.0, 0] },
-    cam: { default: [-26, 14, 6.4, 0, .05, 0], street: [-8, 3, 2.6, -.1, -.35, .6], close: [-20, 5, 1.05, .32, -.40, 1.35], high: [-34, 34, 6.2, 0, -.2, 0] },
+    cam: { default: [-26, 14, 6.4, 0, .05, 0], street: [-8, 3, 2.6, -.1, -.35, .6], close: [-20, 5, 1.05, .32, -.40, 1.35], side: [-18, 6, 5.2, -.5, .15, .4], high: [-34, 34, 6.2, 0, -.2, 0] },
     controls: [{ key: 'age', label: 'Age', options: [['all', 'All'], ['0', '20s'], ['1', '30s'], ['2', '40s'], ['3', '50s'], ['4', '60s']] }],
     explore(c) { const b = c.age === 'all' ? 0 : 1; return { towers_on: 1, towers_band: b, towers_age: b ? (+c.age + .5) / 5 : 0 }; },
   });

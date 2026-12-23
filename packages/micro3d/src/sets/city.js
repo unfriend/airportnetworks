@@ -27,7 +27,7 @@ SETS.city = function (K) {
     },
     at: k => { const p = P[k]; return p ? [p[0], p[1] * 1, p[2]] : null; },
     anchors: { lining: [-.9, .62, -.95], soft: [.95, .32, .05], muscle: [-.9, .5, .95], follicle: P[4] ? [P[4][0], .8, P[4][2]] : [1, .8, -.2], street: [.2, .30, .62] },
-    cam: { default: [-18, 34, 4.9, 0, 0, .05], face: [0, 0, 5.4, 0, 0, 0], low: [-28, 17, 2.3, -.35, .12, .15], top: [0, 62, 4.8, 0, 0, 0], net: [-20, 24, 4.6, 0, .32, .1] },
+    cam: { default: [-18, 34, 4.9, 0, 0, .05], face: [0, 0, 5.4, 0, 0, 0], names: [-14, 38, 4.7, .1, .05, .05], low: [-28, 17, 2.7, -.3, .12, .15], top: [0, 62, 4.8, 0, 0, 0], net: [-20, 24, 4.6, 0, .32, .1] },
     controls: [{ key: 'see', label: 'Show', options: [['slice', 'Slice'], ['alone', 'Each alone'], ['asked', 'Neighbours'], ['map', 'Districts'], ['net', 'Who meets whom']] }, { key: 'only', label: 'District', options: [['0', 'All'], ['1', 'Lining'], ['2', 'Soft layer'], ['3', 'Muscle'], ['4', 'Lymph']] }],
     explore(c) { const v = ['slice', 'alone', 'asked', 'map', 'net'].indexOf(c.see); return { city_tip: 1, city_apart: v ? 1 : .2, city_up: v ? 1 : 0, city_ask: [0, 0, 2, 3, 3][v], city_map: v > 2 ? 1 : 0, city_glow: v > 2 ? 1 : 0, city_net: v > 3 ? 1 : 0, city_only: v > 2 ? +c.only : 0, city_win: v > 2 ? 1 : .4 }; },
   });

@@ -2,5 +2,5 @@
   "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
   "v": 1,
   "fields": [],
-  "ctl": {"wall":["view"],"towers":["age"],"city":["see","only"],"atlas":["see","type"]}
+  "ctl": {"wall":["view","slice","age","see"],"towers":["age"],"city":["see","only"],"atlas":["see","type","age","see"]}
 }
