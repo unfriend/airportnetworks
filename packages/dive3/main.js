@@ -1471,13 +1471,13 @@ gl_FragColor = vec4(c, 1.0);
  if(fam==='glass'||fam==='lamp'){m.transparent=true;m.depthWrite=false;m.premultipliedAlpha=true;m.blending=fam==='lamp'?THREE.AdditiveBlending:THREE.NormalBlending;}
  if(fam==='haze')m.depthWrite=false;
  m.toneMapped=false;
- m.userData.d3={glass:m.transparent,family:fam,cut,inside,pixelHaze:!!d.D3_HPX,leave:!!o.leave,soft:smooth};
+ m.userData.d3={glass:m.transparent,family:fam,cut,inside,pixelHaze:!!d.D3_HPX,leave:!!o.leave,soft:smooth,whole:!!o.leave||o.soft==='whole'};
  if(smooth){cover(m);SOFT.push(m);}
  return m;
  }
  const SOFT=[];let room=false;
  function cover(m){
- const by=room&&!m.userData.d3.leave;m.alphaToCoverage=true;m.blending=THREE.CustomBlending;
+ const by=room&&!m.userData.d3.whole;m.alphaToCoverage=true;m.blending=THREE.CustomBlending;
  m.blendEquation=THREE.AddEquation;m.blendSrc=by?THREE.SrcAlphaFactor:THREE.OneFactor;m.blendDst=by?THREE.OneMinusSrcAlphaFactor:THREE.ZeroFactor;m.blendEquationAlpha=THREE.MaxEquation;m.blendSrcAlpha=m.blendDstAlpha=THREE.OneFactor;
  }
  const MELT_S=.3,WZ=new Float64Array(158);
@@ -2637,7 +2637,7 @@ s.alb = mix(s.alb, c.rgb, s.thin) * (mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 
 `;
 D3.u.uLeaf={get value(){return FORMS.has('tex','park.leaf')?FORMS.tex('park.leaf'):null;}};
 D3.u.uWind={value:new THREE.Vector4(.16,.035,.5,.05)};
-const parkGreen=(geo,wind,pic)=>{const m=D3.mat('leaf',{geo,soft:true,side:'both',pull:true,crowd:true,move:PARK_LEAF_MOVE,body:PARK_LEAF,uniforms:Object.assign({uGround:{value:new THREE.Vector4(.108,.176,.042,1)}},wind?{uWind:{value:new THREE.Vector4(...wind)}}:null,pic?{uLeaf:{value:FORMS.tex(pic)}}:null)});m.defines.D3_GROWN=1;return m;};
+const parkGreen=(geo,wind,pic)=>{const m=D3.mat('leaf',{geo,soft:'whole',side:'both',pull:true,crowd:true,move:PARK_LEAF_MOVE,body:PARK_LEAF,uniforms:Object.assign({uGround:{value:new THREE.Vector4(.108,.176,.042,1)}},wind?{uWind:{value:new THREE.Vector4(...wind)}}:null,pic?{uLeaf:{value:FORMS.tex(pic)}}:null)});m.defines.D3_GROWN=1;return m;};
 const PARK_R=36/DIVE_PX,PARK_PIN='uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
 const parkLawn=(geo,name,wide,turf)=>{const f=FORMS.tex('park.turf'),k=FORMS.tex('park.clover');f.wrapS=f.wrapT=k.wrapS=k.wrapT=THREE.RepeatWrapping;return D3.mat('dry',{geo,pull:true,move:PARK_PIN,body:PARK_LAWN,uniforms:{uPin:{value:new THREE.Vector4(0,0,0,0)},uLawn:{value:FORMS.tex(name)},uTurf:{value:f},uTuft:{value:k},uSpan:{value:name==='P0'?new THREE.Vector4(1/1640,1/1366.667,632/1640,688/1366.667):new THREE.Vector4(1/wide,1/wide,.5,.5)},uLie:{value:new THREE.Vector4(1/1.2,turf,.1,0)}}});};
 function*parkCopies(name,of,level,some,part=1){

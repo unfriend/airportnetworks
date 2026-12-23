@@ -741,17 +741,17 @@ void main() {
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
     m.toneMapped = false;
-    m.userData.d3 = { glass: m.transparent, family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth };
+    m.userData.d3 = { glass: m.transparent, family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth, whole: !!o.leave || o.soft === 'whole' };
     if (smooth) { cover(m); SOFT.push(m); }
     return m;
   }
   // a surface's alpha as how many of a pixel's samples it takes (alpha to coverage, a state of the card: no other program). What is
   // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha.
   // Before your room (AR) the light of an edge thins out with its alpha: written whole, with only the alpha less, it stood as a pale rim before a light wall. Not what
-  // leaves (leave: true): there a whole wide side of the shirt and the blanket thins out, and by its share its shade stood before the wall as a grey veil
+  // leaves (leave: true): there a whole wide side of the shirt and the blanket thins out, and by its share its shade stood before the wall as a grey veil; nor the trees' leaves (soft: 'whole')
   const SOFT = []; let room = false;
   function cover(m) {
-    const by = room && !m.userData.d3.leave; m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
+    const by = room && !m.userData.d3.whole; m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
     m.blendEquation = THREE.AddEquation; m.blendSrc = by ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = by ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
   }
 
