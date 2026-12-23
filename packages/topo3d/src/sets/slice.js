@@ -41,9 +41,9 @@ void main() {
   return Object.assign(set, {
     params: { slice_a: 0, slice_found: 0, slice_zoom: 0, slice_cut: 0, slice_only: 0, slice_lay: 1 }, n,
     update(S) { const z = st(clamp(S.slice_zoom, 0, 1)), k = Math.exp(lerp(Math.log(SLICE_UM), Math.log(LAND_UM), z)), q = (k - SLICE_UM) / (LAND_UM - SLICE_UM); G.scale.setScalar(k); G.position.set(-c0[0] * k * q, 0, -c0[1] * k * q); U.uFound.value = S.slice_found; U.uZoom.value = z; U.uCut.value = S.slice_cut; U.uOnly.value = S.slice_only; dots.visible = S.slice_found > .001; U.uLay.value = S.slice_lay; gl.visible = S.slice_cut < .52 && S.slice_lay > .45; gl.position.y = -6.2 - 260 * Math.pow(1 - clamp((S.slice_lay - .45) / .4, 0, 1), 2); },
-    anchors: { patch: [c0[0] * SLICE_UM, .02, c0[1] * SLICE_UM], edge: [0, .02, mid * SLICE_UM], vein: [-.02, .05, .02] },
-    cam: { default: [-12, 46, 3.9, 0, .02, 0], low: [-30, 24, 3.0, 0, .04, 0], flat: [0, 62, 3.4, 0, 0, 0], near: [-10, 40, 2.4, 0, 0, 0] },
-    controls: [], explore() { return {}; },
+    anchors: { patch: [c0[0] * SLICE_UM, .02, c0[1] * SLICE_UM], edge: [0, .02, mid * SLICE_UM], vein: [-.02, .05, .02], wide: [(TDATA.D.patch.hole[0] - TDATA.D.patch.side / 2) * LAND_UM, .05, (TDATA.D.patch.side / 2 - TDATA.D.patch.hole[1]) * LAND_UM] },
+    cam: { default: [-12, 46, 3.9, 0, .02, 0], whole: [-12, 50, 3.7, 0, .02, 0], low: [-30, 24, 3.0, 0, .04, 0], flat: [0, 62, 3.4, 0, 0, 0], near: [-10, 40, 2.4, 0, 0, 0] },
+    controls: [{ key: 'found', label: 'Cells', options: [['1', 'Found'], ['0', 'Not marked']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['near', 'Near']] }], explore(c) { return { slice_lay: 1, slice_found: +c.found }; },
   });
 };
 SETS.slice.prep = () => LK.need('slice', 'land') && LK.pics('slice', [['pic', { srgb: 1 }]]) && LK.pics('land', [['pic', { srgb: 1 }]]);

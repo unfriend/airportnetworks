@@ -15,20 +15,21 @@
 // ({0}, {1} ... filled in), a chapter's name by ch.<key>, a label's words by {<key>} in the timeline's label
 //#use @story-std
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = { land: { default: 1.15 }, slice: { default: 1.15 }, tops: { default: 1.25 }, scar: { default: 1.2 } };
+const NARROW = { block: { default: 1.2 },  land: { default: 1.15 }, slice: { default: 1.15 }, tops: { default: 1.25 }, scar: { default: 1.2 } };
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 
 // the numbers the story quotes, all topocyte's: read or counted from its stored ones at the load (sets/data.js), none typed into the text
 const FACTS = (() => {
   const D = TDATA.D, S = TDATA.slide, lab = D.labels, held = D.h1.held, right = lab.filter((v, i) => v === held[i]).length, f2 = v => v.toFixed(2), sh = (a, b) => TDATA.share(1, a, b), red = [0, 0], ly = [0, 0], iL = S.types.indexOf('Lymphocytes'); for (let i = 0; i < S.n; i++) { const v = S.lo50[i]; if (v !== v) continue; const k = v > 0 ? 0 : 1; red[k]++; if (S.type[i] === iL) ly[k]++; }
   const big = D.patch.loop;
-  return [num(TDATA.tile.n), num(lab.length), (D.src.cells / 1e6).toFixed(1), big[1].toFixed(1), num(D.patch.h1.length / 2), num(lab.filter(v => !v).length), num(lab.filter(v => v).length), '+' + f2(sh(5, 10)), '+' + f2(sh(10, 15)), f2(sh(0, Infinity)), num(right), num(lab.length - right), num(S.n), f2(D.slide.e.logOdds), num(red[0]), num(red[1]), Math.round(100 * ly[0] / red[0]), Math.round(100 * ly[1] / red[1])];
+  return [num(TDATA.tile.n), num(lab.length), (D.src.cells / 1e6).toFixed(1), big[1].toFixed(1), num(D.patch.h1.length / 2), num(lab.filter(v => !v).length), num(lab.filter(v => v).length), '+' + f2(sh(5, 10)), '+' + f2(sh(10, 15)), f2(sh(0, Infinity)), num(right), num(lab.length - right), num(S.n), f2(D.slide.e.logOdds), num(red[0]), num(red[1]), Math.round(100 * ly[0] / red[0]), Math.round(100 * ly[1] / red[1]), num(TDATA.patch.n), ...D.patch.snaps.flatMap((r, k) => [f2(r), num(D.patch.betti[k][0])])];
 })();
 
 // Each chapter's text, a function of the language on show (written again when it changes: the switch, setLang). A line's name,
 // data-line="<chapter>.<name>", is its line event's in timeline.json. The panel holds the key points and the exact numbers, the
 // voice its own words: text.json's <line>.say
 const line = (k, v = [], tag = 'p', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-line="${k}" data-say="${TEXT.strings[k + '.say'] ? esc(T(k + '.say', ...v)) : ''}">${T(k, ...v)}</${tag}>`;
+for (const k in TEXT.strings) if (k.startsWith('lbl.')) for (const l in TEXT.strings[k]) TEXT.strings[k][l] = TEXT.strings[k][l].replace(/\{(\d+)\}/g, (m, i) => FACTS[+i]);   // (a label's numbers)
 function storyHTML() {
   const o = {}; for (const c of CH) { const h = `<h${c.key === 'title' ? 1 : 2} data-line="${c.key}.h" data-say="">${T(c.key + '.h')}</h${c.key === 'title' ? 1 : 2}>`; o[c.key] = h + ['a', 'b', 'c', 'd', 'e', 'f'].filter(k => TEXT.strings[c.key + '.' + k] || TEXT.strings[c.key + '.' + k + '.say']).map(k => TEXT.strings[c.key + '.' + k] ? line(c.key + '.' + k, FACTS, 'p', c.key === 'title' && k === 'a' ? 'lede' : '') : `<p data-line="${c.key}.${k}" data-say="${esc(T(c.key + '.' + k + '.say'))}" hidden></p>`).join(''); }
   o.end += `<p data-line="end.c" data-say=""><button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-line="end.d" data-say="">${T('credits')}</p>`; return o;

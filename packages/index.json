@@ -1352,14 +1352,15 @@
       "list": "experiments",
       "needs": 365,
       "engine": 1,
-      "fp": "60f368eada8ac7b4",
-      "bytes": 8236242,
+      "fp": "24bd9c3e6a6f64a2",
+      "bytes": 10873986,
       "files": {
+        "audio/narration.mp3": "03897229e06b29a5",
         "data/block.bin": "60751178882f4713",
         "data/land.bin": "75417ea441da83a5",
         "data/scar.bin": "2fcaa1d9ec9949bb",
         "data/slice.bin": "f07aa48437a3112e",
-        "main.js": "058cd85f9da98d7d",
+        "main.js": "4c427a2fecf7c812",
         "story.json": "0ce4c268eef3ad33"
       }
     },

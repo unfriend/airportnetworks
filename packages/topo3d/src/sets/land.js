@@ -42,18 +42,20 @@ function landOf(K, set, file, pre, H, UM) {
   const U = {
     uKey: { value: sun }, uKeyC: { value: LK.V3([3, 2, 1]) }, uSkyC: { value: LK.V3([.2, .3, .5]) }, uGndC: { value: LK.V3([.2, .1, .1]) }, uRimC: { value: LK.V3([.20, .18, .34]) }, uThru: { value: LK.V3([1, .4, .3]) },
     uPic: { value: LK.pic(file, pre + 'pic') }, uNrm: { value: LK.pic(file, pre + 'nrm') }, uInf: { value: LK.pic(file, pre + 'inf') }, uBox: { value: new THREE.Vector4(lox, loz, 1 / side, UM) }, uMid: { value: new THREE.Vector2(mx, mz) }, uLake: { value: lake },
-    uGrow: { value: 0 }, uR: { value: 0 }, uLamp: { value: 1 }, uIsle: { value: 0 }, uLine: { value: 0 }, uDry: { value: 0 }, uGold: { value: 0 }, uTall: { value: 0 }, uTop: { value: 0 }, uBars: { value: 0 }, uBarA: { value: 0 }, uSpin: { value: 0 }, uLive: { value: 1 }, uThin: { value: 0 },
+    uGrow: { value: 0 }, uR: { value: 0 }, uLamp: { value: 1 }, uIsle: { value: 0 }, uLine: { value: 0 }, uDry: { value: 0 }, uGold: { value: 0 }, uTall: { value: 0 }, uTop: { value: 0 }, uBars: { value: 0 }, uBarA: { value: 0 }, uSpin: { value: 0 }, uLive: { value: 1 }, uThin: { value: 0 }, uDye: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
   const RULE = `float rule(float d) { return ${LAND_H.toFixed(1)} * clamp(log(max(d, 1.5) / 1.5) / 3.68888, 0., 1.05); }
 `;
-  const HEAD = `uniform sampler2D uPic, uNrm, uInf; uniform vec4 uBox; uniform vec2 uMid; uniform float uGrow, uR, uLamp, uIsle, uLine, uTall, uT, uDry, uGold, uLive, uThin;`;
-  const VERT = `attribute vec4 aV; attribute vec3 aS; uniform vec4 uBox; uniform vec2 uMid; uniform vec4 uLake[${n}]; uniform float uGrow, uR, uTall; uniform vec3 uKey; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; ${RULE}
+  const HEAD = `uniform sampler2D uPic, uNrm, uInf; uniform vec4 uBox; uniform vec2 uMid; uniform float uGrow, uR, uLamp, uIsle, uLine, uTall, uT, uDry, uGold, uLive, uThin; uniform vec4 uDye;
+vec3 dyed(vec3 c) { return mix(c, uDye.rgb * (.10 + 1.5 * dot(c, vec3(.34, .40, .26))), uDye.a); }
+`;
+  const VERT = `attribute vec4 aV; attribute vec3 aS; uniform vec4 uBox; uniform vec2 uMid; uniform vec4 uLake[${n}]; uniform float uGrow, uR, uTall; uniform vec3 uKey; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; varying float vE; ${RULE}
 void main() {
   vec3 o = vec3(aV.x, aV.z, aV.y); int i = int(aS.z + .5);
 #ifdef WATER
-  float k = min(1., uR / max(o.y, .001)); o = vec3(mix(aS.xy, o.xz, k), 0.).xzy; o.y = uR; vec3 q = vec3(o.x, uR * uGrow, o.z);
+  vE = max(uR - o.y, 0.); float k = min(1., uR / max(o.y, .001)); o = vec3(mix(aS.xy, o.xz, k), 0.).xzy; o.y = uR; vec3 q = vec3(o.x, uR * uGrow, o.z);
 #else
-  vec3 q = vec3(o.x, o.y * uGrow, o.z);
+  vE = 0.; vec3 q = vec3(o.x, o.y * uGrow, o.z);
 #endif
   vO = o; vS = aS; vLk = uLake[i]; vec3 p = (vec3(q.x - uMid.x, mix(q.y, rule(o.y), uTall), q.z - uMid.y)) * uBox.w; vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vV = (transpose(mat3(modelViewMatrix)) * -mv.xyz);
@@ -78,12 +80,15 @@ void main() {
 #ifdef SHELL
   float up = uGold * 1.04 - rule(h) / ${LAND_H.toFixed(1)}; vec2 ed = min(uv, 1. - uv); if (h - esc < .42 || min(ed.x, ed.y) < .035 || up < 0. || grid(gl_FragCoord.xy + 3.7) >= uLive * 1.02) discard;
 #endif
-  vec2 g = (nr.xy - .5) * 3.; float lay = h + .8 * (texture(uGr, vec3(vO.xz * .012, .3)).x - .5) + .25 * (texture(uGr, vec3(vO.xz * .06, .6)).x - .5);
-  float sl = uGrow * mix(1., ${(LAND_H / 3.68888).toFixed(3)} / max(h, 1.5), uTall); vec3 No = normalize(vec3(-(dir.x + g.x * .85) * sl, 1., -(dir.y + g.y * .85) * sl)), N = normalize(normalMatrix * No), V = normalize(-vP); if (!gl_FrontFacing) N = -N;
+  float fx = length(fwidth(vO.xz)), f2 = 1. - smoothstep(.5, 1.6, fx), f3 = 1. - smoothstep(.12, .45, fx); vec4 n1 = texture(uGr, vec3(vO.xz * .021, h * .021 + .1)) - .5, n2 = texture(uGr, vec3(vO.zx * .083 + .3, h * .083)) - .5, n3 = texture(uGr, vec3(vO.xz * .31 + .7, h * .31)) - .5;
+  vec2 g = (nr.xy - .5) * 3. + n1.yz * .9 + n2.yz * 1.1 * f2 + n3.yz * .9 * f3; float lay = h + 2.2 * n1.x + .7 * n2.x + .25 * n3.x * f3;
   vec3 alb = texture2D(uPic, uw).rgb; float px = fwidth(lay), hi = smoothstep(9., 20., h);
-  // the ground: the slice's own colours, darker and earthier in the pits, in layers; a line every five micrometres
-  { float t = lay / 1.25, k = abs(fract(t) - .5) * 2., b = sin(floor(t) * 12.9898) * 43758.5453; b = fract(b); float soft = 1. - smoothstep(.5, 1.6, px / 1.25); vec3 r = alb * mix(vec3(.62, .44, .52), vec3(1.04, .94, .90), smoothstep(0., 13., h)); r *= 1. + soft * ((b - .5) * .26 + .12 * (smoothstep(.0, .3, k) - 1.)); r = mix(r, vec3(.90, .83, .84), hi * .45) * .92; alb = mix(alb, r, uGrow); }
-  { float f = abs(fract(lay / 5. + .5) - .5) * 5., l = 1. - smoothstep(.09, .09 + max(px * 1.2, .06), f); l *= step(2.5, lay) * uLine * uGrow; alb *= 1. - .55 * l; }
+  // the ground: the slice's own colours turned to rock, in uneven layers; where the slice was empty, above, snow lies between the ribs
+  { float t = lay / 1.9, b0 = fract(sin(floor(t) * 12.9898) * 43758.5453), b1 = fract(sin((floor(t) + 1.) * 12.9898) * 43758.5453), s = fract(t), soft = 1. - smoothstep(.35, 1.1, px / 1.9), bed = mix(.5, mix(b0, b1, smoothstep(.55, 1., s)), soft), rib = 0.;   // (the ribs run down the slope, and fan out as they climb)
+    { vec2 dr = q / max(d, .001); float a1 = texture(uGr, vec3(dr * .42 + vS.xy * .013, h * .006)).x - .5, a2 = texture(uGr, vec3(dr * 1.35 - vS.yx * .017, h * .016)).y - .5, a3 = texture(uGr, vec3(dr * 3.9 + vS.xy * .031, h * .050)).z - .5; rib = smoothstep(-.10, .10, a1 * .75 + a2 * .75 + a3 * .55 * f2 + n1.w * .40 + n2.x * .22 * f2 + n3.x * .26 * f3 + (nr.z - .74) * .55 + .03); g += vec2(-dr.y, dr.x) * (a2 * 2.4 + a3 * 1.8 * f2) * smoothstep(4., 14., h); }
+    vec3 rock = alb * mix(vec3(.58, .40, .48), vec3(.96, .84, .82), smoothstep(0., 13., h)) * (.72 + .56 * bed) * (1. + .9 * n3.x * f3 + .7 * n2.y * f2), stone = mix(vec3(.30, .205, .27), vec3(.46, .34, .38), bed) * (1. + 1.1 * n3.x * f3 + .6 * n2.x), snow = vec3(.86, .845, .90) * (1. + .10 * n2.x); rock = mix(rock, mix(stone, snow, rib), hi * .94); alb = mix(alb, rock, uGrow); }
+  { float ph = fwidth(h), f = abs(fract(h / 5. + .5) - .5) * 5., l = 1. - smoothstep(.07, .07 + max(ph * 1.2, .06), f); l *= step(2.5, lay) * uLine * uGrow; alb *= 1. - .34 * l; }
+  float sl = uGrow * mix(1., ${(LAND_H / 3.68888).toFixed(3)} / max(h, 1.5), uTall); vec3 No = normalize(vec3(-(dir.x + g.x * .85) * sl, 1., -(dir.y + g.y * .85) * sl)), N = normalize(normalMatrix * No), V = normalize(-vP); if (!gl_FrontFacing) N = -N;
   float ao = mix(1., nr.z, uGrow), kv = mix(1., inf.g, uGrow), band = exp(-max(h - uR, 0.) / .55) * step(.01, uR) * (1. - wet); alb *= 1. - .45 * band * uGrow;   // (wet just above the water)
 #ifdef SHELL
   alb = vec3(.95, .50, .13) * (.75 + .5 * alb.g); ao = mix(ao, 1., .6); kv = mix(kv, 1., .5);
@@ -99,14 +104,14 @@ void main() {
 #ifdef SHELL
   vec3 vw = normalize(vV), Rg = reflect(-vw, gl_FrontFacing ? No : -No); float fg = pow(1. - max(dot(N, V), 0.), 4.); vec3 au = mix(vec3(1., .58, .20), vec3(1., .86, .62), fg) * (.80 + .3 * alb.g); vec3 env = heaven(vec3(Rg.x, Rg.y * .5 + .30, Rg.z)) * 1.15 + uKeyC * .55 * pow(max(dot(Rg, uKey), 0.), 7.); float th = max(dot(-vw, uKey), 0.); c = au * env * mix(.55, 1., nr.z) + c * .20 + vec3(1., .40, .085) * (.050 + .30 * th * th * th) + vec3(1., .62, .25) * 1.6 * exp(-up * 34.) * step(uGold, .999);
 #endif
-  gl_FragColor = fin(c, 1.);
+  gl_FragColor = fin(dyed(c), 1.);
 }`;
-  const WATER_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; uniform highp sampler3D uGr; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; ${HEAD}${LK.GLSL.FIN}uniform vec3 uKeyC, uSkyC; ${WAVE}${SKYL}
+  const WATER_F = `uniform mat3 normalMatrix; uniform float uA; uniform vec3 uKey; uniform highp sampler3D uGr; varying vec3 vO, vK, vY, vP, vV; varying vec4 vLk; varying vec3 vS; varying float vE; ${HEAD}${LK.GLSL.FIN}uniform vec3 uKeyC, uSkyC; ${WAVE}${SKYL}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float d = length(vO.xz - vS.xy), e = uR - d; vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .02 + .98 * pow(1. - nv, 5.);
+  float e = vE, fx = length(fwidth(vO.xz)); vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT) / (1. + 1.6 * fx * fx) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .02 + .98 * pow(1. - nv, 5.);
   vec3 R = reflect(-vo, N); R.y = abs(R.y); vec3 sk = heaven(R); float fl = length(R.xz) * uGrow - R.y;
   // the land in the mirror: a ray over ground that is nowhere steeper than one in one may go as far as it is above it
   if (fl > .02) { vec3 p = vec3(vO.x, uR, vO.z); float t = .4, g = 9.; bool on = false; for (int i = 0; i < TRACE; i++) { vec3 s = p + R * t; vec2 u = (s.xz - uBox.xy) * uBox.z; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break; g = s.y - textureLod(uInf, u, 0.).b * 64.; if (g < .25 || (i == TRACE - 1 && g < 2.5)) { on = true; sk = textureLod(uPic, u, 3.).rgb * (uKeyC * .62 * textureLod(uInf, u, 1.).g + uSkyC * 1.1); break; } t += max(g / max(fl, .12), .35); } }
@@ -137,12 +142,12 @@ void main() {
 #endif
   vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float h = vO.y, s = vO.x + vO.z;
 #ifdef WATER
-  if (vD >= uR) discard; float up = uR * uGrow - h, w = fwidth(h) * 1.5; vec3 c = vLk * (.04 + .16 * exp(-up * .16)) + vec3(.002, .006, .014); c += (vLk + .15) * .6 * (1. - smoothstep(w, w * 2. + .12, up)) * .9; c += vec3(.55, .5, .7) * .06 * pow(1. - max(dot(N, V), 0.), 3.); float a = .80; gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
+  if (vD >= uR) discard; float up = uR * uGrow - h, w = fwidth(h) * 1.5; float ray = texture(uGr, vec3(s * .030 + h * .012, uT * .014, .3)).x * texture(uGr, vec3(s * .085 - h * .02, uT * .021, .7)).x; vec3 c = mix(vLk, vec3(.10, .42, .50), .35) * (.018 + .13 * exp(-up * .13) + .85 * ray * exp(-up * .085)) + vec3(.002, .007, .017); c += (vLk + .15) * .42 * (1. - smoothstep(w, w * 2. + .12, up)); c += vec3(.55, .5, .7) * .06 * pow(1. - max(dot(N, V), 0.), 3.); float a = mix(.52, .90, 1. - exp(-up * .11)); gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
 #else
   float lay = h + .9 * (texture(uGr, vec3(s * .010, h * .03, .3)).x - .5) + .3 * (texture(uGr, vec3(s * .06, h * .05, .6)).x - .5), px = fwidth(lay), t = lay / 1.25, b = fract(sin(floor(t) * 12.9898) * 43758.5453), k = abs(fract(t) - .5) * 2., soft = 1. - smoothstep(.5, 1.6, px / 1.25); vec4 g = texture(uGr, vec3(s * .05, h * .11, .2)) - .5;
   vec3 alb = mix(vec3(.16, .055, .095), mix(vec3(.50, .19, .28), vec3(.80, .60, .60), smoothstep(8., 30., h)), smoothstep(-8., 4., h)); alb *= 1. + soft * ((b - .5) * .34 + .10 * (smoothstep(0., .3, k) - 1.)) + .35 * g.x;
   float f = abs(fract(lay / 5. + .5) - .5) * 5., l = 1. - smoothstep(.10, .10 + max(px * 1.2, .06), f); alb *= 1. - .5 * l * step(2.5, lay) * uLine; N = normalize(N + vY * g.y * .5);
-  vec3 c = lit(alb, N, V, vK, vY, .55 + .45 * smoothstep(-9., 12., h), .8, .9, 0., .12); float under = step(h, uR * uGrow) * step(.01, uR); c = mix(c, c * .6, under * step(vD, uR)); c += vec3(.9, .5, .45) * .05 * (1. - smoothstep(0., max(px, .1) * 2., vD * uGrow - h)); gl_FragColor = fin(c, 1.);
+  vec3 c = lit(alb, N, V, vK, vY, .55 + .45 * smoothstep(-9., 12., h), .8, .9, 0., .12); float under = step(h, uR * uGrow) * step(.01, uR); c = mix(c, c * .6, under * step(vD, uR)); c += vec3(.9, .5, .45) * .05 * (1. - smoothstep(0., max(px, .1) * 2., vD * uGrow - h)); gl_FragColor = fin(dyed(c), 1.);
 #endif
 }`;
   const cut = LK.show(set, new THREE.Mesh(side4), add(SIDE_V, SIDE_F, { side: THREE.DoubleSide })), cutW = LK.show(set, new THREE.Mesh(side4), add(SIDE_V, SIDE_F, { side: THREE.DoubleSide, def: { WATER: 1 }, clear: true })); cut.name = 'cut side'; cutW.name = 'cut water'; cutW.renderOrder = 3;
@@ -160,11 +165,12 @@ void main() {
   const lamps = LK.show(set, new THREE.Mesh(lampG), add(LAMP_V, LAMP_F)); lamps.name = 'cells'; ico.dispose();
 
   // ---- the threads: 110 strands, one up from each cell; at any height each stands in the bundle of the lake its cell is in then ----
+  let trunk = [0, 0, 0];
   const strands = () => {
     // where a lake's bundle stands: it leans, all its life, from where it was made to where it joins the next; the great ones towards one
     // trunk, which stands where the cells are densest, beside the mountain
     const SEG = 64, SD = 5, sg = .021, M = 160, hAt = u => 1.5 * Math.exp(u * 3.68888), uAt = h => clamp(Math.log(Math.max(h, 1.5) / 1.5) / 3.68888, 0, 1), pos = Array.from({ length: n }, () => new Float32Array(5 * (M + 1))), at0 = new Float32Array(2 * (n + nJ)), sum = new Float32Array(2 * (n + nJ));
-    let T = 0, best = -1; for (let i = 0; i < n; i++) { let c = 0; for (let j = 0; j < n; j++) c += Math.exp(-(Math.pow(site[2 * i] - site[2 * j], 2) + Math.pow(site[2 * i + 1] - site[2 * j + 1], 2)) / 1400); if (c > best) { best = c; T = i; } }
+    let T = 0, best = -1; for (let i = 0; i < n; i++) { let c = 0; for (let j = 0; j < n; j++) c += Math.exp(-(Math.pow(site[2 * i] - site[2 * j], 2) + Math.pow(site[2 * i + 1] - site[2 * j + 1], 2)) / 1400); if (c > best) { best = c; T = i; } } trunk = at(site[2 * T], site[2 * T + 1], LAND_H * .9);
     for (let q = 0; q < n + nJ; q++) { if (q < n) { sum.set([site[2 * q], site[2 * q + 1]], 2 * q); at0.set([site[2 * q], site[2 * q + 1]], 2 * q); } else { const [a, b] = kid[q]; for (let z = 0; z < 2; z++) { sum[2 * q + z] = sum[2 * a + z] + sum[2 * b + z]; const k = clamp((size[q] - 4) / (n * .55), 0, 1); at0[2 * q + z] = lerp(sum[2 * q + z] / size[q], site[2 * T + z], k * k * (3 - 2 * k)); } } }
     for (let k = 0; k <= M; k++) {
       const u = k / M, h = k ? hAt(u) : 0, by = new Map(); for (let i = 0; i < n; i++) { let q = i; while (up[q] >= 0 && when[up[q]] <= h) q = up[q]; if (!by.has(q)) by.set(q, []); by.get(q).push(i); }
@@ -212,11 +218,11 @@ void main() {
   const mix3 = (u, a, b, k) => u.value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)), DAY = LAND_DAY, EVE = [[2.75, 1.44, .78], [.115, .150, .345], [.105, .050, .085]];
   return {
     G, U, at, lakes: { up, when, size, where, n, col, hue }, passes: joins, loops, site, mid: [mx, mz], side,
-    mountain: at(loops[4 * big + 2], loops[4 * big + 3], loops[4 * big + 1]), top: at(mx, mz, 60), left: at(lox, mz, 14),
+    mountain: at(loops[4 * big + 2], loops[4 * big + 3], loops[4 * big + 1]), crown: at(loops[4 * big + 2], loops[4 * big + 3], LAND_H * Math.log(loops[4 * big + 1] / 1.5) / 3.68888), trunk, top: at(mx, mz, 60), left: at(lox, mz, 14),
     tick(v) {
       const g = clamp(v.grow, 0, 1), r = Math.max(0, v.r), dry = v.dry > .5;
       U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uThin.value = v.thin || 0; U.uLive.value = 1 - (v.barA || 0); dye(r);
-      land.visible = !dry; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .99); bars.visible = v.barA > .001; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .03; lamps.visible = v.lamp > .01;
+      land.visible = !dry || v.thin < .985; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .99); bars.visible = v.barA > .001; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .03; lamps.visible = v.lamp > .01;
     },
   };
 }
@@ -225,9 +231,15 @@ SETS.land = function (K) {
   return Object.assign(set, {
     params: { land_a: 0, land_grow: 0, land_r: 0, land_lamp: 1, land_isle: 1, land_dry: 0, land_thin: 0, land_gold: 0, land_tree: 0, land_top: 0, land_rule: 0, land_bars: 0, land_barA: 0, land_spin: 0, land_line: 0 }, land: L,
     update(S) { for (const k of ['grow', 'r', 'lamp', 'isle', 'line', 'dry', 'gold', 'tree', 'top', 'rule', 'thin', 'bars', 'barA', 'spin']) v[k] = S['land_' + k]; v.dusk = S.land_a; L.tick(v); },
-    anchors: { mountain: L.mountain, top: L.top, left: L.left },
-    cam: { default: [-18, 34, 3.6, 0, .10, 0], flat: [0, 62, 3.4, 0, 0, 0], low: [-28, 17, 3.0, -.05, .16, 0], close: [-34, 24, 1.7, -.28, .10, -.10], over: [8, 58, 3.4, 0, .05, 0], tower: [-24, 13, 4.1, 0, .66, 0], bars: [-20, 8, 3.3, 0, .84, 0], lake: [30, 14, 2.5, -.1, .18, -.1] },
-    controls: [], explore() { return {}; },
+    anchors: { mountain: L.mountain, crown: L.crown, trunk: L.trunk, crowd: [-.62, .10, -.34], top: L.top, left: L.left },
+    cam: { default: [-18, 34, 3.6, 0, .10, 0], whole: [-18, 34, 3.6, 0, .10, 0], flat: [0, 62, 3.4, 0, 0, 0], low: [-28, 18, 2.75, -.06, .20, -.10], close: [-30, 40, 1.45, -.62, .08, -.34], over: [8, 58, 3.4, 0, .05, 0], tower: [-24, 13, 4.1, 0, .66, 0], bars: [-20, 8, 3.3, 0, .84, 0], lake: [30, 14, 2.5, -.1, .18, -.1] },
+    controls: [{ key: 'look', label: 'Show', options: [['land', 'Land and water'], ['lives', 'Threads and gold']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['low', 'Low'], ['over', 'From above']] }],
+    explore(c) { return { land_grow: 1, land_line: 1 }; },
+    // a ray (world) to the ground or the water, whichever it meets first: walked over the land in steps, then halved
+    api: () => ({ hit(rc, r) {
+      const a = LK.V3([0, 0, 0]).copy(rc.ray.origin), b = LK.V3([0, 0, 0]).copy(rc.ray.direction), m = L.G.matrixWorld.clone().invert(); a.applyMatrix4(m).divideScalar(LAND_UM); b.transformDirection(m); const s = L.site, n = s.length / 2, h2 = L.side / 2;
+      const near = (x, z) => { let d = 1e9, w = 0; for (let i = 0; i < n; i++) { const p = s[2 * i] - L.mid[0] - x, q = s[2 * i + 1] - L.mid[1] - z, e = p * p + q * q; if (e < d) { d = e; w = i; } } return [Math.sqrt(d), w]; };
+      let t = 0, was = 0; if (b.y < -1e-3 && a.y > 60) t = (60 - a.y) / b.y; for (let k = 0; k < 220; k++, t += 2) { const x = a.x + b.x * t, y = a.y + b.y * t, z = a.z + b.z * t; if (Math.abs(x) < h2 && Math.abs(z) < h2 && y <= Math.max(near(x, z)[0], r)) { let lo = was, hi = t; for (let j = 0; j < 8; j++) { const q = (lo + hi) / 2; if (a.y + b.y * q <= Math.max(near(a.x + b.x * q, a.z + b.z * q)[0], r)) hi = q; else lo = q; } const X = a.x + b.x * hi, Z = a.z + b.z * hi, [d, i] = near(X, Z); let c = i; while (L.lakes.up[c] >= 0 && L.lakes.when[L.lakes.up[c]] <= r) c = L.lakes.up[c]; return { i, d, wet: d < r, lake: c, size: L.lakes.size[c], at: [X * LAND_UM, Math.max(d, r) * LAND_UM, Z * LAND_UM] }; } was = t; if (y < -4 || t > 1500) break; } return null; } }),
   });
 };
 SETS.land.prep = () => LK.need('land') && LK.pics('land', [['pic', { srgb: 1 }], ['nrm', {}], ['inf', {}]]);

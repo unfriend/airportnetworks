@@ -14,7 +14,7 @@ void main() {
   vec3 V = normalize(-vP), N = normalize(vN), alb = vC, n = vNo; const mat3 GM = mat3(.36, .48, -.8, -.8, .6, 0., .48, .64, .6); vec3 gq = GM * vO; vec4 a = texture(uGr, gq * .021) - .5, b = texture(uGr, gq.zxy * .083 + .3) - .5; float gl = .5, th = .35;
   if (vM > .5) {
     if (n.y > .5) alb = texture2D(uPic, vO.xz / ${side.toFixed(3)}).rgb; else { float row = n.z > .5 ? 0. : n.x < -.5 ? 1. : n.z < -.5 ? 2. : 3., u = abs(n.z) > .5 ? vO.x : vO.z; alb = texture2D(uCut, vec2(u / ${side.toFixed(3)}, (row + clamp(-vO.y / ${H.deep.toFixed(1)}, .004, .996)) * .25)).rgb; }
-    alb = mix(alb * vec3(.90, .70, .71), vec3(.16, .035, .045), smoothstep(.80, .92, min(alb.r, alb.g))); N = normalize(N + normalize(normalMatrix * ((a.yzw + b.yzw) * GM) + 1e-6) * length(a.yzw + b.yzw) * .30); gl = .30; alb *= 1. + .14 * a.x;
+    alb = mix(alb * vec3(.90, .70, .71), vec3(.050, .008, .012), smoothstep(.80, .92, min(alb.r, alb.g))); N = normalize(N + normalize(normalMatrix * ((a.yzw + b.yzw) * GM) + 1e-6) * length(a.yzw + b.yzw) * .30); gl = .30; alb *= 1. + .14 * a.x;
   } else { N = normalize(N + normalize(normalMatrix * ((a.yzw + b.yzw * .8) * GM) + 1e-6) * length(a.yzw + b.yzw * .8) * 1.1); alb *= 1. + .30 * a.x + .22 * b.x; gl = .55; }
   float dp = mix(1., .34, smoothstep(0., 85., -vO.y) * step(vM, .5)); vec3 c = lit(alb, N, V, vK, vY, vL.x * dp, vL.y * dp, vL.z, th * (.3 + vL.y) * step(vM, .5), gl); gl_FragColor = fin(c, 1.);
 }`;
@@ -36,8 +36,8 @@ void main() {
     params: { block_a: 0, block_down: 0, block_flow: 1 },
     update(S, t) { U.uFlow.value = (t || 0) * S.block_flow * .55 % 1e4; const k = clamp(S.block_down, 0, 1); G.position.y = -1.5 * k * k; },
     anchors: { vein: [-.02, .06, .02], cells: [.55, .05, .3], front: [0, -.2, side * UM / 2] },
-    cam: { default: [-28, 30, 3.5, 0, -.10, 0], low: [-34, 17, 2.5, -.1, -.10, .5], vein: [-20, 44, 1.6, -.05, -.05, .05], corner: [-42, 26, 2.2, -.65, -.12, .75] },
-    controls: [], explore() { return {}; },
+    cam: { default: [-28, 30, 3.5, 0, -.10, 0], whole: [-28, 30, 3.5, 0, -.10, 0], low: [-34, 17, 2.5, -.1, -.10, .5], vein: [-20, 44, 1.6, -.05, -.05, .05], corner: [-42, 26, 2.2, -.65, -.12, .75] },
+    controls: [{ key: 'view', label: 'View', options: [['whole', 'Whole'], ['vein', 'The opening'], ['corner', 'A corner']] }], explore() { return { block_flow: 1 }; },
   });
 };
 SETS.block.prep = () => LK.need('block', 'slice') && LK.pics('block', [['cut', { srgb: 1 }]]) && LK.pics('slice', [['pic', { srgb: 1 }]]);
