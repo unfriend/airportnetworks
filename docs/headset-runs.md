@@ -135,6 +135,32 @@ Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGL
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
 
+## 142. The living ovary, its first run on a headset (rough version joined, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, 41 to 42 C, GPU level 2) on 23 December 2026, 23:40 to 23:50 UTC, by the main conversation; a trial copy of the branch `the-aging-ovary` at `b5b2555f` with `dev` merged (`ovary3d` `8e4f55ea`, networks-v403), AR; settings and *late* as in part 136.
+
+| | 72 Hz (`20261223-234035-2ozn`) | 90 Hz (`-234037-8hhh`) |
+| --- | ---: | ---: |
+| the story opens | 15.1 s, **141 late**, longest **235 ms**, 10 new pictures in the worst second | 8.1 s, 66 late, longest 193 ms, 21 in the worst second |
+| the first seconds after it | 0 late | 1 late, 22 ms |
+| eight jumps | at most 1 late (28 ms), never under 71 | at most 1 late (24 ms), never under 89 |
+| explore mode, its six scenes | 0 late, 72 | at most 2 late (27 ms), never under 88 |
+
+The whole story at 90 Hz (`20261223-234039-vb1c`), GPU mean / most in percent at level 2:
+
+| Chapter | mean ms | missed | longest ms | GPU |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 11.13 | 3 | 19 | 75 / 85 |
+| 2 the store | 11.12 | 3 | 19 | 68 / 79 |
+| 3 one month | 11.19 | 14 | 24 | 81 / 93 |
+| 4 255 people | 11.12 | 2 | 22 | 50 / 84 |
+| 5 a thin slice | 11.11 | 1 | 21 | 65 / 85 |
+| 6 two readers | 11.12 | 2 | 19 | 57 / 85 |
+| 7 fifty years | 11.12 | 5 | 40 | 57 / 65 |
+| 8 side by side | 11.11 | 0 | 14 | 46 / 50 |
+
+**The scenes hold 90 Hz as they are; the opening does not hold 72.** Its build steps and the first use of its programs and data run long; it needs the small steps All the way in 3 loads in. Chapter 3 (the hall inside the follicle) is the dearest. Not measured: the VR picture, a worn headset, a second person.
+
 ## 141. All the way in 3 as released: its first opening, and what each graphics program costs (networks-v403, q3x, plan row A3)
 
 On q3x (Quest 3, not worn, 42 C, GPU level 2) on 23 December 2026, 20:50 to 20:58 UTC, by the main conversation; the test site's own version (`dive3` `e9897420`), no trial copy; settings and *late* as in part 136.
