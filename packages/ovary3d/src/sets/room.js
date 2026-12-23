@@ -70,7 +70,7 @@ void main() {
   vec3 g = normalize(vG.xyz); vec3 e = clamp((vec3(dot(N, g)) + vec3(0.55, 0.28, 0.20)) / vec3(1.55, 1.28, 1.20), 0.0, 1.0); vec3 lit = (uAmb * (3.1 * e * vG.w) + vec3(0.066, 0.025, 0.040)) * (uIn * ao * ao);
   vec3 col = vCol * cel * (0.55 + 0.60 * h) * mix(vec3(1.0, 0.60, 0.50), vec3(1.0), smoothstep(0.0, 0.7, h));
   vec3 c = col * lit + thr;
-  { float sp = clamp(dot(N, normalize(g + V)), 0.0, 1.0); sp *= sp; sp *= sp; sp *= sp; c += vec3(1.0, 0.74, 0.46) * uIn * ((sp * sp * 0.16 + sp * sp * sp * sp * 1.1) * vG.w * ao * smoothstep(0.30, 0.75, h)); }
+  { float sp = clamp(dot(N, normalize(g + V)), 0.0, 1.0); sp *= sp; sp *= sp; sp *= sp; c += vec3(1.0, 0.74, 0.46) * uIn * ((sp * sp * 0.16 + sp * sp * sp * sp * 1.1) * vG.w * smoothstep(0.45, 0.95, ao) * smoothstep(0.30, 0.75, h)); }
   c *= mix(vec3(1.0), vec3(0.78, 0.34, 0.30), ve * 0.45 * (0.35 + 0.65 * h));
   // the roof grown thin: nothing but light through it
   c = mix(c, thr, 0.75 * smoothstep(0.05, 0.7, thin)); c *= mix(vec3(1.0), vec3(1.36, 0.93, 0.62), smoothstep(0.10, 0.75, thin));
