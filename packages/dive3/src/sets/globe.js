@@ -81,7 +81,7 @@ void d3Body(inout Surf s, vec3 L) {
   s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(-24.0 * dot(d, d)))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vOver.rgb`;
   // (from far the fine half is read a third of a step softer, or the thinnest veils of cloud crawl)
   const FAR_BODY = BODY('texture2D(uFine, vUv, 0.35).r') + ` + vec3(1.0, 0.58, 0.27) * (b * b * vLs.y); d3Hz.x *= vOver.a;
-}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * clamp(9.0 * a.g, 0.25, 1.0)').replace('vG.xy).r;', 'vG.xy).r + uTi.z * (texture2D(uDusk, vG.zw).r - 0.5);').replace('a.rgb *=', 'a.rgb *= (1.0 + (b - 0.5) * vLs.y * vec3(0.60, 0.12, -0.32)) *') + `; d3Hz.x *= vOver.a;
+}`, NEAR_BODY = BODY('texture2D(uFine, vUv).r + (b - 0.5) * vLs.y * clamp(9.0 * a.g, 0.25, 1.0)').replace('vG.xy).r;', 'vG.xy).r + uTi.z * (texture2D(uDusk, vG.zw).r - 0.5);').replace('a.rgb *=', 'a.rgb *= (1.0 + (b - 0.5) * vLs.y * uTi.w * vec3(0.60, 0.12, -0.32)) *') + `; d3Hz.x *= vOver.a;
 }`;
   // the river: a ribbon with both edges on its middle line, drawn apart; laid a little nearer to each eye than the ground. Where a pixel is
   // finer than some 80 m and the strip knows the river (vKind.z), it is drawn as it is: the strip says for each place how far it is
@@ -141,7 +141,7 @@ void d3Body(inout Surf s, vec3 L) {
   const at = (T, Z) => { for (let i = 1; i < T.length; i++) if (Z >= T[i][0]) { const a = T[i - 1], b = T[i], f = Math.min(1, Math.max(0, (a[0] - Z) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); } return T[T.length - 1][1]; };
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [4.4, 1], [3.4, .95], [2.6, .5]], LIT = [[7.3, 1.45], [6.4, 1.8], [5.7, 3.2], [4.6, 2.95], [3, 1.9]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
-  const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.15], [2, 1.15]], HAZE = [[5.1, 0], [4.2, 1]], POOL = [[5.9, 0], [5.4, .5], [4.6, .5], [3.7, 0]], GLINT = [[6.1, 0], [5.7, 1.4], [4.9, 1.0], [4.3, 1.5], [3.6, 1.5], [3.1, 0]], REACH = [[5.1, .6], [4.4, 1.0]], FLAT = [[5.6, 1.4], [5.1, 2.3], [4.6, 1.8], [4.2, 1]], RIPPLE = [[5.6, .045], [4.9, .014], [4.3, .0026], [3.6, .0020]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
+  const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.0], [2, 1.0]], DYE = [[4.2, 1], [3.8, .25]], HAZE = [[5.1, 0], [4.2, 1]], POOL = [[5.9, 0], [5.4, .5], [4.6, .5], [3.7, 0]], GLINT = [[6.1, 0], [5.7, 1.4], [4.9, 1.0], [4.3, 1.5], [3.6, 1.5], [3.1, 0]], REACH = [[5.1, .6], [4.4, 1.0]], FLAT = [[5.6, 1.4], [5.1, 2.3], [4.6, 1.8], [4.2, 1]], RIPPLE = [[5.6, .045], [4.9, .014], [4.3, .0026], [3.6, .0020]], BAND = [[6.4, 1], [5.9, .45], [5.2, .12]], TINT = [[6.2, 0], [5.4, 1]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   // the Danube so many metres up the river from the spot, as the crow flies: [east, north]
@@ -149,10 +149,10 @@ void d3Body(inout Surf s, vec3 L) {
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
-    { const n = Z < 4.15, s = n ? 5.3 : .37; U.uTi.value.set(.8 * s, .6 * s, g ? at(n ? FINER : WIDER, Z) : 0, 0); }
+    { const n = Z < 4.15, s = n ? 5.3 : .37; U.uTi.value.set(.8 * s, .6 * s, g ? at(n ? FINER : WIDER, Z) : 0, at(DYE, Z)); }
     pale(U.uSun.value, k, .56, 1); { const f = at(TINT, Z), s = U.uSun.value; s.set(s.x * (1 - .12 * f), s.y * (1 + .06 * f), s.z * (1 - .12 * f)); } pale(U.uAmb.value, D.uFillA.value, .22, 1); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
     // (from Z 5 down the air ends in the sky's own colour at the horizon, so far land goes over into it and no edge stands there)
-    { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); U.uHz.value.set(.10 + .05 * f, .055 - .029 * f, at(POOL, Z), (Math.pow(10, Z) / 2 / 6500) ** 2); }
+    { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); U.uHz.value.set(D.uSeat.value.length() < 3.7 ? .10 - .02 * f : .10 + .05 * f, .055 - .029 * f, at(POOL, Z), (Math.pow(10, Z) / 2 / 6500) ** 2); }
     { const page = D.uSeat.value.length() < 3.7, h = Math.pow(10, Z) / 2, b = bend(Math.max((page ? .55 : at(REACH, Z)) * h, 2300)); U.uGl.value.set(b[0] / h, -b[1] / h, at(RIPPLE, Z) * (page ? 1 : 2.5), at(GLINT, Z) * (page ? 1 : at(FLAT, Z))); }
   }
   // (what is laid over the ground keeps the ground's own share of the picture whole: in AR nothing of the land lets your room through)
