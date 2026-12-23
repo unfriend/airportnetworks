@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { SEQ, letter, PAIR, RISE, TURN, W, D, RIGHT, LEFT, home, thread, phase, SEND, FIRST, WAY, RAT } from './dna-way.mjs';
 import { OUT, SIDE } from './dna-carve.mjs';
 import { ON, S0, wound, core, tails, coil, shaded, net, NETS, RING, HUB, AX, EX, EY } from './dna-bead.mjs';
-import { chain, over, more, far, WINDOW, bez, proofs as cloudProofs } from './dna-cloud.mjs';
+import { chain, over, upper, more, far, WINDOW, bez, proofs as cloudProofs } from './dna-cloud.mjs';
 import { cards, cordPicture } from './dna-cards.mjs';
 import { reader } from './dna-reader.mjs';
 import { turns, stand, wayNumbers, TAIL0 } from './dna-turns.mjs';
@@ -91,9 +91,9 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
     seen: ['one body, a rounded disc of broad soft lobes', 'the bed the thread lies in, all the way round', 'ten short soft tails'],
     build(F) {
       const T = chain(), r = rng(21), own = k => { const v = 0.89 + 0.11 * r(), w = r() - 0.5; return [v * (1 + 0.1 * Math.min(0, w)), v * (0.97 - 0.05 * r()), v * (1 - 0.14 * Math.max(0, w))].map(x => Math.min(1, x * k)); }, crowd = L => F.crowd(L.map(s => ({ p: s.at, q: s.q, s: s.k, tint: s.own ? [1, 0.97, 0.95] : own(1), ao: 1 })), { of: 'dna.spool' });
-      return { mesh: beads(F), morph: false, crowds: { 'dna.spools': crowd([...T.S, { ...LEFT, k: 1, own: true }, { ...RIGHT, k: 1, own: true }]), 'dna.over': crowd(over().S), 'dna.more': crowd(more().S.slice(0, -1)) },
+      return { mesh: beads(F), morph: false, crowds: { 'dna.spools': crowd([...T.S, { ...LEFT, k: 1, own: true }, { ...RIGHT, k: 1, own: true }]), 'dna.over': crowd([...over().S, ...upper().S]), 'dna.more': crowd(more().S.slice(0, -1)) },
         // (dna.frame: a bead's middle, its front and its axis; dna.far: clusters of WINDOW beads cut out of the chain: a place, a turn, the first of them, a tone)
-        anchors: { 'dna.links': links(), 'dna.over.links': links(over(), false), 'dna.round': RING.slice(0, 9).map(v => +v.toFixed(5)), 'dna.frame': [...HUB, ...EX, ...EY, ...AX].map(v => +v.toFixed(5)), 'dna.far': [WINDOW, ...far().flatMap(c => [...c.p.map(v => Math.round(v)), ...c.q.map(v => +v.toFixed(3)), c.i, +c.tone.toFixed(2)])] }, checks: proofs() };
+        anchors: { 'dna.links': links(), 'dna.over.links': [...links(over(), false), ...links(upper(), false)], 'dna.round': RING.slice(0, 9).map(v => +v.toFixed(5)), 'dna.frame': [...HUB, ...EX, ...EY, ...AX].map(v => +v.toFixed(5)), 'dna.far': [WINDOW, ...far().flatMap(c => [...c.p.map(v => Math.round(v)), ...c.q.map(v => +v.toFixed(3)), c.i, +c.tone.toFixed(2)])] }, checks: proofs() };
     },
   },
   // (the pictures are models of their own, since they take as long again)

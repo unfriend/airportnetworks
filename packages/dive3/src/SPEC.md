@@ -134,6 +134,9 @@ how many radians). It is a rule of layout, never of hiding: whoever lays somethi
 and bends its way or sets it down elsewhere. A ground that the panel's foot stands in may pass; the test is `shot.mjs --text` (T, section 10).
 The DNA does it so: `aside()` turns whole stretches of the main chain about the focus, stiff in the middle and dying away along the chain, the loop overhead is woven clear of
 it, and far clusters in the way are strewn again (`dna-cloud.mjs`). The other models needed nothing.
+The other way round, **what the words tell of stands beside the panel, never behind it**, and clear of the ladder on the right: about 16 degrees to either side of
+straight ahead are free. The reader does (T measures every corner of it from both eyes, Z -7.6 to -8.4). And what the wedge takes away on the upper left is made up for behind the
+panel, about 1.7 m off (`upper` in `dna-cloud.mjs`): nearer than 1.5 m nothing can pass there without having crossed the words first.
 
 ## 4. The stand-ins
 

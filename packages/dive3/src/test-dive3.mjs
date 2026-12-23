@@ -45,7 +45,8 @@
 //                 whatever came before; around you the smallest letters are over half a degree tall and the longest name ends inside both eyes' pictures
 //   T text        nothing stands between your seat and the story's panel: the numbers of the rule (models/seat.mjs) are the engine's and the
 //                 seat's, every bead, link and cluster of the DNA's data keeps it, and in headless Chromium (shot.mjs --text) nothing at all
-//                 is drawn there from the Earth down, with room for a head that moves 10 cm
+//                 is drawn there from the Earth down, with room for a head that moves 10 cm;
+//                 and the reader stands clear of the panel and of the ladder, from both eyes, while the words tell of it (Z -7.6 to -8.4)
 // usage: node packages/dive3/src/test-dive3.mjs [--bundle <file>] [--pkg <folder>] [--only A,D] [--no-browser]
 //   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>); otherwise src/shots/bundle.js is built first;
 //   --pkg: the package folder its data/*.bin come from (this one unless said)
@@ -538,6 +539,12 @@ if (want('T')) {
   for (const [, p] of beads) near = Math.min(near, offText(p) * 180 / Math.PI);
   for (const k of ['dna.links', 'dna.over.links']) { const A = F.anchor(k); for (let i = 0; i < A.length / 18; i++, links++) for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t, o = 18 * i, p = [0, 1, 2].map(c => u * u * u * A[o + c] + 3 * u * u * t * A[o + 3 + c] + 3 * u * t * t * A[o + 6 + c] + t * t * t * A[o + 9 + c]); if (Math.hypot(...p) > 2.4 && !freeText(p, 1.2, 0)) { in_.push(`${k} ${i}`); break; } } }
   check('T layout', !in_.length && beads.length > 850, in_.length ? `in the wedge between the seat and the panel: ${some(in_)}` : `${beads.length} beads and ${links} pieces of thread, none in the wedge between the seat and the panel (the nearest middle of a bead ${near.toFixed(1)} degrees beside it)`);
+  // and the other way round: what the words tell of is never behind the panel, nor behind the ladder's column of names. The reader, every vertex of it as the file has it, from both eyes while the double helix is told
+  { const X = G('SCALE').xr, m = Dv.seat.m, D2 = 180 / Math.PI, yaw = Math.atan2(TEXT.at[0], -TEXT.at[2]), K = F.crowd('dna.readers').pos, g = F.geo('dna.reader', 0), A = g.attributes.position, B = g.userData.box, box = [], fy = Math.atan2(-X.at[0], Dv.seat.ahead / m - X.at[2]);
+    for (let q = 0; q <= 16; q++) { const z = -7.6 - .05 * q, k = m * 2e-9 / 10 ** z; for (const e of [-.032, .032]) {
+      const az = (x, z) => Math.atan2(x - e, -z) * D2, edge = az(TEXT.at[0] + TEXT.hw * Math.cos(yaw), TEXT.at[2] + TEXT.hw * Math.sin(yaw)), lx = X.lx - 2.6 * X.cell, col = az(m * (X.at[0] + lx * Math.cos(fy)), m * (X.at[2] - lx * Math.sin(fy)) - Dv.seat.ahead); let lo = 99, hi = -99;
+      for (let i = 0; i < A.count; i++) { const a = az(k * (K[0] + B[0][0] + A.getX(i) * B[1][0]), k * (K[2] + B[0][2] + A.getZ(i) * B[1][2]) - Dv.seat.ahead); if (a < lo) lo = a; if (a > hi) hi = a; } box.push({ z, left: lo - edge, right: col - hi }); } }
+    const l = Math.min(...box.map(b => b.left)), r = Math.min(...box.map(b => b.right)); check('T reader', box.every(b => b.left > 1 && b.right > 1), `the reader stands between the panel and the ladder from Z -7.6 to -8.4, at least ${l.toFixed(1)} degrees to the right of the one and ${r.toFixed(1)} to the left of the other (both eyes; at least 1)`); }
   if (args.includes('--no-browser')) console.log('--   T pictures: left out (--no-browser)');
   else {
     const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--text', '.05', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 400000 }), L = (r.stdout || '').trim().split('\n'), l = L.find(q => /^(ok|FAIL)\s+T /.test(q));

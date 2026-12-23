@@ -5,7 +5,7 @@
 // round the bare stretch, the way your eyes (the seat's and the page's) come down to it, and the wedge between your seat and the story's
 // panel, where a bead would lie across the words (seat.mjs: `aside`). Further out clumps stand as pieces of the same chain (`far`).
 import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, rng, noise3, quatRot, quatInv, quatBasis, quatMul, quatAxis, quatRandom, onb } from '../../../../tools/forms/math.mjs';
-import { thread, FIRST, RIGHT, LEFT, D, WAS, WAY } from './dna-way.mjs';
+import { thread, FIRST, RIGHT, LEFT, D, WAY } from './dna-way.mjs';
 import { wound, ON, AX, HUB, EX } from './dna-bead.mjs';
 import { offText, freeText } from './seat.mjs';
 
@@ -15,7 +15,11 @@ const A0 = [-38, -12.6, 0], A1 = [17, -2.5, 0];
 export const offStage = p => { const d = sub(A1, A0); return dist(p, mad(A0, d, clamp(dot(sub(p, A0), d) / dot(d, d)))); };
 // how far (radians) it stands from the way the eyes come: the arc of directions between the seat's and the page's, a little to both sides
 export const offWay = p => { const n = norm(p); let b = 9; for (let i = 0; i <= 8; i++) { const e = (30 + 27 * i / 8) * D2R; for (const a of [-7, 0, 4]) b = Math.min(b, Math.acos(clamp(dot(n, [Math.sin(a * D2R) * Math.cos(e), Math.sin(e), Math.cos(a * D2R) * Math.cos(e)]), -1, 1))); } return b; };
-const free = (p, r) => { const l = len(p), up = smooth(-6, 14, p[1] + 0.35 * p[2]), hollow = mix(37, 52, up) + r; return l < REACH + 10 && offStage(p) > hollow && offWay(p) > 24 * D2R + Math.asin(Math.min(1, r / l)) && dist(p, D.reader.at) > 17 + r; };
+// what the chain was strewn round and stays strewn round, so that it is the same chain, bead for bead: the reader where it first stood, and the gene's way
+// through it and down behind everything, a ball every 14 letters, with its end. Both have moved since (thread.mjs, NEXT): nothing of the chain is near them
+const STOOD = { reader: [-15, 6.5, -9], end: [-47, -47, -40], along: [-0.10631012013033307, -0.9576071663344331, -0.26774367096686236], way: [[16.777,4.21,1.682],[12.803,5.028,-0.794],[8.797,6.558,-2.843],[4.474,8.08,-4.105],[-0.122,8.893,-4.999],[-4.775,8.791,-5.961],[-9.284,7.93,-7.204],[-13.701,6.825,-8.592],[-18.118,5.72,-9.98],[-22.535,4.615,-11.367],[-26.8076,3.2506,-12.912],[-30.6229,1.1952,-14.8347],
+  [-33.8696,-1.4725,-17.0331],[-36.5386,-4.6126,-19.3837],[-38.6931,-8.0919,-21.787],[-40.4224,-11.8113,-24.1762],[-41.8127,-15.705,-26.5095],[-42.9375,-19.7311,-28.7606],[-43.8569,-23.8634,-30.9108],[-44.62,-28.0852,-32.9451],[-45.2678,-32.3862,-34.8499],[-45.8357,-36.7592,-36.6105],[-46.3553,-41.1995,-38.2104],[-46.8562,-45.7025,-39.6305]] };
+const free = (p, r) => { const l = len(p), up = smooth(-6, 14, p[1] + 0.35 * p[2]), hollow = mix(37, 52, up) + r; return l < REACH + 10 && offStage(p) > hollow && offWay(p) > 24 * D2R + Math.asin(Math.min(1, r / l)) && dist(p, STOOD.reader) > 17 + r; };
 
 // a bead's pose: which way its front looks (d) and its axis (a)
 const poseOf = (d, a) => { const x = norm(d), z = norm(mad(a, x, -dot(a, x))), q = quatBasis(x, cross(z, x), z), q0 = quatBasis(EX, cross(AX, EX), AX); return quatMul(q, quatInv(q0)); };
@@ -36,34 +40,40 @@ const hubOf = s => add(s.at, quatRot(s.q, mul(HUB, s.k))), beadBy = s => freeTex
 // hangs in the open. On a page it would hang right before the camera. fromSeat: how far (radians) a point stands from the way your own eyes come
 const fromSeat = p => Math.acos(clamp(dot(norm(p), SEATDIR), -1, 1));
 const freeOver = (p, r) => { const l = len(p); return l < REACH + 10 && l > 44 + r && offStage(p) > 44 + r && offWay(p) < 21 * D2R && fromSeat(p) > 25 * D2R + Math.asin(Math.min(1, r / l)) && freeText(p, r); };
-export const over = (() => { let T = null; return () => T || (T = weave(true)); })();
+export const over = (() => { let T = null; return () => T || (T = weave('over')); })();
+// ---- and one to your upper left: what stood there went aside from the story's text, and the sky over the panel was empty. Nearer than 1.5 m nothing can pass there without
+// having crossed the words first; so its folds pass above and behind the panel, about 1.7 m from you, one after the other from Z -7.1 to -7.6: at this Z each
+// stands this far round (degrees, left under 0), this high and this far (m) from your eyes
+const BESIDE = [[-7.1, -40, 40, 1.85], [-7.2, -52, 34, 1.75], [-7.42, -58, 27, 1.75], [-7.55, -38, 36, 1.7], [-7.33, -24, 48, 1.65], [-7.47, -26, 60, 1.65], [-7.3, -10, 70, 1.5]].map(([Z, az, el, m]) => { const k = 0.36 * 2e-9 / 10 ** Z, c = m * Math.cos(el * D2R); return [c * Math.sin(az * D2R) / k, (0.7 + m * Math.sin(el * D2R)) / k, (1.2 - c * Math.cos(az * D2R)) / k]; });
+const freeLeft = (p, r) => { const l = len(p); return l < REACH + 10 && l > 44 + r && offStage(p) > 44 + r && fromSeat(p) > 25 * D2R + Math.asin(Math.min(1, r / l)) && freeText(p, r); };
+export const upper = (() => { let T = null; return () => T || (T = weave('left')); })();
 // ---- the chain ---------------------------------------------------------------------------------------------------------------
 // folds first: their middles strewn, close together near the hollow, wide apart far out; one round trip through them all, made short;
 // then the beads along it
 export const chain = (() => { let T = null; return () => T || (T = weave()); })();
-function weave(above = false) {
-  const main = above ? chain() : null, open = above ? freeOver : free, stands = above ? p => offStage(p) > 44 && fromSeat(p) > 25 * D2R && freeText(p, 7) : p => offStage(p) >= 40 && offWay(p) >= 22 * D2R;
-  const r = rng(above ? 43 : 41), thick = noise3(57), apart = l => (above ? 20 + 0.24 * l : 24 + 0.33 * l), C = [];   // (closer together here, wide apart there: patches some 70 nm wide)
+function weave(above = '') {   // ('over', 'left': the loops)
+  const main = above ? chain() : null, open = above === 'left' ? freeLeft : above ? freeOver : free, stands = above ? p => offStage(p) > 44 && fromSeat(p) > 25 * D2R && freeText(p, 7) : p => offStage(p) >= 40 && offWay(p) >= 22 * D2R;
+  const r = rng(above === 'left' ? 47 : above ? 43 : 41), thick = noise3(57), apart = l => (above ? 20 + 0.24 * l : 24 + 0.33 * l), C = [];   // (closer together here, wide apart there: patches some 70 nm wide)
   const room = p => apart(len(p)) * mix(0.76, 1.6, smooth(-0.35, 0.4, thick(p[0] / 62, p[1] / 62, p[2] / 62)));
-  for (let n = 0; n < 60000; n++) { const u = r() * 2 - 1, a = r() * TAU, l = 40 + (REACH - 52) * r(), s = Math.sqrt(1 - u * u), p = [l * s * Math.cos(a), l * u, l * s * Math.sin(a)]; if (open(p, 11) && C.every(q => dist(p, q) > (room(p) + room(q)) / 2)) C.push(p); }
-  const far = a => mul([Math.sin(a) * Math.cos(1.05), Math.sin(1.05), Math.cos(a) * Math.cos(1.05)], REACH + 12), from = above ? far(0) : WAS.P[WAS.P.length - 1], begin = above ? { p1: from, t1: [1, 0, 0] } : { p1: from, t1: WAS.T[WAS.T.length - 1] }, left = above ? { p: from, T: [1, 0, 0] } : thread(FIRST), to = mad(left.p, left.T, -24), P = [from, ...C, to];
+  if (above === 'left') C.push(...BESIDE); else for (let n = 0; n < 60000; n++) { const u = r() * 2 - 1, a = r() * TAU, l = 40 + (REACH - 52) * r(), s = Math.sqrt(1 - u * u), p = [l * s * Math.cos(a), l * u, l * s * Math.sin(a)]; if (open(p, 11) && C.every(q => dist(p, q) > (room(p) + room(q)) / 2)) C.push(p); }
+  const far = a => mul([Math.sin(a) * Math.cos(1.05), Math.sin(1.05), Math.cos(a) * Math.cos(1.05)], REACH + 12), from = above === 'left' ? mul(norm(add(BESIDE[0], BESIDE[6])), REACH + 4) : above ? far(0) : STOOD.end, begin = above ? { p1: from, t1: [1, 0, 0] } : { p1: from, t1: STOOD.along }, left = above ? { p: from, T: [1, 0, 0] } : thread(FIRST), to = mad(left.p, left.T, -24), P = [from, ...C, to];
   // (a step that would cross the hollow or the way of the eyes counts for much more)
   const cost = (a, b) => { const l = dist(a, b); let k = 0; for (let i = 1; i < 6; i++) if (!open(mix3(a, b, i / 6), 7)) k++; return l * (1 + 0.004 * l) + 60 * k; }, N = P.length, M = P.map(a => P.map(b => cost(a, b)));
   let R = [0]; const had = new Set([0, N - 1]); while (R.length < N - 1) { const o = R[R.length - 1]; let b = -1; for (let i = 0; i < N; i++) if (!had.has(i) && (b < 0 || M[o][i] < M[o][b])) b = i; had.add(b); R.push(b); } R.push(N - 1);
   for (let round = 0, better = true; better && round < 60; round++) { better = false; for (let i = 0; i < N - 3; i++) for (let j = i + 2; j < N - 1; j++) if (M[R[i]][R[j]] + M[R[i + 1]][R[j + 1]] < M[R[i]][R[i + 1]] + M[R[j]][R[j + 1]] - 1e-9) { R = [...R.slice(0, i + 1), ...R.slice(i + 1, j + 1).reverse(), ...R.slice(j + 1)]; better = true; } }
   const S = [], B = [], cell = new Map(), key = p => p.map(v => Math.floor(v / 12)), clash = b => { const c = key(b[0]); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const o of cell.get([c[0] + x, c[1] + y, c[2] + z].join()) || []) if (touch(b, o)) return true; return false; };
   const keep = s => { const b = ballsOf(s), k = key(b[0]).join(), l = cell.get(k); if (l) l.push(b); else cell.set(k, [b]); B.push(b); return s; };
-  // the two beside the bare stretch stand already; so do the reader and the thread it holds, as balls of their own
+  // the two beside the bare stretch stand already; so do the reader and the thread it held (STOOD), as balls of their own
   for (const q of [RIGHT, LEFT]) { const s = { at: q.at, q: q.q, k: 1 }; const b = ballsOf(s), k = key(b[0]).join(); cell.set(k, [...(cell.get(k) || []), b]); }
-  for (let s = 200; s <= WAS.END; s += 14) { const p = thread(s, WAS).p, b = [p, ...Array(8).fill(p)], k = key(p).join(); cell.set(k, [...(cell.get(k) || []), b]); }
-  if (above) for (const s of main.S) { const b = ballsOf(s), k = key(b[0]).join(); cell.set(k, [...(cell.get(k) || []), b]); }
+  for (const p of STOOD.way) { const b = [p, ...Array(8).fill(p)], k = key(p).join(); cell.set(k, [...(cell.get(k) || []), b]); }
+  if (above) for (const s of above === 'left' ? [...main.S, ...over().S] : main.S) { const b = ballsOf(s), k = key(b[0]).join(); cell.set(k, [...(cell.get(k) || []), b]); }
   const rand = () => { const z = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; };
   // one bead more after `last` at about p, its front towards d, its axis about a: of the many ways round it can stand, the one whose link bends least
   let last = begin;
   const place = (p, d, a, loose, tries = 26) => {
     let best = null; for (let n = 0; n < tries; n++) {
       const j = loose * (0.35 + n / tries), at = add(p, mul(rand(), 3.2 * j)), dd = norm(mad(norm(d), rand(), 0.75 * j)), aa = mul(norm(mad(norm(a), rand(), 0.6 * j)), n & 1 ? -1 : 1), q = poseOf(dd, aa), k = 0.96 + 0.08 * r(), s = { at: sub(at, quatRot(q, mul(HUB, k))), q, k }; if (!stands(at)) continue; if (clash(ballsOf(s))) continue;
-      const e = ends(s), J = joinUp(last.p1, last.t1, e.p0, e.t0), g = strain(J), c = g.b * 6 + Math.max(0, 9 - g.l) * 3 + Math.max(0, g.l - 26) * 0.8 + 2 * j; if (!best || c < best.c) best = { c, s, e, J };
+      const e = ends(s), J = joinUp(last.p1, last.t1, e.p0, e.t0), g = strain(J), c = g.b * 6 + Math.max(0, 9 - g.l) * 3 + Math.max(0, g.l - 26) * 0.8 + 2 * j + (above && !linkBy(J) ? 99 : 0); if (!best || c < best.c) best = { c, s, e, J };
     }
     if (!best) return false; S.push(keep(best.s)); last = best.e; return true;
   };
@@ -88,7 +98,7 @@ function weave(above = false) {
   const before = i => (i ? ends(S[i - 1]) : begin), after = i => (i < S.length ? ends(S[i]) : above ? ends(S[0]) : { p0: left.p, t0: left.T });
   for (let round = 0; round < 4; round++) for (let i = above ? 1 : 0; i <= S.length; i++) {
     const A = before(i), E = after(i), J = joinUp(A.p1, A.t1, E.p0, E.t0); if (strain(J).l < 40) continue; let best = null;
-    for (let n = 0; n < 160; n++) { const k = 0.96 + 0.08 * r(), q = poseOf(rand(), rand()), s = { at: sub(add(bez(J, 0.35 + 0.3 * r()), mul(rand(), 2 + n / 9)), quatRot(q, mul(HUB, k))), q, k }; if (!(stands(s.at) || (!above && i === S.length && s.at[0] < -36 && offStage(s.at) > 15 && offWay(s.at) > 22 * D2R)) || clash(ballsOf(s))) continue; const e = ends(s), a = strain(joinUp(A.p1, A.t1, e.p0, e.t0)), b = strain(joinUp(e.p1, e.t1, E.p0, E.t0)), c = Math.max(a.l, b.l) + 4 * (a.b + b.b) + (i && dist(s.at, S[i - 1].at) > 40 ? 99 : 0); if (Math.max(a.l, b.l) < strain(J).l && (!best || c < best.c)) best = { c, s }; }
+    for (let n = 0; n < 160; n++) { const k = 0.96 + 0.08 * r(), q = poseOf(rand(), rand()), s = { at: sub(add(bez(J, 0.35 + 0.3 * r()), mul(rand(), 2 + n / 9)), quatRot(q, mul(HUB, k))), q, k }; if (!(stands(s.at) || (!above && i === S.length && s.at[0] < -36 && offStage(s.at) > 15 && offWay(s.at) > 22 * D2R)) || clash(ballsOf(s))) continue; const e = ends(s), a = strain(joinUp(A.p1, A.t1, e.p0, e.t0)), b = strain(joinUp(e.p1, e.t1, E.p0, E.t0)), c = Math.max(a.l, b.l) + 4 * (a.b + b.b) + (i && dist(s.at, S[i - 1].at) > 40 ? 99 : 0) + (above && !(linkBy(joinUp(A.p1, A.t1, e.p0, e.t0)) && linkBy(joinUp(e.p1, e.t1, E.p0, E.t0))) ? 99 : 0); if (Math.max(a.l, b.l) < strain(J).l && (!best || c < best.c)) best = { c, s }; }
     if (best) S.splice(i++, 0, keep(best.s));
   }
   if (!above) aside(S, B, cell, key, { before, after, stands });
@@ -153,7 +163,8 @@ export const proofs = () => {
   { const S = more(), P = thread(WAY.END), e = endsAt(S.S[0], 9); const g = dist(P.p, e.p0), hit = S.S.slice(0, 3).some(s => T.S.some(o => touch(ballsOf(s), ballsOf(o)))); note(g < 0.05 && dot(P.T, e.t0) > 0.999 && !hit, `the gene goes on out of the reader to a bead of its own (${g.toFixed(3)} nm off its thread) and by two more back into the chain`); }
   note(near > 38 && beside < 3 && way > 20 * D2R, `the hollow is free to ${near.toFixed(0)} nm (but for ${beside} beside the left spool, where the chain comes in), the way of the eyes to ${(way / D2R).toFixed(0)} degrees`);
   { const O = over(); let w = 9, g = 0; for (const s of O.S) w = Math.min(w, fromSeat(add(s.at, quatRot(s.q, HUB)))); for (const l of O.L) g = Math.max(g, strain(l.P).l); const e = O.L[O.L.length - 1]; note(e.b === 0 && O.S.length > 20 && w > 24 * D2R, `one strand more goes over your head (around you only), a loop: ${O.S.length} beads in ${O.folds} folds, never nearer the way of your eyes than ${(w / D2R).toFixed(0)} degrees, its longest link ${g.toFixed(0)} nm`); }
-  { let w = 9, bad = 0; for (const [X, whole] of [[T, true], [over()], [more()]]) { for (const s of X.S) { w = Math.min(w, offText(hubOf(s)) - Math.asin(6.6 / len(hubOf(s)))); if (!beadBy(s)) bad++; } for (const l of X.L) if (!linkBy(l.P)) bad++; } for (const c of far()) if (!freeText(c.p, windows()[c.w].far + 6)) bad++;
+  { const U = upper(); let g = 0, n = 9; for (const l of U.L) g = Math.max(g, strain(l.P).l); for (const s of U.S) n = Math.min(n, offText(hubOf(s)) - Math.asin(6.6 / len(hubOf(s)))); note(U.L[U.L.length - 1].b === 0 && U.S.length > 20 && g < 44, `and one to your upper left, above and behind the story's panel, a loop too: ${U.S.length} beads in ${U.folds} folds, its longest link ${g.toFixed(0)} nm, never nearer the way to the text than ${(n / D2R).toFixed(1)} degrees`); }
+  { let w = 9, bad = 0; for (const [X, whole] of [[T, true], [over()], [upper()], [more()]]) { for (const s of X.S) { w = Math.min(w, offText(hubOf(s)) - Math.asin(6.6 / len(hubOf(s)))); if (!beadBy(s)) bad++; } for (const l of X.L) if (!linkBy(l.P)) bad++; } for (const c of far()) if (!freeText(c.p, windows()[c.w].far + 6)) bad++;
     note(!bad, `nothing stands between your seat and the story's text: ${bad} beads, links or clusters in that wedge, the nearest bead passes it by ${(w / D2R).toFixed(1)} degrees (turned aside: beads ${ASIDE.map(a => `${a[0]} to ${a[1]} by ${a[2]} degrees`).join(', ')})`); }
   note(faced > 0.25 * c.length, `${faced} beads lie face to face with a neighbour`); return out;
 };

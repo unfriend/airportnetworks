@@ -87,8 +87,8 @@ function dnaFrom(p, size, px, top = -5.4, end = -8.45) {
 // the Z at which a thing r nm wide round p has gone: past dnaOut all round
 const dnaTill = (p, r, k = 1) => { const d = (Math.hypot(...p) - r) / k; let a = -6, b = -8.5; if (d < dnaOut(b) * dnaUnit(b)) return -99; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (dnaOut(m) * dnaUnit(m) < d) b = m; else a = m; } return b; };
 // the Z from which the thread is carved out (helix.js) in place of a picture on a band, by its kind (the anchor dna.links): 1 the bare stretch, 2 the gene's
-// way to the reader, 4 on from there, down behind everything, 5 from the last bead to the left spool, 6 round that one, 7 round the right
-const DNA_WHERE = { 1: [0, 0, 0], 2: PL.dna.reader.at, 4: [-36, -5, -20], 5: [-42, -2, 0], 6: PL.dna.spools[1].at, 7: PL.dna.spools[0].at }, dnaCarved = kind => dnaFrom(DNA_WHERE[kind], 2.2, FORMS.stats('dna.turn').px[3] * (kind === 4 ? 1.9 : kind === 5 ? 1.6 : 1));
+// way to the reader, 4 on from there, to the left, 5 from the last bead to the left spool, 6 round that one, 7 round the right
+const DNA_WHERE = { 1: [0, 0, 0], 2: PL.dna.reader.at, 4: [-36, 2, -27], 5: [-42, -2, 0], 6: PL.dna.spools[1].at, 7: PL.dna.spools[0].at }, dnaCarved = kind => dnaFrom(DNA_WHERE[kind], 2.2, FORMS.stats('dna.turn').px[3] * (kind === 4 ? 1.9 : kind === 5 ? 1.6 : 1));
 // copies of one geometry that come and go: src the geometry, items [[number, from, to], ..], at: { name: [items a copy, fill(n, item) ->
 // numbers, type, normalised] }. The card is given one run of them, from the first that is there to the last, so they lie in chapters: a
 // chapter's list begins with those that are there when it opens, the soonest gone first, then those that come while it lasts, as they
