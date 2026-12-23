@@ -75,6 +75,9 @@ def two(small, big): return lambda ch, r, g: lin(small) if ('40S' in g or '18S' 
 LIST = {
     'ribosome': ('4ug0', 4400, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.72, h=.38)),
     'proteasome': ('6msb', 3800, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.60, h=.34)),
+    # (the same two from afar, for behind the pore)
+    'ribosome_f': ('4ug0', 1300, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.95, h=.5)),
+    'proteasome_f': ('6msb', 1200, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.80, h=.45)),
     'tric': ('7lum', 1700, pal('#8f83bd', '#a398cc'), dict(sigma=.55, h=.32)),
     'hsp90': ('5fwk', 800, lambda ch, r, g: lin('#8a93c8') if ch in 'AB' else lin('#a9afd8'), dict(sigma=.45, h=.28)),
     'pkm': ('1t5a-assembly1', 500, pal('#3f8b98', '#4c9ba6'), dict(sigma=.45, h=.26)),
@@ -101,7 +104,7 @@ LIST = {
     'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),
     'albumin': ('1ao6', 260, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
-    'nucleosome': ('2cv5', 220, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
+    'nucleosome': ('2cv5', 180, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
 }
 def one(k):
     p = CACHE + k + '.pkl'

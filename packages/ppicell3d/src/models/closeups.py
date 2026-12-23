@@ -229,6 +229,7 @@ def around():
             say(f'   {k}: {got}')
     def above(p, s): x, y, z = p; h = np.hypot(x, z); return y - s > 26 and h < 146 and z < front(x) - 6 and (x / 150) ** 2 + ((y - 10) / 108) ** 2 + (z / 150) ** 2 < 1 and h > 62 + 14 * np.sin(np.arctan2(z, x) * 2 + 1) and (z < -10 or abs(x) > 84)
     fill([('ribosome', 5), ('proteasome', 5), ('tric', 6), ('hsp90', 26), ('pkm', 46), ('aldolase', 44), ('ldha', 46), ('gapdh', 60), ('enolase', 60), ('p1433', 40)], above)
+    FAR = {'ribosome': 'ribosome_f', 'proteasome': 'proteasome_f'}; I = [(FAR.get(k, k), Q, p) for k, Q, p in I]   # (big and far: fewer triangles)
     ms, sc, O, kv = shade([(k, Q, p) for k, Q, p in I], r); low = np.array([p[1] < 0 for _, _, p in I]); more = {}; cat = []
     for k in dict.fromkeys(x[0] for x in I): s = [i for i, x in enumerate(I) if x[0] == k]; more[k] = np.array([[*I[i][2], 1, *quat(I[i][1]), *O[i], max(kv[i], .5 * low[i]), r.random(), 0, 0] for i in s], F); cat.append(k)
     say(f'   {len(I)} molecules, {sum(m.tris for m in ms)} triangles'); pack(os.path.join(D, 'around.bin'), {}, {'kinds': cat}, {**more, 'linker': np.array(T, F), 'lamina': np.array(L, F)})
