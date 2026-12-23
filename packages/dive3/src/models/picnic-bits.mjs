@@ -1,6 +1,6 @@
-// What lies on the blanket beside the basket: a pair of canvas shoes, an open paperback face down, two apples. Each in its
+// What lies on the blanket beside the basket: a pair of canvas shoes, an open book on its back, two apples. Each in its
 // own frame, mm, z up, its lowest point at 0; the shoes toe towards +y. The book's cover is ours: a sun over water, no name.
-import { TAU, D2R, add, sub, mul, mad, cross, norm, dot, mix, mix3, smooth, clamp, bell, lin, noise3, rng, profile, curve } from '../../../../tools/forms/math.mjs';
+import { TAU, add, sub, mul, mad, cross, norm, dot, mix, mix3, smooth, clamp, bell, lin, noise3, rng, profile, curve } from '../../../../tools/forms/math.mjs';
 import { Maker } from './picnic-basket.mjs';
 
 // ---- a canvas shoe: rubber sole with a line round it, a toe cap, a canvas upper that closes to the collar, laces, a tongue --
@@ -54,35 +54,34 @@ export function shoe(F, side = 1, detail = 0) {
   return M.mesh();
 }
 
-// ---- the paperback, open and face down, like a low tent: a round creased back, two halves that slope to the wool, their pages
-// fanned a little and clearly inside the cover ------------------------------------------------------------------------------
-const TEAL = lin('#1f6d74'), DEEP = lin('#14505a'), CREASE = lin('#82adab'), SUN = lin('#f2b53a'), SAND = lin('#f0e2c2'), PAGE = lin('#fbf1da'), GAP = lin('#d9c69c');
+// ---- a book, left open on its back: two blocks of pages, fewer read than still to read, that rise out of the fold and lie over to
+// their edges; a cloth cover that stands out all round under them; one leaf on its way over; a ribbon ---------------------------
+const TEAL = lin('#1f6470'), DEEP = lin('#123f49'), SUN = lin('#d98f2b'), PAGE = lin('#f0e6cf'), PRINT = lin('#c9bfa9'), GAP = lin('#c4b594'), RIBBON = lin('#9c2f28');
 export function book(F, detail = 0) {
-  const M = new Maker(F), H = 98, X = 122, O = (col, part = 6, wet = 0.10, rough = 0.62) => ({ col, rough, wet, gr: 0, st: 0.15, part });
-  // the cover's height: the back an arc over 16 mm to each side, then a slope that eases out; one corner bent up
-  const up = (x, y) => { const a = Math.abs(x), q = clamp((a - 16) / (X - 16)); return (a < 16 ? 33 + 12 * Math.sqrt(Math.max(0, 1 - (a / 16.6) ** 2)) : 36.2 - 24 * q ** 0.86) + (a > 16 ? 1.8 * Math.sin(Math.PI * q) * (1 - (y / H) ** 2) : 0) + (!detail && x > 60 && y < -40 ? 9 * ((x - 60) / 62) ** 2 * ((-y - 40) / 58) ** 2 : 0); };
-  const n = (x, y) => norm([up(x - 2, y) - up(x + 2, y), up(x, y - 2) - up(x, y + 2), 4]), xs = [[-X, -90, -52, -16, -11, -5, 5, 11, 16, 52, 90, X], [-X, -60, -16, -6, 6, 16, 60, X], [-X, -16, 16, X]][detail], ys = detail ? [-H, 0, H] : [-H, -40, 0, 40, H];
-  const strip = (a, b, col) => M.net(ys.map(y => [a, b].map(x => M.v([x, y, up(x, y)], n(x, y), O(col)))));   // (each its own colour: no smear between back and boards)
-  for (let i = 0; i + 1 < xs.length; i++) strip(xs[i], xs[i + 1], Math.abs(xs[i] + xs[i + 1]) < 31 ? DEEP : TEAL);
-  // worn, paler lines where the back is folded, and its lettering
-  const on = (x, y, h = [2, 3, 4][detail]) => { const q = n(x, y); return [x + q[0] * h, y, up(x, y) + q[2] * h]; }, flat = (x0, x1, y0, y1, col, h) => M.net([y0, y1].map(y => [x0, x1].map(x => M.v(on(x, y, h), n(x, y), O(col)))));
-  if (!detail) { for (const x of [-15.4, 13.8]) for (const [a, b] of [[-H, 0], [0, H]]) flat(x, x + 1.6, a, b, CREASE, 0.6); flat(-4, 4, 18, 74, SAND, 1.2); flat(-3, 3, -74, -52, SAND, 1.2); }
-  // the pages: layered at both ends and along the two long sides, 5 mm inside the cover; they face up a little, to the light
-  const layers = [4, 1, 1][detail], px = [[14, 50, 86, X - 5], [18, X - 5], [18, X - 5]][detail], pg = { col: PAGE, rough: 0.92, wet: 0, gr: 0, st: 0.2, part: 7 }, tone = j => (detail ? mix3(PAGE, GAP, 0.35) : j % 2 ? GAP : PAGE);
+  const M = new Maker(F), H = 97, W = 121, B = 3.2, O = (col, part = 7, rough = 0.9) => ({ col, rough, wet: part === 6 ? 0.06 : 0, gr: 0, st: 0.2, part }), deep = { '-1': 10, 1: 17 };
+  // the height of the open page x mm from the fold on the side s; the block's foot leans out a little
+  const top = (s, x) => { const q = clamp(x / 24), r = clamp((x - 24) / (W - 24)); return B + 1 + (deep[s] + 5) * Math.sqrt(Math.max(0, 1 - (1 - q) ** 2)) - 5.5 * r ** 1.5 + 1.6 * Math.sin(r * 5) * (1 - r); };
+  const n = (s, x) => norm([-s * (top(s, Math.min(W, x + 1.5)) - top(s, Math.max(0.2, x - 1.5))) / 3, 0, 1]), xs = [[0, 2, 6, 13, 24, 42, 64, 92, W], [0, 8, 34, W], [0, 24, W]][detail], ys = [-H, H], L = [3, 1, 1][detail];
+  // the cover: a board under each block and the back between, its cloth seen as an even border, its edge
+  { const X = W + 8, Y = H + 6, c = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]], up = c.map(([x, y]) => M.v([x, y, B], [0, 0, 1], O(TEAL, 6, 0.75))); M.q(...up); if (!detail) for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], N = norm([p[1] - q[1], q[0] - p[0], 0]).map(v => -v); M.q(...[[p, 0], [q, 0], [q, B], [p, B]].map(([v, z]) => M.v([...v, z], N, O(DEEP, 6, 0.75)))); } }
   for (const s of [-1, 1]) {
-    const lie = (x, f) => mix(x < 24 ? 9 : 0.4, up(s * x, 0) - 1.6, f), out = f => 5 * (1 - f);   // (the lowest leaf reaches further out)
-    for (const e of [-1, 1]) { const P = Array.from({ length: layers + 1 }, (_, j) => px.map(x => [s * (x + (x > 60 ? out(j / layers) - 4 : 0)), e * (H - 5 + 0.5 * out(j / layers)), lie(x, j / layers)])); M.fields(P, P.map(r => r.map(() => [0, e * 0.6, 0.8])), { ...pg, at: tone }); }
-    const P = Array.from({ length: layers + 1 }, (_, j) => [-H + 5, 0, H - 5].map(y => [s * (X - 9 + out(j / layers)), y, lie(X - 5, j / layers)])); M.fields(P, P.map(r => r.map(() => [s * 0.6, 0, 0.8])), { ...pg, at: tone });
-    // the cover's own thickness at its edge
-    if (!detail) { M.net([0, 1].map(k => ys.map(y => M.v([s * X, y, up(s * X, y) - 1.6 * k], [s, 0, 0.2], O(SAND, 6, 0.1, 0.7))))); M.net([0, 1].map(k => xs.map(x => M.v([x, s * H, up(x, s * H) - 1.6 * k], [0, s, 0.2], O(SAND, 6, 0.1, 0.7))))); }
+    const foot = f => 3.2 * (1 - f), tone = j => (detail ? mix3(PAGE, GAP, 0.35) : j % 2 ? GAP : mix3(PAGE, GAP, 0.25));
+    M.net(ys.map(y => xs.map(x => M.v([s * x, y, top(s, x)], n(s, x), O(mix3(GAP, PAGE, smooth(0, 14, x)))))));
+    // the leaves' edges: at the head and the foot they follow the page's rise, at the side they fan
+    for (const e of [-1, 1]) { const P = Array.from({ length: L + 1 }, (_, j) => xs.map(x => [s * (x + (x > 60 ? foot(j / L) : 0)), e * H, mix(B, top(s, x), j / L)])); M.fields(P, P.map(r => r.map(() => [0, e, 0.25])), { ...O(PAGE), at: tone }); }
+    { const P = Array.from({ length: L + 1 }, (_, j) => ys.map(y => [s * (W + foot(j / L)), y, mix(B, top(s, W), j / L)])); M.fields(P, P.map(r => r.map(() => [s, 0, 0.35])), { ...O(PAGE), at: tone }); }
+    // what is printed: grey blocks of text (never lines, they would be finer than a pixel), and on the read side a small sun over water
+    const flat = (x0, x1, y0, y1, col, h = 0.7) => { const X = [x0, ...xs.filter(x => x > x0 + 2 && x < x1 - 2), x1]; M.net([y0, y1].map(y => X.map(x => { const q = n(s, x); return M.v([s * x + q[0] * h, y, top(s, x) + h], q, O(col)); }))); };
+    if (detail < 2) {
+      if (s < 0) { flat(20, 106, 10, 78, mix3(TEAL, PAGE, 0.25)); if (!detail) { const cx = 63, cy = 46, R = 17, c = M.v([-cx, cy, top(-1, cx) + 1.4], n(-1, cx), O(SUN)), id = Array.from({ length: 16 }, (_, i) => { const x = cx + R * Math.cos(i / 16 * TAU); return M.v([-x, cy + R * Math.sin(i / 16 * TAU), top(-1, x) + 1.4], n(-1, x), O(SUN)); }); id.forEach((v, i) => M.t(id[(i + 1) % 16], v, c)); flat(20, 106, 10, 30, DEEP, 1.6); } if (detail) flat(20, 100, -76, -6, PRINT); else { flat(20, 106, -30, -4, PRINT); flat(20, 78, -78, -38, PRINT); } }
+      else if (detail) flat(18, 104, -76, 76, PRINT);
+      else { flat(18, 106, 40, 78, PRINT); flat(18, 106, -10, 32, PRINT); flat(18, 90, -44, -18, PRINT); flat(18, 106, -78, -52, PRINT); }
+    }
   }
-  // the picture on the front (the right half, its head towards +y): a sun over three waves and two lines where the names stand
-  if (detail < 2) {
-    const disc = (cx, cy, r, k, col) => { const c = M.v(on(cx, cy), n(cx, cy), O(col)), id = Array.from({ length: k }, (_, i) => { const x = cx + r * Math.cos(i / k * TAU), y = cy + r * Math.sin(i / k * TAU); return M.v(on(x, y), n(x, y), O(col)); }); id.forEach((v, i) => M.t(v, id[(i + 1) % k], c)); };
-    disc(69, 6, 27, detail ? 12 : 22, SUN); flat(32, 106, 74, 82, SAND);
-    if (!detail) { flat(44, 94, 58, 63, SAND); for (const [y, w] of [[-38, 40], [-52, 44], [-66, 40]]) { const T = Array.from({ length: 10 }, (_, i) => i / 9), wave = t => y + 4.2 * Math.sin(t * TAU * 1.5); M.net([-1.8, 1.8].map(d => T.map(t => { const x = 69 + w * (2 * t - 1) * 0.9; return M.v(on(x, wave(t) + d), n(x, y), O(SAND)); }))); } }
-    else flat(34, 104, -58, -47, mix3(TEAL, SAND, 0.45)); flat(-104, -70, -86, -62, SAND);
-  }
+  // the leaf on its way over: it stands out of the fold and bows to the right
+  { const k = [9, 3, 2][detail], P = [[1, B + 3]]; let a = 1.32; const l = 112 / k; for (let i = 0; i < k; i++) { P.push([P[i][0] + l * Math.cos(a), P[i][1] + l * Math.sin(a)]); a -= 1.62 / k * (0.6 + 0.8 * i / k); } const N = P.map((p, i) => { const q = P[Math.max(0, i - 1)], r = P[Math.min(k, i + 1)]; return norm([-(r[1] - q[1]), 0, r[0] - q[0]]); });
+    M.net([-H + 1, H - 1].map(y => P.map((p, i) => M.v([p[0] - (y > 0 ? 6 * i / k : 0), y, p[1]], N[i], O(PAGE))))); M.net([-H + 1, H - 1].map(y => P.map((p, i) => M.v([p[0] - (y > 0 ? 6 * i / k : 0) + 0.4 * -N[i][0], y, p[1] - 0.4 * N[i][2]], N[i].map(v => -v), O(mix3(PAGE, GAP, 0.3)))))); }
+  if (!detail) M.net([[[-2, -60, B + 5], [-1, 0, 1]], [[-1, -92, B + 6], [0, -0.3, 1]], [[3, -104, B + 1.5], [0, -0.7, 0.6]], [[9, -122, 1.6], [0, -0.1, 1]], [[12, -140, 1.8], [0, 0, 1]]].reverse().map(([p, q]) => [-3, 3].map(d => M.v([p[0] + d, p[1], p[2]], norm(q), O(RIBBON, 6, 0.6)))));
   return M.mesh();
 }
 

@@ -8,6 +8,9 @@ the dents), `picnic-cloth.mjs` (wool, light map, fringe, outline), `picnic-baske
 the blanket 1.6 x 2.0 m with 60 mm of fringe, the basket about 38 x 28 x 20 cm, 44 cm to the top of its hoop, the shoes 28 cm. No scan, photograph or other model was used.
 The tartan is no clan's.
 
+**The book** lies open on its back: two blocks of pages that rise out of the fold, a cover that stands out under them, a leaf on its way over,
+a ribbon. What is printed are grey blocks and a small sun over water, no letters: a line of text would be finer than a pixel.
+
 **Illustrative.** Everything here: a picnic, not a measured scene.
 
 ## How it is made

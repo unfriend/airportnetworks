@@ -26,13 +26,13 @@ export function liver(F, { N = 116, dome = [3, 6, 9, 12, 15, 18, 21, 24, 27, 29.
   m.ringN = nf; return m;
 }
 // the cord: a low soft fold along the cleft, from the notch in the edge round the head's side of the dome till the wall has it. Its
-// two sides run out into the liver's skin, so it has no edge; its ends sink into what they come from
+// two sides run out into the liver's skin, so it has no edge; its ends grow narrow and sink into what they come from
 export function cord(F, on0) {
   const B = F.bvh([on0]);
   const P = curve(CORD.map(p => [p[0], 0, -p[1]])), K = 72, half = 6.2, S = 14, up = (x, z) => { const t = B.ray(x, 60, z, 0, -1, 0, 200, false); if (t < 200) return 60 - t; const [b, r] = polar([x, 0, z]); return front(b, r); };   // (it lies on the very faces)
   const m = F.grid(K, S, (i, j) => {
-    const u = i / K, c = P(u), t = P.tangent ? P.tangent(u) : norm([0, 1, 2].map(k => P(Math.min(1, u + 0.01))[k] - P(Math.max(0, u - 0.01))[k])), s = (j / S - 0.5) * 2, q = Math.sign(s) * Math.abs(s) ** 1.3 * half, l = Math.hypot(t[0], t[2]) || 1, x0 = c[0] - t[2] / l * q, z0 = c[2] + t[0] / l * q, [b0, r0] = polar([x0, 0, z0]), [x, , z] = at(b0, Math.min(r0, reach(b0) - 0.9));   // (never over the edge)
-    const w = q - 0.9 * fbm(n2, u * 7, 1, 4, 2), top = (2.3 + 0.5 * fbm(nz, u * 9, 3, 1, 2)) * Math.exp(-((w / 1.8) ** 2)) + 0.5 * Math.exp(-((w / 4) ** 2)); return [x, up(x, z) + top * smooth(-0.02, 0.24, u) - 0.35 * smooth(0.55, 1, Math.abs(s)) - 0.12 - 5 * (1 - smooth(-0.02, 0.05, u)), z, 1, Math.exp(-((w / 1.9) ** 2)) * smooth(-0.02, 0.20, u)];
+    const u = i / K, c = P(u), t = P.tangent ? P.tangent(u) : norm([0, 1, 2].map(k => P(Math.min(1, u + 0.01))[k] - P(Math.max(0, u - 0.01))[k])), s = (j / S - 0.5) * 2, q = Math.sign(s) * Math.abs(s) ** 1.3 * half * (0.22 + 0.78 * smooth(0, 0.20, u)), l = Math.hypot(t[0], t[2]) || 1, x0 = c[0] - t[2] / l * q, z0 = c[2] + t[0] / l * q, [b0, r0] = polar([x0, 0, z0]), [x, , z] = at(b0, Math.min(r0, reach(b0) - 0.9));   // (never over the edge)
+    const w = q - 0.9 * fbm(n2, u * 7, 1, 4, 2), top = (2.3 + 0.5 * fbm(nz, u * 9, 3, 1, 2)) * Math.exp(-((w / 1.8) ** 2)) + 0.5 * Math.exp(-((w / 4) ** 2)); return [x, up(x, z) + top * smooth(-0.02, 0.24, u) - (0.35 + 1.1 * smooth(0.22, 0.02, u)) * smooth(0.45, 1, Math.abs(s)) - 0.12 - 5 * (1 - smooth(-0.02, 0.05, u)), z, 1, Math.exp(-((w / 1.9) ** 2)) * smooth(-0.02, 0.20, u)];
   });
   { let s = 0; for (let i = 0; i < F.count(m); i++) s += m.nrm[3 * i + 1]; if (s < 0) { const o = F.flipped(m); m.idx = o.idx; m.nrm = o.nrm; } }
   const on = m.pig.slice(); F.paint(m, (p, n, i) => { const t = 0.5 + 0.5 * fbm(nz, p[0] / 24, p[1] / 24, p[2] / 24, 3), v = 0.5 + 0.5 * fbm(nz, p[0] / 5, p[1] / 5, p[2] / 5, 2); return { col: mix3(mix3(COL.liver, COL.liverWarm, 0.75 * smooth(0.35, 0.85, t)), mix3(COL.cord, COL.liverWarm, 0.3 * v), 0.92 * on[i]), rough: 0.5, wet: 0.22, part: 1, grain: 6, strength: 0, move: 1 }; }); delete m.uv; return m;

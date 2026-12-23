@@ -22,12 +22,17 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (uHow.x > 0.5) { if (uHow.z >= 0.0) vBake.w = uHow.z; vBake.y = mix(vBake.y, 0.8, uHow.y); return; }
   vBake.w *= min(uGrainA / 0.35, 1.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
-  if (vKind.x < 1.5) vCol.rgb *= mix(vec3(1.22, 1.03, 0.90), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
-  // (the light runs red round a limb, as in skin; on cloth and buttons that red line is taken back)
-  else if (vKind.x > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5); }
+  if (vKind.x < 1.5) vCol.rgb *= mix(vec3(1.10, 1.02, 0.95), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
+  // (the light runs red round a limb, as in skin; on cloth and buttons that red line is taken back, on skin more than half of it)
+  if (vKind.x < 1.5 || vKind.x > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), vKind.x < 1.5 ? 0.6 : 1.0); }
 }`;
 // (the grain's tone and gloss by each vertex's own strength, vBake.w: a lens and a button have none)
-const BODY_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
+// (and a second, slow one in its colour alone: under skin blood lies in patches, a jumper and a shirt are nowhere quite one shade)
+const BODY_SKIN = `void d3Body(inout Surf s, vec3 L) {
+  float b = texture(uGrain, vec3((vL.xz + vL.y * vec2(0.7, 0.3)) * (uGrainK * 0.21), 6.0)).z - 0.5;
+  s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.alb.yz *= 1.0 + vBake.w * b * 1.1; s.rough += (d3G.w - 0.5 - 0.5 * b) * vBake.w;
+}
+`;
 // The air over the opened body. Everywhere else in the fall it closes by the one table of look.js; here it would close so near that a
 // trunk lay there without its limbs, on nothing. So what belongs to this picture has a distance and a colour of its own: from,
 // to (units off the focus; in AR where it goes over into your room); behind it are the lawn and the trees, soft in the park's own haze (look.js),

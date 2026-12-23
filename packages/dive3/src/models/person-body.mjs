@@ -69,10 +69,11 @@ export function leg(k, { front, shinFront, ankle, from = 0.40 }) {
   const H = J(k, 'hip'), K = add(J(k, 'knee'), k === 'right' ? [0, 0, -20] : [0, 0, -9]), N = ankle || J(k, 'ankle'), th = bone(H, K, front), sh = bone(K, N, shinFront), m = k === 'right' ? 1 : -1, inn = (b, y) => (dot(b.s, [m, 0, 0.0]) > 0 || (Math.abs(dot(b.s, [m, 0, 0])) < 0.2 && dot(b.s, [0, 0, 1]) > 0) ? y : -y);
   const I = y => inn(sh, y), IT = y => inn(th, y);
   const thigh = union(26, roundCone(th.P(from), th.P(0.93), 77, 51), ellipsoid(th.P(0.60, 20), th.ax, [150, 56, 60]), ellipsoid(th.P(0.84, 20, IT(26)), th.ax, [54, 28, 24]), ellipsoid(th.P(0.78, 18, IT(-26)), th.ax, [62, 28, 24]));
-  const knee = union(12, ellipsoid(th.P(0.985, 3), th.ax, [46, 46, 50]), ellipsoid(sh.P(0.045, 2), sh.ax, [36, 43, 47]), ellipsoid(add(th.P(0.985, 45), mul(sh.t, -3)), [norm(add(th.t, sh.t)), norm(sub(th.f, mul(norm(add(th.t, sh.t)), dot(th.f, norm(add(th.t, sh.t)))))), null].map((v, i, q) => v || cross(q[0], q[1])), [27, 13, 22]), roundCone(sh.P(0.06, 44), sh.P(0.125, 38), 9, 11));
-  const calf = union(18, roundCone(sh.P(0.06), sh.P(0.95), 41, 28), roundCone(sh.P(0.12, 24, I(3)), sh.P(0.78, 17, I(4)), 20, 14), ellipsoid(sh.P(0.29, -24, I(16)), sh.ax, [92, 36, 31]), ellipsoid(sh.P(0.26, -22, I(-17)), sh.ax, [84, 34, 29]), ellipsoid(sh.P(0.50, -17, I(-2)), sh.ax, [100, 29, 32]));
+  const knee = union(9, ellipsoid(th.P(0.985, 2), th.ax, [46, 45, 49]), ellipsoid(sh.P(0.045, 2), sh.ax, [36, 43, 47]), ellipsoid(add(th.P(0.985, 48.5), mul(sh.t, -3)), [norm(add(th.t, sh.t)), norm(sub(th.f, mul(norm(add(th.t, sh.t)), dot(th.f, norm(add(th.t, sh.t)))))), null].map((v, i, q) => v || cross(q[0], q[1])), [27, 12.5, 23]), roundCone(sh.P(0.03, 46), sh.P(0.105, 41), 7.5, 7), ellipsoid(sh.P(0.125, 38), sh.ax, [20, 11, 13]), ellipsoid(th.P(0.93, 40, IT(27)), th.ax, [30, 13, 11]), ellipsoid(th.P(0.91, 38, IT(-26)), th.ax, [30, 12, 10]));   // (the cap, its cord down to the shin's knob, the two pads above it)
+  const calf = union(18, roundCone(sh.P(0.06), sh.P(0.95), 41, 28),  ellipsoid(sh.P(0.29, -24, I(16)), sh.ax, [92, 36, 31]), ellipsoid(sh.P(0.26, -22, I(-17)), sh.ax, [84, 34, 29]), ellipsoid(sh.P(0.50, -17, I(-2)), sh.ax, [100, 29, 32]));
   const cord = roundCone(sh.P(0.66, -26), sh.P(1.0, -38), 11, 7.5);
-  return { th, sh, K, N, node: union(13, union(22, thigh, calf), knee, cord) };
+  const shin = roundCone(sh.P(0.12, 33, I(3)), sh.P(0.86, 22.5, I(5)), 11.5, 8.5);   // the shin's own edge: bone right under the skin
+  return { th, sh, K, N, node: union(10, union(13, union(22, thigh, calf), knee, cord), shin) };
 }
 
 // ---- a foot in its own frame: X from the heel's back to the toes 0..258, Y up from the sole, Z towards the big toe; the
@@ -101,12 +102,15 @@ export function foot(joint, t, u, m) {
 }
 
 // ---- the skin's paint away from the face: redder where it lies over bone, pressed or folded; bluish over a vein
-const N1 = noise3(41), N2 = noise3(43), skin = lin('#d6a07d'), red = lin('#b4654c'), pale = lin('#e4b698'), blue = lin('#a59289');
+const N1 = noise3(41), N2 = noise3(43), skin = lin('#d09c7b'), red = lin('#b0553f'), pale = lin('#e3b99e'), blue = lin('#8f8a86'), tan = lin('#b27a50');
+// (blood lies unevenly under it: patches a hand's breadth wide, redder and yellower ones, and a finer marbling in them)
 export function tone(p, { flush = 0, vein = 0, light = 0, sunned = 0 } = {}) {
-  let c = mix3(skin, pale, clamp(light)); c = mix3(c, red, clamp(0.10 + 0.20 * fbm(N1, p[0] * 0.016, p[1] * 0.016, p[2] * 0.016, 3) + 0.72 * flush)); c = mix3(c, blue, 0.38 * clamp(vein)); return mul(c, (1 - 0.10 * sunned) * (1 + 0.05 * fbm(N2, p[0] * 0.10, p[1] * 0.10, p[2] * 0.10, 2) + 0.07 * fbm(N2, p[0] * 0.022, p[1] * 0.022, p[2] * 0.022, 2)));
+  const slow = fbm(N1, p[0] * 0.016, p[1] * 0.016, p[2] * 0.016, 3), warm = fbm(N2, p[0] * 0.022 + 7, p[1] * 0.022, p[2] * 0.022, 2), fine = fbm(N2, p[0] * 0.07, p[1] * 0.07, p[2] * 0.07, 2);
+  let c = mix3(skin, pale, clamp(light)); c = mix3(c, tan, clamp(0.52 * sunned * (1 + 0.5 * warm))); c = mix3(c, red, clamp(0.07 + 0.26 * slow + 0.10 * fine + 0.80 * flush)); c = mix3(c, blue, 0.5 * clamp(vein)); const k = 1 + 0.05 * fine + 0.07 * warm; return [c[0] * k, c[1] * k * (1 + 0.05 * warm), c[2] * k * (1 - 0.06 * warm)];
 }
-// the shirt's open neck in P, under 0 where it is open (person-cloth.mjs cuts along it, person-parts.mjs draws the skin in beside it)
-export const vneck = (x, y, z) => {   // under 0: open
-  const a = x - 30, back = y - (556 - 0.0016 * a * a), side = Math.hypot(a / 1.0, y - 556) - 66, v = Math.abs(a) - 58 * clamp((y - 432) / 118) ** 0.8, front = Math.max(v, 432 - y); return z > -40 ? Math.min(front, side) : Math.min(Math.max(-back, Math.abs(a) - 66), side);
+// the T-shirt's neck in P, under 0 where it is open (person-wear.mjs cuts along it, person-parts.mjs draws the skin in beside it)
+export const vneck = (x, y, z) => {   // under 0: open. A round neck: in front an oval that reaches a hand's breadth under the throat's notch, over the shoulders beside the neck, behind just under its root
+  const a = Math.abs(x - 30) / 1.13, front = y < 562 ? Math.hypot(a, (y - 562) * 1.02) - 66 : a - 66, back = Math.max(566 - 0.0016 * a * a - y, a - 66);
+  return mix(back, front, smooth(-75, -20, z));
 };
 export { J, N1, N2 };

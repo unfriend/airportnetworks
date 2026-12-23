@@ -3,15 +3,17 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import * as F from '../../../../tools/forms/kit.mjs';
-import { makeHead, makeHair, makeGlasses, makeBrows, makeArm, makeLeg } from './person-parts.mjs';
+import { makeHead, makeGlasses, makeBrows, makeArm, makeLeg } from './person-parts.mjs';
 import { thin } from './person-make.mjs';
-import { MK, makeShirt, makeShorts } from './person-cloth.mjs';
+import { makeHair } from './person-hair.mjs';
+import { MK } from './person-cloth.mjs';
+import { makeTee, makeShorts } from './person-wear.mjs';
 
 const C = MK(F), MAKE = {
   head: () => makeHead(F), hair: () => { const h = makeHair(F); return F.merge([h.shell, h.locks]); }, brows: () => makeBrows(), glasses: () => makeGlasses(F),
-  armR: () => makeArm(F, 'right'), armL: () => makeArm(F, 'left'), legR: () => makeLeg(F, 'right'), legL: () => makeLeg(F, 'left'), ...C,
+  armR: () => makeArm(F, 'right'), armL: () => makeArm(F, 'left'), legR: () => makeLeg(F, 'right'), legL: () => makeLeg(F, 'left'), shirt: () => makeTee(F), shorts: () => makeShorts(F), ...C,
   // the others' shapes, coarse, for the light alone
-  armR0: () => makeArm(F, 'right', 5), armL0: () => makeArm(F, 'left', 5), legR0: () => makeLeg(F, 'right', 6, 2.6), legL0: () => makeLeg(F, 'left', 6, 2.6), shirt0: () => makeShirt(F, 5), shorts0: () => makeShorts(F, 5.5), head0: () => makeHead(F, 3.2), hair0: () => { const h = makeHair(F, { cell: 4, locks: 60 }); return F.merge([h.shell, h.locks]); },
+  armR0: () => makeArm(F, 'right', 5), armL0: () => makeArm(F, 'left', 5), legR0: () => makeLeg(F, 'right', 6, 2.6), legL0: () => makeLeg(F, 'left', 6, 2.6), shirt0: () => makeTee(F, 11), shorts0: () => makeShorts(F, 12), head0: () => makeHead(F, 3.2), hair0: () => makeHair(F, { cols: 100, rows: 8, loose: false }).shell,
 };
 const plain = m => { const o = {}; for (const k in m) if (ArrayBuffer.isView(m[k])) o[k] = m[k]; return o; };
 export function parts(list, jobs = 4) {
