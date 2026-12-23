@@ -134,9 +134,13 @@ how many radians). It is a rule of layout, never of hiding: whoever lays somethi
 and bends its way or sets it down elsewhere. A ground that the panel's foot stands in may pass; the test is `shot.mjs --text` (T, section 10).
 The DNA does it so: `aside()` turns whole stretches of the main chain about the focus, stiff in the middle and dying away along the chain, the loop overhead is woven clear of
 it, and far clusters in the way are strewn again (`dna-cloud.mjs`). The other models needed nothing.
+The ladder's block hangs as far off on your right and is drawn over everything, so whatever passes nearer than it is seen behind it while both your eyes say it is
+before it. So it has a wedge too (`BLOCK`, `offBlock`; `freeSeat` asks both; `shot.mjs --text --block`), and the DNA keeps it; since 23 December 2026 the block stands 1.03 m
+off as the panel does (1.28 before, the same size to the eye). Of the cell's crowd a little still passes the ruler's right end (Z -4.9 to -5.25, under 2 % of the block).
 The other way round, **what the words tell of stands beside the panel, never behind it**, and clear of the ladder on the right: about 16 degrees to either side of
 straight ahead are free. The reader does (T measures every corner of it from both eyes, Z -7.6 to -8.4). And what the wedge takes away on the upper left is made up for behind the
-panel, about 1.7 m off (`upper` in `dna-cloud.mjs`): nearer than 1.5 m nothing can pass there without having crossed the words first.
+panel, about 1.7 m off (`upper` in `dna-cloud.mjs`): nearer than 1.5 m nothing can pass there without having crossed the words first. Between the two wedges, 0 to 30 degrees
+to your right, is the one way over your head for something near: there the loop overhead has its folds (`ABOVE`).
 
 ## 4. The stand-ins
 
@@ -160,7 +164,7 @@ The story's own (`src/sets/scale.js`; dive's stays as it is): **one instrument a
 ruler: zero at its left end, divisions that grow apart with the scene, the next finer ones coming in once they stand 5 px apart; the bright bar
 is its largest power of ten, the value over it at zero (letters that slide with a division crawl). The ladder: a power of ten a
 tick, every third named; a short tick on the names' side a landmark; **one marker only, the bead at the view's width**, and a name turns yellow only while the bead stands at it. **At most two names show and never on each other**: the one the words
-are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge, the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
+are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge on the ruler's line, 15 of its letters' cells high (`SCALE.tall`; as tall as the window it was a thin pole), the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
 640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
 block 27 degrees to the right of the focus, over the slab, which turns on its own middle to face you: the longest name ends 38 degrees out, inside the left
 eye's picture too, which ends at 40 (the bench's pictures of 23 December had `the double helix` cut off there).

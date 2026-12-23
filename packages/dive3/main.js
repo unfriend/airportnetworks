@@ -2072,13 +2072,13 @@ return LENS;
 })();
 const SCALE={
  win:0.6,y:-0.76,low:76,nTop:7,nBot:-9,top:0.82,
- xr:{at:[1.62,1.42,0.2],win:0.56,ry:-0.98,lx:-0.22,top:0.95,bot:-0.42,cell:0.115,value:0.14},
- cell:22,value:25,
+ xr:{at:[1.296,1.525,0.827],win:0.448,ry:-0.784,lx:-0.176,top:0.76,bot:-0.336,cell:0.092,value:0.112},
+ cell:26,value:30,tall:15,
  line:[1.6,2.6],fine:[5,14],
  shade:{page:0.7,vr:0.7,ar:0.85},
  grow:[0.1,0.3],
- eye:[0.83,3.65],
- lay:{len:1.2,rx:-0.6,ry:-0.76,lx:1.05,top:0.82,per:0.0987,phone:0,cell:0.055,value:0.0625,u:0.0025,side:1},
+ eye:[0.83,2.92],
+ lay:{len:1.2,rx:-0.6,ry:-0.76,lx:1.05,top:0.215,per:0.061,phone:0,cell:0.065,value:0.075,u:0.0025,side:1},
 };
 const SCALE_MARK_KEYS=[['the Earth','size_earth'],['the Alps’ arc','alps_arc'],['Vienna','size_city'],
  ['the ring road','ring_len'],['the Ferris wheel','wheel_h'],['a person','size_person'],['the liver','size_liver'],
@@ -2291,12 +2291,12 @@ float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a 
  if(!(bx>1e-6&&by>1e-6))return 400;
  const w=typeof innerWidth==='number'?innerWidth:1280,h=typeof innerHeight==='number'?innerHeight:800,u=2/(by*h);
  const phone=w<640||h<500?1:0,lying=phone&&w>h,xR=(1-_s0.x)/bx,xL=(-1-_s0.x)/bx,yT=(1-_s0.y)/by;
- const cell=SCALE.cell*(phone?0.86:1)*u,right=xR-(phone?6:14)*u,names=WIDE*cell+5*u;
- G.cell=cell;G.value=SCALE.value*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
+ const cell=SCALE.cell*(phone?0.73:1)*u,right=xR-(phone?6:14)*u,names=WIDE*cell+5*u;
+ G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
  G.lx=lying?Math.min(330*u,right-names):right-names-16*u;
  const from=Math.max(xL+24*u,phone?-9:panelX(w,h)*2/(bx*w)+xL+28*u),to=phone?xR-24*u:G.lx-4.6*cell;
  G.len=Math.min(2*SCALE.win,Math.max(0.5,to-from));G.rx=Math.max(from,Math.min(to-G.len,-0.5*G.len));
- G.top=lying?yT-72*u:phone?yT-128*u:Math.min(SCALE.top,yT-84*u);
+ G.top=lying?yT-72*u:phone?yT-128*u:Math.min(G.ry+SCALE.tall*cell,SCALE.top,yT-84*u);
  G.per=Math.max(0.02,(G.top-(lying?yT-(h-150)*u:phone?SCALE.y+60*u:G.ry))/(NT-SCALE.nBot));
  return G.len/u;
  }
@@ -3679,7 +3679,7 @@ function dnaFrom(p,size,px,top=-5.4,end=-8.45){
 const dnaTill=(p,r,k=1)=>{const d=(Math.hypot(...p)-r)/k;let a=-6,b=-8.5;if(d<dnaOut(b)*dnaUnit(b))return-99;for(let i=0;i<24;i++){const m=(a+b)/2;if(dnaOut(m)*dnaUnit(m)<d)b=m;else a=m;}return b;};
 const DNA_WHERE={1:[0,0,0],2:PL.dna.reader.at,4:[-36,2,-27],5:[-42,-2,0],6:PL.dna.spools[1].at,7:PL.dna.spools[0].at},dnaCarved=kind=>dnaFrom(DNA_WHERE[kind],2.2,FORMS.stats('dna.turn').px[3]*(kind===4?1.9:kind===5?1.6:1));
 const DNA_LOST=1000;
-function*dnaRuns(name,src,items,at,mat,order){
+function*dnaRuns(name,src,items,at,mat,order,over=0){
  const n=items.length;if(!n)return null;const tris=src.userData.tris,step=Math.max(1,Math.round(DNA_LOST/tris)),cuts=[Infinity],C=[];
  {let c=0;for(const e of items.map(q=>q[2]).filter(z=>z>-8.45).sort((p,q)=>q-p))if(++c>3*step){cuts.push(e);c=0;}cuts.push(-Infinity);}
  for(let c=0;c+1<cuts.length;c++){
@@ -3696,7 +3696,7 @@ function*dnaRuns(name,src,items,at,mat,order){
  q.visible=false;const z=Z+D3.meltW(Z);let c=null;for(const k of C)if(Z<k.hi&&Z>=k.lo)c=k;if(!c)return;
  const I=c.I,from=c.from;let a=0,b=I.length;while(b>0&&!(I[b-1][1]>=Z&&I[b-1][2]<z))b--;while(a<b&&!(I[a][1]>=Z&&I[a][2]<z))a++;if(b<=a)return;
  let s=from.length-1,on=false;while(from[s]>a)s--;q.visible=true;const g=q.geometry=c.G[s];g.instanceCount=b-from[s];
- for(let k=a;k<b&&!on;k++){const f=I[k][1],t=I[k][2];on=f>=Z&&t<z&&(f<z||t>=Z);}D3.melting(q.material,on);
+ for(let k=a;k<b&&!on;k++){const f=I[k][1],t=I[k][2];on=f>=Z&&t<z&&(f<z||t>=Z);}D3.melting(q.material,on);q.renderOrder=(order||0)+(on?over:0);
  }};
 }
 const dnaSum=L=>{let draws=0,tris=0;for(const l of L)if(l.q.visible){draws++;tris+=l.q.geometry.instanceCount*l.tris;}return{draws,tris};};
@@ -3706,7 +3706,7 @@ function*dnaCrowd(name,o){
  for(let i=0;i<c.n;i++){if(i%8===7)yield;const p=[c.pos[4*i],c.pos[4*i+1],c.pos[4*i+2]];W.push({s:P.map((px,l)=>(o.may&&!o.may(i,l)?-99:o.from?o.from(i,l,p):dnaFrom(p,o.size,px))),out:dnaTill(p,o.r)});}
  for(let l=0;l<=last;l++){
  const I=[];for(let i=0;i<c.n;i++){const w=W[i],a=w.s[l],b=Math.max(w.out,...w.s.slice(0,l));if(a>b&&a>-90)I.push([i,a,b]);}
- yield;const r=yield*dnaRuns(`${name} ${l}`,FORMS.geo(c.of,l),I,{iPos:[4,i=>four(c.pos,i)],iQuat:[4,i=>four(c.quat,i),c.quat.constructor,true],iTint:[4,i=>four(c.tint,i),c.tint.constructor,true],iWin:[2,(i,e)=>[e[1],e[2]]]},g=>{const m=o.mat(l,g);if(l<last||o.all){m.defines.D3_GROWN=1;m.needsUpdate=true;}return m;},(o.order||0)+.01*(last-l));if(r)L.push(r);
+ yield;const r=yield*dnaRuns(`${name} ${l}`,FORMS.geo(c.of,l),I,{iPos:[4,i=>four(c.pos,i)],iQuat:[4,i=>four(c.quat,i),c.quat.constructor,true],iTint:[4,i=>four(c.tint,i),c.tint.constructor,true],iWin:[2,(i,e)=>[e[1],e[2]]]},g=>{const m=o.mat(l,g);if(l<last||o.all){m.defines.D3_GROWN=1;m.needsUpdate=true;}return m;},(o.order||0)+.01*(last-l),o.over);if(r)L.push(r);
  }
  return dnaPart(L,{of:c.of,P});
 }
@@ -3755,14 +3755,14 @@ vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, d = d3Turn(vec4(-q.xyz, q.w), 
 
 float e = 1.0 - d.z * d.z + 4.15 * d.z * d.z; vec3 S = r * p.x + u * p.y, P = S + d * (0.932 * p.z / sqrt(e) - 3.15 * d.z * S.z / e), b; vec2 o = d.xy / (abs(d.x) + abs(d.y) + d.z), g = 4.5 * vec2(o.x + o.y, o.y - o.x) + 4.5, i = clamp(floor(g), 0.0, 8.0), t = g - i, m = t.x > t.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0), A = i, B = i + 1.0;
 b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
-vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), 0.0);
+vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), 32.0 * smoothstep(6.9, 7.3, -uZ));
 p = P * f * (${DNA_CARD.half.toFixed(1)} * smoothstep(0.0, 0.3, iWin.x - uZ)); n = d * f; vTa = dnaWay(d3Turn(q, r * f)); vTb = dnaWay(d3Turn(q, u * f));
 vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); dnaTone(vec3(0.0), vAir.z); dnaToned(); p *= dnaPull(at.xyz);
 }`;
 const DNA_CARDF=`uniform sampler2D uBead; varying vec3 vTa, vTb; varying vec4 vAB; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec4 b = mix(texture2D(uBead, vAB.xy, 0.5), texture2D(uBead, vAB.zw, 0.5), vUv.x);
 #ifdef D3_SOFT
-d3Cov = clamp(2.0 * b.a - 0.5, 0.0, 1.0);
+d3Cov = clamp((b.a - 0.5) * (2.0 + vUv.y * vUv.x * (1.0 - vUv.x)) + 0.5, 0.0, 1.0);
 #else
 if (b.a < 0.5) discard;
 #endif
@@ -3910,7 +3910,7 @@ SETS.helix=function(K){
  return dnaSet(K,'helix',{
  parts:()=>[function*(){
  const U={uWay:{value:rows()},uWayN:{value:FORMS.anchor('dna.way').length/8},uLetter:{value:new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h=>[...D3.lin(h),1]))}},P=FORMS.stats('dna.turn').px;
- const W=FORMS.crowd('dna.turns').pos,kind=s=>(s<-130?6:s<50?1:s<180?7:s<PL.dna.reader.middle?2:s<FORMS.anchor('dna.tail')[0]?4:5),c=yield*dnaCrowd('dna.turns',{size:2.2,r:4,order:0,all:true,may:(i,l)=>l||Math.abs(W[4*i+3]+40)<90,from:(i,l,p)=>(l===P.length-1?dnaCarved(kind(W[4*i+3])):dnaFrom(p,2.2,P[l])),mat:(l,geo)=>dnaMat(geo,'dry',HELIX_MOVE,HELIX_BODY,U)});
+ const W=FORMS.crowd('dna.turns').pos,kind=s=>(s<-130?6:s<50?1:s<180?7:s<PL.dna.reader.middle?2:s<FORMS.anchor('dna.tail')[0]?4:5),c=yield*dnaCrowd('dna.turns',{size:2.2,r:4,order:0,over:1.1,all:true,may:(i,l)=>l||Math.abs(W[4*i+3]+40)<90,from:(i,l,p)=>(l===P.length-1?dnaCarved(kind(W[4*i+3])):dnaFrom(p,2.2,P[l])),mat:(l,geo)=>dnaMat(geo,'dry',HELIX_MOVE,HELIX_BODY,U)});
  return c;
  }],
  models:(Z,P)=>{const px=wide(Z),Q=P[0].P;return[{name:'dna.turn',px,level:dnaLevel(px,Q,Q[Q.length-1]),levels:Q.map((q,l)=>({px:q,tris:FORMS.geo('dna.turn',l).userData.tris})),here:px>=Q[Q.length-1]}];},

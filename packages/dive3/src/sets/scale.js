@@ -26,16 +26,16 @@
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
   win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
-  // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.28 m off, 9 degrees under
+  // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.03 m off as the story's panel is, 9 degrees under
   // your eyes: the longest name ends 38 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; further out its end was seen by one eye alone),
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
-  xr: { at: [1.62, 1.42, 0.2], win: 0.56, ry: -0.98, lx: -0.22, top: 0.95, bot: -0.42, cell: 0.115, value: 0.14 },
-  cell: 22, value: 25,       // (a page's: a line's cell, the ruler's, CSS px; the letters' size, a name's, is 0.7 of it, a number's 0.86 and a size's 0.8 of that)
+  xr: { at: [1.296, 1.525, 0.827], win: 0.448, ry: -0.784, lx: -0.176, top: 0.76, bot: -0.336, cell: 0.092, value: 0.112 },
+  cell: 26, value: 30, tall: 15,   // (a page's: a line's cell, the ruler's, CSS px, a phone's 19 and 25; how many cells high its ladder is, standing on the ruler's line as the headset's does: as tall as the window it was a thin pole with nothing on it; the letters' size, a name's, is 0.7 of it, a number's 0.86 and a size's 0.8 of that)
   line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
   shade: { page: 0.7, vr: 0.7, ar: 0.85 },   // (how dark the soft shade round lines and letters is, beyond their dark edge)
   grow: [0.1, 0.3],          // (px: how much bolder than drawn the letters are on a page, in an eye: light letters on a dark edge look thin)
-  eye: [0.83, 3.65],         // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
-  lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.82, per: 0.0987, phone: 0, cell: 0.055, value: 0.0625, u: 0.0025, side: 1 },
+  eye: [0.83, 2.92],         // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
+  lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.215, per: 0.061, phone: 0, cell: 0.065, value: 0.075, u: 0.0025, side: 1 },
 };
 // the landmarks: name, FACTS key, grey (a mark off the path)
 const SCALE_MARK_KEYS = [['the Earth', 'size_earth'], ['the Alps’ arc', 'alps_arc'], ['Vienna', 'size_city'],
@@ -281,13 +281,13 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
-    G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
+    const cell = SCALE.cell * (phone ? 0.73 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
+    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
-    G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(SCALE.top, yT - 84 * u);
+    G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
     G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (NT - SCALE.nBot));
     return G.len / u;
   }

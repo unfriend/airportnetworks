@@ -43,7 +43,7 @@
 //                 Chromium (shot.mjs --probes), each drawn without a shader error, and the fall after them pixel for pixel
 //   S scale       the ladder's names and the ruler's value never lie on each other, at any Z, around you and on a page; they are where Z puts them
 //                 whatever came before; around you the smallest letters are over half a degree tall and the longest name ends inside both eyes' pictures
-//   T text        nothing stands between your seat and the story's panel: the numbers of the rule (models/seat.mjs) are the engine's and the
+//   T text        nothing stands between your seat and the story's panel, or the ladder: the numbers of the rule (models/seat.mjs) are the engine's and the
 //                 seat's, every bead, link and cluster of the DNA's data keeps it, and in headless Chromium (shot.mjs --text) nothing at all
 //                 is drawn there from the Earth down, with room for a head that moves 10 cm;
 //                 and the reader stands clear of the panel and of the ladder, from both eyes, while the words tell of it (Z -7.6 to -8.4)
@@ -530,15 +530,18 @@ if (want('S')) {
 
 // --------------------------------------------------------------------------------------------------- T text --
 if (want('T')) {
-  const { SEAT, TEXT, offText, freeText } = await import('./models/seat.mjs'), xr = fs.readFileSync(path.join(root, 'tools', 'engine', 'e5_xr.js'), 'utf8'), n = k => { const m = new RegExp(`\\b${k} = (-?[\\d.]+)`).exec(xr.slice(xr.indexOf('function xrSetup()'))); return m ? +m[1] : NaN; };
+  const { SEAT, TEXT, BLOCK, offText, offBlock, freeSeat } = await import('./models/seat.mjs'), xr = fs.readFileSync(path.join(root, 'tools', 'engine', 'e5_xr.js'), 'utf8'), n = k => { const m = new RegExp(`\\b${k} = (-?[\\d.]+)`).exec(xr.slice(xr.indexOf('function xrSetup()'))); return m ? +m[1] : NaN; };
   const [mw, px, py, pz] = ['mw', 'px', 'py', 'pz'].map(n), h = mw * 1200 / 1024, b = mw * 176 / 1024, is = [px, py, pz, mw / 2, h / 2, -h / 2 - .012, -h / 2 - .012 - b], say = [...TEXT.at, TEXT.hw, TEXT.top, TEXT.bar, TEXT.foot], off = is.map((v, i) => Math.abs(v - say[i])).filter(d => !(d < .001)).length;
   const shape = /makePanel\(1024, 1200, mw, drawMain/.test(xr) && /makePanel\(1024, 176, mw, drawFoot/.test(xr) && /- 0\.012 - \(mw \* 176/.test(xr), same = Dv.seat.below === SEAT.below && Dv.seat.ahead === SEAT.ahead;
   check('T panel', !off && shape && same, `the panel ${mw} m wide at ${px}, ${py}, ${pz} from your eyes and the bar under it, the seat ${SEAT.ahead} m from the focus and ${SEAT.below} over it: ${off || !shape ? 'models/seat.mjs says otherwise than xrSetup (tools/engine/e5_xr.js)' : same ? 'as the engine and the spine have them' : 'models/seat.mjs says otherwise than DIVE.seat'}`);
   // the DNA, as its file has it: the beads as balls, the links along their bend (within 2.4 nm of the focus nothing ever comes as far out as the panel's foot)
-  const F = G('FORMS'), beads = ['dna.spools', 'dna.more', 'dna.over'].flatMap(k => { const c = F.crowd(k); return Array.from({ length: c.n }, (_, i) => [k + ' ' + i, [0, 1, 2].map(j => c.pos[4 * i + j])]); }), in_ = beads.filter(([, p]) => !freeText(p, 5, 0)).map(e => e[0]); let links = 0, near = 9;
-  for (const [, p] of beads) near = Math.min(near, offText(p) * 180 / Math.PI);
-  for (const k of ['dna.links', 'dna.over.links']) { const A = F.anchor(k); for (let i = 0; i < A.length / 18; i++, links++) for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t, o = 18 * i, p = [0, 1, 2].map(c => u * u * u * A[o + c] + 3 * u * u * t * A[o + 3 + c] + 3 * u * t * t * A[o + 6 + c] + t * t * t * A[o + 9 + c]); if (Math.hypot(...p) > 2.4 && !freeText(p, 1.2, 0)) { in_.push(`${k} ${i}`); break; } } }
-  check('T layout', !in_.length && beads.length > 850, in_.length ? `in the wedge between the seat and the panel: ${some(in_)}` : `${beads.length} beads and ${links} pieces of thread, none in the wedge between the seat and the panel (the nearest middle of a bead ${near.toFixed(1)} degrees beside it)`);
+  const F = G('FORMS'), beads = ['dna.spools', 'dna.more', 'dna.over'].flatMap(k => { const c = F.crowd(k); return Array.from({ length: c.n }, (_, i) => [k + ' ' + i, [0, 1, 2].map(j => c.pos[4 * i + j])]); }), in_ = beads.filter(([, p]) => !freeSeat(p, 5, 0)).map(e => e[0]); let links = 0, near = 9, side = 9;
+  for (const [, p] of beads) { near = Math.min(near, offText(p) * 180 / Math.PI); side = Math.min(side, offBlock(p) * 180 / Math.PI); }
+  for (const k of ['dna.links', 'dna.over.links']) { const A = F.anchor(k); for (let i = 0; i < A.length / 18; i++, links++) for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t, o = 18 * i, p = [0, 1, 2].map(c => u * u * u * A[o + c] + 3 * u * u * t * A[o + 3 + c] + 3 * u * t * t * A[o + 6 + c] + t * t * t * A[o + 9 + c]); if (Math.hypot(...p) > 2.4 && !freeSeat(p, 1.2, 0)) { in_.push(`${k} ${i}`); break; } } }
+  check('T layout', !in_.length && beads.length > 850, in_.length ? `between the seat and the panel or the ladder: ${some(in_)}` : `${beads.length} beads and ${links} pieces of thread, none in the wedges between the seat and the panel or the ladder (the nearest middle of a bead ${near.toFixed(1)} degrees beside the one, ${side.toFixed(1)} beside the other)`);
+  // the ladder's block, as the rule has it: its place, its lean, and no line or letter outside its outline
+  { const X = G('SCALE').xr, m = Dv.seat.m, at = [X.at[0] * m, X.at[1] * m - Dv.seat.below, X.at[2] * m - Dv.seat.ahead], u = X.cell / 22, name = X.lx + 21 * u + 8.1 * .7 * X.cell, low = G('SCALE_MARKS').map(q => X.top - (7 - q.L) * (X.top - X.bot) / 16), pts = [[X.lx - 2.6 * X.cell, X.top], [X.lx + 6 * u, X.top], [-X.win, X.ry], [X.win, X.ry], ...low.slice(-3).flatMap(y => [[name, y + .5 * X.cell], [name, y - 1.5 * X.cell]])].map(q => q.map(v => v * m)), L = BLOCK.line, left = pts.filter(q => L.some((a, i) => { const b = L[(i + 1) % L.length]; return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > .003; }));
+    check('T ladder', at.every((v, i) => Math.abs(v - BLOCK.at[i]) < .001) && !left.length, `the ladder's block ${Math.hypot(...at).toFixed(2)} m from your eyes at ${at.map(v => v.toFixed(3)).join(', ')}${left.length ? `; outside the outline of models/seat.mjs: ${some(left.map(q => q.map(v => v.toFixed(3)).join(' ')))}` : ', as models/seat.mjs has it, its lines and the last three names inside the outline'}`); }
   // and the other way round: what the words tell of is never behind the panel, nor behind the ladder's column of names. The reader, every vertex of it as the file has it, from both eyes while the double helix is told
   { const X = G('SCALE').xr, m = Dv.seat.m, D2 = 180 / Math.PI, yaw = Math.atan2(TEXT.at[0], -TEXT.at[2]), K = F.crowd('dna.readers').pos, g = F.geo('dna.reader', 0), A = g.attributes.position, B = g.userData.box, box = [], fy = Math.atan2(-X.at[0], Dv.seat.ahead / m - X.at[2]);
     for (let q = 0; q <= 16; q++) { const z = -7.6 - .05 * q, k = m * 2e-9 / 10 ** z; for (const e of [-.032, .032]) {
@@ -547,8 +550,10 @@ if (want('T')) {
     const l = Math.min(...box.map(b => b.left)), r = Math.min(...box.map(b => b.right)); check('T reader', box.every(b => b.left > 1 && b.right > 1), `the reader stands between the panel and the ladder from Z -7.6 to -8.4, at least ${l.toFixed(1)} degrees to the right of the one and ${r.toFixed(1)} to the left of the other (both eyes; at least 1)`); }
   if (args.includes('--no-browser')) console.log('--   T pictures: left out (--no-browser)');
   else {
-    const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--text', '.05', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 400000 }), L = (r.stdout || '').trim().split('\n'), l = L.find(q => /^(ok|FAIL)\s+T /.test(q));
-    check('T pictures', r.status === 0 && !!l, l ? l.replace(/^(ok|FAIL)\s+T /, '') + (r.status ? ': ' + some(L.filter(q => /^ {5}/.test(q))) : '') : some(L.slice(-3).concat((r.stderr || '').slice(-300))));
+    for (const [name, more] of [['T pictures', []], ['T beside the ladder', ['--block']]]) {
+      const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--text', '.05', ...more, '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 400000 }), L = (r.stdout || '').trim().split('\n'), l = L.find(q => /^(ok|FAIL)\s+T /.test(q));
+      check(name, r.status === 0 && !!l, l ? l.replace(/^(ok|FAIL)\s+T /, '') + (r.status ? ': ' + some(L.filter(q => /^ {5}/.test(q))) : '') : some(L.slice(-3).concat((r.stderr || '').slice(-300))));
+    }
   }
 }
 
