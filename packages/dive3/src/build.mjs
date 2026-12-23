@@ -132,7 +132,9 @@ const reused = REUSE.filter(r => asked.has('DUSE_' + r.name)), reuse = !reused.l
     const body = r.files.map(f => `// ---- ${useFile(f).rel}\n${plain(use(f)).trimEnd()}\n`).join('');
     return `// Generated at build time from ${r.files.map(f => useFile(f).rel).join(', ')}, unchanged: never edit it here.\nconst DUSE_${r.name} = dOnce(function () {\nconst SETS = {};\n${body}return ${r.give};\n});\n`;
   }).join('') + '\n';
-const sets = reuse + ORDER.map(f => {
+// (the notice that stays in the built file, on one line of its own: slim.mjs keeps it)
+const CREDIT = '// The light and the lens follow methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt beside this file\n';
+const sets = CREDIT + reuse + ORDER.map(f => {
   if (f === '+stand') return stand;
   if (MODULES[f]) return MOD[f];
   if (shared[f]) return `// ---- ${useFile(f).rel}, what is named here of it\n${shared[f]}`;
