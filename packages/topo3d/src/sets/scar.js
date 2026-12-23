@@ -28,13 +28,13 @@ void main() {
   float pb = max(uPeb, on), h = 6.5 + (2.5 * aV.w - 1.) * pb + on * uHigh * clamp(s, -16., 20.) * .9 + hop * 9.; { float e = distance(aQ.xy, uPk.xy), me1 = uPk.w * step(e, .05); vPk = vec2(uPk.w * smoothstep(uPk.z + 1., uPk.z - 1., e), me1); h += 26. * me1; } vec2 dir = normalize(aV.xy - aQ.xy + 1e-4); float y = aV.z > 1.5 ? -34. : aV.z > .5 ? h - 1.6 * pb : h; vec2 xz = aV.xy + dir * mix(.42, aV.z > 1.5 ? .3 : aV.z > .5 ? -.5 : 0., pb);
   vec3 p = vec3(xz.x - ${(side / 2).toFixed(1)}, y, xz.y - ${(side / 2).toFixed(1)}) * uC.z; vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vec3 n = aV.z > 1.5 ? vec3(dir.x, .1, dir.y) : aV.z > .5 ? vec3(dir.x * .85, .75, dir.y * .85) : vec3(0., 1., 0.); vN = normalMatrix * normalize(mix(vec3(0., 1., 0.), n, aV.z > 1.5 ? 1. : pb)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vO = vec4(aV.xy, y, aM.x); vS = vec4(s, on, hop, h);
+  if (aM.x > .5 && uLift > .001) gl_Position = vec4(2., 2., 2., 1.);   // (the piece that has lifted out: folded away here, as a discard in the pixels would cost every pebble its early depth test)
 }`;
   const FRAG = `uniform sampler2D uPic, uNear; uniform vec4 uAt, uPk, uMk; varying vec2 vPk; uniform float uA, uLift, uDim, uLit; varying vec3 vN, vP, vK, vY; varying vec4 vO, vS; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}${TINT}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  if (vO.w > .5 && uLift > .001) discard;
   vec3 N = normalize(vN), V = normalize(-vP); vec2 a = vO.xy * uAt.w, b = (vO.xy - uAt.xy) * uAt.z; vec3 pic = texture2D(uPic, a).rgb; vec2 e = smoothstep(vec2(.5), vec2(.42), abs(b - .5)); pic = mix(pic, texture2D(uNear, clamp(b, 0., 1.)).rgb, e.x * e.y); pic = mix(pic, vec3(.66, .32, .46), smoothstep(.66, .84, min(pic.r, pic.g))); float lum = dot(pic, vec3(.35, .5, .15)); pic = pow(pic, vec3(1. + .22 * uLit));   // (no glass at a pebble's edge)
   float down = vS.w - vO.z, foot = exp(-max(down - 1.6, 0.) * .10); vec3 c1 = tint(vS.x) * (.42 + .75 * lum); vec3 alb = mix(mix(vec3(.46, .15, .23), pic * vec3(.96, .90, .92), smoothstep(4.5, 1.4, down)), c1, vS.y * .92); alb = mix(mix(vec3(.24, .07, .10), alb * .45, vS.y), alb, max(foot, uLit * .8));
   float ao = mix(.18, 1., max(foot, uLit * .7)); vec3 c = lit(alb, N, V, vK, vY, ao, ao, mix(.45, 1., foot), 0., .22);
@@ -44,14 +44,14 @@ void main() {
 }`;
   const mesh = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, VERT, FRAG, U, { defines: soft ? { DISSOLVE: 1 } : {} })); mesh.name = 'pebbles';
   // the glass it lies on
-  const gl = LK.show(set, new THREE.Mesh(new THREE.BoxGeometry(side * UM + .34, .035, side * UM + .34)), soft => glassMat(set, soft)); gl.position.y = -.034 * 1.0 - 34 * UM; gl.name = 'glass'; gl.renderOrder = -1;
+  const gl = LK.show(set, new THREE.Mesh(new THREE.BoxGeometry(side * UM + .34, .035, side * UM + .34)), soft => glassMat(set, soft)); gl.position.y = -.034 * 1.0 - 34 * UM; gl.name = 'glass'; gl.renderOrder = 2;
   // while it is a slide, light comes up through it, as under a microscope
   const lamp = LK.show(set, new THREE.Mesh(new THREE.PlaneGeometry(side * UM + .02, side * UM + .02).rotateX(-Math.PI / 2)), soft => LK.mat(set, 'varying vec2 vQ; void main() { vQ = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', `uniform float uA, uLit; varying vec2 vQ; ${LK.GLSL.FIN}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec2 e = min(vQ, 1. - vQ); gl_FragColor = fin(mix(vec3(.010, .010, .014), vec3(1.62, 1.59, 1.52) * (.80 + .20 * smoothstep(0., .25, min(e.x, e.y))), uLit), 1.); }`, U, { defines: soft ? { DISSOLVE: 1 } : {} })); lamp.position.y = -33.5 * UM; lamp.name = 'light under it';
+  vec2 e = min(vQ, 1. - vQ); gl_FragColor = fin(mix(vec3(.010, .010, .014), vec3(1.62, 1.59, 1.52) * (.80 + .20 * smoothstep(0., .25, min(e.x, e.y))), uLit), 1.); }`, U, { defines: soft ? { DISSOLVE: 1 } : {} })); lamp.position.y = -33.5 * UM; lamp.name = 'light under it'; lamp.renderOrder = 1;   // (both after the pebbles, which hide nearly all of them)
   // the piece, and the light in the hole it came from
   const land = landOf(K, set, 'scar', 'o_', H.o, SCAR_K), v2 = { lamp: 0, isle: 1, dry: 0, gold: 0, tree: 0, top: 0 }, home = [(land.mid[0] - side / 2) * UM, 6.5 * UM, (land.mid[1] - side / 2) * UM], s0 = UM / SCAR_K, st = k => k * k * (3 - 2 * k);
   const spot = i => [(site[2 * i] - side / 2) * UM, (12 + .9 * clamp((U.u100.value > .5 ? lo100 : lo50)[i] || 0, -16, 20) * U.uAll.value + (Math.round(pickd) === i ? 26 : 0)) * UM, (site[2 * i + 1] - side / 2) * UM]; let pickd = -1;

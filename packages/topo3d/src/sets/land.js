@@ -83,7 +83,7 @@ void main() {
   vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vV = (transpose(mat3(modelViewMatrix)) * -mv.xyz);
 }`;
   const WAVE = `
-vec2 wave(vec2 p, float t) { vec3 a = texture(uGr, vec3(p * .055 + t * vec2(.011, .007), t * .021)).xyz - .5, b = texture(uGr, vec3(p.yx * .131 - t * vec2(.017, -.012), t * .034 + .4)).xyz - .5, c = texture(uGr, vec3(p * .33 + t * vec2(-.03, .021), t * .06 + .7)).xyz - .5; return a.xy * .8 + b.xy * .5 + c.xy * .28; }
+vec2 wave(vec2 p, float t, float fx) { vec3 a = texture(uGr, vec3(p * .055 + t * vec2(.011, .007), t * .021)).xyz - .5, b = texture(uGr, vec3(p.yx * .131 - t * vec2(.017, -.012), t * .034 + .4)).xyz - .5; vec2 w = a.xy * .8 + b.xy * .5; if (fx < .8) w += (textureLod(uGr, vec3(p * .33 + t * vec2(-.03, .021), t * .06 + .7), log2(max(fx * 6.6, 1.))).xy - .5) * .28 * (1. - smoothstep(.45, .8, fx)); return w; }
 `;
   // the light of an evening behind the land: what the water mirrors
   const SKYL = `vec3 heaven(vec3 d) { float u = max(d.y, 0.); vec3 c = mix(vec3(.62, .27, .21), vec3(.16, .13, .32), smoothstep(.0, .34, u)); c = mix(c, vec3(.020, .040, .14), smoothstep(.25, .95, u)); float s = max(dot(d, uKey), 0.); return c * (.55 + .45 * smoothstep(-.8, .6, dot(d.xz, uKey.xz))) + vec3(1.6, .75, .35) * pow(s, 9.) * .40; }
@@ -105,14 +105,14 @@ void main() {
 #ifdef THIN
   { float tn = uThin * 1.25; if (tn > .001 && texture(uGr, vec3(vO.xz * .013, .2)).x * .5 + texture(uGr, vec3(vO.xz * .05, .6)).x * .28 + grid(gl_FragCoord.xy) * .10 + .12 < tn) discard; }
 #endif
-  float fx = length(fwidth(vO.xz)), f2 = 1. - smoothstep(.5, 1.6, fx), f3 = 1. - smoothstep(.12, .45, fx); f3 *= 1. - smoothstep(1.5, 3., dep); f2 *= 1. - smoothstep(12., 20., dep); vec4 n1 = nz(vec3(vO.xz * .021, h * .021 + .1), .021, fx), n2 = vec4(0.), n3 = vec4(0.); if (f2 > .01) n2 = nz(vec3(vO.zx * .083 + .3, h * .083), .083, fx);   // (what the water above hides is not worked out)
+  float fx = length(fwidth(vO.xz)), f2 = 1. - smoothstep(.5, 1.6, fx), f3 = 1. - smoothstep(.12, .45, fx); f3 *= 1. - smoothstep(1.5, 3., dep); f2 *= 1. - smoothstep(6., 12., dep); vec4 n1 = nz(vec3(vO.xz * .021, h * .021 + .1), .021, fx), n2 = vec4(0.), n3 = vec4(0.); if (f2 > .01) n2 = nz(vec3(vO.zx * .083 + .3, h * .083), .083, fx);   // (what the water above hides is not worked out)
   if (f3 > .01) n3 = nz(vec3(vO.xz * .31 + .7, h * .31), .31, fx);
   vec2 g = (nr.xy - .5) * 3. + n1.yz * .9 + n2.yz * 1.1 * f2 + n3.yz * .9 * f3; float lay = h + 2.2 * n1.x + .7 * n2.x + .25 * n3.x * f3;
   vec3 alb = texture2D(uPic, uw).rgb; alb = mix(alb, vec3(.62, .30, .42), smoothstep(-.02, .06, alb.b - alb.r) * smoothstep(2.6, 6., h) * uGrow);   // (a nucleus is not drawn out up a slope)
   float px = 0., hi = smoothstep(9., 20., h);
   // the ground: the slice's own colours turned to rock laid down in beds, each bed a step further from the cells; its ledges weather unevenly
   float step1 = 0.;
-  { vec2 dr = q / max(d, .001); float gu = 0.; if (h > 3. && dep < 24.) gu = nz(vec3(dr * 1.35 - vS.yx * .017, h * .012), 1.35 / d, fx).y * smoothstep(3., 12., h) * (1. - smoothstep(16., 24., dep));   // (shallow gullies run down the slope and bend the beds)
+  { vec2 dr = q / max(d, .001); float gu = 0.; if (h > 3. && dep < 16.) gu = nz(vec3(dr * 1.35 - vS.yx * .017, h * .012), 1.35 / d, fx).y * smoothstep(3., 12., h) * (1. - smoothstep(9., 16., dep));   // (shallow gullies run down the slope and bend the beds)
     lay = h + 1.5 * n1.x + 1.7 * gu + .55 * n2.x * f2; px = fwidth(lay); float t = lay / 2.3 + .55 * sin(lay * .61), s = fract(t), b0 = fract(sin(floor(t) * 12.9898) * 43758.5453), b1 = fract(sin((floor(t) + 1.) * 12.9898) * 43758.5453), w = clamp(px / 2.3, .05, .5), soft = 1. - smoothstep(.30, .9, px / 2.3), bed = mix(.5, mix(b0, b1, smoothstep(1. - 2. * w, 1., s)), soft);
     float lam = .5 + .5 * sin(lay * 9.5 + 3. * n2.y); lam = mix(.5, lam, 1. - smoothstep(.10, .34, px)); step1 = (smoothstep(.0, .22, s) - smoothstep(.60, 1., s)) * soft;
     vec3 lo = mix(vec3(.46, .21, .27), vec3(.70, .40, .40), bed), mid = mix(vec3(.50, .27, .30), vec3(.86, .62, .50), bed), top = mix(vec3(.62, .47, .50), vec3(.93, .87, .82), smoothstep(.15, .7, bed)); vec3 stone = mix(mix(lo, mid, smoothstep(6., 16., h)), top, smoothstep(14., 27., h + 5. * (b0 - .5) * soft));
@@ -121,7 +121,7 @@ void main() {
   alb = mix(alb, vec3(.010, .012, .020), uBare);
   float sl = uGrow * mix(1., ${(LAND_H / 3.68888).toFixed(3)} / max(h, 1.5), uTall); sl *= 1. + .75 * step1 * smoothstep(3., 9., h) * uGrow; vec3 No = normalize(vec3(-(dir.x + g.x * .85) * sl, 1., -(dir.y + g.y * .85) * sl)), N = normalize(normalMatrix * No), V = normalize(-vP); if (!gl_FrontFacing) N = -N;
   float ao = mix(1., nr.z, uGrow), kv = mix(1., inf.g, uGrow), band = exp(-max(h - uR, 0.) / .55) * step(.01, uR) * (1. - wet); alb *= 1. - .45 * band * uGrow;   // (wet just above the water)
-  float ca = 0.; if (dep > 0. && dep < 22.) { vec2 c = vO.xz * .105 + w * .35; float a = texture(uGr, vec3(c, uT * .05)).x, b = texture(uGr, vec3(c.yx * 1.37 + .3, uT * .041 + .5)).x; ca = pow(1. - clamp(abs(a - b) * 4., 0., 1.), 2.) * smoothstep(0., 2.5, dep) * (1. - smoothstep(14., 22., dep)); }
+  float ca = 0.; if (dep > 0. && dep < 15.) { vec2 c = vO.xz * .105 + w * .35; float a = texture(uGr, vec3(c, uT * .05)).x, b = texture(uGr, vec3(c.yx * 1.37 + .3, uT * .041 + .5)).x; ca = pow(1. - clamp(abs(a - b) * 4., 0., 1.), 2.) * smoothstep(0., 2.5, dep) * (1. - smoothstep(9., 15., dep)); }
   vec3 c = lit(alb, N, V, vK, vY, ao, ao, kv * (1. + wet * (1.0 * ca * exp(-dep / 14.) - .22)), .0, mix(.10, .34, max(hi, band)) * uGrow);
   // under water: each colour dies away on its own, and the lake's own light stands in it
   vec3 vo = normalize(vV); vec3 T = exp(-max(dep, 0.) * uGrow * (1. + 1. / max(.42, sqrt(1. - (1. - vo.y * vo.y) * .565))) * vec3(.125, .034, .026)); vec3 deep = vLk.rgb * (.030 + .085 * exp(-max(dep, 0.) * .10)) + vec3(.002, .006, .014);
@@ -153,7 +153,7 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float e = vE, fx = length(fwidth(vO.xz)); vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT) / (1. + 1.6 * fx * fx) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .025 + .975 * pow(1. - nv, 3.7); { vec2 u = (vO.xz - uBox.xy) * uBox.z; vec2 q = min(u, 1. - u); F *= mix(.12, 1., smoothstep(.0, .085, min(q.x, q.y))); }
+  float e = vE, fx = length(fwidth(vO.xz)); vec3 vo = normalize(vV); vec2 w = wave(vO.xz, uT, fx) / (1. + 1.6 * fx * fx) * mix(.25, 1., smoothstep(0., 2.5, e)) * mix(.30, 1., smoothstep(.05, .5, vo.y)); vec3 N = normalize(vec3(w.x * .20, 1., w.y * .20)); float nv = max(dot(N, vo), .02), F = .025 + .975 * pow(1. - nv, 3.7); { vec2 u = (vO.xz - uBox.xy) * uBox.z; vec2 q = min(u, 1. - u); F *= mix(.12, 1., smoothstep(.0, .085, min(q.x, q.y))); }
   vec3 R = reflect(-vo, N); R.y = abs(R.y); vec3 sk = heaven(R); float fl = length(R.xz) * uGrow - R.y;
   // the land in the mirror: a ray over ground that is nowhere steeper than one in one may go as far as it is above it
   if (fl > .02 && F > .075) { vec3 p = vec3(vO.x, uR, vO.z); vec2 bu = vec2(0.); float t = .4, best = 1e6, bt = 0.;   // (how near the ray passes, against how far it has come: the mirrored edge is soft)
