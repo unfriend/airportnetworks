@@ -73,7 +73,7 @@ export default {
       mat: { family: 'wet', grain: true }, close: { px: 700, seat: 0.95, Z: -1.0 }, outline: [2, 13, 14],
       levels: [{ tris: 9000, px: 60 }],
       seen: ['the round green end of the gallbladder', 'a bend of bowel in pouches', 'the stomach\'s smooth shoulder', 'fat in every gap'],
-      build(F) { const p = parts(F), m = lit(F, p.near, p.bvh, 0.11, 0.06); return { mesh: seen(F, m, p.bvh, 400) };  },
+      build(F) { const p = parts(F), m = lit(F, p.near, p.bvh, 0.20, 0.10); return { mesh: seen(F, m, p.bvh, 400) };  },
       closed: false,
     },
   },

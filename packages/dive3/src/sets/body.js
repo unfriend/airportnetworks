@@ -29,8 +29,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 // (the grain's tone and gloss by each vertex's own strength, vBake.w: a lens and a button have none)
 // (and a second, slow one in its colour alone: under skin blood lies in patches, a jumper and a shirt are nowhere quite one shade)
 const BODY_SKIN = `void d3Body(inout Surf s, vec3 L) {
-  float b = texture(uGrain, vec3((vGx.x < 0.5 ? vL.yz : vGx.x < 1.5 ? vL.zx : vL.xy) * (uGrainK * 0.21), 6.0)).z - 0.5;
-  s.alb *= 1.0 + vBake.w * (d3G.z - 0.5 + b * vec3(0.45, 1.25, 1.5)); s.rough += (d3G.w - 0.5 - 0.5 * b) * vBake.w;
+  float b = texture(uGrain, vec3((vL.xz + vL.y * vec2(0.7, 0.3)) * (uGrainK * 0.21), 6.0)).z - 0.5;
+  s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.alb.yz *= 1.0 + vBake.w * b * 1.1; s.rough += (d3G.w - 0.5 - 0.5 * b) * vBake.w;
 }
 `;
 // The air over the opened body. Everywhere else in the fall it closes by the one table of look.js; here it would close so near that a

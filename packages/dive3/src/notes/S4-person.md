@@ -1,8 +1,9 @@
 # S4, the person on the blanket
 
 What it is: a made-up adult asleep on the back in the sun, one arm behind the head, about 1.7 m long. Models: `src/models/person.mjs`
-with `person-head`, `-body`, `-pose`, `-parts`, `-cloth` (the parts), `-make` (the workshop: a clean cut, a hem, folds),
-`-work` (threads). Data: `data/person.bin`. Set: `src/sets/body.js`. Plan: `docs/history/all-the-way-in-3/03-body.md`.
+with `person-head`, `-body`, `-pose`, `-parts`, `-cloth` (the parts), `-hair`, `-drape` and `-wear` (hair, how a cloth is hung, what
+is worn), `-make` (the workshop: a clean cut, a hem), `-work` (threads). Data: `data/person.bin`. Set: `src/sets/body.js`. Plan:
+`docs/history/all-the-way-in-3/03-body.md`.
 
 **Sources.** No photograph, scan or person was used. The measures are the plan's table (03-body.md, section 3) and `PL.body` in
 `src/sets/places.js`; the skin about the opening is `skin()` in `organs-base.mjs`. The hands are the kit's proof hand
@@ -29,17 +30,29 @@ distance to the cloth, not from rays: rays gave spots there.
 | -.46 to -.97 | the skin over the liver draws apart (`bodyOpen`) |
 | -.7 to -1.62 | all of it goes soft with distance into the air (`BODY_FAR`); nothing is let go by a table of its own |
 
-**The shirt has ridden up** to the lower ribs from the first moment (`hemY`), and its hem lies bunched on the belly as one soft roll
-from under the back to under the back (`roll` in person-cloth.mjs): a loft of its own, puffs of many lengths, creases slantwise over
-it. The cut edge of the cloth under it is hidden: as an edge in the sun it looked like torn paper. The skin runs on 90 mm under it.
+**The clothes are hung, not drawn** (`person-wear.mjs`, `person-drape.mjs`): a T-shirt and shorts a little larger than the body are let
+down on it, some 240 steps of a net of threads that may not stretch, may bend a little, and lie on the body and on themselves; the
+folds are what comes out. The shirt has ridden up to the lower ribs (`hemY`). Then the tailor: every edge is turned over (`turned`: a
+round edge and an inner side), a band with a groove runs along hem, neck and sleeves, the shorts have a waistband with loops, a fly, a
+button, pockets and turned-up legs. A cloth's inner side is marked (the fourth of `kind`): from the second level on it is left out,
+and `tucked` puts it back where thinning let it through. `IRON` lists the three dents that were as deep as wide: all shade, they looked
+like holes. The skin runs on 90 mm under the hem; under the shorts' band it sinks in from 10 mm above the band's edge on, or a tab of skin lies over the band by the hip.
 Close up the grain fades (`uGrainA`, Z -.45 to -.95): nearer than arm's length it read as leather, the weave as a waffle.
 
 **What it needs of others.** The blanket
 and its things are in `data/blanket.bin`: build it again after `person.bin` (its dents follow the figure). The shade of the figure on
 the wool is the blanket's; the edge for the grass is its anchor `blanket.edge`.
 
-**Illustrative.** The skin's and the clothes' colours, the folds (drawn by hand from the raised arm and the hem, not computed), the
-hair (some 180 locks on a shell), the breath. The breast bone, ribs and hip bones show as gentle swellings, not as measured.
+**The hair** (`person-hair.mjs`) is one combed sheet that rises out of the skin along the forehead (its first millimetres in the
+skin's own tone: no line, no fringe of flakes), parted, with broad locks as swells of the same sheet, and ten loose locks on the
+jumper behind. Single locks along the forehead were tried twice and looked like teeth.
 
-- **Inside the shorts' band** hangs a dark curtain from the cloth into the body, 11 mm down (`curtain`, `person-cloth.mjs`): from the seat,
-  looking back low over the belly at Z -1.4, one saw through under the band to the far side.
+**The skin** has its places: redder at the knees, elbows, heels, knuckles, nose and ears, paler on the belly, brown on forearms and
+shins; two slow clouds of tone more in the material (`BODY_SKIN`, body.js). Hairs are finer than a pixel at every distance the story has
+and are not drawn: on the shins they are a tone.
+
+**Illustrative.** The skin's and the clothes' colours, the hair, the breath. The breast bone, ribs and hip bones show as gentle
+swellings, not as measured.
+
+- **Inside the shorts' band** lies more of the same cloth, from the band in under the skin (`shade`, `person-wear.mjs`): from the seat,
+  looking back low over the belly at Z -1.4, one saw through under the band to the far side, and black by the hip.

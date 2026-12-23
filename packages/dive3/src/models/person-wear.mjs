@@ -26,6 +26,7 @@ function teeField() {
   // (between the resting arm's sleeve and the flank there is air)
   return lying(diff(8, pit, ellipsoid([-138, 270, -30], null, [7, 100, 130])), 34);
 }
+const IRON = [[-159, 389, -24, 46, 1], [12, 477, 78, 34, 0.6], [48, 480, 75, 36, 0.6]];   // where, how wide (mm), how hard
 const BEND = 0.25, SLACK = 0.6;   // how stiff the T-shirt is; how much longer it is than the way it has to go above its hem
 // a band sewn along an edge: d(p) is how far it is from it on the uncut cloth. Rows of points run along its inner line, where a soft groove lies
 const sewn = (m, d, w) => { for (const e of [-2, 2.5]) { const [a, b] = cut(m, (p, i) => d(at(m.from, i)) - w - e); m = weld(merge([a, b])); } return m; };
@@ -33,6 +34,17 @@ const step = (x, w) => 1.3 * smooth(w + 2, w - 2, x) - 1.0 * bell((x - w - 1) / 
 const relief = (m, h) => { const o = { ...m, pos: m.pos.slice(), nrm: m.nrm.slice() }; for (let i = 0; i < count(m); i++) put(o.pos, i, mad(at(m.pos, i), at(m.nrm, i), h(at(m.from, i), i))); return normals(o); };
 // (what `turned` marked in thick, a cloth's inner side, goes into the fourth of kind: person.mjs leaves it out where one sees the figure from far off)
 const dressed = (m, col, part, worth) => { paint(m, (p, N, i) => ({ col: col(p, N, i), rough: 0.9, wet: 0, part, grain: 1, strength: 0.8 })); m = strip(m); m.ao = new Float32Array(count(m)).fill(1); m.pig = new Float32Array(count(m)); for (let i = 0; i < count(m); i++) m.pig[i] = worth(m.from ? at(m.from, i) : at(m.pos, i), i) / 12; if (m.thick) for (let i = 0; i < count(m); i++) { m.kind[4 * i + 3] = m.thick[i] > 0.5 ? 255 : 0; m.thick[i] = 0; } delete m.from; delete m.fromN; return m; };
+// once a cloth has been thinned, a fold's inner side can lie a hair in front of its outer one, and shows as a dark hole: it is put back behind it
+const tucked = m => {
+  const isIn = v => m.kind[4 * v + 3] === 255, T = []; for (let f = 0; f < m.idx.length; f += 3) if (!(isIn(m.idx[f]) || isIn(m.idx[f + 1]) || isIn(m.idx[f + 2]))) T.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]);
+  const Q = mesh(m.pos.slice(), T), B = build(Q), FN = []; for (let f = 0; f < T.length; f += 3) { const [a, b, c] = [0, 1, 2].map(j => at(m.pos, T[f + j])); FN.push(norm(cross(sub(b, a), sub(c, a)))); }
+  const by = (p, n) => { const q = B.closest(p, 9, f => dot(FN[f], n) < -0.25); if (!q) return null; return { N: FN[q.f], s: dot(sub(p, q.p), FN[q.f]) }; };
+  for (let r = 0; r < 6; r++) { let k = 0; for (let f = 0; f < m.idx.length; f += 3) {
+    const v = [0, 1, 2].map(j => m.idx[f + j]); if (!v.every(isIn)) continue; const [a, b, c] = v.map(i => at(m.pos, i)), n = norm(cross(sub(b, a), sub(c, a)));
+    for (const [w, near] of [[[1, 0, 0], 0.8], [[0, 1, 0], 0.8], [[0, 0, 1], 0.8], [[.5, .5, 0], 0.6], [[0, .5, .5], 0.6], [[.5, 0, .5], 0.6], [[1 / 3, 1 / 3, 1 / 3], 0.6]]) { const p = [0, 1, 2].map(j => a[j] * w[0] + b[j] * w[1] + c[j] * w[2]), h = by(p, n); if (h && h.s > -near) { k++; for (let j = 0; j < 3; j++) if (w[j]) put(m.pos, v[j], mad(at(m.pos, v[j]), h.N, -(h.s + near + 0.3))); } }
+  } if (!k) break; }
+  return m;
+};
 // the edge of a cloth turned over: d(p) how far a place of the uncut cloth is from it, r half its thickness there, deep: how far its inner side goes in (it is
 // the cloth itself, set in by its thickness: it never comes through)
 const turned = (m, d, { r = 1.9, thick = 2.4, deep = 44, rows = 4 }) => {
@@ -55,10 +67,14 @@ export function makeTee(F, cell = 7) {
   m = relief(m, p => step(low(p), 16) + step(neck(p), 17) + step(arm(p), 19) + 0.5 * wv(p[0] * 0.05, p[1] * 0.05, p[2] * 0.05));
   // (nowhere nearer to the neck than its own turned edge is thick)
   { const S2 = sampled(compile(union(0, headField().node, body(F))), [-140, 490, -135], [205, 690, 100], 3), G = [0, 0, 0]; for (let t = 0; t < 5; t++) for (let i = 0; i < count(m); i++) { const p = at(m.pos, i), d = p[1] > 494 && p[0] > -136 && p[0] < 200 && p[2] > -130 && p[2] < 96 ? S2.d(...p) - 4.6 * smooth(494, 520, p[1]) : 0; if (d < 0) { S2.g(...p, G); put(m.pos, i, mad(p, G, -d)); } } m = normals(evened(m, 1, 0.25)); }
+  // (the iron: a dent as deep as it is wide is all shade, and looks like a hole)
+  { const N = Array.from({ length: count(m) }, () => new Set()); for (let f = 0; f < m.idx.length; f += 3) for (let j = 0; j < 3; j++) { N[m.idx[f + j]].add(m.idx[f + (j + 1) % 3]); N[m.idx[f + (j + 1) % 3]].add(m.idx[f + j]); }
+    const w = new Float32Array(count(m)); for (let i = 0; i < count(m); i++) for (const [x, y, z, r, k] of IRON) w[i] = Math.max(w[i], k * smooth(r, 0.45 * r, dist(at(m.pos, i), [x, y, z])));
+    for (let t = 0; t < 26; t++) { const o = m.pos.slice(); for (let i = 0; i < count(m); i++) if (w[i] > 0) for (let c = 0; c < 3; c++) { let s = 0; for (const j of N[i]) s += o[3 * j + c]; m.pos[3 * i + c] = mix(o[3 * i + c], s / N[i].size, 0.6 * w[i]); } } m = normals(m); }
   m.thick = new Float32Array(count(m)); m = weld(merge([m, ...turned(m, low, { deep: 40 }), ...turned(m, arm, { deep: 50 }), ...turned(m, neck, { r: 1.7, deep: 24 })].map(strip)));
   const cream = lin('#e4dccb'), warm = lin('#cdbb9c');
   m = dressed(m, (p, N, i) => { const w = at(m.from, i), g = Math.max(bell((low(w) - 17) / 3), bell((neck(w) - 18) / 3), bell((arm(w) - 20) / 3)); return mul(mix3(cream, warm, clamp(0.16 + 0.16 * fbm(wv2, p[0] * 0.02, p[1] * 0.02, p[2] * 0.02, 3))), 1 - 0.14 * g); }, PART.shirt, w => 1.4 + 2 * bell((low(w) - 8) / 14) + 1.4 * bell((neck(w) - 9) / 14) + 1.2 * bell((arm(w) - 9) / 14));
-  return cell > 9 ? m : thin(m, 7450);
+  return cell > 9 ? m : tucked(thin(m, 7370));
 }
 export function teeRaw(F, cell = 7) {
   const S = Object.fromEntries(['right', 'left'].map(k => { const a = J(k, 'shoulder'), b = J(k, 'elbow'); return [k, { a, b, d: norm(sub(b, a)), l: dist(a, b), end: sleeveCut(a, b, k) }]; }));
@@ -101,7 +117,7 @@ export function makeShorts(F, cell = 8) {
   if (cell > 9) return m; const Q = build(m), up = p => { const f = Q.closest(p), v = Q.face(f.f).v; return norm([0, 1, 2].map(c => v.reduce((a, x, j) => a + m.nrm[3 * x + c] * f.w[j], 0))); }, land = (p, d) => { const t = Q.ray(p[0], p[1], p[2], d[0], d[1], d[2], 1e6, false); return t < 1e6 ? mad(p, d, t) : Q.closest(p).p; };
   // the loops on the band, sewn down above and below it; the button
   const loops = [-150, -62, 64, 152].map(x => { const a = Math.abs(x) > 100 ? 0.62 : 0.16, dir = norm([-Math.sign(x) * Math.sin(a), 0, -Math.cos(a)]), P = [], T = [], U = [-1, -0.8, 0.8, 1], V = [0, 0.05, 0.2, 0.5, 0.8, 0.95, 1]; for (const v of V) for (const u of U) { const y = mix(bandY(30) - 45, bandY(30) - 1, v), q = land([30 + x + u * 5.2 * Math.cos(a) - dir[0] * 300, y, 10 - dir[2] * 300], dir), h = (Math.abs(u) > 0.9 ? 0.2 : 2.6) * smooth(0, 0.12, v) * smooth(1, 0.9, v) + 1.2 * Math.sin(v * Math.PI) - 0.3; P.push(...mad(q, up(q), h)); } for (let j = 0; j + 1 < V.length; j++) for (let i = 0; i < 3; i++) { const k = 4 * j + i; T.push(k, k + 1, k + 5, k, k + 5, k + 4); } const l = mesh(P, T); if (dot(at(l.nrm, 13), up(at(l.pos, 13))) < 0) { for (let f = 0; f < T.length; f += 3) { const t = l.idx[f]; l.idx[f] = l.idx[f + 1]; l.idx[f + 1] = t; } for (let i = 0; i < l.nrm.length; i++) l.nrm[i] *= -1; } return dressed(l, () => mix3(ink, worn, 0.12), PART.shorts, () => 3); });
-  const bp = land([flyX(90) + 10, bandY(40) - 18, 400], [0, 0, -1]); return merge([thin(m, 4480), ...loops, button(bp, up(bp), '#4a4e58', '#9a9ca4'), shade(m)].map(strip));
+  const bp = land([flyX(90) + 10, bandY(40) - 18, 400], [0, 0, -1]); return merge([tucked(thin(m, 4480)), ...loops, button(bp, up(bp), '#4a4e58', '#9a9ca4'), shade(m)].map(strip));
 }
 // what one would see down inside the band, between it and the skin: more of the same cloth, in its own shade, from the cloth in under the skin
 const shade = m => {

@@ -16,15 +16,17 @@ SETS.liver = function (K) {
   const DC = (PL.body.Fo[2] - PL.body.C[2]) / U, FLAT = D3.u.uPlane.value; N.uPlane = { value: FLAT }; N.uLift = { value: 0 }; N.uRaise = { value: 0 }; N.uTone = { value: new THREE.Vector3(1, 1, 1) };
   // (uRaise: a hair over its own place, so that the ground's low tops never look through it along the cut. uTone: its colour goes over to that ground's)
   const MOVE = 'uniform vec3 uDusk; uniform highp float uRaise; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; p += n * uRaise; }';
+  // (a look that cuts by a share of the pixel, d3Cov, gets a soft edge here too; the older one drops the pixel)
+  const SOFT = D3.melt ? 'd3Cov *= d3Edge(over); if (d3Cov <= 0.0) discard;' : 'if (over <= 0.0) discard;';
   const OPENS = `
   if (uLift > 0.0) {
-    float b = texture2D(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5, 4.0).z - 0.5;
-    d3Cov *= d3Edge(uPlane - vP.y - uLift * clamp(0.78 - 6.5 * length(c.xy) - 1.4 * (c.z - b) + 2.0 * b, 0.0, 0.9)); if (d3Cov <= 0.0) discard;
+    float b = texture2D(uComb, w, 4.0).z;
+    highp float over = uPlane - vP.y - uLift * clamp(3.4 * b - 0.92 - 6.5 * length(c.xy) - 1.4 * c.z, 0.0, 0.9); ${SOFT}
   }`;
   const BODY = `uniform sampler2D uComb; uniform vec2 uNet; uniform float uLift; uniform vec3 uTone;
 void d3Body(inout Surf s, vec3 L) {
-  vec3 c = texture2D(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).xyz - 0.5;
-  s.alb *= uTone * (1.0 + uNet.y * c.z); s.N = normalize(s.N - vec3(c.x, 0.0, c.y) * uNet.x);${OPENS}
+  vec2 w = L.xz * ${(1 / COMB).toFixed(4)} + 0.5; vec3 c = texture2D(uComb, w).xyz - 0.5;
+  s.alb *= uTone + uNet.y * c.z; s.N.xz -= c.xy * uNet.x; s.N = normalize(s.N);${OPENS}
 }
 `;
   let mesh = null, tris = 0, lv = [];

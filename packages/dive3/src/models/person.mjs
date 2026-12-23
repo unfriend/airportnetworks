@@ -26,9 +26,9 @@ const LINING = 2, noLining = (part, pig) => pig < LINING;   // (from the second 
 const place = (F, m) => { const o = F.moved(m, toStory); if (m.pig) o.pig = m.pig; return o; };
 // the light that stands still. Skin is lit without the clothes (their edges would comb it into spikes); the narrow shade a hem
 // throws came with the part, in ao (person-make.mjs, hemShade), and is multiplied in here
-const lightIt = (F, m, others, only) => {
+const lightIt = (F, m, others, even = 2) => {   // (even: how often it is evened out; a cloth's more, or one fold too narrow for its corners is a dark hole)
   const hem = m.ao.slice(), bvh = F.bvh([m, ...others]); m.ao.fill(1);
-  F.light(m, { bvh, reach: 0.17, rays: 60, ground: WOOL - 0.004, sun: F.D3_SUN, spread: 2.5, thick: THICK, bounce: 0.1, skin: 0.0012, even: 2 });
+  F.light(m, { bvh, reach: 0.17, rays: 60, ground: WOOL - 0.004, sun: F.D3_SUN, spread: 2.5, thick: THICK, bounce: 0.1, skin: 0.0012, even });
   for (let i = 0; i < F.count(m); i++) {
     const k = m.kind[4 * i]; let a = 0.24 + 0.76 * m.ao[i];
     if (k === PART.skin) {
@@ -43,7 +43,7 @@ const lightIt = (F, m, others, only) => {
     } else m.thick[i] = THICK;   // only thin flesh lets the sun through; cloth and hair do not
     m.ao[i] = a * hem[i]; m.sun[i] *= 0.25 + 0.75 * hem[i];
   }
-  void only; return m;
+  return m;
 };
 // the levels of a mesh whose finest one is already made
 const list = (e, m) => e.levels.map((l, i) => (i ? l : { ...l, mesh: m })), own = m => { delete m.keep; return m; };
@@ -73,7 +73,7 @@ export default {
       async build(F) {
         const q = await parts({ shirt: 0, belly: 0, patch: 0, closed: 0, shorts: 0, head0: 5000, armR0: 3000, armL0: 3000, legR0: 3000, legL0: 3000, jumper0: 1500, hair0: 0, glasses: 0 }), P = k => place(F, plain(q[k])), near = ['head0', 'armR0', 'armL0', 'legR0', 'legL0', 'jumper0'].map(P);
         // (the cloths are lit by what lies round them, the skin without them: see lightIt)
-        const from = q.patch.from, fromN = q.patch.fromN; const cloth = place(F, F.merge([plain(q.shirt), plain(q.shorts)])), bare = place(F, F.merge(['belly', 'closed'].map(k => plain(q[k])))), lidT = F.tris(q.closed); lightIt(F, cloth, [bare, ...near]); lightIt(F, bare, near);
+        const from = q.patch.from, fromN = q.patch.fromN; const cloth = place(F, F.merge([plain(q.shirt), plain(q.shorts)])), bare = place(F, F.merge(['belly', 'closed'].map(k => plain(q[k])))), lidT = F.tris(q.closed); lightIt(F, cloth, [bare, ...near], 5); lightIt(F, bare, near);
         faceIn(F, cloth, bare);
         // the coarser levels are of the whole closed belly; the finest is without the piece that draws apart, which has the light of its closed places
         const m = F.merge([cloth, bare]), L = grown(F, F.levels(m, list(this, m), { weight: heavy })), T = L[0].idx, n = T.length - 3 * lidT, open = own(F.picked(L[0], T.subarray(0, n)));

@@ -61,9 +61,9 @@ export function book(F, detail = 0) {
   const M = new Maker(F), H = 97, W = 121, B = 3.2, O = (col, part = 7, rough = 0.9) => ({ col, rough, wet: part === 6 ? 0.06 : 0, gr: 0, st: 0.2, part }), deep = { '-1': 10, 1: 17 };
   // the height of the open page x mm from the fold on the side s; the block's foot leans out a little
   const top = (s, x) => { const q = clamp(x / 24), r = clamp((x - 24) / (W - 24)); return B + 1 + (deep[s] + 5) * Math.sqrt(Math.max(0, 1 - (1 - q) ** 2)) - 5.5 * r ** 1.5 + 1.6 * Math.sin(r * 5) * (1 - r); };
-  const n = (s, x) => norm([-s * (top(s, Math.min(W, x + 1.5)) - top(s, Math.max(0.2, x - 1.5))) / 3, 0, 1]), xs = [[0, 2, 6, 13, 24, 42, 64, 92, W], [0, 6, 24, 70, W], [0, 24, W]][detail], ys = [[-H, 0, H], [-H, H], [-H, H]][detail], L = [5, 2, 1][detail];
+  const n = (s, x) => norm([-s * (top(s, Math.min(W, x + 1.5)) - top(s, Math.max(0.2, x - 1.5))) / 3, 0, 1]), xs = [[0, 2, 6, 13, 24, 42, 64, 92, W], [0, 8, 34, W], [0, 24, W]][detail], ys = [-H, H], L = [3, 1, 1][detail];
   // the cover: a board under each block and the back between, its cloth seen as an even border, its edge
-  { const X = W + 8, Y = H + 6, c = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]], up = c.map(([x, y]) => M.v([x, y, B], [0, 0, 1], O(TEAL, 6, 0.75))); M.q(...up); if (detail < 2) for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], N = norm([p[1] - q[1], q[0] - p[0], 0]).map(v => -v); M.q(...[[p, 0], [q, 0], [q, B], [p, B]].map(([v, z]) => M.v([...v, z], N, O(DEEP, 6, 0.75)))); } }
+  { const X = W + 8, Y = H + 6, c = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]], up = c.map(([x, y]) => M.v([x, y, B], [0, 0, 1], O(TEAL, 6, 0.75))); M.q(...up); if (!detail) for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4], N = norm([p[1] - q[1], q[0] - p[0], 0]).map(v => -v); M.q(...[[p, 0], [q, 0], [q, B], [p, B]].map(([v, z]) => M.v([...v, z], N, O(DEEP, 6, 0.75)))); } }
   for (const s of [-1, 1]) {
     const foot = f => 3.2 * (1 - f), tone = j => (detail ? mix3(PAGE, GAP, 0.35) : j % 2 ? GAP : mix3(PAGE, GAP, 0.25));
     M.net(ys.map(y => xs.map(x => M.v([s * x, y, top(s, x)], n(s, x), O(mix3(GAP, PAGE, smooth(0, 14, x)))))));
@@ -73,12 +73,13 @@ export function book(F, detail = 0) {
     // what is printed: grey blocks of text (never lines, they would be finer than a pixel), and on the read side a small sun over water
     const flat = (x0, x1, y0, y1, col, h = 0.7) => { const X = [x0, ...xs.filter(x => x > x0 + 2 && x < x1 - 2), x1]; M.net([y0, y1].map(y => X.map(x => { const q = n(s, x); return M.v([s * x + q[0] * h, y, top(s, x) + h], q, O(col)); }))); };
     if (detail < 2) {
-      if (s < 0) { flat(20, 106, 10, 78, mix3(TEAL, PAGE, 0.25)); if (!detail) { const cx = 63, cy = 46, R = 17, c = M.v([-cx, cy, top(-1, cx) + 1.4], n(-1, cx), O(SUN)), id = Array.from({ length: 16 }, (_, i) => { const x = cx + R * Math.cos(i / 16 * TAU); return M.v([-x, cy + R * Math.sin(i / 16 * TAU), top(-1, x) + 1.4], n(-1, x), O(SUN)); }); id.forEach((v, i) => M.t(id[(i + 1) % 16], v, c)); flat(20, 106, 10, 30, DEEP, 1.6); } flat(20, 106, -30, -4, PRINT); flat(20, 78, -78, -38, PRINT); }
+      if (s < 0) { flat(20, 106, 10, 78, mix3(TEAL, PAGE, 0.25)); if (!detail) { const cx = 63, cy = 46, R = 17, c = M.v([-cx, cy, top(-1, cx) + 1.4], n(-1, cx), O(SUN)), id = Array.from({ length: 16 }, (_, i) => { const x = cx + R * Math.cos(i / 16 * TAU); return M.v([-x, cy + R * Math.sin(i / 16 * TAU), top(-1, x) + 1.4], n(-1, x), O(SUN)); }); id.forEach((v, i) => M.t(id[(i + 1) % 16], v, c)); flat(20, 106, 10, 30, DEEP, 1.6); } if (detail) flat(20, 100, -76, -6, PRINT); else { flat(20, 106, -30, -4, PRINT); flat(20, 78, -78, -38, PRINT); } }
+      else if (detail) flat(18, 104, -76, 76, PRINT);
       else { flat(18, 106, 40, 78, PRINT); flat(18, 106, -10, 32, PRINT); flat(18, 90, -44, -18, PRINT); flat(18, 106, -78, -52, PRINT); }
     }
   }
   // the leaf on its way over: it stands out of the fold and bows to the right
-  { const k = [9, 4, 2][detail], P = [[1, B + 3]]; let a = 1.32; const l = 112 / k; for (let i = 0; i < k; i++) { P.push([P[i][0] + l * Math.cos(a), P[i][1] + l * Math.sin(a)]); a -= 1.62 / k * (0.6 + 0.8 * i / k); } const N = P.map((p, i) => { const q = P[Math.max(0, i - 1)], r = P[Math.min(k, i + 1)]; return norm([-(r[1] - q[1]), 0, r[0] - q[0]]); });
+  { const k = [9, 3, 2][detail], P = [[1, B + 3]]; let a = 1.32; const l = 112 / k; for (let i = 0; i < k; i++) { P.push([P[i][0] + l * Math.cos(a), P[i][1] + l * Math.sin(a)]); a -= 1.62 / k * (0.6 + 0.8 * i / k); } const N = P.map((p, i) => { const q = P[Math.max(0, i - 1)], r = P[Math.min(k, i + 1)]; return norm([-(r[1] - q[1]), 0, r[0] - q[0]]); });
     M.net([-H + 1, H - 1].map(y => P.map((p, i) => M.v([p[0] - (y > 0 ? 6 * i / k : 0), y, p[1]], N[i], O(PAGE))))); M.net([-H + 1, H - 1].map(y => P.map((p, i) => M.v([p[0] - (y > 0 ? 6 * i / k : 0) + 0.4 * -N[i][0], y, p[1] - 0.4 * N[i][2]], N[i].map(v => -v), O(mix3(PAGE, GAP, 0.3)))))); }
   if (!detail) M.net([[[-2, -60, B + 5], [-1, 0, 1]], [[-1, -92, B + 6], [0, -0.3, 1]], [[3, -104, B + 1.5], [0, -0.7, 0.6]], [[9, -122, 1.6], [0, -0.1, 1]], [[12, -140, 1.8], [0, 0, 1]]].reverse().map(([p, q]) => [-3, 3].map(d => M.v([p[0] + d, p[1], p[2]], norm(q), O(RIBBON, 6, 0.6)))));
   return M.mesh();
