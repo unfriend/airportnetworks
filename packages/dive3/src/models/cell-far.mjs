@@ -19,11 +19,11 @@ export function far(F) {
     }
   };
   // (three sizes, the large ones first, the small ones into what is left; never two at one place)
-  const TINT = [TONE.back, TONE.back, TONE.back2, F.lin('#3f8d7d'), F.lin('#3a6c7a')], UPTO = [56, 136, 205];
+  const TINT = [TONE.back, TONE.back, TONE.back2, F.lin('#3f8d7d'), F.lin('#3a6c7a')], UPTO = [56, 130, 185];
   for (let i = 0; i < 24000 && had.length < UPTO[2]; i++) {
     const g = i < 2500 && had.length < UPTO[0] ? 0 : i < 9000 && had.length < UPTO[1] ? 1 : 2, y = mix(-0.62, 1, R()), a = TAU * R(), q = Math.sqrt(1 - y * y), c = [q * cos(a), y, q * sin(a)], round = R() < 0.14, wide = [0.092, 0.068, 0.050][g] * (0.85 + 0.35 * R()), long = round ? wide * 1.05 : wide * (1.5 + 1.1 * R()), turn = TAU * R();
     const [A, B] = onb(c), X = add(mul(A, cos(turn)), mul(B, sin(turn))), balls = [-1, -0.5, 0, 0.5, 1].map(t => norm(mad(c, X, t * (long - 0.7 * wide)))); if (had.some(o => o.balls.some(b => balls.some(e => dot(b, e) > cos(0.80 * (wide + o.wide)))))) continue; had.push({ balls, wide });
-    soft(c, turn, long, wide, 0.45 * (R() - 0.5), mul(round && R() < 0.6 ? mix3(TONE.lyso, TONE.back2, 0.3) : TINT[Math.floor(TINT.length * R())], 0.50 + 0.35 * R()), mix(0.26, 0.60, R()), 1 - 0.0006 * had.length, round ? 5 : 6);
+    soft(c, turn, long, wide, 0.45 * (R() - 0.5), mul(round && R() < 0.6 ? mix3(TONE.lyso, TONE.back2, 0.3) : TINT[Math.floor(TINT.length * R())], 0.50 + 0.35 * R()), mix(0.26, 0.60, R()), 1 - 0.0006 * had.length, round ? 5 : [6, 5, 4][g]);
   }
   const m = solid(F, h, 6, 0); m.thick.fill(1); m.thickMax = 1; m.ao.fill(1); return m;
 }

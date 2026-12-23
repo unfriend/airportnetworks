@@ -1,5 +1,5 @@
 // Inside one liver cell (S7), packed in the cell's own unit (12.5 thousandths of a millimetre) from the focus:
-//   cell.room  the cell carved open, one still piece, finest about the focus, in two sizes: a hundred-odd mitochondria, some of them opened, rough and
+//   cell.room  the cell carved open, one still piece, finest about the focus, in two sizes: some 240 mitochondria, nine of them opened, rough and
 //              smooth ER, Golgi stacks, sugar, fat, lysosomes, its skin and the dim ground (cell-lid.mjs)
 //   cell.near  of the same piece what lies round the focus, kept in finer steps: from Z -6.1 on, when all else has gone
 //   cell.lid   its lid while it is still shut
@@ -18,8 +18,8 @@ export default {
   models: {
     'cell.room': {
       mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -5.0 }, closed: undefined,
-      levels: [{ tris: 75000, px: 1960 }, { tris: 45000, px: 8 }],
-      seen: ['whole mitochondria, all different, bent, turned every way', 'one in six by the way down cut open: two walls, uneven shelves', 'sheets that flow round the nucleus and every body, never a blade', 'dark between, no floor'],
+      levels: [{ tris: 75000, px: 2095 }, { tris: 45000, px: 8 }],
+      seen: ['whole mitochondria, all different, bent, turned every way', 'nine cut open, no two insides alike: two walls, short shelves and tubes with rounded roots', 'sheets that flow round the nucleus, closed sacs three to six in a stack that bend together, never a blade', 'sugar as raspberries in heaps', 'its far side and flanks climbing, a dimmer layer in the gaps, no floor'],
       // (what the fall lets go first lies last: goneAt)
       build(F) { return { mesh: [go(F, room(F)), go(F, L.fromAfar(F, room(F), 44000))], morph: false }; },
     },

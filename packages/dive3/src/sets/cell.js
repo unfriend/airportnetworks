@@ -20,19 +20,22 @@ vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.62, 0.36, 0.34) * min(1.0, 0.
 // uFlat: 1 while the lid is shut and the hollow still lies flat under it, 0 once its sides have climbed (rise: models/cell-place.mjs has the same numbers).
 // uFold: near its last edge (uGone) the ground bends down, so that in AR it ends as the back of a hill and not as a cut
 const ROOM_MOVE = `
-uniform highp float uRide, uFlat; uniform highp vec2 uFold; uniform highp vec4 uDome; uniform vec4 uCalm; uniform vec2 uRibo;
+uniform highp float uRide, uFlat; uniform highp vec3 uSweep; uniform highp vec2 uFold; uniform highp vec4 uDome; uniform vec4 uCalm; uniform vec2 uRibo;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  highp float back = 0.0; if (uSweep.z != 0.0) { highp float a = 2.0 * (uSweep.x - length(p) * uSweep.y); vMelt = uSweep.z > 0.0 ? a : 2.0 - a; back = uSweep.z > 0.0 ? 0.0 : clamp(5.0 * a - 4.0, 0.0, 1.0); }   // (the finer size comes in from the focus outwards: SWEEP)
   if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);   // (it sinks into the real one, and is gone in there)
-  float er = step(0.5, vKind.x) * step(vKind.x, 1.5), c = uCalm.w * er; vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c);
+  vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; float er = step(0.5, vKind.x) * step(vKind.x, 1.5), c = max(uCalm.w, 0.85 * smoothstep(3.4, 5.4, length(V))) * er;
+  vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
   highp vec2 a = p.xz - vec2(NUCX, NUCZ), k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, p.z / (length(p.xz) + 1e-6)));
   p.y -= uFlat * w * e * e / (e + RSOFT); n = normalize(vec3(n.xz + b * b * b * k * (uFlat * w * n.y * e * (e + 2.0 * RSOFT) / ((e + RSOFT) * (e + RSOFT) * r * r * r)), n.y).xzy);
   // (its satin, a corner at a time: a broad soft light where the lamp lies, a cool one along every edge that turns away. A pixel at
   // a time, D3's gloss, it is dearer by a half)
-  vec3 V = normalize((uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz); float h = max(dot(n, normalize(V + uKey)), 0.0), g = 1.0 - max(dot(n, V), 0.0);
+  V = normalize(V); float h = max(dot(n, normalize(V + uKey)), 0.0), g = 1.0 - max(dot(n, V), 0.0);
   h *= h; h *= h; h *= h; g *= g; vCol.rgb = vCol.rgb * (1.0 + 0.45 * h) + vec3(0.10, 0.17, 0.20) * (0.02 * h + g * g * vBake.x);
   // (at the edge the ground bends down; sheets bend with it, but a body tips over as one piece about its own middle, in vUv, and has shrunk into the ground before the edge comes: nothing is cut through)
   float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
   highp float d = length(vec3(mc.x, p.y * (1.0 - one), mc.y)) * uFold.x, o = smoothstep(0.62, 1.02, d); p.y -= o * o * uFold.y; o = one * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, o); p.y -= 0.075 * o - uRide;
+  if (back > 0.0) p -= 0.03 * back * (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz;   // (where the other size leaves it draws back along the ray, behind the finer one)
   vKind.x = vKind.x > 2.5 && vKind.x < 3.5 ? 1.15 : 0.24; vKind.w *= er * uRibo.x;
 }`;
 // (while the sheets are a pixel or two apart they are drawn calm, one soft tone: uCalm.
@@ -44,10 +47,13 @@ void d3Body(inout Surf s, vec3 L) {
   s.alb *= 1.0 + vKind.x * (d3G.z - 0.5) + vKind.w * clamp(5.6 - 12.0 * r.w, 0.0, 1.0);
 }`;
 const ROOM_NUM = C => { const k = 12.5, at = C.nucleus.at.map(v => v * 1e6 / k), N = { NUCX: at[0], NUCZ: at[2], RFROM: 4.2 / k, RSOFT: 2.6 / k, RSIDE: .74, RSEAT: .06, RA: .25, RB: .92, RN: 12.5 / 11.6, RS: 12.5 / 16.5 }; return ROOM_MOVE.replace(/\b(NUCX|NUCZ|RFROM|RSOFT|RSIDE|RSEAT|RA|RB|RN|RS)\b/g, m => { const v = N[m].toFixed(6); return v[0] === '-' ? '(' + v + ')' : v; }); };
-// round the seat, in the closed view alone: soft shapes that stand out of the air's own colour by vKind.w, first overhead, then all round (uFar.x), gone by uFar.y
+// round the seat, in the closed view alone: soft shapes that stand out of the air's own colour by vKind.w, first overhead, then all round (uFar.x), gone by uFar.y; uFar.z: 1 while the cell still climbs in front
 const ROOM_FARMOVE = `
-uniform highp vec2 uFar;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vKind.w *= uFar.y * smoothstep(0.0, 1.0, uFar.x * 2.4 - 1.4 * (1.0 - max(p.y, 0.0))); }`;
+uniform highp vec3 uFar;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  float rim = mix(-0.95, mix(-0.40, 0.10, smoothstep(0.5, -0.4, p.z)), uFar.z);   // (none is cut by the crest of the cell's far slope, which fades into the air: they begin above it)
+  vKind.w *= uFar.y * smoothstep(0.0, 1.0, uFar.x * 2.4 - 1.4 * (1.0 - max(p.y, 0.0))) * smoothstep(rim, rim + 0.28, p.y);
+}`;
 const ROOM_FARBODY = 'void d3Body(inout Surf s, vec3 L) { d3Hz = vec2(1.0 - vKind.w, 1.0); s.alb = vec3(0.0); s.wet = 0.0; s.glow = vCol.rgb; }';
 const ROOM_LIDMOVE = `
 uniform highp float uUp;
@@ -62,14 +68,23 @@ SETS.cell = function (K) {
   const set = K.newSet('cell'), C = PL.cell, L = ZL(DIVE_LKEY.cell), U = Math.pow(10, L) / 2, UM = 1e-6 / U, u = D3.u, lin = D3.lin, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // (PLANE and reach are models/cell-place.mjs's: how far from the focus there still is cell, in view units)
   const PLANE = 2.27, NEAR = -6.1, TO = -6.8, reach = Z => (Z >= -5.19 ? 1e4 : 6.4 * Math.pow(10, -1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6))), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
-  const FARR = 24, q0 = new THREE.Quaternion(), parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFlat = { value: 1 }, uFold = { value: new THREE.Vector2(1e-4, 0) }, uFar = { value: new THREE.Vector2() }, uUp = { value: 0 }, uOpen = { value: new THREE.Vector3() }, uBoxC = V4(C.at[0] / U, C.at[2] / U, U / C.box[0], U / C.box[2]), uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
+  const FARR = 24, q0 = new THREE.Quaternion(), parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFlat = { value: 1 }, uFold = { value: new THREE.Vector2(1e-4, 0) }, uFar = { value: new THREE.Vector3() }, uUp = { value: 0 }, uOpen = { value: new THREE.Vector3() }, uBoxC = V4(C.at[0] / U, C.at[2] / U, U / C.box[0], U / C.box[2]), uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
   const keep = m => { set.mats.push(m); return m; };
   const add = p => { set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
   const mine = () => FORMS.has('mesh', 'cells.own');   // (the cells' set draws our cell's lid, and opens it by CELL_LID)
   function* make() {
-    const skin = n => l => keep(D3.mat('dry', { geo: FORMS.geo(n, l), grain: true, move: ROOM_NUM(C), body: ROOM_BODY, leave: true, uniforms: { uGone, uRide, uFlat, uFold, uDome, uRibo, uCalm, uGrainK: { value: 18 }, uGrainA: { value: .4 } } })), room = FORMS.figure('cell.room', skin('cell.room')), near = FORMS.figure('cell.near', skin('cell.near'));
-    // (its two sizes are one mesh, the one from afar thinned: they change in one frame, unseen, and never both weigh: `at` is told so)
-    const fine = FORMS.stats('cell.room').px[0]; add({ name: 'cell.room', g: room, size: 25, at: (Z, w) => room.at(Z, uOpen.value.x <= 0 || Z <= NEAR ? 0 : w >= fine ? 1e5 : 300), share: Z => Math.min(.95, .30 * Math.pow(10, 2 * (-4.45 - Z))), over: 1.35, order: 1 }); yield;
+    const skin = n => l => keep(D3.mat('dry', { geo: FORMS.geo(n, l), grain: true, move: ROOM_NUM(C), body: ROOM_BODY, leave: true, uniforms: { uGone, uRide, uFlat, uFold, uDome, uRibo, uCalm, uSweep: { value: new THREE.Vector3() }, uGrainK: { value: 18 }, uGrainA: { value: .4 } } })), room = FORMS.figure('cell.room', skin('cell.room')), near = FORMS.figure('cell.near', skin('cell.near'));
+    // SWEEP: its two sizes together are more than a frame may hold, so they do not melt over all at once (FORMS.figure): from the place where
+    // the finer takes over, a ring runs out from the focus in SW decades; inside it is the finer one, outside the other, and only in the
+    // ring, WIDE of the cell's units wide, are both drawn. (Their triangles lie in patches of 32, the inner first; none reaches further out than .52: LONG and half of WIDE, from where the finer one is whole)
+    // (on the page it counts as wider: the finer one comes sooner there, at Z -4.94, where no far shapes have to be paid for)
+    const fine = FORMS.stats('cell.room').px[0], SW = .034, WIDE = .17, LONG = .435, far1 = G => { const a = G.userData.leave || [], o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = Math.min(1.7, reach(Math.min(-5.1901, a[i])) * Math.pow(10, a[i] - L)); return o; };
+    const [m0, m1] = room.children, r0 = far1(m0.geometry), r1 = far1(m1.geometry), many = (a, r) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < r) lo = m + 1; else hi = m; } return 96 * lo; };
+    add({ name: 'cell.room', g: room, get size() { return DIVE.xr ? 25 : 33; }, share: Z => Math.min(.95, .30 * Math.pow(10, 2 * (-4.45 - Z))), over: 1.35, order: 1, at: (Z, w) => {
+      room.at(Z, uOpen.value.x <= 0 || Z <= NEAR ? 0 : w >= fine ? 1e5 : 300); const q = Math.log10(w / fine) / SW, on = m0.visible && q < 1; for (const m of [m0, m1]) m.material.uniforms.uSweep.value.z = 0; if (!on) return;
+      const R = q * (1.85 + WIDE), n1 = m1.geometry.index.count, a = Math.min(m0.geometry.index.count, many(r0, R)), b = Math.min(n1, many(r1, R - WIDE - LONG)); m1.visible = true; m0.geometry.setDrawRange(0, a); m1.geometry.setDrawRange(b, n1 - b);
+      m0.visible = a > 0; [m0, m1].forEach((m, i) => { D3.melt(m.material, i ? 1 : .9, -Infinity, 1); m.material.uniforms.uSweep.value.set(R / WIDE, 1 / WIDE, i ? -1 : 1); D3.melting(m.material, true); }); room.draws = m0.visible ? 2 : 1; room.tris = (a + n1 - b) / 3;
+    } }); m0.renderOrder = 1.01; yield;
     // (the same sheets by the nucleus in finer steps, once the rest has gone: a place kept to 0.2 nm would show)
     add({ name: 'cell.near', g: near, size: 4.5, at: (Z, w) => near.at(Z, Z > NEAR || Z <= TO ? 0 : w), share: Z => .5 * sm(-6.8, -6.1, Z), over: 1.35, order: 1 }); yield;
     const lid = FORMS.figure('cell.lid', l => keep(D3.mat('dry', { geo: FORMS.geo('cell.lid', l), move: ROOM_LIDMOVE, body: CELL_LID.glsl + ROOM_LIDBODY, uniforms: { uUp, uOpen, uBoxC } })));
@@ -89,7 +104,7 @@ SETS.cell = function (K) {
       CELL_LID.hole(CELL_LID.open(Z), uOpen.value);
       uDome.value.w = Z < -4.7 ? 1 : .045 * sm(CELL_LID.to, CELL_LID.to - .12, Z); uCalm.value.w = .7 * (1 - sm(-4.25, -4.85, Z)); uRibo.value.x = .85 * sm(-4.75, -5.05, Z); uFlat.value = 1 - sm(-4.2, -4.8, Z);
       uFold.value.set(s / UM / uGone.value, .42 * uGone.value * UM / s * sm(-5.19, -5.5, Z)); if (Z > -5.19) uFold.value.set(0, 0); else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
-      uFar.value.set(sm(-4.72, -5.3, Z), 1 - sm(-5.7, -6.05, Z));
+      uFar.value.set(sm(-4.72, -5.3, Z), 1 - sm(-5.7, -6.05, Z), 1 - sm(-5.4, -5.8, Z));
       for (const p of parts) p.at(Z, D3.px([0, 0, 0], p.size * s));
     },
     load(Z) { return parts.filter(p => p.g.draws).map(p => { let m = null; p.g.traverse(o => { if (!m && o.isMesh && o.visible) m = o.material; }); return { family: 'dry', name: p.name, share: p.share(Z), over: p.over || 1, ops: D3.ops(m).f }; }); },

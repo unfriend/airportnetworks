@@ -6,7 +6,7 @@
 // what lies deeper is dimmer and bluer, layer under layer: there is no floor. Nothing on the seat's side rises steeper from the
 // focus than the seat looks down, so that every thing leaves past the frame's edge as you fall, on its own ray.
 // How many things there are and where they lie is ours: chosen so that it looks as crowded as a liver cell is, with an order for
-// the eye (the dome of the nucleus, sheets round it, sheets round every mitochondrion). Sources: src/notes/S7.md
+// the eye (the dome of the nucleus, sheets round it, stacks of sheets in bends between the mitochondria). Sources: src/notes/S7.md
 import { TAU, D2R, add, sub, mul, mad, dot, len, norm, mix, smooth, clamp, rng, noise3, cross } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
 import { VARIANTS } from './cell-open.mjs';
