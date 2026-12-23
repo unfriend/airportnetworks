@@ -160,7 +160,7 @@ def make_er():
         dn = nuc(X); sh, side = sheets(X, dn); tb = T(X, far=.05); return dn, sh, side, np.where(np.isinf(tb), F(.05), tb)
     def f0(X, cut=False):
         dn, sh, side, tb = parts(X); rest = smax(smin(sh, tb, F(.012)), -dn - NET, F(.003)); return smax(rest, cutd(X), F(.0032)) if cut else rest
-    m = solid(lambda X: f0(X, True), [-1.15, -.95, -1.1], [1.15, .85, .75], .0048, 116000, e=.0026, least=2600)
+    m = solid(lambda X: f0(X, True), [-1.15, -.95, -1.1], [1.15, .85, .75], .0048, 96000, e=.0026, least=2600)
     dn, sh, side, tb = parts(m.pos); L = f0(m.pos); tub = smoothstep(.0, .006, sh - tb); mem = np.clip(1 + L / ERT, 0, 1) * np.where((side == 0) | (tub > .02), 1, side)
     return paint(m, 3, .5, grainy(m, mixcol('#3c8580', '#5fb3a4', tub), .20, 9), mem)
 
@@ -232,10 +232,10 @@ def make_chrom():
     for i, o in shared(slab, range(N)): A[i] = o
     r = rng(66); W = np.argwhere(A > 0); W = W[r.permutation(len(W))[:160000]]; X, cid = _walk(A, np.zeros_like(A), lo, v, lo + (W + .5) * v, .0046, R, .40, 5, 420, 60000); say(f'   {len(X)} steps in {cid.max() + 1} chains'); r = rng(6)
     pal = np.stack([lin(h) for h in ('#7466c8', '#9468c0', '#5f74cc', '#b06fb8', '#5488c4', '#8460b0', '#bd7fae', '#6a62b8')]); hue = np.arange(len(TERR)); r.shuffle(hue); ms = []
-    for k in range(cid.max() + 1):
+    for k in range(cid.max() + 1):                                    # (without the side towards the middle of the nucleus, never seen)
         C = X[cid == k].astype(np.float64)
         for _ in range(3): C[1:-1] = C[1:-1] * .5 + (C[:-2] + C[2:]) * .25
-        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None] * dense(m.pos), 0, 1)))
+        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); fn = norm(m.nrm[m.idx].mean(1)); m.idx = m.idx[(fn * norm(grad(body, m.pos[m.idx].mean(1), .004))).sum(1) > -.5]; c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None] * dense(m.pos), 0, 1)))
     core = solid(lambda P: body(P) + .046, NC - .46, NC + .46, .012, 2600); ms.append(paint(core, 1, .2, '#1f1a44')); m = join(ms); say(f'   {m.tris} triangles'); return m
 def make_nucleolus():
     ms = []
@@ -307,7 +307,7 @@ def cut_mito(C, R, seed):
         cr = np.maximum(cr, inn); c = cutd(P); floor = np.maximum(inn, c + .021 + .003 * n(P, 40)); inner = smin(smin(si, cr, F(.0022)), floor, F(.003)); body = np.minimum(so, inner)
         if full: return o, inn, cr, floor, inner, so
         return smax(body, c, F(.0011))
-    m = solid(f, C.min(0) - R - .012, np.minimum(C.max(0) + R + .012, 9), .0017, int(1100 + 950 * min(4, max(1, (np.sum(cutd(C) > -R) / len(C)) * S / .1))), e=.0011, least=150)
+    m = solid(f, C.min(0) - R - .012, np.minimum(C.max(0) + R + .012, 9), .0017, int(960 + 830 * min(4, max(1, (np.sum(cutd(C) > -R) / len(C)) * S / .1))), e=.0011, least=150)
     o, inn, cr, floor, inner, so = f(m.pos, True); fl = smoothstep(.0012, -.0004, floor) * (cutd(m.pos) < -.008); outm = so < inner; mem = np.where(outm, np.clip((o + .0028) / .0028, -1, 1), np.clip(inn / .0021, -1, 1)); c = np.where(outm[:, None], lin('#cf6a45')[None], lin('#f0a878')[None]); c = lerp(c, lin('#4c1c1c')[None], fl[:, None])
     return paint(m, 5, .5, grainy(m, c, .12, 20), mem)
 
@@ -375,10 +375,12 @@ def make_mts():
     lines = [spline(beside(spline(C, len(C) * 2), F(.0033), .003), len(C)) for C in lines]
     for C in lines: q = spline(C, max(6, len(C) // 2)); m = tube(q, .0033, 5); ms.append(paint(m, 11, .4, '#a9bccb'))
     for a, o in ((GU, 0), (GW, 1)):
-        e, g = [v[0] for v in onb(norm(a)[None])]; c = CENT + (GU * .030 if o else -GU * .006)
+        e, g = [v[0] for v in onb(norm(a)[None])]; c = CENT + (GU * .034 + CN * .012 if o else -GU * .008 + CN * .004)
         for k in range(9):
             t = k * 2 * np.pi / 9; x = e * np.cos(t) + g * np.sin(t); y = -e * np.sin(t) + g * np.cos(t)
-            for j in range(3): b = c + x * (.0125 - j * .0012) + y * j * .0040; m = tube(np.array([b - norm(a) * .018, b, b + norm(a) * .018]), .0024, 5); ms.append(paint(m, 11, .5, '#d7d2b8'))
+            for j in range(3): b = c + x * (.0150 - j * .0014) + y * j * .0046; m = tube(np.array([b - norm(a) * .024, b, b + norm(a) * .024]), .0026, 5); ms.append(paint(m, 11, .5, '#e8d9a0'))
+    g = Noise(88); r = rng(89); q = CENT + GU * .012 + CN * .006 + r.normal(size=(110, 3)) * .021; q = q[(np.linalg.norm(q - CENT - GU * .012, axis=1) > .024) & (cutd(q.astype(F)) < -.004)]   # (in a loose cloud of stuff)
+    for x in q.astype(F): m = tube(np.array([x + norm(r.normal(size=3)) * w for w in (-.0035, 0, .0035)]), .0030, 5); ms.append(paint(m, 11, .4, '#8f8fb4'))
     return join(ms), lines
 
 def make_grains():

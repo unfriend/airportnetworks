@@ -12,7 +12,11 @@ SETS.cell = function (K) {
   for (const k of ['chrom', 'nucleolus', 'golgi', 'mito', 'small', 'er', 'env', 'mts', 'pm']) if (H.meshes[k]) { mesh[k] = LK.show(set, new THREE.Mesh(LK.geo('cell', k)), s => (s ? soft : plain)); mesh[k].name = k; }
   // microvilli and the pores' rings: copies
   const f32 = (n, f) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = f(i); return o; }, light = (k, n) => { const a = A(k); return f32(2 * n, i => a[i] / 255); };
-  const finger = LK.turned([[1.3, 0], [.95, .35], [.72, .88], [0, 1.0]], 5, ['#6a4056', '#93627a', '#c598a6', '#e6c4ca']), fingers = (k, o) => { const V = A(k), n = V.length / 8; return LK.show(set, new THREE.Mesh(LK.copyGeo(finger, { iP: f32(3 * n, i => V[8 * (i / 3 | 0) + i % 3]), iD: f32(3 * n, i => V[8 * (i / 3 | 0) + 3 + i % 3]), iS: f32(2 * n, i => V[8 * (i >> 1) + 6 + i % 2]), iL: light(k + 'L', n) })), LK.copies(set, Object.assign({ room: 9, bend: true }, o))); };
+  // a finger twice in one shape: round, with a round tip, and with three sides for a headset's wide views, where one is a few points across
+  const far3 = LK.turned([[1.3, 0], [.95, .35], [.72, .88], [0, 1.0]], 3, ['#6a4056', '#93627a', '#c598a6', '#e6c4ca']), finger = LK.turned([[1.45, 0], [1.02, .16], [.90, .55], [.84, .86], [.55, .97], [0, 1.0]], 8, ['#6a4056', '#835670', '#a87a90', '#c598a6', '#d9b3bc', '#e6c4ca']), cut8 = finger.i.length, sh = finger.p.length / 3;
+  for (const k of ['p', 'n', 'c']) finger[k].push(...far3[k]); finger.i.push(...far3.i.map(i => i + sh));
+  const fine = (g, on) => g.setDrawRange(on ? 0 : cut8, on ? cut8 : far3.i.length);
+  const fingers = (k, o) => { const V = A(k), n = V.length / 8; return LK.show(set, new THREE.Mesh(LK.copyGeo(finger, { iP: f32(3 * n, i => V[8 * (i / 3 | 0) + i % 3]), iD: f32(3 * n, i => V[8 * (i / 3 | 0) + 3 + i % 3]), iS: f32(2 * n, i => V[8 * (i >> 1) + 6 + i % 2]), iL: light(k + 'L', n) })), LK.copies(set, Object.assign({ room: 9, bend: true }, o))); };
   const vil = fingers('villi', {}), nVil = vil.geometry.instanceCount; vil.name = 'villi';
   // the front of the cell and its fingers: a hole opens in it and grows until nothing is left of it
   const iris = { uIris: { value: new THREE.Vector4(-.12, .34, .92, -.2) }, uIrisG: { value: 0 } }, lid = LK.show(set, new THREE.Mesh(LK.geo('cell', 'lid')), LK.solid(set, { s: H.frame, iris })), lidV = fingers('lidv', { iris }); lid.name = 'lid'; lidV.name = 'lid fingers';
@@ -23,15 +27,17 @@ SETS.cell = function (K) {
   const tint = (n, col, room, v = .12) => { const o = new Uint8Array(4 * n), c = LK.rgb(col), r = K.rng(5); for (let i = 0; i < n; i++) { const k = 1 + v * (r() * 2 - 1); for (let j = 0; j < 3; j++) o[4 * i + j] = Math.min(255, Math.sqrt(c[j] * k) * 255); o[4 * i + 3] = room; } return o; };
   const ves = A('ves'), nw = ves.length / 4; LK.balls(set, { ball: ves, tint: tint(nw, '#d9c7a4', 12, .3), light: A('vesL') }).name = 'vesicles';
   const rb = A('rib'), nr = rb.length / 3, R = new Float32Array(4 * nr); for (let i = 0; i < nr; i++) { for (let j = 0; j < 3; j++) R[4 * i + j] = rb[3 * i + j] / 32767 * H.frame; R[4 * i + 3] = .0024; }
-  LK.balls(set, { ball: R, tint: tint(nr, '#e2b7b0', 0), light: A('ribL') }).name = 'ribosomes';
+  const ribs = LK.balls(set, { ball: R, tint: tint(nr, '#e2b7b0', 0), light: A('ribL') }); ribs.name = 'ribosomes';
 
-  const names = CELL_ROOMS.map((_, i) => 'cell_r' + i), params = { cell_a: 0, cell_light: 1, cell_dim: 0, cell_lid: 1, cell_ink: 1, cell_zoom: 0, cell_at: 0 }; names.forEach(n => { params[n] = 0; });
+  const names = CELL_ROOMS.map((_, i) => 'cell_r' + i), params = { cell_a: 0, cell_light: 1, cell_dim: 0, cell_lid: 1, cell_ink: 1, cell_zoom: 0, cell_at: 0, cell_fine: 0 }; names.forEach(n => { params[n] = 0; });
   const cn = LK.V3(H.cut.slice(0, 3)), c3 = a => a.slice();
   return Object.assign(set, {
     params, H,
     update(S) {
       LK.zoom(set, S.cell_zoom, CELL_AT[Math.round(S.cell_at)] || CELL_AT[0]);
       const R = set.uRoom.value, d = clamp(S.cell_dim, 0, 1), l = clamp(S.cell_light, 0, 1); for (let i = 0; i < names.length; i++) { const w = S[names[i]]; R[i] = l * (1 - d * (1 - Math.min(w, 1)) + Math.max(w - 1, 0)); }
+      const near = S.cell_fine > .5 || LK.U.uFin.value < .5; fine(vil.geometry, near); fine(lidV.geometry, near);
+      ribs.geometry.setDrawRange(0, LK.U.uFin.value > .5 ? Math.round(nr * .74) : nr);   // (a headset leaves out some of the free ones, the last)
       vil.geometry.instanceCount = Math.round(nVil * (1 - .85 * clamp((S.cell_zoom - .1) * 1.6, 0, 1)));   // (fewer as the view dives past them)
       const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },

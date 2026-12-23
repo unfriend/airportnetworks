@@ -101,7 +101,7 @@ LIST = {
     'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),
     'albumin': ('1ao6', 260, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
-    'nucleosome': ('2cv5', 300, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
+    'nucleosome': ('2cv5', 220, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
 }
 def one(k):
     p = CACHE + k + '.pkl'

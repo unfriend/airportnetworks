@@ -133,7 +133,7 @@ void main() {
   float ph = iK.y * 6.2832, k = uTum * (iA.w > .5 ? .06 : 1.), an = k * (sin(uT * (.35 + .3 * iK.y) + ph * 3.) + .5 * sin(uT * .83 + ph * 7.)); vec3 ax = normalize(vec3(sin(ph * 5.), cos(ph * 3.), sin(ph * 11.) + .1)); vec4 w = vec4(ax * sin(an * .5), cos(an * .5));
   vO = aP.xyz * uS + uC; vQ = iQ; vec3 l = vO, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
   vec4 mv = modelViewMatrix * vec4(p * uNm, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
-  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .9 ? 1.6 : iK.z > .5 ? 1.12 : uRest, uMark));
+  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .9 ? 1.75 : iK.z > .5 ? .66 : uRest, uMark));
 }`;
   const none = () => ({ value: new Float32Array(16).fill(1) });
   // (uS: how much of a set its own materials leave out while it fades; 1 while the mask below does it for them)

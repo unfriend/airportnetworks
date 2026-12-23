@@ -26,6 +26,8 @@ const FACTS = NETF.facts;
 // data-line="<chapter>.<name>", is its line event's in timeline.json. The panel holds the key points and the exact numbers, the
 // voice its own words: text.json's <line>.say
 const line = (k, v = [], tag = 'p', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-line="${k}" data-say="${TEXT.strings[k + '.say'] ? esc(T(k + '.say', ...v)) : ''}">${T(k, ...v)}</${tag}>`;
+// (the three answers' colours on a card: the links' own, NET_KIND, the blue darker, since a card may be light)
+const KIND_CSS = ['#4a9fe0', '#ffb43b', '#ff4a50'];
 function storyHTML() {
   const F = FACTS, pc = i => (100 * F.s[i] / F.judged).toFixed(1), h = k => `<h2 data-line="${k}.h" data-say="">${T(k + '.h')}</h2>`, st = GL.sets.crowd.stats(), n = num(F.GRB2.deg), v = [num(F.s[0]), num(F.s[1]), num(F.s[2]), pc(0), pc(1), pc(2)], L = (k, ...q) => line(k, q);
   return {
@@ -35,7 +37,7 @@ function storyHTML() {
     walls: `${h('walls')}${L('walls.a')}${L('walls.b')}${L('walls.c')}${line('walls.d', [], 'p', 'amber')}`,
     doors: `${h('doors')}${L('doors.a')}${L('doors.b')}${L('doors.c')}${L('doors.d')}`,
     home: `${h('home')}${L('home.a')}${L('home.b')}${L('home.c', num(F.placed), num(F.many))}${L('home.d', 0, 0, num(F.grey))}`,
-    meet: `${h('meet')}${L('meet.a')}${L('meet.b', ...v)}${L('meet.c', ...v)}${L('meet.d', ...v)}`,
+    meet: `${h('meet')}${L('meet.a')}<ul class="legend">${['b', 'c', 'd'].map((x, i) => `<li data-line="meet.${x}" data-say="${esc(T('meet.' + x + '.say', ...v))}"><span class="sw" style="background:${KIND_CSS[i]}"></span>${T('meet.' + x, ...v)}</li>`).join('')}</ul>`,
     red: `${h('red')}${L('red.a')}${L('red.b')}${L('red.c')}${line('red.d', [], 'p', 'amber')}`,
     moments: `${h('moments')}${L('moments.a', n)}${L('moments.b')}${L('moments.c')}${line('moments.d', [], 'p', 'amber')}`,
     end: `${h('end')}${L('end.a')}${L('end.b')}<p data-line="end.c" data-say=""><button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-line="end.d" data-say="">${T('credits')}</p>`,

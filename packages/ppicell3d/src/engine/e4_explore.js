@@ -24,14 +24,14 @@ function protInfo() {
   return (INFO.v = { sym: PN.sym[p], homes: PN.places.map((n, k) => [n, k]).filter(([, k]) => PN.pl[p] >> k & 1), t, n: t.reduce((a, l) => a + l.length, 0) });
 }
 const partners = () => { const v = protInfo(); return !v ? [] : X.kind === 'all' ? [...v.t[2].slice(0, 3), ...v.t[1].slice(0, 4), ...v.t[0]].slice(0, 14) : v.t[+X.kind].slice(0, 14); };
-const kindCol = p => { const v = protInfo(); return v.t[2].includes(p) ? '#ff6a6e' : v.t[1].includes(p) ? '#ffb43b' : '#a4dcff'; };
+const kindCol = p => { const v = protInfo(); return v.t[2].includes(p) ? KIND_CSS[2] : v.t[1].includes(p) ? KIND_CSS[1] : KIND_CSS[0]; };
 const PANES = {
   protein: () => {
     const v = protInfo(), rows = [{ search: { page: T('p.search'), xr: T('p.search.xr') }, label: T('p.search') }];
     if (!v) return [...rows, { sub: { page: T('p.sub'), xr: T('p.sub.xr') } }, { head: T('p.some'), chips: () => SOME.map(s => FACTS.at(s)).filter(isProt).map(p => ({ id: 'prot:' + p, label: PN.sym[p], act: () => setProt(p, true) })) }, { note: T('p.note', num(FACTS.placed), num(FACTS.grey)), room: 40, lines: 3 }];
     rows.push({ title: v.sym });
     rows.push({ stats: () => [[T('p.home'), v.homes.length ? String(v.homes.length) : '–', v.homes.length ? v.homes.map(h => h[0].toLowerCase().replace('golgi', 'Golgi')).join(', ') : T('p.none')], [T('p.links'), num(v.n), v.t[3].length ? T('p.unjudged', num(v.t[3].length)) : '']] });
-    if (v.n - v.t[3].length) rows.push({ head: T('p.can'), chips: () => [['all', T('k.all'), v.n - v.t[3].length], ['0', T('k.0'), v.t[0].length, '#a4dcff'], ['1', T('k.1'), v.t[1].length, '#ffb43b'], ['2', T('k.2'), v.t[2].length, '#ff6a6e']].filter(o => o[2]).map(([k, n, c, col]) => ({ id: 'kind:' + k, label: `${n} · ${num(c)}`, on: X.kind === k, col, act: () => setKind(k, true) })) },
+    if (v.n - v.t[3].length) rows.push({ head: T('p.can'), chips: () => [['all', T('k.all'), v.n - v.t[3].length], ['0', T('k.0'), v.t[0].length, KIND_CSS[0]], ['1', T('k.1'), v.t[1].length, KIND_CSS[1]], ['2', T('k.2'), v.t[2].length, KIND_CSS[2]]].filter(o => o[2]).map(([k, n, c, col]) => ({ id: 'kind:' + k, label: `${n} · ${num(c)}`, on: X.kind === k, col, act: () => setKind(k, true) })) },
       { head: T('p.partners'), chips: () => partners().map(p => ({ id: 'prot:' + p, label: PN.sym[p], col: kindCol(p), act: () => setProt(p, true) })) });
     rows.push({ chips: () => [{ id: 'let', label: T('p.clear'), act: () => setProt(-1, true) }], gap: 12 }, { note: T('p.judge'), room: 40, lines: 3 });
     return rows;
@@ -61,7 +61,7 @@ let pickT = 0;
 function exploreMore(tg, c) {
   if (X.scene !== 'cell') return; const on = isProt(X.prot), l = on ? 'none' : ctlValue('cell', ctlOf('cell', 'links')), all = l === 'all';
   Object.assign(tg, { net_a: 1, net_fly: 1, net_grow: 1, net_lines: 0, net_pick: X.prot, net_pk: on ? clamp((performance.now() - pickT) / 1800, .004, 1) : 0, net_kind: X.kind === 'all' ? -1 : +X.kind, net_dim: on ? .86 : 0, net_ok: all || l === 'ok' ? 1 : 0, net_gate: all || l === 'door' ? 1 : 0, net_red: all || l === 'wall' ? 1 : 0, net_grey: on && !PN.pl[X.prot] ? 1 : .5 });
-  if (on) tg.cell_dim = .55;
+  tg.cell_dim = on ? .60 : l === 'none' ? 0 : .42; tg.cell_fine = 1;
 }
 // --------------------------------------------------------------- actions --
 function setProt(p, ui) {

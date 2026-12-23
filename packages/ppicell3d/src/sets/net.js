@@ -12,14 +12,16 @@ SETS.net = function (K) {
 
   // ============================================================== the beads ==
   // the map's colours: its communities (place.py, make_groups), the big ones a colour each
-  const GRP = A('group'), GCOL = ['#7f93b8', '#5fc9f0', '#ff9d6b', '#c08cff', '#6fe3b0', '#ffd166', '#ff7fa8', '#7aa2ff', '#b6e36a', '#f2a7ff', '#4fd6d6', '#ffb59a', '#9ad0ff', '#e8d28a', '#a7f0c9'].map(h => LK.rgb(h));
+  // clusters next to each other near in colour, round the map from amber over rose and violet to blue and teal
+  const GRP = A('group'), GC = Array.from({ length: 15 }, () => [0, 0, 0, 0]); for (let p = 0; p < P.N; p++) { const c = GC[GRP[p]], a = H(map, p); c[0] += a[0]; c[1] += a[1]; c[2] += a[2]; c[3]++; } for (const c of GC) for (let k = 0; k < 3; k++) c[k] /= c[3] || 1;
+  const RAMP = ['#ffc266', '#ff8f5e', '#f0698a', '#b06be0', '#6f7df0', '#46a8f2', '#3fd0c4', '#9fd98a'].map(h => LK.rgb(h)), GCOL = GC.map((c, k) => { if (!k) return LK.rgb('#8b97b4'); const x = ((Math.atan2(c[1] + .35 * c[2], c[0]) / (2 * Math.PI) + 1.62) % 1) * RAMP.length, i = Math.floor(x), f = x - i, a = RAMP[i % 8], b = RAMP[(i + 1) % 8]; return a.map((v, q) => v + (b[q] - v) * f); });
   const un = []; for (let p = 0; p < P.N; p++) if (!P.pl[p]) un.push(p);
   const m = n + un.length, aMap = new Float32Array(3 * m), aHome = new Float32Array(3 * m), aC = new Uint8Array(4 * m), aM = new Uint8Array(4 * m), aS = new Float32Array(3 * m), r = K.rng(31), seen = new Uint8Array(P.N), ORD = [2, 0, 1, 3, 4, 5, 6, 6, 6, 7, 1, 2, 4], room = NET_COL.map(h => LK.rgb(h).map(v => Math.sqrt(v) * 255));
   for (let i = 0; i < m; i++) {
     const at = i < n, p = at ? P.lProt[i] : un[i - n], k = at ? P.lPlace[i] : 0, a = H(map, p), h = at ? H(home, i) : H(grey, p), first = !seen[p], c = GCOL[GRP[p]].map(Math.sqrt); seen[p] = 1;
     aMap.set(a, 3 * i); aHome.set(h, 3 * i); aM.set([c[0] * 255, c[1] * 255, c[2] * 255, first ? 255 : 0], 4 * i);
     if (at) aC.set([...room[k], k], 4 * i); else aC.set([112, 118, 130, 15], 4 * i);
-    aS[3 * i] = Math.sqrt(D.deg[p] / 870); aS[3 * i + 1] = at ? ORD[k] / 8 * .62 + r() * .20 : r() * .7; aS[3 * i + 2] = at ? p : -2 - p;
+    aS[3 * i] = Math.sqrt(D.deg[p] / 870) * (GRP[p] ? 1 : .8); aS[3 * i + 1] = at ? ORD[k] / 8 * .62 + r() * .20 : r() * .7; aS[3 * i + 2] = at ? p : -2 - p;
   }
   const g = new THREE.BufferGeometry(), at = (k, a, w, q) => g.setAttribute(k, new THREE.BufferAttribute(a, w, !!q)); at('position', aHome, 3); at('aMap', aMap, 3); at('aC', aC, 4, true); at('aM', aM, 4, true); at('aS', aS, 3);
   const FLY = `uniform mat4 uMap; uniform float uFly; uniform vec3 uCN;
@@ -29,15 +31,15 @@ vec3 inMap(vec3 p) { return (uMap * vec4(p, 1.)).xyz; }
   // (dz: what is behind is darker, in the map and in the cell)
   const beads = new THREE.Points(g, LK.mat(set, `attribute vec3 aMap, aS; attribute vec4 aC, aM; uniform float uHalf, uGrow, uGrey, uDim, uPick, uCD; uniform vec3 uKey; uniform float uRoom[16]; varying vec3 vC, vK, vY; varying vec3 vL; varying float vG; ${LK.GLSL.SWAY}${FLY}
 void main() {
-  bool un = aS.z < -1.5; float e = ease((uFly * 1.42 - aS.y) / .42), kept = un ? uGrey : 1., born = smoothstep(0., .12, uGrow * 1.12 - length(aMap) * .9 - fract(aS.x * 91.7 + aMap.x * 37.) * .1);
+  bool un = aS.z < -1.5; float e = ease((uFly * 1.42 - aS.y) / .42), kept = un ? uGrey : 1., born = smoothstep(0., .12, uGrow * 1.12 - clamp(length(aMap) * 1.15 - .28, 0., .9) - fract(aS.x * 91.7 + aMap.x * 37.) * .1);
   vec3 a = inMap(aMap), h = sway(position), d = h - a, side = normalize(cross(d, vec3(.2, 1., .3)) + 1e-4); vec3 p = mix(a, h, e) + (side * .16 + uCN * .30) * sin(3.14159 * e) * (.5 + .5 * fract(aS.y * 53.));
-  float pick = uPick > -.5 && abs(aS.z - uPick) < .5 ? 1. : 0., rm = mix(.0042 + .031 * aS.x, un ? .0040 : (.0031 + .0085 * aS.x) * (aC.a * 255. > .5 && aC.a * 255. < 2.5 ? .70 : .90), e) * mix(length(uMap[0].xyz), 1., e);
+  float pick = uPick > -.5 && abs(aS.z - uPick) < .5 ? 1. : 0., rm = mix(.0034 + .030 * aS.x, un ? .0040 : (.0031 + .0085 * aS.x) * (aC.a * 255. > .5 && aC.a * 255. < 2.5 ? .70 : .90), e) * mix(length(uMap[0].xyz), 1., e);
   float show = mix(born * (aM.a > .5 || uFly > 0. ? 1. : 0.) * mix(1., kept, step(.001, uFly) * (un ? e : 0.)), kept, e); rm *= show * (1. + pick * 1.5);
   vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float px = 2. * rm * length(modelViewMatrix[0].xyz) * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-3), s = clamp(px, 1.5, 300.);
   if (rm < 1e-5) gl_Position = vec4(0., 0., 2., 1.);
   gl_PointSize = s + 1.; vec3 q = mix(aM.rgb * aM.rgb, aC.rgb * aC.rgb, e); float w = mix(1., uRoom[int(aC.a * 255. + .5)], e); w *= mix(1. - .93 * uDim, 1., pick);
   float dz = (mv.z - (modelViewMatrix * vec4(uMap[3].xyz, 1.)).z) / (length(uMap[0].xyz) * length(modelViewMatrix[0].xyz)); w *= mix(mix(.30, 1.05, smoothstep(-1., .75, dz)), un ? .8 : mix(1., .42, smoothstep(.02, .42, uCD - dot(p, uCN))), e);
-  vC = q * w; vG = mix(.42, .20, e) + .9 * pick + .8 * sin(3.14159 * e); vL = vec3(1., 1., min(1., px / 1.5)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
+  vC = q * w; vG = mix(.42, .20, e) + .9 * pick + .30 * sin(3.14159 * e); vL = vec3(1., 1., min(1., px / 1.5)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
 }`, `uniform float uA; varying vec3 vC, vK, vY; varying vec3 vL; varying float vG; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
 void main() {
   vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * uA * vL.z; if (a < .02) discard;
@@ -45,10 +47,19 @@ void main() {
 }`, { uMap, uFly, uGrow, uGrey, uDim, uPick, uCN, uCD }, { cover: true })); beads.frustumCulled = false; beads.renderOrder = 2; beads.name = 'beads'; set.group.add(beads);
 
   // ========================================================= the map's lines ==
-  const ln = A('lines'), LN = ln.length, lp = new Float32Array(6 * LN), lc = new Float32Array(2 * LN), lk = new Uint8Array(8 * LN), uL = { value: 0 }; for (let i = 0; i < LN; i++) { const e = ln[i]; lp.set(H(map, P.la[e]), 6 * i); lp.set(H(map, P.lb[e]), 6 * i + 3); lc[2 * i] = lc[2 * i + 1] = i / LN; const a = GRP[P.la[e]], b = GRP[P.lb[e]], c = a === b && a ? GCOL[a] : [.16, .24, .46]; for (const o of [0, 4]) lk.set([c[0] * 255, c[1] * 255, c[2] * 255, a === b && a ? 255 : 120], 8 * i + o); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aI', new THREE.BufferAttribute(lc, 1)); lg.setAttribute('aK', new THREE.BufferAttribute(lk, 4, true));
-  const lm = LK.mat(set, `attribute float aI; attribute vec4 aK; uniform float uL; varying float vA; varying vec3 vC; ${FLY} void main() { vec3 p = position; vec4 mv = modelViewMatrix * vec4(inMap(p), 1.); gl_Position = projectionMatrix * mv; vA = smoothstep(0., .12, uL * 1.12 - aI); vC = aK.rgb * aK.a; }`, `uniform float uA, uFin; varying float vA; varying vec3 vC; void main() { gl_FragColor = vec4(vC * vA * uA * (uFin < .5 ? .085 : .115), 1.); }`, { uMap, uFly, uCN, uL });
-  lm.blending = THREE.AdditiveBlending; lm.transparent = true; lm.depthWrite = false; const lines = new THREE.LineSegments(lg, lm); lines.frustumCulled = false; lines.renderOrder = 1; lines.name = 'lines'; set.group.add(lines);
+  // a strand from protein to protein, by way of the middles of their clusters and, between two clusters, near the middle of the map:
+  // those that go the same way run together. They draw themselves out from one end, are solid (a lens needs to know how far away) and darker behind
+  const ln = A('lines'), LN = ln.length, NS = 11, NI = 5, inG = e => GRP[P.la[e]] === GRP[P.lb[e]] && GRP[P.la[e]]; let nv = 0; for (let i = 0; i < LN; i++) nv += 2 * (inG(ln[i]) ? NI : NS);
+  const lp = new Float32Array(3 * nv), lc = new Float32Array(2 * nv), lk = new Uint8Array(4 * nv), uL = { value: 0 }, Z = [0, 1, 2]; let vi = 0;
+  for (let i = 0; i < LN; i++) {
+    const e = ln[i], a = H(map, P.la[e]), b = H(map, P.lb[e]), ga = GRP[P.la[e]], gb = GRP[P.lb[e]], same = inG(e), S = same ? NI : NS, ca = GCOL[ga], cb = GCOL[gb], ka = ga ? GC[ga] : a, kb = gb ? GC[gb] : b, j = ((i * 7919) % 101) / 101 - .5, h = same ? .5 : .30 + .12 * j;
+    const c1 = Z.map(k => same ? a[k] + (ka[k] - a[k]) * h : ka[k] * (.70 + .1 * j) + a[k] * .14), c2 = Z.map(k => same ? b[k] + (kb[k] - b[k]) * h : kb[k] * (.70 + .1 * j) + b[k] * .14), k1 = same ? 0 : .52;
+    const at = t => { const u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t, pinch = 1 - k1 * 4 * t * u * (4 * t * u); return Z.map(k => (w0 * a[k] + w1 * c1[k] + w2 * c2[k] + w3 * b[k]) * pinch); }; let A0 = at(0);
+    for (let s = 1; s <= S; s++) { const B0 = at(s / S); for (const [q, t] of [[A0, (s - 1) / S], [B0, s / S]]) { lp.set(q, 3 * vi); lc[2 * vi] = i / LN; lc[2 * vi + 1] = t; for (const k of Z) lk[4 * vi + k] = Math.sqrt(ca[k] + (cb[k] - ca[k]) * t) * 255; lk[4 * vi + 3] = 255 * (!ga || !gb ? .40 : same ? .55 : .62 + .38 * 4 * t * (1 - t)); vi++; } A0 = B0; }
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aI', new THREE.BufferAttribute(lc, 2)); lg.setAttribute('aK', new THREE.BufferAttribute(lk, 4, true));
+  const lm = LK.mat(set, `attribute vec2 aI; attribute vec4 aK; uniform float uL, uDim; varying vec2 vA; varying vec3 vC; ${FLY} void main() { vec4 mv = modelViewMatrix * vec4(inMap(position), 1.); gl_Position = projectionMatrix * mv; float dz = (mv.z - (modelViewMatrix * vec4(uMap[3].xyz, 1.)).z) / (length(uMap[0].xyz) * length(modelViewMatrix[0].xyz)); vA = vec2(clamp((uL * 1.35 - aI.x) / .35, 0., 1.), aI.y); vC = aK.rgb * aK.rgb * aK.a * mix(.10, .74, smoothstep(-.9, .8, dz)) * (1. - .93 * uDim); }`, `uniform float uA; varying vec2 vA; varying vec3 vC; ${LK.GLSL.FIN} void main() { if (vA.y > vA.x || vA.x <= 0.) discard; gl_FragColor = fin(vC, 1.); }`, { uMap, uFly, uCN, uL, uDim });
+  const lines = new THREE.LineSegments(lg, lm); lines.frustumCulled = false; lines.renderOrder = 1; lines.name = 'lines'; set.group.add(lines);
 
   // ======================================================= the links at home ==
   // a link's way: from one address to the wall of its room, across, through the other's wall, to the other address. One that needs
@@ -86,7 +97,7 @@ void main() {
   bool red = k > 1.5; if (red) { float t1 = iG.w, t2 = iH.w; t = position.x < .5 ? min(position.x * 2.05, head) * t1 : 1. - min((1. - position.x) * 2.05, head) * (1. - t2); }
   float e = ${own ? 'uFly' : '1.'}; vec3 a = path(t), b = path(t < .98 ? t + .02 : t - .02); if (t >= .98) b = 2. * a - b; vec3 ma = inMap(mix(iMa, iMb, t)), mb = inMap(mix(iMa, iMb, t + .02));
   vec4 pa = modelViewMatrix * vec4(mix(ma, sway(a), e), 1.), pb = modelViewMatrix * vec4(mix(mb, sway(b), e), 1.); vec3 d = pb.xyz - pa.xyz, s = normalize(cross(d, pa.xyz) + vec3(1e-7, 0., 0.));
-  float unit = length(modelViewMatrix[0].xyz), px = -pa.z / (uHalf * projectionMatrix[1][1]), w = ${own ? '.0021' : '(red ? .0030 : k > .5 ? .0027 : .0022)'} * (.42 + .58 * sqrt(max(4. * t * (1. - t), 0.))) * unit, ww = max(w, px * .75); float end = red && abs(position.x - .5) < .04 ? 0. : 1.;
+  float unit = length(modelViewMatrix[0].xyz), px = -pa.z / (uHalf * projectionMatrix[1][1]), w = ${own ? '.0021' : '(red ? .0030 : k > .5 ? .0027 : .0022)'} * (.42 + .58 * sqrt(max(4. * t * (1. - t), 0.))) * unit, ww = max(min(w, px * uHalf * .0036), px * .75); float end = red && abs(position.x - .5) < .04 ? 0. : 1.;
   pa.xyz += s * position.y * ww * end + vec3(0., 0., .001 * unit); gl_Position = projectionMatrix * pa; vC = k < .5 ? ${COLS[0]} : k < 1.5 ? ${COLS[1]} : ${COLS[2]}; float f = fract(t * (k < .5 ? 1. : 2.) - uT * (k < .5 ? .16 : .22) + iB.w * 7.); vT = vec4(position.y, w / ww, red ? 1.1 : .62 + 1.9 * smoothstep(.86, .97, f) * (1. - smoothstep(.97, 1., f)), ${own ? '1.' : '1. - .9 * uDim'});
 }`;
   const LINK_F = `uniform float uA; varying vec3 vC; varying vec4 vT; ${LK.GLSL.FIN} void main() { float r = sqrt(max(1. - vT.x * vT.x, 0.)); vec3 c = vC * vT.z * (.45 + .75 * r) + vec3(.5) * pow(r, 14.) * vC * .4; float a = uA * vT.y * mix(.55, 1., vT.w); if (a < .03) discard; gl_FragColor = fin(c * vT.w, a); }`;

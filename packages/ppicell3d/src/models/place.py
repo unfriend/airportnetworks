@@ -31,13 +31,28 @@ def make_groups():
     numbered by their size from 1, all others 0."""
     import igraph, random; random.seed(4); a, b = np.array(SRC['a']), np.array(SRC['b']); ok = a != b; g = igraph.Graph(n=SRC['N'], edges=np.stack([a[ok], b[ok]], 1).tolist()).simplify(); c = np.array(g.community_leiden('modularity', resolution=1.25, n_iterations=8).membership); k = np.bincount(c); o = np.argsort(-k); num = np.zeros(len(k), int); num[o[:14]] = np.arange(1, 15); say('   groups of', k[o[:16]]); return num[c]
 def make_map():
-    """The network laid out in space (forces as in ForceAtlas2 with logarithmic pull, Jacomy et al. 2014; every pair pushes)."""
-    n = SRC['N']; a, b = np.array(SRC['a']), np.array(SRC['b']); ok = a != b; a, b = a[ok], b[ok]; deg = np.bincount(np.concatenate([a, b]), minlength=n); m = (deg + 1).astype(F); r = rng(3); g = cached('groups', make_groups); same = (g[a] == g[b]) & (g[a] > 0); a, b = np.concatenate([a, a[same], a[same], a[same]]), np.concatenate([b, b[same], b[same], b[same]])
-    # each community keeps together (drawn to its own middle), so that the map shows them as clouds of their own, hubs between them
-    w = np.where(a >= 0, 1, 1); cen = sphere_points(15, 2)[r.permutation(15)] * 45; X = (cen[g] * (g > 0)[:, None] + r.normal(size=(n, 3)) * np.where(g > 0, 14, 48)[:, None]).astype(F); V = np.zeros_like(X); steps = 120; one = np.eye(15, dtype=F)[g]; cnt = np.maximum(one.sum(0), 1)
-    for s in range(steps):
-        O = push(X, m, F(1.25)); pull(X, a, b, O); O -= X * (.30 * m)[:, None]; mid = (one.T @ X / cnt[:, None])[g]; O += (mid - X) * (np.where(g > 0, .72, 0) * m)[:, None]; O /= m[:, None]; V = V * .72 + O * .28; l = np.linalg.norm(V, axis=1, keepdims=True); cap = 6 * (1 - s / steps) + .25; X += (V * np.minimum(1, cap / np.maximum(l, 1e-6))).astype(F)
-    say('   laid out'); X -= np.median(X, 0); d = np.linalg.norm(X, axis=1); return (X / np.percentile(d, 96) * np.minimum(1, 1.12 / np.maximum(d / np.percentile(d, 96), 1e-6))[:, None]).astype(F)
+    """The network laid out in space: each community a cluster of its own, by its own links (forces as in ForceAtlas2 with logarithmic
+    pull, Jacomy et al. 2014; every pair pushes), the clusters round a hollow middle, those with many links between them side by side;
+    the links between them cross the middle (sets/net.js)."""
+    n = SRC['N']; a, b = np.array(SRC['a']), np.array(SRC['b']); ok = a != b; a, b = a[ok], b[ok]; r = rng(3); g = cached('groups', make_groups); cnt = np.bincount(g, minlength=15); X = np.zeros((n, 3), F)
+    rad = .315 * (cnt / cnt[1]) ** .36; W = np.zeros((15, 15)); np.add.at(W, (g[a], g[b]), 1); W = W + W.T; W = W / np.sqrt(np.outer(W.sum(0), W.sum(0))); np.fill_diagonal(W, 0); best = None
+    for t in range(60):                                                          # where the clusters sit: apart, friends near each other
+        c = norm(r.normal(size=(15, 3)))
+        for s in range(500):
+            d = c[:, None] - c[None]; l = np.linalg.norm(d, axis=2) + np.eye(15); need = (rad[:, None] + rad[None]) / .74 + .10; f = np.where(l < need, (need - l) / l * .5, 0) - W * .10 * (1 - s / 500); np.fill_diagonal(f, 0); f[0] = 0; f[:, 0] = 0; c = norm(c + (d * f[:, :, None]).sum(1))
+        l = np.linalg.norm(c[:, None] - c[None], axis=2)[1:, 1:]; E = (W[1:, 1:] * l).sum() + 40 * (np.maximum(0, (need[1:, 1:] - .06 - l)) * (1 - np.eye(14))).sum()
+        if best is None or E < best[0]: best = (E, c)
+    c = best[1]; say(f'   clusters at {best[0]:.2f}')
+    for k in range(1, 15):
+        q = np.where(g == k)[0]; to = np.full(n, -1); to[q] = np.arange(len(q)); e = (g[a] == k) & (g[b] == k); x, y = to[a[e]], to[b[e]]; m = (np.bincount(np.concatenate([x, y]), minlength=len(q)) + 1).astype(F); Y = (r.normal(size=(len(q), 3)) * 14).astype(F); V = np.zeros_like(Y); steps = 160
+        for s in range(steps):
+            O = push(Y, m, F(1.1)); pull(Y, x, y, O); O -= Y * (.55 * m)[:, None]; O /= m[:, None]; V = V * .72 + O * .28; l = np.linalg.norm(V, axis=1, keepdims=True); cap = 5 * (1 - s / steps) + .2; Y += (V * np.minimum(1, cap / np.maximum(l, 1e-6))).astype(F)
+        Y -= np.median(Y, 0); d = np.linalg.norm(Y, axis=1); u = Y / np.maximum(d, 1e-6)[:, None]; o = np.argsort(np.argsort(d / (m + 6) ** .10)) / len(q); d = .10 + .95 * o ** .62 + .50 * np.maximum(0, o - .80) / .20 * r.random(len(q)) ** 2.2   # (dense in the middle, where those with the most links are, loose at the rim)
+        nz = Noise(k + 60); d = d * (1 + .34 * nz(u * 1.5) + .12 * nz(u * 4 + 7)); Y = u * d[:, None] * rad[k] * 1.02; t = -(Y @ c[k]) / rad[k]; s = np.clip(t, 0, 2); Y = Y + (Y @ c[k])[:, None] * c[k] * np.where(t > 0, .85, -.12)[:, None]; side = Y - (Y @ c[k])[:, None] * c[k]; Y = Y - side * (1 - 1 / (1 + .75 * s ** 1.5))[:, None]; X[q] = Y + c[k] * (.80 + .05 * np.sin(k * 5.3))   # (drawn out towards the middle, where its links leave)
+    z = np.where(g == 0)[0]; A = np.zeros((n, 3)); w = np.zeros(n)                                 # those of no big community: between the ones they know
+    for x, y in ((a, b), (b, a)): np.add.at(A, x, X[y] * (g[y] > 0)[:, None]); np.add.at(w, x, g[y] > 0)
+    m = A[z] / np.maximum(w[z], 1)[:, None]; u = norm(r.normal(size=(len(z), 3)) + m * 3.0); X[z] = np.where((w[z] > 0)[:, None], m * .45 + u * (.36 + .55 * r.random((len(z), 1)) ** .8), u * (.92 + .22 * r.random((len(z), 1))))
+    return X.astype(F)
 
 def blue(X, w, n, r, loose=.62):
     """n of the points, as evenly apart as they can be, those of a larger weight sooner."""
@@ -133,5 +148,5 @@ def make_links():
     return np.array(out)
 
 if __name__ == '__main__':
-    X = cached('map', make_map); home, wall, way, grey = cached('home', make_home); K = cached('links', make_links); r = rng(5); ok = np.where(np.array(SRC['a']) != np.array(SRC['b']))[0]; g = cached('groups', make_groups); ga, gb = g[np.array(SRC['a'])[ok]], g[np.array(SRC['b'])[ok]]; e = ok[np.argsort(r.exponential(size=len(ok)) / np.where((ga == gb) & (ga > 0), 1.0, .22))[:15000]]; q = lambda a: np.clip(np.round(a / 1.75 * 32767), -32767, 32767).astype(np.int16)
+    X = cached('map', make_map); home, wall, way, grey = cached('home', make_home); K = cached('links', make_links); r = rng(5); ok = np.where(np.array(SRC['a']) != np.array(SRC['b']))[0]; g = cached('groups', make_groups); ga, gb = g[np.array(SRC['a'])[ok]], g[np.array(SRC['b'])[ok]]; e = ok[np.argsort(r.exponential(size=len(ok)) / np.where((ga == 0) | (gb == 0), .10, np.where(ga == gb, 1.0, .72)))[:7200]]; q = lambda a: np.clip(np.round(a / 1.75 * 32767), -32767, 32767).astype(np.int16)
     pack(os.path.join(HERE, '..', '..', 'data', 'net.bin'), {}, {'by': 1.75}, {'map': q(X), 'home': q(home), 'wall': q(wall), 'way': np.round(way * 127).astype(np.int8), 'grey': q(grey), 'group': cached('groups', make_groups).astype(np.uint8), 'ends': K[:, :2].astype(np.uint16).copy(), 'verdict': K[:, 2].astype(np.uint8), 'lines': r.permutation(e).astype(np.uint32)})
