@@ -3183,11 +3183,12 @@ w.t = vec3(e * cos(a), sin(a)).xzy; w.n = vec3(-e * sin(a), cos(a)).xzy; return 
 }
 highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * (u * w.foot + 3.0 * v * (w.foot + vec3(0.0, 0.55 * (w.rim.y - w.foot.y), 0.0))) + v * v * (3.0 * u * (w.rim - w.t * (0.45 * distance(w.rim, w.foot))) + v * w.rim); }
 `,
+ steady(a,b,x){const q=.22,t=Math.min(1,Math.max(0,(x-a)/(b-a))),f=u=>(u<q?u*u/(2*q):u-q/2)/(1-q);return t>1-q?1-f(1-t):f(t);},
  ease(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},
  T:[[-4.25,0],[-4.32,.15],[-4.4,.32],[-4.5,.48],[-4.6,.6],[-4.7,.7],[-4.8,.80],[-4.9,.895],[-5.0,.985],[-5.1,1.14],[-5.2,1.42],[-5.3,1.8]],
  TS:[[-4.2,0],[-4.28,.16],[-4.36,.38],[-4.45,.64],[-4.55,.83],[-4.65,.90],[-4.8,.93],[-5.0,.94]],
  to:()=>(DIVE.xr?-5.95:-5.24),
- wide(Z){const e=this.ease;return DIVE.xr?1+.9*e(-3.95,-4.62,Z)*(1-e(-5.2,-5.95,Z)):1+.5*e(-4.57,-5.02,Z);},
+ wide(Z){const e=this.ease;return DIVE.xr?1+.9*e(-4.06,-4.62,Z)*(1-e(-5.2,-5.95,Z)):1+.5*e(-4.57,-5.02,Z);},
  down(Z){return Math.max(0,2e5*Math.pow(10,Z)-2.27)*this.ease(-4.15,-4.75,Z);},
  open(Z,T=DIVE.xr?this.TS:this.T){
  const n=T.length-1;if(Z>=T[0][0])return 0;if(Z<=T[n][0])return T[n][1];let i=0;while(Z<T[i+1][0])i++;
@@ -3195,8 +3196,9 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
  return y*y*(1+2*x)*T[i][1]+x*x*(1+2*y)*T[i+1][1]+x*y*w*(y*at(i)-x*at(i+1));
  },
  bowl(Z,out){
- const e=this.ease,hv=Math.pow(10,Z)*4e4,H=2.0;
- out.size=Z>-5.2?1:Math.pow(10,-.72*(-5.2-Z)*e(-5.2,-5.4,Z));out.far=H*e(-4.33,-5.06,Z);out.near=-.26*e(-4.36,-4.62,Z)*(1-e(-4.86,-5.06,Z))+H*e(-4.88,-5.24,Z);out.over=e(-4.82,-5.24,Z);
+ const e=this.ease,w=this.steady,hv=Math.pow(10,Z)*4e4,H=2.0;
+ out.size=Z>-5.2?1:Math.pow(10,-.72*(-5.2-Z)*e(-5.2,-5.4,Z));out.far=H*w(-4.28,-4.94,Z);out.near=-.2*e(-4.36,-4.62,Z)*(1-e(-4.9,-5.2,Z))+H*w(-5.06,-5.52,Z);out.over=w(-5.08,-5.56,Z);
+ if(DIVE.ar){const k=(H+1.2)*e(-5.6,-5.94,Z);out.far-=k;out.near-=k;out.over*=1-e(-5.5,-5.76,Z);}
  const up=Math.max(.3,(H+.15)-1.944*hv/out.size);out.mid=3.333*hv/out.size+.30*up;out.r=.52*up;return out;
  },
 };
@@ -3207,13 +3209,16 @@ if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);
 vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; float er = step(0.5, vKind.x) * step(vKind.x, 1.5), c = max(uCalm.w, 0.85 * smoothstep(3.4, 5.4, length(V) * uFold.z)) * er;
 vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
 float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
-{ highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), uSpread); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
+{ highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), uSpread) * (1.0 - 0.10 * uBowl.w * smoothstep(0.55, 1.0, o)); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
 highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
 p.y += (g - 1.0) * (p.y - up1 - 0.16 + uBowl.w * up1);
 if (uWin.x < 1.75) {
-a -= uMid.xy; l = length(a) + 1e-5; highp float lift = cwLift(a / l), in1 = cwRim(a / l) - l - 0.10 * uBowl.w + 1.5 * max(lift - 0.12, 0.0), up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - up * uUpto;
+
+highp vec2 d1 = a / l; highp float lift = cwLift(d1), o1 = cwOut(d1), fo = 0.85 * o1 * uWide, ri = mix((dot(uMid.xy, d1) + min(cwRim(d1) - 0.03, 0.85 * o1 - 0.10)) * uWide, dot(uOver.xy - vec2(NUCX, NUCZ) * uWide, d1) + 0.97 * uOver.z, uBowl.z),
+f1 = clamp((fo - l * g / uOver.w) / max(fo - ri, 0.05), 0.0, 1.0), cap = mix(-0.9 - 0.3 * smoothstep(0.05, 0.6, lift), uMid.z + lift - 0.16, f1 * (2.0 - f1)) * uOver.w - uRide, q1 = (g - 1.0 + uUpto) * up1 + 0.26 - cap;
+a -= uMid.xy; l = length(a) + 1e-5; highp float in1 = cwRim(a / l) - l - 0.10 * uBowl.w + 0.9 * max(lift, 0.0), up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - mix(up, 1.0, uBowl.w) * uUpto;
 float hs = fract(sin(dot(floor(mc * 300.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-p.y -= low * up1 + (1.0 - up) * ((DROP1 * smoothstep(0.34, 0.66, r) + DROP2 * smoothstep(0.66, 1.0, o)) * (1.0 + 2.2 * uBowl.w * (uWide - 1.0) * (1.0 - smoothstep(0.0, 0.5, lift))) + max(-lift, 0.0)) + one * hs * BUMP * smoothstep(0.42, 0.6, r) * low; n = normalize(vec3(n.xz + b * b * b * k * (low * w * n.y * e * (e + 2.0 * RSOFT) / ((e + RSOFT) * (e + RSOFT) * r * r * r)), n.y).xzy);
+p.y -= low * up1 + mix((1.0 - up) * (DROP1 * smoothstep(0.34, 0.66, r) + DROP2 * smoothstep(0.66, 1.0, o)), 0.5 * (q1 + sqrt(q1 * q1 + 0.02)) * smoothstep(0.36, 0.72, r), uBowl.w) + one * hs * BUMP * smoothstep(0.42, 0.6, r) * low; n = normalize(vec3(n.xz + b * b * b * k * (low * w * n.y * e * (e + 2.0 * RSOFT) / ((e + RSOFT) * (e + RSOFT) * r * r * r)), n.y).xzy);
 float lit = smoothstep(-0.10, 0.20, in1 + SHADE * dot(uKey.xz, a / l)); vCol.rgb *= mix(vec3(0.46, 0.62, 0.72), vec3(1.0), lit); vBake.xy *= 0.55 + 0.45 * lit;
 }
 p.xz += mc * (g - 1.0); mc *= g; }
@@ -3236,9 +3241,9 @@ const HOOD_MOVE=CELL_WIN.glsl+`
 uniform highp vec2 uHood;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 highp float az = 6.2831853 * vUv.x, v = vUv.y, k; highp vec2 d = vec2(cos(az), sin(az)); k = vKind.x < 0.5 ? 1.0 : uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float o = min(0.87 * cwOut(d), cwRim(d) - 0.09);
-CwR w = cwWall(d, o, o, uMid.z); float up = smoothstep(0.10, 0.75, cwLift(d)); w.rim -= w.n * mix(0.30, 0.15, up) + w.t * 0.15; if (vKind.x > 0.5) k *= up;
+CwR w = cwWall(d, o - 0.11, o, uMid.z); float up = smoothstep(0.10, 0.75, cwLift(d)); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; if (vKind.x > 0.5) k *= up;
 highp vec3 c = cwOn(w, v), b = normalize(cwOn(w, v + 0.02) - cwOn(w, v - 0.02)), a = vec3(-d.y, 0.0, d.x), i = cross(a, b);
-p = (c + (a * p.x + b * p.y + i * p.z) * k) * uOver.w; n = a * n.x + b * n.y + i * n.z; vCol.rgb *= uHood.y;
+p = (c + (a * p.x + b * p.y + i * p.z) * k) * uOver.w; n = a * n.x + b * n.y + i * n.z;
 }`;
 const HOOD_BODY='void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + 0.24 * (d3G.z - 0.5); }';
 const SKIN_MOVE=CELL_WIN.glsl+`
@@ -3265,7 +3270,7 @@ if (vKind.x < 0.5) vCol.rgb = mix(vCol.rgb * vec3(0.93, 0.92, 0.98), LIPC, max(0
 float h = 0.12 + 0.88 * uNew.x; highp float base = PLANEC + uUp - uNew.y - uWin.z; n = normalize(vec3(n.x * h, n.y, n.z * h)); h *= uWide;
 highp float yr = base + cwDome(R + 0.42 * T, ro, c, R) * h; CwR w = cwWall(d, ro, R, mix(yr, uMid.z, uBowl.w));
 if (vKind.x > 1.5 && (vKind.x < 2.5 || uBowl.w > 0.5)) {
-highp float a = r - R, b = base + y * h - yr; if (uBowl.w > 0.5) { if (vKind.x > 2.5) { a = 2.4 * T; b = -1.85 * T * h; } a = min(a, 0.5 * T) + 0.3 * max(a - 0.5 * T, 0.0); }
+highp float a = r - R, b = base + y * h - yr; if (uBowl.w > 0.5) { if (vKind.x > 2.5) { a = 2.4 * T; b = -max(1.85 * T * h, 0.24 * uWin.y); } a = min(a, 0.5 * T) + 0.3 * max(a - 0.5 * T, 0.0); }
 p = w.rim - w.t * (a * uWide) + w.n * b; { float k1 = dot(n.xz, l); n = normalize(vec3(l - d, 0.0).xzy * k1 - w.t * k1 + w.n * n.y); }
 } else {
 p = vec3((vec2(NUCX, NUCZ) + d * r) * uWide, base + y * h).xzy;
@@ -3287,7 +3292,7 @@ SETS.cell=function(K){
  const add=p=>{set.group.add(p.g);p.g.traverse(o=>{if(o.isMesh){o.renderOrder=p.order||0;set.prime.push(o.geometry);}});parts.push(p);return p;};
  function*build(){
  const skin=n=>l=>keep(D3.mat('dry',{geo:FORMS.geo(n,l),grain:true,move:ROOM_NUM(C),body:ROOM_BODY,leave:true,uniforms:{uGone,uRide,uUpto,uSpread,uWin:uWinR,uBowl,uOver,uMid,uWide,uFold,uDome,uRibo,uCalm,uSweep:{value:new THREE.Vector3()},uGrainK:{value:18},uGrainA:{value:.4}}})),room=FORMS.figure('cell.room',yield*diveMats('cell.room',skin('cell.room'))),near=FORMS.figure('cell.near',yield*diveMats('cell.near',skin('cell.near')));
- const fine=FORMS.stats('cell.room').px[0],SW=.034,WIDE=.17,LONG=.435,far1=G=>{const a=G.userData.leave||[],o=new Float32Array(a.length);for(let i=0;i<o.length;i++)o[i]=Math.min(1.7,reach(Math.min(-5.1901,a[i]))*Math.pow(10,a[i]-L));return o;};
+ const fine=FORMS.stats('cell.room').px[0],SW=.05,WIDE=.17,LONG=.435,far1=G=>{const a=G.userData.leave||[],o=new Float32Array(a.length);for(let i=0;i<o.length;i++)o[i]=Math.min(1.7,reach(Math.min(-5.1901,a[i]))*Math.pow(10,a[i]-L));return o;};
  const both=room.children,[m0,m1]=both,r0=far1(m0.geometry),r1=far1(m1.geometry),many=(a,r)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<r)lo=m+1;else hi=m;}return 96*lo;};
  add({name:'cell.room',g:room,get size(){return DIVE.xr?25:33;},share:Z=>Math.min(.95,.30*Math.pow(10,2*(-4.45-Z))),over:1.35,order:1,at:(Z,w)=>{
  room.at(Z,uWin.value.x<=0||Z<=NEAR?0:w>=fine?1e5:300);const q=Math.log10(w/fine)/SW,on=D3.melt&&m0.visible&&q<1;for(const m of both){m.material.uniforms.uSweep.value.set(0,0,0);if(!on&&!m.visible){m.geometry.setDrawRange(0,m.geometry.index.count);if(D3.melt)D3.melt(m.material,Infinity,-Infinity,1);}}if(!on)return;
@@ -3308,11 +3313,11 @@ SETS.cell=function(K){
  update(S,t){
  const Z=S.dz,s=Math.pow(10,L-Z)*UM;
  uGone.value=Math.max(reach(Z),DIVE.xr&&Z<-5.19?12*(1-sm(-5.6,-5.9,Z)):0);uRide.value=Math.max(0,u.uLid.value/s-PLANE)*UM;uUp.value=(Math.max(0,u.uPlane.value/s-PLANE)-CELL_WIN.down(Z))*UM;
- const h=CELL_WIN.open(Z),xr=DIVE.xr,W=uWide.value=CELL_WIN.wide(Z),sink=xr?0:6*UM*sm(-4.99,-5.24,Z);uWin.value.set(h,Math.min(1,3.2*h),sink,sm(-3.6,-4.2,Z));uWinR.value.copy(uWin.value);if(xr)uWinR.value.x+=sm(-5.0,-5.36,Z);
+ const h=CELL_WIN.open(Z),xr=DIVE.xr,W=uWide.value=CELL_WIN.wide(Z),sink=xr?0:6*UM*sm(-4.99,-5.24,Z);uWin.value.set(h,Math.min(1,3.2*h),sink,sm(-3.6,-4.2,Z));uWinR.value.copy(uWin.value);if(xr)uWinR.value.x+=sm(-5.1,-5.6,Z);if(DIVE.ar)uWin.value.z=1.4*sm(-5.64,-5.92,Z);
  uSpread.value=1.0466*Math.log(W);uUpto.value=xr?sm(-4.4,-4.9,Z):sm(-4.92,-5.24,Z);
- {const a=.45*CELL_WIN.ease(-3.75,-4.22,Z),b=.85-1.07*h,k=Math.max(0,.5*(a+b-Math.hypot(a-b,.1)));uMid.value.set(xr?0:-k,xr?k:0,PLANE*UM+uUp.value+.07*W);}if(xr){const b=CELL_WIN.bowl(Z,BOWL);uBowl.value.set(b.far,b.near,b.over,1);uOver.value.set(0,b.mid,b.r,b.size);uHood.value.set(1.6,1);uShare.value=DIVE.ar?0:sm(-5.55,-5.93,Z);}else{uBowl.value.set(0,0,0,0);uOver.value.set(0,0,1,1);}
- {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar((1+.12*sm(-3.4,-4.0,Z))*(1-(xr?0:.62*sm(-4.955,-5.05,Z))));}
- uDome.value.w=Z<-4.7?1:.045*sm(-4.395,-4.44,Z);uCalm.value.w=.7*(1-(DIVE.xr?sm(-4.25,-4.85,Z):sm(-4.5,-4.95,Z)));uRibo.value.x=1.05*sm(-4.7,-5.0,Z);
+ {const a=.45*CELL_WIN.ease(-3.75,-4.22,Z),b=.85-1.07*h,k=Math.max(0,.5*(a+b-Math.hypot(a-b,.1)));uMid.value.set(xr?0:-k,xr?k:0,PLANE*UM+uUp.value+.07*W);}if(xr){const b=CELL_WIN.bowl(Z,BOWL);uBowl.value.set(b.far,b.near,b.over,1);uOver.value.set(0,b.mid,b.r,b.size);{const k=DIVE.ar?sm(-5.5,-5.74,Z):0;uHood.value.set(1.6*(1-k),.30-.18*k);}uShare.value=DIVE.ar?0:sm(-5.55,-5.93,Z);}else{uBowl.value.set(0,0,0,0);uOver.value.set(0,0,1,1);}
+ {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar((1+.12*sm(-3.4,-4.0,Z))*(1-(xr? .42*sm(-4.82,-4.97,Z):.62*sm(-4.955,-5.05,Z))));}
+ uDome.value.w=Z<-4.7?1:.045*sm(-4.395,-4.44,Z);uCalm.value.w=.7*(1-(DIVE.xr?sm(-4.25,-4.85,Z):sm(-4.5,-4.95,Z)));uRibo.value.x=.85*sm(-4.7,-5.0,Z);
  uFold.value.set(s/UM/uGone.value,(DIVE.ar? .42:.2)*uGone.value*UM/s*sm(-5.19,-5.5,Z),Math.min(1,Math.pow(10,Z+4.7)));if(Z>-5.19)uFold.value.x=uFold.value.y=0;else uFold.value.x*=1-.35*(1-sm(-5.19,-5.45,Z));
  uFine.value=sm(-4.25,-4.65,Z);
  for(const p of parts)p.at(Z,D3.px(HERE,p.size*s));

@@ -10,7 +10,7 @@ import * as P from './cell-place.mjs';
 import { far } from './cell-far.mjs';
 import { shell } from './cell-window.mjs';
 
-const UM = 1 / 12.5, NEAR = 2.25;   // (NEAR: um from the focus; sets/cell.js changes over where P.reach has come closer)
+const UM = 1 / 12.5, NEAR = 2.5;   // (NEAR: um from the focus; sets/cell.js changes over where P.reach has come closer)
 const go = (F, m) => { const q = F.scaled(m, UM); q.pig = Float32Array.from({ length: F.count(q) }, (_, i) => i); const c = F.clusters(q, p => P.goneAt(p.map(v => v / UM))); return L.inRows(F, c); };
 let fine = null; const room = F => (fine = fine || L.room(F));
 
@@ -25,7 +25,7 @@ export default {
       build(F) { return { mesh: [go(F, room(F)), go(F, L.fromAfar(F, room(F), 41500))], morph: false }; },
     },
     'cell.near': {
-      mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -6.2 }, closed: undefined, levels: [{ tris: 4000, px: 8 }],
+      mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -6.2 }, closed: undefined, levels: [{ tris: 5000, px: 8 }],
       seen: ['the sheets that lie against the nucleus'],
       build(F) { const m = F.clone(room(F)), at = i => Math.hypot(m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]), keep = []; for (let f = 0; f < m.idx.length; f += 3) { const t = [0, 1, 2].map(k => m.idx[f + k]); if (t.some(i => at(i) < NEAR)) keep.push(...t); } return { mesh: [go(F, L.pick(F, m, keep))], morph: false }; },
     },
