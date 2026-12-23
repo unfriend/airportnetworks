@@ -14,7 +14,7 @@ const DNA_BARE = [[-38, -12.6, 0], [17, -2.5, 0]];
 const _dsm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // How far off the focus (units) a bead has gone over into what lies behind it: 9.5 while the crowd is about you, 8 while the clumps stand close behind it, further at the end, where few are left.
 // The clumps behind them (dnaClumps) reach DNA_DEEP times as far
-const DNA_DEEP = 2.3, dnaOut = Z => 9.5 * Math.pow(.84, _dsm(-7.1, -7.35, Z)) * Math.pow(1.4, _dsm(-7.4, -7.65, Z)) * Math.pow(3.1, _dsm(-7.65, -8.4, Z));
+const DNA_DEEP = 2.3, dnaOut = Z => 9.5 * Math.pow(.8, _dsm(-7.1, -7.35, Z)) * Math.pow(1.45, _dsm(-7.4, -7.65, Z)) * Math.pow(2.1, _dsm(-7.65, -8.4, Z));
 // how fast the far ones sink into the blue behind them, a unit: thick air while they are a crowd, clear when only a few stand about
 const dnaThick = Z => .23 * Math.pow(.42, _dsm(-6.75, -7.45, Z)) * Math.pow(.3, _dsm(-7.45, -8.35, Z));
 // uNm: nanometres to a view unit. uAir: how fast the far ones sink into the blue behind them (a unit), from how far off (units from
@@ -23,13 +23,19 @@ const dnaThick = Z => .23 * Math.pow(.42, _dsm(-6.75, -7.45, Z)) * Math.pow(.3, 
 // uSpelt: how far the letters have come out in their own colours. uHue: the nucleus paints this stretch of thread lilac (its strands, sets/nucleus.js); where the beads come out of it they have that colour still
 const DNA_LOOK = { uNm: { value: 1 }, uAir: { value: new THREE.Vector4(.09, 1.5, 9.5, 0) }, uHue: { value: new THREE.Vector3(1, 1, 1) }, uSpelt: { value: 0 }, uDusk: { value: new THREE.Vector3() }, uUnder: { value: new THREE.Vector3() } };
 // what a far thing's own colour goes over into (depth is told by colour, not by darkness: dusty mauve within the nucleus, blue violet further in), and the soft light from below that keeps a shaded side a colour: in the dusk, and in your room
-const DNA_DUSK = ['#8b7d9d', '#645f96', '#aaa1be'], DNA_UNDER = [[.13, .10, .21], [.28, .235, .31]];
-const DNA_LILAC = '#c0b0d4', dnaHue = Z => { const k = _dsm(-6.72, -6.2, Z), a = D3.lin(DNA_LILAC), b = D3.lin(DNA_CREAM); return a.map((v, i) => 1 + (v / b[i] - 1) * k); };
-const _dc = h => D3.lin(h).map(v => v.toFixed(4)).join(', '), DNA_CREAM = '#e6d2a6';   // (as in dna-carve.mjs)
+const DNA_DUSK = ['#8b7d9d', '#645f96', '#a99fbb', '#aaa1be'].map(D3.lin), DNA_UNDER = [[.13, .10, .21], [.28, .235, .31]];
+const DNA_CREAM = '#e6d2a6', DNA_LILAC = D3.lin('#c0b0d4').map((v, i) => v / D3.lin(DNA_CREAM)[i] - 1);   // (cream as in dna-carve.mjs; lilac as a share of it)
+const _dc = h => D3.lin(h).map(v => v.toFixed(4)).join(', ');
+// the thread's colours at Z, in your room or not (once a frame, nothing made)
+const dnaHues = (Z, ar) => {
+  const h = _dsm(-6.72, -6.2, Z), k = _dsm(-6.75, -7.35, Z), a = DNA_DUSK[2 * ar], b = DNA_DUSK[1 + 2 * ar], u = DNA_UNDER[ar], L = DNA_LILAC;
+  DNA_LOOK.uHue.value.set(1 + L[0] * h, 1 + L[1] * h, 1 + L[2] * h); DNA_LOOK.uUnder.value.set(u[0], u[1], u[2]);
+  DNA_LOOK.uDusk.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+};
 // What is told once a corner, so that a pixel pays little: vAir: x how much of a thing has gone over into the colour behind it, y how far
 // it has fallen apart, z how much of the grain it takes. Colours are the model's own (dna-carve.mjs: CREAM, TAN; dna-bead.mjs: HISTONE)
 const DNA_HEAD = `#define DNA_UNREAD vec3(0.33, 0.27, 0.19)
-uniform float uNm, uSpelt; uniform vec4 uAir; uniform vec3 uHue; varying vec3 vAir;
+uniform float uNm, uSpelt; uniform vec4 uAir; uniform vec3 uHue, uDusk, uUnder; varying vec3 vAir, vDusk, vGlow; varying vec4 vWear;
 #ifndef DNA_FAROUT
 #define DNA_FAROUT 1.0
 #endif
@@ -54,16 +60,23 @@ float dnaPull(inout vec3 P) {
 }
 // the gene's way past the reader, s letters on from it: down behind everything, into the dusk
 float dnaDown(float s) { return 0.85 * smoothstep(8.0, 64.0, s); }
+// (and once the beads it goes on to have gone, it thins out to nothing before them: no end in the air)
+float dnaSpent(float s) { float k = smoothstep(7.55, 7.85, -uZ); return k * smoothstep(20.0, 62.0, s); }
+// what a pixel would else work out for itself: a part z of the dusk in its colour, the soft light from below in that colour, how much
+// relief is left, how much key light the side it stands on gets (n: which way it looks; w: how that changes across a band)
+void dnaTone(vec3 n, float z) {
+  vDusk = uDusk * z; vCol.rgb *= 1.0 - z; vGlow = (vCol.rgb + vDusk) * uUnder; vWear = vec4(2.0 - 1.5 * z, clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0), 0.0, 0.6 * z); vAir.y = 1.0 - vAir.y;
+}
 // the edge: a little deeper in the thing's own colour, more so before your room. n: which way it looks, model's frame
 void dnaEdge(vec3 P, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - dnaAt(P))), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
 `;
 // (this air stands in place of the look's own, which shuts at 14 units)
-const DNA_FILL = `uniform vec3 uDusk, uUnder; void dnaFill(inout Surf s) { s.glow = s.alb * uUnder * ((0.55 - 0.45 * s.N.y) * s.ao); }\n`;
+const DNA_FILL = 'varying vec3 vAir, vDusk, vGlow; varying vec4 vWear; void dnaFill(inout Surf s) { s.glow = vGlow * ((0.55 - 0.45 * s.N.y) * s.ao); }\n';
 const DNA_GO = 'dnaFill(s); d3Hz.x = vAir.x;', DNA_GONE = `d3Hz = vec2(vAir.x, 1.0);
 #ifdef D3_SOFT
-  d3Cov *= 1.0 - vAir.y;
+  d3Cov *= vAir.y;
 #else
-  if (b.z < vAir.y) discard;
+  if (b.z < 1.0 - vAir.y) discard;
 #endif
 `;   // (D3_SOFT: a base that takes an edge as a share of the pixel, d3Cov; soft: true asks for it)
 // On a page the view has turned by 111 to 126 degrees when the DNA comes: the bare stretch would lie end on. So on a page the whole
@@ -88,7 +101,7 @@ const DNA_WHERE = { 1: [0, 0, 0], 2: PL.dna.reader.at, 4: [-36, -5, -20], 5: [-4
 // come. A run may start DNA_LOST triangles' worth further on each time (the same arrays read from another place, so nothing is sent
 // again), and a new chapter opens when three times as much has gone
 const DNA_LOST = 1000;
-function* dnaRun(name, src, items, at, mat, order) {
+function* dnaRuns(name, src, items, at, mat, order) {
   const n = items.length; if (!n) return null; const tris = src.userData.tris, step = Math.max(1, Math.round(DNA_LOST / tris)), cuts = [Infinity], C = [];
   { let c = 0; for (const e of items.map(q => q[2]).filter(z => z > -8.45).sort((p, q) => q - p)) if (++c > 3 * step) { cuts.push(e); c = 0; } cuts.push(-Infinity); }
   for (let c = 0; c + 1 < cuts.length; c++) {
@@ -109,6 +122,8 @@ function* dnaRun(name, src, items, at, mat, order) {
     for (let k = a; k < b && !on; k++) { const f = I[k][1], t = I[k][2]; on = f >= Z && t < z && (f < z || t >= Z); } dnaMelting(q.material, on);
   } };
 }
+// (as the nucleus calls it: in slices, or at once on the older base)
+const dnaRun = DNA_OLD ? (...a) => { const g = dnaRuns(...a); let r; do r = g.next(); while (!r.done); return r.value; } : dnaRuns;
 const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visible) { draws++; tris += l.q.geometry.instanceCount * l.tris; } return { draws, tris }; };
 const dnaPart = (L, more) => ({ meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L), ...more });
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
@@ -119,7 +134,7 @@ function* dnaCrowd(name, o) {
   for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: dnaTill(p, o.r) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
-    yield; const r = yield* dnaRun(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l)); if (r) L.push(r);
+    yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l)); if (r) L.push(r);
   }
   return dnaPart(L, { of: c.of, P });
 }
@@ -133,7 +148,7 @@ function dnaSet(K, key, o) {
       P = []; for (const make of o.parts(set, nm)) { const p = yield* dnaOf(make()); P.push(p); for (const m of p.meshes) { m.scale.setScalar(nm); set.group.add(m); set.mats.push(m.material); } set.prime.push(...p.geos); yield; }
     },
     update(S) {
-      const Z = S.dz; DNA_LOOK.uNm.value = dnaUnit(Z); DNA_LOOK.uHue.value.set(...dnaHue(Z)); { const ar = D3.u.uMed.value.w > .5 ? 1 : 0; { const k = _dsm(-6.75, -7.35, Z), a = D3.lin(DNA_DUSK[ar ? 2 : 0]), b = D3.lin(DNA_DUSK[1 + ar]); DNA_LOOK.uDusk.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); } DNA_LOOK.uUnder.value.set(...DNA_UNDER[ar]); } DNA_LOOK.uSpelt.value = _dsm(-7.22, -7.5, Z); DNA_LOOK.uAir.value.set(dnaThick(Z), 1.5, dnaOut(Z), .5 * _dsm(-7.72, -8.25, Z));
+      const Z = S.dz; DNA_LOOK.uNm.value = dnaUnit(Z); dnaHues(Z, D3.u.uMed.value.w > .5 ? 1 : 0); DNA_LOOK.uSpelt.value = _dsm(-7.22, -7.5, Z); DNA_LOOK.uAir.value.set(dnaThick(Z), 1.5, dnaOut(Z), .5 * _dsm(-7.72, -8.25, Z));
       set.group.quaternion.set(...DIVE.Q[key]); if (!DIVE.xr) set.group.quaternion.premultiply(_dnaQ.setFromAxisAngle(_dnaUp, dnaYaw() * Math.PI / 180));
       for (const p of P) p.at(Z);
     },
@@ -153,21 +168,21 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 P = at.xyz + d3Turn(q, p), N = d3Turn(q, n);
 #ifdef DNA_SKIN
   float make = floor(4.5 - 4.0 * iTint.a); vCol.rgb = iTint.rgb * iTint.rgb; vTa = dnaWay(d3Turn(q, d3Tan(n, aBake.w))); vTb = cross(dnaWay(N), vTa);
-  vUv.y = (make + (mod(make, 2.0) > 0.5 ? 1.0 - vUv.y : vUv.y)) * 0.25; dnaAir(P);
+  vUv.y = (make + (mod(make, 2.0) > 0.5 ? 1.0 - vUv.y : vUv.y)) * 0.25; dnaAir(P); dnaTone(dnaWay(N), vAir.z); vGlow = uUnder; vWear.w += 0.35;
 #else
   if (vKind.x < 2.5) vCol.rgb /= iTint.rgb * iTint.rgb;
   if (abs(vKind.x - 2.0) < 0.5) vCol.rgb = mix(DNA_UNREAD, vCol.rgb, uSpelt);
-  dnaEdge(P, N); dnaAir(P); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vBake.y *= 0.4 + 0.6 * vBake.x;
+  dnaEdge(P, N); dnaAir(P); dnaTone(vec3(0.0), 0.0); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vBake.y *= 0.4 + 0.6 * vBake.x;
 #endif
   p *= dnaPull(at.xyz);
 }`;
 // (a picture put on: e its slopes; what is lost of a unit's length is under a hundredth)
 // (a far one's relief is softer and its colour the dusk's; what lies on the side turned from the light gets none of it on its ridges either)
-const DNA_WORN = 'vec2 e = (b.xy * 2.0 - 1.0) * (1.0 - 0.75 * vAir.z); s.sun = (0.4 + 0.6 * b.z) * clamp(1.0 + 2.2 * dot(s.N, uKey), 0.1, 1.0); s.N = vTa * e.x + vTb * e.y + s.N * (1.0 - 0.6 * dot(e, e)); s.alb = mix(s.alb * a, uDusk, vAir.z); s.ao = 0.35 + 0.9 * b.z + 0.6 * vAir.z; dnaFill(s);';
-const DNA_SKIN = `uniform sampler2D uSkin, uSkinN; varying vec3 vTa, vTb, vAir; ${DNA_FILL}
+const DNA_WORN = 'vec2 e = (b.xy - 0.5) * vWear.x; s.sun = (0.4 + 0.6 * b.z) * vWear.y; s.N = vTa * e.x + vTb * e.y + s.N * (1.0 - 0.6 * dot(e, e)); s.alb = s.alb * a + vDusk; s.ao = vWear.w + 0.9 * b.z; dnaFill(s); s.glow *= s.alb;';
+const DNA_SKIN = `uniform sampler2D uSkin, uSkinN; varying vec3 vTa, vTb; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec3 a = texture2D(uSkin, vUv).rgb, b = texture2D(uSkinN, vUv).rgb; ${DNA_WORN} ${DNA_GONE} }`;
 // (a protein near by: its residues as a fine knobbly grain, 0.6 nm each, darker between them)
-const DNA_PLAIN = `varying vec3 vAir; ${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vAir.z * (0.6 * d3G.z - 0.34); s.ao += 0.2; ${DNA_GO} }`;
+const DNA_PLAIN = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vAir.z * (0.6 * d3G.z - 0.34); s.ao += 0.2; ${DNA_GO} }`;
 const dnaKnobbly = () => ({ grain: true, uniforms: { ...DNA_LOOK, uGrainK: { value: .125 }, uGrainA: { value: .95 } } });
 const dnaTex = (name, s, t) => { const x = FORMS.tex(name); x.wrapS = s ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; x.wrapT = t ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; return { value: x }; };   // (set before it first goes to the card)
 const dnaMat = (geo, family, move, body, uniforms, defines, more) => { const m = D3.mat(family, { geo, crowd: geo.attributes.iPos !== undefined, move, body, uniforms: { ...DNA_LOOK, ...uniforms }, ...more }); for (const k of defines || []) m.defines[k] = 1; return m; };
@@ -202,21 +217,28 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float on = 1.0 - step(0.3 * length(G), abs(dot(e2, G))), way = on * dot(s, G) < 0.0 ? -1.0 : 1.0, w = on * smoothstep(0.45, 0.9, abs(dot(V, T))) * clamp(48.0 * length(K) / (iC.w * iC.w), 0.0, 1.0);
   a = c + mod(a - c + 3.1415927, 6.2831853) - 3.1415927;
   vUv.x = (a - iA.w - iB.w * t) / 6.2831853; vKind.xy = vec2(p.y * way, w); p = m + s * (p.y * way * h * e) - K * (w * h / max(length(K), 1e-4)); n = f; vTa = normalize(M * s);
+  p += T * ((t - 0.5) * 0.3 * step(0.5, abs(iQuat.w)));   // (pieces of one line overlap by a hair, or a dark line shows between them)
 #endif
-  vTb = normalize(M * T); q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); dnaAir(o + m); if (iQuat.w > 3.9 && iQuat.w < 4.97) vAir.z = max(vAir.z, dnaDown((iQuat.w - 4.0) * 224.0 + 14.0 * t)); p -= m; m += o; p *= dnaPull(m); p += m - o;
+  vTb = normalize(M * T); q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); dnaAir(o + m); if (iQuat.w > 3.9 && iQuat.w < 4.97) { float s = (iQuat.w - 4.0) * 224.0 + 14.0 * t; vAir.z = max(vAir.z, dnaDown(s)); vAir.y = max(vAir.y, dnaSpent(s)); } p -= m; m += o; p *= dnaPull(m); p += m - o;
+  vec3 e3 = dnaWay(n); dnaTone(e3, vAir.z); vWear.w += 0.2; vCol.rgb *= 1.08;
+#ifndef DNA_ROPE
+  vWear.yz = vec2(1.0 + 1.9 * dot(e3, uKey), 2.2 * dot(vTa, uKey)); vKind.y *= vKind.y;
+  vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * length(eye - dnaAt(o + dnaBent(t))));   // (half as many pixels as it is half wide: how sharp its edge is)
+#endif
 }`;
-const DNA_CORDB = `uniform sampler2D uCord; varying vec3 vTa, vTb, vAir; ${DNA_FILL}
+const DNA_CORDB = `uniform sampler2D uCord; varying vec3 vTa, vTb; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) {
 #ifdef DNA_ROPE
-  vec3 b = texture2D(uCord, vUv, -1.0).rgb, n = s.N; vec2 e = (b.xy * 2.0 - 1.0) * (1.0 - 0.75 * vAir.z); s.N = s.N * (1.0 - 0.6 * dot(e, e)) + vTa * e.x + vTb * e.y;
+  vec3 b = texture2D(uCord, vUv, -1.0).rgb; vec2 e = (b.xy - 0.5) * vWear.x; float h = 0.4 + 0.6 * b.z; s.sun = h * vWear.y; s.N = s.N * (1.0 - 0.6 * dot(e, e)) + vTa * e.x + vTb * e.y;
 #else
-  float x = vKind.x, x2 = x * x, c = sqrt(max(1.0 - x2, 0.0)); vec3 b = texture2D(uCord, vec2(vUv.x - 0.1591549 * x * (1.0 + x2 * (0.17 + 0.4 * x2 * x2)), vUv.y), -1.0).rgb, n = vTa * x + s.N * c; vec2 e = (b.xy * 2.0 - 1.0) * (1.0 - 0.75 * vAir.z);
-  s.N = normalize(vTa * (x - c * e.x) + s.N * (c + x * e.x) + vTb * e.y); x2 += vKind.y * vKind.y;
+  // (across the band its picture goes round the thread: 0.15 x + 0.08 x^3, near enough the arc sine in turns; the relief tips the way it looks)
+  float x = vKind.x, x2 = x * x; vec3 b = texture2D(uCord, vec2(vUv.x - x * (0.15 + 0.08 * x2), vUv.y), -1.0).rgb; vec2 e = (b.xy - 0.5) * vWear.x;
+  float h = 0.4 + 0.6 * b.z, y = x - e.x * (1.0 - x2), y2 = y * y; s.sun = h * clamp(vWear.y + vWear.z * x, 0.1, 1.0); s.N = vTa * y + s.N * (1.0 - y2 * (0.45 + 0.5 * y2)) + vTb * e.y; x2 += vKind.y;
 #ifdef D3_SOFT
-  d3Cov = clamp(1.0 + (1.02 - x2) / max(fwidth(x2), 0.01), 0.0, 1.0);
+  d3Cov = clamp(1.0 + (1.02 - x2) * vKind.z, 0.0, 1.0);
 #endif
 #endif
-  s.ao = 0.6 + 0.6 * b.z + 0.6 * vAir.z; s.sun = (0.4 + 0.6 * b.z) * clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0); s.alb = mix(s.alb * min(0.5 + 0.7 * b.z, 1.0), uDusk, vAir.z); dnaFill(s); ${DNA_GONE}
+  s.ao = vWear.w + h; s.alb = s.alb * h + vDusk; dnaFill(s); ${DNA_GONE}
 }`;
 function* dnaLinks(name = 'dna.links') {
   const A = FORMS.anchor(name), n = A.length / 18, W = [], more = []; let past = 0; const band = [], rope = [], shed = [], NEAR = 64;
@@ -239,7 +261,7 @@ function* dnaLinks(name = 'dna.links') {
   // (round the rope: how far out it stands, nm, from the middle of the wide groove on)
   const OUT = [.80, .97, 1.06, 1.0, .88, 1.0, 1.06, .97, .80], cord = { uCord: dnaTex('dna.cord.nrm', 1, 1) }, w4 = f => [4, i => f(W[i])];
   const at = { iPos: w4(a => [a[0], a[1], a[2], 1]), iA: w4(a => [a[3] - a[0], a[4] - a[1], a[5] - a[2], a[15]]), iB: w4(a => [a[6] - a[0], a[7] - a[1], a[8] - a[2], a[16]]), iC: w4(a => [a[9] - a[0], a[10] - a[1], a[11] - a[2], a.len]), iQuat: w4(a => [a[12], a[13], a[14], a[17] === 4 ? 4 + (a.nth || 0) / 16 : a[17]]), iTint: w4(() => [1, 1, 1, 1]), iWin: [2, (i, e) => [e[1], e[2]]] };
-  const it = (what, geo, items, def) => dnaRun(`${name} ${what}`, geo, items, at, g => dnaMat(g, 'dry', DNA_CORD, DNA_CORDB, cord, def, { soft: true }), 0), round = rows => grid(rows, 8, (t, k) => [t, k, OUT[Math.round(8 * k)]], true);
+  const it = (what, geo, items, def) => dnaRuns(`${name} ${what}`, geo, items, at, g => dnaMat(g, 'dry', DNA_CORD, DNA_CORDB, cord, def, { soft: true }), 0), round = rows => grid(rows, 8, (t, k) => [t, k, OUT[Math.round(8 * k)]], true);
   const L = [yield* it('band', grid(10, 1, (t, k) => [[0, .035, .12, .22, .34, .5, .66, .78, .88, .965, 1][Math.round(10 * t)], 2 * k - 1, 0]), band, ['D3_GROWN']), yield* it('rope', round(24), rope, ['D3_GROWN', 'DNA_ROPE']), yield* it('shed', round(8), shed, ['D3_GROWN', 'DNA_ROPE'])].filter(Boolean);
   return dnaPart(L, { P: [NEAR, 1.6], tris: [384, 20] });
 }
@@ -257,12 +279,12 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 r = x * ca + y * sa, u = y * ca - x * sa; vec2 g = p.xy; p = ((r * g.x + u * g.y) * M) / dot(M[0], M[0]) * length(M[0]) * 31.0; n = e * M; vTa = r; vTb = u;
   float k = iQuat.x, big = step(7.5, k), i = k - 8.0 * big; vec2 s = big > 0.5 ? vec2(0.125, 0.2) : vec2(0.25, 0.4), o = big > 0.5 ? vec2(i * 0.125, 0.8) : vec2(mod(i, 4.0) * 0.25, floor(i / 4.0) * 0.4);
   vUv = o + s * (0.5 + 0.496 * g); q = vec4(0.0, 0.0, 0.0, 1.0); dnaAir(at.xyz); vAir.x = 1.0 - (1.0 - vAir.x) * mix(0.62, 1.0, uMed.w); vAir.z = max(vAir.z, 0.8);
-  float w0 = 1.0 - smoothstep(0.0, 0.3, iWin.x - uZ); vAir.y = max(vAir.y, w0);
+  float w0 = 1.0 - smoothstep(0.0, 0.3, iWin.x - uZ); vAir.y = max(max(vAir.y, w0), 0.5 * uMed.w);   // (in your room they are a breath only: half of each pixel)
   { vec3 m = vec3(${DNA_NUC.map(v => v.toFixed(1)).join(', ')}); float w = length(m + c * uNm) - ${DNA_WALL.toFixed(1)}; vAir.y = max(vAir.y, step(-30.0, w) * smoothstep(-7.15, -6.85, uZ)); }   // (what would stand outside the nucleus waits until its wall has gone into the dusk)
-  p *= dnaPull(at.xyz);
+  dnaTone(e, vAir.z); vDusk *= 1.0 - 0.45 * uMed.w; vGlow = uUnder; vWear.w += 0.35; p *= dnaPull(at.xyz);
 }`;
 // (they come in strand by strand, what stands out first)
-const DNA_FARB = `uniform sampler2D uSkin, uSkinN; varying vec3 vTa, vTb, vAir; ${DNA_FILL}
+const DNA_FARB = `uniform sampler2D uSkin, uSkinN; varying vec3 vTa, vTb; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec4 t = texture2D(uSkin, vUv); vec3 a = t.rgb, b = texture2D(uSkinN, vUv).rgb; 
 #ifdef D3_SOFT
   d3Cov = clamp(0.5 + (t.a - 0.5) / max(fwidth(t.a), 0.02), 0.0, 1.0);
@@ -275,7 +297,7 @@ function* dnaClumps() {
   put('position', 3, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0])); put('aN', 2, new Int16Array(8), true); put('aUv', 2, new Uint16Array(8), true); put('aCol', 4, four([255, 255, 255, 200]), true); put('aBake', 4, four([255, 255, 255, 0]), true); put('aKind', 4, four([0, 0, 0, 0]), true);
   g.setIndex([0, 1, 2, 1, 3, 2]); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1, tris: 2 }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e3);
   for (let i = 0; i < n; i++) { const p = A.slice(8 * i, 8 * i + 3), r = Math.hypot(...p), k = A[8 * i + 3], from = -6.37 - .1 * _dsm(190, 700, r), out = dnaTill(p, 31 * k, DNA_DEEP); if (from > out) I.push([i, from - 1e-5 * r, out]); }
-  const L = [yield* dnaRun('dna.clumps', g, I, { iPos: [4, i => A.slice(8 * i, 8 * i + 4)], iQuat: [4, i => { const k = A[8 * i + 3] > 1.6 ? 8 : 0; return [A[8 * i + 4] + k, A[8 * i + 5], 0, 1]; }], iTint: [4, i => { const t = A[8 * i + 6]; return [.86 + .14 * t, .9 + .06 * t, .9, 1]; }], iWin: [2, (i, e) => [e[1], e[2]]] },
+  const L = [yield* dnaRuns('dna.clumps', g, I, { iPos: [4, i => A.slice(8 * i, 8 * i + 4)], iQuat: [4, i => { const k = A[8 * i + 3] > 1.6 ? 8 : 0; return [A[8 * i + 4] + k, A[8 * i + 5], 0, 1]; }], iTint: [4, i => { const t = A[8 * i + 6]; return [.86 + .14 * t, .9 + .06 * t, .9, 1]; }], iWin: [2, (i, e) => [e[1], e[2]]] },
     q => dnaMat(q, 'dry', DNA_FAR, DNA_FARB, { uSkin: { value: FORMS.tex('dna.clumps') }, uSkinN: { value: FORMS.tex('dna.clumps.nrm') } }, ['D3_GROWN'], { soft: true }), 3)].filter(Boolean);
   return dnaPart(L);
 }

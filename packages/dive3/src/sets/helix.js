@@ -21,11 +21,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     p.xy += vec2(-sin(w), cos(w)) * (0.2 * mod(k, 2.0) * vUv.x * (1.0 - 2.0 * i)); vCol.rgb = mix(DNA_UNREAD, uLetter[int(k + 0.5)].rgb, uSpelt);
   }
   vec4 a = helixAt(x, 0.0), b = helixAt(x, 1.0); vec3 T = normalize(helixAt(x, 2.0).xyz), N = normalize(b.xyz - T * dot(b.xyz, T)), B = cross(T, N);
-  float d = s0 + p.z / 0.34 - ${(PL.dna.reader.middle + 22).toFixed(1)}; on *= 1.0 - smoothstep(0.72, 1.0, length(dnaAt(a.xyz)) / uAir.z);   // (far off it thins out to nothing, as the beads there do)
+  float d = s0 + p.z / 0.34 - ${(PL.dna.reader.middle + 22).toFixed(1)}; on *= (1.0 - smoothstep(0.72, 1.0, length(dnaAt(a.xyz)) / uAir.z)) * (1.0 - (d > 0.0 && d < 210.0 ? dnaSpent(d) : 0.0));   // (far off it thins out to nothing, as the beads there do)
   float cw = cos(a.w), sw = sin(a.w); vec2 g = vec2(cw * p.x - sw * p.y, sw * p.x + cw * p.y) * on, m = vec2(cw * n.x - sw * n.y, sw * n.x + cw * n.y); p = a.xyz + N * g.x + B * g.y; n = N * m.x + B * m.y + T * n.z;
-  helixCarved(p, n); dnaAir(p); if (d > 0.0 && d < 210.0) vAir.z = max(vAir.z, dnaDown(d)); dnaPull(p);
+  helixCarved(p, n); dnaAir(p); if (d > 0.0 && d < 210.0) vAir.z = max(vAir.z, dnaDown(d)); dnaTone(vec3(0.0), vAir.z); dnaPull(p);
 }`;
-const HELIX_BODY = `varying vec3 vAir; ${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb = mix(s.alb, uDusk, vAir.z); ${DNA_GO} }`;
+const HELIX_BODY = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk; ${DNA_GO} }`;
 SETS.helix = function (K) {
   const wide = Z => dnaPx([0, 0, 0], 2.2, Z), rows = () => {
     const A = FORMS.anchor('dna.way'), n = A.length / 8, d = new Float32Array(12 * n), at = (i, k) => A[8 * Math.min(n - 1, Math.max(0, i)) + k], end = i => { for (let j = 1; j < n; j++) for (const k of [i - j, i + j]) if (k >= 0 && k < n && at(k, 7) > 3) return k; return 0; };
