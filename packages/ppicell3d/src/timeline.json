@@ -15,8 +15,8 @@
  ],
  "start": {"net_grow": 0, "net_lines": 0, "net_k": 1.05, "net_fly": 0, "cell_lid": 0, "cell_light": 1, "crowd_zoom": -1, "wall_zoom": -1, "pore_zoom": 0.5, "pore_go": 0, "net_grey": 0},
  "narration": { "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs ppicell3d writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
-  "sync": [[0,0],[327.5,327.5]],
-  "ends": {} },
+  "sync": [[0,0],[1.54,1.4],[8.74,7.77],[15.62,13.87],[23.76,21.06],[30.29,27],[32.71,29.2],[39.29,35.02],[67.05,60.25],[70.63,63.3],[71.4,64],[93.1,83.73],[102.01,91.59],[107.02,96.15],[111.45,99.8],[112.22,100.5],[144,129.39],[152.11,136.3],[152.88,137],[186.33,167.41],[190.91,171.3],[191.68,172],[199.82,179.4],[207.53,186.17],[232.09,208.5],[233.85,210.1],[239.09,214.7],[268.57,241.5],[269.67,242.5],[273.27,245.55],[304.56,274],[307.42,276.6],[315.35,283.75],[338.72,305],[363.47,327.5]],
+  "ends": {"title":28.5,"cell":70.4,"crowd":111.25,"walls":151.9,"doors":190.7,"home":230.4,"meet":265.85,"red":303.45,"moments":337.4,"end":356.75} },
  "ev": [
   {"t": 0, "on": "net", "what": "show", "dur": 0.6},
   {"t": 0, "on": "camera", "what": "cam", "set": "net", "view": "far", "spin": -14},
