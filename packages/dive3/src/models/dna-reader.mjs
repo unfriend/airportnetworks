@@ -39,15 +39,17 @@ export function protein(F, tris, sigma, r, iso, cell) {
 }
 const gene = s => { const f = thread(s); return { ...f, w: phase(s) }; };
 // the thread it holds: the double helix up to where the strands part, and from there on again; between, each strand by itself
-export function held(F, per, sides, lv) {
+// (thin: half its breadth and thickness, as the helix's own near you)
+const THREAD = [0.3, 0.15];
+export function held(F, per, sides, lv, [half, deep] = [HALF, DEEP]) {
   const H = 7, o = [], S = b => (MID + b / 0.34 * (dot(thread(MID + 5).p, RDIR) > dot(thread(MID - 5).p, RDIR) ? 1 : -1)); void S;
-  for (const [a, b] of [[WAY.IN - 1, MID - H], [MID + H, WAY.OUT + 1]]) o.push(ribbon(F, gene, 0, rowsOf(a, b, per), sides), ribbon(F, gene, 1, rowsOf(a, b, per), sides), ...letters(F, gene, rowsOf(a + 1, b - 1, 1), lv));
+  for (const [a, b] of [[WAY.IN - 1, MID - H], [MID + H, WAY.OUT + 1]]) o.push(...[0, 1].map(i => ribbon(F, gene, i, rowsOf(a, b, per), sides, { half, deep })), ...letters(F, gene, rowsOf(a + 1, b - 1, 1), lv));
   const place = (s, i) => { const f = gene(s), c = Math.cos(f.w + (i ? -1 : 1) * 108.7 * D2R) * 0.9, q = Math.sin(f.w + (i ? -1 : 1) * 108.7 * D2R) * 0.9; return mad(mad(f.p, f.N, c), f.B, q); };
   const up = i => { const m = place(MID - H, i), e = place(MID + H, i), at = p => dot(sub(p, RAT), HOLD.up); return at(m) + at(e); }, high = up(0) > up(1) ? 0 : 1;
   for (const i of [0, 1]) {
     const k = i === high ? 1 : -1, a = place(MID - H, i), a0 = place(MID - H - 0.7, i), b = place(MID + H, i), b0 = place(MID + H + 0.7, i), sg = Math.sign(dot(sub(b, a), RDIR)) || 1, mid = [-1.7, -0.9, 0, 0.9, 1.7].map(x => HOLD.at(sg * x, k * GAPE(x), 0));
     const P = evened([a0, a, ...mid, b, b0].flatMap((p, j, q) => (j ? [mix3(q[j - 1], p, 0.5), p] : [p])), 2);
-    o.push(F.paint(F.sweep(P, { sides, rows: Math.max(8, Math.round(9 * per)), section: (u, w) => { const c = Math.cos(w), s = Math.sin(w); return [HALF * 0.92 * Math.sign(c) * Math.abs(c) ** 0.72, DEEP * 1.1 * Math.sign(s) * Math.abs(s) ** 0.72]; }, taper: 0, up: HOLD.up }), () => ({ col: CREAM, rough: 0.8, wet: 0, part: 0, grain: 7, strength: 0 })));
+    o.push(F.paint(F.sweep(P, { sides, rows: Math.max(8, Math.round(9 * per)), section: (u, w) => { const c = Math.cos(w), s = Math.sin(w); return [half * 0.96 * Math.sign(c) * Math.abs(c) ** 0.77, deep * 1.05 * Math.sign(s) * Math.abs(s) ** 0.77]; }, taper: 0, up: HOLD.up }), () => ({ col: CREAM, rough: 0.8, wet: 0, part: 0, grain: 7, strength: 0 })));
   } return o;
 }
 function tab(F, a, b, t, w, h, col) {   // a single letter: a slab from a to b, w to each side, h thick, its edges broken
@@ -60,7 +62,7 @@ export function copied(F, sides, rows, tabs) {
   for (let j = 1; j < W.length - 1; j++) { const p = W[j], t = norm(sub(W[j + 1], W[j - 1])), b = dot(sub(p, RAT), RDIR); u = norm(mad(u, t, -dot(u, t))); if (j < 7) { const g = HOLD.at(b, -GAPE(b), 0), q = mix3(p, g, 0.5); o.push(tab(F, mix3(p, q, 0.12), mix3(p, q, 0.95), t, 0.2, 0.13, L[order[j % 12]]), tab(F, mix3(g, q, 0.12), mix3(g, q, 0.95), t, 0.2, 0.13, L[(order[j % 12] + 2) % 4])); continue; } const f = THIN(j / (W.length - 1)); if (f < 0.35) break; const w = 0.7 * Math.sin(0.9 * j) + 0.25 * Math.sin(2.3 * j), d = add(mul(u, Math.cos(w)), mul(cross(t, u), Math.sin(w))); o.push(tab(F, mad(p, d, 0.12 * f), mad(p, d, 0.86 * f), t, 0.2 * f, 0.12 * f, mix3(L[order[j % 12]], CORAL, 0.25))); } return o;
 }
 export function reader(F) {
-  const [fine, mid] = protein(F, [6000, 1250], 0.3, 0.37, 1.3, 0.25);
-  const L = [[fine, ...held(F, 1.2, 6, 2), ...copied(F, 6, 84, 1)], [mid, ...held(F, 0.7, 4, 2), ...copied(F, 4, 48, 0)], [...protein(F, [420], 0.62, 0.42, 1.7, 0.45), ...held(F, 0.3, 3, 2).filter(m => m.kind[0] === 0), ...copied(F, 3, 24, 0)], protein(F, [90], 0.9, 0.42, 2.6, 0.6)].map(l => F.merge(l));
+  const [fine, mid] = protein(F, [5400, 1250], 0.3, 0.37, 1.3, 0.25);
+  const L = [[fine, ...held(F, 2.5, 10, 1, THREAD), ...copied(F, 8, 110, 1)], [mid, ...held(F, 0.7, 4, 2), ...copied(F, 4, 48, 0)], [...protein(F, [420], 0.62, 0.42, 1.7, 0.45), ...held(F, 0.3, 3, 2).filter(m => m.kind[0] === 0), ...copied(F, 3, 24, 0)], protein(F, [90], 0.9, 0.42, 2.6, 0.6)].map(l => F.merge(l));
   L.forEach((m, i) => { F.light(m, { reach: i < 2 ? 3.4 : 5, rays: 44, thick: 3, skin: 0.05 }); }); return L.map(m => F.moved(m, p => sub(p, RAT)));
 }
