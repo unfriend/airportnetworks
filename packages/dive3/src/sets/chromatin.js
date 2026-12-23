@@ -63,7 +63,7 @@ float dnaPull(inout vec3 P) {
 // what a pixel would else work out for itself: a part z of the dusk in its colour, the soft light from below in that colour, how much
 // relief is left, how much key light the side it stands on gets (n: which way it looks; w: how that changes across a band)
 void dnaTone(vec3 n, float z) {
-  vDusk = uDusk * z; vCol.rgb *= 1.0 - z; vGlow = (vCol.rgb + vDusk) * uUnder; vWear = vec4(2.0 - 0.7 * z, clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0), 0.0, 0.25 * z); vAir.y = 1.0 - vAir.y;
+  vDusk = uDusk * z; vCol.rgb *= 1.0 - z; vGlow = (vCol.rgb + vDusk) * uUnder; vWear = vec4(1.8 - 0.6 * z, clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0), 0.0, 0.25 * z); vAir.y = 1.0 - vAir.y;
 }
 // the edge: a little deeper in the thing's own colour, more so before your room. n: which way it looks, model's frame
 void dnaEdge(vec3 P, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - dnaAt(P))), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
@@ -160,10 +160,11 @@ const dnaLevel = (px, P, from) => (px < from ? -1 : Math.max(0, P.findIndex(q =>
 
 // ---- the two pictures ------------------------------------------------------------------------------------------------------------
 // Both hold the same four numbers a point (models/dna-cards.mjs): which way the skin looks (r, g), how light it is (b), how much of
-// the point is covered (a). DNA_TONED makes a colour of b: the strands' own at 1, warmer the darker, as a pale thing is in its own hollows.
+// the point is covered (a). DNA_TONED, at the corners, after dnaTone: the colour a point has at b = 0 (vDusk) and what b adds to it (vCol): the strands' own
+// at 1, warmer the darker, as a pale thing is in its own hollows.
 // DNA_WORN puts it on a flat thing: vTa, vTb its right and its up; far off it goes over into the dusk's colour and keeps its lights and darks
-const DNA_TONED = 'vec3 dnaRamp(float b) { return vec3(b, b * (0.3 + 0.7 * b), b * (0.6 + 0.4 * b)); }\n';
-const DNA_WORN = 'vec2 e = (b.xy - 0.5) * vWear.x; s.N = vTa * e.x + vTb * e.y + s.N * (1.0 - 0.6 * dot(e, e)); s.sun = (0.5 + 0.5 * b.z) * vWear.y; s.ao = vWear.w + 0.3 + 0.7 * b.z; s.alb = s.alb * dnaRamp(b.z) + vDusk * (0.25 + 0.75 * b.z); dnaFill(s); s.glow *= s.alb;';
+const DNA_TONED = 'void dnaToned() { vec3 c = vCol.rgb; vCol.rgb = c * vec3(1.0, 1.245, 1.14) + vDusk * 0.75; vDusk = vDusk * 0.25 - c * vec3(0.0, 0.245, 0.14); vGlow = uUnder; vWear.y *= 0.5; vWear.w += 0.3; }\n';
+const DNA_WORN = 'vec2 e = (b.xy - 0.5) * vWear.x; s.N += vTa * e.x + vTb * e.y; s.sun = vWear.y + vWear.y * b.z; s.ao = vWear.w + 0.7 * b.z; s.alb = vDusk + s.alb * b.z; dnaFill(s); s.glow *= s.alb;';
 const dnaTex = (name, s, t) => { const x = FORMS.tex(name); x.wrapS = s ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; x.wrapT = t ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; return { value: x }; };   // (set before it first goes to the card)
 const dnaMat = (geo, family, move, body, uniforms, defines, more) => { const m = D3.mat(family, { geo, crowd: geo.attributes.iPos !== undefined, move, body, uniforms: { ...DNA_LOOK, ...uniforms }, ...more }); for (const k of defines || []) m.defines[k] = 1; return m; };
 // a flat shape made here: at(row 0..1, side 0..1) -> its place; flips: which way its faces look
@@ -188,7 +189,7 @@ const dnaKnobbly = () => ({ grain: true, uniforms: { ...DNA_LOOK, uGrainK: { val
 // The picture: a card that faces you, its middle nearer to you than its corners, about as the bead bulges. dna.bead holds the bead from 10 x 10 sides
 // (models/dna-cards.mjs, lookOf and sidesOf: the same sums): the three about the way you look are found, the two nearest are mixed; how much
 // of each says how much nearer it is than the third, so nothing jumps when they change. The bead is the same again turned by half a turn about its front
-const DNA_CARD = { from: 7, half: 5.9 }, DNA_CARDV = `${DNA_HEAD}varying vec3 vTa, vTb; varying vec4 vAB;
+const DNA_CARD = { from: 8, half: 5.9 }, DNA_CARDV = `${DNA_HEAD}${DNA_TONED}varying vec3 vTa, vTb; varying vec4 vAB;
 vec3 cardLook(vec2 c) { vec2 u = 2.0 * c / 9.0 - 1.0, x = 0.5 * vec2(u.x - u.y, u.x + u.y); return normalize(vec3(x, max(0.0, 1.0 - abs(x.x) - abs(x.y)))); }
 void cardSides(vec3 d, out vec3 r, out vec3 u) { float k = 1.0 / (1.0 + d.z); r = vec3(1.0 - d.x * d.x * k, -d.x * d.y * k, -d.x); u = vec3(r.y, 1.0 - d.y * d.y * k, -d.y); }
 vec2 cardAt(vec2 c, vec3 p) { vec3 r, u; cardSides(cardLook(c), r, u); return (c + 0.5 + 0.4975 * vec2(dot(p, r), dot(p, u))) / 10.0; }
@@ -199,9 +200,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
   vAB = vec4(cardAt(A, P), cardAt(B, P)); vUv = vec2(smoothstep(0.2, 0.8, (b.z - lo) / max(b.x + b.z - 2.0 * lo, 1e-3)), 0.0);
   p = P * f * (${DNA_CARD.half.toFixed(1)} * smoothstep(0.0, 0.3, iWin.x - uZ)); n = d * f; vTa = dnaWay(d3Turn(q, r * f)); vTb = dnaWay(d3Turn(q, u * f));   // (it swells out of the thread as it comes)
-  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); dnaTone(vec3(0.0), vAir.z); vGlow = uUnder; p *= dnaPull(at.xyz);
+  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * iTint.rgb * iTint.rgb; vBake.x = 1.0; dnaAir(at.xyz, iTint.a < 0.75 ? ${DNA_DEEP.toFixed(2)} : 1.0); dnaTone(vec3(0.0), vAir.z); dnaToned(); p *= dnaPull(at.xyz);
 }`;
-const DNA_CARDF = `uniform sampler2D uBead; varying vec3 vTa, vTb; varying vec4 vAB; ${DNA_FILL}${DNA_TONED}
+const DNA_CARDF = `uniform sampler2D uBead; varying vec3 vTa, vTb; varying vec4 vAB; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) { vec4 b = mix(texture2D(uBead, vAB.xy, 0.5), texture2D(uBead, vAB.zw, 0.5), vUv.x);
 #ifdef D3_SOFT
   d3Cov = clamp(2.0 * b.a - 0.5, 0.0, 1.0);
@@ -238,7 +239,7 @@ function* dnaBeads(names) {
 // Every piece a bent line of four points: a band that faces you, on it the carved thread seen from the side (dna.cord), turned as the thread
 // turns there and seen from where you are: a screw seen from further round is the same screw further along. The numbers: the anchor
 // dna.links (models/dna.mjs): a place, the bend, a direction to count the turn from, what it is
-const DNA_BAND = `${DNA_HEAD}attribute vec4 iA, iB, iC; varying vec3 vTa, vTb;
+const DNA_BAND = `${DNA_HEAD}${DNA_TONED}attribute vec4 iA, iB, iC; varying vec3 vTa, vTb;
 vec3 dnaBent(float t) { float u = 1.0 - t; return 3.0 * u * u * t * iA.xyz + 3.0 * u * t * t * iB.xyz + t * t * t * iC.xyz; }
 vec3 dnaAlong(float t) { float u = 1.0 - t; return normalize(u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz)); }
 float dnaRound(vec3 T, vec3 f) { vec3 N = normalize(iQuat.xyz - T * dot(iQuat.xyz, T)); return atan(dot(f, cross(T, N)), dot(f, N)); }
@@ -252,39 +253,38 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (where it turns in the picture more sharply than it is wide, a hairpin seen from its edge, the inner side goes no further in than the turn is wide: else the band would cross itself there)
   float u = 1.0 - t; vec3 D = u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz), G = 2.0 * (u * (iB.xyz - 2.0 * iA.xyz) + t * (iC.xyz - 2.0 * iB.xyz + iA.xyz)); D -= V * dot(D, V);   // (its way and how that bends, both a third)
   float into = dot(G, s), x = p.y * (p.y * into > 0.0 ? min(1.0, 3.0 * dot(D, D) / (h * max(abs(into), 1e-4))) : 1.0);
-  a = c + mod(a - c + 3.1415927, 6.2831853) - 3.1415927; vUv = vec2(0.0, (iA.w + iB.w * t - a) / 12.566371); vKind.xy = vec2(x, 0.0); p = m + s * (x * h * e); n = f; vTa = normalize(M * s); vTb = normalize(M * T);
+  a = c + mod(a - c + 3.1415927, 6.2831853) - 3.1415927; vUv = vec2(0.5 + 0.5 * x, (iA.w + iB.w * t - a) / 12.566371); vKind.xy = vec2(x, 0.0); p = m + s * (x * h * e); n = f; vTa = normalize(M * s); vTb = normalize(M * T);
   p += T * ((t - 0.5) * 0.3 * step(0.5, iQuat.w));   // (pieces of one line overlap by a hair, or a dark line shows between them)
-  q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAir(o + m, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPull(m); p += m - o; dnaTone(vec3(0.0), vAir.z); vGlow = uUnder;
+  q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAir(o + m, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPull(m); p += m - o; dnaTone(vec3(0.0), vAir.z); dnaToned();
   vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * length(eye - dnaAt(o + dnaBent(t))));   // (half as many pixels as it is half wide: how sharp its edge is)
   vKind.w = smoothstep(0.9, 4.2, vKind.z) * (1.0 - smoothstep(0.95, 0.997, abs(dot(V, T))));   // (thinner than that it is a plain line, its two strands would only flicker; and where it runs straight at you, all its rounds in one place)
 }`;
-const DNA_BANDF = `uniform sampler2D uCord; varying vec3 vTa, vTb; ${DNA_FILL}${DNA_TONED}
+const DNA_BANDF = `uniform sampler2D uCord; varying vec3 vTa, vTb; ${DNA_FILL}
 void d3Body(inout Surf s, vec3 L) {
-  float x = vKind.x; vec4 b = mix(vec4(0.5 + 0.45 * x, 0.5, 0.42 + 0.5 * smoothstep(0.35, 0.65, abs(x)), 1.0), texture2D(uCord, vec2(0.5 + 0.5 * x, vUv.y), 0.4), vKind.w);
+  float x = vKind.x * vKind.x; vec4 b = texture2D(uCord, vUv, 0.4); b.xyz = mix(vec3(vUv.x, 0.5, 0.42 + 0.5 * x), b.xyz, vKind.w);
 #ifdef D3_SOFT
-  d3Cov = clamp(1.0 + (1.02 - x * x) * vKind.z, 0.0, 1.0) * clamp(1.6 * b.a - 0.3, 0.0, 1.0);
+  d3Cov = clamp(min(0.7 + (1.02 - x) * vKind.z, 2.2 * b.a - 0.8), 0.0, 1.0);
 #else
   if (b.a < 0.5) discard;
 #endif
-  b.z *= 1.0 + 0.5 * smoothstep(0.54, 0.48, b.z);   // (what lies between the strands is never lighter than half: dna-cards.mjs, toned)
   ${DNA_WORN} ${DNA_GONE}
 }`;
 // Round a bead: one band the whole way, a plain screw (dna.round, models/dna-bead.mjs, RING). Seen from the side its rounds fold back on themselves at both
 // edges of the bead: the rows are laid close where it turns in the picture (ringOut), and the inner edge goes no further in than the turn is wide, so that the
 // outer one closes round it as the thread's own round side does. The side that lies on the body is in its shade
-const dnaRing = () => { const [x, y, R, a, b, h, dh, w, dw] = FORMS.anchor('dna.round').map(v => (Number.isInteger(v) ? v.toFixed(1) : String(v))); return `${DNA_HEAD}varying vec3 vTa, vTb;
+const dnaRing = () => { const [x, y, R, a, b, h, dh, w, dw] = FORMS.anchor('dna.round').map(v => (Number.isInteger(v) ? v.toFixed(1) : String(v))); return `${DNA_HEAD}${DNA_TONED}varying vec3 vTa, vTb;
 // u: round from where it is nearest to you; it folds back at every odd quarter turn. Of a half turn's rows .56 lie round the fold, evenly as it turns in the picture, the others evenly on the thread. ringIn: u -> half turns, ringOut back; z: how steeply you look down on it
 float ringFold(float half_, float z) { return max(abs(z + (1.0 - 2.0 * mod(half_, 2.0)) * ${(+dh / +R).toFixed(4)}), 0.03); }
-float ringIn(float u, float z) { float h = floor(u / 3.1415927), d = u - (h + 0.5) * 3.1415927, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return h + 0.5 + sign(d) * (a < e ? 0.2139 * atan(tan(a) / k) : 0.28 + 0.22 * (a - e) / (1.5708 - e)); }
-float ringOut(float s, float z) { float h = floor(s), d = s - h - 0.5, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return (h + 0.5) * 3.1415927 + sign(d) * (a < 0.28 ? atan(k * tan(a * 4.675)) : e + (a - 0.28) / 0.22 * (1.5708 - e)); }
+float ringIn(float u, float z) { float h = floor(u / 3.1415927), d = u - (h + 0.5) * 3.1415927, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return h + 0.5 + sign(d) * (a < e ? 0.2139 * atan(sin(a), k * cos(a)) : 0.28 + 0.22 * (a - e) / (1.5708 - e)); }
+float ringOut(float s, float z) { float h = floor(s), d = s - h - 0.5, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return (h + 0.5) * 3.1415927 + sign(d) * (a < 0.28 ? atan(k * sin(a * 4.675), cos(a * 4.675)) : e + (a - 0.28) / 0.22 * (1.5708 - e)); }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, C = vec3(${x}, ${y}, 0.0), E = d3Turn(vec4(-q.xyz, q.w), (eye - dnaAt(at.xyz)) * M) / (dot(M[0], M[0]) * at.w) - C;
   float o = atan(E.y, E.x), y = asin(min(${R} / max(length(E.xy), ${R}), 0.8)), ez = E.z / max(length(E.xy), 1e-3);
   vec2 g = vec2(${a}, ${b}) - o; g += y * sin(g); float u = ringOut(mix(ringIn(g.x, ez), ringIn(g.y, ez), p.x), ez), f0 = o + u - y * sin(u - y * sin(u));
   vec3 r = vec3(cos(f0), sin(f0), 0.0), m = ${R} * r + vec3(0.0, 0.0, ${h} + ${dh} * f0), T = normalize(vec3(-${R} * r.y, ${R} * r.x, ${dh})), V = normalize(E - m), s = cross(V, T); float si = max(length(s), 1e-3), into = -dot(r, s) / si; s /= si; vec3 f = cross(T, s);
   vec3 P = at.xyz + d3Turn(q, C + m) * at.w; float far = length(eye - dnaAt(P)), wide = max(1.2, 0.00084 * far * uNm), x = p.y * (p.y * into > 0.0 ? min(1.0, ${R} * si * si / (wide * max(abs(into), 1e-3))) : 1.0);
-  float shade = smoothstep(-0.75, 0.45, dot(normalize(0.6 * f + s * x), r)); p = C + m + s * (x * wide); n = f; vTa = dnaWay(d3Turn(q, s)); vTb = dnaWay(d3Turn(q, T)); vUv = vec2(0.0, (${w} + ${dw} * f0 - acos(clamp(dot(f, r), -1.0, 1.0)) * (E.z > 0.0 ? -1.0 : 1.0)) / 12.566371); vKind.xy = vec2(x, 0.0);
-  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * mix(vec3(0.5, 0.4, 0.36), vec3(1.0), shade); vBake.x = 1.0; dnaAir(P, 1.0); p *= dnaPull(at.xyz); dnaTone(vec3(0.0), vAir.z); vGlow = uUnder; vWear.y *= 0.45 + 0.55 * shade;
+  float shade = smoothstep(-0.75, 0.45, dot(normalize(0.6 * f + s * x), r)); p = C + m + s * (x * wide); n = f; vTa = dnaWay(d3Turn(q, s)); vTb = dnaWay(d3Turn(q, T)); vUv = vec2(0.5 + 0.5 * x, (${w} + ${dw} * f0 - acos(clamp(dot(f, r), -1.0, 1.0)) * (E.z > 0.0 ? -1.0 : 1.0)) / 12.566371); vKind.xy = vec2(x, 0.0);
+  vCol.rgb = vec3(${_dc(DNA_CREAM)}) * mix(vec3(0.5, 0.4, 0.36), vec3(1.0), shade); vBake.x = 1.0; dnaAir(P, 1.0); p *= dnaPull(at.xyz); dnaTone(vec3(0.0), vAir.z); dnaToned(); vWear.y *= 0.45 + 0.55 * shade;
   vKind.z = 0.5 * wide * uPx * projectionMatrix[1][1] / (uNm * far); vKind.w = smoothstep(0.9, 4.2, vKind.z) * smoothstep(0.1, 0.4, si);
 }`; };
 const DNA_ROWS = { fine: [0, .05, .18, .34, .5, .66, .82, .95, 1], thin: [0, .1, .28, .5, .72, .9, 1], far: [0, .2, .5, .8, 1], round: Array.from({ length: 31 }, (_, i) => i / 30) };

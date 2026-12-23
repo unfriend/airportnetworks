@@ -21,7 +21,7 @@ export function cordPicture(F) {
     for (let q = 0; q < S * S; q++) {
       const a = ((x + (q % S + 0.5) / S) / w * 2 - 1) * CORD_W, z = (y + (Math.floor(q / S) + 0.5) / S) / h * 21 * RISE, t = B.ray(3, -a, z, -1, 0, 0, 6, false); if (!(t < 6)) continue;
       const V = [0, 1, 2].map(k => m.idx[3 * L.f + k]), w3 = [1 - L.u - L.v, L.u, L.v], N = norm([0, 1, 2].map(k => V.reduce((z, c, j) => z + m.nrm[3 * c + k] * w3[j], 0))), ao = V.reduce((z, c, j) => z + m.ao[c] * w3[j], 0), c = V.reduce((z, c, j) => z + m.col[3 * c] * w3[j], 0), kind = m.kind[4 * V[0]];
-      n++; s[0] -= N[1]; s[1] += N[2]; s[2] += toned(kind, ao, kind === 0 ? 0.86 + 0.14 * clamp(c / CREAM[0]) : 1);
+      n++; s[0] -= N[1]; s[1] += N[2]; s[2] += kind === 0 ? toned(0, ao, 0.86 + 0.14 * clamp(c / CREAM[0])) : 1.5 * toned(kind, ao);   // (what lies between the strands is never darker than half, or the thread is black and white from afar)
     }
     sum[o] = n ? 0.5 + 0.5 * s[0] / n : 0.5; sum[o + 1] = n ? 0.5 + 0.5 * s[1] / n : 0.5; sum[o + 2] = n ? s[2] / n : -1; sum[o + 3] = n / (S * S);
   }
