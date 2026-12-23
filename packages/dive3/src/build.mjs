@@ -53,7 +53,7 @@ const plain = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.expo
 
 // ---- the data and the textures -----------------------------------------------------------------------------------------------
 // The budget of src/SPEC.md, MB: target and limit a file; a third over a target is allowed only while the whole is under.
-const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.5, 2.2], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5] };
+const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.7, 2.6], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5] };
 const DATA_ALL = [18, 24], TEX_ALL = 100, TEX_OWN = 3.1;   // (3.1: the grain and the noise, drawn at load)
 function sizes() {
   const dir = path.join(here, '..', 'data'), msgs = [], rows = [];

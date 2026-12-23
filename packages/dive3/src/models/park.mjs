@@ -2,15 +2,16 @@
 // about its own foot. What it is made of: park-leaf (the picture of leaves), park-tree (crowns), park-card (whole trees as pictures), park-place (where all stands, and when a tree
 // changes level), park-ground (lawn, shadows), park-wheel, park-folk (people), park-grass (sheaves of blades, high grass, daisies), park-fair (houses, rides), park-map and park-plan (the real plan), park-beyond (the city's wood). Notes: src/notes/S3.md.
 import fs from 'node:fs';
-import { D3_SUN, rng, smooth, lin, clamp, noise3, fbm } from '../../../../tools/forms/math.mjs';
+import { D3_SUN, rng, smooth, lin, clamp, mix, noise3, fbm } from '../../../../tools/forms/math.mjs';
 import { merge } from '../../../../tools/forms/join.mjs';
 import { crowd } from '../../../../tools/forms/scatter.mjs';
 import { leafPicture } from './park-leaf.mjs';
 import { plan, tree, LEVELS, KIND } from './park-tree.mjs';
 import { cards, flat, CARD, COLUMN, KEYS } from './park-card.mjs';
 import { trees, shrubs, windows, packed, tintOf, SOLO, WHEEL, AIR, WIDE, HIGH } from './park-place.mjs';
-import { ground, Shade, rings, steps, P0, fromAbove } from './park-ground.mjs';
-import { turf, TURF } from './park-turf.mjs';
+import { ground, cloverAt, high, Shade, rings, steps, P0, fromAbove } from './park-ground.mjs';
+import { turf, TURF, cloverTile } from './park-turf.mjs';
+import { relief, coded } from './park-meadow.mjs';
 import { wheel } from './park-wheel.mjs';
 import { people, fromFar } from './park-folk.mjs';
 import { houses, rides } from './park-fair.mjs';
@@ -67,7 +68,7 @@ export default {
     // the sky as a dome, stereographic, from overhead to a little under the level (sets/look.js, FBACK): long banks of cloud on a flat ceiling that lie east and west, torn at
     // their edges, lit from the west; under 14 degrees the rim of the park as it stands round whoever sits at the blanket. Alpha: how thick the cloud; grey: its light, or the rim
     'park.sky': { build(F) {
-      const N = 768, n3 = noise3(909), W = 512, H = 256, at = (u, v, fx, fy, o, s) => { let a = 0, q = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (i ? u : 1 - u) * (j ? v : 1 - v); a += w * fbm(n3, (u - i) * fx + s, (v - j) * fy, s, o); q += w * w; } return a / Math.sqrt(q); };
+      const N = 576, n3 = noise3(909), W = 512, H = 256, at = (u, v, fx, fy, o, s) => { let a = 0, q = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (i ? u : 1 - u) * (j ? v : 1 - v); a += w * fbm(n3, (u - i) * fx + s, (v - j) * fy, s, o); q += w * w; } return a / Math.sqrt(q); };
       const D = new Float32Array(W * H), S = [], tile = f => { const a = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = f(x, y); return (u, v) => { u = (u - Math.floor(u)) * W - 0.5; v = (v - Math.floor(v)) * H - 0.5; const x = Math.floor(u), y = Math.floor(v), p = u - x, q = v - y, g = (i, j) => a[((y + j + H) % H) * W + (x + i + W) % W]; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; }; };
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, w = 0.09 * at(u, v, 4, 5, 2, 3), d = at((u + w + 1) % 1, (v + 0.7 * w + 1) % 1, 3.2, 9.5, 5, 7) + 0.55 * at(u, v, 1.6, 2.4, 2, 13); D[y * W + x] = d; S.push(d); }
       S.sort((a, b) => a - b); const mid = S[Math.floor(0.70 * S.length)], top = S[Math.floor(0.985 * S.length)], g = (x, y) => clamp(0.5 + 0.5 * (D[((y + H) % H) * W + (x + W) % W] - mid) / (top - mid));
@@ -86,19 +87,19 @@ export default {
     // (one mesh: the houses, largest first, then the rides; `big` is how many triangles those are that are there from far up, `fair` how many are houses)
     'park.fair': { closed: false, build() { const H = houses(), m = { ...H.mesh }, own = x => { x.thickMax = 1; x.thick.fill(1); x.sun.fill(1); for (let i = 1; i < x.kind.length; i += 4) x.kind[i] = 0; for (let i = 0; i < x.kind.length; i += 4) x.kind[i] = 0; return hand(x); }; const q = own(rides()), all = hand(merge([own(m), q])); return { meshes: { 'park.houses': [all] }, anchors: { 'park.big': H.big, 'park.fair': (all.idx.length - q.idx.length) / 3 } }; } },
     'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const [p, q] = folk(), all = merge([p.farShade, p.nearShade, p.near, p.far]); return { anchors: { 'park.whole': all.idx.length / 3 }, meshes: { 'park.people': [hand(coarse(merge([all, q.farShade, q.far])))], 'park.specks': [hand(fromFar())] } }; } },
-    ...Object.fromEntries(Object.entries({ sheaf: [30, () => sheaf(3, 8, 0.115, 0.0025, 0.016)], blades: [18, () => sheaf(8, 12, 0.105, 0.0038, 0.115, true)], tall: [60, () => tall(4)] }).map(([k, [tris, make]]) => ['park.' + k, leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris, px: 8 }], build: () => ({ mesh: [make()], morph: false }) })])),
+    ...Object.fromEntries(Object.entries({ sheaf: [30, () => sheaf(3, 8, 0.115, 0.0025, 0.016)], blades: [18, () => sheaf(8, 12, 0.105, 0.0038, 0.115, true)], tall: [60, () => tall(4)], clump: [8, () => sheaf(12, 8, 0.165, 0.0062, 0.045, true)] }).map(([k, [tris, make]]) => ['park.' + k, leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris, px: 8 }], build: () => ({ mesh: [make()], morph: false }) })])),
     'park.daisy': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 30, px: 8 }], build: () => ({ mesh: [daisy()], morph: false }) }),
     'park.growth': { build() { const L = growth(shadeAt); return { crowds: Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.grow.' + k, crowd(l, { of: 'park.' + k })])) }; } },
     'park.above': { build(F) { const S1 = suns()[0], A = fromAbove((e, n) => S1.at(e, n)), P = F.image(P0.w, P0.h, (u, v) => A.at(u, v)); P.repeat = false; return { maps: { P0: { col: P, q: 0.6 } } }; } },
     'park.ground': { closed: false, f32: true, build(F) {
       const S1 = suns()[0], S2 = fine(), mean = (S, half, e, n, t) => { let a = 0, b = 0; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = S.at(e + x * t / 4, n + y * t / 4); a += q[0]; b += q[1]; } return [a / 4, b / 4]; };
-      const P1 = F.image(768, 768, (u, v) => { const e = 512 * (u - 0.5), n = 512 * (0.5 - v), t = 0.5, c = [0, 0, 0]; for (const x of [-1, 1]) { const g = ground(e + x * t / 4, n + x * t / 4, 0.5); for (let k = 0; k < 3; k++) c[k] += g[k] / 2; } const [s, a] = mean(S1, 256, e, n, t); return [c[0] * a, c[1] * a, c[2] * a, s]; });
+      const P1 = F.image(768, 768, (u, v) => { const e = 512 * (u - 0.5), n = 512 * (0.5 - v), t = 0.5, c = [0, 0, 0]; for (const x of [-1, 1]) { const g = ground(e + x * t / 4, n + x * t / 4, 0.5); for (let k = 0; k < 3; k++) c[k] += g[k] / 2; } const [s, a] = mean(S1, 256, e, n, t), h = Math.hypot(e, n) < 150 ? high(e, n) - high(e - 0.7, n) : 0, l = a * (1 + 0.30 * Math.max(0, h) + 0.45 * Math.min(0, h)); return coded(c, cloverAt(e, n)).map(v => v * l).concat(s); });
       // (at its rim the fine picture is no finer than the coarse one it lies in, so no line shows where they meet)
-      const P2 = F.image(512, 512, (u, v) => { const e = 64 * (u - 0.5), n = 64 * (0.5 - v), r = Math.hypot(e, n), k = smooth(30, 23, r), g = ground(e, n, 0.5), [s, a] = mean(S2, 32, e, n, 0.125), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k; return g.map(c => c * A).concat(s1 + (s - s1) * k); });
+      const M = relief(512, 64), P2 = F.image(512, 512, (u, v, x, y) => { const e = 64 * (u - 0.5), n = 64 * (0.5 - v), r = Math.hypot(e, n), k = smooth(30, 23, r), g = ground(e, n, 0.5), [s, a] = mean(S2, 32, e, n, 0.125), [s1, a1] = S1.at(e, n), A = a1 + (a - a1) * k, m = M.at(x, y); return coded(g, cloverAt(e, n)).map((c, i) => mix(c * A * m[i], [0.78, 0.78, 0.68][i], m[3])).concat(s1 + (s - s1) * k); });
       P1.repeat = P2.repeat = false;
       const outer = steps(30, 206, 1.24), far = [206, 250, 310, 400, 520, 680, 800];
-      return { meshes: { 'park.lawn': [wide(bed([2.4, 3.6, 5.5, 8.4, 13, 20, 30]))], 'park.ground': [wide(rings(outer, outer.map(() => 96)))], 'park.woods': [wide(rings(far, far.map(() => 96), { edge: true, over: 3 }))], 'park.middle': [wide(rings([0, 3, 9, 18, 30], [0, 24, 48, 48, 96]))] }, maps: { P1: { col: P1, q: 0.75 }, P2: { col: P2, q: 0.62 } } };
+      return { meshes: { 'park.lawn': [wide(bed([2.4, 3.6, 5.5, 8.4, 13, 20, 30]))], 'park.ground': [wide(rings(outer, outer.map(() => 96)))], 'park.woods': [wide(rings(far, far.map(() => 96), { edge: true, over: 3 }))], 'park.middle': [wide(rings([0, 3, 9, 18, 30], [0, 24, 48, 48, 96]))] }, maps: { P1: { col: P1, q: 0.75 }, P2: { col: P2, q: 0.80 } } };
     } },
-    'park.tiles': { build(F) { const { near, far } = turf(), n = TURF.n; return { maps: { 'park.turf': { col: F.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [near[o], near[o + 1], near[o + 2], clamp(0.25 + 0.5 * (0.3 * far[o] + 0.6 * far[o + 1] + 0.1 * far[o + 2]))]; }), q: 0.36 } } }; } },
+    'park.tiles': { build(F) { const { near, far } = turf(), n = TURF.n; return { maps: { 'park.turf': { col: F.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [near[o], near[o + 1], near[o + 2], clamp(0.25 + 0.5 * (0.3 * far[o] + 0.6 * far[o + 1] + 0.1 * far[o + 2]))]; }), q: 0.36 }, 'park.clover': cloverTile(F) } }; } },
   },
 };

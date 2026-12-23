@@ -57,7 +57,7 @@ const green = (r, sp, v = 0.16) => { const a = GREENS[Math.floor(clamp(sp) * 3.9
 
 // 1.2 m of mown lawn, three weeks after the mower: low blades every way, some long ones it missed, tufts, clover in patches, straw, moss
 export function near() {
-  const { n, near: w } = TURF, F = new Field(n, w, 2), r = rng(4711), tuft = octs(5, 11), clo = octs(7, 23, 2), dry = octs(4, 37), A = w * w;
+  const { n, near: w } = TURF, F = new Field(n, w, 2), r = rng(4711), tuft = octs(5, 11), clo = () => -1, dry = octs(4, 37), A = w * w;   // (no clover in it: it would be found again every 1.2 m; it has its own picture, below)
   for (let j = 0; j < F.S; j++) for (let i = 0; i < F.S; i++) { const o = 3 * (j * F.S + i), m = smooth(-0.1, 0.5, dry(i / F.S + 0.3, j / F.S)), k = 0.7 + 0.6 * r(); for (let c = 0; c < 3; c++) F.c[o + c] = mix(THATCH[c], MOSS[c], m) * k; }
   const spot = () => { const x = r() * w, y = r() * w; return [x, y, tuft(x / w, y / w), clo(x / w, y / w), dry(x / w, y / w)]; };
   for (let q = 0; q < 900 * A; q++) { const [x, y, , , d] = spot(); if (d > 0.35 && r() < 0.6) continue; F.blade(x, y, r() * TAU, 0.03 + 0.05 * r(), 0.0007 + 0.0006 * r(), 0.10, 0.1, STRAW.map(v => v * (0.55 + 0.6 * r())), { z0: 0.004 + 0.016 * r(), bend: 1.2 * (r() - 0.5) }); }
@@ -71,12 +71,23 @@ export function near() {
 }
 // 12 m of it, 12 mm a texel: the same meadow a size up, where the tussocks, the clover's mats, worn and mossy places and the odd plantain make the picture
 export function far() {
-  const { n, far: w } = TURF, F = new Field(n, w, 3), r = rng(1215), tuft = octs(9, 51), clo = octs(15, 63), dry = octs(11, 77), fine = octs(38, 83, 2), A = w * w;
+  const { n, far: w } = TURF, F = new Field(n, w, 3), r = rng(1215), tuft = octs(9, 51), clo = () => -1, dry = octs(11, 77), fine = octs(38, 83, 2), A = w * w;
   for (let i = 0; i < F.S * F.S; i++) { const k = 0.8 + 0.4 * r(); for (let c = 0; c < 3; c++) F.c[3 * i + c] = THATCH[c] * k * 1.5; }
   const spot = () => { const x = r() * w, y = r() * w; return [x, y, tuft(x / w, y / w), clo(x / w, y / w), dry(x / w, y / w)]; };
   for (let q = 0; q < 3400 * A; q++) { const [x, y, t, c, d] = spot(), g = fine(x / w, y / w), cl = c + 0.12 * g > 0.42; if (d + 0.2 * g > 0.60 && r() < 0.6) continue; F.blade(x, y, r() * TAU, (cl ? 0.042 : 0.040 + 0.050 * r()) * (1 + 0.5 * Math.max(-0.6, g)), (cl ? 0.0042 : 0.0022 + 0.0018 * r()), cl ? 0.12 : 0.30 + 0.6 * r(), 0.4 + 1.6 * r(), cl ? CLOVER.map(v => v * (0.86 + 0.24 * r())) : r() < 0.05 + 0.25 * smooth(0.2, 0.7, d) ? STRAW.map(v => v * (0.6 + 0.4 * r())) : green(r, 0.5 + 0.5 * t, 0.12), { twist: 1.4 * (r() - 0.5) }); }
   for (let q = 0; q < 15 * A; q++) { const [x, y, t, c, d] = spot(); if (t < -0.15 && r() < 0.8 || c > 0.44 || d > 0.6) continue; const R = 0.018 + 0.075 * r() ** 2.2, m = Math.round(10 + 620 * R), sp = r(), H = 0.055 + 0.6 * R + 0.045 * r(), tone = 0.86 + 0.34 * r(); for (let i = 0; i < m; i++) { const a = r() * TAU, s = R * Math.sqrt(r()); F.blade(x + s * Math.cos(a), y + s * Math.sin(a), a + 0.9 * (r() - 0.5), H * (0.6 + 0.6 * r()), 0.0026 + 0.0018 * r(), 0.5 + 0.45 * r(), 0.8 + 1.4 * r(), green(r, sp, 0.10).map(v => v * tone), { twist: 1.2 * (r() - 0.5) }); } }
   const P = F.light({ gap: 0.045 }), Q = new Float32Array(P.length), at = v => (v + n) % n; for (const [A, B, dx] of [[P, Q, 1], [Q, P, 0]]) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let c = 0; c < 3; c++) { const g = k => A[3 * (dx ? y * n + at(x + k) : at(y + k) * n + x) + c]; B[3 * (y * n + x) + c] = 0.52 * g(0) + 0.24 * (g(-1) + g(1)); }   // (a little soft: close by it is read larger than life, and so it weighs half as much)
   return level(P, n, w, 2.2, 0.35);
+}
+// the clover's own: half a metre of it, close leaves at three heights, a few blades between. Its alpha: how high each place stands, so that at a patch's edge the tall leaves
+// come first, between the grass. Where it lies the lawn's picture says (park-meadow.mjs, coded), so nothing repeats but the leaves
+export function cloverTile(img) {
+  const n = 512, w = 0.5, F = new Field(n, w, 2), r = rng(909), t = octs(4, 71), A = w * w;
+  for (let i = 0; i < F.S * F.S; i++) { const k = 0.7 + 0.6 * r(); for (let c = 0; c < 3; c++) F.c[3 * i + c] = THATCH[c] * k; }
+  for (let q = 0; q < 5200 * A; q++) F.blade(r() * w, r() * w, r() * TAU, 0.030 + 0.030 * r(), 0.0010 + 0.0008 * r(), 0.35 + 0.5 * r(), 0.5 + 1.2 * r(), green(r, r()), { twist: 1.4 * (r() - 0.5) });
+  for (let q = 0; q < 12500 * A; q++) { const x = r() * w, y = r() * w, h = clamp(r() * 0.8 + 0.25 * t(x / w, y / w)); F.clover(x, y, 0.012 + 0.036 * h, 0.0048 + 0.0044 * r(), CLOVER.map((v, i) => v * (0.62 + 0.58 * h) * [1 + 0.3 * (r() - 0.5), 1, 1][i]), r); }
+  for (let q = 0; q < 260 * A; q++) F.blade(r() * w, r() * w, r() * TAU, 0.05 + 0.05 * r(), 0.0011 + 0.0009 * r(), 0.4 + 0.4 * r(), 1.0 + 1.0 * r(), green(r, r()), { twist: 1.2 * (r() - 0.5), z0: 0.02 });
+  const P = level(F.light({ gap: 0.034 }), n, w, 0.3, 0.3), H = (x, y) => { let s = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += F.z[(2 * y + j) * F.S + 2 * x + i] / 4; return clamp(s / 0.052); };
+  return { col: img.image(n, n, (u, v, x, y) => { const o = 3 * (y * n + x); return [P[o], P[o + 1], P[o + 2], H(x, y)]; }), q: 0.45 };
 }
 let KEEP = null; export const turf = () => KEEP || (KEEP = { near: near(), far: far() });

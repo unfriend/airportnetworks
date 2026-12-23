@@ -11,7 +11,7 @@ import { houses } from './park-fair.mjs';
 const n3 = noise3(311), f = (e, n, l, o = 3, s = 0) => fbm(n3, e / l + s, n / l, 0.37 + s, o), T3 = (a, b, x) => smooth(a, b, x);   // -1..1
 // the lawn's own colours, linear. GRASS is what the lawn is on the whole: sets/blanket.js and body.js take it as uGround
 export const GRASS = [0.108, 0.176, 0.042], C = {
-  lush: [0.066, 0.138, 0.026], mown: [0.132, 0.196, 0.046], dry: [0.232, 0.214, 0.086], rough: [0.092, 0.122, 0.036], straw: [0.250, 0.226, 0.124], clover: [0.066, 0.140, 0.046],
+  lush: [0.066, 0.138, 0.026], mown: [0.132, 0.196, 0.046], dry: [0.232, 0.214, 0.086], rough: [0.092, 0.122, 0.036], straw: [0.256, 0.236, 0.104], clover: [0.066, 0.140, 0.046],
   worn: [0.268, 0.224, 0.152], litter: [0.080, 0.062, 0.034], wood: [0.050, 0.076, 0.023], gravel: [0.400, 0.338, 0.246], road: [0.300, 0.262, 0.204], paving: [0.262, 0.232, 0.176], rail: [0.150, 0.124, 0.098], park: [0.122, 0.158, 0.050], field: [0.205, 0.202, 0.076],
 };
 // ---- our own meadow ----
@@ -23,19 +23,20 @@ export function high(e, n) {
   return k * T3(1.2, 2.2, path(e, n)) * T3(6.5, 9, Math.hypot(e, n));
 }
 // clover in rounds and drifts, daisies in troops: how much of each a place has
-export const cloverAt = (e, n) => T3(0.16, 0.34, f(e, n, 2.6, 3, 7)) * (0.55 + 0.45 * T3(-0.3, 0.3, f(e, n, 14, 2, 8))), daisyAt = (e, n) => T3(0.05, 0.42, f(e, n, 4.6, 3, 31)) * T3(-0.25, 0.25, f(e, n, 21, 2, 32)) * (1 - high(e, n));
+// (the clover: rounds a hand to two metres wide, by two noises of its own sizes, nowhere bound to the turf's repeat)
+export const cloverAt = (e, n) => T3(0.17, 0.30, 0.62 * f(e, n, 1.9, 2, 7) + 0.50 * f(e, n, 0.62, 2, 71) + 0.40 * f(e, n, 11, 2, 8)) * (1 - high(e, n)) * T3(0.7, 1.3, path(e, n)), daisyAt = (e, n) => T3(0.05, 0.42, f(e, n, 4.6, 3, 31)) * T3(-0.25, 0.25, f(e, n, 21, 2, 32)) * (1 - high(e, n));
 function lawn(e, n, fine) {
   const big = f(e, n, 46, 2, 1), six = f(e, n, 6.5, 2, 2), two = fine > 3 ? 0 : f(e, n, 2.1, 2, 3), small = fine > 0.6 ? 0 : f(e, n, 0.62, 2, 4), r = Math.hypot(e, n), up = high(e, n);
   // tone at three sizes, and the mower's bands, a little lighter and a little darker, that turn with the meadow
   const band = Math.sin((Math.hypot(e + 210, n - 160) + 3 * f(e, n, 40, 1, 9)) * Math.PI / 1.9), dry = T3(0.05, 0.62, f(e, n, 17, 3, 21) + 0.35 * six + 0.16 * two) * mix(0.35, 1, T3(6, 18, r));
   let c = mix3(C.lush, C.mown, clamp(0.62 + 0.42 * big + 0.34 * six + 0.20 * two)); c = mix3(c, C.dry, (0.20 + 0.40 * T3(-0.25, 0.35, f(e, n, 70, 2, 23))) * dry);
   c = mul(c, 1 + (fine > 1.4 ? 0 : 0.055 * clamp(2.4 * band, -1, 1) * T3(0.45, 0.1, up)) + 0.17 * two + 0.24 * small);
-  c = mix3(c, mul(C.clover, 1 + 0.16 * small), (0.60 + 0.25 * T3(9, 5, r)) * cloverAt(e, n) * (1 - dry * 0.5)); c = mix3(c, [0.62, 0.62, 0.52], 0.030 * daisyAt(e, n) * T3(6, 16, r));
+  c = mix3(c, [0.62, 0.62, 0.52], 0.030 * daisyAt(e, n) * T3(6, 16, r));   // (the clover: coded, park-meadow.mjs)
   // round the blanket the lawn is a little lusher and lighter, out to about eight metres: what is red there is found at once
   c = mix3(c, [0.100, 0.188, 0.040].map(v => v * (1.06 + 0.40 * two + 0.34 * small)), 0.45 * T3(11, 4, r + 1.6 * f(e, n, 4, 2, 27)));
   // (trodden round the wool where they came and sat down: a little flatter, yellower, uneven)
   if (r < 5) c = mix3(c, mul(C.mown, 1.12 + 0.2 * small), 0.5 * T3(0.9, 0.2, Math.hypot(Math.max(Math.abs(e) - 1.05, 0), Math.max(Math.abs(n) - 0.75, 0)) + 0.5 * f(e, n, 1.3, 2, 61)) * T3(4.4, 2.4, r + 0.8 * two));
-  if (up > 0) { const heads = T3(-0.15, 0.55, f(e, n, 9, 2, 43) + 0.3 * two), t = mul(mix3(C.rough, C.straw, 0.22 + 0.42 * heads), 1 + 0.24 * two + 0.30 * small); c = mix3(c, t, 0.92 * up); }
+  if (up > 0) { const heads = T3(-0.15, 0.55, f(e, n, 9, 2, 43) + 0.3 * two), t = mul(mix3(C.rough, C.straw, 0.14 + 0.38 * heads), 1.22 + 0.26 * two + 0.30 * small); c = mix3(c, t, 0.92 * up); }
   return c;
 }
 // the paved ground, and the green of the real plan

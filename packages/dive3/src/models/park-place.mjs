@@ -49,7 +49,7 @@ export function trees() {
   const P = poisson({ box: [-640, -660, 1000, 670], inside: free }, (e, n) => { const o = outside(e, n), q = 0.5 + 0.5 * n3(e / 15, n / 15, 12); return o < 62 ? 6.4 + 6.2 * q * q * smooth(26, 4, o) + 1.8 * smooth(10, 60, o) : 7.6 + 4.6 * q; }, r);
   for (const [e, n] of P) { const o = outside(e, n), w = woody(e, n, o); if (r() > w) continue; const g = n3(e / 60, n / 60, 3) + 0.30 * (r() - 0.5), kind = g > 0.40 ? 'c' : g < -0.05 ? 'a' : g > 0.24 && r() < 0.35 ? 'd' : 'b', s = (0.60 + 0.46 * r()) * (0.84 + 0.20 * smooth(0, 22, o)); if (crowded(e, n, WIDE[kind] * s, 0.62)) continue; put(e, n, kind, s, { deep: o, red: r() < 0.035 }); }
   // over the edge: where the city's own wood begins its cloth of crowns (sets/city.js), ours stand up out of it, close at first and thinner and thinner, so nobody sees where one ends
-  const past = (e, n) => Math.hypot(e, n) - parkEdge(e, n), Q = poisson({ box: [-900, -1150, 1300, 1000], inside: (e, n) => { const d = past(e, n); return d > -7 && d < 270 && Math.abs(avenue(e, n)[1]) > 13 && covered(e, n); } }, (e, n) => 12 + 6 * (0.5 + 0.5 * n3(e / 40, n / 40, 5)) + 0.07 * Math.max(0, past(e, n)), r);
+  const past = (e, n) => Math.hypot(e, n) - parkEdge(e, n), Q = poisson({ box: [-900, -1150, 1300, 1000], inside: (e, n) => { const d = past(e, n); return d > -7 && d < 270 && Math.abs(avenue(e, n)[1]) > 13 && covered(e, n); } }, (e, n) => 10 + 5 * (0.5 + 0.5 * n3(e / 40, n / 40, 5)) + 0.06 * Math.max(0, past(e, n) - 110), r);
   for (const [e, n] of Q) { const g = n3(e / 60, n / 60, 3) + 0.4 * (r() - 0.5); put(e, n, g > 0.3 ? 'c' : g < -0.05 ? 'a' : 'b', 0.85 + 0.35 * r(), { deep: 300, over: true, red: r() < 0.02 }); }
   return (grown = L);
 }

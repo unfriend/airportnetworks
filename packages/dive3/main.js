@@ -4753,6 +4753,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 e = vec2(vKind.y * 255.0 - 1.0, vKind.z - 1.0) / 127.0 - 1.0; vec3 w = d3Oct(e), c = (uCI * (modelMatrix * vec4(at.xyz + d3Turn(q, p) * at.w, 1.0))).xyz;
   w = normalize(mat3(uCI) * mat3(modelMatrix) * d3Turn(q, w)); float s = abs(dot(w, normalize((uCI * vec4(cameraPosition, 1.0)).xyz - c)));
   vKind.y = vKind.y > 0.0 ? mix(1.1, 0.42, smoothstep(0.10, 0.34, s)) : vKind.x > 1.5 ? 0.42 : -1.0;
+  // (in AR the room takes what comes to the far band: a tree goes as one, by where its foot stands, from the top of its crown down to the trunk, so that what is left of it always has its root)
+  c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz; vKind.z = mix(uHaze.w, 1.0, clamp((uEdge.x - dot(c, c) * uEdge.y) * 2.2 - step(1e-4, uWind.w) * 0.055 * p.y * at.w, 0.0, 1.0));
   if (uWind.w > 0.0 && vKind.x > 1.5) n = normalize(n + 0.42 * d3Turn(vec4(-q.xyz, q.w), normalize(uKey * mat3(uCI) * mat3(modelMatrix))));   // (light goes round and through a leafy crown)
 }`;
 const PARK_LEAF = `uniform sampler2D uLeaf;
@@ -4761,7 +4763,7 @@ void d3Body(inout Surf s, vec3 L) {
   if (vKind.x > 4.5) {
     s.sun = dot(c.rgb, vec3(s.sun, s.thin, s.ao)); s.ao = c.b; s.N = uKey; s.thin = 0.0;
     s.alb = c.a > 0.97 ? vec3(0.13, 0.10, 0.075) : s.alb * (vec3(1.23, 1.43, 1.60) + min(s.sun, 0.45) * vec3(0.95, 0.13, -1.33));
-  } else { s.alb *= c.rgb * (0.6 + 2.8 * c.g); s.N = normalize(vN); }
+  } else { s.alb *= c.rgb * (0.6 + 2.8 * c.g); s.N = normalize(vN); d3Hz.y = vKind.z; }
   d3Hz.x = max(0.64 * d3Hz.x, 2.44 * d3Hz.x - 1.44);
 }
 `;
@@ -4785,10 +4787,11 @@ const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x 
 // leaves out; the light ones yellower, the dark ones bluer). Each goes to its own mean once it is too small to see, so there is no step between them and no direction in either.
 // uLie: x the tiles a metre, y how much of it, z the second size. The people take the same text (s.thin and s.wet 0: their own colours and shade), so all that is no leaf and no iron
 // is one program. A person's shadow is a flat shape a finger over the lawn that shows the lawn itself (s.thin 1) with little of its sun (s.rough), and more of it until the people are there (uBorn)
-const PARK_LAWN = `uniform sampler2D uLawn, uTurf; uniform vec4 uLie, uSpan;
+const PARK_LAWN = `uniform sampler2D uLawn, uTurf, uTuft; uniform vec4 uLie, uSpan;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a;
-  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), f * (8.0 * g - 2.0) * (vec3(0.80, 0.96, 1.28) + g * vec3(0.40, 0.08, -0.56)), uLie.y * s.wet); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w; vec4 k = texture2D(uTuft, q * 2.2);
+  w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w);   // (on trodden earth the turf is thin: it is redder than it is green. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
+  s.alb = mix(s.alb, c.rgb, s.thin) * mix(vec3(1.0), f * (8.0 * g - 2.0) * (vec3(0.80, 0.96, 1.28) + g * vec3(0.40, 0.08, -0.56)), uLie.y * s.wet * clamp(0.75 + 9.0 * (c.g - c.r), 0.25, 1.0)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
@@ -4799,7 +4802,7 @@ const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, side: 'b
 // were a ragged black hole there on the Quest 3. parkSet writes the radius of a part that says `pin`.
 const PARK_R = 36 / DIVE_PX, PARK_PIN = 'uniform highp vec4 uPin;\nvoid d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vec3 d = p - uPin.xyz; if (dot(d.xz, d.xz) < uPin.w) p = uPin.xyz; }';
 // (P0's place: from 632 m west and 688 m north, 1640 by 1366.7 m: park-ground.mjs; P1 and P2 lie about the spot, `wide` metres)
-const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'); f.wrapS = f.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) } } }); };
+const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'), k = FORMS.tex('park.clover'); f.wrapS = f.wrapT = k.wrapS = k.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uTuft: { value: k }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) } } }); };
 // a crowd as it lies in the file (in leaving order, each copy with its own window), on one level of its model
 // (some: which copies, by their distance from the spot in metres, [from, to); part: how much of the model each is)
 // (in slices: a yield after about a thousand copies)
@@ -4896,7 +4899,7 @@ SETS.picnic = function (K) {
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
     () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, even: true, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, melt: Z => [HAND - Z, -Infinity], share: Z => .75 - .25 * sm(0, -1, Z) }); },
     function* () {   // (all of it is born copy by copy)
-      for (const [n, sway, share, from] of [['tall', .035, .05, 1.62], ['blades', .008, .06, 1.2], ['sheaf', .005, .10, .9], ['daisy', .004, .01, 1.2]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, crowd: true, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
+      for (const [n, sway, share, from] of [['tall', .035, .05, 1.62], ['blades', .008, .06, 1.2], ['sheaf', .005, .10, .9], ['daisy', .004, .01, 1.2], ['clump', .012, .05, 1.62]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0); add({ name: n, geo, crowd: true, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from, to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); } },
   ] });
 };
 
