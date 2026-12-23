@@ -141,7 +141,7 @@ const sets = CREDIT + reuse + ORDER.map(f => {
   if (f.includes('/')) return `// ---- ${useFile(f).rel}, unchanged\n${plain(use(f)).trimEnd()}\n\n`;
   return ownText[own.indexOf(f)];
 }).join('');
-if ((!args.includes('--check') || harness) && !args.includes('--uses') && opt('where') === null) console.log((stubs.length ? `stand-ins still in: ${stubs.join(', ')}` : 'no stand-in is left') + (left.length ? `; not pasted, since nothing names it: ${left.length > 8 ? `${left.length} names of ${SHARED.join(', ')} and stubs/stand.js` : left.join(' ')}` : ''));
+if ((!args.includes('--check') || harness) && !args.includes('--uses') && opt('where') === null && opt('full') !== '-') console.log((stubs.length ? `stand-ins still in: ${stubs.join(', ')}` : 'no stand-in is left') + (left.length ? `; not pasted, since nothing names it: ${left.length > 8 ? `${left.length} names of ${SHARED.join(', ')} and stubs/stand.js` : left.join(' ')}` : ''));
 if (opt('where') !== null) {
   // where a line of what runs comes from: looked up by its text, so a line that is written alike in two places names both
   const n = +opt('where'), b = args[args.indexOf('--where') + 2]; if (!(n > 0)) fail('--where needs the number of a line');

@@ -778,7 +778,11 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // modularity review's row 7) airports' info is the engine's (v 1), ppicell's the shell's seam (legacyInfo, v 0); on each
 // building() is false once loaded and follows GL.jobPend set and put back by hand (PRIME's queue likewise on endo and
 // drawlab, the stories of each path that take PRIME), every member is the peek it stands
-// for, and openStories gives the Stories screen the old string gave (its answer xrHomeOK()), the same on both paths
+// for, and openStories gives the Stories screen the old string gave (its answer xrHomeOK()), the same on both paths. (23
+// December 2026) A story whose index entry says aside (HOST.loadAside; hello here, told so by the test) runs from an address the
+// service worker answers, no server asked and nothing left in the cache; no room in the cache, a worker that does not
+// find it or no worker at all: from the Blob, as every other story; a program that throws is said once, in the same words;
+// one that does not say aside never does; no two loads share an address, another tab's copy is left alone, one an hour old goes
 block('engine', async () => {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
@@ -924,6 +928,56 @@ block('engine', async () => {
       await p6.evaluate(() => HOST.start('airports'));
       await p6.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('6. airports did not open at once once globe-land.js came back'));
       console.log(`  engine: the tutorial fetched globe-land.js ${sixN} times; globe-land.js a 404: ${JSON.stringify(sixB.line)}; the stories that take the land: ${globes.concat('airports').join(', ')}`);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'engine: ' + o));
+  });
+  await step('engine: a story aside runs from the service worker\'s answer, from the Blob where that cannot be, and leaves nothing behind', async () => {
+    const out = [], asked = [], ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }), sp = await ctx.newPage();
+    sp.on('pageerror', e => { if (!/boom aside/.test(e.message)) out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')); });
+    ctx.on('response', r => { if (/aside\.js/.test(r.url())) asked.push(`${r.status()}${r.fromServiceWorker() ? ' worker' : ' server'}`); });
+    const go = (how, aside) => sp.evaluate(async ([how, aside]) => {
+      const pk = HOST.packages.get('hello'), L = HOST.loadSrc, P = Cache.prototype.put, A = HOST.engine && HOST.engine.assemble, ran = [], r = {};
+      if (aside) pk.aside = true; else delete pk.aside;
+      HOST.loadSrc = function (...q) { ran.push(/^blob:/.test(q[3]) ? 'blob' : String(q[3]).replace(/^.*\/packages\//, '').replace(/=[^&]*/g, '=')); return L.apply(this, q); };
+      if (how === 'full') Cache.prototype.put = function (k, v) { return /aside\.js/.test(String(k.url || k)) ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : P.call(this, k, v); };
+      if (how === 'lost') Cache.prototype.put = function (k, v) { return /aside\.js/.test(String(k.url || k)) ? Promise.resolve() : P.call(this, k, v); };
+      if (how === 'throws') HOST.engine.assemble = () => "throw new Error('boom aside');";
+      delete HOST.loaded.hello; delete HOST.factories.hello;
+      try { r.ok = await HOST.load('hello'); } catch (e) { r.no = e.message; } finally { HOST.loadSrc = L; Cache.prototype.put = P; if (A) HOST.engine.assemble = A; }
+      r.ran = ran; r.has = typeof HOST.factories.hello === 'function';
+      for (let i = 0; i < 40; i++) { r.left = (await (await caches.open('networks-packages')).keys()).filter(q => /aside\.js/.test(q.url)).length; if (!r.left) break; await new Promise(q => setTimeout(q, 50)); }
+      r.sw = !!(navigator.serviceWorker && navigator.serviceWorker.controller); return r;
+    }, [how, aside]);
+    try {
+      await sp.goto(base + 'index.html');
+      await sp.waitForFunction(() => typeof HOST !== 'undefined' && navigator.serviceWorker && !!navigator.serviceWorker.controller && !!(HOST.packages && HOST.packages.get('hello')), null, { timeout: 60000 });
+      const say = [], want = async (name, how, aside, ran, n) => {
+        const k = asked.length, r = await go(how, aside), a = asked.slice(k); say.push(`${name}: ${r.ran.map(x => x.replace(/^hello\//, '')).join(', ')}`);
+        if (JSON.stringify(r.ran.map(x => (x === 'blob' ? x : /^hello\/aside\.js\?v=&n=/.test(x) ? 'aside' : x))) !== JSON.stringify(ran) || !r.sw || r.left) out.push(`7. ${name}: ${JSON.stringify(r)}`);
+        if (how === 'throws' ? !/file did not run \(.*boom aside/.test(r.no) || r.has : r.ok !== true || !r.has) out.push(`7. ${name}: ${JSON.stringify(r)}`);
+        if (n && !a.some(x => x === '200 worker') || a.some(x => x === '200 server')) out.push(`7. ${name}: aside.js answered ${JSON.stringify(a)}`);
+      };
+      await want('not aside', '', false, ['blob']);
+      await want('aside', '', true, ['aside'], 1);
+      await want('no room', 'full', true, ['blob']);
+      await want('not found by the worker', 'lost', true, ['aside', 'blob']);
+      await want('a program that throws', 'throws', true, ['aside']);
+      await want('aside again after it', '', true, ['aside'], 1);
+      // (the cache is every tab's: another load's copy stays, on its way through it; one an hour old, left by a page closed in the middle, goes)
+      const other = await sp.evaluate(async () => {
+        const c = await caches.open('networks-packages'), pk = HOST.packages.get('hello'), at = (ms, w) => new URL(`${pk.base}aside.js?v=${pk.fp}&n=${ms.toString(36)}-${w}`, location.href).href, now = Date.now();
+        await c.put(at(now, 'tab'), new Response('1')); await c.put(at(now - 2 * 36e5, 'old'), new Response('1'));
+        const L = HOST.loadSrc, seen = []; HOST.loadSrc = function (...q) { seen.push(q[3]); return L.apply(this, q); };
+        pk.aside = true;
+        try { for (let i = 0; i < 2; i++) { delete HOST.loaded.hello; delete HOST.factories.hello; await HOST.load('hello'); } } finally { HOST.loadSrc = L; }
+        const left = async () => (await c.keys()).filter(q => /aside\.js/.test(q.url)).map(q => q.url.replace(/^.*-/, '')).sort().join();
+        for (let i = 0; i < 40 && await left() !== 'tab'; i++) await new Promise(q => setTimeout(q, 50));
+        const r = { left: await left(), two: new Set(seen).size, all: seen.length }; await c.delete(at(now, 'tab')); return r;
+      });
+      if (JSON.stringify(other) !== JSON.stringify({ left: 'tab', two: 2, all: 2 })) out.push(`7. two loads beside another tab's: ${JSON.stringify(other)}`);
+      await sp.evaluate(() => HOST.start('hello'));
+      await sp.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 60000 }).catch(() => out.push('7. hello, run from aside, did not open'));
+      console.log('  engine: a story aside: ' + say.join('; '));
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });

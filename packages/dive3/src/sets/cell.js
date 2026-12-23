@@ -38,7 +38,7 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
   to: () => (DIVE.ar ? -5.95 : DIVE.xr ? -5.85 : -5.24),
   // how much wider than true everything round the nucleus is drawn, our own cell and its neighbours alike (sets/cells.js), and true again by the time only the
   // nucleus is left: so you are in the cell, and its rim is past you, before the zoom alone would have brought you there
-  wide(Z) { const e = this.ease; return DIVE.xr ? 1 + .9 * e(-4.06, -4.62, Z) * (1 - e(-5.2, -5.95, Z)) : 1 + .5 * e(-4.57, -5.02, Z); },
+  wide(Z) { const e = this.ease; return DIVE.xr ? 1 + 1.02 * e(-4.06, -4.62, Z) * (1 - e(-5.2, -5.95, Z)) : 1 + .5 * e(-4.57, -5.02, Z); },
   // near you the skins' picture is laid on a second time, finer (x, y: how much, what of the first stays), and their gloss goes broad and dull (z, w)
   fine(Z, v) { const k = this.ease(-4.25, -4.65, Z); v.set(.8 * k, 1 - .4 * k, .72 * k, 1 - .62 * k); },
   // how much lower the cell's skin has come to stand than the plane its neighbours' tops ride in, um (what lies in it has come down by Z -4.4)

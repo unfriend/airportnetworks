@@ -34,6 +34,7 @@ HOST.packages = (function () {
     if (P.order.includes(o.key)) m.app = true;
     if (Number.isInteger(o.needs)) m.needs = o.needs;
     if (Number.isInteger(o.engine) && o.engine >= 1) m.engine = o.engine;   // (v276: put together when it opens, HOST.loadLate; another engine value is refused above)
+    if (o.aside === true) m.aside = true;   // (its program compiled aside: HOST.loadAside)
     if (old) m.refused = true;
     if (typeof o.version === 'string') m.version = o.version.slice(0, 60);
     if (typeof o.authors === 'string') m.authors = o.authors.slice(0, 300);
