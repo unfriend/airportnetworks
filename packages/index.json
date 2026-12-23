@@ -1179,8 +1179,9 @@
       "icon": "muscle.arm",
       "needs": 365,
       "engine": 1,
-      "fp": "7b9ec452608d68a3",
-      "bytes": 10850356,
+      "aside": true,
+      "fp": "581268efd9f19eae",
+      "bytes": 10850373,
       "files": {
         "audio/narration.mp3": "f209ef30c9a7fd41",
         "data/gap.bin": "b14c0711a79ac054",
@@ -1191,7 +1192,7 @@
         "data/stack.bin": "68af84b170d3254f",
         "main.js": "3222646fb3d80ee4",
         "minis.js": "d010e33511035151",
-        "story.json": "3eb8adc2b139383f"
+        "story.json": "a3dc463229497aea"
       }
     },
     {
