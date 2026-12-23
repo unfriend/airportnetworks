@@ -4554,9 +4554,17 @@ function sendAsk({o,m}){
  },traverseVisible(){}});
  try{r.compile(sc,GL.camera);}catch(e){}finally{sc.children=[];for(const[q,f]of hid)q.getUniforms=f;}
 }
+function*sendAsks(L,on){
+ const r=GL.renderer,n=()=>(r.info.programs?r.info.programs.length:0);
+ for(const p of L){
+ if(loadPaced()&&DIVE_TURN.end-performance.now()<LOAD_MS-1)yield LOAD_REST;
+ const q=n();sendAsk(p);SEND.draw.push(p);on();yield n()>q?LOAD_REST:true;
+ }
+}
 function*diveSend(s){
- const L=sendFind(s),n=L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
- SEND.ask.push(...L.pairs);
+ const L=sendFind(s),ask=HOST.session?[]:L.pairs,n=ask.length+L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
+ if(HOST.session)SEND.ask.push(...L.pairs);
+ yield*sendAsks(ask,on);
  const h=SEND.put=SEND.put||Object.assign(new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({visible:false})),{frustumCulled:false}),g=h.geometry;
  let b=0;const go=()=>{sendDraw(h);for(const x of Object.keys(g.attributes))g.deleteAttribute(x);b=0;};
  for(const a of L.arrays){const z=(a.data||a).array.byteLength;if(b&&b+z>SEND_MB){go();yield LOAD_REST;}g.setAttribute(b?'a'+k:'position',a);b+=z;on();}
@@ -4565,12 +4573,9 @@ function*diveSend(s){
  s.primed=true;
 }
 function*diveAsk(){
- const r=GL.renderer,L=SEND.ask.splice(0),n=()=>(r.info.programs?r.info.programs.length:0);let k=0;
+ const L=SEND.ask.splice(0);let k=0;if(!L.length)return;
  LOAD.still=true;yield LOAD_REST;
- for(const p of L){
- if(loadPaced()&&DIVE_TURN.end-performance.now()<LOAD_MS-1)yield LOAD_REST;
- const q=n();sendAsk(p);SEND.draw.push(p);LOAD.part=++k/L.length;yield n()>q?LOAD_REST:true;
- }
+ yield*sendAsks(L,()=>{LOAD.part=++k/L.length;});
  for(let i=0;i<6;i++)yield LOAD_REST;
  LOAD.still=false;
 }

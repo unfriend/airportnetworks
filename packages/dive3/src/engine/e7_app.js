@@ -220,8 +220,8 @@ function loadSay() {
   HOST.progress(!next ? all : last ? 0.9999 * all : on + w(next) * Math.min(1, LOAD.part || 0), all, lab, PACE.still);
 }
 // ---- to the card, before anything shows ----
-// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its numbers (at most SEND_MB a frame) and its pictures, a
-// strip at a time; then, once all is built, every program asked for, one a frame, never waited for (diveAsk); and at the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
+// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for, one a frame, never waited for (in a
+// session all of them once all is built: diveAsk), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
 // when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
 const SEND_MB = 1e6, SEND = { seen: new Set(), ask: [], draw: [], sent: 0, sc: null, cam: null, put: null };
 const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };
@@ -248,9 +248,18 @@ function sendAsk({ o, m }) {
   }, traverseVisible() {} });
   try { r.compile(sc, GL.camera); } catch (e) { /* made at its first use instead */ } finally { sc.children = []; for (const [q, f] of hid) q.getUniforms = f; }
 }
+// (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
+function* sendAsks(L, on) {
+  const r = GL.renderer, n = () => (r.info.programs ? r.info.programs.length : 0);
+  for (const p of L) {
+    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
+    const q = n(); sendAsk(p); SEND.draw.push(p); on(); yield n() > q ? LOAD_REST : true;
+  }
+}
 function* diveSend(s) {
-  const L = sendFind(s), n = L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
-  SEND.ask.push(...L.pairs);
+  const L = sendFind(s), ask = HOST.session ? [] : L.pairs, n = ask.length + L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
+  if (HOST.session) SEND.ask.push(...L.pairs);
+  yield* sendAsks(ask, on);
   // (a thing nobody sees, of nothing but arrays: three.js sends what a mesh holds before it finds there is nothing to draw)
   const h = SEND.put = SEND.put || Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), { frustumCulled: false }), g = h.geometry;
   let b = 0; const go = () => { sendDraw(h); for (const x of Object.keys(g.attributes)) g.deleteAttribute(x); b = 0; };
@@ -259,19 +268,15 @@ function* diveSend(s) {
   for (const t of L.tex) { yield* sendPicture(t); on(); }
   s.primed = true;
 }
-// Every program asked for, the scenes' and the panels', one a frame. A browser that keeps a program from an earlier opening has it at once. Where it does not (the
-// very first time, after an update, or once other stories' programs have pushed it out), the driver makes it, 60 to 100 ms each on a Quest 3 for the scenes', one after
-// the other on the one thread that every frame of the headset goes through too (no KHR_parallel_shader_compile; a Worker's own context holds the frames up as long:
-// measured 23 December 2026). No page can cut that up. So they come all together, about 3 s, instead of a halt in every step of the load, and the shell's
-// card stands still in the room meanwhile
+// In a session: every program asked for, the scenes' and the panels', one a frame. A browser that keeps a program from an earlier opening has it at once. Where it
+// does not (the very first time, after an update, or once other stories' programs have pushed it out), the driver makes it, 60 to 100 ms each on a Quest 3 for the scenes',
+// one after the other on the one thread that every frame of the headset goes through too (no KHR_parallel_shader_compile; a Worker's own context holds the frames up as
+// long: measured 23 December 2026). No page can cut that up. So they come all together, about 3 s, instead of a halt in every step of the load, and the shell's card stands
+// still in the room meanwhile. On a page a set's go with the set: a driver in software would do them all in one task of 6 s
 function* diveAsk() {
-  const r = GL.renderer, L = SEND.ask.splice(0), n = () => (r.info.programs ? r.info.programs.length : 0); let k = 0;
+  const L = SEND.ask.splice(0); let k = 0; if (!L.length) return;
   LOAD.still = true; yield LOAD_REST;
-  // (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
-  for (const p of L) {
-    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
-    const q = n(); sendAsk(p); SEND.draw.push(p); LOAD.part = ++k / L.length; yield n() > q ? LOAD_REST : true;
-  }
+  yield* sendAsks(L, () => { LOAD.part = ++k / L.length; });
   for (let i = 0; i < 6; i++) yield LOAD_REST;   // (the last one's halt comes some frames after it was asked for)
   LOAD.still = false;
 }
