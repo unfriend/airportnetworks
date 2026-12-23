@@ -6,9 +6,9 @@
 //              the others only once the files are in: in a set's build, not where the set is made (SETS.x = function (K) {..})
 //     raw      the data file before gzip, in the format of tools/forms/pack.mjs (D3F1) with one more thing in its head, tables: { 'a.b': its value },
 //              where a list of numbers is { $: [offset, how many, type] } and a list of such lists { $: all of them, n: how long each is }
-//   same(raw, values) checks each number of raw against the values it came from: '' or what differs
 // Every number is kept exactly, to the last bit: whole numbers in the smallest type that holds all of a list (u8, u16, s16, s32), a list
-// with any other as 64-bit floats. A number that no type holds so (-0, NaN) is refused.
+// with any other as 64-bit floats. A number that would not come back so (-0, NaN) is refused. The proof, number by number through the
+// story's own loader: node packages/dive3/src/test-places.mjs tables.
 import vm from 'vm';
 export const MOVE = 400;   // (characters as it stands in the source)
 export const TYPE = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array, s32: Int32Array, f64: Float64Array };
@@ -17,18 +17,18 @@ const nums = a => Array.isArray(a) && a.length > 0 && a.every(x => typeof x === 
 // the object the file declares, and its name
 export function valueOf(text) {
   const m = /^(?:export )?const (\w+) = \{/m.exec(text); if (!m) throw new Error('tables: no `const NAME = {` at the start of a line');
-  const box = {}; vm.runInNewContext(`${text.replace(/^export (?=const )/gm, '')}\nthis.out = JSON.stringify(${m[1]});`, box); return { name: m[1], value: JSON.parse(box.out) };
+  const box = {}; vm.runInNewContext(`${text.replace(/^export (?=const )/gm, '')}\nthis.out = ${m[1]};`, box); return { name: m[1], value: structuredClone(box.out) };
 }
 export function move(text, file) {
   const { name, value } = valueOf(text), tables = {}, parts = []; let off = 0;
+  const odd = (v, at) => { if (typeof v === 'number' && (!Number.isFinite(v) || Object.is(v, -0))) throw new Error(`tables: ${at} is ${Object.is(v, -0) ? '-0' : v}, which would not come back as it is`); if (v && typeof v === 'object') for (const k in v) odd(v[k], `${at}.${k}`); }; odd(value, name);
   const put = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), o = off, pad = (4 - b.length % 4) % 4; parts.push(b, Buffer.alloc(pad)); off += b.length + pad; return o; };
-  const ref = (a, at) => {
-    if (a.some(x => !Number.isFinite(x) || Object.is(x, -0))) throw new Error(`tables: ${at} holds a number that no type keeps as it is`);
+  const ref = a => {
     let lo = 0, hi = 0; for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; }
     const t = !a.every(Number.isInteger) ? 'f64' : lo >= 0 && hi < 256 ? 'u8' : lo >= 0 && hi < 65536 ? 'u16' : lo >= -32768 && hi < 32768 ? 's16' : lo >= -(2 ** 31) && hi < 2 ** 31 ? 's32' : 'f64';
     return [put(TYPE[t].from(a)), a.length, t];
   };
-  const code = (v, at) => (nums(v) && v.length > 3 ? { $: ref(v, at) } : lists(v) ? { $: ref(v.flat(), at), n: ref(v.map(x => x.length), at) } : Array.isArray(v) ? v.map(x => code(x, at))
+  const code = (v, at) => (nums(v) && v.length > 3 ? { $: ref(v) } : lists(v) ? { $: ref(v.flat()), n: ref(v.map(x => x.length)) } : Array.isArray(v) ? v.map(x => code(x, at))
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => { if (k === '$') throw new Error(`tables: ${at} has an entry named $`); return [k, code(x, at)]; })) : v);
   const long = v => v && typeof v === 'object' && JSON.stringify(v).length > MOVE, moved = [];
   const get = (k, path) => { tables[path] = 0; moved.push(path); return `get ${k}() { return FORMS.table('${path}'); }`; }, word = k => { if (!/^[A-Za-z_]\w*$/.test(k)) throw new Error(`tables: the entry ${k} is no plain name`); return k; };

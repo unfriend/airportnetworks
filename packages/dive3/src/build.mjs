@@ -143,16 +143,17 @@ if ((!args.includes('--check') || harness) && !args.includes('--uses') && opt('w
 if (opt('where') !== null) {
   // where a line of what runs comes from: looked up by its text, so a line that is written alike in two places names both
   const n = +opt('where'), b = args[args.indexOf('--where') + 2]; if (!(n > 0)) fail('--where needs the number of a line');
-  const text = b && !b.startsWith('--') ? fs.readFileSync(path.resolve(b), 'utf8') : execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--full', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).replace(/^.*?(?=\/\/ |HOST\.register)/s, '');
-  const l = (text.split('\n')[n - 1] || '').trim(), hits = [], near = (show, t) => t.split('\n').forEach((x, i) => { if (x.trim() === l) hits.push(`${show}:${i + 1}`); });
+  const text = b && !b.startsWith('--') ? fs.readFileSync(path.resolve(b), 'utf8') : execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--full', '-', '--root', root], { encoding: 'utf8', maxBuffer: 1 << 28 }).replace(/^.*?(?=\/\/ |HOST\.register)/s, '');
+  const all = text.split('\n'); let k = Math.min(n, all.length) - 1; while (k > 0 && all[k].trim().length < 12) k--;   // (a lone bracket: the last line before it that says something)
+  const l = all[k].trim(), hits = [], near = (show, t) => t.split('\n').forEach((x, i) => { if (x.trim() === l) hits.push(`${show}:${i + 1}`); });
   const look = (show, t) => { const s = slim(t, { where: true }); s.text.split('\n').forEach((x, i) => { if (x.trim() === l) hits.push(show(s.lines[i] + 1)); }); };
-  if (l.length > 1) {
+  {
     for (const f of [...ORDER.filter(f => !f.includes('/') && f !== '+stand'), '+stand']) { const r = f === '+stand' ? 'stubs/stand.js' : fs.existsSync(file(`sets/${f}.js`)) && !forced.includes(f) ? `sets/${f}.js` : `stubs/${f}.js`; look(k => `src/${r}:${k}`, read(r)); }
     for (const f of SHARED) look(k => `${useFile(f).rel}:${k}`, fs.readFileSync(path.join(root, useFile(f).rel), 'utf8'));
     look(k => { let i = 0; for (const f of ENGS) { const m = read('engine/' + f).split('\n').length; if (k <= m) return `src/engine/${f}:${k}`; k -= m; i++; } return 'src/engine'; }, ENG);
     for (const f of fs.readdirSync(path.join(root, 'tools', 'engine')).filter(f => /^(?:e\d.*|kit)\.js$/.test(f))) near(`tools/engine/${f}`, fs.readFileSync(path.join(root, 'tools', 'engine', f), 'utf8'));
   }
-  console.log(`${l.slice(0, 160)}\n${hits.length ? hits.join('\n') : 'found nowhere as it stands: a line of a changed or generated part (TABLES, EDITS), or too short to look up'}`); process.exit(hits.length ? 0 : 1);
+  console.log(`${k < n - 1 ? `(${n - 1 - k} lines before it) ` : ''}${l.slice(0, 160)}\n${hits.length ? hits.join('\n') : 'found nowhere as it stands: a line of a changed or generated part (TABLES, EDITS)'}`); process.exit(hits.length ? 0 : 1);
 }
 if (harness) {
   // the harness's bundle: the kit, then what main.js pastes before its engine (with SETS of its own)

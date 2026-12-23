@@ -43,6 +43,7 @@ import { args as parseFlags } from '../lib/args.mjs';
 const CTL_WARN = await import('../engine/story.mjs').then(m => m.ctlWarnings, () => null);
 // (T1) the story's words: the keys main.js names nowhere (tools/engine/text.mjs)
 const WORDS = await import('../engine/text.mjs').catch(() => null);
+const SLIM = await import('../engine/slim.mjs').then(m => m.slim, () => null);
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 // (the second modularity review, row 1: --lood was taken without a word and loaded nothing) the flags declared once
@@ -409,6 +410,11 @@ function srcOf(raw, ln) {
   }
   const hits = [];
   for (const [show, lines] of SRC) lines.forEach((l, i) => { if (l.trim() === t) hits.push(`${show}:${i + 1}`); });
+  // (a main.js written slim, as All the way in 3's: the sources' lines made so too, tools/engine/slim.mjs)
+  if (!hits.length && SLIM) for (const e of SRC.filter(e => e[0].startsWith('src/'))) {
+    if (!e[2]) { try { e[2] = SLIM(e[1].join('\n').replace(/^export (?=const |let |function |class )/gm, ''), { where: true }); } catch (x) { e[2] = { text: '', lines: [] }; } }
+    e[2].text.split('\n').forEach((l, i) => { if (l.trim() === t) hits.push(`${e[0]}:${e[2].lines[i] + 1}`); });
+  }
   // (the story's own copy first: a set pasted from another story is found in both)
   const own = hits.filter(h => h.startsWith('src/'));
   return own.length === 1 ? ` (${own[0]})` : !own.length && hits.length === 1 ? ` (${hits[0]})` : '';

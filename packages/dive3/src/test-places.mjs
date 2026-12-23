@@ -1,5 +1,5 @@
 // The shared places (sets/places.js, sets/places-data.js) against the plan's numbers (01-look-and-base.md, 02 to 04) and
-// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body lobules cell slab thread data
+// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body lobules cell slab thread data tables
 // About 3 s for all. Says every check; ends with 1 if one is bad.
 import fs from 'fs';
 import { PL } from './sets/places.js';
@@ -165,6 +165,32 @@ if (!only.length || only.includes('data')) {
   ok('places-data.js is what layout.mjs writes', fs.readFileSync(file, 'utf8') === M.text({ rim: M.rims(), lob: M.lobules(), world: M.world(), thread: M.dna(KX5) }));
   const { planOf, net } = await import('./models/lobules.mjs'), N = net(planOf(PL), 0), H = PL.lob.channels; ok('net(planOf(PL), 0), as tissue.mjs calls it, gives our own lobule\'s channels again', N.lines.length === H.length && N.lines.every((l, i) => l.into === H[i].into && l.pts.length === H[i].pts.length && l.pts.every((p, k) => near((p[0] - 342.88) / um, H[i].pts[k][0], 2e-8))));
   const src = fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8') + fs.readFileSync(file, 'utf8'); ok('pasted as the build does (no export line, no THREE, no Math.random) it runs on its own', !/Math\.random|THREE\./.test(src) && (() => { const strip = s => s.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, ''); const f = new Function(strip(fs.readFileSync(file, 'utf8')) + strip(fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8')) + '\nreturn PL;'); return f().lob.seeds.length === PL.lob.seeds.length; })());
+}
+if (!only.length || only.includes('tables')) {   // the tables as the story has them: out of the program, in data/places.bin (tables.mjs), read by the loader (sets/forms.js)
+  await new Promise(r => setTimeout(r, 0)); console.log('-- tables');
+  const { move, valueOf, TYPE } = await import('./tables.mjs'), { default: zlib } = await import('zlib'), { default: vm } = await import('vm'), { Worker: Thread } = await import('worker_threads');
+  const src = fs.readFileSync(new URL('./sets/places-data.js', import.meta.url), 'utf8'), { value } = valueOf(src), T = move(src, 'places'), bin = fs.readFileSync(new URL('../data/places.bin', import.meta.url));
+  ok(`data/places.bin holds what places-data.js makes (${T.moved.length} tables: ${T.moved.map(m => m.slice(7)).join(' ')}); ${(src.length / 1024).toFixed(0)} KB of text, ${(T.program.length / 1024).toFixed(1)} left in the program, ${(bin.length / 1024).toFixed(0)} in the file`, zlib.gunzipSync(bin).equals(T.raw));
+  // every number, string and list the same, a number to the last bit; how many numbers it looked at
+  let seen = 0, wrong = []; const twin = (a, b, at) => {
+    if (typeof a === 'number') { seen++; if (!Object.is(a, b)) wrong.push(`${at}: ${a} is ${b}`); return; } if (!a || typeof a !== 'object') { if (a !== b) wrong.push(`${at}: ${a} is ${b}`); return; }
+    const A = Object.keys(a), B = Object.keys(b || {}); if (Array.isArray(a) !== Array.isArray(b) || A.join() !== B.join()) { wrong.push(`${at}: other entries`); return; } for (const k of A) twin(a[k], b[k], `${at}.${k}`);
+  };
+  const all = (v, f) => (typeof v === 'number' ? f(v) : v && typeof v === 'object' ? Object.values(v).forEach(x => all(x, f)) : 0); let many = 0; all(value, () => many++);
+  // the story's own loader, once in a Worker (Node's, dressed as a page's) and once by hand
+  const program = T.program.replace(/^const /, 'var ') + fs.readFileSync(new URL('./sets/forms.js', import.meta.url), 'utf8').replace(/^const FORMS/m, 'var FORMS'), blobs = [];
+  const get = async f => (/places\.bin$/.test(f) ? new Response(bin) : new Response('', { status: 404 }));
+  class Page { constructor(u) { this.t = new Thread(`const { parentPort: P, workerData: D } = require('worker_threads'); globalThis.postMessage = (v, own) => P.postMessage(v, own || []); globalThis.fetch = async () => new Response(D.bin);\n${blobs[+u]}`, { eval: true, workerData: { bin } }); this.t.on('message', d => this.onmessage && this.onmessage({ data: d })); this.t.on('error', e => this.onerror && this.onerror(e)); Page.n++; } terminate() { this.t.terminate(); } } Page.n = 0;
+  for (const away of [true, false]) {
+    let asked = 0; const ctx = vm.createContext({ console, performance, setTimeout, clearTimeout, TextDecoder, Response, DecompressionStream, Blob: away ? class { constructor(p) { this.i = blobs.push(p.join('')) - 1; } } : Blob, pkgUrl: f => f, fetch: f => { asked++; return get(f); }, ...(away ? { Worker: Page, URL: { createObjectURL: b => String(b.i), revokeObjectURL() {} } } : {}) });
+    vm.runInContext(program, ctx); const how = away ? 'in its Worker' : 'by hand', early = (() => { try { return void ctx.PL_DATA.lob.cells; } catch (e) { return e.message; } })();
+    if (away) ok(`asked for before the files are in, a table says so (${early})`, /'places\.lob\.cells' is not in yet.*in the set's build/.test(early)); ok(`what stays in the program is there at once (the thread's s0, spools, crystal and reader: ${how})`, same(ctx.PL_DATA.thread.spools, value.thread.spools, 0) && ctx.PL_DATA.thread.s0 === value.thread.s0 && !!ctx.PL_DATA.thread.reader && !!ctx.PL_DATA.thread.crystal);
+    const step = ctx.FORMS.load(['places']); let done = false; for (let i = 0; i < 2000 && !(done = step(10)); i++) await new Promise(r => setTimeout(r, 5));
+    seen = 0; wrong = []; if (done) twin(value, ctx.PL_DATA, 'PL_DATA'); ok(`read ${how}: ${seen} numbers of ${many}, each the same to the last bit${wrong.length ? `; but ${wrong.length} are not: ${wrong.slice(0, 3).join(', ')}` : ''}`, done && seen === many && !wrong.length && (away ? Page.n === 1 && !asked : asked === 1));
+    ok('asked for twice it is the same list, made once', ctx.PL_DATA.lob.cells === ctx.PL_DATA.lob.cells); ctx.FORMS.dispose();
+  }
+  const types = {}; JSON.stringify(T.tables, (k, v) => { if (Array.isArray(v) && v.length === 3 && TYPE[v[2]]) types[v[2]] = (types[v[2]] || 0) + v[1]; return v; }); ok(`kept as ${Object.entries(types).map(([t, c]) => `${c} ${t}`).join(', ')}: whole numbers in the smallest type that holds a list, any other list in 64-bit floats, so nothing is rounded`, true);
+  const no = (t, why) => { try { move(t, 'x'); } catch (e) { return e.message.includes(why); } return false; }; ok('refused: -0 and what is no number, in a list or alone', no(`const X = { a: [${'1.5, '.repeat(200)}-0] };`, 'X.a.200 is -0') && no('const X = { a: { b: 0 / 0 } };', 'X.a.b is NaN'));
 }
 await new Promise(r => setTimeout(r, 0));
 console.log(bad ? `${bad} of ${n} BAD` : `all ${n} right`); process.exitCode = bad ? 1 : 0;
