@@ -169,7 +169,7 @@ const TONE = { wood: '#39442a', '': '#857e6c', B: '#6f695e', f: '#3d4b33', p: '#
 function graded(at, wide, round) {
   const A = [0, 0, 0], B = [0, 0, 0]; let Y = 0, m = 0; for (let a = 0; a < 720; a++) for (let r = 3100; r < 5000; r += 60) { const e = r * sin(a * PI / 360), n = r * cos(a * PI / 360), p = wide(e, n), q = round(e, n); if (p[2] > p[0] * 1.25) continue; for (let c = 0; c < 3; c++) { A[c] += p[c]; B[c] += q[c]; } }
   const G = A.map((v, c) => B[c] / v), lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2]; for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { Y += lum(wide(i * 60, j * 60).map((v, c) => v * G[c])); m++; } Y /= m;
-  return (e, n) => { const c = at(e, n).map((v, k) => v * G[k]), y = lum(c), t = clamp((y / Y) ** 1.4, .16, 5) * Y / (y + 1e-5), red = smooth(1.55, 2.1, c[0] / (c[1] + 1e-4)), s = 1.06 + .5 * red; return c.map(v => max(0, (y + (v - y) * s) * t)); };
+  return (e, n) => { const c = at(e, n).map((v, k) => v * G[k]), y = lum(c), t = clamp((y / Y) ** 1.4, .16, 5) * Y / (y + 1e-5), q = c[0] / (c[1] + 1e-4), clay = smooth(1.9, 2.5, q) * smooth(.8, 1.4, y / Y), s = 1.06 + .5 * smooth(1.55, 2.1, q) * (1 - clay) - .5 * clay; return c.map(v => max(0, (y + (v - y) * s) * t)); };
 }
 const greens = c => [.026 + .66 * c[0], .040 + .72 * c[1], .020 + .60 * c[2]];
 function picture(S, [ce, cn, half], k, up) {
