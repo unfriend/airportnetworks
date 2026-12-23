@@ -16,7 +16,7 @@ float cityLift(inout vec3 p) {
 float cityFar(float w) { return w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]); }
 `;
 // The light the land stands in (globe.js), as the painted ground has it: the land's own at the rim (own 1), and by uFar for all of it while the town is a patch in
-// that land (the paint is that much paler than the land's picture, PALE_BY in models/city.mjs, and by a fifth more, since its contrast was raised: once the town's rim is in view it is as dark as the land there; EARTH.level has the same two); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
+// that land (the paint is that much paler than the land's picture, PALE in models/city.mjs, and by a fifth more, since its contrast was raised: once the town's rim is in view it is as dark as the land there; EARTH.level has the same two); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
 const CITY_LAND = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
 // (lit: what the sun gives the face against level land, 1 there; up: how much of the sky it sees)
 vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
