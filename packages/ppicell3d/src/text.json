@@ -107,7 +107,7 @@
   "end.b": { "en": "Pick a protein: see where it lives and whom it can meet." },
   "end.b.say": { "en": "Now it is your turn. Pick a protein. See where it lives, and who it can meet." },
   "go": { "en": "Explore the cell" },
-  "credits": { "en": "Interactome: Menche et al., Science 347, 1257601 (2015). Addresses: Human Protein Atlas (proteinatlas.org), UniProt. Shapes: Protein Data Bank; their place in a wall: OPM; who belongs to one complex: EBI Complex Portal. The cell is modelled by hand, not measured; which links can be is this story's own judgement." },
+  "credits": { "en": "Interactome: Menche et al., Science 347, 1257601 (2015). Addresses: Human Protein Atlas (proteinatlas.org), UniProt. Shapes: Protein Data Bank; their place in a wall: OPM; who belongs to one complex: EBI Complex Portal. The cell is modelled by hand, not measured; the links drawn are a sample of them all; which links can be is this story's own judgement." },
   "tab.scenes": { "en": "Scene" },
   "tab.protein": { "en": "Protein" },
   "scene.cell": { "en": "The cell" },

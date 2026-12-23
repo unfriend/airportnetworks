@@ -61,7 +61,7 @@ let pickT = 0;
 function exploreMore(tg, c) {
   if (X.scene !== 'cell') return; const on = isProt(X.prot), l = on ? 'none' : ctlValue('cell', ctlOf('cell', 'links')), all = l === 'all';
   Object.assign(tg, { net_a: 1, net_fly: 1, net_grow: 1, net_lines: 0, net_pick: X.prot, net_pk: on ? clamp((performance.now() - pickT) / 1800, .004, 1) : 0, net_kind: X.kind === 'all' ? -1 : +X.kind, net_dim: on ? .86 : 0, net_ok: all || l === 'ok' ? 1 : 0, net_gate: all || l === 'door' ? 1 : 0, net_red: all || l === 'wall' ? 1 : 0, net_grey: on && !PN.pl[X.prot] ? 1 : .5 });
-  tg.cell_dim = on ? .60 : l === 'none' ? 0 : .42; tg.cell_fine = 1;
+  tg.cell_dim = on ? .60 : l === 'none' ? 0 : .42; tg.cell_fine = ctlValue('cell', ctlOf('cell', 'view')) === 'wall' ? 1 : 0;   // (round fingers in a headset only where they are near)
 }
 // --------------------------------------------------------------- actions --
 function setProt(p, ui) {

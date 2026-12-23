@@ -15,6 +15,9 @@ point at its bead, see its homes and its partners, light up a room, open the cro
   - the sides of a membrane: UniProtKB/Swiss-Prot 2026_04 (CC BY 4.0). The complexes: the EBI Complex Portal (its terms
     are still to be confirmed before `main`, as for *Back into the cell*).
 - **Which links can be** is this story's own judgement from those addresses, and the story says so.
+- **A sample is drawn**: 7,200 of the map's links in the first chapter, 960 of the judged ones at home (560 that can be, 250 that
+  need a door, 150 that cannot be: the rare ones shown more often than they are); one protein's own links are all drawn. The
+  numbers in the text count every link. Where a protein stands in the map means only its community, never a distance.
 - **Shapes**: Protein Data Bank entries (public domain, CC0), each made into a surface by `src/models/mols.py`: 4UG0
   (ribosome), 6MSB (proteasome), 7LUM (TRiC), 5FWK (HSP90), 1T5A, 1U8F, 4ALD, 1I10, 3B97, 2XE7, 1HTI (seven enzymes of
   the sugar pathway), 1QJB (14-3-3), 1UBQ (ubiquitin), 1EHZ (tRNA), 5OOE (actin), 6DPU (microtubule), 1GRI (GRB2), 3NJP
@@ -26,7 +29,7 @@ point at its bead, see its homes and its partners, light up a room, open the cro
   L. Heinrich et al., Nature 599, 141, 2021), who stands where in the crowd, at the wall and round the pore, the threads,
   the sugars, the fat molecules, and every protein's exact spot inside its room. No patient or donor data anywhere.
 - **Not to one scale**: in the whole cell the membranes, the sheets, the pores, the ribosomes, the microtubules and the
-  vesicles are larger than life, so that they can be seen (the numbers: `src/models/cell.py`). Each close-up (the crowd,
+  vesicles are larger than life, and so are the outer wall's fingers and the centrioles, so that they can be seen (the numbers: `src/models/cell.py`). Each close-up (the crowd,
   the wall, the pore) is in one scale.
 
 Its sources are `src/` (`src/README.md` says what each file is for).

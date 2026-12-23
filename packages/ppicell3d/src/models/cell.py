@@ -84,11 +84,11 @@ def make_lid():
     m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, crest(m, mixcol('#5b4a72', '#a8647a', smoothstep(-.3, .3, mem))), .26, 7), mem)
 
 def make_villi():
-    """Little fingers (microvilli) and a few long ones, in patches on the outside: where each stands, its way and size."""
+    """Little fingers (microvilli), in patches on the outside: where each stands, its way and size."""
     r = rng(8); u = sphere_points(30000, 3, .8); lo = np.full(len(u), .5); hi = np.full(len(u), 1.5)
     for _ in range(26): mid = (lo + hi) / 2; s = skin((u * mid[:, None]).astype(F)); hi = np.where(s > 0, mid, hi); lo = np.where(s > 0, lo, mid)
     P = (u * lo[:, None]).astype(F); n = grad(skin, P, .006); dens = nD.fbm(u, 2.2, 2); keep = (np.abs(cutd(P) + .001) > .012) & (r.random(len(P)) < .06 + smoothstep(-.35, .5, dens) * np.where(cutd(P) < 0, .30, .34) + 6 * np.clip(relief(P), 0, .05)); P, n, d = P[keep], n[keep], dens[keep]
-    way = norm(n + r.normal(size=n.shape) * .28); ln = (.024 + .036 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .012, 2.4, 1); say(f'   {len(P)} fingers')
+    way = norm(n + r.normal(size=n.shape) * .28); ln = (.024 + .036 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .012, 1.4, 1); ln = np.minimum(ln, .078); say(f'   {len(P)} fingers')
     return np.concatenate([P - n * .004, way, ln[:, None], (.0034 + .0016 * r.random(len(P)))[:, None]], 1).astype(F)[r.permutation(len(P))]   # (in any order: some can be left out)
 
 # ------------------------------------------- the nucleus's envelope and the ER --
