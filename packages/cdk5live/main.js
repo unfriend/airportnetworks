@@ -370,7 +370,9 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   }
   const none = () => ({ value: new Float32Array(16).fill(1) });
   const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 0 }, uHz: set.uHz || (set.uHz = { value: new THREE.Vector4(1e6, 0, 0, 0) }), uEdge: set.uEdge || (set.uEdge = { value: new THREE.Vector3(1e5, 2e5, 0) }), uMood: set.uMood || (set.uMood = { value: new THREE.Vector2(1, 1) }), uLamp: set.uLamp || (set.uLamp = { value: new THREE.Vector4(0, 0, 0, 1e-3) }), uLampC: set.uLampC || (set.uLampC = { value: V3([0, 0, 0]) }) }, U, more);
-  const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
+  // colour, light and normal are read inside the triangle even where a pixel only touches its edge (centroid): read outside it they give stray blue and black specks
+  const INSIDE = ['vC', 'vL', 'vN', 'vQ'], edge = s => s.replace(/\bvarying (vec[234]) ([^;]+);/g, (m, t, l) => { const all = l.split(',').map(q => q.trim()), a = all.filter(q => INSIDE.includes(q)), b = all.filter(q => !INSIDE.includes(q)); return (a.length ? `centroid varying ${t} ${a.join(', ')};` : '') + (b.length ? ` varying ${t} ${b.join(', ')};` : ''); });
+  const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: edge(v), fragmentShader: edge(f), defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.iris, ...(o.morph ? { uMo: set.uMo } : {}), ...(o.df ? { uDf: { value: o.df } } : {}), ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}), ...(o.pial ? { uPial: { value: o.pial } } : {}), ...(o.fat ? { uFat: { value: o.fat } } : {}) }, { glassy: o.glassy && soft, side: o.side, defines: Object.assign(o.pial ? { PIAL: 1 } : {}, o.fat ? { FAT: 1 } : {}, o.glassy && soft ? { GLASSY: 1 } : {}, o.iris ? { IRIS: 1 } : {}, o.morph ? { MORPH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
@@ -424,6 +426,8 @@ void main() {
   }
 
   // ============================================================= the files ==
+  // the triangles' corners as src/models/kit.py steps_ wrote them: how far each lies behind (even) or before (odd) the next new one, 7 bits a byte
+  const corners = (f, m) => { if (m.ia) return m.ia; const a = m.ia = new (m.big ? Uint32Array : Uint16Array)(m.i), b = new Uint8Array(f.buf, f.at + m.ix, m.ib); for (let i = 0, p = 0, hi = 0; i < a.length; i++) { let q = b[p++], c = q & 127, s = 7; while (q > 127) { q = b[p++]; c |= (q & 127) << s; s += 7; } const x = hi - (c & 1 ? -(c + 1) / 2 : c / 2); a[i] = x; if (x >= hi) hi = x + 1; } return a; };
   const F = {}, KIND = { int16: Int16Array, uint8: Uint8Array, float32: Float32Array, uint16: Uint16Array, int32: Int32Array, uint32: Uint32Array, int8: Int8Array };
   function need(...names) {
     let ok = true;
@@ -438,7 +442,7 @@ void main() {
   function geo(n, k) {
     const f = F[n], m = f.head.meshes[k], g = new THREE.BufferGeometry(), A = (T, o, c, norm) => new THREE.BufferAttribute(new T(f.buf, f.at + o, m.n * 4), 4, norm);
     g.setAttribute('aP', A(Int16Array, m.p, 4, true)); g.setAttribute('aN', A(Int8Array, m.nr, 4, true)); g.setAttribute('aCol', A(Uint8Array, m.co, 4, true)); g.setAttribute('aLit', A(Uint8Array, m.l, 4, true));
-    g.setIndex(new THREE.BufferAttribute(new (m.big ? Uint32Array : Uint16Array)(f.buf, f.at + m.ix, m.i), 1)); g.userData = { s: m.s, c: m.c }; return g;
+    g.setIndex(new THREE.BufferAttribute(corners(f, m), 1)); g.userData = { s: m.s, c: m.c }; return g;
   }
   // a copied shape: its corners, normals and colours, and the copies' places
   function copyGeo(shape, o) {
@@ -729,7 +733,7 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c),
     vertexShader: `attribute vec3 aA; attribute vec2 aH; uniform vec3 uA5, uB5; uniform float uHalf, uT, uLinks, uPark, uH5; varying float vX, vE, vL, vP; ${LK.GLSL.HAZE}${FLOW}
 vec3 way(vec3 a, vec3 b, float t) { vec3 m = mix(a, b, t); float l = length(b - a); return m * (1. - 1.15 * t * (1. - t) * min(l, 1.2)) ; }
 void main() { float go = ez(uLinks * 1.5 - aH.x * .5), t = position.x * go; vec3 a = flow(uA5, uB5, uH5), b = flow(aA, aB, aH.x); vec4 p = modelViewMatrix * vec4(way(a, b, t), 1.), p2 = modelViewMatrix * vec4(way(a, b, t + .02), 1.); haze(p); vec3 s = normalize(cross(p2.xyz - p.xyz, p.xyz)); float px = -p.z / (uHalf * projectionMatrix[1][1]), w = .0022 * length(modelViewMatrix[0].xyz), ww = max(w, px * .8); vL = w / ww; p.xyz += s * position.y * ww; gl_Position = projectionMatrix * p; vX = position.y; vE = t; float k = fract(uT * .22 + aH.x * 5.) * 1.5 - .15; vP = exp(-pow((t - k) * 9., 2.)) * step(.9, go) + smoothstep(.94, 1., position.x) * step(go, .985) * 1.4 + aH.y * uPark * .6; if (go < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
-    fragmentShader: `uniform float uA, uPark, uHue; varying float vX, vE, vL, vP; varying float vHz; ${LK.GLSL.FIN} void main() { float e = 1. - vX * vX; vec3 c = mix(mix(vec3(.05, .50, .14), vec3(.04, .30, .55), uHue), mix(vec3(.6, 1., .55), vec3(.6, .9, 1.), uHue), min(vP, 1.)) * (.42 + 1.5 * vP) * e * vL * (1. - vHz * .7); gl_FragColor = vec4(c * uA, 0.); }` })); links.frustumCulled = false; links.name = 'links'; links.renderOrder = 3; set.group.add(links);
+    fragmentShader: `uniform float uA, uPark, uHue; varying float vX, vE, vL, vP; varying float vHz; ${LK.GLSL.FIN} void main() { float e = max(1. - vX * vX, 0.); vec3 c = mix(mix(vec3(.05, .50, .14), vec3(.04, .30, .55), uHue), mix(vec3(.6, 1., .55), vec3(.6, .9, 1.), uHue), min(vP, 1.)) * (.42 + 1.5 * vP) * e * vL * (1. - vHz * .7); gl_FragColor = vec4(c * uA, 0.); }` })); links.frustumCulled = false; links.name = 'links'; links.renderOrder = 3; set.group.add(links);
   const lamp = LK.lamps(set, { pos: new Float32Array(3), size: .30, beat: 0, even: 1, min: 6 }), lp = lamp.geometry.attributes.position, five = new THREE.Vector3(), ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   // (a protein's place now, as the shader has it)
   const at = (i, L, o) => { const h = i === c5 ? .5 : F[4 * i + 3], k = ez(L * 1.45 - h * .45), s = Math.sin(k * Math.PI), w = [Math.sin(h * 40), Math.cos(h * 23), Math.sin(h * 61)]; const c = [0, 1, 2].map(j => (A[3 * i + j] + (B[3 * i + j] - A[3 * i + j]) * k) * (1 + .22 * s) + s * .10 * w[j]); return o ? o.set(...c) : c; };

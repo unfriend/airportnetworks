@@ -237,10 +237,34 @@ def cache_order(m):
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); mo.optimize_vertex_cache(o, i, len(i), len(m.pos)); _, first = np.unique(o, return_index=True); seq = o[np.sort(first)]; back = np.zeros(len(m.pos), np.int64); back[seq] = np.arange(len(seq))
     p = Mesh(m.pos[seq], back[o].reshape(-1, 3), m.nrm[seq]); p.at = {k: v[seq] for k, v in m.at.items()}; return p
 
+def steps_(idx):
+    """The triangles' corners, small: each is written as how far it lies behind (even) or before (odd) the next number not used so far, 7 bits a
+    byte, the eighth says that more follow. About a third of 32-bit numbers, for corners numbered as they come; LK.geo reads it (sets/look.js)."""
+    i = np.asarray(idx).ravel().astype(np.int64); c = np.maximum.accumulate(np.r_[-1, i[:-1]]) + 1 - i; c = np.where(c >= 0, 2 * c, -2 * c - 1)
+    k = 1 + (c > 127).astype(int) + (c > 16383) + (c > 2097151); at = np.r_[0, np.cumsum(k)]; out = np.zeros(at[-1], np.uint8)
+    for b in range(4): q = k > b; out[at[:-1][q] + b] = ((c[q] >> (7 * b)) & 127) | ((k[q] > b + 1) * 128)
+    return out
+
+def slim(path):
+    """An older .bin (its corners' numbers 16 or 32 bits) written again with steps_, nothing else changed."""
+    d = open(path, 'rb').read(); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); at = 8 + n; buf = bytearray()
+    def put(b):
+        while len(buf) % 4: buf.append(0)
+        o = len(buf); buf.extend(b); return o
+    for k, m in h['meshes'].items():
+        if 'ib' in m: return
+        ix = np.frombuffer(d, np.uint32 if m['big'] else np.uint16, m['i'], at + m['ix'])
+        for q, w in (('p', 8), ('nr', 4), ('co', 4), ('l', 4)): m[q] = put(d[at + m[q]:at + m[q] + w * m['n']])
+        b = steps_(ix); m['ix'] = put(b.tobytes()); m['ib'] = len(b)
+    for a in h.get('arrays', {}).values(): w = np.dtype(a['t']).itemsize; a['o'] = put(d[at + a['o']:at + a['o'] + w * a['n']])
+    j = json.dumps(h, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    with open(path, 'wb') as f: f.write(b'CEL1' + struct.pack('<I', len(j)) + j + bytes(buf))
+    print(os.path.basename(path), round(len(d) / 1e6, 2), '->', round((len(j) + len(buf)) / 1e6, 2), 'MB')
+
 def pack(path, meshes, extra=None, more=None, frame=None, ordered=False):
     """A .bin: 'CEL1', the length of its JSON head, the head, then the arrays (4-byte aligned). A mesh: position 3 int16 and
     its room (0 to 255), normal 3 int8 and its place across the membrane (-1 to 1), colour 3 bytes and its thinness, then
-    ao, sky, key and gloss a byte each; its corners' numbers 16 or 32 bits. frame: one scale for all, about 0,0,0."""
+    ao, sky, key and gloss a byte each; its corners' numbers as steps_ writes them (ib bytes). frame: one scale for all, about 0,0,0."""
     if frame: extra = {**(extra or {}), 'frame': frame}
     head = {'v': 1, 'meshes': {}, **(extra or {})}; buf = bytearray()
     def put(a):
@@ -253,7 +277,7 @@ def pack(path, meshes, extra=None, more=None, frame=None, ordered=False):
         N = np.zeros((n, 4), np.int8); N[:, :3] = np.round(np.clip(m.nrm, -1, 1) * 127); N[:, 3] = np.round(np.clip(g('mem', 1), -1, 1) * 127)
         col = A.get('col', np.full((n, 3), .5, F)); C = np.zeros((n, 4), np.uint8); C[:, :3] = b8(np.sqrt(np.clip(col, 0, 1))); C[:, 3] = b8(g('thin', 0))
         L = np.stack([b8(g(q, d)) for q, d in (('ao', 1), ('sky', 1), ('key', 1), ('gloss', .5))], 1); big = n > 65535
-        head['meshes'][k] = {'n': n, 'i': m.idx.size, 'c': [round(float(x), 6) for x in c], 's': round(s, 7), 'big': int(big), 'p': put(P), 'nr': put(N), 'co': put(C), 'l': put(L), 'ix': put(m.idx.ravel().astype(np.uint32 if big else np.uint16))}
+        head['meshes'][k] = {'n': n, 'i': m.idx.size, 'c': [round(float(x), 6) for x in c], 's': round(s, 7), 'big': int(big), 'p': put(P), 'nr': put(N), 'co': put(C), 'l': put(L), **(lambda q: {'ix': put(q), 'ib': len(q)})(steps_(m.idx))}
     for k, a in (more or {}).items(): a = np.asarray(a); head.setdefault('arrays', {})[k] = {'o': put(a), 'n': int(a.size), 't': a.dtype.name}
     j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     with open(path, 'wb') as f: f.write(b'CEL1' + struct.pack('<I', len(j)) + j + bytes(buf))

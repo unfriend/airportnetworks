@@ -116,20 +116,74 @@ def hero(size=''):
     # the lamps' way when they come loose: from the skin into the body, ending round or in the nucleus
     pack(OUT + f'neuron{size}.bin', {'hero': m2}, more={'syn': S.ravel(), 'way': W_.astype(F).ravel(), 'from': s0.astype(F)}, extra={'unit': UNIT, 'at': AT.tolist(), 'syn': int(len(S)), 'incoming': int(len(syn))}, frame=float(np.abs(p).max()))
 
-WOOD = {'': 62000, '_hi': 210000}
+WOOD = {'': (12000, 3, 4., 26.), '_hi': (56000, 5, .5, 6.)}   # (a body's triangles in all, a branch's sides, how far a branch may stray and the longest step, micrometres)
+def tree(v, f, ties, w, so, step=2.5):
+    """A cell's branches as a tree: the middle of each ring of corners at the same way from the body, how thick the cell is there, and the next ring inwards."""
+    from scipy.sparse.csgraph import connected_components, dijkstra
+    n = len(v); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]], ties]); e = np.unique(np.sort(e, 1), axis=0); L_ = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1); G = coo_matrix((L_ + 1e-4, (e[:, 0], e[:, 1])), (n, n)).tocsr(); d = dijkstra(G, directed=False, indices=int(np.linalg.norm(v - so, axis=1).argmin())); ok = np.isfinite(d); d[~ok] = -1
+    b = np.where(ok, (d / step).astype(int), -1); e = e[ok[e].all(1)]; same = b[e[:, 0]] == b[e[:, 1]]; q = e[same]; k, l = connected_components(coo_matrix((np.ones(len(q)), (q[:, 0], q[:, 1])), (n, n)), False); c = np.bincount(l, minlength=k); P = np.stack([np.bincount(l, v[:, j], k) / c for j in range(3)], 1); B = np.full(k, -1); B[l] = b
+    R = np.minimum(np.sqrt(np.bincount(l, ((v - P[l]) ** 2).sum(1), k) / c), np.bincount(l, w, k) / c * .55); x = e[~same]; x = np.where((b[x[:, 0]] > b[x[:, 1]])[:, None], x, x[:, ::-1]); up = np.full(k, -1)
+    pr, m = np.unique(np.stack([l[x[:, 0]], l[x[:, 1]]], 1), axis=0, return_counts=True)
+    for t in np.argsort(m): up[pr[t, 0]] = pr[t, 1]
+    return P, R, up, B, c
+
+def heart(v, w):
+    """Where the body is: the place with the most thick corners round it. And the widths mended: a ray that left through a hole of the traced skin
+    says far too much, so a corner takes the middle value of its neighbours where it stands out."""
+    T = cKDTree(v); j = T.query(v, k=9)[1]; w = np.where(w > 24, 0, w); m = np.median(w[j], 1); w = np.where((w == 0) | (w > 3 * m + 1), m, w)
+    c = v[(w > 5) & (w < 24)]; c = c if len(c) > 30 else v[np.argsort(-w)[:60]]; q = cKDTree(c); n = q.query_ball_point(c, 9., return_length=True); so = c[n.argmax()]
+    for _ in range(6): so = c[q.query_ball_point(so, 10.)].mean(0)
+    return so, w
+
+def thin_out(P, R, far, most):   # (few points where a branch runs straight)
+    keep = [0]; i = 0; n = len(P)
+    while i < n - 1:
+        j = i + 1
+        while j + 1 < n and np.linalg.norm(P[j + 1] - P[i]) < most * max(1, R[i]):
+            a, b = P[i], P[j + 1]; u = b - a; t = np.clip(((P[i + 1:j + 1] - a) @ u) / max(u @ u, 1e-9), 0, 1)[:, None]
+            if np.linalg.norm(a + t * u - P[i + 1:j + 1], axis=1).max() > far or abs(R[j + 1] - R[i]) > .35 * R[i]: break
+            j += 1
+        keep.append(j); i = j
+    return keep
+
 def wood(size=''):
-    """Its neighbours: the proofread cells of the same volume that stand nearest, each where it really stands."""
+    """Its neighbours: the proofread cells of the same volume that stand nearest, each where it really stands. The bodies are the traced ones; the
+    branches run where the traced ones run and are as thick, drawn as round, whole ones (at this size the traced skin falls to shreds), their thorns left out."""
     import glob
-    ids = [int(os.path.basename(p).split('_')[0]) for p in glob.glob(RAW + 'h01/*_3.npz')]; got = []; nz = Noise(6); r = rng(4)
+    ids = [int(os.path.basename(p).split('_')[0]) for p in glob.glob(RAW + 'h01/*_3.npz')]; got = []; nz = Noise(6); r = rng(4); TB, sides, far, most = WOOD[size]; total = 0
     for i in sorted(ids):
         if i == HERO: continue
-        v, f = raw(i, 3); v, f, _ = whole(v, f, 14., 18., 60, 5.); w = width(v, f, Mesh(v, f).nrm.astype(np.float64)); k = np.argsort(-w)[:max(20, len(w) // 200)]; so = np.median(v[k], 0)
-        if np.linalg.norm(so[:2]) < 760: got.append((np.linalg.norm(so[:2]), i, v, f, w, so))
-    got.sort(key=lambda a: a[0]); say(len(got), 'neighbours'); share = np.array([len(a[3]) ** .75 for a in got]); share = share / share.sum() * WOOD[size]; ms = []; cols = ['#8fa3d8', '#7f8fc9', '#9c93cf', '#7aa0c8', '#a58fc4', '#88b0cc']; pk = lambda k: lin(cols[k % len(cols)])
-    for k, (d, i, v, f, w, so) in enumerate(got):
-        v = taubin(v, f, 3); N = Mesh(v, f).nrm; v = v + N * (.30 * smoothstep(2.2, .5, w))[:, None]; m = pieces(Mesh(v, simp(v, f, share[k], 4.0), N, w=w), 6); c = pk(r.integers(6)) * (1 + .10 * nz.fbm(m.pos, .05, 2))[:, None]
-        m.pos = (m.pos * UNIT + AT).astype(F); m.set(col=np.clip(c, 0, 1), gloss=F(.3), room=F(min(15, int(k / len(got) * 16))), mem=F(1)); ms.append(m)
-    s = Scene(ms); n = 0
+        v, f = raw(i, 3); v, f, ties = whole(v, f, 30., 18., 60, 5.); w = width(v, f, Mesh(v, f).nrm.astype(np.float64)); so, w = heart(v, w)
+        if np.linalg.norm(so[:2]) < 760: got.append((np.linalg.norm(so[:2]), i, v, f, w, so, ties))
+    got.sort(key=lambda a: a[0]); say(len(got), 'neighbours'); ms = []; cols = ['#8fa3d8', '#7f8fc9', '#9c93cf', '#7aa0c8', '#a58fc4', '#88b0cc']; pk = lambda k: lin(cols[k % len(cols)])
+    for k, (d, i, v, f, w, so, ties) in enumerate(got):
+        P, R, up, B, c = tree(v, f, ties, w, so); n = len(P); near_ = np.linalg.norm(v - so, axis=1); b_ = (near_ < 13) & (w > 4); big = float(np.clip(np.median(near_[b_]) if b_.sum() > 12 else 6., 4.5, 9.))
+        # twigs shorter than a thorn go: a ring counts where at least 7 micrometres of branch hang on it, or lead on from it
+        deep = np.zeros(n); top = np.argsort(-B)
+        for a in top:
+            if up[a] >= 0: deep[up[a]] = max(deep[up[a]], deep[a] + np.linalg.norm(P[a] - P[up[a]]))
+        main = np.full(n, -1); 
+        for a in top:
+            u = up[a]
+            if u >= 0 and (main[u] < 0 or deep[a] > deep[main[u]]): main[u] = a
+        on = (up >= 0) & (B >= 0); starts = [a for a in range(n) if on[a] and main[up[a]] != a and deep[a] > 11]; starts += [main[a] for a in range(n) if B[a] == 0 and main[a] >= 0]; parts = []; seen_ = set()
+        for a in starts:
+            q = [up[a]]; x = a
+            while x >= 0 and x not in seen_: seen_.add(x); q.append(x); x = main[x]
+            if len(q) < 3: continue
+            C, rr = P[q].copy(), R[q].copy(); rr = np.minimum(rr, np.median(rr) * 3); dist = np.linalg.norm(C - so, axis=1); hold = C[0].copy()
+            for _ in range(5): C[1:-1] = .5 * C[1:-1] + .25 * (C[:-2] + C[2:])
+            for _ in range(8): rr[1:-1] = .4 * rr[1:-1] + .3 * (rr[:-2] + rr[2:])
+            inside = dist < big * .8; first = int(np.argmax(~inside)) if (~inside).any() else len(q)
+            C, rr = C[max(0, first - 1):], np.clip(rr[max(0, first - 1):] * .85, .24, big * .7)
+            if len(C) < 3: continue
+            rr[-3:] *= [.85, .7, .45]; s_ = thin_out(C, rr, far, most); total += np.linalg.norm(np.diff(C, axis=0), axis=1).sum(); parts.append(tube(C[s_].astype(F), rr[s_], sides))
+        # the body: the traced skin near it, smoothed
+        fb = f[((near_ < big * 2.2) & ((w > 2.) | (near_ < big * 1.25)))[f].all(1)]
+        if len(fb) > 40: y = taubin(v, f, 14); parts.insert(0, pieces(Mesh(y, simp(y, fb, TB / len(got), .2), Mesh(y, f).nrm), 30))
+        for q in parts: q.at.clear()
+        m = join(parts); c_ = pk(r.integers(6)) * (1 + .10 * nz.fbm(m.pos, .05, 2))[:, None]; m.pos = (m.pos * UNIT + AT).astype(F); m.set(col=np.clip(c_, 0, 1), gloss=F(.3), room=F(min(15, int(k / len(got) * 16))), mem=F(1)); ms.append(m)
+    say('branches', int(total), 'micrometres'); s = Scene(ms)
     for m in ms: bake(m, s, KEY, rays=48, reach=.08, thick=.004, soft=.2, eps=3e-4, key_rays=8); m.at['thin'] = np.clip(m.at['thin'] + .2, 0, 1)
     m = join(ms); say('wood', m.tris); pack(OUT + f'wood{size}.bin', {'wood': m}, extra={'cells': len(got), 'somas': [[round(float(x), 4) for x in a[5] * UNIT + AT] for a in got]}, frame=float(np.abs(m.pos).max()))
 if __name__ == '__main__':
