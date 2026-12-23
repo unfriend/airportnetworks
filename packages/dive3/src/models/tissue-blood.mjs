@@ -42,7 +42,7 @@ export function kupffer(F, tris) {
 // both ends, with here and there the bulge of the nucleus that keeps one; and beside our cell the short fingers that stand
 // from the cells' banks into the gap behind it
 export function lining(F, reach = 70) {
-  const { M } = plan(), D = (x, z) => M.chan(x, z).d, nn = F.noise3(71), pos = [], nrm = [], col = [], idx = [], ao = [], C = { edge: F.lin('#cb908c'), side: F.lin('#7a3a42'), nuc: F.lin('#7b5480'), root: F.lin('#4a1a24'), tip: F.lin('#b3746e') };
+  const { M } = plan(), D = (x, z) => M.chan(x, z).d, nn = F.noise3(71), pos = [], nrm = [], col = [], idx = [], ao = [], C = { edge: F.lin('#cb908c'), side: F.lin('#7a3a42'), nuc: F.lin('#7b5480'), root: F.lin('#8a4a48'), tip: F.lin('#c0807a') };
   const put = (p, n, c, a) => { pos.push(...p); const l = hypot(...n) || 1; nrm.push(...n.map(v => v / l)); col.push(c); ao.push(a); return pos.length / 3 - 1; };
   let villi = 0;
   for (const l of contours(D, -1.45, reach + 8, 0.7)) {
@@ -58,10 +58,10 @@ export function lining(F, reach = 70) {
       }); void turn;
     }
   }
-  // (the fingers: from the bank, a little downwards, leaning over each other)
-  for (const l of contours(D, -0.15, 34, 0.6)) { if (l.pts.length < 20) continue; const E = even(l, () => 0.5); E.forEach(([x, z, tx, tz], i) => { if (hypot(x, z) > 27 || nn(x / 2.4, z / 2.4, 77) < -0.25 || villi > 520) return; villi++; const k = D(x + tz * 0.4, z - tx * 0.4) < D(x - tz * 0.4, z + tx * 0.4) ? 1 : -1, h = q => { const s = sin(i * 12.9 + q * 78.2) * 43758.5; return s - Math.floor(s); }, nx = tz * k, nz = -tx * k, y = 3.5 + 2.6 * h(1), len = 0.5 + 0.4 * h(2), r = 0.19 + 0.05 * h(3), sl = 0.7 * (h(4) - 0.5), P = [x - nx * 0.4, z - nz * 0.4], T = [x + nx * len + tx * sl, z + nz * len + tz * sl], base = pos.length / 3;
-    for (const [a, c] of [[-1, 0], [0, -1], [1, 0]]) { put([P[0] + tx * a * r, y + c * r, P[1] + tz * a * r], [tx * a, -c + 0.2, tz * a], C.root, 0.35); put([T[0] + tx * a * r * 0.62, y - 0.35 + c * r * 0.8, T[1] + tz * a * r * 0.62], [tx * a + nx * 0.4, -c + 0.3, tz * a + nz * 0.4], C.tip, 0.7); }
-    for (let j = 0; j < 2; j++) { const a = base + 2 * j; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const tip = put([T[0] + nx * r * 1.3, y - 0.35, T[1] + nz * r * 1.3], [nx, 0.5, nz], C.tip, 0.8); idx.push(base + 1, tip, base + 3, base + 3, tip, base + 5); }); }
+  // (the fingers: from the bank, short and blunt, side by side: thinner and leaning about they were darts)
+  for (const l of contours(D, -0.15, 34, 0.6)) { if (l.pts.length < 20) continue; const E = even(l, () => 0.5); E.forEach(([x, z, tx, tz], i) => { if (hypot(x, z) > 27 || nn(x / 2.4, z / 2.4, 77) < -0.25 || villi > 520) return; villi++; const k = D(x + tz * 0.4, z - tx * 0.4) < D(x - tz * 0.4, z + tx * 0.4) ? 1 : -1, h = q => { const s = sin(i * 12.9 + q * 78.2) * 43758.5; return s - Math.floor(s); }, nx = tz * k, nz = -tx * k, y = 3.5 + 2.6 * h(1), len = 0.42 + 0.22 * h(2), r = 0.23 + 0.05 * h(3), sl = 0.22 * (h(4) - 0.5), P = [x - nx * 0.4, z - nz * 0.4], T = [x + nx * len + tx * sl, z + nz * len + tz * sl], base = pos.length / 3;
+    for (const [a, c] of [[-1, 0], [0, -1], [1, 0]]) { put([P[0] + tx * a * r, y + c * r, P[1] + tz * a * r], [tx * a, -c + 0.2, tz * a], C.root, 0.35); put([T[0] + tx * a * r * 0.86, y - 0.12 + c * r * 0.9, T[1] + tz * a * r * 0.86], [tx * a + nx * 0.4, -c + 0.3, tz * a + nz * 0.4], C.tip, 0.7); }
+    for (let j = 0; j < 2; j++) { const a = base + 2 * j; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const tip = put([T[0] + nx * r * 0.7, y - 0.12, T[1] + nz * r * 0.7], [nx, 0.5, nz], C.tip, 0.8); idx.push(base + 1, tip, base + 3, base + 3, tip, base + 5); }); }
   // (every triangle turned to the side its corners' normals say: depth goes down)
   for (let t = 0; t < idx.length; t += 3) { const P = [0, 1, 2].map(k => [pos[3 * idx[t + k]], -pos[3 * idx[t + k] + 1], pos[3 * idx[t + k] + 2]]), a = P[1].map((v, c) => v - P[0][c]), b = P[2].map((v, c) => v - P[0][c]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], s = [0, 1, 2].reduce((q, k) => q + n[0] * nrm[3 * idx[t + k]] + n[1] * nrm[3 * idx[t + k] + 1] + n[2] * nrm[3 * idx[t + k] + 2], 0); if (s < 0) { const q = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = q; } }
   const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); m.nrm = new Float32Array(nrm); m.uv = new Float32Array(2 * ao.length); F.paint(m, (p, n, i) => ({ col: col[i], rough: 0.5, wet: 0.2, part: 0, move: 0, grain: 5, strength: 0 })); m.ao = Float32Array.from(ao); m.sun = Float32Array.from(ao, a => 0.4 + 0.6 * a); m.thick = Float32Array.from(ao, () => 0.4); return m; void DEEP;
