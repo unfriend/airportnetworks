@@ -43,7 +43,7 @@ Eased between rows by smoothstep on Z, so any Z gives one picture. Colours are s
 | 6.0 | #ffb27a x3.0 | 302, 4 | #3b4f86 x.35 | #2b2a3a x.15 | #1b2140 | .01 | .95 | .05 | 0 | 1 |
 | 4.6 | #ff9a6a x1.2 | 305, 3 | #46528c x.42 | #3a2a24 x.20 | #2c2c4c | .02 | 1.10 | .15 | 0 | 1 |
 | 3.6 | #ffa76e x1.8 | 290, 10 | #6a76a8 x.50 | #5a4030 x.20 | #6a5f78 | .02 | 1.00 | .25 | 0 | .5 |
-| 2.6 to -0.6 | #ffc784 x3.0 | 270, 32 | #7f9ccc x.52 | #6b5f33, then #5c3a2c, x.30 | #b5afae | .02 | .80 | .30 to .55 | 0 | 0 |
+| 2.6 to -0.5 | #ffc784 x3.0 | 270, 32 | #7f9ccc x.52 | #6b5f33, then #5c3a2c, x.30 | #b5afae | .02 | .80 | .30 to .55 | 0 | 0 |
 | -1.2 | #ffd9b0 x2.8 | 270, 36 | #7a7fa8 x.35 | #7a2c22 x.35 | #3a1616 | .05 | .85 | .60 | .4 | 0 |
 | -2.5 | #ffe2c4 x2.8 | 300 view, 46 | #8f7fa0 x.32 | #6a1c20 x.40 | #3b141c | .07 | .85 | .55 | .4 | 0 |
 | -4.0 | #ffe6cf x2.7 | 300 view, 46 | #8d8cb0 x.32 | #6a2c2c x.35 | #3a1a28 | .08 | .85 | .65 | .4 | 0 |
@@ -88,7 +88,7 @@ top and the licence text goes to `packages/dive3/LICENSE-cloud-forest.txt`.
 placement in the headset (1.2 m ahead, 0.7 m under the eyes), the ruler and ladder, the recording (byte copy), `NARRATION_SYNC`, `DIVE_SAY`, the panel's text but for section 8's list, `state()` `{v: 2, z}`, the sound cues,
 explore's walk along Z.
 
-**By reference** (pasted at build by `use()`, `tools/engine/story.mjs`): `dive/facts`, `dive/geodata`, `dive/scale`, `lbi/web` (the lights), `zoom/nucleus` constants. dive is frozen for good, so it is a safe giver. The engine by
+**By reference** (pasted at build by `use()`, `tools/engine/story.mjs`): `dive/facts`, `dive/geodata`, `lbi/web` (the lights), `zoom/nucleus` constants. dive is frozen for good, so it is a safe giver. The engine by
 its parts as dive does. **Copied, then ours**: `dive.js` cut to clock, frames, sizes and apply (out go the `DX_` switches, the hashed noise, `DIVE_LIT`, `DIVE_BALL`, `diveClip`, sky, medium, rooms, core and stub), the six
 engine files, `harness.html`, `shot.mjs`, the test. **New**: everything drawn.
 
@@ -322,10 +322,10 @@ Own `ShaderMaterial`s as in dive and the picnic: no three.js lights, no tone map
 D3.u                                        // the one shared uniform object (table below); only D3.apply writes it (and LENS.fail, uFin alone)
 D3.apply(Z, t, { az, xr, ar, linear, eye })  // light, medium, haze, slab, output from D3_MOOD and PL.slab(Z); pure in Z and t
 D3.mood(Z) -> { aperture, focusHeight, air, keyDir }   // for the lens; keyDir as uKey, in the content's frame (D3.u.uRootW turns it to the world)
-D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, move, side, uniforms, body })
+D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, uniforms, body })
         // gloss: true gives dry its highlight   cut: 'none' | 'ride' | 'cap' | 'plane'   inside: 'slab' | 'tube' | 'ball' | 'mixed' | GLSL of the set's own d3In
         // geo: sets this material's uBox0, uBox1, uThickMax from geo.userData; every entry of D3.u is shared by reference, `uniforms` overrides
-        // haze: 'vertex' (default) | 'pixel'    pull: true (outdoors, below)              move, body: GLSL of the set
+        // haze: 'vertex' (default) | 'pixel'    pull: true (outdoors, below)   leave: true (goes outside in, past uGone: D3.leave)   under: 1 (its cut yields to a solid it runs into)              move, body: GLSL of the set
 D3.px(at, size) -> px                       // a thing's width seen from the seat, now
 D3.lin('#ffc784')   D3.ops(material) -> { v, f, reads }   D3.first(z, order) -> renderOrder
 ```
@@ -333,35 +333,39 @@ D3.lin('#ffc784')   D3.ops(material) -> { v, f, reads }   D3.first(z, order) -> 
 | uniform | is | uniform | is |
 |--|--|--|--|
 | `uKey` | unit vector to the light | `uSeat` vec3 | the placed seat |
-| `uKeyC`, `uFillA`, `uFillB`, `uSky`, `uRim`, `uThruC` | colours x strength **x exposure**; the fill is `uFillA + uFillB * N.y` | `uHaze` vec4 | haze a unit; from how far off the seat (the focus's distance); radius of the far sphere, 33.3; what pulled things show in AR |
-| `uWrap` vec2; `uWrapA`, `uWrapB` vec3 | the soft edge of the light, `1/(1+w)` and `w/(1+w)`; three channels for tissue (w .36, .16, .10) | `uClose` vec2 | units off the focus where the haze closes: from, to |
+| `uKeyC`, `uFillA`, `uFillB`, `uSky`, `uRim`, `uThruC` | colours x strength **x exposure**; the fill is `uFillA + uFillB * N.y` | `uHaze` vec4 | haze a unit; from how far off the seat (the focus's distance); radius of the far sphere, 33.3; what pulled things past the far sphere show in AR |
+| `uWrap` vec2; `uWrapA`, `uWrapB` vec3 | the soft edge of the light, `1/(1+w)` and `w/(1+w)`; three channels for tissue (w .36, .16, .10) | `uClose` vec2 | units off the focus where the haze closes: from, to; `uEdge` vec4: x - r^2 y is AR's alpha, r units off the focus; z, whether the closing counts for pulled things; w, how far the air lets you see outdoors, 400 units; `uGone`, a leaving thing's radius (`leave`) |
 | `uStrip` vec4 | the cool strip: direction, height | `uMed` vec4 | medium x exposure; 1 in AR |
 | `uExp`, `uLamps` | exposure (for a set's own glow); the mood's lamps | `uFin` | 1 finished, 0 linear for the lens |
-| `uPlane`, `uCut`, `uLid`, `uTide` | heights over the focus, units (section 2) | `uFarD` | window depth of infinity: `f/(f-n)`, 0 with reversed depth |
+| `uPlane`, `uCut`, `uLid`, `uTide` | heights over the focus, units (section 2) | `uFarD` | window depth of infinity: `f/(f-n)`; `uNearD` is `n` times that (no reversed depth: nothing in the shell can turn it on) |
 | `uZ`, `uT` | Z; story time, s (idle motion only) | `uGrain`, `uNoise` | section 3 |
 | `uBox0`, `uBox1` vec3, `uThickMax` | a material's own: the mesh's box and thickest place, set by `D3.mat` from `geo` | `uScale`, `uField` | a `'ride'` material's own: view units a model unit; the carved field's radius, units |
 | `uBorn`, `uMorph`, `uShare` | a material's own: 0 to 1 born; place between two levels; least haze | `uCI`, `uRootW` | dive's: world to content, content to world |
 
-**Haze, one set of numbers.** `uClose` is 26.6 to 33.3 units (the far sphere's last fifth) but for two places: over the opened body it goes to 3.5 to 5.5 at Z -.7 and 3.3 to 4.9 at -1.05 and opens again by -1.5 (what it hid is let go first, by -1.2),
+**Haze, one set of numbers.** (In AR `uClose` is out of the way, 1000 to 2000: nothing closes, the far band lets go.) `uClose` is 26.6 to 33.3 units (the far sphere's last fifth) but for two places: over the opened body it goes to 3.5 to 5.5 at Z -.7 and 3.3 to 4.9 at -1.05 and opens again by -1.5 (what it hid is let go first, by -1.2),
 and from Z -3.9 to -4.2 it goes to 8 to 14 and stays. `uShare` is used by the window alone (Z -1.7 to -2.1).
+**In AR** everything nearer to the focus than `D3.edge(Z).x` is whole: haze and closing tint towards the medium there as in VR and never thin a thing out. Only past it (`EDGE` in `look.js`: the far
+sphere's last fifth; 5.5 to 6 units at Z -.7, 4.9 to 5.4 at -1.2; 14 to 16.5 from -4.2 on) does what is drawn go over into your room.
 
-**The varyings** are `vP` (place, content frame), `vV` (to this eye, not unit), `vL`, `vLV` (the same two in the model's frame), `vN`, `vCol`, `vBake`, `vKind`, `vUv`, `vHz`. The vertex head decodes the arrays of section 3, places a copy of
+**The varyings** are `vP` (place, content frame), `vV` (to this eye, not unit), `vL`, `vLV` (the same two in the model's frame), `vN`, `vCol`, `vBake`, `vKind`, `vUv`, `vHz` (haze, alpha), `vFar` (the backdrop's colour in this direction, and how far off the seat). The vertex head decodes the arrays of section 3, places a copy of
 a crowd, folds it to a point outside its `iWin`, morphs, calls the set's `move`, and ends in one of these:
 
 ```glsl
 void d3Haze(vec3 p) {                                 // haze a vertex, measured from the seat, never from your head
   float h = 1.0 - exp2(-uHaze.x * max(distance(p, uSeat) - uHaze.y, 0.0));
-  h = max(1.0 - (1.0 - h) * (1.0 - smoothstep(uClose.x, uClose.y, length(p))), uShare);
-  vHz = uMed.w > 0.5 ? vec2(0.0, 1.0 - h) : vec2(h, 1.0);             // VR: towards the medium. AR: out, into your room
+  float r = dot(p, p); h = max(1.0 - (1.0 - h) * (1.0 - d3Shut(r)), uShare);   // d3Shut: 0 to 1 between the squares of uClose
+  vHz = vec2(h, clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));              // towards the far colour, vFar.rgb; AR alone, past the clear radius, out into your room
 }
-vec3 d3Pull(vec3 p) {                                 // outdoors, VR: what lies past the far sphere is drawn nearer along the same look, same size
+vec3 d3Pull(vec3 p) {                                 // outdoors: what lies past the far sphere is drawn nearer along the same look, same size
   vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0);
   float h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);   // hazed by its true distance, at most 0.6
-  vHz = uMed.w > 0.5 ? vec2(0.0, (1.0 - h) * uHaze.w) : vec2(h, 1.0); // AR: these fade out over Z 1.3 to .95
+  h = 1.0 - (1.0 - h) * (1.0 - smoothstep(0.5 * uEdge.w, uEdge.w, d)) * (1.0 - uEdge.z * d3Shut(dot(p, p)));   // all gone 400 units off
+  // (AR: past the far sphere these fade out over Z 1.3 to .95, and with the air's reach)
   return uSeat + e * ((d - x + 0.12 * uHaze.z * x / (x + k)) / d);
 }
 ```
-Haze a vertex is right where no triangle is longer than a sixth of its distance from the seat; else `haze: 'pixel'` (43 operations more).
+Haze a vertex is right where no triangle is longer than a sixth of its distance from the seat; else `haze: 'pixel'` (74 operations more).
+**One far colour.** `d3Far(e)` is the backdrop's colour in the direction `e` from the seat. The backdrop draws it and every haze mixes to it (`vFar.rgb`), so a ground that runs to the horizon ends in the backdrop without a line.
 
 The fragment is `head + the set's body + tail`. The set writes only the surface; `L` is its place in the model, also right on a cut face:
 ```glsl
@@ -410,7 +414,7 @@ vec3 d3Dry(Surf s) {
 vec3 d3Leaf(Surf s, vec3 V) {
   float k = clamp(dot(s.N, uKey) * uWrap.x + uWrap.y, 0.0, 1.0), t = max(-0.8 * dot(V, uKey), 0.0) * s.thin;
   return s.alb * ((uKeyC * k + uThruC * t) * s.sun + (uFillA + uFillB * s.N.y) * s.ao) + s.glow;
-}                                                     // d3Water, d3Glass, d3Back (the haze behind everything): in work/look.glsl
+}                                                     // d3Water, d3Glass: in look.js
 ```
 **Counted by the plan's rule** [M: `work/ops.mjs`, a script that reads the text]: 1 for each arithmetic operation a component, 4 for a root, a normalize or an `exp2`, 8 for `pow`, no cost for a read. (Part 130's probe counted a multiply-and-add as one, so our count errs high.)
 The shared light is **93** operations; haze, medium and output **34** (glass 38); two unit vectors 8: **135 shared in all**, down from about 340.
@@ -427,7 +431,7 @@ The shared light is **93** operations; haze, medium and output **34** (glass 38)
 | `haze` | what lies behind everything in VR; drawn last | 21 | 42 | 45 | 0 |
 | `lamp` | lights, stars: finished in the vertex, additive | 0 | 12 | 15 | 0 |
 
-`cut: 'cap'` adds 28 with `slab`, 35 with `ball`, 46 with `tube` or `mixed`; a set's own `d3In(d, N)` at most 31 operations (50 with the cut). `D3.ops` is that script; test M holds the limits.
+`cut: 'cap'` adds 58 with `slab`, 65 with `ball`, 76 with `tube` or `mixed` (30 of each are the haze worked out at the cut); a set's own `d3In(d, N)` at most 31 operations (80 with the cut). `leave: true` adds 7, 21 with `haze: 'pixel'`. `D3.ops` is that script; test M holds the limits.
 
 ### The cut
 - **`'ride'`**: a carved landscape. A vertex gives its place in the plane and its depth under it; the shader puts it at `uPlane - depth * s`, so top edges always lie exactly in the plane, whatever Z. No discard, real channels and walls.
@@ -443,7 +447,8 @@ vec3 d3Ride(vec2 xz, float depth, float s) { return vec3(xz.x * s, uPlane - dept
 if (vP.y > uCut) discard;
 float s = (vV.y + vP.y - uCut) / vV.y;  vec3 d = vV * (1.0 - s);      // eye to cut over eye to here; from here to the cut, along the look
 bool cut = !gl_FrontFacing && d3In(d, N) > 0.5;                       // is the place on the cut inside the solid? (d3Slab, d3Tube, d3Ball: work/look.glsl)
-gl_FragDepth = cut ? uFarD + (gl_FragCoord.z - uFarD) / s : gl_FragCoord.z;
+gl_FragDepth = cut ? uFarD - uNearD * gl_FragCoord.w / s : gl_FragCoord.z;   // (+ n * 1.5e-5 with `under: n`: this body's cut yields where two solids run into each other)
+if (cut) d3Hz = the haze and the alpha at the cut, not at the back face: two walls that draw one cut must give it one colour
 if (cut) { L = vL + vLV * (1.0 - s); N = vec3(0.0, 1.0, 0.0); }       // a back face that is not cut is the plain dark inside
 ```
 **The inside test is not optional**: with the plane's depth written, a back face beside the cut would paint the cut into the air in front of the body. Three are ready, plus the set's own formula (the loaf's, unbent, is `work/loaf.glsl`):

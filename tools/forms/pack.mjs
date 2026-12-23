@@ -14,13 +14,17 @@ const TYPE = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Arr
 const b8 = v => Math.round(255 * clamp(v));
 // one level as its packed arrays. drawn: view units a model unit when it is largest (a 16-bit step must stay under 1e-4
 // view units); f32: places as they are, for land
+// (aCut is a share of the box's longest side, so the box must say a true size and hold the largest radius: a mesh as f32 that
+// carries a cut is written over a power of two, which costs no digit; one without has the box 0 and 1 and its places themselves)
 export function packMesh(src, { drawn = 0, f32 = false, name = 'a mesh' } = {}) {
   const m = src.leave || src.patched ? src : clusters(src), n = count(m), lo = [1 / 0, 1 / 0, 1 / 0], hi = [-1 / 0, -1 / 0, -1 / 0];
   if (!n) throw new Error(`pack: ${name} is empty`);
   for (const a of [m.pos, m.from]) if (a) for (let i = 0; i < a.length; i++) { const v = a[i], k = i % 3; if (!Number.isFinite(v)) throw new Error(`pack: ${name} has a place that is no number`); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
-  const size = hi.map((v, k) => v - lo[k]), S = Math.max(...size), step = S / 65535 * (drawn || 0);
+  const size = hi.map((v, k) => v - lo[k]), cut = m.cut && m.cut.some(v => v !== 0) ? m.cut : null, far = cut ? cut.reduce((s, v) => (Number.isFinite(v) ? Math.max(s, Math.abs(v)) : s), 0) : 0, k0 = size[0] >= size[2] ? 0 : 2;
+  if (!f32 && far > Math.max(...size)) { lo[k0] -= (far - size[k0]) / 2; size[k0] = far; }   // (a shallow piece of a wide shell: its box let out sideways)
+  const wide = Math.max(...size), S = !f32 ? wide : cut ? 2 ** Math.ceil(Math.log2(Math.max(wide, far))) : 1, step = wide / 65535 * (drawn || 0);
   if (!f32 && step > 1e-4) throw new Error(`pack: ${name}: a 16-bit step is ${step.toExponential(2)} units when it is largest (at most 1e-4): split it, or f32`);
-  const A = {}, P = a => { const o = f32 ? Float32Array.from(a) : new Uint16Array(3 * n); if (!f32) for (let i = 0; i < o.length; i++) o[i] = size[i % 3] > 0 ? Math.round((a[i] - lo[i % 3]) / size[i % 3] * 65535) : 0; return o; }, O = a => { const o = new Int16Array(2 * n); for (let i = 0; i < n; i++) o.set(oct(at(a, i)), 2 * i); return o; };
+  const A = {}, P = a => { const o = f32 ? Float32Array.from(a, v => v / S) : new Uint16Array(3 * n); if (!f32) for (let i = 0; i < o.length; i++) o[i] = size[i % 3] > 0 ? Math.round((a[i] - lo[i % 3]) / size[i % 3] * 65535) : 0; return o; }, O = a => { const o = new Int16Array(2 * n); for (let i = 0; i < n; i++) o.set(oct(at(a, i)), 2 * i); return o; };
   A.position = P(m.pos); A.aN = O(m.nrm);
   const col = A.aCol = new Uint8Array(4 * n), bake = A.aBake = new Uint8Array(4 * n), tm = m.thickMax || Math.max(1e-9, ...chunkMax(m.thick)); A.aKind = Uint8Array.from(m.kind);
   for (let i = 0; i < n; i++) {
@@ -29,10 +33,10 @@ export function packMesh(src, { drawn = 0, f32 = false, name = 'a mesh' } = {}) 
   }
   if (m.uv) { A.aUv = new Uint16Array(2 * n); for (let i = 0; i < 2 * n; i++) { if (m.uv[i] < -1e-6 || m.uv[i] > 1.000001) throw new Error(`pack: ${name}: uv ${m.uv[i]} is not in 0..1 (repeat it in the material)`); A.aUv[i] = Math.round(65535 * clamp(m.uv[i])); } }
   if (m.from) { A.aFrom = P(m.from); A.aFromN = O(m.fromN || m.nrm); }
-  if (m.cut && m.cut.some(v => v !== 0)) A.aCut = Int16Array.from(m.cut, v => Math.round(32767 * clamp(v / S, -1, 1)));
+  if (cut) A.aCut = Int16Array.from(cut, v => Math.round(32767 * clamp(v / S, -1, 1)));
   A.index = n <= 65536 ? Uint16Array.from(m.idx) : Uint32Array.from(m.idx);
   if (m.leave) A.leave = Float32Array.from(m.leave);
-  return { box: f32 ? [[0, 0, 0], [1, 1, 1]] : [lo, size], real: [lo, size], thickMax: tm, tris: tris(m), arrays: A, n };
+  return { box: f32 ? [[0, 0, 0], [S, S, S]] : [lo, size], thickMax: tm, tris: tris(m), arrays: A, n };
 }
 function chunkMax(a) { let v = 0; for (let i = 0; i < a.length; i++) if (a[i] > v) v = a[i]; return [v]; }
 const packCrowd = c => {
@@ -68,7 +72,7 @@ export function read(buf) {
   return out;
 }
 export function unpack(l, A) {
-  const n = A.position.length / 3, [lo, size] = l.box, S = Math.max(...size), P = a => Float64Array.from(a, (v, i) => (a instanceof Float32Array ? v : lo[i % 3] + v / 65535 * size[i % 3])), O = a => { const o = new Float32Array(3 * n); for (let i = 0; i < n; i++) o.set(unoct(a[2 * i], a[2 * i + 1]), 3 * i); return o; };
+  const n = A.position.length / 3, [lo, size] = l.box, S = Math.max(...size), P = a => { const q = a instanceof Float32Array ? 1 : 65535; return Float64Array.from(a, (v, i) => lo[i % 3] + v / q * size[i % 3]); }, O = a => { const o = new Float32Array(3 * n); for (let i = 0; i < n; i++) o.set(unoct(a[2 * i], a[2 * i + 1]), 3 * i); return o; };
   const m = { pos: P(A.position), nrm: O(A.aN), idx: Uint32Array.from(A.index), kind: A.aKind, col: new Float32Array(3 * n), rough: new Float32Array(n), ao: new Float32Array(n), sun: new Float32Array(n), thick: new Float32Array(n), tan: new Float32Array(3 * n), pig: new Float32Array(n), thickMax: l.thickMax };
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) m.col[3 * i + k] = (A.aCol[4 * i + k] / 255) ** 2; m.rough[i] = A.aCol[4 * i + 3] / 255; m.ao[i] = A.aBake[4 * i] / 255; m.sun[i] = A.aBake[4 * i + 1] / 255; m.thick[i] = A.aBake[4 * i + 2] / 255 * l.thickMax; m.tan.set(unTan(at(m.nrm, i), A.aBake[4 * i + 3]), 3 * i); }
   if (A.aUv) m.uv = Float32Array.from(A.aUv, v => v / 65535); if (A.aCut) m.cut = Float32Array.from(A.aCut, v => Math.max(v / 32767, -1) * S); if (A.aFrom) { m.from = P(A.aFrom); m.fromN = O(A.aFromN); } if (A.leave) m.leave = A.leave;

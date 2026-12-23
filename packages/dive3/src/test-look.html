@@ -165,8 +165,8 @@ function form(f, Z) {
 const RED = [1, 0, 0], BLUE = [0, 0, 1];
 // a closed ball or a shell of two (radii Ro, Ri), its aCut as section 3 says
 function shell(c, Ro, Ri, cols, o = {}) {
-  const L = [surf(ball(Ro, c), 96, 64, (p, n) => ({ col: hx(cols[0]).map(v => v * (1 + .2 * wob(p, 12))), rough: .3, cut: o.slab ? [0, 0] : [Ro, Ri], thick: Ro - Ri, ao: .8 + .2 * n[1] }), { nrm: rad() })];
-  if (Ri) L.push(surf(ball(Ri, c), 96, 64, (p, n) => ({ col: hx(cols[1]), rough: .4, cut: o.slab ? [0, 0] : [-Ri, Ro], thick: Ro - Ri }), { nrm: rad(), flip: true }));
+  const L = [surf(ball(Ro, c), o.nu || 96, o.nv || 64, (p, n) => ({ col: hx(cols[0]).map(v => v * (1 + .2 * wob(p, 12))), rough: .3, cut: o.slab ? [0, 0] : [Ro, Ri], thick: Ro - Ri, ao: .8 + .2 * n[1] }), { nrm: rad() })];
+  if (Ri) L.push(surf(ball(Ri, c), o.nu || 96, o.nv || 64, (p, n) => ({ col: hx(cols[1]), rough: .4, cut: o.slab ? [0, 0] : [-Ri, Ro], thick: Ro - Ri }), { nrm: rad(), flip: true }));
   return geo(join(L), { thickMax: Ro - Ri });
 }
 // a straight rope from a to b, hollow when Ri: its axis is its tangent
@@ -182,7 +182,7 @@ float d3In(vec3 d, vec3 N) {
   q.y -= (uBend.x + uBend.y * q.x) * q.x * q.x;
   q.x = max(abs(q.x) - uBend.z, 0.0);
   float w = dot(q, q); d3Q = w;
-  return step(vCut.y * vCut.y, w) * step(w, vCut.z * vCut.z);
+  return d3Soft(min(w - vCut.y * vCut.y, vCut.z * vCut.z - w));
 }`;
 function loaf(cols) {
   const { h, r, w, k } = LOAF, cap = R => (u, v) => { const a = -2 * Math.PI * u, s = (v - .5) * 2 * (h + R * 1.5707), b = clamp((Math.abs(s) - h) / R, 0, 1.5707), x = Math.sign(s) * (Math.min(Math.abs(s), h) + R * Math.sin(b)), q = R * Math.cos(b); return [x, q * Math.cos(a) + (k[0] + k[1] * x) * x * x, q * Math.sin(a)]; };

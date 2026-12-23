@@ -113,6 +113,32 @@ try {
     const re = tool(['overlay', 'put', 'hello', '--root', C]), back = tool(['overlay', 'put', 'hello', '--root', REPO]);
     ok(re.code === 0 && back.code === 0 && /already served \(the deploy's\); its overlay cleared/.test(back.out) && (await api('/api/ping')).j.overlay === null, 'put of a key whose files are the deploy\'s again: its overlay still held is cleared (' + back.all.slice(0, 300) + ')');
   });
+  await step('overlay put of a story the deploy does not have: refused without --new; with it checked, sent whole, called new', async () => {
+    const N = path.join(T, 'copy-new'), K = path.join(N, 'packages', 'newtale');
+    fs.cpSync(C, N, { recursive: true });
+    fs.mkdirSync(K, { recursive: true });
+    for (const f of ['main.js', 'icon.png', 'README.md']) fs.copyFileSync(path.join(REPO, 'packages', 'hello', f), path.join(K, f));
+    const sj = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'hello', 'story.json'), 'utf8')); delete sj.minis; delete sj.icon; sj.key = 'newtale';
+    const scan = () => spawnSync(process.execPath, [path.join(REPO, 'tools', 'packages', 'scan.mjs'), '--root', N], { encoding: 'utf8' });
+    fs.writeFileSync(path.join(K, 'story.json'), JSON.stringify(sj, null, 2) + '\n'); scan();
+    const no = tool(['overlay', 'put', 'newtale', '--root', N]);
+    ok(no.code === 1 && /not a package of the test place's deploy .*--new/.test(no.err), 'without --new: refused, the flag named (' + no.all.slice(0, 200) + ')');
+    const bad = tool(['overlay', 'put', 'newtale', '--new', '--root', N]);
+    ok(bad.code === 1 && /check\.mjs packages\/newtale failed/.test(bad.err) && (await api('/api/ping')).j.overlay === null, 'a story that breaks a story\'s rules (its main.js registers hello): refused, nothing held (' + bad.all.slice(0, 200) + ')');
+    fs.writeFileSync(path.join(K, 'main.js'), fs.readFileSync(path.join(K, 'main.js'), 'utf8').replace("HOST.register('hello'", "HOST.register('newtale'")); scan();
+    const dry = tool(['overlay', 'put', 'newtale', '--new', '--root', N, '--dry']);
+    ok(dry.code === 0 && /\| newtale \| would send .*main\.js.* \| new \|/.test(dry.out) && (await api('/api/ping')).j.overlay === null, '--dry: would send it, nothing sent (' + dry.all.slice(0, 300) + ')');
+    const r = tool(['overlay', 'put', 'newtale', '--new', '--root', N]), o = (await api('/api/overlay')).j;
+    ok(r.code === 0 && /\| newtale \| sent .* \| new \|/.test(r.out) && o.keys.newtale && o.keys.newtale.base === '' && o.keys.newtale.sent.includes('main.js') && o.keys.newtale.sent.includes('story.json'), 'put --new: every file sent, the deploy\'s fingerprint said as new (' + r.all.slice(0, 400) + ')');
+    fs.appendFileSync(path.join(K, 'main.js'), '\n// changed once more\n'); scan();
+    const r2 = tool(['overlay', 'put', 'newtale', '--new', '--root', N]);
+    ok(r2.code === 0 && /\| newtale \| sent main\.js \| new \|/.test(r2.out), 'put again after a change: only the changed file sent (' + r2.all.slice(0, 300) + ')');
+    const s = tool(['overlay', 'status']);
+    ok(s.code === 0 && /\| newtale \| [0-9a-f]{8} \| new \|/.test(s.out), 'status: new (' + s.out.slice(0, 300) + ')');
+    const both = tool(['overlay', 'put', 'hello', '--new', '--root', C]);
+    ok(both.code === 0 && /\| hello \| sent main\.js \|/.test(both.out), '--new on a story the deploy has: as without it, only what changed is sent');
+    ok(/Cleared: .*newtale/.test(tool(['overlay', 'clear']).out), 'cleared');
+  });
   await step('overlay put never uploads a file git ignores: left out of the entry, said', async () => {
     const G = path.join(T, 'copy-git');
     fs.cpSync(C, G, { recursive: true });

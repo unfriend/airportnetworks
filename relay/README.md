@@ -290,7 +290,8 @@ core, nothing passed by (`tools/bench/SPEC.md` 33.8).
 **`--bench-overlay`** (`tools/bench/SPEC.md` 22; the owner adds it on the test place only, beside `--bench`) serves a
 story package's uncommitted files to a page in bench mode without a deploy: `node tools/bench/bench.mjs overlay put
 <key>` uploads the changed files (`POST /api/overlay/blob`) and commits the package's entry (`POST /api/overlay/<key>`,
-checked against the deployed index, `story.json` and the deploy's shell); `overlay status` and `overlay clear` read and
+checked against the deployed index, `story.json` and the deploy's shell; a story the deploy does not have only with `put
+<key> --new`, the commit's `fresh: true`); `overlay status` and `overlay clear` read and
 end it. It needs `--bench` and always the password, on a loopback address too. Kept in memory only (at most 64 MB, 16 MB a
 file; uploads dropped after 15 minutes; a key after its `ttl`, at most 12 hours): a restart, so every deploy, clears it,
 and nothing is written into the app's folders. Every overlaid answer needs the cookie `benchOv=<token>`, a random token

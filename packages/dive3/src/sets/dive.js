@@ -7,7 +7,7 @@
 //   One fixed point: the focus, one base pair of the albumin gene, is the origin of every level's frame as drawn: each set
 //   stores x - F (F: the focus in its frame, diveFrames, float64) and its group sits at 0 with scale 10^(L - Z).
 //   The levels (DIVE_CHAIN) hang inside one group, DIVE.root, turned about the focus by the view's tilt (diveTilt) and,
-//   on a page, a slow turn about up (diveAz). The scale (packages/dive/src/sets/scale.js) hangs in GL.world beside it.
+//   on a page, a slow turn about up (diveAz). The scale (scale.js) hangs in GL.world beside it.
 // The bands, the clock, the tilt, the turn and the frames are dive's, line for line (packages/dive/src/sets/dive.js): test A
 // compares the two at 50 times, and dive never changes. What this file does not hold is everything drawn: the light, the
 // medium, the haze, the cut and the output are look.js's (D3), the places places.js's (PL).
@@ -248,11 +248,12 @@ function diveChild(key) {
 // objects), so a set reads and shares every number through K.U.
 function diveKit(K) { D3.u.uPx = K.U.uPx; D3.u.uTime = K.U.uTime; K.U = D3.u; return K; }
 // DIVE.seat (metres): around you, the headset's one way: the focus 1.2 m ahead and 0.7 m under your eyes, a unit 0.36 m
-// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units.
+// (XR.baseR); on a page the camera stands 3.5 units from the focus. DIVE.far: the far sphere, units; DIVE.air: how
+// far off you see a ground outdoors, units (as D3.AIR: past it the haze has taken it).
 const DIVE = {
   get u() { return D3.u; },   // (the scale's: DIVE.u.uZ)
-  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36,
-  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50, reversed: false },
+  z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, xr: false, ar: false, sur: { on: false }, far: 12 / 0.36, air: 400,
+  seat: { ahead: 1.2, below: 0.7, m: 0.36, page: 3.5 }, eye: [0, 0, 1], bg: null, light: { az: 0, xr: false, ar: false, linear: false, eye: null, near: .05, far: 50 },
 };
 // (the seat in the content's frame, view units: an array that also answers to x, y, z)
 DIVE.light.eye = Object.assign([0, 0, 3.5], { x: 0, y: 0, z: 3.5 });
@@ -265,8 +266,8 @@ function diveSetup(K, sets, root) {
   for (const k of DIVE_CHAIN) { const s = sets[k]; s.F = fr.F[k]; s.group.position.set(0, 0, 0); s.group.quaternion.set(...fr.Q[k]); }
   return fr;
 }
-// every data file the sets name, once each: what FORMS.load fetches in the first load step
-const diveFiles = sets => [...new Set(DIVE_CHAIN.flatMap(k => sets[k].files || []))];
+// every data file the sets name, once each: what FORMS.load fetches in the first load step; first the places' tables, which PL reads (src/tables.mjs)
+const diveFiles = sets => [...new Set(['places'].concat(DIVE_CHAIN.flatMap(k => sets[k].files || [])))];
 // the files are in: the land's heights to PL, before any set builds, and the backdrop, the medium's colour behind everything
 // (inside of a ball at the far sphere, drawn after all that is whole, so it only pays where nothing is; none in AR)
 function diveGround() {
@@ -276,8 +277,26 @@ function diveGround() {
   const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g }));
   m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
 }
-// one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
-function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
+// The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
+// builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
+// Outside the load (the tests, the harness) a turn never ends.
+const DIVE_TURN = { end: Infinity }, diveLate = () => performance.now() >= DIVE_TURN.end;
+// a generator's work for this turn: its last result once it is done, null while there is more
+function diveGo(run) { let r; do { r = run.next(); if (r.done) return r; } while (!diveLate()); return null; }
+// the ground under the focus, metres over it (the lawn, the city's ground)
+const diveFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
+// inside a generator: const x = yield* diveOf(f(..)), whether f is a generator or gives its value at once
+function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
+// a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
+function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(name); l++) { M.push(make(l)); yield; } return l => M[l]; }
+// one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
+// with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
+function diveBuild(K, k) {
+  const s = DIVE.sets[k]; if (!s.build) return false;
+  if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') return b === true; s.run = b; }
+  if (!diveGo(s.run)) return true;
+  s.run = null; return false;
+}
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {
   const px = D3.u.uPx;
@@ -287,20 +306,22 @@ function divePx(set, s) {
   set.dpx.value = px.value * s;
 }
 // Whether a level draws at Z (outermost first; i its place in the chain): by its own drawn(Z), if it has one, else from
-// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare. A set's own
+// where it is 8 px across until its child's ball has passed the far sphere, with a third of a decade to spare (half a one
+// outdoors, down to the park: what the child does not hold, its parent's ground, must be DIVE.air off, where the air has
+// taken it, D3's AIR). A set's own
 // counts(Z) must agree (draws 0 where it does not draw: test C).
 const DIVE_PX = 370;   // one view unit at the focus, pixels a headset's eye (25 a degree)
 function diveOn(i, Z) {
   const s = DIVE.sets[DIVE_CHAIN[i]], lf = s.L - Z;
   if (s.drawn) return !!s.drawn(Z);
   const n = DIVE.sets[DIVE_CHAIN[i + 1]];
-  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + 0.3);
+  return lf >= Math.log10(8 / (2 * DIVE_PX)) && (!n || lf <= Math.log10(DIVE.far) + s.L - n.L + (i < 4 ? 0.5 : 0.3));
 }
 const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0), _dvs = new THREE.Vector3();
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset: the
 // content stands level round you, no page turn), ar (its AR: no medium, what is far fades to your room), eye ([x, y, z]:
 // towards the eye from the focus, in the root's parent's frame; default [0, 0, 1]; a page's only), az (degrees more about
-// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far, reversed (the depth of the camera that draws: a
+// the content's up), dE (degrees more tilt), linear (the lens finishes the picture), near, far (the depth of the camera that draws: a
 // cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
@@ -337,7 +358,7 @@ function diveApply(Z, t, S, o = {}) {
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   e[0] = e.x = _dvs.x; e[1] = e.y = _dvs.y; e[2] = e.z = _dvs.z;
   G.az = DIVE.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear;
-  G.near = o.near || .05; G.far = o.far || 50; G.reversed = !!o.reversed;
+  G.near = o.near || .05; G.far = o.far || 50;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
@@ -356,16 +377,23 @@ const diveDrawn = Z => DIVE_CHAIN.filter((k, i) => diveOn(i, Z));
 // --------------------------------------------------------------------------------------- the bench's switches --
 // Read through HOST.bench.ab, only in a bench job (a page without the bench gives the default): dive3.off (a comma list of
 // levels and of the parts blanket, inner, cells and back, the backdrop, not to draw), dive3.asvr (an AR session drawn as VR), dive3.fill
-// (a probe: one opaque layer over each eye at so many operations a pixel). look.js reads dive3.strip, .grain and .cap the
-// same way. This device's only, in memory; never in state().
+// (a probe: one opaque layer over each eye at so many operations a pixel); what one part of the light costs is measured by dive3.probe
+// (probe.js). This device's only, in memory; never in state().
 function dive3Ab(name, dflt) { return typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab ? dflt : HOST.bench.ab('dive3.' + name, dflt); }
 const DIVE_PARTS = ['blanket', 'inner', 'cells', 'back'];
 // what not to draw, after diveApply: a level by its key, a part by its group's name ('d3:blanket' and so on)
+// (the levels and the backdrop are set again every frame by diveApply; the other parts are shown again here once they are let go)
+const DIVE_WAS = { off: '', parts: null };
 function diveOff(off) {
-  if (!off) return;
+  off = off || ''; if (!off && !DIVE_WAS.off) return;
   const l = ',' + off + ',';
+  if (off !== DIVE_WAS.off) {
+    if (!DIVE_WAS.parts) { DIVE_WAS.parts = []; DIVE.root.traverse(o => { if (o.name !== 'd3:back' && DIVE_PARTS.includes(o.name.slice(3)) && o.name.startsWith('d3:')) DIVE_WAS.parts.push(o); }); }
+    for (const o of DIVE_WAS.parts) o.visible = l.indexOf(',' + o.name.slice(3) + ',') < 0;
+    DIVE_WAS.off = off;
+  }
   for (const k of DIVE_CHAIN) if (l.indexOf(',' + k + ',') >= 0) DIVE.sets[k].group.visible = false;
-  for (const p of DIVE_PARTS) if (l.indexOf(',' + p + ',') >= 0) DIVE.root.traverse(o => { if (o.name === 'd3:' + p) o.visible = false; });
+  if (DIVE.bg && l.indexOf(',back,') >= 0) DIVE.bg.visible = false;
 }
 // the probe: a triangle over the whole view, drawn last, opaque, that spends n operations a pixel (multiply and add, four
 // channels a turn, so 8 a turn) and writes no depth; made the first time it is asked for
@@ -386,6 +414,9 @@ function diveFill(n, scene) {
 // ------------------------------------------------------------------------------------------------ read-outs --
 // The ruler's labels (section 6): 10^n metres, n from 7 to -10
 const DIVE_RULER = ['10,000 km', '1,000 km', '100 km', '10 km', '1 km', '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 µm', '10 µm', '1 µm', '100 nm', '10 nm', '1 nm', '0.1 nm'];
+// a number as toLocaleString('en-GB') writes it, up to three places after the point: 12,742. By hand, since the browser's own took 15 ms at
+// its first call on a laptop (it reads its tables of the world's languages first): most of what the program's own start took
+const diveNum = n => (n % 1 ? String(n) : String(n).replace(/\B(?=(?:\d{3})+$)/g, ','));
 // the view's width in words, on a 1-2-5 ladder ("about 3 km"), for the read-outs
 function diveSize(m) {
   const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
@@ -393,8 +424,11 @@ function diveSize(m) {
   for (const x of U) if (m >= x[0] * 0.95) { u = x; break; }
   const v = m / u[0], e = Math.floor(Math.log10(v)), f = v / Math.pow(10, e), g = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
   const n = g * Math.pow(10, e);
-  return `about ${n >= 1 ? Math.round(n).toLocaleString('en-GB') : String(+n.toPrecision(1))} ${u[1]}`;
+  return `about ${n >= 1 ? diveNum(Math.round(n)) : String(+n.toPrecision(1))} ${u[1]}`;
 }
+
+// the one line both panels say of it (never the band's name before it: "The nucleus: about 1 µm across" read as the nucleus's own size)
+const diveView = m => `This view: ${diveSize(m)} across`;
 
 // the area of a disc of radius rho whose centre is c from the centre of a disc of radius v, inside it, as a fraction of
 // the second disc's area

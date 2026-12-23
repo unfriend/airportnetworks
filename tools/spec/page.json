@@ -110,6 +110,7 @@
   "benchPlan",
   "benchRoom",
   "benchSig",
+  "benchWant",
   "collabAskDefault",
   "collabAutoAll",
   "collabAutoWelcome",
@@ -559,7 +560,8 @@
     "benchId",
     "benchLong",
     "benchPlan",
-    "benchSig"
+    "benchSig",
+    "benchWant"
    ],
    "settings": [
     "benchAuto",

@@ -70,6 +70,7 @@ const root = new THREE.Group(); root.name = 'dive';
 world.add(root, GL.sets.scale.group);
 for (const k of DIVE_CHAIN) root.add(GL.sets[k].group);
 diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), root);
+scene.onBeforeRender = (r, s, c, target) => { if (!target) D3.u.uFin.value = 1; };   // (drawn straight to the page, past the lens: always finished with the curve, or a tool that asks for the lens and forgets LENS.draw gets a dark orange picture)
 LENS.auto = false; LENS.after = [GL.sets.scale.group]; if (LENS.set) LENS.set(LENSN, false);
 // a cross at the focus (a few pixels: where every level's origin is)
 if (!Q.has('nofocus')) {
@@ -85,7 +86,7 @@ function put(Z, t, o = {}) {
   K.U.uTime.value = t;
   K.U.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
   camera.updateMatrixWorld();
-  diveApply(Z, t, S, Object.assign({ xr: SUR, ar: AR, eye: [0, 0, 1], az: +(Q.get('az') || 0), dE: +(Q.get('dE') || 0), linear: !SUR && LENS.step > 0, near: camera.near, far: camera.far, reversed: !!renderer.capabilities.reversedDepthBuffer }, o));
+  diveApply(Z, t, S, Object.assign({ xr: SUR, ar: AR, eye: [0, 0, 1], az: +(Q.get('az') || 0), dE: +(Q.get('dE') || 0), linear: !SUR && LENS.step > 0, near: camera.near, far: camera.far}, o));
   if (only) {
     const parts = only.filter(k => DIVE_PARTS.includes(k));
     for (const k of DIVE_CHAIN) if (!only.includes(k)) GL.sets[k].group.visible = false;
@@ -155,7 +156,8 @@ window.__turn = (side, look = 'own', lv = 0) => {
   if (D3.prep) while (!D3.prep()) { /* (the grain and the noise, a slice a call) */ }
   diveGround();
   if (Q.has('model')) { __turn(+(Q.get('side') || 6), Q.has('wire') ? 'wire' : Q.has('clay') ? 'clay' : 'own', +(Q.get('level') || 0)); window.__ready = true; return; }
-  for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 1000); }
+  window.__steps = [];   // (every load step, ms: [level, ms])
+  for (const k of DIVE_CHAIN) { let n = 0, more = true; while (more && n++ < 1000) { const t1 = performance.now(); more = diveBuild(K, k); __steps.push([k, performance.now() - t1]); } }
   buildMs = performance.now() - t0;
   requestAnimationFrame(frame);
 })().catch(e => { window.__errors.push(String(e && e.stack || e)); window.__ready = true; console.error(e); });

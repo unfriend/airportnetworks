@@ -1,6 +1,10 @@
 // The model kit's small maths (tools/forms/README.md): vectors as plain [x, y, z], seeded random and noise, smooth joins,
 // a curve through a table, directions packed as the data files pack them, quaternions [x, y, z, w], colours. Everything
 // is a pure function; a seed always gives the same numbers.
+//
+// profile is written closely after Cloud Forest (src/life/ants/imago/surface.ts):
+//   MIT License. Copyright (c) 2026 Robin Witzner. The full text: packages/dive3/LICENSE-cloud-forest.txt
+//   (the above copyright notice and that permission notice are to be kept in all copies or substantial portions).
 export const TAU = 2 * Math.PI, D2R = Math.PI / 180, GOLDEN = Math.PI * (3 - Math.sqrt(5));
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -38,8 +42,8 @@ export function ridged(n, x, y, z, oct = 4, gain = 0.5, lac = 2.03) { let s = 0,
 export const smin = (a, b, k) => { if (k <= 0) return a < b ? a : b; const h = Math.max(k - Math.abs(a - b), 0) / k; return (a < b ? a : b) - h * h * k * 0.25; };
 export const smax = (a, b, k) => -smin(-a, -b, k);
 
-// A curve through a table that never overshoots between two rows (cubics with limited slopes; after Cloud Forest's
-// profile(), src/life/ants/imago/surface.ts, MIT, Robin Witzner: the rows evenly spaced there). stations: rows of numbers;
+// A curve through a table that never overshoots between two rows (cubics with limited slopes; Cloud Forest's profile(), named
+// at the top: its rows evenly spaced, any spacing with `by` ours). stations: rows of numbers;
 // t 0..1 along the rows, or, with `by` given, a value of that column (which must rise), so rows may stand anywhere.
 export function profile(stations, t, col, by) {
   const n = stations.length;
