@@ -15,7 +15,8 @@
 // ({0}, {1} ... filled in), a chapter's name by ch.<key>, a label's words by {<key>} in the timeline's label
 //#use @story-std
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = { map: { default: 1.5, over: 1.5, hills: 1.3, fold: 1.45, tube: 1.3 }, cube: { default: 1.42, near: 1.85, round: 1.42, side: 1.42, two: 1.75, parts: 1.7 }, chip: { default: 1.3, cubeUp: 1.35, work: 1.35 }, fridge: { default: 1.4 } };
+const NARROW = { map: { default: 1.5, read: 1.5, over: 1.5, hills: 1.3, fold: 1.45, tube: 1.3 }, cube: { default: 1.42, near: 1.85, round: 1.42, side: 1.42, two: 1.75, parts: 1.7 }, chip: { default: 1.3, cubeUp: 1.35, work: 1.35 }, fridge: { default: 1.4 } };
+FIT.map = { default: [0, 0, 0, -.2, 0, 0], read: [0, 0, 0, -.2, 0, 0], over: [0, 0, 0, -.2, 0, 0] }; FIT.cube = { two: [0, 0, 0, -.24, 0, 0], parts: [0, 0, 0, -.12, 0, 0] };   // (beside the page's panel, a little to the right)
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 
 // the numbers the story quotes: the example network's worked out here (QW, QMATH), the real run's looked up (QUBITS_DATA), none typed

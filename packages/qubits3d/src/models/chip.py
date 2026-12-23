@@ -106,18 +106,20 @@ for x in (-1, 1):
     for y in (-1, 1): add(screw(.0085, .0060, 26).moved(np.eye(3), [x * 5.35 * U, .0125, y * 5.35 * U]), 'steel', .72)
 # bond wires: thick and fast all round to hold the ground, three to every line
 wires = []
-def wire(a, b, h):
-    a, b = np.array(a), np.array(b); t = np.linspace(0, 1, 11)[:, None]; y = h * np.clip(np.minimum(t * 5.5, (1 - t) * 1.35), 0, 1) ** .8; P = a + (b - a) * t; P[:, 1:2] += y; wires.append(Q.tube(Q.spline(P, 13), .000135, 5, caps=False)); [add(Q.ball(1, .00026).moved(np.diag([1, .55, 1]).astype(F), e), 'alu', .7) for e in (a, b)]
+def wire(a, b, h):   # (0.022 mm thick; up at once, over, and down in a long bow, no two alike; pressed flat at both feet)
+    a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[2], 0, d[0]]); t = np.linspace(0, 1, 19)[:, None]; k = .42 + .20 * r.random(); e = .95 + .35 * r.random(); y = h * t ** k * (1 - t) ** e / ((k / (k + e)) ** k * (e / (k + e)) ** e)
+    P = a + (b - a) * t + n * (.0007 * (r.random() - .5) * np.sin(np.pi * t)); P[:, 1:2] += y; wires.append(Q.tube(P, .000110, 6, caps=False)); M = np.stack([d, [0, 1, 0], n], 1)
+    for c, s in ((a, -1), (b, 1)): add(Q.ball(1, 1).moved((M @ np.diag([.00034, .00007, .00017])).astype(F), c + d * s * .00016), 'alu', .7)
 sig = [(p, -1.93, 'b') for p, _, _ in PADS] + [(s * 1.93, 1.05, 's') for s in (-1, 1)]
 for p, q, w in sig:
     for j in (-1, 0, 1):
-        if w == 'b': wire([(p + j * .038) * U, .0001, 1.92 * U], [(p + j * .055) * U, .0003, (HOLE + .20) * U], .0032 + .0004 * r.random())
-        else: sg = np.sign(p); wire([p * U, .0001, (-q + j * .038) * U], [sg * (HOLE + .20) * U, .0003, (-q + j * .055) * U], .0032 + .0004 * r.random())
+        if w == 'b': wire([(p + j * .038) * U, .0001, 1.92 * U], [(p + j * .055) * U, .0003, (HOLE + .20) * U], .0026 + .0007 * r.random())
+        else: sg = np.sign(p); wire([p * U, .0001, (-q + j * .038) * U], [sg * (HOLE + .20) * U, .0003, (-q + j * .055) * U], .0026 + .0007 * r.random())
 for s in range(4):
     for x in np.arange(-1.98, 2.0, .118):
-        x = x + .02 * (r.random() - .5); near = [abs(x - p) for p, _, w in sig if w == 'b'] if s == 0 else [abs(x - (1.05 if s in (1, 3) else 9))]
+        x = x + .05 * (r.random() - .5); near = [abs(x - p) for p, _, w in sig if w == 'b'] if s == 0 else [abs(x - (1.05 if s in (1, 3) else 9))]
         if min(near) < .165: continue
-        M4 = [np.eye(2), np.array([[0, 1], [-1, 0]]), -np.eye(2), np.array([[0, -1], [1, 0]])][s]; a = M4 @ [x, 2.03 - .03 * r.random()]; b = M4 @ [x + .03 * (r.random() - .5), HOLE + .17 + .05 * r.random()]; wire([a[0] * U, .0001, a[1] * U], [b[0] * U, .0003, b[1] * U], .0024 + .0010 * r.random())
+        M4 = [np.eye(2), np.array([[0, 1], [-1, 0]]), -np.eye(2), np.array([[0, -1], [1, 0]])][s]; a = M4 @ [x, 2.03 - .03 * r.random()]; b = M4 @ [x + .09 * (r.random() - .5), HOLE + .15 + .11 * r.random()]; wire([a[0] * U, .0001, a[1] * U], [b[0] * U, .0003, b[1] * U], .0015 + .0013 * r.random())
 parts.append(dress(Q.join(wires), 'alu', 0, .8))
 # little bridges over the lines keep the ground in one piece
 br = Q.tube(Q.spline([[-.030 * U, 0, 0], [-.024 * U, .010 * U, 0], [.024 * U, .010 * U, 0], [.030 * U, 0, 0]], 9), .0034 * U, 4, caps=False, squash=None); B = []

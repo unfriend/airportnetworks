@@ -18,8 +18,8 @@
  ],
  "start": {"cube_grow": 0},
  "narration": { "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, and ends, where each chapter's words end in the recording; written by node tools/voice/narrate.mjs topo3d with audio/narration.mp3.",
-  "sync": [[0,0],[316,316]],
-  "ends": {} },
+  "sync": [[0,0],[8.03,7.3],[16.03,14.3],[16.8,15],[18.78,16.8],[25.87,23.23],[39.96,36.04],[49.28,44.3],[50.05,45],[62.32,56.16],[68.36,61.3],[69.13,62],[110.93,100],[136.23,123],[164.83,149],[181.33,164],[215.43,195],[245.68,222.5],[260.94,236.38],[263.65,238.8],[264.42,239.5],[294.67,267],[318.87,289],[348.57,316]],
+  "ends": {"title":15.8,"pairs":49.05,"walk":68.15,"fold":106.65,"cube":135,"cold":163,"chip":180.05,"wave":213,"bricks":243.65,"tools":263.4,"pulses":289.7,"ask":317.3,"end":342} },
  "ev": [
   {"t": 0, "on": "fridge", "what": "show", "dur": 1.4},
   {"t": 0, "on": "camera", "what": "cam", "set": "fridge", "view": "top", "spin": -14},

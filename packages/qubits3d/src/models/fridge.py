@@ -83,6 +83,9 @@ for s, c in zip((-1, 1), COLD):
 for a in (90, 262):
     q = .150; w = .0085; o = pol(1, np.radians(a)); t = np.array([-o[1], o[0]]); ys = np.linspace(Y['flange'] - .02, Y['mxc'] + .004, 90); wob = .010 * np.sin(ys * 23) + .006 * np.sin(ys * 51 + 1); c = o[None] * (q + wob)[:, None]; n = len(ys); e = [c + t * s * w for s in (-1, 1)]
     P = np.concatenate([np.stack([x[:, 0], ys, x[:, 1]], 1) for x in e]); i = np.arange(n - 1); I = np.concatenate([np.stack([i, i + 1, i + n], 1), np.stack([i + 1, i + n + 1, i + n], 1)]); m = Q.Mesh(P, I); b = Q.Mesh(P - np.append(o, 0)[[0, 2, 1]] * .0006, I[:, ::-1]); add(Q.join([m, b]), 'loom', 6)
+    for nm in ('k50', 'k4', 'still', 'cp', 'mxc'):
+        for y in ((Y[nm] + .006, Y[nm] - T[nm] - .006) if nm != 'mxc' else (Y[nm] + .006,)):
+            z = q + .010 * np.sin(y * 23) + .006 * np.sin(y * 51 + 1); M = rot('y', -np.radians(a) + np.pi / 2); add(block(.030, .012, .009, .0008, .001, 6e-5).moved(M, [o[0] * z, y, o[1] * z]), 'copper' if nm in ('k50', 'k4') else 'gold', ROOM[nm]); s = o * (z + .0045); parts.append(dress(copies(screw(.0020, .0018, 10).moved(M @ rot('x', np.pi / 2)), [[(s + t * k * .0115)[0], y, (s + t * k * .0115)[1]] for k in (-1, 1)]), 'steel', ROOM[nm]))
 
 # ------------------------------------------------------------ the coax lines --
 SMA, ATT = sma(), attenuator(); cab = []; con = []; att = []; HELD = [i for i, (k, p) in enumerate(LINES) if k in (0, 1)]   # (the two ports in front feed the chip)
@@ -95,7 +98,7 @@ for i, (k, p) in enumerate(LINES):
             for a in np.linspace(0, 2 * np.pi, 15 if not QUICK else 9): q.append(at3(p + o * rl * (1 - np.cos(a)) + side * (.0042 * (a / 2 / np.pi - .5)), ym - rl * np.sin(a)))
         q += [at3(p, (y0 + ym) / 2 - .004), at3(p, y0)]; cab.append(Q.tube(np.array(q), .00115, 6, caps=False)); con.append(at3(p, Y[u] - T[u] - .012)); (att if v != 'still' else con).append(at3(p, Y[v] + (.017 if v != 'still' else .004)))
 con = np.array(con); up = con[:, 1] > 0; low = [abs(c[1] - (Y[u] - T[u] - .012)) < 1e-6 for c in con for u in ('k4', 'still', 'cp')]; low = np.array(low).reshape(-1, 3).any(1)
-parts.append(dress(Q.join([SMA.moved(rot('x', np.pi) if l else np.eye(3), c + ([0, .012, 0] if l else [0, 0, 0])) for c, l in zip(con, low)]), 'gold', COAX, .8)); parts.append(dress(copies(ATT, att), 'brass', COAX, .8))
+parts.append(dress(Q.join([SMA.moved((rot('x', np.pi) if l else np.eye(3)) @ rot('y', 6.28 * r.random()), c + ([0, .012, 0] if l else [0, 0, 0])) for c, l in zip(con, low)]), 'gold', COAX, .8)); parts.append(dress(copies(ATT, att), 'brass', COAX, .8))
 
 # ---------------------------------------------------- under the last plate --
 yb = Y['mxc'] - T['mxc']; HY = yb - .185   # (the chip's height)
@@ -105,7 +108,7 @@ for a in (28, 152, 208, 332):
     for j in range(9):
         y = -.024 - j * .0200
         for s in (-1, 1):
-            B.append(dress(SMA.moved(rot('x', np.pi / 2) , [s * .012, y, .003]), 'gold', MOUNT, .8)); B.append(dress(SMA.moved(rot('x', -np.pi / 2), [s * .012, y, -.003]), 'gold', MOUNT, .8))
+            B.append(dress(SMA.moved(rot('x', np.pi / 2) @ rot('y', 6.28 * r.random()), [s * .012, y, .003]), 'gold', MOUNT, .72)); B.append(dress(SMA.moved(rot('x', -np.pi / 2) @ rot('y', 6.28 * r.random()), [s * .012, y, -.003]), 'gold', MOUNT, .72))
         t = np.linspace(0, np.pi, 13); h = .021 + .004 * r.random(); B.append(dress(Q.tube(np.stack([.012 * np.cos(t), y - .002 * np.sin(t), .015 + h * np.sin(t)], 1), .00115, 6, caps=False), 'steel', MOUNT)); B.append(dress(Q.tube(np.stack([.012 * np.cos(t), y + .002 * np.sin(t), -.015 - h * np.sin(t)], 1), .00115, 6, caps=False), 'steel', MOUNT))
     B.append(dress(copies(screw(.0028, .0028, 10), [[s * .020, 0.0, .010] for s in (-1, 1)]), 'steel', MOUNT)); m = Q.join(B); parts.append(m.moved(M, [c[0], yb, c[1]]))
 # the holder: a gold finger down from the plate, a copper frame, two blocks of connectors, between them the board with the chip in its well
@@ -113,7 +116,7 @@ Z = .030; fr = Q.join
 add(block(.030, .100, .012, .001, .002, 1.2e-4).moved(np.eye(3), [0, yb - .050, Z - .012]), 'gold', MOUNT); add(block(.060, .010, .050).moved(np.eye(3), [0, yb - .005, Z - .010]), 'gold', MOUNT); add(slab(box(-.036, -.086, .036, .086).difference(box(-.0045, -.0045, .0045, .0045)), -.004, .004, .0008, 6e-5).moved(rot('x', np.pi / 2), [0, HY, Z - .004 - .0005]), 'copper', MOUNT)
 for s in (-1, 1):
     add(block(.066, .052, .010, .0010, .0016, 8e-5).moved(np.eye(3), [0, HY + s * .056, Z + .005]), 'alu', MOUNT); parts.append(dress(copies(screw(.0032, .0032, 14), [[q * .0285, 0, 0] for q in (-1, 1)]).moved(rot('x', np.pi / 2), [0, HY + s * .056 + .012 * s, Z + .010]), 'steel', MOUNT)); g = [(i, j) for j in range(4) for i in range(4)]; P0 = [np.array([-.0165 + .011 * i + (.0025 if j % 2 else -.0025), HY + s * .056 - .0170 + .0112 * j, Z + .010]) for i, j in g]
-    parts.append(dress(copies(SMA, P0, [rot('x', np.pi / 2)] * 16), 'gold', MOUNT, .85))
+    parts.append(dress(copies(SMA, P0, [rot('x', np.pi / 2) @ rot('y', 6.28 * r.random()) for _ in P0]), 'gold', MOUNT, .8))
     for n, (p, (i, j)) in enumerate(zip(P0, g)):
         a = p + [0, 0, .012]
         if s > 0: q = LINES[HELD[(i + 4 * j) % len(HELD)]][1]; lane = .030 + .0065 * j; C = [a, a + [0, .004, .010 + .003 * (3 - j)], [a[0] * 1.02, a[1] + .022, a[2] + .016 + .004 * (3 - j)], [a[0] * 1.3, HY + .125, Z + .034 + .003 * (3 - j)], [q[0], yb - .030, q[1]], [q[0], yb - .012, q[1]]]
@@ -122,9 +125,29 @@ for s in (-1, 1):
 for i in HELD: p = LINES[i][1]; parts.append(dress(SMA.moved(rot('x', np.pi), [p[0], yb, p[1]]), 'gold', MOUNT, .8))
 for i, (k, p) in enumerate(LINES):
     if i not in HELD: parts.append(dress(ATT.moved(rot('x', np.pi), [p[0], yb - .013, p[1]]), 'brass', MOUNT, .8))
-add(slab(box(-.026, -.0275, .026, .0275).difference(box(-.0052, -.0052, .0052, .0052)), 0, .0016, .0003, 1.2e-5).moved(rot('x', np.pi / 2), [0, HY, Z]), 'pcb', MOUNT); add(slab(box(-.0078, -.0078, .0078, .0078).difference(box(-.0052, -.0052, .0052, .0052)), 0, .0011, .0003, 4e-6).moved(rot('x', np.pi / 2), [0, HY, Z + .0016]), 'gold', MOUNT); parts.append(dress(copies(screw(.0018, .0014, 12), [[u * .0215, 0, v * .0225] for u in (-1, 1) for v in (-1, 1)]).moved(rot('x', np.pi / 2), [0, HY, Z + .0016]), 'steel', MOUNT))
-chip = slab(box(-.0050, -.0050, .0050, .0050), 0, .0005, 0, 2e-6).moved(rot('x', np.pi / 2), [0, HY, Z - .0002]); chip.set(col=np.array([.66, .67, .70], F), mem=1, gloss=.80, room=8); parts.append(chip)
-parts.append(dress(Q.join(cab), 'steel', COAX, .66))
+FACE = rot('x', np.pi / 2); lay = lambda g, y0, y1, metal, gl=None, room=MOUNT, bev=0: parts.append(dress(slab(g, y0, y1, bev, 4e-6).moved(FACE, [0, HY, Z]), metal, room, gl))
+from shapely.geometry import LineString
+hole = box(-.0052, -.0052, .0052, .0052); TR = [LineString([(u * .0042, v * .0056), (u * .0042, v * .0085), (u * .0165, v * .0165), (u * .0165, v * .0262)]) for u in (-1, -.36, .36, 1) for v in (-1, 1)] + [LineString([(u * .0056, v * .0026), (u * .0100, v * .0026), (u * .0150, v * .0050), (u * .0246, v * .0050)]) for u in (-1, 1) for v in (-1, 1)]
+lay(box(-.026, -.0275, .026, .0275).difference(hole), 0, .0016, 'black', .45, bev=.0003)
+gnd = box(-.0254, -.0269, .0254, .0269).difference(box(-.0055, -.0055, .0055, .0055)).difference(unary_union([t.buffer(.00082, cap_style=2) for t in TR])); dots = [Point(x, y) for x in np.arange(-.0236, .024, .0021) for y in np.arange(-.0252, .026, .0021)]; dots = [d.buffer(.00026, 2) for d in dots if gnd.buffer(-.0006).contains(d) and max(abs(abs(d.x) - .0215), abs(abs(d.y) - .0225)) > .0026]
+lay(gnd.difference(unary_union(dots)), .0016, .0018, 'gold', .66); [lay(t.buffer(.00042, cap_style=2), .0016, .0018, 'gold', .70) for t in TR]; parts.append(dress(copies(screw(.0018, .0014, 12), [[u * .0215, 0, v * .0225] for u in (-1, 1) for v in (-1, 1)]).moved(rot('x', np.pi / 2), [0, HY, Z + .0016]), 'steel', MOUNT))
+chip = slab(box(-.0050, -.0050, .0050, .0050), 0, .0005, 0, 2e-6).moved(rot('x', np.pi / 2), [0, HY, Z - .0002]); chip.set(col=np.array([.50, .46, .42], F), mem=1, gloss=.74, room=8); parts.append(chip)
+k = .0100 / 4.2; etch = []   # (the die's drawing: chip.py's layout in a few strokes, etched dark)
+for i, x in enumerate((-.42, 0, .42)):
+    etch.append(unary_union([box(x - .214, -.016, x + .214, .056), box(x - .036, -.194, x + .036, .234)]).difference(unary_union([box(x - .19, .008, x + .19, .032), box(x - .012, -.17, x + .012, .21)])))
+    p = [(x, .27)]; y = .34
+    for j in range(9 - i): s = 1 if (i + j) % 2 else -1; p += [(x + .15 * s, y), (x + .15 * s, y + .078)]; y += .078
+    etch.append(LineString(p + [(x, y), (x, 1.38)]).buffer(.013, cap_style=2, join_style=1))
+    for a, b, l in (((-1.62, -.36, .90)[i], x - .13, (-.62, -.95, -.86)[i]), ((-.90, .36, 1.62)[i], x + .06, (-.86, -.95, -.62)[i])): etch.append(LineString([(a, -1.9), (a, l - .30), (b, l), (b, -.15)]).buffer(.013, cap_style=2, join_style=1)); etch.append(box(a - .11, -1.95, a + .11, -1.62))
+etch.append(LineString([(-1.9, 1.05), (-1.45, 1.05), (-1.30, 1.42), (1.30, 1.42), (1.45, 1.05), (1.9, 1.05)]).buffer(.015, cap_style=2, join_style=1))
+from shapely import affinity
+e = slab(affinity.scale(unary_union(etch), k, -k, origin=(0, 0)), .0005, .00052, 0, 2e-6).moved(rot('x', np.pi / 2), [0, HY, Z - .0002]); e.set(col=np.array([.035, .040, .060], F), mem=1, gloss=.6, room=8); parts.append(e)
+bw = []
+for s in range(4):
+    for x in np.linspace(-.0045, .0045, 12):
+        t = np.linspace(0, 1, 9)[:, None]; a = np.array([x, .0048, .0003]); b = np.array([x + .0004 * (r.random() - .5), .0062, .0018]); W = a + (b - a) * t; W[:, 2:] += (.0011 + .0004 * r.random()) * 4 * t * (1 - t); c, q = [(1, 0), (0, 1), (-1, 0), (0, -1)][s]; bw.append(Q.tube(np.stack([W[:, 0] * c - W[:, 1] * q, W[:, 0] * q + W[:, 1] * c + HY, W[:, 2] + Z], 1), .000055, 4, caps=False))
+parts.append(dress(Q.join(bw), 'alu', 8, .75))
+parts.append(dress(Q.join(cab), 'steel', COAX, .54))
 # above the flange: hoses and cables on their way out
 for a, rr, h, mt in ((75, .010, .30, 'black'), (105, .010, .34, 'black'), (180, .009, .32, 'steel'), (0, .009, .28, 'steel')): c = pol(.118, np.radians(a)); add(Q.tube(Q.spline([[c[0], .012, c[1]], [c[0], .10, c[1]], [c[0] * 1.3, .22, c[1] * 1.3], [c[0] * 2.2, h, c[1] * 1.6]], 20), rr, 14, caps=False), mt, 0)
 add(at(lathe([(.030, 0), (.044, 0), (.044, .012), (.034, .014), (.034, .30), (0, .30)], 30)), 'steel', 0)

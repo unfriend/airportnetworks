@@ -93,9 +93,10 @@ void main() {
   const mo = QW.moment(), mh = QW.moment(), put = (k, i, a, b, c, d) => { const o = 4 * (k * TW + i); D[o] = a; D[o + 1] = b; D[o + 2] = c; D[o + 3] = d; }, mv = new Float32Array(28), sg = new Float32Array(28), seenAs = p => p > 0 ? Math.min(1, 1.6 * p * Math.sqrt(p)) : 0, one = WAYS.map(([a, b]) => QW.folds(a, b) === 1), row = i => { const a = (i % 5 - 2) * .155; return [Math.sin(a) * 4.05, -.74 - .62 * Math.floor(i / 5), Math.cos(a) * 4.05 - 3.42]; };   // (two rows of five)
   let X = { net: QW.DEFAULT, start: QW.START, out: [] }, gone = new Array(CUBE_NB).fill(0);
   return Object.assign(set, {
-    params: { cube_a: 0, cube_grow: 1, cube_t: 0, cube_wave: 0, cube_two: 0, cube_edge: 0, cube_parts: 0, cube_pick: 0, cube_sum: 0, cube_keep: 0, cube_src: 0, cube_looks: 0, cube_small: 0, cube_row: 0, cube_tell: 0, cube_drop: 0 }, lens: .8,
+    params: { cube_a: 0, cube_grow: 1, cube_t: 0, cube_wave: 0, cube_two: 0, cube_edge: 0, cube_parts: 0, cube_pick: 0, cube_sum: 0, cube_keep: 0, cube_src: 0, cube_looks: 0, cube_small: 0, cube_row: 0, cube_tell: 0, cube_drop: 0 }, page: 1.1, lens: .8,
     seen, cnt,
     update(S) {
+      set.page = 1.10 + .30 * S.cube_two + .14 * S.cube_parts;   // (how much further back beside the page's panel: narrowK)
       choose(X.net, X.start, X.out); const g = sm(S.cube_grow), two = sm(S.cube_two), parts = sm(S.cube_parts), pick = S.cube_pick, sum = S.cube_sum, keep = sm(S.cube_keep), small = sm(S.cube_small), wv = S.cube_wave;
       at[1].set(lerp(0, 1.02, two), lerp(0, .62, small) + .30 * parts, lerp(0, -.12, small), lerp(1, .34, small) * lerp(1, .80, two) * lerp(1, .74, parts)); at[0].set(-1.02, 0, 0, two > .001 ? .80 * two : 0);
       // the ways of the large cube: as wide as the traffic, or as some of its bricks
