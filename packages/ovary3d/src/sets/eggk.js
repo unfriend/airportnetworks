@@ -166,7 +166,8 @@ void main() {
     const at = {}; for (const k of ['iP', 'iQ']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Float32Array(4 * n), 4)); for (const k of ['iS', 'iC']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Uint8Array(4 * n).fill(255), 4, true));
     const U = FX.own(set, Object.assign({ uVol: { value: tex }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
     const put = t => t.split('CELL_HEAD').join(o.head || '').split('CELL_MOVE').join(o.move || '').split('CELL_BODY').join(o.body || '').split('CELL_LAST').join(o.last || ''), m = new THREE.ShaderMaterial({ name: 'egg-cells', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + put(VC), fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + put(FC) });
-    m.toneMapped = false; m.blending = THREE.NoBlending; m.alphaToCoverage = true; set.mats.push(m); const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.at = at; e.name = 'cells'; return e;
+    m.toneMapped = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.alphaToCoverage = true;   // (color as it is; alpha adds up, so a soft edge before the wall lets nothing of your own room through)
+    set.mats.push(m); const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.at = at; e.name = 'cells'; return e;
   }
   return { prep, ball, cells, get tex() { return tex; } };
 })();
