@@ -3,16 +3,35 @@
 // cell's lid, which opens over the cell itself (CELL_LID, sets/cell.js). Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
 // millimetre from the focus, laid by uScale like the ground; the red cells' ways are PL.lob.channels.
 // LOB_RIM: how much of the liver's own skin still lies over a place [x, z] (tenths of a millimetre), 1 along the edge of the cut the plane
-// makes in the dome: there the ground is flat, in the skin's colour and tilted as the dome is, so the cut has no edge. Inside, the skin clears like a
-// veil, in soft patches of some millimetres, the middle first (uCap: the cut's radius, how far this counts, how far it has cleared, the dome's slope a unit; uCapsule: how light it is, how much of the sun is left, how much green)
-const LOB_RIM = `uniform highp vec4 uCap; uniform vec3 uCapsule;
-float lobRim(vec2 m) { float r = length(m) * uScale / uCap.x, n = sin(m.x * 0.13 + 1.6 * sin(m.y * 0.071 + 0.6)) * sin(m.y * 0.11 + 1.4 * sin(m.x * 0.083 + 2.0)) + 0.4 * sin(m.x * 0.31 + m.y * 0.17 + 1.0) * sin(m.y * 0.29 - m.x * 0.11); return uCap.y * max(smoothstep(0.80, 0.97, r), smoothstep(0.0, 0.6, r - uCap.z + 0.30 * n)); }`;
-const CELL_MOVE = `
-uniform highp float uFront, uSink; uniform highp vec2 uRing; uniform highp vec4 uUnder;
+// makes in the dome: there the ground is flat, in the skin's colour and tilted as the dome is, so the cut has no edge. Inside, the skin clears evenly from the
+// middle outwards, a wide soft slope with no shape of its own (uCap: the cut's radius, how far this counts, how far it has cleared, the dome's slope a unit; uCapsule: how light it is, how much of the sun is left, how much green;
+// uGloss: how much of its gloss stays on top of what has cleared)
+const LOB_RIM = `uniform highp vec4 uCap; uniform vec3 uCapsule; uniform float uGloss;
+float lobRim(vec2 m) { float r = length(m) * uScale; return uCap.y * max(smoothstep(0.50, 0.97, r / uCap.x), smoothstep(0.0, 2.4, r - uCap.z)); }`;
+// LOB_TONE: the ground's own colour at a place [x, z] (tenths of a millimetre), t of the way from the vein to the border, in a lobule of this tone
+const LOB_TONE = `
+vec3 lobTone(vec2 c, float t, float tone, float rim, float even) {
+  vec3 q = uWall * mix(1.62 + 0.6 * tone, 1.62 + 0.5 * even, rim) * mix(vec3(0.86, 0.74, 0.74), vec3(1.0), smoothstep(0.0, 0.55, t));   // (a border is plain here and hardly there, the same for both its sides)
+  q.gb *= mix(vec2(1.05 - 0.10 * tone, 0.95 + 0.12 * fract(tone * 7.0)), vec2(1.0), rim); return q;   // (each lobule's own: browner towards its middle, some rosier)
+}
+float lobEven(vec2 c) { return 0.5 + 0.5 * sin(c.x * 0.41 + 1.9 * sin(c.y * 0.23)) * sin(c.y * 0.37 + 1.7 * sin(c.x * 0.19 + 1.0)); }
+`;
+// The solid cells lie under the painted ones and come through: LOB_RISE says how much of a solid there is at a place [x, z] (um) where 32 um are px pixels wide. It comes with the front
+// (uFront: how far from the focus, um) and goes again over a wide uneven zone towards the rim of the patch, and where a channel is thinner than about two pixels. The painted ground
+// (lobule.js) lies over them and is clear by as much; where little of them shows they are low and dull, as it is
+const LOB_RISE = `
+uniform highp float uFront, uPix;
+float lobRise(vec2 m, float px) { float r = length(m); return smoothstep(0.0, 130.0, uFront - r) * smoothstep(7.0, 22.0, px) * smoothstep(236.0, 112.0, r + 26.0 * sin(m.x * 0.047 + 1.3 * sin(m.y * 0.031)) * sin(m.y * 0.039 + 0.7)); }
+float lobPx(vec3 S, float far) { return 9.0 * clamp(1.2 * S.y / far, 0.28, 1.0) / max(far * uPix, 0.17); }
+`;
+// (uPaint 0: no painted ground over it: the floor under it all)
+const CELL_MOVE = LOB_RISE + `
+uniform highp float uSink, uPaint; uniform highp vec2 uRing; uniform highp vec4 uUnder;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
   p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));   // (it ends inside the cut)
-  float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k, low = smoothstep(0.0, 3.0, p.y); p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)) - 2.0 * smoothstep(-5.0, 30.0, a) * (1.0 - k) * (1.0 - low); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
+  vec3 S = uSeat - vec3(p.x * uScale, uPlane, p.z * uScale); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
+  p.y = p.y * (0.12 + 0.88 * k) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz))); { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
 }`;
 // vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `
@@ -67,7 +86,7 @@ function* D3_CELLS(set, K, F, N) {
     share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); if (!DIVE.ar || Z > -4.8) return;
     const e = Math.sqrt(edge.value.x / edge.value.y), a = e * Math.pow(3 / e, sm(-4.8, -5.19, Z)), b = .6 * a, d = 1 / (a * a - b * b); edge.value.x = a * a * d; edge.value.y = d;
   };
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uPaint: { value: 1 }, uPix: N.uPix };
   const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
@@ -112,13 +131,13 @@ function* D3_CELLS(set, K, F, N) {
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
   const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; const own = solo('cells.own', mine, OWN_BODY(), true, OWN_MOVE()); yield;
   // (and it is only a colour: drawn first and just under the ground, with no depth, so that no crack or far island's hollow shows what is behind the liver, in AR your room)
-  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) })); N.floor.renderOrder = -.07; N.floor.material.depthWrite = false;
+  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uPaint: { value: 0 }, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) })); N.floor.renderOrder = -.07; N.floor.material.depthWrite = false;
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {
-      const Z = S.dz, s = U * 2 / Math.pow(10, Z); leave(Z); const on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
+      const Z = S.dz, s = U * 2 / Math.pow(10, Z); leave(Z); const on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; 
+      N.uFront.value = front(Z);
       if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
-      u.uFront.value = front(Z);
       low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)); sheet.visible = Z < -3.36; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide)

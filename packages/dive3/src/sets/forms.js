@@ -183,13 +183,13 @@ const FORMS = (() => {
     return G;
   }
   // a crowd's copies on each level: a copy is there from its Zin, on the coarsest level; the next takes over where it has
-  // grown to that level's px (it is `from` px wide at its Zin; or px0(i) is given: its px at Z 0), up to its own Zout.
+  // grown to that level's px (it is `from` px wide at its Zin; or px0(i, l) is given: its px at Z 0, as level l should take it), up to its own Zout.
   // Every level keeps only the copies that ever reach it, in leaving order
   const copies = (name, c, px0) => { const g = sorted(name, c, px0); let r; do r = g.next(); while (!r.done); return r.value; };
   function* sorted(name, c, px0) {
     if (px0 && c.own && c.own.px0 === px0) return c.own.out;
     if (c.geos.length && !px0) return c.geos;
-    const L = get('mesh', meshes, c.of), P = pxOf(c.of, L.length), last = L.length - 1, from = P[last] * SMALL, W = c.win, start = (i, l) => (l === last ? W[2 * i] : px0 ? Math.min(W[2 * i], Math.log10(px0(i) / P[l])) : W[2 * i] - Math.log10(P[l] / from)), out = [];
+    const L = get('mesh', meshes, c.of), P = pxOf(c.of, L.length), last = L.length - 1, from = P[last] * SMALL, W = c.win, start = (i, l) => (l === last ? W[2 * i] : px0 ? Math.min(W[2 * i], Math.log10(px0(i, l) / P[l])) : W[2 * i] - Math.log10(P[l] / from)), out = [];
     for (let l = 0; l <= last; l++) {
       const I = []; for (let i = 0; i < c.n; i++) { if (i % 1024 === 1023) yield; const a = start(i, l), b = Math.max(W[2 * i + 1], l ? start(i, l - 1) : -Infinity); if (a > b) I.push([i, a, b]); }
       yield; I.sort((p, q) => p[2] - q[2] || p[0] - q[0]); yield;
