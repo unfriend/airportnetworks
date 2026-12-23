@@ -25,9 +25,13 @@ vec3 lit(vec3 c, float k) { return c * mix(1.0, 0.16, clamp(1.0 - k, 0.0, 1.0));
   const back = solid('back', SKIN), lid = solid('lid', SKIN), tubeOut = { grain: skin, side: THREE.DoubleSide, last: 'vOn *= uTube;', body: 'm.col *= uDim;' };
   const tube = solid('tube', tubeOut), fringe = solid('fringe', Object.assign({}, tubeOut, { move: 'float dn = clamp((0.45 - p.y) * 1.6, 0.0, 1.0); p += vec3(0.05 * sin(uT * 0.9 + 7.0 * p.z), 0.0, 0.05 * cos(uT * 0.7 + 6.0 * p.x)) * dn * dn;' }));
   // the cut face: what lies inside a follicle is left out
-  const fg = geo('face'); fg.setAttribute('aNear', new THREE.BufferAttribute(A('near'), 4));
-  const face = solid('face', { grain: { tile: 3, scale: 9, bump: .22, col: .22, rough: .2 }, head: '\n#ifdef attribute\nattribute vec4 aNear;\n#endif\nvarying vec4 vNear; varying vec2 vXY;', move: 'vNear = aNear; vNear.z *= grow(aNear.w, uShare.w) * room4(aNear.xy); p = shape(p, n); n = vec3(0.0, 0.0, 1.0); vXY = p.xy;',
-    body: 'if (distance(vXY, vNear.xy) < vNear.z * 0.985 || distance(vXY, uRipe.xy) < uRipe.w * 0.985) discard; m.col = aged(m.col) * uDim;' });
+  const fg = geo('face'); { // (each point's nearest follicle: x, y, size, chance; worked out here, since packing a mesh puts its points in another order)
+    const P = fg.attributes.position, [lo, size] = fg.userData.box, F = A('fol'), near = new Float32Array(4 * P.count);
+    for (let v = 0; v < P.count; v++) { const x = lo[0] + P.array[3 * v] / 65535 * size[0], y = lo[1] + P.array[3 * v + 1] / 65535 * size[1]; let b = 5, bd = 1e9; for (let i = 5; i < F.length; i += 5) { const d = Math.hypot(x - F[i], y - F[i + 1]) - F[i + 3]; if (d < bd) { bd = d; b = i; } } near.set([F[b], F[b + 1], F[b + 3], F[b + 4]], 4 * v); }
+    fg.setAttribute('aNear', new THREE.BufferAttribute(near, 4)); }
+  const face = solid('face', { grain: { tile: 3, scale: 9, bump: .22, col: .22, rough: .2 }, head: '\n#ifdef attribute\nattribute vec4 aNear;\n#endif\nvarying vec4 vNear; varying vec2 vXY; varying float vGap;', move: 'vNear = aNear; vNear.z *= grow(aNear.w, uShare.w) * room4(aNear.xy); p = shape(p, n); n = vec3(0.0, 0.0, 1.0); vXY = p.xy; vGap = distance(vXY, vNear.xy) - vNear.z;',
+    // (vGap: how far from the follicle's edge, straight between the points: where two follicles' lands meet, the place itself would run from one to the other)
+    body: 'if ((vGap < 0.006 && distance(vXY, vNear.xy) < vNear.z * 0.985) || distance(vXY, uRipe.xy) < uRipe.w * 0.985) discard; m.col = aged(m.col) * uDim;' });
   // the copies: [x, y, z, size, chance] each
   const copies = (name, list, kind, o = {}) => { const n = list.length / 5, g = FX.inst(geo(name), n), P = g.attributes.iPos.array, Q = g.attributes.iQuat.array, C = g.attributes.iTint.array; for (let i = 0; i < n; i++) { P.set(list.subarray(5 * i, 5 * i + 4), 4 * i); const a = i * 2.4; if (!o.still) Q.set([0, 0, Math.sin(a), Math.cos(a)], 4 * i); C[4 * i + 3] = Math.max(0, list[5 * i + 4]) * 255; }
     return solid(name, Object.assign({ geo: g, move: `at.w *= grow(tint.a, uShare.${kind}) * room4(at.xy); ${o.move || ''}`, body: `m.col = lit(aged(m.col), uPick.${kind}); m.emi += m.col * 0.5 * max(uPick.${kind} - 1.0, 0.0);` }, o.mat)); };
