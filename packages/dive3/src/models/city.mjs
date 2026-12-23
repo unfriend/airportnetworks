@@ -104,11 +104,11 @@ function banks(land) {
 }
 // the canal's stone quays: a wall, its broad top with the light of the lamps on it, a slope down to the street behind
 function quays(B, land) {
-  const c = lin('#b3a58e'), top = lin('#a59a88'); banks(land).forEach((L, k) => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (!a || !b || len(a, b) > 90 || toWater(land, a[0], a[1]).d < 160) continue; const at = (q, o, y) => V([q[0] + q[2] * o, q[1] + q[3] * o], y), F = (o0, y0, o1, y1, col, lit) => { const P = [at(a, o0, y0), at(b, o0, y0), at(b, o1, y1), at(a, o1, y1)]; B.face(k ? P.reverse() : P, col, STONE, { lit }); }; F(0, -1, .4, 5.4, c, .12); F(.4, 5.4, 7, 5.4, top, .25); F(7, 5.4, 11, .6, c, 0); } });
+  const c = lin('#8f8574'), top = lin('#857c6d'); banks(land).forEach((L, k) => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (!a || !b || len(a, b) > 90 || toWater(land, a[0], a[1]).d < 160) continue; const at = (q, o, y) => V([q[0] + q[2] * o, q[1] + q[3] * o], y), F = (o0, y0, o1, y1, col, lit) => { const P = [at(a, o0, y0), at(b, o0, y0), at(b, o1, y1), at(a, o1, y1)]; B.face(k ? P.reverse() : P, col, STONE, { lit }); }; F(0, -1, .4, 5.4, c, .12); F(.4, 5.4, 7, 5.4, top, .25); F(7, 5.4, 11, .6, c, 0); } });
 }
 // the ring road and the quay as bands that lie a little over the ground: the brightest roads of the town
 function ringband(B) {
-  const top = lin('#c6b79c'), side = lin('#a3988a'), all = [...RINGROAD, ...KAI.slice(1)], N = all.map((p, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = len(a, b); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+  const top = lin('#b0a18a'), side = lin('#8c8275'), all = [...RINGROAD, ...KAI.slice(1)], N = all.map((p, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = len(a, b); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
   for (let i = 1; i < all.length; i++) { const quay = i >= RINGROAD.length, at = (j, o) => V([all[j][0] + N[j][0] * o, all[j][1] + N[j][1] * o], 1.3); for (const [a, b, c, l] of quay ? [[-9, 9, top, .20]] : [[-9.5, 9.5, top, .26], [-29, -23, side, .10], [23, 29, side, .10]]) B.face([at(i - 1, b), at(i - 1, a), at(i, a), at(i, b)], c, STONE, { lit: l }); }
 }
 

@@ -8,9 +8,9 @@ const REGION_CITY = { from: 5.7, hand: 4.9, slow: .1, edge: 8000, under: 3300, f
 SETS.region = function (K) {
   const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
   // by Z: how much of the river, of the clouds, how bright the lamps (past the line where the sun is down)
-  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [4.35, 1], [3.98, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .7], [5.0, .4]];
-  const GONE = REGION_CITY.hand - REGION_CITY.slow; let land = null, river = null, R = null, puffs = null, lamps = null, ring = null, runs = null; const LV = [];   // (LV: the ground's levels, one list of corners, each its own part of the index: 1.3 MB of it in one frame would be felt)
-  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.98, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 1.65 };   // (the ring until the air has taken the hills behind it, or a clear strip stands between them and the town)
+  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [4.35, 1], [3.98, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .7], [5.0, .4]], SHEET = [[6.3, 0], [5.9, 1], [3.3, 1], [2.8, 0]], CLOSED = [[6.3, -.14], [5.6, .06], [4.4, .08], [3.8, 0]], GAP = [[5.7, 95], [4.9, 60], [4.2, 26], [3.95, 15], [3.65, 3]];   // (SHEET: how much of the evening's broken cloud is there, CLOSED: how closed it is, GAP: the gap in it over Vienna, km: once we are through it, it closes overhead)
+  const GONE = REGION_CITY.hand - REGION_CITY.slow; let sheet = null, land = null, river = null, R = null, puffs = null, lamps = null, ring = null, runs = null; const LV = [];   // (LV: the ground's levels, one list of corners, each its own part of the index: 1.3 MB of it in one frame would be felt)
+  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.98, lamps: Z => Z < 6.75 && Z > 4.66, sheet: Z => Z < 6.3 && Z > 2.8, ring: Z => Z <= GONE && Z > 1.65 };   // (the ring until the air has taken the hills behind it, or a clear strip stands between them and the town)
   const level = Z => { const i = STEP.findIndex(z => Z > z); return i < 0 ? STEP.length : i; };
   // the level's part of the index: [from, how many]; the two finest are made without their middle and are only drawn once it is the city's
   const part = Z => { const r = R[level(Z)]; return [r.start, Z <= GONE ? r.hole : r.count]; };
@@ -29,7 +29,7 @@ SETS.region = function (K) {
       { const b = FORMS.anchor('earth.river'), t = FORMS.tex('earth.strip.r'); t.anisotropy = 8; river = EARTH.mesh(set, r, EARTH.river(r, { uWide: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector4(b.half, b.tall, b.tell, 0) }, uLift: { value: 1 }, uWind: { value: UNIT / 5200 } }), 'river', 2); }
       yield; const p = new THREE.BufferGeometry(); for (const k in s.attributes) p.setAttribute(k, s.attributes[k]); p.userData = s.userData; p.boundingSphere = s.boundingSphere;
       lamps = EARTH.mesh(set, p, EARTH.lamps(p, { uOn: { value: new THREE.Vector4(6371000 / UNIT, 0, 0, 0) }, uDot: { value: new THREE.Vector4() } }), 'lamps', 9, true);
-      yield; puffs = EARTH.mesh(set, c, EARTH.puff(c, { uPuff: { value: new THREE.Vector4() } }), 'cloud', 10);
+      yield; puffs = EARTH.mesh(set, c, EARTH.puff(c, { uPuff: { value: new THREE.Vector4() } }), 'cloud', 10); yield; const h = FORMS.geo('earth.sheet'); sheet = EARTH.mesh(set, h, EARTH.sheet(h, { uSheet: { value: new THREE.Vector4(0, 0, UNIT / 1000, 0) } }), 'sheet', 11);
     },
     drawn: Z => Z > Math.log10(2 * REGION_CITY.edge / DIVE.air),
     update(S) {
@@ -38,11 +38,12 @@ SETS.region = function (K) {
       if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(1 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)
       if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 1.7e5, px);
+      if ((sheet.visible = here.sheet(Z))) { const v = sheet.material.uniforms.uSheet.value; v.x = EARTH.at(SHEET, Z); v.y = EARTH.at(CLOSED, Z); v.w = 1 / EARTH.at(GAP, Z) ** 2; }
       // the lamps of the towns: as wide as a town's middle, never under a pixel and a half
       if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.w = EARTH.at(LAMP, Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 2.4, 4.5, .8); }
     },
-    load(Z) { const f = m => D3.ops(m.material).f; return !land ? [{ family: 'dry', share: share(Z), over: 1.1, ops: 130, name: 'ground' }] : [{ family: 'dry', share: share(Z), over: 1.1, ops: f(land[Z < EARTH.TILE ? 1 : 0]), name: 'ground' }, { family: 'dry', share: here.river(Z) ? .012 : 0, over: 1, ops: f(river), name: 'river' }, { family: 'dry', share: here.puffs(Z) ? .05 : 0, over: 4, ops: f(puffs), name: 'cloud' }, { family: 'lamp', share: here.lamps(Z) ? .02 : 0, over: 1, ops: f(lamps), name: 'lamps' }]; },
-    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!land || !set.drawn(Z)) return c; c.draws = 1; c.tris = part(Z)[1] / 3; if (here.ring(Z)) { c.draws++; c.tris += ring.geometry.userData.tris; } if (here.river(Z)) { c.draws++; c.tris += run(Z) / 3; } if (here.puffs(Z)) { c.glass = .05; c.draws++; c.tris += puffs.geometry.userData.tris; } if (here.lamps(Z)) { c.draws++; c.points = lamps.geometry.attributes.position.count; } return c; },
+    load(Z) { const f = m => D3.ops(m.material).f; return !land ? [{ family: 'dry', share: share(Z), over: 1.1, ops: 130, name: 'ground' }] : [{ family: 'dry', share: share(Z), over: 1.1, ops: f(land[Z < EARTH.TILE ? 1 : 0]), name: 'ground' }, { family: 'dry', share: here.river(Z) ? .012 : 0, over: 1, ops: f(river), name: 'river' }, { family: 'dry', share: here.puffs(Z) ? .05 : 0, over: 4, ops: f(puffs), name: 'cloud' }, { family: 'dry', share: here.sheet(Z) ? .5 * Math.min(1, share(Z) + .1) : 0, over: 1, ops: f(sheet), name: 'sheet' }, { family: 'lamp', share: here.lamps(Z) ? .02 : 0, over: 1, ops: f(lamps), name: 'lamps' }]; },
+    counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!land || !set.drawn(Z)) return c; c.draws = 1; c.tris = part(Z)[1] / 3; if (here.ring(Z)) { c.draws++; c.tris += ring.geometry.userData.tris; } if (here.river(Z)) { c.draws++; c.tris += run(Z) / 3; } if (here.sheet(Z)) { c.glass = .3; c.draws++; c.tris += sheet.geometry.userData.tris; } if (here.puffs(Z)) { c.glass = Math.max(c.glass, .05); c.draws++; c.tris += puffs.geometry.userData.tris; } if (here.lamps(Z)) { c.draws++; c.points = lamps.geometry.attributes.position.count; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains: (p, r = 0) => set.sdf(p) + r <= 1e-12,
     cover(Z, view = 1) { const F = dqRot(DIVE.Q.region, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * Math.pow(10, L - Z), 4.281e6 / UNIT * Math.pow(10, L - Z), view); },
   });
