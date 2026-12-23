@@ -23,9 +23,10 @@ const points = l => `<ul class="steps">${l.map(([k, q, txt]) => `<li${said(k)} d
 const OWN_LINE = {
   'slice.d': () => points([['slice.d', 'vessel'], ['slice.d2', 'follicle'], ['slice.d3', 'albicans'], ['slice.d4', 'macrophage']].map(([k, q]) => [k, q, T(k)])),
   'readers.e': () => points([['readers.e', 'vessel'], ['readers.e2', 'albicans'], ['readers.e3', 'follicle'], ['readers.e4', 'macrophage']].map(([k, q]) => [k, q, T('readers.e', sc2(KD[q].rf.f1), sc2(KD[q].iou))]).concat([['readers.e5', 'cyst', T('readers.e.cyst', sc2(KD.cyst.iou))]])) + `<p class="note" data-line="readers.en" data-say="">${T('readers.en')}</p>`,
-  'next.e': () => `<p${said('next.e')}><button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-line="next.e" data-say="">${T('next.credits', creditText())}</p>`,
+  // (the last line is spoken only; the unseen character is there because the voice's tools read no line without text of its own beside a button)
+  'next.e': () => `<p${said('next.e')}>&#8203;<button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-line="next.credits" data-say="">${T('next.credits', creditText())}</p>`,
 };
-const PART = /^(slice\.d\d|readers\.e[\dn])$/;   // (a point of a list: written with the list)
+const PART = /^(slice\.d\d|readers\.e[\dn]|next\.credits)$/;   // (written with the line before it)
 function storyHTML() {
   const out = {};
   for (const c of TIMELINE.chapters) {

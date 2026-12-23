@@ -15,7 +15,7 @@ float here(float rn, float j) { float a = sqrt(rn) * 0.74 + 0.10 * j; return smo
 `, HEAD = '#ifdef attribute\n' + SWIM + '#endif\n', RN = 'clamp((length(P) - 0.74) / 1.15, 0.0, 1.0)';
   const ball = EGGK.ball(set), U = ball.material.uniforms; const uBall = U.uA = { value: 1 }; G.add(ball); U.uLitC.value.set(1, .83, .60);
   const uLit = { value: U.uLit.value.clone() }, cells = EGGK.cells(set, n, { uniforms: { uLit, uLitC: v3([1, .86, .68]), uFront: v3([0, 0, 0]), uCloud, uFar }, head: HEAD, dense: .86, bump: .26, move: `
-  { float rn = ${RN}, k = here(rn, S.w); vec3 u = normalize(P); P = swim(P, rn) + u * ((1.0 - k) * (0.10 + 0.40 * S.w)); ra *= k; rb *= k; on = smoothstep(0.02, 0.35, k) * (1.0 - uFar); }`, body: 'c += vCol * uFront * (vS.y * (0.6 + 2.0 * nv) * (0.4 + 0.6 * side));' }), CU = cells.material.uniforms;
+  { float rn = ${RN}, k = here(rn, S.w); vec3 u = normalize(P); P = swim(P, rn) + u * ((1.0 - k) * (0.10 + 0.40 * S.w)); k *= smoothstep(0.1, 0.9, uA); ra *= k; rb *= k; on = smoothstep(0.02, 0.35, k) * (1.0 - uFar); }`, body: 'c += vCol * uFront * (vS.y * (0.6 + 2.0 * nv) * (0.4 + 0.6 * side));' }), CU = cells.material.uniforms;
   { const p = MODELS.arr('egg', 'pos'), q = MODELS.arr('egg', 'ax'), P = cells.at.iP, A = cells.at.iQ; for (let i = 0; i < p.length; i++) { const w = i % 4 === 3; P[i] = p[i] * (w ? M.sw : M.sp); A[i] = q[i] * (w ? M.sw : 1 / 32767); } cells.at.iS.set(MODELS.arr('egg', 's')); cells.at.iC.set(MODELS.arr('egg', 'col')); } G.add(cells);
   // the jelly between the cells: threads of silk, a slow shimmer running along them
   let silk;

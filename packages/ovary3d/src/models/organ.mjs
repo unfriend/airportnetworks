@@ -4,7 +4,7 @@
 //   node packages/ovary3d/src/models/organ.mjs      (about 20 s)
 // The follicles are not carved: the cut face leaves out what lies inside one (each of its points knows the nearest follicle, aNear), and a bowl of
 // its own stands in the hole. So a follicle can come, grow and go, and its rim is sharp at any distance.
-import { F, write, finish } from './lib.mjs';
+import { F, bent, write, finish } from './lib.mjs';
 const L = F.lin, R = F.rng(7), N = F.noise3(3), N2 = F.noise3(11), TAU = F.TAU, mixc = (a, b, t) => F.mix3(a, b, F.clamp(t));
 export const AX = [.98, .62, .47], CUT = .06, RIPE = [-.42, .28, 0, .44];   // (sets/data.js, place.ripe, has the same four numbers)
 const C = { cortex: L('#dcaf9f'), deep: L('#c4695c'), blood: L('#8e2424'), skin: L('#e6cabb'), gran: L('#ecc091'), theca: L('#b5413c'), alb: L('#f0e6d6'), gold: L('#e3a83c'), egg: L('#f6dfae'), wall: L('#e0a093') };
@@ -36,7 +36,6 @@ const RN = 76, SN = 200, face = F.grid(SN, RN, (i, j) => { const a = i / SN * TA
 F.paint(face, p => { const [x, y] = p, e = rim(x, y), f = F.fbm(N, x * 6, y * 6, 1, 4), w = F.fbm(N2, x * 9 + 1.5 * f, y * 9 - 1.5 * f, 2, 3), g = Math.abs(F.fbm(N, x * 16 + 5 * f, y * 16 + 5 * w, 7, 2)), med = 1 - F.smooth(.42, .74, e + .16 * f);
   let c = mixc(mixc(C.cortex, C.skin, .5 + 1.2 * w), C.deep, .22 * (1 - F.smooth(0, .12, g))); c = mixc(c, mixc(C.deep, C.wall, .5 + w), .75 * med); return { col: mixc(c, C.skin, .8 * F.smooth(.955, .99, e)), rough: .46 }; });
 finish(face, { reach: .1, rays: 8 });
-const nf = F.count(face), near = new Float32Array(4 * nf); for (let v = 0; v < nf; v++) { const p = F.at(face.pos, v); let b = 0, bd = 1e9; fol.forEach((q, i) => { if (!i) return; const d = Math.hypot(p[0] - q[0], p[1] - q[1]) - q[2]; if (d < bd) { bd = d; b = i; } }); near.set([fol[b][0], fol[b][1], fol[b][2], folA[5 * b + 4]], 4 * v); }
 
 // one follicle opened, radius 1, its mouth at z = 0 and a low lip round it; the egg's hill low at the back
 const bowl = (nu, nv, hill) => { const m = F.grid(nu, nv, (i, j) => { const a = i / nu * TAU, t = j / nv; if (t > .86) { const q = (t - .86) / .14; return [Math.cos(a) * (.965 + .12 * q), Math.sin(a) * (.965 + .12 * q), .05 * Math.sin(q * Math.PI)]; } const s = t / .86 * Math.PI / 2, r = .965; let p = [Math.cos(a) * Math.sin(s) * r, Math.sin(a) * Math.sin(s) * r, -Math.cos(s) * r * .92];
@@ -46,7 +45,7 @@ const bowl = (nu, nv, hill) => { const m = F.grid(nu, nv, (i, j) => { const a = 
 // a small one: solid, cut through: egg, ring of cells, lining
 const small = (() => { const m = F.grid(28, 12, (i, j) => { const a = i / 28 * TAU, r = j / 12; return [Math.cos(a) * r, Math.sin(a) * r, r < .99 ? .16 * (1 - r * r) : 0]; }, { wrap: true, want: (p, n) => n[2] }); F.paint(m, p => { const r = Math.hypot(p[0], p[1]); return { col: r < .34 ? C.egg : r < .42 ? C.theca : r < .84 ? C.gran : C.theca, rough: .4 }; }); return finish(m, { reach: .3, rays: 16 }); })();
 // one scar: a lobed, glassy body, half in the tissue
-const lobed = (seed, col, deep, amp) => { const n = F.noise3(seed), m = F.moved(F.lathe(Array.from({ length: 23 }, (_, i) => { const a = Math.PI * (1 - i / 22); return [i % 22 ? Math.sin(a) : 0, Math.cos(a)]; }), 34), p => { const q = Math.abs(F.fbm(n, ...F.mul(p, 2.1), 2)); return F.mul(p, .80 + amp * q); }, .02); F.paint(m, p => { const k = F.clamp((Math.hypot(...p) - .80) / (.45 * amp)); return { col: mixc(deep, col, k), rough: .28 }; }); return finish(m, { reach: .5, rays: 32, thick: .5 }); };
+const lobed = (seed, col, deep, amp) => { const n = F.noise3(seed), m = bent(F.lathe(Array.from({ length: 23 }, (_, i) => { const a = Math.PI * (1 - i / 22); return [i % 22 ? Math.sin(a) : 0, Math.cos(a)]; }), 34), p => { const q = Math.abs(F.fbm(n, ...F.mul(p, 2.1), 2)); return F.mul(p, .80 + amp * q); }); F.paint(m, p => { const k = F.clamp((Math.hypot(...p) - .80) / (.45 * amp)); return { col: mixc(deep, col, k), rough: .28 }; }); return finish(m, { reach: .5, rays: 32, thick: .5 }); };
 const vessel = (() => { const m = F.grid(18, 8, (i, j) => { const a = i / 18 * TAU, q = j / 8 * Math.PI; return j < 1 ? [Math.cos(a) * .55, Math.sin(a) * .55, -.9] : [Math.cos(a) * (.78 - .24 * Math.cos(q * .999)), Math.sin(a) * (.78 - .24 * Math.cos(q * .999)), .42 * Math.sin(q)]; }, { wrap: true, want: (p, n) => n[2] - .5 * (n[0] * p[0] + n[1] * p[1]) * (Math.hypot(p[0], p[1]) < .7 ? 1 : -1) }); F.paint(m, p => ({ col: Math.hypot(p[0], p[1]) < .57 ? C.blood : C.wall, rough: .3 })); return finish(m, { reach: .6, rays: 16 }); })();
 
 // the tube over the ovary, its fringe at the end, the ligament to the womb, the sheet and the stalk below: by sweeps
@@ -65,5 +64,5 @@ const rest = []; let far = 0; while (rest.length < 5 * 1800 && far++ < 200000) {
 const nr = rest.length / 5, order = rank(Array.from({ length: nr }, () => 0)); for (let i = 0; i < nr; i++) rest[5 * i + 4] = order[i];
 const mac = []; far = 0; while (mac.length < 5 * 300 && far++ < 20000) { const a = R() * TAU, r = rimR(a) * .93 * Math.sqrt(R()), x = r * Math.cos(a), y = r * Math.sin(a); if (!free(x, y, .006, .002)) continue; mac.push(x, y, CUT + .005, .0075, (mac.length / 5 + .5) / 300); }
 write('organ', { meshes: { back, lid, face, bowl: bowl(40, 26, true), small, scar: lobed(21, C.alb, L('#cdb9a4'), .55), lutein: lobed(33, C.gold, L('#a3581f'), .75), vessel, tube: round, fringe: frill },
-  arrays: { near, fol: folA, scar: flat(scar), ves: flat(ves), rest: new Float32Array(rest), mac: new Float32Array(mac) }, meta: { AX, CUT, RIPE, lutein: [LUT[0], LUT[1], CUT, LUT[2]] } });
+  arrays: { fol: folA, scar: flat(scar), ves: flat(ves), rest: new Float32Array(rest), mac: new Float32Array(mac) }, meta: { AX, CUT, RIPE, lutein: [LUT[0], LUT[1], CUT, LUT[2]] } });
 console.log(fol.length, 'follicles', scar.length, 'scars', ves.length, 'vessels', nr, 'resting');
