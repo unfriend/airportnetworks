@@ -31,5 +31,8 @@ shared `xrPlace` with `xrCap` and an `XR.baseR` fit places it, `xrGrabScene` fal
 - Nothing here was seen in a headset: placement, comfort, AR with depth, the panel in the hand and the frame rate are untested. The
   costs are the plan's cost line, not a measurement.
 - `README.md` (who made it, what it shows) is the documenter's; `check.mjs` warns until it is there.
-- The stand-ins leave a few steps of the pop sweep a little over its line (test I: liver, nucleus, chromatin, helix, 1 to 4 steps
-  each); they go with the stand-ins.
+- The stand-ins' steps over the line of the pop sweep (test I), corrected: this note first said 1 to 4 steps each on liver, nucleus,
+  chromatin and helix. The review found, on the page at 0.01 decades, 19 steps over in the chromatin and none elsewhere; around you,
+  which nobody had run, chromatin, nucleus, liver, cells and helix over, and whole parents leaving in one step (J: Z -6.2, -8.2, -1.9).
+  With the real person, blanket and DNA in, every chapter passes both ways (`shot.mjs --pass`, SPEC.md section 10) but the skin, one step on the page
+  (Z -0.20), which waits for the real organs.

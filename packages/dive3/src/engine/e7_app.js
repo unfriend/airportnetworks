@@ -142,8 +142,9 @@ function frame(now, xrFrame) {
   // what explore mode asked to do once the sets show its pick
   if (NEXT.length) { const fs = NEXT.splice(0); if (APP.mode === 'explore') for (const f of fs) f(); }
   if (xr) xrUpdate(S);
-  // (dive3's one changed line: on the page the lens draws the frame, unless it is off; in a headset always straight)
-  if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, ts, dt)) GL.renderer.render(GL.scene, GL.camera);
+  // (dive3's one changed line: on the page the lens draws the frame, unless it is off; in a headset always straight. It has the
+  // sets' time: the story's own in the story, the wall clock in explore, so its grain and haze go on there)
+  if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);
     if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
@@ -151,30 +152,225 @@ function frame(now, xrFrame) {
   }
   window.__frames = (window.__frames || 0) + 1;
 }
-//#use applyTheme LOAD loadStep warm
-// The load (as the engine's init, src/SPEC.md section 7): the scene; every set made and the frames composed (diveMake);
-// the data files fetched and unpacked (diveFetch, a slice a step), the land's heights and the backdrop (diveGround);
-// each level's geometry a step of its own (each under 100 ms; a level that builds in parts runs its step again), its
-// shaders compiled (warm); then the story, explore mode and the panels. Seeking never builds.
+//#use applyTheme LOAD
+// ------------------------------------------------------------- the load --
+// (src/SPEC.md, section 7) The steps of LOAD run in turns. In a headset you move your head while the loading card stands there, so
+// a turn is LOAD_MS after a frame of the session's own, begun once that frame has been handed over, and the next waits for the next frame; a
+// page without a session, or whose session shows no frames (put away, or a test's), works 40 ms at a time as every story does.
+// A step gives: false, it is done; true, more to do in this turn or the next; LOAD_REST, enough for one frame (it has sent the card much): the turn is
+// over where there are frames to keep, else it goes on; LOAD_WAIT, it waits for a file or the driver: the turn is over; or a generator, which gives
+// the same (nothing: true) at each yield and stops where the turn ends (diveLate, dive.js).
+// Without frames to keep, a turn follows the last by a message, not a timer: a tab in the background wakes its timers once a second only.
+const LOAD_REST = 'rest', LOAD_WAIT = 'wait', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, lab: '', n: 0, ch: null };
+const loadPaced = () => !!HOST.session && performance.now() - PACE.at < 150;
+function loadBeat(s) {
+  s.requestAnimationFrame(() => {
+    if (LOAD.gone || LOAD.done || PACE.ses !== s) return;
+    PACE.at = performance.now(); PACE.n++; loadBeat(s);
+    if (PACE.due) { PACE.due = false; clearTimeout(LOAD.t); LOAD.t = setTimeout(loadStep, 0); }
+  });
+}
+// (wait: the last turn ended waiting for something)
+function loadNext(wait) {
+  const s = HOST.session || null;
+  if (s !== PACE.ses) { PACE.ses = s; if (s) { PACE.at = performance.now(); loadBeat(s); } }
+  // (200 ms without a frame: on by the clock, until one comes)
+  PACE.due = loadPaced();
+  if (!PACE.due && !wait && typeof MessageChannel !== 'undefined') {
+    if (!PACE.ch) { PACE.ch = new MessageChannel(); PACE.ch.port1.onmessage = () => { if (!LOAD.gone) loadStep(); }; }
+    PACE.ch.port2.postMessage(0); return;
+  }
+  LOAD.t = setTimeout(PACE.due ? () => { PACE.due = false; loadStep(); } : loadStep, PACE.due ? 200 : 0);
+}
+let loadRun = null;   // (the generator a step gave, until it is done)
+function loadStep() {
+  LOAD.t = 0; const t0 = performance.now(), paced = loadPaced(); DIVE_TURN.end = t0 + (paced ? LOAD_MS : 40);
+  let rest = false, wait = false;
+  while (!LOAD.gone && LOAD.i < LOAD.steps.length && !rest && !diveLate()) {
+    const [label, fn, scene] = LOAD.steps[LOAD.i], t1 = performance.now(); let more = false;
+    try {
+      do {
+        const r = loadRun ? loadRun.next() : fn(), v = loadRun ? r.value : r;
+        if (loadRun) { more = !r.done; if (!more) loadRun = null; } else if (r && typeof r.next === 'function') { loadRun = r; more = true; } else more = r === true || r === LOAD_REST || r === LOAD_WAIT;
+        wait = more && v === LOAD_WAIT; rest = wait || (more && paced && v === LOAD_REST);
+      } while (more && !rest && !diveLate() && loadRun);
+    } catch (err) {
+      DIVE_TURN.end = Infinity;
+      if (!scene) throw err;
+      console.error(err);
+      $('#nogl').style.display = 'grid';
+      $('#loading').classList.add('gone');
+      return;
+    }
+    LOAD.ms.push([label, Math.round(10 * (performance.now() - t1)) / 10]);
+    if (!more) { LOAD.i++; LOAD.part = 0; }
+    loadSay();
+  }
+  DIVE_TURN.end = Infinity;
+  if (!LOAD.gone && LOAD.i < LOAD.steps.length) loadNext(wait);
+}
+// how far it is: a step counts as long as it takes (its fourth number, measured on a Quest 3), and what is done of it by itself (LOAD.part, 0 to
+// 1). In a headset at most four times a second, since the shell draws its card and sends it whole for each new word or number
+function loadSay() {
+  if (!HOST.progress) return;
+  const S = LOAD.steps, now = performance.now(), next = S[LOAD.i], lab = next ? next[0] : '', w = s => s[3] || 1;
+  if (next && loadPaced() && now - PACE.said < 250) return;
+  PACE.said = now; let all = 0, on = 0; S.forEach((s, i) => { all += w(s); if (i < LOAD.i) on += w(s); });
+  HOST.progress(next ? on + w(next) * Math.min(1, LOAD.part || 0) : all, all, lab);
+}
+// ---- to the card, before anything shows ----
+// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for (linked side
+// by side by the driver, one a frame, never waited for), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at
+// the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
+// when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
+const SEND_MB = 1e6, SEND = { seen: new Set(), draw: [], sent: 0, sc: null, cam: null, put: null };
+const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };
+function sendFind(s) {
+  const L = { pairs: [], arrays: [], tex: [] }, one = (v, to) => { if (v && !SEND.seen.has(v)) { SEND.seen.add(v); to.push(v); } }, geo = g => { for (const k in g.attributes) { const a = g.attributes[k]; if (!SEND.seen.has(a.data || a)) { SEND.seen.add(a.data || a); L.arrays.push(a); } } };
+  s.group.traverse(o => {
+    if (!o.geometry || !o.material) return; geo(o.geometry);
+    for (const m of [].concat(o.material, o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) {
+      if (!m || !m.isMaterial) continue; L.pairs.push({ o, m }); one(m.map, L.tex);
+      for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) one(v, L.tex); }
+    }
+  });
+  for (const g of s.prime || []) if (g && g.attributes) geo(g);
+  L.tex = L.tex.filter(t => t.version > 0 && t.image && !t.isRenderTargetTexture); return L;
+}
+// a stand-in for the scene with its lights, holding one thing under one material. The shell's compile asks each program for its uniforms at once,
+// as r128 did (three-compat.js, link), and that waits until the driver has linked it, 5 to 10 ms on a Quest 3: so while it runs
+// the program has none to give (link looks first), and it is asked in diveFirst, when it is ready
+function sendAsk({ o, m }) {
+  const r = GL.renderer, hid = [], sc = SEND.sc = SEND.sc || new THREE.Scene();
+  sc.children = GL.scene.children.filter(x => x.isLight).concat({ traverse: f => {
+    const m0 = o.material; o.material = m; try { f(o); } finally { o.material = m0; }
+    const q = r.properties.get(m).currentProgram; if (q && q.getUniforms) { hid.push([q, q.getUniforms]); q.getUniforms = null; }
+  }, traverseVisible() {} });
+  try { r.compile(sc, GL.camera); } catch (e) { /* made at its first use instead */ } finally { sc.children = []; for (const [q, f] of hid) q.getUniforms = f; }
+}
+function* diveSend(s) {
+  const r = GL.renderer, L = sendFind(s), n = L.pairs.length + L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
+  // (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
+  for (const p of L.pairs) {
+    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
+    const q = r.info.programs ? r.info.programs.length : 0; sendAsk(p); SEND.draw.push(p); on();
+    yield r.info.programs && r.info.programs.length > q ? LOAD_REST : true;
+  }
+  // (a thing nobody sees, of nothing but arrays: three.js sends what a mesh holds before it finds there is nothing to draw)
+  const h = SEND.put = SEND.put || Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), { frustumCulled: false }), g = h.geometry;
+  let b = 0; const go = () => { sendDraw(h); for (const x of Object.keys(g.attributes)) g.deleteAttribute(x); b = 0; };
+  for (const a of L.arrays) { const z = (a.data || a).array.byteLength; if (b && b + z > SEND_MB) { go(); yield LOAD_REST; } g.setAttribute(b ? 'a' + k : 'position', a); b += z; on(); }
+  if (b) { const z = b; go(); yield sendDone(z) ? LOAD_REST : true; }
+  for (const t of L.tex) { yield* sendPicture(t); on(); }
+  s.primed = true;
+}
+// (the target as the headset's own is, four samples a pixel and a depth: a driver makes some of a program for the kind of target, and with a plain
+// one the first jump to chapter 9 still had two frames of 25 ms)
+function sendDraw(o) {
+  const r = GL.renderer, sc = SEND.sc = SEND.sc || new THREE.Scene(), rt = SEND.rt = SEND.rt || new THREE.WebGLRenderTarget(4, 4, { samples: HOST.session ? 4 : 0 }), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;   // (primeRT and the camera that looks away: as primeStep's)
+  if (!SEND.cam) { const c = SEND.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); c.position.set(0, 1e5, 0); c.lookAt(0, 2e5, 0); c.updateMatrixWorld(); }
+  sc.children = GL.scene.children.filter(x => x.isLight).concat(o); r.xr.enabled = false; r.autoClear = false;
+  try { r.setRenderTarget(rt); r.render(sc, SEND.cam); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar; sc.children = []; }
+}
+// a picture in strips of at most a quarter of SEND_MB's bytes a call to the card, its smaller copies made after the last
+function* sendPicture(t) {
+  const r = GL.renderer, im = t.image, d = im.data, deep = t.isDataArrayTexture ? im.depth : 1, bytes = im.width * im.height * 4;
+  if (!d || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
+  const gl = r.getContext(), S = r.state, T = deep > 1 || t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * 4))));
+  t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; }   // (its room on the card alone)
+  const x = r.properties.get(t).__webglTexture; yield LOAD_REST;
+  for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
+    const n = Math.min(rows, im.height - y), part = d.subarray(4 * im.width * (y + im.height * z), 4 * im.width * (y + n + im.height * z));
+    S.bindTexture(T, x); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 4); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, gl.RGBA, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, part);
+    yield sendDone(part.byteLength) ? LOAD_REST : true;
+  }
+  if (t.generateMipmaps) { S.bindTexture(T, x); gl.generateMipmap(T); yield LOAD_REST; }
+}
+// everything drawn once: whatever is ready first, a new program a frame
+function* diveFirst() {
+  const r = GL.renderer, seen = new Set(), all = SEND.draw.length, t0 = performance.now();
+  while (SEND.draw.length) {
+    const ready = p => { const q = r.properties.get(p.m).currentProgram; return !q || !q.isReady || q.isReady(); };
+    let i = SEND.draw.findIndex(ready); if (i < 0) { if (performance.now() - t0 < 8000) { yield LOAD_WAIT; continue; } i = 0; }
+    const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = r.properties.get(m).currentProgram, fresh = !!q && !seen.has(q); if (q) seen.add(q);
+    if (fresh && q.getUniforms) { try { q.getUniforms(); } catch (e) { /* asked again as it is drawn */ } yield LOAD_REST; }   // (its uniforms and its driver's words, 3 to 5 ms of asking and answering: a frame of their own, before its first draw)
+    const K = o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLine ? THREE.Line : o.isSprite ? THREE.Sprite : THREE.Mesh, st = K === THREE.Sprite ? new K(m) : new K(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount;
+    st.frustumCulled = false; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
+    try { sendDraw(st); } catch (e) { console.warn('dive3: not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; }
+    LOAD.part = 1 - SEND.draw.length / all; yield fresh ? LOAD_REST : true;
+  }
+}
+// the engine's and the shell's own things in this story's scene (its panels, signs and tips, the controllers' dots, the shell's cards and notes): xrWarm
+// has compiled their kinds on a bare triangle, but three.js r187 keys a program by its geometry's normals too, and these are planes and
+// balls that have them; so each kind once more as it is drawn, and drawn once with the rest. Kept, as xrWarm's are
+function diveKinds() {
+  const G = new THREE.Group(), t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), g = new THREE.PlaneGeometry(1, 1), flat = { transparent: true, depthTest: false, depthWrite: false }; t.needsUpdate = true;
+  for (const o of [{ map: t, ...flat }, { map: t, ...flat, side: THREE.DoubleSide }, { map: t, transparent: true, alphaTest: 0.1 }, { color: 0xffffff, ...flat }]) G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial(o)));
+  if (XR.warmed) XR.warmed.traverse(o => { if (o.material) SEND.draw.push({ o, m: o.material }); });
+  XR.warmed2 = G; return { group: G };
+}
+// the headset's two panels painted and sent before the story's first frame, which would otherwise do both at once (in a session only: a page
+// that never enters a headset makes no canvas). They are painted as that frame will want them, in the font it will have, and kept
+// if it agrees (XR.last, initEnd); a paint and its sending never share a frame, since the browser draws a canvas only when it is asked for it
+function* divePanels() {
+  if (!HOST.session) return;
+  if (document.fonts && !XR.fontOK) { let in_ = false; Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; TXW.clear(); }).catch(() => {}).then(() => { in_ = true; }); const t0 = performance.now(); while (!in_ && performance.now() - t0 < 1500) yield LOAD_WAIT; }
+  if (APP.mode === 'story') updateStoryDOM(storyT(APP.t)); XR.last = [];
+  for (const P of [XR.main, XR.foot]) {
+    yield LOAD_REST; panelLook(P, performance.now(), true); yield LOAD_REST; yield LOAD_REST; GL.renderer.initTexture(P.tex); XR.last.push(P.last);
+    yield LOAD_REST; if (P.back && P.back.t === undefined) panelBackDraw(P.back, true);
+  }
+}
+// the first frame gone through once, a part a turn and unseen (in a session): it took 12 ms on a Quest 3, most of them the browser compiling what had
+// never run and three.js meeting each thing for the first time. All it sets, the frame itself sets again
+function* diveOnce() {
+  if (!HOST.session || APP.mode !== 'story') return;
+  const r = GL.renderer, ts = storyT(APP.t), S = storyState(ts, storyOwn()); storyCam(ts); yield LOAD_REST;
+  // (the clear stays the loading card's: in AR your room, not the sky)
+  const c = r.getClearColor(new THREE.Color()), k = r.getClearAlpha(); try { updateSets(S, ts, 0, true); updateLight(true); } finally { r.setClearColor(c, k); } yield LOAD_REST;
+  sendDraw(GL.rig); yield LOAD_REST;
+}
+// Enter VR and Enter AR are the story's from its last step on, as in every story: xrSetup, which hangs them, runs some turns before it here (the panels
+// it makes are painted ahead), and a session begun in between stood without a frame until the story was built, with the Stories
+// screen it was asked from lost (xrEnterScene twice). So until then a press does nothing, and a button not yet shown stays unseen
+{ const go = xrStart; xrStart = mode => (LOAD.done ? go(mode) : undefined); }
+const BTN = [];
+function btnHold(over) {
+  for (const b of BTN.splice(0)) b.style.display = '';
+  if (!over) for (const b of [$('#btnVR'), $('#btnAR')]) if (b.hidden) { b.style.display = 'none'; BTN.push(b); }
+}
+// The load (src/SPEC.md, section 7): the scene; every set made and the frames composed (diveMake), the data files on their way; they and
+// the grain in (diveFetch), the land's heights and the backdrop (diveGround); each level's geometry (buildSet) and it to the card
+// (diveSend); then the story, explore mode and the panels, and each thing drawn once (diveFirst). Seeking never builds.
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
-  S.push(['Setting up the scene', () => buildScene($('#gl')), true], ['Setting up the scene', diveMake, true],
-    ['Fetching the models', diveFetch, true], ['Fetching the models', diveGround, true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
-  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
+  S.push(['Setting up the scene', function* () { buildScene($('#gl')); yield LOAD_REST; }, true], ['Setting up the scene', diveMake, true],   // (a frame each: the shell's card draws its new words in the next)
+   
+    ['Fetching the models', diveFetch, true, 40], ['Fetching the models', diveGround, true]);
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 4]); });
+  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true],
     ['Setting up the camera', () => !!(LENS.warm && !GL.renderer.xr.isPresenting && LENS.warm(GL.renderer)), true],
     ['Writing the story', () => {
       resize();
       window.addEventListener('resize', resize);
       buildDefaults(); Object.assign(XS, DEF);
-      buildStory(); buildSetLabels(); buildTimeline();
+    }],
+    ['Writing the story', () => { buildStory(); }],
+    ['Writing the story', () => {
+      buildSetLabels(); buildTimeline();
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],
-    ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
-  if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
-  loadStep();
+    ['Making the headset panels', () => { audioInit(); xrSetup(); btnHold(); }],
+    ['Making the headset panels', () => xrWarm()],
+    ['Making the headset panels', () => diveSend(diveKinds()), true],
+    ['Sending the scenes to the card', diveFirst, true, 20],
+    ['Making the headset panels', divePanels, true, 2], ['Making the headset panels', diveOnce, true],
+    ['Making the headset panels', () => { LOAD.done = true; btnHold(true); initEnd(); }]);
+  loadSay();
+  if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
@@ -187,8 +383,11 @@ function initEnd() {
     renderAll();
   }
 //#use initGo
+  if (XR.last && XR.on) [XR.main, XR.foot].forEach((P, i) => { P.last = XR.last[i]; });   // (divePanels: a panel that shows something else by now is painted again)
 }
-LOAD.t = setTimeout(init, 40);
+// (asked for in a job of its own, once this whole program has returned: a browser with someone listening in notes for each timer where it
+// was set, and to find the line in a function of 900 KB took it 23 ms on a Quest 3)
+Promise.resolve().then(() => { if (!LOAD.gone) LOAD.t = setTimeout(init, 40); });
 
 //#use ARR
 
@@ -235,7 +434,10 @@ return {
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
+    LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); if (SEND.put) { SEND.put.geometry.dispose(); SEND.put.material.dispose(); } SEND.rt = SEND.put = null; clearTimeout(xrMsg.t);
+    if (PACE.ch) { PACE.ch.port1.onmessage = null; PACE.ch.port1.close(); PACE.ch = null; } btnHold(true);
+    // (drawn once in the load, so on the card: xrWarm's shapes, and diveKinds' whole; xrWarm's own materials stay, as in every story, for their programs)
+    for (const w of [XR.warmed, XR.warmed2]) if (w) w.traverse(o => { if (o.geometry) o.geometry.dispose(); if (w === XR.warmed2 && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
     if (GL.mo) GL.mo.disconnect();
     LENS.dispose();
     if (ZPANEL.el) ZPANEL.el.remove();   // (the read-out added to the shell's panel)
@@ -244,6 +446,7 @@ return {
       if (o.geometry) o.geometry.dispose();
       if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value.dispose(); m.dispose(); });
     });
+    if (FORMS.dispose) FORMS.dispose();   // (last: the pictures and the data files, those still on their way too)
   },
 };
-});
+}));

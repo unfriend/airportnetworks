@@ -59,7 +59,7 @@ function diveZoomSync(now) {
   const rd = $('#dzRead');
   if (!rd || !rd.firstChild) return;
   DZS.at = now; DZS.ze = X.ze;
-  const s = scaleReadout(X.ze).join(': ');
+  const s = scaleReadout(X.ze).join('. ');
   if (rd.firstChild.nodeValue !== s) rd.firstChild.nodeValue = s;
   const b = diveBandAtZ(X.ze);
   if (b === DZS.b) return;
@@ -132,7 +132,7 @@ function renderZoom() {
     <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
-    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
+    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join('. '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
   renderLens(pane);
 }
 // the camera's effects (LENS: air, blur, glow), this device's own choice. On the page only: a headset draws none, so the
@@ -163,15 +163,9 @@ function diveLadderHit(o, d) {
   if (Math.abs(_dld.z) < 1e-6) return null;
   const t = -_dlo.z / _dld.z;
   if (!(t > 0)) return null;
-  const x = _dlo.x + _dld.x * t, y = _dlo.y + _dld.y * t, Ly = SCALE.lay, ts = Ly.ts || 1;
-  if (!DLAD.loose && (x < Ly.lx - 0.6 * ts || x > Ly.lx + 0.2 * ts || y < scaleLadY(SCALE.nBot) - 0.08 || y > scaleLadY(SCALE.nTop + 0.5) + 0.05)) return null;
-  const z = scaleLadZ(y), off = scaleSpread.o || [];
-  let mark = -1;
-  if (x < Ly.lx - 0.04 * ts) {   // (on the names: the nearest name's landmark, within half a name's spacing)
-    let best = 0.5 * SCALE.gap;
-    SCALE_MARKS.forEach((m, i) => { const e = Math.abs(z - (m.L + (off[i] || 0))); if (e < best) { best = e; mark = i; } });
-  }
-  return { kind: 'ladder', z, mark, point: _dlo.clone().addScaledVector(_dld, t).applyMatrix4(g.matrixWorld) };
+  const h = scaleHit(_dlo.x + _dld.x * t, _dlo.y + _dld.y * t, DLAD.loose);
+  if (!h) return null;
+  return { kind: 'ladder', z: h.z, mark: h.mark, point: _dlo.clone().addScaledVector(_dld, t).applyMatrix4(g.matrixWorld) };
 }
 // a press let go on the ladder without moving: a landmark's name glides there, the spine sets the target at its height
 function diveLadderClick(h) {

@@ -1,5 +1,5 @@
 //#use @panel
-// the story's own part of the main panel's signature (sigMain): the band's name and size at its foot (xrHint: it
+// the story's own part of the main panel's signature (sigMain): the view's width at its foot (xrHint: it
 // changes about 12 times a story, never each frame)
 const sigMainS = () => xrHint();
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
@@ -7,9 +7,9 @@ function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint()].join('|');
 }
 //#use XR_HERE XR_TITLE XR_STEP_LINES FLOW_BOLD xrLandingClose drawStoriesPane
-// under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
+// under the story, how wide the view is about the middle of the band that leads (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
-const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };
+const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = diveView(Math.pow(10, (b.z0 + b.z1) / 2))); };
 // the main panel is the engine's drawMain; under the story it draws the hint
 //#use drawMain
 function drawMainFoot(ctx, P, story) {

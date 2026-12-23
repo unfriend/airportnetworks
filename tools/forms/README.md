@@ -23,7 +23,9 @@ export default {                                    // packages/dive3/src/models
 ```
 
 **Run it.** `node tools/forms/run.mjs <model file> [--only bean]` builds what changed (a model is kept under a hash of its own
-text, so an edit to one builds one; `--cache <dir>`), `--check` says whether the data file is today's. Give a model under 90 s.
+text, so an edit to one builds one; `--cache <dir>`), `--check` says whether the data file is today's (not after a change to the packer either:
+run it again, nothing is built for that). Give a model under 90 s; one that crashes, throws or runs over `--limit` (300 s) is named with why, no data
+file is written and the exit code is 1.
 Its colour pictures are packed by a headless browser. **Look at it** without one: `node tools/forms/render.mjs <file.bin>
 --only bean --clay --out <picture.jpg>` (six sides). The picture that counts is the story's own (`src/harness.html`, `--turn`).
 
@@ -37,7 +39,7 @@ that blends two things that are separate. `slice` cuts a finished solid and give
 (`lin('#..')`). `kind` holds the part's number, wetness, grain (tile 0 to 7 plus 32 times its strength, 0 to 7) and movement:
 let `paint` write it. `uv` must lie in 0..1. `pig` is yours (a maker's mark a vertex); it is not packed. **Scale**: model units are
 yours, the box's longest side best near 1 to 10; every length you give (`reach`, `cell`, `thick`) is in them, nothing is assumed.
-Above 1e-4 view units a 16-bit step `run` refuses the mesh: split it, or say `f32: true` (land).
+Above 1e-4 view units a 16-bit step `run` refuses the mesh: split it, or say `f32: true` (land; one with a cut too).
 
 **Levels** are made for you, each from the finer one: its vertices stay where they were, so a level grows out of the one before.
 A painted stripe or vein costs like a dent (`paint` in `decimate`), and what is still lost is averaged into the paint, so
@@ -49,14 +51,18 @@ ao`, and `win: [Z in, Z out]`; Z falls as the story goes), `maps: { name: F.imag
 `F.clusters(m, leaveOf)` stores a wide mesh so that what leaves the view first is drawn no more. Files read by a model:
 `src: ['name']` in its entry, `F.src('name')` in `build`, the folder by `--src`.
 
-**What `run` checks**: triangles a level; `facets` (at most 1 % of the outline over 0.5 px at the `close` size; `outline: [parts]`
-looks at those parts alone); `gaps: 0.02` with `parts` and `names` (what should be separate is); `closed: true`; your own
-`checks: [F.ends(..), F.unique(crowd)]`. `node tools/forms/test-forms.mjs [part ..]` tests the kit itself and the loader (45 s).
+**What `run` checks**: triangles a level; `gaps: 0.02` with `parts` and `names` (what should be separate is); `closed: true`; your own
+`checks: [F.ends(..), F.unique(crowd)]`. `node tools/forms/test-forms.mjs [part ..]` tests the kit itself and the loader (a minute).
+
+**What it only prints**: `facets`, how many of the outline's edges lie over half a pixel off the round form at the `close` size, and the
+worst (`outline: [parts]` looks at those parts alone). No rich model keeps 1 % of that within the triangles a Quest 3 allows, so it never
+fails a model: `facets: 40` in the entry says from what percent on `run` and `--check` warn (1 where nothing is said). Write
+the figure you accept once you have looked at the outline; a warning later says that an edit made it coarser.
 
 **What saves an evening.** Look from six sides in clay before you paint. A field needs a `cell` three times finer
 than its smallest fold; most of the time a loft is the answer. Give `light` the parts that stand near (`bvh: F.bvh([..])`).
 Bake a sun only for what stands under the park's still sun (`sun: F.D3_SUN`). Repeat nothing exactly: `noise3(seed)`, `rng(seed)`,
 never `Math.random`. Real shapes and sizes where they are known, with the source in the file's first lines.
 
-`loft`, `join`, `sheet`, `bake` and `maps` hold close ports of parts of Cloud Forest (Robin Witzner, MIT): the notice stays in
+`math`, `loft`, `join`, `sheet`, `bake` and `maps` hold close ports of parts of Cloud Forest (Robin Witzner, MIT): the notice stays in
 those files, and the licence is `packages/dive3/LICENSE-cloud-forest.txt`.
