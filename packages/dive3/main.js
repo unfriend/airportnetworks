@@ -5675,13 +5675,15 @@ const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visibl
 const dnaPart = (L, more) => ({ meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L), ...more });
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo), may(copy, level) -> false where a copy never takes that level, from(copy, level, p) -> the Z it takes it at,
-// all: the coarsest too grows out of what its aFrom says, order }
+// all: the coarsest too grows out of what its aFrom says, late: it grows from nothing (uLate, DNA_BEAD), order }
 function* dnaCrowd(name, o) {
   const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, four = (a, i) => a.subarray(4 * i, 4 * i + 4), W = [];
   for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: dnaTill(p, o.r) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
-    yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l)); if (r) L.push(r);
+    // (the coarsest has nothing to grow out of: it says so itself, and so one program draws them all)
+    let g = FORMS.geo(c.of, l); if (o.late && l === last) { const h = new THREE.BufferGeometry(); h.index = g.index; for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setAttribute('aFrom', g.attributes.position); h.setAttribute('aFromN', g.attributes.aN); h.userData = g.userData; h.boundingSphere = g.boundingSphere; g = h; }
+    yield; const r = yield* dnaRuns(`${name} ${l}`, g, I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all || o.late) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l)); if (r) L.push(r);
   }
   return dnaPart(L, { of: c.of, P });
 }
@@ -5710,8 +5712,9 @@ const dnaLevel = (px, P, from) => (px < from ? -1 : Math.max(0, P.findIndex(q =>
 // ---- the beads ---------------------------------------------------------------------------------------------------------------
 // Level 0 is the bead itself. The others are nets with one picture (dna.skin): its colours; its slopes, the way it looks and how shut
 // in it is. Four makes: a copy's tint holds its make in its alpha (1, 3/4, 1/2, 1/4)
-const DNA_BEAD = `${DNA_HEAD}varying vec3 vTa, vTb;
+const DNA_BEAD = `${DNA_HEAD}varying vec3 vTa, vTb; uniform float uLate;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  p *= max(1.0 - uLate, smoothstep(0.0, 0.3, iWin.x - uZ));   // (the plainest swells out of the thread as it comes)
   vec3 P = at.xyz + d3Turn(q, p), N = d3Turn(q, n);
 #ifdef DNA_SKIN
   float make = floor(4.5 - 4.0 * iTint.a); vCol.rgb = iTint.rgb * iTint.rgb; vTa = dnaWay(d3Turn(q, d3Tan(n, aBake.w))); vTb = cross(dnaWay(N), vTa);
@@ -5730,14 +5733,14 @@ const DNA_SKIN = `uniform sampler2D uSkin, uSkinN; varying vec3 vTa, vTb; ${DNA_
 void d3Body(inout Surf s, vec3 L) { vec3 a = texture2D(uSkin, vUv).rgb, b = texture2D(uSkinN, vUv).rgb; ${DNA_WORN} ${DNA_GONE} }`;
 // (a protein near by: its residues as a fine knobbly grain, 0.6 nm each, darker between them)
 const DNA_PLAIN = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vAir.z * (0.6 * d3G.z - 0.34); s.ao += 0.2; ${DNA_GO} }`;
-const dnaKnobbly = () => ({ grain: true, uniforms: { ...DNA_LOOK, uGrainK: { value: .125 }, uGrainA: { value: .95 } } });
+const dnaKnobbly = () => ({ grain: true, uniforms: { ...DNA_LOOK, uLate: { value: 0 }, uGrainK: { value: .125 }, uGrainA: { value: .95 } } });
 const dnaTex = (name, s, t) => { const x = FORMS.tex(name); x.wrapS = s ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; x.wrapT = t ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; return { value: x }; };   // (set before it first goes to the card)
 const dnaMat = (geo, family, move, body, uniforms, defines, more) => { const m = D3.mat(family, { geo, crowd: geo.attributes.iPos !== undefined, move, body, uniforms: { ...DNA_LOOK, ...uniforms }, ...more }); for (const k of defines || []) m.defines[k] = 1; return m; };
 function* dnaBeads(name = 'dna.spools') {
   const n = name === 'dna.spools' ? FORMS.crowd(name).n : 1e9, skin = { uSkin: dnaTex('dna.skin', 1, 0), uSkinN: dnaTex('dna.skin.nrm', 1, 0) };
   // (only the two beside the bare stretch, the last of the crowd, are ever drawn as the bead itself)
   // (and what first comes that near when most of it has sunk into the blue stays as plain as it is; the plainest ones are gone by Z -7.2)
-  return yield* dnaCrowd(name, { size: 11, r: 6, order: 1, from: (i, l, p) => { const Z = dnaFrom(p, 11, FORMS.stats('dna.spool').px[l]); return i < n - 2 && (l === 1 && Z < -7.95 || l === 2 && Z < -8) ? -99 : l === 3 ? Math.max(Z, -7.2) : Z; }, may: (i, l) => l > 0 || i >= n - 2, mat: (l, geo) => (l ? dnaMat(geo, 'dry', DNA_BEAD, DNA_SKIN, skin, ['DNA_SKIN'], { soft: true }) : dnaMat(geo, 'dry', DNA_BEAD, DNA_PLAIN, null, null, dnaKnobbly())) });
+  return yield* dnaCrowd(name, { size: 11, r: 6, order: 1, late: true, from: (i, l, p) => { const Z = dnaFrom(p, 11, FORMS.stats('dna.spool').px[l]); return i < n - 2 && (l === 1 && Z < -7.95 || l === 2 && Z < -8) ? -99 : l === 3 ? Math.max(Z, -7.2) : Z; }, may: (i, l) => l > 0 || i >= n - 2, mat: (l, geo) => (l ? dnaMat(geo, 'dry', DNA_BEAD, DNA_SKIN, { ...skin, uLate: { value: l === 4 ? 1 : 0 } }, ['DNA_SKIN'], { soft: true }) : dnaMat(geo, 'dry', DNA_BEAD, DNA_PLAIN, null, null, dnaKnobbly())) });
 }
 
 // ---- the thread between them -------------------------------------------------------------------------------------------------
