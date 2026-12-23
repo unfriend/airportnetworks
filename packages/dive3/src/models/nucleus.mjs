@@ -5,9 +5,9 @@
 // cells, 105 nm wide at the membrane with a channel of 57 nm, 37 nm tall outside and 29 inside (Schuller and others 2021), three
 // rings of eight (Mosalaganti and others 2022), eight threads outside and a basket of eight inside; some 3,000 pores, one every
 // 0.28 micrometres. The chromosomes: models/nucleus-chrom.mjs (nanometres there; here they are put into model units).
-// Only the envelope is ever cut. Its own `from` is the pore its cut belongs to; a vertex of a basket or a thread knows
-// the middle of the part it belongs to (from) and how thick that is (cut[0]). A vertex of the bed keeps in cut[0] a tenth of how much of the
-// plane's height it goes along with, in cut[1] how far the wall stands from a true ball over there.
+// Only the envelope is ever cut. A corner of a pore, and of the wall round it, knows the middle of its pore (from): all of a pore shrinks as one before the
+// plane comes. A corner of the bed keeps in cut[0] a tenth of how much of the plane's height it goes along with, in cut[1] how far the wall stands from a
+// true ball over there. Not made: the threads on a pore's outside and the ribosomes (at their true size they were crumbs and scratches on the wall).
 import { PL } from '../sets/places.js';
 import { TAU, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, rng, noise3, fbm, onb, quatBasis } from '../../../../tools/forms/math.mjs';
 import * as C from './nucleus-chrom.mjs';

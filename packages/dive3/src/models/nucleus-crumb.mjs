@@ -3,14 +3,15 @@
 // small simulation, bead against bead (`beadsIn`: beads on strings, `settle`); that is looked at from straight above (`raster`,
 // `openness`): its slopes, how open it lies, where it is and how high it stands. The story draws a net of 8 to 70 triangles laid over
 // those heights (`forms`), which faces you, and puts the picture on it (`atlas`): so every outline is the beads' own.
-// From afar the same clumps, laid out as a carpet that repeats (`carpet`).
+// Near by it opens into its uppermost beads, each a card with a picture of a spool (`spool`, `spools`). From afar the ground wears all of them as they
+// lie (nucleus-chrom.mjs, `map`).
 import { TAU, cross, mad, norm, mix, clamp, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
 import { settle } from './nucleus-chain.mjs';
 export const BEAD = 6.1, FLAT = 0.62;   // (a spool: 12 nm wide with its tails, and so much of that high)
 const some = r => { const z = 2 * r() - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; }, once = f => { let v; return () => (v === undefined ? (v = f()) : v); };
 
-// ---- a body: a fat fibre, some three beads thick, folded on itself into a clump. long, wide, high: the room it has (half sizes, nm); lay: how
-// it lies. sd: how far outside it a place is
+// ---- a body: a fat fibre, some three beads thick, folded on itself into a clump. room: how long, high and wide
+// (half sizes, nm). sd: how far outside it a place is
 export function body(seed, room, { thick = 14, full = 1.0 } = {}) {
   const r = rng(seed), nA = noise3(seed * 7 + 1), nB = noise3(seed * 7 + 2), [A, B, C] = room, V = 4.19 * A * B * C, ds = thick * 1.15, n = Math.round(full * V / (Math.PI * thick * thick * ds)), lump = d => 1 + 0.42 * nA(d[0] * 1.5 + 3, d[1] * 1.5, d[2] * 1.5) + 0.20 * nB(d[0] * 3.4, d[1] * 3.4 + 5, d[2] * 3.4);
   const X = [], first = []; while (X.length / 3 < n) { first.push(X.length / 3); const d = some(r); let p = [d[0] * A * 0.7, d[1] * B * 0.5, d[2] * C * 0.7], a = r() * TAU; const l = 9 + Math.floor(16 * r()); for (let i = 0; i < l; i++) { X.push(...p); a += (r() - 0.5) * 1.8; p = [p[0] + Math.cos(a) * ds, p[1] + (r() - 0.5) * 14, p[2] + Math.sin(a) * ds]; } }
@@ -18,8 +19,9 @@ export function body(seed, room, { thick = 14, full = 1.0 } = {}) {
   settle(Y, first, R, { ds, cell: thick * 3.2, tight: 0.98, times: 110, stiff: 1.5, shake: 6, seed: seed + 5, hold(P, i) { const q = [P[i] / A, P[i + 1] / B, P[i + 2] / C], l = Math.hypot(...q) || 1e-6, k = lump(q.map(v => v / l)) / l; if (k < 1) { P[i] *= k; P[i + 1] *= k; P[i + 2] *= k; } } });
   const E = []; first.forEach((a, k) => { const e = first[k + 1] === undefined ? m : first[k + 1]; for (let i = a; i < e; i++) E.push({ a: [Y[3 * i], Y[3 * i + 1], Y[3 * i + 2]], b: i + 1 < e ? [Y[3 * i + 3], Y[3 * i + 4], Y[3 * i + 5]] : null, R: R[i], Q: i + 1 < e ? R[i + 1] : 0 }); });
   const g = 44, G = new Map(), key = (x, y, z) => (Math.floor(x / g) + 64) * 16384 + (Math.floor(y / g) + 64) * 128 + Math.floor(z / g) + 64; for (const e of E) { const c = e.b ? e.a.map((v, i) => (v + e.b[i]) / 2) : e.a, k = key(...c); if (G.has(k)) G.get(k).push(e); else G.set(k, [e]); }
-  const near = new Map(), around = (x, y, z) => { const k = key(x, y, z); let L = near.get(k); if (!L) { L = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) L.push(...(G.get(key(x + i * g, y + j * g, z + l * g)) || [])); near.set(k, L); } return L; }, soft = 3.4;
-  const sd = (x, y, z) => { let s = 0; for (const e of around(x, y, z)) { let t = 0; if (e.b) { const u = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]]; t = clamp(((x - e.a[0]) * u[0] + (y - e.a[1]) * u[1] + (z - e.a[2]) * u[2]) / (u[0] * u[0] + u[1] * u[1] + u[2] * u[2])); x -= u[0] * t; y -= u[1] * t; z -= u[2] * t; const d = Math.hypot(x - e.a[0], y - e.a[1], z - e.a[2]) - mix(e.R, e.Q, t); x += u[0] * t; y += u[1] * t; z += u[2] * t; s += Math.exp(-d / soft); } else s += Math.exp(-(Math.hypot(x - e.a[0], y - e.a[1], z - e.a[2]) - e.R) / soft); } return s ? -soft * Math.log(s) + 3 * nB(x / 19, y / 19, z / 19) : 60; };
+  // (asked some millions of times: what lies near a cell as one row of numbers, nine a piece: its end, its way, one over that squared, its two radii)
+  const near = new Map(), around = (x, y, z) => { const k = key(x, y, z); let L = near.get(k); if (!L) { L = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let l = -1; l < 2; l++) for (const e of G.get(key(x + i * g, y + j * g, z + l * g)) || []) { const u = e.b ? [0, 1, 2].map(c => e.b[c] - e.a[c]) : [0, 0, 0], q = u[0] * u[0] + u[1] * u[1] + u[2] * u[2]; L.push(...e.a, ...u, q ? 1 / q : 0, e.R, e.b ? e.Q - e.R : 0); } near.set(k, L = Float64Array.from(L)); } return L; }, soft = 3.4;
+  const sd = (x, y, z) => { let s = 0; const L = around(x, y, z); for (let i = 0; i < L.length; i += 9) { const a = x - L[i], c = y - L[i + 1], e = z - L[i + 2], t = clamp((a * L[i + 3] + c * L[i + 4] + e * L[i + 5]) * L[i + 6]), p = a - L[i + 3] * t, q = c - L[i + 4] * t, r = e - L[i + 5] * t, d = Math.sqrt(p * p + q * q + r * r) - L[i + 7] - L[i + 8] * t; if (d < 60) s += Math.exp(-d / soft); } return s ? -soft * Math.log(s) + 3 * nB(x / 19, y / 19, z / 19) : 60; };
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < 3 * m; i++) { lo[i % 3] = Math.min(lo[i % 3], Y[i] - 18); hi[i % 3] = Math.max(hi[i % 3], Y[i] + 18); } return { sd, lo, hi };
 }
 // ---- the chain in its skin: beads { p, r, m: upright }, only those over the middle
