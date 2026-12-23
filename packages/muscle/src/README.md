@@ -38,7 +38,7 @@ The eight scenes are rough: right in their params, views, anchors, labels, contr
 | `cord` | 29 to 80 | `neck` from arm; `end` to gap (and `fibre`, the fibre that end sits on) |
 | `gap` | 78 to 115 | `end` from cord; `fibre` to sarco |
 | `sarco` | 113 to 158 | `fibre` from gap (`sarco_in` 0); `thread` to head |
-| `head` | 156 to 183 | `thread` from sarco; `stripes` to heart (`head_all` 1) |
+| `head` | 156 to 183 | `thread` from sarco; `stripes` to heart (`head_all` 2) |
 | `heart` | 181 to 228 | `stripes` from head (`heart_cells` 1); `home` to arm (`heart_home` 1), beating by `MUSCLE_DATA.beat(t, 62)` on both sides |
 | `stack` | 280 to 426 | `disc` from arm (`stack_one` 0); `rope` to twin (`stack_rope` 1, threads where `MUSCLE_DATA.ropeAt` says) |
 | `twin` | 424 to 504 | `rope` from stack; `part` to arm (`twin_part` 1, `arm_ropes` 0, threads where `MUSCLE_DATA.ropeOn` says) |
