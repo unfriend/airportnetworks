@@ -53,16 +53,16 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
 // d3Move turns the two into what a pixel needs: x how much of the grain shows as light and shade, w how strong the ribosomes are.
 // Under the skin the cell lies low (rise: models/cell-place.mjs has the same numbers; DROP: lower still towards the wall), and dim; inside the window it comes up to its place.
 // uFold: near its last edge (uGone) the ground bends down, so that in AR it ends as the back of a hill and not as a cut
-const ROOM_MOVE = CELL_WIN.glsl + `uniform highp float uRide, uUpto; uniform highp vec3 uSweep, uFold; uniform highp vec4 uDome; uniform vec4 uCalm; uniform vec2 uRibo;
+const ROOM_MOVE = CELL_WIN.glsl + `uniform highp float uRide, uUpto, uSpread; uniform highp vec3 uSweep, uFold; uniform highp vec4 uDome; uniform vec4 uCalm; uniform vec2 uRibo;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   highp float back = 0.0; if (uSweep.z != 0.0) { highp float a = 2.0 * (uSweep.x - length(p) * uSweep.y); vMelt = uSweep.z > 0.0 ? a : 2.0 - a; back = uSweep.z > 0.0 ? 0.0 : clamp(5.0 * a - 4.0, 0.0, 1.0); }   // (the finer size comes in from the focus outwards: SWEEP)
   if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);   // (it sinks into the real one, and is gone in there)
   vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; float er = step(0.5, vKind.x) * step(vKind.x, 1.5), c = max(uCalm.w, 0.85 * smoothstep(3.4, 5.4, length(V) * uFold.z)) * er;
   vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
   float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
-  { highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), 1.0466 * log(uWide)); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
+  { highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), uSpread); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
   highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
-  p.y += (g - 1.0) * (one * (p.y - up1 - 0.16) + uBowl.w * up1);   // (a body drawn wider is drawn higher too, and stands on the ground as deep as before)
+  p.y += (g - 1.0) * (p.y - up1 - 0.16 + uBowl.w * up1);   // (what is drawn wider is drawn higher and deeper too, about the hollow's surface)
   if (uWin.x < 1.75) {
     a -= uMid.xy; l = length(a) + 1e-5; highp float lift = cwLift(a / l), in1 = cwRim(a / l) - l - 0.10 * uBowl.w + 1.5 * max(lift - 0.12, 0.0), up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - up * uUpto;
     float hs = fract(sin(dot(floor(mc * 300.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
@@ -84,7 +84,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 // smaller sizes turn them into an even tone before they are two pixels wide)
 const ROOM_BODY = `
 void d3Body(inout Surf s, vec3 L) {
-  vec4 r = texture(uGrain, vec3(vUv * vec2(42.4, 0.909), 6.0));
+  vec4 r = texture(uGrain, vec3(vUv * vec2(25.0, 0.55), 6.0));
   s.alb *= 1.0 + vKind.x * (d3G.z - 0.5) + vKind.w * clamp(5.6 - 12.0 * r.w, 0.0, 1.0);
 }`;
 const ROOM_NUM = C => { const k = 12.5, at = C.nucleus.at.map(v => v * 1e6 / k), N = { NUCX: at[0], NUCZ: at[2], RFROM: 4.2 / k, RSOFT: 2.6 / k, RSIDE: .74, RSEAT: .06, RA: .25, RB: .92, RN: 12.5 / 11.6, RS: 12.5 / 16.5, DROP1: 1.3 / k, DROP2: 4.2 / k, BUMP: .8 / k, WLOW0: -.6 / k, WLOW1: 6.2 / k, SHADE: .10 }; return (D3.melt ? '' : 'float vMelt;') + ROOM_MOVE.replace(/\b(NUCX|NUCZ|RFROM|RSOFT|RSIDE|RSEAT|RA|RB|RN|RS|DROP1|DROP2|BUMP|WLOW0|WLOW1|SHADE)\b/g, m => { const v = N[m].toFixed(6); return v[0] === '-' ? '(' + v + ')' : v; }); };
@@ -111,7 +111,8 @@ highp float cwDome(highp float r, highp float o, vec3 c, float w) {   // (c: how
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   highp vec2 o = p.xz - vec2(NUCX, NUCZ); highp float ro = length(o), R; highp vec2 d = o / ro, a = vec2(-d.y, d.x), l = d; vec3 c = vec3(vUv.x, d.y, length(o * vec2(1.01, 0.92))); float T = WU * uWin.y, k;
   R = cwRim(d); k = (cwRim(normalize(d + 0.05 * a)) - cwRim(normalize(d - 0.05 * a))) * 10.0 / (R + 0.02);
-  { highp float m = ro - 1.7 * WU, h = max(0.12 - abs(R - m), 0.0) / 0.12; k *= smoothstep(0.08, -0.08, R - m); R = min(R, m) - h * h * 0.03; }   // (it stops short of the outline)
+  { highp float m = ro - 1.7 * WU, h = max(0.32 - abs(R - m), 0.0) / 0.32; k *= smoothstep(0.08, -0.08, R - m); R = min(R, m) - h * h * 0.08; }   // (it stops short of the outline)
+  { float az = atan(d.y, d.x); T *= 1.0 + 0.24 * sin(2.0 * az + 0.6) + 0.17 * sin(3.0 * az + 2.1) + 0.12 * sin(5.0 * az + 4.0) + 0.06 * sin(11.0 * az); R -= 0.010 * uWin.y * sin(9.0 * az + 1.7 * sin(2.0 * az)); }   // (the lip: thick here and thin there, with a few small folds)
   highp float r, y; float s;
   if (vKind.x > 2.5) { r = max(ro - 0.5 * WU, R) * (1.0 - vUv.y); y = cwDome(ro, ro, c, R) - p.y; }
   else if (vKind.x > 1.5) { r = min(R + vUv.y * 8.0 * T, ro - 0.3 * WU); y = cwDome(R + 0.42 * T, ro, c, R) + p.y / WU * T; if (p.y < -1.1 * WU) y = min(y, cwDome(r, ro, c, R) - 0.4 * T); l = normalize(d - k * a); n = normalize(vec3(l * n.x, n.y).xzy); }
@@ -135,19 +136,19 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vUv = (d * r / (34.0 * WU) + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5); vCol.rgb *= uTone * (1.24 - 0.24 * uNew.x); vKind.y *= uNew.x * min(uTone.x, 1.0);
 }`;
 const SKIN_BODY = `
-uniform sampler2D uLids;
-void d3Body(inout Surf s, vec3 L) { float w = vKind.w; s.alb *= texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w); }`;
+uniform sampler2D uLids; uniform float uFine;
+void d3Body(inout Surf s, vec3 L) { float w = vKind.w, f = uFine * (texture(uLids, vUv * 7.0).g - 0.5); s.alb *= (texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w)) * (1.0 + 0.8 * f); s.rough = mix(s.rough, 0.72 - 0.5 * f, uFine); s.wet *= 1.0 - 0.62 * uFine; }`;
 const HOOD_NUM = C => SKIN_NUM(C, HOOD_MOVE);
 const SKIN_NUM = (C, t) => { const k = 12.5, at = C.nucleus.at.map(v => v * 1e6 / k), N = { NUCX: at[0].toFixed(6), NUCZ: at[2].toFixed(6), WU: (1 / k).toFixed(6), PLANEC: (2.27 / k).toFixed(6), LIPC: 'vec3(' + D3.lin('#d39a8c').map(v => v.toFixed(5)) + ')' }; return t.replace(/\b(NUCX|NUCZ|WU|PLANEC|LIPC)\b/g, m => (N[m][0] === '-' ? '(' + N[m] + ')' : N[m])); };
 SETS.cell = function (K) {
   const set = K.newSet('cell'), C = PL.cell, L = ZL(DIVE_LKEY.cell), U = Math.pow(10, L) / 2, UM = 1e-6 / U, u = D3.u, lin = D3.lin, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   // (PLANE and reach are models/cell-place.mjs's: how far from the focus there still is cell, in view units)
   const PLANE = 2.27, NEAR = -6.1, TO = -6.8, reach = Z => (Z >= -5.19 ? 1e4 : 6.4 * Math.pow(10, .22 * Math.pow(Math.max(0, 1 - (-5.19 - Z) / .16), 2) - 1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6))), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
-  const BOWL = {}, uBowl = V4(0, 0, 0, 0), uOver = V4(0, 0, 1, 1), uWinR = V4(0, 0, 0, 0), uMid = { value: new THREE.Vector3() }, uHood = { value: new THREE.Vector2(1, 1) }, uShare = { value: 0 }, parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFold = { value: new THREE.Vector3(1e-4, 0, 1) }, uUp = { value: 0 }, uWin = V4(0, 0, 0, 0), uUpto = { value: 0 }, uWide = { value: 1 }, uNew = { value: new THREE.Vector2(1, 0) }, uTone = { value: new THREE.Vector3(1, 1, 1) }, uLids = { value: null }, uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
+  const BOWL = {}, uBowl = V4(0, 0, 0, 0), uOver = V4(0, 0, 1, 1), uWinR = V4(0, 0, 0, 0), uMid = { value: new THREE.Vector3() }, uHood = { value: new THREE.Vector2(1, 1) }, uShare = { value: 0 }, parts = [], uGone = { value: 1e4 }, uRide = { value: 0 }, uFold = { value: new THREE.Vector3(1e-4, 0, 1) }, uUp = { value: 0 }, uWin = V4(0, 0, 0, 0), uUpto = { value: 0 }, uSpread = { value: 0 }, uWide = { value: 1 }, uNew = { value: new THREE.Vector2(1, 0) }, uTone = { value: new THREE.Vector3(1, 1, 1) }, uLids = { value: null }, uFine = { value: 0 }, uDome = V4(...C.nucleus.at.map(v => v / U), 0), uRibo = { value: new THREE.Vector2() }, uCalm = V4(...lin('#1b404c'), 0);
   const keep = m => { set.mats.push(m); return m; };
   const add = p => { set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
   function* build() {
-    const skin = n => l => keep(D3.mat('dry', { geo: FORMS.geo(n, l), grain: true, move: ROOM_NUM(C), body: ROOM_BODY, leave: true, uniforms: { uGone, uRide, uUpto, uWin: uWinR, uBowl, uOver, uMid, uWide, uFold, uDome, uRibo, uCalm, uSweep: { value: new THREE.Vector3() }, uGrainK: { value: 18 }, uGrainA: { value: .4 } } })), room = FORMS.figure('cell.room', yield* diveMats('cell.room', skin('cell.room'))), near = FORMS.figure('cell.near', yield* diveMats('cell.near', skin('cell.near')));
+    const skin = n => l => keep(D3.mat('dry', { geo: FORMS.geo(n, l), grain: true, move: ROOM_NUM(C), body: ROOM_BODY, leave: true, uniforms: { uGone, uRide, uUpto, uSpread, uWin: uWinR, uBowl, uOver, uMid, uWide, uFold, uDome, uRibo, uCalm, uSweep: { value: new THREE.Vector3() }, uGrainK: { value: 18 }, uGrainA: { value: .4 } } })), room = FORMS.figure('cell.room', yield* diveMats('cell.room', skin('cell.room'))), near = FORMS.figure('cell.near', yield* diveMats('cell.near', skin('cell.near')));
     // SWEEP (with a look.js that has D3.melt; else one step): its two sizes together are more than a frame may hold, so they do not melt over all at once (FORMS.figure): from the place where
     // the finer takes over, a ring runs out from the focus in SW decades; inside it is the finer one, outside the other, and only in the
     // ring, WIDE of the cell's units wide, are both drawn. (Their triangles lie in patches of 32, the inner first; none reaches further out than .52: LONG and half of WIDE, from where the finer one is whole)
@@ -162,11 +163,11 @@ SETS.cell = function (K) {
     // (the same sheets by the nucleus in finer steps, once the rest has gone: a place kept to 0.2 nm would show)
     add({ name: 'cell.near', g: near, size: 4.5, at: (Z, w) => near.at(Z, Z > NEAR || Z <= TO ? 0 : w), share: Z => .5 * sm(-6.8, -6.1, Z), over: 1.35, order: 1 }); yield;
     uLids.value = FORMS.tex('cells.lids');
-    const coat = FORMS.figure('cell.skin', yield* diveMats('cell.skin', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.skin', l), morph: false, move: SKIN_NUM(C, SKIN_MOVE), body: SKIN_BODY, uniforms: { uUp, uWin, uBowl, uOver, uMid, uWide, uNew, uTone, uLids } }))));
+    const coat = FORMS.figure('cell.skin', yield* diveMats('cell.skin', l => keep(D3.mat('wet', { geo: FORMS.geo('cell.skin', l), morph: false, move: SKIN_NUM(C, SKIN_MOVE), body: SKIN_BODY, uniforms: { uUp, uWin, uBowl, uOver, uMid, uWide, uNew, uTone, uLids, uFine } }))));
     add({ name: 'cell.skin', g: coat, size: 25, at: (Z, w) => coat.at(Z, Z > -2.95 || Z < CELL_WIN.to() ? 0 : w), share: Z => Math.min(.3, .1 * Math.pow(10, 2 * (-4.45 - Z))), order: 2 }); yield;
     // (kept off the page, whose camera never looks up there)
     const far = FORMS.figure('cell.far', yield* diveMats('cell.far', l => keep(D3.mat('dry', { geo: FORMS.geo('cell.far', l), grain: true, move: HOOD_NUM(C), body: HOOD_BODY, uniforms: { uWin, uBowl, uOver, uMid, uWide, uHood, uShare, uGrainK: { value: 6 }, uGrainA: { value: .4 } } }))));
-    add({ name: 'cell.far', g: far, size: 0, wide: 1e3, share: Z => .45 * CELL_WIN.ease(-4.5, -5.0, Z), over: 1.2, order: 3, at: Z => far.at(Z, DIVE.xr && Z < -4.3 && Z > CELL_WIN.to() ? 1e3 : 0) });
+    add({ name: 'cell.far', g: far, size: 0, wide: 1e3, share: Z => .45 * CELL_WIN.ease(-4.5, -5.0, Z), over: 1.2, order: 3, at: Z => far.at(Z, DIVE.xr && Z < -4.325 && Z > CELL_WIN.to() ? 1e3 : 0) });
   }
   const HERE = [0, 0, 0], HX = C.box.map(v => v / U);
   return Object.assign(set, {
@@ -176,11 +177,12 @@ SETS.cell = function (K) {
       const Z = S.dz, s = Math.pow(10, L - Z) * UM;   // (view units a millionth of a metre)
       uGone.value = Math.max(reach(Z), DIVE.xr && Z < -5.19 ? 12 * (1 - sm(-5.6, -5.9, Z)) : 0); uRide.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uUp.value = (Math.max(0, u.uPlane.value / s - PLANE) - CELL_WIN.down(Z)) * UM;
       const h = CELL_WIN.open(Z), xr = DIVE.xr, W = uWide.value = CELL_WIN.wide(Z), sink = xr ? 0 : 6 * UM * sm(-4.99, -5.24, Z); uWin.value.set(h, Math.min(1, 3.2 * h), sink, sm(-3.6, -4.2, Z)); uWinR.value.copy(uWin.value); if (xr) uWinR.value.x += sm(-5.0, -5.36, Z);
-      uUpto.value = xr ? sm(-4.4, -4.9, Z) : sm(-4.92, -5.24, Z);
+      uSpread.value = 1.0466 * Math.log(W); uUpto.value = xr ? sm(-4.4, -4.9, Z) : sm(-4.92, -5.24, Z);
       { const a = .45 * CELL_WIN.ease(-3.75, -4.22, Z), b = .85 - 1.07 * h, k = Math.max(0, .5 * (a + b - Math.hypot(a - b, .1))); uMid.value.set(xr ? 0 : -k, xr ? k : 0, PLANE * UM + uUp.value + .07 * W); } if (xr) { const b = CELL_WIN.bowl(Z, BOWL); uBowl.value.set(b.far, b.near, b.over, 1); uOver.value.set(0, b.mid, b.r, b.size); uHood.value.set(1.6, 1); uShare.value = DIVE.ar ? 0 : sm(-5.55, -5.93, Z); } else { uBowl.value.set(0, 0, 0, 0); uOver.value.set(0, 0, 1, 1); }
       { const a = 1150 * (-2.95 - Z), q = (x, y) => sm(x, y, a); uNew.value.set(q(0, 130), 2.5 * UM * (1 - q(-20, 25))); uTone.value.setScalar((1 + .12 * sm(-3.4, -4.0, Z)) * (1 - (xr ? 0 : .62 * sm(-4.955, -5.05, Z)))); }   // (on the page: behind the rim it goes into dusk, as the neighbours do)
-      uDome.value.w = Z < -4.7 ? 1 : .045 * sm(-4.395, -4.44, Z); uCalm.value.w = .7 * (1 - (DIVE.xr ? sm(-4.25, -4.85, Z) : sm(-4.5, -4.95, Z))); uRibo.value.x = .85 * sm(-4.75, -5.05, Z);
+      uDome.value.w = Z < -4.7 ? 1 : .045 * sm(-4.395, -4.44, Z); uCalm.value.w = .7 * (1 - (DIVE.xr ? sm(-4.25, -4.85, Z) : sm(-4.5, -4.95, Z))); uRibo.value.x = 1.05 * sm(-4.7, -5.0, Z);
       uFold.value.set(s / UM / uGone.value, (DIVE.ar ? .42 : .2) * uGone.value * UM / s * sm(-5.19, -5.5, Z), Math.min(1, Math.pow(10, Z + 4.7))); if (Z > -5.19) uFold.value.x = uFold.value.y = 0; else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
+      uFine.value = sm(-4.25, -4.65, Z);
       for (const p of parts) p.at(Z, D3.px(HERE, p.size * s));
     },
     load(Z) { return parts.filter(p => p.g.draws).map(p => { let m = null; p.g.traverse(o => { if (!m && o.isMesh && o.visible) m = o.material; }); return { family: p.name === 'cell.skin' ? 'wet' : 'dry', name: p.name, share: p.share(Z), over: p.over || 1, ops: D3.ops(m).f }; }); },

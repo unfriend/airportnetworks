@@ -4,14 +4,14 @@
 import { sub, mul, mad, add, dot, len, norm, cross, mix, mix3, smooth, clamp, oct, unoct } from '../../../../tools/forms/math.mjs';
 import * as P from './cell-place.mjs';
 import * as R from './cell-room.mjs';
-import { whole, hue, outside } from './cell-loaf.mjs';
+import { whole, hue, outside, coat } from './cell-loaf.mjs';
 import { open } from './cell-open.mjs';
 
 const { hypot, exp, max, min } = Math;
 const press = (p, b) => { let d = 9; for (const o of P.mito()) { if (o === b) continue; const c = o.line[o.line.length >> 1]; if (hypot(c[0] - p[0], c[2] - p[2]) > o.H + 0.7) continue; for (const k of o.balls) d = min(d, hypot(p[0] - k[0], p[1] - k[1], p[2] - k[2]) - k[3]); } return d; };
 function bodyMesh(F, b, lod) {
-  const [n, s] = b.kind === 'deep' ? [[9, 9], [8, 8], [7, 7], [5, 6]][lod] : [[14, 14], [11, 12], [9, 10], [8, 8]][lod], k = b.H / b.r > 3 ? 1.35 : 1, m = whole(F, b, Math.round(n * k), s, lod || b.kind === 'deep' ? null : press, [1, 1.01, 1.018, 1.03][lod]), h = hue(b.seed), c = b.line[b.line.length >> 1];
-  return F.paint(m, (p, N) => { const o = outside([(p[0] - c[0]) / b.H, (p[1] - c[1]) / b.r, (p[2] - c[2]) / b.H], b.seed * 0.13); return { col: mul([0, 1, 2].map(q => o.col[q] * h[q]), (b.kind === 'deep' ? 0.82 : 1) * (0.72 + 0.28 * smooth(-0.8, 0.5, N[1]))), rough: 0.66, wet: 0.16, part: 0, grain: 6, strength: 0.5 }; });
+  const [n, s] = b.kind === 'deep' ? [[9, 9], [8, 8], [7, 7], [5, 6]][lod] : [[17, 15], [14, 13], [12, 11], [10, 9]][lod], k = b.H / b.r > 3 ? 1.35 : 1, m = whole(F, b, Math.round(n * k), s, lod || b.kind === 'deep' ? null : press, [1, 1.01, 1.018, 1.03][lod]), h = hue(b.seed), c = b.line[b.line.length >> 1];
+  return F.paint(m, (p, N) => { const P1 = [(p[0] - c[0]) / b.H, (p[1] - c[1]) / b.r, (p[2] - c[2]) / b.H], o = b.kind === 'deep' ? mul([0, 1, 2].map((q, _, a) => outside(P1, b.seed * 0.13).col[q] * h[q]), 0.82) : coat(P1, N[1], b.seed); return { col: mul(o, 0.72 + 0.28 * smooth(-0.8, 0.5, N[1])), rough: 0.66, wet: 0.16, part: 0, grain: 6, strength: 0.5 }; });
 }
 const OPENS = new Map(), LV = [{ open: 28, tail: 3, sides: 11, inOpen: 28, inTail: 1, inSides: 8, nu: 6, grains: 6 }, { open: 18, tail: 1, sides: 8, inOpen: 18, inTail: 1, inSides: 5, nu: 4, grains: 0 }, { open: 13, tail: 1, sides: 6, inOpen: 13, inTail: 1, inSides: 4, nu: 2, grains: 0 }];
 function openMesh(F, b, lod) {
@@ -73,8 +73,8 @@ export function dim(m, rough = false) {
 // the nucleus as it lies under the lid (it rides up there with the cell until the lid has come down; then the nucleus's own set has it, a hair larger)
 const dome = F => F.paint(F.loft({ rows: 7, sides: 26, at: (t, a) => { const q = Math.PI * 0.44 * t, r = P.NR - 0.03; return [P.NUC[0] + r * Math.sin(q) * Math.cos(a), P.NUC[1] + r * Math.cos(q), P.NUC[2] + r * Math.sin(q) * Math.sin(a)]; } }), () => ({ col: F.lin('#8c7dbb'), rough: 0.6, wet: 0.2, part: 10, grain: 6, strength: 0.4 }));
 // fewer triangles: the ones nobody misses go first, by the part (its number is the place in DEAR) and by how near an eye comes (`near`, µm). The thin tubes are never touched
-const MOST = 67800, DEAR = [1, 22, 0.4, 14, 40, 2, 4, 4, 0.5, 11, 0.2], FAR = [1, 5, 0.12, 22, 40, 2, 4, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k * (m.kind[4 * i] ? 1 : exp(-1.6 * max(0, P.deepness(p) - 0.15)))); delete q.map; return q; };
-export const fromAfar = (F, m, most) => thin(F, F.clone(m), most, FAR, (x, z) => max(3, min(hypot(x, z), 1.3 * P.nearness(x, z))), 1.2);   // (its eyes: the page's, over the focus, and the seat's, over the near edge)
+const MOST = 64000, DEAR = [2.6, 22, 0.4, 9, 20, 2, 4, 4, 0.5, 11, 0.2], FAR = [2.6, 6, 0.12, 5, 20, 2, 4, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k * (m.kind[4 * i] ? 1 : exp(-1.6 * max(0, P.deepness(p) - 0.15)))); delete q.map; return q; };
+export const fromAfar = (F, m, most) => thin(F, F.clone(m), most, FAR, (x, z) => max(3, min(hypot(x, z), 1.3 * P.nearness(x, z))) * (1 - 0.45 * smooth(2, 7, z)), 1.2);   // (its eyes: the page's, over the focus, and the seat's, over the near edge)
 export function room(F, say) {
   const L = [], at = b => P.nearness(b.line[b.line.length >> 1][0], b.line[b.line.length >> 1][2]), note = (n, m) => { const k = (Array.isArray(m) ? m : [m]).filter(Boolean); if (say) say.push(n + ' ' + k.reduce((s, q) => s + F.tris(q), 0)); L.push(...k); };
   // (the nearest size is fine about the focus alone, and coarser the further off a thing lies)

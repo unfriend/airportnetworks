@@ -30,7 +30,7 @@ export default {
       build(F) { const m = F.clone(room(F)), at = i => Math.hypot(m.pos[3 * i], m.pos[3 * i + 1], m.pos[3 * i + 2]), keep = []; for (let f = 0; f < m.idx.length; f += 3) { const t = [0, 1, 2].map(k => m.idx[f + k]); if (t.some(i => at(i) < NEAR)) keep.push(...t); } return { mesh: [go(F, L.pick(F, m, keep))], morph: false }; },
     },
     'cell.skin': { f32: true,
-      mat: { family: 'wet' }, close: { px: 1500, seat: 1.4, Z: -4.9 }, closed: undefined, levels: [{ tris: 6000, px: 8 }],
+      mat: { family: 'wet' }, close: { px: 1500, seat: 1.4, Z: -4.9 }, closed: undefined, levels: [{ tris: 7500, px: 8 }],
       seen: ['a cushion like its neighbours', 'a round window in its top, its lip soft and thick, two sheets and a felt in it'],
       build(F) { return { mesh: [shell(F)], morph: false }; },
     },
