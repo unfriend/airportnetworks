@@ -21,12 +21,12 @@ SETS.loom = function (K) {
   // A solid thing in the dark has the backdrop's colour, and would stand as a black shape before whatever is behind it (the map's last beads):
   // so the first half of the light also brings the thing itself, laid over what is there; only then is the picture drawn back to front
   const HEAD = 'uniform vec3 uStand; uniform vec2 uHi; varying vec3 vMk; varying float vLamp; float lamp(float x) { return mix(1.0, uStand.z, smoothstep(uStand.y - 0.36, uStand.y + 0.36, x)); }\n', WOOD = `vec3 wo = texture2D(uWood, vUv * 4.0).rgb; wo *= wo; float wk = dot(wo, vec3(0.3, 0.5, 0.2));`;
-  const dusk = () => U.uStand.value.x * set.uA.value < .999, late = (e, order) => { const rest = e.renderOrder; Object.defineProperty(e, 'renderOrder', { configurable: true, enumerable: true, get: () => (dusk() ? order : rest), set() {} }); return e; };
+  const dusk = () => U.uStand.value.x * set.uA.value < .999, after = (e, order) => { const rest = e.renderOrder; Object.defineProperty(e, 'renderOrder', { configurable: true, enumerable: true, get: () => (dusk() ? order : rest), set() {} }); return e; };
   const matter = (g, o, order) => { const m = FX.solid(set, { ...o, geo: g, head: HEAD + (o.head || ''), last: 'vOn *= uStand.x; vLamp = lamp(vP.x);' });
     m.fragmentShader = m.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'float ka = smoothstep(0.0, 0.5, vOn); gl_FragColor = uAR > 0.5 ? vec4(fxFin(c * vLamp) * vOn, vOn) : vec4(fxFin(mix(vBk, max(c, vBk * (1.0 - vOn)), vOn * vLamp)) * ka, ka);');
     m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; Object.defineProperty(m, 'blending', { configurable: true, enumerable: true, get: () => (dusk() ? THREE.CustomBlending : THREE.NoBlending), set() {} });
     Object.defineProperty(m, 'depthWrite', { configurable: true, enumerable: true, get: () => U.uStand.value.x * set.uA.value > .20, set() {} });   // (the lens darkens where things touch, from the depths alone: a thing still too dark to be seen would show as a dark outline)
-    return late(mesh(g, m), order); };
+    return after(mesh(g, m), order); };
   const CALM = '{ float bend = length(fwidth(vN)); m.rough = min(max(m.rough, bend * 0.9), 1.0); m.coat *= 1.0 - smoothstep(0.15, 0.7, bend); }';   // (an edge finer than a pixel does not glint: no sparks along it as the head moves)
   const timber = matter(geo('frame'), { uv: true, coat: 1, uniforms: U, head: '#ifdef attribute\nattribute vec4 aKind;\n#endif\n', fhead: 'uniform sampler2D uWood; uniform float uLit;',
     move: 'vMk = vec3(aKind.y / 255.0, aKind.z, aBake.z);',
@@ -78,7 +78,7 @@ SETS.loom = function (K) {
     const e = FX.floor(set, { r: 2.6, y: M.floor, col: '#4a3a30', rough: .32, gloss: 1.2, body: GLOW, uniforms: { uLit: U.uLit, uWood: U.uWood, uShade: v1(shadeTex), uStand: U.uStand } }), m = e.material;
     m.fragmentShader = m.fragmentShader.replace('void main() {', `uniform sampler2D uShade; uniform sampler2D uWood; uniform float uLit; uniform vec3 uStand;\nvoid main() { vec4 vB = vBake; { vec2 q = (vP.xz - vec2(${x0.toFixed(3)}, ${z0.toFixed(3)})) / vec2(${(x1 - x0).toFixed(3)}, ${(z1 - z0).toFixed(3)}); vec2 a = texture2D(uShade, q).rg, k = smoothstep(vec2(0.0), vec2(0.06), q) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - q); vB.xy = mix(vec2(1.0), a, k.x * k.y); vB.z *= uStand.x * mix(1.0, 0.45 + 0.55 * uStand.z, smoothstep(uStand.y - 0.5, uStand.y + 0.5, vP.x)); }`)
       .replace(/vBake\.(?!;)/g, 'vB.').replace(/(mix\(vBk, c \+ vBk \* \(1\.0 - k\), k \* vOn\)\)), 1\.0\)/, '$1 * fa, fa)').replace('gl_FragColor =', 'float fa = uStand.x * uA < 0.999 ? smoothstep(0.0, 0.3, k * vOn) : 1.0; gl_FragColor =');
-    root.add(late(e, 51)); return e; })();
+    root.add(after(e, 51)); return e; })();
   // ---------------------------------------------------------------------------------------------- the harness: a heddle a thread, in 19 small frames
   const NG = G.map(g => g.slice(8, 11)), steel = FX.lin('#a9a294').map(c => q8(Math.sqrt(c))), lean = y => .85 * (Math.sqrt(1.45 * 1.45 - y * y));   // (lean: the harness bends; a wire's two ends stand as far in as its frame does there)
   const wires = FX.links(set, N, { minPx: .5, light: .30, order: 58, uniforms: U, head: HEAD, move: 'light *= uStand.x * lamp(A.x); if (uAR > 0.5) col *= 0.10;' });

@@ -35,7 +35,7 @@ const SHELF = (() => {
     const P = new Uint16Array(3 * (na + nb)); [[a, 0, A], [b, na, B]].forEach(([e, o, X]) => { const p = e.attributes.position.array; for (let i = 0; i < p.length; i++) { const k = i % 3; P[3 * o + i] = Math.round((X[0][k] + p[i] / 65535 * X[1][k] - lo[k]) / size[k] * 65535); } }); g.setAttribute('position', new THREE.BufferAttribute(P, 3, true));
     const I = new Uint16Array(a.index.count + b.index.count); I.set(a.index.array); for (let i = 0; i < b.index.count; i++) I[a.index.count + i] = b.index.array[i] + na; g.setIndex(new THREE.BufferAttribute(I, 1)); g.name = a.name;
     const n = a.userData.tris, U = a.userData; g.userData = { box: [lo, size], thickMax: U.thickMax, tris: n + b.userData.tris, spans: U.spans.concat(b.userData.spans.map(([f, s, c]) => [f, s + n, c])) }; g.boundingSphere = a.boundingSphere; return g; };
-  const prep = ms => { if (out) return true; job = job || make(); const end = performance.now() + Math.min(12, Math.max(4, ms || 8)); while (performance.now() < end) if (job.next().done) return true; return false; };
+  const made = MODELS.away('tower/shelf', function* () { yield* make(); return out; }), prep = ms => { if (out) return true; job = job || made(); const end = performance.now() + Math.min(12, Math.max(4, ms || 8)); while (performance.now() < end) { const r = job.next(); if (r.done) { out = r.value; return true; } } return false; };
   return { prep, geo(k) { while (!out) prep(12); return out[k]; } };
 })();
 SETS.tower = function (K) {

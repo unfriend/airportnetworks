@@ -142,7 +142,7 @@ const PLANET = (() => {
     }
     return h;
   }
-  const send = n => () => { const r = gpu(), t = n ? L.tex[n] : L.vol; if (r && t) r.initTexture(t); return true; };      // (to the graphics card now, not in the frame that first shows them)
+  const send = n => () => { const r = gpu(), t = n ? L.tex[n] : L.vol; return !r || !t || MODELS.send(t, r); };      // (to the graphics card now, not in the frame that first shows them)
   // the lean quality's noise: a read of the volume costs a Quest 3 as much as a dozen of the maps (0.9 ms for the clouds' one, over half the eye),
   // so it is written once into the fourth channel of each map, which nothing uses, and comes with the reads there are. dat: the land's, col: the
   // same turned (the two tilt the ground's light), sky: the clouds', which lie in their own turned frame and travel with them
@@ -158,16 +158,43 @@ const PLANET = (() => {
 void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i} ? ${d} : `).join('')}${DIRS[5]}, d = normalize(c); gl_FragColor = vec4(textureLod(tC, c, 0.0).rgb, ${NOISE[n]}); }` });
       const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); rt.texture.name = 'planet ' + n; bk = { rt, sc, q, m, f: 0, cam: new THREE.Camera() };
     }
+    if (!bk.f && !MODELS.ask(bk.q, bk.m)) return false;
     const { rt, sc, q, m, cam } = bk, xr = r.xr.enabled, was = r.getRenderTarget(), wf = r.getActiveCubeFace(), wm = r.getActiveMipmapLevel();
     rt.texture.generateMipmaps = bk.f === 5; m.uniforms.uF.value = bk.f; r.xr.enabled = false; r.setRenderTarget(rt, bk.f); r.render(sc, cam); r.setRenderTarget(was, wf, wm); r.xr.enabled = xr;
     if (++bk.f < 6) return false;
     q.geometry.dispose(); m.dispose(); t.dispose(); for (const b of [].concat(t.image)) if (b && b.close) b.close(); L.tex[n] = rt.texture; L.rts.push(rt); bk = null; return true;
   };
+  // the noise, the ground's mesh and its squares: numbers alone, so in the app a twin works them out (MODELS.away, sets/models.js; it has no graphics card)
+  function* land() { let b = null; take('ground.bin', r => r.arrayBuffer().then(unzip).then(x => { b = x; }), true); while (!volStep(4)) yield; while (!here()) yield 'wait'; L.ground = b; mesh(); yield; while (!grid(4)) yield; return { vol: L.vol, mesh: L.mesh, grid: L.grid }; }
+  let lander = null; const landed = ms => {
+    if (MODELS.due('web')) return false; lander = lander || MODELS.away('planet/land', land)(); const end = performance.now() + ms;
+    do { const r = lander.next(); if (r.done) { Object.assign(L, r.value); lander = null; return true; } if (r.value === 'wait') return false; } while (performance.now() < end); return false;
+  };
+  // the air's and the clouds' balls: three.js's IcosahedronGeometry(1, detail), number for number (src/test-opening.mjs), a strip of a face at a time and without what
+  // the planet's programs do not read (its places on a picture): three.js takes 70 ms over the two in one go
+  function* ball(d) {
+    const t = (1 + Math.sqrt(5)) / 2, V = [-1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, 0, 0, -1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, t, 0, -1, t, 0, 1, -t, 0, -1, -t, 0, 1], X = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+    const c = d + 1, P = new Float32Array(9 * 20 * c * c); let n = 0;
+    for (let f = 0; f < 60; f += 3) {
+      const [A, B, C3] = [0, 1, 2].map(k => V.slice(3 * X[f + k], 3 * X[f + k] + 3)), rows = [], mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], put = v => { const l = 1 / Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); P[n++] = v[0] * l; P[n++] = v[1] * l; P[n++] = v[2] * l; };
+      for (let i = 0; i <= c; i++) { const a = mix(A, C3, i / c), b = mix(B, C3, i / c), m = c - i, r = rows[i] = []; for (let j = 0; j <= m; j++) r[j] = j === 0 && i === c ? a : mix(a, b, j / m); }
+      yield;
+      for (let i = 0; i < c; i++) for (let j = 0; j < 2 * (c - i) - 1; j++) { const k = Math.floor(j / 2); if (j % 2 === 0) { put(rows[i][k + 1]); put(rows[i + 1][k]); put(rows[i][k]); } else { put(rows[i][k + 1]); put(rows[i + 1][k + 1]); put(rows[i + 1][k]); } }
+      yield;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); return g;
+  }
+  const sphere = (d, r) => { const it = ball(d); let g; while (!(g = it.next()).done); const P = g.value.attributes.position.array; for (let i = 0; i < P.length; i++) P[i] *= r; return g.value; };   // (a small one, in one go)
+  let baller = null; const balls = ms => {
+    const end = performance.now() + ms; baller = baller || (function* () { L.air = yield* ball(L.page ? 20 : 12); L.clouds = yield* ball(L.page ? 40 : 20); })();
+    do if (baller.next().done) { baller = null; return true; } while (performance.now() < end); return false;
+  };
   const JOBS = [
-    () => { quality(); cube('col', L.F, true); cube('dat', L.F, true); cube('sky', L.F); if (L.page) cube('flow', 256); take('ground.bin', r => r.arrayBuffer().then(unzip).then(b => { L.ground = b; }), true); return true; },
-    volStep, here, mesh, grid, send('col'), send('dat'), send('sky'), send('flow'), send(''), bake('dat'), bake('col'), bake('sky'),
+    () => { quality(); cube('col', L.F, true); cube('dat', L.F, true); cube('sky', L.F); if (L.page) cube('flow', 256); return true; },
+    here, send('col'), send('dat'), send('sky'), send('flow'), balls, landed, send(''), bake('dat'), bake('col'), bake('sky'),
   ];
   function prep(ms) {
+    if (MODELS.twin) return L.done || (L.done = landed(ms || 10));
     if (L.job < JOBS.length && JOBS[L.job](Math.min(ms || 10, 12))) L.job++;
     return L.job >= JOBS.length;
   }
@@ -728,8 +755,8 @@ void main() {
     }
     const add = (n, g, m, order) => { const e = new THREE.Mesh(g, m); e.name = 'planet ' + n; e.renderOrder = order; e.frustumCulled = false; group.add(e); return e; };
     const ground = add('ground', L.mesh, mat('ground', L.page ? groundPage() : groundLean()), 0);
-    add('air', new THREE.IcosahedronGeometry(1, L.page ? 20 : 12), mat('air', airRing(), true), 5);
-    const clouds = add('clouds', new THREE.IcosahedronGeometry(1, L.page ? 40 : 20), mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
+    add('air', L.air, mat('air', airRing(), true), 5);
+    const clouds = add('clouds', L.clouds, mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
     ground.geometry.addEventListener('dispose', dispose);      // (the story gone: the shared dispose frees what hangs in the scene, and the maps go with it)
     // places. The group's parent frame: x east of the meridian that faces you, y north, z towards you
     const dir = (la, lo, q = [0, 0, 0]) => { const c = Math.cos(la * D2), a = (lo - fo) * D2; q[0] = c * Math.sin(a); q[1] = Math.sin(la * D2); q[2] = c * Math.cos(a); return q; };
@@ -755,6 +782,6 @@ float planetClear(vec3 n) {
   return 1.0 - 0.75 * smoothstep(0.1, 0.8, clamp(pow(textureLod(tPlanetSky, n, 1.0).b, uPlanetThin.x) * uPlanetThin.y, 0.0, 1.0));
 }
 `;
-  return { prep, make, dispose, L };
+  return { prep, begin: () => { if (!L.job) prep(1); }, ball, sphere, make, dispose, L };
 })();
 if (typeof module !== 'undefined') module.exports = { PLANET };

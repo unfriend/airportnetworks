@@ -35,10 +35,12 @@ z-fighting, popping, crawling edges; labels that hide what they name; anything f
 src/SPEC.md            this
 src/timeline.json      chapters, start values, every timed change (tools/packages/AUTHORING.md, section 4)
 src/text.json          every word (section 15 there)
-src/engine/e1..e7      //#extend files over the engine's defaults
+src/engine/e1..e7      //#extend files over the engine's defaults (e1 and e7 with parts of the story's own: the opening, section 7)
 src/sets/data.js       FUTURE_DATA: the numbers the story quotes (facts)
 src/sets/look.js       FX: light, materials, threads, beads, glows, the backdrop (section 4)
-src/sets/models.js     MODELS: the loader of data/*.bin
+src/sets/models.js     MODELS: the loader of data/*.bin, and the Workers of the opening (section 7)
+src/slices.mjs         what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
+src/test-opening.mjs   the opening in a pretend headset on a slowed processor (section 7)
 src/sets/lens.js       LENS: the page's camera effects (bloom, depth of field, grade); never in a headset
 src/sets/<set>.js      one set each (crowd.js defines crowd and team)
 src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
@@ -183,7 +185,48 @@ see-through layer over the subject, 20 texture megabytes a set. From `docs/heads
 layer, 1.5 ms for 100,000 triangles, about 6 ms free. During a join the two sets together stay under 200,000 triangles.
 `update` under 0.4 ms, nothing allocated.
 
-A set's data: at most 1.6 MB zipped (`web` with the planet 4.2, `body` 2.2), 20 MB for the package. A set's build: no step over 30 ms on a laptop.
+A set's data: at most 1.6 MB zipped (`web` with the planet 4.2, `body` 2.2), 20 MB for the package. A set's build: no piece over 1.3 ms on
+the cloud machine between two cuts (a Quest 3 takes about three times as long; "The opening", below).
+
+### The opening (23 December 2026)
+
+In a headset you move your head while the loading card stands there: 12 to 43 frames a second for ten seconds, 159 turns of the load over 8 ms, the longest 86
+(q3u, AR, 120 Hz). Now a turn of the load is 3.5 to 4.5 ms (`PACE.ms`) after each frame of the session, and nothing else of the story runs then. A page without
+a session keeps no frames and works 40 ms at a time, as every story does. The code: `engine/e7_app.js` (its functions), `engine/e2_scene.js` (their state).
+
+- **Twins.** What a set's `prep` works out (most of the load's work; on the headset set 4, `dna`, alone 1.9 s: five generators of its own and the atoms' picture and geometries
+  of `atp`) is worked out in up to three Workers. A twin runs this very program up to `const SETS_END` (`engine/e1_head.js`), with three.js; `TWIN_JOBS` says which
+  sets, the most wanted first. In a set only the generator is wrapped: `MODELS.away('dna/hall', make)` is `make` itself but for the page of a
+  session, where it waits for the twin's result. A result is plain numbers, lists, typed arrays, three.js's geometries, textures, vectors and boxes; **a function or a
+  picture from a file cannot be sent**: then the page makes the thing itself, slowly, and `MODELS.refused` says why. Where there is no Worker, or a twin fails, the
+  page does all of it, a turn at a time. On a page without a session there are no twins: they save its thread 1.5 s, cost the processor 2, and it was open no sooner.
+- **Files** are fetched, inflated, read and their pictures decoded in one Worker (`MODELS.open`).
+- **Slices.** The build turns each `SETS.<name> = function (K) { ... }` into a generator that stops, once its turn is over, between two statements of its own, between two of
+  a `const`'s names, at the head of a loop's round, in an own `forEach`, in `FX.floor` and `FX.threads`, and between the two things a `new THREE.Mesh(..)` takes. The
+  sources stay as they are, and the tools build a set in one go. What a function called there does is one piece: over 1.3 ms here it wants
+  to be a loop of the set's own, or go into the `prep`.
+- **To the card.** As a set is made, its numbers and pictures go to the card, at most a megabyte and a quarter of the turn at a time, a picture in strips
+  of 250 KB (`sendTurn`, `sendPicture`). Programs are asked for one a turn and never waited for; at the end each has its numbers' places and is drawn once,
+  unseen, in a turn of its own (`sendFirst`; not on a page). After that the whole story, gone through every 6 s, links no program and sends no set's numbers but
+  0.5 MB at 151 s; before, up to 6 MB went in the frame in which a set first showed.
+- `MODELS.send(texture, renderer)` and `MODELS.ask(object, material)` do the same for a `prep` that draws (the planet's).
+- `FX.links(set, n, { own: { iA, iB, iCol, iAux } })` takes arrays that are there already instead of copying them; `FX.threads(set, n)` leaves n pieces to the set.
+
+`node packages/future/src/test-opening.mjs` opens the story in a pretend headset in a browser slowed six times and fails when a turn grows long. It counts a turn's
+processor time (about three times the headset's), which changes little with the machine's load. `--parts` says what the longest did, `--main <file>` tries another build:
+
+| ms of the slowed processor | before | after (5 runs) |
+| --- | ---: | ---: |
+| all turns together | 15,283 | 5,856 to 7,480 |
+| the longest | 255 | 52 to 101 |
+| turns over 15 | 430 | 31 to 50 |
+| turns over 30 | 141 | 7 to 11 |
+| the page's thread on a page, not slowed, s | 3.1 to 3.8 | 3.1 to 3.6 |
+
+What is left over 15 are things of the engine that cannot be cut, once each: `buildScene`, `buildStory`, `buildSetLabels`, `buildExplore`, `xrSetup`, `initEnd`, the two panels'
+paint; the start of the program itself; and in the sets the ground's normals in `city` (4.3 ms here, unslowed).
+A first opening ever, when the browser has kept none of the programs, may still halt where the driver links them (`docs/headset-runs.md`, part 138). The headset
+itself has not been asked since.
 
 ### Measured on the Quest 3 (23 December 2026, `src/gate.mjs`, 90 Hz: 11.1 ms a frame, 3.5 of them gone before anything is drawn, at most 9.4 in all)
 

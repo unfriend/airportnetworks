@@ -55,7 +55,7 @@ const CELLS = (() => {
     }
     out = { N, NL, pos, col, aux, to, so, A, B, tint, more, reach, body, share };
   }
-  const prep = ms => { if (out) return true; job = job || make(); const end = performance.now() + Math.max(4, ms || 8); while (performance.now() < end) if (job.next().done) return true; return false; };
+  const made = MODELS.away('tissue/cells', function* () { yield* make(); return out; }), prep = ms => { if (out) return true; job = job || made(); const end = performance.now() + Math.max(4, ms || 8); while (performance.now() < end) { const r = job.next(); if (r.done) { out = r.value; return true; } } return false; };
   return { prep, get() { while (!out) prep(50); return out; } };
 })();
 SETS.tissue = function (K) {

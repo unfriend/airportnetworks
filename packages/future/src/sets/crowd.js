@@ -62,7 +62,7 @@ const FOLK = (() => {
     return G;
   }
   function ready(k, ms = 8) {
-    if (done[k]) return true; const j = jobs[k] || (jobs[k] = join(k[0], k.length > 1)), t = performance.now();
+    if (done[k]) return true; const j = jobs[k] || (jobs[k] = MODELS.away('crowd/' + k, () => join(k[0], k.length > 1))()), t = performance.now();
     do { const r = j.next(); if (r.done) { done[k] = r.value; delete jobs[k]; return true; } } while (performance.now() - t < ms);
     return false;
   }

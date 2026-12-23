@@ -6,17 +6,10 @@
 // the first time it is asked, so whatever a set needs of it waits for that file (the reader below sees to it).
 const FUTURE_DATA = (() => {
   const P = typeof PPI_DATA !== 'undefined' ? PPI_DATA : require('../../../ppicell/src/sets/data.js');
-  const bytes = s => (typeof atob === 'function' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)) : new Uint8Array(Buffer.from(s, 'base64')));
   // the network: sym (gene symbols), la and lb (each link's two ends), deg, adj and adjS (its partners, a list a protein; a
-  // protein that binds its own kind is in the links, not among its own partners)
-  const sym = P.sym.split('|'), N = sym.length, b = bytes(P.links), E = b.length / 5;
-  const la = new Uint16Array(E), lb = new Uint16Array(E), deg = new Uint16Array(N);
-  for (let i = 0; i < E; i++) { la[i] = b[5 * i] | b[5 * i + 1] << 8; lb[i] = b[5 * i + 2] | b[5 * i + 3] << 8; if (la[i] !== lb[i]) { deg[la[i]]++; deg[lb[i]]++; } }
-  const adjS = new Uint32Array(N + 1);
-  for (let i = 0; i < N; i++) adjS[i + 1] = adjS[i] + deg[i];
-  const adj = new Uint16Array(adjS[N]), at = adjS.slice(0, N);
-  for (let i = 0; i < E; i++) if (la[i] !== lb[i]) { adj[at[la[i]]++] = lb[i]; adj[at[lb[i]]++] = la[i]; }
-  const ix = new Map(sym.map((s, i) => [s, i]));
+  // protein that binds its own kind is in the links, not among its own partners). Written in `fill`, a slice at a time
+  const sym = P.sym.split('|'), N = sym.length, L64 = P.links, E = (L64.length / 4 * 3 - (L64.endsWith('==') ? 2 : L64.endsWith('=') ? 1 : 0)) / 5;
+  const la = new Uint16Array(E), lb = new Uint16Array(E), deg = new Uint16Array(N), adjS = new Uint32Array(N + 1), ix = new Map(); let adj = null;
   // the curated proteins: 'SYM|name (empty = symbol)|role|module|essential', those of them the network holds
   const CORE = 'PSMA1|Proteasome alpha 1|proteasome core|5|1;PSMA2|Proteasome alpha 2|proteasome core|5|1;PSMA3|Proteasome alp' +
     'ha 3|proteasome core|5|1;PSMA4|Proteasome alpha 4|proteasome core|5|1;PSMA5|Proteasome alpha 5|proteasome core' +
@@ -120,22 +113,35 @@ const FUTURE_DATA = (() => {
     's cells to death|7|0;XIAP||blocks caspases|8|0;DIABLO|SMAC|releases the caspase brake|8|0;MAPT|Tau|stabilises ' +
     'microtubules in neurons|4|0;CDK5|CDK5 kinase|neuronal kinase|4|0;CDK5R1|p35|activates CDK5|4|0;APBB1|Fe65|bind' +
     's the tail of APP|4|0';
-  const core = CORE.split(';').map(s => { const f = s.split('|'); return { sym: f[0], i: ix.has(f[0]) ? ix.get(f[0]) : -1, name: f[1] || f[0], role: f[2], mod: +f[3], ess: f[4] === '1' }; }).filter(c => c.i >= 0);
-  const info = new Map(core.map(c => [c.i, c]));
+  const core = [], readCore = () => CORE.split(';').map(s => { const f = s.split('|'); return { sym: f[0], i: ix.has(f[0]) ? ix.get(f[0]) : -1, name: f[1] || f[0], role: f[2], mod: +f[3], ess: f[4] === '1' }; }).filter(c => c.i >= 0);
+  const info = new Map();
   // the ten named groups: name, colour, the genes (by their symbols; the same list as models/layout.mjs's)
-  const modOf = new Int8Array(N).fill(-1), mods = [['The spliceosome', '#ffbe52', /^(SF3A[123]|SF3B[1-6]|SNRP(A|A1|B|B2|C|D1|D2|D3|E|F|G|70|N)|PRPF\w+|SNRNP\d+|LSM[2-8]|EFTUD2|U2AF[12]|PUF60|RBM8A|SRSF\d+)$/],
+  const modOf = new Int8Array(N).fill(-1), MODS = [['The spliceosome', '#ffbe52', /^(SF3A[123]|SF3B[1-6]|SNRP(A|A1|B|B2|C|D1|D2|D3|E|F|G|70|N)|PRPF\w+|SNRNP\d+|LSM[2-8]|EFTUD2|U2AF[12]|PUF60|RBM8A|SRSF\d+)$/],
     ['The ribosome', '#2fc7b0', /^RP[LS](\d|P|A$)/], ['The proteasome', '#ff6a4c', /^PSM[ABCDE]\d+$/],
     ['The respiratory chain', '#ff9440', /^(NDUF[ABSCV]\w+|ND[1-6]L?|UQCR\w+|CYC1|CYTB|COX\d\w*|MT-)/], ['The mitochondrial ribosome', '#8fe0b4', /^MRP[LS]\d/],
     ['Growth-factor signalling', '#ffe3a4', /^(EGFR|ERBB[234]|GRB2|SOS[12]|SHC1|SRC|CBL|PTPN11|GAB[12]|PIK3R\d|PIK3C[ABDG]|KRAS|HRAS|NRAS|RAF1|BRAF|PLCG[12]|FYN|FGFR\d|PDGFR[AB]|INSR|IGF1R)$/],
     ['DNA repair', '#f2608a', /^(BRCA[12]|RAD5\d\w*|ATM|ATR|XRCC\d|MSH\d|MLH[13]|FANC\w+|PARP1|TP53BP1|MRE11|NBN|CHEK[12]|LIG4|PRKDC)$/],
     ['Chromatin remodelling', '#4aa6cf', /^(SMARC\w+|ARID\d\w|PBRM1|DPF\d|HDAC[1238]|SIN3A|CHD[34]|MTA\d|RBBP[47])$/],
     ['Mediator', '#e6cf62', /^MED\d/], ['Immune signalling', '#86d3dc', /^(NFKB\w+|REL[AB]?|IKBK\w|TRAF\d|TLR\d+|MYD88|IRAK\d|TNFRSF\w+|CHUK|TAB\d|MAP3K7|RIPK\d|BIRC3|TNFAIP3)$/]]
-    .map(([name, col, re], m) => { const list = []; for (let i = 0; i < N; i++) if (re.test(sym[i])) { list.push(i); modOf[i] = m; } return { name, col, list }; });
-  for (const c of core) c.mod = modOf[c.i];
+  , mods = MODS.map(([name, col]) => ({ name, col, list: [] }));
   // the thirteen proteins of the complex chapter: ATP synthase's subunits (c's three genes count as in the tour) and its two helpers
   const atpNames = [['ATP5F1A', 'α'], ['ATP5F1B', 'β'], ['ATPAF1', 'helper'], ['ATPAF2', 'helper'], ['ATP5F1C', 'γ'], ['ATP5F1D', 'δ'], ['ATP5F1E', 'ε'],
     ['ATP5PB', 'b'], ['ATP5PO', 'OSCP'], ['MT-ATP6', 'a'], ['ATP5MC1', 'c'], ['ATP5MC2', 'c'], ['ATP5MC3', 'c']];
-  const atp = atpNames.map(([s, part]) => ({ sym: s, part, i: ix.has(s) ? ix.get(s) : s === 'MT-ATP6' && ix.has('ATP6') ? ix.get('ATP6') : -1 }));
+  const atp = [], readAtp = () => atpNames.map(([s, part]) => ({ sym: s, part, i: ix.has(s) ? ix.get(s) : s === 'MT-ATP6' && ix.has('ATP6') ? ix.get('ATP6') : -1 }));
+  // what takes long to read, a slice at a time (some 25 ms here, three times that on a Quest 3): the links and who binds whom, the
+  // numbers by symbol, the curated proteins, the ten groups. ready(ms): true when it is all there; the sets' files wait for it (below)
+  function* fill() {
+    const B = new Uint8Array(5 * E); for (let k = 0, o = 0; k < L64.length; k += 32768, yield) { const t = atob(L64.slice(k, k + 32768)); for (let i = 0; i < t.length; i++) B[o++] = t.charCodeAt(i); }
+    for (let i = 0; i < E; i++) { la[i] = B[5 * i] | B[5 * i + 1] << 8; lb[i] = B[5 * i + 2] | B[5 * i + 3] << 8; if (la[i] !== lb[i]) { deg[la[i]]++; deg[lb[i]]++; } if ((i & 16383) === 16383) yield; }
+    for (let i = 0; i < N; i++) adjS[i + 1] = adjS[i] + deg[i]; const at = adjS.slice(0, N); adj = net.adj = new Uint16Array(adjS[N]); yield;
+    for (let i = 0; i < E; i++) { if (la[i] !== lb[i]) { adj[at[la[i]]++] = lb[i]; adj[at[lb[i]]++] = la[i]; } if ((i & 16383) === 16383) yield; }
+    for (let i = 0; i < N; i++) { ix.set(sym[i], i); if ((i & 2047) === 2047) yield; }
+    for (let m = 0; m < MODS.length; m++) for (let i = 0; i < N; i++) { if (MODS[m][2].test(sym[i])) { mods[m].list.push(i); modOf[i] = m; } if ((i & 1023) === 1023) yield; }
+    core.push(...readCore()); for (const c of core) { c.mod = modOf[c.i]; info.set(c.i, c); } atp.push(...readAtp());
+    facts.mostLinks = deg.reduce((m, x) => Math.max(m, x), 0); facts.tp53 = deg[ix.get('TP53')];
+  }
+  let job = null, full = false;
+  const ready = ms => { if (full) return true; job = job || fill(); const end = performance.now() + ms; do { if (job.next().done) return full = true; } while (performance.now() < end); return false; };
   // immunity: nine clinical categories and nineteen molecular clusters [name, short name, genes, colour] (Guthrie et al.,
   // Science Advances 2023), and the genes from category (row) to cluster (column), counted from the paper's table S4
   const left = [['Autoinflammatory disorders', 'Autoinflammatory', 40, '#4bb8d6'], ['Combined immunodeficiencies with associated or syndromic features', 'Syndromic', 19, '#f39a3c'],
@@ -184,28 +190,32 @@ const FUTURE_DATA = (() => {
   // genes [{ i (a protein, or N and on: one the network does not hold), c cluster, l clinical group, s symbol, p }], cluster by cluster
   let known = null;
   const readBin = () => { const fs = require('fs'), path = require('path'), b = require('zlib').gunzipSync(fs.readFileSync(path.join(process.env.FUTURE_DATA || path.join(__dirname, '..', '..', 'data'), 'net.bin'))), n = b.readUInt32LE(4), head = JSON.parse(b.toString('utf8', 8, 8 + n)), T = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array }, ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); return { meta: head.meta, arr: k => { const [o, len, t] = head.arrays[k]; return new T[t](ab, Math.ceil((8 + n) / 4) * 4 + o, len); } }; };
-  const open = () => {
-    const f = typeof MODELS !== 'undefined' ? { meta: MODELS.meta('net'), arr: k => MODELS.arr('net', k) } : readBin(), M = f.meta, q = a => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] * M.q; return o; };
+  function* open() {
+    const f = typeof MODELS !== 'undefined' ? { meta: MODELS.meta('net'), arr: k => MODELS.arr('net', k) } : readBin(), M = f.meta, q = a => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] * M.q; return o; }; yield;
     const heat = Float32Array.from(f.arr('heat'), h => (h === 255 ? -1 : h / 250));
     const drawn = () => { const e = f.arr('tends'), want = new Set(), out = []; for (let i = 0; i < M.headThreads; i++) want.add(Math.min(e[2 * i], e[2 * i + 1]) * N + Math.max(e[2 * i], e[2 * i + 1])); for (let i = 0; i < E; i++) if (want.has(Math.min(la[i], lb[i]) * N + Math.max(la[i], lb[i]))) out.push(i); return Uint32Array.from(out); };
-    return { drawn, p: q(f.arr('pos')), flat: q(f.arr('flat')), modAt: M.groupAt.map(g => g.slice(0, 3)), modR: M.groupAt.map(g => g[3]), tp53: M.tp53, rare: M.rare, drug: M.drug, rareNb: net.partners(M.rare), drugNb: net.partners(M.drug), cause: M.cause, seeds: M.seeds, heat, ieiAt: M.ieiAt, iei: M.iei.map(g => ({ i: g[0], c: g[1], l: g[2], s: g[3], p: g.slice(4) })) };
-  };
-  const place = {}; for (const k of ['drawn', 'p', 'flat', 'modAt', 'modR', 'tp53', 'rare', 'drug', 'rareNb', 'drugNb', 'cause', 'seeds', 'heat', 'ieiAt', 'iei']) Object.defineProperty(place, k, { enumerable: true, get: () => (known || (known = open()))[k] });
+    yield; const p = q(f.arr('pos')); yield; const flat = q(f.arr('flat')); yield; net.partners(M.rare); yield;
+    known = { drawn, p, flat, modAt: M.groupAt.map(g => g.slice(0, 3)), modR: M.groupAt.map(g => g[3]), tp53: M.tp53, rare: M.rare, drug: M.drug, rareNb: net.partners(M.rare), drugNb: net.partners(M.drug), cause: M.cause, seeds: M.seeds, heat, ieiAt: M.ieiAt, iei: M.iei.map(g => ({ i: g[0], c: g[1], l: g[2], s: g[3], p: g.slice(4) })) };
+  }
+  let opening = null; const opened = ms => { opening = opening || open(); const end = performance.now() + ms; while (!known && performance.now() < end) opening.next(); return !!known; };
+  const placed = () => { if (!known) for (const it = open(); !it.next().done;); return known; };
+  const place = {}; for (const k of ['drawn', 'p', 'flat', 'modAt', 'modR', 'tp53', 'rare', 'drug', 'rareNb', 'drugNb', 'cause', 'seeds', 'heat', 'ieiAt', 'iei']) Object.defineProperty(place, k, { enumerable: true, get: () => placed()[k] });
   // (a set that reads `place` waits only for its own file: the reader is told to have the map's as well. Once, when the program has been read)
-  if (typeof fetch === 'function' && typeof document !== 'undefined') Promise.resolve().then(() => { if (typeof MODELS === 'undefined') return; const prep = MODELS.prep; MODELS.prep = (names, ms) => { const a = prep('net', ms), b = prep(names, ms); return a && b; }; });
+  if (typeof fetch === 'function' && typeof document !== 'undefined') Promise.resolve().then(() => { if (typeof MODELS === 'undefined') return; const prep = MODELS.prep; MODELS.prep = (names, ms) => { const a = prep('net', ms), b = prep(names, ms); return ready(Math.min(4, ms || 4)) && a && b && opened(Math.min(4, ms || 4)); }; });
   // the numbers the story quotes: counted above, or as published (the source beside each)
   const facts = {
     proteins: N, links: E, linksDrawn: 16807, groups: mods.length,   // (drawn: the threads a headset has, models/net.mjs checks it)
-    mostLinks: deg.reduce((m, x) => Math.max(m, x), 0), tp53: deg[ix.get('TP53')],
+    mostLinks: 0, tp53: 0,                              // (counted in fill)
     chromosomes: 23, letters: 3, genes: 20000,          // one copy of the genome, in thousand million letters: International Human Genome Sequencing Consortium 2004
     genomeYear: 2001, foldYear: 2021, folds: 25,        // the first draft of the genome; AlphaFold's human proteins; the shapes shown
-    atpParts: atp.length, protons: 8, atpTurn: 3,       // the human c ring has eight c subunits; three catalytic sites a turn
+    atpParts: atpNames.length, protons: 8, atpTurn: 3,       // the human c ring has eight c subunits; three catalytic sites a turn
     rareDiseases: 6000, patients: 300, oneIn: 27,       // Nguengang Wakap et al. 2020, patients in millions; one in 27 of 8.1 thousand million people
     iei: 430, ieiFrom: 1000, ieiTo: 5000, ieiNon: 95,   // Bousfiha et al. 2018 and the tour's slide: one in 1,000 to 5,000 people; percent with non-specific treatment
     categories: left.length, clusters: right.length, ieiGenes: loom.total, ieiInMap: 161,   // Guthrie et al. 2023; those the network of 2015 holds (test-data.mjs counts them)
     rareCases: 139,                                     // Buphamalai et al. 2021
     researchers: 40, team: 42, researchGroups: 4,       // the institute: "more than 40"; the figures the last chapter draws
   };
-  return { net, core, mods, atp, loom, join, place, facts };
+  if (typeof module !== 'undefined') ready(1e9);   // (the models' and the tests' own programs read it at once)
+  return { net, core, mods, atp, loom, join, place, facts, ready };
 })();
 if (typeof module !== 'undefined') module.exports = FUTURE_DATA;

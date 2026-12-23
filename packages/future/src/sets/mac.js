@@ -108,7 +108,7 @@ SETS.mac = function (K) {
   { const q = threads.at; W.links.forEach(([a, b, c, d], i) => { for (let k = 0; k < SEG; k++) { const j = 4 * (i * SEG + k), s = (i * .618034) % 1; q.iA[j] = a; q.iA[j + 1] = d; q.iB[j] = b; q.iB[j + 1] = 2 * s - 1; q.iCol.set([...HUE[c], 235], j); q.iAux.set([Math.round(255 * k / SEG), Math.round(255 * (k + 1) / SEG), Math.round(255 * s), 0], j); } }); threads.sent(); } root.add(threads);
   const beads = FX.beads(set, NN, { rough: .35, glow: 1.6, minPx: .8 }), halo = FX.glow(set, NN + 1, { light: 1, fall: 9 });   // (the first soft light is the screen's, the others the nodes')
   root.add(beads, halo);
-  const WEB = [255, 214, 150], own = W.names.map((_, i) => { const n = new Array(10).fill(0); W.links.forEach(([a, b, g]) => { if (a === i || b === i) n[g]++; }); return HUE[n.indexOf(Math.max(...n))]; }); for (let i = 0; i < NN; i++) halo.at.iCol.set([...own[i], 0], 4 * i + 4); halo.at.iPos.set([0, 0, 0, 0]); halo.at.iCol.set([150, 190, 235, 0]);
+  const WEB = [255, 214, 150], own = (() => { const n = W.names.map(() => new Array(10).fill(0)); W.links.forEach(([a, b, g]) => { n[a][g]++; if (b !== a) n[b][g]++; }); return n.map(k => HUE[k.indexOf(Math.max(...k))]); })(); for (let i = 0; i < NN; i++) halo.at.iCol.set([...own[i], 0], 4 * i + 4); halo.at.iPos.set([0, 0, 0, 0]); halo.at.iCol.set([150, 190, 235, 0]);
   const _v = [0, 0, 0], turn = (p, v) => { const a = Q0[4 * p], b = Q0[4 * p + 1], c = Q0[4 * p + 2], d = Q0[4 * p + 3], x = v[0], y = v[1], z = v[2], u = 2 * (b * z - c * y), r = 2 * (c * x - a * z), s = 2 * (a * y - b * x); _v[0] = x + d * u + b * s - c * r; _v[1] = y + d * r + c * u - a * s; _v[2] = z + d * s + a * r - b * u; };
   function wire(wi, net, t) {
     const rest = step(.08, .47, net), ball = step(.6, 1, net), front = wi * (FAR + 1.02);
@@ -154,10 +154,12 @@ SETS.mac = function (K) {
 // what is put together from the file before the set is built: all the pieces in one list of points, the glass by itself, the screen's dots a byte each
 (() => {
   let made = null, job = null;
+  const AT = [['position', 'vp', 3, Uint16Array], ['aN', 'vn', 2, Int16Array], ['aCol', 'vc', 4, Uint8Array], ['aBake', 'vb', 4, Uint8Array], ['aUv', 'vu', 2, Uint16Array], ['aKind', 'vk', 4, Uint8Array]];
+  const parts = () => { const I = MODELS.meta('mac'), PC = MODELS.arr('mac', 'pc'), PN = I.pn, id = n => I.names.indexOf(n), skin = new Set(I.skin); return { N: PC.length / PN, front: id('bezel'), GL: id('glass'), AT, shown: i => +skin.has(I.names[i]), tab: i => I.table[PC[PN * i + 31]] }; };
   function* go() {
-    const A = n => MODELS.arr('mac', n), I = MODELS.meta('mac'), PC = A('pc'), PN = I.pn, N = PC.length / PN, id = n => I.names.indexOf(n), GL = id('glass'), front = id('bezel'), skin = new Set(I.skin), shown = i => +skin.has(I.names[i]), tab = i => I.table[PC[PN * i + 31]];
+    const A = n => MODELS.arr('mac', n), I = MODELS.meta('mac'), { N, GL, front, shown, tab } = parts();
     const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => shown(b) - shown(a) || (b === front) - (a === front) || a - b).filter(i => i !== GL), FROM = A('ix');
-    const AT = [['position', 'vp', 3, Uint16Array], ['aN', 'vn', 2, Int16Array], ['aCol', 'vc', 4, Uint8Array], ['aBake', 'vb', 4, Uint8Array], ['aUv', 'vu', 2, Uint16Array], ['aKind', 'vk', 4, Uint8Array]], SRC = AT.map(([, k]) => A(k));
+    const SRC = AT.map(([, k]) => A(k));
     function* merge(list) {
       let nv = 0, ni = 0, v = 0, q = 0, n = 0; for (const i of list) { nv += tab(i)[1]; ni += tab(i)[3]; } const own = new Uint16Array(2 * nv), ix = new Uint32Array(ni), to = AT.map(([, , w, C]) => new C(nv * w)), end = []; yield;
       for (const i of list) { const t = tab(i); for (let j = 0; j < AT.length; j++) { const w = AT[j][2]; to[j].set(SRC[j].subarray(t[0] * w, (t[0] + t[1]) * w), v * w); } for (let k = 0; k < t[1]; k++) own[2 * (v + k)] = i; for (let k = 0; k < t[3]; k++) ix[q + k] = FROM[t[2] + k] + v; v += t[1]; q += t[3]; end.push(q); if ((n += t[3]) > 3e4) { n = 0; yield; } }
@@ -165,9 +167,9 @@ SETS.mac = function (K) {
     }
     const all = yield* merge(order), glass = yield* merge([GL]), [w, h, f] = I.screen, bits = A('screens'), one = w * h, dots = new Uint8Array(one * (f + 2)); yield; dots.set(A('tone'), one * (f + 1));
     for (let k = 0; k <= f; k++) { for (let i = k * one, e = i + one; i < e; i++) dots[i] = bits[i >> 3] >> (7 - (i & 7)) & 1 ? 255 : 0; yield; }
-    return { GL, shown, order, tab, AT, all, glass, dots };
+    return { order, all, glass, dots };
   }
-  const step = ms => { const end = performance.now() + ms; job = job || go(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
-  SETS.mac.make = () => { step(1e9); return made; };
+  const step = ms => { const end = performance.now() + ms; job = job || MODELS.away('mac/all', go)(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
+  SETS.mac.make = () => { step(1e9); return Object.assign(made, parts()); };
   SETS.mac.prep = ms => MODELS.prep('mac', ms) && step(Math.max(4, ms || 8));
 })();

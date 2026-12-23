@@ -337,9 +337,9 @@ void main() {
 
   // =============================================================== many small things ==
   const quad = (() => { const a = [], ix = [0, 1, 2, 2, 1, 3]; for (const y of [-1, 1]) for (const x of [-1, 1]) a.push(x, y, 0); return { a, ix }; })();
-  function instanced(n, corners, index, attrs) {
+  function instanced(n, corners, index, attrs, own = {}) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)); g.setIndex(index); g.instanceCount = n;
-    for (const [k, w, byte] of attrs) { const a = new THREE.InstancedBufferAttribute(byte ? new Uint8Array(n * w) : new Float32Array(n * w), w, !!byte); g.setAttribute(k, a); }
+    for (const [k, w, byte] of attrs) { const a = new THREE.InstancedBufferAttribute(own[k] || (byte ? new Uint8Array(n * w) : new Float32Array(n * w)), w, !!byte); g.setAttribute(k, a); }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     return g;
   }
@@ -490,10 +490,11 @@ void main() {
     const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => u.uFin.value < .5, set() {} }); e.add(w);
     return e;
   }
-  const links = (set, n, o = {}) => { const e = line(set, instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1]]), o, {}); const x = e.at.iAux; for (let i = 0; i < n; i++) x[4 * i + 1] = 255; return e; };
-  // curves: [{ pts: [[x, y, z], ...], w (half width) or [w0, w1], col: '#hex' or [r, g, b] linear, light: 0 to 1, seed }]: bent threads
+  // (o.own: { iA, iB, iCol, iAux }, the numbers themselves where a set has made them already: taken as they are, not copied)
+  const links = (set, n, o = {}) => { const e = line(set, instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1]], o.own), o, {}); const x = e.at.iAux; if (!o.own || !o.own.iAux) for (let i = 0; i < n; i++) x[4 * i + 1] = 255; return e; };
+  // curves: [{ pts: [[x, y, z], ...], w (half width) or [w0, w1], col: '#hex' or [r, g, b] linear, light: 0 to 1, seed }]: bent threads. A number: so many pieces, for a set to write itself
   function threads(set, curves, o = {}) {
-    let n = 0; for (const c of curves) n += c.pts.length - 1;
+    let n = 0; if (typeof curves === 'number') { n = curves; curves = []; } for (const c of curves) n += c.pts.length - 1;
     const g = instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1], ['iTa', 3], ['iTb', 3]]), A = g.attributes, q = v => Math.max(0, Math.min(255, Math.round(255 * v)));
     let i = 0; const r = (() => { let s = 7; return () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffff) / 65536; }; })();
     for (const c of curves) {

@@ -342,8 +342,8 @@ vec3 sway(vec3 p) { return vec3(sin(p.y * 1.9 + p.z * 1.1 + uT8 * 2.2), sin(p.z 
     for (const k of ['position', 'aN', 'aCol', 'aBake']) g.setAttribute(k, A[k]); g.setAttribute('aPart', new THREE.BufferAttribute(part, 4, false)); g.setAttribute('aT', new THREE.BufferAttribute(tx, 4, true)); g.setAttribute('aTo', new THREE.BufferAttribute(arr('gateTo'), 4, true)); g.setAttribute('aWas', new THREE.BufferAttribute(arr('gateN'), 2, true)); g.setIndex(g0.index); g.userData = { box: b }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); return g;
   }
   const all = function* () { const M = MODELS.meta('atp'), o = { parts: parts(M) }; yield 0; o.still = yield* joined(SETS.atp.order(o.parts, 'still'), false); o.gate = yield* joined(SETS.atp.order(o.parts, 'gate'), false); o.rotor = yield* joined(SETS.atp.order(o.parts, 'rotor'), true); o.cut = yield* opened(); const P = arr('beadP'); o.beads = { P, B: arr('beadB'), n: P.length / 3 }; return o; };
-  const runner = make => { let job = null, out = null; return ms => { if (out) return out; job = job || make(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = job.next(); if (r.done) { out = r.value; job = null; return out; } } return null; }; };
-  const atoms = runner(atomsOf), meshes = runner(all), whole = f => { let r; while (!(r = f(50))); return r; };
+  const runner = (name, own) => { const make = MODELS.away('atp/' + name, own); let job = null, out = null; return ms => { if (out) return out; job = job || make(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = job.next(); if (r.done) { out = r.value; job = null; return out; } } return null; }; };
+  const atoms = runner('atoms', atomsOf), meshes = runner('meshes', all), whole = f => { let r; while (!(r = f(50))); return r; };
   SETS.atp.atoms = () => whole(atoms); SETS.atp.made = () => whole(meshes);
   SETS.atp.prep = ms => { const t = Math.max(4, ms || 8); return MODELS.prep('atp', ms) && !!atoms(t) && !!meshes(t); };
 }

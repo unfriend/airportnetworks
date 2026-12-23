@@ -25,7 +25,7 @@ SETS.web = function (K) {
   let sharp = 1; const _fe = new THREE.Vector3(), _fa = new THREE.Vector3();
   const planet = PLANET.make(K, set, { face: I.face, radius: RE, drift: -28 }), sky = { sun: [-15, 0], up: 0, night: .28, dim: 0, cloud: 1, lamps: 1 }, over = (la, lo) => Math.max(0, planet.height(la, lo)), clear = planet.under; earth.add(planet.group);
   // (while it comes up out of the dark the net's far side still shows through it, less and less: the depth it has written is put back to far)
-  const veil = new THREE.Mesh(new THREE.IcosahedronGeometry(RE * 1.03, 5), new THREE.ShaderMaterial({ name: 'web-veil', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z = 0.0;\n#else\ngl_Position.z = gl_Position.w * 0.999999;\n#endif\n}', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', colorWrite: false, depthFunc: THREE.AlwaysDepth, transparent: true, toneMapped: false })); veil.renderOrder = 7; veil.visible = false; veil.frustumCulled = false; set.mats.push(veil.material); earth.add(veil);
+  const veil = new THREE.Mesh(PLANET.sphere(5, RE * 1.03), new THREE.ShaderMaterial({ name: 'web-veil', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z = 0.0;\n#else\ngl_Position.z = gl_Position.w * 0.999999;\n#endif\n}', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', colorWrite: false, depthFunc: THREE.AlwaysDepth, transparent: true, toneMapped: false })); veil.renderOrder = 7; veil.visible = false; veil.frustumCulled = false; set.mats.push(veil.material); earth.add(veil);
   // (a small flat light drawn as one triangle, not two)
   const tri = e => { e.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 2, 0, -1.7321, -1, 0, 1.7321, -1, 0], 3)); e.geometry.setIndex([0, 1, 2]); return e; };
 
@@ -88,7 +88,7 @@ SETS.web = function (K) {
       body: IN + `{ float u = clamp(vX.y, 0.0, 1.0), g = smoothstep(-0.02, 0.10, u) * smoothstep(1.02, 0.90, u); if (vX.z > 1.5) { float x = max(vX.z - 2.0 - u, 0.0); c *= (0.25 + 0.75 * g) * smoothstep(0.0, 0.02, x) * (1.0 + 2.2 * exp2(-x * 40.0)); } else { float x = fract(u * 1.5 - uT * 0.16 + 9.0 * vC.r); c *= (0.35 + 0.65 * g) * (1.0 + 1.6 * exp2(-x * 22.0) * step(0.5, -vX.z)); if (vX.z > 0.0) c *= (1.0 - 0.88 * vX.z * smoothstep(0.08, 0.30, u) * smoothstep(0.92, 0.70, u)); } }` });
     for (const k of ['iA', 'iB', 'iCol', 'iAux']) e.at[k].set(W.ties[k]);
     // (each end stands on the drawn ground: how high is told by its direction's length)
-    { const h = Float32Array.from({ length: W.ties.town.length / 2 }, (_, i) => 1 + over(W.ties.town[2 * i], W.ties.town[2 * i + 1])); for (let i = 0; i < W.ties.n; i++) for (let c = 0; c < 3; c++) { e.at.iA[4 * i + c] *= h[W.ties.ends[2 * i]]; e.at.iB[4 * i + c] *= h[W.ties.ends[2 * i + 1]]; } }
+    { const h = new Float32Array(W.ties.town.length / 2); for (let i = 0; i < h.length; i++) h[i] = 1 + over(W.ties.town[2 * i], W.ties.town[2 * i + 1]); for (let i = 0; i < W.ties.n; i++) for (let c = 0; c < 3; c++) { e.at.iA[4 * i + c] *= h[W.ties.ends[2 * i]]; e.at.iB[4 * i + c] *= h[W.ties.ends[2 * i + 1]]; } }
     // (under the page's lens a thread against the sky needs its own depth: the bright ones alone, which are first in the list; the rest lie on the ground or are faint)
     for (const c of e.children) { const g = new THREE.InstancedBufferGeometry(); g.index = e.geometry.index; Object.assign(g.attributes, e.geometry.attributes); g.instanceCount = W.ties.far; g.boundingSphere = e.geometry.boundingSphere; c.geometry = g; }
     e.sent(); earth.add(e); return e;
@@ -224,9 +224,8 @@ vec3 wire(vec4 a, vec4 b, float j, float u, float far) { vec3 n0 = normalize(a.x
       for (let j = 0; j < s; j++, q++) { const z = 4 * q; for (let e = 0; e < 3; e++) { T.iA[z + e] = a[e]; T.iB[z + e] = b[e]; T.iCol[z + e] = c[e]; } T.ends[2 * q] = ab[2 * i]; T.ends[2 * q + 1] = ab[2 * i + 1]; T.iA[z + 3] = h; T.iB[z + 3] = t; T.iCol[z + 3] = l; T.iAux[z] = Math.round(255 * j / s); T.iAux[z + 1] = Math.round(255 * (j + 1) / s); T.iAux[z + 2] = how[2 * i + 1]; T.iAux[z + 3] = how[2 * i]; }
       if (how[2 * i] === 255) T.far = q; else if (m % 60 === 0) T.at.push([start(i), q]); if (++m % 700 === 0) yield;
     }
-    T.upto = x => { for (const [s, k] of T.at) if (s > x * 1.02 + .002) return k; return all; };      // (how many pieces have begun)
     return { lamps, lines, ties: T };
   }
-  const step = ms => { const end = performance.now() + ms; job = job || go(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
-  Object.assign(SETS.web, { RE, D2, dir, high, make: () => { step(1e9); return made; }, prep: ms => { const a = MODELS.prep('web mac', ms), b = PLANET.prep(ms); return a && b && step(Math.max(4, ms || 8)); } });
+  const step = ms => { const end = performance.now() + ms; job = job || MODELS.away('web/all', go)(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
+  Object.assign(SETS.web, { RE, D2, dir, high, make: () => { step(1e9); const T = made.ties; T.upto = x => { for (const [s, k] of T.at) if (s > x * 1.02 + .002) return k; return T.n; }; return made; }, prep: ms => { const a = MODELS.prep('web mac', ms), b = PLANET.prep(ms); return a && b && step(Math.max(4, ms || 8)); } });
 })();
