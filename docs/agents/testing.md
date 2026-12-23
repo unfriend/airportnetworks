@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (15.0 KB)
 - 171: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.7 KB)
-- 232: Which suite after which change (28.2 KB)
+- 232: Which suite after which change (28.3 KB)
 - 311: The contract test (three.js stage 1) (4.4 KB)
 - 349: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
 - 400: Cross-checks with pinned libraries (2.4 KB)
