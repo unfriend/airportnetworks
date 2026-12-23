@@ -49,7 +49,7 @@ def synapse():
     A = mk(pre, 26000, '#4a3f86', '#8f86d8', [-1.52, -.1, -.6], [1.52, 1.02, .35]); B = mk(post, 28000, '#8a3f33', '#e6a284', [-1.52, -1.62, -.55], [1.52, .05, .4]); say('two cells')
     gf = lambda P: smax(glia(P), cut(P) + .0, F(.012)); G = solid(gf, [-1.0, -1.35, -1.55], [2.2, .95, .2], .0125 * HH, 26000 * TR, e=.009); c = cut(G.pos) > -.006; G = paint(G, .30, grain(G, np.where(c[:, None], lin('#4d6f7c')[None], lin('#3d6a78')[None]), .2, 5)); out = [A, B, G]
     # the dense plates on both sides of the gap
-    psd = lambda P: smax(np.abs(GY(P) + .046) - .014 - .006 * n2(P, 26), np.sqrt((P[:, 0] / .245) ** 2 + (P[:, 2] / .23) ** 2) * .24 - .24 + .02 * n1(P, 7), F(.008)); m = solid(lambda P: smax(psd(P), cut(P), F(.003)), [-.3, -.16, -.3], [.3, .04, .2], .006, 4200, e=.004); out.append(paint(m, .3, grain(m, np.broadcast_to(lin('#6d2136'), (len(m.pos), 3)), .3, 30)))
+    psd = lambda P: smax(np.abs(GY(P) + .0415) - .0145 - .005 * n2(P, 26) - .003 * n1(P, 70), np.sqrt((P[:, 0] / .245) ** 2 + (P[:, 2] / .23) ** 2) * .24 - .24 + .02 * n1(P, 7), F(.008)); m = solid(lambda P: smax(psd(P), cut(P), F(.003)), [-.3, -.16, -.3], [.3, .04, .2], .006, 4200, e=.004); out.append(paint(m, .3, grain(m, np.broadcast_to(lin('#6d2136'), (len(m.pos), 3)), .3, 30)))
     r = rng(5); pts = []
     for _ in range(4000):
         x, z = (r.random(2) * 2 - 1) * [.23, .22]
@@ -58,7 +58,7 @@ def synapse():
     yg = lambda x, z: -(.02 + .16 * (x + .02) ** 2 + .14 * z ** 2 - .02 * np.sin(x * 9)); dens = []
     for x, z in pts:
         p = A3(x, yg(x, z) + .049, z)
-        if cut(p[None])[0] < -.012: b = ball(1, .017); dens.append(b.moved(np.eye(3) * [1, .9, 1], p))
+        if cut(p[None])[0] < -.012: b = ball(2 if HI else 1, .0125); dens.append(b.moved(np.eye(3) * [1, 1.15, 1], p - A3(0, .006, 0)))
     m = join(dens); out.append(paint(m, .3, '#3b2f6e'))
     # the mitochondrion in the swelling, and one in the branch, cut through
     def mito(c, d, L, R, seed, tris):
@@ -93,11 +93,11 @@ def synapse():
     posts = []; tips = []
     for x, z in [(x, z) for x, z in ((np.array(p) * 1.12) for p in pts)]:
         p = A3(x, yg(x, z) - .014, z)
-        if cut(p[None])[0] < -.008: posts.append(join([tube(np.array([p + [0, -.012, 0], p + [0, .010, 0]], F), .0052, 5), ball(0, .0085).moved(np.eye(3), p + A3(.0045, .013, 0)), ball(0, .0085).moved(np.eye(3), p + A3(-.0045, .013, .002))])); tips.append(p + A3(0, .016, 0))
+        if cut(p[None])[0] < -.008: a_ = r.random() * 3.14; u_ = A3(np.cos(a_), 0, np.sin(a_)); B_ = lambda q, w, h=1.: ball(2 if HI else 1, w).moved(np.eye(3) * [1, h, 1], p + q); posts.append(join([tube(np.array([p + u_ * s_ * .0022 + [0, -.016, 0], p + u_ * s_ * .0026 + [0, .001, 0], p + u_ * s_ * .0050 + [0, .006, 0]], F), .0021, 6 if HI else 4) for s_ in (-1, 1)] + [B_(u_ * s_ * .0056 + [0, .0075, 0], .0042, 1.25) for s_ in (-1, 1)] + [B_(u_ * s_ * .0068 + [0, .0150, 0], .0050, 1.1) for s_ in (-1, 1)])); tips.append(p + A3(0, .018, 0))   # (two arms side by side, each on its own thin leg)
     out.append(paint(join(posts), .5, '#58b7d8')); tips = np.array(tips, F)
     # ---- the thorn grown: wider about its axis, pushed down from the gap, its neck shorter
     def warp(P):
-        P = np.asarray(P, np.float64); y = P[:, 1]; k = np.where(y > -.01, np.exp(-np.maximum(y, 0) / .28) * .55, smoothstep(-.80, -.40, y)); far = np.hypot(P[:, 0], P[:, 2]); k = k * np.exp(-np.maximum(far - .42, 0) / .30); d = -np.minimum(y + .02, 0); g = np.interp(d, [0, .5, .78, 1.0, 3], [0, .69, .86, 1.0, 3]); o = P.copy(); o[:, 0] *= 1 + .36 * k; o[:, 2] = P[:, 2] + .30 * k * (P[:, 2] - .10) ; ins = np.exp(-np.maximum(far - .42, 0) / .25); o[:, 1] = np.where(y < -.02, y + (d - g) * ins, y); return o
+        P = np.asarray(P, np.float64); y = P[:, 1]; k = np.where(y > -.01, np.exp(-np.maximum(y, 0) / .28) * .55, smoothstep(-.80, -.40, y) * (1 - .45 * smoothstep(-.20, -.01, y))); far = np.hypot(P[:, 0], P[:, 2]); k = k * np.exp(-np.maximum(far - .42, 0) / .30); d = -np.minimum(y + .02, 0); g = np.interp(d, [0, .5, .78, 1.0, 3], [0, .69, .86, 1.0, 3]); o = P.copy(); o[:, 0] *= 1 + .36 * k; o[:, 2] = P[:, 2] + .30 * k * (P[:, 2] - .10) ; ins = np.exp(-np.maximum(far - .42, 0) / .25); o[:, 1] = np.where(y < -.02, y + (d - g) * ins, y); return o
     m, ex = states(out, [lambda q: warp(q.pos)], 110, .32, .035); say(f'synapse {m.tris} triangles, {len(m.pos)} corners')
     # ---- the vesicles: balls (place, radius), a colour and the light on them; the big ones carry the growth factor
     S = Scene([m]); V = []; K = []
