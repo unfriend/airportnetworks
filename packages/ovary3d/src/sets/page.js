@@ -13,47 +13,10 @@
 //   page_kind    -1 all kinds .. 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst: that kind lit, the rest dim (jumps: STEP);
 //   page_kind_vessel, _macrophage, _albicans, _follicle, _cyst   0 .. 1  the same, eased
 SETS.page = function (K) {
-  const { THREE, clamp, lerp } = K, set = K.newSet('page'), fx = FX.of(set), M = MODELS.meta('page'), A = n => MODELS.arr('page', n), G = n => MODELS.geo('page', n), W = M.W, H = M.H, BEND = 5.2, SC = .74, KIND = [...OVARY3D_DATA.KEYS, 'cyst'], COL = KIND.map(k => FX.lin(OVARY3D_DATA.col[k]));
+  const { THREE, clamp, lerp } = K, set = K.newSet('page'), fx = FX.of(set), M = MODELS.meta('page'), A = n => MODELS.arr('page', n), G = n => MODELS.geo('page', n), { W, H, SC, KIND, COL, bend, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = STAIN();
   const st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), v1 = x => ({ value: x }), f3 = x => x.toFixed(4), b8 = c => c.map(v => Math.round(255 * Math.sqrt(v)));
   const root = new THREE.Group(); root.scale.setScalar(SC); set.group.add(root);
-  const bend = (x, y, z = 0) => { const a = x / BEND; return [Math.sin(a) * (BEND - z), y, BEND - (BEND - z) * Math.cos(a)]; };   // (as pgBend)
-  const uKa = v4(0, 0, 0, 0), uKb = v1(0), uPaint = v1(0), uTile = v4(0, 0, 0, 0), uRing = v1(0), uNet = v1(0), uSolid = v1(0), SHARE = { uKa, uKb, uPaint, uCols: v1(COL.map(c => new THREE.Vector3(...c))), uTile, uRing, uNet, uSolid };
-  // ---------------------------------------------------------------- what the shaders share
-  const BENDS = `
-vec3 pgBend(vec3 p) { float a = p.x / ${f3(BEND)}, r = ${f3(BEND)} - p.z; return vec3(sin(a) * r, p.y, ${f3(BEND)} - cos(a) * r); }
-vec3 pgTurn(float x, vec3 n) { float a = x / ${f3(BEND)}, c = cos(a), s = sin(a); return vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z); }
-`;
-  const PIC = `
-float pgA = 1.0, pgV = 1.0, pgD = 0.0, pgO = 0.0; uniform sampler2D uPh, uPe, uPm; uniform vec4 uLamp, uKa; uniform float uKb, uPaint; uniform vec3 uCols[5];
-vec3 pgBack(vec3 v) { v = min(v, vec3(0.985)); vec3 a = 6.2 * (1.0 - v), b = 0.5 - 1.7 * v; return (sqrt(b * b + 0.24 * a * v) - b) / (2.0 * a); }
-vec3 pgShow(vec3 pic) { return pgBack(pow(max(pic, vec3(0.0)), vec3(0.4545))) / uGain.w; }   // (light on a screen -> what the last line turns into it)
-float pgLit(float k) { return mix(uLamp.w, 1.0, k < 0.5 ? uKa.x : k < 1.5 ? uKa.y : k < 2.5 ? uKa.z : k < 3.5 ? uKa.w : uKb); }
-// the lamp behind the page: a wide soft pool, never quite even, dying away before the glass ends. uLamp: how much, how far it has come, its drift, what the unlit kinds keep
-float pgLamp(vec2 p) {
-  vec2 q = p - vec2(0.05, 0.02); float d = length(q * vec2(0.80, 1.0)), l = 0.80 + 0.34 * exp2(-d * d * 1.4);
-  l *= 1.0 + 0.050 * sin(p.x * 2.3 + p.y * 1.7 + uLamp.z) + 0.030 * sin(p.x * 5.1 - p.y * 4.2 - 1.6 * uLamp.z);
-  float o = length(q * vec2(0.665, 1.0)); l *= 1.0 - 0.97 * smoothstep(0.86, 1.34, o);
-  return l * uLamp.x * smoothstep(0.0, 0.9, uLamp.y * 2.9 - d);
-}
-vec3 pgDusk(float l) { float k = clamp(l, 0.0, 1.0); return vec3(0.965, 0.95, 0.925) * l * mix(vec3(1.25, 0.78, 0.66), vec3(1.0), k); }   // (dying away it warms)
-// what the page looks like at p, as light on a screen. dye: how much of each dye has run in; clear: 1 where there is only glass
-vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
-  vec2 uv = vec2(p.x / ${f3(W)} + 0.5, 0.5 - p.y / ${f3(H)}); vec3 m = texture2D(uPm, uv).rgb;
-  float h = -log(max(texture2D(uPh, uv).r, 0.012)), e = -log(max(texture2D(uPe, uv).r, 0.012)), x = clamp(e - 1.1, 0.0, 1.0) * 1.6, k = floor(m.g * 5.1);
-  clear = exp2(-2.2 * (h + e)); pgO = smoothstep(4.3, 4.8, m.g * 5.1); h *= dye.x; e *= dye.y; x *= dye.y;
-  float b = smoothstep(0.47, 0.54, m.r) * step(0.5, k) * step(k, 1.5) * (0.16 + 0.30 * smoothstep(0.18, 0.42, e)) * dye.y;   // (what macrophages have eaten: brown)
-  vec3 od = vec3(1.02, 1.20, 0.36) * h + vec3(0.15, 1.02, 0.42) * e + vec3(0.16, 0.55, 1.10) * x + vec3(0.22, 0.50, 0.95) * b;
-  lamp *= mix(uLamp.w, pgLit(k), smoothstep(0.38, 0.52, m.r)); vec3 pic = pgDusk(lamp) * exp(-1.18 * od);
-  // color wells up in each thing: first through its pale places, a wet brim going before it, the stain's own drawing left to be seen in it
-  if (uPaint > 0.002) {
-    float lum = dot(pic, vec3(0.3, 0.5, 0.2)) / max(lamp, 0.02), f = uPaint * 1.14 - m.b * 1.02 + 0.13 * (lum - 0.55), in2 = smoothstep(0.490, 0.525, m.r) * step(m.b, 0.992), wet = smoothstep(0.0, 0.05, f) * in2, brim = wet * smoothstep(0.09, 0.0, f) + 0.55 * wet * smoothstep(0.60, 0.51, m.r); int ki = int(k + 0.5);
-    vec3 c = uCols[ki]; c = mix(c, c * c * 1.1, 0.22); pic = mix(pic * mix(1.0, 0.66, smoothstep(0.0, 0.25, uPaint)), c * lamp * (0.26 + 0.86 * lum) + c * brim * 0.34 * lamp, wet * 0.90);
-  }
-  return pic;
-}
-`;
-  const PANE = 'm.col = vec3(0.004); m.open = 1.0; m.sun = 0.0; m.rough = 0.22; m.emi = pgShow(pic);';   // (a picture in glass: its light, and the glass's own reflection)
-  const tex = (n, red) => { const t = MODELS.tex('page', n); if (red) { t.format = THREE.RedFormat; t.anisotropy = 8; } else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
+  const uKa = v4(0, 0, 0, 0), uKb = v1(0), uPaint = v1(0), uTile = v4(0, 0, 0, 0), uRing = v1(0), uNet = v1(0), uSolid = v1(0), SHARE = { uKa, uKb, uPaint, uTile, uRing, uNet, uSolid };
   const get = (m, k, f) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: f, set() {} });
   // solid in a dark room; in AR the clear glass lets the room through and its light lies on it. pgA: how much it covers there, pgV: here; pgD: how much of the dark behind it is seen
   const glassy = (m, thin) => { FX.over(m); m.fragmentShader = m.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), 1.0) * (pgA * pgV * vOn) : vec4(fxFin(mix(vBk, c + vBk * pgD, vOn)), 1.0) * pgV;'); const on = () => FX.u.uAR.value > .5 || thin(); get(m, 'transparent', on); get(m, 'blending', () => (on() ? THREE.CustomBlending : THREE.NoBlending)); get(m, 'depthWrite', () => true); return m; };
@@ -88,7 +51,7 @@ vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
 `;
   const RIM = [f3(W / 2 + .115), f3(H / 2 + .105)];
   function page(s) {
-    const TH = A(s + 'thing'), nT = TH.length / 4, r = K.rng(31), own = Object.assign({ uPh: v1(tex(s + 'h', true)), uPe: v1(tex(s + 'e', true)), uPm: v1(tex(s + 'map')), uLamp: v4(1, 1, 0, 1), uTh: v1(Array.from({ length: nT }, (_, i) => new THREE.Vector4(TH[4 * i], TH[4 * i + 1], TH[4 * i + 2], TH[4 * i + 3] + .02 + .95 * r()))) }, SHARE);
+    const TH = A(s + 'thing'), nT = TH.length / 4, r = K.rng(31), own = STAINED(s, Object.assign({ uTh: v1(Array.from({ length: nT }, (_, i) => new THREE.Vector4(TH[4 * i], TH[4 * i + 1], TH[4 * i + 2], TH[4 * i + 3] + .02 + .95 * r()))) }, SHARE));
     const g = new THREE.Group(); root.add(g); const add = (geo, m, order) => { const e = new THREE.Mesh(geo, m); e.frustumCulled = false; e.renderOrder = order; g.add(e); return e; }, grown = BENDS + `uniform vec4 uTh[${nT}]; uniform float uSolid; varying vec4 vS;`;
     const see = 'float clear, lamp = pgLamp(vXY); vec3 pic = pgPic(vXY, vec2(1.0), lamp, clear);', veil = 'pgA = clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0); pgD = clear * (1.0 - clamp(lamp * 1.15, 0.0, 1.0));';
     // the sheet with the hollows cut out of it, and the clear glass in the hollows, which goes as the things grow (uHol 1)
@@ -99,7 +62,7 @@ vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
     const skin = (geo, grain, coat, thin) => add(geo, FX.solid(set, { geo, uv: true, coat, thin, wrap: .55, grain, uniforms: own, head: grown, move: GROW('0.003 * id.y'), fhead: PIC,
       body: `float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
   m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);` }), 0);
-    const body = skin(unpack(s), { tile: 3, scale: 2.6, bump: .22, col: .08, rough: .2 }, .6, .7), inner = skin(G(s + 'inner'), { tile: 0, scale: 1.3, bump: .42, col: .55, rough: .1 }, .12, 2.4);
+    const body = skin(unpack(s), { tile: 3, scale: 2.6, bump: .22, col: .08, rough: .2 }, .6, .7), inner = skin(G(s + 'inner'), { tile: 0, scale: 1.3, bump: -.50, col: -.50, rough: .1 }, .12, 2.4);
     const cg = G(s + 'caps'), caps = add(cg, FX.solid(set, { geo: cg, uv: true, coat: .35, uniforms: own, head: grown, move: GROW('0.0012 + 0.001 * id.y'), fhead: PIC, body: `float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}` }), 0);
     return { g, own, sheet, hollow, solid: [body, inner, caps], see, veil };
   }

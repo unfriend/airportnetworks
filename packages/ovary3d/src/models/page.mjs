@@ -66,7 +66,7 @@ const web = (p, f, s) => { const a = Math.abs(F.fbm(N1, p[0] * f + s, p[1] * f, 
 const SKIN = {
   follicle: (p, t) => { const big = t.stage === 'antral' ? 1 : t.stage === 'secondary' ? .6 : 0, m = cl(.5 + 1.3 * F.fbm(N2, p[0] * 4, p[1] * 4, p[2] * 4, 3)), q = cl(.5 + 1.5 * F.fbm(N1, p[0] * 13, p[1] * 13, p[2] * 13, 2)); return { col: mix3(mix3(L('#eec0b4'), L('#dc9a96'), m), L('#c97f80'), .35 * big * q), rough: .30 + .08 * m }; },
   albicans: (p, t, f) => { const g = sm(-.012, .004, f(p[0], p[1], p[2] * .97) + 0), m = cl(.5 + 1.2 * F.fbm(N2, p[0] * 9, p[1] * 9, p[2] * 9, 3)); return { col: mix3(L('#f5f0ec'), L('#dcb6b0'), .40 * m + .50 * g), rough: .20 + .12 * m }; },
-  macrophage: p => ({ col: mix3(L('#d8bf8e'), L('#b08a55'), cl(.5 + 1.3 * F.fbm(N2, p[0] * 40, p[1] * 40, p[2] * 40, 2))), rough: .42 }),
+  macrophage: p => ({ col: mix3(L('#ead9bd'), L('#c39f78'), cl(.5 + 1.3 * F.fbm(N2, p[0] * 40, p[1] * 40, p[2] * 40, 2))), rough: .42 }),
   cyst: (p, t) => ({ col: mix3(L('#b9cbd9'), L('#8fa9c2'), cl(.5 + F.fbm(N2, p[0] * 12, p[1] * 12, p[2] * 12, 2) + .5 * web(p, 12, t.id))), rough: .22 }),
 };
 const dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -76,7 +76,8 @@ for (const w of ['young', 'old']) {
   for (const k of ['h', 'e', 'map']) images[s + k] = fs.readFileSync(path.join(WORK, 'cut', `${w}-${k}.webp`));
   // the vessels' two halves, the widest first, each cut short where it would run into another or into a thing
   const laid = [], paths = new Map(), solids = T.filter(t => t.shape !== 'tube' && t.kind !== 'macrophage').map(t => [t.shape === 'round' ? round(t) : lobed(t), t]);
-  const clear = (P, id, z, from) => { for (let i = 0; i < P.length; i++) { const p = P[i]; if (i >= from && (laid.some(([o, y, Q]) => y === z && o !== id && Q.some(q => dist(p, q) < p[3] + q[3] + .006)) || solids.some(([f]) => f(p[0], p[1], p[2]) < p[3] + .004))) return P.slice(0, i); } return P; };
+  const OPEN = { albicans: 1.12, cyst: 1.5, follicle: 1.2 }, lids = solids.filter(([, t]) => t.r[0] > .1).map(([f, t]) => { const n = C.nodes.find(n => n[0] === t.id), xs = C.caps[t.id].v.filter((_, i) => !(i % 2)), w = n[2] < 0 ? -1 : 1, hx = w < 0 ? Math.min(...xs) : Math.max(...xs), big = n[4] > .15, a = t.kind === 'follicle' && big ? 1.92 : OPEN[t.kind], c = cos(a), s = sin(a), up = (.25 + (big ? .2 : 0)) * n[4]; return (x, y, z) => { const d = x - hx, X = hx + d * c - w * z * s, Z = w * d * s + z * c - up; return Z < 0 ? 9 : f(X, y, Z); }; });
+  const clear = (P, id, z, from) => { for (let i = 0; i < P.length; i++) { const p = P[i]; if (i >= from && (laid.some(([o, y, Q]) => y === z && o !== id && Q.some(q => dist(p, q) < p[3] + q[3] + .006)) || solids.some(([f]) => f(p[0], p[1], p[2]) < p[3] + .004) || (z > 0 && lids.some(f => f(p[0], p[1], p[2]) < p[3] + .01)))) return P.slice(0, i); } return P; };
   for (const t of T.filter(t => t.shape === 'tube').sort((a, b) => b.sec[2] - a.sec[2])) {
     const P = t.pts, j = P.findIndex(p => p[2] >= 0), k = -P[j - 1][2] / (P[j][2] - P[j - 1][2]), X = P[j].map((v, c) => P[j - 1][c] + (v - P[j - 1][c]) * k); X[2] = 0;
     paths.set(t.id, [[X, ...P.slice(j)], [X, ...P.slice(0, j).reverse()]].map((Q, i) => { let n = 1; while (n < Q.length - 1 && Math.abs(Q[n][2]) < 1.1 * X[3]) n++; Q = clear(Q, t.id, i ? -1 : 1, n); laid.push([t.id, i ? -1 : 1, Q]); return Q.length > 2 ? Q : null; }));
@@ -100,8 +101,9 @@ for (const w of ['young', 'old']) {
     if (C.holes[id]) {
       const E = t.egg, hol = t.kind === 'cyst' ? (x, y, z) => f(x, y, z) + .011 : (x, y, z) => { const a = -(f(x, y, z) + t.theca + t.gran * (1 + .16 * waves0(9 * x, 9 * y))), e = hypot(x - E[0], y - E[1], z - E[2]) - E[3] - .043; return .020 * log(exp(-a / .020) + exp(-e / .020)); };
       let m; if (t.kind === 'cyst') m = F.merge([1, -1].map(z => half(hol, o, z, 8, 28, far))); else m = F.surface(F.custom(hol, t.c, t.r[0] * 1.05, 'h', 1.6), { cell: R > .3 ? .0135 : .0105, lip: 1.8 });
-      m = F.flipped(m); F.paint(m, p => { const v = cl(.5 + 1.2 * F.fbm(N2, p[0] * 9, p[1] * 9, p[2] * 9, 3)), hill = E && hypot(p[0] - E[0], p[1] - E[1], p[2] - E[2]) < E[3] + .055 ? 1 : 0; return { col: t.kind === 'cyst' ? L('#cfdbe6') : mix3(mix3(L('#e6bcc4'), L('#c58fae'), v), L('#f0cdb0'), .5 * hill), rough: .46 }; });
-      m = finish(m, { tris: t.kind === 'cyst' ? 0 : R > .3 ? 6400 : 3200, reach: .30, rays: 48, thick: .05 }); for (const z of [1, -1]) { const q = sided(m, z); inner.push(tag(q, id, z > 0 ? 1 : 0)); }
+      m = F.flipped(m); F.paint(m, p => { const v = cl(.5 + 1.2 * F.fbm(N2, p[0] * 9, p[1] * 9, p[2] * 9, 3)), hill = E && hypot(p[0] - E[0], p[1] - E[1], p[2] - E[2]) < E[3] + .055 ? 1 : 0; return { col: t.kind === 'cyst' ? L('#cfdbe6') : mix3(mix3(L('#f0cdd4'), L('#d9a3c0'), v), L('#f3d6c0'), .5 * hill), rough: .46 }; });
+      m = finish(m, { tris: t.kind === 'cyst' ? 0 : R > .3 ? 6400 : 3200, reach: .30, rays: 48, thick: .05 }); for (let i = 0; i < m.ao.length; i++) { m.ao[i] = .5 + .5 * m.ao[i]; m.sun[i] = .35 + .65 * m.sun[i]; }   // (its walls are thin and lit through)
+      for (const z of [1, -1]) { const q = sided(m, z); inner.push(tag(q, id, z > 0 ? 1 : 0)); }
     }
   }
   for (const [id, c] of Object.entries(C.caps)) caps.push(tag(flat(c, 0), +id, 0), tag(flat(c, 0, true), +id, 1));
