@@ -1255,7 +1255,6 @@
    "packages/endo/main.js",
    "packages/exposome/main.js",
    "packages/flock/main.js",
-   "packages/future/main.js",
    "packages/lbi/main.js",
    "packages/micro/main.js",
    "packages/ovary/main.js",
@@ -1312,6 +1311,7 @@
    "packages/pass/main.js"
   ],
   "STR": [
+   "packages/future/main.js",
    "packages/pass/main.js"
   ],
   "XR_UNIT": [
@@ -3576,6 +3576,7 @@
   "Vector4",
   "VectorKeyframeTrack",
   "VideoTexture",
+  "WebGLCubeRenderTarget",
   "WebGLRenderTarget",
   "WebGLRenderer",
   "WorkerPool",
@@ -3772,6 +3773,7 @@
   "Vector4": "function",
   "VectorKeyframeTrack": "function",
   "VideoTexture": "function",
+  "WebGLCubeRenderTarget": "function",
   "WebGLRenderTarget": "function",
   "WebGLRenderer": "function",
   "WorkerPool": "absent",
@@ -3794,6 +3796,8 @@
   "domElement": "object",
   "extensions": "object",
   "extensions.has": "function",
+  "getActiveCubeFace": "function",
+  "getActiveMipmapLevel": "function",
   "getClearAlpha": "function",
   "getClearColor": "function",
   "getContext": "function",
