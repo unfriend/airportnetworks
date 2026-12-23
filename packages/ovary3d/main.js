@@ -1735,7 +1735,7 @@ function openScene(k,fly=true){
  if(!GL.sets[k]||!SCENES.some(s=>s[0]===k))return;
  const same=X.scene===k;X.scene=k;X.t0=performance.now();if(fly&&!same){SWAP.on=true;sfxAct('whoosh',k,null,{dur:.8});}renderAll();
 }
-const viewNow=k=>(k==='organ'&&X.tab==='month'&&X.look==='whole'?'whole':k==='organ'&&X.tab==='month'?'face':k==='mark'?'diary':viewCam(k)||'default');
+const viewNow=k=>(k==='organ'&&X.tab==='month'&&X.look==='whole'?'whole':k==='organ'&&X.tab==='month'?'default':k==='mark'?'diary':viewCam(k)||'default');
 function swapStep(tg){
  let busy=false;for(let i=0;i<SWAP.a.length;i++){const[k,a]=SWAP.a[i];if(k===X.scene||!(XS[a]>0))continue;if(XS[a]<.06)XS[a]=0;else busy=true;}
  if(busy){tg[X.scene+'_a']=0;return;}if(!SWAP.on)return;
