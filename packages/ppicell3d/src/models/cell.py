@@ -10,6 +10,7 @@ ramps between the sheets (Terasaki et al., Cell 154, 285, 2013), tubules meeting
 """
 import os, pickle, sys
 import numba
+from scipy import ndimage
 from kit import *
 
 arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
@@ -75,13 +76,13 @@ def crest(m, c):                                                 # a little ligh
 def make_pm():
     f = lambda P: smax(np.maximum(skin(P), -(pm(P) + PMT)), cutd(P), F(.007))
     m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 33000, e=.004)
-    s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); out = smoothstep(-.3, .3, mem)
+    s = pm(m.pos); mem = np.where(np.abs(skin(m.pos)) < .0025, 1, np.clip((s + PMT / 2) / (PMT / 2), -1, 1)); out = smoothstep(-.3, .3, mem)
     c = mixcol('#5b4a72', '#a8647a', out); return paint(m, 9, .55, grainy(m, crest(m, c), .26, 7), mem)
 
 def make_lid():
     """The front of the cell, which the story lifts off."""
     f = lambda P: smax(np.maximum(skin(P), -(pm(P) + PMT)), -cutd(P) + .001, F(.005))
-    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, crest(m, mixcol('#5b4a72', '#a8647a', smoothstep(-.3, .3, mem))), .26, 7), mem)
+    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004); s = pm(m.pos); mem = np.where(np.abs(skin(m.pos)) < .0025, 1, np.clip((s + PMT / 2) / (PMT / 2), -1, 1)); return paint(m, 9, .55, grainy(m, crest(m, mixcol('#5b4a72', '#a8647a', smoothstep(-.3, .3, mem))), .26, 7), mem)
 
 def make_villi():
     """Little fingers (microvilli), in patches on the outside: where each stands, its way and size."""
@@ -316,8 +317,15 @@ def make_mito():
     W = cached('worms', worms)
     def one(k):
         C, R, plane = W[k]
-        if plane: return cut_mito(C, R, k)
-        n = Noise(300 + k); q = spline(C, max(8, int(len(C) * .62))); s = np.linspace(0, 1, len(q)); r = R * (1 + .10 * n(q, 11)) * np.minimum(1, np.sqrt(np.clip(1 - (2 * np.abs(s - .5)) ** 9, .02, 1))); m = tube(q, r, 11); m.normals()
+        n = Noise(300 + k); end = 0
+        if plane:                                                 # one that the section meets end on is not opened: it ends just behind it, rounded (a round cut face looks like a lid taken off)
+            T, _, _ = frames(C); c = cutd(C); on = np.abs(c) < R; al = float(np.abs((T * CN).sum(1))[on].mean()) if on.any() else 0.
+            if al < .55: return cut_mito(C, R, k)
+            ok = c < -R * .25; e = np.diff(np.concatenate([[0], ok.astype(int), [0]])); a, b = np.where(e == 1)[0], np.where(e == -1)[0]
+            if not len(a): return None
+            w = np.argmax(b - a); end = 1; C = C[a[w]:b[w]]
+            if len(C) < 12: return None
+        q = spline(C, max(8 + 8 * end, int(len(C) * (.62 + .3 * end)))); s = np.linspace(0, 1, len(q)); r = R * (1 + .10 * n(q, 11)) * np.minimum(1, np.sqrt(np.clip(1 - (2 * np.abs(s - .5)) ** 9, .02, 1))); m = tube(q, r, 11 + 5 * end); m.normals()
         return paint(m, 5, .5, grainy(m, np.broadcast_to(lin('#c65f40'), (len(m.pos), 3)), .20, 16))
     M = dict(shared(one, range(len(W)), 2, 1)); return join([M[k] for k in range(len(W))])
 
@@ -373,8 +381,8 @@ def make_mts():
             d = norm(d + .060 * np.array([nA(p, 2.9)[0], nB(p, 2.9)[0], nC(p, 2.9)[0]])); C.append(C[-1] + d * .02)
         if len(C) > 14: lines.append(np.array(C, F))
     lines = [lines[i] for i in r.permutation(len(lines))[:74]]; say(f'   {len(lines)} microtubules')
-    lines = [spline(beside(spline(C, len(C) * 2), F(.0033), .003), len(C)) for C in lines]
-    for C in lines: q = spline(C, max(6, len(C) // 2)); m = tube(q, .0033, 5); ms.append(paint(m, 11, .4, '#a9bccb'))
+    lines = [spline(ndimage.gaussian_filter1d(beside(spline(C, len(C) * 2), F(.0033), .003), 3.0, axis=0, mode='nearest'), len(C)) for C in lines]
+    for C in lines: q = spline(C, max(6, int(len(C) * .6))); m = tube(q, .0033, 5); ms.append(paint(m, 11, .4, '#a9bccb'))
     for a, o in ((GU, 0), (GW, 1)):
         e, g = [v[0] for v in onb(norm(a)[None])]; c = CENT + (GU * .034 + CN * .012 if o else -GU * .008 + CN * .004)
         for k in range(9):

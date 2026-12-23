@@ -96,7 +96,7 @@ def lay(a, b, u, v):
     return f(np.array(u, float), np.array(v, float)) @ f(np.array(a, float), np.array(b, float)).T
 WX, WZ, WY = 46.0, 38.0, 40.0
 def bend(x, z): d = smoothstep(5, 26, np.hypot(x, z)); return d * (1.9 * np.sin(x / 17 + .6) * np.sin(z / 14 + 1.1) + 1.1 * np.sin(x / 9.5 - z / 12)) + .22 * np.sin(x / 3.1 + 1.3 * np.sin(z / 5)) * np.sin(z / 3.7)
-def cut_at(x): return 8.6 - .0032 * x * x + .5 * np.sin(x * .21 + .4) + .35 * np.sin(x * .53) - 8.1 * np.exp(-((x - .1) / 2.9) ** 4)   # (the sheet is cut back at the receptor, whose two threads stand free in it)
+def cut_at(x): return 8.6 - .0032 * x * x + .5 * np.sin(x * .21 + .4) + .35 * np.sin(x * .53) - 8.1 * np.exp(-((x - .1) / 7.5) ** 2)   # (the sheet is cut back at the receptor, whose two threads stand free in it)
 def wall():
     """A piece of the cell's outer wall with what is around it: its lipids one by one, the proteins that stand in it, the crowd just
     below, two threads of actin, a few antibodies and albumins outside, sugar chains; and in front a receptor at work."""
@@ -170,7 +170,7 @@ def wall():
         l = 1.5 + 1.5 * r.random(); m = p + d * l; T.append([*p, r.random(), *m, .20, *lin('#a9d3a4')])
         for _ in range(r.integers(2, 4)): T.append([*m, r.random(), *(m + norm(d + r.normal(size=3) * .55) * (1.4 + 1.9 * r.random())), .18, *lin(('#a9d3a4', '#cfe6b0', '#8fc7b4', '#e8dfa0')[r.integers(4)])])
     hx = Mesh(np.concatenate([m.pos for m in hel]), np.concatenate([hel[0].idx, hel[1].idx + len(hel[0].pos)]), np.concatenate([m.nrm for m in hel])); hx.set(col=lin('#86a8f0'), gloss=F(.4), room=F(0), mem=F(1)); bake(hx, Scene([hx, ms[ecto], ms[kin]]), KEY, rays=80, reach=6., thick=1, soft=.2); hx.set(key=F(1))
-    tail = [[*at(kin, K['end'][0]), .3, *D, .19], [*at(kin, K['end'][1]), .62, 13.5, -15.5, 6.5, .19]]
+    root = [(at(kin, K['end'][i]) * .48 + at(kin, K['top'][i]) * .52).tolist() for i in (0, 1)]; tail = [[*root[0], .425, *D, .19], [*root[1], .545, 13.5, -15.5, 6.5, .19]]   # (rooted inside their enzymes; the fourth number picks a way without a sharp turn)
     info = {'grb2': [*gp.tolist(), *quat(QG).tolist()], 'sos': [*SP.tolist(), *quat(QS).tolist()], 'tails': [[float(v) for v in t] for t in tail], 'anchors': [[*(QS @ e + SP).tolist(), *((QS @ e + SP) * [1, 0, 1] + [0, -1.2, 0]).tolist()] for e in ends], 'edge': ne, 'kinds': cat, 'at': {k: {a: b for a, b in mol(k).info.items()} for k in ('grb2', 'sos', 'shp2')}, 'kin': I[kin][2].tolist()}
     say(f'   {len(I)} molecules, {sum(m.tris for m in ms)} triangles; {len(X)} lipids, {ne} at the edge; {len(T)} sugar threads'); pack(os.path.join(D_, 'wall.bin'), {'helix': hx}, info, {**more, 'lipid': X[o].astype(F), 'lipidL': np.clip(L[o] * 255, 0, 255).astype(np.uint8), 'sugar': np.array(T, F)})
 def around():
@@ -229,7 +229,7 @@ def around():
             say(f'   {k}: {got}')
     def above(p, s): x, y, z = p; h = np.hypot(x, z); return y - s > 26 and h < 146 and z < front(x) - 6 and (x / 150) ** 2 + ((y - 10) / 108) ** 2 + (z / 150) ** 2 < 1 and h > 62 + 14 * np.sin(np.arctan2(z, x) * 2 + 1) and (z < -10 or abs(x) > 84)
     fill([('ribosome', 5), ('proteasome', 5), ('tric', 6), ('hsp90', 26), ('pkm', 46), ('aldolase', 44), ('ldha', 46), ('gapdh', 60), ('enolase', 60), ('p1433', 40)], above)
-    FAR = {'ribosome': 'ribosome_f', 'proteasome': 'proteasome_f'}; I = [(FAR.get(k, k), Q, p) for k, Q, p in I]   # (big and far: fewer triangles)
+    FAR = {k[:-2]: k for k in M.LIST if k.endswith('_f')}; I = [(FAR.get(k, k), Q, p) for k, Q, p in I]   # (big and far: fewer triangles)
     ms, sc, O, kv = shade([(k, Q, p) for k, Q, p in I], r); low = np.array([p[1] < 0 for _, _, p in I]); more = {}; cat = []
     for k in dict.fromkeys(x[0] for x in I): s = [i for i, x in enumerate(I) if x[0] == k]; more[k] = np.array([[*I[i][2], 1, *quat(I[i][1]), *O[i], max(kv[i], .5 * low[i]), r.random(), 0, 0] for i in s], F); cat.append(k)
     say(f'   {len(I)} molecules, {sum(m.tris for m in ms)} triangles'); pack(os.path.join(D, 'around.bin'), {}, {'kinds': cat}, {**more, 'linker': np.array(T, F), 'lamina': np.array(L, F)})

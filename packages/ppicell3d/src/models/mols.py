@@ -45,9 +45,10 @@ def surface(X, nres, tris, sigma=.28, h=.14, grow=1.0, agg=6.0):
     a, b, c = (m.pos[m.idx[:, k]] for k in range(3)); flip = (np.cross(b - a, c - a) * m.nrm[m.idx].mean(1)).sum(1) < 0
     if flip.mean() > .5: m.idx = m.idx[:, ::-1].copy()
     return m
-def dress(m, X, col, gloss=.45, rays=140, reach=None):
+def dress(m, X, col, gloss=.45, rays=140, reach=None, c=None):
     """Colours from the nearest atoms' own, light from the shape itself."""
-    d, i = cKDTree(X).query(m.pos, k=6); c = col[i].mean(1); r = float(np.linalg.norm(m.pos - m.pos.mean(0), axis=1).max()); n = Noise(5); c = c * (1 + .10 * n.fbm(m.pos, .9, 2))[:, None]
+    if c is None: d, i = cKDTree(X).query(m.pos, k=6); c = col[i].mean(1)
+    r = float(np.linalg.norm(m.pos - m.pos.mean(0), axis=1).max()); n = Noise(5); c = c * (1 + .10 * n.fbm(m.pos, .9, 2))[:, None]
     m.set(col=np.clip(c, 0, 1).astype(F), gloss=F(gloss), room=F(0), mem=F(1)); bake(m, Scene([m]), norm(np.array([-.5, .75, .43], F)), rays=rays, reach=reach or r * .9, thick=1.2, soft=.2); m.set(key=F(1)); even(m, 'ao'); return m
 
 # ------------------------------------------------------- the real axes --
@@ -73,39 +74,56 @@ def by(fn): return fn
 pal = lambda *hs: (lambda ch, r, g, k=[lin(h) for h in hs], seen={}: k[seen.setdefault(ch, len(seen)) % len(k)])
 def two(small, big): return lambda ch, r, g: lin(small) if ('40S' in g or '18S' in g or 'eS' in g or 'uS' in g) else lin(big)
 LIST = {
-    'ribosome': ('4ug0', 4400, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.72, h=.38)),
-    'proteasome': ('6msb', 3800, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.60, h=.34)),
+    'ribosome': ('4ug0', 5600, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.62, h=.34)),
+    'proteasome': ('6msb', 4600, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.54, h=.31)),
     # (the same two from afar, for behind the pore)
     'ribosome_f': ('4ug0', 1300, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.95, h=.5)),
     'proteasome_f': ('6msb', 1200, lambda ch, r, g: lin('#c96a4c') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#dc9470'), dict(sigma=.80, h=.45)),
-    'tric': ('7lum', 1700, pal('#8f83bd', '#a398cc'), dict(sigma=.55, h=.32)),
-    'hsp90': ('5fwk', 800, lambda ch, r, g: lin('#8a93c8') if ch in 'AB' else lin('#a9afd8'), dict(sigma=.45, h=.28)),
-    'pkm': ('1t5a-assembly1', 500, pal('#3f8b98', '#4c9ba6'), dict(sigma=.45, h=.26)),
-    'gapdh': ('1u8f-assembly1', 440, pal('#5fb0a8', '#74c0b4'), dict(sigma=.42, h=.24)),
-    'aldolase': ('4ald-assembly1', 460, pal('#5d86b8', '#6f97c6'), dict(sigma=.42, h=.24)),
-    'ldha': ('1i10-assembly1', 440, pal('#7fa9cc', '#90b7d6'), dict(sigma=.42, h=.24)),
-    'enolase': ('3b97-assembly1', 380, pal('#4c9488', '#5fa598'), dict(sigma=.42, h=.24)),
-    'pgk': ('2xe7', 280, pal('#9ccfc4'), dict(sigma=.42, h=.22)),
-    'tpi': ('1hti-assembly1', 300, pal('#a9cfe0', '#b9dae8'), dict(sigma=.42, h=.22)),
-    'p1433': ('1qjb-assembly1', 320, pal('#c7a48c', '#d2b29b'), dict(sigma=.42, h=.22)),
-    'ubiquitin': ('1ubq', 120, pal('#e8d08c'), dict(sigma=.36, h=.18)),
-    'trna': ('1ehz', 260, pal('#e7cf62'), dict(sigma=.36, h=.18)),
-    'actin': ('5ooe', 170, pal('#a3c07e'), dict(sigma=.42, h=.22, chain='C', free=True, axis=1)),
-    'tubulin': ('6dpu', 260, lambda ch, r, g: lin('#6f9f7c') if 'alpha' in g.lower() else lin('#b3d6a6'), dict(sigma=.52, h=.26, dimer=True, free=True)),
+    'tric': ('7lum', 2200, pal('#8f83bd', '#a398cc'), dict(sigma=.55, h=.32)),
+    'hsp90': ('5fwk', 1250, lambda ch, r, g: lin('#8a93c8') if ch in 'AB' else lin('#a9afd8'), dict(sigma=.45, h=.28)),
+    'hsp90_f': ('5fwk', 800, lambda ch, r, g: lin('#8a93c8') if ch in 'AB' else lin('#a9afd8'), dict(sigma=.45, h=.28)),
+    'pkm': ('1t5a-assembly1', 800, pal('#3f8b98', '#4c9ba6'), dict(sigma=.45, h=.26)),
+    'pkm_f': ('1t5a-assembly1', 500, pal('#3f8b98', '#4c9ba6'), dict(sigma=.45, h=.26)),
+    'gapdh': ('1u8f-assembly1', 680, pal('#5fb0a8', '#74c0b4'), dict(sigma=.42, h=.24)),
+    'gapdh_f': ('1u8f-assembly1', 440, pal('#5fb0a8', '#74c0b4'), dict(sigma=.42, h=.24)),
+    'aldolase': ('4ald-assembly1', 700, pal('#5d86b8', '#6f97c6'), dict(sigma=.42, h=.24)),
+    'aldolase_f': ('4ald-assembly1', 460, pal('#5d86b8', '#6f97c6'), dict(sigma=.42, h=.24)),
+    'ldha': ('1i10-assembly1', 680, pal('#7fa9cc', '#90b7d6'), dict(sigma=.42, h=.24)),
+    'ldha_f': ('1i10-assembly1', 440, pal('#7fa9cc', '#90b7d6'), dict(sigma=.42, h=.24)),
+    'enolase': ('3b97-assembly1', 600, pal('#4c9488', '#5fa598'), dict(sigma=.42, h=.24)),
+    'enolase_f': ('3b97-assembly1', 380, pal('#4c9488', '#5fa598'), dict(sigma=.42, h=.24)),
+    'pgk': ('2xe7', 440, pal('#9ccfc4'), dict(sigma=.42, h=.22)),
+    'tpi': ('1hti-assembly1', 440, pal('#a9cfe0', '#b9dae8'), dict(sigma=.42, h=.22)),
+    'p1433': ('1qjb-assembly1', 480, pal('#c7a48c', '#d2b29b'), dict(sigma=.42, h=.22)),
+    'p1433_f': ('1qjb-assembly1', 320, pal('#c7a48c', '#d2b29b'), dict(sigma=.42, h=.22)),
+    'ubiquitin': ('1ubq', 160, pal('#e8d08c'), dict(sigma=.36, h=.18)),
+    'trna': ('1ehz', 340, pal('#e7cf62'), dict(sigma=.36, h=.18)),
+    'actin': ('5ooe', 220, pal('#a3c07e'), dict(sigma=.42, h=.22, chain='C', free=True, axis=1)),
+    'tubulin': ('6dpu', 320, lambda ch, r, g: lin('#6f9f7c') if 'alpha' in g.lower() else lin('#b3d6a6'), dict(sigma=.52, h=.26, dimer=True, free=True)),
     'grb2': ('1gri', 1900, lambda ch, r, g: lin('#5fc6e8') if r < 59 else lin('#f2c14e') if r < 156 else lin('#8d8ff0'), dict(sigma=.30, h=.15, chain='A')),
-    'egfr': ('3njp-assembly1', 3200, lambda ch, r, g: lin('#f39b3c') if 'growth factor' in g.lower() and 'receptor' not in g.lower() else lin('#6d8fd6') if ch.startswith('A') and not ch.endswith('2') else lin('#84a3e0'), dict(sigma=.36, h=.19)),
-    'kinase': ('2gs6', 1500, pal('#5f82cf', '#7c9ce0'), dict(sigma=.34, h=.18, chain='A', free=True)),
-    'sos': ('1xd2', 1100, lambda ch, r, g: lin('#d98ac0') if 'sos' in g.lower() or 'son of' in g.lower() else lin('#8fd08a'), dict(sigma=.36, h=.19)),
+    'egfr': ('3njp-assembly1', 3200, lambda ch, r, g: lin('#f39b3c') if 'growth factor' in g.lower() and 'receptor' not in g.lower() else lin('#6d8fd6') if ch.startswith('A') and not ch.endswith('2') else lin('#84a3e0'), dict(sigma=.36, h=.19, parts=lambda ch, g: 'egf' + ch if 'growth factor' in g.lower() and 'receptor' not in g.lower() else ch)),
+    'kinase': ('2gs6', 1700, pal('#4f74c6', '#8fb0ee'), dict(sigma=.34, h=.18, chain='A', free=True, parts=lambda ch, g: ch)),
+    'sos': ('1xd2', 1100, lambda ch, r, g: lin('#d98ac0') if 'sos' in g.lower() or 'son of' in g.lower() else lin('#8fd08a'), dict(sigma=.36, h=.19, parts=lambda ch, g: ch)),
     'shp2': ('2shp', 900, pal('#ef9a86'), dict(sigma=.36, h=.19, chain='A')),
     'cbl': ('2cbl', 800, lambda ch, r, g: lin('#7fc8d8'), dict(sigma=.36, h=.19, chain='A')),
-    'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e') if 'p50' in g.lower() else lin('#8fa0b0'), dict(sigma=.36, h=.19, chains=('A', 'B', 'E'))),
+    'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e'), dict(sigma=.36, h=.19, chains=('A', 'B'), parts=lambda ch, g: ch)),   # (without the crystal's third chain: IkB, which keeps the pair out of the nucleus)
     'impb': ('1qgk', 1000, lambda ch, r, g: lin('#4fd08a'), dict(sigma=.36, h=.19)),
     'natk': ('7e1z', 900, lambda ch, r, g: lin('#d9a05a') if ch == 'A' else lin('#efc98a'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
     'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),
-    'albumin': ('1ao6', 260, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
-    'nucleosome': ('2cv5', 180, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
+    'albumin': ('1ao6', 440, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
+    'nucleosome': ('2cv5', 0, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
 }
+def spool(w, mid, n=13):
+    """A nucleosome from afar: the disc of histones and the two turns of the thread round it, turned as the crystal's is (2CV5)."""
+    ring = lambda z: [(4.15 + 1.05 * np.cos(a), z + 1.05 * np.sin(a), np.cos(a), np.sin(a), 1) for a in np.radians([72, 8, -56] if z > 0 else [56, -8, -72])]
+    prof = [(0, 2.55, 0, 1, 0), (2.7, 2.35, .25, .97, 0), *ring(1.38), *ring(-1.38), (2.7, -2.35, .25, -.97, 0), (0, -2.55, 0, -1, 0)]; e, g = [v[0] for v in onb(np.array([w], F))]; w = np.array(w, F); P, N_, c, I = [], [], [], []
+    for i, (a, z, nr, nz, dna) in enumerate(prof):
+        for j in range(n): t = 2 * np.pi * (j + .5 * (i % 2)) / n; u = np.cos(t) * e + np.sin(t) * g; P.append(mid + u * a + w * z); N_.append(u * nr + w * nz); c.append(lin('#c9b6f2') if dna else lin('#7f63c8'))
+        if i: o = (i - 1) * n; I += [t for j in range(n) for t in (((o + j, o + n + j, o + (j + 1) % n), (o + (j + 1) % n, o + n + j, o + n + (j + 1) % n)) if i % 2 == 0 else ((o + j, o + n + j, o + n + (j + 1) % n), (o + j, o + n + (j + 1) % n, o + (j + 1) % n)))]
+    m = Mesh(np.array(P, F), np.array(I), norm(np.array(N_, F))); a, b, c_ = (m.pos[m.idx[:, k]] for k in range(3)); x = np.cross(b - a, c_ - a); ok = np.linalg.norm(x, axis=1) > 1e-4; m.idx = m.idx[ok]
+    if ((x * m.nrm[Mesh(m.pos, np.array(I), m.nrm).idx].mean(1)).sum(1)[ok] < 0).mean() > .5: m.idx = m.idx[:, ::-1].copy()
+    return dress(m, m.pos, None, c=np.array(c, F))
 def one(k):
     p = CACHE + k + '.pkl'
     if os.path.exists(p) and k not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
@@ -149,7 +167,13 @@ def one(k):
     if k == 'nucleosome':                                         # the disc's own axis, and where its thread comes in and goes out
         w = np.linalg.eigh(np.cov((X - X.mean(0)).T))[1][:, 0]; I_ = ca(X, Ch, R, 'I'); q = sorted(I_); info = {'axis': [round(float(v), 3) for v in w], 'ends': [[round(float(v), 2) for v in np.mean([I_[j] for j in q[a:b]], 0)] for a, b in ((0, 3), (-3, None))]}
     if k == 'shp2': info = {'sh3': at('A', max(j for j in ca(X, Ch, R, 'A')))}
-    m = dress(surface(X, residues(Ch, R), tris, o['sigma'], o['h'], agg=8.0 if residues(Ch, R) > 3000 else 6.0), X, cc); m.info = info; say(f'{k}: {info} {pid}, {len(set(Ch))} chains, {residues(Ch, R)} residues, {m.tris} triangles, {np.ptp(X, 0).round(1)} nm, middle {X.mean(0).round(1)}'); pickle.dump(m, open(p, 'wb')); return m
+    if o.get('parts'):                                            # each partner a surface of its own, so that the line between two is sharp
+        L = np.array([memo.setdefault(('part', c, g), o['parts'](c, g)) for c, g in zip(Ch, G)]); ps = []; col_ = []; nr = residues(Ch, R)
+        for u in np.unique(L): q = L == u; v = surface(X[q], residues(Ch[q], R[q]), int(tris * residues(Ch[q], R[q]) / nr), o['sigma'], o['h']); ps.append(v); col_.append(cc[q][cKDTree(X[q]).query(v.pos, k=6)[1]].mean(1))
+        m = dress(join(ps), X, cc, c=np.concatenate(col_))
+    elif k == 'nucleosome': m = spool(info['axis'], X.mean(0))
+    else: m = dress(surface(X, residues(Ch, R), tris, o['sigma'], o['h'], agg=8.0 if residues(Ch, R) > 3000 else 6.0), X, cc)
+    m.info = info; say(f'{k}: {info} {pid}, {len(set(Ch))} chains, {residues(Ch, R)} residues, {m.tris} triangles, {np.ptp(X, 0).round(1)} nm, middle {X.mean(0).round(1)}'); pickle.dump(m, open(p, 'wb')); return m
 
 # ------------------------------------------------------------- the pore --
 # one of the eight spokes of the human nuclear pore (7R5J, wide), in five parts by what each protein is

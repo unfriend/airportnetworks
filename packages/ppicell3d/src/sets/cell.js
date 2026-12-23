@@ -39,10 +39,11 @@ SETS.cell = function (K) {
       const near = S.cell_fine > .5 || LK.U.uFin.value < .5; fine(vil.geometry, near); fine(lidV.geometry, near);
       ribs.geometry.setDrawRange(0, LK.U.uFin.value > .5 ? Math.round(nr * .74) : nr);   // (a headset leaves out some of the free ones, the last)
       vil.geometry.instanceCount = Math.round(nVil * (1 - .85 * clamp((S.cell_zoom - .1) * 1.6, 0, 1)));   // (fewer as the view dives past them)
-      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
+      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; set.skin = k < .6 ? .80 - .85 * k : 0;   // (closed, the lens looks at its near side)
+      iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },
     anchors: { nucleus: c3(H.nc), golgi: c3(H.gc), centrosome: c3(H.cent), mito: [.56, -.34, .20] },
-    cam: { default: [-24, 22, 3.55, 0, -.03, 0], front: [8, 20, 3.5, 0, -.03, 0], nucleus: [-38, 24, 1.75, -.18, .02, .12], golgi: [-4, 26, 1.05, .40, .06, .05], mito: [16, 34, .95, .52, -.30, .16], wall: [-62, 10, 1.5, -.75, .05, .25], back: [150, 12, 3.6, 0, 0, 0], far: [-24, 16, 4.3, 0, 0, 0], withmap: [-14, 14, 5.7, 0, .43, 0], close: [-20, 26, 2.5, -.02, .02, .05], dive: [6, 24, 2.3, 0, 0, 0] },
+    cam: { default: [-24, 22, 3.55, 0, -.03, 0], front: [8, 20, 3.5, 0, -.03, 0], nucleus: [-38, 24, 1.75, -.18, .02, .12], golgi: [-4, 26, 1.05, .40, .06, .05], mito: [16, 34, .95, .52, -.30, .16], wall: [-62, 10, 1.5, -.75, .05, .25], back: [150, 12, 3.6, 0, 0, 0], far: [-24, 16, 4.6, 0, 0, 0], closed: [-24, 20, 4.05, 0, -.02, 0], withmap: [-14, 14, 5.7, 0, .43, 0], close: [-20, 26, 2.5, -.02, .02, .05], dive: [6, 24, 2.3, 0, 0, 0] },
     controls: [{ key: 'links', label: 'Links', options: [['all', 'All'], ['ok', 'Share a room'], ['door', 'Need a door'], ['wall', 'Hit a wall'], ['none', 'None']] },
       { key: 'room', label: 'Rooms', options: [['all', 'All'], ['1 2 10', 'Nucleus'], ['3', 'ER'], ['4 12', 'Golgi'], ['5', 'Mitochondria'], ['6 7 8', 'Lysosomes and more'], ['9', 'Outer wall']] },
       { key: 'lid', label: 'Front', options: [['1', 'Open'], ['0', 'Closed']] },

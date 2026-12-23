@@ -22,7 +22,7 @@ point at its bead, see its homes and its partners, light up a room, open the cro
   (ribosome), 6MSB (proteasome), 7LUM (TRiC), 5FWK (HSP90), 1T5A, 1U8F, 4ALD, 1I10, 3B97, 2XE7, 1HTI (seven enzymes of
   the sugar pathway), 1QJB (14-3-3), 1UBQ (ubiquitin), 1EHZ (tRNA), 5OOE (actin), 6DPU (microtubule), 1GRI (GRB2), 3NJP
   (EGFR outside, with EGF), 2GS6 (EGFR's kinase), 1XD2 (SOS with RAS), 2SHP (SHP2), 2CBL (CBL), 1NFI (RELA
-  with p50 and its inhibitor), 1QGK (importin beta), 7E1Z (the sodium pump), 4PYP (GLUT1), 1HZH (an antibody), 1AO6
+  with p50; the inhibitor in the crystal left out), 1QGK (importin beta), 7E1Z (the sodium pump), 4PYP (GLUT1), 1HZH (an antibody), 1AO6
   (albumin), 2CV5 (nucleosome), 7R5J (the nuclear pore). Where a protein stands in a membrane: OPM (M. A. Lomize et al.,
   Nucleic Acids Research 40, D370, 2012).
 - **What is made by hand**: the cell itself (`src/models/cell.py`, after volume electron microscopy of whole HeLa cells:
