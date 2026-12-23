@@ -118,7 +118,7 @@ def make_home():
         elif k == 12: i = r.integers(0, len(ves), 26000); q = norm(r.normal(size=(26000, 3)) + CN * .6); X = ves[i, :3] + q * ves[i, 3:4] * 1.12; X, d = blue(X.astype(F), front(X, .12) + .05, n, r); i = cKDTree(ves[:, :3]).query(X)[1]; q = norm(X - ves[i, :3]); put(ids, X, X, q)
         say(f'   place {k}: {n}, {d:.4f} apart')
     # the proteins with no address wait outside, in a cloud of their own beside the cell: what is left of the map
-    P = np.array(SRC['pl']); un = np.where(P == 0)[0]; X = cached('map', None)[un]; X = X / np.percentile(np.linalg.norm(X, axis=1), 96); X = X * (np.minimum(1, 1.25 / np.maximum(np.linalg.norm(X, axis=1), 1e-6)))[:, None]; g = X * .31 + np.array([1.22, .80, -.10]); grey = np.zeros((SRC['N'], 3), F); grey[un] = g; return home, wall, way, grey
+    P = np.array(SRC['pl']); un = np.where(P == 0)[0]; X = cached('map', None)[un]; X = X / np.percentile(np.linalg.norm(X, axis=1), 96); X = X * (np.minimum(1, 1.25 / np.maximum(np.linalg.norm(X, axis=1), 1e-6)))[:, None]; g = X * .30 + np.array([1.36, .50, -.05]); grey = np.zeros((SRC['N'], 3), F); grey[un] = g; return home, wall, way, grey
 
 def make_links():
     """Which links are drawn at home, a sample: the links of each verdict, near ones sooner, between which two addresses."""

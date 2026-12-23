@@ -3,10 +3,16 @@
 // and what it touches just now stay lit, the rest dims.
 const CROWD_NM = 1 / 47;
 SETS.crowd = function (K) {
-  const set = K.newSet('crowd'), H = LK.file('crowd'); set.uTum = { value: .32 }; set.lens = .62; set.skin = .86; set.uMark = { value: 0 }; set.uRest = { value: .16 }; let n = 0;
-  for (const k of H.kinds) { const a = LK.array('crowd', k).slice(), m = a.length / 16; n += m; LK.mols(set, 'mols', k, a, { nm: CROWD_NM }); }
+  const set = K.newSet('crowd'), H = LK.file('crowd'); set.uTum = { value: .32 }; set.lens = .62; set.skin = .86; set.uMark = { value: 0 }; set.uRest = { value: .16 }; const G0 = LK.array('crowd', 'grb2'); let n = 0;
+  for (const k of H.kinds) { const a = LK.array('crowd', k).slice(), m = a.length / 16; n += m;
+    // (the ones round GRB2, where the picture rests, in finer surfaces)
+    const fine = [], far = [], F = LK.file('mols').meshes[k + '_n']; for (let i = 0; i < a.length; i += 16) (F && Math.hypot(a[i] - G0[0], a[i + 1] - G0[1], a[i + 2] - G0[2]) < 24 && Math.hypot(a[i] - 27, a[i + 1] - 21, a[i + 2] - 88) < 62 ? fine : far).push(...a.subarray(i, i + 16));
+    for (const [x, s] of [[far, ''], [fine, '_n']]) if (x.length) LK.mols(set, 'mols', k + s, new Float32Array(x), { nm: CROWD_NM }); }
   // the messenger the ribosomes read
-  const M = LK.array('crowd', 'mrna'), T = []; for (let i = 0; i + 9 < M.length / 3; i += 8) { const a = 3 * i, b = 3 * (i + 8); T.push(M[a], M[a + 1], M[a + 2], i * .013, M[b], M[b + 1], M[b + 2], .55, ...LK.rgb('#f0d24a')); } LK.threads(set, new Float32Array(T), { nm: CROWD_NM, seg: 8, wag: .5, name: 'messenger' });
+  const M = LK.array('crowd', 'mrna').slice(), T = []; for (let i = 0; i < M.length / 3; i++) { M[3 * i] += 1.3 * Math.sin(i * .52); M[3 * i + 1] += 1.3 * Math.sin(i * .43 + 1); M[3 * i + 2] += 1.3 * Math.sin(i * .47 + 2); }
+  for (let i = 0; i + 1 < M.length / 3; i++) for (const f of [0, .5]) { const a = 3 * i; T.push(...[0, 1, 2].map(k => (M[a + k] + (M[a + 3 + k] - M[a + k]) * f) * CROWD_NM), .46 * CROWD_NM); }
+  const nb = T.length / 4, tint = new Uint8Array(4 * nb), lit = new Uint8Array(2 * nb).fill(225), col = LK.rgb('#e6c545'); for (let i = 0; i < nb; i++) { const k = i % 2 ? .82 : 1; for (let j = 0; j < 3; j++) tint[4 * i + j] = Math.sqrt(col[j] * k) * 255; }
+  LK.balls(set, { ball: new Float32Array(T), tint, light: lit }).name = 'messenger';
   const O0 = [0, 0, 0], hero = LK.array('crowd', 'grb2'), near = H.kinds.reduce((c, k) => { const a = LK.array('crowd', k); for (let i = 14; i < a.length; i += 16) if (a[i] > .5 && a[i] < .9) c++; return c; }, 0);
   const C = (x, y, z) => [x * CROWD_NM, y * CROWD_NM, z * CROWD_NM];
   return Object.assign(set, {

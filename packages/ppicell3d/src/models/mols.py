@@ -114,6 +114,8 @@ LIST = {
     'albumin': ('1ao6', 440, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
     'nucleosome': ('2cv5', 0, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
 }
+# (the ones round GRB2, where the crowd's picture rests: the same surfaces, finer)
+for k, n, s, h in (('ribosome', 13000, .55, .28), ('tric', 5600, .50, .27), ('hsp90', 4200, .40, .22), ('pkm', 2800, .40, .21), ('gapdh', 2600, .38, .20), ('aldolase', 2600, .38, .20), ('ldha', 2600, .38, .20), ('p1433', 1700, .37, .19), ('ubiquitin', 420, .33, .16), ('trna', 900, .32, .16)): a, _, c, o = LIST[k]; LIST[k + '_n'] = (a, n, c, dict(o, sigma=s, h=h))
 def spool(w, mid, n=13):
     """A nucleosome from afar: the disc of histones and the two turns of the thread round it, turned as the crystal's is (2CV5)."""
     ring = lambda z: [(4.15 + 1.05 * np.cos(a), z + 1.05 * np.sin(a), np.cos(a), np.sin(a), 1) for a in np.radians([72, 8, -56] if z > 0 else [56, -8, -72])]
