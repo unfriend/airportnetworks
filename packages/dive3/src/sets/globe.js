@@ -153,7 +153,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 V = normalize(e - p); float u = sqrt(m2), r = length(p.xz) * uSheet.z; ${LIGHT} float day = smoothstep(-0.10, 0.10, mu), side = dot(n, V), air = d3Thick(abs(side)), o = 1.0 - air; vec3 T = exp2(X * low) * day;
   vec2 m = p.xz * uSheet.z; float hole = dot(m, m) * uSheet.w;
   vS = vec4(m / 390.0, dot(m, vec2(0.8, 0.6)) / 104.0, dot(m, vec2(-0.6, 0.8)) / 84.0); vSw = vec3(dot(uKey.xz, vec2(0.8, 0.6)) * 0.071, dot(uKey.xz, vec2(-0.6, 0.8)) * 0.089, mix(0.75, 0.40, step(0.0, side)) * uSheet.x);
-  vU = vec3(uSheet.y + 0.15 * sin(m.x / 150.0 + 1.6 * sin(m.y / 210.0 + 0.7)) * sin(m.y / 125.0 + 1.3 * sin(m.x / 260.0 + 2.0)) - 1.15 * exp2(-hole) - 0.25 * smoothstep(500.0, 1500.0, r), uSheet.x * (1.0 - smoothstep(1500.0, 2300.0, r)) * smoothstep(0.0, 0.05, abs(side)), step(0.0, side));
+  vU = vec3(uSheet.y + 0.15 * sin(m.x / 150.0 + 1.6 * sin(m.y / 210.0 + 0.7)) * sin(m.y / 125.0 + 1.3 * sin(m.x / 260.0 + 2.0)) - 1.15 * exp2(-hole) - 0.25 * smoothstep(500.0, 1500.0, r), uSheet.x * (1.0 - smoothstep(1500.0, 2300.0, r)) * smoothstep(0.0, 0.05, abs(side)) * (1.0 - uMed.w * step(side, 0.0)), step(0.0, side));   // (uMed.w: in your room no cloud stands over your head: that is your room's place)
   vC = uSun * T * vec3(0.98, 0.84, 0.70) * (o * mix(0.35, 1.0, vU.z)); vD = uAmb * vec3(0.17, 0.225, 0.29) * (o * (0.25 + 0.75 * day)); vE = uAir * T * air;
 }`;
   const SHEET_BODY = `varying highp vec4 vS; varying highp vec3 vSw, vU, vC, vD, vE;
