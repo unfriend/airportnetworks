@@ -1,87 +1,280 @@
-// A STAND-IN (src/README.md, "Stand-ins"): the arm that lifts an apple, the small heart beside it, the nerve, the five places where it can break. Its params, views, anchors
-// and hand-overs are final; everything drawn is rough, to be made anew.
+// The arm that lifts an apple: an anatomical figure, porcelain over hand and forearm, bare muscle above, on a slab of dark oiled wood; the nerve from
+// the neck, the small heart beside it, the places where it can break. How it was made, what is measured and what is drawn: notes/arm.md.
+//
+// Everything solid moves by one table. models/arm.py worked out every point of the figure in thirteen poses (hand open, closing, 3: closed round the
+// apple; to 6: lifted; to 9: offered, once for each of the two ways the figure can stand) and the light on it in each; ARM.make reads them into one
+// texture, a texel a point and pose: x, y, z (16 bits each; above them how open the point lies and how much of the softbox it sees) and the
+// normal. The points' shader takes four poses round the moment and goes smoothly through them, so a muscle swells as it was worked out, not as a joint bends.
+// The figure stands where MUSCLE_DATA.join says: front (the way the body looks) and neck. Looking to the right it shows its outer side, to the left its inner one.
+const ARM = (() => {
+  const W = 2048, KEYS = 10; let out = null, job = null;
+  const signed = z => (z & 1 ? -((z + 1) >> 1) : z >> 1), two = (a, i, n) => signed(a[i] | (a[i + n] << 8));
+  // a tile of muscle: 32 bundles across, 160 mm along. r: slope across, g: slope along, b: how deep between two bundles, a: tone
+  function* tile() {
+    const N = 512, B = 32, h = new Float32Array(N * N), val = new Float32Array(N * N), tone = new Float32Array(N * N), fr = x => x - Math.floor(x), hash = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7 + 3.3) * 43758.5453), sm = t => t * t * (3 - 2 * t);
+    const noise = (x, y, px, py) => { const i = Math.floor(x), j = Math.floor(y), a = sm(x - i), b = sm(y - j), m = (v, p) => ((v % p) + p) % p, q = (u, v) => hash(m(u, px) + 17 * px, m(v, py) + 29 * py); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+    const pos = new Float32Array(B + 4), str = new Float32Array(B + 4);
+    for (let y = 0; y < N; y++) {
+      const v = y / N;
+      for (let i = -2; i < B + 2; i++) { const k = (i + B) % B; pos[i + 2] = i + 0.62 * (hash(k, 1) - 0.5) + 0.30 * Math.sin(6.2832 * (v + hash(k, 2))) * hash(k, 3) + 0.16 * Math.sin(6.2832 * (3 * v + hash(k, 4))); str[i + 2] = 0.22 + 0.78 * sm(Math.min(1, Math.max(0, 1.7 * noise(k * 1.0, v * 5, B, 5) - 0.25))); }
+      for (let i = 1; i < B + 4; i++) if (pos[i] < pos[i - 1] + 0.3) pos[i] = pos[i - 1] + 0.3;
+      for (let x = 0; x < N; x++) {
+        const u = x / N * B; let c = 0, d = 0, l = 0; for (let i = 0; i < B + 4; i++) { const e = u - pos[i]; if (e > -1.4 && e < 1.4) { c += str[i] * Math.exp(-e * e / 0.012); d += str[i] * Math.exp(-Math.abs(e) / 0.20); } if (e > 0) l = i; }
+        const f = noise(x / N * 192 + 1.3 * noise(u * 0.5, v * 4, 16, 4), v * 6, 192, 6), o = y * N + x; h[o] = -0.85 * Math.min(1.2, d) + 0.16 * f + 0.10 * noise(u * 0.5, v * 11, 16, 11); val[o] = Math.min(1, c);
+        tone[o] = 0.46 * hash((l + B) % B, 9) + 0.30 * noise(u * 2, v * 7, 64, 7) + 0.24 * f;
+      }
+      if (y % 32 === 31) yield 0;
+    }
+    const px = new Uint8Array(4 * N * N), q = x => Math.max(0, Math.min(255, Math.round(x)));
+    for (let y = 0, o = 0; y < N; y++) for (let x = 0; x < N; x++, o++) { px[4 * o] = q(127.5 + 150 * (h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N])); px[4 * o + 1] = q(127.5 + 900 * (h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x])); px[4 * o + 2] = q(255 * val[o]); px[4 * o + 3] = q(255 * tone[o]); }
+    const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.name = 'arm fibres'; return t;
+  }
+  function* make(left) {
+    const M = MODELS.meta('arm'), A = k => MODELS.arr('arm', k), P = M.parts, NAMES = Object.keys(P), NV = NAMES.reduce((s, k) => s + P[k].n, 0), want = left ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 10, 11, 12];
+    const pr = A('pred'), pa = new Uint32Array(NV), pb = new Uint32Array(NV), pc = new Uint32Array(NV); for (let i = 0; i < NV; i++) { pa[i] = i - two(pr, i, 3 * NV); pb[i] = i - two(pr, NV + i, 3 * NV); pc[i] = i - two(pr, 2 * NV + i, 3 * NV); }
+    // the triangles, then each part's own
+    const tr = A('tri'), nt = tr.length / 2, ids = new Uint32Array(nt); for (let i = 0, hi = -1; i < nt; i++) { ids[i] = hi + 1 - two(tr, i, nt); if (ids[i] > hi) hi = ids[i]; } yield 0;
+    const cuts = {}; { let o = 0; for (const k of NAMES) { cuts[k] = [o, o + 3 * P[k].tris]; o += 3 * P[k].tris; } }
+    const weld = A('weld'), nm = P.muscle.n, same = new Uint32Array(NV); for (let i = 0; i < NV; i++) same[i] = i < nm ? i - two(weld, i, nm) : i;
+    // positions: whole numbers, each foretold from its neighbours, each pose from the one before
+    const po = A('pos'), all = po.length / 2, R = {}, X = {}, H = Math.ceil(((KEYS + 1) * NV + KEYS * (M.floor.nr + 1) * M.floor.ns) / W), T = new Float32Array(4 * W * H), NO = new Float32Array(3 * NV);
+    const near = r => { const x = new Int32Array(3 * r.length / 3); return x; };
+    const grown = (r, n) => { const x = new Int32Array(3 * n); for (let c = 0; c < 3; c++) x[c] = r[c]; for (let i = 1; i < n; i++) { const a = 3 * pa[i], b = 3 * pb[i], e = 3 * pc[i], j = 3 * i; x[j] = r[j] + x[a] + x[b] - x[e]; x[j + 1] = r[j + 1] + x[a + 1] + x[b + 1] - x[e + 1]; x[j + 2] = r[j + 2] + x[a + 2] + x[b + 2] - x[e + 2]; } return x; };
+    for (let q = 0; q < M.seq.length; q++) {
+      const [k, b] = M.seq[q]; if (k > 6 && !want.includes(k)) continue; const r = new Int32Array(3 * NV), o = 3 * NV * q, f = b >= 0 ? R[b] : null;
+      for (let c = 0; c < 3; c++) for (let i = 0, s = o + c * NV; i < NV; i++, s++) r[3 * i + c] = two(po, s, all) + (f ? f[3 * i + c] : 0);
+      R[k] = r; X[k] = grown(r, NV); yield 0;
+    }
+    const wk = A('weak'), r4 = R[4], rw = new Int32Array(3 * nm); for (let c = 0; c < 3; c++) for (let i = 0; i < nm; i++) rw[3 * i + c] = two(wk, c * nm + i, 3 * nm) + r4[3 * i + c]; const slack = new Int32Array(X[4]); slack.set(grown(rw, nm)); yield 0;
+    // the light: square roots in few steps, foretold the same way
+    const light = (name, bits, keys, n, by) => { const a = A(name), D = {}, V = {}, top = 255 / (2 ** bits - 1); keys.forEach((k, q) => { const ref = M.seq.find(s => s[0] === k)[1], d = new Int16Array(n), v = new Int16Array(n), f = D[ref], o = q * n; for (let i = 0; i < n; i++) { d[i] = signed(a[o + i]) + (f ? f[i] : 0); v[i] = d[i] + (i ? v[by ? by[i] : i - 1] : 0); } D[k] = d; V[k] = v.map(x => Math.round(x * top)); }); return V; };
+    const order = M.seq.map(s => s[0]), seen = order.filter(k => want.includes(k)), w = left ? 'M' : 'L', op = light('open', 6, order, NV, pa), su = light('sun' + w, 5, seen, NV, pa); yield 0;
+    // (five or six bits show as mottling on smooth porcelain: evened out over each point's neighbours)
+    const [s0, s1] = cuts.skin, sum = new Float32Array(NV), cnt = new Float32Array(NV), even = v => { sum.fill(0); cnt.fill(0); for (let i = s0; i < s1; i += 3) { const a = ids[i], b = ids[i + 1], c = ids[i + 2], s = v[a] + v[b] + v[c]; sum[a] += s; sum[b] += s; sum[c] += s; cnt[a] += 3; cnt[b] += 3; cnt[c] += 3; } for (let i = P.skin.from_; i < P.skin.from_ + P.skin.n; i++) v[i] = cnt[i] ? sum[i] / cnt[i] : v[i]; };
+    const oct = (x, y, z) => { const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) { const a = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = a; } return Math.round((x * 0.5 + 0.5) * 4095) + 4096 * Math.round((y * 0.5 + 0.5) * 4095); };
+    for (let q = 0; q <= KEYS; q++) {
+      const k = q < KEYS ? want[q] : 4, x = q < KEYS ? X[k] : slack, o = op[k], s = su[k]; NO.fill(0); if (q < KEYS) { even(o); even(s); }
+      for (let i = 0; i < nt; i += 3) { const a = 3 * ids[i], b = 3 * ids[i + 1], c = 3 * ids[i + 2], ux = x[b] - x[a], uy = x[b + 1] - x[a + 1], uz = x[b + 2] - x[a + 2], vx = x[c] - x[a], vy = x[c + 1] - x[a + 1], vz = x[c + 2] - x[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const p of [ids[i], ids[i + 1], ids[i + 2]]) { const e = 3 * same[p]; NO[e] += nx; NO[e + 1] += ny; NO[e + 2] += nz; } }
+      for (let i = 0, t = 4 * q * NV; i < NV; i++, t += 4) { const e = 3 * same[i], j = 3 * i; T[t] = x[j] + 65536 * Math.max(0, Math.min(255, Math.round(o[i]))); T[t + 1] = x[j + 1] + 65536 * Math.max(0, Math.min(255, Math.round(s[i]))); T[t + 2] = x[j + 2]; T[t + 3] = oct(NO[e], NO[e + 1], NO[e + 2]); }
+      yield 0;
+    }
+    { const n = (M.floor.nr + 1) * M.floor.ns, fo = light('floorO', 7, order, n), fs = light('floor' + w, 6, seen, n); for (let q = 0; q < KEYS; q++) { const o = fo[want[q]], s = fs[want[q]]; for (let i = 0, t = 4 * ((KEYS + 1) * NV + q * n); i < n; i++, t += 4) { T[t] = 65536 * o[i]; T[t + 1] = 65536 * s[i]; } } }
+    const vat = new THREE.DataTexture(T, W, H, THREE.RGBAFormat, THREE.FloatType); vat.minFilter = vat.magFilter = THREE.NearestFilter; vat.generateMipmaps = false; vat.needsUpdate = true; vat.name = 'arm poses'; yield 0;
+    // what the materials know of a point: muscle: mm along its fibres, bundles round it, how much of it is tendon, which; skin: mm from its edge, -, inside; apple, wood: where on it; nerve: mm from the neck
+    const at = new Float32Array(4 * NV), run = (a, n) => { const v = new Int32Array(n); let s = 0; for (let i = 0; i < n; i++) v[i] = s += two(a, i, n); return v; };
+    { const a = run(A('mS'), nm), b = run(A('mV'), nm), t = A('mT'), k = A('mI'); for (let i = 0; i < nm; i++) at.set([a[i] / 20, b[i] / 256, t[i] / 255, k[i]], 4 * i); }
+    const fill = (k, f) => { const o = P[k].from_; for (let i = 0; i < P[k].n; i++) at.set(f(i), 4 * (o + i)); };
+    { const f = A('sF'), c = A('sC'); fill('skin', i => [c[i], 0, f[i] / 255, 0]); const b = A('bI'); fill('bone', i => [0, 0, 0, b[i]]); const p = A('aP'), k = A('aK'), n = P.apple.n; fill('apple', i => [p[i] / 400, p[n + i] / 400, p[2 * n + i] / 400, k[i]]); const d = A('nD'), g = A('nB'); fill('nerve', i => [d[i] / 100, g[i] & 15, g[i] >> 4, 0]); const x = A('wP'), kk = A('wK'), m = P.wood.n; fill('wood', i => [x[i] / 40, x[m + i] / 40, x[2 * m + i] / 40, kk[i]]); }
+    // one geometry a part: the same points, its own triangles (gl_VertexID is a point's number in the table)
+    const aM = new THREE.BufferAttribute(at, 4), po0 = new THREE.BufferAttribute(new Uint8Array(3 * NV), 3), geo = {}; for (const k of NAMES) { const g = geo[k] = new THREE.BufferGeometry(); g.setAttribute('position', po0); g.setAttribute('aM', aM); g.setIndex(new THREE.BufferAttribute(NV > 65535 ? ids.slice(...cuts[k]) : Uint16Array.from(ids.subarray(...cuts[k])), 1)); g.name = 'arm/' + k; } yield 0;
+    // the small heart, the heart set's own (data/heartlet.bin, notes/heart.md): colours and shade a point, and the way each goes by the end of a beat
+    { const g = geo.heart = new THREE.BufferGeometry(), Q = k => MODELS.arr('heartlet', k).slice(); g.setAttribute('position', new THREE.BufferAttribute(Q('position'), 3, true)); for (const [k, w] of [['aN', 2], ['aCol', 4], ['aBake', 4], ['aSys', 4]]) g.setAttribute(k, new THREE.BufferAttribute(Q(k), w, true)); g.setIndex(new THREE.BufferAttribute(Q('index'), 1)); g.userData = { box: MODELS.meta('heartlet').box }; g.name = 'arm/heart'; }
+    // the same poses, for what is worked out on the processor: seats(list of points) -> their places in every pose, in mm of the body
+    const seats = {}, pick = (name, list) => { const v = new Float32Array(3 * KEYS * list.length), nn = new Float32Array(3 * list.length); list.forEach((p, i) => { for (let q = 0; q < KEYS; q++) { const x = X[want[q]]; for (let c = 0; c < 3; c++) v[3 * (q * list.length + i) + c] = M.lo[c] + M.q * x[3 * p + c]; } }); seats[name] = v; };
+    // dew: points of the skin of a thing that can be seen, spread evenly over it (a chance number each, the best of a few tries)
+    const rnd = (s => () => { s = Math.imul(s, 48271) % 2147483647; return ((s & 0x7fffffff) % 65536) / 65536; })(77), pool = {}, own = new Set([0, 1]); { const o = op[3], n0 = P.nerve.from_, x = X[3]; pool.belly = []; for (let i = 0; i < nm; i++) if (own.has(at[4 * i + 3]) && at[4 * i + 2] < 0.25 && o[i] > 125) pool.belly.push(i); const nerve = (a, b, f) => { const l = []; for (let i = 0; i < P.nerve.n; i++) { const e = 4 * (n0 + i); if (at[e] >= a && at[e] <= b && f(at[e + 1])) l.push(n0 + i); } return l; };
+      pool.root = nerve(0, 78, k => k < 2); pool.run = nerve(84, 205, k => k === 2); pool.end = nerve(M.trunk[1][0] + 8, 1e3, k => k > 2 && k < 8);
+      const spread = (list, n, tries) => { const got = []; for (let k = 0; k < n; k++) { let best = -1, bd = -1; for (let t = 0; t < tries; t++) { const p = list[Math.floor(rnd() * list.length)], j = 3 * p; let d = 1e9; for (const g of got) { const e = 3 * g, a = x[j] - x[e], b = x[j + 1] - x[e + 1], c = x[j + 2] - x[e + 2], q = a * a + b * b + c * c; if (q < d) d = q; } if (d > bd) { bd = d; best = p; } } got.push(best); } return got; };
+      const c = MUSCLE_DATA.sites.map(s => s.genes.length); pick('site0', spread(pool.root, c[0], 5)); yield 0; pick('site1', spread(pool.run, c[1], 6)); pick('site2', spread(pool.end, c[2], 8)); yield 0; pick('site3', spread(pool.belly, c[3], 8)); }
+    // the nerve's middle, evenly along the trunk and out to the belly: where the pulse runs, where a sign can stand
+    { const n0 = P.nerve.from_, line = []; for (let d = 0; d <= 60; d++) { const w = d / 60 * M.trunk[1][1]; let best = n0, bd = 1e9; for (let i = 0; i < P.nerve.n; i++) { const e = 4 * (n0 + i), k = at[e + 1]; if (k > 3 && !(k === 3)) continue; if (w < M.trunk[0][0] ? k !== 0 : w > M.trunk[1][0] ? k !== 3 : k !== 2) continue; const q = Math.abs(at[e] - w); if (q < bd) { bd = q; best = n0 + i; } } line.push(best); } pick('line', line); }
+    // its genes' places: spread over it, few behind; with each the way it goes in a beat
+    const heart = MODELS.arr('heartlet', 'position'), sys = MODELS.arr('heartlet', 'aSys'), hp = [], hm = []; { const n = heart.length / 3, { box: b, most } = MODELS.meta('heartlet'), got = []; for (let k = 0; k < MUSCLE_DATA.sites[4].genes.length; k++) { let best = 0, bd = -1, at_ = 0; for (let t = 0; t < 9; t++) { const i = Math.floor(rnd() * n), p = [0, 1, 2].map(c => b[0][c] + heart[3 * i + c] / 65535 * b[1][c]); let d = 1e9; for (const g of got) d = Math.min(d, (p[0] - g[0]) ** 2 + (p[1] - g[1]) ** 2 + (p[2] - g[2]) ** 2); if (p[2] < -0.22) d *= 0.2; if (d > bd) { bd = d; best = p; at_ = i; } } got.push(best); hp.push(...best); for (let c = 0; c < 3; c++) hm.push(sys[4 * at_ + c] / 127 * most); } }
+    // the bundle of the biceps' long head that looks most at the viewer: titin's gold thread ends up in it
+    let gold = 0; { const J = MUSCLE_DATA.join, x = X[3]; let b = -1e9; for (let i = 0; i < nm; i++) if (at[4 * i + 3] === 0 && Math.abs(at[4 * i] - 205) < 12) { const d = -J.side[2] * x[3 * i] + J.front[2] * x[3 * i + 2]; if (d > b) { b = d; gold = at[4 * i + 1]; } } }
+    const fibres = yield* tile();
+    return { vat, geo, seats, fibres, gold, NV, W, heartSeats: Float32Array.from(hp), heartGoes: Float32Array.from(hm), keys: want };
+  }
+  const left = () => MUSCLE_DATA.join.front[0] < 0, made = MODELS.away('arm/shape', function* () { return yield* make(left()); });
+  function prep(ms) {
+    if (out) return true; if (!MODELS.prep('arm heartlet')) return false; job = job || made(); const end = performance.now() + Math.min(12, Math.max(4, ms || 8));
+    while (performance.now() < end) { const r = job.next(); if (r.done) { out = r.value; return true; } } return false;
+  }
+  return { prep, left, get() { while (!out) prep(12); return out; }, dispose() { if (!out) return; out.vat.dispose(); out.fibres.dispose(); for (const k in out.geo) out.geo[k].dispose(); out = null; job = null; } };
+})();
+
 SETS.arm = function (K) {
-  const { THREE, clamp, lerp } = K, set = K.newSet('arm'), M = MUSCLE_DATA, J = M.join, C = M.colours, F = J.front, SD = J.side, fx = FX.of(set);
-  const s01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, V = a => new THREE.Vector3(a[0], a[1], a[2]), sq = c => FX.lin(c).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), add = (g, o, to) => { const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g }, o))); (to || set.group).add(m); return m; };
-  // a round thing along points, its radius r(u); hollow at neither end
-  const tube = (pts, r, n = 36, m = 18) => { const c = new THREE.CatmullRomCurve3(pts.map(V)), g = new THREE.TubeGeometry(c, n, 1, m), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const u = Math.floor(i / (m + 1)) / n, o = c.getPointAt(u), k = r(u); P.setXYZ(i, o.x + (P.getX(i) - o.x) * k, o.y + (P.getY(i) - o.y) * k, o.z + (P.getZ(i) - o.z) * k); } return g; };
-  const spindle = (r, e = 0.12) => u => r * (e + (1 - e) * Math.pow(Math.sin(Math.PI * clamp(u, 0.004, 0.996)), 0.8));
-  const on = (a, f, s, y) => [a[0] + f * F[0] + s * SD[0], a[1] + y, a[2] + f * F[2] + s * SD[2]];   // (from a: so far to the body's front, to its right, up)
-  const SH = [-0.40, 0.50, 0.06], EL = [-0.42, -0.37, 0.04], RED = { col: '#8e2a26', rough: 0.42, coat: 0.25, grain: { tile: 1, scale: 3, bump: 0.5, rough: 0.1 } }, BONE = { col: '#d9cdb4', rough: 0.6 }, SKIN = { col: '#d8cfc4', rough: 0.55, wrap: 0.2 };
+  const { THREE, clamp, lerp } = K, set = K.newSet('arm'), M = MUSCLE_DATA, J = M.join, C = M.colours, fx = FX.of(set), D = ARM.get(), I = MODELS.meta('arm'), LEFT = ARM.left(), G = D.geo;
+  const s01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, step = (a, b, x) => s01((x - a) / (b - a)), sq = c => FX.lin(c).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), f3 = a => `vec3(${a.map(x => x.toFixed(5)).join(', ')})`;
+  // the body's own axes in the set: to its middle, up, to its front; the shoulder's joint stands at AT
+  const F = J.front, MID = [-J.side[0], 0, -J.side[2]], AT = I.place[LEFT ? 'M' : 'L'].at, SC = I.sc, place = (b, out, o = 0, i = 0) => { const x = b[i], y = b[i + 1], z = b[i + 2]; out[o] = AT[0] + SC * (MID[0] * x + F[0] * z); out[o + 1] = AT[1] + SC * y; out[o + 2] = AT[2] + SC * (MID[2] * x + F[2] * z); return out; };
+  const fig = new THREE.Group(); fig.position.set(...AT); fig.matrix.set(MID[0], 0, F[0], 0, 0, 1, 0, 0, MID[2], 0, F[2], 0, 0, 0, 0, 1); fig.quaternion.setFromRotationMatrix(fig.matrix); set.group.add(fig);
 
-  // ---- the upper arm: bone, muscles; the neck and shoulder it hangs from
-  add(tube([SH, EL], u => 0.035 + 0.03 * Math.pow(Math.abs(2 * u - 1), 3)), BONE);
-  const biceps = add(tube([J.biceps.a, on(J.biceps.a, 0.035, 0, -0.3), J.biceps.b], spindle(J.biceps.r)), RED);
-  add(tube([on(SH, -0.07, 0, -0.05), on(SH, -0.11, 0, -0.42), on(EL, -0.05, 0, 0.02)], spindle(0.095)), RED);
-  add(tube([on(SH, 0.03, 0.02, 0.10), on(SH, 0.02, 0.09, -0.08), on(SH, 0.01, 0.03, -0.42)], spindle(0.13)), RED);
-  add(tube([on(SH, 0, 0, 0.08), on(SH, -0.03, -0.12, 0.13), on(SH, -0.10, -0.24, 0.17)], u => 0.105 - 0.055 * u), Object.assign({}, RED, { col: '#6f2320' }));
-  // ---- the forearm turns about the elbow; hand, fingers, thumb
-  const fore = new THREE.Group(); fore.position.copy(V(EL)); set.group.add(fore);
-  const at = (f, s, y) => on([0, 0, 0], f, s, y), fingers = [];
-  add(tube([at(-0.03, 0, 0), at(0.25, 0.02, 0.01), at(0.72, 0, 0)], u => 0.085 - 0.045 * u), SKIN, fore);
-  add(tube([at(0.70, 0, 0), at(0.80, 0.01, 0.01), at(0.90, 0.01, 0.015)], u => 0.04 + 0.028 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.1))), SKIN, fore);
-  for (let i = 0; i < 5; i++) { const g = new THREE.Group(), thumb = i === 4, s = thumb ? -0.07 : 0.06 - 0.04 * i; g.position.copy(V(thumb ? at(0.78, -0.05, 0.0) : at(0.89, s, 0.04))); fore.add(g); add(tube(thumb ? [[0, 0, 0], at(0.08, -0.03, -0.03), at(0.15, 0.0, -0.05)] : [[0, 0, 0], at(0.08, 0, 0.0), at(0.14, 0, -0.06), at(0.155, 0, -0.12)], u => 0.017 - 0.005 * u, 14, 10), SKIN, g); fingers.push(g); }
-  // ---- the apple (in the hand's frame at the end of the forearm), the block it rests on
-  const ag = new THREE.SphereGeometry(0.085, 32, 24); { const P = ag.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = Math.hypot(x, z) / 0.085, dent = 0.035 * Math.exp(-q * q * 9); P.setXYZ(i, x * 1.04, y - Math.sign(y) * dent, z * 1.04); const a = FX.lin('#c2271f'), b = FX.lin('#d9a63a'), k = s01(0.5 + 0.8 * Math.sin(Math.atan2(z, x) * 2.0) * (0.5 + y * 5)); c.push(...a.map((v, j) => lerp(v, b[j], 0.75 * k))); } ag.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); ag.computeVertexNormals(); }
-  const apple = new THREE.Group(); set.group.add(apple); add(ag, { rough: 0.3, coat: 0.5 }, apple); add(tube([[0, 0.05, 0], [0.005, 0.09, 0], [0.015, 0.115, 0.005]], u => 0.005, 6, 6), { col: '#4a3524', rough: 0.8 }, apple);
-  const REST = on(EL, 0.945, 0.0, -0.075); { const g = new THREE.BoxGeometry(0.34, 0.16, 0.3), m = add(g, { col: '#3a2418', rough: 0.55 }); m.position.set(REST[0], REST[1] - 0.085 - 0.08, REST[2]); m.rotation.y = -Math.PI / 6; }
+  // ================================================================ the table of poses ==
+  // uW: the weight of each of four poses, uK: the first of them, the two the light and the normals are taken from (within the four), and how far from one to the other
+  const U = { uVat: { value: D.vat }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uK: { value: new THREE.Vector4(0, 0, 1, 0) }, uSlack: { value: 0 }, uTile: { value: D.fibres }, uNerve: { value: new THREE.Vector4() }, uSite: { value: new THREE.Vector4() }, uRope: { value: new THREE.Vector4() }, uBeat: { value: new THREE.Vector2() }, uHeart: { value: new THREE.Vector4() } };
+  const HEAD = `
+uniform highp sampler2D uVat; uniform highp vec4 uW, uK; uniform float uSlack; uniform highp sampler2D uTile; uniform highp vec4 uNerve, uSite, uRope; varying vec4 vM;`;
+  const VERT = `
+attribute vec4 aM;
+vec4 armAt(int i) { return texelFetch(uVat, ivec2(i & ${D.W - 1}, i >> ${Math.log2(D.W)}), 0); }
+vec3 armN(float a) { float y = floor(a / 4096.0); return fxOct(vec2(a - 4096.0 * y, y) / 2047.5 - 1.0); }`;
+  const MOVE = `
+  { int i = gl_VertexID + int(uK.x + 0.5) * ${D.NV}; vec4 T[4]; for (int k = 0; k < 4; k++) T[k] = armAt(i + k * ${D.NV});
+    int a = int(uK.y + 0.5), b = int(uK.z + 0.5); vec2 la = floor(T[a].xy / 65536.0) / 255.0, lb = floor(T[b].xy / 65536.0) / 255.0; vBake.xy = mix(la * la, lb * lb, uK.w);
+    n = normalize(mix(armN(T[a].w), armN(T[b].w), uK.w)); vec3 g = vec3(0.0); for (int k = 0; k < 4; k++) g += uW[k] * vec3(T[k].xy - 65536.0 * floor(T[k].xy / 65536.0), T[k].z);
+    vM = aM; SLACK
+    p = ${f3(I.lo.map(x => x * SC))} + g * ${(I.q * SC).toFixed(9)}; }`;
+  // (at a smoothed edge a pixel's middle lies outside the triangle: what it carries runs a little past its ends, and light below nothing comes out of the last curve as white)
+  const solid = (geo, o) => { const m = FX.solid(set, Object.assign({ geo: G[geo] }, o, { head: HEAD + (o.head || ''), move: MOVE.replace('SLACK', o.slack || '') + (o.move || ''), uniforms: Object.assign({}, U, o.uniforms), body: 'm.open = clamp(m.open, 0.0, 1.0); m.sun = clamp(m.sun, 0.0, 1.0); m.col = max(m.col, vec3(0.0));' + (o.body || '') })); m.vertexShader = m.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM;' + VERT);   // (the table is read in the vertex shader alone)
+    const e = new THREE.Mesh(G[geo], m); e.frustumCulled = false; e.name = geo; e.renderOrder = o.order || 0; fig.add(e); return e; };
+  // the way across and along the fibres, on the surface: from how the numbers change from pixel to pixel
+  // armWet: the wet film's own mirror, warm as the room, never the cold rim lamp's blue; where it turns faster than the pixels can show it blurs (turn), or it would sparkle; armWarm: light that has been in the thing before it comes out of the shade
+  const GRAD = `
+vec3 armWet(vec3 n, vec3 V, float rough, float amount, float open, float sun) { float e = 1.0 - clamp(dot(n, V), 0.0, 1.0), turn = length(fwidth(n)); vec3 c = textureLod(uEnv, 2.0 * dot(n, V) * n - V, min(rough + 1.1 * turn, 1.0) * 5.0).rgb; amount *= smoothstep(0.0, 0.30, dot(n, V)) / (1.0 + 2.5 * turn * turn); float l = dot(c, vec3(0.32, 0.50, 0.18)); return mix(vec3(l) * vec3(1.05, 0.98, 0.88), c, 0.2) * (min(0.045 + 0.9 * e * e * e * e * e, 0.15) * amount * clamp(open * 1.2 - 0.1, 0.0, 1.0) * mix(sun, 1.0, 0.45) * uGain.z); }
+vec3 armWarm(vec3 n, float sun, vec3 shade) { return mix(shade, vec3(1.0), smoothstep(0.0, 0.55, sun * max(dot(n, uKey), 0.0))); }
+vec3 armGrad(float v, vec3 n) { vec3 X = dFdx(vP), Y = dFdy(vP), a = cross(Y, n), b = cross(n, X); vec3 g = (dFdx(v) * a + dFdy(v) * b) * sign(dot(X, a)); return g / max(length(g), 1e-9); }`;
 
-  // ---- the small heart, at home (the heart set hands over to it: same place, size, turn and beat)
-  const H = new THREE.Group(), hb = new THREE.Group(); H.position.copy(V(J.home.at)); H.scale.setScalar(J.home.s); H.rotation.y = J.home.yaw * Math.PI / 180; H.add(hb); set.group.add(H);
-  { const g = new THREE.SphereGeometry(0.62, 28, 20), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 0.72 + 0.28 * s01((y + 0.62) / 0.9); P.setXYZ(i, x * k + 0.16 * (-y) * 0.9, y * 1.18 - 0.1, z * k * 0.86); } g.computeVertexNormals(); add(g, { col: '#8c2320', rough: 0.36, coat: 0.5 }, hb);
-    for (const [x, y, z, r] of [[-0.36, 0.5, 0.05, 0.26], [0.24, 0.52, -0.12, 0.24]]) { const b = add(new THREE.SphereGeometry(r, 18, 14), { col: '#7a2522', rough: 0.4, coat: 0.4 }, hb); b.position.set(x, y, z); }
-    add(tube([[-0.04, 0.45, 0], [0.0, 0.85, 0.02], [0.2, 1.0, -0.05], [0.36, 0.8, -0.2]], () => 0.11, 20, 12), { col: '#b8584a', rough: 0.45 }, hb); }
+  // ================================================================ the materials ==
+  // muscle: dark red-brown bundles along each muscle's own fibres, darker between them, a pale sheath here and there, combed into silvery tendon; wet, its light broken
+  solid('muscle', { rough: 0.44, coat: 0.5, wrap: 0.06, order: 2, slack: `if (uSlack > 0.0 && gl_VertexID < ${I.parts.muscle.n} && aM.w < 1.5) { vec4 s = armAt(gl_VertexID + ${10 * D.NV}), e = armAt(gl_VertexID + ${4 * D.NV}); g += uSlack * (vec3(s.xy - 65536.0 * floor(s.xy / 65536.0), s.z) - vec3(e.xy - 65536.0 * floor(e.xy / 65536.0), e.z)); }`,
+    fhead: GRAD, body: `
+  { float id = floor(vM.w + 0.5); vec2 q = vec2(vM.y / 32.0 + id * 0.137, vM.x / 160.0 + id * 0.371); vec4 k = texture(uTile, q), f = texture(uTile, q * vec2(3.0, 1.6) + vec2(0.21, 0.13)), w = texture(uTile, vec2(q.x * 0.31 + 0.4, q.y * 0.47));
+    float te = vM.z, comb = smoothstep(0.36, 0.60, te + 0.42 * (k.a - 0.5) + 0.22 * (w.a - 0.5) + 0.12 * (k.b - 0.3)), patchy = smoothstep(0.42, 0.72, w.a), film = clamp(smoothstep(0.02, 0.45, te) * 0.36 + patchy * 0.16 * (0.5 + f.a), 0.0, 0.5) * (1.0 - comb);
+    vec3 B = armGrad(vM.y, m.n), T = armGrad(vM.x, m.n), n0 = m.n; float fine = mix(0.62, 0.25, comb); m.n = normalize(n0 - B * ((k.r - 0.5) * mix(1.15, 0.30, comb) + (f.r - 0.5) * fine) - T * ((k.g - 0.5) * 0.25 + (w.g - 0.5) * 0.25));
+    float tone = 0.45 * k.a + 0.30 * w.a + 0.25 * f.a; vec3 flesh = mix(vec3(0.092, 0.0135, 0.0105), vec3(0.245, 0.0480, 0.0330), smoothstep(0.24, 0.76, tone)); flesh *= (1.0 - 0.66 * k.b) * (1.0 - 0.30 * f.b); flesh = mix(flesh, vec3(0.40, 0.235, 0.175), k.b * k.b * 0.34 * patchy + 0.10 * f.b * patchy);
+    vec3 cord = mix(vec3(0.47, 0.395, 0.295), vec3(0.74, 0.68, 0.57), 0.6 * k.a + 0.4 * f.a) * (1.0 - 0.30 * k.b) * (1.0 - 0.18 * f.b);
+    m.col = mix(mix(flesh, vec3(0.43, 0.275, 0.225), film), cord, comb) * armWarm(n0, m.sun, vec3(1.06, 0.95, 0.80));
+    m.open *= 1.0 - 0.35 * k.b * (1.0 - comb); m.coat = 0.0; m.rough = mix(0.92, 0.55, comb);
+    float wet = smoothstep(0.34, 0.66, 0.40 * k.a + 0.30 * w.a + 0.30 * f.a) * (1.0 - 0.7 * k.b); float lid = smoothstep(0.22, 0.62, dot(n0, V)); vec3 nw = normalize(n0 - lid * (B * ((k.r - 0.5) * 1.25 + (f.r - 0.5) * 1.05) + T * ((f.g - 0.5) * 0.55 + (w.g - 0.5) * 0.5)));
+    m.emi += armWet(nw, V, mix(0.10, 0.24, comb), mix(0.35 + 1.15 * wet, 0.55, comb) * lid, m.open, m.sun);
+    // the places that light up, the ropes' light spreading between the bundles
+    float bi = step(id, 1.5), along = abs(vM.x - uRope.z) / 90.0, on = smoothstep(uRope.x * 1.5, uRope.x * 1.5 - 0.5, along) * step(0.001, uRope.x);
+    m.emi += bi * (1.0 - comb) * (vec3(uSite.xyz) * uSite.w * (0.05 + 0.24 * k.b + 0.05 * k.a) + ${f3(FX.lin(C.muscle))} * on * (0.02 + 0.42 * k.b + 0.10 * f.b) * uRope.x);
+    { float d = (vM.y - uRope.y + 0.5 * (w.r - 0.5)) / 0.16; m.emi += ${f3(FX.lin(C.titin))} * (step(id, 0.5) * exp2(-d * d) * on * uRope.x * (1.0 - 0.7 * comb) * 0.9); } }` });
+  // skin: matt pale porcelain, a shell with an edge; inside it is bare clay, a little warmer
+  solid('skin', { rough: 0.52, wrap: 0.12, side: THREE.DoubleSide, grain: { tile: 0, scale: 5, bump: 0.05, col: 0.03, rough: 0.10 }, order: 1, fhead: GRAD, body: `
+  { float inn = vM.z; if (!gl_FrontFacing) inn = 1.0; m.col = mix(vec3(0.735, 0.655, 0.565), vec3(0.42, 0.29, 0.20), smoothstep(0.55, 1.0, inn)) * armWarm(m.n, m.sun, vec3(1.07, 0.95, 0.80)); m.rough = mix(m.rough, 0.8, inn); if (!gl_FrontFacing) { m.open *= 0.35; m.sun = 0.0; } }` });
+  solid('bone', { rough: 0.52, wrap: 0.10, grain: { tile: 0, scale: 6, bump: 0.10, col: 0.16, rough: 0.2 }, order: 2, fhead: GRAD, body: 'm.col = m.col * vec3(0.640, 0.535, 0.385) * armWarm(m.n, m.sun, vec3(1.06, 0.95, 0.80));' });
+  // the apple: yellow under red that lies over it in fine streaks from the stem, more on its sunny side; pale dots; wax
+  solid('apple', { rough: 0.27, coat: 0.55, wrap: 0.05, order: 1, fhead: `
+float armH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(armH(i), armH(i + vec2(1.0, 0.0)), f.x), mix(armH(i + vec2(0.0, 1.0)), armH(i + vec2(1.0, 1.0)), f.x), f.y); }`, body: `
+  { vec3 q = vM.xyz; float r = length(q.xy), h = q.z / 36.0; vec2 c = q.xy / max(r, 1e-3);
+    if (vM.w > 0.5) { m.col = mix(vec3(0.060, 0.034, 0.016), vec3(0.150, 0.085, 0.035), armV(vec2(q.z * 1.4, atan(q.y, q.x) * 3.0))); m.rough = 0.75; m.coat = 0.0; }
+    else {
+      float a = atan(c.y, c.x), s1 = armV(vec2(a * 22.0, h * 1.7 + 4.0)), s2 = armV(vec2(a * 55.0 + 9.0, h * 3.1)), big = armV(c * 1.3 + vec2(h * 0.9 + 7.0, 3.0));
+      float red = smoothstep(0.16, 0.72, 0.62 * big + 0.24 * s1 + 0.16 * s2 + 0.20 * dot(c, vec2(-0.45, -0.88)) + 0.10 * h + 0.10), pit = smoothstep(15.0, 5.0, r) * step(0.0, q.z);
+      vec3 yel = mix(vec3(0.62, 0.34, 0.050), vec3(0.70, 0.44, 0.095), s2), deep = mix(vec3(0.42, 0.028, 0.016), vec3(0.24, 0.010, 0.010), smoothstep(0.45, 0.95, big + 0.25 * s1)); m.col = mix(yel, deep, red * (0.86 + 0.14 * s2));
+      m.col = mix(m.col, vec3(0.30, 0.22, 0.075), pit * 0.75 * (0.6 + 0.4 * s1)); m.rough += 0.25 * pit;
+      vec2 g = vec2(a * (3.0 + 7.5 * sqrt(max(1.0 - h * h * 0.9, 0.05))), h * 9.0), i = floor(g), f = g - i - 0.5 - 0.55 * (vec2(armH(i), armH(i + 7.7)) - 0.5); float dot0 = smoothstep(0.075, 0.035, length(f * vec2(1.0, 1.0)) * (0.8 + 0.7 * armH(i + 3.1))); m.col = mix(m.col, vec3(0.72, 0.47, 0.24), dot0 * 0.62 * (1.0 - pit));
+    } }` });
+  // the mount: dark oiled wood, its grain along it; a rod of dark bronze
+  solid('wood', { rough: 0.5, order: 3, fhead: GRAD, body: `
+  { vec3 q = vM.xyz; if (vM.w > 1.5) { m.col = vec3(0.105, 0.078, 0.052); m.metal = 1.0; m.rough = 0.62; }
+    else { vec2 u = vM.w < 0.5 ? vec2((q.x + q.y) / 60.0, q.z / 420.0) : vec2((q.y + q.z) / 95.0, q.x / 560.0); vec4 a = texture(uTile, u), b = texture(uTile, u * vec2(0.27, 0.6) + 0.3); float g = 0.6 * a.a + 0.4 * b.a; m.col = mix(vec3(0.0145, 0.0072, 0.0038), vec3(0.075, 0.036, 0.0165), g * g * 1.5) * (1.0 - 0.5 * a.b * b.a); m.rough = 1.0; m.emi += armWet(m.n, V, 0.34 + 0.2 * a.b, 0.45, m.open, m.sun); } }` });
+  // the nerve: a pale cord; with uNerve.x it gives its own light, and a short pulse (at uNerve.y, mm from the neck) runs down it
+  const LEN = I.nerve, NERVE = f3(FX.lin(C.nerve)), PULSE = `float d = vM.x - uNerve.y, pu = exp2(-d * d / (d > 0.0 ? 40.0 : 420.0)) * uNerve.z;`, SHOWN = 'if (vM.x < 88.0 && vM.x > uNerve.x * 260.0 - 1.0) discard;', ROOT = '{ on *= smoothstep(1.0, 40.0, aM.x) * (aM.x < 88.0 ? smoothstep(0.0, 45.0, uNerve.x * 260.0 - aM.x) : 1.0); }';   // (above the collar bone it is there only as light: it comes out of the dark at the neck)
+  solid('nerve', { rough: 0.42, wrap: 0.2, order: 1, move: ROOT, body: `{ ${SHOWN} ${PULSE} m.col = vec3(0.70, 0.62, 0.45); m.emi += ${NERVE} * (uNerve.x * (0.15 + 0.15 * (1.0 - max(dot(m.n, V), 0.0))) + 2.4 * pu); }` });
+  // (where flesh or bone lies over it, it shines through, fainter)
+  { const e = solid('nerve', { order: 58, move: ROOT, body: `{ ${SHOWN} ${PULSE} float f = max(dot(m.n, V), 0.0); vec3 c = ${NERVE} * ((uNerve.x * 0.05 + 0.8 * pu) * f * vOn * uGain.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * max(o.r, max(o.g, o.b))); return; }` }); FX.add(e.material); e.material.depthTest = false; e.name = 'nerve through'; set.through = e; }
+  // the floor, dark where the figure keeps the light from it
+  { const n = (I.floor.nr + 1) * I.floor.ns, e = FX.floor(set, { r: I.floor.r, rings: I.floor.nr, sectors: I.floor.ns, col: '#2a1c13', rough: 0.8, gloss: 0.15, head: 'varying float vArm;', uniforms: U, last: `{ int i = gl_VertexID + ${11 * D.NV} + int(uK.x + 0.5) * ${n}; vec2 a = floor(armAt(i + int(uK.y + 0.5) * ${n}).xy / 65536.0) / 255.0, b = floor(armAt(i + int(uK.z + 0.5) * ${n}).xy / 65536.0) / 255.0; vBake.xy = mix(a * a, b * b, uK.w); }` }); e.material.vertexShader = e.material.vertexShader.replace('varying float vArm;', 'uniform highp sampler2D uVat; uniform highp vec4 uK;\n' + VERT.replace('attribute vec4 aM;', '')); e.material.fragmentShader = e.material.fragmentShader.replace('varying float vArm;', ''); e.position.set(...I.floor.at.map(x => x * SC)); fig.add(e); e.name = 'floor'; }
 
-  // ---- the nerve: a thread of light from the neck to the biceps, and the signal on it
-  const path = new THREE.CatmullRomCurve3([J.neck.at, [-0.18, 0.66, -0.24], on(SH, 0.05, -0.16, 0.0), on(SH, 0.09, -0.06, -0.22), [J.biceps.a[0] + 0.02, 0.14, J.biceps.a[2] + 0.07]].map(V)), pts = path.getSpacedPoints(40).map(p => [p.x, p.y, p.z]);
-  const nerve = FX.threads(set, [{ pts, w: [0.009, 0.005], col: C.nerve, light: 0.8 }], { light: 1 }); set.group.add(nerve);
-  const LINE = path.getSpacedPoints(200).flatMap(p => [p.x, p.y, p.z]), sig = FX.glow(set, 8, { light: 1 }); set.group.add(sig); for (let i = 0; i < 8; i++) sig.at.iCol.set([...sq(C.nerve), 0], 4 * i);
+  // ================================================================ the small heart ==
+  // the heart set's own, small; at home: the same place, size, turn and beat (MUSCLE_DATA.join.home, .beat, .atria)
+  const H = new THREE.Group(); H.position.set(...J.home.at); H.scale.setScalar(J.home.s); H.rotation.y = J.home.yaw * Math.PI / 180; set.group.add(H);
+  { const m = new THREE.Mesh(G.heart, FX.solid(set, { geo: G.heart, coat: 0.55, wrap: 0.08, grain: { tile: 1, scale: 2.7, bump: 0.35, rough: 0.2 }, uniforms: U, head: '#ifdef attribute\nattribute vec4 aSys;\n#endif\nuniform vec2 uBeat; uniform vec4 uHeart; varying vec3 vHp;', move: `{ vHp = p; p += (aSys.xyz * uBeat.x - n * (aSys.w * uBeat.y)) * ${MODELS.meta('heartlet').most.toFixed(5)}; }`, body: `m.rough = mix(m.rough, 0.38, 0.6); { float r = smoothstep(uHeart.w * 1.3, uHeart.w * 1.3 - 0.45, 0.54 * length(vHp)); m.emi += uHeart.rgb * (0.05 + 0.30 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0)) + ${f3(FX.lin(C.heart))} * (r * uHeart.w * (0.04 + 0.34 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0))); }` })); m.name = 'heart'; m.renderOrder = 1; H.add(m); }
 
-  // ---- the five places, their known genes as points of light: each a small ball, then (arm_genes) each gene to its place on the first layer
-  const SITE = [J.neck.at, pts[16], [-0.27, 0.10, 0.20], [-0.33, -0.06, 0.20], [J.home.at[0], J.home.at[1], J.home.at[2] + 0.17]], n = M.sites.reduce((s, x) => s + x.genes.length, 0), G = FX.beads(set, n, { rough: 0.6, glow: 1.2, minPx: 1.1 }), HOME = new Float32Array(3 * n), DISC = new Float32Array(3 * n), OF = new Uint8Array(n); set.group.add(G);
-  { let k = 0; M.sites.forEach((S, s) => S.genes.forEach((g, i) => { const m = S.genes.length, y = 1 - 2 * (i + 0.5) / m, a = i * 2.39996, q = Math.sqrt(1 - y * y), r = 0.013 * Math.cbrt(m) * (0.75 + 0.25 * ((i * 7) % 5) / 4) + 0.02; HOME.set([SITE[s][0] + r * q * Math.cos(a), SITE[s][1] + r * y, SITE[s][2] + r * q * Math.sin(a)], 3 * k); DISC.set([J.disc.at[0] + J.disc.r * M.pos[2 * g], J.disc.at[1] + J.disc.r * M.pos[2 * g + 1], J.disc.at[2]], 3 * k); OF[k] = s; G.at.iCol.set([...sq(M.groups[S.group[i]].col), 0], 4 * k); k++; })); }
+  // ================================================================ the poses in numbers ==
+  const WT = [1, 0, 0, 0]; let K0 = 0, now = NaN;
+  // s: 0 to 9 along the poses. Four at a time (0 to 3, 3 to 6, 6 to 9) a curve through them
+  function pose(s) {
+    s = clamp(s, 0, 9); now = s; K0 = s < 3 ? 0 : s < 6 ? 3 : 6; const x = s - K0, a = x, b = x - 1, c = x - 2, d = x - 3; WT[0] = -b * c * d / 6; WT[1] = a * c * d / 2; WT[2] = -a * b * d / 2; WT[3] = a * b * c / 6;
+    U.uW.value.set(WT[0], WT[1], WT[2], WT[3]); const j = Math.min(2, Math.floor(x)); U.uK.value.set(K0, j, j + 1, x - j);
+  }
+  const _b = [0, 0, 0], mixed = (v, n, i, out, o = 0) => { for (let c = 0; c < 3; c++) { let q = 0; for (let k = 0; k < 4; k++) q += WT[k] * v[3 * ((K0 + k) * n + i) + c]; _b[c] = q; } return place(_b, out, o); };
+  const flat = l => Float32Array.from(D.keys.flatMap(k => l[k])), AP = flat(I.apple), BELLY = I.belly.map(b => Float32Array.from(D.keys.flatMap(k => b[k].flat()))), NL = D.seats.line, LN = 61;
 
-  // ---- the two ropes that come back (twin hands over: MUSCLE_DATA.join.part), and settle in the biceps and the heart
-  const SEG = 6, RP = [[M.ropes.muscle, J.part.muscle, J.biceps, C.muscle], [M.ropes.heart, J.part.heart, J.heart, C.heart]].map(([R, a, b, col]) => { const e = FX.links(set, R.genes.length * SEG, { light: 0.7 }); e.at.iCol.forEach((v, i) => { e.at.iCol[i] = i % 4 === 3 ? 160 : sq(col)[i % 4]; }); set.group.add(e); return { e, R, a, b, A: [0, 0, 0], B: [0, 0, 0] }; });
-  const _p = [0, 0, 0];
-  function ropes(v) {
-    const k = s01((v - 0.12) / 0.88), w = s01(v / 0.1) * (1 - 0.75 * k);
-    for (const q of RP) { q.e.visible = v > 0.001; if (!q.e.visible) continue; for (let i = 0; i < 3; i++) { q.A[i] = lerp(q.a.a[i], q.b.a[i], k); q.B[i] = lerp(q.a.b[i], q.b.b[i], k); } const r = lerp(q.a.r, q.b.r * 0.8, k), T = q.e.at; for (let g = 0, i = 0; g < q.R.genes.length; g++) for (let s = 0; s < SEG; s++, i++) { M.ropeOn(q.A, q.B, r, q.R, g, 2 * s / SEG - 1, _p); T.iA[4 * i] = _p[0]; T.iA[4 * i + 1] = _p[1]; T.iA[4 * i + 2] = _p[2]; M.ropeOn(q.A, q.B, r, q.R, g, 2 * (s + 1) / SEG - 1, _p); T.iB[4 * i] = _p[0]; T.iB[4 * i + 1] = _p[1]; T.iB[4 * i + 2] = _p[2]; T.iA[4 * i + 3] = T.iB[4 * i + 3] = 0.0022 * w; } q.e.sent(); }
+  // ================================================================ the genes ==
+  const n = M.sites.reduce((s, x) => s + x.genes.length, 0), B = FX.beads(set, n, { rough: 0.5, glow: 1.5, minPx: 1.0 }), HOME = new Float32Array(3 * n), DISC = new Float32Array(3 * n), C1 = new Float32Array(3 * n), C2 = new Float32Array(3 * n), LATE = new Float32Array(n), OF = new Uint8Array(n), SIZE = new Float32Array(n), TWIN = new Int32Array(n).fill(-1), NOFF = new Float32Array(3 * n), SEAT = [D.seats.site0, D.seats.site1, D.seats.site2, D.seats.site3]; B.name = 'genes'; set.group.add(B);
+  { const r = (s => () => { s = Math.imul(s, 48271) % 2147483647; return ((s & 0x7fffffff) % 65536) / 65536; })(4711), first = new Map(); let k = 0;
+    M.sites.forEach((S, s) => S.genes.forEach((g, i) => {
+      if (first.has(g)) TWIN[k] = first.get(g); else first.set(g, k); OF[k] = s; const a = 6.2832 * r(), y = 2 * r() - 1, q = Math.sqrt(1 - y * y), far = (s === 3 ? 0.006 : s === 4 ? 0.007 : 0.006 + 0.020 * r() * r()); NOFF.set([far * q * Math.cos(a), far * y, far * q * Math.sin(a) + (s === 3 ? 0.004 : 0)], 3 * k);
+      DISC.set([J.disc.at[0] + J.disc.r * M.pos[2 * g], J.disc.at[1] + J.disc.r * M.pos[2 * g + 1], J.disc.at[2]], 3 * k); LATE[k] = 0.42 * r() + 0.04 * s; SIZE[k] = 0.0052 + 0.0022 * r();
+      C1.set([0.5 * (r() - 0.5), 0.16 + 0.30 * r(), 0.10 + 0.34 * r()], 3 * k); C2.set([0.34 * (r() - 0.5), 0.34 * (r() - 0.5), 0.16 + 0.34 * r()], 3 * k); B.at.iCol.set([...sq(M.groups[S.group[i]].col), 0], 4 * k); k++;
+    })); }
+  const PER = M.sites.map(s => s.genes.length), OFF = PER.map((x, i) => PER.slice(0, i).reduce((a, b) => a + b, 0)), hs = Math.sin(H.rotation.y), hc = Math.cos(H.rotation.y), hz = H.scale.x, _p = [0, 0, 0]; let gAt = NaN, gS = NaN, gG = NaN, gO = NaN, gB = NaN;
+  const goes = (h, k, e, c) => { const a = 1 - e, d = DISC[3 * k + c]; return a * a * a * h + 3 * a * a * e * (h + C1[3 * k + c]) + 3 * a * e * e * (d + C2[3 * k + c]) + e * e * e * d; };
+  let back = 0;
+  function genes(S) {
+    const si = S.arm_sites, ge = S.arm_genes, stay = S.stack_a > 0 ? step(0.25, 0.95, S.arm_a) : 1;   // (the disc's own points stand where ours do: ours shrink away before them, or they would darken them and give them back all at once)
+    B.visible = (si > 0.005 || ge > 0.005) && stay > 0.01; if (!B.visible || (gAt === now && gS === si && gG === ge && gO === stay && (gB === U.uBeat.value.x || si < 4))) return; gO = stay; const P = B.at.iPos, col = B.at.iCol;
+    if (gAt !== now) { for (let s = 0; s < 4; s++) for (let i = 0; i < PER[s]; i++) { const k = OFF[s] + i; mixed(SEAT[s], PER[s], i, _p); for (let c = 0; c < 3; c++) HOME[3 * k + c] = _p[c] + NOFF[3 * k + c]; } }
+    if (gB !== U.uBeat.value.x) { gB = U.uBeat.value.x; const q = D.heartSeats, w = D.heartGoes; for (let i = 0; i < PER[4]; i++) { const k = OFF[4] + i, x = (q[3 * i] * 1.03 + w[3 * i] * gB) * hz, y = (q[3 * i + 1] * 1.03 + w[3 * i + 1] * gB) * hz, z = (q[3 * i + 2] * 1.03 + w[3 * i + 2] * gB) * hz; HOME[3 * k] = J.home.at[0] + x * hc + z * hs; HOME[3 * k + 1] = J.home.at[1] + y; HOME[3 * k + 2] = J.home.at[2] - x * hs + z * hc; } }
+    gAt = now; gS = si; gG = ge;
+    for (let k = 0; k < n; k++) {
+      const s = OF[k], v = s01((si - s) * 1.35 - 0.35 * (LATE[k] - 0.04 * s) / 0.42), e = s01(clamp((ge * 1.62 - LATE[k]) / 1.0, 0, 1)), t = TWIN[k]; let g = 1;
+      if (t < 0) for (let c = 0; c < 3; c++) P[4 * k + c] = goes(HOME[3 * k + c] - (c === 2 ? back : c === 1 ? 0.22 * back : 0), k, e, c);
+      else { const u = s01(e / 0.45), f = s01(clamp((ge * 1.62 - LATE[t]) / 1.0, 0, 1)); for (let c = 0; c < 3; c++) { const z = c === 2 ? back : c === 1 ? 0.22 * back : 0; P[4 * k + c] = lerp(HOME[3 * k + c] - z, goes(HOME[3 * t + c] - z, t, f, c), u); } g = 1 - step(0.75, 1, u); }   // (known at two places: it joins its other self on the way)
+      P[4 * k + 3] = SIZE[k] * v * g * (1 + 0.35 * e) * stay; col[4 * k + 3] = 215 * v;
+    }
+    B.sent();
   }
 
-  const _x = new THREE.Vector3(SD[0], SD[1], SD[2]), _h = V(on([0, 0, 0], 0.945, 0, -0.075)), APPLE = [0, 0, 0], BIC = [J.biceps.b[0], 0.08, J.biceps.b[2] + 0.1]; let was = NaN, wasR = NaN;
-  function pose(S, t) {
-    // how far it lifts: by itself, or (arm_weak) a little way, trembling, and down again
-    const w = S.arm_weak, tr = Math.sin(t * 41) * 0.6 + Math.sin(t * 57 + 1) * 0.4, weak = 0.26 * Math.sin(Math.PI * s01(w)), up = S.arm_lift + weak * (1 + 0.05 * tr), g = S.arm_give;
-    fore.rotation.set(0, 0, 0); fore.quaternion.setFromAxisAngle(_x, 0.62 * up - 0.34 * g); fore.rotateY(-0.60 * g); fore.updateMatrix();
-    for (let i = 0; i < 5; i++) fingers[i].quaternion.setFromAxisAngle(_x, i === 4 ? -0.3 + 0.35 * S.arm_grip : 0.62 * (1 - S.arm_grip));
-    apple.position.copy(_h).applyMatrix4(fore.matrix); APPLE[0] = apple.position.x; APPLE[1] = apple.position.y; APPLE[2] = apple.position.z;
-    biceps.scale.set(1, 1, 1); const sw = 1 + 0.22 * up; biceps.position.set(J.biceps.a[0] * (1 - sw), 0.10 * up * 0.1, J.biceps.a[2] * (1 - sw)); biceps.scale.set(sw, 1 - 0.06 * up, sw);
+  // ================================================================ the ropes that come back ==
+  // (twin hands over: MUSCLE_DATA.join.part. Its threads lie where M.ropeOn lays them, titin's on the rope's skin, and they go by growing thin: ours lie in the same
+  // places and come as those go.) They sink into the biceps and the heart, and their light goes on in the flesh. How a thread winds is worked out once
+  const silk = e => { const m = e.material; m.fragmentShader = m.fragmentShader.replace(/float m = max\(o\.r[^]*gl_FragColor = vec4\(o, 0\.0\);/, 'gl_FragColor = vec4(o, uAR > 0.5 ? 1.0 : vThick);').replace('c = c * g', 'c = c * (0.40 + 0.60 * g)'); m.transparent = false; m.depthWrite = true; m.blending = THREE.NoBlending; m.alphaToCoverage = true; return e; };   // (no light but thread: each hides what is behind it)
+  const SEG = 22, BL = [0, 0, 0], BM = [0, 0, 0], BH = [0, 0, 0], HA = J.home.at, RP = [[M.ropes.muscle, J.part.muscle, { a: BL, b: BH, r: 0.050 }, C.muscle], [M.ropes.heart, J.part.heart, { a: [HA[0] + 0.02, HA[1] + 0.10, HA[2]], b: [HA[0], HA[1] - 0.10, HA[2]], r: 0.055 }, C.heart]].map(([R, a, b, col]) => {
+    const n = R.genes.length, e = silk(FX.links(set, n * SEG, { light: 1, minPx: 0.65, order: 3, depth: false, head: 'varying float vThick;', last: `vThick = min(w / wide, 1.0); { float h = dot(normalize(T), normalize(uKey + normalize(E))); h = exp2(-h * h * 14.0); vC = vC * (0.80 + 0.55 * h) + vec3(0.008 + 0.085 * h) * light * uGain.w; }` })), wind = new Float32Array(2 * n * (SEG + 1)), gold = R.genes.indexOf(M.ix.get('TTN')), q = [0, 0], c = sq(col), y = sq(C.titin); e.name = 'rope'; set.group.add(e);
+    for (let g = 0, j = 0, i = 0; g < n; g++) { for (let s = 0; s <= SEG; s++, j += 2) { const u = 2 * s / SEG - 1, th = 1.45 + 2.5 * u + (R === M.ropes.heart ? 0.5 : 0); M.ropeAt(R, g, u, q); wind[j] = g === gold ? 1.03 * Math.cos(th) : q[0]; wind[j + 1] = g === gold ? 1.03 * Math.sin(th) : q[1]; } const l = Math.sqrt(0.62 * (0.38 + 0.95 * ((R.strand[g] * 0.618) % 1) + 0.25 * ((g * 0.381) % 1))); for (let s = 0; s < SEG; s++, i += 4) { for (let k = 0; k < 3; k++) e.at.iCol[i + k] = g === gold ? y[k] : c[k] * l; e.at.iCol[i + 3] = 255; } }
+    return { e, n, a, b, wind, gold, A: [0, 0, 0], X: [0, 0, 0] };
+  });
+  let rAt = NaN, rS = NaN, rT = NaN;
+  function ropes(v, twin) {
+    const live = v > 0.001 && v < 0.999; for (const q of RP) q.e.visible = live; if (!live || (rAt === v && rS === now && rT === twin)) return; rAt = v; rS = now; rT = twin;
+    const k = s01((v - 0.17) / 0.50), come = 1 - twin;
+    for (const q of RP) {
+      const { A, X, wind, a, b } = q, T = q.e.at, r = lerp(a.r, b.r, k); for (let i = 0; i < 3; i++) { A[i] = lerp(a.a[i], b.a[i], k); X[i] = lerp(a.b[i], b.b[i], k) - A[i]; }
+      const l = Math.sqrt(X[0] * X[0] + X[1] * X[1] + X[2] * X[2]) || 1, x = X[0] / l, y = X[1] / l, z = X[2] / l, m = Math.sqrt(Math.max(1e-6, 1 - z * z)), fx1 = -z * x / m, fy = -z * y / m, fz = (1 - z * z) / m, ex = fy * z - fz * y, ey = fz * x - fx1 * z, ez = fx1 * y - fy * x;   // (M.ropeOn's own frame)
+      for (let g = 0, i = 0, j = 0; g < q.n; g++, j += 2) {
+        const gold = g === q.gold, h = (g * 0.618) % 1, late = gold ? 0.30 : 0.30 * h, w = come * (1 - step(0.34 + late, 0.62 + late, v)) * (gold ? lerp(0.0066, 0.0035, k) : lerp(0.0032, 0.0018, k)), sh = gold ? 1 : 1 - 0.55 * k * ((g * 0.381) % 1), mid = 0.5 + 0.35 * k * (h - 0.5) * (gold ? 0 : 1);   // (each thread draws in by itself: no cut ends)
+        for (let s = 0; s <= SEG; s++, j += s <= SEG ? 2 : 0) {
+          const u = mid + (s / SEG - 0.5) * sh, c = r * wind[j], d = r * wind[j + 1], px = A[0] + X[0] * u + ex * c + fx1 * d, py = A[1] + X[1] * u + ey * c + fy * d, pz = A[2] + X[2] * u + ez * c + fz * d;
+          if (s > 0) { const o = i - 4; T.iB[o] = px; T.iB[o + 1] = py; T.iB[o + 2] = pz; T.iB[o + 3] = w; }
+          if (s < SEG) { T.iA[i] = px; T.iA[i + 1] = py; T.iA[i + 2] = pz; T.iA[i + 3] = w; i += 4; }
+        }
+      }
+      q.e.sent();
+    }
   }
+
+  // ================================================================ lights at the places ==
+  const glow = FX.glow(set, 5, { light: 1 }), GC = C.places.map(c => FX.lin(c)); glow.name = 'places'; set.group.add(glow); for (let i = 0; i < 5; i++) glow.at.iCol.set([...sq(C.places[i]), 0], 4 * i);
+
+  // ================================================================ every moment ==
+  const APPLE = [0, 0, 0], BIC = [0, 0, 0], SITE = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], TAU = 6.2832, SIGN = Array.from({ length: 7 }, () => [0, 0, 0]);
+  // a sign stands beside what it names, over the dark: the five places, the biceps, the nerve
+  const AWAY = LEFT ? [[0.14, 0.0, 0], [-0.33, 0.09, 0.06], [0.18, -0.11, 0.08], [-0.33, 0.03, 0.06], [-0.32, 0.02, 0.05], [-0.18, 0.22, 0.05], [0.15, -0.05, 0]] : [[-0.20, 0.02, 0], [-0.36, 0.06, 0], [-0.36, 0.05, 0], [-0.37, -0.14, 0], [0.30, 0.0, 0.05], [-0.26, 0.17, 0.20], [-0.16, 0.0, 0]]; let signs = NaN;
   function update(S, t) {
-    pose(S, t); const nv = S.arm_nerve, ge = S.arm_genes, dark = Math.max(nv, ge);
-    fx.gain(lerp(1, 0.2, dark), lerp(1, 0.4, dark), lerp(1, 0.4, dark));
-    // the small heart, by the same beat as the large one
-    H.visible = S.arm_heart > 0.01; if (H.visible) { const b = M.beat(t, 62); hb.scale.set(1 - 0.09 * b, 1 - 0.05 * b, 1 - 0.09 * b); hb.rotation.y = 0.12 * b; }
-    // the signal: bright beads a third of the way apart, by arm_run
-    nerve.visible = sig.visible = nv > 0.01; nerve.material.uniforms.uLine.value.y = nv;
-    for (let i = 0; i < 8; i++) { const u = (S.arm_run + i / 8 * 0.18) % 1, j = Math.min(200, Math.floor(u * 200)) * 3; sig.at.iPos[4 * i] = LINE[j]; sig.at.iPos[4 * i + 1] = LINE[j + 1]; sig.at.iPos[4 * i + 2] = LINE[j + 2]; sig.at.iPos[4 * i + 3] = 0.05; sig.at.iCol[4 * i + 3] = S.arm_run > 0 ? 255 * nv * (i + 1) / 8 * Math.min(1, u * 12) : 0; } sig.sent();
-    // the genes
-    const key = S.arm_sites + 10 * ge; G.visible = S.arm_sites > 0.01 || ge > 0.01;
-    if (key !== was) { was = key; const P = G.at.iPos, c = G.at.iCol; for (let k = 0; k < n; k++) { const v = s01(S.arm_sites - OF[k]), e = s01(clamp(ge * 1.5 - 0.5 * ((k * 37) % 101) / 101, 0, 1)), arc = 0.3 * Math.sin(Math.PI * e); P[4 * k] = lerp(HOME[3 * k], DISC[3 * k], e); P[4 * k + 1] = lerp(HOME[3 * k + 1], DISC[3 * k + 1], e) + 0.3 * arc; P[4 * k + 2] = lerp(HOME[3 * k + 2], DISC[3 * k + 2], e) + arc; P[4 * k + 3] = 0.0065 * v * (1 + 0.3 * e); c[4 * k + 3] = 200 * v; } G.sent(); }
-    if (S.arm_ropes !== wasR) { wasR = S.arm_ropes; ropes(wasR); }
+    // weak: up a hand's breadth at most, trembling 7 to 9 times a second, and down again onto the block
+    const w = S.arm_weak, up = 0.27 * step(0, 0.30, w) * (1 - step(0.55, 0.82, w)), slack = step(0, 0.12, w) * (1 - step(0.86, 1, w)), tr = 0.5 * Math.sin(TAU * 7.1 * t) + 0.35 * Math.sin(TAU * 9.3 * t + 1.3) + 0.3 * Math.sin(TAU * 8.2 * t + 2.6 * Math.sin(TAU * 0.9 * t));
+    const L = Math.max(S.arm_lift, up, Math.min(1, 4 * S.arm_give)), g = Math.max(S.arm_grip, Math.min(1, 20 * L)); pose(g < 1 ? 3 * g : 3 + 3 * L + (L > 0.999 ? 3 * S.arm_give : 0) + (up > 0 ? 0.030 * tr * Math.min(1, up / 0.06) : 0)); U.uSlack.value = slack * step(0.0, 0.05, up + 0.02 * slack);
+    const nv = S.arm_nerve, ge = S.arm_genes, ro = S.arm_ropes, dim = Math.max(nv, ge); fx.gain(lerp(1, 0.15, dim), lerp(1, 0.34, dim), lerp(1, 0.30, dim));
+    const run = S.arm_run - Math.floor(S.arm_run); U.uNerve.value.set(nv, -25 + run * (LEN + 60), S.arm_run > 0 ? nv : 0, 0); set.through.visible = nv > 0.005;
+    const si = S.arm_sites, off = 1 - s01(1.6 * ge), l3 = s01(si - 3) * off, l4 = s01(si - 4) * off; U.uSite.value.set(GC[3][0], GC[3][1], GC[3][2], l3); U.uHeart.value.set(GC[4][0] * l4, GC[4][1] * l4, GC[4][2] * l4, step(0.32, 0.85, ro)); U.uRope.value.set(step(0.32, 0.85, ro), D.gold, 205, 0);
+    fig.position.y = AT[1] - (S.cord_a > 0 ? 0.55 * step(0, 0.8, 1 - S.arm_a) : 0);   // (the slice of the cord takes over at the neck: the figure sinks away from before it, for what fades still hides what is behind it)
+    back = 0.95 * step(0.05, 0.85, ge); fig.position.y -= 0.22 * back; fig.position.z = AT[2] - back; H.position.y = J.home.at[1] - 0.22 * back; H.position.z = J.home.at[2] - back;   // (as its genes lift off the figure steps back and down, behind the disc they make: it hides none of them)
+    H.visible = S.arm_heart > 0.01; U.uBeat.value.set(M.beat(t, 62), M.atria(t, 62));
+    if (signs !== now) { signs = now; mixed(AP, 1, 0, APPLE); mixed(BELLY[0], 3, 0, BL); mixed(BELLY[0], 3, 1, BM); mixed(BELLY[1], 3, 2, BH); for (let c = 0; c < 3; c++) BIC[c] = BM[c]; mixed(NL, LN, 0, SITE[0]); mixed(NL, LN, 27, SITE[1]); mixed(NL, LN, 57, SITE[2]); for (let c = 0; c < 3; c++) { SITE[3][c] = BM[c]; SITE[4][c] = J.home.at[c]; } }
+    for (let i = 0; i < 5; i++) for (let c = 0; c < 3; c++) SIGN[i][c] = SITE[i][c] + AWAY[i][c] - (c === 2 ? back : 0); for (let c = 0; c < 3; c++) { SIGN[5][c] = BIC[c] + AWAY[5][c]; SIGN[6][c] = SITE[0][c] + AWAY[6][c]; }
+    glow.visible = si > 0.005 && ge < 0.99; if (glow.visible) { for (let i = 0; i < 5; i++) { const v = s01(si - i) * off, a = 4 * i; glow.at.iPos[a] = SITE[i][0]; glow.at.iPos[a + 1] = SITE[i][1]; glow.at.iPos[a + 2] = SITE[i][2] - back; glow.at.iPos[a + 3] = i === 3 ? 0.17 : i === 4 ? 0.20 : i === 2 ? 0.07 : 0.11; glow.at.iCol[a + 3] = 38 * v + 70 * v * Math.exp(-Math.pow((si - i - 0.8) * 4, 2)); } glow.sent(); }
+    genes(S); ropes(ro, S.twin_a > 0 ? step(0, 1, S.twin_a) : 0);
   }
   const lift = t => { const p = (t % 5) / 5; return s01(p / 0.22) * (1 - s01((p - 0.55) / 0.22)); }, places = i => S => s01(S.arm_sites - i) * (1 - s01(4 * S.arm_genes));
-  const view = J.home.view, near = J.part.view;
+  const view = J.home.view, near = J.part.view, E = LEFT ? { apple: [-30, 11, 2.1, -0.34, 0.02, 0.24], biceps: [-8, 5, 2.0, 0.12, 0.08, -0.06], nerve: [10, 8, 2.25, 0.32, 0.26, 0.0], shoulder: [16, 18, 1.75, 0.46, 0.44, 0.0], give: [8, 10, 3.5, -0.10, 0.10, 0.45] }
+    : { apple: [33, 18, 2.1, 0.34, 0.12, 0.32], biceps: [106, 6, 2.2, -0.12, 0.26, 0.10], nerve: [100, 10, 2.3, -0.20, 0.36, 0.0], shoulder: [70, 20, 1.75, -0.28, 0.50, -0.1], give: [6, 10, 3.6, 0.05, 0.16, 0.45] };
   return Object.assign(set, {
-    params: { arm_grip: 0, arm_lift: 0, arm_nerve: 0, arm_run: 0, arm_weak: 0, arm_sites: 0, arm_genes: 0, arm_ropes: 0, arm_give: 0, arm_heart: 0 }, mood: { top: '#1d130c', low: '#0d0907', pool: '#5a3b24', size: 0.85, up: 0.08 }, update,
-    cam: { default: view, whole: view, apple: [10, 6, 2.0, 0.22, -0.28, 0.35], biceps: [-6, 6, 2.0, -0.26, -0.08, 0.14], nerve: [8, 10, 2.4, -0.22, 0.34, 0.0], shoulder: [14, 22, 1.7, -0.26, 0.54, -0.10], neck: J.neck.view, sites: near, genes: J.disc.view, give: [14, 6, 3.0, 0.08, 0.02, 0.2] },
-    anchors: { apple: () => APPLE, neck: J.neck.at, biceps: BIC, nerve: pts[24], heart: J.home.at, site0: SITE[0], site1: SITE[1], site2: SITE[2], site3: SITE[3], site4: SITE[4] },
-    labels: [{ text: () => [T('lbl.biceps'), ''], at: 'biceps', alpha: S => s01(3 * S.arm_lift) * (1 - S.arm_nerve), minor: true }, { text: () => [T('lbl.nerve'), ''], at: 'nerve', alpha: S => S.arm_nerve * (1 - s01(4 * S.arm_sites)) * (1 - S.arm_heart), minor: true }].concat([0, 1, 2, 3, 4].map(i => ({ text: () => [T('lbl.site' + i), ''], at: 'site' + i, alpha: places(i) }))),
+    params: { arm_grip: 0, arm_lift: 0, arm_nerve: 0, arm_run: 0, arm_weak: 0, arm_sites: 0, arm_genes: 0, arm_ropes: 0, arm_give: 0, arm_heart: 0 }, mood: { top: '#0d0907', low: '#080604', pool: '#412b1c', size: 0.72, up: 0.04 }, update,
+    cam: { default: view, whole: view, apple: E.apple, biceps: E.biceps, nerve: E.nerve, shoulder: E.shoulder, neck: J.neck.view, sites: near, genes: J.disc.view, give: E.give },
+    anchors: { apple: () => APPLE, neck: J.neck.at, biceps: () => SIGN[5], nerve: () => SIGN[6], heart: J.home.at, site0: () => SIGN[0], site1: () => SIGN[1], site2: () => SIGN[2], site3: () => SIGN[3], site4: () => SIGN[4] },
+    labels: [{ text: () => [T('lbl.biceps'), ''], at: 'biceps', alpha: S => s01(3 * S.arm_lift) * (1 - S.arm_nerve), minor: true }, { text: () => [T('lbl.nerve'), ''], at: 'nerve', alpha: S => S.arm_nerve * (1 - s01(4 * S.arm_sites)) * (1 - S.arm_heart) * (S.cord_a > 0 ? 1 - s01(2.5 * S.cord_a) : 1), minor: true }].concat([0, 1, 2, 3, 4].map(i => ({ text: () => [T('lbl.site' + i), ''], at: 'site' + i, alpha: places(i) }))),
     controls: [{ key: 'view', label: T('ctl.view'), options: [['whole', T('ctl.arm.whole')], ['nerve', T('ctl.arm.nerve')], ['sites', T('ctl.arm.sites')]] }, { key: 'do', label: T('ctl.arm.do'), options: [['lift', T('ctl.arm.lift')], ['rest', T('ctl.arm.rest')], ['weak', T('ctl.arm.weak')], ['give', T('ctl.arm.give')]] }],
     explore(c) { const v = c.view, d = c.do, l = d === 'lift' ? lift(c.t) : d === 'give' ? 1 : 0, on = d === 'rest' ? 0 : 1; return { arm_grip: on, arm_lift: l, arm_weak: d === 'weak' ? (c.t % 7) / 7 : 0, arm_give: d === 'give' ? 1 : 0, arm_nerve: v === 'whole' ? 0 : 1, arm_run: v === 'whole' ? 0 : c.t * 0.45, arm_sites: v === 'sites' ? 5 : 0, arm_heart: 1, arm_genes: 0, arm_ropes: 0 }; },
   });
 };
-SETS.arm.prep = ms => MUSCLE_DATA.prep(ms);   // (the genes' part of the data; a set that reads a file waits for it here too: MODELS.prep('arm') && ...)
-SETS.arm.fit = { biceps: [0, 0, 0.6, 0.12, 0, 0], whole: MUSCLE_DATA.join.home.fit, sites: MUSCLE_DATA.join.part.fit, genes: MUSCLE_DATA.join.disc.fit, give: [0, 0, 0.5, 0.05, 0, 0] };   // (how much further off a view stands beside the page's panel, and .narrow on a phone held upright: engine/e3_story.js)
+SETS.arm.prep = ms => MUSCLE_DATA.prep(ms) && ARM.prep(ms);
+SETS.arm.heavy = true;
+SETS.arm.fit = { biceps: ARM.left() ? [0, 0, 0.70, -0.32, 0.02, 0] : [0, 0, 0.6, 0.0, 0, 0.30], whole: MUSCLE_DATA.join.home.fit, sites: MUSCLE_DATA.join.part.fit, genes: MUSCLE_DATA.join.disc.fit, give: [0, 0, 0.5, 0.05, 0, 0] };   // (how much further off a view stands beside the page's panel, and .narrow on a phone held upright: engine/e3_story.js)
 SETS.arm.narrow = { whole: 1.2, sites: 1.2, genes: 1.25 };
