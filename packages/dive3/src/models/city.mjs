@@ -1,6 +1,6 @@
-// Vienna at evening (S2): the closed blocks with their courts, the landmarks, the bridges, the trees along the streets, the ground's two
-// pictures and the street lamps. Metres about the spot: x east, y up, z south. The plan is the real one, simplified (city-plan.mjs;
-// CC BY 4.0, src/notes/S2.md); houses, heights, colours, windows and lights are made by rule.
+// Vienna in the low sun (S2): the closed blocks with their courts, the landmarks, the bridges, the trees along the streets, the ground's two
+// pictures, the real town from the air. Metres about the spot: x east, y up, z south. The plan is the real one, simplified (city-plan.mjs;
+// CC BY 4.0, src/notes/S2.md); houses, heights, colours and windows are made by rule.
 //   node tools/forms/run.mjs packages/dive3/src/models/city.mjs --src <the folder with city-c1.rgb, city-c2.rgb (city-plan.mjs) and city-land.rgb (city-rim.mjs)>
 import { lin, rng, clamp, mix, smooth, mix3, noise3, fbm, toLin, toSrgb } from '../../../../tools/forms/math.mjs';
 import { bounds, mesh } from '../../../../tools/forms/mesh.mjs';
