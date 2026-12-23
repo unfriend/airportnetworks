@@ -3,7 +3,8 @@
 // PLAYWRIGHT_MODULE, CHROMIUM_PATH; without them node_modules, then the global folder beside this node).
 //   const app = await start();   const pg = await app.page({ w, h, noUi, lens, scale });   await pg.at(storySeconds)   await app.end()
 // pg.at(s) draws the story at s (story seconds, not the recording's) and gives { calls, tris, points }; pg.explore(set, ctl, turn) a
-// scene of explore mode; pg.draw(s, dt) one frame and no waiting (film); pg.errors what the page said was wrong
+// scene of explore mode; app.page({ seat: 'vr' | 'ar', fov, look }): each picture as an eye at the headset's seat sees it, looking straight ahead or look degrees to
+// the left (ar: over a plain gray room), without the page's lens; pg.draw(s, dt) one frame and no waiting (film); pg.errors what the page said was wrong
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
@@ -20,7 +21,8 @@ export const args = (argv => ({
 
 export async function start() {
   const srv = await serve(root), b = await launch('soft');
-  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1 } = {}) {
+  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0 } = {}) {
+    if (seat) { noUi = true; lens = 0; }
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [];
     await setTestPage(ctx);
     const say = e => { if (!/favicon|Failed to load resource|GL Driver Message|narration|net::ERR_ABORTED/.test(e) && !errors.includes(e)) errors.push(e.slice(0, 1500)); };
@@ -32,14 +34,19 @@ export async function start() {
     if (errors.some(e => /did not load/.test(e))) return { p, errors, dead: true };
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     // the loop is ours: nothing moves between two pictures; the lens keeps its step (no measuring of a slow machine)
-    await p.evaluate(({ noUi, lens }) => {
+    await p.evaluate(({ noUi, lens, seat, fov, look, high }) => {
       window.__now = performance.now();
       window.__k = HOST.cur.peek(`(() => {
         GL.renderer.setAnimationLoop(null); APP.playing = false; LENS.auto = false; if (LENS.can) LENS.set(${lens}, false);
         if (${noUi}) { GL.bare = true; GL.camera.clearViewOffset(); GL.fit = Math.max(1, 1.2 / GL.aspect); GL.camera.updateProjectionMatrix(); }
         const st = () => { const r = GL.renderer.info.render; return { calls: r.calls, tris: r.triangles, points: r.points, lens: LENS.step }; };
+        // (the headset's seat: the engine's own placing, xrPlace, the eye where the head was as the scene was placed; the page's place is put back after)
+        const eye = new THREE.PerspectiveCamera(${fov}, GL.aspect, .02, 200); eye.rotation.set(0, ${look} * Math.PI / 180, 0); eye.updateMatrixWorld(true);
+        const seated = v => { const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()], px = K.U.uPx.value, cc = new THREE.Color(), ca = GL.renderer.getClearAlpha(); GL.renderer.getClearColor(cc);
+          XR.inW = 0; xrPlace(v, 0); w.updateMatrixWorld(true); GL.scene.updateMatrixWorld(true); K.U.uPx.value = ${high} * .5; const at = new THREE.Vector3(); w.localToWorld(at); FX.mix(GL.sets); FX.frame({ t: K.U.uTime.value, eye: new THREE.Vector3(), at, ar: ${seat === 'ar'} }); GL.renderer.setClearColor(${seat === 'ar' ? '0x8f8a82' : '0x000000'}, 1); GL.renderer.render(GL.scene, eye); GL.renderer.setClearColor(cc, ca); K.U.uPx.value = px;
+          w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); };
         return {
-          draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); return st(); },
+          draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); if (${!!seat}) seated(APP.mode === 'story' ? storyCam(storyT(APP.t)) : orbit.cur); return st(); },
           busy: () => pageBusy(),
           explore(set, ctl, turn, tab) {
             if (APP.mode !== 'explore') APP.enterExplore();
@@ -49,7 +56,7 @@ export async function start() {
           },
         };
       })()`);
-    }, { noUi, lens });
+    }, { noUi, lens, seat, fov, look, high: h * scale });
     const wait = ms => p.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
     const settle = async s => { let st; for (let i = 0; i < 400; i++) { const o = await p.evaluate(s => { const st = window.__k.draw(s); return { st, busy: window.__k.busy() }; }, s); st = o.st; if (!o.busy && i >= 1) break; await wait(20); } return st; };
     return { p, errors, w, h,
