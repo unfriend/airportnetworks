@@ -53,6 +53,7 @@ export const msOf = c => PRICE.empty + c.tris / 1e5 * PRICE.tri + Object.entries
 const line = (label, c) => { const ms = msOf(c); return `${label.padEnd(10)} ${ms.toFixed(1).padStart(5)} ms ${(100 * ms / PRICE.frame).toFixed(0).padStart(4)} %${ms > .85 * PRICE.frame ? ' OVER' : '     '} ${String(c.draws).padStart(3)} draws ${String(Math.round(c.tris / 1000)).padStart(4)}k  ${Object.entries(c.layers).sort((a, b) => b[1] * PRICE[b[0]] - a[1] * PRICE[a[0]]).map(([k, v]) => k.replace('fx-', '') + ' ' + v.toFixed(2)).join('  ')}`; };
 
 const app = await start(), pg = await app.page({ w: 960, h: 540, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
+await pg.p.evaluate(() => HOST.cur.peek('GL.seat = true'));   // (a scene that stands otherwise round you in a headset stands so here: src/pages.mjs)
 await pg.p.evaluate(([src, P]) => { window.__cnt = HOST.cur.peek(`(() => { const PRICES = ${JSON.stringify(P)}, RAW = GL.renderer.render; return (${src})(); })()`); window.__place = HOST.cur.peek('(s => () => { const t = APP.t; xrPlace(storyCam(s), 0); })'); }, [counter.toString(), PRICE]);
 if (flag('--calibrate')) {
   const src = fs.readFileSync(path.join(here, 'gate.mjs'), 'utf8'), a = src.indexOf('async function gate('), b = src.indexOf('\n}\n', a) + 2;

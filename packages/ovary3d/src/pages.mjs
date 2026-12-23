@@ -37,7 +37,8 @@ export async function start() {
     await p.evaluate(({ noUi, lens, seat, fov, look, high }) => {
       window.__now = performance.now();
       window.__k = HOST.cur.peek(`(() => {
-        GL.renderer.setAnimationLoop(null); APP.playing = false; LENS.auto = false; if (LENS.can) LENS.set(${lens}, false);
+        GL.renderer.setAnimationLoop(null); APP.playing = false; GL.seat = ${!!seat};   // (GL.seat: a scene that stands otherwise round you in a headset than before the page, as the ring of people does, stands so in these pictures too)
+        LENS.auto = false; if (LENS.can) LENS.set(${lens}, false);
         if (${noUi}) { GL.bare = true; GL.camera.clearViewOffset(); GL.fit = Math.max(1, 1.2 / GL.aspect); GL.camera.updateProjectionMatrix(); }
         const st = () => { const r = GL.renderer.info.render; return { calls: r.calls, tris: r.triangles, points: r.points, lens: LENS.step }; };
         // (the headset's seat: the engine's own placing, xrPlace, the eye where the head was as the scene was placed; the page's place is put back after)

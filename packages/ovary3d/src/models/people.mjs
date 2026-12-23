@@ -1,9 +1,14 @@
-// The ring of slides (sets/people.js; the places are worked out there from the study's 20 age groups): one glass slide and four pale stains of tissue, no two
-// alike and nobody's: drawn by rules. Units: a slide is .055 wide and .165 tall.
-//   node packages/ovary3d/src/models/people.mjs      (a second)
+// The ring of 255 slides (sets/people.js; where each stands is worked out there, from the study's 20 age groups): the glass itself, a thin box with ground
+// edges, and the picture of the stained slices (people-tissue.webp, painted by rules: people-paint.mjs). Units: metres; a slide stands .51 tall.
+//   node packages/ovary3d/src/models/people.mjs      (a moment)
+import fs from 'node:fs';
 import { F, write, finish } from './lib.mjs';
-const L = F.lin, N = F.noise3(8), W = .055, H = .165;
-const slab = F.surface(F.roundBox([0, 0, 0], F.D3_AX || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [W / 2, H / 2, .0024], .0012), { cell: .0035, lip: 1 }); F.paint(slab, p => ({ col: p[1] > H / 2 - .035 ? L('#dfe3e6') : L('#7f93a6'), rough: p[1] > H / 2 - .035 ? .7 : .08 }));
-const slide = finish(slab, { tris: 260, reach: .05, rays: 12 });
-const stain = s => { const m = F.grid(20, 6, (i, j) => { const a = i / 20 * F.TAU, r = j / 6 * .021 * (1 + .55 * F.fbm(N, Math.cos(a) * 1.3 + 7 * s, Math.sin(a) * 1.3, s, 3)); return [r * Math.cos(a) * .85, r * Math.sin(a) * 1.35 - .018, .0034]; }, { wrap: true, want: (p, n) => n[2] }); F.paint(m, p => ({ col: F.mix3(L('#e9b6c0'), L('#c98aa8'), F.clamp(.5 + F.fbm(N, p[0] * 190, p[1] * 190, s, 3))), rough: .5 })); return finish(m, { reach: .02, rays: 8 }); };
-write('people', { meshes: { slide, stain0: stain(1), stain1: stain(2), stain2: stain(3) }, meta: { W, H } });
+const W = .17, H = .51, D = .012, B = .0030;
+// front and back a little smaller than the middle: the ground edge between them
+const P = [], N = [], Ix = [], ring = (w, h, z) => [[-w, -h, z], [w, -h, z], [w, h, z], [-w, h, z]], w = W / 2, h = H / 2, d = D / 2;
+const face = (q, n) => { const a = P.length / 3; for (const p of q) { P.push(...p); N.push(...n); } Ix.push(a, a + 1, a + 2, a, a + 2, a + 3); };
+const f = ring(w - B, h - B, d), m0 = ring(w, h, d - B), m1 = ring(w, h, -d + B), b = ring(w - B, h - B, -d), S = Math.SQRT1_2, O = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+face(f, [0, 0, 1]); face([b[1], b[0], b[3], b[2]], [0, 0, -1]);
+for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, [x, y] = O[i]; face([m0[i], m0[j], f[j], f[i]], [x * S, y * S, S]); face([m1[i], m1[j], m0[j], m0[i]], [x, y, 0]); face([b[i], b[j], m1[j], m1[i]], [x * S, y * S, -S]); }
+const slide = { pos: new Float32Array(P), nrm: new Float32Array(N), idx: new Uint32Array(Ix) };
+write('people', { arrays: { pos: slide.pos, nrm: slide.nrm, idx: new Uint16Array(Ix) }, images: { tissue: fs.readFileSync(new URL('./people-tissue.webp', import.meta.url)) }, meta: { W, H, D } });

@@ -31,6 +31,7 @@ function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace,
 }
 const near = +opt('--near', .6), from = +opt('--from', 0), to = +opt('--to', 0), every = +opt('--every', 4), T = (rest[0] || '').split(',').filter(Boolean).map(Number); for (let t = from; t <= to && to; t += every) T.push(+t.toFixed(2));
 const app = await start(), pg = await app.page({ w: 480, h: 270, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
+await pg.p.evaluate(() => HOST.cur.peek('GL.seat = true'));   // (a scene that stands otherwise round you in a headset stands so here: src/pages.mjs)
 await pg.p.evaluate(src => { window.__look = HOST.cur.peek(`(() => { const RAW = GL.renderer.render; return (${src})(); })()`); window.__put = HOST.cur.peek('(s => () => xrPlace(storyCam(s)))'); }, String(looker));
 let low = { d: 9 }; for (const s of T) { await pg.at(s); const b = await pg.p.evaluate(([s, n]) => window.__look(window.__put(s), n), [s, near]); if (b.d < low.d) low = { ...b, s }; console.log(`${String(s).padEnd(7)} ${b.d > 50 ? 'nothing' : b.d.toFixed(2) + ' m ' + b.way.padEnd(7)} a view unit is ${b.R.toFixed(2)} m${b.who ? '   ' + b.who : ''}${b.d < .35 ? '   TOO NEAR' : ''}`); }
 console.log(`nearest: ${low.d.toFixed(2)} m at ${low.s} s`); if (pg.errors.length) console.log('PAGE ERRORS', pg.errors.map(e => e.slice(0, 400)).join('\n')); await app.end(); process.exit(0);

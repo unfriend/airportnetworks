@@ -40,11 +40,11 @@ const PANES = {
     { head: T('m.where'), chips: () => [['in', 'm.in'], ['egg', 'm.egg'], ['whole', 'm.whole']].map(([k, w]) => ({ id: 'look:' + k, label: T(w), on: X.look === k, act: () => lookFrom(X.look === k ? '' : k) })) },
   ],
   page: () => {
-    if (X.scene === 'grove') return [{ sub: T('p.forest.sub'), lines: 4 }, { chips: () => [{ id: 'again', label: T('p.again'), act: () => { voteT = performance.now(); sfxAct('ping', 'grove', 'square'); } }, { id: 'back', label: T('p.back'), act: () => openScene('page') }] }];
+    if (X.scene === 'grove') return [{ sub: T('p.forest.sub'), lines: 4 }, { chips: () => [{ id: 'again', label: T('p.again'), act: () => { voteT = performance.now(); voteWas = voteK; voteK = (voteK + 1) % 4; sfxAct('ping', 'grove', 'square'); } }, { id: 'back', label: T('p.back'), act: () => openScene('page') }] }];
     const k = X.kind && KD[X.kind], rows = [{ sub: T('p.sub'), lines: 3 }, { ctl: ['page', 'view'], head: T('p.view') }, { ctl: ['page', 'age'], head: T('p.age') }, { head: T('p.kind'), chips: () => kindChips(KINDS5) }];
     if (k) rows.push({ title: T('kn.' + k.key), col: D3.col[k.key] }, { sub: T('k.' + k.key), lines: 3 }, { stats: () => kindStats(k) });
     const f = k && OD.checks.f1[k.key]; if (f && f.printed !== f.computed) rows.push({ note: T('p.f1.note', sc2(f.printed), sc2(f.computed)), room: 30, lines: 2 });
-    rows.push({ chips: () => [{ id: 'forest', label: T('p.forest'), act: () => { voteT = performance.now(); openScene('grove'); } }] }, { note: T('p.note'), room: 40, lines: 3 }); return rows;
+    rows.push({ chips: () => [{ id: 'forest', label: T('p.forest'), act: () => { voteT = performance.now(); voteWas = voteK; openScene('grove'); } }] }, { note: T('p.note'), room: 40, lines: 3 }); return rows;
   },
 };
 // a kind's numbers, all the study's: marked by hand, the two readers' scores, each one's trend with age, how far the two agree
@@ -59,9 +59,9 @@ function kindStats(k) {
 //#use @explore-std -openScene -STEP
 //#use statsHtml
 // params that pick something by number jump to their new value instead of easing through the ones in between
-const STEP = new Set(['page_kind']);
+const STEP = new Set(['page_kind', 'grove_kind']);
 // (the forest's vote, played again: this device's own clock, never shared)
-let voteT = 0;
+let voteT = 0, voteK = 3, voteWas = 3;   // (the forest's vote: since when, and of which kind the square is: the next one each time it is played again)
 // what the tab's fields ask of the scene on show, beyond its own controls
 function exploreMore(tg) {
   swapStep(tg); const k = X.scene, st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, g = X.stage;
@@ -72,7 +72,7 @@ function exploreMore(tg) {
   else if (k === 'room') { tg.room_thin = st(2.2, 2.7, g); tg.room_tear = st(2.6, 3.1, g); tg.room_out = .75 * st(2.9, 3.5, g); }
   else if (k === 'mark') { tg.mark_gold = st(3.5, 4, g); tg.mark_white = st(4.1, 5, g); tg.mark_diary = st(4.6, 5, g); }
   else if (k === 'page' && X.kind) { tg.page_kind = KINDS5.indexOf(X.kind); if (!tg.page_paint && !tg.page_net && !tg.page_solid) tg.page_rings = 1; }
-  else if (k === 'grove') { const t = (performance.now() - voteT) / 1000; tg.grove_in = clamp(t / 4, 0, 1); tg.grove_climb = clamp((t - 4) / 5, 0, 1); tg.grove_vote = clamp((t - 9) / 3.5, 0, 1); }
+  else if (k === 'grove') { const t = (performance.now() - voteT) / 1000; const u = t - .9; tg.grove_kind = u < 0 ? voteWas : voteK; tg.grove_in = clamp(u / 2.4, 0, 1); tg.grove_beads = clamp((u - 1.2) / 3.7, 0, 1); tg.grove_climb = clamp((u - 4.7) / 5.2, 0, 1); tg.grove_vote = clamp((u - 9.9) / 3.6, 0, 1); }
 }
 // Another scene: the one on show goes first, the camera moves in the dark and the new one comes with a short push in (from The living neuron,
 // packages/cdk5live: two at once would cut into each other). SWAP.on: the camera is still to come
