@@ -77,7 +77,13 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec3 V = normalize(vE - vO), N = normalize(vN); if (!gl_FrontFacing) N = -N; vec4 g = grain(vO * uDf); N = normalize(N + g.yzw * mix(.075, .012, vL.w) * uDet); float r = (1. - vL.w) * (1. + .5 * g.x); r = clamp(r * r * 1.6 + .02, .02, 1.);
+  vec3 V = normalize(vE - vO), N = normalize(vN); if (!gl_FrontFacing) N = -N; 
+#ifdef MILL   // a wall cut by a mill: fine marks all along it, none across
+  float wl = step(abs(N.y), .5) * step(vL.w, .65); vec4 g = grain(vO * uDf * mix(vec3(1.), vec3(.05, 1.6, .05), wl)); g.yzw = mix(g.yzw, vec3(0., g.z, 0.), wl); g.x *= 1. - .6 * wl;
+#else
+  vec4 g = grain(vO * uDf);
+#endif
+  N = normalize(N + g.yzw * mix(.036, .012, vL.w) * uDet); float r = (1. - vL.w) * (1. + .5 * g.x); r = clamp(r * r * 1.6 + .02, .02, 1.);
   vec4 pl = vec4(0.);
 #ifdef NEAR
   pl = plates(vO, reflect(-V, N)); pl.a *= step(.5, vM.x);

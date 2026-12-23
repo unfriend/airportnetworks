@@ -27,7 +27,7 @@ SETS.cube = function (K) {
   const HEAD = `uniform highp sampler2D uD; uniform vec4 uAt[${NC}]; vec4 dat(float i, float k) { return texelFetch(uD, ivec2(int(i + .5), int(k + .5)), 0); }
 vec3 corner(float c) { int k = int(c + .5); return ${QW.SIDE} * vec3((k & 4) != 0 ? 1. : -1., (k & 1) != 0 ? 1. : -1., (k & 2) != 0 ? 1. : -1.); }
 vec3 tone(float f, float mode) {   // a phase's colour, round and round: blue, violet, rose, amber. Else 1 warm white, 2 gold, 3 blue, 4 ash
-  if (mode > 3.5) return vec3(.20, .22, .26); if (mode > 2.5) return vec3(.05, .28, 1.); if (mode > 1.5) return vec3(1., .46, .07); if (mode > .5) return vec3(1., .72, .42);
+  if (mode > 3.5) return vec3(.20, .22, .26); if (mode > 2.5) return vec3(.05, .28, 1.); if (mode > 1.5) return vec3(1., .46, .07); if (mode > .5) return vec3(1., .60, .26);
   vec4 w = max(cos(f - vec4(0., 1.5708, 3.14159, 4.71239)), 0.); w *= w; return w.x * vec3(.0, .50, 1.) + w.y * vec3(.26, .06, 1.) + w.z * vec3(1., .03, .22) + w.w * vec3(1., .36, .01); }
 `;
   // ------------------------------------------------------------ the bulbs ----

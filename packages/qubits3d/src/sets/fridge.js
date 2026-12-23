@@ -15,7 +15,7 @@ SETS.fridge = function (K) {
   return Object.assign(set, {
     params: { fridge_a: 0, fridge_lit: -1, fridge_dim: 0, fridge_pulse: 0, fridge_zoom: 0 }, lens: .8,
     update(S) {
-      const lit = S.fridge_lit, dm = S.fridge_dim; for (let i = 0; i < 9; i++) { const near = clamp(1 - Math.abs(lit - Math.min(i, 5)), 0, 1); room.value[i] = i === 6 ? 1 - .35 * dm : 1 - .72 * dm * (1 - near); }
+      const lit = S.fridge_lit, dm = S.fridge_dim; for (let i = 0; i < 9; i++) { const near = clamp(1 - Math.abs(lit - Math.min(i, 5)), 0, 1); room.value[i] = i === 6 ? 1 - .35 * dm : 1 - .84 * dm * (1 - near); }
       LK.zoom(set, S.fridge_zoom, C, 22); UP.uPu.value = S.fridge_pulse; sparks.visible = S.fridge_pulse > 0;
     },
     anchors: Object.fromEntries([['p0', pl(0)], ['p1', pl(1)], ['p2', pl(2)], ['p3', pl(3)], ['p4', pl(4)], ['p5', pl(5)], ['chip', [C[0], C[1], C[2]]], ['chipL', [C[0] + .10, C[1] + .10, C[2] + .05]], ['middle', [0, 0, 0]]]),

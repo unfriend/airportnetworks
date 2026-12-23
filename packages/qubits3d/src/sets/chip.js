@@ -6,7 +6,7 @@
 //   chip_grow  it comes out of the dive (0 small to 1)                         chip_up  it stands upright, as in its holder (1), or lies (0)
 SETS.chip = function (K) {
   if (!LK.need('chip') || !LK.pics('chip', [['sdf', {}]])) return null; const { clamp } = K, set = K.newSet('chip'), H = LK.file('chip'), G = LK.geo('chip', 'chip'), A = QW.net(QW.DEFAULT), GA = A.trotter.odd, T = QW.rounds(GA, QW.START, CUBE_ROUNDS), mo = QW.moment(), SD = H.side, QB = H.qubits;
-  const body = LK.show(set, new THREE.Mesh(G), LK.metal(set, { s: G.userData.s, c: G.userData.c, fine: 30 })); body.name = 'board, frame and wires';
+  const body = LK.show(set, new THREE.Mesh(G), LK.metal(set, { s: G.userData.s, c: G.userData.c, fine: 30, def: { MILL: 1 } })); body.name = 'board, frame and wires';
   const U = { uS2: { value: LK.pic('chip', 'sdf') }, uP1: { value: LK.V3([0, 0, 0]) }, uPick: { value: LK.V3([0, 0, 0]) }, uL: { value: new Float32Array(6) }, uLp: { value: new Float32Array(6) }, uZZ: { value: new THREE.Vector2(0, 0) } };
   const g = new THREE.PlaneGeometry(SD, SD); g.rotateX(-Math.PI / 2); g.translate(0, .0012, 0);
   const RG = H.range.toFixed(5), HALF = (SD / 2).toFixed(5);
@@ -25,7 +25,7 @@ void main() {
   // light: a cross as likely as it is a 1; the pulses on their lines; between two crosses while they act on each other
   float gap = exp(-max(-d, 0.) / ${(.010 * .62).toFixed(5)}), on = own ? mix(gap * .85, .55 + .45 * smoothstep(0., ${(.010 * .62).toFixed(5)}, d), m) : mix(gap * .85, .22 * exp(-max(d, 0.) / ${(.012 * .62).toFixed(5)}) * smoothstep(1., .80, s.r), m);
   if (id >= 1 && id <= 3) { float p = id == 1 ? uP1.x : id == 2 ? uP1.y : uP1.z, k = id == 1 ? uPick.x : id == 2 ? uPick.y : uPick.z; c += on * (vec3(1., .47, .08) * p * p * 2.4 + vec3(1., .85, .6) * p * p * p * .7 + vec3(.08, .36, 1.) * k * .9); }
-  if (id >= 4 && id <= 9) { int j = id - 4; float x = s.b, a = uL[j], z = uLp[j]; float env2 = exp(-pow((x - z) * 7., 2.)); if (a > 0. && x > .004) c += on * a * env2 * (.62 + .38 * cos((x - z) * 70.)) * (j < 3 ? vec3(1., .34, .10) : vec3(.10, .46, 1.)) * 2.6; }
+  if (id >= 4 && id <= 9) { int j = id - 4; float x = s.b, a = uL[j], z = uLp[j]; float env2 = exp(-pow((x - z) * 7., 2.)); if (a > 0. && x > .004) c += on * a * env2 * (.62 + .38 * cos((x - z) * 70.)) * (j < 3 ? vec3(1., .34, .10) : vec3(.10, .46, 1.)) * 4.6; }
   float zy = vO.z - ${(+QB[0][1]).toFixed(5)}; vec2 zx = vec2(vO.x - ${((QB[0][0] + QB[1][0]) / 2).toFixed(5)}, vO.x - ${((QB[1][0] + QB[2][0]) / 2).toFixed(5)}); vec2 zz = exp(-(zx * zx + zy * zy) * 900.); c += dot(zz, uZZ) * vec3(.20, .55, 1.) * 1.6 * (1. - .5 * m);
   gl_FragColor = fin(c, 1.);
 }`, Object.assign({}, U), { defines: soft ? { DISSOLVE: 1 } : {} })); face.name = 'chip';
@@ -41,7 +41,7 @@ void main() {
       const s = .05 + .95 * S.chip_grow; set.group.scale.setScalar(s); set.group.rotation.x = S.chip_up * Math.PI / 2; set.group.position.z = .014 * S.chip_up;
     },
     anchors: { q2: pos(0), q1: pos(1), q0: pos(2), middle: [0, 0, 0], line: [0, .05, -.88], xy: [-1.0, .03, 1.1] },
-    cam: { default: [-14, 40, 2.9, 0, .02, .12], near: [-16, 38, 1.5, 0, 0, .02], close: [-20, 34, .72, 0, 0, .02], cubeUp: [-16, 24, 3.7, 0, .42, .05], up: [-6, 3, .62, 0, 0, 0], flat: [0, 74, 3.2, 0, 0, .05], bond: [-34, 20, 1.5, -.3, 0, .9] },
+    cam: { default: [-14, 40, 2.9, 0, .02, .12], near: [-16, 38, 1.5, 0, 0, .02], close: [-20, 34, .72, 0, 0, .02], cubeUp: [-16, 24, 3.4, 0, .36, .05], work: [-20, 27, 2.45, 0, .27, 0], up: [-6, 3, .62, 0, 0, 0], flat: [0, 74, 3.2, 0, 0, .05], bond: [-34, 20, 1.5, -.3, 0, .9] },
     controls: [{ key: 'view', label: 'View', options: [['default', 'Whole'], ['near', 'The three qubits'], ['close', 'Close'], ['bond', 'The wires']] }],
     explore() { return { chip_grow: 1, chip_on: 1, chip_play: 1 }; },
     api: () => ({ gates: GA, T, moment: mo }),
