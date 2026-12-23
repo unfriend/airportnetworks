@@ -79,11 +79,23 @@ export function soften(H, w, h, q, low) {
   let A = Float32Array.from(H, v => (v > -9e3 ? v : low)), B = new Float32Array(w * h); q = Math.max(1, Math.round(q)); const at = (i, n) => (i < 0 ? 0 : i >= n ? n - 1 : i);
   for (let p = 0; p < 6; p++) { const X = p % 2 === 0, n = X ? w : h, m = X ? h : w, st = X ? 1 : w, ot = X ? w : 1; for (let j = 0; j < m; j++) { let sum = 0; const o = j * ot; for (let i = -q; i <= q; i++) sum += A[o + at(i, n) * st]; for (let i = 0; i < n; i++) { B[o + i * st] = sum / (2 * q + 1); sum += A[o + at(i + q + 1, n) * st] - A[o + at(i - q, n) * st]; } } [A, B] = [B, A]; } return A;
 }
+// more beads where a crowd seen from above has a hole: wherever its top lies more than 9 nm under what stands round it (made soft over 11 nm) one is put, some way
+// under that; four times over, each time the deepest places first. (Without them a clump is a sponge: a chain laid at random leaves pits as wide as a bead or two)
+export function plug(beads, box, inside, r) {
+  const s = .4, more = [];
+  for (let turn = 0; turn < 4; turn++) {
+    const R = raster([...beads, ...more], box, s), n = R.w * R.h, at = i => [box[0] + (i % R.w + .5) / s, box[1] + (Math.floor(i / R.w) + .5) / s]; for (let i = 0; i < n; i++) if (R.H[i] < -9e3 && inside(...at(i))) R.H[i] = -10;
+    const S = soften(R.H, R.w, R.h, 11 * s, -10), low = [], put = []; for (let i = 0; i < n; i++) if (R.H[i] > -9e3 && S[i] - R.H[i] > 9 && inside(...at(i))) low.push(i); low.sort((a, b) => S[b] - R.H[b] - (S[a] - R.H[a]));
+    for (const i of low) { const [x, z] = at(i); if (put.some(q => Math.hypot(q[0] - x, q[1] - z) < 11)) continue; put.push([x, z]); more.push({ p: [x, S[i] - 5 - 2.5 * r(), z], r: BEAD * (.86 + .28 * r()), m: norm(mad(some(r), [0, 1, 0], .6)), tone: r() }); }
+    if (!put.length) break;
+  }
+  return [...beads, ...more];
+}
 // a crowd of beads as such a picture. The normal is that of the clump's own form (its heights made soft at two sizes) with a little of the beads' own on it, so that light
 // falls on the clump and not on each bead alone, and what is left of it from afar is the form. The same with how open a place lies. deep: from where to where up it goes from dark to light
 export const GRAIN_A = 1.35;   // (how strong the set lays a picture's slopes on: uGrainA)
 const pack = (x, z) => { x /= GRAIN_A; z /= GRAIN_A; const l = Math.hypot(x, z), k = 1 / (1 + l ** 3) ** (1 / 3); return [x * k, z * k]; };
-export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60, form = [[6, .55], [17, .70]], own = .40, far = 150, edge: rim = 0, tones = [.80, 1], lows = .30 } = {}) {
+export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26], reach = 60, form = [[6, .55], [17, .70]], own = .40, far = 150, edge: rim = 0, tones = [.80, 1], lows = .30, pit = 0 } = {}) {
   const R = raster(beads, box, 2 * s), n = R.w * R.h;
   if (inside) for (let i = 0; i < n; i++) { if (R.H[i] > -9e3) continue; const x = box[0] + (i % R.w + .5) / R.s, z = box[1] + (Math.floor(i / R.w) + .5) / R.s; if (inside(x, z)) { R.H[i] = low; R.N[3 * i + 1] = 1; } }
   if (inside) {   // (and what is shut in between them: nothing is seen through a clump)
@@ -91,12 +103,14 @@ export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26]
     while (Q.length) { const i = Q.pop(), x = i % R.w; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < R.w - 1], [i - R.w, i >= R.w], [i + R.w, i < n - R.w]]) if (ok && !out[j] && R.H[j] < -9e3) { out[j] = 1; Q.push(j); } }
     for (let i = 0; i < n; i++) if (!out[i] && R.H[i] < -9e3) { R.H[i] = low; R.N[3 * i + 1] = 1; }
   }
+  // (no pit in it is deeper than `pit` nm under what stands round it: beads with holes between them would be a sponge)
+  if (pit) { const S = soften(R.H, R.w, R.h, 9 * R.s, low); for (let i = 0; i < n; i++) if (R.H[i] > -9e3) R.H[i] = Math.max(R.H[i], S[i] - pit); }
   const O = openness(R, reach), on = Uint8Array.from(R.H, v => +(v > -9e3)), F = form.map(([e, k]) => [soften(R.H, R.w, R.h, e * R.s, low - rim), k]);
   const G = far ? openness({ ...R, H: Float32Array.from(F[0][0], (v, i) => (on[i] ? v : v - 1)) }, far) : null, X = new Float32Array(n), Z = new Float32Array(n), W = R.w;
   for (let i = 0; i < n; i++) {
     if (!on[i]) continue; const x = i % W, y = Math.floor(i / W), a = x ? i - 1 : i, b = x < W - 1 ? i + 1 : i, c = y ? i - W : i, d = y < R.h - 1 ? i + W : i; let gx = 0, gz = 0; for (const [H, k] of F) { gx -= k * (H[b] - H[a]) / (b - a || 1) * R.s; gz -= k * (H[d] - H[c]) / ((d - c) / W || 1) * R.s; }
     if (R.I[i] >= 0) { const v = Math.max(.35, R.N[3 * i + 1]); gx += own * R.N[3 * i] / v; gz += own * R.N[3 * i + 2] / v; } [X[i], Z[i]] = pack(gx, gz);
-    const o = O[i] ** .7 * (G ? Math.min(1, 1.25 * G[i]) : 1); O[i] = o * mix(lows, 1, smooth(deep[0], deep[1], R.H[i])) * (R.I[i] < 0 ? .30 : mix(...tones, beads[R.I[i]].tone));
+    const o = O[i] ** .7 * (G ? Math.min(1, 1.25 * G[i]) : 1); O[i] = o * mix(lows, 1, smooth(deep[0], deep[1], R.H[i])) * (R.I[i] < 0 ? .56 : mix(...tones, beads[R.I[i]].tone));
   }
   return half({ ...R, X, Z }, O, on);
 }
@@ -106,14 +120,15 @@ export function look(beads, box, s, { inside = null, low = -30, deep = [-34, 26]
 const PXNM = .78, ROOM = [[140, 62, 94], [124, 60, 82], [110, 56, 68], [96, 54, 78], [88, 52, 56], [80, 50, 68], [112, 36, 34], [62, 46, 48], [54, 42, 38], [43, 36, 35], [128, 24, 22], [92, 24, 20]];
 export const MAKES = ROOM.length, CROWDS = 3, SIZE = ROOM.map(r => 1.12 * Math.sqrt(r[0] * r[2]));   // (SIZE: about how far a make reaches, nm)
 export const makes = once(() => ROOM.map((room, k) => {
-  const long = k > 9, b = body(11 + k, room, long ? { thick: 12, full: 1.3 } : { full: 1.3 }), B = beadsIn(b, 40 + k, long ? { loops: 4 } : {}), X = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[0])), 0)) + 9, Z = Math.ceil(B.reduce((a, q) => Math.max(a, Math.abs(q.p[2])), 0)) + 9;
+  const long = k > 9, b = body(11 + k, room, long ? { thick: 12, full: 1.3 } : { full: 1.3 }), B0 = beadsIn(b, 40 + k, long ? { loops: 4 } : {}), X = Math.ceil(B0.reduce((a, q) => Math.max(a, Math.abs(q.p[0])), 0)) + 9, Z = Math.ceil(B0.reduce((a, q) => Math.max(a, Math.abs(q.p[2])), 0)) + 9;
   // (its inside, asked every 4 nm)
   const w = Math.ceil(X / 2), h = Math.ceil(Z / 2), G = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let y = b.lo[1]; y < b.hi[1]; y += 5) if (b.sd(4 * i + 2 - 2 * w, y, 4 * j + 2 - 2 * h) < -6) { G[j * w + i] = 1; break; }
-  const L = look(B, [-X, -Z, X, Z], PXNM, { inside: (x, z) => { const i = Math.floor(x / 4 + w / 2), j = Math.floor(z / 4 + h / 2); return i >= 0 && j >= 0 && i < w && j < h && !!G[j * w + i]; }, low: -10, deep: [-60, b.hi[1] * .6], edge: 14, lows: .45 }); L.top = topmost(L, B); return L;
+  const inside = (x, z) => { const i = Math.floor(x / 4 + w / 2), j = Math.floor(z / 4 + h / 2); return i >= 0 && j >= 0 && i < w && j < h && !!G[j * w + i]; }, box = [-X, -Z, X, Z], B = plug(B0, box, inside, rng(70 + k));
+  const L = look(B, box, PXNM, { inside, low: -10, deep: [-60, b.hi[1] * .6], edge: 14, lows: .45, pit: 13 }); L.top = topmost(L, B); return L;
 }));
 // the beads of a make that lie uppermost, the ones the story shows one by one once you are near (NB at most): place, radius, how its disc lies, how open, and
 // the slope of the clump there, so that light falls on it as on the relief it takes the place of
-export const NB = 120;
+export const NB = 170;
 function topmost(L, B) {
   const R = L.big, n = R.w * R.h, N = B.map(() => [0, 0, 0, 0]), F = soften(R.H, R.w, R.h, 15 * R.s, -40), S = 3.14 * (BEAD * R.s) ** 2; const at = (T, x, y) => T[Math.min(L.h - 1, y >> 1) * L.w + Math.min(L.w - 1, x >> 1)];
   for (let i = 0; i < n; i++) { const k = R.I[i]; if (k < 0) continue; const x = i % R.w, y = Math.floor(i / R.w), q = N[k]; q[0]++; q[1] += at(L.O, x, y); q[2] += at(L.X, x, y); q[3] += at(L.Z, x, y); }
