@@ -18,8 +18,9 @@ DOM = dict(air=0, mucosa=1, submucosa=2, muscle=3, follicle=4, blood=5, serosa=6
 nz = Noise(31); nz2 = Noise(77)
 
 def top(x, z):
-    """the inner surface: a slow swell"""
-    x, z = np.asarray(x, np.float32), np.asarray(z, np.float32); return TOP - .06 + .055 * np.sin(x * 1.35 + .6) * np.cos(z * 1.1 - .3) + .018 * nz(np.stack([x, z * 0, z], -1), 1.7)
+    """the inner surface: a slow swell, and the shallow grooves that run across it (the innominate grooves)"""
+    x, z = np.asarray(x, np.float32), np.asarray(z, np.float32); g = nz(np.stack([x * .55, z * 0 + 3.1, z * 1.5], -1), 1.6)
+    return TOP - .06 - .030 * np.exp(-(g / .085) ** 2) + .055 * np.sin(x * 1.35 + .6) * np.cos(z * 1.1 - .3) + .018 * nz(np.stack([x, z * 0, z], -1), 1.7)
 def swell(x, z): return top(x, z) - TOP + .06
 
 # the block's own steps: in front on the left the lining's soft parts are gone and its tubes stand free (A), further out the soft layer too (B)
@@ -47,10 +48,11 @@ def axis(i, y):
     u = CTOP[i] - y; return CR[i, 0] + LEAN[i, 0] * u + .006 * np.sin(u * 9 + PHI[i, 0]), CR[i, 1] + LEAN[i, 1] * u + .006 * np.sin(u * 8 + PHI[i, 1])
 def tube(i, y):
     """its outer half width and the half width of its hollow at height y (depth 0 at the mouth)"""
-    u = np.clip(CTOP[i] - y, 0, None) / LONG[i]; R = RAD[i] * (1 + .10 * smoothstep(.7, 1, u)); lum = .0085 + .0045 * (1 - u) + .017 * np.exp(-(u * LONG[i] / .045) ** 1.35); return R, lum
+    u = np.clip(CTOP[i] - y, 0, None) / LONG[i]; R = RAD[i] * (1 + .10 * smoothstep(.7, 1, u)); lum = .0085 + .0045 * (1 - u) + .0205 * np.exp(-(u * LONG[i] / .047) ** 1.35); return R, lum
 
 CT = cKDTree(CR + LEAN * .3); LIP = .042   # (how round the mouths' lips are)
-def furrow(d): return .026 * smoothstep(.036, .074, d)   # (each tube has its own small hill; between them runs a furrow)
+HILL = rng(12).normal(0, .0075, len(CR)).clip(-.014, .014)   # (no two hills are of one height)
+def furrow(d): return .036 * smoothstep(.034, .074, d)   # (each tube has its own small hill; between them runs a furrow)
 def air(P):
     """how deep a place lies under the air (negative: in it), which tube is nearest, how far off its middle, how deep below the surface"""
     X, Y, Z = np.asarray(P, float).T; i = CT.query(np.stack([X, Z], 1), k=3, workers=-1)[1]; best = None
@@ -58,7 +60,7 @@ def air(P):
         ax, az = axis(i[:, c], Y); dd = np.hypot(X - ax, Z - az); u = dd / RAD[i[:, c]]
         if best is None: best, j, D, AX, AZ = u, i[:, c], dd, ax, az
         else: s = u < best; best, j, D, AX, AZ = (np.where(s, a, b) for a, b in ((u, best), (i[:, c], j), (dd, D), (ax, AX), (az, AZ)))
-    R, lum = tube(j, Y); bot = CTOP[j] - LONG[j]; dl = np.hypot(D, np.clip(bot + R * .98 - Y, 0, None)); dep = top(X, Z) - Y - furrow(D); s2 = dl - lum; h = np.clip(.5 + .5 * (s2 - dep) / LIP, 0, 1)
+    R, lum = tube(j, Y); bot = CTOP[j] - LONG[j]; dl = np.hypot(D, np.clip(bot + R * .98 - Y, 0, None)); dep = top(X, Z) - Y - furrow(D) + HILL[j] * smoothstep(.070, .036, D); s2 = dl - lum; h = np.clip(.5 + .5 * (s2 - dep) / LIP, 0, 1)
     return s2 * (1 - h) + dep * h - LIP * h * (1 - h), j, D, dep
 
 # ------------------------------------------------------------- the vessels --

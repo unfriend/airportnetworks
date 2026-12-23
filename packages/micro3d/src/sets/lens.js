@@ -9,14 +9,20 @@ const LENS = (() => {
   const T = { ok: true, w: 0, h: 0, rt: null, half: null, blur: null, glow: [], ps: null, sc: null, cam: null, tri: null, i: 0 }, SZ = new THREE.Vector2(), MAXPX = 2.6e6;
   const L = { step: 3, auto: true, aperture: 1, glow: 1, grade: 1, why: '', slow: 0, last: 0, n: 0 };
   const VS = 'varying vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
-  const HEAD = `varying vec2 vUv; uniform sampler2D uPic, uDep, uB, uG; uniform vec4 uPx, uLens; uniform vec2 uNF; uniform float uT, uGlow, uOn;
+  // where it is sharp: about as far as the story asks (uLens.y), drawn to what really stands in the middle of the picture (a block's face, not the block's heart): the middle's
+  // places, each by its nearness; what lies far behind counts for nothing
+  const VS_HALF = `varying vec2 vUv; varying float vFo; uniform sampler2D uDep; uniform vec4 uLens; uniform vec2 uNF;
+void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); float s = 0., w = 0., f = uLens.y;
+  for (int i = 0; i < 63; i++) { vec2 g = vec2(float(i % 9) - 4., float(i / 9) - 3.) / vec2(4., 3.); float d = textureLod(uDep, .5 + g * vec2(.22, .26), 0.).r * 2. - 1., z = 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)), k = exp(-dot(g, g) * 1.2) * smoothstep(1.9, 1.35, z / f); s += k / max(z, f * .2); w += k; }
+  vFo = mix(f, w / max(s, 1e-5), .85 * smoothstep(.0, 8., w)); }`;
+  const HEAD = `varying vec2 vUv; uniform sampler2D uPic, uDep, uB, uG; uniform vec4 uPx, uLens; uniform vec2 uNF; uniform float uT, uGlow, uOn;/*F*/
 float dist(vec2 u) { float d = texture2D(uDep, u).r * 2. - 1.; return 2. * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)); }
 float coc(float z) { float c = uLens.x * (z - uLens.y) / max(z, .02); return clamp(sign(c) * max(abs(c) - uLens.w, 0.), -uLens.z, uLens.z); }   // (px of the half picture; behind the focus above 0)
 vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); }
 `;
   const FS = {
     // half size: colour, and how far out of focus: the nearest of four, so that a near thing's edge keeps its blur
-    half: HEAD + `void main() { vec2 o = uPx.zw * .5; vec3 c = vec3(0.); float k = 0., w = 0.; for (int i = 0; i < 4; i++) { vec2 u = vUv + o * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); vec4 pq = texture2D(uPic, u); vec3 q = ok(pq.rgb) * (1. - .85 * clamp(pq.a - 1., 0., 1.)); float z = coc(dist(u)), a = 1. / (1. + max(q.r, max(q.g, q.b))); c += q * a; w += a; if (i == 0 || z < k) k = z; } gl_FragColor = vec4(c / w, k); }`,
+    half: HEAD.replace('/*F*/', ' varying float vFo;').replace('z - uLens.y', 'z - vFo') + `void main() { vec2 o = uPx.zw * .5; vec3 c = vec3(0.); float k = 0., w = 0.; for (int i = 0; i < 4; i++) { vec2 u = vUv + o * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); vec4 pq = texture2D(uPic, u); vec3 q = ok(pq.rgb) * (1. - .85 * clamp(pq.a - 1., 0., 1.)); float z = coc(dist(u)), a = 1. / (1. + max(q.r, max(q.g, q.b))); c += q * a; w += a; if (i == 0 || z < k) k = z; } gl_FragColor = vec4(c / w, k); }`,
     // the blur: places on a spiral; a place counts where its own blur reaches this pixel (what is behind never spreads over what is sharp)
     blur: HEAD + `uniform float uN; void main() { vec4 m = texture2D(uPic, vUv); float own = abs(m.a), W = 1., an = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) * 6.283; vec3 c = m.rgb; float near = 0.;
   for (int i = 1; i < 44; i++) { if (float(i) >= uN) break; float r = sqrt(float(i) / uN), t = float(i) * 2.39996 + an; vec4 q = texture2D(uPic, vUv + vec2(cos(t), sin(t)) * r * uLens.z * uPx.zw); float R = r * uLens.z, reach = q.a > m.a ? min(abs(q.a), max(own, .5)) : abs(q.a), w = smoothstep(R - 1., R + 1., reach); c += q.rgb * w; W += w; if (q.a < 0.) near = max(near, w * min(-q.a / 3., 1.)); }
@@ -35,7 +41,7 @@ vec3 ok(vec3 c) { return dot(c, vec3(1.)) < 1e4 ? clamp(c, 0., 24.) : vec3(0.); 
   const V4 = () => ({ value: new THREE.Vector4() });
   function programs() {
     if (T.ps) return; T.ps = {}; T.U = { uPic: { value: null }, uDep: { value: null }, uB: { value: null }, uG: { value: null }, uPx: V4(), uLens: V4(), uNF: { value: new THREE.Vector2() }, uT: { value: 0 }, uGlow: { value: 0 }, uOn: { value: 0 }, uN: { value: 32 }, uFirst: { value: 0 } };
-    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
+    for (const k in FS) T.ps[k] = new THREE.ShaderMaterial({ uniforms: T.U, vertexShader: k === 'half' ? VS_HALF : VS, fragmentShader: FS[k], depthTest: false, depthWrite: false });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); T.tri = new THREE.Mesh(g, T.ps.end); T.tri.frustumCulled = false; T.sc = new THREE.Scene(); T.sc.add(T.tri); T.cam = new THREE.Camera();
   }
   const target = (w, h, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), Object.assign({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }, o)); return t; };

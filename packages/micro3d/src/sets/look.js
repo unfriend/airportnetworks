@@ -172,7 +172,12 @@ void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float z = texture2D(uZ, vU).r; if (z < .055) discard; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3; int d = int(texture2D(uD, vU).r * 255. + .5), k = d & 15, q = d >> 4;
+  float z = texture2D(uZ, vU).r; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3; int d = int(texture2D(uD, vU).r * 255. + .5), k = d & 15, q = d >> 4;
+#ifdef WHOLE
+  z = max(z, .34); if (k == 0) { k = 1; q = 1; e = .45; }   // (a skin: nothing of it is cut away)
+#else
+  if (z < .055) discard;
+#endif
   vec3 V = normalize(-vP), N = normalize(vN), sx = dFdx(vP), sy = dFdy(vP); if (!gl_FrontFacing) N = -N;
   { vec3 r1 = cross(sy, N), r2 = cross(N, sx); float det = dot(sx, r1), sc = length(vP) / 3.; vec3 g = sign(det) * (dFdx(z) * r1 + dFdy(z) * r2) * uBump; N = normalize(abs(det) * N - g); }
   float f = smoothstep(.0, .62, e); vec3 live = mix(uLo[k], uHi[k], f) * (1. - .38 * clamp(h, 0., 1.)) * (.74 + .36 * z), alb = live;
@@ -183,7 +188,7 @@ void main() {
   // o: { s, file, pic: the pictures' name, bump, less, look: { stain, map, dye } shared by the parts of a set, tiles: [across, up] }
   // the same with two states side by side in one picture (src/models/aged.py), and when each place turns from the first into the second (uTm: 0 to 1; 1: never): uAge
   const AGED_F = PIC_F.replace('uniform float uA,', 'uniform sampler2D uTm; uniform float uAge, uFresh; uniform vec3 uNew; uniform float uA,').replace(/float z = texture2D\(uZ, vU\)\.r;/, `float tt = texture2D(uTm, vU).r * 1.0667 - .0167, o = step(tt, uAge * .985); vec2 gx = dFdx(vU) * vec2(.5, 1.), gy = dFdy(vU) * vec2(.5, 1.), vV = vec2(clamp(vU.x, .001, .999) * .5 + .5 * o, vU.y); float z = textureGrad(uZ, vV, gx, gy).r;`).replace('texture2D(uH, vU)', 'textureGrad(uH, vV, gx, gy)').replace('texture2D(uE, vU)', 'textureGrad(uE, vV, gx, gy)').replace('texture2D(uD, vU)', 'textureGrad(uD, vV, gx, gy)').replace('  gl_FragColor', '  if (uFresh > 0.) alb = mix(alb, uNew * (.6 + .5 * z), uFresh * o * smoothstep(.14, .0, uAge - tt));\n  gl_FragColor');
-  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uStain: L.stain, uMap: L.map, uDye: L.dye, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uH: t('h'), uE: t('e'), uZ: t('z'), uD: t('d'), uLo: { value: o.lo }, uHi: { value: o.hi }, uDist: { value: o.dist }, uSway: { value: 0 } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }); });
+  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uStain: L.stain, uMap: L.map, uDye: L.dye, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uH: t('h'), uE: t('e'), uZ: t('z'), uD: t('d'), uLo: { value: o.lo }, uHi: { value: o.hi }, uDist: { value: o.dist }, uSway: { value: 0 } }, { side: o.side, defines: Object.assign(o.whole ? { WHOLE: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }); });
   // balls: a point each, lit as spheres, their edge smoothed by the samples (alphaToCoverage): no depth of their own, so
   // the depth test comes first
   const BALL_V = `attribute vec4 aBall; attribute vec4 aTint; attribute vec2 aLt; uniform float uHalf, uGrow; uniform vec3 uKey; uniform float uRoom[16];
@@ -358,7 +363,7 @@ void main() {
     let ok = true;
     for (const [k, o] of list) {
       const id = n + '/' + k; let p = PT[id];
-      if (!p) { p = PT[id] = {}; createImageBitmap(new Blob([array(n, k)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.premultiplyAlpha = false; t.format = THREE.RedFormat; t.unpackAlignment = 1; if (o && o.near) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = HI ? 8 : 4; t.needsUpdate = true; p.t = t; }).catch(e => { p.err = e; }); }
+      if (!p) { p = PT[id] = {}; createImageBitmap(new Blob([array(n, k)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.premultiplyAlpha = false; t.format = THREE.RedFormat; t.unpackAlignment = 1; if (o && o.near) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = HI ? 8 : 4; if (o && o.tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; p.t = t; }).catch(e => { p.err = e; }); }
       if (p.err) { const e = p.err; delete PT[id]; throw e; }
       if (!p.t) ok = false;
     }

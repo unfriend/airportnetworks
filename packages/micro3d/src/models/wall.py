@@ -9,6 +9,7 @@ from scipy.spatial import Voronoi
 from kit import *
 import gut as G
 import paint
+import cells
 from gut import nz, nz2
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '../../data'; HI = '--hi' in sys.argv; KEEP = '--keep' in sys.argv; TMP = os.environ.get('WALL_TMP', '/tmp')
@@ -198,6 +199,8 @@ for n, m in ALL.items():
 # ------------------------------------------------------------------ colours --
 C = {k_: lin(v) for k_, v in dict(net='#c9302c', deep='#8e1f2a', art='#b5362f', vein='#5c2c38', lymph='#cfd8c0', nerve='#ecd9a0', inner='#5a0f16', core='#120306').items()}
 for n in ('front', 'rest', 'top', 'tubes'): ALL[n].set(col=lin('#d9877c'), gloss=.42 if n in ('front', 'rest') else .62)
+# (the inside's surface: down which mouth a place lies and how far, how far it is from its middle, and the mouth's own number: sets/wall.js)
+_, j_, d_, dp = G.air(TOPM.pos); ALL['top'].set(col=np.stack([np.clip(dp / DM, 0, 1), np.clip(d_ / .085, 0, 1), (j_ * .61803) % 1], 1).astype(F))
 p = CAGE.pos; h = smoothstep(1.86, 2.5, p[:, 1])[:, None]; CAGE.set(col=C['deep'] * (1 - h) + C['net'] * h, gloss=.65)
 def by(m, tab): q = np.round(m.at.pop('kind')).astype(int); m.set(col=np.stack([C[t] for t in tab])[np.clip(q, 0, len(tab) - 1)]); return m
 v_ = 1 + .16 * nz(PIPE.pos, 14.)[:, None] + .12 * nz(PIPE.pos * F([4, 1, 4]), 30.)[:, None]; by(PIPE, ('art', 'vein', 'lymph')); PIPE.at['col'] *= v_; PIPE.set(gloss=.7); dark = INN.at['kind'] > 2.5; by(INN, ('inner', 'inner', 'lymph', 'core')); INN.set(gloss=.8); INN.at['gloss'][dark] = 0; INN.at['sky'][dark] = 0; INN.at['key'][dark] = 0; INN.at['col'] = INN.at['col'] * (.35 + .65 * np.clip(INN.at['ao'], 0, 1))[:, None]; NERVE.set(col=C['nerve'] * (1 + .12 * nz(NERVE.pos, 40.)[:, None]), gloss=.5)
@@ -205,7 +208,8 @@ pic = {}
 for nm, A in (('front', FR), ('rest', RS)):
     for i, c in enumerate('hez'): pic[nm + '_' + c] = webp(A.A[i].astype(F) / (1.3 if i < 2 else 1) * 255, 84 if HI else 80)
     d = A.A[3][::2, ::2] if HI else A.A[3]; pic[nm + '_d'] = webp(d.astype(F), 101)
+for k_, a_ in zip(('cell_h', 'cell_t'), cells.paint(1024 if HI else 512)): pic[k_] = webp(a_, 90)
 say({k_: round(len(v) / 1e6, 2) for k_, v in pic.items()})
 share = lambda s: (G.Y_MM - G.Y_SUB - s) / (G.H - s); d70 = (G.Y_MM - G.Y_SUB - G.SHARE70 * G.H) / (1 - G.SHARE70)
 pack(f"{OUT}/wallpic{'_hi' if HI else ''}.bin", {}, more=pic)
-pack(f"{OUT}/wall{'_hi' if HI else ''}.bin", ALL, extra={'w': XW, 'd': ZW, 'h': G.H, 'ysub': G.Y_SUB, 'ymm': G.Y_MM, 'less': round(d70, 5), 'share': [round(share(0), 4), round(share(d70), 4)], 'front': [2 * XW, YT], 'step': [G.AX_, G.AZ_, G.BX_, G.BZ_], 'follicle': [*G.FOL.tolist(), *G.FR.tolist()]})
+pack(f"{OUT}/wall{'_hi' if HI else ''}.bin", ALL, extra={'mouths': [[round(float(v), 3) for v in (G.CR[i, 0], G.top(*G.CR[i]), G.CR[i, 1])] for i in range(len(G.CR)) if abs(G.CR[i, 0]) < XW - .05 and abs(G.CR[i, 1]) < ZW - .05 and not G.in_a(*G.CR[i])], 'tile': cells.TILE, 'w': XW, 'd': ZW, 'h': G.H, 'ysub': G.Y_SUB, 'ymm': G.Y_MM, 'less': round(d70, 5), 'share': [round(share(0), 4), round(share(d70), 4)], 'front': [2 * XW, YT], 'step': [G.AX_, G.AZ_, G.BX_, G.BZ_], 'follicle': [*G.FOL.tolist(), *G.FR.tolist()]})

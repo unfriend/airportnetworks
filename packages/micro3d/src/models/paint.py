@@ -51,22 +51,22 @@ def paint(P, px):
         if d is not None: D[m > .5] = d
     k = np.where((yy > G.Y_SUB - .03) & (yy < G.Y_MM + .03))[0]
     if len(k):
-        q = P[k]; w1 = np.stack([nz.fbm(q, 3.3, 2), nz.fbm(q + 9, 3.3, 2), nz.fbm(q + 17, 3.3, 2)], 1); fine = np.stack([nz2(q, 17.), nz2(q + 3, 17.), nz2(q + 5, 17.)], 1); q = q + .085 * w1 + .008 * fine; fam = nz.fbm(P[k] * F([1, 1.6, 1]), 2.6, 2); loose = np.clip(.5 + .9 * nz2.fbm(P[k], 3.1, 2), 0, 1)
-        a = q @ F([[.97, .22, .1], [-.22, .97, 0], [-.1, 0, .99]]); d1, e1, v1, r1 = worley(a / F([.30, .021, .034]), 21, .85); b = q @ F([[.15, .1, .98], [-.35, .93, 0], [-.92, -.33, .18]]); d2, e2, v2, r2 = worley(b / F([.30, .024, .030]), 22, .85)
-        one = sf(fam + .34, .3 / px); gap = lambda e, r: smoothstep(.0, .19, e - .13 * loose) * (.55 + .45 * r)
-        s1, s2 = gap(e1, r1), gap(e2, r2); fib = lambda c: .5 + .5 * nz2.fbm(c, 1., 2); f1 = fib(a / F([.09, .0045, .006])); f2 = fib(b / F([.09, .0045, .006])); s = np.where(one > .5, s1, s2); f = np.where(one > .5, f1, f2); e = s * (.34 + .38 * f)
+        q = P[k]; w1 = np.stack([nz.fbm(q, 3.3, 2), nz.fbm(q + 9, 3.3, 2), nz.fbm(q + 17, 3.3, 2)], 1); fine = np.stack([nz2(q, 17.), nz2(q + 3, 17.), nz2(q + 5, 17.)], 1); crimp = .0075 * np.sin(P[k] @ F([46, 0, 9]) + 5 * nz.fbm(q, 2.2, 2)) * np.clip(.6 + nz2.fbm(q, 2.0, 2), 0, 1); q = q + .105 * w1 + .006 * fine; q[:, 1] += crimp; fam = nz.fbm(P[k] * F([1, 1.6, 1]), 2.6, 2); loose = np.clip(.5 + .9 * nz2.fbm(P[k], 3.1, 2), 0, 1)
+        a = q @ F([[.97, .22, .1], [-.22, .97, 0], [-.1, 0, .99]]); d1, e1, v1, r1 = worley(a / F([.70, .0175, .026]), 21, .9); b = q @ F([[.15, .1, .98], [-.35, .93, 0], [-.92, -.33, .18]]); d2, e2, v2, r2 = worley(b / F([.60, .0190, .024]), 22, .9)
+        one = sf(fam + .34, .3 / px); gap = lambda e, r: smoothstep(.0, .15, e - .11 * loose) * (.40 + .60 * r)
+        s1, s2 = gap(e1, r1), gap(e2, r2); fib = lambda c: .5 + .5 * nz2.fbm(c, 1., 2); f1 = fib(a / F([.16, .0040, .005])); f2 = fib(b / F([.14, .0040, .005])); s = np.where(one > .5, s1, s2); f = np.where(one > .5, f1, f2); e = s * (.26 + .50 * f)
         dn, en, vn, rn = worley(np.where(one[:, None] > .5, a, b) / F([.075, .032, .032]), 23, .9); nu = sf(1 - np.sqrt((vn[:, 0] * .075 / .0085) ** 2 + (vn[:, 1] * .032 / .0016) ** 2 + (vn[:, 2] * .032 / .0030) ** 2), .0018 / px * .6 * (px / .0018) / px * 1.) if False else np.clip((1 - np.sqrt((vn[:, 0] * .075 / .0085) ** 2 + (vn[:, 1] * .032 / .0017) ** 2 + (vn[:, 2] * .032 / .0030) ** 2)) * .0017 / px + .5, 0, 1) * (rn > .25)
         m = lay(G.Y_SUB)[k] * (1 - lay(G.Y_MM)[k]); T = lambda A, v: A[k] * (1 - m) + v * m; H[k] = T(H, .02 * s + nu * .85); E[k] = T(E, e * (1 - .5 * nu)); Z[k] = T(Z, .16 + .62 * s * (.7 + .3 * f)); D[k[m > .5]] = DOM['submucosa']
     # --------------------------------------------------- muscle: round (along z) above, long (along x) below, and the thin one of the lining (along x)
     def muscle(k, al, seed, bund, m):
         if not len(k): return
         q = P[k]; c = [q[:, 0], q[:, 2]] if al == 0 else [q[:, 2], q[:, 0]]; wv = .034 * nz.fbm(np.stack([c[0] * 1.2, q[:, 1] * 3, c[1] * 3], 1), 1.6, 2); a = np.stack([c[0], q[:, 1] + wv, c[1] + .5 * wv], 1).astype(F)
-        if bund: d, e, v, r = worley(a / F([1.1, bund, bund * 1.5]), seed, .8); cleft = smoothstep(.0, .055, e * (.7 + .6 * r) - .030 * np.clip(nz.fbm(a, 7., 2) + .1, 0, 1)); d3, e3, v3, r3 = worley(a / F([.5, bund * .42, bund * .5]), seed + 3, .85); cleft = cleft * (.74 + .26 * smoothstep(.0, .05, e3)); tone = .88 + .22 * r
+        if bund: d, e, v, r = worley(a / F([1.1, bund, bund * 2.1]), seed, .9); cleft = smoothstep(.0, .042, e * (.7 + .6 * r) - .030 * np.clip(nz.fbm(a, 7., 2) + .1, 0, 1)); d3, e3, v3, r3 = worley(a / F([.5, bund * .42, bund * .5]), seed + 3, .85); cleft = cleft * (.74 + .26 * smoothstep(.0, .05, e3)); tone = .74 + .44 * r
         else: cleft = np.ones(len(k), F); tone = 1.
         d, e, v, r = worley(a / F([.095, .0066, .0066]), seed + 1, .75); cell = (.60 + .30 * r) * (.62 + .38 * smoothstep(.0, .22, e)); st = .5 + .5 * nz2(a / F([.05, .0020, .0020]), 1.); cell = cell * (.88 + .20 * st)
         nu = np.clip((1 - np.sqrt((v[:, 0] * .095 / .0115) ** 2 + (v[:, 1] * .0066 / .00205) ** 2 + (v[:, 2] * .0066 / .00205) ** 2)) * .0020 / px + .5, 0, 1) * (r > .12) * (cleft > .5)
         T = lambda A, w: A[k] * (1 - m) + w * m; H[k] = T(H, .07 * cleft + nu * .80); E[k] = T(E, cleft * cell * tone * (1 - .35 * nu)); Z[k] = T(Z, .14 + .60 * cleft * (.8 + .2 * smoothstep(0, .3, e))); return
-    for lo, hi, al, sd, bu in ((G.Y_LONG, G.Y_CIRC, 0, 41, .062), (G.Y_CIRC, G.Y_SUB, 1, 51, .105), (G.Y_MM, G.Y_MM + G.MM, 0, 61, 0)):
+    for lo, hi, al, sd, bu in ((G.Y_LONG, G.Y_CIRC, 0, 41, .046), (G.Y_CIRC, G.Y_SUB, 1, 51, .070), (G.Y_MM, G.Y_MM + G.MM, 0, 61, 0)):
         m = lay(lo) * (1 - lay(hi)); k = np.where(m > .002)[0]; muscle(k, al, sd, bu, m[k]); D[k[m[k] > .5]] = DOM['muscle']
     # the seam between the two muscles
     s = np.exp(-((yy + wob - G.Y_CIRC) / .010) ** 2) * (.5 + .5 * nz(P, 11.)); E *= 1 - .55 * s; Z -= .25 * s
@@ -100,9 +100,9 @@ def paint(P, px):
         if len(k):
             q = P[k]; o = np.where(np.abs(t[:, 1:2]) < .8, F([[0, 1, 0]]), F([[1, 0, 0]])); b1 = np.cross(t, o); b1 /= np.linalg.norm(b1, axis=1)[:, None]; b2 = np.cross(t, b1); th = np.arctan2((v * b2).sum(1), (v * b1).sum(1)); sq = 1 + np.where(kd == 0, .03, .10) * np.sin(2 * th + i * .01) + .05 * nz(q, 9.); d = d / sq; wall = np.where(kd == 0, .30 * r + .006, np.where(kd == 1, .085 * r + .005, .0035)); ri = r - wall; fold = np.where(kd == 0, .05 * ri * np.sin(th * np.round(9 + r * 90)), 0); ri = ri + fold
             m = np.clip((r - d) / px + .5, 0, 1); hol = np.clip((ri - d) / px + .5, 0, 1); el = np.exp(-((d - ri - .0014) / .0016) ** 2) * (kd == 0); dn, eg, vn, rn = worley(np.stack([th * r / .019, (r - d) / .0066, (q * t).sum(1) / .019], 1).astype(F), 101, .7); nu = np.clip((1 - np.sqrt((vn[:, 0] * .019 / .0062) ** 2 + (vn[:, 1] * .0066 / .0016) ** 2 + (vn[:, 2] * .019 / .005) ** 2)) * .0016 / px + .5, 0, 1) * (rn > .25); lam = .5 + .5 * np.sin((r - d) / .0066 * 6.283)
-            dr, er, vr, rr = worley(q / F(.0076), 103, .8); L = dr * .0076; red = np.clip((.0036 - L) / px + .5, 0, 1); fill = sf(np.where(kd == 0, .02, .30) + .9 * nz2.fbm(q, 7., 2) - (v[:, 1] / r) * .5, .10 / px); fill = np.where(kd == 2, 0, fill); red = red * fill; pla = np.where(kd == 2, .06, .10)
+            dr, er, vr, rr = worley(q / F(.0076), 103, .8); L = dr * .0076; red = np.clip((.0036 - L) / px + .5, 0, 1); fill = sf(np.where(kd == 0, .10, .34) - (v[:, 1] + .35 * v[:, 0] * np.sign(np.sin(i * .013))) / r * .62 + .10 * nz2(q, 26.), .09 / px); fill = np.where(kd == 2, 0, fill); red = red * fill; pla = np.where(kd == 2, .06, .10)
             h = (1 - hol) * (.06 + .80 * nu); ee = (1 - hol) * (np.where(kd == 0, .66, .50) * (.8 + .2 * lam) * (1 - .3 * nu) + .45 * el) + hol * (pla + red * (1.12 - .35 * np.exp(-(L / .0014) ** 2))); big = (r > .036); zz = (1 - hol) * (.62 + .1 * lam) + hol * np.where(big, 0, .10 + .30 * red)
-            put_ = lambda A, w: A[k] * (1 - m) + w * m; H[k] = put_(H, h); E[k] = put_(E, ee); Z[k] = put_(Z, zz); D[k[(m > .5) & (hol > .5) & (kd != 2)]] = DOM['blood']; D[k[(m > .5) & (hol <= .5)]] = DOM['submucosa']
+            put_ = lambda A, w: A[k] * (1 - m) + w * m; H[k] = put_(H, h); E[k] = put_(E, ee); Z[k] = put_(Z, zz); D[k[(m > .5) & (hol > .5) & (kd != 2)]] = DOM['blood']; D[k[(m > .5) & (hol <= .5)]] = DOM['serosa']   # (its look: a rosy, fibrous wall)
     # ------------------------------------------------------------------- the tubes and the surface between them
     tp = G.top(x, z); k = np.where((yy > G.Y_MM + G.MM * .4) & (y < tp + .02))[0]
     if len(k):
