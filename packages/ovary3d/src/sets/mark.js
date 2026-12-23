@@ -25,7 +25,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
     n = normalize(${Array.from({ length: S }, (_, i) => `fxOct(aO${i >> 1}.${i & 1 ? 'zw' : 'xy'}) * uW[${i}]`).join(' + ')} + vec3(0.0, 0.0, 1e-4));
     vBake.xy = clamp(${Array.from({ length: S }, (_, i) => `mkShade(aP${i}.w) * uW[${i}]`).join(' + ')}, 0.0, 1.0); vBake.zw = vec2(1.0, 0.0);
     vCol = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vR = aP4.xyz * ${f5(M.scale)}; ${body} }`;
-  const more = m => { m.vertexShader = m.vertexShader.replace('varying vec3 vP, vV', ATT + '\nvarying vec3 vP, vV').replace('vec3 p = position, n = normal;', 'vec3 p, n;'); return m; };
+  const more = m => { m.vertexShader = m.vertexShader.replace(/(centroid )?varying vec3 vP, vV/, s => ATT + '\n' + s).replace('vec3 p = position, n = normal;', 'vec3 p, n;'); return m; };
   const BUMP = '{ vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); m.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g2.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g2.y); m.n.z *= s; }';
   const mesh = (g, m, order) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; if (order) e.renderOrder = order; set.group.add(e); return e; };
   // ---- the body
@@ -61,7 +61,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
     vec3 w = vec3(1.0, 0.80, 0.55), k = mix(c, vec3(0.97, 0.92, 0.88), 0.68) * mix(vec3(1.0, 0.84, 0.76), w, sd) * (tr * (0.32 + 4.0 * sd * sd * sd) + 0.09 + 0.36 * sd * sd) + smoothstep(0.12, 0.45, wt) * w * (pow(e, 2.0) * smoothstep(-0.25, 0.75, dot(N2, B)) * 3.2) + smoothstep(0.12, 0.45, wt) * vec3(0.40, 0.50, 0.85) * (pow(e, 3.0) * smoothstep(0.0, 0.8, dot(N2, normalize(vec3(0.80, -0.25, -0.5)))) * 0.60); m.emi = mix(m.emi, k, uLa); }` }));
   const bodyG = geoOf('body'), backG = geoOf('back'), bM = bodyMat(), body = mesh(bodyG, bM), back = mesh(backG, bM);
   // ---- the tissue round it, and the ovary's back: the organ's own picture; the older scars drawn on it
-  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, KIND = [[.90, .85, .77], [.82, .70, .55], [.70, .56, .44], [.76, .64, .51], [.72, .58, .40]];
+  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, mid = o => [o[0] + .072, o[1] - .042, o[2]], KIND = [[.90, .85, .77], [.82, .70, .55], [.70, .56, .44], [.76, .64, .51], [.72, .58, .40]];
   const uOl = v(OLD.map((o, i) => V4([...KIND[o[5]].map(q => q * lerp(.66, .36, (i + .5) / NO)), o[5] === 2 ? .55 : o[5] === 3 ? 2 : 1])));
   const bed = mesh(geoOf('bed'), more(FX.solid(set, { uv: true, wrap: .5, thin: .5, coat: 1, defines: { FX_UV: 1 }, uniforms: Object.assign({ uPic: v(MODELS.tex('organ', 'face')), uOldP: v(MODELS.tex('mark', 'old')), uVe: v(MODELS.tex('mark', 'veins')), uOl }, own), head: HEAD + 'varying vec2 vG;\n', move: MOVE(`vG = aP2.xy * ${f5(M.scale)};`), last: 'vOn *= 1.0 - uSt.z;', fhead: `uniform sampler2D uPic, uOldP, uVe; uniform vec4 uOl[${NO}];`,
     body: `
@@ -106,12 +106,12 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
       // it turns a little, to and fro, about its own middle
       const r = .30 * o * Math.sin(t * .11), m = M.mid; body.rotation.y = back.rotation.y = r; const cx = Math.cos(r), sx = Math.sin(r); body.position.set(m[0] - m[0] * cx - m[2] * sx, 0, m[2] + m[0] * sx - m[2] * cx); back.position.copy(body.position);
     },
-    anchors: { body: [c4[0], c4[1] + .30, c4[2] + .1], scar: [c4[0], c4[1] + .12, c4[2] + .05], clot: [c4[0], c4[1], c4[2] - .1], old: OLD[0].slice(0, 3), old2: OLD[1].slice(0, 3), center: c4 },
+    anchors: { body: [c4[0], c4[1] + .30, c4[2] + .1], scar: [c4[0], c4[1] + .12, c4[2] + .05], clot: [c4[0], c4[1], c4[2] - .1], old: mid(OLD[0]), old2: mid(OLD[1]), center: c4 },
     labels: [],
     cam: { default: [-4, 5, 4.9, 0, 0, 0], near: [10, 10, 3.5, c4[0] - .05, c4[1], c4[2]], scar: [-6, 8, 2.4, c4[0] - .1, c4[1], c4[2]], diary: [-4, 5, 4.9, 0, 0, 0], last: [-6, 5, 3.0, ...M.mid] },
     controls: [], xr: { most: .85 },
     explore: () => ({ mark_gold: 1, mark_white: 0, mark_diary: 0, mark_last: 0 }),
-    api: () => ({ old: i => OLD[((i % NO) + NO) % NO].slice(0, 3), n: NO }),
+    api: () => ({ old: i => mid(OLD[((i % NO) + NO) % NO]), n: NO }),
   });
 };
 SETS.mark.prep = ms => { const a = MODELS.prep('mark organ', ms); return a; };

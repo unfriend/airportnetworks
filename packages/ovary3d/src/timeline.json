@@ -345,9 +345,9 @@
     { "t": 348.7, "on": "panel", "what": "line", "line": "next.e" },
     { "t": 349.67, "on": "organ", "what": "hide", "dur": 1.4 },
     { "t": 349.9, "on": "panel", "what": "line", "line": "next.credits" },
-    { "t": 350.92, "on": "mark", "what": "show", "dur": 2 },
-    { "t": 351.07, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 14 },
-    { "t": 352.67, "on": "camera", "what": "cam", "set": "mark", "view": "last" },
+    { "t": 350.85, "on": "mark", "what": "show", "dur": 1.6 },
+    { "t": 350.95, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 12 },
+    { "t": 351.0, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": -3 },
     { "t": 352.69, "on": "sound", "what": "cue", "name": "ping", "set": "mark", "at": "center", "opt": { "gain": 0.25, "pitch": 0.7 }, "note": "the one white scar" },
     { "t": 358.66, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": 5, "ease": "spin" }
   ]

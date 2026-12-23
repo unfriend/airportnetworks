@@ -18,13 +18,14 @@ const seat = flag('--ar') ? 'ar' : flag('--seat') ? 'vr' : '', look = +opt('--lo
 const list = set ? (ctls.length ? ctls : [{}]).map(c => ({ ctl: c, label: `${set} ${Object.entries(c).map(x => x.join('=')).join(' ')}` })) : (rest[0] || '').split(',').filter(Boolean).flatMap(x => { const [a, b, n] = x.split(':').map(Number); return n ? Array.from({ length: n }, (_, i) => a + (b - a) * i / Math.max(1, n - 1)) : [a]; }).map(s => ({ s, label: `${Math.round(s * 100) / 100} s` }));
 if (!out || !list.length || list.some(l => l.s !== undefined && !Number.isFinite(l.s))) { console.log('usage: node packages/ovary3d/src/shot.mjs "10,22.5,60" --out <dir> [--size 1280x720] [--sheet 4] [--no-ui] [--explore <set> --ctl key=value,...] [--turn <deg>] [--lens 0] [--jobs 2]'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
-const dir = only ? fs.mkdtempSync(path.join(os.tmpdir(), 'ovary3d-')) : out, app = await start(), errors = new Set(), t0 = Date.now(), res = []; let next = 0;
+// (the single pictures of a sheet: small ones, in one folder a sheet's name, written over by the next run)
+const dir = only ? path.join(process.env.OVARY3D_OUT || os.tmpdir(), 'ovary3d-shots', name) : out, ext = only ? 'jpg' : opt('--type', 'png'), app = (fs.mkdirSync(dir, { recursive: true }), await start()), errors = new Set(), t0 = Date.now(), res = []; let next = 0;
 await Promise.all(Array.from({ length: Math.min(jobs, list.length) }, async () => {
   const pg = await app.page({ w, h, noUi, lens, scale, seat, look, fov });
   while (!pg.dead) {
     const i = next++; if (i >= list.length) break; const L = list[i];
     try { L.st = set ? await pg.explore(set, L.ctl, turn, tab) : await pg.at(L.s); } catch (e) { errors.add(`${L.label}: ${e.message}`); continue; }
-    L.file = path.join(dir, set ? `${set}-${Object.values(L.ctl).join('-') || 'default'}.png` : `t${L.s.toFixed(2).padStart(6, '0')}.png`); await pg.p.screenshot({ path: L.file }); res[i] = L;
+    L.file = path.join(dir, set ? `${set}-${Object.values(L.ctl).join('-') || 'default'}.${ext}` : `t${L.s.toFixed(2).padStart(6, '0')}.${ext}`); await pg.p.screenshot(ext === 'jpg' ? { path: L.file, type: 'jpeg', quality: 90 } : { path: L.file }); res[i] = L;
   }
   for (const e of pg.errors) errors.add(e);
 }));
