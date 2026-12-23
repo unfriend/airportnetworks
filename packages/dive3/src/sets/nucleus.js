@@ -37,7 +37,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float row = floor(iQuat.y * 32.0 + 0.5), v = floor(iQuat.z * 32767.0 + 0.5), a = iQuat.x * 3.1415927; vec2 cell = vec2(1.0 / NUC_COLS, 1.0 / NUC_ROWS), S = (vec2(floor(v / 128.0), mod(v, 128.0)) - 63.0) / 42.0;
     float ride = smoothstep(0.075, 0.225, length(at.xz)), g = mix(1.0, ride, uSink), mo = iPos.w > 0.0 ? 1.0 : smoothstep(0.0, 0.14, iWin.x - uZ), in_ = mo;
     at.w = abs(at.w); at.y += g * min(uH, 0.335) - 0.05 * (1.0 - mo) * (1.0 - mo) - 0.045 * uDusk * (1.0 - ride); vec3 X = at.xyz + uMid, Y = normalize(vec3(0.0, 0.15, 0.0) + 0.85 * normalize(uEye - at.xyz));
-    float wall = smoothstep(0.0, 0.014, R0 * (1.0 + 0.1 * iQuat.w) - 0.02 * smoothstep(0.2, 0.36, uH) * g - length(X) - 0.008); in_ *= wall; at.w *= step(0.01, in_) * mix(0.40, 1.0, in_); at.y -= 0.024 * (1.0 - in_) * (1.0 - in_); vCol.rgb *= mix(0.60, 1.0, mo) * mix(0.20, 1.0, wall * wall);   // (where the wall leaves it room. What has little, and what is new, comes up small out of the dark: no bright crumb)
+    float wall = smoothstep(0.0, 0.014, R0 * (1.0 + 0.1 * iQuat.w) - 0.02 * smoothstep(0.2, 0.36, uH) * g - length(X) - 0.008); in_ *= wall; at.w *= min(1.0, 4.0 * in_) * mix(0.55, 1.0, in_); at.y -= 0.024 * (1.0 - in_) * (1.0 - in_); vCol.rgb *= mix(0.60, 1.0, mo) * mix(0.20, 1.0, wall * wall);   // (where the wall leaves it room. What has little, and what is new, comes up small out of the dark: no bright crumb)
     vec4 u = normalize(vec4(Y.z, 0.0, -Y.x, 1.0 + Y.y)), b = vec4(0.0, sin(a), 0.0, cos(a)); q = vec4(u.w * b.xyz + b.w * u.xyz + cross(u.xyz, b.xyz), u.w * b.w - dot(u.xyz, b.xyz));
     float near = row > 11.5 || iTint.w < 0.9 ? 0.0 : nucNear(at.xyz, at.w, w > 9.5 ? aCut.y : 2.0); n = d3Turn(vec4(-q.xyz, q.w), normalize(0.55 * Y + normalize(vec3(S.x, 1.0, S.y))));
     if (w > 9.5) {
@@ -110,7 +110,7 @@ function* nucGrain() {
   const bytes = (im, h = N) => { if (im.data && im.width === N && im.height === h) return im.data; const c = document.createElement('canvas'); c.width = N; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); if (im.data) { const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; e.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data), im.width, im.height), 0, 0); im = e; } x.drawImage(im, 0, 0, N, h); return x.getImageData(0, 0, N, h).data; };
   yield;   // (the look's own, twice as fine)
   for (let y = 0; y < N; y++) {
-    if (y % 8 === 7) yield; const k = 6, b = (y + .5) * M / N - .5, j = Math.floor(b), v = b - j, J0 = 4 * M * (k * M + (j + M) % M), J1 = 4 * M * (k * M + (j + 1) % M);
+    if (y % 3 === 2) yield; const k = 6, b = (y + .5) * M / N - .5, j = Math.floor(b), v = b - j, J0 = 4 * M * (k * M + (j + M) % M), J1 = 4 * M * (k * M + (j + 1) % M);
     for (let x = 0; x < N; x++) {
       const a = (x + .5) * M / N - .5, i = Math.floor(a), u = a - i, i0 = 4 * ((i + M) % M), i1 = 4 * ((i + 1) % M), o = 3 * one + 4 * (y * N + x), A = (1 - u) * (1 - v), B = u * (1 - v), C = (1 - u) * v, D = u * v;
       for (let e = 0; e < 3; e++) d[o + e] = g[J0 + i0 + e] * A + g[J0 + i1 + e] * B + g[J1 + i0 + e] * C + g[J1 + i1 + e] * D;
@@ -221,7 +221,7 @@ SETS.nucleus = function (K) {
         if (i % 4 === 3) yield; const at = px.map(() => null), x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2], s = c.pos[4 * i + 3], k = nucRide(x, z), low = c.tint[4 * i + 3] < 200; let end = null, born = true, open = [null, null];
         for (let Z = -4.9; Z > OFF && end === null; Z -= .03) {
           const u = Math.pow(10, Z) / 2 / NUC_R, h = y + (1 + (k - 1) * nucSink(Z)) * Math.min(nucH(Z), .335), e = nucEye(xr, Z, u, E), P = wide * s / Math.max(1e-6, Math.hypot(e[0] - x, e[1] - h, e[2] - z)) * (xr && z > 3.5 * u ? .35 : 1) * (low ? .6 : 1);   // (what lies behind you, coarser)
-          if (Z > -5.4 && ((4000 - 27) / 4000) * (1 + .1 * c.quat[4 * i + 3] / by) - .008 - .02 * k * Math.min(1, Math.max(0, (nucH(Z) - .2) / .16)) < Math.hypot(x + set.F[0], h + set.F[1], z + set.F[2])) { if (P >= px[last]) born = false; continue; }   // (still outside the wall, where it has no size: it grows as the wall leaves it room)
+          if (Z > -5.4 && ((4000 - 27) / 4000) * (1 + .1 * c.quat[4 * i + 3] / by) + .014 - .02 * k * Math.min(1, Math.max(0, (nucH(Z) - .2) / .16)) < Math.hypot(x + set.F[0], h + set.F[1], z + set.F[2])) { if (P >= px[last]) born = false; continue; }   // (still outside the wall, where it has no size: it grows as the wall leaves it room; a step of this loop sooner than that)
           if (xr ? Math.hypot(x, h, z) - .03 > (low ? 5.5 : 9.5) * u || z - .035 > (low ? 3.5 : 9.5) * u : offPage(e, x, h, z, .035)) { if (at.some(v => v !== null) || Z < -6.6) end = Z; else if (P >= px[last]) born = false; continue; }
           px.forEach((q, l) => { if (at[l] === null && P >= q) at[l] = Z; }); if (!low) OPEN.forEach((q, l) => { if (open[l] === null && P >= (xr ? 1.32 : 1) * q) open[l] = Z; });
         }
