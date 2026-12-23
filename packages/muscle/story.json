@@ -1,0 +1,23 @@
+{
+  "key": "muscle",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "The living muscle",
+  "kick": "Muscle and heart",
+  "col": "#e2574c",
+  "desc": "Lift an apple and follow the signal: from a nerve cell in the neck to the motors inside a muscle, to the heart, and to the genes behind rare muscle diseases.",
+  "len": "Story 9:01",
+  "page": "The living muscle: from an apple to the genes that move us",
+  "brand": "The living muscle",
+  "sub": "nerve, muscle, heart",
+  "aria": "Interactive 3D story of how a muscle works, how it fails, and what its genes share with the heart's",
+  "thing": "arm",
+  "loading": "Setting up the arm",
+  "authors": "The app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "muscle.arm",
+  "needs": 365,
+  "engine": 1
+}
