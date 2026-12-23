@@ -1,4 +1,4 @@
-// The light, the materials and the model files of The living neuron. A helpers file, not a set. Grown from The living cell's
+// The light, the materials and the model files of The living body. A helpers file, not a set. Grown from The living cell's
 // look (packages/ppicell3d on its branch): its light, its grain, its molecules and threads; new here: the lamps, the haze, the brain's three states.
 //   LK.U            the shared uniforms (every material holds these very objects); LK.frame writes them, once a frame
 //   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by src/models/kit.py): false until it is here
@@ -68,7 +68,7 @@ vec4 grain(vec3 p) { vec3 q = GR * p; q += .30 * sin(q.yzx * 1.9 + 1.); vec4 g =
 #endif`;
   const SOLID_V = `varying vec3 vO; attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS, uHalf, uFat; uniform float uRoom[16];
 #ifdef PARTS
-uniform vec4 uPt[16]; uniform float uPart;
+uniform vec4 uPt[16]; uniform float uPart, uFt, uSee[16]; varying float vSee;
 #endif
  uniform vec3 uKey, uOff;
 varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}${HAZE}
@@ -84,13 +84,17 @@ void main() {
 #endif
   vec3 o3 = vO;
 #ifdef PARTS
-  { int rm = int(aP.w * 32767. + .5); vec4 q = uPt[rm]; if (rm == 12) o3 = mix(vec3(0., .26, -.05), o3, smoothstep(.02, .45, uPart)); o3 += uPart * q.xyz * vec3(q.w > .5 ? sign(vO.x - .004) : 1., 1., 1.); }   // (w 1: one on each side, each goes its own way; 12, the fat, would hide the others: it comes with the stepping apart)
+  { int rm = int(aP.w * 32767. + .5); vec4 q = uPt[rm]; vSee = uSee[rm]; if (rm == 12) o3 = mix(vec3(0., .26, -.05), o3, uFt); o3 += uPart * q.xyz * vec3(q.w > .5 ? sign(vO.x - .004) : 1., 1., 1.); }   // (w 1: one on each side, each goes its own way; 12, the fat, would hide the others: it comes with the stepping apart)
 #endif
   vec3 p = sway(o3 + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.);
 #ifdef FAT
   { float sc = length(modelViewMatrix[0].xyz), px = -mv.z / (uHalf * projectionMatrix[1][1] * sc); p += nn * px * uFat * smoothstep(.12, .6, aCol.a); mv = modelViewMatrix * vec4(p, 1.); }   // (what is thin never gets thinner than the picture can hold)
 #endif
   gl_Position = projectionMatrix * mv; vP = mv.xyz;
+  
+#ifdef PARTS
+  if (vSee < .004) gl_Position = vec4(2., 2., 2., 1.);
+#endif
   haze(mv); vN = normalMatrix * nn; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = ll; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
 }`;
   // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
@@ -98,6 +102,9 @@ void main() {
   const SOLID_F = `uniform mat3 normalMatrix; uniform float uA, uInk, uIrisG; uniform vec4 uIris;
 #ifdef FLOW
 uniform vec3 uFlow;
+#endif
+#ifdef PARTS
+varying float vSee;
 #endif
 
 #ifdef MOLQ
@@ -114,6 +121,9 @@ void main() {
 #ifdef IRIS
   float ih = length(vO - uIris.xyz) + .045 * sin(vO.x * 15. + 2.5 * sin(vO.y * 11.)) + .03 * sin(vO.z * 27. + vO.y * 21.) + .012 * sin(vO.x * 61. - vO.y * 53.) - uIris.w; if (ih < 0.) discard;
 #endif
+#ifdef PARTS
+  float burn = 0.; if (vSee < .996) { float n = grain(vO * 34.).x * .9 + .35 * grain(vO * 88. + 5.).x + .5, s = vSee * 1.5 - .25; if (n > s) discard; burn = exp(-(s - n) * 16.) * smoothstep(1., .86, vSee); }   // (an organ goes back into its light, or comes out of it: grain by grain, its edge aglow)
+#endif
   vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);
   vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45; ${ROUGH}
@@ -124,6 +134,9 @@ void main() {
   float q = clamp(vM.z, 0., 1.), over = max(vM.z - 1., 0.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); { float h1 = 1. - vL.x, r1 = pow(1. - max(dot(N, V), 0.), 2.5); c += vC * over * (.05 + 1.5 * h1 * h1 + .75 * r1) + vC * vC * over * h1 * h1 * 1.1; }   // (lit from within: its light comes out of its hollows and round its edge, so that its shape is still read)
 #ifdef IRIS
   c += vec3(1.0, .55, .42) * (exp(-ih * 60.) * .9 + exp(-ih * 14.) * .22) * uIrisG;
+#endif
+#ifdef PARTS
+  c = mix(c, vec3(1.5, .42, .07), burn);
 #endif
 #ifdef GLASSY
   gl_FragColor = fin(veil(c), uAr > .5 ? 1. : uA);
@@ -198,19 +211,20 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   const GLOW_V = `attribute vec2 aB; attribute vec3 aC; uniform float uHalf, uSize, uPull, uMin; varying vec3 vC; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.); float sc = length(modelViewMatrix[0].xyz), l = length(mv.xyz); mv.xyz *= max(.2, 1. - uPull * sc / l); gl_Position = projectionMatrix * mv; float px = uSize * aB.y * sc * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-3); gl_PointSize = clamp(px, uMin, 900.); vC = aC * aB.x * min(1., px * px / (uMin * uMin)); if (aB.x < .002) gl_Position = vec4(2., 2., 2., 1.); }`;
   const GLOW_F = `uniform float uA, uCore; varying vec3 vC; ${FIN} void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.) discard; float k = 1. - d; vec3 q = (vC * (k * k * k * .20 + exp(-d * 20.) * .9) + dot(vC, vec3(.4)) * vec3(1., .95, .85) * exp(-d * 90.) * uCore) * uA; if (uFin > .5) q = q / (1. + max(q.r, max(q.g, q.b)) * .5); gl_FragColor = vec4(q, 0.); }`;
   const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+  const OVER = { ...ADD, blendSrcAlpha: THREE.OneFactor }, SHARP = 'uFin > .5 ? 0. : clamp(max(q.r, max(q.g, q.b)) * 1.5, 0., 1.)';   // (on a page a light that nothing hides says so in its alpha: the lens then keeps it sharp, whatever stands behind it)
   function glows(set, o) {
     const n = o.n, g = new THREE.BufferGeometry(), P = new Float32Array(3 * n), B = new Float32Array(2 * n), C = new Float32Array(3 * n), c = rgb(o.col || '#ff9a2e'); for (let i = 0; i < n; i++) C.set(c, 3 * i);
     const at = [['position', P, 3], ['aB', B, 2], ['aC', C, 3]].map(([k, a, w]) => { const q = new THREE.BufferAttribute(a, w); if (k !== 'aC') q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; }), u = { uSize: { value: o.size || .1 }, uPull: { value: o.pull || 0 }, uMin: { value: o.min || 2.5 }, uCore: { value: o.core === undefined ? .8 : o.core }, ...(o.uA ? { uA: o.uA } : {}) };
-    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni(set, u), vertexShader: GLOW_V, fragmentShader: GLOW_F, ...ADD, depthTest: !o.over })); m.frustumCulled = false; m.renderOrder = 6; m.name = o.name || 'lights'; (o.parent || set.group).add(m);
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni(set, u), vertexShader: GLOW_V, fragmentShader: o.over ? GLOW_F.replace('vec4(q, 0.)', `vec4(q, ${SHARP})`) : GLOW_F, ...(o.over ? OVER : ADD), depthTest: !o.over })); m.frustumCulled = false; m.renderOrder = 6; m.name = o.name || 'lights'; (o.parent || set.group).add(m);
     return { m, u, n, C, put(i, x, y, z, b, s = 1) { const j = 3 * i; P[j] = x; P[j + 1] = y; P[j + 2] = z; B[2 * i] = b; B[2 * i + 1] = s; }, col(i, h) { C.set(rgb(h), 3 * i); at[2].needsUpdate = true; }, done() { at[0].needsUpdate = at[1].needsUpdate = true; } };
   }
   // straight rays of light, each from its middle outwards: put(i, ax, ay, az, bx, by, bz, where it began 0..1, how far it has run 0..1, how bright, how wide)
   const BEAM_V = `attribute vec3 iA, iB; attribute vec4 iW; uniform float uHalf, uMin; varying vec3 vQ; varying vec2 vB; void main() { float r = position.x, x = r < 0. ? iW.x * (1. + r * iW.y) : iW.x + (1. - iW.x) * r * iW.y; vec3 p = mix(iA, iB, x); vec4 a = modelViewMatrix * vec4(p, 1.), b = modelViewMatrix * vec4(iB - iA, 0.); vec3 s = normalize(cross(b.xyz, a.xyz)); float sc = length(modelViewMatrix[0].xyz), w = iW.w * sc, px = w * projectionMatrix[1][1] * uHalf / max(-a.z, 1e-3), k = max(1., uMin / max(px, 1e-3)); a.xyz += s * position.y * w * k; vQ = vec3(abs(r), position.y, length(b.xyz) * (r < 0. ? iW.x : 1. - iW.x) * iW.y / sc); vB = vec2(iW.z / k, iW.y); gl_Position = projectionMatrix * a; if (iW.z < .003) gl_Position = vec4(2., 2., 2., 1.); }`;
-  const BEAM_F = `uniform float uA; uniform vec3 uCol; varying vec3 vQ; varying vec2 vB; ${FIN} void main() { float w = 1. - vQ.y * vQ.y, h = (1. - vQ.x) * vQ.z, run = 1. - smoothstep(.985, 1., vB.y); vec3 c = (uCol * w * w * (.55 + .9 * exp(-h * 5.) * run) + vec3(.8, .95, 1.) * pow(w, 6.) * (.40 + 2.4 * exp(-h * 22.) * run)) * vB.x * uA; gl_FragColor = vec4(uFin > .5 ? c / (1. + max(c.b, c.r) * .4) : c, 0.); }`;
+  const BEAM_F = `uniform float uA; uniform vec3 uCol; varying vec3 vQ; varying vec2 vB; ${FIN} void main() { float w = max(0., 1. - vQ.y * vQ.y), h = (1. - vQ.x) * vQ.z, run = 1. - smoothstep(.985, 1., vB.y); vec3 c = (uCol * w * w * (.55 + .9 * exp(-h * 5.) * run) + vec3(.8, .95, 1.) * pow(w, 6.) * (.40 + 2.4 * exp(-h * 22.) * run)) * vB.x * uA; gl_FragColor = vec4(uFin > .5 ? c / (1. + max(c.b, c.r) * .4) : c, 0.); }`;
   function beams(set, o) {
     const n = o.n, g = new THREE.InstancedBufferGeometry(), S = 12, p = [], ix = []; for (let i = 0; i <= S; i++) { const x = i / S * 2 - 1; p.push(x, -1, 0, x, 1, 0); if (i) { const k = 2 * i; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.instanceCount = n;
     const A = new Float32Array(3 * n), B = new Float32Array(3 * n), W = new Float32Array(4 * n), at = [['iA', A, 3], ['iB', B, 3], ['iW', W, 4]].map(([k, a, w]) => { const q = new THREE.InstancedBufferAttribute(a, w); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, q); return q; });
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: uni(set, { uCol: { value: V3(rgb(o.col || '#4aa8ff')) }, uMin: { value: o.min || 1.1 } }), vertexShader: BEAM_V, fragmentShader: BEAM_F, ...ADD, side: THREE.DoubleSide, depthTest: !o.over })); m.frustumCulled = false; m.renderOrder = 7; m.name = o.name || 'rays'; set.group.add(m);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: uni(set, { uCol: { value: V3(rgb(o.col || '#4aa8ff')) }, uMin: { value: o.min || 1.1 } }), vertexShader: BEAM_V, fragmentShader: o.over ? BEAM_F.replace('gl_FragColor = vec4(uFin > .5 ? c / (1. + max(c.b, c.r) * .4) : c, 0.)', `vec3 q = uFin > .5 ? c / (1. + max(c.b, c.r) * .4) : c; gl_FragColor = vec4(q, ${SHARP})`) : BEAM_F, ...(o.over ? OVER : ADD), side: THREE.DoubleSide, depthTest: !o.over })); m.frustumCulled = false; m.renderOrder = 7; m.name = o.name || 'rays'; set.group.add(m);
     return { m, n, put(i, ax, ay, az, bx, by, bz, x, run, b, w) { const j = 3 * i, k = 4 * i; A[j] = ax; A[j + 1] = ay; A[j + 2] = az; B[j] = bx; B[j + 1] = by; B[j + 2] = bz; W[k] = x; W[k + 1] = run; W[k + 2] = b; W[k + 3] = w; }, done() { for (const q of at) q.needsUpdate = true; } };
   }
   const none = () => ({ value: new Float32Array(16).fill(1) });
@@ -231,6 +245,9 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   const row = (p, q, g = 1, mark = 0, ph = .3) => [p[0], p[1], p[2], g, q ? q.x : 0, q ? q.y : 0, q ? q.z : 0, q ? q.w : 1, 0, .25, 0, .75, 1, ph, mark, 0];
   // soft threads that wander: a copy each: root 3, seed, end 3, thickness, colour 3; drawn as ribbons lit as if they were round
   const THR_V = `attribute vec4 iA, iB; attribute vec3 iC; uniform float uT, uHalf, uNm, uWag, uPin; uniform vec3 uKey; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${HAZE}
+#ifdef ROUND
+varying float vE;
+#endif
 #ifdef BEAD
 uniform float uBead; varying vec3 vT; varying float vH;
 #endif
@@ -240,12 +257,21 @@ void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm
 #ifdef BEAD
   { float h = t * uBead, f = fract(h) * 2. - 1., e = sqrt(max(1. - f * f, 0.)), k = floor(h + .0001); vH = h; vT = normalize(b.xyz - a.xyz); ww *= (.42 + .62 * e) * (.88 + .24 * fract(sin(k * 12.9898 + iA.w * 40.) * 43758.5)); }   // (a chain of its links: each a small ball, a little to one side or the other)
 #endif
+#ifdef ROUND
+  vE = (1. - t) * length(iB.xyz - iA.xyz) * uNm * length(modelViewMatrix[0].xyz) / ww;   // (how far to its end, in its own widths)
+#endif
   a.xyz += s * position.y * ww; gl_Position = projectionMatrix * a; vP = a.xyz; haze(a); vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); }`;
   const THR_F = `uniform float uA, uLit; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${FIN}${LIGHT}
+#ifdef ROUND
+varying float vE;
+#endif
 #ifdef BEAD
 varying vec3 vT; varying float vH;
 #endif
 void main() {
+#ifdef ROUND
+  { float e = max(1. - vE, 0.); if (e * e + vX * vX > 1.) discard; }
+#endif
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
@@ -257,7 +283,7 @@ void main() {
   function threads(set, arr, o) {
     const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11; for (let i = 0; i <= SEG; i++) q.push(i / SEG, -1, 0, i / SEG, 1, 0); for (let i = 0; i < SEG; i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
-    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uBead: { value: o.bead || 0 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.bead ? { BEAD: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uBead: { value: o.bead || 0 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.bead ? { BEAD: 1 } : {}, o.round ? { ROUND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
@@ -317,7 +343,7 @@ void main() {
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
   const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
-  return { U, glows, beams, ADD, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
+  return { U, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { for (const k in F) delete F[k]; } };
 })();
 
 // What stands behind: a dark, quiet room. A little cool light high up and far away, warmer and darker towards the floor; in AR (your own room behind it)

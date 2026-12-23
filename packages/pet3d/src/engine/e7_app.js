@@ -157,9 +157,11 @@ function init() {
       buildStory(); buildSetLabels(); buildTimeline();
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
-    ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Setting up explore mode', () => { buildExplore(); bindCanvas(); exploreGlide(); }],
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); pageLook(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();
 }
+// (explore mode opens on the camera of the story, and says which view it is: a slow glide there, so that both are true)
+function exploreGlide() { const enter = APP.enterExplore; APP.enterExplore = function () { const was = this.mode; enter.call(this); if (was !== 'explore' && !XR.on) flyTo(view(X.scene, viewCam(X.scene) || 'default'), 3.4); }; }

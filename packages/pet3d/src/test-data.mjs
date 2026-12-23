@@ -8,7 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), S = f => fs.readFileS
 const ctx = vm.createContext({}); vm.runInContext(S('../../pet/src/sets/data.js') + '\nthis.D = PET_DATA;', ctx);
 const D = ctx.D, N = Object.fromEntries(D.nets.map(n => [n.id, n])), T = JSON.parse(S('text.json')).strings, words = k => T[k].en, r = (a, b) => { const s = D.synth, i = s.organs.indexOf(a), j = s.organs.indexOf(b), m = k => s.rows.reduce((q, z) => q + z[k], 0) / s.n, d = (k, l) => s.rows.reduce((q, z) => q + (z[k] - m(k)) * (z[l] - m(l)), 0) / s.n; return d(i, j) / Math.sqrt(d(i, i) * d(j, j)); }, link = (n, a, b) => (N[n].edges.find(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a)) || [0, 0, 0])[2];
 // the numbers the voice says
-ok(D.cohort.scans === 658 && D.cohort.subjects === 548 && D.synth.n === 658 && 47 * 14 === 658 && /six hundred and fifty-eight/i.test(words('many.a.say')), '658 scans of 548 people, one small figure each, and the voice says so');
+ok(D.cohort.scans === 658 && D.cohort.subjects === 548 && D.synth.n === 658 && /six hundred and fifty-eight/i.test(words('many.a.say')), '658 scans of 548 people, one small figure each, and the voice says so');
 ok(D.organs.length - 1 === 13 && /thirteen/i.test(words('organs.a.say')) && /thirteen/i.test(words('organs.d.say')), 'thirteen organs and tissues beside the aorta');
 ok(N.full.edges.length === 25 && N.full.edges.filter(e => e[2] < 0).length === 8 && /twenty-five/i.test(words('many.f.say')), '25 links, 8 of them red');
 ok(N.A_low.density === 27 && N.A_high.density === 7 && N.B_low.density === 18 && N.B_high.density === 8 && N.full.density === 12, 'the densities: 27 and 7 %, 18 and 8 %, 12 % for everyone');
@@ -21,7 +21,9 @@ ok(r('liver', 'lungs') < -.2 && link('full', 'liver', 'lungs') < -.3, `liver and
 ok(D.protocol.dose[0] * 1e6 * Math.pow(.5, D.protocol.rest / 109.8) * .75 > 1e8, `more than 100 million decays a second an hour later (${Math.round(D.protocol.dose[0] * Math.pow(.5, D.protocol.rest / 109.8) * .75)} million at the least)`);
 // every word the story asks for is there, and no line is left without its voice
 const src = ['engine/e3_story.js', 'engine/e4_explore.js'].map(S).join('\n'), asked = [...src.matchAll(/\bT\('([a-z]+(?:\.[a-z0-9]+)*)'[,)]/gi)].map(m => m[1]).filter(k => !k.endsWith('.')); ok(asked.every(k => T[k]), `${asked.length} words asked for by name, all there${asked.filter(k => !T[k]).map(k => ' ' + k)}`);
-const tl = JSON.parse(S('timeline.json')), lines = tl.ev.filter(e => e.what === 'line').map(e => e.line); ok(lines.filter(l => !l.endsWith('.h')).every(l => T[l] && T[l + '.say']), `${lines.length} lines, each with its spoken words`);
+const tl = JSON.parse(S('timeline.json')), lines = tl.ev.filter(e => e.what === 'line').map(e => e.line); const SILENT = ['end.go', 'end.credits'];   // (the button and the credits: shown, not read out)
+const talk = lines.filter(l => !l.endsWith('.h') && !SILENT.includes(l)); ok(talk.every(l => T[l] && T[l + '.say']), `${talk.length} lines, each with its spoken words`);
+{ const own = [...S('engine/e3_story.js').matchAll(/data-line="([a-z.]+)"/g)].map(m => m[1]), all = own.concat(talk.filter(l => !own.includes(l))); ok(SILENT.every(l => lines.includes(l) && own.includes(l)) && new Set(lines).size === lines.length && new Set(all).size === all.length && !own.some(l => talk.includes(l)), 'the button and the credits have a line of their own each, and no line is there twice (two under one name: only the last one ever shows)'); }
 ok(Math.abs(tl.narration.sync.at(-1)[1] - Math.max(...tl.chapters.map(c => c.b))) < .01, 'the voice\'s timing ends with the story');
 // the model files: their heads, their sizes, no broken number
 const dir = path.join(here, '..', 'data'), KIND = { int16: 2, uint8: 1, float32: 4, uint16: 2, int32: 4, uint32: 4, int8: 1 }; let mb = 0;

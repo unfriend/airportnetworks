@@ -9,6 +9,19 @@ from skimage.measure import marching_cubes
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', '..', 'data', ''); RAW = os.path.expanduser('~/petraw/'); HI = '--hi' in sys.argv
 KEY = kit.norm(np.array([-.45, .62, .64], F)); FR = 1.0
 CORO = ('coronary', 'descending_artery', 'marginal_artery', 'diagonal_branch', 'left_marginal', 'cardiac_vein', 'oblique_vein', 'posterior_vein_of', 'descending_branch')
+def round_ends(v, f):
+    """the reference's vessels stop at open, ragged cuts: each end drawn in to a round tip"""
+    v = v.copy(); e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); o = u[n == 1]
+    if not len(o): return v
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; k = coo_matrix((np.ones(len(o)), (o[:, 0], o[:, 1])), (len(v), len(v))); _, lab = connected_components(k, directed=False); on = np.unique(o); t = 0
+    for l in np.unique(lab[on]):
+        q = on[lab[on] == l]
+        if len(q) < 6: continue
+        c = v[q].mean(0); r = float(np.linalg.norm(v[q] - c, axis=1).mean())
+        if r < .0008 or r > .02: continue
+        ax = np.linalg.svd(v[q] - c)[2][2]; near = np.linalg.norm(v - c, axis=1) < 3 * r; m = v[near].mean(0) - c; ax = ax if ax @ m > 0 else -ax; w = v - c; d = w @ ax; rad = w - d[:, None] * ax; h = 2.0 * r; hit = near & (d < h) & (np.linalg.norm(rad, axis=1) < 1.7 * r); d0 = np.clip(d[hit] / h, 0, 1)
+        v[hit] = c + ax * np.maximum(d[hit], 0)[:, None] + rad[hit] * np.sqrt(1 - (1 - d0) ** 2)[:, None]; t += 1
+    say('ends drawn in', t); return v
 ORG = ['brain', 'thyroid', 'lungs', 'heart', 'liver', 'spleen', 'pancreas', 'kidneys', 'adrenal', 'intestine', 'muscle', 'marrow', 'fat', 'aorta', 'bladder', 'rest']   # (0 to 13: PET_DATA.organs' order)
 R = {k: i for i, k in enumerate(ORG)}
 
@@ -81,7 +94,7 @@ def build():
     for sd in ('left', 'right'):
         for part in (0, 1, 2):
             q = [p[1:] for p in lg if sd in p[0] and (2 if low_(p[0]) else 1 if mid(p[0]) and 'basal' not in p[0] else 0) == part]
-            if q: add('lungs', fuse(q, h=.0014, close=.003, tris=Q(2600, 8000), sig=1.3), '#cf968e', .35, .16, .018, '#b27875')
+            if q: add('lungs', fuse(q, h=.0014, close=.003, tris=Q(2600, 8000), sig=1.3), '#9c5f5a', .42, .20, .016, '#7a4644')
     add('liver', fuse([p[1:] for p in each(B, 'VH_M_liver/') if 'ligament' not in p[0]], gap=.008, pad=9, sig=1.8, tris=Q(5000, 16000)), '#6a2719', .75, .10, .03, '#853626')
     add('rest', simplify(out(weld(*B.get('/VH_M_gallbladder_'))), 700), '#5c7434', .7)
     add('spleen', fuse([p[1:] for p in each(B, 'VH_M_spleen/')], gap=.006, pad=8, tris=Q(2500, 8000)), '#6a2436', .7, .1)
@@ -95,7 +108,7 @@ def build():
         add('adrenal', simplify(out(g.mesh(d + .0008 * nz.fbm(X.reshape(-1, 3), .007, 2).reshape(d.shape))), Q(1100, 3500)), '#e0a848', .5)
     # heart: chambers fused, the arteries on it
     hp = [p[1:] for p in each(B, 'VH_M_heart/') if 'valve' not in p[0] and 'papillary' not in p[0]]; pt = [p[1:] for p in each(B, 'pulmonary_trunk')]; hv = [p for p in each(B, 'cardiac_artery') + each(B, 'cardiac_vein') + [q for q in each(B, 'blood_vasculature') if any(w in q[0] for w in CORO) and 'Drummond' not in q[0]]]
-    h = fuse(hp, h=.001, gap=.012, pad=12, sig=1.8, tris=Q(8000, 26000), own=True); from scipy.spatial import cKDTree; dv = cKDTree(np.concatenate([v for _, v, _ in hv])).query(h.pos)[0]; h = add('heart', bumpy(h, nz, .0006, .009), '#8f2b22', .7, .10, .02, '#a84f3c'); y = smoothstep(.013, .001, dv + .006 * nz.fbm(h.pos, .008, 2)) * .8; h.at['col'] = lerp(h.at['col'], lin('#dca96a'), y[:, None]).astype(F); h.pos = h.pos + h.nrm * (.0012 * y)[:, None].astype(F); h.normals()
+    h = fuse(hp, h=.001, gap=.012, pad=12, sig=1.8, tris=Q(8000, 26000), own=True); from scipy.spatial import cKDTree; dv = cKDTree(np.concatenate([v for _, v, _ in hv])).query(h.pos)[0]; h = add('heart', bumpy(h, nz, .0006, .009), '#8f2b22', .7, .10, .02, '#a84f3c'); y = smoothstep(.0085, .001, dv + .005 * nz.fbm(h.pos, .008, 2)) * .46; h.at['col'] = lerp(h.at['col'], lin('#c98f5c'), y[:, None]).astype(F); h.pos = h.pos + h.nrm * (.0012 * y)[:, None].astype(F); h.normals()
     for n, v, f in hv: w = simplify(out(weld(v, f)), Q(500, 2600)); w.pos = w.pos + w.nrm * F(.0006); add('heart', w, '#4d4672' if 'vein' in n or 'sinus' in n else '#b8342a', .75)
     if pt: add('heart', fuse(pt, h=.001, tris=Q(900, 3000), gap=.004, pad=8), '#6d5a80', .7)
     # intestine
@@ -108,7 +121,7 @@ def build():
     for n, v, f in [('vert', *B.get('vertebral_column', skip=('landmark', 'extraction', 'disc', 'disk')))]: add('marrow', simplify(out(weld(v, f)), Q(16000, 60000)), '#d9c8a4', .3, .12, .01)
     for n, v, f in [('disc', *B.get('disc', 'disk', skip=('landmark', 'extraction', 'measure')))]:
         if len(f): add('rest', simplify(out(weld(v, f)), Q(1800, 5000)), '#a8b4b8', .5)
-    add('rest', simplify(out(weld(*B.get('VH_M_pelvis'))), Q(5000, 16000)), '#cdbf9f', .3, .1)
+    add('rest', fuse([B.get('VH_M_pelvis')], h=.0012, gap=.006, pad=8, tris=Q(6000, 20000), sig=1.2), '#cdbf9f', .3, .1)
     add('rest', simplify(out(weld(*B.get('tracheobronchial', 'VH_M_larynx'))), Q(9000, 30000)), '#c9c0ae', .5, .1)
     # the great vessels
     for n, v, f in each(B, 'VH_M_aorta'): add('aorta', simplify(out(weld(v, f)), Q(max(200, len(f) // 9), max(400, len(f) // 3))), '#b3261c', .8)
@@ -117,15 +130,20 @@ def build():
         if any(w in n for w in ('cardiac', 'aort', 'coronary', 'marginal_b', 'descending_artery', 'marginal_artery', 'of_left_', 'pulmonary_trunk', 'Drummond', 'diagonal', 'left_marginal', 'ocular', 'ophthalmic', 'opthalmic', 'retinal', 'ciliary', 'lood_vasc', 'capillar', 'brachioceph_a')) or any(w in n for w in ('brachiocephalic_artery', 'carotid', 'left_subclavian')) and n in [q[0] for q in each(B, 'VH_M_aorta')]: continue
         (b if 'vein' in n or 'cava' in n or 'sinus' in n else a).append((n, v, f))
     for L, col in ((a, '#a82a20'), (b, '#46507f')):
-        P = np.concatenate([v for _, v, f in L]); k = np.cumsum([0] + [len(v) for _, v, f in L]); I = np.concatenate([f + k[i] for i, (_, v, f) in enumerate(L)]); add('rest', simplify(out(weld(P, I)), Q(14000, 60000)), col, .7)
+        P = np.concatenate([v for _, v, f in L]); k = np.cumsum([0] + [len(v) for _, v, f in L]); I = np.concatenate([f + k[i] for i, (_, v, f) in enumerate(L)]); w_ = weld(P, I); w_.pos = round_ends(w_.pos, w_.idx).astype(F); add('rest', simplify(out(w_), Q(14000, 60000)), col, .7)
     # the buttock muscle and the fat under the skin: between the skin, the bone and the organs
     skin = get('skin'); d = vol.dist(skin); bone = ni.distance_transform_edt(~(get('pelvis') | get('legs') | get('vert'))) * vol.H; X = np.stack(np.meshgrid(*vol.ax, indexing='ij'), -1).astype(F); box = Grid(vol.LO, vol.HI, vol.H, pad=0)
     def cut(q, y0, y1): j0, j1 = np.searchsorted(vol.ax[1], [y0, y1]); g = Grid([0] * 3, [0] * 3, vol.H, pad=0); g.lo = vol.LO + [0, j0 * vol.H, 0]; q = ni.gaussian_filter(q[:, j0:j1], 1.1); return out(g.mesh(np.pad(q, 1, constant_values=.02), 0.)) , g
     for sd in (-1, 1):
-        Mr = np.array([[np.cos(.5 * sd), np.sin(.5 * sd), 0], [-np.sin(.5 * sd), np.cos(.5 * sd), 0], [0, 0, 1]]); q = ell(X, [.098 * sd, .035, -.092], [.082, .125, .080], Mr); q = smax(smax(q, d + .015, .008), -(bone - .006), .006); q = smax(q, .010 - X[..., 0] * sd, .006)
-        m, g = cut(q, -.14, .22); m.pos = m.pos - F(vol.H); m = pieces(m, 300); n = (m.pos - [.098 * sd, 0, 0]) @ np.array([.55 * sd, .83, 0]); ax = unit([.62 * sd, .78, .10]).astype(F); fib = lambda p: nz.fbm(p + ax * ((p @ ax)[:, None] * F(-.93)) + 0, .0045, 3) if False else nz.fbm((p - ax * ((p @ np.cross(ax, [0, 0, 1]).astype(F))[:, None] * 0) - np.cross(ax, [0, 0, 1]).astype(F) * ((p @ np.cross(ax, [0, 0, 1]).astype(F))[:, None] * F(.93))), .0040, 3); m.pos = m.pos + m.nrm * (.0014 * fib(m.pos))[:, None].astype(F); m.normals(); m = simplify(m, Q(4500, 14000)); st = fib(m.pos); m = add('muscle', m, '#8a2d25', .30, .10, .02); m.at['col'] = np.clip(lerp(m.at['col'] * (1 + .55 * st[:, None]), lin('#d9a48c'), (smoothstep(.22, .5, st) * .35)[:, None]), 0, 1).astype(F)
-    ang = np.arctan2(X[..., 0], X[..., 2]); q = smax(d + .0035, -(d + .0175), .003); q = smax(q, .165 - X[..., 1], .008); q = smax(q, X[..., 1] - .345, .008); q = smax(q, (np.radians(58) - np.abs(ang)) * .12, .008); q = q + .0016 * nz.fbm(X[:, 420:530].reshape(-1, 3), .012, 2).reshape(X[:, 420:530].shape[:3]).mean() * 0
-    m, g = cut(smax(q, np.abs(X[..., 0]) - .181, .004), .14, .37); m.pos = m.pos - F(vol.H); m = lobules(halved(halved(biggest(m))), .0115, .0030); add('fat', simplify(m, Q(7000, 22000)), '#e6b04c', .45, .16, .012, '#f0cf86')
+        # (a thick curved slab under the skin, from the sacrum down and out to the thigh, its bundles running that way)
+        Mr = np.array([[np.cos(.62 * sd), np.sin(.62 * sd), 0], [-np.sin(.62 * sd), np.cos(.62 * sd), 0], [0, 0, 1]]); q = ell(X, [.100 * sd, .032, -.085], [.074, .128, .092], Mr); q = smax(smax(q, d + .014, .010), -(d + .056), .016); q = smax(q, .012 - X[..., 0] * sd, .010); q = ni.gaussian_filter(q, 1.2)
+        m, g = cut(q, -.14, .22); m.pos = m.pos - F(vol.H); m = halved(biggest(m)); m.normals(); ax = unit([.58 * sd, -.80, .10]); wd = unit(np.cross(ax, [0, 0, 1])); u = (m.pos - [.1 * sd, .03, -.09]) @ wd.astype(F); al = (m.pos - [.1 * sd, .03, -.09]) @ ax.astype(F)
+        u = u + F(.0035) * nz.fbm(np.stack([u, al * F(.25), m.pos[:, 2] * F(.5)], 1), .022, 2) + F(.10) * al * u / F(.05); w = np.abs(np.sin(np.pi * u / F(.0082))); w2 = np.abs(np.sin(np.pi * (u / F(.0027) + .3))); fine = F(.5) + F(.5) * nz.fbm(np.stack([u, al * F(.08), m.pos[:, 2] * F(.3)], 1), .003, 2)
+        r = np.sqrt(w) * .75 + np.sqrt(w2) * .25; m.pos = m.pos + m.nrm * (.0024 * (r - .8))[:, None].astype(F); m.set(st=r.astype(F), fi=fine.astype(F)) if False else None; m.normals()
+        from scipy.spatial import cKDTree; tr = cKDTree(m.pos); m = simplify(m, Q(9000, 30000)); k = tr.query(m.pos)[1]; r = r[k]; fine = fine[k]; end = smoothstep(.085, .118, np.abs(al[k])); m = add('muscle', m, '#8f2f27', .34, .10, .02)
+        m.at['col'] = np.clip(lerp(m.at['col'] * (.42 + .75 * r + .25 * (fine - .5))[:, None], lin('#d8b7a0'), np.clip(end * .7 + smoothstep(.55, .25, r) * .25, 0, 1)[:, None]), 0, 1).astype(F)
+    ang = np.arctan2(X[..., 0], X[..., 2]); e = (np.abs(X[..., 1] - .255) / .088) ** 2.2 + (np.abs(np.pi - np.abs(ang)) / .92) ** 2.2; th = .0195 * np.sqrt(np.clip(1 - e, 0, 1)) - .012 * np.clip(e - 1, 0, 2); q = smax(d + .0035, -(d + .0035 + th), .0035)   # (a pad that thins out to its rim, across the back and round the flanks)
+    m, g = cut(smax(q, np.abs(X[..., 0]) - .181, .004), .13, .38); m.pos = m.pos - F(vol.H); m = lobules(halved(halved(biggest(m))), .0125, .0030); add('fat', simplify(m, Q(11000, 34000)), '#e6b04c', .45, .16, .012, '#f0cf86')
     return M, C, get, d, B, X, bone
 
 def unit(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
@@ -145,16 +163,31 @@ def simplify_keep(m, tris):
     if m.tris <= tris: return m
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); n = simplify_attr(o, i, m.pos, np.concatenate([m.nrm, m.at['col']], 1), [.35] * 3 + [.2] * 3, int(tris) * 3, .05); q = Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm); q.at = m.at; return tidy(q)
 
-def skin_mesh(d, tris):
-    """the reference's own fine skin, posed; made plain between the legs and in the armpits, as a shop's figure is"""
-    import scipy.sparse as sp; from scipy.sparse.linalg import spsolve
+def skin_mesh(d, tris, h=.0016):
+    """the reference's own fine skin, posed, as one closed surface: what the outside cannot flow into is inside, so that arm and chest do not stand in each
+    other where the arms came down; back on the fine skin wherever it is still there; plain at the hips, as a shop's figure is"""
     p = np.load(RAW + 'posed.npz'); m = weld(p['v'].astype(float), p['f']); v = m.pos.astype(float); f = m.idx; n = len(v)
+    import scipy.sparse as sp; from scipy.sparse.linalg import spsolve; from scipy.spatial import cKDTree
     e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); W = sp.coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); W.data[:] = 1; L = sp.diags(1 / np.maximum(np.asarray(W.sum(1)).ravel(), 1)) @ W - sp.identity(n)
-    def fair(k):   # (the stretch k filled anew: the smoothest skin that joins what is round it)
-        k = np.where(k)[0]; r = np.setdiff1d(np.arange(n), k); A = (L.T @ L).tocsr(); v[k] = spsolve(A[k][:, k].tocsc(), -(A[k][:, r] @ v[r]))
-    fair((((v - [0, -.128, .056]) / [.086, .098, .112]) ** 2).sum(1) < 1)
-    for sd in (-1, 1): fair((((v - [.146 * sd, .462, .016]) / [.032, .064, .092]) ** 2).sum(1) < 1)
-    return simplify(out(Mesh(v, f)), tris)
+    k = np.where((((v - [0, -.128, .056]) / [.086, .098, .112]) ** 2).sum(1) < 1)[0]; r = np.setdiff1d(np.arange(n), k); A = (L.T @ L).tocsr(); v[k] = spsolve(A[k][:, k].tocsc(), -(A[k][:, r] @ v[r]))
+    lo = v.min(0) - 8 * h; N = np.ceil((v.max(0) + 8 * h - lo) / h).astype(int); sh = np.zeros(N, bool); T = v[f]
+    for a in np.linspace(0, 1, 5):
+        for b in np.linspace(0, 1 - a, max(1, int(round((1 - a) * 4)) + 1)): q = np.floor((T[:, 0] * a + T[:, 1] * b + T[:, 2] * (1 - a - b) - lo) / h).astype(int); sh[q[:, 0], q[:, 1], q[:, 2]] = True
+    lab, k = ni.label(~sh); out_ = lab == lab[0, 0, 0]; S = ~out_;
+    d = ni.gaussian_filter((ni.distance_transform_edt(~S) - ni.distance_transform_edt(S)).astype('f4') * h, 1.5) + h * .45
+    # (where arm and chest, leg and leg meet: a soft fold, not a cut)
+    x = [lo[i] + (np.arange(N[i]) + .5) * h for i in range(3)]
+    for c, r, s in (((-.165, .455, 0), (.055, .12, .12), 4.5), ((.165, .455, 0), (.055, .12, .12), 4.5), ((0, -.120, .055), (.085, .115, .130), 15)):
+        w = sum(((x[i].reshape([-1 if j == i else 1 for j in range(3)]) - c[i]) / r[i]) ** 2 for i in range(3)); w = np.clip(1.3 - w, 0, 1).astype('f4'); bx = tuple(slice(max(0, np.where(w.any(tuple(j for j in range(3) if j != i)))[0][0]), np.where(w.any(tuple(j for j in range(3) if j != i)))[0][-1] + 1) for i in range(3)); big = tuple(slice(max(0, b.start - 48), b.stop + 48) for b in bx); g = ni.gaussian_filter(d[big], s)[tuple(slice(b.start - B.start, b.stop - B.start) for b, B in zip(bx, big))]; w = w[bx]; d[bx] = d[bx] * (1 - w) + g * w
+    from skimage.measure import marching_cubes; V, Fc, _, _ = marching_cubes(d, 0.); V = V * h + lo + h * .5; M = out(Mesh(V, Fc)); M = biggest(M); M.normals()
+    t = cKDTree(v); nr = Mesh(v, f); nr.normals(); dd, i = t.query(M.pos, workers=-1); nn = nr.nrm[i]; s = ((M.pos - v[i]) * nn).sum(1); good = (nn * M.nrm).sum(1) > .75; w = np.where(good, np.clip(1 - np.abs(s) / .004, 0, 1), 0)
+    for c, r in (((-.165, .455, 0), (.055, .12, .12)), ((.165, .455, 0), (.055, .12, .12)), ((0, -.120, .055), (.085, .115, .130))): w = w * np.clip((((M.pos - c) / r) ** 2).sum(1) - .5, 0, 1)
+    M.pos = (M.pos - nn * (s * w)[:, None]).astype(F); 
+    # (a last smoothing that takes no volume)
+    f2 = M.idx; e = np.concatenate([f2[:, [0, 1]], f2[:, [1, 2]], f2[:, [2, 0]]]); q = len(M.pos); W = sp.coo_matrix((np.ones(2 * len(e), F), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (q, q)).tocsr(); W = sp.diags(1 / np.maximum(np.asarray(W.sum(1)).ravel(), 1).astype(F)) @ W; P = M.pos.astype(F)
+    for i in range(5):
+        for a in (.5, -.53): P = P + F(a) * (W @ P - P)
+    M.pos = P.astype(F); M.normals(); t = cKDTree(M.pos); m = simplify(M, tris); m.nrm = M.nrm[t.query(m.pos, workers=-1)[1]]; return m   # (the fine surface's own directions: a sliver then shines no differently from its neighbours)
 
 def light(get, d, X, bone, C, n):
     """where the sugar is: a level for every place (against the blood's 1), as a scan shows it: the brain's bark, the heart's wall, what the kidneys let go"""

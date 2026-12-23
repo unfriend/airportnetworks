@@ -24,7 +24,7 @@ const PANES = {
     const o = ORGANS[X.org], pr = PAIRS[X.net], nets = pr.filter(n => NETS[n].organs.includes(o.id)), best = nets.length ? linksOf(o.id, nets[0]) : [], cr = inCrowd(o.id), rows = [{ title: o.name }];
     rows.push({ stats: () => [[T('o.up'), o.suv.toFixed(o.suv < 1 ? 2 : 1) + ' ×', T('o.blood')], [T('o.links'), nets.length ? num(best.length) : '–', nets.length ? T('n.' + nets[0]) : T('o.notin')]] }, { sub: T('o.how', low(o.measure)) });
     if (best.length) rows.push({ head: T('o.with'), chips: () => best.slice(0, 8).map(([k, w]) => ({ id: 'org:' + oNo(k), label: oName(k) + ' ' + signed(w), on: false, col: w > 0 ? '#4aa8ff' : '#ff5a6e', act: () => setOrg(oNo(k), true) })) });
-    rows.push({ head: T('o.see'), chips: () => [{ id: 'see:body', label: T('o.body'), on: X.scene === 'body', act: () => { setCtl('body', 'what', 'organs'); openScene('body'); } }, { id: 'see:web', label: T('o.web'), on: X.scene === 'web', act: () => openScene('web') }, ...(cr ? [{ id: 'see:crowd', label: T('o.crowd'), on: X.scene === 'crowd', act: () => { setCtl('crowd', 'by', String(cr)); openScene('crowd'); } }] : [])] }, { head: T('o.other'), chips: () => orgChips(i => i !== X.org) });
+    rows.push({ head: T('o.see'), chips: () => [{ id: 'see:body', label: T('o.body'), on: X.scene === 'body', act: () => { setCtl('body', 'what', 'organs'); openScene('body'); } }, { id: 'see:web', label: T('o.web'), on: X.scene === 'web', act: () => openScene('web') }, ...(cr ? [{ id: 'see:crowd', label: T('o.crowd'), on: X.scene === 'crowd', act: () => { setCtl('crowd', 'by', String(cr)); setCtl('crowd', 'show', String(cr)); openScene('crowd'); } }] : [])] }, { head: T('o.other'), chips: () => orgChips(i => i !== X.org) });
     return rows;
   },
   net: () => {
@@ -33,18 +33,20 @@ const PANES = {
   },
   scenes: () => [...sceneRows(), ...langRows()],
 };
-//#use @explore-std -openScene -STEP -ctlSound -pickWith -pickPos -pickText -choosePick -updateExtraLabels
+// (two figures side by side need more room than one)
+const viewCam = k => { const c = ctlOf(k, 'view'), v = c ? camFor(k, ctlValue(k, c)) : null; return k === 'web' && PAIRS[X.net][1] && v === 'default' ? 'two' : v; };
+//#use @explore-std -viewCam -openScene -STEP -ctlSound -pickWith -pickPos -pickText -choosePick -updateExtraLabels
 //#use statsHtml
 // params that pick something by number jump to their new value instead of easing through the ones in between
-const STEP = new Set(['body_pick', 'crowd_by', 'crowd_show', 'web_l', 'web_r', 'web_pick', 'web_gl', 'web_gr', 'flash_go']);
+const STEP = new Set(['body_pick', 'body_was', 'body_swap', 'crowd_by', 'crowd_show', 'web_l', 'web_r', 'web_pick', 'web_gl', 'web_gr', 'flash_go']);
 // (sound effects: a control changed)
 function ctlSound(k, key, v) { if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else sfxAct('step', k, null); }
 // what the picks add to the scenes' own controls
-let netT = 0;
+let netT = 0, orgT = 0, orgWas = 0;   // (when the net and the organ on show were picked, and the organ before)
 function exploreMore(tg, c) {
   swapStep(tg); const n = performance.now();
-  if (X.scene === 'body') { if (isOrg(X.org)) { tg.body_pick = X.org + 1; if (!tg.body_solid) tg.body_light = 1; } }
-  else if (X.scene === 'web') { const p = PAIRS[X.net], g = clamp((n - netT) / 2600, .004, 1); tg.web_l = netNo(p[0]); tg.web_r = p[1] ? netNo(p[1]) : 0; tg.web_two = p[1] ? 1 : 0; tg.web_gl = tg.web_gr = g; tg.web_pick = X.org + 1; }
+  if (X.scene === 'body') { tg.body_pick = X.org + 1; tg.body_was = orgWas; tg.body_swap = clamp((n - orgT) / 1500, 0, 1); if (isOrg(X.org) && !tg.body_part) { tg.body_solid = tg.body_clear = tg.body_light = 1; } }
+  else if (X.scene === 'web') { const p = PAIRS[X.net], g = clamp((n - netT) / 2600, .004, 1); tg.web_l = netNo(p[0]); tg.web_r = p[1] ? netNo(p[1]) : 0; tg.web_two = p[1] ? 1 : 0; tg.web_gl = tg.web_gr = g; tg.web_pick = isOrg(X.org) && p.some(m => NETS[m].organs.includes(ORGANS[X.org].id)) ? X.org + 1 : 0; }
   else if (X.scene === 'flash') tg.flash_go = ctlValue('flash', ctlOf('flash', 'step')) === '2' ? clamp(((n / 1000) % 9.5) / 8.2, 0, 1) : 0;
 }
 // Another scene: the one on show goes first, the camera moves in the dark and the new one comes with a short push in, as in the story (two at
@@ -61,28 +63,28 @@ function swapStep(tg) {
 }
 // --------------------------------------------------------------- actions --
 function setOrg(i, ui) {
-  i = isOrg(i) ? i : -1; if (i === X.org) return; X.org = i;
+  i = isOrg(i) ? i : -1; if (i === X.org) return; orgWas = X.org + 1; orgT = performance.now(); X.org = i;
   if (ui) { sfxAct(i >= 0 ? 'clink' : 'step', X.scene, null); if (X.tab === 'scenes') showTab('organ'); if (i >= 0 && !['body', 'web', 'crowd'].includes(X.scene)) openScene('body'); if (i >= 0 && X.scene === 'crowd' && inCrowd(ORGANS[i].id)) setCtl('crowd', 'show', String(inCrowd(ORGANS[i].id))); }
   renderAll();
 }
-function setNet(i, ui) { if (!isPair(i) || i === X.net) return; X.net = i; netT = performance.now(); if (ui) { sfxAct('grow', 'web', null, { dur: 2 }); if (X.scene !== 'web') openScene('web'); } renderAll(); }
+function setNet(i, ui) { if (!isPair(i) || i === X.net) return; const v = viewCam('web'); X.net = i; netT = performance.now(); if (ui) { sfxAct('grow', 'web', null, { dur: 2 }); if (X.scene !== 'web') openScene('web'); } if (X.scene === 'web' && viewCam('web') !== v && !SWAP.on && !XR.on) flyTo(view('web', viewCam('web') || 'default'), 1.8); renderAll(); }
 function tabPicked(k) { if (k === 'net' && X.scene !== 'web') openScene('web'); }
 // ---------------------------------------------------------------- picking --
 // what a ray (a THREE.Raycaster in world coordinates) points at: an organ, by its middle and its size, the nearest to the ray
 const PICK = { r: new THREE.Ray(), v: new THREE.Vector3(), m: new THREE.Matrix4(), R: { brain: .075, thyroid: .03, lungs: .075, heart: .05, liver: .075, spleen: .04, pancreas: .035, kidneys: .04, adrenal: .02, intestine: .085, muscle: .085, marrow: .05, fat: .05 } };
 function pickWith(rc) {
-  const k = X.scene; if (APP.mode !== 'explore' || (k !== 'body' && k !== 'web') || !GL.sets[k] || GL.sets[k].uA.value < .5) return null; const M = api(k); PICK.r.copy(rc.ray).applyMatrix4(PICK.m.copy(GL.sets[k].group.matrixWorld).invert()); let best = null, bd = 1;
-  for (let i = 0; i < ORGANS.length; i++) for (const s of k === 'web' ? (PAIRS[X.net][1] ? [-1, 1] : [0]) : [1, -1]) { const id = ORGANS[i].id, p = M.at(id, s); if (!p) continue; const d = Math.sqrt(PICK.r.distanceSqToPoint(PICK.v.set(p[0], p[1], p[2]))) / PICK.R[id]; if (d < bd) { bd = d; best = { o: i, s }; } }
+  const k = X.scene; if (APP.mode !== 'explore' || (k !== 'body' && k !== 'web') || !GL.sets[k] || GL.sets[k].uA.value < .5) return null; const M = GL.sets[k]; PICK.r.copy(rc.ray).applyMatrix4(PICK.m.copy(GL.sets[k].group.matrixWorld).invert()); let best = null, bd = 1;
+  for (let i = 0; i < ORGANS.length; i++) for (const s of k === 'web' ? (PAIRS[X.net][1] ? [-1, 1] : [0]) : [1, -1]) for (let m = 0; m < (k === 'web' ? 2 : 1); m++) { const id = ORGANS[i].id, p = M.at(id, s, m); if (!p) continue; const d = Math.sqrt(PICK.r.distanceSqToPoint(PICK.v.set(p[0], p[1], p[2]))) / PICK.R[id]; if (d < bd) { bd = d; best = { o: i, s, m }; } }
   return best;
 }
-function pickPos(h) { return h ? api(X.scene).at(ORGANS[h.o].id, h.s) : null; }
+function pickPos(h) { return h ? GL.sets[X.scene].at(ORGANS[h.o].id, h.s, h.m) : null; }
 const pickText = h => [ORGANS[h.o].name, ORGANS[h.o].suv.toFixed(1) + ' × ' + T('o.blood')];
 function choosePick(h) { if (h) setOrg(h.o === X.org ? -1 : h.o, true); }
 const XR_PICK_SET = 'body';
 // the names: the organ picked; over the crowd, what is seen in whose order, and whether the two go together; over two figures, which is which
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = []; const k = X.scene, add = (set, at, b, sub = '', cls = '') => { const el = labelEl(`<b>${esc(b)}</b>${sub}`, cls); LBL.extra.push({ kind: 'extra', el, set, at, o: -1, txt: [b, sub, cls] }); };
-  if ((k === 'body' || k === 'web') && isOrg(X.org)) { const id = ORGANS[X.org].id; if (k === 'body') add(k, () => api('body').at(id), ORGANS[X.org].name, '', 'amb'); else if (!PAIRS[X.net][1]) add(k, () => api('web').at(id), ORGANS[X.org].name, '', 'amb'); }
-  if (k === 'web') PAIRS[X.net].forEach((n, i, p) => { if (p[1]) add(k, () => api('web').anchors[i ? 'right' : 'left'], T('n.' + n), NETS[n].density + ' %'); });
-  if (k === 'crowd') { const by = +ctlValue('crowd', ctlOf('crowd', 'by')), sh = +ctlValue('crowd', ctlOf('crowd', 'show')), C = api('crowd'); if (by) { add(k, () => C.anchors.left, T('lbl.dim')); add(k, () => C.anchors.right, T('lbl.bright')); } if (sh) { const r = by && by !== sh ? C.go(by, sh) : 0; add(k, () => C.anchors.middle, oName(CROWD.ord[sh - 1]), by && by !== sh ? T(r > .15 ? 'x.up' : r < -.15 ? 'x.down' : 'x.no', low(oName(CROWD.ord[by - 1]))) : '', 'amb'); } }
+  if ((k === 'body' || k === 'web') && isOrg(X.org)) { const id = ORGANS[X.org].id; if (k === 'body') add(k, () => GL.sets.body.tag(id), ORGANS[X.org].name, '', 'amb'); else if (!PAIRS[X.net][1] && NETS[PAIRS[X.net][0]].organs.includes(id)) add(k, () => GL.sets.web.at(id), ORGANS[X.org].name, '', 'amb'); }
+  if (k === 'web') PAIRS[X.net].forEach((n, i, p) => { if (p[1]) add(k, () => GL.sets.web.anchors[i ? 'right' : 'left'], T('n.' + n), NETS[n].density + ' %'); });
+  if (k === 'crowd') { const by = +ctlValue('crowd', ctlOf('crowd', 'by')), sh = +ctlValue('crowd', ctlOf('crowd', 'show')), C = GL.sets.crowd, A = GL.sets.crowd.anchors; if (by) { add(k, () => A.left, T('lbl.dim')); add(k, () => A.right, T('lbl.bright')); } if (sh) { const r = by && by !== sh ? C.go(by, sh) : 0; add(k, () => A.middle, oName(CROWD.ord[sh - 1]), by && by !== sh ? T(r > .15 ? 'x.up' : r < -.15 ? 'x.down' : 'x.no', low(oName(CROWD.ord[by - 1]))) : '', 'amb'); } }
 }

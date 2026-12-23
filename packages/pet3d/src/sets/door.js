@@ -17,7 +17,7 @@ SETS.door = function (K) {
     const y = side * (2.05 + .16 * g1) + .45 * Math.sin(x * .17 + 1) * Math.sin(z * .15), front = z > cut - .95; B.push(x * nm, y * nm, z * nm, .50 * nm); const c = LK.rgb(side > 0 ? top[k] : low[k]); C.push(...c.map(v => Math.min(255, Math.sqrt(v * (.86 + .28 * g2)) * 255)), 0); const ao = clamp(.6 + .4 * near / 2.2, .3, 1); L.push(side > 0 ? ao * 235 : (front ? 190 : 120), side > 0 ? 255 * clamp(.45 + near / 3.5, .45, 1) : front ? 170 : 30);
     if (front) for (const q of [-.2, .2]) T.push(x + q, y - .28 * side, z, r(), x + q * 1.7 + (r() - .5) * .4, y - 1.9 * side, z + (r() - .5) * .4, .12, ...LK.rgb(gold));
   }
-  LK.balls(set, { ball: new Float32Array(B), tint: new Uint8Array(C), light: new Uint8Array(L) }).name = 'heads'; LK.threads(set, new Float32Array(T), { nm, seg: 5, wag: .7, name: 'tails' });
+  LK.balls(set, { ball: new Float32Array(B), tint: new Uint8Array(C), light: new Uint8Array(L) }).name = 'heads'; LK.threads(set, new Float32Array(T), { nm, seg: 14, wag: .45, round: 1, name: 'tails' });
   const rows = (k, a, o = {}) => LK.mols(set, LK.mol, k, new Float32Array(a.flat()), Object.assign({ nm }, o));
   for (const k of ['pump', 'aqua']) rows(k, stand.filter(q => q[0] === k).map(q => LK.row([q[1], 0, q[2]], QE(0, q[3], 0), 0)), { tum: 0 });
   // ---- the doors: each half by itself, moved every frame between its two places
@@ -36,10 +36,11 @@ SETS.door = function (K) {
   // the one we follow: outside, into the door, the door turns, out below, into the enzyme's cleft, tagged, away; and its try to leave again
   const hA = V(3.4, 10.5, 3.2), hB = V(.2, 5.0, .6), hC = V(.1, .9, .1), hD = V(.1, -4.9, .5), hE = V().copy(hex).add(site).add(V(0, .3, .2)), hF = V(6.4, -7.4, 2.6), hG = V(.6, -5.4, 1.4), hero = V(), hq = new THREE.Quaternion(.3, .2, -.1, .9).normalize();
   const path = (x, S) => { const m = (a, b, u) => hero.copy(a).lerp(b, ez(0, 1, u)); if (x < .18) m(hA, hB, x / .18); else if (x < .30) m(hB, hC, (x - .18) / .12); else if (x < .44) hero.copy(hC); else if (x < .54) m(hC, hD, (x - .44) / .10); else if (x < .66) m(hD, hE, (x - .54) / .12); else if (x < .82) hero.copy(hE); else m(hE, hF, (x - .82) / .18); if (S > 0) { const b = Math.sin(clamp(S, 0, 1) * Math.PI); hero.lerp(hG, b); } return hero; };
+  const open = [1, 1, 1, 1];
   return Object.assign(set, {
     params: { door_a: 0, door_go: 0, door_fill: 0, door_try: 0 },
     update(S, t) {
-      iG = iT = 0; const go = clamp(S.door_go, 0, 1), fl = clamp(S.door_fill, 0, 1), open = [ez(.44, .30, go) * (go < .30 ? 1 : 1), 1, 1, 1]; if (go >= .56) open[0] = ez(.58, .70, go);
+      iG = iT = 0; const go = clamp(S.door_go, 0, 1), fl = clamp(S.door_fill, 0, 1), x0 = go >= .56 ? ez(.58, .70, go) : ez(.44, .30, go); open.fill(1); open[0] = x0;
       // (many: a door is open to the blood until its guest is in it, then to the cell, then to the blood again)
       for (const p of P) { const x = (fl * 1.12 - p.t0) / .125; if (x > 0 && x < 1) open[p.k] = Math.min(open[p.k], x < .5 ? ez(.52, .36, x) : ez(.74, .95, x)); }
       for (let i = 0; i < 4; i++) swing(i, open[i]);

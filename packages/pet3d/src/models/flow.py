@@ -5,6 +5,7 @@ import numpy as np, os
 from scipy import ndimage as ni
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
+from scipy.interpolate import make_interp_spline
 import kit; from kit import *; import vol
 H3 = vol.H * 3
 
@@ -29,19 +30,29 @@ def tree(d, inside, cost, root, targets, r0, rmax, sides, step, seed, power=.42,
     on = np.where(flow > 0)[0]; order = on[np.argsort(D[on])]; way = np.zeros(len(P))
     for v in order:
         if pre[v] >= 0: way[v] = way[pre[v]] + np.linalg.norm(P[v] - P[pre[v]])
-    kids = np.zeros(len(P), int); np.add.at(kids, pre[on][pre[on] >= 0], 1); at = np.full(len(P), -1); at[on] = np.arange(len(on)); e = np.stack([at[on], at[np.maximum(pre[on], 0)]], 1)[pre[on] >= 0]; n = len(on); W = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); dg = np.maximum(np.asarray(W.sum(1)).ravel(), 1); x = P[on].copy(); end = dg < 2; w8 = .25 + .5 * (dg == 2)
-    for _ in range(18): x = np.where(end[:, None], x, x + ((W @ x) / dg[:, None] - x) * w8[:, None])
+    kids = np.zeros(len(P), int); np.add.at(kids, pre[on][pre[on] >= 0], 1); at = np.full(len(P), -1); at[on] = np.arange(len(on)); e = np.stack([at[on], at[np.maximum(pre[on], 0)]], 1)[pre[on] >= 0]; n = len(on); ew = flow[on][e[:, 0]] ** 1.6; pair = lambda v: coo_matrix((np.r_[v, v], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); W = pair(np.ones(len(e))); dg = np.maximum(np.asarray(W.sum(1)).ravel(), 1); WF = pair(ew); df = np.maximum(np.asarray(WF.sum(1)).ravel(), 1e-9); x = P[on].copy(); end = dg < 2; w8 = np.full(n, .62)   # (the more runs through, the more it says where the way goes: a twig does not pull its trunk aside)
+    for _ in range(26): x = np.where(end[:, None], x, x + ((WF @ x) / df[:, None] - x) * w8[:, None])
     nz = Noise(40 + seed); x = x + (np.stack([nz.fbm((x + [0, 0, k]).astype(F), .055, 2) for k in (0, 3, 6)], 1) * .016 + np.stack([nz.fbm((x + [0, 0, k]).astype(F), .016, 1) for k in (1, 4, 7)], 1) * .004) * np.clip(1.4 - np.minimum(r0 * flow[on] ** power, rmax) / .004, .1, 1)[:, None]
     rad = np.minimum(r0 * flow[on] ** power, rmax); w = way[on].copy()
     for _ in range(6): m = (W @ rad) / dg; rad = .5 * rad + .5 * m
-    out = []
+    out = []; kid = {}
+    for v in on:
+        if pre[v] >= 0: kid.setdefault(pre[v], []).append(v)
     for g in [v for v in on if kids[v] != 1]:
         path = [g]; v = pre[g]
         while v >= 0: path.append(v); v = -1 if kids[v] > 1 else pre[v]
         if len(path) < 2: continue
         k = at[np.array(path)]; q, r, s = x[k], rad[k].copy(), w[k]
         if kids[g] == 0: m = min(6, len(k)); r[:m] *= np.linspace(tip, 1, m)
-        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; c = max(3, int(L[-1] / step) + 2); u = np.linspace(0, L[-1], c); out.append((np.stack([np.interp(u, L, q[:, j]) for j in range(3)], 1), np.interp(u, L, r), np.interp(u, L, s)))
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; root_ = path[-1]
+        # a side branch leaves its trunk slantwise, along the flow: it starts some way up inside the trunk and bends out
+        sib = [c for c in kid.get(root_, ()) if c != path[-2]]
+        if pre[root_] >= 0 and sib and flow[path[-2]] < .8 * max(flow[c] for c in sib):
+            up = min(.55 * L[-1], .034); a_, l_ = root_, 0.
+            while pre[a_] >= 0 and l_ < up: l_ += np.linalg.norm(x[at[a_]] - x[at[pre[a_]]]); a_ = pre[a_]
+            j = max(1, int(np.searchsorted(L, L[-1] - up * .9))); A0, A1 = x[at[a_]], x[at[root_]]; C0 = q[j - 1]; tc = q[max(j - 2, 0)] - q[min(j, len(q) - 1)]; tc = tc / max(np.linalg.norm(tc), 1e-9); ta = (A1 - A0) / max(np.linalg.norm(A1 - A0), 1e-9); gap = np.linalg.norm(C0 - A0); u = np.linspace(1, 0, 9)[1:, None]
+            h = (2 * u ** 3 - 3 * u ** 2 + 1) * A0 + (u ** 3 - 2 * u ** 2 + u) * ta * gap + (-2 * u ** 3 + 3 * u ** 2) * C0 + (u ** 3 - u ** 2) * tc * gap; v_ = u[:, 0]; q = np.r_[q[:j], h]; s = np.r_[s[:j], w[at[a_]] * (1 - v_) + s[j - 1] * v_]; r = np.r_[r[:j], np.minimum(np.full(8, r[j - 1]) * (1 + .25 * (1 - v_)), rad[at[root_]] * .8)]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        keep = np.r_[True, np.diff(L) > 1e-6]; q, r, s, L = q[keep], r[keep], s[keep], L[keep]; c = max(4, int(L[-1] / step) + 3); u = np.linspace(0, L[-1], c); qs = make_interp_spline(L, q, k=min(3, len(L) - 1))(u); out.append((qs, np.interp(u, L, r), np.interp(u, L, s)))
     return out, lambda p: way[on][cKDTree(x).query(p)[1]]
 
 def build(get, d, hi):
