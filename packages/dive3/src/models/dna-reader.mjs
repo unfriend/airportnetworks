@@ -43,7 +43,7 @@ export function held(F, per, sides, lv) {
   for (const i of [0, 1]) {
     const k = i === high ? 1 : -1, a = place(MID - H, i), a0 = place(MID - H - 0.7, i), b = place(MID + H, i), b0 = place(MID + H + 0.7, i), sg = Math.sign(dot(sub(b, a), RDIR)) || 1, mid = [-1.7, -0.9, 0, 0.9, 1.7].map(x => HOLD.at(sg * x, k * GAPE(x), 0));
     const P = evened([a0, a, ...mid, b, b0].flatMap((p, j, q) => (j ? [mix3(q[j - 1], p, 0.5), p] : [p])), 2);
-    o.push(F.paint(F.sweep(P, { sides, rows: Math.max(8, Math.round(9 * per)), section: (u, w) => { const c = Math.cos(w), s = Math.sin(w); return [HALF * 0.92 * Math.sign(c) * Math.abs(c) ** 0.72, DEEP * 1.1 * Math.sign(s) * Math.abs(s) ** 0.72]; }, taper: 0, up: HOLD.up }), () => ({ col: CREAM, rough: 0.42, wet: 1, part: 0, grain: 7, strength: 1 })));
+    o.push(F.paint(F.sweep(P, { sides, rows: Math.max(8, Math.round(9 * per)), section: (u, w) => { const c = Math.cos(w), s = Math.sin(w); return [HALF * 0.92 * Math.sign(c) * Math.abs(c) ** 0.72, DEEP * 1.1 * Math.sign(s) * Math.abs(s) ** 0.72]; }, taper: 0, up: HOLD.up }), () => ({ col: CREAM, rough: 0.8, wet: 0, part: 0, grain: 7, strength: 0 })));
   } return o;
 }
 function tab(F, a, b, t, w, h, col) {   // a single letter: a slab from a to b, w to each side, h thick, its edges broken

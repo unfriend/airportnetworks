@@ -1,9 +1,8 @@
 // The DNA of "All the way in 3", third part: the bead, a nucleosome. Its shape is measured (PDB 1KX5, Davey and others 2002,
 // reduced in dna-shapes.mjs): eight histones as one carved body with a crease wherever two of them meet, 138 letters of the
 // thread round it, 1.65 turns to the left, ten short tails. Places in the crystal's own frame, nanometres from its middle.
-// The two beads beside the bare stretch are that body itself with the thread carved round it (`hero`). The others near you are
-// a net laid on the body, and the thread round it is a band that faces you, as every other thread there (`RING`).
-// Further off a bead is a picture: `cards`, seen from 64 sides.
+// Near you it is a net laid on that body, and the thread round it a band that faces you, as every other thread there (`RING`); round
+// the two beside the bare stretch it is the carved helix itself (dna-turns.mjs). Further off a bead is a picture (dna-cards.mjs).
 import { SHAPES } from './dna-shapes.mjs';
 import { ribbon, letters, rowsOf } from './dna-carve.mjs';
 import { RIGHT, D, home, phase, letter } from './dna-way.mjs';

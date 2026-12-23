@@ -14,7 +14,7 @@ import { chain, over, more, far, WINDOW, bez, proofs as cloudProofs } from './dn
 import { cards, cordPicture } from './dna-cards.mjs';
 import { reader } from './dna-reader.mjs';
 import { turns, stand, wayNumbers, TAIL0 } from './dna-turns.mjs';
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, clamp, smooth, rng, quatRot } from '../../../../tools/forms/math.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, smooth, rng, quatRot } from '../../../../tools/forms/math.mjs';
 
 const gene = s => { const f = thread(s); return { ...f, w: phase(s) }; };
 // ---- the bead: its body as a net, the nearest with its ten tails (they grow out of it: `from`, on every level, so that one program draws all three).
@@ -24,9 +24,9 @@ function beads(F) {
   const grow = (m, at) => { m.from = at ? Float64Array.from(m.pos, (_, k) => at[k % 3]) : Float64Array.from(m.pos); m.fromN = Float32Array.from(m.nrm); return m; }, near = F.light(F.merge([N[0], ...T]), { reach: 2.2, rays: 80, thick: 1, bvh: F.bvh([body, ...T]) }), n = N[0].pos.length; near.ao.set(N[0].ao); near.sun.set(N[0].sun); near.thick.set(N[0].thick);
   grow(near); let o = n; for (const t of T) { const q = t.pos.slice(0, 3); for (let k = 0; k < t.pos.length; k++) near.from[o + k] = q[k % 3]; o += t.pos.length; } return [near, ...N.map(m => grow(m))];
 }
-// ---- the links as numbers for the set, 17 a piece: four points of a bent line, a direction to count the turn from, how far
+// ---- the links as numbers for the set, 18 a piece: four points of a bent line, a direction to count the turn from, how far
 // round from it the wide groove looks at the start (radians) and how much it turns in all; and what it is: 0 a link from disc to disc, 1 the bare stretch, 2 the gene's own way
-// round to the reader, 4 on from there, 5 from the last bead to the left spool, 3 a disc's own end while the disc is a net
+// round to the reader, 4 on from there, 5 from the last bead to the left spool, 3 a disc's own end while the disc is a picture
 const HOLD = 9;
 // how a link leaves its two discs: straight on for how long at each end, so that its tightest bend is as wide as may be (round a disc the
 // thread bends at 4.2 nm) and it runs through no disc. p, t: an end's place and its way out; o the discs near it
@@ -86,8 +86,8 @@ export const parts = { beads, links, turns, proofs, cordPicture };
 export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun: null, models: {
   // every bead in the order in which the chain strings them (the nucleus lays its strands along them: nucleus-chrom.mjs); the two beside the bare stretch last
   'dna.spool': {
-    mat: { family: 'dry', crowd: false }, close: { px: 420, seat: 1.39, Z: -7.6 }, facets: 100,
-    levels: [{ tris: 800, px: 340 }, { tris: 290, px: 250 }, { tris: 145, px: 175 }],
+    mat: { family: 'dry', crowd: false }, close: { px: 430, seat: 1.39, Z: -7.6 }, facets: 100,
+    levels: [{ tris: 800, px: 430 }, { tris: 290, px: 300 }, { tris: 145, px: 175 }],
     seen: ['one body, a rounded disc of broad soft lobes', 'the bed the thread lies in, all the way round', 'ten short soft tails'],
     build(F) {
       const T = chain(), r = rng(21), own = k => { const v = 0.89 + 0.11 * r(), w = r() - 0.5; return [v * (1 + 0.1 * Math.min(0, w)), v * (0.97 - 0.05 * r()), v * (1 - 0.14 * Math.max(0, w))].map(x => Math.min(1, x * k)); }, crowd = L => F.crowd(L.map(s => ({ p: s.at, q: s.q, s: s.k, tint: s.own ? [1, 0.97, 0.95] : own(1), ao: 1 })), { of: 'dna.spool' });
@@ -108,8 +108,8 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   // the double helix, two turns of it, laid end to end along the bare stretch by sets/helix.js; px: how wide the thread is
   'dna.turn': {
     mat: { family: 'dry', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
-    levels: [{ tris: 9300, px: 225 }, { tris: 3000, px: 125 }, { tris: 1400, px: 33 }],
-    seen: ['two smooth ribbons, one long light along each', 'a wide and a narrow groove', 'letters as thick slabs, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
+    levels: [{ tris: 9300, px: 240 }, { tris: 3000, px: 172 }, { tris: 1400, px: 85 }, { tris: 800, px: 33 }],
+    seen: ['two round matt strands that swell at every letter', 'a wide and a narrow groove', 'letters as thick slabs, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
     build: F => ({ mesh: turns(F), crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()), 'dna.tail': [TAIL0] } }),
   },
 } };
