@@ -5,7 +5,7 @@
 // Arrays: things: [x, y, r, kind, page, chance] each; kind 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst; page 0 young, 1 old.
 //   votes: for each of the NX x NY squares of each page the kind it is given, 255 none, 254 no tissue there. Units: 2.2 x 1.4, x right, y up.
 import path from 'node:path';
-import { F, write, finish } from './lib.mjs';
+import { F, bent, write, finish } from './lib.mjs';
 import { webps } from '../../../../tools/forms/maps.mjs';
 const L = F.lin, TAU = F.TAU, W = +(process.argv[process.argv.indexOf('--w') + 1] || 0) || 1536, H = Math.round(W * 1.4 / 2.2), SX = 2.2, SY = 1.4, NX = 22, NY = 14, px = W / SX;
 const COL = ['#d9574a', '#5fb7a6', '#efe6d2', '#f0b44c', '#8fb4dc'].map(L);   // (sets/data.js: the kinds' colors)
@@ -52,7 +52,7 @@ const O = page(1, 77, [[2, 9, .06, .13, .1, .96, .025], [4, 1, .13, .13, .2, .9,
 // the solid bodies: a follicle, a scar (radius 1), and each page's vessels as tubes through it (x, y in place; z -1 to 1, scaled by the set)
 const ball = (r, rows, sides) => F.lathe(Array.from({ length: rows + 1 }, (_, i) => { const a = Math.PI * (1 - i / rows); return [i % rows ? r * Math.sin(a) : 0, r * Math.cos(a)]; }), sides), N = F.noise3(6);
 const globe = F.moved(ball(1, 26, 40), p => F.mul(p, 1 + .04 * F.fbm(N, ...F.mul(p, 2), 2)), .02); F.paint(globe, p => ({ col: F.mix3(L('#e8b48c'), L('#c4605a'), F.clamp(.35 + 1.2 * F.fbm(N, ...F.mul(p, 5), 3))), rough: .36 })); finish(globe, { reach: .4, rays: 20, thick: .3 });
-const lobe = F.moved(ball(1, 26, 40), p => F.mul(p, .82 + .5 * Math.abs(F.fbm(N, ...F.mul(p, 2), 2))), .02); F.paint(lobe, p => ({ col: F.mix3(L('#cdb9a4'), L('#f3ebdd'), F.clamp((Math.hypot(...p) - .82) / .2)), rough: .28 })); finish(lobe, { reach: .5, rays: 24, thick: .5 });
+const lobe = bent(ball(1, 26, 40), p => F.mul(p, .82 + .5 * Math.abs(F.fbm(N, ...F.mul(p, 2), 2)))); F.paint(lobe, p => ({ col: F.mix3(L('#cdb9a4'), L('#f3ebdd'), F.clamp((Math.hypot(...p) - .82) / .2)), rough: .28 })); finish(lobe, { reach: .5, rays: 24, thick: .5 });
 const tubes = (P, seed) => { const R = F.rng(seed); const m = F.merge(P.things.filter(t => t[3] === 0).flatMap(t => { const w = i => .10 * (R() - .5), a = [[t[0] + 2 * w(), t[1] + 2 * w(), -1], [t[0] + w() * .6, t[1] + w() * .6, -.5], [t[0], t[1], 0], [t[0] + w() * .6, t[1] + w() * .6, .4], [t[0] + 2 * w(), t[1] + 2 * w(), 1]], b = [a[3], [a[3][0] + 1.5 * w(), a[3][1] + 1.5 * w(), .7], [a[3][0] + 3 * w(), a[3][1] + 3 * w(), .95]]; return [F.sweep(a, { sides: 10, rows: 12, section: () => t[2], taper: .02 }), F.sweep(b, { sides: 8, rows: 6, section: () => t[2] * .6, taper: .02 })]; })); F.paint(m, p => ({ col: F.mix3(L('#c4474a'), L('#e48f86'), F.clamp(.5 + F.fbm(N, p[0] * 9, p[1] * 9, p[2] * 5, 2))), rough: .34 })); return finish(m, { reach: .2, rays: 16 }); };
 const [y, o, py, po] = await webps([[Y.he, .80], [O.he, .80], [Y.paint, .80], [O.paint, .80]], path.join(process.env.OVARY3D_WORK || '/tmp/claude-0/s/092518113777/scratchpad/ovary', 'webp'));
 write('page', { meshes: { globe, lobe, tubesY: tubes(Y, 3), tubesO: tubes(O, 4) }, arrays: { things: new Float32Array([...Y.things, ...O.things].flat()), votes: new Uint8Array([...Y.votes, ...O.votes]) }, images: { young: y, old: o, paintY: py, paintO: po }, meta: { NX, NY, SX, SY } });

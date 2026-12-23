@@ -124,4 +124,6 @@ export function finish(m, { tris, reach, rays = 64, thick = 0, bvh, weight, sun 
   const o = tris && F.tris(m) > tris ? F.decimate(m, tris, weight) : m;
   F.light(o, { reach, rays, sun, spread, thick, bvh, ground }); return o;
 }
+// moved by a function of the place where that folds or creases (F.moved's normals look a small step along the old normal and turn round where a fold runs back)
+export const bent = (m, fn) => { const o = F.moved(m, fn); delete o.nrm; return F.normals(o, true); };
 export const place = (m0, { at = [0, 0, 0], scale = 1, center } = {}) => { const c = center || [0, 0, 0], m = { ...m0, pos: m0.pos.slice(), nrm: m0.nrm && m0.nrm.slice(), thick: m0.thick && m0.thick.slice() }; for (let i = 0; i < m.pos.length; i += 3) for (let k = 0; k < 3; k++) m.pos[i + k] = (m.pos[i + k] - c[k]) * scale + at[k]; if (m.thick) for (let i = 0; i < m.thick.length; i++) m.thick[i] *= scale; return m; };

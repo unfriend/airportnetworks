@@ -1163,7 +1163,7 @@
       "kick": "Ovarian aging, remade in 3D",
       "col": "#e9b765",
       "desc": "The ovary keeps a diary: every egg it lets go leaves a scar. Two computer readers learn to read it, and the pages of 255 people tell of fifty years.",
-      "len": "Story 6:30 · from an egg to a scar",
+      "len": "Story 6:34 · from an egg to a scar",
       "page": "The living ovary: the diary an ovary keeps, and how to read it",
       "brand": "The living ovary",
       "sub": "the diary an ovary keeps, and how to read it",
@@ -1177,20 +1177,21 @@
       "icon": "ovary3d.organ",
       "needs": 365,
       "engine": 1,
-      "fp": "d78c75439a6bc900",
-      "bytes": 4472828,
+      "fp": "87978a43f94f3d1f",
+      "bytes": 7617424,
       "files": {
-        "data/bench.bin": "b0de28cac1767f05",
+        "audio/narration.mp3": "7def34f1327c6a42",
+        "data/bench.bin": "041484391a6c51a7",
         "data/egg.bin": "19a593d524bc6cb3",
         "data/grove.bin": "f41e208da0e483f4",
-        "data/mark.bin": "d534e998fd9ebef7",
-        "data/organ.bin": "48a71409a2d4a778",
-        "data/page.bin": "d3cea306fe98b5d7",
+        "data/mark.bin": "7dfe30ce45707fa3",
+        "data/organ.bin": "7cda31593aae705b",
+        "data/page.bin": "7aeb3c6a4cca44d8",
         "data/people.bin": "4f70181cab9e01d8",
         "data/room.bin": "23726c848e55bac6",
-        "main.js": "b02ee832b03f36e9",
+        "main.js": "b8c36b775a8f319a",
         "minis.js": "69359c623f2c6814",
-        "story.json": "185a627ff292092c"
+        "story.json": "36e5db894e35c41f"
       }
     },
     {
