@@ -1,66 +1,82 @@
-// The ground the organs' models stand on (organs.mjs): places in millimetres of the body's frame P (x to the person's left, y to the
-// crown, z up; person.mjs has the same), the story's axes, the wall's layers over one place, the liver's front, the colours.
-// Bearings go from north by east about the line through the focus, as PL.body.rim has them.
-import { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, curve } from '../../../../tools/forms/math.mjs';
+// The ground the opening's models stand on (organs.mjs, and the person's belly in person-cloth.mjs). Everything of the opening is
+// worked in millimetres about the focus on the story's own axes: [east, up, south]. In the seat you look north: the person's head
+// is up on the left, the feet down on the right, the right flank under you. Bearings go from north by east.
+// Here: the opening's outline and how deep it goes, the skin over it, the liver's front and its lower edge, the colours.
+import { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, dot, mix3, curve, fbm } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
+import { trunkD, landmarks } from './person-body.mjs';
 
 export const B = PL.body, FO = B.Fo.map(v => v * 1000), U = 100, S = Math.SQRT1_2, D2R = Math.PI / 180;   // U: mm a model unit (ZF('size_liver') / 2)
-export const toStory = p => { const x = p[0] - FO[0], y = p[1] - FO[1], z = p[2] - FO[2]; return [S * (x - y) / U, z / U, -S * (x + y) / U]; };
-export const toBody = q => { const a = q[0] * U / S, b = -q[2] * U / S; return [(a + b) / 2 + FO[0], (b - a) / 2 + FO[1], q[1] * U + FO[2]]; };
-export const A = (a, h, z) => [a + 30, h - 877, z];   // left of the midline, over the soles, up -> P (as person-body.mjs)
-export const wrap = b => ((b % 360) + 360) % 360;
-// a place r mm from the axis at a bearing, z of P
-export const at = (b, r, z) => { const e = Math.sin(b * D2R), n = Math.cos(b * D2R); return [FO[0] + S * (e + n) * r, FO[1] + S * (n - e) * r, z]; };
-export const polar = (x, y) => { const dx = x - FO[0], dy = y - FO[1], e = S * (dx - dy), n = S * (dx + dy); return [wrap(Math.atan2(e, n) / D2R), Math.hypot(dx, dy)]; };
-export const skinZ = (x, y) => { const z = B.skin(x / 1000, y / 1000); return Number.isFinite(z) ? z * 1000 : -5; };
-export const skinAt = (b, r) => { const p = at(b, r, 0); return skinZ(p[0], p[1]); };
-const about = (b, c, w) => bell((((b - c + 540) % 360) - 180) / w);
-// (the lining's edge: PL's at the head's side; out over the liver towards the left side and the feet, so the opening is an egg, no eye)
-export const rim = (k, b) => (k === 'lining' ? mix(B.rim(k, b), B.rim('muscle', b) - 6.8, 0.92 * smooth(12, 62, wrap(b)) * (1 - smooth(92, 142, wrap(b)))) - 1.2 * about(b, 225, 45) + 0.8 * Math.sin((b + 20) * D2R * 3) + 0.4 * Math.sin((b - 50) * D2R * 5) : B.rim(k, b));
+export const wrap = b => ((b % 360) + 360) % 360, over = b => wrap(b + 180) - 180;   // (over: -180 to 180 about north)
+export const toP = q => [FO[0] + S * (q[0] - q[2]), FO[1] - S * (q[0] + q[2]), FO[2] + q[1]];   // -> the body's frame P, mm (person.mjs)
+export const at = (b, r, h = 0) => [r * Math.sin(b * D2R), h, -r * Math.cos(b * D2R)];
+export const polar = q => [wrap(Math.atan2(q[0], -q[2]) / D2R), Math.hypot(q[0], q[2])];
+export const story = (F, m) => { const o = F.scaled(m, 1 / U); for (const k of ['cut', 'tan', 'face', 'map', 'ring', 'ends', 'pig']) delete o[k]; return o; };
 
-// ---- the liver's front ------------------------------------------------------------------------------------------------------
-// A ball of 70 mm about C, exactly, within 32 mm of the axis; past that the same ball drawn out (or in) along each direction till it
-// meets the outline: `ends` is the ball's own distance at which it does (70: the side stands upright there, a round back;
-// less: an edge)
-const C0 = B.C.map(v => v * 1000), RD = B.Rd * 1000, EX = B.dome.exact * 1000;
-// the outline, seen from the front, from the left lobe's tip headwards and round: x, y, how far down the ball it ends, how round its edge is
-const OUT = [[110, 306, 55, 5], [99, 319, 60, 7], [76, 323, 66, 8], [48, 321, 69, 8], [20, 328, 70, 0], [-10, 341, 70, 0], [-42, 347, 70, 0], [-70, 339, 70, 0], [-90, 317, 70, 0], [-101, 284, 70, 0], [-104, 246, 70, 0], [-103, 212, 70, 1], [-99, 184, 68, 3], [-90, 170, 65, 2.6], [-76, 172, 60, 2.2],
-  [-62, 184, 54, 2], [-52, 196.5, 49, 2], [-42, 201, 46, 2], [-31, 200, 46, 2], [-20, 197, 46, 2], [-7, 206, 44, 2], [8, 216, 47, 2], [19, 226, 51, 2], [27, 239, 53, 2], [34, 240, 53, 2], [46, 245, 52, 2], [66, 259, 52, 2], [87, 277, 53, 3], [104, 293, 54, 4]];
-const N_OUT = 720, ring = (() => {   // by direction (0: to the person's left, 90: the head), one row half a degree
-  const n = OUT.length, P = k => OUT[(k % n + n) % n], cr = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), L = [];
-  for (let i = 0; i < n; i++) for (let k = 0; k < 24; k++) { const t = k / 24, q = [0, 1, 2, 3].map(c => cr(P(i - 1)[c], P(i)[c], P(i + 1)[c], P(i + 2)[c], t)), dx = q[0] - FO[0], dy = q[1] - FO[1]; L.push([wrap(Math.atan2(dy, dx) / D2R), Math.hypot(dx, dy), Math.min(70, q[2]), Math.max(0, q[3])]); }
-  L.sort((a, b) => a[0] - b[0]); const out = [];
-  for (let i = 0; i < N_OUT; i++) { const a = i / N_OUT * 360; let j = L.findIndex(q => q[0] >= a); const b = j < 0 ? [L[0][0] + 360, ...L[0].slice(1)] : L[j], c = j <= 0 ? [L[L.length - 1][0] - (j < 0 ? 0 : 360), ...L[L.length - 1].slice(1)] : L[j - 1], t = (a - c[0]) / (b[0] - c[0] || 1); out.push([1, 2, 3].map(k => mix(c[k], b[k], t))); }
-  const w = [1, 2, 4, 6, 7, 6, 4, 2, 1].map(v => v / 33); return out.map((q, i) => q.map((_, k) => w.reduce((a, v, j) => a + v * out[(i + j * 2 - 8 + N_OUT) % N_OUT][k], 0)));   // (evened over a few degrees: no crumple where it turns)
-})();
-export const edgeAt = dir => { const x = wrap(dir) / 360 * N_OUT, i = Math.floor(x), t = x - i; return ring[i % N_OUT].map((v, k) => mix(v, ring[(i + 1) % N_OUT][k], t)); };   // [distance of the edge, the ball's, its roundness]
-const EASE = 22;   // (how fast it lets go of the ball past 32 mm)
-const slope = (R, e) => { const t = R - EX, T = e - EX, x = Math.min(1, t / EASE), g = EASE * (x ** 3 - x ** 4 / 2) + Math.max(0, t - EASE); return g > 1e-6 ? 1 + (T - t) / g : 1; };
-const eff = (r, k) => { const t = r - EX; if (t <= 0) return r; const x = Math.min(1, t / EASE); return r + (k - 1) * (EASE * (x ** 3 - x ** 4 / 2) + Math.max(0, t - EASE)); };
-export function liverFront(x, y) {
-  const dx = x - FO[0], dy = y - FO[1], r = Math.hypot(dx, dy); if (r < EX) return C0[2] + Math.sqrt(RD * RD - r * r);
-  const [R, e] = edgeAt(Math.atan2(dy, dx) / D2R), q = Math.min(eff(r, slope(R, e)), RD * 0.9995); return C0[2] + Math.sqrt(RD * RD - q * q) - dip(x, y);
+// the skin's height over the focus at a place: the belly's own, with what shows on it (person-body.mjs), never a hem's or a band's dent
+const skins = new Map();
+export function skin(b, r) {
+  const k = Math.round(wrap(b) * 1e4) * 1e6 + Math.round(r * 4e3); let v = skins.get(k); if (v !== undefined) return v;
+  const [x, y] = toP(at(b, r)), f = z => trunkD(x, y, z) - landmarks(x, y, z); let a = -40, c = 190; for (let i = 0; i < 34; i++) { const m = (a + c) / 2; if (f(m) > 0) c = m; else a = m; }
+  v = (a + c) / 2 - FO[2]; skins.set(k, v); return v;
 }
-// between the two lobes, where the ligament stands, the front lies a little lower
-export const cleft = y => 29 + 3 * Math.sin((y - 235) / 40);
-export const dip = (x, y) => { const r = Math.hypot(x - FO[0], y - FO[1]); return (2.4 * bell((x - cleft(y)) / 8) + 2.4 * bell((x - cleft(y)) / 15)) * smooth(44, 58, r); };
-export { eff, slope, C0, RD, EX };
+export const skinUp = (b, r) => { const e = 1.5, p = at(b, r), g = (dx, dz) => { const [c, q] = polar([p[0] + dx, 0, p[2] + dz]); return skin(c, q); }; return norm([(g(-e, 0) - g(e, 0)) / (2 * e), 1, (g(0, -e) - g(0, e)) / (2 * e)]); };
 
-// ---- the wall over a place: how deep under the skin each layer ends, mm ----------------------------------------------------------
-// The layers over the focus are the plan's 27 mm. The fat thins towards the flank (`f`); where the liver falls away under the wall
-// the muscle grows with it, up to 15 mm, and the fat behind it fills the rest
-const near = (b, c, w) => bell((((b - c + 540) % 360) - 180) / w);
-export const flank = b => clamp(near(b, 225, 62) * 1.25);
-export function layers(b, r) {
-  const p = at(b, r, 0), top = skinZ(p[0], p[1]), f = mix(1, 0.42, flank(b)), liver = liverFront(p[0], p[1]) + 0.2, a = 2, u = a + 7 * f, s = u + 0.5, l = s + 4.5 * f, w = l + 0.8, left = Math.max(4, top - liver - 0.5 - w), m = w + Math.min(15, 0.786 * left);
-  return { top, liver, skin: top - a, upper: top - u, sheet: top - s, lower: top - l, sheath: top - w, muscle: top - m };
+// a value by bearing from twelve numbers, 30 degrees apart, running on smoothly
+export const round = T => b => { const x = wrap(b) / 30, i = Math.floor(x), t = x - i, p = k => T[(i + k + 12) % 12], [a, c, d, e] = [p(-1), p(0), p(1), p(2)]; return c + 0.5 * t * (d - a + t * (2 * a - 5 * c + 4 * d - e + t * (3 * (c - d) + e - a))); };
+// ---- the opening ---------------------------------------------------------------------------------------------------------------
+// a leaf along the rib arch, wider on the side of the feet, where the liver's edge and its neighbours lie
+const RIM = round([56, 60, 64, 68, 70, 67, 61, 56, 51, 46.5, 45, 49.5]), IN = round([11, 11.5, 12, 12.5, 12.5, 12, 11, 9.5, 9, 10, 10.5, 11]);
+export const rim = b => RIM(b) + 0.7 * Math.sin((b + 20) * D2R * 3) + 0.4 * Math.sin((b - 50) * D2R * 5);
+export const foot = b => rim(b) - IN(b);                    // the wall's foot
+export const RING = 16, ring = b => rim(b) + RING;          // where the piece of skin that draws apart begins
+// the bearings of all that goes round it, evenly along the wall: the skin's piece and the wall have the very same points on their edge
+export const SIDES = 132;
+const WAY = (() => { const K = 1440, W = [0], R = b => mix(rim(b), foot(b), 0.5); for (let i = 1; i <= K; i++) { const a = at((i - 1) / 4, R((i - 1) / 4)), c = at(i / 4, R(i / 4)); W.push(W[i - 1] + Math.hypot(a[0] - c[0], a[2] - c[2])); } return W; })();
+export const LONG = WAY[1440];                              // mm round, half way down
+export const bearing = t => { t = ((t % 1) + 1) % 1 * LONG; let lo = 0, hi = 1440; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (WAY[m] <= t) lo = m; else hi = m; } return (lo + (t - WAY[lo]) / (WAY[hi] - WAY[lo])) / 4; };
+
+// ---- the liver's front ------------------------------------------------------------------------------------------------------------
+// Up to EX from the axis exactly the ball PL.body.dome (the lobules' ground lies in it), then it runs on, flatter under the
+// belly's front, steeper under the flank
+export const RD = B.Rd * 1000, DOWN = FO[2] - B.C[2] * 1000, EX = 29.5;
+const FALL = round([0.10, 0.12, 0.26, 0.42, 0.48, 0.48, 0.56, 0.74, 0.72, 0.5, 0.28, 0.15]);
+// the way of the cord between its two lobes, from the notch in the edge round the head's side: [east, north]
+export const CORD = [[42.5, 5.5], [40.6, 8], [35, 17], [26, 25.8], [14, 32], [0, 36.6], [-14, 41.6], [-29, 47.5], [-44, 54]];
+const nz = noise3(77), n2 = noise3(78), cordCurve = curve(CORD.map(p => [p[0], 0, -p[1]]));
+const cordAt = Array.from({ length: 81 }, (_, i) => cordCurve(i / 80));
+export const toCord = (x, z) => { let d = 1e9; for (let i = 0; i < 80; i++) { const a = cordAt[i], c = cordAt[i + 1], ux = c[0] - a[0], uz = c[2] - a[2], t = clamp(((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz)); d = Math.min(d, Math.hypot(x - a[0] - t * ux, z - a[2] - t * uz)); } return d; };
+export function front(b, r) {
+  const ball = q => Math.sqrt(RD * RD - q * q) - DOWN; if (r <= EX) return ball(r);
+  const t = r - EX, L = 15, s0 = EX / Math.sqrt(RD * RD - EX * EX), s1 = FALL(b), x = Math.min(1, t / L), h = ball(EX) - (s0 * t + (s1 - s0) * (L * (x ** 3 - x ** 4 / 2) + Math.max(0, t - L)));
+  const p = at(b, r), w = smooth(EX, EX + 7, r), d = toCord(p[0], p[2]); return h + w * (0.9 * fbm(nz, p[0] / 26, 1, p[2] / 26, 2) - 2.6 * bell(d / 4.2) - 0.9 * bell(d / 9));
 }
-export const lowPlane = r => FO[2] + B.low(r);
+// its lower edge: [along it, how far off], along the bearing 28, off along 118; two notches, the gallbladder's and the cord's
+const EDGE = [[92, 41], [70, 40.5], [54, 40], [42, 40.5], [34, 39.5], [29, 37], [25.5, 34.8], [22, 37], [16, 39.6], [8, 39.8], [0, 38.6], [-6, 36], [-10, 33.2], [-14, 32], [-18, 33.4], [-23, 37], [-31, 40.4], [-44, 42], [-62, 41], [-84, 40]];
+const edgeLine = (() => { const e = [Math.sin(28 * D2R), -Math.cos(28 * D2R)], o = [Math.sin(118 * D2R), -Math.cos(118 * D2R)], c = curve(EDGE.map(([t, p]) => [t * e[0] + p * o[0], 0, t * e[1] + p * o[1]])); return Array.from({ length: 400 }, (_, i) => polar(c(i / 399))); })();
+// (how far the front reaches at a bearing: to the edge, or on under the wall)
+export function reach(b) {
+  const far = rim(b) + 9; let r = 1e9; for (let i = 0; i + 1 < edgeLine.length; i++) { const [b0, r0] = edgeLine[i], [b1, r1] = edgeLine[i + 1], a = over(b0 - b), c = over(b1 - b); if (Math.abs(a) < 90 && Math.abs(c) < 90 && a * c <= 0 && a !== c) r = Math.min(r, r0 + (r1 - r0) * a / (a - c)); } return Math.min(r, far);
+}
+
+// ---- what the wall is made of over a bearing: mm from the skin down ------------------------------------------------------------------
+// where nothing of the liver lies under it (the side of the feet) it ends over the bowel and the stomach
+const LOW = round([0, 0, -9.5, -10.5, -12, -13.5, -13, 0, 0, 0, 0, 0]);
+export const under = b => { const f = foot(b), w = smooth(40, 64, wrap(b)) * smooth(196, 160, wrap(b)); return mix(front(b, f) + 1.0, LOW(clamp(wrap(b), 60, 180)), w); };
+const wa = noise3(301);
+const wave = (b, k, s) => wa(Math.sin(b * D2R) * k + s, Math.cos(b * D2R) * k, s * 1.7);
+export const NAMES = ['skin', 'fat', 'sheath', 'outer', 'mid', 'inner', 'deep'], SHARE = [0.075, 0.30, 0.04, 0.15, 0.165, 0.125, 0.145];   // (their shares of the picture's height)
+export function layers(b) {   // the depth each begins, and the last one's end
+  const D = skin(b, rim(b)) - under(b), fat = clamp(0.36 * D, 5, 12.5) + 0.7 * wave(b, 3, 2), d3 = 2.4 + fat + 1.2, M = D - d3;
+  return [0, 2.4, 2.4 + fat, d3, d3 + M * (0.27 + 0.035 * wave(b, 4, 5)), d3 + M * (0.57 + 0.04 * wave(b, 4, 8)), d3 + M * (0.79 + 0.025 * wave(b, 5, 11)), D];
+}
+// the arch of rib cartilage bedded in it on the head's side: 0 to 1
+export const arch = b => { const o = over(b); return (smooth(-118, -78, o) * smooth(28, -10, o)) ** 0.7; };
 
 // ---- colours, linear -------------------------------------------------------------------------------------------------------------
 export const COL = Object.fromEntries(Object.entries({
-  skin: '#d9a283', lip: '#f1cdb4', derm: '#eec3a8', fat: '#ecc091', fatDeep: '#dba571', fatPale: '#f4dcb6', thread: '#f6ead8', sheet: '#f6eee4', sheath: '#efe8de', sheathCool: '#cfc4c4', muscle: '#9c3a33', muscleDeep: '#722824', muscleLight: '#c0635a', perim: '#d9a99c',
-  pearl: '#e4eaea', pearlWarm: '#ece2d2', bone: '#ecdfc4', sponge: '#8e2f2b', spongeDeep: '#571a1a', dia: '#a8443a', diaDeep: '#7c2c28', diaPale: '#dba79c', lining: '#e6c3b8',
-  liver: '#7f3024', liverDark: '#5f221c', liverWarm: '#9a4530', gall: '#46683f', gallPale: '#7d9560', liga: '#dcb79f',
+  skin: '#d9a283', cutSkin: '#c98f7c', derm: '#e3bfae', fat: '#e2bb7c', fatPale: '#eed6a2', fatDeep: '#cf9a58', veil: '#c99a78', sheet: '#dcc9bb', sheath: '#e4d8cc',
+  muscle: '#9a453d', muscleDeep: '#7c3230', muscleLight: '#b0594e', perim: '#c89186', cart: '#d8d6c8', cartWarm: '#e2d3b8', dia: '#a65a4e', diaDeep: '#85423b', lining: '#d9b8aa',
+  liver: '#79423a', liverDark: '#643430', liverWarm: '#8a5148', gall: '#7f8a5c', gallPale: '#a3a67c', gallBlush: '#b08a78', cord: '#cfa58c', stomach: '#cf9c90', stomachDeep: '#b87e74', colon: '#c39c8a', colonDeep: '#a87a6c', band: '#dcc4b2', fine: '#a2443e',
 }).map(([k, v]) => [k, lin(v)]));
-export { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, curve };
+export { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, dot, mix3, curve, fbm, nz, n2 };

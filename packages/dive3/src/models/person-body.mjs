@@ -1,7 +1,7 @@
 // The person's body as fields, millimetres of the body's frame P (x to the person's left, y to the crown, z up; person.mjs):
 // the trunk from PL's stations with its landmarks, the arms, the legs, the feet. Measures: 03-body.md, sections 1 and 3.
-import { add, sub, mul, mad, dot, cross, norm, dist, clamp, mix, smooth, bell, profile, lin, mix3, noise3, fbm, smin } from '../../../../tools/forms/math.mjs';
-import { roundCone, ellipsoid, sphere, custom, union, diff, displace, plane } from '../../../../tools/forms/field.mjs';
+import { add, sub, mul, mad, dot, cross, norm, dist, clamp, mix, smooth, bell, profile, lin, mix3, noise3, fbm } from '../../../../tools/forms/math.mjs';
+import { roundCone, ellipsoid, custom, union, diff, displace, plane } from '../../../../tools/forms/field.mjs';
 import { PL } from '../sets/places.js';
 
 export const B = PL.body, FLOOR = -131;   // (the wool is pressed: the body's underside lies 6 mm under its untouched top, -125)
@@ -25,14 +25,14 @@ export const trunkD = (x, y, z, grow = 0) => {
   const h = y + 877, hc = clamp(h, 832, 1455), [w, fr, bk] = girth(hc, 1 - smooth(76, 112, awayFrom(x, y))), W = w + grow, dx = Math.abs(x - 30), c = (fr + bk) / 2, dz = z - c, D = (fr - bk) / 2 + grow, n = B.exponent(hc / 1000), r = Math.hypot(dx, dz), rho = ((dx / W) ** n + (Math.abs(dz) / D) ** n) ** (1 / n), d = r > 1e-6 ? r - r / Math.max(rho, 1e-6) : -Math.min(W, D), o = Math.abs(h - hc);
   return o > 0 ? (d > 0 ? Math.hypot(d, o) : Math.max(d, o)) : d;
 };
-// what shows on it: named bumps, millimetres outwards; nothing within the window's reach
+// what shows on it: named bumps, millimetres outwards
 export const landmarks = (x, y, z) => {
   const a = x - 30, h = y + 877, q = Math.abs(a); if (z < -20) return 0; let v = 0;
   v -= 8 * bell(a / 17) * bell((h - 1396) / 13) * smooth(20, 40, z);                                    // the notch over the breastbone
   v += 7 * bell(Math.hypot((q - 66) / 52, (h - 1290) / 44)) + 1.5 * bell(Math.hypot((q - 88) / 9, (h - 1246) / 9)) - 3 * bell(a / 9) * smooth(1200, 1250, h) * smooth(1390, 1340, h);   // the breast muscles, the groove between
-  const arch = 1206 - 0.97 * q - 0.0006 * q * q, far = smooth(74, 96, awayFrom(x, y));                  // the rib arch, plain on the side where nobody goes in
-  v += far * (7.5 * bell((h - arch) / 13) * smooth(150, 105, q) * smooth(6, 40, q) - 6.5 * bell((h - arch + 27) / 20) * smooth(146, 96, q));
-  v -= smooth(66, 84, awayFrom(x, y)) * 4.2 * bell(a / 8.5) * smooth(1034, 1060, h) * smooth(1210, 1180, h);                         // the midline's groove
+  const qr = Math.sqrt(q * q + 400) - 6, arch = 1206 - 0.97 * qr - 0.0006 * qr * qr, away = awayFrom(x, y), far = smooth(74, 96, away);     // the rib arch, a soft swell on both sides, and the shallow hollow under it; both less where the skin will open, whose edge they would dent
+  v += (0.35 + 0.65 * smooth(58, 116, away)) * (3.9 * bell((h - arch - 4) / 26) * smooth(156, 100, q) * smooth(0, 46, q) - 3.6 * bell((h - arch + 38) / 36) * smooth(150, 84, q) * (0.55 + 0.45 * smooth(6, 40, q)));
+  v -= smooth(66, 84, awayFrom(x, y)) * 3.0 * bell(a / 11) * smooth(1034, 1070, h) * smooth(1210, 1180, h);                         // the midline's groove
   v += 3.2 * bell((q - 42) / 26) * bell((h - 1050) / 66) * far;
   { const e = Math.hypot(a / 8.0, (h - 1027) / 9.5); v -= 10 * bell(e / 0.92) - 1.8 * bell((e - 1.7) / 0.6) * (0.55 + 0.45 * smooth(1022, 1034, h)); }   // the navel, hooded above
   v += 10 * bell(Math.hypot((q - 118) / 20, (h - 978) / 27)) - 4.5 * bell(Math.hypot((q - 86) / 25, (h - 992) / 28));      // the hip points, the hollow inside them
