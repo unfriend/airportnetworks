@@ -154,6 +154,9 @@ export async function overlayCmd(sub, keys, O) {
       if (D && E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s, without the files git ignores)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
     }
     if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', was, String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
+    // (what this key's overlay already holds is not sent again; an older relay does not say: all of it)
+    const has = (ov.keys && ov.keys[k] && ov.keys[k].has) || {};
+    send = send.filter(p => has[p] !== E.files[p]);
     let bytes = 0;
     if (!O.dry) for (const p of send) {
       const buf = readFileSync(join(root, 'packages', k, ...p.split('/')));

@@ -52,7 +52,7 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const [, a, b] = m;
     if (!a) {
       if (req.method !== 'GET') return io.json(res, 405, { error: 'method not allowed' }, { Allow: 'GET' });
-      return io.json(res, 200, { on: keys.size > 0, gen, keys: Object.fromEntries([...keys].map(([k, v]) => [k, { fp: v.fp, base: v.base, at: v.at, until: v.until, files: Object.keys(v.entry.files).length, bytes: v.entry.bytes, sent: v.sent, main: v.entry.files['main.js'] || null }])), blobs: blobs.size, bytes: bytesNow() });
+      return io.json(res, 200, { on: keys.size > 0, gen, keys: Object.fromEntries([...keys].map(([k, v]) => [k, { fp: v.fp, base: v.base, at: v.at, until: v.until, files: Object.keys(v.entry.files).length, bytes: v.entry.bytes, sent: v.sent, main: v.entry.files['main.js'] || null, has: Object.fromEntries(v.sent.map(p => [p, v.entry.files[p]])) }])), blobs: blobs.size, bytes: bytesNow() });
     }
     if (req.method !== 'POST') return io.json(res, 405, { error: 'method not allowed' }, { Allow: 'POST' });
     if (a === 'blob' && !b) {
@@ -89,7 +89,7 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     // and it stands after the deploy's own in the index a page with the token reads; without the word it is refused as ever)
     if (!KEY.test(key) || (!D && body.fresh !== true)) return no(`${key}: not a package of this deploy`);
     if (!D && !idx) return no('the deploy has no packages/index.json');
-    const got = new Map();   // (path -> { buf } from a blob, or { size } the deployed file)
+    const held = keys.get(key), got = new Map();   // (path -> { buf } from a blob or this key's overlay, or { size } the deployed file)
     for (const [p, fp] of Object.entries(E.files)) {
       if (!nameOk(p) || typeof fp !== 'string') return no(`${String(p).slice(0, 80)}: neither uploaded nor the deployed file`);
       // (the deployed file first: the same bytes, served from the checkout, nothing copied)
@@ -100,6 +100,8 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
       }
       const bl = blobs.get(fp + rule(p));
       if (bl) { got.set(p, { buf: bl.buf }); continue; }
+      // (or the file this key's overlay already holds: a second put sends only what changed since the first)
+      if (held && held.entry.files[p] === fp && held.files.has(p)) { got.set(p, { buf: held.files.get(p) }); continue; }
       return no(`${p}: neither uploaded nor the deployed file`);
     }
     if (E.fp !== fingerprint(Object.entries(E.files).map(([p, v]) => p + ' ' + v).join('\n'))) return no('the entry\'s fingerprint does not match its files');
@@ -124,14 +126,17 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const copy = new Map();
     for (const [p, g] of got) if (g.buf) copy.set(p, Buffer.from(g.buf));
     const add = [...copy.values()].reduce((n, x) => n + x.length, 0), old = keys.get(key);
-    if (bytesNow() - (old ? old.bytes : 0) + add > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
+    // (the uploads this commit takes are dropped below: counted once, not with their copies as well, or a new story over half
+    // the cap could never be put, and its uploads would stand in another's way meanwhile; the review, 23 December 2026)
+    const mine = new Set([...copy.keys()].map(p => E.files[p] + rule(p))), taken = [...mine].reduce((n, id) => n + (blobs.has(id) ? blobs.get(id).buf.length : 0), 0);
+    if (bytesNow() - taken - (old ? old.bytes : 0) + add > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
     const now = Date.now(), until = now + Math.round(ttl * 1000);
     const base = D ? D.fp : '';
     keys.set(key, { fp: E.fp, base, at: now, until, entry: JSON.parse(JSON.stringify(E)), files: copy, bytes: add, sent: [...copy.keys()] });
     // (the uploads this commit copied are done with: dropped now, not by the sweep 15 minutes on, so status no longer says an
     // upload is waiting after a put and a clear: the Quest's first run. An upload it did not copy, the deployed file taken
     // instead, may be another put's at the same moment (blobs are kept by content): the sweep's)
-    for (const p of copy.keys()) blobs.delete(E.files[p] + rule(p));
+    for (const id of mine) blobs.delete(id);
     fresh();
     log(`overlay ${key} ${D ? '' : '(new) '}on ${String(E.fp).slice(0, 8)} (${copy.size} files, ${Math.round(add / 1024)} KB) until ${hhmm(until)}`);
     return io.json(res, 200, { key, fp: E.fp, base, until, files: Object.keys(E.files).length, bytes: E.bytes });

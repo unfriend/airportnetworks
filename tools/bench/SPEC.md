@@ -1553,8 +1553,8 @@ fields and a call in the 5 s `benchSweep`).
   `ttl` seconds, 10 to 43200, default 7200. The relay checks, in order, and answers 409 `{ error }` naming the first
   failure: the key is in the checkout's own `packages/index.json` (*not a package of this deploy*), or `fresh` is `true` (a new
   story: every file a blob, `main.js` and `story.json` among them, its `api` one a story here has, its `base` `''`); every path of
-  `entry.files` is a blob's with that fingerprint (by the path's text rule) or the checkout entry's with the same
-  fingerprint (*<path>: neither uploaded nor the deployed file*); `entry.fp` is `fingerprint` of the lines `"<path>
+  `entry.files` is a blob's with that fingerprint (by the path's text rule), the checkout entry's with the same
+  fingerprint, or what this key's overlay already holds (*<path>: neither uploaded nor the deployed file*); `entry.fp` is `fingerprint` of the lines `"<path>
   <fp>"` joined by `\n` in `entry.files`' order (*the entry's fingerprint does not match its files*); `bytes` is the sum
   of the files' sizes; every field but `fp`, `bytes` and `files` equals `story.json` as it would be served (blob or
   checkout), parsed (*story.json and the entry differ*); `api` is the checkout entry's; `needs`, when given, is at most
@@ -1562,13 +1562,14 @@ fields and a call in the 5 s `benchSweep`).
   the entry leaves out is served 404 to a page with the token while the overlay holds. At commit the named blobs' bytes
   are **copied into the overlay's own map** under `<key>/<path>` (served only from there; a later upload changes
   nothing committed). 413 when blobs and overlays together would pass 64 MB (one cap, checked at every upload and
-  commit). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). The uploads the entry
+  commit; the uploads a commit takes are counted once, as its copies). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). The uploads the entry
   names are dropped at the commit (copied, or the deployed file taken instead), so none is left *waiting* (the Quest's
   first run, 31.4). A second post for a key replaces the first. Every commit and clear makes a new token (`crypto.randomBytes(16)`, hex) and a new `gen`.
 - **`POST /api/overlay/<key>/clear`**, **`POST /api/overlay/clear`**: `{ ok, cleared: [keys] }`. The sweep drops a key
   past its `until` (a new token), and uncommitted blobs after 15 minutes.
 - **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths], main } }, blobs,
-  bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; never the token).
+  bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; `has`: the held files' fingerprints, so a second `put` sends
+  only what changed; never the token).
 - **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
   type, fp }`, a 404, or `null`, and `relay/api/files.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
   file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
@@ -1595,7 +1596,8 @@ off or is held, when an answer's `ov` is null, and on a `BENCH_DENY` host it nev
 is swapped by `HOST.live` at a quiet moment between jobs, and the next `open` swaps it (18) whatever. `sigNow` (18) takes
 for each key `ov`'s `base` instead of the index's fingerprint when the index's equals the overlay's, and its `pk` is
 the bench's own `HOST.fingerprint` of the sorted lines `"<key> <fp>"` (the shell's `HOST.live.sig().pk` would see the
-overlay); a story whose `base` is `''` is left out of it whole, while it is on show after the overlay's end too:
+overlay); a story whose `base` is `''` is left out of it whole, its entry kept while it is on show after the overlay's end
+too (the same story deployed later is a new entry and counts):
 **an overlay or its end never posts the automatic plan**. The open's `out` gains `ov: true` when the
 fingerprint it loaded is the overlay's; the report gains `overlay` (`ov` without `tok`, fingerprints cut to 8); the
 bench line adds *overlay: <keys> until <hh:mm>*; `siteFresh`'s failure adds *(an overlay of <key> ended?)* when the last

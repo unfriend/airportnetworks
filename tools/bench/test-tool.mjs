@@ -130,6 +130,9 @@ try {
     ok(dry.code === 0 && /\| newtale \| would send .*main\.js.* \| new \|/.test(dry.out) && (await api('/api/ping')).j.overlay === null, '--dry: would send it, nothing sent (' + dry.all.slice(0, 300) + ')');
     const r = tool(['overlay', 'put', 'newtale', '--new', '--root', N]), o = (await api('/api/overlay')).j;
     ok(r.code === 0 && /\| newtale \| sent .* \| new \|/.test(r.out) && o.keys.newtale && o.keys.newtale.base === '' && o.keys.newtale.sent.includes('main.js') && o.keys.newtale.sent.includes('story.json'), 'put --new: every file sent, the deploy\'s fingerprint said as new (' + r.all.slice(0, 400) + ')');
+    fs.appendFileSync(path.join(K, 'main.js'), '\n// changed once more\n'); scan();
+    const r2 = tool(['overlay', 'put', 'newtale', '--new', '--root', N]);
+    ok(r2.code === 0 && /\| newtale \| sent main\.js \| new \|/.test(r2.out), 'put again after a change: only the changed file sent (' + r2.all.slice(0, 300) + ')');
     const s = tool(['overlay', 'status']);
     ok(s.code === 0 && /\| newtale \| [0-9a-f]{8} \| new \|/.test(s.out), 'status: new (' + s.out.slice(0, 300) + ')');
     const both = tool(['overlay', 'put', 'hello', '--new', '--root', C]);

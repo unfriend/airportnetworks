@@ -838,6 +838,15 @@ async function overlayRound() {
   ok(r.code === 0 && !!(await untilOk(async () => !(await ck()), 90000)), 'its overlay cleared');
   await sleep(25000);
   ok((await autos()) === 0, 'its end posted none either, the story still on show');
+  // (the same story, the very files, deployed afterwards: a change like any other. The index with it is served by the test's own
+  // route; the plan is seen as wanted, then let go before it is posted)
+  const nent = JSON.parse(fs.readFileSync(path.join(C, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'newtale'), IX = /\/packages\/index\.json/;
+  await P.p.route(IX, async route => { const r0 = await route.fetch(), jx = await r0.json(); jx.packages.push(nent); await route.fulfill({ response: r0, json: jx }); });
+  await P.p.evaluate(() => HOST.packages.read());
+  const want = await untilOk(() => P.p.evaluate(() => { const w = JSON.parse(localStorage.getItem('benchWant') || 'null'); return !!w && !!w.keys && w.keys.includes('newtale'); }), 60000);
+  await P.p.unroute(IX);
+  await P.p.evaluate(() => localStorage.removeItem('benchWant'));
+  ok(!!want, 'deployed afterwards with the very files its overlay had: the automatic plan wants it');
   // bench off clears the cookie
   r = bench(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m'], so);
   const tok2 = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) && t !== tokNow ? t : null; }, 90000);
