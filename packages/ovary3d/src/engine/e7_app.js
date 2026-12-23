@@ -161,7 +161,7 @@ function init() {
       buildStory(); buildSetLabels(); buildTimeline();
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
-    ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Setting up explore mode', () => { buildExplore(); bindCanvas(); const go = APP.enterExplore; APP.enterExplore = function () { const was = this.mode; go.call(this); if (was !== 'explore') exploreFrom(); }; }],   // (this story's own: the tab that goes with the scene, engine/e4_explore.js)
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); pageLook(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);

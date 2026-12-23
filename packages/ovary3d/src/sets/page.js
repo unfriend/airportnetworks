@@ -137,8 +137,9 @@ SETS.page = function (K) {
     // (default: the bench's `up`; both: the two pages side by side; seat: a headset's)
     cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: OVARY3D_DATA.place.view.one, both: [0, 3, 3.6, 0, 0, 0] },
     xr: ONEXR,
-    controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]] }],
-    explore: c => ({ page_light: 1, page_young: c.age === 'old' ? 0 : 1, page_old: c.age === 'old' ? 1 : 0, page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }),
+    controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]], when: c => c.view !== 'squares' && c.view !== 'net' }],
+    explore: c => { const old = c.age === 'old' && c.view !== 'squares' && c.view !== 'net'; return { page_light: 1, page_young: old ? 0 : 1, page_old: old ? 1 : 0,   // (only the younger page has its squares and its neighbors)
+      page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }; },
     api: () => ({ things: nN, tiles: NT, square }),
   });
 };

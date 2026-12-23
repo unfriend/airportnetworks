@@ -258,7 +258,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     anchors: { center: [0, EYE, -2.1], square: [SQ[0], SQ[1] + .36, SQ[2]], tree: [I.trees[0].x - .1, 1.55, I.trees[0].z], pool: [POOL[0], .30, POOL[2]], numbers: [.95, 2.32, -2.25] },
     labels: [],
     // (first: the page's `one`; seat: where you sit in a headset, between the trunks; one unit is one metre)
-    cam: { default: [-7, 5, 5.6, .12, -.10, -0.1], first: OVARY3D_DATA.place.view.one, wide: [-7, 5, 5.6, .12, -.10, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
+    cam: { default: [-7, 5, 5.6, .12, -.10, -0.1], square: [-7, 4, 4.6, .12, -.10, -0.1], first: OVARY3D_DATA.place.view.one, wide: [-7, 5, 5.6, .12, -.10, -0.1], vote: [-4, 8, 5.6, .05, -.30, -0.1], tree: [-14, -3, 3.3, .75, .12, 0.2], crown: [0, -12, 1.6, 1.1, .75, 0.38], pool: [-4, 10, 4.3, 0, -.45, -0.1], seat: [0, 0, .1, 0, 0, 1.9] },
     xr: XRO,
     controls: [],
     explore: () => ({ grove_in: 1, grove_beads: 1, grove_climb: 1, grove_vote: 1 }),
