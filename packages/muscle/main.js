@@ -2753,9 +2753,10 @@ void ran(float u) { int i = int(iS.x + 0.5), j = iS.w == 0.0 || iS.w > 2.5 ? -1 
  head:'varying vec4 vT, vS, vE; varying highp vec4 vX;\n#ifdef FX_ROPE\n'+PATH+OWN+'#endif',
  move:`
 float u = position.x, hair = iS.w > 2.5 ? 1.0 : 0.0, s = u * 0.5 + 0.5; int I = int(iS.x + 0.5); vec4 L = qL[I]; if (hair > 0.5) u = iX.x + iX.y * s;
-ran(u); float haze = 1.0; vec3 P = vec3(gX, gY, gZ), NR = vec3(gRx, gRy, gRz), NS = vec3(gSx, gSy, gSz); float ao = gO, open = gE, over = gW, gold = gG;
+
+float haze = 1.0; vec3 Q = vec3(0.0); for (int q = 1; q >= 0; q--) { ran(u + 0.012 * float(q)); if (q == 1) { Q = vec3(gX, gY, gZ); if (hair > 0.5) { float z = s + 0.012 / iX.y; Q += normalize(vec3(gRx, gRy, gRz) + 1e-4) * (iX.z * z * (1.6 - 0.75 * z)); } } }
+vec3 P = vec3(gX, gY, gZ), NR = vec3(gRx, gRy, gRz), NS = vec3(gSx, gSy, gSz); float ao = gO, open = gE, over = gW, gold = gG;
 if (hair > 0.5) P += normalize(NR + 1e-4) * (iX.z * s * (1.6 - 0.75 * s));
-ran(u + 0.012); vec3 Q = vec3(gX, gY, gZ); if (hair > 0.5) { float z = s + 0.012 / iX.y; Q += normalize(vec3(gRx, gRy, gRz) + 1e-4) * (iX.z * z * (1.6 - 0.75 * z)); }
 vec3 T = normalize(Q - P + vec3(1e-6, 0.0, 0.0)), E = normalize(fxEye() - P), S = cross(E, T); S /= max(length(S), 0.05); vec3 F = cross(T, S);
 float kd = abs(iS.w), both = kd > 0.5 && hair < 0.5 ? clamp(qV.x * 1.9 - 0.9 * iO.z, 0.0, 1.0) * qC[1].w * (1.0 - qC[0].w * (1.0 - step(1e-4, qM[I].z * qM[int(max(iX.x, 0.0) + 0.5)].z))) : 0.0, ar = 4.0 * over * (1.0 - over), white = both * smoothstep(0.25, 0.97, ar) * (1.0 - gold) * step(kd, 1.5);
 int kp = I < 20 ? 0 : 5; float wd = qR[kp].w * 0.0425 * L.w * (0.86 + 0.28 * iO.w) * (1.0 + 0.10 * sin(7.0 * u + 6.3 * iO.z)); wd *= 1.0 - (0.18 + 0.42 * qV.z) * both; wd = mix(wd, 0.0078 * min(1.0, 9.6 * qR[kp].w), gold);
@@ -2792,7 +2793,8 @@ m.col = mix(m.col * m.col * 1.1, m.col, 0.35 + 0.65 * m.open); }`,
 { int I = int(iS.x + 0.5); vec4 Mm = qM[I]; float kd = abs(iS.w), both = kd > 0.5 ? clamp(qV.x * 1.9 - 0.9 * iO.z, 0.0, 1.0) * qC[1].w * (1.0 - qC[0].w * (1.0 - step(1e-4, Mm.z * qM[int(max(iX.x, 0.0) + 0.5)].z))) : 0.0, tt = kd > 1.5 ? 1.0 : 0.0, met = Mm.z > 0.0 ? qW.z : 0.0;
 float u = mix(iS.y, iX.w + (iO.w - 0.5) * 0.30, both); ran(u); P = vec3(gX, gY, gZ); float fw = Mm.y * gE * smoothstep(0.45, 1.0, Mm.y);
 r = 0.0098 * (0.85 + 0.35 * iO.z) * max(fw, 0.0) * (iPos.w > 0.5 ? 1.45 : 1.0); r = max(r, 0.0118 * smoothstep(0.75, 1.0, both) * (1.0 - 0.72 * qW.z * (met > 0.0 ? 0.0 : 1.0)) * (1.0 - 0.30 * qV.z)); r = max(r, 0.0128 * met * step(0.5, kd)); r *= qV.w;
-${r?'    if (both > 0.5) r = 0.0;   // (one bead a gene: the first rope has it)\n':''}    vec3 c0 = iC.rgb * iC.rgb; if (Mm.w > -0.5) c0 = mix(c0, qP[int(Mm.w + 0.5)].rgb, Mm.y); col = mix(c0, vec3(0.95, 0.90, 0.82), max(both, 0.35)); col = mix(col, ${f3(FX.lin(C.titin))}, tt); lit = 0.10 + 0.35 * both; on = r > 0.0 ? 1.0 : 0.0; }`});
+if (both > 0.5 && I > 19) r = 0.0;
+vec3 c0 = iC.rgb * iC.rgb; if (Mm.w > -0.5) c0 = mix(c0, qP[int(Mm.w + 0.5)].rgb, Mm.y); col = mix(c0, vec3(0.95, 0.90, 0.82), max(both, 0.35)); col = mix(col, ${f3(FX.lin(C.titin))}, tt); lit = 0.10 + 0.35 * both; on = r > 0.0 ? 1.0 : 0.0; }`});
  for(const k of['iS','iO','iX','iC'])b.geometry.setAttribute(k,e.geometry.attributes[k]);for(const x of[b].concat(b.children))if(x.material)x.material.vertexShader='#define FX_ROPE 1\n'+x.material.vertexShader;set.group.add(b);return b;
  });if(late())yield;
  const KNOTS=420;if(late())yield;const SKIN=`uniform highp vec4 qLink;
