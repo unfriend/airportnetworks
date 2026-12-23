@@ -66,13 +66,12 @@ function still(M, l) {
   const r = rng(12), row = [[6, -24, 0.05, 6.2, 'ridge', '#8a4a3c'], [13.4, -23.2, 0.12, 5.0, 'flat', '#5f7378'], [19.4, -21.0, 0.35, 6.0, 'ridge', '#b39a68'], [25.6, -15.6, 0.9, 5.4, 'flat', '#8f4a3a'], [28.4, -8.4, 1.35, 6.4, 'ridge', '#6c7a62'], [-12, -25.6, -0.06, 5.6, 'flat', '#a8854e'], [-29, -5, -1.4, 5.2, 'ridge', '#7f5a4a'], [-29.4, 2.6, -1.62, 4.4, 'flat', '#5f7378'], [29.4, 6.6, 1.7, 4.6, 'flat', '#a08a5c']];
   for (const [x, z, yaw, w, kind, c] of row) M.stall([x, 0, z], yaw, w, 3.2 + 0.7 * r(), 2.4 + 0.5 * r(), kind, soft(c), l, st, DARK);
 }
-// level 0: every member; 1: rims, arms, half the cables, no lattice; 2: from far up: two rims, broad enough to be two clean lines, cabins, pylons, all of them solid
+// level 0: every member; 1: rims, arms, half the cables, no lattice; 2: from far up: the rings, a few cables, cabins, pylons
 export function wheel(l) {
   const M = new Make(), N = W.sides, g = W.gap, q = { move: 0 };
   if (l > 1) {
-    // (each rim a hoop of four faces, wider than it is; nothing in it is thin, so nothing can break into dashes)
-    for (const z of [-3.1, 3.1]) for (let i = 0; i < N; i++) { const c = (r, k, d) => on(r, k, z + d), o1 = 28.5, i1 = 25.9, d = 0.95, col = mix3(IRON, IRON2, 0.5); M.quad(c(o1, i, d), c(o1, i + 1, d), c(o1, i + 1, -d), c(o1, i, -d), mul(col, 1.25), q); M.quad(c(i1, i, -d), c(i1, i + 1, -d), c(i1, i + 1, d), c(i1, i, d), mul(col, 0.7), q); M.quad(c(i1, i, d), c(i1, i + 1, d), c(o1, i + 1, d), c(o1, i, d), col, q); M.quad(c(o1, i, -d), c(o1, i + 1, -d), c(i1, i + 1, -d), c(i1, i, -d), col, q); }
-    for (let i = 0; i < 10; i++) for (const z of [-3.1, 3.1]) M.bar(on(1, 3 * i, z * 0.8), on(26, 3 * i, z), 0.14, 3, mul(IRON, 0.8), q);
+    // (the same rings as the next level's, on three sides, and half its cables: what is thinner than two pixels the set widens and lets show what is behind it, so the change of level is no change of colour)
+    for (const z of [-g, g]) { for (let i = 0; i < N; i++) for (const [r, t] of [[W.out, 0.42], [W.inn, 0.36]]) M.bar(on(r, i, z), on(r, i + 1, z), t, 3, IRON, { ...q, up: [0, 0, 1] }); for (let i = 0; i < 15; i++) M.bar(on(1.2, 2 * i, z * 0.86), on(W.inn, 2 * i, z), 0.075, 3, mul(IRON, 0.8), q); }
     M.bar([0, W.axle, -5.8], [0, W.axle, 5.8], 0.8, 6, IRON2, q);
     for (let k = 0; k < W.cabins; k++) { const p = on(W.pin, 2 * k, 0); M.box([p[0], p[1] - 3.6, 0], [2.7, 2.7, 5.4], mul(RED, 0.95), { move: k + 1 }); M.roof([p[0], p[1] - 0.95, 0], 3.0, 5.9, 0.5, ROOF, { move: k + 1 }); }
     still(M, l); return M.mesh();
