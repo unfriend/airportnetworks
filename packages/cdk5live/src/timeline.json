@@ -254,7 +254,7 @@
     {"t": 289.83, "on": "panel", "what": "line", "line": "free.b"},
     {"t": 290.03, "on": "camera", "what": "cam", "set": "switch", "view": "drift", "spin": -8.6, "ease": "spin"},
     {"t": 291.23, "on": "switch_pep", "what": "ramp", "dur": 4.5, "from": 0, "to": 1},
-    {"t": 293.23, "on": "labels", "what": "label", "set": "switch", "at": "p35", "html": "{lbl.peptide}", "dur": 5},
+    {"t": 293.23, "on": "labels", "what": "label", "set": "switch", "at": "pep", "html": "{lbl.peptide}", "dur": 5},
     {"t": 293.43, "on": "camera", "what": "cam", "set": "switch", "view": "seam", "spin": -6},
     {"t": 298.33, "on": "panel", "what": "line", "line": "free.c"},
     {"t": 298.93, "on": "switch_free", "what": "ramp", "dur": 3.4, "from": 0, "to": 1},

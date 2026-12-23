@@ -15,8 +15,8 @@ SETS.cone = function (K) {
   return Object.assign(set, {
     params: { cone_a: 0, cone_sema: 0, cone_on: 0, cone_let: 0, cone_turn: 0 },
     update(S) { const a = ez(S.cone_turn), b = ez(S.cone_let) * (1 - a), o = clamp(S.cone_on, 0, 1); set.uMo.value.set(a, b); u.uSema.value = clamp(S.cone_sema, 0, 1); lu.uOn.value = o; set.uLamp.value.set(c0[0] + (c1[0] - c0[0]) * a, c0[1] + (c1[1] - c0[1]) * a, c0[2] + (c1[2] - c0[2]) * a + .12, .5); set.uLampC.value.set(.05, .6, .10).multiplyScalar(o); },
-    anchors: { palm: [.15, .05, .1], sign: [1.05, -.62, .55], fingers: H.ftip[8], rails: [-.3, 0, .1] },
-    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 2.95, .55, -.25, .1], close: [4, 14, 2.15, .10, 0, 0] },
+    anchors: { palm: [.15, .05, .1], sign: [1.02, -.36, .50], fingers: H.ftip[8], rails: [-.3, 0, .1] },
+    cam: { default: [6, 10, 3.6, .15, 0, 0], far: [-22, 12, 4.8, 0, 0, 0], sign: [14, 6, 3.05, .52, -.10, .1], close: [4, 14, 2.15, .10, 0, 0] },
     controls: [{ key: 'state', label: 'The tip', options: [['ahead', 'Straight on'], ['sign', 'Reads the sign'], ['turned', 'Turned']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['close', 'Its rails'], ['sign', 'The sign']] }],
     explore(c) { const a = c.state !== 'ahead' ? 1 : 0, b = c.state === 'turned' ? 1 : 0; return { cone_sema: a, cone_on: a, cone_let: a, cone_turn: b }; },
   });
