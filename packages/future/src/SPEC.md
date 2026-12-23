@@ -185,7 +185,11 @@ A set's data: at most 1.6 MB zipped (`web` 2.6, `body` 2.2), 16 MB for the packa
 
 | what | ms |
 | --- | ---: |
-| one layer over the whole eye: plain solid 0.9, coat or thin 1.05, grain 1.15, glass 0.5, the backdrop 0.35 | |
+| one layer over the whole eye: plain solid | 0.9 |
+| the same with a coat, or thin | 1.05 |
+| with grain | 1.15 |
+| glass | 0.5 |
+| the backdrop | 0.35 |
 | 140,000 triangles in 8 draws, solid copies | 1.3 |
 | 280,000 | 2.2 |
 | 13,460 small beads | 0.8 (2.3 lit in every pixel) |
@@ -196,6 +200,11 @@ A set's data: at most 1.6 MB zipped (`web` 2.6, `body` 2.2), 16 MB for the packa
 
 So a scene has about 5 ms at rest. Threads cost by the pixels they cover: at most some 2,200 units of length in a ball of radius 1 at rest, the faintest turned
 off in `move` (`light = 0.0` is free), `maxPx` 2.5 to 3 for the many. All glows together cover at most half an eye. Each scene's notes say what every state draws.
+
+**The estimate before the headset**: `node packages/future/src/cost.mjs "3,17,60"` (or `--every 4 --top 12`) counts, in the built story and from the
+headset's own view, how many layers of each kind an eye draws at a story second, and turns them into milliseconds with the prices above. On
+the gate's own scenes it is within 0.5 ms of the headset, and 1.5 ms too dear for a network seen from close by. A second over 85 % (9.4 ms) is
+made cheaper; the headset has the last word. It counts sets, not the panel or the script's own time, and needs a built story.
 
 ## 8. Looking
 

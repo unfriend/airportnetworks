@@ -2058,7 +2058,7 @@ function lookFrame(t, xr) {
 //#use narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 // views wider than the space beside the panel stand to its right: [az, el, dist, x, y, z] added where there is a panel
 // (two views that meet at a join, one of each set, take the same shift, or the join would jump)
@@ -2109,6 +2109,22 @@ function storyTimed() {}
 function buildStory() {
 //#use panelWrite
 //#use cam storyRun
+}
+// the time bar: fourteen names on a small page would run into each other. One that would touch the last one shown stays away until
+// its chapter plays, and then its neighbours make room
+function trackHTML() {
+  const tr = $('#track'), at = c => (100 * c.na / T_END).toFixed(2);
+  tr.innerHTML = '<style>#track .name.shy { opacity: 0; } #track .name.cur { opacity: 1; } #track .name:has(+ .tick + .name.cur.near), #track .name.cur + .tick + .name.near { opacity: 0; }</style><div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
+    `<div class="tick" data-k="${c.key}" style="left:${at(c)}%"></div><div class="name" data-k="${c.key}" style="left:${at(c)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
+  tr.setAttribute('aria-valuemax', Math.round(T_END));
+  shyNames(); addEventListener('resize', shyNames);
+}
+function shyNames() {
+  const L = [...$('#track').querySelectorAll('.name')], W = $('#track').clientWidth || innerWidth - 230; let end = -1e9, last = -1e9;
+  for (const e of L) {
+    const x = parseFloat(e.style.left) / 100 * W, w = (e.offsetWidth || 7.2 * e.textContent.length) + 9;
+    e.classList.toggle('near', x < last); e.classList.toggle('shy', x < end); last = x + w; if (x >= end) end = last;
+  }
 }
 //#from e4_explore
 // ================================================================ EXPLORE ==
@@ -2282,7 +2298,7 @@ const KBD = {
   pair: { test: /\s(to|-|>)\s/i, get say() { return T('kbd.pair'); }, get label() { return T('kbd.go'); }, go(q) { XR.kbd.open = false; XR.kbd.q = ''; runQuery(q); } },
 };
 //#use stats~3
-// (the parts the rows of PANES draw with, added by the build: tools/engine/SPEC.md, "The row parts the build adds")
+// (what this story's rows draw with, named here so that the build has nothing to add: the search row's and the list's)
 //#use searchField KROWS drawKeyboard drawList drawEnds
 //#from e7_app
 //#use AUD

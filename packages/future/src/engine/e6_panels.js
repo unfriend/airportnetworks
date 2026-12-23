@@ -8,3 +8,5 @@ const KBD = {
   pair: { test: /\s(to|-|>)\s/i, get say() { return T('kbd.pair'); }, get label() { return T('kbd.go'); }, go(q) { XR.kbd.open = false; XR.kbd.q = ''; runQuery(q); } },
 };
 //#use stats~3
+// (what this story's rows draw with, named here so that the build has nothing to add: the search row's and the list's)
+//#use searchField KROWS drawKeyboard drawList drawEnds
