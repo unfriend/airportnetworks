@@ -173,7 +173,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     const tints = ['#5fb0d0', '#9fd4d8', '#f0e6c8', '#f2bd62', '#e08a4c', '#8a9ee6', '#cf9fe0', '#7fd09a'].map(h => FX.lin(h)), r = K.rng(12); let a = .5;
     for (let i = 0; i < NB; i++) { a = clamp(a + .5 * (r() - .5), 0, .999); const c = tints[Math.floor((r() < .6 ? a : r()) * tints.length)], w = .55 + .45 * r(); e.at.iPos.set([(i + .5) / NB, .5 * (r() - .5), .5 * (r() - .5), .0092 + .0062 * r() * r()], 4 * i); e.at.iCol.set([...c.map(v => 255 * Math.sqrt(v * w)), 60 + 150 * r() * r()], 4 * i); } e.sent(); e.renderOrder = 5; set.group.add(e); }
   // ================================================================ lights: the falling sparks and the climbing ones, the open buds' glow, the lights that run to the pool
-  const NG = 3 * NT + 1, glow = FX.glow(set, NG, { light: 1, fall: 9, uniforms: AIR, head: AIRG, move: 'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * r * 0.9;' }), gP = glow.at.iPos, gC = glow.at.iCol; set.group.add(glow);
+  const NG = 3 * NT + 1, glow = FX.glow(set, NG, { light: 1, fall: 9, uniforms: AIR, head: AIRG, move: 'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * min(r, 0.2) * 0.9;' }), gP = glow.at.iPos, gC = glow.at.iCol; set.group.add(glow);
   const orb = FX.beads(set, 2 * NT, { rough: .5, coat: .1, glow: 4, minPx: 1.2, split: false, uniforms: AIR, head: AIRG, last: AIRL }), oP = orb.at.iPos, oC = orb.at.iCol; orb.renderOrder = 6; set.group.add(orb);
   // light that lies on the moss: under each foot while its tree is lit, under the lights that run, and the pool they make. at: place, how wide; col: colour, light
   const NL = 2 * NT + 1, lay = { p: new THREE.InstancedBufferAttribute(new Float32Array(4 * NL), 4), c: new THREE.InstancedBufferAttribute(new Uint8Array(4 * NL), 4, true) };
@@ -217,7 +217,7 @@ vec3 gStr(float s) { float a = s * 6.9 - 0.10, w = smoothstep(0.03, 0.24, s); ve
     const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind]; win(kind);
     // the square: it floats in from high on the left and stays, swaying a very little
     { const q = smooth(come); sq.position.set(SQ[0] - (1 - q) * 1.7, SQ[1] + (1 - q) * 1.0 + .22 * Math.sin(3.1416 * q) * (1 - q) + .012 * Math.sin(t * .8), SQ[2] + (1 - q) * .75); sq.rotation.set(.02 * Math.sin(t * .6) - .05 - (1 - q) * .5, .06 * Math.sin(t * .45) + (1 - q) * 1.1, .012 * Math.sin(t * .7) + (1 - q) * .5); sq.visible = come > .002; uSq.value.set(smooth(clamp(come * 2.5, 0, 1)), smooth(clamp((vote - .73) / .22, 0, 1)), kind % 2, kind >> 1); uSqC.value.fromArray(kindC[kind]); }
-    { const Q = sq.position, k = uSq.value.y; put(gP, 3 * NT, Q.x, Q.y, Q.z - .1, .85); tint(gC, 3 * NT, kindC[kind], .17 * k); }   // (and its light in the mist)
+    { const Q = sq.position, k = uSq.value.y; put(gP, 3 * NT, Q.x, Q.y, Q.z - .25, .72); tint(gC, 3 * NT, kindC[kind], .20 * k); }   // (and its light in the mist)
     uStr.value.set(1.0 * smooth(clamp(beads / .62, 0, 1)) + (beads > 0 ? .0001 : 0), 1 - smooth(clamp((climb - .1) / .35, 0, 1)), 0, 0);
     let pool = 0; const pc = AIR.uPoolC.value; pc.set(0, 0, 0);
     for (let i = 0; i < NT; i++) {

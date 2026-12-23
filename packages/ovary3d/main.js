@@ -1536,7 +1536,7 @@ float b = s * 26.0; vec3 q = vec3(0.0, 1.46, -2.1) + vec3(0.20 + sin(b) * 0.9, 0
  {const e=FX.beads(set,NB,{rough:.25,coat:.6,glow:1.5,minPx:1.5,split:false,uniforms:Object.assign({uStr},AIR),head:'uniform vec4 uStr;\n'+AIRG+STR,move:'float s = P.x * uStr.x + (uStr.x - 1.0) ; s = uStr.x - (1.0 - P.x); if (s <= 0.0 || uStr.y <= 0.0) on = 0.0; { float k = smoothstep(0.006, 0.075, s); vec3 q = vec3(P.y, 1.46 + P.z, -2.075 + 0.16 * smoothstep(0.0, 0.05, s)); P = mix(q, gStr(clamp(s, 0.0, 1.0)), k); } r *= smoothstep(0.0, 0.012, s) * uStr.y; P += vec3(sin(uT * 0.7 + s * 60.0), sin(uT * 0.9 + s * 47.0), 0.0) * 0.006;',last:AIRL});
  const tints=['#5fb0d0','#9fd4d8','#f0e6c8','#f2bd62','#e08a4c','#8a9ee6','#cf9fe0','#7fd09a'].map(h=>FX.lin(h)),r=K.rng(12);let a=.5;
  for(let i=0;i<NB;i++){a=clamp(a+.5*(r()-.5),0,.999);const c=tints[Math.floor((r()<.6?a:r())*tints.length)],w=.55+.45*r();e.at.iPos.set([(i+.5)/NB,.5*(r()-.5),.5*(r()-.5),.0092+.0062*r()*r()],4*i);e.at.iCol.set([...c.map(v=>255*Math.sqrt(v*w)),60+150*r()*r()],4*i);}e.sent();e.renderOrder=5;set.group.add(e);}
- const NG=3*NT+1,glow=FX.glow(set,NG,{light:1,fall:9,uniforms:AIR,head:AIRG,move:'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * r * 0.9;'}),gP=glow.at.iPos,gC=glow.at.iCol;set.group.add(glow);
+ const NG=3*NT+1,glow=FX.glow(set,NG,{light:1,fall:9,uniforms:AIR,head:AIRG,move:'light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * min(r, 0.2) * 0.9;'}),gP=glow.at.iPos,gC=glow.at.iCol;set.group.add(glow);
  const orb=FX.beads(set,2*NT,{rough:.5,coat:.1,glow:4,minPx:1.2,split:false,uniforms:AIR,head:AIRG,last:AIRL}),oP=orb.at.iPos,oC=orb.at.iCol;orb.renderOrder=6;set.group.add(orb);
  const NL=2*NT+1,lay={p:new THREE.InstancedBufferAttribute(new Float32Array(4*NL),4),c:new THREE.InstancedBufferAttribute(new Uint8Array(4*NL),4,true)};
  {const g=new THREE.InstancedBufferGeometry(),P=[],Ix=[],q=7;for(let j=0;j<=q;j++)for(let i=0;i<=q;i++){P.push(2*i/q-1,0,2*j/q-1);if(i<q&&j<q){const a=j*(q+1)+i,d=a+q+1;Ix.push(a,d,a+1,a+1,d,d+1);}}
@@ -1573,7 +1573,7 @@ float al = uA * uSq.x; if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * al, al); 
  set.group.position.set(0,-down(),BACK);
  const come=clamp(S.grove_in,0,1),beads=clamp(S.grove_beads,0,1),climb=clamp(S.grove_climb,0,1),vote=clamp(S.grove_vote,0,1),kind=clamp(Math.round(S.grove_kind),0,3),V=VOTE[kind];win(kind);
  {const q=smooth(come);sq.position.set(SQ[0]-(1-q)*1.7,SQ[1]+(1-q)*1.0+.22*Math.sin(3.1416*q)*(1-q)+.012*Math.sin(t*.8),SQ[2]+(1-q)*.75);sq.rotation.set(.02*Math.sin(t*.6)-.05-(1-q)*.5,.06*Math.sin(t*.45)+(1-q)*1.1,.012*Math.sin(t*.7)+(1-q)*.5);sq.visible=come>.002;uSq.value.set(smooth(clamp(come*2.5,0,1)),smooth(clamp((vote-.73)/.22,0,1)),kind%2,kind>>1);uSqC.value.fromArray(kindC[kind]);}
- {const Q=sq.position,k=uSq.value.y;put(gP,3*NT,Q.x,Q.y,Q.z-.1,.85);tint(gC,3*NT,kindC[kind],.17*k);}
+ {const Q=sq.position,k=uSq.value.y;put(gP,3*NT,Q.x,Q.y,Q.z-.25,.72);tint(gC,3*NT,kindC[kind],.20*k);}
  uStr.value.set(1.0*smooth(clamp(beads/.62,0,1))+(beads>0? .0001:0),1-smooth(clamp((climb-.1)/.35,0,1)),0,0);
  let pool=0;const pc=AIR.uPoolC.value;pc.set(0,0,0);
  for(let i=0;i<NT;i++){
