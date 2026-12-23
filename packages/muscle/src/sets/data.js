@@ -214,7 +214,7 @@ const MUSCLE_DATA = (() => {
   const facts = {
     // the nerve to the arm's muscles, musculocutaneous, healthy adults: about 60 m/s (Trojaborg 1976, J Neurol Neurosurg Psychiatry 39: 890)
     speed: 60,
-    // muscle fibres of one motor unit in the biceps, two ways of estimating it: 209 to 750 (Piasecki et al. 2016, J Physiol 594: 5371)
+    // muscle fibres of one motor unit in the biceps, estimates: 209 to 750 (reviewed in Piasecki et al. 2016, Biogerontology 17: 485, after Buchthal 1959 and Gath and Stålberg 1981)
     unitFrom: 209, unitTo: 750,
     // one signal at a human junction sets free 20 to 30 bubbles' worth, some 10,000 molecules of acetylcholine in each (Slater 2017, Int J Mol Sci 18: 2183)
     bubblesFrom: 20, bubblesTo: 30, molecules: 10000,

@@ -32,7 +32,7 @@
       [503.8, 458],
       [553.3, 503], [595.1, 541]
     ],
-    "ends": { "title": 27.2, "signal": 82.75, "gap": 120.8, "engine": 194.95, "heart": 245.15, "breaks": 302, "layers": 363.05, "walk": 425.7, "test": 462, "strands": 500.65, "both": 549, "next": 586.5 }
+    "ends": { "title": 27.2, "signal": 83, "gap": 120.8, "engine": 196.1, "heart": 245.75, "breaks": 303.45, "layers": 363.05, "walk": 425, "test": 462, "strands": 501.1, "both": 549, "next": 586.75 }
   },
   "ev": [
     { "t": 0, "on": "camera", "what": "cam", "set": "arm", "view": "whole" },
