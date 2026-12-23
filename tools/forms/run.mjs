@@ -23,7 +23,7 @@ import { D2R } from './math.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SELF = fileURLToPath(import.meta.url), MODEL_S = 90;
 // MB a data file may weigh (01, "The data budget"): target, limit, maps of it
-export const BUDGET = { earth: [4.3, 5.7, 3.2], city: [2.4, 3.2, 1.1], park: [1.5, 2.0, 0.7], person: [1.6, 2.1, 0.1], organs: [1.2, 1.6, 0], tissue: [2.4, 3.2, 0.6], cells: [0.7, 0.9, 0.2], cell: [1.4, 1.9, 0.4], nucleus: [1.4, 1.9, 0.1], dna: [1.1, 1.5, 0.1], blanket: [0.55, 0.75, 0.12] };
+export const BUDGET = { earth: [4.3, 5.7, 3.2], city: [2.4, 3.2, 1.1], park: [1.7, 2.6, 1.4], person: [1.6, 2.1, 0.1], organs: [1.2, 1.6, 0], tissue: [2.4, 3.2, 0.6], cells: [0.7, 0.9, 0.2], cell: [1.4, 1.9, 0.4], nucleus: [1.4, 1.9, 0.1], dna: [1.1, 1.5, 0.1], blanket: [0.55, 0.75, 0.12] };
 // view units a model unit at a model's closest moment: close.px wide on the screen (25 px a degree) at `seat` metres, on a
 // scene of 0.36 m a unit
 export const drawnAt = (close, size) => (close ? 2 * close.seat * Math.tan(close.px / 50 * D2R) / 0.36 / size : 0);

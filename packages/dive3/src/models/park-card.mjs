@@ -1,5 +1,5 @@
 // A whole tree as a picture of itself (`park.trees`, 1024 x 512), for all that stand further off than about a hundred metres: six
-// columns (two chestnuts, a lime, a poplar, a grove of five crowns, a shrub), three rows (seen from 6, 30 and 62 degrees up).
+// columns (two chestnuts, a lime, a poplar, a black pine, a shrub), three rows (seen from 6, 30 and 62 degrees up).
 // Each is the tree of park-tree.mjs, with all its leaves, drawn here as a camera far away would see it. Not its colours are kept
 // but its light: how much of a sun on the left reaches each leaf (red), of a sun on the right (green), of the sky (blue), each times the leaf's
 // own tone; so one picture is right wherever the tree stands and whichever way you look. Alpha: nothing outside; inside, a number a
@@ -14,7 +14,7 @@ export const CARD = { w: 1024, h: 512, cell: 170, up: [6, 30, 62] };
 const one = (kind, seed, wide, mid) => ({ list: [[kind, seed, 0, 0, 1, 0]], wide, mid });
 export const COLUMN = {
   a: one('chestnut', 21, 20, 8.7), a2: one('chestnut', 47, 20, 8.7), b: one('lime', 8, 21.5, 9.8), c: one('poplar', 4, 26, 12),
-  grove: { list: [['chestnut', 47, -9, 2, 1, 1], ['lime', 8, 0, 8, 0.95, 2], ['chestnut', 21, 8, 1, 0.94, 3.6], ['lime', 8, -3, -7, 0.82, 4], ['poplar', 4, 4, 6, 0.86, 5], ['chestnut', 21, 5.5, -8, 0.78, 0.4]], wide: 38, mid: 11 },
+  d: one('pine', 6, 21.5, 9.9),
   shrub: one('shrub', 3, 5.2, 1.25),
 };
 export const KEYS = Object.keys(COLUMN), HIGH = 32 * Math.PI / 180, SS = 4;

@@ -14,14 +14,19 @@ float cityLift(inout vec3 p) {
 }
 `;
 const CITY_LAMPS = CITY_LIFT + 'void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { cityLift(p); }';
-const CITY_MOVE = CITY_LIFT + `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+const CITY_MOVE = CITY_LIFT + `uniform highp vec3 uSun, uAmb, uAir; uniform highp vec4 uEs;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x; vec2 m = p.xz * 15000.0;
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
   if (k < 2.5) {   // (houses of a few pixels go towards their mean, or they glitter as they grow; far: the same for the picture's own pixels, a small window)
     float far = smoothstep(5.0, 18.0, w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]));
     vCol.rgb = mix(vCol.rgb, vec3(0.17, 0.13, 0.105), max(0.34 * smoothstep(1.5, 6.0, w), 0.88 * far)); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.7 * far));
   }
-  if (k < 0.5 || k > 3.5 && k < 4.5) {
+  if (k > 5.5) {   // (the canal by the park: the colour of the river, CITY_GMOVE, on its own mesh: aUv runs along it)
+    vec3 e = (uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * (modelMatrix * vec4(p, 1.0))).xyz, V = normalize(e), S = normalize(vec3(uKey.x, 0.0, uKey.z)); float f = 1.0 - max(V.y, 0.0), g = clamp(0.42 - 0.50 * dot(normalize(V.xz + 1e-4), S.xz), 0.0, 1.0); f *= f * f; g *= g * 0.5;
+    vCol.rgb *= vec3(0.030, 0.070, 0.078) * (uAmb * 1.7 + uSun * 0.35) + mix(uAir * vec3(0.46, 0.64, 0.92), uSun * vec3(1.0, 0.88, 0.68) * 0.66, g) * (0.26 + 0.74 * max(g, f));
+    vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3.0, w)); n = vec3(0.0, 1.0, 0.0);
+  } else if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; vBake.y = smoothstep(0.5, 1.4, w); vBake.z = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vCol.a = 4.0 * vBake.z * vKind.y + 0.19 * dark;
     if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;   // (glass: it takes the sky the higher up the more)
@@ -35,7 +40,8 @@ const CITY_MOVE = CITY_LIFT + `void d3Move(inout vec3 p, inout vec3 n, inout vec
 const CITY_BODY = `uniform sampler2D uPic; uniform vec3 uLit, uDusk;
 void d3Body(inout Surf s, vec3 L) {
   s.sun = clamp(vKind.z, 0.0, 1.0);
-  if (vKind.x > 1.5) s.alb *= 2.6 * texture2D(uPic, vUv).rgb;
+  if (vKind.x > 2.5) { vec4 h = texture2D(uNoise, vUv); s.glow = s.alb * (1.0 + vBake.z * (h.g + h.b - 1.0)); s.alb = vec3(0.0); }
+  else if (vKind.x > 1.5) s.alb *= 2.6 * texture2D(uPic, vUv).rgb;
   else {
     vec2 q = vUv; if (vKind.x < 0.5) q = floor(vUv * vec2(0.5, 1.0)) * 0.00390625 + s.wet * 0.7;
     vec4 h = textureLod(uNoise, q, 0.0);
@@ -64,11 +70,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 }`;
 const CITY_GROUND = `varying highp vec3 vAir, vWater; uniform sampler2D uPic; uniform vec3 uLit;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(3.25 - 25.0 * c.a, 0.0, 1.0), shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0);
+  vec4 c = texture2D(uPic, vUv, vBake.z), g = texture2D(uNoise, L.xz * 210.0); float wet = clamp(2.9 - 12.0 * c.a, 0.0, 1.0), shade = clamp(3.0 * c.a - 1.25, 0.0, 1.0);
   c.rgb *= 1.0 + vBake.y * (g.b - 0.5); s.sun = 1.5 * clamp(vKind.z - 22.8 * c.a, 0.0, 1.0); s.ao = 1.0 - 0.25 * shade;
   s.glow = mix(uLit * (max(c.r - 0.24, 0.0) * (1.2 + 2.2 * shade)) + c.rgb * vAir, vWater * (0.72 + 2.0 * min(c.a, 0.08) + vBake.y * (g.g - 0.5)), wet);
   s.alb = c.rgb * (vBake.x * (1.0 - wet));
-  d3Hz.y *= vBake.w;
+  d3Hz.y *= vBake.w * clamp(1.3 - 2.3 * s.wet + 5.0 * s.wet * (1.0 - s.wet) * (g.b - 0.5), 0.0, 1.0);   // (into the park it goes in rags)
 }
 `;
 // the blocks' index, left out of the file: each face is a fan of its own corners, as many as aKind.z says; the last two corners only stretch the box.
@@ -89,7 +95,7 @@ function cityGeo(name) {
 }
 SETS.city = function (K) {
   const set = K.newSet('city'), Lkey = DIVE_LKEY.city, L = ZL(Lkey), U = ZF(Lkey) / 2, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, P = [];
-  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.06, UP = [4.05, 3.7], DOWN = [2.95, 2.5], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.hand;
+  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.0, UP = [4.05, 3.7], DOWN = [2.92, 2.62], AWAY = [3.32, 3.04], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.hand;
   // the ground's height out to 8 km, one picture of 96 x 96, read by every corner
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
   function add(name, geo, mat, o) { const m = new (o.points ? THREE.Points : THREE.Mesh)(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (diveFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
@@ -108,7 +114,7 @@ SETS.city = function (K) {
   // how much of an eye a disc of r metres fills that is seen from where you sit
   // (the shares below are of what is seen: the ground is drawn after the houses that stand on it)
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
-  const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uRim, uFar, uOut }, ground ? EARTH.some('uSun', 'uAmb', 'uAir', 'uEs') : null, { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
+  const solid = (geo, ground, dirt = [.20, .165, .135]) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uRim, uFar, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs'), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
   const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
@@ -119,8 +125,8 @@ SETS.city = function (K) {
     for (const [n, from, to] of [['core', HAND, 3.95], ['ground', HAND, zAt(2300)]]) { const g = cityGeo('city.' + n); yield; add('ground', g, laid(g, 'C2'), { up: n === 'core' ? -5 : .8, from, to, order: 8, share: Z => .08 * disc(2300, Z) }); yield; }
     { const h = cityGeo('city.land'); yield; add('ground', h, laid(h, 'C1'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .24 * disc(8000, Z) }); yield; }
     const t = FORMS.tex('crowns'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
-    for (const [n, d] of [['mid', DOWN], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
-    for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.72, cull: true, share: .05, over: 1.25, melt: true }); yield; }
+    for (const [n, d] of [['mid0', DOWN], ['mid1', AWAY], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
+    for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.9, cull: true, share: .05, over: 1.25, melt: true }); yield; }
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }
     { const g = cityGeo('city.marks'); yield; add('marks', g, solid(g, null, [.055, .085, .04]), { from: UP[0], to: .9, share: Z => .085 * disc(4000, Z), born }); yield; }   // (landmarks, bridges, quays, the ring's bands, hedges and woods)
     const s = cityGeo('city.lamps'), g = new THREE.BufferGeometry(); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); g.userData = s.userData; g.boundingSphere = s.boundingSphere; yield;

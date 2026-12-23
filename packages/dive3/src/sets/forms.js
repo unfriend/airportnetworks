@@ -173,7 +173,7 @@ const FORMS = (() => {
       for (let i = 0; i <= last; i++) {
         const o = M[i], old = i === k + 1 && here < w, on = i === k || old; o.visible = on; if (!on) continue; const U = o.material.uniforms;
         if (U && U.uBorn) U.uBorn.value = i === last ? ease(decades(px, from) / BORN) : 1; if (U && U.uMorph) U.uMorph.value = i === last ? 1 : ease(decades(px, P[i]) / MORPH);
-        D3.melt(o.material, old ? Infinity : here, old ? here : -Infinity, w);
+        D3.melt(o.material, old ? Infinity : here, old ? here : -Infinity, w, G.low && !old ? -.0004 : undefined);   // (low: something lies on it, so its new level may not stand the usual hair nearer)
         const n = trim(o, Z); if (o.visible) { G.draws++; G.tris += n; }
       }
       return k;

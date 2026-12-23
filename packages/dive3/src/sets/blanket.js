@@ -32,13 +32,13 @@ const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 
   uGone: BLANKET_GONE, uGrainK: { value: 46 }, uGrainA: { value: .45 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } });
 // (LET: the wool and the things, from where the leaving or the air has taken the last of them, whichever way you look)
 function* D3_BLANKET(set, K, F) {
-  const G = new THREE.Group(), LET = [-1.2, -.92], FROM = .95, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
+  const G = new THREE.Group(), LET = [-1.2, -.92], FROM = 1.45, at = [0, 0, 0], none = { update() {}, load: () => [], counts: () => ({ draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }) }; G.name = 'd3:blanket'; set.group.add(G);
   if (!FORMS.has('mesh', 'blanket.cloth')) { console.warn('dive3: data/blanket.bin is not loaded (body.js names it in `files`)'); return none; }
   const parts = []; for (const [name, mat, share] of [['blanket.cloth', blanketMat, Z => Math.min(.5, .2 * Math.pow(10, .3 - Z))], ['blanket.things', blanketThings, Z => Math.min(.08, .02 * Math.pow(10, .3 - Z))]]) {
-    const f = FORMS.figure(name, yield* diveMats(name, l => mat(FORMS.geo(name, l), l))), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f);
+    const f = FORMS.figure(name, yield* diveMats(name, l => mat(FORMS.geo(name, l), l))), b = FORMS.geo(name, 0).userData.box, size = Math.max(...b[1]); G.add(f); f.low = name === 'blanket.cloth';   // (she lies on it)
     f.children.forEach(o => set.mats.push(o.material)); parts.push({ name, f, size, mid: b[0].map((v, i) => v + b[1][i] / 2), share, let: LET[name === 'blanket.things' ? 1 : 0], k: -1, stats: FORMS.stats(name) }); yield;
   }
-  // (the things from .95 on: before that all of them together are three pixels)
+  // (the things from 1.45 on, where the basket is ten of a headset's pixels: their shadows lie on the wool from the start, and wool with shadows and nothing that casts them looks wrong)
   const on = (p, Z) => Z > p.let && (p.name !== 'blanket.things' || Z < FROM);
   // how wide one is now, seen from the seat
   const px = (p, Z) => { const s = Math.pow(10, set.L - Z); for (let i = 0; i < 3; i++) at[i] = p.mid[i] * s; return D3.px(at, p.size * s); };

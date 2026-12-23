@@ -17,8 +17,10 @@ export const PART = { bark: 0, core: 1, leaf: 2 };
 // masses: [bearing from the middle (turns), how far out, height, half width, half height]; one side of each crown is shorter
 export const KIND = {
   chestnut: { high: 18, wide: 15.6, trunk: 0.56, fork: 2.7, uv: UV.chest, col: '#56782f', tip: '#8c9c44', under: '#47704c', bark: '#7a6b5b', clump: 1.55, flat: 0.62, masses: r => [...ring(r, 6, 5.8, 4.5, 2.45, 1.7, 0.02), ...ring(r, 6, 5.6, 8.6, 2.45, 1.8, 0.12), ...ring(r, 4, 4.0, 12.9, 2.35, 1.6, 0.3), [0.1, 1.3, 15.9, 2.3, 1.45], [0.6, 1.9, 14.6, 1.9, 1.4]] },
-  lime: { high: 20, wide: 13, trunk: 0.44, fork: 2.2, uv: UV.lime, flat: 0.74, col: '#6a8c36', tip: '#a3ae50', under: '#6b9358', bark: '#6b6055', clump: 1.42, masses: r => [...ring(r, 5, 3.7, 4.3, 2.35, 1.9, 0.05), ...ring(r, 6, 4.5, 7.9, 2.35, 2.1, 0.15), ...ring(r, 5, 3.6, 11.9, 2.3, 2.1, 0.0), ...ring(r, 3, 1.9, 15.6, 2.0, 1.9, 0.2), [0.3, 0.4, 18.2, 1.5, 1.7]] },
+  lime: { high: 20, wide: 13, trunk: 0.46, fork: 3.4, uv: UV.lime, flat: 0.74, col: '#6a8c36', tip: '#8d9e48', under: '#66905a', bark: '#6b6055', clump: 1.42, masses: r => [...ring(r, 5, 3.5, 5.6, 2.35, 1.8, 0.05), ...ring(r, 6, 4.5, 8.8, 2.35, 2.0, 0.15), ...ring(r, 5, 3.6, 12.3, 2.3, 2.0, 0.0), ...ring(r, 3, 1.9, 15.6, 2.0, 1.9, 0.2), [0.3, 0.4, 18.2, 1.5, 1.7]] },
   poplar: { high: 24, wide: 13, trunk: 0.46, fork: 4.6, uv: UV.poplar, flat: 0.8, col: '#74895a', tip: '#a3b184', under: '#a2ad98', bark: '#b3ad9e', clump: 1.3, masses: r => [[0.03, 4.4, 9.0, 2.7, 2.5], [0.06, 4.0, 13.2, 2.4, 2.6], [0.28, 3.9, 14.4, 2.6, 2.9], [0.32, 3.0, 19.0, 2.1, 2.6], [0.36, 3.6, 10.0, 2.2, 2.2], [0.55, 4.7, 7.8, 2.6, 2.2], [0.60, 4.3, 11.8, 2.3, 2.3], [0.80, 2.8, 17.2, 2.6, 2.9], [0.84, 1.8, 21.6, 2.0, 2.3], [0.74, 2.2, 13.0, 2.3, 2.4], [0.80, 3.6, 8.6, 2.0, 1.9]] },
+  // (the black pine: a bare reddish trunk, a few broad dark plates of needles, open between them)
+  pine: { high: 19, wide: 11, trunk: 0.42, fork: 5.4, uv: UV.lime, flat: 0.5, col: '#4c6440', tip: '#7f8f55', under: '#4a6148', bark: '#8a6a55', clump: 1.25, masses: r => [...ring(r, 4, 3.6, 9.4, 1.9, 0.85, 0.05), ...ring(r, 5, 3.4, 12.2, 2.0, 0.95, 0.2), ...ring(r, 4, 2.7, 15.0, 1.9, 0.95, 0.0), [0.15, 0.7, 17.4, 1.9, 1.05], [0.65, 1.2, 16.4, 1.5, 0.8]] },
   shrub: { high: 2.8, wide: 4.4, trunk: 0.07, fork: 0.2, uv: UV.lime, flat: 0.8, col: '#5f8236', tip: '#95ad4c', under: '#5a8250', bark: '#5d5146', clump: 0.66, masses: r => [...ring(r, 5, 1.25, 0.75, 0.85, 0.75, 0.1), [0.2, 0.35, 1.7, 0.95, 0.8], [0.7, 0.9, 1.4, 0.7, 0.7]] },
 };
 function ring(r, n, out, y, w, h, a0) { return Array.from({ length: n }, (_, i) => { const a = a0 + (i + 0.5 * (r() - 0.5)) / n, k = 0.85 + 0.15 * Math.cos((a - 0.8) * TAU) + 0.16 * (r() - 0.5); return [a, out * k, y * (0.92 + 0.17 * r()), w * (0.84 + 0.30 * r()), h * (0.86 + 0.26 * r())]; }); }
@@ -104,7 +106,7 @@ export function tree(T, o) {
 }
 export const LEVELS = {
   hero: { wood: 2, sides: 16, leaves: 30, size: 0.86, inner: 3, hang: 4, gain: 1.45, open: 0.7 },
-  t1: { wood: 1, sides: 6, leaves: 7.5, size: 1.62, inner: 2, gain: 1.3, open: 0.8 },
+  t1: { wood: 1, sides: 6, leaves: 11, size: 1.32, inner: 2, gain: 1.3, open: 0.8 },
   bake: { wood: 1, sides: 9, leaves: 26, size: 1.0, bent: true, inner: 4, hang: 3 },
   bush: { wood: -1, leaves: 60, size: 0.55, inner: 3 },
 };

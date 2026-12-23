@@ -9,7 +9,7 @@ import { mesh } from '../../../../tools/forms/mesh.mjs';
 
 export const W = { axle: 34.27, pin: 30.48, out: 27.89, inn: 24.84, gap: 2.6, sides: 30, cabins: 15, thick: 0.6, foot: 13 };
 const IRON = lin('#37302c'), IRON2 = lin('#46382e'), RED = lin('#ad2c20'), DEEP = lin('#7d1d17'), CREAM = lin('#e6d9ba'), GLASS = lin('#26323d'), ROOF = lin('#8f8a80'), STONE = lin('#cfc4ad');
-class Make {
+export class Make {
   constructor() { this.p = []; this.n = []; this.c = []; this.ao = []; this.r = []; this.t = []; this.k = []; this.i = []; }
   v(p, n, col, o) { this.p.push(...p); this.n.push(...n); this.c.push(...col); this.ao.push(o.ao === undefined ? 1 : o.ao); this.r.push(o.rough || 0.6); this.t.push(o.th || W.thick); this.k.push(o.move || 0, Math.round(255 * (o.wet === undefined ? 0.25 : o.wet)), 0, 0); return this.p.length / 3 - 1; }
   // a member from a to b, r half as thick, of 3 or 4 sides, its ends open (they lie in others)
@@ -48,8 +48,8 @@ function still(M, l) {
   const o = { move: 20 }, H = W.axle;
   for (const z of [-1, 1]) for (const x of [-1, 1]) {
     const a = [x * W.foot, 0, z * 9.4], b = [x * 1.0, H - 0.6, z * 3.6], w = t => mix(1.25, 0.55, t), at = (t, i) => { const c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], q = [[-1, -1], [1, -1], [1, 1], [-1, 1]][i % 4]; return [c[0] + q[0] * w(t), c[1], c[2] + q[1] * w(t)]; };
-    if (l > 1) { M.bar(a, b, [0.62, 0.42], 4, IRON, o); continue; }
-    if (l) { for (const i of [0, 2]) M.bar(at(0, i), at(1, i), [0.26, 0.19], 3, IRON, o); for (let j = 0; j < 6; j++) M.bar(at(j / 6, j % 2 ? 0 : 2), at((j + 1) / 6, j % 2 ? 2 : 0), 0.13, 3, IRON2, o); continue; }
+    if (l > 1) { M.bar(a, b, [1.15, 0.8], 4, IRON, o); continue; }
+    if (l) { for (const i of [0, 1, 2, 3]) M.bar(at(0, i), at(1, i), [0.30, 0.22], 3, IRON, o); for (let j = 1; j < 5; j++) for (let i = 0; i < 4; i++) M.bar(at(j / 5, i), at(j / 5, i + 1), 0.2, 3, IRON2, o); continue; }
     for (let i = 0; i < 4; i++) M.bar(at(0, i), at(1, i), [0.17, 0.12], 4, IRON, o);
     const n = 9; for (let j = 0; j < n; j++) { const t0 = 1 - (1 - j / n) ** 1.0, t1 = (j + 1) / n; for (let i = 0; i < 4; i++) { M.bar(at(t0, i + (j % 2)), at(t1, i + 1 - (j % 2)), 0.065, 3, IRON2, { ...o, ao: 0.8 }); if (j && i % 2 === 0) M.bar(at(t0, i), at(t0, i + 1), 0.06, 3, IRON2, { ...o, ao: 0.8 }); } }
     M.turned([a[0], 0, a[2]], [[2.3, 0], [2.3, 1.0], [1.8, 1.25], [0, 1.25]], 4, mul(STONE, 0.8), { ...o, off: 0.5, wet: 0.05, rough: 0.9 });
@@ -66,18 +66,25 @@ function still(M, l) {
   const r = rng(12), row = [[6, -24, 0.05, 6.2, 'ridge', '#8a4a3c'], [13.4, -23.2, 0.12, 5.0, 'flat', '#5f7378'], [19.4, -21.0, 0.35, 6.0, 'ridge', '#b39a68'], [25.6, -15.6, 0.9, 5.4, 'flat', '#8f4a3a'], [28.4, -8.4, 1.35, 6.4, 'ridge', '#6c7a62'], [-12, -25.6, -0.06, 5.6, 'flat', '#a8854e'], [-29, -5, -1.4, 5.2, 'ridge', '#7f5a4a'], [-29.4, 2.6, -1.62, 4.4, 'flat', '#5f7378'], [29.4, 6.6, 1.7, 4.6, 'flat', '#a08a5c']];
   for (const [x, z, yaw, w, kind, c] of row) M.stall([x, 0, z], yaw, w, 3.2 + 0.7 * r(), 2.4 + 0.5 * r(), kind, soft(c), l, st, DARK);
 }
-// level 0: every member; 1: rims, arms, half the cables; 2: what a wheel is at 60 pixels
+// level 0: every member; 1: rims, arms, half the cables, no lattice; 2: from far up: the rings, a few cables, cabins, pylons
 export function wheel(l) {
-  const M = new Make(), N = W.sides, g = W.gap, planes = l > 1 ? [0] : [-g, g], q = { move: 0 };
-  for (const z of planes) for (let i = 0; i < N; i++) {
-    const k = l > 1 ? 2.1 : 1; if (l < 2 || i % 1 === 0) { M.bar(on(W.out, i, z), on(W.out, i + 1, z), (l ? 0.30 : 0.32) * k, l ? 3 : 4, IRON, { ...q, up: [0, 0, 1] }); if (l < 2) M.bar(on(W.inn, i, z), on(W.inn, i + 1, z), 0.27, l ? 3 : 4, IRON, { ...q, up: [0, 0, 1], ao: 0.85 }); }
-    if (!l) { M.bar(on(W.inn, i, z), on(W.out, i, z), 0.11, 3, IRON, { ...q, ao: 0.8 }); M.bar(on(i % 2 ? W.inn : W.out, i, z), on(i % 2 ? W.out : W.inn, i + 1, z), 0.075, 3, IRON2, { ...q, ao: 0.8 }); } else if (l === 1 && i % 2) M.bar(on(W.inn, i, z), on(W.out, i + 1, z), 0.12, 3, IRON, q);
-    if (l < 2) M.bar(on(W.out, i, z), on(W.pin, i, z), [0.17, 0.13], 3, IRON, q);
+  const M = new Make(), N = W.sides, g = W.gap, q = { move: 0 };
+  if (l > 1) {
+    // (the same rings as the next level's, on three sides, and half its cables: what is thinner than two pixels the set widens and lets show what is behind it, so the change of level is no change of colour)
+    for (const z of [-g, g]) { for (let i = 0; i < N; i++) for (const [r, t] of [[W.out, 0.42], [W.inn, 0.36]]) M.bar(on(r, i, z), on(r, i + 1, z), t, 3, IRON, { ...q, up: [0, 0, 1] }); for (let i = 0; i < 15; i++) M.bar(on(1.2, 2 * i, z * 0.86), on(W.inn, 2 * i, z), 0.075, 3, mul(IRON, 0.8), q); }
+    M.bar([0, W.axle, -5.8], [0, W.axle, 5.8], 0.8, 6, IRON2, q);
+    for (let k = 0; k < W.cabins; k++) { const p = on(W.pin, 2 * k, 0); M.box([p[0], p[1] - 3.6, 0], [2.7, 2.7, 5.4], mul(RED, 0.95), { move: k + 1 }); M.roof([p[0], p[1] - 0.95, 0], 3.0, 5.9, 0.5, ROOF, { move: k + 1 }); }
+    still(M, l); return M.mesh();
   }
-  if (l < 2) for (let i = 0; i < N; i++) { M.bar(on(W.pin, i, -g), on(W.pin, i, g), 0.09, 3, IRON, q); M.bar(on(W.out, i, -g), on(W.out, i, g), 0.12, 3, IRON, { ...q, ao: 0.8 }); if (!l) { M.bar(on(W.inn, i, -g), on(W.inn, i, g), 0.12, 3, IRON, { ...q, ao: 0.75 }); M.bar(on(W.out, i, -g), on(W.out, i + 1, g), 0.05, 3, IRON2, q); M.bar(on(W.out, i, g), on(W.out, i + 1, -g), 0.05, 3, IRON2, q); } }
+  for (const z of [-g, g]) for (let i = 0; i < N; i++) {
+    M.bar(on(W.out, i, z), on(W.out, i + 1, z), l ? 0.36 : 0.32, l ? 3 : 4, IRON, { ...q, up: [0, 0, 1] }); M.bar(on(W.inn, i, z), on(W.inn, i + 1, z), l ? 0.32 : 0.27, l ? 3 : 4, IRON, { ...q, up: [0, 0, 1], ao: 0.85 });
+    if (!l) { M.bar(on(W.inn, i, z), on(W.out, i, z), 0.11, 3, IRON, { ...q, ao: 0.8 }); M.bar(on(i % 2 ? W.inn : W.out, i, z), on(i % 2 ? W.out : W.inn, i + 1, z), 0.075, 3, IRON2, { ...q, ao: 0.8 }); }
+    M.bar(on(l ? W.inn : W.out, i, z), on(W.pin, i, z), [0.17, 0.13], 3, IRON, q);
+  }
+  for (let i = 0; i < N; i++) { M.bar(on(W.pin, i, -g), on(W.pin, i, g), 0.09, 3, IRON, q); M.bar(on(W.out, i, -g), on(W.out, i, g), l ? 0.16 : 0.12, 3, IRON, { ...q, ao: 0.8 }); if (!l) { M.bar(on(W.inn, i, -g), on(W.inn, i, g), 0.12, 3, IRON, { ...q, ao: 0.75 }); M.bar(on(W.out, i, -g), on(W.out, i + 1, g), 0.05, 3, IRON2, q); M.bar(on(W.out, i, g), on(W.out, i + 1, -g), 0.05, 3, IRON2, q); } }
   // the cables: from the hub's flange to the inner rim, each leaning a little past its neighbour, so they cross
-  const many = l > 1 ? 15 : l ? 30 : 60, thin = l > 1 ? 0.09 : l ? 0.05 : 0.03; for (const z of planes) for (let i = 0; i < many; i++) { const a = i / many * N, s = (i % 2 ? 1 : -1) * 2.6; M.bar(on(1.35, a + s, z * 0.86), on(l > 1 ? W.out : W.inn, a, z), thin, 3, mul(IRON, 0.8), q); }
-  M.bar([0, W.axle, -5.4], [0, W.axle, 5.4], 0.34, l ? 4 : 10, IRON2, q); if (l < 2) for (const z of [-1, 1]) M.turned([0, W.axle, z * g * 0.86], [[0, -0.12], [1.5, -0.12], [1.5, 0.12], [0, 0.12]], l ? 8 : 18, IRON, { ...q, flat: true });
-  for (let k = 0; k < W.cabins; k++) { if (l > 1) { const p = on(W.pin, 2 * k, 0); M.box([p[0], p[1] - 3.6, 0], [2.6, 2.7, 5.3], mul(RED, 0.9), { move: k + 1 }); M.box([p[0], p[1] - 0.95, 0], [3.0, 0.35, 5.8], ROOF, { move: k + 1 }); } else cabin(M, k, !l); }
+  const many = l ? 30 : 60, thin = l ? 0.05 : 0.03; for (const z of [-g, g]) for (let i = 0; i < many; i++) { const a = i / many * N, s = (i % 2 ? 1 : -1) * 2.6; M.bar(on(1.35, a + s, z * 0.86), on(W.inn, a, z), thin, 3, mul(IRON, 0.8), q); }
+  M.bar([0, W.axle, -5.4], [0, W.axle, 5.4], 0.34, l ? 4 : 10, IRON2, q); for (const z of [-1, 1]) M.turned([0, W.axle, z * g * 0.86], [[0, -0.12], [1.5, -0.12], [1.5, 0.12], [0, 0.12]], l ? 8 : 18, IRON, { ...q, flat: true });
+  for (let k = 0; k < W.cabins; k++) cabin(M, k, !l);
   still(M, l); return M.mesh();
 }

@@ -8,9 +8,9 @@ const REGION_CITY = { hand: 4.7, slow: .1, edge: 8000, under: 4300, fade: [4900,
 SETS.region = function (K) {
   const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
   // by Z: how much of the river, of the clouds, of the few lamps lit by day, how bright the lamps
-  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [3.65, 1], [3.05, 0]], STILL = [[5.9, 0], [5.3, .10], [4.9, .10], [4.66, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .42], [5.0, .24]];
+  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [4.35, 1], [3.98, 0]], STILL = [[5.9, 0], [5.3, .10], [4.9, .10], [4.66, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .42], [5.0, .24]];
   const GONE = REGION_CITY.hand - REGION_CITY.slow; let land = null, river = null, R = null, puffs = null, lamps = null, ring = null, runs = null; const LV = [];   // (LV: the ground's levels, one list of corners, each its own part of the index: 1.3 MB of it in one frame would be felt)
-  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.05, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 2.2 };
+  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.98, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 2.2 };
   const level = Z => { const i = STEP.findIndex(z => Z > z); return i < 0 ? STEP.length : i; };
   // the level's part of the index: [from, how many]; the two finest are made without their middle and are only drawn once it is the city's
   const part = Z => { const r = R[level(Z)]; return [r.start, Z <= GONE ? r.hole : r.count]; };
