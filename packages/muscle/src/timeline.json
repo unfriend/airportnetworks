@@ -255,7 +255,7 @@
     { "t": 422, "on": "stack_out", "what": "ramp", "dur": 1.8, "from": 0.97, "to": 0 },
     { "t": 423.2, "on": "stack_rope", "what": "ramp", "dur": 2.2, "from": 0, "to": 1 },
     { "t": 423.6, "on": "camera", "what": "cam", "set": "stack", "view": "rope" },
-    { "t": 424.6, "on": "twin", "what": "show", "dur": 0.8 },
+    { "t": 425, "on": "twin", "what": "show", "dur": 0.6 },
     { "t": 424.7, "on": "panel", "what": "line", "line": "strands.title" },
     { "t": 425.4, "on": "stack", "what": "hide", "dur": 0.8 },
     { "t": 425.5, "on": "camera", "what": "cam", "set": "twin", "view": "rope" },
