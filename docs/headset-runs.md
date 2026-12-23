@@ -9,12 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 140**.
+**the next part is 141**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 140 measures the whole *All the way in 3* with everything joined (evening light, new lobules, the cell's round window, the new wall of cells, the free text) on q3x: 90 Hz held in AR and VR, GPU 43 to 81 % (most 86); jumps and explore mode never under 89 frames a second at 90 Hz; a first opening with no graphics programs kept still halts, 8 new pictures in its worst second.
 
 Part 139 measures *All the way in 3* with the land, the town and the park in one evening light on q3x: 90 Hz held in AR and VR, GPU 43 to 82 %; the city now costs about 15 points more GPU (72 and 76 %) for its painted ground and the clouds one falls through, and is no longer one of the cheap chapters.
 
@@ -130,6 +132,37 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 140. All the way in 3, everything joined (networks-v402, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 40 to 42 C, GPU level 2 throughout) on 23 December 2026, 19:57 to 20:22 UTC, by the main conversation; settings and *late* as in part 136. Branch `dive3-four` at `6ec0100fa` (fingerprint `e9897420`, a trial overlay): the evening light of part 139 with the new lobules, the cell's round window, the wall of liver cells made anew, the text panel, ruler and ladder kept free, and the package's half of the mended first opening (its shell half comes with networks-v403 and is not in these numbers); 18.8 MB of data, 117.6 MB of pictures on the card.
+
+**90 Hz holds in all twelve chapters**, each run twice. AR (`20261223-195739-a99r`, `-201154-66ij`): 12 missed refreshes in 142 s and 28 in 205 s; the longest frames 39 and 48 ms. VR picture (`-195741-3csm`, `-201153-pgj0`): 29 missed in 176 s and 19 in 176 s; the longest 100 and 42 ms. The 100 ms frame came at 189.5 s (*The nucleus*) in the first VR run only; the other three runs have nothing over 24 ms within 2 s of it, except the first AR run, 39 ms at 186.8 s. Each run has one to three single frames of 38 to 48 ms, each time at other places, so they do not belong to a scene; what makes them is not known.
+
+| chapter | AR GPU % mean (most) | VR GPU % mean (most) |
+| --- | ---: | ---: |
+| 1 The Earth | 43 (57) | 47 (60) |
+| 2 A river in Europe | 63 (66) | 66 (69) |
+| 3 The city | **72 (84)** | **77 (83)** |
+| 4 A park, one person | 66 (77) | 67 (76) |
+| 5 Through the skin | **78 (78)** | **81 (82)** |
+| 6 The liver | 74 (80) | 75 (78) |
+| 7 Lobules | 54 (62) | 66 (68) |
+| 8 Among the cells | 51 (53) | 71 (76) |
+| 9 Inside one cell | 65 (68) | 71 (77) |
+| 10 The nucleus | 66 (75) | 72 (85) |
+| 11 Chromatin | 67 (76) | **78 (86)** |
+| 12 The double helix | 47 (51) | 59 (64) |
+
+(The first run of each; the second is within 4 points.) Against part 139 the liver costs 5 to 8 points more, and in VR what stands round the wearer costs 6 to 8 points more from the lobules to the helix.
+
+**The jumps and explore mode.** At 72 Hz (`-195735-uzfj`) at most 1 late a jump, never under 72; explore mode never under 71. At 90 Hz (`-201105-hnk2`) at most 2 late a jump, never under 89; explore mode never under 89.
+
+**The first opening**, with the old shell: with none of its programs kept 15.2 s, 17 late frames, but the longest 441 ms and 8 new pictures in the worst second; with them kept (90 Hz) 11.9 s, 3 late, the longest 49 ms, never under 86. The halts are now in one stretch near the end of the load, as meant.
+
+Two jobs of the first round failed or ran on the wrong copy for a moment: another session put up its own trial copy while the 90 Hz job (`-195737-9p3t`) was being taken, and the headset opened the site's version once; the job was asked again.
+
+The headset's pictures agree with the computer's; the text is free in every one of them. Untested: worn, stereo, shimmer, how near the ladder of sizes feels, a first opening with networks-v403.
 
 ## 139. All the way in 3 with the land, town and park in one evening light (networks-v402, q3x, plan row A3)
 
