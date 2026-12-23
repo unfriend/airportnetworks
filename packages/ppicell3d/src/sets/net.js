@@ -40,9 +40,9 @@ void main() {
   gl_PointSize = s + 1.; vec3 q = mix(aM.rgb * aM.rgb, aC.rgb * aC.rgb, e); float w = mix(1., uRoom[int(aC.a * 255. + .5)], e); w *= mix(1. - .93 * uDim, 1., pick);
   float dz = (mv.z - (modelViewMatrix * vec4(uMap[3].xyz, 1.)).z) / (length(uMap[0].xyz) * length(modelViewMatrix[0].xyz)); w *= mix(mix(.30, 1.05, smoothstep(-1., .75, dz)), un ? .8 : mix(1., .42, smoothstep(.02, .42, uCD - dot(p, uCN))), e);
   vC = q * w; vG = mix(.42, .20, e) + .9 * pick + .30 * sin(3.14159 * e); vL = vec3(1., 1., min(1., px / 1.5)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
-}`, `uniform float uA; varying vec3 vC, vK, vY; varying vec3 vL; varying float vG; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
+}`, `uniform float uA; varying vec3 vC, vK, vY; varying vec3 vL; varying float vG; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}${LK.GLSL.FADE}
 void main() {
-  vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * uA * vL.z; if (a < .02) discard;
+  if (gone(uA)) discard; vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * vL.z; if (a < .02) discard;
   vec3 N = vec3(c, sqrt(max(1. - d, 0.))); gl_FragColor = fin(lit(vC, N, vec3(0., 0., 1.), vK, vY, .55 + .45 * N.z, 1., 1., .4, .6) * .62 + vC * vG * (.6 + .4 * N.z), a);
 }`, { uMap, uFly, uGrow, uGrey, uDim, uPick, uCN, uCD }, { cover: true })); beads.frustumCulled = false; beads.renderOrder = 2; beads.name = 'beads'; set.group.add(beads);
 
@@ -58,7 +58,7 @@ void main() {
     for (let s = 1; s <= S; s++) { const B0 = at(s / S); for (const [q, t] of [[A0, (s - 1) / S], [B0, s / S]]) { lp.set(q, 3 * vi); lc[2 * vi] = i / LN; lc[2 * vi + 1] = t; for (const k of Z) lk[4 * vi + k] = Math.sqrt(ca[k] + (cb[k] - ca[k]) * t) * 255; lk[4 * vi + 3] = 255 * (!ga || !gb ? .40 : same ? .55 : .62 + .38 * 4 * t * (1 - t)); vi++; } A0 = B0; }
   }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aI', new THREE.BufferAttribute(lc, 2)); lg.setAttribute('aK', new THREE.BufferAttribute(lk, 4, true));
-  const lm = LK.mat(set, `attribute vec2 aI; attribute vec4 aK; uniform float uL, uDim; varying vec2 vA; varying vec3 vC; ${FLY} void main() { vec4 mv = modelViewMatrix * vec4(inMap(position), 1.); gl_Position = projectionMatrix * mv; float dz = (mv.z - (modelViewMatrix * vec4(uMap[3].xyz, 1.)).z) / (length(uMap[0].xyz) * length(modelViewMatrix[0].xyz)); vA = vec2(clamp((uL * 1.35 - aI.x) / .35, 0., 1.), aI.y); vC = aK.rgb * aK.rgb * aK.a * mix(.10, .74, smoothstep(-.9, .8, dz)) * (1. - .93 * uDim); }`, `uniform float uA; varying vec2 vA; varying vec3 vC; ${LK.GLSL.FIN} void main() { if (vA.y > vA.x || vA.x <= 0.) discard; gl_FragColor = fin(vC, 1.); }`, { uMap, uFly, uCN, uL, uDim });
+  const lm = LK.mat(set, `attribute vec2 aI; attribute vec4 aK; uniform float uL, uDim; varying vec2 vA; varying vec3 vC; ${FLY} void main() { vec4 mv = modelViewMatrix * vec4(inMap(position), 1.); gl_Position = projectionMatrix * mv; float dz = (mv.z - (modelViewMatrix * vec4(uMap[3].xyz, 1.)).z) / (length(uMap[0].xyz) * length(modelViewMatrix[0].xyz)); vA = vec2(clamp((uL * 1.35 - aI.x) / .35, 0., 1.), aI.y); vC = aK.rgb * aK.rgb * aK.a * mix(.10, .74, smoothstep(-.9, .8, dz)) * (1. - .93 * uDim); }`, `uniform float uA; varying vec2 vA; varying vec3 vC; ${LK.GLSL.FIN}${LK.GLSL.FADE} void main() { if (vA.y > vA.x || vA.x <= 0. || gone(uA)) discard; gl_FragColor = fin(vC, 1.); }`, { uMap, uFly, uCN, uL, uDim });
   const lines = new THREE.LineSegments(lg, lm); lines.frustumCulled = false; lines.renderOrder = 1; lines.name = 'lines'; set.group.add(lines);
 
   // ======================================================= the links at home ==
@@ -100,7 +100,7 @@ void main() {
   float unit = length(modelViewMatrix[0].xyz), px = -pa.z / (uHalf * projectionMatrix[1][1]), w = ${own ? '.0021' : '(red ? .0030 : k > .5 ? .0027 : .0022)'} * (.42 + .58 * sqrt(max(4. * t * (1. - t), 0.))) * unit, ww = max(min(w, px * uHalf * .0036), px * .75); float end = red && abs(position.x - .5) < .04 ? 0. : 1.;
   pa.xyz += s * position.y * ww * end + vec3(0., 0., .001 * unit); gl_Position = projectionMatrix * pa; vC = k < .5 ? ${COLS[0]} : k < 1.5 ? ${COLS[1]} : ${COLS[2]}; float f = fract(t * (k < .5 ? 1. : 2.) - uT * (k < .5 ? .16 : .22) + iB.w * 7.); vT = vec4(position.y, w / ww, red ? 1.1 : .62 + 1.9 * smoothstep(.86, .97, f) * (1. - smoothstep(.97, 1., f)), ${own ? '1.' : '1. - .9 * uDim'});
 }`;
-  const LINK_F = `uniform float uA; varying vec3 vC; varying vec4 vT; ${LK.GLSL.FIN} void main() { float r = sqrt(max(1. - vT.x * vT.x, 0.)); vec3 c = vC * vT.z * (.45 + .75 * r) + vec3(.5) * pow(r, 14.) * vC * .4; float a = uA * vT.y * mix(.55, 1., vT.w); if (a < .03) discard; gl_FragColor = fin(c * vT.w, a); }`;
+  const LINK_F = `uniform float uA; varying vec3 vC; varying vec4 vT; ${LK.GLSL.FIN}${LK.GLSL.FADE} void main() { if (gone(uA)) discard; float r = sqrt(max(1. - vT.x * vT.x, 0.)); vec3 c = vC * vT.z * (.45 + .75 * r) + vec3(.5) * pow(r, 14.) * vC * .4; float a = vT.y * mix(.55, 1., vT.w); if (a < .03) discard; gl_FragColor = fin(c * vT.w, a); }`;
   const mkLinks = (L, own) => { const x = LK.mat(set, LINK_V(own), LINK_F, { uMap, uFly, uDim, uShow, uPk, uKind, uCN }, { side: THREE.DoubleSide, cover: true }); const q = new THREE.Mesh(L.geo, x); q.frustumCulled = false; q.renderOrder = 3; set.group.add(q); return q; };
   const ends = A('ends'), ver = A('verdict'), nl = ver.length, all = links(nl), stop = [];
   for (let i = 0; i < nl; i++) { const w = all.set1(i, ends[2 * i], ends[2 * i + 1], ver[i], r()); if (ver[i] === 2) stop.push(...w); } all.geo.instanceCount = nl; const drawn = mkLinks(all, false); drawn.name = 'links';
@@ -122,6 +122,11 @@ void main() {
     }
     own.geo.instanceCount = PK.n; own.send(); tips.geometry.setDrawRange(0, PK.n); for (const k of ['position', 'aTint']) tips.geometry.attributes[k].needsUpdate = true;
   }
+  // one kind of link alone (by hand): the other partners' beads go too
+  function kindOf(k) {
+    if (PK.kind === k && PK.of === PK.p) return; PK.kind = k; PK.of = PK.p; for (let i = 0; i < PK.n; i++) tb[4 * i + 3] = k < 0 || MEET[i][2] === k ? .0085 + .010 * Math.sqrt(D.deg[MEET[i][0]] / 870) : 0;
+    tips.geometry.attributes.position.needsUpdate = true;
+  }
   const locs = p => { const o = []; for (let l = first[p]; l < first[p + 1]; l++) o.push(l); return o; }, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V3([0, 1, 0]), SC = V3([1, 1, 1]), PO = V3([0, 0, 0]);
   const spot = (p, S0) => { if (p < 0) return [0, 0, 0]; const a = H(map, p), v = V3(a).applyMatrix4(uMap.value); if (uFly.value < .5) return [v.x, v.y, v.z]; const l = first[p]; return l < first[p + 1] ? H(home, l) : H(grey, p); };
   // a ray (world) to the bead it meets best: near the ray for its distance, the nearer ones sooner; what lies behind the cell's cut face counts, as it is seen
@@ -136,7 +141,7 @@ void main() {
   return Object.assign(set, {
     params: { net_a: 0, net_grow: 1, net_lines: 1, net_k: 1, net_x: 0, net_y: 0, net_z: 0, net_turn: 0, net_fly: 0, net_grey: 0, net_ok: 0, net_gate: 0, net_red: 0, net_pick: -1, net_pk: 0, net_dim: 0, net_kind: -1 },
     update(S, t) {
-      LK.zoom(set, S.cell_zoom || 0, CELL_AT[Math.round(S.cell_at || 0)] || CELL_AT[0]); const f = S.net_fly; uFly.value = f; uGrow.value = S.net_grow; uL.value = S.net_lines; uGrey.value = S.net_grey; uDim.value = clamp(S.net_dim, 0, 1); const RR = set.uRoom.value, dm = clamp(S.cell_dim || 0, 0, 1) * f; for (let i = 0; i < 14; i++) { const w = S['cell_r' + i] || 0; RR[i] = Math.max(.12, 1 - Math.max(0, dm - .5) * 1.7 * (1 - Math.min(w, 1))); } uKind.value = S.net_kind; pick(Math.round(S.net_pick)); uShow.value.set(S.net_ok, S.net_gate, S.net_red); uPk.value = S.net_pk;
+      LK.zoom(set, S.cell_zoom || 0, CELL_AT[Math.round(S.cell_at || 0)] || CELL_AT[0]); const f = S.net_fly; uFly.value = f; uGrow.value = S.net_grow; uL.value = S.net_lines; uGrey.value = S.net_grey; uDim.value = clamp(S.net_dim, 0, 1); const RR = set.uRoom.value, dm = clamp(S.cell_dim || 0, 0, 1) * f; for (let i = 0; i < 14; i++) { const w = S['cell_r' + i] || 0; RR[i] = Math.max(.12, 1 - Math.max(0, dm - .5) * 1.7 * (1 - Math.min(w, 1))); } uKind.value = S.net_kind; pick(Math.round(S.net_pick)); kindOf(Math.round(S.net_kind)); uShow.value.set(S.net_ok, S.net_gate, S.net_red); uPk.value = S.net_pk;
       uMap.value.compose(PO.set(S.net_x, S.net_y, S.net_z), Q.setFromAxisAngle(UP, (S.net_turn + t * 1.1) * Math.PI / 180), SC.setScalar(Math.max(S.net_k, 1e-4)));
       lines.visible = S.net_lines > .003; drawn.visible = S.net_ok + S.net_gate + S.net_red > .003; sparks.visible = S.net_red > .5; sparks.material.uniforms.uGrow.value = clamp((S.net_red - .5) * 2, 0, 1);
       uPick.value = S.net_pk > .003 ? PK.p : -1; mine.visible = S.net_pk > .003 && PK.n > 0; tips.visible = mine.visible; tips.material.uniforms.uGrow.value = clamp(S.net_pk * 1.6 - .6, 0, 1);

@@ -21,7 +21,7 @@ SETS.cell = function (K) {
   // the front of the cell and its fingers: a hole opens in it and grows until nothing is left of it
   const iris = { uIris: { value: new THREE.Vector4(-.12, .34, .92, -.2) }, uIrisG: { value: 0 } }, lid = LK.show(set, new THREE.Mesh(LK.geo('cell', 'lid')), LK.solid(set, { s: H.frame, iris })), lidV = fingers('lidv', { iris }); lid.name = 'lid'; lidV.name = 'lid fingers';
   const P = A('pores'), np = P.length / 7, PL = H.arrays.poresL ? light('poresL', np) : f32(2 * np, () => 1);
-  const ring = LK.turned([[.86, -.10], [.90, .10], [.78, .30], [.54, .26], [.42, .02]], 16, ['#8a744c', '#c9ac6c', '#f0dca0', '#e8cf8a', '#6d5a3c'], (k, n, j) => (j < 4 && k % 2 ? .90 : 1));
+  const ring = LK.turned([[.86, -.10], [.90, .10], [.78, .30], [.54, .26], [.42, .02], [.05, -.08]], 16, ['#8a744c', '#c9ac6c', '#f0dca0', '#e8cf8a', '#4a3d3c', '#1a1638'], (k, n, j) => (j < 4 && k % 2 ? .90 : 1));   // (its channel dark: it is full of threads)
   LK.show(set, new THREE.Mesh(LK.copyGeo(ring, { iP: f32(3 * np, i => P[7 * (i / 3 | 0) + i % 3]), iD: f32(3 * np, i => P[7 * (i / 3 | 0) + 3 + i % 3]), iS: f32(2 * np, i => P[7 * (i >> 1) + 6]), iL: PL })), LK.copies(set, { room: 10 })).name = 'pores';
   // vesicles, and ribosomes on the sheets and in curls
   const tint = (n, col, room, v = .12) => { const o = new Uint8Array(4 * n), c = LK.rgb(col), r = K.rng(5); for (let i = 0; i < n; i++) { const k = 1 + v * (r() * 2 - 1); for (let j = 0; j < 3; j++) o[4 * i + j] = Math.min(255, Math.sqrt(c[j] * k) * 255); o[4 * i + 3] = room; } return o; };

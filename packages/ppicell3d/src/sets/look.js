@@ -111,7 +111,7 @@ void main() {
 }`;
   const BALL_F = `uniform float uA, uGlow; varying vec3 vC, vK, vY; varying vec3 vL; ${FIN}${LIGHT}
 void main() {
-  vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * uA * vL.z; if (a < .02) discard;
+  if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * vL.z; if (a < .02) discard;
   vec3 N = vec3(c, sqrt(max(1. - d, 0.))); vec3 q = lit(vC, N, vec3(0., 0., 1.), vK, vY, vL.x * (.55 + .45 * N.z), vL.x, vL.y, .3, .5); gl_FragColor = fin(q + vC * uGlow, a);
 }`;
   // copies of one small shape, each with its place, its way out and its size: vec3 iP, vec3 iD, vec2 iS (along, across), iL its light
@@ -246,7 +246,7 @@ void main() {
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
   function frame(t, o) { fades(!o.linear); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
-  return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; } };
+  return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, FADE: ' bool gone(float a) { return a < .995 && 1. - grid(gl_FragCoord.xy) >= a * 1.05; } ' }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; } };
 })();
 
 // Where the cell stands: on a page and in VR in a dark tissue, its neighbours and a few fibres far off and out of focus; in AR

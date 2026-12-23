@@ -74,7 +74,7 @@ def crest(m, c):                                                 # a little ligh
     k = smoothstep(.52, .10, nuc(m.pos) + .05 * nA(m.pos, 3)); return np.clip(lerp(c, c * np.array([.62, .60, .92], F), k[:, None] * .8) * (.86 + 4.5 * relief(m.pos))[:, None], 0, 1)
 def make_pm():
     f = lambda P: smax(np.maximum(skin(P), -(pm(P) + PMT)), cutd(P), F(.007))
-    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 40000, e=.004)
+    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 33000, e=.004)
     s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); out = smoothstep(-.3, .3, mem)
     c = mixcol('#5b4a72', '#a8647a', out); return paint(m, 9, .55, grainy(m, crest(m, c), .26, 7), mem)
 
@@ -88,7 +88,7 @@ def make_villi():
     r = rng(8); u = sphere_points(30000, 3, .8); lo = np.full(len(u), .5); hi = np.full(len(u), 1.5)
     for _ in range(26): mid = (lo + hi) / 2; s = skin((u * mid[:, None]).astype(F)); hi = np.where(s > 0, mid, hi); lo = np.where(s > 0, lo, mid)
     P = (u * lo[:, None]).astype(F); n = grad(skin, P, .006); dens = nD.fbm(u, 2.2, 2); keep = (np.abs(cutd(P) + .001) > .012) & (r.random(len(P)) < .06 + smoothstep(-.35, .5, dens) * np.where(cutd(P) < 0, .30, .34) + 6 * np.clip(relief(P), 0, .05)); P, n, d = P[keep], n[keep], dens[keep]
-    way = norm(n + r.normal(size=n.shape) * .28); ln = (.024 + .036 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .012, 1.4, 1); ln = np.minimum(ln, .078); say(f'   {len(P)} fingers')
+    way = norm(n + r.normal(size=n.shape) * .28); ln = (.024 + .036 * r.random(len(P)) + .03 * np.clip(d, 0, 1)) * np.where(r.random(len(P)) < .012, 1.4, 1); ln = np.minimum(ln, .078); c0, c1 = cutd(P), cutd((P + way * ln[:, None]).astype(F)); ok = (c0 * c1 > 0) & (np.abs(c1) > .007); P, n, way, ln = P[ok], n[ok], way[ok], ln[ok]; say(f'   {len(P)} fingers')
     return np.concatenate([P - n * .004, way, ln[:, None], (.0034 + .0016 * r.random(len(P)))[:, None]], 1).astype(F)[r.permutation(len(P))]   # (in any order: some can be left out)
 
 # ------------------------------------------- the nucleus's envelope and the ER --
@@ -162,13 +162,14 @@ def make_er():
         dn, sh, side, tb = parts(X); rest = smax(smin(sh, tb, F(.012)), -dn - NET, F(.003)); return smax(rest, cutd(X), F(.0032)) if cut else rest
     m = solid(lambda X: f0(X, True), [-1.15, -.95, -1.1], [1.15, .85, .75], .0048, 96000, e=.0026, least=2600)
     dn, sh, side, tb = parts(m.pos); L = f0(m.pos); tub = smoothstep(.0, .006, sh - tb); mem = np.clip(1 + L / ERT, 0, 1) * np.where((side == 0) | (tub > .02), 1, side)
-    return paint(m, 3, .5, grainy(m, mixcol('#3c8580', '#5fb3a4', tub), .20, 9), mem)
+    c = mixcol('#3c8580', '#5fb3a4', tub); w = smoothstep(.026, .003, dn)[:, None]; c = c * (1 - w) + lin('#8f88d2')[None] * w     # (one membrane with the envelope: it runs over into it)
+    return paint(m, 3, .5, grainy(m, c, .20, 9), mem)
 
 def make_poreplugs():
     """Where each nuclear pore's ring of eight stands: its middle, the way out, its size (those behind the section)."""
     lo = np.full(len(PORES), .2); hi = np.full(len(PORES), .6)
     for _ in range(26): mid = (lo + hi) / 2; s = nuc((NC + PORES * mid[:, None]).astype(F)); hi = np.where(s > -NET, mid, hi); lo = np.where(s > -NET, lo, mid)
-    P = (NC + PORES * lo[:, None]).astype(F); n = grad(nuc, P, .004); keep = cut2(P) < -.016; return np.concatenate([P[keep], n[keep], np.full((keep.sum(), 1), .0165)], 1).astype(F)
+    P = (NC + PORES * lo[:, None]).astype(F); n = grad(nuc, P, .004); keep = cut2(P) < -.016; P = P + n * NET * .8; return np.concatenate([P[keep], n[keep], np.full((keep.sum(), 1), .0190)], 1).astype(F)   # (its foot in the outer face)
 
 # ------------------------------------------------------- inside the nucleus --
 NUC1, NUC2 = NC + C2 * .050 + np.array([.05, -.09, .03], F), NC + C2 * .060 + np.array([-.17, .16, .0], F)
@@ -232,10 +233,10 @@ def make_chrom():
     for i, o in shared(slab, range(N)): A[i] = o
     r = rng(66); W = np.argwhere(A > 0); W = W[r.permutation(len(W))[:160000]]; X, cid = _walk(A, np.zeros_like(A), lo, v, lo + (W + .5) * v, .0046, R, .40, 5, 420, 60000); say(f'   {len(X)} steps in {cid.max() + 1} chains'); r = rng(6)
     pal = np.stack([lin(h) for h in ('#7466c8', '#9468c0', '#5f74cc', '#b06fb8', '#5488c4', '#8460b0', '#bd7fae', '#6a62b8')]); hue = np.arange(len(TERR)); r.shuffle(hue); ms = []
-    for k in range(cid.max() + 1):                                    # (without the side towards the middle of the nucleus, never seen)
+    for k in range(cid.max() + 1):                                    # (without the side towards the middle of the nucleus, never seen but at the section's edge)
         C = X[cid == k].astype(np.float64)
         for _ in range(3): C[1:-1] = C[1:-1] * .5 + (C[:-2] + C[2:]) * .25
-        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); fn = norm(m.nrm[m.idx].mean(1)); m.idx = m.idx[(fn * norm(grad(body, m.pos[m.idx].mean(1), .004))).sum(1) > -.5]; c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None] * dense(m.pos), 0, 1)))
+        _, t = terr(C[:1].astype(F)); C = C[::3] if len(C) > 24 else C[::2]; n = len(C); w = np.full(n, R); w[[0, -1]] *= .55; m = tube(C, w, 5); m.normals(); z = body(m.pos); fn = norm(m.nrm[m.idx].mean(1)); mc = m.pos[m.idx].mean(1); m.idx = m.idx[((fn * norm(grad(body, mc, .004))).sum(1) > -.5) | ((nuc(mc) > -.060) & (z[m.idx[:, 0]] > -.034))]; c = pal[hue[t[0]] % 8] * (1 + .10 * np.sin(np.repeat(np.arange(n), 5) * 1.7)[..., None] * 0 + 0); ms.append(paint(m, 1, .5, np.clip(np.broadcast_to(pal[hue[t[0]] % 8], (len(m.pos), 3)) * (1.02 + .10 * r.normal() - .62 * smoothstep(-.006, -.040, z))[:, None] * dense(m.pos), 0, 1)))
     core = solid(lambda P: body(P) + .046, NC - .46, NC + .46, .012, 2600); ms.append(paint(core, 1, .2, '#1f1a44')); m = join(ms); say(f'   {m.tris} triangles'); return m
 def make_nucleolus():
     ms = []
@@ -307,7 +308,7 @@ def cut_mito(C, R, seed):
         cr = np.maximum(cr, inn); c = cutd(P); floor = np.maximum(inn, c + .021 + .003 * n(P, 40)); inner = smin(smin(si, cr, F(.0022)), floor, F(.003)); body = np.minimum(so, inner)
         if full: return o, inn, cr, floor, inner, so
         return smax(body, c, F(.0011))
-    m = solid(f, C.min(0) - R - .012, np.minimum(C.max(0) + R + .012, 9), .0017, int(960 + 830 * min(4, max(1, (np.sum(cutd(C) > -R) / len(C)) * S / .1))), e=.0011, least=150)
+    m = solid(f, C.min(0) - R - .012, np.minimum(C.max(0) + R + .012, 9), .0017, int(840 + 730 * min(4, max(1, (np.sum(cutd(C) > -R) / len(C)) * S / .1))), e=.0011, least=150)
     o, inn, cr, floor, inner, so = f(m.pos, True); fl = smoothstep(.0012, -.0004, floor) * (cutd(m.pos) < -.008); outm = so < inner; mem = np.where(outm, np.clip((o + .0028) / .0028, -1, 1), np.clip(inn / .0021, -1, 1)); c = np.where(outm[:, None], lin('#cf6a45')[None], lin('#f0a878')[None]); c = lerp(c, lin('#4c1c1c')[None], fl[:, None])
     return paint(m, 5, .5, grainy(m, c, .12, 20), mem)
 
@@ -352,7 +353,7 @@ def make_small():
         def f(P):
             b = base(P); sh = np.abs(b + th / 2) - th / 2; ins = np.min([np.linalg.norm(P - q, axis=1) - w for q, w in zip(B, br)], 0) if kind != 8 else np.linalg.norm(P - c, axis=1) - R * .45
             fl = np.maximum(b + th * .5, cutd(P) + R * .62); return np.minimum(smax(sh, cutd(P), F(.0018)), np.minimum(smax(np.maximum(ins, b + th * .8), cutd(P) - .002, F(.002)), fl))
-        m = solid(f, c - R * 1.25, c + R * 1.25, max(.0021, R / 17), 1100, e=.0016); b = base(m.pos); mem = np.clip((b + th / 2) / (th / 2), -1, 1); a, d = {6: ('#9a5794', '#d9956f'), 7: ('#4f86b8', '#a9d3e6'), 8: ('#a3ad52', '#d8dc92')}[int(kind)]
+        m = solid(f, c - R * 1.25, c + R * 1.25, max(.0021, R / 17), 900, e=.0016); b = base(m.pos); mem = np.clip((b + th / 2) / (th / 2), -1, 1); a, d = {6: ('#9a5794', '#d9956f'), 7: ('#4f86b8', '#a9d3e6'), 8: ('#a3ad52', '#d8dc92')}[int(kind)]
         return paint(m, kind, .55, mixcol(d, a, smoothstep(-th * 1.6, -th, b)), mem)
     M = dict(shared(one, range(len(S)), 2, 1)); return join([M[k] for k in range(len(S))])
 
@@ -391,10 +392,13 @@ def make_grains():
     ves = np.concatenate([ves, r.uniform(.0062, .0098, (len(ves), 1))], 1)
     er = join([cached('er', make_er), cached('env', make_env)]); a, b, c = (er.pos[er.idx[:, i]] for i in range(3)); ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2; ctr = (a + b + c) / 3; dn = nuc(ctr); env = er.at['room'][er.idx[:, 0]] == 10; ok = np.where(env, (np.abs(dn) < .004) & (pore_rho(ctr) > .021) & (cut2(ctr) < -.004), (dn < .28) & (cutd(ctr) < -.004) & (sheets(ctr, dn)[0] < .003)); pr = ar * ok; t = r.choice(len(ar), 9500, p=pr / pr.sum())
     q = r.random((9500, 2)); q = np.where(q.sum(1, keepdims=True) > 1, 1 - q, q); x = a[t] + (b[t] - a[t]) * q[:, :1] + (c[t] - a[t]) * q[:, 1:]; nn = norm(er.nrm[er.idx[t]].mean(1)); rib = x + nn * .0016
-    free = []; Y = ((r.random((60000, 3)) * 2 - 1) * [1.1, .85, 1.0]).astype(F); Y = Y[clear(Y, .02) & (cutd(Y) < -.004) & (cutd(Y) > -.42) & (T(Y) > .02) & (sheets(Y, nuc(Y))[0] > .02)][:2400]
+    free = []; Y = ((r.random((60000, 3)) * 2 - 1) * [1.1, .85, 1.0]).astype(F); Y = Y[clear(Y, .02) & (cutd(Y) < -.004) & (cutd(Y) > -.42) & (T(Y) > .02) & (sheets(Y, nuc(Y))[0] > .02)][:3000]
     for y in Y:
         e, g = [v[0] for v in onb(norm(r.normal(size=3))[None].astype(F))]; m = r.integers(4, 11); th = np.arange(m) * .85 + r.random() * 6; rr = .006 + .0011 * np.arange(m); free.append(y + e * (rr * np.cos(th))[:, None] + g * (rr * np.sin(th))[:, None])
-    free = np.concatenate(free); rib = np.concatenate([rib, free]); rib = rib[cutd(rib) < .002]; say(f'   {len(rib)} ribosomes'); rib = np.concatenate([rib, r.uniform(.0021, .0026, (len(rib), 1))], 1); return ves.astype(F), rib.astype(F)
+    free = np.concatenate(free); rib = np.concatenate([rib, free]).astype(F); vd, vi = cKDTree(ves[:, :3]).query(rib); rib = rib[(cutd(rib) < .002) & (T(rib) > .0075) & (vd > ves[vi, 3] + .003)]; body = join([cached(k, f) for k, f in (('mito', make_mito), ('small_', make_small), ('golgi', make_golgi))])
+    d, i = cKDTree(body.pos).query(rib); rib = rib[(((rib - body.pos[i]) * body.nrm[i]).sum(1) > np.where(d < .06, .0125, -9)) & ~((d < .06) & ((rib - body.pos[i]) @ CN > .35 * d))]
+    e, g = [v[0] for v in onb(CN[None].astype(F))]; flat = lambda p: np.stack([p @ e, p @ g], 1); near = cKDTree(flat(body.pos)).query_ball_point(flat(rib), .009); hb = body.pos @ CN; hr = rib @ CN; hung = np.array([len(q) > 0 and bool(((hr[k] > hb[q]) & (hr[k] < hb[q] + .30)).any()) for k, q in enumerate(near)]); rib = rib[~hung | (sheets(rib, nuc(rib))[0] < .006)]   # (none that hangs before an organelle: it looks like dirt on it)
+    say(f'   {len(rib)} ribosomes'); rib = np.concatenate([rib, r.uniform(.0021, .0026, (len(rib), 1))], 1); return ves.astype(F), rib.astype(F)
 
 # --------------------------------------------------------------------- all --
 if __name__ == '__main__':
@@ -408,11 +412,14 @@ if __name__ == '__main__':
         def pts(a, off):
             q = Mesh(a[:, :3], np.zeros((0, 3), int), np.broadcast_to(CN, (len(a), 3))); q.pos = a[:, :3] + CN * off; bake(q, Scene(list(P.values())), KEY, rays=48, reach=.3, key_rays=8); return np.stack([q.at['ao'], q.at['key']], 1)
         side = lambda a, off: (lambda q: (bake(q, sc, KEY, rays=48, reach=.3, key_rays=8), np.stack([q.at['ao'], q.at['key']], 1))[1])(Mesh(a[:, :3] + a[:, 3:6] * off, np.zeros((0, 3), int), a[:, 3:6]))
-        L['villi_l'] = side(villi, .02); L['pores_l'] = side(plugs, .008); L['ves_l'] = pts(ves, .011); L['rib_l'] = pts(rib, .004); return L
+        e = L['env']; q, dn = pore_rho(e.pos), nuc(e.pos); rim = (q < .0235) & (q > .0148) & (np.minimum(np.abs(dn), np.abs(dn + 2 * NET)) < .0045); far = np.where((q > .0245) & (q < .06))[0]; _, j = cKDTree(np.concatenate([e.pos[far], dn[far, None] * 9], 1)).query(np.concatenate([e.pos[rim], dn[rim, None] * 9], 1), k=4)   # (a hole's own shade stays in the hole)
+        for a in ('ao', 'sky', 'key', 'thin'):
+            if a in e.at: v = e.at[a].copy(); v[rim] = e.at[a][far[j]].mean(1); e.at[a] = v
+        w = side(villi, .02); _, j = cKDTree(villi[:, :3]).query(villi[:, :3], k=9); w = np.maximum(w, .62 * np.median(w[j], 1)); L['villi_l'] = w; L['pores_l'] = side(plugs, .008); L['ves_l'] = pts(ves, .011); L['rib_l'] = pts(rib, .004); return L
     if arg('--only'): AGAIN.append('lit')
     L = cached('lit', lit); allT = Scene([P[k] for k in P if k != 'lid'])
     ks = [k for k in sorted(P, key=lambda k: -P[k].tris) if k != 'lid']
-    for i, m in shared(lambda i: seen(L[ks[i]], allT), range(len(ks)), 2, 1): say(f'   {ks[i]}: {L[ks[i]].tris} -> {m.tris} that can be seen'); L[ks[i]] = m
+    for i, m in shared(lambda i: seen(L[ks[i]], allT, 144 if ks[i] == 'chrom' else 96), range(len(ks)), 2, 1): say(f'   {ks[i]}: {L[ks[i]].tris} -> {m.tris} that can be seen'); L[ks[i]] = m
     names = {'small_': 'small'}
     q8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8); q16 = lambda a: np.round(a / 1.3 * 32767).astype(np.int16)
     bk = cutd(villi[:, :3]) < 0; more = {'ves': ves, 'vesL': q8(L['ves_l']), 'rib': q16(rib[:, :3]), 'ribL': q8(L['rib_l']), 'villi': villi[bk], 'villiL': q8(L['villi_l'][bk]), 'lidv': villi[~bk], 'lidvL': q8(L['villi_l'][~bk]), 'pores': plugs, 'poresL': q8(L['pores_l']), 'mt': np.concatenate([spline(C, 24) for C in lines]).astype(F)}

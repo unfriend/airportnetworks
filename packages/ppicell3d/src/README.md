@@ -52,7 +52,7 @@ second close-up to the cell again, 12 to 13 ms. In explore mode 8.3 to 12.0 ms. 
 - **Everything is sent to the chip while it loads** (`sendOn`, `engine/e7_app.js`): each mesh drawn once, unseen. The first show of
   the cell stopped the picture for 250 ms before.
 - **The grain** of a surface is a small texture (`GR`, `sets/look.js`), not sums in the shader.
-- **Triangles**: the cell has about 510,000, those no one can ever see taken out as it is made (`cell.py`: `that can be seen`). A finger of
+- **Triangles**: the cell has about 495,000, those no one can ever see taken out as it is made (`cell.py`: `that can be seen`). A finger of
   the outer wall has two shapes, a round one where it is near (`cell_fine`); a headset leaves out a quarter of the ribosomes.
   Behind the pore stand far versions of the big molecules (`*_f`, `mols.py`).
 
