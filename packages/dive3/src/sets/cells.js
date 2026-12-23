@@ -14,14 +14,13 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k; p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
   if (uCap.y > 0.0) { float s = lobRim(length(p.xz) * uScale); p.y = mix(p.y, 0.6, s); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), s) + vec3(p.x, 0.0, p.z) * (uScale * uCap.w * s)); vCol.rgb = mix(vCol.rgb, uCapsule * vec3(0.40, 0.34, 0.42), s); vKind.yw *= 1.0 - s; vBake.xy = mix(vBake.xy, vec2(1.0), s); }   // (the wide beds close towards the edge of the cut)
 }`;
-// uFine: how near you are (sets/cell.js: from Z -4.3 on): the same picture again, seven times as fine, and a broad dull gloss in place of the wet one.
+// uFine: how near you are (CELL_WIN.fine, sets/cell.js): the same picture again, seven times as fine, and a broad dull gloss in place of the wet one.
 // vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `
-uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone; uniform float uFine;
+uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone; uniform vec4 uFine;
 void d3Body(inout Surf s, vec3 L) {
-  vec3 t = texture(uLids, vUv * uTile).rgb; float w = vKind.w;
-  float f = uFine * (texture(uLids, vUv * uTile * 7.0).g - 0.5);
-  s.alb *= uTone * (t * (2.0 * w) + (1.0 - w)) * (1.0 + 0.8 * f); s.rough = mix(s.rough, 0.72 - 0.5 * f, uFine); s.wet *= 1.0 - 0.62 * uFine;
+  highp vec2 c = vUv * uTile; vec3 t = texture(uLids, c).rgb; float w = vKind.w;
+  s.alb *= uTone * (t * (2.0 * w) + (1.0 - w)) * (uFine.x * texture(uLids, c * 7.0).g + uFine.y); s.rough = mix(s.rough, 0.72, uFine.z); s.wet *= uFine.w;
   s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
 }`;
 // a copy in the blood. A red cell's place is its way (iPos.x: a row of uWays, 64 points of a channel), how far along it stood at
@@ -57,8 +56,8 @@ function* D3_CELLS(set, K, F, N) {
   const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
   // (once you are inside the cell the neighbours go all together, before the red cells do: into the air's colour, and in AR into your room, from
   // outside in to our cell's wall, by an edge of their own: uEdge, as D3.apply writes it)
-  const share = { value: 0 }, edge = { value: new THREE.Vector4(1, 0, 0, 400) }, leave = Z => { u.uFine.value = sm(-4.25, -4.65, Z); share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); };
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uFine: { value: 0 } };
+  const share = { value: 0 }, edge = { value: new THREE.Vector4(1, 0, 0, 400) }, leave = Z => { CELL_WIN.fine(Z, u.uFine.value); share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
   const low = Object.assign({}, u, { uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
@@ -102,7 +101,7 @@ function* D3_CELLS(set, K, F, N) {
   const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
   const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; 
-  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uCap: N.uCap, uTile: { value: new THREE.Vector2(130, 260) }, uFine: { value: 0 }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
+  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uCap: N.uCap, uTile: { value: new THREE.Vector2(130, 260) }, uFine: { value: new THREE.Vector4(0, 1, 0, 1) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {

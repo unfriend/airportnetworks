@@ -2933,11 +2933,10 @@ float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 
 if (uCap.y > 0.0) { float s = lobRim(length(p.xz) * uScale); p.y = mix(p.y, 0.6, s); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), s) + vec3(p.x, 0.0, p.z) * (uScale * uCap.w * s)); vCol.rgb = mix(vCol.rgb, uCapsule * vec3(0.40, 0.34, 0.42), s); vKind.yw *= 1.0 - s; vBake.xy = mix(vBake.xy, vec2(1.0), s); }
 }`;
 const CELL_BODY=`
-uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone; uniform float uFine;
+uniform sampler2D uLids; uniform highp vec2 uRed; uniform highp vec2 uTile; uniform vec3 uGlow, uTone; uniform vec4 uFine;
 void d3Body(inout Surf s, vec3 L) {
-vec3 t = texture(uLids, vUv * uTile).rgb; float w = vKind.w;
-float f = uFine * (texture(uLids, vUv * uTile * 7.0).g - 0.5);
-s.alb *= uTone * (t * (2.0 * w) + (1.0 - w)) * (1.0 + 0.8 * f); s.rough = mix(s.rough, 0.72 - 0.5 * f, uFine); s.wet *= 1.0 - 0.62 * uFine;
+highp vec2 c = vUv * uTile; vec3 t = texture(uLids, c).rgb; float w = vKind.w;
+s.alb *= uTone * (t * (2.0 * w) + (1.0 - w)) * (uFine.x * texture(uLids, c * 7.0).g + uFine.y); s.rough = mix(s.rough, 0.72, uFine.z); s.wet *= uFine.w;
 s.glow = uGlow * (vKind.x * (1.0 + uRed.x * sin(vUv.x * 840.0 - uRed.y)));
 }`;
 const CELL_WAYS=64,CELL_LEAN=`
@@ -2964,8 +2963,8 @@ const KUP=[[24,-21.4,.1,.5],[-52,21,3.1,.4]];
 function*D3_CELLS(set,K,F,N){
  const U=1e-6,FROM=-2.95,OUT=-5.2,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
  const hold={value:null},V=(x,y,z)=>({value:new THREE.Vector3(x,y,z)});
- const share={value:0},edge={value:new THREE.Vector4(1,0,0,400)},leave=Z=>{u.uFine.value=sm(-4.25,-4.65,Z);share.value=DIVE.ar?0:sm(-4.98,-5.19,Z);edge.value.copy(D3.u.uEdge.value);};
- const u={uUnder:{value:new THREE.Vector4(1e5,1e5,1,1)},uScale:{value:1},uField:N.uField,uGone:N.uGone,uShare:share,uEdge:edge,uFront:{value:1e6},uSink:{value:0},uRing:{value:new THREE.Vector2(1e6,1)},uLids:hold,uTile:{value:new THREE.Vector2(1,1)},uCap:{value:new THREE.Vector4(1,0,0,0)},uCapsule:N.uCapsule,uRed:N.uRed,uGlow:V(0,0,0),uTone:V(1,1,1),uFine:{value:0}};
+ const share={value:0},edge={value:new THREE.Vector4(1,0,0,400)},leave=Z=>{CELL_WIN.fine(Z,u.uFine.value);share.value=DIVE.ar?0:sm(-4.98,-5.19,Z);edge.value.copy(D3.u.uEdge.value);};
+ const u={uUnder:{value:new THREE.Vector4(1e5,1e5,1,1)},uScale:{value:1},uField:N.uField,uGone:N.uGone,uShare:share,uEdge:edge,uFront:{value:1e6},uSink:{value:0},uRing:{value:new THREE.Vector2(1e6,1)},uLids:hold,uTile:{value:new THREE.Vector2(1,1)},uCap:{value:new THREE.Vector4(1,0,0,0)},uCapsule:N.uCapsule,uRed:N.uRed,uGlow:V(0,0,0),uTone:V(1,1,1),uFine:{value:new THREE.Vector4(0,1,0,1)}};
  const low=Object.assign({},u,{uUnder:{value:new THREE.Vector4(PL.cell.at[0]/U,PL.cell.at[2]/U,U/PL.cell.box[0],U/PL.cell.box[2])},uGlow:V(0,0,0),uTone:V(1,1,1)}),thin=Object.assign({},u,{uSink:{value:0}}),blood={uScale:u.uScale,uField:N.uField,uGone:N.uGone,uShare:share,uEdge:edge,uWays:{value:null},uFlow:{value:0},uWide:{value:0},uReach:{value:0},uKup:{value:new THREE.Vector4(...KUP[0].slice(0,2),...KUP[1].slice(0,2))}};
  const front=Z=>1150*(FROM-Z);
  const BLOOD=new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
@@ -3005,7 +3004,7 @@ function*D3_CELLS(set,K,F,N){
  const solo=(name,uniforms,body=CELL_BODY,soft=false,move=CELL_MOVE)=>{const g=FORMS.geo(name,0),m=D3.mat('wet',{geo:g,cut:'ride',grain:false,move,body,uniforms,soft}),o=new THREE.Mesh(g,m);o.name=name;o.frustumCulled=false;set.mats.push(m);set.group.add(o);set.prime.push(g);return o;};
  {const t=FORMS.tex('cells.lids');if('colorSpace'in t)t.colorSpace=THREE.NoColorSpace;else t.encoding=THREE.LinearEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;hold.value=t;}
  const block=solo('cells.block',u);yield;const bed=solo('cells.floor',low);yield;const sheet=solo('cells.lining',thin);yield;
- N.floor=solo('lob.floor',Object.assign({},u,{uScale:N.uScale,uFront:{value:1e6},uSink:N.uSink,uRing:N.uRing,uCap:N.uCap,uTile:{value:new THREE.Vector2(130,260)},uFine:{value:0},uGlow:V(0,0,0),uTone:V(1,1,1)}));
+ N.floor=solo('lob.floor',Object.assign({},u,{uScale:N.uScale,uFront:{value:1e6},uSink:N.uSink,uRing:N.uRing,uCap:N.uCap,uTile:{value:new THREE.Vector2(130,260)},uFine:{value:new THREE.Vector4(0,1,0,1)},uGlow:V(0,0,0),uTone:V(1,1,1)}));
  yield;const reds=[];for(const l of yield*lay())reds.push(yield*crowd('cells.red',...l));const kup=yield*crowd('cells.kupffer',KUP.map(([x,z,way,tone])=>[[x,8.8,z,1],[0,0,0,way],[tone,0,0,1]]),KUP.map(k=>Math.hypot(k[0],k[1])-9));yield;
  return{
  update(S,t){
@@ -3190,6 +3189,7 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
  TS:[[-4.2,0],[-4.28,.16],[-4.36,.38],[-4.45,.64],[-4.55,.83],[-4.65,.90],[-4.8,.93],[-5.0,.94]],
  to:()=>(DIVE.xr?-5.95:-5.24),
  wide(Z){const e=this.ease;return DIVE.xr?1+.9*e(-4.06,-4.62,Z)*(1-e(-5.2,-5.95,Z)):1+.5*e(-4.57,-5.02,Z);},
+ fine(Z,v){const k=this.ease(-4.25,-4.65,Z);v.set(.8*k,1-.4*k,k,1-.62*k);},
  down(Z){return Math.max(0,2e5*Math.pow(10,Z)-2.27)*this.ease(-4.15,-4.75,Z);},
  open(Z,T=DIVE.xr?this.TS:this.T){
  const n=T.length-1;if(Z>=T[0][0])return 0;if(Z<=T[n][0])return T[n][1];let i=0;while(Z<T[i+1][0])i++;
@@ -3281,14 +3281,14 @@ p *= uOver.w;
 vUv = (d * r / (34.0 * WU) + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5); vCol.rgb *= uTone * (1.24 - 0.24 * uNew.x); vKind.y *= uNew.x * min(uTone.x, 1.0);
 }`;
 const SKIN_BODY=`
-uniform sampler2D uLids; uniform float uFine;
-void d3Body(inout Surf s, vec3 L) { float w = vKind.w, f = uFine * (texture(uLids, vUv * 7.0).g - 0.5); s.alb *= (texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w)) * (1.0 + 0.8 * f); s.rough = mix(s.rough, 0.72 - 0.5 * f, uFine); s.wet *= 1.0 - 0.62 * uFine; }`;
+uniform sampler2D uLids; uniform vec4 uFine;
+void d3Body(inout Surf s, vec3 L) { float w = vKind.w; s.alb *= (texture(uLids, vUv).rgb * (2.0 * w) + (1.0 - w)) * (uFine.x * texture(uLids, vUv * 7.0).g + uFine.y); s.rough = mix(s.rough, 0.72, uFine.z); s.wet *= uFine.w; }`;
 const HOOD_NUM=C=>SKIN_NUM(C,HOOD_MOVE);
 const SKIN_NUM=(C,t)=>{const k=12.5,at=C.nucleus.at.map(v=>v*1e6/k),N={NUCX:at[0].toFixed(6),NUCZ:at[2].toFixed(6),WU:(1/k).toFixed(6),PLANEC:(2.27/k).toFixed(6),LIPC:'vec3('+D3.lin('#d39a8c').map(v=>v.toFixed(5))+')'};return t.replace(/\b(NUCX|NUCZ|WU|PLANEC|LIPC)\b/g,m=>(N[m][0]==='-'?'('+N[m]+')':N[m]));};
 SETS.cell=function(K){
  const set=K.newSet('cell'),C=PL.cell,L=ZL(DIVE_LKEY.cell),U=Math.pow(10,L)/2,UM=1e-6/U,u=D3.u,lin=D3.lin,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
  const PLANE=2.27,NEAR=-6.1,TO=-6.8,reach=Z=>(Z>=-5.19?1e4:6.4*Math.pow(10,.22*Math.pow(Math.max(0,1-(-5.19-Z)/.16),2)-1.02*Math.pow((-5.19-Z)/1.56,4.6))),V4=(x,y,z,w)=>({value:new THREE.Vector4(x,y,z,w)});
- const BOWL={},uBowl=V4(0,0,0,0),uOver=V4(0,0,1,1),uWinR=V4(0,0,0,0),uMid={value:new THREE.Vector3()},uHood={value:new THREE.Vector2(1,1)},uShare={value:0},parts=[],uGone={value:1e4},uRide={value:0},uFold={value:new THREE.Vector3(1e-4,0,1)},uUp={value:0},uWin=V4(0,0,0,0),uUpto={value:0},uSpread={value:0},uWide={value:1},uNew={value:new THREE.Vector2(1,0)},uTone={value:new THREE.Vector3(1,1,1)},uLids={value:null},uFine={value:0},uDome=V4(...C.nucleus.at.map(v=>v/U),0),uRibo={value:new THREE.Vector2()},uCalm=V4(...lin('#1b404c'),0);
+ const BOWL={},uBowl=V4(0,0,0,0),uOver=V4(0,0,1,1),uWinR=V4(0,0,0,0),uMid={value:new THREE.Vector3()},uHood={value:new THREE.Vector2(1,1)},uShare={value:0},parts=[],uGone={value:1e4},uRide={value:0},uFold={value:new THREE.Vector3(1e-4,0,1)},uUp={value:0},uWin=V4(0,0,0,0),uUpto={value:0},uSpread={value:0},uWide={value:1},uNew={value:new THREE.Vector2(1,0)},uTone={value:new THREE.Vector3(1,1,1)},uLids={value:null},uFine=V4(0,1,0,1),uDome=V4(...C.nucleus.at.map(v=>v/U),0),uRibo={value:new THREE.Vector2()},uCalm=V4(...lin('#1b404c'),0);
  const keep=m=>{set.mats.push(m);return m;};
  const add=p=>{set.group.add(p.g);p.g.traverse(o=>{if(o.isMesh){o.renderOrder=p.order||0;set.prime.push(o.geometry);}});parts.push(p);return p;};
  function*build(){
@@ -3320,7 +3320,7 @@ SETS.cell=function(K){
  {const a=1150*(-2.95-Z),q=(x,y)=>sm(x,y,a);uNew.value.set(q(0,130),2.5*UM*(1-q(-20,25)));uTone.value.setScalar((1+.12*sm(-3.4,-4.0,Z))*(1-(xr? .42*sm(-4.82,-4.97,Z):.62*sm(-4.955,-5.05,Z))));}
  uDome.value.w=Z<-4.7?1:.045*sm(-4.395,-4.44,Z);uCalm.value.w=.7*(1-(DIVE.xr?sm(-4.25,-4.85,Z):sm(-4.5,-4.95,Z)));uRibo.value.x=.85*sm(-4.7,-5.0,Z);
  uFold.value.set(s/UM/uGone.value,(DIVE.ar? .42:.2)*uGone.value*UM/s*sm(-5.19,-5.5,Z),Math.min(1,Math.pow(10,Z+4.7)));if(Z>-5.19)uFold.value.x=uFold.value.y=0;else uFold.value.x*=1-.35*(1-sm(-5.19,-5.45,Z));
- uFine.value=sm(-4.25,-4.65,Z);
+ CELL_WIN.fine(Z,uFine.value);
  for(const p of parts)p.at(Z,D3.px(HERE,p.size*s));
  },
  load(Z){return parts.filter(p=>p.g.draws).map(p=>{let m=null;p.g.traverse(o=>{if(!m&&o.isMesh&&o.visible)m=o.material;});return{family:p.name==='cell.skin'?'wet':'dry',name:p.name,share:p.share(Z),over:p.over||1,ops:D3.ops(m).f};});},
