@@ -1177,16 +1177,17 @@
       "icon": "muscle.arm",
       "needs": 365,
       "engine": 1,
-      "fp": "0836761aa6f5fbcd",
-      "bytes": 9433505,
+      "fp": "7b9ec452608d68a3",
+      "bytes": 10850356,
       "files": {
         "audio/narration.mp3": "f209ef30c9a7fd41",
+        "data/gap.bin": "b14c0711a79ac054",
         "data/head.bin": "0abfca28c232e267",
         "data/heart.bin": "b87c3f394b546308",
         "data/heartlet.bin": "5a64f45d07c6e7e5",
         "data/sarco.bin": "b664a7836ed0fbc5",
         "data/stack.bin": "68af84b170d3254f",
-        "main.js": "6178dbaedcddc2ce",
+        "main.js": "3222646fb3d80ee4",
         "minis.js": "d010e33511035151",
         "story.json": "3eb8adc2b139383f"
       }
