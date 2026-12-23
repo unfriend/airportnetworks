@@ -161,7 +161,7 @@ function frame(now, xrFrame) {
 // over where there are frames to keep, else it goes on; LOAD_WAIT, it waits for a file or the driver: the turn is over; or a generator, which gives
 // the same (nothing: true) at each yield and stops where the turn ends (diveLate, dive.js).
 // Without frames to keep, a turn follows the last by a message, not a timer: a tab in the background wakes its timers once a second only.
-const LOAD_REST = 'rest', LOAD_WAIT = 'wait', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, lab: '', n: 0, ch: null };
+const LOAD_REST = 'rest', LOAD_WAIT = 'wait', LOAD_MS = 4, PACE = { ses: null, at: -1e9, due: false, said: 0, still: false, n: 0, ch: null };
 const loadPaced = () => !!HOST.session && performance.now() - PACE.at < 150;
 function loadBeat(s) {
   s.requestAnimationFrame(() => {
@@ -215,16 +215,15 @@ function loadStep() {
 function loadSay() {
   if (!HOST.progress) return;
   const S = LOAD.steps, now = performance.now(), paced = loadPaced(), next = S[LOAD.i], last = paced && LOAD.i >= S.length - 1, lab = next || last ? (next || S[S.length - 1])[0] : '', w = s => s[3] || 1;
-  if (!last && next && paced && now - PACE.said < 250) return;
-  PACE.said = now; let all = 0, on = 0; S.forEach((s, i) => { all += w(s); if (i < LOAD.i) on += w(s); });
-  HOST.progress(!next ? all : last ? 0.9999 * all : on + w(next) * Math.min(1, LOAD.part || 0), all, lab);
+  if (!last && next && paced && now - PACE.said < 250 && PACE.still === !!LOAD.still) return;
+  PACE.said = now; PACE.still = !!LOAD.still; let all = 0, on = 0; S.forEach((s, i) => { all += w(s); if (i < LOAD.i) on += w(s); });
+  HOST.progress(!next ? all : last ? 0.9999 * all : on + w(next) * Math.min(1, LOAD.part || 0), all, lab, PACE.still);
 }
 // ---- to the card, before anything shows ----
-// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for (linked side
-// by side by the driver, one a frame, never waited for), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at
-// the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
+// All a set draws with goes to the card in the load, so its first frame has only drawing to do: its numbers (at most SEND_MB a frame) and its pictures, a
+// strip at a time; then, once all is built, every program asked for, one a frame, never waited for (diveAsk); and at the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
 // when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
-const SEND_MB = 1e6, SEND = { seen: new Set(), draw: [], sent: 0, sc: null, cam: null, put: null };
+const SEND_MB = 1e6, SEND = { seen: new Set(), ask: [], draw: [], sent: 0, sc: null, cam: null, put: null };
 const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };
 function sendFind(s) {
   const L = { pairs: [], arrays: [], tex: [] }, one = (v, to) => { if (v && !SEND.seen.has(v)) { SEND.seen.add(v); to.push(v); } }, geo = g => { for (const k in g.attributes) { const a = g.attributes[k]; if (!SEND.seen.has(a.data || a)) { SEND.seen.add(a.data || a); L.arrays.push(a); } } };
@@ -250,13 +249,8 @@ function sendAsk({ o, m }) {
   try { r.compile(sc, GL.camera); } catch (e) { /* made at its first use instead */ } finally { sc.children = []; for (const [q, f] of hid) q.getUniforms = f; }
 }
 function* diveSend(s) {
-  const r = GL.renderer, L = sendFind(s), n = L.pairs.length + L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
-  // (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
-  for (const p of L.pairs) {
-    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
-    const q = r.info.programs ? r.info.programs.length : 0; sendAsk(p); SEND.draw.push(p); on();
-    yield r.info.programs && r.info.programs.length > q ? LOAD_REST : true;
-  }
+  const L = sendFind(s), n = L.arrays.length + L.tex.length; let k = 0; const on = () => { LOAD.part = ++k / n; };
+  SEND.ask.push(...L.pairs);
   // (a thing nobody sees, of nothing but arrays: three.js sends what a mesh holds before it finds there is nothing to draw)
   const h = SEND.put = SEND.put || Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), { frustumCulled: false }), g = h.geometry;
   let b = 0; const go = () => { sendDraw(h); for (const x of Object.keys(g.attributes)) g.deleteAttribute(x); b = 0; };
@@ -264,6 +258,22 @@ function* diveSend(s) {
   if (b) { const z = b; go(); yield sendDone(z) ? LOAD_REST : true; }
   for (const t of L.tex) { yield* sendPicture(t); on(); }
   s.primed = true;
+}
+// Every program asked for, the scenes' and the panels', one a frame. A browser that keeps a program from an earlier opening has it at once. Where it does not (the
+// very first time, after an update, or once other stories' programs have pushed it out), the driver makes it, 60 to 100 ms each on a Quest 3 for the scenes', one after
+// the other on the one thread that every frame of the headset goes through too (no KHR_parallel_shader_compile; a Worker's own context holds the frames up as long:
+// measured 23 December 2026). No page can cut that up. So they come all together, about 3 s, instead of a halt in every step of the load, and the shell's
+// card stands still in the room meanwhile
+function* diveAsk() {
+  const r = GL.renderer, L = SEND.ask.splice(0), n = () => (r.info.programs ? r.info.programs.length : 0); let k = 0;
+  LOAD.still = true; yield LOAD_REST;
+  // (asking for one takes the page 4 to 5 ms on a Quest 3: a turn of its own)
+  for (const p of L) {
+    if (loadPaced() && DIVE_TURN.end - performance.now() < LOAD_MS - 1) yield LOAD_REST;
+    const q = n(); sendAsk(p); SEND.draw.push(p); LOAD.part = ++k / L.length; yield n() > q ? LOAD_REST : true;
+  }
+  for (let i = 0; i < 6; i++) yield LOAD_REST;   // (the last one's halt comes some frames after it was asked for)
+  LOAD.still = false;
 }
 // (the target as the headset's own is, four samples a pixel and a depth: a driver makes some of a program for the kind of target, and with a plain
 // one the first jump to chapter 9 still had two frames of 25 ms)
@@ -358,7 +368,7 @@ function init() {
   S.push(['Setting up the scene', function* () { buildScene($('#gl')); yield LOAD_REST; }, true], ['Setting up the scene', diveMake, true],   // (a frame each: the shell's card draws its new words in the next)
    
     ['Fetching the models', diveFetch, true, 40], ['Fetching the models', diveGround, true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 4]); });
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 3]); });
   S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true],
     ['Setting up the camera', () => !!(LENS.warm && !GL.renderer.xr.isPresenting && LENS.warm(GL.renderer)), true],
     ['Writing the story', () => {
@@ -376,6 +386,7 @@ function init() {
     ['Making the headset panels', () => { audioInit(); xrSetup(); btnHold(); }],
     ['Making the headset panels', () => xrWarm()],
     ['Making the headset panels', () => diveSend(diveKinds()), true],
+    ['Preparing the graphics', diveAsk, true, 10],
     ['Sending the scenes to the card', diveFirst, true, 20],
     ['Making the headset panels', divePanels, true, 2], ['Making the headset panels', diveOnce, true],
     ['Making the headset panels', function* () { yield LOAD_REST; LOAD.done = true; btnHold(true); initEnd(); }]);   // (a frame first, for the card's last words)

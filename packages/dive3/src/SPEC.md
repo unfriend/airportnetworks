@@ -160,9 +160,9 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
 - One way to see it: **around you** (the focus 1.2 m ahead of the seat and 0.7 m under your eyes, a unit 0.36 m), in VR and AR.
   `story.json` says `life: true`: the grip carries the panel only. dive's *In a ball* is not here (`notes/B1a.md` says what bringing
   it back would take).
-- The load's steps (`init`, `e7_app.js`): the scene and the frames; the data files (`FORMS.load`, `diveFetch`) and the grain (`D3.prep`), both
-  made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`); on a page `LENS.warm`; the story, explore
-  mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
+- The load's steps (`init`, `e7_app.js`): the scene and the frames, the ruler's words painted one at a time (`scale.words`); the data files (`FORMS.load`,
+  `diveFetch`) and the grain (`D3.prep`), both made in Workers; the backdrop; each level's `build` and then its numbers and pictures to the card (`diveSend`); on a
+  page `LENS.warm`; the story, explore mode, the panels; every program asked for (`diveAsk`); each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
   the first frame gone through once, unseen (`diveOnce`).
 - **The pace.** With a session a turn of the load is 4 ms (`LOAD_MS`) after a frame of the session's own has been handed over, and the next waits for
   the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
@@ -176,7 +176,7 @@ print of the Earth, the river, the park and the chromatin is this story's own (`
   measured on a headset yet; headless, with the processor slowed six times, its longest task went from 34 to 15 ms and the program's own start from 94 to 33), before
   the story is asked for anything: one, two or three frames' wait before the switch did not mend it. The shell's own card (its first picture, 0.4 s in) is another.
   A bench job that opens the story again on the same page does not see the first: `delete HOST.loaded.dive3` before it.
-- **Programs** are asked for one a frame and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
+- **Programs** are asked for one a frame, all together near the end (`diveAsk`), and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
   from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
   a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
 - **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles all of it at once, and its call is short; nothing in its

@@ -100,7 +100,7 @@ HOST.loadSrc = function (key, pk, url, src, fp) {
 // of 590 KB from a Blob held the page up for 26 to 37 ms, two or three frames of the loading card. A story whose index entry says aside
 // (story.json; tools/packages/SPEC.md) has its program kept for the moment among the packages' files, at an address of its own that the service worker
 // answers from there (sw.js, as any packages/ address with its version), and runs from it; then the copy goes again. No service worker in charge, no
-// room, or no answer: the Blob, as for every other story. No server has a file of that name
+// room, or no answer: the Blob, as for every other story; a program that ran and threw is not run again. No server has a file of that name
 HOST.asides = 0;
 HOST.loadAside = async function (key, pk, url, code, fp) {
   const sw = navigator.serviceWorker;
@@ -111,7 +111,7 @@ HOST.loadAside = async function (key, pk, url, code, fp) {
     c = await caches.open('networks-packages');
     await c.put(at, new Response(code));
     return await this.loadSrc(key, pk, url, at, fp);
-  } catch (e) { return false; } finally { if (c) c.delete(at, { ignoreSearch: true }).catch(() => {}); }   // (one a page closed in the middle left there goes with it)
+  } catch (e) { if (/ file did not run /.test(e.message)) throw e; return false; } finally { if (c) c.delete(at, { ignoreSearch: true }).catch(() => {}); }   // (one a page closed in the middle left there goes with it)
 };
 HOST.loadLate = async function (key, pk, url, fresh) {
   let txt;

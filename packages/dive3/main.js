@@ -4479,7 +4479,7 @@ function frame(now,xrFrame){
  window.__frames=(window.__frames||0)+1;
 }
 //#use applyTheme LOAD
-const LOAD_REST='rest',LOAD_WAIT='wait',LOAD_MS=4,PACE={ses:null,at:-1e9,due:false,said:0,lab:'',n:0,ch:null};
+const LOAD_REST='rest',LOAD_WAIT='wait',LOAD_MS=4,PACE={ses:null,at:-1e9,due:false,said:0,still:false,n:0,ch:null};
 const loadPaced=()=>!!HOST.session&&performance.now()-PACE.at<150;
 function loadBeat(s){
  s.requestAnimationFrame(()=>{
@@ -4528,11 +4528,11 @@ function loadStep(){
 function loadSay(){
  if(!HOST.progress)return;
  const S=LOAD.steps,now=performance.now(),paced=loadPaced(),next=S[LOAD.i],last=paced&&LOAD.i>=S.length-1,lab=next||last?(next||S[S.length-1])[0]:'',w=s=>s[3]||1;
- if(!last&&next&&paced&&now-PACE.said<250)return;
- PACE.said=now;let all=0,on=0;S.forEach((s,i)=>{all+=w(s);if(i<LOAD.i)on+=w(s);});
- HOST.progress(!next?all:last?0.9999*all:on+w(next)*Math.min(1,LOAD.part||0),all,lab);
+ if(!last&&next&&paced&&now-PACE.said<250&&PACE.still===!!LOAD.still)return;
+ PACE.said=now;PACE.still=!!LOAD.still;let all=0,on=0;S.forEach((s,i)=>{all+=w(s);if(i<LOAD.i)on+=w(s);});
+ HOST.progress(!next?all:last?0.9999*all:on+w(next)*Math.min(1,LOAD.part||0),all,lab,PACE.still);
 }
-const SEND_MB=1e6,SEND={seen:new Set(),draw:[],sent:0,sc:null,cam:null,put:null};
+const SEND_MB=1e6,SEND={seen:new Set(),ask:[],draw:[],sent:0,sc:null,cam:null,put:null};
 const sendDone=n=>{SEND.sent+=n;if(SEND.sent<SEND_MB)return false;SEND.sent=0;return true;};
 function sendFind(s){
  const L={pairs:[],arrays:[],tex:[]},one=(v,to)=>{if(v&&!SEND.seen.has(v)){SEND.seen.add(v);to.push(v);}},geo=g=>{for(const k in g.attributes){const a=g.attributes[k];if(!SEND.seen.has(a.data||a)){SEND.seen.add(a.data||a);L.arrays.push(a);}}};
@@ -4555,18 +4555,24 @@ function sendAsk({o,m}){
  try{r.compile(sc,GL.camera);}catch(e){}finally{sc.children=[];for(const[q,f]of hid)q.getUniforms=f;}
 }
 function*diveSend(s){
- const r=GL.renderer,L=sendFind(s),n=L.pairs.length+L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
- for(const p of L.pairs){
- if(loadPaced()&&DIVE_TURN.end-performance.now()<LOAD_MS-1)yield LOAD_REST;
- const q=r.info.programs?r.info.programs.length:0;sendAsk(p);SEND.draw.push(p);on();
- yield r.info.programs&&r.info.programs.length>q?LOAD_REST:true;
- }
+ const L=sendFind(s),n=L.arrays.length+L.tex.length;let k=0;const on=()=>{LOAD.part=++k/n;};
+ SEND.ask.push(...L.pairs);
  const h=SEND.put=SEND.put||Object.assign(new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({visible:false})),{frustumCulled:false}),g=h.geometry;
  let b=0;const go=()=>{sendDraw(h);for(const x of Object.keys(g.attributes))g.deleteAttribute(x);b=0;};
  for(const a of L.arrays){const z=(a.data||a).array.byteLength;if(b&&b+z>SEND_MB){go();yield LOAD_REST;}g.setAttribute(b?'a'+k:'position',a);b+=z;on();}
  if(b){const z=b;go();yield sendDone(z)?LOAD_REST:true;}
  for(const t of L.tex){yield*sendPicture(t);on();}
  s.primed=true;
+}
+function*diveAsk(){
+ const r=GL.renderer,L=SEND.ask.splice(0),n=()=>(r.info.programs?r.info.programs.length:0);let k=0;
+ LOAD.still=true;yield LOAD_REST;
+ for(const p of L){
+ if(loadPaced()&&DIVE_TURN.end-performance.now()<LOAD_MS-1)yield LOAD_REST;
+ const q=n();sendAsk(p);SEND.draw.push(p);LOAD.part=++k/L.length;yield n()>q?LOAD_REST:true;
+ }
+ for(let i=0;i<6;i++)yield LOAD_REST;
+ LOAD.still=false;
 }
 function sendDraw(o){
  const r=GL.renderer,sc=SEND.sc=SEND.sc||new THREE.Scene(),rt=SEND.rt=SEND.rt||new THREE.WebGLRenderTarget(4,4,{samples:HOST.session?4:0}),was=r.getRenderTarget(),xr=r.xr.enabled,ar=r.autoClear;
@@ -4637,7 +4643,7 @@ function init(){
  const S=LOAD.steps,n=SET_ORDER.length;
  S.push(['Setting up the scene',function*(){buildScene($('#gl'));yield LOAD_REST;},true],['Setting up the scene',diveMake,true],
  ['Fetching the models',diveFetch,true,40],['Fetching the models',diveGround,true]);
- SET_ORDER.forEach((k,i)=>{const l=`Building the scenes: ${i+1} of ${n}`;S.push([l,()=>buildSet(k),true,6],[l,()=>diveSend(GL.sets[k]),true,4]);});
+ SET_ORDER.forEach((k,i)=>{const l=`Building the scenes: ${i+1} of ${n}`;S.push([l,()=>buildSet(k),true,6],[l,()=>diveSend(GL.sets[k]),true,3]);});
  S.push(['Putting the scenes together',sceneJoin,true],['Putting the scenes together',()=>diveSend({group:DIVE.bg}),true],
  ['Setting up the camera',()=>!!(LENS.warm&&!GL.renderer.xr.isPresenting&&LENS.warm(GL.renderer)),true],
  ['Writing the story',()=>{
@@ -4655,6 +4661,7 @@ function init(){
  ['Making the headset panels',()=>{audioInit();xrSetup();btnHold();}],
  ['Making the headset panels',()=>xrWarm()],
  ['Making the headset panels',()=>diveSend(diveKinds()),true],
+ ['Preparing the graphics',diveAsk,true,10],
  ['Sending the scenes to the card',diveFirst,true,20],
  ['Making the headset panels',divePanels,true,2],['Making the headset panels',diveOnce,true],
  ['Making the headset panels',function*(){yield LOAD_REST;LOAD.done=true;btnHold(true);initEnd();}]);

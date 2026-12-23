@@ -103,7 +103,7 @@
   "picking": {"g":"story","does":"True while the page's Stories screen is open (a getter). Read only."},
   "pkgUrl": {"g":"story","does":"pkgUrl(key, file): the address of a package's file, packages/<key>/<file>?v=<its fingerprint> (plain without one). A story loads its data, models and narration through it."},
   "place": {"g":"shell"},
-  "progress": {"g":"story","does":"progress(done, total, label): the loading card's bar and line (HOST.loading.progress). Called between a story's load steps."},
+  "progress": {"g":"story","does":"progress(done, total, label, still): the loading card's bar and line, and whether the card stands still in a headset (HOST.loading.progress). Called between a story's load steps."},
   "putPlace": {"g":"tools"},
   "queued": {"g":"shell"},
   "quiet": {"g":"shell"},
@@ -441,7 +441,7 @@
   "info.v": {"t":"number","need":"every","sig":"1: the story's own info; 0: the shell's seam (legacyInfo) read through peek","reads":"the contract test (tools/spec/contract.mjs); nothing in the shell branches on it"}
  },
  "unused": {
-  "host": ["count","loadLate","loadSrc","lowpolyUrl","next"],
+  "host": ["asides","count","loadAside","loadLate","loadSrc","lowpolyUrl","next"],
   "collab": ["areaForget","areaStop","areaWrite","askMs","askUnchecked","authForget","authTry","checksOpen","debug","devOpen","fx","gpuInfo","held","list","menuShot","netAgain","notesView","oscCfg","oscPing","outMark","outStart","outStop","pcam","pcamPlace","peer","pick","presOpen","pretendNet","prf","rejoinable","reloadState","remove","roomNameClean","roomSay","sameOpen","scenes","setAllSync","sndStop","starting","subsDefault","talkSend"]
  }
 }

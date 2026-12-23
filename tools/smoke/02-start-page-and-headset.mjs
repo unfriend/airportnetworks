@@ -1342,7 +1342,8 @@ group('switch while loading', () => step('a story picked while another builds: i
 // story that takes a while to build shows a card with its name and a bar 1.2 m in front of you and a little below your
 // eyes (nothing at the wrist: the watch went in v103), from 0.4 s on, drawn in a scene of its own (never in the story's, its listeners
 // the shell's); it fades out over the story's first frames; in AR the room still shows through (the clear colour stays
-// see-through)
+// see-through). (23 December 2026) And while a story says its load must hold frames up (HOST.progress's fourth value) the
+// card stands still in the room, whatever the head does, its line going on; then it eases after the head again
 block('headset', async () => {
   // the main page parked meanwhile (the Stories screen, its story paused and its frame loop stopped): a story left
   // running there shares the GPU process with this page and slowed its frames so much that the card's fade timed out
@@ -1407,6 +1408,28 @@ block('headset', async () => {
       await hp.evaluate(() => HOST.start('flock'));
       await hp.waitForFunction(() => HOST.curKey === 'flock' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
     }
+  });
+  await step('headset: the loading card stands still in the room while the story says so', async () => {
+    const bad = await hp.evaluate(async () => {
+      const out = [], L = HOST.loading, r = HOST.renderer, xr = r.xr, keep = { render: r.render, ref: xr.getReferenceSpace, pres: xr.isPresenting }, S = window.__xrSeat;
+      let x = 0;
+      const frame = { session: { inputSources: [] }, getViewerPose: () => ({ transform: { position: S.p({ x, y: 1.6, z: 0 }), orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }), getPose: () => null };
+      const run = async (loop, ms) => { for (const t = performance.now(); performance.now() - t < ms;) { loop(performance.now(), frame); await new Promise(q => setTimeout(q, 20)); } return L.state(); };
+      const far = (a, b) => (a && b ? Math.hypot(...a.map((v, i) => v - b[i])) : NaN);
+      r.render = () => {}; xr.getReferenceSpace = () => ({}); xr.isPresenting = true;
+      try {
+        const loop = L.start(true);
+        L.progress(1, 10, 'one'); const a = await run(loop, 700);
+        L.progress(2, 10, 'two', true); x = 0.5; const b = await run(loop, 500);
+        L.progress(3, 10, 'three'); const c = await run(loop, 1500);
+        if (!a.card || a.still) out.push(`before: ${JSON.stringify(a)}`);
+        if (!b.still || b.label !== 'two' || !(far(a.cardAt, b.cardAt) < 1e-6)) out.push(`told to stand still, the head half a metre to the side: the card moved ${far(a.cardAt, b.cardAt)} m, ${JSON.stringify(b)}`);
+        if (c.still || !(far(a.cardAt, c.cardAt) > 0.4)) out.push(`let go: the card came ${far(a.cardAt, c.cardAt)} m of 0.5, ${JSON.stringify(c)}`);
+        L.progress(4, 10, 'four', true); L.start(true); if (L.state().still) out.push('the next load began standing still');
+      } finally { r.render = keep.render; xr.getReferenceSpace = keep.ref; xr.isPresenting = keep.pres; }
+      return out;
+    });
+    if (bad.length) errors.push(...bad.map(b => `loading card standing still: ${b}`));
   });
   await hp.close();
   await page.evaluate(() => { if (HOST.cur) { HOST.cur.peek('GL.renderer.setAnimationLoop(frame)'); HOST.closePicker(); } });
