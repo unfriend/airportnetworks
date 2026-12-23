@@ -3,7 +3,7 @@
 // repository: --src), here put on one sheet. Colours are as they show (light through d3Curve, sets/look.js; kept as sRGB, so a read gives back what shows), and run on under every edge, so that no
 // smaller copy of the sheet draws a rim. `around.tiles` says where each lies: [name, x, y, w, h, longer side in metres].
 //   node tools/forms/run.mjs packages/dive3/src/models/around.mjs --src <folder> --cache <folder>
-const SHEET = { w: 2048, h: 768, gap: 10 };
+const SHEET = { w: 2048, h: 720, gap: 10 };
 // the lowest place each fits, the tallest first (a skyline)
 function pack(T, W) {
   const sky = new Int32Array(W), at = []; let high = 0;
