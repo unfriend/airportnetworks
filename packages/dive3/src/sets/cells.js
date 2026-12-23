@@ -111,7 +111,8 @@ function* D3_CELLS(set, K, F, N) {
   const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
   const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; const own = solo('cells.own', mine, OWN_BODY(), true, OWN_MOVE()); yield;
-  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
+  // (and it is only a colour: drawn first and just under the ground, with no depth, so that no crack or far island's hollow shows what is behind the liver, in AR your room)
+  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) })); N.floor.renderOrder = -.07; N.floor.material.depthWrite = false;
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {

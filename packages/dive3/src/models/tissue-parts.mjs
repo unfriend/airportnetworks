@@ -16,8 +16,8 @@ export function skin() {
 
 // the floor under it all: what shows should two grounds ever not meet
 export function floor(F, reach) {
-  const R = [0.02, 0.06, 0.16, 0.4, 0.7, 1], n = 24, pos = [0, 3.3, 0], idx = []; R.forEach((r, j) => { for (let i = 0; i < n; i++) pos.push(reach * r * cos(2 * PI * i / n), 3.3, reach * r * sin(2 * PI * i / n)); for (let i = 0; i < n; i++) { const b = 1 + j * n + i, c = 1 + j * n + (i + 1) % n; if (!j) idx.push(0, c, b); else idx.push(b - n, c, b, b - n, c - n, c); } });
-  const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}), N = m.pos.length / 3, col = F.lin('#6e3838'); m.nrm = Float32Array.from(m.pos, (_, i) => (i % 3 === 1 ? 1 : 0)); m.uv = new Float32Array(2 * N); F.paint(m, () => ({ col, rough: 0.95, wet: 0, part: 0, move: 0, grain: 5, strength: 0 })); m.ao = new Float32Array(N).fill(0.6); m.sun = m.ao.slice(); m.thick = m.ao.slice().fill(1); return m;
+  const R = Array.from({ length: 21 }, (_, i) => 1.27 ** (i - 20)), n = 24, pos = [0, 3.3, 0], idx = []; R.forEach((r, j) => { for (let i = 0; i < n; i++) pos.push(reach * r * cos(2 * PI * i / n), 3.3, reach * r * sin(2 * PI * i / n)); for (let i = 0; i < n; i++) { const b = 1 + j * n + i, c = 1 + j * n + (i + 1) % n; if (!j) idx.push(0, c, b); else idx.push(b - n, c, b, b - n, c - n, c); } });
+  const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}), N = m.pos.length / 3, col = F.lin('#944a48'); m.nrm = Float32Array.from(m.pos, (_, i) => (i % 3 === 1 ? 1 : 0)); m.uv = new Float32Array(2 * N); F.paint(m, () => ({ col, rough: 0.95, wet: 0, part: 0, move: 0, grain: 5, strength: 0 })); m.ao = new Float32Array(N).fill(0.85); m.sun = m.ao.slice(); m.thick = m.ao.slice().fill(1); return m;
 }
 
 // The larger vessels (tissue-tree.mjs), cut open along their length: each a gutter with a round bottom, its depth the deepest of all its tree's pieces there,

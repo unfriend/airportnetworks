@@ -33,10 +33,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float t = max(v - ${LOB_V0}, 0.0) * ${(1 / (1 - LOB_V0)).toFixed(5)}, r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : mix(w, R, t);
   vec2 c = at.xz + u * (r + (v > 0.995 ? 0.0006 / uScale * length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat) : 0.0));   // (most of a pixel over its border: two that touch may be cut up differently, and what is under them would glint through)
  float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale), f = uForm.x * calm, g = max(0.0, t * 1.42857 - 0.42857);
-  c *= min(1.0, (uRing.x + 0.6) / (length(c) * uScale + 1e-6)); float past = max(0.0, length(c) * uScale - uRing.x), skin = lobRim(c), own = 1.0 - skin; f *= own; calm *= own;   // (past: how far under the skin round the cut, whose dome it follows down)
+  c *= min(1.0, (uRing.x + 0.6) / (length(c) * uScale + 1e-6)); float past = max(0.0, length(c) * uScale - uRing.x), skin = lobRim(c), own = 1.0 - skin; f *= own; calm *= own;   // (past: how far under the skin round the cut, whose dome it follows down, a little further off where copies are just coming in, or they would blend over it)
   // (the vein: a floor, a wall, a lip a little over the ground round it)
   float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x) * own, y = (r / w - 1.03) * 9.0, lip = exp(-y * y) * own;
-  g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + (0.35 + past * uCap.w * (1.08 * uRing.x + 0.55 * past) / uScale) * skin + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
+  g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + (0.35 + (past * uCap.w * (1.08 * uRing.x + 0.55 * past) + 0.04 * smoothstep(0.10, 0.22, past)) / uScale) * skin + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
   float s = uForm.z * (15.6 * x * (1.0 - x) * own - 0.4 * lip * y) / w; vec2 swell = u * (max(t * 1.42857 - 0.42857, 0.0) * (1.0 - max(t * 1.42857 - 0.42857, 0.0)) * 8.57 * (f - uForm.y * calm * iQuat.z) / max(R - w, 3.2)); n = normalize(vec3(swell.x - u.x * s, 1.0, swell.y - u.y * s) + vec3(c.x, 0.0, c.y) * (uScale * uCap.w * skin));
   vec3 W = vec3(c.x * uScale, uPlane, c.y * uScale), S = uSeat - W; float far = length(S); vec2 look = -uForm.w * S.xz / max(S.y, 0.4 * far), side = vec2(-u.y, u.x);
   float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
@@ -48,7 +48,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vUvs = vec4(iQuat.y * a * 0.125 + iQuat.x, 1.0 + 0.25 * (kind - 2.0) + 0.25 * clamp(o < 0.0 ? 1.0 - v : v, 0.006, 0.994), iQuat.y * dot(look, side) / (628.0 * max(r, w)), o * dot(look, u) * ${(0.0025 * (1 - LOB_V0)).toFixed(6)} / (R - w));
   }
   vWay *= 1.15 * (1.0 - 0.8 * deep) * own; vUvs.yw *= ${(1024 / 1792).toFixed(6)};
-  vLob.x = 10.0 * clamp(1.7 * S.y / far, 0.4, 1.0) / max(far * uPix, 0.17); vLob.y = smoothstep(3.0, 8.0, vLob.x); vHalf.w = 0.5 + 0.25 * vLob.x; vLob.z = 0.12 + 0.88 * own; vLob.w = 0.5 - 0.5 * vLob.z;   // (under the skin the pattern is a breath)
+  vLob.x = 9.0 * clamp(1.2 * S.y / far, 0.28, 1.0) / max(far * uPix, 0.17); vLob.y = smoothstep(3.0, 8.0, vLob.x); vHalf.w = 0.5 + 0.25 * vLob.x; vLob.z = 0.12 + 0.88 * own; vLob.w = 0.5 - 0.5 * vLob.z;   // (under the skin the pattern is a breath)
     // (seen along the ground a channel's edge is softer: it would crawl in steps)
   float rim = smoothstep(0.55, 1.0, t), even = 0.5 + 0.5 * sin(c.x * 0.41 + 1.9 * sin(c.y * 0.23)) * sin(c.y * 0.37 + 1.7 * sin(c.x * 0.19 + 1.0)); vec3 tone = uWall * mix(1.62 + 0.6 * iTint.r, 1.45 + 0.5 * even, rim);   // (a border is plain here and hardly there, the same for both its sides)
   tone.gb *= mix(vec2(1.05 - 0.10 * iTint.r, 0.95 + 0.12 * fract(iTint.r * 7.0)), vec2(1.0), rim);   // (each lobule's own: browner towards its middle, some rosier)
@@ -83,6 +83,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.x *= 0.7 + 0.3 * b; vKind.y *= 0.15 + 0.85 * b; n = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.25 + 0.75 * b)); vCol.rgb = mix(vCol.rgb, mix(vCol.rgb, vec3(0.24, 0.045, 0.055), 0.65), 1.0 - b);   // (a few pixels wide: one soft dark red line, no shine and no pale edges that glitter)
   p.xz = m + off * k; p.xz *= min(1.0, (uRing.x + 0.6) / (length(p.xz) * uScale + 1e-6));
   p.y = p.y * k + 0.35 * s + uForm.x * smoothstep(uCalm.x, uCalm.y, length(p.xz) * uScale) * 0.55 * (1.0 - s) + (uPull > 0.0 ? 0.0 : 4.0 * (1.0 - smoothstep(0.0, 0.12, k)));   // (closed: under the ground)
+  { float past = max(0.0, length(p.xz) * uScale - uRing.x); p.y += past * uCap.w * (1.08 * uRing.x + 0.55 * past) / uScale; }   // (and under the liver's skin round the cut, as the ground is)
 }`, LOB_PULLED = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl_Position.z += projectionMatrix[3][2] * uPull;\n}\n'); return m; };
 
 // an island of vessels: drawn out one way or the other (iTint.g), its colours a picture, its hollows (uPort's alpha) left out; in
@@ -193,7 +194,7 @@ SETS.lobule = function (K) {
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);
-      N.uSink.value = amp - .04;
+      N.uSink.value = amp + .02 - 3.3;
       { const a = Math.max(.15 * sm(-2.2, -2.6, Z), 8.0 * s * sm(-2.6, -3, Z)); N.uCalm.value.set(a, a + .01 + 1.4 * sm(-2.2, -2.9, Z)); }
             BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
       { const h = dc + .2 * Math.pow(10, Z); { const k = sm(-1.36, -1.6, Z); N.uCapsule.value.set(1 - .1 * k, 1 - .3 * sm(-1.35, -1.7, Z), (1 - .25 * k) / (1 - .1 * k)); } N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), -.95 + 1.75 * sm(-1.54, -1.95, Z), .5 * Math.pow(10, Z) / h); }

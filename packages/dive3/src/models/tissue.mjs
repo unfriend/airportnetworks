@@ -42,7 +42,7 @@ export default {
         const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, 0.062, 0.084, 0.1, 0.112, 0.123, 0.14, 0.2, 0.42, 0.68, 0.84, 0.93, 1], 32), tile(F, [0, 0.085, 0.104, 0.12, 0.38, 0.7, 0.87, 1], 16), tile(F, [0, 0.092, 0.119, 0.3, 0.5, 0.72, 1], 8, 1), tile(F, [0, 0.62, 1], 8, 2), tile(F, [0, 1], 8, 2)];
         // each copy: its middle; turn and flip of the pattern, how deep it sits, its vein; tone. It comes once the plane has cut the dome
         // there, and goes past the haze
-        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 2400)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
+        const win = L => { const r = hypot(...L.m); return [min(-1.5, cutZ(max(0, r - 4000)) + 0.01), r < 1500 ? -4.6 : min(zAt(r, 33), -2.4)]; };
         const keep = lob.filter(L => { const w = win(L); return w[0] > w[1] + 0.05; }), items = [], sides = [];
         keep.forEach((L, k) => { L.row = k; });
         for (const L of keep) items.push({ p: [L.m[0] * UM, L.row, L.m[1] * UM], q: [L.turn, L.flip, L.drop, L.vein / 2], tint: [L.tone, 0.5, 0.5], ao: (2 + L.kind) / 5, win: win(L) });
@@ -55,8 +55,8 @@ export default {
       },
     },
     'lob.floor': {
-      f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 2000, seat: 1.4, Z: -3.0 }, closed: false, levels: [{ tris: 300, px: 0 }], seen: ['a dark floor'],
-      build: F => ({ mesh: F.clusters(floor(F, 285), () => -4) }),
+      f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 2000, seat: 1.4, Z: -3.0 }, closed: false, levels: [{ tris: 1000, px: 0 }], seen: ['a plain floor, its rings closer together towards the middle'],
+      build: F => ({ mesh: F.clusters(floor(F, 285), () => -4.2) }),
     },
     'lob.vessels': {
       f32: true, mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -2.3 }, closed: false, levels: [{ tris: 20000, px: 0 }],
@@ -77,7 +77,7 @@ export default {
     },
     'lob.group': {
       mat: { family: 'wet', cut: 'ride' }, close: { px: 900, seat: 1.4, Z: -3.2 }, closed: false,
-      levels: [{ tris: 1220, px: 1700 }, { tris: 280, px: 180 }, { tris: 60, px: 12 }],
+      levels: [{ tris: 1220, px: 1700 }, { tris: 280, px: 145 }, { tris: 60, px: 12 }],
       seen: ['a wide thin-walled vein', 'a small artery with a thick wall', 'a bile duct as a ring of cells'],
       build(F) {
         const list = [];   // (the third number of the tint: which of the four sets of vessels)
