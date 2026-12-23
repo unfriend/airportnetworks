@@ -58,7 +58,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
   m.emi = c * (0.05 * go + 0.05 * ks);
   // the last picture: the light comes from behind, up on the left, as the first egg's did: through the thin places, round the edge; a cool one on the other side
   if (uLa > 0.0) { vec3 B = normalize(vec3(-0.46, 0.52, -0.72)), N2 = normalize(mix(m.n, normalize(vN), 0.75)); vec2 o = (vP.xy - vec2(${f5(M.mid[0])}, ${f5(M.mid[1])})) / 0.28; float e = 1.0 - clamp(dot(N2, V), 0.0, 1.0), sd = clamp(0.5 + 0.5 * dot(o, vec2(-0.67, 0.74)), 0.0, 1.0), tr = exp(-max(vG.z, 0.10) * 4.6) * mix(0.35, 1.0, smoothstep(0.0, 0.30, wt)) * (0.8 + 0.9 * (ts.b - 0.62));
-    vec3 w = vec3(1.0, 0.80, 0.55), k = mix(c, vec3(0.96, 0.92, 0.87), 0.55) * mix(vec3(1.0, 0.90, 0.76), w, sd) * (tr * (0.30 + 3.6 * sd * sd * sd) + 0.10 + 0.34 * sd * sd) + w * (pow(e, 2.0) * smoothstep(-0.25, 0.75, dot(N2, B)) * 2.6) + vec3(0.40, 0.50, 0.85) * (pow(e, 3.0) * smoothstep(0.0, 0.8, dot(N2, normalize(vec3(0.80, -0.25, -0.5)))) * 0.60); m.emi = mix(m.emi, k, uLa); }` }));
+    vec3 w = vec3(1.0, 0.80, 0.55), k = mix(c, vec3(0.97, 0.92, 0.88), 0.68) * mix(vec3(1.0, 0.84, 0.76), w, sd) * (tr * (0.32 + 4.0 * sd * sd * sd) + 0.09 + 0.36 * sd * sd) + smoothstep(0.12, 0.45, wt) * w * (pow(e, 2.0) * smoothstep(-0.25, 0.75, dot(N2, B)) * 3.2) + smoothstep(0.12, 0.45, wt) * vec3(0.40, 0.50, 0.85) * (pow(e, 3.0) * smoothstep(0.0, 0.8, dot(N2, normalize(vec3(0.80, -0.25, -0.5)))) * 0.60); m.emi = mix(m.emi, k, uLa); }` }));
   const bodyG = geoOf('body'), backG = geoOf('back'), bM = bodyMat(), body = mesh(bodyG, bM), back = mesh(backG, bM);
   // ---- the tissue round it, and the ovary's back: the organ's own picture; the older scars drawn on it
   const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, KIND = [[.90, .85, .77], [.82, .70, .55], [.70, .56, .44], [.76, .64, .51], [.72, .58, .40]];
@@ -67,7 +67,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
     body: `
   vec3 t = texture2D(uPic, vUv).rgb; vec2 r = vec2(${f5(PIC.x0)} + vUv.x * ${f5(PIC.w / PIC.ppu)}, ${f5(PIC.top)} - vUv.y * ${f5(PIC.h / PIC.ppu)}) * 1.7, uo = vec2((r.x - ${f5(OB.x)}) / ${f5(OB.w)}, (${f5(OB.y)} - r.y) / ${f5(OB.h)}); vec3 o = texture2D(uOldP, uo).rgb;
   float tis = smoothstep(0.85, 1.0, vM.x), k = smoothstep(0.05, 0.60, o.b) * tis, tn = clamp((o.b - 0.35) / 0.65, 0.0, 1.0), pk = mix(0.30, 1.0, smoothstep(0.5, 0.8, vM.x));
-  m.col *= t.b < 0.5 ? mix(vec3(0.56, 0.24, 0.20), vec3(1.0), t.b * 2.0) : mix(vec3(1.0), vec3(1.22, 1.26, 1.30), t.b * 2.0 - 1.0);
+  float skn = smoothstep(0.38, 0.46, vM.x) * smoothstep(0.62, 0.54, vM.x); m.col *= mix(t.b < 0.5 ? mix(vec3(0.56, 0.24, 0.20), vec3(1.0), t.b * 2.0) : mix(vec3(1.0), vec3(1.22, 1.26, 1.30), t.b * 2.0 - 1.0), vec3(1.0), 0.6 * skn);
   // round the wound and the growing body it is full of blood; round the scar it closes in, paler
   float near = vM.w, bl = near * (1.0 - smoothstep(0.1, 0.9, uSt.y)); m.col = mix(m.col, m.col * vec3(0.92, 0.50, 0.42), 0.55 * bl * tis);
   { vec2 uv = ${win(M.win.veins, 'vG')}, eg = min(uv, 1.0 - uv); float ve = texture2D(uVe, uv).r * smoothstep(0.0, 0.06, min(eg.x, eg.y)) * tis, d = length(vG - vec2(${f5(M.at[0])}, ${f5(M.at[1])})), se = smoothstep(0.0, 0.25, uSt.x * 1.3 - 0.5 * max(d - 0.65, 0.0)) * (1.0 - smoothstep(0.15, 0.85, uSt.y)); m.col = mix(m.col, vec3(0.42, 0.060, 0.048), ve * (0.12 + 0.70 * se)); }
@@ -81,12 +81,12 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
   vec2 g2 = (t.rg - 0.498) * (2.0 * pk * (1.0 - k)) + (o.rg - 0.498) * (2.0 * k) + vec2(-q0.y, q0.x) / max(qr, 0.05) * (pu * (0.20 * cos(ph1) + 0.13 * cos(ph2))); ${BUMP}
   m.rough += (0.5 - t.b) * 0.25 - 0.08 * k; m.coat *= smoothstep(0.38, 0.62, t.b) * 0.7 * smoothstep(0.02, 0.30, dot(m.n, V)); m.thin = 0.05;
   // the skin round the back: smoother, blood under it, never gray on its shaded side
-  float sk = smoothstep(0.38, 0.46, vM.x) * smoothstep(0.62, 0.54, vM.x); m.emi += m.col * vec3(0.15, 0.080, 0.058) * sk; m.col = mix(m.col, m.col * vec3(1.08, 0.88, 0.80), sk);
+  float sk = skn; m.emi += m.col * vec3(0.15, 0.080, 0.058) * sk; m.col = mix(m.col, m.col * vec3(1.08, 0.88, 0.80), sk);
   float lit = k * on * smoothstep(0.02, 0.50, tn), dim = 1.0 - uDi * 0.74 * (1.0 - lit); m.col *= dim; m.coat *= dim; m.emi += m.col * (lit * 0.12);` })));
   // ---- threads of fibrin over the clot, while it is fresh
   const fibs = (() => { const F = A('fib'), C = [], w = 1 + 21; for (let i = 0; i < M.fib; i++) { const pts = []; for (let k = 0; k < 7; k++) pts.push([F[w * i + 1 + 3 * k], F[w * i + 2 + 3 * k], F[w * i + 3 + 3 * k]]); C.push({ pts, w: [F[w * i], F[w * i] * .7], col: i % 3 ? '#e2c3a4' : '#c98f73', light: .30 + .5 * (i * 7 % 10) / 10 }); } const g = FX.threads(set, C, { light: .42, minPx: .45, maxPx: 5, order: 54, uniforms: own, head: 'uniform vec4 uSt;\n', move: 'light *= 1.0 - smoothstep(0.03, 0.30, uSt.x);' }); g.frustumCulled = false; set.group.add(g); return g; })();
   // ---- the last picture's air: a warm light behind it, a cool one round that
-  const air = FX.glow(set, 3, { light: 1, fall: 3.6, order: 20 }), AIR = [[-.24, .28, -.7, 1.25, 255, 200, 140, 9], [-.08, .10, -.8, 2.0, 110, 150, 230, 5], [.4, -.45, -.8, 1.5, 150, 90, 130, 2]]; AIR.forEach((a, i) => { air.at.iPos.set([M.mid[0] + a[0], M.mid[1] + a[1], M.mid[2] + a[2], a[3]], 4 * i); air.at.iCol.set(a.slice(4), 4 * i); }); set.group.add(air); air.sent();
+  const air = FX.glow(set, 2, { light: 1, fall: 3.6, order: 20 }), AIR = [[-.24, .28, -.7, 1.3, 255, 200, 142, 11], [-.06, .06, -.8, 1.8, 118, 140, 220, 5]]; AIR.forEach((a, i) => { air.at.iPos.set([M.mid[0] + a[0], M.mid[1] + a[1], M.mid[2] + a[2], a[3]], 4 * i); air.at.iCol.set(a.slice(4), 4 * i); }); set.group.add(air); air.sent();
   const DARK = { top: '#080a12', low: '#060506', pool: '#10131f', size: .9, up: .2 }, mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
   const mood0 = { top: '#1a1010', low: '#0a0707', pool: '#46292a', size: 1, up: .05 };
   const NIGHT = { top: '#0a090f', low: '#06060a', pool: '#1a1822', size: .95, up: .1 }, steps = to => Array.from({ length: 25 }, (_, i) => { const t = i / 24; return i ? { top: mixHex(mood0.top, to.top, t), low: mixHex(mood0.low, to.low, t), pool: mixHex(mood0.pool, to.pool, t), size: lerp(1, to.size, t), up: lerp(.05, to.up, t) } : mood0; }), MOODS = steps(DARK), NIGHTS = steps(NIGHT);
@@ -101,7 +101,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
       if (k) W[o0] += w0; else { W[o0] += 2 * w0; W[o0 + 1] -= w0; } W[o0 + k] += w1; W[o0 + k + 1] += w2; if (k) { W[o0 + 2] += 2 * w3; W[o0 + 1] -= w3; } else W[o0 + 2] += w3;
       if (l > 0) { const e = st(0, 1, l); for (let i = 0; i < 5; i++) W[i] *= 1 - e; W[5] = e; }
       uSt.value.set(g, w, st(0, .62, l), t); uDi.value = clamp(P.mark_diary, 0, 1); uLa.value = st(.15, 1, l); bed.visible = l < .62; back.visible = l > 0; fibs.visible = g < .3 && l < .5;
-      set.mood = l > 0 ? MOODS[Math.round(24 * st(0, 1, l))] : NIGHTS[Math.round(24 * st(0, 1, P.mark_diary))]; air.visible = l > .62; for (let i = 0; i < 3; i++) air.at.iCol[4 * i + 3] = AIR[i][7] * st(.62, 1, l); air.sent();
+      set.mood = l > 0 ? MOODS[Math.round(24 * st(0, 1, l))] : NIGHTS[Math.round(24 * st(0, 1, P.mark_diary))]; air.visible = l > .62; for (let i = 0; i < AIR.length; i++) air.at.iCol[4 * i + 3] = AIR[i][7] * st(.62, 1, l) * (1 + .06 * Math.sin(.8 * t + i)); air.sent();
       const o = st(.2, 1, l); const y = st(0, 1, P.mark_diary); const ar = FX.u.uAR.value; fx.gain(lerp(1 - .14 * y, .10 + .50 * ar, o), lerp(1 - .30 * y, .32 + .45 * ar, o), lerp(1, .55, o), 1);
       // it turns a little, to and fro, about its own middle
       const r = .30 * o * Math.sin(t * .11), m = M.mid; body.rotation.y = back.rotation.y = r; const cx = Math.cos(r), sx = Math.sin(r); body.position.set(m[0] - m[0] * cx - m[2] * sx, 0, m[2] + m[0] * sx - m[2] * cx); back.position.copy(body.position);
