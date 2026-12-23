@@ -30,7 +30,7 @@ export async function start() {
     await p.goto(`${srv.url}index.html#${key}&t=0`);
     await p.waitForFunction(() => { try { return HOST.cur && HOST.cur.peek('LOAD.done && APP.t >= 0 && !!GL.camera'); } catch (e) { return false; } }, null, { timeout: 240000 }).catch(() => say('the story did not load within 240 s'));
     if (errors.some(e => /did not load/.test(e))) return { p, errors, dead: true };
-    await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } #gl { visibility: visible !important; }' : '') });
+    await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     // the loop is ours: nothing moves between two pictures; the lens keeps its step (no measuring of a slow machine)
     await p.evaluate(({ noUi, lens }) => {
       window.__now = performance.now();

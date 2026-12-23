@@ -7,7 +7,7 @@
 // views wider than the space beside the panel stand to its right: [az, el, dist, x, y, z] added where there is a panel
 // (two views that meet at a join, one of each set, take the same shift, or the join would jump)
 const FIT = (() => {
-  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 0.4, -0.14, 0, 0], loom = [0, 0, 0.8, -0.32, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0];
+  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 1.7, -0.36, 0, 0], loom = [0, 0, 0.8, -0.32, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0];
   return { mac: { network: globe }, web: { default: globe, net: globe, globe }, body: { stomach: slab }, dna: { chrom: row, fold: row, pick: row }, atp: { parts: row }, net: { flat: disc }, city: { default: disc, city: disc, hoods: disc }, tower: { disc }, loom: { default: loom, wide: loom }, tissue: { section: slab, block: slab, embed: team }, team: { default: team, team } };
 })();
 // how much further back a view stands on a phone held upright
@@ -37,7 +37,7 @@ function storyHTML() {
     complex: title('complex') + p('complex.parts', cap(word(F.atpParts))) + turns(p('complex.build'), p('complex.run', word(F.protons), word(F.atpTurn)), p('complex.fuel'), p('complex.net')) + hot('complex.place') + credits('complex'),
     map: title('map') + p('map.read') + steps(step('map.s1'), step('map.s2'), step('map.s3'), step('map.s4')) + turns(p('map.n1'), p('map.n2'), p('map.n3')) + p('map.down') + credits('map'),
     rare: title('rare') + p('rare.one') + p('rare.many', num(F.rareDiseases), num(F.patients), word(F.oneIn)) + p('rare.ask') + hot('rare.near') + credits('rare'),
-    iei: title('iei') + steps(fact('iei.f1', num(F.iei)), fact('iei.f2', T('iei.f2n', num(F.ieiFrom)), num(F.ieiTo)), fact('iei.f3', T('iei.f3n', F.ieiNon))) + p('iei.clusters') + p('iei.cut', cap(word(F.categories)), word(F.clusters), F.ieiGenes) + hot('iei.cross') + credits('iei', F.ieiGenes),
+    iei: title('iei') + steps(fact('iei.f1', num(F.iei)), fact('iei.f2', T('iei.f2n', num(F.ieiFrom)), num(F.ieiTo)), fact('iei.f3', T('iei.f3n', F.ieiNon))) + p('iei.clusters') + p('iei.cut', cap(word(F.categories)), word(F.clusters), F.ieiGenes) + hot('iei.cross') + credits('iei', F.ieiGenes, F.ieiInMap, F.ieiGenes - F.ieiInMap),
     treat: title('treat') + p('treat.drugs') + p('treat.signal') + hot('treat.top', F.rareCases) + credits('treat'),
     scales: title('scales') + p('scales.from') + p('scales.nets') + hot('scales.med') + credits('scales'),
     lbi: title('lbi') + steps(...RG.map((c, i) => li('lbi.g' + (i + 1), c, T('tower.g' + i)))) + p('lbi.led'),

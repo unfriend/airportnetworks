@@ -16,6 +16,8 @@
   "authors": "The app's authors",
   "life": false,
   "list": "experiments",
+  "minis": "minis.js",
+  "icon": "future.mac",
   "needs": 365,
   "engine": 1
 }

@@ -25,9 +25,8 @@ const PPI_DATA = {"source":"Menche et al., Science 347, 1257601 (2015), Data S1;
 // the cell holds it (PPI_DATA, packages/ppicell/src/sets/data.js, pasted before this file: build.mjs): 13,460 proteins and
 // 141,296 links, every one of them real. Names and roles of the curated proteins: the tour's own list (packages/lbi). Every
 // number the story quotes is in `facts`, counted here where it can be counted, else with its source beside it.
-// TODO(net): the real map comes. sets/net.js lays the network out with a quick stand-in of its own and draws a share of
-// its links (net.drawn); when data/net.bin brings the real layout and its own choice of links, facts.linksDrawn is counted
-// from that choice instead.
+// Where the proteins stand and which links are drawn comes from data/net.bin (models/layout.mjs, models/net.mjs): `place` opens it
+// the first time it is asked, so whatever a set needs of it waits for that file (the reader below sees to it).
 const FUTURE_DATA = (() => {
   const P = typeof PPI_DATA !== 'undefined' ? PPI_DATA : require('../../../ppicell/src/sets/data.js');
   const bytes = s => (typeof atob === 'function' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)) : new Uint8Array(Buffer.from(s, 'base64')));
@@ -146,11 +145,16 @@ const FUTURE_DATA = (() => {
     's the tail of APP|4|0';
   const core = CORE.split(';').map(s => { const f = s.split('|'); return { sym: f[0], i: ix.has(f[0]) ? ix.get(f[0]) : -1, name: f[1] || f[0], role: f[2], mod: +f[3], ess: f[4] === '1' }; }).filter(c => c.i >= 0);
   const info = new Map(core.map(c => [c.i, c]));
-  // the ten named groups: name, colour
-  const mods = [['Cell cycle & DNA copying', '#ff6b38'], ['DNA break repair', '#4d94ff'], ['p53 & gene control', '#ffd62e'],
-    ['Growth-factor signalling', '#40e673'], ['Wnt & amyloid', '#cc61ff'], ['Proteasome', '#26ebeb'], ['DNA replication start', '#ff61ad'],
-    ['AKT-mTOR & survival', '#9eff40'], ['TNF & cell death', '#ffb385'], ['RNA polymerase II', '#ebf0ff']]
-    .map(([name, col], m) => ({ name, col, list: core.filter(c => c.mod === m).map(c => c.i) }));
+  // the ten named groups: name, colour, the genes (by their symbols; the same list as models/layout.mjs's)
+  const modOf = new Int8Array(N).fill(-1), mods = [['The spliceosome', '#ffbe52', /^(SF3A[123]|SF3B[1-6]|SNRP(A|A1|B|B2|C|D1|D2|D3|E|F|G|70|N)|PRPF\w+|SNRNP\d+|LSM[2-8]|EFTUD2|U2AF[12]|PUF60|RBM8A|SRSF\d+)$/],
+    ['The ribosome', '#2fc7b0', /^RP[LS](\d|P|A$)/], ['The proteasome', '#ff6a4c', /^PSM[ABCDE]\d+$/],
+    ['The respiratory chain', '#ff9440', /^(NDUF[ABSCV]\w+|ND[1-6]L?|UQCR\w+|CYC1|CYTB|COX\d\w*|MT-)/], ['The mitochondrial ribosome', '#8fe0b4', /^MRP[LS]\d/],
+    ['Growth-factor signalling', '#ffe3a4', /^(EGFR|ERBB[234]|GRB2|SOS[12]|SHC1|SRC|CBL|PTPN11|GAB[12]|PIK3R\d|PIK3C[ABDG]|KRAS|HRAS|NRAS|RAF1|BRAF|PLCG[12]|FYN|FGFR\d|PDGFR[AB]|INSR|IGF1R)$/],
+    ['DNA repair', '#f2608a', /^(BRCA[12]|RAD5\d\w*|ATM|ATR|XRCC\d|MSH\d|MLH[13]|FANC\w+|PARP1|TP53BP1|MRE11|NBN|CHEK[12]|LIG4|PRKDC)$/],
+    ['Chromatin remodelling', '#4aa6cf', /^(SMARC\w+|ARID\d\w|PBRM1|DPF\d|HDAC[1238]|SIN3A|CHD[34]|MTA\d|RBBP[47])$/],
+    ['Mediator', '#e6cf62', /^MED\d/], ['Immune signalling', '#86d3dc', /^(NFKB\w+|REL[AB]?|IKBK\w|TRAF\d|TLR\d+|MYD88|IRAK\d|TNFRSF\w+|CHUK|TAB\d|MAP3K7|RIPK\d|BIRC3|TNFAIP3)$/]]
+    .map(([name, col, re], m) => { const list = []; for (let i = 0; i < N; i++) if (re.test(sym[i])) { list.push(i); modOf[i] = m; } return { name, col, list }; });
+  for (const c of core) c.mod = modOf[c.i];
   // the thirteen proteins of the complex chapter: ATP synthase's subunits (c's three genes count as in the tour) and its two helpers
   const atpNames = [['ATP5F1A', 'α'], ['ATP5F1B', 'β'], ['ATPAF1', 'helper'], ['ATPAF2', 'helper'], ['ATP5F1C', 'γ'], ['ATP5F1D', 'δ'], ['ATP5F1E', 'ε'],
     ['ATP5PB', 'b'], ['ATP5PO', 'OSCP'], ['MT-ATP6', 'a'], ['ATP5MC1', 'c'], ['ATP5MC2', 'c'], ['ATP5MC3', 'c']];
@@ -173,11 +177,8 @@ const FUTURE_DATA = (() => {
     '0 0 0 0 2 10 1 0 7 1 6 0 1 1 3 0 1 0 0', '0 1 0 0 4 1 0 0 0 0 1 3 0 0 0 0 0 0 0', '0 0 1 0 0 3 0 0 1 2 2 0 0 0 0 0 0 0 0', '0 2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0',
     '0 0 0 0 1 2 0 0 0 0 0 0 0 0 2 0 0 22 1'].map(r => r.split(' ').map(Number));
   const loom = { left, right, M, total: M.reduce((s, r) => s + r.reduce((q, x) => q + x, 0), 0) };
-  // the links the stand-in draws: every link inside a named group, and a seeded share of the rest
-  const modOf = new Int8Array(N).fill(-1); for (const c of core) modOf[c.i] = c.mod;
-  const drawn = [];
-  for (let i = 0, r = 7; i < E; i++) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; if ((modOf[la[i]] >= 0 && modOf[la[i]] === modOf[lb[i]]) || (r >>> 8) % 100 < 14) drawn.push(i); }
-  const net = { N, E, sym, ix, la, lb, deg, adj, adjS, info, modOf, drawn: Uint32Array.from(drawn) };
+  // drawn: the links that a headset's threads stand for, looked up in data/net.bin when first asked
+  const net = { N, E, sym, ix, la, lb, deg, adj, adjS, info, modOf, get drawn() { return drawn || (drawn = place.drawn()); } }; let drawn = null;
   // the partners of protein i, and the shortest way from a to b (breadth first; the busiest protein first among equals), or null
   net.partners = i => Array.from(adj.subarray(adjS[i], adjS[i + 1]));
   net.route = (a, b) => {
@@ -195,76 +196,37 @@ const FUTURE_DATA = (() => {
     helixR: 0.17, helixTurns: 3.2, helixL: 1,   // web_twist 1 and dna_helix: two threads wound about the x axis, from -helixL to helixL
     helix: (s, u) => { const a = u * join.helixTurns * 2 * Math.PI + (s ? 2.4 : 0); return [(u * 2 - 1) * join.helixL, join.helixR * Math.cos(a), join.helixR * Math.sin(a)]; },
     part: k => { const c = k % 5, r = Math.floor(k / 5), n = r === 2 ? 3 : 5; return [(c - (n - 1) / 2) * 0.42, 0.44 - r * 0.44, 0]; },   // dna_pick 1 and atp_parts 1: the thirteen, in rows of five
-    atp: [0.5, 0.12, 0.36],           // atp_shrink 1 and net_atp: the machine's place in the map
+    atp: [-0.058, 0.515, 0.368],      // atp_shrink 1 and net_atp: the machine's place in the map, where the layout puts ATP synthase (models/net.mjs checks it)
     discY: -0.3,                      // net_flat 1, city and tower_len 0: the plane the map lies in (radius 1)
     rare: [-0.12, -0.04, 0.5],        // the light in the one patient (crowd) and the gene in the map (net_rare)
     top: [0, 0.93, 0], topH: 0.13,    // tower: the feet of the person on the top floor and their height; body_pet 0: the body starts there
     embed: i => { const g = i % 6, a = g / 6 * 2 * Math.PI + 0.4, k = Math.floor(i / 6), b = k * 2.4; return [0.62 * Math.cos(a) + 0.055 * Math.sqrt(k) * Math.cos(b) * 1.6, 0.42 * Math.sin(a) + 0.055 * Math.sqrt(k) * Math.sin(b) * 1.6, 0.12 * Math.sin(i * 1.7)]; },   // tissue_embed 1 and team_form 0: 42 of the points, which become the people
   };
-  // ---------------------------------------------------------------- a quick layout (stand-in)
-  // Each protein drawn towards its partners, the named groups held where the story points at them, the busiest near the
-  // middle; TP53 in the middle. p: in the ball, flat: on the plane (x, z), the same middle and the same directions.
-  const place = (() => {
-    let sd = 20261223; const R = () => { sd |= 0; sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const gs = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
-    const shell = (i, n, r, off) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + off, q = Math.sqrt(1 - y * y); return [r * q * Math.cos(a), r * y * 0.82, r * q * Math.sin(a)]; };
-    const p = new Float32Array(3 * N), own = new Float32Array(3 * N), pin = new Uint8Array(N), put = (i, v, s) => { for (let k = 0; k < 3; k++) p[3 * i + k] = v[k] + s * gs(); pin[i] = 1; };
-    for (let i = 0; i < N; i++) { const u = [gs(), gs(), gs()], l = Math.hypot(...u) || 1, r = Math.cbrt(R()); for (let k = 0; k < 3; k++) own[3 * i + k] = p[3 * i + k] = u[k] / l * r; }
-    const modAt = mods.map((m, k) => shell(k, mods.length, 0.66, 0.9));
-    mods.forEach((m, k) => m.list.forEach(i => put(i, modAt[k], 0.075)));
-    const tp53 = ix.get('TP53'); put(tp53, [0, 0, 0], 0);
-    atp.forEach(a => { if (a.i >= 0) put(a.i, join.atp, 0.035); });
-    for (let it = 0; it < 7; it++) for (let i = 0; i < N; i++) {
-      if (pin[i] || !deg[i]) continue;
-      let x = 0, y = 0, z = 0, w = 0;
-      for (let k = adjS[i]; k < adjS[i + 1]; k++) { const j = adj[k], q = 1 / Math.sqrt(deg[j]); x += p[3 * j] * q; y += p[3 * j + 1] * q; z += p[3 * j + 2] * q; w += q; }
-      p[3 * i] = 0.3 * own[3 * i] + 0.7 * x / w; p[3 * i + 1] = 0.3 * own[3 * i + 1] + 0.7 * y / w; p[3 * i + 2] = 0.3 * own[3 * i + 2] + 0.7 * z / w;
-    }
-    // spread again: the direction kept, the radius by rank (a ball filled evenly, the busiest inside)
-    const rad = new Float32Array(N); for (let i = 0; i < N; i++) rad[i] = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]) - 0.09 * Math.log(1 + deg[i]);
-    const ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => rad[a] - rad[b]), rank = new Float32Array(N); ord.forEach((i, k) => { rank[i] = (k + 0.5) / N; });
-    for (let i = 0; i < N; i++) if (!pin[i]) { const l = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]) || 1, r = 0.12 + 0.86 * Math.pow(rank[i], 0.42); for (let k = 0; k < 3; k++) p[3 * i + k] *= r / l; }
-    // the story's own examples (illustrative choices of real proteins, never named): a disease gene and a drug's target that
-    // share partners; the patient's broken gene and four genes that match the symptoms, each a partner of its partners
-    const free = i => modOf[i] < 0 && !pin[i], shared = (a, b) => { const s = new Set(net.partners(a)); return net.partners(b).filter(j => s.has(j)); };
-    let rare = -1, drug = -1;
-    for (let i = 0; i < N && drug < 0; i++) if (free(i) && deg[i] > 13 && deg[i] < 26) for (const j of net.partners(i)) if (free(j) && deg[j] > 13 && deg[j] < 30 && shared(i, j).length > 4) { rare = i; drug = j; break; }
-    const near = (list, c, s) => list.forEach(i => { if (!pin[i]) put(i, c, s); });
-    put(rare, join.rare, 0); const drugAt = V.add(join.rare, [0.3, 0.08, 0.05]); put(drug, drugAt, 0);
-    const both = shared(rare, drug); near(both, V.add(join.rare, [0.15, 0.03, 0.02]), 0.055);
-    near(net.partners(rare), V.add(join.rare, [-0.05, 0, 0]), 0.09); near(net.partners(drug), V.add(drugAt, [0.05, 0, 0]), 0.09);
-    let cause = -1; for (let i = rare + 1; i < N && cause < 0; i++) if (free(i) && deg[i] > 17 && deg[i] < 26 && !pin[i]) cause = i;
-    const causeAt = [0.02, 0.5, 0.42]; put(cause, causeAt, 0);
-    const seeds = []; for (const j of net.partners(cause)) for (const k of net.partners(j)) if (seeds.length < 4 && free(k) && k !== cause && deg[k] > 8 && deg[k] < 24 && !seeds.includes(k)) { seeds.push(k); break; }
-    const seedAt = [[-0.42, 0.08, 0.52], [0.4, 0.02, 0.6], [-0.2, -0.3, 0.62], [0.28, -0.32, 0.55]];
-    seeds.forEach((i, k) => put(i, seedAt[k], 0)); near(net.partners(cause), causeAt, 0.11);
-    // heat: when the signal that starts at the seeds reaches a protein, 0 to 1 (-1 never)
-    const heat = new Float32Array(N).fill(-1); seeds.forEach(i => { heat[i] = 0; });
-    seeds.forEach(i => net.partners(i).forEach((j, k) => { if (heat[j] < 0) heat[j] = 0.18 + 0.3 * (k % 7) / 7; })); net.partners(cause).forEach((j, k) => { if (heat[j] < 0) heat[j] = 0.5 + 0.25 * (k % 5) / 5; }); heat[cause] = 0.85;
-    // immunity: the paper's 173 genes in their 19 clusters. Which gene is in which cluster is not in the repository, so the
-    // proteins that stand for them are chosen here: [protein, cluster, where the cluster gathers it]
-    const ieiAt = right.map((c, k) => shell(k, right.length, 0.72, 0.2)), iei = [];
-    for (let k = 0, i = 211; k < right.length; k++) for (let n = 0; n < right[k][2]; n++) { do i = (i + 71) % N; while (!free(i) || deg[i] < 4 || deg[i] > 60 || heat[i] >= 0); pin[i] = 1; const s = 0.018 + 0.017 * Math.cbrt(right[k][2]); iei.push({ i, c: k, p: V.add(ieiAt[k], [s * gs(), s * gs(), s * gs()]) }); }
-    // the plane: the middle kept, the same way round, the crowding evened out
-    const flat = new Float32Array(2 * N), fr = new Float32Array(N); for (let i = 0; i < N; i++) fr[i] = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-    Array.from({ length: N }, (_, i) => i).sort((a, b) => fr[a] - fr[b]).forEach((i, k) => { const a = Math.atan2(p[3 * i + 2], p[3 * i]), r = i === tp53 ? 0 : 0.98 * Math.sqrt((k + 0.5) / N); flat[2 * i] = r * Math.cos(a); flat[2 * i + 1] = r * Math.sin(a); });
-    return { p, flat, modAt, tp53, rare, drug, rareNb: net.partners(rare), drugNb: net.partners(drug), cause, seeds, heat, ieiAt, iei };
-  })();
-  { // every link of the proteins the story points at is drawn too
-    const own = new Set([place.rare, place.drug, place.cause, ...place.seeds, ...atp.map(a => a.i), place.tp53]), have = new Set(drawn);
-    for (let i = 0; i < E; i++) if (!have.has(i) && (own.has(la[i]) || own.has(lb[i]))) drawn.push(i);
-    net.drawn = Uint32Array.from(drawn);
-  }
+  // ---------------------------------------------------------------- where the proteins stand (data/net.bin)
+  // p: in the ball, flat: on the plane (x, z), TP53 in the middle; modAt: the ten groups' middles; rare, drug and the partners each
+  // has; seeds, cause and heat (when the signal reaches a protein, 0 to 1, -1 never); ieiAt: where immunity's clusters gather; iei: its
+  // genes [{ i (a protein, or N and on: one the network does not hold), c cluster, l clinical group, s symbol, p }], cluster by cluster
+  let known = null;
+  const readBin = () => { const fs = require('fs'), path = require('path'), b = require('zlib').gunzipSync(fs.readFileSync(path.join(process.env.FUTURE_DATA || path.join(__dirname, '..', '..', 'data'), 'net.bin'))), n = b.readUInt32LE(4), head = JSON.parse(b.toString('utf8', 8, 8 + n)), T = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array }, ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); return { meta: head.meta, arr: k => { const [o, len, t] = head.arrays[k]; return new T[t](ab, Math.ceil((8 + n) / 4) * 4 + o, len); } }; };
+  const open = () => {
+    const f = typeof MODELS !== 'undefined' ? { meta: MODELS.meta('net'), arr: k => MODELS.arr('net', k) } : readBin(), M = f.meta, q = a => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] * M.q; return o; };
+    const heat = Float32Array.from(f.arr('heat'), h => (h === 255 ? -1 : h / 250));
+    const drawn = () => { const e = f.arr('tends'), want = new Set(), out = []; for (let i = 0; i < M.headThreads; i++) want.add(Math.min(e[2 * i], e[2 * i + 1]) * N + Math.max(e[2 * i], e[2 * i + 1])); for (let i = 0; i < E; i++) if (want.has(Math.min(la[i], lb[i]) * N + Math.max(la[i], lb[i]))) out.push(i); return Uint32Array.from(out); };
+    return { drawn, p: q(f.arr('pos')), flat: q(f.arr('flat')), modAt: M.groupAt.map(g => g.slice(0, 3)), modR: M.groupAt.map(g => g[3]), tp53: M.tp53, rare: M.rare, drug: M.drug, rareNb: net.partners(M.rare), drugNb: net.partners(M.drug), cause: M.cause, seeds: M.seeds, heat, ieiAt: M.ieiAt, iei: M.iei.map(g => ({ i: g[0], c: g[1], l: g[2], s: g[3], p: g.slice(4) })) };
+  };
+  const place = {}; for (const k of ['drawn', 'p', 'flat', 'modAt', 'modR', 'tp53', 'rare', 'drug', 'rareNb', 'drugNb', 'cause', 'seeds', 'heat', 'ieiAt', 'iei']) Object.defineProperty(place, k, { enumerable: true, get: () => (known || (known = open()))[k] });
+  // (a set that reads `place` waits only for its own file: the reader is told to have the map's as well. Once, when the program has been read)
+  if (typeof fetch === 'function' && typeof document !== 'undefined') Promise.resolve().then(() => { if (typeof MODELS === 'undefined') return; const prep = MODELS.prep; MODELS.prep = (names, ms) => { const a = prep('net', ms), b = prep(names, ms); return a && b; }; });
   // the numbers the story quotes: counted above, or as published (the source beside each)
   const facts = {
-    proteins: N, links: E, linksDrawn: drawn.length, groups: mods.length,
+    proteins: N, links: E, linksDrawn: 16807, groups: mods.length,   // (drawn: the threads a headset has, models/net.mjs checks it)
     mostLinks: deg.reduce((m, x) => Math.max(m, x), 0), tp53: deg[ix.get('TP53')],
     chromosomes: 23, letters: 3, genes: 20000,          // one copy of the genome, in thousand million letters: International Human Genome Sequencing Consortium 2004
     genomeYear: 2001, foldYear: 2021, folds: 25,        // the first draft of the genome; AlphaFold's human proteins; the shapes shown
     atpParts: atp.length, protons: 8, atpTurn: 3,       // the human c ring has eight c subunits; three catalytic sites a turn
     rareDiseases: 6000, patients: 300, oneIn: 27,       // Nguengang Wakap et al. 2020, patients in millions; one in 27 of 8.1 thousand million people
     iei: 430, ieiFrom: 1000, ieiTo: 5000, ieiNon: 95,   // Bousfiha et al. 2018 and the tour's slide: one in 1,000 to 5,000 people; percent with non-specific treatment
-    categories: left.length, clusters: right.length, ieiGenes: loom.total,   // Guthrie et al. 2023
+    categories: left.length, clusters: right.length, ieiGenes: loom.total, ieiInMap: 161,   // Guthrie et al. 2023; those the network of 2015 holds (test-data.mjs counts them)
     rareCases: 139,                                     // Buphamalai et al. 2021
     researchers: 40, team: 42, researchGroups: 4,       // the institute: "more than 40"; the figures the last chapter draws
   };
@@ -358,17 +320,17 @@ const FX = (() => {
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400),
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear;
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
   const VSHARED = `
 vec3 fxEye() { return (uSI * vec4(cameraPosition, 1.0)).xyz; }
-float fxFog(float d) { float x = max(d - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
+float fxFog(float d) { float x = max(d * uNear - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
 vec3 fxTurn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec3 fxOct(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.0); n.xy += vec2(n.x < 0.0 ? t : -t, n.y < 0.0 ? t : -t); return normalize(n); }
 vec4 fxClip(vec3 P) { return projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); }
@@ -723,7 +685,7 @@ void main() {
 varying vec3 vC; varying vec3 vX; uniform vec4 uLine, uPulse;
 FX_HEAD
 void main() {
-  float x = 1.0 - vX.x * vX.x, g = x * x; vec3 c = vC;
+  float x = max(1.0 - vX.x * vX.x, 0.0), g = x * x; vec3 c = vC;
 #ifdef FX_CORE
   if (x < 0.55 || dot(c, vec3(1.0)) < 0.02) discard;
 #endif
@@ -732,7 +694,9 @@ void main() {
 #endif
   FX_BODY
   c = c * g + vec3(dot(c, vec3(0.3, 0.5, 0.2))) * (uLine.z * g * g * g * x);
-  vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.7 * max(o.r, max(o.g, o.b)));
+  vec3 o = fxFin(c); float m = max(o.r, max(o.g, o.b));
+  if (uAR > 0.5) { float k = min(1.9 * m, 0.92); gl_FragColor = vec4(o / max(m, 1e-4) * mix(0.40, 0.88, m * m) * k, k); return; }   // (light cannot be seen before a bright wall: in a room a thread is a dyed one, deep in colour, bright only where it burns)
+  gl_FragColor = vec4(o, 0.0);
 }
 `;
   function line(set, g, o, d) {
@@ -821,7 +785,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // o: { t, ar, linear, eye, at }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)
   // and the subject are, world
   function frame(o) {
-    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1;
+    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
   let stageMesh = null;
@@ -1423,76 +1387,214 @@ const STAND = (K, set) => {
   return { root, solid, copies, beads, glow, links, threads, attr, moved, part, at, zoom, lg: (a, b, x) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * x) };
 };
 
-// STAND-IN. The interactome: every protein of the map a bead, a share of its links threads of light, laid out by data.js
-// (FUTURE_DATA.place) until the real map comes. One material each, moved by the params in its shader, so a frame writes
-// only uniforms. TP53 lies in the middle and is the first bead.
+// The interactome: every protein of the map a bead, its links threads of light. Where all of it stands, which links are drawn (17,052
+// threads stand for the 141,296 links in a headset; a page may draw 22,217) and the course of each, the way out from TP53, the ten groups, the
+// signal and immunity's genes come from data/net.bin (models/layout.mjs, models/net.mjs); here only how it looks and how the params move it.
+// Meshes: the map's beads (twice: far ones cheap), its threads, the story's own threads (`marks`: groups, ATP synthase, the rare disease, the
+// signal; each drawn only while it is on), immunity's web, soft lights, rings, three capsules, the bead it begins with, and what a
+// hand picks. A frame writes only uniforms and how many copies are drawn.
+//   api().show(i, path)   a protein picked, or a way       api().detail(k)   k times a headset's threads (up to 2; less than 1: a far view)
+const NETS = {
+  // community by community, a quiet tint: amber, slate, rose, sage, ivory and what lies between
+  tint: ['#e6a046', '#8aa2c2', '#d5836f', '#9db47e', '#f0d298', '#dd7f38', '#7f98ba', '#c97486', '#d0b95e', '#86b39c'],
+  FAMILY: ['g', 'a', 'r', 'h'], done: null, job: null,
+  // threads unpacked into straight pieces, a slice of `ms` at a time: ends with half widths, colour and light, where along the thread, which way it
+  // runs at each end (and its light there), the ends on the plane, when it grows
+  start() {
+    const a = k => MODELS.arr('net', k), M = MODELS.meta('net'), q = M.q, pos = a('pos'), flat = a('flat'), com = a('com'), lin = NETS.tint.map(c => FX.lin(c)), warm = FX.lin('#ffc684'), out = {};
+    const tone = i => (com[i] < 255 ? lin[com[i] % lin.length] : warm), moved = new Set(M.iei.map(g => g[0])), room = np => ({ np, A: new Float32Array(4 * np), B: new Float32Array(4 * np), col: new Uint8Array(4 * np), aux: new Uint8Array(4 * np), ta: new Int8Array(4 * np), tb: new Int8Array(4 * np), f: new Int16Array(4 * np), t: new Uint16Array(2 * np), kk: new Uint8Array(np) });
+    // (one thread: its ends' numbers x and y, its four points in the room and on the plane, n pieces from piece k on)
+    const P = new Float64Array(3 * 20), D = new Float64Array(3 * 20), F = new Int32Array(2 * 20);
+    const put = (o, k, x, y, m, O3, i3, O2, i2, w, light, G, g, t0, t1, seed, free, ca, cb) => {
+      const early = o === out.t && k < M.fanPieces, way = u => (early ? u * (0.5 + 0.5 * u) : u);   // (TP53's own threads bend most where they leave it: their pieces are shortest there)
+      for (let j = 0; j <= m; j++) { const s = way(j / m), r = 1 - s, f = 3 * r * r * s, h = 3 * r * s * s, df = 3 * r * (1 - 3 * s), dh = 3 * s * (2 - 3 * s); let l = 0; for (let c = 0; c < 3; c++) { const p = pos[3 * x + c], d = pos[3 * y + c] - p, u = O3[i3 + c], v = O3[i3 + 3 + c]; P[3 * j + c] = q * (p + d * s + f * u + h * v); const e = D[3 * j + c] = d + df * u + dh * v; l += e * e; } l = Math.sqrt(l) || 1; for (let c = 0; c < 3; c++) D[3 * j + c] /= l; for (let c = 0; c < 2; c++) { const p = flat[2 * x + c], d = flat[2 * y + c] - p; F[2 * j + c] = Math.round(p + d * s + f * O2[i2 + c] + h * O2[i2 + 2 + c]); } }
+      for (let j = 0; j < m; j++, k++) {
+        const v = (j + 0.5) / m; for (let c = 0; c < 3; c++) { o.A[4 * k + c] = P[3 * j + c]; o.B[4 * k + c] = P[3 * j + 3 + c]; o.col[4 * k + c] = Math.round(255 * Math.sqrt(ca[c] + (cb[c] - ca[c]) * v)); o.ta[4 * k + c] = Math.round(127 * D[3 * j + c]); o.tb[4 * k + c] = Math.round(127 * D[3 * j + 3 + c]); }
+        const g0 = G[g + j], g1 = G[g + j + 1]; o.A[4 * k + 3] = w * (0.62 + 0.75 * g0 / 255); o.B[4 * k + 3] = w * (0.62 + 0.75 * g1 / 255); o.col[4 * k + 3] = light; o.ta[4 * k + 3] = g0 >> 1; o.tb[4 * k + 3] = g1 >> 1; o.aux[4 * k] = Math.round(255 * way(j / m)); o.aux[4 * k + 1] = Math.round(255 * way((j + 1) / m)); o.aux[4 * k + 2] = seed; o.aux[4 * k + 3] = free;
+        for (let c = 0; c < 4; c++) o.f[4 * k + c] = F[2 * j + c]; o.t[2 * k] = t0; o.t[2 * k + 1] = t1;
+      } return k; };
+    const set = h => ({ ends: a(h + 'ends'), n: a(h + 'n'), T: a(h + 't'), L: a(h + 'lit'), O3: a(h + 'off3'), O2: a(h + 'off2'), G: a(h + 'glow') });
+    const slow = g => ms => { const end = performance.now() + ms; do { if (g.next().done) return true; } while (performance.now() < end); return false; };
+    function* map() {   // (the free number: 255 a thread of one of immunity's genes, 160 the few of TP53's that are seen before the rest, 128 the others of its fan. A chance number only for the long ones: sparks run along them)
+      const { ends, n, T, L, O3, O2, G } = set('t'), count = n.length; let np = 0; for (let i = 0; i < count; i++) np += n[i]; const o = out.t = room(np), mixed = (c, u) => [0, 1, 2].map(j => warm[j] * 0.14 + Math.pow(c[j], 1.25) * 1.0), tones = lin.map(c => mixed(c, 1)), pale = mixed(warm, 1), of = i => (com[i] < 255 ? tones[com[i] % lin.length] : pale); let k = 0, g = 0, shown = 0; const dirs = [];
+      for (let i = 0; i < count; i++) { if ((i & 127) === 0) yield; const x = ends[2 * i], y = ends[2 * i + 1], m = n[i]; let free = moved.has(x) || moved.has(y) ? 255 : 0; if (x === M.tp53) { free = 128; if (shown < 8) { const d = [0, 1, 2].map(c => pos[3 * y + c] - pos[3 * x + c] + O3[6 * i + c]), l = Math.hypot(...d); if (l * q > 0.26 && Math.abs(-0.418 * d[0] + 0.139 * d[1] + 0.897 * d[2]) < 0.42 * l && dirs.every(e => (e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / l < 0.72)) { dirs.push(d.map(v => v / l)); shown++; free = 160; } } }
+        k = put(o, k, x, y, m, O3, 6 * i, O2, 4 * i, 0.00032 + 0.00078 * L[i] / 255, L[i], G, g, T[2 * i], T[2 * i + 1], m > 3 ? 1 + ((Math.imul(i + 1, 2654435761) >>> 8) % 255) : 0, free, of(x), of(y)); g += m + 1; }
+    }
+    function* marks() {
+      const { ends, n, T, L, O3, O2, G } = set('m'), kind = a('mkind'), count = n.length, D = FUTURE_DATA, line = [...D.mods.map(m => m.col), '#36c6e6', '#f23568', '#2fa566', '#ff8a3a'].map(c => FX.lin(c)), GOLD = FX.lin('#ffc65e'), both = new Set(M.both), fam = k => (k < 10 ? 'g' : k === 10 ? 'a' : k < 13 ? 'r' : 'h'), size = { g: 10, a: 0, r: 0, h: 0 }, at = { g: 0, a: 0, r: 0, h: 0 };
+      for (let i = 0; i < count; i++) size[fam(kind[i])] += n[i]; for (const f in size) out[f] = room(size[f]); let g = 0;
+      for (let i = 0; i < count; i++) { if ((i & 63) === 0) yield; const h = kind[i], f = fam(h), o = out[f], c = (h === 11 || h === 12) && both.has(ends[2 * i + 1]) ? GOLD : line[h], w = h < 10 ? 0.00085 : h === 10 ? 0.0007 : c === GOLD ? 0.0012 : 0.00075, k0 = at[f]; at[f] = put(o, k0, ends[2 * i], ends[2 * i + 1], n[i], O3, 6 * i, O2, 4 * i, w, L[i], G, g, T[2 * i], T[2 * i + 1], 1 + (i * 53) % 255, 0, c, c); o.kk.fill(h, k0, at[f]); g += n[i] + 1; }
+      // (from each knot's rim a hair of its colour up to where its name hangs)
+      const o = out.g; M.groupAt.forEach((p, h) => { const k = at.g++, b = M.nameAt[h], d = [0, 1, 2].map(c => b[c] - p[c]), l = Math.hypot(...d), s = Math.min(0.7, (p[3] * 1.25 + 0.012) / l), e = 1 - 0.028 / l; for (let c = 0; c < 3; c++) { o.A[4 * k + c] = p[c] + d[c] * s; o.B[4 * k + c] = p[c] + d[c] * e; o.ta[4 * k + c] = o.tb[4 * k + c] = Math.round(127 * d[c] / l); o.col[4 * k + c] = Math.round(255 * Math.sqrt(line[h][c])); } o.A[4 * k + 3] = o.B[4 * k + 3] = 0.0011; o.col[4 * k + 3] = 200; o.ta[4 * k + 3] = 50; o.tb[4 * k + 3] = 110; o.aux[4 * k + 1] = 255; o.kk[k] = 20 + h; for (let c = 0; c < 2; c++) { o.f[4 * k + c] = Math.round(p[2 * c] / q); o.f[4 * k + 2 + c] = Math.round(p[2 * c] / q); } });
+    }
+    const jobs = [slow(map()), slow(marks()), slow(NETS.beads(out)), slow(NETS.web(out))]; NETS.job = ms => { while (jobs.length) { if (!jobs[0](ms)) return false; jobs.shift(); } NETS.done = out; return true; };
+  },
+  kit() {
+    const D = FUTURE_DATA, N = D.net, P = D.place, I = MODELS.meta('net'), arr = k => MODELS.arr('net', k), lin = c => FX.lin(c), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), q8 = v => Math.round(255 * clamp(v, 0, 1));
+    const size = arr('wide'), wide = i => (i < N.N ? size[i] / 1e6 : 0.0015), many = N.N + P.iei.filter(g => g.i >= N.N).length, pos = i => [P.p[3 * i], P.p[3 * i + 1], P.p[3 * i + 2]];
+    return { D, N, P, I, arr, lin, lerp, clamp, q8, wide, many, pos, IC: NETS.immune() };
+  },
+  immune: () => FUTURE_DATA.loom.right.map(c => { const l = FX.lin(c[3]), g = 0.32 * (l[0] + l[1] + l[2]) + 0.10; return l.map(x => g + (x - g) * 0.62); }),   // (immunity's cluster colours, muted)
+  luck: i => ((Math.imul(i + 1, 2654435761) >>> 9) & 0xffff) / 65535,   // (a protein's own chance number: when a gene of immunity leaves)
+  // the beads, those that can grow largest first (so the near ones' costly light is asked for only as many as may need it)
+  *beads(out) {
+    const { N, P, I, arr, lin, lerp, clamp, q8, wide, many, pos } = NETS.kit(), wh = arr('when'), ht = arr('heat'), hot = arr('hot'), com = arr('com'), f0 = arr('flat'), p0 = P.p, big = new Float32Array(many), gap = (a, b) => Math.hypot(...[0, 1, 2].map(k => p0[3 * a + k] - p0[3 * b + k])), g4 = new Uint8Array(4 * many).fill(255), when = new Uint16Array(4 * many), go = new Float32Array(3 * many);
+    let s = 5; const RND = () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; }, TINT = NETS.tint.map(lin), WARM = lin('#f0c58c'), IVORY = lin('#fff0d2'), AMBER = lin('#f0a040'), run = new Set(I.runners), luck = Float32Array.from({ length: 2 * many }, RND); yield;   // (TP53 keeps the colour it began with)
+    const mark = (i, k, t) => { g4[4 * i + 1] = k; when[4 * i + 2] = Math.round(65535 * clamp(t, 0, 1)); };
+    for (let i = 0; i < many; i++) { const has = i < N.N, r = big[i] = 1.3 * wide(i); if (has) { g4[4 * i] = N.modOf[i] < 0 ? 255 : N.modOf[i]; g4[4 * i + 3] = hot[i]; when[4 * i] = wh[i]; when[4 * i + 1] = ht[i] === 255 ? 65535 : Math.round(ht[i] / 250 * 65535); if (hot[i] > 115 || run.has(i)) big[i] = 2 * r; } when[4 * i + 3] = Math.round(65535 * NETS.luck(i)); }
+    for (const i of I.atpNb) mark(i, 7, 0); for (const i of I.atp) { mark(i, 1, 0); big[i] = 0.014; } for (const i of P.rareNb) mark(i, 3, 0.05 + 0.3 * gap(P.rare, i)); for (const i of P.drugNb) mark(i, 5, 0.45 + 0.25 * gap(P.drug, i)); for (const i of I.both) mark(i, 6, 0.05 + 0.3 * gap(P.rare, i)); mark(P.rare, 2, 0); mark(P.drug, 4, 0.4); for (const i of [P.rare, P.drug, P.cause, ...I.both, ...P.seeds]) big[i] = 0.05;
+    for (const g of P.iei) { const p = g.i < N.N ? pos(g.i) : g.p; g4[4 * g.i + 2] = g.c; big[g.i] = Math.max(big[g.i], 0.02); if (g.i >= N.N) { when[4 * g.i] = 65535; when[4 * g.i + 1] = 65535; } go.set([0, 1, 2].map(c => g.p[c] - p[c]), 3 * g.i); }
+    yield; const at = Uint16Array.from({ length: many }, (e, i) => i).sort((a, b) => big[b] - big[a]), o = out.b = { iPos: new Float32Array(4 * many), iCol: new Uint8Array(4 * many), g4: new Uint8Array(4 * many), when: new Uint16Array(4 * many), go: new Float32Array(3 * many), fl: new Int16Array(2 * many), big: Float32Array.from(at, i => big[i]) }, lostAt = new Map(P.iei.filter(g => g.i >= N.N).map(g => [g.i, g.p]));
+    for (let j = 0; j < many; j++) {
+      if ((j & 255) === 0) yield; const i = at[j], has = i < N.N, d = has ? N.deg[i] : 0, t = i === P.tp53 ? AMBER : has && com[i] < 255 ? TINT[com[i] % TINT.length] : WARM, v = 0.5 + 0.5 * luck[2 * i], up = clamp(Math.log(1 + d) / 6, 0, 1), pale = 0.22 * luck[2 * i + 1] + 0.16 * up, p = has ? pos(i) : lostAt.get(i);
+      o.iPos.set([...p, wide(i)], 4 * j); for (let c = 0; c < 2; c++) o.fl[2 * j + c] = has ? f0[2 * i + c] : Math.round(p[2 * c] / I.q);
+      for (let c = 0; c < 3; c++) { o.iCol[4 * j + c] = q8(Math.sqrt(Math.min(1, v * lerp(t[c], IVORY[c], i === P.tp53 ? 0 : pale)))); o.go[3 * j + c] = go[3 * i + c]; } o.iCol[4 * j + 3] = q8(0.26 + 0.40 * up); for (let c = 0; c < 4; c++) { o.g4[4 * j + c] = g4[4 * i + c]; o.when[4 * j + c] = when[4 * i + c]; }
+    }
+  },
+  // immunity's web: threads whose ends go with the genes. Between two of a cluster (or, faint, of two), and from each gene to a few of its partners in
+  // the map, which it draws after it as it leaves
+  *web(out) {
+    const { N, P, I, q8, pos, IC } = NETS.kit(), L = [], SLATE = FX.lin('#8fa3bd'); yield;
+    const luck = NETS.luck, at = g => (g.i < N.N ? pos(g.i) : g.p), go = g => { const p = at(g); return [0, 1, 2].map(c => g.p[c] - p[c]); };
+    I.ieiLinks.forEach(([a, b, t]) => { const x = P.iei[a], y = P.iei[b]; L.push({ a: at(x), b: at(y), ga: go(x), gb: go(y), da: luck(x.i), db: luck(y.i), ca: IC[x.c], cb: IC[y.c], w: t === 1 ? 0.0017 : t ? 0.0012 : 0.0006, l: t === 1 ? 1 : t ? 0.6 : 0.14, k: 0, n: t ? 3 : 6 }); }); yield;
+    for (const g of P.iei) if (g.i < N.N) { const nb = N.partners(g.i).sort((p, q) => Math.hypot(...[0, 1, 2].map(c => P.p[3 * p + c] - P.p[3 * g.i + c])) - Math.hypot(...[0, 1, 2].map(c => P.p[3 * q + c] - P.p[3 * g.i + c]))), n = Math.min(4, nb.length); for (let j = 0; j < n; j++) { const p = nb[Math.floor(j * nb.length / n)]; L.push({ a: pos(p), b: at(g), ga: [0, 0, 0], gb: go(g), da: 0, db: luck(g.i), ca: SLATE, cb: IC[g.c], w: 0.0006, l: 0.5, k: 1, n: 6 }); } }
+    let np = 0; for (const l of L) np += l.n; const o = out.w = { np, A: new Float32Array(4 * np), B: new Float32Array(4 * np), col: new Uint8Array(4 * np), aux: new Uint8Array(4 * np), ga: new Float32Array(3 * np), gb: new Float32Array(3 * np), d: new Float32Array(3 * np) }; let k = 0;
+    for (let i = 0; i < L.length; i++) { if ((i & 63) === 0) yield; const l = L[i]; for (let j = 0; j < l.n; j++, k++) { const v = (j + 0.5) / l.n; o.A.set([...l.a, l.w], 4 * k); o.B.set([...l.b, l.w], 4 * k); o.ga.set(l.ga, 3 * k); o.gb.set(l.gb, 3 * k); o.d.set([l.da, l.db, l.k], 3 * k); for (let c = 0; c < 3; c++) o.col[4 * k + c] = q8(Math.sqrt(l.ca[c] + (l.cb[c] - l.ca[c]) * v)); o.col[4 * k + 3] = q8(l.l); o.aux.set([q8(j / l.n), q8((j + 1) / l.n), (i * 53) & 255, 0], 4 * k); } }
+  },
+  prep(ms) { if (NETS.done) return true; if (!NETS.job) NETS.start(); return NETS.job(Math.min(12, ms || 12)); },
+};
 SETS.net = function (K) {
-  const { THREE, v3, clamp, prog } = K, set = K.newSet('net'), A = STAND(K, set), D = FUTURE_DATA, N = D.net, P = D.place, J = D.join;
-  const pos = i => [P.p[3 * i], P.p[3 * i + 1], P.p[3 * i + 2]], AMB = FX.lin('#ffb868'), IVO = FX.lin('#ffe9c8');
-  const u = {}; for (const k of ['uGo', 'uFlat', 'uAtp', 'uRare', 'uIei', 'uHeat', 'uCand', 'uPick']) u[k] = { value: 0 }; u.uPath = { value: new Float32Array(10) };
-  // which story groups a protein belongs to: x the named group (-1 none), y 1 near the disease gene, 2 near the drug's target,
-  // 3 both, 4 ATP synthase, z 1 one of immunity's genes, w when the signal reaches it (-1 never)
-  const on = new Float32Array(4 * N.N), hue = new Float32Array(3 * N.N), iei = new Float32Array(3 * N.N), rev = new Float32Array(N.N), flat = P.flat;
-  const MC = D.mods.map(m => FX.lin(m.col)), IC = D.loom.right.map(c => FX.lin(c[3]));
-  for (let i = 0; i < N.N; i++) { on[4 * i] = N.modOf[i]; on[4 * i + 3] = P.heat[i]; rev[i] = i === P.tp53 ? -0.2 : Math.min(1, v3.len(pos(i))); if (N.modOf[i] >= 0) hue.set(MC[N.modOf[i]], 3 * i); }
-  for (const i of P.rareNb) on[4 * i + 1] = 1; for (const i of P.drugNb) on[4 * i + 1] = on[4 * i + 1] === 1 ? 3 : 2; on[4 * P.rare + 1] = 1; on[4 * P.drug + 1] = 2;
-  D.atp.forEach(a => { if (a.i >= 0) on[4 * a.i + 1] = 4; });
-  P.iei.forEach(g => { on[4 * g.i + 2] = 1; hue.set(IC[g.c], 3 * g.i); iei.set(v3.sub(g.p, pos(g.i)), 3 * g.i); });
-  const HEAD = `uniform float uGo, uFlat, uAtp, uRare, uIei, uHeat, uCand, uPick; uniform float uPath[10];
-vec4 mark(vec4 o, vec3 h) {   // a colour and how much of it
-  float a = o.x < -0.5 ? 0.0 : uPath[int(o.x + 0.5)]; vec4 c = vec4(h, a);
-  if (o.y > 3.5) c = mix(c, vec4(0.10, 0.75, 0.95, 1.0), uAtp); else if (o.y > 0.5) c = mix(c, vec4(o.y < 1.5 ? vec3(1.0, 0.08, 0.38) : o.y < 2.5 ? vec3(0.08, 0.80, 0.34) : vec3(0.95, 0.85, 0.75), 1.0), uRare);
-  if (o.z > 0.5) c = mix(c, vec4(h, 1.0), uIei);
-  if (o.w > -0.5) { float t = smoothstep(o.w, o.w + 0.15, uHeat); c = mix(c, vec4(1.0, 0.42 - 0.34 * o.w, 0.08, 1.0), t); if (o.w > 0.84 && o.w < 0.86) c = mix(c, vec4(1.0, 0.05, 0.38, 1.0), uCand); }
-  return c; }
-float quiet() {   // (how far the rest steps back while something is shown)
-  return 1.0 - 0.82 * max(max(uAtp, uRare), max(max(uIei, uHeat), uPick)); }
-vec3 put(vec3 p, vec3 g, vec2 f) { p += g * uIei; return mix(p, vec3(f.x, ${J.discY.toFixed(3)}, f.y), uFlat); }
+  const { THREE, v3, clamp, prog, smooth, lerp } = K, set = K.newSet('net'), D = FUTURE_DATA, N = D.net, P = D.place, J = D.join, I = MODELS.meta('net'), arr = k => MODELS.arr('net', k), root = set.group;
+  const size = arr('wide'), wide = i => (i < N.N ? size[i] / 1e6 : 0.0015), pos = i => (i < N.N ? [P.p[3 * i], P.p[3 * i + 1], P.p[3 * i + 2]] : P.iei.find(g => g.i === i).p), lin = c => FX.lin(c), v3s = list => { const a = new Float32Array(3 * list.length); list.forEach((c, i) => a.set(typeof c === 'string' ? lin(c) : c, 3 * i)); return a; }, q8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
+  const MC = D.mods.map(m => m.col), IC = NETS.immune(), ROSE = '#f23568', LEAF = '#2fa566', CYAN = '#36c6e6', many = N.N + P.iei.filter(g => g.i >= N.N).length, HOME = pos(P.tp53);
+  // uPart: how much light the map keeps where it steps back (beads, threads) and how far it goes to one cool slate (z)
+  const u = { uPath: { value: new Float32Array(10) }, uMC: { value: v3s(MC) }, uIC: { value: v3s(IC) }, uPart: { value: new THREE.Vector4(1, 1, 0, 0) }, uBig: { value: new THREE.Vector2() }, uHome: { value: new THREE.Vector3(...HOME) } }; for (const k of ['uGo', 'uFlat', 'uAtp', 'uRare', 'uIei', 'uHeat', 'uCand', 'uMany']) u[k] = { value: 0 }; u.uMany.value = 1;
+  // what beads and threads share: how deep a place lies in the map as the eye sees it, the way down to the plane, a gene's flight to its cluster
+  const HEAD = `uniform float uGo, uFlat, uAtp, uRare, uIei, uHeat, uCand, uMany; uniform float uPath[10]; uniform vec3 uMC[10], uIC[19], uHome; uniform vec4 uPart; uniform vec2 uBig;
+`, FUN = `float deep(vec3 p) { vec3 e = fxEye(); float D = length(e); return clamp((distance(e, p) - max(D - 0.95, 0.22)) / 1.75, 0.0, 1.0); }
+vec3 sink(vec3 p, vec2 f, float up) { if (uFlat <= 0.0) return p; float e = clamp(1.4 * uFlat - 0.4 * (0.5 + 0.5 * p.y), 0.0, 1.0); e = e * e * (3.0 - 2.0 * e); return mix(p, vec3(f.x * 1.2, ${J.discY.toFixed(3)} + up, f.y * 1.2), e); }
+vec3 fall(vec3 p) { float e = smoothstep(0.05, 0.75, uIei); return mix(p, 0.86 * p + vec3(0.09, 0.0, -0.62), e); }   // (while immunity's genes gather the map falls back behind them)
+float leave(float d) { float e = clamp((uIei - 0.16 - 0.20 * d) / 0.5, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
+vec3 ember(float t) { return mix(mix(vec3(0.42, 0.022, 0.012), vec3(1.0, 0.20, 0.03), smoothstep(0.0, 0.5, t)), vec3(1.0, 0.72, 0.30), smoothstep(0.45, 1.0, t)); }
+vec3 slate(vec3 c, float k) { return mix(c, dot(c, vec3(0.3, 0.5, 0.2)) * vec3(0.62, 0.84, 1.22) + vec3(0.004, 0.007, 0.012), k); }
 `;
-  // ---- the beads
-  const B = A.beads(N.N, { rough: 0.4, glow: 2.2, uniforms: u, head: HEAD, move: `P = put(P, aIei, aFlat); vec4 c = mark(aOn, aHue); float q = quiet(); r *= smoothstep(0.0, 1.0, (uGo * 1.2 - aRev) / 0.2) * (1.0 + 0.9 * c.a) * (aRev < 0.0 ? 1.0 + 1.6 * (1.0 - smoothstep(0.0, 0.4, uGo)) : 1.0);   // (the first bead large while it is alone)
-  col = mix(col * q, c.rgb, c.a); lit = mix(lit * q, 1.0, c.a); shade *= mix(q, 1.0, c.a);` });
-  for (let i = 0; i < N.N; i++) { const p = pos(i), k = clamp(v3.len(p), 0, 1), d = N.deg[i]; B.put(i, p[0], p[1], p[2], 0.0017 + 0.00065 * Math.sqrt(d), v3.lerp(AMB, IVO, k), i === P.tp53 ? 1 : 0.42); }
-  A.attr(B, 'aFlat', 2, flat); A.attr(B, 'aIei', 3, iei); A.attr(B, 'aOn', 4, on); A.attr(B, 'aHue', 3, hue); A.attr(B, 'aRev', 1, rev);
-  // ---- the links drawn
-  const L = N.drawn, nl = L.length, E = A.links(nl, { depth: false, light: 0.22, minPx: 0.7, uniforms: u, head: HEAD, move: `A = put(A, aIeiA, aFlatA); B = put(B, aIeiB, aFlatB); vec4 c = mark(aOn, aHue); float q = quiet();
-  B = mix(A, B, smoothstep(0.0, 1.0, (uGo * 1.2 - aRev) / 0.2)); light *= step(aRev, uGo * 1.2); light = mix(light * q, 0.62, c.a); col = mix(col, c.rgb, c.a); Ta = Tb = B - A;` });
-  const lf = new Float32Array(2 * nl), lg = new Float32Array(2 * nl), ga = new Float32Array(3 * nl), gb = new Float32Array(3 * nl), lo = new Float32Array(4 * nl), lh = new Float32Array(3 * nl), lr = new Float32Array(nl);
-  for (let k = 0; k < nl; k++) {
-    const e = L[k]; let a = N.la[e], b = N.lb[e]; if (rev[a] > rev[b]) { const t = a; a = b; b = t; }
-    E.put(k, pos(a), pos(b), 0.0009, v3.lerp(AMB, IVO, 0.1), 0.15);
-    for (let c = 0; c < 2; c++) { lf[2 * k + c] = flat[2 * a + c]; lg[2 * k + c] = flat[2 * b + c]; } for (let c = 0; c < 3; c++) { ga[3 * k + c] = iei[3 * a + c]; gb[3 * k + c] = iei[3 * b + c]; }
-    const ma = N.modOf[a], same = ma >= 0 && ma === N.modOf[b], y = a === P.rare || b === P.rare ? 1 : a === P.drug || b === P.drug ? 2 : on[4 * a + 1] === 4 && on[4 * b + 1] === 4 ? 4 : 0, h = P.heat[a] >= 0 && P.heat[b] >= 0 && Math.min(P.heat[a], P.heat[b]) !== Math.max(P.heat[a], P.heat[b]);
-    lo.set([same ? ma : -1, y, 0, h ? Math.max(P.heat[a], P.heat[b]) - 0.1 : -1], 4 * k); if (same) lh.set(MC[ma], 3 * k); lr[k] = rev[b];
-  }
-  A.attr(E, 'aFlatA', 2, lf); A.attr(E, 'aFlatB', 2, lg); A.attr(E, 'aIeiA', 3, ga); A.attr(E, 'aIeiB', 3, gb); A.attr(E, 'aOn', 4, lo); A.attr(E, 'aHue', 3, lh); A.attr(E, 'aRev', 1, lr);
-  // ---- capsules that dock on three of immunity's clusters, and the light on the top gene
-  const caps = A.copies(new THREE.CapsuleGeometry(0.35, 0.9, 6, 14), 3, { rough: 0.3, coat: 0.6 }), dock = [4, 1, 17].map(k => P.ieiAt[k]), halo = A.glow(2, { light: 1 });
-  // ---- a protein picked in explore mode: its partners' links, or a route (api().show)
-  const PICK = A.links(400, { light: 1, minPx: 1.1, order: 61 }), ball = A.beads(1, { rough: 0.3, glow: 2.6 }); let sel = -1; PICK.visible = ball.visible = false;
-  const paths = Array.from({ length: 10 }, (_, k) => 'net_path' + k), stir = A.moved();
+  // ---------------------------------------------------------------------------------------------- the beads
+  const B = FX.beads(set, many, { rough: 0.42, coat: 0.3, wrap: 0.35, glow: 2.6, minPx: 0.75, uniforms: u, head: HEAD, move: `
+  float dp = deep(P), born = uGo >= 1.0 || aT.x < 0.00001 ? 1.0 : clamp((uGo - aT.x) / 0.018, 0.0, 1.0), flash = uGo >= 1.0 ? 0.0 : born * exp(-26.0 * (uGo - aT.x)), rest = uPart.x, own = 0.0, fall0 = 1.0; vec3 tone = col;
+  if (aT.x < 0.00001 && uBig.y > 0.001) on = 0.0;   // (the first bead is a ball of its own while it is large)
+  if (uGo < 1.0) fall0 = mix(1.0 - 0.75 * smoothstep(0.1, 0.8, distance(P, uHome)), 1.0, smoothstep(0.75, 1.0, uGo));   // (while the map grows, what is far from the first bead stays dim)
+  int g = int(aG.x + 0.5), k = int(aG.y + 0.5), c = int(aG.z + 0.5); bool best = aT.y > 0.81 && aT.y < 0.83;
+  if (g < 10) { float a = uPath[g]; tone = mix(tone, uMC[g], a); own = a; r *= 1.0 + 0.25 * a; }
+  if (k == 1 || k == 7) { float a = k == 1 ? uAtp : 0.45 * uAtp; tone = mix(tone, vec3(0.05, 0.56, 0.86), a); own = max(own, a); r = mix(r, k == 1 ? clamp(1.35 * r, 0.0056, 0.0088) : max(1.2 * r, 0.003), a); }
+  else if (k > 1 && k < 7) { float a = clamp((uRare * 1.25 - aT.z) / 0.16, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a); vec3 h = k == 2 ? vec3(0.95, 0.02, 0.13) : k == 3 ? vec3(0.62, 0.05, 0.14) : k == 4 ? vec3(0.015, 0.50, 0.14) : k == 5 ? vec3(0.03, 0.27, 0.10) : vec3(1.0, 0.56, 0.14); tone = mix(tone, h, a); own = max(own, a * (k == 3 || k == 5 ? 0.75 : 1.0)); r = mix(r, k == 2 ? 0.017 : k == 4 ? 0.015 : k == 6 ? 0.0125 : clamp(1.1 * r, 0.0024, 0.0062), a); }
+  if (aT.y < 0.99 && uHeat > 0.0) { float a = clamp((uHeat - aT.y) / 0.05, 0.0, 1.0), w = aG.w / 255.0, keep = smoothstep(0.38, 0.5, w), cool = exp(-13.0 * max(uHeat - aT.y, 0.0)), still = keep * (0.35 + 0.65 * w) * (best ? 1.0 : 1.0 - 0.45 * uCand); tone = mix(tone, best ? mix(ember(0.9), vec3(1.0, 0.045, 0.20), uCand) : ember(mix(0.35 + 0.4 * w, 1.0, cool)), a * max(keep, min(1.0, 1.4 * cool + 0.12))); own = max(own, a * max(still, cool)); r *= 1.0 + (0.5 * keep + 0.5 * cool) * a; if (aT.y < 0.03) r = max(r, 0.0125 * a); if (best) r = mix(r, 0.021, a * uCand); }
+  if (c < 19) { float a = smoothstep(0.0, 0.16, uIei - 0.10 * aT.w), e = leave(aT.w); P += aGo * e; tone = mix(tone, uIC[c], a); own = max(own, a); r = mix(r, 0.0078 + 0.95 * r, a); if (aT.x > 0.99999) r *= a; }   // (first its colour where it stands, then the way to its cluster)
+  else if (uIei > 0.0) P = fall(P);
+  P = sink(P, aF, r); r *= born * (1.0 + 0.8 * (1.0 - born)); r *= 1.0 - 0.25 * uFlat * (1.0 - own);
+  float far = mix(dp, 0.35 * dp, own), k1 = mix(1.05, 0.20, far) * (1.0 + 0.35 * own); vec3 calm = slate(tone, max(0.35 * far, uPart.z));
+  if (uAR > 0.5) { col = mix(calm * 0.42, tone * 0.62, own); shade *= mix(0.75, 1.0, own); lit *= 0.35; }   // (in a room a bead is a dark drop before the wall)
+  else { col = mix(calm, tone, own) * mix(sqrt(rest), 1.0, own) * k1 * fall0 * (1.0 + 0.7 * flash); shade *= mix(rest * mix(1.0, 0.5, far) * fall0, 1.0, own); }
+  lit = clamp(mix(lit * (1.0 + 0.8 * uFlat) * fall0, uAR > 0.5 ? 0.12 : 0.34, own) + 0.40 * flash + (k == 2 || k == 4 || k == 6 ? 0.30 * uRare : 0.0) + (best ? 0.45 * uCand : 0.0), 0.0, 1.0);
+  r *= smoothstep(0.0, 0.6, uA);   // (as the map comes and goes its beads grow and shrink: faded to the backdrop's colour they would stand as dark spots before what lies behind)
+`, last: `r *= 1.0 + (k == 6 ? 9.0 : 3.0) * own; if (uAR > 0.5) vOn *= mix(rest * rest, 1.0, min(1.0, 2.5 * own));` });   // (last: what is lit stands a little nearer, so the dark beads it grew into do not bite pieces out of it; in a room what steps back thins out instead of darkening)
+  FX.of(set).gain(1.5, 0.4, 1.35);
+  const Z = NETS.done.b; B.at.iPos.set(Z.iPos); B.at.iCol.set(Z.iCol);
+  const gap = (a, b) => v3.len(v3.sub(pos(a), pos(b)));
+  const TYPE = ['', 'float', 'vec2', 'vec3', 'vec4'], fun = e => { for (const m of [e, ...e.children]) m.material.vertexShader = m.material.vertexShader.replace('void main()', FUN + 'void main()'); }, attr = (e, name, size, a, unit) => { e.geometry.setAttribute(name, new THREE.InstancedBufferAttribute(a, size, !!unit)); for (const m of [e, ...e.children]) m.material.vertexShader = m.material.vertexShader.replace('void main()', `attribute ${TYPE[size]} ${name};\nvoid main()`); };
+  // (near: a drop of amber glass. The light that enters it at the upper left gathers again inside its far side; its middle glows, its rim is deep)
+  const DROP = `vec3 kv = uKey - V * dot(uKey, V); float e = 1.0 - z, gather = max(dot(m.n, normalize(V * 0.5 - normalize(kv + 1e-4) * 0.87)), 0.0); gather *= gather; gather *= gather * gather; vec3 body = m.col; m.col *= mix(vec3(0.34, 0.31, 0.29), vec3(0.17, 0.12, 0.10), e);
+  m.emi = body * ((uAR > 0.5 ? 0.3 : 1.0) * (0.9 * gather * vSh * (0.5 + vCol.a) + vCol.a * (0.10 + 1.15 * z * z * z * z))) + body * body * (0.5 * vCol.a * z);
+  vec3 c = fxLight(m, V);`; B.material.fragmentShader = B.material.fragmentShader.replace('vec3 c = fxLight(m, V);', DROP);
+  fun(B); attr(B, 'aG', 4, Z.g4); attr(B, 'aT', 4, Z.when, 1); attr(B, 'aGo', 3, Z.go); attr(B, 'aF', 2, Z.fl, 1); root.add(B);
+  // (the beads stand in the order of how large each can grow: of the near ones' draw only as many are asked for as can come out over four pixels)
+  const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+  { const g = B.geometry, n = new THREE.InstancedBufferGeometry(); n.index = g.index; n.attributes = g.attributes; n.boundingSphere = g.boundingSphere; n.instanceCount = many; B.geometry = n;
+    B.onBeforeRender = (rd, sc, cam) => { const e = cam.matrixWorld.elements, M = root.matrixWorld, s = Math.min(1, M.getMaxScaleOnAxis()); _v.set(e[12], e[13], e[14]).applyMatrix4(_m.copy(M).invert()); const px = 2.2 * s * Math.max(0.03, _v.length() - 1.25) / Math.max(1, FX.u.uPx.value * cam.projectionMatrix.elements[5]); let a = 0, b = many; while (a < b) { const h = (a + b) >> 1; if (Z.big[h] > px) a = h + 1; else b = h; } n.instanceCount = Math.max(1, a); }; }
+  // ---------------------------------------------------------------------------------------------- the threads
+  const GROW = `if (cut < s2.y) { float e = clamp((cut - s2.x) / max(s2.y - s2.x, 0.002), 0.0, 1.0); B = mix(A, B, e); Tb = mix(Ta, Tb, e); w2.y = mix(w2.x, w2.y, e); s2.y = mix(s2.x, s2.y, e); if (e <= 0.0) light = 0.0; at = mix(s2.x, s2.y, k); }`;
+  // before a light wall light alone cannot be seen: in a room a thread covers what it lies over, half of it, in a darker colour
+  const over = m => { const add = Object.getOwnPropertyDescriptor(m, 'blendDst'), was = m.blendDst; m.fragmentShader = m.fragmentShader.replace('vec4(o, uAR * 0.7 * max(o.r, max(o.g, o.b)))', '(uAR > 0.5 ? vec4(o * 0.50, 0.92 * max(o.r, max(o.g, o.b))) : vec4(o, 0.0))'); Object.defineProperty(m, 'blendDst', { configurable: true, enumerable: true, get: () => (FX.u.uAR.value > 0.5 ? THREE.OneMinusSrcAlphaFactor : add && add.get ? add.get() : was), set() {} }); };
+  const ROOM = '\n  if (uAR > 0.5) { col = pow(col, vec3(1.1, 1.12, 1.15)); light *= 1.1; }', mesh = (Q, o) => { const e = FX.links(set, Q.np, Object.assign({ uniforms: u, head: HEAD }, o, { move: o.move + ROOM })), A = e.at; A.iA.set(Q.A); A.iB.set(Q.B); A.iCol.set(Q.col); A.iAux.set(Q.aux); fun(e); over(e.material); root.add(e); return e; }, bent = (e, Q) => { attr(e, 'aTa', 4, Q.ta, 1); attr(e, 'aTb', 4, Q.tb, 1); attr(e, 'aF', 4, Q.f, 1); attr(e, 'aT', 2, Q.t, 1); return e; };
+  const NEAR = 'pow(clamp(uLine.x * fxWide(fxClip(mix(A, B, k))) / max(w2.x, 1e-6), 0.06, 1.0), 0.8)';   // (near the eye a thread is wide: its light spreads over it)
+  const START = fall => `vec3 A0 = A, B0 = B;${fall ? ' A = fall(A); B = fall(B);' : ''} A = sink(A, aF.xy, 0.0015); B = sink(B, aF.zw, 0.0015); Ta = mix(aTa.xyz, normalize(B - A + 1e-6), uFlat); Tb = mix(aTb.xyz, normalize(B - A + 1e-6), uFlat); float dp = deep(mix(A, B, k)), at = mix(s2.x, s2.y, k), glow = max(2.0 * mix(aTa.w, aTb.w, k), 0.02), off = distance(fxEye(), mix(A, B, k));
+  light *= ${NEAR} * mix(0.35, 1.0, smoothstep(0.12, 0.6, off));
+`;
+  // (a thread's light never comes to nothing at one end alone: FX.links takes an end without light out of the picture, and the piece would point there)
+  // (sparks: now and then a short bright piece runs along a long thread)
+  const SPARK = 'if (vX.z > 0.002) { float z = fract(vX.z * 17.31 + uT * 0.065); if (z < 0.09 && fract(vX.z * 53.17) < 0.34) { float h = (vX.y - (z / 0.09 * 1.3 - 0.15)) * 12.0; c *= 1.0 + 3.2 * uPart.y * exp(-h * h); } }';
+  const E = bent(mesh(NETS.done.t, { light: 1.0, minPx: 0.8, body: SPARK, move: START(true) + `float fan = iAux.w > 0.4 && iAux.w < 0.7 ? 1.0 : 0.0; w2 *= 1.0 - 0.3 * uRare; light *= glow * mix(1.6, 0.15, sqrt(dp)) * uPart.y * uMany * (uFin > 0.5 ? 1.0 : 1.5) * (1.0 - 0.35 * uFlat) * (1.0 - step(0.9, iAux.w) * smoothstep(0.0, 0.16, uIei)); col = slate(col, max(0.5 * dp, uPart.z));
+  if (uGo < 1.0) { float cut = clamp((uGo - aT.x) / max(aT.y - aT.x, 0.002), 0.0, 1.0), calm = smoothstep(0.80, 1.0, uGo);
+    if (iAux.w > 0.55 && iAux.w < 0.7 && uGo < 0.2) { float len = distance(A0, B0) / max(s2.y - s2.x, 0.004), was = cut; cut = max(cut, min(0.17 / len, 0.999)); if (cut > was) light *= mix(0.5 * (1.0 - smoothstep(0.1, 0.2, uGo)) * pow(clamp(1.0 - at / cut, 0.03, 1.0), 1.6), 1.0, (1.0 - smoothstep(0.0, 0.06, at - was)) * step(0.001, was)); }   // (alone, a few of the first bead's threads run out into the dark)
+    ${GROW}
+    float front = cut < 1.0 ? 2.6 * exp(-10.0 * (cut - at)) : 1.1 * exp(-24.0 * max(uGo - aT.y, 0.0)), stay = mix(fan > 0.5 ? 2.4 - 1.6 * smoothstep(0.36, 0.7, uGo) : 0.26, 1.0, calm); light *= (stay + front) * mix(1.0 - 0.72 * smoothstep(0.15, 0.85, distance(mix(A0, B0, k), uHome)) * (1.0 - fan), 1.0, calm) * mix(0.25 + 0.75 * smoothstep(0.1, 0.75, off), 1.0, calm); }   // (what has grown cools, so that the light is where the map is growing)
+  ` }), NETS.done.t);
+  E.geometry.instanceCount = I.headPieces;
+  // the story's own threads: inside the ten groups, round ATP synthase, the gene's and the target's, the signal's
+  const MARK = START(true) + `int h = int(aK + 0.5); float on = h < 10 ? uPath[h] : h >= 20 ? uPath[h - 20] * (1.0 - smoothstep(0.0, 0.3, uFlat)) : h == 10 ? uAtp : h < 13 ? step(0.0001, uRare) : step(0.0001, uHeat); light *= on * mix(1.25, 0.5, dp) * (h == 10 ? 0.2 + 0.8 * iCol.a : 1.0) * (h < 10 ? 1.15 * glow : 0.95 * glow) * (1.0 - 0.4 * uFlat);
+  if (h > 10 && h < 14) { float go = h == 13 ? uHeat : uRare * 1.25, cut = clamp((go - aT.x) / max(aT.y - aT.x, 0.002), 0.0, 1.0); ${GROW}
+    if (h == 13) { float cool = exp(-15.0 * max(go - mix(aT.x, aT.y, at), 0.0)), keep = smoothstep(0.60, 0.72, iCol.a), last = aT.y > 0.819 && aT.y < 0.821 ? 1.0 : 0.0; col = mix(ember(mix(0.2 + 0.35 * iCol.a, 1.0, cool)), vec3(1.0, 0.16, 0.20), last * uCand); light *= mix(0.05 + 0.32 * keep, 1.7, cool) / max(iCol.a, 0.2) * mix(1.0, last > 0.5 ? 1.8 : 0.55, uCand); }
+    else light *= 1.0 + 1.5 * (cut < 1.0 ? exp(-10.0 * (cut - at)) : exp(-10.0 * max(go - aT.y, 0.0))); }`;
+  const F = {}; for (const f of NETS.FAMILY) { const Q = NETS.done[f], e = F[f] = bent(mesh(Q, { light: 0.95, minPx: 0.85, order: 61, move: MARK }), Q); attr(e, 'aK', 1, Q.kk); e.visible = false; }
+  // immunity's web: each thread's ends go where its genes go
+  const W = NETS.done.w, web = mesh(W, { light: 2.1, minPx: 1.0, order: 61, move: `
+  float ea = leave(aD.x), eb = leave(aD.y), tail = aD.z; vec3 pa = tail > 0.5 ? fall(A) : A + aGa * ea, pb = B + aGb * eb, ax = cross(pb - pa, vec3(0.3, 1.0, 0.25)); float L = distance(pa, pb); ax *= L * 0.36 * (iAux.z - 0.5) / max(length(ax), 1e-5);
+  A = mix(pa, pb, s2.x) + ax * 4.0 * s2.x * (1.0 - s2.x); B = mix(pa, pb, s2.y) + ax * 4.0 * s2.y * (1.0 - s2.y); Ta = pb - pa + ax * 4.0 * (1.0 - 2.0 * s2.x); Tb = pb - pa + ax * 4.0 * (1.0 - 2.0 * s2.y);
+  float at = mix(s2.x, s2.y, k), dp = deep(mix(A, B, k)); light *= ${NEAR} * mix(1.3, 0.45, dp) * smoothstep(0.0, 0.14, uIei) * (tail > 0.5 ? (0.12 + 0.88 * at * at) * (1.0 - smoothstep(0.52, 0.92, uIei)) : 1.0 - 0.5 * 4.0 * at * (1.0 - at) * smoothstep(0.1, 0.5, L));` });
+  attr(web, 'aGa', 3, W.ga); attr(web, 'aGb', 3, W.gb); attr(web, 'aD', 3, W.d); web.visible = false;
+  // ---------------------------------------------------------------------------------------------- soft lights, rings, the first bead, the capsules
+  const TP = P.tp53, when = arr('when'), com = arr('com'), tintOf = i => NETS.tint[(com[i] < 255 ? com[i] : 0) % NETS.tint.length];
+  const spots = [...D.mods.map((m, k) => [P.modAt[k], Math.min(0.2, Math.max(0.1, 2.3 * P.modR[k])), m.col]), [J.atp, 0.10, CYAN], [pos(P.rare), 0.11, ROSE], [pos(P.drug), 0.10, LEAF], [pos(P.cause), 0.10, ROSE], ...P.seeds.map(i => [pos(i), 0.08, '#ff9a4a']), [HOME, 0.095, '#ffb45c'], [HOME, 0.36, '#d07c34'], ...I.stars.map(i => [pos(i), 0.026 + 0.028 * Math.min(1, N.deg[i] / 450), i === TP ? '#ffb45c' : tintOf(i)]), ...P.ieiAt.map((p, k) => [p, 0.05 + 1.35 * I.ieiRad[k], IC[k]]), ...I.both.map(i => [pos(i), 0.04, '#ffc65e'])], halo = FX.glow(set, spots.length, { light: 1, fall: 22 });
+  const S0 = 19, S1 = S0 + I.stars.length, S2 = S1 + 19, born = I.stars.map(i => when[i] / 65535);
+  spots.forEach(([p, r, c], k) => { halo.at.iPos.set([...p, r], 4 * k); const l = typeof c === 'string' ? lin(c) : c; for (let j = 0; j < 3; j++) halo.at.iCol[4 * k + j] = q8(Math.sqrt(l[j])); }); root.add(halo);
+  // (rings: one round the gene the signal ends on, smaller ones round the next in the ranking)
+  const RING = [[P.cause, 0.060, '#ff5a7a'], ...I.runners.map((i, k) => [i, 0.030 - 0.0022 * k, '#ffb067'])], ring = FX.glow(set, RING.length, { light: 1, order: 63, body: 'float x = (sqrt(q) - 0.86) / max(fwidth(sqrt(q)) * 0.9, 0.035); c = vC * exp(-x * x);' }); RING.forEach(([i, r, c], k) => { ring.at.iPos.set([...pos(i), r], 4 * k); const l = lin(c); for (let j = 0; j < 3; j++) ring.at.iCol[4 * k + j] = q8(Math.sqrt(l[j])); }); ring.visible = false; root.add(ring);
+  // (the first bead: a drop of light. A small hot core, seen through amber that deepens to its rim; one pin of the studio's light, and that light gathered again low inside)
+  const R1 = wide(TP), R0 = 0.024, hero = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 36), FX.solid(set, { col: '#b8651f', rough: 0.55, wrap: 0.3, uniforms: u, head: 'uniform vec2 uBig;', body: `float z = max(dot(m.n, V), 0.0), q = 1.0 - z * z, e = 1.0 - z; vec3 h = normalize(uKey + V), kv = normalize(uKey - V * dot(uKey, V) + 1e-4), side = normalize(cross(vec3(0.0, 1.0, 0.0), V)); float nh = max(dot(m.n, h), 0.0), pin = smoothstep(0.9945, 0.9975, nh), g = max(dot(m.n, normalize(V * 0.52 - kv * 0.86)), 0.0), breath = 1.0 + 0.10 * sin(uT * 1.35);
+  g *= g; g *= g * g; m.open = 0.4; m.col *= mix(vec3(0.42), vec3(0.16, 0.08, 0.05), e); vec3 fire = vec3(1.0, 0.80, 0.48) * (1.5 * exp(-13.0 * q)) + vec3(1.0, 0.42, 0.10) * (0.62 * exp(-3.4 * q)) + vec3(0.50, 0.09, 0.015) * 0.34 * (1.0 - e * e);
+  m.emi = (fire * breath + vec3(1.0, 0.50, 0.16) * 0.75 * g + vec3(0.95, 0.60, 0.30) * 0.10 * pow(e, 3.0)) * mix(0.35, 1.0, uBig.y) + vec3(1.0, 0.93, 0.82) * 1.6 * pin;` })); hero.frustumCulled = false; hero.position.set(...HOME); root.add(hero);
+  const CG = FX.inst(MODELS.geo('net', 'capsule'), 3), caps = new THREE.Mesh(CG, FX.solid(set, { geo: CG, rough: 0.3, coat: 0.8, thin: 0.35, wrap: 0.2 })); caps.frustumCulled = false; root.add(caps);
+  // (each comes in from the front and comes to rest beside its cluster, side on, clear of every gene: models/net.mjs)
+  const DOCK = I.dock.map((d, i) => { const at = d.slice(0, 3), ax = d.slice(3, 6), out = d.slice(6, 9); return { at, ax, far: v3.add(at, v3.add(v3.mul(out, 0.75), [0.12 * (i - 1), 0.25, 0.35])) }; }), DC = [4, 1, 17];
+  // ---------------------------------------------------------------------------------------------- a protein picked, or a way
+  const PN = 2048, PICK = FX.links(set, PN, { light: 1, minPx: 0.95, order: 63 }), ball = FX.beads(set, 512, { rough: 0.25, coat: 0.5, glow: 2.0, minPx: 1.6, last: 'r *= 4.0;' }); PICK.visible = ball.visible = false; root.add(PICK, ball);
+  let sel = -1, showing = false; const paths = Array.from({ length: 10 }, (_, k) => 'net_path' + k), BLUE = lin('#7fd3ff'), GOLD = lin('#ffb84a');
   function show(i, path) {
-    sel = i; u.uPick.value = i >= 0 || path ? 1 : 0; const list = path && path.length > 1 ? path.slice(1).map((b, k) => [path[k], b]) : i >= 0 ? N.partners(i).slice(0, 400).map(j => [i, j]) : [];
-    PICK.visible = list.length > 0; ball.visible = i >= 0; PICK.geometry.instanceCount = list.length;
-    list.forEach(([a, b], k) => PICK.put(k, pos(a), pos(b), path ? 0.004 : 0.0015, path ? '#ffb43b' : '#6fd6ff', path ? 1 : 0.7)); PICK.sent();
-    if (i >= 0) { const p = pos(i); ball.put(0, p[0], p[1], p[2], 0.022, '#ffe2a8', 1); ball.sent(); }
+    sel = i; const way = path && path.length > 1, list = way ? path.slice(1).map((b, k) => [path[k], b]) : i >= 0 ? N.partners(i).slice(0, 500).map(j => [i, j]) : []; showing = i >= 0 || way;
+    const n = list.length ? Math.max(1, Math.min(way ? 10 : 6, Math.floor(PN / list.length))) : 0, c = way ? GOLD : BLUE, T = PICK.at; let k = 0;
+    for (const [a, b] of list) { const p = pos(a), q = pos(b), m = v3.mul(v3.add(p, q), 0.5 * (1 - 0.16 * Math.min(1, v3.len(v3.sub(p, q))))), f = t => [0, 1, 2].map(j => (1 - t) * (1 - t) * p[j] + 2 * t * (1 - t) * m[j] + t * t * q[j]); for (let s = 0; s < n; s++, k++) { T.iA.set([...f(s / n), way ? 0.003 : 0.0012], 4 * k); T.iB.set([...f((s + 1) / n), way ? 0.003 : 0.0012], 4 * k); T.iCol.set([q8(Math.sqrt(c[0])), q8(Math.sqrt(c[1])), q8(Math.sqrt(c[2])), way ? 255 : q8(clamp(9 / Math.sqrt(list.length + 60), 0.28, 0.9) * Math.min(1, 0.3 + 1.4 * s / n))], 4 * k); } }
+    PICK.geometry.instanceCount = k; PICK.visible = k > 0; PICK.material.depthTest = !way; PICK.sent();   // (a way shines through the knots it runs through)
+    const dots = [...new Set(way ? path : i >= 0 ? [i, ...list.map(l => l[1])] : [])].slice(0, 512); dots.forEach((j, s) => { const main = j === i || way; ball.at.iPos.set([...pos(j), main ? 0.02 : Math.max(0.004, 1.4 * wide(j))], 4 * s); const l = main ? lin('#ffe0a6') : lin('#bfe6ff'); ball.at.iCol.set([q8(Math.sqrt(l[0])), q8(Math.sqrt(l[1])), q8(Math.sqrt(l[2])), main ? 110 : 60], 4 * s); });
+    ball.geometry.instanceCount = dots.length; ball.visible = dots.length > 0; ball.sent();
   }
-  const anchors = { core: [0, 0, 0], bead: pos(P.tp53), atp: J.atp, rare: J.rare, treat: pos(P.drug), seed: pos(P.seeds[0]), causal: pos(P.cause), pick: () => (sel >= 0 ? pos(sel) : [0, 0, 0]) };
-  P.modAt.forEach((p, k) => { anchors['mod' + k] = [p[0], p[1] + 0.16, p[2]]; }); P.ieiAt.forEach((p, k) => { anchors['iei' + k] = p; });
-  const _w = new THREE.Vector3(), _q = new THREE.Vector3(), _m = new THREE.Matrix4();
+  let pieces = I.headPieces; const detail = k => { const n = pieces = Math.max(2000, Math.min(NETS.done.t.np, Math.round(I.headPieces * k))); E.geometry.instanceCount = n; u.uMany.value = Math.pow(I.headPieces / n, n > I.headPieces ? 1.1 : 0.45); return n; };
+  const anchors = { core: [0, 0, 0], bead: HOME, atp: J.atp, rare: v3.add(J.rare, [0, 0.05, 0]), treat: v3.add(pos(P.drug), [0, 0.05, 0]), seed: pos(P.seeds.reduce((a, b) => (gap(b, P.cause) > gap(a, P.cause) ? b : a))), causal: pos(P.cause), pick: () => (sel >= 0 ? pos(sel) : [0, 0, 0]) };
+  I.nameAt.forEach((p, k) => { anchors['mod' + k] = p; }); P.ieiAt.forEach((p, k) => { anchors['iei' + k] = p; });
+  let was = -1; const C = halo.at.iCol, light = (k, v) => { C[4 * k + 3] = q8(v); };
   return Object.assign(set, {
-    mood: { top: '#10131f', low: '#0a0909', pool: '#3a3142', size: 0.9, up: 0.05 },
+    mood: { top: '#0a0c14', low: '#060608', pool: '#181b29', size: 0.9, up: 0.05 },
     params: Object.assign({ net_reveal: 1, net_atp: 0, net_flat: 0, net_rare: 0, net_iei: 0, net_drugs: 0, net_heat: 0, net_cand: 0 }, Object.fromEntries(paths.map(k => [k, 0]))),
     update(S, t) {
-      u.uGo.value = S.net_reveal; u.uFlat.value = S.net_flat; u.uAtp.value = S.net_atp; u.uRare.value = S.net_rare; u.uIei.value = S.net_iei; u.uHeat.value = S.net_heat; u.uCand.value = S.net_cand;
-      for (let k = 0; k < 10; k++) u.uPath.value[k] = S[paths[k]];
-      const d = S.net_drugs; caps.visible = d > 0.002; halo.visible = S.net_cand > 0.002 || S.net_rare > 0.002;
-      if (caps.visible && stir(d)) { for (let k = 0; k < 3; k++) { const e = prog(d, 0.28 * k, 0.28 * k + 0.44), g = dock[k], f = 1.12 + 0.9 * (1 - e); caps.put(k, g[0] * f, g[1] * f, g[2] * f, 0.05 * Math.min(1, e * 6), '#3ee08f', k * 1.3 + 2 * (1 - e)); } caps.sent(); }
-      if (halo.visible) { const c = anchors.causal, r = J.rare; halo.put(0, c[0], c[1], c[2], 0.2 * S.net_cand, '#ff2f6d', 0.9); halo.put(1, r[0], r[1], r[2], 0.16 * S.net_rare, '#ff2f6d', 0.8); halo.sent(); }
+      const g = clamp(S.net_reveal, 0, 1), fl = clamp(S.net_flat, 0, 1); let lit = 0; for (let k = 0; k < 10; k++) { const v = clamp(S[paths[k]], 0, 1); u.uPath.value[k] = v; if (v > lit) lit = v; }
+      u.uGo.value = g; u.uFlat.value = fl; u.uAtp.value = S.net_atp; u.uRare.value = S.net_rare; u.uIei.value = S.net_iei; u.uHeat.value = S.net_heat; u.uCand.value = S.net_cand; B.material.uniforms.uBead.value.x = FX.u.uAR.value > 0.5 ? 1.15 : 0.75;
+      const rare = smooth(prog(S.net_rare, 0, 0.4)), iei = smooth(prog(S.net_iei, 0, 0.45)), heat = smooth(prog(S.net_heat, 0, 0.3)), most = Math.max(S.net_atp, rare, iei, heat, showing ? 1 : 0), one = 1 - smooth(prog(g, 0.03, 0.42)), part = u.uPart.value;
+      part.x = (1 - 0.66 * lit) * (1 - Math.max(0.74 * most, 0.82 * S.net_atp)); part.y = (1 - 0.72 * lit) * (1 - Math.max(0.86 * S.net_atp, 0.82 * rare, 0.90 * iei, 0.80 * heat, showing ? 0.78 : 0)); part.z = Math.max(0.80 * lit, 0.60 * S.net_atp, 0.80 * rare, 0.92 * iei, 0.85 * heat, showing ? 0.5 : 0); u.uBig.value.set(lerp(R1, R0, one), one);
+      hero.visible = one > 0.001; if (hero.visible) hero.scale.setScalar(u.uBig.value.x * 1.004);
+      F.g.visible = lit > 0.001; F.a.visible = S.net_atp > 0.001; F.r.visible = S.net_rare > 0.001; F.h.visible = S.net_heat > 0.001; web.visible = S.net_iei > 0.001;
+      E.geometry.instanceCount = g < 0.36 ? Math.min(pieces, I.fanPieces) : Math.round(pieces * (1 - Math.max(0.45 * smooth(prog(S.net_iei, 0.45, 0.9)), 0.35 * smooth(prog(S.net_rare, 0.3, 1)), 0.3 * smooth(prog(S.net_heat, 0.3, 1)), 0.18 * S.net_atp, 0.14 * lit)));   // (first only TP53's own threads; where the map steps back its least threads are left out)
+      const sum = lit + S.net_atp + S.net_rare + S.net_heat + S.net_cand + S.net_iei + one, air = (1 - 0.8 * Math.min(1, most)) * (1 - iei) * (1 - 0.7 * lit) * (1 - smooth(prog(fl, 0, 0.2))) * 0.6; halo.visible = sum + air > 0.001;
+      if (halo.visible || was > 0) {
+        for (let k = 0; k < 10; k++) light(k, 0.26 * u.uPath.value[k] * (1 - smooth(prog(fl, 0, 0.3)))); light(10, 0.30 * S.net_atp); light(11, 0.24 * smooth(prog(S.net_rare, 0, 0.25))); light(12, 0.18 * smooth(prog(S.net_rare, 0.4, 0.65))); light(13, 0.30 * S.net_cand); for (let k = 0; k < 3; k++) light(14 + k, 0.36 * smooth(prog(S.net_heat, 0, 0.05)) * (1 - 0.45 * S.net_heat));
+        const beat = 1 + 0.10 * Math.sin(1.35 * t); light(17, 0.55 * beat * one); light(18, 0.065 * beat * one * smooth(prog(one, 0.2, 1)));
+        for (let k = S0; k < S1; k++) light(k, air * (g >= 1 ? 1 : smooth(prog(g, born[k - S0], born[k - S0] + 0.08)) * (0.4 + 0.6 * smooth(prog(g, 0.75, 1))))); for (let k = S1; k < S2; k++) light(k, 0.055 * smooth(prog(S.net_iei, 0.45, 1))); for (let i = 0; i < 3; i++) light(S1 + DC[i], 0.055 * smooth(prog(S.net_iei, 0.45, 1)) + 0.12 * smooth(prog(S.net_drugs, 0.22 * i + 0.4, 0.22 * i + 0.6)));
+        for (let k = S2; k < spots.length; k++) light(k, 0.42 * smooth(prog(S.net_rare, 0.55, 0.9))); halo.geometry.attributes.iCol.needsUpdate = true; } was = sum + air;
+      ring.visible = S.net_cand > 0.002; if (ring.visible) { const R = ring.at, e = smooth(prog(S.net_cand, 0, 0.8)); for (let k = 0; k < RING.length; k++) { const v = smooth(prog(S.net_cand, 0.09 * k, 0.09 * k + 0.45)); R.iPos[4 * k + 3] = RING[k][1] * (1 + 1.2 * (1 - v)); R.iCol[4 * k + 3] = q8(v * (k ? 0.42 - 0.05 * k : 0.85)); } if (e > 0) ring.sent(); }
+      caps.visible = S.net_drugs > 0.002;
+      if (caps.visible) { const p = CG.attributes.iPos, q = CG.attributes.iQuat; for (let k = 0; k < 3; k++) { const d = DOCK[k], e = smooth(prog(S.net_drugs, 0.22 * k, 0.22 * k + 0.56)), a = 1 - e, o = k * 2.1; _w.set(d.ax[0], d.ax[1], d.ax[2]); _q.setFromUnitVectors(UP, _w); _r.setFromAxisAngle(_v.set(0.5, 0.2, 0.84).normalize(), a * 2.6 + 0.07 * Math.sin(0.5 * t + o)); _q.premultiply(_r);
+        for (let j = 0; j < 3; j++) p.array[4 * k + j] = d.at[j] + (d.far[j] - d.at[j]) * a * a + (j === 1 ? 0.16 * a * e + 0.004 * Math.sin(0.5 * t + o) : 0); p.array[4 * k + 3] = I.capsule * smooth(prog(S.net_drugs, 0.22 * k, 0.22 * k + 0.14)); q.array[4 * k] = _q.x; q.array[4 * k + 1] = _q.y; q.array[4 * k + 2] = _q.z; q.array[4 * k + 3] = _q.w; } p.needsUpdate = q.needsUpdate = true; }
     },
     anchors,
-    labels: D.mods.map((m, k) => ({ text: () => [T('mod.' + k), ''], at: 'mod' + k, cls: '', alpha: S => S['net_path' + k] * (1 - S.net_flat) })).concat([{ text: () => [sel >= 0 ? N.sym[sel] : '', ''], at: 'pick', cls: 'amb', alpha: () => (sel >= 0 ? 1 : 0) }]),
-    cam: { default: [15, 10, 3.6, 0, 0, 0], bead: [-25, 8, 0.75, 0, 0, 0], paths: [-10, 8, 3.7, 0, 0, 0], screen: [0, 3, 3.9, 0, 0, 0], atp: [15, 8, 1.25, ...J.atp], flat: [8, 30, 3.3, 0, -0.2, 0], rare: [6, 8, 1.35, 0.04, 0, 0.45], iei: [-10, 6, 3.3, 0, 0, 0], heat: [4, 10, 2.5, 0, 0.08, 0.3], core: [20, 8, 2.2, 0, 0, 0] },
+    labels: D.mods.map((m, k) => ({ text: () => [T('mod.' + k), ''], at: 'mod' + k, cls: '', alpha: S => smooth(prog(S['net_path' + k], 0.3, 0.9)) * (1 - S.net_flat) })).concat([{ text: () => [sel >= 0 ? N.sym[sel] : '', ''], at: 'pick', cls: 'amb', alpha: () => (sel >= 0 ? 1 : 0) }]),
+    cam: { default: [15, 10, 3.35, 0, 0.09, 0], bead: [-25, 8, 0.62, ...pos(P.tp53)], paths: [-10, 8, 3.7, 0, 0, 0], screen: [0, 3, 3.9, 0, 0, 0], atp: [-8, 12, 0.85, ...v3.add(J.atp, [0.02, -0.05, 0])], flat: [8, 30, 3.3, 0, -0.2, 0], rare: [-6, 8, 1.27, 0.02, -0.06, 0.47], iei: [-10, 6, 3.3, 0, 0, 0], heat: [-4, 8, 2.4, -0.1, 0, 0.3], core: [20, 8, 2.2, 0, 0, 0] },
     controls: [{ key: 'view', label: T('ctl.view'), options: [['default', T('net.v.all')], ['atp', T('net.v.atp')], ['rare', T('net.v.rare')], ['heat', T('net.v.heat')], ['flat', T('net.v.flat')]] },
       { key: 'colour', label: T('ctl.colour'), options: [['paths', T('net.c.paths')], ['none', T('net.c.none')], ['iei', T('net.c.iei')]] },
       { key: 'drugs', label: T('ctl.drugs'), options: [['off', T('ctl.off')], ['on', T('ctl.on')]] }],
@@ -1501,232 +1603,1952 @@ vec3 put(vec3 p, vec3 g, vec2 f) { p += g * uIei; return mix(p, vec3(f.x, ${J.di
       for (const k of paths) o[k] = c.colour === 'paths' && (c.view === 'default' || c.view === 'flat') ? 1 : 0;
       return o;
     },
-    api: () => ({ show, pos, sel: () => sel, pick(rc) {   // the bead nearest a ray (world), within 2 hundredths of it
-      set.group.worldToLocal(_w.copy(rc.ray.origin)); _q.copy(rc.ray.direction).transformDirection(_m.copy(set.group.matrixWorld).invert());
-      let best = -1, bd = 1e9; const ox = _w.x, oy = _w.y, oz = _w.z, dx = _q.x, dy = _q.y, dz = _q.z, p = P.p;
-      for (let i = 0; i < N.N; i++) { const x = p[3 * i] - ox, y = p[3 * i + 1] - oy, z = p[3 * i + 2] - oz, t = x * dx + y * dy + z * dz; if (t < 0.02) continue; const q = Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)), r = 0.006 + 0.004 * t + 0.0009 * Math.sqrt(N.deg[i]); if (q < r) { const s = t + 8 * q; if (s < bd) { bd = s; best = i; } } }
+    api: () => ({ show, pos, detail, sel: () => sel, pick(rc) {   // the bead nearest a ray (world), within 2 hundredths of it
+      set.group.worldToLocal(_w.copy(rc.ray.origin)); _v.copy(rc.ray.direction).transformDirection(_m.copy(set.group.matrixWorld).invert());
+      let best = -1, bd = 1e9; const ox = _w.x, oy = _w.y, oz = _w.z, dx = _v.x, dy = _v.y, dz = _v.z, p = P.p;
+      for (let i = 0; i < N.N; i++) { const x = p[3 * i] - ox, y = p[3 * i + 1] - oy, z = p[3 * i + 2] - oz, t = x * dx + y * dy + z * dz; if (t < 0.02) continue; const q = Math.sqrt(Math.max(0, x * x + y * y + z * z - t * t)), r = 0.004 + 0.004 * t + 0.0009 * Math.sqrt(N.deg[i]); if (q < r) { const s = t + 8 * q; if (s < bd) { bd = s; best = i; } } }
       return best;
     } }),
   });
 };
-// (the first set built: the studio's light and the grain are drawn before it, a slice a step)
-SETS.net.prep = () => FX.prep();
+// (the file, the studio's light and the grain, then the threads unpacked, each a slice a step)
+SETS.net.prep = ms => MODELS.prep('net', ms) && NETS.prep(ms);
 
-// STAND-IN. A compact computer of 1984: case, tube, board, drive, keyboard and mouse as plain boxes, with chips and screws.
-// mac_crt 1: the whole computer is so large that the picture on its glass is the network of the first chapter, in its place.
+// A compact computer of 1984: whole, with the map of the first chapter on its screen; then in some 280 pieces in the air, each where it
+// left; then the wiring between them as threads of light; then the wiring alone, spread on a ball. Every piece, its light and its poses are made
+// offline (models/mac.mjs, data/mac.bin); here one mesh holds them all and a small table says where each is.
+//   mac_crt 1      we are at the glass: the computer so large that its picture lies over the net's own; 0: it stands on the floor
+//   mac_explode    0 whole, 1 in the air: small things and the back first, then the boards, the tube, last the chips
+//   mac_wire       the threads grow from the processor outwards, link by link
+//   mac_net        0 to 0.6 the pieces go, their nodes stay and find room; to 1 the nodes on the ball where the next chapter begins
 SETS.mac = function (K) {
-  const { THREE, v3, prog, smooth, clamp } = K, set = K.newSet('mac'), A = STAND(K, set), D = FUTURE_DATA, J = D.join;
-  const CREAM = '#cfc3a6', GREY = '#8d8a84', R = K.rng(84), PIC = 0.14, GLASS = [0, 0.17, 0.32];   // the picture's radius on the glass; its middle
-  // ---- the pieces: [geometry, colour, home, where it hangs apart, how it is made]
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r, h) => new THREE.CylinderGeometry(r, r, h, 20);
-  const frame = K.merge([A.part(box(0.62, 0.11, 0.05), CREAM, 0, 0.375, 0), A.part(box(0.62, 0.36, 0.05), CREAM, 0, -0.25, 0), A.part(box(0.085, 0.4, 0.05), CREAM, -0.2675, 0.13, 0), A.part(box(0.085, 0.4, 0.05), CREAM, 0.2675, 0.13, 0), A.part(box(0.22, 0.012, 0.02), '#2a2826', 0.1, -0.2, 0.021)]);
-  const back = K.merge([A.part(box(0.62, 0.02, 0.5), CREAM, 0, 0.42, 0), A.part(box(0.02, 0.86, 0.5), CREAM, -0.3, 0, 0), A.part(box(0.02, 0.86, 0.5), CREAM, 0.3, 0, 0), A.part(box(0.62, 0.86, 0.02), CREAM, 0, 0, -0.25)]);
-  const PIECES = [
-    ['front', frame, 0, [0, 0.03, 0.3], [0.1, 0.02, 0.98]], ['back', back, 0, [0, 0.03, 0.03], [-0.1, 0.1, -0.95]],
-    ['tube', new THREE.CylinderGeometry(0.24, 0.05, 0.3, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2), '#4c5054', [0, 0.17, 0.13], [0, 0.5, 0.1]],
-    ['board', box(0.5, 0.012, 0.4), '#2f7d4f', [0, -0.34, 0.03], [0, -0.38, 0.12]], ['drive', box(0.24, 0.1, 0.3), '#a9adb2', [0.14, -0.15, 0.12], [0.72, -0.12, 0.2]],
-    ['power', box(0.05, 0.5, 0.36), '#3a6f8f', [-0.26, 0.05, 0.02], [-0.72, 0.28, 0]], ['yoke', new THREE.TorusGeometry(0.085, 0.032, 10, 24), '#b0642f', [0, 0.17, 0.02], [0.52, 0.52, -0.1]],
-    ['speaker', cyl(0.05, 0.03).rotateX(Math.PI / 2), '#33312e', [-0.18, -0.2, 0.27], [-0.62, -0.18, 0.42]], ['keys', box(0.62, 0.05, 0.22), CREAM, [0, -0.41, 0.62], [-0.1, -0.72, 0.75]], ['mouse', box(0.1, 0.05, 0.16), CREAM, [0.46, -0.41, 0.62], [0.62, -0.6, 0.72]],
-  ];
-  const rack = new THREE.Group(); A.root.add(rack);
-  const pc = PIECES.map(([, geo, col, a, b]) => ({ m: A.solid(geo, col ? { col, rough: 0.5 } : { rough: 0.62 }, rack), a, b }));
-  // chips on the board and the screws, small copies that hang apart too
-  const small = [];
-  for (let i = 0; i < 16; i++) { const x = (i % 4 - 1.5) * 0.11, z = (Math.floor(i / 4) - 1.5) * 0.09 + 0.03; small.push({ k: 0, a: [x, -0.325, z], b: [x * 2.3, -0.2 + 0.1 * R(), z * 2.2 + 0.14] }); }
-  for (let i = 0; i < 24; i++) { const s = K.unit(R); small.push({ k: 1, a: [(i % 2 ? 1 : -1) * 0.27, 0.36 - 0.7 * (Math.floor(i / 2) / 11), i % 4 < 2 ? 0.28 : -0.2], b: v3.mul(s, 0.78 + 0.25 * R()) }); }
-  const chips = A.copies(box(1, 0.28, 0.5), 16, { col: '#1d1d1f', rough: 0.35 }, rack), screws = A.copies(cyl(0.3, 1.5), 24, { col: '#c9ccd0', rough: 0.25, metal: 1 }, rack);
-  // ---- the picture on the glass: the network, small and flat
-  const glass = A.solid(new THREE.SphereGeometry(1.1, 24, 12, 0, 2 * Math.PI, 0, 0.23).rotateX(Math.PI / 2), { col: '#08090b', rough: 0.12, coat: 1 }, rack);
-  glass.position.set(GLASS[0], GLASS[1], GLASS[2] - 1.108); const np = 1400, pic = A.beads(np, { rough: 0.6, glow: 2.4 });
-  const AMB = FX.lin('#ffb868'), IVO = FX.lin('#ffe9c8');
-  for (let i = 0; i < np; i++) { const j = i ? Math.floor(i * 9.6) % D.net.N : D.place.tp53, p = [0, 1, 2].map(c => D.place.p[3 * j + c]); pic.put(i, GLASS[0] + PIC * p[0], GLASS[1] + PIC * p[1], GLASS[2] + 0.004, PIC * (0.006 + 0.0011 * Math.sqrt(D.net.deg[j])), v3.lerp(AMB, IVO, v3.len(p)), 0.6); }
-  // ---- nodes and threads: a node a piece, then spread on a sphere, where the next chapter's cities stand
-  const NN = 60, node = i => (i < pc.length ? pc[i].b : small[(i - pc.length) % small.length].b), ball = i => { const y = 1 - 2 * (i + 0.5) / NN, a = i * 2.39996, q = Math.sqrt(1 - y * y); return [J.ball * q * Math.cos(a), J.ball * y, J.ball * q * Math.sin(a)]; };
-  const nodes = A.beads(NN, { rough: 0.3, glow: 2.2 }), WIRES = [];
-  for (let i = 1; i < NN; i++) WIRES.push([i, i < pc.length ? 3 : i < pc.length + 16 ? 3 : i % pc.length]); for (let i = 0; i < 34; i++) WIRES.push([Math.floor(R() * NN), Math.floor(R() * 10)]);
-  const wires = A.links(WIRES.length, { minPx: 1, light: 1, pulse: [0.5, 1, 60, 1.5] }), W = Array.from({ length: NN }, () => [0, 0, 0]);
-  const stir = A.moved(), stirN = A.moved(), at = [0, 0, 0], ex = { v: 0 };
-  const hang = (a, b, e) => { at[0] = a[0] + (b[0] - a[0]) * e; at[1] = a[1] + (b[1] - a[1]) * e; at[2] = a[2] + (b[2] - a[2]) * e; return at; };
-  const anchors = { screen: () => A.at(...GLASS), board: () => A.at(...hang(pc[3].a, pc[3].b, ex.v)), screws: () => A.at(0.3, 0.3, 0.1), wires: () => A.at(0, 0, 0.1), chip: () => A.at(...hang(small[5].a, small[5].b, ex.v)), tube: () => A.at(...hang(pc[2].a, pc[2].b, ex.v)), net: [0, 0, 0] };
+  const { THREE, clamp, lerp } = K, set = K.newSet('mac'), f = FX.of(set), J = FUTURE_DATA.join, A = n => MODELS.arr('mac', n), I = MODELS.meta('mac'), UN = I.unit, D2 = Math.PI / 180;
+  const root = new THREE.Group(); set.group.add(root); const s01 = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }, step = (a, b, x) => s01((x - a) / (b - a));
+  const PC = A('pc'), PN = I.pn, N = PC.length / PN, id = Object.fromEntries(I.names.map((n, i) => [n, i])), ORG = [-8 * UN, -170 * UN, -52 * UN];   // (where the middle of the computer's foot stands in the set)
+  // ---- one geometry of all the pieces, those one sees when it is whole first (put together a few pieces a step while the story loads)
+  const made = SETS.mac.make(), { GL, shown, order, tab } = made;
+  function geo(m) { const g = new THREE.BufferGeometry(); made.AT.forEach(([n, , w], j) => g.setAttribute(n, new THREE.BufferAttribute(m.to[j], w, n !== 'aKind'))); g.setAttribute('aPc', new THREE.BufferAttribute(m.own, 2)); g.setIndex(new THREE.BufferAttribute(m.ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.userData = { box: [[0, 0, 0], [1, 1, 1]], end: m.end }; return g; }
+  const g = geo(made.all), TRI = g.index.count, SKIN = g.userData.end[order.filter(shown).length - 1], FRONT = g.userData.end[order.indexOf(id.bezel)];   // (all of it, what shows when it is whole, the front alone)
+  // ---- the table: what never changes (box, print, the light its place leaves), and where it is now (place, size, turn; tone, how much of it is drawn, how free of its neighbours' shade, whether it has left)
+  const tex = (d, w, h, F = THREE.RGBAFormat) => { const t = new THREE.DataTexture(d, w, h, F, THREE.FloatType); t.needsUpdate = true; return t; }, still = new Float32Array(16 * N), now = new Float32Array(12 * N);
+  for (let i = 0; i < N; i++) { const t = tab(i), X = PN * i; still.set([t[4], t[5], t[6], t[10], t[7], t[8], t[9], 0], 16 * i); still.set(PC.subarray(X + 23, X + 31), 16 * i + 8); }
+  const tNow = tex(now, 3, N), U = { uStill: { value: tex(still, 4, N) }, uNow: { value: tNow }, uPrint: { value: MODELS.tex('mac', 'print') } };
+  const HEAD = 'varying vec4 vKd; varying float vTn;';
+  const MOVE = `ivec2 I0 = ivec2(0, int(aPc.x)); vec4 b0 = texelFetch(uStill, I0, 0), b1 = texelFetch(uStill, I0 + ivec2(1, 0), 0), rc = texelFetch(uStill, I0 + ivec2(2, 0), 0), sh = texelFetch(uStill, I0 + ivec2(3, 0), 0), c0 = texelFetch(uNow, I0, 0), c1 = texelFetch(uNow, I0 + ivec2(1, 0), 0), c2 = texelFetch(uNow, I0 + ivec2(2, 0), 0);
+  vec3 pl = (b0.xyz + p * b1.xyz) * c0.w, nl = n; p = c0.xyz + fxTurn(c1, pl); n = fxTurn(c1, n);
+  vBake.xy = mix(aBake.zw * sh.zw, aBake.xy * sh.xy, c2.z); vBake.z = 0.0; vCol.rgb *= c2.x; vUv = rc.xy + aUv * rc.zw; vTn = c2.y;
+  float kf = aKind.z, into = 1.0; bool deep = kf > 15.5; if (deep) kf -= 16.0;
+  if (b0.w != 0.0) { vec3 side = vec3(abs(b0.w) < 1.5, abs(b0.w) > 1.5 && abs(b0.w) < 2.5, abs(b0.w) > 2.5) * sign(b0.w), rim = (b0.xyz + b1.xyz * step(0.0, b0.w)) * c0.w; mat4 W0 = uSI * modelMatrix; into = dot(fxEye() - (W0 * vec4(c0.xyz + fxTurn(c1, rim * abs(side)), 1.0)).xyz, mat3(W0) * fxTurn(c1, side)); if (b0.w > 2.5 && into > 0.0 && c2.w < 0.5 && abs(p.x) < ${(56 * UN).toFixed(4)} && p.y > ${(318 * UN).toFixed(4)} && p.z > ${(-96.3 * UN).toFixed(4)} && dot(fxEye() - (W0 * vec4(0.0, ${(330 * UN).toFixed(4)}, p.z, 1.0)).xyz, mat3(W0) * vec3(0.0, 1.0, 0.0)) < 0.0) p.y = ${(345 * UN).toFixed(4)}; }
+  if (deep && (c2.w < 0.5 || into < 0.0)) on = 0.0;
+  vKd = vec4(aKind.x / 255.0, mod(kf, 2.0), floor(kf * 0.5) / 7.0, 0.0); if (c0.w <= 0.0) on = 0.0;`;
+  // (into: whether one looks into a hollow piece. From in front and below its top the shut case has no trough for the hand: its walls stand edge on
+  // to the eye there and would glint through the front)
+  const LAST = `{ float gt = mod(aKind.y, 8.0), gs = floor(aKind.y / 8.0) / 31.0; vL = pl * (aKind.w / 255.0 * ${(1 / UN).toFixed(1)}); vec3 an = abs(nl); float ax = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0); vGx = vec2(ax, gt);
+    vec3 h1 = ax < 0.5 ? vec3(0.0, 1.0, 0.0) : ax < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), h2 = ax < 0.5 ? vec3(0.0, 0.0, 1.0) : ax < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    vGA = normalize(mat3(uSI) * mat3(modelMatrix) * fxTurn(c1, h1)) * -gs; vGB = normalize(mat3(uSI) * mat3(modelMatrix) * fxTurn(c1, h2)) * -gs; vOn *= vTn; }`;
+  const BODY = 'm.metal = vKd.x; m.coat = vKd.z; { vec3 t = texture2D(uPrint, vUv).rgb; m.rough = mix(m.rough, 1.0, vKd.y * (1.0 - t.g) * step(0.2, m.col.g)); m.col *= mix(vec3(1.0), t * t, vKd.y); }' +   // (old plastic: yellowed here and there, rubbed and scuffed a little)
+    ' if (vGx.y < 0.5 && vKd.x + vKd.z < 0.01) { vec2 o = vGx.x < 0.5 ? vL.yz : vGx.x < 1.5 ? vL.zx : vL.xy; float y = (textureLod(uGrain, vec3(o * 0.017 + 0.37, 2.0), 4.0).z + 0.5 * textureLod(uGrain, vec3(o.yx * 0.043 + 0.11, 2.0), 3.0).z - 0.75) * 2.6, r = smoothstep(0.30, 0.70, y); m.col *= vec3(1.0 + 0.08 * y, 1.0 + 0.068 * y, 1.0 - 0.06 * max(y, 0.0) + 0.03 * min(y, 0.0)); m.rough += 0.10 * y; m.col = mix(m.col, m.col * 1.10 + 0.006, r); }';
+  const TABLES = m => { m.vertexShader = m.vertexShader.replace('void main()', 'attribute vec2 aPc; attribute vec4 aKind; uniform highp sampler2D uStill, uNow;\nvoid main()'); return m; }, mesh = (geo, m) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; root.add(o); return o; };
+  const all = mesh(g, TABLES(FX.solid(set, { geo: g, grain: { tile: 0, scale: 1, bump: 1, rough: .25 }, coat: 1, uv: true, head: HEAD, fhead: 'uniform sampler2D uPrint;', move: MOVE, last: LAST, body: BODY, uniforms: U }))); all.position.set(...ORG);
+  // ---- the glass: dark and polished, and the picture on it: 512 by 342 square dots, black or bluish white, one of a few drawings of the turning map
+  const [SW, SH, SF, SK, SX, SY] = I.screen, dots = made.dots;
+  const pic = new THREE.DataArrayTexture(dots, SW, SH, SF); pic.format = THREE.RedFormat; pic.type = THREE.UnsignedByteType; pic.minFilter = THREE.LinearMipmapLinearFilter; pic.magFilter = THREE.LinearFilter; pic.generateMipmaps = true; pic.anisotropy = 4; pic.unpackAlignment = 1; pic.needsUpdate = true;
+  const MM = .344, uScr = { value: new THREE.Vector4((SF - 1) / 2, (SF - 1) / 2, 1, 1) }, uTube = { value: new THREE.Vector4(1, 1, 1, 0) };   // (uScr: the drawing before, the one now, how far down it is drawn, how bright; uTube: how wide and high the picture is, its light as it falls together, and down to which line the window has turned from light on dark to black on paper)
+  const gg = geo(made.glass), glass = mesh(gg, TABLES(FX.solid(set, { geo: gg, grain: { tile: 0, scale: 1, bump: 1, rough: 0 }, coat: 1, uv: true, head: HEAD, fhead: 'uniform highp sampler2DArray uPic; uniform vec4 uScr, uTube;', move: MOVE, last: LAST, uniforms: { ...U, uPic: { value: pic }, uScr, uTube },
+    body: `{ vec2 q = vec2((vUv.x - 0.5) * 236.0, (vUv.y - 0.5) * 178.0) / ${MM}, c = q / max(uTube.xy, vec2(1e-3)) + vec2(${SW / 2}.0, ${SH / 2}.0), w = fwidth(q), h = fwidth(c);
+      m.col = vec3(0.021, 0.020, 0.018); m.rough = 0.10; m.metal = 0.0; m.coat = 0.0; m.open *= 0.62; vec2 edge = smoothstep(vec2(0.0), w + 0.6, vec2(${SW / 2}.0, ${SH / 2}.0) * uTube.xy - abs(q)); float inside = edge.x * edge.y; m.col = mix(m.col * 0.3, m.col, inside);
+      if (uScr.w * inside > 0.001) { vec2 k = floor(c - 0.5), r = clamp((c - 0.5 - k - 0.5) / max(h * 0.9, vec2(0.08)) + 0.5, 0.0, 1.0), uv = (k + 0.5 + mix(c - 0.5 - k, r, step(max(h.x, h.y), 1.0))) / vec2(${SW}.0, ${SH}.0);
+        float v = textureGrad(uPic, vec3(uv, uv.y < uScr.z ? uScr.y : uScr.x), dFdx(c) / vec2(${SW}.0, ${SH}.0), dFdy(c) / vec2(${SW}.0, ${SH}.0)).r;
+        vec2 hh = max(h, vec2(0.05)), in0 = clamp((c - vec2(5.0, 41.0)) / hh + 0.5, 0.0, 1.0) * clamp((vec2(507.0, 337.0) - c) / hh + 0.5, 0.0, 1.0); float at = uTube.w * 312.0 + 33.0, paper = in0.x * in0.y; v = mix(v, 1.0 - v, paper * clamp((at - c.y) / hh.y + 0.5, 0.0, 1.0));
+        float beam = paper * exp(-(c.y - at) * (c.y - at) / (c.y > at ? 3.0 : 90.0)) * step(0.001, uTube.w) * step(uTube.w, 0.999);   // (the beam that writes it, and the glow it leaves behind)
+        float line = 1.0 - 0.30 * smoothstep(0.4, 0.12, h.y) * (0.5 - 0.5 * cos(6.2832 * c.y + 3.1416)), fall = 1.0 - 0.16 * dot(q, q) / 70000.0;
+        m.emi = vec3(0.60, 0.745, 0.87) * (inside * uScr.w * uTube.z * fall * (0.012 + v * line + 0.7 * beam)); } }` }))); glass.position.copy(all.position);
+  // ---- the poses. A piece follows its way out, turns aside, passes its place a little and comes back; then it drifts
+  const P0 = new Float32Array(3 * N), Q0 = new Float32Array(4 * N), _a = [0, 0, 0], _q = [0, 0, 0, 1], seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) seed[i] = (i * .618034) % 1; seed[GL] = seed[id.tube];
+  const over = x => { const s = s01(x), b = s - 1; return 1 + 1.75 * b * b * b + .75 * b * b; };   // (from 0 to 1, by 1.03)
+  function pose(e, t) {
+    const drift = step(.55, 1, e), open = step(.34, .6, e);   // (once the case is off, light comes in)
+    for (let i = 0; i < N; i++) {
+      const X = PN * i, x = clamp((e - PC[X + 17]) / (PC[X + 18] - PC[X + 17]), 0, 1), par = PC[X + 19], h = PC[X + 33], out = s01(x * 1.7), w = x > h ? over((x - h) / (1 - h)) : 0, Y = 12 * i; let s = 0, k;
+      for (k = 0; k < 3; k++) _a[k] = PC[X + k] + PC[X + 14 + k] * out + (PC[X + 7 + k] - PC[X + k] - PC[X + 14 + k]) * w;
+      for (k = 0; k < 4; k++) { _q[k] = PC[X + 3 + k] + (PC[X + 10 + k] - PC[X + 3 + k]) * w; s += _q[k] * _q[k]; } s = 1 / Math.sqrt(s); for (k = 0; k < 4; k++) _q[k] *= s;
+      if (drift > 0) { const u = 6.2832 * seed[i], a = drift * (par >= 0 ? .0028 : .0085), r = drift * (par >= 0 ? .012 : .02); _a[1] += a * Math.sin(t * .42 + u); _a[0] += a * .5 * Math.sin(t * .31 + 2 * u); const qx = r * Math.sin(t * .27 + 3 * u) * .5, qy = r * Math.sin(t * .23 + u) * .5, bx = _q[0], by = _q[1], bz = _q[2], bw = _q[3]; _q[0] = bx + qx * bw + qy * bz; _q[1] = by - qx * bz + qy * bw; _q[2] = bz + qx * by - qy * bx; _q[3] = bw - qx * bx - qy * by; }
+      const P = 3 * i, Z = 4 * i;
+      if (par >= 0) {
+        const j = 4 * par, a = Q0[j], b = Q0[j + 1], c = Q0[j + 2], d = Q0[j + 3], u = 2 * (b * _a[2] - c * _a[1]), v = 2 * (c * _a[0] - a * _a[2]), r = 2 * (a * _a[1] - b * _a[0]);
+        P0[P] = P0[3 * par] + _a[0] + d * u + b * r - c * v; P0[P + 1] = P0[3 * par + 1] + _a[1] + d * v + c * u - a * r; P0[P + 2] = P0[3 * par + 2] + _a[2] + d * r + a * v - b * u;
+        const bx = _q[0], by = _q[1], bz = _q[2], bw = _q[3]; Q0[Z] = d * bx + a * bw + b * bz - c * by; Q0[Z + 1] = d * by - a * bz + b * bw + c * bx; Q0[Z + 2] = d * bz + a * by - b * bx + c * bw; Q0[Z + 3] = d * bw - a * bx - b * by - c * bz;
+      } else { P0[P] = _a[0]; P0[P + 1] = _a[1]; P0[P + 2] = _a[2]; Q0[Z] = _q[0]; Q0[Z + 1] = _q[1]; Q0[Z + 2] = _q[2]; Q0[Z + 3] = _q[3]; }
+      now[Y + 10] = Math.max(open, w > 1 ? 1 : w); now[Y + 11] = e >= PC[X + 17] && e > 0 ? 1 : 0;   // (until it starts, the inside of a hollow piece is not drawn)
+    }
+  }
+  // it lets go: every piece is drawn along to a part of the wiring near it and is gone when it gets there, whole and lit to the last; the outermost first, the chips
+  // and parts that are knots of the wiring themselves at the end, each into its own
+  function settle(net, rest) {
+    for (let i = 0; i < N; i++) {
+      const X = PN * i, P = 3 * i, Z = 4 * i, Y = 12 * i; let x = P0[P], y = P0[P + 1], z = P0[P + 2], a = Q0[Z], b = Q0[Z + 1], c = Q0[Z + 2], d = Q0[Z + 3], size = PC[X + 20];
+      if (net > 0) {
+        const v = clamp((net - PC[X + 37]) / PC[X + 38], 0, 1);
+        if (v >= 1) size = 0; else if (v > 0) {
+          const k = s01(v), far = Math.pow(k, 1.7), n = 8 * PC[X + 36], h = (.5 + .6 * seed[i]) * k, s = Math.sin(h), e = Math.cos(h), u = 6.2832 * seed[i], ax = s * Math.sin(u) * .8, ay = s * .6, az = s * Math.cos(u) * .8, bow = Math.sin(Math.PI * far) * .05;
+          x += (node[n] - ORG[0] - x) * far; y += (node[n + 1] - ORG[1] - y) * far + bow; z += (node[n + 2] - ORG[2] - z) * far; size *= 1 - k * (1 - .12 * (1 - k));
+          const A = e * a + ax * d + ay * c - az * b, B = e * b - ax * c + ay * d + az * a, C = e * c + ax * b - ay * a + az * d, E = e * d - ax * a - ay * b - az * c; a = A; b = B; c = C; d = E;
+        }
+      }
+      now[Y] = x; now[Y + 1] = y; now[Y + 2] = z; now[Y + 3] = size; now[Y + 4] = a; now[Y + 5] = b; now[Y + 6] = c; now[Y + 7] = d; now[Y + 8] = PC[X + 21]; now[Y + 9] = i === id.bezel || i === GL ? 1 : rest;
+    }
+    tNow.needsUpdate = true;
+  }
+  // ---- the floor, with the shade of what stands on it
+  const [fn, fw, fz] = I.floor, FS = A('floor'), G2 = (p, r, k) => FS[3 * (r * fn + p) + k] / 255, shade = (x, z, k) => { const u = clamp(((x - ORG[0]) / (fw * UN) + .5) * (fn - 1), 0, fn - 1.001), w = clamp((((z - ORG[2]) / UN - fz) / fw + .5) * (fn - 1), 0, fn - 1.001), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j; return (G2(i, j, k) * (1 - a) + G2(i + 1, j, k) * a) * (1 - b) + (G2(i, j + 1, k) * (1 - a) + G2(i + 1, j + 1, k) * a) * b; };
+  const uLift = { value: new THREE.Vector3(1, 1, 0) };   // (how strong the shade is, how much of the floor is there, how soft the shade has grown)
+  const floor = FX.floor(set, { r: 2.3, y: ORG[1], col: '#3b4648', rough: .5, gloss: .8, rings: 42, sectors: 84, shade: (x, z) => [shade(x, z, 0), shade(x, z, 1)], uniforms: { uLift }, head: 'uniform vec3 uLift;', last: 'vBake.xy = mix(vec2(1.0), mix(vBake.xy, vec2(aSh.w), uLift.z), uLift.x); vBake.z *= uLift.y;' }); root.add(floor); const FY = floor.position.y;
+  { const g = floor.geometry.attributes, p = g.position, a = g.aSh.array; for (let i = 0; i < p.count; i++) a[4 * i + 3] = Math.round(255 * shade(p.getX(i), p.getZ(i), 2)); }
+  // ---- the wiring: nodes in a table, threads bent in their shader between them
+  const W = I.wiring, NN = W.names.length, NL = W.links.length, SEG = 10, node = new Float32Array(8 * NN), tNode = tex(node, 2, NN), HUE = ['#ffa544', '#ffb866', '#ff9c3a', '#ffd296', '#ff7f3c', '#8fc4ea', '#8fc4ea', '#8fc4ea', '#ffd296', '#ee5a34'].map(c => FX.lin(c).map(v => Math.round(255 * Math.sqrt(v)))), FAR = Math.max(...W.dist), start = i => { const y = 1 - 2 * (i + .5) / W.slots, a = i * 2.39996, q = Math.sqrt(1 - y * y); return [J.ball * q * Math.cos(a), J.ball * y, J.ball * q * Math.sin(a)]; }, goal = W.goes.map(start), seen = new Array(NN).fill(0);
+  const uWire = { value: new THREE.Vector4(0, 0, 0, 0) };   // (x: how far the light has come, in links from the processor; y: how much the threads turn to one colour; z: how round their arcs)
+  const threads = FX.links(set, NL * SEG, { minPx: .75, light: .82, pulse: [.34, 1, 90, 3], uniforms: { uNode: { value: tNode }, uWire }, head: 'uniform highp sampler2D uNode; uniform vec4 uWire;',
+    move: `ivec2 ia = ivec2(0, int(iA.x)), ib = ivec2(0, int(iB.x)); vec4 a0 = texelFetch(uNode, ia, 0), a1 = texelFetch(uNode, ia + ivec2(1, 0), 0), z0 = texelFetch(uNode, ib, 0), z1 = texelFetch(uNode, ib + ivec2(1, 0), 0); float len = distance(a0.xyz, z0.xyz), bow = (min(len, 0.9) * (0.30 + 0.10 * iB.y) + 0.015) * (1.0 - 0.55 * uWire.z * (1.0 - uWire.y));
+      vec3 c1 = a0.xyz + a1.xyz * bow, c2 = z0.xyz + z1.xyz * bow; float go = clamp(uWire.x - iA.y, 0.0, 1.0), sA = s2.x, sB = min(s2.y, go); if (go <= sA) light = 0.0; s2 = vec2(sA, sB);
+      { float u = sA, v = 1.0 - u; A = v * v * v * a0.xyz + 3.0 * v * v * u * c1 + 3.0 * v * u * u * c2 + u * u * u * z0.xyz; Ta = v * v * (c1 - a0.xyz) + 2.0 * v * u * (c2 - c1) + u * u * (z0.xyz - c2); }
+      { float u = sB, v = 1.0 - u; B = v * v * v * a0.xyz + 3.0 * v * v * u * c1 + 3.0 * v * u * u * c2 + u * u * u * z0.xyz; Tb = v * v * (c1 - a0.xyz) + 2.0 * v * u * (c2 - c1) + u * u * (z0.xyz - c2); }
+      col = mix(col, vec3(1.0, 0.42, 0.085), uWire.y); w2 = vec2(uWire.w); light *= mix(0.42, 1.0, uWire.z) * (0.55 + 0.45 * smoothstep(0.0, 0.08, go)) * (1.0 + 2.2 * smoothstep(0.10, 0.0, go - k) * step(go, 0.999));` });
+  { const q = threads.at; W.links.forEach(([a, b, c, d], i) => { for (let k = 0; k < SEG; k++) { const j = 4 * (i * SEG + k), s = (i * .618034) % 1; q.iA[j] = a; q.iA[j + 1] = d; q.iB[j] = b; q.iB[j + 1] = 2 * s - 1; q.iCol.set([...HUE[c], 235], j); q.iAux.set([Math.round(255 * k / SEG), Math.round(255 * (k + 1) / SEG), Math.round(255 * s), 0], j); } }); threads.sent(); } root.add(threads);
+  const beads = FX.beads(set, NN, { rough: .35, glow: 1.6, minPx: .8 }), halo = FX.glow(set, NN + 1, { light: 1, fall: 9 });   // (the first soft light is the screen's, the others the nodes')
+  root.add(beads, halo);
+  const WEB = [255, 214, 150], own = W.names.map((_, i) => { const n = new Array(10).fill(0); W.links.forEach(([a, b, g]) => { if (a === i || b === i) n[g]++; }); return HUE[n.indexOf(Math.max(...n))]; }); for (let i = 0; i < NN; i++) halo.at.iCol.set([...own[i], 0], 4 * i + 4); halo.at.iPos.set([0, 0, 0, 0]); halo.at.iCol.set([150, 190, 235, 0]);
+  const _v = [0, 0, 0], turn = (p, v) => { const a = Q0[4 * p], b = Q0[4 * p + 1], c = Q0[4 * p + 2], d = Q0[4 * p + 3], x = v[0], y = v[1], z = v[2], u = 2 * (b * z - c * y), r = 2 * (c * x - a * z), s = 2 * (a * y - b * x); _v[0] = x + d * u + b * s - c * r; _v[1] = y + d * r + c * u - a * s; _v[2] = z + d * s + a * r - b * u; };
+  function wire(wi, net, t) {
+    const rest = step(.22, .6, net), ball = step(.6, 1, net), front = wi * (FAR + 1.02);
+    for (let i = 0; i < NN; i++) {
+      const p = W.piece[i], o = W.off[i], Y = 8 * i, R = W.rest[i], g = goal[i];
+      turn(p, o); const x = P0[3 * p] + _v[0] + ORG[0], y = P0[3 * p + 1] + _v[1] + ORG[1], z = P0[3 * p + 2] + _v[2] + ORG[2]; turn(p, W.up[i] || UP); const lift = .012 + .02 * rest, sway = rest * (1 - ball) * .012, u = 6.2832 * ((i * .7548) % 1);
+      const hx = lerp(x + _v[0] * lift, R[0] + sway * Math.sin(t * .4 + u), rest), hy = lerp(y + _v[1] * lift, R[1] + sway * Math.sin(t * .33 + 2 * u), rest), hz = lerp(z + _v[2] * lift, R[2], rest); let X = lerp(hx, g[0], ball), Yy = lerp(hy, g[1], ball), Z = lerp(hz, g[2], ball);
+      if (ball > 0) { const l = Math.hypot(X, Yy, Z) || 1, w = lerp(lerp(Math.hypot(hx, hy, hz), J.ball, ball), l, 1 - ball) / l; X *= w; Yy *= w; Z *= w; }
+      const l = Math.hypot(X, Yy, Z) || 1, m = .35 * rest + .65 * ball; let nx = lerp(_v[0], X / l, m), ny = lerp(_v[1], Yy / l, m), nz = lerp(_v[2], Z / l, m); const q = W.dist[i], lit = clamp((front - q + .12) * 6, 0, 1);
+      node[Y] = X; node[Y + 1] = Yy; node[Y + 2] = Z; node[Y + 4] = nx; node[Y + 5] = ny; node[Y + 6] = nz;
+      const r = lerp(lerp(.0048, .0085 + .0034 * Math.sqrt(W.deg[i]), rest), .0224, ball) * lit, H = 4 * i + 4; halo.at.iPos[H] = X; halo.at.iPos[H + 1] = Yy; halo.at.iPos[H + 2] = Z; halo.at.iPos[H + 3] = r * 4.2; halo.at.iCol[H + 3] = Math.round(lit * lerp(30, 56, rest) * (1 - ball)); { const C = beads.at.iCol, o = own[i], h = 4 * i; for (let k = 0; k < 3; k++) C[h + k] = Math.round(lerp(o[k] * .72 + 60, WEB[k], ball)); C[h + 3] = Math.round(lerp(150, 255, ball)); } beads.at.iPos[4 * i] = X; beads.at.iPos[4 * i + 1] = Yy; beads.at.iPos[4 * i + 2] = Z; beads.at.iPos[4 * i + 3] = r;
+    }
+    tNode.needsUpdate = true; beads.geometry.attributes.iPos.needsUpdate = true; beads.geometry.attributes.iCol.needsUpdate = true; uWire.value.set(front, ball, rest, lerp(.0014, .0021, rest));
+  }
+  const UP = [0, 0, 1], WIPE = .975, NEAR = .974;   // (nearer than this only the front is drawn, while the map of the first chapter is still there; then the rest comes out of the dark)
+  // ---- the place of the glass: the picture's own middle of the map, and how large the computer must be for it to lie on the net's
+  const GX = PN * GL, gp = PC.subarray(GX, GX + 3), tb = PC.subarray(PN * id.tube, PN * id.tube + 7), TL = -5 * D2, gy = (SH / 2 - SY) * MM * UN, G = [tb[0] + ORG[0], tb[1] + gy * Math.cos(TL) + ORG[1], tb[2] + gy * Math.sin(TL) + ORG[2]], BACK = 1.12, S1 = (1 + BACK / 3.9) / (SK * MM * UN), e3 = 3 * D2, G1 = [0, -BACK * Math.sin(e3), -BACK * Math.cos(e3)], _r = new THREE.Vector3(), _x = new THREE.Vector3(1, 0, 0);
+  function zoom(c, e) { const s = Math.exp(Math.log(S1) * c) * (1 + .08 * e), a = 2 * D2 * c; root.scale.setScalar(s); root.quaternion.setFromAxisAngle(_x, a); _r.set(...G).multiplyScalar(s).applyQuaternion(root.quaternion); root.position.set(lerp(G[0], G1[0], c) - _r.x, lerp(G[1], G1[1], c) - _r.y, lerp(G[2], G1[2], c) - _r.z); root.updateMatrix(); }
+  const at3 = (n, o = [0, 0, 0]) => () => { const i = id[n]; _r.set(P0[3 * i] + ORG[0] + o[0], P0[3 * i + 1] + ORG[1] + o[1], P0[3 * i + 2] + ORG[2] + o[2]).applyMatrix4(root.matrix); return [_r.x, _r.y, _r.z]; }, atN = n => { const i = W.names.indexOf(n); return () => { _r.set(node[8 * i], node[8 * i + 1], node[8 * i + 2]).applyMatrix4(root.matrix); return [_r.x, _r.y, _r.z]; }; };
+  pose(0, 0); wire(0, 0, 0); settle(0, 1); zoom(0, 0);
   return Object.assign(set, {
     mood: { top: '#141a20', low: '#0a0c0e', pool: '#33434a', size: 0.95, up: 0.05 },
     params: { mac_crt: 0, mac_explode: 0, mac_wire: 0, mac_net: 0 },
-    update(S) {
-      const c = smooth(S.mac_crt), e = S.mac_explode, n = S.mac_net, gone = prog(n, 0.05, 0.6), go = prog(n, 0.55, 1); ex.v = smooth(e);
-      const s = A.lg(1, 1 / PIC, c) * (1 + 1.12 / 3.9 * c); A.zoom(s, GLASS[0] * c, GLASS[1] * c, GLASS[2] * c, 0, 0, -1.12 * c);   // (the picture stands behind the map, as large as it from the screen view, so the glass hides none of it)
-      rack.visible = gone < 0.999; pic.visible = e < 0.2 && rack.visible; glass.visible = rack.visible;
-      if (stir(e, gone)) {
-        pc.forEach((q, i) => { const p = hang(q.a, q.b, prog(e, 0.02 * i, 0.72 + 0.02 * i)); q.m.position.set(p[0], p[1], p[2]); q.m.rotation.y = 0.12 * Math.sin(i * 2.1) * e; q.m.scale.setScalar(Math.max(0.001, 1 - gone)); });
-        const g = hang(PIECES[2][3], PIECES[2][4], prog(e, 0.04, 0.76)); glass.position.set(g[0], g[1], g[2] + GLASS[2] - 1.108 - PIECES[2][3][2]); glass.scale.setScalar(Math.max(0.001, 1 - gone));
-        for (let i = 0; i < small.length; i++) { const q = small[i], p = hang(q.a, q.b, prog(e, 0.1 + 0.01 * i, 0.6 + 0.01 * i)), k = 1 - gone; if (q.k) screws.put(i - 16, p[0], p[1], p[2], 0.012 * k, null, i * 1.3 * e); else chips.put(i, p[0], p[1], p[2], 0.062 * k, null, 0.4 * Math.sin(i) * e); }
-        chips.sent(); screws.sent();
-      }
-      const w = S.mac_wire; nodes.visible = wires.visible = w > 0.002; if (nodes.visible) wires.material.uniforms.uGrow.value = w;
-      if (nodes.visible && stirN(w, n)) {
-        for (let i = 0; i < NN; i++) { const a = node(i), b = ball(i), p = W[i]; for (let q = 0; q < 3; q++) p[q] = a[q] + (b[q] - a[q]) * go; nodes.put(i, p[0], p[1], p[2], 0.016 * clamp(w * 4 - (i % 9) * 0.25, 0, 1) * (1 + 0.4 * gone), '#ffc070', 0.3 + 0.7 * gone); }
-        WIRES.forEach(([a, b], k) => wires.put(k, W[a], W[b], 0.0022, '#ffb050', 0.8 - 0.7 * go)); nodes.sent(); wires.sent();
-      }
+    update(S, t) {
+      const e = S.mac_explode, wi = S.mac_wire, net = S.mac_net, c = s01(S.mac_crt), rest = step(NEAR, .86, S.mac_crt); zoom(c, step(.1, 1, e) * (1 - step(.2, .6, net))); pose(e, t);
+      const parts = net < .53; all.visible = parts; g.setDrawRange(0, e > 0 ? TRI : rest > 0 ? SKIN : FRONT); glass.visible = parts; floor.visible = e < .36 && rest > 0; floor.position.y = FY - .5 * step(.02, .36, e); uLift.value.set(rest * (1 - step(.02, .24, e)), rest * (1 - step(.08, .36, e)), step(0, .12, e));
+      { const dim = step(0, .6, wi); f.gain(1.14 - .44 * dim, 1.06 - .42 * dim, 1 - .25 * dim, 1); }
+      // at the glass it is light on dark, as the map itself was; as we draw back the beam writes it over from the top, black on paper. The picture: a new drawing every half second or so, written from the top down; none but the middle one at the glass. Then the tube goes out
+      const amp = (SF - 1) / 2 * step(1, .55, S.mac_crt), beat = t * 1.7, n = Math.floor(beat), off = e / .07; uScr.value.set(Math.round((SF - 1) / 2 + amp * Math.sin((n - 1) * .24)), Math.round((SF - 1) / 2 + amp * Math.sin(n * .24)), Math.min(1, (beat - n) * 2.2), off < 1 ? 1.25 : 0);
+      uTube.value.set(1 - .985 * step(.42, .8, off), 1 - .988 * step(0, .45, off), (1 + 2.4 * step(.1, .5, off)) * (1 - step(.7, 1, off)), clamp((WIPE - S.mac_crt) / .30, 0, 1));
+      { const h = halo.at; h.iPos[0] = P0[3 * GL] + ORG[0]; h.iPos[1] = P0[3 * GL + 1] + ORG[1]; h.iPos[2] = P0[3 * GL + 2] + ORG[2] + .02; h.iPos[3] = .34; h.iCol[3] = Math.round(26 * (1 - step(0, 1, off)) * (1 - c)); }
+      const on = wi > .001; threads.visible = beads.visible = on; if (on || net > 0) wire(wi, net, t); settle(net, rest); halo.visible = on || halo.at.iCol[3] > 0; halo.geometry.instanceCount = on ? NN + 1 : 1; if (halo.visible) halo.sent();
     },
-    anchors, labels: [],
-    cam: { default: [32, 13, 2.6, 0.02, -0.05, 0.12], screen: [0, 3, 3.9, 0, 0, 0], computer: [32, 13, 2.6, 0.02, -0.05, 0.12], apart: [14, 14, 4.7, 0, -0.08, 0.1], wiring: [-8, 10, 4.4, 0, -0.08, 0.1], network: [-12, 10, 4.1, 0, 0, 0] },
-    controls: [{ key: 'view', label: T('ctl.view'), options: [['computer', T('mac.v.computer')], ['apart', T('mac.v.apart')], ['wiring', T('mac.v.wiring')], ['network', T('mac.v.network')]] },
-      { key: 'crt', label: T('mac.crt'), options: [['off', T('mac.crt.off')], ['on', T('mac.crt.on')]] }],
-    explore: c => { const k = ['computer', 'apart', 'wiring', 'network'].indexOf(c.view); return { mac_crt: c.crt === 'on' && k === 0 ? 1 : 0, mac_explode: k >= 1 ? 1 : 0, mac_wire: k >= 2 ? 1 : 0, mac_net: k === 3 ? 0.6 : 0 }; },
-    api: () => ({ nodes: NN, ball }),
+    anchors: { screen: at3('glass'), board: at3('logic'), screws: at3('s1_1'), wires: at3('yoke'), chip: atN('CPU'), tube: at3('tube', [0, 0, -.1]), net: [0, 0, 0] },
+    labels: [],
+    cam: { default: [32, 13, 2.95, -0.02, -0.07, 0.12], screen: [0, 3, 3.9, 0, 0, 0], computer: [32, 13, 2.95, -0.02, -0.07, 0.12], apart: [14, 14, 5.5, -0.06, -0.12, 0.1], wiring: [-8, 10, 5.5, -0.13, -0.12, 0.1], network: [-12, 10, 4.1, 0, 0, 0] },
+    controls: [{ key: 'view', label: T('ctl.view'), options: [['computer', T('mac.v.computer')], ['screen', T('mac.v.screen')], ['apart', T('mac.v.apart')], ['wiring', T('mac.v.wiring')], ['network', T('mac.v.network')]] }],
+    explore: c => { const k = ['computer', 'apart', 'wiring', 'network'].indexOf(c.view); return { mac_crt: c.view === 'screen' ? 1 : 0, mac_explode: k >= 1 ? 1 : 0, mac_wire: k >= 2 ? 1 : 0, mac_net: k === 3 ? 0.6 : 0 }; },
+    api: () => ({ nodes: NN, ball: i => goal[i] }),
   });
 };
+// what is put together from the file before the set is built: all the pieces in one list of points, the glass by itself, the screen's dots a byte each
+(() => {
+  let made = null, job = null;
+  function* go() {
+    const A = n => MODELS.arr('mac', n), I = MODELS.meta('mac'), PC = A('pc'), PN = I.pn, N = PC.length / PN, id = n => I.names.indexOf(n), GL = id('glass'), front = id('bezel'), skin = new Set(I.skin), shown = i => +skin.has(I.names[i]), tab = i => I.table[PC[PN * i + 31]];
+    const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => shown(b) - shown(a) || (b === front) - (a === front) || a - b).filter(i => i !== GL), FROM = A('ix');
+    const AT = [['position', 'vp', 3, Uint16Array], ['aN', 'vn', 2, Int16Array], ['aCol', 'vc', 4, Uint8Array], ['aBake', 'vb', 4, Uint8Array], ['aUv', 'vu', 2, Uint16Array], ['aKind', 'vk', 4, Uint8Array]], SRC = AT.map(([, k]) => A(k));
+    function* merge(list) {
+      let nv = 0, ni = 0, v = 0, q = 0, n = 0; for (const i of list) { nv += tab(i)[1]; ni += tab(i)[3]; } const own = new Uint16Array(2 * nv), ix = new Uint32Array(ni), to = AT.map(([, , w, C]) => new C(nv * w)), end = []; yield;
+      for (const i of list) { const t = tab(i); for (let j = 0; j < AT.length; j++) { const w = AT[j][2]; to[j].set(SRC[j].subarray(t[0] * w, (t[0] + t[1]) * w), v * w); } for (let k = 0; k < t[1]; k++) own[2 * (v + k)] = i; for (let k = 0; k < t[3]; k++) ix[q + k] = FROM[t[2] + k] + v; v += t[1]; q += t[3]; end.push(q); if ((n += t[3]) > 3e4) { n = 0; yield; } }
+      return { own, ix, to, end };
+    }
+    const all = yield* merge(order), glass = yield* merge([GL]), [w, h, f] = I.screen, bits = A('screens'), dots = new Uint8Array(w * h * f), one = w * h; yield;
+    for (let k = 0; k < f; k++) { for (let i = k * one, e = i + one; i < e; i++) dots[i] = bits[i >> 3] >> (7 - (i & 7)) & 1 ? 255 : 0; yield; }
+    return { GL, shown, order, tab, AT, all, glass, dots };
+  }
+  const step = ms => { const end = performance.now() + ms; job = job || go(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
+  SETS.mac.make = () => { step(1e9); return made; };
+  SETS.mac.prep = ms => MODELS.prep('mac', ms) && step(Math.max(4, ms || 8));
+})();
 
-// STAND-IN. The night Earth: a dark ball, sixty real cities as lights, cables between them, then friendships. web_twist:
-// two threads leave the globe and wind round each other, where the next chapter's helix begins; the globe sinks away.
+// The Earth this story stands on: measured relief, the land's real colours, the sea with the sun's sheen, one real day's clouds,
+// the cities' lights and the air. A helpers file, not a set. It is the globe of The living network (packages/airports3d:
+// sets/air.js, earth.js, world.js, by the same authors), less what only that story needs (its near ground, airports, routes, planes,
+// ships, communities), turned into this story's frame and light. When the branch airports-3d is joined, the two copies
+// become one: the maps are the same files already (src/notes/planet.md).
+//   PLANET.prep(ms)      the maps fetched and read, a piece a call; true when all is there: SETS.<name>.prep asks it beside MODELS.prep
+//   PLANET.make(K, set, { face, radius, drift })   one planet, the longitude `face` towards you (+z), east to the right (+x), north up:
+//     group              add it to the set's group (or to a group of the set that turns or moves)
+//     update(o, t)       o: { sun: [lat, lon] where the sun stands overhead, up 0 to 1 the planet comes up out of the dark (0: nothing is
+//                        drawn), night 0 to 1 how bright the moon is over the dark side, dim 0 to 1 the Earth steps back for what is drawn
+//                        on it, cloud 0 to 1 the clouds' share, lamps 0 to 1 the cities' lights, the great ones first }; keep one o
+//     dir(la, lo, o)     a place's direction in the group's parent frame; height(la, lo) how far the drawn ground stands over the sphere
+//                        there, in radii (a hair under 0 on the open sea, whose triangles are wide, to about 0.019); place(la, lo, lift, o) the point itself, lift radii over the ground
+//     under              GLSL for threads that lie under the clouds: { head, uniforms }, planetClear(n) (1 clear, 0 thick cloud over it)
+//   PLANET.dispose()     lets go of the maps (it comes by itself when the ground's geometry is disposed of with the set)
+// Two qualities, said once by the device: a headset, a phone and a computer without a graphics card draw the lean one, other pages
+// the full one (more in the sea and the clouds). The maps are the same, cube faces of 1024. In the address plq=page or plq=lean says otherwise.
+// Order: ground 0, air 5, clouds 6: lines, lamps and beads on it take a renderOrder over 6. Credits: src/notes/planet.md.
+const PLANET = (() => {
+  const Q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), D2 = Math.PI / 180, TOP = 0.06, NIGHT = 2.2;      // (TOP: the height that 65535 stands for; NIGHT: how much brighter than the giver's the moon is at night 1)
+  const L = { tex: {}, mesh: null, vol: null, job: 0, open: 0, page: false, small: false, F: 1024, grid: null, rts: [] };
+  const gpu = () => (typeof GL !== 'undefined' && GL.renderer) || null;
+  function quality() {
+    const r = gpu(), g = r && r.getContext(), i = g && g.getExtension('WEBGL_debug_renderer_info'), soft = !!i && /swiftshader|llvmpipe|softpipe|basic render/i.test(String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)));
+    L.small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) < 4;      // (a phone, a tablet, a small laptop: a quarter of the memory)
+    L.page = Q.get('plq') ? Q.get('plq') === 'page' : !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent) && !soft;
+    L.F = 1024;   // (a cube face's side: 2048 looks hardly better at the sizes this story shows and takes 400 MB of graphics memory, not 100)
+  }
+
+  // ---- the noise volume: 48 x 48 x 48, tiling. A: soft noise in three octaves, 0 to 1; RGB: its gradient's direction and
+  // strength, -1 to 1. One read gives a ripple's slope or a cloud's crumb anywhere on the sphere, with no seam and no pole
+  const N = 48, NP = [6, 12, 24], NA = [1, 0.55, 0.3], vol = { data: null, h: null, k: 0, G: null };
+  function volStep(ms) {
+    const t0 = performance.now();
+    if (!vol.h) {
+      vol.h = new Float32Array(N * N * N); vol.data = new Uint8Array(N * N * N * 4); vol.k = 0;
+      let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      vol.G = NP.map(p => { const g = new Float32Array(p * p * p * 3); for (let i = 0; i < p * p * p; i++) { const z = 2 * r() - 1, a = 6.2831853 * r(), q = Math.sqrt(1 - z * z); g[3 * i] = q * Math.cos(a); g[3 * i + 1] = q * Math.sin(a); g[3 * i + 2] = z; } return g; });
+    }
+    const { h, data, G } = vol, f = t => t * t * t * (t * (t * 6 - 15) + 10), at = (a, b, c) => h[(a + N) % N + N * ((b + N) % N + N * ((c + N) % N))], b8 = v => Math.max(0, Math.min(255, Math.round(v)));
+    while (vol.k < 2 * N * N && performance.now() - t0 < ms) {
+      const y = vol.k % N, zz = (vol.k - y) / N, z = zz % N, first = zz < N; vol.k++;      // (a row at a time)
+      for (let x = 0; x < N; x++) {
+        const i = x + N * (y + N * z);
+        if (first) {
+          let v = 0;
+          for (let o = 0; o < 3; o++) {
+            const p = NP[o], g = G[o], X = x * p / N, Y = y * p / N, Z = z * p / N, xi = X | 0, yi = Y | 0, zi = Z | 0, fx = X - xi, fy = Y - yi, fz = Z - zi, u = f(fx), w = f(fy), q = f(fz);
+            let a = 0;
+            for (let c = 0; c < 8; c++) {
+              const cx = c & 1, cy = c >> 1 & 1, cz = c >> 2, j = 3 * ((xi + cx) % p + p * ((yi + cy) % p + p * ((zi + cz) % p)));
+              a += (cx ? u : 1 - u) * (cy ? w : 1 - w) * (cz ? q : 1 - q) * (g[j] * (fx - cx) + g[j + 1] * (fy - cy) + g[j + 2] * (fz - cz));
+            }
+            v += a * NA[o];
+          }
+          h[i] = v;
+        } else {
+          const k = 127 * 1.9;
+          data[4 * i] = b8(128 + k * (at(x + 1, y, z) - at(x - 1, y, z))); data[4 * i + 1] = b8(128 + k * (at(x, y + 1, z) - at(x, y - 1, z)));
+          data[4 * i + 2] = b8(128 + k * (at(x, y, z + 1) - at(x, y, z - 1))); data[4 * i + 3] = b8(128 + 127 * h[i] * 1.15);
+        }
+      }
+    }
+    if (vol.k < 2 * N * N) return false;
+    const t = L.vol = new THREE.Data3DTexture(vol.data, N, N, N);
+    t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = 'planet noise';
+    vol.h = vol.G = vol.data = null; return true;
+  }
+
+  // ---- the maps, six faces each, looked up by direction
+  //   col  the land's colour (square roots of linear light), the bottom's where the water is shallow, the ice's where it is frozen
+  //   dat  slope east, slope north, signed way to the water ((b * 255 - 128) / 127: + over water, 1 = 1.6 degrees)
+  //   sky  the square root of the night lights; the sea's tone (1 deep, 0.25 the open surface, below it how much of col's colour shows); clouds
+  //   flow (the full quality only) currents east and north
+  // (a file that fails is asked for twice more, 0.8 s apart; without colours, lie of the land or mesh there is no Earth, and the load
+  // stops with a sentence; without the others it stands, plainer)
+  const late = [];
+  function take(f, use, need, left = 2) {
+    L.open++;
+    fetch(pkgUrl('data/planet/' + f)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; }).then(use).then(() => { L.open--; }, e => {
+      L.open--; if (left) { late.push({ at: performance.now() + 800, go: () => take(f, use, need, left - 1) }); return; }
+      const m = `the planet's file ${f} could not be read: ${e.message || e}`; if (need) L.failed = new Error(m); console.warn(m);
+    });
+  }
+  function cube(name, size, need) {
+    const m = []; let n = 0;
+    for (let f = 0; f < 6; f++) take(`${name}${size}-${f}.avif`, r => r.blob().then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then(x => {
+      m[f] = x; if (++n < 6) return;
+      const t = new THREE.CubeTexture(m); t.name = 'planet ' + name; t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+      L.tex[name] = t;
+    }), need);
+  }
+  const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
+  function here() {
+    if (L.failed) throw L.failed;
+    const now = performance.now(); for (let i = late.length - 1; i >= 0; i--) if (now > late[i].at) late.splice(i, 1)[0].go();
+    return !L.open && !late.length;
+  }
+  // the ground's mesh: directions folded onto an octahedron, heights, triangles (finer where the mountains are)
+  function mesh() {
+    const h = new Uint32Array(L.ground, 0, 2), n = h[0], m = h[1], a = new Int16Array(L.ground, 8, n * 3), u = new Uint16Array(L.ground, 8, n * 3), P = new Float32Array(n * 3), H = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let x = a[3 * i] / 32767, z = a[3 * i + 1] / 32767; const y = 1 - Math.abs(x) - Math.abs(z);
+      if (y < 0) { const q = (1 - Math.abs(z)) * (x < 0 ? -1 : 1); z = (1 - Math.abs(x)) * (z < 0 ? -1 : 1); x = q; }
+      const l = 1 / Math.hypot(x, y, z); H[i] = u[3 * i + 2] / 65535 * TOP; P[3 * i] = x * l; P[3 * i + 1] = y * l; P[3 * i + 2] = z * l;
+    }
+    const g = L.mesh = new THREE.BufferGeometry(), off = 8 + n * 6 + (n % 2 ? 2 : 0);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aH', new THREE.BufferAttribute(H, 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(L.ground, off, m * 3), 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.06); g.name = 'planet ground'; L.ground = null; return true;
+  }
+  // which triangles lie in each of 64 x 64 squares of a cube's sides: a height is asked of the triangle that is drawn there
+  const C = 64, face = (x, y, z) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z); return a >= b && a >= c ? (x < 0 ? 1 : 0) : b >= c ? (y < 0 ? 3 : 2) : z < 0 ? 5 : 4; };
+  const cellOf = v => Math.max(0, Math.min(C - 1, Math.floor((v + 1) * 0.5 * C)));
+  function grid(ms) {
+    const t0 = performance.now(), P = L.mesh.attributes.position.array, X = L.mesh.index.array, m = X.length / 3, G = L.grid || (L.grid = { n: new Uint32Array(6 * C * C + 1), list: null, pass: 0, i: 0, ready: false });
+    while (!G.ready) {
+      for (; G.i < m; G.i++) {
+        if (!(G.i & 511) && performance.now() - t0 > ms) return false;
+        const i = 3 * X[3 * G.i], j = 3 * X[3 * G.i + 1], k = 3 * X[3 * G.i + 2];
+        for (let f = 0; f < 6; f++) {
+          const ax = f >> 1, s = f & 1 ? -1 : 1, a = s * P[i + ax], b = s * P[j + ax], c = s * P[k + ax]; if (a < 0.4 || b < 0.4 || c < 0.4) continue;
+          const u = (ax + 1) % 3, v = (ax + 2) % 3, u0 = P[i + u] / a, u1 = P[j + u] / b, u2 = P[k + u] / c, v0 = P[i + v] / a, v1 = P[j + v] / b, v2 = P[k + v] / c;
+          const lu = Math.min(u0, u1, u2) - 1e-3, hu = Math.max(u0, u1, u2) + 1e-3, lv = Math.min(v0, v1, v2) - 1e-3, hv = Math.max(v0, v1, v2) + 1e-3; if (lu > 1 || hu < -1 || lv > 1 || hv < -1) continue;
+          for (let y = cellOf(lv), y1 = cellOf(hv); y <= y1; y++) for (let x = cellOf(lu), x1 = cellOf(hu); x <= x1; x++) { const q = (f * C + y) * C + x; if (G.pass) G.list[--G.n[q]] = G.i; else G.n[q]++; }
+        }
+      }
+      if (G.pass) { G.ready = true; break; }
+      let sum = 0; for (let q = 0; q < G.n.length; q++) { sum += G.n[q]; G.n[q] = sum; } G.list = new Uint32Array(sum); G.pass = 1; G.i = 0;      // (each square's end; the second pass fills backwards to its beginning)
+    }
+    return true;
+  }
+  function heightAt(x, y, z) {      // (a direction in the globe's own frame)
+    const G = L.grid; if (!G || !G.ready) return 0;
+    const f = face(x, y, z), ax = f >> 1, d = [x, y, z], w = Math.abs(d[ax]), q = (f * C + cellOf(d[(ax + 2) % 3] / w)) * C + cellOf(d[(ax + 1) % 3] / w), P = L.mesh.attributes.position.array, H = L.mesh.attributes.aH.array, X = L.mesh.index.array;
+    let best = -1e-4, h = 0;
+    for (let e = G.n[q]; e < G.n[q + 1]; e++) {
+      const t = 3 * G.list[e], i = X[t], j = X[t + 1], k = X[t + 2], ha = 1 + H[i], hb = 1 + H[j], hc = 1 + H[k];
+      const ox = P[3 * i] * ha, oy = P[3 * i + 1] * ha, oz = P[3 * i + 2] * ha, ax1 = P[3 * j] * hb - ox, ay = P[3 * j + 1] * hb - oy, az = P[3 * j + 2] * hb - oz, bx = P[3 * k] * hc - ox, by = P[3 * k + 1] * hc - oy, bz = P[3 * k + 2] * hc - oz;
+      const px = y * bz - z * by, py = z * bx - x * bz, pz = x * by - y * bx, det = ax1 * px + ay * py + az * pz; if (Math.abs(det) < 1e-14) continue;
+      const u = -(ox * px + oy * py + oz * pz) / det, rx = -(oy * az - oz * ay), ry = -(oz * ax1 - ox * az), rz = -(ox * ay - oy * ax1), v = (x * rx + y * ry + z * rz) / det, in1 = Math.min(u, v, 1 - u - v);
+      if (in1 > best) { best = in1; h = (bx * rx + by * ry + bz * rz) / det - 1; if (in1 >= 0) break; }      // (the triangle it lies in, or the one it only just misses)
+    }
+    return h;
+  }
+  const send = n => () => { const r = gpu(), t = n ? L.tex[n] : L.vol; if (r && t) r.initTexture(t); return true; };      // (to the graphics card now, not in the frame that first shows them)
+  // the lean quality's noise: a read of the volume costs a Quest 3 as much as a dozen of the maps (0.9 ms for the clouds' one, over half the eye),
+  // so it is written once into the fourth channel of each map, which nothing uses, and comes with the reads there are. dat: the land's, col: the
+  // same turned (the two tilt the ground's light), sky: the clouds', which lie in their own turned frame and travel with them
+  const DIRS = ['vec3(1.0, -q.y, -q.x)', 'vec3(-1.0, -q.y, q.x)', 'vec3(q.x, 1.0, q.y)', 'vec3(q.x, -1.0, -q.y)', 'vec3(q.x, -q.y, 1.0)', 'vec3(-q.x, -q.y, -1.0)'];
+  const NOISE = { dat: 'texture(tV, d * 31.0).a', col: 'texture(tV, d.zxy * 31.0 + 0.37).a', sky: 'texture(tV, d * 24.0).a' }; let bk = null;
+  const bake = n => () => {      // (a face a call)
+    const r = gpu(), t = L.tex[n]; if (L.page || !r || !t || !L.vol) return true;
+    if (!bk) {
+      const rt = new THREE.WebGLCubeRenderTarget(L.F, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 }), sc = new THREE.Scene();
+      const m = new THREE.ShaderMaterial({ uniforms: { tC: { value: t }, tV: { value: L.vol }, uF: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
+        vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `precision highp sampler3D; uniform samplerCube tC; uniform sampler3D tV; uniform int uF; varying vec2 vQ;
+void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i} ? ${d} : `).join('')}${DIRS[5]}, d = normalize(c); gl_FragColor = vec4(textureLod(tC, c, 0.0).rgb, ${NOISE[n]}); }` });
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); rt.texture.name = 'planet ' + n; bk = { rt, sc, q, m, f: 0, cam: new THREE.Camera() };
+    }
+    const { rt, sc, q, m, cam } = bk, xr = r.xr.enabled, was = r.getRenderTarget(), wf = r.getActiveCubeFace(), wm = r.getActiveMipmapLevel();
+    rt.texture.generateMipmaps = bk.f === 5; m.uniforms.uF.value = bk.f; r.xr.enabled = false; r.setRenderTarget(rt, bk.f); r.render(sc, cam); r.setRenderTarget(was, wf, wm); r.xr.enabled = xr;
+    if (++bk.f < 6) return false;
+    q.geometry.dispose(); m.dispose(); t.dispose(); for (const b of [].concat(t.image)) if (b && b.close) b.close(); L.tex[n] = rt.texture; L.rts.push(rt); bk = null; return true;
+  };
+  const JOBS = [
+    () => { quality(); cube('col', L.F, true); cube('dat', L.F, true); cube('sky', L.F); if (L.page) cube('flow', 256); take('ground.bin', r => r.arrayBuffer().then(unzip).then(b => { L.ground = b; }), true); return true; },
+    volStep, here, mesh, grid, send('col'), send('dat'), send('sky'), send('flow'), send(''), bake('dat'), bake('col'), bake('sky'),
+  ];
+  function prep(ms) {
+    if (L.job < JOBS.length && JOBS[L.job](Math.min(ms || 10, 12))) L.job++;
+    return L.job >= JOBS.length;
+  }
+  function dispose() {
+    for (const k in L.tex) { const t = L.tex[k]; t.dispose(); for (const b of [].concat(t.image)) if (b && b.close) b.close(); }
+    for (const t of L.rts) t.dispose(); L.rts = []; bk = null;
+    if (L.vol) L.vol.dispose(); L.tex = {}; L.vol = L.mesh = L.grid = null; L.job = 0;
+  }
+
+  // ---- the light, as GLSL, in the globe's own frame: radius 1, y up, longitude 0 towards +x, 90 E towards -z. uSun: where the sun
+  // stands. mu: how high it stands over a place
+  const LIGHT = `
+uniform vec3 uSun, uMoon; uniform vec2 uNight;
+// sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
+vec3 sunLight(float mu) {
+  float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
+  return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * m) * smoothstep(-0.05, 0.10, mu);
+}
+// the sky's own light on the ground, blue, still there a while after the sun has gone
+vec3 skyLight(float mu) { return mix(vec3(0.010, 0.016, 0.034), vec3(0.20, 0.31, 0.50), smoothstep(-0.20, 0.45, mu)); }
+// the moon's, over the dark side: night is how far it is night there. byMoon: what colour a thing has in it, less and less of its own
+vec3 moonLight(float night) { return vec3(0.078, 0.128, 0.205) * (night * uNight.x); }
+// a desert by night: the eye stretches what little light there is, so its sand seas and dark mountains stand apart (evenly dimmed it lay there as a grey slab)
+vec3 byNight(vec3 c, float night) { float l = dot(c, vec3(0.3, 0.6, 0.1)); return c * mix(1.0, min(0.68 * pow(l / 0.26, 1.3), 1.0), smoothstep(0.10, 0.24, l) * night); }
+vec3 byMoon(vec3 c, float least) { return mix(c, vec3(0.78, 0.95, 1.30) * dot(c, vec3(0.3, 0.6, 0.1)), max(uNight.y * 0.9, least)); }
+// the air between a point (radius about 1, direction p) and the eye (v, towards it): thicker towards the edge of the disc
+vec3 haze(vec3 c, vec3 p, vec3 v, float mu, float h) {
+  float path = 1.0 / (max(dot(p, v), 0.0) + 0.06), a = 1.0 - exp(-0.036 * path * exp(-h * 45.0));
+  float s = max(dot(v, -uSun), 0.0);
+  vec3 lit = mix(vec3(0.46, 0.28, 0.16), vec3(0.27, 0.47, 0.82), smoothstep(-0.02, 0.30, mu)) * smoothstep(-0.16, 0.22, mu) * (0.85 + 0.6 * s * s * s) + vec3(0.010, 0.018, 0.040) * (uNight.y * (1.0 - smoothstep(-0.16, 0.10, mu)));      // (and by moonlight a breath of blue)
+  return c * (1.0 - a * vec3(0.62, 0.80, 1.0)) + lit * a * 1.05;
+}
+`;
+  const CLOUDY = `
+uniform vec2 uCl, uThin;
+// the clouds' own frame: they drift slowly east over the ground
+vec3 cloudAt(vec3 p) { return vec3(uCl.x * p.x - uCl.y * p.z, p.y, uCl.y * p.x + uCl.x * p.z); }
+// how much cloud is drawn where the satellite saw raw (tSky's blue): the thin cloud goes first
+float cloudy(float raw) { return clamp(pow(raw, uThin.x) * uThin.y, 0.0, 1.0); }
+`;
+  // the same for a program's points (the lean quality: light and air a point, not a pixel); air: what haze adds, and how much it takes
+  const LIGHT_AT = LIGHT + `
+vec4 air(vec3 p, vec3 v, float mu, float h) {
+  float path = 1.0 / (max(dot(p, v), 0.0) + 0.06), a = 1.0 - exp(-0.036 * path * exp(-h * 45.0));
+  return vec4(haze(vec3(0.0), p, v, mu, h), a);
+}
+`;
+  // the vertex side: the way from a place to the eye in the globe's own frame and radii, however it is turned, scaled or held; and the
+  // backdrop behind it (FX.stage's own lines, sets/look.js)
+  const VHEAD = `
+uniform highp vec3 uTop, uLow, uPool; uniform highp vec4 uPoolD;
+vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }
+vec3 behind(vec3 wp) { vec3 d = normalize(wp - cameraPosition); return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
+`;
+  // The end of every program. finish: the giver's film curve and the screen's gamma, so its tones stay as they were made. Under the page's
+  // lens (uFin 0) this story's own curve comes after it, on linear light: there what shows is turned back into the light that gives it.
+  // whole: a solid thing. On its way up it is mixed with the backdrop, never see-through; over a real room it lets the room through
+  const GLSL = `
+precision highp float; precision highp sampler3D;
+uniform float uTime, uOn, uDim, uFin, uAR, uLamps; uniform sampler3D tVol;
+${LIGHT}${CLOUDY}
+vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
+vec3 shown(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
+vec3 back(vec3 v) { v = min(v, 0.955); vec3 a = 6.2 * (1.0 - v), b = 0.5 - 1.7 * v; return (sqrt(b * b + 0.24 * a * v) - b) / (2.0 * a); }
+vec4 whole(vec3 d, vec3 bk) {
+  if (uOn < 0.999 && uAR < 0.5) d = mix(shown(bk), d, uOn);
+  if (uFin < 0.5) return vec4(back(d), 1.0);
+  d += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;      // (so dark and so smooth, it would show the screen's own steps)
+  return uAR > 0.5 ? vec4(d * uOn, uOn) : vec4(d, 1.0);
+}
+// the cities as uLamps lets them in: the brightest first
+float cities(float r) { return max(r - (1.0 - uLamps) * 0.9, 0.0) * min(uLamps * 8.0, 1.0); }
+// with the sun behind the Earth the air before its very edge is lit as the air over it is: the glow comes a little way down over the ground
+vec3 rim(float vz, float mu, vec3 v) {
+  float s = max(dot(v, -uSun), 0.0); s *= s; s *= s * s;
+  return mix(vec3(0.95, 0.40, 0.14), vec3(0.45, 0.67, 1.0), smoothstep(-0.12, 0.22, mu)) * (smoothstep(-0.26, 0.20, mu) * 1.5 * s * exp2(-110.0 * vz * vz));
+}
+// the Earth steps back for what is drawn on it: how far it has, and what that does to a colour: slate, a third as bright, its light and shade kept
+float steps() { return smoothstep(0.0, 0.8, uDim); }
+vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mix(vec3(0.60, 0.75, 1.02) * l, c, 0.20) * 0.50, steps()); }
+`;
+  // what lights a cloud's relief: the sun, by night the moon (the change is gradual); and how much moonlight a cloud takes
+  const LAMP = `
+vec3 lamp(float mu) { return mix(uSun, uMoon, 1.0 - smoothstep(-0.12, 0.02, mu)); }
+vec3 cloudMoon(vec3 p, float mu) { return moonLight(1.0 - smoothstep(-0.10, 0.06, mu)) * (0.05 + 0.20 * max(dot(p, uMoon), 0.0)); }
+`;
+  // clouds are laid over the finished picture. Under the lens the laying-over happens in linear light, where the same share would count for more:
+  // so the share is worked out that gives the same picture over ground that shows as g
+  const OVER = `
+float back1(float v) { v = min(v, 0.955); float a = 6.2 * (1.0 - v), b = 0.5 - 1.7 * v; return (sqrt(b * b + 0.24 * a * v) - b) / (2.0 * a); }
+vec4 over(vec3 d, float a, float g) {
+  if (uFin > 0.5) return vec4(d * a, a);
+  float s = dot(d, vec3(0.3, 0.5, 0.2)), b = back1(g), q = back1(s) - b; a = abs(q) < 0.002 ? a : clamp((back1(mix(g, s, a)) - b) / q, 0.0, 1.0);
+  return vec4(back(d) * a, a);
+}
+`;
+  // the light and noise under the water and in the towns: turns that never bring two sizes of noise into step
+  const TURNS = `
+const highp mat3 SPIN = mat3(-0.23041, 0.83294, -0.50311, 0.30744, 0.55285, 0.77449, 0.92325, 0.02378, -0.38346), SPUN = mat3(0.41039, 0.70332, -0.58045, -0.87543, 0.48210, -0.03479, 0.25536, 0.52242, 0.81355);      // (turns that never bring two sizes of noise into step)
+`;
+  // ---- the sea's face, for a page. From up here no wave is a shape: what shows is how rough the wind has made it, and only
+  // where the sun (or by night the moon) shines back from it: there a slick is a mirror, and all round it is dark
+  const SEA = `
+// soft noise about 0, worked out, not read: it has no tile, and no grid shows however near one looks
+float soft(vec3 x) {
+  vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float s = 0.0;
+  for (int n = 0; n < 8; n++) { ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 d = vec3(c), w = mix(1.0 - u, u, d); s += w.x * w.y * w.z * dot(cell(ivec3(i) + c) * 2.0 - 1.0, f - d); }
+  return s * 1.6;
+}
+// which way the noise volume climbs at x (its coarse half, read smoothly: read as it is, a line bent by it would have corners)
+vec3 climb(vec3 x) { x = x * 12.0 + 0.5; vec3 i = floor(x), f = x - i; return textureLod(tVol, (i + f * f * f * (f * (f * 6.0 - 15.0) + 10.0) - 0.5) / 12.0, 2.0).rgb - 0.5; }
+// a line where x goes through 0: a hard edge below, a soft slope above; e: how much x changes in a pixel
+float drawn(float x, float e) { return (x > 0.0 ? exp(-x) : exp(x * 7.0 / (1.0 + 7.0 * e))) / (1.0 + 0.6 * e); }
+// glitter: a net of cells about a pixel and a half wide, each with a brightness of its own that comes and goes (about 1)
+float glitter(vec3 x, float t) {
+  vec3 i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); float s = 0.0;
+  for (int n = 0; n < 8; n++) { ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 w = mix(1.0 - f, f, vec3(c)), r = cell(ivec3(i) + c); float b = 0.5 + 0.5 * sin(r.x * 6.2832 + t * (0.7 + 1.3 * r.y)); s += w.x * w.y * w.z * b * b * b; }
+  return s * 3.2;
+}
+// a light's shine from water that leans to n and is r2 rough (the mean square of its slopes): how bright, and how far from the mirror's own place (0 in it)
+vec2 shine(vec3 n, vec3 to, vec3 v, float r2, float low) {
+  vec3 h = normalize(to + v); float c = max(dot(n, h), 0.05), c2 = c * c, t = (1.0 - c2) / c2, f = 1.0 - max(dot(h, v), 0.0), f2 = f * f;
+  return vec2(exp(-t / r2) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f2 * f2 * f) * 0.25 / max(0.25, 0.35 * low), t / r2);
+}
+// what the face is like at p. wd: the wind's way; to: the way to the shore, its length how near that is; fl: the current;
+// wide: a pixel's width; far: 1 from where the whole Earth is in view, and the patches run together. Out: how rough, and lean, which way the swell tilts it
+float seaFace(vec3 p, vec3 wd, vec3 to, vec3 fl, float wide, float far, out vec3 lean) {
+  // the eddies wind the water up: the place is carried back round a few large ones, then round small ones
+  vec3 q = p; for (int i = 0; i <= SIZES; i++) q += cross(p, climb(SPIN * q * 6.3 + uTime * 0.0006) * SPIN) * 0.0170;
+  vec3 q1 = q; for (int i = 0; i < SIZES; i++) q += cross(p, climb(SPUN * q * 23.7 - uTime * 0.0016) * SPUN) * 0.0030;
+  // carried along by the currents: two turns that hand over to each other
+  float ph = uTime * 0.05, f0 = fract(ph), f1 = fract(ph + 0.5), k = abs(f0 * 2.0 - 1.0); vec3 c0 = fl * f0 * 0.05, c1 = fl * f1 * 0.05;
+  float big = mix(soft((q1 - c0) * SPIN * 13.0), soft((q1 - c1) * SPIN * 13.0), k), mid = mix(soft(SPUN * (q - c0) * 41.0), soft(SPUN * (q - c1) * 41.0), k), fine = soft(SPIN * q * 119.0);
+  // the wind: broad patches of it, their edges frayed; none in the lee of the land
+  float wl = log2(wide * 48.0), silk = ((textureLod(tVol, SPIN * q * 61.0, wl + 5.9).a - 0.5) * 0.9 + (textureLod(tVol, SPUN * q * 197.0 + uTime * 0.02, wl + 7.6).a - 0.5) * 0.7) * (0.35 + 0.65 * smoothstep(-0.25, 0.35, fine + big * 0.6));
+  float along = dot(wd, to), lee = smoothstep(0.10, 0.55, -along), wind = smoothstep(-0.50, 0.55, big + mid * 0.45 + fine * 0.25 + silk * 0.35); wind = mix(wind, 0.36 + 0.46 * wind, far) * (1.0 - 0.60 * lee);
+  // slicks: long threads of still water, drawn out and wound up
+  float e1 = clamp(fwidth(mid) / 0.07, 0.0, 8.0), e2 = clamp(fwidth(fine) / 0.10, 0.0, 8.0);
+  float slick = max(drawn((mid - 0.05) / 0.09, e1) * (1.0 - smoothstep(-0.45, 0.05, big)) * 0.8, drawn((fine + 0.08) / 0.12, e2) * 0.6 * smoothstep(-0.05, 0.40, mid)) * smoothstep(-0.45, 0.25, silk + fine * 0.3) * (1.0 - 0.5 * far);
+  float r2 = mix(0.018, 0.046, wind) * (1.0 - 0.55 * slick) * (1.0 + 0.55 * silk * (1.0 - 0.4 * far));
+  // the swell: three trains, each in groups, turning towards a shore; gone before a pixel is as wide as a third of a wave
+  vec3 d0 = normalize(wd + to * 0.8), d1 = normalize(wd * 0.80 + cross(p, wd) * 0.60 + to * 0.8), d2 = normalize(wd * 0.92 - cross(p, wd) * 0.39 + to * 0.8);
+  float b0 = 1.0 - smoothstep(0.10, 0.30, wide * 290.0), b1 = 1.0 - smoothstep(0.10, 0.30, wide * 640.0), b2 = 1.0 - smoothstep(0.10, 0.30, wide * 1500.0); lean = vec3(0.0);
+  if (b0 > 0.0) {
+    float g0 = textureLod(tVol, SPUN * p * 7.1, 1.0).a, g1 = textureLod(tVol, SPIN * p * 11.3, 1.0).a;
+    lean += d0 * waves(SPIN * p * 41.0, SPIN * d0 * 44.0, -uTime * 1.1).y * 0.015 * b0 * smoothstep(0.50, 0.72, g0);
+    lean += d1 * waves(SPUN * p * 88.0, SPUN * d1 * 45.0, -uTime * 1.6).y * 0.015 * b1 * smoothstep(0.48, 0.70, g1);
+#if SIZES > 3
+    lean += d2 * waves(SPIN * p * 215.0, SPIN * d2 * 43.0, -uTime * 2.4).y * 0.014 * b2 * (1.0 - smoothstep(0.36, 0.56, g0));
+#endif
+    lean *= (1.0 - 0.8 * lee) * (0.40 + 0.60 * wind);
+  }
+  return r2;
+}
+`;
+
+  // ================= ground and sea: one mesh, one program, one layer of the picture =================
+  const groundPage = () => ({
+    defines: { MEAN: (Math.log2(L.F) - 7).toFixed(1), SIZES: L.small ? 3 : 4 },      // (gullies, streets and swells of so many sizes: a phone does without the finest)
+    vs: `
+attribute float aH; varying vec3 vP, vV, vBk; varying float vH;
+void main() {
+  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
+  vP = position; vH = aH; vV = toEye(w.xyz); vBk = behind(w.xyz);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fs: `
+uniform samplerCube tCol, tDat, tSky, tFlow; varying vec3 vP, vV, vBk; varying float vH;
+const mat3 TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
+float cover(vec3 q) { return cloudy(textureCube(tSky, q).b); }
+// three numbers of a cell's own, 0 to 1
+vec3 cell(ivec3 c) { uvec3 v = uvec3(c) * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return vec3(v >> 16u) / 65535.0; }
+// waves across a direction (k, its length how close they stand), each cell's with a start of its own: their crests run on,
+// fork and end, as gullies down a flank do, and swells on the sea. Their height and how it changes along k, 1 at most
+vec2 waves(vec3 x, vec3 k, float run) {
+  vec3 i = floor(x), f = x - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); vec2 s = vec2(0.0);
+  for (int n = 0; n < 8; n++) {
+    ivec3 c = ivec3(n & 1, (n >> 1) & 1, n >> 2); vec3 d = vec3(c), w = mix(1.0 - u, u, d);
+    float a = dot(f - d, k) + cell(ivec3(i) + c).x * 6.2832 + run; s += w.x * w.y * w.z * vec2(cos(a), -sin(a));
+  }
+  return s;
+}
+${TURNS}${SEA}// a place on one of six flat sides, -1 to 1 across it (the lights' streets and the ice's plates are laid out there)
+vec2 flat6(vec3 p, int f) { vec2 q = f < 2 ? p.zy / abs(p.x) : f < 4 ? p.xz / abs(p.y) : p.xy / abs(p.z); return atan(q) * 1.27324; }
+// one size of a country's lights: knots, a few of them bright, and the lit roads from knot to knot. x: the place in cells,
+// J: how it changes from pixel to pixel (so a lamp is a round point and a road a thin line from wherever they are seen),
+// share: how many are lit. The roads' light and the lamps'
+vec2 streets(vec2 x, mat2 J, int seed, float share) {
+  ivec2 i = ivec2(floor(x)); vec2 f = fract(x), P[9]; float h[9]; vec2 l = vec2(0.0); mat2 K = inverse(J);
+  for (int n = 0; n < 9; n++) { ivec2 c = ivec2(n % 3 - 1, n / 3 - 1); vec3 r = cell(ivec3(i + c, seed)); P[n] = K * (vec2(c) + 0.12 + 0.76 * r.xy - f); h[n] = r.z; float d = dot(P[n], P[n]); l.y += step(r.z, share) * (0.10 + 2.2 * pow(fract(r.z * 57.0), 5.0)) * (exp(-d * 0.9) + 0.10 * exp(-d * 0.10)); }
+  for (int n = 0; n < 8; n++) {
+    int a = n < 4 ? 4 : n < 6 ? 1 : 7, b = n < 4 ? n * 2 + 1 : (n & 1) == 0 ? 3 : 5; float r = fract((h[a] + h[b]) * 41.0);
+    vec2 q = P[b] - P[a]; float d = length(P[a] - q * clamp(dot(P[a], q) / dot(q, q), 0.0, 1.0));
+    l.x += step(r, share * 0.8) * step(max(h[a], h[b]), share * 1.3) * exp(-d * d * 0.8) * (0.4 + 0.6 * fract(r * 77.0));
+  }
+  return l;
+}
+// the ice's plates, the cells round points strewn over a flat side: how far to a plate's edge, the edge's own number, the plate's
+vec3 plates(vec2 x, int seed) {
+  ivec2 i = ivec2(floor(x)); vec2 f = fract(x), A = vec2(0.0), B = vec2(0.0); float a = 9.0, b = 9.0, ha = 0.0, hb = 0.0;
+  for (int n = 0; n < 9; n++) { ivec2 c = ivec2(n % 3 - 1, n / 3 - 1); vec3 r = cell(ivec3(i + c, seed)); vec2 q = vec2(c) + 0.08 + 0.84 * r.xy - f; float d = dot(q, q); if (d < a) { b = a; B = A; hb = ha; a = d; A = q; ha = r.z; } else if (d < b) { b = d; B = q; hb = r.z; } }
+  return vec3((b - a) / (2.0 * max(length(A - B), 1e-3)), fract((ha + hb) * 57.0), ha);
+}
+int sideOf(vec3 p) { vec3 a = abs(p); return a.x > a.y && a.x > a.z ? (p.x < 0.0 ? 1 : 0) : a.y > a.z ? (p.y < 0.0 ? 3 : 2) : p.z < 0.0 ? 5 : 4; }
+void main() {
+  vec3 p = normalize(vP), v = normalize(vV), up = p * (1.0 + vH);
+  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e);
+  vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); s.r = cities(s.r);
+  vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
+  float coast = (d.b * 255.0 - 128.0) / 127.0;                      // the way to the water's edge: + over water, 1 = 1.6 degrees
+  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
+  vec3 px3 = dFdx(p), py3 = dFdy(p), ux = dFdx(up), uy = dFdy(up); float wide = max(length(px3), length(py3));      // (a pixel's width there; at the rim of a mountain two neighbours lie far apart, and mean nothing)
+  { float cap = min(1.0, 0.02 * dist / wide); px3 *= cap; py3 *= cap; ux *= cap; uy *= cap; wide *= cap; }
+  // (the noise is asked at the raised ground, not at the sphere under it, or it would run down every steep face in streaks)
+  vec4 n1 = texture(tVol, p * 9.0), n2 = texture(tVol, up * 31.0);
+  float near = 1.0 - smoothstep(0.25, 1.3, dist), close = 1.0 - smoothstep(0.15, 0.75, dist), stepped = steps();
+  // near by the map's own detail runs out (a texel is 0.0008 wide): finer noise takes over, each octave gone before a pixel
+  // is as wide as it is (its mips say so); each is turned and gently bent, or the noise's own tiles would show side by side
+  vec4 n3 = texture(tVol, up * 113.0 + n1.rgb * 0.3), n4 = vec4(0.5), n5 = vec4(0.5); vec3 off = vec3(0.0);
+  if (close > 0.0) {
+    n4 = textureGrad(tVol, TURN * up * 419.0 + n1.rgb * 0.8, TURN * ux * 419.0, TURN * uy * 419.0); n5 = textureGrad(tVol, up * TURN * 1613.0 + n2.rgb * 0.5, ux * TURN * 1613.0, uy * TURN * 1613.0);
+    off = ((n3.rgb - 0.5) * 0.0020 + (n4.rgb - 0.5) * 0.0008) * close;                      // (ragged edges: woods, snow)
+    // the shore: the map's straight pieces rounded off, then ragged, finer and finer
+    vec3 ex = e * 0.0007, ny = nn * 0.0007; float c4 = (textureLod(tDat, p + ex + ny, 0.0).b + textureLod(tDat, p + ex - ny, 0.0).b + textureLod(tDat, p - ex + ny, 0.0).b + textureLod(tDat, p - ex - ny, 0.0).b) * 0.25;
+    coast = mix(coast, (c4 * 255.0 - 128.0) / 127.0, close) + ((n3.a - 0.5) * 0.030 + ((n4.a - 0.5) * 0.020 + (n5.a - 0.5) * 0.008) * smoothstep(0.35, 0.62, n2.a + slope * 0.4)) * close;      // (some of it beaches, some rock)
+  }
+  vec3 raw = textureGrad(tCol, p + off, px3, py3).rgb, broad = textureLod(tCol, p + off, max(1.6, log2(wide / 0.0008))).rgb; raw = mix(raw, broad, close * 0.40); raw *= raw;
+  float made = close;
+  float px = fwidth(clamp(coast, -0.06, 0.06)) + 1e-4, sea = smoothstep(-1.0 * px, 1.0 * px, coast);
+
+  // the clouds' shadow, cast along the sun's rays from their height (where they have opened for a near viewer, none falls in from beside)
+  vec3 cs = normalize(p + (uSun - p * mu) * (0.0105 / max(mu, 0.16)));
+  float shade = cover(cloudAt(cs)); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, shade) * smoothstep(0.0, 0.12, mu);
+
+  // the towns: roads and lamps as the measured light of the night says how much of them there is; near by they come out one
+  // size after another, the great roads between towns first, a town's own streets last. By day the same net is the town
+  float li = s.r * s.r, mass = cities(textureLod(tSky, p, 3.0).r), v1 = 1.0 - smoothstep(0.10, 0.26, wide * 255.0), ashore = 1.0 - smoothstep(0.0, 0.02, coast), road = 0.0, lamp = 0.0;
+  if (v1 * ashore > 0.0 && s.r + mass > 0.015) {
+    int sd = sideOf(p); vec2 x = flat6(p, sd); mat2 J = mat2(flat6(p + px3, sd) - x, flat6(p + py3, sd) - x); x += sin(x.yx * 610.0) * 0.0004; float N = 200.0;
+    for (int o = 0; o < SIZES; o++) {
+      float see = 1.0 - smoothstep(0.16, 0.40, wide * N * 1.27); if (see <= 0.0) break;
+      vec2 l = streets(x * N, J * N, sd + 7 * o, o == 0 ? smoothstep(0.0, 0.20, s.r + mass * 0.4) * 0.8 : o == 1 ? smoothstep(0.03, 0.50, s.r + mass * 0.15) : smoothstep(0.08, 0.75, s.r)) * see * ashore;
+      road += l.x * (o == 0 ? 0.30 : o == 1 ? 0.16 : 0.06); lamp += l.y; N *= 2.9;
+    }
+  }
+  vec3 sun = sunLight(mu), sky = skyLight(mu), c;
+  // ---- the land
+  float lum = dot(raw, vec3(0.3, 0.6, 0.1)), white = smoothstep(0.48, 0.80, broad.b);
+  raw *= 1.0 - 0.34 * smoothstep(0.09, 0.24, lum) * smoothstep(0.10, 0.70, mu);                      // (a desert at noon keeps its shape, and so does snow)
+  // the wind, over sea and snow: patches it works on and slicks it leaves alone, drawn out along it in streaks
+  float wa = 0.6 + (texture(tVol, p * 1.7).a - 0.5) * 2.8, streak = 0.0; vec3 wd = e * cos(wa) + nn * sin(wa);
+  if (near > 0.0) { float wl = log2(wide * 48.0) + 6.2; vec3 dw = wd * uTime * 0.004 * sea; for (int i = -3; i < 4; i++) streak += textureLod(tVol, p * 74.0 + wd * (float(i) * 0.034) - dw, wl).a; streak = (streak / 7.0 - 0.5) * 2.6 * near; }
+  vec3 alb = raw * (1.0 + (n1.a - 0.5) * 0.16 + (n2.a - 0.5) * (0.30 * near - 0.18 * close)), dn = (n2.rgb - 0.5) * 0.4 * near * (0.10 + slope);
+  if (made > 0.001 && sea < 1.0) {
+    // gullies: three sizes, the smaller running down into the larger, as steep as the flank they cut
+    vec2 gs = (textureLod(tDat, p, 1.7).rg * 255.0 - 128.0) / 127.0 * 1.6, G = gs; g = mix(g, gs, made * 0.4); float rise = 0.0, wear = smoothstep(0.03, 0.40, length(gs)), f = 170.0, amp = 0.58;      // (the fall of the land as a whole says which way they run)
+    for (int o = 0; o < SIZES; o++) {
+      vec2 a = vec2(-G.y, G.x) / max(length(G), 1e-3), w = waves(up * f, (e * a.x + nn * a.y) * 7.0, 0.0); w /= length(w) + 0.12;      // (sharp crests, straight flanks)
+      w *= 1.0 - smoothstep(0.14, 0.40, wide * f); G += a * w.y / sqrt(w.y * w.y + 0.06) * amp * wear * (0.30 + 0.9 * slope); rise += w.x * amp; f *= 2.2; amp *= 0.56;
+    }
+    float steep = length(G); g += (G - gs) * made; alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.18 * made);
+    // what grows and lies there, quietly: woods a soft dark grain, dry ground gravel and sand
+    float fine1 = (n3.a - 0.5) * 0.28 + (n4.a - 0.5) * 0.36 + (n5.a - 0.5) * 0.40;
+    alb *= 1.0 + made * (fine1 * (0.40 - 0.15 * wear) + rise * wear * 0.16);
+    // farmland is a mosaic, too fine and too pale to be more than a texture
+    vec3 q1 = TURN * up * 2300.0 + (n4.rgb - 0.5) * 0.9, q2 = up * TURN * 6100.0; float farm = smoothstep(0.03, 0.05, lum) * (1.0 - smoothstep(0.13, 0.22, lum)) * (1.0 - smoothstep(0.08, 0.35, slope)) * (1.0 - white) * made;
+    alb *= 1.0 + farm * vec3(0.17, 0.16, 0.13) * ((cell(ivec3(floor(q1))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 2300.0)) + (cell(ivec3(floor(q2))).x - 0.5) * 0.7 * (1.0 - smoothstep(0.15, 0.5, wide * 6100.0)));
+    // bare rock where it is steep, and snow over it: on ledges and crests, never on a wall, its lower edge broken
+    float frost = smoothstep(0.62, 0.85, broad.b / (broad.r + 0.01)) * smoothstep(0.34, 0.50, broad.b);      // (the map's own snow, thinned by its blur: ground again)
+    vec3 rock = vec3(0.115, 0.102, 0.092) * (0.90 + 0.7 * fine1 + 0.14 * rise);
+    float bare = smoothstep(0.75, 1.75, length(vec2(slope, steep * 0.75)) + fine1 * 0.8 + white * 0.5), lies = smoothstep(-0.16, 0.22, white - 0.42 + rise * 0.34 * wear + fine1 * 0.30 - 0.30 * smoothstep(0.8, 1.9, steep)) * smoothstep(0.02, 0.20, white);
+    alb = mix(alb, mix(alb, rock, max(bare * 0.7, max(frost, smoothstep(0.0, 0.25, white)))), made); alb = mix(alb, vec3(0.42, 0.455, 0.51) * mix(1.4, 1.0, smoothstep(0.10, 0.70, mu)) * (0.94 + 0.2 * fine1), lies * made);
+    // an ice sheet is swept by one wind: long low drifts and hollows, and bare blue ice where it blows hardest
+    float sheet = white * lies * (1.0 - smoothstep(0.10, 0.40, slope)) * made; alb *= mix(vec3(1.0), mix(vec3(0.74, 0.85, 0.96), vec3(1.06), smoothstep(-0.55, 0.25, streak + (n1.a - 0.5) * 1.2)), sheet);
+    dn += cross(p, wd) * (streak * 0.10 + (n4.a - 0.5) * 0.10) * sheet;
+    dn += ((n3.rgb - 0.5) * 0.22 * (0.14 + slope) + (n4.rgb - 0.5) * 0.18 * (0.14 + slope) + (n5.rgb - 0.5) * 0.14 * (0.14 + slope)) * made;
+  }
+  // a town by day: a pale stain without an edge, near by a broken grain of roofs and streets, parks left out
+  float town = smoothstep(0.32, 1.10, s.r + ((n3.a - 0.5) * 0.7 + (n4.a - 0.5) * 0.9 + (n5.a - 0.5) * 0.4) * close) * (1.0 - 0.7 * smoothstep(0.15, 0.6, slope));
+  vec3 q3 = TURN * up * 5200.0; float roofs = (cell(ivec3(floor(q3))).x - 0.5) * (1.0 - smoothstep(0.15, 0.5, wide * 5200.0)) + (n5.a - 0.5) * 0.6;
+  alb = mix(alb, vec3(0.094, 0.091, 0.086) * (1.0 + 0.8 * roofs * close + min(road, 0.4) * 0.9 + min(lamp, 1.0) * 0.3), town * 0.60);
+  // stepped back (world_dim): slate, its relief kept and drawn a little deeper, its colours nearly gone
+  alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
+  vec3 n = normalize(p - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + dn);
+  float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(0.0, 0.2, mu)), 0.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
+  vec3 ml = moonLight(night);      // (the night is never quite black: a moon stands over the dark side)
+  // (a slope that looks away from a low sun is in its own shade, softly)
+  float lit0 = 0.5 + 0.5 * dot(n, uMoon); vec3 land = alb * (sun * nl * shade + sky * (0.75 + 0.25 * dot(n, p))) + byMoon(byNight(alb, night), 0.6 * (1.0 - uNight.y)) * ml * (0.10 + lit0 * lit0 * lit0);
+
+  // ---- the sea
+  float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
+  float cold = smoothstep(0.74, 0.81, abs(p.y));      // (only there is a white shoal ice: elsewhere it is a coral bank, or a river's mud)
+  if (close * shoal * cold > 0.0 && raw.r > 0.12) {
+    // near by the plates of the pack break into smaller ones, their edges hairs of thin grey ice, some of them open
+    int sd = sideOf(p); vec2 x = flat6(p, sd) + (n3.rg - 0.5) * 0.0010; vec3 a = plates(x * 300.0, 31), b = plates(x * 930.0, 47); float wa = wide * 382.0, wb = wide * 1184.0, torn = smoothstep(0.40, 0.62, n2.a + (n1.a - 0.5) * 0.6);
+    float ka = (1.0 - smoothstep(0.0, 0.012 + 0.05 * pow(a.y, 6.0) + wa, a.x)) * mix(0.40, 1.0, smoothstep(0.30, 0.60, a.y)) * (1.0 - smoothstep(0.06, 0.22, wa)), kb = (1.0 - smoothstep(0.0, 0.02 + wb, b.x)) * mix(0.35, 1.0, smoothstep(0.35, 0.80, b.y)) * (1.0 - smoothstep(0.06, 0.22, wb));
+    raw *= 1.0 + (((a.z - 0.5) * 0.22 + (b.z - 0.5) * 0.10 * (1.0 - smoothstep(0.10, 0.40, wb)) + (n4.a - 0.5) * 0.16 + streak * 0.08) - (ka * (0.16 + 0.40 * torn) + kb * 0.34 * torn)) * close;
+  }
+  float ice = shoal * cold * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
+  // (a bank, or a river's mud, reaches to the shore itself: right at it the map is half land, so its colour is fetched from a little way out)
+  vec3 bed = raw; float edge = close * (1.0 - smoothstep(0.02, 0.09, coast)), silt = 0.5;
+  if (edge * wet > 0.0) {
+    vec4 at = vec4(raw, 1.0) * 0.004; float of = 0.0; for (int i = 0; i < 4; i++) { vec3 o = p + (e * float((i & 1) * 2 - 1) + nn * float((i & 2) - 1)) * 0.0013, k = textureLod(tCol, o, 1.0).rgb; float w = clamp(1.0 - textureLod(tSky, o, 0.0).g * 4.0, 0.0, 1.0); at += vec4(k * k, 1.0) * w; of += w * w; }
+    bed = mix(raw, at.rgb / at.w, edge); shoal = mix(shoal, max(shoal, of / at.w), edge * wet);
+  }
+  // its own colour: nearly black blue over the deep, a little greener and lighter over the shelves, the banks' own milk and
+  // turquoise; it changes slowly, over hundreds of miles, and shows no wave
+  float slow = texture(tVol, SPIN * p * 2.3).a + texture(tVol, SPUN * p * 5.9).a - 1.0, shelf = 1.0 - smoothstep(0.27, 0.52, mix(s.g, textureLod(tSky, p, 3.0).g, 0.5));
+  vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), shelf) * (1.0 + 0.30 * slow) * mix(0.72, 0.62, smoothstep(0.5, 1.6, dist));
+  if (near * max(shelf, shoal) > 0.0) {      // what the coast's waters carry: a little milk, drawn out along the shore in threads
+    vec3 q = p + cross(p, climb(SPIN * p * 17.0) * SPIN) * 0.0060; q += cross(p, climb(SPUN * q * 45.0) * SPUN) * 0.0022;
+    silt = mix(0.5, smoothstep(0.34, 0.72, textureLod(tVol, SPIN * q * 31.0 + uTime * 0.0010, log2(wide * 48.0) + 5.0).a), near); water += vec3(0.0085, 0.0170, 0.0125) * silt * exp(-max(coast, 0.0) * 7.0) * shelf * near;
+  }
+  water = mix(water, bed * (0.92 + 0.35 * slow * wet), shoal * mix((0.90 - 0.30 * close) * (0.85 + 0.30 * silt), 1.0, ice));
+  water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+  // (a lake is as dark as the deep sea: much land lies round about it)
+  float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128.0) / 127.0); water = mix(vec3(0.0026, 0.0088, 0.0180) * (1.0 + 0.30 * slow), water, max(open, ice));
+  // the sky in it: deep blue overhead, pale near the horizon, dulled by the waves
+  float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15 + sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
+  // the lights that shine back from it: the sun, and by night faintly the moon
+  float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, uMoon, v, 0.12, low).x * night);
+  if (sea * wet > 0.0 && some > 0.0004) {
+    vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
+    vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
+    float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
+    // (seen whole, the glint has no round edge: broad patches of wind spread it wide and dim, calms between them hold it small and bright)
+    float afar = smoothstep(0.35, 1.4, dist); r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, texture(tVol, SPIN * p * 2.7 + uTime * 0.0022).a + texture(tVol, SPUN * p * 6.7 - uTime * 0.0044).a - 1.0)), afar);
+    vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
+    float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
+    // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
+    float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
+    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
+  }
+  // a harbour town's light on the water before it
+  if (night * wet > 0.0) { float by = cities(textureLod(tSky, p, 4.5).r); seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
+  // the surf: on an open shore a white hair along the water's edge, in pieces, and further out now and then a second one that comes in
+  if (close * open * wet > 0.0 && coast < 0.03) {
+    float x = coast / max(px * 1.1, 0.0025), y = fract(n3.a * 5.0 - uTime * 0.09), rough = smoothstep(0.42, 0.62, n3.a * 0.5 + n4.a * 0.5);      // (x: how many hairs' breadths out)
+    float foam = rough * (exp(-x * x * 0.8) * (0.6 + 0.4 * sin(uTime * 0.8 + n4.a * 30.0)) + 0.35 * exp(-(x - 3.0 * (1.0 - y)) * (x - 3.0 * (1.0 - y)) * 2.0) * y * (1.0 - y) * 4.0 * smoothstep(0.50, 0.60, n4.a));
+    seaC = mix(seaC, vec3(0.42, 0.46, 0.48) * (sun * max(mu, 0.0) * shade + sky), foam * 0.30 * close);
+  }
+  seaC *= 0.976 + 0.048 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));      // (so dark and so smooth, it would show the screen's own steps)
+  c = mix(land, seaC, sea);
+
+  // ---- the night: cities, seen through the clouds as a glow
+  if (night > 0.0 && s.r + mass > 0.01) {
+    // from far off a town is a web of light with dark gaps; nearer, the glow over it sinks and its roads and lamps come out,
+    // white-gold in the heart of a large one, rust in its outskirts
+    float web = 0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(n2.a - 0.5))), glow = li * web * min(1.0, 0.35 + vz), heart = mass * mass; glow = glow / (1.0 + 0.8 * glow);
+    vec3 far1 = mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, glow)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, glow)) * glow * 1.35, soft = vec3(1.0, 0.42, 0.13) * (li * 0.09 + heart * 0.06);
+    vec3 lamps = (mix(vec3(1.0, 0.46, 0.15), vec3(1.0, 0.74, 0.44), heart) * road + mix(vec3(1.0, 0.54, 0.20), vec3(1.0, 0.88, 0.68), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
+    vec3 made1 = mix(far1, soft, v1) + lamps;
+    c += made1 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b)));
+  }
+  c = dimmed(haze(c, p, v, mu, vH) + rim(vz, mu, v));
+  gl_FragColor = whole(finish(c), vBk);
+}` });
+  // In a headset the graphics chip draws the globe twice, 90 times a second, and what it minds is work a pixel (measured on a
+  // Quest 3): the light and the air are worked out at the mesh's points, land and sea read only what they need, by night
+  // nothing of the day's, and no loop stands anywhere in a program, taken or not
+  const groundLean = () => ({
+    vs: LIGHT_AT + `
+attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk, vBk; varying vec4 vHz;
+void main() {
+  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
+  vP = position * (1.0 + aH); vV = toEye(w.xyz); vBk = behind(w.xyz); float mu = dot(position, uSun), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
+  vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+    fs: `
+uniform samplerCube tCol, tDat, tSky; varying highp vec3 vP, vV;
+precision mediump float;
+varying vec3 vSu, vSk, vBk; varying vec4 vHz;
+${TURNS}void main() {
+  highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
+  vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
+  vec4 d = textureCube(tDat, p), s = textureCube(tSky, p), cc = textureCube(tCol, p); vec3 raw = cc.rgb;
+  vec2 g = (d.rg * 255.0 - 128.0) * (1.6 / 127.0); float coast = (d.b * 255.0 - 128.0) / 127.0;
+  highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
+  highp vec3 dp = fwidth(p); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
+  raw *= raw; raw *= 1.0 - 0.34 * clamp(dot(raw, vec3(2.0, 4.0, 0.7)) - 0.6, 0.0, 1.0) * clamp(mu * 1.7 - 0.15, 0.0, 1.0);      // (a desert at noon keeps its shape)
+  float grit = d.a; vec3 ml = moonLight(night);
+  float shade = 1.0;
+  if (mu > 0.0) { highp vec3 cs = cloudAt(p + (uSun - p * hmu) * (0.0105 / max(hmu, 0.16))); shade = 1.0 - 0.62 * smoothstep(0.08, 0.85, cloudy(textureCubeLodEXT(tSky, cs, max(lod + 5.0, 0.0)).b)) * smoothstep(0.0, 0.12, mu); }
+  vec3 land = vec3(0.0), seaC = vec3(0.0);
+  if (sea < 1.0) {
+    vec3 alb = mix(raw * (1.0 + (grit - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
+    alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
+    vec3 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.5 * (0.15 + slope));
+    float lit0 = 0.5 + 0.5 * dot(n, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade) + vSk * (0.75 + 0.25 * dot(n, P)) ) + byMoon(byNight(alb, night), 0.0) * ml * (0.10 + lit0 * lit0 * lit0);
+  }
+  if (sea > 0.0) {
+    // the page's sea in three reads: a slow swirl, which bends the place the next two are read at, so wind and slicks lie in
+    // drawn-out threads; how rough they make it shows in the light that shines back, and nowhere else
+    float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0), ice = shoal * smoothstep(0.74, 0.81, abs(P.y)) * smoothstep(0.14, 0.32, raw.r), wet = 1.0 - ice;
+    bool day = mu > -0.02; float vz = max(dot(P, v), 0.0), fz = 1.0 - vz, glint, tone = 1.0;
+    if (day) {
+    highp float T = uTime * 0.0022; vec4 big = textureLod(tVol, SPIN * p * 2.7 + T, max(lod + 1.4, 0.9)); highp vec3 q = p + cross(P, big.rgb - 0.5) * 0.022;
+    vec4 mid = textureLod(tVol, SPUN * q * 6.7 - T * 2.0, lod + 2.75), fine = textureLod(tVol, q * SPIN * (57.0 + 1.1 * sin(uTime * 0.13)) + T * 8.0, lod + 5.8);      // (it goes through the volume as much as along it: the pattern changes where it is, it does not slide)
+    float wind = smoothstep(0.26, 0.70, big.a * 0.42 + mid.a * 0.43 + fine.a * 0.15), thread = 1.0 - smoothstep(0.0, 0.07, abs(mid.a - 0.42)), r2 = mix(0.025, 0.043, wind) * (1.0 - 0.20 * thread * big.a) * (0.82 + 0.36 * fine.a);
+    r2 *= mix(0.55, 1.8, smoothstep(-0.32, 0.32, big.a + mid.a * 0.8 + fine.a * 0.2 - 1.0));      // (the glint has no round edge: wide and dim where the wind blows, small and bright in the calms)
+    // the sun shines back from it, by night faintly the moon
+    tone += (0.60 * big.a - 0.30) * smoothstep(-0.02, 0.08, mu); highp vec3 h = normalize(uSun + hv); vec3 lean = (fine.rgb - 0.5) * 0.024; highp float nh = max(dot(normalize(P + lean - P * dot(lean, P)), h), 0.05), c2 = nh * nh;
+    float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2;
+    float off = (1.0 - c2) / (c2 * r2);
+    glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));      // (a silver sheen with a small bright heart, never a lamp)
+    } else {      // (by night the moon lies on it, wide and dim: what the wind does to it cannot be seen, and the volume is not read)
+      highp float nh = max(dot(p, normalize(uMoon + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
+      glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
+    }
+    // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
+    vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;
+    water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15) + vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
+  }
+  vec3 c = mix(land, seaC, sea);
+  float li = cities(s.r); li *= li * night;
+  if (li > 0.0004) {
+    li *= (0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(grit - 0.5)))) * min(1.0, 0.35 + max(dot(P, v), 0.0)); li = li / (1.0 + 0.8 * li);
+    c += mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, li)) * (li * 1.35);
+  }
+  gl_FragColor = whole(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb + rim(dot(P, v), mu, v))), vBk);
+}` });
+
+  // ================= the clouds: one shell round their tops. From far off they are the satellite's own picture, every tone
+  // of it, with the light laid over its relief; near by a line of sight is followed down through them in short steps, so a
+  // cloud has a body, a lit side and a shaded one, and is seen from its side when we look along the ground =================
+  const C0 = 1.0068, CT = 0.0092;
+  const cloudPage = () => ({
+    defines: { FACE: L.F.toFixed(1), FAR: (Math.log2(L.F) - 5.6).toFixed(2), STEPS: L.small ? 10 : 24, C0: C0.toFixed(6), CT: CT.toFixed(6) },
+    vs: `
+varying vec3 vP, vV;
+void main() { vP = position * (C0 + CT); vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fs: OVER + `
+uniform samplerCube tSky, tCol, tDat; varying vec3 vP, vV;
+float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b); }
+void main() {
+  vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - (dot(vP, vP) - C0 * C0);
+  // the way through the layer: down to its floor, or, past the Earth's edge, to where it comes lowest (what lies behind that is
+  // hidden or a pixel's worth: followed on, the steps would leap from pixel to pixel)
+  float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
+  // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell); towards
+  // the Earth's edge a pixel covers a long strip of cloud, and is read as wide
+  float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
+  vec3 cv = cloudAt(v), cs = cloudAt(lamp(mu)), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
+  float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
+
+  // ---- the picture: how much cloud the satellite saw where the line of sight comes to mid height
+  vec3 xm = normalize(x0 - cv * way * 0.45), ts = cs - xm * dot(cs, xm); ts /= max(length(ts), 0.05);
+  // (past the Earth's edge it is seen from its side: as high as it is thick)
+  float low0 = sqrt(max(dot(vP, vP) - b * b, 0.0)), side = clamp((low0 - C0) / CT, 0.0, 1.0); lp += 2.0 * smoothstep(0.0, 0.3, side);
+  // (and for a near viewer the clouds behind the horizon sink into the haze there: standing over it, they would float in the sky)
+  float sunk = smoothstep(0.9900, 1.0015, low0) * (1.0 - smoothstep(0.8, 1.7, dist)); lp += 2.0 * sunk;
+  float c1 = cover(xm, lp), c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), t2 = c0 * c0, a2 = 1.0 - exp(-3.1 * t2 * clamp(way / CT * 0.7, 1.0, 4.0)), lit2 = 0.60 + 0.42 * smoothstep(0.35, 1.0, c0);
+  // its relief: what is thicker than its neighbour on the sun's side catches the light, what is thinner lies in its shade
+  float low = 1.0 - smoothstep(0.05, 0.75, mu), r1 = 0.0;
+  if (c0 > 0.01) r1 = (c1 - cover(xm + ts * 0.0035, lp + 0.6)) * 0.65 + (c1 - cover(xm + ts * 0.0120, lp + 2.0)) * 0.55;
+  lit2 *= clamp(1.0 + r1 * (0.55 + 1.25 * low) * smoothstep(0.02, 0.20, gr), 0.35, 1.35);
+  float a = 0.0, lit = 0.0;
+  float w0 = far < 1.0 ? textureLod(tSky, x0, FAR).b : 0.0, w1 = far < 1.0 ? textureLod(tSky, x0 - cv * way, FAR).b : 0.0;
+  if (max(w0, w1) > 0.012) {
+    float was = -1.0, low1 = 1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.14, gr)) * (1.0 - smoothstep(0.25, 0.80, dist)), half1 = 0.13 - (n1.a - 0.5) * 0.25;
+    for (int i = 0; i <= STEPS; i++) {
+      vec3 x = x0 - cv * st * float(i); float r = length(x), hh = clamp((r - C0) / CT, 0.0, 1.0);
+      float hk = low1 * mix(3.4, 0.85, smoothstep(0.10, 0.62, mix(w0, w1, float(i) / float(STEPS))));      // (a small cloud alone is a low one, not a post; and none stands up like a wall behind the horizon of a near viewer)
+      vec4 n2 = textureLod(tVol, x * 24.0 - uTime * 0.0030, lv);
+      vec3 wp = (n2.rgb - 0.5) * 0.0020;
+      float cov = min(1.0, cover(x + wp, lc) * 1.25);
+      // round at the top and at the floor; the billows eat into it, the finer the nearer
+      float body = cov * 1.05 + (n2.a - 0.5) * 0.36 * smoothstep(0.0, 0.3, cov) - half1 - hk * hh * hh - 0.30 * (1.0 - smoothstep(0.0, 0.16, hh));
+      if (body > -0.3 && cov > 0.02) { body += (textureLod(tVol, x * 83.0 + uTime * 0.0045, lv + 1.8).a - 0.52) * 0.62; if (dist < 0.9) body += (textureLod(tVol, x * 231.0 - uTime * 0.0060, lv + 3.3).a - 0.5) * 0.32 * (1.0 - smoothstep(0.3, 0.9, dist)); if (dist < 0.3) body += (textureLod(tVol, x * 617.0 + uTime * 0.0080, lv + 4.7).a - 0.5) * 0.26 * (1.0 - smoothstep(0.1, 0.3, dist)); }
+      // the cloud between the last step and this one, its edge found on the line between the two
+      float hi = max(was, body), lo = min(was, body), seg = lo > 0.0 ? 0.5 * (was + body) : hi > 0.0 ? 0.5 * hi * hi / max(hi - lo, 1e-4) : 0.0, len = st * (was < 0.0 && body > 0.0 ? body / (body - was) : 1.0); was = body;
+      if (seg > 0.0005) {
+        // the light is asked for where the line of sight ends in it, not where the step happened to fall, or long steps would show as shelves
+        float dens = min(seg, 0.36); x += cv * (len - min(len, 0.0005 / max(dens, 0.02))); hh = clamp((length(x) - C0) / CT, 0.0, 1.0);
+        // how much cloud stands between here and the sun
+        vec3 xs = x + cs * 0.0042; float hs = clamp((length(xs) - C0) / CT, 0.0, 1.5);
+        float ds = max(0.0, min(1.0, cover(xs + wp, lc + 0.7) * 1.25) * 1.05 + (textureLod(tVol, xs * 24.0 - uTime * 0.0030, lv).a - 0.5) * 0.36 - half1 - hk * hs * hs);
+        float l = exp(-ds * 4.2) * 0.86 + 0.14 * hh, k = (1.0 - exp(-dens * st * 2800.0)) * (1.0 - a);
+        lit += (l * (0.55 + 0.45 * hh) + 0.05) * k; a += k; if (a > 0.985) break;
+      }
+    }
+    lit = lit / max(a, 1e-3) * (0.30 + 0.72 * lit2); a = min(a * 1.015, 1.0);      // (the satellite's tones on the bodies too)
+  }
+  // near by the picture's thin sheets lie under the bodies; further off there is only the picture
+  float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
+  a *= uOn * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
+  vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit) + cloudMoon(p0, mu) * lit);
+  // (what lies under it, roughly, for the lens: over)
+  vec3 gp = normalize(vP - v * b * 0.02), gc = vec3(0.0); if (uFin < 0.5) { gc = textureLod(tCol, gp, 4.0).rgb; gc = mix(gc * gc, vec3(0.010, 0.014, 0.022), smoothstep(0.45, 0.60, textureLod(tDat, gp, 3.0).b)); gc = finish(dimmed(gc * (sunLight(mu) * max(mu, 0.0) + skyLight(mu)) + vec3(0.010, 0.014, 0.022))); }
+  gl_FragColor = over(finish(dimmed(haze(c, p0, v, mu, 0.014))), a, dot(gc, vec3(0.3, 0.5, 0.2)));
+}` });
+  // the headset's clouds: the satellite's picture where the line of sight comes to mid height, so they stand over their
+  // shadows and shift against the ground as the head moves; the light over their relief; near by, billows from the noise
+  const cloudLean = () => ({
+    defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
+    vs: LIGHT_AT + CLOUDY + LAMP + `
+varying highp vec3 vX, vW, vT; varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+void main() {
+  vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
+  vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
+  vSu = sunLight(mu) * ((0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56) + cloudMoon(position, mu); vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
+  vN = 1.0 - smoothstep(0.05, 0.75, mu);
+  gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fs: OVER + `
+uniform samplerCube tSky; varying highp vec3 vX, vW, vT;
+precision mediump float;
+varying vec3 vSu, vSk; varying vec4 vHz; varying float vN;
+void main() {
+  highp vec3 v = normalize(vW); highp float b = dot(vX, v), rr = dot(vX, vX), q = b * b - (rr - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
+  highp vec3 xm = vX - v * (way * 0.45);
+  highp float low0 = sqrt(max(rr - b * b, 0.0)); float side = clamp((low0 - C0) / CT, 0.0, 1.0), sunk = smoothstep(0.9900, 1.0015, low0), g = gr, thick = clamp(way * (0.7 / CT), 1.0, 4.0);
+  vec4 sk = textureCube(tSky, xm, 2.0 * side); float c1 = cloudy(sk.b);
+  c1 = clamp(c1 + (sk.a - 0.5) * 0.85 * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
+  float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT, 0.6 + 2.0 * side).b);
+  float a = 1.0 - exp(-3.1 * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + 1.45 * vN) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
+  a *= uOn * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
+  vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
+  gl_FragColor = over(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)), a, 0.10 + 0.5 * vSk.g);
+}` });
+
+  // ================= the air: the thin bright line round the disc, and by night the faint green one high over it =================
+  const airRing = () => ({
+    side: THREE.BackSide,
+    vs: `
+varying vec3 vP, vV, vBk;
+void main() { vec4 w = modelMatrix * vec4(position * 1.09, 1.0); vP = position * 1.09; vV = toEye(w.xyz); vBk = behind(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fs: `
+varying vec3 vP, vV, vBk;
+void main() {
+  vec3 v = normalize(vV), c = vP - v * dot(vP, v);        // where the line of sight comes nearest the globe's middle
+  float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = dot(p, uSun), s = max(dot(v, -uSun), 0.0);
+  float px = max(fwidth(r), 1e-5), rise = clamp((r - 1.0) / (1.6 * px), 0.0, 1.0);      // (the air starts softly at the ground's edge, over a pixel and a half: its brightest line is thinner than a pixel and stood there as a row of dots)
+  float edge = max(1.0 - h / 0.085, 0.0), a = (0.95 * exp(-h * 120.0) + 0.13 * exp(-h * 38.0)) * edge * edge * rise;
+  float day = smoothstep(-0.26, 0.20, mu);
+  vec3 col = mix(vec3(0.95, 0.40, 0.14), vec3(0.23, 0.50, 1.0), smoothstep(-0.12, 0.22, mu - h * 1.5));
+  col = mix(col, vec3(0.66, 0.84, 1.0), 0.55 * exp(-h * 150.0) * smoothstep(0.0, 0.3, mu));
+  float o = (h - 0.0165) * (h > 0.0165 ? 420.0 : 170.0);      // (the air's own glow, 100 km up: the oxygen's green)
+  vec3 light = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + (vec3(0.010, 0.022, 0.050) * a * (0.6 + 0.4 * uNight.x) + vec3(0.0030, 0.0088, 0.0042) * (exp(-o * o) * (uNight.x - 1.0) * (1.0 - day)));
+  float al = clamp(a * day * 0.55, 0.0, 1.0); vec3 d = finish(dimmed(light * 1.15));
+  if (uAR > 0.5) al = max(al, 0.75 * max(d.r, max(d.g, d.b)));      // (over a light room it covers as much as it shines, or it would burn out to white)
+  gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)) - vBk * (1.0 - al), al)) * uOn;
+}` });
+
+  // ================================================================================================= one planet ==
+  function make(K, set, o = {}) {
+    if (L.job < JOBS.length) throw new Error('PLANET: its maps are not read yet (PLANET.prep)');
+    const fo = o.face || 0, R = o.radius || 1, group = new THREE.Group(), turn = -(fo + 90) * D2, drift = (o.drift || 0) * D2, v1 = x => ({ value: x }), v3 = () => ({ value: new THREE.Vector3(1, 0, 0) }), F = FX.u;
+    group.name = 'planet'; group.rotation.y = turn; group.scale.setScalar(R);
+    const U = { uSun: v3(), uMoon: v3(), uNight: v1(new THREE.Vector2(1, 0)), uTime: v1(0), uOn: v1(1), uDim: v1(0), uLamps: v1(1), uCl: v1(new THREE.Vector2(1, 0)), uThin: v1(new THREE.Vector2(1, 1)),
+      uFin: F.uFin, uAR: F.uAR, uTop: F.uTop, uLow: F.uLow, uPool: F.uPool, uPoolD: F.uPoolD, tVol: v1(L.vol), tCol: v1(L.tex.col || null), tDat: v1(L.tex.dat || null), tSky: v1(L.tex.sky || null), tFlow: v1(L.tex.flow || null) };
+    // a program of the planet: solid ones lie on nothing (their alpha is 1, over a real room their share), the others are laid over what is there
+    function mat(name, q, clear) {
+      const m = new THREE.ShaderMaterial({ name: 'planet-' + name, uniforms: U, defines: q.defines || {}, vertexShader: VHEAD + q.vs, fragmentShader: GLSL + (clear ? LAMP : '') + q.fs, side: q.side === undefined ? THREE.FrontSide : q.side });
+      m.toneMapped = false; if (clear) { m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; } else m.blending = THREE.NoBlending;
+      set.mats.push(m); return m;
+    }
+    const add = (n, g, m, order) => { const e = new THREE.Mesh(g, m); e.name = 'planet ' + n; e.renderOrder = order; e.frustumCulled = false; group.add(e); return e; };
+    const ground = add('ground', L.mesh, mat('ground', L.page ? groundPage() : groundLean()), 0);
+    add('air', new THREE.IcosahedronGeometry(1, L.page ? 20 : 12), mat('air', airRing(), true), 5);
+    const clouds = add('clouds', new THREE.IcosahedronGeometry(1, L.page ? 40 : 20), mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
+    ground.geometry.addEventListener('dispose', dispose);      // (the story gone: the shared dispose frees what hangs in the scene, and the maps go with it)
+    // places. The group's parent frame: x east of the meridian that faces you, y north, z towards you
+    const dir = (la, lo, q = [0, 0, 0]) => { const c = Math.cos(la * D2), a = (lo - fo) * D2; q[0] = c * Math.sin(a); q[1] = Math.sin(la * D2); q[2] = c * Math.cos(a); return q; };
+    const height = (la, lo) => { const c = Math.cos(la * D2); return heightAt(c * Math.cos(lo * D2), Math.sin(la * D2), -c * Math.sin(lo * D2)); };
+    const place = (la, lo, lift = 0, q = [0, 0, 0]) => { const r = R * (1 + height(la, lo) + lift); dir(la, lo, q); q[0] *= r; q[1] *= r; q[2] *= r; return q; };
+    const say = (x, d) => (x === undefined ? d : x < 0 ? 0 : x > 1 ? 1 : x), S0 = [12, 160];
+    function update(p, t) {
+      const on = set.uA.value * say(p.up, 1); group.visible = on > 0.003; if (!group.visible) return;
+      const s = p.sun || S0, c = Math.cos(s[0] * D2), x = c * Math.cos(s[1] * D2), y = Math.sin(s[0] * D2), z = -c * Math.sin(s[1] * D2), a = t * 0.0012 + drift, dim = say(p.dim, 0), k = Math.min(1, dim / 0.8), cl = say(p.cloud, 1) * (1 - 0.85 * k * k * (3 - 2 * k));
+      // (the moon: over the dark side, some forty degrees to the east of its middle, so that a coast and a ridge still show there)
+      U.uSun.value.set(x, y, z); U.uMoon.value.set(-0.77 * x - 0.64 * z, 0.15 - 1.5 * y, 0.64 * x - 0.77 * z).normalize();
+      U.uOn.value = on; const n = say(p.night, 0.5); U.uNight.value.set(1 + NIGHT * n, Math.min(1, 2 * n)); U.uDim.value = dim; U.uLamps.value = say(p.lamps, 1); U.uTime.value = t; U.uCl.value.set(Math.cos(a), Math.sin(a));
+      U.uThin.value.set(1 + 1.6 * (1 - cl), 0.35 + 0.65 * cl); clouds.visible = cl > 0.003;
+    }
+    return { group, update, dir, height, place, dispose, page: L.page, F: L.F,
+      under: { uniforms: { tPlanetSky: U.tSky, uPlanetCl: U.uCl, uPlanetThin: U.uThin }, head: under(turn) } };
+  }
+  // for a thread's or a lamp's vertex program (the group's parent frame, a unit direction): what the clouds over it leave of its light
+  const under = a => `
+uniform samplerCube tPlanetSky; uniform vec2 uPlanetCl, uPlanetThin;
+float planetClear(vec3 n) {
+  n = vec3(${Math.cos(a).toFixed(6)} * n.x - ${Math.sin(a).toFixed(6)} * n.z, n.y, ${Math.sin(a).toFixed(6)} * n.x + ${Math.cos(a).toFixed(6)} * n.z); n = vec3(uPlanetCl.x * n.x - uPlanetCl.y * n.z, n.y, uPlanetCl.y * n.x + uPlanetCl.x * n.z);
+  return 1.0 - 0.75 * smoothstep(0.1, 0.8, clamp(pow(textureLod(tPlanetSky, n, 1.0).b, uPlanetThin.x) * uPlanetThin.y, 0.0, 1.0));
+}
+`;
+  return { prep, make, dispose, L };
+})();
+
+// The night Earth with what people have strung across it: the internet's cables on the sea floor, then friendships, as threads of light.
+// The planet itself (ground, sea, clouds, its cities' glow, air) is planet.js. What lies on it is made in src/models/web.mjs
+// (data/web.bin; src/notes/web.md says what is real). All of it hangs in the group `earth`, but the last:
+//   nodes, wires   the last chapter's sixty nodes and the threads between them: they fly to sixty cities, and light them
+//   lamps    26,000 sharp points on the strongest lights of the map, over the planet's own softer glow: they stay points when you lean in
+//   lines    the cables and the lines over land; sparks: the heads of the pulses that run in along the cables; hubs: where most systems meet
+//   ties     friendships, bent in their shader
+//   two      the two ties that leave the globe and wind up into the next chapter's helix (FUTURE_DATA.join)
+// web_net 0: the sixty and their threads, as the computer left them; to 0.1 the planet comes up behind them; to 0.2 they reach their cities and the
+// lights spread from there; from 0.24 the cables grow out from the hubs (0.24: no cable yet, no node any more: the friendships alone).
 SETS.web = function (K) {
-  const { THREE, v3, prog, smooth, lerp } = K, set = K.newSet('web'), A = STAND(K, set), J = FUTURE_DATA.join, D2 = Math.PI / 180, RG = J.ball - 0.02;
-  // latitude, longitude, how large (1 to 3; 3 a hub of the cables)
-  const CITY = [[51.5, 0, 3], [50.1, 8.7, 3], [52.4, 4.9, 3], [48.9, 2.4, 3], [43.3, 5.4, 3], [40.7, -74, 3], [38.9, -77, 3], [1.3, 103.8, 3], [35.7, 139.7, 3], [22.3, 114.2, 3], [48.2, 16.4, 1], [41.9, 12.5, 1], [40.4, -3.7, 2], [38.7, -9.1, 2], [59.3, 18, 2], [55.8, 37.6, 2], [41, 29, 2], [30, 31.2, 2], [6.5, 3.4, 2], [-1.3, 36.8, 1], [-26.2, 28, 2], [-33.9, 18.4, 1], [25.3, 55.3, 2], [19.1, 72.9, 3], [28.6, 77.2, 2], [13.1, 80.3, 2], [23.8, 90.4, 1], [13.8, 100.5, 2], [-6.2, 106.8, 2], [14.6, 121, 1], [31.2, 121.5, 3], [39.9, 116.4, 2], [37.6, 127, 2], [34.7, 135.5, 1], [-33.9, 151.2, 2], [-37.8, 145, 1], [-36.8, 174.8, 1], [-31.9, 115.9, 1], [21.3, -157.9, 1], [37.8, -122.4, 3], [34.1, -118.2, 3], [47.6, -122.3, 2], [41.9, -87.6, 2], [29.8, -95.4, 1], [25.8, -80.2, 3], [43.7, -79.4, 2], [19.4, -99.1, 2], [4.7, -74.1, 1], [-12, -77, 1], [-33.4, -70.7, 2], [-34.6, -58.4, 2], [-23.5, -46.6, 3], [-22.9, -43.2, 2], [-3.7, -38.5, 2], [14.7, -17.4, 1], [36.8, 10.2, 1], [32.1, 34.8, 1], [24.9, 67, 1], [11.6, 43.1, 2], [64.1, -21.9, 1]];
-  const NC = CITY.length, ll = (la, lo, r) => [r * Math.cos(la * D2) * Math.sin((lo - 8) * D2), r * Math.sin(la * D2), r * Math.cos(la * D2) * Math.cos((lo - 8) * D2)];   // (8 degrees east faces you)
-  const P = CITY.map(c => ll(c[0], c[1], J.ball)), start = i => { const y = 1 - 2 * (i + 0.5) / NC, a = i * 2.39996, q = Math.sqrt(1 - y * y); return [J.ball * q * Math.cos(a), J.ball * y, J.ball * q * Math.sin(a)]; };
-  const earth = new THREE.Group(); A.root.add(earth);
-  const land = A.solid(new THREE.SphereGeometry(RG, 64, 40), { col: '#0b1524', rough: 0.5 }, earth);
-  const grid = []; for (let k = -2; k <= 2; k++) { const q = []; for (let i = 0; i <= 72; i++) q.push(ll(k * 30, i * 5, RG + 0.002)); grid.push({ pts: q, w: 0.0008, col: '#4a7fb0', light: 0.25 }); }
-  for (let k = 0; k < 12; k++) { const q = []; for (let i = 0; i <= 36; i++) q.push(ll(-80 + i * 160 / 36, k * 30, RG + 0.002)); grid.push({ pts: q, w: 0.0008, col: '#4a7fb0', light: 0.25 }); }
-  A.threads(grid, { minPx: 0.6 }, earth);
-  // an arc over the ground from a to b, h high in the middle (of their distance)
-  const arc = (a, b, h, n) => { const o = v3.norm(a), q = v3.norm(b), w = Math.acos(Math.max(-1, Math.min(1, v3.dot(o, q)))) || 1e-3, l = []; for (let i = 0; i <= n; i++) { const u = i / n, d = v3.norm(v3.add(v3.mul(o, Math.sin((1 - u) * w)), v3.mul(q, Math.sin(u * w)))); l.push(v3.mul(d, J.ball + 0.004 + h * w * Math.sin(Math.PI * u))); } return l; };
-  const hubs = CITY.map((c, i) => i).filter(i => CITY[i][2] === 3), near = (i, L) => L.filter(j => j !== i).sort((a, b) => v3.dist(P[i], P[a]) - v3.dist(P[i], P[b]));
-  const cab = []; CITY.forEach((c, i) => near(i, hubs).slice(0, c[2]).forEach(j => cab.push([i, j]))); [[5, 0], [6, 4], [44, 51], [39, 8], [40, 34], [23, 4], [7, 23], [7, 9], [8, 30], [53, 13], [51, 18], [5, 3]].forEach(e => cab.push(e));
-  const cables = A.threads(cab.map(([a, b]) => ({ pts: arc(P[a], P[b], 0.012, 26), w: 0.0022, col: '#ffae52', light: 0.95 })), { minPx: 0.9, pulse: [0.35, 1, 80, 2] }, earth);
-  const R = K.rng(10), tie = []; for (let k = 0; k < 420; k++) { const a = Math.floor(R() * NC), L = near(a, CITY.map((c, i) => i)), b = L[Math.floor(Math.pow(R(), 2.2) * 40)]; tie.push({ pts: arc(v3.add(P[a], v3.mul(K.unit(R), 0.02)), P[b], 0.1 + 0.12 * R(), 18), w: 0.0011, col: k % 5 ? '#ffd9a0' : '#8fc6ff', light: 0.42 }); }
-  const ties = A.threads(tie, { minPx: 0.7 }, earth);
-  const lights = A.beads(NC, { rough: 0.4, glow: 2.6 }, earth), halo = A.glow(NC, { light: 0.8 }, earth);
-  // the two threads that leave: from two arcs over the globe to the two strands of the helix, both in 80 pieces
-  const M = 80, two = A.links(2 * M, { minPx: 1.2, light: 1.2 }), a0 = [arc(P[0], P[5], 0.22, M), arc(P[1], P[22], 0.22, M)], pt = [[0, 0, 0], [0, 0, 0]], stir = A.moved(), stirL = A.moved();
+  const { THREE, prog, smooth, lerp, clamp } = K, set = K.newSet('web'), J = FUTURE_DATA.join, I = MODELS.meta('web'), { RE, dir, high, D2 } = SETS.web, W = SETS.web.make();
+  const earth = new THREE.Group(); set.group.add(earth);
+  const v1 = x => ({ value: x }), v4 = (a, b, c, d) => ({ value: new THREE.Vector4(a, b, c, d) });
+  // uUp: the planet, its lamps' light, their share of all, how many of them; uWeb: how far the cables have grown, their light, the land lines', how
+  // much of an ember they have become; uTie: how far the friendships have, their light
+  const uUp = v4(1, 1, 1, 0), uWeb = v4(0, 0, 0, 0), uTie = v4(0, 0, 0, 0);
+  // the eye in the earth's own frame, for the vertex shaders: eL. mu: how steeply a place is seen (1 straight below you, 0 on the horizon). seen(p): 1,
+  // or 0 when the planet stands between the eye and p
+  // (a pixel only touched by a thread's edge reads its numbers from a little outside it: kept to the thread's own, or a far thread seen end on leaves black specks)
+  const IN = 'x = max(x, 0.0); g = x * x; ', EYE = 'mat4 M0 = uSI * modelMatrix; vec3 eL = (fxEye() - M0[3].xyz) * mat3(M0) / dot(M0[0].xyz, M0[0].xyz);';
+  const SEEN = `float seen(vec3 e, vec3 p) { vec3 v = p - e; float d = length(v), b = -dot(e, v) / d; return b < 0.0 || b > d - 0.02 ? 1.0 : smoothstep(${(RE * .955).toFixed(4)}, ${(RE * 1.0).toFixed(4)}, length(e + v / d * b)); }\n`;
+
+  // ---------------------------------------------------------------- the planet (planet.js): it is night over Europe and Africa, the sun behind the left edge
+  let sharp = 1; const _fe = new THREE.Vector3(), _fa = new THREE.Vector3();
+  const planet = PLANET.make(K, set, { face: I.face, radius: RE, drift: -28 }), sky = { sun: [-15, 0], up: 0, night: .28, dim: 0, cloud: 1, lamps: 1 }, over = (la, lo) => Math.max(0, planet.height(la, lo)), clear = planet.under; earth.add(planet.group);
+  // (while it comes up out of the dark the net's far side still shows through it, less and less: the depth it has written is put back to far)
+  const veil = new THREE.Mesh(new THREE.IcosahedronGeometry(RE * 1.03, 5), new THREE.ShaderMaterial({ name: 'web-veil', vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#ifdef USE_REVERSED_DEPTH_BUFFER\ngl_Position.z = 0.0;\n#else\ngl_Position.z = gl_Position.w * 0.999999;\n#endif\n}', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', colorWrite: false, depthFunc: THREE.AlwaysDepth, transparent: true, toneMapped: false })); veil.renderOrder = 7; veil.visible = false; veil.frustumCulled = false; set.mats.push(veil.material); earth.add(veil);
+  // (a small flat light drawn as one triangle, not two)
+  const tri = e => { e.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 2, 0, -1.7321, -1, 0, 1.7321, -1, 0], 3)); e.geometry.setIndex([0, 1, 2]); return e; };
+
+  // ---------------------------------------------------------------- the lamps (beside its size each carries how far it is from the nearest of the sixty)
+  const lamps = (() => {
+    const n = W.lamps.pos.length / 4, e = tri(FX.glow(set, n, { light: .8, fall: 8, order: 58, uniforms: { uUp, ...clear.uniforms }, head: 'uniform vec4 uUp;' + clear.head,
+      move: `${EYE} float wh = floor(r) / 100.0; r = fract(r); vec3 n0 = P / ${RE}, E0 = eL - P; float d0 = length(E0), mu = dot(n0, E0) / d0;
+        light *= uUp.y * smoothstep(0.0, 0.32, mu) * clamp((uUp.w - float(gl_InstanceID)) / 2000.0, 0.0, 1.0) * smoothstep(wh * 0.82, wh * 0.82 + 0.18, uUp.z) * planetClear(n0); P += E0 / d0 * 0.03; r *= (d0 - 0.03) / d0;` }));
+    e.at.iPos.set(W.lamps.pos); e.at.iCol.set(W.lamps.col); e.sent(); earth.add(e); return e;
+  })(), NL = lamps.geometry.instanceCount;
+
+  // ---------------------------------------------------------------- the cables and the lines over land
+  // a pulse runs in towards the hubs: RATE a second past any place, FREQ on the whole way; a bright head with a tail behind it
+  const RATE = .2, FREQ = 6, LN = W.lines, NS = LN.t0.length;
+  const lines = (() => {
+    const e = FX.links(set, NS, { minPx: .85, maxPx: 2.6, light: 1, hot: .2, order: 59, depth: false, defines: { FX_BENT: 1 }, uniforms: { uWeb, ...clear.uniforms }, head: 'uniform vec4 uWeb;\n#ifdef attribute\n' + clear.head + '\n#endif\n',
+      move: `${EYE} float t0 = iA.w, t1 = iB.w, ld = iAux.w; if (t1 < t0) { vec3 z = A; A = B; B = z; z = Ta; Ta = -Tb; Tb = -z; float q = t0; t0 = t1; t1 = q; }
+        float e = clamp((uWeb.x - t0) / max(t1 - t0, 1e-5), 0.0, 1.0); if (e <= 0.0) light = 0.0; B = mix(A, B, e); s2 = vec2(t0, mix(t0, t1, e)); float tip = smoothstep(0.03, 0.0, uWeb.x - s2.y) * step(uWeb.x, 0.999); s2 = ld > 0.5 ? vec2(-9.0) : s2 * ${FREQ.toFixed(1)};
+        vec3 n0 = normalize(A), E0 = eL - A; float d0 = length(E0), mu = dot(n0, E0) / d0; w2 = vec2(mix(0.00055, 0.00034, ld) * (1.0 + 0.9 * smoothstep(0.6, 3.0, d0)));
+        light *= smoothstep(0.0, 0.16, mu) * mix(uWeb.y, uWeb.z, ld) * (1.0 + 1.6 * tip) * planetClear(n0); col = mix(col, vec3(0.62, 0.20, 0.055), uWeb.w * (1.0 - ld)); vec3 E1 = eL - B; A += E0 / d0 * 0.012; B += normalize(E1) * 0.012;`,
+      body: IN + `if (vX.y > -1.0) { float x = fract(vX.y + uT * ${RATE.toFixed(2)} + vX.z), q = exp2(-x * 13.0) + smoothstep(0.985, 1.0, x); q *= 1.0 - uWeb.w; c = c * (1.0 + 3.6 * q) + vec3(1.0, 0.86, 0.62) * (dot(c, vec3(0.4)) * 2.4 * q); }` });
+    // (bent as FX.threads makes them, from arrays filled in the load's steps; the times take the place of the half widths, which the shader sets)
+    for (const k of ['iA', 'iB', 'iCol', 'iAux']) e.at[k].set(LN[k]); e.geometry.setAttribute('iTa', new THREE.InstancedBufferAttribute(LN.iTa, 3)); e.geometry.setAttribute('iTb', new THREE.InstancedBufferAttribute(LN.iTb, 3));
+    { const L = LN.lift; for (let i = 0; i < L.length; i += 4) { const h = 1 + over(L[i + 2], L[i + 3]), a = L[i + 1] ? e.at.iB : e.at.iA, k = 4 * L[i]; a[k] *= h; a[k + 1] *= h; a[k + 2] *= h; } }
+    e.sent(); earth.add(e); return e;
+  })();
+  // the pulses' heads, a soft light each: found every frame, where a piece of cable holds one
+  const NH = 160, sparks = FX.glow(set, NH, { light: .85, fall: 11, order: 61, uniforms: clear.uniforms, head: clear.head, move: `${EYE} vec3 E0 = eL - P; float d0 = length(E0), mu = dot(P, E0) / (d0 * ${RE}); light *= smoothstep(0.02, 0.22, mu) * planetClear(normalize(P)); r *= 1.0 + 0.8 * smoothstep(0.6, 3.0, d0); P += E0 / d0 * 0.014;` }); earth.add(sparks);
+  function run(t, front, light) {
+    const L = lines.at, S = sparks.at, x0 = t * RATE; let n = 0;
+    for (let i = 0; i < NS && n < NH; i++) {
+      if (LN.t0[i] === LN.t1[i] || !LN.sea[i]) continue; const f = x0 + LN.seed[i], a = LN.t0[i] * FREQ + f, b = LN.t1[i] * FREQ + f, m = Math.floor(Math.max(a, b)); if (m <= Math.min(a, b)) continue; const w = (m - f) / FREQ; if (w > front) continue;
+      const u = (m - a) / (b - a); for (let e = 0; e < 3; e++) S.iPos[4 * n + e] = L.iA[4 * i + e] + (L.iB[4 * i + e] - L.iA[4 * i + e]) * u; S.iPos[4 * n + 3] = .0036; S.iCol[4 * n] = 255; S.iCol[4 * n + 1] = 222; S.iCol[4 * n + 2] = 176; S.iCol[4 * n + 3] = Math.round(255 * light); n++;
+    }
+    sparks.geometry.instanceCount = Math.max(1, n); sparks.visible = n > 0; sparks.sent();
+  }
+  // the hubs: a hot core and a ring that lies on the ground, as wide as many systems meet there, brighter whenever a pulse comes in
+  const HB = I.hubs, uHit = { value: new Float32Array(16) }, RS = 48;
+  const cores = (() => { const e = FX.glow(set, HB.length, { light: 1, fall: 5, order: 60, body: 'c = vC * (0.10 * exp2(-q * 18.0) + 0.16 * exp2(-q * 60.0) + 1.2 * exp2(-q * 300.0)) * e;', uniforms: { uWeb, uHit }, head: 'uniform vec4 uWeb;\n#ifdef attribute\nuniform float uHit[16];\n#endif\n', move: `${EYE} vec3 E0 = eL - P; float d0 = length(E0), mu = dot(P / ${RE}, E0) / d0; light *= smoothstep(0.02, 0.3, mu) * uWeb.y * smoothstep(0.0, 0.05, uWeb.x - col.g) * (0.8 + 0.9 * uHit[gl_InstanceID]); col = vec3(1.0, 0.62, 0.26); P += E0 / d0 * 0.03;` });
+    HB.forEach((h, i) => { const d = dir(h.la, h.lo), R = RE * (1 + over(h.la, h.lo)); e.at.iPos.set([d[0] * R, d[1] * R, d[2] * R, .007 + .0026 * h.n], 4 * i); e.at.iCol.set([0, Math.round(255 * Math.sqrt(h.t)), 0, Math.round(255 * Math.min(1, .35 + .08 * h.n))], 4 * i); }); e.sent(); earth.add(e); return e; })();
+  const rings = (() => {
+    const e = FX.threads(set, HB.map((h, i) => { const n = dir(h.la, h.lo), l = Math.hypot(n[0], n[2]) || 1, E = [n[2] / l, 0, -n[0] / l], N = [n[1] * E[2] - n[2] * E[1], n[2] * E[0] - n[0] * E[2], n[0] * E[1] - n[1] * E[0]], r = .0036 + .0012 * h.n, R = RE * (1.0016 + over(h.la, h.lo)); return { pts: Array.from({ length: RS + 1 }, (_, k) => { const a = k / RS * 2 * Math.PI, x = Math.cos(a) * r, y = Math.sin(a) * r; return n.map((v, c) => v * R + E[c] * x + N[c] * y); }), w: .0003, col: '#ffcf94', light: h.t, seed: i / 255 }; }),
+      { minPx: .95, maxPx: 1.8, light: .62, hot: .1, order: 60, depth: false, body: IN, uniforms: { uWeb, uHit }, head: 'uniform vec4 uWeb;\n#ifdef attribute\nuniform float uHit[16];\n#endif\n', move: `${EYE} { vec3 E0 = eL - A; float d0 = length(E0), mu = dot(normalize(A), E0) / d0, on = smoothstep(0.0, 0.06, uWeb.x - iCol.a); light = smoothstep(0.04, 0.2, mu) * uWeb.y * (1.0 - 0.9 * uWeb.w) * on * (0.55 + 1.6 * uHit[int(iAux.z * 255.0 + 0.5)]) * smoothstep(2.6, 1.2, d0) * smoothstep(0.12, 0.6, d0); A += E0 / d0 * 0.016; B += normalize(eL - B) * 0.016; }` });
+    earth.add(e); return e;
+  })();
+  // (when pulses reach each hub: the last pieces of the cables that end there)
+  const ends = LN.ends;
+  const hits = t => { for (let i = 0; i < ends.length && i < 16; i++) { let s = 0; for (const p of ends[i]) { const x = p + t * RATE; s += Math.exp(-(x - Math.floor(x)) * 16); } uHit.value[i] = Math.min(1.3, s); } };
+
+  // ---------------------------------------------------------------- friendships
+  const ARC = `vec3 tie(vec3 a, vec3 b, float th, float h, float w, float u) { float k = 4.0 * u * (1.0 - u); return (a * sin((1.0 - u) * th) + b * sin(u * th)) / sin(th) * (${RE} * (1.0008 + h * k * (0.75 + 0.25 * k))) + cross(a, b) / sin(th) * (w * k); }`;
+  const ties = (() => {
+    const e = FX.links(set, W.ties.n, { minPx: .85, maxPx: 2.2, light: 1, hot: .15, order: 63, uniforms: { uTie }, head: '#ifdef attribute\nuniform vec4 uTie;\n' + ARC + '\n#endif\n',
+      move: `${EYE} float th = iB.w, h = iA.w, st = iAux.w, ch = iAux.z, g0 = ch * 0.55 + 0.25 * min(th, 1.0), e = clamp((uTie.x * 1.02 - g0) / (0.10 + 0.14 * min(th, 1.0)), 0.0, 1.0); e = e * e * (3.0 - 2.0 * e); float u0 = s2.x, u1 = min(s2.y, e); if (e <= u0) light = 0.0; float la = length(iA.xyz), lb = length(iB.xyz), bow = (fract(ch * 17.31) - 0.5) * 0.34 * min(th, 0.45) * ${RE}; vec3 a = iA.xyz / la, b = iB.xyz / lb;
+        A = tie(a, b, th, h, bow, u0) * mix(la, lb, u0); B = tie(a, b, th, h, bow, u1) * mix(la, lb, u1); Ta = tie(a, b, th, h, bow, u0 + 0.01) - tie(a, b, th, h, bow, u0 - 0.01); Tb = tie(a, b, th, h, bow, u1 + 0.01) - tie(a, b, th, h, bow, u1 - 0.01); s2.y = u1;
+        vec3 C = 0.5 * (A + B), E0 = eL - C; float d0 = length(E0), mu = dot(C, E0) / (d0 * length(C)), far = smoothstep(0.35, 0.6, th), top = step(0.99, st);
+        light *= uTie.y * (1.0 + 1.2 * smoothstep(1.0, 2.8, d0) * (1.0 - top)) * mix(0.04 + 0.96 * smoothstep(0.02, 0.42, mu), 0.12 + 0.88 * smoothstep(-0.05, 0.25, mu), top); float near = smoothstep(0.85, 0.30, d0);
+        A += normalize(eL - A) * 0.006; B += normalize(eL - B) * 0.006; w2 = vec2(0.00034 + 0.0004 * top) * (1.0 + 0.6 * smoothstep(0.8, 3.0, d0));`.replace(/\n\s*/g, ' '),
+      last: 'vX.z = e < 0.999 ? e + 2.0 : top > 0.5 ? -1.0 : near * (1.0 - far);',
+      body: IN + `{ float u = clamp(vX.y, 0.0, 1.0), g = smoothstep(-0.02, 0.10, u) * smoothstep(1.02, 0.90, u); if (vX.z > 1.5) { float x = max(vX.z - 2.0 - u, 0.0); c *= (0.25 + 0.75 * g) * smoothstep(0.0, 0.02, x) * (1.0 + 2.2 * exp2(-x * 40.0)); } else { float x = fract(u * 1.5 - uT * 0.16 + 9.0 * vC.r); c *= (0.35 + 0.65 * g) * (1.0 + 1.6 * exp2(-x * 22.0) * step(0.5, -vX.z)); if (vX.z > 0.0) c *= (1.0 - 0.88 * vX.z * smoothstep(0.08, 0.30, u) * smoothstep(0.92, 0.70, u)); } }` });
+    for (const k of ['iA', 'iB', 'iCol', 'iAux']) e.at[k].set(W.ties[k]);
+    // (each end stands on the drawn ground: how high is told by its direction's length)
+    { const h = Float32Array.from({ length: W.ties.town.length / 2 }, (_, i) => 1 + over(W.ties.town[2 * i], W.ties.town[2 * i + 1])); for (let i = 0; i < W.ties.n; i++) for (let c = 0; c < 3; c++) { e.at.iA[4 * i + c] *= h[W.ties.ends[2 * i]]; e.at.iB[4 * i + c] *= h[W.ties.ends[2 * i + 1]]; } }
+    // (under the page's lens a thread against the sky needs its own depth: the bright ones alone, which are first in the list; the rest lie on the ground or are faint)
+    for (const c of e.children) { const g = new THREE.InstancedBufferGeometry(); g.index = e.geometry.index; Object.assign(g.attributes, e.geometry.attributes); g.instanceCount = W.ties.far; g.boundingSphere = e.geometry.boundingSphere; c.geometry = g; }
+    e.sent(); earth.add(e); return e;
+  })();
+
+  // ---------------------------------------------------------------- the sixty nodes the computer left, and its threads between them
+  const N6 = I.sixty.length, TX = new Float32Array(4 * N6), uNode = { value: (() => { const t = new THREE.DataTexture(TX, N6, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; })() }, uGo = v4(0, 0, 0, 0);   // (uGo: how far the planet hides what is behind it, how far they have come, their light, the threads')
+  const beads = FX.beads(set, N6, { rough: .35, glow: 1.6, minPx: .8, order: 57, uniforms: { uGo }, head: 'uniform vec4 uGo;\n#ifdef attribute\n' + SEEN + '#endif\n', move: `${EYE} { float d0 = distance(eL, P), v = mix(1.0, seen(eL, P), uGo.x); r = min(r * v, 0.0105 * d0 * mix(9.0, 1.0, min(4.0 * uGo.x, 1.0))); if (v < 0.03) on = 0.0; P += (eL - P) / d0 * 0.03 * (1.0 - uGo.x); }` });
+  beads.traverse(m => { if (m.material) m.material.transparent = true; });   // (drawn after the planet's air and the veil, not before them)
+  const flares = FX.glow(set, N6, { light: 1, fall: 9, order: 61, uniforms: { uGo }, head: SEEN, move: `${EYE} { vec3 E0 = eL - P; float d0 = length(E0); light *= mix(1.0, seen(eL, P), step(0.001, r)); r = min(r, 0.03 * d0); P += E0 / d0 * 0.02; }` });
+  const sixty = I.sixty.map((c, i) => { const y = 1 - 2 * (i + .5) / N6, a = i * 2.39996, q = Math.sqrt(1 - y * y), s = [q * Math.cos(a), y, q * Math.sin(a)], e = dir(c[0], c[1]), th = Math.acos(clamp(s[0] * e[0] + s[1] * e[1] + s[2] * e[2], -1, 1)); return { s, e, th, big: c[2], late: .4 * ((i * .618) % 1), top: 1 + over(c[0], c[1]) }; });
+  // the threads: the computer's own, read from its file, so that they are where it left them
+  const wires = (() => {
+    const M = MODELS.meta('mac'), seen = new Set(), L = M && M.wiring && M.wiring.goes ? M.wiring.links.map(l => [M.wiring.goes[l[0]], M.wiring.goes[l[1]], l[3]]).filter(([a, b]) => { const k = Math.min(a, b) * 100 + Math.max(a, b); return a === b || a >= N6 || b >= N6 || seen.has(k) ? false : (seen.add(k), true); }) : [], SEG = 20;   // (shorter pieces near the ends, where they bend most)
+    const e = FX.links(set, Math.max(1, L.length * SEG), { minPx: .75, light: .82, order: 59, uniforms: { uNode, uGo }, pulse: [.34, 1, 90, 3], body: IN, head: 'uniform vec4 uGo;\n#ifdef attribute\nuniform highp sampler2D uNode;\n' + SEEN + `
+vec3 wire(vec4 a, vec4 b, float j, float u, float far) { vec3 n0 = normalize(a.xyz), n1 = normalize(b.xyz); float len = distance(a.xyz, b.xyz), bow = min(len, 0.9) * (0.30 + 0.10 * j) + 0.015, v = 1.0 - u, k = 4.0 * u * v;
+  vec3 B = v * v * v * a.xyz + 3.0 * v * v * u * (a.xyz + n0 * bow) + 3.0 * v * u * u * (b.xyz + n1 * bow) + u * u * u * b.xyz; float th = acos(clamp(dot(n0, n1), -1.0, 1.0)), s = max(sin(th), 1e-3);
+  vec3 G = (n0 * sin(v * th) + n1 * sin(u * th)) / s * (mix(length(a.xyz), length(b.xyz), u) + (0.02 + 0.05 * th) * k); return mix(B, G, th > 3.0 ? 0.0 : far); }\n#endif\n`,
+      move: `${EYE} vec4 a0 = texelFetch(uNode, ivec2(int(iA.x), 0), 0), b0 = texelFetch(uNode, ivec2(int(iB.x), 0), 0); float g = smoothstep(0.0, 0.7, min(a0.w, b0.w)); float ua = s2.x - 0.11 * sin(6.28319 * s2.x), ub = s2.y - 0.11 * sin(6.28319 * s2.y); A = wire(a0, b0, iB.y, ua, g); B = wire(a0, b0, iB.y, ub, g); Ta = wire(a0, b0, iB.y, ua + 0.01, g) - wire(a0, b0, iB.y, ua - 0.01, g); Tb = wire(a0, b0, iB.y, ub + 0.01, g) - wire(a0, b0, iB.y, ub - 0.01, g);
+        w2 = vec2(mix(0.0021, 0.0007, uGo.y)); vec3 C = 0.5 * (A + B); light *= uGo.w * mix(1.0, seen(eL, C), uGo.x); { float d0 = distance(eL, C); w2 = min(w2, vec2(0.0011 * d0 * mix(9.0, 1.0, min(4.0 * uGo.x, 1.0)))); }` });
+    L.forEach(([a, b], i) => { for (let k = 0; k < SEG; k++) { const j = 4 * (i * SEG + k), s = (i * .618034) % 1; e.at.iA[j] = a; e.at.iB[j] = b; e.at.iB[j + 1] = 2 * s - 1; e.at.iCol.set([255, Math.round(255 * Math.sqrt(.42)), Math.round(255 * Math.sqrt(.085)), 235], j); e.at.iAux.set([Math.round(255 * k / SEG), Math.round(255 * (k + 1) / SEG), Math.round(255 * s), 0], j); } }); e.sent(); earth.add(e); e.none = !L.length; return e;
+  })();
+  for (let i = 0; i < N6; i++) { beads.at.iCol.set([255, 214, 150, 255], 4 * i); flares.at.iCol.set([255, 206, 140, 0], 4 * i); } beads.sent(); earth.add(beads, flares);
+  let was6 = -1; function nodes(g, out) {   // g: 0 on the computer's ball, 1 at their cities; out: 0 to 1 they sink into their cities' light
+    if (g + 2 * out === was6) return; was6 = g + 2 * out; const P = beads.at.iPos, F = flares.at;
+    for (let i = 0; i < N6; i++) {
+      const q = sixty[i], x = smooth(clamp((g - q.late) / (1 - .4), 0, 1)), sn = Math.sin(q.th) || 1, a = Math.sin((1 - x) * q.th) / sn, b = Math.sin(x * q.th) / sn, r = lerp(J.ball, RE * q.top * 1.0015, x) + .07 * Math.min(1, q.th) * 4 * x * (1 - x);
+      for (let k = 0; k < 3; k++) TX[4 * i + k] = P[4 * i + k] = F.iPos[4 * i + k] = (q.th < 1e-3 ? q.e[k] : a * q.s[k] + b * q.e[k]) * r; TX[4 * i + 3] = x;
+      P[4 * i + 3] = lerp(.0224, .0024 + .0012 * q.big, 1 - Math.pow(1 - x, 1.6)) * (1 - smooth(clamp(1.4 * out - .4 * q.late, 0, 1))); const hit = smooth(clamp((x - .93) / .07, 0, 1)) * (1 - smooth(clamp(1.2 * out, 0, 1))); F.iPos[4 * i + 3] = .012 + .008 * q.big; F.iCol[4 * i + 3] = Math.round(190 * hit);
+    }
+    beads.geometry.attributes.iPos.needsUpdate = true; uNode.value.needsUpdate = true; flares.sent();
+  }
+
+  // ---------------------------------------------------------------- the two that leave
+  const M = 128, two = FX.threads(set, ['#ffae52', '#ffd9a0'].map((col, k) => ({ pts: Array.from({ length: M + 1 }, (_, i) => [i / M, k, 0]), w: .01, col })), { minPx: 1, maxPx: 9, light: 1.2, order: 65, hot: .12, uniforms: { uRun: v4(0, 0, 0, 0) }, head: 'uniform vec4 uRun;', body: IN + '{ float x = abs(vX.y - 0.5) * 2.0 - uRun.x; c = c * (1.0 + 2.2 * uRun.y * exp2(-x * x * 500.0)); }' }), uRun = two.material.uniforms.uRun, Q2 = new Float32Array(6 * (M + 1)); set.group.add(two);
+  // (where one passes in front of the other the one behind is broken off on either side, as a rope's picture is drawn: the front one drawn once more
+  // before, wider and a little further back, as depth alone)
+  { const m = two.material, q = new THREE.ShaderMaterial({ name: 'web-two-gap', defines: Object.assign({}, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader.replace('P += side * (wide * position.y);', 'P += side * (wide * position.y * 2.3); P -= E / d * 0.06;'), fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q); const g = new THREE.Mesh(two.geometry, q); g.frustumCulled = false; g.renderOrder = 64; two.gap = g; two.add(g); }
+  const lead = I.lead.map(l => ({ a: dir(l[0], l[1]), b: dir(l[2], l[3]) })); lead.forEach(l => { l.th = Math.acos(clamp(l.a[0] * l.b[0] + l.a[1] * l.b[1] + l.a[2] * l.b[2], -1, 1)); l.h = high(l.th) * 1.15; });
+  const HX = Array.from({ length: 2 }, (_, s) => Array.from({ length: M + 1 }, (__, i) => J.helix(s, i / M))), p1 = [0, 0, 0], at0 = earth.position;
+  // a point of one of them (u along it): on the globe an arc between its two cities; the arc swells towards you, its feet still on them; the feet let go,
+  // and it winds up, from the middle, about an axis that lies a little into the depth and comes level
+  const box = new Float32Array(3 * (M + 1)), ease = (at, m) => { for (let p = 0; p < 3; p++) { for (let i = 0; i <= M; i++) { const k = Math.min(m, i, M - i); for (let c = 0; c < 3; c++) { let v = 0; for (let j = i - k; j <= i + k; j++) v += Q2[at + 3 * j + c]; box[3 * i + c] = v / (2 * k + 1); } } for (let i = 0; i < 3 * (M + 1); i++) Q2[at + i] = box[i]; } };
+  function strand(s, u, i, tw, spin, turn, o) {
+    const l = lead[s], k = 4 * u * (1 - u), sn = Math.sin(l.th), x = Math.sin((1 - u) * l.th) / sn, y = Math.sin(u * l.th) / sn, up = smooth(clamp((tw - .02) / .42, 0, 1)), r = RE * (1.0008 + (l.h + .34 * up * (.75 + .25 * k)) * k * (.75 + .25 * k)) * earth.scale.x, X = (x * l.a[0] + y * l.b[0]) * r, Y = (x * l.a[1] + y * l.b[1]) * r, Z = (x * l.a[2] + y * l.b[2]) * r, c = Math.cos(spin), q = Math.sin(spin), ax = X * c + Z * q + at0.x, ay = Y + at0.y, az = -X * q + Z * c + at0.z;
+    const e = smooth(clamp((tw - .20 - .12 * (1 - k)) / .50, 0, 1)), w = smooth(clamp((tw - .36 - .08 * (1 - k)) / .56, 0, 1)), a0 = J.helixTurns * Math.PI + (s ? 2.4 : 0), a = (u - .5) * J.helixTurns * 2 * Math.PI, b = a * w + a0 + turn, tilt = -.42 * (1 - smooth(clamp((tw - .55) / .45, 0, 1))), fat = 1 + .5 * (1 - w), hy = J.helixR * fat * Math.cos(b), hz0 = J.helixR * fat * Math.sin(b), hx0 = (2 * u - 1) * J.helixL * (.75 + .25 * w), f0 = a + a0 + turn, H = HX[s][i], ct = Math.cos(turn), st = Math.sin(turn), ry = H[1] * ct - H[2] * st, rz = H[1] * st + H[2] * ct;
+    const hx = hx0 * Math.cos(tilt) + hz0 * Math.sin(tilt), hz = -hx0 * Math.sin(tilt) + hz0 * Math.cos(tilt), ex = hx + (H[0] - hx) * w * w, ey = hy + (ry - J.helixR * Math.cos(f0)) * w, ez = hz + (rz - J.helixR * Math.sin(f0)) * w;
+    let px = lerp(ax, ex, e) - at0.x, py = lerp(ay, ey, e) - at0.y, pz = lerp(az, ez, e) + .32 * Math.sin(Math.PI * e) - at0.z;
+    // never through the ground: near it they slide outwards round it, as on a ball a little larger than the globe
+    const m = RE * (1.0 + .06 * smooth(clamp(e * 5, 0, 1))) * earth.scale.x, d = Math.hypot(px, py, pz) || 1, k2 = 1 + ((d + m + Math.sqrt((d - m) * (d - m) + .012)) / (2 * d) - 1) * smooth(clamp(e * 6, 0, 1)) * (1 - smooth(clamp((tw - .75) / .25, 0, 1)));
+    o[0] = at0.x + px * k2; o[1] = at0.y + py * k2; o[2] = at0.z + pz * k2; return hz0 / J.helixR;
+  }
+
+  const spin = v => v * 2 * Math.PI, _o = [0, 0, 0], turned = (d, r = RE) => () => { const a = earth.rotation.y, k = earth.scale.x * r; _o[0] = k * (d[0] * Math.cos(a) + d[2] * Math.sin(a)) + earth.position.x; _o[1] = k * d[1] + earth.position.y; _o[2] = k * (-d[0] * Math.sin(a) + d[2] * Math.cos(a)) + earth.position.z; return [_o[0], _o[1], _o[2]]; };
   return Object.assign(set, {
-    mood: { top: '#0b1322', low: '#05070d', pool: '#1f3556', size: 0.95, up: 0 },
+    mood: { top: '#04050b', low: '#030407', pool: '#090d1a', size: 1.3, up: 0 },
     params: { web_net: 0, web_ties: 0, web_spin: 0, web_twist: 0 },
     update(S, t) {
-      const tw = S.web_twist, n = S.web_net, set0 = prog(n, 0, 0.3); earth.visible = tw < 0.985;
-      earth.rotation.y = S.web_spin * 2 * Math.PI; const gone = prog(tw, 0.25, 0.95); earth.scale.setScalar(Math.max(0.001, 1 - 0.75 * gone)); earth.position.y = -1.7 * gone * gone;
-      land.scale.setScalar(0.6 + 0.4 * prog(n, 0, 0.35)); cables.material.uniforms.uGrow.value = prog(n, 0.15, 1); cables.material.uniforms.uLine.value.y = 1 - 0.8 * prog(S.web_ties, 0, 0.4); ties.visible = S.web_ties > 0.002; ties.material.uniforms.uGrow.value = S.web_ties; cables.visible = n > 0.1;
-      if (stirL(set0)) { for (let i = 0; i < NC; i++) { const a = start(i), b = P[i], r = lerp(0.0224, 0.007 + 0.006 * CITY[i][2], set0), q = v3.mul(v3.norm(v3.lerp(a, b, set0)), J.ball); lights.put(i, q[0], q[1], q[2], r, '#ffc070', 1); halo.put(i, q[0], q[1], q[2], 0.05 * CITY[i][2] * set0, '#ffb050', 0.6); } lights.sent(); halo.sent(); }
-      two.visible = tw > 0.002;
-      two.rotation.x = 0.25 * (t - 78) * prog(tw, 0.3, 1);   // (the helix's turn: sets/dna.js)
-      if (two.visible && stir(tw, S.web_spin)) {
-        const e = smooth(prog(tw, 0.05, 1)), sp = S.web_spin * 2 * Math.PI, cs = Math.cos(sp), sn = Math.sin(sp);
-        for (let s = 0; s < 2; s++) for (let i = 0; i <= M; i++) { const q = a0[s][i], h = J.helix(s, i / M), p = pt[i % 2], x = q[0] * cs + q[2] * sn, z = -q[0] * sn + q[2] * cs; p[0] = lerp(x, h[0], e); p[1] = lerp(q[1], h[1], e); p[2] = lerp(z, h[2], e); if (i) two.put(s * M + i - 1, pt[(i - 1) % 2], p, 0.004 + 0.006 * e, s ? '#ffd9a0' : '#ffae52', prog(tw, 0, 0.15)); }
-        two.sent();
-      }
+      const n = S.web_net, tie = S.web_ties, tw = S.web_twist, away = Math.pow(clamp((tw - .30) / .70, 0, 1), 1.7), tied = prog(tie, 0, .3);
+      earth.rotation.y = spin(S.web_spin); earth.position.set(0, -.9 * away, -7.5 * away * away); earth.visible = tw < .985; sharp = 1 - prog(tw, .05, .35);
+      const up = prog(n, .012, .10) * (1 - prog(tw, .72, .985)), lit = prog(n, .07, .24), few = lerp(28000, 4600, prog(tie, 0, .22));
+      uUp.value.set(up, prog(n, .07, .2) * (1 - .15 * tied), lit, few); lamps.geometry.instanceCount = Math.max(1, Math.min(NL, Math.ceil(few))); lamps.visible = uUp.value.y > .003 && up > .003;
+      sky.sun[1] = I.face + 188 - 360 * S.web_spin; sky.up = up; sky.lamps = .75 * lit; sky.dim = .18 * prog(tie, .05, .8); planet.update(sky, t); veil.visible = up > 0 && n < .085;
+     
+      const g = clamp((n - .24) / .76, 0, 1), sink = prog(tie, .04, .5), gone = 1 - prog(tw, .15, .5); uWeb.value.set(g >= 1 ? 1.001 : g, .50 * (1 - .74 * sink) * gone, .5 * (1 - sink) * gone, sink); lines.visible = g > 0 && gone > .003; lines.geometry.instanceCount = sink < 1 ? NS : LN.nSea; cores.visible = rings.visible = lines.visible;
+      if (lines.visible) { run(t, uWeb.value.x, (1 - sink) * gone); hits(t); } else sparks.visible = false;
+      uTie.value.set(tie, 1 - .85 * prog(tw, .05, .5), 0, 0); ties.visible = tie > .002 && up > .003 && tw < .8; ties.geometry.instanceCount = Math.max(1, W.ties.upto(tie));
+      const out = Math.max(prog(n, .205, .31), tied), fly = prog(n, .03, .20); nodes(clamp((n - .03) / .17, 0, 1), out); uGo.value.set(prog(n, .012, .085), fly, 1, (1 - .45 * fly) * (1 - out)); beads.visible = out < 1; flares.visible = out < 1 && n > .05; wires.visible = !wires.none && uGo.value.w > .003;
+      two.visible = tie > .6 || tw > 0;
+      if (two.visible) { const s0 = spin(S.web_spin), turn = .25 * (t - 78) * prog(tw, .3, 1), li = Math.max(prog(tie, .8, 1) * .45, prog(tw, 0, .15)), T = two.at, w = lerp(.0014, .0105, prog(tw, .08, .85)), deep = prog(tw, .4, .8); uRun.value.set(tw * 3.1 - .2, prog(tw, 0, .08) * (1 - prog(tw, .3, .45)), 0, 0); two.gap.visible = tw > .3;
+        const soft = prog(tw, .10, .34) * (1 - prog(tw, .62, .92)), loose = prog(tw, .22, .40);
+        for (let s = 0; s < 2; s++) { const at = 3 * s * (M + 1);
+          for (let i = 0; i <= M; i++) { const z = strand(s, i / M, i, tw, s0, turn, p1) * deep, q = s * M + i, wz = w * (1 + .42 * z); Q2[at + 3 * i] = p1[0]; Q2[at + 3 * i + 1] = p1[1]; Q2[at + 3 * i + 2] = p1[2]; if (i < M) T.iA[4 * q + 3] = wz; if (i) T.iB[4 * (q - 1) + 3] = wz; if (i < M) T.iCol[4 * q + 3] = Math.round(255 * li * (1 - loose * (1 - smooth(Math.min(1, Math.min(i, M - i) / 11)))) * clamp(1 - .62 * deep * .5 * (1 - z), 0, 1)); }
+          const m = Math.round(12 * soft); if (m) ease(at, m);
+          for (let i = 0; i < M; i++) { const q = s * M + i, a = at + 3 * i, b = a + 3, z = at + 3 * Math.max(0, i - 1), y = at + 3 * Math.min(M, i + 2); for (let c = 0; c < 3; c++) { T.iA[4 * q + c] = Q2[a + c]; T.iB[4 * q + c] = Q2[b + c]; T.iTa[3 * q + c] = Q2[b + c] - Q2[z + c]; T.iTb[3 * q + c] = Q2[y + c] - Q2[a + c]; } }
+        } two.sent(); }
     },
-    anchors: { hub: () => turned(P[4]), europe: () => turned(P[0]), globe: [0, 0, 0], tuft: () => turned(P[5]), asia: () => turned(P[7]), twist: [0, 0, 0] },
+    anchors: { hub: turned(dir(43.3, 5.4)), europe: turned(dir(50, 6)), globe: [0, 0, 0], tuft: turned(dir(40.7, -74)), asia: turned(dir(1.3, 103.8)), twist: [0, 0, 0] },
     labels: [],
-    cam: { default: [-12, 10, 4.1, 0, 0, 0], net: [-12, 10, 4.1, 0, 0, 0], globe: [0, 22, 4.2, 0, 0, 0], europe: [0, 38, 2.3, 0, 0.3, 0], twist: [4, 7, 2.9, 0, 0, 0] },
+    cam: { default: [-12, 10, 4.1, 0, 0, 0], net: [-12.717,-1.183,0.491,-0.025,0.728,0.602], globe: [-20, 20, 3.25, 0, .07, 0], europe: [-3.117, -6.826, .239, .029, .678, .657], twist: [4, 7, 2.9, 0, 0, 0] },
+    // what the page's lens is set to: the ground (or the threads over it) that faces you, not the globe's middle; for the two threads, themselves
+    focus: (eye, at) => {
+      if (!planet.group.visible || sharp <= 0) return;
+      const g = earth.parent, e = g.worldToLocal(_fe.copy(eye)).sub(earth.position), d = g.worldToLocal(_fa.copy(at)).sub(earth.position).sub(e), l = d.length() || 1, b = e.dot(d) / l, h = b * b - e.lengthSq() + RE * RE * 1.02;
+      if (h > 0) { const w = -b - Math.sqrt(h); if (w > 0 && w < l + RE) at.lerp(g.localToWorld(e.addScaledVector(d, w / l).add(earth.position)), sharp); }
+    },
+    // the page's camera stays above the ground
+    keepOut: p => { const x = p[0] - earth.position.x, y = p[1] - earth.position.y, z = p[2] - earth.position.z, d = Math.hypot(x, y, z), m = RE * 1.06; return d >= m || !planet.group.visible ? p : [earth.position.x + x * m / d, earth.position.y + y * m / d, earth.position.z + z * m / d]; },
     controls: [{ key: 'view', label: T('ctl.view'), options: [['net', T('web.v.net')], ['globe', T('web.v.globe')], ['europe', T('web.v.europe')]] }, { key: 'show', label: T('ctl.show'), options: [['cables', T('web.s.cables')], ['ties', T('web.s.ties')], ['both', T('web.s.both')]] }],
-    explore: c => ({ web_net: c.show === 'ties' ? 0.3 : 1, web_ties: c.show === 'cables' ? 0 : 1, web_twist: 0, web_spin: 0 }),
-    api: () => ({ cities: NC }),
+    explore: c => ({ web_net: c.show === 'ties' ? 0.24 : 1, web_ties: c.show === 'cables' ? 0 : 1, web_twist: 0, web_spin: 0 }),
+    api: () => ({ cities: N6, lamps: NL, systems: I.systems.length, landings: I.landings }),
   });
-  function turned(p) { const a = earth.rotation.y, k = earth.scale.x; return [k * (p[0] * Math.cos(a) + p[2] * Math.sin(a)), k * p[1] + earth.position.y, k * (-p[0] * Math.sin(a) + p[2] * Math.cos(a))]; }
 };
+// what is put together from the file before the set is built, a slice at a time: the lamps, the lines and the ties
+(() => {
+  const RE = .945, D2 = Math.PI / 180, clamp = x => Math.min(1, Math.max(0, x)), smooth = x => x * x * (3 - 2 * x), face = () => MODELS.meta('web').face;
+  // a place's direction from the middle (x east of the meridian that faces you, y north)
+  const dir = (la, lo, o = [0, 0, 0]) => { const c = Math.cos(la * D2), a = (lo - face()) * D2; o[0] = c * Math.sin(a); o[1] = Math.sin(la * D2); o[2] = c * Math.cos(a); return o; }, U16 = (T, i, o) => dir(90 - T[i] / 65535 * 180, T[i + 1] / 65535 * 360 - 180, o);
+  const high = th => .0016 + .15 * Math.pow(Math.sin(Math.min(th, 2.4) / 2), 1.35);   // (how high over the ground a tie's middle stands, by how far it goes: radii)
+  let made = null, job = null;
+  function* go() {
+    const A = n => MODELS.arr('web', n), at = A('lampAt'), li = A('lamp'), NL = at.length / 2, o = [0, 0, 0];
+    // ---- the lamps: sodium's gold to white
+    const lamps = { pos: new Float32Array(4 * NL), col: new Uint8Array(4 * NL) }, gold = FX.lin('#ffa01e'), white = FX.lin('#f3f1ea');
+    for (let i = 0; i < NL; i++) {
+      U16(at, 2 * i, o); const l = (li[4 * i] / 255) ** 2, w = li[4 * i + 1] / 255, k = smooth(clamp((w - .12) * 1.35)); for (let e = 0; e < 3; e++) { lamps.pos[4 * i + e] = o[e] * RE; lamps.col[4 * i + e] = Math.round(255 * Math.sqrt(gold[e] + (white[e] - gold[e]) * k)); }
+      lamps.pos[4 * i + 3] = (.00042 + .0011 * Math.pow(l, .7)) * 1.12 + Math.round(li[4 * i + 2] / 255 * 100); lamps.col[4 * i + 3] = Math.round(255 * Math.min(1, .15 + .62 * Math.pow(l, .8))); if (i % 4000 === 3999) yield;
+    }
+    yield;
+    // ---- cables and lines over land, the sea's first: their pieces, when each is reached, which of their points stand on the drawn ground
+    const P = A('lineAt'), F = A('lineFrom'), H = A('line'), nl = F.length - 1, NS = F[nl] - nl, f32 = k => new Float32Array(k * NS), lines = { iA: f32(4), iB: f32(4), iTa: f32(3), iTb: f32(3), iCol: new Uint8Array(4 * NS), iAux: new Uint8Array(4 * NS), t0: f32(1), t1: f32(1), sea: new Uint8Array(NS), seed: f32(1), nSea: 0, lift: [], ends: [] };
+    const tone = ['#ffd9a6', '#ffe6c4', '#ffcf94', '#ffdfb4'].map(FX.lin), ground = FX.lin('#ff8a30'), order = Array.from({ length: nl }, (_, i) => i).sort((x, y) => H[4 * x] - H[4 * y] || x - y), pt = []; let done = 0, s = 0;
+    for (const i of order) {
+      const land = H[4 * i], R = RE * (land ? 1.0012 : 1.0010), n = F[i + 1] - F[i], col = land ? ground : tone[H[4 * i + 1] % 4], l = Math.round(255 * (land ? .34 : .52 + .40 * ((i * .7548) % 1)));
+      for (let k = 0; k < n; k++) { const d = U16(P, 3 * (F[i] + k), pt[k] || (pt[k] = [0, 0, 0])); d[0] *= R; d[1] *= R; d[2] *= R; if (land || !k || k === n - 1) { const la = 90 - P[3 * (F[i] + k)] / 65535 * 180, lo = P[3 * (F[i] + k) + 1] / 65535 * 360 - 180; if (k) lines.lift.push(s + k - 1, 1, la, lo); if (k < n - 1) lines.lift.push(s + k, 0, la, lo); } }
+      for (let k = 0; k < n - 1; k++, s++) {
+        const a = pt[k], b = pt[k + 1], z = pt[k ? k - 1 : 0], y = pt[Math.min(n - 1, k + 2)], q = 3 * (F[i] + k) + 2, t0 = P[q] / 65535, t1 = P[q + 3] / 65535; for (let e = 0; e < 3; e++) { lines.iA[4 * s + e] = a[e]; lines.iB[4 * s + e] = b[e]; lines.iTa[3 * s + e] = b[e] - z[e]; lines.iTb[3 * s + e] = y[e] - a[e]; lines.iCol[4 * s + e] = Math.round(255 * Math.sqrt(col[e])); }
+        lines.iA[4 * s + 3] = lines.t0[s] = t0; lines.iB[4 * s + 3] = lines.t1[s] = t1; lines.iCol[4 * s + 3] = l; lines.iAux[4 * s + 2] = H[4 * i + 3]; lines.iAux[4 * s + 3] = land ? 255 : 0; lines.sea[s] = land ? 0 : 1; lines.seed[s] = H[4 * i + 3] / 255;
+      }
+      if (!land) lines.nSea = s; if (++done % 90 === 0) yield;
+    }
+    yield;
+    for (const h of MODELS.meta('web').hubs) { const d = dir(h.la, h.lo), o = []; for (let i = 0; i < lines.nSea; i++) { const k = lines.t0[i] < lines.t1[i] ? lines.iA : lines.iB, w = Math.min(lines.t0[i], lines.t1[i]), x = k[4 * i] / RE - d[0], y = k[4 * i + 1] / RE - d[1], z = k[4 * i + 2] / RE - d[2]; if (x * x + y * y + z * z < 1.5e-4 && w < h.t + .012) o.push(w * 6 + lines.seed[i]); } lines.ends.push(o); yield; }   // (6: FREQ)
+    yield;
+    // ---- the ties, the few bright ones first, then as they begin; each in as many straight pieces as it needs
+    const town = A('town'), ab = A('tie'), how = A('tieHow'), n = ab.length / 2, seg = new Uint8Array(n), th = new Float32Array(n), a = [0, 0, 0], b = [0, 0, 0], near = FX.lin('#ffd2a4'), wide = FX.lin('#fff1e0'); let all = 0;
+    for (let i = 0; i < n; i++) { U16(town, 2 * ab[2 * i], a); U16(town, 2 * ab[2 * i + 1], b); const t = th[i] = Math.max(.002, Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))); all += seg[i] = how[2 * i] === 255 ? Math.round(20 + 22 * Math.min(1.5, t)) : t < .055 ? 1 : t < .11 ? 2 : t < .18 ? 3 : t < .3 ? 4 : t < .5 ? 6 : t < 1 ? 8 : 12; }
+    yield;
+    const start = i => how[2 * i + 1] / 255 * .55 + .25 * Math.min(1, th[i]), list = Array.from(seg, (_, i) => i).sort((x, y) => (how[2 * y] === 255) - (how[2 * x] === 255) || start(x) - start(y));
+    const T = { n: all, far: 0, at: [], town: Float32Array.from(town, (v, i) => (i & 1 ? v / 65535 * 360 - 180 : 90 - v / 65535 * 180)), ends: new Uint16Array(2 * all), iA: new Float32Array(4 * all), iB: new Float32Array(4 * all), iCol: new Uint8Array(4 * all), iAux: new Uint8Array(4 * all) }; let q = 0, m = 0;
+    for (const i of list) {
+      U16(town, 2 * ab[2 * i], a); U16(town, 2 * ab[2 * i + 1], b); const t = th[i], r = how[2 * i] / 255, ch = how[2 * i + 1] / 255, x = smooth(clamp((t - .15) / .35)), top = how[2 * i] === 255, k = top ? 1 : .7 * Math.pow(r, 4) * (1 - x) + .35 * x, near1 = .045 + .10 * r * r + .34 * Math.pow(r, 12), far1 = .016 + .035 * r * r, l = Math.round(255 * (top ? .16 + .16 * ((ch * 5.3) % 1) : near1 + (far1 - near1) * x)), s = seg[i], h = high(t) * (.4 + 1.0 * ((ch * 7.77) % 1)), c = near.map((v, e) => Math.round(255 * Math.sqrt(v + (wide[e] - v) * k)));
+      for (let j = 0; j < s; j++, q++) { const z = 4 * q; for (let e = 0; e < 3; e++) { T.iA[z + e] = a[e]; T.iB[z + e] = b[e]; T.iCol[z + e] = c[e]; } T.ends[2 * q] = ab[2 * i]; T.ends[2 * q + 1] = ab[2 * i + 1]; T.iA[z + 3] = h; T.iB[z + 3] = t; T.iCol[z + 3] = l; T.iAux[z] = Math.round(255 * j / s); T.iAux[z + 1] = Math.round(255 * (j + 1) / s); T.iAux[z + 2] = how[2 * i + 1]; T.iAux[z + 3] = how[2 * i]; }
+      if (how[2 * i] === 255) T.far = q; else if (m % 60 === 0) T.at.push([start(i), q]); if (++m % 700 === 0) yield;
+    }
+    T.upto = x => { for (const [s, k] of T.at) if (s > x * 1.02 + .002) return k; return all; };      // (how many pieces have begun)
+    return { lamps, lines, ties: T };
+  }
+  const step = ms => { const end = performance.now() + ms; job = job || go(); while (!made) { const r = job.next(); if (r.done) { made = r.value; job = null; } else if (performance.now() > end) return false; } return true; };
+  Object.assign(SETS.web, { RE, D2, dir, high, make: () => { step(1e9); return made; }, prep: ms => { const a = MODELS.prep('web mac', ms), b = PLANET.prep(ms); return a && b && step(Math.max(4, ms || 8)); } });
+})();
 
-// STAND-IN. DNA from the helix to the chromosomes, twenty-five proteins folding, then the hall of all of them, out to the
-// horizon; dna_pick: thirteen come forward to where the next chapter finds them (join.part).
+// From the double helix to all our proteins (data/dna.bin, src/models/dna.mjs, src/notes/dna.md; the thirteen of the end: data/atp.bin).
+// dna_helix: two threads of light (join.helix, where the web leaves them) gather atoms until a piece of B-DNA stands there. dna_chrom: one
+// movement out, some 2,300 times: that DNA winds itself on a spool of histones, the spool is one of many on a string, the string's loops are
+// the skin of chromosome 1, and the other twenty-two hang beside it. dna_fold: a gene on it lights, a chain runs out along a thread, folds
+// and gets its surface; twenty-four more leave their own genes. dna_field: they are the front row of a hall of twenty thousand. dna_pick:
+// thirteen light up and come forward to join.part, where the next chapter finds them.
 SETS.dna = function (K) {
-  const { THREE, v3, prog, smooth, lerp, clamp } = K, set = K.newSet('dna'), A = STAND(K, set), F = FUTURE_DATA.facts, J = FUTURE_DATA.join, R = K.rng(23);
-  // ---- the helix: two backbones as threads and beads, rungs between them
-  const helix = new THREE.Group(); A.root.add(helix);
-  const NB = 64, strand = s => { const l = []; for (let i = 0; i <= 160; i++) l.push(J.helix(s, i / 160)); return l; };
-  A.threads([{ pts: strand(0), w: 0.010, col: '#ffae52', light: 1 }, { pts: strand(1), w: 0.010, col: '#ffd9a0', light: 1 }], { minPx: 1.2, light: 1.2 }, helix);
-  const atoms = A.beads(NB * 10, { rough: 0.4, coat: 0.3 }, helix), BASE = [['#e0663a', '#3a9ad0'], ['#5fae5a', '#d8b13a']], hx = [];
-  for (let i = 0; i < NB; i++) { const u = (i + 0.5) / NB, a = J.helix(0, u), b = J.helix(1, u), c = BASE[Math.floor(R() * 2)]; for (let k = 0; k < 10; k++) { const q = k / 9; hx.push([v3.lerp(a, b, q), k === 0 || k === 9 ? 0.03 : 0.021, k === 0 || k === 9 ? '#e8d9bf' : q < 0.5 ? c[0] : c[1], u]); } }
-  // ---- twenty-three chromosomes: an X of four arms each, by size
-  const chrom = K.merge([[-1, 0.62], [1, 0.62], [-1, -1], [1, -1]].map(([x, y]) => { const g = new THREE.CapsuleGeometry(0.13, Math.abs(y) * 0.5, 6, 12); g.rotateZ(-x * y * 0.16); return A.part(g, '#b9a2d8', x * 0.12, y * 0.33, 0); }));
-  const NCH = F.chromosomes, chroms = A.copies(chrom, NCH, { rough: 0.55, wrap: 0.3 }), ch = Array.from({ length: NCH }, (_, i) => { const row = i < 12 ? 0 : 1, n = row ? 11 : 12, c = row ? i - 12 : i; return [(c - (n - 1) / 2) * 0.165, row ? -0.42 : 0.28, 0, 0.36 - 0.0095 * i]; });
-  const threads0 = A.threads([{ pts: Array.from({ length: 200 }, (_, i) => { const u = i / 199, a = u * 60; return [ch[0][0] + 0.03 * Math.cos(a), ch[0][1] - 0.17 + 0.34 * u, 0.06 + 0.03 * Math.sin(a)]; }), w: 0.002, col: '#ffcf8a', light: 0.8 }], { minPx: 0.8 });
-  // ---- the proteins: twenty-five near ones as lumps of beads in their own colours, and the hall behind them
-  const NF = F.folds, PER = 46, COL = ['#d98a4a', '#5aa0c8', '#c8606a', '#7fae62', '#a583c9', '#d9b64f', '#5fb8a8'];
-  const place = k => [(k % 5 - 2) * 0.44, 0.8 - Math.floor(k / 5) * 0.4, 0], lumps = A.beads(NF * PER, { rough: 0.42, coat: 0.2 }), lump = [];
-  for (let k = 0; k < NF; k++) { let p = [0, 0, 0]; for (let i = 0; i < PER; i++) { p = v3.add(p, v3.mul(K.unit(R), 0.05)); p = v3.mul(p, 0.93); lump.push(p); } }
-  const NH = F.genes, hall = A.beads(NH, { rough: 0.5, minPx: 0.7, uniforms: { uAll: { value: 0 }, uDim: { value: 0 } }, head: 'uniform float uAll, uDim;', move: 'float g = smoothstep(0.0, 1.0, (uAll * 1.3 - iAux.y) / 0.3); r *= g; shade *= 1.0 - 0.85 * uDim; lit *= 1.0 - uDim;' });
-  // (the hall: shelves of proteins, five high beside the first twenty-five and on behind them to the horizon)
-  for (let i = 0; i < NH; i++) { const row = Math.floor(i / 400), z = -0.9 - 0.42 * row, x = ((i % 400) % 50 - 24.5) * 0.44, y = 1.2 - Math.floor((i % 400) / 50) * 0.4; hall.put(i, x + 0.05 * (R() - 0.5), y + 0.05 * (R() - 0.5), z, 0.085 + 0.04 * R(), COL[Math.floor(R() * 7)], 0.05); hall.at.iAux[4 * i + 1] = Math.round(255 * clamp(row / 50, 0, 1)); } hall.sent();
-  const PICKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13], stirH = A.moved(), stirC = A.moved(), stirF = A.moved();
-  const anchors = { helix: [0, 0.2, 0], bp: J.helix(0, 0.5), chrom1: [ch[0][0], ch[0][1], 0], gene: [ch[0][0], ch[0][1] + 0.1, 0.05], field: [0, 0.4, -3], hall: [0, 0.4, -6] }; for (let k = 0; k < NF; k++) anchors['fold' + k] = place(k);
+  const { THREE, prog, smooth, lerp, clamp } = K, set = K.newSet('dna'), J = FUTURE_DATA.join, M = MODELS.meta('dna'), f = FX.of(set), R = K.rng(23), TAU = 2 * Math.PI;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = a => new THREE.Quaternion(...a), arr = n => MODELS.arr('dna', n), geo = SETS.dna.geo, root = new THREE.Group(), v1 = value => ({ value });
+  set.group.add(root); f.gain(1.35, 1, .8, 1.05); f.fog(3.4, .3);
+  const NM = M.unit, T10 = M.turn, SP = M.spool, TILT = Q(M.tilt);   // (set units a nanometre at the start: the phosphates lie on join.helix; a turn of DNA, ten pairs)
+  const inst4 = (g, name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(4 * n), 4); g.setAttribute(name, a); return a.array; };
+
+  // the solid grain of atoms the skins here are cut from (2.7 nm a side; SETS.dna.atoms)
+  const uAtoms = v1(SETS.dna.atoms()), uBumpy = v1(1), QM = `
+vec4 qMul(vec4 a, vec4 b) { return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+vec3 turnBy(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+`, GRAIN = 'uniform highp sampler3D uAtoms;', GBODY = k => `if (uBumpy > 0.0) { vec4 b = texture(uAtoms, vAt / 2.7); vec3 nl = normalize(m.n), d = turnBy(vQt, b.xyz * 2.0 - 1.0); d -= dot(d, nl) * nl; m.n = normalize(nl + d * (${k.toFixed(2)} * uBumpy)); float c = 1.0 - ${(.5 * k).toFixed(2)} * uBumpy * smoothstep(0.35, 0.95, b.a); m.open *= c; m.col *= mix(c, 1.0, 0.45); m.rough = mix(0.8, m.rough, uBumpy); }`;
+
+  // ================================================================ the string ==
+  // String space: nanometres, the middle pair of the first spool at 0, x along the DNA there, the spool's middle at y -r. One turn of DNA (ten
+  // pairs), copied: iPos its start and size, iQuat the way on (x), iBend: how it curves (two parts, a radian a nm), how far it is turned about
+  // its axis, and which end of the first spool it hangs on (-1, 1; 0: neither). While the DNA winds, all that hangs on an end goes with it (uEnd).
+  // uReach: how far along the string the light reaches; uThin: the skin still lies under the atoms
+  const uStr = { uAtoms, uBumpy, uRoot: v1(root.quaternion), uEndP: v1([V(), V()].map(() => new THREE.Vector4())), uEndQ: v1([0, 1].map(() => new THREE.Vector4(0, 0, 0, 1))), uReach: v1(99), uFar: v1(9), uThin: v1(0), uPale: v1(0), uMid: v1(V()) };
+  const STR = QM + `flat varying vec4 vQt; varying vec3 vAt; uniform float uBumpy, uReach, uLess, uThin, uPale; uniform vec4 uRoot, uEndP[2], uEndQ[2]; uniform vec3 uMid;
+#ifdef attribute
+attribute vec4 iBend;
+#ifdef FX_KIND
+attribute vec4 aKind;
+#endif
+#endif
+`, HANG = 'on = float(gl_InstanceID) >= uLess && iTint.a * 31.875 < uReach ? 1.0 : 0.0; if (abs(iBend.w) > 0.5) { int e = iBend.w > 0.0 ? 1 : 0; at.xyz = uEndP[e].xyz + fxTurn(uEndQ[e], at.xyz); q = qMul(uEndQ[e], q); } vAt = p; vQt = qMul(uRoot, q); float vOrd = 0.0; ', LIT = 'vOn *= smoothstep(uReach, uReach - 0.5, vOrd + iTint.a * 31.875); vCol.rgb = mix(vCol.rgb, dot(vCol.rgb, vec3(0.34, 0.50, 0.16)) * vec3(1.02, 0.80, 0.66), 0.55 * uPale); ';   // (iTint.a: how many spools along the string)
+  const BEND = `{ float tw = iBend.z + (iTint.g - 0.50196) * 4.0 * (p.x / ${T10.toFixed(4)}); tint = vec4(1.0); float cph = cos(tw), sph = sin(tw); p.yz = vec2(p.y * cph - p.z * sph, p.y * sph + p.z * cph); n.yz = vec2(n.y * cph - n.z * sph, n.y * sph + n.z * cph);
+  float kap = length(iBend.xy); if (kap > 1e-5) { vec2 dd = iBend.xy / kap; float th = kap * p.x, ct = cos(th), st = sin(th), a = dot(p.yz, dd), an = dot(n.yz, dd); vec2 pp = p.yz - a * dd, np = n.yz - an * dd; p = vec3(st / kap - a * st, pp + dd * ((1.0 - ct) / kap + a * ct)); n = vec3(n.x * ct - an * st, np + dd * (an * ct + n.x * st)); } }`;
+  function copies(name, l, n, o) {
+    const g = FX.inst(geo(name, l), n), uLess = v1(0); inst4(g, 'iBend', n);
+    const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, wrap: .28, thin: .1, uniforms: Object.assign({}, uStr, { uLess }), head: STR, fhead: GRAIN, last: LIT }, o)));
+    m.frustumCulled = false; m.less = uLess; m.a = g.attributes; for (let i = 0; i < 4 * n; i++) g.attributes.iTint.array[i] = i % 4 === 1 && name === 'helix' ? 128 : 255; m.turn = (i, v) => { g.attributes.iTint.array[4 * i + 1] = Math.round(127.5 + .5 + 255 * v / 4); }; m.ord = (i, v) => { g.attributes.iTint.array[4 * i + 3] = Math.min(255, 8 * v); }; m.first = (k, from = 0) => { m.visible = k > from; if (m.visible) { g.instanceCount = k; uLess.value = from; } }; root.add(m); return m;
+  }
+  // (close by every atom is modelled; further off the grain stands for them. Each pair of letters a breath lighter or darker, warmer or colder)
+  const PAIR = 'if (aKind.z > 1.5) { float h = fract(sin(aKind.x * 7.13 + 31.7 * float(gl_InstanceID)) * 437.58); vCol.rgb *= mix(vec3(0.80, 0.92, 1.06), vec3(1.16, 1.04, 0.88), h) * (0.86 + 0.28 * fract(h * 9.7)); } ';
+  const dna = (l, n) => copies('helix', l, n, l ? { move: HANG + (l > 1 ? 'p.x = (p.x - 1.79) * 1.035 + 1.79; ' : '') + BEND, body: GBODY([0, .35, .7, .8][l]) } : { defines: { FX_KIND: 1 }, move: PAIR + HANG + 'p -= n * uThin; ' + BEND });
+  const X0 = M.helixX0, ax = V(1, 0, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = V(), _b = V(), _o = V(), _p = V();
+  // a frame (o, q) moved on by l along a bend, then rolled
+  const go = (o, q, ky, kz, l, roll) => { const k = Math.hypot(ky, kz); if (k < 1e-6) o.add(_a.set(l, 0, 0).applyQuaternion(q)); else { const s = Math.sin(k * l) / k, c = (1 - Math.cos(k * l)) / k; o.add(_a.set(s, c * ky / k, c * kz / k).applyQuaternion(q)); q.multiply(_q.setFromAxisAngle(_b.set(0, -kz / k, ky / k), k * l)); } if (roll) q.multiply(_q.setFromAxisAngle(ax, roll)); };
+  // (a pair's middle is its piece's zero, so a turn begins half a step after its start: the copy is set back along its curve)
+  const piece = (m, i, o, q, ky, kz, ph, side) => { const a = m.a; _o.copy(o); _q2.copy(q); go(_o, _q2, ky, kz, -X0, 0); a.iPos.array.set([_o.x, _o.y, _o.z, 1], 4 * i); a.iQuat.array.set([_q2.x, _q2.y, _q2.z, _q2.w], 4 * i); a.iBend.array.set([ky, kz, ph - X0 / T10 * TAU, side], 4 * i); };
+  // ---- the DNA of the first spool: fourteen turns, seven to each side of the middle pair. At first a gentle S (the piece we look at); then each side
+  // takes hold of the spool from the middle outwards. Its frames: LINE the start of each turn, as it stands now
+  const ARM = SP.arm, SBEND = [[[-.075, .02], [-.10, -.03], [-.02, -.05], [.02, .02], [0, 0], [0, 0], [0, 0]], [[.06, .03], [.115, .02], [.05, -.05], [-.02, .02], [0, 0], [0, 0], [0, 0]]], fine = dna(0, 4), strand = dna(1, 14), TURNS = [5, 6, 7, 8, 4, 9, 3, 10, 2, 11, 1, 12, 0, 13], LINE = Array.from({ length: 14 }, () => ({ o: V(), q: new THREE.Quaternion(), y: 0, z: 0, ph: 0 }));
+  const ENDS = [SP.off, SP.on].map(e => ({ o: V(...e.o), q: Q(e.q) })), qe = new THREE.Quaternion(), oe = V(); let wound = -1;
+  function wind(w) {
+    if (w === wound) return; wound = w;
+    for (const s of [1, 0]) { const sg = s ? 1 : -1; oe.set(0, 0, 0); qe.identity(); let ph = SP.ph;
+      for (let i = 0; i < 7; i++) { const c = smooth(clamp(w * 7.6 - i, 0, 1)), l = LINE[s ? 7 + i : 6 - i], [sy, sz] = SBEND[s][i], ky = lerp(sy, -SP.kap * ARM[i], c), kz = lerp(sz, 0, c), roll = SP.roll * c; if (s) { l.o.copy(oe); l.q.copy(qe); go(oe, qe, ky, kz, T10, roll); } else { go(oe, qe, ky, kz, -T10, 0); l.o.copy(oe); l.q.copy(qe); qe.multiply(_q.setFromAxisAngle(ax, -roll)); } l.y = ky; l.z = kz; l.ph = ph; ph -= sg * roll; }
+      // (what hangs on this end: from where the end lies when all is wound to where it lies now)
+      const E = ENDS[s]; _q2.copy(E.q).invert().premultiply(qe); uStr.uEndQ.value[s].set(_q2.x, _q2.y, _q2.z, _q2.w); _p.copy(E.o).applyQuaternion(_q2); uStr.uEndP.value[s].set(oe.x - _p.x, oe.y - _p.y, oe.z - _p.z, 0); }
+    TURNS.forEach((n, i) => { const l = LINE[n]; piece(strand, i, l.o, l.q, l.y, l.z, l.ph, 0); if (i < 4) piece(fine, i, l.o, l.q, l.y, l.z, l.ph, 0); }); for (const m of [strand, fine]) for (const n of ['iPos', 'iQuat', 'iBend']) m.a[n].needsUpdate = true;
+  }
+  wind(0); TURNS.forEach((n, i) => { const v = n > 6 ? n - 7 : 6 - n; strand.ord(i, v / 7); if (i < 4) fine.ord(i, v / 7); });
+  // (a place in a turn's own frame, on the k-th turn as it lies now)
+  const onTurn = (k, x, y, z, out) => { const l = LINE[k], c = Math.cos(l.ph), n = Math.sin(l.ph); _o.copy(l.o); _q2.copy(l.q); go(_o, _q2, l.y, l.z, x, 0); return out.set(0, y * c - z * n, y * n + z * c).applyQuaternion(_q2).add(_o); };
+
+  // ---- its atoms, as they gather on the threads: phosphates and sugars first, from the middle outwards, then the pairs like steps; once all are
+  // there the modelled skin grows over them
+  const HA = arr('helixAtoms'), HK = arr('helixKinds'), KN = HK.length / (HA.length / 4), SEEN = []; for (let a = 0; a < HA.length / 4; a++) if (HK[KN * a + 3] > 6) SEEN.push(a); const NA = 6 * SEEN.length;
+  const uAt = { uBuild: v1(0), uShrink: v1(0), uRoot: uStr.uRoot, uFar: uStr.uFar, uMid: uStr.uMid }, atoms = FX.beads(set, NA, { rough: .7, wrap: .28, minPx: 0, uniforms: uAt, head: QM + `#ifdef attribute
+attribute vec4 iFrom, iSide;
+#endif
+uniform vec4 uRoot; uniform vec3 uMid; uniform float uBuild, uShrink, uFar; varying vec4 vDz; varying vec3 vBv;`, move: `float e = clamp((uBuild - iFrom.w) / 0.16, 0.0, 1.0), e2 = e * e * (3.0 - 2.0 * e); vec3 way = P - iFrom.xyz; P = iFrom.xyz + way * e2 + cross(normalize(way + vec3(1e-4)), vec3(0.7, 0.5, 0.5)) * (0.35 * sin(3.14159 * e2)); r *= min(1.0, e * 3.0) * (1.0 - uShrink); on = e; lit = 0.55 * (1.0 - e2);
+  vBv = turnBy(uRoot, (iAux.yzw * 2.0 - 1.0) * e2); shade = mix(0.85, shade, e2); vec3 sd = turnBy(uRoot, iSide.xyz); float back = e2 * iSide.w;`,
+    last: 'if (dot(sd, F) < -0.55 && back > 0.99) on = 0.0; vec4 ec = viewMatrix * (uS * vec4(P, 1.0)); vDz = vec4(ec.z, big * length((viewMatrix * uS)[0].xyz), projectionMatrix[2][2], projectionMatrix[3][2]);',
+    body: '{ float ze = vDz.x + vDz.y * z; gl_FragDepth = clamp(0.5 - 0.5 * (vDz.z * ze + vDz.w) / ze, 0.0, 1.0); m.open = clamp(vSh + dot(vBv, N), 0.03, 1.0); m.sun = smoothstep(0.02, 0.55, m.open); }' });
+  { const at = atoms.at, from = inst4(atoms.geometry, 'iFrom', NA), side = inst4(atoms.geometry, 'iSide', NA), p = V(), q = V(), o = V(); let i = 0;
+    for (let k = 4; k < 10; k++) for (const a of SEEN) { const e = KN * a, x = HA[4 * a], st = HK[e + 1], g = HK[e + 2], bp = HK[e] + 10 * (k - 7), an = (HK[e] + .3) / 10 * TAU + M.phase[st];
+      onTurn(k, x, HA[4 * a + 1], HA[4 * a + 2], p); onTurn(k, HK[e] * T10 / 10, .926 * Math.cos(an), .926 * Math.sin(an), q); onTurn(k, x, 0, 0, o); const l = p.distanceTo(o);
+      side.set([(p.x - o.x) / l, (p.y - o.y) / l, (p.z - o.z) / l, l > .35 ? 1 : 0], 4 * i); onTurn(k, x + HK[e + 4] / 127.5 - 1, HA[4 * a + 1] + HK[e + 5] / 127.5 - 1, HA[4 * a + 2] + HK[e + 6] / 127.5 - 1, o); o.sub(p);
+      at.iPos.set([p.x, p.y, p.z, HA[4 * a + 3]], 4 * i); at.iCol.set([HK[e + 7], HK[e + 8], HK[e + 9], 0], 4 * i); at.iAux.set([HK[e + 3], 127.5 + 127.5 * o.x, 127.5 + 127.5 * o.y, 127.5 + 127.5 * o.z], 4 * i); from.set([q.x, q.y, q.z, Math.min(.44, .034 * Math.abs(bp + .5)) + (g === 2 ? .30 : .10 * g) + .10 * R()], 4 * i); i++; }
+    atoms.sent(); root.add(atoms); }
+  // ---- the two threads: as the web leaves them (DTH: how far our strands are turned from theirs about x), then where the measured strands go
+  const NT = 240, DTH = 1.6 * TAU - SP.ph - M.phase[0], strandAt = (s, bent) => Array.from({ length: NT + 1 }, (_, i) => { const x = (i / NT * 2 - 1) * 2 * T10; if (!bent) { const a = (x / T10 + 1.6) * TAU + (s ? 2.4 : 0) - DTH; return [x, .926 * Math.cos(a), .926 * Math.sin(a)]; }
+    const k = clamp(Math.floor(x / T10 + 7), 5, 8), a = (x / T10 - k + 7) * TAU + M.phase[s], p = onTurn(k, x - (k - 7) * T10, .926 * Math.cos(a), .926 * Math.sin(a), V()); return [p.x, p.y, p.z]; });
+  const uTh = { uBent: v1(0), uGone: v1(0), uRoot: uStr.uRoot, uDeep: v1(0) }, LS = [0, 1].map(s => ({ pts: strandAt(s, false), B: strandAt(s, true) }));
+  const threads = FX.threads(set, LS.map((l, s) => ({ pts: l.pts, w: .011 / NM, col: s ? '#ffd9a0' : '#ffae52', light: 1, seed: .3 * s })), { minPx: 1.1, light: 1.25, uniforms: uTh, head: QM + '#ifdef attribute\nattribute vec3 iDA, iDB;\n#endif\nuniform float uBent, uGone, uDeep; uniform vec4 uRoot;',
+    // (its far half is thinner and dimmer, so that one sees which way it turns; its ends fade before they end)
+    move: 'A += iDA * uBent; B += iDB * uBent; { float x = 0.5 * (A.x + B.x) / 6.81, gone = clamp((uGone - 0.42 * abs(x)) / 0.3, 0.0, 1.0), near = 0.5 + 0.5 * turnBy(uRoot, vec3(0.0, 0.5 * (A.yz + B.yz))).z / 0.926, k = mix(1.0, mix(0.30, 1.25, near), uDeep); light *= (1.0 - gone) * k * k; w2 *= mix(1.0, mix(0.55, 1.35, near), uDeep); light *= smoothstep(0.80, 0.52, abs(x)); mat4 M0 = uSI * modelMatrix; vec3 wp = (M0 * vec4(0.5 * (A.xyz + B.xyz), 1.0)).xyz; light *= mix(1.0, 0.12 + 0.88 * smoothstep(0.43, 0.29, abs(dot(normalize(fxEye() - wp), normalize(M0[0].xyz)))), uDeep); }' });   // (fainter where you look along it: there a turn is a sharp point)
+  { const n = 2 * NT, a = new Float32Array(3 * n), b = new Float32Array(3 * n); let i = 0; for (const l of LS) for (let k = 0; k < NT; k++, i++) for (let c = 0; c < 3; c++) { a[3 * i + c] = l.B[k][c] - l.pts[k][c]; b[3 * i + c] = l.B[k + 1][c] - l.pts[k + 1][c]; } threads.geometry.setAttribute('iDA', new THREE.InstancedBufferAttribute(a, 3)); threads.geometry.setAttribute('iDB', new THREE.InstancedBufferAttribute(b, 3)); root.add(threads); }
+
+  // ---- the spool: the eight histones with their tails, come up out of the dark behind the DNA; then the other spools of the string and the DNA between
+  const uCome = v1(0), core = new THREE.Mesh(geo('core'), FX.solid(set, { geo: geo('core'), wrap: .3, thin: .12, uniforms: Object.assign({ uCome }, uStr, { uLess: v1(0) }), head: QM + 'varying vec3 vAt; flat varying vec4 vQt; uniform float uBumpy, uFar, uCome; uniform vec4 uRoot; uniform vec3 uMid;\n', fhead: GRAIN, move: 'vAt = p; vQt = uRoot; p.y -= 7.0 * (1.0 - uCome) * (1.0 - uCome); on = uCome > 0.12 ? 1.0 : 0.0;', last: 'vOn *= smoothstep(0.12, 0.40, uCome);', body: GBODY(.5) })); core.frustumCulled = false; root.add(core);
+  const SO = arr('spools'), NS = SO.length / 7 + 1, PQ = arr('pieceQ'), NP = PQ.length / 11, ORDER = (() => { const o = []; const n = (NS - 1) / 2; for (let i = 0; i < n; i++) o.push(i + n, i); return o; })();   // (the data: one side, then the other; here from the first spool outwards, side by side)
+  // (0: the first spool itself, once it is small enough to be drawn as the others are)
+  const spools = [0, 1].map(l => { const m = copies('nuc', l, NS, { move: HANG, body: GBODY(l ? .8 : .55) }); ORDER.forEach((i, k) => { m.a.iPos.array.set([SO[7 * i], SO[7 * i + 1], SO[7 * i + 2], 1], 4 * k + 4); m.a.iQuat.array.set(SO.subarray(7 * i + 3, 7 * i + 7), 4 * k + 4); m.a.iBend.array[4 * k + 7] = i < (NS - 1) / 2 ? 1 : -1; m.ord(k + 1, 1 + (k >> 1) + .9); }); m.ord(0, .5); m.a.iPos.array.set([0, 0, 0, 1], 0); return m; });
+  const PO = (() => { const o = [], runs = M.run, at = [0, runs[0].reduce((a, b) => a + b, 0)]; for (let n = 0; n < runs[0].length; n++) for (const s of [0, 1]) for (let i = 0; i < runs[s][n]; i++) o.push([at[s]++, s ? -1 : 1, n]); return o; })();
+  // (the first piece on each side is there twice, the other a little way into the spool's own end, so that no end stands open)
+  const between = [2, 3].map(l => { const m = dna(l, NP + 2), o = V(), q = new THREE.Quaternion(); [PO.find(p => p[1] > 0), PO.find(p => p[1] < 0), ...PO].forEach(([i, side, far], k) => { const p = PQ.subarray(11 * i, 11 * i + 11); o.set(p[0], p[1], p[2]); q.set(p[3], p[4], p[5], p[6]); const d = k < 2 ? -.55 * side : 0; if (d) go(o, q, p[7], p[8], d, 0); piece(m, k, o, q, p[7], p[8], p[9] + d / T10 * TAU, side); m.turn(k, p[10]); m.ord(k, 1 + far + .4); }); return m; }), upTo = n => { let k = 0; while (k < PO.length && PO[k][2] < n) k++; return k + 2; };
+
+  // ================================================================ its skin, spool by spool ==
+  // the loops of the same string that stand off chromosome 1 round it, in the picture's own frame (M.tilt): each spool a place and an axis, drawn
+  // as the flat round thing it is (its surface worked out in every pixel), two turns of DNA about its edge; and the DNA from one to the next
+  const BP = arr('bulkP'), BA = arr('bulkA'), BL = arr('bulkL'), NB = BL.length, bulk = new THREE.Group(), TI = TILT.clone().invert(), CORE = FX.lin('#7b7192'), CORE2 = FX.lin('#686f94'), ROPE = [FX.lin('#cc9355'), FX.lin('#c9b494')], SKINC = FX.lin('#c3ab99');
+  const vec = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`, uB = { uFar: uStr.uFar, uMid: uStr.uMid, uShrink: v1(0), uTone: v1(0), uDusk: v1(1), uSwap: v1(0) }; bulk.quaternion.copy(TI); root.add(bulk);
+  const BH = 'uniform float uFar, uShrink, uTone, uDusk, uSwap; uniform vec3 uMid; ', GONE = 'if (r < 0.0) r = -r * uSwap; float gone = smoothstep(0.0, 1.0, clamp(uShrink * 1.7 - 0.7 * fract(float(gl_InstanceID) * 0.7548), 0.0, 1.0)); r *= 1.0 - gone; on = r < 0.02 ? 0.0 : 1.0;', FARK = 'vOn *= (1.0 - smoothstep(uFar * 0.66, uFar, distance(P, uMid))) * uDusk; ';
+  const NST = NS, NSP = NP, discs = FX.beads(set, NB + NST, { rough: .62, wrap: .3, minPx: .4, split: false, uniforms: uB, head: BH + 'flat varying vec3 vAx, vBt; flat varying float vHue;', move: GONE + 'vec3 ax = iAux.yzw * 2.0 - 1.0; vHue = fract(float(gl_InstanceID) * 0.618034); ', last: FARK + 'vAx = normalize(mat3(W) * ax); vBt = mat3(W) * (iCol.rgb * 2.0 - 1.0) / length(W[0].xyz); vCol.a = 0.0; ',
+    body: `{ float ridge = 1.0, strandN = 0.0, lump = 0.0, lobe = 0.5, hh = 0.50, k = 1.0 / (hh * hh) - 1.0, s = dot(vAx, vN), az = dot(vAx, vF), A = 1.0 + k * az * az, B = k * az * s, C = q + k * s * s - 1.0, D = B * B - A * C, fw = fwidth(D); a = mix(clamp(D / max(fw, 1e-3) + 0.5, 0.0, 1.0), a, smoothstep(2.2, 1.2, vPxr)); if (a < 0.02) discard; D = max(D, 0.0);
+      vec3 p = vN + vF * ((-B + sqrt(max(D, 0.0))) / A); float u = dot(p, vAx); vec3 fl = p - u * vAx; float rho = length(fl); m.n = normalize(fl + vAx * (u * (k + 1.0)));
+      float rim = smoothstep(0.66, 0.76, rho), y = u / hh, g = abs(y) * 2.2 - 0.62, near = smoothstep(7.0, 22.0, vPxr);
+      if (near > 0.0) { vec3 e1 = normalize(cross(vAx, vec3(0.31, 0.92, 0.22))), e2 = cross(vAx, e1); float fi = atan(dot(fl, e2), dot(fl, e1)), w = fi * 8.0 + y * 2.6 + vHue * 6.0; m.n = normalize(m.n + (e2 * dot(fl, e1) - e1 * dot(fl, e2)) * (0.50 * near * rim * cos(w))); strandN = near * rim * sin(w); vec2 fp = vec2(dot(fl, e1), dot(fl, e2)), s1 = vec2(fp.x * 5.3 + 2.1 * fp.y + vHue * 20.0, fp.y * 4.7 - 1.9 * fp.x + vHue * 33.0), s2 = vec2(fp.x * 12.1 - 5.0 * fp.y + vHue * 50.0, fp.y * 11.3 + 6.0 * fp.x + vHue * 17.0); vec2 gr = 0.62 * cos(s1) + 0.38 * cos(s2 + s1.yx); lump = near * (1.0 - rim) * (0.5 * sin(s1.x) * sin(s1.y) + 0.35 * sin(s2.x) * sin(s2.y)); lobe = smoothstep(-0.5, 0.5, sin(fi * 2.0 + vHue * 9.0 + 0.8 * lump)); m.n = normalize(m.n - (e1 * gr.x + e2 * gr.y) * (0.62 * near * (1.0 - rim))); ridge = mix(1.0, 0.86 + 0.14 * cos(2.0 * w), near * rim); } m.n = normalize(m.n + vAx * (sign(y) * g * 1.1 * rim)); float groove = smoothstep(0.02, 0.20, abs(y));
+      vec3 far = mix(${vec(SKINC)}, ${vec(SKINC.map(v => v * .8))}, vHue); m.col = mix(mix(mix(${vec(CORE)}, ${vec(CORE2)}, lobe) * (1.0 + 0.55 * lump), mix(${vec(ROPE[0])}, ${vec(ROPE[1])}, 0.5 + 0.5 * mix(sin(9.0 * vHue), 0.15 + 0.75 * strandN, smoothstep(7.0, 16.0, vPxr))), rim), far, uTone) * (0.86 + 0.28 * fract(vHue * 7.3)) * mix(1.0, mix(0.35, 1.0, groove), rim) * ridge;
+      m.open = clamp(vSh + 0.45 * dot(vBt, m.n) * vSh, 0.12, 1.0); m.sun = smoothstep(0.04, 0.55, m.open); m.open *= mix(1.0, mix(0.4, 1.0, groove), rim); }` });
+  // a strip that turns to you, lit as the thread it stands for: from P to `To` (both in the mesh's own frame), r half as wide
+  const STRIP = (least, tone) => `{ vec3 To = (W * vec4(iTo.xyz, 1.0)).xyz, C = mix(P, To, position.y * 0.5 + 0.5), T = To - P, E2 = eye - C, sd = cross(T, E2); sd /= max(length(sd), 1e-6); float p1 = fxWide(fxClip(C)), w1 = max(r, ${least.toFixed(2)} * p1), g1 = 1.0 + 0.5 * p1 / w1; vPxr = w1 / p1; vQ = vec2(position.x * g1, 0.0); vN = sd * vQ.x; vF = normalize(cross(T, sd)); vF *= sign(dot(vF, E2)); vP = C + sd * (vQ.x * w1); P = C; vV = E2; ${tone} vCol.a = r / w1; }`, THIN = 'a *= vCol.a; m.emi = vec3(0.0);';
+  const NBL = NB - BL.reduce((a, b) => a + b, 0), threadsB = FX.beads(set, NBL + NSP, { rough: .6, wrap: .3, split: false, minPx: .1, uniforms: uB, head: BH + '\n#ifdef attribute\nattribute vec4 iTo;\n#endif\n', move: GONE + `col = mix(col, ${vec(SKINC)}, uTone); lit = 0.0;`, last: FARK + STRIP(.45, ''), body: THIN });
+  { const to = inst4(threadsB.geometry, 'iTo', NBL + NSP), a = discs.at, b = threadsB.at; for (let i = 0, k = 0; i < NB; i++) { const x = BP[i] / 16, y = BP[NB + i] / 16, z = BP[2 * NB + i] / 16, o = BA[3 * NB + i]; a.iPos.set([x, y, z, 5.5], 4 * i); a.iAux.set([o, BA[i], BA[NB + i], BA[2 * NB + i]], 4 * i); a.iCol.set([BA[4 * NB + i], BA[5 * NB + i], BA[6 * NB + i], 0], 4 * i);
+      if (!BL[i]) { const j = i + 1, c = ROPE[k & 1]; b.iPos.set([x, y, z, 1.15], 4 * k); to.set([BP[j] / 16, BP[NB + j] / 16, BP[2 * NB + j] / 16, 0], 4 * k); b.iCol.set([255 * Math.sqrt(c[0]), 255 * Math.sqrt(c[1]), 255 * Math.sqrt(c[2]), 0], 4 * k); b.iAux.set([Math.min(255, (o + BA[3 * NB + j]) / 2), 0, 0, 0], 4 * k); k++; } }
+    const put = (k, p, q) => { p.applyQuaternion(TILT); q.premultiply(TILT); }, ctr = V(0, -SP.r, 0), P0 = V(), Q0 = new THREE.Quaternion(), Pb = V();
+    for (let k = 0; k < NST; k++) { const i = k ? ORDER[k - 1] : -1; if (k) { P0.set(SO[7 * i], SO[7 * i + 1], SO[7 * i + 2]); Q0.set(SO[7 * i + 3], SO[7 * i + 4], SO[7 * i + 5], SO[7 * i + 6]); } else { P0.set(0, 0, 0); Q0.identity(); } P0.add(_a.copy(ctr).applyQuaternion(Q0)); put(k, P0, Q0); _a.set(0, 0, 1).applyQuaternion(Q0); const j = NB + k; a.iPos.set([P0.x, P0.y, P0.z, -5.6], 4 * j); a.iAux.set([235, 127.5 + 127 * _a.x, 127.5 + 127 * _a.y, 127.5 + 127 * _a.z], 4 * j); a.iCol.set([127, 127, 255, 0], 4 * j); }
+    for (let k = 0; k < NSP; k++) { const q = PQ.subarray(11 * k, 11 * k + 11); P0.set(q[0], q[1], q[2]); Q0.set(q[3], q[4], q[5], q[6]); Pb.copy(P0); go(Pb, Q0, q[7], q[8], T10, 0); P0.applyQuaternion(TILT); Pb.applyQuaternion(TILT); const j = NBL + k, c = ROPE[k & 1]; b.iPos.set([P0.x, P0.y, P0.z, -1.15], 4 * j); to.set([Pb.x, Pb.y, Pb.z, 0], 4 * j); b.iCol.set([255 * Math.sqrt(c[0]), 255 * Math.sqrt(c[1]), 255 * Math.sqrt(c[2]), 0], 4 * j); b.iAux.set([230, 0, 0, 0], 4 * j); }
+    discs.sent(); threadsB.sent(); bulk.add(discs, threadsB); }
+
+  // ========================================================== the twenty-three ==
+  // their bodies, the tufts that stand off them and the long loops (SETS.dna.crowd, made at the load; micrometres, UC set units one), in the skin of
+  // the data file's picture of the fibre. Each has a place and a turn of its own (uCP, uCQ), and stirs a little; behind them the slide they lie on
+  const CR = SETS.dna.crowd(), UC = CR.UC, NC = M.chr.length, zoom = new THREE.Group(), uC = { uTile: v1(MODELS.tex('dna', 'tile', { repeat: true })), uFins: v1(MODELS.tex('dna', 'fins')), uCP: v1(CR.p.map(p => new THREE.Vector4(p.x, p.y, p.z, 1))), uCQ: v1(CR.q.map(q => new THREE.Vector4(q.x, q.y, q.z, q.w))), uTuft: v1(0), uLamp: v1(1), uGene: v1(new THREE.Vector4()), uMidC: uStr.uMid, uFarC: uStr.uFar, uClose: v1(0) }; root.add(bulk); set.group.add(zoom);
+  const CHR = `uniform float uTuft, uLamp, uFarC; uniform vec4 uGene; uniform vec3 uMidC;
+#ifdef attribute
+uniform vec4 uCP[${NC}], uCQ[${NC}];
+#endif
+`, TONE = `vec3 toneOf(float g) { return g < 0.55 ? mix(${vec(FX.lin('#dccab4'))}, ${vec(FX.lin('#b99c8a'))}, g / 0.55) : mix(${vec(FX.lin('#b99c8a'))}, ${vec(FX.lin('#7d6167'))}, (g - 0.55) / 0.45); }\n`, DIM = 'vOn *= (1.0 - smoothstep(uFarC * 0.66, uFarC, distance(vP, uMidC))) * uLamp; ';
+  const CG = CR.geo, chrs = new THREE.Mesh(CG, FX.solid(set, { geo: CG, rough: .74, wrap: .34, thin: .05, uniforms: uC, head: '#ifdef attribute\nattribute vec4 aS, aT;\n#endif\nvarying vec4 vS; varying vec2 vT; varying vec3 vUp, vSd;\n' + CHR + TONE, fhead: 'uniform sampler2D uTile; uniform float uClose;', move: 'int k = int(aS.w * 255.0 + 0.5); vS = aS; vT = aT.xy; at = vec4(uCP[k].xyz, 1.0); q = uCQ[k]; vec3 up = vec3(0.0, 1.0, 0.0); up = normalize(up - n * n.y + vec3(1e-3, 0.0, 0.0)); vUp = fxTurn(q, up); vSd = fxTurn(q, cross(up, n)); p = at.xyz + fxTurn(q, p); n = fxTurn(q, n); ',
+    last: 'vUp = normalize(mat3(W) * vUp); vSd = normalize(mat3(W) * vSd); ' + DIM,
+    body: `{ vec3 t = texture2D(uTile, vT).rgb, w = texture2D(uTile, vT * 0.37 + 0.31).rgb; vec2 e = (t.rg * 2.0 - 1.0) * 0.95; m.n = normalize(m.n * sqrt(max(1.0 - 0.8 * dot(e, e), 0.08)) + vSd * e.x + vUp * e.y); float o = t.b * mix(0.62, 1.16, w.b * 1.6), d = vS.x; m.col = toneOf(d) * mix(0.62, 1.18, o); m.open = vS.y * mix(0.16, 1.15, o); m.sun = vS.z * smoothstep(0.04, 0.42, o) * smoothstep(0.0, 0.4, vS.y); m.col *= 1.0 - 0.80 * uClose; m.n = normalize(mix(m.n, normalize(vN), 0.6 * uClose));
+      if (uGene.w > 0.0) { float g = exp2(-dot(vP - uGene.xyz, vP - uGene.xyz) / 0.0006); m.emi += ${vec(FX.lin('#ff9d4a'))} * (g * uGene.w * (0.4 + 1.6 * o)); } }` })); chrs.frustumCulled = false; zoom.add(chrs);
+  // (the tufts: pictures of loops seen from the side, that stand on the skin and turn to you about their own upright; where one looks down on them they are not drawn)
+  const fins = FX.beads(set, CR.fin.n, { rough: .74, wrap: .34, minPx: 0, split: false, uniforms: uC, head: '#ifdef attribute\nattribute vec4 iUp;\n#endif\nvarying vec4 vS; varying vec3 vUp; varying vec2 vU; varying float vFl;\n' + CHR + TONE, fhead: 'uniform sampler2D uFins;', move: 'int k = int(iAux.z * 255.0 + 0.5); vec3 up = fxTurn(uCQ[k], iUp.xyz); P = uCP[k].xyz + fxTurn(uCQ[k], P); r *= uTuft; vS = vec4(iCol.r, iAux.x, iAux.y, 0.0); on = r > 1e-4 ? 1.0 : 0.0; ',
+    last: 'up = normalize(mat3(W) * up); float face = abs(dot(up, F)); vec3 sd = normalize(cross(up, E)); float yy = position.y * 0.5 + 0.5, sw = 0.10 * yy * yy * sin(uT * 0.8 + iUp.w * 40.0); vP = P + sd * ((position.x * 0.5 + sw) * r) + up * ((yy - 0.10) * r * (0.7 + 0.7 * iUp.w)); vP += F * (0.02 * r); P = vP; F *= 0.0; vUp = up; vN = sd; vF = normalize(cross(sd, up)); vF *= sign(dot(vF, E)); vFl = position.x > 0.0 ? 1.0 : 0.0; float tl = floor(iCol.a * 255.0 + 0.5); vU = (vec2(mod(tl, 8.0), floor(tl / 8.0)) + vec2(position.x * 0.5 + 0.5, 1.0 - yy) * 0.98 + 0.01) / vec2(8.0, 2.0); vQ = vec2(0.0); vPxr = 9.0; vSh = smoothstep(0.86, 0.55, face); if (vSh < 0.02) on = 0.0; vOn = uA; ' + DIM,
+    body: '{ vec3 t = texture2D(uFins, vU).rgb; a = smoothstep(0.10, 0.34, t.b) * vSh; if (a < 0.05) discard; vec2 e = (t.rg * 2.0 - 1.0); m.n = normalize(vN * e.x + vUp * e.y + normalize(vF) * sqrt(max(1.0 - dot(e, e), 0.06)) + vUp * 0.85); m.col = toneOf(vS.x) * mix(0.66, 1.16, t.b); m.open = vS.y * mix(0.3, 1.1, t.b); m.sun = vS.z * smoothstep(0.1, 0.5, t.b); m.emi = vec3(0.0); }' });
+  { const a = fins.at, up = inst4(fins.geometry, 'iUp', CR.fin.n); a.iPos.set(CR.fin.P); a.iCol.set(CR.fin.C); a.iAux.set(CR.fin.A); up.set(CR.fin.U); fins.sent(); zoom.add(fins); }
+  const LPS = CR.lps, loops = FX.beads(set, LPS.n, { rough: .74, wrap: .34, minPx: .1, split: false, uniforms: uC, head: 'varying vec4 vTl;\n#ifdef attribute\nattribute vec4 iTo;\n#endif\n' + CHR + TONE, move: 'int k = int(floor(iTo.w)); float hB = fract(iTo.w) * 1.1, hA = iAux.w; vec3 B0 = iTo.xyz; { float ph = iCol.g * 40.0; vec3 s1 = vec3(sin(uT * 0.7 + P.y * 2.3 + ph), 0.6 * sin(uT * 0.53 + P.x * 3.1 + ph), cos(uT * 0.61 + P.y * 1.9 + ph)), s2 = vec3(sin(uT * 0.7 + B0.y * 2.3 + ph), 0.6 * sin(uT * 0.53 + B0.x * 3.1 + ph), cos(uT * 0.61 + B0.y * 1.9 + ph)); P += s1 * (0.05 * hA * hA); B0 += s2 * (0.05 * hB * hB); } P = uCP[k].xyz + fxTurn(uCQ[k], P); B0 = uCP[k].xyz + fxTurn(uCQ[k], B0); r *= uTuft; on = r > 1e-5 ? 1.0 : 0.0; col = toneOf(iCol.r) * 1.05; shade = iAux.x; lit = 0.0; ', last: STRIP(.42, 'vTl = vec4(T / max(length(T), 1e-6), (position.y * 0.5 + 0.5) * length(T) / w1);').replace('iTo.xyz', 'B0') + DIM, body: THIN + 'if (vPxr > 1.5) { float w = vTl.w * 2.1, k = smoothstep(1.5, 4.0, vPxr); m.n = normalize(m.n + vTl.xyz * (0.7 * k * sin(w))); float c = 0.72 + 0.28 * cos(w); m.col *= mix(1.0, c, k); m.open *= mix(1.0, c, k); }' });
+  { const a = loops.at, to = inst4(loops.geometry, 'iTo', LPS.n); a.iPos.set(LPS.P); a.iCol.set(LPS.C); a.iAux.set(LPS.A); to.set(LPS.T); loops.sent(); zoom.add(loops); }
+  // the slide: a dark plate behind them, with their shade on it; its edge is lost in the room
+  const PL = CR.plate, plate = new THREE.Mesh(PL, FX.solid(set, { geo: PL, rough: .62, wrap: 0, uniforms: { uLamp: uC.uLamp, uPlate: v1(0) }, head: '#ifdef attribute\nattribute vec4 aS;\n#endif\nvarying vec3 vS; uniform float uLamp, uPlate;\n', move: 'vS = aS.xyz;', last: 'vOn *= aS.z * uLamp * uPlate;', body: 'm.open = vS.x; m.sun = vS.y;', col: '#5b5560' })); plate.frustumCulled = false; plate.renderOrder = -1; zoom.add(plate);
+  Object.assign(plate.material, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  Object.defineProperty(plate.material, 'transparent', { configurable: true, get: () => uAR01() > .5, set() {} }); const uAR01 = () => plate.material.uniforms.uAR.value;
+
+  // ================================================================ one movement out ==
+  // e: 0 at the atoms, 1 the twenty-three: the DNA winds on its spool, which hangs there by itself for a while; then all the way out. LQ, LAT: how the
+  // string lies on chromosome 1, and where. th: the helix's own turning
+  const LQ = CR.q[0].clone().multiply(TILT), LAT = CR.lat.clone(), IQ = CR.q[0].clone().invert(), S0 = NM * 1.9, ZH = .118, ZN = .040, DT0 = Math.atan2(Math.sin(DTH), Math.cos(DTH)), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), eul = new THREE.Euler(), _y = V(0, 1, 0), _r = new THREE.Quaternion(), HM = V(0, -SP.r, 0);
+  const trap = (x, a, b) => { x = clamp(x, 0, 1); const k = 1 / (1 - a / 2 - b / 2); return k * (x < a ? x * x / (2 * a) : x > 1 - b ? 1 - a / 2 - b / 2 - (1 - x) * (1 - x) / (2 * b) : x - a / 2); }, L1 = Math.log(S0 / ZH), L2 = .16, L3 = Math.log(ZH * Math.exp(-L2) / (UC / 1000));
+  function travel(e, h, t, back) {
+    const near = smooth(clamp(h, 0, 1)), Z = S0 * Math.exp(-L1 * trap(e / .17, .5, .5) - L2 * trap((e - .10) / .40, .3, .4) - L3 * trap((e - .40) / .60, .25, .42)) * lerp(1 / 1.9, 1, near), half = 1.75 / Z, hold = prog(e, .05, .16), late = smooth(prog(e, .45, .80));
+    wind(prog(e, .015, .165) === 0 ? 0 : clamp((e - .015) / .15, 0, 1));
+    qA.setFromAxisAngle(_y, .10 * near + .34 * smooth(prog(h, .45, 1))); qA.multiply(_r.setFromEuler(eul.set(0, 0, -.42 * near))); qA.multiply(_r.setFromAxisAngle(ax, .25 * (t - 78) + DT0 * (1 - smooth(prog(h, .15, .95)))));   // (at first turned as the web leaves the threads)
+    qB.setFromAxisAngle(_y, .16 * Math.sin(.55 * (t - 87.2)) * (1 - late)).multiply(LQ); if (qA.dot(qB) < 0) qB.set(-qB.x, -qB.y, -qB.z, -qB.w); qA.slerp(qB, smooth(prog(e, .0, .17)));
+    const go2 = smooth(prog(e, .60, .97)); root.quaternion.copy(qA); root.scale.setScalar(Z); root.position.copy(LAT).multiplyScalar(UC * go2); _p.copy(HM).applyQuaternion(qA).multiplyScalar(Z * hold); root.position.sub(_p); root.visible = Z > 5e-4;
+    uStr.uMid.value.copy(root.position).add(_p);
+    zoom.quaternion.copy(qA).multiply(_r.copy(LQ).invert()); zoom.scale.setScalar(Z * 1000); zoom.position.copy(LAT).applyQuaternion(zoom.quaternion).multiplyScalar(-Z * 1000).add(root.position); const lamp = uC.uLamp.value; zoom.visible = Z < .022 && lamp > .003;
+    uStr.uReach.value = lerp(3, 1.08, prog(e, .05, .14)) + 17 * Math.pow(prog(e, .36, .56), 1.4); uCome.value = smooth(prog(e, .02, .15));
+    // which copies are drawn: fine close by, coarse further out, none where they would be smaller than a pixel
+    const sink = prog(Z, .0032, .0013), str = Z > .0095; uB.uSwap.value = str ? 0 : 1; uB.uDusk.value = lerp(1, .42, prog(Z, .008, .024)) * (1 - prog(Z, .044, .072)); uC.uLamp.value *= 1 - smooth(prog(Z, .007, .022));   // (each comes up out of the dark)
+    uC.uClose.value = smooth(prog(Z, .0022, .0045)); uStr.uPale.value = smooth(prog(Z, .022, .0100));   // (the body dark behind its beads; the string in their colours before they take its place)
+    fine.first(Z > .16 && h > .0 ? 4 : 0); strand.first(Z > ZN ? 14 : 0, fine.visible ? 4 : 0); core.visible = Z > ZN && uCome.value > 0;
+    const seen = e > .30 && str ? (Z > ZN ? Math.min(NS, 1 + 2 * Math.ceil(half / 9)) : NS) : 0, n0 = Z > .013 ? Math.min(seen, Z > ZN ? 3 : 9) : 0; spools[0].first(n0, Z > ZN ? 1 : 0); spools[1].first(seen, Math.max(n0, Z > ZN ? 1 : 0));
+    const pn = e > .30 && str ? (Z > ZN ? upTo(Math.min(14, 1 + Math.ceil(half / 9))) : NP + 2) : 0; const p0 = Z > .022 ? Math.min(pn, Z > ZN ? 14 : 40) : 0; between[0].first(p0); between[1].first(pn, p0);
+    bulk.visible = e > .36 && Z < .072 && sink < 1; uB.uShrink.value = sink; uB.uTone.value = smooth(prog(Z, .009, .0030)); uBumpy.value = prog(Z, .010, .04); uC.uTuft.value = 1 - smooth(prog(Z, .0009, .0022));
+    const lone = Z > .0021; CG.setDrawRange(back ? CR.i2 : 0, lone ? CR.i1 : back ? Infinity : CR.i2); fins.geometry.instanceCount = lone ? CR.fin.n1 : CR.fin.n; loops.geometry.instanceCount = lone ? LPS.n1 : LPS.n; fins.visible = loops.visible = uC.uTuft.value > 0; plate.visible = Z < .0011; plate.material.uniforms.uPlate.value = 1 - prog(Z, .00022, .0010);
+    uAt.uShrink.value = smooth(prog(h, .93, 1)); uStr.uThin.value = .10 * (1 - smooth(prog(h, .86, .97))); return Z;
+  }
+  // they stir a little, each in its own time; the first one, whose gene is asked for, lies still
+  const WAG = CR.p.map((p, i) => [K.rng(300 + i)(), K.rng(340 + i)(), K.rng(380 + i)()]), _w = new THREE.Quaternion();
+  function stir(t) { if (!zoom.visible) return; for (let i = 1; i < NC; i++) { const g = WAG[i], a = .10 * Math.sin((.22 + .1 * g[0]) * t + 6.3 * g[1]), b = .018 * Math.sin((.31 + .1 * g[1]) * t + 6.3 * g[2]); _w.copy(CR.q[i]).multiply(_r.setFromAxisAngle(_y, a)); _w.multiply(_r.setFromEuler(eul.set(0, 0, b))); uC.uCQ.value[i].set(_w.x, _w.y, _w.z, _w.w); } }
+
+  // ================================================================ a gene, a chain, a fold ==
+  // the light the gene gives, a thread out of it, the chain of the first protein (SRP9) along that thread; it folds (a film worked out offline:
+  // src/models/dna.mjs) into a ribbon with a clear skin about it; then twenty-four more, each out of its own gene, all to one scale (SC set units
+  // a nanometre). When the hall opens, their skins close and are solid, as the next chapter's are (sets/atp.js)
+  const FOLD = M.folds, NF = FOLD.length, SC = .058, SH = .185, SLOT = k => (k === 0 ? 12 : k <= 12 ? k - 1 : k), RB = SETS.dna.ribbons(), SEAT = RB.seat, LEAN = RB.lean;
+  const PAL = ['#a3927c', '#a58273', '#8b988c', '#8492a3', '#b39770', '#978a9c', '#a89a8b'].map(FX.lin), STONE = FX.lin('#9a8f80'), SSC = ['#cfc3ae', '#c98f5c', '#7ea2ad'].map(FX.lin), genePt = LAT.clone().multiplyScalar(UC);
+  const FROM = FOLD.map((o, k) => (k ? CR.place(o.chr, o.u * M.chr[o.chr].len).applyQuaternion(CR.q[o.chr]).add(CR.p[o.chr]).multiplyScalar(UC) : genePt.clone()));
+  // a troop of them: baked shade, and cut from the grain of atoms. uP: place and size, uQ: turn, uC: colour and light, uG: how far it has swelled out
+  // of its chain, its own light
+  const ONE = `flat varying vec4 vQt; varying vec3 vAt, vNl; flat varying float vLamp;
+vec3 turnBy(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+#ifdef attribute
+attribute vec4 aC, aB, aW;
+#endif
+`, SKIN = `{ vec4 b = texture(uAtoms, vAt / 2.7); vec3 nl = normalize(vNl), d = b.xyz * 2.0 - 1.0; d -= dot(d, nl) * nl; m.n = normalize(turnBy(vQt, nl + d * 0.55)); float c = 1.0 - 0.26 * smoothstep(0.35, 0.95, b.a); m.open = max(m.open, 0.10) * c; m.col *= mix(c, 1.0, 0.45);
+    float nv = dot(m.n, V); if (nv < 0.08) m.n = normalize(m.n + V * (0.08 - nv)); m.rough = mix(m.rough, 0.92, smoothstep(0.55, 0.12, nv)); m.emi += m.col * vLamp * (0.35 + 0.65 * nv); }`;
+  const holds = n => ({ uP: v1(Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0))), uQ: v1(Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1))), uC: v1(Array.from({ length: n }, () => new THREE.Vector4(.5, .5, .5, 1))), uG: v1(Array.from({ length: n }, () => new THREE.Vector4(1, 0, 0, 0))) }), HOLD = n => `uniform vec4 uP[${n}], uQ[${n}], uC[${n}], uG[${n}];`;
+  function troop(g, n, own, go) {
+    const u = Object.assign({ uAtoms }, own), m = new THREE.Mesh(g, FX.solid(set, { geo: g, wrap: .22, thin: .10, rough: .5, uniforms: go ? Object.assign(u, { uGo: go, uA: { value: 1 }, uFogK: { value: new THREE.Vector4(99, 0, 0, 0) } }) : u, fhead: GRAIN + (go ? ' uniform float uGo;' : ''), body: (go ? 'if (uGo < 1.0 && fract(sin(dot(floor(vAt * 5.0), vec3(12.99, 78.23, 37.72))) * 4375.85) >= uGo) discard;\n' : '') + SKIN, head: ONE + HOLD(n),
+      move: 'int k = int(aW.x + 0.5); vec4 pl = uP[k]; vQt = uQ[k]; vAt = p; vNl = n; vLamp = uG[k].y; vCol = vec4(uC[k].rgb * aC.rgb * aC.rgb * 2.0, 0.5); vBake = vec4(aB.x, 1.0, 1.0 - aB.z, 0.0); vBake.x = mix(1.0, vBake.x, uG[k].x); p = pl.xyz + turnBy(vQt, p - n * (0.55 * (1.0 - uG[k].x))) * pl.w; n = turnBy(vQt, n); on = pl.w * uG[k].x > 1e-5 ? 1.0 : 0.0;', last: 'vOn *= uC[k].w;' })); m.frustumCulled = false; m.u = u; set.group.add(m); return m;
+  }
+  const h25 = holds(NF), SK = SETS.dna.skins(), [fineG, lowG, farG] = SK.of, solid = troop(fineG, NF, h25), [FINE, LOW, FAR] = SK.spans, only = (m, S, a, b) => { m.visible = m.visible && b > a; if (m.visible) m.geometry.setDrawRange(S[a], S[b] - S[a]); };
+  // the same skins, clear: a breath of light at their edge. uK: how much there is of it
+  const uK = v1(1), shell = new THREE.Mesh(lowG, FX.glass(set, { geo: lowG, cover: .05, edge: .34, shine: .14, rough: .45, uniforms: Object.assign({ uK }, h25), head: ONE + HOLD(NF) + ' uniform float uK;', move: 'int k = int(aW.x + 0.5); vec4 pl = uP[k]; vQt = uQ[k]; vCol = vec4(mix(uC[k].rgb, vec3(0.55, 0.62, 0.70), 0.55) * 1.5, 0.45); float g = uG[k].z; p = pl.xyz + turnBy(vQt, p - n * (0.75 * (1.0 - g))) * pl.w; n = turnBy(vQt, n); on = pl.w * g * uK > 1e-5 ? 1.0 : 0.0;', last: 'vOn *= uG[k].z * uK;' })); shell.frustumCulled = false; shell.renderOrder = 50; set.group.add(shell);
+  // ---- their ribbons (SETS.dna.ribbons): a middle line and what stands off it (uG.w: how far that has grown out of the chain)
+  const ribbons = new THREE.Mesh(RB.geo, FX.solid(set, { geo: RB.geo, side: THREE.DoubleSide, rough: .5, wrap: .28, uniforms: h25, head: '#ifdef attribute\nattribute vec4 aO, aS;\n#endif\n' + HOLD(NF), move: `int k = int(aS.x * 255.0 + 0.5); float g = uG[k].w; vec4 pl = uP[k]; p = pl.xyz + fxTurn(uQ[k], p + aO.xyz * (0.5 * g)) * pl.w; n = fxTurn(uQ[k], n); on = pl.w * g > 1e-5 ? 1.0 : 0.0; vec3 c = mix(mix(${vec(SSC[0])}, ${vec(SSC[1])}, aS.y), ${vec(SSC[2])}, aS.z); vCol = vec4(c * 1.22 * mix(vec3(1.0), uC[k].rgb * 2.6, 0.35), 0.5); vBake = vec4(0.18 + 0.82 * aS.w, smoothstep(0.1, 0.8, aS.w), 0.0, 0.0);`, last: 'vOn *= uC[k].w;' })); ribbons.frustumCulled = false; set.group.add(ribbons);
+  // ---- the chains of the twenty-four as they come: a strip a residue; out of the gene one after another, then from a loose ball to the fold in four
+  // steps of its film. uF: how far folded, how far out, how thin; uO: its gene
+  const FS = arr('filmS'), HN = FOLD[0].n, uRun = Object.assign({ uFilm2: v1(RB.film), uF: v1(Array.from({ length: NF }, () => new THREE.Vector4(0, 0, 0, 0))), uO: v1(FROM.map(p => new THREE.Vector4(p.x, p.y, p.z, 0))) }, h25);
+  const chains = FX.beads(set, RB.nc, { rough: .5, wrap: .28, minPx: .1, split: false, uniforms: uRun, head: `#ifdef attribute
+uniform highp sampler2D uFilm2; ${HOLD(NF)} uniform vec4 uF[${NF}], uO[${NF}];
+vec3 at5(int i, float e) { float x = clamp(e, 0.0, 1.0) * 4.0; int a = int(min(floor(x), 3.0)), n = i + a * ${RB.nr}, m = n + ${RB.nr}; return mix(texelFetch(uFilm2, ivec2(n % 1024, n / 1024), 0).xyz, texelFetch(uFilm2, ivec2(m % 1024, m / 1024), 0).xyz, x - float(a)); }
+vec3 chainAt(int i, float u, int k, vec4 F0) { vec4 pl = uP[k]; vec3 to = pl.xyz + fxTurn(uQ[k], at5(i, F0.x)) * pl.w; float w = clamp(F0.y * 1.9 - 0.9 * u, 0.0, 1.0); w = w * w * (3.0 - 2.0 * w); float o = sin(3.14159 * w), z = float(i); return mix(uO[k].xyz, to, w) + o * vec3(0.05 * sin(z * 0.23) + 0.018 * sin(z * 0.9), 0.05 * cos(z * 0.19) + 0.10, 0.22 + 0.018 * cos(z * 0.8)); }
+#endif
+`, move: 'int k = int(iAux.y * 255.0 + 0.5), i0 = int(iPos.x + 0.5); vec4 F0 = uF[k]; P = chainAt(i0, iPos.y, k, F0); vec3 B0 = chainAt(i0 + 1, iPos.z, k, F0); r = 0.135 * uP[k].w * (1.0 - F0.z) * smoothstep(0.0, 0.02, F0.y * 1.9 - 0.9 * iPos.y); shade = mix(1.0, iAux.x, smoothstep(0.5, 1.0, F0.x)); lit = 0.0; on = r > 1e-5 ? 1.0 : 0.0;', last: STRIP(.5, '').replace('iTo.xyz', 'B0'), body: THIN });
+  chains.at.iPos.set(RB.cP); chains.at.iCol.set(RB.cC); chains.at.iAux.set(RB.cA); chains.sent(); set.group.add(chains);
+  // ---- the first one: its film as a picture (a row a frame: places and how far each piece is a helix; the way its ribbon lies and how far it is a strand)
+  const NFR = M.heroFrames, film = (() => { const P = arr('heroP'), N = arr('heroN'), o = new Float32Array(4 * HN * 2 * NFR), at = (f0, i) => 3 * (f0 * HN + Math.max(0, Math.min(HN - 1, i))), d = (f0, i, j) => { const a = at(f0, i), b = at(f0, j); return Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]) / 800; }, W = new Float32Array(2 * HN * NFR), L = NFR - 1;
+    for (let f0 = 0; f0 < NFR; f0++) for (let i = 0; i < HN; i++) { const s = FS[i]; let w = 0; if (s) { let bad = 0; for (let e = -3; e <= 0; e++) if (FS[i + e] === s && FS[i + e + 3] === s) bad = Math.max(bad, Math.abs(d(f0, i + e, i + e + 3) - d(L, i + e, i + e + 3))); w = clamp(1.6 - bad / .10, 0, 1); if (s === 2) w = Math.min(w, clamp((f0 / L - .55) / .25, 0, 1)); } W[2 * (f0 * HN + i) + (s === 2 ? 1 : 0)] = w; }
+    const soft = (f0, i, c) => { let v = 0, w = 0; for (let a = -2; a <= 2; a++) for (let b = -1; b <= 1; b++) { const q = f0 + a, j = i + b; if (q < 0 || q > L || j < 0 || j >= HN) continue; const g = (3 - Math.abs(a)) * (2 - Math.abs(b)); v += g * W[2 * (q * HN + j) + c]; w += g; } return v / w; };
+    for (let f0 = 0; f0 < NFR; f0++) for (let i = 0; i < HN; i++) { const a = at(f0, i), k = 4 * (2 * f0 * HN + i), q = 4 * ((2 * f0 + 1) * HN + i); for (let c = 0; c < 3; c++) { o[k + c] = P[a + c] / 800; o[q + c] = N[a + c] / 127; } o[k + 3] = soft(f0, i, 0); o[q + 3] = soft(f0, i, 1); }
+    const t = new THREE.DataTexture(o, HN, 2 * NFR, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; t.name = 'dna film'; return t; })();
+  // the way it goes first: out of the gene and across before you
+  const BODY = V(.06, .02, .72), WAY = new THREE.CatmullRomCurve3([genePt.clone(), genePt.clone().add(V(.05, .06, .20)), V(-.62, .20, .50), V(-.30, .02, .62), V(-.02, .26, .66), V(.32, .22, .70), V(.44, -.10, .74), V(.16, -.26, .78), V(-.12, -.10, .82), V(.06, .10, .86)]), NW2 = 40, wayP = WAY.getSpacedPoints(NW2 - 1), wayL = WAY.getLength(), LAY = (.25 * SH / wayL).toFixed(6);
+  const uHero = { uFilm: v1(film), uWay: v1(wayP.map(p => new THREE.Vector4(p.x, p.y, p.z, 0))), uAt: v1(new THREE.Vector4(0, 0, 0, SH)), uTq: v1(new THREE.Quaternion()), uE: v1(new THREE.Vector4(0, 0, 0, 0)), uSwell: v1(0) };
+  // uE: frame, how far along its way its first end is (in lengths of the way), how far it has let go of the way, how thick it is
+  const HEROV = `uniform highp sampler2D uFilm; uniform vec4 uWay[${NW2}], uAt, uTq, uE;
+vec4 film(int i, int row) { float f = clamp(uE.x, 0.0, ${NFR - 1}.0); int a = int(min(floor(f), ${NFR - 2}.0)); i = clamp(i, 0, ${HN - 1}); return mix(texelFetch(uFilm, ivec2(i, 2 * a + row), 0), texelFetch(uFilm, ivec2(i, 2 * a + 2 + row), 0), f - float(a)); }
+vec3 way(float s) { float x = clamp(s, 0.0, 1.0) * ${NW2 - 1}.0; int i = int(min(floor(x), ${NW2 - 2}.0)); return mix(uWay[i].xyz, uWay[i + 1].xyz, x - float(i)); }
+vec3 coil(float u) { float g = 0.55 + 0.45 * sin(u * 0.21 + 1.0) * sin(u * 0.083 + 0.4); u += 0.6 * sin(uT * 0.9 + u * 0.11); return g * (0.30 * vec3(sin(u * 0.83 + 2.1 * sin(u * 0.29)), sin(u * 1.03 + 2.0 + 1.8 * sin(u * 0.21)), cos(u * 0.71 + 2.2 * sin(u * 0.37))) + 0.75 * vec3(0.4 * sin(u * 0.27), sin(u * 0.31 + 1.0), cos(u * 0.23))); }
+float loose(float u) { return smoothstep(0.0, 1.0, clamp(uE.z * 1.8 - 0.8 * u / ${HN}.0, 0.0, 1.0)); }
+vec3 heroAt(float u, vec3 q) { float s = uE.y - u * ${LAY}; vec3 a = way(s) + coil(u) * uAt.w * smoothstep(0.0, 0.10, s), b = uAt.xyz + fxTurn(uTq, q) * uAt.w; return mix(a, b, loose(u)); }
+float heroOn(float u) { return mix(smoothstep(0.0, 0.03, uE.y - u * ${LAY}), 1.0, loose(u)); }
+`, ribbon = (() => {
+    const S = 6, Q = 10, n = (HN - 1) * S + 1, g = new THREE.BufferGeometry(), P = new Float32Array(3 * n * Q), I = new Uint16Array(6 * (n - 1) * Q); for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < Q; j++, k += 3) { P[k] = i / S; P[k + 1] = Math.cos((j + .5) / Q * TAU); P[k + 2] = Math.sin((j + .5) / Q * TAU); }
+    const wide = new Float32Array(P.length).fill(1), endOf = i => { let e = i; while (FS[e + 1] === 2) e++; return e; }; for (let i = 0; i < n; i++) { const u = i / S, k = Math.floor(u); if (FS[k] !== 2 && FS[Math.min(HN - 1, k + 1)] !== 2) continue; const x = endOf(FS[k] === 2 ? k : k + 1) + .5 - u; for (let j = 0; j < Q; j++) wide[3 * (i * Q + j)] = x > 1.75 ? 1 : Math.max(.3, 1.85 * x / 1.75); }
+    for (let i = 0, k = 0; i < n - 1; i++) for (let j = 0; j < Q; j++) { const a = i * Q + j, b = i * Q + (j + 1) % Q; I[k++] = a; I[k++] = b; I[k++] = a + Q; I[k++] = b; I[k++] = b + Q; I[k++] = a + Q; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(wide, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(V(), 1e6);
+    const m = new THREE.Mesh(g, FX.solid(set, { geo: g, side: THREE.DoubleSide, rough: .46, wrap: .24, uniforms: uHero, head: '#ifdef attribute\n' + HEROV + '\n#endif\n', move: `{ float u = p.x, fi = min(floor(u), ${HN - 2}.0), t = u - fi; int i = int(fi); vec4 a = film(i - 1, 0), b = film(i, 0), c = film(i + 1, 0), d = film(i + 2, 0), na = film(i, 1), nb = film(i + 1, 1);
+  float t2 = t * t, t3 = t2 * t; vec4 w = vec4(1.0 - 3.0 * t + 3.0 * t2 - t3, 4.0 - 6.0 * t2 + 3.0 * t3, 1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3, t3) / 6.0, dw = vec4(-1.0 + 2.0 * t - t2, -4.0 * t + 3.0 * t2, 1.0 + 2.0 * t - 3.0 * t2, t2) * 0.5;
+  float hx = mix(b.a, c.a, t), st = mix(na.a, nb.a, t); vec3 q0 = a.xyz * w.x + b.xyz * w.y + c.xyz * w.z + d.xyz * w.w; vec3 A0 = heroAt(u, q0), T0 = heroAt(u + 0.06, q0 + 0.06 * (a.xyz * dw.x + b.xyz * dw.y + c.xyz * dw.z + d.xyz * dw.w)) - A0; vec3 T = normalize(T0 + vec3(1e-6, 0.0, 0.0)); vec3 N = mix(na.xyz, nb.xyz, t); N = fxTurn(uTq, N); N = normalize(N - T * dot(N, T) + vec3(0.0, 1e-4, 0.0)); vec3 B = cross(T, N);
+  float flat1 = max(hx, st), wide = mix(0.075, mix(0.19, 0.215 * n.x, st), flat1), thick = mix(0.075, 0.055, flat1); float sz = heroOn(u) * uE.w * uAt.w; float cx = p.y, sx = p.z; vec3 nn = N * (cx / thick) + B * (sx / wide); p = A0 + (N * (cx * thick) + B * (sx * wide)) * sz; n = normalize(nn); on = sz > 1e-5 ? 1.0 : 0.0; vCol.rgb = mix(mix(${vec(SSC[0])}, ${vec(SSC[1])}, hx), ${vec(SSC[2])}, st); float dp = length(q0) / ${FOLD[0].reach.toFixed(2)}; vBake.xy *= mix(1.0, mix(0.45, 1.0, smoothstep(0.1, 0.8, dp)), uE.z); }` })); m.frustumCulled = false; set.group.add(m); return m; })();
+  // its residues, a bead each, as large as they are (twenty kinds: drawn); they sink into the ribbon as it forms
+  const pearls = FX.beads(set, HN, { rough: .55, wrap: .28, minPx: .5, split: false, uniforms: uHero, head: '#ifdef attribute\n' + HEROV + '\n#endif\nuniform float uSwell;', move: 'vec4 h = film(gl_InstanceID, 0), q = film(gl_InstanceID, 1); float u = float(gl_InstanceID); P = heroAt(u, h.xyz); r *= uAt.w * heroOn(u) * (1.0 - smoothstep(0.15, 0.85, max(h.a, q.a))) * uE.w * (1.0 - smoothstep(0.35, 0.9, uSwell)); on = r > 1e-5 ? 1.0 : 0.0;' });
+  { const AA = ['#cdb48e', '#b3896c', '#8c9fa2', '#c6b7a0', '#a38b9c'].map(FX.lin), at = pearls.at; for (let i = 0; i < HN; i++) { const c = AA[Math.floor(R() * 5)], v = .85 + .3 * R(); at.iPos.set([0, 0, 0, .105 + .085 * R() * R() + .02 * R()], 4 * i); at.iCol.set([255 * Math.sqrt(c[0] * v), 255 * Math.sqrt(c[1] * v), 255 * Math.sqrt(c[2] * v), 0], 4 * i); at.iAux.set([255, 0, 0, 0], 4 * i); } pearls.sent(); set.group.add(pearls); }
+  const wayT = FX.threads(set, [{ pts: WAY.getSpacedPoints(90).map(p => [p.x, p.y, p.z]), w: .0032, col: '#ffbe6a', light: .8, seed: .4 }], { minPx: 1, light: 1 }), geneG = FX.glow(set, 2 + NF, { uniforms: { uWhen: v1(0) }, head: 'uniform float uWhen;', move: 'if (gl_InstanceID > 2) { float x = (uWhen - iCol.a) * 9.0; light = 0.9 * smoothstep(0.0, 0.35, x) * smoothstep(1.5, 0.8, x); }' }); set.group.add(wayT, geneG);
+  const WHEN = FOLD.map((q, k) => { const r = K.rng(70 + k); return k ? .15 * (k - 1) / 23 + .02 * r() : 0; });   // (in their order, so that only what has begun is drawn)
+  { const put = (i, p, r, c, l) => { const o = FX.lin(c); geneG.at.iPos.set([p.x, p.y + .003, p.z + .015, r], 4 * i); geneG.at.iCol.set([255 * Math.sqrt(o[0]), 255 * Math.sqrt(o[1]), 255 * Math.sqrt(o[2]), 255 * l], 4 * i); }; put(0, genePt, .026, '#ffc27a', 1); put(1, genePt, .085, '#ff9d4a', .32); put(2, genePt, .20, '#d8763a', .09); for (let k = 1; k < NF; k++) put(2 + k, FROM[k], .05, '#ffb066', .56 + WHEN[k]); geneG.sent(); }
+
+  // ================================================================ the hall ==
+  // twenty thousand: the front rank above, then a slope down to a rolling sea of them and a broken roof overhead, out to the haze. The near
+  // ones are the same meshes, coarser; the far ones pictures of them (SETS.dna.hall: made at the load from the meshes: the way their surface
+  // faces, how open it is, and their outline), turned to you and lit like all the rest
+  const HALL = SETS.dna.hall(), NN = SK.near.userData.n, uHall = { uOpen: v1(0), uDim: v1(1), uTiles: v1(HALL.tiles) }, WAVE = 'float come = clamp((uOpen - Wq.w * 0.72) / 0.28, 0.0, 1.0); come = come * come * (3.0 - 2.0 * come) * smoothstep(0.0, 0.12, uDim);', POOLS = 'float pool = mix(0.03, 1.0, smoothstep(0.12, 0.92, uDim)) * mix(0.84, 1.0, smoothstep(-0.6, -5.5, Wq.z)) * (0.66 + 0.74 * smoothstep(-0.25, 1.15, sin(Wq.x * 0.55 + 0.6 * sin(Wq.z * 0.31) + 0.05 * uT) + sin(Wq.z * 0.47 + 1.3 * sin(Wq.x * 0.23) - 0.04 * uT)));';
+  const nearG = SK.near;
+  const COLS = `vec3 tintOf(float k) { return ${PAL.map((c, i) => `${i < PAL.length - 1 ? `k < ${i}.5 ? ` : ''}${vec(c)}${i < PAL.length - 1 ? ' : ' : ''}`).join('')}; }\n`;
+  const nearM = new THREE.Mesh(nearG, FX.solid(set, { geo: nearG, wrap: .22, thin: .08, rough: .55, uniforms: Object.assign({ uAtoms }, uHall), head: '#ifdef attribute\nattribute vec4 aC, aB, aW;\n#endif\nuniform float uOpen, uDim;\nvarying vec3 vAt;\n' + COLS, fhead: GRAIN, body: '{ vec4 b = texture(uAtoms, vAt / 2.7); vec3 nl = normalize(m.n), d = b.xyz * 2.0 - 1.0; d -= dot(d, nl) * nl; m.n = normalize(nl + d * 0.7); float c = 1.0 - 0.34 * smoothstep(0.35, 0.95, b.a); m.open = max(m.open, 0.08) * c; m.col *= mix(c, 1.0, 0.45); }', move: `vAt = p * 17.2; float kt = floor(aW.w / 10.0); vec4 Wq = vec4(aW.xyz, aW.w - 10.0 * kt); ${WAVE} ${POOLS} float an = 0.22 * sin(uT * 0.21 + Wq.x * 7.0 + Wq.z * 3.0), ca = cos(an), sa = sin(an); p.xz = vec2(ca * p.x + sa * p.z, ca * p.z - sa * p.x); n.xz = vec2(ca * n.x + sa * n.z, ca * n.z - sa * n.x); vBake = vec4(aB.x * min(pool, 1.0), pool, (1.0 - aB.z) * pool, 0.0); vCol = vec4(tintOf(kt) * aC.rgb * aC.rgb * 2.0 * mix(vec3(0.74, 0.90, 1.0), vec3(1.0), smoothstep(0.4, 1.2, pool)), 0.5); p = p * come + Wq.xyz; p.y += 0.02 * sin(uT * 0.3 + Wq.x * 5.0); on = come > 0.001 ? 1.0 : 0.0;`, last: 'vOn *= come * smoothstep(0.0, 0.42, uDim);' })); nearM.frustumCulled = false; set.group.add(nearM);
+  const NH = HALL.n - NN, cards = FX.beads(set, NH, { rough: .55, wrap: .22, minPx: .9, uniforms: uHall, head: '#ifdef attribute\nuniform float uOpen, uDim;\n#endif\nvarying vec4 vTile;\n' + COLS, fhead: 'uniform highp sampler2DArray uTiles;', move: `vec4 Wq = vec4(P, iCol.a); ${WAVE} ${POOLS} col = tintOf(iCol.r * 255.0) * (0.82 + 0.36 * iCol.g) * mix(vec3(0.74, 0.90, 1.0), vec3(1.0), smoothstep(0.4, 1.2, pool)); shade = pool; lit = 0.0; r *= come; P.y += 0.02 * sin(uT * 0.3 + Wq.x * 5.0); float an = iAux.z * 6.2832 + 0.05 * sin(uT * 0.17 + iAux.w * 40.0); vTile = vec4(floor(iAux.y * 255.0 + 0.5), cos(an), sin(an), 0.0); on = come > 0.001 ? 1.0 : 0.0;`, last: 'vOn *= come * smoothstep(0.0, 0.42, uDim);',
+    body: 'vec2 uv = vec2(vTile.y * vQ.x + vTile.z * vQ.y, vTile.y * vQ.y - vTile.z * vQ.x); vec4 g = texture(uTiles, vec3(uv * 0.5 + 0.5, vTile.x)); a = smoothstep(0.30, 0.62, g.a); if (a < 0.03) discard; vec2 e = g.xy * 2.0 - 1.0; e = vec2(vTile.y * e.x - vTile.z * e.y, vTile.y * e.y + vTile.z * e.x); vec3 Xc = normalize(cross(vec3(0.0, 1.0, 0.0), vF)), Yc = cross(vF, Xc); m.n = normalize(Xc * e.x + Yc * e.y + vF * sqrt(max(1.0 - dot(e, e), 0.02))); m.open = g.b * min(vSh, 1.0); m.sun = smoothstep(0.05, 0.75, g.b) * vSh;' });
+  { const at = cards.at; at.iPos.set(SK.cP); at.iCol.set(SK.cC); at.iAux.set(SK.cA); cards.sent(); set.group.add(cards); }
+  // (how many of them the light has reached, at each 64th of the way)
+  const upto = Array.from({ length: 64 }, (_, k) => { let n = NH; while (n > 0 && HALL.late[n - 1 + NN] * .72 >= (k + 1) / 64) n--; return n; });
+  // light falling through the roof
+  const NS2 = 11, shafts = FX.links(set, NS2, { light: 1, maxPx: 900, depth: false, order: 64, uniforms: uHall, head: '#ifdef attribute\nuniform float uOpen, uDim;\n#endif\n', move: 'light *= smoothstep(0.35, 1.0, uOpen) * uDim * (0.8 + 0.2 * sin(uT * 0.4 + iAux.z * 40.0)); vec3 sway = vec3(0.10 * sin(uT * 0.13 + iAux.z * 9.0), 0.0, 0.0); B += sway;', body: 'c *= smoothstep(0.0, 0.35, vX.y) * smoothstep(1.0, 0.45, vX.y);' });
+  { const r = K.rng(61), at = shafts.at, c = FX.lin('#ffe2b8'); for (let i = 0; i < NS2; i++) { const z = -2.6 - 15 * (i / NS2) - 1.5 * r(), x = (r() - .5) * (4 + -z * .75), w = (.16 + .03 * -z) * (.6 + .9 * r()), h = 3.6 - z * .10; at.iA.set([x - .30 * h, h, z - .5, w * .7], 4 * i); at.iB.set([x + .28 * h, -1.9, z + .7, w * 1.25], 4 * i); at.iCol.set([255 * Math.sqrt(c[0]), 255 * Math.sqrt(c[1]), 255 * Math.sqrt(c[2]), 255 * (.030 + .035 * r())], 4 * i); at.iAux.set([0, 255, 255 * r(), 0], 4 * i); } shafts.sent(); set.group.add(shafts); }
+
+  // ================================================================ the thirteen ==
+  // the next chapter's own meshes, places, sizes and turns (data/atp.bin); where each hung in the hall is drawn
+  const AH = MODELS.meta('atp').hall, AC = (() => { const r = K.rng(13), role = { a: '#ad9080', b: '#7f4536', g: '#4a586f', d: '#6f7d8f', e: '#949ba6', c0: '#6b788b', c1: '#89939f', K: '#b89d74', O: '#a28360', N: '#a1804a', h1: '#6d6a72', h2: '#7f7668' }, o = [], of = { B: [0, 'a'], F: [1, 'b'], af1: [2, 'h1'], af2: [3, 'h2'], G: [4, 'g'], H: [5, 'd'], I: [6, 'e'], K: [7, 'K'], O: [8, 'O'], N: [9, 'N'], 1: [10, 'c1'], 2: [11, 'c0'], 3: [12, 'c1'] }; for (const id of MODELS.meta('atp').copies) { const v = .94 + .12 * r(), h = of[id]; if (h) { const c = FX.lin(role[h[1]]).map(x => x * v), w = (STONE[0] + STONE[1] + STONE[2]) / 3; o[h[0]] = STONE.map(q => q * (.8 + .4 * (c[1] + w) / (2 * w + .1))); } } return o; })();
+  const uGo = v1(1), h13 = holds(13), thirteen = troop(SK.thirteen, 13, h13, uGo), T13 = AH.map((h, k) => ({ q: Q(h.q), q0: Q(HALL.pick[k].q), from: V(...HALL.pick[k].p), to: V(...J.part(k)), c: V(...h.c), s: h.scale, now: V() }));
+  // a hair before the next chapter's own, which stand in the same places: those come up unseen behind them, and these then go patch by patch (uGo). The dusk that takes the hall leaves them alone
+  thirteen.material.polygonOffset = true; thirteen.material.polygonOffsetFactor = 0; thirteen.material.polygonOffsetUnits = -1500;
+
+  const anchors = { helix: V(0, .2, 0), bp: V(0, 0, 0), chrom1: genePt.clone(), gene: genePt.clone(), field: V(0, .4, -3), hall: V(0, .4, -6) }; FOLD.forEach((q, k) => { anchors['fold' + SLOT(k)] = SEAT[k]; });
+  const _s = new THREE.Quaternion(), _c = V(), HQ = new THREE.Quaternion().setFromAxisAngle(V(.2, 1, .1).normalize(), .5), MOODS = [['#15121c', '#0b090e', '#3d3048', .85, .04], ['#131619', '#0b0a0b', '#33424a', .95, .10], ['#0c1318', '#07080a', '#a3bcbc', .46, .15], ['#0c1417', '#130f0d', '#2a3f42', .66, .16]].map(([top, low, pool, size, up]) => FX.moodOf({ top, low, pool, size, up }).slice());
+  const mood = { top: '#15121c', low: '#0b090e', pool: '#3d3048', size: .85, up: .04 }, moodNow = FX.moodOf(mood);
+  function folds(S, t) {
+    const e = S.dna_fold, field = S.dna_field, pick = S.dna_pick, back = smooth(prog(pick, .0, .62)), dark = 1 - .72 * prog(pick, 0, .24) - .26 * prog(pick, .3, .74), gone = 1 - smooth(prog(pick, .46, .72)), shut = smooth(prog(field, 0, .20));
+    // the gene, the thread, the chain
+    const lit = prog(e, 0, .05) * (1 - prog(e, .28, .40)), free = clamp((e - .25) / .19, 0, 1), film0 = Math.pow(prog(e, .17, .50), .8), swell = smooth(prog(e, .47, .57)), home = smooth(prog(e, .62, .84)), many = e > .55 && gone > 0;
+    geneG.visible = lit > 0 || (many && e < 1); geneG.material.uniforms.uLine.value.x = 1; geneG.material.uniforms.uWhen.value = e; uC.uGene.value.set(genePt.x, genePt.y, genePt.z, lit); geneG.at.iCol[3] = 255 * lit; geneG.at.iCol[7] = 82 * lit; geneG.at.iCol[11] = 23 * lit; if (geneG.visible) geneG.geometry.attributes.iCol.needsUpdate = true;
+    wayT.visible = lit > 0; wayT.material.uniforms.uGrow.value = prog(e, .02, .17); wayT.material.uniforms.uLine.value.y = lit;
+    const hero = e > .03 && home < 1; ribbon.visible = hero; pearls.visible = hero && swell < 1; uHero.uE.value.set(film0 * (NFR - 1), .02 + 1.0 * smooth(prog(e, .03, .30)), free, 1); uHero.uSwell.value = swell;
+    const A = uHero.uAt.value.set(lerp(BODY.x, SEAT[0].x, home), lerp(BODY.y, SEAT[0].y, home), lerp(BODY.z, SEAT[0].z, home), Math.exp(lerp(Math.log(SH), Math.log(SC), home))); _r.setFromAxisAngle(_y, lerp(.55 * Math.sin(.35 * (t - 97)), .30 * Math.sin(.3 * t), home)); _s.copy(HQ).slerp(LEAN[0], home); uHero.uTq.value.copy(_r).multiply(_s);
+    // all twenty-five: place, turn, colour, and how much there is of ribbon, clear skin and solid skin
+    const all = e > .47 && gone > 0; solid.geometry = pick > 0 || shut < 1 ? farG : fineG; solid.visible = all && shut > 0; shell.visible = all && shut < 1; uK.value = 1; ribbons.visible = all && e > .7 && shut < 1; chains.visible = many && e < 1 && field === 0;
+    let s1 = 0, g0 = NF, g1 = 0, r0 = NF, r1 = 0;   // (which of them have begun, and which are not done)
+    if (all) for (let k = 0; k < NF; k++) { const w = WHEN[k], sk = smooth(prog(field, .12 * k / 24, .12 * k / 24 + .08)), p = SEAT[k], c = PAL[k % PAL.length], P = h25.uP.value[k], G = h25.uG.value[k]; let s = SC; if (!k) { _p.set(A.x, A.y, A.z); s = A.w; _r.copy(uHero.uTq.value); } else { _p.copy(p); _r.setFromAxisAngle(_y, .30 * Math.sin(.3 * t + 2.1 * k)).multiply(LEAN[k]); }
+      P.set(_p.x * (1 + .5 * back), _p.y * (1 - .3 * back) - .3 * back + (k ? .010 * Math.sin(.5 * t + k) : 0), _p.z - 2.8 * back, s * gone); h25.uQ.value[k].set(_r.x, _r.y, _r.z, _r.w); h25.uC.value[k].set(c[0] * dark, c[1] * dark, c[2] * dark, gone);
+      const rb = k ? smooth(prog(e, .77 + w, .83 + w)) : home < 1 ? 0 : 1; G.x = sk; G.z = (k ? smooth(prog(e, .80 + w * .9, .865 + w * .9)) : swell) * (1 - sk); G.w = sk < 1 ? rb : 0; if (sk > 0) s1 = k + 1; if (G.z > 0) { g1 = k + 1; if (g0 > k) g0 = k; } if (G.w > 0) { r1 = k + 1; if (r0 > k) r0 = k; } if (k) uRun.uF.value[k].set(smooth(prog(e, .63 + w, .80 + w)), prog(e, .575 + w, .74 + w), prog(rb, .5, 1), 0); }
+    if (all) { only(solid, solid.geometry === fineG ? FINE : FAR, 0, s1); only(shell, LOW, g0, g1); only(ribbons, RB.span, r0, r1); }
+    // the hall, front to back
+    const hall = field > 0 && pick < .84; nearM.visible = cards.visible = shafts.visible = hall; if (hall) { uHall.uOpen.value = Math.pow(field, .62); uHall.uDim.value = 1 - .52 * prog(pick, 0, .24) - .48 * prog(pick, .30, .84); cards.geometry.instanceCount = pick > 0 ? Math.round((NH - 13) * (1 - .45 * prog(pick, 0, .14))) : Math.min(NH, upto[Math.min(63, Math.floor(uHall.uOpen.value * 64))]); }
+    // the thirteen: they light up where they hang; then one after another they come, in a bow
+    thirteen.visible = pick > 0; uGo.value = S.dna_a === undefined ? 1 : S.dna_a; if (pick > 0) for (let k = 0; k < 13; k++) { const o = T13[k], w = .22 * ((k * 5) % 13) / 12, x = prog(pick, .20 + w, .77 + w), go = smooth(x), bow = Math.sin(Math.PI * go), s = o.s * (1 + .22 * bow) * (S.dna_a === undefined ? 1 : lerp(.985, 1, S.dna_a)), up = prog(pick, .3 * w, .12 + .4 * w), u = h13.uG.value[k]; _r.copy(o.q0).slerp(o.q, smooth(prog(pick, .20 + w, .75 + w))); _p.copy(o.c).applyQuaternion(_r).multiplyScalar(-s); o.now.copy(o.from).lerp(o.to, go); o.now.y += bow * (k % 2 ? .52 : .22); o.now.x += bow * (o.from.x > o.to.x ? .5 : -.5) * ((k * 3) % 5) / 5; _p.add(o.now); h13.uP.value[k].set(_p.x, _p.y, _p.z, s); h13.uQ.value[k].set(_r.x, _r.y, _r.z, _r.w); u.x = 1; u.y = .34 * up * (1 - smooth(prog(pick, .34 + w, .78 + w))); const d = lerp(.72, 1, up); h13.uC.value[k].set(AC[k][0] * d, AC[k][1] * d, AC[k][2] * d, 1); }
+    // the light: the chromosomes sink into the dark, the air clears for the hall, the next chapter's light at the end
+    const m1 = smooth(prog(e, .1, .8)), m2 = smooth(field), m3 = smooth(prog(pick, 0, .5)), m4 = smooth(prog(pick, .55, 1)); for (let i = 0; i < 11; i++) moodNow[i] = lerp(lerp(lerp(MOODS[0][i], MOODS[1][i], m1), MOODS[2][i], m2), MOODS[3][i], m3);
+    f.gain(lerp(lerp(1.35, 1.5, m1), 1.68, m3), lerp(1, .95, m3), lerp(.8, .62, m3), 1.05); f.fog(lerp(lerp(3.4, 4.3, m2), 3.25, m4), lerp(lerp(.3, .125, m2), .8, m4)); uC.uLamp.value = 1 - .70 * prog(e, .16, .36) + .12 * prog(e, .54, .62) - .42 * smooth(prog(e, .66, .86));
+  }
   return Object.assign(set, {
-    mood: { top: '#17131f', low: '#0b080d', pool: '#43314f', size: 1, up: 0.02 },
+    mood,
     params: { dna_helix: 1, dna_chrom: 0, dna_fold: 0, dna_field: 0, dna_pick: 0 },
     update(S, t) {
-      const c = S.dna_chrom, f = S.dna_fold, h = S.dna_helix, coil = prog(c, 0, 0.45); helix.visible = coil < 0.995;
-      helix.scale.set(lerp(1, 0.14, coil), lerp(1, 0.3, coil), lerp(1, 0.3, coil)); helix.position.set(ch[0][0] * coil, ch[0][1] * coil, 0); helix.rotation.z = Math.PI / 2 * coil; helix.rotation.x = 0.25 * (t - 78);   // (turning since the chapter's start, as the web's two threads do)
-     
-      if (helix.visible && stirH(h)) { hx.forEach((q, i) => atoms.put(i, q[0][0], q[0][1], q[0][2], q[1] * prog(h, 0.7 * Math.abs(q[3] - 0.5), 0.3 + 0.7 * Math.abs(q[3] - 0.5)), q[2], 0)); atoms.sent(); }
-      const cx = c > 0.002 && f < 0.6; chroms.visible = cx; threads0.visible = cx && c > 0.4; if (cx && stirC(c, f)) { ch.forEach((q, i) => chroms.put(i, q[0], q[1] - 2.2 * prog(f, 0.0, 0.5) * (1 + i * 0.03), q[2] - 1.2 * prog(f, 0, 0.5), q[3] * prog(c, 0.2 + 0.02 * i, 0.55 + 0.02 * i), '#c9b4e6', 0.2 * Math.sin(i))); chroms.sent(); threads0.material.uniforms.uGrow.value = 1 - prog(f, 0, 0.3); }
-      const all = S.dna_field, pk = S.dna_pick; lumps.visible = f > 0.002; hall.visible = all > 0.002; hall.material.uniforms.uAll.value = all; hall.material.uniforms.uDim.value = pk;
-      const leave = pk > 0.99 && S.dna_a !== undefined ? smooth(S.dna_a) : 1;   // (as the set goes, the thirteen shrink into the parts that stand in their places)
-      if (lumps.visible && stirF(f, pk, leave)) {
-        for (let k = 0; k < NF; k++) { const a = place(k), j = PICKS.indexOf(k), g = prog(f, 0.6 * (k / NF), 0.4 + 0.6 * (k / NF)), b = j >= 0 ? J.part(j) : a, e = smooth(pk), x = lerp(a[0], b[0], e), y = lerp(a[1], b[1], e), z = lerp(a[2], j >= 0 ? b[2] : -0.9, e), keep = j >= 0 ? leave : 1 - e;
-          for (let i = 0; i < PER; i++) { const q = lump[k * PER + i], s = i / PER, w = 1 - g; lumps.put(k * PER + i, x + lerp(q[0], (s - 0.5) * 0.4, w), y + lerp(q[1], 0.05 * Math.sin(s * 20), w), z + q[2] * g, 0.036 * prog(g, s * 0.5, 0.3 + s * 0.5) * keep, COL[k % 7], 0.25 * e * keep); } }
-        lumps.sent();
-      }
+      const h = S.dna_helix, c = S.dna_chrom; folds(S, t); travel(c, h, t, S.dna_fold > .42); stir(t);
+      uAt.uBuild.value = prog(h, .1, .92); uTh.uBent.value = prog(h, 0, .3); uTh.uGone.value = prog(h, .35, 1) * 1.05; uTh.uDeep.value = prog(h, .0, .12); fine.visible = fine.visible && h > .86; if (h <= .86) strand.visible = false; atoms.visible = h > .1 && h < 1 && c < .1; threads.visible = h < .998 && c < .1;
     },
     anchors, labels: [],
-    cam: { default: [4, 7, 2.9, 0, 0, 0], helix: [4, 7, 2.9, 0, 0, 0], chrom: [0, 5, 3.6, 0, -0.05, 0], fold: [0, 4, 3.9, 0, 0, 0], field: [9, 9, 5.2, 0, -0.1, -0.8], pick: [0, 4, 3.6, 0, 0, 0] },
-    controls: [{ key: 'view', label: T('ctl.show'), options: [['helix', T('dna.v.helix')], ['chrom', T('dna.v.chrom')], ['fold', T('dna.v.fold')], ['field', T('dna.v.field')]] }, { key: 'pick', label: T('dna.pick'), options: [['off', T('ctl.off')], ['on', T('ctl.on')]] }],
-    explore: c => { const k = ['helix', 'chrom', 'fold', 'field'].indexOf(c.view); return { dna_helix: 1, dna_chrom: k >= 1 ? 1 : 0, dna_fold: k >= 2 ? 1 : 0, dna_field: k >= 3 ? 1 : 0, dna_pick: c.pick === 'on' && k >= 2 ? 1 : 0 }; },
-    api: () => ({ hall: NH, picks: PICKS }),
+    cam: { default: [4, 7, 2.9, 0, 0, 0], helix: [4, 7, 2.9, 0, 0, 0], chrom: [0, 5, 4.4, -.04, -.06, 0], fold: [0, 4, 4.15, -.07, 0, 0], field: [9, 9, 5.2, 0, -.1, -.8], pick: [0, 4, 3.6, 0, 0, 0] },
+    controls: [{ key: 'view', label: T('ctl.show'), options: [['helix', T('dna.v.helix')], ['chrom', T('dna.v.chrom')], ['fold', T('dna.v.fold')], ['field', T('dna.v.field')], ['pick', T('dna.v.pick')]] }],
+    explore: c => { const k = ['helix', 'chrom', 'fold', 'field', 'pick'].indexOf(c.view); return { dna_helix: 1, dna_chrom: k >= 1 ? 1 : 0, dna_fold: k >= 2 ? 1 : 0, dna_field: k >= 3 ? 1 : 0, dna_pick: k === 4 ? 1 : 0 }; },
+    api: () => ({ hall: HALL.n + NF, picks: T13.map(o => [o.now.x, o.now.y, o.now.z]) }),
   });
 };
+// ---- made at the load, a slice a step (SETS.dna.prep)
+{
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), lcg = s => () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; }, jobs = [], made = {}, job = (name, make) => { jobs.push(name); let it = null; const go = ms => { if (made[name]) return true; it = it || make(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = it.next(); if (r.done) { made[name] = r.value; it = null; return true; } } return false; }; SETS.dna[name] = () => { while (!go(50)); return made[name]; }; return go; };
+  // a mesh of the data file: its corners are kept as steps back from the highest number so far, low and high bytes apart (models/dna.mjs)
+  SETS.dna.geo = (n, l = 0) => { const g = MODELS.geo('dna', n, l); if (g.index && g.index.count) return g; const T = MODELS.meta('dna').tri, [o, c] = T[n + '/' + Math.min(l, MODELS.levels('dna', n) - 1)], B = MODELS.arr('dna', 'tri'), H = B.length / 2, I = new Uint16Array(c); let hi = 0; for (let i = 0; i < c; i++) { const v = I[i] = (hi - B[o + i] - (B[H + o + i] << 8)) & 65535; if (v >= hi) hi = v + 1; } g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData.tris = c / 3; return g; };
+  // the grain of atoms every skin here is cut from: 512 balls in a box that goes on for ever, the way from the nearest middle (rgb), how deep (a)
+  const goGrain = job('atoms', function* () { const N = 48, A = 8, out = new Uint8Array(4 * N * N * N), C = new Float32Array(3 * A * A * A), r = lcg(77), w = v => ((v % A) + A) % A; for (let k = 0, i = 0; k < A; k++) for (let j = 0; j < A; j++) for (let e = 0; e < A; e++, i += 3) { C[i] = e + .5 + .84 * (r() - .5); C[i + 1] = j + .5 + .84 * (r() - .5); C[i + 2] = k + .5 + .84 * (r() - .5); }
+    for (let z = 0, o = 0; z < N; z++, yield 0) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4) { const p = [(x + .5) / 6, (y + .5) / 6, (z + .5) / 6], c = p.map(Math.floor); let W = 0, dx = 0, dy = 0, dz = 0, best = 9; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let e = -1; e < 2; e++) { const a = c[0] + e, b = c[1] + j, h = c[2] + k, q = 3 * (w(a) + A * (w(b) + A * w(h))), ux = p[0] - C[q] + w(a) - a, uy = p[1] - C[q + 1] + w(b) - b, uz = p[2] - C[q + 2] + w(h) - h, d = ux * ux + uy * uy + uz * uz; if (d > 2.6) continue; const g = Math.exp(-9 * d); W += g; dx += g * ux; dy += g * uy; dz += g * uz; if (d < best) best = d; } const g = v => Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * v / W / .8))); out[o] = g(dx); out[o + 1] = g(dy); out[o + 2] = g(dz); out[o + 3] = Math.round(255 * Math.min(1, Math.sqrt(best) / .85)); }
+    const t = new THREE.Data3DTexture(out, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = 'dna atoms'; return t; });
 
-// STAND-IN. ATP synthase from its thirteen proteins: they come in at join.part, take their colours, assemble in a membrane
-// (three alpha, three beta, eight c subunits), the rotor turns, threads join the parts, and the machine shrinks to one
-// knot of light at its place in the map (join.atp).
+  // ---- the twenty-three (micrometres; UC set units one): two sisters each, thick soft rods that touch at the waist, bent and spread each in its own way; as
+  // long as they are and the waist where it is (the data), the rest drawn. Then the tufts and the long loops on them, and the plate behind with their shade
+  const goCrowd = job('crowd', function* () {
+    const M = MODELS.meta('dna'), CH = M.chr, NC = CH.length, UC = .126, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, TAU = 2 * Math.PI, A0 = .335;
+    // where each stands: 1 to 11 above, 12 to 22 and X below, from left to right as one reads, about a line that waves a little
+    const rp = lcg(515), NUDGE = { 1: -.05, 3: .12, 4: .08, 13: .16, 14: .10, 21: -.06, 22: .10 }, seam = x => -1.05 - .032 * x + .25 * Math.sin(x * .33 + .6), PLACE = CH.map((c, i) => { const top = i < 11, k = top ? i : i - 11, x = (top ? (k - 5) * 1.86 + .1 : (k - 5.5) * 1.80) + (NUDGE[i] || 0), gap = .30 + .16 * rp(), lean = (rp() - .5) * .11 + (top ? -.012 : .012) * x, y = seam(x) + (top ? gap + .5 * c.len : -gap - .5 * c.len); return { x, y, z: .010 * x * x + .5 * (rp() - .5) * (i ? 1 : 0) + (top ? 0 : .25), lean: i ? lean : .03, turn: i ? (rp() - .5) * .7 : .10, back: (rp() - .5) * .10 }; });
+    const chrQ = PLACE.map(o => new THREE.Quaternion().setFromEuler(new THREE.Euler(o.back, o.turn, o.lean, 'ZXY'))), chrP = PLACE.map(o => V(o.x, o.y, o.z)), KEYD = FX.KEY;
+    // lumps: soft noise in space, two sizes
+    const T = new Float32Array(4096), rn = lcg(99); for (let i = 0; i < 4096; i++) T[i] = rn(); const h3 = (x, y, z) => T[(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & 4095], n3 = (x, y, z) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), f = u => u * u * (3 - 2 * u), u = f(x - a), v = f(y - b), w = f(z - c), L = (p, q, t) => p + (q - p) * t; return L(L(L(h3(a, b, c), h3(a + 1, b, c), u), L(h3(a, b + 1, c), h3(a + 1, b + 1, c), u), v), L(L(h3(a, b, c + 1), h3(a + 1, b, c + 1), u), L(h3(a, b + 1, c + 1), h3(a + 1, b + 1, c + 1), u), v), w) - .5; };
+    // the shape of the i-th's sister s (-1, 1) at d micrometres from the top: middle and thickness
+    const SHAPE = CH.map((c, i) => { const r = lcg(1200 + 77 * i); r(); return { L: c.len, cd: c.cen * c.len, A: A0 * (.86 + .14 * Math.min(1, c.len / 4)), b1: (i ? 1 : .35) * (r() - .5) * .55, b2: (i ? 1 : .2) * (r() - .5) * 1.1, z1: (r() - .5) * .3, k: (i ? 1 : .3) * (r() - .5) * .52, up: [.02 + .26 * r() * r(), .02 + .26 * r() * r()], dn: i ? [.02 + .34 * r() * r(), .02 + .34 * r() * r()] : [.06, .03], tw: (i ? 1 : .15) * (r() - .5) * 1.3, w: i ? .5 * (r() - .5) : 0, st: c.stalk, off: i ? [(r() - .5) * .16, (r() - .5) * .16] : [0, 0], seed: 40 * r() }; });
+    const NECK = S => Math.max(.44, S.st[1] * S.L), at = (i, s, d, o) => { const S = SHAPE[i], e = d - S.cd, half = Math.max(S.cd, S.L - S.cd), u = e / half, arm = Math.abs(e) / Math.max(.6, e < 0 ? S.cd : S.L - S.cd), sp = (e < 0 ? S.up : S.dn)[s < 0 ? 0 : 1], far = sm(.12, 1, arm), pin = Math.exp(-((e / .30) ** 2)), sep = S.A * .97 * (1 - .60 * Math.exp(-((e / .40) ** 2))) + sp * far * Math.min(1, arm * half / 1.5), a = S.w + S.tw * u, bx = S.b1 * (u * u) + S.k * Math.abs(e) * .5 + S.b2 * .12 * Math.sin(2.6 * u + S.seed);
+      o.x = bx + s * sep * Math.cos(a); o.z = S.z1 * u * u * .6 + s * sep * Math.sin(a); o.y = S.L * .5 - d; let r = S.A * (1 - .42 * pin);
+      if (S.st) { const n = NECK(S); if (d < n) { r = .072; const k = s * (.115 + .10 * sm(n, .1, d)); o.x = bx + k * Math.cos(a); o.z = k * Math.sin(a); } } o.r = r; return o; };
+    // the rods the shade is reckoned from: each sister in two or more straight pieces
+    const o1 = {}, o2 = {}, RODS = []; for (let i = 0; i < NC; i++) for (const s of [-1, 1]) { const S = SHAPE[i], n = Math.max(1, Math.round(S.L / 1.6)); for (let k = 0; k < n; k++) { at(i, s, .25 + (S.L - .5) * k / n, o1); at(i, s, .25 + (S.L - .5) * (k + 1) / n, o2); const a = V(o1.x, o1.y, o1.z).applyQuaternion(chrQ[i]).add(chrP[i]), b = V(o2.x, o2.y, o2.z).applyQuaternion(chrQ[i]).add(chrP[i]); RODS.push([a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, 2 * i + (s > 0 ? 1 : 0)]); } }
+    const nearRods = CH.map((c, i) => RODS.filter(r => { const j = r[6] >> 1, q = PLACE[i], w = PLACE[j]; return Math.abs(q.x - w.x) < 4.2 && Math.abs(q.y - w.y) < 7; })), sunAt = (x, y, z, me, list) => { let o = 1; for (const r of list) { if (r[6] === me) continue; const wx = x - r[0], wy = y - r[1], wz = z - r[2], b = KEYD[0] * r[3] + KEYD[1] * r[4] + KEYD[2] * r[5], c = r[3] * r[3] + r[4] * r[4] + r[5] * r[5], d = KEYD[0] * wx + KEYD[1] * wy + KEYD[2] * wz, e = r[3] * wx + r[4] * wy + r[5] * wz, sc = clamp((e - b * d) / Math.max(1e-4, c - b * b), 0, 1), tc = b * sc - d; if (tc < 0) continue; const D = Math.hypot(wx + KEYD[0] * tc - r[3] * sc, wy + KEYD[1] * tc - r[4] * sc, wz + KEYD[2] * tc - r[5] * sc), soft = .20 + .20 * Math.max(0, tc - .6), k = clamp((D - .26 + soft) / (.14 + 2 * soft), 0, 1); o *= 1 - (1 - k * k * (3 - 2 * k)) * .50 / (1 + .5 * Math.max(0, tc - .8)); } return o; };
+    const stainAt = (i, d) => { const c = CH[i], b = c.bands; let v = 0, w = 0; for (const [e, g] of [[-.05, 1], [0, 2], [.05, 1]]) { const x = clamp((d + e) / c.len, 0, .9999); let k = 0; while (k < b.length - 1 && x >= b[k][0]) k++; v += g * b[k][1]; w += g; } return v / w; }; yield 0;
+    // the bodies: rings of points, closer together over the round ends
+    const SEG = 18, P = [], N = [], U = [], S4 = [], I = [], I2 = [], q1 = V(), n1 = V(); let i1 = 0; const FP = [], FC = [], FA = [], FU = [], LP = [], LC = [], LA = [], LT = []; let fin1 = 0, lps1 = 0; const lat = V(), SITES = [];
+    for (let i = 0; i < NC; i++) { const S = SHAPE[i], sites = []; for (const s of [-1, 1]) { const d0 = S.off[s < 0 ? 0 : 1], D = [], cap = (a, b, r, n) => { for (let k = 0; k <= n; k++) D.push([a + (b - a) * (1 - Math.cos(k / n * Math.PI / 2)), Math.sin(k / n * Math.PI / 2)]); }; let top = d0; const bot = S.L + (s < 0 ? S.off[1] : S.off[0]), C = S.A * .86;
+        if (S.st) { const n = NECK(S), rk = .185, m = 6; for (let k = 0; k <= m; k++) { const a = Math.PI * Math.min(.90, k / m); D.push([d0 + rk * (1 - Math.cos(a)), -rk * Math.sin(a) - 1e-3]); } for (let k = 1; k <= 2; k++) D.push([lerp(d0 + 2 * rk, n, k / 3), -.066]); top = n; }
+        cap(top, top + C, 0, 4); const from = top + C, to = bot - C, m = Math.max(1, Math.round((to - from) / .112)); for (let k = 1; k < m; k++) D.push([from + (to - from) * k / m, 1]); for (let k = 4; k >= 0; k--) D.push([bot - C * (1 - Math.cos(k / 4 * Math.PI / 2)), Math.sin(k / 4 * Math.PI / 2)]);
+        const v0 = P.length / 3, R = D.length, G = new Float32Array(3 * R * (SEG + 1)), hv = new Float32Array(R * (SEG + 1)), ru = Math.floor(4 * rn()) / 4 + .13 * i, rv = rn() * 7;
+        for (let j = 0; j < R; j++) { const [d, c] = D[j]; at(i, s, d, o1); const r0 = c < 0 ? -c : Math.max(.012, o1.r * c); for (let k = 0; k <= SEG; k++) { const a = (k % SEG) / SEG * TAU + .17 * j, x = Math.cos(a), z = Math.sin(a), px = o1.x + r0 * x, pz = o1.z + r0 * z, py = o1.y, big = n3(px * 3.4 + S.seed + 9 * s, py * 3.4, pz * 3.4 + 5 * s), sml = n3(px * 7.2 + 31 + S.seed, py * 7.2 + 9 * s, pz * 7.2), hold = i || s < 0 ? 1 : .15 + .85 * sm(.3, 1.0, Math.abs(d - M.folds[0].u * S.L)), g = c < 0 ? .3 : hold, dr = (big * .17 + sml * .11) * g * Math.min(1, r0 / .2); hv[j * (SEG + 1) + k] = big * .6 + sml; G.set([px + dr * x, py + (c < .99 && c >= 0 ? .4 * dr * (d < S.L / 2 ? 1 : -1) : 0), pz + dr * z], 3 * (j * (SEG + 1) + k)); } }
+        for (let j = 0; j < R; j++) for (let k = 0; k <= SEG; k++) { const e = j * (SEG + 1) + k, a = 3 * (Math.max(0, j - 1) * (SEG + 1) + k), b = 3 * (Math.min(R - 1, j + 1) * (SEG + 1) + k), kk = k % SEG, l = 3 * (j * (SEG + 1) + (kk + SEG - 1) % SEG), m2 = 3 * (j * (SEG + 1) + (kk + 1) % SEG), ux = G[b] - G[a], uy = G[b + 1] - G[a + 1], uz = G[b + 2] - G[a + 2], vx = G[m2] - G[l], vy = G[m2 + 1] - G[l + 1], vz = G[m2 + 2] - G[l + 2]; n1.set(vy * uz - vz * uy, vz * ux - vx * uz, vx * uy - vy * ux); at(i, s, D[j][0], o1); const cx = G[3 * e] - o1.x, cz = G[3 * e + 2] - o1.z; if (n1.x * cx + n1.z * cz < 0) n1.negate(); if (j === 0) n1.set(0, 1, 0).addScaledVector(q1.set(cx, 0, cz), 2); if (j === R - 1) n1.set(0, -1, 0).addScaledVector(q1.set(cx, 0, cz), 2); n1.normalize();
+          at(i, -s, D[j][0], o2); const tx = o2.x - o1.x, tz = o2.z - o1.z, tl = Math.hypot(tx, tz) || 1, facing = (n1.x * tx + n1.z * tz) / tl, close = 1 - sm(.0, .30, tl - o1.r - o2.r), open = clamp((1 - .94 * sm(-.05, .92, facing) * close) * (.80 + .55 * hv[e]) * (.72 + .28 * sm(-1, .4, n1.z)), .03, 1);
+          q1.set(G[3 * e], G[3 * e + 1], G[3 * e + 2]).applyQuaternion(chrQ[i]).add(chrP[i]); const sun = sunAt(q1.x, q1.y, q1.z, 2 * i + (s > 0 ? 1 : 0), nearRods[i]), st = stainAt(i, D[j][0]); P.push(G[3 * e], G[3 * e + 1], G[3 * e + 2]); N.push(127 * n1.x, 127 * n1.y, 127 * n1.z, 0); U.push(ru + 2 * k / SEG , rv + D[j][0]); S4.push(255 * st, 255 * open, 255 * sun, i); if (D[j][1] >= .5 || D[j][1] < -.1) if (k < SEG && (D[j][1] > .99 || (j + k) % 3 === 0)) sites.push([G[3 * e], G[3 * e + 1], G[3 * e + 2], n1.x, n1.y, n1.z, st, open, sun, D[j][1] < 0 ? 0 : 1, D[j][0]]); }
+        for (let j = 0; j < R - 1; j++) for (let k = 0; k < SEG; k++) { const a = v0 + j * (SEG + 1) + k, b = a + 1, c = a + SEG + 1, d = c + 1; if (j) I.push(a, b, c); I.push(b, d, c); }
+        // (every other point: for when they stand dimmed at the back)
+        for (let j = 0; j < R - 1; j = Math.min(R - 1, j + 2)) for (let k = 0; k < SEG; k += 2) { const j2 = Math.min(R - 1, j + 2), a = v0 + j * (SEG + 1) + k, b = a + 2, c = v0 + j2 * (SEG + 1) + k, d = c + 2; if (j) I2.push(a, b, c); I2.push(b, d, c); } }
+      if (!i) { i1 = I.length; at(0, 1, M.folds[0].u * S.L, o1); lat.set(o1.x, o1.y, o1.z + A0 + .072).applyQuaternion(chrQ[0]).add(chrP[0]); }
+      // tufts: where the skin has room, more of them on pale stretches and at the ends
+      const r = lcg(7000 + i), body = sites.filter(e => e[9] && e[7] > .3), per = Math.round(56 * S.L); for (let k = 0; k < per && body.length; k++) { const e = body[Math.floor(r() * body.length)], big = r(), sz = (.15 + .17 * big * big) * (1.12 - .30 * e[6]), j = .10; FP.push(e[0] + j * (r() - .5) - .02 * e[3], e[1] + j * (r() - .5), e[2] + j * (r() - .5) - .02 * e[5], sz * 1.5); FU.push(e[3] + .5 * (r() - .5), e[4] + .5 * (r() - .5), e[5] + .5 * (r() - .5), r()); FC.push(255 * clamp(e[6] + .15 * (r() - .5), 0, 1), 255 * r(), 255 * r(), Math.floor(16 * r())); FA.push(255 * Math.min(1, e[7] * 1.05), 255 * e[8], i, 255 * r()); }
+      // long loops: out, over and most of them back
+      const nl = Math.round(8 * S.L), Q = V(), D2 = V(), W = V(), O = V(), to = V(); for (let k = 0; k < nl && body.length; k++) { const e = body[Math.floor(r() * body.length)]; O.set(e[3], e[4], e[5]); Q.set(e[0], e[1], e[2]).addScaledVector(O, -.02); D2.copy(O).add(W.set(r() - .5, r() - .5, r() - .5).multiplyScalar(1.1)).normalize(); W.set(r() - .5, r() - .5, r() - .5); const m = 9 + Math.floor(12 * r() * r()), st = .030 + .020 * r(), fat = .0072 + .003 * r(), back = r() < .75, ph = 255 * r(); let h = 0; for (let l = 0; l < m; l++) { W.multiplyScalar(.78).add(to.set(r() - .5, r() - .5, r() - .5).multiplyScalar(.95)); D2.addScaledVector(W, .62).addScaledVector(O, back && l > m * .42 ? -.62 : .10).normalize(); to.copy(Q).addScaledVector(D2, st); const h2 = Math.min(1, Math.max(0, h + D2.dot(O) * st / .25)); LP.push(Q.x, Q.y, Q.z, fat); LT.push(to.x, to.y, to.z, i + Math.min(.999, h2) * .9); LC.push(255 * clamp(e[6] + .1 * (r() - .5), 0, 1), ph, 0, 0); LA.push(255 * Math.min(1, .5 + .5 * e[7] + .3 * h), 255 * e[8], 0, 255 * h); Q.copy(to); h = h2; } }
+      if (!i) { fin1 = FP.length / 4; lps1 = LP.length / 4; } yield 0; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(N), 4, true)); geo.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(U), 2)); geo.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(S4), 4, true)); const i2 = I.length; for (const v of I2) I.push(v); geo.setIndex(new THREE.BufferAttribute(new (P.length / 3 > 65535 ? Uint32Array : Uint16Array)(I), 1)); yield 0;
+    // the plate: how much light the rods over it leave, all round and from the key
+    const NX = 86, NY = 54, X0 = -13.5, X1 = 13.5, Y0 = -10.1, Y1 = 9.7, ZP = -.66, pp = [], ps = [], pn = [], pi = []; for (let b = 0; b <= NY; b++) { for (let a = 0; a <= NX; a++) { const x = lerp(X0, X1, a / NX), y = lerp(Y0, Y1, b / NY); let op = 1; const list = RODS; for (const r of list) { const c = r[3] * r[3] + r[4] * r[4], s = clamp(((x - r[0]) * r[3] + (y - r[1]) * r[4]) / c, 0, 1), dx = x - r[0] - s * r[3], dy = y - r[1] - s * r[4], dz = Math.max(.1, r[2] + s * r[5] - ZP), q = (dx * dx + dy * dy) / (dz * dz + .25); if (q < 4) op *= 1 - .42 * Math.exp(-1.3 * q); }
+        const sx = sunAt(x, y, ZP, -1, list), ex = (x + .6) / 12.8, ey = (y - .2) / 9.4, e = Math.max(0, 1 - Math.hypot(ex, ey));   // (a pool of light, long in falling off: held level to the plate's edges it read as a card)
+        pp.push(x, y, ZP); pn.push(0, 0, 127, 0); ps.push(255 * op, 255 * sx, 255 * Math.pow(sm(0, 1.05, e), .8), 0); } if (b % 8 === 7) yield 0; }
+    for (let b = 0; b < NY; b++) for (let a = 0; a < NX; a++) { const k = b * (NX + 1) + a; pi.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); }
+    const plate = new THREE.BufferGeometry(); plate.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pp), 3)); plate.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(pn), 4, true)); plate.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(ps), 4, true)); plate.setIndex(pi);
+    return { UC, p: chrP, q: chrQ, lat, geo, i1, i2, plate, at, fin: { n: FP.length / 4, n1: fin1, P: new Float32Array(FP), U: new Float32Array(FU), C: new Uint8Array(FC), A: new Uint8Array(FA) }, lps: { n: LP.length / 4, n1: lps1, P: new Float32Array(LP), T: new Float32Array(LT), C: new Uint8Array(LC), A: new Uint8Array(LA) }, place: (i, d) => { at(i, 1, d, o1); return V(o1.x, o1.y, o1.z + o1.r * .9); } };
+    function lerp(a, b, t) { return a + (b - a) * t; }
+  });
+  // ---- the twenty-five: where each hangs (loosely packed, the first in the middle), how it is turned (so that it shows what it is), its ribbon, and
+  // the places of its chain in five steps of its film
+  const goRib = job('ribbons', function* () {
+    const M = MODELS.meta('dna'), F = M.folds, NF = F.length, SC = .058, P = MODELS.arr('dna', 'chainP'), N = MODELS.arr('dna', 'chainN'), FS = MODELS.arr('dna', 'filmS'), FL = MODELS.arr('dna', 'film'), FR = MODELS.arr('dna', 'filmR'), nr = FS.length, HN = F[0].n, V = (x, y, z) => new THREE.Vector3(x, y, z), r = lcg(8123), X = new Float32Array(3 * nr), lean = [], seat = [];
+    for (let k = 0, i = 0; k < NF; k++) for (let j = 0; j < 3 * F[k].n; j++, i++) X[i] = P[i] / 32767 * F[k].box;
+    // how each is turned: its flattest way to you; a barrel's or a wheel's hole to you, a bundle upright
+    const eig = m => { const a = m.map(o => o.slice()), v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; for (let n = 0; n < 24; n++) for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) { if (Math.abs(a[p][q]) < 1e-9) continue; const th = .5 * Math.atan2(2 * a[p][q], a[q][q] - a[p][p]), c = Math.cos(th), s = Math.sin(th); for (let i = 0; i < 3; i++) { const x = a[i][p], y = a[i][q]; a[i][p] = c * x - s * y; a[i][q] = s * x + c * y; } for (let i = 0; i < 3; i++) { const x = a[p][i], y = a[q][i]; a[p][i] = c * x - s * y; a[q][i] = s * x + c * y; } for (let i = 0; i < 3; i++) { const x = v[i][p], y = v[i][q]; v[i][p] = c * x - s * y; v[i][q] = s * x + c * y; } } return [0, 1, 2].map(i => [a[i][i], V(v[0][i], v[1][i], v[2][i])]).sort((x, y) => x[0] - y[0]); };
+    const HOLE = new Set(['VDAC1', 'TPI1', 'PCNA']), TALL = new Set(['RHO', 'AQP1', 'FTH1', 'YWHAZ']), far = [], b = new THREE.Matrix4(), t = V(), u = V(), w = V(), tip = new THREE.Quaternion(), e3 = new THREE.Euler(); let i0 = 0;
+    for (let k = 0; k < NF; k++) { const n = F[k].n, C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], g = F[k].gene, want = HOLE.has(g) ? 2 : 1; for (let j = 0; j < n; j++) { const q = 3 * (i0 + j); for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) C[a][c] += X[q + a] * X[q + c]; const st = want === 1 ? 3 : 2; if (FS[i0 + j] === want && FS[i0 + j + st] === want && j + st < n) for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) D[a][c] += (X[q + a] - X[q + 3 * st + a]) * (X[q + c] - X[q + 3 * st + c]); }
+      const E = eig(C); let z = E[0][1].clone(), y = E[2][1].clone(); if (HOLE.has(g)) { z = eig(D)[g === 'PCNA' ? 0 : 2][1]; y = E[2][1].clone(); } if (TALL.has(g)) { y = eig(D)[2][1]; z = E[0][1].clone(); } if (g === 'PCNA') z = E[0][1].clone();
+      y.addScaledVector(z, -y.dot(z)); if (TALL.has(g)) { y = eig(D)[2][1]; z.addScaledVector(y, -z.dot(y)); } y.normalize(); z.normalize(); if (r() < .5) z.negate(); t.crossVectors(y, z); b.makeBasis(t, y, z); const q = new THREE.Quaternion().setFromRotationMatrix(b).invert(), hole = HOLE.has(g) || g === 'WDR5' || g === 'GNB1' || g === 'RNH1'; tip.setFromEuler(e3.set(hole ? .30 : .2 * (r() - .5), hole ? -.32 : .5 * (r() - .5), TALL.has(g) ? .3 * (r() - .5) : hole ? 6.28 * r() : .5 + 1.2 * r())); q.premultiply(tip); lean.push(q);
+      let hx = 0, hy = 0; for (let j = 0; j < n; j++) { t.set(X[3 * (i0 + j)], X[3 * (i0 + j) + 1], X[3 * (i0 + j) + 2]).applyQuaternion(q); hx = Math.max(hx, Math.abs(t.x)); hy = Math.max(hy, Math.abs(t.y)); } far.push([(hx + .5) * SC, (hy + .5) * SC]); i0 += n; } yield 0;
+    // where: pushed apart until none is in another's light, drawn together to an oval
+    const at = F.map((o, k) => (k ? [Math.cos(k * 2.4) * .2 * Math.sqrt(k) * 1.6, Math.sin(k * 2.4) * .2 * Math.sqrt(k), 0] : [0, 0, 0])); for (let n = 0; n < 700; n++) { if (n % 120 === 119) yield 0; for (let i = 0; i < NF; i++) for (let j = 0; j < i; j++) { const dx = at[i][0] - at[j][0], dy = at[i][1] - at[j][1], ex = far[i][0] + far[j][0] + .02, ey = far[i][1] + far[j][1] + .02, d = Math.hypot(dx / ex, dy / ey) || 1e-3; if (d < 1) { const p = .5 * (1 - d) * .5 / d; at[i][0] += dx * p; at[i][1] += dy * p; at[j][0] -= dx * p; at[j][1] -= dy * p; } } for (let k = 0; k < NF; k++) { const p = k ? .010 * (1 - .8 * n / 700) : .05; at[k][0] -= p * at[k][0] * .74; at[k][1] -= p * at[k][1] * 1.3; } }
+    { let a = 9, b = -9; at.forEach((p, k) => { p[1] *= .95; a = Math.min(a, p[1] - far[k][1]); b = Math.max(b, p[1] + far[k][1]); }); for (const p of at) p[1] -= (a + b) / 2; }   // (the whole in the middle of the picture)
+    for (let k = 0; k < NF; k++) seat.push(V(at[k][0], at[k][1], k ? .55 * (r() - .5) + .1 : .15)); yield 0;
+    // the ribbons: along a soft curve through the chain; flat and wide where it winds or lies in a sheet, with a head where a strand ends
+    const S = 2, pos = [], off = [], nrm = [], col = [], idx = [], A = V(), T = V(), B = V(), Nn = V(), pb = V(), c4 = (s, a, i) => X[3 * (s + Math.max(0, Math.min(a - 1, i)))]; void c4; i0 = 0; const span = [0];
+    for (let k = 0; k < NF; k++) { const n = F[k].n, s0 = i0, px = (i, c) => X[3 * (s0 + Math.max(0, Math.min(n - 1, i))) + c], ss = i => FS[s0 + Math.max(0, Math.min(n - 1, i))], side = new Float32Array(3 * n), open = new Float32Array(n);
+      for (let i = 0; i < n; i++) { let q = 3 * (s0 + i), x = N[q], y = N[q + 1], z = N[q + 2]; if (i && x * side[3 * i - 3] + y * side[3 * i - 2] + z * side[3 * i - 1] < 0) { x = -x; y = -y; z = -z; } const l = Math.hypot(x, y, z) || 1; side[3 * i] = x / l; side[3 * i + 1] = y / l; side[3 * i + 2] = z / l; let c = 0; for (let j = 0; j < n; j++) { const dx = X[q] - X[3 * (s0 + j)], dy = X[q + 1] - X[3 * (s0 + j) + 1], dz = X[q + 2] - X[3 * (s0 + j) + 2], d = dx * dx + dy * dy + dz * dz; if (d < 1.44) c++; } open[i] = Math.max(.22, Math.min(1, 1.22 - .031 * c)); }
+      const endOf = i => { let e = i; while (e + 1 < n && ss(e + 1) === 2) e++; return e; }, rows = (n - 1) * S + 1, v0 = pos.length / 3; pb.set(0, 0, 0);
+      let kept = 0; for (let j = 0; j < rows; j++) { const x = j / S, i = Math.min(n - 2, Math.floor(x)), f = x - i, f2 = f * f, f3 = f2 * f, w4 = [(1 - 3 * f + 3 * f2 - f3) / 6, (4 - 6 * f2 + 3 * f3) / 6, (1 + 3 * f + 3 * f2 - 3 * f3) / 6, f3 / 6], d4 = [(-1 + 2 * f - f2) / 2, (-4 * f + 3 * f2) / 2, (1 + 2 * f - 3 * f2) / 2, f2 / 2]; A.set(0, 0, 0); T.set(0, 0, 0); for (let h = 0; h < 4; h++) { A.x += w4[h] * px(i - 1 + h, 0); A.y += w4[h] * px(i - 1 + h, 1); A.z += w4[h] * px(i - 1 + h, 2); T.x += d4[h] * px(i - 1 + h, 0); T.y += d4[h] * px(i - 1 + h, 1); T.z += d4[h] * px(i - 1 + h, 2); } T.normalize();
+        // (the way across, evened out over its neighbours)
+        B.set(0, 0, 0); for (let h = -1; h <= 2; h++) { const a = Math.max(0, Math.min(n - 1, i + h)), g = Math.max(0, 1.6 - Math.abs(x - i - h)); B.x += g * side[3 * a]; B.y += g * side[3 * a + 1]; B.z += g * side[3 * a + 2]; } B.addScaledVector(T, -B.dot(T)); if (B.lengthSq() < 1e-5) B.copy(pb); B.normalize(); if (B.dot(pb) < 0) B.negate(); pb.copy(B); Nn.crossVectors(T, B);
+        const a0 = ss(i), a1 = ss(i + 1), hx = (a0 === 1 ? 1 - f : 0) + (a1 === 1 ? f : 0), st = (a0 === 2 ? 1 - f : 0) + (a1 === 2 ? f : 0); let wide = .105 + .125 * hx + .115 * st, thin = .105 - .040 * hx - .045 * st; if (st > 0) { const z = endOf(a0 === 2 ? i : i + 1) + .5 - x; wide = z > 1.6 ? wide : Math.max(.09, .40 * z / 1.6); }
+        const op = open[i] * (1 - f) + open[Math.min(n - 1, i + 1)] * f; if (f && !(hx > 0) && !(st > 0 && endOf(a0 === 2 ? i : i + 1) + .5 - x < 2.1)) continue;   // (half steps only where it winds, and at a strand's head)
+        for (let h = 0; h < 4; h++) { const o = h & 1 ? Nn : B, g = (h & 2 ? -1 : 1) * (h & 1 ? thin : wide); pos.push(A.x, A.y, A.z); off.push(254 * g * o.x, 254 * g * o.y, 254 * g * o.z, 0); const sg = h & 2 ? -127 : 127; nrm.push(sg * o.x, sg * o.y, sg * o.z, 0); col.push(k, 255 * hx, 255 * st, 255 * op); }
+        if (kept++) for (let h = 0; h < 4; h++) { const a = v0 + 4 * (kept - 2) + h, d = v0 + 4 * (kept - 2) + (h + 1) % 4; idx.push(a, d, a + 4, d, d + 4, a + 4); } }
+      i0 += n; span.push(idx.length); yield 0; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nrm), 4, true)); geo.setAttribute('aO', new THREE.BufferAttribute(new Int8Array(off), 4, true)); geo.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); geo.boundingSphere = new THREE.Sphere(V(0, 0, 0), 1e6); yield 0;
+    // the film of the chains (texels: step x residue), and a strip from each residue to the next
+    const H = Math.ceil(5 * nr / 1024), px = new Float32Array(4 * 1024 * H), cP = [], cC = [], cA = [], SS = ['#cfc3ae', '#c98f5c', '#7ea2ad'].map(FX.lin); let src = 0, s0 = HN; for (let k = 1; k < NF; k++) { const n = F[k].n; for (let e = 0; e < 5; e++) for (let j = 0; j < n; j++) for (let c = 0; c < 3; c++) px[4 * (e * nr + s0 + j) + c] = e === 4 ? X[3 * (s0 + j) + c] : FL[src + 3 * (n * e + j) + c] * FR[5 * (k - 1) + e] / 127; for (let j = 0; j < n - 1; j++) { const c = SS[FS[s0 + j]], v = .9 + .2 * r(), d = Math.hypot(X[3 * (s0 + j)], X[3 * (s0 + j) + 1], X[3 * (s0 + j) + 2]) / F[k].reach; cP.push(s0 + j, j / n, (j + 1) / n, 1); cC.push(255 * Math.sqrt(c[0] * v), 255 * Math.sqrt(c[1] * v), 255 * Math.sqrt(c[2] * v), 0); cA.push(110 + 145 * Math.min(1, d * d * 1.2), k, 0, 0); } src += 15 * n; s0 += n; }
+    const film = new THREE.DataTexture(px, 1024, H, THREE.RGBAFormat, THREE.FloatType); film.minFilter = film.magFilter = THREE.NearestFilter; film.needsUpdate = true; film.name = 'dna chains';
+    return { seat, lean, far, geo, span, film, nr, nc: cP.length / 4, cP: new Float32Array(cP), cC: new Uint8Array(cC), cA: new Uint8Array(cA) };
+  });
+  // ---- the hall: small pictures of the proteins (64 x 64: which way the surface faces, how open it is, where it is), drawn here from their
+  // meshes; and where the twenty thousand hang: { n, p (place and size), q, s, kind (the nearest: a turn, set units a nanometre, whose mesh),
+  // tile, tint, late (when its light comes on, 0 to 1), pick (the thirteen), tiles }, the nearest first
+  const goHall = job('hall', function* () {
+    const M = MODELS.meta('dna'), AT = MODELS.meta('atp').hall, NF = M.folds.length, VIEWS = 3, SS = 128, T = 64, n = NF * VIEWS + AT.length, px = new Uint8Array(4 * T * T * n), zb = new Float32Array(SS * SS), nb = new Float32Array(3 * SS * SS);
+    const r = lcg(31), q = new THREE.Quaternion(), v = new THREE.Vector3(), turns = [], anyTurn = o => { const u = r(), a = 6.2832 * r(), b = 6.2832 * r(), c = Math.sqrt(1 - u), d = Math.sqrt(u); return o.set(c * Math.sin(a), c * Math.cos(a), d * Math.sin(b), d * Math.cos(b)); }, reachOf = [];
+    for (let k = 0; k < n; k++) {
+      const own = k >= NF * VIEWS, h = own ? AT[k - NF * VIEWS] : null, i = own ? 0 : Math.floor(k / VIEWS), g = own ? MODELS.geo('atp', h.mesh) : SETS.dna.geo('fold' + i, 0), A = g.attributes, m = A.position.count, b = g.userData.box, P = A.position.array, N = A.aN.array, B = A.aBake.array, c = own ? h.c : [0, 0, 0], X = new Float32Array(6 * m); let far = 0;
+      anyTurn(q); turns.push(q.clone()); for (let j = 0; j < m; j++) { v.set(b[0][0] + b[1][0] * P[3 * j] / 65535 - c[0], b[0][1] + b[1][1] * P[3 * j + 1] / 65535 - c[1], b[0][2] + b[1][2] * P[3 * j + 2] / 65535 - c[2]); far = Math.max(far, v.length()); v.applyQuaternion(q); X[6 * j] = v.x; X[6 * j + 1] = v.y; X[6 * j + 2] = v.z; let x = N[2 * j] / 32767, y = N[2 * j + 1] / 32767; const z = 1 - Math.abs(x) - Math.abs(y), f = Math.max(-z, 0); x += x < 0 ? f : -f; y += y < 0 ? f : -f; v.set(x, y, z).normalize().applyQuaternion(q); X[6 * j + 3] = v.x; X[6 * j + 4] = v.y; X[6 * j + 5] = v.z; }
+      reachOf.push(far); zb.fill(-1e9); const s = .47 * SS / far, ix = g.index.array;
+      for (let t = 0; t < ix.length; t += 3) { const a = 6 * ix[t], d = 6 * ix[t + 1], e = 6 * ix[t + 2], ax = X[a] * s + SS / 2, ay = X[a + 1] * s + SS / 2, bx = X[d] * s + SS / 2, by = X[d + 1] * s + SS / 2, cx = X[e] * s + SS / 2, cy = X[e + 1] * s + SS / 2, ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (ar <= 1e-6) continue; const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5)), x1 = Math.min(SS - 1, Math.floor(Math.max(ax, bx, cx) - .5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5)), y1 = Math.min(SS - 1, Math.floor(Math.max(ay, by, cy) - .5));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const fx = x + .5, fy = y + .5, w1 = ((fx - ax) * (cy - ay) - (cx - ax) * (fy - ay)) / ar, w2 = ((bx - ax) * (fy - ay) - (fx - ax) * (by - ay)) / ar, w0 = 1 - w1 - w2; if (w0 < 0 || w1 < 0 || w2 < 0) continue; const z = w0 * X[a + 2] + w1 * X[d + 2] + w2 * X[e + 2], o = y * SS + x; if (z <= zb[o]) continue; zb[o] = z; nb[3 * o] = w0 * X[a + 3] + w1 * X[d + 3] + w2 * X[e + 3]; nb[3 * o + 1] = w0 * X[a + 4] + w1 * X[d + 4] + w2 * X[e + 4]; nb[3 * o + 2] = (w0 * B[4 * ix[t]] + w1 * B[4 * ix[t + 1]] + w2 * B[4 * ix[t + 2]]) / 255; } }
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { let c0 = 0, nx = 0, ny = 0, op = 0; for (let e = 0; e < 4; e++) { const o = (2 * y + (e >> 1)) * SS + 2 * x + (e & 1); if (zb[o] < -1e8) continue; c0++; nx += nb[3 * o]; ny += nb[3 * o + 1]; op += nb[3 * o + 2]; } const o = 4 * (k * T * T + y * T + x); px[o] = c0 ? 127.5 + 127.5 * nx / c0 : 127; px[o + 1] = c0 ? 127.5 + 127.5 * ny / c0 : 127; px[o + 2] = c0 ? 255 * op / c0 : 150; px[o + 3] = c0 * 63.75; }
+      if (k % 4 === 3) yield 0;
+    }
+    const tiles = new THREE.DataArrayTexture(px, T, T, n); tiles.format = THREE.RGBAFormat; tiles.type = THREE.UnsignedByteType; tiles.minFilter = THREE.LinearMipmapLinearFilter; tiles.magFilter = THREE.LinearFilter; tiles.wrapS = tiles.wrapT = THREE.ClampToEdgeWrapping; tiles.generateMipmaps = true; tiles.needsUpdate = true; tiles.name = 'dna tiles'; yield 0;
+    // places: seen from the seat (E), more of them near and before you; none nearer to another than their sizes ask
+    const total = FUTURE_DATA.facts.genes - NF, E = [.8, .71, 4.27], L = M.lengths, items = [], cell = .45, H = new Map(), key = (x, y, z) => (Math.floor(x / cell) + 512) + 1024 * ((Math.floor(y / cell) + 64) + 256 * (Math.floor(z / cell) + 512));
+    const roll = (x, z) => .5 * Math.sin(x * .42 + 1.3 * Math.sin(z * .17)) + .5 * Math.sin(z * .36 + x * .13 + 1.7 * Math.sin(x * .11)), free = (x, y, z, s) => { const a = Math.floor(x / cell), b = Math.floor(y / cell), c = Math.floor(z / cell); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const l = H.get(key((a + i + .5) * cell, (b + j + .5) * cell, (c + k + .5) * cell)); if (l) for (const o of l) { const d = o.s + s; if ((o.x - x) ** 2 + (o.y - y) ** 2 + (o.z - z) ** 2 < d * d) return false; } } return true; };
+    // the thirteen stand where the visitor, from the hall's seat, sees through between the twenty-five (across and up in the picture's half heights, how far off), each nearest its place in the two rows to come
+    const RB = SETS.dna.ribbons(), look = p => { const v = [p[0] - E[0], p[1] - E[1], p[2] - E[2]], l = Math.hypot(...v); return v.map(c => c / l); }, held = RB.seat.map((s, k) => [look([s.x, s.y, s.z]), .92 * Math.hypot(RB.far[k][0], RB.far[k][1]) / 1.25 / Math.hypot(s.x - E[0], s.y - E[1], s.z - E[2])]),
+      pickAt = [[-.69, .43, 7.6], [-.08, .66, 8.4], [.40, .51, 7.9], [.85, .39, 7.3], [1.22, .23, 6.6], [-1.24, .29, 6.9], [-.90, -.26, 6.1], [.15, -.27, 6.6], [.74, -.41, 6.0], [1.13, -.21, 6.3], [-.81, -.64, 5.7], [-.11, -.60, 5.9], [.46, -.72, 5.6]].map(([x, y, d]) => { const seat = (x, y) => { const f = new THREE.Vector3(-E[0], -.1 - E[1], -.8 - E[2]).normalize(), s = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(s, f); return f.addScaledVector(s, .2867 * x).addScaledVector(u, .2867 * (y + .05)).normalize().multiplyScalar(d).add(new THREE.Vector3(...E)).toArray(); }; let best = null, top = -9; for (let n = 0; n < 160; n++) { const g = n / 160, a = 2.4 * n, w = .42 * Math.sqrt(g), p = seat(x + w * Math.cos(a), y + w * Math.sin(a)), e = look(p); let c = 1; for (const [o, r2] of held) c = Math.min(c, Math.hypot(e[0] - o[0], e[1] - o[1], e[2] - o[2]) - r2 - .022); c = Math.min(c, .03) - .02 * g; if (c > top) { top = c; best = p; } } held.push([look(best), .035]); return best; }), add = o => { const k = key(o.x, o.y, o.z), l = H.get(k); if (l) l.push(o); else H.set(k, [o]); items.push(o); return o; };
+    const picks = pickAt.map(([x, y, z], k) => add({ x, y, z, s: reachOf[NF * VIEWS + k] * AT[k].scale, tile: NF * VIEWS + k, kind: -1, tint: 0, pick: k }));
+    for (let k = 0, tries = 0; items.length < total && tries < 9 * total; tries++) {
+      const under = r() < .035, u = r(), d = under ? 0 : Math.pow(7.1 + u * (245 - 7.1), 1 / 1.3), a = .15 + 2.7 * (r() - .5) * (.30 + .70 * r()), x = under ? 5.2 * (r() - .5) : E[0] - d * Math.sin(a), z = under ? 1.7 - 2.4 * r() : E[2] - d * Math.cos(a), far = Math.max(0, d - 4.8), g = Math.min(1, far / 4.2), e = g * g * (3 - 2 * g), roof = far > 3 && r() < .15, mid = !roof && far > 1.4 && r() < .045; if (!under && z > -.65) continue;
+      let y; if (roof) { const w = roll(1.7 * x + 9, 1.3 * z - 4); if (w < -.05 + .5 * r()) continue; y = 1.9 + .034 * d + .5 * w + .55 * (r() + r() - 1); } else if (mid) y = -.30 + (2.0 + .02 * d) * r(); else if (under) y = -1.36 - .5 * r() * r() - .12 * Math.max(0, z); else y = (-.30 - 1.0 * e) + (.12 + .038 * d) * roll(x, z) * e + (.95 - .55 * e) * (r() + r() - 1);
+      const len = L[Math.floor(r() * 64.99)]; let kind = 0, best = 9; for (let q = 0; q < 5; q++) { const c = Math.floor(r() * NF), w = Math.abs(Math.log(len / M.folds[c].n)); if (w < best) { best = w; kind = c; } } const view = Math.floor(r() * VIEWS), tile = kind * VIEWS + view; let k3 = Math.cbrt(Math.min(len, 5000) / M.folds[kind].n); const s = .058 * reachOf[tile] * (k3 = Math.min(1.7, Math.max(.6, k3))); if (d < 14 && !free(x, y, z, s * .86)) continue; if (d < 7 && s > .27) continue;
+      if (items.length > 12) { const d1 = Math.hypot(x - E[0], y - E[1], z - E[2]); if (d1 < 9 && picks.some(o => { const d2 = Math.hypot(o.x - E[0], o.y - E[1], o.z - E[2]); return d1 < d2 + .3 && Math.hypot((x - E[0]) / d1 - (o.x - E[0]) / d2, (y - E[1]) / d1 - (o.y - E[1]) / d2, (z - E[2]) / d1 - (o.z - E[2]) / d2) < .75 * s / d1 + .9 * o.s / d2; })) continue; }
+      const w = r(); add({ x, y, z, s, tile, kind, tint: w < .42 ? 0 : 1 + Math.floor((w - .42) / .58 * 5.99), k3, view }); if (++k % 1500 === 0) yield 0;
+    }
+    for (const o of items) { o.d = Math.hypot(o.x - E[0], o.y - E[1], o.z - E[2]); o.near = o.kind >= 0 ? o.d : 1e3 + o.d; } items.sort((a, b) => a.near - b.near); yield 0;
+    const N0 = items.length, out = { n: N0, p: new Float32Array(4 * N0), q: new Float32Array(4 * 60), s: new Float32Array(60), kind: [], tile: new Uint8Array(N0), tint: new Uint8Array(N0), late: new Float32Array(N0), tiles, pick: [] }, X = new THREE.Vector3(), Y = new THREE.Vector3(), F = new THREE.Vector3(), basis = new THREE.Matrix4(), face = o => { F.set(E[0] - o.x, E[1] - o.y, E[2] - o.z).normalize(); X.set(0, 1, 0).cross(F).normalize(); Y.crossVectors(F, X); return q.setFromRotationMatrix(basis.makeBasis(X, Y, F)); };
+    items.forEach((o, i) => { out.p.set([o.x, o.y, o.z, o.s / .94], 4 * i); out.tile[i] = o.tile; out.tint[i] = o.tint; out.late[i] = o.pick !== undefined ? .90 : Math.min(1, Math.max(0, .92 * Math.pow(Math.max(0, o.d - 4.6) / 60, .5) + .08 * r())); if (i < 60 && o.kind >= 0) { anyTurn(q); out.q.set([q.x, q.y, q.z, q.w], 4 * i); out.s[i] = .058 * o.k3; out.kind.push(o.kind); } });
+    picks.forEach((o, k) => { const a = face(o).clone().multiply(turns[NF * VIEWS + k]); out.pick[k] = { p: [o.x, o.y, o.z], q: [a.x, a.y, a.z, a.w] }; }); return out;
+  });
+  // several packed meshes as one, in their own nanometres, each point with its part's number (aW: number, and where asked the place of its copy)
+  function fuse(list, put) {
+    let nv = 0, ni = 0; for (const h of list) { nv += h.attributes.position.count; ni += h.index.count; }
+    const g = new THREE.BufferGeometry(), P = new Float32Array(3 * nv), N = new Int8Array(4 * nv), C = new Uint8Array(4 * nv), B = new Uint8Array(4 * nv), W = new Float32Array(4 * nv), I = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), p = V(), n = V(), w = [0, 0, 0, 0]; let v = 0, e = 0;
+    list.forEach((h, k) => { const A = h.attributes, m = A.position.count, b = h.userData.box, a = A.position.array, on = A.aN.array; w[0] = k; w[1] = w[2] = w[3] = 0;
+      for (let j = 0; j < m; j++) { p.set(b[0][0] + b[1][0] * a[3 * j] / 65535, b[0][1] + b[1][1] * a[3 * j + 1] / 65535, b[0][2] + b[1][2] * a[3 * j + 2] / 65535); let x = on[2 * j] / 32767, y = on[2 * j + 1] / 32767; const z = 1 - Math.abs(x) - Math.abs(y), f0 = Math.max(-z, 0); x += x < 0 ? f0 : -f0; y += y < 0 ? f0 : -f0; n.set(x, y, z).normalize(); if (put) put(k, p, n, w); P[3 * (v + j)] = p.x; P[3 * (v + j) + 1] = p.y; P[3 * (v + j) + 2] = p.z; N[4 * (v + j)] = 127 * n.x; N[4 * (v + j) + 1] = 127 * n.y; N[4 * (v + j) + 2] = 127 * n.z; W.set(w, 4 * (v + j)); }
+      C.set(A.aCol.array, 4 * v); B.set(A.aBake.array, 4 * v); const ix = h.index.array; for (let j = 0; j < ix.length; j++) I[e + j] = ix[j] + v; v += m; e += ix.length; });
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(W, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(V(), 1e6); return g;
+  }
+  // the skins: the twenty-five in one mesh, at three finenesses (and where in it each begins), the nearest of the hall, the thirteen; and the hall's cards
+  const goSkins = job('skins', function* () {
+    const NF = MODELS.meta('dna').folds.length, HALL = SETS.dna.hall(), NN = 13, foldG = (k, l) => SETS.dna.geo('fold' + k, l), of = [], spans = [], R = lcg(77);
+    for (const l of [0, 1, 2]) { const L = []; for (let k = 0; k < NF; k++) { L.push(foldG(k, l)); if (k % 8 === 7) yield 0; } spans.push(L.reduce((a, g, k) => { a.push(a[k] + g.index.count); return a; }, [0])); of.push(fuse(L)); yield 0; }
+    yield 0; const near = fuse(Array.from({ length: NN }, (_, i) => foldG(HALL.kind[i], 2)), (() => { const q = new THREE.Quaternion(), e = new THREE.Vector4(); let at = -1; return (i, p, n, w) => { if (i !== at) { at = i; e.fromArray(HALL.q, 4 * i); q.set(e.x, e.y, e.z, e.w); } p.applyQuaternion(q).multiplyScalar(HALL.s[i]); n.applyQuaternion(q); w[0] = HALL.p[4 * i]; w[1] = HALL.p[4 * i + 1]; w[2] = HALL.p[4 * i + 2]; w[3] = HALL.late[i] + 10 * HALL.tint[i]; }; })());
+    near.userData.n = NN; yield 0; const thirteen = fuse(MODELS.meta('atp').hall.map(h => MODELS.geo('atp', h.mesh))); yield 0;
+    const NH = HALL.n - NN, cP = HALL.p.slice(4 * NN), cC = new Uint8Array(4 * NH), cA = new Uint8Array(4 * NH); for (let j = 0; j < NH; j++) { const i = j + NN; cC.set([HALL.tint[i], 255 * R(), 0, 255 * HALL.late[i]], 4 * j); cA.set([255, HALL.tile[i], i >= HALL.n - 13 ? 0 : 255 * R(), 255 * R()], 4 * j); if (j % 5000 === 4999) yield 0; }
+    return { of, spans, near, thirteen, cP, cC, cA };
+  });
+  SETS.dna.prep = ms => { const t = Math.max(4, ms || 8); return MODELS.prep('dna atp', ms) && goGrain(t) && goCrowd(t) && goRib(t) && goHall(t) && goSkins(t) && (!SETS.atp || !SETS.atp.prep || SETS.atp.prep(ms)); };
+}
+
+// Human ATP synthase from its measured structure (PDB 8H9S and its other states; data/atp.bin, src/models/atp.mjs, src/notes/atp.md).
+// The thirteen named proteins stand at join.part (atp_parts), take their roles' colours (atp_colour), assemble in a membrane with the
+// parts nobody names (atp_build), run (atp_turns, in turns: eight steps of the ring, three of the head; atp_flow: protons, ADP and
+// ATP), draw apart with threads of light where they touch (atp_net), and close to one knot of light at join.atp (atp_shrink).
+// The machine is meshes: one draw for all that stands still, one for the rotor; each part's place, size, change of shape and colour is a
+// few uniforms. The sheet, what stands in it, what drifts and the small molecules are beads, all in one draw.
 SETS.atp = function (K) {
-  const { THREE, v3, prog, smooth, lerp } = K, set = K.newSet('atp'), A = STAND(K, set), D = FUTURE_DATA, J = D.join, TAU = 2 * Math.PI, R = K.rng(13);
-  const ROT = new THREE.Group(), FIX = new THREE.Group(); A.root.add(ROT); A.root.add(FIX);
-  const blob = (w, h, d) => { const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.09 * Math.sin(7 * x + 2) * Math.sin(6 * y) * Math.cos(8 * z); p.setXYZ(i, x * k * w, y * k * h, z * k * d); } g.computeVertexNormals(); g.deleteAttribute('uv'); return g; };
-  const ring = (n, r, y, off) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + (off || 0); return [r * Math.sin(a), y, r * Math.cos(a)]; });
-  // [colour, geometry, its copies' places in the machine, turns with the rotor, a helper that leaves]
-  const HEADY = 0.46, part = [
-    ['#d8953a', blob(0.12, 0.17, 0.12), ring(3, 0.17, HEADY)], ['#c8562f', blob(0.12, 0.17, 0.12), ring(3, 0.17, HEADY, TAU / 6)],
-    ['#5b6470', blob(0.08, 0.1, 0.08), [[-0.55, 0.62, 0.1]], 0, 1], ['#5b6470', blob(0.08, 0.09, 0.08), [[0.58, 0.6, 0.1]], 0, 1],
-    ['#3f8fc4', blob(0.05, 0.34, 0.05), [[0, 0.22, 0]], 1], ['#54b7a5', blob(0.08, 0.06, 0.08), [[0.05, -0.02, 0.03]], 1], ['#8fc46a', blob(0.06, 0.05, 0.06), [[-0.05, -0.05, 0.02]], 1],
-    ['#8a6cc0', blob(0.035, 0.42, 0.035), [[0.33, 0.14, 0]]], ['#c56aa0', blob(0.1, 0.07, 0.1), [[0.17, 0.7, 0]]], ['#7a8cd8', blob(0.09, 0.16, 0.08), [[0.25, -0.32, 0]]],
-    ['#e0b75a', blob(0.042, 0.16, 0.042), ring(3, 0.12, -0.32)], ['#e0b75a', blob(0.042, 0.16, 0.042), ring(3, 0.12, -0.32, 3 * TAU / 8)], ['#e0b75a', blob(0.042, 0.16, 0.042), ring(2, 0.12, -0.32, 6 * TAU / 8)],
-  ];
-  [10, 11, 12].forEach((k, n) => { part[k][2] = ring(8, 0.12, -0.32).slice(n * 3, n === 2 ? 8 : n * 3 + 3); part[k][3] = 1; });
-  const u = { uTint: { value: 0 } }, HEAD = 'uniform float uTint;';
-  const P = part.map(([col, geo, at, rot, off], k) => ({ col, at, rot, off, k, m: A.copies(geo, at.length, { rough: 0.45, coat: 0.25, wrap: 0.25, uniforms: u, head: HEAD, move: 'tint.rgb = mix(vec3(0.42, 0.38, 0.33), tint.rgb, uTint);' }, rot ? ROT : FIX) }));
-  // ---- the membrane: two sheets of heads, with room for the machine, and the protons that cross it
-  const lip = []; for (let i = 0; i < 1500; i++) { const r = 1.02 * Math.sqrt((i + 0.5) / 1500), a = i * 2.39996, x = r * Math.cos(a), z = r * Math.sin(a); if (Math.hypot(x, z) > 0.18 && Math.hypot(x - 0.25, z) > 0.11) lip.push([x, z, r]); }
-  const heads = A.beads(lip.length * 2, { rough: 0.5, wrap: 0.4 }), PRO = 46, protons = A.glow(PRO, { light: 1.2 }), pr = Array.from({ length: PRO }, () => [R(), R(), R()]);
-  // ---- the network: a node a part and the contacts between them
-  const TIES = [[0, 1], [0, 4], [1, 4], [4, 5], [4, 6], [5, 6], [4, 10], [6, 10], [5, 11], [10, 11], [11, 12], [10, 12], [12, 9], [11, 9], [9, 7], [7, 8], [8, 0], [8, 1], [7, 0], [2, 1], [3, 0]];
-  const node = part.map((q, k) => (q[3] ? [q[2][0][0] * 1.7 + 0.001, q[2][0][1], q[2][0][2] * 1.7] : q[2][0])), nodes = A.beads(13, { rough: 0.3, glow: 2.4 }), ties = A.links(TIES.length, { minPx: 1.2, light: 1.1, pulse: [0.6, 1, 60, 1.6] });
-  TIES.forEach(([a, b], i) => ties.put(i, node[a], node[b], 0.005, '#ffb050', 1)); ties.sent();
-  const core = A.glow(1, { light: 1.2 }), stir = A.moved(), stirM = A.moved(), stirN = A.moved();
-  const anchors = { matrix: () => A.at(0, 0.3, 0), head: () => A.at(0, HEADY + 0.2, 0), stalk: () => A.at(0, 0.15, 0.05), ring: () => A.at(0, -0.32, 0.15), helper: () => A.at(-0.55, 0.62, 0.1), helper2: () => A.at(0.58, 0.6, 0.1), a: () => A.at(0.25, -0.32, 0.08), membrane: () => A.at(-0.8, -0.18, 0.4), knot: J.atp };
+  const { THREE, prog, smooth, lerp, clamp } = K, set = K.newSet('atp'), D = FUTURE_DATA, J = D.join, TAU = 2 * Math.PI, M = MODELS.meta('atp'), f = FX.of(set), R = K.rng(13);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), Qt = a => new THREE.Quaternion(a[0], a[1], a[2], a[3]), arr = n => MODELS.arr('atp', n), geo = (n, l) => MODELS.geo('atp', n, l), v4s = n => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)), byte = c => FX.lin(c).map(x => 255 * Math.sqrt(x));
+  f.gain(1.68, .95, .62, 1.05); f.fog(3.25, .8);
+  // ---- where the machine stands: U set units a nanometre, its ring's middle at HOME
+  const U = .0565, HOME = [-.09, -.42, 0], QS = Qt(M.scene), QSI = QS.clone().invert(), root = new THREE.Group(), body = new THREE.Group(), scene = new THREE.Group(); set.group.add(root); root.add(body, scene); body.quaternion.copy(QS);
+  const uT8 = { value: 0 }, uTide = { value: 1 }, uSkin = { uAtoms: { value: SETS.atp.atoms() }, uAtomN: { value: new THREE.Vector3(...M.atlas.size) }, uFine: { value: 1 }, uRim: { value: new THREE.Vector4(.80, .30, -.52, 1.5) } };
+
+  // the haze is measured from the machine, not from the eye: seen from further off (a phone's upright picture, a few steps back in a headset)
+  // it lies behind the machine as it does from the story's own places, and never swallows it
+  const HAZE = '#ifdef attribute\n#define fxFog(d) fxFog(max(0.0, (d) - max(0.0, length(fxEye()) - 3.7)))\n#endif\n';
+
+  // ============================================================= the machine ==
+  // soft atoms as they lie, light and shade baked; over them the nearest atom's middle, read from a picture in space (SETS.atp.atoms), turns
+  // the surface into that atom's ball. A cool edge from the right rear, on the machine alone, holds it off what stands behind
+  const HEAD = `${HAZE}flat varying vec4 vQt; varying vec3 vTx, vNl;
+vec3 turnBy(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+vec4 qMul(vec4 a, vec4 b) { return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+`, SKIN = `{ vec4 b = texture(uAtoms, vTx); vec3 nl = dot(vNl, vNl) > 1e-5 ? normalize(vNl) : vec3(0.0, 1.0, 0.0), d = b.xyz * 2.0 - 1.0; m.col = max(m.col, vec3(0.0)); m.open = clamp(m.open, 0.0, 1.0); m.sun = clamp(m.sun, 0.0, 1.0); m.thin = max(m.thin, 0.0);
+    float l = length(d), px = length(fwidth(vTx * uAtomN)), w = smoothstep(0.12, 0.34, l) * (1.0 - smoothstep(1.6, 4.5, px)) * uFine; d = mix(nl, nl + (d / max(l, 1e-3) - nl) * mix(1.12, 1.45, smoothstep(0.12, 0.40, px)), w); float up = dot(normalize(d), nl); if (up < 0.05 && w > 0.0) d += nl * (0.05 - up); m.n = normalize(turnBy(vQt, d));
+    float c = mix(1.0, mix(0.42, 1.0, b.a), w); m.open = mix(m.open, 0.13 + 0.87 * m.open, uFine) * c; m.sun *= mix(1.0, c, 0.6); m.col *= mix(1.0, 0.70 + 0.30 * b.a, w);
+    float nv = dot(m.n, V); if (nv < 0.08 && uFine > 0.0) { m.n = normalize(m.n + V * (0.08 - nv)); nv = 0.08; } m.rough = mix(m.rough, mix(0.92, m.rough, smoothstep(0.12, 0.55, nv)), uFine); float e = 1.0 - nv; m.emi += (m.col * 0.75 + 0.03) * vec3(0.62, 0.82, 1.0) * (uFine * uRim.w * e * e * clamp(dot(m.n, uRim.xyz) * 1.3 - 0.1, 0.0, 1.0) * (0.25 + 0.75 * m.open)); }`;
+  // the copies, in the file's order; gene: whose mesh; k: which of the thirteen stands for it in the hall (-1: none, it comes out of the haze)
+  const ROLE = { a: '#c39c8b', b: '#8c4431', g: '#6d93c4', d: '#7d8da1', e: '#a9b1bb', c0: '#456792', c1: '#a3bbd3', mark: '#e6dfcd', K: '#d8bb8c', O: '#b98b55', N: '#9188ab', L: '#a9946f', M: '#c0ab84', s: '#716e6d', h1: '#77747e', h2: '#8c8270' }, STONE = FX.lin('#9a8f80');
+  // (the hall's quiet colours, as the scene before has them: FUTURE_DATA's thirteen in their first tones, sets/dna.js)
+  const OLD = { a: '#ad9080', b: '#7f4536', g: '#4a586f', d: '#6f7d8f', e: '#949ba6', c0: '#6b788b', c1: '#89939f', K: '#b89d74', O: '#a28360', N: '#a1804a', h1: '#6d6a72', h2: '#7f7668' }, OF = { B: [0, 'a'], F: [1, 'b'], af1: [2, 'h1'], af2: [3, 'h2'], G: [4, 'g'], H: [5, 'd'], I: [6, 'e'], K: [7, 'K'], O: [8, 'O'], N: [9, 'N'], 1: [10, 'c1'], 2: [11, 'c0'], 3: [12, 'c1'] };
+  const QUIET = []; { const w = (STONE[0] + STONE[1] + STONE[2]) / 3; for (const id of M.copies) { const v = .94 + .12 * R(), h = OF[id]; if (h) { const c = FX.lin(OLD[h[1]])[1] * v; QUIET[h[0]] = STONE.map(q => q * (.8 + .4 * (c + w) / (2 * w + .1))); } } }
+  const made = SETS.atp.made(), C = made.parts.map(e => {
+    const { id, n } = e, role = n ? (n === 1 ? ROLE.mark : n % 2 ? ROLE.c1 : ROLE.c0) : 'ABC'.includes(id) ? ROLE.a : 'DEF'.includes(id) ? ROLE.b : ROLE[{ G: 'g', H: 'd', I: 'e', K: 'K', O: 'O', N: 'N', L: 'L', M: 'M', af1: 'h1', af2: 'h2' }[id]] || ROLE.s;
+    const b = e.g.userData.box, col = FX.lin(role), v = n ? 1 : .94 + .12 * R(); return Object.assign({}, e, { col: col.map(c => c * v), mid: V(b[0][0] + b[1][0] / 2, b[0][1] + b[1][1] / 2, b[0][2] + b[1][2] / 2), q: new THREE.Quaternion(), t: V(), rest: V(), restQ: new THREE.Quaternion(), now: V() });
+  }), by = Object.fromEntries(C.map(c => [c.id, c])), NC = C.length;
+  // the turn of the rotor at a height: its foot with the ring, its top with the head
+  const TWIST = 'vec4 twistAt(float y) { float tw = mix(uTwist.x, uTwist.y, smoothstep(3.4, 12.5, y)) * 0.5; return vec4(0.0, sin(tw), 0.0, cos(tw)); }', uTwist = { value: new THREE.Vector4() };
+  const machine = spin => {
+    const list = SETS.atp.order(C, spin), n = list.length, g = spin ? made.rotor : made.still, u = { uQ: { value: v4s(n) }, uP: { value: v4s(n) }, uW: { value: v4s(n) }, uC: { value: v4s(n) }, uRoot: { value: new THREE.Vector4(M.scene[0], M.scene[1], M.scene[2], M.scene[3]) }, uTwist, uR8: { value: v4s(2) } }; if (spin) u.uGl = { value: v4s(n) };
+    list.forEach((c, i) => { c.uQ = u.uQ.value[i]; c.uP = u.uP.value[i]; c.uW = u.uW.value[i]; c.uC = u.uC.value[i]; c.uGl = u.uGl && u.uGl.value[i]; if (c.uGl) c.uGl.w = 0; });
+    // uQ, uP: a part's turn, place and size; uW: two changes of shape (of the shaft: how much lighter its one face is), how far it sits in the machine, its light; uC: its colour
+    const head = `#define PARTS ${n}
+#ifdef attribute
+attribute vec4 aPart, aT${spin ? ', aR0, aR1, aR2, aR3' : ', aM1, aM2'}; uniform vec4 uQ[PARTS], uP[PARTS], uW[PARTS], uC[PARTS], uRoot, uTwist, uR8[2]${spin ? ', uGl[PARTS]' : ''};
+${TWIST}
+#endif
+`, move = `int pi = int(aPart.z + 0.5); vec4 qp = uQ[pi], tp = uP[pi], wp = uW[pi]; tint.rgb = uC[pi].rgb * 2.0; on = tp.w > 1e-4 ? 1.0 : 0.0; vTx = aT.xyz;
+${spin ? 'vec2 lit = uR8[0].x * aR0.xy + uR8[0].y * aR0.zw + uR8[0].z * aR1.xy + uR8[0].w * aR1.zw + uR8[1].x * aR2.xy + uR8[1].y * aR2.zw + uR8[1].z * aR3.xy + uR8[1].w * aR3.zw; tint.rgb *= mix(1.0, mix(0.66, 1.75, smoothstep(-0.5, 0.6, dot(normalize(p.xz + 1e-4), vec2(0.5, 0.866)))), wp.x);' : `p += (aM1.xyz * wp.x + aM2.xyz * wp.y) * ${M.move.toFixed(3)}; vec2 lit = aPart.xy / 255.0;`}
+vBake.xy = mix(vBake.xy, lit, wp.z); ${spin ? 'vec3 gd = p - uGl[pi].xyz; vGlow = uGl[pi].w * exp(-3.2 * dot(gd, gd));' : ''} vNl = n; p = tp.xyz + fxTurn(qp, p * tp.w); n = fxTurn(qp, n);
+${spin ? 'vec4 qt = twistAt(p.y); p = fxTurn(qt, p); n = fxTurn(qt, n); qp = qMul(qt, qp);' : ''}
+vQt = qMul(uRoot, qp); float litBy = wp.w;`;
+    const e = new THREE.Mesh(g, FX.solid(set, { geo: g, wrap: .34, thin: .12, rough: .62, uniforms: Object.assign({}, uSkin, u), head: (spin ? 'varying float vGlow;\n' : '') + HEAD + head, fhead: 'uniform highp sampler3D uAtoms; uniform vec3 uAtomN; uniform vec4 uRim; uniform float uFine;', move, last: 'vOn *= litBy;', body: SKIN + (spin ? ' m.emi += vec3(1.0, 0.52, 0.18) * vGlow;' : '') })); e.frustumCulled = false; body.add(e); e.u = u; return e;
+  };
+  const still = machine(false), rotor = machine(true), size3 = f => C.reduce((n, c) => n + (f(c) ? c.g.index.count : 0), 0);   // (in the meshes: the helpers, then the named ones, then those that wait in the haze; what is not on show is not drawn)
+  const HELPERS = size3(c => c.help), HALL = [size3(c => !c.spin && c.k >= 0), size3(c => c.spin && c.k >= 0)], ALL = [still.geometry.index.count, rotor.geometry.index.count];
+
+  // ============================================================ the membrane ==
+  // it grows out from the ring, lipid by lipid, and is lost in the haze at its edges. The dark between its two sides is one plain mesh
+  const FOOT = V(M.mid[0] + 2, M.mid[1], 0), AHEAD = 'float front(float far) { return clamp((uTide * 62.0 - far) / 3.5, 0.0, 1.0); }\nfloat hazed(vec3 p) { float l = length(vec3(p.x * (p.x < 0.0 ? 1.32 : 0.9), (p.y + 2.0) * 0.55, min(p.z, 0.0))); return uAR > 0.5 ? 1.0 - smoothstep(12.0, 25.0, l) : 1.0 - smoothstep(20.0, 46.0, l); }\n';
+  const floorG = geo('membrane'), floorM = new THREE.Mesh(floorG, FX.solid(set, { geo: floorG, rough: .9, uniforms: { uTide }, head: HAZE + 'uniform float uTide; varying float vF;\n' + AHEAD, move: `vF = uTide * 62.0 - 4.5 - length(p - vec3(${FOOT.x.toFixed(2)}, ${FOOT.y.toFixed(2)}, 0.0)); float dim = hazed(p); if (uAR > 0.5) { vF = min(vF, (dim - 0.62) * 9.0); dim = 1.0; }`, last: 'vOn *= dim;', body: 'if (vF < 0.0) discard;' })); floorM.frustumCulled = false; scene.add(floorM);
+
+  // ================================================================ the beads ==
+  // kinds: 0 the sheet's lipids; 1 what stands in it further off (the rows of this enzyme, two abreast on the ridge; complexes I, III and IV); 2 the
+  // water's small things; from 8 on groups that move as one: the crowd (enzymes of the matrix, cytochrome c under the sheet), then ATP, ADP
+  // and phosphate, atom by atom
+  const ND = M.drift.length, NA = 9, SMALL = ['atp', 'adp', 'pi'], NG = ND + 3 * NA, uGp = { value: v4s(NG) }, uGq = { value: v4s(NG) }, NS = 330, beadB = made.beads.B, beadP = made.beads.P, NB = made.beads.n, nSmall = SMALL.reduce((s, k) => s + NA * M.small[k].length, 0);
+  const uClass = { value: new THREE.Vector4(.74, .80, .62, 1) }, beads = FX.beads(set, NB + 2 * NS + nSmall, { split: false, rough: .62, wrap: .24, minPx: .5, uniforms: { uTide, uT8, uGp, uGq, uClass, uBack: { value: 1 } },
+    head: `${HAZE}varying vec2 vLs;\n#ifdef attribute\nuniform float uTide, uT8, uBack; uniform vec4 uGp[${NG}], uGq[${NG}], uClass;\n${AHEAD}#endif\n`,
+    move: `int kind = int(iAux.z * 255.0 + 0.5); float ch = iAux.w, dim = 1.0; vLs = iAux.xy;
+  if (kind == 0) { float e = front(length(P - vec3(${FOOT.x.toFixed(2)}, ${FOOT.y.toFixed(2)}, 0.0)) + 3.0 * ch); r *= e * (1.0 + 1.1 * e * (1.0 - e)); P.y -= 1.6 * (1.0 - e); P += 0.05 * vec3(sin(P.y * 1.9 + P.z * 1.1 + uT8 * 2.2), sin(P.z * 0.9 + P.x * 0.7 + uT8 * 1.7), sin(P.x * 1.1 + P.y * 1.7 + uT8 * 1.9)); dim = hazed(P); col *= uClass.x; }
+  else if (kind == 1 || kind == 3) { float e = clamp((uTide * 1.5 - 0.42 - 0.004 * length(P) - 0.30 * ch) / 0.22, 0.0, 1.0); if (kind == 3) e *= uBack; r *= e; col *= uClass.y; }
+  else if (kind < 8) { float a = ch * 6.2832, b = ch * 113.0; P += 0.9 * vec3(sin(uT8 * 0.5 + a), sin(uT8 * 0.43 + b), sin(uT8 * 0.37 + a + b)) + 0.2 * vec3(sin(uT8 * 2.3 + b * 3.0), sin(uT8 * 2.7 + a * 5.0), sin(uT8 * 2.1 + a * 3.0)); r *= clamp(uTide * 3.0 - 2.0 * fract(ch * 7.0), 0.0, 1.0); col *= uClass.z; }
+  else { vec4 gp = uGp[kind - 8]; P = gp.xyz + fxTurn(uGq[kind - 8], P * gp.w); r *= gp.w; if (kind < ${8 + ND}) { col *= uClass.z; r *= uBack; } }
+  if (uAR > 0.5) { r *= smoothstep(0.10 + 0.35 * ch, 0.45 + 0.35 * ch, dim); dim = 1.0; if (kind == 1 || kind == 3 || (kind > 7 && kind < ${8 + ND})) r = 0.0; } on = r > 0.004 ? 1.0 : 0.0;`,
+    last: 'vOn *= dim;', body: 'm.open = 0.10 + 0.90 * vLs.x; m.sun = vLs.y; m.col *= 0.55 + 0.45 * smoothstep(0.1, 0.8, vLs.x);' }); beads.frustumCulled = false; scene.add(beads);
+  // on the page, where one can turn the scene right round, the rows and the crowd behind the machine draw in while they would stand before it. Never in a headset
+  { const eye = V(), uBack = beads.material.uniforms.uBack; beads.onBeforeRender = (r, s, cam) => { if (r.xr.isPresenting) { uBack.value = 1; return; } eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(f.uSI.value); uBack.value = 1 - prog(-eye.z / (Math.hypot(eye.x, eye.z) + .001), .15, .55); }; }
+  {
+    const A = beads.at, pal = M.pal.map(byte), [LO, W] = M.box; let i = 0; const add = (x, y, z, r, c, lit, open, sun, kind, ch) => { A.iPos.set([x, y, z, r], 4 * i); A.iCol.set([c[0], c[1], c[2], lit], 4 * i); A.iAux.set([open, sun, kind, ch], 4 * i); i++; };
+    for (let k = 0; k < NB; k++) { const c = pal[beadB[NB + k]]; A.iPos[4 * k] = LO[0] + W * beadP[3 * k] / 65535; A.iPos[4 * k + 1] = LO[1] + W * beadP[3 * k + 1] / 65535; A.iPos[4 * k + 2] = LO[2] + W * beadP[3 * k + 2] / 65535; A.iPos[4 * k + 3] = beadB[k] / 255; for (let q = 0; q < 3; q++) A.iCol[4 * k + q] = c[q]; A.iCol[4 * k + 3] = 0; for (let q = 0; q < 4; q++) A.iAux[4 * k + q] = beadB[(2 + q) * NB + k]; } i = NB;
+    // the water: sugars, salts, amino acids: one, two or three lumps each, in loose shoals, fewer near the machine
+    const tone = ['#8f8a7c', '#74848a', '#93836c', '#7d5b48'].map(byte), heart = Array.from({ length: 16 }, () => [-34 + 70 * R(), -18 + 54 * R(), -40 + 40 * R()]);
+    for (let k = 0; k < NS; k++) { let x, y, z; do { const h = heart[Math.floor(16 * R())], g = () => 9 * (R() + R() + R() - 1.5); x = h[0] + g(); y = h[1] + g(); z = h[2] + g(); } while ((Math.hypot(x + 1, z) < 9 && y > -6 && y < 21) || z > 6 || Math.abs(y + 2 + .02 * x * x) < 4); const c = tone[Math.floor(4 * R() * R() * 1.2) % 4], ch = 255 * R(), s = .10 + .13 * R() * R(); add(x, y, z, s, c, 0, 230, 210, 2, ch); if (R() < .75) add(x + s * 1.2 * (R() - .3), y + s * (R() - .5), z + s * 1.2 * (R() - .5), s * (.6 + .3 * R()), c, 0, 210, 190, 2, ch); }
+    const EL = ['#cbbd9d', '#6f8fbd', '#c4553f', '#f0a63e'].map(byte), ER = [.17, .165, .16, .21]; SMALL.forEach((k, j) => { for (let n = 0; n < NA; n++) for (const [x, y, z, e] of M.small[k]) add(x, y, z, ER[e], EL[e], e === 3 ? 60 : 0, 240, 235, 8 + ND + j * NA + n, 0); });
+    beads.geometry.instanceCount = i; beads.sent();
+  }
+
+  // ============================================================= the protons ==
+  // one file of them: up out of the space below into a's lower half way, on to a glutamate of the ring, seven eighths of a turn round with it,
+  // out by a's upper half way into the matrix; at every step of the ring each moves up by one. The two half ways are the roomiest found
+  // between the atoms (models/atp.mjs); a faint thread shows them through a
+  const GLU = 1.87, RIDE = 2.50, W_IN = M.ways.in, W_OUT = M.ways.out, IN = M.ways.mid + .36, OUT = M.ways.mid - .42, cr = (P, t) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor(t * n)), e = t * n - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)]; return [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * e + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * e * e + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * e * e * e)); };
+  const evenly = (P, gap) => { const L = [], o = []; let was = null, s = 0; for (let i = 0; i <= 400; i++) { const p = cr(P, i / 400); if (was) s += Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]); L.push([s, p]); was = p; } for (let q = 0, i = 0; q <= s; q += gap) { while (i < 400 && L[i][0] < q) i++; o.push(L[i][1]); } return o; };
+  const STEP = .82, FILE_IN = evenly([...W_IN, [3.9, -5.0, -1.7], [3.3, -6.4, -.3], [2.0, -7.6, 1.5], [.2, -8.6, 3.2], [-1.9, -9.6, 4.4]], STEP / 6), FILE_OUT = evenly([...W_OUT, [2.2, 4.1, 1.7], [3.0, 5.0, 3.2], [4.4, 5.8, 5.0], [6.4, 6.6, 6.4], [8.6, 7.6, 7.2]], STEP / 6);
+  const along = (F, slot, o) => { const x = clamp(slot * 6, 0, F.length - 1.001), i = Math.floor(x), e = x - i, a = F[i], b = F[i + 1]; return o.set(a[0] + e * (b[0] - a[0]), a[1] + e * (b[1] - a[1]), a[2] + e * (b[2] - a[2])); };
+  const QIN = 9, QOUT = 6, FILE = QIN + 7 + QOUT, IDLE = 9, NP = FILE + IDLE, protons = FX.beads(set, NP, { split: false, rough: .35, glow: 1.0, minPx: 1, head: HAZE }), haloes = FX.glow(set, NP, { light: .34, fall: 11, order: 63, head: HAZE }), pr = Array.from({ length: 34 }, () => [R(), R(), R()]), PCOL = byte('#ff9d3c'); body.add(protons, haloes);
+  // threads: the two ways, a tail behind each proton on them, and the way of an ATP that has just left
+  const NW = 26, NTR = QIN + QOUT, NAT = 3 * 7, trail = FX.links(set, 2 * NW + NTR + NAT, { light: 1, minPx: .7, hot: .1, order: 61, depth: false, head: HAZE + 'varying float vThru;', move: 'vThru = iAux.w;' }); trail.material.depthTest = false; body.add(trail);
+  { const a = trail.at, w1 = byte('#ff9d4a'); for (let i = 0; i < 2 * NW + NTR + NAT; i++) { a.iCol.set([...w1, 0], 4 * i); a.iAux.set([0, 255, 0, 0], 4 * i); } for (let s = 0; s < 2; s++) { const F = s ? FILE_OUT : FILE_IN, n = s ? 26 : 34; for (let k = 0; k < NW; k++) { const p = F[Math.round(k * n / NW)], q = F[Math.round((k + 1) * n / NW)]; a.iA.set([...p, .10], 4 * (s * NW + k)); a.iB.set([...q, .10], 4 * (s * NW + k)); } } }
+
+  // ============================================================== the network ==
+  // a thread for a touch (two residues within half a nanometre of each other in the measured machine). All the touches of two parts run together
+  // into one cable between them and fan out on both; as it closes (atp_shrink) each cable becomes one link. Copies of one protein go to one
+  // node: three alphas, three betas, and the eight alike of the ring to the three genes that make them (which copy is whose is not known).
+  // The two helpers come back with a broken link: that contact is known from other experiments, and is not in this structure
+  const GENE = { A: 0, B: 0, C: 0, D: 1, E: 1, F: 1, af1: 2, af2: 3, G: 4, H: 5, I: 6, K: 7, O: 8, N: 9, 1: 10, 2: 10, 3: 10, 5: 11, 6: 11, 7: 11, 8: 11, 4: 12, L: 13, M: 14, P: 15, Q: 16, R: 17, S: 18, T: 19 };
+  const NODE = [[-5.6, 13.6, 3.6], [.6, 10.6, 6.4], [5.6, 14.6, 8.6], [-9.4, 17.0, 4.4], [-.6, 7.6, 1.4], [-4.6, 4.2, .4], [1.0, 3.6, 3.6], [9.0, 8.4, -1.0], [2.4, 19.0, .6], [5.0, -.6, 3.4], [-1.6, -1.6, 4.6], [-6.0, -2.4, -.2], [1.2, -4.8, .6], [13.4, 13.0, 2.4], [14.2, 6.6, 1.4], [9.0, .4, 4.0], [8.2, 3.2, 1.0], [10.0, -1.6, -1.6], [8.4, -4.4, -5.0], [5.6, -6.6, -4.2]].map(p => V(...p));
+  C.forEach(c => { c.gene20 = GENE[c.id]; c.node = NODE[c.gene20]; c.first = C.find(e => GENE[e.id] === c.gene20) === c; });
+  let LINKS = 0; const tie = arr('tie'), tieOf = arr('tieOf'), NT = tieOf.length / 2, SEG = 7, DASH = 2, NL = (NT + DASH) * SEG, uKnit = { value: 0 }, uHelp = { value: 0 }, uCables = { uTq: { value: C.map(c => c.uQ) }, uTp: { value: C.map(c => c.uP) }, uTwist, uKnit, uHelp, uDone: { value: 0 } };
+  const PARTED = `#ifdef attribute
+uniform vec4 uTq[${NC}], uTp[${NC}], uTwist; ${TWIST}
+vec3 onPart(float k, vec3 p) { int i = int(k + 0.5); bool spin = k > 99.5; if (spin) i -= 100; vec3 o = uTp[i].xyz + fxTurn(uTq[i], p * uTp[i].w); return spin ? fxTurn(twistAt(o.y), o) : o; }
+#endif
+`;
+  const ties = FX.links(set, NL, { minPx: .75, light: .62, hot: .12, pulse: [.35, 1, 30, .8], order: 60, uniforms: uCables, head: HAZE + PARTED + 'varying float vBroken;\n#ifdef attribute\nattribute vec4 iCa, iCb, iPr; uniform float uKnit, uHelp, uDone;\n#endif\n', move: `vec3 a = onPart(iPr.x, A), b = onPart(iPr.y, B), ca = onPart(iPr.x, iCa.xyz), cb = onPart(iPr.y, iCb.xyz), mid = 0.5 * (ca + cb); vBroken = iPr.w < 0.0 ? 1.0 : 0.0;
+  vec3 c1 = mix(ca, mid, 0.55) + (a - ca) * 0.30, c2 = mix(cb, mid, 0.55) + (b - cb) * 0.30; float t0 = iCa.w, t1 = iCb.w, u0 = 1.0 - t0, u1 = 1.0 - t1;
+  A = u0 * u0 * u0 * a + 3.0 * u0 * u0 * t0 * c1 + 3.0 * u0 * t0 * t0 * c2 + t0 * t0 * t0 * b; B = u1 * u1 * u1 * a + 3.0 * u1 * u1 * t1 * c1 + 3.0 * u1 * t1 * t1 * c2 + t1 * t1 * t1 * b;
+  Ta = 3.0 * u0 * u0 * (c1 - a) + 6.0 * u0 * t0 * (c2 - c1) + 3.0 * t0 * t0 * (b - c2); Tb = 3.0 * u1 * u1 * (c1 - a) + 6.0 * u1 * t1 * (c2 - c1) + 3.0 * t1 * t1 * (b - c2); s2 = vec2(t0, t1); w2 = mix(w2 * vec2(1.0 - 1.6 * t0 * u0, 1.0 - 1.6 * t1 * u1), vec2(0.13), uKnit); light *= mix(1.0, iPr.z * (uDone > 0.5 ? max(iPr.w, 1.0) : 1.0), uKnit) * (iPr.w < 0.0 ? uHelp : 1.0);`, body: 'if (uAR > 0.5) c *= vec3(0.85, 0.42, 0.14); if (vBroken > 0.5) c *= smoothstep(0.30, 0.42, abs(fract(vX.y * 7.0) - 0.5) * 2.0);' });
+  const nodes = FX.beads(set, NC + 2 * NT, { split: false, rough: .45, glow: 1.9, minPx: .6, uniforms: uCables, head: HAZE + PARTED, move: 'float part = floor(iAux.y * 255.0 + 0.5); P = onPart(part, P);' }), core = FX.glow(set, 2, { light: 1.1, fall: 9, head: HAZE }); body.add(ties, nodes); set.group.add(core);
+  {
+    const g = ties.geometry, at = (k, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(4 * NL), 4); g.setAttribute(k, a); return a.array; }, iCa = at('iCa'), iCb = at('iCb'), iPr = at('iPr'), a = ties.at, n = nodes.at, w1 = byte('#ff9c43'), w2 = byte('#ffc98f'), code = c => c.i + (c.spin ? 100 : 0);
+    const cen = {}, sum = {}, of = i => tieOf[2 * i] * 64 + tieOf[2 * i + 1], pair = (p, q) => { const x = C[p].gene20, y = C[q].gene20; return Math.min(x, y) * 32 + Math.max(x, y); };
+    for (let i = 0; i < NT; i++) { const k = of(i), c = cen[k] = cen[k] || [0, 0, 0, 0, 0, 0, 0]; for (let q = 0; q < 6; q++) c[q] += tie[6 * i + q]; c[6]++; const m = pair(tieOf[2 * i], tieOf[2 * i + 1]); sum[m] = (sum[m] || 0) + 1; }
+    // the first thread of each link, and the two broken ones, lead the list: once the threads have run together they are all that is drawn
+    const lead = [], rest = [], had = {}; for (let i = 0; i < NT; i++) { const p = tieOf[2 * i], q = tieOf[2 * i + 1], m = pair(p, q); if (C[p].gene20 !== C[q].gene20 && !had[m]) { had[m] = 1; lead.push(i); } else rest.push(i); } const slot = []; lead.forEach((i, k) => { slot[i] = k; }); rest.forEach((i, k) => { slot[i] = lead.length + DASH + k; }); LINKS = lead.length + DASH;
+    const put = (i, p, q, A, B, ca, cb, share, broken, col, lit) => { const ch = 255 * R(); for (let s = 0; s < SEG; s++) { const o = 4 * (i * SEG + s), w = .040; a.iA.set([...A, w], o); a.iB.set([...B, w], o); a.iCol.set([...col, lit], o); a.iAux.set([0, 255, ch, 0], o); iCa.set([...ca, s / SEG], o); iCb.set([...cb, (s + 1) / SEG], o); iPr.set([code(p), code(q), share, broken], o); } };
+    for (let i = 0; i < NT; i++) {
+      const p = C[tieOf[2 * i]], q = C[tieOf[2 * i + 1]], c = cen[of(i)], all = sum[pair(tieOf[2 * i], tieOf[2 * i + 1])], same = p.gene20 === q.gene20, small = p.gene20 > 12 || q.gene20 > 12, col = R() < .3 ? w2 : w1; put(slot[i], p, q, tie.subarray(6 * i, 6 * i + 3), tie.subarray(6 * i + 3, 6 * i + 6), c.slice(0, 3).map(v => v / c[6]), c.slice(3, 6).map(v => v / c[6]), same ? 0 : (small ? .7 : 2.2) / all, all, col, 255 * (.35 + .5 * R()));
+      for (let e = 0; e < 2; e++) { const o = 4 * (NC + 2 * i + e); n.iPos.set(tie.subarray(6 * i + 3 * e, 6 * i + 3 * e + 3), o); n.iCol.set([...col, 130], o); n.iAux.set([255, code(e ? q : p), 0, 0], o); }
+    }
+    [['af1', 'F'], ['af2', 'B']].forEach(([h, m], j) => { const p = by[h], q = by[m], A = p.mid.toArray(), B = q.mid.toArray(); put(LINKS - DASH + j, p, q, A, B, A, B, 1.5, -1, w2, 255); });
+    C.forEach((c, i) => { n.iPos.set(c.mid.toArray(), 4 * i); n.iAux.set([255, code(c), 0, 0], 4 * i); }); nodes.sent();
+  }
+  for (const m of [ties, ...ties.children]) m.frustumCulled = false;
+
+  // ================================================================ how it moves ==
+  const P0 = V(), P1 = V(), P2 = V(), P3 = V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qx = new THREE.Quaternion(), YUP = V(0, 1, 0);
+  const local = (o, x, y, z) => o.set((x - HOME[0]) / U, (y - HOME[1]) / U, (z - HOME[2]) / U).applyQuaternion(QSI);   // the set's place in the machine's own frame
+  const HQ = Object.fromEntries([...'ABCDEF'].map(c => [c, M.head[c].map(p => ({ q: Qt(p), t: V(p[4], p[5], p[6]) }))])), RQ = M.ring.map(p => ({ q: Qt(p), t: V(p[4], p[5], p[6]) }));
+  // when each sets out and arrives (of atp_build), where it waits (set units) and from which way it comes in (nm, the machine's frame)
+  const WHEN = { N: [.12, .36], P: [.16, .40], Q: [.18, .42], R: [.21, .47], S: [.20, .45], T: [.21, .46], G: [.22, .46], I: [.32, .49], H: [.43, .60], K: [.34, .60], M: [.38, .62], L: [.42, .65], D: [.42, .68], B: [.46, .73], E: [.49, .74], F: [.53, .80], C: [.55, .79], A: [.58, .82], O: [.68, .90] };
+  const WAIT = [[-.66, .38, .10], [-.52, .72, -.02], [-.68, -.04, .24], [-.70, -.42, .14], [.12, .68, -.25], [-.24, .76, -.2], [.40, .76, -.15], [.84, .16, .15], [.72, .58, .26], [.74, -.32, .30], [-.40, .16, .36], [-.52, -.30, .30], [.46, .04, .40]];
+  C.forEach(c => {
+    if (c.n) c.when = [.02 + .02 * ((c.n * 3) % 8), .22 + .022 * ((c.n * 3) % 8)]; else if (!c.help) c.when = WHEN[c.id];
+    const p = HQ[c.id] ? HQ[c.id][0] : RQ[c.n - 1]; if (p) { c.restQ.copy(p.q); c.rest.copy(p.t); }
+    c.home = c.mid.clone().applyQuaternion(c.restQ).add(c.rest); const r = V(c.home.x, 0, c.home.z), l = r.length() || 1; r.multiplyScalar(1 / l);
+    c.from = c.n ? V(r.x * 1.5, 9, r.z * 1.5) : c.id === 'G' ? V(0, 13, 0) : c.id === 'H' ? V(c.home.x - 1.6, 0, c.home.z).normalize().multiplyScalar(8).setY(2) : c.spin ? V(r.x * 7, 3, r.z * 7) : c.id === 'F' ? V(3.4, 2.2, 10.5) : 'ABCDEF'.includes(c.id) ? V(r.x * 11, 2.2, r.z * 11) : c.id === 'O' ? V(4, 6, 5) : 'KLM'.includes(c.id) ? V(12, 2, 4) : V(9, 4.5, 6);
+    if (c.k >= 0) { const h = M.hall[c.k], j = J.part(c.k); c.hall = { q: QSI.clone().multiply(Qt(h.q)), s: h.scale / U, p: local(V(), ...j), c: V(...h.c), out: local(V(), ...WAIT[c.k]) }; }
+    // (those nobody names come out of the haze, high behind; growing as they near, as a thing far off does)
+    else { const a = Math.atan2(c.home.z, c.home.x); c.hall = { q: QSI.clone().multiply(qx.setFromAxisAngle(V(R() - .5, R() - .5, R() - .5).normalize(), 2.4)), s: 1, p: V(c.home.x * 2.2 + 26 * Math.cos(a), 24 + 10 * R(), -38 - 10 * R()), c: c.mid.clone(), far: 1 }; c.hall.out = c.hall.p; }
+    // ---- drawn apart: out from the axis and up, the ring's eight round the foot, the side stalk to its side
+    c.apart = c.n ? V(r.x * 2.7, -2.4, r.z * 2.7) : { G: V(0, .4, 0), H: V(-2.6, -.3, -.6), I: V(2.0, -.4, 1.4), K: V(4.2, .2, -.6), L: V(6.4, 2.4, 2.8), M: V(6.6, -.6, 2.6), O: V(1.6, 5.2, 0), N: V(3.4, -2.8, 2.6), P: V(5.0, -1.8, 3.6), Q: V(6.4, 1.4, -1.0), R: V(5.4, -3.2, -.6), S: V(4.2, -5.2, -2.4), T: V(2.2, -6.4, -1.4) }[c.id] || (c.help ? V() : V(r.x * 4.8, .8 + ('ABC'.includes(c.id) ? .8 : -.4), r.z * 4.0));
+  });
+  const SHADE = { G: [.60, .84], H: [.60, .8], I: [.5, .78], N: [.34, .5], K: [.62, .92], L: [.62, .92], M: [.60, .9], O: [.84, .92] }; C.forEach(c => { c.shade = c.n ? [.18, .42] : SHADE[c.id] || ('PQRST'.includes(c.id) ? [.40, .62] : [.66, .86]); });   // (the light of the finished machine comes with the parts that shade it)
+  C.forEach(c => { if (!c.n) return; const g = [.35, -1.87]; c.glu = V(RIDE, .12, 0); c.az = Math.atan2(-c.home.z, c.home.x); const p = V((GLU + .5) * Math.cos(c.az), .12, -(GLU + .5) * Math.sin(c.az)).sub(c.rest).applyQuaternion(c.restQ.clone().invert()); c.uGl.x = p.x; c.uGl.y = p.y; c.uGl.z = p.z; });
+  const FRONT = V(0, 0, 1 / U).applyQuaternion(QSI), HELP = { af1: { with: 'F', at: V(2.0, .2, 4.2), by: V(1, -3, 8), go: V(10, 20, 20) }, af2: { with: 'B', at: V(-3.5, -1.5, 3.1), by: V(-3, -1, 0), go: V(-28, 8, 12) } };
+  // a step of the ring: it waits a moment (each time a little longer or shorter), goes over in one sweep, a little too far, and settles
+  const sweep = u => { const c = clamp((u - .44) / .56, 0, 1), s = Math.sin(Math.PI * c); return smooth(clamp(u / .66, 0, 1)) + .15 * s * s; };
+  const step = x => { const n = Math.floor(x), s = x - n, j = .12 * Math.abs(Math.sin(n * 12.9898)); return n + sweep(clamp((s - j) / (1 - j), 0, 1)); };
+  const third = x => { const n = Math.floor(x), s = x - n; return n + smooth(clamp((s - .56) / .4, 0, 1)); };
+  const now = { ring: 0, top: 0, w: [0, 0, 0], live: 1 };
+  // the head's three states and each beta's shape, from the turns made; the shaft's top goes with the head, its foot with the ring
+  function run(T) {
+    now.ring = step(8 * T) / 8; const h = third(3 * T), n = Math.floor(h + 1e-6), e = h - n; now.top = now.ring + .42 * (h / 3 - now.ring);
+    now.w[0] = now.w[1] = now.w[2] = 0; now.w[((n % 3) + 3) % 3] = 1 - e; now.w[(((n + 1) % 3) + 3) % 3] = e; now.h = h;
+  }
+  const curveAt = (o, a, b, c, d, e) => { const u = 1 - e, x = u * u * u, y = 3 * u * u * e, z = 3 * u * e * e, w = e * e * e; return o.set(a.x * x + b.x * y + c.x * z + d.x * w, a.y * x + b.y * y + c.y * z + d.y * w, a.z * x + b.z * y + c.z * z + d.z * w); };
+  function pose(c, S, t, b, net, sk) {
+    // ---- at rest in the machine: of a head part between its three states; the ring and shaft turn in their shader
+    let settled = c.help ? 0 : prog(b, c.when[0], c.when[1]); const w = now.w;
+    if (HQ[c.id]) { const a = HQ[c.id]; let k = w[0] >= w[1] && w[0] >= w[2] ? 0 : w[1] >= w[2] ? 1 : 2; q1.copy(a[k].q); P3.copy(a[k].t).multiplyScalar(w[k]); let s = w[k]; for (let i = 1; i < 3; i++) { const m = (k + i) % 3; if (w[m] > 1e-4) { s += w[m]; q1.slerp(a[m].q, w[m] / s); P3.addScaledVector(a[m].t, w[m]); } } }
+    else { q1.copy(c.restQ); P3.copy(c.rest); }
+    const live = now.live * settled; if (!c.spin && live > 0) { const a = .0035 * live; P3.x += .05 * live * Math.sin(1.7 * t + c.i); P3.y += .04 * live * Math.sin(2.1 * t + 2 * c.i); qx.set(a * Math.sin(1.3 * t + c.i), a * Math.sin(1.1 * t + 3 * c.i), a * Math.sin(1.5 * t + 2 * c.i), 1).normalize(); q1.multiply(qx); }
+    P3.add(P2.copy(c.mid).applyQuaternion(q1));   // (its middle's place)
+    if (net > 0) P3.addScaledVector(c.apart, net);
+    // ---- on the way there: out of the hall to where it waits, then round and in, straight along its own way in
+    let q = q1, s = 1; const h = c.hall, parts = S.atp_parts;
+    if (settled < 1) {
+      const wait = h.far ? 1 : prog(b, 0, .13), e = settled; P0.copy(h.p).lerp(h.out, wait); if (c.id === 'H' || c.id === 'K') P0.addScaledVector(FRONT, -.26 * Math.sin(Math.PI * wait)); P0.y += (h.far ? 0 : .35 * wait * (1 - e)) * Math.sin(.9 * t + 2 * c.i);
+      P1.copy(P0).lerp(c.home, .35); P1.addScaledVector(c.from, .5); P2.copy(c.home).add(c.from); curveAt(P0, P0, P1, P2, P3, e); P3.copy(P0);
+      const tq = prog(e, .1, .86), sq = prog(e, 0, .62); q0.copy(h.q); if (wait > 0 && !h.far) { qx.setFromAxisAngle(YUP, .5 * wait * (1 - tq) * Math.sin(.35 * t + c.i)); q0.multiply(qx); } q0.slerp(q1, tq); q = q0; s = Math.exp(lerp(Math.log(h.s), 0, sq));
+      if (h.far) s *= prog(e, 0, .30); else { s *= smooth(parts); if (S.atp_a !== undefined) s *= lerp(.965, 1, S.atp_a); }
+    }
+    if (c.help) {
+      const H = HELP[c.id], m = by[H.with], on2 = prog(b, m.when[0] - .06, m.when[1] - .04), off = prog(b, .74, .97);
+      if (on2 > 0) { P2.copy(m.now).add(H.at); P3.copy(h.p).lerp(h.out, prog(b, 0, .13)).addScaledVector(FRONT, .36 * Math.sin(Math.PI * prog(b, 0, .13))).lerp(P2, on2); P3.addScaledVector(H.by, Math.sin(Math.PI * on2)); P3.addScaledVector(H.go, off * off * 1.2); s = Math.exp(lerp(Math.log(h.s), 0, prog(on2, 0, .7))) * (1 - prog(off, .6, 1)); q = q0.copy(h.q).slerp(m.restQ, .6 * on2); }
+      if (off >= 1) { s = 0; P3.copy(m.now).lerp(c.node, prog(sk, 0, .16)); }
+    }
+    if (sk > 0) P3.lerp(c.node, prog(sk, 0, .16));
+    c.now.copy(P3); s *= 1 - .16 * net; if (sk > 0) s *= 1 - prog(sk, .003 * (c.i % 7), .13 + .004 * (c.i % 7));
+    c.q.copy(q); c.s = s; P2.copy(c.mid).applyQuaternion(q).multiplyScalar(s); c.t.copy(P3).sub(P2);
+    c.uQ.set(q.x, q.y, q.z, q.w); c.uP.set(c.t.x, c.t.y, c.t.z, s);
+    if ('DEF'.includes(c.id)) { let o = 0, z = 0; for (let k = 0; k < 3; k++) { const v = M.shape[c.id][k]; if (v === 1) o += w[k]; else if (v === 2) z += w[k]; } c.uW.x = 1.18 * o; c.uW.y = z; } else if (!c.spin) { c.uW.x = w[1] * settled; c.uW.y = w[2] * settled; } else c.uW.x = c.id === 'G' ? .75 * settled : 0;   // (the open beta a little more open than measured, so that it is seen)
+    const g = c.help ? 0 : prog(settled, .72, 1) * prog(b, c.shade[0], c.shade[1]) * (1 - .8 * net); c.uW.z = g; c.uW.w = 1 - .10 * net;
+    const k = S.atp_colour, Q = QUIET[c.k] || STONE; for (let i = 0; i < 3; i++) P2.setComponent(i, lerp(Q[i], c.col[i], k)); c.uC.set(P2.x, P2.y, P2.z, 1);
+  }
+  // the molecules round the three sites: g the cycles a site has made; u how far into this one (0: it opens)
+  const AXS = V(.48, .60, .64), seat = ['E', 'F', 'D'].map(c => { const s = M.sites[c]; return { at: V(s[3], s[4], s[5]), out: V(s[6], s[7], s[8]) }; });
+  const setSmall = (j, i, p, s, spin) => { const k = ND + j * NA + i, a = uGp.value[k]; if (s < .01) { a.set(0, 0, 0, 0); return; } P2.copy(p).applyQuaternion(QS); a.set(P2.x, P2.y, P2.z, s); qx.setFromAxisAngle(AXS, spin); q0.copy(QS).multiply(qx); uGq.value[k].set(q0.x, q0.y, q0.z, q0.w); };
+  // the way of a finished ATP: out of the open mouth, a moment before it, then off and up into the matrix
+  const leaving = (o, s, u, w) => { const far = 3.0 * smooth(clamp(u / .15, 0, 1)) + 15 * Math.pow(clamp((u - .20) / .95, 0, 1), 1.35), b = clamp(u, 0, 1); o.copy(s.at).addScaledVector(s.out, far); o.y += .7 * far * .3 + 6 * b * b * w[0]; o.x += 5 * b * b * (w[1] - .5); return o; };
+  function feed(T, fl, t) {
+    const a = trail.at;
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) {
+      const g = T - k / 3, n = Math.floor(g) - 1 + j, u = g - n, s = seat[k], w = pr[(k * 11 + (((n % 17) + 17) % 17) * 3) % 34], i = 3 * k + j;
+      // an ATP made in the cycle before: it leaves as the site opens (u 0), and is off into the matrix
+      const on = u > -.45 && u < 1.12 ? 1 : 0; leaving(P0, s, Math.max(0, u), w); if (u > 0) { P0.y += .25 * Math.sin(1.3 * t + 9 * w[1]) * Math.min(1, u * 3); P0.z += .25 * Math.sin(1.1 * t + 7 * w[2]) * Math.min(1, u * 3); } setSmall(0, i, P0, 1.5 * on * fl * prog(u, -.45, -.3) * (1 - prog(u, .92, 1.12)), 1.3 * w[2] + 2.6 * u + .2 * t);
+      // its way, a short bright line that goes after it
+      if (u > 0 && u < 1) for (let q = 0; q < 7; q++) { const o = 4 * (2 * NW + NTR + 7 * k + q), len = .22 * smooth(clamp(u / .2, 0, 1)); leaving(P1, s, Math.max(0, u - len * (q + 1) / 7), w); leaving(P2, s, Math.max(0, u - len * q / 7), w); a.iA.set([P1.x, P1.y, P1.z, .11 * (1 - (q + 1) / 7)], o); a.iB.set([P2.x, P2.y, P2.z, .11 * (1 - q / 7)], o); a.iCol[o + 3] = 255 * fl * .55 * (1 - q / 7) * (1 - prog(u, .55, .95)); }
+      // an ADP and its phosphate for this one: in from below while it is open, held as it shuts
+      const e = 1 - prog(u, .10, .31), d = u > .02 && u < .62 ? 1 : 0; P1.copy(s.at).addScaledVector(s.out, 9 * e); P1.y -= 5.5 * e * e; P1.x += 2 * e * e * (w[2] - .5); setSmall(1, i, P1, 1.5 * d * fl * prog(u, .02, .10) * (1 - prog(u, .5, .56)), 2.2 * e + w[0]); P1.addScaledVector(s.out, .5 + 1.2 * e); P1.y += .35 + 1.9 * e; setSmall(2, i, P1, 1.5 * d * fl * prog(u, .04, .12) * (1 - prog(u, .5, .56)), 3 * e + w[1]);
+    }
+  }
+  // protons: up a's lower channel on to a glutamate of the ring, round with it, out by the upper channel
+  const AZ1 = Math.atan2(-1.87, .35), onRing = (o, n, r = RIDE) => { const a = AZ1 + (n - 1) * TAU / 8 + now.ring * TAU; return o.set(r * Math.cos(a), .12, -r * Math.sin(a)); }, mod8 = x => ((x % 8) + 8) % 8;
+  function flow(T, fl, t) {
+    const show = fl > .003; protons.visible = haloes.visible = trail.visible = show; for (const c of C) if (c.uGl) c.uGl.w = 0; if (!show) return;
+    const A = protons.at, H = haloes.at, a = trail.at, n = Math.floor(8 * T + 1e-9), g = now.ring * 8 - n, e = clamp(g, 0, 1); let tr = 2 * NW;
+    for (let i = 0; i < 2 * NW; i++) a.iCol[4 * i + 3] = 255 * fl * .16;
+    for (let i = 0; i < NP; i++) {
+      let r = .33, l = .9;
+      if (i < FILE) {
+        const v = i - QIN, copy = mod8(1 - (n - v - 1)) + 1, x = v + e;   // (v: the steps since it got on; this one got on in step n - v - 1)
+        if (v < -1) along(FILE_IN, -v - e, P0); else if (v < 0) { along(FILE_IN, 1 - e, P0); onRing(P1, copy); P0.lerp(P1, smooth(clamp((g - .35) / .5, 0, 1))); } else if (v < 6) onRing(P0, copy); else if (v < 7) { onRing(P0, copy); along(FILE_OUT, Math.max(0, e - .5), P1); P0.lerp(P1, smooth(clamp((g - .5) / .45, 0, 1))); } else along(FILE_OUT, v - 6.5 + e, P0);
+        r *= smooth(clamp((x + QIN) / 2, 0, 1)) * (1 - smooth(clamp((x - 5 - QOUT) / 2, 0, 1)));
+        if (v < 0 || v > 5) { const o = 4 * tr++, back = .55, F = v < 0 ? FILE_IN : FILE_OUT, at = v < 0 ? -v - e : v - 6.5 + e; along(F, Math.max(0, v < 0 ? at + back : at - back), P1); a.iA.set([P1.x, P1.y, P1.z, .02], o); a.iB.set([P0.x, P0.y, P0.z, .13], o); a.iCol[o + 3] = v === 6 && g < .6 ? 0 : 255 * fl * .55 * r / .33; }
+        if (v > -2 && v < 7) { const c = by[copy], k = v === -1 ? smooth(clamp((g - .5) / .4, 0, 1)) : v === 6 ? 1 - smooth(clamp((g - .5) / .3, 0, 1)) : 1; c.uGl.w = Math.max(c.uGl.w, .42 * fl * k); }
+      } else { const w = pr[i % 34], w2 = pr[(i + 11) % 34]; P0.set(1.5 - 9 * (w[0] - .3), -7.4 - 5 * w[1], 2.5 + 6 * (w[2] - .45)); P0.x += .7 * Math.sin(.5 * t + 9 * w2[0]) + .15 * Math.sin(2.3 * t + 5 * w2[1]); P0.y += .7 * Math.sin(.43 * t + 9 * w2[1]) + .15 * Math.sin(2.7 * t + 5 * w2[2]); P0.z += .6 * Math.sin(.39 * t + 9 * w2[2]); r = .22; l = .3; }
+      const o = 4 * i; A.iPos[o] = H.iPos[o] = P0.x; A.iPos[o + 1] = H.iPos[o + 1] = P0.y; A.iPos[o + 2] = H.iPos[o + 2] = P0.z; A.iPos[o + 3] = r * smooth(fl); H.iPos[o + 3] = r * 3.6; for (let q = 0; q < 3; q++) A.iCol[o + q] = H.iCol[o + q] = PCOL[q]; A.iCol[o + 3] = 255 * l; H.iCol[o + 3] = 255 * fl * l * l;
+    }
+    protons.sent(); haloes.sent(); trail.sent();
+  }
+  // the crowd: each turns and drifts by itself
+  const DR = M.drift.map(() => [R(), R(), R()].map(x => x * TAU)); const drift = t => { for (let i = 0; i < ND; i++) { const d = M.drift[i], w = DR[i]; uGp.value[i].set(d[0] + 1.6 * Math.sin(.21 * t + w[0]), d[1] + 1.6 * Math.sin(.17 * t + w[1]), d[2] + 1.6 * Math.sin(.19 * t + w[2]), clamp(uTide.value * 2.2 - .9 - .3 * (i % 4) / 3, 0, 1)); qx.setFromAxisAngle(P2.set(Math.sin(w[0]), Math.cos(w[1]), Math.sin(w[2])).normalize(), .06 * t + w[1]); uGq.value[i].set(qx.x, qx.y, qx.z, qx.w); } };
+  const CY = FX.lin('#5fe0ee').map(Math.sqrt), mark = V(), spot = (x, y, z) => { mark.set(x, y, z).applyQuaternion(QS).multiplyScalar(U * root.scale.x); return [mark.x + root.position.x, mark.y + root.position.y, mark.z + root.position.z]; };
+  const anchors = { matrix: [0, .3, 0], head: () => spot(0, 14, 0), stalk: () => spot(0, 5, 1), ring: () => spot(-.4, .4, 2.4), helper: () => spot(by.af1.now.x, by.af1.now.y, by.af1.now.z), helper2: () => spot(by.af2.now.x, by.af2.now.y, by.af2.now.z), a: () => spot(3.6, .4, 2.6), membrane: () => spot(-10, -3, 2), knot: J.atp };
   for (let k = 0; k < 13; k++) anchors['part' + k] = J.part(k);
+  const VIEW = { parts: [0, 4, 3.6, 0, 0, 0], complex: [-8, 6, 3.1, .02, .03, 0], running: [-14, 5, 2.7, 0, .03, 0], network: [-6, 7, 2.65, .0, .03, 0], top: [-10, 48, 2.8, 0, 0, 0], ring: [-12, 3, 1.3, .02, -.38, .1] };
   return Object.assign(set, {
-    mood: { top: '#0f1720', low: '#08090c', pool: '#27474a', size: 0.95, up: 0.05 },
+    mood: { top: '#0b1518', low: '#1e1511', pool: '#2d4446', size: .70, up: .14 },
     params: { atp_parts: 1, atp_colour: 1, atp_build: 1, atp_turns: 0, atp_flow: 0, atp_net: 0, atp_shrink: 0 },
     update(S, t) {
-      const b = S.atp_build, n = S.atp_net, sh = smooth(S.atp_shrink), sc = A.lg(1, 0.06, sh); u.uTint.value = S.atp_colour;
-      A.zoom(sc, 0, 0.1 * sh, 0, J.atp[0] * sh, J.atp[1] * sh, J.atp[2] * sh); ROT.rotation.y = S.atp_turns * TAU;
-      if (stir(S.atp_parts, b, n)) for (const p of P) {
-        const a = J.part(p.k), e = prog(b, 0.045 * p.k, 0.4 + 0.045 * p.k), away = p.off ? prog(b, 0.75, 1) : 0, s = smooth(S.atp_parts) * (1 - 0.72 * n) * (1 - away);
-        p.at.forEach((q, i) => p.m.put(i, lerp(a[0], q[0], e), lerp(a[1], q[1] + 0.35 * away, e) + 0.12 * Math.sin(Math.PI * e), lerp(a[2], q[2], e) + 0.25 * Math.sin(Math.PI * e), s * (i ? prog(e, 0.1, 0.6) : 1), p.col, i / p.at.length * TAU * e)); p.m.sent();
+      const b = clamp(S.atp_build, 0, 1), net = smooth(clamp(S.atp_net, 0, 1)), sk = clamp(S.atp_shrink, 0, 1), T = S.atp_turns, fl = S.atp_flow * (1 - net), go = prog(sk, .05, .97), size = Math.exp(lerp(0, Math.log(.042), go)) * lerp(1, .72, net) * lerp(1, .84, prog(sk, 0, .18));
+      uT8.value = t; uSkin.uFine.value = Math.max(S.atp_colour, prog(b, 0, .1)); run(T);   // (uncoloured they are the hall's own, as the scene before leaves them; the atoms come out with the colours)
+      now.live = prog(b, .85, 1) * (1 - net);
+      // the knot: the whole of it shrinks about its own middle, and goes to its place in the map
+      const hy = 7 * U; root.position.set(lerp(HOME[0], J.atp[0], go), lerp(HOME[1] + hy, J.atp[1], go) - hy * size, lerp(HOME[2], J.atp[2], go)); root.scale.setScalar(U * size); root.position.x += .02 * net * (1 - go);
+      for (const c of C) if (!c.help) pose(c, S, t, b, net, sk); for (const k in HELP) pose(by[k], S, t, b, net, sk); { const g = still.geometry.drawRange, dark = b > 1e-4; g.start = by.af1.s + by.af2.s > 1e-4 ? 0 : HELPERS; g.count = (dark ? ALL[0] : HALL[0]) - g.start; rotor.geometry.drawRange.count = dark ? ALL[1] : HALL[1]; }
+      // ---- the rotor: its lower end with the ring, its top with the head, and the shade that stands still round it
+      const turn = Math.max(0, now.ring * 8), k8 = Math.floor(turn), e8 = turn - k8, L = rotor.u.uR8.value; for (let i = 0; i < 8; i++) L[i >> 2].setComponent(i & 3, 0); { const a = k8 % 8, c = (a + 1) % 8; L[a >> 2].setComponent(a & 3, 1 - e8); L[c >> 2].setComponent(c & 3, L[c >> 2].getComponent(c & 3) + e8); }
+      uTwist.value.set(now.ring * TAU, now.top * TAU, 0, 0);
+      const tide = clamp((b - .06) / .66, 0, 1) * (1 - prog(net, 0, .8)); uTide.value = tide; floorM.visible = beads.visible = tide > .002; still.visible = rotor.visible = S.atp_parts > .002 && sk < .18; drift(t);
+      flow(T, fl, t); feed(T, fl, t);
+      // ---- threads from residue to residue, wherever two parts touch in the measured machine
+      ties.visible = nodes.visible = net > .002; if (net > .002) {
+        const n = nodes.at, knit = prog(sk, .02, .16), dot = .13 * prog(net, .15, .8) * (1 - knit), cy = prog(sk, .26, .60), full = prog(sk, .03, .16); uKnit.value = knit; { const one = sk > .20; uCables.uDone.value = one ? 1 : 0; ties.geometry.instanceCount = (one ? LINKS : NT + DASH) * SEG; } uHelp.value = prog(sk, .08, .18);
+        for (let i = NC; i < NC + 2 * NT; i++) n.iPos[4 * i + 3] = dot;
+        for (let i = 0; i < NC; i++) { const c = C[i], small = c.gene20 > 12, l = lerp(small ? .30 : .16, .75, cy); n.iPos[4 * i + 3] = !c.first ? 0 : (small ? .42 : .86) * full * (1 + 1.1 * go) * (c.help ? uHelp.value : 1); for (let q = 0; q < 3; q++) n.iCol[4 * i + q] = 255 * lerp(Math.sqrt(c.col[q]) * (small ? .8 : 1), CY[q], cy); n.iCol[4 * i + 3] = 255 * l; } nodes.sent();
+        ties.material.uniforms.uLine.value.y = lerp(.62, .72, knit) * prog(net, .1, .7);
       }
-      const mem = prog(b, 0.15, 0.75) * (1 - prog(n, 0, 0.8)); heads.visible = mem > 0.002;
-      if (heads.visible && stirM(mem)) { lip.forEach(([x, z, r], i) => { const s = 0.021 * prog(mem, 0.6 * r, 0.4 + 0.6 * r); heads.put(2 * i, x, -0.2, z, s, '#b98a68', 0); heads.put(2 * i + 1, x, -0.44, z, s, '#a4775a', 0); }); heads.sent(); }
-      const fl = S.atp_flow; protons.visible = fl > 0.002;
-      if (protons.visible) { for (let i = 0; i < PRO; i++) { const q = pr[i], w = (t * 0.22 + q[0]) % 1, th = q[1] * TAU, r = 0.12 + (w < 0.35 ? 0.55 * (1 - w / 0.35) : w > 0.7 ? 0.5 * (w - 0.7) / 0.3 : 0); protons.put(i, r * Math.cos(th) + 0.1, w < 0.35 ? -0.62 + 0.25 * w / 0.35 : w > 0.7 ? -0.22 + 0.3 * (w - 0.7) / 0.3 : lerp(-0.37, -0.22, (w - 0.35) / 0.35), r * Math.sin(th), 0.028, '#ffd27a', fl * Math.min(1, 8 * w, 8 * (1 - w))); } protons.sent(); }
-      nodes.visible = ties.visible = n > 0.002; ties.material.uniforms.uGrow.value = n;
-      if (nodes.visible && stirN(n)) { node.forEach((q, k) => nodes.put(k, q[0], q[1], q[2], 0.05 * n, part[k][0], 0.6)); nodes.sent(); }
-      core.visible = sh > 0.4; if (core.visible) { core.put(0, 0, 0.1, 0, 1.5, '#ffc070', prog(sh, 0.4, 1)); core.sent(); }
+      core.visible = sk > .3; if (core.visible) { const c = core.at, l = prog(sk, .42, 1), y = root.position.y + hy * size; for (let i = 0; i < 2; i++) { const o = 4 * i; c.iPos[o] = root.position.x; c.iPos[o + 1] = y; c.iPos[o + 2] = root.position.z; c.iPos[o + 3] = i ? .04 : .08 + .19 * (1 - go); for (let q = 0; q < 3; q++) c.iCol[o + q] = 255 * CY[q]; c.iCol[o + 3] = 255 * l * (i ? .8 : .4); } core.sent(); }
     },
-    anchors, labels: [],
-    cam: { default: [-10, 6, 3.1, 0, 0.05, 0], parts: [0, 4, 3.6, 0, 0, 0], complex: [-10, 6, 3.1, 0, 0.05, 0], running: [-20, 8, 2.8, 0, 0.16, 0], network: [10, 8, 3.0, 0, 0.05, 0], top: [-10, 48, 2.8, 0, 0, 0] },
+    anchors, labels: [], cam: Object.assign({ default: VIEW.complex }, VIEW),
     controls: [{ key: 'view', label: T('ctl.view'), options: [['complex', T('atp.v.complex')], ['parts', T('atp.v.parts')], ['running', T('atp.v.running')], ['network', T('atp.v.network')]] }, { key: 'colour', label: T('ctl.colour'), options: [['parts', T('atp.c.parts')], ['plain', T('atp.c.plain')]] }],
-    explore: c => ({ atp_parts: 1, atp_colour: c.colour === 'plain' ? 0 : 1, atp_build: c.view === 'parts' ? 0 : 1, atp_turns: c.view === 'running' ? c.t * 0.35 : 0, atp_flow: c.view === 'running' ? 1 : 0, atp_net: c.view === 'network' ? 1 : 0, atp_shrink: 0 }),
-    api: () => ({ parts: part.length }),
+    explore: c => ({ atp_parts: 1, atp_colour: c.colour === 'plain' ? 0 : 1, atp_build: c.view === 'parts' ? 0 : 1, atp_turns: c.view === 'running' ? c.t * .35 : 0, atp_flow: c.view === 'running' ? 1 : 0, atp_net: c.view === 'network' ? 1 : 0, atp_shrink: 0 }),
+    api: () => ({ parts: 13, copies: C.map(c => [c.id, c.q.x, c.q.y, c.q.z, c.q.w, c.t.x, c.t.y, c.t.z, c.s, c.uW.w, c.uW.x, c.uW.y]) }),
   });
 };
+// what the load makes, a slice a step, before the set is asked for
+{
+  const arr = n => MODELS.arr('atp', n), geo = (n, l) => MODELS.geo('atp', n, l);
+  // ---- the atoms: in one box of points (M.atlas) a picture of each part: at every point the way from the nearest outer atom's middle (rgb, of
+  // .36 nm) and how near the seam to the next atom's ball is (a: 0 at it)
+  const REACH = .36, atomsOf = function* () {
+    const { pitch, size: [W, H, D], parts } = MODELS.meta('atp').atlas, n3 = W * H * D, r = Math.ceil(REACH / pitch), out = new Uint8Array(4 * n3); for (let i = 0; i < n3; i++) { out[4 * i] = out[4 * i + 1] = out[4 * i + 2] = 128; if (i % 400000 === 0) yield 0; } const one = new Float32Array(n3).fill(9); yield 0; const two = new Float32Array(n3).fill(9); yield 0;
+    for (const g in parts) {
+      const { axes: E, lo, at, n } = parts[g], S = arr('skin_' + g); let x = 0, y = 0, z = 0;
+      for (let i = 0; i < S.length; i += 3) {
+        x += S[i] / 100; y += S[i + 1] / 100; z += S[i + 2] / 100; const c = [0, 1, 2].map(k => (E[k][0] * x + E[k][1] * y + E[k][2] * z - lo[k]) / pitch + 1), a = c.map(v => Math.ceil(v - r - .5)), b = c.map(v => Math.floor(v + r - .5));
+        for (let k = Math.max(0, a[2]); k <= Math.min(n[2] - 1, b[2]); k++) for (let j = Math.max(0, a[1]); j <= Math.min(n[1] - 1, b[1]); j++) for (let e = Math.max(0, a[0]); e <= Math.min(n[0] - 1, b[0]); e++) {
+          const u = (e + .5 - c[0]) * pitch, v = (j + .5 - c[1]) * pitch, w = (k + .5 - c[2]) * pitch, d = Math.sqrt(u * u + v * v + w * w); if (d > REACH) continue; const o = at[0] + e + W * (at[1] + j + H * (at[2] + k)); if (d < one[o]) { two[o] = one[o]; one[o] = d; const q = 4 * o, s = 127 / REACH; out[q] = 128 + s * (E[0][0] * u + E[1][0] * v + E[2][0] * w); out[q + 1] = 128 + s * (E[0][1] * u + E[1][1] * v + E[2][1] * w); out[q + 2] = 128 + s * (E[0][2] * u + E[1][2] * v + E[2][2] * w); } else if (d < two[o]) two[o] = d;
+        }
+        if (i % 300 === 0) yield 0;
+      }
+    }
+    for (let i = 0; i < one.length; i++) { out[4 * i + 3] = 255 * Math.min(1, (two[i] - one[i]) / .20); if (i % 200000 === 0) yield 0; }
+    const t = new THREE.Data3DTexture(out, W, H, D); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.name = 'atp atoms'; return t;
+  };
+  // ---- the meshes put together, a copy of a part a step (nothing here needs the set itself)
+  // the copies, in the file's order; gene: whose mesh; k: which of the thirteen stands for it in the hall (-1: none, it comes out of the haze)
+  const parts = M => M.copies.map((id, i) => {
+    const h = { A: 0, B: 0, C: 0, D: 1, E: 1, F: 1, af1: 2, af2: 3, G: 4, H: 5, I: 6, K: 7, O: 8, N: 9 }[id], n = +id, gene = h !== undefined ? M.hall[h].sym : n ? 'ATP5MC1' : { L: 'ATP5PF', M: 'ATP5PD', P: 'ATP5MJ', Q: 'MT-ATP8', R: 'ATP5MF', S: 'ATP5MG', T: 'ATP5ME' }[id];
+    const k = { B: 0, F: 1, af1: 2, af2: 3, G: 4, H: 5, I: 6, K: 7, O: 8, N: 9, 1: 10, 2: 11, 3: 12 }[id];
+    return { id, i, n, gene, k: k === undefined ? -1 : k, g: geo(gene), spin: !!n || 'GHI'.includes(id), help: h === 2 || h === 3 };
+  });
+  // in a mesh: the helpers, the named ones, those that wait in the haze
+  const rank = c => (c.help ? 0 : c.k >= 0 ? 1 : 2); SETS.atp.order = (C, spin) => C.filter(c => c.spin === spin).sort((a, b) => rank(a) - rank(b) || a.i - b.i);
+  // several meshes as one: places in one box, and beside them each part's number, its light in the machine, its place in the atoms' picture, and how it changes shape
+  const BOX = [[-9, -6, -9], [18, 27, 18]];
+  function* joined(list, spin) {
+    const { pitch, size, parts: room } = MODELS.meta('atp').atlas; let nv = 0, ni = 0; for (const c of list) { nv += c.g.attributes.position.count; ni += c.g.index.count; }
+    const g = new THREE.BufferGeometry(), P = new Uint16Array(3 * nv), N = new Int16Array(2 * nv), col = new Uint8Array(4 * nv), bake = new Uint8Array(4 * nv), part = new Uint8Array(4 * nv), tx = new Uint16Array(4 * nv), I = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), m1 = spin ? null : new Int8Array(4 * nv), m2 = spin ? null : new Int8Array(4 * nv), rb = spin ? [0, 1, 2, 3].map(() => new Uint8Array(4 * nv)) : null; let v = 0, w = 0; yield 0;
+    for (let at = 0; at < list.length; at++) { const c = list[at];
+      const A = c.g.attributes, n = A.position.count, b = c.g.userData.box, s = [0, 1, 2].map(k => b[1][k] / BOX[1][k]), o = [0, 1, 2].map(k => (b[0][k] - BOX[0][k]) / BOX[1][k] * 65535), src = A.position.array, ix = c.g.index.array;
+      for (let i = 0; i < 3 * n; i++) P[3 * v + i] = Math.round(src[i] * s[i % 3] + o[i % 3]); N.set(A.aN.array, 2 * v); col.set(A.aCol.array, 4 * v); bake.set(A.aBake.array, 4 * v); for (let i = 0; i < ix.length; i++) I[w + i] = ix[i] + v; yield 0;
+      { const r = room[c.gene === 'ATP5MC2' || c.gene === 'ATP5MC3' ? 'ATP5MC1' : c.gene]; for (let i = 0; i < n; i++) { const x = b[0][0] + b[1][0] * src[3 * i] / 65535, y = b[0][1] + b[1][1] * src[3 * i + 1] / 65535, z = b[0][2] + b[1][2] * src[3 * i + 2] / 65535; for (let k = 0; k < 3; k++) { const E = r.axes[k]; tx[4 * (v + i) + k] = Math.round(((E[0] * x + E[1] * y + E[2] * z - r.lo[k]) / pitch + 1 + r.at[k]) / size[k] * 65535); } } yield 0; }
+      if (spin) { const B = c.n ? [0, 1, 2, 3, 4, 5, 6, 7].map(k => arr('bake_c' + ((c.n - 1 + k) % 8 + 1))) : null, b8 = B ? null : arr('bake_' + c.gene); for (let i = 0; i < n; i++) { part[4 * (v + i) + 2] = at; for (let k = 0; k < 8; k++) for (let e = 0; e < 2; e++) rb[k >> 1][4 * (v + i) + 2 * (k & 1) + e] = B ? B[k][2 * i + e] : b8[16 * i + 2 * k + e]; } }
+      else { const B = c.help ? null : arr('bake_' + c.id), mv = { ATP5F1B: 1, ATP5PB: 1, ATP5PF: 1, ATP5PD: 1, ATP5PO: 1 }[c.gene] ? arr('move_' + c.gene) : null; for (let i = 0; i < n; i++) { const e = 4 * (v + i); part[e] = B ? B[2 * i] : bake[e]; part[e + 1] = B ? B[2 * i + 1] : bake[e + 1]; part[e + 2] = at; if (mv) for (let k = 0; k < 3; k++) { m1[e + k] = mv[8 * i + k]; m2[e + k] = mv[8 * i + 4 + k]; } } }
+      v += n; w += ix.length; yield 0;
+    }
+    const put = (k, a, n, u) => g.setAttribute(k, new THREE.BufferAttribute(a, n, u)); put('position', P, 3, true); put('aN', N, 2, true); put('aCol', col, 4, true); put('aBake', bake, 4, true); put('aPart', part, 4, false); put('aT', tx, 4, true); if (spin) rb.forEach((a, k) => put('aR' + k, a, 4, true)); else { put('aM1', m1, 4, true); put('aM2', m2, 4, true); }
+    g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData = { box: BOX }; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); return g;
+  }
+  const all = function* () { const M = MODELS.meta('atp'), o = { parts: parts(M) }; yield 0; o.still = yield* joined(SETS.atp.order(o.parts, false), false); o.rotor = yield* joined(SETS.atp.order(o.parts, true), true); const P = arr('beadP'); o.beads = { P, B: arr('beadB'), n: P.length / 3 }; return o; };
+  const runner = make => { let job = null, out = null; return ms => { if (out) return out; job = job || make(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = job.next(); if (r.done) { out = r.value; job = null; return out; } } return null; }; };
+  const atoms = runner(atomsOf), meshes = runner(all), whole = f => { let r; while (!(r = f(50))); return r; };
+  SETS.atp.atoms = () => whole(atoms); SETS.atp.made = () => whole(meshes);
+  SETS.atp.prep = ms => { const t = Math.max(4, ms || 8); return MODELS.prep('atp', ms) && !!atoms(t) && !!meshes(t); };
+}
 
 // STAND-IN. The map as a city at blue hour: a tower for each of the busiest proteins at its place on the plane (data.js,
 // place.flat), as tall as it has partners, TP53's in the middle; the streets are links. city_dive: down into a small square
@@ -1779,63 +3601,276 @@ SETS.city = function (K) {
   });
 };
 
-// STAND-IN. Two sets of people. crowd: a square full, one person lit (the light stands at join.rare, where the next picture
-// has the disease gene), then one in every facts.oneIn lit, out to the horizon. team: the institute's people, from the
-// points the tissue chapter leaves (join.embed) to a group standing in one network; as the set goes they become lights again.
+// Two sets of people. crowd: a paved square at blue hour, full; one woman in it lights from within (her light stands at
+// join.rare, where the next picture has the disease gene), then the square opens out to the horizon and one in every facts.oneIn
+// lights up, near ones first. team: the institute's people, each from one point of light (join.embed) to a figure on a dark matt
+// floor, threads of light from chest to chest; as the set goes the bodies fall dark and their lights stay.
+// The people, where they stand and the shade baked for them: src/models/crowd.mjs, notes/crowd.md and notes/team.md.
+//   FOLK.ready(which, ms)   joins the people of 'c' (the square), 't' (the team) or 'ts' (the team, plainer, for the floor's mirror) to one
+//                           mesh, a slice a step; true when done
+//   FOLK.mesh(which)        that mesh's geometry, in metres: position, aN, aUv (into the pictures of folds, paint and shade), aCol, aBake (open,
+//                           sun, no light through, and in the square how much of her light it sees), aLit (how far from their own heart, of
+//                           1.6 m; when they light up, 255 never; who; which part), aFoot (where they stand, mm)
+//   FOLK.pick(set, o)       FX.solid for it (o.move, o.body and the rest as there); FOLK.last(material, line): what it ends with
+const FOLK = (() => {
+  const done = {}, jobs = {}; let figs = null;
+  const bearing = (a, b, w) => { let x = a / 127, y = b / 127; const z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0); x += x < 0 ? t : -t; y += y < 0 ? t : -t; let l = Math.hypot(x, y, z); const n = [x / l, y / l, z / l], c = Math.cos(w * Math.PI / 128), s = Math.sin(w * Math.PI / 128), X = Math.abs(n[1]) < .9 ? [n[2], 0, -n[0]] : [0, -n[2], n[1]]; l = Math.hypot(...X); for (let i = 0; i < 3; i++) X[i] /= l; const Y = [n[1] * X[2] - n[2] * X[1], n[2] * X[0] - n[0] * X[2], n[0] * X[1] - n[1] * X[0]]; return [X.map((v, i) => v * c + Y[i] * s), Y.map((v, i) => v * c - X[i] * s)]; };   // (src/models/crowd.mjs has this line too)
+  // everybody once, as they were made. The file keeps a point as the step from the one before it and a corner as how far back its point lies.
+  // For the near ones it has no normals and no places in the pictures: both follow from the points
+  function* unpack() {
+    const A = n => MODELS.arr('crowd', n), M = MODELS.meta('crowd'), [SW, SH, TEXEL, FINE] = M.sheet, rn = A('r_n'), ri = A('r_is'), see = A('k_see'), as = A('k_as'), from = A('k_from'), put = A('k_at'), [P, I, Q] = ['p', 'i', 'q'].map(k => [0, 1, 2].map(i => A(k + i))), [nk, ak, tk] = ['n', 'a', 't'].map(k => [0, 1, 2].map(i => i && A(k + i))), out = []; let chart = 0;
+    const NU = Math.round((SW - 4) / SW * 65535), NV = Math.round((SH - 4) / SH * 65535);   // (the corner of the pictures that changes nothing)
+    for (const f of M.figs) {
+      const both = [];
+      for (let l = 0; l < 3; l++) {
+        if (!f.lv[l]) { both.push(null); continue; }
+        const [v0, nv, i0, ni, r0, nr] = f.lv[l], q = [0, 0, 0], src = P[l], ix = I[l], raw = new Int16Array(3 * nv), of = new Uint16Array(ni); let hi = 0;
+        for (let i = 0; i < 3 * nv; i++) raw[i] = q[i % 3] += src[3 * v0 + i];
+        for (let i = 0; i < ni; i++) { const d = ix[i0 + i]; of[i] = hi - d; if (!d) hi++; }
+        if (l) { const n1 = nk[l], nor = new Float32Array(3 * nv); for (let v = 0; v < nv; v++) { let x = n1[2 * (v0 + v)] / 127, y = n1[2 * (v0 + v) + 1] / 127; const z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0); x += x < 0 ? t : -t; y += y < 0 ? t : -t; nor[3 * v] = x; nor[3 * v + 1] = y; nor[3 * v + 2] = z; } const uv = new Uint16Array(2 * nv), at = new Uint16Array(nv); for (let v = 0; v < nv; v++) { at[v] = v; uv[2 * v] = NU; uv[2 * v + 1] = NV; } both.push({ n: nv, raw, nor, uv, at, of, first: v0, open: ak[l], tone: tk[l], part: Q[l], idx: of }); continue; }
+        const nor = new Float32Array(3 * nv); for (let i = 0; i < ni; i += 3) { const a = 3 * of[i], b = 3 * of[i + 1], c = 3 * of[i + 2], ux = raw[b] - raw[a], uy = raw[b + 1] - raw[a + 1], uz = raw[b + 2] - raw[a + 2], vx = raw[c] - raw[a], vy = raw[c + 1] - raw[a + 1], vz = raw[c + 2] - raw[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const e of [a, b, c]) { nor[e] += nx; nor[e + 1] += ny; nor[e + 2] += nz; } }
+        const own = new Int32Array(nv).fill(-1), stamp = new Int32Array(nv).fill(-1), at = [], uv = [], open = [], idx = new Uint16Array(ni); let i = 0;
+        for (let r = r0; r < r0 + nr; r++) { const kind = ri[r]; let X, Y, d, x0, y0; if (!kind) { [X, Y] = bearing(see[2 * chart], see[2 * chart + 1], as[2 * chart]); d = TEXEL * FINE[as[2 * chart + 1]]; x0 = put[2 * chart] - from[2 * chart]; y0 = put[2 * chart + 1] - from[2 * chart + 1]; chart++; }
+          for (const e = i + 3 * rn[r]; i < e; i++) { const v = of[i]; if (stamp[v] !== r) { stamp[v] = r; own[v] = at.length; at.push(v); open.push(kind ? (kind > 1 ? 70 : 215) : 255); if (kind) uv.push(NU, NV); else { const x = raw[3 * v] / 1000, y = raw[3 * v + 1] / 1000, z = raw[3 * v + 2] / 1000; uv.push(((x * X[0] + y * X[1] + z * X[2]) * d + x0) / SW * 65535, ((x * Y[0] + y * Y[1] + z * Y[2]) * d + y0) / SH * 65535); } } idx[i] = own[v]; } }
+        both.push({ n: at.length, raw, nor, uv, at, of, first: v0, open, tone: null, part: Q[0], idx, points: nv });
+      }
+      out.push(both); yield 0;
+    }
+    return out;
+  }
+  function* join(k, plain) {
+    if (!figs) figs = yield* unpack();
+    const A = n => MODELS.arr('crowd', n), M = MODELS.meta('crowd'), W = A(k + '_where'), I = A(k + '_who'), L = A(k + '_pal'), sun = A(k + '_sun'), red = k === 'c' ? A('c_red') : [], n = W.length / 4, one = e => figs[I[4 * e]][plain ? 2 : I[4 * e + 1]];
+    let nv = 0, ni = 0; for (let e = 0; e < n; e++) { nv += one(e).n; ni += one(e).idx.length; }
+    const pos = new Float32Array(3 * nv), nor = new Int16Array(2 * nv), uv = new Uint16Array(2 * nv), col = new Uint8Array(4 * nv), bake = new Uint8Array(4 * nv), lit = new Uint8Array(4 * nv), foot = new Int16Array(2 * nv), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let o = 0, w = 0, seen = 0;
+    for (let e = 0; e < n; e++) {
+      const s = one(e), x = W[4 * e], z = W[4 * e + 1], c = Math.cos(W[4 * e + 2]), d = Math.sin(W[4 * e + 2]), g = W[4 * e + 3] < 0 ? -1 : 1, S = Math.abs(W[4 * e + 3]) / 1000, h = M.figs[I[4 * e]].chest, when = k === 'c' ? I[4 * e + 2] : e, b0 = o, fx = Math.round(1000 * x), fz = Math.round(1000 * z);
+      for (let j = 0; j < s.n; j++, o++) {
+        const v = s.at[j], a = 3 * v, px = g * s.raw[a] * S, py = s.raw[a + 1] * S, pz = s.raw[a + 2] * S;
+        pos[3 * o] = px * c + pz * d + x; pos[3 * o + 1] = py; pos[3 * o + 2] = pz * c - px * d + z;
+        // the normal: turned with its owner, and laid out in two numbers
+        const nx = g * s.nor[a], ny = s.nor[a + 1], nz = s.nor[a + 2]; let ax = nx * c + nz * d, az = nz * c - nx * d; const q = 1 / (Math.abs(ax) + Math.abs(ny) + Math.abs(az) || 1); ax *= q; let ay = ny * q; az *= q; if (az < 0) { const u = ax; ax = (1 - Math.abs(ay)) * (u < 0 ? -1 : 1); ay = (1 - Math.abs(u)) * (ay < 0 ? -1 : 1); }
+        nor[2 * o] = ax * 32767; nor[2 * o + 1] = ay * 32767; uv[2 * o] = s.uv[2 * j]; uv[2 * o + 1] = s.uv[2 * j + 1]; foot[2 * o] = fx; foot[2 * o + 1] = fz;
+        const P = s.part[s.first + v], b = 60 * e + 4 * P, tn = s.tone ? Math.sqrt(s.tone[s.first + v] / 196) : 1, dist = Math.hypot(px - g * h[0], py - h[1], pz - h[2]);
+        col[4 * o] = Math.min(255, L[b] * tn); col[4 * o + 1] = Math.min(255, L[b + 1] * tn); col[4 * o + 2] = Math.min(255, L[b + 2] * tn); col[4 * o + 3] = L[b + 3];
+        bake[4 * o] = s.tone ? s.open[s.first + v] : s.open[j]; bake[4 * o + 1] = plain ? 255 : sun[seen + v]; bake[4 * o + 2] = 255; bake[4 * o + 3] = !plain && seen + v < red.length ? red[seen + v] : 0;
+        lit[4 * o] = Math.min(255, dist * 159); lit[4 * o + 1] = when; lit[4 * o + 2] = (e * 97) & 255; lit[4 * o + 3] = P * 16;
+      }
+      seen += s.points || s.n; const p = s.idx; for (let j = 0; j < p.length; j += 3) { idx[w + j] = p[j] + b0; idx[w + j + 1] = p[j + (g < 0 ? 2 : 1)] + b0; idx[w + j + 2] = p[j + (g < 0 ? 1 : 2)] + b0; }
+      w += p.length; yield 0;
+    }
+    const G = new THREE.BufferGeometry(), at = (n, a, w, norm) => G.setAttribute(n, new THREE.BufferAttribute(a, w, norm));
+    at('position', pos, 3); at('aN', nor, 2, true); at('aUv', uv, 2, true); at('aCol', col, 4, true); at('aBake', bake, 4, true); at('aLit', lit, 4, true); at('aFoot', foot, 2); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.userData = { box: [[0, 0, 0], [1, 1, 1]], tris: ni / 3 }; G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    return G;
+  }
+  function ready(k, ms = 8) {
+    if (done[k]) return true; const j = jobs[k] || (jobs[k] = join(k[0], k.length > 1)), t = performance.now();
+    do { const r = j.next(); if (r.done) { done[k] = r.value; delete jobs[k]; return true; } } while (performance.now() - t < ms);
+    return false;
+  }
+  const mesh = k => { while (!ready(k, 1e9)) { /* (at once, for a page that did not ask first) */ } return done[k]; };
+  const own = (m, a) => { m.vertexShader = m.vertexShader.replace('void main()', a + '\nvoid main()'); return m; };
+  const last = (m, line) => { m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = uAR[^;]*;/, line); return m; };
+  // a picture with one number a dot, read as such (a quarter of the memory); near: only ever seen close, so without its smaller sizes
+  const grey = (n, near) => { const t = MODELS.tex('crowd', n); t.format = THREE.RedFormat; if (near) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; } return t; };
+  // folds, seams, faces: from the pictures drawn of the fine figures, in the frame the picture has on the surface (src/models/crowd.mjs reckons with the same)
+  const PAINT = `if (gl_FrontFacing) { vec3 N = normalize(vN), e1 = dFdx(vP), e2 = dFdy(vP), a = cross(e2, N), b = cross(N, e1); vec2 d1 = dFdx(vUv), d2 = dFdy(vUv); vec3 X = a * d1.x + b * d2.x, Y = a * d1.y + b * d2.y; float k = inversesqrt(max(max(dot(X, X), dot(Y, Y)), 1e-30)); vec2 s = vec2(texture2D(tNx, vUv).r, texture2D(tNy, vUv).r) * 2.0 - 1.0;
+      m.n = normalize(m.n - N + N * sqrt(max(1.0 - dot(s, s), 0.02)) + (X * s.x + Y * s.y) * k); m.col *= texture2D(tTone, vUv).r * 1.3; m.open *= texture2D(tShade, vUv).r; }
+    else { m.n = -m.n; float q = smoothstep(0.10, 0.40, abs(dot(normalize(vN), V))); m.sun *= 1.0 - q; m.open *= 1.0 - 0.7 * q; }   // (the inside is dark; at an outline it is only the next dot of the outside)\n`;
+  const solid = (set, o) => own(FX.solid(set, Object.assign({ side: THREE.DoubleSide, wrap: .12, uv: true }, o, { uniforms: Object.assign({ tNx: { value: grey('nx', 1) }, tNy: { value: grey('ny', 1) }, tTone: { value: grey('tone', 1) }, tShade: { value: grey('shade', 1) } }, o.uniforms), fhead: 'uniform sampler2D tNx, tNy, tTone, tShade;\n' + (o.fhead || ''), body: PAINT + (o.body || '') })), 'attribute vec4 aLit; attribute vec2 aFoot;');
+  const prep = k => ms => MODELS.prep('crowd', ms) && k.every(e => ready(e, ms));
+  return { ready, mesh, solid, own, last, grey, prep, free() { for (const k in done) delete done[k]; figs = null; } };
+})();
+
+// (the plain person of the stand-ins: the tower's stand-in still builds with it. It goes with that)
 const PERSON = (K, A) => { const { THREE } = K, L = '#ffffff';   // one person, 1 high, their feet at 0
   return K.merge([A.part(new THREE.CapsuleGeometry(0.115, 0.26, 4, 10), L, 0, 0.62, 0), A.part(new THREE.CapsuleGeometry(0.05, 0.4, 3, 8), L, 0.065, 0.25, 0), A.part(new THREE.CapsuleGeometry(0.05, 0.4, 3, 8), L, -0.065, 0.25, 0), A.part(new THREE.SphereGeometry(0.075, 12, 9), L, 0, 0.92, 0),
     A.part(new THREE.CapsuleGeometry(0.035, 0.32, 3, 6).rotateZ(0.16), L, 0.17, 0.6, 0), A.part(new THREE.CapsuleGeometry(0.035, 0.32, 3, 6).rotateZ(-0.16), L, -0.17, 0.6, 0)]); };
+
+const _red = new THREE.Vector3();
 SETS.crowd = function (K) {
-  const { THREE, prog, smooth } = K, set = K.newSet('crowd'), A = STAND(K, set), J = FUTURE_DATA.join, ONE = FUTURE_DATA.facts.oneIn, R = K.rng(27);
-  const H = 0.155, G = J.rare[1] - 0.72 * H, X = J.rare[0], Z = J.rare[2], COAT = ['#6b7487', '#8a7462', '#56616b', '#8d8478', '#4c5668', '#7b5c56', '#5f6f5d'];
-  // near people as figures, far ones as points of the same crowd, each a step or so from the next
-  const near = [], far = [], S0 = 0.15; near.push([X, Z, 0]);
-  for (let r = 1; r < 160; r++) for (let q = 0, m = Math.round(2 * Math.PI * r); q < m; q++) { const a = (q + 0.7 * R()) / m * 2 * Math.PI, d = (r + 0.55 * (R() - 0.5)) * S0, x = X + d * Math.cos(a), z = Z + d * Math.sin(a); if (z > Z + 1.7) continue; if (r > 14 && R() < 0.55) continue; if (d < 1.55) near.push([x, z, d]); else if (far.length < 16000) far.push([x, z, d]); }
-  const folk = A.copies(PERSON(K, A), near.length, { rough: 0.7, wrap: 0.2, uniforms: { uRed: { value: 0 }, uAll: { value: 0 } }, head: 'uniform float uRed, uAll; varying vec2 vLit;', move: 'float gd = distance(at.xz, vec2(' + X.toFixed(3) + ', ' + Z.toFixed(3) + ')); vLit = vec2(gd < 0.001 ? uRed : 0.0, tint.a < 0.5 ? smoothstep(0.0, 1.0, (uAll * 1.3 - gd / 24.0) / 0.12) : 0.0);', body: 'm.col = mix(m.col, vec3(0.9, 0.05, 0.25), max(vLit.x, vLit.y * 0.8)); m.emi += vec3(1.0, 0.09, 0.32) * (vLit.x * 0.75 + vLit.y * 0.42);' });
-  near.forEach((p, i) => folk.put(i, p[0], G, p[1], H * (0.9 + 0.2 * R()), COAT[Math.floor(R() * 7)], R() * 6.28, i % ONE === 13 ? 0 : 1)); folk.put(0, X, G, Z, H, '#8a7462', 0.3, 1); folk.sent();
-  const mass = A.beads(far.length, { rough: 0.8, minPx: 0.7, glow: 3, uniforms: { uAll: folk.material.uniforms.uAll, uOut: { value: 0 } }, head: 'uniform float uAll, uOut;', move: 'float g = smoothstep(0.0, 1.0, (uAll * 1.3 - iAux.y) / 0.12); if (iAux.z > 0.5) { col = mix(col, vec3(1.0, 0.05, 0.25), g); lit = g; r *= 1.0 + 0.7 * g; }' });
-  far.forEach((p, i) => { mass.put(i, p[0], G + 0.09, p[1], 0.05, COAT[i % 7], 0); mass.at.iAux[4 * i + 1] = Math.round(255 * Math.min(1, p[2] / 24)); mass.at.iAux[4 * i + 2] = i % ONE === 5 ? 255 : 0; }); mass.sent();
-  const floor = A.solid(new THREE.CircleGeometry(26, 64).rotateX(-Math.PI / 2), { col: '#4c463f', rough: 0.75 }); floor.position.set(X, G, Z); set.fx.fog(5, 0.075);
-  const light = A.glow(2, { light: 1.1 });
+  const { THREE } = K, set = K.newSet('crowd'), J = FUTURE_DATA.join, M = MODELS.meta('crowd'), root = new THREE.Group(); set.group.add(root);
+  const U = .72 * .155 / M.her[1], H = .155, [X, Y, Z] = J.rare, G = Y - M.her[1] * U, v1 = x => ({ value: x }), V = (...a) => ({ value: new THREE['Vector' + a.length](...a) }), S0 = M.sun, SUN = (l => S0.map(x => x / l))(Math.hypot(...S0)), F1 = x => x.toFixed(4);
+  const OX = X - M.her[0] * U, OZ = Z - M.her[2] * U;   // (her light, not her feet, stands at join.rare)
+  root.position.set(OX, G, OZ); root.scale.setScalar(U); const f = FX.of(set).gain(1.48, 1.04, .7);
+  const own = { uKey: V(...SUN), uKeyC: V(1.16, .86, .60), uHer: V(X, Y, Z), uOri: V(OX, G, OZ), uRed: v1(0), uGrow: v1(0), uPull: v1(0), uCome: v1(1) };
+  // (when a person lights up: a wave outwards, with a swell as it comes; the others stay under her light. And how somebody comes into the
+  // city's square: solid, up from where their feet are, each at their own moment, near ones first)
+  const HEAD = `uniform vec3 uHer, uOri; uniform float uRed, uGrow, uPull, uCome;\nconst float U = ${U.toFixed(6)};\n#define RED vec3(1.0, 0.055, 0.25)
+float wave(float w) { float g = uGrow * 1.02, b = (g - w - 0.05) / 0.05; return smoothstep(w, w + 0.07, g) * (1.0 + 0.7 * exp(-b * b)); }
+float grown(float r, float chance) { return smoothstep(0.0, 1.0, clamp((uCome - 0.12 - 0.030 * min(r, 14.0) - 0.22 * chance) / 0.24, 0.0, 1.0)); }
+float isle(float r) { return uAR > 0.5 ? 1.0 - smoothstep(0.78, 0.92, r / mix(26.0, 95.0, uGrow)) : 1.0; }\n`;
+  // over a real room the square is an island: its edge goes with crowd_grow, and people stand up as it reaches them (isle, above)
+  const ISLE = ' vOn *= mix(1.0, 1.0 - smoothstep(0.55, 1.0, length(p.xz) / mix(26.0, 95.0, uGrow)), uAR);';
+  // (until her light comes all of it is a hand's breadth nearer in depth than it stands, over the city's own ground)
+  const come = own.uCome, over = m => { m.vertexShader = m.vertexShader.replace('fxClip(vP)', 'fxOver(vP)').replace('void main()', 'vec4 fxOver(vec3 a) { vec4 c = fxClip(a); if (uPull > 0.0) { vec4 e = fxClip(a + normalize(fxEye() - a) * uPull); c.z = e.z / e.w * c.w; } return c; }\nvoid main()'); return m; };
+  // the last light, low over the horizon: a band laid over the story's backdrop, and in whatever the haze takes; the damp stones give it back
+  const BAND = 'vec3 band(float y) { float w = y * y; w = y > 0.0 ? w / 0.0016 : w / 0.020; y = max(y, 0.0); return vec3(0.092, 0.050, 0.025) * exp2(-w) + vec3(0.010, 0.030, 0.060) * exp2(-y * y / 0.045); }\n', hazy = m => { m.vertexShader = m.vertexShader.replace('void main()', BAND + 'void main()').replace(/vBk = fxBack\(([^;]*)\);/, 'vBk = fxBack($1) + band(-normalize(vV).y) * uA * (1.0 - uAR);'); return m; };
+  const FAR = `vOn *= 1.0 - smoothstep(${F1(M.haze * .72)}, ${F1(M.haze * .985)}, length(p.xz));`;
+  // lit from within: her chest is the lamp. It falls off steeply through the cloth, faces and hair hardly take it, and the evening's own
+  // light stays on all of it. (vLit: how far from the heart, m; how lit; how much of her light it sees; how much of its own it shows)
+  const folk = new THREE.Mesh(FOLK.mesh('c'), FOLK.solid(set, { geo: FOLK.mesh('c'), uniforms: own, head: HEAD + 'varying vec4 vLit;', grain: { tile: 6, scale: 1, bump: .10, col: .10, rough: 0 }, grainOf: '9.0',
+    move: `{ float s = 1.0; if (uCome < 0.999 || uAR > 0.5) { vec2 h = aFoot / 1000.0; s = grown(length(h), aLit.z) * isle(length(h)); if (s <= 0.0) on = 0.0; p.xz = h + (p.xz - h) * s; p.y *= s; } float who = aLit.y, part = floor(aLit.w * 255.0 / 16.0 + 0.5); vLit = vec4(aLit.x * 1.6, who > 0.998 ? 0.0 : who < 0.002 ? uRed : 0.45 * wave(who), who < 0.002 && part < 0.5 ? 0.30 : aBake.w, part < 1.5 || part > 11.5 ? 0.22 : 1.0); }`,
+    body: `{ float d = vLit.x, g = vLit.y, nv = clamp(dot(m.n, V), 0.0, 1.0);
+      if (g > 0.001) { float in1 = exp(-d * d * 13.0), in2 = exp(-d * 3.0), k = vLit.w, fold = 0.25 + 0.75 * m.open; m.col = mix(m.col, m.col * vec3(1.0, 0.40, 0.55) + vec3(0.02, 0.0, 0.006), min(g, 1.0) * 0.75 * in2 * k);
+        m.emi += RED * (g * k * fold * ((0.40 + 0.60 * nv) * (0.60 * in1 + 0.13 * in2) + 0.20 * in2 * (1.0 - nv) * (1.0 - nv))) + vec3(1.0, 0.42, 0.40) * (g * k * in1 * in1 * 0.11 * nv); }
+      if (vLit.z > 0.004) { vec3 L = (uHer - vP) / U; float r2 = dot(L, L), nl = max((dot(m.n, L) * inversesqrt(r2) + 0.22) / 1.22, 0.0); m.emi += (m.col * 0.85 + 0.012) * RED * (uRed * vLit.z * nl * 3.9 / (r2 + 0.5)); } }` }));
+  over(hazy(folk.material)); folk.frustumCulled = false; root.add(folk);
+
+  // ---- the ground: slabs in courses, a band of setts between flush kerbs, covers, damp; its shade from pictures: near (a centimetre and a half a dot), and further
+  const E = M.near.half, ground = (() => {
+    const nr = 30, ns = 56, P = [0, 0, 0], I = [], R = M.haze; for (let i = 1; i <= nr; i++) for (let j = 0; j < ns; j++) { const r = R * Math.pow(i / nr, 2.6), a = (j + .5 * (i % 2)) / ns * 2 * Math.PI; P.push(r * Math.cos(a), 0, r * Math.sin(a)); }
+    for (let j = 0; j < ns; j++) { I.push(0, 1 + (j + 1) % ns, 1 + j); for (let i = 1; i < nr; i++) { const a = 1 + (i - 1) * ns + j, b = 1 + (i - 1) * ns + (j + 1) % ns, o = i % 2 ? 0 : 1; if (o) I.push(a, b, a + ns, b, b + ns, a + ns); else I.push(a, b, b + ns, a, b + ns, a + ns); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g;
+  })();
+  const floor = new THREE.Mesh(ground, FX.solid(set, { geo: ground, rough: .6, uniforms: Object.assign({ tSun: v1(FOLK.grey('sun')), tOpen: v1(FOLK.grey('open')), tRed: v1(FOLK.grey('red')), tMid: v1(FOLK.grey('mid')), tSpill: v1(FOLK.grey('spill')) }, own),
+    grain: { tile: 2, scale: 1, bump: 0, col: 0, rough: 0 }, head: HEAD, last: FAR + ISLE, fhead: BAND + `uniform sampler2D tSun, tOpen, tRed, tMid, tSpill;
+float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`,
+    body: `{ vec2 g = (vP.xz - uOri.xz) / U; float far = length(vV) / U, r = length(g), px = far * 0.00085 / max(V.y, 0.06);   // (metres; px: about a dot's length on the ground)
+      // what lies here: slabs in courses, and across them a band of setts, a slab's half each way, between two kerb stones laid flush
+      vec2 q = vec2(0.966 * g.x - 0.259 * g.y, 0.259 * g.x + 0.966 * g.y); float k = q.y + 4.2, sett = step(k, 0.0) * step(-3.0, k), kerb = step(abs(k - 0.15), 0.15) + step(abs(k + 3.15), 0.15), row = floor(q.y / 0.6), sx = q.x / 0.9 + 0.5 * mod(row, 2.0);
+      vec2 size = vec2(0.9, 0.6), id = vec2(floor(sx), row), c = vec2(fract(sx) * 0.9, q.y - row * 0.6);
+      if (sett > 0.5) { size = vec2(0.225, 0.15); float w = floor(q.y / 0.15), s = q.x / 0.225 + 0.5 * mod(w, 2.0); id = vec2(floor(s), w + 0.37); c = vec2(fract(s) * 0.225, q.y - w * 0.15); }
+      if (kerb > 0.5) { size = vec2(1.05, 0.3); float s = q.x / 1.05; id = vec2(floor(s), 777.0 + step(k, -1.0)); c = vec2(fract(s) * 1.05, k > -1.0 ? k : k + 3.3); }
+      // coming into the city's square: stone by stone, whole ones, in a ring that opens from her feet
+      if (uCome < 0.999) { float at = h21(id + 5.0), here = clamp((uCome * 1.12 - 0.02 - 0.62 * r / (r + 16.0) - 0.028 * at) / 0.034, 0.0, 1.0); vec2 e = abs(c - 0.5 * size) / size; if (here <= 0.0 || max(e.x, e.y) >= 0.18 + 0.32 * here + 0.0005) discard; }
+      float inN = (1.0 - smoothstep(${(E - 1.6).toFixed(1)}, ${(E - .2).toFixed(1)}, max(abs(g.x), abs(g.y - 1.0)))), inM = (1.0 - smoothstep(${(M.mid.half - 4).toFixed(1)}, ${M.mid.half.toFixed(1)}, max(abs(g.x), abs(g.y)))), inS = (1.0 - smoothstep(${(M.spill.half - 20).toFixed(1)}, ${(M.spill.half - 2).toFixed(1)}, max(abs(g.x), abs(g.y))));
+      vec2 nq = vec2(g.x, g.y - 1.0) / ${(2 * E).toFixed(1)} + 0.5, mq = g / ${(2 * M.mid.half).toFixed(1)} + 0.5; float sM = mix(1.0, texture2D(tMid, mq).r, inM);
+      m.sun = mix(sM, texture2D(tSun, nq).r, inN); m.open = mix(0.55 + 0.45 * sM, texture2D(tOpen, nq).r, inN); if (uCome < 0.999) { float stood = smoothstep(0.35, 0.85, uCome); m.sun = mix(1.0, m.sun, stood); m.open = mix(1.0, m.open, stood); }
+      vec4 n1 = texture(uGrain, vec3(g * 0.043, 2.0)), n2 = texture(uGrain, vec3(g.yx * 0.17 + 0.3, 4.0)), n3 = texture(uGrain, vec3(g * 1.3, 2.0)); float big = 0.6 * n1.z + 0.4 * n2.z, fine = (n3.z - 0.5) * (1.0 - smoothstep(0.006, 0.03, px));
+      float e = min(min(c.x, size.x - c.x), min(c.y, size.y - c.y)), seen = 1.0 - smoothstep(0.10, 0.60, px / size.y), joint = (1.0 - smoothstep(0.004, 0.006 + px * 0.7, e)) * min(1.0, 0.011 / max(px * 0.7, 0.003)) * (sett > 0.5 ? min(1.0, 0.30 + 0.70 * seen) : 1.0), h = h21(id), h2 = h21(id + 17.0), worn = (1.0 - smoothstep(0.0, 0.05, e)) * seen;
+      // (every so often a course and a line of darker slabs: the square's own pattern, that still reads far off)
+      float net; { vec2 b = abs(mod(vec2(sx * 0.9 - 0.45 * mod(row, 2.0), q.y), vec2(7.2)) - vec2(0.9, 0.3)); net = 1.0 - 0.26 * max(1.0 - smoothstep(0.45 - px, 0.45 + px, b.x), 1.0 - smoothstep(0.30 - px, 0.30 + px, b.y)) * (1.0 - sett) * (1.0 - min(kerb, 1.0)); }
+      vec3 stone = net * vec3(0.098, 0.102, 0.112) * (1.0 + seen * (0.42 * h - 0.21) + 0.85 * (big - 0.5) + 0.36 * fine) * mix(vec3(1.0), vec3(1.05, 1.0, 0.93), h2 * seen) * (1.0 - 0.10 * worn);
+      if (sett > 0.5) stone *= vec3(0.80, 0.81, 0.83) * (1.0 - 0.18 * worn); if (kerb > 0.5) stone *= 1.16;
+      m.col = mix(stone, vec3(0.018), joint * 0.85);
+      // damp: smoother where it lies, and there it gives back the sky and her light
+      float low = 0.18 * sett * (1.0 - smoothstep(0.0, 1.2, abs(k + 1.5))), wet = smoothstep(0.50, 0.70, 0.55 * n1.z + 0.45 * n2.z + 0.10 * (h - 0.5) * seen + low) * (1.0 - 0.7 * fine);
+      m.rough = mix(0.66 - 0.10 * h * seen, 0.30, wet) + 0.12 * joint; m.col *= 1.0 - 0.30 * wet; vec2 tilt = (vec2(h, h2) - 0.5) * 0.035 * seen * (1.0 + sett) + (n3.xy - 0.5) * 0.10 * (1.0 - 0.8 * wet) * (1.0 - smoothstep(0.006, 0.03, px));
+      // covers: a round one of iron, a square drain in the setts
+      { vec2 u = g - vec2(-0.95, 2.35); float d = length(u), t = (1.0 - smoothstep(0.335 - px, 0.335 + px, d)); if (t > 0.0) { float ring = (1.0 - smoothstep(0.0, 0.012 + px, abs(d - 0.318))) + (1.0 - smoothstep(0.0, 0.008 + px, abs(d - 0.255))); vec2 w = abs(fract(vec2(u.x + u.y, u.x - u.y) * 13.0) - 0.5); float stud = (1.0 - smoothstep(0.26, 0.34, max(w.x, w.y))) * step(d, 0.245) * seen; m.col = mix(m.col, vec3(0.045, 0.043, 0.042) * (1.0 + 0.9 * stud - 0.75 * min(ring, 1.0)), t); m.metal = 0.55 * t; m.rough = mix(m.rough, 0.42 - 0.08 * stud, t); tilt *= 1.0 - t; } }
+      { vec2 u = q - vec2(3.1, -4.45); vec2 w = abs(u); float t = step(max(w.x - 0.24, w.y - 0.16), 0.0); if (t > 0.0) { float slot = smoothstep(0.30, 0.42, abs(fract(u.x * 14.0) - 0.5)) * step(w.x, 0.21) * step(w.y, 0.13); m.col = mix(vec3(0.05), vec3(0.004), slot); m.rough = 0.45; m.metal = 0.5 * (1.0 - slot); } }
+      m.n = normalize(vec3(tilt.x, 1.0, tilt.y));
+      // her light: on the stones round her, past whoever stands there, and drawn out in the damp towards you
+      vec3 L = (uHer - vP) / U; float r2 = dot(L, L), vis = mix(1.0, texture2D(tRed, nq).r, inN); m.emi += (m.col + 0.012) * RED * (uRed * 8.4 * vis * L.y / (pow(r2, 1.5) + 0.35));
+      { vec3 R = reflect(-V, m.n); float a = max(dot(-g, R.xz) / max(dot(R.xz, R.xz), 1e-3), 0.0), dx = length(g + R.xz * a), y = R.y * a, w = 0.10 + a * mix(0.40, 0.10, wet), e5 = 1.0 - V.y; e5 *= e5 * e5 * e5 * e5; m.emi += RED * (uRed * vis * (0.03 + 0.75 * e5) * mix(0.35, 1.0, wet) * exp(-dx * dx / (w * w)) * smoothstep(0.0, 0.5, y) * (1.0 - smoothstep(1.2, 2.3, y))); }
+      { float e5 = 1.0 - V.y; e5 *= e5 * e5 * e5 * e5; m.emi += band(V.y + 0.02) * (mix(0.25, 1.35, wet) * (0.05 + 0.95 * e5)) * (1.0 - 0.6 * joint) * m.open; }
+      // and the others', as the wave reaches them
+      if (uGrow > 0.01 && inS > 0.0) { float s = texture2D(tSpill, g / ${(2 * M.spill.half).toFixed(1)} + 0.5).r; m.emi += (m.col + 0.012) * RED * (s * s * 3.4 * inS * smoothstep(0.0, 0.07, uGrow * 1.02 - (0.10 + 0.78 * pow(min(r, ${F1(M.haze)}) / ${F1(M.haze)}, 0.55)))); } }` }));
+  over(hazy(floor.material)); { const m = floor.material, room = () => m.uniforms.uAR.value > .5; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; Object.defineProperty(m, 'transparent', { configurable: true, get: room, set() {} }); Object.defineProperty(m, 'blending', { configurable: true, get: () => (room() ? THREE.CustomBlending : THREE.NormalBlending), set() {} }); } floor.renderOrder = 5; floor.frustumCulled = false; root.add(floor);
+  const sky = new THREE.CylinderGeometry(42, 42, 26, 48, 8, true), dusk = new THREE.Mesh(sky, FX.glass(set, { geo: sky, side: THREE.BackSide, head: BAND, body: '' })); dusk.position.set(X, G + 12.6, Z); dusk.material.fragmentShader = dusk.material.fragmentShader.replace(/gl_FragColor = [^;]*;/, 'gl_FragColor = vec4(fxFin(vBk + band(-normalize(vV).y) * uA) - fxFin(vBk), 0.0) * (1.0 - uAR);'); dusk.frustumCulled = false; dusk.renderOrder = 51; set.group.add(dusk);
+
+  // ---- the far crowd: a picture of somebody, upright and turned to you, and their shadow on the ground; beyond a hundred metres a whole row
+  // at a time, two ranks of eight, each from the same pictures in their own size, colours and place
+  const nd = MODELS.arr('crowd', 'd_at').length / 2, D = MODELS.arr('crowd', 'd_is'), dust = (() => {
+    const g = new THREE.InstancedBufferGeometry(), q = [], at = (n, a, w) => g.setAttribute(n, new THREE.InstancedBufferAttribute(MODELS.arr('crowd', a), w, a !== 'd_at'));
+    for (const z of [0, 1]) for (const y of [0, 1]) for (const x of [-.5, .5]) q.push(x, y, z); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7]); at('iAt', 'd_at', 2); at('iIs', 'd_is', 4); at('iTop', 'd_top', 3); at('iLeg', 'd_leg', 3); g.instanceCount = nd; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    const m = FOLK.own(FX.solid(set, { geo: g, side: THREE.DoubleSide, uniforms: Object.assign({ tCards: v1(MODELS.tex('crowd', 'cards')) }, own), head: HEAD + 'varying vec4 vQ, vWho; varying vec3 vTop, vLeg;', fhead: `uniform sampler2D tCards; float cA = 1.0;
+float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+// (what somebody far off wears: mostly dark, some grey, beige, blue, a little rust)
+vec3 worn(float a, float b) { vec3 c = a < 0.55 ? vec3(0.020, 0.024, 0.034) : a < 0.75 ? vec3(0.075, 0.080, 0.090) : a < 0.90 ? vec3(0.21, 0.18, 0.14) : vec3(0.16, 0.062, 0.040); return c * (0.6 + 1.5 * b * b); }`,
+      move: `{ vec3 e = (fxEye() - uOri) / U, o = vec3(iAt.x, 0.0, iAt.y) / 50.0; vec2 d = e.xz - o.xz; float far = length(d), s = 0.94 + 0.14 * iIs.z, code = floor(iIs.w * 255.0 + 0.5), row = step(1.5, code), side = mod(code, 2.0) > 0.5 ? -1.0 : 1.0, wide = mix(1.03, 8.2, row), up = (uCome < 0.999 ? grown(length(o.xz), iIs.z) : 1.0) * isle(length(o.xz)), w = iIs.y; if (up <= 0.0 || length(o.xz) > ${F1(M.haze)}) on = 0.0;
+        d /= far; s *= up; if (row > 0.5) s = up; vQ = vec4(side * position.x * wide, position.y * (2.06 + 0.50 * row), position.z, far); vWho = vec4(floor(iIs.x * 255.0 + 0.5), row, w > 0.998 ? 0.0 : wave(w), floor(iIs.z * 255.0 + 0.5) + 3.0 * floor(iIs.x * 255.0 + 0.5)); vTop = iTop * iTop; vLeg = iLeg * iLeg; vec2 along = vec2(d.y, -d.x); if (row > 0.5) { float a = (iIs.z - 0.5) * 1.5; along = along * cos(a) + d * sin(a); }
+        if (position.z < 0.5) p = o + vec3(along.x, 0.0, along.y) * (position.x * wide * s) + vec3(0.0, (vQ.y - 0.0966) * s, 0.0);
+        else { vec2 sh = vec2(${F1(-SUN[0] / SUN[1])}, ${F1(-SUN[2] / SUN[1])}), sd = normalize(sh); p = o + vec3(sh.x, 0.0, sh.y) * (max(vQ.y - 0.0966, -0.03) * s); p.xz += (row > 0.5 ? along : vec2(-sd.y, sd.x)) * (position.x * wide * s); p.y = 0.006 + 0.0008 * far; }
+        n = vec3(0.0, 1.0, 0.0); }`, last: FAR,
+      body: `{ vec2 q = vQ.xy, dx = dFdx(q) * vec2(0.1214, -0.0809), dy = dFdy(q) * vec2(0.1214, -0.0809); float dots = max(length(dx * vec2(512.0, 768.0)), length(dy * vec2(512.0, 768.0))), cell = floor(vWho.x + 0.5), seed = floor(vWho.w + 0.5), y = q.y;   // (rounded: a number that is the same at every corner still comes a hair off)
+         vec3 top = vTop, leg = vLeg; vec4 t = vec4(0.0);
+        if (vWho.y < 0.5) t = textureGrad(tCards, vec2((mod(cell, 8.0) + 0.5 + q.x * 0.97 / 1.03) / 8.0, (floor(cell / 8.0) + 1.0 - y / 2.06) / 6.0), dx, dy);
+        else for (int i = 0; i < 2; i++) { float k = float(i), s = q.x / 1.025 + 0.5 * k + 40.0, n = floor(s) + 17.0 * k + seed * 7.0, a = h11(n), b = h11(n + 91.7), c = h11(n + 47.3), tall = 0.90 + 0.14 * b, u = (fract(s) - 0.5 + 0.22 * (c - 0.5)) / tall, v = (q.y - 0.18 * k - 0.24 * h11(n + 5.5)) / (2.06 * tall), end = abs(floor(s) + 0.5 - 0.5 * k - 40.0) / 4.0; if (a < 0.10 + 0.55 * end * end || abs(u) > 0.49 || v < 0.0 || v > 0.995) continue;   // (some places empty, more so towards its ends: no straight ranks)
+         
+          float w = floor(b * 47.99); vec4 t1 = textureGrad(tCards, vec2((mod(w, 8.0) + 0.5 + u * (c > 0.5 ? 1.0 : -1.0)) / 8.0, (floor(w / 8.0) + 1.0 - v) / 6.0), dx, dy); if (t1.a > max(t.a, 0.25)) { t = t1; y = v * 2.06; float z = h11(n + 11.1); top = worn(fract(a * 7.3), c); leg = worn(z * 0.8, b); } if (t.a > 0.6) break; }
+        vec3 s = t.rgb * t.rgb; float a = t.a, b = s.r + s.g + s.b, thin = smoothstep(1.2, 3.5, dots); a = mix(clamp((a - 0.42) / 0.30 + 0.5, 0.0, 1.0), min(a * 1.5, 1.0), thin);
+        if (vQ.z < 0.5) { vec3 lamp = mix(vec3(0.62, 0.74, 1.05), vec3(1.55, 1.18, 0.84), smoothstep(0.10, 0.42, b)), c = (top * s.r + leg * s.g + vec3(0.40, 0.25, 0.17) * s.b) * lamp * 1.7; float g = vWho.z, h = (y / 2.06 - 0.60) * 2.0, lit = exp(-h * h * 5.0), shade = 0.30 + 0.70 * smoothstep(0.05, 0.60, b);
+          if (g > 0.001) c = mix(c, c * vec3(1.0, 0.35, 0.5) + RED * 0.02, min(g, 1.0) * 0.8 * exp(-h * h * 1.6)) + RED * (g * shade * (0.40 * lit + 0.07)) + vec3(1.0, 0.42, 0.40) * (g * 0.07 * lit * lit * shade);
+          m.emi = c; cA = a; }
+        else { m.emi = vec3(0.0060, 0.0072, 0.0105) + RED * (0.02 * vWho.z * (1.0 - vQ.y / 2.06)); cA = a * (0.86 - 0.62 * vQ.y / 2.06); }
+        if (cA < 0.03) discard; }` }), 'attribute vec2 iAt; attribute vec4 iIs; attribute vec3 iTop, iLeg;');
+    m.fragmentShader = m.fragmentShader.replace('vec3 c = fxLight(m, V);', 'vec3 c = m.emi * uGain.w;'); FOLK.last(m, 'gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * cA) : vec4(fxFin(mix(vBk, c, vOn)), cA);'); over(hazy(m)); m.alphaToCoverage = true;
+    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 6; root.add(e); return e;
+  })();
+
+  // ---- a little light in the air about whoever is lit: never wider than they are
+  const LIT = []; let rows = 0; { const W = MODELS.arr('crowd', 'c_where'), I = MODELS.arr('crowd', 'c_who'), A = MODELS.arr('crowd', 'd_at'); for (let i = 1; i < W.length / 4; i++) if (I[4 * i + 2] < 255) LIT.push([W[4 * i], W[4 * i + 1], I[4 * i + 2] / 255]); for (let i = 0; i < nd; i++) { if (D[4 * i + 1] < 255) LIT.push([A[2 * i] / 50, A[2 * i + 1] / 50, D[4 * i + 1] / 255]); if (D[4 * i + 3] > 1) rows++; } }
+  const air = FX.glow(set, LIT.length + 1, { light: 1, fall: 9, uniforms: own, head: HEAD, move: `if (iCol.a < 0.999) { light = 0.20 * wave(iCol.a / 0.996); } else light = 0.17 * uRed; light *= isle(length(iPos.xz - uOri.xz) / U);` });
+  LIT.forEach((p, i) => { air.at.iPos.set([OX + p[0] * U, G + 1.2 * U, OZ + p[1] * U, .32 * U], 4 * i + 4); air.at.iCol.set([255, 66, 134, Math.min(254, Math.round(254 * p[2]))], 4 * i + 4); }); air.at.iPos.set([X, Y, Z, .13], 0); air.at.iCol.set([255, 66, 134, 255], 0); air.sent(); set.group.add(air);
+
+  const whole = v1(1); for (const e of [folk, floor, dust]) e.material.uniforms.uA = whole;   // (coming into the city's square every stone and everybody is solid from the first)
   return Object.assign(set, {
-    mood: { top: '#161c2c', low: '#0c0b10', pool: '#453a4e', size: 1.2, up: 0.1 },
+    mood: { top: '#0f1c38', low: '#0b0d15', pool: '#39465f', size: 1.1, up: .10 },
     params: { crowd_red: 0, crowd_grow: 0 },
     update(S, t) {
-      const U = folk.material.uniforms; U.uRed.value = S.crowd_red; U.uAll.value = S.crowd_grow; light.visible = S.crowd_red > 0.002;
-      if (light.visible) { light.put(0, J.rare[0], J.rare[1], J.rare[2], 0.12, '#ff3f78', S.crowd_red); light.sent(); }
+      const g = S.crowd_grow, e = g * g * (3 - 2 * g), a = S.crowd_a === undefined ? 1 : S.crowd_a, b = .94 + .06 * Math.sin(t * 1.9);
+      own.uRed.value = S.crowd_red * b; come.value = S.crowd_red < .01 && a < .999 ? a : 1; own.uPull.value = S.crowd_red < .01 ? .06 : 0; whole.value = come.value < 1 ? 1 : set.uA.value; own.uGrow.value = g; f.fog(2.7 + 4.3 * e, Math.exp(-1.25 + e * -1.90));
+      air.visible = S.crowd_red > .002 || g > .05;
     },
-    anchors: { red: [X, G + H * 1.02, Z], light: J.rare, far: [X, G + 0.1, Z - 6], square: [X, G, Z] }, labels: [],
-    cam: { default: [18, 20, 2.7, X, -0.05, 0.2], square: [18, 20, 2.7, X, -0.05, 0.2], close: [10, 10, 1.05, X, -0.06, Z], wide: [14, 17, 4.6, X, 0.15, -0.6] },
+    // what the page's lens is set to: once she is lit, she herself
+    focus: (eye, at) => { if (own.uRed.value > 0) at.lerp(set.group.localToWorld(_red.set(X, G + H * .8, Z)), Math.min(1, own.uRed.value)); },
+    anchors: { red: [X, G + H * 1.02, Z], light: J.rare, far: [X, G + .1, Z - 6], square: [X, G, Z] }, labels: [],
+    cam: { default: [18, 20, 2.7, X, -.05, .2], square: [18, 20, 2.7, X, -.05, .2], close: [10, 10, 1.05, X, -.06, Z], wide: [14, 14, 4.6, X, .12, -.6] },
     controls: [{ key: 'view', label: T('ctl.view'), options: [['square', T('crowd.v.square')], ['close', T('crowd.v.close')], ['wide', T('crowd.v.wide')]] }, { key: 'lit', label: T('crowd.lit'), options: [['one', T('crowd.l.one')], ['all', T('crowd.l.all')], ['none', T('ctl.none')]] }],
     explore: c => ({ crowd_red: c.lit === 'none' ? 0 : 1, crowd_grow: c.lit === 'all' ? 1 : 0 }),
-    api: () => ({ near: near.length, far: far.length }),
+    api: () => ({ near: M.figures, far: M.people - M.figures, lit: M.lit, of: M.people }),
   });
 };
+SETS.crowd.prep = FOLK.prep(['c']);
+
 SETS.team = function (K) {
-  const { THREE, v3, prog, smooth, lerp } = K, set = K.newSet('team'), A = STAND(K, set), J = FUTURE_DATA.join, NT = FUTURE_DATA.facts.team, R = K.rng(42), Y = -0.42, H = 0.42;
-  const COAT = ['#d8dde2', '#4d6f8f', '#8f5a4a', '#5c7a5f', '#c9a25a', '#6a5a86', '#39414d'], spot = i => { const row = i < 9 ? 0 : i < 23 ? 1 : 2, n = [9, 14, 19][row], c = i - [0, 9, 23][row], a = (c - (n - 1) / 2) / n * [2.1, 2.5, 2.7][row], r = [0.42, 0.72, 1.0][row]; return [r * Math.sin(a), Y, 0.5 - r * Math.cos(a) + 0.02 * Math.sin(i * 5)]; };
-  const folk = A.copies(PERSON(K, A), NT, { rough: 0.6, wrap: 0.25 }), chest = i => v3.add(spot(i), [0, 0.68 * H, 0.04]), dots = A.beads(NT, { rough: 0.3, glow: 2.4 });
-  const E = []; for (let i = 0; i < NT; i++) { const L = Array.from({ length: NT }, (_, j) => j).filter(j => j !== i).sort((a, b) => v3.dist(spot(i), spot(a)) - v3.dist(spot(i), spot(b))); E.push([i, L[0]], [i, L[2]], [i, L[Math.floor(R() * 30) + 6]]); }
-  const ties = A.links(E.length, { minPx: 0.9, light: 0.8, pulse: [0.4, 1, 60, 1.4] }); E.forEach(([a, b], k) => ties.put(k, chest(a), chest(b), 0.002, '#ffb868', 0.7)); ties.sent();
-  const floor = A.solid(new THREE.CylinderGeometry(1.15, 1.15, 0.02, 80), { col: '#2a2d36', rough: 0.4 }); floor.position.set(0, Y - 0.01, 0);
-  const stir = A.moved();
+  const { THREE, prog, lerp } = K, set = K.newSet('team'), J = FUTURE_DATA.join, M = MODELS.meta('crowd'), W = MODELS.arr('crowd', 't_where'), I = MODELS.arr('crowd', 't_who'), C = MODELS.arr('crowd', 't_heart'), E = MODELS.arr('crowd', 't_link'), NT = W.length / 4, WAYS = M.team.way, U = .215, Y = -.42, BASE = .02, v1 = x => ({ value: x });
+  const root = new THREE.Group(); root.position.set(0, Y, 0); root.scale.setScalar(U); set.group.add(root); FX.of(set).gain(1.12, 1.0, .55);
+  const own = { uForm: v1(1), uOut: v1(0) }, HUE = ['#e8a24a', '#6fb1a0', '#d98a8f', '#8fa3d8'], hue = HUE.map(h => FX.lin(h)), heart = i => [C[3 * i] * U, Y + (C[3 * i + 1] + BASE) * U, C[3 * i + 2] * U];
+  // somebody comes out of their light: it settles on what they will stand on, and they grow up round it, whole and solid at every size, from
+  // the feet, still glowing while small. Going, they fall dark where they stand. (vLit: -; how far grown; how much of them has gone; how far from the heart)
+  const HEAD = 'uniform float uForm, uOut; varying vec4 vLit;\nfloat risen(float who) { float c = clamp((uForm - 0.34 - 0.16 * who) / 0.36, 0.0, 1.0); return c * c * (3.0 - 2.0 * c); }\nfloat stood(float who) { return smoothstep(0.0, 1.0, clamp((uForm - 0.27 - 0.17 * who) / 0.11, 0.0, 1.0)); }\n', FLOOR = 'smoothstep(0.22, 0.46, uForm) * (1.0 - smoothstep(0.0, 0.62, uOut))';
+  const MOVE = `{ float s = risen(aLit.y * 255.0 / ${NT}.0), go = clamp(uOut * 1.30 - 0.30 * aLit.z, 0.0, 1.0); vec2 h = aFoot / 1000.0; if (s <= 0.0 || go >= 1.0) on = 0.0; vLit = vec4(p.y, s, go * go * (3.0 - 2.0 * go), aLit.x * 1.6); p = vec3(h.x + (p.x - h.x) * s, p.y * s + ${BASE}, h.y + (p.z - h.y) * s); }`;
+  const BODY = `{ float y = 1.0 - vLit.y; m.emi += (m.col + 0.03) * vec3(1.0, 0.60, 0.30) * (1.9 * y * y); float d = vLit.w; m.emi += (m.col + 0.02) * vec3(1.0, 0.62, 0.32) * (exp(-d * d * 34.0) * (0.55 + 1.2 * vLit.z)); m.open *= 1.0 - vLit.z; m.sun *= 1.0 - vLit.z; }`, GONE = 'float left = vOn * (1.0 - vLit.z * vLit.z); if (left < 0.004) discard; gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), 1.0) * left : vec4(fxFin(mix(vBk, c, left)), 1.0);';
+  const folk = new THREE.Mesh(FOLK.mesh('t'), FOLK.solid(set, { geo: FOLK.mesh('t'), uniforms: own, head: HEAD, move: MOVE, body: BODY, grain: { tile: 6, scale: 1, bump: .10, col: .08, rough: 0 }, grainOf: '9.0', coat: .04 }));
+  FOLK.last(folk.material, GONE); folk.frustumCulled = false; root.add(folk);
+  // their images in the floor: plainer figures, upside down, gone a little way down; the floor lies over them
+  const low = new THREE.Mesh(FOLK.mesh('ts'), FOLK.solid(set, { geo: FOLK.mesh('ts'), uniforms: own, head: HEAD, move: MOVE, side: THREE.BackSide, body: BODY, last: 'vN.y = -vN.y; vOn *= (1.0 - smoothstep(0.0, 1.0, p.y)) * (1.0 - uAR); if (uAR > 0.5) on = 0.0;' })); FOLK.last(low.material, GONE); low.scale.y = -1; low.frustumCulled = false; low.renderOrder = 1; root.add(low);
+  const RIM = 7.0, disc = new THREE.CircleGeometry(RIM, 72).rotateX(-Math.PI / 2), G = M.team.groups, floor = new THREE.Mesh(disc, FX.solid(set, { geo: disc, col: '#4b4e57', rough: .48, uniforms: Object.assign({ tSun: v1(FOLK.grey('tsun')), tOpen: v1(FOLK.grey('topen')), uAt: v1(G.map(g => new THREE.Vector2(...g))), uHue: v1(hue.map(h => new THREE.Vector3(...h))) }, own), grain: { tile: 2, scale: 1, bump: .05, col: .16, rough: .10 }, grainOf: '0.55', head: 'uniform float uForm, uOut;', fhead: 'uniform sampler2D tSun, tOpen; uniform vec2 uAt[4]; uniform vec3 uHue[4]; float cA = 1.0, edge = 1.0, dim = 0.0;',
+    // (each group's place: a soft wash of its colour on the floor)
+    body: `{ vec2 g = vP.xz / ${U}, q = g / ${(2 * M.team.half).toFixed(1)} + 0.5; float r = length(g), here = smoothstep(0.48, 0.86, uForm); m.sun = mix(1.0, texture2D(tSun, q).r, here); float op = mix(1.0, texture2D(tOpen, q).r, here); m.open = op * op; dim = clamp(0.36 * smoothstep(0.12, 0.95, 1.0 - m.sun) + 0.45 * smoothstep(0.17, 0.75, 1.0 - m.open), 0.0, 0.8);   // (dim: over a real room only their shade lies there)
+      vec3 wash = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 d = (g - uAt[i]) / vec2(2.05, 1.95); float e = dot(d, d); wash += uHue[i] * (exp(-e * e * 1.1)); } m.col = m.col * (1.0 + 1.5 * wash * smoothstep(0.62, 1.0, uForm)); float e5 = 1.0 - V.y; e5 *= e5 * e5 * e5 * e5; cA = mix(0.93, 0.62, e5); m.sun *= mix(1.0, 0.45, smoothstep(2.0, 6.4, r)); m.open *= mix(1.0, 0.6, smoothstep(2.0, 6.4, r)); edge = (1.0 - smoothstep(5.2, ${RIM.toFixed(1)}, r)) * ${FLOOR}; }` })); {
+    const m = floor.material; FOLK.last(m, 'gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, dim * edge * vOn) : vec4(fxFin(c), 1.0) * (cA * edge * vOn);');
+    m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; } floor.renderOrder = 45; floor.frustumCulled = false; root.add(floor);
+  // what each stands on, as a painted figure does: a thin round base, its edge in the group's colour. The first thing there, before the body
+  const base = (() => { const n = 28, P = [], N = [], I = []; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, x = Math.cos(a), z = Math.sin(a); for (const [r, y, nx, ny] of [[1, 0, 1, 0], [.975, BASE, .8, .6], [.975, BASE, 0, 1], [0, BASE, 0, 1]]) { P.push(x * r, y, z * r); N.push(x * nx, ny, z * nx); } if (i < n) { const b = 4 * i, c = b + 4; I.push(b, b + 1, c, c, b + 1, c + 1, b + 2, b + 3, c + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; })();
+  const bg = FX.inst(base, NT), bases = new THREE.Mesh(bg, FX.solid(set, { geo: bg, rough: .55, uniforms: Object.assign({ tSun: v1(FOLK.grey('tsun')) }, own), head: HEAD, fhead: 'uniform sampler2D tSun;', move: `{ float s = stood(iTint.a) * (1.0 - smoothstep(0.0, 0.7, uOut)); vLit = vec4(n.y, s, risen(iTint.a), 0.0); if (s <= 0.0) on = 0.0; p.xz *= s; }`, body: `if (vLit.x > 0.9) { m.col = mix(vec3(0.052, 0.056, 0.068), m.col, 0.10); m.sun *= mix(1.0, texture2D(tSun, vP.xz / ${(U * 2 * M.team.half).toFixed(4)} + 0.5).r, vLit.z); } else m.emi += m.col * 0.22;` }));
+  for (let i = 0; i < NT; i++) { const wide = M.figs[I[4 * i]].base || .29; bg.attributes.iPos.array.set([W[4 * i], 0, W[4 * i + 1], wide], 4 * i); bg.attributes.iTint.array.set([...hue[I[4 * i + 2]].map(v => Math.round(255 * Math.sqrt(v))), Math.round(255 * i / NT)], 4 * i); }
+  bases.material.vertexShader = bases.material.vertexShader.replace('p = at.xyz + fxTurn(q, p * at.w);', 'p = at.xyz + p * vec3(at.w, 1.0, at.w);'); bases.frustumCulled = false; root.add(bases);
+  // threads, found so that none passes through anybody: in a knot straight from chest to chest, faintly in the group's colour; from knot to
+  // knot and from group to group up and over the heads, those between groups the brightest
+  const finer = (p, n) => { const o = [], at = i => p[Math.max(0, Math.min(p.length - 1, i))]; for (let i = 0; i < p.length - 1; i++) for (let j = 0; j < n; j++) { const t = j / n, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; o.push(b.map((v, k) => v + .5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k]))))); } o.push(p[p.length - 1]); return o; };   // (a curve through its points)
+  const curves = [], WAY = MODELS.arr('crowd', 't_way'), amber = FX.lin('#ffc583'); for (let k = 0; k < E.length / 4; k++) { const kind = E[4 * k + 2], pts = []; for (let i = 0; i < WAYS; i++) { const j = 3 * (WAYS * k + i); pts.push([WAY[j] / 1000 * U, Y + (WAY[j + 1] / 1000 + BASE) * U, WAY[j + 2] / 1000 * U]); } curves.push({ pts: finer(pts, kind ? 3 : 2), w: kind > 1 ? .0021 : .0015, col: kind > 1 ? '#ffe2b8' : amber.map((v, i) => .15 * v + .85 * hue[E[4 * k + 3]][i]), light: [.62, .70, .95][kind] }); }
+  const ties = FX.threads(set, curves, { minPx: .7, maxPx: 2.6, light: .9, hot: .25, pulse: [.22, 1, 90, .9] }); set.group.add(ties);
+  const near = v1(0), dots = FX.beads(set, NT, { rough: .3, glow: 2.6, minPx: 1.2, uniforms: { uFront: near }, head: 'uniform float uFront;', last: 'r += uFront;' }), halo = FX.glow(set, NT, { light: .5, fall: 10 }); set.group.add(dots, halo);
+  const lamps = v1(1); for (const e of [dots, ...dots.children, halo]) e.material.uniforms.uA = lamps;   // (the lights outlast the bodies)
+  const q3 = [0, 0, 0]; let pf = -1, po = -1;
   return Object.assign(set, {
-    mood: { top: '#171624', low: '#0b0a10', pool: '#4a3d4c', size: 1, up: 0.05 },
+    mood: { top: '#171624', low: '#0b0a10', pool: '#43394a', size: 1, up: .05 },
     params: { team_form: 1 },
     update(S) {
-      const f = S.team_form, a = S.team_a, out = f > 0.99 ? 1 - smooth(a) : 0;   // (going: the people let go into their lights; coming: the lights are there first)
-      floor.scale.setScalar(Math.max(0.001, prog(f, 0.2, 0.8) * (1 - out))); ties.material.uniforms.uGrow.value = prog(f, 0.55, 1);
-      if (!stir(f, out)) return;
-      for (let i = 0; i < NT; i++) { const q = J.embed(i), p = spot(i), e = prog(f, 0.008 * i, 0.5 + 0.008 * i), g = prog(f, 0.35 + 0.007 * i, 0.65 + 0.007 * i) * (1 - out), c = chest(i); folk.put(i, p[0], p[1], p[2], H * (0.93 + 0.1 * Math.sin(i * 3.3)) * g, COAT[i % 7], Math.atan2(-p[0], 1.6 - p[2]) * -1 + 0.25 * Math.sin(i * 2.7)); dots.put(i, lerp(q[0], c[0], e), lerp(q[1], c[1], e), lerp(q[2], c[2], e), lerp(0.022, 0.014, e), '#ffd9a0', 1); }
-      folk.sent(); dots.sent();
+      const fm = S.team_form, a = S.team_a === undefined ? 1 : S.team_a, out = fm > .99 ? prog(1 - a, .02, .62) : 0;   // (going: the people fall dark and leave their lights; coming: the lights are there first)
+      near.value = .06 * (1 - prog(fm, .0, .08));   // (while they lie where the network's own beads do, over those as they go)
+      own.uForm.value = fm; own.uOut.value = out; lamps.value = Math.min(1, a * 3.5); ties.material.uniforms.uGrow.value = prog(fm, .82, 1); ties.visible = fm > .82;   // (once everybody stands)
+     
+      folk.visible = fm > .34 && out < .999; low.visible = fm > .90 && out < .5; floor.visible = fm > .22 && out < .62; bases.visible = fm > .27 && out < .7;
+      if (Math.abs(fm - pf) < 1e-5 && Math.abs(out - po) < 1e-5) return; pf = fm; po = out;
+      for (let i = 0; i < NT; i++) { const q = J.embed(i), e = prog(fm, .0035 * i, .30 + .0045 * i), s = prog(fm, .34 + .16 * i / NT, .70 + .16 * i / NT); for (let k = 0; k < 3; k++) { const b = k === 1 ? BASE + .05 : W[4 * i + (k >> 1)]; q3[k] = (b + (C[3 * i + k] - b) * s) * U; } q3[1] += Y;
+        const r = lerp(.022, .0062, e) * (1 + .5 * out), x = lerp(q[0], q3[0], e), y = lerp(q[1], q3[1], e) + .10 * Math.sin(Math.PI * e), z = lerp(q[2], q3[2], e);
+        dots.at.iPos[4 * i] = x; dots.at.iPos[4 * i + 1] = y; dots.at.iPos[4 * i + 2] = z; dots.at.iPos[4 * i + 3] = r; halo.at.iPos[4 * i] = x; halo.at.iPos[4 * i + 1] = y; halo.at.iPos[4 * i + 2] = z; halo.at.iPos[4 * i + 3] = lerp(.05, .028, e) * (1 + 1.2 * out); for (const at of [dots.at.iCol, halo.at.iCol]) { at[4 * i] = 255; at[4 * i + 1] = 218; at[4 * i + 2] = 168; at[4 * i + 3] = 255; } }
+      dots.sent(); halo.sent();
     },
-    anchors: { team: [0, Y + H, 0], left: spot(0), right: spot(8), core: [0, 0, 0] }, labels: [],
-    cam: { default: [4, 10, 3.4, 0, -0.08, 0], team: [4, 10, 3.4, 0, -0.08, 0], close: [-12, 8, 2.1, 0, -0.1, 0.1] },
+    anchors: { team: [0, Y + .46, 0], left: heart(0), right: heart(NT - 1), core: [0, 0, 0] }, labels: [],
+    cam: { default: [4, 25, 3.2, 0, -.2, -.12], team: [4, 25, 3.2, 0, -.2, -.12], close: [-14, 12, 1.75, -.55, -.24, .2] },
     controls: [{ key: 'view', label: T('ctl.view'), options: [['team', T('team.v.team')], ['close', T('team.v.close')]] }, { key: 'form', label: T('team.form'), options: [['people', T('team.f.people')], ['points', T('team.f.points')]] }],
     explore: c => ({ team_form: c.form === 'points' ? 0 : 1 }),
-    api: () => ({ people: NT, ties: E.length }),
+    api: () => ({ people: NT, ties: E.length / 4 }),
   });
 };
+SETS.team.prep = FOLK.prep(['t', 'ts']);
 
 // STAND-IN. A loom: 173 threads, one a gene of the paper, from nine spools (what doctors see) to nineteen (what the
 // molecules say). loom_left 0: the genes lie as beads in the map's clusters (place.iei), where the net's chapter leaves
@@ -2007,11 +4042,11 @@ SETS.tissue = function (K) {
 
 // ============================================================= TIMELINE ==
 // the timeline as data: src/timeline.json, pasted by the build with its fingerprint (tools/engine/SPEC.md, "The timeline as data")
-const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":22},{"key":"whole","name":"Parts","a":22,"b":54},{"key":"everywhere","name":"Networks","a":54,"b":78},{"key":"blocks","name":"Life","a":78,"b":114},{"key":"complex","name":"Complexes","a":114,"b":162},{"key":"map","name":"Map","a":162,"b":222},{"key":"rare","name":"Disease","a":222,"b":248},{"key":"iei","name":"Immunity","a":248,"b":290},{"key":"treat","name":"Treatment","a":290,"b":322},{"key":"scales","name":"Scales","a":322,"b":356},{"key":"lbi","name":"Institute","a":356,"b":384},{"key":"body","name":"Body","a":384,"b":410},{"key":"tissue","name":"Tissue","a":410,"b":440},{"key":"mission","name":"Mission","a":440,"b":468}],"start":{"net_reveal":0,"net_path5":0,"net_path3":0,"net_path8":0,"net_path1":0,"mac_crt":1,"mac_explode":0,"mac_wire":0,"mac_net":0,"web_net":0,"web_spin":0,"web_ties":0,"web_twist":0,"dna_helix":0,"dna_chrom":0,"dna_fold":0,"dna_field":0,"dna_pick":0,"atp_colour":0,"atp_build":0,"atp_flow":0,"atp_turns":0,"atp_net":0,"atp_shrink":0,"net_atp":0,"net_flat":0,"city_rise":0,"city_hub":0,"city_pins":0,"city_hood":0,"city_route":0,"city_dis":0,"city_dive":0,"crowd_red":0,"crowd_grow":0,"net_rare":0,"net_iei":0,"loom_left":0,"loom_right":0,"loom_flow":0,"loom_hi":0,"net_drugs":0,"net_heat":0,"net_cand":0,"tower_len":0,"tower_time":0,"tower_net":0,"tower_med":0,"tower_rg":0,"tower_syn":0,"body_pet":0,"body_net":0,"body_state":0,"body_zoom":0,"tissue_block":0,"tissue_graph":0,"tissue_mark":0,"tissue_embed":0,"team_form":0,"net_path0":0,"net_path2":0,"net_path4":0,"net_path6":0,"net_path7":0,"net_path9":0,"atp_parts":1},"ev":[{"t":0,"on":"camera","what":"cam","set":"net","view":"bead"},{"t":0,"on":"net","what":"show","dur":0.8},{"t":0.3,"on":"net_reveal","what":"ramp","dur":6.7,"from":0,"to":1},{"t":0.5,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":6.5},"note":"the interactome grows"},{"t":1,"on":"panel","what":"line","line":"title.title"},{"t":1.4,"on":"camera","what":"cam","set":"net","view":"bead","spin":4,"ease":"spin"},{"t":1.8,"on":"panel","what":"line","line":"title.lede"},{"t":2.4,"on":"panel","what":"line","line":"title.bead"},{"t":5.4,"on":"panel","what":"line","line":"title.touch"},{"t":7,"on":"net_path5","what":"ramp","dur":1.5,"from":0,"to":1},{"t":7,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod5","opt":{"gain":0.3},"note":"a group lights up"},{"t":7.5,"on":"camera","what":"cam","set":"net","view":"paths"},{"t":9,"on":"panel","what":"line","line":"title.dots"},{"t":10,"on":"net_path3","what":"ramp","dur":1.5,"from":0,"to":1},{"t":10,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod3","opt":{"gain":0.3},"note":"a group lights up"},{"t":12.6,"on":"panel","what":"line","line":"title.knots"},{"t":13,"on":"net_path8","what":"ramp","dur":1.5,"from":0,"to":1},{"t":13,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod8","opt":{"gain":0.3},"note":"a group lights up"},{"t":14.6,"on":"panel","what":"line","line":"title.knots2"},{"t":16,"on":"net_path1","what":"ramp","dur":1.5,"from":0,"to":1},{"t":16,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod1","opt":{"gain":0.3},"note":"a group lights up"},{"t":17,"on":"panel","what":"line","line":"title.hello"},{"t":18,"on":"panel","what":"line","line":"title.credits"},{"t":18.5,"on":"camera","what":"cam","set":"net","view":"paths","spin":16,"ease":"spin"},{"t":19.6,"on":"net_path1","what":"ramp","dur":1.4,"from":1,"to":0},{"t":19.6,"on":"net_path3","what":"ramp","dur":1.4,"from":1,"to":0},{"t":19.6,"on":"net_path5","what":"ramp","dur":1.4,"from":1,"to":0},{"t":19.6,"on":"net_path8","what":"ramp","dur":1.4,"from":1,"to":0},{"t":21.2,"on":"mac","what":"show","dur":1.1},{"t":21.3,"on":"camera","what":"cam","set":"net","view":"screen"},{"t":21.7,"on":"net","what":"hide","dur":1.1},{"t":22.3,"on":"camera","what":"cam","set":"mac","view":"screen"},{"t":22.3,"on":"mac_crt","what":"ramp","dur":5.2,"from":1,"to":0},{"t":22.4,"on":"sound","what":"cue","name":"rise","set":"mac","at":"screen","opt":{"dur":4.5,"pitch":0.7,"gain":0.3},"note":"back from the glass"},{"t":22.6,"on":"panel","what":"line","line":"whole.title"},{"t":23.4,"on":"panel","what":"line","line":"whole.parts"},{"t":27.5,"on":"camera","what":"cam","set":"mac","view":"computer"},{"t":28.6,"on":"panel","what":"line","line":"whole.apart"},{"t":29,"on":"mac_explode","what":"ramp","dur":5.5,"from":0,"to":1},{"t":29,"on":"sound","what":"cue","name":"whoosh","set":"mac","at":"board","opt":{"dur":5.5,"pitch":0.9},"note":"the computer comes apart"},{"t":29.2,"on":"camera","what":"cam","set":"mac","view":"computer","spin":-6,"ease":"spin"},{"t":33.4,"on":"panel","what":"line","line":"whole.list"},{"t":33.5,"on":"sound","what":"cue","name":"patter","set":"mac","at":"screws","opt":{"dur":1.5},"note":"the last screws"},{"t":34.8,"on":"camera","what":"cam","set":"mac","view":"apart"},{"t":38,"on":"mac_wire","what":"ramp","dur":7,"from":0,"to":1},{"t":38,"on":"sound","what":"cue","name":"spark","set":"mac","at":"wires","note":"the wiring"},{"t":38,"on":"panel","what":"line","line":"whole.wired"},{"t":38.4,"on":"camera","what":"cam","set":"mac","view":"apart","spin":-8,"ease":"spin"},{"t":44,"on":"camera","what":"cam","set":"mac","view":"wiring"},{"t":45.5,"on":"panel","what":"line","line":"whole.network"},{"t":47,"on":"camera","what":"cam","set":"mac","view":"wiring","spin":-4,"ease":"spin"},{"t":47,"on":"mac_net","what":"ramp","dur":4.2,"from":0,"to":0.6},{"t":47,"on":"sound","what":"cue","name":"grow","set":"mac","at":"wires","opt":{"dur":4.5},"note":"a network remains"},{"t":48,"on":"panel","what":"line","line":"whole.credits"},{"t":51.2,"on":"mac_net","what":"ramp","dur":2.2,"from":0.6,"to":1},{"t":52,"on":"camera","what":"cam","set":"mac","view":"network"},{"t":53,"on":"web","what":"show","dur":1},{"t":53.7,"on":"mac","what":"hide","dur":1},{"t":54.2,"on":"web_net","what":"ramp","dur":7.8,"from":0,"to":1},{"t":54.5,"on":"sound","what":"cue","name":"grow","set":"web","at":"hub","opt":{"dur":7.5},"note":"the internet"},{"t":54.6,"on":"camera","what":"cam","set":"web","view":"net"},{"t":54.6,"on":"panel","what":"line","line":"everywhere.title"},{"t":55.2,"on":"panel","what":"line","line":"everywhere.net"},{"t":56,"on":"web_spin","what":"ramp","dur":21,"from":0,"to":0.05},{"t":58,"on":"labels","what":"label","set":"web","at":"hub","html":"{lbl.hub}","dur":5.5,"cls":"amb"},{"t":64,"on":"camera","what":"cam","set":"web","view":"net","spin":14,"ease":"spin"},{"t":65,"on":"panel","what":"line","line":"everywhere.ties"},{"t":66,"on":"sound","what":"cue","name":"grow","set":"web","at":"tuft","opt":{"dur":8,"pitch":0.8,"gain":0.35},"note":"friendships round the world"},{"t":66,"on":"web_ties","what":"ramp","dur":8,"from":0,"to":1},{"t":67,"on":"camera","what":"cam","set":"web","view":"globe"},{"t":69,"on":"panel","what":"line","line":"everywhere.first"},{"t":72.6,"on":"panel","what":"line","line":"everywhere.two"},{"t":73,"on":"panel","what":"line","line":"everywhere.credits"},{"t":74.4,"on":"camera","what":"cam","set":"web","view":"globe","spin":8,"ease":"spin"},{"t":74.4,"on":"web_twist","what":"ramp","dur":3.4,"from":0,"to":1},{"t":74.6,"on":"sound","what":"cue","name":"whoosh","set":"web","at":"twist","opt":{"dur":3},"note":"two threads leave"},{"t":77.3,"on":"dna","what":"show","dur":0.7},{"t":77.7,"on":"camera","what":"cam","set":"web","view":"twist"},{"t":78,"on":"dna_helix","what":"ramp","dur":3.5,"from":0,"to":1},{"t":78,"on":"web","what":"hide","dur":0.8},{"t":78.3,"on":"camera","what":"cam","set":"dna","view":"helix"},{"t":78.3,"on":"sound","what":"cue","name":"rise","set":"dna","at":"helix","opt":{"dur":3},"note":"the helix"},{"t":78.6,"on":"panel","what":"line","line":"blocks.title"},{"t":79.2,"on":"panel","what":"line","line":"blocks.helix"},{"t":84.5,"on":"panel","what":"line","line":"blocks.f1"},{"t":86,"on":"camera","what":"cam","set":"dna","view":"helix","spin":16,"ease":"spin"},{"t":86,"on":"dna_chrom","what":"ramp","dur":5,"from":0,"to":1},{"t":86,"on":"sound","what":"cue","name":"whoosh","set":"dna","at":"chrom1","opt":{"dur":5,"pitch":0.8},"note":"chromosomes"},{"t":89.5,"on":"panel","what":"line","line":"blocks.f2"},{"t":91,"on":"camera","what":"cam","set":"dna","view":"chrom"},{"t":91.6,"on":"panel","what":"line","line":"blocks.f3"},{"t":94,"on":"camera","what":"cam","set":"dna","view":"chrom","spin":6,"ease":"spin"},{"t":94,"on":"dna_fold","what":"ramp","dur":5.5,"from":0,"to":1},{"t":94,"on":"sound","what":"cue","name":"grow","set":"dna","at":"fold12","opt":{"dur":5,"pitch":1.4},"note":"proteins fold"},{"t":94.4,"on":"panel","what":"line","line":"blocks.recipe"},{"t":99,"on":"camera","what":"cam","set":"dna","view":"fold"},{"t":103,"on":"camera","what":"cam","set":"dna","view":"fold","spin":6,"ease":"spin"},{"t":103,"on":"dna_field","what":"ramp","dur":6.5,"from":0,"to":1},{"t":103,"on":"sound","what":"cue","name":"rise","set":"dna","at":"hall","opt":{"dur":6,"pitch":0.7,"gain":0.35},"note":"the hall"},{"t":103.6,"on":"panel","what":"line","line":"blocks.shapes"},{"t":108.2,"on":"panel","what":"line","line":"blocks.missing"},{"t":109,"on":"camera","what":"cam","set":"dna","view":"field"},{"t":109,"on":"panel","what":"line","line":"blocks.credits"},{"t":111,"on":"camera","what":"cam","set":"dna","view":"field","spin":3,"ease":"spin"},{"t":111,"on":"dna_pick","what":"ramp","dur":2.5,"from":0,"to":1},{"t":112.4,"on":"panel","what":"line","line":"complex.title"},{"t":113.3,"on":"atp","what":"show","dur":0.7},{"t":113.6,"on":"camera","what":"cam","set":"dna","view":"pick"},{"t":114,"on":"dna","what":"hide","dur":0.9},{"t":114.1,"on":"panel","what":"line","line":"complex.parts"},{"t":114.3,"on":"sound","what":"cue","name":"patter","set":"atp","at":"matrix","opt":{"dur":2},"note":"thirteen parts"},{"t":114.4,"on":"camera","what":"cam","set":"atp","view":"parts"},{"t":119,"on":"atp_colour","what":"ramp","dur":2,"from":0,"to":1},{"t":121.5,"on":"camera","what":"cam","set":"atp","view":"parts","spin":5,"ease":"spin"},{"t":122.6,"on":"panel","what":"line","line":"complex.build","dur":8.6},{"t":123,"on":"atp_build","what":"ramp","dur":7.5,"from":0,"to":1},{"t":124,"on":"sound","what":"cue","name":"link","set":"atp","at":"head","opt":{"seq":true},"note":"the machine assembles"},{"t":126.5,"on":"sound","what":"cue","name":"link","set":"atp","at":"stalk","opt":{"seq":true},"note":"the machine assembles"},{"t":129,"on":"sound","what":"cue","name":"link","set":"atp","at":"ring","opt":{"seq":true},"note":"the machine assembles"},{"t":130,"on":"camera","what":"cam","set":"atp","view":"complex"},{"t":131.6,"on":"panel","what":"line","line":"complex.run","dur":7},{"t":132,"on":"atp_flow","what":"ramp","dur":2,"from":0,"to":1},{"t":132,"on":"atp_turns","what":"ramp","dur":12,"from":0,"to":4.5},{"t":136,"on":"camera","what":"cam","set":"atp","view":"running"},{"t":139,"on":"panel","what":"line","line":"complex.fuel","dur":5.4},{"t":143,"on":"atp_flow","what":"ramp","dur":2,"from":1,"to":0},{"t":143.5,"on":"camera","what":"cam","set":"atp","view":"running","spin":10,"ease":"spin"},{"t":144,"on":"atp_net","what":"ramp","dur":3,"from":0,"to":1},{"t":144,"on":"sound","what":"cue","name":"grow","set":"atp","at":"head","opt":{"dur":3},"note":"as a network"},{"t":144.8,"on":"panel","what":"line","line":"complex.net"},{"t":147.5,"on":"camera","what":"cam","set":"atp","view":"network"},{"t":150,"on":"atp_shrink","what":"ramp","dur":4.4,"from":0,"to":1},{"t":150,"on":"camera","what":"cam","set":"atp","view":"network","spin":4,"ease":"spin"},{"t":150,"on":"sound","what":"cue","name":"whoosh","set":"net","at":"atp","opt":{"dur":4,"pitch":0.7},"note":"it shrinks into the interactome"},{"t":150.5,"on":"net_atp","what":"jump","from":0,"to":1},{"t":151.6,"on":"panel","what":"line","line":"complex.place"},{"t":152,"on":"net","what":"show","dur":1.6},{"t":153,"on":"panel","what":"line","line":"complex.credits"},{"t":154.3,"on":"atp","what":"hide","dur":1},{"t":154.5,"on":"camera","what":"cam","set":"net","view":"atp"},{"t":155.2,"on":"labels","what":"label","set":"net","at":"atp","html":"{lbl.atp}","dur":6.3,"cls":"cyn"},{"t":158,"on":"camera","what":"cam","set":"net","view":"atp","spin":6,"ease":"spin"},{"t":162,"on":"net_atp","what":"ramp","dur":2,"from":1,"to":0},{"t":162.4,"on":"panel","what":"line","line":"map.title"},{"t":162.8,"on":"panel","what":"line","line":"map.read"},{"t":163.5,"on":"camera","what":"cam","set":"net","view":"default"},{"t":164,"on":"net_flat","what":"ramp","dur":4,"from":0,"to":1},{"t":164,"on":"sound","what":"cue","name":"rise","set":"net","at":"core","opt":{"dur":8},"note":"the city builds"},{"t":166.4,"on":"panel","what":"line","line":"map.s1"},{"t":167.8,"on":"city","what":"show","dur":0.9},{"t":168.3,"on":"camera","what":"cam","set":"net","view":"flat"},{"t":168.4,"on":"city_rise","what":"ramp","dur":5.1,"from":0,"to":1},{"t":169.6,"on":"net","what":"hide","dur":1.6},{"t":172,"on":"net_flat","what":"ramp","dur":0.4,"from":1,"to":0},{"t":173.5,"on":"camera","what":"cam","set":"city","view":"city"},{"t":175.6,"on":"panel","what":"line","line":"map.s2"},{"t":176,"on":"city_hub","what":"ramp","dur":2,"from":0,"to":1},{"t":176,"on":"sound","what":"cue","name":"pulse","set":"city","at":"hub","note":"a hub in the centre"},{"t":178,"on":"city_pins","what":"ramp","dur":2,"from":0,"to":1},{"t":178,"on":"panel","what":"line","line":"map.n1","dur":11.6},{"t":179.5,"on":"camera","what":"cam","set":"city","view":"hub"},{"t":188,"on":"camera","what":"cam","set":"city","view":"hub","spin":8,"ease":"spin"},{"t":188.5,"on":"city_hub","what":"ramp","dur":2,"from":1,"to":0},{"t":190,"on":"city_hood","what":"ramp","dur":3,"from":0,"to":1},{"t":190,"on":"sound","what":"cue","name":"grow","set":"city","at":"hood0","opt":{"dur":3,"pitch":0.8},"note":"neighbourhoods"},{"t":190,"on":"panel","what":"line","line":"map.s3"},{"t":193,"on":"camera","what":"cam","set":"city","view":"hoods"},{"t":198,"on":"panel","what":"line","line":"map.n2","dur":5.6},{"t":202,"on":"camera","what":"cam","set":"city","view":"hoods","spin":6,"ease":"spin"},{"t":202.5,"on":"city_hood","what":"ramp","dur":2,"from":1,"to":0},{"t":204,"on":"city_route","what":"ramp","dur":5,"from":0,"to":1},{"t":204,"on":"sound","what":"cue","name":"whoosh","set":"city","at":"route","opt":{"dur":5,"pitch":1.2},"note":"a route across town"},{"t":204,"on":"panel","what":"line","line":"map.s4"},{"t":207,"on":"camera","what":"cam","set":"city","view":"city","spin":10},{"t":207.6,"on":"panel","what":"line","line":"map.n3"},{"t":208.5,"on":"city_dis","what":"ramp","dur":3.5,"from":0,"to":1},{"t":212,"on":"panel","what":"line","line":"map.credits"},{"t":215.6,"on":"panel","what":"line","line":"map.down"},{"t":215.8,"on":"city_dis","what":"ramp","dur":1.4,"from":1,"to":0},{"t":215.8,"on":"city_pins","what":"ramp","dur":1.4,"from":1,"to":0},{"t":215.8,"on":"city_route","what":"ramp","dur":1.4,"from":1,"to":0},{"t":216.5,"on":"camera","what":"cam","set":"city","view":"city","spin":16,"ease":"spin"},{"t":217,"on":"city_dive","what":"ramp","dur":4.4,"from":0,"to":1},{"t":217,"on":"sound","what":"cue","name":"whoosh","set":"city","at":"square","opt":{"dur":4,"pitch":0.8},"note":"down into a square"},{"t":220.8,"on":"crowd","what":"show","dur":0.9},{"t":221.4,"on":"camera","what":"cam","set":"city","view":"square"},{"t":221.7,"on":"city","what":"hide","dur":1},{"t":222.4,"on":"camera","what":"cam","set":"crowd","view":"square"},{"t":222.4,"on":"panel","what":"line","line":"rare.title"},{"t":222.8,"on":"panel","what":"line","line":"rare.one"},{"t":225,"on":"crowd_red","what":"ramp","dur":2,"from":0,"to":1},{"t":225,"on":"sound","what":"cue","name":"pick","set":"crowd","at":"red","note":"one patient"},{"t":226,"on":"labels","what":"label","set":"crowd","at":"red","html":"{lbl.patient}","dur":4,"cls":"mag"},{"t":226.6,"on":"camera","what":"cam","set":"crowd","view":"close"},{"t":227,"on":"crowd_grow","what":"ramp","dur":5.4,"from":0,"to":1},{"t":227,"on":"sound","what":"cue","name":"patter","set":"crowd","at":"far","opt":{"dur":5,"pitch":0.7,"gain":0.3},"note":"one in twenty-seven"},{"t":227.4,"on":"panel","what":"line","line":"rare.many"},{"t":231.5,"on":"camera","what":"cam","set":"crowd","view":"wide"},{"t":232.4,"on":"panel","what":"line","line":"rare.ask"},{"t":233,"on":"camera","what":"cam","set":"crowd","view":"wide","spin":1,"ease":"spin"},{"t":234.6,"on":"net","what":"show","dur":1.2},{"t":234.8,"on":"net_rare","what":"ramp","dur":3.7,"from":0,"to":1},{"t":235,"on":"sound","what":"cue","name":"pulse","set":"net","at":"rare","note":"the disease neighbourhood"},{"t":235.2,"on":"crowd","what":"hide","dur":1.2},{"t":235.6,"on":"camera","what":"cam","set":"crowd","view":"close"},{"t":236.4,"on":"panel","what":"line","line":"rare.near"},{"t":238,"on":"camera","what":"cam","set":"net","view":"rare"},{"t":238.5,"on":"labels","what":"label","set":"net","at":"rare","html":"{lbl.rare}","dur":9,"cls":"mag"},{"t":239.5,"on":"labels","what":"label","set":"net","at":"treat","html":"{lbl.treat}","dur":8,"cls":"grn"},{"t":240,"on":"panel","what":"line","line":"rare.credits"},{"t":246,"on":"camera","what":"cam","set":"net","view":"rare","spin":10,"ease":"spin"},{"t":248,"on":"net_rare","what":"ramp","dur":2,"from":1,"to":0},{"t":248.4,"on":"panel","what":"line","line":"iei.title"},{"t":248.8,"on":"panel","what":"line","line":"iei.f1"},{"t":249,"on":"net_iei","what":"ramp","dur":4.5,"from":0,"to":1},{"t":249,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":4},"note":"the clusters"},{"t":250.4,"on":"panel","what":"line","line":"iei.f2"},{"t":252.4,"on":"panel","what":"line","line":"iei.f3"},{"t":252.5,"on":"camera","what":"cam","set":"net","view":"iei"},{"t":256.8,"on":"panel","what":"line","line":"iei.clusters"},{"t":267.5,"on":"camera","what":"cam","set":"net","view":"iei","spin":12,"ease":"spin"},{"t":268,"on":"loom","what":"show","dur":0.9},{"t":268.8,"on":"net","what":"hide","dur":1.6},{"t":269,"on":"loom_left","what":"ramp","dur":3.6,"from":0,"to":1},{"t":269,"on":"sound","what":"cue","name":"whoosh","set":"loom","at":"left","note":"the genes run out"},{"t":269.4,"on":"panel","what":"line","line":"iei.cut"},{"t":271.5,"on":"camera","what":"cam","set":"loom","view":"wide"},{"t":272,"on":"loom_right","what":"ramp","dur":3,"from":0,"to":1},{"t":274,"on":"loom_flow","what":"ramp","dur":7,"from":0,"to":1},{"t":274,"on":"sound","what":"cue","name":"rush","set":"loom","at":"middle","opt":{"dur":6,"pitch":1.3,"gain":0.35},"note":"threads from categories to clusters"},{"t":277.6,"on":"panel","what":"line","line":"iei.cross"},{"t":280,"on":"panel","what":"line","line":"iei.credits"},{"t":282,"on":"loom_hi","what":"jump","from":0,"to":9},{"t":285,"on":"loom_hi","what":"jump","from":9,"to":1},{"t":287.4,"on":"camera","what":"cam","set":"loom","view":"wide","spin":10,"ease":"spin"},{"t":287.4,"on":"loom_flow","what":"ramp","dur":1.8,"from":1,"to":0},{"t":287.4,"on":"loom_hi","what":"jump","from":1,"to":0},{"t":288,"on":"loom_right","what":"ramp","dur":1.4,"from":1,"to":0},{"t":288.4,"on":"loom_left","what":"ramp","dur":2.8,"from":1,"to":0},{"t":290,"on":"net","what":"show","dur":1.2},{"t":290.4,"on":"panel","what":"line","line":"treat.title"},{"t":290.8,"on":"panel","what":"line","line":"treat.drugs"},{"t":291,"on":"loom","what":"hide","dur":1},{"t":291.2,"on":"camera","what":"cam","set":"net","view":"iei"},{"t":292,"on":"net_drugs","what":"ramp","dur":8,"from":0,"to":1},{"t":293,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":295.5,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":298,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":300.4,"on":"panel","what":"line","line":"treat.signal"},{"t":301,"on":"camera","what":"cam","set":"net","view":"iei","spin":10,"ease":"spin"},{"t":301,"on":"net_drugs","what":"ramp","dur":2,"from":1,"to":0},{"t":301,"on":"net_heat","what":"ramp","dur":10,"from":0,"to":1},{"t":301,"on":"sound","what":"cue","name":"grow","set":"net","at":"seed","opt":{"dur":10,"pitch":0.7,"gain":0.35},"note":"the signal spreads"},{"t":302,"on":"net_iei","what":"ramp","dur":2,"from":1,"to":0},{"t":304.5,"on":"camera","what":"cam","set":"net","view":"heat"},{"t":305.5,"on":"labels","what":"label","set":"net","at":"seed","html":"{lbl.seed}","dur":12.3,"cls":"amb"},{"t":310,"on":"net_cand","what":"ramp","dur":4,"from":0,"to":1},{"t":312,"on":"labels","what":"label","set":"net","at":"causal","html":"{lbl.causal}","dur":5.8,"cls":"mag"},{"t":312,"on":"sound","what":"cue","name":"ping","set":"net","at":"causal","note":"the broken gene on top"},{"t":312,"on":"panel","what":"line","line":"treat.top"},{"t":315,"on":"panel","what":"line","line":"treat.credits"},{"t":317.5,"on":"camera","what":"cam","set":"net","view":"heat","spin":10,"ease":"spin"},{"t":318,"on":"net_cand","what":"ramp","dur":1.6,"from":1,"to":0},{"t":318,"on":"net_heat","what":"ramp","dur":1.6,"from":1,"to":0},{"t":318.4,"on":"net_flat","what":"ramp","dur":2.8,"from":0,"to":1},{"t":321,"on":"tower","what":"show","dur":0.9},{"t":321.3,"on":"camera","what":"cam","set":"net","view":"flat"},{"t":321.8,"on":"net","what":"hide","dur":1.2},{"t":322.3,"on":"camera","what":"cam","set":"tower","view":"disc"},{"t":322.3,"on":"sound","what":"cue","name":"rise","set":"tower","at":"floor0","opt":{"dur":9},"note":"the tower of scales"},{"t":322.4,"on":"tower_len","what":"ramp","dur":8.6,"from":0,"to":1},{"t":322.4,"on":"panel","what":"line","line":"scales.title"},{"t":322.8,"on":"panel","what":"line","line":"scales.from"},{"t":324,"on":"net_flat","what":"ramp","dur":0.4,"from":1,"to":0},{"t":330,"on":"camera","what":"cam","set":"tower","view":"tower"},{"t":331,"on":"tower_time","what":"ramp","dur":6,"from":0,"to":1},{"t":337,"on":"camera","what":"cam","set":"tower","view":"tower","spin":8,"ease":"spin"},{"t":337,"on":"sound","what":"cue","name":"grow","set":"tower","at":"floor4","opt":{"dur":7},"note":"networks on the floors"},{"t":337,"on":"tower_net","what":"ramp","dur":7,"from":0,"to":1},{"t":337,"on":"panel","what":"line","line":"scales.nets"},{"t":346,"on":"tower_med","what":"ramp","dur":5,"from":0,"to":1},{"t":346.6,"on":"panel","what":"line","line":"scales.med"},{"t":351,"on":"panel","what":"line","line":"scales.credits"},{"t":355.5,"on":"camera","what":"cam","set":"tower","view":"tower","spin":22,"ease":"spin"},{"t":356,"on":"tower_med","what":"ramp","dur":2,"from":1,"to":0},{"t":356,"on":"tower_net","what":"ramp","dur":2,"from":1,"to":0},{"t":356,"on":"tower_time","what":"ramp","dur":2,"from":1,"to":0},{"t":356.4,"on":"panel","what":"line","line":"lbi.title"},{"t":356.8,"on":"panel","what":"line","line":"lbi.g1"},{"t":358,"on":"sound","what":"cue","name":"grow","set":"tower","at":"rg2","opt":{"dur":8,"pitch":1.2},"note":"four research groups"},{"t":358,"on":"tower_rg","what":"ramp","dur":8,"from":0,"to":1},{"t":358.5,"on":"camera","what":"cam","set":"tower","view":"groups","spin":20},{"t":361.6,"on":"panel","what":"line","line":"lbi.g2"},{"t":364.8,"on":"panel","what":"line","line":"lbi.g3"},{"t":368,"on":"panel","what":"line","line":"lbi.g4"},{"t":369,"on":"tower_syn","what":"ramp","dur":8,"from":0,"to":1},{"t":372.4,"on":"panel","what":"line","line":"lbi.led"},{"t":380,"on":"camera","what":"cam","set":"tower","view":"groups","spin":-2,"ease":"spin"},{"t":380,"on":"tower_syn","what":"ramp","dur":2,"from":1,"to":0},{"t":380.5,"on":"tower_rg","what":"ramp","dur":2.1,"from":1,"to":0},{"t":383,"on":"body","what":"show","dur":0.5},{"t":383,"on":"camera","what":"cam","set":"tower","view":"person"},{"t":383.6,"on":"tower","what":"hide","dur":1.6},{"t":383.8,"on":"body_pet","what":"ramp","dur":7.2,"from":0,"to":1},{"t":383.8,"on":"camera","what":"cam","set":"body","view":"person"},{"t":384.4,"on":"panel","what":"line","line":"body.title"},{"t":384.5,"on":"sound","what":"cue","name":"rise","set":"body","at":"heart","opt":{"dur":5,"pitch":0.9},"note":"the body glows"},{"t":384.8,"on":"panel","what":"line","line":"body.pet"},{"t":388,"on":"camera","what":"cam","set":"body","view":"front"},{"t":390.6,"on":"panel","what":"line","line":"body.brain"},{"t":394,"on":"body_net","what":"ramp","dur":3,"from":0,"to":1},{"t":394,"on":"camera","what":"cam","set":"body","view":"front","spin":8,"ease":"spin"},{"t":394,"on":"sound","what":"cue","name":"grow","set":"body","at":"heart","opt":{"dur":3},"note":"the network of organs"},{"t":396.4,"on":"panel","what":"line","line":"body.net"},{"t":397,"on":"camera","what":"cam","set":"body","view":"net"},{"t":401,"on":"body_state","what":"ramp","dur":3,"from":0,"to":1},{"t":402,"on":"panel","what":"line","line":"body.credits"},{"t":406,"on":"camera","what":"cam","set":"body","view":"net","spin":8,"ease":"spin"},{"t":406.2,"on":"body_zoom","what":"ramp","dur":3.4,"from":0,"to":1},{"t":406.2,"on":"sound","what":"cue","name":"whoosh","set":"body","at":"stomach","opt":{"dur":3.2,"pitch":0.8},"note":"into the stomach"},{"t":408.3,"on":"tissue","what":"show","dur":0.7},{"t":409.4,"on":"camera","what":"cam","set":"body","view":"stomach"},{"t":409.7,"on":"body","what":"hide","dur":0.5},{"t":410.2,"on":"camera","what":"cam","set":"tissue","view":"section"},{"t":410.4,"on":"panel","what":"line","line":"tissue.title"},{"t":410.8,"on":"panel","what":"line","line":"tissue.slice"},{"t":411.4,"on":"labels","what":"label","set":"tissue","at":"mucosa","html":"{lbl.mucosa}","dur":7.6,"cls":"mag"},{"t":412,"on":"camera","what":"cam","set":"tissue","view":"section","spin":-3,"ease":"spin"},{"t":412,"on":"labels","what":"label","set":"tissue","at":"submucosa","html":"{lbl.submucosa}","dur":7,"cls":"mag"},{"t":412,"on":"sound","what":"cue","name":"rise","set":"tissue","at":"muscle","opt":{"dur":4,"pitch":0.7,"gain":0.4},"note":"the block"},{"t":412,"on":"tissue_block","what":"ramp","dur":4.5,"from":0,"to":1},{"t":412.6,"on":"labels","what":"label","set":"tissue","at":"muscle","html":"{lbl.muscle}","dur":6.4,"cls":"mag"},{"t":414.4,"on":"panel","what":"line","line":"tissue.block"},{"t":416,"on":"camera","what":"cam","set":"tissue","view":"block"},{"t":418,"on":"camera","what":"cam","set":"tissue","view":"block","spin":3,"ease":"spin"},{"t":420,"on":"panel","what":"line","line":"tissue.cells"},{"t":421,"on":"sound","what":"cue","name":"grow","set":"tissue","at":"zoom","opt":{"dur":5,"pitch":1.2},"note":"cells joined into a network"},{"t":421,"on":"tissue_graph","what":"ramp","dur":5,"from":0,"to":1},{"t":421.5,"on":"camera","what":"cam","set":"tissue","view":"zoom"},{"t":426,"on":"camera","what":"cam","set":"tissue","view":"zoom","spin":6,"ease":"spin"},{"t":426,"on":"tissue_mark","what":"ramp","dur":3,"from":0,"to":1},{"t":427,"on":"panel","what":"line","line":"tissue.marks"},{"t":429.5,"on":"camera","what":"cam","set":"tissue","view":"mark"},{"t":432,"on":"camera","what":"cam","set":"tissue","view":"mark","spin":3,"ease":"spin"},{"t":432,"on":"sound","what":"cue","name":"whoosh","set":"tissue","at":"embed","opt":{"dur":4.5},"note":"each cell a point"},{"t":432,"on":"tissue_embed","what":"ramp","dur":5,"from":0,"to":1},{"t":433,"on":"panel","what":"line","line":"tissue.credits"},{"t":437,"on":"camera","what":"cam","set":"tissue","view":"embed"},{"t":438.8,"on":"team","what":"show","dur":0.8},{"t":439.2,"on":"tissue","what":"hide","dur":1.2},{"t":440,"on":"team_form","what":"ramp","dur":5,"from":0,"to":1},{"t":440.2,"on":"sound","what":"cue","name":"rise","set":"team","at":"team","opt":{"dur":4,"gain":0.4},"note":"the people"},{"t":440.4,"on":"camera","what":"cam","set":"team","view":"team"},{"t":440.4,"on":"panel","what":"line","line":"mission.title"},{"t":440.8,"on":"panel","what":"line","line":"mission.who"},{"t":445.4,"on":"panel","what":"line","line":"mission.a1"},{"t":447.6,"on":"panel","what":"line","line":"mission.a2"},{"t":449.8,"on":"panel","what":"line","line":"mission.a3"},{"t":451.5,"on":"camera","what":"cam","set":"team","view":"team","spin":8,"ease":"spin"},{"t":451.8,"on":"net","what":"show","dur":1.6},{"t":452,"on":"panel","what":"line","line":"mission.a4"},{"t":452.5,"on":"sound","what":"cue","name":"whoosh","set":"net","at":"core","note":"back to the interactome"},{"t":452.6,"on":"team","what":"hide","dur":2.2},{"t":454,"on":"net_path0","what":"ramp","dur":1.5,"from":0,"to":1},{"t":454,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":6.5,"pitch":1.2},"note":"every pathway alight"},{"t":454.6,"on":"net_path1","what":"ramp","dur":1.5,"from":0,"to":1},{"t":455.2,"on":"net_path2","what":"ramp","dur":1.5,"from":0,"to":1},{"t":455.8,"on":"net_path3","what":"ramp","dur":1.5,"from":0,"to":1},{"t":456,"on":"camera","what":"cam","set":"net","view":"default","spin":-4},{"t":456.4,"on":"net_path4","what":"ramp","dur":1.5,"from":0,"to":1},{"t":456.4,"on":"panel","what":"line","line":"mission.last"},{"t":457,"on":"net_path5","what":"ramp","dur":1.5,"from":0,"to":1},{"t":457.6,"on":"net_path6","what":"ramp","dur":1.5,"from":0,"to":1},{"t":458.2,"on":"net_path7","what":"ramp","dur":1.5,"from":0,"to":1},{"t":458.8,"on":"net_path8","what":"ramp","dur":1.5,"from":0,"to":1},{"t":459.4,"on":"net_path9","what":"ramp","dur":1.5,"from":0,"to":1},{"t":460,"on":"panel","what":"line","line":"mission.go"},{"t":460.5,"on":"sound","what":"cue","name":"ping","set":"net","at":"core","note":"the end"},{"t":461,"on":"panel","what":"line","line":"mission.credits"},{"t":468,"on":"camera","what":"cam","set":"net","view":"default","spin":26,"ease":"spin","nudge":[0,2,0.5]}],"fp":"06118ceb","narration":{"sync":[[0,0],[3.3,3],[9.54,5.4],[16.91,9],[17.57,9.6],[27.48,12.6],[28.14,13.2],[33.25,14.6],[38,17],[38.66,17.6],[48.53,21.3],[49.3,22],[56.56,28.6],[62.51,33.4],[67.89,38],[85.49,54],[86.81,55.2],[98.39,65],[106.75,72.6],[112.56,77.3],[113.33,78],[120.48,84.5],[128.11,89.5],[132.58,91.6],[138.48,94.4],[150.76,103.6],[156.51,108.2],[162.89,114],[182.25,131.6],[194.48,139],[204.05,144.8],[222.97,162],[223.85,162.8],[229.26,166.4],[255.22,190],[264.74,198],[275.3,207.6],[287.07,215.6],[294.11,222],[294.99,222.8],[303.66,227.4],[313.36,232.4],[319.49,236.4],[332.25,248],[333.13,248.8],[338.52,252.4],[343.56,256.8],[357.42,269.4],[366.97,277.6],[380.61,290],[392.05,300.4],[406.78,312],[417.78,322],[434.28,337],[445.81,346.6],[456.15,356],[457.03,356.8],[464.36,361.6],[468.55,364.8],[473,368],[478.08,372.4],[490.84,384],[491.72,384.8],[500.76,390.6],[509.07,396.4],[524.03,410],[524.91,410.8],[531.94,414.4],[538.75,420],[560.75,440],[561.63,440.8],[567.51,445.4],[570.47,447.6],[573.19,449.8],[575.78,452],[593.38,468]],"ends":{"title":48.3,"whole":82.65,"everywhere":112.35,"blocks":158.75,"complex":217.25,"map":291.15,"rare":328.7,"iei":376.45,"treat":415.9,"scales":450.95,"lbi":484.5,"body":517.15,"tissue":556.9,"mission":587.7}}};
+const TIMELINE = {"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":22},{"key":"whole","name":"Parts","a":22,"b":54},{"key":"everywhere","name":"Networks","a":54,"b":78},{"key":"blocks","name":"Life","a":78,"b":114},{"key":"complex","name":"Complexes","a":114,"b":162},{"key":"map","name":"Map","a":162,"b":222},{"key":"rare","name":"Disease","a":222,"b":248},{"key":"iei","name":"Immunity","a":248,"b":290},{"key":"treat","name":"Treatment","a":290,"b":322},{"key":"scales","name":"Scales","a":322,"b":356},{"key":"lbi","name":"Institute","a":356,"b":384},{"key":"body","name":"Body","a":384,"b":410},{"key":"tissue","name":"Tissue","a":410,"b":440},{"key":"mission","name":"Mission","a":440,"b":468}],"start":{"net_reveal":0,"net_path0":0,"net_path1":0,"net_path2":0,"net_path4":0,"net_path8":0,"mac_crt":1,"mac_explode":0,"mac_wire":0,"mac_net":0,"web_net":0,"web_spin":0,"web_ties":0,"web_twist":0,"dna_helix":0,"dna_chrom":0,"dna_fold":0,"dna_field":0,"dna_pick":0,"atp_colour":0,"atp_build":0,"atp_flow":0,"atp_turns":0,"atp_net":0,"atp_shrink":0,"net_atp":0,"net_flat":0,"city_rise":0,"city_hub":0,"city_pins":0,"city_hood":0,"city_route":0,"city_dis":0,"city_dive":0,"crowd_red":0,"crowd_grow":0,"net_rare":0,"net_iei":0,"loom_left":0,"loom_right":0,"loom_flow":0,"loom_hi":0,"net_drugs":0,"net_heat":0,"net_cand":0,"tower_len":0,"tower_time":0,"tower_net":0,"tower_med":0,"tower_rg":0,"tower_syn":0,"body_pet":0,"body_net":0,"body_state":0,"body_zoom":0,"tissue_block":0,"tissue_graph":0,"tissue_mark":0,"tissue_embed":0,"team_form":0,"net_path6":0,"net_path7":0,"net_path9":0,"atp_parts":1},"ev":[{"t":0,"on":"camera","what":"cam","set":"net","view":"bead"},{"t":0,"on":"net","what":"show","dur":0.8},{"t":1,"on":"panel","what":"line","line":"title.title"},{"t":1.8,"on":"panel","what":"line","line":"title.lede"},{"t":2.4,"on":"panel","what":"line","line":"title.bead"},{"t":4.6,"on":"camera","what":"cam","set":"net","view":"bead","spin":7,"ease":"spin"},{"t":4.6,"on":"net_reveal","what":"ramp","dur":2.2,"from":0,"to":0.345},{"t":4.7,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":6.5},"note":"the interactome grows"},{"t":5.4,"on":"panel","what":"line","line":"title.touch"},{"t":6.8,"on":"net_reveal","what":"ramp","dur":2.1,"from":0.345,"to":0.675},{"t":8.9,"on":"net_reveal","what":"ramp","dur":2.6,"from":0.675,"to":1},{"t":9,"on":"panel","what":"line","line":"title.dots"},{"t":10.8,"on":"camera","what":"cam","set":"net","view":"paths"},{"t":12.6,"on":"panel","what":"line","line":"title.knots"},{"t":12.6,"on":"net_path0","what":"ramp","dur":1,"from":0,"to":1},{"t":12.6,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod0","opt":{"gain":0.3},"note":"a group lights up"},{"t":13.1,"on":"net_path4","what":"ramp","dur":1,"from":0,"to":1},{"t":13.6,"on":"net_path8","what":"ramp","dur":1,"from":0,"to":1},{"t":14.5,"on":"net_path0","what":"ramp","dur":0.9,"from":1,"to":0.2},{"t":14.5,"on":"net_path4","what":"ramp","dur":0.9,"from":1,"to":0.2},{"t":14.6,"on":"panel","what":"line","line":"title.knots2"},{"t":14.6,"on":"net_path8","what":"ramp","dur":0.9,"from":1,"to":0.2},{"t":14.6,"on":"net_path1","what":"ramp","dur":0.9,"from":0,"to":1},{"t":14.6,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod1","opt":{"gain":0.3},"note":"the ribosome lights up"},{"t":15.8,"on":"net_path2","what":"ramp","dur":0.9,"from":0,"to":1},{"t":15.8,"on":"sound","what":"cue","name":"pulse","set":"net","at":"mod2","opt":{"gain":0.3},"note":"the proteasome lights up"},{"t":17,"on":"panel","what":"line","line":"title.hello"},{"t":18,"on":"panel","what":"line","line":"title.credits"},{"t":18.5,"on":"camera","what":"cam","set":"net","view":"paths","spin":16,"ease":"spin"},{"t":19.6,"on":"net_path0","what":"ramp","dur":1.4,"from":0.2,"to":0},{"t":19.6,"on":"net_path1","what":"ramp","dur":1.4,"from":1,"to":0},{"t":19.6,"on":"net_path2","what":"ramp","dur":1.4,"from":1,"to":0},{"t":19.6,"on":"net_path4","what":"ramp","dur":1.4,"from":0.2,"to":0},{"t":19.6,"on":"net_path8","what":"ramp","dur":1.4,"from":0.2,"to":0},{"t":21.2,"on":"mac","what":"show","dur":1.1},{"t":21.3,"on":"camera","what":"cam","set":"net","view":"screen"},{"t":21.7,"on":"net","what":"hide","dur":1.1},{"t":22.3,"on":"camera","what":"cam","set":"mac","view":"screen"},{"t":22.3,"on":"mac_crt","what":"ramp","dur":5.2,"from":1,"to":0},{"t":22.4,"on":"sound","what":"cue","name":"rise","set":"mac","at":"screen","opt":{"dur":4.5,"pitch":0.7,"gain":0.3},"note":"back from the glass"},{"t":22.6,"on":"panel","what":"line","line":"whole.title"},{"t":23.4,"on":"panel","what":"line","line":"whole.parts"},{"t":27.5,"on":"camera","what":"cam","set":"mac","view":"computer"},{"t":28.6,"on":"panel","what":"line","line":"whole.apart"},{"t":28.6,"on":"camera","what":"cam","set":"mac","view":"computer","spin":-3,"ease":"spin"},{"t":29,"on":"mac_explode","what":"ramp","dur":5.5,"from":0,"to":1},{"t":29,"on":"sound","what":"cue","name":"whoosh","set":"mac","at":"board","opt":{"dur":5.5,"pitch":0.9},"note":"the computer comes apart"},{"t":33,"on":"camera","what":"cam","set":"mac","view":"apart"},{"t":33.4,"on":"panel","what":"line","line":"whole.list"},{"t":33.5,"on":"sound","what":"cue","name":"patter","set":"mac","at":"screws","opt":{"dur":1.5},"note":"the last screws"},{"t":38,"on":"mac_wire","what":"ramp","dur":7,"from":0,"to":1},{"t":38,"on":"sound","what":"cue","name":"spark","set":"mac","at":"wires","note":"the wiring"},{"t":38,"on":"panel","what":"line","line":"whole.wired"},{"t":38.4,"on":"camera","what":"cam","set":"mac","view":"apart","spin":-8,"ease":"spin"},{"t":44,"on":"camera","what":"cam","set":"mac","view":"wiring"},{"t":45.5,"on":"panel","what":"line","line":"whole.network"},{"t":47,"on":"camera","what":"cam","set":"mac","view":"wiring","spin":-4,"ease":"spin"},{"t":47,"on":"mac_net","what":"ramp","dur":4.2,"from":0,"to":0.6},{"t":47,"on":"sound","what":"cue","name":"grow","set":"mac","at":"wires","opt":{"dur":4.5},"note":"a network remains"},{"t":48,"on":"panel","what":"line","line":"whole.credits"},{"t":51.2,"on":"mac_net","what":"ramp","dur":2.2,"from":0.6,"to":1},{"t":52,"on":"camera","what":"cam","set":"mac","view":"network"},{"t":53,"on":"web","what":"show","dur":1},{"t":53.7,"on":"mac","what":"hide","dur":1},{"t":54.2,"on":"web_net","what":"ramp","dur":7.8,"from":0,"to":1},{"t":54.5,"on":"sound","what":"cue","name":"grow","set":"web","at":"hub","opt":{"dur":7.5},"note":"the internet"},{"t":54.6,"on":"panel","what":"line","line":"everywhere.title"},{"t":55.2,"on":"camera","what":"cam","set":"web","view":"default"},{"t":55.2,"on":"panel","what":"line","line":"everywhere.net"},{"t":56,"on":"web_spin","what":"ramp","dur":21,"from":0,"to":0.05},{"t":59.6,"on":"camera","what":"cam","set":"web","view":"net"},{"t":59.6,"on":"labels","what":"label","set":"web","at":"hub","html":"{lbl.hub}","dur":5.5,"cls":"amb"},{"t":65,"on":"panel","what":"line","line":"everywhere.ties"},{"t":65.4,"on":"camera","what":"cam","set":"web","view":"net","spin":8,"ease":"spin"},{"t":66,"on":"sound","what":"cue","name":"grow","set":"web","at":"tuft","opt":{"dur":8,"pitch":0.8,"gain":0.35},"note":"friendships round the world"},{"t":66,"on":"web_ties","what":"ramp","dur":8,"from":0,"to":1},{"t":68.6,"on":"camera","what":"cam","set":"web","view":"globe"},{"t":69,"on":"panel","what":"line","line":"everywhere.first"},{"t":72.6,"on":"panel","what":"line","line":"everywhere.two"},{"t":73,"on":"panel","what":"line","line":"everywhere.credits"},{"t":74.4,"on":"camera","what":"cam","set":"web","view":"globe","spin":8,"ease":"spin"},{"t":74.4,"on":"web_twist","what":"ramp","dur":3.4,"from":0,"to":1},{"t":74.6,"on":"sound","what":"cue","name":"whoosh","set":"web","at":"twist","opt":{"dur":3},"note":"two threads leave"},{"t":77.3,"on":"dna","what":"show","dur":0.7},{"t":77.7,"on":"camera","what":"cam","set":"web","view":"twist"},{"t":77.8,"on":"web","what":"hide","dur":0.4},{"t":78,"on":"dna_helix","what":"ramp","dur":3.5,"from":0,"to":1},{"t":78.3,"on":"camera","what":"cam","set":"dna","view":"helix"},{"t":78.3,"on":"sound","what":"cue","name":"rise","set":"dna","at":"helix","opt":{"dur":3},"note":"the helix"},{"t":78.6,"on":"panel","what":"line","line":"blocks.title"},{"t":79.2,"on":"panel","what":"line","line":"blocks.helix"},{"t":84.5,"on":"panel","what":"line","line":"blocks.f1"},{"t":86,"on":"camera","what":"cam","set":"dna","view":"helix","spin":16,"ease":"spin"},{"t":86,"on":"dna_chrom","what":"ramp","dur":6,"from":0,"to":1},{"t":86,"on":"sound","what":"cue","name":"whoosh","set":"dna","at":"chrom1","opt":{"dur":5,"pitch":0.8},"note":"chromosomes"},{"t":89.5,"on":"panel","what":"line","line":"blocks.f2"},{"t":91.6,"on":"panel","what":"line","line":"blocks.f3"},{"t":92,"on":"camera","what":"cam","set":"dna","view":"chrom"},{"t":94,"on":"camera","what":"cam","set":"dna","view":"chrom","spin":6,"ease":"spin"},{"t":94,"on":"dna_fold","what":"ramp","dur":7,"from":0,"to":1},{"t":94,"on":"sound","what":"cue","name":"grow","set":"dna","at":"fold12","opt":{"dur":5,"pitch":1.4},"note":"proteins fold"},{"t":94.4,"on":"panel","what":"line","line":"blocks.recipe"},{"t":99,"on":"camera","what":"cam","set":"dna","view":"fold"},{"t":103,"on":"camera","what":"cam","set":"dna","view":"fold","spin":6,"ease":"spin"},{"t":103,"on":"dna_field","what":"ramp","dur":6.5,"from":0,"to":1},{"t":103,"on":"sound","what":"cue","name":"rise","set":"dna","at":"hall","opt":{"dur":6,"pitch":0.7,"gain":0.35},"note":"the hall"},{"t":103.6,"on":"panel","what":"line","line":"blocks.shapes"},{"t":108.2,"on":"panel","what":"line","line":"blocks.missing"},{"t":109,"on":"camera","what":"cam","set":"dna","view":"field"},{"t":109,"on":"panel","what":"line","line":"blocks.credits"},{"t":111,"on":"camera","what":"cam","set":"dna","view":"field","spin":3,"ease":"spin"},{"t":111,"on":"dna_pick","what":"ramp","dur":2.5,"from":0,"to":1},{"t":112.4,"on":"panel","what":"line","line":"complex.title"},{"t":113.3,"on":"atp","what":"show","dur":0.7},{"t":113.6,"on":"camera","what":"cam","set":"dna","view":"pick"},{"t":114,"on":"dna","what":"hide","dur":0.9},{"t":114.1,"on":"panel","what":"line","line":"complex.parts"},{"t":114.3,"on":"sound","what":"cue","name":"patter","set":"atp","at":"matrix","opt":{"dur":2},"note":"thirteen parts"},{"t":114.4,"on":"camera","what":"cam","set":"atp","view":"parts"},{"t":119,"on":"atp_colour","what":"ramp","dur":2,"from":0,"to":1},{"t":121.5,"on":"camera","what":"cam","set":"atp","view":"parts","spin":5,"ease":"spin"},{"t":122.6,"on":"panel","what":"line","line":"complex.build","dur":8.6},{"t":123,"on":"atp_build","what":"ramp","dur":7.5,"from":0,"to":1},{"t":124,"on":"sound","what":"cue","name":"link","set":"atp","at":"ring","opt":{"seq":true},"note":"the machine assembles"},{"t":126.5,"on":"sound","what":"cue","name":"link","set":"atp","at":"stalk","opt":{"seq":true},"note":"the machine assembles"},{"t":129,"on":"sound","what":"cue","name":"link","set":"atp","at":"head","opt":{"seq":true},"note":"the machine assembles"},{"t":130,"on":"camera","what":"cam","set":"atp","view":"complex"},{"t":131.6,"on":"panel","what":"line","line":"complex.run","dur":7},{"t":132,"on":"atp_flow","what":"ramp","dur":2,"from":0,"to":1},{"t":132,"on":"atp_turns","what":"ramp","dur":12,"from":0,"to":3},{"t":133.6,"on":"camera","what":"cam","set":"atp","view":"ring"},{"t":135.4,"on":"camera","what":"cam","set":"atp","view":"ring","spin":3,"ease":"spin"},{"t":138.8,"on":"camera","what":"cam","set":"atp","view":"running"},{"t":139,"on":"panel","what":"line","line":"complex.fuel","dur":5.4},{"t":143,"on":"atp_flow","what":"ramp","dur":2,"from":1,"to":0},{"t":143.5,"on":"camera","what":"cam","set":"atp","view":"running","spin":10,"ease":"spin"},{"t":144,"on":"atp_net","what":"ramp","dur":3,"from":0,"to":1},{"t":144,"on":"sound","what":"cue","name":"grow","set":"atp","at":"head","opt":{"dur":3},"note":"as a network"},{"t":144.8,"on":"panel","what":"line","line":"complex.net"},{"t":147.5,"on":"camera","what":"cam","set":"atp","view":"network"},{"t":149,"on":"atp_shrink","what":"ramp","dur":1.2,"from":0,"to":0.2},{"t":150,"on":"camera","what":"cam","set":"atp","view":"network","spin":4,"ease":"spin"},{"t":150,"on":"sound","what":"cue","name":"whoosh","set":"net","at":"atp","opt":{"dur":4,"pitch":0.7},"note":"it shrinks into the interactome"},{"t":150.5,"on":"net_atp","what":"jump","from":0,"to":1},{"t":151.6,"on":"atp_shrink","what":"ramp","dur":2.8,"from":0.2,"to":1},{"t":151.6,"on":"panel","what":"line","line":"complex.place"},{"t":152,"on":"net","what":"show","dur":1.6},{"t":153,"on":"panel","what":"line","line":"complex.credits"},{"t":154.3,"on":"atp","what":"hide","dur":1},{"t":154.5,"on":"camera","what":"cam","set":"net","view":"atp"},{"t":155.2,"on":"labels","what":"label","set":"net","at":"atp","html":"{lbl.atp}","dur":6.3,"cls":"cyn"},{"t":158,"on":"camera","what":"cam","set":"net","view":"atp","spin":6,"ease":"spin"},{"t":162,"on":"net_atp","what":"ramp","dur":2,"from":1,"to":0},{"t":162.4,"on":"panel","what":"line","line":"map.title"},{"t":162.8,"on":"panel","what":"line","line":"map.read"},{"t":163.5,"on":"camera","what":"cam","set":"net","view":"default"},{"t":164,"on":"net_flat","what":"ramp","dur":4,"from":0,"to":1},{"t":164,"on":"sound","what":"cue","name":"rise","set":"net","at":"core","opt":{"dur":8},"note":"the city builds"},{"t":166.4,"on":"panel","what":"line","line":"map.s1"},{"t":167.8,"on":"city","what":"show","dur":0.9},{"t":168.3,"on":"camera","what":"cam","set":"net","view":"flat"},{"t":168.4,"on":"city_rise","what":"ramp","dur":5.1,"from":0,"to":1},{"t":169.6,"on":"net","what":"hide","dur":1.6},{"t":172,"on":"net_flat","what":"ramp","dur":0.4,"from":1,"to":0},{"t":173.5,"on":"camera","what":"cam","set":"city","view":"city"},{"t":175.6,"on":"panel","what":"line","line":"map.s2"},{"t":176,"on":"city_hub","what":"ramp","dur":2,"from":0,"to":1},{"t":176,"on":"sound","what":"cue","name":"pulse","set":"city","at":"hub","note":"a hub in the centre"},{"t":178,"on":"city_pins","what":"ramp","dur":2,"from":0,"to":1},{"t":178,"on":"panel","what":"line","line":"map.n1","dur":11.6},{"t":179.5,"on":"camera","what":"cam","set":"city","view":"hub"},{"t":188,"on":"camera","what":"cam","set":"city","view":"hub","spin":8,"ease":"spin"},{"t":188.5,"on":"city_hub","what":"ramp","dur":2,"from":1,"to":0},{"t":190,"on":"city_hood","what":"ramp","dur":3,"from":0,"to":1},{"t":190,"on":"sound","what":"cue","name":"grow","set":"city","at":"hood0","opt":{"dur":3,"pitch":0.8},"note":"neighbourhoods"},{"t":190,"on":"panel","what":"line","line":"map.s3"},{"t":193,"on":"camera","what":"cam","set":"city","view":"hoods"},{"t":198,"on":"panel","what":"line","line":"map.n2","dur":5.6},{"t":202,"on":"camera","what":"cam","set":"city","view":"hoods","spin":6,"ease":"spin"},{"t":202.5,"on":"city_hood","what":"ramp","dur":2,"from":1,"to":0},{"t":204,"on":"city_route","what":"ramp","dur":5,"from":0,"to":1},{"t":204,"on":"sound","what":"cue","name":"whoosh","set":"city","at":"route","opt":{"dur":5,"pitch":1.2},"note":"a route across town"},{"t":204,"on":"panel","what":"line","line":"map.s4"},{"t":207,"on":"camera","what":"cam","set":"city","view":"city","spin":10},{"t":207.6,"on":"panel","what":"line","line":"map.n3"},{"t":208.5,"on":"city_dis","what":"ramp","dur":3.5,"from":0,"to":1},{"t":212,"on":"panel","what":"line","line":"map.credits"},{"t":215.6,"on":"panel","what":"line","line":"map.down"},{"t":215.8,"on":"city_dis","what":"ramp","dur":1.4,"from":1,"to":0},{"t":215.8,"on":"city_pins","what":"ramp","dur":1.4,"from":1,"to":0},{"t":215.8,"on":"city_route","what":"ramp","dur":1.4,"from":1,"to":0},{"t":216.5,"on":"camera","what":"cam","set":"city","view":"city","spin":16,"ease":"spin"},{"t":217,"on":"city_dive","what":"ramp","dur":4.4,"from":0,"to":1},{"t":217,"on":"sound","what":"cue","name":"whoosh","set":"city","at":"square","opt":{"dur":4,"pitch":0.8},"note":"down into a square"},{"t":220.8,"on":"crowd","what":"show","dur":1.4},{"t":221.4,"on":"camera","what":"cam","set":"city","view":"square"},{"t":221.7,"on":"city","what":"hide","dur":1},{"t":222.4,"on":"camera","what":"cam","set":"crowd","view":"square"},{"t":222.4,"on":"panel","what":"line","line":"rare.title"},{"t":222.8,"on":"panel","what":"line","line":"rare.one"},{"t":225,"on":"crowd_red","what":"ramp","dur":2,"from":0,"to":1},{"t":225,"on":"sound","what":"cue","name":"pick","set":"crowd","at":"red","note":"one patient"},{"t":226,"on":"labels","what":"label","set":"crowd","at":"red","html":"{lbl.patient}","dur":4,"cls":"mag"},{"t":226.6,"on":"camera","what":"cam","set":"crowd","view":"close"},{"t":227,"on":"crowd_grow","what":"ramp","dur":5.4,"from":0,"to":1},{"t":227,"on":"sound","what":"cue","name":"patter","set":"crowd","at":"far","opt":{"dur":5,"pitch":0.7,"gain":0.3},"note":"one in twenty-seven"},{"t":227.4,"on":"panel","what":"line","line":"rare.many"},{"t":231.5,"on":"camera","what":"cam","set":"crowd","view":"wide"},{"t":232.4,"on":"panel","what":"line","line":"rare.ask"},{"t":233,"on":"camera","what":"cam","set":"crowd","view":"wide","spin":1,"ease":"spin"},{"t":234.6,"on":"net","what":"show","dur":1.2},{"t":234.8,"on":"net_rare","what":"ramp","dur":3.7,"from":0,"to":1},{"t":235,"on":"sound","what":"cue","name":"pulse","set":"net","at":"rare","note":"the disease neighbourhood"},{"t":235.2,"on":"crowd","what":"hide","dur":1.2},{"t":235.6,"on":"camera","what":"cam","set":"crowd","view":"close"},{"t":236.4,"on":"panel","what":"line","line":"rare.near"},{"t":238,"on":"camera","what":"cam","set":"net","view":"rare"},{"t":238.5,"on":"labels","what":"label","set":"net","at":"rare","html":"{lbl.rare}","dur":9,"cls":"mag"},{"t":239.5,"on":"labels","what":"label","set":"net","at":"treat","html":"{lbl.treat}","dur":8,"cls":"grn"},{"t":240,"on":"panel","what":"line","line":"rare.credits"},{"t":246,"on":"camera","what":"cam","set":"net","view":"rare","spin":10,"ease":"spin"},{"t":248,"on":"net_rare","what":"ramp","dur":2,"from":1,"to":0},{"t":248.4,"on":"panel","what":"line","line":"iei.title"},{"t":248.8,"on":"panel","what":"line","line":"iei.f1"},{"t":249,"on":"net_iei","what":"ramp","dur":4.5,"from":0,"to":1},{"t":249,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":4},"note":"the clusters"},{"t":250.4,"on":"panel","what":"line","line":"iei.f2"},{"t":252.4,"on":"panel","what":"line","line":"iei.f3"},{"t":252.5,"on":"camera","what":"cam","set":"net","view":"iei"},{"t":256.8,"on":"panel","what":"line","line":"iei.clusters"},{"t":267.5,"on":"camera","what":"cam","set":"net","view":"iei","spin":12,"ease":"spin"},{"t":268,"on":"loom","what":"show","dur":0.9},{"t":268.8,"on":"net","what":"hide","dur":1.6},{"t":269,"on":"loom_left","what":"ramp","dur":3.6,"from":0,"to":1},{"t":269,"on":"sound","what":"cue","name":"whoosh","set":"loom","at":"left","note":"the genes run out"},{"t":269.4,"on":"panel","what":"line","line":"iei.cut"},{"t":271.5,"on":"camera","what":"cam","set":"loom","view":"wide"},{"t":272,"on":"loom_right","what":"ramp","dur":3,"from":0,"to":1},{"t":274,"on":"loom_flow","what":"ramp","dur":7,"from":0,"to":1},{"t":274,"on":"sound","what":"cue","name":"rush","set":"loom","at":"middle","opt":{"dur":6,"pitch":1.3,"gain":0.35},"note":"threads from categories to clusters"},{"t":277.6,"on":"panel","what":"line","line":"iei.cross"},{"t":280,"on":"panel","what":"line","line":"iei.credits"},{"t":282,"on":"loom_hi","what":"jump","from":0,"to":9},{"t":285,"on":"loom_hi","what":"jump","from":9,"to":1},{"t":287.4,"on":"camera","what":"cam","set":"loom","view":"wide","spin":10,"ease":"spin"},{"t":287.4,"on":"loom_flow","what":"ramp","dur":1.8,"from":1,"to":0},{"t":287.4,"on":"loom_hi","what":"jump","from":1,"to":0},{"t":288,"on":"loom_right","what":"ramp","dur":1.4,"from":1,"to":0},{"t":288.4,"on":"loom_left","what":"ramp","dur":2.8,"from":1,"to":0},{"t":290,"on":"net","what":"show","dur":1.2},{"t":290.4,"on":"panel","what":"line","line":"treat.title"},{"t":290.8,"on":"panel","what":"line","line":"treat.drugs"},{"t":291,"on":"loom","what":"hide","dur":1},{"t":291.2,"on":"camera","what":"cam","set":"net","view":"iei"},{"t":292,"on":"net_drugs","what":"ramp","dur":8,"from":0,"to":1},{"t":293,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":295.5,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":298,"on":"sound","what":"cue","name":"link","set":"net","at":"iei4","opt":{"pitch":1.2,"seq":true},"note":"a drug docks"},{"t":300.4,"on":"panel","what":"line","line":"treat.signal"},{"t":301,"on":"camera","what":"cam","set":"net","view":"iei","spin":10,"ease":"spin"},{"t":301,"on":"net_drugs","what":"ramp","dur":2,"from":1,"to":0},{"t":301,"on":"net_heat","what":"ramp","dur":10,"from":0,"to":1},{"t":301,"on":"sound","what":"cue","name":"grow","set":"net","at":"seed","opt":{"dur":10,"pitch":0.7,"gain":0.35},"note":"the signal spreads"},{"t":302,"on":"net_iei","what":"ramp","dur":2,"from":1,"to":0},{"t":304.5,"on":"camera","what":"cam","set":"net","view":"heat"},{"t":305.5,"on":"labels","what":"label","set":"net","at":"seed","html":"{lbl.seed}","dur":12.3,"cls":"amb"},{"t":310,"on":"net_cand","what":"ramp","dur":4,"from":0,"to":1},{"t":312,"on":"labels","what":"label","set":"net","at":"causal","html":"{lbl.causal}","dur":5.8,"cls":"mag"},{"t":312,"on":"sound","what":"cue","name":"ping","set":"net","at":"causal","note":"the broken gene on top"},{"t":312,"on":"panel","what":"line","line":"treat.top"},{"t":315,"on":"panel","what":"line","line":"treat.credits"},{"t":317.5,"on":"camera","what":"cam","set":"net","view":"heat","spin":10,"ease":"spin"},{"t":318,"on":"net_cand","what":"ramp","dur":1.6,"from":1,"to":0},{"t":318,"on":"net_heat","what":"ramp","dur":1.6,"from":1,"to":0},{"t":318.4,"on":"net_flat","what":"ramp","dur":2.8,"from":0,"to":1},{"t":321,"on":"tower","what":"show","dur":0.9},{"t":321.3,"on":"camera","what":"cam","set":"net","view":"flat"},{"t":321.8,"on":"net","what":"hide","dur":1.2},{"t":322.3,"on":"camera","what":"cam","set":"tower","view":"disc"},{"t":322.3,"on":"sound","what":"cue","name":"rise","set":"tower","at":"floor0","opt":{"dur":9},"note":"the tower of scales"},{"t":322.4,"on":"tower_len","what":"ramp","dur":8.6,"from":0,"to":1},{"t":322.4,"on":"panel","what":"line","line":"scales.title"},{"t":322.8,"on":"panel","what":"line","line":"scales.from"},{"t":324,"on":"net_flat","what":"ramp","dur":0.4,"from":1,"to":0},{"t":330,"on":"camera","what":"cam","set":"tower","view":"tower"},{"t":331,"on":"tower_time","what":"ramp","dur":6,"from":0,"to":1},{"t":337,"on":"camera","what":"cam","set":"tower","view":"tower","spin":8,"ease":"spin"},{"t":337,"on":"sound","what":"cue","name":"grow","set":"tower","at":"floor4","opt":{"dur":7},"note":"networks on the floors"},{"t":337,"on":"tower_net","what":"ramp","dur":7,"from":0,"to":1},{"t":337,"on":"panel","what":"line","line":"scales.nets"},{"t":346,"on":"tower_med","what":"ramp","dur":5,"from":0,"to":1},{"t":346.6,"on":"panel","what":"line","line":"scales.med"},{"t":351,"on":"panel","what":"line","line":"scales.credits"},{"t":355.5,"on":"camera","what":"cam","set":"tower","view":"tower","spin":22,"ease":"spin"},{"t":356,"on":"tower_med","what":"ramp","dur":2,"from":1,"to":0},{"t":356,"on":"tower_net","what":"ramp","dur":2,"from":1,"to":0},{"t":356,"on":"tower_time","what":"ramp","dur":2,"from":1,"to":0},{"t":356.4,"on":"panel","what":"line","line":"lbi.title"},{"t":356.8,"on":"panel","what":"line","line":"lbi.g1"},{"t":358,"on":"sound","what":"cue","name":"grow","set":"tower","at":"rg2","opt":{"dur":8,"pitch":1.2},"note":"four research groups"},{"t":358,"on":"tower_rg","what":"ramp","dur":8,"from":0,"to":1},{"t":358.5,"on":"camera","what":"cam","set":"tower","view":"groups","spin":20},{"t":361.6,"on":"panel","what":"line","line":"lbi.g2"},{"t":364.8,"on":"panel","what":"line","line":"lbi.g3"},{"t":368,"on":"panel","what":"line","line":"lbi.g4"},{"t":369,"on":"tower_syn","what":"ramp","dur":8,"from":0,"to":1},{"t":372.4,"on":"panel","what":"line","line":"lbi.led"},{"t":380,"on":"camera","what":"cam","set":"tower","view":"groups","spin":-2,"ease":"spin"},{"t":380,"on":"tower_syn","what":"ramp","dur":2,"from":1,"to":0},{"t":380.5,"on":"tower_rg","what":"ramp","dur":2.1,"from":1,"to":0},{"t":383,"on":"body","what":"show","dur":0.5},{"t":383,"on":"camera","what":"cam","set":"tower","view":"person"},{"t":383.6,"on":"tower","what":"hide","dur":1.6},{"t":383.8,"on":"body_pet","what":"ramp","dur":7.2,"from":0,"to":1},{"t":383.8,"on":"camera","what":"cam","set":"body","view":"person"},{"t":384.4,"on":"panel","what":"line","line":"body.title"},{"t":384.5,"on":"sound","what":"cue","name":"rise","set":"body","at":"heart","opt":{"dur":5,"pitch":0.9},"note":"the body glows"},{"t":384.8,"on":"panel","what":"line","line":"body.pet"},{"t":388,"on":"camera","what":"cam","set":"body","view":"front"},{"t":390.6,"on":"panel","what":"line","line":"body.brain"},{"t":394,"on":"body_net","what":"ramp","dur":3,"from":0,"to":1},{"t":394,"on":"camera","what":"cam","set":"body","view":"front","spin":8,"ease":"spin"},{"t":394,"on":"sound","what":"cue","name":"grow","set":"body","at":"heart","opt":{"dur":3},"note":"the network of organs"},{"t":396.4,"on":"panel","what":"line","line":"body.net"},{"t":397,"on":"camera","what":"cam","set":"body","view":"net"},{"t":401,"on":"body_state","what":"ramp","dur":3,"from":0,"to":1},{"t":402,"on":"panel","what":"line","line":"body.credits"},{"t":406,"on":"camera","what":"cam","set":"body","view":"net","spin":8,"ease":"spin"},{"t":406.2,"on":"body_zoom","what":"ramp","dur":3.4,"from":0,"to":1},{"t":406.2,"on":"sound","what":"cue","name":"whoosh","set":"body","at":"stomach","opt":{"dur":3.2,"pitch":0.8},"note":"into the stomach"},{"t":408.3,"on":"tissue","what":"show","dur":0.7},{"t":409.4,"on":"camera","what":"cam","set":"body","view":"stomach"},{"t":409.7,"on":"body","what":"hide","dur":0.5},{"t":410.2,"on":"camera","what":"cam","set":"tissue","view":"section"},{"t":410.4,"on":"panel","what":"line","line":"tissue.title"},{"t":410.8,"on":"panel","what":"line","line":"tissue.slice"},{"t":411.4,"on":"labels","what":"label","set":"tissue","at":"mucosa","html":"{lbl.mucosa}","dur":7.6,"cls":"mag"},{"t":412,"on":"camera","what":"cam","set":"tissue","view":"section","spin":-3,"ease":"spin"},{"t":412,"on":"labels","what":"label","set":"tissue","at":"submucosa","html":"{lbl.submucosa}","dur":7,"cls":"mag"},{"t":412,"on":"sound","what":"cue","name":"rise","set":"tissue","at":"muscle","opt":{"dur":4,"pitch":0.7,"gain":0.4},"note":"the block"},{"t":412,"on":"tissue_block","what":"ramp","dur":4.5,"from":0,"to":1},{"t":412.6,"on":"labels","what":"label","set":"tissue","at":"muscle","html":"{lbl.muscle}","dur":6.4,"cls":"mag"},{"t":414.4,"on":"panel","what":"line","line":"tissue.block"},{"t":416,"on":"camera","what":"cam","set":"tissue","view":"block"},{"t":418,"on":"camera","what":"cam","set":"tissue","view":"block","spin":3,"ease":"spin"},{"t":420,"on":"panel","what":"line","line":"tissue.cells"},{"t":421,"on":"sound","what":"cue","name":"grow","set":"tissue","at":"zoom","opt":{"dur":5,"pitch":1.2},"note":"cells joined into a network"},{"t":421,"on":"tissue_graph","what":"ramp","dur":5,"from":0,"to":1},{"t":421.5,"on":"camera","what":"cam","set":"tissue","view":"zoom"},{"t":426,"on":"camera","what":"cam","set":"tissue","view":"zoom","spin":6,"ease":"spin"},{"t":426,"on":"tissue_mark","what":"ramp","dur":3,"from":0,"to":1},{"t":427,"on":"panel","what":"line","line":"tissue.marks"},{"t":429.5,"on":"camera","what":"cam","set":"tissue","view":"mark"},{"t":432,"on":"camera","what":"cam","set":"tissue","view":"mark","spin":3,"ease":"spin"},{"t":432,"on":"sound","what":"cue","name":"whoosh","set":"tissue","at":"embed","opt":{"dur":4.5},"note":"each cell a point"},{"t":432,"on":"tissue_embed","what":"ramp","dur":5,"from":0,"to":1},{"t":433,"on":"panel","what":"line","line":"tissue.credits"},{"t":437,"on":"camera","what":"cam","set":"tissue","view":"embed"},{"t":438.8,"on":"team","what":"show","dur":0.8},{"t":439.2,"on":"tissue","what":"hide","dur":1.2},{"t":440,"on":"team_form","what":"ramp","dur":5,"from":0,"to":1},{"t":440.2,"on":"sound","what":"cue","name":"rise","set":"team","at":"team","opt":{"dur":4,"gain":0.4},"note":"the people"},{"t":440.4,"on":"camera","what":"cam","set":"team","view":"team"},{"t":440.4,"on":"panel","what":"line","line":"mission.title"},{"t":440.8,"on":"panel","what":"line","line":"mission.who"},{"t":445.4,"on":"panel","what":"line","line":"mission.a1"},{"t":447.6,"on":"panel","what":"line","line":"mission.a2"},{"t":449.8,"on":"panel","what":"line","line":"mission.a3"},{"t":451.5,"on":"camera","what":"cam","set":"team","view":"team","spin":8,"ease":"spin"},{"t":451.8,"on":"net","what":"show","dur":1.6},{"t":452,"on":"panel","what":"line","line":"mission.a4"},{"t":452.5,"on":"sound","what":"cue","name":"whoosh","set":"net","at":"core","note":"back to the interactome"},{"t":452.6,"on":"team","what":"hide","dur":2.2},{"t":454,"on":"net_path0","what":"ramp","dur":1.5,"from":0,"to":1},{"t":454,"on":"sound","what":"cue","name":"grow","set":"net","at":"core","opt":{"dur":6.5,"pitch":1.2},"note":"every pathway alight"},{"t":454.6,"on":"net_path1","what":"ramp","dur":1.5,"from":0,"to":1},{"t":455.2,"on":"net_path2","what":"ramp","dur":1.5,"from":0,"to":1},{"t":455.8,"on":"net_path3","what":"ramp","dur":1.5,"from":0,"to":1},{"t":456,"on":"camera","what":"cam","set":"net","view":"default","spin":-4},{"t":456.4,"on":"net_path4","what":"ramp","dur":1.5,"from":0,"to":1},{"t":456.4,"on":"panel","what":"line","line":"mission.last"},{"t":457,"on":"net_path5","what":"ramp","dur":1.5,"from":0,"to":1},{"t":457.6,"on":"net_path6","what":"ramp","dur":1.5,"from":0,"to":1},{"t":458.2,"on":"net_path7","what":"ramp","dur":1.5,"from":0,"to":1},{"t":458.8,"on":"net_path8","what":"ramp","dur":1.5,"from":0,"to":1},{"t":459.4,"on":"net_path9","what":"ramp","dur":1.5,"from":0,"to":1},{"t":460,"on":"panel","what":"line","line":"mission.go"},{"t":460.5,"on":"sound","what":"cue","name":"ping","set":"net","at":"core","note":"the end"},{"t":461,"on":"panel","what":"line","line":"mission.credits"},{"t":468,"on":"camera","what":"cam","set":"net","view":"default","spin":26,"ease":"spin","nudge":[0,2,0.5]}],"fp":"561d5559","narration":{"sync":[[0,0],[3.3,3],[9.54,5.4],[16.91,9],[17.57,9.6],[27.48,12.6],[28.14,13.2],[33.25,14.6],[38,17],[38.66,17.6],[48.53,21.3],[49.3,22],[56.56,28.6],[62.51,33.4],[67.89,38],[85.49,54],[86.81,55.2],[98.39,65],[106.75,72.6],[112.56,77.3],[113.33,78],[120.48,84.5],[128.11,89.5],[132.58,91.6],[138.48,94.4],[150.76,103.6],[156.51,108.2],[162.89,114],[182.25,131.6],[194.48,139],[204.05,144.8],[222.97,162],[223.85,162.8],[229.26,166.4],[255.22,190],[264.74,198],[275.3,207.6],[287.07,215.6],[294.11,222],[294.99,222.8],[303.66,227.4],[313.36,232.4],[319.49,236.4],[332.25,248],[333.13,248.8],[338.52,252.4],[343.56,256.8],[357.42,269.4],[366.97,277.6],[380.61,290],[392.05,300.4],[406.78,312],[417.78,322],[434.28,337],[445.81,346.6],[456.15,356],[457.03,356.8],[464.36,361.6],[468.55,364.8],[473,368],[478.08,372.4],[490.84,384],[491.72,384.8],[500.76,390.6],[509.07,396.4],[524.03,410],[524.91,410.8],[531.94,414.4],[538.75,420],[560.75,440],[561.63,440.8],[567.51,445.4],[570.47,447.6],[573.19,449.8],[575.78,452],[593.38,468]],"ends":{"title":48.3,"whole":82.65,"everywhere":112.35,"blocks":158.75,"complex":217.25,"map":291.15,"rare":328.7,"iei":376.45,"treat":415.9,"scales":450.95,"lbi":484.5,"body":517.15,"tissue":556.9,"mission":587.7}}};
 
 // ================================================================= TEXT ==
 // the story's words by key and language: src/text.json, pasted by the build (tools/engine/SPEC.md, "Translations as data (T1)")
-const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.whole":{"en":"Parts"},"ch.everywhere":{"en":"Networks"},"ch.blocks":{"en":"Life"},"ch.complex":{"en":"Complexes"},"ch.map":{"en":"Map"},"ch.rare":{"en":"Disease"},"ch.iei":{"en":"Immunity"},"ch.treat":{"en":"Treatment"},"ch.scales":{"en":"Scales"},"ch.lbi":{"en":"Institute"},"ch.body":{"en":"Body"},"ch.tissue":{"en":"Tissue"},"ch.mission":{"en":"Mission"},"blocks.f2n":{"en":"{0} billion"},"map.s1n":{"en":"Shape"},"map.s2n":{"en":"Location"},"map.s3n":{"en":"Neighbourhoods"},"map.s4n":{"en":"Distance"},"iei.f2n":{"en":"1 in {0}"},"iei.f3n":{"en":"{0}%"},"body.v.front":{"en":"Scan"},"body.v.net":{"en":"Network"},"body.v.side":{"en":"From the side"},"body.s.health":{"en":"Healthy"},"body.s.disease":{"en":"Disease"},"tissue.v.section":{"en":"Section"},"tissue.v.block":{"en":"Block"},"tissue.v.zoom":{"en":"Cells"},"tissue.v.embed":{"en":"Points"},"tissue.c.stain":{"en":"Stain"},"tissue.c.graph":{"en":"Network"},"tissue.c.mark":{"en":"Cell types"},"mission.a1n":{"en":"Understand"},"mission.a2n":{"en":"Help patients"},"mission.a3n":{"en":"Build in Vienna"},"mission.a4n":{"en":"Look ahead"},"title.title":{"en":"A glimpse into the future"},"title.lede":{"en":"of network medicine"},"title.bead":{"en":"One light: <b>TP53</b>, a protein in almost every cell of your body."},"title.bead.say":{"en":"Here is a single protein. It's called p53, and you have it in almost every cell of your body."},"title.touch":{"en":"Each thread is an interaction between two proteins. Two steps from TP53 lies half of the map."},"title.touch.say":{"en":"These are the proteins it works with. And these are the ones they work with. Two steps, and you've already met half of them."},"title.dots":{"en":"The human interactome: <b>{0}</b> proteins, <b>{1}</b> known interactions. {2} of the threads are drawn."},"title.dots.say":{"en":"Follow every thread, and you end up here. More than thirteen thousand human proteins, and over a hundred and forty thousand links that scientists have found between them."},"title.knots":{"en":"The dense knots are machines: many proteins with one job."},"title.knots.say":{"en":"Look for the bright knots. Each one is a team of proteins, doing one job together."},"title.knots2":{"en":"Here: the <b>ribosome</b> builds proteins, the <b>proteasome</b> takes them apart."},"title.knots2.say":{"en":"This one builds new proteins. This one takes the old ones apart."},"title.hello":{"en":"Ludwig Boltzmann Institute for Network Medicine, Vienna"},"title.hello.say":{"en":"We're the Ludwig Boltzmann Institute for Network Medicine, in Vienna. We read this map to understand disease. Let us show you how. And we'll start with something much simpler."},"title.credits":{"en":"Interactome: Menche et al., Science (2015). Where a protein stands is worked out from its links alone; TP53 is brought to the front to begin with."},"whole.title":{"en":"More than the sum of its parts"},"whole.parts":{"en":"A computer of 1984."},"whole.parts.say":{"en":"A computer, from 1984. You switch it on, and it works. But how?"},"whole.apart":{"en":"Take it apart, and you have the <b>complete parts list</b>."},"whole.apart.say":{"en":"One way to find out is to take it apart. Every screw. Every chip. Every key."},"whole.list":{"en":"It still does not tell you how it works."},"whole.list.say":{"en":"Now you have the complete list of parts. And you still have no idea how it works."},"whole.wired":{"en":"What makes it work is <b>how the parts are joined</b>."},"whole.wired.say":{"en":"Because the secret isn't in the parts. It's in how they're joined."},"whole.network":{"en":"Parts and the links between them: a <b>network</b>."},"whole.network.say":{"en":"Follow the wires, and let go of everything else. What's left is a network. And life is built the same way."},"whole.credits":{"en":"After Todd McLellan, Things Come Apart (2013). The links follow the machine's circuit diagrams, simplified."},"everywhere.title":{"en":"Networks are everywhere"},"everywhere.net":{"en":"<b>The internet:</b> cables along the sea floor join the continents, and meet in a few giant hubs."},"everywhere.net.say":{"en":"Once you've seen it, you see it everywhere. This is the internet. Cables on the sea floor carry nearly everything that passes between the continents, and they meet in a few giant hubs."},"everywhere.ties":{"en":"<b>Friendships:</b> most are close to home, a few cross an ocean."},"everywhere.ties.say":{"en":"And these are friendships. Most of them are close to home. A few cross an ocean."},"everywhere.first":{"en":"The first story in this app follows the world's airline network."},"everywhere.two":{"en":"The same idea, with different threads."},"everywhere.two.say":{"en":"The same idea, with different threads. Now follow two of them. They lead somewhere very small."},"everywhere.credits":{"en":"Friendship map after Paul Butler, Facebook (2010). Cities real; cables and friendships illustrative."},"blocks.title":{"en":"The building blocks of life"},"blocks.helix":{"en":"<b>DNA:</b> two threads, twisted round each other."},"blocks.helix.say":{"en":"This is DNA. Two threads, twisted round each other, in nearly every cell you have."},"blocks.f1":{"en":"chromosomes in one set"},"blocks.f1.say":{"en":"There are about two metres of it in each cell. So it's wound up, again and again, into chromosomes. Twenty-three in a set."},"blocks.f2":{"en":"letters, or base pairs"},"blocks.f2.say":{"en":"Read one set from end to end, and you pass three billion letters."},"blocks.f3":{"en":"protein-coding genes"},"blocks.f3.say":{"en":"Somewhere in there are about twenty thousand genes that each hold the recipe for a protein."},"blocks.recipe":{"en":"A protein is a chain that <b>folds into a shape</b>, and the shape decides what it can do."},"blocks.recipe.say":{"en":"And a protein folds. The chain finds its shape, and the shape decides what it can do. In 2021, a program called AlphaFold predicted the shape of nearly every human protein."},"blocks.shapes":{"en":"About {1} kinds. Here are {0}, to scale."},"blocks.shapes.say":{"en":"So here they are, twenty thousand kinds. The complete parts list of a human being."},"blocks.missing":{"en":"A parts list. So what is missing?"},"blocks.missing.say":{"en":"And by now, you know what's missing."},"blocks.credits":{"en":"International Human Genome Sequencing Consortium, Nature (2001, 2004); AlphaFold Protein Structure Database (CC BY 4.0), Jumper et al., Nature (2021): shapes predicted, not measured. RCSB PDB 1KX5; UCSC Genome Browser."},"complex.title":{"en":"Putting the pieces together"},"complex.parts":{"en":"{0} of them belong together: eleven parts of one machine, and two helpers that build it."},"complex.parts.say":{"en":"Thirteen of them step forward. Eleven are parts of one machine. The other two only help to build it."},"complex.build":{"en":"<b>ATP synthase</b>, in the inner membrane of mitochondria. The helpers, ATPAF1 and ATPAF2, leave when the head is done."},"complex.build.say":{"en":"Put them together, with a few smaller ones, and you get this. ATP synthase. This is its real shape, measured with a beam of electrons."},"complex.run":{"en":"Protons turn the rotor: <b>{0} protons a turn, {1} ATP</b>. Shown much slower than life."},"complex.run.say":{"en":"It stands in a membrane, in the power stations of your cells. Protons push their way through, and the ring turns. It really turns, about a hundred times every second. We've slowed it down."},"complex.fuel":{"en":"ATP is the cell's energy currency."},"complex.fuel.say":{"en":"Eight protons, one full turn, three molecules of ATP. That's the fuel your cells run on. Over a day, you make roughly your own weight of it."},"complex.net":{"en":"Each protein is a node, each contact a link."},"complex.net.say":{"en":"Now draw a thread wherever two parts touch. The machine becomes a little network."},"complex.place":{"en":"The whole machine is one small neighbourhood in the <b>interactome</b>, the map of all human protein interactions."},"complex.place.say":{"en":"And if you step back, it's one small knot in a very big map. We call that map the interactome."},"complex.credits":{"en":"Structure: PDB 8H9S to 8H9V, Lai et al., Molecular Cell (2023); the helpers and one arm from AlphaFold DB. After the animation by Drew Berry and Franck Tétaz (WEHI). Membrane drawn."},"map.title":{"en":"The interactome as a map"},"map.read":{"en":"Read it like the map of a <b>city</b>."},"map.read.say":{"en":"So how do you read a map with thirteen thousand places on it? The way you'd read a city."},"map.s1":{"en":"Every building a protein, every street a link. The more partners, the taller."},"map.s1.say":{"en":"Let's lay it on the ground. Every building is a protein. Every street is a link. And the more partners a protein has, the taller it stands."},"map.s2":{"en":"Central proteins matter most, like the centre of town."},"map.s2.say":{"en":"Location matters. This tower is p53 again. It has more than four hundred partners. Break it, and the whole town feels it. It's broken in about half of all cancers."},"map.n1":{"en":"In yeast, proteins with many partners are about three times as likely to be essential for life as those with few."},"map.s3":{"en":"Proteins that work together sit together."},"map.s3.say":{"en":"Neighbourhoods matter. Proteins that work together live together. This is the quarter that builds proteins. Here, broken DNA is mended."},"map.n2":{"en":"Nobody told the map: the districts come out of the links alone."},"map.n2.say":{"en":"Nobody planned it that way. We only gave the computer the links."},"map.s4":{"en":"What lies close in the network is related."},"map.s4.say":{"en":"And distance matters. Diseases have addresses, too."},"map.n3":{"en":"<b>Multiple sclerosis</b> and <b>rheumatoid arthritis</b> overlap; <b>peroxisomal disorders</b> lie far away. Diseases that overlap tend to share symptoms and to occur together."},"map.n3.say":{"en":"Multiple sclerosis and rheumatoid arthritis are neighbours. The peroxisomal disorders live at the other end of town. And diseases that are neighbours tend to share their symptoms."},"map.down":{"en":"And the people in it?"},"map.down.say":{"en":"But a city is nothing without people. So let's go down to the street."},"map.credits":{"en":"Menche et al., Science (2015); Jeong et al., Nature (2001); Costanzo et al., Science (2016); Köberlin et al., Cell (2015). Disease districts illustrative."},"rare.title":{"en":"Understand, diagnose, treat"},"rare.one":{"en":"One person. One broken gene."},"rare.one.say":{"en":"This is one person. Somewhere in their map, one single gene is broken. The disease has a name, but hardly anyone has heard of it."},"rare.many":{"en":"More than {0} rare diseases are known, most of them genetic. Together they affect some <b>{1} million people: one in {2} of us</b>."},"rare.many.say":{"en":"There are more than six thousand rare diseases. Add up everyone who has one, and it's three hundred million people. One in every twenty-seven of us."},"rare.ask":{"en":"Which gene is broken? What does that do to the cell? How can we treat it?"},"rare.ask.say":{"en":"And they all ask the same three things. What's broken? What does it do to me? And can you mend it?"},"rare.near":{"en":"A broken gene has neighbours in the interactome. So has every drug's target. Where the two meet, the drug may help."},"rare.near.say":{"en":"The map can help with all three. A broken gene has neighbours. So does the target of every drug. And where the two neighbourhoods meet, that drug might help."},"rare.credits":{"en":"Nguengang Wakap et al., European Journal of Human Genetics (2020). The gene, the drug and their neighbourhoods illustrative."},"iei.title":{"en":"Inborn errors of immunity"},"iei.f1":{"en":"rare diseases"},"iei.f1.say":{"en":"Take the immune system. You can be born with more than four hundred different faults in it."},"iei.f2":{"en":"to 1 in {0} people have one of them"},"iei.f3":{"en":"of patients get non-specific treatment"},"iei.f3.say":{"en":"And almost everyone who has one gets a treatment that was never made for it."},"iei.clusters":{"en":"On the interactome, the genes behind the diseases in which the body mainly attacks itself fall into <b>clusters</b>: shared mechanisms, or endotypes."},"iei.clusters.say":{"en":"We took the ones where the body turns against itself, and looked for their genes on the map. They weren't scattered. They gathered, into nineteen clusters."},"iei.cut":{"en":"{0} clinical categories, {1} molecular clusters, <b>{2} genes</b>."},"iei.cut.say":{"en":"On the left, nine names. That's what a doctor sees. On the right, the nineteen clusters. That's what the molecules do. One thread for every gene."},"iei.cross":{"en":"The two do not line up. Endotypes define a disease by its mechanism."},"iei.cross.say":{"en":"Look how they cross. One name on the left can be many different problems on the right. So we can begin to name a disease by what's wrong, and not by how it looks."},"iei.credits":{"en":"Guthrie et al., Science Advances (2023): {0} genes of inborn errors with mainly autoimmunity or autoinflammation; flows between categories illustrative. Zhang et al. 2017; Picard et al. 2017; Bousfiha et al. 2018."},"treat.title":{"en":"Better treatments, faster diagnoses"},"treat.drugs":{"en":"Drugs already used for a cluster sit closer to it than other drugs. That points to <b>old drugs worth testing again</b>, and to new ones."},"treat.drugs.say":{"en":"That's more than tidy. The drugs doctors already use for a cluster sit close to it on the map. So when another drug turns out to sit close by, it's worth a test."},"treat.signal":{"en":"A patient's genome holds many rare variants. A signal spreads from the genes that fit the symptoms, and ranks the candidates."},"treat.signal.say":{"en":"The map can help to find the broken gene, too. All of us carry many rare changes in our DNA. So which one is it? Start from the symptoms, and light the genes that go with them. Then let the heat spread, from neighbour to neighbour."},"treat.top":{"en":"In {0} patients with rare neurological disorders, this ranked the right gene better than any single clue."},"treat.top.say":{"en":"And there it is. In a hundred and thirty-nine patients with rare diseases of the nervous system, this ranked the right gene better than any single clue."},"treat.credits":{"en":"Guthrie et al., Science Advances (2023); Buphamalai et al., Nature Communications (2021). Patient illustrative."},"scales.title":{"en":"Networks across scales"},"scales.from":{"en":"From a billionth of a metre to a whole body, from a millionth of a second to a lifetime."},"scales.from.say":{"en":"But proteins are only one floor of the building. Go up. Proteins. Cells. Tissues. Organs. And at the top, you. Every floor has its own size, and its own clock: from a millionth of a second to a lifetime."},"scales.nets":{"en":"On every floor, a network."},"scales.nets.say":{"en":"And on every floor, there's a network. Proteins hold on to proteins. Cells signal to cells. Organs talk to organs. And people pass things on, the good and the bad."},"scales.med":{"en":"Medicine can reach in anywhere: diagnosis, treatment, prevention."},"scales.med.say":{"en":"Medicine can reach in on any of them. But to see what it does, you need the whole building."},"scales.credits":{"en":"After Sin and Menche (2021)."},"lbi.title":{"en":"Network medicine at the LBI-NetMed"},"lbi.g1":{"en":"The geometry of molecular networks in health and disease"},"lbi.g1.say":{"en":"That's why we're four groups, and not one. One works out the mathematics: what happens to a network when you disturb it."},"lbi.g2":{"en":"Networks inside cells and between them, across scales"},"lbi.g2.say":{"en":"One follows the networks inside our cells, and between them."},"lbi.g3":{"en":"Disease patterns and treatment outcomes across the population"},"lbi.g3.say":{"en":"One looks at whole populations: who falls ill, and what helps."},"lbi.g4":{"en":"DataDiVR: data you can walk through, with virtual reality and AI"},"lbi.g4.say":{"en":"And one builds places like this, where you can walk around inside the data."},"lbi.led":{"en":"Led by Julia Guthrie, André Rendeiro and Jörg Menche."},"lbi.led.say":{"en":"Julia Guthrie, André Rendeiro and Jörg Menche lead the groups. And the threads between them are the point."},"body.title":{"en":"Whole-body networks"},"body.pet":{"en":"A <b>total-body PET scan</b> follows a tracer sugar through every organ at once."},"body.pet.say":{"en":"Let's visit the top floor. This is a whole body in a PET scanner. We give it a little sugar that the scanner can see, and we watch where it goes."},"body.brain":{"en":"The brain takes up most, often the heart too. The bladder glows because the tracer leaves in the urine."},"body.brain.say":{"en":"The brain is greedy. It takes the most, and often the heart does, too. The bladder shines because the sugar is on its way out."},"body.net":{"en":"Organs that rise and fall together form a <b>network of organs</b>."},"body.net.say":{"en":"Now look which organs rise and fall together. Join them up, and there it is again: a network. And when we fall ill, it rewires."},"body.credits":{"en":"Reed et al., NeuroImage (2023); Geist et al., Med (2025). Organs: Human Reference Atlas (CC BY 4.0). Uptake and organ network illustrative."},"tissue.title":{"en":"From tissue to cells"},"tissue.slice":{"en":"A slice of <b>stomach wall</b>, stained pink and purple."},"tissue.slice.say":{"en":"This is a slice of stomach wall, thinner than a hair, and stained the way it's been done for more than a hundred years."},"tissue.block":{"en":"Glands at the surface, loose tissue with vessels, and muscle below."},"tissue.block.say":{"en":"It was cut from a block like this one. Glands on top, blood vessels underneath, and below that the muscle."},"tissue.cells":{"en":"Join each cell to its neighbours, and the tissue becomes a <b>network</b>."},"tissue.cells.say":{"en":"Every dark spot is the nucleus of a cell. Join each cell to its neighbours, and you know what comes next."},"tissue.marks":{"en":"Imaging dozens of proteins at once tells the cell types apart. Every sample becomes a point to compare with others."},"tissue.marks.say":{"en":"Today we can stain dozens of proteins at once, and see who lives next to whom. Then each whole sample becomes a single point of light, and we can see which ones are alike."},"tissue.credits":{"en":"Rendeiro et al., Nature (2021); Abila et al., Nature Medicine (2026). Tissue drawn, not a patient sample."},"mission.title":{"en":"Our mission"},"mission.who":{"en":"More than {0} researchers from many disciplines"},"mission.who.say":{"en":"And these ones are us. More than forty people, from many different fields, and one network."},"mission.a1":{"en":"gain fundamental insights into the network architecture of health and disease"},"mission.a1.say":{"en":"We want to understand how health is wired."},"mission.a2":{"en":"turn these insights into concrete patient benefit"},"mission.a2.say":{"en":"We want that to help real patients."},"mission.a3":{"en":"make Vienna an international centre of excellence for network medicine"},"mission.a3.say":{"en":"We want to do it here, in Vienna."},"mission.a4":{"en":"invent the future of medicine"},"mission.a4.say":{"en":"And we'd like to see the medicine of the future a little early."},"mission.last":{"en":"Take the map in your hands."},"mission.last.say":{"en":"One light, and the threads that lead from it. That's where we began. Now it's yours. Pick any light you like, and follow it."},"mission.go":{"en":"Explore the scenes"},"mission.credits":{"en":"Thank you! netmed.lbg.ac.at · menchelab.com · Narration: a synthetic voice (Kokoro). Full sources: the story's README."},"lbl.hub":{"en":"<b>A hub</b>of the internet"},"lbl.atp":{"en":"<b>ATP synthase</b>in the interactome"},"lbl.patient":{"en":"<b>One patient</b>"},"lbl.rare":{"en":"<b>Disease gene</b>and its neighbours"},"lbl.treat":{"en":"<b>Drug target</b>and its neighbours"},"lbl.seed":{"en":"<b>Symptom genes</b>where the signal starts"},"lbl.causal":{"en":"<b>Top candidate</b>the broken gene"},"lbl.mucosa":{"en":"<b>Glands</b>"},"lbl.submucosa":{"en":"<b>Loose tissue</b>with vessels"},"lbl.muscle":{"en":"<b>Muscle</b>"},"city.pin.red":{"en":"a hub in the centre"},"city.pin.blue":{"en":"out on the edge"},"city.dis.ms":{"en":"Multiple sclerosis"},"city.dis.ra":{"en":"Rheumatoid arthritis"},"city.dis.px":{"en":"Peroxisomal disorders"},"mod.0":{"en":"Cell cycle & DNA copying"},"mod.1":{"en":"DNA break repair"},"mod.2":{"en":"p53 & gene control"},"mod.3":{"en":"Growth-factor signalling"},"mod.4":{"en":"Wnt & amyloid"},"mod.5":{"en":"Proteasome"},"mod.6":{"en":"DNA replication start"},"mod.7":{"en":"AKT-mTOR & survival"},"mod.8":{"en":"TNF & cell death"},"mod.9":{"en":"RNA polymerase II"},"loom.l0":{"en":"Autoinflammatory"},"loom.l1":{"en":"Syndromic"},"loom.l2":{"en":"Cellular"},"loom.l3":{"en":"Phenocopies"},"loom.l4":{"en":"Dysregulation"},"loom.l5":{"en":"Antibody"},"loom.l6":{"en":"Phagocyte"},"loom.l7":{"en":"Innate"},"loom.l8":{"en":"Complement"},"loom.r0":{"en":"c23"},"loom.r1":{"en":"RNA and nucleotide"},"loom.r2":{"en":"Proteasome"},"loom.r3":{"en":"Calcium"},"loom.r4":{"en":"NF-κB and chromatin"},"loom.r5":{"en":"Cell death"},"loom.r6":{"en":"c4"},"loom.r7":{"en":"Antigen presentation"},"loom.r8":{"en":"Vesicular traffic"},"loom.r9":{"en":"Actin"},"loom.r10":{"en":"Transcription"},"loom.r11":{"en":"TCR and BCR"},"loom.r12":{"en":"CD28"},"loom.r13":{"en":"Cytokines"},"loom.r14":{"en":"Steroid resistant"},"loom.r15":{"en":"c19"},"loom.r16":{"en":"c9"},"loom.r17":{"en":"Complement"},"loom.r18":{"en":"c3"},"tower.f0":{"en":"DNA bases"},"tower.s0":{"en":"1 nm"},"tower.f1":{"en":"Proteins"},"tower.s1":{"en":"10 nm"},"tower.f2":{"en":"Complexes"},"tower.s2":{"en":"100 nm"},"tower.f3":{"en":"Organelles"},"tower.s3":{"en":"1 µm"},"tower.f4":{"en":"Cells"},"tower.s4":{"en":"10 µm"},"tower.f5":{"en":"Tissues"},"tower.s5":{"en":"1 mm"},"tower.f6":{"en":"Organs"},"tower.s6":{"en":"10 cm"},"tower.f7":{"en":"Body"},"tower.s7":{"en":"1 m"},"tower.t0":{"en":"Electron transfer"},"tower.u0":{"en":"1 µs, in cytochromes"},"tower.t1":{"en":"Neurons fire"},"tower.u1":{"en":"1 ms"},"tower.t2":{"en":"Enzyme turnover"},"tower.u2":{"en":"~10 ms"},"tower.t3":{"en":"Protein folding"},"tower.u3":{"en":"~1 s"},"tower.t4":{"en":"Protein translation"},"tower.u4":{"en":"~1 min"},"tower.t5":{"en":"Protein half-life"},"tower.u5":{"en":"hours to days"},"tower.t6":{"en":"Circadian clock"},"tower.u6":{"en":"1 day"},"tower.t7":{"en":"Red blood cell"},"tower.u7":{"en":"life span 4 months"},"tower.t8":{"en":"Human life span"},"tower.u8":{"en":"80 years"},"tower.n0":{"en":"Protein-protein interactions"},"tower.n1":{"en":"Signalling between cells"},"tower.n2":{"en":"Inter-organ communication"},"tower.n3":{"en":"Contagion from person to person"},"tower.m0":{"en":"Diagnosis"},"tower.m1":{"en":"Treatment"},"tower.m2":{"en":"Prevention"},"tower.g0":{"en":"RG1"},"tower.h0":{"en":"Molecular networks"},"tower.g1":{"en":"RG2"},"tower.h1":{"en":"Cellular networks"},"tower.g2":{"en":"RG3"},"tower.h2":{"en":"Population health"},"tower.g3":{"en":"RG4"},"tower.h3":{"en":"DataDiVR"},"organ.brain":{"en":"Brain"},"organ.heart":{"en":"Heart"},"organ.liver":{"en":"Liver"},"organ.stomach":{"en":"Stomach"},"organ.kidneys":{"en":"Kidneys"},"organ.bladder":{"en":"Bladder"},"organ.intestine":{"en":"Intestine"},"tab.scenes":{"en":"Scenes"},"tab.proteins":{"en":"Proteins"},"ctl.view":{"en":"View"},"ctl.show":{"en":"Show"},"ctl.colour":{"en":"Colour"},"ctl.off":{"en":"Off"},"ctl.on":{"en":"On"},"ctl.none":{"en":"None"},"ctl.drugs":{"en":"Drugs"},"scene.net":{"en":"Interactome"},"scene.net.about":{"en":"{0} human proteins and {1} interactions between them; {2} of the threads are drawn. Click a protein, or search one in the Proteins tab."},"scene.mac":{"en":"Computer"},"scene.mac.about":{"en":"A compact computer of 1984: whole, taken apart, wired, and as a network."},"scene.web":{"en":"Earth"},"scene.web.about":{"en":"The internet's cables and people's friendships, round the night Earth. Links illustrative."},"scene.dna":{"en":"DNA and proteins"},"scene.dna.about":{"en":"From the double helix to the chromosomes, {0} proteins, and a hall of {1}."},"scene.atp":{"en":"ATP synthase"},"scene.atp.about":{"en":"The machine that makes most of the cell’s ATP: its parts, assembled, running, and as a network."},"scene.city":{"en":"City"},"scene.city.about":{"en":"The interactome as a city: the taller a tower, the more partners its protein has."},"scene.crowd":{"en":"Crowd"},"scene.crowd.about":{"en":"One in {0} people has a rare disease: about {1} million of us."},"scene.loom":{"en":"Loom"},"scene.loom.about":{"en":"{0} genes, a thread each, from {1} clinical categories to {2} molecular clusters. Pick a category to follow its threads."},"scene.tower":{"en":"Scales"},"scene.tower.about":{"en":"Eight floors from DNA to a person, with time, networks, medicine and the four research groups."},"scene.body":{"en":"Body"},"scene.body.about":{"en":"A whole-body PET scan and the network of organs, in health and in disease. Network illustrative."},"scene.tissue":{"en":"Tissue"},"scene.tissue.about":{"en":"A stained section of stomach wall, its block, its cells as a network, and each cell as a point."},"scene.team":{"en":"Team"},"scene.team.about":{"en":"The people of the institute, as one network."},"net.v.all":{"en":"Whole map"},"net.v.atp":{"en":"ATP synthase"},"net.v.rare":{"en":"Rare disease"},"net.v.heat":{"en":"Spreading signal"},"net.v.flat":{"en":"Flat"},"net.c.paths":{"en":"Pathways"},"net.c.none":{"en":"Plain"},"net.c.iei":{"en":"Immunity"},"mac.v.computer":{"en":"Computer"},"mac.v.apart":{"en":"Taken apart"},"mac.v.wiring":{"en":"Wiring"},"mac.v.network":{"en":"Network"},"mac.crt":{"en":"Screen"},"mac.crt.off":{"en":"From outside"},"mac.crt.on":{"en":"From inside"},"web.v.net":{"en":"Atlantic"},"web.v.globe":{"en":"From above"},"web.v.europe":{"en":"Europe"},"web.s.cables":{"en":"Cables"},"web.s.ties":{"en":"Friendships"},"web.s.both":{"en":"Both"},"dna.v.helix":{"en":"DNA"},"dna.v.chrom":{"en":"Chromosomes"},"dna.v.fold":{"en":"Proteins"},"dna.v.field":{"en":"All proteins"},"dna.pick":{"en":"The thirteen"},"atp.v.complex":{"en":"Complex"},"atp.v.parts":{"en":"Parts"},"atp.v.running":{"en":"Running"},"atp.v.network":{"en":"Network"},"atp.c.parts":{"en":"By part"},"atp.c.plain":{"en":"Plain"},"city.v.city":{"en":"City"},"city.v.hub":{"en":"Hub"},"city.v.low":{"en":"Low"},"city.v.square":{"en":"Square"},"city.s.hood":{"en":"Districts"},"city.s.route":{"en":"Route"},"city.s.dis":{"en":"Diseases"},"crowd.v.square":{"en":"Square"},"crowd.v.close":{"en":"One person"},"crowd.v.wide":{"en":"To the horizon"},"crowd.lit":{"en":"Lit"},"crowd.l.one":{"en":"One patient"},"crowd.l.all":{"en":"All patients"},"loom.v.wide":{"en":"Whole loom"},"loom.v.left":{"en":"Doctors’ side"},"loom.v.right":{"en":"Molecules’ side"},"loom.hi":{"en":"Highlight"},"tower.v.tower":{"en":"Tower"},"tower.v.low":{"en":"Low floors"},"tower.v.high":{"en":"High floors"},"tower.w.time":{"en":"Time"},"tower.w.net":{"en":"Networks"},"tower.w.med":{"en":"Medicine"},"tower.w.rg":{"en":"Groups"},"ctl.state":{"en":"State"},"team.v.team":{"en":"Team"},"team.v.close":{"en":"Close"},"team.form":{"en":"Drawn as"},"team.f.people":{"en":"People"},"team.f.points":{"en":"Points"},"cells.label":{"en":"Cells"},"p.search":{"en":"Search {0} proteins"},"p.empty":{"en":"Search above, or click a protein in the interactome."},"p.miss":{"en":"No protein matches “{0}”. Try a gene symbol like TP53, or a role like kinase."},"p.group":{"en":"Group"},"p.partners":{"en":"Partners"},"p.essential":{"en":"Essential"},"p.yes":{"en":"Yes"},"p.no":{"en":"No"},"p.none":{"en":"Not in a named group"},"p.unknown":{"en":"Not in our notes"},"p.inmap":{"en":"in this map"},"p.top":{"en":"Its busiest partners"},"p.route":{"en":"A route between two"},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.pick":{"en":"Pick"},"p.steps":{"en":"{0} steps"},"p.step":{"en":"1 step"},"p.steps.more":{"en":"the shortest way between them in this map"},"p.noroute":{"en":"No route joins them in this map."},"p.same":{"en":"Those are the same protein."},"p.clear":{"en":"Clear"},"p.note":{"en":"Interactions: Menche et al., Science (2015)."},"p.role":{"en":"{0} partners in this map"},"kbd.hint":{"en":"A gene symbol, or two with TO between them"},"kbd.noun":{"en":"protein"},"kbd.tip":{"en":"Type a gene symbol"},"kbd.pair":{"en":"A route between two proteins"},"kbd.go":{"en":"Find route"}}};
+const TEXT = {"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.whole":{"en":"Parts"},"ch.everywhere":{"en":"Networks"},"ch.blocks":{"en":"Life"},"ch.complex":{"en":"Complexes"},"ch.map":{"en":"Map"},"ch.rare":{"en":"Disease"},"ch.iei":{"en":"Immunity"},"ch.treat":{"en":"Treatment"},"ch.scales":{"en":"Scales"},"ch.lbi":{"en":"Institute"},"ch.body":{"en":"Body"},"ch.tissue":{"en":"Tissue"},"ch.mission":{"en":"Mission"},"blocks.f2n":{"en":"{0} billion"},"map.s1n":{"en":"Shape"},"map.s2n":{"en":"Location"},"map.s3n":{"en":"Neighbourhoods"},"map.s4n":{"en":"Distance"},"iei.f2n":{"en":"1 in {0}"},"iei.f3n":{"en":"{0}%"},"body.v.front":{"en":"Scan"},"body.v.net":{"en":"Network"},"body.v.side":{"en":"From the side"},"body.s.health":{"en":"Healthy"},"body.s.disease":{"en":"Disease"},"tissue.v.section":{"en":"Section"},"tissue.v.block":{"en":"Block"},"tissue.v.zoom":{"en":"Cells"},"tissue.v.embed":{"en":"Points"},"tissue.c.stain":{"en":"Stain"},"tissue.c.graph":{"en":"Network"},"tissue.c.mark":{"en":"Cell types"},"mission.a1n":{"en":"Understand"},"mission.a2n":{"en":"Help patients"},"mission.a3n":{"en":"Build in Vienna"},"mission.a4n":{"en":"Look ahead"},"title.title":{"en":"A glimpse into the future"},"title.lede":{"en":"of network medicine"},"title.bead":{"en":"One light: <b>TP53</b>, a protein in almost every cell of your body."},"title.bead.say":{"en":"Here is a single protein. It's called p53, and you have it in almost every cell of your body."},"title.touch":{"en":"Each thread is an interaction between two proteins. Two steps from TP53 lies half of the map."},"title.touch.say":{"en":"These are the proteins it works with. And these are the ones they work with. Two steps, and you've already met half of them."},"title.dots":{"en":"The human interactome: <b>{0}</b> proteins, <b>{1}</b> known interactions. {2} of the links are drawn as threads."},"title.dots.say":{"en":"Follow every thread, and you end up here. More than thirteen thousand human proteins, and over a hundred and forty thousand links that scientists have found between them."},"title.knots":{"en":"The dense knots are machines: many proteins with one job."},"title.knots.say":{"en":"Look for the bright knots. Each one is a team of proteins, doing one job together."},"title.knots2":{"en":"Here: the <b>ribosome</b> builds proteins, the <b>proteasome</b> takes them apart."},"title.knots2.say":{"en":"This one builds new proteins. This one takes the old ones apart."},"title.hello":{"en":"Ludwig Boltzmann Institute for Network Medicine, Vienna"},"title.hello.say":{"en":"We're the Ludwig Boltzmann Institute for Network Medicine, in Vienna. We read this map to understand disease. Let us show you how. And we'll start with something much simpler."},"title.credits":{"en":"Interactome: Menche et al., Science (2015). Where a protein stands is worked out from its links alone."},"whole.title":{"en":"More than the sum of its parts"},"whole.parts":{"en":"A computer of 1984."},"whole.parts.say":{"en":"A computer, from 1984. You switch it on, and it works. But how?"},"whole.apart":{"en":"Take it apart, and you have the <b>complete parts list</b>."},"whole.apart.say":{"en":"One way to find out is to take it apart. Every screw. Every chip. Every key."},"whole.list":{"en":"It still does not tell you how it works."},"whole.list.say":{"en":"Now you have the complete list of parts. And you still have no idea how it works."},"whole.wired":{"en":"What makes it work is <b>how the parts are joined</b>."},"whole.wired.say":{"en":"Because the secret isn't in the parts. It's in how they're joined."},"whole.network":{"en":"Parts and the links between them: a <b>network</b>."},"whole.network.say":{"en":"Follow the wires, and let go of everything else. What's left is a network. And life is built the same way."},"whole.credits":{"en":"Wiring after Apple's Macintosh 128K schematics, simplified. After Todd McLellan, Things Come Apart (2013)."},"everywhere.title":{"en":"Networks are everywhere"},"everywhere.net":{"en":"<b>The internet:</b> cables along the sea floor join the continents, and meet in a few giant hubs."},"everywhere.net.say":{"en":"Once you've seen it, you see it everywhere. This is the internet. Cables on the sea floor carry nearly everything that passes between the continents, and they meet in a few giant hubs."},"everywhere.ties":{"en":"<b>Friendships:</b> most are close to home, a few cross an ocean."},"everywhere.ties.say":{"en":"And these are friendships. Most of them are close to home. A few cross an ocean."},"everywhere.first":{"en":"The first story in this app follows the world's airline network."},"everywhere.two":{"en":"The same idea, with different threads."},"everywhere.two.say":{"en":"The same idea, with different threads. Now follow two of them. They lead somewhere very small."},"everywhere.credits":{"en":"Earth and lights: NASA Earth Observatory, NASA GIBS, NOAA (ETOPO 2022), JAXA, Natural Earth. Cable systems and landing towns real, their routes drawn. Friendships drawn by a rule, after Paul Butler, Facebook (2010)."},"blocks.title":{"en":"The building blocks of life"},"blocks.helix":{"en":"<b>DNA:</b> two threads, twisted round each other."},"blocks.helix.say":{"en":"This is DNA. Two threads, twisted round each other, in nearly every cell you have."},"blocks.f1":{"en":"chromosomes in one set"},"blocks.f1.say":{"en":"There are about two metres of it in each cell. So it's wound up, again and again, into chromosomes. Twenty-three in a set."},"blocks.f2":{"en":"letters, or base pairs"},"blocks.f2.say":{"en":"Read one set from end to end, and you pass three billion letters."},"blocks.f3":{"en":"protein-coding genes"},"blocks.f3.say":{"en":"Somewhere in there are about twenty thousand genes that each hold the recipe for a protein."},"blocks.recipe":{"en":"A protein is a chain that <b>folds into a shape</b>, and the shape decides what it can do."},"blocks.recipe.say":{"en":"And a protein folds. The chain finds its shape, and the shape decides what it can do. In 2021, a program called AlphaFold predicted the shape of nearly every human protein."},"blocks.shapes":{"en":"About {1} kinds. Here are {0}, to scale."},"blocks.shapes.say":{"en":"So here they are, twenty thousand kinds. The complete parts list of a human being."},"blocks.missing":{"en":"A parts list. So what is missing?"},"blocks.missing.say":{"en":"And by now, you know what's missing."},"blocks.credits":{"en":"DNA: PDB 1BNA and 1KX5. Chromosome bands: UCSC Genome Browser. Proteins: AlphaFold Protein Structure Database (CC BY 4.0), Jumper et al., Nature (2021): shapes predicted, not measured; lengths UniProt (CC BY 4.0). International Human Genome Sequencing Consortium, Nature (2001, 2004)."},"complex.title":{"en":"Putting the pieces together"},"complex.parts":{"en":"{0} of them belong together: eleven parts of one machine, and two helpers that build it."},"complex.parts.say":{"en":"Thirteen of them step forward. Eleven are parts of one machine. The other two only help to build it."},"complex.build":{"en":"<b>ATP synthase</b>, in the inner membrane of mitochondria. The helpers, ATPAF1 and ATPAF2, leave when the head is done."},"complex.build.say":{"en":"Put them together, with a few smaller ones, and you get this. ATP synthase. This is its real shape, measured with a beam of electrons."},"complex.run":{"en":"Protons turn the rotor: <b>{0} protons a turn, {1} ATP</b>. Shown much slower than life."},"complex.run.say":{"en":"It stands in a membrane, in the power stations of your cells. Protons push their way through, and the ring turns. It really turns, about a hundred times every second. We've slowed it down."},"complex.fuel":{"en":"ATP is the cell's energy currency."},"complex.fuel.say":{"en":"Eight protons, one full turn, three molecules of ATP. That's the fuel your cells run on. Over a day, you make roughly your own weight of it."},"complex.net":{"en":"Each protein is a node, each contact a link."},"complex.net.say":{"en":"Now draw a thread wherever two parts touch. The machine becomes a little network."},"complex.place":{"en":"The whole machine is one small neighbourhood in the <b>interactome</b>, the map of all human protein interactions."},"complex.place.say":{"en":"And if you step back, it's one small knot in a very big map. We call that map the interactome."},"complex.credits":{"en":"Structure: PDB 8H9S to 8H9V, Lai et al., Molecular Cell (2023); two helpers from AlphaFold DB (CC BY 4.0). Around them: PDB 5XTD, 5XTE, 5Z62, 2DFD, 5UZQ, 1ZMD, 1ACO and 3ZCF. After the animation by Drew Berry and Franck Tétaz (WEHI). Membrane drawn. Of its proteins, 20 are in this map; the 15 that stand together are lit."},"map.title":{"en":"The interactome as a map"},"map.read":{"en":"Read it like the map of a <b>city</b>."},"map.read.say":{"en":"So how do you read a map with thirteen thousand places on it? The way you'd read a city."},"map.s1":{"en":"Every building a protein, every street a link. The more partners, the taller."},"map.s1.say":{"en":"Let's lay it on the ground. Every building is a protein. Every street is a link. And the more partners a protein has, the taller it stands."},"map.s2":{"en":"Central proteins matter most, like the centre of town."},"map.s2.say":{"en":"Location matters. This tower is p53 again. It has more than four hundred partners. Break it, and the whole town feels it. It's broken in about half of all cancers."},"map.n1":{"en":"In yeast, proteins with many partners are about three times as likely to be essential for life as those with few."},"map.s3":{"en":"Proteins that work together sit together."},"map.s3.say":{"en":"Neighbourhoods matter. Proteins that work together live together. This is the quarter that builds proteins. Here, broken DNA is mended."},"map.n2":{"en":"Nobody told the map: the districts come out of the links alone."},"map.n2.say":{"en":"Nobody planned it that way. We only gave the computer the links."},"map.s4":{"en":"What lies close in the network is related."},"map.s4.say":{"en":"And distance matters. Diseases have addresses, too."},"map.n3":{"en":"<b>Multiple sclerosis</b> and <b>rheumatoid arthritis</b> overlap; <b>peroxisomal disorders</b> lie far away. Diseases that overlap tend to share symptoms and to occur together."},"map.n3.say":{"en":"Multiple sclerosis and rheumatoid arthritis are neighbours. The peroxisomal disorders live at the other end of town. And diseases that are neighbours tend to share their symptoms."},"map.down":{"en":"And the people in it?"},"map.down.say":{"en":"But a city is nothing without people. So let's go down to the street."},"map.credits":{"en":"Menche et al., Science (2015); Jeong et al., Nature (2001); Costanzo et al., Science (2016); Köberlin et al., Cell (2015). Disease districts illustrative."},"rare.title":{"en":"Understand, diagnose, treat"},"rare.one":{"en":"One person. One broken gene."},"rare.one.say":{"en":"This is one person. Somewhere in their map, one single gene is broken. The disease has a name, but hardly anyone has heard of it."},"rare.many":{"en":"More than {0} rare diseases are known, most of them genetic. Together they affect some <b>{1} million people: one in {2} of us</b>."},"rare.many.say":{"en":"There are more than six thousand rare diseases. Add up everyone who has one, and it's three hundred million people. One in every twenty-seven of us."},"rare.ask":{"en":"Which gene is broken? What does that do to the cell? How can we treat it?"},"rare.ask.say":{"en":"And they all ask the same three things. What's broken? What does it do to me? And can you mend it?"},"rare.near":{"en":"A broken gene has neighbours in the interactome. So has every drug's target. Where the two meet, the drug may help."},"rare.near.say":{"en":"The map can help with all three. A broken gene has neighbours. So does the target of every drug. And where the two neighbourhoods meet, that drug might help."},"rare.credits":{"en":"Nguengang Wakap et al., European Journal of Human Genetics (2020). The people are figures made from MakeHuman community assets (CC0), not patients. The partners shown are real; pairing this gene with this drug's target is an illustration."},"iei.title":{"en":"Inborn errors of immunity"},"iei.f1":{"en":"rare diseases"},"iei.f1.say":{"en":"Take the immune system. You can be born with more than four hundred different faults in it."},"iei.f2":{"en":"to 1 in {0} people have one of them"},"iei.f3":{"en":"of patients get non-specific treatment"},"iei.f3.say":{"en":"And almost everyone who has one gets a treatment that was never made for it."},"iei.clusters":{"en":"On the interactome, the genes behind the diseases in which the body mainly attacks itself fall into <b>clusters</b>: shared mechanisms, or endotypes."},"iei.clusters.say":{"en":"We took the ones where the body turns against itself, and looked for their genes on the map. They weren't scattered. They gathered, into nineteen clusters."},"iei.cut":{"en":"{0} clinical categories, {1} molecular clusters, <b>{2} genes</b>."},"iei.cut.say":{"en":"On the left, nine names. That's what a doctor sees. On the right, the nineteen clusters. That's what the molecules do. One thread for every gene."},"iei.cross":{"en":"The two do not line up. Endotypes define a disease by its mechanism."},"iei.cross.say":{"en":"Look how they cross. One name on the left can be many different problems on the right. So we can begin to name a disease by what's wrong, and not by how it looks."},"iei.credits":{"en":"Guthrie et al., Science Advances (2023), table S4 (CC BY-NC 4.0): {0} genes of inborn errors with mainly autoimmunity or autoinflammation. {1} of them are in this map; the other {2} stand by themselves. A faint thread inside a cluster means a shared partner. Zhang et al. 2017; Picard et al. 2017; Bousfiha et al. 2018."},"treat.title":{"en":"Better treatments, faster diagnoses"},"treat.drugs":{"en":"Drugs already used for a cluster sit closer to it than other drugs. That points to <b>old drugs worth testing again</b>, and to new ones."},"treat.drugs.say":{"en":"That's more than tidy. The drugs doctors already use for a cluster sit close to it on the map. So when another drug turns out to sit close by, it's worth a test."},"treat.signal":{"en":"A patient's genome holds many rare variants. A signal spreads from the genes that fit the symptoms, and ranks the candidates."},"treat.signal.say":{"en":"The map can help to find the broken gene, too. All of us carry many rare changes in our DNA. So which one is it? Start from the symptoms, and light the genes that go with them. Then let the heat spread, from neighbour to neighbour."},"treat.top":{"en":"In {0} patients with rare neurological disorders, this ranked the right gene better than any single clue."},"treat.top.say":{"en":"And there it is. In a hundred and thirty-nine patients with rare diseases of the nervous system, this ranked the right gene better than any single clue."},"treat.credits":{"en":"Guthrie et al., Science Advances (2023); Buphamalai et al., Nature Communications (2021). Patient illustrative."},"scales.title":{"en":"Networks across scales"},"scales.from":{"en":"From a billionth of a metre to a whole body, from a millionth of a second to a lifetime."},"scales.from.say":{"en":"But proteins are only one floor of the building. Go up. Proteins. Cells. Tissues. Organs. And at the top, you. Every floor has its own size, and its own clock: from a millionth of a second to a lifetime."},"scales.nets":{"en":"On every floor, a network."},"scales.nets.say":{"en":"And on every floor, there's a network. Proteins hold on to proteins. Cells signal to cells. Organs talk to organs. And people pass things on, the good and the bad."},"scales.med":{"en":"Medicine can reach in anywhere: diagnosis, treatment, prevention."},"scales.med.say":{"en":"Medicine can reach in on any of them. But to see what it does, you need the whole building."},"scales.credits":{"en":"After Sin and Menche (2021)."},"lbi.title":{"en":"Network medicine at the LBI-NetMed"},"lbi.g1":{"en":"The geometry of molecular networks in health and disease"},"lbi.g1.say":{"en":"That's why we're four groups, and not one. One works out the mathematics: what happens to a network when you disturb it."},"lbi.g2":{"en":"Networks inside cells and between them, across scales"},"lbi.g2.say":{"en":"One follows the networks inside our cells, and between them."},"lbi.g3":{"en":"Disease patterns and treatment outcomes across the population"},"lbi.g3.say":{"en":"One looks at whole populations: who falls ill, and what helps."},"lbi.g4":{"en":"DataDiVR: data you can walk through, with virtual reality and AI"},"lbi.g4.say":{"en":"And one builds places like this, where you can walk around inside the data."},"lbi.led":{"en":"Led by Julia Guthrie, André Rendeiro and Jörg Menche."},"lbi.led.say":{"en":"Julia Guthrie, André Rendeiro and Jörg Menche lead the groups. And the threads between them are the point."},"body.title":{"en":"Whole-body networks"},"body.pet":{"en":"A <b>total-body PET scan</b> follows a tracer sugar through every organ at once."},"body.pet.say":{"en":"Let's visit the top floor. This is a whole body in a PET scanner. We give it a little sugar that the scanner can see, and we watch where it goes."},"body.brain":{"en":"The brain takes up most, often the heart too. The bladder glows because the tracer leaves in the urine."},"body.brain.say":{"en":"The brain is greedy. It takes the most, and often the heart does, too. The bladder shines because the sugar is on its way out."},"body.net":{"en":"Organs that rise and fall together form a <b>network of organs</b>."},"body.net.say":{"en":"Now look which organs rise and fall together. Join them up, and there it is again: a network. And when we fall ill, it rewires."},"body.credits":{"en":"Reed et al., NeuroImage (2023); Geist et al., Med (2025). Organs: Human Reference Atlas (CC BY 4.0). Uptake and organ network illustrative."},"tissue.title":{"en":"From tissue to cells"},"tissue.slice":{"en":"A slice of <b>stomach wall</b>, stained pink and purple."},"tissue.slice.say":{"en":"This is a slice of stomach wall, thinner than a hair, and stained the way it's been done for more than a hundred years."},"tissue.block":{"en":"Glands at the surface, loose tissue with vessels, and muscle below."},"tissue.block.say":{"en":"It was cut from a block like this one. Glands on top, blood vessels underneath, and below that the muscle."},"tissue.cells":{"en":"Join each cell to its neighbours, and the tissue becomes a <b>network</b>."},"tissue.cells.say":{"en":"Every dark spot is the nucleus of a cell. Join each cell to its neighbours, and you know what comes next."},"tissue.marks":{"en":"Imaging dozens of proteins at once tells the cell types apart. Every sample becomes a point to compare with others."},"tissue.marks.say":{"en":"Today we can stain dozens of proteins at once, and see who lives next to whom. Then each whole sample becomes a single point of light, and we can see which ones are alike."},"tissue.credits":{"en":"Rendeiro et al., Nature (2021); Abila et al., Nature Medicine (2026). Tissue drawn, not a patient sample."},"mission.title":{"en":"Our mission"},"mission.who":{"en":"More than {0} researchers from many disciplines"},"mission.who.say":{"en":"And these ones are us. More than forty people, from many different fields, and one network."},"mission.a1":{"en":"gain fundamental insights into the network architecture of health and disease"},"mission.a1.say":{"en":"We want to understand how health is wired."},"mission.a2":{"en":"turn these insights into concrete patient benefit"},"mission.a2.say":{"en":"We want that to help real patients."},"mission.a3":{"en":"make Vienna an international centre of excellence for network medicine"},"mission.a3.say":{"en":"We want to do it here, in Vienna."},"mission.a4":{"en":"invent the future of medicine"},"mission.a4.say":{"en":"And we'd like to see the medicine of the future a little early."},"mission.last":{"en":"Take the map in your hands."},"mission.last.say":{"en":"One light, and the threads that lead from it. That's where we began. Now it's yours. Pick any light you like, and follow it."},"mission.go":{"en":"Explore the scenes"},"mission.credits":{"en":"Thank you! netmed.lbg.ac.at · menchelab.com · The figures, their four groups and the threads between them are an illustration; nobody real is shown. Narration: a synthetic voice (Kokoro). Full sources: the story's README."},"lbl.hub":{"en":"<b>A hub</b>of the internet"},"lbl.atp":{"en":"<b>ATP synthase</b>in the interactome"},"lbl.patient":{"en":"<b>One patient</b>"},"lbl.rare":{"en":"<b>Disease gene</b>and its neighbours"},"lbl.treat":{"en":"<b>Drug target</b>and its neighbours"},"lbl.seed":{"en":"<b>Symptom genes</b>where the signal starts"},"lbl.causal":{"en":"<b>Top candidate</b>the broken gene"},"lbl.mucosa":{"en":"<b>Glands</b>"},"lbl.submucosa":{"en":"<b>Loose tissue</b>with vessels"},"lbl.muscle":{"en":"<b>Muscle</b>"},"city.pin.red":{"en":"a hub in the centre"},"city.pin.blue":{"en":"out on the edge"},"city.dis.ms":{"en":"Multiple sclerosis"},"city.dis.ra":{"en":"Rheumatoid arthritis"},"city.dis.px":{"en":"Peroxisomal disorders"},"mod.0":{"en":"Spliceosome"},"mod.1":{"en":"Ribosome"},"mod.2":{"en":"Proteasome"},"mod.3":{"en":"Respiratory chain"},"mod.4":{"en":"Mitochondrial ribosome"},"mod.5":{"en":"Growth-factor signalling"},"mod.6":{"en":"DNA repair"},"mod.7":{"en":"Chromatin remodelling"},"mod.8":{"en":"Mediator"},"mod.9":{"en":"Immune signalling"},"loom.l0":{"en":"Autoinflammatory"},"loom.l1":{"en":"Syndromic"},"loom.l2":{"en":"Cellular"},"loom.l3":{"en":"Phenocopies"},"loom.l4":{"en":"Dysregulation"},"loom.l5":{"en":"Antibody"},"loom.l6":{"en":"Phagocyte"},"loom.l7":{"en":"Innate"},"loom.l8":{"en":"Complement"},"loom.r0":{"en":"c23"},"loom.r1":{"en":"RNA and nucleotide"},"loom.r2":{"en":"Proteasome"},"loom.r3":{"en":"Calcium"},"loom.r4":{"en":"NF-κB and chromatin"},"loom.r5":{"en":"Cell death"},"loom.r6":{"en":"c4"},"loom.r7":{"en":"Antigen presentation"},"loom.r8":{"en":"Vesicular traffic"},"loom.r9":{"en":"Actin"},"loom.r10":{"en":"Transcription"},"loom.r11":{"en":"TCR and BCR"},"loom.r12":{"en":"CD28"},"loom.r13":{"en":"Cytokines"},"loom.r14":{"en":"Steroid resistant"},"loom.r15":{"en":"c19"},"loom.r16":{"en":"c9"},"loom.r17":{"en":"Complement"},"loom.r18":{"en":"c3"},"tower.f0":{"en":"DNA bases"},"tower.s0":{"en":"1 nm"},"tower.f1":{"en":"Proteins"},"tower.s1":{"en":"5 nm"},"tower.f2":{"en":"Complexes"},"tower.s2":{"en":"20 nm"},"tower.f3":{"en":"Organelles"},"tower.s3":{"en":"1 µm"},"tower.f4":{"en":"Cells"},"tower.s4":{"en":"10 µm"},"tower.f5":{"en":"Tissues"},"tower.s5":{"en":"1 mm"},"tower.f6":{"en":"Organs"},"tower.s6":{"en":"10 cm"},"tower.f7":{"en":"Body"},"tower.s7":{"en":"1 m"},"tower.t0":{"en":"Electron transfer"},"tower.u0":{"en":"1 µs, in cytochromes"},"tower.t1":{"en":"Neurons fire"},"tower.u1":{"en":"1 ms"},"tower.t2":{"en":"Enzyme turnover"},"tower.u2":{"en":"~0.1 s"},"tower.t3":{"en":"Protein folding"},"tower.u3":{"en":"~1 s"},"tower.t4":{"en":"Protein translation"},"tower.u4":{"en":"~1 min"},"tower.t5":{"en":"Protein half-life"},"tower.u5":{"en":"hours to days"},"tower.t6":{"en":"Circadian clock"},"tower.u6":{"en":"1 day"},"tower.t7":{"en":"Red blood cell"},"tower.u7":{"en":"life span 4 months"},"tower.t8":{"en":"Human life span"},"tower.u8":{"en":"80 years"},"tower.n0":{"en":"Protein-protein interactions"},"tower.n1":{"en":"Signalling between cells"},"tower.n2":{"en":"Inter-organ communication"},"tower.n3":{"en":"Contagion from person to person"},"tower.m0":{"en":"Diagnosis"},"tower.m1":{"en":"Treatment"},"tower.m2":{"en":"Prevention"},"tower.g0":{"en":"RG1"},"tower.h0":{"en":"Molecular networks"},"tower.g1":{"en":"RG2"},"tower.h1":{"en":"Cellular networks"},"tower.g2":{"en":"RG3"},"tower.h2":{"en":"Population health"},"tower.g3":{"en":"RG4"},"tower.h3":{"en":"DataDiVR"},"organ.brain":{"en":"Brain"},"organ.heart":{"en":"Heart"},"organ.liver":{"en":"Liver"},"organ.stomach":{"en":"Stomach"},"organ.kidneys":{"en":"Kidneys"},"organ.bladder":{"en":"Bladder"},"organ.intestine":{"en":"Intestine"},"tab.scenes":{"en":"Scenes"},"tab.proteins":{"en":"Proteins"},"ctl.view":{"en":"View"},"ctl.show":{"en":"Show"},"ctl.colour":{"en":"Colour"},"ctl.off":{"en":"Off"},"ctl.on":{"en":"On"},"ctl.none":{"en":"None"},"ctl.drugs":{"en":"Drugs"},"scene.net":{"en":"Interactome"},"scene.net.about":{"en":"{0} human proteins and {1} interactions between them; {2} of the links are drawn as threads. Click a protein, or search one in the Proteins tab."},"scene.mac":{"en":"Computer"},"scene.mac.about":{"en":"A compact computer of 1984: whole, taken apart, wired, and as a network."},"scene.web":{"en":"Earth"},"scene.web.about":{"en":"The internet's cables and people's friendships, round the night Earth. Routes and friendships are drawn."},"scene.dna":{"en":"DNA and proteins"},"scene.dna.about":{"en":"From the double helix to the chromosomes, {0} proteins, and a hall of {1}."},"scene.atp":{"en":"ATP synthase"},"scene.atp.about":{"en":"The machine that makes most of the cell’s ATP: its parts, assembled, running, and as a network."},"scene.city":{"en":"City"},"scene.city.about":{"en":"The interactome as a city: the taller a tower, the more partners its protein has."},"scene.crowd":{"en":"Crowd"},"scene.crowd.about":{"en":"One in {0} people has a rare disease: about {1} million of us."},"scene.loom":{"en":"Loom"},"scene.loom.about":{"en":"{0} genes, a thread each, from {1} clinical categories to {2} molecular clusters. Pick a category to follow its threads."},"scene.tower":{"en":"Scales"},"scene.tower.about":{"en":"Eight floors from DNA to a person, with time, networks, medicine and the four research groups."},"scene.body":{"en":"Body"},"scene.body.about":{"en":"A whole-body PET scan and the network of organs, in health and in disease. Network illustrative."},"scene.tissue":{"en":"Tissue"},"scene.tissue.about":{"en":"A stained section of stomach wall, its block, its cells as a network, and each cell as a point."},"scene.team":{"en":"Team"},"scene.team.about":{"en":"The people of the institute, as one network."},"net.v.all":{"en":"Whole map"},"net.v.atp":{"en":"ATP synthase"},"net.v.rare":{"en":"Rare disease"},"net.v.heat":{"en":"Spreading signal"},"net.v.flat":{"en":"Flat"},"net.c.paths":{"en":"Pathways"},"net.c.none":{"en":"Plain"},"net.c.iei":{"en":"Immunity"},"mac.v.computer":{"en":"Computer"},"mac.v.screen":{"en":"Its screen"},"mac.v.apart":{"en":"Taken apart"},"mac.v.wiring":{"en":"Wiring"},"mac.v.network":{"en":"Network"},"web.v.net":{"en":"The coast"},"web.v.globe":{"en":"The Atlantic"},"web.v.europe":{"en":"Europe"},"web.s.cables":{"en":"Cables"},"web.s.ties":{"en":"Friendships"},"web.s.both":{"en":"Both"},"dna.v.helix":{"en":"DNA"},"dna.v.chrom":{"en":"Chromosomes"},"dna.v.fold":{"en":"Proteins"},"dna.v.field":{"en":"All proteins"},"dna.v.pick":{"en":"The thirteen"},"atp.v.complex":{"en":"Complex"},"atp.v.parts":{"en":"Parts"},"atp.v.running":{"en":"Running"},"atp.v.network":{"en":"Network"},"atp.c.parts":{"en":"By part"},"atp.c.plain":{"en":"Plain"},"city.v.city":{"en":"City"},"city.v.hub":{"en":"Hub"},"city.v.low":{"en":"Low"},"city.v.square":{"en":"Square"},"city.s.hood":{"en":"Districts"},"city.s.route":{"en":"Route"},"city.s.dis":{"en":"Diseases"},"crowd.v.square":{"en":"Square"},"crowd.v.close":{"en":"One person"},"crowd.v.wide":{"en":"To the horizon"},"crowd.lit":{"en":"Lit"},"crowd.l.one":{"en":"One patient"},"crowd.l.all":{"en":"All patients"},"loom.v.wide":{"en":"Whole loom"},"loom.v.left":{"en":"Doctors’ side"},"loom.v.right":{"en":"Molecules’ side"},"loom.hi":{"en":"Highlight"},"tower.v.tower":{"en":"Tower"},"tower.v.low":{"en":"Low floors"},"tower.v.high":{"en":"High floors"},"tower.w.time":{"en":"Time"},"tower.w.net":{"en":"Networks"},"tower.w.med":{"en":"Medicine"},"tower.w.rg":{"en":"Groups"},"ctl.state":{"en":"State"},"team.v.team":{"en":"Team"},"team.v.close":{"en":"Close"},"team.form":{"en":"Drawn as"},"team.f.people":{"en":"People"},"team.f.points":{"en":"Points"},"cells.label":{"en":"Cells"},"p.search":{"en":"Search {0} proteins"},"p.empty":{"en":"Search above, or click a protein in the interactome."},"p.miss":{"en":"No protein matches “{0}”. Try a gene symbol like TP53, or a role like kinase."},"p.group":{"en":"Group"},"p.partners":{"en":"Partners"},"p.essential":{"en":"Essential"},"p.yes":{"en":"Yes"},"p.no":{"en":"No"},"p.none":{"en":"Not in a named group"},"p.unknown":{"en":"Not in our notes"},"p.inmap":{"en":"in this map"},"p.top":{"en":"Its busiest partners"},"p.route":{"en":"A route between two"},"p.from":{"en":"From"},"p.to":{"en":"To"},"p.pick":{"en":"Pick"},"p.steps":{"en":"{0} steps"},"p.step":{"en":"1 step"},"p.steps.more":{"en":"the shortest way between them in this map"},"p.noroute":{"en":"No route joins them in this map."},"p.same":{"en":"Those are the same protein."},"p.clear":{"en":"Clear"},"p.note":{"en":"Interactions: Menche et al., Science (2015)."},"p.role":{"en":"{0} partners in this map"},"kbd.hint":{"en":"A gene symbol, or two with TO between them"},"kbd.noun":{"en":"protein"},"kbd.tip":{"en":"Type a gene symbol"},"kbd.pair":{"en":"A route between two proteins"},"kbd.go":{"en":"Find route"}}};
 
 // the sets, in the order the build names them (src/build.mjs), written by the build (tools/engine/SPEC.md, "One list of sets")
 const SET_ORDER = ['net', 'mac', 'web', 'dna', 'atp', 'city', 'crowd', 'team', 'loom', 'tower', 'body', 'tissue'];
@@ -2037,9 +4072,9 @@ function lookStage() {
 function lookFrame(t, xr) {
   if (!LOOK.on) lookStage();
   GL.stars.visible = false;
-  if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); }
+  if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); for (const k in GL.sets) { const g = GL.sets[k]; if (g.focus && g.group.visible) g.focus(LOOK.eye, LENS.at); } }   // (a set may say what the lens is set to: the near side of a globe, not its middle)
   LENS.aperture = 0.25;
-  LOOK.o.t = t; LOOK.o.ar = !!xr && !XR.clear; LOOK.o.linear = !xr && LENS.step > 0;
+  LOOK.o.t = t; LOOK.o.back = xr ? 1 : narrowK(); LOOK.o.ar = !!xr && !XR.clear; LOOK.o.linear = !xr && LENS.step > 0;
   FX.mix(GL.sets); FX.frame(LOOK.o);
 }
 // (in a headset no stars either: the backdrop is the story's own)
@@ -2063,7 +4098,7 @@ function lookFrame(t, xr) {
 // views wider than the space beside the panel stand to its right: [az, el, dist, x, y, z] added where there is a panel
 // (two views that meet at a join, one of each set, take the same shift, or the join would jump)
 const FIT = (() => {
-  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 0.4, -0.14, 0, 0], loom = [0, 0, 0.8, -0.32, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0];
+  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 1.7, -0.36, 0, 0], loom = [0, 0, 0.8, -0.32, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0];
   return { mac: { network: globe }, web: { default: globe, net: globe, globe }, body: { stomach: slab }, dna: { chrom: row, fold: row, pick: row }, atp: { parts: row }, net: { flat: disc }, city: { default: disc, city: disc, hoods: disc }, tower: { disc }, loom: { default: loom, wide: loom }, tissue: { section: slab, block: slab, embed: team }, team: { default: team, team } };
 })();
 // how much further back a view stands on a phone held upright
@@ -2093,7 +4128,7 @@ function storyHTML() {
     complex: title('complex') + p('complex.parts', cap(word(F.atpParts))) + turns(p('complex.build'), p('complex.run', word(F.protons), word(F.atpTurn)), p('complex.fuel'), p('complex.net')) + hot('complex.place') + credits('complex'),
     map: title('map') + p('map.read') + steps(step('map.s1'), step('map.s2'), step('map.s3'), step('map.s4')) + turns(p('map.n1'), p('map.n2'), p('map.n3')) + p('map.down') + credits('map'),
     rare: title('rare') + p('rare.one') + p('rare.many', num(F.rareDiseases), num(F.patients), word(F.oneIn)) + p('rare.ask') + hot('rare.near') + credits('rare'),
-    iei: title('iei') + steps(fact('iei.f1', num(F.iei)), fact('iei.f2', T('iei.f2n', num(F.ieiFrom)), num(F.ieiTo)), fact('iei.f3', T('iei.f3n', F.ieiNon))) + p('iei.clusters') + p('iei.cut', cap(word(F.categories)), word(F.clusters), F.ieiGenes) + hot('iei.cross') + credits('iei', F.ieiGenes),
+    iei: title('iei') + steps(fact('iei.f1', num(F.iei)), fact('iei.f2', T('iei.f2n', num(F.ieiFrom)), num(F.ieiTo)), fact('iei.f3', T('iei.f3n', F.ieiNon))) + p('iei.clusters') + p('iei.cut', cap(word(F.categories)), word(F.clusters), F.ieiGenes) + hot('iei.cross') + credits('iei', F.ieiGenes, F.ieiInMap, F.ieiGenes - F.ieiInMap),
     treat: title('treat') + p('treat.drugs') + p('treat.signal') + hot('treat.top', F.rareCases) + credits('treat'),
     scales: title('scales') + p('scales.from') + p('scales.nets') + hot('scales.med') + credits('scales'),
     lbi: title('lbi') + steps(...RG.map((c, i) => li('lbi.g' + (i + 1), c, T('tower.g' + i)))) + p('lbi.led'),
@@ -2153,7 +4188,7 @@ const XDEF = {
   sel: { first: '', kind: 'str', ok: okSym, set: s => pickProtein(ixOf(s), false) },
   'from to': { first: ['', ''], kind: 'str', ok: okSym, set: (a, b) => runRoute(ixOf(a), ixOf(b), false) },
 };
-const COLLAB_V = 1;
+const COLLAB_V = 2;
 const QUICK = ['TP53', 'BRCA1', 'CTNNB1', 'EGFR', 'MTOR', 'PSMA1'], ROUTES = [['TP53', 'BRCA1'], ['EGFR', 'CASP3'], ['PSMA1', 'POLR2A']];
 // each person's own: the route found (its proteins, by index), why there is none (a key of text.json), a query that matched nothing
 const PX = { path: null, err: '', miss: '' };

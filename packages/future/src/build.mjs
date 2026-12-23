@@ -26,7 +26,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // Here: the interactome of the story Back into the cell (PPI_DATA, 'ppicell/data'), this story's data over it, the light and
 // materials (look), the model files' reader (models), the page's camera effects (lens) and the stand-ins' few shared lines (stand: its
 // place goes with the last stand-in); then the sets. crowd.js defines two, crowd and team.
-const SETS = ['ppicell/data', 'data', 'look', 'models', 'lens', 'stand', 'net', 'mac', 'web', 'dna', 'atp', 'city', 'crowd', 'loom', 'tower', 'body', 'tissue'];
+const SETS = ['ppicell/data', 'data', 'look', 'models', 'lens', 'stand', 'net', 'mac', 'planet', 'web', 'dna', 'atp', 'city', 'crowd', 'loom', 'tower', 'body', 'tissue'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {

@@ -85,17 +85,17 @@ const FX = (() => {
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400),
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear;
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
   const VSHARED = `
 vec3 fxEye() { return (uSI * vec4(cameraPosition, 1.0)).xyz; }
-float fxFog(float d) { float x = max(d - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
+float fxFog(float d) { float x = max(d * uNear - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
 vec3 fxTurn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec3 fxOct(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.0); n.xy += vec2(n.x < 0.0 ? t : -t, n.y < 0.0 ? t : -t); return normalize(n); }
 vec4 fxClip(vec3 P) { return projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); }
@@ -450,7 +450,7 @@ void main() {
 varying vec3 vC; varying vec3 vX; uniform vec4 uLine, uPulse;
 FX_HEAD
 void main() {
-  float x = 1.0 - vX.x * vX.x, g = x * x; vec3 c = vC;
+  float x = max(1.0 - vX.x * vX.x, 0.0), g = x * x; vec3 c = vC;
 #ifdef FX_CORE
   if (x < 0.55 || dot(c, vec3(1.0)) < 0.02) discard;
 #endif
@@ -459,7 +459,9 @@ void main() {
 #endif
   FX_BODY
   c = c * g + vec3(dot(c, vec3(0.3, 0.5, 0.2))) * (uLine.z * g * g * g * x);
-  vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.7 * max(o.r, max(o.g, o.b)));
+  vec3 o = fxFin(c); float m = max(o.r, max(o.g, o.b));
+  if (uAR > 0.5) { float k = min(1.9 * m, 0.92); gl_FragColor = vec4(o / max(m, 1e-4) * mix(0.40, 0.88, m * m) * k, k); return; }   // (light cannot be seen before a bright wall: in a room a thread is a dyed one, deep in colour, bright only where it burns)
+  gl_FragColor = vec4(o, 0.0);
 }
 `;
   function line(set, g, o, d) {
@@ -548,7 +550,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // o: { t, ar, linear, eye, at }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)
   // and the subject are, world
   function frame(o) {
-    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1;
+    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
   let stageMesh = null;

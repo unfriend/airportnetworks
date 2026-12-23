@@ -157,6 +157,10 @@ same place, size and colour in both.
 14. **mission** (440 to 468, `team` then `net`). The 42 people of the institute, small figures standing in one network; the camera
     draws back until they are lights in the interactome, every pathway lit.
 
+**The planet of the scene `web` is the living globe's** (23 December 2026): ground, sea, clouds and air come from `packages/airports3d` (on `dev` since the same day),
+brought over as `sets/planet.js` with its maps in `data/planet/`; `web` draws its cables, friendships and cities on it. Its cube maps take
+about 100 MB of graphics memory, the one exception to the 20 MB a set may take (section 7).
+
 ## 6. Data
 
 | what | source | terms |
@@ -179,7 +183,7 @@ see-through layer over the subject, 20 texture megabytes a set. From `docs/heads
 layer, 1.5 ms for 100,000 triangles, about 6 ms free. During a join the two sets together stay under 200,000 triangles.
 `update` under 0.4 ms, nothing allocated.
 
-A set's data: at most 1.6 MB zipped (`web` 2.6, `body` 2.2), 16 MB for the package. A set's build: no step over 30 ms on a laptop.
+A set's data: at most 1.6 MB zipped (`web` with the planet 4.2, `body` 2.2), 20 MB for the package. A set's build: no step over 30 ms on a laptop.
 
 ### Measured on the Quest 3 (23 December 2026, `src/gate.mjs`, 90 Hz: 11.1 ms a frame, 3.5 of them gone before anything is drawn, at most 9.4 in all)
 

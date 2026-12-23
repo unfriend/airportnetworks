@@ -24,7 +24,7 @@ const XDEF = {
   sel: { first: '', kind: 'str', ok: okSym, set: s => pickProtein(ixOf(s), false) },
   'from to': { first: ['', ''], kind: 'str', ok: okSym, set: (a, b) => runRoute(ixOf(a), ixOf(b), false) },
 };
-const COLLAB_V = 1;
+const COLLAB_V = 2;
 const QUICK = ['TP53', 'BRCA1', 'CTNNB1', 'EGFR', 'MTOR', 'PSMA1'], ROUTES = [['TP53', 'BRCA1'], ['EGFR', 'CASP3'], ['PSMA1', 'POLR2A']];
 // each person's own: the route found (its proteins, by index), why there is none (a key of text.json), a query that matched nothing
 const PX = { path: null, err: '', miss: '' };

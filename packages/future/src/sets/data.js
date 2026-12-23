@@ -2,9 +2,8 @@
 // the cell holds it (PPI_DATA, packages/ppicell/src/sets/data.js, pasted before this file: build.mjs): 13,460 proteins and
 // 141,296 links, every one of them real. Names and roles of the curated proteins: the tour's own list (packages/lbi). Every
 // number the story quotes is in `facts`, counted here where it can be counted, else with its source beside it.
-// TODO(net): the real map comes. sets/net.js lays the network out with a quick stand-in of its own and draws a share of
-// its links (net.drawn); when data/net.bin brings the real layout and its own choice of links, facts.linksDrawn is counted
-// from that choice instead.
+// Where the proteins stand and which links are drawn comes from data/net.bin (models/layout.mjs, models/net.mjs): `place` opens it
+// the first time it is asked, so whatever a set needs of it waits for that file (the reader below sees to it).
 const FUTURE_DATA = (() => {
   const P = typeof PPI_DATA !== 'undefined' ? PPI_DATA : require('../../../ppicell/src/sets/data.js');
   const bytes = s => (typeof atob === 'function' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)) : new Uint8Array(Buffer.from(s, 'base64')));
@@ -123,11 +122,16 @@ const FUTURE_DATA = (() => {
     's the tail of APP|4|0';
   const core = CORE.split(';').map(s => { const f = s.split('|'); return { sym: f[0], i: ix.has(f[0]) ? ix.get(f[0]) : -1, name: f[1] || f[0], role: f[2], mod: +f[3], ess: f[4] === '1' }; }).filter(c => c.i >= 0);
   const info = new Map(core.map(c => [c.i, c]));
-  // the ten named groups: name, colour
-  const mods = [['Cell cycle & DNA copying', '#ff6b38'], ['DNA break repair', '#4d94ff'], ['p53 & gene control', '#ffd62e'],
-    ['Growth-factor signalling', '#40e673'], ['Wnt & amyloid', '#cc61ff'], ['Proteasome', '#26ebeb'], ['DNA replication start', '#ff61ad'],
-    ['AKT-mTOR & survival', '#9eff40'], ['TNF & cell death', '#ffb385'], ['RNA polymerase II', '#ebf0ff']]
-    .map(([name, col], m) => ({ name, col, list: core.filter(c => c.mod === m).map(c => c.i) }));
+  // the ten named groups: name, colour, the genes (by their symbols; the same list as models/layout.mjs's)
+  const modOf = new Int8Array(N).fill(-1), mods = [['The spliceosome', '#ffbe52', /^(SF3A[123]|SF3B[1-6]|SNRP(A|A1|B|B2|C|D1|D2|D3|E|F|G|70|N)|PRPF\w+|SNRNP\d+|LSM[2-8]|EFTUD2|U2AF[12]|PUF60|RBM8A|SRSF\d+)$/],
+    ['The ribosome', '#2fc7b0', /^RP[LS](\d|P|A$)/], ['The proteasome', '#ff6a4c', /^PSM[ABCDE]\d+$/],
+    ['The respiratory chain', '#ff9440', /^(NDUF[ABSCV]\w+|ND[1-6]L?|UQCR\w+|CYC1|CYTB|COX\d\w*|MT-)/], ['The mitochondrial ribosome', '#8fe0b4', /^MRP[LS]\d/],
+    ['Growth-factor signalling', '#ffe3a4', /^(EGFR|ERBB[234]|GRB2|SOS[12]|SHC1|SRC|CBL|PTPN11|GAB[12]|PIK3R\d|PIK3C[ABDG]|KRAS|HRAS|NRAS|RAF1|BRAF|PLCG[12]|FYN|FGFR\d|PDGFR[AB]|INSR|IGF1R)$/],
+    ['DNA repair', '#f2608a', /^(BRCA[12]|RAD5\d\w*|ATM|ATR|XRCC\d|MSH\d|MLH[13]|FANC\w+|PARP1|TP53BP1|MRE11|NBN|CHEK[12]|LIG4|PRKDC)$/],
+    ['Chromatin remodelling', '#4aa6cf', /^(SMARC\w+|ARID\d\w|PBRM1|DPF\d|HDAC[1238]|SIN3A|CHD[34]|MTA\d|RBBP[47])$/],
+    ['Mediator', '#e6cf62', /^MED\d/], ['Immune signalling', '#86d3dc', /^(NFKB\w+|REL[AB]?|IKBK\w|TRAF\d|TLR\d+|MYD88|IRAK\d|TNFRSF\w+|CHUK|TAB\d|MAP3K7|RIPK\d|BIRC3|TNFAIP3)$/]]
+    .map(([name, col, re], m) => { const list = []; for (let i = 0; i < N; i++) if (re.test(sym[i])) { list.push(i); modOf[i] = m; } return { name, col, list }; });
+  for (const c of core) c.mod = modOf[c.i];
   // the thirteen proteins of the complex chapter: ATP synthase's subunits (c's three genes count as in the tour) and its two helpers
   const atpNames = [['ATP5F1A', 'α'], ['ATP5F1B', 'β'], ['ATPAF1', 'helper'], ['ATPAF2', 'helper'], ['ATP5F1C', 'γ'], ['ATP5F1D', 'δ'], ['ATP5F1E', 'ε'],
     ['ATP5PB', 'b'], ['ATP5PO', 'OSCP'], ['MT-ATP6', 'a'], ['ATP5MC1', 'c'], ['ATP5MC2', 'c'], ['ATP5MC3', 'c']];
@@ -150,11 +154,8 @@ const FUTURE_DATA = (() => {
     '0 0 0 0 2 10 1 0 7 1 6 0 1 1 3 0 1 0 0', '0 1 0 0 4 1 0 0 0 0 1 3 0 0 0 0 0 0 0', '0 0 1 0 0 3 0 0 1 2 2 0 0 0 0 0 0 0 0', '0 2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0',
     '0 0 0 0 1 2 0 0 0 0 0 0 0 0 2 0 0 22 1'].map(r => r.split(' ').map(Number));
   const loom = { left, right, M, total: M.reduce((s, r) => s + r.reduce((q, x) => q + x, 0), 0) };
-  // the links the stand-in draws: every link inside a named group, and a seeded share of the rest
-  const modOf = new Int8Array(N).fill(-1); for (const c of core) modOf[c.i] = c.mod;
-  const drawn = [];
-  for (let i = 0, r = 7; i < E; i++) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; if ((modOf[la[i]] >= 0 && modOf[la[i]] === modOf[lb[i]]) || (r >>> 8) % 100 < 14) drawn.push(i); }
-  const net = { N, E, sym, ix, la, lb, deg, adj, adjS, info, modOf, drawn: Uint32Array.from(drawn) };
+  // drawn: the links that a headset's threads stand for, looked up in data/net.bin when first asked
+  const net = { N, E, sym, ix, la, lb, deg, adj, adjS, info, modOf, get drawn() { return drawn || (drawn = place.drawn()); } }; let drawn = null;
   // the partners of protein i, and the shortest way from a to b (breadth first; the busiest protein first among equals), or null
   net.partners = i => Array.from(adj.subarray(adjS[i], adjS[i + 1]));
   net.route = (a, b) => {
@@ -172,76 +173,37 @@ const FUTURE_DATA = (() => {
     helixR: 0.17, helixTurns: 3.2, helixL: 1,   // web_twist 1 and dna_helix: two threads wound about the x axis, from -helixL to helixL
     helix: (s, u) => { const a = u * join.helixTurns * 2 * Math.PI + (s ? 2.4 : 0); return [(u * 2 - 1) * join.helixL, join.helixR * Math.cos(a), join.helixR * Math.sin(a)]; },
     part: k => { const c = k % 5, r = Math.floor(k / 5), n = r === 2 ? 3 : 5; return [(c - (n - 1) / 2) * 0.42, 0.44 - r * 0.44, 0]; },   // dna_pick 1 and atp_parts 1: the thirteen, in rows of five
-    atp: [0.5, 0.12, 0.36],           // atp_shrink 1 and net_atp: the machine's place in the map
+    atp: [-0.058, 0.515, 0.368],      // atp_shrink 1 and net_atp: the machine's place in the map, where the layout puts ATP synthase (models/net.mjs checks it)
     discY: -0.3,                      // net_flat 1, city and tower_len 0: the plane the map lies in (radius 1)
     rare: [-0.12, -0.04, 0.5],        // the light in the one patient (crowd) and the gene in the map (net_rare)
     top: [0, 0.93, 0], topH: 0.13,    // tower: the feet of the person on the top floor and their height; body_pet 0: the body starts there
     embed: i => { const g = i % 6, a = g / 6 * 2 * Math.PI + 0.4, k = Math.floor(i / 6), b = k * 2.4; return [0.62 * Math.cos(a) + 0.055 * Math.sqrt(k) * Math.cos(b) * 1.6, 0.42 * Math.sin(a) + 0.055 * Math.sqrt(k) * Math.sin(b) * 1.6, 0.12 * Math.sin(i * 1.7)]; },   // tissue_embed 1 and team_form 0: 42 of the points, which become the people
   };
-  // ---------------------------------------------------------------- a quick layout (stand-in)
-  // Each protein drawn towards its partners, the named groups held where the story points at them, the busiest near the
-  // middle; TP53 in the middle. p: in the ball, flat: on the plane (x, z), the same middle and the same directions.
-  const place = (() => {
-    let sd = 20261223; const R = () => { sd |= 0; sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const gs = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
-    const shell = (i, n, r, off) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + off, q = Math.sqrt(1 - y * y); return [r * q * Math.cos(a), r * y * 0.82, r * q * Math.sin(a)]; };
-    const p = new Float32Array(3 * N), own = new Float32Array(3 * N), pin = new Uint8Array(N), put = (i, v, s) => { for (let k = 0; k < 3; k++) p[3 * i + k] = v[k] + s * gs(); pin[i] = 1; };
-    for (let i = 0; i < N; i++) { const u = [gs(), gs(), gs()], l = Math.hypot(...u) || 1, r = Math.cbrt(R()); for (let k = 0; k < 3; k++) own[3 * i + k] = p[3 * i + k] = u[k] / l * r; }
-    const modAt = mods.map((m, k) => shell(k, mods.length, 0.66, 0.9));
-    mods.forEach((m, k) => m.list.forEach(i => put(i, modAt[k], 0.075)));
-    const tp53 = ix.get('TP53'); put(tp53, [0, 0, 0], 0);
-    atp.forEach(a => { if (a.i >= 0) put(a.i, join.atp, 0.035); });
-    for (let it = 0; it < 7; it++) for (let i = 0; i < N; i++) {
-      if (pin[i] || !deg[i]) continue;
-      let x = 0, y = 0, z = 0, w = 0;
-      for (let k = adjS[i]; k < adjS[i + 1]; k++) { const j = adj[k], q = 1 / Math.sqrt(deg[j]); x += p[3 * j] * q; y += p[3 * j + 1] * q; z += p[3 * j + 2] * q; w += q; }
-      p[3 * i] = 0.3 * own[3 * i] + 0.7 * x / w; p[3 * i + 1] = 0.3 * own[3 * i + 1] + 0.7 * y / w; p[3 * i + 2] = 0.3 * own[3 * i + 2] + 0.7 * z / w;
-    }
-    // spread again: the direction kept, the radius by rank (a ball filled evenly, the busiest inside)
-    const rad = new Float32Array(N); for (let i = 0; i < N; i++) rad[i] = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]) - 0.09 * Math.log(1 + deg[i]);
-    const ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => rad[a] - rad[b]), rank = new Float32Array(N); ord.forEach((i, k) => { rank[i] = (k + 0.5) / N; });
-    for (let i = 0; i < N; i++) if (!pin[i]) { const l = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]) || 1, r = 0.12 + 0.86 * Math.pow(rank[i], 0.42); for (let k = 0; k < 3; k++) p[3 * i + k] *= r / l; }
-    // the story's own examples (illustrative choices of real proteins, never named): a disease gene and a drug's target that
-    // share partners; the patient's broken gene and four genes that match the symptoms, each a partner of its partners
-    const free = i => modOf[i] < 0 && !pin[i], shared = (a, b) => { const s = new Set(net.partners(a)); return net.partners(b).filter(j => s.has(j)); };
-    let rare = -1, drug = -1;
-    for (let i = 0; i < N && drug < 0; i++) if (free(i) && deg[i] > 13 && deg[i] < 26) for (const j of net.partners(i)) if (free(j) && deg[j] > 13 && deg[j] < 30 && shared(i, j).length > 4) { rare = i; drug = j; break; }
-    const near = (list, c, s) => list.forEach(i => { if (!pin[i]) put(i, c, s); });
-    put(rare, join.rare, 0); const drugAt = V.add(join.rare, [0.3, 0.08, 0.05]); put(drug, drugAt, 0);
-    const both = shared(rare, drug); near(both, V.add(join.rare, [0.15, 0.03, 0.02]), 0.055);
-    near(net.partners(rare), V.add(join.rare, [-0.05, 0, 0]), 0.09); near(net.partners(drug), V.add(drugAt, [0.05, 0, 0]), 0.09);
-    let cause = -1; for (let i = rare + 1; i < N && cause < 0; i++) if (free(i) && deg[i] > 17 && deg[i] < 26 && !pin[i]) cause = i;
-    const causeAt = [0.02, 0.5, 0.42]; put(cause, causeAt, 0);
-    const seeds = []; for (const j of net.partners(cause)) for (const k of net.partners(j)) if (seeds.length < 4 && free(k) && k !== cause && deg[k] > 8 && deg[k] < 24 && !seeds.includes(k)) { seeds.push(k); break; }
-    const seedAt = [[-0.42, 0.08, 0.52], [0.4, 0.02, 0.6], [-0.2, -0.3, 0.62], [0.28, -0.32, 0.55]];
-    seeds.forEach((i, k) => put(i, seedAt[k], 0)); near(net.partners(cause), causeAt, 0.11);
-    // heat: when the signal that starts at the seeds reaches a protein, 0 to 1 (-1 never)
-    const heat = new Float32Array(N).fill(-1); seeds.forEach(i => { heat[i] = 0; });
-    seeds.forEach(i => net.partners(i).forEach((j, k) => { if (heat[j] < 0) heat[j] = 0.18 + 0.3 * (k % 7) / 7; })); net.partners(cause).forEach((j, k) => { if (heat[j] < 0) heat[j] = 0.5 + 0.25 * (k % 5) / 5; }); heat[cause] = 0.85;
-    // immunity: the paper's 173 genes in their 19 clusters. Which gene is in which cluster is not in the repository, so the
-    // proteins that stand for them are chosen here: [protein, cluster, where the cluster gathers it]
-    const ieiAt = right.map((c, k) => shell(k, right.length, 0.72, 0.2)), iei = [];
-    for (let k = 0, i = 211; k < right.length; k++) for (let n = 0; n < right[k][2]; n++) { do i = (i + 71) % N; while (!free(i) || deg[i] < 4 || deg[i] > 60 || heat[i] >= 0); pin[i] = 1; const s = 0.018 + 0.017 * Math.cbrt(right[k][2]); iei.push({ i, c: k, p: V.add(ieiAt[k], [s * gs(), s * gs(), s * gs()]) }); }
-    // the plane: the middle kept, the same way round, the crowding evened out
-    const flat = new Float32Array(2 * N), fr = new Float32Array(N); for (let i = 0; i < N; i++) fr[i] = Math.hypot(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-    Array.from({ length: N }, (_, i) => i).sort((a, b) => fr[a] - fr[b]).forEach((i, k) => { const a = Math.atan2(p[3 * i + 2], p[3 * i]), r = i === tp53 ? 0 : 0.98 * Math.sqrt((k + 0.5) / N); flat[2 * i] = r * Math.cos(a); flat[2 * i + 1] = r * Math.sin(a); });
-    return { p, flat, modAt, tp53, rare, drug, rareNb: net.partners(rare), drugNb: net.partners(drug), cause, seeds, heat, ieiAt, iei };
-  })();
-  { // every link of the proteins the story points at is drawn too
-    const own = new Set([place.rare, place.drug, place.cause, ...place.seeds, ...atp.map(a => a.i), place.tp53]), have = new Set(drawn);
-    for (let i = 0; i < E; i++) if (!have.has(i) && (own.has(la[i]) || own.has(lb[i]))) drawn.push(i);
-    net.drawn = Uint32Array.from(drawn);
-  }
+  // ---------------------------------------------------------------- where the proteins stand (data/net.bin)
+  // p: in the ball, flat: on the plane (x, z), TP53 in the middle; modAt: the ten groups' middles; rare, drug and the partners each
+  // has; seeds, cause and heat (when the signal reaches a protein, 0 to 1, -1 never); ieiAt: where immunity's clusters gather; iei: its
+  // genes [{ i (a protein, or N and on: one the network does not hold), c cluster, l clinical group, s symbol, p }], cluster by cluster
+  let known = null;
+  const readBin = () => { const fs = require('fs'), path = require('path'), b = require('zlib').gunzipSync(fs.readFileSync(path.join(process.env.FUTURE_DATA || path.join(__dirname, '..', '..', 'data'), 'net.bin'))), n = b.readUInt32LE(4), head = JSON.parse(b.toString('utf8', 8, 8 + n)), T = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array }, ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); return { meta: head.meta, arr: k => { const [o, len, t] = head.arrays[k]; return new T[t](ab, Math.ceil((8 + n) / 4) * 4 + o, len); } }; };
+  const open = () => {
+    const f = typeof MODELS !== 'undefined' ? { meta: MODELS.meta('net'), arr: k => MODELS.arr('net', k) } : readBin(), M = f.meta, q = a => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] * M.q; return o; };
+    const heat = Float32Array.from(f.arr('heat'), h => (h === 255 ? -1 : h / 250));
+    const drawn = () => { const e = f.arr('tends'), want = new Set(), out = []; for (let i = 0; i < M.headThreads; i++) want.add(Math.min(e[2 * i], e[2 * i + 1]) * N + Math.max(e[2 * i], e[2 * i + 1])); for (let i = 0; i < E; i++) if (want.has(Math.min(la[i], lb[i]) * N + Math.max(la[i], lb[i]))) out.push(i); return Uint32Array.from(out); };
+    return { drawn, p: q(f.arr('pos')), flat: q(f.arr('flat')), modAt: M.groupAt.map(g => g.slice(0, 3)), modR: M.groupAt.map(g => g[3]), tp53: M.tp53, rare: M.rare, drug: M.drug, rareNb: net.partners(M.rare), drugNb: net.partners(M.drug), cause: M.cause, seeds: M.seeds, heat, ieiAt: M.ieiAt, iei: M.iei.map(g => ({ i: g[0], c: g[1], l: g[2], s: g[3], p: g.slice(4) })) };
+  };
+  const place = {}; for (const k of ['drawn', 'p', 'flat', 'modAt', 'modR', 'tp53', 'rare', 'drug', 'rareNb', 'drugNb', 'cause', 'seeds', 'heat', 'ieiAt', 'iei']) Object.defineProperty(place, k, { enumerable: true, get: () => (known || (known = open()))[k] });
+  // (a set that reads `place` waits only for its own file: the reader is told to have the map's as well. Once, when the program has been read)
+  if (typeof fetch === 'function' && typeof document !== 'undefined') Promise.resolve().then(() => { if (typeof MODELS === 'undefined') return; const prep = MODELS.prep; MODELS.prep = (names, ms) => { const a = prep('net', ms), b = prep(names, ms); return a && b; }; });
   // the numbers the story quotes: counted above, or as published (the source beside each)
   const facts = {
-    proteins: N, links: E, linksDrawn: drawn.length, groups: mods.length,
+    proteins: N, links: E, linksDrawn: 16807, groups: mods.length,   // (drawn: the threads a headset has, models/net.mjs checks it)
     mostLinks: deg.reduce((m, x) => Math.max(m, x), 0), tp53: deg[ix.get('TP53')],
     chromosomes: 23, letters: 3, genes: 20000,          // one copy of the genome, in thousand million letters: International Human Genome Sequencing Consortium 2004
     genomeYear: 2001, foldYear: 2021, folds: 25,        // the first draft of the genome; AlphaFold's human proteins; the shapes shown
     atpParts: atp.length, protons: 8, atpTurn: 3,       // the human c ring has eight c subunits; three catalytic sites a turn
     rareDiseases: 6000, patients: 300, oneIn: 27,       // Nguengang Wakap et al. 2020, patients in millions; one in 27 of 8.1 thousand million people
     iei: 430, ieiFrom: 1000, ieiTo: 5000, ieiNon: 95,   // Bousfiha et al. 2018 and the tour's slide: one in 1,000 to 5,000 people; percent with non-specific treatment
-    categories: left.length, clusters: right.length, ieiGenes: loom.total,   // Guthrie et al. 2023
+    categories: left.length, clusters: right.length, ieiGenes: loom.total, ieiInMap: 161,   // Guthrie et al. 2023; those the network of 2015 holds (test-data.mjs counts them)
     rareCases: 139,                                     // Buphamalai et al. 2021
     researchers: 40, team: 42, researchGroups: 4,       // the institute: "more than 40"; the figures the last chapter draws
   };

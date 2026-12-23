@@ -4,8 +4,11 @@
 // The network: Menche et al., Science 347, 1257601 (2015), as packages/ppicell/src/sets/data.js holds it (the authors' permission).
 //   1 communities by modularity (Louvain), for colour and for the city's districts
 //   2 places by forces: every pair pushes apart, every link pulls (LinLog, Noack 2007: groups draw together, the sparse links
-//     between them stretch), many far bodies taken as one (Barnes and Hut 1986)
-//   3 the links run together where they go the same way (kernel density bundling, Hurter et al. 2012, in three dimensions)
+//     between them stretch; a link between two that share many partners pulls harder, so that machines draw into knots), many far
+//     bodies taken as one (Barnes and Hut 1986)
+//   3 what lies dense drawn a little closer (mean shift, Fukunaga and Hostetler 1975: threads and knots with room between them), room
+//     for every bead, the loose pieces strewn through the gaps
+//   4 the links run together where they go the same way (kernel density bundling, Hurter et al. 2012, in three dimensions)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -35,9 +38,16 @@ export function communities(gamma = 1.15, seed = 5) {
   return { of: Uint16Array.from(own, c => to.get(c)), sizes: rank.map(c => size.get(c)) };
 }
 
-// ---- 2: places by forces. D: 2 or 3 dimensions; at: where to start (or null); own: communities, which pull a little together
-export function forces(D, { at = null, own = null, rounds = 320, seed = 3, pull = 1, gravity = .9, group = .12, hub = .5, soft = .45, say = false } = {}) {
-  const strong = Float64Array.from({ length: E }, (q, e) => 62 * Math.pow(Math.max(1, Math.min(deg[la[e]], deg[lb[e]])), -soft));
+// how many of the possible partners the two ends of a link share, 0 to 1
+export const shared = (() => { const o = new Float32Array(E), m = new Int32Array(N).fill(-1), S = Array.from({ length: N }, () => []); for (let e = 0; e < E; e++) if (la[e] !== lb[e]) S[la[e]].push(e);
+  for (let i = 0; i < N; i++) if (S[i].length) { for (let k = adj.o[i]; k < adj.o[i + 1]; k++) m[adj.n[k]] = i; for (const e of S[i]) { const j = lb[e]; let c = 0; for (let k = adj.o[j]; k < adj.o[j + 1]; k++) if (m[adj.n[k]] === i) c++; o[e] = c / Math.max(1, Math.min(deg[i], deg[j]) - 1); } } return o; })();
+// the pieces the network falls into (the largest has nearly all): which one a protein is in, and how many are in each
+export const pieces = (() => { const of = new Int32Array(N).fill(-1), sizes = []; for (let i = 0; i < N; i++) if (of[i] < 0) { const q = [i]; of[i] = sizes.length; for (let h = 0; h < q.length; h++) for (let k = adj.o[q[h]]; k < adj.o[q[h] + 1]; k++) { const j = adj.n[k]; if (of[j] < 0) { of[j] = sizes.length; q.push(j); } } sizes.push(q.length); } return { of, sizes, main: sizes.indexOf(Math.max(...sizes)) }; })();
+
+// ---- 2: places by forces. D: 2 or 3 dimensions; at: where to start (or null); own: communities, which pull a little
+// together; kin: how much more a link pulls whose ends share their partners
+export function forces(D, { kin = 0, at = null, own = null, rounds = 320, seed = 3, pull = 1, gravity = .9, group = .12, hub = .5, soft = .45, say = false } = {}) {
+  const strong = Float64Array.from({ length: E }, (q, e) => 62 * Math.pow(Math.max(1, Math.min(deg[la[e]], deg[lb[e]])), -soft) * (1 - kin / 3 + kin * shared[e]));
   const r = rng(seed), X = new Float64Array(D * N), F = new Float64Array(D * N), F0 = new Float64Array(D * N), mass = Float64Array.from(deg, d => 1 + Math.pow(d, hub));
   for (let i = 0; i < N; i++) for (let k = 0; k < D; k++) X[D * i + k] = at ? at[D * i + k] : (r() - .5) * 200;
   const Q = 1 << D, cap = 4 * N + 64, kid = new Int32Array(cap * Q), cm = new Float64Array(cap * (D + 1)), half = new Float64Array(cap), body = new Int32Array(cap), next = new Int32Array(N); let speed = 1; const C = own ? new Float64Array(D * (Math.max(...own) + 1)) : null, Cn = own ? new Float64Array(Math.max(...own) + 1) : null;
@@ -64,23 +74,76 @@ export function forces(D, { at = null, own = null, rounds = 320, seed = 3, pull 
   return X;
 }
 
-// ---- 3: links that run together. X: places (3D, a ball of about 1); m points a link; gives Float32Array(3 m list.length)
-export function bundle(X, list, { m = 12, grid = 96, from = .2, to = .07, rounds = 9, step = .34, long = .3 } = {}) {
-  const n = list.length, Y = new Float32Array(3 * m * n); for (let e = 0; e < n; e++) for (let j = 0; j < m; j++) for (let k = 0; k < 3; k++) { const t = j / (m - 1), a = X[3 * la[list[e]] + k], b = X[3 * lb[list[e]] + k]; Y[3 * (m * e + j) + k] = a + (b - a) * t; }
-  const R = 1.25, G = grid, at = v => Math.max(0, Math.min(G - 1.001, (v + R) / (2 * R) * (G - 1))), g = new Float32Array(G * G * G), h = new Float32Array(G * G * G), I = (x, y, z) => x + G * (y + G * z);
-  const len = Float32Array.from(list, e => Math.hypot(X[3 * la[e]] - X[3 * lb[e]], X[3 * la[e] + 1] - X[3 * lb[e] + 1], X[3 * la[e] + 2] - X[3 * lb[e] + 2])), much = len.map(l => { const t = Math.max(0, Math.min(1, (l - long * .5) / long)); return t * t * (3 - 2 * t); });
+// ---- 3: dense places drawn closer. Each round moves every place up the slope of the crowd about it (smoothed over a width: scales, one after
+// another), less where the crowd is over cap times the usual
+const blur = (g, h, G, D, cells, passes) => { const St = [1, G, G * G].slice(0, D), n = g.length; for (let p = 0; p < passes; p++) for (const S of St) { h.set(g); const T = St.filter(x => x !== S), ga = T.length > 0 ? G : 1, gb = T.length > 1 ? G : 1; for (let a = 0; a < ga; a++) for (let b = 0; b < gb; b++) { const o = a * (T[0] || 0) + b * (T[1] || 0); let u = 0; for (let k = 0; k <= cells; k++) u += h[o + k * S]; for (let k = 0; k < G; k++) { g[o + k * S] = u / (2 * cells + 1); if (k - cells >= 0) u -= h[o + (k - cells) * S]; if (k + cells + 1 < G) u += h[o + (k + cells + 1) * S]; } } } return g; };
+export function sharpen(X, D, { scales = [.045, .03, .02], rounds = 2, step = .8, cap = 12, G = D === 2 ? 512 : 128, R = 1.25 } = {}) {
+  const n = X.length / D, g = new Float32Array(G ** D), h = new Float32Array(G ** D), Q = 1 << D, St = [1, G, G * G], at = v => Math.max(1, Math.min(G - 2.001, (v + R) / (2 * R) * (G - 1))), cell = 2 * R / (G - 1), f = [0, 0, 0], lo = [0, 0, 0], p = [0, 0, 0], d = [0, 0, 0];
+  const val = q => { for (let k = 0; k < D; k++) { lo[k] = Math.floor(q[k]); f[k] = q[k] - lo[k]; } let v = 0; for (let c = 0; c < Q; c++) { let o = 0, w = 1; for (let k = 0; k < D; k++) { const u = c >> k & 1; o += (lo[k] + u) * St[k]; w *= u ? f[k] : 1 - f[k]; } v += w * g[o]; } return v; };
+  for (const s of scales) for (let r = 0; r < rounds; r++) {
+    g.fill(0); for (let i = 0; i < n; i++) { for (let k = 0; k < D; k++) { const v = at(X[D * i + k]); lo[k] = Math.floor(v); f[k] = v - lo[k]; } for (let c = 0; c < Q; c++) { let o = 0, w = 1; for (let k = 0; k < D; k++) { const u = c >> k & 1; o += (lo[k] + u) * St[k]; w *= u ? f[k] : 1 - f[k]; } g[o] += w; } }
+    blur(g, h, G, D, Math.max(1, Math.round(s / cell * .6)), 3); let mean = 0; const V = new Float32Array(n); for (let i = 0; i < n; i++) { for (let k = 0; k < D; k++) p[k] = at(X[D * i + k]); mean += V[i] = val(p); } mean /= n;
+    for (let i = 0; i < n; i++) { const v = V[i] + 1e-9, ease = 1 / (1 + (v / (mean * cap)) ** 2); let l = 0; for (let k = 0; k < D; k++) p[k] = at(X[D * i + k]); for (let k = 0; k < D; k++) { const x = p[k]; p[k] = Math.min(G - 2.001, x + 1); const a = val(p); p[k] = Math.max(1, x - 1); d[k] = (a - val(p)) / (2 * cell) / v * s * s * step * ease; p[k] = x; l += d[k] ** 2; } l = Math.sqrt(l); const t = l > .35 * s ? .35 * s / l : 1; for (let k = 0; k < D; k++) X[D * i + k] += t * d[k]; }
+  }
+  return X;
+}
+// ---- 4: links that run together. X: places (3D, a ball of about 1); m points a link; gives Float32Array(3 m list.length)
+// (D 2: on the ground). Links run up the slope of the crowd of links about them, the long ones most, and not on where the crowd is over cap
+// times the usual (else all run through one point)
+export function bundle(X, list, { D = 3, m = 12, G = D === 2 ? 384 : 112, from = .16, to = .05, rounds = 10, step = .5, long = .3, cap = 7, smooth = 2 } = {}) {
+  const n = list.length, Y = new Float32Array(D * m * n), R = 1.25, St = [1, G, G * G], at = v => Math.max(1, Math.min(G - 2, Math.round((v + R) / (2 * R) * (G - 1)))), g = new Float32Array(G ** D), h = new Float32Array(G ** D), much = new Float32Array(n), d = [0, 0, 0];
+  for (let e = 0; e < n; e++) { let l = 0; for (let k = 0; k < D; k++) { const a = X[D * la[list[e]] + k], b = X[D * lb[list[e]] + k]; l += (a - b) ** 2; for (let j = 0; j < m; j++) Y[D * (m * e + j) + k] = a + (b - a) * j / (m - 1); } const t = Math.max(0, Math.min(1, (Math.sqrt(l) - long * .3) / long)); much[e] = t * t * (3 - 2 * t); }
+  const bell = Float32Array.from({ length: m }, (q, j) => Math.sin(Math.PI * j / (m - 1)) ** 1.2), cellOf = i => { let o = 0; for (let k = 0; k < D; k++) o += at(Y[i + k]) * St[k]; return o; };
   for (let it = 0; it < rounds; it++) {
-    const s = from * Math.pow(to / from, it / (rounds - 1)), cells = Math.max(1, Math.round(s / (2 * R) * (G - 1) * .6)); g.fill(0);
-    for (let e = 0; e < n; e++) if (much[e] > 0) for (let j = 1; j < m - 1; j++) { const i = 3 * (m * e + j); g[I(Math.round(at(Y[i])), Math.round(at(Y[i + 1])), Math.round(at(Y[i + 2])))] += much[e] * Math.sin(Math.PI * j / (m - 1)); }
-    for (let pass = 0; pass < 3; pass++) for (const S of [1, G, G * G]) { h.set(g); const T = S === 1 ? [G, G * G] : S === G ? [1, G * G] : [1, G]; for (let a = 0; a < G; a++) for (let b = 0; b < G; b++) { const o = a * T[0] + b * T[1]; let q = 0; for (let k = -cells; k <= cells; k++) if (k >= 0) q += h[o + k * S]; for (let k = 0; k < G; k++) { g[o + k * S] = q / (2 * cells + 1); if (k - cells >= 0) q -= h[o + (k - cells) * S]; if (k + cells + 1 < G) q += h[o + (k + cells + 1) * S]; } } }
-    const amp = s * step;
-    for (let e = 0; e < n; e++) { for (let j = 1; j < m - 1; j++) { const i = 3 * (m * e + j), x = Math.round(at(Y[i])), y = Math.round(at(Y[i + 1])), z = Math.round(at(Y[i + 2])); if (x < 1 || y < 1 || z < 1 || x > G - 2 || y > G - 2 || z > G - 2) continue; const c = I(x, y, z), dx = g[c + 1] - g[c - 1], dy = g[c + G] - g[c - G], dz = g[c + G * G] - g[c - G * G], l = Math.hypot(dx, dy, dz); if (l < 1e-9) continue; const w = amp * much[e] * Math.sin(Math.PI * j / (m - 1)) ** 2 / l; Y[i] += w * dx; Y[i + 1] += w * dy; Y[i + 2] += w * dz; }
-      for (let q = 0; q < 2; q++) { let px = Y[3 * m * e], py = Y[3 * m * e + 1], pz = Y[3 * m * e + 2]; for (let j = 1; j < m - 1; j++) { const i = 3 * (m * e + j), ox = Y[i], oy = Y[i + 1], oz = Y[i + 2]; Y[i] = .25 * px + .5 * ox + .25 * Y[i + 3]; Y[i + 1] = .25 * py + .5 * oy + .25 * Y[i + 4]; Y[i + 2] = .25 * pz + .5 * oz + .25 * Y[i + 5]; px = ox; py = oy; pz = oz; } } }
+    const s = from * Math.pow(to / from, it / (rounds - 1)); g.fill(0); for (let e = 0; e < n; e++) if (much[e] > 0) for (let j = 1; j < m - 1; j++) g[cellOf(D * (m * e + j))] += much[e];
+    blur(g, h, G, D, Math.max(1, Math.round(s / (2 * R) * (G - 1) * .6)), 3); let mean = 0, w = 0; for (let e = 0; e < n; e += 5) if (much[e] > 0) { mean += much[e] * g[cellOf(D * (m * e + (m >> 1)))]; w += much[e]; } mean /= w || 1;
+    for (let e = 0; e < n; e++) { if (!much[e]) continue;
+      for (let j = 1; j < m - 1; j++) { const i = D * (m * e + j), o = cellOf(i), v = g[o]; let l = 0; for (let k = 0; k < D; k++) { d[k] = g[o + St[k]] - g[o - St[k]]; l += d[k] ** 2; } l = Math.sqrt(l); if (l < 1e-9) continue; const q = s * step * much[e] * bell[j] / l / (1 + (v / (cap * mean)) ** 2) * Math.min(1, 3 * l / (v + 1e-9) * (G - 1) * s / (4 * R)); for (let k = 0; k < D; k++) Y[i + k] += q * d[k]; }
+      for (let q = 0; q < smooth; q++) for (let k = 0; k < D; k++) { let p = Y[D * m * e + k]; for (let j = 1; j < m - 1; j++) { const i = D * (m * e + j) + k, o = Y[i]; Y[i] = .25 * p + .5 * o + .25 * Y[i + D]; p = o; } } }
   }
   return Y;
 }
-// a cloud into the unit ball: centred, its thin far ends drawn in a little (r -> r^k of the 99th hundredth)
-export function ball(X, D, k = .8, r99 = .93) { const c = new Float64Array(D); for (let i = 0; i < X.length; i++) c[i % D] += X[i] / (X.length / D); const r = []; for (let i = 0; i < X.length; i += D) { let d = 0; for (let q = 0; q < D; q++) { X[i + q] -= c[q]; d += X[i + q] ** 2; } r.push(Math.sqrt(d)); } const s = [...r].sort((a, b) => a - b), top = s[Math.floor(.99 * s.length)]; for (let i = 0; i < r.length; i++) { const f = r[i] ? r99 * Math.min(1.12, Math.pow(r[i] / top, k)) / r[i] : 0; for (let q = 0; q < D; q++) X[D * i + q] *= f; } return X; }
+// each community given the room its number of proteins asks for (their dense heart, 80 % of them, inside f times the cube root of the
+// number), the small far ones brought in, none pressed into another: the whole group moves and widens as one, so what lies together stays together
+export function loosen(X, of, { f = .02, hard = .7, least = 24, gap = .86, reach = .74, keep = [] } = {}) {
+  const n = Math.max(...of) + 1, L = Array.from({ length: n }, () => []); for (let i = 0; i < N; i++) if (pieces.of[i] === pieces.main) L[of[i]].push(i);
+  const med = (l, k) => l.map(i => X[3 * i + k]).sort((a, b) => a - b)[l.length >> 1], C = L.map(l => (l.length < least ? null : { l, n: l.length, m: [0, 1, 2].map(k => med(l, k)) })).filter(Boolean);
+  for (const c of C) { const d = c.l.map(i => Math.hypot(...c.m.map((v, k) => X[3 * i + k] - v))).sort((a, b) => a - b); c.s = d[Math.floor(.8 * d.length)]; c.t = f * Math.cbrt(c.n); c.g = Math.pow(Math.max(1, c.t / c.s), hard); c.r = c.g * c.s; const l = Math.hypot(...c.m), q = l < reach ? l : reach + (l - reach) * .35; c.at = c.m.map(v => v * q / (l || 1)); c.p = c.at.slice(); c.fix = keep.some(i => of[i] === of[c.l[0]]); }
+  for (let it = 0; it < 400; it++) { for (let a = 0; a < C.length; a++) for (let b = 0; b < a; b++) { const A = C[a], B = C[b], v = A.p.map((x, k) => x - B.p[k]), d = Math.hypot(...v) || 1e-6, want = gap * (A.r + B.r); if (d < want) { const wa = A.fix ? 0 : B.n / (A.n + B.n) + (B.fix ? 1 : 0), wb = B.fix ? 0 : A.n / (A.n + B.n) + (A.fix ? 1 : 0); for (let k = 0; k < 3; k++) { const s = .12 * (want - d) / d * v[k]; A.p[k] += s * wa; B.p[k] -= s * wb; } } }
+    for (const c of C) if (!c.fix) for (let k = 0; k < 3; k++) c.p[k] += .03 * (c.at[k] - c.p[k]); }
+  for (const c of C) for (const i of c.l) for (let k = 0; k < 3; k++) X[3 * i + k] = c.p[k] + c.g * (X[3 * i + k] - c.m[k]);
+  // (the few outside any of them go with their partners)
+  const has = new Uint8Array(N); for (const c of C) for (const i of c.l) has[i] = 1; const O = Float64Array.from(X); for (let i = 0; i < N; i++) if (!has[i] && pieces.of[i] === pieces.main) { const v = [0, 0, 0]; let w = 0; for (let k = adj.o[i]; k < adj.o[i + 1]; k++) { const j = adj.n[k]; if (has[j]) { w++; for (let q = 0; q < 3; q++) v[q] += O[3 * j + q]; } } if (w) for (let q = 0; q < 3; q++) X[3 * i + q] = .5 * O[3 * i + q] + .5 * v[q] / w; }
+  return X;
+}
+// the boughs the map hangs on: of all links the short ones, and among those the ones to a busy protein, one way between any two proteins and
+// no ring (Kruskal's least spanning tree on the length over the busier end's partners to the power `hub`). Gives the links in it, by number
+export function boughs(X, D = 3, hub = .22) {
+  const w = new Float32Array(E), list = []; for (let e = 0; e < E; e++) if (la[e] !== lb[e]) { let d = 0; for (let k = 0; k < D; k++) d += (X[D * la[e] + k] - X[D * lb[e] + k]) ** 2; w[e] = Math.sqrt(d) * Math.pow(Math.max(deg[la[e]], deg[lb[e]]), -hub); list.push(e); }
+  list.sort((a, b) => w[a] - w[b] || a - b); const up = Int32Array.from({ length: N }, (q, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, out = [];
+  for (const e of list) { const a = find(la[e]), b = find(lb[e]); if (a !== b) { up[a] = b; out.push(e); } } return out;
+}
+// a cloud into the unit ball: the main piece centred and sized by its q-th part, its thin far ends drawn in (r -> r^k, and never past 1.02)
+export function ball(X, D, { q = .985, k = .82, top = .9 } = {}) {
+  const c = new Float64Array(D), R = []; let n = 0; for (let i = 0; i < N; i++) if (pieces.of[i] === pieces.main) { n++; for (let a = 0; a < D; a++) c[a] += X[D * i + a]; }
+  const len = i => { let d = 0; for (let a = 0; a < D; a++) d += X[D * i + a] ** 2; return Math.sqrt(d) || 1e-9; };
+  for (let i = 0; i < N; i++) { for (let a = 0; a < D; a++) X[D * i + a] -= c[a] / n; if (pieces.of[i] === pieces.main) R.push(len(i)); } R.sort((a, b) => a - b); const s = R[Math.floor(q * R.length)];
+  for (let i = 0; i < N; i++) { const d = len(i); let u = top * Math.pow(d / s, k); if (u > .82) u = .82 + .2 * Math.tanh((u - .82) / .2); for (let a = 0; a < D; a++) X[D * i + a] *= u / d; }
+  return X;
+}
+// the loose pieces (89 of them, most a single protein nobody has found a partner for) strewn as dust: each as a whole to an empty place
+export function strew(X, D, { seed = 21, inner = .35, outer = 1.0, clear = .07 } = {}) {
+  const r = rng(seed), main = []; for (let i = 0; i < N; i += 1) if (pieces.of[i] === pieces.main) main.push(i);
+  for (let c = 0; c < pieces.sizes.length; c++) if (c !== pieces.main) {
+    const own = []; for (let i = 0; i < N; i++) if (pieces.of[i] === c) own.push(i); let best = null, bv = -1; const mid = new Float64Array(D); for (const i of own) for (let a = 0; a < D; a++) mid[a] += X[D * i + a] / own.length;
+    for (let t = 0; t < 40; t++) { const v = []; let l = 0; for (let a = 0; a < D; a++) { v.push(Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r())); l += v[a] ** 2; } const q = inner + (outer - inner) * Math.pow(r(), .7); for (let a = 0; a < D; a++) v[a] *= q / Math.sqrt(l); let near = 9; for (const j of main) { let d = 0; for (let a = 0; a < D; a++) d += (X[D * j + a] - v[a]) ** 2; if (d < near) near = d; } near = Math.sqrt(near); if (near > bv) { bv = near; best = v; } if (near > clear) break; }
+    let wide = 1e-9; for (const i of own) { let d = 0; for (let a = 0; a < D; a++) d += (X[D * i + a] - mid[a]) ** 2; wide = Math.max(wide, Math.sqrt(d)); } const f = Math.min(1, (.012 + .008 * Math.sqrt(own.length)) / wide);
+    for (const i of own) for (let a = 0; a < D; a++) X[D * i + a] = best[a] + f * (X[D * i + a] - mid[a]);
+  }
+  return X;
+}
+// how large a bead is: a part of the network's own scale, by its partners (1 to 870: one to nine)
+export const size = i => .0017 * Math.pow(deg[i] + .5, .36);
 // room for every bead: places nearer than their two radii (rad) are pushed apart, a few rounds
 export function room(X, D, rad, rounds = 30) { const n = X.length / D, big = 2 * Math.max(...rad), key = (a, b, c) => (a + 512) + 1024 * ((b + 512) + 1024 * (c + 512)); for (let it = 0; it < rounds; it++) { const g = new Map(), cell = i => [0, 1, 2].map(k => k < D ? Math.floor(X[D * i + k] / big) : 0); for (let i = 0; i < n; i++) { const c = key(...cell(i)); if (g.has(c)) g.get(c).push(i); else g.set(c, [i]); } let hit = 0;
     for (let i = 0; i < n; i++) { const c = cell(i); for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = D > 2 ? -1 : 0; z < (D > 2 ? 2 : 1); z++) { const L = g.get(key(c[0] + x, c[1] + y, c[2] + z)); if (L) for (const j of L) if (j > i) { let dd = 0; const v = [0, 0, 0]; for (let k = 0; k < D; k++) { v[k] = X[D * i + k] - X[D * j + k]; dd += v[k] * v[k]; } const want = rad[i] + rad[j]; if (dd < want * want) { hit++; const d = Math.sqrt(dd) || 1e-6, f = .5 * (want - d) / d; if (dd === 0) v[0] = 1e-6; for (let k = 0; k < D; k++) { X[D * i + k] += f * v[k]; X[D * j + k] -= f * v[k]; } } } } }
@@ -95,12 +158,31 @@ export const PLACES = [
   ['Immune signalling', /^(NFKB\w+|REL[AB]?|IKBK\w|TRAF\d|TLR\d+|MYD88|IRAK\d|TNFRSF\w+|CHUK|TAB\d|MAP3K7|RIPK\d|BIRC3|TNFAIP3)$/], ['The cell skeleton', /^(ACT[ABG]\w*|MYH\d+|MYL\w+|TPM\d|ACTN\d|FLN[ABC]|VCL|TLN1|VIM|KRT\d+|DES)$/], ['Peroxisomes', /^PEX\d/], ['Cell adhesion', /^(ITG[AB]\w+|LAM[ABC]\d|COL\d+A\d|FN1|SDC\d|VTN|THBS\d)$/],
   ['Cyclic nucleotides', /^(PDE\d\w*|ADCY\d+|GUCY\w+|PRKACA|PRKAR\w+)$/], ['Steroids and drugs', /^(CYP\d\w+|UGT\d\w+|HSD\d\w+|SULT\w+)$/]];
 export function places(X, D) { const S = P.sym; return PLACES.map(([name, re]) => { const all = S.map((s, i) => (re.test(s) ? i : -1)).filter(i => i >= 0); let c = Array(D).fill(0), far = null; const mid = k => all.map(i => X[D * i + k]).sort((a, b) => a - b)[all.length >> 1]; for (let k = 0; k < D; k++) c[k] = mid(k); far = all.map(i => Math.hypot(...c.map((v, k) => X[D * i + k] - v))).sort((a, b) => a - b); return { name, n: all.length, of: all, at: c.map(v => +v.toFixed(3)), half: +far[far.length >> 1].toFixed(3) }; }); }
+// the whole cloud turned, the shortest way, so that protein a lies on the line from the middle through `to`
+export function turn(X, a, to) {
+  const nor = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, p = nor([X[3 * a], X[3 * a + 1], X[3 * a + 2]]), q = nor(to), w = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], c = p[0] * q[0] + p[1] * q[1] + p[2] * q[2], k = 1 / (1 + c);
+  for (let i = 0; i < X.length; i += 3) { const v = [X[i], X[i + 1], X[i + 2]], d = (w[0] * v[0] + w[1] * v[1] + w[2] * v[2]) * k, x = [w[1] * v[2] - w[2] * v[1], w[2] * v[0] - w[0] * v[2], w[0] * v[1] - w[1] * v[0]]; for (let j = 0; j < 3; j++) X[i + j] = c * v[j] + x[j] + d * w[j]; }
+  return X;
+}
+// a place eased over to where it should be, what lies round it going with it (a hill of this width)
+export function ease(X, D, i, to, wide) { const d = to.map((v, k) => v - X[D * i + k]), p = to.map((v, k) => v - d[k]); for (let j = 0; j < X.length / D; j++) { let q = 0; for (let k = 0; k < D; k++) q += (X[D * j + k] - p[k]) ** 2; const w = Math.exp(-q / (2 * wide * wide)); for (let k = 0; k < D; k++) X[D * j + k] += w * d[k]; } return X; }
+export const at = s => P.sym.indexOf(s);
+// the story's pair: a gene whose loss is a rare disease and a protein that drugs aim at, with partners in common (sets/data.js, join.rare)
+export const RARE = 'WRN', DRUG = 'HDAC6', RARE_AT = [-.12, -.04, .5], ATP_AT = [-.058, .515, .368];
 if (process.argv[1] && import.meta.url.endsWith(path.basename(process.argv[1]))) {
   const out = process.argv[2] || path.join(process.env.FUTURE_SRC || '.', 'layout'); fs.mkdirSync(out, { recursive: true });
-  const c = communities(1.15), X = room(ball(forces(3, { own: c.of, rounds: 260 }), 3), 3, Array.from(deg, d => (.0042 + .0012 * Math.sqrt(d)) * 1.15));
-  // the ground: from the room's places seen from above, so the two keep their neighbours
+  const c = communities(1.15), r = rng(11), any = Array.from({ length: N }, () => .75 + .9 * r() * r());   // (any: no two beads take quite the same room)
+  let X = strew(room(sharpen(ball(forces(3, { own: c.of, rounds: 300, kin: 1.5, gravity: .5 }), 3), 3), 3, any.map((q, i) => q * size(i)), 25), 3);
+  turn(X, at(RARE), RARE_AT); ease(X, 3, at(RARE), RARE_AT, .12);
+  // the ground: from the room's places seen from above, so the two keep their neighbours; TP53, the city's tower, in the middle
   const G0 = new Float64Array(2 * N); for (let i = 0; i < N; i++) { G0[2 * i] = 180 * X[3 * i]; G0[2 * i + 1] = 180 * X[3 * i + 2]; }
-  const G = room(ball(forces(2, { at: G0, own: c.of, rounds: 260, group: .1 }), 2, .85), 2, Array.from(deg, d => (.0034 + .0007 * Math.sqrt(d)) * 1.1), 60);
+  let G = sharpen(ball(forces(2, { at: G0, own: c.of, rounds: 260, group: .1, kin: 1.5, gravity: .5 }), 2, { k: .8, top: .92 }), 2, { scales: [.03, .02], rounds: 1, step: .8, cap: 4 });
+  ease(G, 2, at('TP53'), [0, 0], .5); G = strew(room(G, 2, any.map((q, i) => q * size(i) * .95), 60), 2, { clear: .03 });
+  // the room's groups loosened, now that the ground is laid: the story's two places stay where they are (sets/data.js, join)
+  X = strew(room(loosen(X, c.of, { keep: [at(RARE), at('ATP5F1A')] }), 3, any.map((q, i) => q * size(i)), 25), 3);
+  const atp = PLACES.find(p => p[0] === 'ATP synthase')[1], own = P.sym.map((s, i) => (atp.test(s) ? i : -1)).filter(i => i >= 0), mid = k => own.map(i => X[3 * i + k]).sort((a, b) => a - b)[own.length >> 1];
+  for (let q = 0; q < 6; q++) { const m = [0, 1, 2].map(mid), i = own.reduce((a, b) => (Math.hypot(...m.map((v, k) => X[3 * a + k] - v)) < Math.hypot(...m.map((v, k) => X[3 * b + k] - v)) ? a : b)); ease(X, 3, i, ATP_AT.map((v, k) => v + X[3 * i + k] - m[k]), .16); ease(X, 3, at(RARE), RARE_AT, .12); }
+  { const m = [0, 1, 2].map(mid); for (const i of own) { const d = m.map((v, k) => X[3 * i + k] - v); if (Math.hypot(...d) < .07) m.forEach((v, k) => { X[3 * i + k] = v + 1.9 * d[k]; }); } }   // (its beads far enough apart to be told from each other)
   fs.writeFileSync(path.join(out, 'layout.json'), JSON.stringify({ about: 'places of the 13,460 proteins of Menche et al. (2015), by packages/future/src/models/layout.mjs; X in the room (unit ball), G on the ground', X: Array.from(X, v => +v.toFixed(4)), G: Array.from(G, v => +v.toFixed(4)), com: Array.from(c.of), sizes: c.sizes, places3: places(X, 3), places2: places(G, 2) }));
   for (const [p, D] of [[places(X, 3), 3], [places(G, 2), 2]]) console.log(D + 'D', p.map(q => `${q.name} ${q.n} (${q.at}) half ${q.half}`).join('\n   '));
 }

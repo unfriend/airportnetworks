@@ -12,12 +12,13 @@ const { opt, flag, rest } = args, here = path.dirname(fileURLToPath(import.meta.
 // ms a layer (measured 23 December 2026 on q3u: solid 0.9 to 1.15 by what it has; glass 0.5, backdrop 0.35), beads and threads fitted to the
 // calibration below (a thread behind a bead costs what it costs in front, and more the more of the eye the threads are spread over:
 // 1.15 a layer and 0.9 more by the share they cover); ms for 100,000 triangles; the empty eye with its panel
-export const PRICE = { 'fx-solid': 1, 'fx-floor': 1, 'fx-glass': .55, 'fx-back': .35, 'fx-beads': 1.9, 'fx-beads-far': 2.1, 'fx-threads': 1.15, 'fx-glow': .5, other: .8, tri: .5, spread: .9, empty: 3.5, frame: 1000 / 90 };
+// (the planet's own: measured on q3u at 1.9 and 1.3 radii off; the middle of the eye costs more than its edges, so this is some 0.6 ms too cheap from two radii off and as much too dear close by)
+export const PRICE = { 'fx-solid': 1, 'fx-floor': 1, 'fx-glass': .55, 'fx-back': .35, 'fx-beads': 1.9, 'fx-beads-far': 2.1, 'fx-threads': 1.15, 'fx-glow': .5, 'planet-ground': 5, 'planet-clouds': 1.2, 'planet-air': .8, other: .8, tri: .5, spread: .9, empty: 3.5, frame: 1000 / 90 };
 
 function counter() {   // (in the page, inside the story: GL, FX, K, THREE, xrPlace, storyCam, storyT)
   const W = 1680, H = 1760, T = 1.15, r = GL.renderer, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cam = new THREE.PerspectiveCamera(); cam.projectionMatrix.makePerspective(-T * .05, T * .05, T * H / W * .05, -T * H / W * .05, .05, 200); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixAutoUpdate = false;
-  const made = new Map(), ch = new THREE.Vector4(), ORDER = Object.keys(PRICES).filter(k => /^fx-|other/.test(k));
+  const made = new Map(), ch = new THREE.Vector4(), ORDER = Object.keys(PRICES).filter(k => /^fx-|^planet-|other/.test(k));
   const kind = m => (PRICES[m.name] !== undefined ? m.name : 'other');
   function twin(m, geo) {
     let o = made.get(m); if (o) return o;
