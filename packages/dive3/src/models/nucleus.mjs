@@ -170,7 +170,7 @@ function struts(F, fine) {
   }); return G.done(F, 0);
 }
 // from afar: a round place on the skin that the shader paints (8 corners), or a square one
-function poreDot(F, n) { const h = n > 4 ? 28 : 26, q = 69, w = n > 4 ? 69 / Math.cos(Math.PI / n) : q * Math.SQRT2, pos = [], uv = [], idx = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, x = w * Math.cos(a), z = w * Math.sin(a); pos.push(...mul([x, h, z], NM)); uv.push(...poreUv(clamp(x, -q, q), clamp(z, -q, q))); if (i > 1) idx.push(0, i, i - 1); } const y = Array.from({ length: 3 * n }, (_, i) => +(i % 3 === 1)), m = F.mesh(pos, idx, { nrm: y, from: new Array(3 * n).fill(0), fromN: y, cut: new Array(2 * n).fill(0), uv, tan: y.map((_, i) => +(i % 3 === 0)) }); return F.paint(m, () => ({ col: [1, 1, 1], rough: 0.62, wet: 0.24, part: PART.dot, grain: 1, strength: 1 })); }
+function poreDot(F) { const n = 4, h = 26, q = 69, w = q * Math.SQRT2, pos = [], uv = [], idx = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, x = w * Math.cos(a), z = w * Math.sin(a); pos.push(...mul([x, h, z], NM)); uv.push(...poreUv(clamp(x, -q, q), clamp(z, -q, q))); if (i > 1) idx.push(0, i, i - 1); } const y = Array.from({ length: 3 * n }, (_, i) => +(i % 3 === 1)), m = F.mesh(pos, idx, { nrm: y, from: new Array(3 * n).fill(0), fromN: y, cut: new Array(2 * n).fill(0), uv, tan: y.map((_, i) => +(i % 3 === 0)) }); return F.paint(m, () => ({ col: [1, 1, 1], rough: 0.62, wet: 0.24, part: PART.dot, grain: 1, strength: 1 })); }
 // the wall's waves as a table the cut looks up (sets/nucleus.js): 96 by 96, over x and z of a direction from -0.9 to 0.9, its upper half; 1/wav^2 - 1
 const waves = () => { const N = 96, n = N * N / 4, pos = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = 1.8 * ((i + .5) / N - .5), z = 1.8 * ((j + .5) / N - .5), y = Math.sqrt(Math.max(0, 1 - x * x - z * z)); pos[N * j + i] = 1 / wav(norm([x, y, z])) ** 2 - 1; } return { of: 'nuc.pore', n, pos, quat: new Float32Array(4 * n), tint: new Float32Array(4 * n), win: new Float32Array(2 * n) }; };
 const poreAt = F => { const out = []; for (const q of pores()) { if (q.p[1] < -0.2) continue; const y = q.p, z = cross(q.x, y), p = sub(mul(q.p, wav(q.p)), FN); out.push({ p, q: quatBasis(q.x, y, z), s: q.s, tint: [...mul(skin(p), 1.6).map(v => Math.min(1, v)), q.near ? 0.8 : 1] }); } return F.crowd(out, { of: 'nuc.pore' }); };
@@ -188,7 +188,7 @@ function dyeBed(F, m) {
   open_(F, m, F.bvh(m), 300);
   F.paint(m, (p, N, i) => { const c = C.colourAt(p[0], p[1], p[2]); return { col: c.col, rough: 0.80, wet: 0.10, part: c.in_ ? PART.lump : PART.bed, grain: 4, strength: 1 }; }); return m;
 }
-// a lump by itself, a ball: what the lists of lumps are copies of (the set draws each as a fan that faces you)
+// a lump by itself, a ball: what the lists of lumps are copies of (the set draws each as a card that faces you)
 function ball(F) { const pos = [0, 1, 0], idx = [], S = 10, R = 5; for (let j = 1; j < R; j++) for (let i = 0; i < S; i++) { const a = i / S * TAU, b = j / R * Math.PI; pos.push(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)); } pos.push(0, -1, 0); const n = pos.length / 3 - 1, at = (j, i) => 1 + (j - 1) * S + i % S; for (let i = 0; i < S; i++) { idx.push(0, at(1, i + 1), at(1, i), n, at(R - 1, i), at(R - 1, i + 1)); for (let j = 1; j < R - 1; j++) idx.push(at(j, i), at(j, i + 1), at(j + 1, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i)); } const m = F.mesh(pos.map(v => v * 6 * NM), idx, { nrm: pos.slice() }); return F.paint(m, () => ({ col: lin(C.OURS), rough: 0.8, wet: 0.1, part: PART.bead, grain: 4, strength: 1 })); }
 
 // the piece round the focus as one relief (nucleus-crumb.mjs, `sheet`)
@@ -208,7 +208,7 @@ export default {
     },
     'nuc.pore': {   // near by and further off, and what it is from afar
       mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 2100, px: 300 }, { tris: 460, px: 105 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
-      build(F) { const L = [F.merge([struts(F, true), rings(F, 32, [27, 33, 40, 47, 54, 61, 68], false)]), F.merge([struts(F, false), rings(F, 16, [28, 40, 54, 68], true)]), poreDot(F, 4)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F), 'nuc.waves': waves() } }; },
+      build(F) { const L = [F.merge([struts(F, true), rings(F, 32, [27, 33, 40, 47, 54, 61, 68], false)]), F.merge([struts(F, false), rings(F, 16, [28, 40, 54, 68], true)]), poreDot(F)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F), 'nuc.waves': waves() } }; },
     },
     'nuc.bed': {   // the chromosomes from afar, and the dark ground under their heaps: one relief that fills the nucleus from wall to wall
       f32: true,
