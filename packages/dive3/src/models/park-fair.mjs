@@ -13,10 +13,10 @@ const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i
 function cut(P) { const I = P.map((_, i) => i), T = [], c = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]); for (let g = 0; I.length > 3 && g < 900; g++) { let done = false; for (let k = 0; k < I.length; k++) { const a = I[(k + I.length - 1) % I.length], b = I[k], d = I[(k + 1) % I.length]; if (c(P[a], P[b], P[d]) <= 1e-6) continue; if (I.some(q => q !== a && q !== b && q !== d && c(P[a], P[b], P[q]) >= 0 && c(P[b], P[d], P[q]) >= 0 && c(P[d], P[a], P[q]) >= 0)) continue; T.push([a, b, d]); I.splice(k, 1); done = true; break; } if (!done) break; } if (I.length >= 3) for (let k = 1; k + 1 < I.length; k++) T.push([I[0], I[k], I[k + 1]]); return T; }
 let made = null;
 export function houses() {
-  if (made) return made; const M = new Make(), r = rng(88), at = (p, y) => [p[0], y, -p[1]], o = { wet: 0, rough: 0.9 }, big = [], L = PLAN.houses.map(h => ({ ...h, P: area(h.R[0]) < 0 ? h.R[0].slice().reverse() : h.R[0], a: Math.abs(area(h.R[0])) })).filter(h => h.a > 62).sort((a, b) => b.a - a.a);
+  if (made) return made; const M = new Make(), r = rng(88), at = (p, y) => [p[0], y, -p[1]], o = { wet: 0, rough: 0.9 }, big = [], roofs = [], L = PLAN.houses.map(h => ({ ...h, P: area(h.R[0]) < 0 ? h.R[0].slice().reverse() : h.R[0], a: Math.abs(area(h.R[0])) })).filter(h => h.a > 62).sort((a, b) => b.a - a.a);
   L.forEach((h, q) => {
     const { P, a } = h, n = P.length, H = Math.max(2.6, h.h), m = P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), fair = inFair(...m), red = h.c[0] - h.c[2] > 0.09, own = h.c.map(v => v * v * 1.15), pick = (T, k) => T[Math.floor(r() * T.length * 0.999 + k) % T.length];
-    const tin = fair && r() < 0.62, roof = tin ? mix3(pick(TIN, 0), own, 0.25) : red || (!fair && a < 2600 && H > 7 && r() < 0.5) ? mul(TILE, 0.85 + 0.4 * r()) : mul(own, 0.85 + 0.35 * r()), wall = mul(mix3(pick(WALL, 0), fair ? pick(TIN, 0) : own, fair ? 0.35 : 0.15), 0.8), G = M;
+    const tin = fair && r() < 0.62, roof = tin ? mix3(pick(TIN, 0), own, 0.25) : red || (!fair && a < 2600 && H > 7 && r() < 0.5) ? mul(TILE, 0.85 + 0.4 * r()) : mul(own, 0.85 + 0.35 * r()), wall = mul(mix3(pick(WALL, 0), fair ? pick(TIN, 0) : own, fair ? 0.35 : 0.15), 0.8), G = M; roofs.push([P, roof]);
     // walls: darker at the foot; a wall's own light is the drawing's
     P.forEach((p, i) => { const s = P[(i + 1) % n]; if (Math.hypot(s[0] - p[0], s[1] - p[1]) < 0.7) return; G.quad(at(p, 0), at(s, 0), at(s, H), at(p, H), v => mul(wall, v[1] > 0.1 ? 1 : 0.55), o); });
     // a long house of four corners has a ridge; all else is flat, a shade darker in its middle than at its rim
@@ -29,7 +29,7 @@ export function houses() {
   });
   // (how many triangles the houses over 260 square metres are)
   let k = 0; while (k < L.length && L[k].a > 260) k++;
-  return (made = { mesh: M.mesh(), big: big[Math.max(0, k - 1)] });
+  return (made = { mesh: M.mesh(), big: big[Math.max(0, k - 1)], roofs });
 }
 export function rides() {
   const M = new Make(), o = { wet: 0, rough: 0.7 }, T = lin('#d8d2c4'), RED = lin('#b23a2c'), GOLD = lin('#cfa040'), BLUE = lin('#4c7f96'), STEEL = lin('#7c7f80'), up = (e, n, y) => [e, y, -n];

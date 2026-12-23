@@ -6,6 +6,7 @@ import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { covers } from './park-leaf.mjs';
 import { outside, avenue, path, trees, tintOf, HIGH, WHEEL, SOLO } from './park-place.mjs';
 import { parkEdge, way, roof, west, PLAN, BOX } from './park-map.mjs';
+import { houses } from './park-fair.mjs';
 
 const n3 = noise3(311), f = (e, n, l, o = 3, s = 0) => fbm(n3, e / l + s, n / l, 0.37 + s, o), T3 = (a, b, x) => smooth(a, b, x);   // -1..1
 // the lawn's own colours, linear. GRASS is what the lawn is on the whole: sets/blanket.js and body.js take it as uGround
@@ -72,9 +73,13 @@ export function fromAbove(sunNear) {
   // shade: each crown thrown down along the sun (it comes from the west), soft; the houses' too
   const blot = (x, y, a, b, deep) => { for (let j = Math.max(0, Math.floor(y - 1.25 * b)); j <= Math.min(H - 1, y + 1.25 * b); j++) for (let i = Math.max(0, Math.floor(x - 1.25 * a)); i <= Math.min(W - 1, x + 1.25 * a); i++) { const d = Math.hypot((i + 0.5 - x) / a, (j + 0.5 - y) / b); if (d < 1.25) sun[j * W + i] *= 1 - deep * T3(1.22, 0.82, d); } };
   const L = trees(), tall = t => HIGH[t.kind] * t.s * (1 + t.tall); for (const t of L) { const h = tall(t), R = t.wide / 2, c = 0.58 * h; blot(X(t.e + c * TANSUN), Y(t.n), (0.42 * h * TANSUN + 0.6 * R) / m, 0.92 * R / m, 0.72); blot(X(t.e), Y(t.n), R / m, R / m, 0.55); }
-  for (const h of PLAN.houses) { const P = h.R[0], S = Math.max(1, Math.round(h.h * TANSUN / 1.4)); for (let k = 1; k <= S; k++) { const d = h.h * TANSUN * k / S, y0 = Math.floor(Y(Math.max(...P.map(p => p[1])))), y1 = Math.ceil(Y(Math.min(...P.map(p => p[1])))); for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) { const N = P0.n1 - (y + 0.5) * m, Q = []; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > N) !== (P[j][1] > N)) Q.push(P[i][0] + (N - P[i][1]) / (P[j][1] - P[i][1]) * (P[j][0] - P[i][0])); Q.sort((a, b) => a - b); for (let q = 0; q + 1 < Q.length; q += 2) for (let x = Math.max(0, Math.ceil(X(Q[q] + d) - 0.5)); x <= Math.min(W - 1, X(Q[q + 1] + d) - 0.5); x++) sun[y * W + x] = Math.min(sun[y * W + x], 0.10); } } }
+  const fill = (P, d, f) => { const y0 = Math.floor(Y(Math.max(...P.map(p => p[1])))), y1 = Math.ceil(Y(Math.min(...P.map(p => p[1])))); for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) { const N = P0.n1 - (y + 0.5) * m, Q = []; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > N) !== (P[j][1] > N)) Q.push(P[i][0] + (N - P[i][1]) / (P[j][1] - P[i][1]) * (P[j][0] - P[i][0])); Q.sort((a, b) => a - b); for (let q = 0; q + 1 < Q.length; q += 2) for (let x = Math.max(0, Math.ceil(X(Q[q] + d) - 0.5)); x <= Math.min(W - 1, X(Q[q + 1] + d) - 0.5); x++) f(y * W + x); } };
+  for (const h of PLAN.houses) { const S = Math.max(1, Math.round(h.h * TANSUN / 1.4)); for (let k = 1; k <= S; k++) fill(h.R[0], h.h * TANSUN * k / S, o => { sun[o] = Math.min(sun[o], 0.10); }); }
   // near the spot the true shade is there already (the wheel's too)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = P0.e0 + (x + 0.5) * m, n = P0.n1 - (y + 0.5) * m, q = Math.max(Math.abs(e), Math.abs(n)); if (q < 254) { const k = T3(252, 236, q), o = y * W + x; sun[o] = sun[o] * (1 - k) + k * sunNear(e, n)[0]; } }
+  // the roofs in the sun, till the houses rise out of them (sets/park.js, Z 3.42)
+  for (const h of PLAN.houses) fill(h.R[0], 0, o => { sun[o] = 0.97; });
+  for (const [P, c] of houses().roofs) fill(P, 0, o => { for (let k = 0; k < 3; k++) col[3 * o + k] = c[k]; sun[o] = 0.97; });
   // the crowns, low ones first: a dozen clumps each, round, the sunny side light, the other deep; a dark rim under them
   const up = [-D3_SUN[0], D3_SUN[1], -D3_SUN[2]]; void up;
   const ball = (x, y, h, R, tint, k) => { for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(H - 1, y + R); j++) for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(W - 1, x + R); i++) { const u = (i + 0.5 - x) / R, v = (j + 0.5 - y) / R, q = u * u + v * v; if (q >= 1) continue; const z = Math.sqrt(1 - q), g = h + R * m * z, o = j * W + i; if (g <= top[o]) continue; top[o] = g; const nl = Math.max(0, u * D3_SUN[0] + z * D3_SUN[1] + v * D3_SUN[2]), l = k * (0.34 + 0.78 * nl / D3_SUN[1] * 0.62 + 0.10 * z); for (let c = 0; c < 3; c++) col[3 * o + c] = tint[c] * l; sun[o] = 0.92; } };
