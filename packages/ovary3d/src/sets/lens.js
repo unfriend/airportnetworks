@@ -1,4 +1,4 @@
-// The page's camera: what a lens adds to the picture, on a page only (SPEC.md, section 4). The story draws its scene linear into a
+// The page's camera: what a lens adds to the picture, on a page only (src/README.md, "The look"). The story draws its scene linear into a
 // target of ours (FX.u.uFin 0); then a shade where things touch, the blur of what is out of focus, a little glow, the film
 // curve, a slight lift, a vignette and a fine grain. Nothing here is needed to read the picture, nothing is made in a headset, and
 // whatever goes wrong the frame is drawn straight. Taken over from All the way in 3 (packages/dive3/src/sets/lens.js), less its air.
