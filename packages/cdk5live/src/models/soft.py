@@ -2,13 +2,14 @@
   synapse (one unit = 1 micrometre): an axon's swelling with its vesicles, the gap, the thorn (spine) on its branch, a glial cell's veil round them
   cone (one unit = about 8 micrometres): the tip of a growing nerve fibre, its rails and fingers, on the surfaces of the cells it crosses
 Each has a second state on the same corners (p1): the thorn grown, the fibre turned; the cone a third (p2): its rails come loose on one side.
-usage: python soft.py [--only synapse|cone]   -> data/synapse.bin, data/cone.bin
+usage: python soft.py [--only synapse|cone] [--hi]   -> data/synapse.bin, data/cone.bin
 """
 import os, sys
 from kit import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data') + '/'
 KEY = norm(np.array([-.52, .74, .43])); A3 = lambda *v: np.array(v, F)
 def arg(k, d): return sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+HI = '--hi' in sys.argv; TR = 2.3 if HI else 1.0; HH = .82 if HI else 1.0; TAG = '_hi' if HI else ''   # (--hi: a computer's; without, a headset's and a phone's)
 def paint(m, gloss, col, mem=1): m.set(gloss=F(gloss), room=F(0), mem=F(mem) if np.isscalar(mem) else mem, col=lin(col) if isinstance(col, str) else col); return m
 def mix2(a, b, t): return lin(a)[None] * (1 - t[:, None]) + lin(b)[None] * t[:, None]
 def grain(m, c, amp, f, seed=21): n = Noise(seed); return np.clip(c * (1 + amp * n.fbm(m.pos, f, 3))[:, None], 0, 1)
@@ -29,7 +30,7 @@ def facen(p, idx, n): f = np.cross(p[idx[:, 1]] - p[idx[:, 0]], p[idx[:, 2]] - p
 def write(name, m, ex, more, extra=None):
     order = np.arange(len(m.pos)); fr = float(max(np.abs(e.pos).max() for e in ex)); n = len(m.pos); q16 = lambda p: np.concatenate([np.round(p / fr * 32767), np.zeros((n, 1))], 1).astype(np.int16).ravel(); q8 = lambda v: np.concatenate([np.round(np.clip(v, -1, 1) * 127), np.zeros((n, 1))], 1).astype(np.int8).ravel(); b8 = lambda e: np.clip(np.round(np.stack([e.at['ao'], e.at['sky'], e.at['key'], m.at['gloss']], 1) * 255), 0, 255).astype(np.uint8).ravel(); M = dict(more)
     for k, e in enumerate(ex[1:], 1): M[f'p{k}'] = q16(e.pos); M[f'n{k}'] = q8(e.nrm); M[f'l{k}'] = b8(e)
-    pack(OUT + name + '.bin', {name: m}, more=M, extra=extra, frame=fr, ordered=True)
+    pack(OUT + name + TAG + '.bin', {name: m}, more=M, extra=extra, frame=fr, ordered=True)
 
 # ---------------------------------------------------------------- the synapse --
 def synapse():
@@ -42,11 +43,11 @@ def synapse():
     def post(P):
         d = ell(P, (0, -.24, 0), (.36, .27, .33)); neck = smin(seg(P, (0, -.35, 0), (.03, -.62, -.02), .10, .078), seg(P, (.03, -.62, -.02), (.06, -.98, -.04), .078, .12), F(.05)); d = smin(d, neck, F(.10)); sh = smin(seg(P, (-1.6, -1.30, -.20), (0, -1.24, -.06), .27, .285), seg(P, (0, -1.24, -.06), (1.6, -1.36, -.16), .285, .25), F(.1)); d = smin(d, sh, F(.13)); d = d + .020 * n2.fbm(P, 3.4, 2) + .006 * n1(P, 10); return smax(d, GY(P) + .014, F(.04))
     def glia(P):
-        d = smin(pre(P), post(P), F(.06)); lo = d - .030; w = .030 + .05 * smoothstep(-.1, .5, n3(P, 1.5)); veil = smax(-lo, lo - w, F(.012)); ang = np.arctan2(P[:, 2], P[:, 0]); m = .10 + .22 * n3.fbm(P, 1.7, 2) - .32 * smoothstep(-.35, -.05, P[:, 1]) * smoothstep(.85, .40, P[:, 1]) + .5 * smoothstep(-.55, -.95, P[:, 1]) + .7 * smoothstep(.55, .85, P[:, 1]) + .5 * smoothstep(.55, .9, np.abs(P[:, 0])); body = seg(P, (.95, -.42, -.62), (.30, -.20, -.52), .26, .08); return smin(smax(veil, m, F(.05)), smax(body + .03 * n3.fbm(P, 3, 2), -lo, F(.02)), F(.05))
-    def shell(f, nrm_sign=1): return lambda P: smax(np.abs(f(P) + T / 2) - T / 2, cut(P), F(.0035))
-    def mk(f, tris, c0, c1, lo, hi, h=.0095, gl=.5, g=.14): m = solid(shell(f), lo, hi, h, tris, e=.004); s = f(m.pos); mem = np.clip((s + T / 2) / (T / 2), -1, 1); return paint(m, gl, grain(m, mix2(c0, c1, smoothstep(-.3, .3, mem)), g, 6), mem)
+        d = smin(pre(P), post(P), F(.06)); lo = d - .030; w = .030 + .05 * smoothstep(-.1, .5, n3(P, 1.5)); veil = smax(-lo, lo - w, F(.012)); ang = np.arctan2(P[:, 2], P[:, 0]); m = .10 + .22 * n3.fbm(P, 1.7, 2) - .32 * smoothstep(-.35, -.05, P[:, 1]) * smoothstep(.85, .40, P[:, 1]) + .5 * smoothstep(-.55, -.95, P[:, 1]) + .7 * smoothstep(.55, .85, P[:, 1]) + .5 * smoothstep(.55, .9, np.abs(P[:, 0])); body = smin(smin(seg(P, (.30, -.20, -.52), (.92, -.40, -.74), .07, .15), seg(P, (.92, -.40, -.74), (2.1, -.70, -1.25), .15, .20), F(.10)), smin(seg(P, (.80, -.36, -.70), (1.35, .22, -.98), .10, .05), seg(P, (1.05, -.46, -.80), (1.55, -1.10, -.70), .10, .045), F(.05)), F(.14)); return smin(smax(veil, m, F(.05)), smax(body + .055 * n3.fbm(P, 2.3, 3), -lo, F(.02)), F(.05))
+    def shell(f, nrm_sign=1): return lambda P: smax(np.abs(f(P) + T / 2) - T / 2, cut(P), F(.008))
+    def mk(f, tris, c0, c1, lo, hi, h=.0095, gl=.5, g=.14): m = solid(shell(f), lo, hi, h * HH, tris * TR, e=.006); s = f(m.pos); mem = np.clip((s + T / 2) / (T / 2), -1, 1); return paint(m, lerp(.10, gl, smoothstep(-.4, .2, mem)), grain(m, mix2(c0, c1, smoothstep(-.3, .3, mem)), g, 6), mem)
     A = mk(pre, 26000, '#4a3f86', '#8f86d8', [-1.52, -.1, -.6], [1.52, 1.02, .35]); B = mk(post, 28000, '#8a3f33', '#e6a284', [-1.52, -1.62, -.55], [1.52, .05, .4]); say('two cells')
-    gf = lambda P: smax(glia(P), cut(P) + .0, F(.004)); G = solid(gf, [-1.0, -1.05, -.95], [1.25, .95, .2], .013, 17000, e=.006); c = cut(G.pos) > -.006; G = paint(G, .42, grain(G, np.where(c[:, None], lin('#4d6f7c')[None], lin('#3d6a78')[None]), .2, 5)); out = [A, B, G]
+    gf = lambda P: smax(glia(P), cut(P) + .0, F(.012)); G = solid(gf, [-1.0, -1.35, -1.55], [2.2, .95, .2], .0125 * HH, 26000 * TR, e=.009); c = cut(G.pos) > -.006; G = paint(G, .30, grain(G, np.where(c[:, None], lin('#4d6f7c')[None], lin('#3d6a78')[None]), .2, 5)); out = [A, B, G]
     # the dense plates on both sides of the gap
     psd = lambda P: smax(np.abs(GY(P) + .046) - .014 - .006 * n2(P, 26), np.sqrt((P[:, 0] / .245) ** 2 + (P[:, 2] / .23) ** 2) * .24 - .24 + .02 * n1(P, 7), F(.008)); m = solid(lambda P: smax(psd(P), cut(P), F(.003)), [-.3, -.16, -.3], [.3, .04, .2], .006, 4200, e=.004); out.append(paint(m, .3, grain(m, np.broadcast_to(lin('#6d2136'), (len(m.pos), 3)), .3, 30)))
     r = rng(5); pts = []
@@ -56,7 +57,7 @@ def synapse():
         pts.append((x, z))
     yg = lambda x, z: -(.02 + .16 * (x + .02) ** 2 + .14 * z ** 2 - .02 * np.sin(x * 9)); dens = []
     for x, z in pts:
-        p = A3(x, yg(x, z) + .030, z)
+        p = A3(x, yg(x, z) + .049, z)
         if cut(p[None])[0] < -.012: b = ball(1, .017); dens.append(b.moved(np.eye(3) * [1, .9, 1], p))
     m = join(dens); out.append(paint(m, .3, '#3b2f6e'))
     # the mitochondrion in the swelling, and one in the branch, cut through
@@ -68,17 +69,26 @@ def synapse():
             for sk, sd, far, tilt, th in ks: cr = np.minimum(cr, smax(np.abs(s_ - sk - tilt * l + wob) - th, (-l * sd - R * far) * .9, F(.004)))
             cr = np.maximum(cr, inn); fl = np.maximum(inn, cut(P) + .034 + .004 * nn(P, 30)); i = smin(smin(si, cr, F(.003)), fl, F(.004))
             return (o, inn, fl, i, so) if full else smax(np.minimum(so, i), cut(P), F(.0018))
-        e = np.abs(d) * (L + R) + R + .02; m = solid(f, c - e, c + e, .0042, tris, e=.002, least=120); o, inn, fl, i, so = f(m.pos, True); k = smoothstep(.002, -.0006, fl) * (cut(m.pos) < -.012); om = so < i; mem = np.where(om, np.clip((o + .004) / .004, -1, 1), np.clip(inn / .0034, -1, 1)); c_ = np.where(om[:, None], lin('#cf6a45')[None], lin('#f0a878')[None]); return paint(m, .5, grain(m, lerp(c_, lin('#4c1c1c')[None], k[:, None]), .12, 12), mem)
+        e = np.abs(d) * (L + R) + R + .02; m = solid(f, c - e, c + e, .0042, tris * (1.6 if HI else 1), e=.002, least=120); o, inn, fl, i, so = f(m.pos, True); k = smoothstep(.002, -.0006, fl) * (cut(m.pos) < -.012); om = so < i; mem = np.where(om, np.clip((o + .004) / .004, -1, 1), np.clip(inn / .0034, -1, 1)); c_ = np.where(om[:, None], lin('#cf6a45')[None], lin('#f0a878')[None]); return paint(m, .5, grain(m, lerp(c_, lin('#4c1c1c')[None], k[:, None]), .12, 12), mem)
     out += [mito((.13, .62, 0), (1, .12, 0), .20, .105, 7, 8000), mito((-.55, -1.33, 0), (1, .03, 0), .34, .10, 9, 8500)]; say('mitochondria')
     # rails along the branch, a fine scaffold (actin) in the thorn, a smooth reticulum in the branch
     rails = []; 
     for i in range(9): a = r.random() * 6.28; q = .05 + .13 * r.random(); y, z = -1.27 + q * np.sin(a) * .9, -.16 + min(q * np.cos(a), .10); C = np.array([[x, y - .035 * x * x * .5 + .012 * np.sin(x * 2 + i), z + .012 * np.cos(x * 1.7 + i)] for x in np.linspace(-1.5, 1.5, 26)], F); rails.append(tube(C, .0125, 6))
     m = join(rails); keep = cut(m.pos) < .0; m.idx = m.idx[keep[m.idx].all(1)]; out.append(paint(tidy(m), .5, '#6fb3a6'))
-    act = []; hd = lambda p: post(p[None].astype(F))[0]
-    for i in range(110):
-        p = A3(*(r.normal(size=3) * [.17, .13, .13] + [0, -.23, -.06])) if i > 16 else A3(.02 * r.normal() + .01, -.40 - .5 * r.random(), -.02 + .025 * r.normal()); d = norm(r.normal(size=3) + [0, 1.2, 0]); L = r.uniform(.07, .2); C = spline(np.array([p + d * L * t + r.normal(size=3) * .008 for t in (-.5, 0, .5)]), 5)
-        if all(hd(c) < -.026 and cut(c[None])[0] < -.006 for c in C): act.append(tube(C, .0042, 4))
-    out.append(paint(join(act), .4, '#f3c2a4')); say('scaffold', len(act))
+    # (a branched net, as Arp2/3 makes it: a filament grows out of another at about 70 degrees; a bundle runs down the neck)
+    act = []; hd = lambda p: post(p[None].astype(F))[0]; ok = lambda C, m=.024: all(hd(c) < -m and cut(c[None])[0] < -.005 for c in C); RA = .0023; todo = []
+    def fil(p, d, L, gen):
+        q = norm(r.normal(size=3)); C = spline(np.array([p, p + d * L * .5 + q * .012, p + d * L + q * .004]), 5)
+        if ok(C): act.append(tube(C, RA, 4 if HI else 3)); todo.append((C, d, gen)); return True
+    want = 560 if HI else 200
+    for i in range(24): fil(A3(.03 * r.normal() + .005, -.84 + .42 * r.random(), -.02 + .025 * r.normal()), norm(A3(.04 * r.normal(), 1, .04 * r.normal())), r.uniform(.12, .24), 9)
+    for i in range(60): fil(A3(*(r.normal(size=3) * [.15, .10, .13] + [0, -.27, -.07])), norm(r.normal(size=3) + [0, .9, 0]), r.uniform(.07, .16), 0)
+    g = 0
+    while len(act) < want and g < 40000:
+        g += 1; C, d, gen = todo[r.integers(len(todo))]
+        if gen > 4: continue
+        p = C[r.integers(1, 5)]; a = norm(np.cross(d, r.normal(size=3))); fil(p, norm(d * np.cos(1.22) + a * np.sin(1.22) + [0, .15, 0]), r.uniform(.05, .13), gen + 1)
+    out.append(paint(join(act), .3, '#c98f74')); say('scaffold', len(act))
     # the receptors on the thorn's face: a small post each
     posts = []; tips = []
     for x, z in [(x, z) for x, z in ((np.array(p) * 1.12) for p in pts)]:
@@ -119,49 +129,55 @@ def cone():
     n1, n2 = Noise(13), Noise(14); r = rng(21); T = .017; lay = np.array([[1, 0, 0], [0, .80, .60], [0, -.60, .80]]).T   # u,v,w -> x,y,z
     # the fingers: root angle on the palm's edge, length now, length when turned, length when the rails let go
     FN = []; 
-    for i, a in enumerate(np.linspace(-112, 112, 17)): a = a + r.uniform(-4, 4); w = np.cos(np.radians(a) * .62); L = (.34 + .52 * w) * r.uniform(.75, 1.2); low = smoothstep(25, -30, np.array([a]))[0]; FN.append((np.radians(a), L, L * lerp(1.12, .20, low), L * lerp(1.0, .5, low), r.uniform(-.35, .35), r.uniform(-.25, .25)))
-    edge = lambda a: np.stack([.18 + .40 * np.cos(a) - .10 * np.sin(a) ** 2, .47 * np.sin(a), 0 * a], -1)
+    for i, a in enumerate(np.linspace(-112, 112, 19)): a = a + r.uniform(-3, 3); w = np.cos(np.radians(a) * .62); L = (.30 + .50 * w) * r.uniform(.6, 1.3); low = smoothstep(25, -30, np.array([a]))[0]; FN.append((np.radians(a), L, L * lerp(1.12, .20, low), L * lerp(1.0, .5, low), r.uniform(-.38, .38), r.uniform(-.12, .30)))
+    edge = lambda a: np.stack([.18 + .47 * np.cos(a) - .06 * np.sin(a) ** 2, .54 * np.sin(a), 0 * a], -1)
     def finger(k, s): a, L0, L1, L2, bend, lift = FN[k]; L = (L0, L1, L2)[s]; e = edge(np.array(a)); t = np.linspace(-.28, 1, 15); d = np.array([np.cos(a * .82), np.sin(a * .82), 0]); q = np.array([-d[1], d[0], 0]); return np.array([e + d * L * x + q * bend * L * max(x, 0) ** 2 + np.array([0, 0, 1]) * (.03 - .04 * max(x, 0) + lift * L * max(x, 0) ** 2) for x in t]).astype(F)
     F0 = [finger(k, 0) for k in range(len(FN))]
+    AF = np.array([f_[0] for f_ in FN]); HW = float(np.diff(AF).mean()) * .5; rad = lambda t: .0165 * (1 - .52 * np.clip(t, 0, 1)) + .0035 * np.exp(-((t - .985) / .03) ** 2)
     def palm(P):
-        u, v, w = P.T; a = np.arctan2(v / .47, (u - .18) / .40); R = np.sqrt(((u - .18) / .42) ** 2 + (v / .47) ** 2); sc = 1 + .0 * a
-        web = np.zeros(len(P), F)
-        for A_ in FN: web = np.maximum(web, np.exp(-((a - A_[0]) / .10) ** 2))
-        rim = R * (1.0 - .16 * web) - 1.0; th = .125 * np.sqrt(np.clip(1.06 - np.clip(R, 0, 1.06), 0, 1)) * (.55 + .75 * smoothstep(.5, -.5, u)) + .012 + .016 * web * smoothstep(.55, 1., R); d = smax(np.abs(w - .01) - th, rim * .36, F(.03)); wrist = smin(seg(P, (-.12, 0, .02), (-.62, -.02, .02), .175, .118), smin(seg(P, (-.62, -.02, .02), (-1.15, .02, -.02), .118, .108), seg(P, (-1.15, .02, -.02), (-1.9, -.06, -.12), .108, .112), F(.05)), F(.05)); d = smin(d, wrist, F(.16)); return d + .016 * n1.fbm(P, 3.2, 2) + .006 * n2(P, 11)
-    def fing(P):
+        """The flat hand: thick where the rails end, then a veil hardly thicker than a skin, webbed between the fingers and folded by them."""
+        u, v, w = P.T; a = np.arctan2(v / .47, (u - .18) / .40); R = np.sqrt(((u - .18) / .42) ** 2 + (v / .47) ** 2)
+        k = np.clip(np.abs(a[:, None] - AF[None]).min(1) / HW, 0, 1.3); front = smoothstep(-.95, -.35, np.cos(a) - .1); web = (1 - np.minimum(k, 1)) ** 2 * front; R = R / (1 + .16 * front + .02 * n1(np.stack([a * 1.5, a * 0, a * 0], 1).astype(F), 2.0))
+        rib = np.exp(-(k * HW * np.maximum(R, .3) * .45 / .017) ** 2) * smoothstep(.45, .75, R) * front; ruf = smoothstep(.55, 1.05, R) * front
+        w0 = w - .006 - ruf * (.030 * np.sin(a * 7.3 + 1.3) + .018 * np.sin(a * 17. + R * 4)) - .010 * ruf * np.sin(R * 26 + a * 5)
+        rim = R * (1.0 - .20 * web) - 1.0; th = .118 * np.clip(1 - (R / .74) ** 2, 0, 1) ** 1.3 * (.6 + .7 * smoothstep(.5, -.5, u)) + .0135 + .0085 * rib + .004 * smoothstep(.9, 1.02, R)
+        d = smax(np.abs(w0) - th, rim * .36, F(.012)); wrist = smin(seg(P, (-.12, 0, .02), (-.62, -.02, .02), .165, .112), smin(seg(P, (-.62, -.02, .02), (-1.15, .02, -.02), .112, .102), seg(P, (-1.15, .02, -.02), (-2.3, -.08, -.14), .102, .106), F(.05)), F(.05)); d = smin(d, wrist, F(.15)); return d + (.013 * n1.fbm(P, 3.2, 2) + .004 * n2(P, 11)) * smoothstep(.95, .35, R)
+    def fing(P):   # (the roots only: from there on each finger is a tube of its own)
         o = np.full(len(P), 9., F)
         for C in F0:
-            lo, hi = C.min(0) - .1, C.max(0) + .1; k = np.where(((P > lo) & (P < hi)).all(1))[0]
+            C = C[:8]; lo, hi = C.min(0) - .1, C.max(0) + .1; k = np.where(((P > lo) & (P < hi)).all(1))[0]
             if not len(k): continue
-            q = P[k]; best = np.full(len(k), 9., F); m = len(C) - 1
-            for i in range(m): t0, t1 = i / m, (i + 1) / m; rr = lambda t: .0165 - .0055 * t + .006 * np.exp(-((t - 1) / .06) ** 2) + .02 * np.exp(-((t - .1) / .12) ** 2); best = np.minimum(best, seg(q, C[i], C[i + 1], rr(t0), rr(t1)))
+            q = P[k]; best = np.full(len(k), 9., F); m = 14
+            for i in range(len(C) - 1): t0, t1 = -.28 + 1.28 * i / m, -.28 + 1.28 * (i + 1) / m; best = np.minimum(best, seg(q, C[i], C[i + 1], float(rad(t0)), float(rad(t1))))
             o[k] = np.minimum(o[k], best)
         return o
     CW = lambda P: P[:, 2] - .062 - .02 * np.sin(P[:, 0] * 3)          # the roof is off above this, over the palm's middle and the wrist
     hole = lambda P: np.maximum(np.maximum(-CW(P), np.abs(P[:, 1]) - .40 + .10 * smoothstep(0, -.5, P[:, 0])), np.maximum(P[:, 0] - .42, -1.02 - P[:, 0]))
-    body = lambda P: smin(palm(P), fing(P), F(.022))
-    shellf = lambda P: smax(np.maximum(body(P), -(palm(P) + T)), -hole(P), F(.005))
-    m = solid(shellf, [-1.92, -1.25, -.5], [1.5, 1.25, .5], .0098, 46000, e=.005); pd = palm(m.pos); mem = np.clip((pd + T / 2) / (T / 2), -1, 1); mem = np.where(fing(m.pos) < .004, 1, mem); say('the cone'); R = np.hypot((m.pos[:, 0] - .18) / .42, m.pos[:, 1] / .47)
-    out = [paint(m, .55, grain(m, mix2('#8c4638', '#e8ad8c', smoothstep(-.3, .3, mem)), .12, 7), mem)]; tag = [np.zeros(len(m.pos))]; fin = [np.where(fing(m.pos) < palm(m.pos) + .01, 1, 0)]
+    body = lambda P: smin(palm(P), fing(P), F(.018))
+    shellf = lambda P: smax(np.maximum(body(P), -(palm(P) + T)), -hole(P), F(.010))
+    m = solid(shellf, [-2.3, -.80, -.40], [.95, .80, .30], .0088 * HH, 46000 * TR, e=.006); pd = palm(m.pos); mem = np.clip((pd + T / 2) / (T / 2), -1, 1); mem = np.where(fing(m.pos) < .004, 1, mem); say('the cone'); R = np.hypot((m.pos[:, 0] - .18) / .42, m.pos[:, 1] / .47)
+    out = [paint(m, lerp(.12, .46, smoothstep(-.4, .2, mem)), grain(m, mix2('#7a3a30', '#dc9f80', smoothstep(-.3, .3, mem)), .10, 5), mem)]; tag = [np.zeros(len(m.pos))]; fin = [np.where(fing(m.pos) < palm(m.pos) + .01, 1, 0)]
     # the rails: a bundle along the fibre that fans out in the palm; each one's reach in the three states
     rails = []; RL = []
     for i in range(22):
-        a = (i + .5) / 22 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.30 + .26 * (1 - a * a)) * r.uniform(.8, 1.1); C = spline(np.array([[-1.85, y0 - .06, z0 - .12], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .20, .032 + .01 * np.sin(i)], [reach, a * .40 * (1 + .1 * r.normal()), .012]]), 44); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0125, 6))
+        a = (i + .5) / 22 * 2 - 1; a += r.uniform(-.03, .03); y0 = .070 * np.sin(i * 2.4); z0 = .020 + .036 * np.cos(i * 2.4); reach = (.17 + .25 * (1 - a * a)) * r.uniform(.8, 1.08); C = spline(np.array([[-2.25, y0 - .08, z0 - .15], [-1.15, y0 + .02, z0 - .03], [-.62, y0 * .9 - .02, z0], [-.30, y0 + a * .06, z0], [0, a * .16, .030 + .01 * np.sin(i)], [reach, a * .27 * (1 + .1 * r.normal()), .010]]), 44); low = smoothstep(.15, -.35, np.array([a]))[0]; RL.append((C, low)); rails.append(tube(C, .0112, 7 if HI else 5))
     for (C, low), t in zip(RL, rails): out.append(paint(t, .5, '#64b8ab'))
     # fine threads (actin) running out into the fingers
     act = []
     for k, C in enumerate(F0): 
         for j in range(3): e = C[3] ; b = np.array([.12 + .1 * r.random(), C[3][1] * (.35 + .2 * r.random()), .03], F); act.append((k, spline(np.array([b, (b + C[2]) / 2 + r.normal(size=3) * .02 * [1, 1, .3], C[3] + r.normal(size=3) * .008]), 9)))
-    acts = [paint(tube(C, .0048, 4), .4, '#f6c9a6') for _, C in act]; out += acts
+    acts = [paint(tube(C, .0044, 4), .3, '#e9b795') for _, C in act]; out += acts
+    # the fingers beyond their roots
+    NT, ST = (44, 10) if HI else (24, 6); TT = np.linspace(.02, 1, NT); ftube = lambda C: tube(spline(C, 120)[np.round((TT + .28) / 1.28 * 119).astype(int)], rad(TT), ST); tubes = [ftube(C) for C in F0]; out += [paint(t, .42, grain(t, np.broadcast_to(lin('#dc9f80'), (len(t.pos), 3)), .10, 5)) for t in tubes]
     # what it crawls over: the skins of the cells it crosses, and two more fibres
     def ground(P): x, y, z = P.T; h = -.20 + .11 * n1.fbm(np.stack([x, y, 0 * x], 1).astype(F), .95, 2) + .03 * n2.fbm(np.stack([x, y, 0 * x], 1).astype(F), 3.1, 2); return z - h
-    lo, hi = np.array([-2.3, -1.8]), np.array([2.3, 1.8]); nx, ny = 150, 118; gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], nx), np.linspace(lo[1], hi[1], ny), indexing='ij'); q = np.stack([gx.ravel(), gy.ravel()], 1); vr = rng(8); cc = (vr.random((26, 2)) * 2 - 1) * [2.5, 2.0]; dd, ii = cKDTree(cc).query(q + .10 * np.stack([n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2), n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2)], 1), k=2); gap = smoothstep(0, .30, dd[:, 1] - dd[:, 0]); z = -.40 + .20 * np.sqrt(gap) + .045 * n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 2.0, 2) + .010 * n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 9, 2); P = np.c_[q, z].astype(F); i = np.arange(nx - 1)[:, None] * ny; j = np.arange(ny - 1)[None]; k = (i + j).ravel(); I = np.concatenate([np.stack([k, k + ny, k + 1], 1), np.stack([k + 1, k + ny, k + ny + 1], 1)]); rad = np.hypot(q[:, 0] / 2.25, q[:, 1] / 1.75) + .06 * n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.8, 2); I = I[(rad[I] < .97).all(1)]; g = Mesh(P, I); g.normals(); g = tidy(g)
+    lo, hi = np.array([-3.6, -3.2]), np.array([3.9, 3.0]); nx, ny = (236, 194) if HI else (160, 132); gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], nx), np.linspace(lo[1], hi[1], ny), indexing='ij'); q = np.stack([gx.ravel(), gy.ravel()], 1); vr = rng(8); cc = (vr.random((74, 2)) * 2 - 1) * [4.0, 3.5]; dd, ii = cKDTree(cc).query(q + .10 * np.stack([n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2), n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 1.3, 2)], 1), k=2); gap = np.clip((dd[:, 1] - dd[:, 0]) / .34, 0, 1); z = -.41 + .20 * np.sqrt(np.clip(1 - (1 - gap) ** 2.4, 0, 1)) - .03 * np.exp(-(gap / .10) ** 2) + .045 * n1.fbm(np.c_[q, q[:, 0] * 0].astype(F), 2.0, 2) + .010 * n2.fbm(np.c_[q, q[:, 0] * 0].astype(F), 9, 2); P = np.c_[q, z].astype(F); i = np.arange(nx - 1)[:, None] * ny; j = np.arange(ny - 1)[None]; k = (i + j).ravel(); I = np.concatenate([np.stack([k, k + ny, k + 1], 1), np.stack([k + 1, k + ny, k + ny + 1], 1)]); far = np.hypot((q[:, 0] - .15) / 3.6, (q[:, 1] + .1) / 3.0); I = I[(far[I] < 1).all(1)]; g = Mesh(P, I); g.normals(); g = tidy(g)
     if g.nrm[:, 2].mean() < 0: g = Mesh(g.pos, g.idx[:, ::-1]); g.normals()
-    pal = [lin(h) for h in ('#565a86', '#4b5f86', '#5f5684', '#4a6880')]; _, ii = cKDTree(q).query(g.pos[:, :2]); cid = cKDTree(cc).query(g.pos[:, :2])[1]; out.append(paint(g, .35, grain(g, np.array([pal[c % 4] for c in cid]) * .8, .18, 6)))
+    pal = [lin(h) for h in ('#565a86', '#4b5f86', '#5f5684', '#4a6880')]; _, ii = cKDTree(q).query(g.pos[:, :2]); cid = cKDTree(cc).query(g.pos[:, :2])[1]; out.append(paint(g, .16, grain(g, np.array([pal[c % 4] for c in cid]) * .8, .18, 6)))
     # the cells that put up the sign: three, lower right
     gc = []; tips = []
     for c, R_ in (((1.32, -.78, .02), .36), ((.86, -1.22, -.08), .30), ((1.78, -.40, -.10), .28)):
-        nn = Noise(int(c[0] * 100)); f = lambda P, c=c, R_=R_, nn=nn: ell(P, c, (R_, R_ * .92, R_ * .8)) + .05 * nn.fbm(P, 2.2, 2) + .012 * nn(P, 9); e = np.array([R_] * 3) * 1.35; b = solid(f, np.array(c) - e, np.array(c) + e, .018, 5200, e=.008); gc.append(paint(b, .5, grain(b, np.broadcast_to(lin('#7e4f92'), (len(b.pos), 3)), .16, 6)))
+        nn = Noise(int(c[0] * 100)); f = lambda P, c=c, R_=R_, nn=nn: ell(P, c, (R_, R_ * .92, R_ * .8)) + .05 * nn.fbm(P, 2.2, 2) + .012 * nn(P, 9); e = np.array([R_] * 3) * 1.35; b = solid(f, np.array(c) - e, np.array(c) + e, .018, 5200 * TR, e=.010); gc.append(paint(b, .3, grain(b, np.broadcast_to(lin('#7e4f92'), (len(b.pos), 3)), .16, 6)))
         for u in sphere_points(int(150 * R_ / .36), int(c[0] * 10), .5):
             if u[2] < -.35: continue
             lo_, hi_ = .3 * R_, 1.6 * R_
@@ -186,9 +202,11 @@ def cone():
         for i, (C, low) in enumerate(RL):
             a, b = off[1 + i], off[2 + i]; full = C; pull = (.62 if s == 2 else .55) * low; m_ = 44; t = np.linspace(0, 1 - pull * .42, m_); c = np.stack([np.interp(t, np.linspace(0, 1, m_), full[:, k]) for k in range(3)], 1)
             if s == 2 and low > .05: w = np.clip((t - .55) / .45, 0, 1)[:, None] * low; c = c + w * np.stack([-.02 * np.sin(t * 40 + i), .05 * np.sin(t * 26 + i * 2), .035 * np.cos(t * 31 + i)], 1)
-            O[a:b] = tube(c.astype(F), .0125, 6).pos
+            O[a:b] = tube(c.astype(F), .0112, 7 if HI else 5).pos
         for j, (k, C) in enumerate(act): a = off[1 + len(RL) + j]; b = off[2 + len(RL) + j]; O[a:b] = O[a:b] + (finger(k, s)[3] - F0[k][3]) * np.linspace(0, 1, b - a)[:, None] ** 2
-        if s == 1: e = off[1 + len(RL) + len(act)]; O[:e] = bend(O[:e])
+        nt = 1 + len(RL) + len(act)
+        for k in range(nC): O[off[nt + k]:off[nt + k + 1]] = ftube(finger(k, s)).pos
+        if s == 1: e = off[nt + nC]; O[:e] = bend(O[:e])
         return O
     tilt = lambda P: P @ lay.T; S1, S2 = state(1), state(2); M.pos, M.nrm = tilt(M.pos).astype(F), tilt(M.nrm).astype(F)
     m, ex = states([M], [lambda q: tilt(S1), lambda q: tilt(S2)], 100, .34, .04); say(f'cone {m.tris} triangles, {len(m.pos)} corners')

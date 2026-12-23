@@ -78,28 +78,42 @@ def vessels(h, G, seed, kinds):
             path = [g]; v = up[g]
             while v >= 0: path.append(v); v = -1 if kids[v] > 1 else up[v]
             if len(path) < 4: continue
-            P = np.array(path); rad = np.clip(.26 * flow[P] ** .42, .26, rmax); rad[:1] *= .8; out.append((P, rad, col, name))
+            P = np.array(path); rad = np.clip(.26 * flow[P] ** .42, .26, rmax); m_ = min(9, len(P)); rad[:m_] *= np.where(kids[g] == 0, np.linspace(.18, 1, m_), 1); out.append((P, rad, col, name))
+    # the tree smoothed as a whole, forks and all, in each state, and lifted back onto that state's skin
+    ed = np.unique(np.concatenate([np.stack([P[:-1], P[1:]], 1) for P, *_ in out]), axis=0); nodes = np.unique(ed); at_ = np.full(n, -1); at_[nodes] = np.arange(len(nodes)); ei = at_[ed]; k = len(nodes); Wt = coo_matrix((np.ones(2 * len(ei)), (np.r_[ei[:, 0], ei[:, 1]], np.r_[ei[:, 1], ei[:, 0]])), (k, k)).tocsr(); dg = np.maximum(np.asarray(Wt.sum(1)).ravel(), 1); tip = (dg == 1)[:, None]; rn = np.full(k, .2)
+    for P, rad, *_ in out: rn[at_[P]] = np.maximum(rn[at_[P]], rad)
+    ST = []
+    for v, nn in ((q, N), (keep, G[0]), (t, G[1])):
+        x = v[nodes].copy()
+        for _ in range(26): x = np.where(tip, x, .45 * x + .55 * (Wt @ x) / dg[:, None])
+        kd = cKDTree(v)
+        for _ in range(2): d_, i_ = kd.query(x, k=4); w_ = 1 / (d_ + .2); w_ /= w_.sum(1, keepdims=True); c_ = (v[i_] * w_[..., None]).sum(1); m_ = norm((nn[i_] * w_[..., None]).sum(1)); h_ = ((x - c_) * m_).sum(1); x = x + m_ * (np.clip(rn * .42, .1, 1) - h_)[:, None] * .9
+        ST.append(x)
     ms = []
     for P, rad, col, name in out:
-        k = max(4, int(len(P) / 2.6)); j = np.linspace(0, len(P) - 1, k); sm = lambda a: ndimage.gaussian_filter1d(a, 1.3, axis=0, mode='nearest'); pick = lambda a: np.stack([np.interp(j, np.arange(len(P)), a[:, c]) for c in range(3)], 1); rr = np.interp(j, np.arange(len(P)), rad)
-        ends = lambda a: np.concatenate([a[P[:1]], sm(a[P])[1:-1], a[P[-1:]]])
-        C = [pick(ends(v)) + pick(ends(nn)) * (rr * .55)[:, None] for v, nn in ((q, N), (keep, G[0]), (t, G[1]))]
-        b = [tube(c * [1, 1, 1], rr * g_, 6, caps=False) for c, g_ in zip(C, (1, 1, .85))]; m = b[0]; m.set(p1=b[1].pos, n1=b[1].nrm, p2=b[2].pos, n2=b[2].nrm, col=np.asarray(lin(col), F), gloss=F(.85)); ms.append(m)
+        k = max(4, int(len(P) / (1.6 if HI else 2.7))); j = np.linspace(0, len(P) - 1, k); I_ = at_[P]; C = [spline(np.stack([np.interp(j, np.arange(len(P)), x[I_][:, c]) for c in range(3)], 1), k) for x in ST]; rr = np.interp(j, np.arange(len(P)), rad)
+        b = [tube(c.astype(F), rr * g_, 7 if HI else 5, caps=False) for c, g_ in zip(C, (1, 1, .85))]; m = b[0]; m.set(p1=b[1].pos, n1=b[1].nrm, p2=b[2].pos, n2=b[2].nrm, col=np.asarray(lin(col), F), gloss=F(.95)); ms.append(m)
     return join(ms)
+
+def kept(name, f):
+    """The slow first step, kept beside the raw files (delete the file to work it out again)."""
+    import pickle; p = f'{RAW}cache-{name}.pkl'
+    if os.path.exists(p): return pickle.load(open(p, 'rb'))
+    v = f(); pickle.dump(v, open(p, 'wb')); return v
 
 def main():
     import meshoptimizer as mo
-    H = [states(h) for h in 'LR']; say('states'); cb = cerebellum(H); say('cerebellum'); parts = {}; nz = Noise(2); full = []
-    tint = lambda p, sky: (lin('#d7a08f') * (1 - .55 * smoothstep(.9, .25, sky)[:, None]) + lin('#8f3f3c') * .55 * smoothstep(.9, .25, sky)[:, None]) * (1 + .10 * nz.fbm(p, .055, 3))[:, None]
+    H, cb = kept('shape', lambda: (lambda H: (H, cerebellum(H)))([states(h) for h in 'LR'])); say('states and cerebellum'); parts = {}; nz = Noise(2); full = []
+    tint = lambda p, sky: (lin('#dda592') * (1 - .72 * smoothstep(.92, .30, sky)[:, None]) + lin('#93302f') * .72 * smoothstep(.92, .30, sky)[:, None]) * (1 + .10 * nz.fbm(p, .055, 3))[:, None]
     ctx = [[Mesh(place(h[i]), h[3]) for h in H] + [Mesh(place(cb.pos), cb.idx)] for i in range(3)]
     if '--look' in sys.argv: return ctx
     out = []
     for hi, h in enumerate(H):
         q, keep, t, f, L = h; idx = f.astype(np.uint32).ravel(); dst = np.zeros_like(idx); at = np.concatenate([keep, t], 1).astype(F); 
-        n = mo.simplify(dst, idx, q.astype(F), target_index_count=3 * 42000, target_error=.02); i2 = dst[:n].reshape(-1, 3).astype(np.int64); u, inv = np.unique(i2, return_inverse=True); i2 = inv.reshape(-1, 3); say(f'hemisphere {len(i2)} triangles')
+        nq, nt = nrm(q, f).astype(F), nrm(t, f).astype(F); n = simplify_attr(dst, idx, q, np.concatenate([nq, nt], 1), [.5, .5, .5, .25, .25, .25], 3 * TRIS, .05); i2 = dst[:n].reshape(-1, 3).astype(np.int64); u, inv = np.unique(i2, return_inverse=True); i2 = inv.reshape(-1, 3); say(f'hemisphere {len(i2)} triangles')
         S = []
         for k, v in enumerate((q, keep, t)): N = nrm(v, f)[u]; m = Mesh(place(v[u]), i2, turn(N)); bake(m, Scene(ctx[k]), KEY, rays=128, reach=.42, thick=.03, soft=.2); even(m, 'ao'); even(m, 'sky'); even(m, 'key'); S.append(m)
-        m = S[0]; sky = m.at['ao']; m.set(col=np.clip(tint(q[u], sky), 0, 1), gloss=F(.62), p1=S[1].pos, n1=S[1].nrm, p2=S[2].pos, n2=S[2].nrm, a1=np.stack([S[1].at[x] for x in ('ao', 'sky', 'key')], 1), a2=np.stack([S[2].at[x] for x in ('ao', 'sky', 'key')], 1)); out.append(m); say('light')
+        m = S[0]; sky = m.at['ao']; m.set(col=np.clip(tint(q[u], sky), 0, 1), gloss=F(.92), p1=S[1].pos, n1=S[1].nrm, p2=S[2].pos, n2=S[2].nrm, a1=np.stack([S[1].at[x] for x in ('ao', 'sky', 'key')], 1), a2=np.stack([S[2].at[x] for x in ('ao', 'sky', 'key')], 1)); out.append(m); say('light')
         v = vessels(h, [nrm(keep, f), nrm(t, f)], 11 + hi, [('vein', [(9, 30, 66), (9, -20, 78), (9, -58, 66), (9, 55, 40)], 60, 1.15, '#5d3350'), ('artery', [(38, 8, -6)], 52, .95, '#b3282c')])
         w = Mesh(place(v.pos), v.idx, turn(v.nrm)); w.at = {'col': v.at['col'], 'gloss': v.at['gloss'], 'p1': place(v.at['p1']), 'n1': turn(v.at['n1']), 'p2': place(v.at['p2']), 'n2': turn(v.at['n2'])}
         for k, sf in enumerate('012'):
@@ -115,5 +129,6 @@ def main():
     # places for the lamps: in the grey matter, a little under the crowns, the same place in all three states
     r = rng(3); lamps = []
     for q, keep, t, f, L in H: k = r.choice(len(q), 420, replace=False); N = nrm(q, f); lamps.append(np.concatenate([place(q[k] - N[k] * 1.0), place(keep[k] - nrm(keep, f)[k] * 1.0), place(t[k] - nrm(t, f)[k] * .6)], 1))
-    extra['lamps'] = np.concatenate(lamps).astype(F).ravel(); pack(OUT + 'brain.bin', {'brain': m}, more=extra, frame=fr, ordered=True)
+    extra['lamps'] = np.concatenate(lamps).astype(F).ravel(); pack(OUT + ('brain_hi.bin' if HI else 'brain.bin'), {'brain': m}, more=extra, frame=fr, ordered=True)
+HI = '--hi' in sys.argv; TRIS = 88000 if HI else 36000   # (--hi: the page's, data/brain_hi.bin; without, a headset's)
 if __name__ == '__main__': main()

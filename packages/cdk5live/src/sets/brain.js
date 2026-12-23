@@ -2,10 +2,10 @@
 // never folded) and thin (brain_thin: shrunken, as in Alzheimer's disease). In its grey matter the lamps: CDK5 going on and off
 // (brain_on, 0 dark), stuck on red (brain_red). brain_zoom: 0 to 1 the dive into the grey matter at DIVE.
 SETS.brain = function (K) {
-  const { clamp } = K, set = K.newSet('brain'), H = LK.file('brain'), A = k => LK.array('brain', k); set.lens = .8; set.uMo = { value: new THREE.Vector2() };
-  const g = LK.geo('brain', 'brain'), n = H.meshes.brain.n, at = (k, w, norm) => new THREE.BufferAttribute(A(k), 4, norm);
+  const { clamp } = K, set = K.newSet('brain'), F = LK.hi() ? 'brain_hi' : 'brain', H = LK.file(F), A = k => LK.array(F, k); set.back = 0; set.lens = .8; set.uMo = { value: new THREE.Vector2() };
+  const g = LK.geo(F, 'brain'), n = H.meshes.brain.n, at = (k, w, norm) => new THREE.BufferAttribute(A(k), 4, norm);
   g.setAttribute('aP1', at('p1', 4, true)); g.setAttribute('aP2', at('p2', 4, true)); g.setAttribute('aN1', at('n1', 4, true)); g.setAttribute('aN2', at('n2', 4, true)); g.setAttribute('aL1', at('l1', 4, true)); g.setAttribute('aL2', at('l2', 4, true));
-  const skin = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 34, sway: 0 })); skin.name = 'skin';
+  const skin = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 34, sway: 0, grain: .34, pial: .5 })); skin.name = 'skin';
   const L = A('lamps'), m = L.length / 9, P = [0, 1, 2].map(k => { const o = new Float32Array(3 * m); for (let i = 0; i < m; i++) for (let j = 0; j < 3; j++) o[3 * i + j] = L[9 * i + 3 * k + j]; return o; });
   const lamps = LK.lamps(set, { pos: P[0], p1: P[1], p2: P[2], size: .085, pull: .05, seed: 11 }), u = lamps.userData.u, DIVE = [.42, .52, .52];
   return Object.assign(set, {
@@ -17,4 +17,4 @@ SETS.brain = function (K) {
     explore(c) { return { brain_smooth: c.state === 'smooth' ? 1 : 0, brain_thin: c.state === 'thin' ? 1 : 0, brain_on: c.lamps === 'off' ? 0 : 1, brain_red: c.lamps === 'red' ? 1 : 0 }; },
   });
 };
-SETS.brain.prep = () => LK.need('brain');
+SETS.brain.prep = () => LK.need(LK.hi() ? 'brain_hi' : 'brain');

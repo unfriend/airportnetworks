@@ -62,7 +62,7 @@ def hero(size=''):
     dist = np.linalg.norm(v * [1, .85, 1], axis=1); fd = dist[f].min(1); rings = RINGS[size]
     v = v + N * (.13 * smoothstep(1.6, .5, w))[:, None]   # (the thinnest a little stouter, so that they are seen)
     F2 = np.concatenate([simp(v, f[(fd >= a) & (fd < b)], t, lock=True) for a, b, t in rings]); say('simplified', len(F2))
-    m = pieces(Mesh(v, F2, N, w=w), 60); rad = m.at['w'] / 2
+    m = pieces(Mesh(v, F2, N, w=w), 190); rad = m.at['w'] / 2
     # a corner of a spine: far out for how thin it is
     syn = np.array([[float(r[k]) for k in ('x', 'y', 'z')] for r in csv.DictReader(open(RAW + 'h01_syn.csv')) if r['104'] == str(HERO) and r['prepost'] == 'post']) * [.008, .008, .033]
     syn = lay(syn); d, i = cKDTree(v).query(syn); ok = d < 1.2; S = v[i[ok]] + N[i[ok]] * .1; say('synapses', len(syn), 'on it', ok.sum())

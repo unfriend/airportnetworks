@@ -2,11 +2,11 @@
 // thorn on its branch. synapse_fire: BDNF is set free from the big vesicles into the gap; synapse_land: it lands on its receptors; synapse_on: CDK5
 // lights up in the thorn; synapse_grow: the thorn swells (the second state on the same corners). BDNF, the receptors and the lamps are drawn larger.
 SETS.synapse = function (K) {
-  const { clamp } = K, set = K.newSet('synapse'), H = LK.file('synapse'), A = k => LK.array('synapse', k), r = K.rng(6); set.lens = .85; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.6, .4, .7, 0) };
-  const g = LK.geo('synapse', 'synapse'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n), p1 = at('p1', true), n1 = at('n1', true), l1 = at('l1', true); for (const [k, a] of [['P', p1], ['N', n1], ['L', l1]]) { g.setAttribute('a' + k + '1', a); g.setAttribute('a' + k + '2', a); }
-  LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 40, sway: 0 })).name = 'the two cells';
+  const { clamp } = K, set = K.newSet('synapse'), F = LK.hi() ? 'synapse_hi' : 'synapse', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(6); set.lens = .85; set.uEdge = { value: new THREE.Vector3(1.25, 2.05, .97) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.6, .4, .7, 0) };
+  const g = LK.geo(F, 'synapse'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n), p1 = at('p1', true), n1 = at('n1', true), l1 = at('l1', true); for (const [k, a] of [['P', p1], ['N', n1], ['L', l1]]) { g.setAttribute('a' + k + '1', a); g.setAttribute('a' + k + '2', a); }
+  LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 42, sway: 0, grain: .5 })).name = 'the two cells';
   const V = A('ves'), n = V.length / 6, ball = new Float32Array(4 * n), tint = new Uint8Array(4 * n), lt = new Uint8Array(2 * n), big = [], cs = ['#e9d8a6', '#e2cd97', '#efe0b6'].map(LK.rgb), cb = LK.rgb('#3fc4e6'); for (let i = 0; i < n; i++) { ball.set(V.subarray(6 * i, 6 * i + 4), 4 * i); const b = V[6 * i + 5] > .5, c = b ? cb : cs[i % 3]; for (let j = 0; j < 3; j++) tint[4 * i + j] = Math.round(Math.sqrt(c[j]) * 255); lt[2 * i] = Math.round(V[6 * i + 4] * 255); lt[2 * i + 1] = 230; if (b) big.push([V[6 * i], V[6 * i + 1], V[6 * i + 2]]); }
-  LK.balls(set, { ball, tint, light: lt }).name = 'vesicles';
+  LK.balls(set, { ball, tint, light: lt, bump: 1 }).name = 'vesicles';
   // BDNF: from a big vesicle down through the skin into the gap, then onto a receptor's tip (the same place in both states)
   const tp = A('tips'), nt = tp.length / 6, M = 420, B = [new Float32Array(3 * M), new Float32Array(3 * M), new Float32Array(3 * M), new Float32Array(3 * M), new Float32Array(3 * M)], gy = (x, z) => -(.02 + .16 * (x + .02) ** 2 + .14 * z * z - .02 * Math.sin(x * 9)); big.sort((a, b) => a[1] - b[1]);
   for (let i = 0; i < M; i++) { const s = big[i % Math.min(5, big.length || 1)] || [0, .1, 0], u = K.unit(r), a = r() * 6.283, R = .30 * Math.sqrt(r()), x = R * Math.cos(a), z = Math.min(R * Math.sin(a), .05), k = i % nt, on = i < nt * 5 ? 1 : 0, w = r() * 6.283; for (let j = 0; j < 3; j++) { B[0][3 * i + j] = s[j] + u[j] * .026; B[2][3 * i + j] = tp[6 * k + j]; B[3][3 * i + j] = tp[6 * k + 3 + j]; } B[1].set([x, gy(x, z) + (r() - .5) * .012, z], 3 * i); B[4].set([r(), on, w], 3 * i); }
@@ -18,10 +18,10 @@ void main() { float f = ez(uFire * 1.9 - aR.x * .9), l = ez(uLand * 1.7 - aR.x *
   return Object.assign(set, {
     params: { synapse_a: 0, synapse_fire: 0, synapse_land: 0, synapse_on: 0, synapse_grow: 0 },
     update(S) { const w = clamp(S.synapse_grow, 0, 1); set.uMo.value.x = w * w * (3 - 2 * w); u.uFire.value = clamp(S.synapse_fire, 0, 1); u.uLand.value = clamp(S.synapse_land, 0, 1); const o = clamp(S.synapse_on, 0, 1); lu.uOn.value = o; set.uLamp.value.set(0, -.25, -.02, .42); set.uLampC.value.set(.05, .60, .10).multiplyScalar(o); },
-    anchors: { cleft: [.30, -.02, .06], cloud: [-.22, .02, .08], receptor: [.16, -.03, .06], spine: [.1, -.34, .1], vesicles: [-.2, .25, .1], branch: [-.6, -1.1, .1] },
-    cam: { default: [12, 10, 3.3, 0, -.10, 0], far: [-26, 14, 5.0, 0, -.25, 0], cleft: [10, 6, 1.35, 0, .02, 0] },
+    anchors: { cleft: [.30, -.02, .06], cloud: [-.12, -.008, .10], receptor: [.16, -.03, .06], spine: [.1, -.34, .1], vesicles: [-.2, .25, .1], branch: [-.6, -1.1, .1] },
+    cam: { default: [12, 10, 3.3, 0, -.10, 0], far: [-26, 14, 5.0, 0, -.25, 0], cleft: [10, 6, 1.35, 0, .02, 0], spine: [14, 4, 2.1, 0, -.26, 0] },
     controls: [{ key: 'state', label: 'The thorn', options: [['calm', 'Calm'], ['bdnf', 'BDNF set free'], ['grown', 'Grown']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['cleft', 'The gap'], ['far', 'Further back']] }],
     explore(c) { const a = c.state !== 'calm' ? 1 : 0, b = c.state === 'grown' ? 1 : 0; return { synapse_fire: a, synapse_land: b, synapse_on: b, synapse_grow: b }; },
   });
 };
-SETS.synapse.prep = () => LK.need('synapse');
+SETS.synapse.prep = () => LK.need(LK.hi() ? 'synapse_hi' : 'synapse');

@@ -2,16 +2,15 @@
 // neighbours is there; neuron_on: the lamps on its skin, at its real synapses (CDK5 where it should be, going on and off); neuron_red: they turn
 // red; neuron_loose: 0 to 1 the red ones leave the branches for the body and the nucleus; neuron_nuc: the body glassy, its nucleus seen.
 // The page takes the finer models (data/neuron_hi.bin, wood_hi.bin), a headset the lighter.
-const NEURON_HI = () => !/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 SETS.neuron = function (K) {
-  const { clamp } = K, set = K.newSet('neuron'), hi = NEURON_HI() ? '_hi' : '', H = LK.file('neuron' + hi), W = LK.file('wood' + hi); set.lens = .7; set.uHz = { value: new THREE.Vector4(3.0, .34, .8, 0) };
-  const at = H.at, hero = LK.show(set, new THREE.Mesh(LK.geo('neuron' + hi, 'hero')), LK.solid(set, { s: H.frame, df: 260, sway: 0 })); hero.name = 'hero';
+  const { clamp } = K, set = K.newSet('neuron'), hi = LK.hi() ? '_hi' : '', H = LK.file('neuron' + hi), W = LK.file('wood' + hi); set.lens = .7; set.uHz = { value: new THREE.Vector4(3.0, .34, .8, 0) };
+  const at = H.at, hero = LK.show(set, new THREE.Mesh(LK.geo('neuron' + hi, 'hero')), LK.solid(set, { s: H.frame, df: 260, sway: 0, fat: .42 })); hero.name = 'hero';
   // the neighbours: their own set in the engine's eyes no more than a part here, with a fade of their own
-  const wood = K.newSet('wood'); wood.uHz = set.uHz; wood.group.name = 'wood'; const wm = LK.show(wood, new THREE.Mesh(LK.geo('wood' + hi, 'wood')), LK.solid(wood, { s: W.frame, df: 200, sway: 0 })); wm.name = 'neighbours'; set.group.add(wood.group);
+  const wood = K.newSet('wood'); wood.uHz = set.uHz; wood.group.name = 'wood'; const wm = LK.show(wood, new THREE.Mesh(LK.geo('wood' + hi, 'wood')), LK.solid(wood, { s: W.frame, df: 200, sway: 0, fat: .55, glassy: true })); wm.name = 'neighbours'; set.group.add(wood.group);
   const S0 = LK.array('neuron' + hi, 'syn'), n = Math.min(900, S0.length / 3), P = S0.slice(0, 3 * n), Q = new Float32Array(3 * n), D = new Float32Array(n), r = K.rng(5);
   // where each goes when it is loose: into the body (two of three) or the nucleus; the far ones set out last
   for (let i = 0; i < n; i++) { const u = K.unit(r), k = Math.cbrt(r()), nu = r() < .4, s = nu ? .0125 : .026; Q.set([at[0] + u[0] * k * s, at[1] + u[1] * k * s * 1.25 + (nu ? .002 : .008), at[2] + u[2] * k * s], 3 * i); D[i] = Math.min(1, Math.hypot(P[3 * i] - at[0], P[3 * i + 1] - at[1], P[3 * i + 2] - at[2]) / .75); }
-  const lamps = LK.lamps(set, { pos: P.slice(), size: .034, pull: .006, seed: 5, min: 2.5 }), u = lamps.userData.u, pa = lamps.geometry.attributes.position; let last = -1;
+  const lamps = LK.lamps(set, { pos: P.slice(), size: .028, pull: .006, seed: 5, min: 2.5 }), u = lamps.userData.u, pa = lamps.geometry.attributes.position; let last = -1;
   const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   return Object.assign(set, {
     params: { neuron_a: 0, neuron_wood: 1, neuron_on: 0, neuron_red: 0, neuron_loose: 0, neuron_zoom: 0 },
@@ -25,4 +24,4 @@ SETS.neuron = function (K) {
     explore(c) { return { neuron_wood: +c.wood, neuron_on: c.state === 'off' ? 0 : 1, neuron_red: c.state === 'loose' ? 1 : 0, neuron_loose: c.state === 'loose' ? 1 : 0 }; },
   });
 };
-SETS.neuron.prep = () => (h => LK.need('neuron' + h, 'wood' + h))(NEURON_HI() ? '_hi' : '');
+SETS.neuron.prep = () => (h => LK.need('neuron' + h, 'wood' + h))(LK.hi() ? '_hi' : '');

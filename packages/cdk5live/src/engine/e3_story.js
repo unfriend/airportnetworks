@@ -16,7 +16,7 @@ function storyHTML() {
   const F = FACTS, v = [num(F.n), num(F.partners), num(F.park), F.parkExp.toFixed(1)], out = {};
   for (const c of TIMELINE.chapters) {
     const k = c.key, ls = TIMELINE.ev.filter(e => e.what === 'line' && e.line.startsWith(k + '.') && e.line !== k + '.h').map(e => e.line);
-    out[k] = `${k === 'title' ? `<h1 data-line="title.h" data-say="">${T('title.h')}</h1>` : `<h2 data-line="${k}.h" data-say="">${T(k + '.h')}</h2>`}${ls.map((l, i) => (l === 'end.d' ? `<p data-line="end.d" data-say="${esc(T('end.d.say'))}"><button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-say="">${T('credits')}</p>` : line(l, v, 'p', k === 'title' && !i ? 'lede' : STORY_AMBER.has(l) ? 'amber' : ''))).join('')}`;
+    out[k] = `${k === 'title' ? `<h1 data-line="title.h" data-say="">${T('title.h')}</h1>` : `<h2 data-line="${k}.h" data-say="">${T(k + '.h')}</h2>`}${ls.map((l, i) => (l === 'end.d' ? `${line(l)}<p data-line="end.d" data-say=""><button id="btnGoExplore" class="btn primary">${T('go')}</button></p><p class="credits" data-line="end.d" data-say="">${T('credits')}</p>` : line(l, v, 'p', k === 'title' && !i ? 'lede' : STORY_AMBER.has(l) ? 'amber' : ''))).join('')}`;
   }
   return out;
 }

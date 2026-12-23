@@ -2,9 +2,9 @@
 // show. cone_sema: the cells at its side put out semaphorin; cone_on: CDK5 lights up in it; cone_let: on that side its rails come loose (the
 // third state on the same corners); cone_turn: the fingers there pull back and the fibre turns (the second).
 SETS.cone = function (K) {
-  const { clamp } = K, set = K.newSet('cone'), H = LK.file('cone'), A = k => LK.array('cone', k), r = K.rng(12); set.lens = .8; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
-  const g = LK.geo('cone', 'cone'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n); for (const s of ['1', '2']) { g.setAttribute('aP' + s, at('p' + s, true)); g.setAttribute('aN' + s, at('n' + s, true)); g.setAttribute('aL' + s, at('l' + s, true)); }
-  const body = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 36 })); body.name = 'the cone';
+  const { clamp } = K, set = K.newSet('cone'), F = LK.hi() ? 'cone_hi' : 'cone', H = LK.file(F), A = k => LK.array(F, k), r = K.rng(12); set.lens = .8; set.uEdge = { value: new THREE.Vector3(1.5, 2.9, 1) }; set.uMo = { value: new THREE.Vector2() }; set.uHz = { value: new THREE.Vector4(3.5, .38, .8, 0) };
+  const g = LK.geo(F, 'cone'), at = (k, n) => new THREE.BufferAttribute(A(k), 4, n); for (const s of ['1', '2']) { g.setAttribute('aP' + s, at('p' + s, true)); g.setAttribute('aN' + s, at('n' + s, true)); g.setAttribute('aL' + s, at('l' + s, true)); }
+  const body = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: H.frame, morph: true, df: 30, grain: .5 })); body.name = 'the cone';
   // semaphorin: from the posts of the cells at the side it drifts out, thinner with the distance
   const tp = A('tips'), nt = tp.length / 6, M = 900, P = new Float32Array(3 * M), D = new Float32Array(3 * M), R = new Float32Array(3 * M), W = H.lay, up = [W[0][1], W[1][1], W[2][1]]; for (let i = 0; i < M; i++) { const k = 6 * Math.floor(r() * nt); for (let j = 0; j < 3; j++) { P[3 * i + j] = tp[k + j]; D[3 * i + j] = tp[k + 3 + j] * .5 + (j === 0 ? -.55 : 0) + up[j] * .75 + (r() - .5) * .8; } R[3 * i] = r(); R[3 * i + 1] = i < M * .34 ? 1 : 0; R[3 * i + 2] = r() * 6.283; }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(P, 3)); pg.setAttribute('aD', new THREE.BufferAttribute(D, 3)); pg.setAttribute('aR', new THREE.BufferAttribute(R, 3)); const u = { uSema: { value: 0 } };
@@ -21,4 +21,4 @@ SETS.cone = function (K) {
     explore(c) { const a = c.state !== 'ahead' ? 1 : 0, b = c.state === 'turned' ? 1 : 0; return { cone_sema: a, cone_on: a, cone_let: a, cone_turn: b }; },
   });
 };
-SETS.cone.prep = () => LK.need('cone');
+SETS.cone.prep = () => LK.need(LK.hi() ? 'cone_hi' : 'cone');

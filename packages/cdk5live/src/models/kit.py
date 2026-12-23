@@ -7,7 +7,7 @@ the field, so a rounded cut edge stays round however few triangles are left. Lig
 that stands near: how much sky a point sees, how much of the key light, how thin the thing is behind it.
 Setup: src/README.md ("The models").
 """
-import json, multiprocessing as mp, os, struct, time
+import ctypes, json, multiprocessing as mp, os, struct, time
 import numba
 import numpy as np
 from scipy.spatial import cKDTree
@@ -116,8 +116,18 @@ def grad(f, P, e):
     for i in range(3): o[:, i] = f(P + D[i]) - f(P - D[i])
     return norm(o).astype(F)
 
+def simplify_attr(dst, idx, p, at, w, count, err):
+    """meshoptimizer's simplifier that minds the shading too (its Python wrapper never declares the C types)."""
+    from meshoptimizer._loader import lib
+    P_, U_, f = ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_uint), lib.meshopt_simplifyWithAttributes; z = ctypes.c_size_t
+    f.argtypes = [U_, U_, z, P_, z, z, P_, z, P_, z, ctypes.c_void_p, z, ctypes.c_float, ctypes.c_uint, ctypes.c_void_p]; f.restype = z
+    idx = np.ascontiguousarray(idx, np.uint32); p = np.ascontiguousarray(p, F); at = np.ascontiguousarray(at, F); w = np.array(w, F); c = lambda a, t: a.ctypes.data_as(t)
+    return f(c(dst, U_), c(idx, U_), idx.size, c(p, P_), len(p), 12, c(at, P_), 4 * at.shape[1], c(w, P_), len(w), None, count, err, 0, None)
+
 def simplify(m, tris, agg=5.0):
     if m.tris <= tris: return m
+    if m.nrm is not None:   # (minding the shading: no slivers, no scratches in the light)
+        i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); e = float(np.ptp(m.pos, 0).max()); n = simplify_attr(o, i, m.pos, m.nrm, [.35, .35, .35], int(tris) * 3, .05); return tidy(Mesh(m.pos, o[:n].reshape(-1, 3).astype(np.int64), m.nrm))
     p, i = fast_simplification.simplify(m.pos, m.idx.astype(np.int32), 1 - tris / m.tris, agg=agg); return Mesh(p, i)
 
 def pieces(m, least=0):
@@ -131,7 +141,8 @@ def tidy(m):
 
 def solid(f, lo, hi, h, tris, e=None, least=60, project=2):
     """A field's mesh at about `tris` triangles, its corners pulled back onto the field and lit by the field's own normals."""
-    m = pieces(field_mesh(f, lo, hi, h), least); n0 = m.tris; m = simplify(m, tris)
+    m = pieces(field_mesh(f, lo, hi, h), least); n0 = m.tris
+    if n0 > tris: m.nrm = grad(f, m.pos, e or h * .6); m = simplify(m, tris)
     for _ in range(project):
         g = grad(f, m.pos, h * .5); d = np.clip(f(m.pos), -h, h); m.pos = m.pos - g * d[:, None].astype(F) * F(.8)
     m.nrm = grad(f, m.pos, e or h * .6)
