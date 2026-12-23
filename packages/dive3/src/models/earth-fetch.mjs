@@ -16,11 +16,7 @@ const LAT = 48.2155, LON = 16.39464;   // the spot
 const win = (km, over = 1.06) => { const la = km / 2 * over / 111.2, top = Math.min(84, LAT + la), lo = km / 2 * over / (111.2 * Math.cos(top * Math.PI / 180)); return [LON - lo, LAT - la, LON + lo, top].map(v => Math.round(v * 1000) / 1000); };
 const WORLD = [-180, -90, 180, 90];
 export const PICTURES = {
-  'bm-world': { url: `${GIBS}&LAYERS=BlueMarble_NextGeneration&FORMAT=image/jpeg`, box: WORLD, w: 8192, h: 4096, cut: [4, 2] },
-  'cloud-world': { url: `${GIBS}&LAYERS=VIIRS_SNPP_CorrectedReflectance_TrueColor&TIME=2021-06-19&FORMAT=image/jpeg`, box: WORLD, w: 8192, h: 4096, cut: [4, 2] },
   'night-world': { url: `${GIBS}&LAYERS=VIIRS_Black_Marble&TIME=2016-01-01&FORMAT=image/png`, box: WORLD, w: 8192, h: 4096, cut: [4, 2] },
-  'bm-4096': { url: `${GIBS}&LAYERS=BlueMarble_NextGeneration&FORMAT=image/png`, box: win(4096), per: 0.015, cut: [3, 2] },
-  'bm-1024': { url: `${GIBS}&LAYERS=BlueMarble_NextGeneration&FORMAT=image/png`, box: win(1024), per: 0.0045, cut: [2, 2] },
   'night-640': { url: `${GIBS}&LAYERS=VIIRS_Black_Marble&TIME=2016-01-01&FORMAT=image/png`, box: win(640), per: 0.0045, cut: [2, 1] },
   's2-256': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: win(256), per: 0.0011, cut: [2, 2] },
   's2-danube': { url: `${EOX}&LAYERS=s2cloudless&FORMAT=image/jpeg`, box: [9.9, 43.4, 23.7, 49.4], per: 0.002, cut: [4, 2] },

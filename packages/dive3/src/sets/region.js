@@ -1,6 +1,6 @@
 // All the way in 3, region: the land from Vienna out to 4,281 km (the Alps, the plain, the seas round Italy), the Danube, the
 // lamps of the towns and the evening's small clouds. Its levels are parts of one index over one list of corners
-// (src/models/earth-mesh.mjs): a draw range is a level whole, or a level without what lies inside 8 km, once the city's own
+// (src/models/earth-mesh.mjs): a draw range is a level whole, or a level without what lies inside 3.3 km, once the city's own
 // ground is there. The light, the pictures and the words: EARTH, globe.js.
 // The city's ground comes in over the middle from Z `hand` on, `slow` decades long; then the land gives up the middle inside `edge` (m) but for a ring of it down
 // to `under`: over that ring the city's painted ground thins out to nothing (city.js), so what shows at its rim is this one picture, in this one light

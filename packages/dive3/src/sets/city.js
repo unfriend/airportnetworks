@@ -34,7 +34,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float far = smoothstep(5.0, 18.0, w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]));
     vWorn.x = max(smoothstep(2.5, 6.5, w), far) * step(0.5, uWear) * (k > 4.5 ? smoothstep(0.88, 0.97, uFar) : 1.0);   // (woods for a shorter while: they go on into the park's)
     n = normalize(mix(n, vec3(0.0, 1.0, 0.0), vWorn.x));
-    if (vWorn.x > 0.0) cityLand(p, smoothstep(3600.0, 5400.0, length(m)), vWorn.y); else { vAir = vec3(0.0); vHaze = vec3(0.0); }
+    if (vWorn.x > 0.0) cityLand(p, smoothstep(3000.0, 4800.0, length(m)), vWorn.y); else { vAir = vec3(0.0); vHaze = vec3(0.0); }
   }
   if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
