@@ -35,13 +35,13 @@ float cityShade() { float e = cityEdge(); return 0.04386 * e * citySun() + 0.5 -
 // keep their own colour in that light, and as they rise each face takes its share of the sun. uSink: 1 where the rows end at the town's edge: they get lower outwards, unevenly. vWorn.y: what is left to the mood's lights;
 // z: the picture's shade, against vKind.z. uTown: the finer of the ground's two pictures where all of the mesh lies in it; uWin: how it lies; uWear: how much
 // softer it is read (0: not at all, no house is so far off any more), softer yet in a window under 600 pixels high
-const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
+const CITY_MOVE = CITY_LAND + `varying highp vec4 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
-  float far = cityFar(w), gone = max(smoothstep(0.5, 1.4, w), smoothstep(3.0, 5.0, far));
+  float far = cityFar(w), gone = max(smoothstep(0.8, 2.0, w), smoothstep(3.0, 5.0, far));
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
-  vWorn = vec3(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
+  vWorn = vec4(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0, 0.0);
   if (k > 5.5) {   // (the canal by the park has its own mesh: the river's water, CITY_GMOVE; vCol the shade under its walls, aUv metres along and across it)
     vec4 V = cityLand(p, 0.0, vec2(1.0), so); vec2 gl = cityGlint(p, V.xyz); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w * exp2(-0.16 - dot(gl, gl)));   // (0.16: the picture's lanes in their mean)
     vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.02);   // (what comes out of the ground starts in the ground's green: the water does not, it lies in the painted canal from the first)
@@ -50,21 +50,23 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;   // (o: the glass's share of a wall; a: a wall's mean light, for far off: a wall of a pixel would blink)
     if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;   // (glass: it takes the sky the higher up the more)
-    vCol.rgb *= 1.0 - 0.72 * o * gone;
+    vCol.rgb *= 1.0 - (0.72 * o + 0.22) * gone;   // (and a wall that is a thread of light by then is no brighter than its roof)
+  } else if (k < 1.5) {   // (a roof: a dormer every 5 m half way up its slope, and by vWorn.w a line of shade along the eave and the ridge)
+    vUv = vec2(dot(m, normalize(vec2(n.z, 0.001 - n.x))) * 0.2, vUv.y * 2.0); vKind.w = 1.0 / (0.2 * w + 0.02); vBake.w = 0.5 + 0.11 * vKind.w; vKind.x = 0.0; vKind.y = 0.0; vWorn.w = 0.34 * (1.0 - gone); vBake.y = 0.75 * (1.0 - gone) * (1.0 - smoothstep(0.80, 0.95, n.y)); vBake.z = 0.0;
+    vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * dark * 2.0;
   } else {
     vKind.x = k > 4.5 ? 2.0 : 1.0; if (k > 4.5) vCol.rgb *= 2.6;
     vUv = m * (k > 4.5 ? 0.00390625 : 0.0041);
-    vBake.z = k < 1.5 ? 0.42 * (1.0 - gone) : 0.0;
     vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);   // (the lit bands shine on as the picture's roads do)
   }
   vPic = p.xz * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
   if (vWorn.x > 0.0) {
     float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(2.6, 7.0, w)));
     cityLand(p, smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), uBorn * (k > 4.5 ? 0.6 : 1.0) * (1.0 - smoothstep(1.2, 3.6, w))), so); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y));
-    vWorn = vec3(y, mix(1.0, so, x), cityEdge() * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
+    vWorn = vec4(y, mix(1.0, so, x), cityEdge() * y, vWorn.w); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
   }
 }`;
-const CITY_BODY = `varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
+const CITY_BODY = `varying highp vec3 vAir, vHaze; varying highp vec4 vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = vec4(0.0); if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
   vec3 b = vec3(1.0); if (vKind.x > 1.5) b = vKind.x > 2.5 ? texture2D(uNoise, vUv).gbr : texture2D(uPic, vUv).rgb;
@@ -78,11 +80,11 @@ void d3Body(inout Surf s, vec3 L) {
     else {
       vec2 q = vUv; if (vKind.x < 0.5) q = floor(vUv * vec2(0.5, 1.0)) * 0.00390625 + s.wet * 0.7;
       vec4 h = textureLod(uNoise, q, 0.0);
-      if (vKind.x > 0.5) { s.alb *= 1.0 + vBake.z * (h.b - 0.5); s.glow = uLit * s.rough; }
+      if (vKind.x > 0.5) s.glow = uLit * s.rough;
       else {
         vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
         float pane = f.x * f.y * vBake.y, foot = max(1.0 - 0.36 * vUv.y, 0.0);
-        s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * (step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * vBake.z + s.rough);
+        s.alb *= 1.0 - 0.72 * pane - vWorn.w * clamp(1.0 - (0.5 - abs(vUv.y - 0.5)) * vKind.w * 1.6, 0.0, 1.0); s.glow = uLit * (step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * vBake.z + s.rough);
       }
     }
     s.glow += s.alb * vAir;
