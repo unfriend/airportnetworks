@@ -3390,6 +3390,33 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       const st = (await rq(V, 'GET', '/api/overlay')).json();
       ok(st.on && st.keys.hello.sent.sort().join() === 'icon.png,main.js' && st.keys.hello.files === 3 && st.blobs > 0, 'GET /api/overlay: keys with the files sent');
     });
+    await step('bench: an overlay of a story the deploy does not have: only when asked for (fresh), seen with the token alone', async () => {
+      const N = 'newtale', T = p => fs.readFileSync(path.join(REPO, 'packages', 'hello', p));
+      const S0 = JSON.parse(T('story.json')); delete S0.minis; delete S0.icon; S0.key = N;
+      const nf = { 'story.json': Buffer.from(JSON.stringify(S0, null, 2) + '\n'), 'main.js': Buffer.from(T('main.js').toString('utf8').replace("HOST.register('hello'", "HOST.register('" + N + "'")), 'icon.png': T('icon.png') };
+      const mk = (more = {}) => { const { order, ...rest } = S0, files = Object.fromEntries(Object.entries(nf).map(([p, b]) => [p, fileFp(b, p)])); return { ...rest, ...more, fp: fpOf(Object.entries(files).map(([p, v]) => p + ' ' + v).join('\n')), bytes: Object.values(nf).reduce((n, b) => n + b.length, 0), files }; };
+      const fresh = (k, entry) => rq(V, 'POST', '/api/overlay/' + k, { entry, ttl: 600, fresh: true });
+      const w = await fresh(N, mk());
+      ok(w.status === 409 && /story\.json: neither uploaded nor the deployed file/.test(w.json().error), 'its files not uploaded: 409 (' + w.text.slice(0, 120) + ')');
+      for (const [p, b] of Object.entries(nf)) await blob(p, b);
+      const r0 = await commit(N, mk(), 600), r1 = await rq(V, 'POST', '/api/overlay/' + N, { entry: mk(), ttl: 600, fresh: 1 });
+      ok([r0, r1].every(r => r.status === 409 && /not a package of this deploy/.test(r.json().error)), 'without fresh: true refused as ever, a fresh that is not true too');
+      const a = await fresh(N, mk({ api: 99 }));
+      ok(a.status === 409, 'an api no story here has, or not story.json\'s: 409 (' + a.text.slice(0, 120) + ')');
+      const c = await fresh(N, mk());
+      ok(c.status === 200 && c.json().base === '' && c.json().files === 3, 'with fresh: committed, its base \'\' (' + c.text.slice(0, 160) + ')');
+      const tk = await tokOf(), ov = (await rq(V, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`)).json().ov;
+      ok(ov.keys[N].base === '' && ov.keys[N].fp === mk().fp && ov.keys.hello, 'next\'s ov names it with base \'\', beside the others');
+      const inIdx = JSON.parse((await get('/packages/index.json', tk)).text), out = await get('/packages/index.json', '');
+      ok(inIdx.packages.length === idx.packages.length + 1 && inIdx.packages[idx.packages.length].key === N && JSON.stringify(inIdx.order) === JSON.stringify(idx.order), 'the index with the token: it stands after the deploy\'s own, their order kept');
+      ok(out.buf.equals(fs.readFileSync(path.join(REPO, 'packages', 'index.json'))), 'the index without the token: the checkout\'s, byte for byte');
+      ok((await get(`/packages/${N}/main.js?v=` + mk().fp, tk)).buf.equals(nf['main.js']) && (await get(`/packages/${N}/icon.png?v=` + mk().files['icon.png'], tk)).buf.equals(nf['icon.png']), 'its files with the token');
+      ok((await get(`/packages/${N}/main.js?v=` + mk().fp, '')).status === 404 && (await get(`/packages/${N}/main.js?v=0123456789abcdef`, tk)).status === 404 && (await get(`/packages/${N}/minis.js`, tk)).status === 404, 'without it, under another fingerprint, or a file it does not name: 404');
+      ok(!fs.existsSync(path.join(REPO, 'packages', N)), 'nothing written into the app\'s folder');
+      const x = await rq(V, 'POST', `/api/overlay/${N}/clear`, {});
+      ok(x.json().cleared.join() === N && JSON.parse((await get('/packages/index.json', await tokOf())).text).packages.length === idx.packages.length, 'cleared: gone from the index');
+      tok1 = await tokOf();
+    });
     await step('bench: the overlay\'s token new after a clear and an expiry; clear one and all; ttl 10 s', async () => {
       const c1 = await rq(V, 'POST', `/api/overlay/${other}/clear`, {});
       ok(c1.json().ok && c1.json().cleared.join() === other, 'clear one: { ok, cleared: [key] }');

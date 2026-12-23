@@ -1,6 +1,6 @@
 // The overlay (tools/bench/SPEC.md 22.4): a story package's files from this checkout served by the test place's relay to a
 // page in bench mode, without a deploy. Packages only, never the shell: the relay must serve this checkout's shell.
-//   overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+//   overlay put <key ...> [--build] [--new] [--ttl 2h|<s>] [--dry] [--root <dir>]   (--new: a story the deploy does not have)
 //   overlay status
 //   overlay clear [<key ...>]
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -81,7 +81,7 @@ export async function overlayCmd(sub, keys, O) {
         return pk === v.fp && R.story === k ? h.hs + ' (its index; main.js is the deploy\'s)' : '';
       }).filter(Boolean);
     };
-    console.log(table(['story', 'overlay fp', 'deploy fp', 'until', 'files', 'sent', 'KB', 'running on'], K.map(([k, v]) => [k, String(v.fp).slice(0, 8), String(v.base).slice(0, 8), hhmm(v.until), v.files, (v.sent || []).join(', '), Math.round((v.bytes || 0) / 1024), runs(k).join(', ') || 'no headset yet'])));
+    console.log(table(['story', 'overlay fp', 'deploy fp', 'until', 'files', 'sent', 'KB', 'running on'], K.map(([k, v]) => [k, String(v.fp).slice(0, 8), String(v.base).slice(0, 8) || 'new', hhmm(v.until), v.files, (v.sent || []).join(', '), Math.round((v.bytes || 0) / 1024), runs(k).join(', ') || 'no headset yet'])));
     console.log(`\n(the overlay's ${Math.round((s.bytes || 0) / 1024)} KB in the relay's memory; uploads waiting: ${s.blobs || 0})`);
     return 0;
   }
@@ -93,7 +93,7 @@ export async function overlayCmd(sub, keys, O) {
     console.log(done.length ? 'Cleared: ' + done.join(', ') + ' (the headsets swap back within 20 s, at a quiet moment)' : 'Nothing to clear.');
     return 0;
   }
-  if (sub !== 'put' || !keys.length) die('Usage: node tools/bench/bench.mjs overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>] | overlay status | overlay clear [<key ...>]');
+  if (sub !== 'put' || !keys.length) die('Usage: node tools/bench/bench.mjs overlay put <key ...> [--build] [--new] [--ttl 2h|<s>] [--dry] [--root <dir>] | overlay status | overlay clear [<key ...>]');
   const root = O.root ? resolve(O.root) : ROOT;
   for (const k of keys) if (!/^[a-z][a-z0-9-]{0,31}$/.test(k)) die('Not a story\'s key: ' + k);
   const ttl = O.ttl !== undefined ? ttlOf(O.ttl) : 7200;
@@ -131,15 +131,18 @@ export async function overlayCmd(sub, keys, O) {
     let E = local.packages.find(p => p && p.key === k);
     const D = deploy.packages.find(p => p && p.key === k);
     if (!E) die(`${k}: not a package here (packages/index.json)`);
-    if (!D) die(`${k}: not a package of the test place's deploy (a new package goes by a push to dev)`);
-    if (E.fp === D.fp) {
+    const was = D ? String(D.fp).slice(0, 8) : 'new';
+    // (a story the deploy does not have: only by --new, and only once it keeps the rules a pushed one keeps, tools/packages/check.mjs)
+    if (!D && !O.new) die(`${k}: not a package of the test place's deploy (a new story: overlay put ${k} --new, seen by bench pages alone, or a push to dev)`);
+    if (!D) node([join(ROOT, 'tools', 'packages', 'check.mjs'), join(root, 'packages', k)], `node tools/packages/check.mjs packages/${k}`);
+    if (D && E.fp === D.fp) {
       // (an overlay still held for it would keep serving the older files to bench pages: cleared, as the checkout is the deploy's)
       const held = ov.keys && ov.keys[k];
       if (held && !O.dry) { const a = await call('/api/overlay/' + encodeURIComponent(k) + '/clear', {}, { soft: true }); if (a.status !== 200) die(`${k}: the relay would not clear its overlay: ${(a.j && a.j.error) || a.status}`); }
       rows.push([k, 'already served (the deploy\'s)' + (held ? (O.dry ? '; its overlay would be cleared' : '; its overlay cleared') : ''), String(D.fp).slice(0, 8), held ? String(held.fp).slice(0, 8) : '-', 0, 0, '-']);
       continue;
     }
-    let send = Object.keys(E.files).filter(p => !D.files || D.files[p] !== E.files[p]);
+    let send = Object.keys(E.files).filter(p => !D || !D.files || D.files[p] !== E.files[p]);
     // (the scan walks the folder, not git: a file git ignores (the owner's own scene files, the authors' data) is never
     // uploaded. It is left out of the entry, whose fingerprint and bytes are counted again; the tool says which)
     const out = ignored(root, k, send);
@@ -148,9 +151,9 @@ export async function overlayCmd(sub, keys, O) {
       const files = Object.fromEntries(Object.entries(E.files).filter(([p]) => !out.includes(p)));
       E = { ...E, files, fp: fingerprint(Object.entries(files).map(([p, v]) => p + ' ' + v).join('\n')), bytes: E.bytes - out.reduce((n, p) => n + statSync(join(root, 'packages', k, ...p.split('/'))).size, 0) };
       left.push(`${k}: ${out.join(', ')}`);
-      if (E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s, without the files git ignores)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
+      if (D && E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s, without the files git ignores)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
     }
-    if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
+    if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', was, String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
     let bytes = 0;
     if (!O.dry) for (const p of send) {
       const buf = readFileSync(join(root, 'packages', k, ...p.split('/')));
@@ -159,10 +162,10 @@ export async function overlayCmd(sub, keys, O) {
       if (a.status !== 200) die(`${k}/${p}: the relay refused it: ${(a.j && a.j.error) || a.status}`);
       if (a.j.fp !== E.files[p]) die(`${k}/${p}: the relay's fingerprint ${a.j.fp} is not the index's ${E.files[p]}: node tools/packages/scan.mjs`);
     } else for (const p of send) bytes += readFileSync(join(root, 'packages', k, ...p.split('/'))).length;
-    if (O.dry) { rows.push([k, 'would send ' + (send.join(', ') || 'nothing'), String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), send.length, Math.round(bytes / 1024), '-']); continue; }
-    const a = await call('/api/overlay/' + k, { entry: E, ttl }, { soft: true });
+    if (O.dry) { rows.push([k, 'would send ' + (send.join(', ') || 'nothing'), was, String(E.fp).slice(0, 8), send.length, Math.round(bytes / 1024), '-']); continue; }
+    const a = await call('/api/overlay/' + k, { entry: E, ttl, ...(D ? {} : { fresh: true }) }, { soft: true });
     if (a.status !== 200) die(`${k}: the relay refused the overlay: ${(a.j && a.j.error) || a.status}`);
-    rows.push([k, 'sent ' + (send.join(', ') || 'nothing'), String(a.j.base).slice(0, 8), String(a.j.fp).slice(0, 8), send.length, Math.round(bytes / 1024), hhmm(a.j.until)]);
+    rows.push([k, 'sent ' + (send.join(', ') || 'nothing'), String(a.j.base).slice(0, 8) || 'new', String(a.j.fp).slice(0, 8), send.length, Math.round(bytes / 1024), hhmm(a.j.until)]);
   }
   console.log(table(['story', 'files', 'deploy fp', 'overlay fp', 'sent', 'KB', 'until'], rows));
   if (left.length) console.log(`\nLeft out, as git ignores them (never uploaded; the overlay serves them as missing): ${left.join('; ')}. The overlay's fingerprint is then not this checkout's index's: give a job --fp <key>=<overlay fp> or --any-fp.`);

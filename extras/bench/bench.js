@@ -285,7 +285,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // whose deploy fingerprint is the overlay's, would count as its old base and never post the plan)
       const ended = was ? Object.entries(was.keys).filter(([k, v]) => !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) : [];
       const rd = () => HOST.packages.read();
-      G(() => rd().catch(() => {}).then(rd).catch(() => {}).then(() => { for (const [k, v] of ended) if (B.ovMap[k] && !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) delete B.ovMap[k][v.fp]; }));
+      G(() => rd().catch(() => {}).then(rd).catch(() => {}).then(() => { for (const [k, v] of ended) if (B.ovMap[k] && !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp) && !(v.base === '' && HOST.curKey === k)) delete B.ovMap[k][v.fp]; }));   // (a story only the overlay had stays in the list while it is on show)
       bump();
     }
   }
@@ -610,7 +610,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const s = HOST.live.sig();
     if (!s || !s.shell) return null;
     const fps = {};
-    for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = (B.ovMap[m.key] && B.ovMap[m.key][m.fp]) || m.fp;
+    // (a story only an overlay has, its base '': not counted at all, so its coming and going posts nothing either)
+    for (const m of HOST.packages.all()) { const b = m && B.ovMap[m.key] ? B.ovMap[m.key][m.fp] : undefined; if (m && m.key && m.list !== 'hidden' && b !== '') fps[m.key] = b || m.fp; }
     // (the extras' fingerprints join the shell's id, HOST.extras.fps: a changed extra, a developer tool among them, posts the short run)
     const xf = G(() => HOST.extras.fps(), {});
     if (!xf) return null;

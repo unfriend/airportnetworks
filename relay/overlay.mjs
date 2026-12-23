@@ -75,7 +75,7 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     }
     if (b === 'clear') { const had = drop(a, 'cleared'); if (!had) fresh(); return io.json(res, 200, { ok: true, cleared: had ? [a] : [] }); }
     if (a === 'blob') return io.json(res, 404, { error: 'no such endpoint' });
-    // POST /api/overlay/<key> { entry, ttl }
+    // POST /api/overlay/<key> { entry, ttl, fresh }
     const text = await io.body(req, res, MAX_ENTRY, `an entry is at most ${MAX_ENTRY >> 20} MB`);
     if (text === null) return;
     let body = null;
@@ -85,12 +85,15 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     if (!(typeof ttl === 'number' && isFinite(ttl) && ttl >= TTL_MIN && ttl <= TTL_MAX)) return io.json(res, 400, { error: `ttl: ${TTL_MIN} to ${TTL_MAX} seconds` });
     const key = a, E = body.entry, no = error => io.json(res, 409, { error });
     const idx = await deployed(), D = idx && idx.packages.find(p => p && p.key === key);
-    if (!KEY.test(key) || !D) return no(`${key}: not a package of this deploy`);
+    // (fresh: a story this deploy does not have, asked for by name, 23 December 2026: every file is an upload, its base is '',
+    // and it stands after the deploy's own in the index a page with the token reads; without the word it is refused as ever)
+    if (!KEY.test(key) || (!D && body.fresh !== true)) return no(`${key}: not a package of this deploy`);
+    if (!D && !idx) return no('the deploy has no packages/index.json');
     const got = new Map();   // (path -> { buf } from a blob, or { size } the deployed file)
     for (const [p, fp] of Object.entries(E.files)) {
       if (!nameOk(p) || typeof fp !== 'string') return no(`${String(p).slice(0, 80)}: neither uploaded nor the deployed file`);
       // (the deployed file first: the same bytes, served from the checkout, nothing copied)
-      if (D.files && D.files[p] === fp) {
+      if (D && D.files && D.files[p] === fp) {
         let st = null;
         try { st = await fs.promises.stat(path.join(root, 'packages', key, ...p.split('/'))); } catch { st = null; }
         if (st && st.isFile()) { got.set(p, { size: st.size }); continue; }
@@ -112,7 +115,8 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const sjE = isObj(sj) ? Object.fromEntries(Object.entries(sj).filter(([k]) => k !== 'order')) : null;
     if (!isObj(sjE) || !same(rest, sjE)) return no('story.json and the entry differ');
     if (E.key !== key) return no('story.json and the entry differ');
-    if (E.api !== D.api) return no(`the entry's api (${E.api}) is not the deployed one (${D.api})`);
+    if (D ? E.api !== D.api : !idx.packages.some(p => p && p.api === E.api)) return no(`the entry's api (${E.api}) is not the deployed one (${D ? D.api : 'no story here has it'})`);
+    if (!D && !(E.files['main.js'] && E.files['story.json'])) return no(`${key}: a new story needs its main.js and its story.json`);
     if (E.needs !== undefined) {
       const v = await readJson('version.json'), n = v && v.shell && +v.shell.n;
       if (!(Number.isInteger(E.needs) && n && E.needs <= n)) return no(`${key} needs shell ${E.needs}, this deploy serves ${n || 'no known shell'}`);
@@ -122,14 +126,15 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const add = [...copy.values()].reduce((n, x) => n + x.length, 0), old = keys.get(key);
     if (bytesNow() - (old ? old.bytes : 0) + add > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
     const now = Date.now(), until = now + Math.round(ttl * 1000);
-    keys.set(key, { fp: E.fp, base: D.fp, at: now, until, entry: JSON.parse(JSON.stringify(E)), files: copy, bytes: add, sent: [...copy.keys()] });
+    const base = D ? D.fp : '';
+    keys.set(key, { fp: E.fp, base, at: now, until, entry: JSON.parse(JSON.stringify(E)), files: copy, bytes: add, sent: [...copy.keys()] });
     // (the uploads this commit copied are done with: dropped now, not by the sweep 15 minutes on, so status no longer says an
     // upload is waiting after a put and a clear: the Quest's first run. An upload it did not copy, the deployed file taken
     // instead, may be another put's at the same moment (blobs are kept by content): the sweep's)
     for (const p of copy.keys()) blobs.delete(E.files[p] + rule(p));
     fresh();
-    log(`overlay ${key} on ${String(E.fp).slice(0, 8)} (${copy.size} files, ${Math.round(add / 1024)} KB) until ${hhmm(until)}`);
-    return io.json(res, 200, { key, fp: E.fp, base: D.fp, until, files: Object.keys(E.files).length, bytes: E.bytes });
+    log(`overlay ${key} ${D ? '' : '(new) '}on ${String(E.fp).slice(0, 8)} (${copy.size} files, ${Math.round(add / 1024)} KB) until ${hhmm(until)}`);
+    return io.json(res, 200, { key, fp: E.fp, base, until, files: Object.keys(E.files).length, bytes: E.bytes });
   }
 
   // serve()'s segments (after its dot, backslash, NUL and appFile checks): { buf, type, fp }, { status: 404 }, or null (the
@@ -139,7 +144,8 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     if (segs.length === 2 && segs[1] === 'index.json') {
       const j = await deployed();
       if (!j) return null;
-      j.packages = j.packages.map(p => (p && keys.has(p.key) ? keys.get(p.key).entry : p));
+      const have = new Set(j.packages.map(p => p && p.key));
+      j.packages = j.packages.map(p => (p && keys.has(p.key) ? keys.get(p.key).entry : p)).concat([...keys].filter(([k]) => !have.has(k)).map(([, v]) => v.entry));   // (a new story after the deploy's own)
       const buf = Buffer.from(JSON.stringify(j, null, 2) + '\n');
       return { buf, type: typeOf('index.json'), fp: fingerprint(buf.toString('utf8')) };
     }
