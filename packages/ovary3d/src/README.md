@@ -16,7 +16,7 @@ Eight scenes, one file each, on one look and one light. Someone who builds one s
 From the top of the repository; anything that opens a browser needs Playwright.
 
 ```
-node packages/ovary3d/src/models/organ.mjs                                   # make data/organ.bin again (seconds; page.mjs opens a browser)
+node packages/ovary3d/src/models/organ.mjs                                   # make data/organ.bin, organskin.bin, organplace.bin again (about 45 s; page.mjs opens a browser)
 node packages/ovary3d/src/look.mjs organ --p organ_open:1,organ_age:60 --cam face --out <file.png>    # the scene alone, no story; --sweep organ_age:20:70:6, --lens 0.25, --ar
 node packages/ovary3d/src/build.mjs && node tools/packages/scan.mjs          # the story, then:
 node packages/ovary3d/src/shot.mjs "58,68,300" --out <dir> --sheet 3         # the page at story seconds (--no-ui: the picture alone)
@@ -47,7 +47,7 @@ Six numbers of a view: turn, height (degrees), distance, target x, y, z. Two vie
 **organ** (2, 7, end of 3 and 8). `organ_open` 0 closed .. 1 the front half away; `organ_tube` 0 .. 1 tube, fringe, ligament, stalk; `organ_age` 20 .. 70 years: how much of each kind, by the study's
 lines, and the shrinking (to .62 of its length); `organ_store` 0 .. 1 the share of resting follicles left (1 at birth, .23 at puberty, .0007 at 51), told on the same grown ovary; what is shown is this
 times the follicles' line at `organ_age`; `organ_kind_vessel`, `_macrophage`, `_albicans`, `_follicle` 0 .. 1 one kind lit, the others dim; `organ_ripe` 0 .. 1 the month's follicle at `place.ripe`;
-`organ_net` 0 .. 1 threads seen through the closed skin; `organ_tags` explore mode's counts. Views `whole`, `default`, `face`, `ripe`, `fringe`, `closed`. Control `view` open, closed, whole.
+`organ_net` 0 .. 1 threads seen through the closed skin; `organ_tags` explore mode's counts. Views `whole`, `default`, `face`, `ripe`, `fringe`, `closed`, and `rim` close along the edge, where the store fills the picture. The joins to other scenes stand in `place.view` (`sets/data.js`). Control `view` open, closed, whole.
 Next: `ripe` is the room's `ripe`, the hollow as large as the room at `room_in` 0. After the room it is closed, seen at `fringe`.
 
 **room** (3). `room_in` 0 the hall as large as the ovary's hollow, in its place .. 1 its own size round you; `room_thin` 0 .. 1 the wall's window; `room_tear` 0 .. 1 it opens; `room_out` 0 .. 1 the egg in its
