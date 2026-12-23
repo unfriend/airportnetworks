@@ -77,6 +77,7 @@
   "live": {"g":"shell"},
   "load": {"g":"tools"},
   "loaded": {"g":"tools"},
+  "loadSrc": {"g":"tools"},
   "loading": {"g":"shell"},
   "lowpoly": {"g":"shell"},
   "makeRenderer": {"g":"story","does":"makeRenderer(opts): the app's one WebGLRenderer, made at the first call with opts (stencil off) and returned by every later call; the only way a story gets a renderer. Called in the story's first load step."},
@@ -441,7 +442,7 @@
   "info.v": {"t":"number","need":"every","sig":"1: the story's own info; 0: the shell's seam (legacyInfo) read through peek","reads":"the contract test (tools/spec/contract.mjs); nothing in the shell branches on it"}
  },
  "unused": {
-  "host": ["asides","count","loadAside","loadLate","loadSrc","lowpolyUrl","next"],
+  "host": ["asides","count","loadAside","loadLate","lowpolyUrl","next"],
   "collab": ["areaForget","areaStop","areaWrite","askMs","askUnchecked","authForget","authTry","checksOpen","debug","devOpen","fx","gpuInfo","held","list","menuShot","netAgain","notesView","oscCfg","oscPing","outMark","outStart","outStop","pcam","pcamPlace","peer","pick","presOpen","pretendNet","prf","rejoinable","reloadState","remove","roomNameClean","roomSay","sameOpen","scenes","setAllSync","sndStop","starting","subsDefault","talkSend"]
  }
 }
