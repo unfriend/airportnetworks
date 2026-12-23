@@ -46,7 +46,7 @@ NC = np.array([-.20, 0, -.10], F); NAX = np.array([.43, .37, .41], F)
 def nuc(P): r, u, R = radial(P, NC, NAX, [(nB, 1.2, .05), (nA, 2.6, .018)]); return (r - R) * F(.96)
 
 CD2 = F(NC @ C2 + .135); cut2 = lambda P: P @ C2 - CD2
-PORES = sphere_points(420, 4, .55); PT = cKDTree(PORES)
+PORES = sphere_points(420, 4, .55); PORES = PORES[np.abs(cut2((NC + PORES * (1 / np.sqrt(((PORES / NAX) ** 2).sum(1)))[:, None]).astype(F))) > .034]; PT = cKDTree(PORES)
 def pore_rho(P):                                                 # how far from the nearest pore's axis
     q = P - NC; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, 1e-6)[:, None]; d, _ = PT.query(u, workers=-1); return (d * r).astype(F)
 
@@ -71,12 +71,12 @@ def make_pm():
     f = lambda P: smax(shell(P), cutd(P), F(.007))
     m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0075, 30000, e=.004)
     s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); out = smoothstep(-.3, .3, mem)
-    c = mixcol('#5b4a72', '#b98892', out); return paint(m, 9, .55, grainy(m, c, .22, 7), mem)
+    c = mixcol('#5b4a72', '#b27484', out); return paint(m, 9, .55, grainy(m, c, .22, 7), mem)
 
 def make_lid():
     """The front of the cell, which the story lifts off."""
     f = lambda P: smax(np.abs(pm(P) + PMT / 2) - PMT / 2, -cutd(P) + .001, F(.005))
-    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0085, 13000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, mixcol('#5b4a72', '#b98892', smoothstep(-.3, .3, mem)), .22, 7), mem)
+    m = solid(f, [-1.3, -1.1, -1.25], [1.3, 1.1, 1.25], .0085, 13000, e=.004); s = pm(m.pos); mem = np.clip((s + PMT / 2) / (PMT / 2), -1, 1); return paint(m, 9, .55, grainy(m, mixcol('#5b4a72', '#b27484', smoothstep(-.3, .3, mem)), .22, 7), mem)
 
 def make_villi():
     """Little fingers (microvilli) and a few long ones, in patches on the outside: where each stands, its way and size."""

@@ -4,12 +4,14 @@
 // (1QGK), 0 above, 1 in the nucleus. pore_mesh: the mesh.
 const PORE_NM = 1 / 84;
 SETS.pore = function (K) {
-  const { clamp, lerp } = K, set = K.newSet('pore'), nm = PORE_NM, r = K.rng(44); set.uRoom = { value: new Float32Array(16).fill(1) };
+  const { clamp, lerp } = K, set = K.newSet('pore'), nm = PORE_NM, r = K.rng(44); set.uRoom = { value: new Float32Array(16).fill(1) }; set.uRest = { value: .42 }; set.uMark = { value: .35 }; set.lens = .7;
   for (const k of ['sheet', 'basket']) { const g = LK.geo('ring', k), mk = LK.solid(set, { s: g.userData.s * nm, off: { value: LK.V3(g.userData.c.map(v => v * nm)) } }); LK.show(set, new THREE.Mesh(g), mk).name = k; }
   const q = new THREE.Quaternion(), up = LK.V3([0, 1, 0]); for (const k of Object.keys(LK.file('pore').meshes)) { const a = []; for (let i = 0; i < 8; i++) { const w = LK.row([0, 0, 0], q.setFromAxisAngle(up, i * Math.PI / 4), 1, 0, 0); w[8] = w[9] = w[10] = 0; w[11] = 1; a.push(...w); } LK.mols(set, 'pore', k, new Float32Array(a), { nm, tum: 0 }); }
   // the mesh: threads rooted on the inner ring, wandering across the opening
   const T = [], c1 = LK.rgb('#7fe0c0'), c2 = LK.rgb('#c9f0a8'); for (let i = 0; i < 230; i++) { const a = r() * 6.2832, y = (r() * 2 - 1) * 20, R = 31 + 6 * r(), b = a + (r() - .5) * 2.2, R2 = 24 * Math.sqrt(r()), k = r(); T.push(R * Math.cos(a), y, R * Math.sin(a), r(), R2 * Math.cos(b), y * 1.3 + (r() - .5) * 26, R2 * Math.sin(b), .52, ...c1.map((v, j) => lerp(v, c2[j], k))); }
   const mesh = LK.threads(set, new Float32Array(T), { nm, seg: 16, wag: 1.25, name: 'mesh' });
+  // what is round it: the chromosomes' thread on its spools, the lamina under the inner wall, the cytosol above
+  const N = LK.file('around'); for (const k of N.kinds) LK.mols(set, 'mols', k, LK.array('around', k), { nm, tum: .25 }); LK.threads(set, LK.array('around', 'linker'), { nm, seg: 6, wag: .35, pin: 1, name: 'linker' }); LK.threads(set, LK.array('around', 'lamina'), { nm, seg: 5, wag: .12, name: 'lamina' });
   // what passes: small ones both ways, all the time; larger ones that come close and drift off; the guided one
   const flow = (kind, n, seed) => { const a = new Float32Array(16 * n), rr = K.rng(seed), o = []; for (let i = 0; i < n; i++) { a.set(LK.row([0, 0, 0], q.set(rr() - .5, rr() - .5, rr() - .5, rr() - .5).normalize(), 0, 0, rr()), 16 * i); o.push([rr(), .035 + .03 * rr(), rr() * 6.28, rr(), rr() < .5 ? 1 : -1, rr()]); } return { m: LK.mols(set, 'mols', kind, a, { nm, live: true, tum: .8 }), a, o, n }; };
   const small = [flow('ubiquitin', 16, 3), flow('trna', 7, 5), flow('tpi', 6, 7)], large = [flow('pkm', 4, 9), flow('gapdh', 5, 11), flow('hsp90', 3, 13)], fact = flow('rela', 1, 15), imp = flow('impb', 1, 17), P = LK.V3([0, 0, 0]);
@@ -30,4 +32,4 @@ SETS.pore = function (K) {
     explore(c) { return { pore_go: +c.go || .03, pore_mesh: 1 }; },
   });
 };
-SETS.pore.prep = () => LK.need('ring', 'pore', 'mols');
+SETS.pore.prep = () => LK.need('ring', 'pore', 'mols', 'around');

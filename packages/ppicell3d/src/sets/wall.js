@@ -1,35 +1,44 @@
-// A patch of the cell's outer wall, a sheet two lipids thick (src/models/closeups.py, data/wall.bin), with a receptor through it: EGFR, outside
-// its two halves with the signal, EGF, in their grip (PDB 3NJP), inside its enzyme halves (2GS6), between them two helices and, below, its
-// loose tails (drawn by hand). GRB2 (1GRI), its three hands in three colours, comes to a tail: wall_dock; SOS with RAS (1XD2)
-// to GRB2: wall_sos. wall_solo: GRB2 alone; wall_turn: partners take turns at its hands (0 to 3).
-const WALL_NM = 1 / 17;
+// A piece of the cell's outer wall, a sheet two lipids thick, with what is really around it (src/models/closeups.py, data/wall.bin): pumps and
+// transporters in it, the crowd and two threads of actin below, sugar chains, antibodies and albumin outside. In front a receptor, EGFR:
+// outside its two halves with the signal, EGF, in their grip (PDB 3NJP), two threads through the sheet, below its pair of enzymes (2GS6)
+// and its loose tails (the threads and tails drawn by hand). GRB2 (1GRI) comes and takes a tail with its middle hand: wall_dock; SOS with RAS
+// (1XD2) comes to GRB2: wall_sos. wall_solo: GRB2 alone in the crowd; wall_turn: partners take turns at its hands (0 to 3).
+const WALL_NM = 1 / 22;
 SETS.wall = function (K) {
-  const { clamp, lerp, prog } = K, nm = WALL_NM, set = K.newSet('wall'), H = LK.file('wall'), X = LK.array('wall', 'lipid'), n = X.length / 4, r = K.rng(9), Q = (x, y, z, w) => new THREE.Quaternion(x, y, z, w).normalize(), E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); set.uTum = { value: .10 };
+  const { clamp, lerp } = K, nm = WALL_NM, set = K.newSet('wall'), H = LK.file('wall'), X = LK.array('wall', 'lipid'), XL = LK.array('wall', 'lipidL'), n = X.length / 4, r = K.rng(9), Q = a => new THREE.Quaternion(a[0], a[1], a[2], a[3]); set.uTum = { value: .16 }; set.uMark = { value: 0 }; set.uRest = { value: .34 }; set.lens = .75;
   // the lipids: their heads as balls, and the two tails of those that can be seen from the side
   const B = new Float32Array(4 * n), C = new Uint8Array(4 * n), L = new Uint8Array(2 * n), kinds = ['#e8a07c', '#e8b48c', '#d98f86', '#ecc79a'].map(h => LK.rgb(h).map(v => Math.sqrt(v) * 255)), inn = ['#8fa6dc', '#9fb6e4', '#8c96d2', '#b0bfe8'].map(h => LK.rgb(h).map(v => Math.sqrt(v) * 255));
-  for (let i = 0; i < n; i++) { const top = X[4 * i + 1] > 0; B.set([X[4 * i] * nm, (X[4 * i + 1] + (top ? 1 : -1) * .10 * Math.sin(X[4 * i + 3] * 40)) * nm, X[4 * i + 2] * nm, .43 * nm], 4 * i); C.set([...(top ? kinds : inn)[Math.floor(X[4 * i + 3] * 3.99)], 0], 4 * i); L.set([225, top ? 255 : 60], 2 * i); }
+  for (let i = 0; i < n; i++) { const p = X[4 * i + 3], top = p > 0, k = Math.abs(p); B.set([X[4 * i] * nm, (X[4 * i + 1] + (top ? 1 : -1) * .10 * Math.sin(k * 40)) * nm, X[4 * i + 2] * nm, .46 * nm], 4 * i); C.set([...(top ? kinds : inn)[Math.floor(k * 3.99)], 0], 4 * i); L.set([XL[2 * i], XL[2 * i + 1]], 2 * i); }
   const heads = LK.balls(set, { ball: B, tint: C, light: L }); heads.name = 'heads';
-  const T = [], tc = LK.rgb('#f1dfb4'), nt = Math.min(n, Math.round(H.edge * 2.3)); for (let i = 0; i < nt; i++) { const s = X[4 * i + 1] > 0 ? 1 : -1; for (const d of [-.19, .19]) T.push(X[4 * i] + d, X[4 * i + 1] - .25 * s, X[4 * i + 2], r(), X[4 * i] + d * 1.6 + (r() - .5) * .5, .08 * s, X[4 * i + 2] + (r() - .5) * .4, .115, ...tc); } LK.threads(set, new Float32Array(T), { nm, seg: 6, wag: .75, name: 'tails' });
-  // the receptor
-  const foot = LK.file('mols').info.egfr.foot, one = (k, p, q, g = 1) => LK.mols(set, 'mols', k, new Float32Array(LK.row(p, q, g, 0, .4)), { nm, live: true, tum: .10 }), stand = E(-Math.PI / 2, 0, 0);
-  const outer = one('egfr', [0, 2.6 - foot, 0], stand), inner = one('kinase', [0, -8.2, 0], E(.3, .5, 1.5));
-  const helix = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const y0 = 3.2 - i * 2.1, y1 = y0 - 2.4; helix.push(s * (.75 - i * .1), y0, s * .3, .5, s * (.65 - i * .1), y1, s * .3, .62, ...LK.rgb('#7f9fe0')); } for (const s of [-1, 1]) helix.push(s * .45, -2.9, s * .3, .3, s * 1.6, -5.4, s * .6, .30, ...LK.rgb('#7f9fe0')); LK.threads(set, new Float32Array(helix), { nm, seg: 6, wag: .05, name: 'helices' });
-  const tail = []; [[-3.0, -10.5, 1.2, -9.5, -15.4, 5.0], [3.2, -9.8, 1.5, 10.5, -14.2, 4.0]].forEach((a, i) => tail.push(a[0], a[1], a[2], .2 + i * .37, a[3], a[4], a[5], .26, ...LK.rgb('#86a5e6'))); LK.threads(set, new Float32Array(tail), { nm, seg: 26, wag: .55, name: 'tails of the receptor' });
-  // who comes: GRB2 and its partners, moved by hand
-  const DOCK = [-10.0, -17.0, 5.2], SOLO = [0, -2, 0], q0 = E(.4, .6, .2), grb = one('grb2', DOCK, q0), sos = one('sos', DOCK, E(.2, 1.1, .3)), shp = one('shp2', DOCK, E(.5, 0, .8)), cbl = one('cbl', DOCK, E(1.1, .4, 0)), all = [heads, ...set.group.children.filter(m => m !== heads && ![grb, sos, shp, cbl].includes(m))];
-  const move = (m, x, y, z, a) => { const b = m.userData.ib; b.array[0] = x; b.array[1] = y; b.array[2] = z; b.needsUpdate = true; m.visible = a; }, ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  const O0 = [0, 0, 0];
+  const T = [], tc = LK.rgb('#f1dfb4'); for (let i = 0; i < H.edge; i++) { const s = X[4 * i + 3] > 0 ? 1 : -1; for (const d of [-.19, .19]) T.push(X[4 * i] + d, X[4 * i + 1] - .25 * s, X[4 * i + 2], r(), X[4 * i] + d * 1.6 + (r() - .5) * .5, X[4 * i + 1] - 1.87 * s, X[4 * i + 2] + (r() - .5) * .4, .115, ...tc); } LK.threads(set, new Float32Array(T), { nm, seg: 6, wag: .75, name: 'tails' });
+  // what stands in the sheet, below it and outside
+  const crowd = H.kinds.map(k => LK.mols(set, 'mols', k, LK.array('wall', k), { nm })); LK.threads(set, LK.array('wall', 'sugar'), { nm, seg: 6, wag: .8, name: 'sugar' });
+  // the receptor: two threads through the sheet, two loose tails; the first ends where GRB2 takes it
+  const g = LK.geo('wall', 'helix'), helix = LK.show(set, new THREE.Mesh(g), LK.solid(set, { s: g.userData.s * nm, off: { value: LK.V3(g.userData.c.map(v => v * nm)) } })), blue = LK.rgb('#86a5e6'); helix.name = 'helices';
+  const tail = H.tails.map((a, i) => LK.threads(set, new Float32Array([a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], ...blue]), { nm, seg: 30, wag: i ? .6 : .85, pin: i ? 0 : 1, name: 'loose tail' }));
+  // who comes: GRB2 and its partners, moved by hand, each with the loose end it is held by
+  const one = (k, q, m = .7) => LK.mols(set, 'mols', k, new Float32Array(LK.row([0, 0, 0], q, 1, m, .4)), { nm, live: true, tum: .05 }), DOCK = H.grb2.slice(0, 3), QG = Q(H.grb2.slice(3)), QS = Q(H.sos.slice(3)), SP = H.sos.slice(0, 3), SOLO = [-6, -19, 9], v = LK.V3([0, 0, 0]);
+  const QA = new THREE.Quaternion().setFromUnitVectors(LK.V3(H.at.grb2.sh2).applyQuaternion(QG).normalize(), LK.V3([-.80, -.58, .12]).normalize()).multiply(QG);
+  const grb = one('grb2', QG, 1), sos = one('sos', QS, .7), shp = one('shp2', new THREE.Quaternion().setFromEuler(new THREE.Euler(.5, 0, .8))), cbl = one('cbl', new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, .4, 0))), who = [grb, sos, shp, cbl];
+  const cord = (m, c) => { const t = LK.threads(set, new Float32Array([0, 0, 0, .37, 0, 0, 0, .24, ...LK.rgb(c)]), { nm, seg: 20, wag: .8, pin: 1, name: 'cord' }); return t; }, cords = [cord(sos, '#e0a0cc'), cord(shp, '#f2ab9a'), cord(cbl, '#94d2e0')], anch = LK.threads(set, new Float32Array(H.anchors.flatMap((a, i) => [a[0], a[1], a[2], .2 + i * .4, a[3], a[4], a[5], .22, ...LK.rgb('#9fd89a')])), { nm, seg: 14, wag: .5, pin: 1, name: 'RAS anchors' });
+  const put = (m, x, y, z, on, q) => { const b = m.userData.ib, a = b.array; a[0] = x; a[1] = y; a[2] = z; if (q) { a[4] = q.x; a[5] = q.y; a[6] = q.z; a[7] = q.w; } b.needsUpdate = true; m.visible = on; }, ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  // the cord from a partner (its own point p) to GRB2's hand (its own point h), taken up as it arrives (s)
+  const tie = (c, m, p, h, s, on) => { const a = c.userData.ib.array, b = m.userData.ib.array, g2 = grb.userData.ib.array, q1 = new_(b), A = v.set(p[0], p[1], p[2]).applyQuaternion(q1), x = b[0] + A.x, y = b[1] + A.y, z = b[2] + A.z; v.set(h[0], h[1], h[2]).applyQuaternion(new_(g2)); a[0] = x; a[1] = y; a[2] = z; a[4] = lerp(x + 2.5, g2[0] + v.x, s); a[5] = lerp(y - 2.5, g2[1] + v.y, s); a[6] = lerp(z + 1, g2[2] + v.z, s); c.userData.ib.needsUpdate = true; c.visible = on; }, tq = new THREE.Quaternion(), new_ = b => tq.set(b[4], b[5], b[6], b[7]);
+  const O0 = [0, 0, 0], SO = SOLO.map(x => x * nm), at = (x, y, z) => [x * nm, y * nm, z * nm], live = m => () => { const a = m.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, HG = H.at.grb2, own = ['egfr', 'kinase'], mine = crowd.filter(m => own.includes(m.name));
+  // (a partner's place beside GRB2 when it stands alone: out along the hand that holds it)
+  const out = (h, d) => { v.set(h[0], h[1], h[2]).applyQuaternion(QA).normalize(); return [SOLO[0] + v.x * d, SOLO[1] + v.y * d, SOLO[2] + v.z * d]; }, P_SOS = out(HG.sh3n, 9.4), P_CBL = out(HG.sh3n, 7.4), P_SHP = out(HG.sh2, 7.6);
   return Object.assign(set, {
     params: { wall_a: 0, wall_dock: 0, wall_sos: 0, wall_solo: 0, wall_turn: 0, wall_zoom: 0 },
     update(S, t) {
-      LK.zoom(set, S.wall_zoom, O0);
-      const solo = S.wall_solo > .5, d = ez(S.wall_dock), bob = .25 * Math.sin(t * .9); for (const m of all) m.visible = !solo;
-      const gx = solo ? SOLO[0] : lerp(-27, DOCK[0], d), gy = solo ? SOLO[1] : lerp(-21, DOCK[1], d), gz = solo ? SOLO[2] : lerp(16, DOCK[2], d); move(grb, gx, gy + bob, gz, solo || S.wall_dock > .002);
-      const u = S.wall_turn, near = (a, b) => ez((u - a) / .28) * (1 - ez((u - b) / .28)), s = solo ? near(0, .85) : ez(S.wall_sos), c = solo ? near(1, 1.85) : 0, p = solo ? near(.45, 2.6) : 0;
-      move(sos, lerp(gx + 26, gx + 5.6, s), lerp(gy - 9, gy + 3.6, s) + bob, lerp(gz + 9, gz + .6, s), s > .004); move(cbl, lerp(gx + 24, gx + 5.4, c), lerp(gy + 14, gy + 3.8, c) + bob, lerp(gz - 6, gz + .4, c), c > .004); move(shp, lerp(gx - 25, gx - 6.0, p), lerp(gy - 10, gy - 2.6, p) + bob, lerp(gz + 8, gz + .5, p), p > .004);
+      const solo = S.wall_solo > .5; LK.zoom(set, S.wall_zoom, solo ? SO : O0); set.uMark.value = solo ? 1 : .45;
+      const d = ez(S.wall_dock), bob = .22 * Math.sin(t * .9), u = S.wall_turn; for (const m of mine) m.visible = !solo; helix.visible = tail[0].visible = tail[1].visible = !solo;
+      if (solo) put(grb, SOLO[0], SOLO[1] + bob, SOLO[2], true, QA); else put(grb, lerp(-34, DOCK[0], d), lerp(-23, DOCK[1], d) + bob * (1 - d), lerp(20, DOCK[2], d), S.wall_dock > .002, QG);
+      const near = (a, b) => ez((u - a) / .28) * (1 - ez((u - b) / .28)), s = solo ? near(0, .85) : ez(S.wall_sos), c = solo ? near(1, 1.85) : 0, p = solo ? near(.45, 2.6) : 0;
+      const A = solo ? P_SOS : SP; put(sos, lerp(A[0] + (solo ? 22 : -24), A[0], s), lerp(A[1] - 12, A[1], s) + bob * .6, lerp(A[2] + 10, A[2], s), s > .004); put(cbl, lerp(P_CBL[0] + 24, P_CBL[0], c), lerp(P_CBL[1] + 9, P_CBL[1], c) + bob * .7, lerp(P_CBL[2] + 4, P_CBL[2], c), c > .004); put(shp, lerp(P_SHP[0] - 24, P_SHP[0], p), lerp(P_SHP[1] - 8, P_SHP[1], p) + bob * .8, lerp(P_SHP[2] + 8, P_SHP[2], p), p > .004);
+      tie(cords[0], sos, H.at.sos.end, HG.sh3n, ez(s * 1.6 - .6), s > .004); tie(cords[1], shp, H.at.shp2.sh3, HG.sh2, ez(p * 1.6 - .6), p > .004); tie(cords[2], cbl, O0, HG.sh3n, ez(c * 1.6 - .6), c > .004); anch.visible = !solo && s > .97;
     },
-    anchors: { outside: [0, 11 * nm, 0], wall: [-14 * nm, 0, 9 * nm], inside: [2 * nm, -9 * nm, 0], grb2: () => { const a = grb.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, sos: () => { const a = sos.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, shp2: () => { const a = shp.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, cbl: () => { const a = cbl.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; } },
-    cam: { default: [16, 10, 4.0, 0, -.05, 0], outside: [24, 18, 2.6, 0, .42, 0], inside: [10, -6, 2.4, -.25, -.72, .1], solo: [18, 10, 1.7, 0, -.1, 0], trio: [14, 8, 2.7, .02, -.08, 0], low: [12, 4, 2.9, 0, .02, .1] },
+    anchors: { outside: at(4, 19, 0), wall: at(20, 2, 7), inside: at(4, -8, 2), pump: at(-22, 4, -10), grb2: live(grb), sos: live(sos), shp2: live(shp), cbl: live(cbl) },
+    cam: { default: [14, 7, 3.4, -.04, .02, 0], outside: [24, 13, 2.1, 0, .42, 0], inside: [8, -3, 2.0, -.34, -.50, .15], solo: [16, 5, 1.35, ...at(...SOLO)], trio: [12, 6, 1.95, ...at(...SOLO)], low: [10, 3, 1.35, .30, .02, .30] },
     controls: [{ key: 'dock', label: 'GRB2', options: [['0', 'Away'], ['1', 'At the tail'], ['2', 'With SOS']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['outside', 'Outside'], ['inside', 'Inside']] }],
     explore(c) { return { wall_dock: +c.dock > 0 ? 1 : 0, wall_sos: +c.dock > 1 ? 1 : 0, wall_solo: 0 }; },
   });

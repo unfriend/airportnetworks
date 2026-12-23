@@ -61,7 +61,7 @@ void main() {
 }`;
   // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
   // as in an electron microscope: two dark lines and a light middle
-  const SOLID_F = `uniform mat3 normalMatrix; uniform float uA, uInk;
+  const SOLID_F = `uniform mat3 normalMatrix; uniform float uA, uInk, uIrisG; uniform vec4 uIris;
 #ifdef MOLQ
 varying vec4 vQ;
 #define TURN(g) (normalMatrix * (g + 2. * cross(vQ.xyz, cross(vQ.xyz, g) + vQ.w * g)))
@@ -73,11 +73,17 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA) discard;
 #endif
+#ifdef IRIS
+  float ih = length(vO - uIris.xyz) + .045 * sin(vO.x * 15. + 2.5 * sin(vO.y * 11.)) + .03 * sin(vO.z * 27. + vO.y * 21.) + .012 * sin(vO.x * 61. - vO.y * 53.) - uIris.w; if (ih < 0.) discard;
+#endif
   vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);
   vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45; ${ROUGH}
   vec3 c = lit(alb, N, V, vK, vY, vL.x, vL.y, vL.z, vM.y, vL.w);
   float q = clamp(vM.z, 0., 1.), over = max(vM.z - 1., 0.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); c += vC * over * (.30 + 1.1 * pow(1. - max(dot(N, V), 0.), 2.));
+#ifdef IRIS
+  c += vec3(1.0, .55, .42) * (exp(-ih * 60.) * .9 + exp(-ih * 14.) * .22) * uIrisG;
+#endif
   gl_FragColor = fin(c, 1.);
 }`;
   // balls: a point each, lit as spheres, their edge smoothed by the samples (alphaToCoverage): no depth of their own, so
@@ -117,8 +123,8 @@ void main() {
   const none = () => ({ value: new Float32Array(16).fill(1) });
   const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, U, more);
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; return m; };
-  const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }));
-  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: o.off || { value: V3([0, 0, 0]) } }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
+  const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
+  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
     const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
@@ -128,8 +134,8 @@ void main() {
   // one row of the 16 for a molecule set out by hand: place (nm), turn (THREE.Quaternion or null), group, mark
   const row = (p, q, g = 1, mark = 0, ph = .3) => [p[0], p[1], p[2], g, q ? q.x : 0, q ? q.y : 0, q ? q.z : 0, q ? q.w : 1, 0, .25, 0, .75, 1, ph, mark, 0];
   // soft threads that wander: a copy each: root 3, seed, end 3, thickness, colour 3; drawn as ribbons lit as if they were round
-  const THR_V = `attribute vec4 iA, iB; attribute vec3 iC; uniform float uT, uHalf, uNm, uWag; uniform vec3 uKey; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${''}
-vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * t * (1.15 - .4 * t); vec3 d = iB.xyz - iA.xyz; float l = length(d);
+  const THR_V = `attribute vec4 iA, iB; attribute vec3 iC; uniform float uT, uHalf, uNm, uWag, uPin; uniform vec3 uKey; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${''}
+vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * mix(t * (1.15 - .4 * t), 2.6 * t * (1. - t), uPin); vec3 d = iB.xyz - iA.xyz; float l = length(d);
   return iA.xyz + d * t + l * a * (vec3(sin(t * 5.1 + s * 3. + uT * .50), sin(t * 4.3 + s * 5. - uT * .43), sin(t * 5.7 + s * 7. + uT * .47)) * .26 + vec3(sin(t * 13. + s * 11. - uT * .9), sin(t * 11.7 + s * 2. + uT * .8), sin(t * 14.3 + s * 13. + uT * .7)) * .09); }
 void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
   a.xyz += s * position.y * ww; gl_Position = projectionMatrix * a; vP = a.xyz; vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); }`;
@@ -142,7 +148,7 @@ void main() {
   function threads(set, arr, o) {
     const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11; for (let i = 0; i <= SEG; i++) q.push(i / SEG, -1, 0, i / SEG, 1, 0); for (let i = 0; i < SEG; i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
-    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uLit: { value: 1 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
@@ -198,12 +204,17 @@ void main() {
   return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { for (const k in F) delete F[k]; } };
 })();
 
-// Where the cell stands: on a page and in VR a dark room with a soft pool of light low behind the subject and slow dust far
-// off, out of focus; in AR (your own room behind it) nothing.
-const BACK = { on: null, make(scene) {
-  const g = new THREE.SphereGeometry(60, 32, 20), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uK: { value: 1 } }, LK.U),
+// Where the cell stands: on a page and in VR in a dark tissue, its neighbours and a few fibres far off and out of focus; in AR
+// (your own room behind it) nothing. uK: how much of it shows (the close-ups stand in a dimmer one).
+const BACK = { on: null, k: { value: 1 }, make(scene) {
+  const g = new THREE.SphereGeometry(60, 32, 20), cells = [[-.92, .20, -.52, .34], [.86, .30, -.62, .30], [.30, -.46, -.90, .26], [-.42, -.50, -.86, .22], [.10, .72, -.82, .30], [-1, -.35, .35, .30], [1, -.25, .30, .34], [.2, .3, 1, .36], [-.6, .75, .4, .3], [.5, -.8, .5, .3]].map(c => { const l = Math.hypot(c[0], c[1], c[2]); return new THREE.Vector4(c[0] / l, c[1] / l, c[2] / l, c[3]); });
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uK: BACK.k, uCl: { value: cells } }, LK.U),
     vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 vD; uniform float uK; ${LK.GLSL.FIN}
-void main() { vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0046, .0050, .0100), vec3(.0095, .0125, .0230), smoothstep(.15, .75, h)); float g = max(dot(d, normalize(vec3(-.30, .10, -.95))), 0.); c += vec3(.0200, .0270, .0460) * pow(g, 5.) + vec3(.012, .009, .016) * pow(max(dot(d, normalize(vec3(.75, -.35, -.55))), 0.), 4.); c += (grid(gl_FragCoord.xy) - .5) * .0007; gl_FragColor = fin(c * uK, 1.); }` });
+    fragmentShader: `varying vec3 vD; uniform float uK, uT; uniform vec4 uCl[10]; ${LK.GLSL.FIN}
+void main() {
+  vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0050, .0050, .0110), vec3(.0095, .0125, .0240), smoothstep(.15, .8, h));
+  vec3 w = d + .06 * vec3(sin(d.y * 7. + 1.), sin(d.z * 6.), sin(d.x * 8. + 2.));
+  for (int i = 0; i < 10; i++) { vec4 q = uCl[i]; float r = length(w - q.xyz) / q.w, in1 = 1. - smoothstep(.72, 1.22, r); if (in1 <= 0.) continue; vec3 n = (w - q.xyz) / q.w; float lit = clamp(dot(n, vec3(-.5, .72, .3)) * .6 + .5, 0., 1.), rim = smoothstep(.35, .95, r) * in1, nu = 1. - smoothstep(.10, .62, length(w - q.xyz - q.w * vec3(.12, -.06, 0.)) / q.w); c = mix(c, vec3(.034, .021, .036) * (.25 + 1.1 * lit) + vec3(.030, .018, .030) * rim * lit + vec3(.012, .010, .034) * nu, in1 * .78); }
+  c += (grid(gl_FragCoord.xy) - .5) * .0008; gl_FragColor = fin(c * uK, 1.); }` });
   const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; scene.add(s); BACK.on = s;
 }, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; } };

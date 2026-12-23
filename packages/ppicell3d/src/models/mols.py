@@ -12,6 +12,11 @@ def entry(name):
     p = os.path.join(PDB, name + '.cif.gz')
     if not os.path.exists(p): os.makedirs(PDB, exist_ok=True); urllib.request.urlretrieve('https://files.rcsb.org/download/' + name + '.cif.gz', p)
     b = gemmi.cif.read(p).sole_block(); s = gemmi.make_structure_from_block(b); s.setup_entities(); t = b.find('_entity.', ['id', 'pdbx_description']); said = {gemmi.cif.as_string(r[0]): gemmi.cif.as_string(r[1]) for r in t}; return s, said
+def oriented(name):
+    """The same entry as the OPM database lays it in a membrane (Lomize et al. 2012): z up through the sheet, its middle at 0."""
+    p = os.path.join(PDB, 'opm', name + '.pdb')
+    if not os.path.exists(p): os.makedirs(os.path.dirname(p), exist_ok=True); urllib.request.urlretrieve('https://opm-assets.storage.googleapis.com/pdb/' + name + '.pdb', p)
+    s = gemmi.read_structure(p); s.setup_entities(); [ch.__delitem__(i) for ch in s[0] for i in reversed(range(len(ch))) if ch[i].name in ('DUM', 'HOH')]; return s, {}
 def atoms(both, keep=None):
     """Every atom but water and small ions: place (nm), chain, residue number, the entity's name."""
     names = {}; st, said = both
@@ -85,13 +90,18 @@ LIST = {
     'tubulin': ('6dpu', 190, lambda ch, r, g: lin('#7fae8e') if 'alpha' in g.lower() else lin('#a8cfa2'), dict(sigma=.42, h=.24, dimer=True, free=True)),
     'grb2': ('1gri', 1500, lambda ch, r, g: lin('#5fc6e8') if r < 59 else lin('#f2c14e') if r < 156 else lin('#8d8ff0'), dict(sigma=.30, h=.15, chain='A')),
     'egfr': ('3njp-assembly1', 3200, lambda ch, r, g: lin('#f39b3c') if 'growth factor' in g.lower() and 'receptor' not in g.lower() else lin('#6d8fd6') if ch.startswith('A') and not ch.endswith('2') else lin('#84a3e0'), dict(sigma=.36, h=.19)),
-    'kinase': ('2gs6-assembly1', 900, pal('#5f82cf'), dict(sigma=.34, h=.18)),
+    'kinase': ('2gs6', 1500, pal('#5f82cf', '#7c9ce0'), dict(sigma=.34, h=.18, chain='A', free=True)),
     'sos': ('1xd2', 1100, lambda ch, r, g: lin('#d98ac0') if 'sos' in g.lower() or 'son of' in g.lower() else lin('#8fd08a'), dict(sigma=.36, h=.19)),
-    'shp2': ('2shp', 900, pal('#d9b85f'), dict(sigma=.36, h=.19, chain='A')),
+    'shp2': ('2shp', 900, pal('#ef9a86'), dict(sigma=.36, h=.19, chain='A')),
     'cbl': ('2cbl', 800, lambda ch, r, g: lin('#7fc8d8'), dict(sigma=.36, h=.19, chain='A')),
     'stat3': ('1bg1-assembly1', 1500, lambda ch, r, g: lin('#e7e2d2') if len(g) == 0 or 'DNA' in g or "5'" in g else lin('#e58a5c') if not ch.endswith('2') else lin('#f0a878'), dict(sigma=.36, h=.19)),
     'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e') if 'p50' in g.lower() else lin('#8fa0b0'), dict(sigma=.36, h=.19, chains=('A', 'B', 'E'))),
     'impb': ('1qgk', 1000, lambda ch, r, g: lin('#7fd0b0'), dict(sigma=.36, h=.19)),
+    'natk': ('7e1z', 900, lambda ch, r, g: lin('#d9a05a') if ch == 'A' else lin('#efc98a'), dict(sigma=.40, h=.22, opm=True, free=True)),
+    'glut': ('4pyp', 420, pal('#c77fb4'), dict(sigma=.40, h=.22, opm=True, free=True)),
+    'igg': ('1hzh', 800, lambda ch, r, g: lin('#c9d3a0') if ch in 'HK' else lin('#e3e6bf'), dict(sigma=.40, h=.22)),
+    'albumin': ('1ao6', 260, pal('#e0c9a2'), dict(sigma=.40, h=.22, chain='A')),
+    'nucleosome': ('2cv5', 420, lambda ch, r, g: lin('#c9b6f2') if ch in 'IJ' else lin('#7f63c8'), dict(sigma=.40, h=.24)),
     'tom': ('7ck6', 1600, lambda ch, r, g: lin('#e5b04f') if '40' in g else lin('#d88f55'), dict(sigma=.36, h=.19, free=True)),
     'atps': ('8h9s', 1500, None, dict(sigma=.36, h=.20, free=True)),
 }
@@ -99,7 +109,7 @@ ATPS = lambda g: ('#d9705f' if 'alpha' in g else '#e9a06a' if 'subunit beta' in 
 def one(k):
     p = CACHE + k + '.pkl'
     if os.path.exists(p) and k not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
-    pid, tris, col, o = LIST[k]; st = entry(pid); X, Ch, R, G = atoms(st); keep = np.ones(len(X), bool)
+    pid, tris, col, o = LIST[k]; st = oriented(pid) if o.get('opm') else entry(pid); X, Ch, R, G = atoms(st); keep = np.ones(len(X), bool)
     if 'chain' in o: keep = Ch == o['chain']
     if 'chains' in o: keep = np.isin(Ch, o['chains'])
     if o.get('dimer'):                                            # the two chains of one tubulin dimer: an alpha and the beta whose middle is nearest along the fibre
@@ -117,9 +127,30 @@ def one(k):
         low = np.array([v for r_, v in ca(X, Ch, R, big[0]).items() if r_ > max(ca(X, Ch, R, big[0])) - 12]).mean(0)
         if k == 'egfr' and low[2] > X[:, 2].mean(): X = X * np.array([1, -1, -1], F)
         info['foot'] = float(X[:, 2].min())
+    if o.get('opm'):                                              # the inside of the cell is below: the pump's big head, the transporter's loop
+        inn = X[Ch == 'A'][np.isin(R[Ch == 'A'], np.arange(380, 600) if k == 'natk' else np.arange(208, 262))][:, 2].mean(); X = X * (np.array([1, -1, -1], F) if inn > 0 else 1)
+    if k == 'kinase':                                             # the working pair: the copy in the crystal whose lower half holds the other's upper one (Zhang et al. 2006)
+        cs = st[0].cell; prot = R < 1000; s0 = Ch == 'A'; X, Ch, R, G = X[s0], Ch[s0], R[s0], G[s0]; A = ca(X, Ch, R, 'A'); best = None
+        for im in range(len(cs.images) + 1):
+            for sh in np.ndindex(3, 3, 3):
+                def q(v, im=im, sh=sh):
+                    f = cs.fractionalize(gemmi.Position(*[float(t) * 10 for t in v])); f = cs.images[im - 1].apply(f) if im else f; w = cs.orthogonalize(gemmi.Fractional(f.x + sh[0] - 1, f.y + sh[1] - 1, f.z + sh[2] - 1)); return np.array([w.x, w.y, w.z]) / 10
+                if im == 0 and sh == (1, 1, 1): continue
+                d = float(np.linalg.norm(q(A[924].astype(float)) - A[682]))
+                if best is None or d < best[0]: best = (d, q)
+        d, q = best; Q = np.array([q(e) - q(np.zeros(3)) for e in np.eye(3)]); X2 = (X.astype(float) @ Q + q(np.zeros(3))).astype(F); say(f'   the pair: 924 to 682 {d:.2f} nm'); X = np.concatenate([X, X2]); Ch = np.concatenate([Ch, np.full(len(Ch), 'B')]); R, G = np.tile(R, 2), np.tile(G, 2); keep = np.ones(len(X), bool)
+        n1, n2, c1, c2 = (ca(X, Ch, R, c)[j] for c, j in (('A', 672), ('B', 672), ('A', 995), ('B', 995))); mid = X.mean(0); w = (n1 + n2) / 2 - mid; X = stand(X, w / np.linalg.norm(w), mid)
     if k == 'atps':                                               # upright: its long axis, the head up; where the ring in the membrane is
         c0 = X[np.array(['subunit C1' in g or 'C1, mito' in g or 'lipid' in g.lower() or 'F(0) complex subunit C1' in g for g in G])]; h0 = X[np.array(['alpha' in g for g in G])]; w = h0.mean(0) - c0.mean(0); w = w / np.linalg.norm(w); X = stand(X, w, c0.mean(0)); info = {'ring': 0.0, 'head': float(np.linalg.norm(h0.mean(0) - c0.mean(0)))}
     X, Ch, R, G = X[keep], Ch[keep], R[keep], G[keep]; fn = col or (lambda ch, r, g: lin(ATPS(g))); memo = {}; cc = np.array([memo.setdefault((c, int(r) if k == 'grb2' else 0, g), fn(c, int(r), g)) for c, r, g in zip(Ch, R, G)], F); mid = X.mean(0) if not o.get('free') else X.mean(0) * 0; X = X - mid
+    at = lambda c, *rs: [round(float(v), 2) for v in np.mean([ca(X, Ch, R, c)[j] for j in rs], 0)]
+    if k == 'kinase': info = {'top': [at('A', 672), at('B', 672)], 'end': [at('A', 995), at('B', 995)]}
+    if k == 'egfr': cs = [c for c in np.unique(Ch) if 'receptor' in G[Ch == c][0].lower()][:2]; e = at(cs[0], max(j for j in ca(X, Ch, R, cs[0]) if j < 700)); info['ends'] = [e, [-e[0], -e[1], e[2]]]
+    if k == 'grb2': info = {'sh2': at('A', 67, 86, 88, 90, 107), 'sh3n': at('A', 7, 9, 36, 49, 52), 'sh3c': at('A', 165, 167, 193, 206, 209)}   # where each hand holds on: its pocket's own residues
+    if k == 'sos': info = {'end': at('C', 1044), 'ras': [at('A', 166), at('B', 166)], 'rasc': [at('A', *range(5, 160, 9)), at('B', *range(5, 160, 9))]}
+    if k == 'nucleosome':                                         # the disc's own axis, and where its thread comes in and goes out
+        w = np.linalg.eigh(np.cov((X - X.mean(0)).T))[1][:, 0]; I_ = ca(X, Ch, R, 'I'); q = sorted(I_); info = {'axis': [round(float(v), 3) for v in w], 'ends': [[round(float(v), 2) for v in np.mean([I_[j] for j in q[a:b]], 0)] for a, b in ((0, 3), (-3, None))]}
+    if k == 'shp2': info = {'sh3': at('A', max(j for j in ca(X, Ch, R, 'A')))}
     m = dress(surface(X, residues(Ch, R), tris, o['sigma'], o['h'], agg=8.0 if residues(Ch, R) > 3000 else 6.0), X, cc); m.info = info; say(f'{k}: {info} {pid}, {len(set(Ch))} chains, {residues(Ch, R)} residues, {m.tris} triangles, {np.ptp(X, 0).round(1)} nm, middle {X.mean(0).round(1)}'); pickle.dump(m, open(p, 'wb')); return m
 
 # ------------------------------------------------------------- the pore --

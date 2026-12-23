@@ -11,13 +11,13 @@ SETS.net = function (K) {
   const uMap = { value: new THREE.Matrix4() }, uFly = { value: 0 }, uGrow = { value: 0 }, uGrey = { value: 0 }, uDim = { value: 0 }, uPick = { value: -1 }, uCN = { value: CN };
 
   // ============================================================== the beads ==
-  // the map's colours: by where a dot lies in it (near dots are of one community), a calm range
-  const hue = (x, y, z) => { const t = Math.atan2(z, x) / 6.2832 + .5, h = [.52, .47, .60, .72, .86, .08, .13][Math.floor(t * 6.999)], s = .42 + .2 * Math.abs(y), l = .62; const f = q => { const k = (q + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+  // the map's colours: its communities (place.py, make_groups), the big ones a colour each
+  const GRP = A('group'), GCOL = ['#7f93b8', '#5fc9f0', '#ff9d6b', '#c08cff', '#6fe3b0', '#ffd166', '#ff7fa8', '#7aa2ff', '#b6e36a', '#f2a7ff', '#4fd6d6', '#ffb59a', '#9ad0ff', '#e8d28a', '#a7f0c9'].map(h => LK.rgb(h));
   const un = []; for (let p = 0; p < P.N; p++) if (!P.pl[p]) un.push(p);
-  const m = n + un.length, aMap = new Float32Array(3 * m), aHome = new Float32Array(3 * m), aC = new Uint8Array(4 * m), aM = new Uint8Array(4 * m), aS = new Float32Array(3 * m), r = K.rng(31), seen = new Uint8Array(P.N), ORD = [2, 0, 1, 3, 4, 5, 6, 6, 6, 7, 1, 2, 4], sq = c => Math.sqrt(LK.lin(c)) * 255, room = NET_COL.map(h => LK.rgb(h).map(v => Math.sqrt(v) * 255));
+  const m = n + un.length, aMap = new Float32Array(3 * m), aHome = new Float32Array(3 * m), aC = new Uint8Array(4 * m), aM = new Uint8Array(4 * m), aS = new Float32Array(3 * m), r = K.rng(31), seen = new Uint8Array(P.N), ORD = [2, 0, 1, 3, 4, 5, 6, 6, 6, 7, 1, 2, 4], room = NET_COL.map(h => LK.rgb(h).map(v => Math.sqrt(v) * 255));
   for (let i = 0; i < m; i++) {
-    const at = i < n, p = at ? P.lProt[i] : un[i - n], k = at ? P.lPlace[i] : 0, a = H(map, p), h = at ? H(home, i) : H(grey, p), first = !seen[p], c = hue(...a); seen[p] = 1;
-    aMap.set(a, 3 * i); aHome.set(h, 3 * i); aM.set([sq(c[0]), sq(c[1]), sq(c[2]), first ? 255 : 0], 4 * i);
+    const at = i < n, p = at ? P.lProt[i] : un[i - n], k = at ? P.lPlace[i] : 0, a = H(map, p), h = at ? H(home, i) : H(grey, p), first = !seen[p], c = GCOL[GRP[p]].map(Math.sqrt); seen[p] = 1;
+    aMap.set(a, 3 * i); aHome.set(h, 3 * i); aM.set([c[0] * 255, c[1] * 255, c[2] * 255, first ? 255 : 0], 4 * i);
     if (at) aC.set([...room[k], k], 4 * i); else aC.set([112, 118, 130, 15], 4 * i);
     aS[3 * i] = Math.sqrt(D.deg[p] / 870); aS[3 * i + 1] = at ? ORD[k] / 8 * .62 + r() * .20 : r() * .7; aS[3 * i + 2] = at ? p : -2 - p;
   }
@@ -42,9 +42,9 @@ void main() {
 }`, { uMap, uFly, uGrow, uGrey, uDim, uPick, uCN }, { cover: true })); beads.frustumCulled = false; beads.renderOrder = 2; beads.name = 'beads'; set.group.add(beads);
 
   // ========================================================= the map's lines ==
-  const ln = A('lines'), LN = ln.length, lp = new Float32Array(6 * LN), lc = new Float32Array(2 * LN), uL = { value: 0 }; for (let i = 0; i < LN; i++) { const e = ln[i]; lp.set(H(map, P.la[e]), 6 * i); lp.set(H(map, P.lb[e]), 6 * i + 3); lc[2 * i] = lc[2 * i + 1] = i / LN; }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aI', new THREE.BufferAttribute(lc, 1));
-  const lm = LK.mat(set, `attribute float aI; uniform float uL; varying float vA; varying vec3 vC; ${FLY} void main() { vec3 p = position; vec4 mv = modelViewMatrix * vec4(inMap(p), 1.); gl_Position = projectionMatrix * mv; vA = smoothstep(0., .12, uL * 1.12 - aI); float d = length(p); vC = mix(vec3(.62, .80, 1.), vec3(.30, .42, .86), smoothstep(.2, 1., d)); }`, `uniform float uA, uFin; varying float vA; varying vec3 vC; void main() { gl_FragColor = vec4(vC * vA * uA * (uFin < .5 ? .085 : .115), 1.); }`, { uMap, uFly, uCN, uL });
+  const ln = A('lines'), LN = ln.length, lp = new Float32Array(6 * LN), lc = new Float32Array(2 * LN), lk = new Uint8Array(8 * LN), uL = { value: 0 }; for (let i = 0; i < LN; i++) { const e = ln[i]; lp.set(H(map, P.la[e]), 6 * i); lp.set(H(map, P.lb[e]), 6 * i + 3); lc[2 * i] = lc[2 * i + 1] = i / LN; const a = GRP[P.la[e]], b = GRP[P.lb[e]], c = a === b && a ? GCOL[a] : [.16, .24, .46]; for (const o of [0, 4]) lk.set([c[0] * 255, c[1] * 255, c[2] * 255, a === b && a ? 255 : 120], 8 * i + o); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aI', new THREE.BufferAttribute(lc, 1)); lg.setAttribute('aK', new THREE.BufferAttribute(lk, 4, true));
+  const lm = LK.mat(set, `attribute float aI; attribute vec4 aK; uniform float uL; varying float vA; varying vec3 vC; ${FLY} void main() { vec3 p = position; vec4 mv = modelViewMatrix * vec4(inMap(p), 1.); gl_Position = projectionMatrix * mv; vA = smoothstep(0., .12, uL * 1.12 - aI); vC = aK.rgb * aK.a; }`, `uniform float uA, uFin; varying float vA; varying vec3 vC; void main() { gl_FragColor = vec4(vC * vA * uA * (uFin < .5 ? .055 : .075), 1.); }`, { uMap, uFly, uCN, uL });
   lm.blending = THREE.AdditiveBlending; lm.transparent = true; lm.depthWrite = false; const lines = new THREE.LineSegments(lg, lm); lines.frustumCulled = false; lines.renderOrder = 1; lines.name = 'lines'; set.group.add(lines);
 
   // ======================================================= the links at home ==
@@ -72,11 +72,11 @@ void main() {
   const LINK_V = own => `attribute vec4 iA, iB, iG, iH; attribute vec3 iD, iE, iMa, iMb; uniform float uHalf, uDim, uPk; uniform vec3 uShow; varying vec3 vC; varying vec4 vT; ${LK.GLSL.SWAY}${FLY}
 vec3 bz(vec3 a, vec3 b, vec3 c, vec3 d, float t) { float u = 1. - t; return u * u * u * a + 3. * u * u * t * b + 3. * u * t * t * c + t * t * t * d; }
 vec3 path(float t) {
-  vec3 A = iA.xyz, B = iB.xyz; if (iA.w < .5) { float l = distance(A, B); vec3 m = (A + B) * .5 + uCN * (l * .34 + .006) + cross(normalize(B - A), uCN) * l * .12 * sin(iB.w * 40.); return mix(mix(A, m, t), mix(m, B, t), t); }
+  vec3 A = iA.xyz, B = iB.xyz; if (iA.w < .5) { float l = distance(A, B); vec3 m = (A + B) * .5 + uCN * (min(l * .34, .20) + .006) + cross(normalize(B - A), uCN) * l * .12 * sin(iB.w * 40.); return mix(mix(A, m, t), mix(m, B, t), t); }
   vec3 G = iG.xyz, J = iH.xyz; float t1 = iG.w, t2 = iH.w;
-  if (t < t1) { float l = distance(A, G); return bz(A, A + uCN * l * .30, G - iD * l * .34, G, t / t1); }
-  if (t < t2) { float l = distance(G, J); return bz(G, G + iD * l * .4, J - iE * l * .4, J, (t - t1) / (t2 - t1)); }
-  float l = distance(J, B); return bz(J, J + iE * l * .34, B + uCN * l * .30, B, (t - t2) / (1. - t2));
+  if (t < t1) { float l = distance(A, G); return bz(A, A + uCN * min(l * .30, .10), G - iD * min(l * .34, .11), G, t / t1); }
+  if (t < t2) { float l = distance(G, J); return bz(G, G + iD * min(l * .4, .10), J - iE * min(l * .4, .10), J, (t - t1) / (t2 - t1)); }
+  float l = distance(J, B); return bz(J, J + iE * min(l * .34, .11), B + uCN * min(l * .30, .10), B, (t - t2) / (1. - t2));
 }
 void main() {
   float k = iA.w, sh = ${own ? 'uPk' : 'k < .5 ? uShow.x : k < 1.5 ? uShow.y : uShow.z'}, head = clamp(sh * 1.5 - iB.w * .5, 0., 1.), t = min(position.x, head); if (head <= 0.) { gl_Position = vec4(0., 0., 2., 1.); return; }
