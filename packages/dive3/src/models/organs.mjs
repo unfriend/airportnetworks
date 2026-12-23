@@ -44,7 +44,7 @@ function comb(F) {
     const x = ((i + 0.5) / N - 0.5) * mm, y = ((j + 0.5) / N - 0.5) * mm; let a = 1e9, b = 1e9, w = 0, o = 0; const ix = Math.floor(x), iy = Math.floor(y); for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) for (const k of cell.get(key(ix + p, iy + q)) || []) { const d = (P[k][0] - x) ** 2 + (P[k][1] - y) ** 2; if (d < a) { b = a; o = w; a = d; w = k; } else if (d < b) { b = d; o = k; } }
     // (seen through the capsule no net closes: most borders are a breath, a few are plain, and each comes and goes along its way; over all of it lie
     // slow clouds of lighter and darker, a finger's breadth and a grain of rice wide)
-    const e = (Math.sqrt(b) - Math.sqrt(a)) / 2, out = smooth(28, 21, Math.hypot(x, y)), id = Math.sin(Math.min(w, o) * 12.9898 + Math.max(w, o) * 78.233) * 43758.5453, own = id - Math.floor(id), line = clamp((0.10 + 1.15 * Math.max(0, own - 0.42)) * (0.75 + 1.1 * soft(x * 0.55, y * 0.55, 3)));
+    const e = (Math.sqrt(b) - Math.sqrt(a)) / 2, out = smooth(28, 26, Math.hypot(x, y)), id = Math.sin(Math.min(w, o) * 12.9898 + Math.max(w, o) * 78.233) * 43758.5453, own = id - Math.floor(id), line = clamp((0.10 + 1.15 * Math.max(0, own - 0.42)) * (0.75 + 1.1 * soft(x * 0.55, y * 0.55, 3)));
     const pale = line * (1 - smooth(0, 0.24 + 0.22 * own, e)) ** 1.8, t = clamp(e / 0.42), cloud = fbm(soft, x * 0.09, y * 0.09, 1, 3) + 0.55 * soft(x * 0.33, y * 0.33, 7);   // (e: near enough the way to the border between two)
     H[j * N + i] = out * 0.062 * (1 - (0.55 + 0.45 * line) * (1 - t) ** 2); nrm[4 * (j * N + i) + 2] = Math.round(255 * clamp(0.5 + out * (0.34 * (pale - 0.06) + 0.13 * (tone[w] ** 2 - 0.33) + 0.30 * cloud)));
   }

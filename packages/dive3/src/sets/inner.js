@@ -21,6 +21,7 @@ function D3_INNER(set, K, F) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .22 } }, W = { uPic: { value: FORMS.tex('organs.wall') }, uSlope: { value: FORMS.tex('organs.wall.nrm') }, uDusk: { value: new THREE.Vector3(0, 1, 1) }, uWrapA: { value: new THREE.Vector3(.60, .72, .78) }, uWrapB: { value: new THREE.Vector3(.40, .28, .22) } };   // (light goes far round a cut through living flesh: the wall under the sun is no black one)
   for (const t of [W.uPic.value, W.uSlope.value]) t.wrapS = THREE.RepeatWrapping;
+  W.uWrapA.value.set(.60, .65, .68); W.uWrapB.value.set(.40, .35, .32);   // (and not so red that the fat on its shaded side turns to brown pebbles)
   W.uYoung = { value: new THREE.Vector3() };   // (.z how much of the layers shows, .xy that in the slopes: while the opening is a finger wide it is a dark red slit, or its bands would be thinner than a pixel, and flicker)
   const make = { 'organs.window': geo => D3.mat('wet', { geo, leave: true, move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];

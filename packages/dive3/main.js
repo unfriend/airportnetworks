@@ -4929,6 +4929,7 @@ function D3_INNER(set, K, F) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .22 } }, W = { uPic: { value: FORMS.tex('organs.wall') }, uSlope: { value: FORMS.tex('organs.wall.nrm') }, uDusk: { value: new THREE.Vector3(0, 1, 1) }, uWrapA: { value: new THREE.Vector3(.60, .72, .78) }, uWrapB: { value: new THREE.Vector3(.40, .28, .22) } };   // (light goes far round a cut through living flesh: the wall under the sun is no black one)
   for (const t of [W.uPic.value, W.uSlope.value]) t.wrapS = THREE.RepeatWrapping;
+  W.uWrapA.value.set(.60, .65, .68); W.uWrapB.value.set(.40, .35, .32);   // (and not so red that the fat on its shaded side turns to brown pebbles)
   W.uYoung = { value: new THREE.Vector3() };   // (.z how much of the layers shows, .xy that in the slopes: while the opening is a finger wide it is a dark red slit, or its bands would be thinner than a pixel, and flicker)
   const make = { 'organs.window': geo => D3.mat('wet', { geo, leave: true, move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];
@@ -4971,8 +4972,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.w *= min(uGrainA / 0.35, 1.0);
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
   if (vKind.x < 1.5) vCol.rgb *= mix(vec3(1.10, 1.02, 0.95), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
-  // (the light runs red round a limb, as in skin; on cloth and buttons that red line is taken back)
-  else if (vKind.x > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5); }
+  // (the light runs red round a limb, as in skin; on cloth and buttons that red line is taken back, on skin more than half of it)
+  if (vKind.x < 1.5 || vKind.x > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), vKind.x < 1.5 ? 0.6 : 1.0); }
 }`;
 // (the grain's tone and gloss by each vertex's own strength, vBake.w: a lens and a button have none)
 // (and a second, slow one in its colour alone: under skin blood lies in patches, a jumper and a shirt are nowhere quite one shade)
@@ -5081,19 +5082,20 @@ SETS.liver = function (K) {
   // The capsule opens lobule by lobule: where the plane has come through, some of the dome over it still stands, up to uLift, each piece till its own
   // turn (the plan says which: the borders between two lobules, where it is steepest, stand longest). So the lobules' ground comes in as more and more small openings, never as one round hole
   const DC = (PL.body.Fo[2] - PL.body.C[2]) / U, FLAT = D3.u.uPlane.value; N.uPlane = { value: FLAT }; N.uLift = { value: 0 }; N.uRaise = { value: 0 }; N.uTone = { value: new THREE.Vector3(1, 1, 1) };
+  // (vBake.w: how much of the plan is seen, less and less away from the axis: the picture ends at 28 mm)
   // (uRaise: a hair over its own place, so that the ground's low tops never look through it along the cut. uTone: its colour goes over to that ground's)
-  const MOVE = 'uniform vec3 uDusk; uniform highp float uRaise; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; p += n * uRaise; }';
+  const MOVE = 'uniform vec3 uDusk; uniform highp float uRaise; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0 - 0.9 * smoothstep(0.13, 0.28, length(p.xz)); p += n * uRaise; }';
   // (a look that cuts by a share of the pixel, d3Cov, gets a soft edge here too; the older one drops the pixel)
   const SOFT = D3.melt ? 'd3Cov *= d3Edge(over); if (d3Cov <= 0.0) discard;' : 'if (over <= 0.0) discard;';
   const OPENS = `
   if (uLift > 0.0) {
     float b = texture2D(uComb, w, 4.0).z;
-    highp float over = uPlane - vP.y - uLift * clamp(3.4 * b - 0.92 - 6.5 * length(c.xy) - 1.4 * c.z, 0.0, 0.9); ${SOFT}
+    highp float over = uPlane - vP.y - uLift * clamp(1.5 * b - 0.12 - 2.5 * length(c.xy), 0.0, 0.95); ${SOFT}
   }`;
   const BODY = `uniform sampler2D uComb; uniform vec2 uNet; uniform float uLift; uniform vec3 uTone;
 void d3Body(inout Surf s, vec3 L) {
-  vec2 w = L.xz * ${(1 / COMB).toFixed(4)} + 0.5; vec3 c = texture2D(uComb, w).xyz - 0.5;
-  s.alb *= uTone + uNet.y * c.z; s.N.xz -= c.xy * uNet.x; s.N = normalize(s.N);${OPENS}
+  vec2 w = L.xz * ${(1 / COMB).toFixed(4)} + 0.5; vec3 c = texture2D(uComb, w).xyz - 0.5; vec2 k = uNet * vBake.w;
+  s.alb *= uTone + k.y * c.z; s.N.xz -= c.xy * k.x; s.N = normalize(s.N);${OPENS}
 }
 `;
   let mesh = null, tris = 0, lv = [];
@@ -5101,12 +5103,13 @@ void d3Body(inout Surf s, vec3 L) {
     L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
     build() {
       N.uComb.value = FORMS.tex('organs.comb.nrm'); const geo = FORMS.geo(NAME, 0);
-      mesh = new THREE.Mesh(geo, D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })); mesh.name = NAME; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
+      // (.05: after the lobules' ground. A piece's edge is a share of a pixel, and drawn first it is a bright grain of your room in AR)
+      mesh = new THREE.Mesh(geo, D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }]; return false;
     },
     update(S) {
       const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
-      { const s = Math.pow(10, L - Z), top = s * (Rd - DC) - FLAT; N.uLift.value = Math.min(.8 * Math.max(0, top), .11); N.uRaise.value = .022 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uLift.value + N.uRaise.value * s; }   // (past the cut's own edge it is never open: there is no ground)
+      { const s = Math.pow(10, L - Z), top = s * (Rd - DC) - FLAT; N.uLift.value = Math.min(.8 * Math.max(0, top), .11 + .04 * sm(-1.6, -1.8, Z)); N.uRaise.value = .022 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uLift.value + N.uRaise.value * s; }   // (past the cut's own edge it is never open: there is no ground)
       { const k = sm(-1.36, -1.6, Z); N.uTone.value.set(1 - .10 * k, 1 - .25 * k, 1 - .12 * k); }
       N.uNet.value.set(.45 * c + .75 * sm(-1.40, -1.56, Z), c); N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },
