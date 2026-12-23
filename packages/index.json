@@ -1340,7 +1340,7 @@
       "kick": "Tissue topology, remade in 3D",
       "col": "#ff9fb4",
       "desc": "A piece of liver becomes a landscape: the ground rises with the distance to the nearest cell, and water rising in it reads the shape of the tissue at every scale at once.",
-      "len": "Story 6:00 · 123 livers",
+      "len": "Story 5:30 · 123 livers",
       "page": "The living tissue: the shape of a liver, read as a landscape",
       "brand": "The living tissue",
       "sub": "the shape of a liver, read as a landscape",
@@ -1350,18 +1350,21 @@
       "authors": "Simon Schindler, André Rendeiro and Jörg Menche (topocyte and the numbers); the GTEx project's liver slides, segmented with HistoPLUS; the app's authors",
       "life": false,
       "list": "experiments",
+      "minis": "minis.js",
+      "icon": "topo3d.land",
       "needs": 365,
       "engine": 1,
-      "fp": "24bd9c3e6a6f64a2",
-      "bytes": 10873986,
+      "fp": "ad833ec0ebb534ad",
+      "bytes": 10928266,
       "files": {
         "audio/narration.mp3": "03897229e06b29a5",
         "data/block.bin": "60751178882f4713",
-        "data/land.bin": "75417ea441da83a5",
+        "data/land.bin": "8c002bf98d13eb63",
         "data/scar.bin": "2fcaa1d9ec9949bb",
         "data/slice.bin": "f07aa48437a3112e",
-        "main.js": "4c427a2fecf7c812",
-        "story.json": "0ce4c268eef3ad33"
+        "main.js": "0296c1d7acd7976b",
+        "minis.js": "2b45cb472e24cce8",
+        "story.json": "9589b792469b1f79"
       }
     },
     {

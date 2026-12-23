@@ -15,7 +15,7 @@ const TABS = ['water', 'slides', 'cells', 'scenes'].map(k => [k, T('tab.' + k)])
 const NS = TDATA.D.labels.length, NC = TDATA.slide.n, PT = TDATA.D.patch;
 // the shared state beyond the tab, the scene and the controls: the water's height (um), the slide and the cell picked (-1 none)
 const XDEF = {
-  r: { first: 13.49, kind: 'num', num: { label: T('w.level'), min: 0, max: 60, step: .01, text: v => v.toFixed(v < 10 ? 2 : 1) + ' µm' }, set: (v, ui) => setWater(v, ui) },
+  r: { first: 13.49, kind: 'num', num: { label: T('w.level'), min: 1.5, max: 60, step: .01, log: true, text: v => v.toFixed(v < 10 ? 2 : 1) + ' µm' }, set: (v, ui) => setWater(v, ui) },
   slide: { first: -1, kind: 'int', ok: i => i >= -1 && i < NS, set: (i, ui) => pickSlide(i, ui) },
   cell: { first: -1, kind: 'int', ok: i => i >= -1 && i < NC, set: (i, ui) => pickCell(i, ui) },
 };
@@ -41,8 +41,10 @@ const PANES = {
   },
   scenes: () => [...sceneRows()],
 };
-//#use @explore-std -STEP -syncNums -ctlSound -pickWith -pickPos -pickText -choosePick -updateExtraLabels
+//#use @explore-std -sOf -vOf -STEP -syncNums -ctlSound -pickWith -pickPos -pickText -choosePick -updateExtraLabels
 //#use statsHtml
+// the water's ruler: 1.5 to 60 um, each doubling as long as the next (as the study's own; a slider's 0 to 1000 along it)
+const sOf = (o, v) => (o.log ? 1000 * TDATA.height(v) : v), vOf = (o, s) => (o.log ? TDATA.rOf(s / 1000) : s);
 // params that pick something by number, or switch, jump to their new value instead of easing through the ones in between
 const STEP = new Set(['tops_pick', 'scar_pick', 'land_tree', 'land_dry']);
 // (sound effects: a control changed)
@@ -56,6 +58,7 @@ function syncNums() {
 const NEARC = [-1, 0, 0]; function nearCells(i, r) { if (NEARC[0] !== i || NEARC[1] !== r) { const S = TDATA.slide; let c = -1; for (let j = 0; j < NC; j++) if (Math.hypot(S.x[j] - S.x[i], S.y[j] - S.y[i]) <= r) c++; NEARC[0] = i; NEARC[1] = r; NEARC[2] = c; } return NEARC[2]; }
 // what the panes add to a scene's targets: the water's height, the slide or the cell picked
 function exploreMore(tg, c) {
+  if (X.scene === 'land' && X.viewOf !== c.look) { if (X.viewOf) flyTo(view('land', c.look === 'lives' ? 'tower' : camFor('land', c.view) || 'default')); X.viewOf = c.look; }
   if (X.scene === 'land') { const r = waterR(X.r), lives = c.look === 'lives', h = TDATA.height(r); Object.assign(tg, lives ? { land_r: 0, land_dry: 1, land_thin: 1, land_rule: 1, land_tree: 1, land_top: h, land_gold: h, land_line: 0 } : { land_r: r, land_dry: 0, land_thin: 0, land_rule: 0, land_tree: 0, land_top: 0, land_gold: 0, land_line: 1 }); }
   if (X.scene === 'tops') { tg.tops_pick = X.slide; tg.tops_dim = X.slide < 0 ? 0 : .8; }
   if (X.scene === 'scar') tg.scar_pick = X.cell;
@@ -63,9 +66,9 @@ function exploreMore(tg, c) {
 // --------------------------------------------------------------- actions --
 // the water's height: a step as it passes one of the study's four
 function setWater(v, ui) {
-  const r = clamp(Math.round(v * 100) / 100, 0, 60); if (!Number.isFinite(r) || r === X.r) return;
+  const r = clamp(Math.round(v * 100) / 100, 1.5, 60); if (!Number.isFinite(r) || r === X.r) return;
   if (ui) { PT.snaps.forEach((s, k) => { if (Math.min(X.r, r) <= s && s <= Math.max(X.r, r)) sfxAct('step', 'land', 'left', { pitch: Math.pow(2, k / 6) }); }); if (X.scene !== 'land') openScene('land'); }
-  X.r = r; syncNums(); if (ui) document.querySelectorAll('[data-act="stop"]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(X.r - PT.snaps[+b.dataset.v]) < .006)));
+  X.r = r; syncNums(); if (ui) document.querySelectorAll('[data-act="stop"]').forEach(b => { const on = Math.abs(X.r - PT.snaps[+b.dataset.v]) < .006; b.setAttribute('aria-pressed', String(on)); b.setAttribute('style', on ? 'background:var(--cyan);color:var(--panel-solid)' : ''); });
 }
 function pickSlide(i, ui) { if (i === X.slide) return; X.slide = i; if (ui) { if (i >= 0) sfxAct('clink', 'tops', 'middle'); if (X.scene !== 'tops') openScene('tops'); if (X.tab !== 'slides') showTab('slides'); } renderAll(); }
 function pickCell(i, ui) { if (i === X.cell) return; X.cell = i; if (ui) { if (i >= 0) sfxAct('pick', 'scar', 'middle'); if (X.scene !== 'scar') openScene('scar'); if (X.tab !== 'cells') showTab('cells'); } renderAll(); }

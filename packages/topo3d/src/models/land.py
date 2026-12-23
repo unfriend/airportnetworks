@@ -189,10 +189,11 @@ def terrain(pts, own, polys, lo, side, px, colour, N, m2=48.0):
     ring = np.concatenate(ring); h, d, i, lay = relief(pts, lo, side, px, N); s = side / px; gy, gx = np.gradient(h, s); H = np.where(mine[i], d + h, -20).astype(F); ao = sky(H, s, 20); sun = shade(H, s, *SUN, .05)
     k = 512; cut = int(np.ceil(m2 / (side / k))); k2 = k + 2 * cut; y, x = np.mgrid[0:k2, 0:k2]; st = side / k; d2, i2 = T.query(np.stack([lo[0] + (x - cut + .5) * st, lo[1] + (y - cut + .5) * st], -1).reshape(-1, 2))
     e = escape(np.where(mine[i2], d2, 200.).reshape(k2, k2), cut); e2 = nd.zoom(e, px / k, order=1, grid_mode=True, mode='nearest')
+    c = np.clip(((ring - lo) / st).astype(int), 0, k - 1); low = nd.minimum_filter(e, 5)[c[:, 1], c[:, 0]]   # (how high the water stands when a point of a region's edge is cut off: what is an island's top)
     maps = {'pic': picture(colour, dict(quality=88, method=6)), 'nrm': picture(np.stack([gx / 3 + .5, gy / 3 + .5, ao], -1), dict(quality=95, method=4)), 'inf': picture(np.stack([np.minimum(e2 + .25, d) / 50, sun, d / 64], -1), dict(lossless=True, method=6))}
     joins, loops, _ = homology(pts, own); print('triangles', len(ring), ' cut side', sum(rimn))
     lp = np.array([[l[0], l[1], *(l[2] if l[2] is not None else (0, 0))] for l in loops if l[1] - l[0] > 1e-5], F).reshape(-1, 4)
-    return {'site': pts[own].astype(F), 'count': np.array(count, np.uint16), 'ring': np.round((ring - lo) / side * 65535).astype(np.uint16), 'rim': np.concatenate(rim).astype(F), 'rimn': np.array(rimn, np.uint16), 'joins': np.array([[j[0], j[1], j[2], *j[3]] for j in joins], F), 'loops': lp, **maps}, dict(lo=[float(v) for v in lo], side=float(side))
+    return {'site': pts[own].astype(F), 'count': np.array(count, np.uint16), 'ring': np.round((ring - lo) / side * 65535).astype(np.uint16), 'top': np.round(np.clip(low, 0, 65) * 1000).astype(np.uint16), 'rim': np.concatenate(rim).astype(F), 'rimn': np.array(rimn, np.uint16), 'joins': np.array([[j[0], j[1], j[2], *j[3]] for j in joins], F), 'loops': lp, **maps}, dict(lo=[float(v) for v in lo], side=float(side))
 
 
 def held_to(pts, own, h0, h1, what, tol):
