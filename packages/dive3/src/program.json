@@ -1,8 +1,8 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "0b4af79acd185c9e",
+  "own": "0f57dff895cb45de",
   "defaults": [],
-  "takes": ["lbi/web","zoom/nucleus","dive/facts","dive/geodata"],
+  "takes": ["dive/facts","dive/geodata"],
   "parts": {
     "e1_head": ["D2R","$","fmt","esc","css","K","d_smooth_clamp"],
     "e2_scene": ["head","GL","STRIP_FIT","frameOf","buildScene","BUILD","buildMs","buildTurn","PRIME","primeCheck","primeStep","_vd","viewDir","narrowK","lowK","applyCamera","_yA","keepCamera","resize","LV","updateLight"],

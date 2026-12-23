@@ -7,6 +7,7 @@
 //                                    give(value, buffers to hand over) comes to got(value). false: no Worker here; lost(why): it failed
 //   FORMS.geo(name, level = 0)       a mesh's geometry, finest first (a crowd's name: its copies on it); userData: box, thickMax, tris, leave
 //   FORMS.crowd(name)  FORMS.tex(name) (its slopes: name + '.nrm')  FORMS.anchor(name)  FORMS.stats(name)
+//   FORMS.table(name)                a big table of numbers of the sets' own (src/tables.mjs; 'places.lob.cells'), as it stands in its source: PL reads its own so
 //   FORMS.figure(name, level => material) -> Group     all levels of one model; g.at(Z, px) shows the one its size asks for
 //   FORMS.swarm(name, level => material, px0) -> Group a crowd, each copy at the level its own size asks for; g.at(Z)
 //   FORMS.trim(mesh, Z)              draws only the clusters that have not left yet (a mesh stored in leaving order)
@@ -16,10 +17,10 @@
 // After load nothing is made, uploaded or sorted: at() sets visible, draw ranges, copy counts and uniforms alone.
 const FORMS = (() => {
   const BORN = 0.3, MORPH = 0.2, SMALL = 8 / 12;   // decades to be born and to grow finer; first seen at 2/3 of the coarsest level's px
-  const TYPE = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array };
+  const TYPE = { u8: Uint8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array, s32: Int32Array, f64: Float64Array };   // (the last two: tables only)
   // the arrays as attributes: numbers a vertex, whether they are read as 0..1 (or -1..1)
   const ATTR = { position: [3, 1], aN: [2, 1], aCol: [4, 1], aBake: [4, 1], aKind: [4, 1], aUv: [2, 1], aFrom: [3, 1], aFromN: [2, 1], aCut: [2, 1], iPos: [4, 0], iQuat: [4, 1], iTint: [4, 1], iWin: [2, 0] };
-  const files = {}, meshes = {}, crowds = {}, texs = {}, anchors = {}, stats = {}, jobs = [];
+  const files = {}, meshes = {}, crowds = {}, texs = {}, anchors = {}, stats = {}, tables = {}, jobs = [];
   const open_ = new Set(), shut = b => { open_.delete(b); if (b && b.close) b.close(); };   // (the browser's pictures not closed yet)
   let waiting = 0, failed = null, turn = 0;   // (turn: dispose ends one; what arrives from an ended one is let go)
   const clamp = x => (x < 0 ? 0 : x > 1 ? 1 : x), ease = x => { const t = clamp(x); return t * t * (3 - 2 * t); }, decades = (px, from) => Math.log10((px > 1e-9 ? px : 1e-9) / from);
@@ -95,8 +96,9 @@ const FORMS = (() => {
   function open(e) {
     const dv = new DataView(e.buf); if (dv.getUint32(0, true) !== 0x31463344) throw new Error(`data/${e.name}.bin is not a D3F1 file`);
     const n = dv.getUint32(4, true), h = e.head || JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, n))), base = Math.ceil((8 + n) / 4) * 4; e.head = h;
-    const view = a => new TYPE[a[2]](e.buf, base + a[0], a[1]), once = (all, k, v) => { if (all[k]) throw new Error(`FORMS: '${k}' is in two files (${e.name} is one)`); all[k] = v; };
+    const view = a => (a[2] === 'f64' ? new Float64Array(e.buf.slice(base + a[0], base + a[0] + 8 * a[1])) : new TYPE[a[2]](e.buf, base + a[0], a[1])), once = (all, k, v) => { if (all[k]) throw new Error(`FORMS: '${k}' is in two files (${e.name} is one)`); all[k] = v; };
     for (const k in h.anchors) once(anchors, k, { v: h.anchors[k] });
+    for (const k in h.tables) once(tables, k, { v: h.tables[k], view, is: null });
     stats[e.name] = h.stats || {}; for (const k in h.stats) if (h.stats[k] && h.stats[k].px) stats[k] = h.stats[k];
     for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => jobs.push(() => { L[i] = geoOf(k + ' ' + i, l, view); })); }
     for (const k in h.crowds) { const c = h.crowds[k], A = c.arrays; once(crowds, k, { of: c.of, n: c.n, pos: view(A.iPos), quat: view(A.iQuat), tint: view(A.iTint), win: view(A.iWin), geos: [] }); }
@@ -130,6 +132,16 @@ const FORMS = (() => {
     t.name = 'form ' + name; t.flipY = false; t.wrapS = t.wrapT = m.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
     if (colour) { if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding; }   // (r128 is a developer's choice)
     t.needsUpdate = true; return t;
+  }
+
+  // a table as its source has it: lists of numbers, lists of lists, objects; made when first asked for, then kept
+  function table(name) {
+    const t = tables[name]; if (!t) throw new Error(`FORMS: the table '${name}' is not in yet (files: ${Object.keys(files).join(', ') || 'none'}): ask for it in the set's build, not where the set is made`);
+    const make = v => {
+      if (Array.isArray(v)) return v.map(make); if (!v || typeof v !== 'object') return v; if (!v.$) { const o = {}; for (const k in v) o[k] = make(v[k]); return o; }
+      const a = Array.from(t.view(v.$)); if (!v.n) return a; let at = 0; return Array.from(t.view(v.n), n => a.slice(at, at += n));
+    };
+    return t.is || (t.is = make(t.v));
   }
 
   // ---- sizes: from how many px each level is drawn, finest first (the model file's; else the plan's table) ----
@@ -208,9 +220,9 @@ const FORMS = (() => {
     return G;
   }
   // (geometries are let go with the scene that shows them; the pictures and the files' memory here)
-  function dispose() { for (const end of [...crew]) end(); turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats]) for (const k in all) delete all[k]; }
+  function dispose() { for (const end of [...crew]) end(); turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats, tables]) for (const k in all) delete all[k]; }
   return {
-    load, geo, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
+    load, geo, table, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
     has: (kind, name) => !!({ mesh: meshes, crowd: crowds, tex: texs, anchor: anchors })[kind][name],
   };
 })();

@@ -5,7 +5,7 @@
 // M (--compile), N (--linear).
 //   A clock       Z every 1 ms: strictly falling on (0, T]; its rate continuous; the comfort band; the anchors to 1e-9; and the
 //                 same as dive's: Z(t) at 50 times and every 10 ms, the tilt, the turn, the bands, the voice's words, cues
-//                 and table, the ruler, the recording's bytes
+//                 and table, the ruler, the recording's bytes; every fact and how its numbers are written
 //   B coverage    every 0.005 decades: the largest cover(Z) of the levels drawn is at least 0.95 (the page's view, 1 unit about
 //                 the focus; around you, the floor 6.7 units about it)
 //   C sizes       every 0.05 decades each model a set's counts(Z) names (models: [{ name, px, level, levels: [{ px, tris }],
@@ -138,6 +138,10 @@ if (want('A')) {
   const pr = pb.replace('the ruler under the view and the ladder of powers of ten beside it say how', 'the ruler and, to its right, the ladder of powers of ten say how');
   (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,earth,park,river' ? same : other).push(`the small print but ${ch.join(', ')}`);
   check('A words', !other.length, other.length ? `not dive's: ${other.join(', ')}` : `dive's to the digit: ${same.join(', ')}`);
+  // (the build changes one line of dive's facts, how a number is written, and leaves out what nothing names: src/build.mjs EDITS, SHARED)
+  const real = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'packages', 'dive', 'src', 'sets', 'facts.js'), 'utf8') + '\nthis.out = JSON.stringify(FACTS);', real); const mine = JSON.stringify(FACTS), num = G('diveNum'), off = [];
+  const N = [...Array(3001).keys(), ...Array.from({ length: 400 }, (_, i) => Math.round(1.061 ** i)), 0.5, 1.5, 9.99, 20.1, 0.125, 1500.5].filter(n => n < 1e16); for (const n of N) if (num(n) !== n.toLocaleString('en-GB') && !(n > 999 && n % 1)) off.push(n);
+  check('A facts', mine === real.out && !off.length, mine !== real.out ? 'FACTS is not dive\'s' : off.length ? `diveNum writes ${off.length} numbers otherwise than the browser: ${some(off)}` : `dive's to the letter, ${Object.keys(FACTS).length} of them; ${N.length} numbers written as the browser writes them`);
 }
 
 // ----------------------------------------------------------------------------------------------- B coverage --
