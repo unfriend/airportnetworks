@@ -20,9 +20,9 @@ rare diseases have a known genetic cause" is wrong (6,000 are known, most of the
 
 ## What is drawn, or made simpler
 
-- **Nobody is anybody.** 37 figures from 37 mixtures of morphs, posed by hand. Faces are smoothed to a brow, a nose and a mouth's line: no
+- **Nobody is anybody.** 38 figures from 38 mixtures of morphs, posed by hand. Faces are smoothed to a brow, a nose and a mouth's line: no
   likeness, no scan of a person. Hair, beards, hats, bags, sticks, the wheelchair, the pushchair, the phone and the rest are our own shapes.
-- **Cloth**: each garment is laid over the posed body by a small cloth solver, so the folds belong to the pose. It does not move. Tears at the
+- **Cloth**: each garment is laid over the posed body by a small cloth solver, so the folds belong to the pose. They do not change as people move. Tears at the
   armpits are closed and what lies hidden under another garment is taken out (`zipped`, `buried`).
 - **Three levels.** Near: 2,150 to 3,500 triangles with the fine figure's slopes, paint and shade in pictures (one atlas, 1536 dots wide, cut into
   some 9,700 charts by `standing`; eye sockets, brows and the shade under the hair are painted: `painted`). The middle distance (650 to 830,
@@ -60,27 +60,54 @@ rare diseases have a known genetic cause" is wrong (6,000 are known, most of the
 - **Over a real room** the square is an island, 26 m across at first and 95 m when it opens, its rim fading into the floor; people stand up as the
   edge reaches them (`isle`). The dusk is left out.
 
+## How they live
+
+All of it comes from the story's second (`uLive`) and each person's number: a jump gives the picture that playing gives, a pause holds it.
+Explore mode runs it on its own clock.
+
+- **Who stands** (`LIFE` in `sets/crowd.js`, in the vertex shader; the team uses the same): the weight goes over from foot to foot (1 to 3 cm at the
+  hips, nothing at the feet), the trunk turns a little, the chest breathes in a little quicker than out. Nothing swings: `rest` holds, and at some
+  moment of its own goes over to the next hold; a head is at rest 45 to 90 % of the time. People near each other are a conversation (`talks`): one
+  speaks at a time, the others look there one after the other, look away now and then and nod; who speaks moves forearm and hand. Big turns of
+  the head take longer than small ones (at most some 120 degrees a second).
+- **What a point hangs on** (`models/life.mjs`, reckoned after the kept figures, from the body's own skin weights): two bytes a point (trunk, head,
+  an arm, a leg, and how much), 50 numbers a figure (15 joints, where head and chest look, how the feet are tipped), four a person. `settle` lets a
+  share grow only so fast along the mesh, or a collar, a beard or a hand that is welded to a skirt would be drawn out; an arm whose hand is
+  welded to the body goes with the trunk (`held`). A hand on a wheel, a stick or in another's hand stays where it is.
+- **Who walks**: five, on two closed ways through the near square and the middle distance, a round in 46 s (`WAYS`, `GO` in `models/crowd.mjs`): a couple who
+  cross before her at 224 to 226.6 s, a man on the phone who passes behind her at 225 to 229 s, two with rucksacks further off. The ways keep 1 m from
+  everybody who stands (four of the near ones had to go). `gaitsOf` reckons their bones once a frame (0.01 ms), `STROLL` puts each point on
+  them. A foot that is down stays down: it slides 1 to 5 cm a second (the middle value) at a pace of 1.1 to 1.2 m a second. Their shadow and the shade under
+  their feet go with them, drawn by the floor from seven points a person (`passing`); sun, lamps and her light fall on them where they are.
+- Nobody else is caught in mid-step: `coat`, `behind`, `run`, `bag` and `pram` stand now.
+- The grain of cloth stays on the cloth (`grainAt`, `grainBy` in `sets/look.js`).
+
 ## Making the data again
 
     FUTURE_SRC=<downloads> node packages/future/src/models/crowd.mjs
 
 `<downloads>/crowd/makehuman/` holds the two archives unpacked, the first as `makehuman-master/`, the second as `assets/`. About six minutes; the
-same file comes out byte for byte. With `FUTURE_CACHE=<folder>` the 37 figures are kept, and a change of the square takes a quarter of a minute;
+same file comes out byte for byte. With `FUTURE_CACHE=<folder>` the 38 figures are kept, and a change of the square takes a quarter of a minute;
 `--slice 0/3`, `1/3`, `2/3` fill that folder side by side. A figure is one line of `PEOPLE`.
 
 The pictures' sizes are kept with a target in kB (`picture`): ImageMagick here pays no heed to `-quality` for WebP.
 
 ## What it costs
 
-Square 9 draws, 138,000 triangles, right under the limit of 140,000: anything added has to be paid for. `cost.mjs` reckons 5.2 to 5.5 ms of a
-Quest 3's 11.1 ms while it stands, 5.4 to 5.9 ms in the dive (with the town 159,000 to 175,000 triangles in 17 draws, 219 to 222.4 s) and up to
+Square 9 draws, 139,000 triangles, right under the limit of 140,000: anything added has to be paid for. (Before anybody moved: 9 and 137,000.) `cost.mjs` reckons 5.2 to 5.5 ms of a
+Quest 3's 11.1 ms while it stands, 5.4 to 5.9 ms in the dive (with the town 161,000 to 175,000 triangles in 17 draws, 219 to 222.4 s) and up to
 8.3 ms in the change to the network (260,000 triangles in 16 draws on the page, 235 to 235.8 s: 122,000 of them the network's). Built in 0.5 to
-2 s in software drawing, a figure at a time. Not measured on a headset.
+2 s in software drawing, a figure at a time. Not measured on a headset. `cost.mjs` counts no work in
+the vertex shader, so it cannot see what the life costs: that is for the headset to say. `crowd.bin` is 51 kB larger than when they stood still.
 
 ## What is weak
 
 - Beyond 23 m nobody turns with you: a card always faces you. From straight above the far people are thin.
-- The figures stand still. The light breathes, the wave runs; nobody walks.
+- The far cards (beyond 24 m) stand still.
+- Folds, skirts and coats do not swing; a walker's shoe is stiff and rolls off over its tip; a long hem is laid flat on the ground (one line in `STROLL`).
+- The baked shade between a standing person's arm and trunk does not follow the arm. At the sizes of these movements it does not show.
+- Whoever stays in explore mode sees the same five come round every 46 s.
+- No steam, no pigeons, no child that tugs at a hand.
 - In the middle distance people have few fingers; from a headset that walks up to them that shows.
 - 48 pictures serve all the cards; colours, mirror images and sizes hide it, not completely.
 - The limes are twigs of seven leaves on a few boughs: close by one sees through them.

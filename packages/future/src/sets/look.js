@@ -179,7 +179,7 @@ void main() {
   FX_MOVE
   vCol.rgb *= tint.rgb;
 #ifdef FX_GRAIN
-  vL = p * (FX_GSIZE); vec3 an = abs(n); float ax = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0); vGx = vec2(ax, uGrainK.w);
+  vL = FX_GPOS * (FX_GSIZE); vec3 an = abs(FX_GNOR); float ax = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0); vGx = vec2(ax, uGrainK.w);
   vec3 g1 = ax < 0.5 ? vec3(0.0, 1.0, 0.0) : ax < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), g2 = ax < 0.5 ? vec3(0.0, 0.0, 1.0) : ax < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
 #endif
 #ifdef FX_COPY
@@ -275,7 +275,7 @@ void main() {
     if (!u.uEnv.value) while (!prep()) { /* (the load asks FX.prep first; a page that does not gets it here, at once) */ }
     const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
-    vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
+    vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0').split('FX_GPOS').join(o.grainAt || 'p').split('FX_GNOR').join(o.grainBy || 'n');   // (grainAt, grainBy: the point and normal the grain goes by, where `move` bends the model and the grain must stay on it)
     fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
     const m = new THREE.ShaderMaterial({ name: 'fx-' + kind, defines: Object.assign({}, def, o.defines), uniforms: U, vertexShader: vs, fragmentShader: fs });
     m.toneMapped = false; set.mats.push(m);

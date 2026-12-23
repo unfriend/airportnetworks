@@ -1,6 +1,6 @@
 # The team (set `team`)
 
-Data: `data/team.bin` (1,558 kB), made by `src/models/team.mjs` with the hands of the square's `src/models/crowd.mjs` (sources, terms, the credit
+Data: `data/team.bin` (1,617 kB), made by `src/models/team.mjs` with the hands of the square's `src/models/crowd.mjs` (sources, terms, the credit
 line: `crowd.md`). Drawn by the last part of `src/sets/crowd.js` (`SETS.team`; `CREW` is the square's `FOLK` for this file).
 
 ## What is real
@@ -25,7 +25,12 @@ line: `crowd.md`). Drawn by the last part of `src/sets/crowd.js` (`SETS.team`; `
   their skin less of it. The floor mirrors a little: a plain second mesh, upside down, under the see-through disc.
 - **A small light hangs 13 cm over every head**; nobody wears one. **Threads** run from light to light: 42 within the conversations, 15 from one to
   the next, 7 between the groups; each was tried with rays, and none passes through anybody.
-- **Coming** (`team_form`, 0 to 1): the samples fly to their places (matched so that they fly as short a way as may be together); each lights the
+- **They live** as those on the square do (`crowd.md`, "How they live"), by the same shader: in each of the fifteen conversations one speaks, with
+  forearm and hand, the others look there and nod. Hands on a table, a keyboard, a wheel or a stick stay there. A head bent far forwards turns little, so
+  that it stays under its light (`beyond` in `models/life.mjs`); lights and threads themselves stand still.
+- **Coming** (`team_form`, 0 to 1): the tissue's samples keep a colour of their own (`TINT`) and drift (`SAMPLE.off`, the same for both sets, so that one
+  takes over from the other without a jump). They set off at about 439.6 s and lose their colour on the way; the first people are lit from 440.9 s.
+  They fly to their places (matched so that they fly as short a way as may be together); each lights the
   person under it from the head down, and what is not lit is not drawn; then the pools, then the threads, kind by kind.
 - **Going** (`team_a`, and `net_a` for what is behind): the light goes back up from the feet to the head, the lights fly to their proteins, and the
   threads thin out on the way. The team lies over the network as one picture while it goes: the depth of what is behind is wiped (`first`), the
@@ -36,7 +41,8 @@ line: `crowd.md`). Drawn by the last part of `src/sets/crowd.js` (`SETS.team`; `
 
 ## What it costs
 
-7 draws, 131,000 triangles (10 and 134,000 with the page's lens), reckoned 4.9 ms of a Quest 3's 11.1 ms standing, at most 7.2 ms with the network
+7 draws, 131,000 triangles (10 and 134,000 with the page's lens), as many as before they moved; reckoned 4.9 ms of a Quest 3's 11.1 ms standing (`cost.mjs` counts no work in the vertex
+shader: what the life costs is not in it), at most 7.2 ms with the network
 under it (236,000 triangles, the network's included; the page 316,000 at 453.8 s). Not measured on a headset.
 
 ## Making it again
@@ -44,9 +50,13 @@ under it (236,000 triangles, the network's included; the page 316,000 at 453.8 s
 About three minutes a figure the first time (`--slice 0/3`, `1/3`, `2/3` side by side, with `FUTURE_CACHE`), then a minute for the file. It leans on
 `crowd.mjs`: a change to the bodies, the cloth or the baking there makes everybody new here too.
 
+`TINT` (42 colours, in `sets/crowd.js`) is written down, not reckoned: the mean of each sample's cells by their shares (squared colour), drawn 1.7
+times away from its grey, its brightest part set to 1 and mixed with 17 % of white. It has to be made again if the tissue's cells change colour or share.
+
 ## What is weak
 
-- Nobody moves: they are caught in mid-sentence.
+- Mouths and eyes do not move, fingers neither: who speaks is told by the hands, the head and the others' looks.
+- A head goes up to 9 cm out from under its light as it turns, mostly 2 to 5.
 - The join with the network is over the 200,000 triangles of SPEC section 7 for the 1.3 s in which both are there.
 - Very near (under a metre at their size) cloth shows its triangles at hems, and the collar of one jersey lets its shirt through.
 - On a phone held upright they are small.
