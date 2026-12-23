@@ -59,10 +59,16 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 // the two Kupffer cells: [x, z, the way their channel goes, tone]
 const KUP = [[24, -21.4, .1, .5], [-52, 21, 3.1, .4]];
 function* D3_CELLS(set, K, F, N) {
-  const U = 1e-6, FROM = -2.95, OUT = -5.5, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const U = 1e-6, FROM = -2.95, OUT = -5.2, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
-  const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
+  // (once you are inside the cell the neighbours go all together, before the red cells do: into the air's colour, and in AR into your room, from
+  // outside in to our cell's wall, by an edge of their own: uEdge, as D3.apply writes it)
+  const share = { value: 0 }, edge = { value: new THREE.Vector4(1, 0, 0, 400) }, leave = Z => {
+    share.value = DIVE.ar ? 0 : sm(-4.98, -5.19, Z); edge.value.copy(D3.u.uEdge.value); if (!DIVE.ar || Z > -4.8) return;
+    const a = D3.edge(Z).y * Math.pow(3 / D3.edge(Z).y, sm(-4.8, -5.19, Z)), b = .6 * a, d = 1 / (a * a - b * b); edge.value.x = a * a * d; edge.value.y = d;
+  };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
+  const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
   // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn
@@ -109,7 +115,7 @@ function* D3_CELLS(set, K, F, N) {
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {
-      const Z = S.dz, s = U * 2 / Math.pow(10, Z), on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
+      const Z = S.dz, s = U * 2 / Math.pow(10, Z); leave(Z); const on = Z < FROM && Z > OUT, all = [block, bed, sheet, own]; u.uScale.value = s; if (on) N.uChan.value.z = Math.max(.25, 1 - .5 / 280 * front(Z));
       if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
       u.uFront.value = front(Z);
       low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
