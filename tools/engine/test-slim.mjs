@@ -1,11 +1,11 @@
-// node tools/engine/test-slim.mjs [--quick]
+// node tools/engine/test-slim.mjs [--quick | --all]     about 6 s; --quick 2, --all half a minute
 // tools/engine/slim.mjs, which takes the comments and the needless white space out of a story's program, in Node, nothing written:
 // - the hard cases one by one: // and /* */ inside strings, regular expressions and template strings; a / that divides and one that begins an
 //   expression; templates inside templates; comments in shader text, #define lines carried on by a backslash, comments a ${..} or a backslash
 //   stands in; + + and - -; a line that ends where only a line break ends the statement; the lines the shell and the tools read; a licence notice;
 // - what it refuses, with the line named;
 // - pick(): of a shared file only what is named, and what that needs;
-// - whole programs (every story's built main.js that is put together when it opens, or --quick: dive3's alone), each against another reader: the
+// - whole programs (dive3's sources and four other stories' built main.js; --all: every built story's; --quick: dive3's alone), each against another reader: the
 //   syntax tree of acorn (Node's own copy, from --expose-internals) must be the same before and after but for the shaders' texts, and those the
 //   same once their comments and margins are taken out by eleven lines here that share nothing with slim.mjs; the line breaks of every text as many.
 import fs from 'fs';
@@ -111,7 +111,7 @@ no('a /* */ that is to stay', '/* (MIT) */\na;', 'as a // comment');
 }
 // ---- whole programs, against another reader ----
 const P = path.join(root, 'packages');
-const keys = process.argv.includes('--quick') ? ['dive3'] : fs.readdirSync(P).filter(k => fs.existsSync(path.join(P, k, 'main.js')) && fs.existsSync(path.join(P, k, 'src', 'build.mjs')));
+const keys = process.argv.includes('--quick') ? ['dive3'] : !process.argv.includes('--all') ? ['airports', 'dive3', 'lbi', 'mutation', 'pass'] : fs.readdirSync(P).filter(k => fs.existsSync(path.join(P, k, 'main.js')) && fs.existsSync(path.join(P, k, 'src', 'build.mjs')));
 for (const k of keys) {
   // (dive3 is written slim already: its sources, each set in a block of its own, its engine files as the one function they make)
   const all = d => fs.readdirSync(path.join(P, k, 'src', d)).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(P, k, 'src', d, f), 'utf8').replace(/^export (?=const |let |function |class )/gm, ''));

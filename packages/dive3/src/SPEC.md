@@ -258,7 +258,7 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   of the 25 that `DIVE_PX` and every size in this file count with: what is said to be 2 px wide is 1 there, unless the eye picture is made larger. So a rim, a gap or a grain that must hold
   round you is made 4 px by this file's count, and judged with `--view sur --sway`.
 - `node packages/dive3/src/test-places.mjs [part ..]`: the shared places against the plan and dive, and (`tables`) the data file against its source, number by number
-  through the story's own loader, in its Worker and by hand. `node tools/engine/test-slim.mjs [--quick]`: the slim writer.
+  through the story's own loader, in its Worker and by hand. `node tools/engine/test-slim.mjs [--quick | --all]`: the slim writer.
 - `src/gate-read.mjs <record.json>`: the gate's table from a headset's record.
 - `src/harness.html`: the page those pictures are taken of; its head lists every query.
 
