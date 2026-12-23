@@ -3,6 +3,7 @@
 //   slice_zoom   1: the square of the poster's patch fills the view, just as sets/land.js draws it flat
 //   slice_cut    a line of light runs round that square (to .5), then the rest falls away (to 1)
 //   slice_lay   0 still part of the block (sets/block.js), then a film that comes off it from one side, 1 flat on the lit glass
+//   slice_all   the study's other slides come up on a wall behind it
 //   slice_only   0 the picture, 1 only the places
 const SLICE_UM = 1 / 230;
 SETS.slice = function (K) {
@@ -46,12 +47,21 @@ void main() {
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
   gl_FragColor = fin(mix(vec3(.010, .23, .27), vec3(.35, 1.6, 1.5), vF), 1.); }`, U, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); rings.name = 'rings'; G.add(rings);
+  // the study's other slides, glass by glass on a wall of light behind this one (drawn, as this one is: none is a picture of a real slide)
+  const wall = new THREE.InstancedBufferGeometry(), nW = TDATA.D.labels.length - 1, ROWS = 4; { const q = new THREE.PlaneGeometry(1, 1); wall.setAttribute('position', q.attributes.position); wall.setIndex(q.index); const p = new Float32Array(4 * nW), w = new Float32Array(4 * nW), r = K.rng(21), per = Math.ceil(nW / ROWS); for (let i = 0; i < nW; i++) { const row = i % ROWS, k = Math.floor(i / ROWS), a = (k - (per - 1) / 2) * .066 + (row % 2 ? .016 : -.016); p.set([3.5 * Math.sin(a), .34 + row * .40, .9 - 3.5 * Math.cos(a), a], 4 * i); w.set([r(), r(), r(), r()], 4 * i); } wall.setAttribute('iP', new THREE.InstancedBufferAttribute(p, 4)); wall.setAttribute('iW', new THREE.InstancedBufferAttribute(w, 4)); wall.instanceCount = nW; }
+  U.uAll = { value: 0 };
+  const others = LK.show(set, new THREE.Mesh(wall), () => { const m = LK.mat(set, `attribute vec4 iP, iW; uniform float uAll; varying vec2 vQ; varying vec4 vW; varying float vS; void main() { float k = clamp(uAll * 1.8 - .5 * (iP.w * .5 + .5) - .3 * iW.x, 0., 1.); k = k * k * (3. - 2. * k); vS = k; vQ = position.xy; vW = iW; float c = cos(iP.w), s = sin(iP.w); vec3 q = vec3(position.x * .128, position.y * .345, 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(iP.x + q.x * c, iP.y + q.y + (1. - k) * -.12, iP.z + q.x * s, 1.); }`,
+    `uniform sampler2D uPic; uniform highp sampler3D uGr; uniform float uA; varying vec2 vQ; varying vec4 vW; varying float vS; ${LK.GLSL.FIN} void main() {
+  vec2 e = .5 - abs(vQ), q = vQ * vec2(.128, .345); float w = fwidth(vQ.x) * 1.5, lab = smoothstep(.30, .305, vQ.y), rim = (1. - smoothstep(.0, .02 + w, min(e.x, e.y * 2.7)));
+  // a piece of tissue, its outline uneven, pink on the lit glass
+  vec2 t = (q - vec2(0., -.028)) * mat2(cos(vW.y * 6.3), sin(vW.y * 6.3), -sin(vW.y * 6.3), cos(vW.y * 6.3)); t *= vec2(1., .50 + .4 * vW.z); float n = texture(uGr, vec3(t * 3.2 + vW.xy * 7., vW.z)).x - .5, n2 = texture(uGr, vec3(t * 11. + vW.zw * 5., vW.x)).x - .5, d = length(t) + n * .075 + n2 * .016, in1 = smoothstep(.058, .055, d);
+  vec3 pic = texture2D(uPic, fract(t * 7. + vW.zw)).rgb; pic = mix(pic, vec3(.80, .42, .58), .45) * mix(vec3(.95, .80, .92), vec3(1.05, .92, .90), vW.w); vec3 lit1 = vec3(.60, .60, .58) * (.75 + .25 * smoothstep(0., .2, min(e.x, e.y))), c = mix(lit1, pic * .92, in1); c = mix(c, vec3(.30, .34, .40), lab * .9); c = mix(c, vec3(.16, .30, .34), rim * .8); float a = vS * uA; gl_FragColor = vec4(fin(c * .80, 1.).rgb * a, a); }`, U, { side: THREE.DoubleSide }); m.transparent = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquation = THREE.AddEquation; m.depthWrite = false; return m; }); others.name = 'the other slides'; others.renderOrder = -4; set.group.add(others);
   const st = k => k * k * (3 - 2 * k), c0 = [sq[0] + sq[2] / 2 - mid, sq[1] + sq[2] / 2 - mid];
   return Object.assign(set, {
-    params: { slice_a: 0, slice_found: 0, slice_zoom: 0, slice_cut: 0, slice_only: 0, slice_lay: 1 }, n,
-    update(S) { const z = st(clamp(S.slice_zoom, 0, 1)), k = Math.exp(lerp(Math.log(SLICE_UM), Math.log(LAND_UM), z)), q = (k - SLICE_UM) / (LAND_UM - SLICE_UM); G.scale.setScalar(k); G.position.set(-c0[0] * k * q, 0, -c0[1] * k * q); U.uFound.value = S.slice_found; U.uZoom.value = z; U.uCut.value = S.slice_cut; U.uOnly.value = S.slice_only; rings.visible = dots.visible = S.slice_found > .001; if (S.slice_cut > .99) rings.visible = false; BACK.want = Math.max(BACK.want, .22 * S.slice_a); U.uLay.value = S.slice_lay; gl.visible = S.slice_cut < .52 && S.slice_lay > .45; gl.position.y = -6.2 - 260 * Math.pow(1 - clamp((S.slice_lay - .45) / .4, 0, 1), 2); },
+    params: { slice_a: 0, slice_found: 0, slice_zoom: 0, slice_cut: 0, slice_only: 0, slice_lay: 1, slice_all: 0 }, n,
+    update(S) { const z = st(clamp(S.slice_zoom, 0, 1)), k = Math.exp(lerp(Math.log(SLICE_UM), Math.log(LAND_UM), z)), q = (k - SLICE_UM) / (LAND_UM - SLICE_UM); G.scale.setScalar(k); G.position.set(-c0[0] * k * q, 0, -c0[1] * k * q); U.uFound.value = S.slice_found; U.uZoom.value = z; U.uCut.value = S.slice_cut; U.uOnly.value = S.slice_only; rings.visible = dots.visible = S.slice_found > .001; if (S.slice_cut > .99) rings.visible = false; BACK.want = Math.max(BACK.want, .22 * S.slice_a); U.uLay.value = S.slice_lay; U.uAll.value = S.slice_all; this.lens = 1 - .97 * S.slice_all; others.visible = S.slice_all > .001; gl.visible = S.slice_cut < .52 && S.slice_lay > .45; gl.position.y = -6.2 - 260 * Math.pow(1 - clamp((S.slice_lay - .45) / .4, 0, 1), 2); },
     anchors: { patch: [c0[0] * SLICE_UM, .02, c0[1] * SLICE_UM], edge: [0, .02, mid * SLICE_UM], vein: [-.02, .05, .02], wide: [(TDATA.D.patch.hole[0] - TDATA.D.patch.side / 2) * LAND_UM, .05, (TDATA.D.patch.side / 2 - TDATA.D.patch.hole[1]) * LAND_UM] },
-    cam: { default: [-12, 46, 3.9, 0, .02, 0], whole: [-12, 50, 3.7, 0, .02, 0], low: [-30, 24, 3.0, 0, .04, 0], flat: [0, 62, 3.4, 0, 0, 0], near: [-10, 40, 2.4, 0, 0, 0] },
+    cam: { default: [-12, 46, 3.9, 0, .02, 0], whole: [-12, 50, 3.7, 0, .02, 0], low: [-30, 24, 3.0, 0, .04, 0], flat: [0, 62, 3.4, 0, 0, 0], near: [-10, 40, 2.4, 0, 0, 0], all: [-5, 9, 5.3, 0, .66, -.9] },
     controls: [{ key: 'found', label: 'Cells', options: [['1', 'Found'], ['0', 'Not marked']] }, { key: 'view', label: 'View', options: [['whole', 'Whole'], ['near', 'Near']] }], explore(c) { return { slice_lay: 1, slice_found: +c.found }; },
   });
 };

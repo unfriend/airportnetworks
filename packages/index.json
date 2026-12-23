@@ -1340,7 +1340,7 @@
       "kick": "Tissue topology, remade in 3D",
       "col": "#ff9fb4",
       "desc": "A piece of liver becomes a landscape: the ground rises with the distance to the nearest cell, and water rising in it reads the shape of the tissue at every scale at once.",
-      "len": "Story 5:30 · 123 livers",
+      "len": "Story 5:33 · 123 livers",
       "page": "The living tissue: the shape of a liver, read as a landscape",
       "brand": "The living tissue",
       "sub": "the shape of a liver, read as a landscape",
@@ -1354,18 +1354,18 @@
       "icon": "topo3d.land",
       "needs": 365,
       "engine": 1,
-      "fp": "a59283160da05271",
-      "bytes": 11278555,
+      "fp": "1c8e7ac3731333e5",
+      "bytes": 11331561,
       "files": {
-        "audio/narration.mp3": "03897229e06b29a5",
+        "audio/narration.mp3": "f265e2241f7e0196",
         "data/block.bin": "27150f894b2cae5b",
         "data/land.bin": "ef818731148431d0",
         "data/scar.bin": "bce622218385f423",
         "data/slice.bin": "6e3e6bbd8d7bc4e8",
         "icon.png": "600a0cf0dc6b318f",
-        "main.js": "ab179dd82670bba1",
+        "main.js": "83ca190484626d02",
         "minis.js": "2b45cb472e24cce8",
-        "story.json": "9589b792469b1f79"
+        "story.json": "c9469388d6d43be6"
       }
     },
     {
