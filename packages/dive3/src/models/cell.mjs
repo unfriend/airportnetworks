@@ -18,10 +18,10 @@ export default {
   models: {
     'cell.room': {
       mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -5.0 }, closed: undefined,
-      levels: [{ tris: 75000, px: 1730 }, { tris: 48000, px: 8 }],
+      levels: [{ tris: 75000, px: 1960 }, { tris: 45000, px: 8 }],
       seen: ['whole mitochondria, all different, bent, turned every way', 'one in six by the way down cut open: two walls, uneven shelves', 'sheets that flow round the nucleus and every body, never a blade', 'dark between, no floor'],
       // (what the fall lets go first lies last: goneAt)
-      build(F) { return { mesh: [go(F, room(F)), go(F, L.fromAfar(F, room(F), 45500))], morph: false }; },
+      build(F) { return { mesh: [go(F, room(F)), go(F, L.fromAfar(F, room(F), 44000))], morph: false }; },
     },
     'cell.near': {
       mat: { family: 'dry', grain: true }, close: { px: 1500, seat: 1.4, Z: -6.2 }, closed: undefined, levels: [{ tris: 4000, px: 8 }],

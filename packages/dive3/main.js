@@ -5178,10 +5178,10 @@ SETS.lobule = function (K) {
 // surface and for the cells' set that shows our cell from afar)
 const CELL_LID = {
   // p: over the cell's middle, in half its sides; o: hole(h), h how far open, under 0 shut, 1 its sides' middles, 1.36 its
-  // corners. Over 0 the lid still stands. (o.y and o.z make it uneven, less so as it widens)
+  // corners. Over 0 the lid still stands. (o.y and o.z make it uneven and wavy, less so as it widens)
   glsl: `
-float cellHole(highp vec2 p, highp vec3 o) { p += o.yz * p.yx * p.yx; p = abs(p); return pow(dot(p * p, p), 0.33333) - o.x; }
-vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.62, 0.36, 0.34), c, clamp(q * 90.0 - 2.0, 0.0, 1.0)); }   // (its skin, cut)
+float cellHole(highp vec2 p, highp vec3 o) { float w = o.y * sin(5.3 * p.x + 1.1) * sin(4.6 * p.y - 0.5); p += o.yz * p.yx * p.yx; p = abs(p); return pow(dot(p * p, p), 0.33333) - o.x + 0.14 * w; }
+vec3 cellEdge(vec3 c, float q) { return mix(vec3(0.62, 0.36, 0.34) * min(1.0, 0.35 + q * 40.0), c, smoothstep(0.018, 0.062, q)); }   // (its skin, cut: it rolls over the edge)
 `,
   hole(h, v) { const k = Math.max(0, 1 - h * h * h) / Math.max(.42, h); return v.set(h, .24 * k, -.17 * k); },
   from: -4.1, to: -4.44, open(Z) { const t = Math.min(1, Math.max(0, (this.from - Z) / (this.from - this.to))); return 1.4 * t * (.3 + .7 * t * t * (3 - 2 * t)) - .04; },
@@ -5202,7 +5202,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // a time, D3's gloss, it is dearer by a half)
   vec3 V = normalize((uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz); float h = max(dot(n, normalize(V + uKey)), 0.0), g = 1.0 - max(dot(n, V), 0.0);
   h *= h; h *= h; h *= h; g *= g; vCol.rgb = vCol.rgb * (1.0 + 0.45 * h) + vec3(0.10, 0.17, 0.20) * (0.02 * h + g * g * vBake.x);
-  p.y += uRide; highp float o = smoothstep(0.66, 1.02, length(p) * uFold.x); p.y -= o * o * uFold.y;
+  // (at the edge the ground bends down; sheets bend with it, but a body tips over as one piece about its own middle, in vUv, and has shrunk into the ground before the edge comes: nothing is cut through)
+  float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
+  highp float d = length(vec3(mc.x, p.y * (1.0 - one), mc.y)) * uFold.x, o = smoothstep(0.62, 1.02, d); p.y -= o * o * uFold.y; o = one * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, o); p.y -= 0.075 * o - uRide;
   vKind.x = vKind.x > 2.5 && vKind.x < 3.5 ? 1.15 : 0.24; vKind.w *= er * uRibo.x;
 }`;
 // (while the sheets are a pixel or two apart they are drawn calm, one soft tone: uCalm.
@@ -5258,7 +5260,7 @@ SETS.cell = function (K) {
       uGone.value = reach(Z); uUp.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uRide.value = uUp.value - 3.5 * sm(CELL_LID.to, CELL_LID.to + .3, Z) * UM;   // (under the lid's own cushion)
       CELL_LID.hole(CELL_LID.open(Z), uOpen.value);
       uDome.value.w = Z < -4.7 ? 1 : .045 * sm(CELL_LID.to, CELL_LID.to - .12, Z); uCalm.value.w = .7 * (1 - sm(-4.25, -4.85, Z)); uRibo.value.x = .85 * sm(-4.75, -5.05, Z); uFlat.value = 1 - sm(-4.2, -4.8, Z);
-      uFold.value.set(s / UM / uGone.value, .42 * uGone.value * UM / s * sm(-5.19, -5.5, Z)); if (Z > -5.19) uFold.value.set(0, 0);
+      uFold.value.set(s / UM / uGone.value, .42 * uGone.value * UM / s * sm(-5.19, -5.5, Z)); if (Z > -5.19) uFold.value.set(0, 0); else uFold.value.x *= 1 - .35 * (1 - sm(-5.19, -5.45, Z));
       uFar.value.set(sm(-4.72, -5.3, Z), 1 - sm(-5.7, -6.05, Z));
       for (const p of parts) p.at(Z, D3.px([0, 0, 0], p.size * s));
     },

@@ -71,7 +71,7 @@ export function dim(m, rough = false) {
 // the nucleus as it lies under the lid (it rides up there with the cell until the lid has come down; then the nucleus's own set has it, a hair larger)
 const dome = F => F.paint(F.loft({ rows: 7, sides: 26, at: (t, a) => { const q = Math.PI * 0.44 * t, r = P.NR - 0.03; return [P.NUC[0] + r * Math.sin(q) * Math.cos(a), P.NUC[1] + r * Math.cos(q), P.NUC[2] + r * Math.sin(q) * Math.sin(a)]; } }), () => ({ col: F.lin('#8c7dbb'), rough: 0.6, wet: 0.2, part: 10, grain: 6, strength: 0.4 }));
 // fewer triangles: the ones nobody misses go first, by the part (its number is the place in DEAR) and by how near an eye comes (`near`, µm). The thin tubes are never touched
-const MOST = 73000, DEAR = [1, 9, 0.4, 2.4, 40, 2, 1, 4, 0.5, 6, 0.2], FAR = [1, 5, 0.12, 4, 40, 2, 1, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k); delete q.map; return q; };
+const MOST = 73000, DEAR = [1, 9, 0.4, 14, 40, 2, 4, 4, 0.5, 6, 0.2], FAR = [1, 5, 0.12, 22, 40, 2, 4, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k * (m.kind[4 * i] ? 1 : exp(-1.6 * max(0, P.deepness(p) - 0.15)))); delete q.map; return q; };
 export const fromAfar = (F, m, most) => thin(F, F.clone(m), most, FAR, (x, z) => max(3, hypot(x, z)), 1.2);   // (its eye is the page's, over the focus)
 export function room(F, say) {
   const L = [], at = b => P.nearness(b.line[b.line.length >> 1][0], b.line[b.line.length >> 1][2]), note = (n, m) => { const k = (Array.isArray(m) ? m : [m]).filter(Boolean); if (say) say.push(n + ' ' + k.reduce((s, q) => s + F.tris(q), 0)); L.push(...k); };
@@ -83,7 +83,9 @@ export function room(F, say) {
   note('er', clear(F, R.er(F)));
   note('folds', R.folds(F)); note('ground', R.ground(F, true, 4.4)); note('ground2', R.ground(F, false, 99, 4.4));
   note('sugar', R.sugar(F)); note('smooth er', R.smoothER(F)); note('golgi', R.golgi(F)); note('rounds', R.rounds(F)); note('skin', R.skin(F)); note('dome', dome(F));
-  for (const m of L) { if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
+  // (every body, bead and drop carries its own middle where a sheet has its place in the picture: it leaves whole, sets/cell.js)
+  for (const m of L) { const k = m.kind[0]; if (k === 0 || k === 3 || k === 6 || k === 9) { const n = F.count(m), c = [0, 0]; for (let i = 0; i < n; i++) { c[0] += m.pos[3 * i] / n; c[1] += m.pos[3 * i + 2] / n; } m.uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) { m.uv[2 * i] = (c[0] + 17) / 32; m.uv[2 * i + 1] = (c[1] + 16) / 32; } }
+    if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
   const m = F.merge(scraps(F, L)); m.thick.fill(1); m.thickMax = 1; F.light(m, { reach: 0.75, rays: 48, even: 1, add: true }); return small(F, dim(thin(F, seen(F, m), MOST, DEAR, P.nearness, 1.8)), 4, 2);
 }
 
