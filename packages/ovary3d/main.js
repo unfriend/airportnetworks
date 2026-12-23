@@ -1394,7 +1394,7 @@ float lab = smoothstep(0.985, 1.0, (vXY.x - uGl.x + uGl.z) / (2.0 * uGl.z - 0.92
 { vec3 want = fxFin(A), est = max(fxFin(base), vec3(0.02)), r = want / est; float t = min(min(r.x, min(r.y, r.z)), min(1.0, 1.0 - max(0.92 * lab, max(side_, k.a)))); t = clamp(t, 0.0, 1.0); bS = vec4(max(want - est * t, vec3(0.0)), 1.0 - t); }
 
 lamp = pgLamp(vXY); vec3 pic = pgPic(vXY, dye, lamp, clear); vec2 e = uGl.zw - abs(vXY - uGl.xy); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); float w = smoothstep(0.25, 0.80, uUp);
-${PANE} bW = w; bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);`}),9);
+${PANE} m.coat = 0.5 * smoothstep(0.93, 1.0, uUp); m.open = mix(0.2, 1.0, smoothstep(0.90, 1.0, uUp)); bW = w; bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);`}),9);
  FX.over(slide.material);const get=(m,k,g)=>Object.defineProperty(m,k,{configurable:true,enumerable:true,get:g,set(){}}),ar=()=>FX.u.uAR.value>.5||!solidNow;get(slide.material,'transparent',ar);get(slide.material,'blending',()=>(ar()?THREE.CustomBlending:THREE.NoBlending));get(slide.material,'depthWrite',()=>!ar());
  slide.material.fragmentShader=slide.material.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);','gl_FragColor = mix(bS * vOn, uAR > 0.5 ? vec4(fxFin(c), 1.0) * (bA * vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0), bW);');
  const glass=put(G('glass'),FX.glass(set,{geo:G('glass'),cover:.03,edge:.30,shine:.5,uniforms:Object.assign({uGone:gone},SHARE),head:'uniform float uGone;'+HEAD,fhead:PIC+DAY,last:GONE,body:'float nv = abs(dot(m.n, V)); vec3 R = 2.0 * dot(m.n, V) * m.n - V; m.emi += bDay(R, 0.08) * (bF(nv, 0.1) * 6.0); m.rough = 0.08;'}),8);
@@ -1477,8 +1477,8 @@ n = pgTurn(p.x, n); p = pgBend(p);
  body:`${see} vec2 e = vec2(${RIM[0]}, ${RIM[1]}) - abs(vXY); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); ${PANE} ${veil} pgV = mix(1.0 - mix(0.22, 0.88, pgO * smoothstep(0.55, 0.85, clear)) * smoothstep(0.05, 0.6, uSolid), 1.0 - smoothstep(0.02, 0.30, uSolid), uHol);`}),()=>uSolid.value>.001),order);
  const sheet=pane(G(s+'sheet'),0,1),hollow=pane(G(s+'hollow'),1,2);
  const skin=(geo,grain,coat,thin)=>add(geo,FX.solid(set,{geo,uv:true,coat,thin,wrap:.55,grain,uniforms:own,head:grown,move:GROW('0.003 * id.y'),fhead:PIC,
- body:`float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
-m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);`}),0);
+ body:`float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = 0.42 + 0.58 * pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
+sk = mix(vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 0.86, 1.0), sk, lit); m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis * lit * lit; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);`}),0);
  const body=skin(unpack(s),{tile:3,scale:2.6,bump:.22,col:.08,rough:.2},.6,.7),inner=skin(G(s+'inner'),{tile:0,scale:1.3,bump:-.50,col:-.50,rough:.1},.12,2.4);
  const cg=G(s+'caps'),caps=add(cg,FX.solid(set,{geo:cg,uv:true,coat:.35,uniforms:own,head:grown,move:GROW('0.0012 + 0.001 * id.y'),fhead:PIC,body:`float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}`}),0);
  return{g,own,sheet,hollow,solid:[body,inner,caps],see,veil};
@@ -1502,8 +1502,8 @@ if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * l
  const LIT='uniform vec4 uKa; uniform float uKb; uniform vec4 uLamp; float pgLit(float k) { return mix(uLamp.w, 1.0, k < 0.5 ? uKa.x : k < 1.5 ? uKa.y : k < 2.5 ? uKa.z : k < 3.5 ? uKa.w : uKb); }';
  const rings=(()=>{
  const I=A('yring'),P=A('yringp'),cs=[],n=I.length/4;
- for(let i=0;i<n;i++){const[a,m,k,o]=I.subarray(4*i,4*i+4),pts=[];for(let j=0;j<m;j++)pts.push(bend(P[2*(a+j)],P[2*(a+j)+1],.014));cs.push({pts,w:[.0062,.0042],col:COL[k],light:1,free:o<5?o*.115:.58+.32*(o-5)/(n-5),seed:k/5});}
- const e=FX.threads(set,cs,{minPx:1.1,light:2.1,hot:.10,uniforms:Y.own,head:'uniform float uRing;'+LIT,move:'float go = (uRing - iAux.w) / (iAux.w < 0.5 ? 0.112 : 0.095), s0 = s2.x, e0 = clamp((go - s0) / max(s2.y - s0, 1e-3), 0.0, 1.0); B = mix(A, B, e0); if (e0 <= 0.0) light = 0.0; light *= pgLit(floor(iAux.z * 5.0 + 0.5)) * (1.0 + 2.5 * exp2(-60.0 * (go - s0) * (go - s0)) * step(go, 1.2));'});
+ for(let i=0;i<n;i++){const[a,m,k,o]=I.subarray(4*i,4*i+4),pts=[];for(let j=0;j<m;j++)pts.push(bend(P[2*(a+j)],P[2*(a+j)+1],.014));cs.push({pts,w:[.0092,.0064],col:COL[k],light:1,free:o<5?o*.115:.58+.32*(o-5)/(n-5),seed:k/5});}
+ const e=FX.threads(set,cs,{minPx:1.2,light:2.3,hot:.10,uniforms:Y.own,head:'uniform float uRing;'+LIT,move:'float go = (uRing - iAux.w) / (iAux.w < 0.5 ? 0.112 : 0.095), s0 = s2.x, e0 = clamp((go - s0) / max(s2.y - s0, 1e-3), 0.0, 1.0); B = mix(A, B, e0); if (e0 <= 0.0) light = 0.0; light *= pgLit(floor(iAux.z * 5.0 + 0.5)) * (1.0 + 2.5 * exp2(-60.0 * (go - s0) * (go - s0)) * step(go, 1.2));'});
  Y.g.add(e);return e;
  })();
  const NODE=A('ynode'),EDGE=A('yedge'),nN=NODE.length/4,nE=EDGE.length/2,HIGH=i=>.13+.30*((i*.618034)%1),at3=i=>[NODE[4*i],NODE[4*i+1],HIGH(i)];
@@ -1525,7 +1525,7 @@ if (vEdge > 0.5) pic = mix(vec3(0.75, 0.86, 0.95), vGel.rgb * 1.3 + 0.1, gl) * l
  const quiet=(1-.50*st(0,.12,ri)*(1-so))*(1-.72*st(0,.5,ne))*(1-.10*so),apart=tl>.001||vo>.001,both=y*o;
  for(const P of[Y,O]){
  const a=P===Y?y:o,me=P===Y;P.g.visible=a>.004;if(!P.g.visible)continue;
- P.own.uLamp.value.set(lit*a*(me?quiet:1-.10*so),lit,t*.11,lerp(1,.15,some));P.g.scale.setScalar(lerp(1,.56,both)*lerp(.6,1,a));P.g.position.set((me?-.86:.86)*both,0,-1.2*(1-a));
+ P.own.uLamp.value.set(lit*a*(me?quiet:1-.10*so),lit,t*.11,lerp(1,.24,some));P.g.scale.setScalar(lerp(1,.56,both)*lerp(.6,1,a));P.g.position.set((me?-.86:.86)*both,0,-1.2*(1-a));
  const flat=!(me&&apart);P.sheet.visible=flat;P.hollow.visible=flat&&so<.3;for(const e of P.solid)e.visible=flat&&so>.001;
  }
  panes.visible=apart;rings.visible=ri>.001;beads.visible=ne>.001;net.visible=ne>.38;fx.gain(lerp(.22,.72,st(0,.5,Math.max(so,ne))),lerp(.35,.62,so),.8,1);

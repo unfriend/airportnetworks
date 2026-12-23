@@ -136,7 +136,7 @@ vec4 bPale(vec2 s, float nv, float thick) {
     { vec3 want = fxFin(A), est = max(fxFin(base), vec3(0.02)), r = want / est; float t = min(min(r.x, min(r.y, r.z)), min(1.0, 1.0 - max(0.92 * lab, max(side_, k.a)))); t = clamp(t, 0.0, 1.0); bS = vec4(max(want - est * t, vec3(0.0)), 1.0 - t); }
     // turned to the light: the lamp, and the page's own picture before it
     lamp = pgLamp(vXY); vec3 pic = pgPic(vXY, dye, lamp, clear); vec2 e = uGl.zw - abs(vXY - uGl.xy); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); float w = smoothstep(0.25, 0.80, uUp);
-    ${PANE} bW = w; bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);` }), 9);
+    ${PANE} m.coat = 0.5 * smoothstep(0.93, 1.0, uUp); m.open = mix(0.2, 1.0, smoothstep(0.90, 1.0, uUp)); bW = w; bA = mix(1.0, clamp(max(1.0 - clear * 1.02, lamp * 1.05), 0.0, 1.0), uAR);` }), 9);
   FX.over(slide.material); const get = (m, k, g) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: g, set() {} }), ar = () => FX.u.uAR.value > .5 || !solidNow; get(slide.material, 'transparent', ar); get(slide.material, 'blending', () => (ar() ? THREE.CustomBlending : THREE.NoBlending)); get(slide.material, 'depthWrite', () => !ar());
   slide.material.fragmentShader = slide.material.fragmentShader.replace('gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', 'gl_FragColor = mix(bS * vOn, uAR > 0.5 ? vec4(fxFin(c), 1.0) * (bA * vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0), bW);');
   // the jars' glass, and the table: pale, the shade of what stands on it, a little of the windows in it

@@ -60,8 +60,8 @@ SETS.page = function (K) {
     const sheet = pane(G(s + 'sheet'), 0, 1), hollow = pane(G(s + 'hollow'), 1, 2);
     // the solid things, and their cut faces with their piece of the picture
     const skin = (geo, grain, coat, thin) => add(geo, FX.solid(set, { geo, uv: true, coat, thin, wrap: .55, grain, uniforms: own, head: grown, move: GROW('0.003 * id.y'), fhead: PIC,
-      body: `float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
-  m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);` }), 0);
+      body: `float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = 0.42 + 0.58 * pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
+  sk = mix(vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 0.86, 1.0), sk, lit); m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis * lit * lit; m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);` }), 0);
     const body = skin(unpack(s), { tile: 3, scale: 2.6, bump: .22, col: .08, rough: .2 }, .6, .7), inner = skin(G(s + 'inner'), { tile: 0, scale: 1.3, bump: -.50, col: -.50, rough: .1 }, .12, 2.4);
     const cg = G(s + 'caps'), caps = add(cg, FX.solid(set, { geo: cg, uv: true, coat: .35, uniforms: own, head: grown, move: GROW('0.0012 + 0.001 * id.y'), fhead: PIC, body: `float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}` }), 0);
     return { g, own, sheet, hollow, solid: [body, inner, caps], see, veil };
@@ -87,8 +87,8 @@ SETS.page = function (K) {
   const LIT = 'uniform vec4 uKa; uniform float uKb; uniform vec4 uLamp; float pgLit(float k) { return mix(uLamp.w, 1.0, k < 0.5 ? uKa.x : k < 1.5 ? uKa.y : k < 2.5 ? uKa.z : k < 3.5 ? uKa.w : uKb); }';
   const rings = (() => {
     const I = A('yring'), P = A('yringp'), cs = [], n = I.length / 4;
-    for (let i = 0; i < n; i++) { const [a, m, k, o] = I.subarray(4 * i, 4 * i + 4), pts = []; for (let j = 0; j < m; j++) pts.push(bend(P[2 * (a + j)], P[2 * (a + j) + 1], .014)); cs.push({ pts, w: [.0062, .0042], col: COL[k], light: 1, free: o < 5 ? o * .115 : .58 + .32 * (o - 5) / (n - 5), seed: k / 5 }); }
-    const e = FX.threads(set, cs, { minPx: 1.1, light: 2.1, hot: .10, uniforms: Y.own, head: 'uniform float uRing;' + LIT, move: 'float go = (uRing - iAux.w) / (iAux.w < 0.5 ? 0.112 : 0.095), s0 = s2.x, e0 = clamp((go - s0) / max(s2.y - s0, 1e-3), 0.0, 1.0); B = mix(A, B, e0); if (e0 <= 0.0) light = 0.0; light *= pgLit(floor(iAux.z * 5.0 + 0.5)) * (1.0 + 2.5 * exp2(-60.0 * (go - s0) * (go - s0)) * step(go, 1.2));' });
+    for (let i = 0; i < n; i++) { const [a, m, k, o] = I.subarray(4 * i, 4 * i + 4), pts = []; for (let j = 0; j < m; j++) pts.push(bend(P[2 * (a + j)], P[2 * (a + j) + 1], .014)); cs.push({ pts, w: [.0092, .0064], col: COL[k], light: 1, free: o < 5 ? o * .115 : .58 + .32 * (o - 5) / (n - 5), seed: k / 5 }); }
+    const e = FX.threads(set, cs, { minPx: 1.2, light: 2.3, hot: .10, uniforms: Y.own, head: 'uniform float uRing;' + LIT, move: 'float go = (uRing - iAux.w) / (iAux.w < 0.5 ? 0.112 : 0.095), s0 = s2.x, e0 = clamp((go - s0) / max(s2.y - s0, 1e-3), 0.0, 1.0); B = mix(A, B, e0); if (e0 <= 0.0) light = 0.0; light *= pgLit(floor(iAux.z * 5.0 + 0.5)) * (1.0 + 2.5 * exp2(-60.0 * (go - s0) * (go - s0)) * step(go, 1.2));' });
     Y.g.add(e); return e;
   })();
   // ---------------------------------------------------------------- neighbors: a bead for each thing, threads to those near it
@@ -113,7 +113,7 @@ SETS.page = function (K) {
     const quiet = (1 - .50 * st(0, .12, ri) * (1 - so)) * (1 - .72 * st(0, .5, ne)) * (1 - .10 * so), apart = tl > .001 || vo > .001, both = y * o;
     for (const P of [Y, O]) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
-      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .15, some)); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.86 : .86) * both, 0, -1.2 * (1 - a));
+      P.own.uLamp.value.set(lit * a * (me ? quiet : 1 - .10 * so), lit, t * .11, lerp(1, .24, some)); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.86 : .86) * both, 0, -1.2 * (1 - a));
       const flat = !(me && apart); P.sheet.visible = flat; P.hollow.visible = flat && so < .3; for (const e of P.solid) e.visible = flat && so > .001;
     }
     panes.visible = apart; rings.visible = ri > .001; beads.visible = ne > .001; net.visible = ne > .38; fx.gain(lerp(.22, .72, st(0, .5, Math.max(so, ne))), lerp(.35, .62, so), .8, 1);
