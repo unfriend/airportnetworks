@@ -1,0 +1,29 @@
+{
+ "about": "The story's words, each by its key in each of its languages: the build pastes them as TEXT and the story reads them by T('<key>') (tools/engine/SPEC.md, \"Translations as data (T1)\"; tools/packages/AUTHORING.md, section 15). The first language is the one the story is written in. A language more: add its code to langs and its words to every key (the build refuses a key without it); a second language shows a switch on the panel, page and headset alike. ch.<key> is a chapter's name (in the first language the same as timeline.json's), tab.<key> a tab's, scene.<set> and scene.<set>.about a scene's name and words, lbl.* a label's words ({lbl.set} in a timeline label), x.* a control's; {0}, {1} ... are the numbers and names the story fills in.",
+ "langs": [
+  "en"
+ ],
+ "strings": {
+  "ch.title": {
+   "en": "Hello"
+  },
+  "ch.grow": {
+   "en": "Grow"
+  },
+  "title.lede": {
+   "en": "A story package, made from the template"
+  },
+  "grow.title": {
+   "en": "It grows"
+  },
+  "tab.scenes": {
+   "en": "Scene"
+  },
+  "scene.cell": {
+   "en": "The cell"
+  },
+  "scene.cell.about": {
+   "en": "x"
+  }
+ }
+}

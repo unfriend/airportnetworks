@@ -1,0 +1,188 @@
+// The light, the materials and the model files of The living cell. A helpers file, not a set.
+//   LK.U            the shared uniforms (every material holds these very objects); LK.frame writes them, once a frame
+//   LK.need(name)   a model file (data/<name>.bin, "CEL1", written by src/models/kit.py): false until it is here
+//   LK.file(name)   its head and arrays; LK.geo(name, mesh) one of its meshes as a geometry
+//   LK.solid(set, o)   the surface material; LK.balls(set, o) many lit balls, a point each; LK.copies(set, o) copies of a shape
+//   LK.show(set, mesh, make)   a mesh whose set fades by a fine dissolve: make(true) is its material while it does
+// All light is worked out in linear light in the shaders here: no three.js lights. A model carries its own baked light, a
+// byte each a corner: how open it lies (ao), how much sky it sees, how much of the key light, how thin it is; so a cell of
+// a third of a million triangles throws soft shadows on itself at the price of a few sums a pixel. On the page the scene is
+// drawn linear into the lens's target (sets/lens.js); in a headset the same shaders end with the film curve themselves (uFin).
+const LK = (() => {
+  const lin = v => (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
+  const rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const V3 = a => new THREE.Vector3(...a), key = V3([-.52, .74, .43]).normalize();
+  const U = {
+    uT: { value: 0 }, uSway: { value: .0032 }, uFin: { value: 1 }, uExp: { value: 1 }, uHalf: { value: 400 },
+    uKey: { value: key }, uKeyC: { value: V3([2.55, 2.28, 1.95]) }, uSkyC: { value: V3([.50, .66, .92]) }, uGndC: { value: V3([.20, .15, .24]) },
+    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) },
+  };
+
+  // =========================================================== the shaders ==
+  // everything of the cell sways together, a few thousandths, so that what touches goes on touching
+  const SWAY = `uniform float uT, uSway;
+vec3 sway(vec3 p) { return p + uSway * vec3(sin(p.y * 3.1 + uT * .50) + .5 * sin(p.z * 5.3 - uT * .37), sin(p.z * 2.7 + uT * .43) + .5 * sin(p.x * 4.9 + uT * .31), sin(p.x * 3.3 - uT * .47) + .5 * sin(p.y * 5.1 + uT * .41)); }
+`;
+  const FIN = `uniform float uFin, uExp;
+vec4 fin(vec3 c, float a) {
+  c *= uExp; if (uFin < .5) return vec4(c, a);
+  c = mix(c, vec3(dot(c, vec3(.27, .60, .13))), .06); c = max(c - .0015, 0.); c = c * (6.2 * c + .5) / (c * (6.2 * c + 1.7) + .06); return vec4(c, a);
+}
+float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+`;
+  // the light on one place: colour, normal, towards the eye, the key's way and up (all in the eye's frame), what was baked
+  const LIGHT = `uniform vec3 uKeyC, uSkyC, uGndC, uRimC, uThru; uniform vec4 uAir;
+vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv, float thin, float gloss) {
+  float nl = dot(N, K), nv = max(dot(N, V), 0.), d = clamp((nl + .22) / 1.22, 0., 1.); d *= d * (1.5 - .5 * d);
+  vec3 a = alb * (.9 + .1 * alb), occ = max(vec3(ao), ((ao * (2.04 * a - .33) - (4.795 * a - .642)) * ao + (2.755 * a + .69)) * ao);   // (light bounced in the hollows takes the colour)
+  vec3 c = alb * (uKeyC * d * kv + mix(uGndC, uSkyC, N.y * Y.y + N.x * Y.x + N.z * Y.z > -2. ? dot(N, Y) * .5 + .5 : 0.) * occ);
+  float back = max(dot(V, -K), 0.); c += alb * uThru * thin * (.16 + .5 * back * back + .35 * max(-nl, 0.)) * (.35 + .65 * sky);
+  vec3 H = normalize(K + V); float nh = max(dot(N, H), 0.), f = pow(1. - nv, 5.), s = mix(14., 110., gloss);
+  float strip = smoothstep(.80, .99, dot(reflect(-V, N), normalize(vec3(.55, .62, .56))));
+  c += (uKeyC * pow(nh, s) * (s + 8.) * .0050 * kv * smoothstep(-.05, .15, nl) + uSkyC * strip * .20 * sky) * gloss * (.5 + 2. * f);
+  return c + uRimC * f * (.25 + .5 * gloss) * sky * ao;
+}
+`;
+  const SOLID_V = `attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS; uniform float uRoom[16]; uniform vec3 uKey, uOff;
+varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
+void main() {
+  vec3 p = sway(aP.xyz * uS + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
+  vN = normalMatrix * aN.xyz; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
+}`;
+  // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
+  // as in an electron microscope: two dark lines and a light middle
+  const SOLID_F = `uniform float uA, uInk; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${FIN}${LIGHT}
+void main() {
+#ifdef DISSOLVE
+  if (grid(gl_FragCoord.xy) >= uA) discard;
+#endif
+  vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);
+  vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45;
+  vec3 c = lit(alb, N, V, vK, vY, vL.x, vL.y, vL.z, vM.y, vL.w);
+  float q = clamp(vM.z, 0., 1.), over = max(vM.z - 1., 0.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); c += vC * over * (.30 + 1.1 * pow(1. - max(dot(N, V), 0.), 2.));
+  gl_FragColor = fin(c, 1.);
+}`;
+  // balls: a point each, lit as spheres, their edge smoothed by the samples (alphaToCoverage): no depth of their own, so
+  // the depth test comes first
+  const BALL_V = `attribute vec4 aBall; attribute vec4 aTint; attribute vec2 aLt; uniform float uHalf, uGrow; uniform vec3 uKey; uniform float uRoom[16];
+varying vec3 vC, vK, vY; varying vec3 vL; ${SWAY}
+void main() {
+  vec4 mv = modelViewMatrix * vec4(sway(aBall.xyz), 1.); gl_Position = projectionMatrix * mv; float px = 2. * aBall.w * uGrow * length(modelViewMatrix[0].xyz) * projectionMatrix[1][1] * uHalf / max(-mv.z, 1e-3), s = clamp(px, 1.6, 900.);
+  gl_PointSize = s + 1.; vL = vec3(aLt, min(1., px / 1.6)); vC = aTint.rgb * aTint.rgb * mix(.16, 1., clamp(uRoom[int(aTint.a * 255. + .5)], 0., 1.)); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
+}`;
+  const BALL_F = `uniform float uA, uGlow; varying vec3 vC, vK, vY; varying vec3 vL; ${FIN}${LIGHT}
+void main() {
+  vec2 c = gl_PointCoord * 2. - 1.; c.y = -c.y; float d = dot(c, c), w = fwidth(d) + 1e-4, a = clamp((1. - d) / w + .5, 0., 1.) * uA * vL.z; if (a < .02) discard;
+  vec3 N = vec3(c, sqrt(max(1. - d, 0.))); vec3 q = lit(vC, N, vec3(0., 0., 1.), vK, vY, vL.x * (.55 + .45 * N.z), vL.x, vL.y, .3, .5); gl_FragColor = fin(q + vC * uGlow, a);
+}`;
+  // copies of one small shape, each with its place, its way out and its size: vec3 iP, vec3 iD, vec2 iS (along, across), iL its light
+  const COPY_V = `attribute vec3 iP, iD; attribute vec2 iS, iL; attribute vec3 aCol; uniform float uRoom[16], uRm; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
+void main() {
+  vec3 z = normalize(iD), x = normalize(abs(z.y) < .9 ? cross(vec3(0., 1., 0.), z) : cross(vec3(1., 0., 0.), z)), y = cross(z, x); mat3 B = mat3(x, y, z);
+  vec3 q = position * vec3(iS.y, iS.y, iS.x); 
+#ifdef BEND
+  q.xy += sin(uT * .9 + iP.zx * 23.) * q.z * q.z * 1.6; 
+#endif
+  vec4 mv = modelViewMatrix * vec4(sway(iP) + B * q, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
+  vN = normalMatrix * (B * normal); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol; vL = vec4(iL.x, iL.x, iL.y, .5); vM = vec3(1., .35, uRoom[int(uRm)]);
+}`;
+  // copies of a molecule (data/mols.bin and pore.bin, src/models/mols.py): each its place and group (iA: nm), its turn (iQ), how open it lies
+  // and which way (iO), whether the key light reaches it, its phase and its mark (iK); it tumbles a little
+  const MOL_V = `attribute vec4 aP, aN, aCol, aLit, iA, iQ, iO; attribute vec3 iK; uniform float uS, uNm, uTum, uT, uMark, uRest; uniform vec3 uC, uKey; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM;
+vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void main() {
+  float ph = iK.y * 6.2832, k = uTum * (iA.w > .5 ? .06 : 1.), an = k * (sin(uT * (.35 + .3 * iK.y) + ph * 3.) + .5 * sin(uT * .83 + ph * 7.)); vec3 ax = normalize(vec3(sin(ph * 5.), cos(ph * 3.), sin(ph * 11.) + .1)); vec4 w = vec4(ax * sin(an * .5), cos(an * .5));
+  vec3 l = aP.xyz * uS + uC, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
+  vec4 mv = modelViewMatrix * vec4(p * uNm, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
+  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .5 ? 1.55 : uRest, uMark));
+}`;
+  const none = () => ({ value: new Float32Array(16).fill(1) });
+  const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, U, more);
+  const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; return m; };
+  const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }));
+  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 } }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
+  // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
+  function mols(set, file, kind, arr, o) {
+    const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
+    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uNm: { value: o.nm }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
+    if (o.tum !== undefined) u.uTum = { value: o.tum }; const m = show(set, new THREE.Mesh(g), soft => mat(set, MOL_V, SOLID_F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); m.name = kind; m.userData.ib = ib; return m;
+  }
+  // one row of the 16 for a molecule set out by hand: place (nm), turn (THREE.Quaternion or null), group, mark
+  const row = (p, q, g = 1, mark = 0, ph = .3) => [p[0], p[1], p[2], g, q ? q.x : 0, q ? q.y : 0, q ? q.z : 0, q ? q.w : 1, 0, .25, 0, .75, 1, ph, mark, 0];
+  // soft threads that wander: a copy each: root 3, seed, end 3, thickness, colour 3; drawn as ribbons lit as if they were round
+  const THR_V = `attribute vec4 iA, iB; attribute vec3 iC; uniform float uT, uHalf, uNm, uWag; uniform vec3 uKey; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${''}
+vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * t * (1.15 - .4 * t); vec3 d = iB.xyz - iA.xyz; float l = length(d);
+  return iA.xyz + d * t + l * a * (vec3(sin(t * 5.1 + s * 3. + uT * .50), sin(t * 4.3 + s * 5. - uT * .43), sin(t * 5.7 + s * 7. + uT * .47)) * .26 + vec3(sin(t * 13. + s * 11. - uT * .9), sin(t * 11.7 + s * 2. + uT * .8), sin(t * 14.3 + s * 13. + uT * .7)) * .09); }
+void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
+  a.xyz += s * position.y * ww; gl_Position = projectionMatrix * a; vP = a.xyz; vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); }`;
+  const THR_F = `uniform float uA, uLit; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${FIN}${LIGHT}
+void main() {
+#ifdef DISSOLVE
+  if (grid(gl_FragCoord.xy) >= uA) discard;
+#endif
+  vec3 V = normalize(-vP), N = normalize(vS * vX + V * sqrt(max(1. - vX * vX, 0.)) + 1e-5); gl_FragColor = fin(lit(vC, N, V, vK, vY, .8, .8, .8, .5, .4) * uLit, 1.); }`;
+  function threads(set, arr, o) {
+    const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11; for (let i = 0; i <= SEG; i++) q.push(i / SEG, -1, 0, i / SEG, 1, 0); for (let i = 0; i < SEG; i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uLit: { value: 1 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+  }
+  // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
+  function show(set, mesh, make) {
+    const a = make(false), b = make(true); mesh.material = a; mesh.userData.alt = [b]; mesh.frustumCulled = false; (set.swap = set.swap || []).push([mesh, a, b]); set.group.add(mesh);
+    if (!set.swapOn) { set.swapOn = true; const was = set.setAlpha; set.setAlpha = x => { was(x); const soft = x < .995; for (const s of set.swap) s[0].material = soft ? s[2] : s[1]; }; }
+    return mesh;
+  }
+  // o: { ball: Float32Array(4n), tint: Uint8Array(4n) (square roots of linear colours; the room), light: Uint8Array(2n), glow, grow }
+  function balls(set, o) {
+    const g = new THREE.BufferGeometry(), n = o.ball.length / 4; const at = new THREE.BufferAttribute(o.ball, 4); g.setAttribute('position', at); g.setAttribute('aBall', at); g.setAttribute('aTint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('aLt', new THREE.BufferAttribute(o.light, 2, true)); g.setDrawRange(0, n);
+    const m = new THREE.Points(g, mat(set, BALL_V, BALL_F, { uGlow: { value: o.glow || 0 }, uGrow: { value: 1 } }, { cover: true })); m.frustumCulled = false; set.group.add(m); return m;
+  }
+
+  // ============================================================= the files ==
+  const F = {}, KIND = { int16: Int16Array, uint8: Uint8Array, float32: Float32Array, uint16: Uint16Array, int32: Int32Array, uint32: Uint32Array, int8: Int8Array };
+  function need(...names) {
+    let ok = true;
+    for (const n of names) {
+      if (!F[n]) { const f = F[n] = {}; fetch(pkgUrl('data/' + n + '.bin')).then(r => { if (!r.ok) throw new Error(n + '.bin: HTTP ' + r.status); return r.arrayBuffer(); }).then(b => { f.head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, new DataView(b).getUint32(4, true)))); f.at = 8 + new DataView(b).getUint32(4, true); f.buf = b; }).catch(e => { f.err = e; }); }
+      if (F[n].err) { const e = F[n].err; delete F[n]; throw e; }
+      if (!F[n].buf) ok = false;
+    }
+    return ok;
+  }
+  const array = (n, k) => { const f = F[n], a = f.head.arrays[k]; return new KIND[a.t](f.buf, f.at + a.o, a.n); };
+  function geo(n, k) {
+    const f = F[n], m = f.head.meshes[k], g = new THREE.BufferGeometry(), A = (T, o, c, norm) => new THREE.BufferAttribute(new T(f.buf, f.at + o, m.n * 4), 4, norm);
+    g.setAttribute('aP', A(Int16Array, m.p, 4, true)); g.setAttribute('aN', A(Int8Array, m.nr, 4, true)); g.setAttribute('aCol', A(Uint8Array, m.co, 4, true)); g.setAttribute('aLit', A(Uint8Array, m.l, 4, true));
+    g.setIndex(new THREE.BufferAttribute(new (m.big ? Uint32Array : Uint16Array)(f.buf, f.at + m.ix, m.i), 1)); g.userData = { s: m.s, c: m.c }; return g;
+  }
+  // a copied shape: its corners, normals and colours, and the copies' places
+  function copyGeo(shape, o) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(shape.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(shape.n), 3)); g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(shape.c), 3)); g.setIndex(shape.i);
+    for (const [k, w] of [['iP', 3], ['iD', 3], ['iS', 2], ['iL', 2]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(o[k], w)); g.instanceCount = o.iP.length / 3; return g;
+  }
+  // a turned shape: rows of [r, z], sides round; bump(k, sides, row) a factor on r; colour a row
+  function turned(rows, sides, col, bump) {
+    const p = [], n = [], c = [], i = [], w = sides + 1;
+    rows.forEach(([r, z], j) => {
+      const a = rows[Math.max(0, j - 1)], b = rows[Math.min(rows.length - 1, j + 1)], tr = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tr, tz) || 1, q = rgb(Array.isArray(col) ? col[j] : col);
+      for (let k = 0; k < w; k++) { const t = k / sides * Math.PI * 2, s = bump ? bump(k % sides, sides, j) : 1; p.push(r * s * Math.cos(t), r * s * Math.sin(t), z); n.push(tz / l * Math.cos(t), tz / l * Math.sin(t), -tr / l); c.push(...q); if (j && k < sides) { const x = (j - 1) * w + k, y = x + w; i.push(x, x + 1, y, x + 1, y + 1, y); } }
+    });
+    return { p, n, c, i };
+  }
+
+  // ============================================================= the frame ==
+  // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
+  function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; }
+  return { U, rgb, lin, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { for (const k in F) delete F[k]; } };
+})();
+
+// Where the cell stands: on a page and in VR a dark room with a soft pool of light low behind the subject and slow dust far
+// off, out of focus; in AR (your own room behind it) nothing.
+const BACK = { on: null, make(scene) {
+  const g = new THREE.SphereGeometry(60, 32, 20), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({ uK: { value: 1 } }, LK.U),
+    vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+    fragmentShader: `varying vec3 vD; uniform float uK; ${LK.GLSL.FIN}
+void main() { vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0046, .0050, .0100), vec3(.0095, .0125, .0230), smoothstep(.15, .75, h)); float g = max(dot(d, normalize(vec3(-.30, .10, -.95))), 0.); c += vec3(.0200, .0270, .0460) * pow(g, 5.) + vec3(.012, .009, .016) * pow(max(dot(d, normalize(vec3(.75, -.35, -.55))), 0.), 4.); c += (grid(gl_FragCoord.xy) - .5) * .0007; gl_FragColor = fin(c * uK, 1.); }` });
+  const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; scene.add(s); BACK.on = s;
+}, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; } };

@@ -1,0 +1,156 @@
+"""The molecules: Protein Data Bank entries (fetched once from files.rcsb.org into the cache) as smooth surfaces, in nanometres.
+A surface is where a blurred cloud of the atoms encloses the volume the molecule really has (0.133 cubic nanometres a residue).
+usage: python mols.py [--only key,key]   -> data/mols.bin (the crowd and the close-ups), data/pore.bin (one spoke of the pore)
+"""
+import os, pickle, sys, urllib.request
+import gemmi
+from scipy import ndimage
+from kit import *
+
+HERE = os.path.dirname(os.path.abspath(__file__)); PDB = os.path.expanduser('~/cellenv/pdb'); CACHE = os.path.expanduser('~/cellenv/cache/mol-'); arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
+def entry(name):
+    p = os.path.join(PDB, name + '.cif.gz')
+    if not os.path.exists(p): os.makedirs(PDB, exist_ok=True); urllib.request.urlretrieve('https://files.rcsb.org/download/' + name + '.cif.gz', p)
+    b = gemmi.cif.read(p).sole_block(); s = gemmi.make_structure_from_block(b); s.setup_entities(); t = b.find('_entity.', ['id', 'pdbx_description']); said = {gemmi.cif.as_string(r[0]): gemmi.cif.as_string(r[1]) for r in t}; return s, said
+def atoms(both, keep=None):
+    """Every atom but water and small ions: place (nm), chain, residue number, the entity's name."""
+    names = {}; st, said = both
+    for e in st.entities:
+        for c in e.subchains: names[c] = said.get(e.name, e.name)
+    X, C, R, G = [], [], [], []
+    for ch in st[0]:
+        for r in ch:
+            if r.is_water() or (len(r) < 4 and r.name not in ('ALA', 'GLY') and r.find_atom('CA', '*') is None and r.find_atom('P', '*') is None): continue
+            if keep and not keep(ch.name, r, names.get(r.subchain, '')): continue
+            for a in r:
+                if a.element == gemmi.Element('H'): continue
+                X.append((a.pos.x / 10, a.pos.y / 10, a.pos.z / 10)); C.append(ch.name); R.append(r.seqid.num); G.append(names.get(r.subchain, ''))
+    return np.array(X, F), np.array(C), np.array(R), np.array(G)
+def residues(C, R): return len(set(zip(C.tolist(), R.tolist())))
+
+def surface(X, nres, tris, sigma=.28, h=.14, grow=1.0, agg=6.0):
+    """X (nm): the surface of the blurred atoms at the molecule's own volume; its normals from the blur itself."""
+    lo = X.min(0) - sigma * 4 - h * 2; n = np.ceil((X.max(0) + sigma * 4 + h * 2 - lo) / h).astype(int); G = np.zeros(n, F); f = (X - lo) / h; i = np.floor(f).astype(int); t = f - i
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1): w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2]); np.add.at(G, (i[:, 0] + a, i[:, 1] + b, i[:, 2] + c), w)
+    G = ndimage.gaussian_filter(G, sigma / h); want = nres * .133 * grow / h ** 3; q = np.partition(G.ravel(), G.size - int(min(want, G.size - 1)))[G.size - int(min(want, G.size - 1))]; q = max(q, 1e-6); solid_ = ndimage.binary_fill_holes(G > q); G = np.where(solid_ & (G <= q), q * 1.5, G)   # (no buried hollows)
+    v, fc, _, _ = measure.marching_cubes(G, q, spacing=(h,) * 3, allow_degenerate=False); m = Mesh(v + lo, fc, np.zeros_like(v)); m = pieces(m, max(40, m.tris // 60)); m = simplify(m, tris, agg)
+    S = ndimage.gaussian_filter(G, 1.0); g = np.stack([ndimage.map_coordinates(S, ((m.pos - lo) / h + d).T, order=1) - ndimage.map_coordinates(S, ((m.pos - lo) / h - d).T, order=1) for d in np.eye(3)], 1); m.nrm = norm(-g).astype(F)
+    a, b, c = (m.pos[m.idx[:, k]] for k in range(3)); flip = (np.cross(b - a, c - a) * m.nrm[m.idx].mean(1)).sum(1) < 0
+    if flip.mean() > .5: m.idx = m.idx[:, ::-1].copy()
+    return m
+def dress(m, X, col, gloss=.45, rays=140, reach=None):
+    """Colours from the nearest atoms' own, light from the shape itself."""
+    d, i = cKDTree(X).query(m.pos, k=6); c = col[i].mean(1); r = float(np.linalg.norm(m.pos - m.pos.mean(0), axis=1).max()); n = Noise(5); c = c * (1 + .10 * n.fbm(m.pos, .9, 2))[:, None]
+    m.set(col=np.clip(c, 0, 1).astype(F), gloss=F(gloss), room=F(0), mem=F(1)); bake(m, Scene([m]), norm(np.array([-.5, .75, .43], F)), rays=rays, reach=reach or r * .9, thick=1.2, soft=.2); m.set(key=F(1)); even(m, 'ao'); return m
+
+# ------------------------------------------------------- the real axes --
+def fit(A, B):
+    """The turn and shift that lay A on B (Kabsch)."""
+    a, b = A.mean(0), B.mean(0); u, _, vt = np.linalg.svd((A - a).T @ (B - b)); d = np.sign(np.linalg.det(vt.T @ u.T)); Q = vt.T @ np.diag([1, 1, d]) @ u.T; return Q, b - Q @ a
+def screw(Q, t):
+    """The axis of a turn and shift: its way, a point on it, the angle and the rise along it."""
+    w = np.array([Q[2, 1] - Q[1, 2], Q[0, 2] - Q[2, 0], Q[1, 0] - Q[0, 1]]); an = np.arctan2(np.linalg.norm(w) / 2, (np.trace(Q) - 1) / 2)
+    if np.linalg.norm(w) < 1e-3: v, q = np.linalg.eigh((Q + Q.T) / 2); w = q[:, 2]
+    w = w / np.linalg.norm(w); rise = float(w @ t); M = np.eye(3) - Q; p = np.linalg.lstsq(np.vstack([M, w[None] * .5]), np.append(t - w * rise, 0), rcond=None)[0]; return w, p, float(an), rise
+def stand(X, w, p):
+    """The points in the axis's own frame: z along it."""
+    e, g = [v[0].astype(np.float64) for v in onb(np.array([w], F))]; return ((X - p) @ np.stack([e, g, w], 1)).astype(F)
+def ca(st_X, Ch, R, c): s = Ch == c; r, i = np.unique(R[s], return_index=True); return dict(zip(r.tolist(), st_X[s][i]))
+def between(X, Ch, R, a, b): A, B = ca(X, Ch, R, a), ca(X, Ch, R, b); k = sorted(set(A) & set(B)); return fit(np.array([A[i] for i in k], np.float64), np.array([B[i] for i in k], np.float64))
+
+# ------------------------------------------------------------- the list --
+# key: (entry, triangles, colours by chain or name, options). Colours: calm, the light ones for what is common
+C = lambda *h: [lin(x) for x in h]
+def by(fn): return fn
+pal = lambda *hs: (lambda ch, r, g, k=[lin(h) for h in hs], seen={}: k[seen.setdefault(ch, len(seen)) % len(k)])
+def two(small, big): return lambda ch, r, g: lin(small) if ('40S' in g or '18S' in g or 'eS' in g or 'uS' in g) else lin(big)
+LIST = {
+    'ribosome': ('4ug0', 4400, lambda ch, r, g: lin('#7fa8c9') if (g.startswith('40S') or '18S' in g or 'uS' in g or 'eS' in g or 'RACK1' in g) else lin('#b48fc4'), dict(sigma=.72, h=.38)),
+    'proteasome': ('6msb', 2800, lambda ch, r, g: lin('#d98a6a') if ('subunit alpha' in g or 'subunit beta' in g) else lin('#e7b48a'), dict(sigma=.60, h=.34)),
+    'tric': ('7lum', 1700, pal('#8fbf9a', '#a8cfa6'), dict(sigma=.55, h=.32)),
+    'hsp90': ('5fwk', 640, lambda ch, r, g: lin('#c9b06a') if ch in 'AB' else lin('#d9cf9a'), dict(sigma=.45, h=.28)),
+    'pkm': ('1t5a-assembly1', 360, pal('#e0876f', '#d47862'), dict(sigma=.45, h=.26)),
+    'gapdh': ('1u8f-assembly1', 320, pal('#6fb7b0', '#7cc4ba'), dict(sigma=.42, h=.24)),
+    'aldolase': ('4ald-assembly1', 340, pal('#8f9fd6', '#a0aee0'), dict(sigma=.42, h=.24)),
+    'ldha': ('1i10-assembly1', 320, pal('#cf8fb0', '#d9a0be'), dict(sigma=.42, h=.24)),
+    'enolase': ('3b97-assembly1', 260, pal('#a7c47c', '#b6d08c'), dict(sigma=.42, h=.24)),
+    'pgk': ('2xe7', 180, pal('#e3b57e'), dict(sigma=.42, h=.22)),
+    'tpi': ('1hti-assembly1', 200, pal('#93b8d9', '#a6c6e2'), dict(sigma=.42, h=.22)),
+    'p1433': ('1qjb-assembly1', 220, pal('#d5a08a', '#dfb09c'), dict(sigma=.42, h=.22)),
+    'ubiquitin': ('1ubq', 120, pal('#e8d08c'), dict(sigma=.36, h=.18)),
+    'trna': ('1ehz', 260, pal('#e7cf62'), dict(sigma=.36, h=.18)),
+    'actin': ('5ooe', 170, pal('#d8706c'), dict(sigma=.42, h=.22, chain='C', free=True, axis=1)),
+    'tubulin': ('6dpu', 190, lambda ch, r, g: lin('#7fae8e') if 'alpha' in g.lower() else lin('#a8cfa2'), dict(sigma=.42, h=.24, dimer=True, free=True)),
+    'grb2': ('1gri', 1500, lambda ch, r, g: lin('#5fc6e8') if r < 59 else lin('#f2c14e') if r < 156 else lin('#8d8ff0'), dict(sigma=.30, h=.15, chain='A')),
+    'egfr': ('3njp-assembly1', 3200, lambda ch, r, g: lin('#f39b3c') if 'growth factor' in g.lower() and 'receptor' not in g.lower() else lin('#6d8fd6') if ch.startswith('A') and not ch.endswith('2') else lin('#84a3e0'), dict(sigma=.36, h=.19)),
+    'kinase': ('2gs6-assembly1', 900, pal('#5f82cf'), dict(sigma=.34, h=.18)),
+    'sos': ('1xd2', 1100, lambda ch, r, g: lin('#d98ac0') if 'sos' in g.lower() or 'son of' in g.lower() else lin('#8fd08a'), dict(sigma=.36, h=.19)),
+    'shp2': ('2shp', 900, pal('#d9b85f'), dict(sigma=.36, h=.19, chain='A')),
+    'cbl': ('2cbl', 800, lambda ch, r, g: lin('#7fc8d8'), dict(sigma=.36, h=.19, chain='A')),
+    'stat3': ('1bg1-assembly1', 1500, lambda ch, r, g: lin('#e7e2d2') if len(g) == 0 or 'DNA' in g or "5'" in g else lin('#e58a5c') if not ch.endswith('2') else lin('#f0a878'), dict(sigma=.36, h=.19)),
+    'rela': ('1nfi', 1100, lambda ch, r, g: lin('#e0605c') if 'p65' in g.lower() else lin('#e9a24e') if 'p50' in g.lower() else lin('#8fa0b0'), dict(sigma=.36, h=.19, chains=('A', 'B', 'E'))),
+    'impb': ('1qgk', 1000, lambda ch, r, g: lin('#7fd0b0'), dict(sigma=.36, h=.19)),
+    'tom': ('7ck6', 1600, lambda ch, r, g: lin('#e5b04f') if '40' in g else lin('#d88f55'), dict(sigma=.36, h=.19, free=True)),
+    'atps': ('8h9s', 1500, None, dict(sigma=.36, h=.20, free=True)),
+}
+ATPS = lambda g: ('#d9705f' if 'alpha' in g else '#e9a06a' if 'subunit beta' in g else '#8fd0c0' if ('gamma' in g or 'delta' in g or 'epsilon' in g) else '#6fa8dc' if ('F(0) complex subunit C' in g or 'lipid-binding' in g or 'subunit C1' in g) else '#9db4d8')
+def one(k):
+    p = CACHE + k + '.pkl'
+    if os.path.exists(p) and k not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
+    pid, tris, col, o = LIST[k]; st = entry(pid); X, Ch, R, G = atoms(st); keep = np.ones(len(X), bool)
+    if 'chain' in o: keep = Ch == o['chain']
+    if 'chains' in o: keep = np.isin(Ch, o['chains'])
+    if o.get('dimer'):                                            # the two chains of one tubulin dimer: an alpha and the beta whose middle is nearest along the fibre
+        A = [c for c in np.unique(Ch) if 'alpha' in G[Ch == c][0].lower()][0]; ma = X[Ch == A].mean(0); B = min((c for c in np.unique(Ch) if 'beta' in G[Ch == c][0].lower()), key=lambda c: np.linalg.norm(X[Ch == c].mean(0) - ma)); keep = np.isin(Ch, [A, B])
+    info = {}
+    if k == 'actin': w, q, an, rise = screw(*between(X, Ch, R, 'C', 'D')); s = np.sign(rise); X = stand(X, w * s, q); info = {'turn': an * s, 'rise': abs(rise)}
+    if k == 'tubulin':                                            # the neighbour beside it gives the microtubule's axis, the one above it the step along
+        U = [c for c in np.unique(Ch) if 'alpha' in G[Ch == c][0].lower() and c != A]; best = None
+        for c in U:
+            w, q, an, rise = screw(*between(X, Ch, R, A, c))
+            if .3 < an < .6 and (best is None or abs(rise) < abs(best[3])): best = (w, q, an, rise)
+        w, q, an, rise = best; X = stand(X, w, q); info = {'turn': an, 'rise': rise, 'round': round(2 * np.pi / an)}
+    if k in ('egfr', 'tom'):                                       # the twofold axis stands on the membrane
+        a, b = {'egfr': ('A', None), 'tom': (None, None)}[k]; big = [c for c in np.unique(Ch) if ('receptor' in G[Ch == c][0].lower() if k == 'egfr' else '40' in G[Ch == c][0])][:2]; w, q, an, rise = screw(*between(X, Ch, R, big[0], big[1])); X = stand(X, w, q); info = {'two': an}
+        low = np.array([v for r_, v in ca(X, Ch, R, big[0]).items() if r_ > max(ca(X, Ch, R, big[0])) - 12]).mean(0)
+        if k == 'egfr' and low[2] > X[:, 2].mean(): X = X * np.array([1, -1, -1], F)
+        info['foot'] = float(X[:, 2].min())
+    if k == 'atps':                                               # upright: its long axis, the head up; where the ring in the membrane is
+        c0 = X[np.array(['subunit C1' in g or 'C1, mito' in g or 'lipid' in g.lower() or 'F(0) complex subunit C1' in g for g in G])]; h0 = X[np.array(['alpha' in g for g in G])]; w = h0.mean(0) - c0.mean(0); w = w / np.linalg.norm(w); X = stand(X, w, c0.mean(0)); info = {'ring': 0.0, 'head': float(np.linalg.norm(h0.mean(0) - c0.mean(0)))}
+    X, Ch, R, G = X[keep], Ch[keep], R[keep], G[keep]; fn = col or (lambda ch, r, g: lin(ATPS(g))); memo = {}; cc = np.array([memo.setdefault((c, int(r) if k == 'grb2' else 0, g), fn(c, int(r), g)) for c, r, g in zip(Ch, R, G)], F); mid = X.mean(0) if not o.get('free') else X.mean(0) * 0; X = X - mid
+    m = dress(surface(X, residues(Ch, R), tris, o['sigma'], o['h'], agg=8.0 if residues(Ch, R) > 3000 else 6.0), X, cc); m.info = info; say(f'{k}: {info} {pid}, {len(set(Ch))} chains, {residues(Ch, R)} residues, {m.tris} triangles, {np.ptp(X, 0).round(1)} nm, middle {X.mean(0).round(1)}'); pickle.dump(m, open(p, 'wb')); return m
+
+# ------------------------------------------------------------- the pore --
+# one of the eight spokes of the human nuclear pore (7R5J, wide), in five parts by what each protein is
+def group(g):
+    g = g.lower()
+    if any(x in g for x in ('nup160', 'nup107', 'nup133', 'nup96', 'nup85', 'nup43', 'nup37', 'sec13', 'seh1', 'elys')): return 1
+    if any(x in g for x in ('nup205', 'nup188', 'nup155', 'nup93', 'nup35')): return 2
+    if any(x in g for x in ('nup62', 'nup58', 'nup54', 'p62', 'p58', 'p54')): return 3
+    if any(x in g for x in ('ranbp2', 'nup358', 'nup214', 'nup88', 'e3 sumo')): return 4
+    return 5
+PCOL = {1: ('#8f7fd0', '#a897de'), 2: ('#5f9fc8', '#7cb8d8'), 3: ('#7fd6b6', '#97e2c6'), 4: ('#e0a86a', '#ecc08a'), 5: ('#c9849a', '#d69cae')}
+UP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], F)               # the axis stands up: x, y, z -> x, z, -y
+def up(m): return Mesh(m.pos @ UP, m.idx, m.nrm @ UP, **m.at)
+def yaw(a): return np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]], F)
+def spoke():
+    p = CACHE + 'spoke.pkl'
+    if os.path.exists(p) and 'spoke' not in (arg('--only') or '').split(','): return pickle.load(open(p, 'rb'))
+    both = entry('7r5j'); X, Ch, R, G = atoms(both); gens = [o.transform for a in both[0].assemblies[:1] for g in a.generators for o in g.operators]; T = min((t for t in gens if abs((np.trace(np.array(t.mat.tolist())) - 1) / 2 - np.cos(np.pi / 4)) < .02), key=lambda t: 0); w, q, an, rise = screw(np.array(T.mat.tolist()), np.array(T.vec.tolist()) / 10); say(f'eightfold: {np.degrees(an):.1f} degrees, rise {rise:.2f}, {len(gens)} copies'); X = stand(X, w, q); top = np.array(['RanBP2' in g or 'Nup214' in g for g in G]); X = X * (np.array([1, -1, -1], F) if X[top][:, 2].mean() < X[:, 2].mean() else 1); zi = X[np.array(['Nup155' in g for g in G])][:, 2].mean(); X[:, 2] -= X[np.array(['p54' in g for g in G])][:, 2].mean()
+    gr = {g: group(g) for g in np.unique(G)}; say({k: v for k, v in gr.items()}); k = np.array([gr[g] for g in G]); z = X[:, 2]; print('box', X.min(0), X.max(0)); cs = {c: i for i, c in enumerate(np.unique(Ch))}; col = np.array([lin(PCOL[a][cs[c] % 2]) for a, c in zip(k, Ch)], F)
+    parts = {}
+    for a, t in ((1, 7000), (2, 5200), (3, 1200), (4, 1800), (5, 1600)):
+        s = k == a
+        if s.sum() < 100: continue
+        m = surface(X[s], residues(Ch[s], R[s]), t, .85, .5, 1.0, 8.0); parts[a] = (m, X[s], col[s])
+    pickle.dump(parts, open(p, 'wb')); return parts
+
+if __name__ == '__main__':
+    M = dict(shared(one, list(LIST), 2, 1)); P = {a: (up(m), X @ UP, col) for a, (m, X, col) in spoke().items()}
+    # the ring's own shade: every spoke lit with its seven neighbours round it
+    q = lambda m, a: Mesh(m.pos @ yaw(a), m.idx, m.nrm @ yaw(a))
+    whole = Scene([q(m, i * np.pi / 4) for m, _, _ in P.values() for i in range(8)]); out = {}
+    for a, (m, X, col) in P.items(): d, i = cKDTree(X).query(m.pos, k=5); m.set(col=col[i].mean(1), gloss=F(.4), room=F(a), mem=F(1)); bake(m, whole, norm(np.array([-.5, .75, .43], F)), rays=110, reach=22, thick=2, soft=.2); even(m, 'key'); even(m, 'ao'); out['p' + str(a)] = m
+    D = os.path.join(HERE, '..', '..', 'data'); pack(os.path.join(D, 'mols.bin'), {k: M[k] for k in LIST}, {'pdb': {k: LIST[k][0][:4] for k in LIST}, 'info': {k: M[k].info for k in LIST}}); pack(os.path.join(D, 'pore.bin'), out, {'pdb': '7r5j'})

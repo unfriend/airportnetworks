@@ -1,0 +1,156 @@
+{
+ "v": 1,
+ "about": "The template's chapters and timed changes, the story's timeline as data: the build pastes it as TIMELINE (tools/engine/SPEC.md, \"The timeline as data\"; tools/packages/AUTHORING.md, section 4). Times are story seconds from the story's start. Edit it here, or retime a copy in the studio's lane view and bake it back (node tools/engine/bake.mjs ppicell3d).",
+ "chapters": [
+  {
+   "key": "title",
+   "name": "Hello",
+   "a": 0,
+   "b": 20
+  },
+  {
+   "key": "grow",
+   "name": "Grow",
+   "a": 20,
+   "b": 40
+  }
+ ],
+ "start": {
+  "cell_light": 1
+ },
+ "narration": {
+  "about": "The narration's timing (tools/engine/SPEC.md, \"The narration as data\"): sync, [time in the recording, story time] pairs, by which the story is stretched to its voice, and ends, where each chapter's words end in the recording (seconds by chapter key; a slideshow stop lets the voice finish there). node tools/voice/narrate.mjs ppicell3d writes both from a synthetic voice, with audio/narration.mp3 (tools/voice/README.md). Before that the story keeps its own clock: one pair at its start and one at its end, [[0, 0], [its end, its end]], and no ends; the last pair is the last chapter's end (the build checks it), so change it with the chapters.",
+  "sync": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    40
+   ]
+  ],
+  "ends": {}
+ },
+ "ev": [
+  {
+   "t": 0,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "default",
+   "spin": -6
+  },
+  {
+   "t": 0.2,
+   "on": "cell",
+   "what": "show",
+   "dur": 1
+  },
+  {
+   "t": 0.6,
+   "on": "panel",
+   "what": "line",
+   "line": "title.title"
+  },
+  {
+   "t": 1.6,
+   "on": "panel",
+   "what": "line",
+   "line": "title.lede"
+  },
+  {
+   "t": 8,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "default",
+   "spin": 6,
+   "ease": "spin"
+  },
+  {
+   "t": 12,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "nucleus",
+   "spin": 0
+  },
+  {
+   "t": 16,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "golgi",
+   "spin": 0
+  },
+  {
+   "t": 20,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "mito",
+   "spin": 0
+  },
+  {
+   "t": 24,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "wall",
+   "spin": 0
+  },
+  {
+   "t": 28,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "front",
+   "spin": 0
+  },
+  {
+   "t": 32,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "back",
+   "spin": 0
+  },
+  {
+   "t": 1,
+   "on": "cell_lid",
+   "what": "key",
+   "v": 1
+  },
+  {
+   "t": 34,
+   "on": "cell_lid",
+   "what": "ramp",
+   "dur": 0.5,
+   "from": 1,
+   "to": 0
+  },
+  {
+   "t": 36,
+   "on": "cell_lid",
+   "what": "ramp",
+   "dur": 4,
+   "from": 0,
+   "to": 1
+  },
+  {
+   "t": 35,
+   "on": "camera",
+   "what": "cam",
+   "set": "cell",
+   "view": "default",
+   "spin": 0
+  },
+  {
+   "t": 20.6,
+   "on": "panel",
+   "what": "line",
+   "line": "grow.title"
+  }
+ ]
+}

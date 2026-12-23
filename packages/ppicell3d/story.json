@@ -1,0 +1,13 @@
+{
+  "key": "ppicell3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "The living cell",
+  "kick": "Spatial interactome, remade in 3D",
+  "col": "#8fd3ff",
+  "desc": "x",
+  "authors": "x",
+  "list": "experiments",
+  "needs": 350,
+  "engine": 1
+}
