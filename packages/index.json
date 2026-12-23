@@ -945,10 +945,10 @@
       "icon": "cdk5live.neuron",
       "needs": 350,
       "engine": 1,
-      "fp": "5dd86b4c117fa021",
-      "bytes": 56932530,
+      "fp": "9429351c6abea786",
+      "bytes": 56932669,
       "files": {
-        "audio/narration.mp3": "46e5df545621d14a",
+        "audio/narration.mp3": "9b6bb324db280a7d",
         "data/brain.bin": "e015c047d8949cb1",
         "data/brain_hi.bin": "8fe11031a1a8ae47",
         "data/cone.bin": "2652420e5b562403",
@@ -965,7 +965,7 @@
         "data/wood.bin": "5983eb3a2bd83ff3",
         "data/wood_hi.bin": "48ce88b3cfb7761b",
         "icon.png": "c7c87dc3346b0c6f",
-        "main.js": "93ead898e76dbf94",
+        "main.js": "0ddd9222d6c1b32a",
         "minis.js": "848645a8c307ecc1",
         "story.json": "741f60846e9cf17f"
       }

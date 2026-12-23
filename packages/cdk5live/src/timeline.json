@@ -34,7 +34,7 @@
       [347.39, 315.8],
       [378.41, 344], [410.2, 372.9]
     ],
-    "ends": { "title": 25.3, "cell": 61.6, "switch": 105.05, "map": 128.4, "grow": 161.9, "way": 189.5, "note": 222, "cut": 252.25, "loose": 276.55, "tangle": 317.05, "free": 345.85, "land": 376.8, "end": 395.95 }
+    "ends": { "title": 25.3, "cell": 61.6, "switch": 105.05, "map": 128.4, "grow": 161.9, "way": 189.5, "note": 222, "cut": 252.25, "loose": 276.55, "tangle": 317.05, "free": 345.85, "land": 376.8, "end": 401 }
   },
   "ev": [
     { "t": 0, "on": "camera", "what": "cam", "set": "brain", "view": "far", "spin": -26 },
@@ -337,6 +337,8 @@
     { "t": 356.05, "on": "panel", "what": "line", "line": "end.c" },
     { "t": 361.05, "on": "panel", "what": "line", "line": "end.d" },
     { "t": 361.05, "on": "camera", "what": "cam", "set": "brain", "view": "default", "spin": -0.5, "ease": "spin" },
+    { "t": 361.95, "on": "panel", "what": "line", "line": "end.go" },
+    { "t": 362.55, "on": "panel", "what": "line", "line": "end.credits" },
     { "t": 367.05, "on": "camera", "what": "cam", "set": "brain", "view": "far", "spin": 14 },
     { "t": 372.87, "on": "camera", "what": "cam", "set": "brain", "view": "far", "spin": 25.7, "ease": "spin" }
   ]
