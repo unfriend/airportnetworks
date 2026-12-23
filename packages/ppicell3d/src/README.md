@@ -43,8 +43,8 @@ drawn. The shade in every file is baked: how much of the sky each point sees.
 ## Fast in a headset
 
 Measured on a Quest 3 at 120 Hz (December 2026; the headset bench, the story put there as an overlay): a mean of about
-9.2 ms a frame, no second of the story over 11.6 (the close views of the organelles; 11.1 is 90 Hz, 13.9 is 72). Now and then,
-about twice a minute and never twice at one place, a single frame takes 20 to 47 ms: the browser's own pause. In explore mode 8.3 to
+9.2 ms a frame, no second of the story over 11.6 (the close views of the organelles; 11.1 is 90 Hz, 13.9 is 72). Once or
+twice a minute a single frame takes 20 to 47 ms, at no fixed place in the story; most likely the browser's own clean-up (not proven). In explore mode 8.3 to
 12.0 ms (measured before the last changes to the models). What keeps it there:
 
 - **Fades** (`LK`'s `fades`, `sets/look.js`): a set that comes or goes leaves out a part of the picture's points. In a headset a mask
