@@ -194,6 +194,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   fx.gain(1, 1, 1, 1).fog(4, .10);
   return Object.assign(set, {
     mood: { top: '#1c1219', low: '#0d090b', pool: '#4a3036', size: 1, up: .05 },
+    xr: { big: 2.25, most: 1.3 },
     params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_net: 0, organ_tags: 0 },
     update,
     anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
