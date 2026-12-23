@@ -266,8 +266,8 @@ function diveSetup(K, sets, root) {
   for (const k of DIVE_CHAIN) { const s = sets[k]; s.F = fr.F[k]; s.group.position.set(0, 0, 0); s.group.quaternion.set(...fr.Q[k]); }
   return fr;
 }
-// every data file the sets name, once each: what FORMS.load fetches in the first load step
-const diveFiles = sets => [...new Set(DIVE_CHAIN.flatMap(k => sets[k].files || []))];
+// every data file the sets name, once each: what FORMS.load fetches in the first load step; first the places' tables, which PL reads (src/tables.mjs)
+const diveFiles = sets => [...new Set(['places'].concat(DIVE_CHAIN.flatMap(k => sets[k].files || [])))];
 // the files are in: the land's heights to PL, before any set builds, and the backdrop, the medium's colour behind everything
 // (inside of a ball at the far sphere, drawn after all that is whole, so it only pays where nothing is; none in AR)
 function diveGround() {
@@ -412,6 +412,9 @@ function diveFill(n, scene) {
 // ------------------------------------------------------------------------------------------------ read-outs --
 // The ruler's labels (section 6): 10^n metres, n from 7 to -10
 const DIVE_RULER = ['10,000 km', '1,000 km', '100 km', '10 km', '1 km', '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 µm', '10 µm', '1 µm', '100 nm', '10 nm', '1 nm', '0.1 nm'];
+// a number as toLocaleString('en-GB') writes it, up to three places after the point: 12,742. By hand, since the browser's own took 15 ms at
+// its first call on a laptop (it reads its tables of the world's languages first): most of what the program's own start took
+const diveNum = n => (n % 1 ? String(n) : String(n).replace(/\B(?=(?:\d{3})+$)/g, ','));
 // the view's width in words, on a 1-2-5 ladder ("about 3 km"), for the read-outs
 function diveSize(m) {
   const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
@@ -419,7 +422,7 @@ function diveSize(m) {
   for (const x of U) if (m >= x[0] * 0.95) { u = x; break; }
   const v = m / u[0], e = Math.floor(Math.log10(v)), f = v / Math.pow(10, e), g = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
   const n = g * Math.pow(10, e);
-  return `about ${n >= 1 ? Math.round(n).toLocaleString('en-GB') : String(+n.toPrecision(1))} ${u[1]}`;
+  return `about ${n >= 1 ? diveNum(Math.round(n)) : String(+n.toPrecision(1))} ${u[1]}`;
 }
 
 // the one line both panels say of it (never the band's name before it: "The nucleus: about 1 µm across" read as the nucleus's own size)

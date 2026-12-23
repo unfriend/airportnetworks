@@ -46,7 +46,7 @@ const SCALE_SAID = [['size_earth', 0], ['alps_arc', 22.8], ['size_city', 31], ['
 function scaleRound(m) {
   const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
   const u = U.find(x => m >= x[0] * 0.999) || U[U.length - 1], v = m / u[0], r = +v.toPrecision(v >= 1000 ? 3 : 2);
-  return r.toLocaleString('en-GB') + ' ' + u[1];
+  return diveNum(r) + ' ' + u[1];
 }
 const SCALE_MARKS = (() => {
   const out = [];
