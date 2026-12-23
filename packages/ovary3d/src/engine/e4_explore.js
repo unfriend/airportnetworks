@@ -59,7 +59,7 @@ function kindStats(k) {
 //#use @explore-std -openScene -STEP
 //#use statsHtml
 // params that pick something by number jump to their new value instead of easing through the ones in between
-const STEP = new Set(['page_kind']);
+const STEP = new Set(['page_kind', 'grove_kind']);
 // (the forest's vote, played again: this device's own clock, never shared)
 let voteT = 0;
 // what the tab's fields ask of the scene on show, beyond its own controls
