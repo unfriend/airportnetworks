@@ -84,6 +84,7 @@ function pageCss() { return `
   body:not(.focus):not(.arr-ed) #panel { bottom: auto; max-height: calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   body:not(.focus):not(.exploring) #panel { transition: height 0.55s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.6s; }
   body:not(.focus) #panel[data-card] { overflow: hidden; overflow: clip; }   /* (clip: nothing can scroll it; hidden for an old browser) */
+  body:not(.focus) #panel[data-card] #story { scrollbar-width: none; } body:not(.focus) #panel[data-card="low"] #story { overflow-y: auto; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px); mask-image: linear-gradient(to bottom, transparent, #000 22px); }
   body:not(.focus) #panel[data-card] #slides { position: absolute; left: 22px; right: 22px; bottom: 14px; margin: 0; padding: 0; border: 0; }
   #story h1 { font-size: 40px; margin: 4px 0 12px; } #story h2 { font-size: 28px; margin: 0 0 12px; } #story .lede { font-size: 18px; margin-bottom: 14px; }
   #story .credits { font-size: 12px; margin: 0; }
@@ -119,7 +120,7 @@ function namesFit() {
 // the card: its height the last line's foot, a moment before the voice gets there
 function cardFit(it, t) {
   const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
-  if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; } return; }
+  if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = $('#story').style.height = ''; } return; }
   const leap = Math.abs(t - C.t) > 0.6; C.t = t;      // (a jump along the timeline: the new card stands at once)
   // (the card is half a second ahead of the voice: it has made room by the time a line comes in)
   const due = e => e.o > 0 || (t > e.at - 0.5 && t < e.at);
@@ -130,11 +131,13 @@ function cardFit(it, t) {
   const first = !C.on || leap; Object.assign(C, { on: true, ch: it, n, w, h, s });
   p.dataset.card = '';
   const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
-  let to = 0, all = 0;
-  for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (due(e)) to = Math.max(to, y); }
-  if (all + foot > most + 1) delete p.dataset.card;   // (too low a window: it scrolls)
+  let to = 0;
+  for (const e of it.els) if (due(e)) to = Math.max(to, end(e.el));
+  // (too low a window for all that is said: the card stays as tall as it may be and its text moves up, the newest line in view; it can be scrolled back)
+  const box = $('#story'), over = Math.max(0, Math.ceil(to + foot - most)); p.dataset.card = over ? 'low' : ''; box.style.height = over ? Math.floor(most - foot - parseFloat(cs.paddingTop)) + 'px' : '';
+  if (over) box.scrollTo({ top: over, behavior: first ? 'instant' : 'smooth' }); else box.scrollTop = 0;
   if (first) p.style.transition = 'none';
-  if (to) p.style.height = Math.round(Math.min(p.dataset.card === undefined ? all + foot + 40 : to + foot, most)) + 'px';
+  if (to) p.style.height = Math.round(Math.min(to + foot, most)) + 'px';
   p.style.opacity = to ? 1 : 0;
   if (first) { void p.offsetHeight; p.style.transition = ''; }
 }
