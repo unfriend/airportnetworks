@@ -19,7 +19,7 @@ export function frames(P) { const n = P.length, T = P.map((p, i) => norm(sub(P[M
 // ================================================================ the tube ==
 // from the womb (left, thin, lost in the dark) up over the ovary, wider and wider, down at the right end, where it opens
 export const TUBE = curve([[-2.75, .62, -.62, .060], [-2.15, .80, -.56, .068], [-1.55, 1.06, -.47, .082], [-.95, 1.24, -.44, .105], [-.35, 1.36, -.40, .130], [.25, 1.46, -.36, .150], [.82, 1.44, -.28, .172], [1.28, 1.26, -.16, .182], [1.55, .94, -.02, .176], [1.60, .62, .08, .165], [1.53, .38, .14, .172]], 120);
-const SOFT = mk();
+const SOFT = mk(); let FRINGE;
 {
   const Fr = frames(TUBE), S = 26, n = TUBE.length, id = []; let L = 0;
   TUBE.forEach((p, i) => {
@@ -37,27 +37,8 @@ const SOFT = mk();
   const e = TUBE[n - 1].slice(), [T0, u, v] = Fr[n - 1], ax = norm(add(T0, [-.22, -.05, .25])), U = norm(sub(u, mul(ax, dot(u, ax)))), V = cross(ax, U), mouth = [], S2 = 52, R = [[-.015, .985, 1], [.05, 1.08, 1], [.11, 1.25, .9], [.16, 1.46, .5], [.17, 1.53, 0], [.135, 1.36, 0], [.03, .95, 0], [-.10, .60, 0], [-.22, .25, 0]];
   R.forEach(([h, k, out], j) => { mouth.push([]); for (let i = 0; i < S2; i++) { const a = i / S2 * TAU, c = Math.cos(a), s = Math.sin(a), pl = out ? 0 : .07 * Math.cos(6 * a + 1.5 * n1(c, s, 3)), r = e[3] * k * (1 + pl + (j ? .07 * fbm(n1, 2 * c, 2 * s, 7, 2) : 0)), D = add(mul(U, c), mul(V, s)), q = add(add(e.slice(0, 3), mul(ax, h)), mul(D, r)); const col = out ? mix3(C.fim, C.tube, out) : mix3(C.fim, C.fimD, smooth(4, 7, j)); mouth[j].push(pt(SOFT, q, col, .36, out ? .2 : .3, [.88 - .01 * j, .16 + .30 * Math.abs(1 - 2 * i / S2)], [0, 0, 255, 0])); } });
   for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < S2; i++) { const l = (i + 1) % S2; SOFT.idx.push(mouth[j][i], mouth[j][l], mouth[j + 1][i], mouth[j][l], mouth[j + 1][l], mouth[j + 1][i]); }
-  // ---- the fringe: thin leaves with a channel down the middle and a frill that grows towards the edge, no two alike; soft, they hang and spread
-  const r = rng(808), leaf = (a, o) => {
-    const D = add(mul(U, Math.cos(a)), mul(V, Math.sin(a))), nu = o.nu, nv = o.nv, sd = r() * 50; let p = add(add(e.slice(0, 3), mul(ax, o.h)), mul(D, e[3] * o.q)), d = norm(add(mul(ax, o.f), D)); const path = [], W = [], st = o.L / nu;
-    // each hangs its own way: outwards, over the edge, then down and in, and curls a little
-    const fall = norm(add([-.25, -1, .1], mul(D, o.out))), side0 = norm(cross(ax, D)); for (let i = 0; i <= nu; i++) { const t = i / nu; path.push(p); W.push(d); d = norm(add(d, mul(add(fall, [n1(1.7 * t, sd, 1) * .8, n1(1.7 * t, sd, 5) * .5, n1(1.7 * t, sd, 9) * .8]), st * o.dr * (.5 + t)))); p = add(p, mul(d, st)); }
-    // a ribbon that widens to a blunt round end, frilled all round its edge like a leaf of lettuce: more edge than there is room for
-    const ids = [], p1 = r() * 9; for (let i = 0; i <= nu; i++) {
-      const t = i / nu, T = W[i]; let sv = norm(sub(side0, mul(T, dot(side0, T)))), nn = cross(T, sv); const tw = o.tw * t * t, s2 = add(mul(sv, Math.cos(tw)), mul(nn, Math.sin(tw))); nn = cross(T, s2);
-      const w = o.W * (.42 + .78 * smooth(0, .8, t)) * (1 - .42 * Math.max(0, (t - .72) / .28) ** 2) * (1 + .16 * n1(5 * t, sd, 3)); ids.push([]);
-      for (let j = 0; j <= nv; j++) {
-        const q = Math.sin((2 * j / nv - 1) * 1.35) / Math.sin(1.35), aq = Math.abs(q), al = Math.atan2(1.6 * q * w, (t - .25) * o.L), far = Math.max(aq ** 2.2, smooth(.60, 1, t)), rise = smooth(.26, .60, t), am = o.ru * rise * far;
-        const ph = o.k * al + p1 + 1.8 * n1(1.7 * al + sd, 2 * t, 1), wv = Math.sin(ph) + .45 * Math.sin(1.9 * ph + sd) * far, lobe = Math.cos(ph) * am * .55;   // (it leans to and fro as it rises and falls)
-        const P0 = add(add(add(path[i], mul(s2, q * (w + lobe))), mul(T, (1 - q * q) * .35 * w * t * t + lobe * smooth(.7, 1, t))), mul(nn, -o.ch * w * q * q + am * wv)); const deep = smooth(.75, .0, t), str = n2(7 * q + sd, 2.2 * t, 2), edgy = Math.max(aq ** 5, smooth(.88, 1, t));
-        const col = mix3(mix3(mix3(C.fim, C.tube, clamp(.35 + .5 * str)), C.fimD, clamp(.45 * deep * (1 - .5 * aq) + .22 * smooth(.25, .0, aq))), C.fimE, .70 * edgy);
-        ids[i].push(pt(SOFT, P0, col, .42, .25 + .6 * edgy, [.30 + .16 * q + .05 * (sd % 3), .30 + .40 * t], [Math.round(255 * Math.max(t, .012)), Math.round(255 * r0(a)), 255, Math.round(255 * (q * .5 + .5))]));
-      }
-    }
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a1 = ids[i][j], b = ids[i][j + 1], c = ids[i + 1][j + 1], d1 = ids[i + 1][j]; if (j < nv / 2) SOFT.idx.push(a1, b, d1, b, c, d1); else SOFT.idx.push(a1, b, c, a1, c, d1); }
-  }, r0 = a => (a / TAU % 1 + 1) % 1;
-  const N = 20; for (let i = 0; i < N; i++) leaf((i + .6 * r()) / N * TAU, { h: .155 - .03 * (i % 2), q: 1.42 - .14 * (i % 2), f: .15 + .8 * r(), L: .30 + .28 * r(), W: .050 + .030 * r(), nu: 22, nv: 12, dr: 2.0 + 2.0 * r(), out: .30 + .7 * r(), tw: (r() - .5) * 2.2, ru: .017 + .010 * r(), k: 6.5 + 4 * r(), ch: .3 + .5 * r() });
-  for (let i = 0; i < 13; i++) leaf((i + .6 * r()) / 13 * TAU + .3, { h: .12, q: 1.10, f: 1.4 + 1.1 * r(), L: .24 + .20 * r(), W: .038 + .022 * r(), nu: 16, nv: 10, dr: 1.3 + 1.4 * r(), out: .15 + .5 * r(), tw: (r() - .5) * 2.4, ru: .013 + .008 * r(), k: 5.5 + 3 * r(), ch: .4 + .5 * r() });
+  // the fringe itself is not in the file: its leaves are bent and frilled where they are drawn (sets/organ.js, orgLeaf); they need the mouth's place
+  FRINGE = { e: e.slice(0, 4), ax, u: U, v: V };
 }
 // ================================================== the ligament to the womb ==
 {
@@ -118,8 +99,8 @@ export function paintVeil() {
 }
 if (process.argv[1] && process.argv[1].endsWith('organ-place.mjs')) {
   const mesh = (M, o) => { const m = F.mesh(M.pos, M.idx, { col: M.col, rough: M.rough, uv: M.uv }); m.patched = true; if (o) F.light(m, { reach: o.reach, rays: 56, sun: KEY, spread: 18, bvh: o.bvh }); m.thick = Float32Array.from(M.thick); m.thickMax = 1; return m; };
-  const soft = mesh(SOFT, { reach: .16 }); for (let i = 0; i < soft.ao.length; i++) if (SOFT.so[4 * i] > 0) { soft.ao[i] = .38 + .62 * soft.ao[i]; soft.sun[i] = .22 + .78 * soft.sun[i]; }   // (thin leaves let light through)
+  const soft = mesh(SOFT, { reach: .16 });
   const ves = mesh(VES, { reach: .10 }), veil = mesh(VEIL);
   const u8 = a => Uint8Array.from(a, v => Math.max(0, Math.min(255, Math.round(v))));
-  write('organplace', { meshes: { soft, ves, veil }, arrays: { softSo: u8(SOFT.so), vesSo: u8(VES.so), vesVe: Int8Array.from(VE), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 66) } });
+  write('organplace', { meshes: { soft, ves, veil }, arrays: { softSo: u8(SOFT.so), vesSo: u8(VES.so), vesVe: Int8Array.from(VE), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 66) }, meta: { fringe: FRINGE } });
 }

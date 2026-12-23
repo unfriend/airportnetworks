@@ -24,7 +24,7 @@ const HAND = [
   ['luteum', .345, .150, .200, {}],
   // scars, in the order they come
   ['scar', -.120, -.135, .058, {}], ['scar', .520, -.085, .040, {}], ['scar', -.500, .135, .034, {}], ['scar', .130, -.215, .036, {}], ['scar', -.480, -.090, .030, {}],
-  ['scar', -.205, .140, .066, {}], ['scar', .300, -.150, .072, {}], ['scar', -.735, -.090, .036, {}], ['scar', -.030, -.255, .050, {}], ['scar', .020, .055, .056, {}], ['scar', .615, .245, .044, {}],
+  ['scar', -.205, .140, .066, {}], ['scar', .300, -.150, .072, {}], ['scar', -.770, -.120, .034, {}], ['scar', -.030, -.255, .050, {}], ['scar', .020, .055, .056, {}], ['scar', .615, .245, .044, {}],
   ['scar', -.335, .035, .078, {}], ['scar', .150, -.055, .062, {}], ['scar', -.515, -.330, .040, {}], ['scar', .385, -.225, .034, {}], ['scar', -.255, .330, .048, {}],
 ];
 
@@ -69,7 +69,7 @@ export const FEATS = (() => {
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
     if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
-    if (kind === 'scar') { f.flat = .52 + .34 * r(); lob(2, .07); lob(3, .13); lob(4, .10); lob(5, .06); f.sc = [Math.round(7 + 40 * rad + 3 * r()), .10, r() * 6]; }
+    if (kind === 'scar') { f.flat = .52 + .34 * r(); lob(2, .10); lob(3, .13); lob(4, .10); lob(5, .09); lob(7, .05); f.sc = [Math.round(7 + 40 * rad + 3 * r()), .10, r() * 6]; }
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
     if (kind === 'vein') { f.flat = .42 + .4 * r(); lob(2, .06); lob(3, .07); lob(4, .03); }
     if (kind === 'cyst') { f.flat = .8; lob(2, .03); lob(3, .03); }
@@ -83,7 +83,7 @@ export const FEATS = (() => {
   let n = 0, tries = 0; const ranks = [36, 35, 33, 32, 31, 29, 28, 27, 25, 23, 22, 20, 19, 17, 16, 14, 13, 12, 11, 9, 7, 6, 4, 3, 2, 1, 0];
   while (n < 27 && tries++ < 60000) { const a = r() * TAU, t = r(), q = n < 6 ? .024 + .012 * r() : .0095 + .013 * r() * r() * 1.2, R = rimAt(a), dep = q * 1.05 + .016 + (n < 6 ? .02 + .15 * t : .10 * t * t), x = Math.cos(a) * (R - dep), y = Math.sin(a) * (R - dep); if (Math.sin(a) > .72) continue; if (N(2.6 * x + 1, 2.6 * y, 1) < -.25 + .5 * r() - (n < 6 ? .5 : 0)) continue; if (!free(x, y, q, .34)) continue; make('small', x, y, q, { rank: ranks[n], egg: r() * 6.28 }); n++; }
   // two small smooth cysts just under the skin
-  make('cyst', -.790, -.030, .022, { h: .2 }); make('cyst', .565, .335, .026, { h: .1 });
+  make('cyst', -.790, -.030, .022, { h: .2 }); make('cyst', .625, .345, .026, { h: .1 });
   // vessels cut across: many and large in the medulla towards the hilum, a few small ones out in the cortex. Arteries and veins often side by side
   n = 0; tries = 0; const V = []; const ok = (x, y, q) => free(x, y, q, .28);
   while (n < 52 && tries++ < 200000) {

@@ -63,13 +63,14 @@ function cobble() {
 }
 // a scar's crimped folds: noise sharpened between two blurs until it lies in winding lobes
 function crimp() {
-  const s = PIC.s, r = rng(77), n = noise3(8), n2 = noise3(9), c = 15, g = Math.ceil(s / c) + 2, G = Array.from({ length: g * g }, () => []), H = new Float32Array(s * s), T = new Float32Array(s * s), fine = unit(blur(Float32Array.from({ length: s * s }, () => r() - .5), s, s, 1));
+  const s = PIC.s, r = rng(77), n = noise3(8), n2 = noise3(9), c = 31, g = Math.ceil(s / c) + 2, G = Array.from({ length: g * g }, () => []), H = new Float32Array(s * s), T = new Float32Array(s * s), fine = unit(blur(Float32Array.from({ length: s * s }, () => r() - .5), s, s, 1));
   for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) { const x = (i - .5 + .95 * (r() - .5)) * c, y = (j - .5 + .95 * (r() - .5)) * c; G[j * g + i].push([x, y, 6 * r() * r(), Math.floor(7 * n(x / 24, y / 24, 1)), r()]); if (r() < .3) G[j * g + i].push([x + c * (r() - .5), y + c * (r() - .5), -2, Math.floor(7 * n(x / 24, y / 24, 1)), r()]); }
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const wx = x + 5 * fbm(n2, x / 26, y / 26, 1, 3), wy = y + 5 * fbm(n2, x / 26 + 7, y / 26, 1, 3), ci = Math.floor(wx / c + 1), cj = Math.floor(wy / c + 1); let a = 1e9, b = 1e9, q = null;
     for (let j = cj - 2; j <= cj + 2; j++) for (let i = ci - 2; i <= ci + 2; i++) { if (i < 0 || j < 0 || i >= g || j >= g) continue; for (const p of G[j * g + i]) { const d = Math.hypot(p[0] - wx, p[1] - wy) - p[2]; if (d < a) { if (q && q[3] !== p[3]) b = a; a = d; q = p; } else if (d < b && q[3] !== p[3]) b = d; } }
-    const e = clamp((b - a) / 11), k = y * s + x, low = fbm(n, x / 80, y / 80, 1, 3), deep = smooth(-.3, .3, n(x / 48, y / 48, 6)), dome = 1 - (1 - e) * (1 - e);
-    H[k] = (4.0 + 3.2 * deep) * dome + 9 * low + .9 * fbm(n2, x / 12, y / 12, 5, 2) + .10 * fine[k]; T[k] = .60 + .06 * (e - .5) - (.07 + .24 * deep) * (1 - smooth(0, .22, e)) + .07 * low + .008 * fine[k];
+    const e = clamp((b - a) / 20), k = y * s + x, low = fbm(n, x / 80, y / 80, 1, 3), deep = smooth(-.3, .3, n(x / 48, y / 48, 6)), dome = 1 - (1 - e) * (1 - e);
+    const lam = Math.sin((b - a) * 1.15 + 2.2 * fbm(n2, x / 30, y / 30, 8, 2)) * smooth(.04, .25, e) * (1 - .6 * smooth(.6, 1, e));   // (layers that follow the folds)
+    H[k] = (3.6 + 2.2 * deep) * dome + 6 * low + .30 * lam + .5 * fbm(n2, x / 14, y / 14, 5, 2) + .06 * fine[k]; T[k] = .62 + .05 * (e - .5) + .030 * lam - (.05 + .13 * deep) * (1 - smooth(0, .20, e)) + .06 * low + .006 * fine[k];
   }
   return { H, T, k: .048 };
 }

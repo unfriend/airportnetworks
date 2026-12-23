@@ -14,7 +14,7 @@
 // 45; in the end 17), a cut vessel for about 20 (52, of 1,050); a resting follicle for about 170 of the 1.5 million at birth (9,000).
 SETS.organ = function (K) {
   const { THREE, clamp } = K, D = OVARY3D_DATA, set = K.newSet('organ'), fx = FX.of(set), lin = FX.lin, V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), V3 = (a, b, c) => new THREE.Vector3(a, b, c), v = x => ({ value: x });
-  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), LI = FE.findIndex(f => f[0] === 'luteum'), R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
   // ---- what the parts share. uRip: the ripe follicle's middle and radius now; uAgeK: the shape's age, the organ's size, its surroundings' size, 1 - age
   const own = { uRip: v(V4(FE[RI][1], FE[RI][2], FE[RI][3], R0)), uAgeK: v(V4(0, 1, 1, 1)), uLit: v(V4(0, 0, 0, 0)), uLit2: v(V4(0, 0, 0, 0)), uDim: v(0), uOld: v(V3(1, 1, 1)) };
   const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; varying vec4 vKw;
@@ -22,7 +22,7 @@ const vec3 ORG_HIL = vec3(0.02, 0.50, -0.10); const float ORG_R0 = ${R0.toFixed(
 float orgGrow(float d) { float r = uRip.w; return r <= ORG_R0 ? d : pow(max(d * d * d + r * r * r - ORG_R0 * ORG_R0 * ORG_R0, 1e-9), 0.33333333); }
 void orgPush(inout vec3 p, inout vec3 n, float k) { if (uRip.w > ORG_R0) { vec3 d = p - uRip.xyz; float l = max(length(d), 1e-4), g = orgGrow(l) / l; vec3 u = d / l; float a = dot(n, u); n = normalize(mix(n, (n - u * a) / g + u * (a * g * g), k)); p = mix(p, uRip.xyz + d * g, k); } }
 vec3 orgAge(vec3 p, float bound) { return ORG_HIL + (p - ORG_HIL) * mix(uAgeK.z, uAgeK.y, bound); }
-float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : g < 5.5 ? uLit2.y : 0.0; }
+float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : 0.0; }
 `;
   const BUMP = 'm.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
   const attr = (g, file, list) => { for (const [k, a, w, nz] of list) g.setAttribute(k, new THREE.BufferAttribute(MODELS.arr(file, a), w, !!nz)); return g; };
@@ -40,7 +40,7 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
     if (id < 250) {
       vec4 fe = uFe[id]; s = fe.w; if (aFe.y > 0.5 && aFe.y < 1.5) vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.45, 0.45, 0.1))) * vec3(0.80, 0.68, 0.53) + vec3(0.27, 0.23, 0.18), uPale * 0.94); vec2 d = p.xy - fe.xy; float rm = aRe.x * 0.65, R = aRe.y * 0.65;
       if (R <= 0.0) { float g = s; if (id == ${RI} && s > 1.0) { float D = length(vec2(rm, ${(.055 * R0 + .0012).toFixed(5)})); g = orgGrow(D) / D; } vec3 b = p - fe.xyz; if (id == ${RI}) { float h = length(b.xy) / rm, k = 1.0 - 0.62 * uRipe; b.xy *= h > 0.7 ? (1.0 - (1.0 - h) * k) / h : (1.0 - 0.3 * k) / 0.7; vRp = uRipe; } p = fe.xyz + b * g; if (s < 0.004) on = 0.0; }
-      else { if (id == ${RI}) s = min(s, 1.0); float B2 = dot(d, d), k = rm * rm, A2 = max(B2 - k * 1.002, 0.0) / (1.0 - k / (R * R)), w = clamp(1.0 - A2 / (R * R), 0.0, 1.0); p.xy = fe.xy + d * (sqrt(A2 + s * s * k * w) / max(sqrt(B2), 1e-5)); p.z = mix(p.z, fe.z + s * (p.z - fe.z), w); float o = w * max(1.0 - s, 0.0); n = normalize(mix(n, vec3(0.0, 0.0, 1.0), o)); vBake.xy = mix(vBake.xy, vec2(1.0), o); red *= smoothstep(0.0, 0.7, s); if (id == ${RI} && uRip.w > ORG_R0) p.z = fe.z + (p.z - fe.z) * mix(1.0, uRip.w / ORG_R0, w); }
+      else { if (id == ${RI}) s = min(s, 1.0); float B2 = dot(d, d), k = rm * rm, A2 = max(B2 - k * 1.002, 0.0) / (1.0 - k / (R * R)), w = clamp(1.0 - A2 / (R * R), 0.0, 1.0); p.xy = fe.xy + d * (sqrt(A2 + s * s * k * w) / max(sqrt(B2), 1e-5)); p.z = mix(p.z, fe.z + s * (p.z - fe.z), w); float o = w * max(1.0 - s, 0.0); n = normalize(mix(n, vec3(0.0, 0.0, 1.0), o)); vBake.xy = mix(vBake.xy, vec2(1.0), o); red *= smoothstep(0.0, 0.7, s) * (id == ${LI} ? 1.0 - uPale : 1.0); if (id == ${RI} && uRip.w > ORG_R0) p.z = fe.z + (p.z - fe.z) * mix(1.0, uRip.w / ORG_R0, w); }
     }
     if (!(id == ${RI} && aRe.y <= 0.0)) { vec2 d = p.xy - uRip.xy; float l = max(length(d), 1e-4); p.xy = uRip.xy + d / l * orgGrow(l); }
     p += aAge.xyz * (0.16 * uAgeK.x); p.z *= uMir; n.z *= uMir; p = orgAge(p, 1.0);
@@ -70,27 +70,65 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
   { vec3 t = texture2D(uSkin, vUv).rgb; float s = vL.z < 0.0 ? -1.0 : 1.0, y = uAgeK.x; vec3 N = vec3(m.n.xy, m.n.z * s); float a = 1.0 / (1.0 + max(N.z, -0.8)); vec2 g = (t.rg - 0.498) * (1.7 - 0.6 * vKw.x + 1.5 * y); if (y > 0.0) g += (texture2D(uSkin, abs(fract(vUv * 1.35 + 0.13) * 2.0 - 1.0)).rg - 0.498) * vec2(2.2 * y);
     ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0) * (1.0 - 0.72 * y), pa = clamp(t.b * 2.0 - 1.0, 0.0, 1.0);
     m.col = mix(m.col, mix(vec3(0.42, 0.27, 0.17), vec3(0.60, 0.49, 0.37), smoothstep(0.35, 0.95, m.open)), 0.70 * y); m.col = mix(m.col, vec3(0.74, 0.47, 0.33), vKw.x * 0.7); m.col = mix(m.col, m.col * vec3(0.52, 0.12, 0.13), bl * (1.0 + 0.2 * vKw.x)); m.col = mix(m.col, vec3(0.82, 0.74, 0.70), pa * 0.8);
-    m.rough += 0.10 * y - 0.06 * vKw.x; m.coat *= (1.0 - 0.45 * y) * (0.35 + 0.65 * smoothstep(0.44, 0.60, t.b)); m.thin += 0.5 * vKw.x; m.emi += m.col * vec3(0.10, 0.055, 0.04); vec3 nb = normalize(mix(normalize(vN), m.n, 1.7)); m.emi += textureLod(uEnv, 2.0 * dot(nb, V) * nb - V, 1.0).rgb * (0.075 * (1.0 - 0.4 * y) * smoothstep(0.42, 0.62, t.b)); }` }), 'attribute vec4 aAge; attribute vec2 aNo;');
+    m.rough += 0.10 * y - 0.06 * vKw.x; m.coat *= (1.0 - 0.45 * y) * (0.35 + 0.65 * smoothstep(0.44, 0.60, t.b)) * smoothstep(0.08, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.30 - dot(m.n, V))); m.thin += 0.5 * vKw.x; { float sh = smoothstep(0.15, -0.45, dot(m.n, uKey)); m.col = mix(m.col, m.col * vec3(1.45, 0.92, 0.76), sh); m.emi += m.col * mix(vec3(0.10, 0.055, 0.04), vec3(0.13, 0.085, 0.07), sh); } vec3 nb = normalize(mix(normalize(vN), m.n, 1.7)); m.emi += textureLod(uEnv, 2.0 * dot(nb, V) * nb - V, 1.0).rgb * (0.075 * (1.0 - 0.4 * y) * smoothstep(0.42, 0.62, t.b)); }` }), 'attribute vec4 aAge; attribute vec2 aNo;');
   const lidG = attr(MODELS.geo('organskin', 'lid'), 'organskin', [['aAge', 'lidAge', 4, 1], ['aNo', 'lidNo', 2, 1]]), backG = attr(MODELS.geo('organskin', 'back'), 'organskin', [['aAge', 'backAge', 4, 1], ['aNo', 'backNo', 2, 1]]);
   const lidMesh = mesh(lidG, skinMat(lidG, lidU.uGone), lid), back = mesh(backG, skinMat(backG, v(0)));
+
+  // a place on a leaf of the fringe: t along it, s across (-1 .. 1); wave: which way the frill leans there
+  const v3 = a => 'vec3(' + a.map(x => x.toFixed(5)).join(', ') + ')', LEAF = (() => { const f = MODELS.meta('organplace').fringe; return `attribute vec4 aLa, aLb, aLc, aLd;
+const vec3 ORG_FU = ${v3(f.u)}, ORG_FV = ${v3(f.v)}, ORG_FA = ${v3(f.ax)};
+vec3 orgLeaf(float t, float s, out float wave) {
+  float L = aLa.w, W = aLb.w, sd = aLc.w, tw = aLd.x, ru = aLd.y, k = aLd.z, a = aLd.w; vec3 b0 = aLa.xyz, sw = L * vec3(0.16 * sin(uT * 0.62 + a - 1.0) + 0.05 * sin(uT * 1.13 + 3.0 * a), 0.05 * sin(uT * 0.53 + 2.0 * a), 0.15 * sin(uT * 0.47 + 2.0 * a));
+  vec3 p1 = b0 + aLb.xyz * (L * 0.42) + 0.25 * sw, p2 = p1 + aLc.xyz * (L * 0.62) + sw, e0 = p1 - b0, e1 = p2 - p1, T = normalize(mix(e0, e1, t)), P = mix(mix(b0, p1, t), mix(p1, p2, t), t);
+  vec3 S = cross(ORG_FA, b0 - ${v3(f.e.slice(0, 3))}); S = normalize(S - T * dot(S, T)); vec3 N = cross(T, S); float q = tw * t * t, c = cos(q), z = sin(q); vec3 S1 = S * c + N * z; N = N * c - S * z; S = S1;
+  P += N * (L * 0.055 * t * sin(6.0 * t + sd * 40.0 - uT * 0.55)) + S * (L * 0.05 * t * sin(4.3 * t + sd * 71.0));
+  float w = W * (0.40 + 0.80 * smoothstep(0.0, 0.62, t)) * sqrt(max(1.0 - pow(smoothstep(0.70, 1.13, t), 2.0), 0.0)) * (1.0 + 0.16 * sin(t * 9.0 + sd * 50.0)), far = max(s * s, 0.8 * smoothstep(0.70, 1.0, t)), am = W * ru * smoothstep(0.12, 0.62, t) * far;
+  float ph = k * (t * L / 0.42 + 0.10 * sin(7.0 * t + sd * 20.0)) + sd * 60.0 + s * (2.4 + 2.6 * smoothstep(0.6, 1.0, t)); wave = (sin(ph) + 0.28 * sin(1.7 * ph + sd * 33.0) * far) * far * smoothstep(0.05, 0.4, t); float lobe = cos(ph) * am * 0.40;
+  return P + S * (s * (w + lobe)) + T * ((1.0 - s * s) * 0.80 * W * t * t + lobe * smoothstep(0.6, 1.0, t)) + N * (-0.45 * w * s * s + am * (sin(ph) + 0.28 * sin(1.7 * ph + sd * 33.0) * far));
+}`; })();
 
   // ======================================================= what holds it ==
   const place = new THREE.Group(); set.group.add(place); const placeU = { uTube: v(1) };
   const softG = attr(MODELS.geo('organplace', 'soft'), 'organplace', [['aSo', 'softSo', 4, 1]]), vesG = attr(MODELS.geo('organplace', 'ves'), 'organplace', [['aSo', 'vesSo', 4, 1], ['aVe', 'vesVe', 4, 1]]), veilG = attr(MODELS.geo('organplace', 'veil'), 'organplace', [['aSo', 'veilSo', 4, 1]]);
-  const softMesh = mesh(softG, more(FX.solid(set, { geo: softG, uv: true, side: THREE.DoubleSide, wrap: .6, thin: 1, coat: .9, uniforms: Object.assign({ uSkin: skinU.uSkin }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
+  const softMesh = mesh(softG, more(FX.solid(set, { geo: softG, uv: true, side: THREE.DoubleSide, wrap: .6, thin: .6, coat: .7, uniforms: Object.assign({ uSkin: skinU.uSkin }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: `
-  { float w = aSo.x * aSo.x, f = aSo.y * 6.2832, l = aSo.x * 2.4; p += w * (vec3(0.050, 0.018, 0.0) * sin(uT * 0.62 + f - l) + vec3(0.0, 0.016, 0.055) * sin(uT * 0.47 + f * 2.0 - l * 1.3) + 0.012 * vec3(sin(uT * 1.13 + f * 3.0 - 2.0 * l), cos(uT * 0.97 + f - 2.2 * l), sin(uT * 1.21 + f)));
-    float bd = aSo.x > 0.0 ? 0.0 : aSo.w; orgPush(p, n, aSo.x > 0.0 ? 1.0 : bd); p = orgAge(p, bd); vShow = aSo.z * uTube; float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vKw = vec4(aSo.x, aSo.w * 2.0 - 1.0, aSo.y, 0.0); }`,
+  { orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * uTube; float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vUv.x = vUv.y > 0.55 ? vUv.x * 4.4 : (vUv.x - 0.12) * 4.8; }`,
     fhead: 'uniform sampler2D uSkin;',
     body: `
-  { vec3 t = texture2D(uSkin, vUv).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * 2.2; ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
-    m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.9); m.col *= 0.75 + 0.5 * t.b; m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8;
-    if (vKw.x > 0.0) { float q = vKw.y, w = q * (13.0 + 5.0 * sin(vKw.z * 40.0)) + 2.0 * sin(vKw.x * 5.0 + vKw.z * 30.0) * q, h = sin(w) * 0.5 + 0.5, k = smoothstep(0.0, 0.1, vKw.x); m.col *= mix(1.0, 0.72 + 0.42 * h, k); vec3 dx = dFdx(vP), dy = dFdy(vP); float hx = dFdx(w) * cos(w), hy = dFdy(w) * cos(w); vec3 r1 = cross(dy, m.n), r2 = cross(m.n, dx); float det = dot(dx, r1); m.n = normalize(abs(det) * m.n - sign(det) * (hx * r1 + hy * r2) * (0.0022 * k)); m.coat *= 0.30; m.rough += 0.06; } }` }), 'attribute vec4 aSo;'), place);
-  mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .4, coat: .8, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
+  { vec3 t = texture2D(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0)).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * 1.7; ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
+    m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); }` }), 'attribute vec4 aSo;'), place);
+  mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .4, coat: .45, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: `
   { float go = aVe.w, k = go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08), inn = step(0.99, aSo.w); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
     orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); float lit = uLit.w; vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x); vCol.rgb *= 1.0 - uDim * 0.72 * (1.0 - lit); vKw = vec4(0.0, lit, 0.0, 0.0); }`,
-    body: 'm.emi += m.col * vKw.y * 0.25; m.coat *= smoothstep(0.05, 0.40, dot(m.n, V));' }), 'attribute vec4 aSo, aVe;'), place);
+    body: 'm.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05;' }), 'attribute vec4 aSo, aVe;'), place);
+  // ---- the fringe: thin soft leaves in three rows round the tube's mouth, each a strip bent along a line that leaves the mouth and falls, a channel
+  // down its middle, more edge than it has room for (so it frills), folds along it; they sway slowly, as in water. One flat sheet, many copies.
+  const FR = MODELS.meta('organplace').fringe, NL = 58, leafMesh = (() => {
+    const nu = 28, nv = 14, P = [], N = [], I = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { P.push(i / nu, Math.sin((2 * j / nv - 1) * 1.3) / Math.sin(1.3), 0); N.push(0, 0, 1); if (i < nu && j < nv) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.instanceCount = NL;
+    const rn = K.rng ? K.rng(909) : (s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; })(909), at = [0, 1, 2, 3].map(() => new Float32Array(4 * NL)), W3 = (a, k) => a.map(x => x * k), pl = (...L) => L.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]), un = a => W3(a, 1 / Math.hypot(...a)), row = [24, 20, 14];
+    let q = 0; row.forEach((n, l) => { for (let i = 0; i < n; i++, q++) {
+      const a = (i + .75 * rn() + .37 * l) / n * 2 * Math.PI, d = pl(W3(FR.u, Math.cos(a)), W3(FR.v, Math.sin(a))), own1 = q === 0;   // (the first: the long one that reaches the ovary)
+      const L = own1 ? .74 : [.40, .46, .40][l] * (.70 + .62 * rn()), w = own1 ? .050 : [.046, .042, .034][l] * (.75 + .6 * rn()), b0 = pl(FR.e.slice(0, 3), W3(FR.ax, [.145, .150, .085][l]), W3(d, FR.e[3] * [1.44, 1.24, .92][l]));
+      const D0 = own1 ? [-1, .1, .2] : d, up = pl(W3(FR.ax, [.10, .75, 1.7][l] + .5 * rn()), D0), fall = un(pl([-.10, -1, .08], W3(D0, own1 ? 1.4 : [.95, .55, .25][l] * (.4 + 1.1 * rn())), [.7 * (rn() - .5), .5 * (rn() - .5), .7 * (rn() - .5)]));
+      if (own1) b0.splice(0, 3, ...pl(FR.e.slice(0, 3), W3(FR.ax, .14), W3(un([-1, -.1, .1]), FR.e[3] * 1.35)));
+      at[0].set([...b0, L], 4 * q); at[1].set([...un(up), w], 4 * q); at[2].set([...fall, rn()], 4 * q); at[3].set([(rn() - .5) * (own1 ? .6 : 2.4), .24 + .17 * rn(), 11 + 8 * rn(), a], 4 * q); } });
+    ['aLa', 'aLb', 'aLc', 'aLd'].forEach((k, i) => g.setAttribute(k, new THREE.InstancedBufferAttribute(at[i], 4)));
+    return mesh(g, more(FX.solid(set, { geo: g, side: THREE.DoubleSide, rough: .46, wrap: .22, thin: 1, coat: .35, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow; varying vec3 vNn;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0; vNn = vN;',
+      move: `
+  { float wv, w2; vec3 P0 = orgLeaf(p.x, p.y, wv), P1 = orgLeaf(p.x + 0.016, p.y, w2), P2 = orgLeaf(p.x, p.y + 0.05, w2); n = normalize(cross(P2 - P0, P1 - P0)); vKw = vec4(p.x, p.y, aLc.w, wv); p = P0;
+    orgPush(p, n, 1.0); p = orgAge(p, 0.0); vShow = uTube; float y = uAgeK.x, t = vKw.x; vec3 D = cos(aLd.w) * ORG_FU + sin(aLd.w) * ORG_FV; float o = clamp(aLb.w * 14.0, 0.0, 1.0);
+    vBake = vec4(mix(0.42, 1.0, smoothstep(0.02, 0.50, t)), mix(0.30, mix(0.70, 1.0, smoothstep(-0.5, 0.4, dot(D, vec3(-0.576, 0.613, 0.539)))), smoothstep(0.05, 0.65, t)), 0.35, 0.0); vCol = vec4(1.0, 1.0, 1.0, 0.40 + 0.06 * y); }`,
+      fhead: '#define ORG_LEAF 1',
+      body: `
+  { float t = vKw.x, s = vKw.y, sd = vKw.z, face = gl_FrontFacing ? 1.0 : -1.0, y = uAgeK.x; vec3 nn = normalize(vNn);
+    float w = s * (6.0 + 4.0 * sd) + 0.9 * sin(t * 4.0 + sd * 30.0) * (0.3 + s * s) + sd * 40.0, h = sin(w), k = smoothstep(0.0, 0.12, t) * (1.0 - 0.75 * smoothstep(0.72, 1.0, abs(s))) * (1.0 - 0.6 * smoothstep(0.8, 1.0, t));
+    vec3 dx = dFdx(vP), dy = dFdy(vP); float hx = dFdx(w) * cos(w), hy = dFdy(w) * cos(w); vec3 r1 = cross(dy, m.n), r2 = cross(m.n, dx); float det = dot(dx, r1); m.n = normalize(abs(det) * m.n - face * sign(det) * (hx * r1 + hy * r2) * (0.0010 * k));
+    float edge = max(smoothstep(0.72, 1.0, abs(s)), smoothstep(0.88, 1.0, t)), val = clamp(0.5 + 0.5 * face * (vKw.w + 0.35 * h * k), 0.0, 1.0);
+    m.col = mix(vec3(0.54, 0.15, 0.15), vec3(0.70, 0.27, 0.25), smoothstep(0.0, 0.6, t)); m.col = mix(m.col, vec3(0.76, 0.42, 0.38), 0.65 * smoothstep(0.35, 0.9, val)); m.col = mix(m.col, vec3(0.92, 0.66, 0.59), 0.80 * edge); { float r = vKw.z * 17.0 + s * 9.0, ve = abs(sin(r + 1.3 * sin(t * 7.0 + vKw.z * 9.0) + 0.6 * sin(t * 19.0 + s * 5.0))); m.col = mix(m.col, vec3(0.50, 0.07, 0.08), 0.42 * smoothstep(0.10, 0.02, ve) * smoothstep(0.05, 0.3, t) * (1.0 - edge)); } m.col = mix(m.col, vec3(dot(m.col, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.02, 0.90), 0.45 * y) * (1.0 - 0.6 * uDim);
+    m.open *= 0.80 + 0.20 * val; m.sun *= 0.84 + 0.16 * val; m.thin = 0.45 + 0.55 * edge; m.emi += m.col * vec3(0.14, 0.055, 0.05); m.coat *= 0.5 + 0.5 * val; m.n = normalize(m.n + V * max(0.0, 0.22 - dot(m.n, V))); }` }), LEAF), place);
+  })();
   const veil = mesh(veilG, more(FX.glass(set, { geo: veilG, uv: true, side: THREE.DoubleSide, cover: .22, edge: .34, shine: .35, rough: .4, uniforms: Object.assign({ uVeil: v(MODELS.tex('organplace', 'veil')) }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: '{ p = orgAge(p, 0.35); vShow = aSo.x * 0.0 + aSo.z * uTube; vCol.rgb *= 1.0 - 0.6 * uDim; }', fhead: 'uniform sampler2D uVeil;',
     body: '{ vec3 t = texture2D(uVeil, vUv).rgb; float th = 1.0 - 0.45 * uAgeK.x, ar = t.r * th, ve = t.g * th; m.col = mix(mix(m.col, vec3(0.30, 0.10, 0.20), ve), vec3(0.58, 0.07, 0.05), ar); vA = clamp(uMore.x * (0.35 + 1.3 * t.b) + 0.55 * max(ar, ve), 0.0, 0.85); }' }), 'attribute vec4 aSo;'), place);
@@ -102,7 +140,7 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
   const store = FX.beads(set, NM + NS, { minPx: .55, rough: .36, coat: .5, wrap: .4, thin: .3, uniforms: Object.assign({}, own, storeU), head: HEAD + 'uniform float uStoreN, uMac; varying float vMac;',
     move: `
   { float id = float(gl_InstanceID), mac = step(id, ${NM}.0 - 0.5); vMac = mac; float k = mac > 0.5 ? clamp(uMac - id, 0.0, 1.0) : clamp((uStoreN - (id - ${NM}.0)) / (0.05 * uStoreN + 1.0), 0.0, 1.0); r *= k * k * (3.0 - 2.0 * k); vec3 nn = vec3(0.0, 0.0, 1.0);
-    P += normalize(P) * ((iAux.y - 0.5) * 0.32 * uAgeK.x * (1.0 - mac)); if (iAux.w > 0.5) { vec2 dd = P.xy - uRip.xy; float l = max(length(dd), 1e-4); P.xy = uRip.xy + dd / l * orgGrow(l); } if (uRip.w > ORG_R0) r *= mix(1.0, smoothstep(1.0, 1.35, length(P - uRip.xyz) / uRip.w), smoothstep(1.2, 2.2, uRip.w / ORG_R0)); if (iAux.w < 0.5) orgPush(P, nn, 1.0); P = orgAge(P, 1.0); r *= uAgeK.y; P.z -= r * (mac > 0.5 ? 0.30 : 0.55); float lit = mac > 0.5 ? uLit2.y : uLit2.z; col *= 1.0 - 0.72 * uDim * (1.0 - lit); vKw = vec4(0.0, lit, iAux.z, 0.0); shade = 1.0; }`,
+    P += normalize(P) * ((iAux.y - 0.5) * 0.32 * uAgeK.x * (1.0 - mac)); if (iAux.w > 0.5) { vec2 dd = P.xy - uRip.xy; float l = max(length(dd), 1e-4); P.xy = uRip.xy + dd / l * orgGrow(l); } if (uRip.w > ORG_R0) r *= mix(1.0, smoothstep(1.0, 1.35, length(P - uRip.xyz) / uRip.w), smoothstep(1.2, 2.2, uRip.w / ORG_R0)); if (iAux.w < 0.5) orgPush(P, nn, 1.0); P = orgAge(P, 1.0); r *= uAgeK.y * (1.0 + 0.45 * mac * uLit2.y); P.z -= r * (mac > 0.5 ? 0.30 : 0.55); float lit = mac > 0.5 ? uLit2.y : uLit2.z; col *= 1.0 - 0.72 * uDim * (1.0 - lit); vKw = vec4(0.0, lit, iAux.z, 0.0); shade = 1.0; }`,
     body: `
   { float R = sqrt(q); m.n = normalize(N + vF * 0.9); if (vMac > 0.5) { float th = atan(vQ.y, vQ.x), e = 0.80 + 0.10 * sin(th * 3.0 + vKw.z * 30.0) + 0.07 * sin(th * 5.0 + vKw.z * 71.0); if (R > e) discard; m.col = mix(vec3(0.62, 0.42, 0.27), vec3(0.30, 0.16, 0.13), 0.75 * smoothstep(0.34, 0.24, length(vQ - vec2(0.15, -0.1)))); m.col *= (0.9 + 0.12 * sin(vQ.x * 9.0 + vKw.z * 20.0 + 2.0 * sin(vQ.y * 6.0)) + 0.10 * sin(vQ.y * 11.0 + vKw.z * 50.0)) * (1.0 - 0.72 * uDim * (1.0 - vKw.y)); m.coat = 0.15; } else { float th = atan(vQ.y, vQ.x), c = 0.5 + 0.5 * cos(th * (9.0 + floor(vKw.z * 4.0)) + vKw.z * 40.0), ring = smoothstep(0.62, 0.70, R); m.col = mix(vec3(0.86, 0.72, 0.55), vec3(0.60, 0.25, 0.22) * (0.65 + 0.5 * c), ring); m.col = mix(m.col, vec3(0.45, 0.20, 0.22), 0.8 * smoothstep(0.32, 0.26, length(vQ - vec2(0.12, 0.05) * (vKw.z * 2.0 - 1.0)))); m.col *= 1.0 - 0.72 * uDim * (1.0 - vKw.y); }
     m.emi += m.col * vKw.y * 0.3; }` });
@@ -129,8 +167,8 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
     own.uRip.value.w = rr; faceU.uRipe.value = ripe * has; faceU.uPale.value = pale; own.uAgeK.value.set(sm(0, 1, y), 1 - .38 * y, 1 - .14 * y, 1 - y); own.uOld.value.set(1 - .05 * y, 1 - .01 * y, 1 + .06 * y);
     const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d);
     // the lid: forward, then aside and down, turning, and out into the dark
-    const e = sm(0, .55, open), g = sm(.30, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.5 * g, -.55 * g * g, .40 * e + .15 * g); lid.rotation.set(.12 * e, -.75 * g, .10 * g); lidU.uGone.value = sm(.62, .97, open);
-    placeU.uTube.value = tube; place.visible = tube > .004 || inn; softMesh.visible = veil.visible = tube > .004;
+    const e = sm(0, .55, open), g = sm(.22, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.75 * g, -.62 * g * g, .20 * e - .10 * g); lid.rotation.set(.10 * e, -.55 * g, .16 * g); lidU.uGone.value = sm(.55, .95, open);
+    placeU.uTube.value = tube; place.visible = tube > .004 || inn; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = NM * lv('macrophage'); store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
     net.visible = nt > .003; netLight.y = 1.3 * nt; const q = 1 - .72 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
   }
