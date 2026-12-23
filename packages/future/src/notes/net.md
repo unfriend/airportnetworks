@@ -14,6 +14,11 @@
   immune signalling. They stand together because their proteins hold on to each other, not because we put them there.
 - The way out from TP53: real steps along links: 448 partners, 6,265 at two steps, 6,047 at three, 536, 26; 137 proteins
   hang in small pieces of their own and come last. Within a step the light runs along the threads that are drawn.
+- TP53 in the first picture is its own folded shape: residues 94 to 292 of AlphaFold DB's model P04637 (CC BY 4.0), the part that folds on
+  its own and holds the DNA, all but 14 of its 199 residues above 90 of 100 in how sure the model is. The loose rest is left out. Predicted, not measured. The
+  surface is softened (a side chain shows as a swell), 7,600 triangles. The colour, the light inside (each residue's alpha carbon a small
+  lamp, baked: `thick`) and the beat are ours: amber, as its bead. It is far larger there than its bead in the map, and closes into it.
+- The fourteen first threads are fourteen of its real ones; that they sway, and that a gleam runs out along them, is for the eye.
 - ATP synthase: 20 of its proteins are in the map. 15 stand together and are lit, with their 18 nearest neighbours. ATP5F1A,
   ATP5F1C, ATP5MC3, ATP5MK and ATPAF2 stand elsewhere, where their other links are, and stay unlit.
 - The rare disease: gene WRN (28 partners), target HDAC6 (65 partners), and the five proteins that touch both (VCP, UBA52,
@@ -40,15 +45,22 @@
   measures nothing. The sparks that run along some threads mean nothing either.
 - Colour is by community (Louvain on the links), ten muted tints that repeat; it means "belongs together", nothing else.
 - When something is lit, the rest of the map loses its colour (a cool slate) and most of its light, and its least threads.
-- The names hang where a search in small steps found them clear of the knots and of each other from four sides (`nameAt`).
-- The capsules are drawn by hand and stand for "a drug", at the rim of three clusters; no real drug is meant.
+- The names hang close beside their knots, where a search in small steps found them clear of the knots, of each other and of the panel in eight
+  pictures of a page 1280 x 720 (12.6 to 21 s, 454 to 468 s; `nameAt`), each on a short hair and in its knot's colour (class `m0` to `m9`,
+  `labelTints` in `engine/e7_app.js`). Another camera there, or another width of panel, wants the search again.
+- The capsules are drawn by hand and stand for "a drug"; no real drug is meant. Each docks beside its cluster on the side with most room, over none of its genes
+  and clear of the grey map behind (`DOCK`); beads of the map in the way of one shrink while it is there (`uCap`).
+- The map never fades by turning dark. As it comes its beads grow and its threads fill with light, from the rare disease's gene
+  or from ATP synthase outwards where it comes from one (`uFrom`, `come`), all together else; as it goes, the reverse. Before another set its beads are light laid over the
+  picture, not solids (`FX.beads`'s `adds`, `uAlone` in `sets/look.js`), and one too dim to be seen writes no depth.
+- What the story's own camera passes close by shrinks away; it goes by the camera on a page and by the seat in a headset (`uSeat`), never by a head.
 
 ## To make it again
 
-    export FUTURE_SRC=<the folder of raw files>          (net/, layout/)
+    export FUTURE_SRC=<the folder of raw files>          (net/, layout/, dna/alphafold/TP53.cif)
     node packages/future/src/models/layout.mjs           the layout, about a minute; do not run it without a reason: every
                                                          other scene joins to these places
-    node packages/future/src/models/net.mjs              data/net.bin (0.8 MB packed), under a minute; says so and exits 1 if
+    node packages/future/src/models/net.mjs              data/net.bin (0.88 MB packed), about two minutes, most of it the names and capsules; says so and exits 1 if
                                                          sets/data.js (facts, groups, joins) and the file do not agree
 
 `sets/net.js` unpacks the threads in slices while the story loads (`SETS.net.prep`), then only copies.
@@ -58,12 +70,11 @@ screen. Light that fades along a thread must stay a little above nought (`START`
 
 ## Cost
 
-Per eye, without the page's lens, at a headset's fineness: 65,000 triangles while TP53 is alone or has only its partners, 114,000 to
-126,000 in 4 to 6 draws with the whole map, 98,000 to 126,000 in 6 or 7 in the chapters. Close to the beads it is most, 138,000; from
-inside the map while immunity's genes set out it could come to 148,000 (no camera of the story stands there). Only as many beads get the near ones' costly light as can come out over
-four pixels (`onBeforeRender`). By `src/cost.mjs` 4.6 to 8.2 ms of a Quest 3's frame, the rare disease the dearest. Counted in
-software, not measured on a headset. Making the set takes 5 ms, `update` 0.006 ms. The page's lens adds the threads once more for its
-depth (up to 223,000 triangles there).
+Per eye, without the page's lens, at a headset's fineness (`src/cost.mjs`): 54,000 triangles in 7 draws while TP53 is alone, 117,000 to 126,000
+in 5 or 6 with the whole map, 93,000 to 137,000 in 6 or 7 in the chapters. As it hands over to the crowd or the team the two together come to
+210,000 to 262,000 for a second (theirs is 143,000 and 120,000); its least threads are left out then. 4.3 to 8.4 ms of a Quest 3's
+frame, dearest at 250 s as immunity's genes set out. Counted in software, not measured on a headset. The page's lens
+adds the threads once more for its depth (up to 230,000 triangles there).
 
 ## What is weak
 
@@ -71,3 +82,4 @@ depth (up to 223,000 triangles there).
 - The middle is still dense from the front: single beads are hard to make out there; the closer views are for that.
 - Beads of the map that stand nearer than a lit one can still cover part of it.
 - In a light room the threads are drawn as colour, not as light, and the map's own beads thin out where it steps back.
+- Under the page's lens a bead that comes in before a blurred crowd is sharp while the crowd is not; it reads as a spark, not as a thing among them.

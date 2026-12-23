@@ -314,7 +314,7 @@ void main() {
     U.uDep.value = R.scene.depthTexture; U.uPic.value = R.scene.texture;
     const blur = step > 1 && ap > 0.004;
     if (step > 1) {
-      U.uShade.value = tn.shade;
+      U.uShade.value = tn.shade * (1 - FX.u.uJoin.value);
       cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
       cast(r, 'join', R.join); U.uPic.value = R.join.texture;
       if (blur) {

@@ -85,15 +85,16 @@ const FX = (() => {
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1),
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
   const VSHARED = `
+uniform highp vec3 uSeat; vec3 fxSeat() { return (uSI * vec4(uSeat, 1.0)).xyz; }   // (the page's camera; in a headset where you sat as the scene was placed: a fade near the eye goes by this, never by your head)
 vec3 fxEye() { return (uSI * vec4(cameraPosition, 1.0)).xyz; }
 float fxFog(float d) { float x = max(d * uNear - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
 vec3 fxTurn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
@@ -263,7 +264,7 @@ void main() {
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA,
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0),
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
     const up = set.group.updateMatrixWorld;
     set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
@@ -272,7 +273,7 @@ void main() {
   const mark = (t, name, by) => t.split(name).join(by || '');
   function shader(set, kind, vs, fs, o, own, def) {
     if (!u.uEnv.value) while (!prep()) { /* (the load asks FX.prep first; a page that does not gets it here, at once) */ }
-    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uA: set.uA }, own, o.uniforms);
+    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
     fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
@@ -345,7 +346,8 @@ void main() {
   const holder = (g, m, order) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; if (order) e.renderOrder = order; const A = g.attributes; e.at = {}; for (const k in A) if (k !== 'position') e.at[k] = A[k].array; e.sent = () => { for (const k in A) if (k !== 'position') A[k].needsUpdate = true; return e; }; return e; };
   // round beads, two triangles each, lit as solids are. at.iPos: place and radius; at.iCol (bytes): square-root colour, and how much of
   // it is the bead's own light; at.iAux (bytes): shade, then three free numbers. o: rough, metal, coat, minPx, move (may change P, r,
-  // col, lit, shade, on), body, deep (its true depth: for balls that meet, dear). A bead under about four pixels is lit at its corners
+  // col, lit, shade, on), body, deep (its true depth: for balls that meet, dear), adds (as its set comes and goes before another, a bead is light laid
+  // over what is there, not a solid turned down into the backdrop's colour: that stands as a dark spot before people or machines). A bead under about four pixels is lit at its corners
   // (FX_FAR, a second draw of the same beads), the others in every pixel: on a Quest 3 13,460 small ones cost 0.8 ms so, 2.3 ms else
   const VBEAD = `
 attribute vec4 iPos, iCol, iAux; varying vec3 vP, vV, vN, vF, vBk; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead, uBead2;
@@ -382,6 +384,9 @@ void main() {
 varying vec3 vP, vV, vN, vF, vBk, vLit; varying vec4 vCol; varying vec2 vQ; varying float vOn, vPxr, vSh; uniform vec4 uBead, uBead2;
 void main() {
   float a = clamp((1.0 - length(vQ)) * vPxr + 0.5, 0.0, 1.0); if (a < 0.02) discard;
+  #ifdef FX_ADDS
+  if (uAR < 0.5) { if (dot(vLit, vec3(vOn)) < 0.5 * (1.0 - uAlone)) discard; gl_FragColor = vec4(fxFin(vLit * vOn + vBk * ((1.0 - vOn) * uAlone)), a); return; }
+#endif
   gl_FragColor = uAR > 0.5 ? vec4(fxFin(vLit), vOn * a) : vec4(fxFin(mix(vBk, vLit, vOn)), a);
 }
 `;
@@ -401,20 +406,31 @@ void main() {
 #ifdef FX_SPLIT
   c = mix(vLit, c, smoothstep(4.0, 9.0, vPxr));   // (never a step from the one light to the other)
 #endif
+#ifdef FX_ADDS
+  if (uAR < 0.5) { if (dot(c, vec3(vOn)) < 0.5 * (1.0 - uAlone)) discard; gl_FragColor = vec4(fxFin(c * vOn + vBk * ((1.0 - vOn) * uAlone)), a); return; }
+#endif
   gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * a) : vec4(fxFin(mix(vBk, c, vOn)), a);   // (the edge is the samples' share: taken off the colour as well it would leave a dark ring)
 #ifdef FX_DEEP
   gl_FragDepth = gl_FragCoord.z;
 #endif
 }
 `;
+  // (a bead too dim to be seen before another set is left out: its depth alone would cut a sharp hole into the lens's blur)
+  // over what is there: all of it covered while the set is alone (no blending at all then), none of it while another set is on show
+  function lay(m, f) {
+    m.blendEquation = THREE.AddEquation; m.blendSrc = m.blendSrcAlpha = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusConstantAlphaFactor; m.blendColor = new THREE.Color(0, 0, 0);
+    Object.defineProperty(m, 'blending', { configurable: true, enumerable: true, get: () => (u.uAR.value > .5 || f.uAlone.value > .999 ? THREE.NoBlending : THREE.CustomBlending), set() {} });
+    Object.defineProperty(m, 'transparent', { configurable: true, enumerable: true, get: () => u.uAR.value < .5 && f.uAlone.value <= .999, set() {} });   // (drawn then after the other set's sky too: before it they would keep it off, dark specks)
+    Object.defineProperty(m, 'blendAlpha', { configurable: true, enumerable: true, get: () => f.uAlone.value, set() {} });
+  }
   function beads(set, n, o = {}) {
     const g = instanced(n, quad.a, quad.ix, [['iPos', 4], ['iCol', 4, 1], ['iAux', 4, 1]]); g.attributes.iAux.array.fill(255);
     const d = {}; if (o.coat) d.FX_COAT = 1; if (o.thin) d.FX_THIN = 1;
-    const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1;
+    const split = !o.body && !o.deep && o.split !== false; if (split) d.FX_SPLIT = 1; if (o.adds) d.FX_ADDS = 1;
     const own = { uBead: v4(o.minPx === undefined ? .8 : o.minPx, o.rough === undefined ? .35 : o.rough, o.metal || 0, o.coat || 0), uBead2: v4(o.thin || 0, o.wrap || .15, o.glow === undefined ? 1.6 : o.glow, 0) };
     const m = shader(set, 'beads', split ? LIGHT + VBEAD : VBEAD, FBEAD, o, own, d); m.blending = THREE.NoBlending; m.alphaToCoverage = true;
-    const e = holder(g, m, o.order); if (!split) return e;
-    const f = shader(set, 'beads-far', LIGHT + VBEAD, FFAR, o, own, Object.assign({ FX_FAR: 1 }, d)); f.uniforms = m.uniforms; f.blending = THREE.NoBlending; f.alphaToCoverage = true;
+    const e = holder(g, m, o.adds ? Math.max(59, o.order || 0) : o.order); if (o.adds) lay(m, of(set)); if (!split) return e;   // (59: after the backdrop, which it is laid over, and every sky; before the threads)
+    const f = shader(set, 'beads-far', LIGHT + VBEAD, FFAR, o, own, Object.assign({ FX_FAR: 1 }, d)); f.uniforms = m.uniforms; f.blending = THREE.NoBlending; f.alphaToCoverage = true; if (o.adds) lay(f, of(set));
     const w = new THREE.Mesh(g, f); w.frustumCulled = false; w.renderOrder = e.renderOrder; w.name = 'far'; e.add(w); return e;
   }
   // threads of light. A link is one straight piece: at.iA, at.iB: its ends, each with its half width; at.iCol (bytes): square-root
@@ -452,7 +468,7 @@ FX_HEAD
 void main() {
   float x = max(1.0 - vX.x * vX.x, 0.0), g = x * x; vec3 c = vC;
 #ifdef FX_CORE
-  if (x < 0.55 || dot(c, vec3(1.0)) < 0.02) discard;
+  if (x < 0.55 || dot(c, vec3(1.0)) < 0.02 + 0.8 * (1.0 - uAlone)) discard;   // (before another set only what burns brightly keeps the lens's focus: a dim thread's depth would cut a sharp dark line into the blur behind it)
 #endif
 #ifdef FX_PULSE
   { float p = fract(vX.y * uPulse.y - uT * uPulse.x + vX.z) - 0.5; c *= 1.0 + uPulse.w * exp2(-p * p * uPulse.z); }
@@ -540,8 +556,12 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   const BASE = moodOf(MOOD0), W = new Float64Array(11);
   const _d = new THREE.Vector3(), _e = new THREE.Vector3();
   // sets: the sets on show, each with its mood and uA. Weighted by how far each is faded in; a little of the plain dark where nothing is
+  // (uOther: how much of another set is on show with this one; uAlone: 1 while a set has the picture to itself, 0 as it comes or goes before another)
   function mix(sets) {
-    let sum = 0; W.fill(0);
+    let sum = 0, a1 = 0, a2 = 0, first = null; W.fill(0);
+    for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; a1 = a; first = s; } else if (a > a2) a2 = a; }
+    u.uJoin.value = Math.min(1, a2 / .3);   // (1 while two sets hand over: the lens then draws no shade between the one's things and the other's)
+    for (const k in sets) { const s = sets[k], f = s.fx; if (!f || !s.group.visible) continue; const o = s === first ? a2 : a1, x = Math.max(0, 1 - o / .5) * Math.min(1, Math.max(0, (s.uA.value - .35) / .6)); f.uOther.value = o; f.uAlone.value = x * x * (3 - 2 * x); }
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 11; i++) W[i] += a * r[i]; }
     if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 11; i++) W[i] += k * BASE[i]; }
     for (let i = 0; i < 11; i++) W[i] /= sum;
@@ -551,11 +571,12 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // and the subject are, world
   function frame(o) {
     u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
+    if (o.eye) u.uSeat.value.copy(o.eye);
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
   let stageMesh = null;
   function stage(scene) {
-    const U = Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0) });
+    const U = Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0), uAlone: v1(1), uOther: v1(0) });
     const m = new THREE.ShaderMaterial({ name: 'fx-back', uniforms: U, side: THREE.BackSide, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
       vertexShader: SHARED + 'varying vec3 vD; void main() { vD = position; vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * position * 100.0, 1.0); c.z = c.w * 0.999999; gl_Position = uAR > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : c; }',
       fragmentShader: SHARED + 'varying vec3 vD; void main() { vec3 c = fxFin(fxBack(normalize(vD))); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); gl_FragColor = vec4(c + (n - 0.5) / 255.0 * uFin, 1.0); }' });

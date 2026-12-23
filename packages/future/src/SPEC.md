@@ -66,7 +66,7 @@ of radius 1.1. All params 0 to 1 unless said. Every value between must look righ
 | `city` | map | `city_rise`, `city_hub`, `city_pins`, `city_hood`, `city_route`, `city_dis`, `city_dive` (down to a square) |
 | `crowd` | rare | `crowd_red` (the one patient), `crowd_grow` (one in 27 lit, to the horizon) |
 | `loom` | iei | `loom_left`, `loom_right`, `loom_flow`, `loom_hi` (0 none, 1 to 9 a category), `loom_pull` (how far it acts) |
-| `tower` | scales, lbi | `tower_len`, `tower_time`, `tower_net`, `tower_med`, `tower_rg`, `tower_syn` |
+| `tower` | scales, lbi | `tower_len`, `tower_time`, `tower_net`, `tower_med`, `tower_rg`, `tower_syn`, `tower_lone` (the others on the top floor go, one person stays) |
 | `body` | body | `body_pet`, `body_net`, `body_state` (0 health, 1 disease), `body_zoom` (into the stomach) |
 | `tissue` | tissue | `tissue_block` (the thin section rises to a block), `tissue_graph`, `tissue_mark`, `tissue_embed` |
 | `team` | mission | `team_form` |

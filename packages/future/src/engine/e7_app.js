@@ -69,6 +69,16 @@ function frame(now, xrFrame) {
   window.__frames = (window.__frames || 0) + 1;
 }
 
+// the names of the map's ten groups (sets/net.js: their labels' class m0 to m9) in the colour of the knot each hangs beside: the edge in the colour
+// itself, the letters a paler one; the page's label and, by its words' class, the headset's picture of it
+function labelTints() {
+  for (const L of LBL.sets) {
+    const k = /^m(\d)$/.exec(L.cls || ''); if (!k) continue;
+    const col = FUTURE_DATA.mods[+k[1]].col, ink = '#' + [1, 3, 5].map(i => Math.round(255 - 0.42 * (255 - parseInt(col.slice(i, i + 2), 16))).toString(16).padStart(2, '0')).join('');
+    L.el.style.color = ink; L.el.style.boxShadow = `inset 3px 0 0 ${col}`; LBL_STYLE[L.cls] = [ink, col]; L.txt = [L.fn ? L.fn()[0] : L.el.textContent, '', L.cls];
+  }
+}
+
 function init() {
   const S = LOAD.steps, n = SET_ORDER.length;
   S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
@@ -80,7 +90,7 @@ function init() {
       window.addEventListener('resize', resize);
       buildDefaults(); Object.assign(XS, DEF);
       for (const k of SET_ORDER) GL.sets[k].setAlpha(0);
-      buildStory(); buildSetLabels(); buildTimeline();
+      buildStory(); buildSetLabels(); labelTints(); buildTimeline();
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
