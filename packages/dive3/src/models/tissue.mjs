@@ -21,8 +21,8 @@ function tile(F, vs, n, far) {
   F.paint(m, () => ({ col: [1, 1, 1], rough: 0.36, wet: 0.7, part: far || 0, grain: 5, strength: 0 })); m.ao = new Float32Array(pos.length / 3).fill(1); m.sun = m.ao.slice(); m.thick = m.ao.slice(); return m;
 }
 // Z at which something `r` um off the focus is that many view units away
-// (when the ground's closing edge, sets/lobule.js uRing, passes r on its way in: nothing the ground lies round leaves before it)
-const ringZ = r => { const k = (a, b, z) => { const t = max(0, min(1, (z - a) / (b - a))); return t * t * (3 - 2 * t); }; let z = -2; while (z > -4.55 && (45 - 28.5 * k(-3.8, -4.2, z) - 6.5 * k(-4.25, -4.55, z)) * 10 ** z / 2e-6 > r) z -= 0.005; return z; };
+// (when the ground's closing edge, PL.lob.reach, passes r on its way in: nothing the ground lies round leaves before it)
+const ringZ = r => { let z = -2; while (z > -4.55 && PL.lob.reach(z) * 10 ** z / 2e-6 > r) z -= 0.005; return z; };
 const zAt = (r, units) => log10(2e-6 * max(r, 1) / units);
 // when the plane, going down, has cut the dome open out to r um
 export const cutZ = r => { const B = PL.body, dc = B.Fo[2] - B.C[2], R = B.Rd, x = min(r * 1e-6, R * 0.99), h = Math.sqrt(R * R - x * x); return h <= dc + 1e-9 ? -9 : log10(2 * (h - dc) / 0.4); };

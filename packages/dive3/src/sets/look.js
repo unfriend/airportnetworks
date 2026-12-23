@@ -33,7 +33,10 @@ const D3_MOOD = [
   { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#776c84', top: '#55699c', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', top: '#2a0d12', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#aea7a0', top: '#7f9cc6', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  // (the belly lies in the sun: the lawn's sky stands over it until its skin is the horizon, and goes dark while you sink into the opening)
+  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#a69c94', top: '#7f91b0', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.9, key: ['#ffdfbf', 2.8, 286.7, 41.6, .56], fill: ['#8f87ae', 1.01], bounce: ['#712321', 0.83], med: '#3a1519', top: '#2a0d14', haze: .061, exp: .60, ap: .57, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b4adff', .14], thru: ['#ff573c', 1.34], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
   { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', top: '#141f22', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
@@ -55,12 +58,15 @@ const D3 = (() => {
   // =========================================================== the numbers ==
   // your eyes over the focus, units (0.7 m up, 1.2 m back, 0.36 m a unit); the page's camera 3.5 units off; the far sphere 12 m
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
-  // where the haze closes: Z, from, to (units off the focus): open but over the opened body and from the cells inwards
-  const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 3.5, 5.5], [-1.05, 3.3, 4.9], [-1.2, 3.3, 4.9], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
+  // where the haze closes: Z, from, to (units off the focus): open but round the opened body (the person and the blanket have the same
+  // table with an end of their own, BODY_FAR in body.js; for the lawn and the trees see SHUTS) and from the cells inwards
+  const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
   // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
-  // band, but over the opened body, where the island of it ends just past the haze's own edge. AIR: outdoors, how far off
-  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 5.5, 6], [-1.2, 4.9, 5.4], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400;
+  // band, but over the opened body, whose lawn ends as the haze closes. AIR: outdoors, how far off
+  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
+  // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
+  // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .4 * step3((-.35 - Z) / .65) + .6 * step3((-1.1 - Z) / .41);
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
@@ -133,7 +139,7 @@ const D3 = (() => {
     // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
     // pulled only from the window on)
     zone(EDGE, Z, BAND);
-    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, step3((-.35 - Z) / .15), AIR); }
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, SHUTS(Z), AIR * Math.pow(10, Math.max(0, HERE - Z))); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;

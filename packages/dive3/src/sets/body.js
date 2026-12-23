@@ -30,22 +30,22 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 const BODY_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
 // The air over the opened body. Everywhere else in the fall it closes by the one table of look.js; here it would close so near that a
 // trunk lay there without its limbs, on nothing. So what belongs to this picture has a distance and a colour of its own: from,
-// to (units off the focus; in AR where it goes over into your room), and behind it all the park's own haze, a light warm grey,
+// to (units off the focus; in AR where it goes over into your room); behind it are the lawn and the trees, soft in the park's own haze (look.js),
 // which darkens only when the liver is the ground. Read when a thing is drawn, so nobody needs to hand it round.
 const BODY_FAR = (() => {
-  const AWAY = [[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 7, 14.5], [-1.5, 5.5, 11], [-3, 5.5, 11]], LIGHT = [174, 167, 160].map(v => D3.uncurve(v / 255)), HOLD = [-.62, -.8, -1.4, -1.9];
-  const close = new THREE.Vector2(), edge = new THREE.Vector4(), med = new THREE.Vector4(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let was = 99, ar = -1;
+  const AWAY = [[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 7, 14.5], [-1.5, 5.5, 11], [-3, 5.5, 11]], HOLD = [-.62, -.8];
+  const close = new THREE.Vector2(), edge = new THREE.Vector4(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let was = 99, ar = -1;
   // (and the light there: this is a belly lying in the sun, no cave: the sky's blue in the shade is taken half back, or shaded flesh is violet)
   const SOFT = { uFillA: [.82, 1.09, .98, .87], uFillB: [.82, 1.09, .98, .87], uSky: [.70, 1.06, 1, .92], uRim: [.85, .62, .56, .50] }, soft = Object.fromEntries(Object.keys(SOFT).map(k => [k, new THREE.Vector3()]));
   function now() {
-    const Z = D3.u.uZ.value, m = D3.u.uMed.value; med.copy(m); { const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1])), k = on * (1 - sm((HOLD[2] - Z) / (HOLD[2] - HOLD[3]))); med.x += (LIGHT[0] - med.x) * k; med.y += (LIGHT[1] - med.y) * k; med.z += (LIGHT[2] - med.z) * k;
+    const Z = D3.u.uZ.value, m = D3.u.uMed.value; { const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1]));
       for (const n in SOFT) { const v = D3.u[n].value, [a, r, g, b] = SOFT[n], l = v.x * .3 + v.y * .5 + v.z * .2; soft[n].set(v.x + (l * r - v.x) * a * on, v.y + (l * g - v.y) * a * on, v.z + (l * b - v.z) * a * on); } }
     if (Z === was && m.w === ar) return; was = Z; ar = m.w;
     if (Z >= AWAY[0][0]) { close.copy(D3.u.uClose.value); edge.copy(D3.u.uEdge.value); was = 99; return; }
     let i = 0; while (i < AWAY.length - 2 && Z < AWAY[i + 1][0]) i++; const a = AWAY[i], b = AWAY[i + 1], k = sm((a[0] - Z) / (a[0] - b[0])), x = a[1] * Math.pow(b[1] / a[1], k), y = a[2] * Math.pow(b[2] / a[2], k), d = 1 / (y * y - x * x);
     if (ar > .5) { close.set(1e3, 2e3); edge.set(y * y * d, d, 1, D3.AIR); } else { close.set(x, y); edge.set(1, 0, 1, D3.AIR); }
   }
-  const o = { uMed: { get value() { now(); return med; } }, uClose: { get value() { now(); return close; } }, uEdge: { get value() { now(); return edge; } } };
+  const o = { uClose: { get value() { now(); return close; } }, uEdge: { get value() { now(); return edge; } } };
   for (const n in SOFT) o[n] = { get value() { now(); return soft[n]; } };
   // (own: the materials take these instead of the shared ones; before they are first drawn)
   return { own(mats) { for (const m of mats) for (const k in o) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = o[k]; } };
@@ -92,7 +92,7 @@ SETS.body = function (K) {
       patch.material.uniforms.uSwap = trunk.children[0].material.uniforms.uSwap;   // (it comes in with the trunk it closes)
       rug = yield* diveOf(D3_BLANKET(set, K2, F)); yield; const inner = yield* diveOf(D3_INNER(set, K2, F)), held = Z => (Z > LIMBS ? Math.max(Z, STAY) : -9), S1 = { dz: 0 };
       more = [person, { update(S, t) { S1.dz = held(S.dz); rug.update(S1, t); }, load: Z => rug.load(held(Z)), counts: Z => rug.counts(held(Z)) }, inner];
-      yield; BODY_FAR.own(set.mats); if (DIVE.bg) BODY_FAR.own([DIVE.bg.material]);
+      yield; BODY_FAR.own(set.mats);
       G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
     },
     update(S, t) { for (const p of more) p.update(S, t); },

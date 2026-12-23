@@ -11,8 +11,8 @@ const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 2600;
 // size; iTint: tone; a: which pattern it wears, in fifths (1: our own lobule's, laid out flat; 2 to 4: three others, unrolled). uForm:
 // how far the border falls, how unequal the tops are, how deep the vein is (units), how deep a channel is (um); uCalm: the relief goes
 // near the focus, inside x to y units
-const LOB_MOVE = `
-uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uWall, uInner, uPale, uDeep, uKey; uniform highp vec3 uSeat; uniform highp float uPix;
+const LOB_MOVE = LOB_RIM + `
+uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uWall, uInner, uPale, uDeep, uKey, uSky, uRim; uniform highp vec3 uSeat; uniform highp float uPix;
 varying highp vec4 vUvs; varying vec4 vWay, vRad; varying float vLob; varying vec3 vHalf;
 uniform highp vec2 uRing, uRed;
 vec3 lobSide(float a, float row) {
@@ -26,11 +26,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w; vec2 u = e.xy / R;
   float t = max(v - ${LOB_V0}, 0.0) * ${(1 / (1 - LOB_V0)).toFixed(5)}, r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : mix(w, R, t);
   vec2 c = at.xz + u * r; float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale), f = uForm.x * calm, g = max(0.0, t * 1.42857 - 0.42857);
-  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6));   // (past the cut's edge there is none: what would lie there is drawn in to it)
+  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6)); float skin = lobRim(length(c) * uScale), own = 1.0 - skin; f = f * own + 0.6 * skin; calm *= own;   // (past the cut's edge there is none: what would lie there is drawn in to it)
   // (the vein: a floor, a wall, a lip a little over the ground round it)
-  float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x), y = (r / w - 1.03) * 9.0, lip = exp(-y * y);
+  float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x) * own, y = (r / w - 1.03) * 9.0, lip = exp(-y * y) * own;
   g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
-  float s = uForm.z * (15.6 * x * (1.0 - x) - 0.4 * lip * y) / w; n = normalize(vec3(-u.x * s, 1.0, -u.y * s));
+  float s = uForm.z * (15.6 * x * (1.0 - x) * own - 0.4 * lip * y) / w; n = normalize(vec3(-u.x * s, 1.0, -u.y * s) + vec3(c.x, 0.0, c.y) * (uScale * uCap.w * skin));
   vec3 W = vec3(c.x * uScale, uPlane, c.y * uScale), S = uSeat - W; float far = length(S); vec2 look = -uForm.w * S.xz / max(S.y, 0.4 * far), side = vec2(-u.y, u.x);
   float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
   vHalf = normalize(S / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * (0.9 - 0.64 * deep);   // (the gleam drifts a little, as on something wet that breathes; what it is scaled by is its strength, to the eighth)
@@ -41,9 +41,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vUvs = vec4(iQuat.y * a * 0.125 + iQuat.x, 1.0 + 0.25 * (kind - 2.0) + 0.25 * clamp(o < 0.0 ? 1.0 - v : v, 0.006, 0.994), iQuat.y * dot(look, side) / (628.0 * max(r, w)), o * dot(look, u) * ${(0.0025 * (1 - LOB_V0)).toFixed(6)} / (R - w));
   }
   vWay *= 1.15 * (1.0 - 0.8 * deep); vUvs.yw *= ${(1024 / 1792).toFixed(6)};
-  vLob = 10.0 / max(far * uPix, 0.17);
+  vLob = 10.0 * clamp(1.7 * S.y / far, 0.4, 1.0) / max(far * uPix, 0.17);   // (seen along the ground a channel's edge is softer: it would crawl in steps)
   vec3 tone = mix(uInner, uWall, min(t * 1.6, 1.0)) * (1.45 + 0.6 * iTint.r); tone.gb *= vec2(1.06 - 0.12 * iTint.r, 0.94 + 0.14 * fract(iTint.r * 7.0));   // (each lobule's own: browner towards its middle, some rosier)
-  vCol.rgb = mix(mix(tone, 2.0 * uPale, 0.7 * lip), 2.0 * mix(uPale, uDeep, min(1.0, deep * 1.6)), smoothstep(0.0, 0.25, deep)); vCol.a = 1.0;
+  vCol.rgb = mix(mix(tone, 2.0 * uPale, 0.7 * lip), 2.0 * mix(uPale, uDeep, min(1.0, deep * 1.6)), smoothstep(0.0, 0.25, deep)); { float e = 1.0 - max(dot(n, S) / far, 0.0); e *= e; e = min(e * e, 0.25); vCol.rgb = mix(vCol.rgb, uCapsule * (0.86 + 0.4 * g * g) + uSky * (0.04 + 0.5 * e) + uRim * e, skin); }   // (the capsule's wet sheen, which this dry light has not)
+  vCol.a = 1.0;
   vBake.x = 1.0 - 0.45 * deep - 0.22 * g * smoothstep(0.0, 0.6, f); vKind.y = uRing.y * (1.0 - 0.7 * deep); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // uChan: what is added to the way to a trunk's or branch's edge, and to any channel's (in 32 um; less: drawn wider, 2: not shown yet);
@@ -117,7 +118,7 @@ SETS.lobule = function (K) {
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
   const BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#7c1420'));
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uCap: V4(1, 0, 0, 0), uCapsule: { value: new THREE.Vector3() }, uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
   const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
   let field = null, groups = null, floor = null, cells = null;
   function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
@@ -148,7 +149,7 @@ SETS.lobule = function (K) {
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
       N.uScale.value = s;
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, 45 - 28.5 * sm(-3.8, -4.2, Z) - 6.5 * sm(-4.25, -4.55, Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);
@@ -156,6 +157,7 @@ SETS.lobule = function (K) {
       { const a = Math.max(.15 * sm(-2.2, -2.6, Z), 8.0 * s * sm(-2.6, -3, Z)); N.uCalm.value.set(a, a + .01 + 1.4 * sm(-2.2, -2.9, Z)); }
       const wide = p => Math.max(0, p * H / 2 - 5) + .45 * H;   // (.45: what the smaller copies of the picture lose of a thin line)
       BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z));
+      { const h = dc + .2 * Math.pow(10, Z); N.uCapsule.value.set(.47, .175, .115).multiplyScalar(1 - .27 * sm(-1.5, -1.8, Z)); N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), 1 - sm(-1.6, -2.1, Z), .5 * Math.pow(10, Z) / h); }
       N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);

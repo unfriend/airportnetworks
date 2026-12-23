@@ -78,7 +78,7 @@ export function group(F, level) {
 // the picture of such islands, two by two: colours (their square roots), alpha: 0 in the hollows. Loose fibres run round the
 // vessels; the vein's thin wall; the artery's rings of muscle with its folded inner line; the ducts' single row of cells, each
 // with its nucleus; spindle and round cells between
-export function port(F, N = 384) {
+export function port(F, N = 320) {
   const d = new Uint8Array(16 * N * N), C = Object.fromEntries(Object.entries({ pulp: '#83484a', fibre: '#a87274', gap: '#5c2a2c', rim: '#7e3f3d', vein: '#a97c80', muscle: '#b0564e', muscle2: '#8a3636', elastic: '#dcab9e', duct: '#aa9658', ductLine: '#665030', nuc: '#4e2850', lymph: '#7a4a46' }).map(([k, v]) => [k, F.lin(v)]));
   for (let K = 0; K < 4; K++) {
     const nn = F.noise3(41 + 7 * K), r = F.rng(77 + K), V = TUBES.map(t => ({ k: t.k, t: t.in[K], at: t.in[K], r: t.in[K][2], wall: t.in[K][3] })).filter(v => v.r > 0), dots = [], lym = [[-0.62, -0.1], [-0.2, -0.62], [0.35, 0.42], [-0.62, -0.05]][K];

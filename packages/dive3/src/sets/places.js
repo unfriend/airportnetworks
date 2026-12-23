@@ -146,6 +146,9 @@ const PL = (() => {
     width: Z => max(10e-6, 8 / 370 * pow(10, Z) / 2),   // a channel's drawn width: the true one or 8 pixels
   };
   const own = once(() => rounded(cell(0, PLATE), GAP / 2, ROUND));
+  // how far from the focus the ground of the lobules is drawn at Z (units): as far as the air is open. sets/lobule.js draws its edge in to
+  // it, and src/models/tissue.mjs lets nothing that lies in that ground leave before the edge has passed it
+  { const s = (a, b, Z) => { const t = clamp((Z - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; lob.reach = Z => 45 - 28.5 * s(-3.8, -4.2, Z) - 6.5 * s(-4.25, -4.55, Z); }
   Object.defineProperty(lob, 'own', { get: own, enumerable: true });
 
   // ---- one cell, m from the focus ----------------------------------------------------------------------------------------------

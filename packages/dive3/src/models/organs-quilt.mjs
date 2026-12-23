@@ -1,4 +1,4 @@
-// The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wall.nrm): skin, fat in lobules of many sizes, a
+// The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wallcut.nrm): skin, fat in lobules of many sizes, a
 // pale sheath, three sheets of muscle, the arch of rib cartilage bedded in them, and at the foot the diaphragm or the lining.
 // Across: once round the opening, even along the way (bearing(t)); down: the layers, each its share of the height (SHARE).
 // A picture and no cushions of triangles: it is evened out by the card itself when it is far, so no thin line ever sparkles.
@@ -48,7 +48,7 @@ const starts = SHARE.reduce((a, s) => [...a, a[a.length - 1] + s], [0]);
 export const layerAt = v => { v = clamp(v, 0, 0.99999) * starts[7]; let k = 0; while (k < 6 && v >= starts[k + 1]) k++; return [k, (v - starts[k]) / SHARE[k]]; };
 export const vOf = (k, t) => (starts[k] + SHARE[k] * t) / starts[7];
 
-// the picture and its slopes: { col, nrm }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
+// the picture and its slopes, these half as fine (they are soft, and cost as much on the card): { 'organs.wall', 'organs.wallcut' }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
 export function picture(F, W = 2560, H = 384) {
   const col = new Uint8Array(4 * W * H), nrm = new Uint8Array(4 * W * H), hgt = new Float32Array(W * H), hol = new Float32Array(W * H), mm = new Float32Array(W), sRGB = F.toSrgb;
   for (let x = 0; x < W; x++) {
@@ -65,5 +65,6 @@ export function picture(F, W = 2560, H = 384) {
     const i = y * W + x, u = (hgt[y * W + (x + 1) % W] - hgt[y * W + (x + W - 1) % W]) / (2 * dx), v = (hgt[Math.min(H - 1, y + 1) * W + x] - hgt[Math.max(0, y - 1) * W + x]) / (2 * Math.max(0.05, mm[x]));
     nrm[4 * i] = Math.round(127.5 + 127.5 * clamp(u / 1.6, -1, 1)); nrm[4 * i + 1] = Math.round(127.5 + 127.5 * clamp(v / 1.6, -1, 1)); nrm[4 * i + 2] = Math.round(255 * clamp(hol[i])); nrm[4 * i + 3] = 255;
   }
-  return { col: { w: W, h: H, data: col, alpha: true }, nrm: { w: W, h: H, data: nrm } };
+  const w = W / 2, h = H / 2, half = new Uint8Array(4 * w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) { const i = 4 * (2 * y * W + 2 * x) + c; half[4 * (y * w + x) + c] = Math.round((nrm[i] + nrm[i + 4] + nrm[i + 4 * W] + nrm[i + 4 * W + 4]) / 4); }
+  return { 'organs.wall': { col: { w: W, h: H, data: col, alpha: true } }, 'organs.wallcut': { nrm: { w, h, data: half } } };
 }

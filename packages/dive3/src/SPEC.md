@@ -25,7 +25,7 @@ each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
 things are cut), `uLid` (the cut face shown) and `uTide` (the floor of an opened thing): `uTide <= uCut <= uLid <= uPlane`.
 Which cut a level may use: the liver `plane`; the lobules and their cells `ride` (their ground lies in the plane); the cell,
 the nucleus and the chromatin `cap`. A `ride` mesh ignores its own place and scale: it is laid by `uScale`, so what moves it is the material's
-`move` text (the stand-in of `cells.js` sinks its floor so).
+`move` text (`cells.js` sinks its floor so).
 
 ## 3. The set contract
 
@@ -102,6 +102,11 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
+- **The lawn, its trees and its sky stay round the person** until the belly's skin is the horizon (Z -1.5, `PARK_OUT` in `sets/park.js`): from Z .15 on the air's
+  400 units keep their metres (`HERE` in `look.js`), and what the closing haze takes of the lawn and the trees is held back (`SHUTS`: two fifths by Z -1.0, all at -1.51). So the person
+  lies on grass under a pale sky, softer and dimmer the further off, and the dark of the body (`med`, `top`) comes only between Z -1.42 and -1.9, when you have sunk into the opening.
+- **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in
+  `sets/cells.js`: the lobules in the liver's dome, Z -1.52 to -2.3). Else it is a round patch on it, whatever its colour.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
 - **A cut face is not flat paper.** Without a body of your own `d3Face` draws it: the thing's own colour, a quarter paler (`uCap.w` of `uCap` over it), a grain that
   grows with it, darker under the rim, a pale line at the edge and a fainter one inside it. In your own body call `d3Face(s, L)` where `d3Cut > 0.5` and add to it. The inside test must
@@ -121,8 +126,8 @@ Each file in `src/sets/` that says *a stand-in* draws its level as plain lit bod
 the whole journey can be seen, driven and measured while the real sets are made. They are written on `stStand` and `stParts`
 (`src/stubs/stand.js`) and are replaced file by file; `src/stubs/{look,forms,lens,places}.js` stand in for `src/sets/`'s files of
 the same names. **`build.mjs` uses a stub only while the real file is absent** and says which are still in
-(`--stubs look,lens` forces some; `D3_STUBS` in the harness's bundle). When the last stand-in set is gone, `stand.js` goes too:
-it is built in only while a set or a stub calls it.
+(`--stubs look,lens` forces some; `D3_STUBS` in the harness's bundle). None of them is in any more (23 December 2026: the build says *no stand-in is left*); the files
+stay in `src/stubs/` for a new level's first days. `stand.js` is built in only while a set or a stub calls it.
 (The stand-in cell and nucleus ended at their cut in the vertex shader; the real models have their own ways, src/notes/S7.md and S8.md. What a cut would drop still costs its shading, pixel by pixel.)
 
 ## 5. The backdrop, the sky
@@ -186,7 +191,8 @@ As dive's: one state, the target Z, `{ v: 2, z }`. On a page explore mode has th
 A headset at 90 Hz, each eye: 4.5 ms by the cost line below (6.0 while two scales show), 150,000 triangles (170,000), 22 draws with the ruler's (26), 10 programs (14), one see-through layer (2), 20,000 points. The
 download: 18 MB of data (24 at most), 120 MB of textures on the card (`build.mjs --sizes`; a stand-in, committed small, counts as its target).
 The pictures' limit was 100 MB until 22 December 2026. It was a guess from before the loading was paced: a Quest 3 has 8 GB, what hurt was many pictures sent in one frame, and `diveSend` now sends
-them one by one before their scene shows. The Earth's one picture without a seam (29.5 MB) and Vienna's painted ground (21 MB) are what it pays for. The sum counts what reaches the card: what the load
+them one by one before their scene shows. The Earth's one picture without a seam (22 MB; 29.5 until 23 December 2026) and Vienna's painted ground (21 MB) are what it pays for; all
+together 110.5 MB now, so there are about 9 for what still comes. The sum counts what reaches the card: what the load
 makes itself too (the nucleus's grain, 8.4 MB), not the pictures of the files that no material names. The scale takes one of the
 programs and the backdrop one, so the levels share eight while settled and twelve at a hand-over: one text for many things, only its uniforms differing.
 
@@ -224,8 +230,7 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may
   still stand beside you. (The page's I goes in steps of 0.01 decades; nucleus, chromatin and helix in 0.004, where
-  the tangle's own parallax is more than the limit in a longer step.) With the stand-ins one chapter fails: the skin, on the page only, one step (Z -0.20):
-  the stand-in organs and the liver's dome come in at once behind the glass belly; the real organs have to be there from Z .02.
+  the tangle's own parallax is more than the limit in a longer step.) 
 - **Frame after frame, as a viewer sees it: `node packages/dive3/src/film.mjs`** (the picture tests step in decades; its head lists every option):
   `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet, the worst place close up and a film four times slower.
   `--scan <chapter|all> [--view ..] [--sway]`: a chapter's runs across every hand-over and spread evenly, a table of moments with the mesh at fault, the

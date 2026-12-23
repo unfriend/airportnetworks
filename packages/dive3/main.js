@@ -2461,6 +2461,9 @@ const PL = (() => {
     width: Z => max(10e-6, 8 / 370 * pow(10, Z) / 2),   // a channel's drawn width: the true one or 8 pixels
   };
   const own = once(() => rounded(cell(0, PLATE), GAP / 2, ROUND));
+  // how far from the focus the ground of the lobules is drawn at Z (units): as far as the air is open. sets/lobule.js draws its edge in to
+  // it, and src/models/tissue.mjs lets nothing that lies in that ground leave before the edge has passed it
+  { const s = (a, b, Z) => { const t = clamp((Z - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; lob.reach = Z => 45 - 28.5 * s(-3.8, -4.2, Z) - 6.5 * s(-4.25, -4.55, Z); }
   Object.defineProperty(lob, 'own', { get: own, enumerable: true });
 
   // ---- one cell, m from the focus ----------------------------------------------------------------------------------------------
@@ -2835,7 +2838,10 @@ const D3_MOOD = [
   { Z: 3.6, key: ['#ffbd8c', 2.9, 288, 17, 0], fill: ['#7a8cbc', 1.36], bounce: ['#6a5238', 0.74], med: '#776c84', top: '#55699c', haze: .02, exp: .84, ap: .25, fh: 0, lamps: .5, sky: ['#a8b4e4', .7], rim: ['#ffc09a', .22], thru: ['#ffc070', 1.4], strip: [60, 30, .50], soft: .15 },
   { Z: 2.6, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#6b5f33', 0.61], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#bdb2a6', top: '#5b92d4', haze: .02, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#3a1616', top: '#2a0d12', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#aea7a0', top: '#7f9cc6', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  // (the belly lies in the sun: the lawn's sky stands over it until its skin is the horizon, and goes dark while you sink into the opening)
+  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#a69c94', top: '#7f91b0', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.9, key: ['#ffdfbf', 2.8, 286.7, 41.6, .56], fill: ['#8f87ae', 1.01], bounce: ['#712321', 0.83], med: '#3a1519', top: '#2a0d14', haze: .061, exp: .60, ap: .57, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b4adff', .14], thru: ['#ff573c', 1.34], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
   { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', top: '#141f22', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
@@ -2857,12 +2863,15 @@ const D3 = (() => {
   // =========================================================== the numbers ==
   // your eyes over the focus, units (0.7 m up, 1.2 m back, 0.36 m a unit); the page's camera 3.5 units off; the far sphere 12 m
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
-  // where the haze closes: Z, from, to (units off the focus): open but over the opened body and from the cells inwards
-  const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 3.5, 5.5], [-1.05, 3.3, 4.9], [-1.2, 3.3, 4.9], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
+  // where the haze closes: Z, from, to (units off the focus): open but round the opened body (the person and the blanket have the same
+  // table with an end of their own, BODY_FAR in body.js; for the lawn and the trees see SHUTS) and from the cells inwards
+  const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
   // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
-  // band, but over the opened body, where the island of it ends just past the haze's own edge. AIR: outdoors, how far off
-  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 5.5, 6], [-1.2, 4.9, 5.4], [-1.5, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400;
+  // band, but over the opened body, whose lawn ends as the haze closes. AIR: outdoors, how far off
+  // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
+  // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
+  // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .4 * step3((-.35 - Z) / .65) + .6 * step3((-1.1 - Z) / .41);
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
@@ -2935,7 +2944,7 @@ const D3 = (() => {
     // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
     // pulled only from the window on)
     zone(EDGE, Z, BAND);
-    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, step3((-.35 - Z) / .15), AIR); }
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, SHUTS(Z), AIR * Math.pow(10, Math.max(0, HERE - Z))); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;
@@ -4985,8 +4994,10 @@ function* parkFill(all) {
   }
   return i => !off.has(i);
 }
+// The last of the park and the lawn goes here: by then the closing haze has taken all of it (look.js, SHUTS), and the belly's skin is the horizon
+const PARK_OUT = -1.515;
 SETS.park = function (K) {
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, zAt = r => Math.log10(2 * r / DIVE.air), HAND = 1.5, OUT = -.5, WHEEL = .02, BORN = 4.05;   // (it comes in over the city's painted middle, which goes at 3.95. OUT, WHEEL: from there on the air or the person hides it, whichever way you look)
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, zAt = r => Math.log10(2 * r / DIVE.air), HAND = 1.5, OUT = PARK_OUT, BORN = 4.05;   // (it comes in over the city's painted middle, which goes at 3.95)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); };
   const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > OUT, steps: (add, { U, at }) => [
     function* () {   // the wood from above: whole to PARK_EDGE, where the city's own ground begins, and thinning out over that in the last 90 m
@@ -5000,9 +5011,11 @@ SETS.park = function (K) {
       g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.userData.box = [[0, 0, 0], [1, 1, 1]]; g.setAttribute('aUv', new THREE.BufferAttribute(thin, 2, true));
       yield; const m = parkLawn(g, 'P1', 512, 1, 'park.canopy', 128); EARTH.over(m).depthWrite = true; add({ name: 'ground', geo: g, mat: m, pin: true, order: 9, from: BORN, melt: true, to: zAt(206), share: Z => .5 * sm(1.6, 2.6, Z) + .05 }); yield; const g1 = FORMS.geo('park.ground'); add({ name: 'ground', geo: g1, pin: true, mat: parkLawn(g1, 'P1', 512, 1, 'park.sward', 16), from: BORN - .04, to: OUT, share: Z => .7 * sm(-.6, .8, Z) + .1 }); yield; const g2 = FORMS.geo('park.middle'); add({ name: 'ground', geo: g2, pin: true, mat: parkLawn(g2, 'P1', 512, 1, 'park.sward', 16), from: BORN - .04, to: HAND, share: Z => .8 * sm(2.6, 1.2, Z) });
     },
-    function* () { const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px; for (const [i, p] of px.entries()) { yield; const geo = FORMS.geo('park.wheel', i); add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: WHEEL, on: Z => { const v = wheelPx(Z); return v >= p && (i === 0 || v < px[i - 1]); }, share: Z => .02, born: Z => sm(3.12, 2.9, Z) }); } },
-    function* () { for (const [n, of] of [['solo0', 'solitary'], ['a0', 'tree.a'], ['b0', 'tree.b'], ['c0', 'tree.c'], ['cards', 'card']]) { const far = n === 'cards'; const some = far ? yield* parkFill(FORMS.crowd('park.wood.' + n)) : null; const geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0, some), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, born: far ? Z => sm(3.12, 2.8, Z) : () => 1 }); yield; } },
-    function* () {   // those more than 60 m off are a few pixels in the haze by the time the wall of the belly turns to glass: they sink into the lawn just before
+    function* () { const [w, s] = [geoLocal(...PL.geo.wheel), geoLocal(...PL.geo.spot)], e = (w[0] - s[0]) * 1e3, n = (w[1] - s[1]) * 1e3, px = FORMS.stats('park.wheel').px; for (const [i, p] of px.entries()) { yield; const geo = FORMS.geo('park.wheel', i); add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => { const v = wheelPx(Z); return v >= p && (i === 0 || v < px[i - 1]); }, share: Z => .02, born: Z => sm(3.12, 2.9, Z) }); } },
+    function* () { for (const [n, of] of [['solo0', 'solitary'], ['a0', 'tree.a'], ['b0', 'tree.b'], ['c0', 'tree.c'], ['cards', 'card']]) { const far = n === 'cards'; const c = FORMS.crowd('park.wood.' + n), some = far ? yield* parkFill(c) : null; yield;
+      for (let i = 0; i < c.n; i++) if (c.win[2 * i + 1] < .2) c.win[2 * i + 1] = OUT - .1;   // (the trees round the lawn: the file lets them go at the air's old distance)
+      const geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0, some), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, born: far ? Z => sm(3.12, 2.8, Z) : () => 1 }); yield; } },
+    function* () {   // those more than 60 m off are a few pixels in the haze by the time the person fills the picture: they sink into the lawn just before
       const all = FORMS.geo('park.people'), I = all.index.array, A = all.attributes.position, b = all.userData.box, v = (i, k) => b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k], L = [[], []];
       for (let i = 0; i < I.length; i += 3) { if (i % 1536 === 1533) yield; L[Math.hypot(v(I[i], 0), v(I[i], 2)) < 60 ? 0 : 1].push(I[i], I[i + 1], I[i + 2]); }
       // (one mesh of all, the near ones first in its index; the far ones have their own from where they begin to sink)
@@ -5014,14 +5027,14 @@ SETS.park = function (K) {
 };
 
 // All the way in 3, picnic (S3): the lawn round the blanket, out to 30 m, and what grows at the blanket's edge: tufts of blades, grass, clover, daisies.
-// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It goes at Z -.7: from there on the
-// blanket, the person or the air hides all of it, whichever way you look.
+// From data/park.bin too, with sets/park.js's means (parkSet); the blanket and who lies on it are the body's. It stays, ever softer, until the
+// belly's skin is the horizon (PARK_OUT, sets/park.js).
 SETS.picnic = function (K) {
-  const GONE = -.7, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const GONE = PARK_OUT, HAND = 1.5, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   return parkSet(K, 'picnic', { far: 'P2', drawn: Z => Z <= HAND && Z > GONE, files: ['park', 'blanket'], steps: add => [
     () => { const geo = FORMS.geo('park.lawn'); add({ name: 'ground', geo, mat: parkLawn(geo, 'P2', 64, 1), from: HAND, to: GONE, share: Z => .75 - .25 * sm(0, -1, Z) }); },
     function* () {   // (a clump over 9 m off has half its cards: they stood in the far lawn as dark spots; no daisy beyond 4.5 m)
-      for (const [n, sway, share, some, part] of [['tuft', .004, .03], ['grass', .006, .12, [0, 9]], ['grass', .006, .04, [9, 99], .5], ['daisy', .004, .01, [0, 4.5]]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0, some, part); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from: { tuft: .88, daisy: .75 }[n], to: GONE, share: Z => share * sm(1, 0, Z), over: 1.3 }); yield; } },
+      for (const [n, sway, share, some, part] of [['tuft', .004, .03], ['grass', .006, .12, [0, 9]], ['grass', .006, .04, [9, 99], .5], ['daisy', .004, .01, [0, 4.5]]]) { const geo = yield* parkCopies('park.grow.' + n, 'park.' + n, 0, some, part); add({ name: n, geo, mat: parkGreen(geo, [sway, sway * .4, 9, 0]), from: { tuft: .88, daisy: .75 }[n], to: some && some[0] ? -.98 : GONE, born: Z => (some && some[0] ? 1 - sm(-.7, -.98, Z) : 1), share: Z => share * sm(1, 0, Z), over: 1.3 }); yield; } },
   ] });
 };
 
@@ -5101,7 +5114,7 @@ void d3Body(inout Surf s, vec3 L) {
 function* D3_INNER(set, K, F) {
   const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, GONE = -2.2;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
-  const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .22 } }, W = { uPic: { value: FORMS.tex('organs.wall') }, uSlope: { value: FORMS.tex('organs.wall.nrm') }, uDusk: { value: new THREE.Vector3(0, 1, 1) }, uWrapA: { value: new THREE.Vector3(.60, .72, .78) }, uWrapB: { value: new THREE.Vector3(.40, .28, .22) } };   // (light goes far round a cut through living flesh: the wall under the sun is no black one)
+  const N = { uHow: { value: new THREE.Vector3(1, 0, -1) }, uGrainK: { value: 6 }, uGrainA: { value: .22 } }, W = { uPic: { value: FORMS.tex('organs.wall') }, uSlope: { value: FORMS.tex('organs.wallcut.nrm') }, uDusk: { value: new THREE.Vector3(0, 1, 1) }, uWrapA: { value: new THREE.Vector3(.60, .72, .78) }, uWrapB: { value: new THREE.Vector3(.40, .28, .22) } };   // (light goes far round a cut through living flesh: the wall under the sun is no black one)
   for (const t of [W.uPic.value, W.uSlope.value]) t.wrapS = THREE.RepeatWrapping;
   const make = { 'organs.window': geo => D3.mat('wet', { geo, leave: true, move: WALL_MOVE, body: WALL_BODY, uniforms: W }), 'organs.near': geo => bodyWet(geo, N) };
   const P = [{ name: 'organs.window', wide: .140 }, { name: 'organs.near', wide: .100 }];
@@ -5150,22 +5163,22 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 const BODY_SKIN = 'void d3Body(inout Surf s, vec3 L) { s.alb *= 1.0 + vBake.w * (d3G.z - 0.5); s.rough += (d3G.w - 0.5) * vBake.w; }\n';
 // The air over the opened body. Everywhere else in the fall it closes by the one table of look.js; here it would close so near that a
 // trunk lay there without its limbs, on nothing. So what belongs to this picture has a distance and a colour of its own: from,
-// to (units off the focus; in AR where it goes over into your room), and behind it all the park's own haze, a light warm grey,
+// to (units off the focus; in AR where it goes over into your room); behind it are the lawn and the trees, soft in the park's own haze (look.js),
 // which darkens only when the liver is the ground. Read when a thing is drawn, so nobody needs to hand it round.
 const BODY_FAR = (() => {
-  const AWAY = [[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 7, 14.5], [-1.5, 5.5, 11], [-3, 5.5, 11]], LIGHT = [174, 167, 160].map(v => D3.uncurve(v / 255)), HOLD = [-.62, -.8, -1.4, -1.9];
-  const close = new THREE.Vector2(), edge = new THREE.Vector4(), med = new THREE.Vector4(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let was = 99, ar = -1;
+  const AWAY = [[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 7, 14.5], [-1.5, 5.5, 11], [-3, 5.5, 11]], HOLD = [-.62, -.8];
+  const close = new THREE.Vector2(), edge = new THREE.Vector4(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let was = 99, ar = -1;
   // (and the light there: this is a belly lying in the sun, no cave: the sky's blue in the shade is taken half back, or shaded flesh is violet)
   const SOFT = { uFillA: [.82, 1.09, .98, .87], uFillB: [.82, 1.09, .98, .87], uSky: [.70, 1.06, 1, .92], uRim: [.85, .62, .56, .50] }, soft = Object.fromEntries(Object.keys(SOFT).map(k => [k, new THREE.Vector3()]));
   function now() {
-    const Z = D3.u.uZ.value, m = D3.u.uMed.value; med.copy(m); { const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1])), k = on * (1 - sm((HOLD[2] - Z) / (HOLD[2] - HOLD[3]))); med.x += (LIGHT[0] - med.x) * k; med.y += (LIGHT[1] - med.y) * k; med.z += (LIGHT[2] - med.z) * k;
+    const Z = D3.u.uZ.value, m = D3.u.uMed.value; { const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1]));
       for (const n in SOFT) { const v = D3.u[n].value, [a, r, g, b] = SOFT[n], l = v.x * .3 + v.y * .5 + v.z * .2; soft[n].set(v.x + (l * r - v.x) * a * on, v.y + (l * g - v.y) * a * on, v.z + (l * b - v.z) * a * on); } }
     if (Z === was && m.w === ar) return; was = Z; ar = m.w;
     if (Z >= AWAY[0][0]) { close.copy(D3.u.uClose.value); edge.copy(D3.u.uEdge.value); was = 99; return; }
     let i = 0; while (i < AWAY.length - 2 && Z < AWAY[i + 1][0]) i++; const a = AWAY[i], b = AWAY[i + 1], k = sm((a[0] - Z) / (a[0] - b[0])), x = a[1] * Math.pow(b[1] / a[1], k), y = a[2] * Math.pow(b[2] / a[2], k), d = 1 / (y * y - x * x);
     if (ar > .5) { close.set(1e3, 2e3); edge.set(y * y * d, d, 1, D3.AIR); } else { close.set(x, y); edge.set(1, 0, 1, D3.AIR); }
   }
-  const o = { uMed: { get value() { now(); return med; } }, uClose: { get value() { now(); return close; } }, uEdge: { get value() { now(); return edge; } } };
+  const o = { uClose: { get value() { now(); return close; } }, uEdge: { get value() { now(); return edge; } } };
   for (const n in SOFT) o[n] = { get value() { now(); return soft[n]; } };
   // (own: the materials take these instead of the shared ones; before they are first drawn)
   return { own(mats) { for (const m of mats) for (const k in o) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = o[k]; } };
@@ -5212,7 +5225,7 @@ SETS.body = function (K) {
       patch.material.uniforms.uSwap = trunk.children[0].material.uniforms.uSwap;   // (it comes in with the trunk it closes)
       rug = yield* diveOf(D3_BLANKET(set, K2, F)); yield; const inner = yield* diveOf(D3_INNER(set, K2, F)), held = Z => (Z > LIMBS ? Math.max(Z, STAY) : -9), S1 = { dz: 0 };
       more = [person, { update(S, t) { S1.dz = held(S.dz); rug.update(S1, t); }, load: Z => rug.load(held(Z)), counts: Z => rug.counts(held(Z)) }, inner];
-      yield; BODY_FAR.own(set.mats); if (DIVE.bg) BODY_FAR.own([DIVE.bg.material]);
+      yield; BODY_FAR.own(set.mats);
       G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
     },
     update(S, t) { for (const p of more) p.update(S, t); },
@@ -5237,24 +5250,20 @@ SETS.body = function (K) {
 // src/notes/S5.md). Up to 29.5 mm from the axis it is the ball PL.body.dome, the ground the lobules stand in.
 //   Z -.46           first shown, under the opening in the skin (inner.js, bodyOpen): it lies there whole, nothing of it fades in
 //   -.70 to -1.52    the lobules' plan comes up, a speckle at first, in the capsule's own colour and light (uNet), and the sun that is baked in goes
-//   -1.40 to -1.55   where the plane will cut, the capsule takes on the lobules' own red (uCutTone), so their ground has no edge
-//   -1.52            the plane reaches the dome's top: what is over it is the lobules' own ground from here
+//   -1.52            the plane reaches the dome's top: what is over it is the lobules' own ground from here. That begins in this capsule's colour,
+//                    plan and tilt and keeps them at its edge (LOB_RIM, sets/cells.js), so the cut has none
 //   -2.4             gone: that ground has filled the view
 SETS.liver = function (K) {
   const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .12, Z0 = -.46, Z1 = -2.4, NAME = 'organs.liver', COMB = .56;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
   // (uNet: how much of the plan shows, in its slopes and in how light it is. uDusk: how far the baked sun is gone, what is there instead, the
-  // shade while the hole is narrow. uCutTone: the colour near the plane, and how much of it. Worked out at the corners: vBake.w is what is left of the plan there)
-  const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) }, uCutTone: { value: new THREE.Vector4(1.02, .68, .94, 0) } };
-  const MOVE = `uniform vec3 uDusk; uniform vec4 uCutTone;
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z;
-  float k = 1.0 - clamp((uPlane - (uCI * (modelMatrix * vec4(p, 1.0))).y) * 2.6, 0.0, 1.0); k *= k * uCutTone.w; vBake.w = 1.0 - 0.6 * k; vCol.rgb *= 1.0 + (uCutTone.rgb - 1.0) * k;
-}`;
+  // shade while the hole is narrow)
+  const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) } };
+  const MOVE = 'uniform vec3 uDusk; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; }';
   const BODY = `uniform sampler2D uComb; uniform vec2 uNet;
 void d3Body(inout Surf s, vec3 L) {
-  vec3 c = texture2D(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).xyz - 0.5; vec2 k = uNet * vBake.w;
-  s.alb *= 1.0 + k.y * c.z; s.N = normalize(s.N - vec3(c.x, 0.0, c.y) * k.x);
+  vec3 c = texture2D(uComb, L.xz * ${(1 / COMB).toFixed(4)} + 0.5).xyz - 0.5;
+  s.alb *= 1.0 + uNet.y * c.z; s.N = normalize(s.N - vec3(c.x, 0.0, c.y) * uNet.x);
 }
 `;
   let mesh = null, tris = 0, lv = [];
@@ -5267,7 +5276,7 @@ void d3Body(inout Surf s, vec3 L) {
     },
     update(S) {
       const Z = S.dz; mesh.visible = on(Z); if (!mesh.visible) return; const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
-      N.uNet.value.set(1.25 * c, c); N.uCutTone.value.w = sm(-1.40, -1.55, Z); N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
+      N.uNet.value.set(1.25 * c, c); N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },
     load(Z) { return on(Z) ? [{ family: 'wet', share: bodyOpen(Z) * (1 - .8 * sm(-1.3, -1.75, Z)) * Math.min(.8, .20 * Math.pow(10, -2 * (Z + .75))), over: 1.05, ops: D3.ops(mesh.material).f, name: 'liver' }] : []; },
     counts(Z) { const k = on(Z) ? 0 : -1; return { draws: k < 0 ? 0 : 1, tris: k < 0 ? 0 : tris, points: 0, segs: 0, glass: 0, models: [{ name: NAME, px: px(Z), level: k, levels: lv, here: k >= 0 }] }; },
@@ -5281,12 +5290,17 @@ void d3Body(inout Surf s, vec3 L) {
 // the channels between them with their lining, red cells that squeeze through one behind the other, a Kupffer cell; and our own
 // cell's lid, which opens over the cell itself (CELL_LID, sets/cell.js). Models: data/cells.bin (src/models/cells.mjs), in thousandths of a
 // millimetre from the focus, laid by uScale like the ground; the red cells' ways are PL.lob.channels.
-const CELL_MOVE = `
+// LOB_RIM: how much of the liver's own skin is left at a place `r` units from the middle, 1 at the edge of the cut the plane makes in the
+// dome: there the ground is flat, in the skin's colour and tilted as the dome is, so the cut has no edge (uCap: the cut's radius, how far
+// this counts, how much of it lies over the whole cut while that is new, the dome's slope a unit; uCapsule: the colour)
+const LOB_RIM = 'uniform highp vec4 uCap; uniform vec3 uCapsule; float lobRim(float r) { return uCap.y * max(uCap.z, smoothstep(0.35, 0.98, r / uCap.x)); }';
+const CELL_MOVE = LOB_RIM + `
 uniform highp float uFront, uSink; uniform highp vec2 uRing; uniform highp vec4 uUnder;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
   p.xz *= min(1.0, uRing.x / (length(p.xz) * uScale + 1e-6));
   float a = uFront - length(p.xz), k = smoothstep(0.0, 130.0, a), h = 0.12 + 0.88 * k; p.y = p.y * h + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, a)); n = normalize(vec3(n.x * h, n.y, n.z * h)); vCol.rgb *= 1.24 - 0.24 * k; vKind.y *= k;
+  if (uCap.y > 0.0) { float s = lobRim(length(p.xz) * uScale); p.y = mix(p.y, 0.6, s); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), s) + vec3(p.x, 0.0, p.z) * (uScale * uCap.w * s)); vCol.rgb = mix(vCol.rgb, uCapsule * vec3(0.40, 0.34, 0.42), s); vKind.yw *= 1.0 - s; vBake.xy = mix(vBake.xy, vec2(1.0), s); }   // (the wide beds close towards the edge of the cut)
 }`;
 // vKind.w: how much of the cells' insides show (cells.lids, a tint about a half); vKind.x: 255 along the middle of a channel's bottom, where the light comes up through the blood
 const CELL_BODY = `
@@ -5335,7 +5349,7 @@ const KUP = [[24, -21.4, .1, .5], [-52, 21, 3.1, .4]];
 function* D3_CELLS(set, K, F, N) {
   const U = 1e-6, FROM = -2.95, OUT = -5.5, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uFront: { value: 1e6 }, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uCap: { value: new THREE.Vector4(1, 0, 0, 0) }, uCapsule: N.uCapsule, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) };
   const mine = Object.assign({}, u, { uTone: V(1, 1, 1), uOpen: { value: new THREE.Vector3() }, uBoxC: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) } }), low = Object.assign({}, u, { uUnder: mine.uBoxC, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }), thin = Object.assign({}, u, { uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
@@ -5360,7 +5374,7 @@ function* D3_CELLS(set, K, F, N) {
   }
   // the red cells: the channels and the cross links as rows of a picture of numbers, as far out as they show, the nearest first, and
   // each cell's own numbers; those in the two channels beside our cell apart, one level finer
-  const REDS = 128;
+  const REDS = 120;
   function* lay() {
     const h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, d = new Float32Array(4 * 64 * CELL_WAYS), near = [[], []], far = [[], []], ways = [];
     const add = (P, k, link) => { const inn = P.map(p => Math.hypot(p[0], p[1]) < REDS), a = inn.indexOf(true), b = inn.lastIndexOf(true); if (a >= 0) { P = P.slice(Math.max(0, a - 1), b + 2); let m = 1e9; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < 9; j++) m = Math.min(m, Math.hypot(...[0, 1].map(c => P[i][c] + (P[i + 1][c] - P[i][c]) * j / 8))); ways.push({ P, k, link, m }); } };
@@ -5379,7 +5393,7 @@ function* D3_CELLS(set, K, F, N) {
   const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft }), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
   const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield; const own = solo('cells.own', mine, OWN_BODY(), true, OWN_MOVE()); yield;
-  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
+  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uRing: N.uRing, uCap: N.uCap, uTile: { value: new THREE.Vector2(130, 260) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) }));
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {
@@ -5417,8 +5431,8 @@ const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 2600;
 // size; iTint: tone; a: which pattern it wears, in fifths (1: our own lobule's, laid out flat; 2 to 4: three others, unrolled). uForm:
 // how far the border falls, how unequal the tops are, how deep the vein is (units), how deep a channel is (um); uCalm: the relief goes
 // near the focus, inside x to y units
-const LOB_MOVE = `
-uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uWall, uInner, uPale, uDeep, uKey; uniform highp vec3 uSeat; uniform highp float uPix;
+const LOB_MOVE = LOB_RIM + `
+uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uWall, uInner, uPale, uDeep, uKey, uSky, uRim; uniform highp vec3 uSeat; uniform highp float uPix;
 varying highp vec4 vUvs; varying vec4 vWay, vRad; varying float vLob; varying vec3 vHalf;
 uniform highp vec2 uRing, uRed;
 vec3 lobSide(float a, float row) {
@@ -5432,11 +5446,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float R = length(e.xy), w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w; vec2 u = e.xy / R;
   float t = max(v - ${LOB_V0}, 0.0) * ${(1 / (1 - LOB_V0)).toFixed(5)}, r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : mix(w, R, t);
   vec2 c = at.xz + u * r; float calm = smoothstep(uCalm.x, uCalm.y, length(c) * uScale), f = uForm.x * calm, g = max(0.0, t * 1.42857 - 0.42857);
-  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6));   // (past the cut's edge there is none: what would lie there is drawn in to it)
+  c *= min(1.0, uRing.x / (length(c) * uScale + 1e-6)); float skin = lobRim(length(c) * uScale), own = 1.0 - skin; f = f * own + 0.6 * skin; calm *= own;   // (past the cut's edge there is none: what would lie there is drawn in to it)
   // (the vein: a floor, a wall, a lip a little over the ground round it)
-  float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x), y = (r / w - 1.03) * 9.0, lip = exp(-y * y);
+  float x = vKind.x > 1.5 ? 0.0 : clamp((0.985 - r / w) * 2.6, 0.0, 1.0), deep = x * x * (3.0 - 2.0 * x) * own, y = (r / w - 1.03) * 9.0, lip = exp(-y * y) * own;
   g *= g * (3.0 - 2.0 * g); p = vec3(c.x - at.x, f * g + uForm.y * calm * iQuat.z * (1.0 - g) + uForm.z * deep - uForm.z * 0.022 * lip, c.y - at.z);
-  float s = uForm.z * (15.6 * x * (1.0 - x) - 0.4 * lip * y) / w; n = normalize(vec3(-u.x * s, 1.0, -u.y * s));
+  float s = uForm.z * (15.6 * x * (1.0 - x) * own - 0.4 * lip * y) / w; n = normalize(vec3(-u.x * s, 1.0, -u.y * s) + vec3(c.x, 0.0, c.y) * (uScale * uCap.w * skin));
   vec3 W = vec3(c.x * uScale, uPlane, c.y * uScale), S = uSeat - W; float far = length(S); vec2 look = -uForm.w * S.xz / max(S.y, 0.4 * far), side = vec2(-u.y, u.x);
   float isle = texture(uSides, vec2((floor(a + 0.5) + 0.5) * 0.125, (at.y + 0.5) / ${LOB_ROWS.toFixed(1)})).z;   // (0: none there; what is added then ends half way along the side, where its neighbour may have one)
   vHalf = normalize(S / far + uKey + 0.12 * vec3(sin(uRed.y + 1.9 * c.y * uScale), 0.0, sin(uRed.y + 2.3 * c.x * uScale + 1.0))) * (0.9 - 0.64 * deep);   // (the gleam drifts a little, as on something wet that breathes; what it is scaled by is its strength, to the eighth)
@@ -5447,9 +5461,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vUvs = vec4(iQuat.y * a * 0.125 + iQuat.x, 1.0 + 0.25 * (kind - 2.0) + 0.25 * clamp(o < 0.0 ? 1.0 - v : v, 0.006, 0.994), iQuat.y * dot(look, side) / (628.0 * max(r, w)), o * dot(look, u) * ${(0.0025 * (1 - LOB_V0)).toFixed(6)} / (R - w));
   }
   vWay *= 1.15 * (1.0 - 0.8 * deep); vUvs.yw *= ${(1024 / 1792).toFixed(6)};
-  vLob = 10.0 / max(far * uPix, 0.17);
+  vLob = 10.0 * clamp(1.7 * S.y / far, 0.4, 1.0) / max(far * uPix, 0.17);   // (seen along the ground a channel's edge is softer: it would crawl in steps)
   vec3 tone = mix(uInner, uWall, min(t * 1.6, 1.0)) * (1.45 + 0.6 * iTint.r); tone.gb *= vec2(1.06 - 0.12 * iTint.r, 0.94 + 0.14 * fract(iTint.r * 7.0));   // (each lobule's own: browner towards its middle, some rosier)
-  vCol.rgb = mix(mix(tone, 2.0 * uPale, 0.7 * lip), 2.0 * mix(uPale, uDeep, min(1.0, deep * 1.6)), smoothstep(0.0, 0.25, deep)); vCol.a = 1.0;
+  vCol.rgb = mix(mix(tone, 2.0 * uPale, 0.7 * lip), 2.0 * mix(uPale, uDeep, min(1.0, deep * 1.6)), smoothstep(0.0, 0.25, deep)); { float e = 1.0 - max(dot(n, S) / far, 0.0); e *= e; e = min(e * e, 0.25); vCol.rgb = mix(vCol.rgb, uCapsule * (0.86 + 0.4 * g * g) + uSky * (0.04 + 0.5 * e) + uRim * e, skin); }   // (the capsule's wet sheen, which this dry light has not)
+  vCol.a = 1.0;
   vBake.x = 1.0 - 0.45 * deep - 0.22 * g * smoothstep(0.0, 0.6, f); vKind.y = uRing.y * (1.0 - 0.7 * deep); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // uChan: what is added to the way to a trunk's or branch's edge, and to any channel's (in 32 um; less: drawn wider, 2: not shown yet);
@@ -5523,7 +5538,7 @@ SETS.lobule = function (K) {
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
   const BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#7c1420'));
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uCap: V4(1, 0, 0, 0), uCapsule: { value: new THREE.Vector3() }, uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
   const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
   let field = null, groups = null, floor = null, cells = null;
   function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
@@ -5554,7 +5569,7 @@ SETS.lobule = function (K) {
     update(S, t) {
       const Z = S.dz, s = U0 * 2 / Math.pow(10, Z), on = Z < FROM && Z > TO; field.visible = on;
       N.uScale.value = s;
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, 45 - 28.5 * sm(-3.8, -4.2, Z) - 6.5 * sm(-4.25, -4.55, Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
+      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nor anything past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       const amp = Math.min(.5, .1 / s * sm(-1.5, -1.75, Z)) * (1 - .85 * sm(-2.5, -3.2, Z));
       N.uForm.value.set(amp, .25 * amp, Math.min(.16 / s, 2.2) * sm(-1.85, -2.25, Z), 8.6);
@@ -5562,6 +5577,7 @@ SETS.lobule = function (K) {
       { const a = Math.max(.15 * sm(-2.2, -2.6, Z), 8.0 * s * sm(-2.6, -3, Z)); N.uCalm.value.set(a, a + .01 + 1.4 * sm(-2.2, -2.9, Z)); }
       const wide = p => Math.max(0, p * H / 2 - 5) + .45 * H;   // (.45: what the smaller copies of the picture lose of a thin line)
       BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z));
+      { const h = dc + .2 * Math.pow(10, Z); N.uCapsule.value.set(.47, .175, .115).multiplyScalar(1 - .27 * sm(-1.5, -1.8, Z)); N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), 1 - sm(-1.6, -2.1, Z), .5 * Math.pow(10, Z) / h); }
       N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);

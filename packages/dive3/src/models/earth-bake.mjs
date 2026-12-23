@@ -1,6 +1,6 @@
 // The pictures of the Earth of All the way in 3, made from real ones (src/notes/S1.md says whose): one round picture of the
 // whole way from the ball to Vienna. Its columns are bearings about the spot, its rows rings, each wider by one factor, so
-// a texel is a fixed share (1/306) of its distance from the spot: as sharp at 2 km as at 5,000, one picture without a seam
+// a texel is a fixed share (1/265) of its distance from the spot: as sharp at 2 km as at 5,000, one picture without a seam
 // for the globe and the land. Rows are even on the stereographic plane, so the picture keeps angles all over the ball.
 //   earth.day   colour (land, sea, the day's clouds), alpha the light on the relief: sqrt(light / 4), 1 for flat open ground
 //   earth.dusk  the city lights' colour
@@ -16,7 +16,7 @@ import { DANUBE } from './earth-danube.mjs';
 
 const TAU = 2 * Math.PI, R = 6371000, { exp, log, hypot, sin, cos, tan, atan, atan2, min, max, floor, ceil, sqrt, abs, pow, round } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-export const W = 1920, H = 2880, R0 = 2200, KQ = TAU / W;
+export const W = 1664, H = 2496, R0 = 2200, KQ = TAU / W;
 // metres from the spot along the ground <-> the picture's v (0 inside, 1 outside); past the last ring it stays at 1
 export const vOf = r => log(2 * R * tan(min(r / (2 * R), 1.5607)) / R0) / (KQ * H), rOf = v => 2 * R * atan(R0 * exp(v * KQ * H) / (2 * R));
 const LIN = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); });
@@ -187,7 +187,7 @@ export function lights(B, W2, H2) {
   const { S } = B, v = [0, 0, 0], L = new Float32Array(W2 * H2), out = new Float32Array(3 * W2 * H2), warm = hex('#ff9a3c'), pale = hex('#ffdca0');
   for (let j = 0; j < H2; j++) { const r = rOf((j + .5) / H2), d = TAU / W2 * R * sin(r / R) / 111195, jj = min(H - 1, floor((j + .5) / H2 * H)); for (let i = 0; i < W2; i++) {
     const a = (i + .5) / W2 * TAU, g = PL.latlon(r * sin(a), r * cos(a)), c = B.cloud[jj * W + min(W - 1, floor((i + .5) / W2 * W))]; L[j * W2 + i] = pow(clamp(night(S, g[0], (g[1] + 540) % 360 - 180, d * .8, v) * 1.35), 1.15) * (1 - .75 * c); } }
-  const G = blur(L, 1.6, W2, H2), G2 = blur(L, 4, W2, H2);
+  const G = blur(L, W2 / 480, W2, H2), G2 = blur(L, W2 / 192, W2, H2);
   for (let j = 0; j < H2; j++) { const near = 1 - step(1.5e6, 2.3e6, rOf((j + .5) / H2)); for (let i = 0; i < W2; i++) { const k = j * W2 + i, l = mix(L[k], .30 * G[k] + .22 * G2[k], near), f = step(.05, .6, L[k]) * (1 - near); for (let q = 0; q < 3; q++) out[3 * k + q] = l * mix(warm[q], pale[q], f); } }
   return out;
 }

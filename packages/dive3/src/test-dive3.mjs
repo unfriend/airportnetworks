@@ -404,7 +404,7 @@ if (want('H')) {
   const inFiles = () => fs.readdirSync(path.join(here, '..', 'data')).filter(f => f.endsWith('.bin')).flatMap(f => { const b = fs.readFileSync(path.join(here, '..', 'data', f)), u = b[0] === 0x1f ? zlib.gunzipSync(b) : b; return Object.keys(JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4))).maps || {}); });
   const out = (s.stdout || s.stderr).trim(), named = new Map(); for (const k of CHAIN) for (const m of sets[k].mats) for (const u in m.uniforms) for (const t of [m.uniforms[u].value, ...(m.uniforms[u].pics || [])]) if (t && t.isTexture) named.set(t, t.name);
   const unsent = ((/never sent: (.*)$/m.exec(out) || [])[1] || '').split(', '), made = [...named].filter(([, n]) => !/^form /.test(n)).reduce((a, [t]) => a + t.image.width * t.image.height * (t.image.depth || 1) * 4 * (t.generateMipmaps ? 4 / 3 : 1) / 1e6, 0), own = +(/([\d.]+) of them made/.exec(out) || [0, 0])[1];
-  const sentToo = unsent.filter(n => [...named.values()].includes('form ' + n)), silent = inFiles().filter(n => !unsent.includes(n) && ![...named.values()].includes('form ' + n));
+  const sentToo = unsent.filter(n => [...named.values()].includes('form ' + n)), silent = inFiles().filter(n => !unsent.includes(n) && ![...named.values()].some(v => v === 'form ' + n || v === 'form ' + n + '.nrm'));   // (a picture of slopes alone goes by its second name)
   check('H files', s.status === 0 && !sentToo.length && !silent.length && made <= own + .05, out.split('\n').join(' | ') + (sentToo.length ? `; a material names ${sentToo.join(', ')}` : '') + (silent.length ? `; no material names ${silent.join(', ')}` : '') + `; made at the load ${made.toFixed(1)} MB`);
 }
 

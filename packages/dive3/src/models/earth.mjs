@@ -20,7 +20,7 @@ export default {
   file: 'earth', unit: 1, f32: true,
   models: {
     'earth.day': { src: [...PICS, ...DEMS], build(F) {
-      F.src('bm-world.ppm'); const B = bake(folder()), C = B.day.rgb, L = B.day.light, day = F.image(W, H, (u, v, x, y) => { const k = y * W + x; return [C[0][k], C[1][k], C[2][k], Math.min(.998, Math.sqrt(Math.max(0, L[k]) / 4))]; }), w = 768, h = 1152, D = lights(B, w, h);
+      F.src('bm-world.ppm'); const B = bake(folder()), C = B.day.rgb, L = B.day.light, day = F.image(W, H, (u, v, x, y) => { const k = y * W + x; return [C[0][k], C[1][k], C[2][k], Math.min(.998, Math.sqrt(Math.max(0, L[k]) / 4))]; }), w = 576, h = 864, D = lights(B, w, h);   // (the lamps' picture is only what the points of earth.lamps leave out: glows, and towns past 1,900 km)
       return { closed: false, maps: { 'earth.day': { col: day, q: .84 }, 'earth.dusk': { col: F.image(w, h, (u, v, x, y) => { const k = 3 * (y * w + x); return [D[k], D[k + 1], D[k + 2]]; }), q: .84 } } };
     } },
     // the lamps inside 1,900 km as points: colour, how bright (its size, a share of the set's), its own chance
@@ -32,7 +32,7 @@ export default {
     // fields, woods and lanes finer than the round picture holds under your own feet: 24 km of the real country north-east of Vienna,
     // its edges laid over one another so that it repeats; and, once, the lamps of Vienna (earth-bake.mjs, fields)
     'earth.grain': { src: ['s2-fields.ppm', 's2-64.ppm', 'night-640.ppm'], closed: false, build(F) {
-      F.src('s2-fields.ppm'); const n = 1024, G = fields(sources(folder()), n); return { maps: { 'earth.grain': { col: F.image(n, n, (u, w, x, y) => { const k = 3 * (y * n + x); return [G.rgb[k], G.rgb[k + 1], G.rgb[k + 2]]; }), q: .70 } }, checks: [{ ok: true, say: G.say }] };
+      F.src('s2-fields.ppm'); const n = 768, G = fields(sources(folder()), n); return { maps: { 'earth.grain': { col: F.image(n, n, (u, w, x, y) => { const k = 3 * (y * n + x); return [G.rgb[k], G.rgb[k + 1], G.rgb[k + 2]]; }), q: .70 } }, checks: [{ ok: true, say: G.say }] };
     } },
     'earth.land': { src: DEMS, closed: false, build(F) {
       F.src('h-64.dem'); const S = sources(folder()), g = land(S.dems), say = g.say;

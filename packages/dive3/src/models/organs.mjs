@@ -3,7 +3,7 @@
 // for the parts the body level draws as well (sets/inner.js scales them).
 //   organs.window  the wall round the opening; `from` is a line on the axis: it opens as the skin over it is drawn apart (the
 //                  skin's own piece is person.patch, with the very same points on its edge)
-//   organs.wall    the picture of its cut face, and organs.wall.nrm its slopes with the shade in their blue
+//   organs.wall    the picture of its cut face, and organs.wallcut.nrm its slopes with the shade in their blue, half as fine
 //   organs.liver   the liver's front with its sharp edge, the cord between its lobes; up to 29.5 mm from the axis the ball the lobules lie in
 //   organs.near    beside its edge: the gallbladder's end, the large bowel's bend, the stomach's shoulder, the fat between them
 //   organs.comb.nrm   a picture: the lobules' plan as it shows under the capsule (red, green: its slopes; blue: how light it is)
@@ -34,7 +34,7 @@ const seen = (F, m, bvh, N = 44) => { const D = []; for (let i = 0; i < N; i++) 
 // the lobules' own plan, drawn out over the whole dome: ours where PL.lob has them, the same sort of lattice beyond, each a little
 // drawn to one side, so no two are alike
 function comb(F) {
-  const N = 1024, mm = COMB * 100, P = PL.lob.seeds.map(p => [p[0] * 1000, p[1] * 1000]), r = rng(77), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), h = Math.sqrt(3) / 2;
+  const N = 832, mm = COMB * 100, P = PL.lob.seeds.map(p => [p[0] * 1000, p[1] * 1000]), r = rng(77), g = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), h = Math.sqrt(3) / 2;
   for (let j = -36; j <= 36; j++) for (let i = -36; i <= 36; i++) { const x = i + (j & 1) / 2, y = j * h, d = Math.hypot(x, y); if (d < 13.0 || Math.max(Math.abs(x), Math.abs(y)) > mm / 2 + 2) continue; P.push([x + 0.28 * g(), y + 0.28 * g()]); }
   const cell = new Map(), key = (a, b) => a * 1000 + b; P.forEach((p, i) => { const k = key(Math.floor(p[0]), Math.floor(p[1])); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); });
   // (one picture: red and green its slopes, mm over mm, each lobule a low swell; blue how light it is, the half as the capsule is: paler at
@@ -56,7 +56,7 @@ export default {
       mat: { family: 'wet' }, close: { px: 1160, seat: 0.6, Z: -1.05 }, outline: [0],
       levels: [{ tris: 9000, px: 60 }],
       seen: ['skin with a real thickness', 'fat in soft lobules of many sizes', 'a pale sheath', 'three sheets of muscle, the middle one along the wall', 'a round bar of cartilage bedded in it on the head side', 'its foot lying on the liver'],
-      build(F) { const p = parts(F), m = lit(F, p.window, p.bvh, 0.50, 0.36); m.patched = false; return { mesh: m, maps: { 'organs.wall': picture(F) } }; },
+      build(F) { const p = parts(F), m = lit(F, p.window, p.bvh, 0.50, 0.36); m.patched = false; return { mesh: m, maps: picture(F) }; },
       closed: false,
     },
     'organs.liver': {
