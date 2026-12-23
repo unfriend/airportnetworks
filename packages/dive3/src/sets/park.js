@@ -55,14 +55,15 @@ void d3Body(inout Surf s, vec3 L) {
 `;
 // The wheel: aKind.x 0 goes round with it, 1 to 15 hangs from that pin, 20 stands. A thin member never gets under two pixels wide: it is
 // widened to two, and half of what it covers too much goes into what lies behind it (the air, or the ground where you look down): all of it, and the steel is a ghost.
+// Looked down on, where lines cross lines over a light square, a member under a pixel and a half goes over into the ground's colour altogether and is gone before it can flicker.
 const PARK_WHEEL_MOVE = `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float k = vKind.x, a = uT * 0.02464; vec2 h = vec2(0.0, 34.27), r = vec2(cos(a), sin(a));
   if (k < 0.5) { vec2 d = p.xy - h; p.xy = vec2(d.x * r.x - d.y * r.y, d.x * r.y + d.y * r.x) + h; n.xy = vec2(n.x * r.x - n.y * r.y, n.x * r.y + n.y * r.x); }
   else if (k < 16.0) { float b = (k - 1.0) * 0.4188790, w = 0.026 * sin(uT * 1.3 + k * 2.1), c = cos(w), s = sin(w); vec2 d = p.xy - h - 30.48 * vec2(cos(b), sin(b)); p.xy = vec2(d.x * c - d.y * s, d.x * s + d.y * c) + h + 30.48 * vec2(cos(a + b), sin(a + b)); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
   mat3 A = mat3(uCI) * mat3(modelMatrix); vec3 c = (uCI * (modelMatrix * vec4(p, 1.0))).xyz, e = (uCI * vec4(cameraPosition, 1.0)).xyz - c;
-  float t = (1.0 - vBake.z) * uThickMax, w = max(1.0 * abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), 1.0);
-  p += n * t * (w > 7.0 ? -1.0 : w - 1.0); float o = 1.0 - 1.0 / w, d = smoothstep(0.02, 0.20, normalize(e).y);
-  vCol.rgb = mix(vCol.rgb, vec3(0.095, 0.112, 0.060), o * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
+  float t = (1.0 - vBake.z) * uThickMax, d = smoothstep(0.02, 0.20, normalize(e).y), v = abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (t * length(A[0]) * uPx * projectionMatrix[1][1]), w = max(v * (1.0 + 0.8 * d), 1.0);   // (seen from above, dark on dark, a member is kept nearly two pixels wide with half its tone: a line of one blinks as it moves)
+  float o = 1.0 - 1.0 / w; p += n * t * (v > 7.0 - 4.2 * d ? -1.0 : w - 1.0);
+  vCol.rgb = mix(vCol.rgb, vec3(0.076, 0.070, 0.052), max(o, smoothstep(1.1, 2.6, v)) * d); vBake.x = mix(vBake.x, 1.0, o); vBake.z = 0.55 * o * (1.0 - d);
 }`;
 // (the air takes half as much of it as of what else stands so far off, until the haze closes: it is the one landmark, a dark drawing on the sky)
 const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x * 0.42, 1.0, smoothstep(0.6, 1.0, d3Hz.x)), 1.0, s.thin); s.thin = 0.0; }\n';
@@ -162,9 +163,9 @@ SETS.park = function (K) {
       for (let i = px.length - 1; i >= 0; i--) { yield; const geo = FORMS.geo('park.wheel', i), end = i ? from[i - 1] : -9, last = i === px.length - 1; add({ name: 'wheel ' + i, model: 'park.wheel', level: i, size: ZF('wheel_h'), mid: ZF('wheel_h') / 2, at: [e, n, 0], turn: Math.PI - PL.geo.wheelAxle * Math.PI / 180, geo, mat: D3.mat('dry', { geo, gloss: true, pull: true, move: PARK_WHEEL_MOVE, body: PARK_WHEEL, uniforms: { ...PARK_LIGHT, uPx: { get value() { return D3.u.uPx.value; } } } }), to: OUT, on: Z => Z <= from[i] && Z > end - soon(Z), melt: Z => [last ? Infinity : from[i] - Z, i ? end - Z : -Infinity], share: Z => .02, rise: last ? Z => sm(from[i], from[i] - .12, Z) : undefined }); }
     },
     () => {   // the houses and the rides are one mesh and, once both stand, one draw; before and after that the rides are a part of their own (they come out of the ground at Z 2.48, once the city's coarse blocks are gone)
-      const geo = FORMS.geo('park.houses'), big = 3 * FORMS.anchor('park.big'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
+      const geo = FORMS.geo('park.houses'), fair = 3 * FORMS.anchor('park.fair'), all = geo.index.count, END = 1.3, LAST = .6, RIDE = 2.48, one = Z => Z <= RIDE - .2 && Z > END + soon(1), up = from => Z => sm(from, from - .15, Z);
       // (they come in at a third of their height: a wall of no height at all shows as black and white dots along its roof)
-      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.2, to: END, melt: Z => [3.2 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: Z => .35 + .65 * up(3.2)(Z), count: Z => (Z > 3 ? big : one(Z) ? all : fair) });
+      add({ name: 'houses', geo, mat: parkLawn(geo, 'P1', 512, 0), from: 3.2, to: END, melt: Z => [3.2 - Z, END + soon(1) - Z], share: Z => .10 * sm(1.6, 2.4, Z), rise: Z => .35 + .65 * up(3.2)(Z), count: Z => (one(Z) ? all : fair) });
       const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(geo.index.array.slice(fair), 1)); g.userData = Object.assign({}, geo.userData, { tris: (all - fair) / 3 }); g.boundingSphere = geo.boundingSphere; g.name = 'park.rides';
       add({ name: 'rides', geo: g, mat: parkLawn(g, 'P1', 512, 0), from: RIDE, to: LAST, on: Z => !one(Z), melt: Z => [RIDE - Z, LAST + soon(1) - Z], share: .01, rise: up(RIDE) });
     },

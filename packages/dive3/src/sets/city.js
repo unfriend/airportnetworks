@@ -1,10 +1,10 @@
 // All the way in 3, city (S2): Vienna at evening from about 10 km up to the edge of the park. The models are data/city.bin
 // (src/models/city.mjs and city-*.mjs, src/notes/S2.md), in metres about the spot, laid by one scale and one place: nothing is placed here.
 //
-// One text for houses, landmarks, bridges, trees and wood. aKind.x says what a face is: 0 a wall with windows, 1 a roof, 2 a flat roof or paving, 3 stone, 4 a glass front, 5 leaves; aUv its place on the wall (metres / 512, / 256).
+// One text for houses, landmarks, bridges, trees and wood. aKind.x says what a face is: 0 a wall with windows, 1 a roof (with aKind.y 1 one that wears the strip of town, city-roofs.mjs: the front's roof, the yard behind it with its wings and trees), 2 a flat roof or paving, 3 stone, 4 a glass front, 5 leaves; aUv its place on the wall (metres / 512, / 256).
 // The shade of the houses over the way: aBake.y holds how high they stand towards the evening sun, as a tangent, so the edge of the shade climbs
 // the walls as the sun does. All that can be worked out a corner is: d3Move leaves in the varyings, for the body,
-//   vKind.x 0 a front, 1 a plain face, 2 leaves (they wear the picture of crowns), 3 the canal's water (its light is all in vCol);  vKind.z the sun, before its clamp;  vCol.a the face's own light in the mean;
+//   vKind.x 0 a front, 1 a plain face, 2 leaves (they wear the picture of crowns), 4 the strip of town (vUv in it), 3 the canal's water (its light is all in vCol);  vKind.z the sun, before its clamp;  vCol.a the face's own light in the mean;
 //   a front: vUv in windows, vKind.w windows a pixel (one over), vBake.y how much of its windows is left, vBake.z of the light at its foot;  a plain face: vUv in the noise, vBake.z how strong it is.
 // The models' files are in metres; the set lays them in its own units of CITY_U metres (float32 and 16 bits hold there).
 const CITY_U = 15000, CITY_LIFT = `uniform sampler2D uHigh;
@@ -23,7 +23,6 @@ vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
   mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]) - p);
   ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lit.x * lSun + lit.y * lAmb) * vec3(0.44, 0.45, 0.48) * (1.0 - 0.22 * smoothstep(3.5, 4.0, uZ)), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
 }
-vec2 cityGlint(vec3 p, vec3 V) { mat3 B = mat3(uCI) * mat3(modelMatrix); float u = length(B[0]); return d3Glint(p + V * (((uCI * vec4(cameraPosition, 1.0)).y - (uCI * vec4(modelMatrix[3].xyz, 1.0)).y) / (u * V.y)), p, V, u); }
 float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
 // (how sharp a shadow's edge is by the picture's tangent: from far off a pixel holds roofs and streets, and takes their mean, no hard patch)
 float cityEdge() { return mix(24.0, 10.0, smoothstep(3.05, 3.35, uZ)); }
@@ -35,58 +34,51 @@ float cityShade() { float e = cityEdge(); return 0.04386 * e * citySun() + 0.5 -
 // keep their own colour in that light, and as they rise each face takes its share of the sun. uSink: 1 where the rows end at the town's edge: they get lower outwards, unevenly. vWorn.y: what is left to the mood's lights;
 // z: the picture's shade, against vKind.z. uTown: the finer of the ground's two pictures where all of the mesh lies in it; uWin: how it lies; uWear: how much
 // softer it is read (0: not at all, no house is so far off any more), softer yet in a window under 600 pixels high
-const CITY_MOVE = CITY_LAND + `varying highp vec4 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
+const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
   float far = cityFar(w), gone = max(smoothstep(0.6, 1.6, w), smoothstep(3.0, 5.0, far));
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
-  vWorn = vec4(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0, 0.0);
+  vWorn = vec3(max(smoothstep(2.0, 4.8, w), smoothstep(7.0, 22.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
   if (k > 5.5) {   // (the canal by the park has its own mesh: the river's water, CITY_GMOVE; vCol the shade under its walls, aUv metres along and across it)
-    vec4 V = cityLand(p, 0.0, vec2(1.0), so); vec2 gl = cityGlint(p, V.xyz); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.80, 0.52) * (0.46 * V.w * uGl.w * exp2(-0.16 - 1.56 * dot(gl, gl)));   // (0.16: the picture's lanes in their mean)
+    vec4 V = cityLand(p, 0.0, vec2(1.0), so); vec2 gl = d3Glint(V.xyz); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.90, 0.74) * (0.66 * V.w * uGl.w * exp2(-dot(gl, gl)));   // (0.16: the picture's lanes in their mean)
     vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.02);   // (what comes out of the ground starts in the ground's green: the water does not, it lies in the painted canal from the first)
     vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3.0, w)); n = vec3(0.0, 1.0, 0.0);
   } else if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;   // (o: the glass's share of a wall; a: a wall's mean light, for far off: a wall of a pixel would blink)
     if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;   // (glass: it takes the sky the higher up the more)
-    vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= 1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w);   // (and a wall that is a thread of light by then is no brighter than its roof)
-  } else if (k < 1.5) {   // (a roof: a dormer every 5 m half way up its slope, and by vWorn.w a line of shade along the eave and the ridge)
-    vUv = vec2(dot(m, normalize(vec2(n.z, 0.001 - n.x))) * 0.2, vUv.y * 2.0); vKind.w = 1.0 / (0.2 * w + 0.02); vBake.w = 0.5 + 0.11 * vKind.w; vKind.x = 0.0; vKind.y = 0.0; vWorn.w = 0.34 * (1.0 - gone); vBake.y = 0.75 * (1.0 - gone) * (1.0 - smoothstep(0.80, 0.95, n.y)); vBake.z = 0.0;
-    vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * dark * 2.0;
+    vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.6 * smoothstep(1.8, 3.8, w));   // (and a wall that is a thread of light by then is no brighter than its roof)
   } else {
-    vKind.x = k > 4.5 ? 2.0 : 1.0; if (k > 4.5) vCol.rgb *= 2.6;
-    vUv = m * (k > 4.5 ? 0.00390625 : 0.0041);
-    vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);   // (the lit bands shine on as the picture's roads do)
+    bool strip = k < 1.5 && vKind.y > 0.5; vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.12, 1.29, 1.18) : k > 4.5 ? vec3(3.3, 2.6, 2.8) : vec3(1.0);
+    vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) vBake.w = 1.5 * smoothstep(1.2, 3.6, w);   // (ridges and eaves a pixel wide are read softer, or they crawl)
+   
+    vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (strip ? dark * 0.25 : k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);   // (the lit bands shine on as the picture's roads do)
   }
   vPic = p.xz * uWin.x + uWin.yz; vAir = uDusk; vHaze = vec3(0.0);
   if (vWorn.x > 0.0) {
     float x = vWorn.x, wall = 1.0 - smoothstep(0.15, 0.5, n.y), f = clamp(dot(n, uKey) / max(uKey.y, 0.13), 0.0, 2.6), y = x * (1.0 - wall * (1.0 - smoothstep(1.5, 4.5, w)));
     cityLand(p, smoothstep(3000.0, 4800.0, length(m)), mix(vec2(1.0), vec2(mix(clamp(f, 0.42, 1.7), 0.12 + 0.75 * f, wall), 0.62 + 0.38 * n.y), uBorn * (k > 4.5 ? 0.6 : 1.0) * (1.0 - smoothstep(1.2, 3.6, w))), so); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), y));
-    vWorn = vec4(y, mix(1.0, so, x), cityEdge() * y, vWorn.w); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
+    vWorn = vec3(y, mix(1.0, so, x), cityEdge() * y); vAir = mix(uDusk, vAir, x); vHaze *= x; vKind.z = mix(vKind.z, cityShade(), y); vBake.x = mix(vBake.x, 0.93, y); if (vKind.x < 0.5 || k < 2.5) vCol.a *= 1.0 - x;
   }
 }`;
-const CITY_BODY = `varying highp vec3 vAir, vHaze; varying highp vec4 vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
+const CITY_BODY = `varying highp vec3 vAir, vHaze, vWorn; varying highp vec2 vPic; uniform sampler2D uPic, uTown, uRoof; uniform vec3 uLit; uniform highp float uWear; uniform highp vec3 uStreet;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = vec4(0.0); if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
-  vec3 b = vec3(1.0); if (vKind.x > 1.5) b = vKind.x > 2.5 ? texture2D(uNoise, vUv).gbr : texture2D(uPic, vUv).rgb;
-  if (vKind.x > 2.5) { s.sun = 0.0; s.glow = s.alb * (1.0 + vBake.z * (b.r + b.g - 1.0)); s.alb = vec3(0.0); }
+  vec4 c = vec4(0.0), h = c; if (uWear > 0.5) c = texture2D(uTown, vPic, uWear);
+  vec3 b = vec3(1.0); if (vKind.x > 3.5) b = texture2D(uRoof, vUv, vBake.w).rgb; else if (vKind.x > 1.5 && vKind.x < 2.5) b = texture2D(uPic, vUv).rgb;
+  else { vec2 q = vUv; if (vKind.x < 0.5) q = floor(vUv * vec2(0.5, 1.0)) * 0.00390625 + s.wet * 0.7; h = textureLod(uNoise, q, 0.0); }
+  if (vKind.x > 2.5 && vKind.x < 3.5) { s.sun = 0.0; s.glow = s.alb * (1.0 + vBake.z * (h.g + h.b - 1.0)); s.alb = vec3(0.0); }
   else if (vWorn.y < 0.999 || vWorn.x > 0.0) {
     s.alb = mix(s.alb * b, c.rgb, vWorn.x); s.sun = clamp(vKind.z - vWorn.z * c.a, 0.0, 1.0 + 0.25 * vWorn.x);
     s.glow = uLit * s.rough + s.alb * vAir * (uStreet + (1.0 - uStreet) * s.sun) + vHaze; s.alb *= vWorn.y;
   } else {
-    s.sun = clamp(vKind.z, 0.0, 1.0);
-    if (vKind.x > 1.5) s.alb *= b;
-    else {
-      vec2 q = vUv; if (vKind.x < 0.5) q = floor(vUv * vec2(0.5, 1.0)) * 0.00390625 + s.wet * 0.7;
-      vec4 h = textureLod(uNoise, q, 0.0);
-      if (vKind.x > 0.5) s.glow = uLit * s.rough;
-      else {
-        vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
-        float pane = f.x * f.y * vBake.y, foot = max(1.0 - 0.36 * vUv.y, 0.0);
-        s.alb *= 1.0 - 0.72 * pane - vWorn.w * clamp(1.0 - (0.5 - abs(vUv.y - 0.5)) * vKind.w * 1.6, 0.0, 1.0); s.glow = uLit * (step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * vBake.z + s.rough);
-      }
-    }
+    s.sun = clamp(vKind.z, 0.0, 1.0); s.alb *= b;
+    if (vKind.x < 0.5) {
+      vec2 f = clamp(vBake.w - abs(fract(vUv) - 0.5) * vKind.w, 0.0, 1.0);
+      float pane = f.x * f.y * vBake.y, foot = max(1.0 - 0.36 * vUv.y, 0.0);
+      s.alb *= 1.0 - 0.72 * pane; s.glow = uLit * (step(1.0 - s.wet, h.a) * pane * h.b * 8.0 + foot * foot * vBake.z + s.rough);
+    } else s.glow = uLit * s.rough;
     s.glow += s.alb * vAir;
   }
 }
@@ -98,18 +90,18 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = cityLift(p); vKind.z = cityShade(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.3 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) - 0.3 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));   // (w: near by the bank is a line; far off a pixel is water by as much of it as is water, or a glinting river's edge would crawl)
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is the region's river and the sea's, d3Water in globe.js: one river)
-  vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vRag.zw = 1.25 * cityGlint(p, V.xyz) - 0.5; vGl = vec4(uSun * vec3(1.0, 0.80, 0.52) * (0.100 * V.w * uGl.w), p.x * 6.1);
+  vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vRag.zw = d3Glint(V.xyz) - 0.5; vGl = vec4(uSun * vec3(1.0, 0.90, 0.74) * (0.29 * V.w * uGl.w), p.x * 6.1);
   vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ)); vLow = vAir * (1.0 - uStreet); vAir *= uStreet;   // (vAir: what the sky gives a place, vLow: what the sun adds. vCol.g: the painted grass round the park. From so far off that it is a ring of a few pixels it takes the town's own tone)
   vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 1.8 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w); vBake.y = cityEdge();   // (out where no house of ours stands: lanes and trees finer than the picture, the land's tile)
 }`;
 // (vN2: where the lanes on the water and the fine grain are read; vMix: how much of the land's tile, of that grain, and what is left; its w: the water's edge)
 const CITY_GROUND = `varying highp vec3 vAir, vHaze, vLow; varying highp vec4 vWater, vGl, vN2, vMix, vRag; uniform sampler2D uPic, uTile;
 void d3Body(inout Surf s, vec3 L) {
-  vec4 c = texture2D(uPic, vUv, vBake.z), h = texture2D(uNoise, vN2.xy), k = clamp(vec4(vMix.w, vKind.z, 1.3125, 1.25) - vec4(vKind.w, vBake.y, 0.75, 5.0) * c.a, vec4(0.0, 0.0, 0.75, 0.0), vec4(1.0, 1.25, 1.0, 1.0)); float lane = h.r + 0.7 * h.b, g = texture2D(uNoise, vN2.zw).b; vec2 q = vRag.zw + h.rg;   // (k: how much is water, the sun, the sky, how far from a bank)
-  c.rgb *= vMix.x * texture2D(uTile, vec2(vGl.w, vWater.w)).r + vMix.y * g + vMix.z; s.sun = k.y; s.ao = k.z;
-  s.glow = mix(c.rgb * (vAir + vLow * k.y) + vHaze, vWater.rgb * (0.62 * k.w + 0.44 * lane) + vGl.rgb * (k.w * exp2(2.4 * lane - dot(q, q))), k.x);
-  s.alb = c.rgb * (vBake.x * (1.0 - k.x));
-  d3Hz.y *= vBake.w * clamp(vRag.x + vRag.y * g, 0.0, 1.0);
+  vec4 c = texture2D(uPic, vUv, vBake.z), h = texture2D(uNoise, c.a < 0.11 ? vN2.xy : vN2.zw); float k = clamp(vMix.w - vKind.w * c.a, 0.0, 1.0), sun = clamp(vKind.z - vBake.y * c.a, 0.0, 1.25); vec2 q = vRag.zw + h.rg;   // (one read of the noise: on the water its lanes, on land the grain. k: how much is water)
+  c.rgb *= vMix.x * texture2D(uTile, vec2(vGl.w, vWater.w)).r + vMix.y * h.b + vMix.z; s.sun = sun; s.ao = 1.0;
+  s.glow = mix(c.rgb * (vAir + vLow * sun) + vHaze, vWater.rgb * (0.72 + 0.54 * h.r) + vGl.rgb * exp2(2.7 * h.r - dot(q, q)), k);
+  s.alb = c.rgb * (vBake.x * (1.0 - k));
+  d3Hz.y *= vBake.w * clamp(vRag.x + vRag.y * h.b, 0.0, 1.0);
 }
 `;
 // the blocks' index, left out of the file: each face is a fan of its own corners, as many as aKind.z says; the last two corners only stretch the box.
@@ -149,7 +141,7 @@ SETS.city = function (K) {
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
   // (the paint's middle and half its width in metres, models/city.mjs: C2 where the whole mesh is in it, else C1)
   const worn = geo => { const b = geo.userData.reach, C = [[-650, 350, 2400], [0, 0, 5900]], i = b && [0, 1].every(q => Math.max(Math.abs(b[0][2 * q] * CITY_U - C[0][q]), Math.abs(b[1][2 * q] * CITY_U - C[0][q])) < C[0][2]) ? 0 : 1, [x, z, r] = C[i]; return { uWear, uTown: { value: FORMS.tex(i ? 'C1' : 'C2') }, uWin: { value: new THREE.Vector3(CITY_U / 2 / r, .5 - x / 2 / r, .5 - z / 2 / r) } }; };
-  const solid = (geo, ground, dirt = [.20, .165, .135], sink = 0) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uStreet, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz', 'uPl', 'uSh', 'uReach'), ground ? null : Object.assign(worn(geo), { uSink: { value: sink } }), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }, ground ? { uTile: { value: FORMS.tex('earth.grain.r') }, uPi: { value: new THREE.Vector3(1, 0, 0) } } : null) });
+  const solid = (geo, ground, dirt = [.20, .165, .135], sink = 0) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uStreet, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz', 'uPl', 'uSh', 'uReach'), ground ? null : Object.assign(worn(geo), { uSink: { value: sink } }), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }, ground ? null : { uRoof: { value: FORMS.tex('roofs') } }, ground ? { uTile: { value: FORMS.tex('earth.grain.r') }, uPi: { value: new THREE.Vector3(1, 0, 0) } } : null) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
   const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
@@ -159,7 +151,7 @@ SETS.city = function (K) {
     high.value = yield* heights(); yield;
     for (const [n, from, to] of [['core', HAND, 3.95], ['ground', HAND, zAt(2300)]]) { const g = cityGeo('city.' + n); yield; add('ground', g, laid(g, 'C2'), { fine: true, up: n === 'core' ? -5 : .8, from, to, order: 8, share: Z => .08 * disc(2300, Z) }); yield; }
     { const h = cityGeo('city.land'); yield; add('ground', h, laid(h, 'C1'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .24 * disc(8000, Z) }); yield; }
-    const t = FORMS.tex('crowns'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+    for (const n of ['crowns', 'roofs']) { const t = FORMS.tex(n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } FORMS.tex('roofs').anisotropy = 8;
     for (const [n, d] of [['mid0', DOWN], ['mid1', AWAY], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g, null, undefined, 1), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
     for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.9, cull: true, share: .05, over: 1.25, melt: true }); yield; }
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }

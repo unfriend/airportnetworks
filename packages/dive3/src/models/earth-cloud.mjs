@@ -1,5 +1,5 @@
-// The evening's fair-weather clouds within 280 km of Vienna, for All the way in 3: heaps near by, flat streets towards the horizon, thin
-// sheets high up. A cloud is a bank: a few heads in a row over one flat base, each a heap of soft puffs. A puff is a small picture that turns to the eye
+// The evening's fair-weather clouds within 130 km of Vienna, for All the way in 3: heaps in streets and clusters, a few great ones, thin
+// sheets high up; farther off the weather is painted into the ground's picture (earth-weather.mjs). A cloud is a bank: a few heads in a row over one flat base, each a heap of soft puffs. A puff is a small picture that turns to the eye
 // (look: which way its folds face, how open they lie, how much of the light it stops, with an edge that frays out), so its
 // rim is air and no outline. How much sun and sky reach each puff through the others is worked out here, once.
 import { createRequire } from 'node:module';
@@ -14,7 +14,7 @@ function heaps() {
   return (block = o);
 }
 const heap = (x, y, z) => { const V = 64, B = heaps(), X = (x - floor(x)) * V, Y = (y - floor(y)) * V, Z = (z - floor(z)) * V, i = floor(X) % V, j = floor(Y) % V, k = floor(Z) % V, a = X - floor(X), b = Y - floor(Y), c = Z - floor(Z), i1 = (i + 1) % V, j1 = (j + 1) % V, k1 = (k + 1) % V, g = (p, q, r) => B[(r * V + q) * V + p]; return ((g(i, j, k) * (1 - a) + g(i1, j, k) * a) * (1 - b) + (g(i, j1, k) * (1 - a) + g(i1, j1, k) * a) * b) * (1 - c) + ((g(i, j, k1) * (1 - a) + g(i1, j, k1) * a) * (1 - b) + (g(i, j1, k1) * (1 - a) + g(i1, j1, k1) * a) * b) * c; };
-export const CELLS = 4, N = 256;
+export const CELLS = 4, N = 192;
 // one puff, N x N, four numbers a texel: which way it faces (x right, y up; .5 none), how open it lies, how much it stops
 export function look(cell) {
   const A = new Float32Array(N * N), F = new Float32Array(N * N), S = 34, squash = [1, .82, 1.1, .9][cell];
@@ -57,13 +57,12 @@ export function sky() {
   const at = (b, d) => [d * sin(b * D2R), d * cos(b * D2R)], field = (brg, d, wide, n, way, base, size, rich, flat, rows = 2.4) => { const [cx, cy] = at(brg, d); for (let i = 0; i < n; i++) { const u = (R() + R() - 1) * wide, v = Math.round((R() + R() - 1) * rows) / rows * wide * .6 + pm() * wide * .16 / rows, w = way * D2R, big = size * (.45 + .9 * R() ** 2) * (1 - .35 * min(1, hypot(u, v) / wide)); bank(cx + u * sin(w) + v * cos(w), cy + u * cos(w) - v * sin(w), { len: big * (1 + 3 * R() ** 2), way: w + .35 * pm(), big, base: base * (.96 + .08 * R()), rich, flat: min(1, flat * (.7 + .6 * R())), solid: .8 + .2 * R() }); } };
   // over the Vienna Woods and the Alps' edge, over the hills in the north, small ones over the plain
   // (streets of small ones, as the wind lays them: many, none of them large; none stands by the river, where a puff looks like a chimney's smoke)
-  field(258, 38000, 17000, 20, 78, 1450, 820, 1, .22, 3.4); field(246, 64000, 23000, 16, 74, 1550, 1050, 1, .2, 3); field(338, 37000, 15000, 18, 84, 1450, 760, 1, .24, 3.2); field(12, 60000, 24000, 19, 80, 1550, 1000, 1, .26, 3.6); field(62, 52000, 20000, 15, 82, 1500, 800, 1, .28, 3); field(96, 62000, 18000, 10, 80, 1500, 760, 1, .3, 2.4);
-  // a few great ones, two of them high
-  for (const [b, d, big, len, way] of [[334, 92000, 1900, 7000, 85], [14, 118000, 2200, 5200, 60], [252, 104000, 1900, 9000, 65]]) bank(...at(b, d), { len, way: way * D2R, big, base: 1600, rich: 2, flat: .05 });
-  // far off, to where the ground ends: flat streets
-  for (const [b, d, n, way, size] of [[276, 108000, 9, 75, 1500], [312, 122000, 11, 95, 1350], [340, 140000, 11, 80, 1500], [2, 172000, 10, 100, 1800], [27, 150000, 10, 70, 1500], [55, 118000, 8, 90, 1300], [88, 132000, 7, 85, 1400], [300, 205000, 9, 90, 2200], [350, 225000, 8, 88, 2300]]) field(b, d, d * .24, n, way, 1650 + 350 * R(), size, 0, .75);
+  field(262, 40000, 19000, 30, 98, 1450, 900, 1, .22, 3.4); field(246, 70000, 24000, 24, 96, 1550, 1200, 1, .2, 3); field(336, 38000, 16000, 26, 104, 1450, 820, 1, .24, 3.2); field(14, 62000, 25000, 30, 102, 1550, 1080, 1, .26, 3.6); field(60, 54000, 21000, 26, 106, 1500, 900, 1, .28, 3); field(98, 66000, 21000, 24, 104, 1500, 900, 1, .3, 2.6);
+  field(302, 78000, 22000, 18, 98, 1600, 1150, 1, .24, 3); field(38, 92000, 22000, 16, 104, 1650, 1250, 0, .35, 3); field(352, 98000, 24000, 15, 100, 1650, 1250, 0, .35, 3); field(82, 98000, 20000, 13, 104, 1600, 1250, 0, .4, 3); field(228, 88000, 18000, 10, 98, 1600, 1150, 0, .35, 3);
+  // clusters where the hills lift the air, and a few great ones
+  for (const [b, d, big, len, way] of [[330, 66000, 1700, 6500, 92], [327, 72000, 1300, 5000, 70], [20, 74000, 1900, 6000, 100], [26, 82000, 1500, 6500, 120], [251, 62000, 1500, 7000, 80], [248, 84000, 2100, 8000, 95], [70, 86000, 1700, 7500, 100], [285, 58000, 1300, 5000, 104]]) bank(...at(b, d), { len, way: way * D2R, big, base: 1600, rich: 2, flat: .05 });
   // and thin sheets high over them all, combed by the wind up there
-  for (const [b, d, n, base] of [[322, 58000, 5, 5200], [6, 88000, 6, 5600], [285, 120000, 5, 6000], [60, 80000, 4, 5000]]) { const [cx, cy] = at(b, d); for (let i = 0; i < n; i++) bank(cx + pm() * d * .22, cy + pm() * d * .16, { len: 7000 + 12000 * R(), way: (78 + 14 * pm()) * D2R, big: 3200 + 2600 * R(), base: base * (.95 + .1 * R()), rich: 0, flat: 1, solid: .20 + .12 * R() }); }
+  for (const [b, d, n, base] of [[322, 58000, 4, 5200], [6, 88000, 5, 5600], [60, 84000, 4, 5000]]) { const [cx, cy] = at(b, d); for (let i = 0; i < n; i++) bank(cx + pm() * d * .22, cy + pm() * d * .16, { len: 7000 + 12000 * R(), way: (78 + 14 * pm()) * D2R, big: 3200 + 2600 * R(), base: base * (.95 + .1 * R()), rich: 0, flat: 1, solid: .20 + .12 * R() }); }
   // light: what stands between a puff and the sun, and over it
   for (const b of out) for (const p of b.puffs) { let a = 0, u = 0; for (const c of b.puffs) { if (c === p) continue; const d = [c.x - p.x, c.y - p.y, c.up - p.up], s = d[0] * TO[0] + d[1] * TO[1] + d[2] * TO[2], q = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 - s * s, on = min(1, max(0, .5 + s / c.half)); a += c.dense * exp(-q / (c.half * c.half * .55)) * on; u += c.dense * exp(-(d[0] ** 2 + d[1] ** 2) / (c.half * c.half * .6)) * min(1, max(0, .3 + d[2] / c.half)); } const h = min(1, max(0, (p.up - p.base) / (p.half * 2.2))); p.sun = exp(-.62 * a) * (.45 + .55 * h); p.sky = (.42 + .58 * exp(-.45 * u)) * (.55 + .45 * h); }
   made = out; return out;

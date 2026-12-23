@@ -12,6 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), { PL } = require('../sets/places.js');
 import { sky } from './earth-cloud.mjs';
+import { weather, finer } from './earth-weather.mjs';
 import { DANUBE } from './earth-danube.mjs';
 import { theirs } from './city-place.mjs';
 
@@ -88,17 +89,17 @@ const lum = (r, g, b) => .25 * r + .65 * g + .1 * b;
 
 // ------------------------------------------------------------------------------------------------- the bake --
 // how far the day's clouds are turned about the pole (degrees to the east): their own day and their own bands, but clear over the Alps and Italy
-export const TURN = -9;
+export const TURN = -3;
 // where no cloud may lie on our way down: ellipses on the map, [latitude, longitude, half height, half width] degrees: the Alps and the
 // Danube down to the Iron Gate, Italy; from their edge out to twice as far the cover comes back, its thinnest last
 // the sheets the picture from the air is joined of, by its own pixels (air-round): the town's, what lies north of it and south
 const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1905 : x < 2060 ? 1669 : x < 2664 ? 1432 : x < 3252 ? 1669 : 2460) ? 0 : y < (x < 3523 ? 3241 : 3097) ? 1 : 2);
 // the land's colours (bake, below): hue: how red the mean field is (log of red over green), field: how much more one field differs from the next, ripe: from where on it gets no redder than straw; blue over green;
 // how much paler all is, and how much flatter from dark to light; the woods' own red, green and blue
-const LAND = { hue: -.13, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
+const LAND = { hue: -.19, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
 // (a town near by: how dark it is painted, how much harder its light and dark, its streets' tint and its tile's)
-const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.20, .99, .74] };
-const CLEAR = [[47.6, 14.2, 3.6, 9.5], [42.6, 13.0, 5.2, 5.0]];
+const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.035, 1.0, .855] };
+const CLEAR = [[47.7, 15.4, 2.6, 8.2], [42.6, 13.0, 5.2, 5.0]];
 export function bake(dir, say = () => {}) {
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
   const C = [0, 1, 2].map(() => new Float32Array(N)), rowOf = r => clamp(floor(vOf(r) * H), 0, H);
@@ -131,7 +132,7 @@ export function bake(dir, say = () => {}) {
   { const far = rowOf(300e3), T = new Float32Array(far * W); for (let j = 0; j < far; j += 4) for (let i = 0; i < W; i += 4) { const k = j * W + i, l = step(.45, .90, night(S, la[k], lo[k], max(4 * deg[j], .006), v3)); for (let q = j; q < min(far, j + 4); q++) T.fill(l, q * W + i, q * W + i + 4); } const t = blur(T, 4, W, far);
     // (and within some 60 km, where one sees them from near, what is light there is a roof in the evening sun, tile or slate by the quarter, what is dark a street in blue shade: the town's own picture goes on so, city-paint.mjs)
     const Y = Float32Array.from({ length: far * W }, (_, k) => lum(C[0][k], C[1][k], C[2][k])), Ym = blur(Y, 14, W, far); for (let k = 0; k < far * W; k++) { const y = Y[k], f = .85 * t[k] * own[k] * step(1.16, .98, C[1][k] / (C[0][k] + 1e-4)); if (f <= 0) continue; const r = rr[floor(k / W)], g = 1 - step(38e3, 95e3, r), x = clamp(y / (Ym[k] + 1e-4), .4, 1.7), e = r * sin((k % W + .5) * KQ), n = r * cos((k % W + .5) * KQ), clay = .45 + .55 * step(-.35, .35, sin(e / 610 + 2.1 * sin(n / 930)) * sin(n / 540 + 1.7 * sin(e / 1210))), q = step(.80, 1.22, x), y2 = Ym[k] * TOWN.dark * pow(x, TOWN.hard), w = [mix(TOWN.cool[0], mix(1.08, TOWN.warm[0], clay), q), mix(TOWN.cool[1], mix(.985, TOWN.warm[1], clay), q), mix(TOWN.cool[2], mix(.93, TOWN.warm[2], clay), q)];
-      for (let c = 0; c < 3; c++) C[c][k] = mix(C[c][k], mix(y * [1.05, .985, .95][c], y2 * w[c], g), f); }
+      for (let c = 0; c < 3; c++) C[c][k] = mix(C[c][k], mix(y * [1.00, 1.00, .96][c], y2 * w[c], g), f); }
     // the evening's land is straw, sage and fresh green, its woods a green one can still read: the picture's plains are brick (bare earth on one day in summer) and its woods nearly black. The brown a whole country
     // has is taken off, what one field is redder or greener than the next is made more of; the colour of a thing alone, no light: that is laid on it below and by the shader
     const n = rowOf(440e3) * W, h = new Float32Array(n); for (let k = 0; k < n; k++) h[k] = log((C[0][k] + .002) / (C[1][k] + .002)); const all = blur(h, 40, W, n / W);
@@ -192,14 +193,14 @@ export function bake(dir, say = () => {}) {
   // (inside the first ring there is no picture: towards it the town becomes its own mean, or its texels stand as spokes)
   { const j1 = rowOf(5200); for (const F of [...C, lit]) { let m = 0; for (let k = 0; k < j1 * W; k++) m += F[k]; m /= j1 * W; const s = blur(F.slice(0, 2 * j1 * W), 30, W, 2 * j1); for (let j = 0; j < j1; j++) { const e = 1 - step(2250, 2900, rr[j]), f = 1 - step(2200, 2450, rr[j]); for (let i = 0; i < W; i++) { const k = j * W + i; F[k] = mix(mix(F[k], s[k], e), m, f); } } } } tick('grade');
   // the day's weather with all its tones, from the finest veil to the thick of a storm: how much cloud the satellite saw, 0 to 1
-  const cl = new Float32Array(N); for (let j = rowOf(300e3); j < H; j++) for (let i = 0; i < W; i++) {
+  const cl = new Float32Array(N); for (let j = rowOf(150e3); j < H; j++) for (let i = 0; i < W; i++) {
     const k = j * W + i, a = la[k], o = lo[k]; sky1.at(a, (o - TURN + 540) % 360 - 180, deg[j] * .9, v3); let c = v3[2], out = 9; for (const e of CLEAR) out = min(out, hypot((a - e[0]) / e[2], (o - e[1]) / e[3]));
     // (as a tide that goes out: the thin goes first, what is left keeps its own shape)
-    const t = 1 - step(.95, 2.0, out); if (t > 0) c = max(0, c - t * 1.02) / max(.05, 1 - t * .9) * (1 - t); cl[k] = clamp(c);
+    const t = 1 - step(.95, 2.0, out); if (t > 0) c = max(0, c - t * 1.02) / max(.05, 1 - t * .9) * (1 - t); { const g = (i + .5) * KQ; cl[k] = finer(clamp(c), rr[j] / 1e3 * sin(g), rr[j] / 1e3 * cos(g)); }
   } tick('clouds');
   const day = { rgb: C, light: new Float32Array(N) }, stop = Float32Array.from(cl, c => 1 - exp(-3.1 * c * c)), body = blur(stop, 1.4), white = [.445, .460, .480], blue = [.315, .355, .425];
   for (let j = 0; j < H; j++) { const r = rr[j], SV = sunAt(r), th = r / R, st = sin(th), ct = cos(th), d = KQ * R * st; for (let i = 0; i < W; i++) {
-    const k = j * W + i; let ro = lit[k]; if (r > 3e5) {
+    const k = j * W + i; let ro = lit[k]; if (r > 1.5e5) {
       const a = (i + .5) * KQ, sa = sin(a), ca = cos(a), o = SV[0] * sa + SV[2] * ca, so = o * ct - SV[1] * st, sr = SV[0] * ca - SV[2] * sa, l = hypot(so, sr) || 1, h = max(mu[k], .1), de = (so * sa + sr * ca) / l, dn = (so * ca - sr * sa) / l, at = (F, x) => { const e = r * sa + de * x, n = r * ca + dn * x; return near(F, hypot(e, n), atan2(e, n)); }, c = stop[k], c1 = cl[k];
       // its shade on the ground, thrown from 7 km up
       const sh = at(body, d * 1.2 + 7000 / max(h, .2) * .7), s = 1 - .66 * sh * (1 - c); ro *= s; const cut = 1 - .34 * sh * (1 - c); for (let q = 0; q < 3; q++) C[q][k] *= cut;
@@ -210,8 +211,11 @@ export function bake(dir, say = () => {}) {
     }
     day.light[k] = ro;
   } }
+  // the evening's own weather over the middle of Europe (earth-weather.mjs): its shade takes the sun from the land and leaves the sky, so shaded land is blue and dim and never black
+  { const w = weather({ W, H, KQ, rr, vOf, near, blur, sun: r => mix(SUN[0], SUNFAR, step(1e5, 6e5, r)) * Math.PI / 180 }, tick); for (let k = w.j0 * W; k < w.j1 * W; k++) { const s = w.shade[k], c = w.cover[k], v = w.veil[k] * (1 - c), l = w.light[k], lo1 = clamp((l - .14) / .75), dusk = .26 + .74 * step(-.02, .30, mu[k]);
+      day.light[k] = mix(mix(day.light[k] * (1 - .80 * s), l, c), 1, v); for (let q = 0; q < 3; q++) C[q][k] = mix(mix(C[q][k] * (1 - [.22, .16, .05][q] * s), mix([.31, .36, .41][q], [.74, .73, .62][q], lo1) * dusk, c), [.52, .52, .52][q] * dusk, v); } }
   // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown soft to the east; the sun a good deal higher than it is, so that each lies near its own cloud and is read as its
-  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(.60), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .86 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
+  { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(.42), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .95 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
     const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += 1.5 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
     for (let k = 0; k < N; k++) if (deep[k] > .004) { const t = 1 - exp(-deep[k]); day.light[k] *= 1 - .74 * t; for (let c = 0; c < 3; c++) C[c][k] *= 1 - [.30, .24, .12][c] * t; } }
   tick('weather laid on');

@@ -62,12 +62,7 @@ export default {
     // the evening's small clouds: every puff four corners at its middle, the far ones first (earth-cloud.mjs)
     'earth.clouds': { closed: false, build(F) {
       const C = clouds(spot, LAND), P = Array.from({ length: CELLS }, (_, i) => look(i)), at = (x, y) => { const c = (x / N | 0) + 2 * (y / N | 0), o = 4 * ((y % N) * N + x % N); return [P[c][o], P[c][o + 1], P[c][o + 2], P[c][o + 3]]; };
-      return { mesh: [C.mesh], anchors: { 'earth.clouds': { size: C.size } }, checks: [{ ok: C.puffs < 1500, say: `${C.banks} banks of ${C.puffs} puffs` }], maps: { 'earth.puff': { col: F.image(2 * N, 2 * N, (u, v, x, y) => at(x, y)), q: .86 } } };
-    } },
-    // the evening's cloud: rings about the spot, 7 km over the ball, from the gap over Vienna out past every horizon of the way down; its picture is the shader's (SHEET_BODY, sets/globe.js)
-    'earth.sheet': { closed: false, build() {
-      const A = 72, B = 34, pos = [], nrm = [], uv = [], idx = [], q = []; for (let j = 0; j <= B; j++) { const r = 2.5e3 * (2.4e6 / 2.5e3) ** (j / B); for (let i = 0; i < A; i++) { const a = 2 * Math.PI * (i + .5 * (j & 1)) / A; spot(r, a, 7000, q); const u = [q[0], q[1] + BALL, q[2]], k = Math.hypot(...u); pos.push(...q.map(v => v / LAND)); nrm.push(...u.map(v => v / k)); uv.push(0, 0); if (j < B) { const o = j * A, n = o + A, i1 = (i + 1) % A; if (j & 1) idx.push(o + i, o + i1, n + i1, o + i, n + i1, n + i); else idx.push(o + i, o + i1, n + i, o + i1, n + i1, n + i); } } }
-      return { mesh: [plain({ pos: Float32Array.from(pos), nrm: Float32Array.from(nrm), uv: Float32Array.from(uv), idx })], checks: [{ ok: true, say: `${idx.length / 3} triangles` }] };
+      return { mesh: [C.mesh], anchors: { 'earth.clouds': { size: C.size } }, checks: [{ ok: C.puffs < 2400, say: `${C.banks} banks of ${C.puffs} puffs` }], maps: { 'earth.puff': { col: F.image(2 * N, 2 * N, (u, v, x, y) => at(x, y)), q: .86 } } };
     } },
     // the air at the Earth's edge: a ring the set lays round the limb as each eye sees it (uv: round it, and how high); and the
     // stars, in the same mesh: four small triangles each, bright in the middle (nrm: which way; kind.y: how bright; uv: the corner)

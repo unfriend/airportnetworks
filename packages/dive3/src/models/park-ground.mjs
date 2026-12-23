@@ -13,7 +13,7 @@ const n3 = noise3(311), f = (e, n, l, o = 3, s = 0) => fbm(n3, e / l + s, n / l,
 // the lawn's own colours, linear. GRASS is what the lawn is on the whole: sets/blanket.js and body.js take it as uGround
 export const GRASS = [0.108, 0.176, 0.042], C = {
   lush: [0.066, 0.138, 0.026], mown: [0.132, 0.196, 0.046], dry: [0.232, 0.214, 0.086], rough: [0.092, 0.122, 0.036], straw: [0.256, 0.236, 0.104], clover: [0.066, 0.140, 0.046],
-  worn: [0.268, 0.224, 0.152], litter: [0.080, 0.062, 0.034], wood: [0.050, 0.076, 0.023], gravel: [0.400, 0.338, 0.246], road: [0.300, 0.262, 0.204], paving: [0.262, 0.232, 0.176], rail: [0.150, 0.124, 0.098], park: [0.122, 0.158, 0.050], field: [0.205, 0.202, 0.076],
+  worn: [0.226, 0.192, 0.130], litter: [0.080, 0.062, 0.034], wood: [0.050, 0.076, 0.023], gravel: [0.262, 0.240, 0.172], road: [0.142, 0.140, 0.112], paving: [0.194, 0.186, 0.146], rail: [0.112, 0.102, 0.078], park: [0.122, 0.158, 0.050], field: [0.205, 0.202, 0.076],
 };
 // ---- our own meadow ----
 // where it is mown, 0 to 1: the middle, where people lie; round it, and in a few islands, the grass stands high until July. A mower's path leads through
@@ -43,10 +43,15 @@ function lawn(e, n, fine) {
 }
 // the paved ground, and the green of the real plan
 const KIND = { a: 'road', b: 'paving', g: 'gravel', r: 'rail' };
+// how much of the ground within d metres of a place is paved, 0 to 1 (its edge: worn grass, a ragged rim, dust and leaves along it)
+const RIM = [[1, 0], [-.5, .87], [-.5, -.87], [.5, .87], [-1, 0], [.5, -.87]], by = (e, n, d) => { let k = 0; for (const [x, y] of RIM) if (way(e + d * x, n + d * y)) k += 1 / 6; return k; };
 function paved(w, e, n, fine) {
   const lin2 = w.c.map(v => v * v), m = 0.3 * lin2[0] + 0.6 * lin2[1] + 0.1 * lin2[2], k = 1 + 0.10 * f(e, n, 5, 2, 14) + (fine < 1 ? 0.06 * f(e, n, 0.9, 2, 15) : 0);
   if (w.k === 's') { const red = w.c[0] > w.c[2] + 0.08, blue = w.c[2] > w.c[0] + 0.08; return mul(red ? [0.330, 0.128, 0.060] : blue ? [0.060, 0.120, 0.235] : [0.120, 0.170, 0.060], k); }
-  return mul(mix3(C[KIND[w.k]], mul(C[KIND[w.k]], clamp(m / 0.16, 0.55, 1.5)), 0.5), k);
+  // asphalt: mended in long patches, paler where feet and wheels have worn it, dusty at its rim; gravel: trodden pale in the middle, with a little green coming through
+  const c = C[KIND[w.k]], p = f(e, n, 26, 2, 81), q = f(e, n, 7, 2, 82), rim = 1 - by(e, n, 2.6), s = fine < 1.4 ? f(e, n, 1.3, 2, 83) : 0, mend = w.k === 'a' && f(e, n, 13, 1, 84) > 0.34 ? 0.74 : 1;
+  let g = mul(mix3(c, mul(c, clamp(m / 0.16, 0.62, 1.35)), 0.4), k * mend * (1 + 0.16 * p + 0.10 * q + 0.10 * s)); if (w.k === 'g') g = mix3(g, C.park, 0.30 * T3(0.05, 0.5, q + 0.4 * s));
+  return mix3(g, mix3(C.worn, C.park, clamp(0.45 + 0.9 * q + 0.5 * s)), (w.k === 'r' ? 0.3 : 0.75) * T3(0.10, 0.55, rim + 0.30 * s + 0.12 * q));
 }
 export function ground(e, n, fine = 0.1) {
   const o = outside(e, n), d = Math.hypot(e, n), w0 = Math.hypot(e - WHEEL[0], n - WHEEL[1]), s = Math.hypot(e - SOLO[0], n - SOLO[1]); let c;
@@ -61,7 +66,7 @@ export function ground(e, n, fine = 0.1) {
   // worn: the paths, the ring under the great tree
   const p = path(e, n), pw = p + 0.55 * f(e, n, 2.2, 2, 11) + (fine < 0.5 ? 0.12 * f(e, n, 0.35, 2, 12) : 0), worn = Math.max(0.94 * T3(0.62, 0.18, pw), 0.42 * T3(1.9, 0.5, pw)); if (worn > 0) { c = mix3(c, C.dry, 0.5 * T3(3.2, 0.8, pw)); c = mix3(c, mul(C.worn, 1 + 0.16 * f(e, n, 1.7, 2, 16)), worn); }
   c = mix3(c, mix3(C.litter, C.wood, 0.45 + 0.4 * f(e, n, 3.1, 2, 3)), 0.80 * T3(6.8, 2.2, s + 2.2 * f(e, n, 2.6, 2, 12)));
-  if (o > -2 && w0 > 30) { const w = way(e, n); if (w && T3(-2, 6, o) > 0.5 * (1 + f(e, n, 6, 2, 18))) c = paved(w, e, n, fine); else if (w) c = mix3(c, C.worn, 0.4); if (!w && roof(e, n)) c = mul(C.paving, 0.7); }
+  if (o > -2 && w0 > 30) { const w = way(e, n); if (w && T3(-2, 6, o) > 0.5 * (1 + f(e, n, 6, 2, 18))) c = paved(w, e, n, fine); else if (w) c = mix3(c, C.worn, 0.4); if (!w) { const k = T3(-2, 6, o) * by(e, n, 1.7); if (k > 0) c = mix3(c, C.worn, 0.62 * k * (0.7 + 0.8 * f(e, n, 2.6, 2, 86))); } if (!w && roof(e, n)) c = mul(C.paving, 0.7); }
   // gravel: the wheel's place
   c = mix3(c, mul(C.gravel, 0.96 + 0.10 * f(e, n, 6, 2, 17)), 0.94 * T3(33.5, 31, w0 + 1.2 * f(e, n, 5, 2, 14))); void d; return c;
 }
