@@ -101,7 +101,7 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   'dna.cord': { build: F => ({ maps: { 'dna.cord': cordPicture(F) } }) },
   'dna.reader': {
     mat: { family: 'dry' }, close: { px: 380, seat: 1.39, Z: -7.6 }, facets: 100,
-    levels: [{ tris: 10800, px: 215 }, { tris: 3000, px: 70 }, { tris: 760, px: 30 }, { tris: 92, px: 10 }],
+    levels: [{ tris: 11000, px: 215 }, { tris: 3000, px: 70 }, { tris: 850, px: 30 }, { tris: 92, px: 10 }],
     seen: ['a deep cleft between two jaws', 'knobbly as a protein is', 'the thread in at one end and out at the other, its strands parted in the middle', 'its copy, a thin strand with letters, trailing'],
     build: F => ({ mesh: reader(F), crowds: { 'dna.readers': F.crowd([{ p: RAT, q: [0, 0, 0, 1] }], { of: 'dna.reader' }) } }),
   },

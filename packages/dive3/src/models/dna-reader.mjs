@@ -10,9 +10,12 @@ const EYE = norm([0, 1.944, 3.333]);
 export const HOLD = (() => { const o = norm(mad(EYE, RDIR, -dot(EYE, RDIR))), up = cross(RDIR, o), s = up[1] < 0 ? -1 : 1; return { o, up: mul(up, s), at: (b, u, z) => add(RAT, mad(mad(mul(RDIR, b), mul(up, s), u), o, z)) }; })();   // (along the thread, up on your picture, towards you)
 const GAPE = b => { const x = clamp(1 - (b / 2.7) ** 2); return 0.62 + 0.88 * x ** 0.7; };   // (how far each strand stands off the middle where they are parted)
 const evened = (P, n) => { let q = P; for (let i = 0; i < n; i++) q = q.map((p, j) => (j && j < q.length - 1 ? mul(add(add(q[j - 1], mul(p, 2)), q[j + 1]), 0.25) : p)); return q; };
-// the copy's way: nine letters along the lower strand, then out towards you and back beside the thread, in soft bends
+// the copy's way: nine letters along the lower strand, then out towards you and back beside the thread, where nothing holds it: there it curls loosely, thins
+// out and ends in a point (THIN: how thick it is, of the whole way 0 to 1)
+const THIN = u => 1 - 0.88 * smooth(0.42, 1, u);
 function copyWay() {
-  const P = [[1.75, -0.62, 0.35], [1.1, -0.6, 0.62], [0.3, -0.52, 0.74], [-0.5, -0.5, 0.86], [-1.2, -0.62, 1.1], [-1.9, -1.0, 1.7], [-2.5, -1.7, 2.8], [-2.8, -2.7, 4.0], [-3.6, -3.5, 5.0], [-5.0, -3.6, 5.5], [-6.4, -2.9, 5.6], [-7.9, -2.6, 5.7], [-9.3, -3.3, 5.9], [-10.4, -4.5, 6.1], [-11.8, -5.2, 6.4], [-13.4, -4.9, 6.7], [-14.8, -4.2, 7.0]].map(q => HOLD.at(...q));
+  const P = [[1.75, -0.62, 0.35], [1.1, -0.6, 0.62], [0.3, -0.52, 0.74], [-0.5, -0.5, 0.86], [-1.2, -0.62, 1.1], [-1.9, -1.0, 1.7], [-2.5, -1.7, 2.8], [-2.8, -2.7, 4.0], [-3.6, -3.5, 5.0], [-5.0, -3.6, 5.5],
+    [-6.4, -2.9, 5.6], [-7.8, -2.9, 5.9], [-8.7, -4.1, 6.3], [-9.6, -5.4, 6.4], [-11.0, -5.7, 6.1], [-12.1, -4.7, 5.8], [-12.1, -3.3, 5.6], [-11.0, -2.5, 5.8], [-9.9, -2.9, 6.3], [-9.8, -3.9, 6.7], [-10.6, -4.3, 6.8], [-11.0, -3.8, 6.7]].map(q => HOLD.at(...q));
   const n = [...Array(12)].reduce(Q => evened(Q.flatMap((p, j) => (j ? [mix3(Q[j - 1], p, 0.5), p] : [p])), 1).filter((_, i, a) => a.length < 400 || i % 2 === 0), P), L = [0]; for (let i = 1; i < n.length; i++) L.push(L[i - 1] + dist(n[i], n[i - 1]));
   const N = Math.round(L[L.length - 1] / 0.5), o = []; let i = 1; for (let k = 0; k <= N; k++) { const x = L[L.length - 1] * k / N; while (i < n.length - 1 && L[i] < x) i++; o.push(mix3(n[i - 1], n[i], clamp((x - L[i - 1]) / (L[i] - L[i - 1])))); } return o;
 }
@@ -51,12 +54,12 @@ function tab(F, a, b, t, w, h, col) {   // a single letter: a slab from a to b, 
   return F.paint(m, () => ({ col, rough: 0.4, wet: 1, part: 2, grain: 7, strength: 0 }));
 }
 export function copied(F, sides, rows, tabs) {
-  const W = copyWay(), m = F.sweep(W, { sides, rows, section: () => 0.24, taper: 0.24 }), o = [F.paint(m, () => ({ col: CORAL, rough: 0.5, wet: 1, part: 5, grain: 7, strength: 0 }))]; if (!tabs) return o;
+  const W = copyWay(), m = F.sweep(W, { sides, rows, section: u => 0.24 * THIN(u), taper: 0.24 }), o = [F.paint(m, () => ({ col: CORAL, rough: 0.5, wet: 1, part: 5, grain: 7, strength: 0 }))]; if (!tabs) return o;
   const L = ['G', 'A', 'C', 'T'].map(k => lin(LETTER[k])), order = [0, 2, 1, 1, 3, 0, 2, 3, 1, 0, 3, 2]; let u = HOLD.up;
-  for (let j = 1; j < W.length - 1; j++) { const p = W[j], t = norm(sub(W[j + 1], W[j - 1])), b = dot(sub(p, RAT), RDIR); u = norm(mad(u, t, -dot(u, t))); if (j < 7) { const g = HOLD.at(b, -GAPE(b), 0), q = mix3(p, g, 0.5); o.push(tab(F, mix3(p, q, 0.12), mix3(p, q, 0.95), t, 0.2, 0.13, L[order[j % 12]]), tab(F, mix3(g, q, 0.12), mix3(g, q, 0.95), t, 0.2, 0.13, L[(order[j % 12] + 2) % 4])); continue; } const w = 0.7 * Math.sin(0.9 * j) + 0.25 * Math.sin(2.3 * j), d = add(mul(u, Math.cos(w)), mul(cross(t, u), Math.sin(w))); o.push(tab(F, mad(p, d, 0.12), mad(p, d, 0.86), t, 0.2, 0.12, mix3(L[order[j % 12]], CORAL, 0.25))); } return o;
+  for (let j = 1; j < W.length - 1; j++) { const p = W[j], t = norm(sub(W[j + 1], W[j - 1])), b = dot(sub(p, RAT), RDIR); u = norm(mad(u, t, -dot(u, t))); if (j < 7) { const g = HOLD.at(b, -GAPE(b), 0), q = mix3(p, g, 0.5); o.push(tab(F, mix3(p, q, 0.12), mix3(p, q, 0.95), t, 0.2, 0.13, L[order[j % 12]]), tab(F, mix3(g, q, 0.12), mix3(g, q, 0.95), t, 0.2, 0.13, L[(order[j % 12] + 2) % 4])); continue; } const f = THIN(j / (W.length - 1)); if (f < 0.35) break; const w = 0.7 * Math.sin(0.9 * j) + 0.25 * Math.sin(2.3 * j), d = add(mul(u, Math.cos(w)), mul(cross(t, u), Math.sin(w))); o.push(tab(F, mad(p, d, 0.12 * f), mad(p, d, 0.86 * f), t, 0.2 * f, 0.12 * f, mix3(L[order[j % 12]], CORAL, 0.25))); } return o;
 }
 export function reader(F) {
   const [fine, mid] = protein(F, [6000, 1250], 0.3, 0.37, 1.3, 0.25);
-  const L = [[fine, ...held(F, 1.2, 6, 2), ...copied(F, 6, 70, 1)], [mid, ...held(F, 0.7, 4, 2), ...copied(F, 4, 34, 0)], [...protein(F, [420], 0.62, 0.42, 1.7, 0.45), ...held(F, 0.3, 3, 2).filter(m => m.kind[0] === 0), ...copied(F, 3, 12, 0)], protein(F, [90], 0.9, 0.42, 2.6, 0.6)].map(l => F.merge(l));
+  const L = [[fine, ...held(F, 1.2, 6, 2), ...copied(F, 6, 84, 1)], [mid, ...held(F, 0.7, 4, 2), ...copied(F, 4, 48, 0)], [...protein(F, [420], 0.62, 0.42, 1.7, 0.45), ...held(F, 0.3, 3, 2).filter(m => m.kind[0] === 0), ...copied(F, 3, 24, 0)], protein(F, [90], 0.9, 0.42, 2.6, 0.6)].map(l => F.merge(l));
   L.forEach((m, i) => { F.light(m, { reach: i < 2 ? 3.4 : 5, rays: 44, thick: 3, skin: 0.05 }); }); return L.map(m => F.moved(m, p => sub(p, RAT)));
 }
