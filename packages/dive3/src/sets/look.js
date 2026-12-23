@@ -747,11 +747,12 @@ void main() {
   }
   // a surface's alpha as how many of a pixel's samples it takes (alpha to coverage, a state of the card: no other program). What is
   // drawn keeps the larger alpha of the two, so a soft edge over something solid leaves no thin place in the picture's own alpha.
-  // Before your room (AR) its light thins out with its alpha: written whole, with only the alpha less, it stood as a pale rim before a light wall
+  // Before your room (AR) the light of an edge thins out with its alpha: written whole, with only the alpha less, it stood as a pale rim before a light wall. Not what
+  // leaves (leave: true): there a whole wide side of the shirt and the blanket thins out, and by its share its shade stood before the wall as a grey veil
   const SOFT = []; let room = false;
   function cover(m) {
-    m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
-    m.blendEquation = THREE.AddEquation; m.blendSrc = room ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = room ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
+    const by = room && !m.userData.d3.leave; m.alphaToCoverage = true; m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation; m.blendSrc = by ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = by ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor;
   }
 
   // ======================================================= a change of level ==

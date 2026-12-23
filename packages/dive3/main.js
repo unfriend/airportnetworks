@@ -1477,8 +1477,8 @@ gl_FragColor = vec4(c, 1.0);
  }
  const SOFT=[];let room=false;
  function cover(m){
- m.alphaToCoverage=true;m.blending=THREE.CustomBlending;
- m.blendEquation=THREE.AddEquation;m.blendSrc=room?THREE.SrcAlphaFactor:THREE.OneFactor;m.blendDst=room?THREE.OneMinusSrcAlphaFactor:THREE.ZeroFactor;m.blendEquationAlpha=THREE.MaxEquation;m.blendSrcAlpha=m.blendDstAlpha=THREE.OneFactor;
+ const by=room&&!m.userData.d3.leave;m.alphaToCoverage=true;m.blending=THREE.CustomBlending;
+ m.blendEquation=THREE.AddEquation;m.blendSrc=by?THREE.SrcAlphaFactor:THREE.OneFactor;m.blendDst=by?THREE.OneMinusSrcAlphaFactor:THREE.ZeroFactor;m.blendEquationAlpha=THREE.MaxEquation;m.blendSrcAlpha=m.blendDstAlpha=THREE.OneFactor;
  }
  const MELT_S=.3,WZ=new Float64Array(158);
  function meltW(Z){
