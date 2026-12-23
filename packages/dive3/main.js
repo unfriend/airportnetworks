@@ -5669,7 +5669,7 @@ SETS.cell = function (K) {
     const lid = FORMS.figure('cell.lid', yield* diveMats('cell.lid', l => keep(D3.mat('dry', { geo: FORMS.geo('cell.lid', l), move: ROOM_LIDMOVE, body: CELL_LID.glsl + ROOM_LIDBODY, uniforms: { uUp, uOpen, uBoxC } }))));
     add({ name: 'cell.lid', g: lid, size: 25, at: (Z, w) => lid.at(Z, mine() || Z > -2.72 || Z < CELL_LID.to ? 0 : w), share: Z => .1 * Math.max(0, 1 - uOpen.value.x), order: 6 });
   }
-  const HX = C.box.map(v => v / U);
+  const HX = C.box.map(v => v / U), HERE = [0, 0, 0];
   return Object.assign(set, {
     L, Lkey: DIVE_LKEY.cell, child: diveChild('cell'), files: ['cell'], far: null, labels: [], prime: [],
     build,
@@ -5678,7 +5678,7 @@ SETS.cell = function (K) {
       uGone.value = reach(Z); uUp.value = Math.max(0, u.uLid.value / s - PLANE) * UM; uRide.value = uUp.value - 3.5 * sm(CELL_LID.to, CELL_LID.to + .3, Z) * UM;   // (under the lid's own cushion)
       CELL_LID.hole(CELL_LID.open(Z), uOpen.value);
       uDome.value.w = Z < -4.7 ? 1 : .045 * sm(CELL_LID.to, CELL_LID.to - .12, Z); uCalm.value.w = .7 * (1 - sm(-4.25, -4.85, Z)); uRibo.value.set(.8, 1.28 * (1 - sm(-5.4, -5.8, Z))).multiplyScalar(sm(-4.85, -5.1, Z));
-      for (const p of parts) p.at(Z, D3.px([0, 0, 0], p.size * s));
+      for (const p of parts) p.at(Z, D3.px(HERE, p.size * s));
     },
     load(Z) { return parts.filter(p => p.g.draws).map(p => { let m = null; p.g.traverse(o => { if (!m && o.isMesh && o.visible) m = o.material; }); return { family: 'dry', name: p.name, share: p.share(Z), over: p.over || 1, ops: D3.ops(m).f }; }); },
     counts(Z) {
