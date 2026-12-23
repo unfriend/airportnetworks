@@ -153,7 +153,7 @@ are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler.
 block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
 (`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
 edge in an eye, where the head never rests; thinner things fade, never thin. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
-print of the Earth, the river, the park and the chromatin is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
+print of the Earth, the river, the park, the skin, the liver, the chromatin and the helix is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
 
 ## 7. The headset, the load
 

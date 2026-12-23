@@ -131,12 +131,13 @@ if (want('A')) {
   const e3 = k => fs.readFileSync(path.join(src(k), 'engine', 'e3_story.js'), 'utf8'), stmt = (s, n) => { const i = s.search(new RegExp(`^const ${n} = `, 'm')); return i < 0 ? null : s.slice(i, s.indexOf(';\n', i)); };
   for (const n of ['NARRATION_SYNC', 'NARRATION_ENDS', 'DIVE_SAY', 'DIVE_CUES', 'DIVE_SHORT']) { const a = stmt(e3('dive3'), n), b = stmt(e3('dive'), n); (a && a === b ? same : other).push(n); }
   const mp3 = k => fs.readFileSync(path.join(root, 'packages', k, 'audio', 'narration.mp3')); (mp3('dive3').equals(mp3('dive')) ? same : other).push('narration.mp3');
-  // the panel: every line dive's but the four of the plan's list
+  // the panel: every line dive's but the small print of the scenes that are not dive's any more, named here one by one: Earth, river (new sources), park (its own
+  // meadow and fair), skin (a round opening, no see-through skin), liver, chromatin and helix (drawn from measured structures now)
   const pts = k => { const s = e3(k), i = s.indexOf('  const P = {'), j = s.indexOf('  const SMALL = {'), e = s.indexOf('\n  };', j); return [s.slice(i, j).replace(/^ *\/\/.*\n/gm, ''), Object.fromEntries([...s.slice(j, e).matchAll(/^    (\w+): (.*),$/gm)].map(m => [m[1], m[2]]))]; };
   const [pa, sa] = pts('dive3'), [pb, sb] = pts('dive'), ch = [...new Set([...Object.keys(sa), ...Object.keys(sb)])].filter(k => sa[k] !== sb[k]);
   // (one line of the points too: in a headset the ruler is not under the view any more)
   const pr = pb.replace('the ruler under the view and the ladder of powers of ten beside it say how', 'the ruler and, to its right, the ladder of powers of ten say how');
-  (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,earth,park,river' ? same : other).push(`the small print but ${ch.join(', ')}`);
+  (pr !== pb && pa === pr ? same : other).push('the panel\'s points but the line on the ruler'); (ch.sort().join() === 'chromatin,earth,helix,liver,park,river,skin' ? same : other).push(`the small print but ${ch.join(', ')}`);
   check('A words', !other.length, other.length ? `not dive's: ${other.join(', ')}` : `dive's to the digit: ${same.join(', ')}`);
   // (the build changes one line of dive's facts, how a number is written, and leaves out what nothing names: src/build.mjs EDITS, SHARED)
   const real = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'packages', 'dive', 'src', 'sets', 'facts.js'), 'utf8') + '\nthis.out = JSON.stringify(FACTS);', real); const mine = JSON.stringify(FACTS), num = G('diveNum'), off = [];
