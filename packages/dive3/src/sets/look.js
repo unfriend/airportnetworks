@@ -66,7 +66,7 @@ const D3 = (() => {
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
   // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .4 * step3((-.35 - Z) / .65) + .6 * step3((-1.1 - Z) / .41);
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .32 * step3((-.35 - Z) / .65) + .68 * step3((-1.2 - Z) / .31);
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {

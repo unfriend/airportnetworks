@@ -22,8 +22,10 @@
 //      Frame n, magnified by 10^(Z_n - Z_n+1) about the focus's point on screen, predicts frame n+1 (the zoom is pure growth
 //      about the focus, so whatever else differs is a pop, a cut or a blink). A step: mean difference (0..1, RGB) at most
 //      0.03, 99th percentile of the 16 x 16 pixel tiles' means at most 0.15; and the picture's mean luminance never falls
-//      over 30 % within 0.05 decades (a fade to black). Around you the prediction leaves out the growth's parallax: take
-//      small steps. The worst steps come as pictures (predicted | drawn | difference x 4).
+//      over 30 % within 0.05 decades (a fade to black). A ground seen aslant grows in perspective, not like a picture: where the
+//      magnified picture differs by more than 0.02, the frame is also predicted as a flat ground at the focus's height and one
+//      in the cutting plane (0.4 units over it), and the best of the three counts: a pop is in none of them. What stands up
+//      from its ground has a parallax still: take small steps. The worst steps come as pictures (predicted | drawn | difference x 4).
 //   J  changes of level: --swaps <z0:z1|key|all>
 //      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
@@ -207,16 +209,23 @@ window.__dv = (() => {
     const px = room(read());
     V.set(0, 0, 0).project(camera);   // (the focus on screen, GL's pixels, bottom-up: the world's origin)
     let L = 0; for (let i = 0; i < px.length; i += 4) L += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-    return { px, cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
+    return { px, z, root: DIVE.root.matrixWorld.clone(), cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
   };
   // B predicted from A magnified by k about the focus: mean |diff| over RGB (0..1), the 16 x 16 tiles' 99th percentile; keep:
-  // the three panels as a picture
-  const cmp = (A, B, k, keep) => {
+  // the three panels as a picture. h: null: the picture as it is, magnified; else a flat ground h units over the focus, whose
+  // points go outwards as the zoom grows (a true perspective, the root's own turn with it): what lies in it moves just so
+  const S = new THREE.Vector3(), Q = new THREE.Vector3(), inv = new THREE.Matrix4();
+  const cmp = (A, B, k, keep, h = null) => {
+    inv.copy(B.root).invert(); if (h !== null) S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     const T = 16, tw = Math.ceil(W / T), th = Math.ceil(H / T), ts = new Float64Array(tw * th), tn = new Float64Array(tw * th);
     const P = keep ? new Uint8ClampedArray(W * H * 4) : null, Dd = keep ? new Uint8ClampedArray(W * H * 4) : null;
     let sum = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const qx = A.cx + (x + 0.5 - B.cx) / k - 0.5, qy = A.cy + (y + 0.5 - B.cy) / k - 0.5;
+      let qx = A.cx + (x + 0.5 - B.cx) / k - 0.5, qy = A.cy + (y + 0.5 - B.cy) / k - 0.5;
+      if (h !== null) {
+        Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y;
+        if (t > 0 && t * Q.length() < 400) { Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); qx = (Q.x + 1) / 2 * W - 0.5; qy = (Q.y + 1) / 2 * H - 0.5; }
+      }
       const x0 = Math.max(0, Math.min(W - 1, Math.floor(qx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(qy)));
       const x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = Math.max(0, Math.min(1, qx - x0)), fy = Math.max(0, Math.min(1, qy - y0)), o = 4 * (y * W + x);
       let d = 0;
@@ -241,7 +250,11 @@ window.__dv = (() => {
   // I: one step of the sweep (the first only draws)
   const step = (z, keepWorse) => {
     const cur = shoot(z); let r = { z, lum: cur.lum, mean: 0, p99: 0 };
-    if (prev) { const k = Math.pow(10, prev.z - z), c = cmp(prev.f, cur, k, false); r = { z, lum: cur.lum, mean: c.mean, p99: c.p99 }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true).pic; }
+    if (prev) {
+      const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null;
+      if (c.mean > 0.02) for (const h of [0, 0.4]) { const q = cmp(prev.f, cur, k, false, h); if (q.mean < c.mean) { c = q; best = h; } }
+      r = { z, lum: cur.lum, mean: c.mean, p99: c.p99, h: best }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true, best).pic;
+    }
     prev = { z, f: cur };
     return r;
   };
@@ -423,7 +436,7 @@ if (solidArg) await solidRun();
 // ------------------------------------------------------------------------------- what every scene must pass --
 if (passArg) {
   const t0 = Date.now(); console.log(`dive3, what every scene must pass, at ${w} x ${h}: ${z0z1().map(b => b.key).join(', ')}`);
-  await swapsRun('page '); await sweepRun(z0z1().every(b => ['nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ');
+  await swapsRun('page '); await sweepRun(z0z1().every(b => ['cells', 'cell', 'nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ');
   await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ');
   await look0(true, true); await swapsRun('AR '); await solidRun('');
   console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);

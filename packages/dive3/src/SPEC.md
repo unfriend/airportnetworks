@@ -103,7 +103,7 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
 - **The lawn, its trees and its sky stay round the person** until the belly's skin is the horizon (Z -1.5, `PARK_OUT` in `sets/park.js`): from Z .15 on the air's
-  400 units keep their metres (`HERE` in `look.js`), and what the closing haze takes of the lawn and the trees is held back (`SHUTS`: two fifths by Z -1.0, all at -1.51). So the person
+  400 units keep their metres (`HERE` in `look.js`), and what the closing haze takes of the lawn and the trees is held back (`SHUTS`: a third by Z -1.0, all at -1.51). So the person
   lies on grass under a pale sky, softer and dimmer the further off, and the dark of the body (`med`, `top`) comes only between Z -1.42 and -1.9, when you have sunk into the opening.
 - **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in
   `sets/cells.js`: the lobules in the liver's dome, Z -1.52 to -2.3). Else it is a round patch on it, whatever its colour.
@@ -229,8 +229,9 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every
   0.004 decades, *around you*; J in AR; R in AR (`--solid`: nothing see-through in the box round the focus within the clear radius, no clear
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may
-  still stand beside you. (The page's I goes in steps of 0.01 decades; nucleus, chromatin and helix in 0.004, where
-  the tangle's own parallax is more than the limit in a longer step.) 
+  still stand beside you. (The page's I goes in steps of 0.01 decades; from the cells on in 0.004, where
+  the crowd's own parallax is more than the limit in a longer step: what is a pop does not shrink with the step.) I predicts a frame as the picture before it magnified, and as a flat ground
+  seen aslant, at the focus's height and in the cutting plane: the best of the three counts (since 23 December 2026; before, the lobules failed by their own perspective). 
 - **Frame after frame, as a viewer sees it: `node packages/dive3/src/film.mjs`** (the picture tests step in decades; its head lists every option):
   `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet, the worst place close up and a film four times slower.
   `--scan <chapter|all> [--view ..] [--sway]`: a chapter's runs across every hand-over and spread evenly, a table of moments with the mesh at fault, the

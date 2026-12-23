@@ -2871,7 +2871,7 @@ const D3 = (() => {
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
   // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .4 * step3((-.35 - Z) / .65) + .6 * step3((-1.1 - Z) / .41);
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .32 * step3((-.35 - Z) / .65) + .68 * step3((-1.2 - Z) / .31);
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
@@ -5468,18 +5468,18 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vBake.x = 1.0 - 0.45 * deep - 0.22 * g * smoothstep(0.0, 0.6, f); vKind.y = uRing.y * (1.0 - 0.7 * deep); at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // uChan: what is added to the way to a trunk's or branch's edge, and to any channel's (in 32 um; less: drawn wider, 2: not shown yet);
-// z: the cells that stand as solids (cells.js) from this number on are left out of their ground (9: none yet). uRed: how far the
+// z: the cells that stand as solids (cells.js) from this number on are left out of their ground (9: none yet); w: how light the blood is along a bank at the least. uRed: how far the
 // pattern in the blood of the true channels shows; its way, and the drift of the gleam. The channels are painted deep: where one looks into them the picture is moved along the way one looks, so that the
 // near bank hides a part of the blood and the far one shows its wall. Light: the kit's dry one, which leaves room for the pictures, with one
 // lobe of the key as sheen (the wet family would cost 70 more a pixel)
 const LOB_BODY = `
-uniform sampler2D uPlan, uSlope; uniform highp vec3 uChan; uniform vec3 uBlood;
+uniform sampler2D uPlan, uSlope; uniform highp vec4 uChan; uniform vec3 uBlood;
 varying highp vec4 vUvs; varying vec4 vWay, vRad; varying float vLob; varying vec3 vHalf;
 void d3Body(inout Surf s, vec3 L) {
   vec4 g = texture(uSlope, vUvs.xy); float e = min(g.a + uChan.y, g.b + uChan.x), c = clamp(0.5 - e * vLob, 0.0, 1.0);
   vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c);
   if (t.b > uChan.z || vRad.w < 0.8) discard;   // (there stand the cells themselves, or an island with its vessels)
-  float b = clamp(0.58 - min(t.a + uChan.y, g.b + uChan.x) * vLob, 0.3, 0.88);
+  float b = clamp(0.58 - min(t.a + uChan.y, g.b + uChan.x) * vLob, uChan.w, 0.88);
   s.N.xz += vRad.xy * vRad.z + vWay.xy * (g.r - 0.5) + vWay.zw * (g.g - 0.5);
   s.alb = t.rgr * (s.alb * (1.0 - c) + uBlood * (c * b));
   float h = min(dot(s.N, vHalf), 0.96); h *= h; h *= h; h *= h; s.glow = s.alb * h;
@@ -5537,8 +5537,8 @@ SETS.lobule = function (K) {
   const cutR = Z => { const h = dc + .4 * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; }, FROM = Math.log10(2 * (Rd - dc) / .4), TO = -4.56;
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
-  const BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#7c1420'));
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uCap: V4(1, 0, 0, 0), uCapsule: { value: new THREE.Vector3() }, uSink: { value: 0 }, uChan: { value: new THREE.Vector3(0, 0, 0) }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
+  const BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#7c1420')), NEARB = new THREE.Vector3(...D3.lin('#881824'));   // (NEARB: as light as the beds between the cells that stand as solids, where the two meet)
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uCap: V4(1, 0, 0, 0), uCapsule: { value: new THREE.Vector3() }, uSink: { value: 0 }, uChan: V4(0, 0, 9, .3), uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uRed: V2(1, 0), uWall: V3('#97514f'), uInner: V3('#7d423c'), uBlood: BLOOD, uDeep: V3('#520e18'), uPale: V3('#a06a62') };
   const TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
   let field = null, groups = null, floor = null, cells = null;
   function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
@@ -5576,9 +5576,9 @@ SETS.lobule = function (K) {
       N.uSink.value = amp - .04;
       { const a = Math.max(.15 * sm(-2.2, -2.6, Z), 8.0 * s * sm(-2.6, -3, Z)); N.uCalm.value.set(a, a + .01 + 1.4 * sm(-2.2, -2.9, Z)); }
       const wide = p => Math.max(0, p * H / 2 - 5) + .45 * H;   // (.45: what the smaller copies of the picture lose of a thin line)
-      BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z));
+      BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.2, -3.75, Z));
       { const h = dc + .2 * Math.pow(10, Z); N.uCapsule.value.set(.47, .175, .115).multiplyScalar(1 - .27 * sm(-1.5, -1.8, Z)); N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), 1 - sm(-1.6, -2.1, Z), .5 * Math.pow(10, Z) / h); }
-      N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9);
+      N.uChan.value.set((-8 - wide(3) + 60 * sm(-2.2, -1.9, Z)) / 32, (-8 - wide(2.2) + 40 * sm(-2.58, -2.3, Z)) / 32, 9, .3 + .34 * sm(-3.2, -3.75, Z));
       N.uPix.value = H / 3.86;
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
       groups.visible = on && Z < -1.95; if (floor) floor.visible = on && FORMS.trim(floor, Z) > 0; if (on) { lobAt(field, Z); if (groups.visible) lobAt(groups, Z); } cells.update(S, t);
