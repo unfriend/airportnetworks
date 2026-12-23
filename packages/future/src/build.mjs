@@ -35,4 +35,4 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   root = up;
 }
 const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
-build({ src: here, sets: SETS, args });
+build({ src: here, sets: SETS, args, slim: true });
