@@ -39,7 +39,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
   { highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = 1.0 + (uWide - 1.0) * min(max(o - 0.33, 0.0) / 0.67, 1.0); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
   highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
-  p.y += one * (g - 1.0) * (p.y - up1 - 0.11);   // (a body drawn wider is drawn higher too)
+  p.y += one * (g - 1.0) * (p.y - up1 - 0.16);   // (a body drawn wider is drawn higher too, and stands on the ground as deep as before)
   if (uWin.x < 1.75) {
     highp float in1 = cwRim(a / l) - l, up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - up * uUpto;
     float hs = fract(sin(dot(floor(mc * 300.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;

@@ -29,10 +29,12 @@ function clear(F, m) {
 }
 // what no eye above the cut can see is not in the model: undersides, what lies in the ground, what a neighbour hides from every side
 const EYES = [90, 68, 50, 36, 25, 15].flatMap((up, i) => Array.from({ length: [1, 6, 9, 11, 13, 13][i] }, (_, k, n = [1, 6, 9, 11, 13, 13][i]) => { const a = (k + 0.5 * (i & 1)) / n * 2 * Math.PI, c = Math.cos(up * Math.PI / 180); return [c * Math.cos(a), Math.sin(up * Math.PI / 180), c * Math.sin(a)]; }));
+// (the ground is judged as if no body lay on it: sets/cell.js draws the bodies wider and higher than they were made, and what one hid here lies bare there: your room looked through)
 export function seen(F, m) {
-  const B = F.bvh(m), keep = [], W = [[1, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 6], [24, 1, 1], [1, 24, 1], [1, 1, 24], [8, 8, 1], [8, 1, 8], [1, 8, 8]];
+  const own = i => m.kind[4 * i] === 0 || m.kind[4 * i] === 3 || m.kind[4 * i] === 6 || m.kind[4 * i] === 9, still = []; for (let f = 0; f < m.idx.length; f += 3) if (!own(m.idx[f])) still.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]);
+  const B0 = F.bvh(m), B2 = F.bvh(Object.assign({}, m, { idx: new Uint32Array(still) })), keep = [], W = [[1, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 6], [24, 1, 1], [1, 24, 1], [1, 1, 24], [8, 8, 1], [8, 1, 8], [1, 8, 8]];
   for (let f = 0; f < m.idx.length; f += 3) {
-    const [a, b, c] = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = norm(cross(sub(b, a), sub(c, a))); let on = false;
+    const B = m.kind[4 * m.idx[f]] === 2 ? B2 : B0, [a, b, c] = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = norm(cross(sub(b, a), sub(c, a))); let on = false;
     for (const w of W) { const s = w[0] + w[1] + w[2], p = [0, 1, 2].map(k => (a[k] * w[0] + b[k] * w[1] + c[k] * w[2]) / s + N[k] * 0.004); for (const d of EYES) if (dot(d, N) > 0.02 && B.ray(p[0], p[1], p[2], d[0], d[1], d[2], 30, true) >= 30) { on = true; break; } if (on) break; }
     if (on) keep.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]);
   }
