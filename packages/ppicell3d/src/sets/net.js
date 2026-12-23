@@ -86,8 +86,8 @@ void main() {
   float unit = length(modelViewMatrix[0].xyz), px = -pa.z / (uHalf * projectionMatrix[1][1]), w = ${own ? '.0019' : '(red ? .0021 : k > .5 ? .0017 : .0012)'} * unit, ww = max(w, px * .75); float end = red && abs(position.x - .5) < .04 ? 0. : 1.;
   pa.xyz += s * position.y * ww * end + vec3(0., 0., .001 * unit); gl_Position = projectionMatrix * pa; vC = k < .5 ? ${COLS[0]} : k < 1.5 ? ${COLS[1]} : ${COLS[2]}; float f = fract(t * (k < .5 ? 1. : 2.) - uT * (k < .5 ? .16 : .22) + iB.w * 7.); vT = vec4(position.y, w / ww, red ? 1.1 : .62 + 1.9 * smoothstep(.86, .97, f) * (1. - smoothstep(.97, 1., f)), ${own ? '1.' : '1. - .9 * uDim'});
 }`;
-  const LINK_F = `uniform float uA; varying vec3 vC; varying vec4 vT; ${LK.GLSL.FIN} void main() { float r = sqrt(max(1. - vT.x * vT.x, 0.)); vec3 c = vC * vT.z * (.45 + .75 * r) + vec3(.5) * pow(r, 14.) * vC * .4; gl_FragColor = fin(c * vT.w, uA * vT.y * mix(.55, 1., vT.w)); }`;
-  const mkLinks = (L, own) => { const x = LK.mat(set, LINK_V(own), LINK_F, { uMap, uFly, uDim, uShow, uPk, uCN }, { side: THREE.DoubleSide }); x.transparent = true; x.depthWrite = false; const q = new THREE.Mesh(L.geo, x); q.frustumCulled = false; q.renderOrder = 3; set.group.add(q); return q; };
+  const LINK_F = `uniform float uA; varying vec3 vC; varying vec4 vT; ${LK.GLSL.FIN} void main() { float r = sqrt(max(1. - vT.x * vT.x, 0.)); vec3 c = vC * vT.z * (.45 + .75 * r) + vec3(.5) * pow(r, 14.) * vC * .4; float a = uA * vT.y * mix(.55, 1., vT.w); if (a < .03) discard; gl_FragColor = fin(c * vT.w, a); }`;
+  const mkLinks = (L, own) => { const x = LK.mat(set, LINK_V(own), LINK_F, { uMap, uFly, uDim, uShow, uPk, uCN }, { side: THREE.DoubleSide, cover: true }); const q = new THREE.Mesh(L.geo, x); q.frustumCulled = false; q.renderOrder = 3; set.group.add(q); return q; };
   const ends = A('ends'), ver = A('verdict'), nl = ver.length, all = links(nl), stop = [];
   for (let i = 0; i < nl; i++) { const w = all.set1(i, ends[2 * i], ends[2 * i + 1], ver[i], r()); if (ver[i] === 2) stop.push(...w); } all.geo.instanceCount = nl; const drawn = mkLinks(all, false); drawn.name = 'links';
   // where a red link stops: a spark at the wall
@@ -111,14 +111,14 @@ void main() {
   return Object.assign(set, {
     params: { net_a: 0, net_grow: 1, net_lines: 1, net_k: 1, net_x: 0, net_y: 0, net_z: 0, net_turn: 0, net_fly: 0, net_grey: 0, net_ok: 0, net_gate: 0, net_red: 0, net_pick: -1, net_pk: 0, net_dim: 0 },
     update(S, t) {
-      const f = S.net_fly; uFly.value = f; uGrow.value = S.net_grow; uL.value = S.net_lines; uGrey.value = S.net_grey; uDim.value = clamp(S.net_dim, 0, 1); uShow.value.set(S.net_ok, S.net_gate, S.net_red); uPk.value = S.net_pk;
+      LK.zoom(set, S.cell_zoom || 0, CELL_AT[Math.round(S.cell_at || 0)] || CELL_AT[0]); const f = S.net_fly; uFly.value = f; uGrow.value = S.net_grow; uL.value = S.net_lines; uGrey.value = S.net_grey; uDim.value = clamp(S.net_dim, 0, 1); uShow.value.set(S.net_ok, S.net_gate, S.net_red); uPk.value = S.net_pk;
       uMap.value.compose(PO.set(S.net_x, S.net_y, S.net_z), Q.setFromAxisAngle(UP, (S.net_turn + t * 1.1) * Math.PI / 180), SC.setScalar(Math.max(S.net_k, 1e-4)));
       lines.visible = S.net_lines > .003; drawn.visible = S.net_ok + S.net_gate + S.net_red > .003; sparks.visible = S.net_red > .5; sparks.material.uniforms.uGrow.value = clamp((S.net_red - .5) * 2, 0, 1);
       pick(Math.round(S.net_pick)); uPick.value = S.net_pk > .003 ? PK.p : -1; mine.visible = S.net_pk > .003 && PK.n > 0;
     },
-    anchors: { pick: () => spot(PK.p), hub: () => spot(D.GRB2.p) },
+    anchors: { centre: [0, 0, 0], pick: () => spot(PK.p), hub: () => spot(D.GRB2.p) },
     api: () => ({ find: s => D.at(s), sym: p => P.sym[p], deg: p => D.deg[p], places: p => P.places.filter((_, k) => P.pl[p] >> k & 1), locs, drawn: [0, 1, 2].map(v => ver.reduce((c, x) => c + (x === v ? 1 : 0), 0)), lines: LN, PK, spot }),
-    cam: { default: [18, 14, 3.5, 0, 0, 0], close: [30, 10, 2.2, 0, 0, 0] },
+    cam: { default: [-14, 14, 3.5, 0, 0, 0], far: [-22, 8, 5.2, 0, 0, 0], close: [30, 10, 2.2, 0, 0, 0] },
   });
 };
 SETS.net.prep = ms => { const a = LK.need('net', 'cell'), b = NETF.step(ms); return a && b; };

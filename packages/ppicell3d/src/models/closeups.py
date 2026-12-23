@@ -35,24 +35,28 @@ def crowd():
     # ribosomes on one messenger, in a curl
     P = np.array([[-38, -20, 27], [-20, -31, 36], [3, -22, 44], [18, -8, 46], [36, -21, 32]], float); mr = spline(np.concatenate([[[-52, -2, 12]], P + norm(P) * -2, [[50, -34, 10]]]), 120)
     for i, p in enumerate(P): add('ribosome', turn(r), p, 3)
-    want = [('proteasome', 5), ('ribosome', 3), ('tric', 6), ('hsp90', 26), ('pkm', 38), ('aldolase', 46), ('gapdh', 74), ('ldha', 48), ('enolase', 78), ('pgk', 72), ('tpi', 60), ('p1433', 60), ('grb2', 8), ('trna', 90), ('ubiquitin', 120)]
+    HERO = np.array([13, 9, 46.]); add('grb2', turn(rng(5)), HERO, 0); hero = len(I) - 1
+    want = [('gapdh', 0), ('proteasome', 5), ('ribosome', 3), ('tric', 6), ('hsp90', 26), ('pkm', 38), ('aldolase', 46), ('gapdh', 74), ('ldha', 48), ('enolase', 78), ('pgk', 72), ('tpi', 60), ('p1433', 60), ('grb2', 8), ('trna', 90), ('ubiquitin', 120)]
     for k, n in want:
         got = 0; T = cKDTree(np.concatenate(occ)); pr = points(k); size = float(np.linalg.norm(pr, axis=1).max()); far = 1.9 if size > 8 else 1.45
         for _ in range(9000):
             if got >= n: break
-            u = norm(r.normal(size=3)); d = R0 * (1 - .46 * r.random() ** 1.5); p = u * min(d, R0 - size * .35); Q = turn(r); q = pr @ Q.T + p
+            if got < 1 and k in ('gapdh', 'pkm', 'enolase', 'ldha', 'p1433', 'pgk', 'tpi', 'hsp90'): u = norm(r.normal(size=3) - .55 * norm(HERO)); p = HERO + u * (2.4 + size * (.55 + .5 * r.random()))   # (one of each beside it)
+            else: u = norm(r.normal(size=3)); d = R0 * (1 - .46 * r.random() ** 1.5); p = u * min(d, R0 - size * .35)
+            Q = turn(r); q = pr @ Q.T + p
             if T.query(q, distance_upper_bound=far)[0].min() < far: continue
             add(k, Q, p); got += 1; T = cKDTree(np.concatenate(occ))
         say(f'   {k}: {got}')
     ms = [Mesh((mol(k).pos @ Q.T + p).astype(F), mol(k).idx, mol(k).nrm) for k, Q, p, g in I]; sc = Scene(ms); O = np.zeros((len(I), 4), F); kv = np.zeros(len(I), F); dirs = sphere_points(72, 1)
     for i, (k, Q, p, g) in enumerate(I):
         s = float(np.percentile(np.linalg.norm(mol(k).pos - mol(k).pos.mean(0), axis=1), 80)); c = ms[i].pos.mean(0); far = sc.hit((c + dirs * s * 1.12).astype(F), dirs, 26.0); V = 1 - far.astype(F); O[i, 3] = V.mean(); O[i, :3] = (V[:, None] * dirs).mean(0) * 2.2; q = c + KEY * s * 1.1 + norm(r.normal(size=(24, 3))) * s * .55; kv[i] = 1 - sc.hit(q.astype(F), np.broadcast_to(KEY, q.shape).astype(F), 200.0).mean()
+    ht = cKDTree(ms[hero].pos); mark = np.array([1. if i == hero else .7 if ht.query(ms[i].pos)[0].min() < 1.7 else 0. for i in range(len(I))]); say(f'   GRB2 touches {(mark == .7).sum()}: {[I[i][0] for i in np.where(mark == .7)[0]]}')
     more = {}; cat = []
     for k in names:
         s = [i for i, x in enumerate(I) if x[0] == k]
         if not s: continue
         A = np.zeros((len(s), 16), F)
-        for j, i in enumerate(s): A[j] = [*I[i][2], I[i][3], *quat(I[i][1]), *O[i], kv[i], r.random(), 0, 0]
+        for j, i in enumerate(s): A[j] = [*I[i][2], I[i][3], *quat(I[i][1]), *O[i], kv[i], r.random(), mark[i], 0]
         more[k] = A; cat.append(k)
     say(f'   {len(I)} molecules, {sum(m.tris for m in ms)} triangles'); pack(os.path.join(D, 'crowd.bin'), {}, {'r': R0, 'kinds': cat, 'each': 16}, {**more, 'mrna': mr.astype(F)})
 

@@ -18,16 +18,18 @@ SETS.wall = function (K) {
   // who comes: GRB2 and its partners, moved by hand
   const DOCK = [-10.0, -17.0, 5.2], SOLO = [0, -2, 0], q0 = E(.4, .6, .2), grb = one('grb2', DOCK, q0), sos = one('sos', DOCK, E(.2, 1.1, .3)), shp = one('shp2', DOCK, E(.5, 0, .8)), cbl = one('cbl', DOCK, E(1.1, .4, 0)), all = [heads, ...set.group.children.filter(m => m !== heads && ![grb, sos, shp, cbl].includes(m))];
   const move = (m, x, y, z, a) => { const b = m.userData.ib; b.array[0] = x; b.array[1] = y; b.array[2] = z; b.needsUpdate = true; m.visible = a; }, ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const O0 = [0, 0, 0];
   return Object.assign(set, {
-    params: { wall_a: 0, wall_dock: 0, wall_sos: 0, wall_solo: 0, wall_turn: 0 },
+    params: { wall_a: 0, wall_dock: 0, wall_sos: 0, wall_solo: 0, wall_turn: 0, wall_zoom: 0 },
     update(S, t) {
+      LK.zoom(set, S.wall_zoom, O0);
       const solo = S.wall_solo > .5, d = ez(S.wall_dock), bob = .25 * Math.sin(t * .9); for (const m of all) m.visible = !solo;
       const gx = solo ? SOLO[0] : lerp(-27, DOCK[0], d), gy = solo ? SOLO[1] : lerp(-21, DOCK[1], d), gz = solo ? SOLO[2] : lerp(16, DOCK[2], d); move(grb, gx, gy + bob, gz, solo || S.wall_dock > .002);
       const u = S.wall_turn, near = (a, b) => ez((u - a) / .28) * (1 - ez((u - b) / .28)), s = solo ? near(0, .85) : ez(S.wall_sos), c = solo ? near(1, 1.85) : 0, p = solo ? near(.45, 2.6) : 0;
       move(sos, lerp(gx + 26, gx + 5.6, s), lerp(gy - 9, gy + 3.6, s) + bob, lerp(gz + 9, gz + .6, s), s > .004); move(cbl, lerp(gx + 24, gx + 5.4, c), lerp(gy + 14, gy + 3.8, c) + bob, lerp(gz - 6, gz + .4, c), c > .004); move(shp, lerp(gx - 25, gx - 6.0, p), lerp(gy - 10, gy - 2.6, p) + bob, lerp(gz + 8, gz + .5, p), p > .004);
     },
     anchors: { outside: [0, 11 * nm, 0], wall: [-14 * nm, 0, 9 * nm], inside: [2 * nm, -9 * nm, 0], grb2: () => { const a = grb.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, sos: () => { const a = sos.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, shp2: () => { const a = shp.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; }, cbl: () => { const a = cbl.userData.ib.array; return [a[0] * nm, a[1] * nm, a[2] * nm]; } },
-    cam: { default: [16, 10, 4.0, 0, -.05, 0], outside: [24, 18, 2.6, 0, .42, 0], inside: [10, -6, 2.4, -.25, -.72, .1], solo: [18, 10, 2.0, 0, -.1, 0] },
+    cam: { default: [16, 10, 4.0, 0, -.05, 0], outside: [24, 18, 2.6, 0, .42, 0], inside: [10, -6, 2.4, -.25, -.72, .1], solo: [18, 10, 1.7, 0, -.1, 0], trio: [14, 8, 2.7, .02, -.08, 0], low: [12, 4, 2.9, 0, .02, .1] },
     controls: [{ key: 'dock', label: 'GRB2', options: [['0', 'Away'], ['1', 'At the tail'], ['2', 'With SOS']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['outside', 'Outside'], ['inside', 'Inside']] }],
     explore(c) { return { wall_dock: +c.dock > 0 ? 1 : 0, wall_sos: +c.dock > 1 ? 1 : 0, wall_solo: 0 }; },
   });

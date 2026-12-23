@@ -1,6 +1,8 @@
-//#extend
+//#extend -FRAME
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after it, what the
 // frame does with this story's light (sets/look.js, LK) and lens (sets/lens.js, LENS): engine/e7_app.js calls it.
+// (the beads and the links of the interactome stand in the cell, so the two always share one turn)
+const FRAME = { net: 'cell' };
 const LOOK = { on: false, focus: 3.5, o: { linear: false, half: 400, exp: 1 }, v: new THREE.Vector3(), w: new THREE.Vector3(), sz: new THREE.Vector2() };
 // a frame, the sets being up to date: the time, whether the lens finishes the picture, how large a point is, where the camera
 // is focused (what it looks at, or nearer: a set says how far in front of that, params lens_near)

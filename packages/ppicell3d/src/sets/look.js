@@ -15,7 +15,7 @@ const LK = (() => {
   const U = {
     uT: { value: 0 }, uSway: { value: .0032 }, uFin: { value: 1 }, uExp: { value: 1 }, uHalf: { value: 400 },
     uKey: { value: key }, uKeyC: { value: V3([2.55, 2.28, 1.95]) }, uSkyC: { value: V3([.50, .66, .92]) }, uGndC: { value: V3([.20, .15, .24]) },
-    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) },
+    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) }, uDet: { value: 1 }, uDf: { value: 105 },
   };
 
   // =========================================================== the shaders ==
@@ -43,22 +43,39 @@ vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv
   return c + uRimC * f * (.25 + .5 * gloss) * sky * ao;
 }
 `;
-  const SOLID_V = `attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS; uniform float uRoom[16]; uniform vec3 uKey, uOff;
+  // the grain of a surface seen close to: a soft noise in the thing's own space, its slope turning the normal a little and its value
+  // the colour; it fades out before it is finer than the picture (uDet: how strong, 0 where there is no time for it)
+  const GRAIN = `uniform float uDet, uDf; varying vec3 vO;
+vec4 hsh(vec4 n) { return fract(n * fract(n * .1031 + .11) * 57.31); }
+vec4 grain(vec3 p) {
+  vec3 i = floor(p), f = p - i, u = f * f * (3. - 2. * f), du = 6. * f * (1. - f); vec4 h = i.x + i.y * 57.13 + i.z * 113.71 + vec4(0., 1., 57.13, 58.13) + 211.3, a = hsh(h), b = hsh(h + 113.71);
+  vec4 z = mix(a, b, u.z), dz = b - a; vec2 y = mix(z.xy, z.zw, u.y), dy = z.zw - z.xy, dq = mix(dz.xy, dz.zw, u.y); return vec4(mix(y.x, y.y, u.x) - .5, du.x * (y.y - y.x), du.y * mix(dy.x, dy.y, u.x), du.z * mix(dq.x, dq.y, u.x));
+}
+`;
+  const ROUGH = `if (uDet > .001) { vec3 q = vO * uDf; vec3 w3 = fwidth(q); float w1 = max(w3.x, max(w3.y, w3.z)), k1 = uDet * (1. - smoothstep(.30, .85, w1)); if (k1 > .004) { vec4 g = grain(q); float k2 = uDet * (1. - smoothstep(.13, .38, w1)); if (k2 > .004) { vec4 g2 = grain(q * 2.31 + 7.7); g += g2 * vec4(.6, .8, .8, .8) * (k2 / k1); } N = normalize(N - TURN(g.yzw) * .42 * k1); alb *= 1. + .34 * k1 * g.x; } }`;
+  const SOLID_V = `varying vec3 vO; attribute vec4 aLit, aCol, aN; attribute vec4 aP; uniform float uS; uniform float uRoom[16]; uniform vec3 uKey, uOff;
 varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
 void main() {
-  vec3 p = sway(aP.xyz * uS + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
+  vO = aP.xyz * uS; vec3 p = sway(vO + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vN = normalMatrix * aN.xyz; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
 }`;
   // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
   // as in an electron microscope: two dark lines and a light middle
-  const SOLID_F = `uniform float uA, uInk; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${FIN}${LIGHT}
+  const SOLID_F = `uniform mat3 normalMatrix; uniform float uA, uInk;
+#ifdef MOLQ
+varying vec4 vQ;
+#define TURN(g) (normalMatrix * (g + 2. * cross(vQ.xyz, cross(vQ.xyz, g) + vQ.w * g)))
+#else
+#define TURN(g) (normalMatrix * (g))
+#endif
+ varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${FIN}${LIGHT}${GRAIN}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA) discard;
 #endif
   vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);
-  vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45;
+  vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45; ${ROUGH}
   vec3 c = lit(alb, N, V, vK, vY, vL.x, vL.y, vL.z, vM.y, vL.w);
   float q = clamp(vM.z, 0., 1.), over = max(vM.z - 1., 0.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); c += vC * over * (.30 + 1.1 * pow(1. - max(dot(N, V), 0.), 2.));
   gl_FragColor = fin(c, 1.);
@@ -77,36 +94,36 @@ void main() {
   vec3 N = vec3(c, sqrt(max(1. - d, 0.))); vec3 q = lit(vC, N, vec3(0., 0., 1.), vK, vY, vL.x * (.55 + .45 * N.z), vL.x, vL.y, .3, .5); gl_FragColor = fin(q + vC * uGlow, a);
 }`;
   // copies of one small shape, each with its place, its way out and its size: vec3 iP, vec3 iD, vec2 iS (along, across), iL its light
-  const COPY_V = `attribute vec3 iP, iD; attribute vec2 iS, iL; attribute vec3 aCol; uniform float uRoom[16], uRm; uniform vec3 uKey; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
+  const COPY_V = `attribute vec3 iP, iD; attribute vec2 iS, iL; attribute vec3 aCol; uniform float uRoom[16], uRm; uniform vec3 uKey, uOff; varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM; ${SWAY}
 void main() {
   vec3 z = normalize(iD), x = normalize(abs(z.y) < .9 ? cross(vec3(0., 1., 0.), z) : cross(vec3(1., 0., 0.), z)), y = cross(z, x); mat3 B = mat3(x, y, z);
   vec3 q = position * vec3(iS.y, iS.y, iS.x); 
 #ifdef BEND
   q.xy += sin(uT * .9 + iP.zx * 23.) * q.z * q.z * 1.6; 
 #endif
-  vec4 mv = modelViewMatrix * vec4(sway(iP) + B * q, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
+  vO = iP + B * q; vec4 mv = modelViewMatrix * vec4(sway(iP + uOff) + B * q, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vN = normalMatrix * (B * normal); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol; vL = vec4(iL.x, iL.x, iL.y, .5); vM = vec3(1., .35, uRoom[int(uRm)]);
 }`;
   // copies of a molecule (data/mols.bin and pore.bin, src/models/mols.py): each its place and group (iA: nm), its turn (iQ), how open it lies
   // and which way (iO), whether the key light reaches it, its phase and its mark (iK); it tumbles a little
-  const MOL_V = `attribute vec4 aP, aN, aCol, aLit, iA, iQ, iO; attribute vec3 iK; uniform float uS, uNm, uTum, uT, uMark, uRest; uniform vec3 uC, uKey; varying vec3 vN, vP, vC, vK, vY; varying vec4 vL; varying vec3 vM;
+  const MOL_V = `attribute vec4 aP, aN, aCol, aLit, iA, iQ, iO; attribute vec3 iK; uniform float uS, uNm, uTum, uT, uMark, uRest; uniform vec3 uC, uKey; varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL, vQ; varying vec3 vM;
 vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
   float ph = iK.y * 6.2832, k = uTum * (iA.w > .5 ? .06 : 1.), an = k * (sin(uT * (.35 + .3 * iK.y) + ph * 3.) + .5 * sin(uT * .83 + ph * 7.)); vec3 ax = normalize(vec3(sin(ph * 5.), cos(ph * 3.), sin(ph * 11.) + .1)); vec4 w = vec4(ax * sin(an * .5), cos(an * .5));
-  vec3 l = aP.xyz * uS + uC, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
+  vO = aP.xyz * uS + uC; vQ = iQ; vec3 l = vO, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
   vec4 mv = modelViewMatrix * vec4(p * uNm, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
-  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .5 ? 1.55 : uRest, uMark));
+  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); vL = vec4(aLit.x * (.18 + .82 * o), o, iK.x * mix(aLit.z, 1., .15), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .9 ? 1.6 : iK.z > .5 ? 1.12 : uRest, uMark));
 }`;
   const none = () => ({ value: new Float32Array(16).fill(1) });
   const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, U, more);
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }));
-  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 } }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
+  const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: o.off || { value: V3([0, 0, 0]) } }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
     const base = geo(file, kind), g = new THREE.InstancedBufferGeometry(), n = arr.length / 16; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const ib = new THREE.InstancedInterleavedBuffer(arr, 16); if (o.live) ib.setUsage(THREE.DynamicDrawUsage);
-    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uNm: { value: o.nm }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
-    if (o.tum !== undefined) u.uTum = { value: o.tum }; const m = show(set, new THREE.Mesh(g), soft => mat(set, MOL_V, SOLID_F, u, { defines: soft ? { DISSOLVE: 1 } : {} })); m.name = kind; m.userData.ib = ib; return m;
+    for (const [k, w, at] of [['iA', 4, 0], ['iQ', 4, 4], ['iO', 4, 8], ['iK', 3, 12]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n; const u = { uS: { value: base.userData.s }, uC: { value: V3(base.userData.c) }, uDf: { value: o.fine || 2.1 }, uNm: { value: o.nm }, uTum: set.uTum || (set.uTum = { value: .35 }), uMark: set.uMark || (set.uMark = { value: 0 }), uRest: set.uRest || (set.uRest = { value: .3 }) };
+    if (o.tum !== undefined) u.uTum = { value: o.tum }; const m = show(set, new THREE.Mesh(g), soft => mat(set, MOL_V, SOLID_F, u, { defines: soft ? { MOLQ: 1, DISSOLVE: 1 } : { MOLQ: 1 } })); m.name = kind; m.userData.ib = ib; return m;
   }
   // one row of the 16 for a molecule set out by hand: place (nm), turn (THREE.Quaternion or null), group, mark
   const row = (p, q, g = 1, mark = 0, ph = .3) => [p[0], p[1], p[2], g, q ? q.x : 0, q ? q.y : 0, q ? q.z : 0, q ? q.w : 1, 0, .25, 0, .75, 1, ph, mark, 0];
@@ -171,10 +188,14 @@ void main() {
     return { p, n, c, i };
   }
 
+  // the dive from one scale into the next: the set grows (z 0 to 1) or shrinks (0 to -1) while the point P of it comes to the middle
+  // (big: how much, less in a headset, where nothing may come up to the head)
+  const zoom = (set, z, P, big = 5) => { if (typeof XR !== 'undefined' && XR.on) big = Math.min(big, 2.2); const g = set.group, k = Math.exp(z * Math.log(big)), m = 1 - Math.min(Math.abs(z), 1), c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y), x = P[0] * (m - k), y = P[1] * (m - k), w = P[2] * (m - k); g.scale.setScalar(k); g.position.set(c * x + n * w, y, c * w - n * x); };
+
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
-  function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; }
-  return { U, rgb, lin, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { for (const k in F) delete F[k]; } };
+  function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
+  return { U, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT }, V3, drop() { for (const k in F) delete F[k]; } };
 })();
 
 // Where the cell stands: on a page and in VR a dark room with a soft pool of light low behind the subject and slow dust far

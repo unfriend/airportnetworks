@@ -210,6 +210,16 @@ def even(m, name, times=1):
     m.at[name] = v.astype(F); return m
 
 # ------------------------------------------------------------------- files --
+def seen(m, scene, rays=96, seed=8):
+    """The mesh without the triangles from which no way leads out of the scene: no eye outside can ever see them."""
+    a, b, c = (m.pos[m.idx[:, i]] for i in range(3)); n = norm(np.cross(b - a, c - a)); ctr = (a + b + c) / 3; ok = np.zeros(len(ctr), bool); H = hemi(rays, seed); e, g = onb(n); r = rng(seed)
+    for k in range(rays):
+        t = np.where(~ok)[0]
+        if not len(t): break
+        w = r.dirichlet((1, 1, 1), len(t)).astype(F) if k % 3 else np.full((len(t), 3), 1 / 3, F); o = a[t] * w[:, :1] + b[t] * w[:, 1:2] + c[t] * w[:, 2:]
+        d = e[t] * H[k, 0] + g[t] * H[k, 1] + n[t] * H[k, 2]; h = scene.hit((o + n[t] * 6e-4).astype(F), d.astype(F), 1e6); ok[t] = ~h
+    # (a triangle's neighbours stay with it, so that no hole opens at a slant)
+    v = np.zeros(len(m.pos), bool); v[m.idx[ok]] = True; m.idx = m.idx[ok | (v[m.idx].sum(1) >= 2)]; return tidy(m)
 def cache_order(m):
     import meshoptimizer as mo
     i = m.idx.astype(np.uint32).ravel(); o = np.zeros_like(i); mo.optimize_vertex_cache(o, i, len(i), len(m.pos)); _, first = np.unique(o, return_index=True); seq = o[np.sort(first)]; back = np.zeros(len(m.pos), np.int64); back[seq] = np.arange(len(seq))
