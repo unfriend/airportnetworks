@@ -7,7 +7,8 @@ const CITY = { type: [0, 1, 2, 3, 4, 5, 2], name: ['', 'mucosa', 'submucosa', 'm
 SETS.city = function (K) {
   const { clamp } = K, set = K.newSet('city'), HI = LK.hi(), PF = HI ? 'wallpic_hi' : 'wallpic', H = LK.file('city'), T8 = LK.array('city', 'tiles'), { nx, ny, n } = H, W = 3.9 / nx, G = new THREE.Group(); set.group.add(G); set.uHz = { value: new THREE.Vector4(4.5, .10, .55, 0) };
   const at = new Int32Array(nx * ny).fill(-1), xy = new Int32Array(2 * n), pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), hts = new Float32Array(4 * n), tag = new Float32Array(4 * n), D = new Uint8Array(n), r = K.rng(5), LV = [0, .62, .20, .42, .95, 0, .10];
-  let c = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const q = 4 * (y * nx + x); if (!T8[q]) continue; at[y * nx + x] = c; xy[2 * c] = x; xy[2 * c + 1] = y; D[c] = T8[q]; pos.set([(x + .5) * W - 1.95, 0, (y + .5) * W - ny * W / 2], 3 * c); uv.set([x / nx, y / ny], 2 * c); const z = r(); hts.set([T8[q + 1] / 255, T8[q + 2] / 255, T8[q + 3] / 255, LV[D[c]] + (T8[q + 1] / 255 - .4) * .13 + (z - .5) * .07], 4 * c); tag.set([D[c], D[c], z, 0], 4 * c); c++; }
+  let c = 0; for (let y = ny - 1; y >= 0; y--) for (let x = 0; x < nx; x++) {   // (the nearest first: what stands behind is not drawn twice)
+    const q = 4 * (y * nx + x); if (!T8[q]) continue; at[y * nx + x] = c; xy[2 * c] = x; xy[2 * c + 1] = y; D[c] = T8[q]; pos.set([(x + .5) * W - 1.95, 0, (y + .5) * W - ny * W / 2], 3 * c); uv.set([x / nx, y / ny], 2 * c); const z = r(); hts.set([T8[q + 1] / 255, T8[q + 2] / 255, T8[q + 3] / 255, LV[D[c]] + (T8[q + 1] / 255 - .4) * .13 + (z - .5) * .07], 4 * c); tag.set([D[c], D[c], z, 0], 4 * c); c++; }
   const look = (x, y) => (x < 0 || y < 0 || x >= nx || y >= ny ? -1 : at[y * nx + x]), pair = (a, b) => (a > b ? pair(b, a) : a === 2 && b === 3 ? 2 : 1), R = TILE.round(n, xy, look, hts, i => D[i], pair);
   const m = TILE.make(set, { n, w: W, pic: [PF, 'front'], du: [1 / nx, 1 / ny], pos, uv, hts, nb: R.nb, key: R.key, tag, side: R.side, pal: TISSUE.dist }); G.add(m); const u = m.userData.u, g = u.uGrp.value;
   // the plan: a bead over each district's middle, a thread where two of them touch, as thick as the length they share (counted from the tiles)
@@ -28,6 +29,8 @@ SETS.city = function (K) {
       const on = Math.round(S.city_only), am = clamp(S.city_only, 0, 1); for (let i = 0; i < 8; i++) { const me = !on || i === on || (on === 2 && i === 6 && false); g[i].w = me ? 0 : am * .92; g[i].y = me && on ? .35 * am : 0; }
       N.visible = S.city_net > .01; N.position.y = -.35 * (1 - S.city_net); N.scale.setScalar(Math.max(.001, S.city_net)); for (let i = 0; i < lines.length; i++) if (lines[i][0] === '23') { lines[i][1].geometry.instanceCount = Math.max(2, Math.round(lines[i][2] * (1 - .55 * age))); lines[i][1].userData.u.uLit.value = 1.25 - .45 * age; } else lines[i][1].userData.u.uLit.value = 1.25;
     },
+    // the district under a place of the lying slice (0: none)
+    district: (x, z) => { const i = look(Math.floor((x + 1.95) / W), Math.floor((z + ny * W / 2) / W)); return i < 0 ? 0 : D[i]; },
     at: k => { const p = P[k]; return p ? [p[0], p[1] * 1, p[2]] : null; },
     anchors: { lining: [-.9, .62, -.95], soft: [.95, .32, .05], muscle: [-.9, .5, .95], follicle: P[4] ? [P[4][0], .8, P[4][2]] : [1, .8, -.2], street: [.2, .30, .62] },
     cam: { default: [-18, 34, 4.9, 0, 0, .05], face: [0, 0, 5.4, 0, 0, 0], names: [-14, 38, 4.7, .1, .05, .05], low: [-28, 17, 2.7, -.3, .12, .15], top: [0, 62, 4.8, 0, 0, 0], net: [-20, 24, 4.6, 0, .32, .1] },

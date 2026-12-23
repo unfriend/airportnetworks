@@ -1179,8 +1179,8 @@
       "icon": "micro3d.city",
       "needs": 350,
       "engine": 1,
-      "fp": "2049a3014bceb5b8",
-      "bytes": 45602735,
+      "fp": "e185a0c9719e293f",
+      "bytes": 45620464,
       "files": {
         "audio/narration.mp3": "7ca22e03914c7e09",
         "data/aged.bin": "973b93453d8d77e7",
@@ -1192,7 +1192,7 @@
         "data/wall_hi.bin": "7fa842a8c0a5d271",
         "data/wallpic.bin": "a504601ab0175336",
         "data/wallpic_hi.bin": "7d7952e37283efa6",
-        "main.js": "4cdcfe8b97e8da55",
+        "main.js": "59df6c80682d13e4",
         "minis.js": "cecb09a1691536df",
         "story.json": "9b879093881c750b"
       }
