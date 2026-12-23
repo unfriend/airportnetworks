@@ -53,7 +53,7 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
     m.col *= t.b < 0.5 ? mix(uLo, vec3(1.0), t.b * 2.0) : mix(vec3(1.0), uHi, t.b * 2.0 - 1.0);
     m.rough += (0.5 - t.b) * 0.25; m.coat *= smoothstep(0.38, 0.62, t.b) * uPk.y;
     float w = vKw.x; m.col *= mix(vec3(1.0), vec3(0.93, 0.70, 0.46), w * 0.7);
-    vec3 pn = vec3(0.0, 0.0, uMir); float e = 1.0 - clamp(V.z * uMir, 0.0, 1.0); m.coat *= (1.0 - w) * (1.0 - 0.85 * vKw.z) * smoothstep(0.02, 0.30, dot(m.n, V)); m.rough = mix(m.rough, 0.95, w * 0.9); m.emi += textureLod(uEnv, 2.0 * dot(pn, V) * pn - V, 0.3).rgb * (w * w * (0.035 + 0.9 * e * e * e * e * e) * vBake.y) + m.col * vKw.y * 0.25; }` }), 'attribute vec4 aFe, aAge; attribute vec2 aRe; uniform highp vec4 uFe[112]; uniform vec3 uTheca;');
+    vec3 pn = vec3(0.0, 0.0, uMir); float e = 1.0 - clamp(V.z * uMir, 0.0, 1.0); m.coat *= (1.0 - smoothstep(0.0, 0.30, w)) * (1.0 - 0.85 * vKw.z) * smoothstep(0.15, 0.62, dot(m.n, V)); m.rough = mix(m.rough, 0.95, smoothstep(0.0, 0.5, w) * 0.9); m.emi += textureLod(uEnv, 2.0 * dot(pn, V) * pn - V, 0.3).rgb * (w * w * (0.035 + 0.9 * e * e * e * e * e) * vBake.y) + m.col * vKw.y * 0.25; }` }), 'attribute vec4 aFe, aAge; attribute vec2 aRe; uniform highp vec4 uFe[112]; uniform vec3 uTheca;');
   const lidU = { uGone: v(0) }, lid = new THREE.Group(), capG = attr(MODELS.geo('organ', 'cap'), 'organ', [['aFe', 'capFe', 4], ['aRe', 'capRe', 2, 1], ['aAge', 'capAge', 4, 1]]); set.group.add(lid);
   const cut = mesh(face, faceMat(face, false)), cut2 = mesh(capG, faceMat(capG, true), lid);
 
@@ -67,10 +67,10 @@ float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? u
     vL = p0; p = orgAge(p, 1.0); vKw = vec4(near * smoothstep(0.12, 0.40, uRip.w), 0.0, 0.0, 0.0); vCol.rgb *= 1.0 - 0.72 * uDim; }`,
     fhead: 'uniform sampler2D uSkin;',
     body: `
-  { vec3 t = texture2D(uSkin, vUv).rgb; float s = vL.z < 0.0 ? -1.0 : 1.0, y = uAgeK.x; vec3 N = vec3(m.n.xy, m.n.z * s); float a = 1.0 / (1.0 + max(N.z, -0.8)); vec2 g = (t.rg - 0.498) * (1.7 - 0.6 * vKw.x + 1.5 * y); if (y > 0.0) g += (texture2D(uSkin, abs(fract(vUv * 1.35 + 0.13) * 2.0 - 1.0)).rg - 0.498) * vec2(2.2 * y);
+  { vec3 t = texture2D(uSkin, vUv).rgb; float s = vL.z < 0.0 ? -1.0 : 1.0, y = uAgeK.x; vec3 N = vec3(m.n.xy, m.n.z * s); float a = 1.0 / (1.0 + max(N.z, -0.8)); vec2 g = (t.rg - 0.498) * (1.7 - 0.6 * vKw.x + 1.5 * y); if (y > 0.0) g += (texture2D(uSkin, abs(fract(vUv * 1.35 + 0.13) * 2.0 - 1.0)).rg - 0.498) * vec2(2.2 * y); g *= mix(0.15, 1.0, smoothstep(0.20, 0.75, dot(normalize(vN), V)));   // (bent away at the edge, a wrinkle would break the reflected light into scribbles)
     ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0) * (1.0 - 0.72 * y), pa = clamp(t.b * 2.0 - 1.0, 0.0, 1.0);
     m.col = mix(m.col, mix(vec3(0.42, 0.27, 0.17), vec3(0.60, 0.49, 0.37), smoothstep(0.35, 0.95, m.open)), 0.70 * y); m.col = mix(m.col, vec3(0.74, 0.47, 0.33), vKw.x * 0.7); m.col = mix(m.col, m.col * vec3(0.52, 0.12, 0.13), bl * (1.0 + 0.2 * vKw.x)); m.col = mix(m.col, vec3(0.82, 0.74, 0.70), pa * 0.8);
-    m.rough += 0.10 * y - 0.06 * vKw.x; m.coat *= (1.0 - 0.45 * y) * (0.35 + 0.65 * smoothstep(0.44, 0.60, t.b)) * smoothstep(0.08, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.30 - dot(m.n, V))); m.thin += 0.5 * vKw.x; { float sh = smoothstep(0.15, -0.45, dot(m.n, uKey)); m.col = mix(m.col, m.col * vec3(1.45, 0.92, 0.76), sh); m.emi += m.col * mix(vec3(0.10, 0.055, 0.04), vec3(0.13, 0.085, 0.07), sh); } vec3 nb = normalize(mix(normalize(vN), m.n, 1.7)); m.emi += textureLod(uEnv, 2.0 * dot(nb, V) * nb - V, 1.0).rgb * (0.075 * (1.0 - 0.4 * y) * smoothstep(0.42, 0.62, t.b)); }` }), 'attribute vec4 aAge; attribute vec2 aNo;');
+    m.rough += 0.10 * y - 0.06 * vKw.x; m.coat *= (1.0 - 0.45 * y) * (0.35 + 0.65 * smoothstep(0.44, 0.60, t.b)) * smoothstep(0.25, 0.80, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.42 - dot(m.n, V))); m.thin += 0.5 * vKw.x; { float sh = smoothstep(0.15, -0.45, dot(m.n, uKey)); m.col = mix(m.col, m.col * mix(vec3(1.45, 0.92, 0.76), vec3(1.12, 0.96, 0.86), y), sh); m.emi += m.col * mix(vec3(0.10, 0.055, 0.04), vec3(0.13, 0.085, 0.07), sh); } vec3 nb = normalize(mix(normalize(vN), m.n, 1.7)); m.emi += textureLod(uEnv, 2.0 * dot(nb, V) * nb - V, 1.0).rgb * (0.075 * (1.0 - 0.4 * y) * smoothstep(0.42, 0.62, t.b) * smoothstep(0.35, 0.85, dot(normalize(vN), V))); }` }), 'attribute vec4 aAge; attribute vec2 aNo;');
   const lidG = attr(MODELS.geo('organskin', 'lid'), 'organskin', [['aAge', 'lidAge', 4, 1], ['aNo', 'lidNo', 2, 1]]), backG = attr(MODELS.geo('organskin', 'back'), 'organskin', [['aAge', 'backAge', 4, 1], ['aNo', 'backNo', 2, 1]]);
   const lidMesh = mesh(lidG, skinMat(lidG, lidU.uGone), lid), back = mesh(backG, skinMat(backG, v(0)));
 
@@ -95,11 +95,11 @@ vec3 orgLeaf(float t, float s, out float wave) {
   { orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * uTube; float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vUv.x = vUv.y > 0.55 ? vUv.x * 4.4 : (vUv.x - 0.12) * 4.8; }`,
     fhead: 'uniform sampler2D uSkin;',
     body: `
-  { vec3 t = texture2D(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0)).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * 1.7; ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
+  { vec3 t = texture2D(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0)).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * (1.7 * mix(0.15, 1.0, smoothstep(0.20, 0.75, abs(dot(normalize(vN), V))))); ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
     m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); }` }), 'attribute vec4 aSo;'), place);
   mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .4, coat: .45, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: `
-  { float go = aVe.w, k = go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08), inn = smoothstep(0.80, 0.98, aSo.w); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
+  { float go = aVe.w, inn = smoothstep(0.80, 0.98, aSo.w), k = (go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08)) * mix(smoothstep(0.0, 0.5, inn), smoothstep(0.0, 0.35, aSo.z), uTube); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
     orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); float lit = uLit.w; vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x); vCol.rgb *= 1.0 - uDim * 0.72 * (1.0 - lit); vKw = vec4(0.0, lit, 0.0, 0.0); }`,
     body: 'm.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05;' }), 'attribute vec4 aSo, aVe;'), place);
   // ---- the fringe: thin soft leaves in three rows round the tube's mouth, each a strip bent along a line that leaves the mouth and falls, a channel
@@ -130,9 +130,9 @@ vec3 orgLeaf(float t, float s, out float wave) {
     m.open *= 0.80 + 0.20 * val; m.sun *= 0.84 + 0.16 * val; m.thin = 0.45 + 0.55 * edge; m.emi += m.col * vec3(0.14, 0.055, 0.05); m.coat *= 0.5 + 0.5 * val; m.n = normalize(m.n + V * max(0.0, 0.22 - dot(m.n, V))); }` }), LEAF), place);
   })();
   const veil = mesh(veilG, more(FX.glass(set, { geo: veilG, uv: true, side: THREE.DoubleSide, cover: .22, edge: .34, shine: .35, rough: .4, uniforms: Object.assign({ uVeil: v(MODELS.tex('organplace', 'veil')) }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
-    move: '{ p = orgAge(p, 0.35); vShow = aSo.x * 0.0 + aSo.z * uTube; vCol.rgb *= 1.0 - 0.6 * uDim; }', fhead: 'uniform sampler2D uVeil;',
+    move: '{ p = orgAge(p, 0.35); vShow = aSo.x * 0.0 + aSo.z * uTube; vCol.rgb *= 1.0 - 0.6 * uDim; }', fhead: 'uniform sampler2D uVeil; float vA = 0.0;',
     body: '{ vec3 t = texture2D(uVeil, vUv).rgb; float th = 1.0 - 0.45 * uAgeK.x, ar = t.r * th, ve = t.g * th; m.col = mix(mix(m.col, vec3(0.30, 0.10, 0.20), ve), vec3(0.58, 0.07, 0.05), ar); vA = clamp(uMore.x * (0.35 + 1.3 * t.b) + 0.55 * max(ar, ve), 0.0, 0.85); }' }), 'attribute vec4 aSo;'), place);
-  veil.material.fragmentShader = veil.material.fragmentShader.replace('void main() {\n  vec3 V', 'void main() {\n  float vA = 0.0; vec3 V').replace('mix(uMore.x, uMore.y, e2 * e)', 'mix(vA, max(vA, uMore.y), e2 * e)');
+  veil.material.fragmentShader = veil.material.fragmentShader.replace('mix(uMore.x, uMore.y, e2 * e)', 'mix(vA, max(vA, uMore.y), e2 * e)');
   veil.renderOrder = 60;
 
   // ============================================================ the store ==
@@ -186,7 +186,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
     labels: [['tagFollicle', 'follicle', 'amb'], ['tagScar', 'albicans', ''], ['tagVessel', 'vessel', 'mag'], ['tagMacrophage', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
     // (whole, ripe, fringe: where another scene hands over, OVARY3D_DATA.place.view; rim: along the edge where the resting ones lie)
-    cam: { default: [-9, 9, 2.75, 0, .03, 0], whole: D.place.view.whole, face: [-4, 5, 2.45, 0, 0, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, closed: [-16, 12, 2.9, 0, .03, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
+    cam: { default: [-9, 9, 3.10, 0, .02, 0], whole: D.place.view.whole, face: [-4, 5, 2.75, 0, .01, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, closed: [-16, 12, 3.2, 0, .03, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
     controls: [{ key: 'view', label: T('y.view'), options: [['open', T('y.open')], ['closed', T('y.closed')], ['whole', T('y.tube')]] }],
     explore: c => ({ organ_open: c.view === 'open' || !c.view ? 1 : 0, organ_tube: c.view === 'whole' ? 1 : 0 }),
     api: () => ({ level: k => D.level(k, cur.age), age: () => Math.round(cur.age) }),

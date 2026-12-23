@@ -114,11 +114,12 @@ for (const f of FEATS) {
     const N = 6, W = [{ q: 1, z: 0, c: vary(C.gray, .1), rough: .4 }, { q: .93, z: .03, c: vary(C.memb, .1), rough: .35 }, { q: .87, z: -.01, c: vary(C.cyst, .1), rough: .3 }]; for (let j = 1; j <= N; j++) { const p = j / N * Math.PI / 2; W.push({ q: j === N ? 0 : .87 * Math.cos(p), z: -.75 * Math.sin(p), c: vary(mix3(C.cyst, C.granD, .5 * j / N), .1), rough: .25, thin: .4, wet: 1 }); } rings(f, W, cobUV(f));
   }
 }
-// the egg on its hill, half sunk among the cells, with its clear shell round it
+// the egg on its hill, half sunk among the cells and wrapped in its own cloud of them, paler where it shows through
 for (const f of hills) {
   const b = f.bowl, e = b.e, nn = b.n, [t1, t2] = F.onb(nn), c0 = [b.uh[0] * (b.top + .32 * e), b.uh[1] * (b.top + .32 * e), (-b.h + b.uh[2] * (b.top + .32 * e)) * b.sq], z0 = base(f), uv = cobUV(f), S = f.kind === 'ripe' ? 30 : f.r > .08 ? 18 : 12, id = [];
   const at = (t, u, up) => [f.x + f.r * (c0[0] + (t1[0] * Math.cos(t) + t2[0] * Math.sin(t)) * u + nn[0] * up), f.y + f.r * (c0[1] + (t1[1] * Math.cos(t) + t2[1] * Math.sin(t)) * u + nn[1] * up), z0 + f.r * (c0[2] + (t1[2] * Math.cos(t) + t2[2] * Math.sin(t)) * u + nn[2] * up)];
-  [[1.0, -.05, C.granD], [.98, .22, C.zona], [.90, .45, C.zona], [.80, .60, mix3(C.zona, C.egg, .75)], [.58, .80, C.egg], [.30, .94, mix3(C.egg, C.eggD, .4)], [0, .985, C.eggD]].forEach(([u, up, c], j) => { id.push([]); for (let i = 0; i < S; i++) { if (u === 0 && i) { id[j].push(id[j][0]); continue; } const t = i / S * TAU; id[j].push(add(at(t, u * e, up * e), c, .2, FLAT, [f.id, 0, 0, 12], [0, 0], .7)); } });
+  const cu = .2 + .6 * r(), cv = .2 + .6 * r(), G = mix3(C.gran, C.memb, .25), L = mix3(C.zona, C.egg, .35);
+  [[1.0, -.05, C.granD], [.98, .22, C.gran], [.90, .45, G], [.80, .60, mix3(G, L, .25)], [.58, .80, mix3(G, L, .60)], [.30, .94, mix3(G, L, .9)], [0, .985, L]].forEach(([u, up, c], j) => { id.push([]); for (let i = 0; i < S; i++) { if (u === 0 && i) { id[j].push(id[j][0]); continue; } const t = i / S * TAU, w = 1 + .09 * n1(2.1 * u * Math.cos(t) + f.seed, 2.1 * u * Math.sin(t), 2.1 * up), k = .062 * Math.acos(clamp(up)) / 1.57; id[j].push(add(at(t, u * e * w, up * e * w), c, .40, uvIn(PIC.cob, PIC.s, PIC.s, cu + k * Math.cos(t), cv + k * Math.sin(t)), [f.id, 0, 0, 90], [0, 0], .8)); } });
   for (let j = 0; j + 1 < id.length; j++) for (let i = 0; i < S; i++) { const k = (i + 1) % S, A = id[j][i], B = id[j][k], C2 = id[j + 1][k], D = id[j + 1][i]; M.idx.push(A, B, D); if (C2 !== D) M.idx.push(B, C2, D); }
 }
 // ---- 4. shade, the way it goes with age, the file
