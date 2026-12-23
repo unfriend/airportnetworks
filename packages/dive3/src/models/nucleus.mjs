@@ -148,13 +148,13 @@ const PORE_H = 74, pore = once(() => {
   const T = out.H.slice(), q = 5; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, c = 0; for (let v = -q; v <= q; v += 2) for (let u = -q; u <= q; u += 2) { const i = x + u, j = y + v; if (i < 0 || j < 0 || i >= n || j >= n) continue; a += T[j * n + i]; c++; } out.H[y * n + x] = a / c; } return out;
 });
 const poreUv = (x, z) => [1 - (K.PORE / 2 - x * K.PORE / (2 * PORE_H)) / K.SIDE, 1 - (K.PORE / 2 - z * K.PORE / (2 * PORE_H)) / K.SIDE];   // (its corner of the second picture)
-// its body as two rings over the wall's two faces, their heights the picture's; rows: how far out each circle of corners lies, nm; cap: its middle shut, dark
+// its body as two rings over the wall's two faces, their heights the picture's; rows: how far out each circle of corners lies, nm; cap: its middle shut, dark, and all of it just over the wall's face, for only the pores by the focus have a hole of their own in it
 function rings(F, sides, rows, cap) {
   const P = pore(), pos = [], nrm = [], uv = [], tan = [], idx = [], ao = [], at = (x, z) => P.H[clamp(Math.floor((z + PORE_H) * P.s), 0, P.n - 1) * P.n + clamp(Math.floor((x + PORE_H) * P.s), 0, P.n - 1)];
   for (const sg of [1, -1]) {
-    const o = pos.length / 3; rows.forEach((r, j) => { for (let i = 0; i < sides; i++) { const a = (i + .5 * (j % 2)) / sides * TAU, x = r * Math.cos(a), z = r * Math.sin(a), last = j === rows.length - 1, y = last ? 22 : j === 0 ? Math.min(12, at(x, z)) : at(x, z); pos.push(x * NM, sg * (y - (sg < 0 ? 4 : 0)) * NM, z * NM); nrm.push(0, sg, 0); tan.push(1, 0, 0); uv.push(...poreUv(x, sg * z)); ao.push(sg > 0 ? 1 : .7); } });
+    const o = pos.length / 3; rows.forEach((r, j) => { for (let i = 0; i < sides; i++) { const a = (i + .5 * (j % 2)) / sides * TAU, x = r * Math.cos(a), z = r * Math.sin(a), last = j === rows.length - 1, y = last ? 22 : cap ? Math.max(31, at(x, z) + 6) : j === 0 ? Math.min(12, at(x, z)) : at(x, z); pos.push(x * NM, sg * (y - (sg < 0 && !cap ? 4 : 0)) * NM, z * NM); nrm.push(0, sg, 0); tan.push(1, 0, 0); uv.push(...poreUv(x, sg * z)); ao.push(sg > 0 ? 1 : .7); } });
     const t = (a, b, c) => (sg > 0 ? idx.push(a, c, b) : idx.push(a, b, c)); for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < sides; i++) { const a = o + j * sides + i, b = o + j * sides + (i + 1) % sides, c = a + sides, d = b + sides; if (j % 2) { t(a, b, d); t(a, d, c); } else { t(a, b, c); t(b, d, c); } }
-    if (cap) { const m = pos.length / 3; pos.push(0, sg * 6 * NM, 0); nrm.push(0, sg, 0); tan.push(1, 0, 0); uv.push(...poreUv(0, 0)); ao.push(.6); for (let i = 0; i < sides; i++) t(m, o + (i + 1) % sides, o + i); }
+    if (cap) { const m = pos.length / 3; pos.push(0, sg * 31 * NM, 0); nrm.push(0, sg, 0); tan.push(1, 0, 0); uv.push(...poreUv(0, 0)); ao.push(.6); for (let i = 0; i < sides; i++) t(m, o + (i + 1) % sides, o + i); }
   }
   // (every triangle turned the way its ring looks)
   for (let f = 0; f < idx.length; f += 3) { const p = [0, 1, 2].map(k => pos.slice(3 * idx[f + k], 3 * idx[f + k] + 3)), c = cross(sub(p[1], p[0]), sub(p[2], p[0])); if (c[1] * nrm[3 * idx[f] + 1] < 0) [idx[f + 1], idx[f + 2]] = [idx[f + 2], idx[f + 1]]; }
@@ -207,7 +207,7 @@ export default {
       build(F) { const m = envelope(F); console.log('  envelope', F.tris(m)); m.ao.fill(1); return { mesh: [topDown(F, seen(F, m, F.bvh(m), { z0: -4.2, back: true, deep: 3 }))] }; },
     },
     'nuc.pore': {   // near by and further off, and what it is from afar
-      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 2100, px: 300 }, { tris: 460, px: 105 }, { tris: 6, px: 13 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
+      mat: { family: 'lacquer', grain: true }, close: { px: 600, seat: 1.2, Z: -6.5 }, levels: [{ tris: 2100, px: 300 }, { tris: 460, px: 105 }, { tris: 6, px: 16 }, { tris: 2, px: 1.5 }], closed: undefined, morph: false, seen: ['the basket', 'eight threads'],
       build(F) { const L = [F.merge([struts(F, true), rings(F, 32, [27, 33, 40, 47, 54, 61, 68], false)]), F.merge([struts(F, false), rings(F, 16, [28, 40, 54, 68], true)]), poreDot(F, 8), poreDot(F, 4)]; return { mesh: L, crowds: { 'nuc.pores': poreAt(F), 'nuc.waves': waves() } }; },
     },
     'nuc.bed': {   // the chromosomes from afar, and the dark ground under their heaps: one relief that fills the nucleus from wall to wall
