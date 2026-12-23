@@ -148,6 +148,7 @@ function init() {
   SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
   S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
     ['Setting up the camera', () => LENS.warm(GL.renderer) === true, true],   // (this story's own step)
+    ['Getting every scene ready', () => SIGHT.step(), true],   // (this story's own step)
     ['Writing the story', () => {
       resize();
       window.addEventListener('resize', resize);

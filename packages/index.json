@@ -931,7 +931,7 @@
       "kick": "Brain kinase, remade in 3D",
       "col": "#5fe07a",
       "desc": "A tiny switch inside our nerve cells, from a whole human brain down to the molecule and back: how it helps a brain to grow and learn, how it gets stuck on, and how it might be freed.",
-      "len": "Story · brain to molecule",
+      "len": "Story 6:45 · brain to molecule",
       "page": "The living neuron: the switch called CDK5, from the brain to the molecule",
       "brand": "The living neuron",
       "sub": "the switch called CDK5, from the brain to the molecule",
@@ -941,10 +941,12 @@
       "authors": "Christiane Hütter and the Menche lab (the map of CDK5); the H01 team (the nerve cells); FreeSurfer and the MNI (the brain); the Protein Data Bank (the shapes); the app's authors",
       "life": false,
       "list": "hidden",
+      "minis": "minis.js",
+      "icon": "cdk5live.neuron",
       "needs": 350,
       "engine": 1,
-      "fp": "ca3fd99adcab9f38",
-      "bytes": 61968792,
+      "fp": "be338b00a68db9e1",
+      "bytes": 62003964,
       "files": {
         "audio/narration.mp3": "3c1ff3243ed6185b",
         "data/brain.bin": "5555bacdaa0a652e",
@@ -961,8 +963,9 @@
         "data/track_hi.bin": "44cbc8bbb75b3f4f",
         "data/wood.bin": "f670caf354298d8f",
         "data/wood_hi.bin": "02559d8701a15100",
-        "main.js": "4c14ec88abb6e81e",
-        "story.json": "7368dea02715d121"
+        "main.js": "e8186c4eed6119ac",
+        "minis.js": "b71c93440bcf845c",
+        "story.json": "4899f12d354d46bb"
       }
     },
     {
