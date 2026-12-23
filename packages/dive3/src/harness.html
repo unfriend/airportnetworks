@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Dive 3 harness</title>
 <style>
+@font-face { font-family: B612; font-weight: 400; src: url('/fonts/B612-Regular.woff2'); }
+@font-face { font-family: B612; font-weight: 700; src: url('/fonts/B612-Bold.woff2'); }
 html, body { margin: 0; background: #040912; overflow: hidden; font-family: sans-serif; }
 canvas { display: block; }
 #info { position: absolute; left: 6px; bottom: 4px; color: #8fa3bd; font: 11px monospace; white-space: pre; }
@@ -40,7 +42,7 @@ document.write(`<script src="${Q0.get('bundle') || 'shots/bundle.js'}?v=${Date.n
 </script>
 </head><body>
 <div id="info"></div>
-<script>
+<script type="text/plain" id="main">
 'use strict';
 window.__errors = [];
 window.addEventListener('error', e => window.__errors.push(String(e.message)));
@@ -63,8 +65,8 @@ if (SUR) {
   else if (lk === 'back') camera.lookAt(0, hy - Math.sin(0.35), hz + Math.cos(0.35));
   else if (lk !== 'level' && lk !== 'eye') camera.lookAt(0, 0, 0);
   else camera.rotation.set(0, 0, 0);
-  // (the tangents of its sides, read off the headset's own pictures by the panel's corners)
-  if (lk === 'eye') { camera.position.x = -.032 / m; camera.updateProjectionMatrix = () => { const n = camera.near; camera.projectionMatrix.makePerspective(-1.387 * n, .925 * n, .975 * n, -1.446 * n, n, camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }; camera.updateProjectionMatrix(); }
+  // (the tangents of its sides, read off the headset's own pictures by the panel's corners and the ruler's ends)
+  if (lk === 'eye') { camera.position.x = -.032 / m; camera.updateProjectionMatrix = () => { const n = camera.near; camera.projectionMatrix.makePerspective(-1.377 * n, .842 * n, .975 * n, -1.446 * n, n, camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }; camera.updateProjectionMatrix(); }
 }
 scene.add(camera);
 const world = new THREE.Group(); scene.add(world);
@@ -178,5 +180,9 @@ window.__turn = (side, look = 'own', lv = 0) => {
   if (SUR && Q.has('text')) await textPanel();
   requestAnimationFrame(frame);
 })().catch(e => { window.__errors.push(String(e && e.stack || e)); window.__ready = true; console.error(e); });
+</script>
+<script>
+// (the app's own letters first, as the shell has them by the time a story opens: the ruler's names are measured and painted once)
+Promise.all(['400 28px B612', '700 28px B612'].map(f => document.fonts.load(f))).catch(() => {}).then(() => { const s = document.createElement('script'); s.textContent = document.getElementById('main').textContent; document.body.appendChild(s); });
 </script>
 </body></html>

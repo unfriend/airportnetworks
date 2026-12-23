@@ -41,6 +41,8 @@
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
 //                 Chromium (shot.mjs --probes), each drawn without a shader error, and the fall after them pixel for pixel
+//   S scale       the ladder's names and the ruler's value never lie on each other, at any Z, around you and on a page; they are where Z puts them
+//                 whatever came before; around you the smallest letters are over half a degree tall and the longest name ends inside both eyes' pictures
 //   T text        nothing stands between your seat and the story's panel: the numbers of the rule (models/seat.mjs) are the engine's and the
 //                 seat's, every bead, link and cluster of the DNA's data keeps it, and in headless Chromium (shot.mjs --text) nothing at all
 //                 is drawn there from the Earth down, with room for a head that moves 10 cm
@@ -503,6 +505,26 @@ if (want('P')) {
     const r = spawnSync(process.execPath, [path.join(here, 'shot.mjs'), '--probes', '--size', '300x314', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 300000 }), L = (r.stdout || '').trim().split('\n'), f = L.filter(l => /^FAIL P/.test(l)), g = L.filter(l => /^ok {3}P/.test(l));
     check('P pictures', r.status === 0 && g.length > Object.keys(LIST).length, r.status === 0 ? `${g.length} checks: every probe drawn, no shader error; ${(L.find(l => /P leaving/.test(l)) || '').replace(/^ok\s+P leaving: /, '')}` : some(f.length ? f : L.slice(-3).concat((r.stderr || '').slice(-300)), 3));
   }
+}
+
+// -------------------------------------------------------------------------------------------------- S scale --
+if (want('S')) {
+  // (B612's own measures, in its size: a capital 0.77, what goes over the line 0.8 and under it 0.26, the longest name, the limit of light, 8.1, the longest value 5.3)
+  const SC = G('SCALE'), NM = G('SCALE_NAMES'), MKS = G('SCALE_MARKS'), names = G('scaleNames'), at = z => { names(z); return JSON.stringify(MKS.map((m, i) => [...NM[i]])); }, CAP = .77, bad = []; let least = 9, foot = 9, n = 0;
+  for (const [who, o] of [['around you', XRO], ['on a page', {}]]) {
+    for (let z = 7.3; z >= -8.4 - 1e-9; z -= .01, n++) {
+      const t = diveTAt(z); apply(z, t, S, o); sets.scale.update(S, t, 0); const L = SC.lay, e = .7 * L.cell, up = (.8 - .385) * e, down = (.385 + 1.12 + .26 * .8) * e;   // (as the shader of scale.js sets them: a name on its height, its size 1.12 of it lower)
+      const on = NM.map((q, i) => [q[0], q[1], i]).filter(q => q[1] > .02).sort((a, b) => b[0] - a[0]);
+      for (let i = 1; i < on.length; i++) { const gap = (on[i - 1][0] - down - on[i][0] - up) / e; least = Math.min(least, gap); if (gap < .2) bad.push(`${who} Z ${z.toFixed(2)}: ${MKS[on[i - 1][2]].name} and ${MKS[on[i][2]].name} ${gap.toFixed(2)} apart`); }
+      if (o === XRO) for (const q of on) { const gap = (q[0] - down - (L.ry + 21 * L.u + .8 * .7 * L.value)) / e; foot = Math.min(foot, gap); if (gap < .2) bad.push(`${who} Z ${z.toFixed(2)}: ${MKS[q[2]].name} on the ruler's value`); }
+    }
+  }
+  check('S apart', !bad.length, bad.length ? some(bad) : `${n} places around you and on a page: two names with their sizes at least ${least.toFixed(2)} of a letter's size apart, the lowest ${foot.toFixed(2)} over the ruler's value`);
+  const zs = [6.5, 2.4, -1.4, -3.9, -6.2, -7.9], a = zs.map(at), b = zs.slice().reverse().map(at).reverse(); at(0); const c = zs.map(at);
+  check('S pure', a.every((q, i) => q === b[i] && q === c[i]), 'every name, the hidden ones too, stands where Z puts it whatever came before');
+  const X = SC.xr, d = Math.hypot(X.at[0], X.at[1] - Dv.seat.below / Dv.seat.m, Dv.seat.ahead / Dv.seat.m - X.at[2]) + .05, deg = q => q * .7 * CAP / d * 180 / Math.PI, small = deg(X.cell * .8), yaw = Math.atan2(-X.at[0], Dv.seat.ahead / Dv.seat.m - X.at[2]);
+  const end = Math.max(...[X.lx + 21 * X.cell / 22 + 8.1 * .7 * X.cell, X.win].map(x => Math.atan2(X.at[0] + x * Math.cos(yaw) + .032 / Dv.seat.m, Dv.seat.ahead / Dv.seat.m - X.at[2] + x * Math.sin(yaw)) * 180 / Math.PI));
+  check('S seat', small >= .5 && end < 39.5, `from the seat a size is ${small.toFixed(2)} degrees tall (its capitals; at least 0.5), a name ${deg(X.cell).toFixed(2)}, the ruler's value ${deg(X.value).toFixed(2)}; the furthest end lies ${end.toFixed(1)} degrees to the right of a left eye that looks straight ahead (its picture ends at 40)`);
 }
 
 // --------------------------------------------------------------------------------------------------- T text --

@@ -16,20 +16,25 @@
 // One draw, one program, no upload after the load, nothing allocated a frame; everything is placed in the vertex shader
 // from a few uniforms, a pure function of Z (and of the head's place). Every line is a quad whose edge the shader softens over 1.5 real
 // pixels (2.5 in an eye): at least SCALE.line px wide, by the picture's true height (uPx) and the camera that draws, an eye's too; what would be
-// thinner is drawn that wide and fainter. A soft dark shade goes under lines and letters, no plate.
+// thinner is drawn that wide and fainter. The letters are kept as distances to their outline, not as pictures (23 December 2026: as pictures they came
+// smaller and blurred to an eye, thin and grey over roofs and grass): so they are as sharp at every size, and their dark edge is as wide
+// round a small word as round a large one. That edge and a soft shade beyond it lie under all of it, drawn first; no plate. Nothing is told
+// by letters one can half see through: what matters less is a quieter colour, and just as solid.
 //   SCALE: the nominal layout; SCALE.lay the one drawn now, written each frame by update (view units, in the group's plane).
 //   SCALE_MARKS: the landmarks ({ name, key, L, size, grey }), from FACTS (a key FACTS lacks is left out, with a console warning).
 //   scaleLadY(L), scaleLadZ(y): the ladder's height of a log10 size, and back. scaleHit(x, y, loose): what a point of the
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
   win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
-  // a headset: the block's middle (view units from the focus: 30 degrees to the right of you, 1.32 m off, 9 degrees under your eyes),
+  // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.28 m off, 9 degrees under
+  // your eyes: the longest name ends 38 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; further out its end was seen by one eye alone),
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
-  xr: { at: [1.8, 1.42, 0.2], win: 0.6, ry: -0.98, lx: -0.2, top: 0.95, bot: -0.42, cell: 0.125, value: 0.15 },
-  cell: 22, value: 25,       // (a page's: a line's cell, the ruler's, CSS px; the letters are 0.7 of it)
+  xr: { at: [1.62, 1.42, 0.2], win: 0.56, ry: -0.98, lx: -0.22, top: 0.95, bot: -0.42, cell: 0.115, value: 0.14 },
+  cell: 22, value: 25,       // (a page's: a line's cell, the ruler's, CSS px; the letters' size, a name's, is 0.7 of it, a number's 0.86 and a size's 0.8 of that)
   line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
-  shade: { page: 0.8, vr: 0.72, ar: 0.95 },   // (how dark the shade under lines and letters is)
-  eye: [0.863, 3.75],        // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
+  shade: { page: 0.7, vr: 0.7, ar: 0.85 },   // (how dark the soft shade round lines and letters is, beyond their dark edge)
+  grow: [0.1, 0.3],          // (px: how much bolder than drawn the letters are on a page, in an eye: light letters on a dark edge look thin)
+  eye: [0.83, 3.65],         // (an eye's picture: 1 / tan of half its height, and the block's distance in units: only for which divisions show)
   lay: { len: 1.2, rx: -0.6, ry: -0.76, lx: 1.05, top: 0.82, per: 0.0987, phone: 0, cell: 0.055, value: 0.0625, u: 0.0025, side: 1 },
 };
 // the landmarks: name, FACTS key, grey (a mark off the path)
@@ -65,7 +70,7 @@ const scaleReadout = Z => [diveBandAtZ(Z).name, diveView(Math.pow(10, Z))];
 // The names at Z: SCALE_NAMES[i] = [height, strength, brightness] of landmark i. One hands over to the next in the 1.4 s before the words
 // reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own place, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
 const SCALE_NAMES = SCALE_MARKS.map(() => new Float64Array(3));
-const SCALE_WAIT = 0.82;     // (the coming one's strength)
+const SCALE_WAIT = 0.82, SCALE_GAP = 2;     // (the coming one's strength; how far apart two names stand, cells: one is 1.45 high with its size)
 const SCALE_TURN = (() => {
   const T = []; for (const [key, t] of SCALE_SAID) { const i = SCALE_MARKS.findIndex(m => m.key === key); if (i >= 0) T.push({ i, a: t ? diveZ(t - 1.4) : 99, b: t ? diveZ(t) : 98 }); }
   return T;
@@ -73,9 +78,9 @@ const SCALE_TURN = (() => {
 const scaleSs = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 const scaleLit = (Z, i) => 1 - scaleSs(Math.abs(Z - SCALE_MARKS[i].L), 0.3, 0.7);   // (how near the bead is to landmark i)
 function scaleNames(Z) {
-  for (const n of SCALE_NAMES) n[1] = 0;
+  SCALE_NAMES.forEach((n, i) => { n[0] = scaleLadY(SCALE_MARKS[i].L); n[1] = n[2] = 0; });   // (all of it by Z alone, the hidden ones' too)
   let c = 0; while (c + 1 < SCALE_TURN.length && Z < SCALE_TURN[c + 1].a) c++;
-  const G = SCALE.lay, gap = 1.95 * G.cell, T = SCALE_TURN[c], u = Math.max(0, Math.min(1, (T.a - Z) / (T.a - T.b)));
+  const G = SCALE.lay, gap = SCALE_GAP * G.cell, T = SCALE_TURN[c], u = Math.max(0, Math.min(1, (T.a - Z) / (T.a - T.b)));
   const clear = (y, y0) => (Math.abs(y - y0) >= gap ? y : y0 + (y > y0 ? gap : -gap));   // (y, or as near it as leaves y0's name free)
   const me = SCALE_NAMES[T.i], y = scaleLadY(SCALE_MARKS[T.i].L), old = c ? SCALE_TURN[c - 1] : null, nx = SCALE_TURN[c + 1];
   me[0] = y; me[1] = 1; me[2] = scaleLit(Z, T.i);
@@ -92,7 +97,8 @@ function scaleHit(x, y, loose) {
   const G = SCALE.lay, c = G.cell;
   if (!loose && (x < G.lx - 3 * c || x > G.lx + 7 * c || y < scaleLadY(SCALE.nBot) - c || y > G.top + 2 * c)) return null;
   let mark = -1;
-  if (x > G.lx + 0.5 * c) { let best = 0.95 * c; for (let i = 0; i < SCALE_MARKS.length; i++) { const n = SCALE_NAMES[i], e = Math.abs(y - n[0]); if (n[1] > 0.2 && e < best) { best = e; mark = i; } } }
+  if (x > G.lx + 0.5 * c) { let best = 0.95 * c;   // (a name with its size under it)
+     for (let i = 0; i < SCALE_MARKS.length; i++) { const n = SCALE_NAMES[i], e = Math.abs(y - n[0] + 0.4 * c); if (n[1] > 0.2 && e < best) { best = e; mark = i; } } }
   if (!loose && mark < 0 && x > G.lx + 1.5 * c) return null;   // (beside the ladder, where no name stands)
   return { z: scaleLadZ(y), mark };
 }
@@ -103,15 +109,15 @@ SETS.scale = function (K) {
   const v3 = c => new THREE.Color(c[0], c[1], c[2]);
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's;
   // uL.w: how strong the landmarks' ticks with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
-  // uT: a line's cell, the ruler's, the shade, a phone; uN: the names; uSharp: the letters' mip bias, a line's least width and half its soft edge, px)
+  // uT: a line's cell, the ruler's, the shade, a phone; uN: the names; uSharp: how much bolder the letters are, a line's least width and half its soft edge, px)
   const U = {
     uZ: DIVE.u.uZ, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() },
     uN: { value: Array.from({ length: NM }, () => new THREE.Vector3()) }, uCol: { value: v3(col) }, uLit: { value: v3(lit) }, uGrey: { value: v3(faint) }, uA: set.uA, uPx: K.U.uPx, uMap: { value: null }, uSharp: { value: new THREE.Vector3(0, SCALE.line[0], 0.75) },
   };
-  // ---- the parts, each a quad: aK (kind, a, b, under: 1 the shade), aC (the corner, -1 to 1), aW (a text's shape, its cells high), uv
+  // ---- the parts, each a quad: aK (kind, a, b, under: 1 its dark edge and shade), aC (the corner, -1 to 1), aW (a text's width and height, in its letters' size), uv
   //   0 a division: a = its number;  1 the ruler's edge;  2 the bar to 10^a m;  3 the ladder's spine: a = 0 fallen, 1 to come;
   //   4 its tick at 10^a m;  5 a landmark's tick: a = its log10, b = its number;  6 the bead;  7 a name's hairline: b;
-  //   8 the bar's value: a;  9 a tick's value: a;  10 a landmark's name: b
+  //   8 the bar's value: a;  9 a tick's value: a;  10 a landmark's name: b;  11 its size: b
   const P = [];
   for (const under of [1, 0]) {
     const p = (k, a, b) => P.push({ k, a: a || 0, b: b || 0, under });
@@ -119,66 +125,82 @@ SETS.scale = function (K) {
     p(3, 0); p(3, 1); for (let i = 0; i < NP; i++) p(4, NT - i);
     MK.forEach((m, i) => p(7, m.L, i)); MK.forEach((m, i) => p(5, m.L, i)); p(6);
   }
-  // ---- the texts, one picture: the round values, and each name over its size. Their places are found here; they are painted by set.words, a
-  // generator the load runs (else the first update does), one after the other on a small canvas and each read back at once. A browser keeps what is drawn on a canvas and paints it when
-  // the turn is over: all 52 with their soft shades in one go held a Quest 3's page up for 31 to 48 ms, in front of the loading card. Being
+  // ---- the texts, one picture: the round values, each name and each name's size, as distances to their outline (0.5 on it, more inside, RIM px of the
+  // picture to either end). They are measured, placed and painted by set.words, a generator the load runs (else the first update does), so not before the
+  // app's letters have come: one after the other on a small canvas and each read back at once. A browser keeps what is drawn on a canvas and paints it when
+  // the turn is over: all of them in one go held a Quest 3's page up for 31 to 48 ms, in front of the loading card. Being
   // read, a canvas that is kept in the page's own memory (willReadFrequently) paints there and then, inside the turn
-  const TW = 1024, TH = 512, PAD = 10, doc = typeof document !== 'undefined' && document.createElement ? document : null, INK = [];
-  let cv = null, cx = null, x = 0, y = 0, row = 0;
-  if (doc) { cv = doc.createElement('canvas'); cv.width = 512; cv.height = 74; cx = cv.getContext('2d', { willReadFrequently: true }); cx.textBaseline = 'alphabetic'; cx.lineJoin = 'round'; }
-  const font = (px, w) => `${w} ${px}px B612, system-ui, sans-serif`, measure = (str, px, w) => (cx ? (cx.font = font(px, w), cx.measureText(str).width) : str.length * px * 0.55);
-  // (white letters over a soft dark shade: first the shade, twice, wide and close, then the letters)
-  const ink = (str, x, y, px, w, c) => { cx.font = font(px, w); cx.fillStyle = cx.shadowColor = cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.globalAlpha = 0.8; cx.shadowBlur = 9; cx.strokeText(str, x, y); cx.shadowBlur = 4; cx.strokeText(str, x, y); cx.globalAlpha = 1; cx.shadowBlur = 0; cx.fillStyle = c; cx.fillText(str, x, y); };
-  const cell = (w, h) => { if (x + w > TW) { x = 0; y += row; row = 0; } const r = [x, y, w, h]; x += w; row = Math.max(row, h); return r; };
-  const vals = DIVE_RULER.map((t, i) => { const w = Math.ceil(measure(t, 28, 600)) + 2 * PAD, r = cell(w, 40); INK.push([r, [t, PAD, 30, 28, 600, '#fff']]); return { n: NT - i, r }; });
-  const names = MK.map(m => { const w = Math.ceil(Math.max(measure(m.name, 28, 600), measure(m.size, 23, 400))) + 2 * PAD, r = cell(w, 74); INK.push([r, [m.size, PAD, 60, 23, 400, '#e4e4e4'], [m.name, PAD, 32, 28, 600, '#fff']]); return r; });
-  if (y + row > TH && typeof console !== 'undefined') console.warn('dive scale: the label texture is too small');
-  // (plain bytes, its last row first as a picture's are on the card: so they go there in strips, as the scenes' pictures do)
-  const pix = cv ? new Uint8Array(4 * TW * TH) : new Uint8Array([255, 255, 255, 255]), tex = new THREE.DataTexture(pix, cv ? TW : 1, cv ? TH : 1, THREE.RGBAFormat);
-  tex.generateMipmaps = !!cv; tex.minFilter = cv ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = !cv; U.uMap.value = tex;
-  const words = (function* () {
-    if (!cv) return;
-    for (const [r, ...L] of INK) {
-      if (r[2] > cv.width) console.warn('dive scale: a name is wider than its canvas'); cx.clearRect(0, 0, cv.width, cv.height); for (const l of L) ink(...l);
-      const w = Math.min(r[2], cv.width), d = cx.getImageData(0, 0, w, r[3]).data; for (let j = 0; j < r[3]; j++) pix.set(d.subarray(4 * w * j, 4 * w * (j + 1)), 4 * (TW * (TH - 1 - r[1] - j) + r[0]));
-      yield;
-    }
-    tex.needsUpdate = true; cv = cx = null;
-  })();
-  const text = (k, a, b, r) => P.push({ k, a, b, under: 0, asp: r[2] / 40, h: r[3] / 40, uv: [r[0] / TW, 1 - (r[1] + r[3]) / TH, (r[0] + r[2]) / TW, 1 - r[1] / TH] });
-  for (const v of vals) text(8, v.n, 0, v.r);
-  for (const v of vals) if (v.n >= SCALE.nBot && v.n <= NT && v.n % 3 === 0) text(9, v.n, 0, v.r);
-  names.forEach((r, i) => text(10, MK[i].L, i, r));
-  const WIDE = Math.max(4, ...names.map(r => r[2] / 40)), NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
+  const TW = 1024, TH = 1024, EM = 36, RIM = 13, UP = 30, DOWN = 9, HIGH = UP + DOWN + 2 * RIM, doc = typeof document !== 'undefined' && document.createElement ? document : null;
+  const font = w => `${w} ${EM}px B612, system-ui, sans-serif`;
+  let WIDE = 5.5, now = false;   // (WIDE: the longest name's width, cells; now: no waiting for the letters, the first picture is due)
+  const pix = doc ? new Uint8Array(TW * TH) : new Uint8Array([0]), tex = new THREE.DataTexture(pix, doc ? TW : 1, doc ? TH : 1, THREE.RedFormat);
+  tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = !doc; U.uMap.value = tex;
+  const text = (k, a, b, str, w) => { for (const under of [1, 0]) P.push({ k, a, b, under, str, w }); };
+  DIVE_RULER.forEach((t, i) => { const n = NT - i; text(8, n, 0, t, 700); if (n >= SCALE.nBot && n % 3 === 0) text(9, n, 0, t, 700); });
+  MK.forEach((m, i) => { text(10, m.L, i, m.name, 700); text(11, m.L, i, m.size, 400); });
+  P.sort((p, q) => q.under - p.under);   // (every edge and shade first, then every line and letter: none lies on another's)
+  const NQ = P.length, aC = new Float32Array(NQ * 12), aK = new Float32Array(NQ * 16), aW = new Float32Array(NQ * 8), uv = new Float32Array(NQ * 8), ix = [];
   P.forEach((q, i) => {
-    aC.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 12 * i); const t = q.uv || [0, 0, 0, 0]; uv.set([t[0], t[1], t[2], t[1], t[2], t[3], t[0], t[3]], 8 * i);
-    for (let j = 0; j < 4; j++) { aK.set([q.k, q.a, q.b, q.under], 16 * i + 4 * j); aW.set([q.asp || 0, q.h || 0], 8 * i + 2 * j); }
+    aC.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 12 * i);
+    for (let j = 0; j < 4; j++) aK.set([q.k, q.a, q.b, q.under], 16 * i + 4 * j);
     ix.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3);
   });
+  // how far each point of a line of squares lies from the nearest marked one: the lower hull of parabolas (Felzenszwalb and Huttenlocher), squares of px
+  const far = 1e12, fF = new Float64Array(TW), fV = new Int32Array(TW), fZ = new Float64Array(TW + 1);
+  const hull = (g, o, st, n) => {
+    let k = 0; for (let q = 0; q < n; q++) fF[q] = g[o + q * st]; fV[0] = 0; fZ[0] = -Infinity; fZ[1] = Infinity;
+    for (let q = 1; q < n; q++) { let s; for (;;) { const v = fV[k]; s = (fF[q] - fF[v] + q * q - v * v) / (2 * (q - v)); if (s > fZ[k]) break; k--; } fV[++k] = q; fZ[k] = s; fZ[k + 1] = Infinity; }
+    k = 0; for (let q = 0; q < n; q++) { while (fZ[k + 1] < q) k++; const d = q - fV[k]; g[o + q * st] = d * d + fF[fV[k]]; }
+  };
+  const words = (function* () {
+    if (!doc) return;
+    if (doc.fonts && doc.fonts.load) { const L = [font(400), font(700)], t0 = performance.now(); for (const f of L) doc.fonts.load(f).catch(() => {}); while (!now && !L.every(f => doc.fonts.check(f)) && performance.now() - t0 < 3000) yield 'wait'; }
+    const cv = doc.createElement('canvas'); cv.width = 512; cv.height = HIGH; const cx = cv.getContext('2d', { willReadFrequently: true }), out = new Float64Array(512 * HIGH), inn = new Float64Array(512 * HIGH), done = new Map(); cx.textBaseline = 'alphabetic';
+    let x = 0, y = 0; WIDE = 4;
+    for (let i = 0; i < NQ; i++) {
+      const q = P[i]; if (!q.str) continue; const key = q.w + q.str; let r = done.get(key);
+      if (!r) {
+        cx.font = font(q.w); const w = Math.min(512, Math.ceil(cx.measureText(q.str).width) + 2 * RIM); if (w === 512) console.warn('dive scale: a name is wider than its canvas: ' + q.str);
+        if (x + w > TW) { x = 0; y += HIGH; } r = [x, y, w]; x += w; done.set(key, r); if (y + HIGH > TH) { console.warn('dive scale: the letters\' picture is too small'); break; }
+        cx.clearRect(0, 0, 512, HIGH); cx.fillStyle = '#fff'; cx.fillText(q.str, RIM, RIM + UP); const d = cx.getImageData(0, 0, w, HIGH).data, N = w * HIGH;
+        for (let j = 0; j < N; j++) { const a = d[4 * j + 3] / 255, e = 0.5 - a; out[j] = a <= 0 ? far : a >= 1 ? 0 : e > 0 ? e * e : 0; inn[j] = a >= 1 ? far : a <= 0 ? 0 : e < 0 ? e * e : 0; }
+        yield;
+        for (const g of [out, inn]) { for (let j = 0; j < w; j++) { hull(g, j, w, HIGH); if (j % 100 === 99) yield; } yield; for (let j = 0; j < HIGH; j++) { hull(g, j * w, 1, w); if (j % 25 === 24) yield; } yield; }
+        for (let j = 0; j < N; j++) pix[TW * (TH - 1 - r[1] - (j / w | 0)) + r[0] + j % w] = Math.max(0, Math.min(255, Math.round(255 * (0.5 - (Math.sqrt(out[j]) - Math.sqrt(inn[j])) / (2 * RIM)))));
+        yield;
+      }
+      const a = r[0] / TW, b = 1 - (r[1] + HIGH) / TH, c = (r[0] + r[2]) / TW, e = 1 - r[1] / TH; uv.set([a, b, c, b, c, e, a, e], 8 * i);
+      for (let j = 0; j < 4; j++) aW.set([r[2] / EM, HIGH / EM], 8 * i + 2 * j);
+      if (q.k === 10) WIDE = Math.max(WIDE, 0.7 * (r[2] - 2 * RIM) / EM);
+    }
+    tex.needsUpdate = true; geo.attributes.aW.needsUpdate = geo.attributes.uv.needsUpdate = true;
+  })();
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(aC, 3)); geo.setAttribute('aK', new THREE.BufferAttribute(aK, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(aW, 2)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(ix);
 
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec4 aK; attribute vec2 aW;
 uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT; uniform vec3 uN[${NM}]; uniform vec3 uCol, uLit, uGrey;
-varying vec4 vC, vS; varying vec3 vT;                 // vS: across and along the line, half its width and length, px; vT: uv, 1 a text
+varying vec4 vC, vS; varying vec3 vT;                 // vC: its colour, or -1, a px of the layout in real ones and how far the shade goes: the dark under it; vS: across and along the line, half its width and length, px, or a text's px of its picture in a real one; vT: uv, 1 a text
+const vec2 EDGE = vec2(${(RIM / EM).toFixed(4)}, ${((RIM + DOWN) / EM).toFixed(4)});   // (a text's own corner: how far left of its first letter and under its line, in its size)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 void main() {
-  float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol; vT = vec3(uv, 0.0); vS = vec4(0.0);
+  float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
   if (k > 7.5) {                                      // the texts
-    float h = uT.x, w; vec2 p;
+    float e = 0.7 * uT.x; vec2 p;   // (e: the letters' size; p: where its line begins)
     if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
-      float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); h = uT.y; w = h * aW.x;
-      p = vec2(uR.x - 0.25 * h + 0.5 * (position.x + 1.0) * w, uR.y + 15.0 * px + 0.5 * (position.y + 1.0) * h);
+      float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
     } else if (k < 9.5) {
-      a = 0.8 * (1.0 - uT.w); h *= 0.86; w = h * aW.x; p = vec2(uL.x - 13.0 * px - 0.5 * (1.0 - position.x) * w + 0.25 * h, ladY(aK.y) + 0.5 * position.y * h);
-    } else {
-      vec3 n = uN[int(aK.z + 0.5)]; a = n.y * uG.w; c = mix(uCol, uLit, n.z); w = h * aW.x; h *= aW.y;
-      p = vec2(uL.x + 16.0 * px + 0.5 * (position.x + 1.0) * w, n.x + 0.5 * position.y * h - 0.36 * uT.x);   // (its own line at its height, its size under it)
+      a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
+    } else {                                          // (a name on its own height, its size under it)
+      vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
+      if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
     }
     if (a < 0.004) { gl_Position = OUT; return; }
-    vC = vec4(c, a); vT.z = 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0); return;
+    vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);   // (u: a real pixel here, in units)
+    vS = vec4(u * ${EM}.0 / e, 0.0, 0.0, 0.0); vC = aK.w > 0.5 ? vec4(-1.0, px / u, min(5.2 * px / u, ${(RIM - 1).toFixed(1)} / vS.x), a) : vec4(c, a); vT.z = 1.0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * (position.xy + 1.0) * aW - EDGE), 0.0, 1.0); return;
   }
   if (k < 0.5) {                                      // a division: i of the finest that show; S: how far apart its own kind stand, px: what it is as tall and as strong as
     float i = aK.y, s = i * uG.x, t10 = step(abs(mod(i + 0.5, 10.0) - 0.5), 0.1), t100 = step(abs(mod(i + 0.5, 100.0) - 0.5), 0.1), five = step(abs(mod(i + 0.5, 5.0) - 0.5), 0.1);
@@ -193,35 +215,34 @@ void main() {
     B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
   } else if (k < 3.5) {
     float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(NT + 0.3).toFixed(1)}));
-    A = vec2(uL.x, aK.y < 0.5 ? ladY(${(NT + 0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = aK.y < 0.5 ? 0.8 : 0.45;
+    A = vec2(uL.x, aK.y < 0.5 ? ladY(${(NT + 0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = 0.9; if (aK.y > 0.5) c = mix(uGrey, uCol, 0.15);   // (what lies ahead is a quieter colour, no fainter)
   } else if (k < 4.5) {
-    float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = (aK.y > uZ ? 0.9 : 0.6) * (big > 0.5 ? 1.0 : 0.7);
+    float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
   } else if (k < 5.5) {
-    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(uCol, uLit, n.z * n.y); a = max((aK.y > uZ ? 0.8 : 0.5) * uL.w, 0.9 * n.y);
+    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
   } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
   else {                                              // from the dot to its name, wherever that waits
-    vec3 n = uN[int(aK.z + 0.5)]; a = 0.8 * n.y * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 18.0 * px, n.x); c = mix(uCol, uLit, n.z);
+    vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
   }
   if (a < 0.004) { gl_Position = OUT; return; }
   // the quad: the line, its soft edge and, under it, the shade. u: a real pixel of this picture at this place, in units; a line is as wide
   // as the layout asks and never under uSharp.y of them
   vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
   float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
-  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 7.0 * px / u : uSharp.z + 0.25;
+  vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? max(5.2 * px / u, 3.2) : uSharp.z + 0.25;
   d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
-  vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = vec4(aK.w > 0.5 ? vec3(-e) : c, a);
+  vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = aK.w > 0.5 ? vec4(-1.0, px / u, e, a) : vec4(c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
 }`, fragmentShader: `uniform sampler2D uMap; uniform float uA; uniform vec3 uSharp; uniform vec4 uT; varying vec4 vC, vS; varying vec3 vT;
-const vec3 DARK = vec3(0.03, 0.04, 0.06);
+const vec3 DARK = vec3(0.02, 0.03, 0.05);
 void main() {
-  if (vT.z > 0.5) {                                   // letters over their shade: the shade fades a little later than they do, so a faint name keeps its edge on a light ground
-    vec4 t = texture2D(uMap, vT.xy, uSharp.x); float w = max(t.r, max(t.g, t.b)) * t.a * vC.a, s = t.a * uT.z * 1.35 * pow(vC.a, 0.75), o = 1.0 - (1.0 - min(s, 1.0)) * (1.0 - w);
-    gl_FragColor = vec4(mix(DARK, vC.rgb, w / max(o, 1e-3)), o * uA); return;
+  // the distance to its edge, px: a letter's, a ball's, or a box's
+  float d = vT.z > 0.5 ? (0.5 - texture2D(uMap, vT.xy).r) * ${(2 * RIM).toFixed(1)} / vS.x - uSharp.x : vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
+  if (vC.r < 0.0) {                                   // the dark under it: an edge as wide everywhere, and a soft shade beyond it
+    float r = vC.g, s = clamp(1.0 - d / vC.b, 0.0, 1.0); s = max(0.88 * (1.0 - smoothstep(0.55 * r, 2.0 * r, d)), uT.z * s * s);
+    gl_FragColor = vec4(DARK, s * pow(vC.a, 0.75) * uA); return;
   }
-  // the distance to the line's edge, px: a ball's, or a box's
-  float d = vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
-  if (vC.r < 0.0) { float s = 1.0 - clamp(d / -vC.r, 0.0, 1.0); gl_FragColor = vec4(DARK, uT.z * s * s * pow(vC.a, 0.75) * uA); }
-  else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d)) * uA);
+  float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-e, e, d)) * uA);
 }` });
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'scale'; mesh.frustumCulled = false; mesh.renderOrder = 100;
   set.mats.push(mat); set.group.add(mesh);
@@ -260,7 +281,7 @@ void main() {
     // (a phone's chapter title stands in the middle down to 104 px: upright, the ladder starts below it; on its side, where there is
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
-    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = (WIDE + 0.9) * cell;   // (the longest name's width, from the ladder on)
+    const cell = SCALE.cell * (phone ? 0.86 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
     G.cell = cell; G.value = SCALE.value * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
@@ -275,12 +296,12 @@ void main() {
     cam: { default: [0, 0, 3.5, 0, 0, 0] },
     prime: [geo, tex],
     update(S) {
-      if (!tex.version) for (const x of words);   // (nobody has painted the words yet)
+      if (!tex.version) { now = true; for (const x of words); }   // (nobody has painted the words yet)
       const Z = S.dz, G = SCALE.lay, long = layout(), lg = Z + Math.log10(G.len / 2);   // (2 view units are 10^Z m: the ruler spans len / 2 of that)
       // the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);
       U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28));
-      if (DIVE.xr) U.uSharp.value.set(0.7, SCALE.line[1], 1.25); else U.uSharp.value.set(-0.5, SCALE.line[0], 0.75);   // (a page's lines and letters stand still and may be sharp; a head never does: the widths and edges that swing least as a line crosses pixels)
+      if (DIVE.xr) U.uSharp.value.set(SCALE.grow[1], SCALE.line[1], 1.25); else U.uSharp.value.set(SCALE.grow[0], SCALE.line[0], 0.75);   // (a page's lines and letters stand still and may be sharp; a head never does: the widths and edges that swing least as a line crosses pixels)
       const lm = typeof XR !== 'undefined' && XR && XR.lm;
       U.uG.value.set(step, step * long, G.u, DIVE.xr && lm === 'hidden' ? 0 : 1);
       U.uT.value.set(G.cell, G.value, DIVE.xr ? (DIVE.ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);

@@ -2072,11 +2072,12 @@ return LENS;
 })();
 const SCALE={
  win:0.6,y:-0.76,low:76,nTop:7,nBot:-9,top:0.82,
- xr:{at:[1.8,1.42,0.2],win:0.6,ry:-0.98,lx:-0.2,top:0.95,bot:-0.42,cell:0.125,value:0.15},
+ xr:{at:[1.62,1.42,0.2],win:0.56,ry:-0.98,lx:-0.22,top:0.95,bot:-0.42,cell:0.115,value:0.14},
  cell:22,value:25,
  line:[1.6,2.6],fine:[5,14],
- shade:{page:0.8,vr:0.72,ar:0.95},
- eye:[0.863,3.75],
+ shade:{page:0.7,vr:0.7,ar:0.85},
+ grow:[0.1,0.3],
+ eye:[0.83,3.65],
  lay:{len:1.2,rx:-0.6,ry:-0.76,lx:1.05,top:0.82,per:0.0987,phone:0,cell:0.055,value:0.0625,u:0.0025,side:1},
 };
 const SCALE_MARK_KEYS=[['the Earth','size_earth'],['the Alps’ arc','alps_arc'],['Vienna','size_city'],
@@ -2105,7 +2106,7 @@ const scaleLadY=L=>SCALE.lay.top-(SCALE.nTop-L)*SCALE.lay.per;
 const scaleLadZ=y=>SCALE.nTop-(SCALE.lay.top-y)/SCALE.lay.per;
 const scaleReadout=Z=>[diveBandAtZ(Z).name,diveView(Math.pow(10,Z))];
 const SCALE_NAMES=SCALE_MARKS.map(()=>new Float64Array(3));
-const SCALE_WAIT=0.82;
+const SCALE_WAIT=0.82,SCALE_GAP=2;
 const SCALE_TURN=(()=>{
  const T=[];for(const[key,t]of SCALE_SAID){const i=SCALE_MARKS.findIndex(m=>m.key===key);if(i>=0)T.push({i,a:t?diveZ(t-1.4):99,b:t?diveZ(t):98});}
  return T;
@@ -2113,9 +2114,9 @@ const SCALE_TURN=(()=>{
 const scaleSs=(x,a,b)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
 const scaleLit=(Z,i)=>1-scaleSs(Math.abs(Z-SCALE_MARKS[i].L),0.3,0.7);
 function scaleNames(Z){
- for(const n of SCALE_NAMES)n[1]=0;
+ SCALE_NAMES.forEach((n,i)=>{n[0]=scaleLadY(SCALE_MARKS[i].L);n[1]=n[2]=0;});
  let c=0;while(c+1<SCALE_TURN.length&&Z<SCALE_TURN[c+1].a)c++;
- const G=SCALE.lay,gap=1.95*G.cell,T=SCALE_TURN[c],u=Math.max(0,Math.min(1,(T.a-Z)/(T.a-T.b)));
+ const G=SCALE.lay,gap=SCALE_GAP*G.cell,T=SCALE_TURN[c],u=Math.max(0,Math.min(1,(T.a-Z)/(T.a-T.b)));
  const clear=(y,y0)=>(Math.abs(y-y0)>=gap?y:y0+(y>y0?gap:-gap));
  const me=SCALE_NAMES[T.i],y=scaleLadY(SCALE_MARKS[T.i].L),old=c?SCALE_TURN[c-1]:null,nx=SCALE_TURN[c+1];
  me[0]=y;me[1]=1;me[2]=scaleLit(Z,T.i);
@@ -2130,7 +2131,8 @@ function scaleHit(x,y,loose){
  const G=SCALE.lay,c=G.cell;
  if(!loose&&(x<G.lx-3*c||x>G.lx+7*c||y<scaleLadY(SCALE.nBot)-c||y>G.top+2*c))return null;
  let mark=-1;
- if(x>G.lx+0.5*c){let best=0.95*c;for(let i=0;i<SCALE_MARKS.length;i++){const n=SCALE_NAMES[i],e=Math.abs(y-n[0]);if(n[1]>0.2&&e<best){best=e;mark=i;}}}
+ if(x>G.lx+0.5*c){let best=0.95*c;
+ for(let i=0;i<SCALE_MARKS.length;i++){const n=SCALE_NAMES[i],e=Math.abs(y-n[0]+0.4*c);if(n[1]>0.2&&e<best){best=e;mark=i;}}}
  if(!loose&&mark<0&&x>G.lx+1.5*c)return null;
  return{z:scaleLadZ(y),mark};
 }
@@ -2149,59 +2151,75 @@ SETS.scale=function(K){
  p(3,0);p(3,1);for(let i=0;i<NP;i++)p(4,NT-i);
  MK.forEach((m,i)=>p(7,m.L,i));MK.forEach((m,i)=>p(5,m.L,i));p(6);
  }
- const TW=1024,TH=512,PAD=10,doc=typeof document!=='undefined'&&document.createElement?document:null,INK=[];
- let cv=null,cx=null,x=0,y=0,row=0;
- if(doc){cv=doc.createElement('canvas');cv.width=512;cv.height=74;cx=cv.getContext('2d',{willReadFrequently:true});cx.textBaseline='alphabetic';cx.lineJoin='round';}
- const font=(px,w)=>`${w} ${px}px B612, system-ui, sans-serif`,measure=(str,px,w)=>(cx?(cx.font=font(px,w),cx.measureText(str).width):str.length*px*0.55);
- const ink=(str,x,y,px,w,c)=>{cx.font=font(px,w);cx.fillStyle=cx.shadowColor=cx.strokeStyle='#000';cx.lineWidth=3;cx.globalAlpha=0.8;cx.shadowBlur=9;cx.strokeText(str,x,y);cx.shadowBlur=4;cx.strokeText(str,x,y);cx.globalAlpha=1;cx.shadowBlur=0;cx.fillStyle=c;cx.fillText(str,x,y);};
- const cell=(w,h)=>{if(x+w>TW){x=0;y+=row;row=0;}const r=[x,y,w,h];x+=w;row=Math.max(row,h);return r;};
- const vals=DIVE_RULER.map((t,i)=>{const w=Math.ceil(measure(t,28,600))+2*PAD,r=cell(w,40);INK.push([r,[t,PAD,30,28,600,'#fff']]);return{n:NT-i,r};});
- const names=MK.map(m=>{const w=Math.ceil(Math.max(measure(m.name,28,600),measure(m.size,23,400)))+2*PAD,r=cell(w,74);INK.push([r,[m.size,PAD,60,23,400,'#e4e4e4'],[m.name,PAD,32,28,600,'#fff']]);return r;});
- if(y+row>TH&&typeof console!=='undefined')console.warn('dive scale: the label texture is too small');
- const pix=cv?new Uint8Array(4*TW*TH):new Uint8Array([255,255,255,255]),tex=new THREE.DataTexture(pix,cv?TW:1,cv?TH:1,THREE.RGBAFormat);
- tex.generateMipmaps=!!cv;tex.minFilter=cv?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.needsUpdate=!cv;U.uMap.value=tex;
- const words=(function*(){
- if(!cv)return;
- for(const[r,...L]of INK){
- if(r[2]>cv.width)console.warn('dive scale: a name is wider than its canvas');cx.clearRect(0,0,cv.width,cv.height);for(const l of L)ink(...l);
- const w=Math.min(r[2],cv.width),d=cx.getImageData(0,0,w,r[3]).data;for(let j=0;j<r[3];j++)pix.set(d.subarray(4*w*j,4*w*(j+1)),4*(TW*(TH-1-r[1]-j)+r[0]));
- yield;
- }
- tex.needsUpdate=true;cv=cx=null;
- })();
- const text=(k,a,b,r)=>P.push({k,a,b,under:0,asp:r[2]/40,h:r[3]/40,uv:[r[0]/TW,1-(r[1]+r[3])/TH,(r[0]+r[2])/TW,1-r[1]/TH]});
- for(const v of vals)text(8,v.n,0,v.r);
- for(const v of vals)if(v.n>=SCALE.nBot&&v.n<=NT&&v.n%3===0)text(9,v.n,0,v.r);
- names.forEach((r,i)=>text(10,MK[i].L,i,r));
- const WIDE=Math.max(4,...names.map(r=>r[2]/40)),NQ=P.length,aC=new Float32Array(NQ*12),aK=new Float32Array(NQ*16),aW=new Float32Array(NQ*8),uv=new Float32Array(NQ*8),ix=[];
+ const TW=1024,TH=1024,EM=36,RIM=13,UP=30,DOWN=9,HIGH=UP+DOWN+2*RIM,doc=typeof document!=='undefined'&&document.createElement?document:null;
+ const font=w=>`${w} ${EM}px B612, system-ui, sans-serif`;
+ let WIDE=5.5,now=false;
+ const pix=doc?new Uint8Array(TW*TH):new Uint8Array([0]),tex=new THREE.DataTexture(pix,doc?TW:1,doc?TH:1,THREE.RedFormat);
+ tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.needsUpdate=!doc;U.uMap.value=tex;
+ const text=(k,a,b,str,w)=>{for(const under of[1,0])P.push({k,a,b,under,str,w});};
+ DIVE_RULER.forEach((t,i)=>{const n=NT-i;text(8,n,0,t,700);if(n>=SCALE.nBot&&n%3===0)text(9,n,0,t,700);});
+ MK.forEach((m,i)=>{text(10,m.L,i,m.name,700);text(11,m.L,i,m.size,400);});
+ P.sort((p,q)=>q.under-p.under);
+ const NQ=P.length,aC=new Float32Array(NQ*12),aK=new Float32Array(NQ*16),aW=new Float32Array(NQ*8),uv=new Float32Array(NQ*8),ix=[];
  P.forEach((q,i)=>{
- aC.set([-1,-1,0,1,-1,0,1,1,0,-1,1,0],12*i);const t=q.uv||[0,0,0,0];uv.set([t[0],t[1],t[2],t[1],t[2],t[3],t[0],t[3]],8*i);
- for(let j=0;j<4;j++){aK.set([q.k,q.a,q.b,q.under],16*i+4*j);aW.set([q.asp||0,q.h||0],8*i+2*j);}
+ aC.set([-1,-1,0,1,-1,0,1,1,0,-1,1,0],12*i);
+ for(let j=0;j<4;j++)aK.set([q.k,q.a,q.b,q.under],16*i+4*j);
  ix.push(4*i,4*i+1,4*i+2,4*i,4*i+2,4*i+3);
  });
+ const far=1e12,fF=new Float64Array(TW),fV=new Int32Array(TW),fZ=new Float64Array(TW+1);
+ const hull=(g,o,st,n)=>{
+ let k=0;for(let q=0;q<n;q++)fF[q]=g[o+q*st];fV[0]=0;fZ[0]=-Infinity;fZ[1]=Infinity;
+ for(let q=1;q<n;q++){let s;for(;;){const v=fV[k];s=(fF[q]-fF[v]+q*q-v*v)/(2*(q-v));if(s>fZ[k])break;k--;}fV[++k]=q;fZ[k]=s;fZ[k+1]=Infinity;}
+ k=0;for(let q=0;q<n;q++){while(fZ[k+1]<q)k++;const d=q-fV[k];g[o+q*st]=d*d+fF[fV[k]];}
+ };
+ const words=(function*(){
+ if(!doc)return;
+ if(doc.fonts&&doc.fonts.load){const L=[font(400),font(700)],t0=performance.now();for(const f of L)doc.fonts.load(f).catch(()=>{});while(!now&&!L.every(f=>doc.fonts.check(f))&&performance.now()-t0<3000)yield'wait';}
+ const cv=doc.createElement('canvas');cv.width=512;cv.height=HIGH;const cx=cv.getContext('2d',{willReadFrequently:true}),out=new Float64Array(512*HIGH),inn=new Float64Array(512*HIGH),done=new Map();cx.textBaseline='alphabetic';
+ let x=0,y=0;WIDE=4;
+ for(let i=0;i<NQ;i++){
+ const q=P[i];if(!q.str)continue;const key=q.w+q.str;let r=done.get(key);
+ if(!r){
+ cx.font=font(q.w);const w=Math.min(512,Math.ceil(cx.measureText(q.str).width)+2*RIM);if(w===512)console.warn('dive scale: a name is wider than its canvas: '+q.str);
+ if(x+w>TW){x=0;y+=HIGH;}r=[x,y,w];x+=w;done.set(key,r);if(y+HIGH>TH){console.warn('dive scale: the letters\' picture is too small');break;}
+ cx.clearRect(0,0,512,HIGH);cx.fillStyle='#fff';cx.fillText(q.str,RIM,RIM+UP);const d=cx.getImageData(0,0,w,HIGH).data,N=w*HIGH;
+ for(let j=0;j<N;j++){const a=d[4*j+3]/255,e=0.5-a;out[j]=a<=0?far:a>=1?0:e>0?e*e:0;inn[j]=a>=1?far:a<=0?0:e<0?e*e:0;}
+ yield;
+ for(const g of[out,inn]){for(let j=0;j<w;j++){hull(g,j,w,HIGH);if(j%100===99)yield;}yield;for(let j=0;j<HIGH;j++){hull(g,j*w,1,w);if(j%25===24)yield;}yield;}
+ for(let j=0;j<N;j++)pix[TW*(TH-1-r[1]-(j/w|0))+r[0]+j%w]=Math.max(0,Math.min(255,Math.round(255*(0.5-(Math.sqrt(out[j])-Math.sqrt(inn[j]))/(2*RIM)))));
+ yield;
+ }
+ const a=r[0]/TW,b=1-(r[1]+HIGH)/TH,c=(r[0]+r[2])/TW,e=1-r[1]/TH;uv.set([a,b,c,b,c,e,a,e],8*i);
+ for(let j=0;j<4;j++)aW.set([r[2]/EM,HIGH/EM],8*i+2*j);
+ if(q.k===10)WIDE=Math.max(WIDE,0.7*(r[2]-2*RIM)/EM);
+ }
+ tex.needsUpdate=true;geo.attributes.aW.needsUpdate=geo.attributes.uv.needsUpdate=true;
+ })();
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(aC,3));geo.setAttribute('aK',new THREE.BufferAttribute(aK,4));geo.setAttribute('aW',new THREE.BufferAttribute(aW,2));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(ix);
  const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,vertexShader:`attribute vec4 aK; attribute vec2 aW;
 uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT; uniform vec3 uN[${NM}]; uniform vec3 uCol, uLit, uGrey;
 varying vec4 vC, vS; varying vec3 vT;
+const vec2 EDGE = vec2(${(RIM/EM).toFixed(4)}, ${((RIM+DOWN)/EM).toFixed(4)});
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 void main() {
-float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol; vT = vec3(uv, 0.0); vS = vec4(0.0);
+float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
 if (k > 7.5) {
-float h = uT.x, w; vec2 p;
+float e = 0.7 * uT.x; vec2 p;
 if (k < 8.5) {
-float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); h = uT.y; w = h * aW.x;
-p = vec2(uR.x - 0.25 * h + 0.5 * (position.x + 1.0) * w, uR.y + 15.0 * px + 0.5 * (position.y + 1.0) * h);
+float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
 } else if (k < 9.5) {
-a = 0.8 * (1.0 - uT.w); h *= 0.86; w = h * aW.x; p = vec2(uL.x - 13.0 * px - 0.5 * (1.0 - position.x) * w + 0.25 * h, ladY(aK.y) + 0.5 * position.y * h);
+a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
 } else {
-vec3 n = uN[int(aK.z + 0.5)]; a = n.y * uG.w; c = mix(uCol, uLit, n.z); w = h * aW.x; h *= aW.y;
-p = vec2(uL.x + 16.0 * px + 0.5 * (position.x + 1.0) * w, n.x + 0.5 * position.y * h - 0.36 * uT.x);
+vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
+if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
 }
 if (a < 0.004) { gl_Position = OUT; return; }
-vC = vec4(c, a); vT.z = 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0); return;
+vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);
+vS = vec4(u * ${EM}.0 / e, 0.0, 0.0, 0.0); vC = aK.w > 0.5 ? vec4(-1.0, px / u, min(5.2 * px / u, ${(RIM-1).toFixed(1)} / vS.x), a) : vec4(c, a); vT.z = 1.0;
+gl_Position = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * (position.xy + 1.0) * aW - EDGE), 0.0, 1.0); return;
 }
 if (k < 0.5) {
 float i = aK.y, s = i * uG.x, t10 = step(abs(mod(i + 0.5, 10.0) - 0.5), 0.1), t100 = step(abs(mod(i + 0.5, 100.0) - 0.5), 0.1), five = step(abs(mod(i + 0.5, 5.0) - 0.5), 0.1);
@@ -2216,35 +2234,34 @@ float s = pow(10.0, aK.y - uR.w); a = ss(0.086, 0.094, s) * (1.0 - ss(0.88, 0.97
 B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
 } else if (k < 3.5) {
 float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(NT+0.3).toFixed(1)}));
-A = vec2(uL.x, aK.y < 0.5 ? ladY(${(NT+0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = aK.y < 0.5 ? 0.8 : 0.45;
+A = vec2(uL.x, aK.y < 0.5 ? ladY(${(NT+0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = 0.9; if (aK.y > 0.5) c = mix(uGrey, uCol, 0.15);
 } else if (k < 4.5) {
-float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = (aK.y > uZ ? 0.9 : 0.6) * (big > 0.5 ? 1.0 : 0.7);
+float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
 } else if (k < 5.5) {
-vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(uCol, uLit, n.z * n.y); a = max((aK.y > uZ ? 0.8 : 0.5) * uL.w, 0.9 * n.y);
+vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
 } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
 else {
-vec3 n = uN[int(aK.z + 0.5)]; a = 0.8 * n.y * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 18.0 * px, n.x); c = mix(uCol, uLit, n.z);
+vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
 }
 if (a < 0.004) { gl_Position = OUT; return; }
 
 
 vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
 float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
-vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? 1.0 + 7.0 * px / u : uSharp.z + 0.25;
+vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? max(5.2 * px / u, 3.2) : uSharp.z + 0.25;
 d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
-vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = vec4(aK.w > 0.5 ? vec3(-e) : c, a);
+vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = aK.w > 0.5 ? vec4(-1.0, px / u, e, a) : vec4(c, a);
 gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
 }`,fragmentShader:`uniform sampler2D uMap; uniform float uA; uniform vec3 uSharp; uniform vec4 uT; varying vec4 vC, vS; varying vec3 vT;
-const vec3 DARK = vec3(0.03, 0.04, 0.06);
+const vec3 DARK = vec3(0.02, 0.03, 0.05);
 void main() {
-if (vT.z > 0.5) {
-vec4 t = texture2D(uMap, vT.xy, uSharp.x); float w = max(t.r, max(t.g, t.b)) * t.a * vC.a, s = t.a * uT.z * 1.35 * pow(vC.a, 0.75), o = 1.0 - (1.0 - min(s, 1.0)) * (1.0 - w);
-gl_FragColor = vec4(mix(DARK, vC.rgb, w / max(o, 1e-3)), o * uA); return;
-}
 
-float d = vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
-if (vC.r < 0.0) { float s = 1.0 - clamp(d / -vC.r, 0.0, 1.0); gl_FragColor = vec4(DARK, uT.z * s * s * pow(vC.a, 0.75) * uA); }
-else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d)) * uA);
+float d = vT.z > 0.5 ? (0.5 - texture2D(uMap, vT.xy).r) * ${(2*RIM).toFixed(1)} / vS.x - uSharp.x : vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
+if (vC.r < 0.0) {
+float r = vC.g, s = clamp(1.0 - d / vC.b, 0.0, 1.0); s = max(0.88 * (1.0 - smoothstep(0.55 * r, 2.0 * r, d)), uT.z * s * s);
+gl_FragColor = vec4(DARK, s * pow(vC.a, 0.75) * uA); return;
+}
+float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-e, e, d)) * uA);
 }`});
  const mesh=new THREE.Mesh(geo,mat);mesh.name='scale';mesh.frustumCulled=false;mesh.renderOrder=100;
  set.mats.push(mat);set.group.add(mesh);
@@ -2274,7 +2291,7 @@ else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d
  if(!(bx>1e-6&&by>1e-6))return 400;
  const w=typeof innerWidth==='number'?innerWidth:1280,h=typeof innerHeight==='number'?innerHeight:800,u=2/(by*h);
  const phone=w<640||h<500?1:0,lying=phone&&w>h,xR=(1-_s0.x)/bx,xL=(-1-_s0.x)/bx,yT=(1-_s0.y)/by;
- const cell=SCALE.cell*(phone?0.86:1)*u,right=xR-(phone?6:14)*u,names=(WIDE+0.9)*cell;
+ const cell=SCALE.cell*(phone?0.86:1)*u,right=xR-(phone?6:14)*u,names=WIDE*cell+5*u;
  G.cell=cell;G.value=SCALE.value*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
  G.lx=lying?Math.min(330*u,right-names):right-names-16*u;
  const from=Math.max(xL+24*u,phone?-9:panelX(w,h)*2/(bx*w)+xL+28*u),to=phone?xR-24*u:G.lx-4.6*cell;
@@ -2288,11 +2305,11 @@ else gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-uSharp.z, uSharp.z, d
  cam:{default:[0,0,3.5,0,0,0]},
  prime:[geo,tex],
  update(S){
- if(!tex.version)for(const x of words);
+ if(!tex.version){now=true;for(const x of words);}
  const Z=S.dz,G=SCALE.lay,long=layout(),lg=Z+Math.log10(G.len/2);
  const m=Math.ceil(Math.log10(SCALE.fine[0]/long)+lg-1e-9),step=Math.pow(10,m-lg);
  U.uR.value.set(G.rx,G.ry,G.len,lg);U.uL.value.set(G.lx,G.top,G.per,scaleSs(G.per/G.u,18,28));
- if(DIVE.xr)U.uSharp.value.set(0.7,SCALE.line[1],1.25);else U.uSharp.value.set(-0.5,SCALE.line[0],0.75);
+ if(DIVE.xr)U.uSharp.value.set(SCALE.grow[1],SCALE.line[1],1.25);else U.uSharp.value.set(SCALE.grow[0],SCALE.line[0],0.75);
  const lm=typeof XR!=='undefined'&&XR&&XR.lm;
  U.uG.value.set(step,step*long,G.u,DIVE.xr&&lm==='hidden'?0:1);
  U.uT.value.set(G.cell,G.value,DIVE.xr?(DIVE.ar?SCALE.shade.ar:SCALE.shade.vr):SCALE.shade.page,G.phone);

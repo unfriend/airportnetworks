@@ -159,8 +159,13 @@ is its largest power of ten, the value over it at zero (letters that slide with 
 tick, every third named; a short tick on the names' side a landmark; **one marker only, the bead at the view's width**, and a name turns yellow only while the bead stands at it. **At most two names show and never on each other**: the one the words
 are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler. At a change of unit the ruler's value turns into the next in place, in a sixth of a second. On a page the ladder stands at the right edge, the ruler just over the timeline (`SCALE.low`, px), out of the picture's middle and clear of `#panel`; a small screen (under
 640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
-block 30 degrees to the right of the focus, over the slab, which turns on its own middle to face you. No plate: a soft dark shade under lines and letters
-(`SCALE.shade`: page, VR, and darkest over a room). **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
+block 27 degrees to the right of the focus, over the slab, which turns on its own middle to face you: the longest name ends 38 degrees out, inside the left
+eye's picture too, which ends at 40 (the bench's pictures of 23 December had `the double helix` cut off there).
+**The letters are distances to their outline** (one picture, a byte a texel, 1 MB, measured and painted by `scale.words` during the load, once B612 has come), not pictures of
+letters: sharp at every size, and under everything, drawn first, a dark edge as wide everywhere (it is what keeps them readable on roofs, grass
+and a bright room) with a soft shade beyond it (`SCALE.shade`: page, VR, and darkest over a room). No plate. What matters less (the next name, a size, the way still to go) is a
+quieter colour, never see-through. From the seat a size's capitals are 0.75 degrees tall, a name's 0.95. Two names keep `SCALE_GAP` cells between them; test part S holds
+that, the sizes and the ends. **Widths are real pixels** (`uPx` and the camera that draws, an eye's too): a line is at least 1.6 px on a page, 2.6 with a softer
 edge in an eye, where the head never rests; thinner things fade, never thin. On a page it is drawn after the lens (`LENS.after`), so it is never blurred. The panel's words are dive's; the small
 print of the Earth, the river, the park, the skin, the liver, the chromatin and the helix is this story's own (`SMALL` in `e3_story.js`), and so is the Earth's line on the ruler.
 
@@ -254,7 +259,7 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
 
 - `node packages/dive3/src/test-dive3.mjs [--only A,H] [--bundle f]`: A clock, B coverage, C sizes, D containment, E purity, F
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
-  still tests (half a minute, their pictures in a browser), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
+  still tests (half a minute, their pictures in a browser), S the scale (names apart, sizes and ends from the seat), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
   that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that no tile is darker during a hand-over than before and after it; an opening with nothing
   coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
