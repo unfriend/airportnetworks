@@ -349,7 +349,7 @@ function init() {
    
     ['Fetching the models', diveFetch, true, 40], ['Fetching the models', diveGround, true]);
   SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true, 6], [l, () => diveSend(GL.sets[k]), true, 4]); });
-  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true],
+  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => diveSend({ group: DIVE.bg }), true], ['Putting the scenes together', () => diveSend(AROUND), true],
     ['Setting up the camera', () => !!(LENS.warm && !GL.renderer.xr.isPresenting && LENS.warm(GL.renderer)), true],
     ['Writing the story', () => {
       resize();

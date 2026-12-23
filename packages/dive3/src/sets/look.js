@@ -674,6 +674,8 @@ void main() {
     glass: { text: FINA + GLASS + 'vec4 d3See(Surf s, vec3 V) { vec4 g = d3Glass(s, V); return d3Fin(g.rgb, g.a); }\n', out: 'd3See(s, V)', lim: [105, 1] },
     haze: { lim: [200, 2] },
     lamp: { lim: [15, 0] },
+    // (what stands round you from the cell in, sets/around.js: its own text whole, o.vert and o.frag, after the shared names; laid over what is behind it)
+    soft: { lim: [130, 3] },
   };
   const CUTLIM = { slab: 148, ball: 156, rod: 164, ring: 169, tube: 170, mixed: 170, own: 163 };   // (about 50 of it for edges and a line as smooth as a triangle's, 35 for what the cut lays bare: d3Face)
   // a set's own text may name a shared uniform again (it stands in the head already): that name is dropped from its line
@@ -729,6 +731,7 @@ void main() {
     const head = UNI + (F.half ? 'precision mediump float;\n' : ''), moveText = t => t.replace('D3_MOVE_TEXT', () => tidy(o.move));
     let vs = UNI + VARY, fs = head + VARY + (d.D3_HPX ? 'vec2 vHz; vec4 vFar;\n' : '') + CURVE;
     if (fam === 'haze') { vs += VBACK; fs += FARC + FBACK; }
+    else if (o.vert) { vs += CURVE + FARC + o.vert; fs += o.frag; }
     else {
       vs += (o.pull ? PULL : '') + (d.D3_HAZEV ? HAZE : '') + FARC + VERT;
       if (fam === 'lamp') { vs += CURVE + moveText(VLAMP); fs += FLAMP; }
@@ -742,6 +745,7 @@ void main() {
     m.side = fam === 'haze' ? THREE.BackSide : both ? THREE.DoubleSide : o.side === THREE.BackSide ? THREE.BackSide : THREE.FrontSide;
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
+    if (fam === 'soft') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = THREE.NormalBlending; }
     m.toneMapped = false;
     m.userData.d3 = { glass: m.transparent, family: fam, cut, inside, pixelHaze: !!d.D3_HPX, leave: !!o.leave, soft: smooth, whole: !!o.leave || o.soft === 'whole' };
     if (smooth) { cover(m); SOFT.push(m); }

@@ -93,7 +93,7 @@ SETS.cell = function (K) {
     // (kept off the page, whose camera never looks up there, and out of AR, where your room is what lies behind)
     const far = FORMS.figure('cell.far', yield* diveMats('cell.far', l => keep(D3.mat('dry', { geo: FORMS.geo('cell.far', l), move: ROOM_FARMOVE, body: ROOM_FARBODY, uniforms: { uFar, uBall, uTurn } }))));
     add({ name: 'cell.far', g: far, size: 0, wide: 1e3, share: () => .3, over: 1.1, order: 7, at: Z => {
-      const on = DIVE.xr && !DIVE.ar && uFar.value.x > 0 && uFar.value.y > 0, k = Math.pow(10, L - Z); far.at(Z, on ? 1e3 : 0); if (!on) { uBall.value.set(0, 0, 0, 1); uTurn.value.set(0, 0, 0, 1); return; }
+      const on = typeof AROUND === 'undefined' && DIVE.xr && !DIVE.ar && uFar.value.x > 0 && uFar.value.y > 0, k = Math.pow(10, L - Z); far.at(Z, on ? 1e3 : 0); if (!on) { uBall.value.set(0, 0, 0, 1); uTurn.value.set(0, 0, 0, 1); return; }
       q0.copy(set.group.quaternion).invert(); uTurn.value.set(q0.x, q0.y, q0.z, q0.w); v0.copy(u.uSeat.value).divideScalar(k).applyQuaternion(q0); uBall.value.set(v0.x, v0.y, v0.z, FARR / k);
     } });
   }

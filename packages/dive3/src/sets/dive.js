@@ -267,7 +267,7 @@ function diveSetup(K, sets, root) {
   return fr;
 }
 // every data file the sets name, once each: what FORMS.load fetches in the first load step; first the places' tables, which PL reads (src/tables.mjs)
-const diveFiles = sets => [...new Set(['places'].concat(DIVE_CHAIN.flatMap(k => sets[k].files || [])))];
+const diveFiles = sets => [...new Set(['places'].concat(DIVE_CHAIN.flatMap(k => sets[k].files || []), AROUND.files))];
 // the files are in: the land's heights to PL, before any set builds, and the backdrop, the medium's colour behind everything
 // (inside of a ball at the far sphere, drawn after all that is whole, so it only pays where nothing is; none in AR)
 function diveGround() {
@@ -292,10 +292,12 @@ function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(
 // one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
 // with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
 function diveBuild(K, k) {
-  const s = DIVE.sets[k]; if (!s.build) return false;
-  if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') return b === true; s.run = b; }
-  if (!diveGo(s.run)) return true;
-  s.run = null; return false;
+  const s = DIVE.sets[k], last = k === DIVE_CHAIN[DIVE_CHAIN.length - 1];   // (after the last level what surrounds you, sets/around.js)
+  if (s.build && !s.stood) {
+    if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') { if (b === true) return true; } else s.run = b; }
+    if (s.run && !diveGo(s.run)) return true;
+  }
+  s.run = null; s.stood = true; return last && AROUND.build();
 }
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {
@@ -370,6 +372,7 @@ function diveApply(Z, t, S, o = {}) {
     if (s.mats) divePx(s, sc);
     if (on) s.update(S, t);
   }
+  AROUND.apply(Z);
 }
 // the levels drawn at Z, outermost first
 const diveDrawn = Z => DIVE_CHAIN.filter((k, i) => diveOn(i, Z));
@@ -380,7 +383,7 @@ const diveDrawn = Z => DIVE_CHAIN.filter((k, i) => diveOn(i, Z));
 // (a probe: one opaque layer over each eye at so many operations a pixel); what one part of the light costs is measured by dive3.probe
 // (probe.js). This device's only, in memory; never in state().
 function dive3Ab(name, dflt) { return typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab ? dflt : HOST.bench.ab('dive3.' + name, dflt); }
-const DIVE_PARTS = ['blanket', 'inner', 'cells', 'back'];
+const DIVE_PARTS = ['blanket', 'inner', 'cells', 'back', 'around'];
 // what not to draw, after diveApply: a level by its key, a part by its group's name ('d3:blanket' and so on)
 // (the levels and the backdrop are set again every frame by diveApply; the other parts are shown again here once they are let go)
 const DIVE_WAS = { off: '', parts: null };

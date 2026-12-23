@@ -37,6 +37,8 @@
 //                 busy machine stops any piece now and then. Measured on 22 December 2026: with this vm's longest pieces at 4 to 7 ms
 //                 (most of that the garbage of the pieces before), no turn of the builds on a Quest 3, 4 ms and what its last piece runs over,
 //                 took more than 8.4 ms of the 11.1 of a frame at 90 a second (SPEC.md section 7)
+//   Q around      what surrounds you from the cell on (sets/around.js): no direction from the seat without its closed wall at any Z from -4.5
+//                 on, the hand-overs too, and the backdrop left out only where that is so; nothing of it within 0.8 m of the seat's eye point, nor before the middle of the view
 //   P probes      the bench's still tests (sets/probe.js): off unless the bench's switch dive3.probe names one, and then
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
@@ -223,6 +225,7 @@ const hashState = () => {
     : v.toArray ? v.toArray().map(x => x.toPrecision(9)).join(',') : v.isTexture ? 'tex' + v.id : Array.isArray(v) ? v.map(val).join(',') : '?');
   for (const k in Dv.u) mix(k + '=' + val(Dv.u[k].value));
   mix(Dv.bg && Dv.bg.visible ? 'b1' : 'b0');
+  { const a = G('AROUND'), names = ['uShell', 'uHole', 'uOut', 'uLip', 'uDusk', 'uAirs', 'uLight']; for (const m of a.drawn) mix(`|${m.name}${m.geometry.uuid}${m.material.uuid}${m.geometry.instanceCount || ''}${names.map(u => (m.material.uniforms[u] ? val(m.material.uniforms[u].value) : '')).join()}`); }
   for (const k of ['scale'].concat(CHAIN)) {
     mix(`${k}|${sets[k].group.visible ? 1 : 0}`);
     walk(sets[k].group, o => {
@@ -321,20 +324,22 @@ async function eyeCount(Zs) {
     await pg.route(u => /\/packages\/dive3\/data\/[\w-]+\.bin$/.test(u.pathname), r => { const f = path.join(pkg, 'data', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
     await pg.goto(`${srv.url}packages/dive3/src/harness.html?z=-5&nofocus&noscale&sur&look=level&fov=96&bundle=/dive-private-bundle.js`); await pg.waitForFunction('window.__ready === true', null, { timeout: 100000 });
     for (let i = 0; i < Zs.length; i += 8) for (const [z, l] of await pg.evaluate(zs => {
-      const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), rf: new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), mats: new Map(), px: new Uint8Array(4 * W * H), pf: new Uint16Array(4 * W * H), n: { value: new THREE.Vector4() } }, res = [], cap = m => m.userData.d3 && m.userData.d3.cut === 'cap';
+      const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), rf: new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), mats: new Map(), px: new Uint8Array(4 * W * H), pf: new Uint16Array(4 * W * H), n: { value: new THREE.Vector4() } }, res = [], cap = m => m.userData.d3 && m.userData.d3.cut === 'cap', soft = m => !!m.userData.d3 && m.userData.d3.family === 'soft';
       // how: 0 a cut thing's every pixel, 1 what passes the depth in the order of drawing: (layers, operations) of the uncut in r and g, of the cut in b and a
       const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) { c.transparent = how ? m.transparent : false; return c; } c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
-        c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `1.0, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
+        c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `${soft(m) ? '0.0' : '1.0'}, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
         c.transparent = how ? m.transparent : false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
       renderer.setClearColor(0, 0);
       for (const z of zs) {
-        const pb = typeof z === 'string'; probe = pb ? z : ''; put(pb ? -5 : z, diveTAt(pb ? -5 : z)); GL.sets.scale.group.visible = false; if (DIVE.bg) DIVE.bg.visible = false;
+        const pb = typeof z === 'string'; probe = pb ? z : ''; put(pb ? -5 : z, diveTAt(pb ? -5 : z)); GL.sets.scale.group.visible = false; const back = !DIVE.bg || pb || DIVE.bg.visible; if (DIVE.bg) DIVE.bg.visible = false;
         const all = [], caps = []; let tris = 0; for (const k of pb ? ['probe'] : DIVE_CHAIN) (function walk(o) { if (!o.visible) return; if (o.isMesh || o.isPoints || o.isLine) { const g = o.geometry, d3 = o.isMesh && o.material.userData.d3; all.push([o, o.material, d3]); if (d3 && cap(o.material)) caps.push([k, o, o.material]); if (o.isMesh) tris += Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3 * (g.isInstancedBufferGeometry ? g.instanceCount : 1); } o.children.forEach(walk); })(pb ? DPROBE.g : GL.sets[k].group);
+        // (what surrounds you, sets/around.js: walls that take the backdrop's place, or are laid over it)
+        if (!pb) for (const m of AROUND.drawn) { const g = m.geometry; all.push([m, m.material, m.material.userData.d3]); tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (g.isInstancedBufferGeometry ? g.instanceCount : 1); }
         const looks = [];
         for (const i of [0, 1]) {
           if (i) camera.lookAt(0, 0, 0); else camera.rotation.set(0, 0, 0); camera.updateMatrixWorld();
           for (const [o, m, d3] of all) { o.visible = !!d3; if (d3) o.material = one(m, 1); }
-          renderer.setRenderTarget(T.rf); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(T.rf, 0, 0, W, H, T.pf); const s = [0, 0, 0, 0]; let free = 0; for (let j = 0; j < T.pf.length; j += 4) { for (let q = 0; q < 4; q++) s[q] += THREE.DataUtils.fromHalfFloat(T.pf[j + q]); if (!(T.pf[j] + T.pf[j + 2])) free++; }
+          renderer.setRenderTarget(T.rf); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(T.rf, 0, 0, W, H, T.pf); const s = [0, 0, 0, 0]; let free = 0; for (let j = 0; j < T.pf.length; j += 4) { for (let q = 0; q < 4; q++) s[q] += THREE.DataUtils.fromHalfFloat(T.pf[j + q]); if (back && !(T.pf[j] + T.pf[j + 2])) free++; }
           const L = { layers: s[0] / W / H, ops: s[1] * 256 / W / H, capLayers: s[2] / W / H, capOps: s[3] * 256 / W / H, free: free / W / H, tris, caps: [] };
           for (const [o, m] of all) { o.visible = false; o.material = m; }
           for (const [k, o, m] of caps) {
@@ -356,7 +361,7 @@ if (want('H')) {
   const LIM = { settled: { ms: 4.5, tris: 150000, draws: 22, programs: 10, glass: 1, points: 20000 }, two: { ms: 6, tris: 170000, draws: 26, programs: 14, glass: 2, points: 20000 } };
   // (where two scales show: the hand-overs of the plan's journey, recording seconds)
   const seams = [56, 93, 121, 142, 163, 181, 208, 230].map(s => diveZ(s / 1.1)), two = z => seams.some(s => Math.abs(z - s) <= .3);
-  const over = new Map(), lies = [], rows = [], bands = G('DIVE_BANDS'), noload = new Set(), short = new Map();
+  const AR = G('AROUND'), bgOn = () => (G('DIVE').bg && !G('DIVE').bg.visible ? 0 : 1), over = new Map(), lies = [], rows = [], bands = G('DIVE_BANDS'), noload = new Set(), short = new Map();
   const eyes = args.includes('--no-browser') ? null : await eyeCount(['loaf.near'].concat(bands.flatMap(b => { const l = []; for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) l.push(z); return l; })));
   if (!eyes) console.log('--   H: what the eye shades is load(Z)\'s word (--no-browser)');
   for (const b of bands) {
@@ -364,8 +369,9 @@ if (want('H')) {
     for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) {
       const t = diveTAt(z); apply(z, t, S, XRO); sets.scale.group.visible = true; sets.scale.update(S, t, 0);
       const sum = { ms: 0, ops: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 }, progs = new Set(), sc = sets.scale.counts(), by = [], eye = eyes && eyes.get(z.toFixed(3)); let shown = 0;   // (shown: how much of the eye load(Z) says they cover)
-      sum.tris = sc.tris || 0; sum.draws = sc.draws + 1; sum.points = sc.points || 0;   // (and the backdrop's one)
-      walk(sets.scale.group, o => { if (isDraw(o)) progs.add(o.material.uuid); }); progs.add('back');
+      sum.tris = sc.tris || 0; sum.draws = sc.draws + bgOn(); sum.points = sc.points || 0;   // (and the backdrop's one, where a wall of sets/around.js does not stand in its place)
+      { const c = AR.counts(z), real = AR.drawn.reduce((a, m) => a + drawCount(m).n / 3 * drawCount(m).k, 0); sum.draws += c.draws; sum.tris += c.tris; sum.glass += c.glass; for (const m of AR.drawn) progs.add(m.material.vertexShader + m.material.fragmentShader + JSON.stringify(m.material.defines || {}) + (m.material.side === 2)); if (c.draws !== AR.drawn.length || Math.abs(c.tris - real) > .5) lies.push(`around at Z ${z.toFixed(2)}: counts() says ${c.draws} draws, ${c.tris} triangles, ${AR.drawn.length} and ${real} are drawn`); }
+      walk(sets.scale.group, o => { if (isDraw(o)) progs.add(o.material.uuid); }); if (bgOn()) progs.add('back');
       for (const k of drawnAt(z)) {
         let own = 0; const c = sets[k].counts(z), said = { draws: c.draws, tris: c.tris, points: c.points || 0 }, real = { draws: 0, tris: 0, points: 0 };
         for (const f of ['draws', 'tris', 'points', 'glass']) sum[f] += c[f] || 0;
@@ -395,7 +401,7 @@ if (want('H')) {
   // (and ten times as fine, draws and triangles alone: a change of level lasts 0.01 to 0.035 decades, two levels drawn at once)
   { const most = { draws: [0, 0], tris: [0, 0] }, past = [];
     for (let z = bands[0].z0; z >= bands[bands.length - 1].z1; z -= .005) {
-      apply(z, diveTAt(z), S, XRO); sets.scale.group.visible = true; sets.scale.update(S, diveTAt(z), 0); const sc = sets.scale.counts(), n = { draws: sc.draws + 1, tris: sc.tris || 0 }, L = two(z) ? LIM.two : LIM.settled;
+      apply(z, diveTAt(z), S, XRO); sets.scale.group.visible = true; sets.scale.update(S, diveTAt(z), 0); const sc = sets.scale.counts(), ar = AR.counts(z), n = { draws: sc.draws + bgOn() + ar.draws, tris: (sc.tris || 0) + ar.tris }, L = two(z) ? LIM.two : LIM.settled;
       for (const k of drawnAt(z)) { const c = sets[k].counts(z); let d = 0; n.draws += c.draws; n.tris += c.tris; walk(sets[k].group, o => { if (isDraw(o) && o.material.visible !== false) { const q = drawCount(o); if (q.n && q.k) d++; } }); if (d !== c.draws) lies.push(`${k} at Z ${z.toFixed(3)}: counts() says ${c.draws} draws, ${d} are drawn`); }
       for (const f in most) { if (n[f] > most[f][0]) most[f] = [n[f], z]; if (n[f] > L[f]) past.push(`${f} ${Math.round(n[f])} > ${L[f]} at Z ${z.toFixed(3)}`); }
     }
@@ -409,7 +415,7 @@ if (want('H')) {
   const s = spawnSync(process.execPath, [path.join(here, 'build.mjs'), '--sizes'], { encoding: 'utf8' });
   // (its sum leaves out what it says is never sent and counts what the load makes itself by a number: both held here to the pictures the sets' materials name)
   const inFiles = () => fs.readdirSync(path.join(here, '..', 'data')).filter(f => f.endsWith('.bin')).flatMap(f => { const b = fs.readFileSync(path.join(here, '..', 'data', f)), u = b[0] === 0x1f ? zlib.gunzipSync(b) : b; return Object.keys(JSON.parse(u.toString('utf8', 8, 8 + u.readUInt32LE(4))).maps || {}); });
-  const out = (s.stdout || s.stderr).trim(), named = new Map(); for (const k of CHAIN) for (const m of sets[k].mats) for (const u in m.uniforms) for (const t of [m.uniforms[u].value, ...(m.uniforms[u].pics || [])]) if (t && t.isTexture) named.set(t, t.name);
+  const out = (s.stdout || s.stderr).trim(), named = new Map(); for (const S of [...CHAIN.map(k => sets[k]), G('AROUND')]) for (const m of S.mats) for (const u in m.uniforms) for (const t of [m.uniforms[u].value, ...(m.uniforms[u].pics || [])]) if (t && t.isTexture) named.set(t, t.name);
   const unsent = ((/never sent: (.*)$/m.exec(out) || [])[1] || '').split(', '), made = [...named].filter(([, n]) => !/^form /.test(n)).reduce((a, [t]) => a + t.image.width * t.image.height * (t.image.depth || 1) * 4 * (t.generateMipmaps ? 4 / 3 : 1) / 1e6, 0), own = +(/([\d.]+) of them made/.exec(out) || [0, 0])[1];
   const sentToo = unsent.filter(n => [...named.values()].includes('form ' + n)), silent = inFiles().filter(n => !unsent.includes(n) && ![...named.values()].some(v => v === 'form ' + n || v === 'form ' + n + '.nrm'));   // (a picture of slopes alone goes by its second name)
   check('H files', s.status === 0 && !sentToo.length && !silent.length && made <= own + .05, out.split('\n').join(' | ') + (sentToo.length ? `; a material names ${sentToo.join(', ')}` : '') + (silent.length ? `; no material names ${silent.join(', ')}` : '') + `; made at the load ${made.toFixed(1)} MB`);
@@ -421,14 +427,15 @@ if (want('L')) {
   for (let z = 7.3; z >= -8.4 - 1e-9; z -= 0.05, n++) {
     const t = diveTAt(z);
     apply(z, t, S, ARO); sc.update(S, t, 0);
-    if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[0] = Math.min(plates[0], sc.mats[0].uniforms.uT.value.z);
+    if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (G('AROUND').drawn.length) arBad.push(`Z ${z.toFixed(2)} ${G('AROUND').drawn[0].name} drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[0] = Math.min(plates[0], sc.mats[0].uniforms.uT.value.z);
+    // (that such a wall is closed all round, and the backdrop drawn wherever none is: Q round)
     apply(z, t, S, XRO); sc.update(S, t, 0);
-    if (!Dv.bg.visible) vrBad.push(`Z ${z.toFixed(2)} no backdrop`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
+    const wall = G('AROUND').shells.some(s => G('AROUND').drawn.includes(s.m) && s.u.uShell.value.y <= 0); if (!Dv.bg.visible && !wall) vrBad.push(`Z ${z.toFixed(2)} no backdrop, nor a closed wall of sets/around.js in its place`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
     const p = U.uPlane.value, c = U.uCut.value, l = U.uLid.value, f = U.uTide.value;
     if (!(Math.abs(p - .4) < 1e-9 && c <= p + 1e-9 && l <= p + 1e-9 && l >= c - 1e-9 && f <= c + 1e-9)) slab.push(`Z ${z.toFixed(2)}: plane ${p}, cut ${c.toFixed(3)}, lid ${l.toFixed(3)}, floor ${f.toFixed(3)}`);
   }
-  check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, the medium lets the room through'}; the scale's shade ${plates[0]}`);
-  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z'}, the scale's shade ${plates[1]}`);
+  check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, nothing of sets/around.js, the medium lets the room through'}; the scale's shade ${plates[0]}`);
+  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
   const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
@@ -443,11 +450,33 @@ if (want('L')) {
   check('L frame', gone.length === 1 && gone[0].trim() === 'GL.renderer.render(GL.scene, GL.camera);' && mine.filter(l => !/^\s*\/\//.test(l)).length === 1 && mine.some(l => l.trim() === LINE), gone.length === 1 ? 'the engine\'s frame, its one render line replaced by the lens\'s, which has the sets\' time' : `the engine's frame has changed: ${gone.length} lines are not in ours (${some(gone.map(l => l.trim().slice(0, 80)), 3)})`);
 }
 
+// ------------------------------------------------------------------------------------------------ Q around --
+// what surrounds you (sets/around.js). Q round: from the seat, along 600 directions, at every hundredth of a decade: a closed wall stands there, the
+// hand-overs too (an old wall outside its opening, a new one inside it), and the backdrop is left out where, and only where, that is so. Q near (its walls write
+// no depth, so shot.mjs's K does not see them): nothing of them comes within 0.8 m of the seat's eye point, and no bead that is nearer than the focus stands in the middle 30 degrees of the view
+if (want('Q')) {
+  const A = G('AROUND'), bg = G('DIVE').bg, m = .36, E = [0, .7 / m, 1.2 / m], L = Math.hypot(...E), N = 600, dirs = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + .5) / N, w = Math.sqrt(1 - y * y), a = 2.399963 * i; return [w * Math.cos(a), y, w * Math.sin(a)]; }), bare = [], blind = []; let near = 1e9, who = '', before = 0, z0 = null;
+  for (let z = -4.2; z >= -8.4 - 1e-9; z -= .01) {
+    apply(z, diveTAt(z), S, XRO); const W = A.shells.filter(s => A.drawn.includes(s.m)).map(s => ({ r: s.u.uShell.value.x, shut: s.u.uShell.value.y <= 0, side: s.u.uOut.value.x, h: s.u.uHole.value, s })); let empty = 0;
+    for (const d of dirs) {
+      const b = E[0] * d[0] + E[1] * d[1] + E[2] * d[2]; let is = false;
+      for (const w of W) { if (!w.shut) continue; const t = Math.sqrt(b * b + w.r * w.r - L * L) - b, p = d.map((x, i) => (E[i] + t * x) / w.r), a = Math.acos(Math.max(-1, Math.min(1, p[0] * w.h.x + p[1] * w.h.y + p[2] * w.h.z))); if (!w.side || (w.side > 0 ? a >= w.h.w + .001 : Math.cos(a) >= Math.cos(w.h.w) - .1)) { is = true; break; } }
+      if (!is) empty++;
+    }
+    const out = bg ? !bg.visible : !empty; if (empty && z < -4.5) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
+    for (const { r, s } of W) { const P = s.m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const l = Math.hypot(P[i] * r - E[0], P[i + 1] * r - E[1], P[i + 2] * r - E[2]); if (l < near) { near = l; who = `${s.m.name} at Z ${z.toFixed(2)}`; } } }
+    const u = Math.pow(10, z) / 2e-9; for (const [i, from, till] of A.chain.items) { if (z >= from || z <= till) continue; const q = A.chain.B[i].hub.map((x, k) => x / u - E[k]), l = Math.hypot(...q), half = 5.5 / u; if (l - half < near) { near = l - half; who = `a bead at Z ${z.toFixed(2)}`; } if (l < L && Math.acos(-(q[0] * E[0] + q[1] * E[1] + q[2] * E[2]) / l / L) < 15 * Math.PI / 180 + Math.atan(half / l)) before++; }
+  }
+  check('Q round', !bare.length && !blind.length, `from Z ${z0 === null ? 'nowhere' : z0.toFixed(2)} on a closed wall in each of ${N} directions from the seat, the hand-overs too${bare.length ? '; BARE: ' + some(bare) : ''}${blind.length ? `; the backdrop left out or drawn wrongly at Z ${some(blind)}` : ''}`);
+  check('Q near', near * m >= .8 && !before, `the nearest of it to the seat's eye point is ${(near * m).toFixed(2)} m off (${who}); ${before} beads stand before the middle of the view`);
+}
+
 // ------------------------------------------------------------------------------------------------- M costs --
 if (want('M') && !G('D3').limit) console.log('--   M: the light is a stand-in, its costs are not held');
 else if (want('M')) {
   const over = [], fams = {};
   for (const k of CHAIN) for (const m of sets[k].mats) { const d = m.userData && m.userData.d3; if (!d) continue; const o = G('D3').ops(m), l = G('D3').limit(m); fams[d.family] = Math.max(fams[d.family] || 0, o.f); if (o.f > l.f || (l.reads !== undefined && o.reads > l.reads)) over.push(`${k}: ${d.family} ${d.cut || 'none'} ${o.f} operations, ${o.reads} reads (${l.f}, ${l.reads})`); }
+  for (const m of G('AROUND').mats) { const o = G('D3').ops(m), l = G('D3').limit(m), f = m.userData.d3.family; fams[f] = Math.max(fams[f] || 0, o.f); if (o.f > l.f || o.reads > l.reads) over.push(`around: ${f} ${o.f} operations, ${o.reads} reads (${l.f}, ${l.reads})`); }
   check('M costs', !over.length, over.length ? some([...new Set(over)]) : `the dearest of each family, operations a pixel: ${Object.entries(fams).map(([f, n]) => `${f} ${n}`).join(', ')}`);
 }
 

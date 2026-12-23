@@ -35,7 +35,7 @@ const outArg = opt('out') ? path.resolve(opt('out')) : null, forced = (opt('stub
 // folder's src/sets/<name>.js. The numbers and the chain first, then the places, the forms, the light and the lens, then
 // the scale and the levels from the Earth down, and last the bench's probes.
 const ORDER = ['dive/facts', 'dive/geodata', 'dive', 'places', 'forms', 'look', 'lens', '+stand', 'scale', 'globe', 'region', 'city', 'park', 'picnic',
-  'blanket', 'inner', 'body', 'liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix', 'probe'];
+  'blanket', 'inner', 'body', 'liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix', 'around', 'probe'];
 const MODULES = { places: 'PL', forms: 'FORMS', look: 'D3', lens: 'LENS' };
 // other stories' files a set may ask for (DUSE_<NAME>()), each pasted by path inside a function of its own, run once when
 // first asked: the airports of the network story for the lights, dive's chromosome table's giver
@@ -69,7 +69,7 @@ const edited = (f, t) => EDITS.filter(e => e[0] === f).reduce((s, [, a, b]) => {
 
 // ---- the data and the textures -----------------------------------------------------------------------------------------------
 // The budget of src/SPEC.md, MB: target and limit a file; a third over a target is allowed only while the whole is under.
-const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.7, 2.6], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5] };
+const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.7, 2.6], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5], around: [.8, .9] };
 // TEX_ALL was 100 until 22 December 2026: SPEC.md section 9 says why it is 120. TEX_OWN: what is drawn at the load and in no file (the grain, the noise,
 // the nucleus's own grain, the city's heights, the lobules' outlines, the red cells' ways). UNSENT: pictures of the files that no material names, so they never reach the card
 // (nuc.*: the nucleus's grain is made of them); test H files holds both to what the sets really name
