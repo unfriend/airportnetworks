@@ -65,7 +65,7 @@ of radius 1.1. All params 0 to 1 unless said. Every value between must look righ
 | `atp` | complex | `atp_parts`, `atp_colour`, `atp_build`, `atp_turns` (turns, unbounded), `atp_flow`, `atp_net`, `atp_shrink` |
 | `city` | map | `city_rise`, `city_hub`, `city_pins`, `city_hood`, `city_route`, `city_dis`, `city_dive` (down to a square) |
 | `crowd` | rare | `crowd_red` (the one patient), `crowd_grow` (one in 27 lit, to the horizon) |
-| `loom` | iei | `loom_left`, `loom_right`, `loom_flow`, `loom_hi` (0 none, 1 to 9 a category) |
+| `loom` | iei | `loom_left`, `loom_right`, `loom_flow`, `loom_hi` (0 none, 1 to 9 a category), `loom_pull` (how far it acts) |
 | `tower` | scales, lbi | `tower_len`, `tower_time`, `tower_net`, `tower_med`, `tower_rg`, `tower_syn` |
 | `body` | body | `body_pet`, `body_net`, `body_state` (0 health, 1 disease), `body_zoom` (into the stomach) |
 | `tissue` | tissue | `tissue_block` (the thin section rises to a block), `tissue_graph`, `tissue_mark`, `tissue_embed` |
@@ -172,7 +172,7 @@ about 100 MB of graphics memory, the one exception to the 20 MB a set may take (
 | chromosome bands and lengths | UCSC hg38 `cytoBand` | public |
 | organs, skin | Human Reference Atlas 3D reference organs (HuBMAP; Visible Human) | CC BY 4.0 |
 | Earth | NASA pictures (public domain), Natural Earth (public domain), the airports story's cities | |
-| immunity's clusters and counts | Guthrie et al., Science Advances 2023: the totals in `packages/lbi/src/SPEC.md`, "Shared facts" | as `lbi`; flows illustrative |
+| immunity's clusters and counts | Guthrie et al., Science Advances 2023: the totals in `packages/lbi/src/SPEC.md`, "Shared facts" | as `lbi`; the flows counted from table S4 |
 
 No patient data, no variants, nobody's likeness, no maker's logo. No numbers in the text that are not computed or sourced.
 
@@ -217,3 +217,8 @@ draws one set by itself: one picture, a contact sheet of a sweep, with the page'
 `node packages/future/src/shot.mjs` draws the built story at given story seconds; `film.mjs` draws consecutive frames and says where the
 picture jumps or flickers. Every set is judged from its default view, from close by (as a head leans in), from behind, and halfway
 through every param. Pictures go outside the repository.
+
+**Before a headset job**: `node tools/perf.mjs --only story:future --frames 10` plays the story in a pretend headset in a quarter of a minute. A line that only
+runs in a headset (`xrPlace`, `xrSize`, `xrStand` with a real frame time) and throws leaves the headset black, and its run looks splendid: 119 fps at 30 % of
+the graphics chip (23 December 2026). A whole run with no pictures, or with the same load from end to end, has drawn nothing. `src/seat.mjs` says how near
+anything comes to your face.

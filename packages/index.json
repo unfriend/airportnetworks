@@ -1148,13 +1148,15 @@
       "icon": "future.mac",
       "needs": 365,
       "engine": 1,
-      "fp": "dad6395818ffa04f",
-      "bytes": 17184230,
+      "fp": "f0f2c342cf18c748",
+      "bytes": 21588495,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "c210c8530b3eea04",
+        "data/city.bin": "39e17a02b81af975",
         "data/crowd.bin": "cac7c29b4e01ee60",
         "data/dna.bin": "c3dfca2ed88db98a",
+        "data/loom.bin": "6f4a6c0190a40e16",
         "data/mac.bin": "1b9cd2f4d16e0d93",
         "data/net.bin": "d3a2821e51f8e951",
         "data/planet/col1024-0.avif": "2c8989f86d581536",
@@ -1182,8 +1184,9 @@
         "data/planet/sky1024-3.avif": "8cc08162cec33c1b",
         "data/planet/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
+        "data/tissue.bin": "dad5314e420df638",
         "data/web.bin": "7757449f3799a642",
-        "main.js": "c79033af3d162fce",
+        "main.js": "53954009b9ecf3a4",
         "minis.js": "d64aec2504112d31",
         "story.json": "061ea1c04d14895a"
       }

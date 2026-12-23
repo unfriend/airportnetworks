@@ -7,8 +7,8 @@
 // views wider than the space beside the panel stand to its right: [az, el, dist, x, y, z] added where there is a panel
 // (two views that meet at a join, one of each set, take the same shift, or the join would jump)
 const FIT = (() => {
-  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 1.7, -0.36, 0, 0], loom = [0, 0, 0.8, -0.32, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0];
-  return { mac: { network: globe }, web: { default: globe, net: globe, globe }, body: { stomach: slab }, dna: { chrom: row, fold: row, pick: row }, atp: { parts: row }, net: { flat: disc }, city: { default: disc, city: disc, hoods: disc }, tower: { disc }, loom: { default: loom, wide: loom }, tissue: { section: slab, block: slab, embed: team }, team: { default: team, team } };
+  const row = [0, 0, 0.4, -0.2, 0, 0], disc = [0, 0, 0.6, -0.16, 0, 0], team = [0, 0, 1.7, -0.36, 0, 0], loom = [0, 0, 1.05, -0.28, 0, 0], slab = [0, 0, 0.3, -0.25, 0, 0], globe = [0, 0, 0.2, -0.08, 0, 0], near = [0, 0, 0, -0.16, 0, 0];
+  return { mac: { network: globe }, web: { default: globe, net: globe, globe }, body: { stomach: slab }, dna: { chrom: row, fold: row, pick: row }, atp: { parts: row }, net: { flat: disc }, city: { default: disc, city: disc, hoods: disc }, tower: { disc, low: near, high: near }, loom: { default: loom, wide: loom, left: [0, 0, 0.45, -0.42, 0, 0], right: [0, 0, 0.5, -0.2, 0, 0] }, tissue: { section: slab, slide: [0, 0, 0.4, 0.95, 0, 0], block: slab, embed: team }, team: { default: team, team } };
 })();
 // how much further back a view stands on a phone held upright
 const NARROW = { net: { default: 1.3, paths: 1.3, iei: 1.35, flat: 1.4 }, mac: { default: 1.3, computer: 1.3, apart: 1.35, wiring: 1.35, network: 1.3 }, web: { default: 1.3, net: 1.3, globe: 1.3 }, dna: { chrom: 1.5, fold: 1.5, field: 1.2, pick: 1.4 },

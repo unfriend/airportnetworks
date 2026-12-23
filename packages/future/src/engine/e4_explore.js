@@ -107,11 +107,23 @@ function updateExtraLabels() {
 let lit = '';
 function showPicked() {
   const k = APP.mode === 'explore' ? `${X.sel}|${X.from}|${X.to}` : ''; if (k === lit) return; lit = k;
-  if (k) lightUp(); else api('net').show(-1, null);
+  if (k) lightUp(); else { api('net').show(-1, null); if (partLit) { api(partLit.of).show(-1); partLit = null; } }
 }
 // ----------------------------------------------------------------- picks --
-// what a ray points at: a protein of the interactome, or null
-function pickWith(rc) { if (APP.mode !== 'explore' || X.scene !== 'net') return null; const i = api('net').pick(rc); return i >= 0 ? { protein: i } : null; }
-function pickPos(p) { return p && isProt(p.protein) ? api('net').pos(p.protein) : null; }
-const pickText = p => [PN.sym[p.protein], T('p.role', num(PN.deg[p.protein]))];
-function choosePick(p) { if (p) pickProtein(p.protein); }
+// what a ray points at: a protein of the interactome ({ protein }), or a part of another scene that can name its own ({ part, of }: its api
+// has pick(rc) -> index or -1, pos(i), name(i) -> [bold, plain], show(i), -1 none), or null
+const partsOf = k => { const a = k !== 'net' && GL.sets[k] && GL.sets[k].api ? api(k) : null; return a && a.pick && a.name ? a : null; };
+function pickWith(rc) {
+  if (APP.mode !== 'explore') return null;
+  if (X.scene === 'net') { const i = api('net').pick(rc); return i >= 0 ? { protein: i } : null; }
+  const a = partsOf(X.scene), i = a ? a.pick(rc) : -1; return i >= 0 ? { part: i, of: X.scene } : null;
+}
+function pickPos(p) { return !p ? null : p.of ? api(p.of).pos(p.part) : isProt(p.protein) ? api('net').pos(p.protein) : null; }
+const pickText = p => (p.of ? api(p.of).name(p.part) : [PN.sym[p.protein], T('p.role', num(PN.deg[p.protein]))]);
+// (a part pressed is lit, pressed again put out: each person's own, as a route's words are)
+let partLit = null;
+function choosePick(p) {
+  if (!p) return; if (!p.of) { pickProtein(p.protein); return; }
+  const same = partLit && partLit.of === p.of && partLit.part === p.part; if (partLit) api(partLit.of).show(-1);
+  partLit = same ? null : p; if (partLit) { api(p.of).show(p.part); sfxAct('pick', p.of, 'pick'); }
+}

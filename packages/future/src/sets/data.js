@@ -137,8 +137,7 @@ const FUTURE_DATA = (() => {
     ['ATP5PB', 'b'], ['ATP5PO', 'OSCP'], ['MT-ATP6', 'a'], ['ATP5MC1', 'c'], ['ATP5MC2', 'c'], ['ATP5MC3', 'c']];
   const atp = atpNames.map(([s, part]) => ({ sym: s, part, i: ix.has(s) ? ix.get(s) : s === 'MT-ATP6' && ix.has('ATP6') ? ix.get('ATP6') : -1 }));
   // immunity: nine clinical categories and nineteen molecular clusters [name, short name, genes, colour] (Guthrie et al.,
-  // Science Advances 2023), and the genes from category (row) to cluster (column): the totals are the paper's, the flows
-  // between them illustrative
+  // Science Advances 2023), and the genes from category (row) to cluster (column), counted from the paper's table S4
   const left = [['Autoinflammatory disorders', 'Autoinflammatory', 40, '#4bb8d6'], ['Combined immunodeficiencies with associated or syndromic features', 'Syndromic', 19, '#f39a3c'],
     ['Immunodeficiencies affecting cellular and humoral immunity', 'Cellular', 27, '#e3534c'], ['Phenocopies of inborn errors of immunity', 'Phenocopies', 4, '#b07fd9'],
     ['Diseases of immune dysregulation', 'Dysregulation', 33, '#43b6c6'], ['Predominantly antibody deficiencies', 'Antibody', 10, '#a2544f'],
@@ -150,9 +149,9 @@ const FUTURE_DATA = (() => {
     ['Actin regulation', 'Actin', 5, '#2d8fd6'], ['Transcription factors, DNA binding complex', 'Transcription', 19, '#7d6b5d'], ['TCR and BCR', 'TCR and BCR', 9, '#a855d8'],
     ['CD28 costimulation', 'CD28', 4, '#c73fa0'], ['Interleukin and cytokine', 'Cytokines', 7, '#1f7ac2'], ['Steroid resistant inflammation', 'Steroid resistant', 15, '#8a4b2a'],
     ['c19', 'c19', 1, '#5aa86c'], ['c9', 'c9', 1, '#9aa4ad'], ['Complement', 'Complement', 23, '#d6303a'], ['c3', 'c3', 1, '#c0c4c9']];
-  const M = ['1 8 7 0 8 4 0 0 0 0 0 0 0 2 9 0 0 1 0', '0 6 0 1 2 0 1 1 1 1 5 0 0 0 0 1 0 0 0', '0 2 0 1 3 0 1 2 0 1 5 6 3 3 0 0 0 0 0', '0 0 0 0 1 1 0 0 0 0 0 0 0 1 1 0 0 0 0',
-    '0 0 0 0 2 10 1 0 7 1 6 0 1 1 3 0 1 0 0', '0 1 0 0 4 1 0 0 0 0 1 3 0 0 0 0 0 0 0', '0 0 1 0 0 3 0 0 1 2 2 0 0 0 0 0 0 0 0', '0 2 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0',
-    '0 0 0 0 1 2 0 0 0 0 0 0 0 0 2 0 0 22 1'].map(r => r.split(' ').map(Number));
+  const M = [[1, 9, 6, 0, 5, 9, 1, 1, 3, 1, 3, 1, 0, 0, 0, 0, 0, 0, 0], [0, 4, 0, 2, 6, 1, 1, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0], [0, 5, 0, 0, 5, 2, 0, 1, 3, 0, 3, 3, 2, 1, 2, 0, 0, 0, 0],
+    [0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 4, 6, 1, 1, 1, 0, 4, 1, 1, 4, 7, 1, 1, 0, 0], [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 3, 3, 0, 2, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 1, 0, 0, 0, 2, 2, 1, 0, 0, 0, 3, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 23, 1]];
   const loom = { left, right, M, total: M.reduce((s, r) => s + r.reduce((q, x) => q + x, 0), 0) };
   // drawn: the links that a headset's threads stand for, looked up in data/net.bin when first asked
   const net = { N, E, sym, ix, la, lb, deg, adj, adjS, info, modOf, get drawn() { return drawn || (drawn = place.drawn()); } }; let drawn = null;

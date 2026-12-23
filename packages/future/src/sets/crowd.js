@@ -90,8 +90,8 @@ SETS.crowd = function (K) {
   const { THREE } = K, set = K.newSet('crowd'), J = FUTURE_DATA.join, M = MODELS.meta('crowd'), root = new THREE.Group(); set.group.add(root);
   const U = .72 * .155 / M.her[1], H = .155, [X, Y, Z] = J.rare, G = Y - M.her[1] * U, v1 = x => ({ value: x }), V = (...a) => ({ value: new THREE['Vector' + a.length](...a) }), S0 = M.sun, SUN = (l => S0.map(x => x / l))(Math.hypot(...S0)), F1 = x => x.toFixed(4);
   const OX = X - M.her[0] * U, OZ = Z - M.her[2] * U;   // (her light, not her feet, stands at join.rare)
-  root.position.set(OX, G, OZ); root.scale.setScalar(U); const f = FX.of(set).gain(1.48, 1.04, .7);
-  const own = { uKey: V(...SUN), uKeyC: V(1.16, .86, .60), uHer: V(X, Y, Z), uOri: V(OX, G, OZ), uRed: v1(0), uGrow: v1(0), uPull: v1(0), uCome: v1(1) };
+  root.position.set(OX, G, OZ); root.scale.setScalar(U); const f = FX.of(set).gain(1.75, .66, .7);
+  const own = { uKey: V(...SUN), uKeyC: V(1.36, .84, .46), uHer: V(X, Y, Z), uOri: V(OX, G, OZ), uRed: v1(0), uGrow: v1(0), uPull: v1(0), uCome: v1(1) };
   // (when a person lights up: a wave outwards, with a swell as it comes; the others stay under her light. And how somebody comes into the
   // city's square: solid, up from where their feet are, each at their own moment, near ones first)
   const HEAD = `uniform vec3 uHer, uOri; uniform float uRed, uGrow, uPull, uCome;\nconst float U = ${U.toFixed(6)};\n#define RED vec3(1.0, 0.055, 0.25)
@@ -132,6 +132,7 @@ float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
       if (kerb > 0.5) { size = vec2(1.05, 0.3); float s = q.x / 1.05; id = vec2(floor(s), 777.0 + step(k, -1.0)); c = vec2(fract(s) * 1.05, k > -1.0 ? k : k + 3.3); }
       // coming into the city's square: stone by stone, whole ones, in a ring that opens from her feet
       if (uCome < 0.999) { float at = h21(id + 5.0), here = clamp((uCome * 1.12 - 0.02 - 0.62 * r / (r + 16.0) - 0.028 * at) / 0.034, 0.0, 1.0); vec2 e = abs(c - 0.5 * size) / size; if (here <= 0.0 || max(e.x, e.y) >= 0.18 + 0.32 * here + 0.0005) discard; }
+      else if (uA < 0.999 && h21(id + 9.0) > uA * 1.6 - 0.12) discard;   // (and going, stone by stone: what comes next shows between them)
       float inN = (1.0 - smoothstep(${(E - 1.6).toFixed(1)}, ${(E - .2).toFixed(1)}, max(abs(g.x), abs(g.y - 1.0)))), inM = (1.0 - smoothstep(${(M.mid.half - 4).toFixed(1)}, ${M.mid.half.toFixed(1)}, max(abs(g.x), abs(g.y)))), inS = (1.0 - smoothstep(${(M.spill.half - 20).toFixed(1)}, ${(M.spill.half - 2).toFixed(1)}, max(abs(g.x), abs(g.y))));
       vec2 nq = vec2(g.x, g.y - 1.0) / ${(2 * E).toFixed(1)} + 0.5, mq = g / ${(2 * M.mid.half).toFixed(1)} + 0.5; float sM = mix(1.0, texture2D(tMid, mq).r, inM);
       m.sun = mix(sM, texture2D(tSun, nq).r, inN); m.open = mix(0.55 + 0.45 * sM, texture2D(tOpen, nq).r, inN); if (uCome < 0.999) { float stood = smoothstep(0.35, 0.85, uCome); m.sun = mix(1.0, m.sun, stood); m.open = mix(1.0, m.open, stood); }
@@ -179,7 +180,7 @@ vec3 worn(float a, float b) { vec3 c = a < 0.55 ? vec3(0.020, 0.024, 0.034) : a 
          
           float w = floor(b * 47.99); vec4 t1 = textureGrad(tCards, vec2((mod(w, 8.0) + 0.5 + u * (c > 0.5 ? 1.0 : -1.0)) / 8.0, (floor(w / 8.0) + 1.0 - v) / 6.0), dx, dy); if (t1.a > max(t.a, 0.25)) { t = t1; y = v * 2.06; float z = h11(n + 11.1); top = worn(fract(a * 7.3), c); leg = worn(z * 0.8, b); } if (t.a > 0.6) break; }
         vec3 s = t.rgb * t.rgb; float a = t.a, b = s.r + s.g + s.b, thin = smoothstep(1.2, 3.5, dots); a = mix(clamp((a - 0.42) / 0.30 + 0.5, 0.0, 1.0), min(a * 1.5, 1.0), thin);
-        if (vQ.z < 0.5) { vec3 lamp = mix(vec3(0.62, 0.74, 1.05), vec3(1.55, 1.18, 0.84), smoothstep(0.10, 0.42, b)), c = (top * s.r + leg * s.g + vec3(0.40, 0.25, 0.17) * s.b) * lamp * 1.7; float g = vWho.z, h = (y / 2.06 - 0.60) * 2.0, lit = exp(-h * h * 5.0), shade = 0.30 + 0.70 * smoothstep(0.05, 0.60, b);
+        if (vQ.z < 0.5) { vec3 lamp = mix(vec3(0.40, 0.50, 0.78), vec3(1.95, 1.20, 0.68), smoothstep(0.10, 0.42, b)), c = (top * s.r + leg * s.g + vec3(0.40, 0.25, 0.17) * s.b) * lamp * 1.7; float g = vWho.z, h = (y / 2.06 - 0.60) * 2.0, lit = exp(-h * h * 5.0), shade = 0.30 + 0.70 * smoothstep(0.05, 0.60, b);
           if (g > 0.001) c = mix(c, c * vec3(1.0, 0.35, 0.5) + RED * 0.02, min(g, 1.0) * 0.8 * exp(-h * h * 1.6)) + RED * (g * shade * (0.40 * lit + 0.07)) + vec3(1.0, 0.42, 0.40) * (g * 0.07 * lit * lit * shade);
           m.emi = c; cA = a; }
         else { m.emi = vec3(0.0060, 0.0072, 0.0105) + RED * (0.02 * vWho.z * (1.0 - vQ.y / 2.06)); cA = a * (0.86 - 0.62 * vQ.y / 2.06); }
@@ -195,6 +196,7 @@ vec3 worn(float a, float b) { vec3 c = a < 0.55 ? vec3(0.020, 0.024, 0.034) : a 
 
   const whole = v1(1); for (const e of [folk, floor, dust]) e.material.uniforms.uA = whole;   // (coming into the city's square every stone and everybody is solid from the first)
   return Object.assign(set, {
+    low: 1,   // (a headset hangs it a little lower: engine/e5_xr.js)
     mood: { top: '#0f1c38', low: '#0b0d15', pool: '#39465f', size: 1.1, up: .10 },
     params: { crowd_red: 0, crowd_grow: 0 },
     update(S, t) {
