@@ -39,8 +39,12 @@ the atoms: the bumps on the near ones are the atoms' own places (`meta.atlas`, p
 - **The thin thread's tropomyosin** is 6KN8's, rolled on by 10.8 degrees to where 8EFI has it under a motor. All the troponins are in the calcium state.
 - **The lattice** is a plain hexagon, 39 nm between neighbouring rows, 26 from thick to thin; the threads in front of ours are left out so that we can see in.
   The neck (the first part of the tail) is 8G4L's coil, straightened and bent anew each moment.
-- **Drawing away** (`head_all` 1 to 2): the molecules give way to rods with the same pattern, those to a surface of stripes. Its colours, the lanes of
-  mitochondria between the strands, the strands' widths and stepped ends are drawn, not measured. A stripe is 2.2 micrometres.
+- **Drawing away** (`head_all` 1 to 2): the molecules give way to rods with the same pattern, from the middle outwards, each at its own moment; those to a
+  surface: a strand of threads among others, mitochondria in the lanes between them, their lace over them. That surface is one cell of the heart, the very
+  one `data/heart.bin` has nearest the place its picture grows about (its skin is copied into `data/head.bin` as a net, `cell_p` and `cell_k`), and as
+  the heart comes up (`heart_a`) it is drawn where, as large as and with the colours the heart has it, until the two are one. Its strands, lanes, lace and
+  mitochondria are drawn, not measured; a stripe is 2.2 micrometres among the threads and stands for the heart's 2.0 at the end.
+- **Coming in** (`head_a` 0 to 1): `sarco`'s threads lie on the same hexagon (44 nm there, 45 here), so ours stand where its do; the light reaches as far as there until its own have shrunk away.
 - **Colour** is ours. Gold is titin's alone.
 
 ## The params
@@ -50,13 +54,15 @@ the atoms: the bumps on the near ones are the atoms' own places (`meta.atlas`, p
 ## To make it again
 
 `MUSCLE_SRC=<folder> node packages/muscle/src/models/head.mjs [--cache <folder>]` (about three minutes). The folder holds `head/<ID>.cif` for the entries
-above, from the Protein Data Bank, unpacked. With `--cache` the slow stages are kept, `--fresh head,cord` makes those again. Then
+above, from the Protein Data Bank, unpacked; `data/heart.bin` has to be there. With `--cache` the slow stages are kept, `--fresh head,cord` makes those again. Then
 `node packages/muscle/src/look.mjs head --cam one --sweep head_turns:0:1:9`.
 
 ## What is weak
 
-- The far motors (126 to 300 triangles) have jagged outlines when you put your face to them; at `head_all` .3 the watched motor changes from 17,400 triangles to 3,400.
+- The motors to the sides and further back (126 to 300 triangles; the thirteen nearest have 900 to 3,400) have jagged outlines when you put your face to them; at `head_all` .3 the watched motor changes from 17,400 triangles to 3,400.
 - From the side or behind you see that the crowd ends: it is built for the front, about 100 nm to each side.
-- Halfway through drawing away the molecules end and the rods begin along a ragged border you can find if you stop there.
+- Stopped at about 178 s you can still tell rods from molecules, one by one; the rods' heads are round knobs.
+- The last cell's stripes and colours are written twice, in `sets/heart.js` and in `sets/head.js` (`body`): change one and the other must follow. After `data/heart.bin` changes, run `src/models/head.mjs` again.
+- As the heart comes up our cell stands up to a fifth nearer to the eye than it seems (for about a second, on the line from the seat): with two eyes, or the head far to the side, it can be told from the heart's.
 - The atoms' picture is painted on the page's own thread while the story opens, in some 220 small turns.
 - The motor's surface may touch tropomyosin or the light chains for a moment on its way between two poses: looked at in pictures, not measured.
