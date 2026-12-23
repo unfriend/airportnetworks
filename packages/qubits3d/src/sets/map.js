@@ -148,7 +148,7 @@ void main() {
 #else
   vec3 F0 = vec3(1., .68, .28); float dm = uIn;
 #endif
-  vec3 c = shade(F0, 1., mix(.62, .20, smoothstep(1.2, 4., vG.x)), N, V, .85 - .15 * tw * near, .8, 1., vec3(0.), 0.); vec3 gl = walkers(vO); c += F0 * gl * 3.2;
+  vec3 c = shade(F0, 1., mix(.62, .20, smoothstep(1.2, 4., vG.x)), N, V, .85 - .15 * tw * near, .8, 1., vec3(0.), 0.); c = max(c, F0 * .075); vec3 gl = walkers(vO); c += F0 * gl * 3.2;
   // finer than a pixel, a thread covers a part of it (alpha to coverage), so far away the threads are a haze, not a black mat; each its own share of the steps
   float al = mix(${HAZE}, 1., vX.y) * mix(dm, 1., clamp((gl.x + gl.z) * 2., 0., 1.)); if (al < .02) discard; gl_FragColor = fin(c, clamp(al + (vG.y - .5) * min(.25, al) * step(al, .9), 0., 1.));
 #endif
@@ -189,7 +189,7 @@ void main() {
       const t = S.map_walk, w = t > 0 ? S.map_walkA * Math.min(1, t * 2) : 0; lights.visible = w > .002; for (let i = 0; i < 2; i++) { if (w > .002) { for (let k = 0; k < TR; k++) { on(i, Math.max(0, t - k * .03), wp); wp.toArray(lp, 3 * (i * TR + k)); if (!k) U.uW.value[i].set(wp.x, wp.y, wp.z, w); } } else U.uW.value[i].w = 0; } if (w > .002) lg.attributes.position.needsUpdate = true;
     },
     anchors: { middle: [0, .1, 0], left: [-.9, .3, 0], right: [.9, .3, 0], w0: () => { const v = U.uW.value[0]; return [v.x, v.y + .03, v.z]; }, w1: () => { const v = U.uW.value[1]; return [v.x, v.y + .03, v.z]; }, top: [0, .62, -.3] },
-    cam: { default: [-8, 30, 3.25, 0, -.03, 0], near: [-52, 17, 1.9, -.40, 0, .05], close: [-22, 13, 1.1, -.50, .05, .10], fold: [-20, 26, 3.0, 0, 0, 0], packet: [-24, 26, 2.0, 0, 0, 0], tube: [-24, 14, 3.1, 0, 0, 0], cube: [-28, 16, 3.9, 0, 0, 0], over: [0, 56, 3.1, 0, -.05, 0] },
+    cam: { default: [-8, 30, 3.25, 0, -.03, 0], near: [-52, 17, 1.9, -.40, 0, .05], close: [-22, 13, 1.1, -.50, .05, .10], fold: [-20, 26, 3.0, 0, 0, 0], packet: [-24, 26, 2.0, 0, 0, 0], tube: [-24, 14, 3.1, 0, 0, 0], cube: [-28, 16, 3.9, 0, 0, 0], over: [0, 56, 3.1, 0, -.05, 0], valley: [-20, 7, 1.45, -.2, .10, .2], bridge: [-34, 10, 1.1, .1, .10, .15], far: [34, 9, 1.5, .3, .10, .1], hills: [0, 7, 1.95, 0, .13, 0] },
     controls: [{ key: 'fold', label: 'Fold', options: [['0', 'Open'], ['1', 'Once'], ['2', 'Twice'], ['3', 'Three times'], ['roll', 'Rolled up'], ['ball', 'A cube']] }, { key: 'show', label: 'Threads', options: [['all', 'All'], ['in', 'Inside'], ['out', 'Between']] }, { key: 'view', label: 'View', options: [['default', 'Whole'], ['near', 'Near'], ['over', 'From above']] }],
     explore(c) { const f = c.fold; return { map_f1: +(f > 0), map_f2: +(f > 1), map_f3: +(f > 2), map_roll: +(f === 'roll' || f === 'ball'), map_ball: +(f === 'ball'), map_up: +(f === 'roll' || f === 'ball'), map_num: 3, map_in: c.show === 'out' ? .12 : 1, map_out: c.show === 'in' ? .05 : 1 }; },
     api: () => ({ stay, inside: inner.length / 4, spot }),

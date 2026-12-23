@@ -27,7 +27,7 @@ SETS.cube = function (K) {
   const HEAD = `uniform highp sampler2D uD; uniform vec4 uAt[${NC}]; vec4 dat(float i, float k) { return texelFetch(uD, ivec2(int(i + .5), int(k + .5)), 0); }
 vec3 corner(float c) { int k = int(c + .5); return ${QW.SIDE} * vec3((k & 4) != 0 ? 1. : -1., (k & 1) != 0 ? 1. : -1., (k & 2) != 0 ? 1. : -1.); }
 vec3 tone(float f, float mode) {   // a phase's colour, round and round: blue, violet, rose, amber. Else 1 warm white, 2 gold, 3 blue, 4 ash
-  if (mode > 3.5) return vec3(.20, .22, .26); if (mode > 2.5) return vec3(.05, .28, 1.); if (mode > 1.5) return vec3(1., .46, .07); if (mode > .5) return vec3(1., .60, .26);
+  if (mode > 3.5) return vec3(.20, .22, .26); if (mode > 2.5) return vec3(.05, .28, 1.); if (mode > 1.5) return vec3(1., .46, .07); if (mode > .5) return vec3(1., .46, .10);
   vec4 w = max(cos(f - vec4(0., 1.5708, 3.14159, 4.71239)), 0.); w *= w; return w.x * vec3(.0, .50, 1.) + w.y * vec3(.26, .06, 1.) + w.z * vec3(1., .03, .22) + w.w * vec3(1., .36, .01); }
 `;
   // ------------------------------------------------------------ the bulbs ----
@@ -43,10 +43,12 @@ void main() {
 }`;
   const GLASS_F = `uniform float uA; varying vec3 vO, vN, vE, vT; varying float vI; ${LK.GLSL.FIN}${LK.GLSL.ENV}
 void main() {
-  if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; vec3 V = normalize(vE - vO), N = normalize(vN); float side = 1.; if (!gl_FrontFacing) { N = -N; side = .45; } float nv = clamp(dot(N, V), 0., 1.), F = .045 + .955 * pow(1. - nv, 5.);
-  vec3 e = env(reflect(-V, N), .015, 1.); e *= .12 + .88 * smoothstep(.12, .9, e.g); vec3 c = e * F * side * (GL_K) + vec3(.030, .048, .066) * pow(1. - nv, 2.5) * side + vT * vI * .5 * pow(1. - nv, 3.); float a = clamp(F * .9 + .30 * pow(1. - nv, 3.), 0., 1.) * side; gl_FragColor = vec4(fin(c, 1.).rgb, a);
+  if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; vec3 V = normalize(vE - vO), N = normalize(vN); float side = 1.; if (dot(N, V) < 0.) { N = -N; side = .45; }   // (the far wall, seen from inside; three.js turns gl_FrontFacing round for it)
+  float nv = clamp(dot(N, V), 0., 1.), F = .045 + .955 * pow(1. - nv, 5.);
+  float fw = length(fwidth(N)); vec3 e = env(reflect(-V, N), clamp(.015 + fw * .7, 0., .6), 1.); e *= .12 + .88 * smoothstep(.12, .9, e.g); F = mix(F, .10, smoothstep(.25, 1.2, fw));   // (a rim finer than a pixel is its mean, not a row of dashes)
+  vec3 c = e * F * side * (GL_K) + vec3(.075, .125, .175) * pow(1. - nv, 1.9) * side * GL_R + vT * vI * .5 * pow(1. - nv, 3.); float a = clamp(F * .9 + .30 * pow(1. - nv, 3.), 0., 1.) * side; gl_FragColor = vec4(fin(c, 1.).rgb, a);
 }`;
-  const GL_B = GLASS_F.replace('GL_K', '1.');
+  const GL_B = GLASS_F.replace('GL_K', '1.5').replace('GL_R', '.75');
   const lit = (m, src, dst) => { m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = dst; return m; };
   const add = (name, g, v, f, uni, dst, order, side) => { const m = LK.show(set, new THREE.Mesh(g), () => { const M = LK.mat(set, v, f, Object.assign({}, U, uni), { side: side || THREE.FrontSide }); return dst ? lit(M, 0, dst) : M; }); m.name = name; m.renderOrder = order; return m; };
   const fine = inst(ball(40, 28), cs), rough = inst(ball(18, 12), ms), ADD = THREE.OneFactor, OVER = THREE.OneMinusSrcAlphaFactor;
@@ -66,7 +68,7 @@ void main() {
   if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; vec3 V = normalize(vE - vO), N = normalize(vN), W = normalize(V - vX * dot(V, vX) + 1e-5); float k = clamp(dot(N, W), 0., 1.), z = dot(vO - vA, vX) / vL;
   float f = z * 7. - vJ * 26., g = abs(fract(f) - .5) * 2., sp = exp(-pow((1. - g) * 5.5, 2.)); vec3 c = vT * (vI * (1.2 * k * k + .12) * 1.5) + (vT * 1.3 + .12) * sp * pow(k, 3.) * min(vS, 1.5) * (.10 + 1.6 * sqrt(vI)); c += vT * max(vS - 2., 0.) * (.35 * k + .9 * pow(k, 6.)); gl_FragColor = vec4(fin(c, 1.).rgb, 0.);
 }`;
-  const tFine = inst(tubeGeo(18, 18), wsB, 4), tRough = inst(tubeGeo(3, 8), wsS, 4), GL_T = GLASS_F.replace('varying vec3 vO, vN, vE, vT;', 'varying vec3 vO, vN, vE, vT, vA, vX;').replace('GL_K', '.55 * smoothstep(.004, .030, vR)').replace('varying float vI;', 'varying float vI, vR;');
+  const tFine = inst(tubeGeo(18, 18), wsB, 4), tRough = inst(tubeGeo(3, 8), wsS, 4), GL_T = GLASS_F.replace('varying vec3 vO, vN, vE, vT;', 'varying vec3 vO, vN, vE, vT, vA, vX;').replace('GL_K', '1.6 * smoothstep(.005, .042, vR)').replace('GL_R', '1.').replace('varying float vI;', 'varying float vI, vR;');
   add('flow', tFine, TUBE_V, FLOW_F, { uIn: { value: .86 }, uFl: { value: 0 } }, ADD, 1); add('small flow', tRough, TUBE_V, FLOW_F, { uIn: { value: .9 }, uFl: { value: 0 } }, ADD, 1); add('tubes, far side', tFine, TUBE_V, GL_T, { uIn: { value: 1 }, uFl: { value: 1 } }, OVER, 0, THREE.BackSide); add('tubes', tFine, TUBE_V, GL_T, { uIn: { value: 1 }, uFl: { value: 1 } }, OVER, 4); add('small tubes', tRough, TUBE_V, GL_T, { uIn: { value: 1 }, uFl: { value: 0 } }, OVER, 4);
   // the page's lens blurs by depth, and glass leaves none: said at the end, by the same shapes without a colour (not in a headset)
   const deep = [[fine, BULB_V, 1], [rough, BULB_V, 1], [tFine, TUBE_V, 1], [tRough, TUBE_V, 1]].map(([g, v]) => { const m = LK.show(set, new THREE.Mesh(g), () => { const M = LK.mat(set, v, 'uniform float uA; float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); } void main() { if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; gl_FragColor = vec4(0.); }', Object.assign({}, U, { uIn: { value: 1 }, uFl: { value: 1 } })); M.colorWrite = false; M.transparent = true; return M; }); m.renderOrder = 9; m.name = 'depths'; return m; });

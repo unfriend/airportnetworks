@@ -207,7 +207,7 @@ const BACK = { on: null, warm: { value: 0 }, want: 0, make(scene) {
   const g = new THREE.SphereGeometry(60, 32, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, { uWarm: BACK.warm }),
     vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uWarm; ${LK.GLSL.FIN}${LK.GLSL.ENV}
-void main() { vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0016, .0018, .0036), vec3(.0040, .0052, .0100), smoothstep(.15, .60, h)) * (1. - .75 * smoothstep(.60, 1., h)); c += mix(vec3(.0050, .0085, .0185), vec3(.020, .011, .005), uWarm) * exp(-pow((h - .47) * 5.5, 2.)); if (uFin < .5) c += env(d, .13, 1.) * .0075;   // (the lamps of the room, far out of focus: on a page only)
+void main() { vec3 d = normalize(vD); float h = d.y * .5 + .5; vec3 c = mix(vec3(.0016, .0018, .0036), vec3(.0040, .0052, .0100), smoothstep(.15, .60, h)) * (1. - .75 * smoothstep(.60, 1., h)); c += mix(vec3(.0050, .0085, .0185), vec3(.020, .011, .005), uWarm) * exp(-pow((h - .47) * 5.5, 2.)); if (uFin < .5) c += env(d, .13, 1.) * .016;   // (the lamps of the room, far out of focus: on a page only)
   c += (grid(gl_FragCoord.xy) - .5) * .0012; gl_FragColor = fin(c, 1.); }` });
   const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; const G = BACK.group = new THREE.Group(); G.add(s); scene.add(G); BACK.on = s;
 }, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; BACK.warm.value = BACK.want; BACK.want = 0; } };
