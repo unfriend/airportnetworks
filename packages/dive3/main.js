@@ -3175,7 +3175,7 @@ uniform highp vec4 uWin; uniform highp float uWide;
 highp float cwOut(highp vec2 d) { highp vec2 b = abs(d) / vec2(0.99 - 0.075 * d.y, 1.095); b *= b; return inversesqrt(sqrt(dot(b, b))); }
 highp float cwRim(highp vec2 d) { return uWin.x * mix(0.98 + 0.16 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0) - 0.05 * d.y * (3.0 - 4.0 * d.y * d.y) + 0.05 * d.y, cwOut(d), smoothstep(0.92, 1.15, uWin.x)); }
 `,
- T:[[-4.25,0],[-4.32,.15],[-4.4,.32],[-4.5,.48],[-4.6,.6],[-4.7,.7],[-4.8,.79],[-4.9,.89],[-5.0,1.0],[-5.1,1.16],[-5.2,1.42],[-5.3,1.8]],to:-5.24,
+ T:[[-4.25,0],[-4.32,.15],[-4.4,.32],[-4.5,.48],[-4.6,.6],[-4.7,.7],[-4.8,.80],[-4.9,.895],[-5.0,.985],[-5.1,1.14],[-5.2,1.42],[-5.3,1.8]],to:-5.24,
  WIDE:[.5,-4.57,-5.02],wide(Z){const x=Math.min(1,Math.max(0,(this.WIDE[1]-Z)/(this.WIDE[1]-this.WIDE[2])));return 1+this.WIDE[0]*x*x*(3-2*x);},
  down(Z){const x=Math.min(1,Math.max(0,(-4.15-Z)/.6));return Math.max(0,2e5*Math.pow(10,Z)-2.27)*x*x*(3-2*x);},
  open(Z){
@@ -3191,7 +3191,7 @@ if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);
 vec3 V = (uCI * (vec4(cameraPosition, 1.0) - modelMatrix * vec4(p, 1.0))).xyz; float er = step(0.5, vKind.x) * step(vKind.x, 1.5), c = max(uCalm.w, 0.85 * smoothstep(3.4, 5.4, length(V) * uFold.z)) * er;
 vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.36, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
 float one = vKind.x < 0.5 || (vKind.x > 2.5 && vKind.x < 3.5) || (vKind.x > 5.5 && vKind.x < 6.5) || (vKind.x > 8.5 && vKind.x < 9.5) ? 1.0 : 0.0; highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one);
-{ highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = 1.0 + (uWide - 1.0) * min(max(o - 0.33, 0.0) / 0.67, 1.0); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
+{ highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = 1.0 + (uWide - 1.0) * min(max(o - 0.45, 0.0) / 0.55, 1.0); p.xz = mix(p.xz, mc + (p.xz - mc) * g, one);
 highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
 p.y += one * (g - 1.0) * (p.y - up1 - 0.16);
 if (uWin.x < 1.75) {
