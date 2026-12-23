@@ -13,7 +13,7 @@ function wander(x, y, z, s, round = 0) { const i = Math.floor(x), j = Math.floor
 const at3 = (p, k, s) => wander(p[0] * k + 11.3, p[1] * k + 7.1, p[2] * k + 3.7, s);
 
 // FACE, CHANNEL: from how near a cell begins to come down to a neighbour it shares a face with, and to a channel (the shader's own measure, sets/around.js; BUMP / 2 (1 - HOLD) is the most that does not show the net)
-export const NET = { FACE: .25, CHANNEL: .90, BUMP: 3, HOLD: .33, SLOPE: 1.65, WIDE: 55 / 320 };   // (BUMP: how much higher a cell is in its middle than at a neighbour's; HOLD: how far two with a shared face reach over for each other; SLOPE: how steep a side is; WIDE: a unit in the picture, its share)
+export const NET = { FACE: .23, CHANNEL: .85, BUMP: 3, HOLD: .33, SLOPE: 1.8, WIDE: 55 / 320 };   // (BUMP: how much higher a cell is in its middle than at a neighbour's; HOLD: how far two with a shared face reach over for each other; SLOPE: how steep a side is; WIDE: a unit in the picture, its share)
 export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
   const R = rng(seed), A = unit(axis);
   // how large a cell is, by how high up it stands: as small as the ground's own where the two meet, larger as the wall comes over you, coarse where the ground hides it
@@ -54,16 +54,15 @@ export function tissue({ axis, seed = 5, size = 1.09, most = 640 }) {
     const l = [0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3]))), s = [0, 1, 2].map(k => { const x = (k + 1) % 3, y = (k + 2) % 3; return NET.BUMP * (w[k] + NET.HOLD * ((l[y].blood ? 0 : w[x]) + (l[x].blood ? 0 : w[y]))); }), k = s.indexOf(Math.max(...s)), x = (k + 1) % 3, y = (k + 2) % 3;
     return [k, Math.max(0, 1 - NET.SLOPE * (Math.max(0, l[y].d - s[k] + s[x]) + Math.max(0, l[x].d - s[k] + s[y])))];
   };
-  const high = p => { for (const t of T) { const [a, b, c] = t.map(i => Q[i]), v = dot(cross(a, b), c), w = [dot(cross(b, c), p) / v, dot(cross(c, a), p) / v, dot(cross(a, b), p) / v]; if (Math.min(...w) < 0) continue; const all = w[0] + w[1] + w[2]; return wall(t, w.map(x => x / all))[1]; } return 1; };
+  const F = Q.map(p => 1 + Math.max(-.16, Math.min(.16, .15 * (1.0 * at3(p, 2.2, 41) + .7 * at3(p, 5.5, 42))))), high = p => { for (const t of T) { const [a, b, c] = t.map(i => Q[i]), v = dot(cross(a, b), c), w = [dot(cross(b, c), p) / v, dot(cross(c, a), p) / v, dot(cross(a, b), p) / v]; if (Math.min(...w) < 0) continue; const q = w.map((x, k) => x / F[t[k]]), all = q[0] + q[1] + q[2]; return [wall(t, q.map(x => x / all))[1], 1 / all]; } return [1, 1]; };   // (on the triangle as it stands, and how far off that is)
   // ---- the red cells: in the channels' middles, in bunches
   const reds = []; for (let n = 0; n < 60000 && reds.length < most - T.length; n++) {
-    const p = ball(), u = unitAt(p); if (p[1] < -.05 || at3(p, 2.4, 31) < .12 - .5 * n / 60000 || reds.some(r => dist(r.p, p) < .27 * u) || high(p) > 0) continue;
-    const x = unit(cross(p, [.3, .1, .9])), z = cross(p, x); let clear = true, along = x, best = 9; for (let k = 0; k < 8 && clear; k++) { const a = k * Math.PI / 4, v = add(x.map(q => q * Math.cos(a)), z, Math.sin(a)), h = high(unit(add(p, v, .11 * u))); if (h > .35) clear = false; if (h < best) { best = h; along = v; } } if (clear) reds.push({ p, u, along });
+    const p = ball(), u = unitAt(p); if (p[1] < -.05 || at3(p, 2.4, 31) < .12 - .5 * n / 60000 || reds.some(r => dist(r.p, p) < .27 * u) || high(p)[0] > 0) continue;
+    const x = unit(cross(p, [.3, .1, .9])), z = cross(p, x); let clear = true, along = x, best = 9; for (let k = 0; k < 8 && clear; k++) { const a = k * Math.PI / 4, v = add(x.map(q => q * Math.cos(a)), z, Math.sin(a)), h = high(unit(add(p, v, .11 * u)))[0]; if (h > .35) clear = false; if (h < best) { best = h; along = v; } } if (clear) reds.push({ p, u, along });
   }
-  const fold = p => 1 + .15 * (.8 * at3(p, 1.5, 41) + .35 * at3(p, 4, 42));   // (how much nearer or further the wall stands there)
   // (no cell shows more of the picture than its own field)
   const reach = C.map(c => unitAt(c.p)); for (const t of T) for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12 - i; j++) { const w = [i / 12, j / 12, 1 - (i + j) / 12], [k, y] = wall(t, w); if (y > 0) reach[t[k]] = Math.max(reach[t[k]], dist(unit(add(add(Q[t[0]].map(x => x * w[0]), Q[t[1]], w[1]), Q[t[2]], w[2])), Q[t[k]]) / .69); }
-  return { cells: C.map((c, i) => ({ p: c.p, u: reach[i], far: fold(c.p), turn: .55 * (2 * R() - 1), tone: R() })), tris: T.map(t => [...t, ...[0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3])).d)]), reds: reds.map(r => ({ ...r, far: fold(r.p), turn: .55 * (2 * R() - 1), tone: R() })), plates: plate, blood: [...links.values()].filter(l => l.blood).length, links: links.size };
+  return { cells: C.map((c, i) => ({ p: c.p, u: reach[i], far: F[i], turn: .55 * (2 * R() - 1), tone: R() })), tris: T.map(t => [...t, ...[0, 1, 2].map(k => links.get(key(t[(k + 1) % 3], t[(k + 2) % 3])).d)]), reds: reds.map(r => ({ ...r, far: high(r.p)[1], turn: .55 * (2 * R() - 1), tone: R() })), plates: plate, blood: [...links.values()].filter(l => l.blood).length, links: links.size };
 }
 // the ball's points joined up, each with those next to it (its hull), seen from inside the wall's outer side as before: counter-clockwise from without
 function hull(P) {
@@ -85,7 +84,7 @@ export function portraits(n = FIELDS.n) {
       const x = i * SS + a + .5, y = j * SS + b + .5, fi = Math.floor(x / T), fj = Math.floor(y / T); let r, g, h, w;
       if (fj < 3) {
         const X = (x - (fi + .5) * T) / U, Y = -(y - (fj + .5) * T) / U, d = Math.hypot(X / .56, Y / .46), n1 = noise(x, y, 24, 51), n2 = noise(x, y, 56, 52), n3 = noise(x, y, 14, 53);
-        r = (.84 + .05 * n1 + .04 * n2) * (1 - .20 * step(.35, 1.15, d)); g = .5 + .34 * Y / .46 * (1 - step(.8, 1.5, d)); h = .5 + .035 * n3 - .06 * step(.15, .7, n2 * .6 + n1 * .6); w = .5 + .20 * noise(x, y, 12, 54);
+        r = (.84 + .05 * n1 + .04 * n2) * (1 - .20 * step(.35, 1.15, d)); g = .5 + .34 * Y / .46 * (1 - step(.8, 1.5, d)); h = .5 + .035 * n3 - .06 * step(.15, .7, n2 * .6 + n1 * .6); w = .5 + .14 * noise(x, y, 12, 54);
         r += .24 * Math.exp(-(((X + .04 + .05 * n3) / .22) ** 2) - ((Y - .25 + .5 * X * X - .03 * n3) / .06) ** 2) * (.75 + .35 * n1);
         for (const e of nuclei[fj * 4 + fi]) { const c = Math.cos(e.t), s = Math.sin(e.t), dx = X - e.x, dy = Y - e.y, q = Math.hypot((dx * c + dy * s) / e.r, (dy * c - dx * s) / e.r / e.q), k = 1 - step(.62, 1.18, q); h = Math.max(h, h + .10 * (1 - step(.8, 1.7, q))); h = mix(h, .76 + .06 * n1, k); r = mix(r, .88 - .06 * step(.45, 1, q) + .05 * n2, k); g += k * .09 * dy / e.r; for (const [sx, sy, sr] of e.spots) r -= k * .10 * (1 - step(sr * .5, sr * 1.3, Math.hypot(dx / e.r - sx, dy / e.r - sy))); }
       } else {

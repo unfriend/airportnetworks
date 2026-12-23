@@ -16,7 +16,7 @@ const AROUND = (() => {
   const CLUMPS = [[.285, .235, .205, 0], [.7246, .5117, .205, 0], [.2227, .5928, .211, 0], [.8379, .7314, .142, 0], [.501, .7822, .185, 0], [.1611, .8623, .148, 0], [.1914, .1826, .18, 1], [.3906, .3789, .117, 1]];
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
-    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 4, reach: .16, rise: [.66, .24, -.10, .14], mid: 0 },
+    liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#d02a22', '#dc7d72', '#9c3e74'], own: 1, dusk: '#561d20', light: [.48, .70], air: [.18, .12, .26, .18], jit: .16, sharp: 4, reach: .08, rise: [.66, .24, -.10, .14], mid: 0 },
     cell: { map: 'around.cell', f: 4, wide: 2.97e-5, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, slope: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, slope: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, slope: 5, mid: .4 },
@@ -25,7 +25,7 @@ const AROUND = (() => {
   const SHELLS = [['liver', FROM], ['cell', -4.64], ['cell', -5.54], ['clump', -5.54], ['clump', -6.71], ['clump', -6.92], ['clump', -7.14], ['net', -7.42], ['net', -7.75], ['net', -8.08], ['net', -8.4]];
   const R0 = 8, MID = [9.6, 12.5], SHUT = 16, TALL = .60;   // (units from the focus: it comes in, its single things stand whole, from where on it closes, shut; the height over which things stand singly)
   // a family of shells, from which Z to which; the opening it leaves by: from Z to Z, how wide in the end (degrees), melt: from where on what is left of the old wall goes over into the new, round which place, its lip's colour and width
-  const HOLES = [{ of: ['liver'], z: [-4.66, -5.38], end: 94, melt: -5.00, axis: unit([.1, .97, -.2]), lip: '#6c3631', own: .62, wide: .14, sink: .22 }, { of: ['cell'], z: [-5.57, -6.42], end: 140, axis: unit([-.1, .97, .2]), lip: '#6a5a9c', own: 0, wide: .13, sink: .10 }, { of: ['clump', 'net'], z: [-20, -21], end: 1, axis: [0, 1, 0], lip: '#000000', own: 0, wide: 1, sink: 0 }];
+  const HOLES = [{ of: ['liver'], z: [-4.66, -5.38], end: 94, melt: -5.00, axis: unit([.1, .97, -.2]), lip: '#66332f', own: .56, wide: .14, sink: .22 }, { of: ['cell'], z: [-5.57, -6.42], end: 140, axis: unit([-.1, .97, .2]), lip: '#6a5a9c', own: 0, wide: .13, sink: .10 }, { of: ['clump', 'net'], z: [-20, -21], end: 1, axis: [0, 1, 0], lip: '#000000', own: 0, wide: 1, sink: 0 }];
   let made = null, group = null, run = null, beads = null, ruler = false;
 
   const VERT = `
@@ -46,7 +46,7 @@ void patch3(vec4 c, vec4 t, vec3 dir, float w, out vec4 q, out float hue, out fl
 void main() {
   // (aW: which corner this is, a half; and in hundredths from how near the two others of the triangle come down to each other: 10 is a red cell, alone on its triangle. Two cells
   // with a shared face, near, reach some way for each other too, so that a plate's side runs on past where they meet)
-  vec3 dir = normalize(position), w = 2.0 * fract(aW), by = 0.01 * floor(aW), al = uSide.w * step(by, vec3(0.5)), off; vDir = dir;
+  vec3 dir = normalize(position), w = 2.0 * fract(aW), by = 0.01 * floor(aW), al = uSide.w * step(by, vec3(0.5)), off; vDir = dir + uHole.xyz * (0.13 * uSide.z * (length(position) - 1.0));   // (vDir: the opening's edge follows how the wall stands, a little)
   patch3(aC0, aT0, dir, w.x + al.z * w.y + al.y * w.z, vA, vHue.x, off.x, vDeep.x); patch3(aC1, aT1, dir, w.y + al.z * w.x + al.x * w.z, vB, vHue.y, off.y, vDeep.y); patch3(aC2, aT2, dir, w.z + al.y * w.x + al.x * w.y, vC, vHue.z, off.z, vDeep.z); vOff = 0.5 - (off + uShell.y) * uCut2.w;
   if (by.x > 9.0) { vA.w = 0.0; vB.w = -9.0; vC.w = -9.0; vOff = vec3(-2.8); by = vec3(0.0); }
   vPair = by; vRim = uSide.x - uSide.y * vec3(by.z + by.y, by.z + by.x, by.y + by.x);
@@ -84,7 +84,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
 }
 `;
   // ------------------------------------------------------------------------------------------------- the walls --
-  let h = 0x2f6e2b1;
+  let h = 0x3023593d;
   const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, h | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   // a ball of 20 f f triangles, its corners (the patches' middles) a little off their places
   function ball(f) {
@@ -103,7 +103,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
     for (let t = 0; t < nt; t++) { if (t % 60 === 59) yield; const E = [0, 1, 2].map(k => at(C, T[6 * t + k])); for (let c = 0; c < 3; c++) { const i = 3 * t + (2 - c); A.position[0].set(E[c].p.map(x => x * E[c].far), 3 * i); E.forEach((e, k) => { put(i, k, e, [(e.f % 4 + .5) / 4, (Math.floor(e.f / 4) + .5) / 4], W / e.u); A.aW[0][3 * i + k] = T[6 * t + 3 + k] + (k === c ? .5 : 0); }); } }
     yield;
     // (a red cell's triangle stands round its field's disc)
-    for (let r = 0; r < nr; r++) { const e = at(R, r), x = unit([e.p[2] + .01, 0, -e.p[0]]), y = [e.p[1] * x[2] - e.p[2] * x[1], e.p[2] * x[0] - e.p[0] * x[2], e.p[0] * x[1] - e.p[1] * x[0]], uv = [(e.f % 8 + .5) / 8, .75 + (Math.floor(e.f / 8) + .5) / 8], s = disc / (.16 * e.u); for (let c = 0; c < 3; c++) { const i = 3 * (nt + r) + (2 - c), a = 2.0944 * c, q = 2 * 1.32 * .16 * e.u; A.position[0].set(e.p.map((v, k) => (v + q * (Math.cos(a) * x[k] + Math.sin(a) * y[k])) * e.far * .998), 3 * i); for (let k = 0; k < 3; k++) { put(i, k, e, uv, s); A.aW[0][3 * i + k] = 1000 + (k === c ? .5 : 0); } } }
+    for (let r = 0; r < nr; r++) { const e = at(R, r), x = unit([e.p[2] + .01, 0, -e.p[0]]), y = [e.p[1] * x[2] - e.p[2] * x[1], e.p[2] * x[0] - e.p[0] * x[2], e.p[0] * x[1] - e.p[1] * x[0]], uv = [(e.f % 8 + .5) / 8, .75 + (Math.floor(e.f / 8) + .5) / 8], s = disc / (.16 * e.u); for (let c = 0; c < 3; c++) { const i = 3 * (nt + r) + (2 - c), a = 2.0944 * c, q = 2 * 1.32 * .16 * e.u; A.position[0].set(e.p.map((v, k) => (v + q * (Math.cos(a) * x[k] + Math.sin(a) * y[k])) * e.far), 3 * i); for (let k = 0; k < 3; k++) { put(i, k, e, uv, s); A.aW[0][3 * i + k] = 1000 + (k === c ? .5 : 0); } } }
     yield; return solid(A);
   }
   function* wall(L, tile) {
@@ -166,7 +166,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide;
       // (its opening, and through which one it is seen itself)
       const P = HOLES[f - 1], live = (!P || Z < P.z[0]) && Z > H.z[1], open = Z < H.z[0] ? H : null, seen = P && Z > P.z[1] ? P : null, turn = q => q.end * D2R * even(q.z[0], q.z[1], Z); let shut = -1; made.forEach((s, i) => { if (s.fam === f && Z < s.z) shut = i; });
       made.forEach((s, i) => {
-        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .2, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come) + (f ? (f === 1 ? .14 * gone * up(-5.42, -5.24, Z) : 0) : .5 * gone) + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); s.u.uDusk.value.w = s.L.dusk ? .65 * come * (1 - gone) : 0; s.u.uLight.value.z = .06 + .9 * up(.42, .92, away); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z))); s.plain.depthWrite = ruler && s.u.uShell.value.y < 0; s.u.uOut.value.set(open ? 1 : seen && !(Z < seen.melt) ? -1 : 0, .30 + H.sink * away + .6 * dusk, .20 + .25 * dusk, -.04 + .1 * dusk); const wide = H.wide * Math.min(1, .25 + turn(H) / .9); s.u.uBrim.value.set(open ? Math.cos(turn(H)) : 0, open && H.melt ? up(H.z[1], H.melt, Z) : 1, H.own); s.u.uLip.value.w = open ? 1 / (s.u.uBrim.value.x - Math.cos(turn(H) + wide)) : 1;
+        if (s.fam !== f) return; const r = far(s, Z), v = s.m.visible = live && i >= shut && r > R0 * 1.03; if (!v) return; const q = open || seen, near = up(30, 9, r), a = s.u.uAirs.value, come = f ? 1 : up(FROM, FROM - .25, Z), away = open ? up(H.z[0] + .1, H.z[1] - .1, Z) : 0; a.x = s.L.air[0] + s.L.air[3] * (.5 - near) + H.sink * away + 1.3 * (1 - come) + (f ? (f === 1 ? .14 * gone * up(-5.42, -5.24, Z) : 0) : .5 * gone) + .12 * up(-6.6, -6.9, Z) * up(-7.7, -7.3, Z); s.u.uDusk.value.w = s.L.dusk ? .65 * come * (1 - gone) : 0; s.u.uLight.value.z = .06 + .9 * up(.42, .92, away); s.u.uShell.value.set(r, open ? -1 : cut(r), mix(1, .86, come), ruler ? 1e3 : mix(12.6, 31, up(-6.5, -7.6, Z))); s.plain.depthWrite = ruler && s.u.uShell.value.y < 0; s.u.uOut.value.set(open ? 1 : seen && !(Z < seen.melt) ? -1 : 0, .30 + H.sink * away + .6 * dusk, .20 + .25 * dusk, -.04 + .1 * dusk); const wide = H.wide * Math.min(1, .25 + turn(H) / .9); s.u.uBrim.value.set(open ? Math.cos(turn(H)) : 0, open && H.melt ? up(H.z[1], H.melt, Z) : 1, H.own); s.u.uLip.value.w = open ? 1 / (s.u.uBrim.value.x - Math.cos(turn(H) + wide)) : 1;
         s.m.material = open ? s.lip : s.plain; s.u.uHole.value.set(...(q ? q.axis : [0, 1, 0]), q ? turn(q) : 0);
       });
       if (shut >= 0 && live && !open && !seen) round = true;   // (the innermost closed one: nothing further out is seen)
