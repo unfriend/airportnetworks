@@ -1,76 +1,151 @@
-// The ovary, closed with its tube and fringe, or its front off; it holds the store, it ages, one follicle in it ripens (src/README.md, "organ").
+// The ovary in its place, closed or cut open; its store, fifty years over it, one follicle that ripens (src/README.md, "organ").
 //   organ_open    0 closed .. 1 the front half lifted away: the cut face
-//   organ_tube    0 .. 1  the tube with its fringe, the ligament, the stalk, the sheet
-//   organ_age     20 .. 70 (years): how many of each kind follow the study's lines (OVARY3D_DATA.level), the ovary shrinks to .62 of its length, paler, furrowed
-//   organ_store   0 .. 1  the share of the resting follicles left (1 at birth, .23 at puberty, .0007 at 51); shown: this times the follicles' line at organ_age
+//   organ_tube    0 .. 1  the tube with its fringe, the ligament, the vessels of the stalk, the sheet
+//   organ_age     20 .. 70 (years): how many of each kind follow the study's lines (OVARY3D_DATA.level); smaller (.62 of its length at 70), paler, furrowed
+//   organ_store   0 .. 1  the share of the resting follicles left (1 at birth, .23 at puberty, .0007 at 51), told at organ_age 20; with age the rest goes
 //   organ_kind_vessel, _macrophage, _albicans, _follicle   0 .. 1  a kind lit, the others dimmed
 //   organ_ripe    0 .. 1  the month's follicle: small .. ripe and bulging (the room's place: OVARY3D_DATA.place.ripe)
 //   organ_net     0 .. 1  threads between neighbors, seen through the closed ovary
 //   organ_tags    0 .. 1  explore mode's count tags
-// A stand-in: models/organ.mjs. A follicle is a bowl standing in a hole the cut face leaves out, so it can come, grow and go.
+// Models: src/models/organ.mjs. The cut face is one mesh. Every follicle, scar and vessel in it is a patch with a size of its own (uFe); the tissue
+// between is pushed aside by as much as they take up, and closes over them when they go, its picture moving with it. All parts of the organ make
+// room for the ripening follicle by one rule (orgGrow) and shrink round the hilum by another (orgAge).
+// Drawn for counted (at 20, both readers' lines averaged): a follicle for one in a slice (37), a macrophage for one (56), a scar for about 9 (5, of
+// 45; in the end 17), a cut vessel for about 20 (52, of 1,050); a resting follicle for about 170 of the 1.5 million at birth (9,000).
 SETS.organ = function (K) {
-  const { THREE, clamp, lerp } = K, D = OVARY3D_DATA, M = MODELS.meta('organ'), A = n => MODELS.arr('organ', n), geo = n => MODELS.geo('organ', n), set = K.newSet('organ'), fx = FX.of(set), G = new THREE.Group(), U = {}, u = (n, v) => (U[n] = { value: v });
-  const st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-  set.group.add(G);
-  u('uRipe', new THREE.Vector4(M.RIPE[0], M.RIPE[1], M.CUT, .03)); u('uOld', 0); u('uShare', new THREE.Vector4(1, 1, 1, 1)); u('uTube', 1); u('uPick', new THREE.Vector4(1, 1, 1, 1)); u('uRest', new THREE.Vector2(1, 1)); u('uDim', 1);   // (uShare, uPick: vessel, macrophage, albicans, follicle)
-  // the shape's own words: swollen round the ripe follicle, furrowed with age; how much of a copy is there; a kind lit or dimmed
-  const HEAD = `uniform vec4 uRipe, uShare, uPick; uniform float uOld, uTube, uDim; uniform vec2 uRest;
-float grow(float rk, float s) { return rk < 0.0 ? 1.0 : clamp((s * 1.06 - rk) / 0.06, 0.0, 1.0); }
-float room4(vec2 q) { return smoothstep(uRipe.w, uRipe.w + 0.05, distance(q, uRipe.xy)); }
-vec3 shape(vec3 p, inout vec3 n) { float w = uOld * 0.05 * abs(sin(9.0 * p.x + 3.0 * sin(7.0 * p.y + 2.0 * p.z)) * sin(8.0 * p.y + 4.0 * p.z)); p *= 1.0 - w; vec3 c = vec3(uRipe.xy, 0.0), d = p - c; float l = length(d), R = uRipe.w * 1.07, k = 0.10 * smoothstep(0.03, 0.2, uRipe.w) + 1e-4, h = max(k - abs(l - R), 0.0) / k, f = max(l, R) + h * h * k * 0.25; n = normalize(mix(n, d / max(l, 1e-4), smoothstep(R * 1.12, R * 0.9, l))); return c + d / max(l, 1e-4) * f; }
-vec3 aged(vec3 c) { return mix(c, vec3(dot(c, vec3(0.4, 0.45, 0.15))) * vec3(1.12, 1.02, 0.90), 0.55 * uOld); }
-vec3 lit(vec3 c, float k) { return c * mix(1.0, 0.16, clamp(1.0 - k, 0.0, 1.0)); }`;
-  const solid = (name, o) => { const g = o.geo || geo(name), m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, wrap: .45, thin: .4, coat: .55 }, o, { uniforms: U, head: HEAD + (o.head || '') }))); m.name = name; m.frustumCulled = false; (o.on || G).add(m); return m; };
-  const skin = { tile: 3, scale: 7, bump: .16, col: .12, rough: .18 }, SKIN = { grain: skin, move: 'p = shape(p, n);', body: 'm.col = aged(m.col) * uDim;' };
-  const back = solid('back', SKIN), lid = solid('lid', SKIN), tubeOut = { grain: skin, side: THREE.DoubleSide, last: 'vOn *= uTube;', body: 'm.col *= uDim;' };
-  const tube = solid('tube', tubeOut), fringe = solid('fringe', Object.assign({}, tubeOut, { move: 'float dn = clamp((0.45 - p.y) * 1.6, 0.0, 1.0); p += vec3(0.05 * sin(uT * 0.9 + 7.0 * p.z), 0.0, 0.05 * cos(uT * 0.7 + 6.0 * p.x)) * dn * dn;' }));
-  // the cut face: what lies inside a follicle is left out
-  const fg = geo('face'); { // (each point's nearest follicle: x, y, size, chance; worked out here, since packing a mesh puts its points in another order)
-    const P = fg.attributes.position, [lo, size] = fg.userData.box, F = A('fol'), near = new Float32Array(4 * P.count);
-    for (let v = 0; v < P.count; v++) { const x = lo[0] + P.array[3 * v] / 65535 * size[0], y = lo[1] + P.array[3 * v + 1] / 65535 * size[1]; let b = 5, bd = 1e9; for (let i = 5; i < F.length; i += 5) { const d = Math.hypot(x - F[i], y - F[i + 1]) - F[i + 3]; if (d < bd) { bd = d; b = i; } } near.set([F[b], F[b + 1], F[b + 3], F[b + 4]], 4 * v); }
-    fg.setAttribute('aNear', new THREE.BufferAttribute(near, 4)); }
-  const face = solid('face', { grain: { tile: 3, scale: 9, bump: .22, col: .22, rough: .2 }, head: '\n#ifdef attribute\nattribute vec4 aNear;\n#endif\nvarying vec4 vNear; varying vec2 vXY; varying float vGap;', move: 'vNear = aNear; vNear.z *= grow(aNear.w, uShare.w) * room4(aNear.xy); p = shape(p, n); n = vec3(0.0, 0.0, 1.0); vXY = p.xy; vGap = distance(vXY, vNear.xy) - vNear.z;',
-    // (vGap: how far from the follicle's edge, straight between the points: where two follicles' lands meet, the place itself would run from one to the other)
-    body: 'if ((vGap < 0.006 && distance(vXY, vNear.xy) < vNear.z * 0.985) || distance(vXY, uRipe.xy) < uRipe.w * 0.985) discard; m.col = aged(m.col) * uDim;' });
-  // the copies: [x, y, z, size, chance] each
-  const copies = (name, list, kind, o = {}) => { const n = list.length / 5, g = FX.inst(geo(name), n), P = g.attributes.iPos.array, Q = g.attributes.iQuat.array, C = g.attributes.iTint.array; for (let i = 0; i < n; i++) { P.set(list.subarray(5 * i, 5 * i + 4), 4 * i); const a = i * 2.4; if (!o.still) Q.set([0, 0, Math.sin(a), Math.cos(a)], 4 * i); C[4 * i + 3] = Math.max(0, list[5 * i + 4]) * 255; }
-    return solid(name, Object.assign({ geo: g, move: `at.w *= grow(tint.a, uShare.${kind}) * room4(at.xy); ${o.move || ''}`, body: `m.col = lit(aged(m.col), uPick.${kind}); m.emi += m.col * 0.5 * max(uPick.${kind} - 1.0, 0.0);` }, o.mat)); };
-  const F0 = A('fol'), big = [], tiny = []; for (let i = 1; i < F0.length / 5; i++) (F0[5 * i + 3] > .047 ? big : tiny).push(...F0.subarray(5 * i, 5 * i + 5));
-  const bowls = copies('bowl', new Float32Array(big), 'w'), smalls = copies('small', new Float32Array(tiny), 'w'), scars = copies('scar', A('scar'), 'z', { move: 'at.z -= 0.35 * at.w;' }), vessels = copies('vessel', A('ves'), 'x');
-  const ripe = solid('bowl', { move: 'p = p * uRipe.w; p.xy += uRipe.xy; p.z += uRipe.z;', body: 'm.col = lit(aged(m.col), uPick.w);' });
-  const LU = M.lutein, lut = solid('lutein', { body: 'm.col = lit(aged(m.col), uPick.z) * mix(vec3(1.0), vec3(1.0, 1.25, 1.6), uOld); m.sun *= 1.0;' }); lut.position.set(LU[0], LU[1], LU[2] - .03);
-  // the store, and the macrophages
-  const dots = (list, col, o) => { const n = list.length / 5, b = FX.beads(set, n, Object.assign({ rough: .35, coat: .6, wrap: .4, minPx: .7, split: false, uniforms: U, head: HEAD }, o)), c = FX.lin(col).map(v => Math.round(255 * Math.sqrt(v))); for (let i = 0; i < n; i++) { b.at.iPos.set(list.subarray(5 * i, 5 * i + 4), 4 * i); b.at.iCol.set([...c, 0], 4 * i); b.at.iAux[4 * i + 1] = Math.floor(list[5 * i + 4] * 255); b.at.iAux[4 * i + 2] = Math.floor((list[5 * i + 4] * 255 % 1) * 255); } b.sent(); G.add(b); return b; };
-  // (the chance in two bytes: a thousandth has to be told from two)
-  const rest = dots(A('rest'), '#f7dca6', { move: 'float rk = iAux.y + iAux.z / 255.0; r *= clamp((uRest.x - rk) * 400.0 + 0.5, 0.0, 1.0) * room4(P.xy) * uRest.y; col *= mix(1.0, 0.16, clamp(1.0 - uPick.w, 0.0, 1.0));' }), mac = dots(A('mac'), D.col.macrophage, { move: 'r *= grow(iAux.y, uShare.y) * room4(P.xy) * (1.0 + 0.5 * max(uPick.y - 1.0, 0.0)); col = col * mix(1.0, 0.16, clamp(1.0 - uPick.y, 0.0, 1.0)); lit = 0.5 * max(uPick.y - 1.0, 0.0);' });
-  // the network inside the closed ovary: neighbors among the things on the cut
-  const pts = [...F0].reduce((o, v, i, a) => { if (i % 5 === 0) o.push([a[i], a[i + 1], .06]); return o; }, []); for (const n of ['scar', 'ves']) { const a = A(n); for (let i = 0; i < a.length; i += 5) pts.push([a[i], a[i + 1], .06]); }
-  const R = K.rng(9); pts.forEach(p => { p[2] = (R() - .5) * .5 * Math.sqrt(Math.max(0, 1 - (p[0] / .98) ** 2 - (p[1] / .62) ** 2)); });
-  const pair = []; pts.forEach((p, i) => pts.map((q, j) => [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { if (i < j || !pair.some(e => e[0] === j && e[1] === i)) pair.push([i, j]); }));
-  const net = FX.links(set, pair.length, { light: 0, minPx: .9 }); pair.forEach(([i, j], k) => { net.at.iA.set([...pts[i], .0035], 4 * k); net.at.iB.set([...pts[j], .0035], 4 * k); net.at.iCol.set([255, 205, 130, 255], 4 * k); }); net.sent(); net.material.depthTest = false; net.renderOrder = 63; G.add(net); const netLight = net.material.uniforms.uLine.value;
-  const cur = { age: 20 }, nameOf = k => T('kn.' + k), tag = k => () => [nameOf(k), T('y.count', D.count(k, 'rf', cur.age), D.count(k, 'seg', cur.age))];
-  const LV = {}; for (const k of D.KEYS) { let m = 0; for (let a = 20; a <= 70; a += 5) m = Math.max(m, D.level(k, a)); LV[k] = m; }
-  const share = (k, age) => clamp(D.level(k, age) / LV[k], 0, 1);
+  const { THREE, clamp } = K, D = OVARY3D_DATA, set = K.newSet('organ'), fx = FX.of(set), lin = FX.lin, V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), V3 = (a, b, c) => new THREE.Vector3(a, b, c), v = x => ({ value: x });
+  const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
+  // ---- what the parts share. uRip: the ripe follicle's middle and radius now; uAgeK: the shape's age, the organ's size, its surroundings' size, 1 - age
+  const own = { uRip: v(V4(FE[RI][1], FE[RI][2], FE[RI][3], R0)), uAgeK: v(V4(0, 1, 1, 1)), uLit: v(V4(0, 0, 0, 0)), uLit2: v(V4(0, 0, 0, 0)), uDim: v(0), uOld: v(V3(1, 1, 1)) };
+  const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; varying vec4 vKw;
+const vec3 ORG_HIL = vec3(0.02, 0.50, -0.10); const float ORG_R0 = ${R0.toFixed(4)};
+float orgGrow(float d) { float r = uRip.w; return r <= ORG_R0 ? d : pow(max(d * d * d + r * r * r - ORG_R0 * ORG_R0 * ORG_R0, 1e-9), 0.33333333); }
+void orgPush(inout vec3 p, inout vec3 n, float k) { if (uRip.w > ORG_R0) { vec3 d = p - uRip.xyz; float l = max(length(d), 1e-4), g = orgGrow(l) / l; vec3 u = d / l; float a = dot(n, u); n = normalize(mix(n, (n - u * a) / g + u * (a * g * g), k)); p = mix(p, uRip.xyz + d * g, k); } }
+vec3 orgAge(vec3 p, float bound) { return ORG_HIL + (p - ORG_HIL) * mix(uAgeK.z, uAgeK.y, bound); }
+float orgLit(float g) { return g < 0.5 ? uLit.x : g < 1.5 ? uLit.y : g < 2.5 ? uLit.z : g < 3.5 ? uLit.w : g < 4.5 ? uLit2.x : g < 5.5 ? uLit2.y : 0.0; }
+`;
+  const BUMP = 'm.n = normalize(N - vec3(1.0 - N.x * N.x * a, -N.x * N.y * a, -N.x) * g.x - vec3(-N.x * N.y * a, 1.0 - N.y * N.y * a, -N.y) * g.y);';
+  const attr = (g, file, list) => { for (const [k, a, w, nz] of list) g.setAttribute(k, new THREE.BufferAttribute(MODELS.arr(file, a), w, !!nz)); return g; };
+  const mesh = (g, m, up) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; (up || set.group).add(e); return e; };
+  const more = (m, a) => { m.vertexShader = m.vertexShader.replace('varying vec3 vP, vV', a + '\nvarying vec3 vP, vV'); return m; };
+
+  // ================================================================ the cut ==
+  const uFe = v(new Float32Array(4 * 112)), face = attr(MODELS.geo('organ', 'face'), 'organ', [['aFe', 'faceFe', 4], ['aRe', 'faceRe', 2, 1], ['aAge', 'faceAge', 4, 1]]);
+  const cob = MODELS.meta('organ').cob.map(a => 'vec2(' + a.map(x => x.toFixed(5)).join(', ') + ')');
+  const faceU = { uFe, uPic: v(MODELS.tex('organ', 'face')), uLo: v(V3(.56, .24, .20)), uHi: v(V3(1.22, 1.26, 1.30)), uTheca: v(V3(...lin('#a2443b'))), uPk: v(V4(2.0, .8, 1, 0)), uRipe: v(0), uPale: v(0) };
+  const faceMat = (g, mir) => more(FX.solid(set, { geo: g, uv: true, wrap: .5, thin: .55, coat: 1, side: mir ? THREE.BackSide : THREE.FrontSide, uniforms: Object.assign({ uMir: v(mir ? -1 : 1), uGone: mir ? lidU.uGone : v(0) }, own, faceU),
+    head: HEAD + 'uniform float uMir, uGone, uRipe, uPale; varying float vRp;', last: 'vOn *= 1.0 - uGone;',
+    move: `
+  { vRp = 0.0; int id = int(aFe.x + 0.5); float s = 1.0, red = aFe.z / 255.0, wet = aFe.w / 255.0;
+    if (id < 250) {
+      vec4 fe = uFe[id]; s = fe.w; if (aFe.y > 0.5 && aFe.y < 1.5) vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.45, 0.45, 0.1))) * vec3(0.80, 0.68, 0.53) + vec3(0.27, 0.23, 0.18), uPale * 0.94); vec2 d = p.xy - fe.xy; float rm = aRe.x * 0.65, R = aRe.y * 0.65;
+      if (R <= 0.0) { float g = s; if (id == ${RI} && s > 1.0) { float D = length(vec2(rm, ${(.055 * R0 + .0012).toFixed(5)})); g = orgGrow(D) / D; } vec3 b = p - fe.xyz; if (id == ${RI}) { float h = length(b.xy) / rm, k = 1.0 - 0.62 * uRipe; b.xy *= h > 0.7 ? (1.0 - (1.0 - h) * k) / h : (1.0 - 0.3 * k) / 0.7; vRp = uRipe; } p = fe.xyz + b * g; if (s < 0.004) on = 0.0; }
+      else { if (id == ${RI}) s = min(s, 1.0); float B2 = dot(d, d), k = rm * rm, A2 = max(B2 - k * 1.002, 0.0) / (1.0 - k / (R * R)), w = clamp(1.0 - A2 / (R * R), 0.0, 1.0); p.xy = fe.xy + d * (sqrt(A2 + s * s * k * w) / max(sqrt(B2), 1e-5)); p.z = mix(p.z, fe.z + s * (p.z - fe.z), w); float o = w * max(1.0 - s, 0.0); n = normalize(mix(n, vec3(0.0, 0.0, 1.0), o)); vBake.xy = mix(vBake.xy, vec2(1.0), o); red *= smoothstep(0.0, 0.7, s); if (id == ${RI} && uRip.w > ORG_R0) p.z = fe.z + (p.z - fe.z) * mix(1.0, uRip.w / ORG_R0, w); }
+    }
+    if (!(id == ${RI} && aRe.y <= 0.0)) { vec2 d = p.xy - uRip.xy; float l = max(length(d), 1e-4); p.xy = uRip.xy + d / l * orgGrow(l); }
+    p += aAge.xyz * (0.16 * uAgeK.x); p.z *= uMir; n.z *= uMir; p = orgAge(p, 1.0);
+    float lit = orgLit(aFe.y); vKw = vec4(wet, lit, red, 0.0); vCol.rgb *= uOld; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.45, 0.15))) * vec3(1.14, 1.0, 0.80), 0.42 * uAgeK.x); vCol.rgb = mix(vCol.rgb, uTheca, red * 0.85); vCol.rgb *= 1.0 - uDim * 0.72 * (1.0 - lit); }`,
+    fhead: 'uniform sampler2D uPic; uniform vec3 uLo, uHi; uniform vec4 uPk;',
+    body: `
+  { vec3 t = texture2D(uPic, vUv).rgb; vec3 N = vec3(m.n.xy, m.n.z * uMir);
+    if (vRp > 0.01) { vec2 c = (vUv - ${cob[0]}) / ${cob[1]}; t = mix(t, texture2D(uPic, ${cob[0]} + ${cob[1]} * (0.04 + 0.92 * abs(fract(c * 2.1 + 0.2) * 2.0 - 1.0))).rgb, 0.75 * smoothstep(0.0, 0.5, vRp)); } float a = 1.0 / (1.0 + max(N.z, -0.8)); vec2 g = (t.rg - 0.498) * (uPk.x * (1.0 - 0.65 * vKw.x));
+    ${BUMP} m.n.z *= uMir;
+    m.col *= t.b < 0.5 ? mix(uLo, vec3(1.0), t.b * 2.0) : mix(vec3(1.0), uHi, t.b * 2.0 - 1.0);
+    m.rough += (0.5 - t.b) * 0.25; m.coat *= smoothstep(0.38, 0.62, t.b) * uPk.y;
+    float w = vKw.x; m.col *= mix(vec3(1.0), vec3(0.93, 0.70, 0.46), w * 0.7);
+    vec3 pn = vec3(0.0, 0.0, uMir); float e = 1.0 - clamp(V.z * uMir, 0.0, 1.0); m.coat *= (1.0 - w) * (1.0 - 0.85 * vKw.z) * smoothstep(0.02, 0.30, dot(m.n, V)); m.rough = mix(m.rough, 0.95, w * 0.9); m.emi += textureLod(uEnv, 2.0 * dot(pn, V) * pn - V, 0.3).rgb * (w * w * (0.035 + 0.9 * e * e * e * e * e) * vBake.y) + m.col * vKw.y * 0.25; }` }), 'attribute vec4 aFe, aAge; attribute vec2 aRe; uniform highp vec4 uFe[112]; uniform vec3 uTheca;');
+  const lidU = { uGone: v(0) }, lid = new THREE.Group(), capG = attr(MODELS.geo('organ', 'cap'), 'organ', [['aFe', 'capFe', 4], ['aRe', 'capRe', 2, 1], ['aAge', 'capAge', 4, 1]]); set.group.add(lid);
+  const cut = mesh(face, faceMat(face, false)), cut2 = mesh(capG, faceMat(capG, true), lid);
+
+  // ============================================================ the outside ==
+  const skinU = { uSkin: v(MODELS.tex('organskin', 'skin')) };
+  const skinMat = (g, gone) => more(FX.solid(set, { geo: g, uv: true, wrap: .5, thin: .35, coat: .9, uniforms: Object.assign({ uGone: gone }, own, skinU),
+    head: HEAD + 'uniform float uGone; varying vec3 vL;', last: 'vOn *= 1.0 - uGone;',
+    move: `
+  { float y = uAgeK.x; vec3 p0 = p; p += aAge.xyz * (0.16 * y); n = normalize(mix(n, fxOct(aNo), y)); vBake.xy = mix(vBake.xy, vec2(aAge.w, min(vBake.y, 0.4 + 0.6 * aAge.w)), y);
+    float d = length(p - uRip.xyz); orgPush(p, n, 1.0); float near = uRip.w > ORG_R0 ? 1.0 - smoothstep(0.75, 1.45, length(p - uRip.xyz) / uRip.w * 1.0) : 0.0; 
+    vL = p0; p = orgAge(p, 1.0); vKw = vec4(near * smoothstep(0.12, 0.40, uRip.w), 0.0, 0.0, 0.0); vCol.rgb *= 1.0 - 0.72 * uDim; }`,
+    fhead: 'uniform sampler2D uSkin;',
+    body: `
+  { vec3 t = texture2D(uSkin, vUv).rgb; float s = vL.z < 0.0 ? -1.0 : 1.0, y = uAgeK.x; vec3 N = vec3(m.n.xy, m.n.z * s); float a = 1.0 / (1.0 + max(N.z, -0.8)); vec2 g = (t.rg - 0.498) * (1.7 - 0.6 * vKw.x + 1.5 * y); if (y > 0.0) g += (texture2D(uSkin, abs(fract(vUv * 1.35 + 0.13) * 2.0 - 1.0)).rg - 0.498) * vec2(2.2 * y);
+    ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0) * (1.0 - 0.72 * y), pa = clamp(t.b * 2.0 - 1.0, 0.0, 1.0);
+    m.col = mix(m.col, mix(vec3(0.42, 0.27, 0.17), vec3(0.60, 0.49, 0.37), smoothstep(0.35, 0.95, m.open)), 0.70 * y); m.col = mix(m.col, vec3(0.74, 0.47, 0.33), vKw.x * 0.7); m.col = mix(m.col, m.col * vec3(0.52, 0.12, 0.13), bl * (1.0 + 0.2 * vKw.x)); m.col = mix(m.col, vec3(0.82, 0.74, 0.70), pa * 0.8);
+    m.rough += 0.10 * y - 0.06 * vKw.x; m.coat *= (1.0 - 0.45 * y) * (0.35 + 0.65 * smoothstep(0.44, 0.60, t.b)); m.thin += 0.5 * vKw.x; m.emi += m.col * vec3(0.10, 0.055, 0.04); vec3 nb = normalize(mix(normalize(vN), m.n, 1.7)); m.emi += textureLod(uEnv, 2.0 * dot(nb, V) * nb - V, 1.0).rgb * (0.075 * (1.0 - 0.4 * y) * smoothstep(0.42, 0.62, t.b)); }` }), 'attribute vec4 aAge; attribute vec2 aNo;');
+  const lidG = attr(MODELS.geo('organskin', 'lid'), 'organskin', [['aAge', 'lidAge', 4, 1], ['aNo', 'lidNo', 2, 1]]), backG = attr(MODELS.geo('organskin', 'back'), 'organskin', [['aAge', 'backAge', 4, 1], ['aNo', 'backNo', 2, 1]]);
+  const lidMesh = mesh(lidG, skinMat(lidG, lidU.uGone), lid), back = mesh(backG, skinMat(backG, v(0)));
+
+  // ======================================================= what holds it ==
+  const place = new THREE.Group(); set.group.add(place); const placeU = { uTube: v(1) };
+  const softG = attr(MODELS.geo('organplace', 'soft'), 'organplace', [['aSo', 'softSo', 4, 1]]), vesG = attr(MODELS.geo('organplace', 'ves'), 'organplace', [['aSo', 'vesSo', 4, 1], ['aVe', 'vesVe', 4, 1]]), veilG = attr(MODELS.geo('organplace', 'veil'), 'organplace', [['aSo', 'veilSo', 4, 1]]);
+  const softMesh = mesh(softG, more(FX.solid(set, { geo: softG, uv: true, side: THREE.DoubleSide, wrap: .6, thin: 1, coat: .9, uniforms: Object.assign({ uSkin: skinU.uSkin }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
+    move: `
+  { float w = aSo.x * aSo.x, f = aSo.y * 6.2832, l = aSo.x * 2.4; p += w * (vec3(0.050, 0.018, 0.0) * sin(uT * 0.62 + f - l) + vec3(0.0, 0.016, 0.055) * sin(uT * 0.47 + f * 2.0 - l * 1.3) + 0.012 * vec3(sin(uT * 1.13 + f * 3.0 - 2.0 * l), cos(uT * 0.97 + f - 2.2 * l), sin(uT * 1.21 + f)));
+    float bd = aSo.x > 0.0 ? 0.0 : aSo.w; orgPush(p, n, aSo.x > 0.0 ? 1.0 : bd); p = orgAge(p, bd); vShow = aSo.z * uTube; float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vKw = vec4(aSo.x, aSo.w * 2.0 - 1.0, aSo.y, 0.0); }`,
+    fhead: 'uniform sampler2D uSkin;',
+    body: `
+  { vec3 t = texture2D(uSkin, vUv).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * 2.2; ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
+    m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.9); m.col *= 0.75 + 0.5 * t.b; m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8;
+    if (vKw.x > 0.0) { float q = vKw.y, w = q * (13.0 + 5.0 * sin(vKw.z * 40.0)) + 2.0 * sin(vKw.x * 5.0 + vKw.z * 30.0) * q, h = sin(w) * 0.5 + 0.5, k = smoothstep(0.0, 0.1, vKw.x); m.col *= mix(1.0, 0.72 + 0.42 * h, k); vec3 dx = dFdx(vP), dy = dFdy(vP); float hx = dFdx(w) * cos(w), hy = dFdy(w) * cos(w); vec3 r1 = cross(dy, m.n), r2 = cross(m.n, dx); float det = dot(dx, r1); m.n = normalize(abs(det) * m.n - sign(det) * (hx * r1 + hy * r2) * (0.0022 * k)); m.coat *= 0.30; m.rough += 0.06; } }` }), 'attribute vec4 aSo;'), place);
+  mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .4, coat: .8, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
+    move: `
+  { float go = aVe.w, k = go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08), inn = step(0.99, aSo.w); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
+    orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); float lit = uLit.w; vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x); vCol.rgb *= 1.0 - uDim * 0.72 * (1.0 - lit); vKw = vec4(0.0, lit, 0.0, 0.0); }`,
+    body: 'm.emi += m.col * vKw.y * 0.25; m.coat *= smoothstep(0.05, 0.40, dot(m.n, V));' }), 'attribute vec4 aSo, aVe;'), place);
+  const veil = mesh(veilG, more(FX.glass(set, { geo: veilG, uv: true, side: THREE.DoubleSide, cover: .22, edge: .34, shine: .35, rough: .4, uniforms: Object.assign({ uVeil: v(MODELS.tex('organplace', 'veil')) }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
+    move: '{ p = orgAge(p, 0.35); vShow = aSo.x * 0.0 + aSo.z * uTube; vCol.rgb *= 1.0 - 0.6 * uDim; }', fhead: 'uniform sampler2D uVeil;',
+    body: '{ vec3 t = texture2D(uVeil, vUv).rgb; float th = 1.0 - 0.45 * uAgeK.x, ar = t.r * th, ve = t.g * th; m.col = mix(mix(m.col, vec3(0.30, 0.10, 0.20), ve), vec3(0.58, 0.07, 0.05), ar); vA = clamp(uMore.x * (0.35 + 1.3 * t.b) + 0.55 * max(ar, ve), 0.0, 0.85); }' }), 'attribute vec4 aSo;'), place);
+  veil.material.fragmentShader = veil.material.fragmentShader.replace('void main() {\n  vec3 V', 'void main() {\n  float vA = 0.0; vec3 V').replace('mix(uMore.x, uMore.y, e2 * e)', 'mix(vA, max(vA, uMore.y), e2 * e)');
+  veil.renderOrder = 60;
+
+  // ============================================================ the store ==
+  const SP = MODELS.arr('organskin', 'storeP'), SM = MODELS.arr('organskin', 'storeM'), NS = SP.length / 3, NM = 56, storeU = { uStoreN: v(NS), uMac: v(NM) };
+  const store = FX.beads(set, NM + NS, { minPx: .55, rough: .36, coat: .5, wrap: .4, thin: .3, uniforms: Object.assign({}, own, storeU), head: HEAD + 'uniform float uStoreN, uMac; varying float vMac;',
+    move: `
+  { float id = float(gl_InstanceID), mac = step(id, ${NM}.0 - 0.5); vMac = mac; float k = mac > 0.5 ? clamp(uMac - id, 0.0, 1.0) : clamp((uStoreN - (id - ${NM}.0)) / (0.05 * uStoreN + 1.0), 0.0, 1.0); r *= k * k * (3.0 - 2.0 * k); vec3 nn = vec3(0.0, 0.0, 1.0);
+    P += normalize(P) * ((iAux.y - 0.5) * 0.32 * uAgeK.x * (1.0 - mac)); if (iAux.w > 0.5) { vec2 dd = P.xy - uRip.xy; float l = max(length(dd), 1e-4); P.xy = uRip.xy + dd / l * orgGrow(l); } if (uRip.w > ORG_R0) r *= mix(1.0, smoothstep(1.0, 1.35, length(P - uRip.xyz) / uRip.w), smoothstep(1.2, 2.2, uRip.w / ORG_R0)); if (iAux.w < 0.5) orgPush(P, nn, 1.0); P = orgAge(P, 1.0); r *= uAgeK.y; P.z -= r * (mac > 0.5 ? 0.30 : 0.55); float lit = mac > 0.5 ? uLit2.y : uLit2.z; col *= 1.0 - 0.72 * uDim * (1.0 - lit); vKw = vec4(0.0, lit, iAux.z, 0.0); shade = 1.0; }`,
+    body: `
+  { float R = sqrt(q); m.n = normalize(N + vF * 0.9); if (vMac > 0.5) { float th = atan(vQ.y, vQ.x), e = 0.80 + 0.10 * sin(th * 3.0 + vKw.z * 30.0) + 0.07 * sin(th * 5.0 + vKw.z * 71.0); if (R > e) discard; m.col = mix(vec3(0.62, 0.42, 0.27), vec3(0.30, 0.16, 0.13), 0.75 * smoothstep(0.34, 0.24, length(vQ - vec2(0.15, -0.1)))); m.col *= (0.9 + 0.12 * sin(vQ.x * 9.0 + vKw.z * 20.0 + 2.0 * sin(vQ.y * 6.0)) + 0.10 * sin(vQ.y * 11.0 + vKw.z * 50.0)) * (1.0 - 0.72 * uDim * (1.0 - vKw.y)); m.coat = 0.15; } else { float th = atan(vQ.y, vQ.x), c = 0.5 + 0.5 * cos(th * (9.0 + floor(vKw.z * 4.0)) + vKw.z * 40.0), ring = smoothstep(0.62, 0.70, R); m.col = mix(vec3(0.86, 0.72, 0.55), vec3(0.60, 0.25, 0.22) * (0.65 + 0.5 * c), ring); m.col = mix(m.col, vec3(0.45, 0.20, 0.22), 0.8 * smoothstep(0.32, 0.26, length(vQ - vec2(0.12, 0.05) * (vKw.z * 2.0 - 1.0)))); m.col *= 1.0 - 0.72 * uDim * (1.0 - vKw.y); }
+    m.emi += m.col * vKw.y * 0.3; }` });
+  { const A = store.at; let h = 7; const rn = () => (h = (h * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < NS; i++) { const j = NM + i, t = SM[4 * i + 2] / 255; A.iPos[4 * j] = SP[3 * i] / 32000; A.iPos[4 * j + 1] = SP[3 * i + 1] / 32000; A.iPos[4 * j + 2] = SP[3 * i + 2] / 32000; A.iPos[4 * j + 3] = .0037 * SM[4 * i + 1] / 255 * 1.3; A.iCol[4 * j] = 235 - 20 * t; A.iCol[4 * j + 1] = 196 + 14 * t; A.iCol[4 * j + 2] = 178; A.iCol[4 * j + 3] = 12; A.iAux[4 * j] = 255; A.iAux[4 * j + 1] = SM[4 * i]; A.iAux[4 * j + 2] = SM[4 * i + 2]; A.iAux[4 * j + 3] = SM[4 * i + 3]; }
+    for (let i = 0; i < NM;) { const a = rn() * 6.2832, q = Math.sqrt(rn()) * .86, x = .90 * q * Math.cos(a), y = .53 * q * Math.sin(a); if (FE.some(f => Math.hypot(f[1] - x, f[2] - y) < f[4] * 1.25 + .012)) continue; A.iPos.set([x, y, MAC_Z(x, y), .0056 + .003 * rn()], 4 * i); A.iCol.set([196, 158, 118, 0], 4 * i); A.iAux.set([255, 128, Math.floor(255 * rn()), 255], 4 * i); i++; }
+    store.sent(); }
+  function MAC_Z(x, y) { const P = face.attributes.position, b = face.userData.box, k = 1; let m = 9, z = 0; for (let i = 0; i < P.count; i++) { const X = b[0][0] + P.getX(i) * k * b[1][0], Y = b[0][1] + P.getY(i) * k * b[1][1], d = (X - x) * (X - x) + (Y - y) * (Y - y); if (d < m) { m = d; z = b[0][2] + P.getZ(i) * k * b[1][2]; } } return z + .001; }
+  set.group.add(store);
+
+  // resting follicles still there at an age, of those at 20 (the voice's own numbers at 20 and 51; between them the loss is smooth)
+  const left = a => Math.pow(.004, Math.pow(Math.max(0, a - 20) / 31, 1.55)) * (1 - sm(54, 64, a));
+  // the network inside the closed ovary: each thing of the cut and its three nearest, spread through the depth
+  const pts = FE.filter(f => f[0] !== 'cyst').map((f, i) => { const q = Math.sqrt(Math.max(0, 1 - (f[1] / .92) ** 2 - (f[2] / .57) ** 2)); return [f[1], f[2], .40 * q * Math.sin(i * 2.4) * .9]; }), pair = [];
+  pts.forEach((p, i) => pts.map((q, j) => [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { if (!pair.some(e => e[0] === j && e[1] === i)) pair.push([i, j]); }));
+  const net = FX.links(set, pair.length, { light: 0, minPx: .9 }); pair.forEach(([i, j], k) => { net.at.iA.set([...pts[i], .0034], 4 * k); net.at.iB.set([...pts[j], .0034], 4 * k); net.at.iCol.set([255, 205, 130, 255], 4 * k); }); net.sent(); net.material.depthTest = false; net.renderOrder = 63; set.group.add(net); const netLight = net.material.uniforms.uLine.value;
+
+  const cur = { age: 20 }, tag = k => () => [T('kn.' + k), T('y.count', D.count(k, 'rf', cur.age), D.count(k, 'seg', cur.age))], base = k => D.level(k, 20), at = i => [FE[i][1], FE[i][2], .04], of = (k, r) => at(FE.findIndex(f => f[0] === k && (r === undefined || f[5] === r)));
+  function update(S) {
+    const age = clamp(S.organ_age, 20, 70), y = (age - 20) / 50, u = uFe.value, lv = k => D.level(k, age) / base(k), nF = 37 * lv('follicle'), nV = 52 * lv('vessel'), nS = 5 * lv('albicans');
+    const ripe = clamp(S.organ_ripe, 0, 1), has = sm(9.1, 10.7, nF), rr = R0 * (.5 + 4.5 * ripe) * has, pale = sm(10.2, 12.4, nS), open = clamp(S.organ_open, 0, 1), tube = clamp(S.organ_tube, 0, 1), nt = clamp(S.organ_net, 0, 1);   // (the yellow body pales into the twelfth scar)
+    cur.age = Math.round(age);
+    for (let i = 0; i < NF; i++) { const f = FE[i], k = f[0], rk = f[5]; let s = 1; if (k === 'antral' || k === 'small') s = sm(rk - .9, rk + .7, nF); else if (k === 'ripe') s = rr / R0; else if (k === 'artery' || k === 'vein') s = sm(rk - 1, rk + .6, nV) * (1 + (k === 'artery' ? .18 : .05) * y); else if (k === 'scar') s = sm(rk - .1, rk + 1.4, nS); else if (k === 'luteum') s = 1 - .56 * pale; u[4 * i] = f[1]; u[4 * i + 1] = f[2]; u[4 * i + 2] = f[3]; u[4 * i + 3] = s; }
+    own.uRip.value.w = rr; faceU.uRipe.value = ripe * has; faceU.uPale.value = pale; own.uAgeK.value.set(sm(0, 1, y), 1 - .38 * y, 1 - .14 * y, 1 - y); own.uOld.value.set(1 - .05 * y, 1 - .01 * y, 1 + .06 * y);
+    const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d);
+    // the lid: forward, then aside and down, turning, and out into the dark
+    const e = sm(0, .55, open), g = sm(.30, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.5 * g, -.55 * g * g, .40 * e + .15 * g); lid.rotation.set(.12 * e, -.75 * g, .10 * g); lidU.uGone.value = sm(.62, .97, open);
+    placeU.uTube.value = tube; place.visible = tube > .004 || inn; softMesh.visible = veil.visible = tube > .004;
+    const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = NM * lv('macrophage'); store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
+    net.visible = nt > .003; netLight.y = 1.3 * nt; const q = 1 - .72 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
+  }
+  fx.gain(1, 1, 1, 1).fog(4, .10);
   return Object.assign(set, {
-    mood: { top: '#191014', low: '#0a0709', pool: '#472c33', size: 1.05, up: .05 },
+    mood: { top: '#1c1219', low: '#0d090b', pool: '#4a3036', size: 1, up: .05 },
     params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_net: 0, organ_tags: 0 },
-    update(S, t) {
-      const o = clamp(S.organ_open, 0, 1), age = clamp(S.organ_age, 20, 70), old = st(36, 72, age), rp = clamp(S.organ_ripe, 0, 1), tb = clamp(S.organ_tube, 0, 1), nt = clamp(S.organ_net, 0, 1);
-      cur.age = Math.round(age); G.scale.setScalar(1 - .38 * clamp((age - 30) / 40, 0, 1) ** 1.4); U.uOld.value = old; U.uRipe.value.w = lerp(.03, M.RIPE[3], rp * rp * (3 - 2 * rp));
-      U.uShare.value.set(share('vessel', age), share('macrophage', age), share('albicans', age), share('follicle', age)); U.uRest.value.set(clamp(S.organ_store, 0, 1) * share('follicle', age), 1);
-      const a = S.organ_kind_vessel, b = S.organ_kind_macrophage, c = S.organ_kind_albicans, d = S.organ_kind_follicle, m = clamp(Math.max(a, b, c, d), 0, 1); U.uPick.value.set(1 - m + 2 * a * m, 1 - m + 2 * b * m, 1 - m + 2 * c * m, 1 - m + 2 * d * m); U.uDim.value = 1 - .62 * m;
-      const e = st(0, 1, o); lid.visible = e < .995; lid.position.set(0, 1.5 * e * e, .85 * e); lid.rotation.x = -.9 * e; lid.scale.setScalar(1 - st(.62, 1, e));
-      const inn = o > .004; face.visible = bowls.visible = smalls.visible = scars.visible = vessels.visible = ripe.visible = lut.visible = rest.visible = mac.visible = inn;
-      { const k = LU[3] * st(0, .25, U.uShare.value.w) * st(U.uRipe.value.w, U.uRipe.value.w + .05, Math.hypot(LU[0] - U.uRipe.value.x, LU[1] - U.uRipe.value.y)); lut.scale.setScalar(Math.max(k, 1e-4)); }
-      U.uTube.value = tb; tube.visible = fringe.visible = tb > .01; net.visible = nt > .003; netLight.y = 1.3 * nt; { const q = 1 - .72 * nt; fx.gain(1.05 * q, .95 * q, lerp(1, .4, nt), 1); }
-    },
-    anchors: { center: [0, 0, 0], tube: [.70, 1.0, -.2], fringe: [-1.35, .12, .2], cortex: [.86, .20, .08], medulla: [-.05, .02, .08], follicle: [.30, .33, .10], resting: [-.90, -.12, .08], ripe: [M.RIPE[0], M.RIPE[1], .1], lutein: [LU[0], LU[1], .16], scar: [A('scar')[0], A('scar')[1], .1], vessel: [A('ves')[0], A('ves')[1], .1], egg: D.place.egg },
-    labels: [['follicle', 'follicle', 'amb'], ['scar', 'albicans', ''], ['vessel', 'vessel', 'mag'], ['medulla', 'macrophage', 'grn']].map(([at, k, cls]) => ({ text: tag(k), at: k === 'macrophage' ? [-.30, -.12, .1] : at, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
-    // (whole: the egg's `far`; ripe: the room's `ripe`; fringe: the room's `out`; joins share their six numbers)
-    cam: { default: [-10, 10, 3.3, 0, .02, 0], whole: [-14, 8, 5.0, .12, .12, 0], face: [-4, 5, 2.75, 0, 0, 0], ripe: [-8, 8, 1.9, -.42, .28, 0], fringe: [-30, 10, 3.0, -.75, .35, .1], closed: [-16, 12, 3.4, 0, 0, 0] },
+    update,
+    anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: [-.80, -.24, .04], medulla: [-.02, .02, .02], follicle: of('antral', 21), resting: [.02, -.52, .02], ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg },
+    labels: [['follicle', 'follicle', 'amb'], ['scar', 'albicans', ''], ['vessel', 'vessel', 'mag'], ['medulla', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: k === 'macrophage' ? [.02, -.20, .04] : p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
+    // (whole, ripe, fringe: where another scene hands over, OVARY3D_DATA.place.view; rim: along the edge where the resting ones lie)
+    cam: { default: [-9, 9, 2.75, 0, .03, 0], whole: D.place.view.whole, face: [-4, 5, 2.45, 0, 0, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, closed: [-16, 12, 2.9, 0, .03, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
     controls: [{ key: 'view', label: T('y.view'), options: [['open', T('y.open')], ['closed', T('y.closed')], ['whole', T('y.tube')]] }],
     explore: c => ({ organ_open: c.view === 'open' || !c.view ? 1 : 0, organ_tube: c.view === 'whole' ? 1 : 0 }),
-    api: () => ({ share, age: () => cur.age }),
+    api: () => ({ level: k => D.level(k, cur.age), age: () => cur.age }),
   });
 };
-SETS.organ.prep = ms => MODELS.prep('organ', ms);
+SETS.organ.prep = ms => MODELS.prep('organ', ms) && MODELS.prep('organskin', ms) && MODELS.prep('organplace', ms);

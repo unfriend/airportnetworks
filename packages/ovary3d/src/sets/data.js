@@ -5,7 +5,8 @@
 //   count(kind, method, age)   objects in a slice on the study's fitted line ('rf', 'seg'), as the old story rounds them
 //   level(kind, age)           how much of a kind there is, 1 at 21 (both readers' lines, averaged)
 //   store        { birth, puberty, menopause }: the share of the resting follicles left (textbook: middle of each range over the middle at birth)
-//   place        where two scenes meet, in the units they share: { ripe: the ripe follicle in the ovary [x, y, z, r], egg: the first egg's light }
+//   place        where two scenes meet, in the units they share: { ripe: the ripe follicle in the ovary [x, y, z, r], egg: the first egg's light,
+//                view: the camera's six numbers where one scene hands over to the other: whole (egg to organ), ripe (organ to room), fringe (room to organ) }
 const OVARY3D_DATA = (() => {
   const D = OVARY_DATA, T = OVARY_TREND, KEYS = ['vessel', 'macrophage', 'albicans', 'follicle'], k = T.kind, H = D.hist, B = D.background;
   // (red walls, blue-green, ivory, gold, pale blue: told apart in red-green blindness too, by their lightness)
@@ -22,7 +23,7 @@ const OVARY3D_DATA = (() => {
     kinds: D.kinds.map(x => ({ key: x.key, name: x.name, plural: x.plural, col: COL[x.key] })),
     groups: H.counts.map((n, i) => ({ n, from: H.from + i * H.width, to: H.from + (i + 1) * H.width })),
     store: { birth: 1, puberty: mid(B.atPuberty) / mid(B.atBirth), menopause: B.atMenopause / mid(B.atBirth) },
-    place: { ripe: [-.42, .28, 0, .44], egg: [-.40, .34, .42] },
+    place: { ripe: [.665, -.195, -.03, .5], egg: [.44, -.10, .33], view: { whole: [-10, 8, 4.6, .16, .30, 0], ripe: [8, 6, 1.9, .665, -.195, 0], fringe: [16, 6, 2.2, 1.22, .12, .1] } },
   };
 })();
 if (typeof module !== 'undefined') module.exports = { OVARY3D_DATA };
