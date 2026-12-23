@@ -489,8 +489,10 @@
   "walk"
  ],
  "storySwitches": [
+  "at",
   "branch",
   "cell",
+  "dim",
   "k",
   "kind",
   "links",

@@ -86,6 +86,9 @@ const R187_ONLY = {
   'THREE.Data3DTexture': ['packages/dive3/src/sets/lens.js', /const t = new THREE\.Data3DTexture\(d, n, n, n\)/, 'All the way in 3\'s laptop haze (the lens), which is off on r128, so its noise volume is never made there'],
   'THREE.SRGBColorSpace': ['packages/dive3/src/sets/forms.js', /if \('colorSpace' in t\) t\.colorSpace = THREE\.SRGBColorSpace; else t\.encoding = THREE\.sRGBEncoding/, 'asked for before it is used: on r128 a texture has no colorSpace and the encoding arm runs'],
   'HOST.renderer.capabilities.reversedDepthBuffer': ['packages/dive3/src/engine/e2_scene.js', /!!GL\.renderer\.capabilities\.reversedDepthBuffer/, 'read as yes or no: undefined on r128, which has no reversed depth, and that is the right answer'],
+  'THREE.ConstantAlphaFactor': ['packages/airports3d/src/sets/near.js', /blendSrc: THREE\.ConstantAlphaFactor/, 'the living globe\'s near ground (sets/near.js), which is not made on r128 (sets/earth.js asks for the revision: it draws into two pictures at once)'],
+  'THREE.OneMinusConstantAlphaFactor': ['packages/airports3d/src/sets/near.js', /blendDst: THREE\.OneMinusConstantAlphaFactor/, 'the same'],
+  'HOST.renderer.compileAsync': ['packages/airports3d/src/sets/near.js', /r\.compileAsync\(all, cam\)\.then\(ok, ok\)/, 'the same'],
 };
 const CHECKS = [
   ['scan', false, 'the HOST names the stories, the engine, the studio and the tools use, the names the shell reads of a story, the roots peek reads (and where the ones no checked story has are declared), the three.js names the app uses, against host.json'],

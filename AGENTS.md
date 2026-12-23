@@ -19,7 +19,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 
 | Key | Title | Notes |
 | --- | --- | --- |
-| `airports` | Network theory | the globe stories' template |
+| `airports`, `airports3d` | Network theory, The living network | the globe stories' template; Experiments |
 | `lbi` | LBI Network Medicine tour | |
 | `nmd` | Rare muscle diseases | the authors' data stays out of the repository |
 | `endo` | Disease endotypes | |
