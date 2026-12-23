@@ -16,12 +16,12 @@ float cityLift(inout vec3 p) {
 float cityFar(float w) { return w * 2856.0 * length(modelMatrix[0].xyz) / (uPx * projectionMatrix[1][1]); }
 `;
 // The light the land stands in (globe.js), as the painted ground has it: the land's own at the rim (own 1), and by uFar for all of it while the town is a patch in
-// that land (the paint is that much paler than the land's picture, PALE_BY in models/city.mjs); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
+// that land (the paint is that much paler than the land's picture, PALE_BY in models/city.mjs, and by a fifth more, since its contrast was raised: once the town's rim is in view it is as dark as the land there; EARTH.level has the same two); so: how much is left to the mood's lights. Gives the way to the eye and how much of the look gets through the air. citySun: the sun on that ground
 const CITY_LAND = EARTH.WATER + CITY_LIFT + `varying highp vec3 vAir, vHaze; uniform highp vec4 uGr; uniform highp vec3 uDusk; uniform highp float uFar;
 // (lit: what the sun gives the face against level land, 1 there; up: how much of the sky it sees)
 vec4 cityLand(vec3 p, float own, vec2 lit, out float so) {
   mat3 B = mat3(uCI) * mat3(modelMatrix); vec3 n = vec3(0.0, 1.0, 0.0), V = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - (uCI * vec4(modelMatrix[3].xyz, 1.0)).xyz) * B / dot(B[0], B[0]) - p);
-  ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lit.x * lSun + lit.y * lAmb) * vec3(0.44, 0.45, 0.48), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
+  ${EARTH.LIGHT} ${EARTH.LAID} float r = max(own, uFar); vAir = mix(uDusk, (0.25 * lit.x * lSun + lit.y * lAmb) * vec3(0.44, 0.45, 0.48) * (1.0 - 0.22 * smoothstep(3.5, 4.0, uZ)), r); vHaze = lOver * r; so = 1.0 - r; return vec4(V, o);
 }
 float cityGlint(vec3 p, vec3 V) { mat3 B = mat3(uCI) * mat3(modelMatrix); float u = length(B[0]); return d3Glint(p + V * (((uCI * vec4(cameraPosition, 1.0)).y - (uCI * vec4(modelMatrix[3].xyz, 1.0)).y) / (u * V.y)), p, V, u) - 2.2; }
 float citySun() { return 7.14 * (max(uKey.y / length(uKey.xz), 0.30) + 0.75) + 3.70; }
@@ -39,7 +39,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
   vWorn = vec3(max(smoothstep(1.4, 4.6, w), smoothstep(5.0, 18.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
   if (k > 5.5) {   // (the canal by the park has its own mesh: the river's water, CITY_GMOVE; vCol the shade under its walls, aUv metres along and across it)
-    vec4 V = cityLand(p, 0.0, vec2(1.0), so); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w * exp2(cityGlint(p, V.xyz) - 0.16));
+    vec4 V = cityLand(p, 0.0, vec2(1.0), so); vCol.rgb = vCol.rgb * d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w) + uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w * exp2(cityGlint(p, V.xyz) + 2.04));   // (2.04: the picture's lanes in their mean)
+    vCol.rgb = uGround.rgb + (vCol.rgb - uGround.rgb) / max(uBorn, 0.02);   // (what comes out of the ground starts in the ground's green: the water does not, it lies in the painted canal from the first)
     vKind.x = 3.0; vUv *= vec2(9.0, 23.0); vBake.z = 0.26 * (1.0 - smoothstep(0.8, 3.0, w)); n = vec3(0.0, 1.0, 0.0);
   } else if (k < 0.5 || k > 3.5 && k < 4.5) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
@@ -89,10 +90,11 @@ void d3Body(inout Surf s, vec3 L) {
 const CITY_GMOVE = CITY_LAND + `varying highp vec4 vWater, vGl, vN2, vMix; varying highp vec2 vRag; uniform highp vec4 uOut; uniform highp vec3 uPi;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vUv = vUv * uPi.x + uPi.yz; { float r = vKind.y, b = 5.0 * r * (1.0 - r); vRag = vec2(1.3 - 2.3 * r - 0.5 * b, b); }   // (into the park it goes in rags: more and more air, kind.y, by the fine grain)
-  float w = cityLift(p); vKind.z = 1.5 * citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.7 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) + 0.7 * smoothstep(5.0, 11.0, w) - 1.0 * smoothstep(20.0, 60.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));   // (w: near by the bank is a line; far off a pixel is water by as much of it as is water, or a glinting river's edge would crawl)
+  float w = cityLift(p); vKind.z = 1.5 * citySun(); vBake.y = 0.26 * (1.0 - smoothstep(2.0, 6.0, w)); vBake.z = 0.7 * max(smoothstep(1.0, 3.0, w), smoothstep(4.0, 12.0, cityFar(w))) + 0.7 * smoothstep(5.0, 11.0, w) - 1.4 * smoothstep(9.0, 18.0, w); vKind.w = mix(12.0, 5.5, smoothstep(1.5, 4.0, w));   // (w: near by the bank is a line; far off a pixel is water by as much of it as is water, or a glinting river's edge would crawl)
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is the region's river and the sea's, d3Water in globe.js: one river)
   vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0)) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vKind.y = cityGlint(p, V.xyz); vGl = vec4(uSun * vec3(1.0, 0.86, 0.66) * (0.8 * V.w * uGl.w), p.x * 6.1);
+  vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ));   // (vCol.g: the painted grass round the park. From so far off that it is a ring of a few pixels it takes the town's own tone)
   vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 1.8 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w);   // (out where no house of ours stands: lanes and trees finer than the picture, the land's tile)
 }`;
 // (vN2: where the lanes on the water and the fine grain are read; vMix: how much of the land's tile, of that grain, and what is left; its w: the water's edge)

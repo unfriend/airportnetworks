@@ -162,6 +162,11 @@ void d3Body(inout Surf s, vec3 L) {
     { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); U.uHz.value.set(D.uSeat.value.length() < 3.7 ? .10 - .02 * f : .10 + .05 * f, .055 - .029 * f, at(POOL, Z), (Math.pow(10, Z) / 2 / 6500) ** 2); }
     { const page = D.uSeat.value.length() < 3.7, h = Math.pow(10, Z) / 2, b = bend(Math.max((page ? .55 : at(REACH, Z)) * h, 2300)); U.uGl.value.set(b[0] / h, -b[1] / h, at(RIPPLE, Z) * (page ? 1 : 2.5), at(GLINT, Z) * (page ? 1 : at(FLAT, Z))); }
   }
+  // LAID on level ground at the spot, as a painted picture of the town takes it (cityLand, sets/city.js), seen from the seat (w: how much of the air lies before it): for what stands there in the mood's light (sets/park.js)
+  const level = (Z, v) => {
+    light(Z); const D = D3.u, u = U.uHz.value, s = D.uSeat.value, up = Math.max(D.uKey.value.y, 0), air = (1 - Math.pow(2, -u.x / (s.y / s.length() + u.y))) * U.uEs.value.w, o = 1 - air, pool = 1 + u.z, a = U.uAmb.value, c = U.uSun.value, m = 1.03 * o * (.5 + .5 * pool), n = pool * o * U.uGr.value.z * (up + .04) / (up + .30), t = Math.min(1, Math.max(0, (Z - 3.5) / .5)), k = 1 - .22 * t * t * (3 - 2 * t);
+    return v.set((c.x * n + a.x * m * .93) * .44 * k, (c.y * n + a.y * m * 1.015) * .45 * k, (c.z * n + a.z * m * 1.16) * .48 * k, air);
+  };
   // (what is laid over the ground keeps the ground's own share of the picture whole: in AR nothing of the land lets your room through)
   const over = (m, whole) => { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; if (whole) { m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } return m; };
   const some = (...n) => { const u = shared(), o = {}; for (const k of n) o[k] = u[k]; return o; };
@@ -173,7 +178,7 @@ void d3Body(inout Surf s, vec3 L) {
   const air = (geo, own, near) => { const m = over(ground(geo, own, near), true); m.blendDst = THREE.OneFactor; return m; };
   // a mesh of the set: at the foot of the focus, the set's own turn undone (the models lie as the content does: x east, y up)
   function mesh(set, geo, mat, name, order = 0, points) { const o = new (points ? THREE.Points : THREE.Mesh)(geo, mat), u = ZF(DIVE_LKEY[set.key]) / 2; o.name = name; o.frustumCulled = false; o.renderOrder = order; const q = dqInv(DIVE.Q[set.key]); o.quaternion.set(q[0], q[1], q[2], q[3]); o.position.set(...dqRot(q, [0, (PL.body.blanketTop - PL.body.Fo[2] - .012) / u, 0])); set.group.add(o); set.mats.push(mat); set.prime.push(geo); return o; }
-  return { WATER, LIGHT, LAID, ground, air, puff, river, lamps, light, mesh, shared, over, some, at, TILE, forget() { U = null; zU = NaN; } };
+  return { WATER, LIGHT, LAID, ground, air, puff, river, lamps, light, level, mesh, shared, over, some, at, TILE, forget() { U = null; zU = NaN; } };
 })();
 
 SETS.globe = function (K) {
