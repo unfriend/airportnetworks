@@ -60,8 +60,12 @@ SETS.page = function (K) {
       body: `${see} vec2 e = vec2(${RIM[0]}, ${RIM[1]}) - abs(vXY); pic += vec3(0.75, 0.85, 1.0) * (0.10 * smoothstep(0.012, 0.002, min(e.x, e.y)) * uLamp.x); ${PANE} ${veil} pgV = mix(1.0 - mix(0.22, 0.88, pgO * smoothstep(0.30, 0.90, clear)) * smoothstep(0.05, 0.6, uSolid), 1.0 - smoothstep(0.02, 0.30, uSolid), uHol);` }), () => uSolid.value > .001), order);
     const sheet = pane(G(s + 'sheet'), 0, 1), hollow = pane(G(s + 'hollow'), 1, 2);
     // the solid things, and their cut faces with their piece of the picture
+    // (a scar is what mark's is: matte, ivory, lobed, darker in its creases, with a grain of fibers; the others are wet)
     const skin = (geo, grain, coat, thin) => add(geo, FX.solid(set, { geo, uv: true, coat, thin, wrap: .55, grain, uniforms: own, head: grown, move: GROW('0.003 * id.y'), fhead: PIC,
-      body: `float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = 0.42 + 0.58 * pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
+      body: `if (vS.w > 1.5 && vS.w < 2.5) { vec2 w_ = vGx.x < 0.5 ? vL.yz : vGx.x < 1.5 ? vL.zx : vL.xy; vec4 a_ = texture(uGrain, vec3(w_ * 1.3, 3.0)), b_ = texture(uGrain, vec3(w_ * 2.6, 7.0));
+    m.n = normalize(vN + vGA * ((a_.x - 0.5) * 1.7 + (b_.x - 0.5) * 1.8) + vGB * ((a_.y - 0.5) * 1.7 + (b_.y - 0.5) * 1.8)); float h = smoothstep(0.30, 0.92, m.open);
+    m.col = mix(vec3(0.50, 0.335, 0.26), vec3(0.84, 0.77, 0.66), h) * (0.90 + 0.10 * b_.z + 0.10 * a_.z); m.rough = 0.90; m.coat = 0.0; m.thin *= 0.35; }
+  float clear, lamp = pgLamp(vS.xy), l0 = lamp, vis = smoothstep(0.02, 0.55, vS.z), lit = 0.42 + 0.58 * pgLit(vS.w); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear), sk = m.col; float bk = clamp(0.30 - m.n.z, 0.0, 1.3);
   sk = mix(vec3(dot(sk, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 0.86, 1.0), sk, lit); m.col = mix(vec3(0.004), sk * lit, vis); m.coat *= vis * lit * lit * (1.0 - smoothstep(0.18, 0.60, length(fwidth(m.n)))); m.thin *= vis * lit; m.emi = mix(pgShow(pic), sk * (sqrt(sk) * l0 * lit * (0.07 + 0.42 * m.thin + 0.34 * bk * bk * m.open)), vis);` }), 0);
     const body = skin(unpack(s), { tile: 3, scale: 2.6, bump: .22, col: .08, rough: .2 }, .6, .7), inner = skin(G(s + 'inner'), { tile: 0, scale: 1.3, bump: -.50, col: -.50, rough: .1 }, .12, 2.4);
     const cg = G(s + 'caps'), caps = add(cg, FX.solid(set, { geo: cg, uv: true, coat: .35, uniforms: own, head: grown, move: GROW('0.0012 + 0.001 * id.y'), fhead: PIC, body: `float clear, lamp = pgLamp(vS.xy); vec3 pic = pgPic(vS.xy, vec2(1.0), lamp, clear); ${PANE}` }), 0);
