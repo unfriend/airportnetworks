@@ -2447,7 +2447,7 @@ SETS.region=function(K){
  const set=K.newSet('region'),L=ZL('size_region'),UNIT=ZF('size_region')/2,STEP=[6.55,6.0,5.5,5.0,4.4,3.0];
  const RIVER=[[6.35,0],[5.8,1]],CLOUD=[[5.45,0],[5.0,1],[4.35,1],[3.98,0]],LAMP=[[6.75,0],[6.35,1],[5.6,.7],[5.0,.4]];
  const GONE=REGION_CITY.hand-REGION_CITY.slow;let land=null,river=null,R=null,puffs=null,lamps=null,ring=null,runs=null;const LV=[];
- const here={river:Z=>Z<6.35&&Z>2.2,puffs:Z=>Z<5.45&&Z>3.98,lamps:Z=>Z<6.75&&Z>4.66,ring:Z=>Z<=GONE&&Z>2.2};
+ const here={river:Z=>Z<6.35&&Z>2.2,puffs:Z=>Z<5.45&&Z>3.98,lamps:Z=>Z<6.75&&Z>4.66,ring:Z=>Z<=GONE&&Z>1.65};
  const level=Z=>{const i=STEP.findIndex(z=>Z>z);return i<0?STEP.length:i;};
  const part=Z=>{const r=R[level(Z)];return[r.start,Z<=GONE?r.hole:r.count];};
  const share=Z=>Math.min(.75,.35*Math.pow(10,6.5-Z)**2),run=Z=>(Z<=GONE?runs.out:runs.all);
@@ -2468,7 +2468,7 @@ SETS.region=function(K){
  },
  drawn:Z=>Z>Math.log10(2*REGION_CITY.edge/DIVE.air),
  update(S){
- const Z=S.dz,r=R[level(Z)],px=1/(DIVE_PX*3.859),u=Math.pow(10,Z)/2;EARTH.light(Z);{const l=LV[level(Z)];l.setDrawRange(0,Z<=GONE?r.hole:r.count);land[0].geometry=land[1].geometry=l;}land[0].visible=Z>=EARTH.TILE;land[1].visible=Z<EARTH.TILE;ring.visible=here.ring(Z);{const m=land[1].material;m.polygonOffset=Z<=REGION_CITY.from&&Z>GONE;m.polygonOffsetUnits=ring.material.polygonOffsetUnits=Math.min(7e4*250/u,19*u);}
+ const Z=S.dz,r=R[level(Z)],px=1/(DIVE_PX*3.859),u=Math.pow(10,Z)/2;EARTH.light(Z);{const l=LV[level(Z)];l.setDrawRange(0,Z<=GONE?r.hole:r.count);land[0].geometry=land[1].geometry=l;}land[0].visible=Z>=EARTH.TILE;land[1].visible=Z<EARTH.TILE;ring.visible=here.ring(Z);{const m=land[1].material,w=ring.material.polygonOffsetUnits=Math.min(7e4*250/u,19*u);m.polygonOffset=Z<=REGION_CITY.from&&(Z>GONE||Z<2.9);m.polygonOffsetUnits=Z>GONE?w:w+900;}
  if((river.visible=here.river(Z))){river.geometry.setDrawRange(0,run(Z));river.material.uniforms.uWide.value.set(1/UNIT,px,.02,EARTH.at(RIVER,Z));river.material.uniforms.uLift.value=Z>STEP[2]?1:0;}
  if((puffs.visible=here.puffs(Z)))puffs.material.uniforms.uPuff.value.set(1.35*FORMS.anchor('earth.clouds').size,EARTH.at(CLOUD,Z),UNIT/1.7e5,px);
  if((lamps.visible=here.lamps(Z))){const m=lamps.material.uniforms;m.uOn.value.w=EARTH.at(LAMP,Z);m.uDot.value.set(Math.max(2.4*px*3.859,210/u),2.4,4.5,.8);}
