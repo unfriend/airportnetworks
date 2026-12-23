@@ -284,12 +284,13 @@ void main() {
 // What stands behind: on a page and in VR a dark room that turns into an evening sky while the land is there (dusk, sets/land.js); in AR
 // (your own room behind it) nothing
 const BACK = { on: null, want: 0, dusk: { value: 0 }, make(scene) {
-  const g = new THREE.SphereGeometry(60, 32, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, { uDusk: BACK.dusk, uSun: { value: LK.V3([-.80, .20, -.30]).normalize() } }),
+  const g = new THREE.SphereGeometry(60, 32, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, { uDusk: BACK.dusk, uSun: { value: LK.V3([-.80, -.06, -.30]).normalize() } }),
     vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uDusk; uniform vec3 uSun; ${LK.GLSL.FIN}
 void main() {
   vec3 d = normalize(vD); float h = d.y * .5 + .5, s = max(dot(d, uSun), 0.), az = .5 + .5 * dot(normalize(d.xz + 1e-4), normalize(uSun.xz)); vec3 c = mix(vec3(.0050, .0055, .0120), vec3(.0095, .0125, .0260), smoothstep(.15, .8, h));
-  float u = d.y; vec3 e = mix(vec3(.115, .044, .040), vec3(.034, .028, .066), smoothstep(-.02, .26, u)); e = mix(e, vec3(.006, .010, .034), smoothstep(.12, .72, u)); e = mix(vec3(.010, .008, .018), e, smoothstep(-.42, .02, u)); e *= .55 + .75 * az; e += vec3(.30, .12, .05) * pow(s, 7.) * .55;
+  float u = d.y + .17; vec3 e = mix(vec3(.330, .108, .092), vec3(.120, .044, .104), smoothstep(.0, .10, u)); e = mix(e, vec3(.026, .026, .082), smoothstep(.07, .27, u)); e = mix(e, vec3(.0055, .0085, .030), smoothstep(.20, .72, u)); e = mix(vec3(.0095, .0070, .0190), e, smoothstep(-.24, .0, u));
+  e *= mix(.26, .95, az * az); e += vec3(.62, .22, .10) * pow(s, 14.) * .34 + vec3(.9, .42, .18) * pow(s, 90.) * .30;
   c = mix(c, e, uDusk); c += (grid(gl_FragCoord.xy) - .5) * .0012; gl_FragColor = fin(c, 1.); }` });
   const s = new THREE.Mesh(g, m); s.renderOrder = -100; s.frustumCulled = false; const G = BACK.group = new THREE.Group(); G.add(s); scene.add(G); BACK.on = s;
 }, frame(t, ar) { if (BACK.on) BACK.on.visible = !ar; BACK.dusk.value = BACK.want; BACK.want = 0; } };

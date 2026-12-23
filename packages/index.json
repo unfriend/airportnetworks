@@ -1352,13 +1352,14 @@
       "list": "experiments",
       "needs": 365,
       "engine": 1,
-      "fp": "54cf124c1b7381a7",
-      "bytes": 4721928,
+      "fp": "60f368eada8ac7b4",
+      "bytes": 8236242,
       "files": {
+        "data/block.bin": "60751178882f4713",
         "data/land.bin": "75417ea441da83a5",
         "data/scar.bin": "2fcaa1d9ec9949bb",
         "data/slice.bin": "f07aa48437a3112e",
-        "main.js": "a10567630abd9882",
+        "main.js": "058cd85f9da98d7d",
         "story.json": "0ce4c268eef3ad33"
       }
     },
