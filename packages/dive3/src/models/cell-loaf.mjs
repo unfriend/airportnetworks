@@ -6,7 +6,7 @@ import { TAU, sub, mul, mad, add, cross, dot, norm, mix, mix3, smooth, clamp, be
 const nz = noise3(3);
 // the round body's radius along it, t = x over the half length
 export const prof = t => { const q = clamp(Math.abs(t)); return (1 - q ** 3.2) ** (1 / 2.05) * (1 - 0.19 * bell((t - 0.20) / 0.30) - 0.05 * bell((t + 0.58) / 0.2)) * (1 + 0.06 * t); };
-export const COL = { sea: lin('#63a294'), deep: lin('#2f7472'), amber: lin('#e2953c'), honey: lin('#f3bd6a'), rust: lin('#a8521f') };
+export const COL = { sea: lin('#63a294'), deep: lin('#2f7472'), amber: lin('#e2953c'), honey: lin('#f3bd6a'), rust: lin('#a8521f'), clay: lin('#b5835a'), loam: lin('#80503c') };
 // soft like satin: broad cloudy tones, darker towards both ends
 export const outside = (p, seed = 0) => { const k = 0.5 + 0.5 * fbm(nz, p[0] * 1.7 + seed, p[1] * 1.5, p[2] * 1.5, 3), s = 0.5 + 0.5 * fbm(nz, p[0] * 7, p[1] * 7 + seed, p[2] * 7, 2); return { col: mul(mix3(COL.sea, COL.deep, clamp(smooth(0.22, 0.78, k) * 0.8 + 0.35 * smooth(0.62, 1, Math.abs(p[0])))), 0.86 + 0.28 * s), rough: 0.50 + 0.10 * s, wet: 0.40 }; };
 // one whole body (cell-place.mjs, mito) as n rings of so many sides. press(p): how far the nearest neighbour is; there the skin gives way
@@ -25,3 +25,9 @@ export function whole(F, b, n, sides, press, out = 1) {
 }
 // its colour: muted sea green, some bluer, some more olive, softly clouded, its underside dimmer (sat: 1 in the light)
 export const hue = seed => { const k = nr(seed * 0.61, 2.2, 7), q = 0.84 + 0.30 * (0.5 + 0.5 * nr(seed * 0.83, 6.1, 3)); return mul(k > 0 ? mix3([1, 1, 1], [1.26, 1.06, 0.80], k * 1.5) : mix3([1, 1, 1], [0.72, 0.90, 1.10], -k * 1.5), q); };
+// the coat of a whole one (sat: how far a side looks up, -1 to 1): where the light falls it is the clay of the opened ones, warmer or paler, its flanks and
+// all that lies in the shade go over into the cell's own teal; one in three keeps to the teal
+export const coat = (p, up, seed) => {
+  const o = outside(p, seed * 0.13).col, h = hue(seed), k = 0.5 + 0.5 * nr(seed * 0.47, 9.4, 5), w = (k < 0.36 ? 0.16 : 0.50 + 0.46 * k) * smooth(-0.35, 0.75, up), s = 0.5 + 0.5 * fbm(nz, p[0] * 2.1 + seed, p[1] * 2, p[2] * 2, 2), t = mul(mix3(COL.loam, COL.clay, clamp(0.25 + 0.75 * s + 0.35 * (k - 0.6))), 0.80 + 0.25 * s);
+  return mix3([0, 1, 2].map(c => o[c] * h[c]), t, w);
+};

@@ -6,7 +6,8 @@ import { LIE, RD, RAT, RDIR, MID, WAY, thread, phase } from './dna-way.mjs';
 import { ribbon, letters, rowsOf, CREAM, LETTER, HALF, DEEP } from './dna-carve.mjs';
 import { D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
 
-const EYE = norm([0, 1.944, 3.333]);
+// (which way you are from it: 25 degrees up as its chapter begins, 16 as the words come to it, 55 on a page)
+const EYE = norm([0, 0.42, 0.91]);
 export const HOLD = (() => { const o = norm(mad(EYE, RDIR, -dot(EYE, RDIR))), up = cross(RDIR, o), s = up[1] < 0 ? -1 : 1; return { o, up: mul(up, s), at: (b, u, z) => add(RAT, mad(mad(mul(RDIR, b), mul(up, s), u), o, z)) }; })();   // (along the thread, up on your picture, towards you)
 const GAPE = b => { const x = clamp(1 - (b / 2.7) ** 2); return 0.62 + 0.88 * x ** 0.7; };   // (how far each strand stands off the middle where they are parted)
 const evened = (P, n) => { let q = P; for (let i = 0; i < n; i++) q = q.map((p, j) => (j && j < q.length - 1 ? mul(add(add(q[j - 1], mul(p, 2)), q[j + 1]), 0.25) : p)); return q; };
@@ -14,8 +15,8 @@ const evened = (P, n) => { let q = P; for (let i = 0; i < n; i++) q = q.map((p, 
 // out and ends in a point (THIN: how thick it is, of the whole way 0 to 1)
 const THIN = u => 1 - 0.88 * smooth(0.42, 1, u);
 function copyWay() {
-  const P = [[1.75, -0.62, 0.35], [1.1, -0.6, 0.62], [0.3, -0.52, 0.74], [-0.5, -0.5, 0.86], [-1.2, -0.62, 1.1], [-1.9, -1.0, 1.7], [-2.5, -1.7, 2.8], [-2.8, -2.7, 4.0], [-3.6, -3.5, 5.0], [-5.0, -3.6, 5.5],
-    [-6.4, -2.9, 5.6], [-7.8, -2.9, 5.9], [-8.7, -4.1, 6.3], [-9.6, -5.4, 6.4], [-11.0, -5.7, 6.1], [-12.1, -4.7, 5.8], [-12.1, -3.3, 5.6], [-11.0, -2.5, 5.8], [-9.9, -2.9, 6.3], [-9.8, -3.9, 6.7], [-10.6, -4.3, 6.8], [-11.0, -3.8, 6.7]].map(q => HOLD.at(...q));
+  const P = [[1.75, -0.62, 0.35], [1.1, -0.6, 0.62], [0.3, -0.52, 0.74], [-0.5, -0.5, 0.86], [-1.2, -0.62, 1.1], [-1.9, -1, 1.7], [-2.41, -1.59, 2.63], [-2.67, -2.45, 3.65], [-3.34, -3.12, 4.5], [-4.54, -3.21, 4.93],
+    [-5.72, -2.62, 5.01], [-6.92, -2.62, 5.27], [-7.68, -3.63, 5.61], [-8.44, -4.74, 5.7], [-9.63, -5, 5.44], [-10.57, -4.14, 5.18], [-10.57, -2.96, 5.01], [-9.63, -2.27, 5.18], [-8.7, -2.62, 5.61], [-8.62, -3.46, 5.95], [-9.29, -3.8, 6.04], [-9.63, -3.38, 5.95]].map(q => HOLD.at(...q));
   const n = [...Array(12)].reduce(Q => evened(Q.flatMap((p, j) => (j ? [mix3(Q[j - 1], p, 0.5), p] : [p])), 1).filter((_, i, a) => a.length < 400 || i % 2 === 0), P), L = [0]; for (let i = 1; i < n.length; i++) L.push(L[i - 1] + dist(n[i], n[i - 1]));
   const N = Math.round(L[L.length - 1] / 0.5), o = []; let i = 1; for (let k = 0; k <= N; k++) { const x = L[L.length - 1] * k / N; while (i < n.length - 1 && L[i] < x) i++; o.push(mix3(n[i - 1], n[i], clamp((x - L[i - 1]) / (L[i] - L[i - 1])))); } return o;
 }

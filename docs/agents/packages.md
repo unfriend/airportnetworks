@@ -1,7 +1,7 @@
 # Story packages
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 32: The folder (1.9 KB)
+- 32: The folder (2.0 KB)
 - 54: The index: `tools/packages/scan.mjs` (1.8 KB)
 - 75: The shell (`index.html`, `HOST.packages`) (7.7 KB)
 - 140: The service worker (`sw.js`) (8.0 KB)
@@ -49,7 +49,7 @@ shared rooms' two circles).
 
 `story.json` holds `key`, `api` (the Story API it was written for: 1), `title`, `kick`, `col`, `desc` (all needed), and
 optionally `version`, `len`, `page`, `brand`, `sub`, `aria`, `thing`, `loading`, `authors`, `life`, `list` (`"stories"`,
-the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`) and `needs` (the oldest shell release), `minis` (v190: the file of its miniatures), `icon` (v185: its stations' miniature, a miniature's name `<key>.<set>`; its card's picture is the file `icon.png`, not this field), `intro` (`true` only: an introduction, the tutorial), `order` (a whole number: its place on the Stories screen, "The app's own stories as packages" below) and `engine` (a whole number of 1 or more, v276: the shell puts `main.js` together when it opens, "The shell"). Any other field is wrong (`tools/packages/scan.mjs` and `check.mjs`, `FIELDS`).
+the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`) and `needs` (the oldest shell release), `minis` (v190: the file of its miniatures), `icon` (v185: its stations' miniature, a miniature's name `<key>.<set>`; its card's picture is the file `icon.png`, not this field), `intro` (`true` only: an introduction, the tutorial), `order` (a whole number: its place on the Stories screen, "The app's own stories as packages" below) `engine` (a whole number of 1 or more, v276: the shell puts `main.js` together when it opens, "The shell") and `aside` (`true` only, 23 December 2026: that program compiled off the main thread, `HOST.loadAside`, `shell.md`). Any other field is wrong (`tools/packages/scan.mjs` and `check.mjs`, `FIELDS`).
 
 ## The index: `tools/packages/scan.mjs`
 
@@ -99,7 +99,7 @@ keeps").
   own code in `main.js`, its `//#use` lines left in and a line `//#from <area>` before each engine file's text;
   `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every cache), `engine.js`
   loaded through `HOST.mods`, the program put together by `HOST.engine.assemble` and run as a script element from a Blob
-  URL (`loadSrc`'s path, its `sourceURL` the story's address); `HOST.fp` the own text's fingerprint.
+  URL (`loadSrc`'s path, its `sourceURL` the story's address; with `aside` from the service worker's answer: `shell.md`); `HOST.fp` the own text's fingerprint.
   A few parts are not in `engine.js` but in files of their own beside it (7 December 2026, `tools/engine/pack.mjs`'s
   `AWAY`, the shell's line of the same name in `HOST.mods`): so far the globe's land, `GLOBE_LAND`, in `globe-land.js`.
   A text whose `//#use` lines name such a part (airports, pass and the exposome) has that file fetched beside

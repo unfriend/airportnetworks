@@ -2,7 +2,8 @@
 // about its own foot. What it is made of: park-leaf (the picture of leaves), park-tree (crowns), park-card (whole trees as pictures), park-place (where all stands, and when a tree
 // changes level), park-ground (lawn, shadows), park-wheel, park-folk (people), park-grass (sheaves of blades, high grass, daisies), park-fair (houses, rides), park-map and park-plan (the real plan), park-beyond (the city's wood). Notes: src/notes/S3.md.
 import fs from 'node:fs';
-import { D3_SUN, rng, smooth, lin, clamp, mix, noise3, fbm } from '../../../../tools/forms/math.mjs';
+import { rng, smooth, lin, clamp, mix, noise3, fbm } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { merge } from '../../../../tools/forms/join.mjs';
 import { crowd } from '../../../../tools/forms/scatter.mjs';
 import { leafPicture } from './park-leaf.mjs';
@@ -67,7 +68,7 @@ export default {
     ...Object.fromEntries(['b', 'd'].map(k => [k, KINDS[k]]).map(([k, [kind, seed]]) => ['park.tree.' + k, leaves({ close: { px: 260, seat: 3, Z: 0.6 }, levels: [{ tris: 3000, px: NEAR }], seen: ['a crown of its own kind, told apart in black at 60 px'], build() { return { mesh: [tree(plan(kind, seed), LEVELS.t1)], morph: false }; } })])),
     'park.trees': { build(F) { const P = cards(); return { maps: { 'park.trees': { col: F.image(CARD.w, CARD.h, (u, v, x, y) => { const o = 4 * (y * CARD.w + x); return [P[o], P[o + 1], P[o + 2], P[o + 3]]; }), q: 0.78 } } }; } },
     // the sky as a dome, stereographic, from overhead to a little under the level (sets/look.js, FBACK): long banks of cloud on a flat ceiling that lie east and west, torn at
-    // their edges, lit from the west; under 14 degrees the rim of the park as it stands round whoever sits at the blanket. Alpha: how thick the cloud; grey: its light, or the rim
+    // their edges, lit from the west; not the same all round: banks in the north, thin torn veils in the south behind you (s), small heaps in the east (o); under 14 degrees the rim of the park as it stands round whoever sits at the blanket. Alpha: how thick the cloud; grey: its light, or the rim
     'park.sky': { build(F) {
       const N = 512, n3 = noise3(909), W = 512, H = 256, at = (u, v, fx, fy, o, s) => { let a = 0, q = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (i ? u : 1 - u) * (j ? v : 1 - v); a += w * fbm(n3, (u - i) * fx + s, (v - j) * fy, s, o); q += w * w; } return a / Math.sqrt(q); };
       const D = new Float32Array(W * H), S = [], tile = f => { const a = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = f(x, y); return (u, v) => { u = (u - Math.floor(u)) * W - 0.5; v = (v - Math.floor(v)) * H - 0.5; const x = Math.floor(u), y = Math.floor(v), p = u - x, q = v - y, g = (i, j) => a[((y + j + H) % H) * W + (x + i + W) % W]; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; }; };
@@ -79,7 +80,7 @@ export default {
       for (const t of trees()) { const d = Math.hypot(t.e, t.n); if (t.over || d < 90 || (t.deep || 0) > 150) continue; const up = HIGH[t.kind] * t.s * (1 + t.tall), l = t.wide / 2; for (let k = 0; k < 9; k++) { const a = r() * 6.283, m = 0.62 * l * Math.sqrt(r()); dot(t.e + m * Math.cos(a), t.n + m * Math.sin(a), up * (0.42 + 0.44 * r()), 0.45 * l, q(d)); } for (let y = 0; y < 0.45 * up; y += 0.4) dot(t.e, t.n, y, 0.35, q(d)); }
       for (const t of shrubs()) if (Math.hypot(t.e, t.n) > 80) dot(t.e, t.n, 1.0 * t.s, 1.9 * t.s, 1);
       const rim = (A, e) => { const x = Math.floor(((A / (2 * Math.PI)) % 1 + 1) % 1 * w), y = Math.floor((14.5 - e) * h / 16); return y < 0 || e < 0 ? 0 : R[Math.min(h - 1, y) * w + x]; };
-      const look = (u, v) => { const x = (u - 0.5) / 0.47, z = (v - 0.5) / 0.47, r = Math.hypot(x, z), e = Math.PI / 2 - 2 * Math.atan(r), y = Math.sin(e), c = Math.cos(e) / (r || 1), k = 0.105 / (Math.max(y, 0) + 0.13), p = x * c * k, q = z * c * k, m = clamp(2.1 * bank(p, q) - 0.95 + 0.26 * smooth(0.35, 0.8, y) + 0.7 * (small(3.1 * p + 0.37, 4.3 * q + 0.37) - 0.5)), low = clamp(9 - 36 * y); return [low >= 1 ? rim(Math.atan2(x, -z), e * 180 / Math.PI) : light(p, q) * (1 - low), m * m * (3 - 2 * m) * clamp(9 * Math.max(y, 0) - 0.25)]; };
+      const look = (u, v) => { const x = (u - 0.5) / 0.47, z = (v - 0.5) / 0.47, r = Math.hypot(x, z), e = Math.PI / 2 - 2 * Math.atan(r), y = Math.sin(e), h = 0.105 / (Math.max(y, 0) + 0.13) * Math.cos(e) / (r || 1), p = x * h, q = z * h, f = smooth(0.12, 0.60, r), s = f * smooth(-0.1, 0.75, z / (r || 1)), o = f * smooth(0.2, 0.9, x / (r || 1)), a = 2.1 * bank(p, q) - 0.95 + 0.7 * (small(3.1 * p + 0.37, 4.3 * q + 0.37) - 0.5), b = 1.5 * bank(p + 0.17, q + 0.55) - 0.83 + 1.25 * (small(2.6 * p + 0.7, 2.9 * q + 0.2) - 0.5), c = 0.7 * bank(p + 0.4, q + 0.3) - 0.28 + 1.2 * (small(1.3 * p + 0.1, 6 * q + 0.6) - 0.5), m = clamp(mix(mix(a, b, o), c, s) + 0.26 * smooth(0.35, 0.8, y)), low = clamp(9 - 36 * y); return [low >= 1 ? rim(Math.atan2(x, -z), e * 180 / Math.PI) : light(p, q) * (1 - low), m * m * (3 - 2 * m) * clamp(9 * Math.max(y, 0) - 0.25)]; };
       return { maps: { 'park.sky': { col: F.image(N, N, (u, v) => { let a = 0, b = 0; for (const i of [-1, 1]) for (const j of [-1, 1]) { const o = look(u + i / 4 / N, v + j / 4 / N); a += o[0] / 4; b += o[1] / 4; } return [a, a, a, b]; }, { raw: true }), q: 0.72 } } };
     } },
     'park.flat': leaves({ close: { px: 80, seat: 3, Z: 2 }, build() { return { meshes: { 'park.card': [hand(flat())] } }; } }),

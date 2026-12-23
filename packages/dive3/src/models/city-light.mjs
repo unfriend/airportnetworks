@@ -4,7 +4,7 @@
 // the edge of the shade climbs as the sun does, with no shadow map and nothing worked out a frame.
 const { max, min, floor, ceil, hypot, sin, cos, PI, sqrt } = Math;
 export const TAN = [-0.75, 2.75];   // aBake.y = (tangent - TAN[0]) / TAN[1]
-export const SUN = 285;             // the bearing it is worked out for: the sun goes from 305 to 270 while the city is in sight
+export const SUN = 270;             // the bearing it is worked out for: the evening's one sun (look.js), from Z 4.6 down
 export const HALF = 8250, CELL = 3, N = ceil(2 * HALF / CELL);
 export class Heights {
   constructor() { this.h = new Float32Array(N * N); }

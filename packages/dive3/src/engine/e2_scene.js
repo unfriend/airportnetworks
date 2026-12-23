@@ -26,6 +26,7 @@ function* diveMake() {
   diveIn = FORMS.load(diveFiles(DIVE.sets)); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.visible = false;   // (the shell's stars stay out: they know nothing of the lens's linear picture; a scene brings its own)
+  yield* GL.sets.scale.words;   // (the ruler's words, one after the other, while the files come)
 }
 // a load step that runs again until the files are in: FORMS unpacks a slice a call; and the grain and the noise with them. Both
 // are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait

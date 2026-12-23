@@ -8,7 +8,8 @@
 const NUC_R = 4e-6, NUC_NM = 1 / 4000, nucBand = (xr, Z) => (!xr || Z < -6.24 ? .36 : Z < -5.98 ? .2 : .12);   // (how far under the plane the wall needs the cut's material: a line of sight that enters between its skins must leave them within it; from afar sooner than close by or on a page, where you look down along the wall)
 const nucSink = Z => { const x = Math.min(1, Math.max(0, (-5.45 - Z) / .30)); return x * x * (3 - 2 * x); };   // (how far the ground round the focus has sunk from the plane down to the DNA)
 const nucRide = (x, z) => { const t = Math.min(1, Math.max(0, (Math.hypot(x, z) - .075) / .15)); return t * t * (3 - 2 * t); };   // (how much of the plane's height a place of the ground goes along with)
-const nucH = Z => Math.min(.4 * Math.pow(10, Z) / 2, 2.27e-6) / NUC_R;   // (the plane over the focus, model units: PL.slab's cut)
+const nucH = Z => { const h = Math.min(.4 * Math.pow(10, Z) / 2, 2.27e-6) / NUC_R, d = Math.max(0, .3745 - h), x = Math.min(1, Math.max(0, (-5.22 - Z) / .34)); return h + d - d * d / (d + .195 * (1 - x * x * (3 - 2 * x)) + 1e-9); };
+// (the plane over the focus, model units: PL.slab's cut. Down into the very top of the ball it comes slower than that until Z -5.56, or the opening would spring up: a plane cuts a ball's top open the faster the smaller the hole is)
 // uH: that height; uDeep: how fast it gets dark under the plane; uFine: how fine a pixel is; uEye: where your eyes are (nucEye)
 const NUC_U = { uH: { value: 1 }, uDeep: { value: .07 }, uFine: { value: 1e-3 }, uMid: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() }, uThin: { value: 1e5 }, uDusk: { value: 0 }, uLip: { value: new THREE.Vector3(0, 1, .07) }, uLift: { value: 0 }, uGone: { value: 1e4 }, uSink: { value: 0 }, uNear: { value: 3.95 }, uRoom: { value: 0 }, uLast: { value: 1 }, uHaze: { value: new THREE.Vector4() } };   // (uHaze: the look's own, but none in AR: before your room the far end of things thins out in its own colour, it does not go dark)
 // All chromatin, one text; its pictures (nucGrain) hold the normal, how open a place is and, so that every outline is the beads' own, where
@@ -156,7 +157,7 @@ const NUC_LOAD = {
   bed: Object.assign([[0, 0, 0, 0, 0, 0, 0, .02, .07, .13, .16, .2, .25, .33, .36, .37, .43, .45, .47, .51, .53, .56, .57, .57, .54, .54, .51, .35, .23, .2, .05, .01, 0], [0, 0, 0, 0, .01, .01, .02, .03, .06, .13, .18, .21, .29, .47, .7, .8, .99, 1.13, 1.22, 1.34, 1.35, 1.24, 1.25, 1.26, 1.24, 1.33, 1.14, .83, .42, .36, .1, .01, 0]], { z: -4.5 }),
 };
 SETS.nucleus = function (K) {
-  const set = K.newSet('nucleus'), Lkey = DIVE_LKEY.nucleus, L = ZL(Lkey), INV = { value: 1 }, OFF = -7.62, LAST = -7.10;   // (LAST: from there on the thread is alone: the ground and its clumps have gone)
+  const set = K.newSet('nucleus'), Lkey = DIVE_LKEY.nucleus, L = ZL(Lkey), NCUT = { value: .4 }, INV = { value: 1 }, OFF = -7.62, LAST = -7.10;   // (LAST: from there on the thread is alone: the ground and its clumps have gone)
   let P = [], cutM = null, table = null, TOP = 0;
   // a mesh of the file as a crowd of one, so that all share one program; its patches of 32 lie from the top down: lo, hi, their
   // lowest and highest corner (of the part each belongs to)
@@ -250,7 +251,7 @@ SETS.nucleus = function (K) {
     yield; const P = FORMS.crowd('nuc.waves').pos, T = new Uint16Array(9216); TOP = 0; yield;
     for (let i = 0; i < 9216; i++) { if (i % 1024 === 1023) yield; const x = 1.8 * ((i % 96 + .5) / 96 - .5), z = 1.8 * ((Math.floor(i / 96) + .5) / 96 - .5), q = 1 - x * x - z * z; T[i] = THREE.DataUtils.toHalfFloat(P[i]); if (q > 0) TOP = Math.max(TOP, Math.sqrt(q / (1 + P[i])) - set.F[1]); }
     const wv = new THREE.DataTexture(T, 96, 96, THREE.RedFormat, THREE.HalfFloatType); wv.minFilter = wv.magFilter = THREE.LinearFilter; wv.needsUpdate = true; yield;
-    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uWav: { value: wv }, uInv: INV, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
+    cutM = D3.mat('dry', { geo: u, gloss: true, morph: false, crowd: true, grain: true, grainUv: true, cut: 'cap', inside: NUC_IN, move: NUC_CUTMOVE, body: NUC_CUTBODY, uniforms: { ...NUC_U, uCut: NCUT, uWav: { value: wv }, uInv: INV, uHollow: { value: new THREE.Vector2(1, 1) }, uGrain: { value: grain }, uGrainK: { value: 88 }, uGrainA: { value: .34 } } });
     yield; const cut = mesh('nuc.shell cut', u, cutM, 4);
     return {
       at(Z, h) {
@@ -268,7 +269,7 @@ SETS.nucleus = function (K) {
     const runs = function* (xr) {
       const I = px.map(() => []), last = new Map(), D = NUC_STEP, put = (l, id, Z) => { const k = 65536 * l + id, r = last.get(k), a = px[l] < 5 ? D * .75 : D / 2; if (r && r[2] < Z + D) r[2] = Z - a; else { const e = [id, Z + a, Z - a]; last.set(k, e); I[l].push(e); } }, F = set.F;
       // (a list holds for a whole step: what the plane has not passed at its beginning)
-      for (let Z = -4.3; Z > -7.5; Z -= D) {
+      for (let Z = -4.3 - D; Z > -7.5; Z -= D) {   // (before that a pore is under two pixels wide)
         yield; const u = Math.pow(10, Z) / 2 / NUC_R, h0 = nucH(Z + D / 2), e = nucEye(xr, Z, u, E), reach = 12.5 * u, wide = SIZE * 370 * (xr ? Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);
         for (let i = 0; i < c.n; i++) {
           if (i % 256 === 255) yield; const x = c.pos[4 * i], y = c.pos[4 * i + 1], z = c.pos[4 * i + 2]; if (y + .0185 > h0 || x * x + y * y + z * z > reach * reach) continue;
@@ -300,7 +301,7 @@ SETS.nucleus = function (K) {
     },
     update(S) {
       const Z = S.dz, h = nucH(Z), s = Math.pow(10, L - Z), e = nucEye(!!DIVE.xr, Z, Math.pow(10, Z) / 2 / NUC_R, EYE); NUC_U.uEye.value.set(e[0], e[1], e[2]);
-      NUC_U.uHaze.value.copy(D3.u.uHaze.value); if (DIVE.ar) NUC_U.uHaze.value.x = 0; NUC_U.uH.value = h; NUC_U.uLift.value = .03 * (1 - ease(Z, -6.2, -6.34)); NUC_U.uSink.value = nucSink(Z); nucLid(TOP, h, NUC_U.uLip.value); NUC_U.uLast.value = DIVE.ar ? 1 : 1 - .72 * ease(Z, -6.72, -7.0); NUC_U.uRoom.value = DIVE.ar ? 1 : 0; NUC_U.uNear.value = DIVE.xr ? 3.08 : 3.95; NUC_U.uGone.value = Z >= -5.19 || DIVE.ar ? 1e4 : 6.4 * Math.pow(10, -1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6)); NUC_U.uDusk.value = ease(Z, -6.12, -6.52) + .15 * ease(Z, -6.7, -7.1); NUC_U.uThin.value = DIVE.xr ? 1.7e5 : 1e5; NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NUC_U.uFine.value = 1.2 / (370 * s);
+      NUC_U.uHaze.value.copy(D3.u.uHaze.value); if (DIVE.ar) NUC_U.uHaze.value.x = 0; NUC_U.uH.value = h; NUC_U.uLift.value = .03 * (1 - ease(Z, -6.2, -6.34)); NUC_U.uSink.value = nucSink(Z); nucLid(TOP, h, NUC_U.uLip.value); NUC_U.uLast.value = DIVE.ar ? 1 : 1 - .72 * ease(Z, -6.72, -7.0); NUC_U.uRoom.value = DIVE.ar ? 1 : 0; NUC_U.uNear.value = DIVE.xr ? 3.08 : 3.95; NUC_U.uGone.value = Z >= -5.19 || DIVE.ar ? 1e4 : 6.4 * Math.pow(10, -1.02 * Math.pow((-5.19 - Z) / 1.56, 4.6)); NUC_U.uDusk.value = ease(Z, -6.12, -6.52) + .15 * ease(Z, -6.7, -7.1); NUC_U.uThin.value = DIVE.xr ? 1.7e5 : 1e5; NUC_U.uDeep.value = .06 + .3 * h; INV.value = 1 / s; NCUT.value = h * NUC_R * 2 / Math.pow(10, Z); NUC_U.uFine.value = 1.2 / (370 * s);
       for (const p of P) if (Z > FROM || Z <= OFF) p.hide(); else p.at(Z, h);
     },
     // round you, all counted in pictures of 150 x 157 at every .1 decades: the wall's cut band (every triangle, hidden ones too: a

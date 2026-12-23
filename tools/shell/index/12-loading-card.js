@@ -7,9 +7,11 @@
 // menu's clock sat: the owner, 1 November 2026, "watch can be totally hidden now"). It shows only once a load has taken 0.4 s, fades out over
 // the new story's first frames (drawn over them, HOST.loading.wrap) and lives in a scene of its own, never in a story's,
 // made once with HOST.quiet set. It is placed in the renderer's reference space (where three.js puts the camera); in AR
-// the room shows through. The headset draws it between the story's steps, so a step must not run long.
+// the room shows through. The headset draws it between the story's steps, so a step must not run long. Where a story cannot help it
+// (23 December 2026: a program no browser of this device has linked yet holds every frame up, 60 to 100 ms on a Quest 3), it says still, the fourth value:
+// the card stays where it stands in the room instead of easing after your head, so that nothing is seen to stop.
 HOST.loading = (() => {
-  const L = { meta: null, done: 0, total: 0, label: '', n: 0, on: false, ran: false, fade: false, t0: 0, last: 0, a: 0, placed: false, sc: null, cam: null, card: null, sig: '', scam: null };
+  const L = { meta: null, done: 0, total: 0, label: '', still: false, n: 0, on: false, ran: false, fade: false, t0: 0, last: 0, a: 0, placed: false, sc: null, cam: null, card: null, sig: '', scam: null };
   const el = id => document.getElementById(id), FONT = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", Arial, sans-serif`;
   const head = new THREE.Vector3(), hq = new THREE.Quaternion(), to = new THREE.Vector3(), fw = new THREE.Vector3();
   // the page: the bar and the step under the story's loading line, changed at most every 150 ms and only where they
@@ -82,8 +84,10 @@ HOST.loading = (() => {
     fw.set(0, 0, -1).applyQuaternion(hq); fw.y = 0;
     if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1);
     to.copy(head).addScaledVector(fw.normalize(), 1.2); to.y -= 0.15;
-    if (!L.placed) { L.card.m.position.copy(to); L.placed = true; } else L.card.m.position.lerp(to, 1 - Math.exp(-dt * 3));
-    L.card.m.lookAt(head);
+    if (!L.placed || !L.still) {
+      if (!L.placed) { L.card.m.position.copy(to); L.placed = true; } else L.card.m.position.lerp(to, 1 - Math.exp(-dt * 3));
+      L.card.m.lookAt(head);
+    }
     L.card.m.material.opacity = L.a; L.card.m.visible = true;
   }
   // the frame loop while a story builds in a headset
@@ -118,7 +122,7 @@ HOST.loading = (() => {
       page(true); el('loading').classList.remove('gone');
     },
     fail(msg) { L.total = 0; el('ldLine').textContent = msg; page(true); },
-    progress(done, total, label) { L.n++; L.done = +done || 0; L.total = +total || 0; L.label = label ? String(label) : ''; page(!L.done || L.done >= L.total); },
+    progress(done, total, label, still) { L.n++; L.done = +done || 0; L.total = +total || 0; L.label = label ? String(label) : ''; L.still = !!still; page(!L.done || L.done >= L.total); },
     // (MR2 row 2's fix round) how many steps the story has reported (each HOST.progress), and whether its load is whole:
     // its last step reported (LOAD's, done = total), or for a story that reports none, its frame loop given. Read by the
     // shell's watch on a story that fails while it is built (HOST.storyFault, startFailed)
@@ -126,7 +130,7 @@ HOST.loading = (() => {
     whole: () => (L.total > 0 ? L.done >= L.total : L.ran),
     // HOST.teardown: the frame loop while the next story builds (in a headset), or none
     start(xr) {
-      L.done = L.total = 0; L.label = ''; L.ran = false; L.fade = false; L.on = !!xr; L.t0 = performance.now(); L.last = 0; L.a = 0; L.placed = false; L.sig = '';
+      L.done = L.total = 0; L.label = ''; L.still = false; L.ran = false; L.fade = false; L.on = !!xr; L.t0 = performance.now(); L.last = 0; L.a = 0; L.placed = false; L.sig = '';
       page(true);
       if (!xr) return null;
       make();
@@ -160,9 +164,9 @@ HOST.loading = (() => {
     // whether the story on show is built (its frame loop given): HOST.arrange lays a copy over it from then on
     built: () => L.ran,
     // for tests and pictures: what shows now, and the scene itself
-    state: () => ({ on: L.on, fade: L.fade, a: L.a, since: performance.now() - L.t0, done: L.done, total: L.total, label: L.label,
+    state: () => ({ on: L.on, fade: L.fade, a: L.a, since: performance.now() - L.t0, done: L.done, total: L.total, label: L.label, still: L.still,
       card: !!(L.card && L.card.m.visible), cardAt: L.card ? L.card.m.position.toArray() : null }),
     parts: () => ({ scene: L.sc, cam: L.cam, card: L.card && L.card.m }),
   };
 })();
-HOST.progress = (done, total, label) => HOST.loading.progress(done, total, label);
+HOST.progress = (done, total, label, still) => HOST.loading.progress(done, total, label, still);
