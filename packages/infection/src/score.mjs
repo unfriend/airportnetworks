@@ -144,6 +144,50 @@ move('core_copy', 0, ['copy.work', 0, 8, 1]);
 move('core_net', 0, ['copy.work', 7.5, 5, 1]);
 move('core_grab', 0, ['copy.hubs', 0, 6, 1]);
 
+// ================================================================= sounds ==
+// everything happens at the middle of the picture (the trip's origin). A drop to a smaller scale is air moving past, lower the deeper; the round pulse belongs to
+// the three pictures that are one: the ring on the unfolded map, the hubs of the proteins, the ring on the lawn
+const snd = (n, s, name, gain, more, note) => cue(n, s, name, 'trip', 'origin', { gain, ...more }, note);
+snd('title.carried', 1, 'grow', .3, { dur: 4 }, 'the routes');
+snd('wave.start', 2.3, 'pulse', .35, {}, 'the first airport');
+for (const [q, k] of [[1, 1.1], [3.2, 1.2], [5, .95], [6.6, 1.3], [8, 1.05]]) snd('wave.chaos', q, 'step', .16, { pitch: k }, 'here and there');
+snd('wave.fold', 3, 'rise', .4, { dur: 5 }, 'the map unfolds');
+for (const [q, k] of [[1.6, 1], [4.2, .94], [6.8, .88]]) snd('wave.ring', q, 'pulse', .34, { pitch: k }, 'the ring runs outwards');
+snd('arrive.plane', -1.4, 'whoosh', .26, { dur: 3, pitch: 1.2 }, 'the map folds back');
+snd('arrive.plane', 6.5, 'whoosh', .34, { dur: 5, pitch: .8 }, 'down to Vienna');
+snd('arrive.you', -.6, 'whoosh', .26, { dur: 3, pitch: .75 }, 'into the hall');
+snd('breath.in', 5, 'rush', .34, { dur: 3 }, 'you breathe in');
+for (const q of [.8, 2.1, 3, 4.4]) snd('inside.catch', q, 'bubble', .12, { pitch: 1.2 + q / 12 }, 'the larger drops stick');
+snd('inside.spot', 0, 'whoosh', .24, { dur: 4.5, pitch: .7 }, 'down to the place');
+snd('carpet.hairs', -.6, 'whoosh', .22, { dur: 4, pitch: .65 }, 'among the hairs');
+snd('carpet.belt', .5, 'rush', .14, { dur: 3, pitch: .8 }, 'the belt');
+snd('door.size', -1, 'whoosh', .2, { dur: 3, pitch: .6 }, 'down to the virus');
+for (const [q, k] of [[2.4, 1], [3.9, 1.12], [5.6, 1.25]]) snd('door.sugar', q, 'step', .2, { pitch: k }, 'a hook takes hold');
+snd('door.carried', 6.4, 'bubble', .24, { pitch: .6 }, 'the pit closes');
+snd('ride.rails', 2, 'ratchet', .12, { dur: 7, n: 26 }, 'the walkers');
+for (const [q, k] of [[.8, .8], [2, .9], [3.2, 1]]) snd('ride.acid', q, 'bubble', .14, { pitch: k }, 'it turns sour');
+snd('ride.spring', 1.6, 'snap', .2, { pitch: .8 }, 'the hooks spring open');
+snd('ride.eight', .6, 'patter', .22, { dur: 2, pitch: .8 }, 'the eight threads');
+snd('copy.gate', 5, 'whoosh', .2, { dur: 3, pitch: .55 }, 'through the gate');
+snd('copy.work', .6, 'patter', .18, { dur: 6, pitch: 1.4 }, 'copies');
+snd('copy.work', 7.5, 'grow', .32, { dur: 5 }, 'the net of proteins');
+for (const [q, k] of [[.3, 1], [2.6, .94], [4.9, .88]]) snd('copy.hubs', q, 'pulse', .34, { pitch: k }, 'the hubs, held');
+snd('out.bud', -.4, 'whoosh', .24, { dur: 3, pitch: .8 }, 'back to the door');
+for (const [q, k] of [[2.4, .9], [4, 1.05], [5.2, 1.15], [6.4, 1.3], [7.2, 1.4]]) snd('out.bud', q, 'bubble', .15, { pitch: k }, 'one more goes free');
+for (const [q, k] of [[1, 1], [3.6, .94], [6.2, .88]]) snd('out.ring', q, 'pulse', .34, { pitch: k }, 'the ring runs outwards');
+snd('out.you', -.6, 'whoosh', .28, { dur: 3.4, pitch: 1.1 }, 'back up to you');
+snd('out.you', 5, 'rush', .3, { dur: 2.4 }, 'you breathe out');
+snd('cut.anti', 0, 'whoosh', .2, { dur: 2, pitch: .7 });
+snd('cut.anti', 2, 'patter', .18, { dur: 3, pitch: .9 }, 'antibodies sit down');
+snd('cut.anti', 5.6, 'knock', .24, {}, 'no hold');
+snd('cut.alarm', 1.6, 'ping', .22, {}, 'the first cell calls');
+snd('cut.alarm', 5.4, 'knock', .24, {}, 'the doors are locked');
+snd('cut.air', -.4, 'whoosh', .26, { dur: 2.6, pitch: 1.1 });
+snd('cut.air', 2.2, 'rush', .22, { dur: 3.4 }, 'fresh air');
+snd('cut.time', .2, 'whoosh', .32, { dur: 5, pitch: 1.25 }, 'up to the planes');
+snd('cut.last', 7.6, 'link', .2, { pitch: .9 }, 'one link');
+snd('cut.last', 8.8, 'snap', .2, { pitch: .9 }, 'cut');
+
 // ================================================================ writing ==
 const strings = { }; for (const [k, n] of CHAPTERS) strings['ch.' + k] = { en: n };
 for (const [n, panel, say] of LINES) { strings[n] = { en: panel }; if (say) strings[n + '.say'] = { en: say }; ev.push({ t: n.endsWith('.credits') ? at(n.split('.')[0], 1.2) : r2(Math.max(0.3, at(n, say ? -.35 : .3))), on: 'panel', what: 'line', line: n }); }
