@@ -51,7 +51,7 @@ SETS.machine = function (K) {
       const go = run > 0 && run < 1, x = G0 + (G1 - G0) * r, br = go ? sm(r * 12) * sm((1 - r) * 12) : 0, hand = sm((r - .30) / .4); for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const xx = x - .06 * j, y = (i ? P0 : P1) * (1 - hand) + (i ? C0 : C1) * hand, z = ZP + (ZC - ZP) * hand; gl.put(16 + 3 * i + j, Math.max(xx, G0), y, z, br * (1 - .3 * j), .34 - .07 * j); } gl.done();
     },
     anchors: { in: [G0, P1 + GR + .16, ZP], out: [G1, C1 + GR + .16, ZC], crank: [-END - .24, YS + .10, cz + .16], cams: [XU[4].x, YS + .02, ZS + .25], drums: [XU[7].x, C0 + .15, ZC + .1], A: [GX[0], P1 + .42, ZC], C: [GX[1], P1 + .42, ZC], G: [GX[2], P1 + .42, ZC], T: [GX[3], P1 + .42, ZC] },
-    cam: { default: [-24, 13, 4.9, -.05, .03, 0], all: [-22, 13, 6.1, .02, .02, 0], crank: [-46, 10, 2.6, -.95, -.18, .2], cams: [-30, 6, 1.35, -.25, -.22, .2], drums: [-20, 14, 1.3, .1, .14, .1], out: [20, 10, 2.9, 1.15, .12, 0], in: [-24, 12, 2.4, -1.15, .3, -.2] },
+    cam: { default: [-24, 13, 5.4, -.14, .03, 0], all: [-22, 13, 6.4, -.10, .02, 0], crank: [-46, 10, 2.6, -.95, -.18, .2], cams: [-30, 6, 1.35, -.25, -.22, .2], drums: [-20, 14, 1.3, .1, .14, .1], out: [20, 10, 2.9, 1.15, .12, 0], in: [-24, 12, 2.4, -1.15, .3, -.2] },
     controls: [{ key: 'let', label: 'The old letter', options: [['0', 'A'], ['1', 'C'], ['2', 'G'], ['3', 'T']] }, { key: 't', label: 'Crank', options: [['0', 'Start'], ['.15', 'Short'], ['.45', 'Middle'], ['1', 'Long'], ['1.6', 'Very long'], ['br', 'The picked branch']] }],
     explore(c) { const l = +c.let; return { machine_b1: l >> 1, machine_b0: l & 1, machine_t: c.t === 'br' ? set.brLen : +c.t, machine_run: 0 }; },
   });
