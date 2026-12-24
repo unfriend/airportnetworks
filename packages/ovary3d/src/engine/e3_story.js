@@ -4,7 +4,9 @@
 // folder; the words are data too: text.json, each line's spoken words beside it (<line>.say). The sets are listed once, in build.mjs.
 //#use @story-std
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = { egg: { default: 1.1, small: 1.1, far: 1.3 }, organ: { default: 1.5, whole: 1.35, face: 1.6, closed: 1.5, fringe: 1.2 }, room: { default: 1.1, in: 1.1 }, mark: { diary: 1.3 }, people: { default: 1.4, ring: 1.4, diary: 1.3 }, bench: { default: 1.5, up: 1.6, cut: 1.2, water: 1.2, dye: 1.2 }, page: { default: 1.6, side: 1.4, both: 1.9, one: 1.4, near: 1.3 }, grove: {} };
+const NARROW = { egg: { default: 1.1, small: 1.1, far: 1.3 }, organ: { default: 1.5, whole: 1.35, face: 1.6, closed: 1.5, fringe: 1.2 }, room: { default: 1.1, in: 1.1 }, mark: { diary: 1.3 }, people: { default: 1.4, ring: 1.4, diary: 1.3 }, bench: { default: 1.5, up: 1.6, cut: 1.2, water: 1.2, dye: 1.2 }, page: { default: 1.6, side: 1.4, both: 1.9, one: 1.4, near: 1.3 }, grove: { first: 1.4, square: 1.25, default: 1.25, way: 1.2, end: 1.35 } };
+// how far a view looks to the right for the side panel's sake; where there is none it looks straight at what it shows (the wood's square, whole on a phone held upright)
+FIT.grove = { default: [0, 0, 0, .26, 0, 0], way: [0, 0, 0, .14, 0, 0], end: [0, 0, 0, .06, 0, 0] };
 const OD = OVARY_DATA, D3 = OVARY3D_DATA, KD = Object.fromEntries(OD.kinds.map(k => [k.key, k])), FACTS = D3.facts;
 // (scores and r as the study prints them: two places, a true minus)
 const sc2 = v => (+v).toFixed(2), rT = OVARY_TREND.rText, pT = OVARY_TREND.pText;

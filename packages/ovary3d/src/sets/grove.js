@@ -52,7 +52,7 @@ varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4
   // the light of the way: out of the bark's furrows, and as a thread in the clear glass; both ways a little at a fork, then one
   if (vJ.x > 0.25) { float s = vW.x, back = vJ.y - s, on = smoothstep(-0.03, 0.01, back), lit = vJ.x > 0.75 ? on * (0.34 + 1.7 * exp(-max(back, 0.0) * 2.4)) : 0.0; lit += vJ.w * exp(-max(-back, 0.0) / 0.26) * step(back, 0.02) * 2.2; vec3 hue = mix(vec3(1.0, 0.60, 0.24), vJC.rgb, smoothstep(-0.12, 0.12, s - vJ.z));
     float cr = smoothstep(0.30, 0.95, b.b) * mix(1.0, 1.5, vF.x), em = mix(cr * 1.8 + 0.012, leaf ? 0.55 + 1.1 * rib + 0.9 * e * e : pow(nv, 2.5) * 0.62 + 0.34 * e * e + 0.10, gl) * smoothstep(-0.03, 0.16, vP.y); c += mix(hue, vec3(1.0, 0.9, 0.75), 0.10 * gl) * (em * lit * vJC.a); }
-  if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * uA, uA); return; }
+  if (uAR > 0.5) { float lo = smoothstep(0.02, 0.38, vP.y + 0.025 * sin(vP.x * 9.0 + vP.z * 6.0)); gl_FragColor = vec4(fxFin(c) * lo + vec3(0.075, 0.125, 0.115) * (1.0 - lo) * (0.08 + 1.1 * lo), lo) * uA; return; }   // (in a room: the foot goes down into a little lit mist, nothing dark stands on the floor)
   gl_FragColor = vec4(fxFin(c * vAir.a + vAir.rgb), 1.0) * mix(1.0, uA, uFade); return; }` });
     m.vertexShader = m.vertexShader.replace('GROVE_V', `uniform vec4 uJ[${NT}], uJC[${NT}]; attribute float aS, aG; attribute vec2 aB; attribute vec4 aC, aW, aP;`); m.fragmentShader = m.fragmentShader.replace('GROVE_V', ''); return m; };
     // while they come and go they are laid over the place behind, which has a picture of its own (a trunk in that place's mean color would stand before it like a cut-out): first how far off each point is, then the nearest alone
@@ -135,7 +135,7 @@ varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4
       if (go > 0) { put(gP, gQ, tile.position.x, tile.position.y, tile.position.z - .03, .26); tint(gC, gQ, ROSE, .10 * go); put(gP, gA, px, py, pz, .10); tint(gC, gA, WARM, .34 * go); } else { none(gQ); none(gA); }
       // (the fork itself lights up while the question is asked)
       for (let q = 0; q < 3; q++) { const a = q < n ? 1 - smooth(clamp((Math.abs(x - q - 1) - .05) / .25, 0, 1)) : 0; if (a > .003) { onWay(W, W.forks[q]); put(gP, gQ + 2 + q, PC[0], PC[1], PC[2] + .04, .17); tint(gC, gQ + 2 + q, WARM, .34 * a); } else none(gQ + 2 + q); }
-      { const g = come * (.10 + .20 * taken + .06 * vote); put(gP, gQ + 1, sq.position.x, sq.position.y, sq.position.z - .34, .80); MIXC[0] = lerp(ROSE[0], col[0], taken); MIXC[1] = lerp(ROSE[1], col[1], taken); MIXC[2] = lerp(ROSE[2], col[2], taken); tint(gC, gQ + 1, MIXC, smooth(clamp((come - .5) * 2, 0, 1)) * g); } }
+      { const g = come * (.10 + .20 * taken + .06 * vote); put(gP, gQ + 1, sq.position.x, sq.position.y, sq.position.z - .34, .56); MIXC[0] = lerp(ROSE[0], col[0], taken); MIXC[1] = lerp(ROSE[1], col[1], taken); MIXC[2] = lerp(ROSE[2], col[2], taken); tint(gC, gQ + 1, MIXC, smooth(clamp((come - .5) * 2, 0, 1)) * g); } }
     const A = FL.col.array;
     for (let i = 0; i < NT; i++) {
       const T = I.trees[i], k = V[i], W = T.ways[k], tot = totOf(W), e = T.ends[W.end], col = kindC[k], late = LATE[i], u = i ? clamp((climb - .34 * late) / .60, 0, 1) : path / 4, open = i ? smooth(clamp((climb - .34 * late - .54) / .10, 0, 1)) : smooth(clamp((path - 3.86) / .14, 0, 1));
@@ -159,7 +159,7 @@ varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4
     anchors: { center: [0, EYE, -2.1], square: [SQ[0], SQ[1] + .34, SQ[2]], tree: [I.spots[0][0] + .20, I.spots[0][1] - .22, I.spots[0][2]], pool: [SQ[0], SQ[1] - .50, SQ[2]], numbers: [.12, 1.95, -2.1] },
     labels: [],
     // (first: the page's `one`; seat: where you sit in a headset, between the trunks; one unit is one metre. The page stands a step behind the seat)
-    cam: { default: [-6, 3, 3.3, .16, .14, -.15], square: [-6, 4, 3.5, .10, .16, -.15], first: OVARY3D_DATA.place.view.one, way: [-5, 1, 2.95, .04, .02, -.15], end: [-2, -3, 2.6, .08, .30, -.10], wide: [-6, 0, 4.7, .05, .66, -.60], vote: [-3, 3, 2.9, -.20, .12, 0], seat: [0, 0, .1, 0, 0, 1.9] },
+    cam: { default: [-6, 3, 3.3, -.10, .14, -.15], square: [-6, 4, 3.5, .10, .16, -.15], first: OVARY3D_DATA.place.view.one, way: [-5, 1, 2.95, -.10, .02, -.15], end: [-2, -3, 2.6, .02, .30, -.10], wide: [-6, 0, 4.7, .05, .66, -.60], vote: [-3, 3, 2.9, -.20, .12, 0], seat: [0, 0, .1, 0, 0, 1.9] },
     xr: XRO,
     controls: [],
     explore: () => ({ grove_in: 1, grove_beads: 1, grove_path: 4, grove_climb: 1, grove_vote: 1 }),
