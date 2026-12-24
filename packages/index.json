@@ -1346,8 +1346,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "311aa3ce2bbe82d4",
-      "bytes": 15828976,
+      "fp": "19dc9f8cba13b04d",
+      "bytes": 15830533,
       "files": {
         "audio/narration.mp3": "b04d5e4078ad9a18",
         "data/carpet.bin": "ef4bfde04618127b",
@@ -1385,7 +1385,7 @@
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "53a9e2f2320a9afb",
         "icon.png": "39a7a5b6bf11048d",
-        "main.js": "6870ebaeeea49354",
+        "main.js": "d4f1f66bcc482fae",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "5b99df0636041ab4"
       }

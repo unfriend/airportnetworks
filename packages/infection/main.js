@@ -223,8 +223,8 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [80.08,C,6600000,face(44,-30)],
  [84.63,[0,0,0],1300000,face(47.6,10)],
  [89.02,[-600,300,-350],1500,ground(34,26)],
- [91.02,[-640,309,-390],112,ground(17,24)],
- [95.75,[-505,294,-290],80,ground(14,14)],
+ [91.02,[-625,309,-378],74,ground(15,24)],
+ [95.75,[-505,294,-290],50,ground(12,14)],
  [97.05,[0,4,0],75,ground(30,5)],
  [99.96,[0,2,0],6,ground(37,-5)],
  [103.95,[0,1.2,0],1.15,ground(8)],
@@ -2860,15 +2860,22 @@ vec4 clipL(vec3 p) { return projectionMatrix * (modelViewMatrix * vec4(p, 1.0));
 `;if(late())yield;const SEA=`
 
 vec3 relief(vec2 p) {
-vec3 s = vec3(0.0); float b = floor(uZoom.y) + 2.0;
+vec3 s = vec3(0.0); float b = floor(uZoom.y) + 2.0, high = 0.5; vec2 bend = vec2(0.0);
 for (int i = 0; i < 5; i++) {
 float k = b - float(i), x = k - uZoom.y, w = smoothstep(2.0, 1.0, x) * smoothstep(-3.0, -2.0, x), len = exp2(k), a = k * 2.1; mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a));
-vec3 t = texture2D(tNoise, R * p / (8.0 * len) + vec2(0.137, 0.731) * k).xyz * 2.0 - 1.0; float amp = min(0.30 * len, 26.0 + 0.004 * len);
+vec3 t = texture2D(tNoise, R * (p + bend * len) / (8.0 * len) + vec2(0.137, 0.731) * k).xyz * 2.0 - 1.0; float amp = min(0.30 * len, 26.0 + 0.004 * len) * (0.55 + 0.9 * high); bend = mix(bend, 0.55 * (t.yz * R), w); high = mix(high, 0.5 + 0.5 * t.x, 0.7 * w);
 s += vec3(t.x * amp, (t.yz * R) * (amp / len * 3.2)) * w;
 }
 
 vec2 d = normalize(uGo.xz), r = p - uPl.xz; float al = -dot(r, d), c = r.x * d.y - r.y * d.x, k = uPl.w * smoothstep(-4.0, 70.0, al) * exp(-max(al, 0.0) / 700.0), wd = 9.0 + 0.035 * max(al, 0.0), e = exp(-c * c / (wd * wd)), y = -17.0 * k * e + 7.0 * k * exp(-pow((abs(c) - 1.9 * wd) / wd, 2.0));
 s.x += y; s.yz += vec2(d.y, -d.x) * (34.0 * k * e * c / (wd * wd)); return s;
+}
+vec2 bendOf(vec2 p) { return 90.0 * (texture2D(tNoise, p / 1100.0).yz * 2.0 - 1.0); }
+
+float domes(vec2 p) {
+vec2 q = p / 210.0, c = floor(q); float s = 0.0;
+for (int i = 0; i < 9; i++) { vec2 k = c + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0); vec3 h = fract(sin(vec3(dot(k, vec2(127.1, 311.7)), dot(k, vec2(269.5, 183.3)), dot(k, vec2(419.2, 371.9)))) * 4375.5453); vec2 d = q - k - 0.15 - 0.7 * h.xy; float r = 0.13 + 0.20 * h.x * h.z; s += step(0.42, h.z) * (0.35 + 0.65 * h.y) * exp(-dot(d, d) / (r * r)); }
+return s;
 }
 vec3 towns(vec2 p) { vec2 a = p / ${(2*WIDE[0]).toFixed(1)} + 0.5, b = p / ${(2*WIDE[1]).toFixed(1)} + 0.5; float n = smoothstep(0.48, 0.24, length(b - 0.5)), g = texture2D(tGlow, a).x, h = texture2D(tGlow, b).y; g = mix(g, h, n * smoothstep(17.5, 14.5, uZoom.y)); g *= g; g *= 0.35 + 0.65 * g; return mix(vec3(1.0, 0.38, 0.10), vec3(1.0, 0.62, 0.32), g) * g; }
 `;if(late())yield;
@@ -2882,12 +2889,12 @@ varying vec3 vP, vE;
 void main() {
 vec3 E = vE - vP; float far = length(E); vec3 e = E / far; vec2 p = vP.xz; vec2 sh = e.xz / max(e.y, 0.18);
 p += sh * relief(p).x; vec3 h = relief(p); vec3 n = normalize(vec3(-h.y, 1.0, -h.z));
-float hill = clamp(h.x / (30.0 + 0.006 * uZoom.x), -1.0, 1.2), thick = 1.0 + 0.9 * hill, back = pow(max(dot(n, normalize(vec3(-0.25, 0.16, -1.0))), 0.0), 1.6), lee = 0.5 + 0.5 * n.y;
-vec3 c = vec3(0.021, 0.034, 0.074) * (0.25 + 0.75 * lee * lee) * (0.85 + 0.4 * hill) + vec3(0.21, 0.115, 0.125) * back; c *= mix(0.60, 1.0, smoothstep(15.5, 11.5, uZoom.y));
-c += towns(p) * (0.80 * exp(-1.25 * thick) * (1.0 + 2.4 * smoothstep(10.5, 14.5, uZoom.y)));
+float hill = clamp(h.x / (30.0 + 0.006 * uZoom.x), -1.0, 1.2), thick = 1.0 + 0.9 * hill, back = pow(clamp(0.5 + 0.5 * dot(n, normalize(vec3(-0.25, 0.30, -1.0))), 0.0, 1.0), 3.0), lee = 0.5 + 0.5 * n.y, pit = smoothstep(-0.9, 0.7, hill);
+vec3 c = vec3(0.024, 0.040, 0.086) * (0.35 + 0.65 * lee * lee) * (0.45 + 0.75 * pit) + vec3(0.105, 0.085, 0.125) * back * (0.35 + 0.65 * pit); c *= mix(0.60, 1.0, smoothstep(15.5, 11.5, uZoom.y));
+{ vec3 t = towns(p); float near = smoothstep(11.6, 9.4, uZoom.y); if (near > 0.01) t = mix(t, t * 0.55 + vec3(1.0, 0.60, 0.27) * (0.62 * domes(p + bendOf(p)) * smoothstep(0.0, 0.10, t.r)), near); c += t * (0.80 * exp(-1.25 * thick) * (1.0 + 2.4 * smoothstep(10.5, 14.5, uZoom.y))); }
 
 vec3 q = vec3(p.x, ${TOP}.0 + h.x, p.y) - uPl.xyz; float dd = dot(q, q); vec3 b = q - uGo * 95.0; float al = dot(b, uGo), ac = length(b - uGo * al);
-c += vec3(0.85, 0.92, 1.0) * (uBl.x * 0.34 / (1.0 + dd / 520.0 + dd * dd / 1.2e6)) + vec3(1.0, 0.10, 0.06) * (uBl.y * 0.30 / (1.0 + dd / 420.0 + dd * dd / 9.0e5)) + vec3(1.0, 0.80, 0.54) * (0.52 * uBl.z * exp(-al * al / 4200.0 - ac * ac / 520.0)) + vec3(1.0, 0.78, 0.5) * (0.10 * uBl.w / (1.0 + dd / 500.0));
+c += vec3(0.85, 0.92, 1.0) * (uBl.x * 0.34 / (1.0 + dd / 520.0 + dd * dd / 1.2e6)) + vec3(1.0, 0.10, 0.06) * (uBl.y * 0.30 / (1.0 + dd / 420.0 + dd * dd / 9.0e5)) + vec3(1.0, 0.80, 0.54) * (0.34 * uBl.z * exp(-al * al / 4200.0 - ac * ac / 520.0)) + vec3(1.0, 0.78, 0.5) * (0.10 * uBl.w / (1.0 + dd / 500.0));
 
 float m = texture2D(tNoise, p / 330000.0 + 0.31).x + 0.45 * texture2D(tNoise, p / 91000.0).x, r = length(p) / 125000.0, a = smoothstep(0.92, 1.12, m + 0.75 * (1.0 - r) * 0.9); a = mix(a, 1.0, uZoom.z);
 float o = length(vP.xz - uF.xz) / uZoom.w; a *= smoothstep(1.0, 0.72, o) * uA * uMelt; if (uAR > 0.5) a *= smoothstep(2.6, 1.7, length(vP.xz - uF.xz) / uZoom.x); else c = mix(c, vec3(0.030, 0.045, 0.085), 1.0 - exp(-pow(far / uZoom.x / 16.0, 2.0)));
@@ -2900,14 +2907,16 @@ void main() { ${BASIS} vec3 q = (position + vec3(0.5, 0.0, 0.0)) * ${LONG}.0, n 
 varying vec3 vP, vN, vE, vM; varying float vK;
 void main() {
 vec3 n = normalize(vN), e = normalize(vE); if (dot(n, e) < 0.0) n = -n; float up = 0.5 + 0.5 * n.y, rim = pow(1.0 - max(dot(n, e), 0.0), 3.0), back = pow(max(dot(n, normalize(vec3(-0.25, 0.16, -1.0))), 0.0), 1.4);
-vec3 t = towns(vP.xz), c = vec3(0.16, 0.21, 0.33) * (0.30 + 0.70 * up) + (vec3(0.10, 0.07, 0.05) + t * 0.6) * (1.0 - up) + vec3(0.95, 0.46, 0.34) * (0.55 * back) + vec3(0.30, 0.38, 0.55) * rim * 0.5; if (vK > 2.5 && vK < 4.5) c *= 0.72;
+vec3 t = towns(vP.xz), c = vec3(0.075, 0.105, 0.185) * (0.20 + 0.80 * up * up) + (vec3(0.13, 0.075, 0.04) + t * 0.6) * (1.0 - up) * (1.0 - up) + vec3(0.62, 0.36, 0.34) * (0.55 * back * back) + vec3(0.34, 0.46, 0.72) * rim * 0.7; if (vK > 2.5 && vK < 4.5) c *= 0.72;
+{ vec3 h = normalize(e + normalize(vec3(-0.25, 0.30, -1.0))); c += vec3(0.95, 0.72, 0.66) * (0.55 * pow(max(dot(n, h), 0.0), 60.0)); }
+float fin_ = smoothstep(0.055, 0.075, vM.y) * smoothstep(-0.80, -0.86, vM.x) * step(abs(vM.z), 0.02); c += vec3(0.95, 0.93, 0.86) * 0.42 * fin_ * smoothstep(0.17, 0.05, vM.y);
 c += vec3(0.8, 0.9, 1.0) * uBl.x * 0.10 + vec3(1.0, 0.1, 0.05) * uBl.y * 0.16 * step(vM.y, 0.0);
-float row = step(vK, 0.5) * step(0.004, vM.y) * step(vM.y, 0.0115) * step(-0.86, vM.x) * step(vM.x, -0.10), one = smoothstep(0.62, 0.42, abs(fract(vM.x * 92.0) - 0.5) * 1.4); c += vec3(2.4, 1.65, 0.85) * row * one;
+float row = step(vK, 0.5) * step(0.004, vM.y) * step(vM.y, 0.0115) * step(-0.86, vM.x) * step(vM.x, -0.10), one = smoothstep(0.62, 0.42, abs(fract(vM.x * 92.0) - 0.5) * 1.4); float seat = floor(vM.x * 92.0), dark = step(0.80, fract(sin(seat * 12.9898) * 43758.5453)), mine = step(abs(seat + 41.0), 0.5) * step(0.0, vM.z); c += (mix(vec3(3.1, 2.15, 1.10), vec3(0.25, 0.20, 0.16), dark) * (1.0 - mine) + vec3(5.2, 0.62, 0.95) * mine) * row * one;
 float top = ${TOP}.0 + relief(vP.xz).x, a = exp(-max(top + 3.0 - vP.y, 0.0) / 9.0) * uA * uMelt; if (a < 0.01) discard; gl_FragColor = vec4(fin(c) * a, a);
 }`,32);if(late())yield;jet.material.depthWrite=true;if(late())yield;jet.material.side=THREE.FrontSide;if(late())yield;
  const quads=(n,own)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.instanceCount=n;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e6);for(const k in own)g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(own[k].flat()),4));return g;};if(late())yield;
- const LAMPS=[[-.67,.045,-.49,5],[-.67,.045,.49,5],[-.68,.045,-.49,9],[-.68,.045,.49,9],[-.42,-.055,0,8],[-1,.03,0,4],[-.33,-.035,-.05,13],[-.33,-.035,.05,13]];if(late())yield;const LCOL=[[1,.08,.05,3],[.1,1,.35,3],[.85,.92,1,0],[.85,.92,1,0],[1,.1,.06,1],[1,.95,.85,3],[1,.88,.7,2],[1,.88,.7,2]];if(late())yield;
- const stars=mesh(quads(8,{aL:LAMPS,aC:LCOL}),'lamps of the plane',`attribute vec4 aL, aC; varying vec2 vQ; varying vec3 vC;
+ const LAMPS=[[-.67,.045,-.49,5],[-.67,.045,.49,5],[-.68,.045,-.49,9],[-.68,.045,.49,9],[-.42,-.055,0,8],[-1,.03,0,4],[-.33,-.035,-.05,13],[-.33,-.035,.05,13],[-.4405,.0075,.052,3.4]];if(late())yield;const LCOL=[[1,.08,.05,3],[.1,1,.35,3],[.85,.92,1,0],[.85,.92,1,0],[1,.1,.06,1],[1,.95,.85,3],[1,.88,.7,2],[1,.88,.7,2],[1,.13,.24,3]];if(late())yield;
+ const stars=mesh(quads(9,{aL:LAMPS,aC:LCOL}),'lamps of the plane',`attribute vec4 aL, aC; varying vec2 vQ; varying vec3 vC;
 void main() { ${BASIS} vec3 P = uPl.xyz + (uGo * (aL.x + 0.5) + Y * aL.y + R * aL.z) * ${LONG}.0, E = normalize(eyeL() - P), X = normalize(cross(vec3(0.0, 1.0, 0.0), E)), Z = cross(E, X); float in_ = smoothstep(6.0, -14.0, P.y - ${TOP}.0), k = aC.w < 0.5 ? uBl.x : aC.w < 1.5 ? uBl.y : aC.w < 2.5 ? uBl.z * (0.35 + 0.65 * pow(max(dot(E, uGo), 0.0), 2.0)) : uBl.w, r = aL.w * (1.0 + 1.7 * in_);
 vQ = position.xy; vC = aC.rgb * (k * uA * uMelt * mix(1.0, 0.42, in_) * exp(-max(${TOP}.0 - 26.0 - P.y, 0.0) / 14.0)); gl_Position = k < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P + (X * position.x + Z * position.y) * r + E * 6.0); }`,`
 varying vec2 vQ; varying vec3 vC; void main() { float q = dot(vQ, vQ); if (q > 1.0) discard; float a = (1.0 - q) * (1.0 - q); vec3 c = vC * a * (2.6 * exp(-q * 90.0) + 0.42 * exp(-q * 9.0) + 0.06); c = fin(c); gl_FragColor = vec4(c, uAR * 0.5 * max(c.r, max(c.g, c.b))); }`,40);if(late())yield;
@@ -2918,13 +2927,13 @@ vec3 d = normalize(vD), t = normalize(uF - uEye); float c0 = dot(d, t), down = -
 
 float l = uZoom.y * 1.1, g = fract(l), s = 0.0; for (int i = 0; i < 2; i++) { float k = g + float(i); s += (texture2D(tNoise, q * 0.16 * exp2(k) + vec2(0.37, 0.11) * (float(i) - floor(l))).x - 0.5) * (i == 0 ? g : 1.0 - g) * 2.0; }
 float warm = uVeil.y * exp(-(1.0 - c0) * 5.5) + 0.20 * smoothstep(-0.2, 0.9, down);
-vec3 c = vec3(0.017, 0.025, 0.046) * (1.15 - 0.45 * down) + vec3(1.0, 0.50, 0.20) * (0.085 * warm); c *= 1.0 + 0.55 * s;
+vec3 c = vec3(0.017, 0.025, 0.046) * (1.15 - 0.45 * down) + vec3(1.0, 0.50, 0.20) * (0.085 * warm); c *= 1.0 + 1.15 * s;
 float a = clamp(uVeil.x * (1.0 + 0.35 * s * (1.0 - uVeil.x)), 0.0, 1.0) * uA * (uAR > 0.5 ? 0.75 : 1.0); if (a < 0.003) discard; gl_FragColor = vec4(fin(c) * a, a);
 }`,90);if(late())yield;veil.material.depthTest=false;if(late())yield;veil.material.side=THREE.BackSide;if(late())yield;
  const spots=[];if(late())yield;const tints=[];if(late())yield;for(let i=-3;i<=3;i++){if(late())yield;for(let j=-1;j<=1;j++){if(late8())yield;spots.push([i*12,9,-4+19*j,44]);tints.push([1,.56,.23,.16]);}}if(late())yield;
  for(let i=0;i<46;i++){if(late())yield;const a=6.283*rnd(),r=60+300*Math.sqrt(rnd());if(Math.abs(r*Math.sin(a))<45&&Math.abs(r*Math.cos(a))<95)continue;const cool=rnd()<.35;spots.push([r*Math.cos(a),9,r*Math.sin(a),12]);tints.push(cool?[.72,.84,1,.8]:[1,.62,.30,1]);}if(late())yield;
  const halos=mesh(quads(spots.length,{aL:spots,aC:tints}),'lamps in the fog',`attribute vec4 aL, aC; varying vec2 vQ; varying vec3 vC; varying float vH;
-void main() { vH = step(aL.w, 20.0); vec3 P = aL.xyz, E = eyeL() - P; float d = length(E); E /= d; vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), E)), Z = cross(E, X); float k = aC.w * uVeil.z * uA * exp(-d / 150.0) * smoothstep(12.0, 45.0, d); vQ = position.xy; vC = aC.rgb * k; gl_Position = k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P + (X * position.x + Z * position.y) * (aL.w * (1.0 + d / 260.0))); }`,`
+void main() { vH = step(aL.w, 20.0); vec3 P = aL.xyz, E = eyeL() - P; float d = length(E); E /= d; vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), E)), Z = cross(E, X); float k = aC.w * uVeil.z * uA * exp(-d / 230.0) * smoothstep(12.0, 45.0, d); vQ = position.xy; vC = aC.rgb * k; gl_Position = k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P + (X * position.x + Z * position.y) * (aL.w * (1.0 + d / 260.0))); }`,`
 varying vec2 vQ; varying vec3 vC; varying float vH; void main() { float q = dot(vQ, vQ); if (q > 1.0) discard; float a = (1.0 - q) * (1.0 - q); vec3 c = fin(vC * a * (vH > 0.5 ? 1.7 * exp(-q * 60.0) + 0.75 * exp(-q * 6.0) + 0.16 : 0.24)); gl_FragColor = vec4(c, uAR * 0.5 * max(c.r, max(c.g, c.b))); }`,91);if(late())yield;halos.material.depthTest=false;if(late())yield;
  const back=[0,0,3.6];if(late())yield;const seat=[0,0,0];if(late())yield;const q1=[0,0,0,1];if(late())yield;
  return Object.assign(set,{params:{fog_plane:0,trip_at:0},mood:{top:'#070b18',low:'#0c1322',pool:'#1b2438',size:1.4,up:.5},
@@ -2932,7 +2941,7 @@ varying vec2 vQ; varying vec3 vC; varying float vH; void main() { float q = dot(
  if(!L.put(S))return;const p=TRIP.pose(S.trip_at||0),w=p.w,lw=p.lw,u=S.fog_plane;
  q1[0]=-p.q[0];q1[1]=-p.q[1];q1[2]=-p.q[2];q1[3]=p.q[3];TRIP.turn(q1,back,seat);const y=p.f[1]+seat[1]*w;uEye.value.set(p.f[0]+seat[0]*w,y,p.f[2]+seat[2]*w);uF.value.set(p.f[0],p.f[1],p.f[2]);
  uZoom.value.set(w,Math.log2(w),1-sm(4.95,5.2,lw),Math.min(40*w,260000+40*Math.max(0,12000-w)));
- const inside=1-sm(TOP-30,TOP+130,y),low=sm(15,62,y),v=lw<3.4?inside*low:0;uVeil.value.set(v,1-sm(60,420,y),lw<3.2?inside*sm(14,30,y):0,0);
+ const inside=1-sm(TOP+1,TOP+120,y),low=sm(15,62,y),v=lw<3.4?inside*low:0;uVeil.value.set(v,1-sm(60,420,y),lw<3.2?inside*sm(14,30,y):0,0);
  const s=(u-.5)*RUN;uPl.value.set(AT[0]+GO[0]*s,AT[1]+GO[1]*s,AT[2]+GO[2]*s,sm(.18,.62,u));
  const b=(S.trip_at||0)%1.3,r=((S.trip_at||0)+.7)%1.1,seen=sm(3.6,3.2,lw);uBl.value.set((b<.05?b/.05:b<.40?Math.exp(-(b-.05)*11):0)*seen,(r<.4?Math.sin(Math.PI*r/.4):0)*seen,seen,seen);
  sea.visible=v<.999&&y>TOP-40;jet.visible=stars.visible=lw<3.7&&u>0&&u<1&&v<.98;veil.visible=v>.003;halos.visible=uVeil.value.z>.003;

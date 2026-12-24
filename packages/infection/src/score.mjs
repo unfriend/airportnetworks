@@ -92,7 +92,7 @@ const label = (n, s, dur, set, where, html, cls) => ev.push({ t: at(n, s), on: '
 const G = 'C', UM = 1e-6, NM = 1e-9;
 const WAY = [
   ['title', 0, 'CHI', 9.6e-8, 'face(41.9, -87.9)'], ['title.still', 4.6, 'CHI', 1.1e-7, 'face(41.9, -87.9)'], ['title.still', 9.6, 'CHI', 1.6e6, 'face(41.9, -84)'], ['title.carried', 1.6, G, 8.4e6, 'face(41, -74)'], ['wave.start', 0, G, 7.9e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.9e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.9e6, 'face(38, -52)'],
-  ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.2, '[-600, 300, -350]', 1500, 'ground(34, 26)'], ['arrive.nobody', 3.4, '[-640, 309, -390]', 112, 'ground(17, 24)'], ['arrive.nobody', 8.6, '[-505, 294, -290]', 80, 'ground(14, 14)'],
+  ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.2, '[-600, 300, -350]', 1500, 'ground(34, 26)'], ['arrive.nobody', 3.4, '[-625, 309, -378]', 74, 'ground(15, 24)'], ['arrive.nobody', 8.6, '[-505, 294, -290]', 50, 'ground(12, 14)'],
   ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(30, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(37, -5)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
