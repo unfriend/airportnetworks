@@ -3,6 +3,7 @@
 //        node packages/soil3d/src/shot.mjs --explore <set> [--ctl key=value,key=value] ... --out <dir>
 //   "10,22.5,60"      story seconds (the timeline's, not the recording's); a:b:n for n of them evenly from a to b
 //   --size 1280x720   --scale 2 (the device's pixels a CSS pixel)   --lens 0..3 (3; 0: as a headset sees it, without the page's lens)
+//   --hs              drawn as in a headset: its lighter earth and shapes, no lens
 //   --no-ui           no panel, bars or labels, the view centred
 //   --sheet <n>       also one sheet, n across (sheet.jpg; --name changes it); --only-sheet leaves the single pictures in a temporary folder
 //   --explore <set>   explore mode's scene instead; --ctl again for another picture; --turn <deg> round the view; --tab scenes|diseases|genes|layers
@@ -12,14 +13,14 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { start, args } from './pages.mjs';
-const { opt, flag, rest } = args, out = opt('--out'), [w, h] = opt('--size', '1280x720').split('x').map(Number), noUi = flag('--no-ui'), cols = +opt('--sheet', 0), only = flag('--only-sheet'), name = opt('--name', 'sheet'), jobs = Math.max(1, Math.min(4, +opt('--jobs', 1)));
+const { opt, flag, rest } = args, out = opt('--out'), [w, h] = opt('--size', '1280x720').split('x').map(Number), noUi = flag('--no-ui'), cols = +opt('--sheet', 0), only = flag('--only-sheet'), hs = flag('--hs'), name = opt('--name', 'sheet'), jobs = Math.max(1, Math.min(4, +opt('--jobs', 1)));
 const lens = +opt('--lens', 3), scale = +opt('--scale', 1), set = opt('--explore'), turn = +opt('--turn', 0), tab = opt('--tab', ''), ctls = []; for (let c; (c = opt('--ctl')) !== null;) ctls.push(Object.fromEntries(c.split(',').map(x => x.split('='))));
 const list = set ? (ctls.length ? ctls : [{}]).map(c => ({ ctl: c, label: `${set} ${Object.entries(c).map(x => x.join('=')).join(' ')}` })) : (rest[0] || '').split(',').filter(Boolean).flatMap(x => { const [a, b, n] = x.split(':').map(Number); return n ? Array.from({ length: n }, (_, i) => a + (b - a) * i / Math.max(1, n - 1)) : [a]; }).map(s => ({ s, label: `${Math.round(s * 100) / 100} s` }));
 if (!out || !list.length || list.some(l => l.s !== undefined && !Number.isFinite(l.s))) { console.log('usage: node packages/soil3d/src/shot.mjs "10,22.5,60" --out <dir> [--size 1280x720] [--sheet 4] [--no-ui] [--explore <set> --ctl key=value,...] [--turn <deg>] [--lens 0] [--jobs 2]'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 const dir = only ? fs.mkdtempSync(path.join(os.tmpdir(), 'soil3d-')) : out, app = await start(), errors = new Set(), t0 = Date.now(), res = []; let next = 0;
 await Promise.all(Array.from({ length: Math.min(jobs, list.length) }, async () => {
-  const pg = await app.page({ w, h, noUi, lens, scale });
+  const pg = await app.page({ w, h, noUi, lens, scale, hs });
   while (!pg.dead) {
     const i = next++; if (i >= list.length) break; const L = list[i];
     try { L.st = set ? await pg.explore(set, L.ctl, turn, tab) : await pg.at(L.s); } catch (e) { errors.add(`${L.label}: ${e.message}`); continue; }

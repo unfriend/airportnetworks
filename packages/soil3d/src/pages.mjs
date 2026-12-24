@@ -20,7 +20,7 @@ export const args = (argv => ({
 
 export async function start() {
   const srv = await serve(root), b = await launch('soft');
-  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1 } = {}) {
+  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, hs = false } = {}) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [];
     await setTestPage(ctx);
     const say = e => { if (!/favicon|Failed to load resource|GL Driver Message|narration|net::ERR_ABORTED/.test(e) && !errors.includes(e)) errors.push(e.slice(0, 1500)); };
@@ -34,11 +34,12 @@ export async function start() {
     if (errors.some(e => /did not load/.test(e))) return { p, errors, dead: true };
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     // the loop is ours: nothing moves between two pictures; the lens keeps its step (no measuring of a slow machine)
-    await p.evaluate(({ noUi, lens }) => {
+    await p.evaluate(({ noUi, lens, hs }) => {
       window.__now = performance.now();
       window.__k = HOST.cur.peek(`(() => {
         GL.renderer.setAnimationLoop(null); APP.playing = false; LENS.auto = false; if (LENS.can) LENS.set(${lens}, false);
         if (${noUi}) { GL.bare = true; GL.camera.clearViewOffset(); GL.fit = Math.max(1, 1.2 / GL.aspect); GL.camera.updateProjectionMatrix(); }
+        if (${hs}) Object.defineProperty(LOOK.o, 'hs', { get: () => true, set() {} });   // (the lighter drawing a headset gets: uHs)
         const st = () => { const r = GL.renderer.info.render; return { calls: r.calls, tris: r.triangles, points: r.points, lens: LENS.step }; };
         return {
           draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); return st(); },
@@ -51,7 +52,7 @@ export async function start() {
           },
         };
       })()`);
-    }, { noUi, lens });
+    }, { noUi, lens: hs ? 0 : lens, hs });
     const wait = ms => p.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
     const settle = async s => { let st; for (let i = 0; i < 400; i++) { const o = await p.evaluate(s => { const st = window.__k.draw(s); return { st, busy: window.__k.busy() }; }, s); st = o.st; if (!o.busy && i >= 1) break; await wait(20); } return st; };
     return { p, errors, w, h,
