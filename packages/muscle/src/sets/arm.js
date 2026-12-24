@@ -242,40 +242,60 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
   let back = 0;
   // ---- beside the set places the genes stand elsewhere: the first of a place's genes are the small lamps on its loupe's rim, the others come out of the window as a wreath round it, as wide as
   // they are many. Those of the gap that share one reason (one endotype of the data) draw together to a ring; then all hang mixed in the dark, one like the other, until they lift off
-  const PL = typeof PLACES === 'undefined' ? null : PLACES, NL2 = PL ? PL.LAMPS : 0, RANK = new Int32Array(n), SAME = new Int32Array(n).fill(-1), CLOUD = new Float32Array(3 * n), RND = new Float32Array(3 * n), COL0 = B.at.iCol.slice(), PALE = sq('#c9d3de'), PH = [0, 0, 0], BASIS = new Float32Array(45); let same = 0;
+  const PL = typeof PLACES === 'undefined' ? null : PLACES, NL2 = PL ? PL.LAMPS : 0, RANK = new Int32Array(n), SAME = new Int32Array(n).fill(-1), CLOUD = new Float32Array(3 * n), RND = new Float32Array(3 * n), COL0 = B.at.iCol.slice(), PALE = sq('#c9d3de'), PH = [0, 0, 0], BASIS = new Float32Array(45), TINT = new Uint8Array(3 * n), SKY = new Float32Array(3 * n), FAR = new Float32Array(n), HALO = new Int16Array(n).fill(-1), ONES = []; let same = 0, HL = null;
   if (PL) {
     const r = (q => () => { q = q + 0x6D2B79F5 | 0; let x = Math.imul(q ^ q >>> 15, 1 | q); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; })(9176), mates = new Set(PL.reason().genes);
     for (let s = 0; s < 5; s++) { const L = Array.from({ length: PER[s] }, (_, i) => i); if (s === 2) { const a = L.filter(i => mates.has(M.sites[2].genes[i])), b = L.filter(i => !mates.has(M.sites[2].genes[i])), o = []; same = a.length; for (let j = 0; j < NL2; j++) { const from = a.length && (PL.OUT[2].indexOf(j) >= 0 || (j * a.length) % NL2 < a.length) ? a : b; o.push((from.length ? from : a.length ? a : b).shift()); } L.splice(0, L.length, ...o, ...a, ...b); } L.forEach((i, j) => { RANK[OFF[s] + i] = j; }); }
     { let j = 0; const L = []; for (let i = 0; i < PER[2]; i++) if (mates.has(M.sites[2].genes[i])) L.push(OFF[2] + i); L.sort((a, b) => RANK[a] - RANK[b]).forEach(k => { SAME[k] = j++; }); same = j; }
     for (let k = 0; k < n; k++) { const a = 6.2832 * r(), y = 2 * r() - 1, q = Math.sqrt(1 - y * y), d = Math.cbrt(r()); CLOUD.set([1.02 * d * q * Math.cos(a) - 0.02, 0.80 * d * y + 0.12, 0.75 * d * q * Math.sin(a) - 0.12], 3 * k); RND.set([r(), r(), r()], 3 * k); }
+    // the dark sky they hang in: spread through the depth in front of us as stars are, most of them far; none has the colour of its place, only a faint one of its own
+    const tint = ['#c9d3de', '#e6d8c2', '#d5c7dd', '#c2dad6', '#e2c8be', '#bccbe6'].map(sq); let h = 10;
+    for (let k = 0; k < n; k++) { const d = Math.cbrt(lerp(6.2, 290, r())), wide = r() < 0.16 ? 1.7 : 1, ax = 0.42 * wide * (2 * r() - 1), ay = 0.30 * wide * (2 * r() - 1); let y = 0.43 + d * (ay - 0.087); if (y < -0.72) y = -0.72 + 0.5 * (-0.72 - y); SKY.set([-0.05 + d * ax, y, 3.45 - d], 3 * k); FAR[k] = d; TINT.set(tint[Math.floor(6 * r())], 3 * k); if (TWIN[k] < 0 && d < 4.8 && Math.abs(ax) < 0.27 && ay > -0.12 && ay < 0.13) ONES.push(k); }
+    // a small glow round the lamps on the rims, round those that share the reason, and round the nearest in the dark; the first ten are the places set's own lights, the last two are for the ones that flare up for a moment
+    for (let k = 0; k < n; k++) if (RANK[k] < NL2 || SAME[k] >= 0 || FAR[k] < 3.3) HALO[k] = h++;
+    HL = FX.glow(set, h + 2, { light: 1, fall: 11 }); HL.name = 'halos'; HL.visible = false; set.group.add(HL); PL.glow = HL;
   }
   // where a gene is now, into PH; returns how large it is, and leaves its light and how pale it is in GL2
-  const GL2 = [0, 0, 0];
+  const GL2 = [0, 0, 0, 0, 0], gem = (s, j) => { const x = Math.sin(12.9898 * (j + 1) + 78.233 * (s + 1)) * 43758.5453; return x - Math.floor(x); };
   function placed(S, W, k, t) {
-    const s = OF[k], w = W[s], j = RANK[k], e = 9 * s, m = R1 * w.k, many = S.places_many || 0, two = S.places_two || 0, own = S.places_own || 0, lost = S.places_lost || 0, h0 = RND[3 * k], h1 = RND[3 * k + 1], h2 = RND[3 * k + 2]; let u, v, z, size = 1, light = 215, pale = 0;
-    if (j < NL2) { const a = TAU * (j + 0.5) / NL2; u = 1.082 * Math.cos(a); v = 1.082 * Math.sin(a); z = 0.075; size = 1.35; light = 235; { const o = PL.out(S, s, j); light = lerp(light, 0, o); size *= 1 - 0.18 * o; GL2[2] = o; } }
+    const s = OF[k], w = W[s], j = RANK[k], e = 9 * s, m = R1 * w.k, many = S.places_many || 0, two = S.places_two || 0, own = S.places_own || 0, lost = S.places_lost || 0, h0 = RND[3 * k], h1 = RND[3 * k + 1], h2 = RND[3 * k + 2]; let u, v, z, size = 1, light = 215, pale = 0; GL2[3] = GL2[4] = 0;
+    if (j < NL2) { const a = TAU * (j + 0.5) / NL2; u = 1.082 * Math.cos(a); v = 1.082 * Math.sin(a); z = 0.048; { const g = gem(s, j), o = PL.out(S, s, j); size = (0.0040 + 0.0030 * g * g) / SIZE[k]; light = lerp(70 + 60 * g, 0, o); GL2[2] = o; GL2[4] = (0.45 + 0.55 * g) * (1 + 0.14 * Math.sin((0.9 + 0.8 * h1) * t + 40 * h2)) * (1 - o); } }   // (glass beads set into the metal, no two alike: a bright core, a small glow, each a little alive)
     else { const f = step(0.55 * h0, 0.55 * h0 + 0.45, many), i = j - NL2 + 0.5, far = Math.sqrt(1.36 * 1.36 + 0.0177 * i) + 0.10 * (h1 - 0.5), rr = lerp(0.55 + 0.35 * h1, far, f), a = i * 2.39996 + 0.5 * (h2 - 0.5) + 1.6 * (1 - f) + t * 0.16 / (far * far); u = rr * Math.cos(a); v = rr * Math.sin(a); z = lerp(-0.10, 0.10 * (h2 - 0.3), f) + 0.35 * f * (1 - f); size = step(0, 0.35, f) * (0.62 + 0.95 * h0 * h0 * h0); light = 215; GL2[2] = 0; }
     if (s === 2) {
-      const q = SAME[k]; if (q >= 0) { const f = step(0.30 * h0, 0.55 + 0.30 * h0, own), a = TAU * (q + 0.5) / same + 0.35 * f, l = Math.hypot(u, v), g = Math.atan2(v, u); let d = (a - g) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; const x = g + d * f, y = lerp(l, 1.34, f); u = y * Math.cos(x); v = y * Math.sin(x); z = lerp(z, 0.12, f); size = lerp(size, 2.1, f); light = lerp(light, 235, f); GL2[2] *= 1 - f; }
+      const q = SAME[k]; if (q >= 0) { const f = step(0.30 * h0, 0.55 + 0.30 * h0, own), a = TAU * (q + 0.5) / same + 0.35 * f, l = Math.hypot(u, v), g = Math.atan2(v, u); let d = (a - g) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; const x = g + d * f, y = lerp(l, 1.34, f); u = y * Math.cos(x); v = y * Math.sin(x); z = lerp(z, 0.12, f); size = lerp(size, 1.45, f); light = lerp(light, 150, f); GL2[2] *= 1 - f; GL2[4] = lerp(GL2[4], 0.95, f); }
     }
     for (let c = 0; c < 3; c++) PH[c] = w.c[c] + m * (BASIS[e + c] * u + BASIS[e + 3 + c] * v + BASIS[e + 6 + c] * z);
     // out of their order: those of the other places as their loupe is folded away, those of the gap as its own goes
     const gone = s === 2 && SAME[k] < 0 ? Math.max(step(0.25 * h1, 0.6 + 0.25 * h1, own), step(0.2 * h1, 0.6 + 0.2 * h1, lost)) : s === 2 ? step(0.2 * h1, 0.7 + 0.2 * h1, lost) : step(0.22 * h1, 0.55 + 0.22 * h1, two), near = step(0.05 + 0.35 * h2, 0.55 + 0.35 * h2, lost);
-    if (gone > 0) { const x = CLOUD[3 * k] * (1 + 0.55 * (1 - near)) + 0.02 * Math.sin(0.5 * t + 40 * h0), y = CLOUD[3 * k + 1] + 0.10 * (1 - near) + 0.02 * Math.sin(0.43 * t + 40 * h1), zz = CLOUD[3 * k + 2] - 0.95 * (1 - near); PH[0] = lerp(PH[0], x, gone); PH[1] = lerp(PH[1], y, gone); PH[2] = lerp(PH[2], zz, gone); light = lerp(light, lerp(46, 120 + 95 * h2, near), gone); size = lerp(size, lerp(0.75, 0.85 + 0.65 * h0 * h0, near), gone); pale = gone * lerp(0.35, 1, near); GL2[2] *= 1 - gone; }
+    if (gone > 0) {
+      const x = 1.55 * CLOUD[3 * k] + 0.02 * Math.sin(0.5 * t + 40 * h0), y = CLOUD[3 * k + 1] + 0.10 + 0.02 * Math.sin(0.43 * t + 40 * h1), zz = CLOUD[3 * k + 2] - 0.95, d = FAR[k], b = h0 * h0 * h0, close = clamp((3.6 - d) / 1.4, 0, 1);   // (first a dim crowd behind the two arms; then the sky, which drifts by, the near ones past the far)
+      PH[0] = lerp(PH[0], lerp(x, SKY[3 * k] + 0.42 * Math.sin(0.06 * t + 2.2) + 0.012 * Math.sin(0.5 * t + 40 * h0), near), gone); PH[1] = lerp(PH[1], lerp(y, SKY[3 * k + 1] + 0.05 * Math.sin(0.11 * t) + 0.012 * Math.sin(0.43 * t + 40 * h1), near), gone); PH[2] = lerp(PH[2], lerp(zz, SKY[3 * k + 2], near), gone);
+      const tw = 1 + 0.22 * Math.sin((1.1 + 1.7 * h1) * t + 50 * h2); light = lerp(light, lerp(46, (46 + 165 * b) * tw, near), gone); size = lerp(size, lerp(0.75, lerp(0.42 + 0.75 * b, 0.62 + 0.30 * h2, close), near), gone); pale = gone * lerp(0.35, 1, near); GL2[2] *= 1 - gone; GL2[3] = near * gone; GL2[4] = lerp(GL2[4], near * close * (0.16 + 0.22 * h0) * tw, gone);
+    }
     GL2[0] = light; GL2[1] = pale; return size;
   }
   const R1 = PL ? PL.R : 1;
   function genes(S, t) {
+    if (HL) HL.visible = false;
     const si = S.arm_sites, ge = S.arm_genes, stay = S.stack_a > 0 ? step(0.25, 0.95, S.arm_a) : 1, pl = !!PL && S.places_a > 0 && S.places_in > 0;   // (the disc's own points stand where ours do: ours shrink away before them, or they would darken them and give them back all at once)
     B.visible = (si > 0.005 || ge > 0.005) && stay > 0.01; if (!B.visible || (!pl && gAt === now && gS === si && gG === ge && gO === stay && (gB === U.uBeat.value.x || si < 4))) return; gO = stay; const P = B.at.iPos, col = B.at.iCol;
     if (pl) {
       const W = PL.at(S), lost = S.places_lost || 0; for (let s = 0; s < 5; s++) { const w = W[s], cy = Math.cos(w.yaw), sy = Math.sin(w.yaw), cp = Math.cos(w.pit), sp = Math.sin(w.pit), e = 9 * s; BASIS[e] = cy; BASIS[e + 1] = 0; BASIS[e + 2] = -sy; BASIS[e + 3] = sy * sp; BASIS[e + 4] = cp; BASIS[e + 5] = cy * sp; BASIS[e + 6] = sy * cp; BASIS[e + 7] = -sp; BASIS[e + 8] = cy * cp; }
+      HL.visible = true; const HP = HL.at.iPos, HC = HL.at.iCol, hn = HP.length / 4 - 2;
       for (let k = 0; k < n; k++) {
         const s = OF[k], w = W[s], e = s01(clamp((ge * 1.62 - LATE[k]) / 1.0, 0, 1)), q = TWIN[k], v = Math.max(w.on, lost > 0 || (S.places_two || 0) > 0 ? 1 : 0), z = placed(S, W, k, t), out = GL2[2], pale = GL2[1] * (1 - s01(2 * e)); let g = 1;
         if (q < 0) for (let c = 0; c < 3; c++) P[4 * k + c] = ge > 0 ? goes(PH[c], k, e, c) : PH[c];
         else { const u = s01(e / 0.45), f = ge > 0 ? s01(clamp((ge * 1.62 - LATE[q]) / 1.0, 0, 1)) : 0; for (let c = 0; c < 3; c++) P[4 * k + c] = u > 0 ? lerp(PH[c], goes(PH[c], q, f, c), u) : PH[c]; g = 1 - step(0.75, 1, u); }   // (known at two places: it joins its other self on the way)
-        P[4 * k + 3] = SIZE[k] * lerp(z, 1, e) * v * g * (1 + 0.35 * e) * stay; for (let c = 0; c < 3; c++) col[4 * k + c] = lerp(lerp(COL0[4 * k + c], PALE[c], pale), 104, out); col[4 * k + 3] = lerp(GL2[0], 215, e) * v;
+        P[4 * k + 2] += 0.022 * e;   // (a hair in front of the disc's own points, which come at the same places and are dark at first)
+        P[4 * k + 3] = SIZE[k] * lerp(z, 1, e) * v * g * (1 + 0.35 * e) * stay; for (let c = 0; c < 3; c++) col[4 * k + c] = lerp(lerp(COL0[4 * k + c], lerp(PALE[c], TINT[3 * k + c], GL2[3]), pale), 104, out); col[4 * k + 3] = lerp(GL2[0], 215, e) * v;
+        const h = 4 * HALO[k]; if (h >= 0) { const soft = GL2[3] * (1 - s01(3 * e)); HP[h] = P[4 * k]; HP[h + 1] = P[4 * k + 1]; HP[h + 2] = P[4 * k + 2] + 1.3 * P[4 * k + 3]; HP[h + 3] = P[4 * k + 3] * lerp(3.8, 7.5, soft); for (let c = 0; c < 3; c++) HC[h + c] = lerp(col[4 * k + c], 255, 0.30); HC[h + 3] = clamp(255 * GL2[4] * v * g * (1 - s01(3 * e)), 0, 255); }
       }
+      // now and then one flares up in the dark as if it were the one, and is as all the others again
+      for (let i = 0; i < 2; i++) {
+        const u = t / 1.35 + 0.5 * i, m = Math.floor(u), f = u - m, k = ONES[Math.floor(gem(i, m % 997) * ONES.length)], a = 4 * k, h = 4 * (hn + i), e = s01(3 * clamp((ge * 1.62 - LATE[k]) / 1.0, 0, 1)), x = step(0.75, 1, lost) * (1 - e) * step(0, 0.14, f) * (1 - step(0.45, 0.95, f)) * (0.72 + 0.28 * Math.sin(31 * f + 9 * Math.sin(17 * f)));
+        HP[h] = P[a]; HP[h + 1] = P[a + 1]; HP[h + 2] = P[a + 2]; HP[h + 3] = 0.016 * FAR[k] / 3.4 * (1 + x) * 1.6; HC[h] = 255; HC[h + 1] = 236; HC[h + 2] = 205; HC[h + 3] = 225 * x; P[a + 3] *= 1 + 0.9 * x; for (let c = 0; c < 3; c++) col[a + c] = lerp(col[a + c], HC[h + c], x); col[a + 3] = lerp(col[a + 3], 255, x);
+      }
+      HL.sent();
       gAt = gS = gG = gB = NaN; B.sent(); return;
     }
     if (col[0] !== COL0[0] || col[1] !== COL0[1] || gAt !== gAt) for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) col[4 * k + c] = COL0[4 * k + c];
@@ -355,7 +375,7 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
     pose(g < 1 ? 3 * g : 3 + 3 * L + (L > 0.999 ? 3 * S.arm_give : 0) - 0.014 * step(0.5, 1, L0) * (1 - Math.min(1, 9 * S.arm_give)) + live + (up > 0 ? 0.013 * tr * Math.min(1, up / 0.03) : 0)); { const f = Math.max(0, Math.sin(TAU * 1.9 * t) * Math.sin(TAU * 3.1 * t + 0.7) + 0.25); U.uSlack.value = slack * (1 - 0.85 * Math.min(1, 1.3 * f) * step(0.05, 0.16, w) * (1 - step(0.80, 0.90, w))); }   // (the biceps tenses in flickers, and gives way)
     // (arm_wake goes from 1 at 17 s back to 0 at 531 s as a line, so the biceps glows in between: it dies down as the loupes come, and the light of the cure has it to itself)
     const curing = two > 0 && S.places_cure > 0, wake = curing ? step(0.55, 1, S.places_cure) : S.arm_wake, calm = !curing && PL && S.places_a > 0 ? 1 - s01(S.places_in) : 1;
-    const nv = S.arm_nerve, ge = S.arm_genes, ro = Math.min(1, S.arm_ropes), warm = 1 - step(1, 2, S.arm_ropes), pair = S.arm_pair, cu = S.arm_cut, dim = Math.max(nv * (1 - 0.40 * two), ge), dark = 1 - 0.75 * step(0.35, 1, cu); fx.gain(lerp(1, 0.36, dim) * dark, lerp(1, 0.55, dim) * dark, lerp(1, 0.5, dim) * dark);
+    const nv = S.arm_nerve, ge = S.arm_genes, ro = Math.min(1, S.arm_ropes), warm = 1 - step(1, 2, S.arm_ropes), pair = S.arm_pair, cu = S.arm_cut, dim = Math.max(nv * (1 - 0.40 * two), ge, S.places_a > 0 ? step(0, 0.7, S.places_lost || 0) : 0), dark = 1 - 0.75 * step(0.35, 1, cu); fx.gain(lerp(1, 0.36, dim) * dark, lerp(1, 0.55, dim) * dark, lerp(1, 0.5, dim) * dark);
     const run = S.arm_run - Math.floor(S.arm_run); U.uNerve.value.set(nv * (1 - step(0.02, 0.30, cu)) * (1 - step(0.1, 0.5, two)), -64 + run * (LEN + 90), (S.arm_run > 0 ? nv : 0) * (1 - S.arm_stop), 0); set.through.visible = nv > 0.005 && cu < 0.30 && two < 0.5; U.uWake.value.set(1.35 * wake, wake > 0 && wake < 1 ? calm * step(0, 0.08, wake) * (1 - step(0.7, 1, wake)) : 0, 0, 0);
     const si = S.arm_sites, off = (1 - s01(1.6 * ge)) * (1 - s01(2 * two)), l3 = s01(si - 3) * off, l4 = s01(si - 4) * off; U.uSite.value.set(GC[3][0], GC[3][1], GC[3][2], l3); U.uHeart.value.set(GC[4][0] * l4, GC[4][1] * l4, GC[4][2] * l4, step(0.32, 0.85, ro) * warm); U.uRope.value.set(step(0.32, 0.85, ro) * warm, D.gold, 205, 0);
     { const a = pair % 2, hump = (x, c) => step(c - 0.34, c - 0.06, x) * (1 - step(c + 0.10, c + 0.42, x)), back_ = pair > 1; U.uPair.value.set(back_ ? hump(a - 1, 0.66) : hump(a, 0.34), back_ ? hump(a - 1, 0.34) : hump(a, 0.66)); }   // (the same light in the arm, then in the heart; and from the heart to the arm)

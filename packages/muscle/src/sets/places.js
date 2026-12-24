@@ -27,7 +27,7 @@ const PLACES = (() => {
   }
   // the reason they share: of the gap's group the endotype with most genes known to be at work there
   let why = null; const reason = () => { if (why) return why; const M = MUSCLE_DATA, at_ = new Set(M.sites[2].genes); return (why = M.strands[M.sites[2].groups[0]].map(e => ({ name: e.name, genes: e.genes.filter(g => at_.has(g)) })).sort((a, b) => b.genes.length - a.genes.length)[0]); };
-  return { at, out, reason, spots: { site: null, arms: null }, R, LAMPS, OUT, HOME, HOLD, ROD, MID, st, s01, mx };
+  return { at, out, reason, spots: { site: null, arms: null }, glow: null, R, LAMPS, OUT, HOME, HOLD, ROD, MID, st, s01, mx };
 })();
 
 SETS.places = function (K) {
@@ -40,7 +40,7 @@ SETS.places = function (K) {
 
   // ================================================================ the five small scenes, one mesh ==
   const scenes = new THREE.Mesh(G, FX.solid(set, { geo: G, uv: true, coat: 0.35, wrap: 0.25, grain: { tile: 5, scale: 5.5, bump: 0.16, col: 0.10, rough: 0.15 }, uniforms: U,
-    head: HEAD + '#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying vec4 vK; varying vec4 vS; varying float vA;', defines: { WAY: `vec3(${I.way.map(x => x.toFixed(5)).join(', ')})` },
+    head: HEAD + '#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying vec4 vK; varying vec4 vS; varying float vA;', defines: { NODE: I.node.toFixed(3), WAY: `vec3(${I.way.map(x => x.toFixed(5)).join(', ')})` },
     move: `
   { int w = int(aKind.w + 0.5), pt = int(aKind.x + 0.5); vec4 L = uLive[w]; vK = vec4(aKind.x, aKind.w, L.x, L.y); vA = aKind.y / 255.0; vS = vec4(p, 0.0);
     if (w == 0) { p.xy += L.x * 0.010 * vec2(sin(L.z * 6.2832 + p.y * 3.0), cos(L.z * 6.2832 + p.x * 3.0)) * smoothstep(0.15, 0.9, length(p.xy)); }
@@ -51,23 +51,26 @@ SETS.places = function (K) {
     fhead: 'uniform sampler2D uGap;', body: `
   { int pt = int(vK.x + 0.5), w = int(vK.y + 0.5); float live = vK.z, light = max(vK.w, 0.0), face = clamp(dot(m.n, V), 0.0, 1.0); vec4 L = uLive[w]; vec3 nerve = ${f3(lin(C.nerve))}, e = vec3(0.0);
     if (pt == ${P.bowl}) { m.coat = 0.0; }
+    else if (pt == ${P.vessel}) { float q = vS.x * 6.5 - L.z * 1.0, f = abs(fract(q) - 0.5) * 2.0; m.col = mix(vec3(0.30, 0.03, 0.025), vec3(0.62, 0.075, 0.05), 1.0 - smoothstep(0.55, 0.85, f)); m.coat = 0.8; }
     else if (w == 0) {
       float far = vUv.x * 1.2, c = L.z; if (pt == ${P.body}) { float in_ = exp2(-pow((far - 1.0 * (1.0 - c / 0.45)) / 0.09, 2.0)) * step(c, 0.47), k = exp2(-far * 7.0) * smoothstep(0.36, 0.48, c) * (1.0 - smoothstep(0.55, 0.95, c)); e = vec3(1.0, 0.40, 0.13) * (k * (0.25 + 0.75 * face * face)) + vec3(1.0, 0.62, 0.34) * (in_ * (0.10 + 0.55 * face)); }
       else { float z = (vA - (c - 0.46) / 0.40) / 0.10; e = nerve * exp2(-z * z) * step(0.40, c) * (0.4 + 0.6 * face); }
     } else if (w == 1) {
-      float c = L.z; if (pt == ${P.light}) { float s = vUv.x, sp = -0.06 + 0.56 * c / 0.5, z = (s - sp) / 0.045; float node = smoothstep(0.66, 0.72, s) * (1.0 - smoothstep(0.76, 0.80, s)); e = nerve * (0.95 * exp2(-z * z) * step(s, 0.5) + 1.3 * node * smoothstep(0.46, 0.52, c) * (1.0 - smoothstep(0.58, 0.92, c)) + 0.22 * uWord.x) * (0.45 + 0.55 * face); m.col *= mix(1.0, 1.15, uWord.x); }
-      else if (pt == ${P.face}) { float q = vUv.x * 26.0 - fract(vUv.y) , aw = max(length(dFdx(vUv.x)), length(dFdy(vUv.x))) * 26.0 + 1e-4; m.col *= mix(0.62 + 0.55 * smoothstep(0.20, 0.45, abs(fract(q) - 0.5)), 0.86, smoothstep(0.35, 0.9, aw)); e = vec3(0.70, 0.42, 0.16) * 0.16 * uWord.y * m.col; m.coat *= 0.3; }
-      else if (pt == ${P.coat}) { e = vec3(0.85, 0.52, 0.22) * (0.13 * uWord.y) * (0.4 + 0.6 * face) * m.col; }
+      // the light on the fibre: it runs in along the bare fibre, is glimpsed under the wrapping, flares at the gap and stays a moment, and is gone under the next length (as in the scene cord)
+      float c = L.z, z = (vA - (-0.06 + 0.64 * smoothstep(0.0, 0.46, c))) / 0.055, y = (vA - (0.62 + 0.45 * smoothstep(0.70, 1.0, c))) / 0.05, run = exp2(-z * z) * (1.0 - smoothstep(0.42, 0.47, c)) + exp2(-y * y) * smoothstep(0.70, 0.76, c), here = smoothstep(0.42, 0.48, c) * (1.0 - smoothstep(0.54, 0.86, c)), d = vA - NODE;
+      if (pt == ${P.light}) { m.col *= 0.84 + 0.22 * sin(vUv.y * 150.8 + 2.5 * sin(vA * 24.0)); e = nerve * (1.1 * run + 1.5 * here * exp2(-d * d * 2500.0) + 0.30 * uWord.x + 0.07) * (0.45 + 0.55 * face); }
+      else if (pt == ${P.face}) { float q = vUv.x * 24.0 - fract(vUv.y), f = fract(q), aw = max(length(dFdx(vUv.x)), length(dFdy(vUv.x))) * 24.0 + 1e-4; m.col *= mix(mix(0.42, 1.22 - 0.42 * f, smoothstep(0.0, 0.20 + aw, f) * (1.0 - smoothstep(0.96 - aw, 1.0, f))), 0.90, smoothstep(0.45, 1.1, aw)); e = m.col * (nerve * run * 0.7 + vec3(0.70, 0.42, 0.16) * 0.30 * uWord.y); m.coat = 0.12; m.wrap = 0.45; }
+      else if (pt == ${P.coat}) { m.col *= mix(vec3(1.0, 0.84, 0.64), vec3(1.0), face); m.n = normalize(m.n + 3.0 * vN); m.wrap = 0.42; m.coat = 0.55; e = m.col * (nerve * (0.42 * run + 1.5 * here * exp2(-d * d * 1100.0)) + vec3(0.85, 0.52, 0.22) * (0.17 * uWord.y) * (0.4 + 0.6 * face)); }
+      else if (pt == ${P.dim}) { float x = (vUv.x + 0.15 - 1.3 * fract(c + vA * 5.0)) / 0.06; m.col *= mix(vec3(1.0, 0.84, 0.64), vec3(1.0), face); m.n = normalize(m.n + 3.0 * vN); m.wrap = 0.35; m.coat = 0.40; e = m.col * nerve * exp2(-x * x) * 0.38; }
     } else if (w == 2) { vec3 q = texture2D(uGap, vUv).rgb; m.col = q * q * 1.12; m.coat = 0.25; float z = (length(vS.xy) - 1.25 * uWord.z) / 0.16; m.emi += vec3(0.75, 0.95, 0.88) * (0.34 * exp2(-z * z) * step(0.001, uWord.z) * (1.0 - uWord.z)); }
     else if (w == 3) { if (pt == ${P.spring}) e = ${f3(lin(C.titin))} * (0.10 + 0.25 * L.w * live); if (pt == ${P.thin}) { m.coat = 0.6; } }
-    else if (w == 4 && pt == ${P.cell}) {
-      float s = vUv.x * 4.0, a = vUv.y, near = abs(s - floor(s + 0.5)), row = floor(a * 9.0), h = fract(sin(row * 12.99 + floor(s + 0.5) * 7.3) * 43758.5), step_ = (floor(h * 3.0) - 1.0) * 0.050, d = s - floor(s + 0.5) - step_, aw = fwidth(s) + 1e-4;
-      float band = fract(s * 19.0), wide = smoothstep(0.9, 0.25, aw * 19.0), st = smoothstep(0.30, 0.42, abs(band - 0.5)); m.col *= mix(0.80, mix(1.16, 0.52, st), wide);
-      float ker = 1.0 - vA, kn = 1.0 - smoothstep(0.44, 0.52, ker); m.col = mix(m.col, vec3(0.50, 0.24, 0.30), 0.75 * kn);
-      float jn = 1.0 - smoothstep(0.013, 0.013 + 1.4 * aw, abs(d)), f = fract(a * 9.0), rise = (1.0 - smoothstep(0.05, 0.12, min(f, 1.0 - f))) * step(abs(s - floor(s + 0.5)), 0.055); jn = max(jn, rise * 0.8);
-      float fl = exp2(-pow((vS.x - mix(-1.3, 1.6, L.z / 0.32)) / 0.20, 2.0)) * live * step(L.z, 0.4);
-      m.col = mix(m.col, vec3(0.93, 0.70, 0.52), jn * 0.92); e = vec3(1.0, 0.72, 0.42) * jn * (0.10 + 1.1 * fl) + vec3(1.0, 0.45, 0.22) * fl * 0.10 * (0.4 + 0.6 * face); m.coat = 0.45; }
-    else if (w == 4 && pt == ${P.vessel}) { float q = vS.x * 6.5 - L.z * 1.0, f = abs(fract(q) - 0.5) * 2.0; m.col = mix(vec3(0.30, 0.03, 0.025), vec3(0.62, 0.075, 0.05), 1.0 - smoothstep(0.55, 0.85, f)); m.coat = 0.8; }
+    else if (w == 4 && pt == ${P.cell}) {   // (two roses, the kernel, and the steps where a cell ends: the numbers of the scene heart)
+      float s = vUv.x * 4.0, g = vUv.y * 6.2832, h = floor(s + 0.5), ph = s * 38.0 + 0.45 * sin(g * 2.0 + s * 5.0) + 0.22 * sin(g * 7.0 + h), aw = fwidth(s) * 38.0 + 1e-3, keep = 1.0 - smoothstep(0.35, 0.8, aw), q = abs(fract(ph + 0.5) - 0.5) * 2.0;
+      float dark = mix(0.57, 1.0 - smoothstep(0.62 - 1.6 * aw, 0.62 + 1.6 * aw, q), keep), ln = smoothstep(0.90 - aw, 0.97, q) * keep, kn = 1.0 - smoothstep(0.44, 0.54, 1.0 - vA), tone_ = m.col.g * 2.0;
+      vec3 c = mix(vec3(0.50, 0.128, 0.145), vec3(0.315, 0.040, 0.062), dark) * ((1.0 - 0.40 * ln) * 1.45 * tone_ * (0.93 + 0.07 * sin(g * 31.0 + 1.5 * sin(s * 9.0)))); c = mix(c, vec3(0.25, 0.085, 0.235) * 1.2 * tone_, 0.85 * kn);
+      float gh = g + h * 1.7, zig = 2.4 * sin(4.0 * gh) + 1.4 * sin(7.0 * gh + 2.0), dd = (s - h) * 100.0 + 3.3 * clamp(zig, -1.0, 1.0), sl = abs(zig) < 1.0 ? 0.20 * (9.6 * cos(4.0 * gh) + 9.8 * cos(7.0 * gh + 2.0)) : 0.0, px = fwidth(s) * 100.0; dd = max(abs(dd) * inversesqrt(1.0 + sl * sl), abs((s - h) * 100.0) - 3.3); float jn = 1.0 - smoothstep(0.8, 1.05 + 1.6 * px, dd);
+      float fl = exp2(-pow((vS.x - mix(-1.3, 1.6, L.z / 0.32)) / 0.20, 2.0)) * live * step(L.z, 0.4), e1 = 1.0 - face;
+      m.col = mix(c, vec3(0.78, 0.50, 0.42) * min(1.0, tone_ * 1.2), jn * 0.92); e = vec3(1.0, 0.62, 0.50) * (jn * tone_ * (0.10 + 1.0 * fl)) + (c * 1.5 + vec3(0.10, 0.018, 0.016)) * (0.55 * fl * tone_) + vec3(0.02, 0.17, 0.18) * (e1 * e1 * e1 * 0.8 * tone_); m.n = normalize(m.n + vN); m.coat = 0.10; m.rough = 0.56; }
     // a machine that has stopped: its light is out, what is left is the room's, cold
     float gr = dot(m.col, vec3(0.3, 0.55, 0.15)); m.col = mix(mix(vec3(gr), m.col, 0.25) * vec3(0.30, 0.36, 0.46), m.col, light); m.emi += e * live * light; m.open *= mix(0.55, 1.0, light); }` }));
   scenes.frustumCulled = false; scenes.name = 'scenes'; scenes.renderOrder = 2; set.group.add(scenes);
@@ -99,9 +102,10 @@ SETS.places = function (K) {
     const ring = [[0.0, -dp - 0.04, .6, .4], [0.80, -dp - 0.03, .6, .4], [0.99, -dp + 0.10, .6, .4], [1.03, -0.16, .55, .5], [1.05, -0.10, .5, .55], [1.125, -0.075, .42, .6], [1.150, -0.050, .40, .6], [1.150, 0.012, .38, .6], [1.135, 0.034, .34, .6], [1.105, 0.042, .36, .6], [1.040, 0.040, .36, .6], [1.020, 0.030, .34, .6], [1.012, 0.012, .4, .4, 1], [0.998, -0.012, .5, .3, 1], [0.997, -0.05, .6, .3]];
     for (let w = 0; w < 5; w++) { turn(w, 0, ring, n); const rod = [[1, 0, .45, .6, 0, 1, 0], [1, 1, .45, .6, 0, 1, 0]], ball = Array.from({ length: 7 }, (_, j) => { const a = j / 6 * Math.PI; return [Math.max(1e-3, Math.sin(a)), -Math.cos(a), .42, .6, 0, Math.sin(a), -Math.cos(a)]; }); turn(w, 1, rod, 8); turn(w, 2, rod, 8); turn(w, 3, ball, 12); turn(w, 4, ball, 12); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 4)); g.setAttribute('aPart', new THREE.BufferAttribute(new Uint8Array(part), 4)); g.setIndex(ix);
-    const e = new THREE.Mesh(g, FX.solid(set, { geo: g, grain: { tile: 1, scale: 9, bump: 0.10, col: 0.2, rough: 0.25 }, uniforms: U, head: HEAD + '#ifdef attribute\nattribute vec4 aPart;\nuniform highp mat4 uBar[20];\n#endif\nvarying vec3 vG;', move: `
-  { int w = int(aPart.x + 0.5), k = int(aPart.y + 0.5); mat4 A = k == 0 ? uWin[w] : uBar[w * 4 + k - 1]; p = (A * vec4(p, 1.0)).xyz; mat3 B = mat3(A); n = normalize(B * (n / max(vec3(dot(B[0], B[0]), dot(B[1], B[1]), dot(B[2], B[2])), vec3(1e-12)))); on = uLive[w].y > -0.5 ? 1.0 : 0.0;
-    vec3 site = w == 0 ? ${f3(lin(C.places[0]))} : w == 1 ? ${f3(lin(C.places[1]))} : w == 2 ? ${f3(lin(C.places[2]))} : w == 3 ? ${f3(lin(C.places[3]))} : ${f3(lin(C.places[4]))}; vG = site * (step(0.5, aPart.z) * max(uLive[w].y, 0.0)); }`, body: 'm.emi += vG * 0.38;' }));
+    const e = new THREE.Mesh(g, FX.solid(set, { geo: g, grain: { tile: 1, scale: 9, bump: 0.10, col: 0.2, rough: 0.25 }, uniforms: U, head: HEAD + '#ifdef attribute\nattribute vec4 aPart;\nuniform highp mat4 uBar[20];\n#endif\nvarying vec3 vG, vR;', move: `
+  { int w = int(aPart.x + 0.5), k = int(aPart.y + 0.5); vR = vec3(p.xy, k == 0 && p.z > 0.0 ? 1.0 : 0.0); mat4 A = k == 0 ? uWin[w] : uBar[w * 4 + k - 1]; p = (A * vec4(p, 1.0)).xyz; mat3 B = mat3(A); n = normalize(B * (n / max(vec3(dot(B[0], B[0]), dot(B[1], B[1]), dot(B[2], B[2])), vec3(1e-12)))); on = uLive[w].y > -0.5 ? 1.0 : 0.0;
+    vec3 site = w == 0 ? ${f3(lin(C.places[0]))} : w == 1 ? ${f3(lin(C.places[1]))} : w == 2 ? ${f3(lin(C.places[2]))} : w == 3 ? ${f3(lin(C.places[3]))} : ${f3(lin(C.places[4]))}; vG = site * (step(0.5, aPart.z) * max(uLive[w].y, 0.0)); }`, body: `m.emi += vG * 0.38;
+  if (vR.z > 0.5) { float a = (floor(atan(vR.y, vR.x) / 6.28318 * ${LAMPS}.0) + 0.5) * 6.28318 / ${LAMPS}.0, d = length(vR.xy - 1.082 * vec2(cos(a), sin(a))), aw = fwidth(d) + 1e-4, seat = 1.0 - smoothstep(0.034 - aw, 0.034 + aw, d), lip = smoothstep(0.034 - aw, 0.036, d) * (1.0 - smoothstep(0.041, 0.043 + aw, d)); m.col = m.col * (1.0 - 0.75 * seat) + 0.16 * lip; m.open *= 1.0 - 0.7 * seat; m.sun *= 1.0 - 0.6 * seat; m.rough -= 0.12 * lip; }` }));   // (each lamp's seat, turned into the metal)
     e.frustumCulled = false; e.name = 'loupes'; e.per = ix.length / 5; e.renderOrder = 1; set.group.add(e); return e;
   })();
 
@@ -118,7 +122,7 @@ SETS.places = function (K) {
   const NT = 30, NR = 84, NS = PLACES.reason().genes.length, NL = 5 + 2 * NT + NR + NS, lines = FX.links(set, NL + 2, { light: 1, minPx: 0.7, hot: 0.25, uniforms: { uAlone: { value: 1 } } }), QP = new Float32Array(6 * (NT + 1)); lines.name = 'lines'; set.group.add(lines);
   { const pale = sq('#aebccb'), nerve = sq(C.nerve), own = sq('#d9fbe9'), lin2 = [sq(C.places[3]), sq(C.places[1])]; for (let i = 0; i < NL + 2; i++) lines.at.iCol.set([...(i < 5 ? pale : i < 5 + 2 * NT ? nerve : i < NL ? own : lin2[i - NL]), 0], 4 * i); }
   // soft lights: 0 to 4 round each loupe; 5 the cell as it fires, 6 the bare place its light leaps to, 7 the gap as a bubble opens, 8 the heart's cells; 9 the drop
-  const glow = FX.glow(set, 10, { light: 1, fall: 9 }); glow.name = 'glow'; set.group.add(glow); [...C.places, '#ffab66', C.nerve, C.messenger, '#ff9a6a', '#d9fbe9'].forEach((c, i) => glow.at.iCol.set([...sq(c), 0], 4 * i));
+  const glow = PLACES.glow || { at: { iPos: new Float32Array(40), iCol: new Uint8Array(40) }, sent() {}, set visible(v) {} }; [...C.places, '#ffab66', C.nerve, C.messenger, '#ff9a6a', '#d9fbe9'].forEach((c, i) => glow.at.iCol.set([...sq(c), 0], 4 * i));   // (the first ten of the arm set's own halos: one thing to draw, not two)
 
   // ================================================================ every moment ==
   const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), SIGN = Array.from({ length: 6 }, () => [0, 0, 0]);
@@ -147,13 +151,14 @@ SETS.places = function (K) {
     for (let h = 0; h < 2; h++) { const i = h ? 1 : 3, j = PLACES.OUT[i][0], x = (S.places_fail || 0) - h, a = 4 * (NL + h), an = TAU * (j + 0.5) / LAMPS, c = Math.cos(an), s = Math.sin(an), q = st(0, 0.14, x), l = x > 0 && x < 1 ? q * (1 - st(0.42, 0.56, x)) * (0.75 + 0.25 * Math.sin(60 * x)) : 0; spot(i, 1.05 * c, 1.05 * s, 0.09, A, a); const r1 = lerp(1.05, 0.40, q); spot(i, r1 * c, r1 * s, 0.10, B, a); A[a + 3] = 0.0022; B[a + 3] = 0.0014; L[a + 3] = 255 * 0.8 * l; }
     lines.sent();
     for (let i = 0; i < 5; i++) light(i, i, 0, 0, -0.9, R * W[i].k * 2.5, 0.20 * many * W[i].open * (i === 2 ? 1 : 1 - st(0, 0.4, two)) * gone);
-    const v = U.uLive.value, p0 = v[0].z, p1 = v[1].z, p2 = v[2].z, p4 = v[4].z, on = i => Math.max(0, v[i].y) * v[i].x; light(5, 0, -0.06, 0.10, 0.10, R * 0.55, 0.55 * on(0) * st(0.38, 0.50, p0) * (1 - st(0.55, 0.95, p0))); light(6, 1, 0.54, 0.14, 0.02, R * 0.42, 0.75 * on(1) * st(0.46, 0.53, p1) * (1 - st(0.58, 0.95, p1)));
+    const v = U.uLive.value, p0 = v[0].z, p1 = v[1].z, p2 = v[2].z, p4 = v[4].z, on = i => Math.max(0, v[i].y) * v[i].x; light(5, 0, -0.06, 0.10, 0.10, R * 0.55, 0.55 * on(0) * st(0.38, 0.50, p0) * (1 - st(0.55, 0.95, p0))); light(6, 1, 0.31, 0.07, 0.00, R * 0.36, 0.55 * on(1) * st(0.42, 0.48, p1) * (1 - st(0.54, 0.86, p1)));
     const x4 = lerp(-1.3, 1.6, p4 / 0.32); light(8, 4, x4, 0, 0.2, R * 0.45, 0.22 * on(4) * (1 - st(0.35, 0.75, Math.abs(x4))));
     // the drop: out of the dark above, slowly, into the window
     const f = st(0, 0.36, cure), c = W[2].c, d = U.uDrop.value; d.set(c[0] + 0.05 * (1 - f), lerp(c[1] + 0.78, c[1] + 0.02, f * f * 0.5 + 0.5 * f), lerp(c[2] + 0.26, c[2] + 0.03, f), cure > 0 && f < 1 ? 0.017 * st(0, 0.06, cure) * (1 - st(0.93, 1, f)) : 0); const a = 36; glow.at.iPos[a] = d.x; glow.at.iPos[a + 1] = d.y; glow.at.iPos[a + 2] = d.z; glow.at.iPos[a + 3] = 0.10; glow.at.iCol[a + 3] = d.w > 0 ? 150 : 0; glow.sent();
   }
-  const _v = [0, 0, 0];
+  const _v = [0, 0, 0], MOOD = { top: '#090b10', low: '#060709', pool: '#262d35', size: 0.66, up: 0.05 }, AIR = FX.moodOf(MOOD), AIR0 = AIR.slice();
   function update(S, t) {
+    { const night = st(0, 0.7, S.places_lost || 0) * (1 - st(0.30, 0.95, S.arm_genes || 0)); for (let i = 0; i < 9; i++) AIR[i] = AIR0[i] * (1 - 0.92 * night); }   // (a night sky while the genes hang in it)
     const W = PLACES.at(S), fail = S.places_fail || 0, two = S.places_two || 0, cure = S.places_cure || 0;
     for (let i = 0; i < 5; i++) {
       const w = W[i]; _e.set(w.pit, w.yaw, 0); _q.setFromEuler(_e); U.uWin.value[i].compose(_p.set(w.c[0], w.c[1], w.c[2]), _q, _s.setScalar(R * w.k));
@@ -163,11 +168,11 @@ SETS.places = function (K) {
       // its arm: from the rod to the ring's edge, bent at a joint
       from.set(ROD[0], HOLD[i], ROD[1]); _a.set(from.x - w.c[0], from.y - w.c[1], 0).normalize(); to.set(w.c[0] + _a.x * R * w.k * 1.06, w.c[1] + _a.y * R * w.k * 1.06, w.c[2] - 0.25 * R); _b.copy(to).sub(from); const d = _b.length(), l = Math.max(0.36, 0.53 * d), h = Math.sqrt(Math.max(0, l * l - d * d / 4)); el.copy(from).addScaledVector(_b, 0.5); el.y -= h * 0.8; el.z -= h * 0.6; const g = i === 2 ? 1 - s01(two * 3) : 1, r = 0.0068 * g;
       bar(4 * i, from, el, r); bar(4 * i + 1, el, to, r * 0.9); knob(4 * i + 2, el, 0.015 * g); knob(4 * i + 3, from, 0.019 * g);
-      for (let c = 0; c < 3; c++) SIGN[i][c] = w.c[c] + (c === 0 ? R * w.k * SIDE[i] : c === 1 ? -R * w.k * (i === 3 ? 1.12 : 1.34) : 0.05);
+      for (let c = 0; c < 3; c++) SIGN[i][c] = w.c[c] + (c === 0 ? R * w.k * SIDE[i] : c === 1 ? -R * w.k * (i === 3 ? 1.10 : 1.17) : 0.05);
     }
     SIGN[5][0] = W[2].c[0]; SIGN[5][1] = W[2].c[1] - R * W[2].k * 1.66; SIGN[5][2] = W[2].c[2] + 0.05;
     const word = S.places_word || 0; U.uWord.value.set(st(0, 0.3, word) * (1 - st(0.45, 0.65, word)), st(0.5, 0.75, word) * (1 - st(0.9, 1, word)), cure > 0.34 && cure < 1 ? (cure - 0.34) / 0.66 : 0, 0);
-    let vis = false; for (let i = 0; i < 5; i++) if (W[i].on > 0.004) vis = true; scenes.visible = loupes.visible = set.small.visible = lines.visible = glow.visible = vis; if (vis) drawn(S, t, W);
+    let vis = false; for (let i = 0; i < 5; i++) if (W[i].on > 0.004) vis = true; scenes.visible = loupes.visible = set.small.visible = lines.visible = vis; if (vis) drawn(S, t, W); else { for (let i = 0; i < 10; i++) glow.at.iCol[4 * i + 3] = 0; glow.sent(); }   // (the lights are in the arm set's mesh, which stays: put out)
     // (with two arms one loupe is left: its triangles alone)
     const one = two > 0.54; scenes.geometry.setDrawRange(one ? 3 * I.at[2] : 0, one ? 3 * (I.at[3] - I.at[2]) : Infinity); loupes.geometry.setDrawRange(one ? 2 * loupes.per : 0, one ? loupes.per : Infinity); fx.gain(0.95, 0.75, 0.9);
   }
@@ -175,8 +180,8 @@ SETS.places = function (K) {
   return Object.assign(set, {
     // places_in: the loupes swing out one by one (0 to 5); places_word: its fibre, then its wrapping light up as they are named (0 to 1); places_fail: one stops, then another (0 to 2)
     // places_many: the genes come out round them; places_two: two arms, one loupe between them; places_same: from both a thread runs to it; places_cure: a medicine reaches it; places_own: one ring round all who share the reason; places_lost: nothing is in its place any more
-    params: { places_in: 0, places_word: 0, places_fail: 0, places_many: 0, places_two: 0, places_same: 0, places_cure: 0, places_own: 0, places_lost: 0 }, mood: { top: '#090b10', low: '#060709', pool: '#262d35', size: 0.66, up: 0.05 }, update,
-    cam: { default: [2, 6, 3.72, -0.31, 0.17, 0], w0: look(0), w1: look(1), w2: look(2), w3: [3, 7, 2.0, H[3][0] + 0.05, H[3][1] + 0.13, H[3][2]], w4: look(4, 1.85, -0.27), all: [2, 6, 3.72, -0.31, 0.17, 0], many: [2, 6, 3.75, -0.30, 0.25, 0], two: [0, 5, 3.1, -0.05, 0.13, 0], left: [4, 5, 2.75, -0.62, 0.04, 0.05], lamp: [-3, 7, 0.76, H[1][0] + 0.075, H[1][1] + 0.165, H[1][2]] },
+    params: { places_in: 0, places_word: 0, places_fail: 0, places_many: 0, places_two: 0, places_same: 0, places_cure: 0, places_own: 0, places_lost: 0 }, mood: MOOD, update,
+    cam: { default: [2, 6, 3.72, -0.31, 0.17, 0], w0: look(0), w1: look(1), w2: look(2), w3: [3, 7, 2.0, H[3][0] + 0.05, H[3][1] + 0.13, H[3][2]], w4: look(4, 1.85, -0.27), all: [2, 6, 3.72, -0.31, 0.17, 0], many: [2, 6, 3.75, -0.30, 0.25, 0], two: [0, 5, 3.1, -0.05, 0.13, 0], left: [4, 5, 2.75, -0.62, 0.04, 0.05], lamp: [-4, 5, 0.98, H[1][0] + 0.03, H[1][1] + 0.045, H[1][2]] },
     anchors: { place0: () => SIGN[0], place1: () => SIGN[1], place2: () => SIGN[2], place3: () => SIGN[3], place4: () => SIGN[4], endotype: () => SIGN[5] }, labels: [0, 1, 2, 3, 4].map(i => ({ text: () => [T('lbl.site' + i), ''], at: 'place' + i, alpha: S => PLACES.at(S)[i].open * (1 - s01(2 * (S.places_many || 0))) * (1 - s01(4 * (S.places_two || 0))) })).concat([{ text: () => [T('lbl.endotype'), ''], at: 'endotype', alpha: S => st(0.72, 1, S.places_own || 0) * (1 - st(0, 0.2, S.places_lost || 0)) }]),
     explore() { return { places_in: 5, places_word: 0, places_fail: 0, places_many: 0, places_two: 0, places_same: 0, places_cure: 0, places_own: 0, places_lost: 0 }; },
   });
