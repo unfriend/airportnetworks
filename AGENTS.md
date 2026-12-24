@@ -40,6 +40,12 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
 | `crowds` | Protein crowds | Experiments |
 | `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Experiments; from the Earth inwards |
+| `future` | The future, remade | Experiments; a remake of `lbi` |
+| `muscle` | The living muscle | Experiments; a remake of `nmd` |
+| `ppicell3d` | The living cell | Experiments; a remake of `ppicell` |
+| `topo3d` | The living tissue | Experiments; a remake of `topo` |
+| `qubits3d` | The coldest map | Experiments; a remake of `qubits`; American spelling |
+| `endo3d` | Down to the roots | Experiments; a remake of `endo` |
 | `drawlab` | Draw lab: hidden balls | Experiments |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
@@ -294,7 +300,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 - Mutation: the coupling is our stand-in and says so; never call the circuit better or more accurate; the
   poster's numbers only as "in the authors' test". Qubits: example networks only, computed live by `QMATH`; the
   real run's numbers only as "in the real network".
-- The qubits and aging ovary stories use American spelling; every other story British. The pass story is in
+- The qubits stories (`qubits`, `qubits3d`) and the aging ovary story use American spelling; every other story British. The pass story is in
   English and German, every string in both; its language is per device; never change
   `packages/airports/src/sets/model.js` or `packages/spatial/src/sets/model.js` for its sake.
 - No 2D charts as chapters (Conventions); the ovary story draws no trend, comparison or score charts. In the ovary
@@ -330,7 +336,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 - Match the surrounding style: 2-space indent, single quotes, semicolons, compact one-line helpers, short
   comments that say why. At run time no framework, bundler, package.json or CDN: third-party files only through
   `tools/vendor/` (hashed, licence kept), loaded only where used; tools and tests: locked pins outside the tree.
-- Writing in the UI is plain British English, short sentences, no jargon without a gloss (the two American
+- Writing in the UI is plain British English, short sentences, no jargon without a gloss (the American
   stories and the pass story's German excepted). Numbers shown in a story are computed from the data at load
   time, not hard-coded, wherever possible.
 - A story's speech sounds like a human scientist speaking to a general audience: one speaker, "we" and "you", short

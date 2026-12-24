@@ -139,6 +139,18 @@ main set; #experiments opens it too. In it:
      round you in VR and your own room behind it in AR
      (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
      judged by anyone wearing it)
+  - The future, remade: the tour of network medicine told again with every
+     picture new; synthetic voice  (packages/future/main.js)
+  - The living muscle: Muscle and heart told again, from an arm lifting an
+     apple to the genes of rare diseases  (packages/muscle/main.js)
+  - The living cell: Back into the cell remade, a human cell cut open with the
+     proteins where they live  (packages/ppicell3d/main.js)
+  - The living tissue: The shape of tissue remade, a slice of liver as a
+     landscape with rising water  (packages/topo3d/main.js)
+  - The coldest map: Three qubits remade, a gene network folded into a cube and
+     run in a refrigerator; American spelling  (packages/qubits3d/main.js)
+  - Down to the roots: Endotypes remade, 35 genes sown as seeds that grow one
+     tree  (packages/endo3d/main.js)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1241,6 +1253,9 @@ tour's globe (its airports), the microanatomy story's organs and One thread's nu
 data from Natural Earth, written by src/data/gen_geo.mjs),
 packages/dive3/src/ (sources of All the way in 3; node packages/dive3/src/build.mjs writes packages/dive3/main.js and
 data/places.bin; its other models are made with tools/forms/),
+packages/future/src/, packages/muscle/src/, packages/ppicell3d/src/, packages/topo3d/src/, packages/qubits3d/src/ and
+packages/endo3d/src/ (sources of the six remakes; node packages/<key>/src/build.mjs writes packages/<key>/main.js; their
+model files in data/ are made offline by src/models/),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),
