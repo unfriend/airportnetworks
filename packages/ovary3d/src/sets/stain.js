@@ -22,7 +22,7 @@ float pgLamp(vec2 p) {
 }
 vec3 pgDusk(float l) { float k = clamp(l, 0.0, 1.0); return vec3(0.985, 0.968, 0.945) * l * mix(vec3(0.95, 0.54, 0.78), vec3(1.0), k); }   // (dying away it turns to a rose dusk: a warm brown would muddy the tissue)
 float pgEdge(vec2 p) { return texture2D(uPd, vec2(p.x / ${f3(EX)} + 0.5, 0.5 - p.y / ${f3(EY)})).r * 0.92 - 0.66; }   // how far in from the tissue's outline; under 0: out of it
-float pgFar(float d) { float k = clamp((d + ${f3(HALO)}) / ${f3(HALO * .96)}, 0.0, 1.0), k2 = k * k; k = k2 * (0.05 + 0.13 * k2 * k); return uFin > 0.5 ? k : 0.08 * k; }   // the light round it, by how far out: a breath of it, no border (under the lens it is laid on in linear light, where a tenth of it looks the same)
+float pgFar(float d) { float k = clamp((d + ${f3(HALO)}) / ${f3(HALO * .96)}, 0.0, 1.0), k2 = k * k; k = k2 * (0.05 + 0.13 * k2 * k); return uFin > 0.5 ? k : 0.055 * k; }   // the light round it, by how far out: a breath of it, no border (under the lens it is laid on in linear light, where a tenth of it looks the same)
 vec3 pgRound(float e) { return vec3(0.94, 0.76, 0.90); }   // (and its color: what the tissue lets through, a rose)
 vec2 pgUV(vec2 p) { return vec2(p.x / ${f3(W)} + 0.5, 0.5 - p.y / ${f3(H)}); }
 vec2 pgDyes(vec2 uv) { return vec2(-log(max(texture2D(uPh, uv).r, 0.012)), -log(max(texture2D(uPe, uv).r, 0.012))); }
