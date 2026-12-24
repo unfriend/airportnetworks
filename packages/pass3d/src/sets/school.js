@@ -57,12 +57,13 @@ const SCHOOL = (() => {
     S.al[i] = 0; S.st[i] = st; S.warned++; if (S.time - W.t1 > .7) { W.t0 = S.time; W.n = 0; W.id++; } W.t1 = S.time; if (told[i] !== W.id) { told[i] = W.id; W.n++; W.tn = S.time; } const j = 3 * i, P = S.P, D = S.D; let x, y, z; if (from !== undefined) { x = P[j] - P[3 * from]; y = P[j + 1] - P[3 * from + 1]; z = P[j + 2] - P[3 * from + 2]; } else { x = P[j] - S.shark.p[0]; y = P[j + 1] - S.shark.p[1]; z = P[j + 2] - S.shark.p[2]; }
     const l = 1 / (Math.sqrt(x * x + y * y + z * z) + 1e-5), g = S.seed[i] > .5 ? 1 : -1; E[j] = x * l * .8 + D[j] * .5 - D[j + 2] * .45 * g; E[j + 1] = y * l * .4 - .10; E[j + 2] = z * l * .8 + D[j + 2] * .5 + D[j] * .45 * g; const q = 1 / (Math.hypot(E[j], E[j + 1], E[j + 2]) + 1e-5); E[j] *= q; E[j + 1] *= q; E[j + 2] *= q; rs[i] = E[j] * D[j + 2] - E[j + 2] * D[j] > 0 ? 1 : -1;
   }
-  S.warn = warn;
+  S.warn = warn; S.part = part;
   // the school opens: no fish stays within an arm's length of the shark, nor on the line from the eye to the fish it is shown (S.look: from, to)
   function part(h) {
-    const P = S.P, K = S.shark, L = S.look, f = Math.min(1, 16 * h); if (K.on < .5 && !L) return;
+    const P = S.P, K = S.shark, L = S.look, f = Math.min(1, 16 * h), E = h >= 1 ? S.eye : null; if (K.on < .5 && !L && !E) return;
     for (let i = 0, j = 0; i < N; i++, j += 3) {
       if (K.on > .5) { const u = P[j] - K.p[0], v = P[j + 1] - K.p[1], w = P[j + 2] - K.p[2], a = u * K.d[0] + v * K.d[1] + w * K.d[2]; if (a > -2.6 && a < 2.1) { const R = .60 * Math.min(1, (2.1 - a) / .8, (a + 2.6) / 1.6), q = Math.max(-1.3, Math.min(1.3, a)) , e = u - K.d[0] * q, g = v - K.d[1] * q, o = w - K.d[2] * q, d = Math.sqrt(e * e + g * g + o * o) + 1e-4; if (d < R) { const m = (R - d) / d * f; P[j] += e * m; P[j + 1] += g * m; P[j + 2] += o * m; } } }
+      if (E) { const u = P[j] - E[0], v = P[j + 1] - E[1], w = P[j + 2] - E[2], d = Math.sqrt(u * u + v * v + w * w) + 1e-4; if (d < .9) { const m = (.9 - d) / d; P[j] += u * m; P[j + 1] += v * m; P[j + 2] += w * m; } }
       if (L && i !== L[6] && !S.kin(i)) { const x = L[3] - L[0], y = L[4] - L[1], z = L[5] - L[2], l2 = x * x + y * y + z * z, u = P[j] - L[0], v = P[j + 1] - L[1], w = P[j + 2] - L[2], a = (u * x + v * y + w * z) / l2; if (a > -.1 && a < 1.06) { const e = u - x * a, g = v - y * a, o = w - z * a, d = Math.sqrt(e * e + g * g + o * o) + 1e-4, R = a < .55 ? .58 : .58 - .50 * (a - .55); if (d < R) { const m = (R - d) / d * Math.min(1, 4.5 * h); P[j] += e * m; P[j + 1] += g * m; P[j + 2] += o * m; } } }
     }
   }
