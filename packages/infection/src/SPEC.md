@@ -87,8 +87,8 @@ Story seconds; `score.mjs --times` prints the present ones. What moves is in `sc
 
 | chapter | width | picture |
 | --- | --- | --- |
-| title | 7.7e6 | the Earth at night, Africa and Europe, city lights, a thin blue rim; then the routes light up and planes run along them |
-| wave | 7.2e6 | Chicago lights in the carry colour; it turns up here and there. The airports lift off the globe and settle into a disc about Chicago, near = many people fly: the mess becomes a clean ring that runs outwards at an even pace. Vienna one step off. |
+| title | 8.4e6 | the Earth at night, Africa and Europe, city lights, a thin blue rim; then the routes light up and planes run along them |
+| wave | 7.9e6 | Chicago lights in the carry colour; it turns up here and there. The airports lift off the globe and settle into a disc about Chicago, near = many people fly: the mess becomes a clean ring that runs outwards at an even pace. Vienna one step off. |
 | arrive | 6.6e6 to 6 | back onto the globe, down one route with one plane, over Europe's lights, the Danube, blue hour, the runway's lamps, the plane touches down, the terminal glows, through its roof |
 | breath | 1.15 to .25 | people in winter clothes, luggage; two friends laugh; with each word a cloud, against the dark window; you breathe in |
 | inside | .1 to .004 | your head opened along the middle: hairs, three folded shelves, wet walls; droplets stream through, whirl, stick; one on top of the soft palate |

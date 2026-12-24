@@ -5,6 +5,7 @@
 //
 //   LENS.draw(renderer, scene, camera, t, dt)   true: it drew the frame; false: draw it straight (uFin is then 1)
 //   LENS.at (a THREE.Vector3, world), LENS.aperture   where it is focused, and how much blurs (0: all sharp; 0.3 a little, 1 a macro shot)
+//   LENS.after     the groups drawn after the lens, straight to the canvas, over everything (the ruler)
 //   LENS.step      3 full, 2 near things stay sharp, 1 no blur and no shade (glow and grade only), 0 off
 //   LENS.set(n, keep = true)   this device's own choice, the most it may use (kept in this browser unless keep is false)
 //   LENS.auto      false holds the step where it is (pictures, tests); true: steps by the frame rate
@@ -296,6 +297,7 @@ void main() {
   // the finished colour whose curve is y, back to linear (the clear colour is a finished one)
   const undo = y => { y = Math.min(y, 0.999); const a = 6.2 * (1 - y), b = 0.5 - 1.7 * y; return (-b + Math.sqrt(b * b + 0.24 * a * y)) / (2 * a); };
   const frac = x => x - Math.floor(x);
+  let after = [];
   function passes(r, scene, cam, t, step) {
     const R = T.rt, P = cam.projectionMatrix.elements, tn = LENS.tune, w = T.w, h = T.h, S = U.uStep.value;
     // the scene, linear, without what is drawn after the lens
@@ -303,8 +305,8 @@ void main() {
     try {
       r.autoClear = true; r.setRenderTarget(R.scene);
       if (T.check && T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER) !== T.gl.FRAMEBUFFER_COMPLETE) throw Error('its target for the scene is not complete');
-      r.render(scene, cam);
-    } finally { r.setClearColor(_cc, ca); }
+      for (const o of after) o.visible = false; r.render(scene, cam);
+    } finally { r.setClearColor(_cc, ca); for (const o of after) o.visible = true; }
     r.info.autoReset = false; r.autoClear = false;     // (info keeps the story's own counts: the lens's few draws are taken off again)
     const I = r.info.render, calls = I.calls, tris = I.triangles, pts = I.points, lns = I.lines;
     // the lens: focused where the story looks, along the look
@@ -336,6 +338,7 @@ void main() {
     if (!last) { U.uSrc.value = R.out.texture; cast(r, 'up', null); }
     if (T.check) tile(r, scene, cam);
     I.calls = calls; I.triangles = tris; I.points = pts; I.lines = lns;
+    if (after.length) { r.clearDepth(); for (const o of after) r.render(o, cam); }   // (the ruler, straight to the canvas, over everything)
   }
   // new targets: the middle of the canvas read back once. Black, where the frame drawn straight is not: the lens failed
   const _px = new Uint8Array(4 * 256);
@@ -364,7 +367,7 @@ void main() {
       if (T.warm <= NAMES.length) { while (G.getError() && !G.isContextLost()); while (warm(r)); }
       r.getDrawingBufferSize(_s); if (T.step !== step || T.cw !== _s.x || T.ch !== _s.y) { size(_s.x, _s.y, step); T.step = step; }
       if (T.check) while (G.getError() && !G.isContextLost());   // (what others left behind is not the lens's)
-      passes(r, scene, cam, t, step);
+      after = LENS.after.filter(o => o.visible); passes(r, scene, cam, t, step);
       ok = !G.isContextLost(); if (!ok) why = 'the graphics card took its context back';
     } catch (e) { why = String(e && e.message || e); }
     r.setRenderTarget(null); r.autoClear = auto0; r.info.autoReset = reset0;
@@ -412,7 +415,7 @@ void main() {
   }
   let first = 3; try { const s = localStorage.getItem(KEY); if (/^[0-3]$/.test(s)) first = +s; } catch (e) { /* (storage blocked) */ }
   const can = typeof THREE !== 'undefined' && may(); if (!can) first = 0;
-  const LENS = { step: first, top: first, can, auto: true, at: new THREE.Vector3(), aperture: 0, why: '', tune: { blur: 1, glow: 1, shade: 1, vignette: 1, grade: 1, grain: 1 }, draw, set, fail, dispose,
+  const LENS = { step: first, top: first, can, auto: true, at: new THREE.Vector3(), aperture: 0, after: [], why: '', tune: { blur: 1, glow: 1, shade: 1, vignette: 1, grade: 1, grain: 1 }, draw, set, fail, dispose,
     warm: r => { if (!LENS.step || r.xr.isPresenting) return false; try { return warm(r); } catch (e) { fail(String(e && e.message || e)); return false; } }, FS };
   return LENS;
 })();

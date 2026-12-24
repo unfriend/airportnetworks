@@ -211,10 +211,10 @@ const EPI=(()=>{
  return{N,off,to,edge,P,run,ways,fit,kmOf};
 })();
 const WAY=({C,face,ground,at,UM,NM})=>[
- [0,C,7700000,face(28,44)],
- [33.66,C,7200000,face(38,-52)],
- [49.97,C,7200000,face(38,-52)],
- [73.64,C,7200000,face(38,-52)],
+ [0,C,8400000,face(28,44)],
+ [33.66,C,7900000,face(38,-52)],
+ [49.97,C,7900000,face(38,-52)],
+ [73.64,C,7900000,face(38,-52)],
  [76.68,C,6600000,face(44,-30)],
  [81.23,[0,0,0],1300000,face(47.6,10)],
  [85.89,[0,0,0],9000,ground(52,30)],
@@ -264,8 +264,9 @@ const WAY=({C,face,ground,at,UM,NM})=>[
  [354.82,[0,0,0],900,ground(28,10)],
  [357.36,[0,0,0],1400000,face(47,12)],
  [360,C,7000000,face(40,4)],
- [375.53,C,7700000,face(30,40)],
+ [375.53,C,8400000,face(30,40)],
 ];
+const TEMPO=[[0,''],[35.66,'days'],[73.64,''],[100.27,'life'],[146.05,''],[152.19,'slow'],[177.36,''],[193.62,'half'],[212.9,'minute'],[253.37,'ten'],[271.44,''],[292.76,'minute'],[302.42,'hours'],[312.42,'life'],[321.26,''],[335.45,'hours'],[342.73,''],[344.4,'life'],[351.49,''],[357.18,'days'],[365.07,'']];
 const STOPS={"globe":36.39,"map":67.41,"vienna":90.44,"hall":108.45,"nose":136.85,"lawn":164.4,"door":196.35,"ride":228.46,"nucleus":275.98};
 const WORLD=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.1206,LON=16.5650,HEADING=300;
@@ -332,7 +333,7 @@ const TRIP=(()=>{
  L.win=(a,b,c=-99,d=-99)=>Math.min(sm((a-L.lw)/(a-b)),c===d?(L.lw>c?1:0):sm((L.lw-d)/(c-d)));
  set.level=L;return L;
  }
- function drive(S){const p=pose(S.trip_at||0);for(const k in SETS){const o=SETS[k].world;if(o)S[k+'_a']=share(o,p)>0?1:0;}}
+ function drive(S){const p=pose(S.trip_at||0);S.trip_a=1;for(const k in SETS){const o=SETS[k].world;if(o)S[k+'_a']=share(o,p)>0?1:0;}}
  return{KEYS:K_,END,pose,rawAt:t=>{rawAt(t);return raw;},level,drive,share,turn,at,UM,NM};
 })();
 const INF_DATA=(()=>{
@@ -1374,14 +1375,15 @@ o = vec4(col, 1.0);
  };
  const undo=y=>{y=Math.min(y,0.999);const a=6.2*(1-y),b=0.5-1.7*y;return(-b+Math.sqrt(b*b+0.24*a*y))/(2*a);};
  const frac=x=>x-Math.floor(x);
+ let after=[];
  function passes(r,scene,cam,t,step){
  const R=T.rt,P=cam.projectionMatrix.elements,tn=LENS.tune,w=T.w,h=T.h,S=U.uStep.value;
  const ca=r.getClearAlpha();r.getClearColor(_cc);_cl.setRGB(undo(_cc.r),undo(_cc.g),undo(_cc.b));r.setClearColor(_cl,1);
  try{
  r.autoClear=true;r.setRenderTarget(R.scene);
  if(T.check&&T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER)!==T.gl.FRAMEBUFFER_COMPLETE)throw Error('its target for the scene is not complete');
- r.render(scene,cam);
- }finally{r.setClearColor(_cc,ca);}
+ for(const o of after)o.visible=false;r.render(scene,cam);
+ }finally{r.setClearColor(_cc,ca);for(const o of after)o.visible=true;}
  r.info.autoReset=false;r.autoClear=false;
  const I=r.info.render,calls=I.calls,tris=I.triangles,pts=I.points,lns=I.lines;
  const f=Math.max(0.1,-_v.copy(LENS.at).applyMatrix4(cam.matrixWorldInverse).z),ap=LENS.aperture*tn.blur;
@@ -1410,6 +1412,7 @@ o = vec4(col, 1.0);
  if(!last){U.uSrc.value=R.out.texture;cast(r,'up',null);}
  if(T.check)tile(r,scene,cam);
  I.calls=calls;I.triangles=tris;I.points=pts;I.lines=lns;
+ if(after.length){r.clearDepth();for(const o of after)r.render(o,cam);}
  }
  const _px=new Uint8Array(4*256);
  function middle(){
@@ -1436,7 +1439,7 @@ o = vec4(col, 1.0);
  if(T.warm<=NAMES.length){while(G.getError()&&!G.isContextLost());while(warm(r));}
  r.getDrawingBufferSize(_s);if(T.step!==step||T.cw!==_s.x||T.ch!==_s.y){size(_s.x,_s.y,step);T.step=step;}
  if(T.check)while(G.getError()&&!G.isContextLost());
- passes(r,scene,cam,t,step);
+ after=LENS.after.filter(o=>o.visible);passes(r,scene,cam,t,step);
  ok=!G.isContextLost();if(!ok)why='the graphics card took its context back';
  }catch(e){why=String(e&&e.message||e);}
  r.setRenderTarget(null);r.autoClear=auto0;r.info.autoReset=reset0;
@@ -1479,7 +1482,7 @@ o = vec4(col, 1.0);
  }
  let first=3;try{const s=localStorage.getItem(KEY);if(/^[0-3]$/.test(s))first=+s;}catch(e){}
  const can=typeof THREE!=='undefined'&&may();if(!can)first=0;
- const LENS={step:first,top:first,can,auto:true,at:new THREE.Vector3(),aperture:0,why:'',tune:{blur:1,glow:1,shade:1,vignette:1,grade:1,grain:1},draw,set,fail,dispose,
+ const LENS={step:first,top:first,can,auto:true,at:new THREE.Vector3(),aperture:0,after:[],why:'',tune:{blur:1,glow:1,shade:1,vignette:1,grade:1,grain:1},draw,set,fail,dispose,
  warm:r=>{if(!LENS.step||r.xr.isPresenting)return false;try{return warm(r);}catch(e){fail(String(e&&e.message||e));return false;}},FS};
  return LENS;
 })();
@@ -2217,14 +2220,226 @@ return 1.0 - 0.75 * smoothstep(0.1, 0.8, clamp(pow(textureLod(tPlanetSky, n, 1.0
 `;
  return{prep,begin:()=>{if(!L.job)prep(1);},ball,sphere,make,dispose,L};
 })();
+const SCALE={
+ win:0.6,y:-0.76,low:76,nTop:7,nBot:-9,top:0.82,
+ xr:{at:[1.296,1.525,0.827],win:0.448,ry:-0.784,lx:-0.176,top:0.76,bot:-0.336,cell:0.092,value:0.112},
+ cell:26,value:30,tall:15,
+ line:[1.6,2.6],fine:[5,14],
+ shade:{page:0.7,vr:0.7,ar:0.85},
+ grow:[0.1,0.3],
+ eye:[0.83,2.92],
+ lay:{len:1.2,rx:-0.6,ry:-0.76,lx:1.05,top:0.215,per:0.061,phone:0,cell:0.065,value:0.075,u:0.0025,side:1},
+};
+let SCALE_MARKS=null,SCALE_NAMES=null,TEMPI=null,RULER=null;
+const scaleMarks=()=>[['earth',12.742e6],['hop',7.6e6],['vienna',3e4],['runway',3600],['plane',55],['person',1.7],['nose',.05],['spit',2e-5],['cell',9e-6],['hair',6.5e-6],['virus',1.2e-7],['hook',1.35e-8]].map(([k,m])=>({key:k,name:T('mark.'+k),L:Math.log10(m),size:scaleRound(m)}));
+function scaleRound(m){
+ const u=[[1e3,'km'],[1,'m'],[1e-2,'cm'],[1e-3,'mm'],[1e-6,'\u00b5m'],[1e-9,'nm']].find(x=>m>=x[0]*.999),v=m/u[0];return num(+v.toPrecision(v>=1000?3:2)>=100?Math.round(+v.toPrecision(v>=1000?3:2)):0)==='0'?+v.toPrecision(2)+' '+u[1]:num(+v.toPrecision(v>=1000?3:2))+' '+u[1];
+}
+const scaleLadY=L=>SCALE.lay.top-(SCALE.nTop-L)*SCALE.lay.per;
+const scaleSs=(x,a,b)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
+const SCALE_WAIT=.82,SCALE_GAP=2,scaleLit=(Z,i)=>1-scaleSs(Math.abs(Z-SCALE_MARKS[i].L),.3,.7);
+function scaleNames(Z){
+ const M=SCALE_MARKS,G=SCALE.lay,gap=SCALE_GAP*G.cell;for(let i=0;i<M.length;i++){const n=SCALE_NAMES[i];n[0]=scaleLadY(M[i].L);n[1]=n[2]=0;}
+ const turn=i=>(M[i-1].L+M[i].L)/2,half=i=>Math.min(.12,(M[i-1].L-M[i].L)*.3);
+ let c=0;while(c+1<M.length&&Z<turn(c+1)+half(c+1))c++;
+ const u=c?Math.max(0,Math.min(1,(turn(c)+half(c)-Z)/(2*half(c)))):1,me=SCALE_NAMES[c],y=me[0];me[1]=1;me[2]=scaleLit(Z,c);
+ if(c&&u<1){
+ const o=SCALE_NAMES[c-1],y0=o[0],on=scaleSs(u,.35,.9),far=Math.abs(y-y0)>=gap?y:y0-gap;
+ o[1]=1-scaleSs(u,0,.45);o[2]=scaleLit(Z,c-1);me[0]=y+(far-y)*(1-scaleSs(u,.45,.85));me[1]=SCALE_WAIT+(1-SCALE_WAIT)*on;me[2]*=on;
+ }
+ if(c+1<M.length){const n=SCALE_NAMES[c+1];if(Math.abs(n[0]-y)<gap)n[0]=y-gap;n[1]=SCALE_WAIT*(c?scaleSs(u,.75,1):1);}
+}
+const scaleTempi=()=>[...new Set(TEMPO.map(p=>p[1]).filter(Boolean))].map(k=>({key:k,text:T('pace.'+k)}));
+function clockAt(t,v){
+ let i=0;while(i+1<TEMPO.length&&TEMPO[i+1][0]<=t)i++;
+ const ix=k=>TEMPI.findIndex(p=>p.key===k),u=scaleSs(t-TEMPO[i][0],0,.8),a=i?TEMPO[i-1][1]:'',b=TEMPO[i][1];
+ return a===b?v.set(ix(b),b?1:0,-1,0):v.set(a?ix(a):-1,a?1-Math.min(1,2*u):0,b?ix(b):-1,b?Math.max(0,2*u-1):0);
+}
+function makeRuler(){
+ SCALE_MARKS=scaleMarks();SCALE_NAMES=SCALE_MARKS.map(()=>new Float64Array(3));TEMPI=scaleTempi();
+ const VALUES=['10,000 km','1,000 km','100 km','10 km','1 km','100 m','10 m','1 m','10 cm','1 cm','1 mm','100 \u00b5m','10 \u00b5m','1 \u00b5m','100 nm','10 nm','1 nm','0.1 nm'];
+ const NT=SCALE.nTop,ND=18,NP=SCALE.nTop-SCALE.nBot+1,MK=SCALE_MARKS,NM=MK.length,NG=121;
+ const P=[];
+ for(const under of[1,0]){
+ const p=(k,a,b)=>P.push({k,a:a||0,b:b||0,under});
+ p(1);for(let i=0;i<NG;i++)p(0,i);for(let i=0;i<ND;i++)p(2,NT-i);
+ p(3,0);p(3,1);for(let i=0;i<NP;i++)p(4,NT-i);
+ MK.forEach((m,i)=>p(7,m.L,i));MK.forEach((m,i)=>p(5,m.L,i));p(6);
+ }
+ const TW=1024,TH=1024,EM=36,RIM=13,UP=30,DOWN=9,HIGH=UP+DOWN+2*RIM,doc=typeof document!=='undefined'&&document.createElement?document:null;
+ const font=w=>`${w} ${EM}px B612, system-ui, sans-serif`;
+ let WIDE=5.5,now=false;
+ const pix=doc?new Uint8Array(TW*TH):new Uint8Array([0]),tex=new THREE.DataTexture(pix,doc?TW:1,doc?TH:1,THREE.RedFormat);
+ tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.needsUpdate=!doc;
+ const text=(k,a,b,str,w)=>{for(const under of[1,0])P.push({k,a,b,under,str,w});};
+ VALUES.forEach((t,i)=>{const n=NT-i;text(8,n,0,t,700);if(n>=SCALE.nBot&&n%3===0)text(9,n,0,t,700);});
+ MK.forEach((m,i)=>{text(10,m.L,i,m.name,700);text(11,m.L,i,m.size,400);});
+ TEMPI.forEach((p,i)=>text(12,0,i,p.text,400));
+ P.sort((p,q)=>q.under-p.under);
+ const NQ=P.length,aC=new Float32Array(NQ*12),aK=new Float32Array(NQ*16),aW=new Float32Array(NQ*8),uv=new Float32Array(NQ*8),ix=[];
+ P.forEach((q,i)=>{
+ aC.set([-1,-1,0,1,-1,0,1,1,0,-1,1,0],12*i);
+ for(let j=0;j<4;j++)aK.set([q.k,q.a,q.b,q.under],16*i+4*j);
+ ix.push(4*i,4*i+1,4*i+2,4*i,4*i+2,4*i+3);
+ });
+ const far=1e12,fF=new Float64Array(TW),fV=new Int32Array(TW),fZ=new Float64Array(TW+1);
+ const hull=(g,o,st,n)=>{
+ let k=0;for(let q=0;q<n;q++)fF[q]=g[o+q*st];fV[0]=0;fZ[0]=-Infinity;fZ[1]=Infinity;
+ for(let q=1;q<n;q++){let s;for(;;){const v=fV[k];s=(fF[q]-fF[v]+q*q-v*v)/(2*(q-v));if(s>fZ[k])break;k--;}fV[++k]=q;fZ[k]=s;fZ[k+1]=Infinity;}
+ k=0;for(let q=0;q<n;q++){while(fZ[k+1]<q)k++;const d=q-fV[k];g[o+q*st]=d*d+fF[fV[k]];}
+ };
+ function*words(){
+ if(!doc)return;
+ if(doc.fonts&&doc.fonts.load){const L=[font(400),font(700)],t0=performance.now();for(const f of L)doc.fonts.load(f).catch(()=>{});while(!now&&!L.every(f=>doc.fonts.check(f))&&performance.now()-t0<3000)yield'wait';}
+ const cv=doc.createElement('canvas');cv.width=512;cv.height=HIGH;const cx=cv.getContext('2d',{willReadFrequently:true}),out=new Float64Array(512*HIGH),inn=new Float64Array(512*HIGH),done=new Map();cx.textBaseline='alphabetic';
+ let x=0,y=0;WIDE=4;
+ for(let i=0;i<NQ;i++){
+ const q=P[i];if(!q.str)continue;const key=q.w+q.str;let r=done.get(key);
+ if(!r){
+ cx.font=font(q.w);const w=Math.min(512,Math.ceil(cx.measureText(q.str).width)+2*RIM);if(w===512)console.warn('infection ruler: a name is wider than its canvas: '+q.str);
+ if(x+w>TW){x=0;y+=HIGH;}r=[x,y,w];x+=w;done.set(key,r);if(y+HIGH>TH){console.warn('infection ruler: the letters\' picture is too small');break;}
+ cx.clearRect(0,0,512,HIGH);cx.fillStyle='#fff';cx.fillText(q.str,RIM,RIM+UP);const d=cx.getImageData(0,0,w,HIGH).data,N=w*HIGH;
+ for(let j=0;j<N;j++){const a=d[4*j+3]/255,e=0.5-a;out[j]=a<=0?far:a>=1?0:e>0?e*e:0;inn[j]=a>=1?far:a<=0?0:e<0?e*e:0;}
+ yield;
+ for(const g of[out,inn]){for(let j=0;j<w;j++){hull(g,j,w,HIGH);if(j%100===99)yield;}yield;for(let j=0;j<HIGH;j++){hull(g,j*w,1,w);if(j%25===24)yield;}yield;}
+ for(let j=0;j<N;j++)pix[TW*(TH-1-r[1]-(j/w|0))+r[0]+j%w]=Math.max(0,Math.min(255,Math.round(255*(0.5-(Math.sqrt(out[j])-Math.sqrt(inn[j]))/(2*RIM)))));
+ yield;
+ }
+ const a=r[0]/TW,b=1-(r[1]+HIGH)/TH,c=(r[0]+r[2])/TW,e=1-r[1]/TH;uv.set([a,b,c,b,c,e,a,e],8*i);
+ for(let j=0;j<4;j++)aW.set([r[2]/EM,HIGH/EM],8*i+2*j);
+ if(q.k===10)WIDE=Math.max(WIDE,0.7*(r[2]-2*RIM)/EM);
+ }
+ tex.needsUpdate=true;
+ }
+ let job=null,done=false;
+ function prep(ms){if(done)return true;job=job||words();const end=performance.now()+(ms||3);let r;do r=job.next();while(!r.done&&r.value!=='wait'&&performance.now()<end);return(done=!!r.done);}
+ return{NT,NM,NQ,RIM,DOWN,EM,tex,aC,aK,aW,uv,ix,wide:()=>WIDE,prep,all(){now=true;while(!prep(50)){}}};
+}
+const ruler=()=>RULER||(RULER=makeRuler());
 SETS.trip=inSlices(function*(K){
- const set=K.newSet('trip');if(late())yield;
- return Object.assign(set,{params:{trip_at:0},update(){},anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]},
+ const{THREE}=K;if(late())yield;const R=ruler();if(late())yield;const set=K.newSet('trip');if(late())yield;const v3=c=>{const[r,g,b]=K.rgb(c);return{value:new THREE.Color(r,g,b)};};if(late())yield;let inXR=false;if(late())yield;if(!R.prep(1))R.all();if(late())yield;
+ const U={uZ:{value:0},uR:{value:new THREE.Vector4()},uL:{value:new THREE.Vector4()},uG:{value:new THREE.Vector4()},uT:{value:new THREE.Vector4()},uClock:{value:new THREE.Vector4(-1,0,-1,0)},
+ uN:{value:Array.from({length:R.NM},()=>new THREE.Vector3())},uCol:v3('#e8f1ff'),uLit:v3('#ffd27a'),uGrey:v3('#8fa3bd'),uA:set.uA,uPx:K.U.uPx,uMap:{value:R.tex},uSharp:{value:new THREE.Vector3(0,SCALE.line[0],.75)}};if(late())yield;
+ const geo=new THREE.BufferGeometry();if(late())yield;
+ geo.setAttribute('position',new THREE.BufferAttribute(R.aC,3));if(late())yield;geo.setAttribute('aK',new THREE.BufferAttribute(R.aK,4));if(late())yield;geo.setAttribute('aW',new THREE.BufferAttribute(R.aW,2));if(late())yield;geo.setAttribute('uv',new THREE.BufferAttribute(R.uv,2));if(late())yield;geo.setIndex(R.ix);if(late())yield;
+ const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,vertexShader:`attribute vec4 aK; attribute vec2 aW;
+uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
+varying vec4 vC, vS; varying vec3 vT;
+const vec2 EDGE = vec2(${(R.RIM/R.EM).toFixed(4)}, ${((R.RIM+R.DOWN)/R.EM).toFixed(4)});
+const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
+float ladY(float L) { return uL.y - (${R.NT.toFixed(1)} - L) * uL.z; }
+float ss(float a, float b, float x) { return smoothstep(a, b, x); }
+void main() {
+float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
+if (k > 7.5) {
+float e = 0.7 * uT.x; vec2 p;
+if (k < 8.5) {
+float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
+} else if (k > 11.5) {
+a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + 22.0 * px);
+} else if (k < 9.5) {
+a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
+} else {
+vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
+if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
+}
+if (a < 0.004) { gl_Position = OUT; return; }
+vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);
+vS = vec4(u * ${R.EM}.0 / e, 0.0, 0.0, 0.0); vC = aK.w > 0.5 ? vec4(-1.0, px / u, min(5.2 * px / u, ${(R.RIM-1).toFixed(1)} / vS.x), a) : vec4(c, a); vT.z = 1.0;
+gl_Position = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * (position.xy + 1.0) * aW - EDGE), 0.0, 1.0); return;
+}
+if (k < 0.5) {
+float i = aK.y, s = i * uG.x, t10 = step(abs(mod(i + 0.5, 10.0) - 0.5), 0.1), t100 = step(abs(mod(i + 0.5, 100.0) - 0.5), 0.1), five = step(abs(mod(i + 0.5, 5.0) - 0.5), 0.1);
+float S = i < 0.5 ? 1e4 : uG.y * (t100 > 0.5 ? 100.0 : t10 > 0.5 ? 10.0 : 1.0), mid = five * (1.0 - t10);
+a = mix(ss(${SCALE.fine[0]}.0 + 1.0, ${SCALE.fine[1]}.0, S), ss(${SCALE.fine[0]}.0, ${SCALE.fine[1]-5}.0, S), mid) * (1.0 - ss(0.9, 1.0, s)) * 0.8;
+if (s > 1.0) a = 0.0;
+float h = mix(5.0, 11.0, ss(1.0, 2.2, log(S) * 0.4342945)) * (1.0 + 0.45 * mid);
+A = vec2(uR.x + uR.z * s, uR.y); B = A + vec2(0.0, h * px);
+} else if (k < 1.5) { A = uR.xy; B = A + vec2(uR.z, 0.0); a = 0.75; }
+else if (k < 2.5) {
+float s = pow(10.0, aK.y - uR.w); a = ss(0.086, 0.094, s) * (1.0 - ss(0.88, 0.97, s)); A = uR.xy;
+B = A + vec2(uR.z * min(s, 1.0), 0.0); wide = 3.2;
+} else if (k < 3.5) {
+float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(R.NT+0.3).toFixed(1)}));
+A = vec2(uL.x, aK.y < 0.5 ? ladY(${(R.NT+0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = 0.9; if (aK.y > 0.5) c = mix(uGrey, uCol, 0.15);
+} else if (k < 4.5) {
+float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
+} else if (k < 5.5) {
+vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
+} else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
+else {
+vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
+}
+if (a < 0.004) { gl_Position = OUT; return; }
+
+
+vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
+float u = q.w / (uPx * projectionMatrix[1][1]), hw = 0.5 * (round > 0.0 ? max(round * px / u, 3.5) : max(max(wide, 1.3) * px / u, uSharp.y));
+vec2 d = B - A; float l = length(d), hl = 0.5 * l / u, e = aK.w > 0.5 ? max(5.2 * px / u, 3.2) : uSharp.z + 0.25;
+d = l > 1e-9 ? d / l : vec2(1.0, 0.0); vec2 o = vec2((hw + e) * position.y, (hl + (round > 0.0 ? hw : 0.0) + e) * position.x);
+vS = vec4(o, hw, round > 0.0 ? -e : hl); vC = aK.w > 0.5 ? vec4(-1.0, px / u, e, a) : vec4(c, a);
+gl_Position = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B) + u * (d * o.y + vec2(-d.y, d.x) * o.x), 0.0, 1.0);
+}`,fragmentShader:`uniform sampler2D uMap; uniform float uA; uniform vec3 uSharp; uniform vec4 uT; varying vec4 vC, vS; varying vec3 vT;
+const vec3 DARK = vec3(0.02, 0.03, 0.05);
+void main() {
+
+float d = vT.z > 0.5 ? (0.5 - texture2D(uMap, vT.xy).r) * ${(2*R.RIM).toFixed(1)} / vS.x - uSharp.x : vS.w < 0.0 ? length(vS.xy) - vS.z : max(abs(vS.x) - vS.z, abs(vS.y) - vS.w);
+if (vC.r < 0.0) {
+float r = vC.g, s = clamp(1.0 - d / vC.b, 0.0, 1.0); s = max(0.88 * (1.0 - smoothstep(0.55 * r, 2.0 * r, d)), uT.z * s * s);
+gl_FragColor = vec4(DARK, s * pow(vC.a, 0.75) * uA); return;
+}
+float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - smoothstep(-e, e, d)) * uA);
+}`});if(late())yield;
+ const mesh=new THREE.Mesh(geo,(late()?(yield):0,mat));if(late())yield;mesh.name='ruler';if(late())yield;mesh.frustumCulled=false;if(late())yield;mesh.renderOrder=100;if(late())yield;
+ set.mats.push(mat);if(late())yield;set.group.add(mesh);if(late())yield;
+ const _sm=new THREE.Matrix4();if(late())yield;const _s0=new THREE.Vector3();if(late())yield;const _s1=new THREE.Vector3();if(late())yield;const _s2=new THREE.Vector3();if(late())yield;const side={w:0,h:0,bare:null,x:0};if(late())yield;
+ function panelX(w,h){
+ const bare=!!GL.bare;if(side.w===w&&side.h===h&&side.bare===bare)return side.x;
+ const p=GL.wide&&!bare&&typeof document!=='undefined'&&document.getElementById('panel'),r=p&&p.getBoundingClientRect();if(r&&!r.width)return 0;
+ side.w=w;side.h=h;side.bare=bare;return(side.x=r&&r.left<w/2?r.right:0);
+ }
+ function layout(){
+ const G=SCALE.lay,c=typeof GL!=='undefined'&&GL.camera,g=set.group;
+ if(inXR||!c||!c.projectionMatrix){
+ const X=SCALE.xr,xr=inXR;
+ let hx=0,hz=3.6;
+ if(xr){
+ if(typeof XR!=='undefined'&&XR.on&&GL.rig&&GL.world){_sm.compose(GL.world.position,GL.world.quaternion,GL.world.scale).premultiply(GL.rig.matrixWorld).invert();_s0.copy(XR.head).applyMatrix4(_sm);hx=_s0.x;hz=_s0.z;}
+ g.position.set(X.at[0],X.at[1],X.at[2]);hx-=X.at[0];hz-=X.at[2];
+ g.rotation.set(-0.21,hx*hx+hz*hz>0.02?Math.atan2(hx,hz):0,0,'YXZ');
+ }
+ G.len=2*X.win;G.rx=-X.win;G.ry=X.ry;G.lx=X.lx;G.top=X.top;G.per=(X.top-X.bot)/(R.NT-SCALE.nBot);G.phone=0;G.cell=X.cell;G.value=X.value;G.u=X.cell/SCALE.cell;
+ return G.len*(typeof XR!=='undefined'&&XR.viewH||1600)*0.5*SCALE.eye[0]/SCALE.eye[1];
+ }
+ g.position.set(0,0,0);g.updateWorldMatrix(true,false);
+ _sm.copy(c.matrixWorld).invert().premultiply(c.projectionMatrix).multiply(g.matrixWorld);
+ _s0.set(0,0,0).applyMatrix4(_sm);_s1.set(1,0,0).applyMatrix4(_sm);_s2.set(0,1,0).applyMatrix4(_sm);
+ const bx=_s1.x-_s0.x,by=_s2.y-_s0.y;
+ if(!(bx>1e-6&&by>1e-6))return 400;
+ const w=typeof innerWidth==='number'?innerWidth:1280,h=typeof innerHeight==='number'?innerHeight:800,u=2/(by*h);
+ const phone=w<640||h<500?1:0,lying=phone&&w>h,xR=(1-_s0.x)/bx,xL=(-1-_s0.x)/bx,yT=(1-_s0.y)/by;
+ const cell=SCALE.cell*(phone?0.73:1)*u,right=xR-(phone?6:14)*u,names=R.wide()*cell+5*u;
+ G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
+ G.lx=lying?Math.min(330*u,right-names):right-names-16*u;
+ const from=Math.max(xL+24*u,phone?-9:panelX(w,h)*2/(bx*w)+xL+28*u),to=phone?xR-24*u:G.lx-4.6*cell;
+ G.len=Math.min(2*SCALE.win,Math.max(0.5,to-from));G.rx=Math.max(from,Math.min(to-G.len,-0.5*G.len));
+ G.top=lying?yT-72*u:phone?yT-128*u:Math.min(G.ry+SCALE.tall*cell,SCALE.top,yT-84*u);
+ G.per=Math.max(0.02,(G.top-(lying?yT-(h-150)*u:phone?SCALE.y+60*u:G.ry))/(R.NT-SCALE.nBot));
+ return G.len/u;
+ }
+ return Object.assign(set,{params:{trip_at:0},anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]},
+ update(S){
+ inXR=typeof XR!=='undefined'&&!!XR.on;const ar=inXR&&!XR.clear,p=TRIP.pose(S.trip_at||0),Z=p.lw+.30103,G=SCALE.lay,long=layout(),lg=p.lw+Math.log10(G.len);
+ const m=Math.ceil(Math.log10(SCALE.fine[0]/long)+lg-1e-9),step=Math.pow(10,m-lg);
+ U.uZ.value=Z;U.uR.value.set(G.rx,G.ry,G.len,lg);U.uL.value.set(G.lx,G.top,G.per,scaleSs(G.per/G.u,18,28));const w=inXR?1:0;U.uSharp.value.set(SCALE.grow[w],SCALE.line[w],w?1.25:.75);
+ U.uG.value.set(step,step*long,G.u,inXR&&XR.lm==='hidden'?0:1);U.uT.value.set(G.cell,G.value,inXR?(ar?SCALE.shade.ar:SCALE.shade.vr):SCALE.shade.page,G.phone);
+ clockAt(S.trip_at||0,U.uClock.value);scaleNames(Z);for(let i=0;i<R.NM;i++){const n=SCALE_NAMES[i];U.uN.value[i].set(n[0],n[1],n[2]);}
+ },
  controls:[{key:'place',label:T('ctl.place'),options:Object.keys(STOPS).map(k=>[k,T('ctl.'+k)])}],
  explore:c=>({trip_at:STOPS[c.place||'globe'],globe_net:1,globe_day:40,globe_fold:c.place==='map'?1:0,port_land:1,hall_talk:1,hall_you:['nose','lawn','door','ride','nucleus'].includes(c.place)?1:0,head_open:1,head_air:1,virus_in:.4,cell_ride:1,cell_acid:1,core_copy:1,core_net:1})});
 });
-SETS.trip.prep=()=>FX.prep();
-SETS.trip.fit={default:[0,0,0,-.62,0,0]};
+SETS.trip.prep=ms=>ruler().prep(ms)&&FX.prep();
+SETS.trip.fit={default:[0,0,0,0,0,0]};
 SETS.globe=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('globe');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.globe.world);if(late())yield;const{NET,A}=AIRNET;if(late())yield;const N=NET.N;if(late())yield;const D=Math.PI/180;if(late())yield;
  f.fog(60,.01);if(late())yield;const face=10;if(late())yield;const col=la=>WORLD.dir(la,0);if(late())yield;
@@ -2325,7 +2540,7 @@ SETS.core=inSlices(function*(K){
 SETS.core.prep=()=>FX.prep();
 SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12],near:3.4e-6};
 const TIMELINE={"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":26.66},{"key":"wave","name":"The wave","a":26.66,"b":76.14},{"key":"arrive","name":"One link","a":76.14,"b":99.73},{"key":"breath","name":"One breath","a":99.73,"b":125.51},{"key":"inside","name":"The way in","a":125.51,"b":150.74},{"key":"carpet","name":"The lawn","a":150.74,"b":183},{"key":"door","name":"The door","a":183,"b":212.35},{"key":"ride","name":"The ride","a":212.35,"b":251.01},{"key":"copy","name":"The copy room","a":251.01,"b":292.22},{"key":"out","name":"The ring","a":292.22,"b":319.81},{"key":"cut","name":"Cut one link","a":319.81,"b":376.05}],"start":{"trip_at":0,"globe_net":0,"globe_day":-1,"globe_fold":0,"globe_dawn":0,"port_land":0,"port_day":0,"hall_talk":0,"hall_day":0,"hall_spread":0,"hall_mask":0,"hall_air":0,"hall_you":0,"head_open":0,"head_air":0,"head_catch":0,"carpet_ring":0,"carpet_alarm":0,"virus_in":0,"virus_out":0,"virus_anti":0,"cell_ride":0,"cell_acid":0,"cell_melt":0,"cell_go":0,"cell_full":0,"core_copy":0,"core_net":0,"core_grab":0},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0,"on":"trip_at","what":"ramp","dur":376.05,"from":0,"to":376.05,"note":"the way itself: story seconds, at an even pace"},{"t":0.3,"on":"panel","what":"line","line":"title.title"},{"t":0.3,"on":"panel","what":"line","line":"title.lede"},{"t":1.09,"on":"panel","what":"line","line":"title.credits"},{"t":2.59,"on":"panel","what":"line","line":"title.still"},{"t":10.5,"on":"panel","what":"line","line":"title.carried"},{"t":11.73,"on":"globe_net","what":"ramp","dur":3.64,"from":0,"to":1},{"t":18.25,"on":"panel","what":"line","line":"title.follow"},{"t":26.91,"on":"panel","what":"line","line":"wave.net"},{"t":26.94,"on":"panel","what":"line","line":"wave.title"},{"t":27.75,"on":"panel","what":"line","line":"wave.credits"},{"t":33.35,"on":"panel","what":"line","line":"wave.start"},{"t":35.66,"on":"globe_day","what":"key","v":0},{"t":35.75,"on":"globe_day","what":"ramp","dur":4.55,"from":0,"to":14},{"t":40.45,"on":"panel","what":"line","line":"wave.chaos"},{"t":40.76,"on":"globe_day","what":"ramp","dur":8.18,"from":14,"to":52},{"t":49.65,"on":"panel","what":"line","line":"wave.fold"},{"t":51.79,"on":"globe_day","what":"ramp","dur":3.18,"from":52,"to":0},{"t":52.7,"on":"globe_fold","what":"ramp","dur":5,"from":0,"to":1},{"t":59.82,"on":"panel","what":"line","line":"wave.ring"},{"t":61.59,"on":"globe_day","what":"ramp","dur":7.27,"from":0,"to":64},{"t":70.59,"on":"panel","what":"line","line":"wave.vienna"},{"t":70.91,"on":"globe_day","what":"ramp","dur":1.82,"from":64,"to":30},{"t":75.23,"on":"globe_fold","what":"ramp","dur":3.09,"from":1,"to":0},{"t":76.39,"on":"panel","what":"line","line":"arrive.plane"},{"t":76.41,"on":"panel","what":"line","line":"arrive.title"},{"t":77.23,"on":"panel","what":"line","line":"arrive.credits"},{"t":84.21,"on":"panel","what":"line","line":"arrive.nobody"},{"t":84.53,"on":"port_land","what":"ramp","dur":7.27,"from":0,"to":1},{"t":93.88,"on":"panel","what":"line","line":"arrive.you"},{"t":99.98,"on":"panel","what":"line","line":"breath.friend"},{"t":100,"on":"panel","what":"line","line":"breath.title"},{"t":100.82,"on":"panel","what":"line","line":"breath.credits"},{"t":104.5,"on":"panel","what":"line","line":"breath.cloud"},{"t":105.18,"on":"hall_talk","what":"ramp","dur":3.64,"from":0,"to":1},{"t":109.36,"on":"hall_spread","what":"ramp","dur":5.45,"from":0,"to":0.3},{"t":115.58,"on":"panel","what":"line","line":"breath.in"},{"t":120.63,"on":"hall_you","what":"ramp","dur":2.73,"from":0,"to":1},{"t":120.63,"on":"head_open","what":"ramp","dur":2.73,"from":0,"to":1},{"t":121.35,"on":"head_air","what":"ramp","dur":8.18,"from":0,"to":1},{"t":125.76,"on":"panel","what":"line","line":"inside.nose"},{"t":125.78,"on":"panel","what":"line","line":"inside.title"},{"t":126.6,"on":"panel","what":"line","line":"inside.credits"},{"t":134.72,"on":"panel","what":"line","line":"inside.catch"},{"t":135.04,"on":"head_catch","what":"ramp","dur":4.55,"from":0,"to":1},{"t":142.1,"on":"panel","what":"line","line":"inside.spot"},{"t":150.99,"on":"panel","what":"line","line":"carpet.hairs"},{"t":151.01,"on":"panel","what":"line","line":"carpet.title"},{"t":151.83,"on":"panel","what":"line","line":"carpet.credits"},{"t":161.35,"on":"panel","what":"line","line":"carpet.belt"},{"t":172.5,"on":"panel","what":"line","line":"carpet.race"},{"t":177.36,"on":"virus_in","what":"ramp","dur":3.64,"from":0,"to":0.2},{"t":183.25,"on":"panel","what":"line","line":"door.size"},{"t":183.27,"on":"panel","what":"line","line":"door.title"},{"t":184.09,"on":"panel","what":"line","line":"door.credits"},{"t":192.39,"on":"panel","what":"line","line":"door.sugar"},{"t":194.53,"on":"virus_in","what":"ramp","dur":4.55,"from":0.2,"to":0.4},{"t":201.72,"on":"panel","what":"line","line":"door.carried"},{"t":203.13,"on":"virus_in","what":"ramp","dur":6.36,"from":0.4,"to":1},{"t":212.6,"on":"panel","what":"line","line":"ride.rails"},{"t":212.63,"on":"panel","what":"line","line":"ride.title"},{"t":213.45,"on":"panel","what":"line","line":"ride.credits"},{"t":214.26,"on":"cell_ride","what":"ramp","dur":9.09,"from":0,"to":1},{"t":223.6,"on":"panel","what":"line","line":"ride.acid"},{"t":223.92,"on":"cell_acid","what":"ramp","dur":4.55,"from":0,"to":1},{"t":230.86,"on":"panel","what":"line","line":"ride.spring"},{"t":231.55,"on":"cell_melt","what":"ramp","dur":8.64,"from":0,"to":0.7},{"t":240.73,"on":"panel","what":"line","line":"ride.eight"},{"t":241.05,"on":"cell_melt","what":"ramp","dur":3.64,"from":0.7,"to":1},{"t":246.5,"on":"cell_go","what":"ramp","dur":5.45,"from":0,"to":0.5},{"t":251.26,"on":"panel","what":"line","line":"copy.gate"},{"t":251.28,"on":"panel","what":"line","line":"copy.title"},{"t":252.1,"on":"panel","what":"line","line":"copy.credits"},{"t":255.19,"on":"cell_go","what":"ramp","dur":5.45,"from":0.5,"to":1},{"t":261.94,"on":"panel","what":"line","line":"copy.work"},{"t":262.25,"on":"core_copy","what":"ramp","dur":7.27,"from":0,"to":1},{"t":269.07,"on":"core_net","what":"ramp","dur":4.55,"from":0,"to":1},{"t":271.12,"on":"panel","what":"line","line":"copy.net"},{"t":282.26,"on":"panel","what":"line","line":"copy.hubs"},{"t":282.58,"on":"core_grab","what":"ramp","dur":5.45,"from":0,"to":1},{"t":288.04,"on":"cell_full","what":"ramp","dur":5.45,"from":0,"to":1},{"t":292.47,"on":"panel","what":"line","line":"out.bud"},{"t":292.49,"on":"panel","what":"line","line":"out.title"},{"t":292.76,"on":"virus_out","what":"ramp","dur":7.73,"from":0,"to":1},{"t":293.31,"on":"panel","what":"line","line":"out.credits"},{"t":301.65,"on":"panel","what":"line","line":"out.ring"},{"t":302.87,"on":"carpet_ring","what":"ramp","dur":8.18,"from":0,"to":1},{"t":310.6,"on":"port_day","what":"key","v":1},{"t":310.6,"on":"hall_day","what":"key","v":1},{"t":311.19,"on":"panel","what":"line","line":"out.you"},{"t":311.51,"on":"hall_talk","what":"key","v":0},{"t":311.51,"on":"hall_spread","what":"key","v":0},{"t":311.96,"on":"hall_you","what":"ramp","dur":2.27,"from":1,"to":0},{"t":311.96,"on":"head_open","what":"ramp","dur":2.27,"from":1,"to":0},{"t":315.33,"on":"hall_talk","what":"ramp","dur":2.73,"from":0,"to":1},{"t":316.05,"on":"hall_spread","what":"ramp","dur":3.64,"from":0,"to":1},{"t":320.06,"on":"panel","what":"line","line":"cut.again"},{"t":320.08,"on":"panel","what":"line","line":"cut.title"},{"t":320.35,"on":"carpet_ring","what":"key","v":0},{"t":320.35,"on":"virus_in","what":"key","v":0.1},{"t":320.35,"on":"virus_out","what":"key","v":0},{"t":320.9,"on":"panel","what":"line","line":"cut.credits"},{"t":321.72,"on":"hall_you","what":"ramp","dur":1.64,"from":0,"to":1},{"t":321.72,"on":"head_open","what":"ramp","dur":1.64,"from":0,"to":1},{"t":326.59,"on":"panel","what":"line","line":"cut.anti"},{"t":327.82,"on":"virus_anti","what":"ramp","dur":4.09,"from":0,"to":1},{"t":335.14,"on":"panel","what":"line","line":"cut.alarm"},{"t":335.45,"on":"carpet_ring","what":"ramp","dur":4.55,"from":0,"to":0.35},{"t":336.82,"on":"carpet_alarm","what":"ramp","dur":4.09,"from":0,"to":1},{"t":342.91,"on":"hall_you","what":"ramp","dur":1.82,"from":1,"to":0},{"t":342.91,"on":"head_open","what":"ramp","dur":1.82,"from":1,"to":0},{"t":342.99,"on":"panel","what":"line","line":"cut.air"},{"t":343.31,"on":"hall_talk","what":"key","v":0.9},{"t":343.31,"on":"hall_spread","what":"key","v":1},{"t":344.04,"on":"hall_mask","what":"ramp","dur":1.27,"from":0,"to":1},{"t":345.31,"on":"hall_air","what":"ramp","dur":3.64,"from":0,"to":1},{"t":347.85,"on":"hall_spread","what":"ramp","dur":3.64,"from":1,"to":0},{"t":353.77,"on":"panel","what":"line","line":"cut.time"},{"t":354.09,"on":"globe_dawn","what":"key","v":0.25},{"t":354.55,"on":"globe_day","what":"key","v":0},{"t":356.82,"on":"globe_dawn","what":"ramp","dur":16.36,"from":0.25,"to":1},{"t":357.27,"on":"globe_day","what":"ramp","dur":8.18,"from":0,"to":70},{"t":364.75,"on":"panel","what":"line","line":"cut.last"}],"fp":"21145382","narration":{"sync":[[0,0],[413.66,376.05]],"ends":{}}};
-const TEXT={"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.wave":{"en":"The wave"},"ch.arrive":{"en":"One link"},"ch.breath":{"en":"One breath"},"ch.inside":{"en":"The way in"},"ch.carpet":{"en":"The lawn"},"ch.door":{"en":"The door"},"ch.ride":{"en":"The ride"},"ch.copy":{"en":"The copy room"},"ch.out":{"en":"The ring"},"ch.cut":{"en":"Cut one link"},"title.title":{"en":"The stowaway"},"title.lede":{"en":"How an infection finds its way to you"},"title.still":{"en":"A flu virus cannot move. <b>Not one step.</b>"},"title.still.say":{"en":"It can't fly. It can't swim. It can't even take a single step. And still, every winter, it gets around the whole world."},"title.carried":{"en":"So it lets itself be <b>carried</b>."},"title.carried.say":{"en":"How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift."},"title.follow":{"en":"We go along with one, from the globe into a single cell. Then we cut its way."},"title.follow.say":{"en":"Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it."},"title.credits":{"en":"A story made with the app's own globe, crowd and cell. The network of airports: OpenFlights (ODbL)."},"wave.title":{"en":"The wave"},"wave.net":{"en":"<b>{0} airports</b>, {1} routes between them."},"wave.net.say":{"en":"These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between."},"wave.start":{"en":"Suppose a new flu starts in <b>Chicago</b>, in a simple model."},"wave.start.say":{"en":"Let's suppose a new flu starts in Chicago. At first, nobody notices. But people travel."},"wave.chaos":{"en":"On a map of kilometres it turns up <b>here and there</b>, near and far."},"wave.chaos.say":{"en":"Now watch where it turns up next. Far away, before it's next door. One city's spared, another one's hit. On this map, it looks like chaos."},"wave.fold":{"en":"So put two places close together when <b>many people fly</b> between them."},"wave.fold.say":{"en":"So let's draw another map. Forget the kilometres. Let's put two places close together, when a lot of people fly between them."},"wave.ring":{"en":"The chaos was a <b>wave</b> all along. Kilometres explain {0} % of the arrival days; this map explains {1} %."},"wave.ring.say":{"en":"And there it is. The chaos was a wave all along. A ring, running outwards, at a steady pace. So what counts isn't how far away you live. It's how well you're connected."},"wave.vienna":{"en":"Vienna is <b>one step</b> from Chicago: day {0}."},"wave.vienna.say":{"en":"And Vienna's just one short step away. It gets there after about a month."},"wave.credits":{"en":"Outbreak and effective distance after Brockmann and Helbing, <i>Science</i> 342:1337 (2013), worked out here on {0} airports; no passenger numbers, so busier ends count as busier routes. A model, not a forecast."},"arrive.title":{"en":"One link"},"arrive.plane":{"en":"One flight, on a winter evening, <b>down to Vienna</b>."},"arrive.plane.say":{"en":"So let's take one single link of that net, and go along with it. One plane, on a winter evening, coming down to Vienna."},"arrive.nobody":{"en":"Somebody on board caught it two days ago. <b>They feel fine.</b>"},"arrive.nobody.say":{"en":"There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it."},"arrive.you":{"en":"Behind the glass, somebody is waiting: <b>you</b>."},"arrive.you.say":{"en":"And down there, behind the glass, somebody's waiting. That's you."},"arrive.credits":{"en":"Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified."},"breath.title":{"en":"One breath"},"breath.friend":{"en":"You pick up a friend."},"breath.friend.say":{"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},"breath.cloud":{"en":"Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke."},"breath.cloud.say":{"en":"And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke."},"breath.in":{"en":"Here the stowaway changes planes: from now on it travels <b>by breath</b>."},"breath.in.say":{"en":"This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in."},"breath.credits":{"en":"People made from MakeHuman community assets (CC0). Droplets are drawn far too large."},"inside.title":{"en":"The way in"},"inside.nose":{"en":"Past the hairs, round the folded <b>shelves</b> of the nose."},"inside.nose.say":{"en":"In through the nostril, past a thicket of hairs. Then the air has to squeeze round these folded shelves. They warm it, they moisten it, and they make it whirl."},"inside.catch":{"en":"What cannot take the bend <b>sticks to the wall</b>."},"inside.catch.say":{"en":"Whatever's too heavy for the bends hits the wall, and sticks. Your nose is a very good filter. But it isn't a perfect one."},"inside.spot":{"en":"Some lands at the very back, on top of the <b>soft palate</b>."},"inside.spot.say":{"en":"And some of it lands here, at the very back, on top of the soft palate. It's a quiet spot. And flu seems to do well there."},"inside.credits":{"en":"Flu that spreads through the air grew best on the soft palate of ferrets; ours carries the same sugars: Lakdawala et al., <i>Nature</i> 526:122 (2015)."},"carpet.title":{"en":"The moving lawn"},"carpet.hairs":{"en":"Some <b>200 hairs a cell</b>, beating more than ten times a second. Shown slowed down."},"carpet.hairs.say":{"en":"Down here, the wall's alive. Each of these cells carries some two hundred hairs. They beat more than ten times a second, in waves, like the wind going over a field."},"carpet.belt":{"en":"On top floats slime: a <b>conveyor belt</b> to the throat."},"carpet.belt.say":{"en":"And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now."},"carpet.race":{"en":"The virus brings <b>scissors</b>, and cuts its way through."},"carpet.race.say":{"en":"So for our stowaway, the clock's ticking. But it has brought a pair of scissors, and it snips its way down through the slime. Most of them don't make it. This one does."},"carpet.credits":{"en":"Drawn after electron micrographs of human airways."},"door.title":{"en":"The door"},"door.size":{"en":"Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>."},"door.size.say":{"en":"So this is it, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them."},"door.sugar":{"en":"The hooks hold on to <b>sugars</b> on the skin of your cells."},"door.sugar.say":{"en":"Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do."},"door.carried":{"en":"Nobody breaks in. The cell <b>carries it inside</b>."},"door.carried.say":{"en":"And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep."},"door.credits":{"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 3TI6. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},"ride.title":{"en":"The ride"},"ride.rails":{"en":"Motors haul the bubble <b>along rails</b> to the middle of the cell."},"ride.rails.say":{"en":"Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along."},"ride.acid":{"en":"On the way the bubble <b>turns sour</b>."},"ride.acid.say":{"en":"On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that."},"ride.spring":{"en":"In the acid the hooks <b>spring open</b> and pull the two skins into one."},"ride.spring.say":{"en":"In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one."},"ride.eight":{"en":"<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion."},"ride.eight.say":{"en":"And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion."},"ride.credits":{"en":"Dynein, the acid's spring and the fused skins are drawn after measured structures; the pace is not."},"copy.title":{"en":"The copy room"},"copy.gate":{"en":"The nucleus has <b>gates</b>. The threads carry the right pass."},"copy.gate.say":{"en":"They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one."},"copy.work":{"en":"Inside they are <b>copied</b>, over and over."},"copy.work.say":{"en":"In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses."},"copy.net":{"en":"<b>{0} of our proteins</b>, {1} links between them. A flu virus has about a dozen kinds."},"copy.net.say":{"en":"But how can something so small take over something so big? These are the proteins of a human cell, and who works with whom. The virus only has about a dozen. It can't get hold of everyone."},"copy.hubs":{"en":"It takes hold of the <b>well connected</b>: {0} partners in this map, where the middle one of all has {1}."},"copy.hubs.say":{"en":"And it doesn't have to. It goes for the ones who know many others. We've seen that before, up there, with the planes. Hold the hubs, and you reach the whole net."},"copy.credits":{"en":"Map of proteins: Menche et al., <i>Science</i> 347:1257601 (2015). The flu's partners shown: {0}, each from a published experiment."},"out.title":{"en":"The ring"},"out.bud":{"en":"<b>About eight hours later.</b> Each takes a piece of the cell's own skin as its coat."},"out.bud.say":{"en":"About eight hours later, the new ones come out. By the thousand. Each of them takes a piece of the cell's own skin as its coat. And the scissors cut it free."},"out.ring":{"en":"From cell to cell, <b>a ring</b>, running outwards."},"out.ring.say":{"en":"They don't have far to go. The next cell's right next door. And then the next. And seen from above, it's a ring, running outwards. We know that picture."},"out.you":{"en":"Two days later. <b>You feel fine.</b>"},"out.you.say":{"en":"Two days later, you're standing in the same hall again. This time, with a suitcase. You feel fine. And you breathe out."},"out.credits":{"en":"You can pass flu on from about a day before you feel it."},"cut.title":{"en":"Cut one link"},"cut.again":{"en":"The same way again, and at each step <b>one cut</b>."},"cut.again.say":{"en":"So let's run it all again. But this time, we cut one link."},"cut.anti":{"en":"<b>Antibodies</b> sit on the hooks: from a vaccine, or from last time."},"cut.anti.say":{"en":"Here, at the door. Antibodies, from a vaccine, or from the last time you had it. They sit on the hooks. No hold, no lift."},"cut.alarm":{"en":"The first cell <b>calls out</b>. Its neighbours lock their doors."},"cut.alarm.say":{"en":"Or here. The first cell that gets caught calls out to its neighbours. And they lock up, before the ring gets there."},"cut.air":{"en":"A <b>mask</b>, fresh air, a friend who stays at home."},"cut.air.say":{"en":"Or up here. A mask. An open window. Or a friend who calls, and says: I'm not feeling well, let's meet next week. The cloud gets thin. And the ride's over."},"cut.time":{"en":"Nine flights in ten cancelled: Vienna has <b>{0} more days</b>. It still arrives."},"cut.time.say":{"en":"And the planes? If we cancel nine out of ten flights, it still gets everywhere. It just takes longer. But that buys us time. And time is what it takes to make a vaccine."},"cut.last":{"en":"It needs <b>every link</b> of its way. You only have to cut one."},"cut.last.say":{"en":"None of these doors shuts tight. But the stowaway needs every single link of its way, every time. And you? You only have to cut one."},"cut.credits":{"en":"Vaccine, alarm (interferon), mask and distance each lower the odds; none is a wall."},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"Every scale of the stowaway's way, in one world."},"tab.scenes":{"en":"Scenes"},"ctl.place":{"en":"Where"},"ctl.globe":{"en":"The world"},"ctl.map":{"en":"The unfolded map"},"ctl.vienna":{"en":"Vienna"},"ctl.hall":{"en":"The hall"},"ctl.nose":{"en":"The nose"},"ctl.lawn":{"en":"The lawn"},"ctl.door":{"en":"The door"},"ctl.ride":{"en":"The ride"},"ctl.nucleus":{"en":"The nucleus"}}};
+const TEXT={"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.wave":{"en":"The wave"},"ch.arrive":{"en":"One link"},"ch.breath":{"en":"One breath"},"ch.inside":{"en":"The way in"},"ch.carpet":{"en":"The lawn"},"ch.door":{"en":"The door"},"ch.ride":{"en":"The ride"},"ch.copy":{"en":"The copy room"},"ch.out":{"en":"The ring"},"ch.cut":{"en":"Cut one link"},"title.title":{"en":"The stowaway"},"title.lede":{"en":"How an infection finds its way to you"},"title.still":{"en":"A flu virus cannot move. <b>Not one step.</b>"},"title.still.say":{"en":"It can't fly. It can't swim. It can't even take a single step. And still, every winter, it gets around the whole world."},"title.carried":{"en":"So it lets itself be <b>carried</b>."},"title.carried.say":{"en":"How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift."},"title.follow":{"en":"We go along with one, from the globe into a single cell. Then we cut its way."},"title.follow.say":{"en":"Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it."},"title.credits":{"en":"A story made with the app's own globe, crowd and cell. The network of airports: OpenFlights (ODbL)."},"wave.title":{"en":"The wave"},"wave.net":{"en":"<b>{0} airports</b>, {1} routes between them."},"wave.net.say":{"en":"These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between."},"wave.start":{"en":"Suppose a new flu starts in <b>Chicago</b>, in a simple model."},"wave.start.say":{"en":"Let's suppose a new flu starts in Chicago. At first, nobody notices. But people travel."},"wave.chaos":{"en":"On a map of kilometres it turns up <b>here and there</b>, near and far."},"wave.chaos.say":{"en":"Now watch where it turns up next. Far away, before it's next door. One city's spared, another one's hit. On this map, it looks like chaos."},"wave.fold":{"en":"So put two places close together when <b>many people fly</b> between them."},"wave.fold.say":{"en":"So let's draw another map. Forget the kilometres. Let's put two places close together, when a lot of people fly between them."},"wave.ring":{"en":"The chaos was a <b>wave</b> all along. Kilometres explain {0} % of the arrival days; this map explains {1} %."},"wave.ring.say":{"en":"And there it is. The chaos was a wave all along. A ring, running outwards, at a steady pace. So what counts isn't how far away you live. It's how well you're connected."},"wave.vienna":{"en":"Vienna is <b>one step</b> from Chicago: day {0}."},"wave.vienna.say":{"en":"And Vienna's just one short step away. It gets there after about a month."},"wave.credits":{"en":"Outbreak and effective distance after Brockmann and Helbing, <i>Science</i> 342:1337 (2013), worked out here on {0} airports; no passenger numbers, so busier ends count as busier routes. A model, not a forecast."},"arrive.title":{"en":"One link"},"arrive.plane":{"en":"One flight, on a winter evening, <b>down to Vienna</b>."},"arrive.plane.say":{"en":"So let's take one single link of that net, and go along with it. One plane, on a winter evening, coming down to Vienna."},"arrive.nobody":{"en":"Somebody on board caught it two days ago. <b>They feel fine.</b>"},"arrive.nobody.say":{"en":"There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it."},"arrive.you":{"en":"Behind the glass, somebody is waiting: <b>you</b>."},"arrive.you.say":{"en":"And down there, behind the glass, somebody's waiting. That's you."},"arrive.credits":{"en":"Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified."},"breath.title":{"en":"One breath"},"breath.friend":{"en":"You pick up a friend."},"breath.friend.say":{"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},"breath.cloud":{"en":"Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke."},"breath.cloud.say":{"en":"And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke."},"breath.in":{"en":"Here the stowaway changes planes: from now on it travels <b>by breath</b>."},"breath.in.say":{"en":"This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in."},"breath.credits":{"en":"People made from MakeHuman community assets (CC0). Droplets are drawn far too large."},"inside.title":{"en":"The way in"},"inside.nose":{"en":"Past the hairs, round the folded <b>shelves</b> of the nose."},"inside.nose.say":{"en":"In through the nostril, past a thicket of hairs. Then the air has to squeeze round these folded shelves. They warm it, they moisten it, and they make it whirl."},"inside.catch":{"en":"What cannot take the bend <b>sticks to the wall</b>."},"inside.catch.say":{"en":"Whatever's too heavy for the bends hits the wall, and sticks. Your nose is a very good filter. But it isn't a perfect one."},"inside.spot":{"en":"Some lands at the very back, on top of the <b>soft palate</b>."},"inside.spot.say":{"en":"And some of it lands here, at the very back, on top of the soft palate. It's a quiet spot. And flu seems to do well there."},"inside.credits":{"en":"Flu that spreads through the air grew best on the soft palate of ferrets; ours carries the same sugars: Lakdawala et al., <i>Nature</i> 526:122 (2015)."},"carpet.title":{"en":"The moving lawn"},"carpet.hairs":{"en":"Some <b>200 hairs a cell</b>, beating more than ten times a second. Shown slowed down."},"carpet.hairs.say":{"en":"Down here, the wall's alive. Each of these cells carries some two hundred hairs. They beat more than ten times a second, in waves, like the wind going over a field."},"carpet.belt":{"en":"On top floats slime: a <b>conveyor belt</b> to the throat."},"carpet.belt.say":{"en":"And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now."},"carpet.race":{"en":"The virus brings <b>scissors</b>, and cuts its way through."},"carpet.race.say":{"en":"So for our stowaway, the clock's ticking. But it has brought a pair of scissors, and it snips its way down through the slime. Most of them don't make it. This one does."},"carpet.credits":{"en":"Drawn after electron micrographs of human airways."},"door.title":{"en":"The door"},"door.size":{"en":"Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>."},"door.size.say":{"en":"So this is it, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them."},"door.sugar":{"en":"The hooks hold on to <b>sugars</b> on the skin of your cells."},"door.sugar.say":{"en":"Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do."},"door.carried":{"en":"Nobody breaks in. The cell <b>carries it inside</b>."},"door.carried.say":{"en":"And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep."},"door.credits":{"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 3TI6. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},"ride.title":{"en":"The ride"},"ride.rails":{"en":"Motors haul the bubble <b>along rails</b> to the middle of the cell."},"ride.rails.say":{"en":"Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along."},"ride.acid":{"en":"On the way the bubble <b>turns sour</b>."},"ride.acid.say":{"en":"On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that."},"ride.spring":{"en":"In the acid the hooks <b>spring open</b> and pull the two skins into one."},"ride.spring.say":{"en":"In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one."},"ride.eight":{"en":"<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion."},"ride.eight.say":{"en":"And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion."},"ride.credits":{"en":"Dynein, the acid's spring and the fused skins are drawn after measured structures; the pace is not."},"copy.title":{"en":"The copy room"},"copy.gate":{"en":"The nucleus has <b>gates</b>. The threads carry the right pass."},"copy.gate.say":{"en":"They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one."},"copy.work":{"en":"Inside they are <b>copied</b>, over and over."},"copy.work.say":{"en":"In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses."},"copy.net":{"en":"<b>{0} of our proteins</b>, {1} links between them. A flu virus has about a dozen kinds."},"copy.net.say":{"en":"But how can something so small take over something so big? These are the proteins of a human cell, and who works with whom. The virus only has about a dozen. It can't get hold of everyone."},"copy.hubs":{"en":"It takes hold of the <b>well connected</b>: {0} partners in this map, where the middle one of all has {1}."},"copy.hubs.say":{"en":"And it doesn't have to. It goes for the ones who know many others. We've seen that before, up there, with the planes. Hold the hubs, and you reach the whole net."},"copy.credits":{"en":"Map of proteins: Menche et al., <i>Science</i> 347:1257601 (2015). The flu's partners shown: {0}, each from a published experiment."},"out.title":{"en":"The ring"},"out.bud":{"en":"<b>About eight hours later.</b> Each takes a piece of the cell's own skin as its coat."},"out.bud.say":{"en":"About eight hours later, the new ones come out. By the thousand. Each of them takes a piece of the cell's own skin as its coat. And the scissors cut it free."},"out.ring":{"en":"From cell to cell, <b>a ring</b>, running outwards."},"out.ring.say":{"en":"They don't have far to go. The next cell's right next door. And then the next. And seen from above, it's a ring, running outwards. We know that picture."},"out.you":{"en":"Two days later. <b>You feel fine.</b>"},"out.you.say":{"en":"Two days later, you're standing in the same hall again. This time, with a suitcase. You feel fine. And you breathe out."},"out.credits":{"en":"You can pass flu on from about a day before you feel it."},"cut.title":{"en":"Cut one link"},"cut.again":{"en":"The same way again, and at each step <b>one cut</b>."},"cut.again.say":{"en":"So let's run it all again. But this time, we cut one link."},"cut.anti":{"en":"<b>Antibodies</b> sit on the hooks: from a vaccine, or from last time."},"cut.anti.say":{"en":"Here, at the door. Antibodies, from a vaccine, or from the last time you had it. They sit on the hooks. No hold, no lift."},"cut.alarm":{"en":"The first cell <b>calls out</b>. Its neighbours lock their doors."},"cut.alarm.say":{"en":"Or here. The first cell that gets caught calls out to its neighbours. And they lock up, before the ring gets there."},"cut.air":{"en":"A <b>mask</b>, fresh air, a friend who stays at home."},"cut.air.say":{"en":"Or up here. A mask. An open window. Or a friend who calls, and says: I'm not feeling well, let's meet next week. The cloud gets thin. And the ride's over."},"cut.time":{"en":"Nine flights in ten cancelled: Vienna has <b>{0} more days</b>. It still arrives."},"cut.time.say":{"en":"And the planes? If we cancel nine out of ten flights, it still gets everywhere. It just takes longer. But that buys us time. And time is what it takes to make a vaccine."},"cut.last":{"en":"It needs <b>every link</b> of its way. You only have to cut one."},"cut.last.say":{"en":"None of these doors shuts tight. But the stowaway needs every single link of its way, every time. And you? You only have to cut one."},"cut.credits":{"en":"Vaccine, alarm (interferon), mask and distance each lower the odds; none is a wall."},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"Every scale of the stowaway's way, in one world."},"tab.scenes":{"en":"Scenes"},"ctl.place":{"en":"Where"},"ctl.globe":{"en":"The world"},"ctl.map":{"en":"The unfolded map"},"ctl.vienna":{"en":"Vienna"},"ctl.hall":{"en":"The hall"},"ctl.nose":{"en":"The nose"},"ctl.lawn":{"en":"The lawn"},"ctl.door":{"en":"The door"},"ctl.ride":{"en":"The ride"},"ctl.nucleus":{"en":"The nucleus"},"mark.earth":{"en":"the Earth"},"mark.hop":{"en":"Chicago to Vienna"},"mark.vienna":{"en":"Vienna"},"mark.runway":{"en":"a runway"},"mark.plane":{"en":"a plane"},"mark.person":{"en":"a person"},"mark.nose":{"en":"the nose"},"mark.spit":{"en":"a droplet"},"mark.cell":{"en":"a cell"},"mark.hair":{"en":"its hairs"},"mark.virus":{"en":"the virus"},"mark.hook":{"en":"one hook"},"pace.days":{"en":"1 second = 5 days"},"pace.life":{"en":"as fast as life"},"pace.slow":{"en":"10 times slower than life"},"pace.half":{"en":"1 second = half a minute"},"pace.minute":{"en":"1 second = 1 minute"},"pace.ten":{"en":"1 second = 10 minutes"},"pace.hours":{"en":"1 second = 6 hours"}}};
 const SET_ORDER=['trip','globe','port','hall','head','carpet','virus','cell','core'];
 const SETS_END=true;
 //#from e2_scene
@@ -2334,7 +2549,7 @@ const SETS_END=true;
 //#use LV updateLight
 const LOOK={on:false,eye:new THREE.Vector3(),o:{t:0,ar:false,linear:false,eye:null,at:null}};
 function lookStage(){
- LOOK.on=true;LOOK.o.eye=LOOK.eye;LOOK.o.at=LENS.at;
+ LOOK.on=true;LENS.after=[GL.sets.trip.group];LOOK.o.eye=LOOK.eye;LOOK.o.at=LENS.at;
  FX.stage(GL.scene).geometry.addEventListener('dispose',()=>{LENS.dispose();MODELS.dispose();});
 }
 function lookFrame(t,xr){

@@ -5,7 +5,7 @@ const LOOK = { on: false, eye: new THREE.Vector3(), o: { t: 0, ar: false, linear
 // once, with the scene made: the studio's backdrop in place of the stars; the story gone, the lens lets go of its targets and the model files of their memory
 // (the shared dispose frees what hangs in the scene, so the backdrop's geometry says when)
 function lookStage() {
-  LOOK.on = true; LOOK.o.eye = LOOK.eye; LOOK.o.at = LENS.at;
+  LOOK.on = true; LENS.after = [GL.sets.trip.group]; LOOK.o.eye = LOOK.eye; LOOK.o.at = LENS.at;
   FX.stage(GL.scene).geometry.addEventListener('dispose', () => { LENS.dispose(); MODELS.dispose(); });
 }
 // a frame, the sets being up to date: the backdrop's colours from the sets on show, where the pool of light lies (behind

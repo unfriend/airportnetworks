@@ -1,9 +1,9 @@
 // The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
 const WAY = ({ C, face, ground, at, UM, NM }) => [
-  [0, C, 7700000, face(28, 44)],   // title +0
-  [33.66, C, 7200000, face(38, -52)],   // wave.start +0
-  [49.97, C, 7200000, face(38, -52)],   // wave.fold +0
-  [73.64, C, 7200000, face(38, -52)],   // wave.vienna +3
+  [0, C, 8400000, face(28, 44)],   // title +0
+  [33.66, C, 7900000, face(38, -52)],   // wave.start +0
+  [49.97, C, 7900000, face(38, -52)],   // wave.fold +0
+  [73.64, C, 7900000, face(38, -52)],   // wave.vienna +3
   [76.68, C, 6600000, face(44, -30)],   // arrive.plane +0
   [81.23, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
   [85.89, [0, 0, 0], 9000, ground(52, 30)],   // arrive.nobody +1.5
@@ -53,7 +53,9 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [354.82, [0, 0, 0], 900, ground(28, 10)],   // cut.time +0.8
   [357.36, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
   [360, C, 7000000, face(40, 4)],   // cut.time +6.5
-  [375.53, C, 7700000, face(30, 40)],   // cut.last +11.5
+  [375.53, C, 8400000, face(30, 40)],   // cut.last +11.5
 ];
+// how fast time runs, from when
+const TEMPO = [[0, ''], [35.66, 'days'], [73.64, ''], [100.27, 'life'], [146.05, ''], [152.19, 'slow'], [177.36, ''], [193.62, 'half'], [212.9, 'minute'], [253.37, 'ten'], [271.44, ''], [292.76, 'minute'], [302.42, 'hours'], [312.42, 'life'], [321.26, ''], [335.45, 'hours'], [342.73, ''], [344.4, 'life'], [351.49, ''], [357.18, 'days'], [365.07, '']];
 // explore mode's stops on it
 const STOPS = { "globe": 36.39, "map": 67.41, "vienna": 90.44, "hall": 108.45, "nose": 136.85, "lawn": 164.4, "door": 196.35, "ride": 228.46, "nucleus": 275.98 };

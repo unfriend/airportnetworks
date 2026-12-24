@@ -91,7 +91,7 @@ const label = (n, s, dur, set, where, html, cls) => ev.push({ t: at(n, s), on: '
 // [line, seconds into it, what is looked at, how wide (metres a view unit; the picture is about 2.2 units high), the turn]. Places and turns: sets/world.js
 const G = 'C', UM = 1e-6, NM = 1e-9;
 const WAY = [
-  ['title', 0, G, 7.7e6, 'face(28, 44)'], ['wave.start', 0, G, 7.2e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.2e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.2e6, 'face(38, -52)'],
+  ['title', 0, G, 8.4e6, 'face(28, 44)'], ['wave.start', 0, G, 7.9e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.9e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.9e6, 'face(38, -52)'],
   ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.5, '[0, 0, 0]', 9e3, 'ground(52, 30)'], ['arrive.nobody', 5, '[60, 0, -120]', 700, 'ground(24, 10)'],
   ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(24, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(20, 1)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
@@ -105,9 +105,11 @@ const WAY = [
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
   ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
-  ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(40, 4)'], ['cut.last', 11.5, G, 7.7e6, 'face(30, 40)'],
+  ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(40, 4)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 
+// how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
+const TEMPO = [['title', 0, ''], ['wave.start', 2.2, 'days'], ['wave.vienna', 3, ''], ['breath.friend', 0, 'life'], ['inside.spot', 4, ''], ['carpet.hairs', 1, 'slow'], ['carpet.race', 5, ''], ['door.sugar', 1, 'half'], ['ride.rails', 0, 'minute'], ['copy.gate', 2, 'ten'], ['copy.net', 0, ''], ['out.bud', 0, 'minute'], ['out.ring', .5, 'hours'], ['out.you', 1, 'life'], ['cut.again', 1, ''], ['cut.alarm', 0, 'hours'], ['cut.alarm', 8, ''], ['cut.air', 1.2, 'life'], ['cut.air', 9, ''], ['cut.time', 3.4, 'days'], ['cut.last', 0, '']];
 // where explore mode stops on the way
 const STOPS = { globe: ['wave.start', 3], map: ['wave.ring', 8], vienna: ['arrive.nobody', 6.5], hall: ['breath.cloud', 4], nose: ['inside.catch', 2], lawn: ['carpet.belt', 3], door: ['door.sugar', 4], ride: ['ride.acid', 5], nucleus: ['copy.net', 5] };
 
@@ -157,6 +159,6 @@ write('timeline.json', `{ "v": 1,\n  "about": "The stowaway: its chapters and ti
 const xf = path.join(here, 'text.json'), was = fs.existsSync(xf) ? JSON.parse(fs.readFileSync(xf, 'utf8')).strings : {}, mine = k => /^(ch|title|wave|arrive|breath|inside|carpet|door|ride|copy|out|cut)\./.test(k);
 for (const k in was) if (!mine(k)) strings[k] = was[k];
 write('text.json', `{ "about": "The stowaway: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say the voice's: those are written by src/score.mjs; the rest (explore mode, labels) is edited here.",\n  "langs": ["en"],\n  "strings": {\n${Object.entries(strings).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n  } }\n`);
-write('sets/way.js', `// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js\nconst WAY = ({ C, face, ground, at, UM, NM }) => [\n${WAY.map(([n, s, f, w, q]) => `  [${at(n, s)}, ${f}, ${w}, ${q}],   // ${n} ${s >= 0 ? '+' : ''}${s}`).join('\n')}\n];\n// explore mode's stops on it\nconst STOPS = ${one(Object.fromEntries(Object.entries(STOPS).map(([k, v]) => [k, at(...v)])))};\n`);
+write('sets/way.js', `// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js\nconst WAY = ({ C, face, ground, at, UM, NM }) => [\n${WAY.map(([n, s, f, w, q]) => `  [${at(n, s)}, ${f}, ${w}, ${q}],   // ${n} ${s >= 0 ? '+' : ''}${s}`).join('\n')}\n];\n// how fast time runs, from when\nconst TEMPO = [${TEMPO.map(([n, s, k]) => `[${at(n, s)}, '${k}']`).join(', ')}];\n// explore mode's stops on it\nconst STOPS = ${one(Object.fromEntries(Object.entries(STOPS).map(([k, v]) => [k, at(...v)])))};\n`);
 { const w = WAY.map(k => at(k[0], k[1])); for (let i = 1; i < w.length; i++) if (w[i] <= w[i - 1]) console.log(`the way runs back: ${WAY[i][0]} ${WAY[i][1]} at ${w[i]} after ${w[i - 1]}`); }
 if (process.argv.includes('--times')) { for (const n in T) if (LINES.find(l => l[0] === n)[2]) console.log(`${at(n).toFixed(1).padStart(7)} ${T[n].toFixed(1).padStart(7)}  ${n}`); console.log(`the end: ${end} story seconds, ${r2(END)} of the recording`); }
