@@ -24,7 +24,7 @@ float lobTall(vec2 m) {
   return h * mix(0.3, 1.0, smoothstep(12.0, 50.0, r)) * smoothstep(5.0, 9.0, r);
 }
 // (in AR: how far a column past the piece's outline has sunk to its foot, 1: gone. Ours never: it is cut along the outline)
-float lobOff(vec2 m) { return uPiece > 1e5 || dot(m, m) < 25.0 ? 0.0 : smoothstep(-0.25, 0.15, lobPast(m) + max(5.0 * uScale - 0.6, 0.0) + 0.22 * sin(1.7 * m.x + 2.3 * m.y)); }
+float lobOff(vec2 m) { return uPiece > 1e5 || dot(m, m) < 25.0 ? 0.0 : smoothstep(-0.4, 0.6, lobPast(m) + max(5.0 * uScale - 0.6, 0.0) + 0.22 * sin(1.7 * m.x + 2.3 * m.y)); }
 // (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units; .z: how deep the piece's foot lies)
 float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(min(lobTall(m) * uScale + lobBowl(P) - uForm.x, uFilm.x - uFilm.y * dot(P, P)), -uFilm.z, lobOff(m)) / uScale; }
 `;
@@ -44,11 +44,12 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w, Rm = 12.8 * iTint.g, Rg = R - 0.09, rho = plainly > 1.5 ? 0.0 : min(0.7, 0.13 * R);   // (plainly: how plain a level this is; from afar a flat top with a sharp edge. 1.01: places are stored rounded)
   float t = clamp((v - ${LOB_V0}) * ${(1 / (1 - LOB_V0)).toFixed(5)}, 0.0, 1.0), Rc = min(Rm, 1.7 * R), r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : min(w + (mix(Rc, R, t * t * (3.0 - 2.0 * t)) - w) * t, mix(R, Rg, t));
   // (y: how deep it lies under its own top: a round shoulder; the side, down to where the next one's top begins, and a little on into the dark between them)
-  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = (kind < 1.5 ? 1.0 - smoothstep(-0.4, 0.0, lobPast(m)) : 1.0) * smoothstep(15.0, 32.0, 1428.0 * w * 2.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat)), low = max(dH + 0.6 * rho, rho + 0.4), splay = side > 0.75 ? 0.25 : plainly > 1.5 && side > 0.4 ? 0.14 : 0.0; if (plainly > 1.5) low += 1.2; if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
+  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = (kind < 1.5 ? 1.0 - smoothstep(-0.4, 0.0, lobPast(m)) : 1.0) * (plainly > 0.5 ? 0.0 : smoothstep(440.0, 700.0, 14280.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat))), low = max(dH + 0.6 * rho, rho + 0.4), splay = side > 0.75 ? 0.25 : plainly > 1.5 && side > 0.4 ? 0.14 : 0.0; if (plainly > 1.5) low += 1.2; if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
   if (v < 0.125) { r = w * (hole ? min(v * 40.0, 0.94) : 1.0); y = hole ? 2.6 * w * open : 0.16 * w * open; }
   vec2 tip = 0.10 * vec2(sin(iTint.r * 91.0), cos(iTint.r * 57.0)) * step(1.5, kind), c = m + u * (r + splay);   // (splay: far down each goes a little past the border, into its neighbour, so that nobody looks out between two: in AR your room would shine there)
  
-  if (kind < 1.5 && uPiece < 1e5) { float l = length(c) * uScale; vec2 o = c / max(length(c), 1e-3); float O = lobOut(o) - 0.5 * smoothstep(0.58, 0.39, uFilm.z); if (l > O) { c = o * (O / uScale); nE = o; low = max(low, uFilm.z / uScale + H); if (side > 0.0) y = mix(0.0, low, clamp(max(side - 0.02, 0.0) * 2.0833, 0.0, 1.0)); } y = min(y, uFilm.z / uScale + H); }   // (nothing of it hangs lower than the piece's foot; once the cells are out it draws in under them)
+  if (kind < 1.5 && uPiece < 1e5) { float l = length(c) * uScale; vec2 o = c / max(length(c), 1e-3); float O = lobOut(o) - 0.5 * smoothstep(0.58, 0.39, uFilm.z); if (l > O) { c = o * (O / uScale); nE = o; low = max(low, uFilm.z / uScale + H); if (side > 0.0) y = mix(0.0, low, clamp(max(side - 0.02, 0.0) * 2.0833, 0.0, 1.0)); } }   // (once the cells are out it draws in under them)
+  if (uPiece < 1e5) y = min(y, uFilm.z / uScale + H);   // (nothing hangs lower than the piece's foot)
   p = vec3(c.x - m.x, y - H + dot(tip, c - m), c.y - m.y);
   // (its normal: up on the top, a little tilted; over the shoulder; straight out on the side)
   { float s1 = side > 0.0 ? 1.0 : x; n = normalize(vec3(nE * s1, sqrt(max(0.0, 1.0 - s1 * s1)) + 1e-3).xzy + vec3(-tip.x, 0.0, -tip.y)); if (v < 0.125 && v > 0.01) n = normalize(vec3(-u.x, hole ? 0.2 : 1.2, -u.y) * vec3(open, 1.0, open)); }
@@ -90,7 +91,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     if (uForm.y < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
   // (it stays whole along the border, round the vein and in the field of fibres round a corner's vessels, where no cell stands: A.z, how large that is)
   if (kind < 1.5) lobSeen *= 1.0 - smoothstep(0.92, 1.2, min(length(m + A.xy - c) / max(A.z, 0.01), length(m + B.xy - c) / max(B.z, 0.01))) * lobRise(c * 100.0, vLob.x) * smoothstep(0.955, 0.90, t) * smoothstep(0.04, 0.10, t) * smoothstep(-0.1, -0.5, lobPast(c));
-  if (lobOff(m) > 0.98) p = vec3(0.0);
+  { float o = lobOff(m); p.xz *= 1.0 - smoothstep(0.35, 0.97, o); if (o > 0.98) p = vec3(0.0); }
   at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // (lobSeen: how much of the ground there is over the solid cells: the share a level's change would give it, which the kit knows)

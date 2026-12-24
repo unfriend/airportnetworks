@@ -23,7 +23,9 @@ uniform highp float uPiece; uniform highp vec3 uDell; vec4 lobRoll = vec4(1.0, 0
 float lobOut(vec2 u) { float a = atan(u.y, u.x) + 0.14 * sin(2.0 * u.x + 1.0), g = mod(a + 7.0, 0.8976) - 0.4488; return uPiece * (0.95 + 0.05 * u.x * u.y) / cos(g); }   // (how far off the piece's edge is that way: seven sides, none like the next)
 vec3 lobBent(vec3 P) {
   float r = length(P.xz); vec2 u = P.xz / max(r, 1e-4);
-  if (uDell.y > 0.0) { float w = r - uDell.x; if (w <= 0.0) return P; float h = min(w * uDell.y, uDell.z), c = cos(h), t = sin(h), l = w - h / uDell.y, d = uPlane - P.y; lobRoll = vec4(c, -t, u); return vec3(u * (uDell.x + t / uDell.y + l * c + d * t), uPlane + (1.0 - c) / uDell.y + l * t - d * c).xzy; }
+  if (uDell.y > 0.0) { float w = r - uDell.x; if (w <= 0.0) return P; float h = min(w * uDell.y, uDell.z), a = min(w, uDell.z / uDell.y), l = w - a, d = uPlane - P.y, q = h * h;
+    float S = 1.0 - q / 6.0 * (1.0 - q / 20.0 * (1.0 - q / 42.0)), K = 0.5 * h * (1.0 - q / 12.0 * (1.0 - q / 30.0 * (1.0 - q / 56.0))), t = h * S, c = 1.0 - h * K;   // (S: a sine over its angle, K: one less a cosine over it, as sums: divided by next to nothing, as the dell begins, a card's own sine tears the ground)
+    lobRoll = vec4(c, -t, u); return vec3(u * (uDell.x + a * S + l * c + d * t), uPlane + a * K + l * t - d * c).xzy; }
   return P;
 }
 float lobPast(vec2 m) { return uPiece > 1e5 ? -9.0 : length(m) * uScale - lobOut(m / max(length(m), 1e-4)); }   // (how far past the piece's outline a place is, units)
