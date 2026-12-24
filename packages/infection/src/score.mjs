@@ -140,7 +140,7 @@ move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.aga
 move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', .7, 1.2, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_air', 0, ['breath.in', 6, 9, 1]);
 move('head_catch', 0, ['inside.catch', 0, 5, 1], ['out.ring', 0, .1, 0], ['cut.again', 0, 1.2, 1], ['cut.alarm', -1, .1, 0]);   // (away while the lawn is seen from above: the drop on the spot would lie on the ring)
-move('carpet_ring', 0, ['out.ring', .4, 2.6, .07], ['out.ring', 3, 6.4, .8], ['cut.again', 0, 0, 0], ['cut.alarm', -.2, 1, .045], ['cut.alarm', 2.9, 4.6, .34]);
+move('carpet_ring', 0, ['out.ring', .4, 2.6, .07], ['out.ring', 3, 6.4, .8], ['cut.again', 0, 0, 0], ['cut.alarm', -.2, 1, .024], ['cut.alarm', 2.9, 4.6, .34]);
 move('carpet_alarm', 0, ['cut.alarm', 1.6, 3.8, 1]);
 move('carpet_whole', 0, ['out.ring', 0, .1, 1], ['out.you', 1.5, .1, 0], ['cut.alarm', -.5, .1, 1], ['cut.air', 1, .1, 0]);
 move('virus_in', 0, ['carpet.race', 10.5, 14.5, .17], ['door.sugar', .4, 5.6, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
