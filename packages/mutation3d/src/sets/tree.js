@@ -49,7 +49,7 @@ SETS.tree = function (K) {
   const mids = ways.map(w => { const p = w.getPointAt(.55); return [p.x, p.y + G.position.y, p.z]; }), dots = []; ways.forEach((w, b) => { const n = Math.ceil(LENS_[b] / .04); for (let k = 0; k <= n; k++) { const p = w.getPointAt(k / n); dots.push([p.x, p.y + G.position.y, p.z, b]); } });
   const branchAt = (O, D) => { let best = -1, near = 1e9; for (const [x, y, z, b] of dots) { const u = (x - O.x) * D.x + (y - O.y) * D.y + (z - O.z) * D.z, a = O.x + D.x * u - x, e = O.y + D.y * u - y, f = O.z + D.z * u - z; if (u > 0 && a * a + e * e + f * f < .0075 && u < near) { near = u; best = b; } } return best; };
   return Object.assign(set, { tree: TR, mids, branchAt, swaps, atoms: NN, texts: i => ends[i].text.map(c => 'ACGT'[c]).join(''), tips, pair: [0, 3],
-    params: { tree_a: 0, tree_grow: 1, tree_mark: 0, tree_path: 0, tree_pick: 0, tree_only: 0, tree_turn: 0, tree_words: 0, tree_abc: 0, tree_mach: 0, tree_run: 0 },
+    params: { tree_a: 0, tree_grow: 1, tree_mark: 0, tree_path: 0, tree_pick: 0, tree_only: 0, tree_turn: 0, tree_words: 0, tree_abc: 0, tree_mach: 0, tree_run: 0, tree_live: 0 },
     update(S, t) {
       const near1 = 1 - .72 * clamp(S.tree_abc, 0, 1), g = clamp(S.tree_grow, 0, 1), y = y0 + g * (top - y0 + .1); nuc.u.uGrow.value = g > .999 ? 1e6 : (y - y0) * yk; nuc.u.uFront.value = g > .999 ? 0 : 1.1; nuc.u.uMark.value = 2.0 * S.tree_mark; G.rotation.y = S.tree_turn;
       const pk = Math.round(S.tree_pick), pa = clamp(S.tree_path, 0, 1), po = clamp(S.tree_only, 0, 1), mc = clamp(S.tree_mach, 0, 1); for (let b = 0; b < 15; b++) who[b] = (1 - .80 * mc) * (1 - .38 * clamp(S.tree_mark, 0, 1)) * (1 - .93 * pa * (b && PATH.has(b - 1) ? 0 : 1) - (pk ? (b === pk ? 0 : .955 * po) : 0));
@@ -57,14 +57,14 @@ SETS.tree = function (K) {
       const wv = clamp(S.tree_words, 0, 1) * (1 - mc) * (g > .999 ? 1 : 0); texts8.on(0, wv * (1 - .85 * pa)); tips.forEach((n, i) => texts8.on(i + 1, wv * (pa && n !== ta && n !== tb ? 1 - .93 * pa : 1))); texts8.done(); set.lens = 1 - .8 * Math.max(wv, .8 * mc);
       const av = clamp(S.tree_abc, 0, 1); if (av !== abcWas) { abcWas = av; nearS.forEach((r, i) => { rp.copy(CB[r[0]]).applyQuaternion(r[4]); abc.put(i, r[0], r[1] * U + rp.x * U, r[2] * U + rp.y * U, r[3] * U + rp.z * U, av); }); abc.done(av > .01); }
       // the machines come up one after the other, from the root; each turns while its letter is in it
-      mach.m.visible = mc > .01; const go = clamp(S.tree_run, 0, 1), yr = y0 + go * (top + .02 - y0); if (mc > .01) { MP.forEach((p, b) => { const f = sm(mc * 2 - (p.y - y0) / (top - y0)); mq.copy(MQ[b]).multiply(mq2.setFromAxisAngle(yA, b * 1.3 + 2.2 * sm((yr - p.y + .35) / .7))); mach.put(b, p.x, p.y, p.z, mq, Math.max(1e-4, f)); }); mach.done(); }
+      mach.m.visible = mc > .01; const go = S.tree_live > .5 ? clamp((t % 11) / 8, 0, 1) : clamp(S.tree_run, 0, 1), yr = y0 + go * (top + .02 - y0); if (mc > .01) { MP.forEach((p, b) => { const f = sm(mc * 2 - (p.y - y0) / (top - y0)); mq.copy(MQ[b]).multiply(mq2.setFromAxisAngle(yA, b * 1.3 + 2.2 * sm((yr - p.y + .35) / .7))); mach.put(b, p.x, p.y, p.z, mq, Math.max(1e-4, f)); }); mach.done(); }
       runs.visible = go > 0 && mc > .01; if (runs.visible) { for (let b = 0; b < NR; b++) { const B = TR.branches[b], trunk = !B, a = trunk ? y0 : YT[b][0], e = trunk ? pos0.y : YT[b][32], last = !trunk && TR.nodes[B.to].tip >= 0, on = yr >= a && (yr < e || last) ? 1 : 0; let u = 0, l = anc[SITE]; if (trunk) rp.set(pos0.x, yr, pos0.z); else { u = uAt(b, Math.min(yr, e)); ways[b].getPointAt(u, rp); const from = ends[B.from].text[SITE], to = ends[B.to].text[SITE]; l = u < UM ? from : to; if (last) rp.y += .16 * sm((yr - e + .10) / .12); }
           const r = .086 * on * sm(mc * 3); rb[4 * b] = rp.x; rb[4 * b + 1] = rp.y; rb[4 * b + 2] = rp.z; rb[4 * b + 3] = r; for (let k = 0; k < 3; k++) rt[4 * b + k] = 255 * Math.sqrt(rgbL[l][k]); rink.put(b, l, rp.x, rp.y, rp.z, on); } runs.geometry.attributes.aBall.needsUpdate = runs.geometry.attributes.aTint.needsUpdate = true; } rink.done(runs.visible);
     },
     anchors,
     cam: { default: [-24, 18, 6.7, 0, .03, 0], fork: [-20, 6, 1.45, 0, pt(TR.root)[1] - .02, 0], low: [-30, -8, 3.6, 0, -.1, 0], swap: [-20, 8, .95, ...an(star.p)], crown: [-30, 24, 3.4, 0, .5, 0], path: [-10, 18, 6.3, 0, .10, 0] },
-    controls: [{ key: 'mark', label: 'Swapped letters', options: [['on', 'Glow'], ['off', 'As they are']] }],
-    explore(c) { return { tree_grow: 1, tree_mark: c.mark === 'off' ? 0 : 1, tree_path: 0, tree_words: 1 }; },
+    controls: [{ key: 'mark', label: 'Swapped letters', options: [['on', 'Glow'], ['off', 'As they are']] }, { key: 'mach', label: 'A machine on every branch', options: [['off', 'No'], ['on', 'Running']] }],
+    explore(c) { return { tree_grow: 1, tree_mark: c.mark === 'off' || c.mach === 'on' ? 0 : 1, tree_path: 0, tree_words: 1, tree_mach: c.mach === 'on' ? 1 : 0, tree_live: c.mach === 'on' ? 1 : 0 }; },
   });
 };
 SETS.tree.prep = () => LK.need('atoms');

@@ -54,8 +54,8 @@ SETS.machine = function (K) {
     },
     anchors: { in: [G0, P1 + GR + .16, ZP], out: [G1, C1 + GR + .16, ZC], crank: [-END - .24, YS + .10, cz + .16], cams: [XU[6].x, YS + .02, ZS + .25], drums: [XU[7].x, C0 + .15, ZC + .1], A: [GX[0], P1 + .42, ZC], C: [GX[1], P1 + .42, ZC], G: [GX[2], P1 + .42, ZC], T: [GX[3], P1 + .42, ZC] },
     cam: { default: [-24, 13, 5.4, -.14, .03, 0], all: [-22, 13, 5.9, -.10, .02, 0], crank: [-46, 10, 2.6, -1.30, -.22, .3], cams: [-30, 8, 2.5, -.05, -.10, .1], drums: [-20, 14, 1.3, .1, .14, .1], out: [20, 10, 2.9, 1.15, .12, 0], in: [-24, 12, 2.4, -1.15, .3, -.2] },
-    controls: [{ key: 'let', label: 'The old letter', options: [['0', 'A'], ['1', 'C'], ['2', 'G'], ['3', 'T']] }, { key: 't', label: 'Crank', options: [['0', 'Start'], ['.15', 'Short'], ['.45', 'Middle'], ['1', 'Long'], ['1.6', 'Very long'], ['br', 'The picked branch']] }],
-    explore(c) { const l = +c.let; return { machine_b1: l >> 1, machine_b0: l & 1, machine_t: c.t === 'br' ? set.brLen : +c.t, machine_run: 0 }; },
+    controls: [{ key: 'let', label: 'The old letter', options: [['0', 'A'], ['1', 'C'], ['2', 'G'], ['3', 'T']] }, { key: 't', label: 'Crank', options: [['0', 'Start'], ['.15', 'Short'], ['.45', 'Middle'], ['1', 'Long'], ['1.6', 'Very long'], ['br', 'The picked branch']] }, { key: 'show', label: 'Light up', options: [['0', 'Nothing'], ['1', 'The turns'], ['2', 'The links']] }],
+    explore(c) { const l = +c.let; return { machine_b1: l >> 1, machine_b0: l & 1, machine_t: c.t === 'br' ? set.brLen : +c.t, machine_run: 0, machine_show: +c.show }; },
   });
 };
 SETS.machine.prep = () => LK.need('atoms');

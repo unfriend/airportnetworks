@@ -2,7 +2,7 @@
 // left and opens; one of its two strands runs into the enzyme, letter after letter finds its partner, and a new double helix leaves through the ring to the right.
 //   copy_n     how many letters are made: whole numbers are rests; in the first half of a step the next letter comes in and docks, in the second everything moves on by one
 //   copy_fix   0 to 1: what the enzyme does with a wrong letter at EDGE: the end of the new strand swings up to the proofreader, the letter is cut off, the end swings back, the right one comes
-//   copy_live  0: as copy_n says (the story), 1: it runs by itself, 2: it waits (explore mode); copy_care: how many of its slips it mends then (1 all but one)
+//   copy_live  0: as copy_n says (the story), 1: it runs by itself, 2: it waits (explore mode), 3: the wrong letter is taken over to the proofreader and cut off, again and again (explore mode, "Where it checks"); copy_care: how many of its slips it mends then (1 all but one)
 //   copy_abc   0 to 1: the letters' names written on the bases near the place of work
 //   copy_want  0 to 1: a ghost of the letter that belongs at the place that waits
 //   copy_open  0 to 1: the enzyme opens towards the front, so that one looks at the letter going in; 1 to 2: up to the proofreader too
@@ -46,7 +46,7 @@ SETS.copy = function (K) {
   const shift = (p, q, x, y) => { p.add(wob.set(x, y, 0).applyQuaternion(q)); };
   let clock = null; const live = t => { if (!clock) { clock = [0]; for (let j = 0; j < 400; j++) clock.push(clock[j] + 1.15); } return t / 1.15; };
   const place = (S, t) => {
-    i = 0; openL = sm(S.copy_open); const abc = clamp(S.copy_abc, 0, 1); ink.put(0, 0, 0, 0, 0, 0); const on = S.copy_live > .5 && S.copy_live < 1.5, n = on ? 60 + live(t) % 320 : S.copy_n, j0 = Math.floor(n), f = n - j0, fix = on ? 0 : clamp(S.copy_fix, 0, 1), T = j0 + sm((f - .52) / .46), docked = clamp(f / .5, 0, 1), mark = S.copy_mark;
+    i = 0; openL = sm(S.copy_open); const abc = clamp(S.copy_abc, 0, 1); ink.put(0, 0, 0, 0, 0, 0); const on = S.copy_live > .5 && S.copy_live < 1.5, chk = S.copy_live > 2.5, n = on ? 60 + live(t) % 320 : chk ? COPY.FIX + .5 : S.copy_n, j0 = Math.floor(n), f = n - j0, fix = on ? 0 : chk ? clamp((t % 11) / 9, 0, 1) : clamp(S.copy_fix, 0, 1), T = j0 + sm((f - .52) / .46), docked = clamp(f / .5, 0, 1), mark = S.copy_mark;
     // the finished helix, out to the right
     for (let k = -2; k < NB - 1; k++) { const j = j0 - 1 - k, s = T - j - 1; if (k < 0 && true) continue; const bad = wrongAt(j), L = lightAt(s), fade = 1 - sm((s - 36) / 6);
       at0(s, q1, p1); let fr = 0; if (fix > 0 && fix < 1 && s < 4) { const pull = sm(fix / .30) * (1 - sm((fix - .58) / .20)); fr = pull * Math.pow(1 - s / 4, 1.3); if (fr > .001) { p2.copy(site); p2.y -= 1.2 + s * .62; p2.x += .15 + .1 * s; p2.z += .2; p2.addScaledVector(AX[1], .45 * openL); p1.lerp(p2, fr); p1.z += 1.3 * Math.sin(fr * Math.PI) * .35; q2.setFromAxisAngle(ez.set(0, 0, 1), -1.45 * fr); q1.premultiply(q2); } }
@@ -64,10 +64,10 @@ SETS.copy = function (K) {
       // the two phosphates it leaves behind drift off
       const g = clamp((f - .5) / .5, 0, 1); if (f >= .5) { outWay.getPointAt(g * .7, p2); at0(-1, q1, p1); p1.add(p2); q2.setFromAxisAngle(ex.set(.3, .5, .8).normalize(), g * 4); q1.premultiply(q2); put(12, p1, q1, 1 - sm((g - .6) / .4), 1, 0, 1, 1, 0); }
       at0(s, q1, p1); q1.multiply(FL); if (wr && !(j0 === COPY.FIX && fix > .3)) shift(p1, q1, .15 * docked, -.02 * docked); put(tmpl(j0), p1, q1, 1, .2 * (1 - docked), wr ? .3 * mark * docked : 0, 0, L, 0); name(2, tmpl(j0), p1, q1, abc); }
-    // the template still to be copied, and the old helix
-    const tr = T - j0; for (let u = 1; u < NS + NP; u++) { const v = u - tr, j = j0 + u, e = 1 - sm((v - NS - NP + 7) / 6); along(Math.max(v, 0), q1, p1); const ss = 1 - sm((v - NS + 1) / 2); p1.z += ss * .06 * Math.sin(t * 1.1 + u * .8); p1.y += ss * .05 * Math.sin(t * .9 + u * 1.3); put(tmpl(j), p1, q1, e, ss * .55, 0, 0, 1, 0);
-      if (v > NS - 1) { const w = v - NS; if (w >= 0) { along(v, q1, p1); q1.multiply(FL); put(right(j), p1, q1, e, 0, 0, 0, 1, 0); } else { along(NS, q1, p1); q1.multiply(FL); q1.slerp(OQ[0], -w); p1.lerp(OP[0], -w); put(right(j), p1, q1, 1, .4, 0, 0, 1, 0); } } }
-    for (let u = 0; u < NO - 1; u++) { const v = u + tr, a = Math.floor(v), g = v - a, j = j0 + NS - 1 - u; if (a + 1 >= NO) continue; q1.copy(OQ[a]).slerp(OQ[a + 1], g); p1.copy(OP[a]).lerp(OP[a + 1], g); p1.z += .06 * Math.sin(t * 1.0 + u * .7); put(right(j), p1, q1, 1 - sm((v - NO + 7) / 6), .55, 0, 0, 1, 0); }
+    // the template still to be copied, and the old helix (cut away with the enzyme's front while the proofreader is looked at: it would hang right before it)
+    const tr = T - j0, off = sm(S.copy_open - 1); for (let u = 1; u < NS + NP; u++) { const v = u - tr, j = j0 + u, e = (1 - sm((v - NS - NP + 7) / 6)) * (1 - off * sm((v - 1.2) / 1.6)); along(Math.max(v, 0), q1, p1); const ss = 1 - sm((v - NS + 1) / 2); p1.z += ss * .06 * Math.sin(t * 1.1 + u * .8); p1.y += ss * .05 * Math.sin(t * .9 + u * 1.3); put(tmpl(j), p1, q1, e, ss * .55, 0, 0, 1, 0);
+      if (v > NS - 1) { const w = v - NS; if (w >= 0) { along(v, q1, p1); q1.multiply(FL); put(right(j), p1, q1, e, 0, 0, 0, 1, 0); } else { along(NS, q1, p1); q1.multiply(FL); q1.slerp(OQ[0], -w); p1.lerp(OP[0], -w); put(right(j), p1, q1, 1 - off, .4, 0, 0, 1, 0); } } }
+    for (let u = 0; u < NO - 1; u++) { const v = u + tr, a = Math.floor(v), g = v - a, j = j0 + NS - 1 - u; if (a + 1 >= NO) continue; q1.copy(OQ[a]).slerp(OQ[a + 1], g); p1.copy(OP[a]).lerp(OP[a + 1], g); p1.z += .06 * Math.sin(t * 1.0 + u * .7); put(right(j), p1, q1, (1 - sm((v - NO + 7) / 6)) * (1 - off), .55, 0, 0, 1, 0); }
     // free letters, adrift
     for (const d of drift) { p1.set(d.p[0] + .5 * Math.sin(t * .11 + d.f), d.p[1] + .5 * Math.sin(t * .13 + d.f * 3), d.p[2] + .4 * Math.sin(t * .09 + d.f * 5)); q1.setFromAxisAngle(d.a, d.f + t * d.w); put(d.k, p1, q1, 1, 1, 0, .6, 1, 0); put(12, p1, q1, 1, 1, 0, 1, 1, 0); }
     while (i < NN) nuc.hide(i++); nuc.done(); ink.done(abc > .01);
@@ -80,11 +80,11 @@ SETS.copy = function (K) {
   const EA = LK.array('atoms', 'enz'), EC = LK.array('atoms', 'enzC'), partAt = (O, D) => { let best = -1, near = 1e9; for (let i = 0; i < EC.length; i += 6) { const x = G.position.x + U * EA[4 * i] * .001, y = G.position.y + U * EA[4 * i + 1] * .001, z = U * EA[4 * i + 2] * .001, u = (x - O.x) * D.x + (y - O.y) * D.y + (z - O.z) * D.z; if (u < 0 || u > near) continue; const a = O.x + D.x * u - x, e = O.y + D.y * u - y, f = O.z + D.z * u - z; if (a * a + e * e + f * f < .0022) { near = u; best = EC[i]; } } return best < 0 ? null : { i: best < 2 ? best : best < 5 ? 2 : 3, p: [O.x + D.x * near, O.y + D.y * near, O.z + D.z * near] }; };
   return Object.assign(set, { partAt,
     params: { copy_a: 0, copy_open: 0, copy_want: 0, copy_abc: 0, copy_n: 4, copy_fix: 0, copy_live: 0, copy_mark: 1, copy_calm: 0 },
-    update(S, t) { place(S, t); const w = enz.userData.u.uWho.value, c = 1 - .55 * S.copy_calm; for (let k = 0; k < 8; k++) w[k] = k === 1 ? 1 : c; const u = enz.userData.u, o = clamp(S.copy_open, 0, 2); u.uCut.value = sm(o); u.uC0.value.set(-.33, .1, 0); const e = sm(o - 1); u.uC1.value.set(-.33, .1, 0).lerp(site, e); u.uCa.value.copy(AX[0]).lerp(AX[1], e).normalize(); u.uCd.value = .55 + .45 * e; nuc.u.uThin.value = 1 - .24 * sm(o); },
+    update(S, t) { place(S, t); const w = enz.userData.u.uWho.value, c = 1 - .55 * S.copy_calm; for (let k = 0; k < 8; k++) w[k] = k === 1 ? 1 : c; const u = enz.userData.u, o = clamp(S.copy_open, 0, 2); u.uCut.value = sm(o); u.uC0.value.set(-.33, .1, 0); const e = sm(o - 1); u.uC1.value.set(-.33, .1, 0).lerp(site, e); u.uCa.value.copy(AX[0]).lerp(AX[1], e).normalize(); u.uCd.value = .55 + .45 * e; nuc.u.uThin.value = 1 - .24 * sm(o); set.lens = 1 - .5 * e; },
     anchors: { site: an(-.2, -.9, 1.2), proof: an(-1.2, 5.6, .8), ring: an(5.6, 4.6, .5), out: an(10.2, 1.7, 0), fork: an(-7.2, 5.0, 3.9), slip: an(2.4, -1.6, 1), slip0: an(-1.15, -.55, .5), want: an(-1.15, -.35, .4), stays: mid(6, 0, 2), pA: mid(3, 0, 0), pT: mid(3, 1, 3), pC: mid(4, 0, 1), pG: mid(4, 1, 2) },
     cam: { default: [8, 8, 3.1, .05, .05, 0], wide: [-14, 14, 4.4, -.1, .1, 0], site: [-20, -30, .64, -.17, -.10, 0], proof: [-42, -19, 1.0, -.17, .14, 0], out: [28, 6, 1.75, .98, -.10, 0], pairs: [0, -30, .84, .03, -.10, 0], stay: [2, -30, .92, .05, -.10, 0], ring: [74, 12, 2.5, .5, .0, 0] },
-    controls: [{ key: 'run', label: 'Copying', options: [['on', 'Runs'], ['off', 'Waits']] }, { key: 'view', label: 'Look at', options: [['default', 'All of it'], ['site', 'The copy'], ['ring', 'The ring']], cam: true }],
-    explore(c) { return { copy_live: c.run === 'off' ? 2 : 1, copy_n: 60.5, copy_fix: 0, copy_mark: 1, copy_open: c.view === 'site' ? 1 : 0, copy_abc: c.view === 'site' ? 1 : 0 }; },
+    controls: [{ key: 'run', label: 'Copying', options: [['on', 'Runs'], ['off', 'Waits']] }, { key: 'view', label: 'Look at', options: [['default', 'All of it'], ['site', 'Where it copies'], ['proof', 'Where it checks'], ['ring', 'The ring']], cam: true }],
+    explore(c) { return { copy_live: c.run === 'off' ? 2 : c.view === 'proof' ? 3 : 1, copy_n: 60.5, copy_fix: 0, copy_mark: 1, copy_open: c.view === 'site' ? 1 : c.view === 'proof' ? 2 : 0, copy_abc: c.view === 'site' || c.view === 'proof' ? 1 : 0 }; },
   });
 };
 SETS.copy.prep = () => LK.need('atoms');

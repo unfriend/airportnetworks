@@ -17,7 +17,7 @@ function sceneNote() {
   const k = X.scene;
   if (k === 'machine') { const l = +cv(k, 'let'), t = cv(k, 't'), len = t === 'br' ? (isBr(X.br) ? TREE3.branches[X.br].len : .45) : +t, p = MM.path(MM.DEFAULT, l, len); return T('x.machine', LET4[l], ...LET4.map((c, i) => c + ' ' + pct(p[i]))); }
   if (k === 'needles') { const m = GL.sets.needles, v = cv(k, 'let'); if (v !== 'mix') return T('x.needles.pure', LET4[+v], +v >> 1, +v & 1); const n = +cv(k, 'n'), c = [0, 0, 0, 0]; for (let i = 0; i < n; i++) c[m.read[i]]++; return n ? T('x.needles.read', n, ...c) : T('x.needles.mix', ...Array.from(m.mix, pct)); }
-  if (k === 'stem') { const n = +cv(k, 'n'); return n ? T('x.stem', n, num(MM.combos(n)), MM.qubits(n)) : T('x.stem.none'); }
+  if (k === 'stem') { const n = cv(k, 'n') === 'q' ? 10 : +cv(k, 'n'); return n ? T('x.stem', n, num(MM.combos(n)), MM.qubits(n)) : T('x.stem.none'); }
   return k === 'tree' || k === 'copy' || k === 'fields' || k === 'rule' || k === 'you' ? T('x.' + k) : '';
 }
 const PANES = {
@@ -37,8 +37,8 @@ const PANES = {
 const STEP = new Set(['copy_live', 'tree_pick']);
 // (sound effects: a control changed)
 // (letters linked: the needles stand beside the fold, so the view opens to hold them both)
-const HOME = { machine: 'all' }, homeOf = k => viewCam(k) || (k === 'stem' && ctlValue('stem', ctlOf('stem', 'n')) !== '0' ? 'all' : HOME[k]) || 'default';
-function ctlSound(k, key, v) { if (k === 'stem' && key === 'n' && APP.mode === 'explore' && X.scene === k && !XR.on && !SWAP.on) flyTo(view(k, v === '0' ? 'default' : 'all'), 1.8); if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else if (k === 'machine') sfxAct('ratchet', k, null, { dur: .9 }); else if (k === 'needles' && key === 'n' && v !== '0') sfxAct('patter', k, null, { dur: 1.4 }); else if (k === 'stem' && key === 'n') sfxAct('grow', k, null, { dur: 1.2 }); else sfxAct('step', k, null); }
+const HOME = { machine: 'all' }, STEMV = { 1: 'small', 2: 'small', 3: 'small', 5: 'mid', 10: 'count', q: 'needles' }, homeOf = k => viewCam(k) || (k === 'stem' ? STEMV[ctlValue('stem', ctlOf('stem', 'n'))] : HOME[k]) || 'default';
+function ctlSound(k, key, v) { if (k === 'stem' && key === 'n' && APP.mode === 'explore' && X.scene === k && !XR.on && !SWAP.on) flyTo(view(k, STEMV[v] || 'default'), 1.8); if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else if (k === 'machine') sfxAct('ratchet', k, null, { dur: .9 }); else if (k === 'needles' && key === 'n' && v !== '0') sfxAct('patter', k, null, { dur: 1.4 }); else if (k === 'stem' && key === 'n') sfxAct('grow', k, null, { dur: 1.2 }); else sfxAct('step', k, null); }
 // what the picked branch adds to the scenes' own controls (the one picked before stays named while its light goes)
 let brWas = 0;
 function exploreMore(tg, c) {
@@ -66,7 +66,7 @@ function setBr(b, ui) {
 }
 function tabPicked(k) { if (k === 'tree' && X.scene !== 'tree' && !isBr(X.br)) openScene('tree'); }
 // ---------------------------------------------------------------- picking --
-// what a ray (a THREE.Raycaster in world coordinates) points at: a part of the enzyme, a branch, a base, a needle or a tube, an old letter over the machine, the changing pair, a bed
+// what a ray (a THREE.Raycaster in world coordinates) points at: a part of the enzyme, a branch, a base, a needle or a tube, an old letter over the machine, the changing pair, a bed, a thread
 const PICK = { r: new THREE.Ray(), m: new THREE.Matrix4() };
 function pickWith(rc) {
   const k = X.scene; if (APP.mode !== 'explore' || !GL.sets[k] || GL.sets[k].uA.value < .5) return null; const M = GL.sets[k]; PICK.r.copy(rc.ray).applyMatrix4(PICK.m.copy(M.group.matrixWorld).invert()); const O = PICK.r.origin, D = PICK.r.direction; D.normalize();
@@ -77,11 +77,12 @@ function pickWith(rc) {
   if (k === 'needles') return ball(M.tubesAt, .16, 'tube') || ball(M.centres, M.R, 'needle');
   if (k === 'machine') return ball(M.heads, .13, 'old');
   if (k === 'stem') return ball([M.pairAt], .24, 'pair');
+  if (k === 'you') { const i = M.threadAt(O, D); return i < 0 ? null : { k: 'thread', i, p: M.topOf(i) }; }
   if (k === 'fields') { const t = (M.beds[0][1] - O.y) / D.y; if (t > 0) for (let i = 0; i < 3; i++) { const b = M.beds[i], x = O.x + D.x * t - b[0], z = O.z + D.z * t - b[2]; if (x * x + z * z < M.R * M.R) return { k: 'bed', i, p: [b[0], b[1] + .22, b[2]] }; } }
   return null;
 }
 function pickPos(h) { return h ? h.p : null; }
-const pickText = h => (h.k === 'br' ? (h.i === X.br ? [T('t.back'), ''] : [seqOf(TREE3.branches[h.i].from) + ' → ' + seqOf(TREE3.branches[h.i].to), T('t.nswaps', TREE3.branches[h.i].muts.length)]) : h.k === 'tube' || h.k === 'old' || h.k === 'base' ? [LET4[h.i], T('p.' + h.k + (h.k === 'base' ? h.i % 2 : ''))] : [T('p.' + h.k + h.i), T('p.' + h.k + h.i + '.what')]);
+const pickText = h => (h.k === 'br' ? (h.i === X.br ? [T('t.back'), ''] : [seqOf(TREE3.branches[h.i].from) + ' → ' + seqOf(TREE3.branches[h.i].to), T('t.nswaps', TREE3.branches[h.i].muts.length)]) : h.k === 'tube' || h.k === 'old' || h.k === 'base' ? [LET4[h.i], T('p.' + h.k + (h.k === 'base' ? h.i % 2 : ''))] : h.k === 'thread' ? [T(h.i < 23 ? 'p.mother' : 'p.father', GL.sets.you.thread(h.i).name), T('p.letters', GL.sets.you.thread(h.i).ln, GL.sets.you.thread(h.i).fresh)] : [T('p.' + h.k + h.i), T('p.' + h.k + h.i + '.what')]);
 function choosePick(h) {
   if (!h) return; if (h.k === 'br') setBr(h.i === X.br ? -1 : h.i, true);
   else if (h.k === 'old') setCtl('machine', 'let', String(h.i));
@@ -89,7 +90,7 @@ function choosePick(h) {
   else if (h.k === 'needle') { const v = cv('needles', 'let'), l = v === 'mix' ? 0 : +v; setCtl('needles', 'let', String(v === 'mix' ? h.i ? 1 : 2 : l ^ (h.i ? 1 : 2))); }
   else if (h.k === 'pair') setCtl('stem', 'step', String((+cv('stem', 'step') + 1) % 3));
   else if (h.k === 'bed' && !XR.on) flyTo(view('fields', 'f' + (h.i + 1)), 1.7);
-  else if (h.k === 'part' && !XR.on) flyTo(view('copy', ['site', 'proof', 'default', 'ring'][h.i]), 1.7);
+  else if (h.k === 'part') setCtl('copy', 'view', ['site', 'proof', 'default', 'ring'][h.i]);
 }
 const XR_PICK_SET = 'tree';
 // the names: the branch picked
