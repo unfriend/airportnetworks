@@ -1217,15 +1217,15 @@
       "aria": "Interactive 3D story of the chemical exposome: a breakfast, ten thousand substances as real molecules, the genes they touch, and the network that ties them together",
       "thing": "morning",
       "loading": "Laying the table",
-      "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); the app's authors",
+      "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); Suman Samantray (the cell's skin, CC BY 4.0); the app's authors",
       "life": false,
       "list": "experiments",
       "minis": "minis.js",
       "icon": "exposome3d.table",
       "needs": 365,
       "engine": 1,
-      "fp": "3f06972ca3ced14b",
-      "bytes": 20315369,
+      "fp": "82b6be2945eaf7ee",
+      "bytes": 20315543,
       "files": {
         "audio/narration.mp3": "11c80fcbc1c9b464",
         "data/airway.bin": "210385837c737498",
@@ -1248,9 +1248,9 @@
         "data/table.bin": "9365d7043199d916",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "8a1b4858fc869305",
+        "main.js": "fd87df91e2f84cf3",
         "minis.js": "692c9f58472f5f8f",
-        "story.json": "fbca28c7b5eb7bd6"
+        "story.json": "298720d78f0cc2d9"
       }
     },
     {

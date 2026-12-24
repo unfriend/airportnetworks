@@ -13,3 +13,12 @@
 | `shot.mjs`, `film.mjs`, `slices.mjs`, `look.mjs`, `cost.mjs`, `seat.mjs`, `test-opening.mjs` | pictures, films, flicker, cost and the opening's test |
 
 Change a word: `words.mjs`, `node src/words.mjs`, `node src/weave.mjs --speak` (Kokoro: `tools/voice/README.md`), build, then `node tools/voice/narrate.mjs exposome3d`.
+
+## When this comes to `dev`
+
+A story's branch touches only its folder and `packages/index.json`; these belong to the release that takes it in:
+
+- `AGENTS.md`'s story table: `exposome3d`, *One ordinary morning*, Experiments, a remake of `exposome`; `README.txt`, `docs/agents/stories.md` and `docs/narration-timings.txt`.
+- `docs/data-and-permissions.md`: the authors' deposit (Zenodo 18793297, CC BY 4.0) and what it is built on, as for `exposome`; the cell's skin (Suman Samantray, Zenodo 8331752,
+  **CC BY 4.0: the name must stay in the credits**); the Protein Data Bank's shapes (CC0); Poly Haven and ambientCG pictures (CC0); NASA and NOAA pictures of the Earth. Each scene's
+  list with its use is in `notes/<set>.md`.

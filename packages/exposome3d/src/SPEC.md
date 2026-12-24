@@ -43,7 +43,7 @@ Every set keeps its params' names and what 0 and 1 mean (the timeline and explor
   (`join.three`); `table_dim` the room goes dark round the three; `table_sun` 0 before sunrise, 1 the sun has just risen; `table_dew` the web in the window is seen, thread by thread, drop by drop;
   `table_pluck` a touch on that web. Views: title, smoke, cup, window, toast, lemon, pill, rise, three, web0, web, drop, sun.
 - **hall**: `hall_in`, `hall_shelf`, `hall_close`, `hall_bap`, `hall_pair`, `hall_links`, `hall_net`, `hall_comm`, `hall_g0..2`, `hall_clot`, `hall_four`.
-- **entry**: `entry_slip` through the membrane; `entry_dock` into the receptor's pocket; `entry_free` its minders (HSP90, XAP2) let go; `entry_go` to the nucleus, ARNT joins; `entry_grip` onto the DNA; `entry_on` the gene is read. Views:
+- **entry**: `entry_slip` through the membrane; `entry_dock` into the receptor's pocket; `entry_go` to the nucleus and through its gate, the minders (HSP90, XAP2) still on it; `entry_free` inside, they let go and ARNT joins; `entry_grip` onto the DNA; `entry_on` the gene is read. Views:
   bap (`join.bap.view`), skin, receptor, pocket, free, dna, gene, join (`join.gene.view`).
 - **genome**: `genome_all` the chromosomes stand; `genome_bap` 16,470 genes light; `genome_few` one ordinary substance with three; `genome_casp` 1,701 threads to one gene; `genome_two` the pair's two molecules in
   their places (`join.pair`). Views: join, all, casp, pair.

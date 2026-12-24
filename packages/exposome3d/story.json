@@ -13,7 +13,7 @@
   "aria": "Interactive 3D story of the chemical exposome: a breakfast, ten thousand substances as real molecules, the genes they touch, and the network that ties them together",
   "thing": "morning",
   "loading": "Laying the table",
-  "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); the app's authors",
+  "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); Suman Samantray (the cell's skin, CC BY 4.0); the app's authors",
   "life": false,
   "list": "experiments",
   "minis": "minis.js",

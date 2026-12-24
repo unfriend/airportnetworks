@@ -54,7 +54,7 @@ entry.go = It moves to the nucleus, trades its minders for a partner, and grips 
 entry.go.say = Now that it's holding something, it moves to the nucleus, minders and all. There it lets go of them, takes a new partner, and grips the D-N-A.
 entry.on = A gene is switched on.
 entry.on.say = And a gene is switched on. One small molecule, and your genes have heard about it.
-entry.credits = Shapes from the Protein Data Bank: the receptor with benzo[a]pyrene and its minders, 8QMO; on DNA with its partner ARNT, 8XS8. The gene: CYP1A1. Its enzyme starts to take the molecule apart, and some of the pieces are more reactive than the whole. Sizes to scale with each other, distances not.
+entry.credits = Shapes from the Protein Data Bank: the receptor with benzo[a]pyrene and its minders, 8QMO; on DNA with its partner ARNT, 8XS8; the gate into the nucleus, 7R5J. The cell's skin: a computed sheet of real fats by Suman Samantray (Zenodo 8331752, CC BY 4.0). The gene: CYP1A1. Its enzyme starts to take the molecule apart, and some of the pieces are more reactive than the whole. Sizes to scale with each other, distances not.
 
 genome.title = Sixteen thousand threads
 genome.all = Your chromosomes, one of each: each gene at its place.
