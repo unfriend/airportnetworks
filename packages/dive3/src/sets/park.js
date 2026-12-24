@@ -174,7 +174,7 @@ function parkSet(K, key, o) {
 }
 // The last of the park and the lawn goes here: by then you are under the belly's wall, and only the sky still shows in its opening
 const parkOut = () => (DIVE.ar ? BODY_LEFT[0] : DIVE.xr ? PARK_OUT : -1.1);   // (on a page the belly fills the picture sooner; in your room it goes under the belly before that goes)
-const PARK_OUT = -1.515, PARK_LAST = -1.79;   // (and the great tree by the blanket, whose crown stands in it, till that is dark: D3's WINDOW)
+const PARK_OUT = -1.515, PARK_LAST = -1.8;   // (and the great tree by the blanket, whose crown stands in it, till that is dark: D3's WINDOW)
 SETS.park = function (K) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 2.88, WIDE = .2, HAND = 1.8, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); }; const sward = (Z, U) => { U.uLie.value.y = sm(3.2, 2.4, Z); };
