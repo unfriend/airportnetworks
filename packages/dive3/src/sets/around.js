@@ -20,7 +20,7 @@ const AROUND = (() => {
   const NETS = [[.5293, .1279, .154, 1], [.627, .3232, .123, 1], [.8633, .3945, .109, 1], [.123, .4463, .111, 1], [.5918, .4951, .098, 1], [.8066, .2246, .131, 1], [.1914, .1826, .18, 1]];
   const LOOK = {
     liver: { map: 'around.liver', plan: 'around.tissue', hues: ['#cc3524', '#d97a68', '#a03a6e'], own: 1, dusk: '#561d20', light: [.54, .74], air: [.16, .12, .26, .18], jit: .16, sharp: 6, reach: .08, rise: [.34, .86, .28, .14], mid: 0 },
-    cell: { map: 'around.cell', f: 4, wide: 2.97e-5, tile: 2.1, hues: ['#1f6270', '#4f9f86', '#9a8054'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, seam: 5, mid: .5 },
+    cell: { map: 'around.cell', f: 4, wide: 2.97e-5, tile: 2.1, hues: ['#7e90b2', '#6a3f4c', '#c06a45'], own: 1, light: [.40, .58], air: [.34, .30, .45, .45], jit: .16, bump: 2.4, sharp: 6, seam: 5, mid: .5 },
     clump: { isles: CLUMPS, f: 5, full: .74, hues: ['#7c74be', '#6b80be', '#8f76b6'], own: 0, light: [.40, .84], air: [.20, .36, .45, .22], jit: .16, bump: 2.4, sharp: 9, seam: 5, mid: .5 },
     net: { isles: NETS, f: 5, full: .80, hues: ['#5f6eac', '#537db0', '#756ba8'], own: 0, light: [.38, .56], air: [.42, .32, .40, .32], jit: .18, bump: 2.4, sharp: 9, seam: 5, mid: .4 },
     // (behind the double helix, to the end: a few great masses, some near and some deep in the air, that only grow. Nothing new comes in there: the helix is what one looks at)
@@ -127,7 +127,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
     for (let t = 0; t < T.length; t++) { if (t % 80 === 79) yield; for (let c = 0; c < 3; c++) { const i = 3 * t + (2 - c); A.position[0].set(at[T[t][c]], 3 * i); for (let k = 0; k < 3; k++) { aC[k].set(C4[T[t][k]], 4 * i); aT[k].set(win[T[t][k]], 4 * i); A.aW[0][3 * i + k] = steep + (k === c ? .5 : 0); } } }
     yield; return solid(A);
   }
-  const relief = name => { const t = FORMS.tex(name), im = t.image, a = new THREE.DataArrayTexture(new Uint8Array(im.data.buffer ? im.data : im.data), im.width, im.height, 1); a.format = THREE.RGBAFormat; a.type = THREE.UnsignedByteType; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.generateMipmaps = true; a.anisotropy = 4; a.name = 'form ' + name; a.needsUpdate = true; return a; };
+  const reliefs = {}, relief = name => { if (reliefs[name]) return reliefs[name]; const t = FORMS.tex(name), im = t.image, a = new THREE.DataArrayTexture(new Uint8Array(im.data.buffer ? im.data : im.data), im.width, im.height, 1); a.format = THREE.RGBAFormat; a.type = THREE.UnsignedByteType; a.wrapS = a.wrapT = THREE.RepeatWrapping; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.generateMipmaps = true; a.anisotropy = 4; a.name = 'form ' + name; a.needsUpdate = true; return reliefs[name] = a; };   // (one for all who wear it: the cell's skin does too, inside, sets/cell.js)
   const grain = () => { for (const m of GL.sets.nucleus.mats) { const t = m.uniforms.uGrain && m.uniforms.uGrain.value; if (t && t.name === 'nucleus grain') return t; } throw new Error('around: the nucleus has no picture of its chromatin'); };
   const lin = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), v4 = (a = [0, 0, 0], w = 0) => ({ value: new THREE.Vector4(...a, w) }), v3 = a => ({ value: new THREE.Vector3(...a) });   // (a colour as it shows)
 
@@ -150,9 +150,9 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
 
   // ---------------------------------------------------------------------------------------------------- the build --
   function* make() {
-    group = new THREE.Group(); group.name = 'd3:around'; const maps = {}, list = [];
+    group = new THREE.Group(); group.name = 'd3:around'; const list = [];
     for (const [i, [look, z]] of SHELLS.entries()) {
-      const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(L.tile, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? maps[L.map] || (maps[L.map] = relief(L.map)) : grain(); yield;
+      const L = LOOK[look], fam = HOLES.findIndex(q => q.of.includes(look)), tile = L.wide ? Math.min(L.tile, Math.max(.75, L.wide / (13 * Math.pow(10, z) / 2))) : 0, geo = yield* wall(L, tile), map = L.map ? relief(L.map) : grain(); yield;
       // (its three colours lie on a curve: a + (b + c t) t)
       const [a, b, c] = L.hues.map(lin), B = a.map((x, k) => 4 * b[k] - 3 * x - c[k]), C = a.map((x, k) => 2 * x - 4 * b[k] + 2 * c[k]);
       const u = { uMap: { value: map }, uShell: v4(), uHole: v4([0, 1, 0], 2), uLip: v4(lin(HOLES[fam].lip)), uOut: v4([0, 0, .20], -.04), uBrim: { value: 0 }, uSoft: { value: L.soft || 0 }, uDusk: v4(L.dusk ? lin(L.dusk).map(D3.uncurve) : undefined, L.dusk ? .65 : 0), uKeep: v3([L.mid, -9, L.bump]), uA: v3(a), uB: v3(B), uC: v3(C), uLight: v3([L.light[0], L.light[1], 0]), uAirs: v4([L.air[0], L.air[1], L.own], L.air[2]), uCut2: v4([L.own, 1 - L.own, L.seam], L.sharp) };
@@ -194,5 +194,5 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
     if (DIVE.xr) { beads.at(Z); beads.q.scale.setScalar(1 / dnaUnit(Z)); } else beads.q.visible = false;
   }
   function counts() { const o = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0 }; if (made && group.visible) for (const s of made) if (s.m.visible) { o.draws++; if (s.u.uShell.value.y > 0 || s.m.material === s.lip) o.glass++; o.tris += s.m.geometry.attributes.position.count / 3; } if (made && group.visible && beads.q.visible) { o.draws++; o.tris += 2 * beads.q.geometry.instanceCount; } return o; }
-  return { FROM, CYTO, RED, dusk, files: ['around'], build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
+  return { FROM, CYTO, RED, dusk, files: ['around'], relief, build, make, apply, counts, LOOK, SHELLS, HOLES, set ruler(v) { ruler = v; }, get chain() { return beads; }, get shells() { return made || []; }, get drawn() { return group && group.visible ? group.children.filter(o => o.visible) : []; }, get group() { return group; }, get mats() { return made ? [...made.flatMap(s => [s.plain, s.lip].filter(Boolean)), beads.q.material] : []; } };
 })();
