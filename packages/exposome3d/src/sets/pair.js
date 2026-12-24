@@ -27,10 +27,16 @@ SETS.pair = K => {
   // uRec: how far it has come out of the dark, how far the window is open, the light on its cut
   const uRec = v4(0, 0, 0, 0), RH = '#ifdef attribute\nattribute vec4 aKind;\n#endif\nvarying float vCut; uniform vec4 uRec;', dark = 'vOn *= uRec.x;';
   const skin = { rough: .62, wrap: .34, thin: .10, grain: { tile: 5, scale: 7, bump: .22, col: .10, rough: .15 } };
-  const body = A.solid(geo('body'), Object.assign({}, skin, { uv: 1, uniforms: { uRec, uCut: { value: MODELS.tex('pair', 'cut') } }, head: RH + ' uniform sampler2D uCut;', move: 'vCut = aKind.x / 255.0;', last: dark, body: 'if (vCut > 0.02) { vec3 t = texture2D(uCut, vUv).rgb; float k = smoothstep(0.35, 0.65, vCut); m.col = mix(m.col, t * t, k); m.rough = mix(m.rough, 0.8, k); }' }), rec); body.name = 'receptor';
-  const cover = A.solid(geo('cover'), Object.assign({}, skin, { side: THREE.DoubleSide, uniforms: { uRec }, head: RH, move: 'vCut = aKind.x / 255.0;', last: dark, body: `{ float e = vCut - uRec.y * 1.12 + 0.06; if (e < 0.0) discard; float k = smoothstep(0.045, 0.0, e) * step(0.001, uRec.y); m.col = mix(m.col, ${glsl('#d9c7a6')}, max(k, gl_FrontFacing ? 0.0 : 0.8)); }` }), rec); cover.name = 'wall';
+  const body = A.solid(geo('body'), Object.assign({}, skin, { uv: 1, uniforms: { uRec, uCut: { value: MODELS.tex('pair', 'cut') } }, head: RH + ' uniform sampler2D uCut;', move: 'vCut = aKind.x / 255.0;', last: dark, body: `if (vCut > 0.02) { vec3 t = texture2D(uCut, vUv).rgb; float k = smoothstep(0.35, 0.65, vCut); m.col = mix(m.col, mix(${glsl('#5a7480')}, t * t * 0.80, smoothstep(0.0, 0.06, uRec.y)), k); m.rough = mix(m.rough, 0.8, k); }` }), rec); body.name = 'receptor';
+  const cover = A.solid(geo('cover'), Object.assign({}, skin, { side: THREE.DoubleSide, uniforms: { uRec }, head: RH, move: 'vCut = aKind.x / 255.0;', last: dark, body: `{ float e = vCut - uRec.y * 1.12 + 0.06; if (e < 0.0) discard; float k = smoothstep(0.045, 0.0, e) * step(0.001, uRec.y); m.col = mix(m.col, ${glsl('#a98f80')}, max(k, gl_FrontFacing ? 0.0 : 0.8)); }` }), rec); cover.name = 'wall';
   const pivot = new THREE.Group(), lid = A.solid(geo('lid'), Object.assign({}, skin, { uniforms: { uRec }, head: 'uniform vec4 uRec;', last: dark }), pivot), hinge = M.lid[1]; pivot.position.set(...hinge); lid.position.set(-hinge[0], -hinge[1], -hinge[2]); rec.add(pivot); lid.name = 'helix 12';
   const hold = A.solid(geo('hold'), { rough: .4, wrap: .15, coat: .4, uniforms: { uRec }, head: 'uniform vec4 uRec;', last: dark }, rec); hold.name = 'what holds';
+
+  // the place they are in: more such proteins, whole, far off and dim, drifting (the same shape at a coarser count, each turned its own way). q: where, how large, how much of its light is left
+  const FARS = [[-.86, .02, -.50, .60, .24], [.84, .16, -.52, .50, .20], [.20, .60, -.78, .42, .15], [-.46, -.60, -.62, .55, .22], [.70, -.52, -.52, .52, .24], [-.36, .70, -.70, .36, .13], [-.40, .30, -.92, .38, .11], [.44, -.68, -.64, .42, .15], [.34, .04, -.98, .44, .13]];
+  const uFar = { value: 0 }, far = A.copies(geo('far'), FARS.length, Object.assign({}, skin, { grain: { tile: 5, scale: 7, bump: .12, col: .06, rough: .1 }, uniforms: { uFar }, head: '#ifdef attribute\nattribute float iDim;\n#endif\nuniform float uFar;', last: 'vOn *= uFar * iDim;' })); far.name = 'far proteins';
+  far.geometry.setAttribute('iDim', new THREE.InstancedBufferAttribute(new Float32Array(FARS.map(q => q[4])), 1));
+  const FQ = FARS.map((q, i) => ({ q: new THREE.Quaternion().setFromEuler(new THREE.Euler(1.7 * i, 2.3 * i + .4, .9 * i)), a: new THREE.Vector3(Math.sin(3 * i + 1), Math.cos(5 * i), Math.sin(7 * i + 1)).normalize() })), dq = new THREE.Quaternion(), fQ = far.geometry.attributes.iQuat.array;
 
   // ================================================================== the threads ==
   // shared genes hang from both (a bow through the bead), a molecule's own from it alone, like a willow's
@@ -80,15 +86,17 @@ vec3 pYarn(vec3 bead, float seed, float ph, float rho, float u) {
   const _a = [0, 0, 0], _b = [0, 0, 0], hx = (S, k) => { const v = k ? S.pair_zea : S.pair_des; return st(.93, 1, v) * (1 - st(1.0, 1.08, v)); };
 
   return Object.assign(set, {
-    params: { pair_er: 0, pair_des: 0, pair_zea: 0, pair_genes: 0, pair_same: 0, pair_tie: 0 },
+    params: { pair_far: 0, pair_er: 0, pair_des: 0, pair_zea: 0, pair_genes: 0, pair_same: 0, pair_tie: 0 },
     mood: { top: '#150d16', low: '#08060a', pool: '#3a2233', size: .82, up: .08 },
     update(S, t) {
       go(G[0], S.pair_des, t); go(G[1], S.pair_zea, t);
-      const er = S.pair_er, on = st(0, .55, er), open = st(.5, 1, er); rec.visible = on > .003;
+      const fa = S.pair_far; uFar.value = fa; far.visible = fa > .003;
+      if (far.visible) { for (let i = 0; i < FARS.length; i++) { const q = FARS[i], h = FQ[i]; far.put(i, q[0] + .012 * Math.sin(.13 * t + 2 * i), q[1] + .016 * Math.sin(.17 * t + i), q[2], q[3]); dq.setFromAxisAngle(h.a, .05 * t).multiply(h.q); fQ[4 * i] = dq.x; fQ[4 * i + 1] = dq.y; fQ[4 * i + 2] = dq.z; fQ[4 * i + 3] = dq.w; } far.sent(); }
+      const er = S.pair_er, on = st(0, .55, er), open = st(.5, 1, er); rec.visible = Math.max(on, fa) > .003;
       if (rec.visible) {
         // the lid is up while the pocket is empty or a guest is on its way, and closes on it; the whole protein gives a little as it does
         const inA = st(.86, 1, S.pair_des) * (1 - st(1, 1.16, S.pair_des)), inB = st(.86, 1, S.pair_zea) * (1 - st(1, 1.16, S.pair_zea)), shut = Math.max(inA, inB), breath = .006 * Math.sin(.9 * t), up = open * (1 - shut);
-        uRec.value.set(on, open, shut, 0); cover.visible = open < .999; rec.position.set(HOME[0], HOME[1] - .10 * (1 - on), HOME[2] - .55 * (1 - on)); rec.rotation.set(0, -.55 * (1 - on) + .5 * breath, 0); rec.scale.setScalar(1 - .012 * shut + .4 * breath * (1 - shut));
+        uRec.value.set(Math.max(on, .30 * fa), open, shut, 0); cover.visible = open < .999; rec.position.set(HOME[0], HOME[1] - .10 * (1 - on), HOME[2] - .55 * (1 - on)); rec.rotation.set(0, -.55 * (1 - on) + .5 * breath, 0); rec.scale.setScalar(1 - .012 * shut + .4 * breath * (1 - shut));
         pivot.rotation.set(.82 * up, .12 * up, -.10 * up); hold.visible = open > .2;
         grip.visible = shut > .02; if (grip.visible) { for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) { const g = GR[k][i], l = g ? hx(S, k) : 0; if (g) for (let c = 0; c < 3; c++) { _a[c] = HOME[c] + g[0][c]; _b[c] = HOME[c] + g[1][c]; } grip.put(3 * k + i, _a, _b, .0022, C.thread, l * .8); } grip.sent(); }
       } else grip.visible = false;

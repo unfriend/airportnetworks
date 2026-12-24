@@ -14,15 +14,17 @@ from scipy.sparse import coo_matrix, diags
 from kit import *
 from fut import write, KEY
 DRAFT = '--draft' in sys.argv; R = rng(7)
-D = .32; UM = D / 7.82; RC = D / 2; NC = 30 if DRAFT else 48; LONG = 60 if DRAFT else 225; STEP = .02
+D = .32; UM = D / 7.82; RC = D / 2; NC = 30 if DRAFT else 48; LONG = 60 if DRAFT else 330; STEP = .02
 
 # ------------------------------------------------------------------ the place --
 def inside(p, k=1.0):
     """The wound's hollow: a bowl under the four molecules, open towards the seat."""
-    p = np.atleast_2d(p); top = .24 + .12 * (np.abs(p[:, 0]) / 1.05) ** 2 - .12 * np.clip(p[:, 2], 0, 1) + .075 * np.sin(4.1 * p[:, 0] + 2.3 * p[:, 2]) + .06 * np.sin(9.7 * p[:, 0] - 6.1 * p[:, 2] + 1.0) + .04 * np.sin(17 * p[:, 0] + 13 * p[:, 2]); return (np.linalg.norm(p * np.array([1, 1.06, 1.05]), axis=1) < 1.07 * k) & (p[:, 1] < top * k) & (p[:, 2] < .56 * k)
+    p = np.atleast_2d(p); top = .20 + .10 * np.abs(p[:, 0]) + .75 * smoothstep(.02, -.50, p[:, 2]) + .06 * np.sin(4.1 * p[:, 0] + 2.3 * p[:, 2]) + .05 * np.sin(9.7 * p[:, 0] - 6.1 * p[:, 2] + 1.0)
+    return (far(p) < k) & (p[:, 1] < top * k) & (p[:, 2] < .54 * k)
+def far(p): return np.linalg.norm(np.atleast_2d(p) * np.array([1, 1.02, 1.04]), axis=1) / 1.075   # (1: out in the fog, where the set no longer shows it)
 def somewhere(k=.9):
     while True:
-        p = R.uniform([-1.05, -1.0, -.95], [1.05, .35, .55])
+        p = R.uniform([-1.05, -1.0, -1.0], [1.05, .95, .55])
         if inside(p, k)[0]: return p
 
 # ---------------------------------------------------------------- the platelets --
@@ -36,7 +38,7 @@ def node(p, r, t, b): P.append(np.asarray(p, float)); W.append(r); B.append(t); 
 nb = 0
 for i, (c, a, l) in enumerate(zip(PL, ARMS, ARML)):
     for d, q in zip(a, l): n = node(c + d * PR[i] * (.75 + .8 * q), R.uniform(.0024, .0044), 0, nb); pin.add(n); tips.append(dict(n=n, d=d.astype(float), r=W[n], b=nb, age=0)); kin[nb] = {nb}; nb += 1
-for _ in range(26 if DRAFT else 95):
+for _ in range(26 if DRAFT else 150):
     c = somewhere(); d = norm(R.normal(size=3) * [1.25, .8, 1]); r = R.choice([.0016, .0021, .0028, .0042], p=[.32, .32, .24, .12]); t = int(R.integers(0, 16)); n = node(c, r, t, nb); kin[nb] = {nb}
     for s in (1, -1): tips.append(dict(n=n, d=s * d, r=r, b=nb, age=0, wait=t))
     nb += 1
@@ -55,14 +57,23 @@ while tips and k < 400:
                     E.append((T['n'], j)); total += l; continue
                 d = norm(d + .16 * q / l)
         d = norm(d + R.normal(size=3) * .030); q = p + d * STEP; n = node(q, T['r'], max(k, T.get('wait', 0)), T['b']); E.append((T['n'], n)); total += STEP
-        if not inside(q)[0] or T['age'] > 120: pin.add(n); continue
+        if not inside(q)[0]:
+            if far(q)[0] > .97: pin.add(n)
+            continue
+        if T['age'] > 130: continue
         if total < LONG and T['age'] > 3 and R.random() < STEP / .17 and T['r'] > .0014:
             s = R.uniform(.35, .65); a = norm(np.cross(d, R.normal(size=3))); w = R.uniform(.42, .75); r0 = T['r']; kin[nb] = {nb, T['b']}; kin[T['b']].add(nb)
             live.append(dict(n=n, d=norm(d * np.cos(w * (1 - s)) - a * np.sin(w * (1 - s))), r=max(.0012, r0 * s ** .5 * 1.06), b=nb, age=0)); nb += 1; d = norm(d * np.cos(w * s) + a * np.sin(w * s)); T['r'] = max(.0012, r0 * (1 - s) ** .5 * 1.06)
         T.update(n=n, d=d, age=T['age'] + 1); live.append(T)
     tips = live
-for T in tips: pin.add(T['n'])
-P = np.array(P); W = np.array(W); B = np.array(B, float); E = np.array(E); N = len(P); X0 = P.copy(); deg = np.bincount(E.ravel(), minlength=N)
+P = np.array(P); W = np.array(W); B = np.array(B, float); E = np.array(E); N = len(P)
+# (a fibre that met nothing is let go: every end that is left runs on out of sight, or sits on a platelet)
+hold_ = np.zeros(N, bool); hold_[list(pin)] = True; n0 = len(E)
+while True:
+    deg = np.bincount(E.ravel(), minlength=N); loose = (deg[E] == 1) & ~hold_[E]; k_ = loose.any(1)
+    if not k_.any(): break
+    E = E[~k_]
+say(f'{n0 - len(E)} of {n0} steps hung loose'); X0 = P.copy(); deg = np.bincount(E.ravel(), minlength=N)
 say(f'{N} points, {total:.0f} long ({total / UM / 1000:.1f} mm), {(deg == 3).sum()} forks, {(deg == 1).sum()} ends, {(deg > 3).sum()} more')
 
 # ------------------------------------------------------------------- the cells --
@@ -97,6 +108,7 @@ BEND = np.stack([R.normal(size=NC) * .9, R.normal(size=NC) * .7, R.uniform(0, 6.
 def own(i, X):
     q = (X - C[i]) @ Q[i]; b = BEND[i]; u = q[:, 0] * np.cos(b[2]) + q[:, 1] * np.sin(b[2]); v = q[:, 1] * np.cos(b[2]) - q[:, 0] * np.sin(b[2]); q = q.copy(); q[:, 2] -= b[0] * u * u + b[1] * v * v - .004 * (b[0] + b[1]); return q   # (no cell is quite flat)
 def cell(i, X): return disc(own(i, X))
+def give(i, X): q = own(i, X); return np.minimum(.022, .42 * np.interp(np.hypot(q[:, 0], q[:, 1]), OUT[:, 0], OUT[:, 1], right=.0))   # (how far a fibre may press in: less where the cell is thin)
 
 # --------------------------------------------------------------------- taut --
 T = W ** 1.5; fix = np.zeros(N, bool); fix[list(pin)] = True; i, j = E.T; t = np.minimum(T[i], T[j]); A = coo_matrix((np.r_[t, t], (np.r_[i, j], np.r_[j, i])), (N, N)).tocsr(); s = np.asarray(A.sum(1)).ravel(); M = diags(1 / np.maximum(s, 1e-12)) @ A; X = P.copy(); ct = cKDTree(C)
@@ -109,8 +121,8 @@ for it in range(420):
         for c, L in g.items():
             L = np.array(L); L = L[~fix[L]]
             if not len(L): continue
-            x = X[L].astype(F); f = cell(c, x); h = f < W[L] * .5 - .006   # (it may press a little way in)
-            if h.any(): gr = grad(lambda q: cell(c, q), x[h], .004); X[L[h]] += gr * (W[L[h]] * .5 - .006 - f[h])[:, None]
+            x = X[L].astype(F); f = cell(c, x); gv = give(c, x); h = f < W[L] * .5 - gv   # (it may press a little way in)
+            if h.any(): gr = grad(lambda q: cell(c, q), x[h], .004); X[L[h]] += gr * (W[L[h]] * .5 - gv[h] - f[h])[:, None]
 say(f'let go: moved {np.linalg.norm(X - X0, axis=1).mean():.3f} on average')
 
 # ------------------------------------------------------------ fibres, end to end --
@@ -138,13 +150,15 @@ def dense_(b, n=15): u = np.linspace(0, 1, n)[None, :, None]; b = b[:, None]; re
 q = dense_(np.array([b for _, b in Z])); deep = np.zeros(len(Z), bool); near = ct.query_ball_point(q.reshape(-1, 3), RC + .01); byc = {}
 for a, L in enumerate(near):
     for c in L: byc.setdefault(c, []).append(a)
-for c, L in byc.items(): L = np.array(L); deep[L[cell(c, q.reshape(-1, 3)[L].astype(F)) < -.013] // 15] = True
+for c, L in byc.items():
+    L = np.array(L); x = q.reshape(-1, 3)[L].astype(F); f = cell(c, x); o_ = own(c, x); deep[L[f < -give(c, x) - .008] // 15] = True; m_ = (f < -.003) & (np.hypot(o_[:, 0], o_[:, 1]) < .85 * RC)
+    for e in np.unique(L[m_] // 15): z_ = o_[m_ & (L // 15 == e), 2]; deep[e] |= z_.min() < 0 < z_.max()   # (in at one side and out at the other)
 keep = ~deep; pinned = set(pin); lone = 0
 while True:
     cnt = {}
     for k_, (L, _) in enumerate(Z):
         if keep[k_]: cnt[L[0]] = cnt.get(L[0], 0) + 1; cnt[L[-1]] = cnt.get(L[-1], 0) + 1
-    bad = [k_ for k_, (L, b) in enumerate(Z) if keep[k_] and np.linalg.norm(b[3] - b[0]) < .10 and any(cnt[a] == 1 and a not in pinned for a in (L[0], L[-1]))]
+    bad = [k_ for k_, (L, b) in enumerate(Z) if keep[k_] and any(cnt[a] == 1 and a not in pinned for a in (L[0], L[-1]))]
     if not bad: break
     keep[bad] = False; lone += len(bad)
 say(f'{len(Z)} fibres, {deep.sum()} through a cell and {lone} loose ones left out'); Z = [z for z, k_ in zip(Z, keep) if k_]; deg = np.zeros(N, int)
@@ -152,7 +166,7 @@ for L, _ in Z: deg[L[0]] += 1; deg[L[-1]] += 1
 for L, _ in Z:
     for a in (L[0], L[-1]): deg[a] = 3 if deg[a] > 1 or (a in pinned and B[a] == 0) else deg[a]
 BZ = np.array([b for _, b in Z]); tm = np.array([[B[L[0]], B[L[-1]]] for L, _ in Z]); last = np.quantile(tm, .985); tm = np.clip(tm / last, 0, 1); wd = np.array([[W[L[0]], W[L[-1]]] for L, _ in Z]); jn = np.array([[deg[L[0]] > 2, deg[L[-1]] > 2] for L, _ in Z])
-u = np.linspace(0, 1, 13)[None, :, None]; b = BZ[:, None]; dense = ((1 - u) ** 3 * b[:, :, 0] + 3 * u * (1 - u) ** 2 * b[:, :, 1] + 3 * u * u * (1 - u) * b[:, :, 2] + u ** 3 * b[:, :, 3]); dr = np.repeat(wd.mean(1), 13); FT = cKDTree(dense.reshape(-1, 3))
+u = np.linspace(0, 1, 61)[None, :, None]; b = BZ[:, None]; dense = ((1 - u) ** 3 * b[:, :, 0] + 3 * u * (1 - u) ** 2 * b[:, :, 1] + 3 * u * u * (1 - u) * b[:, :, 2] + u ** 3 * b[:, :, 3]); dr = np.repeat(wd.mean(1), 61); FT = cKDTree(dense.reshape(-1, 3))
 
 # ----------------------------------------------------------------- the meshes --
 def field(i):
@@ -160,23 +174,32 @@ def field(i):
     def f(X):
         X = np.asarray(X, F); d = cell(i, X)
         for j in near: d = smax(d, .5 * (d - cell(j, X)) + .0022, .012)
-        return smax(d, -(tub(X) - .0012), .020)
+        return smax(d, -(tub(X) + .0002), .036)
     return f
-red = lin('#c23a34'); parts = []; cen = []; h = .012 if DRAFT else .0070; NT = 420 if DRAFT else 820
+red = lin('#96241f'); old = lin('#4e1214'); parts = []; cen = []; h = .012 if DRAFT else .0070; NT = 420 if DRAFT else 760
 def one(i):
     f = field(i); m = solid(f, C[i] - 1.25 * RC, C[i] + 1.25 * RC, h, NT, least=200); p = m.pos.copy()
     for _ in range(4): p = p - grad(lambda q: cell(i, q), p, .003) * cell(i, p)[:, None]
-    q = own(i, m.pos.astype(F)); rho = np.hypot(q[:, 0], q[:, 1]) / RC; g = rng(100 + i); tint = 1 + .10 * g.normal(); m.set(col=red * tint * (1 + (.10 * np.exp(-(rho / .45) ** 2))[:, None] * [1, .9, .8]), rough=.34); m.set(kind=np.c_[np.clip((p - m.pos) / .07 * 127 + 128, 0, 255), np.full(len(p), i)]); return m
+    q = own(i, m.pos.astype(F)); rho = np.hypot(q[:, 0], q[:, 1]) / RC; g = rng(100 + i); tint = np.exp(.22 * g.normal()); m.set(col=(red + (old - red) * g.choice([0, .2, .4, .6, .9], p=[.25, .25, .2, .15, .15])) * tint * (1 + (.10 * np.exp(-(rho / .45) ** 2))[:, None] * [1, .9, .8]), rough=np.clip(.68 + .05 * g.normal(), .6, .8)); m.set(kind=np.c_[np.clip((p - m.pos) / .07 * 127 + 128, 0, 255), np.full(len(p), i)]); return m
 for i, m in sorted(shared(one, range(NC), 2, 1), key=lambda a: a[0]): parts.append(m)
+J3 = [a for a in range(N) if deg[a] == 3 and X[a][2] > -.15 and X[a][1] < .16 and np.linalg.norm(X[a]) < .85 and min(np.linalg.norm(X[a] - c) for c in PL) > .22 and all(cell(c, X[a][None].astype(F))[0] > .030 for c in range(NC))]; J3.sort(key=lambda a: -W[a]); few = []
+for a in J3:
+    if len(few) < 8 and all(np.linalg.norm(X[a] - X[b]) > .20 for b in few): few.append(a)
+say(f'{len(few)} more platelets caught at forks'); NB_ = len(PL)
+for a in few: c = X[a].copy(); PL.append(c); PR.append(R.uniform(.015, .022)); SQ.append(R.uniform(.8, 1.5, 3).astype(F)); ARMS.append(fan(int(R.integers(5, 8)), 300 + a)); ARML.append(R.uniform(.5, 1.3, len(ARMS[-1])))
 def arms(i):
     c, a = PL[i], ARMS[i]; pts, rr = [], []
-    for d, l in zip(a, ARML[i]): s = np.linspace(.2, 1, 16)[:, None]; pts.append(c + d * PR[i] * (1 + .8 * l) * s); rr.append((.0125 * (1 - s[:, 0]) ** 1.6 + .0042 * (1 - .45 * s[:, 0])))
+    for d, l in zip(a, ARML[i]): s = np.linspace(.2, 1, 16)[:, None]; pts.append(c + d * PR[i] * (1 + .8 * l) * s); rr.append(((.0125 if i < NB_ else .006) * (1 - s[:, 0]) ** 1.6 + .0042 * (1 - .45 * s[:, 0])))
     tb = Tubes(np.concatenate(pts), np.concatenate(rr)); nz = Noise(60 + i)
     def f(X):
-        X = np.asarray(X, F); q = X - c; w = nz.fbm(q, 24, 2).astype(F); d = np.linalg.norm(q * SQ[i], axis=1) - PR[i] * .92 + .022 * w + .0045 * np.abs(nz.fbm(q + 3, 95, 2)).astype(F); return smin(d, tb(X), .009)
-    m = solid(f, c - .115, c + .115, .009 if DRAFT else .0052, 500 if DRAFT else 1250, least=60); n = nz.fbm(m.pos - c, 70, 2); m.set(col=lin('#bfa593') * (1 + .30 * n)[:, None], rough=.60); m.set(kind=np.c_[np.full((len(m.pos), 3), 128), np.full(len(m.pos), NC + i)]); return m
+        X = np.asarray(X, F); q = X - c; w = nz.fbm(q, 24, 2).astype(F); d = np.linalg.norm(q * SQ[i], axis=1) - PR[i] * .92 + (.022 if i < NB_ else .010) * w + .0045 * np.abs(nz.fbm(q + 3, 95, 2)).astype(F); return smin(d, tb(X), .009)
+    m = solid(f, c - .115, c + .115, .009 if DRAFT else .0052, (500 if DRAFT else 980) if i < NB_ else 460, least=60); n = nz.fbm(m.pos - c, 70, 2); m.set(col=lin('#bfa593') * (1 + .30 * n)[:, None], rough=.60); m.set(kind=np.c_[np.full((len(m.pos), 3), 128), np.full(len(m.pos), NC + i)]); return m
 for i, m in sorted(shared(arms, range(len(PL)), 2, 1), key=lambda a: a[0]): parts.append(m)
-sc = Scene(parts); allm = join(parts); bake(allm, sc, KEY, rays=48 if DRAFT else 128, reach=.34, soft=.16, thick=.055); even(allm, 'ao', 2); even(allm, 'key', 2); even(allm, 'thin', 2); allm.at['ao'] = np.clip(allm.at['ao'], 0, 1) ** 1.45; print('thin', np.quantile(allm.at['thin'], [.05, .5, .95]), 'ao', np.quantile(allm.at['ao'], [.05, .5, .95]))
+sc = Scene(parts); allm = join(parts); inn = 0; q = dense_(BZ, 25).reshape(-1, 3)
+for i in range(NC):
+    k_ = np.where(np.linalg.norm(q - C[i], axis=1) < 1.2 * RC)[0]
+    if len(k_): inn = max(inn, float(-field(i)(q[k_].astype(F)).min()))
+say(f'deepest any fibre lies in a cell as drawn: {inn:.4f} (a fibre is .0012 to .0046 thick, half)'); bake(allm, sc, KEY, rays=48 if DRAFT else 128, reach=.34, soft=.16, thick=.055); even(allm, 'ao', 2); even(allm, 'key', 2); even(allm, 'thin', 2); allm.at['ao'] = np.clip(allm.at['ao'], 0, 1) ** 1.45; print('thin', np.quantile(allm.at['thin'], [.05, .5, .95]), 'ao', np.quantile(allm.at['ao'], [.05, .5, .95]))
 # the light that gets to a fibre: at its two ends, all round
 def light(p):
     o = np.zeros(len(p)); H = sphere_points(40); far_ = .34
