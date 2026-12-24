@@ -43,8 +43,10 @@ node packages/ovary3d/src/test-data.mjs                                      # n
 
 Six numbers of a view: turn, height (degrees), distance, target x, y, z. Two views that are one picture share all six.
 
-**egg** (chapter 1). `egg_near` 0 a rim in the dark .. 1 lit and close; `egg_cloud` 0 loose .. 1 its cells round it; `egg_far` 0 .. 1 shrunk to a point of light. Views `small` (first),
-`default`, `near`, `far`. Next: `far` is the ovary's `whole`; at `egg_far` 1 the point lies at `place.egg`, in the closed ovary, and the ovary comes in round it.
+**egg** (chapter 1, and the last picture). `egg_near` 0 a rim in the dark .. 1 lit and close; `egg_cloud` 0 loose .. 1 its cells round it; `egg_nest` 0 the egg alone .. 1 round it, in light, the small ovary it was made in .. 2 the child
+not yet born, a pale round .. 3 the womb of the child's mother (in a headset that one goes round behind you); `egg_far` 0 .. 1 shrunk to a point of light; on its way the rounds are passed again and the ovary's takes the coming ovary's size and place.
+`egg_last` 1 the last picture: `egg_far` 1 is then the ovary's one white scar (organ's anchor `one`, or mark's `scar`), and on the way to 0 the light rises from it and opens into the egg of the first picture, held still.
+Views `small` (first), `default`, `near`, `nest`, `far`, and `end`: the picture at 2.2 s again, at the place where the last one is. Next: `far` is the ovary's `whole`; at `egg_far` 1 the point lies at `place.egg`, in the closed ovary, and the ovary comes in round it.
 
 **organ** (2, 7, end of 3 and 8). `organ_open` 0 closed .. 1 the front half away; `organ_tube` 0 .. 1 tube, fringe, ligament, stalk; `organ_age` 20 .. 70 years: how much of each kind, by the study's
 lines, and the shrinking (to .62 of its length); `organ_store` 0 .. 1 the share of resting follicles left (1 at birth, .23 at puberty, .0007 at 51), told on the same grown ovary; what is shown is this
@@ -53,8 +55,11 @@ times the follicles' line at `organ_age`; `organ_kind_vessel`, `_macrophage`, `_
 The ripe one's egg stands where the hall's does (`place.hill`; `CROWN` in `models/organ.mjs`; `test-data.mjs` holds the two together) in every other one of the hall's own cells, read from `data/room.bin`: one egg, never two.
 Next: the page's camera goes on from `ripe` into the hollow, where the hall is. After the room it is closed, seen at `fringe`.
 
-**room** (3). The hall hangs in the ovary's own units, inside its ripe follicle (`place.ripe`): nothing of it grows. `room_in` 0 the ovary alone .. .64 the hall is laid over its hollow, in the hollow's color .. .86 all there .. 1 lit from behind through its wall; a page's camera goes in by itself, a headset by `xr.in`. The ovary stays on show until `room_in` is about .9; `room_thin` 0 .. 1 the wall's window; `room_tear` 0 .. 1 it opens; `room_out` 0 .. 1 the egg in its
-cloud drifts out and the light fills the opening. Views `in` (= `default`), `hill`, `tear`, `out`, `gone`, `seat`. In a headset you sit in it, 6.6 m to one of the ovary's units. Before: the ovary; after: light, then the ovary at `fringe`.
+**room** (3). The hall hangs in the ovary's own units, inside its ripe follicle (`place.ripe`): nothing of it grows. `room_in` 0 the ovary alone .. .64 the hall is laid over its hollow, in the hollow's color .. .86 all there .. 1 lit from behind through its wall; a page's camera goes in by itself, a headset by `xr.in`.
+`room_turn` 0 | 1 the hall turned about its middle so that its opening looks at the tube's mouth (a jump, the camera with it, while nothing but the hall is on show); `room_thin` 0 .. 1 the wall's window; `room_tear` 0 .. 1 it opens; `room_out` 0 .. 1 the egg's way: on its hill, .38 in the opening, 1 in the tube's mouth;
+`room_go` 0 .. 1 your own way after it in a headset (a page's camera has its views); `room_take` 0 .. 1 the fringe folds over the egg. The ovary is on show again from the opening on and is what one sees through it: this set draws the fringe itself then, at the ovary's own mouth (`organplace` `fringe`), and hides the ovary's fringe, its closed
+skin over the wound and its cells while it does (`outside()`: it knows them by the geometries `organskin` `lid`, `back`, the attribute `aLa` and the material names `fx-beads`: whoever renames one of these changes it there too). Views `in` (= `default`), `hill`, `hill2` (the same picture after the turn), `watch`, `taken`, `wound`, `seat`. In a headset you sit in it, 6.6 m to one of the ovary's units; what flies past fades by its distance from the seat (`fxSeat()`), so
+a tool that measures how near things come must set `FX.u.uSeat` to the seat first (`seat.mjs` leaves it at the page's camera). Before: the ovary at `ripe`; after: the emptied follicle, seen from the side the wound is on.
 
 **mark** (3, and the last picture). `mark_gold` 0 red and collapsed .. 1 the corpus luteum; `mark_white` 0 .. 1 the scar, a third of the size; `mark_diary` 0 .. 1 the older scars light up; `mark_last` 0 .. 1 the light
 draws in on the one scar where it lies, the rest of the ovary goes into the dark. Views `near`, `scar`, `diary`, `last`, `all` (explore mode's, further back). Its yellow body and scars are the model for those on the ovary and the page. `api().old(i)`, `n`: where the older scars are; the people's lights start there. Next: `diary` is the people's `diary`.

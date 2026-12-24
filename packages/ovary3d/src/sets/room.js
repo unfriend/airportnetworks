@@ -310,7 +310,7 @@ vec3 leaf(float t, float s, out float wave) {
       take.visible = here > .004 && op > .001; TK.uTake.value = clamp(S.room_take, 0, 1); TK.uEg.value.copy(P0); TK.uGlow.value = st(.75, 1.1, out) * (.35 + .65 * st(.2, .8, S.room_take)) * (1 - .55 * st(.90, 1, S.room_take)); wound.visible = past && here > .002; { const k = S.organ_ripe === undefined ? 1 : clamp(S.organ_ripe, 0, 1); wound.material.uniforms.uRipe.value = .1 * (.5 + 4.5 * k); }
     },
     // (in the hall's own meters: a label's place goes through the set's own matrix)
-    anchors: { egg: () => [go.position.x, go.position.y + .11, go.position.z], hill: [M.crown[0] + .1, M.crown[1] - .25, M.crown[2] + .2], opening: W3.clone().addScaledVector(V(...M.X1), .62).add(V(.10, -.42, .05)).toArray(), wall: [-1.35, .75, -2.4], fluid: [-.55, .25, -1.5], center: [0, 0, -1.6], mouth: MO.toArray() },
+    anchors: { egg: () => [go.position.x, go.position.y + .11, go.position.z], hill: [M.crown[0] + .1, M.crown[1] - .25, M.crown[2] + .2], opening: W3.clone().addScaledVector(V(...M.X1), .40).add(V(.08, -.34, .05)).toArray(), wall: [-1.35, .75, -2.4], fluid: [-.55, .25, -1.5], center: [0, 0, -1.6], mouth: MO.toArray() },
     labels: [], idle() { outside(0); return false; },
     // (the page's camera on its way out. now: the story's own numbers of this frame; _vt: what the camera looks at, engine/e2_scene.js)
     keepOut(p) {
