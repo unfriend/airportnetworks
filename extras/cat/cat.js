@@ -1217,7 +1217,7 @@ void main() {
     try { _p.set(x, y, z).applyMatrix4(F.m); HOST.sfx.play('cat-' + n, { at: [_p.x, _p.y, _p.z], gain: gain === undefined ? 1 : gain }); } catch (e) { /* no sound */ }
     return MEOW_T[n] || 0;
   }
-  const MEOWS = 4, MEWS = 2, MEOW_T = { meow1: 0.62, meow2: 0.60, meow3: 0.64, meow4: 0.58, mew1: 0.42, mew2: 0.45 };
+  const MEOWS = 5, MEWS = 3, MEOW_T = { meow1: 0.63, meow2: 0.62, meow3: 0.69, meow4: 0.70, meow5: 0.72, mew1: 0.41, mew2: 0.50, mew3: 0.50 };   // (seconds each: the mouth moves with it)
   // the purr in your hand: soft pulses while you stroke it
   function buzz(h, v) { const t = performance.now(); if (t - S.buzzAt < 48) return; S.buzzAt = t; try { const a = h.src && h.src.gamepad && h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) a[0].pulse(clamp(v * (0.75 + 0.25 * Math.sin(t * 0.004)), 0, 0.3), 26); } catch (e) { /* no buzz */ } }
 
@@ -1247,7 +1247,7 @@ void main() {
   // what is heard of it by itself: its paws when it runs, the purr while it is stroked or rubs along you
   function sounds(N, B, dt) {
     for (let i = 0; i < 4; i++) { const f = B.feet[i]; if (f.was && !f.sw && B.v > 0.9 && !B.jump) say('step', f.x, B.y, f.z, clamp((B.v - 0.7) / 1.8, 0.15, 0.8)); f.was = f.sw; }
-    const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; say('purr', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + 1150; }
+    const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; S.breath = !S.breath; say(S.breath ? 'purr' : 'purrOut', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + (S.breath ? 1090 : 1330); }
   }
   function drawCat(K, B, fade) {
     put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.min(n, 6) : n);
