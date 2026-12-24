@@ -33,11 +33,13 @@ volume stays; titin's spring keeps its own length (0.80 micrometres), so its tur
 - **The parted ropes**: their outlines are the micrograph's (rounder further out), their course, their length and which of them fray are ours, as are the mitochondria that lie along them.
 - **The fibre's length** behind the cut is ours: the outer strands go on as one sheet with the outlines of the cut; no mitochondrion or nucleus there is measured. Its skin is the gap chapter's own (`SETS.gap.skin`),
   so that the hand-over is not seen. That it rolls back like a sleeve is a way of showing.
-- **The lace** (sarcoplasmic reticulum) is made, not measured: a cell pattern, now a relief on the strand. That it opens like a curtain is a way of showing.
-- **The Z disc** is a woven plate, much simplified. The far strands behind the engine are painted and soft, and are left out where the room is seen (AR).
+- **The lace** (sarcoplasmic reticulum) is made, not measured: a cell pattern, a relief on the strand. That it opens like a curtain is a way of showing; along both edges of the opening it stands out as a net of round
+  tubes (`net`), joined to the wide sacs beside each T tubule. Its mesh is ours, and coarser than the real one.
+- **The Z disc** is a woven plate, much simplified. The far strands behind the engine are painted and soft, their stripes in line with ours but for a hair, and are left out where the room is seen (AR).
 - **Titin**: one golden, on the left half of the thick thread nearest to you; the others thin, brown and quiet, one to a thick thread's end (really about six). Five even turns stand for a chain that is really crumpled.
 - **Heads** are smooth eggs, two to a neck, three necks to a crown, the crowns 4.5 times as far apart as in life; each reaches on its own clock while `sarco_ca` is up.
-- **The balls** at the ends of threads mark where a thread stops; nothing in a muscle looks like them. The two hoops and the bar are not in the muscle either: where the discs stood at rest.
+- **The balls** at the ends of threads mark where a thread stops; nothing in a muscle looks like them. Nor are the two hoops (where the discs stood at rest) or the rules
+  beside the three lit threads: each as long as its thread (1.6 and 1.03 micrometres), a stroke every .2, going along with it and staying as long as it is. The lines from the names to their threads are in the threads' colours.
 - **The signal** is a light. **Calcium** beads are far too large and very few. Troponin, nebulin, myosin-binding protein C and everything dissolved are left out.
 - **Colour** is ours: thin threads grey blue, thick ones orange red, gold titin's alone.
 
@@ -45,8 +47,8 @@ volume stays; titin's spring keeps its own length (0.80 micrometres), so its tur
 
 `sarco_in`: 0 the closed fibre (the join `fibre`), 1 its strands parted, 1.5 one of them near, 2 that one opened between its two discs. `sarco_ca` calcium, `sarco_pull` the slide, `sarco_gold` the light on titin.
 `sarco_near`: up to one thin thread (the join `thread`): the others move apart, then our thick one goes down as `head_a` comes up. `sarco_sweep`: a light runs along the stripes. `sarco_beat` (0 to 3): three repeats light up, one after the other.
-`sarco_disc`, `sarco_thick`, `sarco_thin`: that part has the light, the others step back (all 0 or all 1: even). `sarco_sig`: the signal runs in. `sarco_hero`: one thick thread and its two thin ones come out, the rest grows quiet. `sarco_rest`: the marks of the resting length.
-Views `fibre`, `fibril`, `bundle`, `rope`, `lattice`, `stripe`, `stripe2`, `threads`, `titin`, `titin2`, `thread`. Anchors `fibre`, `fibril`, `lattice`, `titin`, `thick`, `thin`, `disc`.
+`sarco_disc`, `sarco_thick`, `sarco_thin`: that part has the light, the others step back (all 0 or all 1: even). `sarco_sig`: the signal runs in. `sarco_hero`: one thick thread and its two thin ones come out, the rest grows quiet. `sarco_rest`: its first half the rules beside the three threads, its second the hoops where the two discs stood.
+Views `fibre`, `fibril`, `bundle`, `strand`, `rope`, `lattice`, `stripe`, `stripe2`, `threads`, `titin`, `titin2`, `thread`. Anchors `fibre`, `fibril`, `lattice`, `titin`, `thick`, `thin`, `disc`.
 
 ## To make it again
 

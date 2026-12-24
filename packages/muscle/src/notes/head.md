@@ -27,19 +27,19 @@ the atoms: the bumps on the near ones are the atoms' own places (`meta.atlas`, p
   bend softly. The small overshoot at the end of the swing is ours.
 - **The reach before it grips** is posed: no one has seen a primed cardiac motor on actin. It is laid there by the part that keeps its shape (residues
   517 to 590), and feels its way over. It lands two actins on, and again two on, and the third time nine: once round (13 actins, 36.3 nm) in three turns. When it lets go
-  it drops 3 nm away from the thread, more than it need, so that you see it has.
+  it drops 4.6 nm away from the thread, more than it need, so that you see it has.
 - **How far one swing goes.** The thread moves 8.4 nm, in the 5 to 10 the panel says; single motors in fibres are put at about 6. The lever's tip goes
   further than that over the thread: 15 nm with 9YKN's straight lever, 9.5 with the bent one of 8ACT. What is left over the thread's way is taken up by the neck.
-- **Time.** In the story the first turn follows the four phrases, about four seconds; in a warm muscle it is a small part of one. The waiting is really much the longest part and
+- **Time.** In the story the first turn follows the four phrases (it grips, it swings, it lets go, it reaches), a pose held after each, about four seconds; in a warm muscle it is a small part of one. The waiting is really much the longest part and
   the swing the shortest (about a thousandth of a second); here they are nearer each other.
 - **What holds the thread while our motor has let go** is the others, unseen until `head_all`. That is when it moves on without our motor.
-- **ATP, ADP, phosphate**: measured shapes, drawn 1.3 to 2 times too large. One ATP a turn comes, from below, with the label *Fuel (ATP)*; it is 37PY's ADP with the phosphate
+- **ATP, ADP, phosphate**: measured shapes, drawn 1.3 to 2 times too large. One ATP a turn comes from the right, waits beside the motor in a small light of its own while it swings, and docks before the motor lets go, with the label *Fuel (ATP)*; it is 37PY's ADP with the phosphate
   brought on. Phosphate leaves early in the swing and ADP at its end, as they should, but they shrink away in the pocket instead of drifting off: nobody says a word about them. Water, salts
   and most other proteins are left out: it is far fuller in there.
-- **The trail.** Nine places of the lever in the swing it is making: a line from the hinge to the lever's bend, one to its tip, and the way the tip went. They are the same measured poses, drawn as
-  thin opaque lines, after Marey's chronophotographs of walking men (a line a limb). They go when the motor lets go.
-- **The marks.** A line where one protein of the thin thread stood before the swing, and one that goes with that protein (it is lit). The distance is the 8.4 nm above: 0.000008 mm.
-- **The light on it.** A pool of light round our motor; what lies outside is dark, not faded. A small warm light where the motor holds the thread says that it holds.
+- **The marks.** Two short ticks over one bead of the thin thread (it is a little lighter than the others): where it stood before the swing, and where it stands now. In the first turn they are faint and alone; for
+  the measure (`head_mark` over .5) an arrow joins them, with the way in words, worked out from `SWING`: 8 millionths of a millimetre.
+- **The light on it.** While we watch one motor (`head_all` 0) it and its lever stand in a warm light twice as strong as anything else, its thin thread in two blues (one for each of its two strands of beads), each protein
+  shaded as a ball; the rest is dark, not faded. The cords on that thread (tropomyosin, troponin) are left out for that long and rise out of it as the others come: the thread really always carries them. A small warm light where the motor holds the thread says that it holds.
 - **The others.** Two heads to a neck, each molecule on its own clock, set by where the thread it faces happens to stand: 16 to 20 heads in a hundred grip at
   any moment (counted over a whole turn), one molecule in six stays folded back. They use the same poses. Their number by crown is 8G4L's, the way each leans is ours.
 - **The thin thread's tropomyosin** is 6KN8's, rolled on by 10.8 degrees to where 8EFI has it under a motor. All the troponins are in the calcium state.
@@ -58,9 +58,10 @@ the atoms: the bumps on the near ones are the atoms' own places (`meta.atlas`, p
 
 ## The params
 
-`head_turns`: turns of the motor, without end. `head_mark` 0 to 1: the two marks on the thin thread, with the measured step. `head_all`: 0 one motor, 1 all of them at work. `head_far` 0 to 1: back to the fibre
+`head_turns`: turns of the motor, without end. `head_mark` 0 to 1: the two marks over the thin thread; from about .5 with the measured step.
+`head_near` 0 to 1: twice as large, before its pocket, the motor held still and the thread going by (explore mode, *Its fuel*). `head_all`: 0 one motor, 1 all of them at work. `head_far` 0 to 1: back to the fibre
 of lights (its ramp is eased; the set undoes that and gives the pace of its own, even but for the start and the end). `head_round` 1: the fibre's far side too, for explore mode, where it can be turned.
-Views `one` (the join `thread`), `hero`, `swing`, `step`, `near`, `many`, `stars`, `back`. To the heart it goes through the dark: nothing of the heart is drawn here any more, and the join `stripes` is not used.
+A turn: 0 to .25 it holds, to .42 it swings, to .54 the fuel docks, to .66 it lets go, to .985 it reaches. Views `meet` (the join `thread`), `one` (explore mode), `hero`, `swing`, `step`, `near`, `many`, `stars`, `back`. To the heart it goes through the dark: nothing of the heart is drawn here any more, and the join `stripes` is not used.
 
 ## To make it again
 
