@@ -61,5 +61,4 @@ The downloads (files.rcsb.org) are not in the repository; the script's head name
 - The sugars' tips are eight-sided: seen from very near they are little diamonds.
 - The far skin is one plain surface with painted sugars; it needs the lawn's hairs and stubs round it.
 - The basket reads as a tangle where you look along its edge in the cut; its hexagons show only from below.
-- Threads in the cut bud are a coarse level.
 - Nothing here has been seen in a headset.
