@@ -31,20 +31,20 @@
 - 1810: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
 - 1824: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
 - 1838: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1852: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.1 KB)
-- 1867: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
-- 1882: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
-- 1896: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
-- 1910: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
-- 1927: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
-- 1953: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 2005: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 2030: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2065: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2086: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2139: A free head (v280 to v282) (6.7 KB)
-- 2204: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2482: From CLAUDE.md (6.4 KB)
+- 1852: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.2 KB)
+- 1868: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
+- 1883: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
+- 1897: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
+- 1911: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
+- 1928: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
+- 1954: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 2006: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 2031: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2066: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2087: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2140: A free head (v280 to v282) (6.7 KB)
+- 2205: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2483: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1860,7 +1860,8 @@ back, its partners, the cut that leaves it stuck on, Alzheimer's disease and a p
 - Data: the first story's map (`CDATA`), built in; `src/sets/map.js` scales the landscape (1.55 times; its outer shell 1.12)
   and colours its dots with its own palette, not the authors'. Real nerve cells from the H01 volume (CC BY 4.0), averaged
   brains, PDB molecules (`docs/data-and-permissions.md`).
-- Open for the owner (`README.md`): H01's tissue came from an operation; whether "no patient data" allows it.
+- H01's tissue came from an operation: the owner allowed it on 24 December 2026, credited (`docs/data-and-permissions.md`). Open: the map's
+  colours are ours, not the authors'; the authors are asked first, before `main`.
 - Frame time: no headset figure in its papers.
 - Untested or unheard here: everything in a headset, and the recording.
 

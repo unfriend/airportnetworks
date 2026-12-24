@@ -12,7 +12,7 @@ decides on data and privacy questions.
 
 | Rule | Why | Written down in |
 | --- | --- | --- |
-| No patient data and no genetic variants, in any story. | They are personal health data and can identify a person. The app is public and keeps an offline copy on every device that opens it, so nothing shown can be taken back. (The tour's "patient" and its rare variants are invented.) | `AGENTS.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md`, `packages/pet/src/SPEC.md`, `packages/micro/src/SPEC.md`, `packages/lbi/src/SPEC.md` |
+| No patient data and no genetic variants, in any story. | They are personal health data and can identify a person. The app is public and keeps an offline copy on every device that opens it, so nothing shown can be taken back. (The tour's "patient" and its rare variants are invented.) One exception, the owner's (24 December 2026, "Keep it, credited"): `cdk5live`'s nerve cells from the published H01 volume (CC BY 4.0; tissue removed in an operation, the patient not named), said so in the story's credits. | `AGENTS.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md`, `packages/pet/src/SPEC.md`, `packages/micro/src/SPEC.md`, `packages/lbi/src/SPEC.md` |
 | Nothing about zebrafish (muscle and endotype stories). | **TO FILL (owner):** the reason; it is not written down anywhere. | `AGENTS.md`, `packages/nmd/src/README.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md` |
 | Never use the PET authors' `Network_VR` repository or anything from it: never fetch, copy, publish or commit it. | It holds a real patient's CT surface and PET/CT volume. Its ideas (organs as a network in the body, an organ as a network of patches) were redrawn from scratch. | `packages/pet/src/README.md` |
 | The PET poster's patients only as group summaries. | Single points are single patients. (The story no longer shows the poster's population; its readings stay in `figures.json`, unused.) | `packages/pet/src/data/figures.json` |
@@ -143,10 +143,12 @@ named there, and only derived files are in the repository (`data/*.bin`, `audio/
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
 `future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d` and `ovary3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
-**TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`, `cdk5`, `pet`,
-`micro`, `mutation`, `pass`, `ovary`) covers the remake; `pass3d`: who checked the German text, and whether the open question
-about the German synthetic voice (below) is settled for it too; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
-allowed under "no patient data", and the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
+**The owner's answers, 24 December 2026** (by dialog, before `main`): whether each first story's authors (`lbi`, `nmd`, `topo`, `qubits`,
+`endo`, `cdk5`, `pet`, `micro`, `mutation`, `ovary`) agree to the remake: *Ask the authors first*. A remake goes to `main` once its
+authors have agreed; ten messages were written for the owner to send that day, no answer yet (each one goes into the record above with
+its name and day). `cdk5live`'s H01 nerve cells: *Keep it, credited*; its map's colours, which are ours and not the authors' textures:
+*Ask the authors first*. The German synthetic voice of `pass` and `pass3d`: *Keep it, say so* (below).
+**TO FILL (owner):** `pass3d`: who checked the German text; `cdk5live`: the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
 too (`future` uses that interactome as well); the Human Protein Atlas's terms and the Complex Portal's (the latter to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it
 is hosted. Each outside source, its terms and its credit words: the package's `src/notes/`, `src/SPEC.md` or `README.md`.
@@ -272,10 +274,10 @@ undone for clones and forks made before (GitHub showed no forks on 22 October 20
   libraries behind the wwiznet export (KEGG never to ship) are outside the app.
 - [x] **The narration's speaker** agreed to `packages/airports/audio/narration.mp3` being published (record above): the owner, its speaker,
   under CC BY 4.0 (20 November 2026).
-- [ ] **The German synthetic voice.** Piper's Thorsten voice (the pass story's German narration) is CC0 by its own data,
+- [x] **The German synthetic voice.** Piper's Thorsten voice (the German narration of `pass` and `pass3d`) is CC0 by its own data,
   but finetuned from Piper's English lessac voice, whose data is under a research licence (no commercial use; see the
-  table). The app is non-commercial outreach; decide whether that is enough before `packages/pass/audio/narration-de.mp3` goes
-  on the site, or ask for a Thorsten voice trained without lessac.
+  table). The owner, 24 December 2026: *Keep it, say so*, since the site is research and not commercial; both stories' credits
+  name the voice and say "for non-commercial use only". A commercial use of the app would need another German voice.
 - [ ] **The exposome story's sources' terms.** Its numbers come from the authors' CC BY 4.0 deposit, which is built on
   DisGeNET (a non-commercial licence for its academic edition) and the Global Burden of Disease study (IHME's
   non-commercial terms), among others. Check that showing derived numbers from them on the public site is allowed
