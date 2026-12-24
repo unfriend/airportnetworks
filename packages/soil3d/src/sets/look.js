@@ -214,7 +214,9 @@ void main() {
   m.n = normalize(vN);
 #endif
 #ifdef FX_BOTH
+#ifndef FX_KEEP
   if (!gl_FrontFacing) m.n = -m.n;
+#endif
 #endif
 #ifdef FX_EARTH
   { vec3 e = fxEarth(); m.n = normalize(m.n - fxSlope * (2.6 * uEarth.y)); m.col *= clamp(1.0 + 1.1 * e.x, 0.3, 1.8); m.open *= clamp(1.0 + 1.6 * e.z, 0.25, 1.0); m.rough += 0.5 * e.y; }
@@ -308,7 +310,7 @@ void main() {
     if (A.iPos) d.FX_COPY = 1;
     if (A.aUv && (o.map || o.uv)) d.FX_UV = 1;
     if (o.map) d.FX_MAP = 1;
-    if (o.side === THREE.DoubleSide) d.FX_BOTH = 1;
+    if (o.side === THREE.DoubleSide) d.FX_BOTH = 1; if (o.keep) d.FX_KEEP = 1;   // (keep: a sheet's normals are as given, whichever side one sees)
     if (o.coat) d.FX_COAT = 1;
     if (o.thin) d.FX_THIN = 1;
     if (o.grain) d.FX_GRAIN = 1; if (o.earth) d.FX_EARTH = 1;
@@ -629,7 +631,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   }
 
   // ============================================================ the grain ==
-  // small tiles that repeat, drawn at the load: slope (RG), height (B), gloss (A), about 0.5. 0 crumbs of earth (fxEarth), 1 brushed metal and leaf (long lines), 2 pores
+  // small tiles that repeat, drawn at the load: slope (RG), height (B), gloss (A), about 0.5. 0 crumbs of earth, lumps on lumps (fxEarth), 1 brushed metal and leaf (long lines), 2 pores
   // and stone, 3 wet tissue, 4 membrane, 5 protein, 6 weave, 7 paper
   const N = 256, sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); };
   const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 1911520717); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
@@ -647,7 +649,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   const fbm = (x, y, p, s, n) => { let v = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { v += a * vn(x * p, y * p, p, p, s + i * 31); k += a; a *= .5; p *= 2; } return v / k; };
   let gloss = 0;
   const TILES = [
-    (x, y) => { const wx = x + .03 * fbm(x, y, 6, 71, 2), wy = y + .03 * fbm(x, y, 6, 72, 2); near(wx * 7, wy * 7, 7, 3, .95); const a = soft((NR[1] - NR[0]) / .34) * (.55 + .6 * NR[2]); near(wx * 17, wy * 17, 17, 5, .95); const b = soft((NR[1] - NR[0]) / .4) * (.5 + .7 * NR[2]); gloss = .12 * (.4 - a); return .62 * a + .3 * b + .3 * fbm(x, y, 9, 41, 4); },
+    (x, y) => { const wx = x + .07 * fbm(x, y, 6, 71, 3), wy = y + .07 * fbm(x, y, 6, 72, 3), dome = q => (q < 1 ? Math.sqrt(1 - q * q) : 0); near(wx * 6, wy * 6, 6, 3, .95); const a = dome(NR[0] / .74) * (.35 + .65 * NR[2]); near(wx * 15, wy * 15, 15, 5, .95); const b = dome(NR[0] / .70) * (.30 + .70 * NR[2]); near(x * 34, y * 34, 34, 9, .95); const c = dome(NR[0] / .66) * NR[2]; gloss = .12 * (.4 - a); return Math.max(.62 * a + .22 * b, .50 * b) + .10 * c + .34 * fbm(x, y, 9, 41, 4); },
     (x, y) => { const v = .6 * vn(x * 5, y * 128, 5, 128, 5) + .3 * vn(x * 9, y * 64, 9, 64, 6) + .25 * vn(x * 3, y * 32, 3, 32, 7); gloss = .5 * (v - .55); return v; },
     (x, y) => { near(x * 11, y * 11, 11, 23, .95); const pit = NR[2] > .55 ? 1 - soft(NR[0] / (.12 + .16 * NR[2])) : 0; gloss = .3 * pit; return .8 * fbm(x, y, 7, 41, 5) - .5 * pit; },
     (x, y) => { near((x + .05 * fbm(x, y, 8, 71, 1)) * 8, y * 8, 8, 73, .9); const g = 1 - NR[0] * NR[0] * 1.3; gloss = .22 * (fbm(x, y, 5, 79, 2) - .5) - .1 * g; return .6 * soft(g) + .5 * fbm(x, y, 6, 83, 3); },

@@ -10,7 +10,7 @@ const CRUMB = (() => {
 SETS.crumbs = function (K) {
   const { THREE } = K, set = K.newSet('crumbs'), f = FX.of(set), L = TRIP.level(set, SETS.crumbs.world), R = FORM.rng(29), UM = 1e6, { SITE } = WORLD, C = CRUMB.R, sm = FORM.sm, at = p => p.map((v, i) => (v - SITE[i]) * UM);
   // ---- our crumb
-  const NR = 92, NS = 84, P = [], I = []; for (let i = 0; i <= NR; i++) for (let j = 0; j < NS; j++) {
+  const NR = 84, NS = 64, P = [], I = []; for (let i = 0; i <= NR; i++) for (let j = 0; j < NS; j++) {
     const th = i ? 1.1e-4 * Math.pow(Math.PI / 1.1e-4, (i - 1) / (NR - 1)) : 0, a = j / NS * 6.28318 + .5 * (i & 1) * 6.28318 / NS, s = Math.sin(th), x = Math.cos(a) * s, z = Math.sin(a) * s, c = Math.cos(th), flat = C * th; let h = 0;
     if (i) { const g = .14 * flat, X = Math.cos(a) * flat, Z = Math.sin(a) * flat; h = th < 1.2 ? CRUMB.height(X, Z, Math.max(.12, g)) * (1 - sm(.7, 1.2, th)) : 0; h += 130 * sm(.35, 1.1, th) * FORM.fbm(x * 2.2 + 4, c * 2.2, z * 2.2, 4); }
     const q = C + h; P.push(x * q, c * q - C, z * q); if (i < NR) { const p = i * NS + j, k = i * NS + (j + 1) % NS, odd = i & 1; if (odd) I.push(p, k, k + NS, p, k + NS, p + NS); else I.push(p, k, p + NS, k, k + NS, p + NS); } }
@@ -18,21 +18,21 @@ SETS.crumbs = function (K) {
   const DARK = [.112, .074, .047], mine = FORM.join([{ geo: g, col: (x, y, z) => { const n = 1 + .3 * FORM.fbm(x * .004, y * .004, z * .004, 3); return DARK.map(v => v * n); }, mat: [.8, 0, 1, 1] }]);
   FORM.mesh(set, mine, FX.solid(set, { geo: mine, earth: { tile: 0, bump: .65, min: -4.5 }, coat: .25 }), 'ours', 3);
   // ---- its neighbours: the hall's walls. Lumps of 0.25 to 1.9 mm on a shell round the hall's middle, open towards you
-  const kinds = [[41, .42, .15, 3], [42, .5, 0, 2], [43, .30, .6, 2]].map(([s, l, fa, dt]) => FORM.stone({ detail: dt, seed: s, lump: l, facet: fa, squash: [1, .85, .95] })), put = [[], [], []], mid = [2300, 3000, -1400], rad = [4700, 4700, 3400], big = [], root = at(WORLD.rootAt(-.0412));
+  const kinds = [[41, .42, .15, 3], [42, .5, 0, 2], [43, .30, .6, 1]].map(([s, l, fa, dt]) => FORM.stone({ detail: dt, seed: s, lump: l, facet: fa, squash: [1, .85, .95] })), put = [[], [], []], mid = [2300, 3000, -1400], rad = [4700, 4700, 3400], big = [], root = at(WORLD.rootAt(-.0412));
   for (let i = 0; i < 700 && big.length < 118; i++) {
     const y = 2 * R() - 1, a = 6.28318 * R(), s = Math.sqrt(1 - y * y), d = [s * Math.cos(a), y, s * Math.sin(a)]; if (d[2] > .28) continue; const r = 260 + 1650 * R() * R() * R(), p = d.map((v, c) => mid[c] + v * (rad[c] + r * .55));
     if (Math.hypot(p[0], p[1] + C, p[2]) < C * .80 + r || (p[1] > -r - 200 && Math.hypot(p[0], p[2]) < r + 420)) continue; if (Math.hypot(p[0] - root[0], p[2] - root[2]) < r + 260 && p[1] < 5000) continue; if (big.some(b => Math.hypot(p[0] - b.p[0], p[1] - b.p[1], p[2] - b.p[2]) < .72 * (r + b.s))) continue;
-    const k = .78 + .5 * R(), o = { p, s: r, q: FORM.turned(R), c: i % 3 === 2 ? [.47 * k, .41 * k, .335 * k] : [.355 * k, .285 * k, .222 * k] }; big.push(o); put[r > 620 || Math.hypot(p[0], p[1], p[2]) < 2600 ? 0 : 1 + (i % 3 === 2)].push(o);
+    const k = .78 + .5 * R(), o = { p, s: r, q: FORM.turned(R), c: i % 3 === 2 ? [.47 * k, .41 * k, .335 * k] : [.355 * k, .285 * k, .222 * k] }; big.push(o); put[r > 1150 || (r > 420 && Math.hypot(p[0], p[1], p[2]) < 2600) ? 0 : r > 430 ? 1 : 2].push(o);
   }
   // and grit: on our crumb, on theirs
   const grit = []; for (let i = 0; i < 150; i++) { const a = 6.28318 * R(), r = 14 * Math.pow(60, R()), x = r * Math.cos(a), z = r * Math.sin(a), s = r * (.035 + .08 * R()), y = Math.sqrt(Math.max(0, C * C - r * r)) - C + CRUMB.height(x, z, r * .1); if (x > -60 && x < 60 && z > -80 && z < 30 && r < 60) continue; const k = .8 + .6 * R(); grit.push({ p: [x, y + s * .2, z], s, q: FORM.turned(R), c: R() < .22 ? [.66, .62, .56] : [.38 * k, .31 * k, .24 * k] }); }
   const small = FORM.stone({ detail: 1, seed: 47, lump: .3, facet: .7 }); [...put.map((l, i) => [kinds[i], l, 'lumps' + i]), [small, grit, 'grit']].forEach(([k, l, n]) => { const G = FORM.copies(k, l); FORM.mesh(set, G, FX.solid(set, { geo: G, rough: .8, coat: .2, earth: { tile: n === 'lumps2' || n === 'grit' ? 2 : 0, bump: .6, min: -2 } }), n, 3); });
   // ---- water where they touch: a collar round the point of contact, hollow as water is there
-  const W = []; for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length && W.length < 46; j++) { const a = big[i], b = big[j], d = b.p.map((v, c) => v - a.p[c]), l = Math.hypot(...d); if (l > 1.06 * (a.s + b.s)) continue; const u = d.map(v => v / l), m = a.p.map((v, c) => v + u[c] * a.s * l / (a.s + b.s)), r = Math.min(a.s, b.s) * (.5 + .16 * R()), h = r * .42, U = FORM.norm(FORM.cross(u, Math.abs(u[1]) > .8 ? [1, 0, 0] : [0, 1, 0])), V = FORM.cross(u, U);
-    W.push({ geo: FORM.grid(18, 6, (s, t) => { const f0 = s * 6.28318, e = 2 * t - 1, q = r * (.80 + .34 * e * e), c = Math.cos(f0), n = Math.sin(f0); return [0, 1, 2].map(k => m[k] + u[k] * h * e + q * (c * U[k] + n * V[k])); }), col: [.35, .42, .45], mat: [.06, 0, 1, 1] }); }
+  const W = []; for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length && W.length < 36; j++) { const a = big[i], b = big[j], d = b.p.map((v, c) => v - a.p[c]), l = Math.hypot(...d); if (l > 1.06 * (a.s + b.s)) continue; const u = d.map(v => v / l), m = a.p.map((v, c) => v + u[c] * a.s * l / (a.s + b.s)), r = Math.min(a.s, b.s) * (.5 + .16 * R()), h = r * .42, U = FORM.norm(FORM.cross(u, Math.abs(u[1]) > .8 ? [1, 0, 0] : [0, 1, 0])), V = FORM.cross(u, U);
+    W.push({ geo: FORM.grid(14, 4, (s, t) => { const f0 = s * 6.28318, e = 2 * t - 1, q = r * (.80 + .34 * e * e), c = Math.cos(f0), n = Math.sin(f0); return [0, 1, 2].map(k => m[k] + u[k] * h * e + q * (c * U[k] + n * V[k])); }), col: [.35, .42, .45], mat: [.06, 0, 1, 1] }); }
   if (W.length) { const WG = FORM.join(W); FORM.mesh(set, WG, FX.glass(set, { geo: WG, side: THREE.DoubleSide, rough: .06, cover: .10, edge: .45, shine: 1.5 }), 'water', 45); }
   // ---- fungus threads
-  const HY = []; for (let i = 0; i < 26; i++) { const a = big[Math.floor(R() * big.length)], b = big[Math.floor(R() * big.length)]; const q = [], s = R() * 50, n = 26; for (let k = 0; k <= n; k++) { const u = k / n; q.push([0, 1, 2].map(c => a.p[c] + (b.p[c] - a.p[c]) * u + 420 * Math.sin(Math.PI * u) * FORM.noise(u * 3.1 + s, c * 5, s))); } if (q.some(p => Math.hypot(p[0], p[1], p[2]) < 260)) continue; HY.push({ geo: FORM.tube(q, 3.6, { sides: 4, caps: false }), col: [.52, .48, .40], mat: [.4, 0, 1, 1] }); }
+  const HY = []; for (let i = 0; i < 15; i++) { const a = big[Math.floor(R() * big.length)], b = big[Math.floor(R() * big.length)]; const q = [], s = R() * 50, n = 26; for (let k = 0; k <= n; k++) { const u = k / n; q.push([0, 1, 2].map(c => a.p[c] + (b.p[c] - a.p[c]) * u + 900 * Math.sin(Math.PI * u) * FORM.noise(u * 3.1 + s, c * 5, s))); } if (q.some(p => Math.hypot(p[0], p[1], p[2]) < 260)) continue; HY.push({ geo: FORM.tube(q, 3.6, { sides: 4, caps: false }), col: [.52, .48, .40], mat: [.4, 0, 1, 1] }); }
   { const q = []; for (let k = 0; k <= 60; k++) { const u = k / 60, x = 420 - 900 * u, z = -150 - 260 * u + 90 * FORM.noise(u * 4, 8, 1); q.push([x, Math.sqrt(Math.max(0, C * C - x * x - z * z)) - C + CRUMB.height(x, z, 30) + 4 + 26 * Math.max(0, FORM.noise(u * 6, 3, 3)), z]); } HY.push({ geo: FORM.tube(q, 2.1, { sides: 7, caps: false }), col: [.72, .68, .58], mat: [.4, 0, 1, 1] }); }
   const HG = FORM.join(HY); FORM.mesh(set, HG, FX.solid(set, { geo: HG, thin: .7, wrap: .5 }), 'threads', 3);
   // ---- the springtail: a body of rings, a head with two feelers, six legs, the fork under its tail; it walks across the wall of the hall
@@ -51,4 +51,4 @@ SETS.crumbs = function (K) {
       worm.visible = tail.visible; worm.position.set(4700 - 500 * u, 1250, -400 + 60 * u); worm.rotation.set(.3, .5, -.35);
     } });
 };
-SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, lw: [-1.55, -1.95, -7.0, -7.4] };
+SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, lw: [-1.62, -1.90, -7.0, -7.4] };

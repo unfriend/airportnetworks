@@ -4,12 +4,12 @@
 //   sky_hour runs between two of them; sky_under 0 to 1; sky_rain 0 to 1
 const SKY = {
   HOURS: [
-    { az: 62, el: 6, sunC: [2.7, 1.55, .80], top: '#5d7da6', hor: '#efc79c', low: '#a08c74', pool: '#ffeac4', size: .55, gnd: [.10, .078, .05], sky: [.34, .36, .44], cloud: .42, star: 0, disc: 1 },
+    { az: 62, el: 6, sunC: [2.1, 1.56, 1.12], top: '#5d7da6', hor: '#efc79c', low: '#a08c74', pool: '#ffeac4', size: .55, gnd: [.10, .078, .05], sky: [.34, .36, .44], cloud: .42, star: 0, disc: 1 },
     { az: 120, el: 48, sunC: [.50, .52, .55], top: '#89949f', hor: '#b7bec2', low: '#7f8580', pool: '#c2c9cc', size: 1.2, gnd: [.10, .09, .075], sky: [.50, .53, .57], cloud: 1, star: 0, disc: 0 },
-    { az: 150, el: 60, sunC: [2.9, 2.7, 2.35], top: '#3f7cc0', hor: '#c4d9e6', low: '#a3ab98', pool: '#eef5f6', size: .8, gnd: [.16, .13, .09], sky: [.42, .50, .62], cloud: .45, star: 0, disc: 1 },
+    { az: 262, el: 40, sunC: [2.6, 2.4, 2.05], top: '#3f7cc0', hor: '#c4d9e6', low: '#a3ab98', pool: '#eef5f6', size: .8, gnd: [.16, .13, .09], sky: [.42, .50, .62], cloud: .45, star: 0, disc: 1 },
     { az: 300, el: 9, sunC: [2.3, 1.25, .70], top: '#4b6592', hor: '#e2b18c', low: '#8c7a6a', pool: '#ffd2a0', size: .8, gnd: [.09, .07, .05], sky: [.26, .29, .38], cloud: .35, star: 0, disc: 1 },
     { az: 98, el: 34, sunC: [.13, .17, .26], top: '#060b19', hor: '#1a2740', low: '#0b0f17', pool: '#33476a', size: .7, gnd: [.010, .011, .014], sky: [.040, .056, .092], cloud: .3, star: 1, disc: .5 },
-    { az: 62, el: 4.5, sunC: [3.2, 1.75, .80], top: '#6c91bf', hor: '#ffd2a2', low: '#ab9070', pool: '#fff2cf', size: .5, gnd: [.12, .09, .055], sky: [.38, .40, .48], cloud: .4, star: 0, disc: 1 },
+    { az: 62, el: 4.5, sunC: [2.3, 1.80, 1.28], top: '#6c91bf', hor: '#ffd2a2', low: '#ab9070', pool: '#fff2cf', size: .5, gnd: [.12, .09, .055], sky: [.38, .40, .48], cloud: .4, star: 0, disc: 1 },
   ],
   // in the ground: no sky, a soft lamp from the upper left behind you, and the dark earth all round
   UNDER: { sun: [-.52, .66, .56], sunC: [1.75, 1.55, 1.30], top: '#241911', hor: '#2a1d13', low: '#120b07', pool: '#4a3524', size: 1.1, at: [0, .05, -1], gnd: [.075, .052, .034], sky: [.20, .175, .15] },

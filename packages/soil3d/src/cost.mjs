@@ -50,7 +50,7 @@ const line = (label, c) => { const ms = msOf(c); return `${label.padEnd(10)} ${m
 
 const app = await start(), pg = await app.page({ w: 960, h: 540, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
 await pg.p.evaluate(([src, P]) => { window.__cnt = HOST.cur.peek(`(() => { const PRICES = ${JSON.stringify(P)}, RAW = GL.renderer.render; return (${src})(); })()`); window.__place = HOST.cur.peek('(s => () => { const t = APP.t; xrPlace(storyCam(s), 0); })'); }, [counter.toString(), PRICE]);
-const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', 541), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
+const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', 280), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
 for (const s of T) { await pg.at(s); const c = await pg.p.evaluate(s => window.__cnt(window.__place(s)), s); res.push({ s, ms: +msOf(c).toFixed(2), ...c }); if (!top) console.log(line(s + ' s', c)); }
 if (top) for (const c of [...res].sort((a, b) => b.ms - a.ms).slice(0, top)) console.log(line(c.s + ' s', c));
 if (json) fs.writeFileSync(json, JSON.stringify(res)); const over = res.filter(c => c.ms > .85 * PRICE.frame); console.log(`${res.length} seconds, ${over.length} over 85 % of 11.1 ms${over.length ? ': ' + over.map(c => c.s).join(', ') : ''}; the dearest ${Math.max(...res.map(c => c.ms)).toFixed(1)} ms`);

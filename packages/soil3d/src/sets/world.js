@@ -20,11 +20,11 @@ const WORLD = (() => {
   // looking at the ground: down by pitch, turned by yaw (degrees; 0, 0: level, along the rows, away from you)
   const ground = (pitch, yaw = 0) => { const a = pitch * D / 2, b = yaw * D / 2, x = Math.sin(a), c = Math.cos(a), y = Math.sin(b), d = Math.cos(b); return [x * d, c * y, x * y, c * d]; };
   // a direction by the compass (degrees from north) and its height over the horizon
-  const HEADING = 40, dir = (az, el) => { const a = (az - HEADING) * D, e = el * D; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
+  const HEADING = 30, dir = (az, el) => { const a = (az - HEADING) * D, e = el * D; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
   // ---- the places. The root that passes our crumb is the only one with a fixed way: ROOT(y), its middle at a depth
-  const GRAIN = [.0340, .0030, -.0075], SITE = [.0300, -.0420, -.0016], ROOT_R = 2.1e-4, TIP = [.0271, -.0508, -.0017];
+  const GRAIN = [.0340, .0030, -.0075], SITE = [.0300, -.0420, -.0016], ROOT_R = 2.1e-4, TIP = [.0271, -.0508, -.0017], PLANT = [0, 0, -.045];
   const lerp = (a, b, t) => a + (b - a) * t, sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  const rootAt = y => { const u = sm(-y / .046), v = sm((-.042 - y) / .012); return [lerp(.004, .02905, u) + (TIP[0] - .02905) * v + .0006 * Math.sin(y * 420) * u * (1 - v), y, lerp(-.024, -.0021, u) + (TIP[2] + .0021) * v]; };
+  const rootAt = y => { const u = sm(-y / .046), v = sm((-.042 - y) / (-.042 - TIP[1])), k = sm(-y / .014), m = sm((-.034 - y) / .008); return [lerp(0, .02905, u) + (TIP[0] - .02905) * v + .0006 * Math.sin(y * 420) * u * (1 - v), y, lerp(lerp(PLANT[2] + .012, .0012, k), -.0021, m) + (TIP[2] + .0021) * v]; };
   const ARCH = add(SITE, [0, 4.0e-7, 0]), ENZ = add(SITE, [0, 7.84e-7, 0]), NEXT = add(SITE, [2.35e-6, 3.6e-7, -5.5e-7]), BOTH = add(SITE, [-3.1e-6, 3.0e-7, -2.2e-6]);
   const CELL = add(TIP, [0, 4.6e-4, 0]);                       // (a cell of the wheat's root tip, as it divides)
   const DUNE = [900, 0, -2300], DROOT = add(DUNE, [.05, -.28, -.02]), DCELL = add(DROOT, [.0004, -.0121, 0]), JUMP = DCELL.map((v, i) => v - CELL[i]);
@@ -32,8 +32,8 @@ const WORLD = (() => {
   const PW = 3, PL = 4, PAIR = .5, STEP = 7.5, LANE = 1, ROW = .25, X0 = -1.625;
   const plot = (line, fert, rep) => { const x = X0 + (fert === 1 ? 0 : fert === 0 ? -1 : 1) * STEP + line * (PW + PAIR), z = -rep * (PL + LANE); return { x0: x, x1: x + PW, z0: z - PL, z1: z, i: (line * 3 + fert) * 4 + rep, line, fert, rep }; };
   const PLOTS = []; for (let l = 0; l < 2; l++) for (let f = 0; f < 3; f++) for (let r = 0; r < 4; r++) PLOTS.push(plot(l, f, r));
-  const MID = [1.625, 0, -9.5], EAR = [.006, .95, -.052];
-  return { D, HEADING, dir, ground, GRAIN, SITE, ROOT_R, TIP, rootAt, ARCH, ENZ, NEXT, BOTH, CELL, DUNE, DROOT, DCELL, JUMP, PW, PL, PAIR, STEP, LANE, ROW, X0, plot, PLOTS, MID, EAR, JARS: [3.35, .30, .72], PIT: [-1.75, 5.0, 0, 2.3, .75], add };
+  const MID = [1.625, 0, -9.5], EAR = [0, .835, -.045];
+  return { D, HEADING, dir, ground, GRAIN, SITE, ROOT_R, TIP, PLANT, rootAt, ARCH, ENZ, NEXT, BOTH, CELL, DUNE, DROOT, DCELL, JUMP, PW, PL, PAIR, STEP, LANE, ROW, X0, plot, PLOTS, MID, EAR, JARS: [3.35, .30, .72], PIT: [-1.75, 5.0, 0, 2.3, .75], add };
 })();
 
 const TRIP = (() => {

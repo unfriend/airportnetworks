@@ -31,16 +31,18 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [100.04, at(2e-5, 6e-5, 0), 0.00016, ground(14, 0)],   // ways.down +1
   [102.04, [.036, -.050, -.003], 0.0125, ground(6, 0)],   // ways.down +3.2
   [104.76, [.047, -.165, -.004], 0.036, ground(4, 0)],   // ways.down +6.2
-  [107.49, [.056, -.315, -.004], 0.046, ground(5, 0)],   // ways.down +9.2
-  [108.7, [.052, -.235, -.004], 0.034, ground(2, 0)],   // ways.up +0.8
-  [110.7, [.036, -.046, -.003], 0.0135, ground(2, 0)],   // ways.up +3
-  [112.52, [.037, .012, -.010], 0.045, ground(9, 0)],   // ways.up +5
+  [107.31, [.056, -.300, -.004], 0.05, ground(5, 0)],   // ways.down +9
+  [108.25, [.054, -.275, -.004], 0.056, ground(3, 0)],   // ways.up +0.3
+  [109.97, [.043, -.120, -.003], 0.052, ground(2, 0)],   // ways.up +2.2
+  [111.43, [.036, -.044, -.003], 0.0145, ground(2, 0)],   // ways.up +3.8
+  [112.7, [.037, .012, -.010], 0.045, ground(9, 0)],   // ways.up +5.2
   [114.52, [.05, .36, -.25], 0.3, ground(8, 0)],   // ways.up +7.2
   [116.52, [.5, 2.6, -5], 3.4, ground(22, -4)],   // ways.up +9.4
   [119.79, MID, 34, ground(34, -8)],   // ways.up +13
-  [124.51, [20, 0, -60], 88, ground(27, 2)],   // ways.again +4.4
-  [127.35, [330, 20, -900], 150, ground(22, 16)],   // hold.grass +0.6
-  [129.53, dune(-14, 4, -40), 48, ground(17, 6)],   // hold.grass +3
+  [120.87, MID, 46, ground(32, -6)],   // ways.again +0.4
+  [124.51, [150, 5, -400], 260, ground(27, 5)],   // ways.again +4.4
+  [127.07, [520, 20, -1330], 440, ground(25, 14)],   // hold.grass +0.3
+  [129.53, dune(-6, 3, -20), 44, ground(17, 6)],   // hold.grass +3
   [131.89, dune(0, .62, 0), 1.25, ground(7, 0)],   // hold.grass +5.6
   [133.72, dune(.02, .50, 0), 0.95, ground(7, 0)],   // hold.seep -0.4
   [135.72, droot(0, .09, 0), 0.15, ground(6, 0)],   // hold.seep +1.8
@@ -51,8 +53,9 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [145.04, cell(1.5e-6, 3e-7, 0), 0.0000025, ground(5, 0)],   // hold.arm +5.6
   [147.13, cell(0, 0, 0), 0.0000095, ground(6, 0)],   // hold.arm +7.9
   [148.49, cell(0, 2e-6, 0), 0.0000135, ground(6, 0)],   // hold.idea -0.8
-  [150.49, tip(.0002, .0009, 0), 0.00085, ground(6, 0)],   // hold.idea +1.4
-  [152.85, at(-6.5e-4, 1.2e-3, 0), 0.0016, ground(9, 0)],   // hold.idea +4
+  [150.49, tip(.0002, .0009, 0), 0.0011, ground(6, 0)],   // hold.idea +1.4
+  [151.95, [.0283, -.0462, -.0017], 0.0052, ground(8, 0)],   // hold.idea +3
+  [153.67, at(-6.5e-4, 1.2e-3, 0), 0.0017, ground(9, 0)],   // hold.idea +4.9
   [156.85, at(-7e-5, 6e-5, 0), 0.00019, ground(16, 0)],   // hold.idea +8.4
   [159.33, [.034, .02, -.01], 0.055, ground(24, 0)],   // trial.plots +0.4
   [162.05, MID, 8.2, ground(40, 0)],   // trial.plots +3.4
@@ -60,8 +63,9 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [172.25, [1.6, .3, -7.0], 5.4, ground(26, -8)],   // trial.days +6.2
   [176.8, [-3.0, .5, -3.6], 2.5, ground(17, -6)],   // trial.days +11.2
   [178.53, [-5.875, .62, -1.0], 0.86, ground(9, 0)],   // trial.green +1.2
-  [183.07, [-5.875, .60, -.8], 0.74, ground(8, 2)],   // trial.green +6.2
-  [185.85, [1.625, -.06, -.02], 0.62, ground(5, 0)],   // trial.nitrate +1.4
+  [182.35, [-5.875, .60, -.8], 0.76, ground(8, 2)],   // trial.green +5.4
+  [184.16, [-2.1, .45, -.5], 2.7, ground(9, 0)],   // trial.green +7.4
+  [186.58, [1.625, -.06, -.02], 0.66, ground(5, 0)],   // trial.nitrate +2.2
   [190.04, [1.625, -.12, -.02], 0.46, ground(4, 0)],   // trial.nitrate +6
   [192.55, JARS, 0.15, ground(7, 0)],   // trial.jar +0.8
   [200.55, JARS, 0.125, ground(6, 3)],   // trial.jar +9.6
@@ -76,10 +80,11 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [263.13, at(-2.0e-4, 2.6e-4, 0), 0.00085, ground(10, 0)],   // one.next +1.4
   [265.49, at(-9.0e-4, 1.5e-3, 0), 0.0021, ground(9, 0)],   // one.next +4
   [267.85, [.016, -.012, -.012], 0.021, ground(6, 0)],   // one.next +6.6
-  [270.4, [.004, .52, -.040], 0.17, ground(3, 0)],   // one.next +9.4
+  [269.31, [.006, .16, -.030], 0.13, ground(5, 0)],   // one.next +8.2
+  [270.95, [.003, .58, -.042], 0.24, ground(3, 0)],   // one.next +10
   [272.49, EAR, 0.085, ground(2, -3)],   // one.this +0.4
   [275.22, EAR, 0.078, ground(1, -6)],   // one.this +3.4
-  [279.58, [.35, .92, -1.4], 0.42, ground(3, 6)],   // one.this +8.2
+  [279.58, [.30, .90, -1.4], 0.42, ground(3, 13)],   // one.this +8.2
   [280.44, [.35, .93, -1.5], .43, ground(3, 7)],
 ];
 // how fast time runs, from when
