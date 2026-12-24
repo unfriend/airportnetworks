@@ -11,11 +11,15 @@ const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
 const n1 = noise3(201), n2 = noise3(202), n3 = noise3(203), n4 = noise3(204), b8 = v => Math.max(0, Math.min(255, Math.round(v)));
 export const SIZE = [1024, 1360], BOX = { gold: [0, 0, 1024, 880], clot: [0, 888, 464, 464], scar: [472, 888, 552, 464] };
 
-// the older scars: a diary's lines, read from this month's scar: one line to the left, then back below it. Each older one is smaller, denser, sunk
-// deeper and nearer the tissue's own color; the first is last month's. x, y, r in the set's units; kin: whose folds (organ-scar.mjs)
-const LINES = [[.66, .10, .128, 2], [.40, -.30, .120, 4], [.29, .03, .104, 0], [.05, -.14, .106, 5], [-.05, .13, .086, 1], [-.21, -.25, .092, 3], [-.42, .02, .084, 4], [-.55, -.26, .074, 0], [-.75, .10, .070, 5],
-  [-.79, -.17, .062, 1], [-.98, -.43, .058, 2], [-.75, -.51, .054, 4], [-.49, -.44, .048, 3], [-.30, -.61, .045, 0]];
-export const OLD = LINES.map(([x, y, r, kin], i) => ({ x, y, r, kin, turn: 1.7 * i + .4, phase: (i + .5) / LINES.length, age: i / (LINES.length - 1) }));
+// the older scars: a diary's two lines, read from this month's scar: one to the left through the middle, one back below it. No two are alike: from a
+// seventh to a twentieth of the cut's height, whole or crumpled, long or bent, each with its own paleness and its own depth. A young one is creamy and
+// sharp; the older, the smaller, the fainter and the more blurred into the tissue. x, y, r in the set's units; kin: which kind (organ-scar.mjs)
+const LINES = [[.66, .12, .142, 6, .4], [.36, -.03, .082, 4, 2.0], [.07, .06, .116, 8, 5.4], [-.19, -.07, .058, 9, 0], [-.43, .07, .128, 2, 3.3], [-.68, -.05, .072, 7, .5], [-.86, -.25, .094, 10, 1.1], [-1.02, -.46, .050, 0, 4.2],
+  [-.77, -.52, .076, 5, 2.2], [-.55, -.31, .106, 7, 2.75], [-.41, -.55, .050, 1, 1.0], [-.23, -.33, .080, 6, 3.0], [-.05, -.45, .046, 9, 2.0], [.11, -.23, .068, 3, .3], [.33, -.36, .048, 8, 2.4], [.50, -.21, .058, 10, 5.6]];
+const PALE = [1, .82, .94, .70, 1.06, .74, .90, .62, .84, .66, .78, .72, .50, .66, .48, .56], SUNK = [.05, .30, .12, .02, .22, .50, .30, .10, .62, .35, .20, .70, .15, .55, .30, .45];
+// (phase: when the light comes by, as it goes from mark to mark at one speed)
+const FROM = [.61 * 1.7, -.15 * 1.7], WAY = (() => { const L = [0]; LINES.forEach(([x, y], i) => { const [u, v] = i ? LINES[i - 1] : FROM; L.push(L[i] + hyp(x - u, y - v)); }); return L.slice(1).map(v => v / L[L.length - 1]); })();
+export const OLD = LINES.map(([x, y, r, kin, turn], i) => { const age = i / (LINES.length - 1); return { x, y, r, kin, turn, phase: .02 + .96 * WAY[i], age, pale: PALE[i], sunk: SUNK[i], blur: .02 + .13 * age * age + (kin === 9 ? .05 : 0) }; });
 export const OBOX = { x: -1.76, y: 1.02, w: 3.44, h: 2.0, px: [2064, 1200] };
 
 // the net's points of the body laid into a picture: at every pixel the place in the wall
@@ -72,12 +76,15 @@ export function paintBody(g) {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = WIN.scar[0] + (i + .5) / ppu - mid[0], y = WIN.scar[1] - (j + .5) / ppu - mid[1], a = Math.atan2(y, x), l = hyp(x, y) / edge(a), e = outline(NEW, a), o = scar(NEW, FIT * l * e * Math.cos(a), FIT * l * e * Math.sin(a)); Hh[k] = HIGH * .20 * ppu * (o[0] + .10 * o[4] * o[3]); T[k] = scarTone(o); } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .125); }
   return jpg({ w: SIZE[0], h: SIZE[1], px }, 84);
 }
-// the older scars: the same folds, each in its own outline, the older the deeper sunk
+// the older scars: the same folds, each in its own outline, paleness and depth; the older, the softer their edge
 export function paintOld() {
   const [W, H] = OBOX.px, px = Buffer.alloc(3 * W * H), Hh = new Float32Array(W * H), T = new Float32Array(W * H), ppu = W / OBOX.w;
-  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.10 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu;
-    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r, S = scar(o.kin, X * c + Y * s, -X * s + Y * c); if (S[3] <= 0) continue;
-      const k = j * W + i; T[k] = scarTone(S); Hh[k] = HIGH * o.r * ppu * (S[0] * (1 - .30 * o.age) + .10 * S[4] * S[3] - (.04 + .36 * o.age) * smooth(0, 1, S[3])); } }
+  const soft = (A, n, s) => { const R = Math.ceil(2.6 * s), k = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-.5 * ((i - R) / s) ** 2)), z = k.reduce((a, b) => a + b, 0), pass = (B, d, e) => { const C = new Float32Array(n * n); for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { let q = 0; for (let i = -R; i <= R; i++) q += k[i + R] * B[v * e + Math.max(0, Math.min(n - 1, u + i)) * d]; C[v * e + u * d] = q / z; } return C; }; return pass(pass(A, 1, n), n, 1); };
+  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.35 * ppu), n = 2 * R + 1, cx = Math.round((o.x - OBOX.x) * ppu), cy = Math.round((OBOX.y - o.y) * ppu); let t = new Float32Array(n * n), h = new Float32Array(n * n), e = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i - R) / ppu / o.r, Y = (R - j) / ppu / o.r, S = scar(o.kin, X * c + Y * s, -X * s + Y * c), k = j * n + i; e[k] = clamp(S[3]); if (S[3] <= 0) continue; t[k] = clamp((scarTone(S) / Math.max(.001, clamp(S[3])) - .30) / .70 * o.pale + .10 * (o.pale - 1)); h[k] = S[0] * (1 - .30 * o.age) + .10 * S[4] * S[3] - (.03 + .22 * o.sunk) * smooth(0, 1, S[3]); }
+    // (thickness and tone apart, so that a soft edge thins out and does not darken)
+    const q = o.blur * o.r * ppu; if (q > .5) { const m = e.map(v => (v > 0 ? 1 : 0)), mb = soft(m, n, q), tb = soft(t, n, q * .7), md = soft(m, n, q * .7); e = soft(e, n, q); h = soft(h, n, q); t = tb.map((v, i) => v / Math.max(.02, md[i])); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + i - R, y = cy + j - R, k = j * n + i; if (x < 0 || y < 0 || x >= W || y >= H || e[k] < .004) continue; const g = y * W + x, v = e[k] * (.30 + .70 * clamp(t[k])); if (v > T[g]) T[g] = v; Hh[g] += HIGH * o.r * ppu * h[k]; } }
   const at = (x, y) => Hh[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))], K = .25; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = 3 * (j * W + i); px[k] = b8(127.5 + 127.5 * K * (at(i + 1, j) - at(i - 1, j))); px[k + 1] = b8(127.5 - 127.5 * K * (at(i, j + 1) - at(i, j - 1))); px[k + 2] = b8(255 * T[j * W + i]); }
   return jpg({ w: W, h: H, px }, 86);
 }

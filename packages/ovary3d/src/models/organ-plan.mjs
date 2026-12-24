@@ -70,7 +70,7 @@ export const FEATS = (() => {
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
     if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
-    if (kind === 'scar') { f.kin = (3 * L.filter(g => g.kind === 'scar').length + 1) % 7 % KIN.length; f.turn = r() * TAU; }
+    if (kind === 'scar') { f.kin = (3 * L.filter(g => g.kind === 'scar').length + 1) % 7 % 6; f.turn = r() * TAU; }
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
     if (kind === 'vein') { f.flat = .42 + .4 * r(); lob(2, .06); lob(3, .07); lob(4, .03); }
     if (kind === 'cyst') { f.flat = .8; lob(2, .03); lob(3, .03); }

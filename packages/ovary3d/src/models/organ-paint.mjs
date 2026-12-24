@@ -129,7 +129,7 @@ function smalls() {
 export const scarTone = o => { const t = clamp(.70 + .95 * o[4] - .40 * o[1] - .26 * o[2]); return clamp(o[3]) * (.30 + .70 * t); };
 function scars() {
   const s = PIC.ss, w = PIC.wallW, h = 2 * (s + 2), H = new Float32Array(w * h), T = new Float32Array(w * h);
-  for (let k = 0; k < KIN.length; k++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (k / 3 | 0)) * w + i + (s + 2) * (k % 3); H[q] = 13 * o[0] + 1.2 * o[4] * o[3]; T[q] = scarTone(o); }
+  for (let k = 0; k < 6; k++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (k / 3 | 0)) * w + i + (s + 2) * (k % 3); H[q] = 13 * o[0] + 1.2 * o[4] * o[3]; T[q] = scarTone(o); }
   return { H, T, k: .050, w, h };
 }
 // the yellow body: its thick wall buckled into broad folds (the scars' own sum, at a wider width), rays of cells across it, thin septa with vessels, a soft pale middle
