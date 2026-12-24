@@ -53,7 +53,8 @@ function frame(now, xrFrame) {
   K.U.uTime.value = tSet;
   GL.camera.updateMatrixWorld();
   updateLight(xr);
-  TRIP.drive(S);   // (this story's own line: which scales of the one world show now, sets/world.js)
+  if (APP.mode === 'explore') wayStep(S, dt);   // (this story's own lines: explore mode's way through the same world, engine/e4_explore.js;
+  TRIP.drive(S);   // which scales of the one world show now, sets/world.js)
   updateSets(S, tSet, dt, APP.mode === 'story');
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
   // what explore mode asked to do once the sets show its pick

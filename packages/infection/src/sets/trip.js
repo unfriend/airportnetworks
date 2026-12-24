@@ -121,12 +121,12 @@ SETS.trip = function (K) {
   const { THREE } = K, R = ruler(), set = K.newSet('trip'), v3 = c => { const [r, g, b] = K.rgb(c); return { value: new THREE.Color(r, g, b) }; }; let inXR = false; if (!R.prep(1)) R.all();
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's; uG: the finest divisions; uT: a line's cell, the ruler's, the shade, a phone; uN: the names;
   // uSharp: how much bolder the letters are, a line's least width and half its soft edge, px; uClock: which words of time, how strong, twice)
-  const U = { uZ: { value: 0 }, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() }, uClock: { value: new THREE.Vector4(-1, 0, -1, 0) },
+  const U = { uZ: { value: 0 }, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() }, uClock: { value: new THREE.Vector4(-1, 0, -1, 0) }, uUp: { value: 0 },
     uN: { value: Array.from({ length: R.NM }, () => new THREE.Vector3()) }, uCol: v3('#e8f1ff'), uLit: v3('#ffd27a'), uGrey: v3('#8fa3bd'), uA: set.uA, uPx: K.U.uPx, uMap: { value: R.tex }, uSharp: { value: new THREE.Vector3(0, SCALE.line[0], .75) } };
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(R.aC, 3)); geo.setAttribute('aK', new THREE.BufferAttribute(R.aK, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(R.aW, 2)); geo.setAttribute('uv', new THREE.BufferAttribute(R.uv, 2)); geo.setIndex(R.ix);
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec4 aK; attribute vec2 aW;
-uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
+uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform float uUp; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
 varying vec4 vC, vS; varying vec3 vT;                 // vC: its colour, or -1, a px of the layout in real ones and how far the shade goes: the dark under it; vS: across and along the line, half its width and length, px, or a text's px of its picture in a real one; vT: uv, 1 a text
 const vec2 EDGE = vec2(${(R.RIM / R.EM).toFixed(4)}, ${((R.RIM + R.DOWN) / R.EM).toFixed(4)});   // (a text's own corner: how far left of its first letter and under its line, in its size)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
@@ -139,7 +139,7 @@ void main() {
     if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
       float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
     } else if (k > 11.5) {                            // (how fast time runs: over the ruler's right end, its own end there)
-      a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + 22.0 * px);
+      a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px);
     } else if (k < 9.5) {
       a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
     } else {                                          // (a name on its own height, its size under it)
@@ -196,7 +196,7 @@ void main() {
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ruler'; mesh.frustumCulled = false; mesh.renderOrder = 100;
   set.mats.push(mat); set.group.add(mesh);
 
-  const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), side = { w: 0, h: 0, bare: null, x: 0 };
+  const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), side = { w: 0, h: 0, bare: null, x: 0 };
   // the story's panel on a wide page: its right edge, CSS px (asked for once a size of the page)
   function panelX(w, h) {
     const bare = !!GL.bare; if (side.w === w && side.h === h && side.bare === bare) return side.x;
@@ -221,7 +221,7 @@ void main() {
     // (the view's edges at the focus's depth, in the group's own units: the focus and a unit right and up projected, with
     // this frame's matrices: the engine has updated the page camera's matrixWorld; a page at rest draws nothing more, so
     // last frame's would leave a resize half done; nothing asked of a headset's eyes: this is the page's branch)
-    g.position.set(0, 0, 0); g.updateWorldMatrix(true, false);
+    g.position.set(0, 0, 0); g.parent.getWorldQuaternion(_q0).invert(); g.quaternion.setFromRotationMatrix(c.matrixWorld).premultiply(_q0); g.updateWorldMatrix(true, false);   // (square to the page, however far explore mode's drag has turned the view)
     _sm.copy(c.matrixWorld).invert().premultiply(c.projectionMatrix).multiply(g.matrixWorld);
     _s0.set(0, 0, 0).applyMatrix4(_sm); _s1.set(1, 0, 0).applyMatrix4(_sm); _s2.set(0, 1, 0).applyMatrix4(_sm);
     const bx = _s1.x - _s0.x, by = _s2.y - _s0.y;
@@ -246,10 +246,9 @@ void main() {
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);   // (the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart)
       U.uZ.value = Z; U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28)); const w = inXR ? 1 : 0; U.uSharp.value.set(SCALE.grow[w], SCALE.line[w], w ? 1.25 : .75);
       U.uG.value.set(step, step * long, G.u, inXR && XR.lm === 'hidden' ? 0 : 1); U.uT.value.set(G.cell, G.value, inXR ? (ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);
-      clockAt(S.trip_at || 0, U.uClock.value); scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
-    },
-    controls: [{ key: 'place', label: T('ctl.place'), options: Object.keys(STOPS).map(k => [k, T('ctl.' + k)]) }],
-    explore: c => ({ trip_at: STOPS[c.place || 'globe'], globe_net: 1, globe_day: 40, globe_fold: c.place === 'map' ? 1 : 0, port_land: 1, hall_talk: 1, hall_you: ['nose', 'lawn', 'door', 'ride', 'nucleus'].includes(c.place) ? 1 : 0, head_open: 1, head_air: 1, virus_in: .4, cell_ride: 1, cell_acid: 1, core_copy: 1, core_net: 1 }) });
+      clockAt(S.trip_at || 0, U.uClock.value); if (typeof APP !== 'undefined' && APP.mode === 'explore') U.uClock.value.y = U.uClock.value.w = 0;   // (in your own hands the story's time stands still)
+      U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
+    } });
 };
 SETS.trip.prep = ms => ruler().prep(ms) && FX.prep();
 // (on a page the picture's middle stands half way between the panel and the ladder: the page's own shift is enough)

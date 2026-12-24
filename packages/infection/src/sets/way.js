@@ -58,4 +58,4 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
 // how fast time runs, from when
 const TEMPO = [[0, ''], [35.66, 'days'], [73.64, ''], [100.27, 'life'], [146.05, ''], [152.19, 'slow'], [177.36, ''], [193.62, 'half'], [212.9, 'minute'], [253.37, 'ten'], [271.44, ''], [292.76, 'minute'], [302.42, 'hours'], [312.42, 'life'], [321.26, ''], [335.45, 'hours'], [342.73, ''], [344.4, 'life'], [351.49, ''], [357.18, 'days'], [365.07, '']];
 // explore mode's stops on it
-const STOPS = { "globe": 36.39, "map": 67.41, "vienna": 90.44, "hall": 108.45, "nose": 136.85, "lawn": 164.4, "door": 196.35, "ride": 228.46, "nucleus": 275.98 };
+const STOPS = { "globe": 45.31, "map": 67.41, "vienna": 90.44, "hall": 111.18, "nose": 137.76, "lawn": 164.4, "door": 199.07, "ride": 219.26, "nucleus": 289.85, "ring": 307.42 };
