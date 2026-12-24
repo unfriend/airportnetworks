@@ -179,6 +179,8 @@ export function knownTests(app) {
     'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
     // (the future's opening in a pretend headset on a slowed processor, a minute or two)
     'packages/future/src/test-opening.mjs': { timeout: 590, browser: 'only' },
+    // (the living muscle's opening in a pretend headset on a slowed processor, a minute or two)
+    'packages/muscle/src/test-opening.mjs': { timeout: 590, browser: 'only' },
     // (the model kit: Node alone, about 40 s)
     'tools/forms/test-forms.mjs': { timeout: 590 },
     // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
