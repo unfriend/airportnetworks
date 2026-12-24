@@ -3,9 +3,9 @@
 // src/notes/S5.md). The skin over it is body.js's, the liver liver.js's.
 //   Z -.46 to -.97   it opens: one number, bodyOpen(Z), draws skin (person.patch) and wall apart from a line on the opening's axis. They have the
 //                    same points on their edge, so the skin is whole at every moment; nothing here is ever see-through
-//   -.5 to -1.85     the body moves over the liver (PL.body.lift): you go through the opening (around you between Z -1.36 and -1.46),
+//   -.5 to -1.85     the body moves over the liver (PL.body.lift): you go through the opening (around you between Z -1.36 and -1.5),
 //                    then it lies over you as a window
-//   -.89 to -1.37    in AR no tent, but its far half, cut open towards you (organs.open, organs.edge)
+//   -.8 to -1.37     in AR no tent, but its far half, cut open towards you (organs.open, organs.edge)
 //   -1.35 to -1.7    the sun that is baked in fades: from there the light is the liver's own
 //   -2.1             gone: the air has closed over the last of it (BODY_FAR in body.js)
 const BODY_OPENS = [-.46, -.97], bodyOpen = Z => { const x = Math.min(1, Math.max(0, (BODY_OPENS[0] - Z) / (BODY_OPENS[0] - BODY_OPENS[1]))); return 1 - Math.pow(1 - x, 2.2); };   // (quick while it is a dot, slower and slower)
@@ -22,7 +22,7 @@ void d3Body(inout Surf s, vec3 L) {
 }
 `;
 function* D3_INNER(set, K, F) {
-  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, GONE = -2.1, IN = -1.15, V3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
+  const { THREE } = K, L = set.L, UL = ZF('size_liver') / 2, UP = ZF('size_person') / 2, GONE = -2.1, IN = -1.15, OPEN = -.8, V3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = (m, Z) => DIVE_PX * m / UP * Math.pow(10, L - Z);   // (m metres across, in pixels at the focus)
   const pic = (name, slope) => { const t = [FORMS.tex(name), FORMS.tex(slope + '.nrm')]; for (const q of t) q.wrapS = THREE.RepeatWrapping; return { uPic: { value: t[0] }, uSlope: { value: t[1] } }; }, S = Math.SQRT1_2;
   const N = { uHow: V3(1, 0, -1), uHold: BODY_HOLD.u, uGrainK: { value: 6 }, uGrainA: { value: .22 } };
@@ -41,10 +41,10 @@ function* D3_INNER(set, K, F) {
   const P = [{ name: 'organs.window', wide: .140, mat: wall(W), in: set.group, order: -3, own: Object.assign({ uEdge: BODY_OUT.uEdge }, RING) }, { name: 'organs.tent', wide: .300, mat: wall(T), in: set.group, order: -2.5, own: TENT }, { name: 'organs.open', wide: .300, mat: wall(T), in: set.group, order: -2.5, own: Object.assign({ uEdge: HALF }, TENT) }, { name: 'organs.edge', wide: .300, mat: wall(W2), in: set.group, order: -2.6, own: Object.assign({ uEdge: HALF }, RING) }, { name: 'organs.near', wide: .300, mat: geo => bodyWet(geo, N), in: stay, order: -3 }], [ring, tent, open, rimmed, near] = P;
   for (const p of P) { yield; const geo = FORMS.geo(p.name, 0), o = p.o = new THREE.Mesh(geo, p.mat(geo)); o.name = p.name; o.renderOrder = p.order; o.frustumCulled = false; o.visible = false; o.scale.setScalar(UL / UP); o.updateMatrix(); o.matrixAutoUpdate = false; o.material.userData.within = true; p.in.add(o); set.mats.push(o.material); p.tris = geo.index.count / 3; p.lv = [{ px: FORM_PX(p.name, 0), tris: p.tris }]; p.first = p === near ? FORMS.anchor(p.name + '.first') : p.tris; }
   // (in your room no tent, but the far half of it, cut open, from before the belly goes)
-  const on = Z => Z < BODY_OPENS[0] && Z > GONE, half = p => p === open || p === rimmed, shown = p => Z => on(Z) && (p === near || (DIVE.ar ? (half(p) ? Z < BODY_LEFT[0] + .03 && Z > ENDS[1] : p === ring && Z > BODY_LEFT[1]) : !half(p) && (p === ring || Z < IN))), turn = set.group.quaternion.clone().invert();
+  const on = Z => Z < BODY_OPENS[0] && Z > GONE, half = p => p === open || p === rimmed, shown = p => Z => on(Z) && (p === near || (DIVE.ar ? (half(p) ? Z < OPEN && Z > ENDS[1] : p === ring && Z > BODY_LEFT[1]) : !half(p) && (p === ring || Z < IN))), turn = set.group.quaternion.clone().invert();
   for (const p of P) p.on = shown(p);
   // (IN: until then nothing of the tent is seen through the opening, and of the gut only the faces that come first in the file, from whichever side one looks in; organs.mjs, early. AR's cut-away stands open sooner)
-  const now = (p, Z) => (Z > (DIVE.ar ? BODY_LEFT[0] + .03 : IN) ? p.first : p.tris);
+  const now = (p, Z) => (Z > (DIVE.ar ? OPEN : IN) ? p.first : p.tris);
   return {
     lit() { for (const p of P) if (p.own) Object.assign(p.o.material.uniforms, p.own); },
     update(S) {

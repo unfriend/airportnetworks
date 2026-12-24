@@ -72,7 +72,7 @@ const PL = (() => {
   // the sun comes from, with room under it as under a tent. The liver and all that lies beside it stay where they are. [Z, east, up, south], smooth between them.
   // Around you no part of the wall comes nearer than 0.4 m, and none ever goes between your eyes and the text or the ladder (models/seat.mjs)
   const LIFT = {
-    seat: [[-.5, 0, 0, 0], [-.676, -21, .5, -6.3], [-.967, -36.6, .8, -11.3], [-1.181, -40.1, .5, -11.5], [-1.326, -30.7, .2, -3.7], [-1.368, -24.6, 5.9, .8], [-1.408, -23.3, 21.7, 2.5], [-1.491, -28, 50, 3.1], [-1.598, -34.7, 55.8, 3], [-1.72, -55, 48.7, -1], [-1.85, -57, 47.7, -3]],
+    seat: [[-.5, 0, 0, 0], [-.676, -21, .5, -6.3], [-.967, -36.6, .8, -11.3], [-1.181, -39.6, 1.6, -5.9], [-1.327, -31.7, 0, 1.6], [-1.378, -24.1, 6.1, .7], [-1.419, -25.3, 19.2, .5], [-1.533, -29.6, 46.1, 1.1], [-1.751, -34.2, 51, 1.9], [-1.86, -35.2, 51.8, 2.1]],
     page: [[-.5, 0, 0, 0], [-.7, -13, 1.7, -2], [-.85, -29, 6.7, -4], [-1, -43, 19.7, -2], [-1.15, -57, 39.7, 1], [-1.3, -63, 51.7, 1], [-1.5, -61, 53.7, 0], [-1.85, -57, 47.7, -3]],
   };
   // (their slopes: no hump between two rows that has none in them)

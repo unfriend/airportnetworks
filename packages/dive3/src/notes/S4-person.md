@@ -31,7 +31,7 @@ distance to the cloth, not from rays: rays gave spots there.
 | 1.95 to .3 | born flat out of the grass; three times a level finer |
 | 1.0 to -.3 | the breath: 4 mm, 4.4 s, still by -.3 |
 | -.46 to -.97 | the skin over the liver draws apart (`bodyOpen`) |
-| -.5 to -1.475 | it moves over the liver with all that is outdoors (`PL.body.lift`, S5.md) and stands in the blue hour, whole, until one is under the belly's wall and none of it is seen any more (`UNDER`; on a page -1.24, in AR -.99) |
+| -.5 to -1.515 | it moves over the liver with all that is outdoors (`PL.body.lift`, S5.md) and stands in the blue hour, whole, until one is under the belly's wall and none of it is seen any more (`UNDER`; on a page -1.24, in AR -.99) |
 
 **The clothes are hung, not drawn** (`person-wear.mjs`, `person-drape.mjs`): a T-shirt and shorts a little larger than the body are let
 down on it, some 240 steps of a net of threads that may not stretch, may bend a little, and lie on the body and on themselves; the

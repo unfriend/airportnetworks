@@ -7,7 +7,7 @@
 //   Z 1.95 to .3     born flat out of the grass (figure().at), a level finer three times (Z 1.6, .92, .55)
 //   -.46 to -.97     the skin draws apart over the liver (bodyOpen in inner.js): the patch goes from its closed place to its open one
 //   -.42 to -1.12    the day round them goes down to a blue hour (look.js, DUSK), and they with it (BODY_OUT)
-//   -.5 to -1.475    all that is outdoors moves over the liver (PL.body.lift) and stands whole until one is under the wall and none of it is seen (UNDER)
+//   -.5 to -1.515    all that is outdoors moves over the liver (PL.body.lift) and stands whole until one is under the wall and none of it is seen (UNDER)
 //
 // One program for all that is wet or shiny in this picture: the person, the blanket's things (blanket.js) and what lies beside the
 // liver (inner.js) take this very text, and only their uniforms differ (bodyWet). uHow: x 1 for all but the person, y how far the
