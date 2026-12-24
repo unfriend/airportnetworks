@@ -35,7 +35,7 @@ SETS.carpet = function (K) {
   const beatT = new THREE.DataTexture(Uint16Array.from(tab, THREE.DataUtils.toHalfFloat), NP, NS, THREE.RGBAFormat, THREE.HalfFloatType); beatT.wrapS = THREE.RepeatWrapping; beatT.minFilter = beatT.magFilter = THREE.LinearFilter; beatT.needsUpdate = true;
   // -- what every part of the lawn knows
   const vec = c => new THREE.Vector3(...lin(c)), COL = INF_DATA.colours;
-  const U = { uW: v1(100), uBeat: v1(1), uCalm: v1(0), uRing: v1(new THREE.Vector4(0, 0, 0, 0)), uCarry: v1(vec(COL.carry)), uShut: v1(vec(COL.shut)), uBeatT: v1(beatT), uCells: v1(tex('cells')), uTeal: v1(0), uGo: v1(0), uReach: v1(1e4), uCut: v1(0), uOver: v1(0) };   // (uCut: how far this side of the usual cut the lawn reaches, um; uOver: seen from above, whole)
+  const U = { uW: v1(100), uBeat: v1(1), uCalm: v1(0), uRing: v1(new THREE.Vector4(0, 0, 0, 0)), uCarry: v1(vec(COL.carry)), uShut: v1(vec(COL.shut)), uBeatT: v1(beatT), uCells: v1(tex('cells')), uTeal: v1(0), uGo: v1(0), uReach: v1(1e4), uRim: v1(1e4), uCut: v1(0), uOver: v1(0) };   // (uCut: how far this side of the usual cut the lawn reaches, um; uOver: seen from above, whole)
   const LAWN = `
 uniform highp float uW, uBeat, uCalm, uTeal, uGo, uReach, uCut, uOver; uniform highp vec4 uRing; uniform vec3 uCarry, uShut; uniform sampler2D uBeatT, uCells; const vec3 BEHIND = vec3(-0.25, 0.42, -0.873);   // (a second light, low behind the lawn: it shines through the hairs and lies on the wet)
 // the wave over the lawn at a place: which moment of its turn a hair there is at (turns), and how strongly it beats, in gusts
@@ -66,7 +66,7 @@ vec4 cellAt(vec2 p) { return texture2D(uCells, vec2(p.x, -p.y) / ${meta.P.toFixe
   }
   const HAIR = LAWN + `
 #ifdef attribute
-attribute vec4 iRoot, iHair; uniform vec4 uLod; uniform float uThick;   // (three.js names the word in a vertex shader alone)
+attribute vec4 iRoot, iHair; uniform vec4 uLod; uniform float uThick, uRim, uDeepT;   // (three.js names the word in a vertex shader alone)
 #endif
 uniform float uTuft; uniform highp sampler2DArray uGrain; float some(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 #ifdef FX_FLAT
@@ -87,11 +87,17 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     const [a, b] = roots(k); if (k === 'full') return [a, b]; const n = a.length / 4, m = far ? n : Math.ceil(n * KEEP[k]), by = (i, j) => a[4 * j + 1] - a[4 * i + 1], id = Array.from({ length: n }, (e, i) => i), A = new Float32Array(4 * n), B = new Uint8Array(4 * n);
     id.slice(0, m).sort(by).concat(id.slice(m).sort(by)).forEach((i, j) => { for (let c = 0; c < 4; c++) { A[4 * j + c] = a[4 * i + c]; B[4 * j + c] = b[4 * i + c]; } }); return [A, B];
   }
+  // (the tufts of a headset: hundreds of ribbons with gaps behind each other cost 5 ms a frame there. The first cells behind the cut, as wide as you see, are all that shows: sorted by how far they are, their depth counted DEEP times)
+  const DEEP = 2.2; let RIM = null;
+  function rim(k, d) {
+    const [a, b] = roots(k), n = a.length / 4, far = i => Math.hypot(a[4 * i], d * a[4 * i + 1]), id = Array.from({ length: n }, (e, i) => i).sort((i, j) => far(i) - far(j)), A = new Float32Array(4 * n), B = new Uint8Array(4 * n); RIM = new Float32Array(n);
+    id.forEach((i, j) => { RIM[j] = far(i); for (let c = 0; c < 4; c++) { A[4 * j + c] = a[4 * i + c]; B[4 * j + c] = b[4 * i + c]; } }); return [A, B];
+  }
   function hairs(name, rows, o) {
-    const as = o.as || name, [P, I] = strip(rows), [root, own] = o.flat ? front(as, o.far) : roots(as), n = root.length / 4, g = new THREE.InstancedBufferGeometry(), lod = uFat[name] = uFat[as] || v1(new THREE.Vector4(1, 1, 0, 0));
+    const as = o.as || name, [P, I] = strip(rows), [root, own] = o.flat ? front(as, o.far) : o.deep ? rim(as, o.deep) : roots(as), n = root.length / 4, g = new THREE.InstancedBufferGeometry(), lod = uFat[name] = uFat[as] || v1(new THREE.Vector4(1, 1, 0, 0));
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(.577), 3)); g.setIndex(I);
     g.setAttribute('iRoot', new THREE.InstancedBufferAttribute(root, 4)); g.setAttribute('iHair', new THREE.InstancedBufferAttribute(own, 4, true)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-    const m = FX.solid(set, { geo: g, rough: .52, wrap: .5, col: '#ffffff', head: HAIR, uniforms: Object.assign({ uLod: lod, uThick: v1(o.thick || .125), uTuft: v1(o.tuft || 1) }, U), side: THREE.DoubleSide, soft: !o.flat, flat: o.flat,
+    const m = FX.solid(set, { geo: g, rough: .52, wrap: .5, col: '#ffffff', head: HAIR, uniforms: Object.assign({ uLod: lod, uThick: v1(o.thick || .125), uTuft: v1(o.tuft || 1), uRim: U.uRim, uDeepT: v1(o.deep || 0) }, U), side: THREE.DoubleSide, soft: !o.flat, flat: o.flat,
       move: 'vCol = vec4(1.0);', last: `
   { float len = iHair.y * 8.0, s = position.y, stub = step(len, 2.0); float z0 = iRoot.y; vec2 r0 = iRoot.xy + vec2(0.0, uCut), c = iRoot.zw + vec2(0.0, uCut); vec4 ft = fate(c);
     vec2 sw = swell(mix(r0, c, 0.55)); float ph = sw.x + 0.17 * (iHair.z - 0.5) + 0.05 * (iHair.w - 0.5), k = sw.y * (1.0 - stub) * (1.0 - 0.75 * ft.y) * (1.0 - 0.8 * ft.z);
@@ -105,7 +111,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     { float a0 = 0.95 * r0.x + 1.6 * sin(r0.y * 0.8 + 0.4 * r0.x) + 0.4 * iHair.w, b0 = 4.0 + 0.5 * iHair.w, sw0 = 0.028 * (1.0 - stub) * (0.8 + 0.3 * iHair.w), c0 = 0.5 * r0.y + 0.9 * sin(r0.x * 0.45); vec2 d0 = vec2(cos(c0), sin(c0)); q.xz += d0 * sw0 * (sin(a0 + b0 * s) - sin(a0)); T.xz += d0 * sw0 * b0 * cos(a0 + b0 * s); }   // (no two bend alike)
     q.z = min(q.z, 0.12 - z0 * 0.10); vec3 P3 = vec3(r0.x, -0.05, r0.y) + q * len;
     float show = smoothstep(0.0, 0.10, uLod.x - iHair.x), inner = smoothstep(uLod.w * 1.24, uLod.w, abs(r0.x)) * smoothstep(-6.4, -5.0, z0); show *= mix(1.0, smoothstep(0.0, 0.12, uLod.z * 1.12 - iHair.w), uLod.w > 0.0 ? inner : 0.0);
-    show *= smoothstep(uReach, uReach * 0.8, length(iRoot.xy)); show *= 1.0 - smoothstep(0.35, 0.65, ft.y * 1.05 - 0.5 * iHair.w);   // (behind the front the lawn is thin)
+    show *= uDeepT > 0.0 ? smoothstep(uRim, uRim * 0.8, length(iRoot.xy * vec2(1.0, uDeepT))) : smoothstep(uReach, uReach * 0.8, length(iRoot.xy)); show *= 1.0 - smoothstep(0.35, 0.65, ft.y * 1.05 - 0.5 * iHair.w);   // (behind the front the lawn is thin)
     vP = (uSI * modelMatrix * vec4(P3, 1.0)).xyz; vec3 E = fxEye() - vP, Tw = mat3(uSI * modelMatrix) * T, sd = cross(E, Tw); sd /= max(length(sd), 1e-6);
     float px = fxWide(fxClip(vP)), scale = length((uSI * modelMatrix)[0].xyz), wide = max(uThick * uLod.y * mix(1.0, 0.45, stub) * scale, 0.62 * px) * show * position.z; if (uTuft < 1.5) { float y0 = s * len, own0 = some(iHair.w * 255.0 + iHair.z * 53.0); wide *= (0.86 + 0.26 * own0) * (1.0 - 0.10 * s - mix(0.30, 0.12, stub) * smoothstep(0.80, 1.0, s)) * (1.0 + 0.85 * exp2(-y0 * mix(12.0, 22.0, stub))); }   // (narrower to the tip, and it widens where it grows out of the skin)
     vP += sd * (wide * position.x * FUZZ); vV = fxEye() - vP; vSide = sd; vN = normalize(cross(Tw, sd)); if (dot(vN, vV) < 0.0) vN = -vN;
@@ -138,7 +144,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
   const FULL = [0, .22, .42, .62, .8, .9, 1].map(s => [s, 1]); hairs('near', NEAR, { order: 0 }); hairs('full', FULL, { order: 0 });
   // (the same hairs for a headset close to the virus, their round tips in the shape: FX.solid, flat)
   const domed = rows => rows.map(([s, w]) => [s * .955, w]).concat([.35, .62, .82, .95, 1].map(k => [.955 + .045 * k, Math.max(.03, Math.sqrt(1 - k * k))]));   
-  hairs('mid', [[0, .8], [.42, 1], [.76, 1], [1, 1]], { thick: .92, tuft: 6, order: 1 }); hairs('far', [[0, 1], [.5, 1], [1, 1]], { thick: 1.6, tuft: 8, order: 1 }); hairs('stubs', STUB, { order: 0 }); hairs('nearF', domed(NEAR), { order: 0, as: 'near', flat: true }); hairs('stubsF', domed(STUB), { order: 0, as: 'stubs', flat: true }); hairs('fullF', domed(FULL), { order: 0, as: 'full', flat: true });
+  hairs('mid', [[0, .8], [.42, 1], [.76, 1], [1, 1]], { thick: .92, tuft: 6, order: 1 }); hairs('midC', [[0, .8], [.42, 1], [.76, 1], [1, 1]], { thick: .92, tuft: 6, order: 1, as: 'mid', deep: DEEP }); hairs('far', [[0, 1], [.5, 1], [1, 1]], { thick: 1.6, tuft: 8, order: 1 }); hairs('stubs', STUB, { order: 0 }); hairs('nearF', domed(NEAR), { order: 0, as: 'near', flat: true }); hairs('stubsF', domed(STUB), { order: 0, as: 'stubs', flat: true }); hairs('fullF', domed(FULL), { order: 0, as: 'full', flat: true });
   // (and from a few cells away, where a hair is some pixels wide: the same with a third of the corners, and no stubs behind the first rows, which nobody sees)
   const COARSE = [[0, 1], [.34, 1], [.62, 1], [.82, 1], [.955, 1], [1, .35]]; for (const k of ['near', 'full']) hairs(k + 'C', COARSE, { order: 0, as: k, flat: true, far: true });
   hairs('stubsC', [[0, 1], [.5, 1], [.94, .9], [1, .35]], { order: 0, as: 'stubs', flat: true, far: true }); const ROWS = (() => { const [a] = front('stubs', true); let i = 0; while (i < a.length / 4 && a[4 * i + 1] > -5) i++; return i; })();
@@ -299,6 +305,7 @@ float thick(float h) { return 0.42 + 0.58 * smoothstep(0.30, 0.62, h); }   // (o
       lod('mid', w > .5 ? 1.12 * (1 - sm(95, 210, w)) : 0, Math.max(1, w / 110), sm(27, 46, w), 27); lod('far', w > 48 ? 1.12 * (1 - sm(330, 700, w)) : 0, Math.max(1, w / 190), sm(80, 170, w), 112); lod('stubs', mixn(mixn(.56, 1.12, sm(3, 6, w)), .5, deep) * (1 - sm(18, 44, w)), Math.max(1, w / 14), 1, 0);
       pall.visible = ar && deep >= 1 && Math.abs((S.trip_at || 0) - (MARK.slime + MARK.land) / 2) < (MARK.land - MARK.slime) / 2; ground.visible = !pall.visible;   // (the ground, thirty view units down, is black by then)
       for (const k in KEEP) { const c = w > 6 ? 'C' : 'F', F = parts[k + c]; parts[k + (w > 6 ? 'F' : 'C')].visible = false; F.visible = flat && parts[k].visible; F.geometry.instanceCount = w > 6 && k === 'stubs' ? ROWS : k === 'full' ? parts[k].geometry.instanceCount : uFat[k].value.x <= KEEP[k] ? Math.ceil(N[k] * KEEP[k]) : N[k]; if (flat) parts[k].visible = false; }
+      { const C = parts.midC, on = ar && w < 60; C.visible = on && parts.mid.visible; if (C.visible) { parts.mid.visible = false; const far = U.uRim.value = 6.3 * w * mixn(1, 3, sm(24, 48, w)); let a = 0, b = RIM.length; while (a < b) { const m = (a + b) >> 1; if (RIM[m] < far) a = m + 1; else b = m; } C.geometry.instanceCount = Math.min(a, Math.ceil(N.mid * Math.min(1, uFat.mid.value.x))); } }
       const e = ground.material.uniforms.uEdge.value; e.x = w < 30 ? mixn(13, 2.2, sm(5, 30, w)) : mixn(2.2, .5, sm(30, 120, w)); e.y = e.x + (w < 30 ? 9 : mixn(9, 3, sm(30, 120, w))); ground.material.uniforms.uHole.value = L.win(-5.7, -5.8);
       { const at = S.trip_at || 0; U.uFlow.value = (BELT.at(at) + (Math.abs(t - at) > .5 ? 8 * t : 0)) % 720; }   // (explore mode stands still on the way: there it goes by the clock)
       uSlime.value = S.carpet_slime * (1 - S.carpet_whole * sm(-4.62, -4.35, L.lw)) * sm(1.1, 2.8, w) * (1 - sm(500, 1400, w)); slime.visible = uSlime.value > .003; for (const m of things) m.visible = uSlime.value > .003 && w < 260 && w > 3;
