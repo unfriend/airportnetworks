@@ -1040,14 +1040,14 @@
       "needs": 321,
       "engine": 1,
       "aside": true,
-      "fp": "622629a109d17536",
-      "bytes": 21534221,
+      "fp": "34c1a2dac29cb00b",
+      "bytes": 21666389,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
         "data/around.bin": "7ebf4415b6d54939",
         "data/blanket.bin": "9de52148aeb10098",
-        "data/cell.bin": "13f3a362e92cb0e9",
+        "data/cell.bin": "b78a93a94f3b904f",
         "data/cells.bin": "4aaffc918199c50b",
         "data/city.bin": "7053e68206193a17",
         "data/dna.bin": "9d6371abb099d8f9",
@@ -1059,7 +1059,7 @@
         "data/places.bin": "40858a390e7f3ce6",
         "data/shaders.bin": "4e26070a28c98613",
         "data/tissue.bin": "fe1a8d436efc56c4",
-        "main.js": "56fd4ba73c5ec707",
+        "main.js": "8dd73d149ad9a1ac",
         "story.json": "fac4f2d0925af60d"
       }
     },
