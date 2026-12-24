@@ -137,7 +137,7 @@ void main() {
   vec2 c = position.xy * hs * min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) * (1.0 + 0.7 * px / hs);
   vec3 q = X * c.x + Y * c.y, D = q - E; float k = ra / rb - 1.0;
   vO = (E + ax * dot(E, ax) * k) / ra; vD = (D + ax * dot(D, ax) * k) / ra; vec3 l = uLit.xyz; vLL = (l + ax * dot(l, ax) * k); vK = k; vAx = ax; vS = S; vCol = col; vNu = iC.a; vN0 = F;
-  vBk = fxBack(normalize(mat3(uS) * -E)); vOn = uA * mix(1.0, fxFog(d), uFogK.z) * on;
+  CELL_BACK vOn = uA * mix(1.0, fxFog(d), uFogK.z) * on;
   CELL_LAST
   vec4 c1 = fxClip(P + q), c2 = fxClip(P + F * min(ra * 0.8 + uAhead, 0.5 * d)); c1.z = c2.z / c2.w * c1.w;
   gl_Position = on > 0.002 && ra > 1e-5 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
@@ -167,15 +167,14 @@ void main() {
   c += textureLod(uEnv, reflect(-V, n), 2.2).rgb * ((0.02 + 0.30 * rim * u1) * uCell.w * vS.z);
   CELL_BODY
   c *= uGain.w;
-  if (uAR > 0.5) { c = fxFin(c); gl_FragColor = vec4(c, vOn * al * mix(min(1.0, 1.5 * max(c.r, max(c.g, c.b))), 1.0, uSolid)); return; }
-  gl_FragColor = vec4(fxFin(mix(vBk, c, vOn)), al);
+  bool ar = uAR > 0.5; c = fxFin(ar ? c : mix(vBk, c, vOn)); if (ar) al *= vOn * mix(min(1.0, 1.5 * max(c.r, max(c.g, c.b))), 1.0, uSolid); gl_FragColor = vec4(c, al);
 }`;
   // o: { move, head, body, last (after the backdrop's share is known), uniforms (shared with a ball's: pass ball.material.uniforms), grain (3), bump (.35), dense (1.5), shine (1) }
   function cells(set, n, o = {}) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     const at = {}; for (const k of ['iP', 'iQ']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Float32Array(4 * n), 4)); for (const k of ['iS', 'iC']) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k] = new Uint8Array(4 * n).fill(255), 4, true));
     const U = FX.own(set, Object.assign({ uVol: { value: tex }, uSolid: { value: 1 }, uAhead: { value: 0 }, uCell: { value: new THREE.Vector4(o.grain || .95, o.bump === undefined ? .30 : o.bump, o.dense || .80, o.shine === undefined ? 1 : o.shine) } }, o.uniforms));
-    const put = t => t.split('CELL_HEAD').join(o.head || '').split('CELL_MOVE').join(o.move || '').split('CELL_BODY').join(o.body || '').split('CELL_LAST').join(o.last || ''), m = new THREE.ShaderMaterial({ name: 'egg-cells', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + put(VC), fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + put(FC) });
+    const put = t => t.split('CELL_HEAD').join(o.head || '').split('CELL_MOVE').join(o.move || '').split('CELL_BODY').join(o.body || '').split('CELL_LAST').join(o.last || '').split('CELL_BACK').join(/\bvBk = /.test(o.last || '') ? '' : 'vBk = fxBack(normalize(mat3(uS) * -E));'), m = new THREE.ShaderMaterial({ name: 'egg-cells', uniforms: U, vertexShader: FX.code.shared + FX.code.vshared + put(VC), fragmentShader: FX.code.shared + 'uniform highp samplerCube uEnv;\n' + put(FC) });
     m.toneMapped = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.alphaToCoverage = true;   // (color as it is; alpha adds up, so a soft edge before the wall lets nothing of your own room through)
     set.mats.push(m); const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.at = at; e.name = 'cells'; return e;
   }

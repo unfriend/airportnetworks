@@ -77,7 +77,10 @@ const FX = (() => {
       }
       levels.push(faces); yield 0;
     }
-    return levels;
+    // and light from all round but the key, as a plain surface takes it: a constant and a slope (the first two bands), for each colour
+    const sh = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], N = 1500;
+    for (let i = 0; i < N; i++) { const y = 1 - (2 * i + 1) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963, d = [r * Math.cos(a), y, r * Math.sin(a)], c = studio(d[0], d[1], d[2], .25, true); for (let k = 0; k < 3; k++) { sh[k][3] += .72 * c[k] / N; for (let j = 0; j < 3; j++) sh[k][j] += 1.44 * c[k] * d[j] / N; } }
+    return { levels, sh };
   }, room, TOP);
   function studioMap(L) {
     const levels = L.map((faces, l) => faces.map(d => { const t = new THREE.DataTexture(d, 128 >> l, 128 >> l, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; return t; }));
@@ -85,23 +88,17 @@ const FX = (() => {
     c.mipmaps = levels.slice(1).map(image => ({ image })); c.minFilter = THREE.LinearMipmapLinearFilter; c.magFilter = THREE.LinearFilter; c.needsUpdate = true; c.name = 'fx studio';
     return c;
   }
-  // light from all round but the key, as a plain surface takes it: a constant and a slope (the first two bands), for each colour
-  const SH = (() => {
-    const s = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], N = 1500;
-    for (let i = 0; i < N; i++) { const y = 1 - (2 * i + 1) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963, d = [r * Math.cos(a), y, r * Math.sin(a)], c = studio(d[0], d[1], d[2], .25, true); for (let k = 0; k < 3; k++) { s[k][3] += .72 * c[k] / N; for (let j = 0; j < 3; j++) s[k][j] += 1.44 * c[k] * d[j] / N; } }
-    return s;
-  })();
 
   // ==================================================================== shared ==
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
-    uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0), uThree: v1(3),
+    uShR: v4(0, 0, 0, 0), uShG: v4(0, 0, 0, 0), uShB: v4(0, 0, 0, 0),   // (prep)
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0), uThree: v1(3), uFour: v1(4),
     uPlace: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uPlaceK: v4(1, 0, 0, 0),   // (sets/place.js: the light of the place round you in nine numbers a colour, which way it stands, how far it is what lies behind)
   };
   const SHARED = `
 uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool, uPlace[9]; uniform highp vec4 uPlaceK; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
-uniform highp int uThree;   // (always 3: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture)
+uniform highp int uThree, uFour;   // (always 3 and 4: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture: on a Quest 3 the egg's ball took 100 ms so, where its rounds one after the other would have been 250)
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 // what lies behind, that way: the place round you (sets/place.js), softly; in a scene with walls of its own two colours and a pool of light
@@ -260,7 +257,7 @@ void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
   FX_BODY
   m.rough = clamp(m.rough, 0.04, 1.0);
   vec3 c = fxLight(m, V);
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);
+  { bool ar = uAR > 0.5; gl_FragColor = vec4(fxFin(ar ? c : mix(vBk, c, vOn)), 1.0) * (ar ? vOn : 1.0); }
 }
 `;
   // clear shells: a mirror at the edge, a tint, and nothing in the middle. uMore: x the tint's cover face on, y at the edge, z the mirror's share
@@ -301,6 +298,7 @@ void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
     if (!u.uEnv.value) prep(Infinity);   // (the load asks FX.prep first; a page that does not gets it here, at once)
     const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
+    if (/\bvBk = /.test(o.last || '')) vs = vs.replace(/  vBk = fxBack\([^;]*\);/, ' ');   // (its own backdrop: the look's would be worked out for nothing)
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
     fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body ? `{ ${o.body} }` : '');
     const m = new THREE.ShaderMaterial({ name: 'fx-' + kind, defines: Object.assign({}, def, o.defines), uniforms: U, vertexShader: vs, fragmentShader: fs });
@@ -413,7 +411,7 @@ void main() {
   #ifdef FX_ADDS
   if (uAR < 0.5) { if (dot(vLit, vec3(vOn)) < 0.5 * (1.0 - uAlone)) discard; gl_FragColor = vec4(fxFin(vLit * vOn + vBk * ((1.0 - vOn) * uAlone)), a); return; }
 #endif
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(vLit), vOn * a) : vec4(fxFin(mix(vBk, vLit, vOn)), a);
+  { bool ar = uAR > 0.5; gl_FragColor = vec4(fxFin(ar ? vLit : mix(vBk, vLit, vOn)), a * (ar ? vOn : 1.0)); }
 }
 `;
   const FBEAD = `
@@ -435,7 +433,7 @@ void main() {
 #ifdef FX_ADDS
   if (uAR < 0.5) { if (dot(c, vec3(vOn)) < 0.5 * (1.0 - uAlone)) discard; gl_FragColor = vec4(fxFin(c * vOn + vBk * ((1.0 - vOn) * uAlone)), a); return; }
 #endif
-  gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * a) : vec4(fxFin(mix(vBk, c, vOn)), a);   // (the edge is the samples' share: taken off the colour as well it would leave a dark ring)
+  { bool ar = uAR > 0.5; gl_FragColor = vec4(fxFin(ar ? c : mix(vBk, c, vOn)), a * (ar ? vOn : 1.0)); }   // (the edge is the samples' share: taken off the colour as well it would leave a dark ring)
 #ifdef FX_DEEP
   gl_FragDepth = gl_FragCoord.z;
 #endif
@@ -659,7 +657,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   }
   // (ms: how long it may work here where there is no Worker, about 8; true when both pictures are made)
   function prep(ms = 8) {
-    if (!u.uEnv.value) { const L = AWAY.take('studio', ms); if (!L) return false; u.uEnv.value = studioMap(L); }
+    if (!u.uEnv.value) { const L = AWAY.take('studio', ms); if (!L) return false; u.uEnv.value = studioMap(L.levels); [u.uShR, u.uShG, u.uShB].forEach((v, k) => v.value.set(...L.sh[k])); }
     if (!u.uGrain.value) { const g = AWAY.take('grain', ms); if (!g) return false; u.uGrain.value = grains(g); }
     return true;
   }

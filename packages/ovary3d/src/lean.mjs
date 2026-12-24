@@ -2,8 +2,8 @@
 // (packages/dive3/src/sets/look.js: words, shake, trim, count), whose story does this as it loads; here it is done beforehand and only looked up there (FX.plain, sets/look.js).
 //   lean([v, f]) -> [v, f]       the whole texts of a material (FX.whole) with every #ifdef decided, #define put in, and nothing left that is never used
 //   ops(text) -> { o, reads }    operations of a stage, 1 for each arithmetic one a component, 4 for a root, a sine; of two branches the dearer
-//   cost([v, f]) -> ms           how long a Quest 3's driver takes for the program: a line through 60 links timed there on 23 December 2026, 25.8 + 4.53 for every hundred of a corner's
-//                                operations + .72 for every ten of a pixel's
+//   cost([v, f]) -> ms           how long a Quest 3's driver takes for the program: a line through 40 of this story's own, timed there on 24 December 2026 (ASK.log): 2.7 + 5.5 for
+//                                every hundred of a corner's operations + 4.8 for every hundred of a pixel's (within 12 ms as a rule); a loop's inside counts once
 // comments gone, #ifdefs decided, #defines put in (one with arguments too: fwidth(x))
 const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/]=|[-+*/%(){};,.<>?:=!\[\]]/g;
 export function words(src) {
@@ -133,8 +133,8 @@ function count(src) {
     if (t === ';') { nx(); return 0; }
     if (t === '{') return block();
     if (t === 'if') { nx(); eat('('); const pick = pk() === 'uPick', c = expr(); eat(')'); const a = stmt(); let b = 0; if (pk() === 'else') { nx(); b = stmt(); } return c.o + (pick ? a + b : Math.max(a, b)); }   // (a branch between materials, merge.mjs: the driver has both to make)
-    if (t === 'for') { const s = T.slice(i, i + 16).join(' ').match(/^for \( int (\w+) = (\d+) ; \1 < (\w+) ; \1 \+\+ \)/); const u3 = s && T[T.indexOf(s[3]) + 1] !== '=' && glob[s[3]] !== undefined; if (s && !u3 && !(+s[3] >= 0)) { const k = T.indexOf(s[3]); s[3] = T[k + 1] === '=' ? T[k + 2] : 'x'; } if (u3) s[3] = +s[2] + 1;   // (a loop up to a uniform: the driver cannot lay its rounds out one after the other, so what stands in it is there once)
-      if (!s || !(+s[3] >= 0)) throw new Error('ops: a loop with whole numbers only'); env[s[1]] = 1; i += 14; const r0 = reads, n = +s[3] - +s[2], b = stmt(); reads = r0 + (reads - r0) * n; return b * n; }
+    if (t === 'for') { const s = T.slice(i, i + 16).join(' ').match(/^for \( int (\w+) = (\d+) ; \1 < (\w+) ; \1 \+\+ \)/); const u3 = s && T[T.indexOf(s[3]) + 1] !== '=' && glob[s[3]] !== undefined; if (s && !u3 && !(+s[3] >= 0)) { const k = T.indexOf(s[3]); s[3] = T[k + 1] === '=' ? T[k + 2] : 'x'; } if (u3) s[3] = +s[2] + 1;   // (a loop: the driver does not lay the rounds of one up to a uniform out one after the other, and it does not with a plain number either: what stands in it is there once, as the headset's log shows)
+      if (!s || !(+s[3] >= 0)) throw new Error('ops: a loop with whole numbers only'); env[s[1]] = 1; i += 14; const r0 = reads, n = +s[3] - +s[2], b = stmt(); reads = r0 + (reads - r0) * n; return b; }
     if (t === 'return') { nx(); const e = pk() === ';' ? R(0, 0) : expr(); eat(';'); return e.o; }
     if (t === 'discard' || t === 'continue' || t === 'break') { nx(); eat(';'); return 0; }
     if ((WIDTH[t] !== undefined || structs[t]) && /^[A-Za-z_]/.test(T[i + 1])) { nx(); let s = 0; for (;;) { const n = nx(); env[n] = structs[t] ? t : WIDTH[t]; if (pk() === '[') { arr.add(n); while (nx() !== ']') { /* its length */ } } if (pk() === '=') { nx(); s += expr().o; } if (pk() === ',') { nx(); continue; } eat(';'); return s; } }
@@ -155,4 +155,4 @@ function count(src) {
   }
   return fns.main;
 }
-export const ops = t => count(t), cost = ([v, f]) => { try { return Math.round(25.8 + .0453 * ops(v).o + .072 * ops(f).o); } catch (e) { console.log('cost not counted (90 taken): ' + e.message); return 90; } };
+export const ops = t => count(t), cost = ([v, f]) => { try { return Math.round(2.7 + .055 * ops(v).o + .048 * ops(f).o); } catch (e) { console.log('cost not counted (90 taken): ' + e.message); return 90; } };

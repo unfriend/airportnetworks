@@ -88,7 +88,9 @@ vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.
   // ============================================================ the outside ==
   // (uLan: the scars as lights behind the skin, each a place on it and how bright; uLanOn: any at all)
   const NLAN = 15, skinU = { uSkin: v(MODELS.tex('organskin', 'skin')), uLan: v(new Float32Array(4 * NLAN)), uLanOn: v(0), uCutOn: v(0) };
-  const skinMat = (g, gone) => more(FX.solid(set, { geo: g, uv: true, wrap: .55, thin: .5, coat: .5, uniforms: Object.assign({ uGone: gone }, own, skinU),
+  // (its own light, the set's times set.skinLit: the room's set lets it out of the dark as you come out of the hall)
+  const skinV = new THREE.Vector4(); set.skinLit = 1; const skinGain = { get value() { const g = fx.uGain.value, k = set.skinLit; return skinV.set(g.x * k, g.y * k, g.z * k, g.w); } };
+  const skinMat = (g, gone) => more(FX.solid(set, { geo: g, uv: true, wrap: .55, thin: .5, coat: .5, uniforms: Object.assign({ uGone: gone, uGain: skinGain }, own, skinU),
     head: HEAD + `uniform float uGone, uLanOn, uCutOn; uniform highp vec4 uLan[${NLAN}]; varying vec3 vL; varying vec2 vLan;`, last: 'vOn *= 1.0 - uGone;',
     move: `
   { float y = uAgeK.x; vec3 p0 = p; vLan = vec2(0.0); if (uLanOn > 0.0) for (int i = 0; i < ${NLAN}; i++) { vec3 d = p0 - uLan[i].xyz; float q = dot(d, d) * (0.75 + 0.6 * fract(float(i) * 0.618)); vLan += uLan[i].w * vec2(exp(-q * 420.0), exp(-q * 58.0)); } p += aAge.xyz * (0.16 * y); n = normalize(mix(n, fxOct(aNo), y)); vBake.xy = mix(vBake.xy, vec2(aAge.w, min(vBake.y, 0.4 + 0.6 * aAge.w)), y);
@@ -272,7 +274,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     for (let i = 0; i < NLAN; i++) { const h = .10 + .058 * i; L[4 * i + 3] = sm(h, h + .22, gl) * (i ? 1 - sm(.045 * i, .045 * i + .36, one) : 1 + .5 * one); }
     dots.visible = nt > .003;
     uNum.value.z = clamp(S.organ_number, 0, 1); num.visible = uNum.value.z > .003; if (num.visible) { const w = Math.floor(age + 1e-4), f = sm(.74, 1, age - w), un = w % 10; uNum.value.y = un + f; uNum.value.x = Math.floor(w / 10) + (un === 9 ? f : 0); numAt(y); num.position.set(ageO[0], ageO[1], .05); num.scale.setScalar(.27 - .08 * y); }
-    set.mood = DUSK[Math.round(24 * du)]; const q = (1 - .84 * nt) * (1 - .84 * du * (1 - .14 * FX.u.uAR.value)); fx.gain(q, q * (1 - .15 * du), 1 - .9 * Math.max(.67 * nt, du), 1);
+    set.mood = DUSK[Math.round(24 * du)]; const q = (1 - .84 * nt) * (1 - .84 * du * (1 - .14 * FX.u.uAR.value)); fx.gain(q, q * (1 - .15 * du), 1 - .9 * Math.max(.67 * nt, du), 1); fx.fog(4 + 5 * one, .10 - .05 * one);   // (in the last picture it stands three times as far off as ever before, and is still seen)
   }
   fx.gain(1, 1, 1, 1).fog(4, .10);
   return Object.assign(set, {

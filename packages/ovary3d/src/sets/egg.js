@@ -10,7 +10,7 @@
 //              before the ovary (view `end`; END is chosen so that the old ovary stays whole in the page's picture beside it), where it opens into the egg and stays in it: lit as at 6 to 12 s, a breath of
 //              gold in its middle (uHeart), and the ovary's grains of light now a few gold motes round it
 //   egg_far    0 here .. 1 a point of light at the place it has inside the ovary (OVARY3D_DATA.place.egg, the organ's own frame)
-SETS.egg = function (K) {
+SETS.egg = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('egg'), M = MODELS.meta('egg'), n = M.n, G = new THREE.Group(), fx = FX.of(set), v3 = a => ({ value: new THREE.Vector3(...a) }), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   fx.fog(4.2, .13); set.group.add(G);
   const uCloud = { value: 1 }, uFar = { value: 0 }, uBud = { value: 0 };   // (uBud: 1 while the last picture's light has not opened yet, its cells not there; they grow out of it in full light)
@@ -24,19 +24,23 @@ float here(float rn, float j) { float a = sqrt(rn) * 0.74 + 0.10 * j; return smo
   { float rn = ${RN}, k = here(rn, S.w); vec3 u = normalize(P); S.y = min(S.y + uHeart * 0.55 * exp((0.7 - length(P)) * 3.0), 1.5); P = swim(P, rn) + u * ((1.0 - k) * (0.10 + 0.40 * S.w)); k *= smoothstep(0.1, 0.9, uA); { float bu = smoothstep(uBud - 0.25, uBud + 0.25, (1.0 - rn) * 0.5 + 0.25); k *= mix(1.0, bu, step(0.001, uBud)); P *= mix(1.0, 0.72 + 0.28 * bu, step(0.001, uBud)); } ra *= k; rb *= k; on = max(smoothstep(0.02, 0.35, k), step(0.001, uBud)) * (1.0 - uFar); }`, body: 'c += vCol * uFront * (vS.y * (0.6 + 2.0 * nv) * (0.4 + 0.6 * side));' }), CU = cells.material.uniforms;
   { const p = MODELS.arr('egg', 'pos'), q = MODELS.arr('egg', 'ax'), P = cells.at.iP, A = cells.at.iQ, s0 = MODELS.arr('egg', 's'), c0 = MODELS.arr('egg', 'col');
     // (the ones nearest to you are drawn first, so that the many behind them cost nothing: they sway, but keep their places as they are seen from every view of this set)
-    const far = i => .21 * p[4 * i] - .17 * p[4 * i + 1] - .96 * p[4 * i + 2], row = Array.from({ length: n }, (_, i) => i).sort((i, j) => far(i) - far(j));
-    row.forEach((i, j) => { for (let k = 0; k < 4; k++) { P[4 * j + k] = p[4 * i + k] * (k > 2 ? M.sw : M.sp); A[4 * j + k] = q[4 * i + k] * (k > 2 ? M.sw : 1 / 32767); cells.at.iS[4 * j + k] = s0[4 * i + k]; cells.at.iC[4 * j + k] = c0[4 * i + k]; } }); } G.add(cells);
+    const far = i => .21 * p[4 * i] - .17 * p[4 * i + 1] - .96 * p[4 * i + 2], fa = Float32Array.from({ length: n }, (_, i) => far(i)); yield; const row = Array.from({ length: n }, (_, i) => i).sort((i, j) => fa[i] - fa[j]); yield;
+    for (const [j, i] of row.entries()) { if (!(j & 2047)) yield; for (let k = 0; k < 4; k++) { P[4 * j + k] = p[4 * i + k] * (k > 2 ? M.sw : M.sp); A[4 * j + k] = q[4 * i + k] * (k > 2 ? M.sw : 1 / 32767); cells.at.iS[4 * j + k] = s0[4 * i + k]; cells.at.iC[4 * j + k] = c0[4 * i + k]; } } } G.add(cells);
+  yield;
   // the jelly between the cells: threads of silk, a slow shimmer running along them
   let silk;
-  { const tn = MODELS.arr('egg', 'tn'), tp = MODELS.arr('egg', 'tp'), tw = MODELS.arr('egg', 'tw'), C = []; for (let i = 0, o = 0; i < tn.length; i++) { const pts = []; for (let k = 0; k < tn[i]; k++, o += 3) pts.push([tp[o] * M.sp, tp[o + 1] * M.sp, tp[o + 2] * M.sp]); C.push({ pts, w: tw[2 * i], light: tw[2 * i + 1], col: i % 3 ? '#e6d6c4' : '#c9d2e6' }); }
+  { yield; const tn = MODELS.arr('egg', 'tn'), tp = MODELS.arr('egg', 'tp'), tw = MODELS.arr('egg', 'tw'), C = []; for (let i = 0, o = 0; i < tn.length; i++) { const pts = []; for (let k = 0; k < tn[i]; k++, o += 3) pts.push([tp[o] * M.sp, tp[o + 1] * M.sp, tp[o + 2] * M.sp]); C.push({ pts, w: tw[2 * i], light: tw[2 * i + 1], col: i % 3 ? '#e6d6c4' : '#c9d2e6' }); if (!(i & 63)) yield; }
     silk = FX.threads(set, C, { light: .15, minPx: .6, maxPx: 2.5, order: 40, uniforms: { uCloud, uFar }, head: HEAD, move: `{ vec3 P = A; float ra = ${RN}; P = B; float rb = ${RN}, k = here(min(ra + 0.05, 1.0), 0.5); A = swim(A, ra); B = swim(B, rb); light *= k * (1.0 - uFar) * (1.0 - 0.75 * smoothstep(0.25, 0.7, rb)); }`, body: 'c *= smoothstep(0.0, 0.32, vX.y) * smoothstep(1.0, 0.55, vX.y) * (0.42 + 1.9 * pow(0.5 + 0.5 * sin(vX.y * 6.5 + vX.z * 6.2832 - uT * 0.42), 6.0));' }); G.add(silk); }
+  yield;
   // the light behind it, in the haze: what makes the dark round it air and not nothing. The last one is the egg as a point of light
   const NE = 420, nest = { uC0: v3([0, 0, 0]), uR0: v3([1, 1, 1]), uC1: v3([0, 0, 0]), uR1: v3([1, 1, 1]), uC2: v3([0, 0, 0]), uR2: v3([1, 1, 1]), uOnN: v3([0, 0, 0]), uTilt: { value: new THREE.Vector4(1, 0, 1, 0) }, uStar: { value: 0 } };
   const air = FX.glow(set, 4 + NE, { light: 1, fall: 3.6, order: 20, uniforms: nest, head: 'varying float vStar;\n#ifdef attribute\nuniform vec3 uC0, uR0, uOnN; uniform vec4 uTilt; uniform float uStar;\n#endif\n', body: 'if (vStar > 0.5) c = vC * (e * e) * (1.9 * exp2(-q * 210.0) * vec3(1.0, 1.95, 4.6) + 0.60 * exp2(-q * 34.0) * vec3(1.0, 1.25, 1.7) + 0.15 * exp2(-q * 7.0));   // (the last picture\'s light and the scar\'s: a hot heart in a soft halo)\n', move: `vStar = gl_InstanceID == 2 || gl_InstanceID == 3 ? uStar : 0.0; if (r < 0.0 && uStar > 0.5) {   // (in the last picture they are what the light left behind: a few gold motes that drift round the egg)
     vec3 h = fract(P.yzx * vec3(17.3, 23.9, 31.7) + P.zxy * 5.1), w = sin(uT * vec3(0.11, 0.14, 0.09) + h * 6.283); P = uC0 + P * uR0 * (0.55 + 1.15 * h.x) + 0.22 * w; r = -r * (0.25 + 0.45 * h.y); light *= uOnN.x * 1.5 * smoothstep(0.62, 0.86, h.z) * (0.55 + 0.45 * sin(uT * (0.4 + 0.5 * h.y) + h.x * 40.0));
   } else if (r < 0.0) {   // (one of the eggs that ovary holds: a grain of light under its skin)
     float a = fract(P.x * 7.13 + P.y * 3.7) * 6.283; P *= uR0; P = uC0 + vec3(P.x * uTilt.x - P.y * uTilt.y, P.x * uTilt.y + P.y * uTilt.x, P.z); r = -r * uR0.y; light *= uOnN.x * (0.72 + 0.28 * sin(uT * 0.7 + a)); }` }), AIR = [[-.30, .36, -1.0, 1.9, 255, 200, 140, 14], [-.10, .12, -1.2, 2.7, 118, 150, 222, 9]]; AIR.forEach((a, i) => air.at.iCol.set(a.slice(4), 4 * i)); air.at.iCol.set([255, 226, 176, 0, 255, 196, 120, 0], 8); set.group.add(air);
+  yield;
   { let sd = 91; const rr = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; }; for (let i = 0; i < NE; i++) { const z = 2 * rr() - 1, a = 6.2832 * rr(), c = Math.sqrt(1 - z * z), d = .70 + .22 * Math.sqrt(rr()), w = rr(), o = 4 * (4 + i); air.at.iPos.set([d * c * Math.cos(a), d * z, d * c * Math.sin(a), -(.022 + .030 * w * w)], o); air.at.iCol.set([255, 158 + 30 * rr(), 88 + 40 * rr(), 74 + 124 * w * w], o); } }
+  yield;
   // the three shells: one dome round everything, each of its pixels looks along its line of sight at all three. A shell shows where one looks along it, and where its vessels run
   const shells = (() => {
     const m = FX.add(new THREE.ShaderMaterial({ name: 'egg-nest', side: THREE.BackSide, uniforms: FX.own(set, Object.assign({ uVol: { value: EGGK.tex } }, nest)), vertexShader: FX.code.shared + FX.code.vshared + `varying vec3 vD; void main() { vec3 p = position * 60.0 + fxEye(); vD = position; vec4 c = fxClip(p); gl_Position = vec4(c.xy, c.w * 0.99999, c.w); }`,
@@ -60,6 +64,7 @@ void main() {
   vec3 o = fxFin(c * (uA * uGain.w)); gl_FragColor = vec4(o, uAR * 0.6 * max(o.r, max(o.g, o.b))); }` })); m.toneMapped = false; m.uniforms.uEyeN = { value: new THREE.Vector3() }; set.mats.push(m);
     m.vertexShader = m.vertexShader.replace('varying vec3 vD;', 'varying vec3 vD; varying vec3 vE;').replace('vD = position;', 'vD = position; vE = fxEye();'); m.fragmentShader = m.fragmentShader.replace('varying vec3 vD;', 'varying vec3 vD, vE;').replace('uniform vec3 uEyeN, uC0', '\n#define uEyeN vE\nuniform vec3 uC0'); delete m.uniforms.uEyeN;
     const e = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), m); e.frustumCulled = false; e.renderOrder = 19; e.visible = false; set.group.add(e); return e; })();
+  yield;
   // where each stands, in the egg's units with the egg at the middle: its middle, its half axes; and the ovary the first becomes, in the ovary's own (sets/organ.js, closed)
   const SH = [[-.85, .16, -.50, 3.15, 2.10, 1.90], [-.35, .10, -.6, 5.3, 3.75, 4.4], [.1, -.35, -.4, 8.2, 5.7, 7.2]], OV = [.06, .0, .0, .95, .57, .47], seated = () => (typeof XR !== 'undefined' && XR.on) || (typeof GL !== 'undefined' && !!GL.seat);
   const END = [-6.38, 5.31, 10.95], F0 = [0, 0, 0], O0 = [0, 0, 0]; let og;
@@ -82,7 +87,7 @@ void main() {
       // (the light of the last picture grows as it comes and is gone as the egg opens; the wide one stays behind as the glow of the scar, small and far)
       const c = h.iCol; nest.uStar.value = la ? 1 : 0; c[9] = la ? 170 : 226; c[10] = la ? 90 : 176; c[13] = la ? 138 : 196; c[14] = la ? 66 : 120;
       if (la) { const m = st(.10, .46, f), p = scar(), k3 = lerp(1.05, .42, st(.3, 1, f));   // (in a headset one is nearer to it: the egg stands a little smaller, up and to the left, so that the old ovary is seen beside it)
-        h.iPos[11] = lerp(2.5, .30, st(.36, 1, f)); c[11] = 255 * Math.max(m, (.13 + .025 * Math.sin(t * .85)) * st(.62, .30, f)); h.iPos[12] = p[0] - .02; h.iPos[13] = p[1] + .03; h.iPos[14] = p[2] + .22; h.iPos[15] = k3; c[15] = lerp(255, 150, st(0, .5, f)) * st(1, .5, f); }
+        h.iPos[11] = lerp(2.5, .30, st(.36, 1, f)); c[11] = 255 * Math.max(m, (.13 + .025 * Math.sin(t * .85)) * st(.62, .30, f)); h.iPos[12] = p[0] - .02; h.iPos[13] = p[1] + .03; h.iPos[14] = p[2] + .22; h.iPos[15] = k3; c[15] = lerp(255, 150, st(0, .5, f)) * st(1, .5, f); const lit = 1 - .70 * FX.u.uAR.value; c[11] *= lit; c[15] *= lit; }   // (over a lit room a light adds up to white)
       // the shells: each is lit in its turn, slowly, and stands a little way in and out as if it breathed. On the way in the outer ones go by you, the ovary's shell takes the coming ovary's place
       const ne = clamp(S.egg_nest, 0, 3), wide = seated() ? 2.1 : 1; shells.visible = ne > .002 && f < .985; nest.uOnN.value.set(st(0, 1, ne) * (1 - st(.84, 1, f)), st(1, 2, ne) * (1 - st(.05, .50, f)), st(2, 3, ne) * (1 - st(.02, .36, f)) * (wide > 1 ? 1.9 : 1)); if (la) { nest.uOnN.value.x = .9 * st(.42, .05, f); nest.uC0.value.copy(G.position); nest.uR0.value.set(2.6, 1.9, seated() ? 1.2 : 2.0); }
       if (shells.visible) { const br = 1 + .010 * Math.sin(t * .5), g1 = st(0, 1, f), k0 = Math.exp(lerp(0, Math.log(OV[3] / SH[0][3]), g1)), a = lerp(.30, .10, g1); nest.uTilt.value.set(Math.cos(a), Math.sin(a), 1, 0);
@@ -95,5 +100,5 @@ void main() {
     // (far: the join with the ovary, its view `whole`: the same six numbers; end: the first picture as it stands at 2.2 s, at the place where the last one is)
     cam: { default: [-18, 9, 4.4, 0, 0, 0], all: [-18, 9, 5.5, 0, 0, 0], small: [-30, 6, 7.0, 0, 0, 0], end: [-4, 8, 6.3, END[0], END[1], END[2]], near: [-12, 10, 2.6, 0, 0, 0], nest: [-14, 7, 16, -.2, 0, 0], far: (OVARY3D_DATA.place.view || {}).whole || [-14, 8, 5.0, .12, .12, 0] },
     controls: [], explore: () => ({ egg_near: 1, egg_cloud: 1, egg_far: 0, egg_nest: 0, egg_last: 0 }), api: () => ({ cells: n }) });
-};
+});
 SETS.egg.prep = ms => EGGK.prep(ms) && MODELS.prep('egg', ms);
