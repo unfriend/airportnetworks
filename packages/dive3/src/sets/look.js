@@ -72,7 +72,7 @@ const D3 = (() => {
   // left, from Z to Z, by way of the blue hour, down to HELD. All of it by the one share, so nothing of it is ever seen through anything. Not in AR: there it is your room.
   // WINDOW: once you are under the belly's wall your eyes get used to that, and what shows of the sky in the opening is bright day again (from, to; how much of it), till the
   // opening goes out of sight (from, to). INNER: all that is not outdoors has the medium's own dark by then
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.12], HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.62, -1.86], INNER = [-1.2, -1.33], DAY = -.5, NIGHT = -1.2;
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.12], HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.6, -1.79], INNER = [-1.2, -1.33], DAY = -.5, NIGHT = -1.2;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {

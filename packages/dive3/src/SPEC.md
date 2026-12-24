@@ -113,7 +113,7 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   their metres (`HERE`), and nothing of the park is taken by a closing haze (that made ghosts of the tree and the head against a pale sky). One share, `D3.dim` (k; v: red goes
   last), takes the park's light (`parkLight`), its sky, its clouds and its air down together to a blue hour (`HELD`). What lies on the lawn goes into the lawn's dusk with the distance (`BODY_OUT`). At `PARK_OUT`
   (-1.515 around you, -1.1 on a page: `sets/park.js`) the wall hides all of it, whichever way you look (`test-places.mjs opening` holds that), and it is no longer drawn, but for the sky and one tree: `WINDOW` brings the
-  day back in the opening overhead and takes it out by -1.86. In AR it is your room: the outdoors goes in a narrow band from its ends inwards (`BODY_ROOM`), the belly's last piece at once (`BODY_LEFT`).
+  day back in the opening overhead and takes it out by -1.79. In AR it is your room: the outdoors goes in a narrow band from its ends inwards (`BODY_ROOM`), the belly last (`BODY_LEFT`), over the cut-away that lies under it.
 - **What is outdoors moves as one over the liver** on the way in (`PL.body.lift(Z, seat, out)`, `DIVE_LIFT` in `sets/dive.js`): levels before the liver's take it on their group. A thing that hangs on the body but must stay
   with the focus undoes it (`d3:belly`, `sets/inner.js`).
 - **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in

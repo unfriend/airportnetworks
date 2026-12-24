@@ -65,7 +65,7 @@ const bodyAir = (AWAY, ROOM, inside) => {
     if (Z === was && m.w === ar) return; was = Z; ar = m.w; const T = ar > .5 ? ROOM : AWAY;
     if (Z >= T[0][0]) { close.copy(D3.u.uClose.value); edge.copy(D3.u.uEdge.value); was = 99; return; }
     let i = 0; while (i < T.length - 2 && Z < T[i + 1][0]) i++; const a = T[i], b = T[i + 1], k = sm((a[0] - Z) / (a[0] - b[0])), y = a[2] * Math.pow(b[2] / a[2], k), x = a[1] * Math.pow(b[1] / a[1], k), d = 1 / (y * y - x * x);
-    if (ar > .5) { const h = inside ? 1 : 1 - sm((BODY_LEFT[0] - Z) / (BODY_LEFT[0] - BODY_LEFT[1])); close.set(1e3, 2e3); edge.set(y * y * d * h, d * h, 1, D3.AIR); } else { close.set(x, y); edge.set(1, 0, 1, D3.AIR); }
+    if (ar > .5) { close.set(1e3, 2e3); edge.set(y * y * d, d, 1, D3.AIR); } else { close.set(x, y); edge.set(1, 0, 1, D3.AIR); }
   }
   const o = { uClose: { get value() { now(); return close; } }, uEdge: { get value() { now(); return edge; } } };
   for (const n in SOFT) o[n] = { get value() { now(); return soft[n]; } };
@@ -75,10 +75,10 @@ const bodyAir = (AWAY, ROOM, inside) => {
   else { const none = new THREE.Vector4(), lawn = new THREE.Vector4(), low = new THREE.Vector3(), on = () => D3.u.uZ.value < AWAY[0][0] && D3.u.uMed.value.w < .5, dark = () => { const v = D3.dim.v; low.set(.040 * v.x, .066 * v.y, .020 * v.z); return low; };   // (what lies on the lawn goes down with it: into the lawn's own dusk, not into the sky's)
     for (const [n, a] of [['uMed', () => { const c = dark(); return lawn.set(c.x, c.y, c.z, 0); }], ['uTop', dark], ['uEve', () => none], ['uMead', () => none]]) o[n] = { get value() { return on() ? a() : D3.u[n].value; } }; }
   // (own: the materials take these instead of the shared ones; before they are first drawn)
-  return { uEdge: o.uEdge, own(mats) { for (const m of mats) for (const k in o) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = o[k]; } };
+  return { uEdge: o.uEdge, uClose: o.uClose, own(mats) { for (const m of mats) for (const k in o) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = o[k]; } };
 };
-// (in your room the outdoors goes from its ends inwards, in a narrow band, or a head is a ghost for as long as that takes to pass; then what is left of the belly goes at once, BODY_LEFT, for the cut-away lies ready in it: inner.js)
-const BODY_ROOM = [[-.35, 26.7, 33.3], [-.6, 13, 15.5], [-.78, 5.6, 7], [-.92, 2.5, 3.3], [-1.2, 2.5, 3.3]], BODY_LEFT = [-.92, -.99];
+// (in your room the outdoors goes from its ends inwards, in a narrow band, or a head is a ghost for as long as that takes to pass; from BODY_LEFT on the belly itself, up to the opening, over the cut-away that lies ready under it: inner.js)
+const BODY_ROOM = [[-.35, 26.7, 33.3], [-.6, 13, 15.5], [-.78, 5.6, 7], [-.92, 2.85, 3.3], [-1.02, .32, .36], [-1.2, .32, .36]], BODY_LEFT = [-.92, -1.02];
 const BODY_OUT = bodyAir([[-.35, 26.7, 33.3], [-.7, 14, 46], [-1.0, 8, 46], [-1.25, 6, 46], [-1.5, 6, 46]], BODY_ROOM, false);
 const BODY_FAR = bodyAir([[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 9, 20], [-1.5, 8, 21], [-1.65, 7, 19], [-1.88, 5.5, 11], [-3, 5.5, 11]], [[-.35, 26.7, 33.3], [-.7, 14, 19], [-1.0, 7, 9.5], [-1.5, 6.5, 9], [-1.8, 5.5, 8], [-3, 5.5, 8]], true);
 // (morph: the one text wants every level to have a coarser surface to come from; where the file has none, uMorph is held at 1)
@@ -126,7 +126,7 @@ SETS.body = function (K) {
       more = [person, { update(S, t) { S1.dz = lies(S.dz); rug.update(S1, t); }, load: Z => rug.load(lies(Z)), counts: Z => rug.counts(lies(Z)) }, inner];
       yield; BODY_OUT.own(set.mats.filter(m => !m.userData.within)); BODY_FAR.own(set.mats.filter(m => m.userData.within)); inner.lit();
       // (what lies nearest is drawn first, the lawn and the trees after it: a third of the view is never shaded twice)
-      for (const o of [body, trunk].flatMap(g => g.children).concat(patch)) o.renderOrder = -2; set.group.children.find(g => g.name === 'd3:blanket').traverse(o => { o.renderOrder = -1.9; });
+      for (const o of [body, trunk].flatMap(g => g.children).concat(patch)) o.renderOrder = -2; set.group.children.find(g => g.name === 'd3:blanket').traverse(o => { if (o.isMesh) o.renderOrder = -1.9; });   // (not its group: three.js puts a group's number before all of its meshes', and the whole blanket was shaded first, under everybody)
       G.traverse(o => { if (o.geometry && !set.prime.includes(o.geometry)) set.prime.push(o.geometry); });
     },
     update(S, t) { for (const p of more) p.update(S, t); },
