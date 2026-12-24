@@ -1165,7 +1165,7 @@
       "kick": "Ovarian aging, remade in 3D",
       "col": "#e9b765",
       "desc": "The ovary keeps a diary: every egg it lets go leaves a scar. Two computer readers learn to read it, and the pages of 255 people tell of fifty years.",
-      "len": "Story 6:34 · from an egg to a scar",
+      "len": "Story 6:38 · from an egg to a scar",
       "page": "The living ovary: the diary an ovary keeps, and how to read it",
       "brand": "The living ovary",
       "sub": "the diary an ovary keeps, and how to read it",
@@ -1180,10 +1180,10 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "3e1ece3d008ce53a",
-      "bytes": 13933715,
+      "fp": "d74452a2231c6a8e",
+      "bytes": 13969033,
       "files": {
-        "audio/narration.mp3": "7def34f1327c6a42",
+        "audio/narration.mp3": "eb5239b67fc72733",
         "data/bench.bin": "3930b317b51a72a1",
         "data/egg.bin": "a2727db20814357d",
         "data/grove.bin": "85fed8fd6d8936da",
@@ -1199,7 +1199,7 @@
         "icon.png": "8e628708783cfebf",
         "main.js": "a05d53bdec4c8d2e",
         "minis.js": "35e5689fd3438597",
-        "story.json": "fdbca5cc2948ed94"
+        "story.json": "58d1796c7d35bd9b"
       }
     },
     {
