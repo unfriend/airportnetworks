@@ -82,10 +82,11 @@ function join(M, p, k, most) {
   H = H.map((h, i) => (map.size + own[i].size ? renamed(h, new Map([...map, ...own[i]])) : h));
   // (functions: the same name and text is one; else this program's stands beside it under its own name, and what calls it follows. In their order: each stands after what it calls)
   H = H.map((h, i) => { for (const n of h.order.slice()) { const f = h.G.get(n); if (!f || f.k !== 'fn') continue; const o = MH[i].G.get(n), other = MH[1 - i].G.get(n) || H[1 - i].G.get(n); if (!o || o.w.join(' ') === f.w.join(' ')) { if (!o && other && other.k !== 'fn') throw new Error('merge: ' + n); continue; } h = renamed(h, new Map([[n, fresh(n)]])); } return h; });
+  const OURS = /^(modelMatrix|viewMatrix|modelViewMatrix|projectionMatrix|normalMatrix|cameraPosition|isOrthographic)$/;   // (three.js hands these over by their names)
   // 2. a varying or uniform the merged text has not: one of the same kind that this program does not use will do (fewer to hand over)
   const slot = new Map(), used = new Set(H.flatMap(h => [...h.G.keys()]));
   for (const kind of ['out', 'uniform']) for (const n of new Set(H.flatMap(h => h.order.filter(n => h.G.get(n).k === kind)))) {
-    if (n === 'fxOut' || both(MH, n).length) continue; const s = both(H, n)[0].sig, c = [...new Set(MH.flatMap(h => h.order))].find(m => !used.has(m) && m !== 'fxOut' && !(kind === 'uniform' && p.has && p.has[m]) && both(MH, m).every(o => (o.k === kind || (kind === 'out' && o.k === 'in')) && o.sig === s) && !(M.V.G.get(m) && M.V.G.get(m).k === 'in'));
+    if (n === 'fxOut' || OURS.test(n) || both(MH, n).length) continue; const s = both(H, n)[0].sig, c = [...new Set(MH.flatMap(h => h.order))].find(m => !used.has(m) && m !== 'fxOut' && !OURS.test(m) && !(kind === 'uniform' && p.has && p.has[m]) && both(MH, m).every(o => (o.k === kind || (kind === 'out' && o.k === 'in')) && o.sig === s) && !(M.V.G.get(m) && M.V.G.get(m).k === 'in'));
     if (c) { slot.set(n, c); used.add(c); }
   }
   if (slot.size) H = H.map(h => renamed(h, slot));

@@ -86,13 +86,16 @@ const FX = (() => {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
     uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0), uThree: v1(3),
+    uPlace: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uPlaceK: v4(1, 0, 0, 0),   // (sets/place.js: the light of the place round you in nine numbers a colour, which way it stands, how far it is what lies behind)
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool, uPlace[9]; uniform highp vec4 uPlaceK; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
 uniform highp int uThree;   // (always 3: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture)
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
-vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
+// what lies behind, that way: the place round you (sets/place.js), softly; in a scene with walls of its own two colours and a pool of light
+vec3 fxPlace(vec3 d) { d = vec3(uPlaceK.x * d.x + uPlaceK.y * d.z, d.y, uPlaceK.x * d.z - uPlaceK.y * d.x); return max(uPlace[0] + uPlace[1] * d.y + uPlace[2] * d.z + uPlace[3] * d.x + uPlace[4] * (d.x * d.y) + uPlace[5] * (d.y * d.z) + uPlace[6] * (3.0 * d.z * d.z - 1.0) + uPlace[7] * (d.x * d.z) + uPlace[8] * (d.x * d.x - d.y * d.y), 0.0); }
+vec3 fxBack(vec3 d) { vec3 c = mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); return mix(c, fxPlace(d), uPlaceK.z); }
 `;
   const VSHARED = `
 uniform highp vec3 uSeat;
@@ -588,7 +591,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     if (o.eye) u.uSeat.value.copy(o.eye);
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
-  let stageMesh = null;
+  let stageMesh = null; const hide = x => { if (stageMesh) stageMesh.visible = !x; };   // (a place stands before it: sets/place.js)
   function stage(scene) {
     const U = Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0), uAlone: v1(1), uOther: v1(0) });
     const m = new THREE.ShaderMaterial({ name: 'fx-back', uniforms: U, side: THREE.BackSide, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
@@ -699,6 +702,6 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   }
   // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
   const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
-  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
+  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, hide, prep, moodOf, TILES, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

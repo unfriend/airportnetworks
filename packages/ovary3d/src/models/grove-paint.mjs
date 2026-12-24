@@ -1,4 +1,4 @@
-// Two pictures for the forest that votes, painted here once (run by hand, the results beside this file): the moss it stands on, and a stand-in
+// Two pictures for the forest that votes, painted here once (run by hand, the results beside this file): the moss it stood on in the first draft (no longer used: the ground is painted, place/wood.py), and a stand-in
 // for one square of the stained page, one for each kind the forest may vote for (a vessel, macrophages, a corpus albicans, a growing follicle, in
 // OVARY3D_DATA.KEYS' order; drawn by rules, no donor's slide).
 //   node packages/<key>/src/models/grove-paint.mjs [moss] [square]

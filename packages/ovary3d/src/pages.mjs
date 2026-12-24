@@ -24,7 +24,7 @@ const ROOM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" pres
 
 export async function start() {
   const srv = await serve(root), b = await launch('soft');
-  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0, route = null } = {}) {
+  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0, tilt = 0, route = null } = {}) {
     if (seat) { noUi = true; lens = 0; }
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [];
     await setTestPage(ctx); if (route) await route(ctx);   // (route: a trial's own files in place of some, for a tool)
@@ -39,7 +39,7 @@ export async function start() {
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     if (seat === 'ar') await p.evaluate(r => { const d = document.createElement('div'); d.innerHTML = r; d.setAttribute('style', 'position:fixed;inset:0;z-index:-1;visibility:visible !important'); d.firstChild.setAttribute('style', 'width:100%;height:100%;display:block'); document.body.prepend(d); for (const e of [document.body, document.querySelector('#gl')]) e.style.setProperty('background', 'transparent', 'important'); }, ROOM);
     // the loop is ours: nothing moves between two pictures; the lens keeps its step (no measuring of a slow machine)
-    await p.evaluate(({ noUi, lens, seat, fov, look, high }) => {
+    await p.evaluate(({ noUi, lens, seat, fov, look, tilt, high }) => {
       window.__now = performance.now();
       window.__k = HOST.cur.peek(`(() => {
         GL.renderer.setAnimationLoop(null); APP.playing = false; GL.seat = ${!!seat};   // (GL.seat: a scene that stands otherwise round you in a headset than before the page, as the ring of people does, stands so in these pictures too)
@@ -47,15 +47,16 @@ export async function start() {
         if (${noUi}) { GL.bare = true; GL.camera.clearViewOffset(); GL.fit = Math.max(1, 1.2 / GL.aspect); GL.camera.updateProjectionMatrix(); }
         const st = () => { const r = GL.renderer.info.render; return { calls: r.calls, tris: r.triangles, points: r.points, lens: LENS.step }; };
         // (the headset's seat: the engine's own placing, xrPlace, the eye where the head was as the scene was placed; the page's place is put back after)
-        const eye = new THREE.PerspectiveCamera(${fov}, GL.aspect, .02, 200); eye.rotation.set(0, ${look} * Math.PI / 180, 0); eye.updateMatrixWorld(true);
+        const eye = new THREE.PerspectiveCamera(${fov}, GL.aspect, .02, 200); eye.rotation.set(${tilt} * Math.PI / 180, ${look} * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true);
         // (the panel as the headset hangs it, its words drawn for this moment; the rig stands at the origin on a page)
         const card = () => { if (!${!!seat} || !XR.panelGroup) return; XR.panelGroup.visible = true; for (const P of [XR.main, XR.foot]) { P.want = P.mesh.visible = true; P.last = ''; panelTick(P, performance.now(), true); } };
         const seated = v => { const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()], px = K.U.uPx.value, cc = new THREE.Color(), ca = GL.renderer.getClearAlpha(); GL.renderer.getClearColor(cc);
-          XR.inW = 0; xrPlace(v, 0); w.updateMatrixWorld(true); GL.scene.updateMatrixWorld(true); K.U.uPx.value = ${high} * .5 * XR.R; const at = new THREE.Vector3(); w.localToWorld(at); FX.mix(GL.sets); FX.frame({ t: K.U.uTime.value, eye: new THREE.Vector3(), at, ar: ${seat === 'ar'} }); card(); GL.renderer.setClearColor(0x000000, ${seat === 'ar' ? 0 : 1}); GL.renderer.render(GL.scene, eye); XR.panelGroup.visible = false; GL.renderer.setClearColor(cc, ca); K.U.uPx.value = px;
+          XR.inW = 0; xrPlace(v, 0); w.updateMatrixWorld(true); GL.scene.updateMatrixWorld(true); K.U.uPx.value = ${high} * .5 * XR.R; const at = new THREE.Vector3(); w.localToWorld(at); FX.mix(GL.sets); FX.frame({ t: K.U.uTime.value, eye: new THREE.Vector3(), at, ar: ${seat === 'ar'} }); if (GL.sets.place) GL.sets.place.follow(LOOK.S || {}, APP.mode === 'story' ? '' : X.scene, 0, ${seat === 'ar'}, true, GL.sets); card(); GL.renderer.setClearColor(0x000000, ${seat === 'ar' ? 0 : 1}); GL.renderer.render(GL.scene, eye); XR.panelGroup.visible = false; GL.renderer.setClearColor(cc, ca); K.U.uPx.value = px;
           w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); };
         return {
           draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); if (${!!seat}) seated(APP.mode === 'story' ? storyCam(storyT(APP.t)) : orbit.cur); return st(); },
           busy: () => pageBusy(),
+          turn(l, t) { eye.rotation.set(t * Math.PI / 180, l * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true); },
           explore(set, ctl, turn, tab) {
             if (APP.mode !== 'explore') APP.enterExplore();
             openScene(set, false); X.ctl[set] = {}; for (const k in ctl) { const c = ctlsOf(set).find(x => x.key === k), o = c && c.options.find(o => String(o[0]) === ctl[k] || String(o[1]) === ctl[k]); if (!o) throw Error('no control ' + k + '=' + ctl[k] + ' in ' + set + ': ' + ctlsOf(set).map(c => c.key + '=' + c.options.map(o => o[0]).join('|')).join('  ')); setCtl(set, k, o[0]); }
@@ -64,11 +65,11 @@ export async function start() {
           },
         };
       })()`);
-    }, { noUi, lens, seat, fov, look, high: h * scale });
+    }, { noUi, lens, seat, fov, look, tilt, high: h * scale });
     const wait = ms => p.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
     const settle = async s => { let st; for (let i = 0; i < 400; i++) { const o = await p.evaluate(s => { const st = window.__k.draw(s); return { st, busy: window.__k.busy() }; }, s); st = o.st; if (!o.busy && i >= 1) break; await wait(20); } return st; };
     return { p, errors, w, h,
-      at: s => settle(s),
+      at: s => settle(s), turn: (l, t) => p.evaluate(a => window.__k.turn(...a), [l, t]),   // (turn: the headset's eye looks another way)
       async explore(set, ctl = {}, turn = 0, tab = '') { await p.evaluate(a => window.__k.explore(...a), [set, ctl, turn, tab]); return settle(null); },
       close: () => ctx.close() };
   }

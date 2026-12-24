@@ -11,7 +11,7 @@
 const { at: XR_AT, big: XR_BIG, most: XR_MOST } = OVARY3D_DATA.place.xr, OV_HOME = [0, 0, 0, 0, 0];
 function ovHome() {
   const H = OV_HOME; let w = 0; H.fill(0);
-  for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || !S.group.visible) continue; const a = S.uA.value + 1e-4, x = S.xr, p = (x && x.at) || XR_AT; w += a; H[0] += a * p[0]; H[1] += a * p[1]; H[2] += a * p[2]; H[3] += a * ((x && x.big) || XR_BIG); H[4] += a * ((x && x.most) || XR_MOST); }
+  for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || S.back || !S.group.visible) continue; const a = S.uA.value + 1e-4, x = S.xr, p = (x && x.at) || XR_AT; w += a; H[0] += a * p[0]; H[1] += a * p[1]; H[2] += a * p[2]; H[3] += a * ((x && x.big) || XR_BIG); H[4] += a * ((x && x.most) || XR_MOST); }
   if (w) for (let i = 0; i < 5; i++) H[i] /= w; else { H[0] = XR_AT[0]; H[1] = XR_AT[1]; H[2] = XR_AT[2]; H[3] = XR_BIG; H[4] = XR_MOST; }
   return H;
 }
@@ -32,6 +32,12 @@ function xrPlaceLife(v) {
 //#use xrStandIn
 let XR_IN = 1.6;
 function xrStand() {
-  let best = null, a = 0, all = 0; for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || !S.group.visible) continue; const x = S.uA.value; all += x; if (S.xr && S.xr.seat && x > a) { a = x; best = S; } }
+  let best = null, a = 0, all = 0; for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || S.back || !S.group.visible) continue; const x = S.uA.value; all += x; if (S.xr && S.xr.seat && x > a) { a = x; best = S; } }
   const w = best ? Math.max(a / Math.max(all, .01), a * (best.xr.over || 0)) : 0; XR.inW = w * w * (3 - 2 * w) * (best && best.xr.in !== undefined ? best.xr.in : 1); if (!(XR.inW > .001)) return null; XR_IN = best.xr.unit; return best.cam[best.xr.seat];
+}
+// The panel's home here: low on your left, turned to you, a little smaller than in the other stories, since it holds the chapter's name and the words of now
+// (engine/e6_panels.js): its right edge 26 degrees left of straight ahead, its top just over the height of your eyes. The scenes stand clear of it.
+function xrPanelLow() {
+  const H = XR.panelHome; if (!H) return; H.p.set(-0.74, -0.27, -0.87); H.yaw = Math.atan2(0.74, 0.87);
+  XR.panelGroup.position.copy(H.p); XR.panelGroup.rotation.y = H.yaw; XR.panelGroup.scale.setScalar(0.86);
 }

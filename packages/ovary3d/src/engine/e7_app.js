@@ -60,7 +60,7 @@ function frame(now, xrFrame) {
   if (xr) xrUpdate(S);
   // (this story's own lines: the light and the backdrop; on the page the lens
   // draws the frame, unless it is off; in a headset always straight)
-  lookFrame(tSet, xr);
+  lookFrame(tSet, xr, S, dt);
   if (xr || !LENS.draw(GL.renderer, GL.scene, GL.camera, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);
@@ -119,6 +119,8 @@ function namesFit() {
 }
 // the card: its height the last line's foot, a moment before the voice gets there
 function cardFit(it, t) {
+  // (only what is said now: a paragraph that has gone makes room for the next: engine/e6_panels.js, partsOf)
+  if (it && APP.mode === 'story') for (const g of partsOf(it)) { let gone = g.els.length > 0; for (const e of g.els) if (e.o > 0 || t < e.out) gone = false; if (gone !== g.gone) { g.gone = gone; for (const k of g.kids) k.style.display = gone ? 'none' : ''; CARD.n = -1; } }
   const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
   if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = $('#story').style.height = ''; } return; }
   const leap = Math.abs(t - C.t) > 0.6; C.t = t;      // (a jump along the timeline: the new card stands at once)
@@ -163,7 +165,7 @@ function init() {
     ['Writing the story', () => { buildTimeline(); arrLoad(); }],   // (arrLoad: the story's arrangement, where it has one: tools/engine/SPEC.md)
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); const go = APP.enterExplore; APP.enterExplore = function () { const was = this.mode; go.call(this); if (was !== 'explore') exploreFrom(); }; }],   // (this story's own: the tab that goes with the scene, engine/e4_explore.js)
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
-    ['Making the headset panels', () => { audioInit(); xrSetup(); btnHold(); }],
+    ['Making the headset panels', () => { audioInit(); xrSetup(); xrPanelLow(); btnHold(); }],
     // (its kinds of material made, and asked for one by one with the rest, loadKinds: not all at once)
     ['Making the headset panels', () => { const r = GL.renderer, go = r.compile; r.compile = () => {}; try { xrWarm(); } finally { r.compile = go; } }],
     ['Making the headset panels', () => loadSend(loadKinds()), true, 1, true],

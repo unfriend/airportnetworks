@@ -11,7 +11,7 @@
 // (bLamp: how much of it reaches a place), what the lit table sends back (bFill), and what shows in wet and polished things (bNight: the lamp itself, the table, the window).
 SETS.bench = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('bench'), fx = FX.of(set), M = MODELS.meta('bench'), G = n => MODELS.geo('bench', n), { W, H, SC, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = STAIN();
-  const { TY, YE, ZE, X0, X1, Z1, X2, Y2, Z2, FW, FH, SLOPE, WL, LAMP, SX, SZ, ZS } = M, OFF = .10, SM = FW / W, TURNS = 4, LS = FH * .93, f = x => x.toFixed(4), v1 = x => ({ value: x }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const { TY, YE, ZE, X0, X1, Z1, X2, Y2, Z2, FW, FH, SLOPE, WL, LAMP, SX, SZ } = M, OFF = .10, SM = FW / W, TURNS = 4, LS = FH * .93, f = x => x.toFixed(4), v1 = x => ({ value: x }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const own = STAINED('y'), uGo = v4(0, 0, 0, 0), uDye = v4(0, 0, 0, 0), uRib = v1(0), uSl = v1(new THREE.Matrix4()), uSi = v1(new THREE.Matrix4()), uGl = v4(0, 0, 1, 1), uUp = v1(0), uNite = v4(1, 1, 0, 0), uCut = v4(0, 0, 0, 0), gone = v1(0), XF = X1 + .06, ZF = Z1 + .05;
   const sh = new THREE.DataTexture(yield* (function* () { const a = MODELS.arr('bench', 'shade'), d = new Uint8Array(4 * M.NS * M.NT); for (let i = 0; i < M.NS * M.NT; i++) { if (!(i & 8191)) yield; d[4 * i] = a[2 * i]; d[4 * i + 1] = a[2 * i + 1]; d[4 * i + 3] = 255; } return d; })(), M.NS, M.NT, THREE.RGBAFormat); sh.minFilter = sh.magFilter = THREE.LinearFilter; sh.needsUpdate = true;
   const topT = MODELS.tex('bench', 'top'); topT.anisotropy = 8; topT.wrapS = topT.wrapT = THREE.MirroredRepeatWrapping;
@@ -40,7 +40,7 @@ vec3 bNight(vec3 P, vec3 R, float rough) {
   float fw = min(length(fwidth(R)), 0.4), sp = 0.55 * rough + 0.8 * fw;
   if (R.y > 0.02) { float t = (LP.y - 0.040 - P.y) / R.y; if (t > 0.0) { float r = length(P.xz + R.xz * t - LP.xz), s = 0.010 + sp * t * 0.55, k = 0.172 * 0.172 / (0.172 * 0.172 + s * s); c += WARM * (uNite.x * k * (3.4 * smoothstep(0.172 + s, 0.172 - min(s, 0.16), r) + 13.0 * exp2(-r * r / (0.0011 + s * s)) * 0.0022 / (0.0011 + s * s))); } }
   else if (R.y < -0.02) { float t = (${f(TY)} - P.y) / R.y; if (t > 0.0) { vec2 q = P.xz + R.xz * t; vec3 l, E = bLamp(vec3(q.x, ${f(TY)}, q.y), l); c += vec3(0.115, 0.120, 0.110) * E * l.y * exp2(-0.25 * t); } }
-  if (R.z < -0.05) { float t = (${f(ZS - .25)} - P.z) / R.z; vec2 q = P.xy + R.xy * t; float s = 0.012 + sp * t * 0.5; c += mix(vec3(0.020, 0.045, 0.115), vec3(0.055, 0.075, 0.125), smoothstep(0.9, 0.0, q.y)) * (uNite.y * 2.0 * bBox(q - vec2(1.42, 0.72), vec2(0.50, 0.70), s) * mix(1.0, smoothstep(0.012, 0.03 + s, abs(q.x - 1.42)), 0.85)); }
+  if (R.z < -0.05) { float t = (-2.3 - P.z) / R.z; vec2 q = P.xy + R.xy * t; float s = 0.012 + sp * t * 0.5; c += mix(vec3(0.020, 0.045, 0.115), vec3(0.055, 0.075, 0.125), smoothstep(0.9, 0.0, q.y)) * (uNite.y * 2.0 * bBox(q - vec2(1.42, 0.72), vec2(0.50, 0.70), s) * mix(1.0, smoothstep(0.012, 0.03 + s, abs(q.x - 1.42)), 0.85)); }
   return c;
 }
 float bWet(float nv) { float e = 1.0 - nv, e2 = e * e; return 0.02 + 0.98 * e2 * e2 * e; }
@@ -65,7 +65,7 @@ vec3 bJars(vec3 P) { return bJar(P, vec2(0.72, -0.42), 0.200, vec3(0.16, 0.08, 0
   const GONE = 'vOn *= 1.0 - uGone;', put = (geo, m, order) => { const e = new THREE.Mesh(geo, m); e.frustumCulled = false; e.renderOrder = order || 0; set.group.add(e); return e; };
   yield;
   // -------------------------------------------------------------- the hard things. How rough a thing is says what it is made of (models/bench.mjs)
-  const hard = (n, more = '') => { const g = G(n); return put(g, night(FX.solid(set, { geo: g, grain: { tile: 1, scale: 5, bump: .05, col: .10, rough: .10 }, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE + ` if (uAR > 0.5 && vP.z < ${f(ZS + .20)}) on = 0.0;`,   // (in your own room the bench stands without its shelves)
+  const hard = (n, more = '') => { const g = G(n); return put(g, night(FX.solid(set, { geo: g, grain: { tile: 1, scale: 5, bump: .05, col: .10, rough: .10 }, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE,
     body: `float ro = vCol.a; m.metal = smoothstep(0.155, 0.17, ro) * (1.0 - smoothstep(0.31, 0.32, ro)); float liq = 1.0 - smoothstep(0.070, 0.085, ro), hot = smoothstep(0.95, 0.99, ro); vec3 n0 = normalize(vN); m.col = mix(vCol.rgb, m.col, m.metal); m.n = normalize(mix(n0, m.n, 0.35 * m.metal)); m.rough = clamp(m.rough + 0.5 * min(length(fwidth(n0)), 1.0), 0.05, 0.9); ${more}
     vec3 lit = bSurf(vP, m.n, V, m.col, m.rough, m.metal, m.open, m.sun);
     if (liq > 0.5) { vec3 l, E = bLamp(vP, l); vec2 ln = normalize(l.xz); float nv = clamp(dot(n0, V), 0.0, 1.0), side_ = 1.0 - step(0.5, abs(n0.y)), th = side_ * -dot(normalize(n0.xz + 1e-5), ln), low = smoothstep(${f(TY)}, ${f(TY + .10)}, vP.y); vec3 ab = -log(max(m.col, vec3(0.004))); float thick = mix(1.9, 0.10 + 1.7 * nv, side_); lit = bNight(vP, 2.0 * dot(n0, V) * n0 - V, 0.05) * bWet(nv) + E * exp(-ab * thick) * mix(0.42, (0.30 + 0.45 * low) * (0.8 + 2.4 * pow(max(th, 0.0), 8.0) * low), side_); }
@@ -199,22 +199,12 @@ float bPool(vec2 p, float go, float si, out float since) {
     c = st0 * (E * l.y * s.y * thrown + bFill(vP, vec3(0.0, 1.0, 0.0), s.x)) + E * thrown * (F * bSpec(n, l, V, 0.34) * s.y) + bNight(vP, 2.0 * dot(n, V) * n - V, 0.30) * F * s.x * s.x; k *= 1.0;` }); set.group.add(floor); floor.frustumCulled = false; floor.renderOrder = 1;
   swap(floor.material, 'vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)', 'vec4(fxFin(c), 1.0) * (k * k * vOn)');
   yield;
-  // -------------------------------------------------------------- the room behind: a wall the lamp just reaches, a window with the last blue in it. Not in your own room
-  const WZ = ZS - .24, wg = new THREE.PlaneGeometry(7.4, 3.6, 1, 1); wg.translate(.2, TY + 1.35, WZ);
-  const wall = put(wg, night(FX.solid(set, { geo: wg, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE + ' vOn *= 1.0 - uAR;',
-    body: `vec3 l, E = bLamp(vP, l); float g_ = sin(vP.x * 3.1 + 1.7 * sin(vP.y * 2.3)) * sin(vP.y * 4.7 + sin(vP.x * 1.9)), side_ = vP.x < 0.24 && vP.x > -2.1 ? 0.55 : 1.0; vec3 wallc = vec3(0.20, 0.185, 0.155) * (1.0 + 0.10 * g_), c_ = wallc * (E * max(l.z, 0.0) + bFill(vP, vec3(0.0, 0.0, 1.0), 0.8)) * side_ + wallc * WARM * (0.050 * uNite.x * exp2(-1.6 * length((vP.xy - LP.xy) * vec2(0.8, 1.0))));
-    vec2 q = vP.xy - vec2(1.42, 0.72), a = abs(q); float fr = bBox(q, vec2(0.56, 0.76), 0.006), in_ = bBox(q, vec2(0.50, 0.70), 0.005), bars = max(smoothstep(0.020, 0.014, a.x), smoothstep(0.016, 0.010, abs(q.y - 0.22)));
-    float hz = smoothstep(-0.70, 0.62, q.y); vec3 sky = mix(vec3(0.062, 0.058, 0.066), mix(vec3(0.017, 0.031, 0.072), vec3(0.006, 0.012, 0.036), smoothstep(0.3, 1.0, hz)), smoothstep(0.0, 0.34, hz)); float roof = -0.40 + 0.06 * step(0.1, sin(q.x * 9.0 + 1.0)) + 0.10 * step(0.6, sin(q.x * 5.0 + 2.6)); sky = mix(vec3(0.0045, 0.0060, 0.012), sky, smoothstep(0.0, 0.008, q.y - roof)); { vec2 w_ = abs(q - vec2(-0.27, -0.53)); sky += vec3(0.30, 0.19, 0.08) * smoothstep(0.018, 0.012, w_.x) * smoothstep(0.026, 0.020, w_.y); }
-    vec3 R = vec3(-V.x, -V.y, V.z); vec3 pane_ = sky * uNite.y + vec3(0.0); vec3 wood = vec3(0.10, 0.085, 0.065) * (E * max(l.z, 0.0) + bFill(vP, vec3(0.0, 0.0, 1.0), 0.8)) + vec3(0.0035, 0.005, 0.009) * uNite.y; c_ = mix(c_, mix(wood, pane_, in_ * (1.0 - bars)), fr);
-    { float u_ = max(0.0, 1.0 - 1.2 * length(max(a - vec2(0.56, 0.76), 0.0))); c_ += vec3(0.0025, 0.0045, 0.010) * uNite.y * u_ * (1.0 - fr); }
-    float fade = smoothstep(3.1, 1.6, abs(vP.x - 0.1)) * smoothstep(1.95, 1.0, vP.y); m.emi = mix(vBk, c_, fade);` })), 2);
-  yield;
   // -------------------------------------------------------------- where the slide is: upright in the dark; on its rods; under the slice in the water; up; and before you, as the page
   const V = (x, y, z) => new THREE.Vector3(x, y, z), E = (x, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z, 'ZXY')), flatQ = E(-Math.PI / 2, 0), dipQ = E(-Math.PI / 2, .30), inQ = E(-Math.PI / 2, .55), noQ = new THREE.Quaternion(), REST = V(X2 - OFF, Y2 + .001, Z2 + .035), DIP = V(XF, WL - .078, ZF), _p = V(0, 0, 0), _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _s = V(1, 1, 1), _x = V(1, 0, 0), _o = V(0, 0, 0);
-  // STAND: where the ring's last slide stops, half way through people_pick (sets/people.js takes `slide` for its end): the same place, turn and size
-  const LIE = { at: [.86, -.38, .12], long: .80 }, PH = .51, STAND = [0, 1, 2].map(i => .25 * [-.15, -1.05, -.35][i] + .5 * [.10, .10, .45][i] + .25 * LIE.at[i]), STS = lerp(1, LIE.long / PH, st(0, 1, .2 / .7)) * PH / .86, standQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.25, .35, .12)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)), S0 = V(...STAND);
+  // where the ring's followed slide stops, half way through people_pick, is the ring's to say (its api's stop): the bench's slide begins there, the same place, turn and size
+  const LIE = { at: [.86, -.38, .12], long: .80 }, S0 = V(0, 0, 0), standQ = new THREE.Quaternion(), upQ = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2);
   const lab = { top: '#0a0c13', low: '#070608', pool: '#17130f', size: 1.3, up: .15 }, page = { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 }, mL = FX.moodOf(lab).slice(), mN = FX.moodOf(page), mE = FX.moodOf({ top: '#04060c', low: '#030408', pool: '#070b15', size: 1.6, up: -.05 }), now = FX.moodOf(lab);   // (page: the page's own; mE: the ring's, which the bench comes after)
-  const BENCH = [deep, body, head, wheel, wax, water, glass, paper, floor, wall, slice], BXR = { at: [.42, -.20, -1.55], big: 1.9, most: 1.0 }, AT0 = [.42, -.20, -1.55], PX = { at: [.62, -.04, -2.5], big: 3.6, most: 1.24 };   // (in a headset: the table a little under your hands, clear of the panel; as the slide comes up, the page's own place)
+  const BENCH = [deep, body, head, wheel, wax, water, glass, paper, floor, slice], BXR = { at: [.42, -.20, -1.55], big: 1.9, most: 1.0 }, AT0 = [.42, -.20, -1.55], PX = { at: [.62, -.04, -2.5], big: 3.6, most: 1.24 };   // (in a headset: the table a little under your hands, clear of the panel; as the slide comes up, the page's own place)
   let focus = false, high = true;
   function update(S, t) {
     const inn = clamp(S.bench_in, 0, 1), c = clamp(S.bench_cut, 0, 1), fl = clamp(S.bench_float, 0, 1), on = clamp(S.bench_on, 0, 1), up = clamp(Math.max(S.bench_up, S.bench_lift), 0, 1);
@@ -224,7 +214,7 @@ float bPool(vec2 p, float go, float si, out float since) {
     // the slide
     uUp.value = 0;
     if (up > 0) { const a = st(0, .85, up); _p.lerpVectors(REST, _o, a); _p.y += .34 * Math.sin(Math.PI * Math.pow(a, .8)) * (1 - .45 * a); _p.z += .62 * Math.sin(Math.PI * a); _q.slerpQuaternions(flatQ, noQ, st(.04, .80, up)); _s.setScalar(SM * Math.pow(SC / SM, st(.02, 1, up))); uUp.value = st(0, 1, up); }
-    else if (inn < 1) { const u = st(0, 1, inn), k = st(0, .9, inn); _q.slerpQuaternions(standQ, flatQ, k); _s.setScalar(SM * lerp(STS, 1, u)); _p.set(OFF * lerp(STS, 1, u), 0, 0).applyQuaternion(_q); _p.set(lerp(S0.x, REST.x + OFF, u) - _p.x, lerp(S0.y, REST.y, u) + .24 * Math.sin(Math.PI * u) - _p.y, lerp(S0.z, REST.z, u) - _p.z); }
+    else if (inn < 1) { const p = typeof GL !== 'undefined' && GL.sets && GL.sets.people, STS = (p ? p.api().stop(S0, standQ) : .6) / .86, u = st(0, 1, inn), k = st(0, .9, inn); standQ.multiply(upQ); _q.slerpQuaternions(standQ, flatQ, k); _s.setScalar(SM * lerp(STS, 1, u)); _p.set(OFF * lerp(STS, 1, u), 0, 0).applyQuaternion(_q); _p.set(lerp(S0.x, REST.x + OFF, u) - _p.x, lerp(S0.y, REST.y, u) + .24 * Math.sin(Math.PI * u) - _p.y, lerp(S0.z, REST.z, u) - _p.z); }
     else {
       _s.setScalar(SM); const g = st(.22, .95, fl);
       if (on <= 0) { const h = st(0, .55, g), dn = st(.50, 1, g); _p.lerpVectors(REST, DIP, st(.05, .55, g)); _p.y = lerp(REST.y + .30 * h, DIP.y, dn); _p.x += .46 * st(.05, .5, g) * (1 - st(.25, 1, dn)); _q.slerpQuaternions(flatQ, inQ, h); _q.slerp(dipQ, st(.4, 1, dn)); }
