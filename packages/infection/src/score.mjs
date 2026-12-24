@@ -105,7 +105,7 @@ const WAY = [
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
   ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
-  ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(40, 4)'], ['cut.last', 11.5, G, 7.7e6, 'face(30, 40)'],
+  ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(34, 6)'], ['cut.last', 11.5, G, 7.7e6, 'face(30, 40)'],
 ];
 
 // where explore mode stops on the way
@@ -113,10 +113,13 @@ const STOPS = { globe: ['wave.start', 3], map: ['wave.ring', 8], vienna: ['arriv
 
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
-move('globe_net', 0, ['title.carried', 1, 4, 1]);
-move('globe_day', -1, ['wave.start', 2.2, 0, 0], ['wave.start', 2.3, 5, 14], ['wave.chaos', 0, 9, 52], ['wave.fold', 2, 3.5, 0], ['wave.ring', 1.6, 8, 64], ['wave.vienna', 0, 2, 30], ['cut.time', .5, 0, 0], ['cut.time', 3.5, 9, 70]);
+move('globe_net', 0, ['title.carried', 1, 5, 1], ['cut.last', 3, 6, 0]);
+move('globe_day', -1, ['wave.start', 2.2, 0, 0], ['wave.start', 2.3, 5, 14], ['wave.chaos', 0, 9, 52], ['wave.fold', .3, 2.4, 0], ['wave.ring', 1.2, 1.4, 14], ['wave.ring', 2.6, 10, 80], ['wave.vienna', .6, 5, 112], ['arrive.plane', 2.6, 0, -1], ['cut.time', 4.2, 0, 0], ['cut.time', 4.3, 9, 70]);
+move('globe_cut', 0, ['cut.time', 3.2, 2.4, 1]);
+move('globe_one', 0, ['wave.vienna', .2, 1.6, .8], ['arrive.plane', -1, 3, 1], ['cut.time', 0, 0, 0]);
+move('globe_plane', .06, ['wave.vienna', 1, 14.2, 1], ['cut.time', 0, 0, 0]);
 move('globe_fold', 0, ['wave.fold', 3, 5.5, 1], ['arrive.plane', -1.6, 3.4, 0]);
-move('globe_dawn', 0, ['cut.time', 0, 0, .25], ['cut.time', 3, 18, 1]);
+move('globe_dawn', 0, ['cut.time', 5, 18.5, 1]);
 move('port_land', 0, ['arrive.nobody', 0, 8, 1]);
 move('port_day', 0, ['out.you', -1, 0, 1]);
 move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);

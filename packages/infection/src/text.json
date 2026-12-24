@@ -129,5 +129,13 @@
     "ctl.lawn": {"en":"The lawn"},
     "ctl.door": {"en":"The door"},
     "ctl.ride": {"en":"The ride"},
-    "ctl.nucleus": {"en":"The nucleus"}
+    "ctl.nucleus": {"en":"The nucleus"},
+    "lbl.globe.chicago": {"en":"Chicago"},
+    "lbl.globe.vienna": {"en":"Vienna"},
+    "lbl.globe.london": {"en":"London"},
+    "lbl.globe.dubai": {"en":"Dubai"},
+    "lbl.globe.tokyo": {"en":"Tokyo"},
+    "lbl.globe.sydney": {"en":"Sydney"},
+    "lbl.globe.saopaulo": {"en":"São Paulo"},
+    "lbl.globe.day": {"en":"day {0}"}
   } }
