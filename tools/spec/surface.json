@@ -81,7 +81,7 @@
   "loading": {"g":"shell"},
   "lowpoly": {"g":"shell"},
   "makeRenderer": {"g":"story","does":"makeRenderer(opts): the app's one WebGLRenderer, made at the first call with opts (stencil off) and returned by every later call; the only way a story gets a renderer. Called in the story's first load step."},
-  "menu": {"g":"story","does":"The Stories screen's sets (index part 20). cards(): the cards of the set on show (stories or Experiments); title(): its title ('Network stories', 'Experiments' or 'No stories here'). Read by the headset's own Stories screen."},
+  "menu": {"g":"story","does":"The Stories screen's sets (index part 20). cards(): the cards of the set on show (stories, Experiments or Earlier experiments); title(): its title ('Network stories', 'Experiments', 'Earlier experiments' or 'No stories here'). Read by the headset's own Stories screen."},
   "menuPage": {"g":"story","does":"menuPage(p, off): adds a page of the story's own to the headset menu, p = { id, label, draw(K), sig(), press(id) }; gives a function that removes it (menuPage(id, null) does too). While the story is on show."},
   "meta": {"g":"story","does":"meta(key): the list entry of a story, page or package (title, icon, base ...) or undefined when there is none. Read only."},
   "mode": {"g":"story","w":true,"does":"The headset session's mode, 'immersive-vr', 'immersive-ar' or null. The engine writes it with HOST.session as its session starts (w); otherwise read only."},

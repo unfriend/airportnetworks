@@ -46,7 +46,7 @@ const full = v => str(v) && v.trim().length > 0 && v.length <= 600;
 // minis: the file of its own miniatures (built from src/minis.js by tools/lowpoly/build.mjs; SPEC.md "Miniatures");
 // icon: its stations' miniature in a shared room (<key>.<set>): one of its own, or another package's or the shell's
 // (lowpoly.js); intro: an introduction, not one of the stories (the tutorial: skipped by the default start, Repeat all
-// and the count)
+// and the count); earlier: one of the experiments whose card is on the set Earlier experiments (v404)
 const MINIFILE = /^[a-z0-9][a-z0-9_-]*\.js$/, MINI = /^[a-z][a-z0-9-]*\.[a-z0-9-]+$/;
 const readText = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } };
 // the file a miniature's name points to (its package's minis file, or lowpoly.js for the shell's): whether it registers it
@@ -61,7 +61,7 @@ const mini = v => str(v) && MINI.test(v);
 const FIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, version: opt(str), title: full, kick: full, col: v => str(v) && COL.test(v), desc: full,
   len: opt(str), page: opt(full), brand: opt(full), sub: opt(str), aria: opt(full), thing: opt(full), loading: opt(full),
-  authors: opt(str), life: opt(v => typeof v === 'boolean'), list: opt(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: opt(v => Number.isInteger(v) && v >= 1),
+  authors: opt(str), life: opt(v => typeof v === 'boolean'), list: opt(v => ['stories', 'experiments', 'hidden'].includes(v)), earlier: opt(v => v === true), needs: opt(v => Number.isInteger(v) && v >= 1),
   minis: opt(v => str(v) && MINIFILE.test(v)), icon: opt(mini), intro: opt(v => v === true), order: opt(v => Number.isInteger(v) && v >= 0),
   engine: opt(v => Number.isInteger(v) && v >= 1),   // (v276: put together by the shell when it opens, from the engine's parts: SPEC.md, "engine")
   aside: opt(v => v === true),   // (23 December 2026: its program compiled away from the frames: SPEC.md, "aside")
@@ -117,7 +117,7 @@ entries.sort((a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : 1));
 for (const l of left) console.log(l);
 const text = JSON.stringify(order.length ? { api: API, order, packages: entries } : { api: API, packages: entries }, null, 2) + '\n';
 const had = (() => { try { return fs.readFileSync(out, 'utf8'); } catch (e) { return null; } })();
-const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experiments' ? ` (${e.list})` : '')).join(', ') || 'none';
+const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experiments' ? ` (${e.list}${e.earlier ? ', earlier' : ''})` : '')).join(', ') || 'none';
 
 // ---- the extras (extras/<key>/, extras/README.md: the contract; docs/agents/shell.md, "Extras"): things the shell offers
 // beside the stories, a spaceship game first, each a folder of its own with extra.json, listed in extras/index.json by this

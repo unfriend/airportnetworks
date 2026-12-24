@@ -124,9 +124,9 @@ block('developer tools', async () => {
         const a = await xp.evaluate(async () => ({ pr: HOST.perfRun === undefined, card: !!document.getElementById('perfCard'), lp: HOST.extras.listed('perfRun'), lt: HOST.extras.listed('takes'),
           mp: await HOST.mods.load('perfRun'), mt: await HOST.mods.load('takes'), list: HOST.extras.list().map(m => m.key) }));
         if (!a.pr || a.card || a.lp || a.lt || a.mp !== null || a.mt !== null || a.list.includes('perfrun') || a.list.includes('takes')) throw new Error('#perfrun in the copy without them: ' + JSON.stringify(a));
-        // developer mode's cards on the Experiments set: the bench's, not the performance run's two
-        await xp.goto(srv0.url + 'index.html#experiments');
-        await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && HOST.menu.at === 'experiments' && HOST.extras.state().read && document.querySelector('#picker .card[data-story="bench-card"]'), null, { timeout: 60000 });
+        // developer mode's cards on the earlier experiments (v404): the bench's, not the performance run's two
+        await xp.goto(srv0.url + 'index.html#earlier');
+        await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && HOST.menu.at === 'earlier' && HOST.extras.state().read && document.querySelector('#picker .card[data-story="bench-card"]'), null, { timeout: 60000 });
         await xp.waitForTimeout(1000);
         const c = await xp.evaluate(() => ({ dom: [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story), cards: HOST.menu.cards().map(c => c.key) }));
         if (c.dom.concat(c.cards).some(k => k === 'perfrun-card' || k === 'handson-card') || !c.cards.includes('bench-card')) throw new Error('the cards: ' + JSON.stringify(c));
