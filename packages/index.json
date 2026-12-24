@@ -1448,7 +1448,7 @@
       "title": "Faster than the shark",
       "kick": "Pass it on, remade in 3D",
       "col": "#4fc3d9",
-      "desc": "3,214 sardines, 3,214 airports and 3,214 skin cells do the same thing: they pass something on, from neighbour to neighbour. Swim in the school, watch an outbreak travel, and see a cut in your skin call for help. In English and German.",
+      "desc": "3,214 sardines, 3,214 airports and 3,214 skin cells do the same thing: they pass something on, from neighbour to neighbour. Swim with them. In English and German.",
       "len": "Story 5:34 · English and German",
       "page": "Faster than the shark: how a message gets passed on",
       "brand": "Faster than the shark",
@@ -1463,8 +1463,8 @@
       "icon": "pass3d.school",
       "needs": 364,
       "engine": 1,
-      "fp": "c3f573b11ea4f54a",
-      "bytes": 12763967,
+      "fp": "4bde7b4d0677e6ea",
+      "bytes": 12763895,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1493,7 +1493,7 @@
         "icon.png": "3cab70e458bfd826",
         "main.js": "0f1fd22fd3bf74e2",
         "minis.js": "68905de8f4ab2f30",
-        "story.json": "1a5dd08f4519e613"
+        "story.json": "30cbbd29fbcdae24"
       }
     },
     {
