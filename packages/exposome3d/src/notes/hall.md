@@ -17,6 +17,10 @@ The set `sets/hall.js` (chapters Shelves, Threads and the start of Blood), its d
   and two triangles each. Near you (`hall_close`) the real balls and sticks of a dozen stand in their place.
 - A substance with no structure of its own (a mixture, a protein, "soot") is a small clump. A salt's parts, which RDKit laid on top of each other, are set 2.7 Å apart.
 - **The shelves** are ours: twelve bays, one a family (a substance of several stands in its first), small molecules above.
+- **Six come forward by name** while the voice names the kinds: atrazine (a weedkiller), paracetamol, mercury, capsaicin (from chilli), oestradiol, and
+  benzo[a]pyrene for soot, which has no single molecule. Mercury is one atom, so it is one ball, drawn larger than its neighbours' atoms.
+- **The bows in front of the shelves** are 1,700 of those threads, dealt out by lot among those longer than a hand; how far each stands out is ours. As the network
+  pulls, a bow travels with its two molecules and goes out when both have arrived (`hBow`, `iNa`, `iNb`).
 - **The threads drawn** are the 13,000 strongest (the file holds 45,000, for the names of a substance's nearest). A thread a hair long is dimmed: a hundred of them in one knot burnt white.
 - **Three groups have our colours** (`SPOKEN`): two of the authors' are greys, and they are the ones the voice speaks of. Whatever is not spoken of turns to slate.
 - The room is warm while the shelves stand and a clear night once the threads have pulled (`mWarm`, `mNight`); the shelves' light goes out, they are not cut away.
