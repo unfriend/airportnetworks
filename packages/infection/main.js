@@ -2238,7 +2238,7 @@ return 1.0 - 0.75 * smoothstep(0.1, 0.8, clamp(pow(textureLod(tPlanetSky, n, 1.0
  return{prep,begin:()=>{if(!L.job)prep(1);},ball,sphere,make,dispose,L};
 })();
 const SCALE={
- win:0.6,y:-0.76,low:76,nTop:7,nBot:-9,top:0.82,
+ win:0.6,y:-0.76,low:94,nTop:7,nBot:-9,top:0.82,
  xr:{at:[1.296,1.525,0.827],win:0.448,ry:-0.784,lx:-0.176,top:0.76,bot:-0.336,cell:0.092,value:0.112},
  cell:26,value:30,tall:15,
  line:[1.6,2.6],fine:[5,14],
@@ -2442,6 +2442,7 @@ float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a 
  G.len=Math.min(2*SCALE.win,Math.max(0.5,to-from));G.rx=Math.max(from,Math.min(to-G.len,-0.5*G.len));
  G.top=lying?yT-72*u:phone?yT-128*u:Math.min(G.ry+SCALE.tall*cell,SCALE.top,yT-84*u);
  G.per=Math.max(0.02,(G.top-(lying?yT-(h-150)*u:phone?SCALE.y+60*u:G.ry))/(R.NT-SCALE.nBot));
+ TRIP.ladder=phone?0:(((G.lx-3.4*cell)*bx+_s0.x)*.5+.5)*w;
  return G.len/u;
  }
  return Object.assign(set,{params:{trip_at:0},anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]},
@@ -3540,7 +3541,7 @@ const dataFiles=()=>Object.keys((pkgMeta()||{}).files||{}).map(f=>(/^data\/([\w-
 //#use narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
 const DEF_MORE={},LIN=new Set(['trip_at','globe_day']),LOG=new Set();
 const said_=p=>Object.fromEntries(SET_ORDER.filter(k=>SETS[k][p]).map(k=>[k,SETS[k][p]]));
@@ -3562,6 +3563,29 @@ function storyHTML(){
  out:title('out')+p('out.bud')+hot('out.ring')+p('out.you')+credits('out'),
  cut:title('cut')+p('cut.again')+p('cut.anti')+p('cut.alarm')+p('cut.air')+p('cut.time',F.later)+hot('cut.last')+credits('cut'),
  };
+}
+const _box=[],_row=[],_rowBy=(p,q)=>p.y-q.y;
+function placeLabels(list,alphaOf){
+ const W=window.innerWidth,H=window.innerHeight,end=GL.wide&&TRIP.ladder?TRIP.ladder:W;let n=0,m=0;if(LRECT.f!==(window.__frames||0))labelRead();const pr=LRECT.pr;
+ _row.length=0;
+ for(const L of list){
+ let o=Math.round(alphaOf(L)*100)/100,x=0,y=0;
+ if(o>0){labelPos(L,_v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);if(_v.z>1||Math.abs(_v.x)>1.2||Math.abs(_v.y)>1.2)o=0;}
+ if(o>0){
+ if(L.nar!==!GL.wide){L.nar=!GL.wide;const sx=L.el.querySelector('.sx');if(sx)sx.style.display=L.nar?'none':'';L.w=0;}
+ if(!L.w){L.w=L.el.offsetWidth||120;L.h=L.el.offsetHeight||22;}
+ const sx=(_v.x*.5+.5)*W;x=sx+9;y=(-_v.y*.5+.5)*H-11;if(x+L.w>end-8)x=Math.min(sx-9,end-8)-L.w;
+ if(pr.width&&y+L.h>pr.top&&y<pr.bottom&&x<pr.right+6){if(GL.wide&&sx>pr.right-40)x=pr.right+6;else o=0;}
+ if(y+L.h>LRECT.bar-4||y<50)o=0;x=Math.max(6,Math.min(x,W-L.w-6));
+ }
+ if(o!==L.o){L.el.style.opacity=o;L.o=o;}
+ if(o>0){const r=_box[n]||(_box[n]={L:null,x:0,y:0,w:0,h:0});n++;r.L=L;r.x=x;r.y=y;r.w=L.w;r.h=L.h;_row.push(r);}
+ }
+ _row.sort(_rowBy);
+ for(m=0;m<n;m++){
+ const r=_row[m];for(let pass=0;pass<6;pass++){let hit=null;for(let i=0;i<m;i++){const b=_row[i];if(r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h){hit=b;break;}}if(!hit)break;r.y=hit.y+hit.h+2;}
+ r.L.el.style.transform=`translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)`;
+ }
 }
 function storyVals(){return{};}
 function storyTimed(){}
