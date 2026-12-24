@@ -60,7 +60,7 @@ export default {
       closed: false,
     },
     'organs.liver': {
-      mat: { family: 'wet', cut: 'plane' }, close: { px: 700, seat: 0.95, Z: -1.0 }, outline: [0],
+      mat: { family: 'wet' }, close: { px: 700, seat: 0.95, Z: -1.0 }, outline: [0],
       levels: [{ tris: 9000, px: 60 }],
       seen: ['a broad brown-red back', 'one sharp lower edge with two notches', 'a soft pale cord in the cleft between two lobes'],
       build(F) { const p = parts(F), own = p.liver.kind.slice(), m = lit(F, p.liver, p.bvh, 0.17); m.kind.set(own); return { mesh: seen(F, m, p.bvh), maps: { 'organs.comb': comb(F) } }; },

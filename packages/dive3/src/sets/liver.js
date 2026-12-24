@@ -40,7 +40,7 @@ void d3Body(inout Surf s, vec3 L) {
       N.uNet.value.set(.70 * sm(-1.2, -1.5, Z), .62 * sm(-.7, -1.1, Z));
       N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },
-    load(Z) { return here(Z) ? [{ family: 'wet', share: bodyOpen(Z) * (1 - .8 * sm(-1.3, -1.75, Z)) * Math.min(.8, .20 * Math.pow(10, -2 * (Z + .75))), over: 1.05, ops: D3.ops(mesh.material).f, name: 'liver' }] : []; },
+    load(Z) { return here(Z) ? [{ family: 'wet', share: bodyOpen(Z) * (1 - .8 * sm(LOB_FILM.OPENS, -2.05, Z)) * Math.min(.8, .20 * Math.pow(10, -2 * (Z + .75))), over: 1.05, ops: D3.ops(mesh.material).f, name: 'liver' }] : []; },
     counts(Z) { const k = here(Z) ? 0 : -1; return { draws: k < 0 ? 0 : 1, tris: k < 0 ? 0 : tris, points: 0, segs: 0, glass: 0, models: [{ name: NAME, px: px(Z), level: k, levels: lv, here: k >= 0 }] }; },
     // (places here are from the ball's middle, as every level's own)
     sdf: p => Math.hypot(p[0], p[1], p[2]) - Rd, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },

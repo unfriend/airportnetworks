@@ -23,7 +23,7 @@ each level its scale 10^(L - Z). It is a pure function of Z, t and the seat.
 
 `PL.slab(Z)` gives the heights over the focus, in units: `uPlane` 0.4 (nothing stands higher near the focus), `uCut` (where the opened
 things are cut), `uLid` (the cut face shown) and `uTide` (the floor of an opened thing): `uTide <= uCut <= uLid <= uPlane`.
-Which cut a level may use: the liver `plane`; the lobules and their cells `ride` (their ground lies in the plane); the nucleus
+Which cut a level may use: none for the liver (its skin opens, `LOB_FILM`); the lobules and their cells `ride` (their ground lies in the plane); the nucleus
 `cap`. The cell, the chromatin and the helix are cut by no shader: the cell is carved open in its file and lies whole under the plane. A `ride` mesh ignores its own place and scale: it is laid by `uScale`, so what moves it is the material's
 `move` text (`cells.js` sinks its floor so).
 
@@ -116,8 +116,8 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   body). At `PARK_OUT` (-1.335, `sets/park.js`) all of it is that dark, and it is no longer drawn. **The lit round on the belly** (`BODY_FAR`, `sets/body.js`) goes into the very same dark, so a head
   half out of it is a head beside a lamp. While any evening is left, nothing of the person is let go (`held`): against a sky not quite as dark each piece would go like a tile off a wall.
   Not in AR: there it is your room, and the way out of the person is a narrow band (`AR_BAND`).
-- **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (`LOB_RIM` in
-  `sets/cells.js`: the lobules in the liver's dome, Z -1.52 to -2.3). Else it is a round patch on it, whatever its colour.
+- **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (no level does so
+  since 24 December 2026: the liver's skin opens instead, `LOB_FILM` in `sets/cells.js`). Else it is a round patch on it, whatever its colour.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
   A large thing with a soft edge (`leave`, a cut) that goes out in the far band is five steps with hard edges, for its alpha is a share of a pixel's four samples: put it into `D3.melting` for as long, with
   `blendSrc` One (its colour is multiplied already) and its triangles from the seat outwards (`WALL_FIRST` in `sets/inner.js`). And what lies under a cut's edge is drawn before it, or your room shows there as a hair line.
@@ -163,7 +163,7 @@ stay in `src/stubs/` for a new level's first days. `stand.js` is built in only w
 
 The one far sphere (`d3:back`, 33.3 units, `D3.mat('haze')`, drawn last) is the spine's, `diveGround()`; in AR it is not drawn, and your
 room shows through. Its colour, `d3Far`, is also what every far thing goes over into: `top` overhead to `med` at the horizon and below, lighter towards the key
-light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the walls of `sets/around.js`, from Z -4.32 on; among the lobules it stands behind the other face of the cleft (`lob.roof`) (`notes/S6.md`, `notes/around.md`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
+light (both in `D3_MOOD`, a row a Z). It is left out where something else closes the view all round: the walls of `sets/around.js`, from Z -5.66 on (`notes/around.md`); in the liver it wears that one's own dark red (`AROUND.air`). Whoever wants another sky changes those two, never a set. three.js' stars of the shell stay hidden: the globe's set brings its own.
 
 ## 6. The scale (always on screen), the panel
 

@@ -1,22 +1,21 @@
-// All the way in 3, lobule (S6): the liver as the cutting plane opens it. A carved, wet landscape of lobules, each about a
-// millimetre across: channels full of blood run from the vessels at its corners in to a vein in its middle. The models are
-// data/tissue.bin (src/models/tissue.mjs), in tenths of a millimetre from the focus; the cells beside the focus are cells.js.
-//   lob.roof    the same lobules once more, hung over you: around you they are the other face of a cleft in the liver (LOB_ROOF)
-//   lob.field   2,900 copies of one unrolled lobule: each corner of a copy asks the table uSides for its own lobule's outline, so
-//               neighbours share their borders to the digit and no two are alike. Channels, cells, the light on its low cushion and the well in its middle
-//               are worked out for each pixel, so they are the same at every level: from two pictures (lob.slope says how the ground tilts and how far the
-//               next channel's edge is, lob.plan what lies there) and from where the pixel lies from the vein's middle
-// Its scale: everything rides in the plane, laid by uScale; the relief is a share of the view at first and the true one at the end.
-const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 3000;
-// iPos: the middle's x, the lobule's number (its row in uSides), z; iQuat: turn and flip of its pattern, how deep it sits, its vein's
-// size; iTint: tone, how wide it is in the mean (of 1.28 mm); a: which pattern it wears, in fifths (1: our own lobule's, laid out flat; 2 and 3: two others, round). uForm:
-// how far the border falls, how unequal the tops are (units), how much its light says of that (a slope), how deep a channel is (um); uCalm: the relief goes
-// near the focus, inside x to y units
+// All the way in 3, lobule (S6): under the liver's skin its lobules stand as what they are, six-sided columns about a millimetre across, a causeway of
+// them at different heights: channels full of blood run on each one's top from the vessels at its corners in to a vein in its middle, and down its sides.
+// The models are data/tissue.bin (src/models/tissue.mjs), in tenths of a millimetre from the focus; the cells beside the focus are cells.js.
+//   lob.field   copies of one unrolled lobule: each corner of a copy asks the table uSides for its own lobule's outline, so neighbours share their borders to the digit
+//               and no two are alike, and LOB_LAND how high it and its neighbours stand. Channels, cells, a few shadows and the mouth of the vein are worked out for each
+//               pixel, so they are the same at every level: from two pictures (lob.slope says how the ground tilts and how far the next channel's edge is, lob.plan what lies there)
+//   lob.group   the vessels at a corner, cut pipes in a sleeve of fibres, a little proud of the tissue (LOB_PORT)
+//   lob.sky     the skin you came through, from inside, over your head (LOB_SKY)
+// Its scale: everything rides in the plane, laid by uScale; heights are their own size, and the bowl round your seat a share of the view.
+const LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 3000;
+// iPos: the middle's x, the lobule's number (its row in uSides), z; iQuat: turn and flip of its pattern, its vein's size (w); iTint: tone, how wide it is in the mean (of 1.28 mm); a: which pattern
+// it wears, in fifths (1: our own lobule's, laid out flat; 2 and 3: two others, round). uForm: how high the bowl stands at our own column's middle (taken off, so that its top lies in the plane), how
+// far the skin over them has gone (1: there is none), how deep a channel is (um)
 // LOB_LAND: how high each column stands (its top over our own's, which lies in the plane; tenths of a millimetre), from the place of its middle alone, so that each side of a column knows how high
 // its neighbour is: in terraces, a few beside one another nearly level and then a step, here and there one broken off lower. And the bowl: from where you sit they rise round you (uBowl: to the right,
 // the left, the front, behind you, units a unit; in units of the view, from a column's middle: each keeps a level top)
 const LOB_LAND = `
-uniform highp vec4 uBowl, uForm; uniform highp vec3 uFilm;
+uniform highp vec4 uBowl; uniform highp vec3 uForm, uFilm;
 float lobSp(float v) { return 0.5 * (sqrt(v * v + 1.0) + v) - 0.5; }
 float lobBowl(vec2 P) { return uBowl.x * lobSp(P.x) + uBowl.y * lobSp(-P.x) + uBowl.z * lobSp(-P.y) + uBowl.w * (lobSp(P.y - 6.0) + 0.5); }
 float lobTall(vec2 m) {
@@ -27,12 +26,12 @@ float lobTall(vec2 m) {
 // (in AR: how far a column past the piece's outline has sunk to its foot, 1: gone. Ours never: it is cut along the outline)
 float lobOff(vec2 m) { return uPiece > 1e5 || dot(m, m) < 25.0 ? 0.0 : smoothstep(-0.25, 0.15, lobPast(m) + max(5.0 * uScale - 0.6, 0.0) + 0.22 * sin(1.7 * m.x + 2.3 * m.y)); }
 // (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units; .z: how deep the piece's foot lies)
-float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(min(uForm.x * lobTall(m) * uScale + lobBowl(P) - uForm.y, uFilm.x - uFilm.y * dot(P, P)), -uFilm.z, lobOff(m)) / uScale; }
+float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(min(lobTall(m) * uScale + lobBowl(P) - uForm.x, uFilm.x - uFilm.y * dot(P, P)), -uFilm.z, lobOff(m)) / uScale; }
 `;
 const LOB_MOVE = LOB_EDGE.glsl + LOB_RISE + LOB_LAND + LOB_FILM.glsl + 'uniform vec3 uWall;' + LOB_TONE + `
 uniform highp sampler2D uSides; uniform highp vec3 uBox; uniform vec3 uLamp;
 varying highp vec4 vUvs; varying vec4 vWayA, vWayB, vLob, vHalf; float lobSeen = 1.0;
-uniform highp vec2 uRing, uRed;
+uniform highp vec2 uRed;
 vec4 lobCorner(float k, float row) { return texture(uSides, vec2((k + 0.5) * 0.125, (row + 0.5) / ${LOB_ROWS.toFixed(1)})); }
 // (the lobule beyond the side from A to B: its middle is ours, mirrored: so the plan is made, tissue-plan.mjs)
 vec2 lobBeyond(vec2 m, vec2 A, vec2 B) { vec2 e = B - A, n = vec2(e.y, -e.x); return m + n * (2.0 * dot(A, n) / max(dot(n, n), 1e-6)); }
@@ -45,10 +44,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w, Rm = 12.8 * iTint.g, Rg = R - 0.09, rho = plainly > 1.5 ? 0.0 : min(0.7, 0.13 * R);   // (plainly: how plain a level this is; from afar a flat top with a sharp edge. 1.01: places are stored rounded)
   float t = clamp((v - ${LOB_V0}) * ${(1 / (1 - LOB_V0)).toFixed(5)}, 0.0, 1.0), Rc = min(Rm, 1.7 * R), r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : min(w + (mix(Rc, R, t * t * (3.0 - 2.0 * t)) - w) * t, mix(R, Rg, t));
   // (y: how deep it lies under its own top: a round shoulder; the side, down to where the next one's top begins, and a little on into the dark between them)
-  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = (kind < 1.5 ? 1.0 - smoothstep(-0.4, 0.0, lobPast(m)) : 1.0) * smoothstep(26.0, 52.0, 1428.0 * w * 2.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat)), low = max(dH + 0.6 * rho, rho + 0.4); if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
+  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = (kind < 1.5 ? 1.0 - smoothstep(-0.4, 0.0, lobPast(m)) : 1.0) * smoothstep(15.0, 32.0, 1428.0 * w * 2.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat)), low = max(dH + 0.6 * rho, rho + 0.4), splay = side > 0.75 ? 0.25 : plainly > 1.5 && side > 0.4 ? 0.14 : 0.0; if (plainly > 1.5) low += 1.2; if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
   if (v < 0.125) { r = w * (hole ? min(v * 40.0, 0.94) : 1.0); y = hole ? 2.6 * w * open : 0.16 * w * open; }
-  vec2 tip = 0.10 * vec2(sin(iTint.r * 91.0), cos(iTint.r * 57.0)) * smoothstep(0.0, 0.5, uForm.x) * step(1.5, kind), c = m + u * (r + (side > 0.75 ? 0.25 : 0.0));
-  if (kind < 1.5 && uPiece < 1e5) { float l = length(c) * uScale; vec2 o = c / max(length(c), 1e-3); float O = lobOut(o) - 0.6 * (1.1 - uFilm.z); if (l > O) { c = o * (O / uScale); nE = o; low = max(low, uFilm.z / uScale + H); if (side > 0.0) y = mix(0.0, low, clamp(max(side - 0.02, 0.0) * 2.0833, 0.0, 1.0)); } }
+  vec2 tip = 0.10 * vec2(sin(iTint.r * 91.0), cos(iTint.r * 57.0)) * step(1.5, kind), c = m + u * (r + splay);   // (splay: far down each goes a little past the border, into its neighbour, so that nobody looks out between two: in AR your room would shine there)
+ 
+  if (kind < 1.5 && uPiece < 1e5) { float l = length(c) * uScale; vec2 o = c / max(length(c), 1e-3); float O = lobOut(o) - 0.5 * smoothstep(0.58, 0.39, uFilm.z); if (l > O) { c = o * (O / uScale); nE = o; low = max(low, uFilm.z / uScale + H); if (side > 0.0) y = mix(0.0, low, clamp(max(side - 0.02, 0.0) * 2.0833, 0.0, 1.0)); } y = min(y, uFilm.z / uScale + H); }   // (nothing of it hangs lower than the piece's foot; once the cells are out it draws in under them)
   p = vec3(c.x - m.x, y - H + dot(tip, c - m), c.y - m.y);
   // (its normal: up on the top, a little tilted; over the shoulder; straight out on the side)
   { float s1 = side > 0.0 ? 1.0 : x; n = normalize(vec3(nE * s1, sqrt(max(0.0, 1.0 - s1 * s1)) + 1e-3).xzy + vec3(-tip.x, 0.0, -tip.y)); if (v < 0.125 && v > 0.01) n = normalize(vec3(-u.x, hole ? 0.2 : 1.2, -u.y) * vec3(open, 1.0, open)); }
@@ -60,9 +60,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float l0 = 0.0, l1 = 0.0; { vec2 a0 = lobCorner(0.0, row).xy, b0 = a0; for (int i = 1; i < 9; i++) { vec2 b1 = lobCorner(float(i), row).xy; float l = distance(b0, b1); if (float(i) <= k) l0 += l; else if (float(i) == k + 1.0) l0 += l * f; l1 += l; b0 = b1; } }
     float turns = max(1.0, floor(l1 * ${(100 / 1180).toFixed(6)} + 0.5)), per = turns / l1, dn = ${(100 / 1180).toFixed(6)} * min(1.0, 4.2 / (low + 3.0));
     vUvs.xy = vec2(l0 * per + iTint.r * 7.0, 1.5 + (y - rho) * dn); vWayA.xyz = vec3(g.x, 0.0, g.y); vWayB.xyz = vec3(0.0, -1.0, 0.0);
-    float o = max(dot(W.xz, nE), 0.3 * far); vUvs.zw = uForm.w * 0.01 * vec2(-dot(W.xz, g) * per, W.y * dn) / o;
+    float o = max(dot(W.xz, nE), 0.3 * far); vUvs.zw = uForm.z * 0.01 * vec2(-dot(W.xz, g) * per, W.y * dn) / o;
   } else {
-    look = -uForm.w * S.xz / max(S.y, 0.4 * far);
+    look = -uForm.z * S.xz / max(S.y, 0.4 * far);
     if (kind < 1.5) { vWayA.xyz = vec3(1.0, 0.0, 0.0); vWayB.xyz = vec3(0.0, 0.0, 1.0); vUvs.xy = (c * 100.0 - uBox.xy) / uBox.z; vUvs.zw = look / uBox.z; }
     else {
       float o = 6.2831853 * iQuat.x; vec4 T = vec4(cos(o), -sin(o) * iQuat.y, sin(o), cos(o) * iQuat.y); vWayA.xyz = vec3(T.x, 0.0, T.y); vWayB.xyz = vec3(T.z, 0.0, T.w);
@@ -72,37 +72,40 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vUvs.yw *= ${(1024 / 1920).toFixed(6)};
   // (vLob: how many pixels 32 um are, seen along the ground fewer, so that a channel's edge is softer there; its edge's middle; how much of the channels is seen
   // at all: thinner than about two pixels they go over into the colour of all of them together, .w; vKind.x, .z: as much of the cells' tints, and what stands for the rest)
-  vLob.x = 9.0 * clamp(1.2 * abs(dot(W, n)) / far, 0.28, 1.0) / max(far * uPix, 0.17); float K = smoothstep(1.2, 10.0, vLob.x); vLob.y = 0.5 + 0.25 * vLob.x; vLob.z = K; vLob.w = 0.33 * smoothstep(1.02, 0.62, t) * (1.0 - K); vWayA.xyz *= 1.15 * K; vWayB.xyz *= 1.15 * K; vKind.x = 0.35 + 0.65 * K; vKind.z = 0.5 - 0.5 * vKind.x;
+  vLob.x = 9.0 * clamp(1.2 * abs(dot(W, n)) / far, 0.28, 1.0) / max(far * uPix, 0.17); float K = smoothstep(1.0, 6.5, vLob.x); vLob.y = 0.5 + 0.25 * vLob.x; vLob.z = K; vLob.w = 0.33 * smoothstep(1.02, 0.62, t) * (1.0 - K); vWayA.xyz *= 1.15 * K; vWayB.xyz *= 1.15 * K; vKind.x = 0.35 + 0.65 * K; vKind.z = 0.5 - 0.5 * vKind.x;
   // (the sun: how high what stands on that side reaches over this place, seen from it: vWayA.w; the light comes in under 0)
   { vec2 s = normalize(uKey.xz), P = c - m; float tan_ = uKey.y / length(uKey.xz), g = -9.0; vec2 a0 = lobCorner(0.0, row).xy;
     for (int i = 0; i < 8; i++) { vec2 a1 = lobCorner(float(i + 1), row).xy; if (a0.x * s.y - a0.y * s.x <= 0.0 && a1.x * s.y - a1.y * s.x > 0.0) { vec2 E = a1 - a0, N = normalize(vec2(E.y, -E.x) + 1e-6); N *= sign(dot(N, a0)); float D = max(dot(a0 - P, N), 0.0) / max(dot(N, s), 0.2); g = lobHigh(lobBeyond(m, a0, a1)) + p.y - D * tan_; } a0 = a1; }
     vWayA.w = g; vWayB.w = 0.6; }
   float even = lobEven(c); vec3 tone = lobTone(c, iTint.r, even);
   vKind.w = (side > 0.0 ? 0.9 : mix(length(c - m) / (0.95 * Rm) + 0.22 * fract(iTint.r * 7.3), t, smoothstep(0.45, 0.95, t))) - 0.16; vKind.y = smoothstep(0.42, 0.95, even);
-  vCol.rgb = tone; vCol.a = 1.0;
+  vCol.rgb = tone; vCol.a = 1.0; if (v < 0.125 && !hole) vCol.rgb = mix(tone, vec3(0.62, 0.36, 0.33), 0.55 * open);   // (the vein's own thin wall, a pale rim round its mouth)
+  // (once you are among its cells the other columns stand back in the haze, their sides' channels soft and dim: as near as that they are a drawing, no tissue)
+  if (kind > 1.5) { float o = smoothstep(0.6, 2.4, uScale); vCol.rgb *= 1.0 - 0.34 * o; if (side > 0.0) { o = smoothstep(0.5, 1.3, uScale); vLob.x *= 1.0 - 0.8 * o; vLob.y = 0.5 + 0.25 * vLob.x; vLob.z *= 1.0 - 0.8 * o; vLob.w += 0.12 * o; } }
   // (what light comes from all round: less at the foot of a higher neighbour, and down the side to where the next one's top is; none between them)
   vBake.x = side > 0.75 ? 0.04 : side > 0.0 ? mix(0.75, 0.42, smoothstep(0.0, 2.0, dH)) : 1.0 - (plainly > 2.5 ? 0.0 : 0.55) * smoothstep(plainly < 0.5 ? 1.0 + max(-dH, 0.0) : 0.09 * R, 0.0, R - r) * smoothstep(-0.2, 1.5, -dH); vBake.y = side > 0.75 ? 0.0 : side > 0.0 ? 0.85 : 1.0; if (hole) { vBake.x = mix(1.0, 0.30, open); vBake.y = mix(1.0, 0.15, open); vLob.z *= 1.0 - 0.8 * open; vLob.w += 0.7 * open; }
-  // (while the skin still lies over them the sun falls in through the hole in it alone: a round of light that widens, uForm.z how far that is over)
-  { vec2 Q = c * uScale + uKey.xz / uKey.y * max(uFilm.x + p.y * uScale, 0.0); vBake.y *= mix(mix(0.42, 1.0, smoothstep(0.35, -0.35, lobOpen(Q))), 1.0, uForm.z);
+  // (while the skin still lies over them the sun falls in through the hole in it alone: a round of light that widens, uForm.y how far that is over)
+  { vec2 Q = c * uScale + uKey.xz / uKey.y * max(uFilm.x + p.y * uScale, 0.0); vBake.y *= mix(mix(0.42, 1.0, smoothstep(0.35, -0.35, lobOpen(Q))), 1.0, uForm.y);
     // (what the skin hides is not drawn)
-    if (uForm.z < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
-  if (kind < 1.5) lobSeen *= 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t) * smoothstep(-0.1, -0.5, lobPast(c));
+    if (uForm.y < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
+  // (it stays whole along the border, round the vein and in the field of fibres round a corner's vessels, where no cell stands: A.z, how large that is)
+  if (kind < 1.5) lobSeen *= 1.0 - smoothstep(0.92, 1.2, min(length(m + A.xy - c) / max(A.z, 0.01), length(m + B.xy - c) / max(B.z, 0.01))) * lobRise(c * 100.0, vLob.x) * smoothstep(0.955, 0.90, t) * smoothstep(0.04, 0.10, t) * smoothstep(-0.1, -0.5, lobPast(c));
   if (lobOff(m) > 0.98) p = vec3(0.0);
   at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // (lobSeen: how much of the ground there is over the solid cells: the share a level's change would give it, which the kit knows)
 const LOB_THIN = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  vMelt = min(vMelt, lobSeen);\n}\n'); return m; };
-// uChan.w: how light the blood is along a bank at the least. The channels are painted deep: where one looks into them the picture is moved along the way one looks, so that the
+// The channels are painted deep: where one looks into them the picture is moved along the way one looks, so that the
 // near bank hides a part of the blood and the far one shows its wall. Light: the kit's dry one, which leaves room for the pictures, with one
 // lobe of the key as sheen (the wet family would cost 70 more a pixel).
 // uRamp: what a lobule's colour is times, from its middle to its border: a row a depth (LOB_RAMP)
 const LOB_BODY = `
-uniform sampler2D uPlan, uSlope, uRamp; uniform highp vec4 uChan; uniform vec3 uBlood; uniform highp float uDeepOf;
+uniform sampler2D uPlan, uSlope, uRamp; uniform vec3 uBlood; uniform highp float uDeepOf;
 varying highp vec4 vUvs; varying vec4 vWayA, vWayB, vLob, vHalf;
 void d3Body(inout Surf s, vec3 L) {
   vec4 g = texture(uSlope, vUvs.xy); float c = clamp(vLob.y - g.a * vLob.x, 0.0, 1.0); vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c), r = texture(uRamp, vec2(vKind.w + 0.35 * t.g, uDeepOf));
   s.N += vWayA.xyz * (g.r - 0.5) + vWayB.xyz * (g.g - 0.5); s.sun *= clamp(0.5 - vWayA.w * vWayB.w, 0.0, 1.0);
-  s.alb = (vec3(t.rg, max(t.r, t.g)) * vKind.x + vKind.z) * mix(s.alb * (r.rgb + r.a * vKind.y), uBlood * clamp(vLob.y - t.a * vLob.x, uChan.w, 0.88), c * vLob.z + vLob.w);
+  s.alb = (vec3(t.rg, max(t.r, t.g)) * vKind.x + vKind.z) * mix(s.alb * (r.rgb + r.a * vKind.y), uBlood * clamp(vLob.y - t.a * vLob.x, 0.42, 0.88), c * vLob.z + vLob.w);
   float h = max(dot(s.N, vHalf.xyz), 0.0); h *= h; h *= h; h *= h; s.glow = s.alb * (h * s.sun);
 }`;
 // (the ramp: t across, a row each 0.1 of Z from -1.65: how plain it is that each lobule has a darker middle, that some borders are pale: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through)
@@ -136,12 +139,13 @@ const LOB_PULLED = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl
 const LOB_PORT = LOB_EDGE.glsl + LOB_LAND + `
 uniform highp float uPull; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x, h = fract(at.x * 0.731 + at.z * 0.377), st = 1.0 + 0.16 * (2.0 * fract(h * 17.0) - 1.0); int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * (0.88 + 0.2 * h) * (i < 0.5 ? vec3(0.80, 0.52, 0.43) : vec3(1.0));
+  float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x, h = fract(at.x * 0.731 + at.z * 0.377), st = 1.0 + 0.16 * (2.0 * fract(h * 17.0) - 1.0); int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * (0.88 + 0.2 * h) * (i < 0.5 ? vec3(0.70, 0.40, 0.35) : vec3(1.0));
   if (i > 0.5) {
     vec4 T = i < 1.5 ? uTube0[v] : i < 2.5 ? uTube1[v] : i < 3.5 ? uTube2[v] : i < 4.5 ? uTube3[v] : uTube4[v];
     vec2 a = normalize(p.xz + 1e-5); float c = T.x * 9.0, o = (T.z * vUv.x + T.w * 1.25 * vUv.y * step(1e-3, T.z)) * (1.0 + (T.z > 0.2 ? 0.1 : 0.05) * ((2.0 * a.x * a.x - 1.0) * cos(c) - 2.0 * a.x * a.y * sin(c)));
     p = vec3(T.x + a.x * o * step(1e-3, abs(p.x) + abs(p.z)), p.y * (p.y > 0.0 ? 0.4 + 2.2 * T.z : 0.6 + 1.2 * T.w + 0.6 * T.z), T.y + a.y * o * step(1e-3, abs(p.x) + abs(p.z))); vUv = p.xz * ${(1 / 2.84).toFixed(5)} + 0.5;
   }
+  else { float a = atan(p.z, p.x), w = sin(9.0 * a + 2.0 * sin(3.0 * a + 20.0 * h)); p.xz *= 1.0 + 0.02 * w; vCol.rgb *= 0.90 + 0.12 * w; }   // (its fibres run up it)
   vec2 A = iQuat.xz * 14.0; float b = 6.2831853 * iTint.r, g = 6.2831853 * iTint.g, h0 = lobHigh(at.xz + A), h1 = lobHigh(at.xz + vec2(A.x * cos(b) - A.y * sin(b), A.x * sin(b) + A.y * cos(b))), h2 = lobHigh(at.xz + vec2(A.x * cos(g) - A.y * sin(g), A.x * sin(g) + A.y * cos(g)));
   float H = max(min(h0, h1), min(max(h0, h1), h2)), low = (H - min(h0, min(h1, h2))) / at.w + 1.5; p.y = p.y > 1.0 ? low : p.y; vBake.x *= p.y > 1.0 ? 1.0 : 0.62 + 0.38 * smoothstep(-0.2, 0.0, -p.y);
   p.xz *= vec2(1.41421 * 0.70711 * st, 1.0 / st); vUv = (clamp(vUv, 0.004, 0.996) + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
@@ -184,12 +188,11 @@ const lobTris = o => (o.geometry.drawRange.count === Infinity ? o.geometry.index
 SETS.lobule = function (K) {
   const set = K.newSet('lobule'), Lkey = DIVE_LKEY.lobule, L = ZL(Lkey), U0 = 1e-4;   // (a model unit, m)
   const Rd = PL.body.Rd, dc = PL.body.Fo[2] - PL.body.C[2], sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  // the radius (m) of the cut the plane makes in the liver's dome at Z: 0 until it reaches the dome's top
-  const cutR = Z => { const h = dc + .4 * Math.pow(10, Z) / 2; return h < Rd ? Math.sqrt(Rd * Rd - h * h) : 0; }, FROM = Math.log10(2 * (Rd - dc) / .4), TO = -4.56;
+  const TO = -4.56;
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
-  const WALLS = { value: new THREE.Vector3() }, WALLA = new THREE.Vector3(...D3.lin('#8a4a3b')), WALLB = new THREE.Vector3(...D3.lin('#925444')), WALLC = new THREE.Vector3(...D3.lin('#935246')), BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#74141c')), NEARB = new THREE.Vector3(...D3.lin('#5c1016'));   // (NEARB: as dark as the gaps between the cells that stand as solids, where the two meet)
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uBowl: V4(0, 0, 0, 0), uFilm: { value: new THREE.Vector3(9, 0, 1) }, uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uRing: V2(-1, 1), uPull: { value: 0 }, uChan: V4(0, 0, 0, .3), uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 }, // (how plain it is that each has a darker middle, x; that some borders are pale, y: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through, z)
+  const WALLS = { value: new THREE.Vector3() }, WALLA = new THREE.Vector3(...D3.lin('#7e463e')), WALLB = new THREE.Vector3(...D3.lin('#8a5048')), WALLC = new THREE.Vector3(...D3.lin('#935246')), BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#74141c')), NEARB = new THREE.Vector3(...D3.lin('#5c1016'));   // (NEARB: as dark as the gaps between the cells that stand as solids, where the two meet)
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V3('#000'), uBowl: V4(0, 0, 0, 0), uFilm: { value: new THREE.Vector3(9, 0, 1) }, uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uPull: { value: 0 }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 },
     uLamp: LOB_GLEAM.uLamp, uComb: { value: null }, uRamp: { value: LOB_RAMP.make() }, uDeepOf: { value: 0 }, uRed: V2(1, 0), uWall: WALLS, uBlood: BLOOD };
   const RED3 = new THREE.Vector3(), RED4 = new THREE.Vector4();
   const BARE = -3.86, DOWN = new THREE.Vector3(1, -1, 1), TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
@@ -205,6 +208,7 @@ SETS.lobule = function (K) {
   }
   // (a picture of numbers, not of colours)
   const plain = (n, wrap = THREE.RepeatWrapping) => { const t = FORMS.tex(n); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = wrap; t.anisotropy = 4; t.needsUpdate = true; return t; };   // (4: a lobule is squashed to thin lines from afar)
+  const here = Z => Z < LOB_FILM.OPENS && Z > TO && !(DIVE.ar && Z < BARE), over = Z => DIVE.xr && !DIVE.ar && Z < -2.18 && Z > -3.7;   // (over: the skin over you is there)
   return Object.assign(set, {
     L, Lkey, child: diveChild('lobule'), files: ['tissue', 'cells', 'organs'], far: null, labels: [], prime: [],
     *build(K2, F) {
@@ -222,27 +226,28 @@ SETS.lobule = function (K) {
       cells = yield* diveOf(D3_CELLS(set, K, F, N));
     },
     update(S, t) {
-      const Z = S.dz, s = U0 * 2 / Math.pow(10, Z) * CELL_WIN.wide(Z), on = Z < LOB_FILM.OPENS && Z > TO && !(DIVE.ar && Z < BARE); field.visible = on; LOB_EDGE.at(Z); LOB_GLEAM.at(Z);   // (BARE: the piece in AR is solid cells all over by then; wide: near our cell all is drawn wider about the focus, the painted ground with the cells that stand on it)
+      const Z = S.dz, s = U0 * 2 / Math.pow(10, Z) * CELL_WIN.wide(Z), on = here(Z); field.visible = on; LOB_EDGE.at(Z); LOB_GLEAM.at(Z);   // (BARE: the piece in AR is solid cells all over by then; wide: near our cell all is drawn wider about the focus, the painted ground with the cells that stand on it)
       N.uScale.value = s;
       { const M = N.uMed.value, w = D3.u.uMed.value.w, k = w ? 0 : AROUND.dusk(Z), [r, g, b] = AROUND.RED; M.copy(D3.u.uMed.value).lerp(RED4.set(r, g, b, w), k); N.uTop.value.copy(D3.u.uTop.value).lerp(RED3.set(r, g, b), k); }   // (what is far off goes over into the air the liver's far wall wears, sets/around.js)
-      const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nothing past where the air has closed, so that a large triangle's own haze is right there)
-        // (H: um a pixel at the focus)
-      { const B = DIVE.ar ? [0, 0, 0, 0] : DIVE.xr ? [.36, .36, .17, .34] : [.30, .02, .10, .10], k = sm(-1.8, -2.3, Z), b = N.uBowl.value.set(...B).multiplyScalar(k), sp = v => .5 * (Math.sqrt(v * v + 1) + v) - .5, x = -3.4288 * s; N.uForm.value.set(1, b.x * sp(x) + b.y * sp(-x), sm(-2.0, -2.45, Z), 13); }
+      const H = Math.pow(10, Z) / 2 / 370 * 1e6;   // (um a pixel at the focus)
+      { const B = DIVE.ar ? [0, 0, 0, 0] : DIVE.xr ? [.36, .36, .17, .34] : [.30, .02, .10, .10], k = sm(-1.8, -2.3, Z), b = N.uBowl.value.set(...B).multiplyScalar(k), sp = v => .5 * (Math.sqrt(v * v + 1) + v) - .5, x = -3.4288 * s; N.uForm.value.set(b.x * sp(x) + b.y * sp(-x), sm(-2.0, -2.45, Z), 13); }
       { const u = Math.pow(10, Z) / 2; LOB_FILM.at(Z); N.uFilm.value.set(Z < -3 ? 1e3 : (Rd - dc - 3e-4) / u - .4 - .04, Z < -3 ? 0 : .54 * u / Rd, 1.1 - .75 * sm(-3.2, -3.8, Z)); }
-      sky.visible = DIVE.xr && !DIVE.ar && Z < -2.18 && Z > -3.7; { const a = 1 - sm(-2.35, -3.5, Z), b = sm(-2.3, -2.75, Z) * a; N.uThin.value.set(.92, .13, .032).multiplyScalar(a); N.uOpen.value.set(1.5, .60, .20).multiplyScalar(b).add(RED3.copy(N.uTop.value).multiplyScalar(1 - b)); }
-            BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
+      sky.visible = over(Z); { const a = 1 - sm(-2.35, -3.5, Z), b = sm(-2.3, -2.75, Z) * a; N.uThin.value.set(.92, .13, .032).multiplyScalar(a); N.uOpen.value.set(1.5, .60, .20).multiplyScalar(b).add(RED3.copy(N.uTop.value).multiplyScalar(1 - b)); }
+      BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
       N.uDeepOf.value = LOB_RAMP.at(Z);
-      N.uChan.value.set(0, 0, 0, .42);
       WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86 / CELL_WIN.wide(Z); N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
       groups.visible = on && Z < -1.95; const H4 = LOB_FILM.uHole.value, far = Z < -2.2 ? 1e9 : (Math.hypot(H4.x, H4.y) + 1.15 * H4.z + .3) / s + 9; if (on) { lobAt(field, Z, far); if (Z < -2.95) for (let l = 0; l < 2; l++) D3.melting(field.children[l].material, true);   // (it lies over the solid cells and lets them through)
         if (groups.visible) { for (const o of groups.children) o.material.transparent = !!o.material.userData.d3.melts; lobAt(groups, Z, far); for (const o of groups.children) o.material.transparent = true; } }   // (the islands' soft edges after the ground too, which blends while its levels change: or in AR your room shows in them)
       cells.update(S, t);
     },
-    load(Z) { return (field && Z < FROM && Z > TO ? [{ family: 'dry', name: 'lob.field', share: Math.min(.75, .05 * Math.pow(10, 2.2 * (FROM - Z))) * (cells ? 1 - cells.share(Z) : 1), over: 1.15, ops: D3.ops(field.children[0].material).f }] : []).concat(cells ? cells.load(Z) : []); },
+    load(Z) {
+      const dry = (name, share, over, m) => ({ family: 'dry', name, share, over, ops: D3.ops(m).f }), l = cells ? cells.load(Z) : []; if (!field) return l;
+      if (here(Z)) l.push(dry('lob.field', .8 * sm(LOB_FILM.OPENS, -1.95, Z) * (cells ? 1 - cells.share(Z) : 1), 1.15, field.children[0].material)); if (over(Z)) l.push(dry('lob.sky', .3, 1, sky.material)); return l;
+    },
     counts(Z) {
       const c = cells ? cells.counts(Z) : { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!field) return c;
-      const on = Z < FROM && Z > TO && !(DIVE.ar && Z < BARE), w = D3.px([0, .4, 0], 2e-3 / Math.pow(10, Z));
+      const on = here(Z), w = D3.px([0, .4, 0], 2e-3 / Math.pow(10, Z));
       if (on && Z < -2.95) c.glass++;   // (the painted ground over the solid cells)
       if (on) { for (const g of [field, groups]) if (g.visible) { c.draws += g.draws; c.tris += g.tris; } if (sky.visible) { c.draws++; c.tris += lobTris(sky); } }
       const say = (name, w, on) => { const st = FORMS.stats(name), l = st.px.findIndex(q => w >= q); c.models.push({ name, px: w, level: on ? (l < 0 ? st.px.length - 1 : l) : -1, levels: st.px.map((q, i) => ({ px: q, tris: st.tris[i] })), here: on }); };

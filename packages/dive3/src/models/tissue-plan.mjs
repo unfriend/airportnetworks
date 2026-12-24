@@ -119,10 +119,10 @@ export const GROUPS = once(() => {
 export const lobe = a => 0.86 + 0.22 * cos(3 * a) + 0.03 * sin(5 * a + 1);
 export const inIsland = (x, z, grow = 1) => GROUPS().some(g => { const dx = (x - g.at[0]) / (100 * g.s), dz = (z - g.at[1]) / (100 * g.s), r = hypot(dx, dz); if (r > 1.6) return false; const c = cos(g.turn), s = sin(g.turn), u = (dx * c - dz * s) / g.st, v = (dx * s + dz * c) * g.st; return hypot(u, v) < grow * lobe(atan2(v, u)); });
 // the cells of our own lobule that stand as solids (tissue-block.mjs): Map of the cell's number to how fine it is (0 beside the
-// focus, 1, 2), whole cells alone, fewer and fewer on the way out, none at the border or on an island
-export const RIM = 235;
+// focus, 1, 2, 3), whole cells alone, fewer and fewer on the way out, none at the border or on an island
+export const RIM = 455;
 export const solid = once(() => {
   const n = ownNet(), L = field().lob[0], out = new Map();
-  n.cells.forEach((c, k) => { const s = sin(k * 37.7) * 43758.5453, h = s - floor(s), r = hypot(c[0], c[1] * (c[1] > 0 ? 0.85 : 1)); if (r > RIM - 45 * h || where(L, c)[1] > 0.955 || inIsland(...c, 1.22) || hypot(c[0] - L.m[0], c[1] - L.m[1]) < 84) return; out.set(k, r < 46 ? 0 : r < 112 ? 1 : 2); });
+  n.cells.forEach((c, k) => { const s = sin(k * 37.7) * 43758.5453, h = s - floor(s), r = hypot(c[0], c[1] * (c[1] > 0 ? 0.85 : 1)); if (r > RIM - 60 * h || where(L, c)[1] > 0.955 || inIsland(...c, 1.04) || hypot(c[0] - L.m[0], c[1] - L.m[1]) < 84) return; out.set(k, r < 46 ? 0 : r < 112 ? 1 : r < 185 ? 2 : 3); });
   return out;
 });

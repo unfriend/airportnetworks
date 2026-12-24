@@ -61,7 +61,7 @@ const LOB_TONE = `
 float lobEven(vec2 c) { return 0.5 + 0.5 * sin(c.x * 0.41 + 1.9 * sin(c.y * 0.23)) * sin(c.y * 0.37 + 1.7 * sin(c.x * 0.19 + 1.0)); }
 vec3 lobTone(vec2 c, float tone, float even) {
   float slow = sin(c.x * 0.063 + 1.7 * sin(c.y * 0.041 + 0.6)) * sin(c.y * 0.055 + 1.4 * sin(c.x * 0.037)), hue = fract(tone * 7.0);
-  return uWall * ((1.36 + 0.52 * tone + 0.24 * even) * (1.0 + 0.14 * slow)) * mix(vec3(0.94, 1.14, 1.10), vec3(1.04, 0.90, 0.90), hue);
+  return uWall * ((1.36 + 0.52 * tone + 0.24 * even) * (1.0 + 0.14 * slow)) * mix(vec3(0.90, 1.20, 1.18), vec3(1.05, 0.84, 0.84), hue);
 }
 `;
 // The solid cells lie under the painted ones and come through: LOB_RISE says how much of a solid there is at a place [x, z] (um) where 32 um are px pixels wide. It comes with the front
@@ -69,23 +69,22 @@ vec3 lobTone(vec2 c, float tone, float even) {
 // (lobule.js) lies over them and is clear by as much; where little of them shows they are low and dull, as it is
 const LOB_RISE = `
 uniform highp float uFront, uPix;
-float lobRise(vec2 m, float px) { float r = length(m); return smoothstep(0.0, 130.0, uFront - r) * smoothstep(7.0, 22.0, px) * smoothstep(236.0, uPiece > 1e5 ? 112.0 : 200.0, r + 26.0 * sin(m.x * 0.047 + 1.3 * sin(m.y * 0.031)) * sin(m.y * 0.039 + 0.7)); }
+float lobRise(vec2 m, float px) { float r = length(m); return smoothstep(0.0, 130.0, uFront - r) * smoothstep(7.0, 22.0, px) * smoothstep(470.0, uPiece > 1e5 ? 330.0 : 430.0, r + 26.0 * sin(m.x * 0.047 + 1.3 * sin(m.y * 0.031)) * sin(m.y * 0.039 + 0.7)); }
 float lobPx(vec3 S, float far) { return 9.0 * clamp(1.2 * S.y / far, 0.28, 1.0) / max(far * uPix, 0.17); }
 `;
 // (the same for our own cell, whose skin is the cell's own set's, as one number: it rises out of the painted ground with its neighbours)
 const lobRisen = (Z, sm) => { const e = D3.u.uSeat.value, y = e.y - D3.u.uPlane.value, far = Math.hypot(e.x, y, e.z), pix = Math.pow(10, Z) / 740 * 1e6 / 3.86 / CELL_WIN.wide(Z); return sm(0, 130, 1150 * (-2.95 - Z)) * sm(7, 22, 9 * Math.min(1, Math.max(.28, 1.2 * y / far)) / Math.max(far * pix, .17)); };
-// (uPaint 0: no painted ground over it: the floor under it all. uWhole: -1 the lining, 0 the floor; 1 the cells: each corner knows the middle of its cell (vKind.xz, two um a step), so that a cell past the piece's outline goes whole)
+// (uWhole: -1 the lining, 0 the floor; 1 the cells: each corner knows the middle of its cell (vKind.xz, four um a step), so that a cell past the piece's outline goes whole)
 const CELL_MOVE = LOB_EDGE.glsl + LOB_RISE + `
-uniform highp float uSink, uPaint, uWhole; uniform highp vec2 uRing; uniform highp vec4 uUnder;
+uniform highp float uSink, uWhole; uniform highp vec4 uUnder;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 b = abs((p.xz - uUnder.xy) * uUnder.zw); if (max(b.x, b.y) < 0.97) p.y += 9.0;   // (the beds' floor goes down under our own cell: there is its hollow)
-  p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));   // (it ends inside the cut)
   if (uPiece < 1e5) {
-    if (uWhole > 0.5) { vec2 m = (vKind.xz - 128.0) * 2.0; float o = smoothstep(-0.12, 0.08, lobPast(m) + 0.24 * (fract(m.x * 0.37 + m.y * 0.73) - 0.5)); p.xz = mix(p.xz, m, o); p.y = mix(p.y, 30.0, o); }
+    if (uWhole > 0.5) { vec2 m = (vKind.xz - 128.0) * 4.0; float o = smoothstep(-0.12, 0.08, lobPast(m) + 0.24 * (fract(m.x * 0.37 + m.y * 0.73) - 0.5)); p.xz = mix(p.xz, m, o); p.y = mix(p.y, 30.0, o); }
     else { float l = length(p.xz) * uScale, R = lobOut(p.xz / max(length(p.xz), 1e-3)) - 0.28; if (l > R) { p.xz *= R / l; p.y = uWhole < 0.0 ? p.y + 40.0 : max(p.y, 20.0); } }
   }
   vKind.x *= 1.0 - max(uWhole, 0.0);
-  vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
+  vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = lobRise(p.xz, lobPx(S, length(S)));
   p.y = p.y * (0.12 + 0.88 * k) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz)));
   vUv.y += 0.012 * max(p.y - 3.0, 0.0);   // (the grain runs on down their sides)
   { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
@@ -120,10 +119,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (l > 0.0) {
     float a = iTint.g * 1.5708, b = iTint.b, c = cos(a), s = sin(a), r = (iTint.r - 0.5) * 0.9;
     P.yz *= vec2(1.0 + 0.45 * iTint.g, 1.0 - 0.20 * iTint.g); N = vec3(N.x, N.y / (1.0 + 0.45 * iTint.g), N.z * (1.0 + 0.25 * iTint.g));   // (squeezed long by the channel, the more the tighter they go)
-    P.y -= b * 0.07 * P.x * P.x; N = normalize(vec3(N.x + 0.14 * b * P.x * N.y, N.yz));
+    P.y -= b * (0.10 * P.x * P.x + 0.05 * P.z * P.z + 0.16 * P.x); N = normalize(vec3(N.x + b * (0.20 * P.x + 0.16) * N.y, N.y, N.z + 0.10 * b * P.z * N.y));
     P.xy = vec2(c * P.x + s * P.y, c * P.y - s * P.x); N.xy = vec2(c * N.x + s * N.y, c * N.y - s * N.x); P.y += r * P.z; N.z -= r * N.y; N = normalize(N);
   }
   p = vec3(P.x, -P.y, P.z); n = N; vCol.rgb = aCol.rgb * aCol.rgb * ((0.8 + 0.4 * iTint.r) * (l > 0.0 ? exp2(-0.16 * max(iPos.z - 6.0, 0.0)) : 1.0));
+  if (l > 0.0) { vCol.a = max(vCol.a, 0.5); vKind.y *= 0.45; }   // (a soft sheen, no button's glint)
   if (l == 0.0) vCol.rgb = mix(vec3(0.17, 0.035, 0.03), vCol.rgb, smoothstep(70.0, 330.0, uWide));   // (a Kupffer cell far off is a dim red place among others, and gets its own colour as it nears)
 }`;
 
@@ -137,7 +137,7 @@ function* D3_CELLS(set, K, F, N) {
   yield; const KUP = kupsAt(), hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
   // (once you are inside the cell the neighbours go all together: on the page into the air's colour; in a headset behind our cell's own skin, which stands round you by then, sets/cell.js, a little dimmer, as the liver behind them is)
   const share = { value: 0 }, edge = LOB_EDGE.uEdge, leave = Z => { CELL_WIN.fine(Z, u.uFine.value); share.value = DIVE.ar ? 0 : (DIVE.xr ? .45 : 1) * sm(-4.98, -5.19, Z); LOB_EDGE.at(Z); };
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uRing: { value: new THREE.Vector2(1e6, 1) }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 1 }, uPaint: { value: 1 }, uPix: N.uPix, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 1 }, uPix: N.uPix, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
   const low = Object.assign({}, u, { uTile: { value: new THREE.Vector2(5.1, 1) }, uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 0 } }), thin = Object.assign({}, u, { uWhole: { value: -1 }, uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);

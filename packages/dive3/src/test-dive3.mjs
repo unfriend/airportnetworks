@@ -29,7 +29,7 @@
 //                 thing with a cut ('cap') writes its own depth and nothing of it is hidden early, every triangle's pixels of
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
-//                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
+//                 only the levels that may be cut are (the lobule rides, cell to chromatin capped; the liver's skin opens and is cut by nothing); the
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
@@ -468,7 +468,7 @@ if (want('L')) {
   check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
-  const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
+  const MAY = { lobule: ['ride', 'cap'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
   for (const k of CHAIN) sets[k].group.traverse(o => { const d = isDraw(o) && o.material.userData && o.material.userData.d3; if (!d) return; if (d.cut && d.cut !== 'none') { (used[k] = used[k] || new Set()).add(d.cut); if (!(MAY[k] || []).includes(d.cut)) cutBad.push(`${k} ${o.name}: ${d.cut}`); } });
   check('L cuts', !cutBad.length, cutBad.length ? `cut where nothing may be: ${some(cutBad)}` : Object.entries(used).map(([k, s]) => `${k} ${[...s].join('+')}`).join(', '));
   // the frame: the engine's part, but for the lens's line
