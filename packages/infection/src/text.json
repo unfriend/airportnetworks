@@ -177,5 +177,19 @@
     "lbl.virus.scissors": {"en":"Scissors"},
     "lbl.virus.scissors.of": {"en":"neuraminidase"},
     "lbl.virus.sugar": {"en":"Sugar"},
-    "lbl.virus.sugar.of": {"en":"sialic acid at its tips"}
+    "lbl.virus.sugar.of": {"en":"sialic acid at its tips"},
+    "lbl.core.gate": {"en":"A gate"},
+    "lbl.core.gate.is": {"en":"about 120 nm across"},
+    "lbl.core.GRB2": {"en":"GRB2"},
+    "lbl.core.GRB2.is": {"en":"passes on orders from outside"},
+    "lbl.core.EEF1A1": {"en":"EEF1A1"},
+    "lbl.core.EEF1A1.is": {"en":"helps to build proteins"},
+    "lbl.core.HSPA8": {"en":"HSPA8"},
+    "lbl.core.HSPA8.is": {"en":"helps proteins fold"},
+    "lbl.core.HDAC1": {"en":"HDAC1"},
+    "lbl.core.HDAC1.is": {"en":"helps to switch genes off"},
+    "lbl.core.TRIM27": {"en":"TRIM27"},
+    "lbl.core.TRIM27.is": {"en":"marks proteins for removal"},
+    "lbl.core.TRAF2": {"en":"TRAF2"},
+    "lbl.core.TRAF2.is": {"en":"passes on the alarm"}
   } }

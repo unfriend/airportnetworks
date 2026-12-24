@@ -17,6 +17,7 @@ function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace,
   }
   return function look(place, near) {
     const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()]; place(); GL.scene.updateMatrixWorld(true);
+    const seat = FX.u.uSeat.value, was = seat.clone(); seat.set(0, 0, 0);   // (what the drawing itself cuts away near the seat goes by this, as in a headset)
     const all = [], see = (e, on) => { on = on && e.visible; if (on && e.isMesh && e.material && !Array.isArray(e.material) && e.material.name !== 'fx-back') all.push([e, e.material, e.layers.mask]); for (const c of e.children) see(c, on); }; see(w, true);
     const hid = []; GL.scene.traverse(e => { if ((e.isSprite || e.isLine || e.isPoints || (e.isMesh && !all.some(a => a[0] === e))) && e.visible && !e.children.length) { hid.push(e); e.visible = false; } });
     for (const [e, m] of all) e.material = twin(m);
@@ -26,7 +27,7 @@ function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace,
       for (let i = 0; i < N * N; i++) { const q = px[4 * i]; if (!(q > .02)) continue; const z = 1 / q;   // (the picture holds one over the distance, the largest kept)
         const x = (i % N + .5) / N * 2 - 1, y = (Math.floor(i / N) + .5) / N * 2 - 1, d = z * Math.hypot(1, x, y); if (d < best.d) best = { d, way: k, x: +x.toFixed(2), y: +y.toFixed(2) }; } } return best; };
     const b = run(); if (b.d < near) { let who = '', q = 1e3; for (const a of all) a[0].layers.set(5); for (const a of all) { a[0].layers.set(0); const c = run(); a[0].layers.set(5); if (c.d < q) { q = c.d; who = `${(e => { let n = ''; for (let p = e; p && p !== w; p = p.parent) if (p.name) n = p.name + (n ? '/' + n : ''); return n; })(a[0])} ${a[1].name || a[1].type}`; } } for (const a of all) a[0].layers.mask = a[2]; b.who = who; }
-    for (const [e, m] of all) e.material = m; for (const e of hid) e.visible = true; r.setRenderTarget(tt); r.autoClear = auto; r.setClearColor(cc, ca); b.R = w.scale.x; w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); return b;
+    for (const [e, m] of all) e.material = m; for (const e of hid) e.visible = true; seat.copy(was); r.setRenderTarget(tt); r.autoClear = auto; r.setClearColor(cc, ca); b.R = w.scale.x; w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); return b;
   };
 }
 const near = +opt('--near', .6), from = +opt('--from', 0), to = +opt('--to', 0), every = +opt('--every', 4), T = (rest[0] || '').split(',').filter(Boolean).map(Number); for (let t = from; t <= to && to; t += every) T.push(+t.toFixed(2));

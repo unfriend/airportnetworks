@@ -8,7 +8,8 @@ const INF_DATA = (() => {
   const facts = () => {
     if (f) return f; const r = outbreak(), fit = EPI.fit(r), c = fewer();
     return (f = { airports: NET.N, routes: NET.E, fitKm: Math.round(100 * fit.km), fitMap: Math.round(100 * fit.d), vienna: Math.round(r.at[VIE]), later: Math.round(c.at[VIE] - r.at[VIE]),
-      letters: 13588,        // the eight segments of A/California/07/2009 (H1N1), NCBI NC_026431 to NC_026438 (checked by test-data.mjs)
+      letters: 13588,        // the eight segments of A/Puerto Rico/8/1934 (H1N1), whole, NCBI NC_002016 to NC_002023 (checked by test-data.mjs)
+      proteins: 13460, links: 141296, partners: 1184, held: 20, middle: 7,   // the map of our proteins (Menche et al. 2015) and, of its proteins, those a flu protein is known to hold (IntAct); held, middle: how many partners the middle one of these has, and of all (models/core.mjs)
     });
   };
   return { from: 'ORD', to: 'VIE', ORD, VIE, outbreak, fewer, get facts() { return facts(); }, colours: { carry: '#ff4d6d', shut: '#46d9ff' } };

@@ -70,7 +70,7 @@ void main() {
   c += towns(p) * (0.80 * exp(-1.25 * thick) * (1.0 + 2.4 * smoothstep(10.5, 14.5, uZoom.y)));
   // the plane's own lamps on the fog about it: the white flash at its wings' ends, the red one, and the two beams it lands by
   vec3 q = vec3(p.x, ${TOP}.0 + h.x, p.y) - uPl.xyz; float dd = dot(q, q); vec3 b = q - uGo * 95.0; float al = dot(b, uGo), ac = length(b - uGo * al);
-  c += vec3(0.85, 0.92, 1.0) * (uBl.x * 1.6 / (1.0 + dd / 900.0)) + vec3(1.0, 0.10, 0.06) * (uBl.y * 1.1 / (1.0 + dd / 420.0)) + vec3(1.0, 0.86, 0.66) * (uBl.z * exp(-al * al / 5200.0 - ac * ac / 420.0)) + vec3(1.0, 0.78, 0.5) * (0.10 * uBl.w / (1.0 + dd / 500.0));
+  c += vec3(0.85, 0.92, 1.0) * (uBl.x * 0.34 / (1.0 + dd / 520.0 + dd * dd / 1.2e6)) + vec3(1.0, 0.10, 0.06) * (uBl.y * 0.30 / (1.0 + dd / 420.0 + dd * dd / 9.0e5)) + vec3(1.0, 0.80, 0.54) * (0.52 * uBl.z * exp(-al * al / 4200.0 - ac * ac / 520.0)) + vec3(1.0, 0.78, 0.5) * (0.10 * uBl.w / (1.0 + dd / 500.0));
   // seen from high up it lies in the hollows of the land: over the plain and along the rivers, and thins out towards the hills
   float m = texture2D(tNoise, p / 330000.0 + 0.31).x + 0.45 * texture2D(tNoise, p / 91000.0).x, r = length(p) / 125000.0, a = smoothstep(0.92, 1.12, m + 0.75 * (1.0 - r) * 0.9); a = mix(a, 1.0, uZoom.z);
   float o = length(vP.xz - uF.xz) / uZoom.w; a *= smoothstep(1.0, 0.72, o) * uA * uMelt; if (uAR > 0.5) a *= smoothstep(2.6, 1.7, length(vP.xz - uF.xz) / uZoom.x); else c = mix(c, vec3(0.030, 0.045, 0.085), 1.0 - exp(-pow(far / uZoom.x / 16.0, 2.0)));
@@ -124,7 +124,7 @@ varying vec2 vQ; varying vec3 vC; void main() { float q = dot(vQ, vQ); if (q > 1
       // (the seat's height over the ground says how much fog there is about you: none over it, all of it inside, less again near the ground)
       const inside = 1 - sm(TOP - 30, TOP + 130, y), low = sm(15, 62, y), v = lw < 3.4 ? inside * low : 0; uVeil.value.set(v, 1 - sm(60, 420, y), lw < 3.2 ? inside * sm(14, 30, y) : 0, 0);
       const s = (u - .5) * RUN; uPl.value.set(AT[0] + GO[0] * s, AT[1] + GO[1] * s, AT[2] + GO[2] * s, sm(.18, .62, u));
-      const b = (S.trip_at || 0) % 1.3, r = ((S.trip_at || 0) + .7) % 1.1, seen = sm(3.6, 3.2, lw); uBl.value.set((b < .07 ? 1 : b < .30 ? Math.exp(-(b - .07) * 14) : 0) * seen, (r < .4 ? Math.sin(Math.PI * r / .4) : 0) * seen, seen, seen);
+      const b = (S.trip_at || 0) % 1.3, r = ((S.trip_at || 0) + .7) % 1.1, seen = sm(3.6, 3.2, lw); uBl.value.set((b < .05 ? b / .05 : b < .40 ? Math.exp(-(b - .05) * 11) : 0) * seen, (r < .4 ? Math.sin(Math.PI * r / .4) : 0) * seen, seen, seen);
       sea.visible = v < .999 && y > TOP - 40; jet.visible = stars.visible = lw < 3.7 && u > 0 && u < 1 && v < .98; veil.visible = v > .003; halos.visible = uVeil.value.z > .003;
     }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };

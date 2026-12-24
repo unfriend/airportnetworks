@@ -249,7 +249,7 @@ void main() {
 #endif
   FX_BODY
 #ifdef FX_NEAR
-  fxCov *= fxEdge(length(vSeat) - uNearK.x);
+  { float d = length(vSeat); fxCov *= fxEdge(d - uNearK.x) * step(uNearK.x * 0.85, d); }   // (the second: a face seen along its edge has a soft edge as wide as itself)
 #endif
 #ifdef FX_LEAVE
   fxCov *= fxEdge(uGone.w - length(vP - uGone.xyz));

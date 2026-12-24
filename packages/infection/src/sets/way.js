@@ -35,9 +35,12 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [225.74, at(1 * UM, -9 * UM), 1.25e-7, ground(8)],   // ride.acid +2
   [242.41, at(1 * UM, -9.05 * UM), 1.3e-7, ground(8)],   // ride.eight +1.5
   [252.46, at(1.2 * UM, -11.2 * UM, -.8 * UM), 9e-7, ground(14)],   // copy.gate +1
-  [257.01, at(1.5 * UM, -13.45 * UM, -2.5 * UM), 1.5e-7, ground(30)],   // copy.gate +6
-  [260.19, at(1.5 * UM, -14.0 * UM, -2.8 * UM), 1.6e-7, ground(28)],   // copy.gate +9.5
-  [264.53, at(1.3 * UM, -17 * UM, -4 * UM), 0.0000014, ground(10)],   // copy.work +2.5
+  [255.74, at(1.5 * UM, -13.18 * UM, -2.59 * UM), 1.5e-7, ground(8)],   // copy.gate +4.6
+  [258.28, at(1.5 * UM, -13.2 * UM, -2.6 * UM), 1.3e-7, ground(11)],   // copy.gate +7.4
+  [259.92, at(1.5 * UM, -13.23 * UM, -2.65 * UM), 1.05e-7, ground(34)],   // copy.gate +9.2
+  [261.01, at(1.49 * UM, -13.66 * UM, -3.27 * UM), 1.05e-7, ground(36)],   // copy.gate +10.4
+  [264.89, at(1.42 * UM, -17.12 * UM, -4 * UM), 0.00000102, ground(11)],   // copy.work +2.9
+  [271.89, at(1.3 * UM, -17 * UM, -4 * UM), 0.0000015, ground(10)],   // copy.net +0.5
   [290.76, at(1.3 * UM, -17 * UM, -4 * UM), 0.00000175, ground(10)],   // copy.hubs +9
   [292.22, at(0, -9 * UM), 0.0000105, ground(12)],   // out.bud -0.6
   [295.31, at(72 * NM, 66 * NM), 2.05e-7, ground(16)],   // out.bud +2.8

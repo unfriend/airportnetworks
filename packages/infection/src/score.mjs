@@ -99,8 +99,8 @@ const WAY = [
   ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(25)'], ['carpet.hairs', 5, 'at(0, 5 * UM)', 3.6e-5, 'ground(25)'], ['carpet.belt', 8, 'at(0, 7 * UM)', 2.2e-5, 'ground(23)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(18)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
   ['door.size', 1.2, 'at(8 * NM, 88 * NM)', 1.0e-7, 'ground(11)'], ['door.size', 8, 'at(14 * NM, 78 * NM)', 9.4e-8, 'ground(11)'], ['door.sugar', 4, 'at(18 * NM, 64 * NM)', 8.0e-8, 'ground(9)'], ['door.sugar', 8.8, 'at(9 * NM, 60 * NM)', 7.6e-8, 'ground(9)'], ['door.carried', 2.8, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
   ['ride.rails', 2.5, 'at(.15 * UM, -1.6 * UM)', 5.2e-7, 'ground(8)'], ['ride.rails', 10.5, 'at(.8 * UM, -7.2 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 2, 'at(1 * UM, -9 * UM)', 1.25e-7, 'ground(8)'], ['ride.eight', 1.5, 'at(1 * UM, -9.05 * UM)', 1.3e-7, 'ground(8)'],
-  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 6, 'at(1.5 * UM, -13.45 * UM, -2.5 * UM)', 1.5e-7, 'ground(30)'], ['copy.gate', 9.5, 'at(1.5 * UM, -14.0 * UM, -2.8 * UM)', 1.6e-7, 'ground(28)'],
-  ['copy.work', 2.5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.4e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
+  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 4.6, 'at(1.5 * UM, -13.18 * UM, -2.59 * UM)', 1.5e-7, 'ground(8)'], ['copy.gate', 7.4, 'at(1.5 * UM, -13.2 * UM, -2.6 * UM)', 1.3e-7, 'ground(11)'],
+  ['copy.gate', 9.2, 'at(1.5 * UM, -13.23 * UM, -2.65 * UM)', 1.05e-7, 'ground(34)'], ['copy.gate', 10.4, 'at(1.49 * UM, -13.66 * UM, -3.27 * UM)', 1.05e-7, 'ground(36)'], ['copy.work', 2.9, 'at(1.42 * UM, -17.12 * UM, -4 * UM)', 1.02e-6, 'ground(11)'], ['copy.net', .5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.5e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
@@ -142,8 +142,9 @@ move('cell_acid', 0, ['ride.acid', 0, 5, 1]);
 move('cell_melt', 0, ['ride.spring', .4, 9.5, .7], ['ride.eight', 0, 4, 1]);
 move('cell_go', 0, ['ride.eight', 6, 6, .5], ['copy.gate', 4, 6, 1]);
 move('cell_full', 0, ['copy.hubs', 6, 6, 1]);
-move('core_copy', 0, ['copy.work', 0, 8, 1]);
-move('core_net', 0, ['copy.work', 7.5, 5, 1]);
+move('core_gate', 0, ['copy.gate', 2.694, 13.145, 1]);   // (from story second 254.0, where the ride's threads (cell) end and the core's begin, at the same places)
+move('core_copy', 0, ['copy.work', 1.2, 7, 1]);
+move('core_net', 0, ['copy.work', 8, 7, 1]);
 move('core_grab', 0, ['copy.hubs', 0, 6, 1]);
 
 // ================================================================= sounds ==
