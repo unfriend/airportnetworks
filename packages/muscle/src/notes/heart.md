@@ -54,8 +54,7 @@ loads; the shader adds it up. Muscle, fat, vessels, valves, cords, the cut face 
   below is, with the same words of caution.
 - **The opening** (`heart_cut`): the cut goes through both ventricles, both atria, the mitral and tricuspid rings (a four-chamber cut). The cut sweeps through the closed heart from
   the front to the middle and what it passes is gone; there is one heart, not two halves. No blood is shown. In the vessels' cut ends there is some, dark.
-- **The marks** (`heart_ghost`): 0 to 1 the shape at rest as a soft shell round the heart (its back half only, so that nothing lies over the cut), 1 to 2 a light in the wall where it is now thicker than it was, 2 to 3 one bar on
-  the ring of the valves, with a point that says which way it goes, a veil over the way it has come and a faint line where it was. All against the pose of the end of filling.
+- **The marks** (`heart_ghost`): 0 to 1 the shape at rest as a soft shell round the heart (its back half only, so that nothing lies over the cut), 1 to 2 a light in the wall where it is now thicker than it was; the shell above shows how far the top has come down. All against the pose of the end of filling.
 - **The twist** (`heart_wring`): at most 20 bands, 7 mm wide, thin at both ends, that lie in the surface along the outermost fibres and are moved by the same field; the skin under them is dimmed. Their courses are
   picked out of 1,146 lines traced through the mesh's own fibre field (stage `s19`; a rule, see above), at least 9 mm apart. Real fibres are far finer; the bands stand for many. **While `heart_wring`
   is 1 the twist is drawn twice as large as it is worked out to be** (about 30 degrees between the ends instead of 15).

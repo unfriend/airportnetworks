@@ -132,14 +132,13 @@ vec3 cNear(vec3 P, vec3 n, vec3 col) { vec3 d = uPt.xyz - P; float q = dot(d, d)
     cam: { default: [24, 16, 3.4, -.02, .05, .05], slice: N.view, finger: [13, 33, 2.0, .025, .70, -.34], cells: [14, 40, .62, ...cellAt], cable: [18, 14, 1.15, -.30, .42, .17], muscle: [14, 18, 1.0, .02, -.05, .12], section: [8, 22, 1.04, .0, -.05, .12], end: E.view },
     anchors: { cell: cellAt, slice: N.at, cable: () => AN.cable, muscle: () => AN.muscle, unit: () => AN.unit, end: E.at },
     labels: [{ text: () => [T('lbl.cell'), ''], at: 'cell', alpha: S => S.cord_fire * (1 - s01(6 * S.cord_run)) * (1 - S.cord_all) }, { text: () => [T('lbl.myelin'), ''], at: 'cable', alpha: S => s01(6 * S.cord_run - 1) * (1 - s01(10 * S.cord_run - 8)) * (1 - S.cord_all), minor: true }, { text: () => [T('lbl.unit'), ''], at: 'unit', alpha: S => s01(3 * S.cord_unit - 1.5) * s01(Math.abs(10 * (S.cord_wide || 0) - 5) - 3.4) * (1 - s01(5 * (S.cord_end || 0))), minor: true }],
-    controls: [{ key: 'view', label: T('ctl.view'), options: [['default', T('ctl.all')], ['slice', T('ctl.cord.slice')], ['cells', T('ctl.cord.cells')], ['cable', T('ctl.cord.cable')], ['muscle', T('ctl.cord.muscle')], ['section', T('ctl.cord.section')], ['end', T('ctl.cord.end')]] }, { key: 'signal', label: T('ctl.cord.signal'), options: [['on', T('ctl.on')], ['off', T('ctl.off')]] }],
+    controls: [{ key: 'view', label: T('ctl.view'), options: [['default', T('ctl.all')], ['slice', T('ctl.cord.slice')], ['cells', T('ctl.cord.cells')], ['cable', T('ctl.cord.cable')], ['muscle', T('ctl.cord.muscle')], ['section', T('ctl.cord.section')]] }, { key: 'signal', label: T('ctl.cord.signal'), options: [['on', T('ctl.on')], ['off', T('ctl.off')]] }],
     explore(c) {
       const on = c.signal !== 'off', p = c.t % 9, w = c.view, all = !w || w === 'default' ? 1 : 0, f = on ? s01(p * 2) * (1 - s01(p - 8)) : 0;
       if (all) return { cord_all: 1, cord_in: 0, cord_fire: f, cord_run: on && p < 8.3 ? eased(clamp((p - .8) / 2.6, 0, 1)) : 0, cord_unit: on ? s01((p - 3.3) / 2.6) * (1 - s01(p - 8)) : 0 };
       if (w === 'slice') return { cord_all: 0, cord_in: 0, cord_fire: 0, cord_run: 0, cord_unit: 0 };
       if (w === 'cells') return { cord_all: 0, cord_in: 1, cord_fire: f, cord_run: 0, cord_unit: 0 };
       if (w === 'cable') return { cord_all: 0, cord_in: 1, cord_fire: 0, cord_run: eased(on ? lerp(.34, .80, (c.t % 14) / 14) : .5), cord_unit: 0 };
-      if (w === 'end') return { cord_all: 0, cord_in: 1, cord_fire: 0, cord_run: 1, cord_unit: 1, cord_wide: 1, cord_beat: on ? 2 + clamp((p - .5) / 1.4, .001, 1) : 0, cord_end: 1 };
       return { cord_all: 0, cord_in: 1, cord_fire: 0, cord_run: 1, cord_unit: on ? 1 : 0, cord_wide: w === 'section' ? 1 : 0, cord_beat: on ? 3 * eased((c.t % 5.4) / 5.4) : 0, cord_end: 0 };
     },
   });
