@@ -1040,8 +1040,8 @@
       "needs": 321,
       "engine": 1,
       "aside": true,
-      "fp": "5d82ad610e3cfab2",
-      "bytes": 22387822,
+      "fp": "9eab8fc08d50ddcb",
+      "bytes": 22389188,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
@@ -1057,7 +1057,7 @@
         "data/park.bin": "08350a481e6f5063",
         "data/person.bin": "fb7bb9f95a844f89",
         "data/places.bin": "40858a390e7f3ce6",
-        "data/shaders.bin": "1cafcd90d25828e9",
+        "data/shaders.bin": "27acb2476320dfbc",
         "data/tissue.bin": "9a2ca864b7749f27",
         "main.js": "df06ad4e9d50137d",
         "story.json": "fac4f2d0925af60d"
