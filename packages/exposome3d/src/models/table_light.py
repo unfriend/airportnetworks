@@ -1,6 +1,6 @@
 """The breakfast table's light, in Blender's Cycles: pictures of how it should look, and the light itself baked over the light map's charts (notes/table.md).
 usage: TABLE_WORK=<folder> <python with bpy> table_light.py look <out.png> <phase> az,el,dist,x,y,z [WxH] [samples]
-                                                          table_light.py bake <phase> [samples] [size] [sky|sun]     writes <folder>/bake-<phase>.npy (rise: the sky's share and the bounced sun's, apart)
+                                                          table_light.py bake <phase> [samples] [size] [sky|sun]     writes <folder>/bake-<phase>.npy (rise: the sky's share and the bounced sun's, apart); TABLE_MORE=1, 2 ..: once more with other samples, the mean of all
 phases: dawn (the sky before sunrise in both windows), candle, sun (the sun itself, no light sent on), rise (the bright sky at sunrise, and all the light that sun and sky send on)"""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,7 +27,7 @@ def stuff(name, rough=.5, metal=0., coat=0., sss=0., flat=False):   # its colour
 def plain(name, col): m, t, out = nodes(name); b = t.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs[0].default_value = (*col, 1); t.links.new(b.outputs[0], out.inputs[0]); return m
 BAKE = A[0] == 'bake'; FILL = 1.5   # (the unseen window stands nearer to the open sky than the small one)
 # rough, metal, coat, how far light goes into it: by the kind of thing (table_shapes.py, kind)
-KIND = {1: (.5, 0, 0, 0), 2: (.9, 0, 0, 0), 3: (.28, 1, 0, 0), 4: (.8, 0, 0, .006), 5: (.42, 0, .2, .008), 6: (.2, 0, .3, .016), 7: (.28, 0, .5, 0), 8: (.04, 0, 0, 0), 9: (.32, 1, 0, 0), 10: (.42, 0, .2, .03), 11: (.9, 0, 0, 0), 12: (.35, 0, 1, 0), 13: (.55, 0, 0, .004), 14: (.5, 0, .1, 0), 15: (.95, 0, 0, 0), 16: (.04, 0, 1, 0)}
+KIND = {1: (.5, 0, 0, 0), 2: (.9, 0, 0, 0), 3: (.28, 1, 0, 0), 4: (.8, 0, 0, .006), 5: (.42, 0, .2, .008), 6: (.2, 0, .3, .016), 7: (.28, 0, .5, 0), 8: (.04, 0, 0, 0), 9: (.32, 1, 0, 0), 10: (.42, 0, .2, .03), 11: (.9, 0, 0, 0), 12: (.35, 0, 1, 0), 13: (.55, 0, 0, .004), 14: (.5, 0, .1, 0), 15: (.95, 0, 0, 0), 16: (.04, 0, 1, 0), 17: (.6, 0, 0, 0)}
 mats = {k: stuff(f'k{k}', *v, flat=BAKE) for k, v in KIND.items()}; OB = {}
 if BAKE:   # (all that is baked in one piece: Blender sets the whole scene up anew for each)
     def whole(L, name): o = np.cumsum([0] + [len(hi[n + '.V']) for n in L]); return mesh(name, np.concatenate([hi[n + '.V'] for n in L]), np.concatenate([hi[n + '.F'] + o[i] for i, n in enumerate(L)]), np.concatenate([hi[n + '.U'] for n in L]), np.concatenate([hi[n + '.C'] for n in L]), mats[1])
@@ -40,7 +40,7 @@ def quad(name, p, m): return mesh(name, np.array(p, float), np.array([[0, 1, 2],
 U0, U1, V0, V1 = -HW - .03, HW + .03, -HH - .03, HH + .03; B = 9.
 for i, (a, b, c, d) in enumerate(((-B, U0, -B, B), (U1, B, -B, B), (U0, U1, V1, B), (U0, U1, -B, V0))): quad(f'shut{i}', [win(u, v, .02 if False else -.006) for u, v in ((a, c), (b, c), (b, d), (a, d))], rm)
 quad('wall2', [win(u, v, WALL + .004) for u, v in ((1.7, -B), (B, -B), (B, B), (1.7, B))], rm)
-X0, X1, Y0, Y1, Z1_ = -2.1, 5.5, -2.0, 3.4, 6.0
+X0, X1, Y0, Y1, Z1_ = -2.1, 5.5, FLOOR - .012, 3.4, 6.0
 Zb = -3.4; quad('floor', [(X0, Y0, Zb), (X0, Y0, B), (B, Y0, B), (B, Y0, Zb)], dk); quad('ceil', [(X0, Y1, Zb), (B, Y1, Zb), (B, Y1, B), (X0, Y1, B)], rm); quad('back', [(-B, Y0, Z1_), (-B, Y1, Z1_), (B, Y1, Z1_), (B, Y0, Z1_)], rm); quad('right', [(X1, Y0, -B), (X1, Y1, -B), (X1, Y1, B), (X1, Y0, B)], rm); quad('left', [(X0, Y0, -.36), (X0, Y0, B), (X0, Y1, B), (X0, Y1, -.36)], rm)   # (none of it in the sun's way outside)
 for o in sc.objects:
     if o.name in ('back', 'left', 'right', 'ceil', 'floor'): o.visible_camera = False
@@ -87,4 +87,4 @@ if __name__ == '__main__' and A[0] == 'bake':
     ph = A[1]; spp = int(A[2]) if len(A) > 2 else 64; size = int(A[3]) if len(A) > 3 else 1024; lights(ph); part = A[4] if len(A) > 4 else ''
     for o in list(sc.objects):   # (the sun that has bounced and the sky's light are two bakes: 'rise' both, less the sun's own)
         if ph == 'rise' and o.type == 'LIGHT' and ((part == 'sky' and o.name == 'sun') or (part == 'sun' and o.name != 'sun')): bpy.data.objects.remove(o)
-    a = bake('rise-sun' if part == 'sun' else ph, spp, size); np.save(os.path.join(WORK, f'raw-{ph}{part}.npy'), a); b = fill(clean(fill(a))); np.save(os.path.join(WORK, f'bake-{ph}{part}.npy'), b); print('mean', a.mean((0, 1)), b.mean((0, 1)), 'most', a.max(), b.max())
+    more = int(os.environ.get('TABLE_MORE') or 0); cy.seed = more; a = bake('rise-sun' if part == 'sun' else ph, spp, size); a = (np.load(os.path.join(WORK, f'raw-{ph}{part}.npy')) * more + a) / (more + 1) if more else a; np.save(os.path.join(WORK, f'raw-{ph}{part}.npy'), a); b = fill(clean(fill(a))); np.save(os.path.join(WORK, f'bake-{ph}{part}.npy'), b); print('mean', a.mean((0, 1)), b.mean((0, 1)), 'most', a.max(), b.max())
