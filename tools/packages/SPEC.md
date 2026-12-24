@@ -230,7 +230,9 @@ import of anything not on the app's own origin (`http://`, `https://`, `//` addr
 state in a room (`collabState`, its own or the shared one by `//#use`) with no `COLLAB_V` (the small faults, plan row MR,
 row 6: except the 16 at version 0 by design since v371, `STATE_V0` in `check.mjs`, a list that only shrinks; a listed story
 that has a `COLLAB_V` now gets a warning that its entry is stale, so its own branch still publishes and the entry goes at
-the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a source file that uses a `HOST` name outside the story
+the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a sound cue in `src/timeline.json` whose name is
+no sound of `sfx.js`'s, an extra's or the story's own `SFX_LIB.define` (24 December 2026: it would play nothing; not
+checked where there is no `sfx.js`); a source file that uses a `HOST` name outside the story
 group ("What a story may use of HOST" below); a file over 16 MB, or the folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
 `tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
 nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:

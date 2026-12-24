@@ -379,6 +379,28 @@ async function hostGroups() {
     }
   }
 }
+// (24 December 2026: six cues in three new stories named thud and hit, which sfx.js has not, and played nothing) every
+// sound cue of src/timeline.json names a sound of the app's: sfx.js's table (SOUNDS), with what the extras define, or one
+// the story defines itself (SFX_LIB.define in main.js). Outside the repository, with no sfx.js, nothing is said
+function soundCues() {
+  const file = path.join(base, 'src', 'timeline.json'), sfx = path.join(root, 'sfx.js');
+  if (!fs.existsSync(file) || !fs.existsSync(sfx)) return;
+  let ev;
+  try { ev = JSON.parse(fs.readFileSync(file, 'utf8')).ev; } catch (e) { return; }   // (the build says what is wrong with it)
+  const cues = (Array.isArray(ev) ? ev : []).filter(e => e && e.on === 'sound' && e.what === 'cue');
+  if (!cues.length) return;
+  // (sfx.js run by itself, as the sound board does: with no HOST it only gives SFX_LIB)
+  const box = vm.createContext({});
+  vm.runInContext('var self = globalThis;\n' + fs.readFileSync(sfx, 'utf8'), box, { filename: 'sfx.js' });
+  const ex = path.join(root, 'extras');
+  for (const d of fs.existsSync(ex) ? fs.readdirSync(ex) : []) {
+    try { vm.runInContext(fs.readFileSync(path.join(ex, d, JSON.parse(fs.readFileSync(path.join(ex, d, 'extra.json'), 'utf8')).sounds), 'utf8'), box); } catch (e) { /* no sounds of its own */ }
+  }
+  const has = box.SFX_LIB.SOUNDS, main = path.join(base, 'main.js'), code = fs.existsSync(main) ? fs.readFileSync(main, 'utf8') : '';
+  const own = n => /\bSFX_LIB\b[^\n]*\.define\(|\.define\(\{/.test(code) && new RegExp(`(^|[\\s{,'"])${n.replace(/[^\w-]/g, '\\$&')}['"]?\\s*:\\s*\\{`).test(code);
+  for (const c of cues) if (!Object.prototype.hasOwnProperty.call(has, String(c.name)) && !own(String(c.name)))
+    fail(`${show}/src/timeline.json`, `the sound cue at ${c.t} s names ${JSON.stringify(c.name)}, which sfx.js does not have, so nothing would play: its story sounds are ${box.SFX_LIB.ORDER_STORY.join(', ')}`);
+}
 // ------------------------------------------------------ the story's own code --
 // (tools/packages/lint.mjs) warnings, never failures, for the story rules nothing else checks but the story's own code can
 // show: dice or a clock in a set's update, an allocation or a walk of every object in per-frame code, a timer dispose()
@@ -447,6 +469,7 @@ if ((V.build || V.load) && fs.existsSync(path.join(base, 'src', 'build.mjs')) &&
 }
 
 await hostGroups();
+soundCues();
 
 // a built story's replacements of the shared headset and panel parts (tools/engine/hooks.mjs): a note, never a failure
 if (path.resolve(base, '..') === path.join(root, 'packages') && fs.existsSync(path.join(base, 'src', 'engine'))) {

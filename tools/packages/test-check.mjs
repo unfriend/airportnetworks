@@ -20,6 +20,8 @@
 //   version 0 (STATE_V0) with a COLLAB_V: its entry said stale (the small faults, plan row MR, row 6);
 // - check.mjs on a made-up package with a file aside.js: refused where its story.json says aside (the shell runs its program
 //   from that address), passed where it does not;
+// - check.mjs on a made-up package's src/timeline.json: a sound cue sfx.js has not refused with its time and name, one it has
+//   and one the story defines itself passed;
 // - (HOST's groups, the modularity and code review's row 8) check.mjs on a made-up package's own sources: a shell name, a
 //   tools member, another story's only name and a name in no group refused with their lines; the story group and an only
 //   name in the story its list names passed;
@@ -217,6 +219,16 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(path.join(pkg, 'main.js'), shared(true));
   r = run();
   ok(r.code === 0 && !/COLLAB_V/.test(r.out), 'check.mjs: with const COLLAB_V = 1 it passes', r.out);
+  // (24 December 2026) a sound cue of the timeline names a sound sfx.js has, or one the story defines
+  const cueTl = path.join(pkg, 'src', 'timeline.json'), cueIs = n => { fs.mkdirSync(path.dirname(cueTl), { recursive: true }); fs.writeFileSync(cueTl, JSON.stringify({ ev: [{ t: 12.5, on: 'sound', what: 'cue', name: n }] })); };
+  cueIs('thud'); r = run();
+  ok(r.code === 1 && /^FAIL \S*lintx\/src\/timeline\.json: the sound cue at 12\.5 s names "thud", which sfx\.js does not have/m.test(r.out), 'check.mjs: a sound cue sfx.js does not have fails, with its time and name', r.out);
+  cueIs('knock'); r = run();
+  ok(r.code === 0 && !/sound cue/.test(r.out), 'check.mjs: a sound cue sfx.js has passes', r.out);
+  fs.writeFileSync(path.join(pkg, 'main.js'), shared(true).replace("'use strict';", "'use strict';\nif (window.SFX_LIB) SFX_LIB.define({\n  'lintx-ping': { kind: 'story', make(x) { return x.t; } },\n});"));
+  cueIs('lintx-ping'); r = run();
+  ok(!/sound cue/.test(r.out), 'check.mjs: a sound cue the story defines itself passes', r.out);
+  cueIs('knock'); fs.writeFileSync(path.join(pkg, 'main.js'), shared(true));
   // (23 December 2026) a story whose program runs aside: the shell's address for it, aside.js, is no file of the package's
   const sjA = path.join(pkg, 'story.json'), wasA = fs.readFileSync(sjA, 'utf8');
   fs.writeFileSync(path.join(pkg, 'aside.js'), '// a file of its own\n');
