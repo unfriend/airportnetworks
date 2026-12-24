@@ -5,6 +5,8 @@
 // the light on it in each; ARM.make reads them into one texture, a texel a point and pose: x, y, z (16 bits each; above them how open the point lies and how much of the softbox it
 // sees) and the normal. The points' shader takes four poses round the moment and goes smoothly through them, so a muscle swells as it was worked out, not as a joint bends.
 // The figure stands where MUSCLE_DATA.join says: front (the way the body looks), and the cord between its fifth and sixth vertebra at neck.
+// "When something breaks": the set places (sets/places.js) stands in the same frame. Its loupes carry the genes (genes, below), and a second arm, this one's mirror image, stands
+// across from it (second, below: the same points and poses, fewer triangles, out of data/places.bin).
 const ARM = (() => {
   const W = 2048, KEYS = 10; let out = null, job = null;
   const signed = z => (z & 1 ? -((z + 1) >> 1) : z >> 1), two = (a, i, n) => signed(a[i] | (a[i + n] << 8));
@@ -102,7 +104,7 @@ const ARM = (() => {
     if (out) return true; if (!MODELS.prep('arm heartlet cord')) return false; job = job || made(); const end = performance.now() + Math.min(12, Math.max(4, ms || 8));
     while (performance.now() < end) { const r = job.next(); if (r.done) { out = r.value; return true; } } return false;
   }
-  return { prep, get() { while (!out) prep(12); return out; }, dispose() { if (!out) return; out.vat.dispose(); out.fibres.dispose(); for (const k in out.geo) out.geo[k].dispose(); out = null; job = null; } };
+  return { second: null, prep, get() { while (!out) prep(12); return out; }, dispose() { if (!out) return; out.vat.dispose(); out.fibres.dispose(); for (const k in out.geo) out.geo[k].dispose(); out = null; job = null; } };
 })();
 
 SETS.arm = function (K) {
@@ -115,9 +117,9 @@ SETS.arm = function (K) {
   // ================================================================ the table of poses ==
   // uW: the weight of each of four poses, uK: the first of them, the two the light and the normals are taken from (within the four), and how far from one to the other
   // uWake: the light that runs through the biceps' threads (how far, how bright); uMore: how far the spine stands open (mm), the heart's holder is there, how firmly the fingers press, the apple's rocking
-  const U = { uVat: { value: D.vat }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uK: { value: new THREE.Vector4(0, 0, 1, 0) }, uSlack: { value: 0 }, uTile: { value: D.fibres }, uNerve: { value: new THREE.Vector4() }, uSite: { value: new THREE.Vector4() }, uRope: { value: new THREE.Vector4() }, uBeat: { value: new THREE.Vector2() }, uHeart: { value: new THREE.Vector4() }, uWake: { value: new THREE.Vector4() }, uPair: { value: new THREE.Vector2() }, uArm: { value: new THREE.Vector4() } };
+  const U = { uVat: { value: D.vat }, uW: { value: new THREE.Vector4(1, 0, 0, 0) }, uK: { value: new THREE.Vector4(0, 0, 1, 0) }, uSlack: { value: 0 }, uTile: { value: D.fibres }, uNerve: { value: new THREE.Vector4() }, uSite: { value: new THREE.Vector4() }, uRope: { value: new THREE.Vector4() }, uBeat: { value: new THREE.Vector2() }, uHeart: { value: new THREE.Vector4() }, uWake: { value: new THREE.Vector4() }, uPair: { value: new THREE.Vector2() }, uArm: { value: new THREE.Vector4() }, uWho: { value: new THREE.Vector4(1, 0, 0, 0) } };
   const HEAD = `
-uniform highp sampler2D uVat; uniform highp vec4 uW, uK, uArm; uniform float uSlack; uniform highp sampler2D uTile; uniform highp vec4 uNerve, uSite, uRope, uWake; uniform vec2 uPair; varying vec4 vM;`;
+uniform highp sampler2D uVat; uniform highp vec4 uW, uK, uArm; uniform float uSlack; uniform highp sampler2D uTile; uniform highp vec4 uNerve, uSite, uRope, uWake, uWho; uniform vec2 uPair; varying vec4 vM;`;
   const VERT = `
 attribute vec4 aM;
 vec4 armAt(int i) { return texelFetch(uVat, ivec2(i & ${D.W - 1}, i >> ${Math.log2(D.W)}), 0); }
@@ -129,8 +131,9 @@ vec3 armN(float a) { float y = floor(a / 4096.0); return fxOct(vec2(a - 4096.0 *
     vM = aM; SLACK
     p = ${f3(I.lo.map(x => x * SC))} + g * ${(I.q * SC).toFixed(9)}; }`;
   // (at a smoothed edge a pixel's middle lies outside the triangle: what it carries runs a little past its ends, and light below nothing comes out of the last curve as white)
-  const solid = (geo, o) => { const m = FX.solid(set, Object.assign({ geo: G[geo] }, o, { head: HEAD + (o.head || ''), move: MOVE.replace('SLACK', o.slack || '') + (o.move || ''), uniforms: Object.assign({}, U, o.uniforms), body: 'm.open = clamp(m.open, 0.0, 1.0); m.sun = clamp(m.sun, 0.0, 1.0); m.col = max(m.col, vec3(0.0));' + (o.body || '') })); m.vertexShader = m.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM;' + VERT);   // (the table is read in the vertex shader alone)
-    const e = new THREE.Mesh(G[geo], m); e.frustumCulled = false; e.name = geo; e.renderOrder = o.order || 0; fig.add(e); return e; };
+  // (uWho: whose arm it is: how far out of the dark, the skin's brown, the apple's green. two: the second arm's own numbers and triangles)
+  const PARTS = [], solid = (geo, o, two) => { const g = two ? two.geo[geo] : G[geo], m = FX.solid(set, Object.assign({ geo: g }, o, { last: 'vOn *= uWho.x;', head: HEAD + (o.head || ''), move: MOVE.replace('SLACK', o.slack || '') + (o.move || ''), uniforms: Object.assign({}, two ? two.U : U, o.uniforms), body: 'm.open = clamp(m.open, 0.0, 1.0); m.sun = clamp(m.sun, 0.0, 1.0); m.col = max(m.col, vec3(0.0));' + (o.body || '') })); m.vertexShader = m.vertexShader.replace('varying vec4 vM;', 'varying vec4 vM;' + VERT);   // (the table is read in the vertex shader alone)
+    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.name = geo; e.renderOrder = o.order || 0; (two ? two.fig : fig).add(e); if (!two && !o.once) PARTS.push([geo, o]); return e; };
   // the way across and along the fibres, on the surface: from how the numbers change from pixel to pixel
   // armWet: the wet film's own mirror, warm as the room, never the cold rim lamp's blue; where it turns faster than the pixels can show it blurs (turn), or it would sparkle; armWarm: light that has been in the thing before it comes out of the shade
   const GRAD = `
@@ -164,7 +167,7 @@ vec3 armGrad(float v, vec3 n) { vec3 X = dFdx(vP), Y = dFdy(vP), a = cross(Y, n)
       vec4 t = texture(uTone, vM.xy); vec2 h = vec2(vM.x * 0.5, vM.y), s = vec2(texture(uRelief, h).r, texture(uRelief, h + vec2(0.5, 0.0)).r) * 2.0 - 1.0; s = sign(s) * s * s * ${(0.16 * 1024 * SC).toFixed(5)};
       vec3 X = dFdx(vP), Y = dFdy(vP), a = cross(Y, n0), b = cross(n0, X); float de = dot(X, a); vec2 dx = dFdx(vM.xy), dy = dFdy(vM.xy); vec3 g = ((s.x * dx.x + s.y * dx.y) * a + (s.x * dy.x + s.y * dy.y) * b) / (abs(de) < 1e-12 ? 1e-12 : de); float gl = length(g); m.n = normalize(n0 - g * (1.35 / (1.0 + 0.60 * gl)));
       float red = t.r - 0.42 + 0.22 * uArm.z * smoothstep(0.58, 0.85, t.r) * (1.0 - t.g), nail = smoothstep(0.35, 0.65, t.g);
-      vec3 c = mix(vec3(0.665, 0.415, 0.318), vec3(0.535, 0.322, 0.226), t.b); c *= mix(vec3(1.0), vec3(0.99, 0.57, 0.50), clamp(red * 3.2 - 0.05, 0.0, 1.0)) * mix(vec3(1.0), vec3(0.74, 0.90, 0.97), clamp(-red * 5.0 - 0.1, 0.0, 1.0)); { vec4 u = texture(uTile, vM.xy * 2.3), w = texture(uTile, vM.yx * 7.1); float mot = 0.6 * u.a + 0.4 * w.a - 0.5; c *= mix(vec3(1.0) + mot * vec3(0.10, 0.20, 0.22), vec3(1.0), nail); } c = mix(c, c * vec3(1.08, 1.06, 1.08) + vec3(0.04, 0.03, 0.03), nail);
+      vec3 c = mix(vec3(0.665, 0.415, 0.318), vec3(0.535, 0.322, 0.226), t.b); c *= mix(vec3(1.0), vec3(0.99, 0.57, 0.50), clamp(red * 3.2 - 0.05, 0.0, 1.0)) * mix(vec3(1.0), vec3(0.74, 0.90, 0.97), clamp(-red * 5.0 - 0.1, 0.0, 1.0)); { vec4 u = texture(uTile, vM.xy * 2.3), w = texture(uTile, vM.yx * 7.1); float mot = 0.6 * u.a + 0.4 * w.a - 0.5; c *= mix(vec3(1.0) + mot * vec3(0.10, 0.20, 0.22), vec3(1.0), nail); } c = mix(c, c * vec3(1.08, 1.06, 1.08) + vec3(0.04, 0.03, 0.03), nail); if (uWho.y > 0.0) c = mix(c, c * mix(vec3(0.36, 0.27, 0.22), vec3(0.62, 0.52, 0.46), nail), uWho.y);
       float hollow = clamp(1.0 - 0.7 * dot(s, s) * 6.0, 0.72, 1.0); m.col = c * hollow * armWarm(m.n, m.sun, vec3(1.16, 0.80, 0.66)); m.rough = mix(0.57, 0.24, nail); m.coat = 0.0; m.open = mix(m.open, sqrt(m.open), 0.25);
       m.emi += armWet(m.n, V, mix(0.38, 0.14, nail), mix(0.70, 1.4, nail), m.open, m.sun);
     } else {
@@ -185,7 +188,7 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
     else {
       float a = atan(c.y, c.x), s1 = armV(vec2(a * 15.0, h * 3.0 + 4.0)), s2 = armV(vec2(a * 44.0 + 9.0, h * 6.5)), s3 = armV(vec2(a * 104.0 + 31.0, h * 9.0)), big = armV(c * 1.3 + vec2(h * 0.9 + 7.0, 3.0));
       float red = smoothstep(0.16, 0.64, 0.56 * big + 0.15 * s1 + 0.14 * s2 + 0.10 * s3 + 0.16 * dot(c, vec2(-0.45, -0.88)) + 0.10 * h + 0.17), pit = smoothstep(15.0, 5.0, r) * step(0.0, q.z);
-      vec3 yel = mix(vec3(0.62, 0.33, 0.055), vec3(0.70, 0.44, 0.105), s2), deep = mix(vec3(0.44, 0.034, 0.020), vec3(0.23, 0.010, 0.011), smoothstep(0.40, 0.95, big + 0.22 * s1)); m.col = mix(yel, deep, red * (0.88 + 0.12 * s3));
+      vec3 yel = mix(vec3(0.62, 0.33, 0.055), vec3(0.70, 0.44, 0.105), s2), deep = mix(vec3(0.44, 0.034, 0.020), vec3(0.23, 0.010, 0.011), smoothstep(0.40, 0.95, big + 0.22 * s1)); m.col = mix(yel, deep, red * (0.88 + 0.12 * s3)); if (uWho.z > 0.0) m.col = mix(m.col, mix(vec3(0.30, 0.36, 0.050), vec3(0.46, 0.44, 0.10), 0.6 * s1 + 0.4 * (1.0 - red)), uWho.z);
       m.col = mix(m.col, vec3(0.30, 0.22, 0.075), pit * 0.75 * (0.6 + 0.4 * s1)); m.rough += 0.25 * pit;
       float row = atan(q.z, r - 14.0) * 6.6, many = floor(max(5.0, (14.0 + 24.0 * cos((floor(row) + 0.5) / 6.6)) * 1.45)); vec2 g = vec2((a / 6.28319 + 0.5) * many, row), i = floor(g), f = g - i - 0.5 - 0.55 * (vec2(armH(i), armH(i + 7.7)) - 0.5); float dot0 = smoothstep(0.075, 0.035, length(f * vec2(1.0, 1.0)) * (0.8 + 0.7 * armH(i + 3.1))); m.col = mix(m.col, vec3(0.72, 0.47, 0.24), dot0 * 0.62 * step(0.35, armH(i + 5.3)) * (1.0 - pit));
     } }` });
@@ -197,14 +200,14 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
     if (vM.y > 13.2) { m.col = vec3(0.74, 0.66, 0.56); if (vM.y < 14.6 && m.n.y > 0.5) { vec2 q = vM.zw * vec2(1.0, 0.72); float ax = abs(q.x), wing = length(vec2((ax - 0.33 - 0.16 * q.y * q.y * 4.0) / 0.13, q.y / 0.50)), bar = length(vec2(q.x / 0.34, (q.y + 0.02) / 0.085)); float g = smoothstep(1.15, 0.85, min(wing, bar)); m.col = mix(m.col, vec3(0.46, 0.27, 0.235), g); } }
     m.emi += armWet(m.n, V, 0.22, 0.8, m.open, m.sun) + ${NERVE} * (uNerve.x * (vM.y > 13.2 ? 0.02 : 0.10 + 0.12 * (1.0 - max(dot(m.n, V), 0.0))) + 2.4 * pu); }` });
   // (where flesh or bone lies over it, it shines through, fainter)
-  { const e = solid('nerve', { order: 58, move: CORDUP, body: `{ ${PULSE} float f = max(dot(m.n, V), 0.0); vec3 c = ${NERVE} * ((uNerve.x * (vM.y > 13.2 ? 0.0 : 0.05) + (vM.y > 13.2 ? 0.45 : 1.5) * pu) * f * vOn * uGain.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * max(o.r, max(o.g, o.b))); return; }` }); FX.add(e.material); e.material.depthTest = false; e.name = 'nerve through'; set.through = e; }
+  { const e = solid('nerve', { once: true, order: 58, move: CORDUP, body: `{ ${PULSE} float f = max(dot(m.n, V), 0.0); vec3 c = ${NERVE} * ((uNerve.x * (vM.y > 13.2 ? 0.0 : 0.05) + (vM.y > 13.2 ? 0.45 : 1.5) * pu) * f * vOn * uGain.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * max(o.r, max(o.g, o.b))); return; }` }); FX.add(e.material); e.material.depthTest = false; e.name = 'nerve through'; set.through = e; }
   // the floor, dark where the figure keeps the light from it
   { const n = (I.floor.nr + 1) * I.floor.ns, e = FX.floor(set, { r: I.floor.r, rings: I.floor.nr, sectors: I.floor.ns, col: '#1c1a1b', rough: 0.8, gloss: 0.15, head: 'varying float vArm;', uniforms: U, last: `{ int i = gl_VertexID + ${11 * D.NV} + int(uK.x + 0.5) * ${n}; vec2 a = floor(armAt(i + int(uK.y + 0.5) * ${n}).xy / 65536.0) / 255.0, b = floor(armAt(i + int(uK.z + 0.5) * ${n}).xy / 65536.0) / 255.0; vBake.xy = mix(a * a, b * b, uK.w); }` }); e.material.vertexShader = e.material.vertexShader.replace('varying float vArm;', 'uniform highp sampler2D uVat; uniform highp vec4 uK;\n' + VERT.replace('attribute vec4 aM;', '')); e.material.fragmentShader = e.material.fragmentShader.replace('varying float vArm;', ''); e.position.set(...I.floor.at.map(x => x * SC)); fig.add(e); e.name = 'floor'; }
 
   // ================================================================ the small heart ==
   // the heart set's own, small; at home: the same place, size, turn and beat (MUSCLE_DATA.join.home, .beat, .atria): where this body's heart would be
   const H = new THREE.Group(); H.position.set(...J.home.at); H.scale.setScalar(J.home.s); H.rotation.y = J.home.yaw * Math.PI / 180; set.group.add(H);
-  { const m = new THREE.Mesh(G.heart, FX.solid(set, { geo: G.heart, coat: 0.55, wrap: 0.08, grain: { tile: 1, scale: 2.7, bump: 0.35, rough: 0.2 }, uniforms: U, head: '#ifdef attribute\nattribute vec4 aSys;\n#endif\nuniform vec2 uBeat, uPair; uniform vec4 uHeart; varying vec3 vHp;', move: `{ vHp = p; p += (aSys.xyz * uBeat.x - n * (aSys.w * uBeat.y)) * ${MODELS.meta('heartlet').most.toFixed(5)}; }`, body: `m.rough = mix(m.rough, 0.38, 0.6); { float r = smoothstep(uHeart.w * 1.3, uHeart.w * 1.3 - 0.45, 0.54 * length(vHp)); m.emi += uHeart.rgb * (0.05 + 0.30 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0)) + ${f3(FX.lin(C.heart))} * (r * uHeart.w * (0.04 + 0.34 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0))) + ${f3(FX.lin(C.titin))} * (uPair.y * (0.05 + 0.50 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0))); }` })); m.name = 'heart'; m.renderOrder = 1; H.add(m); }
+  { const m = new THREE.Mesh(G.heart, FX.solid(set, { geo: G.heart, coat: 0.55, wrap: 0.08, grain: { tile: 1, scale: 2.7, bump: 0.35, rough: 0.2 }, uniforms: U, head: '#ifdef attribute\nattribute vec4 aSys;\n#endif\nuniform vec2 uBeat, uPair; uniform vec4 uHeart, uWho; varying vec3 vHp;', last: 'vOn *= 1.0 - uWho.w;', move: `{ vHp = p; p += (aSys.xyz * uBeat.x - n * (aSys.w * uBeat.y)) * ${MODELS.meta('heartlet').most.toFixed(5)}; }`, body: `m.rough = mix(m.rough, 0.38, 0.6); { float r = smoothstep(uHeart.w * 1.3, uHeart.w * 1.3 - 0.45, 0.54 * length(vHp)); m.emi += uHeart.rgb * (0.05 + 0.30 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0)) + ${f3(FX.lin(C.heart))} * (r * uHeart.w * (0.04 + 0.34 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0))) + ${f3(FX.lin(C.titin))} * (uPair.y * (0.05 + 0.50 * pow(1.0 - max(dot(m.n, V), 0.0), 2.0))); }` })); m.name = 'heart'; m.renderOrder = 1; H.add(m); }
 
   // ================================================================ the slice that comes out of the neck ==
   // (cord takes over at join.neck with a slice of the cord; this is the same slice, the same painting on a plain disc: it comes out from between the fifth and the sixth vertebra, grows, and stands there until cord's own has all its light)
@@ -237,9 +240,45 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
   const PER = M.sites.map(s => s.genes.length), OFF = PER.map((x, i) => PER.slice(0, i).reduce((a, b) => a + b, 0)), hs = Math.sin(H.rotation.y), hc = Math.cos(H.rotation.y), hz = H.scale.x, _p = [0, 0, 0]; let gAt = NaN, gS = NaN, gG = NaN, gO = NaN, gB = NaN;
   const goes = (h, k, e, c) => { const a = 1 - e, d = DISC[3 * k + c]; return a * a * a * h + 3 * a * a * e * (h + C1[3 * k + c]) + 3 * a * e * e * (d + C2[3 * k + c]) + e * e * e * d; };
   let back = 0;
-  function genes(S) {
-    const si = S.arm_sites, ge = S.arm_genes, stay = S.stack_a > 0 ? step(0.25, 0.95, S.arm_a) : 1;   // (the disc's own points stand where ours do: ours shrink away before them, or they would darken them and give them back all at once)
-    B.visible = (si > 0.005 || ge > 0.005) && stay > 0.01; if (!B.visible || (gAt === now && gS === si && gG === ge && gO === stay && (gB === U.uBeat.value.x || si < 4))) return; gO = stay; const P = B.at.iPos, col = B.at.iCol;
+  // ---- beside the set places the genes stand elsewhere: the first of a place's genes are the small lamps on its loupe's rim, the others come out of the window as a wreath round it, as wide as
+  // they are many. Those of the gap that share one reason (one endotype of the data) draw together to a ring; then all hang mixed in the dark, one like the other, until they lift off
+  const PL = typeof PLACES === 'undefined' ? null : PLACES, NL2 = PL ? PL.LAMPS : 0, RANK = new Int32Array(n), SAME = new Int32Array(n).fill(-1), CLOUD = new Float32Array(3 * n), RND = new Float32Array(3 * n), COL0 = B.at.iCol.slice(), PALE = sq('#c9d3de'), PH = [0, 0, 0], BASIS = new Float32Array(45); let same = 0;
+  if (PL) {
+    const r = (q => () => { q = q + 0x6D2B79F5 | 0; let x = Math.imul(q ^ q >>> 15, 1 | q); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; })(9176), mates = new Set(PL.reason().genes);
+    for (let s = 0; s < 5; s++) { const L = Array.from({ length: PER[s] }, (_, i) => i); if (s === 2) { const a = L.filter(i => mates.has(M.sites[2].genes[i])), b = L.filter(i => !mates.has(M.sites[2].genes[i])), o = []; same = a.length; for (let j = 0; j < NL2; j++) { const from = a.length && (PL.OUT[2].indexOf(j) >= 0 || (j * a.length) % NL2 < a.length) ? a : b; o.push((from.length ? from : a.length ? a : b).shift()); } L.splice(0, L.length, ...o, ...a, ...b); } L.forEach((i, j) => { RANK[OFF[s] + i] = j; }); }
+    { let j = 0; const L = []; for (let i = 0; i < PER[2]; i++) if (mates.has(M.sites[2].genes[i])) L.push(OFF[2] + i); L.sort((a, b) => RANK[a] - RANK[b]).forEach(k => { SAME[k] = j++; }); same = j; }
+    for (let k = 0; k < n; k++) { const a = 6.2832 * r(), y = 2 * r() - 1, q = Math.sqrt(1 - y * y), d = Math.cbrt(r()); CLOUD.set([1.02 * d * q * Math.cos(a) - 0.02, 0.80 * d * y + 0.12, 0.75 * d * q * Math.sin(a) - 0.12], 3 * k); RND.set([r(), r(), r()], 3 * k); }
+  }
+  // where a gene is now, into PH; returns how large it is, and leaves its light and how pale it is in GL2
+  const GL2 = [0, 0, 0];
+  function placed(S, W, k, t) {
+    const s = OF[k], w = W[s], j = RANK[k], e = 9 * s, m = R1 * w.k, many = S.places_many || 0, two = S.places_two || 0, own = S.places_own || 0, lost = S.places_lost || 0, h0 = RND[3 * k], h1 = RND[3 * k + 1], h2 = RND[3 * k + 2]; let u, v, z, size = 1, light = 215, pale = 0;
+    if (j < NL2) { const a = TAU * (j + 0.5) / NL2; u = 1.082 * Math.cos(a); v = 1.082 * Math.sin(a); z = 0.075; size = 1.35; light = 235; { const o = PL.out(S, s, j); light = lerp(light, 0, o); size *= 1 - 0.18 * o; GL2[2] = o; } }
+    else { const f = step(0.55 * h0, 0.55 * h0 + 0.45, many), i = j - NL2 + 0.5, far = Math.sqrt(1.36 * 1.36 + 0.0177 * i) + 0.10 * (h1 - 0.5), rr = lerp(0.55 + 0.35 * h1, far, f), a = i * 2.39996 + 0.5 * (h2 - 0.5) + 1.6 * (1 - f) + t * 0.16 / (far * far); u = rr * Math.cos(a); v = rr * Math.sin(a); z = lerp(-0.10, 0.10 * (h2 - 0.3), f) + 0.35 * f * (1 - f); size = step(0, 0.35, f) * (0.62 + 0.95 * h0 * h0 * h0); light = 215; GL2[2] = 0; }
+    if (s === 2) {
+      const q = SAME[k]; if (q >= 0) { const f = step(0.30 * h0, 0.55 + 0.30 * h0, own), a = TAU * (q + 0.5) / same + 0.35 * f, l = Math.hypot(u, v), g = Math.atan2(v, u); let d = (a - g) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; const x = g + d * f, y = lerp(l, 1.34, f); u = y * Math.cos(x); v = y * Math.sin(x); z = lerp(z, 0.12, f); size = lerp(size, 2.1, f); light = lerp(light, 235, f); GL2[2] *= 1 - f; }
+    }
+    for (let c = 0; c < 3; c++) PH[c] = w.c[c] + m * (BASIS[e + c] * u + BASIS[e + 3 + c] * v + BASIS[e + 6 + c] * z);
+    // out of their order: those of the other places as their loupe is folded away, those of the gap as its own goes
+    const gone = s === 2 && SAME[k] < 0 ? Math.max(step(0.25 * h1, 0.6 + 0.25 * h1, own), step(0.2 * h1, 0.6 + 0.2 * h1, lost)) : s === 2 ? step(0.2 * h1, 0.7 + 0.2 * h1, lost) : step(0.22 * h1, 0.55 + 0.22 * h1, two), near = step(0.05 + 0.35 * h2, 0.55 + 0.35 * h2, lost);
+    if (gone > 0) { const x = CLOUD[3 * k] * (1 + 0.55 * (1 - near)) + 0.02 * Math.sin(0.5 * t + 40 * h0), y = CLOUD[3 * k + 1] + 0.10 * (1 - near) + 0.02 * Math.sin(0.43 * t + 40 * h1), zz = CLOUD[3 * k + 2] - 0.95 * (1 - near); PH[0] = lerp(PH[0], x, gone); PH[1] = lerp(PH[1], y, gone); PH[2] = lerp(PH[2], zz, gone); light = lerp(light, lerp(46, 120 + 95 * h2, near), gone); size = lerp(size, lerp(0.75, 0.85 + 0.65 * h0 * h0, near), gone); pale = gone * lerp(0.35, 1, near); GL2[2] *= 1 - gone; }
+    GL2[0] = light; GL2[1] = pale; return size;
+  }
+  const R1 = PL ? PL.R : 1;
+  function genes(S, t) {
+    const si = S.arm_sites, ge = S.arm_genes, stay = S.stack_a > 0 ? step(0.25, 0.95, S.arm_a) : 1, pl = !!PL && S.places_a > 0 && S.places_in > 0;   // (the disc's own points stand where ours do: ours shrink away before them, or they would darken them and give them back all at once)
+    B.visible = (si > 0.005 || ge > 0.005) && stay > 0.01; if (!B.visible || (!pl && gAt === now && gS === si && gG === ge && gO === stay && (gB === U.uBeat.value.x || si < 4))) return; gO = stay; const P = B.at.iPos, col = B.at.iCol;
+    if (pl) {
+      const W = PL.at(S), lost = S.places_lost || 0; for (let s = 0; s < 5; s++) { const w = W[s], cy = Math.cos(w.yaw), sy = Math.sin(w.yaw), cp = Math.cos(w.pit), sp = Math.sin(w.pit), e = 9 * s; BASIS[e] = cy; BASIS[e + 1] = 0; BASIS[e + 2] = -sy; BASIS[e + 3] = sy * sp; BASIS[e + 4] = cp; BASIS[e + 5] = cy * sp; BASIS[e + 6] = sy * cp; BASIS[e + 7] = -sp; BASIS[e + 8] = cy * cp; }
+      for (let k = 0; k < n; k++) {
+        const s = OF[k], w = W[s], e = s01(clamp((ge * 1.62 - LATE[k]) / 1.0, 0, 1)), q = TWIN[k], v = Math.max(w.on, lost > 0 || (S.places_two || 0) > 0 ? 1 : 0), z = placed(S, W, k, t), out = GL2[2], pale = GL2[1] * (1 - s01(2 * e)); let g = 1;
+        if (q < 0) for (let c = 0; c < 3; c++) P[4 * k + c] = ge > 0 ? goes(PH[c], k, e, c) : PH[c];
+        else { const u = s01(e / 0.45), f = ge > 0 ? s01(clamp((ge * 1.62 - LATE[q]) / 1.0, 0, 1)) : 0; for (let c = 0; c < 3; c++) P[4 * k + c] = u > 0 ? lerp(PH[c], goes(PH[c], q, f, c), u) : PH[c]; g = 1 - step(0.75, 1, u); }   // (known at two places: it joins its other self on the way)
+        P[4 * k + 3] = SIZE[k] * lerp(z, 1, e) * v * g * (1 + 0.35 * e) * stay; for (let c = 0; c < 3; c++) col[4 * k + c] = lerp(lerp(COL0[4 * k + c], PALE[c], pale), 104, out); col[4 * k + 3] = lerp(GL2[0], 215, e) * v;
+      }
+      gAt = gS = gG = gB = NaN; B.sent(); return;
+    }
+    if (col[0] !== COL0[0] || col[1] !== COL0[1] || gAt !== gAt) for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) col[4 * k + c] = COL0[4 * k + c];
     if (gAt !== now) { for (let s = 0; s < 4; s++) for (let i = 0; i < PER[s]; i++) { const k = OFF[s] + i; mixed(SEAT[s], PER[s], i, _p); for (let c = 0; c < 3; c++) HOME[3 * k + c] = _p[c] + NOFF[3 * k + c]; } }
     if (gB !== U.uBeat.value.x) { gB = U.uBeat.value.x; const q = D.heartSeats, w = D.heartGoes; for (let i = 0; i < PER[4]; i++) { const k = OFF[4] + i, x = (q[3 * i] * 1.03 + w[3 * i] * gB) * hz, y = (q[3 * i + 1] * 1.03 + w[3 * i + 1] * gB) * hz, z = (q[3 * i + 2] * 1.03 + w[3 * i + 2] * gB) * hz; HOME[3 * k] = J.home.at[0] + x * hc + z * hs; HOME[3 * k + 1] = J.home.at[1] + y; HOME[3 * k + 2] = J.home.at[2] - x * hs + z * hc; } }
     gAt = now; gS = si; gG = ge;
@@ -280,6 +319,27 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
     }
   }
 
+  // ================================================================ the second arm ==
+  // another person's: this one's mirror image across the middle, its light mirrored with it (what is worked out beforehand stays right), a little slimmer, its own skin, its own apple, its own
+  // moment. geo: its triangles by part (sets/places.js hands them over and keeps the group: only that chapter has it)
+  let TW = null; const SMALL = 0.70, SHIFT = [-0.605, -0.10, 0.02], ARMS = [[0, 0, 0], [0, 0, 0]], SLIM = new THREE.Matrix4().makeScale(0.93, 1.0, 0.93), W2 = [1, 0, 0, 0];
+  ARM.second = geo => {
+    const key = FX.KEY, V = (...a) => ({ value: new THREE.Vector4(...a) }); TW = { geo, fig: new THREE.Group(), U: Object.assign({}, U, { uW: V(1, 0, 0, 0), uK: V(0, 0, 1, 0), uSlack: { value: 0 }, uNerve: V(), uSite: V(), uRope: V(), uWake: V(), uArm: V(), uPair: { value: new THREE.Vector2() }, uWho: V(0, 1, 1, 0), uKey: { value: new THREE.Vector3(-key[0], key[1], key[2]) } }) };
+    TW.fig.matrixAutoUpdate = false; TW.fig.visible = false; for (const [g, o] of PARTS) if (geo[g]) solid(g, o, TW); return TW.fig;
+  };
+  // two: how far there are two. Ours draws in and to the left; the other comes forward out of the dark on the right
+  function both(S, t, two, w, helped) {
+    const e = step(0.05, 0.80, two), k = lerp(1, SMALL, e), f = step(0.54, 1, two); fig.scale.setScalar(k);
+    if (e > 0) { for (let c = 0; c < 3; c++) _b[c] = k * fig.position.getComponent(c) + e * SHIFT[c]; fig.position.set(_b[0], _b[1] - 0.42 * e * back, _b[2] - 0.85 * e * back); }   // (two stand further back than one behind the disc of genes: their floors would cut its foot off)
+    for (let c = 0; c < 3; c++) ARMS[0][c] = fig.position.getComponent(c) + k * (BIC[c] - AT[c]); ARMS[1][0] = -ARMS[0][0]; ARMS[1][1] = ARMS[0][1]; ARMS[1][2] = ARMS[0][2];
+    if (!TW) return; TW.fig.visible = f > 0.004; if (!TW.fig.visible) return;
+    fig.updateMatrix(); TW.fig.matrix.makeScale(-1, 1, 1).multiply(fig.matrix).multiply(SLIM); TW.fig.matrix.elements[14] -= 0.7 * (1 - f); TW.fig.matrixWorldNeedsUpdate = true;
+    // its own moment: it tries a little later, and trembles otherwise
+    const v = TW.U, w2 = clamp((w - 0.07) / 0.93, 0, 1), tr = 0.5 * Math.sin(TAU * 7.7 * t + 2) + 0.35 * Math.sin(TAU * 8.9 * t + 0.4) + 0.3 * Math.sin(TAU * 7.4 * t + 2.2 * Math.sin(TAU * 0.8 * t)), up = 0.135 * step(0.08, 0.30, w2) * (1 - step(0.38, 0.56, w2)) + 0.014 * step(0.66, 0.74, w2) * (1 - step(0.80, 0.88, w2)), L = Math.min(1, Math.max(0.92 * S.arm_lift, 0.9 * helped, up)), g = Math.max(S.arm_grip, Math.min(1, 20 * L)), live = (0.010 * Math.sin(TAU * t / 5.1 + 1) + 0.0011 * tr) * step(0.1, 1, L);
+    const p = clamp(g < 1 ? 3 * g : 3 + 3 * L + live + (up > 0 ? 0.013 * tr * Math.min(1, up / 0.03) : 0), 0, 9), k0 = p < 3 ? 0 : p < 6 ? 3 : 6, a = p - k0, b = a - 1, c = a - 2, d = a - 3, j = Math.min(2, Math.floor(a)); W2[0] = -b * c * d / 6; W2[1] = a * c * d / 2; W2[2] = -a * b * d / 2; W2[3] = a * b * c / 6;
+    v.uW.value.fromArray(W2); v.uK.value.set(k0, j, j + 1, a - j); v.uSlack.value = step(0, 0.12, w2) * (1 - step(0.86, 1, w2)) * 0.8; v.uNerve.value.copy(U.uNerve.value); v.uArm.value.copy(U.uArm.value); v.uWake.value.copy(U.uWake.value); v.uWho.value.set(f, 1, 1, 0);
+  }
+
   // ================================================================ lights at the places ==
   const glow = FX.glow(set, 5, { light: 1 }), GC = C.places.map(c => FX.lin(c)); glow.name = 'places'; set.group.add(glow); for (let i = 0; i < 5; i++) glow.at.iCol.set([...sq(C.places[i]), 0], 4 * i);
 
@@ -291,38 +351,40 @@ float armV(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); 
     // weak: a finger's width at most, trembling 7 to 9 times a second, the apple rocking, and down again onto its dish
     const w = S.arm_weak, up = 0.085 * step(0.08, 0.30, w) * (1 - step(0.38, 0.56, w)) + 0.016 * step(0.66, 0.74, w) * (1 - step(0.80, 0.88, w)), slack = step(0, 0.12, w) * (1 - step(0.86, 1, w)), tr = 0.5 * Math.sin(TAU * 7.1 * t) + 0.35 * Math.sin(TAU * 9.3 * t + 1.3) + 0.3 * Math.sin(TAU * 8.2 * t + 2.6 * Math.sin(TAU * 0.9 * t));
     // alive: a slow breath, and in a lifted arm the finest tremor
-    const L0 = Math.max(S.arm_lift, up, Math.min(1, 4 * S.arm_give)), live = 0.010 * Math.sin(TAU * t / 4.6) * step(0.5, 1, L0) * (1 - S.arm_give) + 0.0011 * tr * step(0.5, 1, L0), L = Math.min(1, L0), g = Math.max(S.arm_grip, Math.min(1, 20 * L));
+    const two = PL && S.places_a > 0 ? S.places_two || 0 : 0, helped = two > 0 ? 0.30 * step(0.60, 1, S.places_cure || 0) : 0, L0 = Math.max(S.arm_lift, up * (1 + 0.9 * two), helped, Math.min(1, 4 * S.arm_give)), live = 0.010 * Math.sin(TAU * t / 4.6) * step(0.5, 1, L0) * (1 - S.arm_give) + 0.0011 * tr * step(0.5, 1, L0), L = Math.min(1, L0), g = Math.max(S.arm_grip, Math.min(1, 20 * L));
     pose(g < 1 ? 3 * g : 3 + 3 * L + (L > 0.999 ? 3 * S.arm_give : 0) - 0.014 * step(0.5, 1, L0) * (1 - Math.min(1, 9 * S.arm_give)) + live + (up > 0 ? 0.013 * tr * Math.min(1, up / 0.03) : 0)); { const f = Math.max(0, Math.sin(TAU * 1.9 * t) * Math.sin(TAU * 3.1 * t + 0.7) + 0.25); U.uSlack.value = slack * (1 - 0.85 * Math.min(1, 1.3 * f) * step(0.05, 0.16, w) * (1 - step(0.80, 0.90, w))); }   // (the biceps tenses in flickers, and gives way)
-    const nv = S.arm_nerve, ge = S.arm_genes, ro = Math.min(1, S.arm_ropes), warm = 1 - step(1, 2, S.arm_ropes), pair = S.arm_pair, cu = S.arm_cut, dim = Math.max(nv, ge), dark = 1 - 0.75 * step(0.35, 1, cu); fx.gain(lerp(1, 0.36, dim) * dark, lerp(1, 0.55, dim) * dark, lerp(1, 0.5, dim) * dark);
-    const run = S.arm_run - Math.floor(S.arm_run); U.uNerve.value.set(nv * (1 - step(0.02, 0.30, cu)), -64 + run * (LEN + 90), (S.arm_run > 0 ? nv : 0) * (1 - S.arm_stop), 0); set.through.visible = nv > 0.005 && cu < 0.30; U.uWake.value.set(1.35 * S.arm_wake, S.arm_wake > 0 && S.arm_wake < 1 ? step(0, 0.08, S.arm_wake) * (1 - step(0.7, 1, S.arm_wake)) : 0, 0, 0);
-    const si = S.arm_sites, off = 1 - s01(1.6 * ge), l3 = s01(si - 3) * off, l4 = s01(si - 4) * off; U.uSite.value.set(GC[3][0], GC[3][1], GC[3][2], l3); U.uHeart.value.set(GC[4][0] * l4, GC[4][1] * l4, GC[4][2] * l4, step(0.32, 0.85, ro) * warm); U.uRope.value.set(step(0.32, 0.85, ro) * warm, D.gold, 205, 0);
+    // (arm_wake goes from 1 at 17 s back to 0 at 531 s as a line, so the biceps glows in between: it dies down as the loupes come, and the light of the cure has it to itself)
+    const curing = two > 0 && S.places_cure > 0, wake = curing ? step(0.55, 1, S.places_cure) : S.arm_wake, calm = !curing && PL && S.places_a > 0 ? 1 - s01(S.places_in) : 1;
+    const nv = S.arm_nerve, ge = S.arm_genes, ro = Math.min(1, S.arm_ropes), warm = 1 - step(1, 2, S.arm_ropes), pair = S.arm_pair, cu = S.arm_cut, dim = Math.max(nv * (1 - 0.40 * two), ge), dark = 1 - 0.75 * step(0.35, 1, cu); fx.gain(lerp(1, 0.36, dim) * dark, lerp(1, 0.55, dim) * dark, lerp(1, 0.5, dim) * dark);
+    const run = S.arm_run - Math.floor(S.arm_run); U.uNerve.value.set(nv * (1 - step(0.02, 0.30, cu)) * (1 - step(0.1, 0.5, two)), -64 + run * (LEN + 90), (S.arm_run > 0 ? nv : 0) * (1 - S.arm_stop), 0); set.through.visible = nv > 0.005 && cu < 0.30 && two < 0.5; U.uWake.value.set(1.35 * wake, wake > 0 && wake < 1 ? calm * step(0, 0.08, wake) * (1 - step(0.7, 1, wake)) : 0, 0, 0);
+    const si = S.arm_sites, off = (1 - s01(1.6 * ge)) * (1 - s01(2 * two)), l3 = s01(si - 3) * off, l4 = s01(si - 4) * off; U.uSite.value.set(GC[3][0], GC[3][1], GC[3][2], l3); U.uHeart.value.set(GC[4][0] * l4, GC[4][1] * l4, GC[4][2] * l4, step(0.32, 0.85, ro) * warm); U.uRope.value.set(step(0.32, 0.85, ro) * warm, D.gold, 205, 0);
     { const a = pair % 2, hump = (x, c) => step(c - 0.34, c - 0.06, x) * (1 - step(c + 0.10, c + 0.42, x)), back_ = pair > 1; U.uPair.value.set(back_ ? hump(a - 1, 0.66) : hump(a, 0.34), back_ ? hump(a - 1, 0.34) : hump(a, 0.66)); }   // (the same light in the arm, then in the heart; and from the heart to the arm)
     U.uArm.value.set(17 * step(0, 0.40, cu), S.arm_heart, step(0.8, 1, g) * (0.5 + 0.5 * step(0, 0.1, L)), 0);
     // the slice: out from between the vertebrae, then towards us; the figure steps back behind it
     const own = cu > 0.02 && !(S.cord_a > 0.985); SL.visible = own; if (own) { const a = step(0.05, 0.42, cu), b = step(0.30, 0.94, cu), k = lerp(0.075 * a + 0.004, 1, b); SLq[2].slerpQuaternions(SLq[0], SLq[1], step(0.25, 0.9, cu)); SLv.copy(SL0).multiplyScalar(k).applyQuaternion(SLq[2]).add(N0); SLv.x += 0.10 * a * (1 - b); SLv.z += 0.07 * a * (1 - b); SLs.setScalar(slK * k); SL.matrix.compose(SLv, SLq[2], SLs); SL.matrixWorldNeedsUpdate = true; }
     const gone = step(0.40, 0.95, cu); fig.position.set(AT[0], AT[1] - 0.06 * gone, AT[2] - 0.55 * gone); if (S.cord_a > 0 && !cu) fig.position.y -= 0.55 * step(0, 0.8, 1 - S.arm_a);   // (without the slice: the figure sinks away from before cord's, for what fades still hides what is behind it)
     back = 0.95 * step(0.05, 0.85, ge); fig.position.y -= 0.22 * back; fig.position.z -= back; H.position.y = J.home.at[1] - 0.22 * back; H.position.z = J.home.at[2] - back;   // (as its genes lift off the figure steps back and down, behind the disc they make: it hides none of them)
-    H.visible = S.arm_heart > 0.01; U.uBeat.value.set(M.beat(t, 62), M.atria(t, 62));
+    U.uWho.value.w = step(0, 0.5, two); H.visible = S.arm_heart > 0.01 && two < 0.5; U.uBeat.value.set(M.beat(t, 62), M.atria(t, 62));
     if (signs !== now) { signs = now; mixed(AP, 1, 0, APPLE); mixed(BELLY[0], 3, 0, BL); mixed(BELLY[0], 3, 1, BM); mixed(BELLY[1], 3, 2, BH); for (let c = 0; c < 3; c++) BIC[c] = BM[c]; mixed(NL, LN, 0, SITE[0]); mixed(NL, LN, 27, SITE[1]); mixed(NL, LN, 57, SITE[2]); mixed(NL, LN, 14, MIDN); for (let c = 0; c < 3; c++) { SITE[3][c] = BM[c]; SITE[4][c] = J.home.at[c]; } }
     for (let i = 0; i < 5; i++) for (let c = 0; c < 3; c++) SIGN[i][c] = SITE[i][c] + AWAY[i][c] - (c === 2 ? back : 0); for (let c = 0; c < 3; c++) { SIGN[5][c] = BIC[c] + AWAY[5][c]; SIGN[6][c] = MIDN[c] + AWAY[6][c]; }
-    glow.visible = si > 0.005 && ge < 0.99; if (glow.visible) { for (let i = 0; i < 5; i++) { const v = s01(si - i) * off, a = 4 * i; glow.at.iPos[a] = SITE[i][0]; glow.at.iPos[a + 1] = SITE[i][1]; glow.at.iPos[a + 2] = SITE[i][2] - back; glow.at.iPos[a + 3] = i === 3 ? 0.17 : i === 4 ? 0.20 : i === 2 ? 0.07 : 0.11; glow.at.iCol[a + 3] = 38 * v + 70 * v * Math.exp(-Math.pow((si - i - 0.8) * 4, 2)); } glow.sent(); }
-    genes(S); ropes(ro, S.twin_a > 0 ? step(0, 1, S.twin_a) : 0);
+    glow.visible = si > 0.005 && ge < 0.99 && two < 0.5; if (glow.visible) { for (let i = 0; i < 5; i++) { const v = s01(si - i) * off, a = 4 * i; glow.at.iPos[a] = SITE[i][0]; glow.at.iPos[a + 1] = SITE[i][1]; glow.at.iPos[a + 2] = SITE[i][2] - back; glow.at.iPos[a + 3] = i === 3 ? 0.17 : i === 4 ? 0.20 : i === 2 ? 0.07 : 0.11; glow.at.iCol[a + 3] = 38 * v + 70 * v * Math.exp(-Math.pow((si - i - 0.8) * 4, 2)); } glow.sent(); }
+    both(S, t, two, w, helped); genes(S, t); ropes(ro, S.twin_a > 0 ? step(0, 1, S.twin_a) : 0);
   }
-  const lift = t => { const p = (t % 5) / 5; return s01(p / 0.22) * (1 - s01((p - 0.55) / 0.22)); }, places = i => S => s01(S.arm_sites - i) * (1 - s01(4 * S.arm_genes));
-  const view = J.home.view, near = J.part.view;
+  const lift = t => { const p = (t % 5) / 5; return s01(p / 0.22) * (1 - s01((p - 0.55) / 0.22)); }, places = i => S => s01(S.arm_sites - i) * (1 - s01(4 * S.arm_genes)) * (S.places_a > 0 ? 0 : 1);
+  const view = J.home.view, near = J.part.view; if (PL) { PL.spots.site = SITE; PL.spots.arms = ARMS; }
   return Object.assign(set, {
     stop: 0.5,   // (the page's lens a little stopped down: hand, biceps and heart lie half a metre apart)
     // arm_wake: the signal's light runs out through the biceps' threads (0 to 1, and gone); arm_stop: the signal breaks off; arm_cut: the neck's spine opens and the slice of the cord comes out (0 to 1)
     // arm_pair: one golden light in the biceps and then in the heart (0 to 1), or from the heart to the biceps (1 to 2); arm_ropes from 1 to 2: the ropes' colours go out of muscle and heart
     params: { arm_grip: 0, arm_lift: 0, arm_nerve: 0, arm_run: 0, arm_weak: 0, arm_sites: 0, arm_genes: 0, arm_ropes: 0, arm_give: 0, arm_heart: 0, arm_wake: 0, arm_stop: 0, arm_cut: 0, arm_pair: 0 }, mood: { top: '#090b10', low: '#060709', pool: '#262d35', size: 0.66, up: 0.05 }, update,
-    cam: { default: view, whole: view, title: [-12, 5, 2.32, -0.035, 0.165, 0.50], calm: [12, 8, 2.45, -0.02, 0.27, 0.15], apple: [20, 14, 1.35, 0.42, 0.06, 0.40], biceps: [36, 4, 1.32, -0.30, 0.22, 0.20], nerve: [36, 14, 1.55, -0.22, 0.52, -0.06], roots: [40, 22, 1.10, -0.26, 0.74, -0.24], shoulder: [70, 20, 1.75, -0.28, 0.50, -0.1], weak: [24, 9, 1.80, 0.17, -0.01, 0.58], both: [0, 6, 2.55, 0.04, 0.10, 0.22], pair: [32, 6, 1.85, -0.13, 0.17, 0.0], last: [-10, 14, 1.76, 0.02, 0.385, 0.85], neck: J.neck.view, sites: near, genes: J.disc.view, give: [6, 10, 3.6, 0.05, 0.16, 0.45] },
+    cam: { default: view, whole: view, title: [-12, 5, 2.32, -0.035, 0.165, 0.50], calm: [12, 8, 2.45, -0.02, 0.27, 0.15], apple: [20, 14, 1.35, 0.42, 0.06, 0.40], biceps: [36, 4, 1.32, -0.30, 0.22, 0.20], nerve: [36, 14, 1.55, -0.22, 0.52, -0.06], roots: [40, 22, 1.10, -0.26, 0.74, -0.24], shoulder: [70, 20, 1.75, -0.28, 0.50, -0.1], weak: [24, 9, 1.80, 0.17, -0.01, 0.58], both: [0, 6, 2.55, 0.04, 0.10, 0.22], pair: [32, 6, 1.85, -0.13, 0.17, 0.0], last: [-10, 14, 1.76, 0.02, 0.385, 0.85], neck: J.neck.view, sites: near, five: [2, 6, 3.72, -0.31, 0.17, 0], genes: J.disc.view, give: [6, 10, 3.6, 0.05, 0.16, 0.45] },
     anchors: { apple: () => APPLE, neck: J.neck.at, biceps: () => SIGN[5], nerve: () => SIGN[6], heart: J.home.at, site0: () => SIGN[0], site1: () => SIGN[1], site2: () => SIGN[2], site3: () => SIGN[3], site4: () => SIGN[4] },
     labels: [{ text: () => [T('lbl.biceps'), ''], at: 'biceps', alpha: S => s01(3 * S.arm_lift) * (1 - S.arm_nerve) * (1 - S.arm_heart), minor: true }, { text: () => [T('lbl.nerve'), ''], at: 'nerve', alpha: S => S.arm_nerve * (1 - s01(4 * S.arm_sites)) * (1 - S.arm_heart) * (1 - s01(5 * S.arm_cut)) * (S.cord_a > 0 ? 1 - s01(2.5 * S.cord_a) : 1), minor: true }].concat([0, 1, 2, 3, 4].map(i => ({ text: () => [T('lbl.site' + i), ''], at: 'site' + i, alpha: places(i) }))),
     controls: [{ key: 'view', label: T('ctl.view'), options: [['whole', T('ctl.arm.whole')], ['nerve', T('ctl.arm.nerve')], ['sites', T('ctl.arm.sites')]] }, { key: 'do', label: T('ctl.arm.do'), options: [['lift', T('ctl.arm.lift')], ['rest', T('ctl.arm.rest')], ['weak', T('ctl.arm.weak')], ['give', T('ctl.arm.give')]] }],
-    explore(c) { const v = c.view, d = c.do, l = d === 'lift' ? lift(c.t) : d === 'give' ? 1 : 0, on = d === 'rest' ? 0 : 1; return { arm_grip: on, arm_lift: l, arm_weak: d === 'weak' ? (c.t % 7) / 7 : 0, arm_give: d === 'give' ? 1 : 0, arm_nerve: v === 'whole' ? 0 : 1, arm_run: v === 'whole' ? 0 : c.t * 0.45, arm_sites: v === 'sites' ? 5 : 0, arm_heart: 1, arm_genes: 0, arm_ropes: 0, arm_wake: 0, arm_stop: 0, arm_cut: 0, arm_pair: 0 }; },
+    explore(c) { const v = c.view, d = c.do, l = d === 'lift' ? lift(c.t) : d === 'give' ? 1 : 0, on = d === 'rest' ? 0 : 1; return { arm_grip: on, arm_lift: l, arm_weak: d === 'weak' ? (c.t % 7) / 7 : 0, arm_give: d === 'give' ? 1 : 0, arm_nerve: v === 'whole' ? 0 : 1, arm_run: v === 'whole' ? 0 : c.t * 0.45, arm_sites: v === 'sites' ? 5 : 0, arm_heart: 1, arm_genes: 0, arm_ropes: 0, arm_wake: 0, arm_stop: 0, arm_cut: 0, arm_pair: 0, places_a: PL && v === 'sites' ? 1 : 0, places_in: 5 }; },   // (the five places: their loupes beside the arm, sets/places.js)
   });
 };
 SETS.arm.prep = ms => MUSCLE_DATA.prep(ms) && ARM.prep(ms);
 SETS.arm.heavy = true;
-SETS.arm.fit = { whole: MUSCLE_DATA.join.home.fit, sites: MUSCLE_DATA.join.part.fit, genes: MUSCLE_DATA.join.disc.fit, give: [0, 0, 0.5, 0.05, 0, 0] };   // (how much further off a view stands beside the page's panel, and .narrow on a phone held upright: engine/e3_story.js)
-SETS.arm.narrow = { whole: 1.2, sites: 1.2, genes: 1.25, title: 1.16, calm: 1.06, weak: 1.1, both: 1.06, last: 1.25 };
+SETS.arm.fit = { five: [0, 0, 0.5, 0, 0, 0], whole: MUSCLE_DATA.join.home.fit, sites: MUSCLE_DATA.join.part.fit, genes: MUSCLE_DATA.join.disc.fit, give: [0, 0, 0.5, 0.05, 0, 0] };   // (how much further off a view stands beside the page's panel, and .narrow on a phone held upright: engine/e3_story.js)
+SETS.arm.narrow = { five: 1.3, whole: 1.2, sites: 1.2, genes: 1.25, title: 1.16, calm: 1.06, weak: 1.1, both: 1.06, last: 1.25 };

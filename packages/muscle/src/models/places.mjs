@@ -1,0 +1,184 @@
+// data/places.bin: the five small pictures of "When something breaks" (sets/places.js, notes/places.md), each in a round window of radius 1:
+//   0 the nerve cell   1 its fibre in its wrapping   2 the gap, cut open   3 one engine of the muscle   4 cells of the heart
+//   node packages/muscle/src/models/places.mjs [picture's number, to make that one alone, into $MUSCLE_DATA]
+// It takes what the big scenes are made of and writes it small: the cell out of data/cord.bin, the cut out of data/gap.bin (a straight look at it: its colours as a
+// picture, its depth as a relief). The fibre, the engine and the heart's cells are made here in the big scenes' colours. And a list of triangles for the second arm (data/arm.bin's own points, fewer of them).
+//
+// One mesh, one picture after the other (meta.at: where each one's triangles start). In a window x is right, y up, z out to the eye; the ring lies at z 0, the drum behind it is DEEP deep.
+// kind, four bytes a point: [what it is, a number of its own, how far it goes with the movement, which window]
+import { execFileSync } from 'node:child_process';
+import { F, KEY, write, read, finish } from './lib.mjs';
+const { clamp, smooth, mix, norm, sub, add, mul, mad, cross, dot, len, rng, noise3, TAU, lin } = F, DEEP = .56;
+const PART = { bowl: 0, body: 1, light: 2, coat: 3, face: 4, thick: 5, thin: 6, spring: 7, disc: 8, cell: 9, vessel: 10, cut: 11, dim: 12 };
+const tone = (c, k) => c.map(v => v * k), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), only = process.argv[2] === undefined ? -1 : +process.argv[2];
+// what lies past the drum's wall is laid against the wall
+const inside = m => { for (let i = 0; i < m.pos.length; i += 3) { const r = Math.hypot(m.pos[i], m.pos[i + 1]); if (r > .995) { m.pos[i] *= .995 / r; m.pos[i + 1] *= .995 / r; } } return m; };
+const n1 = noise3(11), n2 = noise3(12), n3 = noise3(13);
+// the drum: its wall and its back, a pool of the big scene's own dark colour in the middle
+const bowl = (back, wall) => { const m = F.lathe([[0, -DEEP], [.30, -DEEP], [.58, -DEEP + .01], [.80, -DEEP + .045], [.93, -DEEP + .13], [.985, -DEEP + .27], [1, -.14], [1, .0]], 44, { inside: true }), q = F.moved(m, p => [p[0], -p[2], p[1]]);
+  F.paint(q, p => { const r = Math.hypot(p[0], p[1]), t = smooth(1.05, .15, Math.hypot(p[0] - .15, p[1] + .1)); return { col: blend(lin(wall), lin(back), t), rough: .75, part: PART.bowl, ao: mix(.55, 1, smooth(1, .5, r)) }; }); let out = 0; for (let i = 0; i < q.nrm.length; i += 3) out += q.nrm[i + 2]; return out < 0 ? F.flipped(q) : q; };
+// lit by the studio's softbox, and darker down in the drum and under its rim
+const lit = (m, o = {}) => { finish(m, { reach: .30, rays: 72, spread: 14, ...o }); for (let i = 0; i < m.ao.length; i++) { const p = F.at(m.pos, i), r = Math.hypot(p[0], p[1]); m.ao[i] *= mix(.45, 1, smooth(-DEEP - .1, -.05, p[2])) * mix(1, .55, smooth(.80, 1, r)); m.sun[i] *= mix(1, .35, smooth(.86, 1, r)); } return m; };
+const kinds = (m, part, a, b) => { for (let i = 0; i < m.pos.length / 3; i++) { const p = F.at(m.pos, i); m.kind[4 * i] = part; m.kind[4 * i + 1] = typeof a === 'function' ? Math.round(255 * clamp(a(p, i))) : a || 0; m.kind[4 * i + 2] = typeof b === 'function' ? Math.round(255 * clamp(b(p, i))) : b || 0; } return m; };
+const uvs = (m, f) => { const n = m.pos.length / 3; m.uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const q = f ? f(F.at(m.pos, i), i) : [0, 0]; m.uv[2 * i] = clamp(q[0]); m.uv[2 * i + 1] = clamp(q[1]); } return m; };
+
+// ============================================================ 0 the cell ==
+function nerveCell() {
+  const { arrays: A, meta: M } = read('cord'), m = M.cell, n = m.n;
+  const cols = (u, c) => { const r = new Int32Array(n * c); for (let k = 0; k < c; k++) { let v = 0; const a = 2 * k * n, b = a + n; for (let i = 0; i < n; i++) { const z = u[a + i] | u[b + i] << 8; v = (v + ((z >>> 1) ^ -(z & 1))) & 65535; r[i * c + k] = v; } } return r; };
+  const bytes = (u, c) => { const r = new Uint8Array(n * c); for (let k = 0; k < c; k++) { let v = 0; for (let i = 0; i < n; i++) { const z = u[k * n + i]; v = (v + ((z >>> 1) ^ -(z & 1))) & 255; r[i * c + k] = v; } } return r; };
+  const ix = new Uint32Array(3 * m.tris); for (let i = 0, h = 0; i < ix.length; i++) { const v = h - (A.cell_i[i] | A.cell_i[ix.length + i] << 8); ix[i] = v; if (v === h) h++; }
+  const P = cols(A.cell_p, 3), C = bytes(A.cell_c, 6), D = cols(A.cell_d, 2), S = 2.05, e = 1.02, ce = Math.cos(e), se = Math.sin(e), MID = [-.03, .04, -.03];
+  const turn = (x, y, z) => { x -= MID[0]; y -= MID[1]; z -= MID[2]; return [S * x - .10, S * (-z * se + y * ce) + .10, (v => -.04 - Math.log(1 + Math.exp(-(v + .04) * 14)) / 14)(.62 * S * (z * ce + y * se) - .24)]; }, pos = new Float64Array(3 * n);
+  for (let i = 0; i < n; i++) pos.set(turn(...[0, 1, 2].map(k => (P[3 * i + k] + m.lo[k]) * m.q)), 3 * i);
+  let cell = F.mesh(pos, ix); const uv0 = new Float32Array(2 * n); for (let i = 0; i < n; i++) { F.put(cell.col, i, [0, 1, 2].map(k => (C[6 * i + k] / 63) ** 2)); cell.rough[i] = C[6 * i + 3] / 31; uv0[2 * i] = D[2 * i] / 255; }
+  cell = uvs(cell, (p, i) => [uv0[2 * i], 0]);
+  cell = F.decimate(cell, 6600, p => (Math.hypot(p[0], p[1]) > 1.02 ? .02 : 1), { paint: .002 });
+  const tan = lin('#d8a67c'), deep = lin('#8a4f3a'); F.paint(cell, (p, N, i) => ({ col: tone(blend(F.at(cell.col, i), blend(deep, tan, .5 + .5 * n1(p[0] * 7, p[1] * 7, p[2] * 7)), .35), 1.02) }));
+  kinds(cell, PART.body, (p, i) => 0, 0);
+  // its fibre: out of the body, down to the right, and into its wrapping
+  const path = [[-.04, .04, -.52], [.17, -.15, -.37], [.42, -.40, -.15], [.72, -.64, -.16], [1.0, -.86, -.20]], R = [[0, .10], [.15, .135], [.27, .086], [.40, .060], [.455, .055], [.475, .105], [.53, .128], [.75, .130], [.93, .122], [.975, .07], [1, .06]];
+  const ax = F.sweep(path, { sides: 16, rows: R.flatMap((r, i) => (i ? [mix(R[i - 1][0], r[0], .5), r[0]] : [r[0]])), taper: 0, section: u => F.profile(R, u, 1, 0) }); uvs(ax, (v => (p, i) => [0, clamp(v[2 * i + 1])])(ax.uv));
+  F.paint(ax, (p, N, i) => { const u = ax.uv[2 * i + 1], w = smooth(.455, .48, u) * smooth(.985, .97, u); return { col: tone(blend(tan, lin('#e6d9b8'), w), 1 + .08 * n2(p[0] * 9, p[1] * 9, p[2] * 9)), rough: mix(.5, .36, w) }; }); kinds(ax, PART.light, (p, i) => ax.uv[2 * i + 1], 0);
+  const all = F.merge([cell, ax]);
+  return { all, bowl: bowl('#3a2744', '#120c18'), knobs: (() => { const k = A.knobs, L = k.length / 8, o = []; for (let i = 0; i < L; i += 2) { const p = turn(k[8 * i] / 1e4, k[8 * i + 1] / 1e4, k[8 * i + 2] / 1e4); if (Math.hypot(p[0], p[1]) < .93 && p[2] > -.42) o.push([...p, S * k[8 * i + 3] / 1e5 * 1.15]); } return o; })() };
+}
+
+// =========================================== 1 the fibre and its wrapping ==
+function fibre() {
+  // (its cut end comes a little towards us, so that one sees into it)
+  const curve = F.curve([[-1.24, -.42, -.10], [-.45, -.17, -.20], [.40, .12, -.31], [1.24, .42, -.42]]), fr = F.frames(curve, { up: [0, 0, 1] }), L = curve.length, out = [];
+  const at = (s, a, r) => { const f = fr(s * L); return mad(mad(f.p, f.a, r * Math.cos(a)), f.b, r * Math.sin(a)); }, cream = lin('#e0d2ad'), old = lin('#a58759'), core = lin('#b3c4cf'), coreIn = lin('#8398ab');
+  // the fibre itself: bare on the left, bare again for a short way between two lengths of the wrapping
+  const cr = u => .140 * (1 + .03 * n1(u * 9, 1, 2)) * mix(1, .74, smooth(.71, .745, u) * smooth(.81, .775, u));
+  const T = [...Array.from({ length: 17 }, (_, i) => i / 16 * .32), .69, .71, .73, .745, .76, .775, .79, .81];
+  for (const t of [T.slice(0, 17), T.slice(17)]) { const m = F.loft({ rows: t.map(v => (v - t[0]) / (t[t.length - 1] - t[0])), sides: 30, at: (q, a, j) => at(t[j], a, cr(t[j]) * (1 + .020 * Math.sin(a * 11 + 3 * t[j]))) }); uvs(m, (p, i) => [t[m.ring[i]] || 0, 0]); F.paint(m, p => ({ col: blend(core, coreIn, .5 + .5 * n2(p[0] * 3 + 40, p[1] * 22, p[2] * 22)), rough: .42 })); kinds(m, PART.light, (p, i) => m.uv[2 * i], 0); out.push(m); }
+  // the wrapping: one long skin wound round and round, so it ends in a ledge along the fibre and shows its turns where it is cut (the material draws them: uv.x how far out, uv.y how
+  // far round). Cut back in steps, each on the slant
+  const wound = (a, r) => r * (1 + .085 * (((a / TAU + .30) % 1 + 1) % 1 - .5)), STEP = [[.225, .200], [.315, .262], [.405, .328]], rows = []; let r0 = .142;
+  const push = (s, r, face, wav) => rows.push([s, r, face, wav]);
+  STEP.forEach(([s, r], k) => { push(s - .036, r0, 1, 1); push(s - .018, mix(r0, r, .5), 1, 1); push(s, r - .004, 1, 1); push(s + .003, r, 0, 1); push(s + .010, r + .003, 0, 1); if (k < 2) push(STEP[k + 1][0] - .037, r + .002, 0, 1); r0 = r + .002; });
+  for (const [s, r] of [[.44, .332], [.50, .330], [.57, .331], [.63, .338], [.665, .344], [.690, .334], [.708, .290], [.720, .220], [.728, .145], [.731, .09]]) push(s, r, 0, smooth(.55, .43, s));
+  const N = 54, ang = Array.from({ length: N }, (_, i) => (i === 0 ? .001 : i / (N - 1) * .998 + .0005) * TAU - .30 * TAU), pos = [], uv = [], what = [], idx = [], face = rows.map(q => q[2]);
+  // (rows doubled where face and skin meet: a sharp edge)
+  const R2 = []; rows.forEach((q, j) => { R2.push([...q]); const nx = rows[j + 1]; if (nx && nx[2] !== q[2] && q[2]) R2.push([q[0], q[1], 0, q[3]]); else if (nx && nx[2] && !q[2]) R2.push([q[0], q[1], 1, q[3]]); }); void face;
+  R2.forEach(([s, r, f, w], j) => { ang.forEach((a, i) => { const q = at(s + w * (.0055 * Math.sin(2 * a + 9 * r) + .0030 * Math.sin(5 * a + 21 * r)), a, wound(a, r) * (1 + .012 * n3(s * 8, Math.cos(a) * 1.2, Math.sin(a) * 1.2) * (1 - w))); pos.push(...q); uv.push((r - .14) / .20, (a / TAU + .30)); what.push(f, s); if (j + 1 < R2.length) { const e = j * N + i, g = j * N + (i + 1) % N; if (R2[j + 1][2] === f) idx.push(e, e + N, g, g, e + N, g + N); } }); });
+  { let m = F.mesh(pos, idx), v = 0; for (let i = 0; i < m.nrm.length / 3; i++) { const f = fr(what[2 * i + 1] * L); v += dot(sub(F.at(m.pos, i), f.p), F.at(m.nrm, i)); } if (v < 0) m = F.flipped(m); uvs(m, (p, i) => [uv[2 * i], uv[2 * i + 1]]); F.paint(m, (p, q, i) => ({ col: blend(cream, old, .30 * (.5 + .5 * n1(p[0] * 4, p[1] * 4, p[2] * 4)) + .15 * what[2 * i]), rough: what[2 * i] ? .55 : .36 })); kinds(m, 0, 0, 0); for (let i = 0; i < what.length / 2; i++) { m.kind[4 * i] = what[2 * i] ? PART.face : PART.coat; m.kind[4 * i + 1] = Math.round(255 * clamp(what[2 * i + 1])); } out.push(m); }
+  // the next length of it, past the bare place
+  { const Q = [[.784, .09], [.786, .145], [.792, .220], [.803, .290], [.820, .334], [.845, .345], [.875, .338], [.92, .331], [1, .330]], m = F.loft({ rows: Q.map((q, j) => j / (Q.length - 1)), sides: 36, at: (t, a, j) => at(Q[j][0], a, Q[j][1] * (1 + .012 * n3(Q[j][0] * 8, Math.cos(a) * 1.2, Math.sin(a) * 1.2))) }); uvs(m, () => [.9, .9]); F.paint(m, p => ({ col: blend(cream, old, .30 * (.5 + .5 * n1(p[0] * 4, p[1] * 4, p[2] * 4))), rough: .36 })); kinds(m, PART.coat, 230, 0); out.push(m); }
+  // others of the same bundle, behind
+  for (const [y, z, q, s0] of [[.62, -.52, .20, .35], [-.60, -.50, .21, .58]]) { const n = 26, m = F.loft({ rows: n, sides: 14, at: (t, a) => { const g = Math.abs(((t + s0) * 1.6) % 1 - .5) * 2, w = q * (1 - .45 * smooth(.90, .985, g)) * (1 + .06 * smooth(.6, .85, g)), x = -1.15 + 2.3 * t; return [x, y + .34 * x + w * Math.cos(a), z + w * Math.sin(a)]; } }); uvs(m, () => [.9, .5]); F.paint(m, () => ({ col: tone(cream, .34), rough: .5 })); kinds(m, PART.dim, 0, 0); out.push(m); }
+  return { all: F.merge(out), bowl: bowl('#33223f', '#100b16') };
+}
+
+// ================================================================ 2 the gap ==
+const GAP = { c: [0, -.20], r: 1.45, n: 512 };
+// which points belong to a piece as small as a bubble
+const pieces = (P, ix) => { const n = P.length / 3, up = Int32Array.from({ length: n }, (_, i) => i), root = i => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; }, seen = new Map(); for (let i = 0; i < n; i++) { const k = P[3 * i].toFixed(4) + ',' + P[3 * i + 1].toFixed(4) + ',' + P[3 * i + 2].toFixed(4), o = seen.get(k); if (o === undefined) seen.set(k, i); else up[root(i)] = root(o); } for (let f = 0; f < ix.length; f += 3) { up[root(ix[f])] = root(ix[f + 1]); up[root(ix[f + 2])] = root(ix[f + 1]); }
+  const lo = new Map(), hi = new Map(); for (let i = 0; i < n; i++) { const r = root(i), a = lo.get(r) || [9, 9, 9], b = hi.get(r) || [-9, -9, -9]; for (let c = 0; c < 3; c++) { a[c] = Math.min(a[c], P[3 * i + c]); b[c] = Math.max(b[c], P[3 * i + c]); } lo.set(r, a); hi.set(r, b); }
+  const is = new Map(); for (const [r, a] of lo) { const b = hi.get(r), s = [0, 1, 2].map(c => b[c] - a[c]); is.set(r, Math.max(...s) < .13 && Math.min(s[0], s[1]) > .4 * Math.max(...s)); } return i => is.get(root(i)); };
+function gap() {
+  const g = read('gap'), N = GAP.n * 2, [cx, cy] = GAP.c, R = GAP.r, col = new Float32Array(3 * N * N), hgt = new Float32Array(N * N).fill(-9), open = new Float32Array(N * N);
+  const pic = execFileSync('convert', ['webp:-', '-depth', '8', 'rgb:-'], { input: Buffer.from(g.images.face), maxBuffer: 1 << 28 }), PW = 2048, PH = pic.length / 3 / PW;
+  for (const k of ['near', 'face']) {
+    const l = g.meshes[k][0], A = l.arrays, [lo, sz] = l.box, n = A.position.length / 3, P = new Float32Array(3 * n), W = A.aCol.length / n, ix = A.index; for (let i = 0; i < 3 * n; i++) P[i] = lo[i % 3] + sz[i % 3] * A.position[i] / 65535;
+    const small = k === 'near' ? pieces(P, ix) : null;
+    for (let f = 0; f < ix.length; f += 3) {
+      if (small && small(ix[f])) continue;   // (the bubbles: beads, sets/places.js)
+      const v = [ix[f], ix[f + 1], ix[f + 2]], q = v.map(i => [((P[3 * i] - cx) / R + 1) * N / 2, (1 - (P[3 * i + 1] - cy) / R) * N / 2, P[3 * i + 2]]), lo2 = k => Math.max(0, Math.floor(Math.min(q[0][k], q[1][k], q[2][k]))), hi2 = k => Math.min(N - 1, Math.ceil(Math.max(q[0][k], q[1][k], q[2][k]))), d = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]); if (Math.abs(d) < 1e-9) continue;
+      // (threads thinner than a few points of the relief would stand as walls in it: they are drawn into the picture, not into the depth)
+      for (let y = lo2(1); y <= hi2(1); y++) for (let x = lo2(0); x <= hi2(0); x++) {
+        const px = x + .5, py = y + .5, b = ((px - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (py - q[0][1])) / d, c = ((q[1][0] - q[0][0]) * (py - q[0][1]) - (px - q[0][0]) * (q[1][1] - q[0][1])) / d, a = 1 - b - c; if (a < 0 || b < 0 || c < 0) continue;
+        const z = a * q[0][2] + b * q[1][2] + c * q[2][2], o = y * N + x, w = [a, b, c]; if (z <= hgt[o]) continue; hgt[o] = z; const s = (B, i) => w[0] * B[W * v[0] + i] + w[1] * B[W * v[1] + i] + w[2] * B[W * v[2] + i];
+        open[o] = s(A.aBake, 0) / 255; if (k === 'near') for (let e = 0; e < 3; e++) col[3 * o + e] = (s(A.aCol, e) / 255) ** 2;
+        else { let u = 0, t = 0; for (let i = 0; i < 3; i++) { u += w[i] * A.aUv[2 * v[i]]; t += w[i] * A.aUv[2 * v[i] + 1]; } const i = Math.min(PW - 1, Math.floor(u / 65535 * PW)) + PW * Math.min(PH - 1, Math.floor(t / 65535 * PH)); for (let e = 0; e < 3; e++) col[3 * o + e] = (pic[3 * i + e] / 255) ** 2; }
+      }
+    }
+  }
+  // the picture, half as fine: its colours with their own shade in the hollows
+  const n = GAP.n, rgb = Buffer.alloc(3 * n * n), dark = lin('#1c0d0c'); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let e = 0; e < 3; e++) { let s = 0; for (const o of [0, 1, N, N + 1]) { const i = 2 * y * N + 2 * x + o; s += hgt[i] < -5 ? dark[e] : col[3 * i + e] * mix(.35, 1, open[i]); } rgb[3 * (y * n + x) + e] = Math.round(255 * Math.sqrt(clamp(s / 4))); }
+  // the relief: threads taken off (an opening by a small square), then a point every other one
+  const M = 176, H = new Float32Array(M * M), step = N / M, get = (x, y) => { const o = clamp(y, 0, N - 1) * N + clamp(x, 0, N - 1); return hgt[o] < -5 ? -1.4 : Math.max(-1.4, hgt[o]); }, er = new Float32Array(N * N), op = new Float32Array(N * N), k = 5;
+  const pass = (src, dst, f, a) => { const t = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = src[y * N + x]; for (let i = -k; i <= k; i++) v = f(v, src[y * N + clamp(x + i, 0, N - 1)]); t[y * N + x] = v; } for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = t[y * N + x]; for (let i = -k; i <= k; i++) v = f(v, t[clamp(y + i, 0, N - 1) * N + x]); dst[y * N + x] = v; } };
+  const base = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) base[y * N + x] = get(x, y); pass(base, er, Math.min); pass(er, op, Math.max);
+  const z = (x, y) => { const u = clamp((x + 1) / 2 * N - .5, 0, N - 1.001), v = clamp((1 - y) / 2 * N - .5, 0, N - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = op[j * N + i] * (1 - a) * (1 - b) + op[j * N + i + 1] * a * (1 - b) + op[(j + 1) * N + i] * (1 - a) * b + op[(j + 1) * N + i + 1] * a * b; return -.03 + Math.max(-DEEP + .05, q / R * .62); };
+  const pos = [], idx = [], ids = new Map(), G = 2 / M; const vid = (i, j) => { const key = j * (M + 1) + i; let q = ids.get(key); if (q === undefined) { q = pos.length / 3; ids.set(key, q); const x = -1 + i * G, y = -1 + j * G; pos.push(x, y, z(x, y)); } return q; };
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = -1 + (i + .5) * G, y = -1 + (j + .5) * G; if (Math.hypot(x, y) > 1.02) continue; const a = vid(i, j), b = vid(i + 1, j), c = vid(i + 1, j + 1), d = vid(i, j + 1); idx.push(a, b, c, a, c, d); }
+  let m = F.mesh(pos, idx); m = F.decimate(m, 9800, p => (Math.hypot(p[0], p[1]) > .97 ? 8 : 1), { paint: 0 }); m = F.mesh(m.pos, m.idx); inside(m);
+  uvs(m, p => [(p[0] + 1) / 2, (1 - p[1]) / 2]); F.paint(m, () => ({ col: [1, 1, 1], rough: .46 })); kinds(m, PART.cut, 0, 0);
+  // the bubbles: where the big scene has them, near the cut
+  const blue = (x, y) => { const i = Math.round((y + 1) / 2 * 0), u = Math.min(n - 1, Math.max(0, Math.floor((x + 1) / 2 * n))), v = Math.min(n - 1, Math.max(0, Math.floor((1 - y) / 2 * n))), o = 3 * (v * n + u) + i; return rgb[o + 2] > rgb[o] + 12; }, list = [], q = rng(8);
+  for (let t = 0; t < 9000 && list.length < 150; t++) { const x = 1.9 * q() - .95, y = 1.5 * q() - .42, low = smooth(.55, -.30, y), r = .021 + .011 * q(), zz = z(x, y); if (q() > .10 + .90 * low || Math.hypot(x, y) > .93 || zz > -.15 || !blue(x, y) || !blue(x, y - .045) || !blue(x - .05, y) || !blue(x + .05, y)) continue; const Z = mix(zz + .05, -.045, q() ** .7); if (list.some(b => Math.hypot(b[0] - x, b[1] - y, b[2] - Z) < (b[3] + r) * 1.08)) continue; list.push([x, y, Z, r]); }
+  return { all: m, bowl: bowl('#1b2735', '#0b0f15'), pic: rgb, list };
+}
+
+// ============================================================= 3 the engine ==
+function engine() {
+  const out = [], rust = lin('#e07a52'), rustD = lin('#98402f'), steel = lin('#7fa9c2'), steelD = lin('#3f627a'), gold = lin('#f2b84b'), ivory = lin('#e9d9c0'), g = rng(5), DISC = .68, TIP = .39, RAD = .56;
+  // the threads stand in the six-cornered order they have, in the half of the round bundle that looks at us: a thick one, thin ones in between
+  const A = .222, thick = [], thins = []; for (let j = -3; j <= 3; j++) for (let i = -4; i <= 4; i++) { const y = A * (i + .5 * (j & 1)), z = A * .866 * j; if (Math.hypot(y, z) < RAD - .05 && z > -.12) thick.push([y, z]); for (const [a, b] of [[.5, .2887], [0, .5774]]) { const u = y + A * a, v = z + A * b; if (Math.hypot(u, v) < RAD - .02 && v > -.06) thins.push([u, v]); } }
+  const near = z => z > .02, blob = F.surface(F.ellipsoid([0, 0, 0], null, [1, .60, .60]), { cell: .34 }), ball = F.decimate(blob, 20);
+  const shown = (y, z) => { const top = Math.sqrt(Math.max(0, RAD * RAD - y * y)); return z > top - .30; };   // (only what is not buried behind others)
+  for (const [y, z] of thick) if (shown(y, z)) {
+    const f = shown(y, z + .16), k = f ? 1 : .62, sh = F.sweep([[-TIP, y, z], [TIP, y, z]], { sides: 6, rows: 4, section: () => (f ? .030 : .052), taper: .03 }); uvs(sh); F.paint(sh, () => ({ col: tone(rustD, k), rough: .5 })); kinds(sh, PART.thick, 0, 0); out.push(sh);
+    // the walkers' heads, in turns round the thread, none in its middle; those on its far side are left out
+    const crowns = f ? 9 : 0; for (const s of [-1, 1]) for (let c = 0; c < crowns; c++) for (let q = 0; q < 4; q++) {
+      const a = c * .62 + q * TAU / 4 + (s > 0 ? .4 : 0); if (Math.sin(a) < -.35) continue; const x = s * (.070 + (TIP - .09) * c / (crowns - 1)), R = .046, w = norm([s * .75, Math.cos(a), Math.sin(a)]), u = norm(cross(w, [0, .3, 1])), v = cross(w, u), S = .038, t = .82 + .34 * g(), o = [x, y + R * Math.cos(a), z + R * Math.sin(a)];
+      const m = F.moved(ball, p => [0, 1, 2].map(e => o[e] + S * (w[e] * p[0] + u[e] * p[1] + v[e] * p[2]))); uvs(m); F.paint(m, () => ({ col: tone(rust, t), rough: .42 })); kinds(m, PART.thick, Math.round(255 * ((c * .37 + q * .29) % 1)), s > 0 ? 255 : 128); out.push(m);
+    }
+    // the spring from each of its ends to the disc: gold, in turns
+    if (f) for (const s of [-1, 1]) { const n = 26, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, e = smooth(0, .12, t) * smooth(1, .88, t); return [s * mix(TIP - .02, DISC, t), y + .034 * e * Math.cos(t * 3.5 * TAU), z + .034 * e * Math.sin(t * 3.5 * TAU)]; }), m = F.sweep(pts, { sides: 4, rows: 28, section: () => .0105, taper: 0 }); uvs(m); F.paint(m, () => ({ col: gold, rough: .30 })); kinds(m, PART.spring, s > 0 ? 255 : 0, p => (Math.abs(p[0]) - TIP) / (DISC - TIP)); out.push(m); }
+  }
+  // the thin threads, from both discs, between the thick ones
+  for (const [y, z] of thins) if (shown(y, z - .02)) for (const s of [-1, 1]) { const f = shown(y, z + .10), x0 = .10 + .03 * g(), m = F.sweep([[s * DISC, y, z], [s * mix(DISC, x0, .5), y, z], [s * x0, y, z]], { sides: f ? 5 : 4, rows: f ? 14 : 3, taper: [0, .016], section: (u, a) => { const r = f ? .0155 * (1 + .26 * Math.cos(2 * (a + u * 17))) * (1 + 1.2 * smooth(.05, 0, u)) : .016; return [r * Math.cos(a), r * Math.sin(a)]; } }); uvs(m); F.paint(m, (p, N) => ({ col: tone(blend(steelD, steel, .5 + .5 * N[2]), f ? 1.1 : .6), rough: .36 })); kinds(m, PART.thin, s > 0 ? 255 : 0, 255); out.push(m); }
+  // the discs, round, knobbed where a thread takes hold, and the next engines beyond them
+  for (const s of [-1, 1]) {
+    const prof = [[.02, .030], [.30, .034], [.56, .032], [RAD + .055, .026], [RAD + .078, 0], [RAD + .055, -.026], [.56, -.030], [.30, -.030], [.02, -.030]], d = F.loft({ rows: prof.length - 1, sides: 44, at: (t, a, j) => { const [q, h] = prof[j], y = q * Math.cos(a), z = q * Math.sin(a), k = .010 * Math.sin(y * 38) * Math.sin(z * 38) * (Math.abs(h) > .02 ? 1 : 0); return [s * (DISC + .03) + h + Math.sign(h) * k, y * (1 + .012 * Math.sin(9 * a)), z * (1 + .012 * Math.sin(9 * a))]; } });
+    uvs(d); F.paint(d, p => ({ col: blend(ivory, lin('#b0926a'), .45 + .5 * n1(p[1] * 9, p[2] * 9, 3)), rough: .5 })); kinds(d, PART.disc, s > 0 ? 255 : 0, 255); out.push(d);
+    for (const [y, z] of thins.concat(thick)) if (shown(y, z + .05)) { const w = F.sweep([[s * (DISC + .06), y, z], [s * 1.12, y, z]], { sides: 4, rows: 3, taper: 0, section: () => .016 }); uvs(w); F.paint(w, () => ({ col: tone(steelD, .9), rough: .4 })); kinds(w, PART.thin, s > 0 ? 255 : 0, 255); out.push(w); }
+  }
+  // turned a little out of the flat: one sees it is round
+  const ay = .20, ax = .16, cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax), all = F.merge(out), t = F.moved(all, p => { const x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy; return [x, p[1] * cx - z * sx + .04, p[1] * sx + z * cx - .46]; });
+  t.kind = all.kind; return { all: inside(t), bowl: bowl('#5a2220', '#170a0a') };
+}
+
+// ===================================================== 4 the heart's cells ==
+function heart() {
+  const S = { a: [[-1.3, .50, -.16], [-.62, .47, -.10], [-.10, .50, -.08], [.50, .60, -.10], [1.3, .64, -.18]], b: [[-1.3, -.03, -.10], [-.60, .0, -.02], [.0, -.03, .0], [.55, .05, -.02], [1.3, .12, -.10]], c: [[-1.3, -.56, -.18], [-.60, -.55, -.10], [.0, -.60, -.10], [.55, -.52, -.08], [1.3, -.46, -.18]], d: [[-.42, .47, -.09], [-.14, .30, -.03], [.18, .06, -.01]], e: [[.10, -.02, -.01], [.34, -.20, -.02], [.62, -.46, -.07]] }, RAD = { a: .205, b: .215, c: .205, d: .125, e: .125 }, LC = .92, OFF = { a: .57, b: 1.03, c: .20, d: 0, e: 0 };
+  const segs = []; for (const k in S) { let s = 0; const P = S[k]; for (let i = 0; i + 1 < P.length; i++) { const l = len(sub(P[i + 1], P[i])); segs.push({ k, a: P[i], b: P[i + 1], r: RAD[k] * (1 + .05 * Math.sin(3 * i + (k === 'b' ? 1 : 0))), r2: RAD[k] * (1 + .05 * Math.sin(3 * (i + 1) + (k === 'b' ? 1 : 0))), s, l }); s += l; } }
+  let m = F.surface(F.union(.085, ...segs.map(q => F.roundCone(q.a, q.b, q.r, q.r2))), { cell: .030 });
+  // how far along its cell each point lies, in cells (a joint at every whole number): of the strand it belongs to; a branch goes on with its strand's own count and ends on a joint
+  const near = p => segs.map(q => { const d = sub(q.b, q.a), t = clamp(dot(sub(p, q.a), d) / dot(d, d)), c = mad(q.a, d, t); return [len(sub(p, c)) - mix(q.r, q.r2, t), q, t, sub(p, c)]; }).sort((x, y) => x[0] - y[0])[0], along = {}; for (const k of ['a', 'b', 'c']) along[k] = s => (s + OFF[k]) / LC;
+  const start = k => { const q = near(S[k][0].map((v, i) => v)); return q; }, sum = k => segs.filter(q => q.k === k).reduce((s, q) => s + q.l, 0), host = { d: 'a', e: 'b' }; void start;
+  const coord = p => { const [, q, t] = near(p), s = q.s + t * q.l; if (along[q.k]) return along[q.k](s); const h = segs.filter(x => x.k === host[q.k]).map(x => { const d = sub(x.b, x.a), u = clamp(dot(sub(S[q.k][0], x.a), d) / dot(d, d)); return [len(sub(S[q.k][0], mad(x.a, d, u))), x.s + u * x.l]; }).sort((x, y) => x[0] - y[0])[0][1], s0 = along[host[q.k]](h), end = Math.ceil(s0 + .35); return s0 + (end - s0) * s / sum(q.k); };
+  m = F.decimate(m, 9400, p => (Math.hypot(p[0], p[1]) > 1.04 ? .01 : 1)); inside(m);
+  uvs(m, p => { const [, q, , w] = near(p), a = Math.atan2(w[1], w[2]) / TAU + .5; return [coord(p) / 4, a]; });
+  const flesh = lin('#b5533f'), pale = lin('#d98a6c'), deep = lin('#7c2f27'); F.paint(m, (p, N) => ({ col: tone(blend(blend(flesh, pale, .5 + .5 * n1(p[0] * 2.4, p[1] * 5, p[2] * 5)), deep, .30 * smooth(.2, .9, n2(p[0] * 3, p[1] * 9, p[2] * 9))), 1), rough: .42 }));
+  // a pale kernel in the middle of a cell, seen through its skin (its nearness: kind's own number)
+  const KERN = [[-.30, .53, 0], [.02, .02, 0], [-.62, .02, 0], [.42, -.53, 0], [-.52, -.52, 0], [.78, .60, 0]]; kinds(m, PART.cell, p => clamp(1 - Math.min(...KERN.map(k => Math.hypot((p[0] - k[0]) / .15, (p[1] - k[1]) / .062))) / 2), 0);
+  const out = [m];
+  { const v = F.sweep([[-1.2, -.33, -.02], [-.5, -.27, .02], [.05, -.31, .03], [.38, -.26, .10], [.8, -.20, .02], [1.2, -.12, -.06]], { sides: 10, rows: 34, section: () => .052, taper: 0 }); inside(v); uvs(v, p => [clamp(p[0] * .4 + .5), 0]); F.paint(v, () => ({ col: lin('#a8231d'), rough: .30 })); kinds(v, PART.vessel, 0, 0); out.push(v); }
+  const g = rng(21); for (let i = 0; i < 7; i++) { const y = -.8 + 1.6 * g(), a = (g() - .5) * .9, P = Array.from({ length: 5 }, (_, j) => { const x = -1.1 + .55 * j; return [x, y + a * x + .06 * Math.sin(2.7 * j + i), .08 + .04 * Math.sin(1.9 * j + 2 * i) - .10 * Math.abs(x)]; }), t = F.sweep(P, { sides: 4, rows: 22, section: () => .0058, taper: 0 }); inside(t); uvs(t); F.paint(t, () => ({ col: lin('#cdb6a2'), rough: .5 })); kinds(t, PART.dim, 0, 0); out.push(t); }
+  return { all: F.merge(out), bowl: bowl('#3a1512', '#120706') };
+}
+
+// ========================================================= the second arm ==
+// The arm set's own points and poses (data/arm.bin), a third of the triangles: which points stay, and the triangles between them. sets/arm.js, second
+function second() {
+  const { arrays: A, meta: M } = read('arm'), Q = M.parts, names = Object.keys(Q), NV = names.reduce((s, k) => s + Q[k].n, 0), sg = z => (z & 1 ? -((z + 1) >> 1) : z >> 1), two = (a, i, n) => sg(a[i] | (a[i + n] << 8)), pr = A.pred, tr = A.tri, nt = tr.length / 2, ids = new Uint32Array(nt), p3 = A.pos3, x = new Int32Array(3 * NV);
+  for (let i = 0, hi = -1; i < nt; i++) { ids[i] = hi + 1 - two(tr, i, nt); if (ids[i] > hi) hi = ids[i]; }
+  for (let i = 0; i < NV; i++) for (let c = 0; c < 3; c++) x[3 * i + c] = two(p3, c * NV + i, 3 * NV) + (i ? x[3 * (i - two(pr, i, 3 * NV)) + c] + x[3 * (i - two(pr, NV + i, 3 * NV)) + c] - x[3 * (i - two(pr, 2 * NV + i, 3 * NV)) + c] : 0);
+  const goal = { muscle: 17000, skin: 9000, bone: 5600, apple: 1700, stand: 2300, nerve: 1500 }, tri = [], at = {}; let q = 0;
+  for (const k of names) { const f = Array.from(ids.subarray(q, q + 3 * Q[k].tris)), b = Q[k].from_, n = Q[k].n; q += 3 * Q[k].tris; const m = F.mesh(Float64Array.from(x.subarray(3 * b, 3 * (b + n)), v => v * M.q), f.map(i => i - b)), o = F.decimate(m, goal[k], undefined, { paint: 0, minDot: .2 }); at[k] = [tri.length, 3 * F.tris(o)]; for (const i of o.idx) tri.push(b + o.map[i]); }
+  // small: each point's number as the way from the one before, low bytes, then high bytes
+  const n = tri.length, u = new Uint8Array(2 * n); for (let i = 0, v = 0; i < n; i++) { const d = (tri[i] - v + 131072) % 65536, z = d < 32768 ? 2 * d : 2 * (65536 - d) - 1; v = tri[i]; u[i] = z & 255; u[n + i] = z >> 8; } console.log(`the second arm: ${n / 3} triangles`); return { u, at };
+}
+
+// ======================================================= put into one file ==
+const made = [nerveCell, fibre, gap, engine, heart].map((f, w) => { if (only >= 0 && w !== only) return null; const t = Date.now(), r = f(); if (w !== 2) inside(r.all); lit(r.all, { reach: w === 2 ? .18 : .30 }); const m = r.bowl ? F.merge([uvs(r.bowl), r.all]) : r.all; for (let i = 0; i < m.pos.length / 3; i++) m.kind[4 * i + 3] = w; r.mesh = m; console.log(`picture ${w}: ${F.tris(m)} triangles, ${((Date.now() - t) / 1000).toFixed(1)} s`); return r; });
+const on = made.filter(Boolean), at = [0]; for (const r of made) at.push(at[at.length - 1] + (r ? F.tris(r.mesh) : 0));
+const all = F.merge(on.map(r => r.mesh)); all.kinds = true; all.patched = true; all.thick.fill(1); all.tan = null;
+const pic = made[2] && made[2].pic ? execFileSync('convert', ['-size', `${GAP.n}x${GAP.n}`, '-depth', '8', 'rgb:-', '-quality', '82', '-define', 'webp:method=6', 'webp:-'], { input: made[2].pic, maxBuffer: 1 << 28 }) : null;
+const knobs = made[0] ? Float32Array.from(made[0].knobs.flat()) : new Float32Array(4);
+const arm2 = second();
+write('places', { meshes: { scenes: all }, arrays: { knobs: Int16Array.from(knobs, v => Math.round(v * 2e4)), arm2: arm2.u, bubbles: Int16Array.from(made[2] ? made[2].list.flat() : [0, 0, 0, 0], v => Math.round(v * 2e4)) }, images: pic ? { gap: pic } : {}, meta: { at, arm2: arm2.at, deep: DEEP, part: PART, way: [Math.cos(.20), Math.sin(.20) * Math.sin(.16), -Math.sin(.20) * Math.cos(.16)] } });

@@ -25,7 +25,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // quotes (sets/data.js, a file that is not a set: first)
 // Here: the first story's data (NMD_DATA, 'nmd/data', one truth for both), what this story counts and shares of it (data), the light and materials
 // (look), the model files' reader (models), the page's camera effects (lens); then the sets.
-const SETS = ['nmd/data', 'data', 'look', 'models', 'lens', 'arm', 'cord', 'gap', 'sarco', 'head', 'heart', 'stack', 'twin'];
+const SETS = ['nmd/data', 'data', 'look', 'models', 'lens', 'arm', 'cord', 'gap', 'sarco', 'head', 'heart', 'stack', 'twin', 'places'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {

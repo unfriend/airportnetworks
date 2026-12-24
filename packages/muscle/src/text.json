@@ -254,6 +254,7 @@
     "lbl.site2": {"en":"Gap"},
     "lbl.site3": {"en":"Muscle"},
     "lbl.site4": {"en":"Heart"},
+    "lbl.endotype": {"en":"Endotype"},
     "lbl.cell": {"en":"Nerve cell"},
     "lbl.myelin": {"en":"Wrapping"},
     "lbl.unit": {"en":"Its fibres"},

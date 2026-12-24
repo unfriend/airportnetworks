@@ -62,3 +62,9 @@ packs them. The steps from `parts` on (2 minutes) give the same bytes again.
 - The elbow's muscles are pinched where they begin when the arm is bent: seen from below at half a metre they look knotted.
 - The hand's skin does not wrinkle more as it closes: its creases are painted once, for a half-closed hand.
 - The collar bone and the neck end in the air and are held by rods. That is a collection's way of showing them, but a viewer may wonder.
+
+## With the set `places`
+
+While `places_a` is over 0 (237 to 282 s, and explore mode's view "Five places") the genes stand on the loupes' rims and round them (`placed()`), not at the five places in the arm; the arm's own
+five labels are hidden. `places_two` draws the figure in to the left and shows the second one: `ARM.second(geo)` makes it out of the same materials with its own numbers (`uW`, `uK`, `uSlack`,
+`uWho`), mirrored by its matrix, the key light mirrored with it. With `places_a` at 0 every picture is what it was before the set came (compared pixel by pixel at 16 seconds, 24 December 2026).

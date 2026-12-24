@@ -92,6 +92,7 @@ const PANES = {
 };
 //#use @explore-std -STEP -pickWith -pickPos -pickText -choosePick -updateExtraLabels
 //#use statsHtml~2 listHtml itemAttrs searchBox attachSuggest
+CAM_ALIAS.arm = { sites: 'five' };   // (the five places from further off than the story's own view of that name: the loupes stand round the arm)
 // params that pick something by number jump instead of easing through what lies between, and so does the heart's rate (the beat runs on the time: a rate
 // that eases would race through beats)
 const STEP = new Set(['twin_pick', 'twin_ga', 'twin_gb', 'twin_strand', 'heart_rate']); let twinOf = [-1, 0];
