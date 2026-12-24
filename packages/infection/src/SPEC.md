@@ -19,7 +19,7 @@ nothing has to turn round between two scales.
 **Two colours mean something, and nothing else uses them** (`INF_DATA.colours`): **carry** `#ff4d6d`, the stowaway and whatever carries it or is caught (never on clothes, signs, lips, vessels); **shut** `#46d9ff`, a link that is cut (antibodies, alarm, mask): seen
 only from the chapter "Cut one link" on.
 
-**The colour script.** Blue night with warm lamps (globe, port) -> warm hall -> moist living pink (head, lawn) -> dark plum outside the cell, deep teal inside, many soft-coloured machines (door, ride) -> indigo nucleus,
+**The colour script.** Blue night with warm lamps (globe, fog) -> warm hall -> moist living pink (head, lawn) -> dark plum outside the cell, deep teal inside, many soft-coloured machines (door, ride) -> indigo nucleus,
 lights of the net -> up again -> sunrise over the Earth, the first daylight of the story, at the very end.
 
 **What makes a picture look cheap, and is refused**: flat neon on navy; additive lines burnt out to white; everything equally shiny; even spacing, copies turned alike; spheres and cylinders standing in for things; hard facets on a round outline; smooth plastic where
@@ -66,8 +66,8 @@ What both sides agree on:
 
 | hand-over | widths (log10 m a view unit) | agreed |
 | --- | --- | --- |
-| Earth to land | 6.2 to 4.9 | night. The land is dark blue, seen by its lamps: warm sodium and whiter LED, towns as in NASA's Black Marble. The port's ground runs to 1,500 km, its lamps where the globe's are, and is laid over the globe's while Vienna is a dot. The last sunset light in the west-north-west (azimuth 300, where the hall looks). |
-| land to hall | 1.9 to .5 | the port draws the terminal's outside, the hall its inside, in the same place: `TERMINAL` below. The eye comes down through a roof pane that stands open. |
+| Earth to fog | 5.6 to 4.9 | night. The set `fog` lays a sheet of low winter fog, 300 m deep, over the plain; the towns under it glow through where the globe's lamps are (the same data). An airliner sinks into it (`fog_plane`), the view goes down after it. |
+| fog to hall | 1.5 to .8 | in the fog there are only soft lamps and the hall's own warm light; from 60 m over the ground down to 15 m it thins out and the hall stands there, lit, in the last of it. The eye comes down through a roof pane that stands open. |
 | hall to head | -.3 to -1.35 | the hall draws both people, you with your skin and hair and a hole that opens (`hall_you`); the head draws what is inside it, from the cut plane on. Skin's edge, nose, lips and chin in the midline plane are one curve, `models/you-profile.json` (metres, the midline of your skin from the crown over face and chin to the breastbone, and from the crown down the nape; written by the hall's model maker, read by the head's). |
 | head to lawn | -2.2 to -3.3 | round `SITE` (3 mm) the soft palate's upper face is the plane y = SITE.y, its cut face z = 0. Lining: a band .05 mm thick, colour `#d98f86` lit, wet; under it loose pale tissue with glands and small vessels, then muscle. The lawn brings its own of all that to 4 mm, and the head's leaves inside that. |
 | lawn to door | -5.2 to -6 | the cell at SITE has its upper skin at y = 0 between its hairs. The lawn draws hairs (250 nm thick, 6.5 um long) and the small stubs between them (microvilli, 100 nm, 1 um) down to the smallest scale; the door draws the skin itself within 450 nm, its sugars and the virus. Skin's colour: `#d9a08c` lit. No hair stands within 260 nm of SITE, nor between SITE and the seat within a cone of the picture. |
@@ -78,7 +78,7 @@ What both sides agree on:
 
 - **Friend** at x = -0.34, faces right (+x), 1.72 m tall, mouth at (-0.20, 1.55, 0). **You** at x = 0.34, face left (-x), 1.68 m tall, nose tip at (0.162, 1.542, 0), mouth at y 1.50. Both a little turned towards the seat would break the cut plane: you stand exactly in profile, your midline in z = 0; the friend may turn up to 12 degrees.
 - **`WORLD.SITE`** = (0.2500, 1.5230, 0): the top of your soft palate at its middle, 9 cm behind the nose's tip.
-- **`TERMINAL`** (agreed between port and hall): the hall is 84 m wide (x -42 to 42), 60 m deep (z -34 to 26), its roof at y 15 to 17 on slim trusses, glazed, one pane of 6 x 6 m open round (x 2, z 21); its far wall (z -34) is all glass towards the apron, the runway and the sunset; exits left and right. The real terminal is a curved white hall; ours is simplified and says so.
+- **`TERMINAL`** (the hall's own): the hall is 84 m wide (x -42 to 42), 60 m deep (z -34 to 26), its roof at y 15 to 17 on slim trusses, glazed, one pane of 6 x 6 m open round (x 2, z 21); its far wall (z -34) is all glass towards the apron, the runway and the sunset; exits left and right. The real terminal is a curved white hall; ours is simplified and says so.
 - **The cell at SITE**: about 9 um wide, 32 um deep, its middle at (1, -16, -3.5) um, cut open by z = 0. Units in cells: um from SITE.
 
 ## 6. The chapters: what is seen
@@ -87,9 +87,9 @@ Story seconds; `score.mjs --times` prints the present ones. What moves is in `sc
 
 | chapter | width | picture |
 | --- | --- | --- |
-| title | 7.7e6 | the Earth at night, Africa and Europe, city lights, a thin blue rim; then the routes light up and planes run along them |
-| wave | 7.2e6 | Chicago lights in the carry colour; it turns up here and there. The airports lift off the globe and settle into a disc about Chicago, near = many people fly: the mess becomes a clean ring that runs outwards at an even pace. Vienna one step off. |
-| arrive | 6.6e6 to 6 | back onto the globe, down one route with one plane, over Europe's lights, the Danube, blue hour, the runway's lamps, the plane touches down, the terminal glows, through its roof |
+| title | 8.4e6 | the Earth at night, Africa and Europe, city lights, a thin blue rim; then the routes light up and planes run along them |
+| wave | 7.9e6 | Chicago lights in the carry colour; it turns up here and there. The airports lift off the globe and settle into a disc about Chicago, near = many people fly: the mess becomes a clean ring that runs outwards at an even pace. Vienna one step off. |
+| arrive | 6.6e6 to 6 | back onto the globe, down one route with one plane, over Europe's lights, onto a sea of fog lit from below; the plane sinks into it, we after it; the hall's light comes up, through its roof |
 | breath | 1.15 to .25 | people in winter clothes, luggage; two friends laugh; with each word a cloud, against the dark window; you breathe in |
 | inside | .1 to .004 | your head opened along the middle: hairs, three folded shelves, wet walls; droplets stream through, whirl, stick; one on top of the soft palate |
 | carpet | 1.2e-4 to 1.2e-6 | a lawn of beating hairs in waves, goblet cells, a sheet of slime moving over it with dust and soot in it; the stowaway down through it |

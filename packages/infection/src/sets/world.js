@@ -86,6 +86,6 @@ const TRIP = (() => {
     set.level = L; return L;
   }
   // (a set's own share of the world is said beside it, SETS.<name>.world: drive works before the sets are made)
-  function drive(S) { const p = pose(S.trip_at || 0); for (const k in SETS) { const o = SETS[k].world; if (o) S[k + '_a'] = share(o, p) > 0 ? 1 : 0; } }
+  function drive(S) { const p = pose(S.trip_at || 0); S.trip_a = 1; for (const k in SETS) { const o = SETS[k].world; if (o) S[k + '_a'] = share(o, p) > 0 ? 1 : 0; } }
   return { KEYS: K_, END, pose, rawAt: t => { rawAt(t); return raw; }, level, drive, share, turn, at, UM, NM };
 })();

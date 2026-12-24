@@ -1,13 +1,14 @@
 // The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
 const WAY = ({ C, face, ground, at, UM, NM }) => [
-  [0, C, 7700000, face(28, 44)],   // title +0
-  [33.66, C, 7200000, face(38, -52)],   // wave.start +0
-  [49.97, C, 7200000, face(38, -52)],   // wave.fold +0
-  [73.64, C, 7200000, face(38, -52)],   // wave.vienna +3
+  [0, C, 8400000, face(28, 44)],   // title +0
+  [33.66, C, 7900000, face(38, -52)],   // wave.start +0
+  [49.97, C, 7900000, face(38, -52)],   // wave.fold +0
+  [73.64, C, 7900000, face(38, -52)],   // wave.vienna +3
   [76.68, C, 6600000, face(44, -30)],   // arrive.plane +0
   [81.23, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
-  [85.89, [0, 0, 0], 9000, ground(52, 30)],   // arrive.nobody +1.5
-  [89.07, [60, 0, -120], 700, ground(24, 10)],   // arrive.nobody +5
+  [85.62, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
+  [87.62, [-640, 309, -390], 112, ground(17, 24)],   // arrive.nobody +3.4
+  [92.35, [-505, 294, -290], 80, ground(14, 14)],   // arrive.nobody +8.6
   [93.65, [0, 4, 0], 75, ground(24, 5)],   // arrive.you -0.6
   [96.56, [0, 2, 0], 6, ground(20, 1)],   // arrive.you +2.6
   [100.55, [0, 1.2, 0], 1.15, ground(8)],   // breath.friend +0.3
@@ -50,10 +51,12 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [342.36, at(0, 0), 0.0004, ground(46)],   // cut.alarm +7.6
   [344.4, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
   [351.49, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +9
-  [354.82, [0, 0, 0], 900, ground(28, 10)],   // cut.time +0.8
+  [354.82, [0, 200, 0], 900, ground(34, 10)],   // cut.time +0.8
   [357.36, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
-  [360, C, 7000000, face(40, 4)],   // cut.time +6.5
-  [375.53, C, 7700000, face(30, 40)],   // cut.last +11.5
+  [360, C, 7000000, face(34, 6)],   // cut.time +6.5
+  [375.53, C, 8400000, face(30, 40)],   // cut.last +11.5
 ];
+// how fast time runs, from when
+const TEMPO = [[0, ''], [35.66, 'days'], [73.64, ''], [100.27, 'life'], [146.05, ''], [152.19, 'slow'], [177.36, ''], [193.62, 'half'], [212.9, 'minute'], [253.37, 'ten'], [271.44, ''], [292.76, 'minute'], [302.42, 'hours'], [312.42, 'life'], [321.26, ''], [335.45, 'hours'], [342.73, ''], [344.4, 'life'], [351.49, ''], [357.18, 'days'], [365.07, '']];
 // explore mode's stops on it
-const STOPS = { "globe": 36.39, "map": 67.41, "vienna": 90.44, "hall": 108.45, "nose": 136.85, "lawn": 164.4, "door": 196.35, "ride": 228.46, "nucleus": 275.98 };
+const STOPS = { "globe": 45.31, "map": 67.41, "vienna": 90.44, "hall": 111.18, "nose": 137.76, "lawn": 164.4, "door": 199.07, "ride": 219.26, "nucleus": 289.85, "ring": 307.42 };
