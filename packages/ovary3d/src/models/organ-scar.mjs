@@ -1,47 +1,39 @@
-// A white scar (corpus albicans) as every set shows it: six of them, each an outline and a round picture of its folds (organ-paint.mjs
-// lays them into the cut face, mark-paint.mjs into the older scars' picture and the scar itself). The folds are worked out, not drawn: in the outline
-// a surface that wants to buckle at one width (Swift and Hohenberg's equation) lies down in winding bands round a cleft in the middle, as
-// the collapsed wall of a follicle does; so they curve, end and fork as a small brain's do, and always fit the edge.
-//   KIN[k]            one kind's outline: { flat, lob: [[n, how much, phase] ...] } (organ-plan.mjs gives it to its scars, turned)
+// A white scar (corpus albicans) as every set shows it: six of them, each an outline and a round picture of what lies in it (organ-paint.mjs
+// paints them for the cut face, mark-paint.mjs the older scars' and this month's own). A scar is what is left of a yellow body: a few broad glassy
+// lobes, each once a fold of its wall, drawn together round a small star of old fibers; between them shallow clefts that run out from the star,
+// wander and end. It lies in the tissue, level with it or a touch sunk, never on it, and thins out towards its edge so that the tissue shows through.
+//   KIN[k]            one kind's outline: soft lobes, uneven, with a notch where a cleft comes out (organ-plan.mjs gives it to its scars, turned)
 //   outline(k, a)     how far out its edge is at angle a (the largest 1)
-//   scar(k, x, y)     at a place of its round frame (edge about 1): writes and gives [height 0..1, crease 0..1, cleft 0..1, inside 0..1, tone about 0]
+//   scar(k, x, y)     at a place of its round frame (edge about 1): writes and gives [height -1 .. 0 (0: level with the cut), cleft 0..1, star 0..1, how thick 0..1, tone about 0]
 import { F } from './lib.mjs';
-const { noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
-export const KIN = [
-  { flat: .80, lob: [[2, .06, .4], [3, .10, 1.9], [5, .055, 4.4], [7, .030, 2.2]], w: 7.6, cleft: [.34, .05, .3] },
-  { flat: .60, lob: [[2, .05, 2.7], [3, .08, .3], [4, .07, 5.1], [6, .035, .8]], w: 6.4, cleft: [.46, .06, 1.1] },
-  { flat: .70, lob: [[1, .10, 1.2], [2, .15, 3.6], [3, .11, 2.4], [5, .05, .2]], w: 7.0, cleft: [.38, .05, 5.0] },
-  { flat: .90, lob: [[3, .07, 5.0], [4, .06, 1.7], [6, .045, 3.3]], w: 8.4, cleft: [.26, .07, 2.0] },
-  { flat: .52, lob: [[2, .10, .2], [3, .09, 4.0], [5, .06, 1.0]], w: 5.8, cleft: [.52, .05, 3.9] },
-  { flat: .74, lob: [[2, .16, 5.2], [3, .06, .9], [4, .08, 2.9], [7, .03, 5.5]], w: 6.6, cleft: [.40, .05, 2.6] },
-];
-const raw = (k, a) => { const q = KIN[k]; let e = 1; for (const [n, v, p] of q.lob) e += v * Math.cos(n * a + p); const x = Math.cos(a), y = Math.sin(a); return Math.max(.3, e / Math.sqrt(x * x + y * y / (q.flat * q.flat))); };
+const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot, turnTo = (a, b) => ((a - b + 3 * Math.PI) % TAU + TAU) % TAU - Math.PI;
+// (how many lobes, how flat, how far the star lies off the middle, its size)
+export const KIN = [[6, .80, .10, .15], [5, .66, .16, .13], [7, .74, .08, .17], [5, .88, .12, .12], [4, .60, .18, .13], [6, .70, .14, .16]].map(([n, flat, off, star], k) => {
+  const r = rng(900 + 17 * k), w = Array.from({ length: n }, () => .55 + r()), s = w.reduce((a, b) => a + b, 0), c = []; let a = r() * TAU; for (const v of w) { c.push(a); a += v / s * TAU; }
+  const o = r() * TAU;
+  return { flat, star, at: [off * Math.cos(o), off * flat * Math.sin(o)], low: [[2, .05 * r(), r() * TAU], [3, .03 + .07 * r(), r() * TAU]], notch: c.map(a => ({ a, deep: .06 + .13 * r(), wide: .11 + .12 * r() })),
+    // (the clefts: which way they set out, how they bend, how far they come, how deep; the short ones between start further out)
+    cleft: [...c.map(a => ({ a, bend: .8 * (r() - .5), from: 0, to: r() < .45 ? 1.02 : .55 + .35 * r(), deep: .65 + .35 * r(), e: 9 * r() })), ...c.filter(() => r() < .55).map((a, i) => ({ a: a + (.35 + .3 * r()) * w[i] / s * TAU, bend: 1.4 * (r() - .5), from: .34 + .16 * r(), to: .72 + .22 * r(), deep: .28 + .25 * r(), e: 9 * r() }))] };
+});
+const raw = (k, a) => { const q = KIN[k]; let e = 1; for (const [n, v, p] of q.low) e += v * Math.cos(n * a + p); for (const c of q.notch) e -= c.deep * Math.exp(-((turnTo(a, c.a) / c.wide) ** 2)); const x = Math.cos(a), y = Math.sin(a); return Math.max(.3, e / Math.sqrt(x * x + y * y / (q.flat * q.flat))); };
 KIN.forEach((q, k) => { q.top = 1; let m = 0; for (let i = 0; i < 720; i++) m = Math.max(m, raw(k, i / 720 * TAU)); q.top = m; });
 export const outline = (k, a) => raw(k, a) / KIN[k].top;
-// a surface that wants to buckle at one width (lam, net points) while ins > 0 and clf < .5; u: how it begins, and what comes of it
+// a surface that wants to buckle at one width (Swift and Hohenberg's equation; lam, net points) while ins > 0 and clf < .5: the yellow body's folds (organ-paint.mjs)
 export function buckle(u, ins, clf, N, lam, long = 34) {
   const k2 = (TAU / lam) ** 2, k4 = k2 * k2, L = new Float32Array(N * N), W = new Float32Array(N * N), T = Math.round(long / k4 / .028);
   const lapl = (A, B) => { for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; B[o] = (4 * (A[o - 1] + A[o + 1] + A[o - N] + A[o + N]) + A[o - N - 1] + A[o - N + 1] + A[o + N - 1] + A[o + N + 1] - 20 * A[o]) / 6; } };
   for (let t = 0; t < T; t++) { lapl(u, L); for (let o = 0; o < N * N; o++) W[o] = L[o] + k2 * u[o]; lapl(W, L); for (let o = 0; o < N * N; o++) { const e = (ins[o] > .015 && clf[o] < .5 ? .7 : -2.4) * k4, v = u[o]; u[o] = v + .028 * (e * v + .25 * k4 * v * v - k4 * v * v * v - (L[o] + k2 * W[o])); } }
 }
-const N = 84, EXT = 1.12, made = [];   // the net a scar is worked out on; how far past the edge it reaches
-function fold(k) {
-  if (made[k]) return made[k];
-  const q = KIN[k], n1 = noise3(700 + k), n2 = noise3(720 + k), ins = new Float32Array(N * N), clf = new Float32Array(N * N), u = new Float32Array(N * N), [cl, cw, ct] = q.cleft;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = ((i + .5) / N * 2 - 1) * EXT, y = (1 - (j + .5) / N * 2) * EXT, r = hyp(x, y), a = Math.atan2(y, x), e = outline(k, a), o = j * N + i; ins[o] = (e - r) * Math.min(1, e / .7);
-    const c = Math.cos(ct * .3), s = Math.sin(ct * .3), X = x * c + y * s, Y = -x * s + y * c + .12 * Math.sin(5 * X + ct) + .05 * n1(4 * x, 4 * y, 1); clf[o] = smooth(1, .1, hyp(X / cl, Y / (2.1 * cw)) * (1 + .3 * n2(6 * x, 6 * y, 3)));
-    u[o] = ins[o] > 0 ? .5 * Math.sin(ins[o] * q.w * 6.5 + 1.6 * n1(3 * x, 3 * y, 5)) + .3 * n2(9 * x, 9 * y, 1) : 0;
-  }
-  buckle(u, ins, clf, N, N / EXT / q.w);
-  return (made[k] = { u, ins, clf });
-}
-const O = [0, 0, 0, 0, 0], cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+const cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 export const read = (A, x, y, N) => { x = clamp(x, 1, N - 2.001); y = clamp(y, 1, N - 2.001); const i = x | 0, j = y | 0, f = x - i, g = y - j, R = v => { const o = Math.min(N - 1, Math.max(0, v)) * N + i; return cub(A[o - 1], A[o], A[o + 1], A[Math.min(N * N - 1, o + 2)], f); }; return cub(R(j - 1), R(j), R(j + 1), R(j + 2), g); };
-const m1 = noise3(761), m2 = noise3(762), m3 = noise3(763);
+const O = [0, 0, 0, 0, 0], m1 = noise3(761), m2 = noise3(762), m3 = noise3(763);
 export function scar(k, x, y) {
-  const S = fold(k), X = (x / EXT * .5 + .5) * N - .5, Y = (.5 - y / EXT * .5) * N - .5, u = read(S.u, X, Y, N), d = read(S.ins, X, Y, N), c = clamp(read(S.clf, X, Y, N)), z = 9.7 * k;
-  const deep = .22 + .78 * smooth(-.30, .30, m1(2.9 * x, 2.9 * y, z)), cr = smooth(-.28, -.92, u) * smooth(0, .05, d) * deep, dome = 1 - smooth(.75, -1.05, u) ** 1.6;
-  O[0] = (.34 + .66 * mix(1, dome, .35 + .65 * deep)) * (1 - .30 * cr) * smooth(-.02, .20, d) * (1 - .55 * c); O[1] = cr; O[2] = c; O[3] = smooth(-.025, .045, d + .018 * m2(9 * x, 9 * y, z)); O[4] = .55 * fbm(m2, 2.4 * x, 2.4 * y, z, 3) + .28 * fbm(m3, 8 * x, 8 * y, z, 3) + .10 * Math.sin(u * 9 + 3 * m1(5 * x, 5 * y, z)) * smooth(0, .15, d);
+  const q = KIN[k], z = 9.7 * k, d = 1 - hyp(x, y) / outline(k, Math.atan2(y, x)) + .030 * fbm(m2, 4.2 * x, 4.2 * y, z, 3), X = x - q.at[0] + .045 * fbm(m1, 3 * x, 3 * y, z, 2), Y = y - q.at[1] + .045 * fbm(m1, 3 * x + 9, 3 * y, z, 2), l = hyp(X, Y), a = Math.atan2(Y, X);
+  // how far along from the star to the edge (0 .. 1), and how near a cleft is, as a sharp line and as the broad dip it lies in
+  const t = clamp(l / (l + Math.max(0, d) * .9 + 1e-6)); let line = 0, dip = 0, arm = 0;
+  for (const c of q.cleft) { const b = Math.abs(l * Math.sin(clamp(turnTo(a, c.a + c.bend * t + .55 * m3(2.3 * t, c.e, z)), -1.5, 1.5))), g = c.deep * smooth(c.from - .02, c.from + .22, t + (c.from ? 0 : .3)) * smooth(c.to, c.to - .38, t), w = .018 + .022 * (1 - t); line = Math.max(line, g * Math.exp(-((b / w) ** 2))); dip = 1 - (1 - dip) * (1 - g * Math.exp(-((b / .13) ** 1.5))); if (!c.from) arm = Math.max(arm, Math.exp(-((b / (.024 + .02 * c.deep)) ** 2))); }
+  const star = smooth(1, .25, l / (q.star * (.62 + 1.15 * arm))), thick = smooth(-.02, .24, d), roll = fbm(m2, 1.9 * x + 5, 1.9 * y, z, 2), rw = a + .4 * m1(2 * x, 2 * y, z), ray = m3(3.4 * Math.cos(rw), 3.4 * Math.sin(rw), 2.2 * l + z) + .6 * m2(8 * Math.cos(rw), 8 * Math.sin(rw), 3 * l + z + 3);
+  O[0] = -clamp(.66 * dip + .10 * line + .16 * star + .34 * smooth(.35, -.35, roll)) * smooth(0, .30, d); O[1] = line; O[2] = star; O[3] = thick;
+  O[4] = .30 * fbm(m1, 2.1 * x, 2.1 * y, z + 5, 3) + .13 * ray * smooth(.1, .4, l) + .16 * fbm(m3, 7 * x, 7 * y, z, 3) - .10 * dip;
   return O;
 }

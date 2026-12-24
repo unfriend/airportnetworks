@@ -2,9 +2,9 @@
 //   'body'  three parts in one: the wall as it lies when golden (BOX.gold: the same frame as its points then), the clot in the middle's own round
 //           frame (BOX.clot), the scar as it lies when white (BOX.scar)
 //   'veins' in the golden frame: red the fine vessels along the folds' septa, green the septa themselves, blue the old blood at the inner edge
-//   'old'   over the whole cut: the older scars; blue 0 where there is none, else .35 + .65 x tone
+//   'old'   over the whole cut: the older scars; blue: up to .30 how thick the scar lies there, over that its tone (organ-paint.mjs, scarTone; the scar in 'body' the same)
 import { F } from './lib.mjs';
-import { jpg } from './organ-paint.mjs';
+import { jpg, scarTone } from './organ-paint.mjs';
 import { scar, outline } from './organ-scar.mjs';
 import { LOBE } from './mark-grow.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
@@ -50,7 +50,7 @@ function vessels(g, W, H, win) {
   for (let n = 0; n < 46; n++) { let a = r() * TAU, t = .03 + .10 * r(); const ph = 9 * r(), len = .10 + .25 * r(); let o = X(a, t); for (let l = 0; l < len; l += .01) { a += .01; t = clamp(t + .012 * n1(l * 30, ph, 3), .01, .2); const p = X(a, t), m = Math.max(1, Math.ceil(hyp(p[0] - o[0], p[1] - o[1]) / .5)); for (let q = 0; q < m; q++) dot1(mix(o[0], p[0], q / m), mix(o[1], p[1], q / m), .5, .5 * Math.sin(Math.PI * l / len)); o = p; } }
   return T;
 }
-export const NEW = 3, HIGH = .15;   // (this month's scar: whose folds; how high the folds stand, of the scar's radius)
+export const NEW = 3, HIGH = .13, FIT = 1.04;   // (this month's scar: whose folds; how deep the folds lie, of the scar's radius; how much of its outline's room it leaves to the tissue that runs into it)
 export function paintBody(g) {
   const px = Buffer.alloc(3 * SIZE[0] * SIZE[1], 128), white = rng(3);
   // golden: soft rays of cells across the wall, velvet; the septa, sunk; the pale lining and the jelly in the middle
@@ -68,16 +68,16 @@ export function paintBody(g) {
   // the clot: dark jelly, lumped and cracked, a felt of fibrin on it
   { const [, , W, H] = BOX.clot, Hh = new Float32Array(W * H), T = new Float32Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = (i + .5) / W * 2 - 1, v = 1 - (j + .5) / H * 2, w = fbm(n1, 2.6 * u, 2.6 * v, 3, 5), z = fbm(n2, 7 * u + 2 * w, 7 * v, 5, 4), cr = Math.abs(fbm(n3, 3.1 * u + .8 * z, 3.1 * v, 1, 3)), f1 = Math.abs(fbm(n4, 6 * u + 1.1 * w, 6 * v + 1.3 * z, 2, 3)), f2 = Math.abs(fbm(n1, 9 * u - 1.2 * z, 9 * v + w, 8, 2)), web = Math.max(smooth(.030, .004, f1), .7 * smooth(.028, .004, f2)) * smooth(-.15, .25, n2(2.2 * u, 2.2 * v, 6)); const k = j * W + i; Hh[k] = 9 * w + 5 * z - 5 * smooth(.05, 0, cr) + 2.4 * web + .3 * (white() - .5); T[k] = .40 + .24 * w + .20 * z - .16 * smooth(.05, 0, cr) + .34 * web; } put(px, SIZE[0], { H: Hh, T }, BOX.clot, .040); }
   // the scar: the folds every scar of the ovary has (organ-scar.mjs), laid into the outline the sum left it
-  { const [, , W, H] = BOX.scar; WIN.scar = window3(g, 4, W, H, .05); const Hh = new Float32Array(W * H), T = new Float32Array(W * H).fill(.6), ppu = W / WIN.scar[2], { mid, edge } = g.scar;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = WIN.scar[0] + (i + .5) / ppu - mid[0], y = WIN.scar[1] - (j + .5) / ppu - mid[1], a = Math.atan2(y, x), l = hyp(x, y) / edge(a), e = outline(NEW, a), [h, cr, cl, , tn] = scar(NEW, l * e * Math.cos(a), l * e * Math.sin(a)); Hh[k] = HIGH * .20 * ppu * h; T[k] = clamp(.66 + .26 * tn + .10 * h - .40 * cr - .42 * cl); } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .125); }
+  { const [, , W, H] = BOX.scar; WIN.scar = window3(g, 4, W, H, .05); const Hh = new Float32Array(W * H), T = new Float32Array(W * H), ppu = W / WIN.scar[2], { mid, edge } = g.scar;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = WIN.scar[0] + (i + .5) / ppu - mid[0], y = WIN.scar[1] - (j + .5) / ppu - mid[1], a = Math.atan2(y, x), l = hyp(x, y) / edge(a), e = outline(NEW, a), o = scar(NEW, FIT * l * e * Math.cos(a), FIT * l * e * Math.sin(a)); Hh[k] = HIGH * .20 * ppu * (o[0] + .10 * o[4] * o[3]); T[k] = scarTone(o); } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .125); }
   return jpg({ w: SIZE[0], h: SIZE[1], px }, 84);
 }
-// the older scars: the same folds, each in its own outline; the picture's tone is dark in the creases and the cleft
+// the older scars: the same folds, each in its own outline, the older the deeper sunk
 export function paintOld() {
   const [W, H] = OBOX.px, px = Buffer.alloc(3 * W * H), Hh = new Float32Array(W * H), T = new Float32Array(W * H), ppu = W / OBOX.w;
-  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.12 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu;
-    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r, [h, cr, cl, ins, tn] = scar(o.kin, X * c + Y * s, -X * s + Y * c); if (ins <= 0) continue;
-      const k = j * W + i, soft = ins * smooth(0, .16 + .14 * o.age, h + .1); T[k] = soft * (.35 + .65 * clamp(.66 + .28 * tn + .12 * h - (.46 - .10 * o.age) * cr - .50 * cl)); Hh[k] = HIGH * (1 - .35 * o.age) * o.r * ppu * (h * ins - .30 * smooth(1, 0, h)); } }
+  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.10 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu;
+    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r, S = scar(o.kin, X * c + Y * s, -X * s + Y * c); if (S[3] <= 0) continue;
+      const k = j * W + i; T[k] = scarTone(S); Hh[k] = HIGH * o.r * ppu * (S[0] * (1 - .30 * o.age) + .10 * S[4] * S[3] - (.04 + .36 * o.age) * smooth(0, 1, S[3])); } }
   const at = (x, y) => Hh[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))], K = .25; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = 3 * (j * W + i); px[k] = b8(127.5 + 127.5 * K * (at(i + 1, j) - at(i - 1, j))); px[k + 1] = b8(127.5 - 127.5 * K * (at(i, j + 1) - at(i, j - 1))); px[k + 2] = b8(255 * T[j * W + i]); }
   return jpg({ w: W, h: H, px }, 86);
 }

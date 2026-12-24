@@ -6,13 +6,13 @@
 //   under it: the lining of a follicle seen from inside; six scars (organ-scar.mjs); a follicle's wall, a strip from outside to inside; the yellow body; three small follicles, cut through
 import { execFileSync } from 'node:child_process';
 import { F } from './lib.mjs';
-import { rimAt, inside, FEATS } from './organ-plan.mjs';
+import { rimAt, inside, FEATS, edge } from './organ-plan.mjs';
 import { scar, buckle, read, KIN } from './organ-scar.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
 // the picture's size, and where its parts lie (in pixels): the stroma x0..x1, y0..y1 of the undisturbed cut; the others in a row under it
 export const PIC = { w: 1920, h: 1744, x0: -1.0, x1: 1.02, ppu: 1920 / 2.02, top: .610, stromaH: 1186, y: 1194, s: 544, cob: [2, 1194], scar: [554, 1194], ss: 180, wall: [554, 1562], wallW: 544, wallH: 178, lut: [1106, 1194], lutW: 660, small: [1772, 1194], sm: 146 };
 export const FLAT = [1846 / PIC.w, 1690 / PIC.h];   // (a place where the picture is level and says nothing)
-export const SCAR_E = 1.10;   // (how far past a scar's edge its picture reaches)
+export const SCAR_E = 1.10, SCAR_W = 4;   // (how far past a scar's edge its picture reaches; how far the tissue round it counts from it, of its radius)
 export const uvStroma = (x, y) => [(x - PIC.x0) * PIC.ppu / PIC.w, (PIC.top - y) * PIC.ppu / PIC.h];
 const box = (A, w, h, r, wrap) => {   // a box blur, both ways
   const B = new Float32Array(w * h), C = new Float32Array(w * h), k = 1 / (2 * r + 1), ix = (i, n) => (wrap ? (i % n + n) % n : i < 0 ? 0 : i >= n ? n - 1 : i);
@@ -55,7 +55,10 @@ function stroma() {
     for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const b = B[(cj + v) * cw + ci + u]; if (!b || ci + u < 0 || ci + u >= cw) continue; const dx = wx - b[0], dy = wy - b[1], A = Math.cos(b[2]), S = Math.sin(b[2]), D = hyp((dx * A + dy * S) * .72, (-dx * S + dy * A) * 1.25) / c, w = Math.exp(-9 * D * D); if (D < d1) { d2 = d1; d1 = D; } else if (D < d2) d2 = D; sc += w * Math.cos(2 * b[2]); ss += w * Math.sin(2 * b[2]); se += w * b[3]; st += w * b[4]; sw += w; }
     sw += 1e-9; const l0 = hyp(sc, ss) || 1; let C = sc / l0, S = ss / l0; const flow = Math.atan2(.60 - y, .02 - x), w3 = .8 * med * smooth(-.35, .25, y); C += w3 * Math.cos(2 * flow); S += w3 * Math.sin(2 * flow);
     const w1 = 2.6 * smooth(.030, .008, dep[k]) + .55 * smooth(.09, .02, dep[k]); C += w1 * Math.cos(2 * a1); S += w1 * Math.sin(2 * a1); let rd = clamp(w1 / 2);
-    for (const f of big) { const dx = x - f.x, dy = y - f.y, D = hyp(dx, dy), R = f.group === 3 ? 1.1 * f.r : f.kind === 'scar' ? .85 * f.r : f.kind === 'luteum' ? .7 * f.r : .80 * f.r; if (D > 2.4 * R) continue; const w = (f.group === 3 ? 1.1 : f.kind === 'scar' && f.rank > 4 ? .3 : 1.7) * Math.exp(-((D / R) ** 2)), a = Math.atan2(dy, dx) + Math.PI / 2; C += w * Math.cos(2 * a); S += w * Math.sin(2 * a); rd = Math.max(rd, clamp(w / 1.6)); }
+    for (const f of big) { const dx = x - f.x, dy = y - f.y, D = hyp(dx, dy), R = f.group === 3 ? 1.1 * f.r : f.kind === 'luteum' ? .7 * f.r : .80 * f.r; let w, a = Math.atan2(dy, dx) + Math.PI / 2;
+      // (round a scar they run along its own outline, lobe by lobe, close to it; those that are not there yet at twenty only bend them)
+      if (f.kind === 'scar') { if (D > 1.8 * f.r) continue; const t = a - Math.PI / 2, e0 = edge(f, t), dE = (edge(f, t + .06) - edge(f, t - .06)) / .12, q = D / f.r / e0; w = (f.rank > 4 ? .7 : 2.4) * Math.exp(-(((q - 1.04) / (q > 1.04 ? .24 : .5)) ** 2)); a -= Math.atan2(dE, e0); }
+      else { if (D > 2.4 * R) continue; w = (f.group === 3 ? 1.1 : 1.7) * Math.exp(-((D / R) ** 2)); } C += w * Math.cos(2 * a); S += w * Math.sin(2 * a); rd = Math.max(rd, clamp(w / 1.6)); }
     const l = hyp(C, S) || 1; D2[2 * k] = C / l; D2[2 * k + 1] = -S / l; end[k] = se / sw * (1 - rd); tone[k] = st / sw * (1 - .6 * rd); bor[k] = smooth(.02, .30, d2 - d1) * (1 - rd) + rd; run[k] = rd;   // (the picture's rows run down)
   }
   const O = [0, 0], bil = (A, x, y) => { const u = clamp(x / q, 0, gw - 1.01), v = clamp(y / q, 0, gh - 1.01), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * gw + i; return (A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + gw] * (1 - f) + A[k + gw + 1] * f) * g; };
@@ -94,16 +97,19 @@ function lining() {
   }
   return { H, T, k: .050 };
 }
-// a follicle's wall, cut through, from the outside (top) to the fluid: fibres and flat cells with vessels among them; a pale line; the layer of small packed cells, eight or nine deep, ragged where the fluid begins
+// a follicle's wall, cut through, from the outside (top) to the fluid: its coat of fibers and flat cells, full of fine vessels; a pale line; the thin lining
+// of small packed cells, a few deep, ragged where the fluid begins
 function wall() {
-  const w = PIC.wallW, h = PIC.wallH, r = rng(83), n = noise3(85), n2 = noise3(86), H = new Float32Array(w * h), T = new Float32Array(w * h).fill(.5);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = y / h, k = y * w + x, u = x / 34; if (v < .42) { const a = n(u * .8, v * 26 + .8 * n2(u, v * 4, 2), 1), b = n2(u * 2.2, v * 60, 3); H[k] = 2.4 * a + 1.1 * b; T[k] = .47 + .10 * a + .06 * b + .10 * smooth(.16, .0, v); } else { H[k] = 0; T[k] = .40; } }
+  const w = PIC.wallW, h = PIC.wallH, r = rng(83), n = noise3(85), n2 = noise3(86), H = new Float32Array(w * h), T = new Float32Array(w * h).fill(.5), G = .675;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = y / h, k = y * w + x, u = x / 34; if (v < G) { const a = n(u * .8, v * 24 + .8 * n2(u, v * 4, 2), 1), b = n2(u * 2.2, v * 56, 3); H[k] = 1.6 * a + .8 * b; T[k] = .47 + .10 * a + .06 * b + .12 * smooth(.30, .0, v); } else { H[k] = 0; T[k] = .42; } }
   const ell = (x, y, a, b, t, turn, hh, rim = 0) => { const c = Math.cos(turn), s = Math.sin(turn), R = Math.ceil(Math.max(a, b) + 1); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const Y = Math.round(y) + j, X = ((Math.round(x) + i) % w + w) % w; if (Y < 0 || Y >= h) continue; const q = hyp((i * c + j * s) / a, (-i * s + j * c) / b), k = Y * w + X; if (q > 1.05) continue; const g = clamp((1.05 - q) * a * .9); T[k] = mix(T[k], t + rim * smooth(.55, .95, q), g); H[k] = mix(H[k], hh * Math.sqrt(Math.max(0, 1 - q * q)), g); } };
-  for (let i = 0; i < 260; i++) ell(r() * w, h * (.02 + .38 * r()), 5 + 5 * r(), 1.2 + .8 * r(), .30 + .1 * r(), .25 * (r() - .5), 1.2);
-  for (let i = 0; i < 34; i++) { const x = r() * w, y = h * (.10 + .27 * r()), a = 4 + 10 * r() * r(), b = Math.min(a, 3 + 3 * r()); ell(x, y, a + 2, b + 2, .66, .2 * (r() - .5), 1.5); ell(x, y, a, b, .07, .2 * (r() - .5), .4); }   // vessels: a pale wall, blood in it
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = (y / h - .435 - .012 * n(x / 40, 1, 8)) / .016, g = Math.exp(-v * v), k = y * w + x; T[k] = mix(T[k], .92, g); H[k] = mix(H[k], 2.6, g); }
-  const c = 9.4; for (let j = 0; j < 9; j++) for (let i = 0; i < w / c; i++) { const y = h * .48 + (j + .5) * 8.7 * (1 + .02 * j), x = (i + .5 * (j & 1) + .30 * (r() - .5)) * c, ed = .955 * h - 11 * (.5 + n2(x / 30, 3, 1)) - 8 * r(); if (y > ed + 6) continue; const t = .60 + .12 * (r() - .5) + .05 * smooth(3, 8, j); ell(x, y + 1.6 * (r() - .5), 4.9, 4.7, t, 0, 3.6, -.12); ell(x + r() - .5, y + r() - .5, 2.1, 2.3, .30 + .06 * r(), 0, 3.2); }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (y > .5 * h && T[k] === .40) T[k] = mix(.42, .52, smooth(.86, .97, y / h)); }
+  for (let i = 0; i < 420; i++) ell(r() * w, h * (.04 + .60 * r()), 5 + 5 * r(), 1.1 + .7 * r(), .32 + .1 * r(), .25 * (r() - .5), .8);
+  // its vessels: a loose net of fine ones in the inner half, many cut across, some running a little way along
+  for (let i = 0; i < 62; i++) { const x = r() * w, y = h * (G - .05 - .38 * r() * r() - .02), a = 3 + 6 * r() * r(), b = Math.min(a, 2.2 + 2.4 * r()); ell(x, y, a + 1.6, b + 1.6, .62, .2 * (r() - .5), .9); ell(x, y, a, b, .10, .2 * (r() - .5), .2); }
+  for (let i = 0; i < 15; i++) { let x = r() * w, y = h * (.16 + .44 * r()), a = .3 * (r() - .5); const L = 26 + 60 * r(), ph = 9 * r(); for (let l = 0; l < L; l += 1.5) { a = .5 * n(l * .06, ph, 4); x += 1.5 * Math.cos(a); y += 1.5 * Math.sin(a); if (y > h * (G - .05) || y < 6) break; ell(x, y, 1.9, 1.5, .13, 0, .2); } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = (y / h - G - .010 * n(x / 40, 1, 8)) / .013, g = .8 * Math.exp(-v * v), k = y * w + x; T[k] = mix(T[k], .80, g); }
+  const c = 9.0; for (let j = 0; j < 6; j++) for (let i = 0; i < w / c; i++) { const y = h * (G + .035) + (j + .5) * 8.2, x = (i + .5 * (j & 1) + .34 * (r() - .5)) * c, ed = .965 * h - 12 * (.5 + n2(x / 30, 3, 1)) - 9 * r(); if (y > ed + 5) continue; const t = .55 + .14 * (r() - .5); ell(x, y + 2 * (r() - .5), 4.7, 4.5, t, 0, 1.6, -.12); ell(x + r() - .5, y + r() - .5, 2.0, 2.2, .30 + .08 * r(), 0, 1.4); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (y > .72 * h && T[k] === .42) T[k] = mix(.42, .50, smooth(.86, .97, y / h)); }
   return { H, T, k: .050 };
 }
 // small follicles cut through their middle: one ring of cells; many layers; many layers with the first small lakes of fluid. The egg with its clear shell and its nucleus
@@ -118,10 +124,12 @@ function smalls() {
       H[k] = hh; T[k] = clamp(t, .04, 1); } }
   return { H, T, k: .040, w, h };
 }
-// six scars, each whole in its own round frame: ivory, a breath of rose in the creases and the cleft
+// six scars, each whole in its own round frame. The tone says two things: up to .30 how thick it lies over the tissue, over that its own color
+// (rose in the clefts and the star, ivory on the lobes); mark-paint.mjs says it the same way
+export const scarTone = o => { const t = clamp(.70 + .95 * o[4] - .40 * o[1] - .26 * o[2]); return clamp(o[3]) * (.30 + .70 * t); };
 function scars() {
-  const s = PIC.ss, w = PIC.wallW, h = 2 * (s + 2), H = new Float32Array(w * h), T = new Float32Array(w * h).fill(.5);
-  for (let k = 0; k < KIN.length; k++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (k / 3 | 0)) * w + i + (s + 2) * (k % 3); H[q] = 13 * o[0] * o[3] + 1.5 * o[4]; T[q] = clamp(mix(.47, .66 + .22 * o[4] - .34 * o[1] - .30 * o[2] + .10 * o[0], o[3]), .2, 1); }
+  const s = PIC.ss, w = PIC.wallW, h = 2 * (s + 2), H = new Float32Array(w * h), T = new Float32Array(w * h);
+  for (let k = 0; k < KIN.length; k++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (k / 3 | 0)) * w + i + (s + 2) * (k % 3); H[q] = 13 * o[0] + 1.2 * o[4] * o[3]; T[q] = scarTone(o); }
   return { H, T, k: .050, w, h };
 }
 // the yellow body: its thick wall buckled into broad folds (the scars' own sum, at a wider width), rays of cells across it, thin septa with vessels, a soft pale middle
