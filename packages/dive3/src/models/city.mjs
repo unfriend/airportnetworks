@@ -52,7 +52,7 @@ export function widen(P) {
 export function houses(P) {
   const out = [], flat = [], count = {}; const marks = MARKS.map(m => [m.at, m.r + 8]);
   for (const b of P.built) {
-    const [e, n] = b.at, d = nearest(e, n), D = hypot(e, n), A = area(b.P); b.old = inside(OLD, b.at);
+    const [e, n] = b.at, d = nearest(e, n), D = hypot(e, n), A = area(b.P); b.old = inside(OLD, b.at); b.ring = 'DC'.includes(b.k) && off(b.at, RINGROAD) < 175;
     if (marks.some(([p, r]) => hypot(p[0] - e, p[1] - n) < r * .72 || b.P.some(q => hypot(p[0] - q[0], p[1] - q[1]) < r * .55))) { count.kept = (count.kept || 0) + 1; continue; }
     const fine = d > FINE[0] ? 0 : d > FINE[1] ? 1 : d > FINE[2] ? 2 : d > FINE[3] ? 3 : 4, far = D > OUTER, up = REACH[b.k] - D;
     if (up < 0 || A < 300 || fine === 0 && A < (far ? LEAST[0] : LEAST[1])) { if (A > 200) flat.push(plot(b, 1, true)); continue; }
@@ -132,10 +132,13 @@ export function everything(F) {
   const H = new Heights(); for (const o of [...out, ...M]) H.add(o.B); for (const B of flat) H.add(B); H.add(T); H.add(wood); H.add(Q); H.add(W); for (const o of [...out, ...coarse, ...M]) if (!o.B.ao) shade(o.B, H); shade(T, H, { floorAo: .5 }); shade(wood, H, { floorAo: .55 }); shade(Q, H, { floorAo: .5 }); shade(W, H, { floorAo: .55 });
   for (const m of M) if (!/bridge|church/.test(m.name) || m.name === 'domed church') { const spire = m.name === 'cathedral'; for (let i = 0; i < m.B.k.length; i += 4) if (m.B.k[i] === STONE || m.B.k[i] === 0) m.B.k[i + 1] = spire ? .34 * smooth(60, 18, m.B.p[3 * (i >> 2) + 1]) + .03 : max(m.B.k[i + 1], .4); }
   const meshes = {}, put = (n, L, at, fans) => { if (L.length) meshes[n] = made(join(L), at, fans); };
-  pieces(out.filter(o => o.fine > 1), 18000).forEach((L, i) => put('city.near' + i, L, .25, true)); { const L = out.filter(o => o.fine < 2 && !o.far).sort((a, b) => hypot(...a.at) - hypot(...b.at)), n = L.reduce((s, o) => s + o.B.tris, 0); let k = 0; const Q = [[], []]; for (const o of L) { Q[k > n / 2 ? 1 : 0].push(o); k += o.B.tris; } Q.forEach((L, i) => put('city.mid' + i, L, 1, true)); }   // (two halves, the nearer and the further one: the further leaves first)
-  put('city.outer', out.filter(o => o.far), 1, true); put('city.coarse', coarse, 1, true); put('city.marks', [...M, { B: Q }, { B: W }, { B: wood }, { B: T }], .25);
+  const within = P => P.every(([e, n]) => max(abs(e - C2[0]), abs(n - C2[1])) < C2[2] - 12); pieces(out.filter(o => o.fine > 1), 19000).forEach((L, i) => put('city.near' + i, L, .25, true)); { const L = out.filter(o => o.fine < 2 && !o.far), way = ([e, n]) => hypot(e, n > 0 ? n : max(0, -2600 - n)), own = o => !within(o.b.P) ? 2 : way(o.at) < 1750 ? 0 : 1; for (const i of [0, 1, 2]) put('city.mid' + i, L.filter(o => own(o) === i), 1, true); }   // (0 and 1: what lies in the finer of the ground's two pictures whole, and so can wear it; 0: what the seat comes over, from 2.6 km south to the spot. The others leave first)
+  // (south: what lies right under the seat, which hangs there from Z 3.5 to 3.1: it stands longer)
+  { const below = o => o.at[1] < -1500 && abs(o.at[0]) < 3600; put('city.outer', out.filter(o => o.far && !below(o)), 1, true); put('city.south', out.filter(o => o.far && below(o)), 1, true); } put('city.coarse', coarse, 1, true); put('city.marks', [...M, { B: Q }, { B: W }, { B: wood }, { B: T }], .25);
   if (process.env.CITY_SAY) console.log(JSON.stringify(count), 'trees', T.tris, 'wood', wood.tris, 'quays', Q.tris, 'canal', W.tris, '|', Object.entries(meshes).map(([k, m]) => k + ' ' + (m.idx.length > 3 ? m.idx.length / 3 : fanned(m))).join(', ')); Object.assign(meshes, grounds(land));
-  return { P, M, H, land, at, round, meshes, noise, tops: [...out.map(o => o.B), ...flat, ...M.filter(m => !/bridge/.test(m.name)).map(m => m.B)] };
+  // (the tips of what stands far over the roofs: [e, n, height], for the painted shadows)
+  const spires = []; for (const m of M) if (!/bridge|stadium/.test(m.name)) { const p = m.B.p; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 62 && !spires.some(q => hypot(q[0] - p[i], q[1] + p[i + 2]) < 24 && q[2] >= p[i + 1])) { const near = spires.findIndex(q => hypot(q[0] - p[i], q[1] + p[i + 2]) < 24); if (near >= 0) spires.splice(near, 1); spires.push([p[i], -p[i + 2], p[i + 1]]); } }
+  return { P, M, H, land, at, round, meshes, noise, spires, tops: [...out.map(o => o.B), ...flat, ...M.filter(m => !/bridge/.test(m.name)).map(m => m.B)] };
 }
 const NOISE = noise3(41), GREEN = [.040, .074, .034], BAL = [1.07, .98, 1.0], C2 = [-650, -350, 2400];   // (C2: the middle of the near picture and its half)
 // how much of a place is covered by crowns: the land's own word for it, and where the picture shows dark green

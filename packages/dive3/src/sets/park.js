@@ -34,7 +34,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (k.z < 0.0) { vUv.x += vKind.x > 2.5 ? 0.25 : 0.5; p *= vec3(0.85, 0.7, 0.85); }   // (a card of grass that is clover: the same card, other cells of the picture)
   p.xz *= 1.0 + 0.10 * k.x * sin(a * 7.0) + uWind.w * sin(p.y * uWind.z + a + vec2(0.0, 1.7));
 #ifdef D3_CROWD
-  if (uWind.w == 0.0) { float b = smoothstep(0.0, 0.3, iWin.x - uZ); p *= b; }   // (what grows on the lawn comes up out of it; a tree that changes its level does not)
+  if (uWind.w == 0.0) { vec3 o = (uDraw * vec4(at.xyz, 1.0)).xyz; float b = smoothstep(0.0, 0.3, iWin.x - uZ) * smoothstep(0.70, 0.95, uEdge.x - dot(o, o) * uEdge.y); p *= b; }   // (what grows on the lawn comes up out of it, and in AR sinks back before the lawn ends; a tree that changes its level does not)
 #endif
   float g = sin(uT * 0.9 - a * 0.11 + p.y * 0.05), f = sin(uT * 2.3 + a + dot(p, vec3(1.7, 0.9, 1.3)));
   p.xz += vKind.w * (uWind.x * (0.6 + 0.4 * g) * vec2(0.9, 0.3) * g + uWind.y * f * vec2(0.5, 0.8));
@@ -77,11 +77,12 @@ const PARK_WHEEL = 'void d3Body(inout Surf s, vec3 L) { d3Hz.x = mix(mix(d3Hz.x 
 // leaves out; the light ones yellower, the dark ones bluer). Each goes to its own mean once it is too small to see, so there is no step between them and no direction in either.
 // uLie: x the tiles a metre, y how much of it, z the second size. The people take the same text (s.thin and s.wet 0: their own colours and shade), so all that is no leaf and no iron
 // is one program. A person's shadow is a flat shape a finger over the lawn that shows the lawn itself (s.thin 1) with little of its sun (s.rough), and more of it until the people are there (uBorn)
-const PARK_LAWN = `uniform sampler2D uLawn, uTurf, uTuft; uniform vec4 uLie, uSpan;
+const PARK_LAWN = `uniform sampler2D uLawn, uTurf, uTuft; uniform vec4 uLie, uSpan; uniform vec3 uTrim;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
   w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w); f.r *= 0.80 + 0.40 * g;   // (e: trodden earth is a good deal redder than green: no turf there, small stones, which are the clover's leaves in grey. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
-  s.alb = mix(s.alb, c.rgb, s.thin) * (mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 2.0), e) * t + (1.0 - t)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  s.alb = mix(s.alb, c.rgb, s.thin) * (f * ((8.0 * g - 2.0) * (e * t)) + (((1.6 * k.a - 0.07) * (1.0 - e) - 1.0) * t + 1.0)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  d3Hz.y = clamp(uTrim.x * d3Hz.y + uTrim.y * g - uTrim.z, 0.0, 1.0);   // (in AR the turf ends in a clean cut, ragged by its tussocks, and in no mist; who lies or stands on it is gone just before)
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
@@ -114,11 +115,13 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float w = abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (length(A[0]) * uPx * projectionMatrix[1][1]), f = smoothstep(0.03, 0.18, w);
     if (uSlim.w > 1.5) { float h = 9.0 * length(e.xz) / (length(e) * w), g = smoothstep(0.9, 1.9, w), o = 1.0 - smoothstep(0.2, 0.6, n.y); vCol.rgb *= mix(1.0, 0.16 / max(dot(vCol.rgb, vec3(0.3, 0.5, 0.2)), 0.01), 0.85 * g); vCol.rgb = mix(vCol.rgb, uSlim.rgb, mix(0.08 * g, 0.7 * (1.0 - smoothstep(2.0, 9.0, h)), o)); }
     else if (vBake.z > 0.5) vCol.a = mix(vCol.a, 0.70, f);
-    else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.30, 0.25, 0.20)), uSlim.rgb, 0.70 * f); }   // (what lies flat a little higher: its own shadow on it is a finger off, too near to tell from there)
+    else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.62, 0.56, 0.48)), uSlim.rgb, 0.34 * f); }   // (what lies flat a little higher: its own shadow on it is a finger off, too near to tell from there)
   }
 }`;
 // (P0's place: from 632 m west and 688 m north, 1640 by 1366.7 m: park-ground.mjs; P1 and P2 lie about the spot, `wide` metres)
-const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'), k = FORMS.tex('park.clover'); f.wrapS = f.wrapT = k.wrapS = k.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { ...PARK_LIGHT, uPx: PARK_PX, uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uSlim: { value: new THREE.Vector4(.108, .176, .042, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uTuft: { value: k }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) } } }); };
+// (the clean cut of the turf in AR comes with the person, from Z 1 to .8: until then the ground ends in its soft far band, as the town's behind it does, or a clear strip shows between the two)
+const parkTrim = { v: new THREE.Vector3(), get value() { const t = Math.min(1, Math.max(0, (1 - D3.u.uZ.value) / .2)); return this.v.set(1 + 15 * t, 7 * t, 11 * t); } };
+const parkLawn = (geo, name, wide, turf) => { const f = FORMS.tex('park.turf'), k = FORMS.tex('park.clover'); f.wrapS = f.wrapT = k.wrapS = k.wrapT = THREE.RepeatWrapping; return D3.mat('dry', { geo, pull: true, move: PARK_PIN, body: PARK_LAWN, uniforms: { ...PARK_LIGHT, uPx: PARK_PX, uPin: { value: new THREE.Vector4(0, 0, 0, 0) }, uSlim: { value: new THREE.Vector4(.108, .176, .042, 0) }, uLawn: { value: FORMS.tex(name) }, uTurf: { value: f }, uTuft: { value: k }, uSpan: { value: name === 'P0' ? new THREE.Vector4(1 / 1640, 1 / 1366.667, 632 / 1640, 688 / 1366.667) : new THREE.Vector4(1 / wide, 1 / wide, .5, .5) }, uLie: { value: new THREE.Vector4(1 / 1.2, turf, .1, 0) }, uTrim: turf ? parkTrim : { value: new THREE.Vector3(1, 0, 0) } } }); };
 // a crowd as it lies in the file (in leaving order, each copy with its own window), on one level of its model
 // (some: which copies, by their distance from the spot in metres, [from, to); part: how much of the model each is)
 // (in slices: a yield after about a thousand copies)
@@ -193,13 +196,13 @@ SETS.park = function (K) {
       add({ name: 'rides', geo: g, mat: street(parkLawn(g, 'P1', 512, 0)), from: RIDE, to: LAST, on: Z => !one(Z), melt: Z => [RIDE - Z, LAST + soon(1) - Z], share: .01, rise: up(RIDE) });
     },
     function* () {   // the people. From far off a group is one flat patch and its shadow (park.specks), so that nothing of a pixel blinks; the bodies come in at Z 2.3,
-      // as simple as can be, and as people at 1.55, when the nearest are thirty pixels tall. Those more than 60 m off are a few pixels in the haze by the time the person fills the picture:
-      // they sink into the lawn just before
+      // as simple as can be, and as people at 1.55, when the nearest are thirty pixels tall. Those more than 65 m off are a few pixels in the haze by the time the person fills the picture:
+      // they sink into the lawn just before; those from 39 m on follow on the way into the body (nobody stands at either line)
       const all = FORMS.geo('park.people'), I = all.index.array, A = all.attributes.position, b = all.userData.box, v = (i, k) => b[0][k] + A.array[A.itemSize * i + k] / (A.normalized ? 65535 : 1) * b[1][k], L = [[], [], [], []], BODY = 2.3, FINE = 1.55, whole = 3 * FORMS.anchor('park.whole'), green = { value: new THREE.Vector4(.108, .176, .042, 1) };
-      for (let i = 0; i < I.length; i += 3) { if (i % 1536 === 1533) yield; L[i >= whole ? 3 : (d => (d < 48 ? 0 : d < 60 ? 1 : 2))(Math.hypot(v(I[i], 0), v(I[i], 2)))].push(I[i], I[i + 1], I[i + 2]); }
-      const folk = (geo, o) => { const mat = parkLawn(geo, 'P1', 512, 1); mat.uniforms.uGround = green; mat.uniforms.uSlim.value.w = o.thin || 0; add({ name: 'folk', geo, mat, share: .01, ...o }); };
+      for (let i = 0; i < I.length; i += 3) { if (i % 1536 === 1533) yield; L[i >= whole ? 3 : (d => (d < 39 ? 0 : d < 65 ? 1 : 2))(Math.hypot(v(I[i], 0), v(I[i], 2)))].push(I[i], I[i + 1], I[i + 2]); }
+      const folk = (geo, o) => { const mat = parkLawn(geo, 'P1', 512, 1); mat.uniforms.uTrim = { value: new THREE.Vector3(9, 0, 6.6) }; mat.uniforms.uGround = green; mat.uniforms.uSlim.value.w = o.thin || 0; add({ name: 'folk', geo, mat, share: .01, ...o }); };
       { const g = FORMS.geo('park.specks'); folk(g, { from: 2.75, to: BODY - soon(BODY), born: Z => sm(2.75, 2.45, Z), melt: Z => [Infinity, BODY - Z] }); }
-      for (const [l, o] of [[L[3].concat(L[1], L[2]), { from: BODY, to: FINE - soon(FINE), melt: Z => [BODY - Z, FINE - Z] }], [L[0].concat(L[1], L[2]), { from: FINE, to: OUT, count: Z => L[0].length + L[1].length + (Z > .3 ? L[2].length : 0), melt: Z => [FINE - Z, -Infinity] }], [L[2], { from: .3, to: .02, born: Z => 1 - sm(.3, .03, Z) }]]) { yield; const geo = new THREE.BufferGeometry(); for (const k in all.attributes) geo.setAttribute(k, all.attributes[k]); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l), 1)); geo.userData = Object.assign({}, all.userData, { tris: l.length / 3 }); geo.boundingSphere = all.boundingSphere; geo.name = all.name;
+      for (const [l, o] of [[L[3].concat(L[1], L[2]), { from: BODY, to: FINE - soon(FINE), melt: Z => [BODY - Z, FINE - Z] }], [L[0].concat(L[1], L[2]), { from: FINE, to: OUT, count: Z => L[0].length + (Z > -.3 ? L[1].length : 0) + (Z > .3 ? L[2].length : 0), melt: Z => [FINE - Z, -Infinity] }], [L[2], { from: .3, to: .02, born: Z => 1 - sm(.3, .03, Z) }], [L[1], { from: -.3, to: -.46, born: Z => 1 - sm(-.3, -.45, Z) }]]) { yield; const geo = new THREE.BufferGeometry(); for (const k in all.attributes) geo.setAttribute(k, all.attributes[k]); geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(l), 1)); geo.userData = Object.assign({}, all.userData, { tris: l.length / 3 }); geo.boundingSphere = all.boundingSphere; geo.name = all.name;
         folk(geo, { born: () => 1, thin: 1, ...o }); }
     },
     // (what comes in finer is added after what it takes over from, here and with the wheel: a part that melts writes its depth from its first moment, so the coarser one, drawn after it, would be gone at once)
