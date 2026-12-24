@@ -163,7 +163,8 @@ if (probesArg) {
           const col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
           const made = own.map(m => {
             const c = m.clone(), cut = /gl_FragDepth/.test(m.fragmentShader) && m.userData.d3.cut === 'cap'; for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k];
-            c.fragmentShader = cut ? 'void main() { gl_FragColor = vec4(1.0 / 255.0); }' : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { d3Main0(); gl_FragColor = vec4(1.0 / 255.0); }';
+            const raw = m.isRawShaderMaterial, out = raw ? 'd3Out' : 'gl_FragColor';   // (a lean text names its own way out)
+            c.fragmentShader = cut ? (raw ? 'precision highp float; out highp vec4 d3Out; ' : '') + `void main() { ${out} = vec4(1.0 / 255.0); }` : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + `\nvoid main() { d3Main0(); ${out} = vec4(1.0 / 255.0); }`;
             c.transparent = false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
             return c;
           });

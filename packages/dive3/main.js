@@ -4413,7 +4413,7 @@ gl_FragColor = vec4(col * cov, cov);
  const{P,T,gap}=ball(L.f),A=lists(3*T.length),steep=Math.round(55/L.seam);
  const turn=P.map(()=>(rnd()-.5)*1.2),num=P.map(()=>.001+.99*rnd()),jit=num.map(r=>1+L.jit*(2*(r*29%1)-1)),used=[],win=[],near=(2.2*gap)**2;
  for(const[i,p]of P.entries()){
- if(!L.isles){win.push([rnd(),rnd(),num[i],1/tile]);continue;}if(i%24===23)yield;
+ if(!L.isles){win.push([rnd(),rnd(),num[i],1/tile]);continue;}if(i%6===5)yield;
  let e=null,low=9;for(const c of L.isles){let q=rnd();for(const[o,v]of used)if(o===c&&(p[0]-v[0])**2+(p[1]-v[1])**2+(p[2]-v[2])**2<near)q+=.7;if(q<low){low=q;e=c;}}used.push([e,p]);win.push([e[0],e[1],e[3]+num[i],e[2]/(gap*L.full)]);
  }
  yield;
