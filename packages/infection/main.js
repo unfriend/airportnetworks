@@ -2971,7 +2971,7 @@ varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2
  sky.night=.9-.62*(at>MARK.gate?sm(.40,.95,S.globe_dawn):0);
  uSunL.value.copy(sun);lonlat(sun);
  const eve=sm(0,.55,flat);uFlat.value.set(flat,1-Math.min(1,4*flat),eve,flat>0?1:0);if(flat>0)ROLL.table(flat,SHEET);sky.flat=flat;sky.eve=eve;sky.sheet=SHEET;const come=at<MARK.wave?sm(4.9,5.5,L.lw):1;sky.up=(1-sm(.04,.62,fold))*come;
- uTown.value.set(come*(1-sm(.02,.55,fold))*(1-.35*S.globe_net),sm(0,.6,fold),at<MARK.wave||at>MARK.gate?1-sm(5.65,6.1,L.lw):1-sm(6.0,6.45,L.lw),0);sky.lamps=(1-.85*sm(.02,.55,fold))*(at<MARK.wave?1-.72*uTown.value.z:1);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}planet.update(sky,t);
+ uTown.value.set(come*(1-sm(.02,.55,fold))*(1-.35*S.globe_net),sm(0,.6,fold),at<MARK.wave||at>MARK.gate?1-sm(5.65,6.1,L.lw):1-sm(5.1,5.6,L.lw),0);sky.lamps=(1-.85*sm(.02,.55,fold))*(at<MARK.wave?1-.72*uTown.value.z:1);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}planet.update(sky,t);
  uDay.value.set(S.globe_day,S.globe_cut,at>MARK.gate?1-s01(S.globe_one*1.4):at>MARK.fold?sm(.55,1,fold):1,sm(-1,0,S.globe_day));uFold.value.set(fold,(S.globe_day-LAG)/PACE/FAR,.16*sm(.96,1,fold)*s01(S.globe_day*.2),Math.min(1,.84/k));{const c=at-MARK.snap;uEnd.value.set(at>MARK.gate?1:0,c,t,.5*sm(-3.6,0,c-.0));snap.visible=at>MARK.gate&&c>-.17&&c<2;}uNet.value.set(S.globe_net,S.globe_one,at>MARK.gate?sm(6.03,6.3,L.lw):sm(5.75,6.35,L.lw),S.globe_plane);uClock.value=t;
  lamps.visible=uTown.value.x>.01;uTown1.value.set(come,0,uTown.value.z,0);streets.visible=at<MARK.wave&&uTown.value.z>.01;planes.visible=S.globe_net>.3&&flat<.4&&S.globe_one<.995&&uNet.value.z>.01;one.visible=S.globe_one>.01&&at<MARK.snap+1.4;jet.visible=one.visible&&at<MARK.gate;rings.visible=flat>.02;words.visible=flat>.7;stars.visible=L.lw>5.6;for(const w of wires){w.visible=S.globe_net>.01&&uNet.value.z>.01&&(S.globe_one<.995||flat>0);const n=w.geometry.userData;w.geometry.instanceCount=flat>.99?n.tree:n.all;}spots.visible=uNet.value.z>.01;
  {const a=sun,v=uSunV.value;_s.copy(a).applyQuaternion(q);v.set(_s.x,_s.y,_s.z,at>MARK.snap&&_s.z<-.5?1:0);flash.visible=v.w>0;if(v.w>0){set.group.localToWorld(_s.copy(G.position));uGlobe.value.set(_s.x,_s.y,_s.z,k*1.004*set.group.getWorldScale(_m).x);}}
@@ -3494,12 +3494,12 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
  if(k==='full'||k==='mid')id.sort((i,j)=>far(i)-far(j));const A=new Float32Array(4*id.length),B=new Uint8Array(4*id.length);id.forEach((i,j)=>{for(let c=0;c<4;c++){A[4*j+c]=a[4*i+c];B[4*j+c]=b[4*i+c];}});return(ROOT[k]=[A,B]);
  }
  const KEEP={near:.62,stubs:.5,full:1};if(late())yield;
- function front(k){
- const[a,b]=roots(k);if(k==='full')return[a,b];const n=a.length/4,m=Math.ceil(n*KEEP[k]),by=(i,j)=>a[4*j+1]-a[4*i+1],id=Array.from({length:n},(e,i)=>i),A=new Float32Array(4*n),B=new Uint8Array(4*n);
+ function front(k,far){
+ const[a,b]=roots(k);if(k==='full')return[a,b];const n=a.length/4,m=far?n:Math.ceil(n*KEEP[k]),by=(i,j)=>a[4*j+1]-a[4*i+1],id=Array.from({length:n},(e,i)=>i),A=new Float32Array(4*n),B=new Uint8Array(4*n);
  id.slice(0,m).sort(by).concat(id.slice(m).sort(by)).forEach((i,j)=>{for(let c=0;c<4;c++){A[4*j+c]=a[4*i+c];B[4*j+c]=b[4*i+c];}});return[A,B];
  }
  function hairs(name,rows,o){
- const as=o.as||name,[P,I]=strip(rows),[root,own]=o.flat?front(as):roots(as),n=root.length/4,g=new THREE.InstancedBufferGeometry(),lod=uFat[name]=uFat[as]||v1(new THREE.Vector4(1,1,0,0));
+ const as=o.as||name,[P,I]=strip(rows),[root,own]=o.flat?front(as,o.far):roots(as),n=root.length/4,g=new THREE.InstancedBufferGeometry(),lod=uFat[name]=uFat[as]||v1(new THREE.Vector4(1,1,0,0));
  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(.577),3));g.setIndex(I);
  g.setAttribute('iRoot',new THREE.InstancedBufferAttribute(root,4));g.setAttribute('iHair',new THREE.InstancedBufferAttribute(own,4,true));g.instanceCount=n;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);
  const m=FX.solid(set,{geo:g,rough:.52,wrap:.5,col:'#ffffff',head:HAIR,uniforms:Object.assign({uLod:lod,uThick:v1(o.thick||.125),uTuft:v1(o.tuft||1)},U),side:THREE.DoubleSide,soft:!o.flat,flat:o.flat,
@@ -3549,6 +3549,8 @@ m.col = mix(m.col, uShut * 0.50 + 0.05, 0.34 * vFate.z); m.emi += uShut * ((0.04
  const FULL=[0,.22,.42,.62,.8,.9,1].map(s=>[s,1]);if(late())yield;hairs('near',NEAR,{order:0});if(late())yield;hairs('full',FULL,{order:0});if(late())yield;
  const domed=rows=>rows.map(([s,w])=>[s*.955,w]).concat([.35,.62,.82,.95,1].map(k=>[.955+.045*k,Math.max(.03,Math.sqrt(1-k*k))]));if(late())yield;
  hairs('mid',[[0,.8],[.42,1],[.76,1],[1,1]],{thick:.92,tuft:6,order:1});if(late())yield;hairs('far',[[0,1],[.5,1],[1,1]],{thick:1.6,tuft:8,order:1});if(late())yield;hairs('stubs',STUB,{order:0});if(late())yield;hairs('nearF',domed(NEAR),{order:0,as:'near',flat:true});if(late())yield;hairs('stubsF',domed(STUB),{order:0,as:'stubs',flat:true});if(late())yield;hairs('fullF',domed(FULL),{order:0,as:'full',flat:true});if(late())yield;
+ const COARSE=[[0,1],[.34,1],[.62,1],[.82,1],[.955,1],[1,.35]];if(late())yield;for(const k of['near','full']){if(late())yield;hairs(k+'C',COARSE,{order:0,as:k,flat:true,far:true});}if(late())yield;
+ hairs('stubsC',[[0,1],[.5,1],[.94,.9],[1,.35]],{order:0,as:'stubs',flat:true,far:true});if(late())yield;const ROWS=(yield*(function*(){const[a]=front('stubs',true);if(late())yield;let i=0;if(late())yield;while(i<a.length/4&&a[4*i+1]>-5){if(late())yield;i++;}if(late())yield;return i;})());if(late())yield;
  const RR=[.0];if(late())yield;for(let r=.45;r<6e4;){if(late())yield;RR.push(r);r*=r<3?1.16:r<130?1.062:1.13;}if(late())yield;
  const NA=44;if(late())yield;{}if(late())yield;
  function half(rad,na,skirt){
@@ -3693,7 +3695,7 @@ vOn *= smoothstep(160.0, 60.0, uW); uMore.x = soft * (0.12 + 0.30 * top + 0.26 *
  lod('near',w<48?1.12:0,1,1,0);const A=1.12*(1-sm(28,48,w))*(1-deep),fatA=Math.max(1,w/24);lod('near',w<48?mixn(1.12,.62,deep)*(1-sm(30,48,w)):0,1,1,0);uFat.near.value.y=fatA;lod('full',A,fatA,1,0);
  lod('mid',w>.5?1.12*(1-sm(95,210,w)):0,Math.max(1,w/110),sm(27,46,w),27);lod('far',w>48?1.12*(1-sm(330,700,w)):0,Math.max(1,w/190),sm(80,170,w),112);lod('stubs',mixn(mixn(.56,1.12,sm(3,6,w)),.5,deep)*(1-sm(18,44,w)),Math.max(1,w/14),1,0);
  pall.visible=ar&&deep>=1&&Math.abs((S.trip_at||0)-(MARK.slime+MARK.land)/2)<(MARK.land-MARK.slime)/2;ground.visible=!pall.visible;
- for(const k in KEEP){const F=parts[k+'F'];F.visible=flat&&parts[k].visible;F.geometry.instanceCount=k==='full'?parts[k].geometry.instanceCount:uFat[k].value.x<=KEEP[k]?Math.ceil(N[k]*KEEP[k]):N[k];if(flat)parts[k].visible=false;}
+ for(const k in KEEP){const c=w>6?'C':'F',F=parts[k+c];parts[k+(w>6?'F':'C')].visible=false;F.visible=flat&&parts[k].visible;F.geometry.instanceCount=w>6&&k==='stubs'?ROWS:k==='full'?parts[k].geometry.instanceCount:uFat[k].value.x<=KEEP[k]?Math.ceil(N[k]*KEEP[k]):N[k];if(flat)parts[k].visible=false;}
  const e=ground.material.uniforms.uEdge.value;e.x=w<30?mixn(13,2.2,sm(5,30,w)):mixn(2.2,.5,sm(30,120,w));e.y=e.x+(w<30?9:mixn(9,3,sm(30,120,w)));ground.material.uniforms.uHole.value=L.win(-5.7,-5.8);
  {const at=S.trip_at||0;U.uFlow.value=(BELT.at(at)+(Math.abs(t-at)>.5?8*t:0))%720;}
  uSlime.value=S.carpet_slime*(1-S.carpet_whole*sm(-4.62,-4.35,L.lw))*sm(1.1,2.8,w)*(1-sm(500,1400,w));slime.visible=uSlime.value>.003;for(const m of things)m.visible=uSlime.value>.003&&w<260&&w>3;
