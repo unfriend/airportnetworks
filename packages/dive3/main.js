@@ -2267,7 +2267,7 @@ const TAPE={n:12,keep:10.5,run:[-13.5,7.5],from:diveZ(215.7),to:diveZ(224.3),pag
 const tapeAt=Z=>{const u=(TAPE.from-Z)/(TAPE.from-TAPE.to),x=Math.max(0,Math.min(1,u));return TAPE_U.value.set(u<0?-99:TAPE.run[0]+(TAPE.run[1]-TAPE.run[0])*(1-Math.pow(1-x,1.4)),1-scaleSs(u,1,1.3));};
 const TAPE_LIT=`float tapeOn(float x, float s) { return smoothstep(-0.5, 0.5, x) * (1.0 - smoothstep(${(TAPE.keep-1).toFixed(1)}, ${TAPE.keep.toFixed(1)}, x)) * step(${TAPE.run[0].toFixed(1)}, s); }
 `;
-const GOAL={name:'chromosome 4',from:[diveZ(175.6),diveZ(176.8)],to:[diveZ(186),diveZ(188)],at:[-0.30,0.20],line:[-0.045,0.03],xr:.078};
+const GOAL={name:'chromosome 4',from:[diveZ(175.6),diveZ(176.8)],to:[diveZ(186),diveZ(188)],at:[-0.30,0.20],line:[-0.045,0.03],xr:.094,tan:'#ecc4a0'};
 function scaleHit(x,y,loose){
  const G=SCALE.lay,c=G.cell;x=(x-G.lx)*G.side;
  if(!loose&&(x<-3*c||x>7*c||y<scaleLadY(SCALE.nBot)-c||y>G.top+2*c))return null;
@@ -2348,7 +2348,7 @@ const vec2 EDGE = vec2(${(RIM/EM).toFixed(4)}, ${((RIM+DOWN)/EM).toFixed(4)});
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
-${TAPE_LIT}const vec3 LETTER[4] = vec3[4](${HELIX_LETTERS.map(h=>'vec3('+new THREE.Color(h).lerp(new THREE.Color('#ffffff'),.25).toArray().map(v=>v.toFixed(3)).join(', ')+')').join(', ')});
+${TAPE_LIT}const vec3 TAN = vec3(${new THREE.Color(GOAL.tan).toArray().map(v=>v.toFixed(3)).join(', ')}), LETTER[4] = vec3[4](${HELIX_LETTERS.map(h=>'vec3('+new THREE.Color(h).lerp(new THREE.Color('#ffffff'),.25).toArray().map(v=>v.toFixed(3)).join(', ')+')').join(', ')});
 vec3 O = vec3(0.0), X = vec3(1.0, 0.0, 0.0), Y = vec3(0.0, 1.0, 0.0);
 vec4 at(vec2 v) { return projectionMatrix * modelViewMatrix * vec4(O + X * v.x + Y * v.y, 1.0); }
 void main() {
@@ -2360,7 +2360,7 @@ float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0
 } else if (k < 9.5) {
 a = 1.0 - min(uT.w, 1.0); c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
 } else if (k > 12.5) {
-a = uGoal.y * uG.w; e = uGoal.x; O = uF; X = uX; Y = uY; c = uLit; p = vec2(${GOAL.at[0].toFixed(3)} - (aW.x - 2.0 * EDGE.x) * e, ${GOAL.at[1].toFixed(3)} - 0.35 * e);
+a = uGoal.y * uG.w; e = uGoal.x; O = uF; X = uX; Y = uY; c = TAN; p = vec2(${GOAL.at[0].toFixed(3)} - (aW.x - 2.0 * EDGE.x) * e, ${GOAL.at[1].toFixed(3)} - 0.35 * e);
 } else if (k > 11.5) {
 vec4 b = uB[int(aK.y + 0.5)]; float s = uRow.x + aK.y, x = uTape.x - s; a = abs(b.w - aK.z) < 0.5 ? tapeOn(x, s) * uG.w : 0.0; O = b.xyz; X = uX; Y = uY; e = uRow.y; p = e * vec2(EDGE.x - 0.5 * aW.x, -0.35);
 c = mix(LETTER[int(aK.z + 0.5)], vec3(1.0, 0.98, 0.93), uTape.y * exp2(-0.9 * max(x, 0.0)));
@@ -2393,7 +2393,7 @@ float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y
 } else if (k < 5.5) {
 vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(side * 6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
 } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
-else if (k > 13.5) { a = 0.9 * uGoal.y * uG.w; O = uF; X = uX; Y = uY; A = vec2(${(GOAL.at[0]+.02).toFixed(3)}, ${GOAL.at[1].toFixed(3)}); B = vec2(${GOAL.line.map(v=>v.toFixed(3)).join(', ')}); c = uLit; }
+else if (k > 13.5) { a = 0.9 * uGoal.y * uG.w; O = uF; X = uX; Y = uY; A = vec2(${(GOAL.at[0]+.02).toFixed(3)}, ${GOAL.at[1].toFixed(3)}); B = vec2(${GOAL.line.map(v=>v.toFixed(3)).join(', ')}); c = TAN; }
 else {
 vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + side * 5.0 * px, ladY(aK.y)); B = vec2(uL.x + side * 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
 }
@@ -3691,7 +3691,7 @@ vHalf = V; vKind.w *= er * uRibo.x * smoothstep(2.6, 5.5, RIBPX / far * face); v
 const CELL_NUM=(C,t)=>{for(const[k,col]of[['LILAC','#a28fd0'],['FOLDC','#d9854f']])t=t.split(k).join('vec3('+D3.lin(col).map(v=>v.toFixed(4))+')');const k=12.5,at=C.nucleus.at.map(v=>v*1e6/k),N={NUCX:at[0],NUCZ:at[2],RFROM:4.2/k,RSOFT:2.6/k,RSIDE:.74,RSEAT:.06,RA:.25,RB:.92,RN:12.5/11.6,RS:12.5/16.5,DROP1:1.3/k,DROP2:4.2/k,WLOW0:-.6/k,WLOW1:6.2/k,SHADE:.10,RIBN:1/.040,RIBPX:1295*.040/k};return(D3.melt?'':'float vMelt;')+t.replace(/\b(NUCX|NUCZ|RFROM|RSOFT|RSIDE|RSEAT|RA|RB|RN|RS|DROP1|DROP2|WLOW0|WLOW1|SHADE|RIBN|RIBPX)\b/g,m=>{const v=N[m].toFixed(6);return v[0]==='-'?'('+v+')':v;});};
 const TUBE_MOVE=`attribute highp vec4 iForm, iLook; uniform highp vec2 uHood;
 void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q, CeR R) {
-highp float kind = iLook.x, born = iLook.z > 150.0 ? 1.0 - 0.56 * smoothstep(0.0, 0.10, iLook.z - 200.0 - uZ) : smoothstep(0.0, 0.10, iLook.z - uZ) * (kind > 6.5 ? smoothstep(-6.36, -6.27, uZ) : 1.0), h = iForm.x, t = clamp(p.y, -1.0, 1.0), la = 1.570796 * (p.y - t), sl = sin(la), cl = max(cos(la), 1e-4), mito = 1.0 - step(0.5, kind), ph = 6.2832 * iLook.y;
+highp float kind = iLook.x, born = iLook.z > 150.0 ? 1.0 - 0.56 * smoothstep(0.0, 0.10, iLook.z - 200.0 - uZ) : smoothstep(0.0, 0.10, iLook.z - uZ) * (kind > 6.5 ? smoothstep(iLook.w, iLook.w + 0.06, uZ) : 1.0), h = iForm.x, t = clamp(p.y, -1.0, 1.0), la = 1.570796 * (p.y - t), sl = sin(la), cl = max(cos(la), 1e-4), mito = 1.0 - step(0.5, kind), ph = 6.2832 * iLook.y;
 vec3 A = d3Turn(iQuat, vec3(1.0, 0.0, 0.0)), U = d3Turn(iQuat, vec3(0.0, 1.0, 0.0)), S = cross(A, U); float tt = t * t - 0.333333;
 
 highp vec3 base, c0 = iPos.xyz; highp float sc, edge = 0.0; float lit = 1.0;
@@ -3789,7 +3789,7 @@ const SKIN_NUM=(C,t)=>{const k=12.5,at=C.nucleus.at.map(v=>v*1e6/k),N={NUCX:at[0
 const TUBES=[{net:[9,7,10],px:170},{net:[6,4,8],px:60},{net:[4,3,3],px:0},{net:[12,2],px:60},{net:[12,1],px:15},{net:[7,1],px:0}],TUBE_STEP=.1,TUBE_Z=[-4.2,-6.7];
 const tubeNet=([cols,end,mid])=>{
  const Y=[],ball=mid===undefined;for(let i=0;i<end;i++)Y.push(-2+i/end);for(let i=0;i<mid;i++)Y.push(-1+2*i/mid);for(let i=0;i<=end;i++)Y.push(1+i/end);if(ball){Y.length=0;for(let i=0;i<=end;i++)Y.push(i/end);}const side=ball?cols:4*end,wide=1/Math.sqrt(Math.sin(2*Math.PI/side)*side/2/Math.PI)-(ball?0:1),n=Y.length*(cols+1),pos=new Float32Array(3*n),idx=[],g=new THREE.BufferGeometry(),full=(w,T,v)=>{const a=new T(w*n);for(let i=0;i<n;i++)a.set(v,w*i);return a;},put=(k,w,a,norm)=>g.setAttribute(k,new THREE.BufferAttribute(a,w,norm));
- Y.forEach((y,j)=>{for(let i=0;i<=cols;i++){pos.set([2*i/cols-1,y,wide],3*(j*(cols+1)+i));if(j&&i){const a=j*(cols+1)+i,b=a-1,c=a-cols-1,d=c-1;if(ball){idx.push(a,d,b);if(j>1)idx.push(a,c,d);}else{if(j<Y.length-1)idx.push(a,b,c);if(j>1)idx.push(b,d,c);}}}});
+ Y.forEach((y,j)=>{for(let i=0;i<=cols;i++){pos.set([2*i/cols-1,y,wide],3*(j*(cols+1)+i));if(j&&i){const a=j*(cols+1)+i,b=a-1,c=a-cols-1,d=c-1;if(ball){if(end===1)idx.push(a,d,b);else if(!(i&1)){if(j===1)idx.push(a,0,a-2);else idx.push(b,c-2,b-1,b,c,c-2,a,c,b);}}else{if(j<Y.length-1)idx.push(a,b,c);if(j>1)idx.push(b,d,c);}}}});
  put('position',3,pos);put('aN',2,full(2,Int16Array,[0,32767]),true);put('aUv',2,full(2,Uint8Array,[0,0]),true);put('aCol',4,full(4,Uint8Array,[255,255,255,150]),true);put('aBake',4,full(4,Uint8Array,[255,255,0,0]),true);put('aKind',4,full(4,Uint8Array,[0,40,5+32*3,0]),true);g.setIndex(idx);g.userData={box:[[0,0,0],[1,1,1]],thickMax:1,tris:idx.length/3};g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),9);return g;
 };
 function*tubeRuns(name,C,mat,ends){
@@ -3801,13 +3801,15 @@ function*tubeRuns(name,C,mat,ends){
  const rise=(x,z)=>{const a=x-ux[0],b=(z-ux[2])*(z<ux[2]?12.5/11.6:12.5/16.5),r=Math.pow(a**4+b**4,.25),o=Math.max(r-4.2*k,0),t=Math.min(1,Math.max(0,(z/(Math.hypot(x,z)+1e-6)-.25)/.67));return(.74-.68*t*t*(3-2*t))*o*o/(o+2.6*k);},upto=Z=>{const x=Math.min(1,Math.max(0,(-4.92-Z)/.32));return x*x*(3-2*x);},low=(e,g,Z)=>(g-1)*(e.up+.16)+(1-upto(Z))*e.up;
  for(const b of T.wall)all.push({wall:1,at:[b[0],b[1],b[2]*k,b[3]*k],q:b.slice(4,8),form:[b[8]*k,b[9],b[10],b[11]],kind:b[12],seed:b[13],tint:b.slice(14,17).map(Math.sqrt)});
  const E1=[0,0,0],behind=(E,e,x,y,z)=>{const a=(Math.floor(e.seed)-1)*Math.PI/8;return(Math.cos(a)*(E[0]-x)+Math.sin(a)*(E[2]-z))*(e.seed<17?-.45:-.95)>E[1]-y;};
+ const B=SCALE.xr,D=Math.hypot(B.at[0],DNA_SEAT[2]-B.at[2]),fx=B.at[0]/D,fz=(B.at[2]-DNA_SEAT[2])/D,wide=B.win+.08,back=D*.194/(wide-.194),eye=DNA_SEAT[1]-B.at[1];
+ const before=(p,u)=>{const x=p[0]/u,y=p[1]/u-DNA_SEAT[1],z=p[2]/u-DNA_SEAT[2],r=p[3]/u,d=x*fx+z*fz,t=(d+back)/(D+back);return d<D&&t>0&&Math.abs(z*fx-x*fz)<wide*t+r&&y>(B.ry-.02-eye)*t-r&&y<(B.top+.06-eye)*t+r;};
  for(const xr of[true,false,'wall']){
- const L=TUBES.map(()=>[]),from=TUBES.map(()=>[]);for(const[j,e]of all.entries())if(!e.wall){if(j%500===499)yield;e.o=Math.max(1,2.6*outer(e.at[0]-ux[0],e.at[2]-ux[2]));e.born=e.split=null;e.up=xr?0:rise(e.at[0],e.at[2]);}
- if(xr==='wall')all.filter(e=>e.wall).forEach(e=>L[2].push([0,e,99]));
+ const L=TUBES.map(()=>[]),from=TUBES.map(()=>[]);for(const[j,e]of all.entries())if(!(e.wall>0)){if(j%500===499)yield;e.o=Math.max(1,2.6*outer(e.at[0]-ux[0],e.at[2]-ux[2]));e.born=e.split=null;e.up=xr?0:rise(e.at[0],e.at[2]);if(e.kind===7){e.wall=-99;if(xr)for(let Z=-6.22;Z>-6.6&&e.wall<-9;Z-=.03)if(before(e.at,Math.pow(10,Z)*5e5*k))e.wall=Z+.03;}}
+ if(xr==='wall')all.filter(e=>e.wall>0).forEach(e=>L[2].push([0,e,99]));
  else for(let i=0;i<N;i++){
  yield;let turn=0;const Z=TUBE_Z[0]-(i+.5)*TUBE_STEP,u=Math.pow(10,Z)/2*1e6*k,W=CELL_WIN.wide(Z,xr),sp=1.0466*Math.log(W),list=TUBES.map(()=>[]);nucEye(xr,Z,u,E);const Z0=Z+TUBE_STEP/2,u0=Math.pow(10,Z0)/2*1e6*k,sp0=1.0466*Math.log(CELL_WIN.wide(Z0,xr));nucEye(xr,Z0,u0,E0);nucEye(xr,Z-TUBE_STEP/2,u0*Math.pow(10,-TUBE_STEP),E1);
  for(const e of all){
- if(++turn%500===0)yield;if(e.wall)break;const g=Math.pow(e.o,sp),x=e.at[0]*g,z=e.at[2]*g,y=e.at[1]*g-(xr?0:low(e,g,Z)),r=e.at[3]*g,H=r+e.form[0]*g,d=Math.hypot(E[0]-x,E[1]-y,E[2]-z),px=2590*r/Math.max(d,.3*u);if(px<(e.kind>3?(xr?e.kind===7?24:8:8):3)||(e.kind===7&&(Z>(xr?-5.9:-5.7)||Z<-6.4||(e.seed>=1&&behind(E,e,x,y,z)&&behind(E0,e,x,y,z)&&behind(E1,e,x,y,z)))))continue;
+ if(++turn%500===0)yield;if(e.wall>0)break;const g=Math.pow(e.o,sp),x=e.at[0]*g,z=e.at[2]*g,y=e.at[1]*g-(xr?0:low(e,g,Z)),r=e.at[3]*g,H=r+e.form[0]*g,d=Math.hypot(E[0]-x,E[1]-y,E[2]-z),px=2590*r/Math.max(d,.3*u);if(px<(e.kind>3?(xr?e.kind===7?24:8:8):3)||(e.kind===7&&(Z>(xr?-5.9:-5.7)||Z<-6.6||e.wall>Z0||(e.seed>=1&&behind(E,e,x,y,z)&&behind(E0,e,x,y,z)&&behind(E1,e,x,y,z)))))continue;
  const from0=i?Z+TUBE_STEP/2:99;if(e.born===null)e.born=from0;if(e.sub&&e.split===null&&px>(xr?52:19))e.split=from0;if(Z<-5.2&&Math.hypot(x,z)-.5*H>.94*ends(Z0,xr)*u0)continue;if(!xr&&offPage(E,x,y,z,H+.2*u)){const g0=Math.pow(e.o,sp0);if(offPage(E0,e.at[0]*g0,e.at[1]*g0-low(e,g0,Z0),e.at[2]*g0,H+.1*u0))continue;}
  const net=(at,w)=>{if(Z<-5.9)return at?(Z<(xr?-6.32:-6)?3:4):0;let l=at;while(w<TUBES[l].px)l++;return Math.min(at+2,l+(xr&&z>E[2]?1:0));};
  if(e.sub&&e.split!==null){const l=net(3,.42*px),now=i&&e.split===from0;if(now)list[l].push([d,e,200+e.split]);for(let j=now?1:0;j<e.sub.length;j++)list[l].push([d,e.sub[j],e.split]);}else list[net(e.kind>3?3:0,xr?px/(e.kind===7?1.75:1.65):px)].push([d,e,e.born]);

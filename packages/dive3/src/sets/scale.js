@@ -104,7 +104,7 @@ const tapeAt = Z => { const u = (TAPE.from - Z) / (TAPE.from - TAPE.to), x = Mat
 const TAPE_LIT = `float tapeOn(float x, float s) { return smoothstep(-0.5, 0.5, x) * (1.0 - smoothstep(${(TAPE.keep - 1).toFixed(1)}, ${TAPE.keep.toFixed(1)}, x)) * step(${TAPE.run[0].toFixed(1)}, s); }
 `;   // (how much letter s shows, x: how far the newest is past it)
 // THE GOAL: number 4's name by the place the fall goes to, with a hairline to it, from when the words come to it (its land lights up then: sets/nucleus.js) until the next chapter
-const GOAL = { name: 'chromosome 4', from: [diveZ(175.6), diveZ(176.8)], to: [diveZ(186), diveZ(188)], at: [-0.30, 0.20], line: [-0.045, 0.03], xr: .078 };   // (at: where the name ends; line: where its hairline does; view units from the focus; xr: its letters round you)
+const GOAL = { name: 'chromosome 4', from: [diveZ(175.6), diveZ(176.8)], to: [diveZ(186), diveZ(188)], at: [-0.30, 0.20], line: [-0.045, 0.03], xr: .094, tan: '#ecc4a0' };   // (at: where the name ends; line: where its hairline does; view units from the focus; xr: its letters round you, as large to the eye as the ladder's, which stand nearer; tan: its land's own, OURS in models/nucleus-chrom.mjs, a little lighter: the yellow is the ladder's alone)
 // what a point of the group's plane lies on: { z, mark } or null: the ladder from its units to its names' far end (loose: any
 // height beside it, while the bead is dragged); mark: the landmark whose shown name is there, or -1
 function scaleHit(x, y, loose) {
@@ -202,7 +202,7 @@ const vec2 EDGE = vec2(${(RIM / EM).toFixed(4)}, ${((RIM + DOWN) / EM).toFixed(4
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
-${TAPE_LIT}const vec3 LETTER[4] = vec3[4](${HELIX_LETTERS.map(h => 'vec3(' + new THREE.Color(h).lerp(new THREE.Color('#ffffff'), .25).toArray().map(v => v.toFixed(3)).join(', ') + ')').join(', ')});
+${TAPE_LIT}const vec3 TAN = vec3(${new THREE.Color(GOAL.tan).toArray().map(v => v.toFixed(3)).join(', ')}), LETTER[4] = vec3[4](${HELIX_LETTERS.map(h => 'vec3(' + new THREE.Color(h).lerp(new THREE.Color('#ffffff'), .25).toArray().map(v => v.toFixed(3)).join(', ') + ')').join(', ')});
 vec3 O = vec3(0.0), X = vec3(1.0, 0.0, 0.0), Y = vec3(0.0, 1.0, 0.0);   // (where a part's own plane stands: the group's, but for what stands by a thing)
 vec4 at(vec2 v) { return projectionMatrix * modelViewMatrix * vec4(O + X * v.x + Y * v.y, 1.0); }
 void main() {
@@ -214,7 +214,7 @@ void main() {
     } else if (k < 9.5) {
       a = 1.0 - min(uT.w, 1.0); c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
     } else if (k > 12.5) {
-      a = uGoal.y * uG.w; e = uGoal.x; O = uF; X = uX; Y = uY; c = uLit; p = vec2(${GOAL.at[0].toFixed(3)} - (aW.x - 2.0 * EDGE.x) * e, ${GOAL.at[1].toFixed(3)} - 0.35 * e);
+      a = uGoal.y * uG.w; e = uGoal.x; O = uF; X = uX; Y = uY; c = TAN; p = vec2(${GOAL.at[0].toFixed(3)} - (aW.x - 2.0 * EDGE.x) * e, ${GOAL.at[1].toFixed(3)} - 0.35 * e);
     } else if (k > 11.5) {
       vec4 b = uB[int(aK.y + 0.5)]; float s = uRow.x + aK.y, x = uTape.x - s; a = abs(b.w - aK.z) < 0.5 ? tapeOn(x, s) * uG.w : 0.0; O = b.xyz; X = uX; Y = uY; e = uRow.y; p = e * vec2(EDGE.x - 0.5 * aW.x, -0.35);
       c = mix(LETTER[int(aK.z + 0.5)], vec3(1.0, 0.98, 0.93), uTape.y * exp2(-0.9 * max(x, 0.0)));
@@ -247,7 +247,7 @@ void main() {
   } else if (k < 5.5) {
     vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(side * 6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
   } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
-  else if (k > 13.5) { a = 0.9 * uGoal.y * uG.w; O = uF; X = uX; Y = uY; A = vec2(${(GOAL.at[0] + .02).toFixed(3)}, ${GOAL.at[1].toFixed(3)}); B = vec2(${GOAL.line.map(v => v.toFixed(3)).join(', ')}); c = uLit; }
+  else if (k > 13.5) { a = 0.9 * uGoal.y * uG.w; O = uF; X = uX; Y = uY; A = vec2(${(GOAL.at[0] + .02).toFixed(3)}, ${GOAL.at[1].toFixed(3)}); B = vec2(${GOAL.line.map(v => v.toFixed(3)).join(', ')}); c = TAN; }
   else {                                              // from the dot to its name, wherever that waits
     vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + side * 5.0 * px, ladY(aK.y)); B = vec2(uL.x + side * 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
   }

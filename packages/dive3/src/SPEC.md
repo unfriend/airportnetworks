@@ -176,7 +176,7 @@ are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler.
 block well out of the picture's middle, which turns on its own middle to face you (24 December 2026; it stood over the wheel and the enzyme): the spine 35 degrees to your right, inside the left
 eye's picture too, which ends at 40; its top at the height of your eyes, the ruler at its foot, 24 under them. There **one name alone** shows, the one the words are at, on the spine's near side (the longest
 reaches in to 20), and no unit; at a change the old one goes out before the next comes in.
-Two things of the same draw stand by what they name instead, facing you: `chromosome 4` at the goal of the fall while it is one (`GOAL`), and the gene's letters over
+Two things of the same draw stand by what they name instead, facing you: `chromosome 4` at the goal of the fall while it is one (`GOAL`: in its land's own tan, a little lighter, since yellow is the ladder's alone; from the seat as large as the ladder's names), and the gene's letters over
 their bases (`TAPE`, notes/S9.md).
 **The letters are distances to their outline** (one picture, a byte a texel, 1 MB, measured and painted by `scale.words` during the load, once B612 has come), not pictures of
 letters: sharp at every size, and under everything, drawn first, a dark edge as wide everywhere (it is what keeps them readable on roofs, grass
