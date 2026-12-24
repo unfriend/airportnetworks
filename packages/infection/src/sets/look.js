@@ -342,7 +342,7 @@ void main() {
     if (o.coat) d.FX_COAT = 1;
     if (o.thin) d.FX_THIN = 1;
     if (o.grain) d.FX_GRAIN = 1;
-    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (set.fx && set.fx.panel) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
+    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (set.fx && set.fx.panel && !o.free) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
     return d;
   }
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
@@ -352,6 +352,7 @@ void main() {
   // near: nothing of it nearer than so many view units to your seat; gone: { value: Vector4 } nothing outside this ball (centre and radius in the set's frame, view units);
   // f.uDeep 1, and flat: true (no pixel ever left out: hidden ones cost nothing): in a headset the haze sinks things into the dark instead of thinning them out. What thins out
   // by the samples' share looks different in the sharp middle of the eye's picture and outside it (a box showed), and is shaded even where hidden (hairs 15 deep: 13 ms a frame on a Quest 3)
+  // free: true, in a set with a panel (f.panel): never before the panel, so nothing of it is cut and what is hidden costs nothing
   // hole: { value: Vector4 } nothing inside this ball; soft: true, a cut of its own: fxCov *= fxEdge(x) in its body, x > 0 where it stays
   function meshOwn(o, set) {
     const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];
@@ -634,6 +635,12 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     if (o.eye) u.uSeat.value.copy(o.eye);
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
+  // a cap of haze in a headset, behind all there is of a set that sinks into the dark (f.uDeep 1): the last of the solids, at the far end of the depth, so it costs only where nothing stands
+  function cap(geo) {
+    return new THREE.ShaderMaterial({ name: 'fx-cap', uniforms: Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0), uAlone: v1(1), uOther: v1(0) }), side: THREE.BackSide, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
+      vertexShader: SHARED + 'varying vec3 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vC = fxFin(0.4 * fxBack(normalize(w.xyz - cameraPosition))); vec4 c = projectionMatrix * viewMatrix * w; c.z = c.w * 0.999999; gl_Position = c; }',
+      fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }' });
+  }
   let stageMesh = null;
   function stage(scene) {
     const U = Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0), uAlone: v1(1), uOther: v1(0) });
@@ -709,6 +716,6 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       busy = false;
     };
   }
-  return { u, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
+  return { u, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, cap, prep, moodOf, TILES };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

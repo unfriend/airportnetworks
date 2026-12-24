@@ -92,7 +92,7 @@ const label = (n, s, dur, set, where, html, cls) => ev.push({ t: at(n, s), on: '
 const G = 'C', OVER = 'CHI.map((v, i) => .5 * C[i] + .25 * v)', UM = 1e-6, NM = 1e-9;   // (OVER: half way up from the Earth's middle to the middle of the link between Chicago and Vienna, which stands at 0)
 const WAY = [
   ['title', 0, 'CHI', 9.6e-8, 'face(41.9, -87.9)'], ['title.still', 4.6, 'CHI', 1.1e-7, 'face(41.9, -87.9)'], ['title.still', 9.6, 'CHI', 1.6e6, 'face(41.9, -84)'], ['title.carried', 1.6, G, 8.4e6, 'face(41, -74)'], ['wave.start', 0, G, 7.9e6, 'face(38, -52)'], ['wave.chaos', .1, G, 7.9e6, 'face(38, -56)'], ['wave.chaos', 1.6, 'CHI', 1.25e7, 'face(-4, -84)'], ['wave.chaos', 3.5, 'CHI', 2.15e7, 'face(27, -88)'], ['wave.fold', 0, 'CHI', 2.15e7, 'face(24, -88)'], ['wave.vienna', 3.4, 'CHI', 2.15e7, 'face(18, -88)'],
-  ['arrive.plane', .8, G, 7.2e6, 'face(44, -34)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.2, '[-600, 300, -350]', 1500, 'ground(34, 26)'], ['arrive.nobody', 3.4, '[-640, 309, -390]', 112, 'ground(17, 24)'], ['arrive.nobody', 8.6, '[-505, 294, -290]', 80, 'ground(14, 14)'],
+  ['arrive.plane', .8, G, 7.2e6, 'face(44, -34)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.2, '[-600, 300, -350]', 1500, 'ground(34, 26)'], ['arrive.nobody', 3.4, '[-655, 309, -391]', 74, 'ground(15, 24)'], ['arrive.nobody', 8.6, '[-498, 294, -287]', 50, 'ground(12, 14)'],
   ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(30, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(37, -5)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
@@ -103,8 +103,8 @@ const WAY = [
   ['ride.acid', 2.5, 'at(0.986 * UM, -8.942 * UM)', 1.4e-7, 'ground(8)'], ['ride.acid', 4.5, 'at(0.997 * UM, -8.994 * UM)', 1.2e-7, 'ground(8)'], ['ride.spring', -0.7, 'at(0.987 * UM, -8.969 * UM)', 1.0e-7, 'ground(8)'], ['ride.spring', 1.1, 'at(1.006 * UM, -8.986 * UM)', 3.6e-8, 'ground(8)'], ['ride.spring', 2.3, 'at(1.069 * UM, -9.029 * UM)', 2.6e-8, 'ground(8)'],
   ['ride.spring', 5.1, 'at(1.046 * UM, -9.014 * UM)', 2.5e-8, 'ground(8)'], ['ride.spring', 8.1, 'at(1.058 * UM, -9.022 * UM)', 2.5e-8, 'ground(8)'], ['ride.eight', -0.5, 'at(1.011 * UM, -8.989 * UM)', 5.5e-8, 'ground(8)'], ['ride.eight', 1.7, 'at(1.053 * UM, -9.023 * UM)', 1.2e-7, 'ground(8)'], ['ride.eight', 4.5, 'at(0.993 * UM, -8.954 * UM, 0.008 * UM)', 1.6e-7, 'ground(8)'],
   ['ride.eight', 6.7, 'at(1.324 * UM, -9.348 * UM, -0.042 * UM)', 1.9e-7, 'ground(8)'], ['ride.eight', 8.7, 'at(1.349 * UM, -10.189 * UM, -0.226 * UM)', 2.7e-7, 'ground(8)'], ['ride.eight', 10.6, 'at(1.723 * UM, -11.322 * UM, -1.302 * UM)', 4.8e-7, 'ground(8)'],
-  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 4.6, 'at(1.5 * UM, -13.18 * UM, -2.59 * UM)', 1.5e-7, 'ground(8)'], ['copy.gate', 7.4, 'at(1.5 * UM, -13.2 * UM, -2.6 * UM)', 1.3e-7, 'ground(11)'],
-  ['copy.gate', 9.2, 'at(1.5 * UM, -13.23 * UM, -2.65 * UM)', 1.05e-7, 'ground(34)'], ['copy.gate', 10.4, 'at(1.49 * UM, -13.66 * UM, -3.27 * UM)', 1.05e-7, 'ground(36)'], ['copy.work', 2.9, 'at(1.42 * UM, -17.12 * UM, -4 * UM)', 1.02e-6, 'ground(11)'], ['copy.net', .5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.5e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
+  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 4.6, 'at(1.5 * UM, -13.18 * UM, -2.59 * UM)', 1.5e-7, 'ground(8)'], ['copy.gate', 6.6, 'at(1.5 * UM, -13.2 * UM, -2.6 * UM)', 1.3e-7, 'ground(16)'],
+  ['copy.gate', 7.9, 'at(1.514 * UM, -13.128 * UM, -2.568 * UM)', 2.6e-8, 'ground(46)'], ['copy.gate', 9.2, 'at(1.502 * UM, -13.233 * UM, -2.636 * UM)', 1.9e-8, 'ground(46)'], ['copy.gate', 10.7, 'at(1.489 * UM, -13.361 * UM, -2.727 * UM)', 2.1e-8, 'ground(46)'], ['copy.gate', 12.2, 'at(1.443 * UM, -14.059 * UM, -3.540 * UM)', 1.7e-7, 'ground(28)'], ['copy.work', 2.9, 'at(1.42 * UM, -17.12 * UM, -4 * UM)', 1.02e-6, 'ground(11)'], ['copy.net', .5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.5e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
@@ -129,6 +129,7 @@ move('globe_fold', 0, ['wave.fold', 3, 5.5, 1], ['arrive.plane', -2.5, 3, 0]);
 move('globe_dawn', 0, ['cut.time', 5, 14, .40], ['cut.last', 8.8, 3.3, 1]);
 move('fog_plane', 0, ['arrive.nobody', 1, 10, 1]);
 move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);
+move('hall_joy', 0, ['arrive.you', 0, .1, 1], ['breath.cloud', .5, 3, .45], ['breath.in', -2.5, 3, .12], ['out.you', -1, .1, .4]);
 move('hall_day', 0, ['out.you', -1, .1, 1], ['cut.again', 0, 1.2, 0]);
 move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
 move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
@@ -158,6 +159,7 @@ move('core_grab', 0, ['copy.hubs', 0, 6, 1]);
 // everything happens at the middle of the picture (the trip's origin). A drop to a smaller scale is air moving past, lower the deeper; the round pulse belongs to
 // the three pictures that are one: the ring on the unfolded map, the hubs of the proteins, the ring on the lawn
 const snd = (n, s, name, gain, more, note) => cue(n, s, name, 'trip', 'origin', { gain, ...more }, note);
+snd('title.still', 4.6, 'whoosh', .32, { dur: 5, pitch: 1.15 }, 'out, through every size');
 snd('title.carried', 1, 'grow', .3, { dur: 4 }, 'the routes');
 snd('wave.start', 2.3, 'pulse', .35, {}, 'the first airport');
 for (const [q, k] of [[1, 1.1], [3.2, 1.2], [5, .95], [6.6, 1.3], [8, 1.05]]) snd('wave.chaos', q, 'step', .16, { pitch: k }, 'here and there');
@@ -165,6 +167,7 @@ snd('wave.fold', 3, 'rise', .4, { dur: 5 }, 'the map unfolds');
 for (const [q, k] of [[1.6, 1], [4.2, .94], [6.8, .88]]) snd('wave.ring', q, 'pulse', .34, { pitch: k }, 'the ring runs outwards');
 snd('arrive.plane', -1.4, 'whoosh', .26, { dur: 3, pitch: 1.2 }, 'the map folds back');
 snd('arrive.plane', 6.5, 'whoosh', .34, { dur: 5, pitch: .8 }, 'down to Vienna');
+snd('arrive.nobody', 3.2, 'rush', .18, { dur: 5, pitch: .55 }, 'the plane goes by');
 snd('arrive.you', -.6, 'whoosh', .26, { dur: 3, pitch: .75 }, 'into the hall');
 snd('breath.in', 5, 'rush', .34, { dur: 3 }, 'you breathe in');
 for (const q of [.8, 2.1, 3, 4.4]) snd('inside.catch', q, 'bubble', .12, { pitch: 1.2 + q / 12 }, 'the larger drops stick');
@@ -178,7 +181,7 @@ snd('ride.rails', 2, 'ratchet', .12, { dur: 7, n: 26 }, 'the walkers');
 for (const [q, k] of [[.8, .8], [2, .9], [3.2, 1]]) snd('ride.acid', q, 'bubble', .14, { pitch: k }, 'it turns sour');
 snd('ride.spring', 1.6, 'snap', .2, { pitch: .8 }, 'the hooks spring open');
 snd('ride.eight', .6, 'patter', .22, { dur: 2, pitch: .8 }, 'the eight threads');
-snd('copy.gate', 5, 'whoosh', .2, { dur: 3, pitch: .55 }, 'through the gate');
+snd('copy.gate', 6.6, 'whoosh', .24, { dur: 3.6, pitch: .55 }, 'through the gate');
 snd('copy.work', .6, 'patter', .18, { dur: 6, pitch: 1.4 }, 'copies');
 snd('copy.work', 7.5, 'grow', .32, { dur: 5 }, 'the net of proteins');
 for (const [q, k] of [[.3, 1], [2.6, .94], [4.9, .88]]) snd('copy.hubs', q, 'pulse', .34, { pitch: k }, 'the hubs, held');
@@ -191,7 +194,7 @@ snd('cut.anti', 0, 'whoosh', .2, { dur: 2, pitch: .7 });
 snd('cut.anti', 2, 'patter', .18, { dur: 3, pitch: .9 }, 'antibodies sit down');
 snd('cut.anti', 5.6, 'knock', .24, {}, 'no hold');
 snd('cut.alarm', 1.6, 'ping', .22, {}, 'the first cell calls');
-snd('cut.alarm', 5.4, 'knock', .24, {}, 'the doors are locked');
+snd('cut.alarm', 5.4, 'knock', .24, {}, 'the neighbours are on their guard');
 snd('cut.air', -.4, 'whoosh', .26, { dur: 2.6, pitch: 1.1 });
 snd('cut.air', 2.2, 'rush', .22, { dur: 3.4 }, 'fresh air');
 snd('cut.time', .2, 'whoosh', .32, { dur: 5, pitch: 1.25 }, 'up to the planes');
@@ -213,8 +216,8 @@ write('timeline.json', `{ "v": 1,\n  "about": "The stowaway: its chapters and ti
 const xf = path.join(here, 'text.json'), was = fs.existsSync(xf) ? JSON.parse(fs.readFileSync(xf, 'utf8')).strings : {}, mine = k => /^(ch|title|wave|arrive|breath|inside|carpet|door|ride|copy|out|cut)\./.test(k);
 for (const k in was) if (!mine(k)) strings[k] = was[k];
 write('text.json', `{ "about": "The stowaway: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say the voice's: those are written by src/score.mjs; the rest (explore mode, labels) is edited here.",\n  "langs": ["en"],\n  "strings": {\n${Object.entries(strings).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n  } }\n`);
-// moments the sets go by themselves (story seconds): the pit closes; the eye is through the gate; it is out of the nucleus again; the second time round; the outbreak on the map of kilometres is over; the wave begins on that of days; it is through; the flight begins; the opening's point of light has gone
-const MARK = { sugar: ['door.sugar', 0], gulp: ['door.carried', 9.526], gate: ['copy.gate', 11.495], out: ['copy.hubs', 8.382], again: ['out.you', 7.139], back: ['wave.fold', 0], front: ['wave.ring', 1.2], fold: ['wave.ring', 10.846], fly: ['arrive.plane', 0], snap: ['cut.last', 8.8], wave: ['wave.start', 0], seed: ['title.carried', 4] };
+// moments the sets go by themselves (story seconds): the pit closes; the eye is through the gate; it is out of the nucleus again; the second time round; the outbreak on the map of kilometres is over; the wave begins on that of days; it is through; the flight begins; the opening's point of light has gone; the last link is cut; the map gives up its kilometres; the net of proteins, a map and no place
+const MARK = { sugar: ['door.sugar', 0], gulp: ['door.carried', 9.526], gate: ['copy.gate', 11.495], out: ['copy.hubs', 8.382], again: ['out.you', 7.139], back: ['wave.fold', 0], front: ['wave.ring', 1.2], fold: ['wave.ring', 10.846], fly: ['arrive.plane', 0], snap: ['cut.last', 8.8], wave: ['wave.start', 0], seed: ['title.carried', 4], bare: ['wave.fold', 3], net: ['copy.work', 10.5] };
 write('sets/way.js', `// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js\nconst WAY = ({ C, CHI, face, ground, at, UM, NM }) => [\n${WAY.map(([n, s, f, w, q]) => `  [${at(n, s)}, ${f}, ${w}, ${q}],   // ${n} ${s >= 0 ? '+' : ''}${s}`).join('\n')}\n];\n// how fast time runs, from when\nconst TEMPO = [${TEMPO.map(([n, s, k]) => `[${at(n, s)}, '${k}']`).join(', ')}];\n// explore mode's stops on it\nconst STOPS = ${one(Object.fromEntries(Object.entries(STOPS).map(([k, v]) => [k, at(...v)])))};\n// moments the sets go by themselves, story seconds (named in src/score.mjs)\nconst MARK = ${one(Object.fromEntries(Object.entries(MARK).map(([k, v]) => [k, at(...v)])))};\n`);
 { const w = WAY.map(k => at(k[0], k[1])); for (let i = 1; i < w.length; i++) if (w[i] <= w[i - 1]) console.log(`the way runs back: ${WAY[i][0]} ${WAY[i][1]} at ${w[i]} after ${w[i - 1]}`); }
 if (process.argv.includes('--times')) { for (const n in T) if (LINES.find(l => l[0] === n)[2]) console.log(`${at(n).toFixed(1).padStart(7)} ${T[n].toFixed(1).padStart(7)}  ${n}`); console.log(`the end: ${end} story seconds, ${r2(END)} of the recording`); }
