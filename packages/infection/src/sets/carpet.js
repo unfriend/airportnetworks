@@ -88,7 +88,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     id.slice(0, m).sort(by).concat(id.slice(m).sort(by)).forEach((i, j) => { for (let c = 0; c < 4; c++) { A[4 * j + c] = a[4 * i + c]; B[4 * j + c] = b[4 * i + c]; } }); return [A, B];
   }
   // (the tufts of a headset: hundreds of ribbons with gaps behind each other cost 5 ms a frame there. The first cells behind the cut, as wide as you see, are all that shows: sorted by how far they are, their depth counted DEEP times)
-  const DEEP = 2.2; let RIM = null;
+  const DEEP = 4.5; let RIM = null;
   function rim(k, d) {
     const [a, b] = roots(k), n = a.length / 4, far = i => Math.hypot(a[4 * i], d * a[4 * i + 1]), id = Array.from({ length: n }, (e, i) => i).sort((i, j) => far(i) - far(j)), A = new Float32Array(4 * n), B = new Uint8Array(4 * n); RIM = new Float32Array(n);
     id.forEach((i, j) => { RIM[j] = far(i); for (let c = 0; c < 4; c++) { A[4 * j + c] = a[4 * i + c]; B[4 * j + c] = b[4 * i + c]; } }); return [A, B];
@@ -305,7 +305,8 @@ float thick(float h) { return 0.42 + 0.58 * smoothstep(0.30, 0.62, h); }   // (o
       lod('mid', w > .5 ? 1.12 * (1 - sm(95, 210, w)) : 0, Math.max(1, w / 110), sm(27, 46, w), 27); lod('far', w > 48 ? 1.12 * (1 - sm(330, 700, w)) : 0, Math.max(1, w / 190), sm(80, 170, w), 112); lod('stubs', mixn(mixn(.56, 1.12, sm(3, 6, w)), .5, deep) * (1 - sm(18, 44, w)), Math.max(1, w / 14), 1, 0);
       pall.visible = ar && deep >= 1 && Math.abs((S.trip_at || 0) - (MARK.slime + MARK.land) / 2) < (MARK.land - MARK.slime) / 2; ground.visible = !pall.visible;   // (the ground, thirty view units down, is black by then)
       for (const k in KEEP) { const c = w > 6 ? 'C' : 'F', F = parts[k + c]; parts[k + (w > 6 ? 'F' : 'C')].visible = false; F.visible = flat && parts[k].visible; F.geometry.instanceCount = w > 6 && k === 'stubs' ? ROWS : k === 'full' ? parts[k].geometry.instanceCount : uFat[k].value.x <= KEEP[k] ? Math.ceil(N[k] * KEEP[k]) : N[k]; if (flat) parts[k].visible = false; }
-      { const C = parts.midC, on = ar && w < 60; C.visible = on && parts.mid.visible; if (C.visible) { parts.mid.visible = false; const far = U.uRim.value = 6.3 * w * mixn(1, 3, sm(24, 48, w)); let a = 0, b = RIM.length; while (a < b) { const m = (a + b) >> 1; if (RIM[m] < far) a = m + 1; else b = m; } C.geometry.instanceCount = Math.min(a, Math.ceil(N.mid * Math.min(1, uFat.mid.value.x))); } }
+      { const C = parts.midC, on = ar && w < 60; C.visible = on && parts.mid.visible; if (C.visible) { parts.mid.visible = false; const at = S.trip_at || 0, far = U.uRim.value = 7 * w * (at > MARK.out && at < MARK.again ? 1 - sm(17, 27, w) : 1);   // (over the lawn, looking down, they are only crumbs)
+        let a = 0, b = RIM.length; while (a < b) { const m = (a + b) >> 1; if (RIM[m] < far) a = m + 1; else b = m; } C.geometry.instanceCount = Math.min(a, Math.ceil(N.mid * Math.min(1, uFat.mid.value.x))); } }
       const e = ground.material.uniforms.uEdge.value; e.x = w < 30 ? mixn(13, 2.2, sm(5, 30, w)) : mixn(2.2, .5, sm(30, 120, w)); e.y = e.x + (w < 30 ? 9 : mixn(9, 3, sm(30, 120, w))); ground.material.uniforms.uHole.value = L.win(-5.7, -5.8);
       { const at = S.trip_at || 0; U.uFlow.value = (BELT.at(at) + (Math.abs(t - at) > .5 ? 8 * t : 0)) % 720; }   // (explore mode stands still on the way: there it goes by the clock)
       uSlime.value = S.carpet_slime * (1 - S.carpet_whole * sm(-4.62, -4.35, L.lw)) * sm(1.1, 2.8, w) * (1 - sm(500, 1400, w)); slime.visible = uSlime.value > .003; for (const m of things) m.visible = uSlime.value > .003 && w < 260 && w > 3;
