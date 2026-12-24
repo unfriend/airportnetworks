@@ -34,7 +34,7 @@ SETS.core = function (K) {
 
   // -- the eight threads: one mesh, each moved by a place and a turn of its own
   const TP = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)), TQ = Array.from({ length: 8 }, () => new THREE.Quaternion()), threadOf = l => add(geo('threads', l), FX.solid(set, { geo: geo('threads', l), rough: .5, wrap: .4, coat: .2, near: NEAR, grain: { tile: 0, scale: .13, bump: .45, col: .2, rough: .15 }, uniforms: { uTP: v1(TP), uTQ: v1(TQ), uCar: v1(new THREE.Vector3(...CARRY)) }, head: 'uniform vec4 uTP[8], uTQ[8]; uniform vec3 uCar;',
-    move: 'int ti = int(floor(p.x / 40.0 + 0.5)); p.x -= 40.0 * float(ti); p = uTP[ti].xyz + fxTurn(uTQ[ti], p * (0.001 * uTP[ti].w)); n = fxTurn(uTQ[ti], n); vCol.rgb = mix(vCol.rgb, uCar * (0.10 + 1.25 * dot(vCol.rgb, vec3(0.6))), 0.80);', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col *= 0.55 + 0.45 * m.open; m.emi = uCar * m.open * (0.035 + 0.30 * e * e * e); }' })), threads = [threadOf(0), threadOf(1)];
+    move: 'int ti = int(floor(p.x / 40.0 + 0.5)); p.x -= 40.0 * float(ti); p = uTP[ti].xyz + fxTurn(uTQ[ti], p * (0.001 * uTP[ti].w)); n = fxTurn(uTQ[ti], n); vCol.rgb = mix(vCol.rgb, uCar * (0.10 + 1.25 * dot(vCol.rgb, vec3(0.6))), 0.80);', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col *= 0.55 + 0.45 * m.open; m.emi = uCar * m.open * (0.035 + 0.30 * e * e * e); }' })), threads = [threadOf(0), threadOf(1), threadOf(2)];
   const cq = CARRY.map(c => Math.round(255 * Math.sqrt(c)));
   const SHOAL = [[.02, .05, 0], [-.42, -.12, .9], [.36, .28, -.6], [-.14, .36, 1.3], [.30, -.24, -1.0], [-.82, .14, .4], [.80, .04, 1.0], [-.28, -.40, -.5]];   // (a loose shoal ahead of the eye, as wide as the view lets it be: across, up, deep; it turns a little as it goes)
   // -- their ways: from where they are handed over, along the gate's axis, down into the room and to rest on a heap
@@ -152,7 +152,7 @@ SETS.core = function (K) {
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)
       small.geometry.instanceCount = U.go.value > .86 ? Math.round((hn - 1 - M.big) * STAY) : hn - 1 - M.big;
-      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; threads[0].visible = thr && close && deep < .16; threads[1].visible = thr && !threads[0].visible;
+      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; { const near_ = close && deep < .16, h = FX.u.uAR.value > .5; threads[0].visible = thr && near_ && !h; threads[1].visible = thr && near_ && h; threads[2].visible = thr && !near_; }
       copies.visible = copy > .15 && net < .97; shine.visible = thr || copies.visible; shine.geometry.instanceCount = copies.visible ? cn : 8; copies.geometry.instanceCount = Math.max(1, Math.min(cn - 8, Math.ceil(8 * Math.pow(2, 6.02 * copy)) - 8)); beads.visible = room && (inside || deep > -.10);   // (specks far in: nobody sees them through the mesh of the gate)
       links.visible = net > .5; links.geometry.instanceCount = grab > 0 ? np : np0; stars.visible = net > .3;
       const yaw = 3.12 + .016 * ((S.trip_at || 0) - 280); U.yaw.value.set(Math.cos(yaw), Math.sin(yaw));

@@ -78,7 +78,7 @@ const NT = [2280, 2274, 2151, 1701, 1497, 1410, 982, 838], RC = 15.4; {
     const top = o.y.reduce((m, v) => Math.max(m, v), -1e9); for (let j = 0; j < PO.n; j++) { o.x.push(PO.x[j]); o.y.push(PO.y[j] + top + 38); o.z.push(PO.z[j]); o.el.push('C'); o.tag.push(2); o.n++; }
     const lo = o.y.reduce((m, v) => Math.min(m, v), 1e9), hi = o.y.reduce((m, v) => Math.max(m, v), -1e9); for (let j = 0; j < o.n; j++) o.y[j] -= (lo + hi) / 2;
     const R_ = mid ? 0 : RC, at = [R_ * Math.cos(w), 4 + (39 - len_ / 2) * (i % 2 ? .35 : -.2) * (mid ? 0 : 1), R_ * Math.sin(w)], q = quatMul(quatAxis([Math.cos(w * 2), 0, Math.sin(w * 2)], mid ? .02 : .05), quatAxis([0, 1, 0], w * 3)); rods.push(...at, ...q, (hi - lo) / 10);
-    const pa = lin('#dd8278'), pb = lin('#f0b0a6'), pp = lin('#b5455e'); body('rnp' + i, { atoms: o, cell: 5, blur: 6.5, iso: .30, tris: [1000, 260, 70], reach: 6, paint: (p, nn, ao, tag) => mul(tag === 2 ? pp : tag ? pb : pa, grain(p, .10, .35)) });
+    const pa = lin('#dd8278'), pb = lin('#f0b0a6'), pp = lin('#b5455e'); body('rnp' + i, { atoms: o, cell: 5, blur: 6.5, iso: .30, tris: [3600, 1800, 1000, 260], reach: 6, paint: (p, nn, ao, tag) => mul(tag === 2 ? pp : tag ? pb : pa, grain(p, .10, .35)) });
   });
   arrays.rods = Float32Array.from(rods); meta.rods = 'x y z (middle), turn (x y z w), length'; say('rods', L.map(v => v.toFixed(0)).join(' '));
 }
