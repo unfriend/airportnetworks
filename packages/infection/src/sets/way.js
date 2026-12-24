@@ -73,16 +73,20 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [301.9, at(0, -9 * UM), 0.0000105, ground(12)],   // out.bud -0.6
   [304.99, at(72 * NM, 66 * NM), 2.05e-7, ground(16)],   // out.bud +2.8
   [310.26, at(72 * NM, 92 * NM), 2.6e-7, ground(18)],   // out.bud +8.6
-  [314.37, at(0, 0, -40 * UM), 0.00014, ground(46)],   // out.ring +3
-  [319.46, at(0, 0, -75 * UM), 0.00021, ground(46)],   // out.ring +8.6
+  [313.83, at(0, 0, -6 * UM), 0.000042, ground(38)],   // out.ring +2.4
+  [316.37, at(0, 0, -4 * UM), 0.00015, ground(72)],   // out.ring +5.2
+  [319.83, at(0, 0, -2 * UM), 0.00019, ground(77)],   // out.ring +9
+  [320.65, at(0, 0, 0), 0.00038, ground(56)],   // out.ring +9.9
   [323.01, [.10, 1.5, 0], 0.33, ground(5)],   // out.you +2
   [328.01, [0, 1.35, 0], 1.3, ground(9)],   // out.you +7.5
   [331.13, [.06, 1.45, 0], 0.8, ground(7)],   // cut.again +1.2
   [337.14, at(0, 78 * NM), 1e-7, ground(11)],   // cut.anti +0.6
   [341.5, at(4 * NM, 76 * NM), 9.6e-8, ground(11)],   // cut.anti +5.4
   [344.5, at(24 * NM, 84 * NM), 1.2e-7, ground(11)],   // cut.anti +8.7
-  [346.23, at(0, 0, -45 * UM), 0.00014, ground(46)],   // cut.alarm +1.2
-  [352.05, at(0, 0, -60 * UM), 0.00018, ground(46)],   // cut.alarm +7.6
+  [346.23, at(0, 0, -4 * UM), 0.000065, ground(50)],   // cut.alarm +1.2
+  [348.23, at(0, 0, -6 * UM), 0.000125, ground(64)],   // cut.alarm +3.4
+  [352.14, at(0, 0, -4 * UM), 0.00016, ground(68)],   // cut.alarm +7.7
+  [352.86, at(0, 0, 0), 0.00042, ground(48)],   // cut.alarm +8.5
   [354.55, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
   [360.73, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +8
   [362.6, [0, 2, 0], 7, ground(43, -5)],   // cut.time -1.8

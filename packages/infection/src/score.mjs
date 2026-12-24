@@ -106,10 +106,10 @@ const WAY = [
   ['ride.eight', 6.7, 'at(1.324 * UM, -9.348 * UM, -0.042 * UM)', 1.9e-7, 'ground(8)'], ['ride.eight', 8.7, 'at(1.349 * UM, -10.189 * UM, -0.226 * UM)', 2.7e-7, 'ground(8)'], ['ride.eight', 10.6, 'at(1.723 * UM, -11.322 * UM, -1.302 * UM)', 4.8e-7, 'ground(8)'],
   ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 4.6, 'at(1.5 * UM, -13.18 * UM, -2.59 * UM)', 1.5e-7, 'ground(8)'], ['copy.gate', 6.6, 'at(1.5 * UM, -13.2 * UM, -2.6 * UM)', 1.3e-7, 'ground(16)'],
   ['copy.gate', 7.9, 'at(1.514 * UM, -13.128 * UM, -2.568 * UM)', 2.6e-8, 'ground(46)'], ['copy.gate', 9.2, 'at(1.502 * UM, -13.233 * UM, -2.636 * UM)', 1.9e-8, 'ground(46)'], ['copy.gate', 10.7, 'at(1.489 * UM, -13.361 * UM, -2.727 * UM)', 2.1e-8, 'ground(46)'], ['copy.gate', 12.2, 'at(1.443 * UM, -14.059 * UM, -3.540 * UM)', 1.7e-7, 'ground(28)'], ['copy.work', 2.9, 'at(1.42 * UM, -17.12 * UM, -4 * UM)', 1.02e-6, 'ground(11)'], ['copy.net', .5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.5e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
-  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
+  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 2.4, 'at(0, 0, -6 * UM)', 4.2e-5, 'ground(38)'], ['out.ring', 5.2, 'at(0, 0, -4 * UM)', 1.5e-4, 'ground(72)'], ['out.ring', 9, 'at(0, 0, -2 * UM)', 1.9e-4, 'ground(77)'], ['out.ring', 9.9, 'at(0, 0, 0)', 3.8e-4, 'ground(56)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
+  ['cut.alarm', 1.2, 'at(0, 0, -4 * UM)', 6.5e-5, 'ground(50)'], ['cut.alarm', 3.4, 'at(0, 0, -6 * UM)', 1.25e-4, 'ground(64)'], ['cut.alarm', 7.7, 'at(0, 0, -4 * UM)', 1.6e-4, 'ground(68)'], ['cut.alarm', 8.5, 'at(0, 0, 0)', 4.2e-4, 'ground(48)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
   ['cut.time', .8, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(34, 6)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 
@@ -139,9 +139,10 @@ move('hall_home', 0, ['cut.air', 5.2, 1.8, 1]);
 move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', .7, 1.2, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', .7, 1.2, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_air', 0, ['breath.in', 6, 9, 1]);
-move('head_catch', 0, ['inside.catch', 0, 5, 1]);
-move('carpet_ring', 0, ['out.ring', 1, 9, 1], ['cut.again', 0, 0, 0], ['cut.alarm', 0, 5, .35]);
-move('carpet_alarm', 0, ['cut.alarm', 1.5, 4.5, 1]);
+move('head_catch', 0, ['inside.catch', 0, 5, 1], ['out.ring', 0, .1, 0], ['cut.again', 0, 1.2, 1], ['cut.alarm', -1, .1, 0]);   // (away while the lawn is seen from above: the drop on the spot would lie on the ring)
+move('carpet_ring', 0, ['out.ring', .4, 2.6, .07], ['out.ring', 3, 6.4, .8], ['cut.again', 0, 0, 0], ['cut.alarm', -.2, 1, .045], ['cut.alarm', 2.9, 4.6, .34]);
+move('carpet_alarm', 0, ['cut.alarm', 1.6, 3.8, 1]);
+move('carpet_whole', 0, ['out.ring', 0, .1, 1], ['out.you', 1.5, .1, 0], ['cut.alarm', -.5, .1, 1], ['cut.air', 1, .1, 0]);
 move('virus_in', 0, ['carpet.race', 10.5, 14.5, .17], ['door.sugar', .4, 5.6, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
 move('virus_out', 0, ['out.bud', 0, 8.5, 1], ['cut.again', 0, 0, 0]);
 move('virus_anti', 0, ['cut.anti', .2, 5.4, .74], ['cut.anti', 5.6, 3.4, 1]);
