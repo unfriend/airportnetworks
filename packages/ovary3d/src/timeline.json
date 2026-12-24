@@ -280,7 +280,6 @@
     { "t": 270.99, "on": "page_rings", "what": "ramp", "dur": 1.2, "from": 1, "to": 0 },
     { "t": 271.89, "on": "page", "what": "hide", "dur": 0.9 },
     { "t": 272.39, "on": "mark_diary", "what": "jump", "from": 1, "to": 0 },
-    { "t": 272.39, "on": "mark_last", "what": "jump", "from": 0, "to": 1 },
     { "t": 272.64, "on": "organ", "what": "show", "dur": 1.4 },
     { "t": 272.69, "on": "panel", "what": "line", "line": "years.h" },
     { "t": 272.79, "on": "camera", "what": "cam", "set": "page", "view": "default", "ease": "spin" },
@@ -348,9 +347,10 @@
     { "t": 349.67, "on": "organ", "what": "hide", "dur": 1.26 },
     { "t": 349.9, "on": "panel", "what": "line", "line": "next.credits" },
     { "t": 350.95, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 12 },
-    { "t": 351.0, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": -3 },
     { "t": 351.0, "on": "mark", "what": "show", "dur": 1.6 },
+    { "t": 351.0, "on": "camera", "what": "cam", "set": "mark", "view": "all" },
+    { "t": 351.7, "on": "mark_last", "what": "ramp", "dur": 3.6, "from": 0, "to": 1 },
     { "t": 352.69, "on": "sound", "what": "cue", "name": "ping", "set": "mark", "at": "center", "opt": { "gain": 0.25, "pitch": 0.7 }, "note": "the one white scar" },
-    { "t": 358.66, "on": "camera", "what": "cam", "set": "mark", "view": "last", "spin": 5, "ease": "spin" }
+    { "t": 358.66, "on": "camera", "what": "cam", "set": "mark", "view": "last" }
   ]
 }

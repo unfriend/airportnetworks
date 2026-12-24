@@ -1,6 +1,6 @@
 // What a follicle leaves behind (sets/mark.js): the right half of the ovary cut open where the egg left, as one piece of tissue that goes through five states:
 //   0 red (the wall fallen into folds round a dark clot)   1 half   2 gold (the corpus luteum)   3 buff (it shrinks)   4 scar (the corpus albicans)
-// and, for the body alone, 5 last: the scar out of its tissue, whole. Where every point goes is mark-grow.mjs's work; here it gets its relief, its light in every
+// Where every point goes is mark-grow.mjs's work; here it gets its relief, its light in every
 // state, the vessels, follicles and older scars round it (the organ's own: organ-plan.mjs) and the ovary's back.   usage: node mark.mjs   -> data/mark.bin
 // Units: 1 = 11.8 mm; the origin is the organ's middle, the cut z = 0.
 import fs from 'node:fs';
@@ -33,8 +33,8 @@ const at = (s, i, j) => { j = clamp(j, 0, CORE + WALL + BED); const k = Math.min
 const base = (x, y) => dish(x / UNIT, y / UNIT) * UNIT * .8, Z0 = base(...AT);
 
 // ---- the points. Each: its place in every state (flat; the relief comes after), what it is made of
-const V = { p: Array.from({ length: NS + 1 }, () => []), col: [], sta: [], uv: [], part: [] }, count = () => V.part.length, IDX = { body: [], bed: [], back: [] };
-const add = (pl, part, col, sta, uv = [0, 0]) => { const i = count(); for (let s = 0; s < NS; s++) V.p[s].push(...pl[s]); V.p[NS].push(...pl[NS - 1]); V.part.push(part); V.col.push(col); V.sta.push(sta); V.uv.push(...uv); return i; };
+const V = { p: Array.from({ length: NS }, () => []), col: [], sta: [], uv: [], part: [] }, count = () => V.part.length, IDX = { body: [], bed: [] };
+const add = (pl, part, col, sta, uv = [0, 0]) => { const i = count(); for (let s = 0; s < NS; s++) V.p[s].push(...pl[s]); V.part.push(part); V.col.push(col); V.sta.push(sta); V.uv.push(...uv); return i; };
 
 // 1. the body: rings of points from the wall's outside to the middle
 const M = 2 * N, TW = [1, .955, .87, .76, .64, .52, .40, .28, .17, .08, .025, 0], CW = [.988, .96, .90, .81, .69, .55, .40, .24, .10];
@@ -67,15 +67,6 @@ for (const [v, i, t, rho] of body) {
   }
   BD[v] = { a, i, t, rho, clot, info, lob };
 }
-// last: the scar whole, out of the tissue: a small lobed stone, its cut side a dome; and its other side (a mesh of its own, seen only then)
-{ const x = V.p[NS], L = OUTL[4]; let dm = 0; for (const [v] of body) dm = Math.max(dm, BD[v].info[4][1]);
-  const dome = (px, py, d, side) => { const q = clamp(d / dm), l = fbm(n1, 5.5 * px, 5.5 * py, side * 3, 2); return side * .20 * Math.pow(1 - (1 - q) ** 2.2, .62) * (1 + .30 * l) + side * .010 * n2(16 * px, 16 * py, side) * smooth(0, .05, d); };
-  // (the lobes are deep at the border and even out towards the middle, or it would be ribbed like a gourd)
-  const c0 = at(4, 0, 0), calm = (d, rr) => mix(d, (1 - rr) * dm, .85 * smooth(.97, .62, rr));
-  for (const [v, i, t, rho] of body) { const px = x[3 * v], py = x[3 * v + 1], di = BD[v].info[4][0], e = at(4, i, CORE + WALL), dou = calm(BD[v].info[4][1], clamp(hyp(px - c0[0], py - c0[1]) / hyp(e[0] - c0[0], e[1] - c0[1]))), cre = t >= 0 ? Math.exp(-((di / .034) ** 1.6)) : 1; x[3 * v + 2] = Z0 + dome(px, py, dou, 1) - .042 * cre * smooth(0, .06, dou); }
-  const TB = [1, .975, .93, .87, .79, .70, .60, .49, .38, .27, .16, .07, 0], B = []; TB.forEach((t, k) => { const m = k < 5 ? M : k < 9 ? M / 2 : M / 4; const R = []; for (let q = 0; q < m; q++) { const i = q * N / m, o1 = at(4, i, CORE + WALL), e = smooth(1, .86, t), o = [0, 1].map(u => { let a = 0; for (let k = -9; k <= 9; k++) a += at(4, i + k, CORE + WALL)[u] / 19; return mix(o1[u], a, e); }), c = at(4, 0, 0), p = [mix(c[0], o[0], t), mix(c[1], o[1], t)], d = t === 1 ? 0 : calm(far(L, ...p), t), z = Z0 + dome(...p, d, -1) + .028 * n3(11 * p[0], 11 * p[1], 9) * smooth(1, .8, t), v = t === 1 ? add(STATES.map(() => [...p, z]), 3, [0, 0, 0, 0], [0, 0, 0, 0]) : add(STATES.map(() => [...p, z]), 3, [0, 0, 0, 0], [0, 0, 0, 0]); V.p[NS].splice(3 * v, 3, ...p, z); BD[v] = { a: i / N * TAU, i, t: .5, rho: 1, clot: 0, info: STATES.map(() => [.05, d, 0]), lob: 0 }; R.push(v); if (t === 0) { while (R.length < m) R.push(v); break; } } if (k) { const T = []; bridge(B[k - 1], R, T); for (let q = 0; q < T.length; q += 3) if (T[q] !== T[q + 1] && T[q + 1] !== T[q + 2] && T[q] !== T[q + 2]) IDX.back.push(T[q], T[q + 2], T[q + 1]); } B.push(R); });
-}
-
 // 2. the tissue round it. A place of the ovary at rest (organ-plan's), carried to where it lies in each state
 const bedT = q => (-.35 + Math.sqrt(.1225 + 2.6 * q)) / 1.3;
 const carry = (x, y) => { const dx = x - AT[0], dy = y - AT[1], d = hyp(dx, dy), a = Math.atan2(dy, dx), i = ((a / TAU + 1) % 1) * N, O = out(a), q = clamp((d - R0) / (O - R0)), j = CORE + WALL + BED * bedT(q); return STATES.map((_, s) => at(s, i, j)); };
@@ -133,16 +124,16 @@ for (let j = 1; j < skin.length; j++) { const A = skin[j - 1], B = skin[j], T = 
 
 // ---- shade and slopes, state by state
 const n = count(), NR = [], AO = [], SU = []; const joinB = new Map(); for (let k = 0; k < M; k++) joinB.set(vid[restBorder[k]], border[k]);
-{ let bad = 0; const badS = [0, 0, 0, 0, 0], where = {}, T = IDX.body.concat(IDX.bed); for (let s = 0; s < NS; s++) { for (let q = 0; q < T.length; q += 3) { const [a, b, c] = [T[q], T[q + 1], T[q + 2]].map(v => [V.p[s][3 * v], V.p[s][3 * v + 1]]); if (V.part[T[q]] !== 2 && (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0) { bad++; badS[s]++; const w = V.part[T[q]] + (own.some ? '' : ''); where[w] = (where[w] || 0) + 1; } } } console.log(`${IDX.body.length / 3} triangles of the body, ${IDX.back.length / 3} of its back, ${nBed} of the cut tissue, ${IDX.bed.length / 3 - nBed} of the skin; ${n} points; turned over in some state: ${bad} (${badS}; ${JSON.stringify(where)})`); }
-for (let s = 0; s <= NS; s++) {
-  const last = s === NS, idx = last ? [...IDX.body, ...IDX.back] : [...IDX.body, ...IDX.bed], m = F.mesh(V.p[s], idx); m.patched = true;
+{ let bad = 0; const badS = [0, 0, 0, 0, 0], where = {}, T = IDX.body.concat(IDX.bed); for (let s = 0; s < NS; s++) { for (let q = 0; q < T.length; q += 3) { const [a, b, c] = [T[q], T[q + 1], T[q + 2]].map(v => [V.p[s][3 * v], V.p[s][3 * v + 1]]); if (V.part[T[q]] !== 2 && (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0) { bad++; badS[s]++; const w = V.part[T[q]] + (own.some ? '' : ''); where[w] = (where[w] || 0) + 1; } } } console.log(`${IDX.body.length / 3} triangles of the body, ${nBed} of the cut tissue, ${IDX.bed.length / 3 - nBed} of the skin; ${n} points; turned over in some state: ${bad} (${badS}; ${JSON.stringify(where)})`); }
+for (let s = 0; s < NS; s++) {
+  const m = F.mesh(V.p[s], [...IDX.body, ...IDX.bed]); m.patched = true;
   // one slope where the parts meet; the cut's sharp edge to the skin stays rounded
   const pair = (a, b) => { const v = F.norm([0, 1, 2].map(q => m.nrm[3 * a + q] + m.nrm[3 * b + q])); for (let q = 0; q < 3; q++) m.nrm[3 * a + q] = m.nrm[3 * b + q] = v[q]; };
-  if (!last) { for (const [a, b] of joinB) pair(a, b); for (let k = 0; k < OUT2; k++) pair(own[rim[k]].v, skin[0][k]); } else for (let k = 0; k < M; k++) { const b = BD.findIndex((d, v) => d && V.part[v] === 3); pair(border[k], b + k); }
+  for (const [a, b] of joinB) pair(a, b); for (let k = 0; k < OUT2; k++) pair(own[rim[k]].v, skin[0][k]);
   // (what is left of the hollow is a seam pressed shut: its slopes and its shade are kept soft, or the thin triangles in it show as black splinters)
-  const seam = s < 3 ? [] : body.map(([v, , t]) => [v, t < 0 ? 1 : smooth(.024, 0, BD[v].info[Math.min(s, 4)][0])]), up = [0, 0, 0, .5, 1.6, 1][s], low = [0, 0, 0, .35, .62, .6][s];
+  const seam = s < 3 ? [] : body.map(([v, , t]) => [v, t < 0 ? 1 : smooth(.024, 0, BD[v].info[Math.min(s, 4)][0])]), up = [0, 0, 0, .5, 1.6][s], low = [0, 0, 0, .35, .62][s];
   for (const [v, k] of seam) if (k > 0) { const z = Math.abs(m.nrm[3 * v + 2]), e = F.norm([m.nrm[3 * v], m.nrm[3 * v + 1], z + up * k]); for (let q = 0; q < 3; q++) m.nrm[3 * v + q] = e[q]; }
-  F.light(m, { reach: last ? .3 : .30, rays: +process.env.RAYS || 64, sun: KEY, spread: 16, even: 1 }); for (const [v, k] of seam) m.ao[v] = Math.max(m.ao[v], low * k); NR.push(m.nrm); AO.push(m.ao); SU.push(m.sun);
+  F.light(m, { reach: .30, rays: +process.env.RAYS || 64, sun: KEY, spread: 16, even: 1 }); for (const [v, k] of seam) m.ao[v] = Math.max(m.ao[v], low * k); NR.push(m.nrm); AO.push(m.ao); SU.push(m.sun);
 }
 // what the shader is told of each point of the body: how far out in the wall (0 inside .. 1 outside; the middle: 0), what of the middle, its clot, a free number
 for (const [v] of body) { const b = BD[v], g = b.info[2]; const R = b.t >= 0 ? 1 + b.t : b.rho; V.sta[v] = [R / 2, b.clot, b.info[0][2], b.lob]; V.uv[2 * v] = .5 + .245 * R * Math.cos(b.a); V.uv[2 * v + 1] = .5 + .245 * R * Math.sin(b.a); }
@@ -152,9 +143,9 @@ const fib = []; { const q = rng(77), P = V.p[0], zAt = (x, y) => { let b = 9, z 
   for (let k = 0; k < 1200 && fib.length < 150; k++) { const i = q() * N, a = at(0, i, CORE - .15), far0 = q() < .45, b = far0 ? at(0, i + (q() < .5 ? -1 : 1) * (7 + 22 * q()), CORE - .15) : at(0, i + 24 * (q() - .5), CORE * (.45 + .4 * q())), l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .06 || l > .46) continue; const za = mix(zAt(...a), Z0, .35 + .5 * q()), zb = far0 ? mix(zAt(...b), Z0, .3 + .5 * q()) : zAt(...b) + .004, sag = (.18 + .40 * q()) * l, ph = 9 * q(), pts = []; let ok = true; for (let t = 0; t <= 6; t++) { const u = t / 6, s = Math.sin(Math.PI * u), x = mix(a[0], b[0], u) + (.05 * n1(2.2 * u, ph, 1) + .02 * n2(6 * u, ph, 1)) * s, y = mix(a[1], b[1], u) + (.05 * n1(2.2 * u, ph, 5) + .02 * n2(6 * u, ph, 5)) * s, z = mix(za, zb, u) - sag * s, g = zAt(x, y); if (z < g - .02) ok = ok && !far0; pts.push(x, y, Math.max(z, g + .004)); } if (ok) fib.push([.0007 + .0016 * q() * q() * q(), ...pts]); } }
 const fibA = new Float32Array(fib.flat());
 // ---- the file: everything as small steps, so that it packs
-const S16 = v => Math.max(-32767, Math.min(32767, Math.round(v / 2.2 * 32767))), pos = new Int16Array(3 * n * (NS + 1)), nr = new Int8Array(2 * n * (NS + 1)), sh = new Uint8Array(2 * n * (NS + 1)), prevP = new Int32Array(3 * n), prevN = new Int8Array(2 * n), prevS = new Uint8Array(2 * n);
-for (let s = 0; s <= NS; s++) for (let q = 0; q < 3; q++) { let run = 0; for (let i = 0; i < n; i++) { const out0 = s === NS && V.part[i] !== 0 && V.part[i] !== 3, v = out0 ? prevP[3 * i + q] : S16(V.p[s][3 * i + q]), d = v - prevP[3 * i + q]; prevP[3 * i + q] = v; pos[(3 * s + q) * n + i] = (d - run) << 16 >> 16; run = d; if (q < 2) { const o = out0 ? null : F.oct([NR[s][3 * i], NR[s][3 * i + 1], NR[s][3 * i + 2]]), b = o ? Math.round(clamp(o[q] / 32767, -1, 1) * 127) : prevN[2 * i + q]; nr[(2 * s + q) * n + i] = b - prevN[2 * i + q]; prevN[2 * i + q] = b; const w = out0 ? prevS[2 * i + q] : Math.round(255 * clamp((q ? SU : AO)[s][i])); sh[(2 * s + q) * n + i] = w - prevS[2 * i + q]; prevS[2 * i + q] = w; } } }
+const S16 = v => Math.max(-32767, Math.min(32767, Math.round(v / 2.2 * 32767))), pos = new Int16Array(3 * n * NS), nr = new Int8Array(2 * n * NS), sh = new Uint8Array(2 * n * NS), prevP = new Int32Array(3 * n), prevN = new Int8Array(2 * n), prevS = new Uint8Array(2 * n);
+for (let s = 0; s < NS; s++) for (let q = 0; q < 3; q++) { let run = 0; for (let i = 0; i < n; i++) { const v = S16(V.p[s][3 * i + q]), d = v - prevP[3 * i + q]; prevP[3 * i + q] = v; pos[(3 * s + q) * n + i] = (d - run) << 16 >> 16; run = d; if (q < 2) { const o = F.oct([NR[s][3 * i], NR[s][3 * i + 1], NR[s][3 * i + 2]]), b = Math.round(clamp(o[q] / 32767, -1, 1) * 127); nr[(2 * s + q) * n + i] = b - prevN[2 * i + q]; prevN[2 * i + q] = b; const w = Math.round(255 * clamp((q ? SU : AO)[s][i])); sh[(2 * s + q) * n + i] = w - prevS[2 * i + q]; prevS[2 * i + q] = w; } } }
 const col = new Uint8Array(4 * n), sta = new Uint8Array(4 * n), uv = new Uint16Array(2 * n); for (let i = 0; i < n; i++) { const c = V.col[i]; for (let q = 0; q < 4; q++) { col[q * n + i] = Math.round(255 * clamp(q < 3 ? Math.sqrt(c[q]) : c[3])); sta[q * n + i] = Math.round(255 * clamp(V.sta[i][q])); } for (let q = 0; q < 2; q++) uv[q * n + i] = Math.round(65535 * clamp(V.uv[2 * i + q])) - (i ? Math.round(65535 * clamp(V.uv[2 * i - 2 + q])) : 0); }
 const ix = L => { const a = new Uint16Array(L.length); let p = 0; L.forEach((v, i) => { a[i] = v - p; p = v; }); return a; };
 const gold = { V, IDX, BD, body, at }, pics = { body: paintBody(gold), old: paintOld() }; pics.veins = gold.veins;
-write('mark', { arrays: { fib: fibA, pos, nr, sh, col, sta, uv, body: ix(IDX.body), bed: ix(IDX.bed), back: ix(IDX.back) }, images: pics, meta: { n, fib: fib.length, mid: [...MIDS.c.map(v => +v.toFixed(4)), +Z0.toFixed(4)], states: NS + 1, scale: 2.2, win: WIN, size: SIZE, box: BOX, obox: OBOX, at: AT, old: OLD.map(o => [+o.x.toFixed(4), +o.y.toFixed(4), +(base(o.x, o.y) + .01).toFixed(4), o.r, +o.phase.toFixed(4), o.kind]), z: +Z0.toFixed(4) } });
+write('mark', { arrays: { fib: fibA, pos, nr, sh, col, sta, uv, body: ix(IDX.body), bed: ix(IDX.bed) }, images: pics, meta: { n, fib: fib.length, mid: [...MIDS.c.map(v => +v.toFixed(4)), +Z0.toFixed(4)], states: NS, scale: 2.2, win: WIN, size: SIZE, box: BOX, obox: OBOX, at: AT, old: OLD.map(o => [+o.x.toFixed(4), +o.y.toFixed(4), +(base(o.x, o.y) + .01).toFixed(4), o.r, +o.phase.toFixed(4), o.kind]), z: +Z0.toFixed(4) } });
