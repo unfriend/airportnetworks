@@ -5,7 +5,7 @@
 // and people who travel, after Brockmann and Helbing, Science 342:1337 (2013), equations 1 to 3; so is the effective distance, 1 - ln P for a step along a route
 // that a share P of those who leave take, and the shortest way of such steps. A model: no illness of any year, no forecast.
 //   EPI.run(from, o)   { from, days, dt, inf: Float32Array(N * days) the infected share a day, at: Float32Array(N) the day it arrives (Infinity: never), d: effective distance,
-//                      up: the airport it comes by (-1 none), km: the way as the crow flies, ang: the angle (clockwise from the top) and d the radius on the unfolded map, order }
+//                      up: the airport it comes by (-1 none), km: the way as the crow flies, order }
 //                      o: { R0 = 1.8, sick = 3 (days infectious), move = 0.0028 (the share of people who fly a day), cut: 0 to 1 the flights cancelled, shut: airports closed }
 //   EPI.fit(r)         how well the arrival days follow each distance: { km, d }: the share of their spread it explains (r squared)
 const EPI = (() => {
@@ -23,22 +23,6 @@ const EPI = (() => {
     d[from] = 0; push(0, from);
     while (H.length) { const [x, i] = pop(); if (done[i]) continue; done[i] = 1; order.push(i); for (let k = off[i]; k < off[i + 1]; k++) { const j = to[k]; if (shut && shut[j]) continue; const y = x + 1 - Math.log(P[k]); if (y < d[j]) { d[j] = y; up[j] = i; push(y, j); } } }
     return { d, up, order };
-  }
-  // the unfolded map: distance from the middle is the effective distance; every branch gets a share of the circle by how many ends it has, so the ends stand
-  // evenly all round. The first step lies where it lies from the middle, as on a compass; every further one as it lies round the airport it leaves from,
-  // seen along the way on, so that countries and continents keep together. An angle: clockwise from the top (north), in radians
-  const toward = (a, b) => { const f = lat[a] * D, g = lat[b] * D, l = (lon[b] - lon[a]) * D, x = Math.atan2(Math.sin(l) * Math.cos(g), Math.cos(f) * Math.sin(g) - Math.sin(f) * Math.cos(g) * Math.cos(l)); return x < 0 ? x + 2 * Math.PI : x; };
-  function rings(from, W) {
-    const { up, order } = W, ends = new Float64Array(N), ang = new Float32Array(N), a0 = new Float64Array(N), a1 = new Float64Array(N), key = new Float64Array(N), kids = Array.from({ length: N }, () => []);
-    for (const i of order) if (up[i] >= 0) kids[up[i]].push(i);
-    for (let q = order.length - 1; q >= 0; q--) { const i = order[q]; if (!kids[i].length) ends[i] = 1; if (up[i] >= 0) ends[up[i]] += ends[i]; }
-    a1[from] = 2 * Math.PI;
-    for (const i of order) {
-      ang[i] = (a0[i] + a1[i]) / 2; const l = kids[i]; if (!l.length) continue; const back = up[i] < 0 ? 0 : toward(i, up[i]);
-      for (const j of l) { const x = toward(i, j) - back; key[j] = x < 0 ? x + 2 * Math.PI : x; }
-      l.sort((a, b) => key[a] - key[b] || a - b); let a = a0[i]; for (const j of l) { const b = a + (a1[i] - a0[i]) * ends[j] / ends[i]; a0[j] = a; a1[j] = b; a = b; }
-    }
-    return ang;
   }
   function run(from, o = {}) {
     const { R0 = 1.8, sick = 3, move = .0028, cut = 0, shut = null, days = 220 } = o, al = R0 / sick, be = 1 / sick, g = move * (1 - cut), sub = 2, dt = 1 / sub, EPS = 1e-6, SEEN = 1e-4;
@@ -58,7 +42,7 @@ const EPI = (() => {
       for (let i = 0; i < N; i++) inf[i + N * day] = I[i];
     }
     const W = ways(from, shut), km = new Float32Array(N); for (let i = 0; i < N; i++) km[i] = kmOf(from, i);
-    return { from, days, inf, at, d: W.d, up: W.up, order: W.order, km, ang: rings(from, W) };
+    return { from, days, inf, at, d: W.d, up: W.up, order: W.order, km };
   }
   function fit(r) {
     const f = x => { let n = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0; for (let i = 0; i < N; i++) { if (i === r.from || !isFinite(r.at[i]) || !isFinite(x[i])) continue; n++; sx += x[i]; sy += r.at[i]; xx += x[i] * x[i]; yy += r.at[i] ** 2; xy += x[i] * r.at[i]; } const c = n * xy - sx * sy; return c * c / ((n * xx - sx * sx) * (n * yy - sy * sy)); };
