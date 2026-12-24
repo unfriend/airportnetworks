@@ -58,17 +58,18 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [153.67, at(-6.5e-4, 1.2e-3, 0), 0.0017, ground(9, 0)],   // hold.idea +4.9
   [156.85, at(-7e-5, 6e-5, 0), 0.00019, ground(16, 0)],   // hold.idea +8.4
   [159.33, [.034, .02, -.01], 0.055, ground(24, 0)],   // trial.plots +0.4
-  [162.05, MID, 8.2, ground(40, 0)],   // trial.plots +3.4
-  [166.24, MID, 7, ground(36, -6)],   // trial.plots +8
-  [172.25, [1.6, .3, -7.0], 5.4, ground(26, -8)],   // trial.days +6.2
+  [162.24, [1.4, 0, -9.0], 9.8, ground(42, 0)],   // trial.plots +3.6
+  [166.24, [1.4, 0, -9.0], 9.2, ground(40, -5)],   // trial.plots +8
+  [170.25, [1.4, 0, -8.6], 8.6, ground(38, -8)],   // trial.days +4
+  [172.62, [1.2, .3, -7.0], 6, ground(27, -8)],   // trial.days +6.6
   [176.8, [-3.0, .5, -3.6], 2.5, ground(17, -6)],   // trial.days +11.2
   [178.53, [-5.875, .62, -1.0], 0.86, ground(9, 0)],   // trial.green +1.2
   [182.35, [-5.875, .60, -.8], 0.76, ground(8, 2)],   // trial.green +5.4
   [184.16, [-2.1, .45, -.5], 2.7, ground(15, 0)],   // trial.green +7.4
-  [186.58, [1.625, -.05, -.02], 0.66, ground(13, 0)],   // trial.nitrate +2.2
-  [190.04, [1.625, -.12, -.02], 0.48, ground(9, 0)],   // trial.nitrate +6
-  [192.55, JARS, 0.15, ground(7, 0)],   // trial.jar +0.8
-  [200.55, JARS, 0.125, ground(6, 3)],   // trial.jar +9.6
+  [186.58, [1.50, -.08, -.02], 0.72, ground(13, 0)],   // trial.nitrate +2.2
+  [190.04, [1.50, -.14, -.02], 0.57, ground(9, 0)],   // trial.nitrate +6
+  [192.55, [3.332, .303, .72], 0.175, ground(8, -2)],   // trial.jar +0.8
+  [200.55, [3.334, .305, .72], 0.155, ground(6, 3)],   // trial.jar +9.6
   [206.24, [.6, 1.7, -5.6], 2.3, ground(9, 22)],   // crowd.ask +3.2
   [209.15, [-.6, 2.4, -8.4], 3.2, ground(3, 44)],   // crowd.ask +6.4
   [212.83, [-1.2, 4.0, -10.2], 3.6, ground(-2, 62)],   // crowd.lights +4

@@ -250,7 +250,7 @@ void main() {
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
     G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
     G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (R.NT - SCALE.nBot));
-    TRIP.ladder = phone ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js)
+    TRIP.ladder = phone || U.uOn.value.y < .02 ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js)
     return G.len / u;
   }
   return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },

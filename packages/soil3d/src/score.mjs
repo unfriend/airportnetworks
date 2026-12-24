@@ -102,9 +102,9 @@ const WAY = [
   ['hold.arm', 5.6, 'cell(1.5e-6, 3e-7, 0)', 2.5e-6, 'ground(5, 0)'], ['hold.arm', 7.9, 'cell(0, 0, 0)', 9.5e-6, 'ground(6, 0)'], ['hold.idea', -.8, 'cell(0, 2e-6, 0)', 1.35e-5, 'ground(6, 0)'],
   ['hold.idea', 1.4, 'tip(.0002, .0009, 0)', .0011, 'ground(6, 0)'], ['hold.idea', 3.0, '[.0283, -.0462, -.0017]', .0052, 'ground(8, 0)'], ['hold.idea', 4.9, 'at(-6.5e-4, 1.2e-3, 0)', .0017, 'ground(9, 0)'], ['hold.idea', 8.4, 'at(-7e-5, 6e-5, 0)', .00019, 'ground(16, 0)'],
   // 5 the trial: the 24 plots; seventy days; the hungry ones; the ground under the fed ones; two jars
-  ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.4, 'MID', 8.2, 'ground(40, 0)'], ['trial.plots', 8.0, 'MID', 7.0, 'ground(36, -6)'], ['trial.days', 6.2, '[1.6, .3, -7.0]', 5.4, 'ground(26, -8)'], ['trial.days', 11.2, '[-3.0, .5, -3.6]', 2.5, 'ground(17, -6)'],
-  ['trial.green', 1.2, '[-5.875, .62, -1.0]', .86, 'ground(9, 0)'], ['trial.green', 5.4, '[-5.875, .60, -.8]', .76, 'ground(8, 2)'], ['trial.green', 7.4, '[-2.1, .45, -.5]', 2.7, 'ground(15, 0)'], ['trial.nitrate', 2.2, '[1.625, -.05, -.02]', .66, 'ground(13, 0)'], ['trial.nitrate', 6.0, '[1.625, -.12, -.02]', .48, 'ground(9, 0)'],
-  ['trial.jar', .8, 'JARS', .15, 'ground(7, 0)'], ['trial.jar', 9.6, 'JARS', .125, 'ground(6, 3)'],
+  ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.6, '[1.4, 0, -9.0]', 9.8, 'ground(42, 0)'], ['trial.plots', 8.0, '[1.4, 0, -9.0]', 9.2, 'ground(40, -5)'], ['trial.days', 4.0, '[1.4, 0, -8.6]', 8.6, 'ground(38, -8)'], ['trial.days', 6.6, '[1.2, .3, -7.0]', 6.0, 'ground(27, -8)'], ['trial.days', 11.2, '[-3.0, .5, -3.6]', 2.5, 'ground(17, -6)'],
+  ['trial.green', 1.2, '[-5.875, .62, -1.0]', .86, 'ground(9, 0)'], ['trial.green', 5.4, '[-5.875, .60, -.8]', .76, 'ground(8, 2)'], ['trial.green', 7.4, '[-2.1, .45, -.5]', 2.7, 'ground(15, 0)'], ['trial.nitrate', 2.2, '[1.50, -.08, -.02]', .72, 'ground(13, 0)'], ['trial.nitrate', 6.0, '[1.50, -.14, -.02]', .57, 'ground(9, 0)'],
+  ['trial.jar', .8, '[3.332, .303, .72]', .175, 'ground(8, -2)'], ['trial.jar', 9.6, '[3.334, .305, .72]', .155, 'ground(6, 3)'],
   // 6 the crowd: night; the lights over the plots
   ['crowd.ask', 3.2, '[.6, 1.7, -5.6]', 2.3, 'ground(9, 22)'], ['crowd.ask', 6.4, '[-.6, 2.4, -8.4]', 3.2, 'ground(3, 44)'], ['crowd.lights', 4.0, '[-1.2, 4.0, -10.2]', 3.6, 'ground(-2, 62)'], ['crowd.feed', 3.0, '[-1.0, 4.4, -10.4]', 3.6, 'ground(-3.5, 67)'], ['crowd.two', 0, '[-1.2, 4.3, -10.2]', 3.3, 'ground(-3.5, 69)'], ['crowd.hang', 4.2, '[-.6, 4.8, -10.4]', 4.3, 'ground(-2.5, 67)'], ['crowd.mix', 6.4, '[-.4, 4.7, -10.2]', 4.2, 'ground(-2.5, 60)'],
   // 7 one that didn't: down to our plant, to the hair; up the root and the stem with the atom, into the ear; sunrise
@@ -135,9 +135,12 @@ move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.
 move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
 move('sky_rain', 0, ['under.grain', 3.2, 1.6, .7], ['under.ground', 2, 2, .3], ['ways.down', .4, 1.4, 1], ['ways.up', 1, 3, 0]);
 // the field's day (1 to 70; the data's five dates among them) and how far the paths, labels and poles of the trial show
-move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 4.6, 70], ['trial.nitrate', -.4, .1, 24, 'the nitrate is that of day 24'], ['trial.jar', .4, .1, 24], ['crowd.ask', 0, .1, 70]);
+move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 4.6, 70], ['trial.nitrate', -1.5, 1.7, 24, 'the nitrate is that of day 24'], ['trial.jar', .4, .1, 24], ['crowd.ask', 0, .1, 70]);
 move('field_fed', 0, ['sack.sack', 3, 6, .4], ['trial.plots', .2, .1, 0], ['trial.days', 1.2, 2.4, 1]);
 move('field_marks', 0, ['trial.plots', 1.2, 2.2, 1], ['crowd.ask', 2, 2, 0]);
+// the tapes round the plots (the new wheat's, then the other's), the feed that falls on them and goes into the ground
+move('trial_tape', 0, ['trial.plots', 3.6, 1.5, 1], ['trial.plots', 5.3, 1.5, 2], ['crowd.ask', 2, 2, 0]);
+move('trial_feed', 0, ['trial.days', 1.0, 1.4, 1], ['trial.days', 2.9, 1.4, 2], ['trial.days', 6.4, 2.6, 3], ['crowd.ask', 0, .1, 0]);
 move('trial_open', 0, ['trial.green', 6.4, 1.6, 1], ['crowd.ask', 1.2, 1.4, 0]);
 move('trial_breath', 0, ['trial.jar', .6, 4.5, 1], ['trial.jar', 7.0, 2.4, .8]);
 move('microbes_slow', 0, ['hold.idea', 2.2, 4, 1], ['trial.plots', 3, .1, 0]);

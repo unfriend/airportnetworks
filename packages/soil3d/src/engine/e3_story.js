@@ -3,7 +3,7 @@
 // @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json, the
 // words src/text.json, the way of the view sets/way.js; all three are written by src/score.mjs.
 //#use @story-std -FIT -DEF_MORE -placeLabels
-const DEF_MORE = {}, LIN = new Set(['trip_at', 'field_day']), LOG = new Set();   // (the way and the field's days run at an even pace, not eased)
+const DEF_MORE = {}, LIN = new Set(['trip_at', 'field_day', 'crowd_feed']), LOG = new Set();   // (the way, the field's days and the front through the crowd run at an even pace, not eased)
 // the one view of the whole story is the way's own (sets/world.js); on a page its middle stands right of the panel
 const said_ = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
 const FIT = said_('fit'), NARROW = said_('narrow');
