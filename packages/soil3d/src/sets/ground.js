@@ -15,7 +15,7 @@ SETS.ground = function (K) {
   const WET = `
   { float wet = uWet.x, spot = uWet.y * smoothstep(uWet.z * 1.5, uWet.z * 0.5, length((vG - uG0) * vec3(1.0, 0.6, 1.0))); wet = max(wet, spot); m.col *= mix(1.0, 0.52, wet); m.rough = mix(m.rough, 0.42, 0.8 * wet); }`;
   const wetU = { uWet, uG0: { value: new THREE.Vector3(...G0) } }, wetH = 'uniform vec4 uWet; uniform vec3 uG0; varying vec3 vG;';
-  for (const [G, n] of [[W, 'cut'], [W2, 'top']]) FORM.mesh(set, G, FX.solid(set, { geo: G, earth: { tile: 0, bump: .85, max: 5 }, uniforms: wetU, head: wetH, move: 'vG = p;', body: WET }), n, 3);
+  for (const [G, n] of [[W, 'cut'], [W2, 'top']]) FORM.mesh(set, G, FX.solid(set, { geo: G, near: 1, earth: { tile: 0, bump: .85, max: 5 }, uniforms: wetU, head: wetH, move: 'vG = p;', body: WET }), n, 3);
   // the other sides of the hole, and its floor
   const box = [], q4 = (a, b, c, d) => { const n = 14; return FORM.grid(n, 6, (u, v) => [0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * u) * (1 - v) + (d[i] + (c[i] - d[i]) * u) * v), true); }, X0 = PIT[0] * CM, X1 = PIT[1] * CM, Z1 = PIT[3] * CM, Y0 = -PIT[4] * CM; for (const s of [q4([X0, Y0, 0], [X1, Y0, 0], [X1, Y0, Z1], [X0, Y0, Z1]), q4([X0, Y0, 0], [X0, Y0, Z1], [X0, 0, Z1], [X0, 0, 0]), q4([X1, 0, 0], [X1, 0, Z1], [X1, Y0, Z1], [X1, Y0, 0]), q4([X0, 0, Z1], [X0, Y0, Z1], [X1, Y0, Z1], [X1, 0, Z1])]) box.push({ geo: s, col: soil, mat: [.95, 0, .8, 1] });
   const B = FORM.join(box); FORM.mesh(set, B, FX.solid(set, { geo: B, side: THREE.DoubleSide, earth: { tile: 0, bump: .7, max: 5 } }), 'hole', 3);
@@ -28,7 +28,7 @@ SETS.ground = function (K) {
   // ---- the grains of feed that fall round ours, and ours: a grain of the kind farmers spread, about three millimetres
   const N = 90, fallS = MARK.cast, grains = []; for (let i = 0; i < N; i++) { const x = G0[0] + (i < 14 ? 9 : 190) * (R() - .5), z = -(i < 14 ? 6 : 150) * R() - .5; if (Math.hypot(x - G0[0], z - G0[2]) < 1.2) continue; grains.push({ p: [x, top(x, z) + .13, z], s: .135 + .035 * R(), q: FORM.turned(R), w: R() }); }
   const uFall = { value: new THREE.Vector4() }, prill = FORM.stone({ detail: 3, seed: 8, lump: .10, fine: .5 }), PG = FORM.copies(FORM.stone({ detail: 1, seed: 8, lump: .06 }), grains), PM = { rough: .38, col: '#f3efe4', thin: .35, wrap: .35, grain: { tile: 2, scale: .9, bump: .35, col: .12 } };
-  FORM.mesh(set, PG, FX.solid(set, Object.assign({ geo: PG, uniforms: { uFall }, head: 'uniform vec4 uFall;', move: '{ float t0 = uFall.x - 5.0 * tint.a, h = max(0.0, 62.0 - 470.0 * 0.5 * t0 * t0); at.y += h; on = step(0.0, t0); at.w *= uFall.y; tint = vec4(tint.rgb, 1.0); }' }, PM)), 'grains', 2);
+  FORM.mesh(set, PG, FX.solid(set, Object.assign({ geo: PG, uniforms: { uFall }, vhead: FX.FROM, head: 'uniform vec4 uFall;', move: '{ float t0 = uFall.x - 5.0 * tint.a, h = max(0.0, 62.0 - 470.0 * 0.5 * t0 * t0); at.y += h; on = step(0.0, t0); at.w *= uFall.y * smoothstep(1.1, 1.5, fromSeat(at.xyz, 0.0)) + 1e-4; tint = vec4(tint.rgb, 1.0); }' }, PM)), 'grains', 2);
   const O = FORM.copies(prill, [{ p: G0, s: .16 }]); const own = FORM.mesh(set, O, FX.solid(set, Object.assign({ geo: O }, PM)), 'grain', 2), oP = O.attributes.iPos;
   // drops standing on the ground while it rains, where they strike
   const T = [0, 0, 0], eye = [0, 0, 0];

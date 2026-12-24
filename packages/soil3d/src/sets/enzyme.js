@@ -20,4 +20,4 @@ SETS.enzyme = function (K) {
   return Object.assign(set, N1, { params: { trip_at: 0 }, mood: { sun: [-.5, .72, .5], sunC: [1.9, 1.65, 1.35], top: '#20180f', hor: '#33261a', low: '#140d08', pool: '#5b4330', size: 1.2, at: [0, .1, -1], gnd: [.07, .05, .035], sky: [.22, .19, .17] }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(4.6, .13); } });
 };
-SETS.enzyme.world = { unit: 1e-9, at: WORLD.ENZ, near: 4e-7, lw: [-6.95, -7.4, -12, -12] };
+SETS.enzyme.world = { unit: 1e-9, at: WORLD.ENZ, near: 4e-7, lw: [-7.38, -7.68, -12, -12] };

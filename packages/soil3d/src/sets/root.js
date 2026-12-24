@@ -2,14 +2,14 @@
 // tip just under it, where the dividing cell lies. Hairs: 12 micrometres thick, about a millimetre long, none near the tip (they are the youngest there); one of them runs on over our crumb.
 //   root_seep   0 to 1: what the new wheat's root lets out, a faint green-gold haze round it (drawn, not measured)
 SETS.root = function (K) {
-  const { THREE } = K, set = K.newSet('root'), f = FX.of(set), L = TRIP.level(set, SETS.root.world), R = FORM.rng(23), MM = 1000, { SITE, ROOT_R, TIP, rootAt } = WORLD, sm = FORM.sm, uSeep = { value: 0 };
+  const { THREE } = K, set = K.newSet('root'), f = FX.of(set), L = TRIP.level(set, SETS.root.world), R = FORM.rng(23), MM = 1000, { SITE, ROOT_R, TIP, rootAt } = WORLD, sm = FORM.sm, uSeep = { value: 0 }, uSkin = { value: 1 };
   const at = p => p.map((v, i) => (v - SITE[i]) * MM), r0 = ROOT_R * MM, y1 = TIP[1], tipL = .55e-3;
   // ---- our root: its skin of long cells, cap at the end
   const ys = []; for (let i = 0; i <= 110; i++) { const u = i / 110; ys.push(u < .35 ? -.006 - .030 * (u / .35) : u < .8 ? -.036 - .0125 * ((u - .35) / .45) : -.0485 + (y1 + .0485) * Math.pow((u - .8) / .2, .75)); }
   const pts = ys.map(y => at(rootAt(y))), radius = (u, i, a) => { const y = ys[i], d = (y - y1) / tipL, end = d < 1 ? Math.sqrt(Math.max(0, 1 - (1 - d) * (1 - d))) : 1, cells = 1 + .035 * Math.cos(a * 11); return r0 * (y > -.03 ? 1 + 3 * sm(-.03, -.006, y) : 1) * end * cells; };
   const OUR = FORM.join([{ geo: FORM.tube(pts, radius, { sides: 32 }), col: (x, y) => { const k = 1 - .25 * sm(12, 34, y); return [.50 * k, .43 * k, .31 * k]; }, mat: [.42, 0, 1, 1] }]);
   const SKIN = '{ float a = atan(vN.z, vN.x), row = a * 11.0 / 6.28318 * 2.0, id = floor(row), v = vR.y * 6.5 + 0.37 * id; vec2 e = vec2(abs(fract(row) - 0.5), abs(fract(v) - 0.5)); float px = max(fwidth(vR.y * 6.5), 1e-4), k = smoothstep(0.36, 0.5, e.x) * 0.6 + smoothstep(0.5 - 0.02 - px, 0.5, e.y) * 0.5 * smoothstep(0.5, 0.1, px); m.col *= 1.0 - 0.38 * k; m.rough += 0.2 * k; }';
-  FORM.mesh(set, OUR, FX.solid(set, { geo: OUR, thin: .45, wrap: .45, grain: { tile: 3, scale: 5, bump: .4, col: .25 }, head: 'varying vec3 vR;', move: 'vR = p;', body: SKIN }), 'skin', 2);
+  FORM.mesh(set, OUR, FX.solid(set, { geo: OUR, part: uSkin, thin: .45, wrap: .45, grain: { tile: 3, scale: 5, bump: .4, col: .25 }, head: 'varying vec3 vR;', move: 'vR = p;', body: SKIN }), 'skin', 2);
   // ---- the hairs
   const hair = (o, dir, len, r, bend, sides, n) => { const q = [], s = R() * 99; for (let i = 0; i <= n; i++) { const u = i / n; q.push([0, 1, 2].map(c => o[c] + dir[c] * len * u + bend * u * u * FORM.noise(u * 2.3 + s, c * 7, s))); } return FORM.tube(q, (u, i) => r * (u > .93 ? Math.sqrt(Math.max(.02, 1 - Math.pow((u - .93) / .07, 2))) : 1) * (1 + .5 * Math.exp(-u * 30)), { sides, caps: true }); };
   const HR = []; for (let i = 0; i < 210; i++) { const y = -.0478 + .0115 * Math.pow(R(), .8), a = 6.28318 * R(), p = at(rootAt(y)), d = FORM.norm([Math.cos(a), .10 + .35 * (R() - .5), Math.sin(a)]), len = (1.25 * R() * .6 + .65) * sm(-.0482, -.0462, y) + .03; if (d[0] > .72 && Math.abs(y + .0414) < .0010) continue; HR.push({ geo: hair(p.map((v, c) => v + d[c] * r0 * .94), d, len, .0062, .28, 3, 6), col: [.56, .51, .40], mat: [.30, 0, 1, 1] }); }
@@ -28,6 +28,7 @@ SETS.root = function (K) {
   for (let i = 0; i < N; i++) { const p = at(rootAt(-.0495 + .0095 * R())), a = 6.28 * R(), q = r0 * (1 + 2.2 * R()); gl.at.iPos.set([p[0] + q * Math.cos(a), p[1], p[2] + q * Math.sin(a), .10 + .26 * R()], 4 * i); gl.at.iCol.set([186, 214, 120, 255], 4 * i); } gl.sent(); gl.name = 'seep'; L.g.add(gl);
   const N1 = TRIP.names(L, [['root', at(rootAt(-.0408)), MARK.clings - 8.5, MARK.clings - 3.5], ['hair', [-.20, .06, -.12], MARK.clings - 6.5, MARK.clings - 2]]);
   return Object.assign(set, N1, { params: { trip_at: 0, root_seep: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
-    update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; gl.visible = S.root_seep > .005; for (const e of L.g.children) if (e.name === 'tufts') e.visible = L.w > .05; else if (e.name === 'others') e.visible = L.w > 2e-4 && L.w < .5; else if (e.name === 'hairs') e.visible = L.w < .03; } });
+    update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-4.25, -3.75, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
+      gl.visible = S.root_seep > .005; for (const e of L.g.children) if (e.name === 'tufts') e.visible = L.w > .05; else if (e.name === 'others') e.visible = L.w > 2e-4 && L.w < .5; else if (e.name === 'hairs') e.visible = L.w < .03; } });
 };
 SETS.root.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };

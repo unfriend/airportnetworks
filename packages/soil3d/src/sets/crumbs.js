@@ -16,7 +16,7 @@ SETS.crumbs = function (K) {
     const q = C + h; P.push(x * q, c * q - C, z * q); if (i < NR) { const p = i * NS + j, k = i * NS + (j + 1) % NS, odd = i & 1; if (odd) I.push(p, k, k + NS, p, k + NS, p + NS); else I.push(p, k, p + NS, k, k + NS, p + NS); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const DARK = [.112, .074, .047], mine = FORM.join([{ geo: g, col: (x, y, z) => { const n = 1 + .3 * FORM.fbm(x * .004, y * .004, z * .004, 3); return DARK.map(v => v * n); }, mat: [.8, 0, 1, 1] }]);
-  FORM.mesh(set, mine, FX.solid(set, { geo: mine, earth: { tile: 0, bump: .65, min: -4.5 }, coat: .25 }), 'ours', 3);
+  FORM.mesh(set, mine, FX.solid(set, { geo: mine, near: 1, earth: { tile: 0, bump: .65, min: -4.5 }, coat: .25 }), 'ours', 3);
   // ---- its neighbours: the hall's walls. Lumps of 0.25 to 1.9 mm on a shell round the hall's middle, open towards you
   const kinds = [[41, .42, .15, 3], [42, .5, 0, 2], [43, .30, .6, 1]].map(([s, l, fa, dt]) => FORM.stone({ detail: dt, seed: s, lump: l, facet: fa, squash: [1, .85, .95] })), put = [[], [], []], mid = [2300, 3000, -1400], rad = [4700, 4700, 3400], big = [], root = at(WORLD.rootAt(-.0412));
   for (let i = 0; i < 700 && big.length < 118; i++) {

@@ -694,6 +694,10 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       busy = false;
     };
   }
-  return { u, demo, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, cap, prep, moodSet, moodOf, TILES };
+  // (for a vertex head) fromSeat(foot, H): how many view units lie between your seat and a thing that stands at foot, H high (both in the units of its own group): what is nearer than one is not drawn, or lies down
+  const FROM = `
+float fromSeat(vec3 foot, float H) { mat4 W = uSI * modelMatrix; vec3 r = fxSeat() - (W * vec4(foot, 1.0)).xyz, u = W[1].xyz; float k = length(u); u /= k; float h = dot(r, u); return length(vec2(length(r - u * h), max(0.0, h - H * k))); }
+`;
+  return { FROM, u, demo, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, cap, prep, moodSet, moodOf, TILES };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

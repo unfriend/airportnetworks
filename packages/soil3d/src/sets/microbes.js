@@ -6,7 +6,10 @@ SETS.microbes = function (K) {
   const { THREE } = K, set = K.newSet('microbes'), f = FX.of(set), L = TRIP.level(set, SETS.microbes.world), R = FORM.rng(53), UM = 1e6, { SITE, ARCH, NEXT, BOTH } = WORLD, at = p => p.map((v, i) => (v - SITE[i]) * UM), A = at(ARCH), Nx = at(NEXT), Bo = at(BOTH), H = CRUMB.height;
   const drop = (p, r) => [p[0], H(p[0], p[2], .12) + r, p[2]];
   // ---- the archaeon
-  const ball = FORM.stone({ detail: 4, seed: 61, lump: .16, fine: .12, squash: [1, .97, 1.02] }), sc = .372, BG = FORM.join([{ geo: ball, at: A, s: sc, col: [.40, .25, .15], mat: [.42, 0, 1, 1] }]);
+  const ball = FORM.stone({ detail: 4, seed: 61, lump: .16, fine: .12, squash: [1, .97, 1.02] }), sc = .372;
+  // (its top is round and smooth, and lies where the enzyme's piece of skin does)
+  { const P = ball.attributes.position, top = (at(WORLD.ENZ)[1] + .003 - A[1]) / sc; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), l = Math.hypot(x, y, z), k = FORM.sm(.80, .97, y / l), r = l + (top - l) * k; P.setXYZ(i, x / l * r, y / l * r, z / l * r); } ball.computeVertexNormals(); }
+  const BG = FORM.join([{ geo: ball, at: A, s: sc, col: [.40, .25, .15], mat: [.42, 0, 1, 1] }]);
   // (its lattice: rows of small hills three ways, some 20 nanometres apart: too fine for a far view, so it fades before it shimmers)
   const LAT = '{ vec3 q = normalize(vR), g; vec2 h = vec2(atan(q.z, q.x) * 1.0, q.y) * 19.0; float d = length(fwidth(h)), k = smoothstep(0.8, 0.25, d), a = sin(h.x * 6.283), b = sin((h.x * 0.5 + h.y * 0.866) * 6.283), c = sin((h.x * 0.5 - h.y * 0.866) * 6.283); float w = a * b * c; m.col *= 1.0 + 0.22 * k * w; m.open *= 1.0 + 0.25 * k * w; }';
   FORM.mesh(set, BG, FX.solid(set, { geo: BG, thin: .15, wrap: .35, coat: .35, grain: { tile: 5, scale: 7, bump: .42, col: .25 }, uniforms: { uC: { value: new THREE.Vector3(...A) } }, head: 'varying vec3 vR; uniform vec3 uC;', move: 'vR = p - uC;', body: LAT }), 'archaeon', 2);
@@ -21,13 +24,13 @@ SETS.microbes = function (K) {
   for (let i = 0; i < 46; i++) { const a = 6.28 * R(), r = 7 * Math.pow(16, R()), x = r * Math.cos(a), z = r * Math.sin(a), n = R() < .3 ? 2 + Math.floor(4 * R()) : 1, col = tone(); for (let k = 0; k < n; k++) { const w = .22 + .22 * R(), X = x + (k ? 1.1 * (R() - .5) * 2 : 0), Z = z + (k ? 1.1 * (R() - .5) * 2 : 0), p = [X, Math.sqrt(Math.max(0, CRUMB.R * CRUMB.R - X * X - Z * Z)) - CRUMB.R + H(X, Z, Math.max(.12, .14 * r)) + w * .75, Z]; TH.push(R() < .6 ? rod(p, w * (3 + 4 * R()), w, col) : { geo: FORM.stone({ detail: 2, seed: i + k, lump: .1 }), at: p, s: w * 1.2, col, mat: [.4, 0, 1, 1] }); } }
   const TG = FORM.join(TH); FORM.mesh(set, TG, FX.solid(set, { geo: TG, thin: .3, wrap: .45, coat: .35, grain: { tile: 4, scale: 1.4, bump: .35, col: .22 } }), 'others', 2);
   // ---- the traffic
-  const N = 150, uTr = { value: new THREE.Vector4() }, a0 = A, B = FX.beads(set, N, { rough: .3, wrap: .4, glow: 1.1, uniforms: { uTr }, head: 'uniform vec4 uTr;', move: `
+  const N = 150, uTr = { value: new THREE.Vector4() }, a0 = A, B = FX.beads(set, N, { rough: .3, wrap: .4, glow: 1.1, uniforms: { uTr }, vhead: FX.FROM, head: 'uniform vec4 uTr;', move: `
     { float s = fract(uTr.x * (0.055 + 0.05 * iAux.z) + iAux.y), k = iAux.w * 255.0; on = step(iAux.z, uTr.y); vec3 a, b, c; vec3 o = (vec3(fract(iPos.x * 7.31), fract(iPos.y * 5.17), fract(iPos.z * 3.77)) - 0.5); vec3 AA = vec3(${a0.map(v => v.toFixed(3)).join(',')}), NN = vec3(${N0.map(v => v.toFixed(3)).join(',')});
       if (k < 0.5) { a = iPos.xyz; c = AA + 0.40 * normalize(iPos.xyz - AA + vec3(0.0, 0.3, 0.0)); b = mix(a, c, 0.5) + 0.4 * o; } else if (k < 1.5) { a = AA + 0.40 * normalize(NN - AA + o); c = NN + 0.22 * normalize(AA - NN + o); b = mix(a, c, 0.5) + vec3(0.0, 0.35, 0.0) + 0.5 * o; } else { a = NN + 0.2 * normalize(o + vec3(0.0, 0.3, 0.0)); c = iPos.xyz; b = mix(a, c, 0.4) + 0.4 * o; }
-      P = mix(mix(a, b, s), mix(b, c, s), s) + 0.02 * sin(uT * 3.0 + iPos.yzx * 9.0); r *= smoothstep(0.0, 0.08, s) * smoothstep(1.0, 0.92, s); }` });
+      P = mix(mix(a, b, s), mix(b, c, s), s) + 0.02 * sin(uT * 3.0 + iPos.yzx * 9.0); r *= smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.92, 1.0, s)) * smoothstep(1.0, 1.6, fromSeat(P, 0.0)); on *= step(1.0, fromSeat(P, 0.0)); }` });
   for (let i = 0; i < N; i++) { const k = i % 3, a = 6.28 * R(), r = 1.6 + 2.6 * R(), y = .25 + 1.3 * R(), lil = k === 2 && i % 21 === 2; B.at.iPos.set([A[0] + r * Math.cos(a), y, A[2] + r * Math.sin(a), lil ? .020 : .015], 4 * i); const c = lil ? [196, 150, 232] : [[255, 190, 82], [240, 214, 150], [96, 160, 240]][k]; B.at.iCol.set([...c, 90], 4 * i); B.at.iAux.set([255, 255 * R(), 255 * R(), k], 4 * i); } B.sent(); B.name = 'traffic'; B.renderOrder = 4; L.g.add(B);
   const N1 = TRIP.names(L, [['archaeon', [A[0] + .1, A[1] + .42, A[2]], MARK.taken - 7.5, MARK.taken], ['second', [N0[0], N0[1] + .3, N0[2]], MARK.passed + 1, MARK.wash + .4], ['both', [Bo[0], Bo[1] + .75, Bo[2]], MARK.passed + 4, MARK.wash + .4]]);
   return Object.assign(set, N1, { params: { trip_at: 0, microbes_slow: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(9, .03); uTr.value.set(S.trip_at, 1 - .82 * S.microbes_slow, 0, 0); B.visible = L.lw < -4.4 && L.lw > -7.2; } });
 };
-SETS.microbes.world = { unit: 1e-6, at: WORLD.SITE, lw: [-3.5, -3.9, -7.45, -7.75] };
+SETS.microbes.world = { unit: 1e-6, at: WORLD.SITE, lw: [-3.5, -3.9, -7.40, -7.70] };

@@ -10,11 +10,11 @@ const FIELD = {
 SETS.field = function (K) {
   const { THREE } = K, set = K.newSet('field'), f = FX.of(set), L = TRIP.level(set, SETS.field.world), { PLOTS, PW, PL, ROW } = WORLD, NP = PLOTS.length, R = FORM.rng(9), sm = FORM.sm;
   const uPlot = { value: Array.from({ length: NP }, () => new THREE.Vector4(.1, .2, .05, .4)) }, uDay = { value: new THREE.Vector4(0, 0, 0, 0) };   // (a plot's leaf colour and height; ears out, ripe, the wind, how wide the view is)
-  const VHEAD = 'attribute vec4 aMore;', HEAD = `varying vec3 vK; varying vec4 vPlot; uniform vec4 uPlot[${NP}]; uniform vec4 uDay;`;
+  const VHEAD = 'attribute vec4 aMore;' + FX.FROM, HEAD = `varying vec3 vK; varying vec4 vPlot; uniform vec4 uPlot[${NP}]; uniform vec4 uDay;`;
   // aMore: how high on the plant (0 to 1, of the crop's height), what it is (0 stem and leaf, 1 ear, 2 awn), across (-1 to 1: the leaf's own middle rib), a chance number
   const GROW = `
     { int pi = int(floor(tint.a * 255.0 + 0.5)); vPlot = uPlot[min(pi, ${NP - 1})]; tint = vec4(tint.rgb, 1.0); float H = vPlot.w * at.w, ear = step(0.5, aMore.y), up = p.y;
-      if (ear > 0.5) { float k = uDay.x; p.xz *= k; up = 0.86 + (up - 0.86) * k; } p.y = up * H; p.xz *= 0.45 + 0.55 * vPlot.w; at.w = 1.0;
+      if (ear > 0.5) { float k = uDay.x; p.xz *= k; up = 0.86 + (up - 0.86) * k; } p.y = up * H; p.xz *= 0.45 + 0.55 * vPlot.w; at.w = 1.0; p.y *= smoothstep(1.05, 1.55, fromSeat(at.xyz + fxTurn(q, vec3(p.x, 0.0, p.z)), H));
       vec3 w0 = at.xyz; float t = uT, g = sin(0.55 * w0.x + 0.38 * w0.z - 1.7 * t) * 0.6 + sin(1.9 * w0.x - 1.1 * w0.z - 2.9 * t) * 0.25 + 0.35, tr = sin(7.0 * t + 40.0 * aMore.w + 9.0 * w0.x) * 0.12;
       float b = uDay.z * (g + tr) * up * up; vec3 push = vec3(0.10, -0.018, -0.04) * b * H; vec4 qi = vec4(-q.xyz, q.w); p += fxTurn(qi, push);
       vK = vec3(aMore.y, up, aMore.z); }`;
@@ -53,9 +53,9 @@ SETS.field = function (K) {
     const E = []; for (let i = 0; i < 3; i++) { const z = -.5 + (i + r()) / 3, x = .05 * (r() - .5), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x, .82, z - .03, x, .82, z + .03, x + .01, .99, z], 3)); g.setIndex([0, 1, 2]); g.computeVertexNormals(); E.push({ geo: g, A: [.86, 1, .9, .5, .86, 1, .9, .5, .96, 1, .9, .5], col: [1, 1, 1] }); } return put(parts.concat(E)); }
   // ---- the rows, in pieces of half a metre
   const SEG = []; for (const p of PLOTS) for (let i = 0; i < Math.round(PW / ROW); i++) for (let j = 0; j < Math.round(PL / .5); j++) SEG.push({ x: p.x0 + ROW * (i + .5), z: p.z1 - .5 * (j + .5), p: p.i }); const NG = SEG.length, turn = Array.from({ length: 64 }, () => { const a = 3.14159 * R(); return [Math.sin(a), Math.cos(a)]; }), jit = Array.from({ length: 512 }, () => R());
-  const CAP = [[plant(21, 3, true), 72, 8], [plant(22, 3, false), 176, 8], [strip(23), 240, 1], [teeth(24), 2304, 1]].map(([g, n, per], i) => { const G = FX.inst(g, n); FORM.mesh(set, G, mat(G, i > 1 ? { thin: .30, keep: true } : {}), ['near', 'plants', 'rows', 'far'][i], i); return { G, n, per, P: G.attributes.iPos, Q: G.attributes.iQuat, C: G.attributes.iTint, k: 0 }; });
+  const CAP = [[plant(21, 3, true), 72, 8], [plant(22, 3, false), 176, 8], [strip(23), 240, 1], [teeth(24), 2304, 1]].map(([g, n, per], i) => { const G = FX.inst(g, n); FORM.mesh(set, G, mat(G, i > 1 ? { thin: .30, keep: true, move: GROW.replace('p.xz *= 0.45', 'p.x *= 0.45') } : i ? {} : { near: 1 }), ['near', 'plants', 'rows', 'far'][i], i); return { G, n, per, P: G.attributes.iPos, Q: G.attributes.iQuat, C: G.attributes.iTint, k: 0 }; });
   // our plant: its first stem stands straight at WORLD.PLANT, so that its ear is where the atom goes (WORLD.EAR)
-  const OW = FORM.copies(plant(77, 4, true, true), [{ p: WORLD.PLANT, s: 1, w: WORLD.plot(0, 1, 0).i / 255 }]); FORM.mesh(set, OW, mat(OW), 'ours', 0);
+  const OW = FORM.copies(plant(77, 4, true, true), [{ p: WORLD.PLANT, s: 1, w: WORLD.plot(0, 1, 0).i / 255 }]); FORM.mesh(set, OW, mat(OW, { near: 1 }), 'ours', 0);
   // ---- the feed on the ground, and the pegs and tapes
   const fed = PLOTS.filter(p => p.fert > 0), uFed = { value: 0 }, gr = []; for (const p of fed) for (let i = 0; i < 110; i++) gr.push({ p: [p.x0 + PW * R(), .004, p.z0 + PL * R()], s: .0035, c: p.fert === 2 ? [.98, .98, 1] : [1, .98, .93], w: R() }); const GG = FORM.copies(new THREE.OctahedronGeometry(1.1, 0), gr); FORM.mesh(set, GG, FX.solid(set, { geo: GG, rough: .4, col: '#f2efe6', uniforms: { uFed }, head: 'uniform float uFed;', move: 'on = step(tint.a, uFed); tint.a = 1.0; { float far = length(at.xyz - fxEye()); at.w *= 1.0 + 0.12 * far; }' }), 'feed', 5);
   const uMk = { value: 0 }, pk = []; for (const p of PLOTS) for (const [x, z] of [[p.x0, p.z0], [p.x1, p.z0], [p.x0, p.z1], [p.x1, p.z1]]) pk.push({ geo: FORM.tube([[x, -.02, z], [x, 1.12, z]], .012, { sides: 5 }), col: [.75, .72, .64], mat: [.7, 0, 1, 1] }); const PK = FORM.join(pk); FORM.mesh(set, PK, FX.solid(set, { geo: PK, uniforms: { uMk }, head: 'uniform float uMk;', move: 'p.y = mix(-0.03, p.y, uMk);' }), 'pegs', 5);

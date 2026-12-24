@@ -65,8 +65,8 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [178.53, [-5.875, .62, -1.0], 0.86, ground(9, 0)],   // trial.green +1.2
   [182.35, [-5.875, .60, -.8], 0.76, ground(8, 2)],   // trial.green +5.4
   [184.16, [-2.1, .45, -.5], 2.7, ground(9, 0)],   // trial.green +7.4
-  [186.58, [1.625, -.06, -.02], 0.66, ground(5, 0)],   // trial.nitrate +2.2
-  [190.04, [1.625, -.12, -.02], 0.46, ground(4, 0)],   // trial.nitrate +6
+  [186.58, [1.625, -.05, -.02], 0.66, ground(11, 0)],   // trial.nitrate +2.2
+  [190.04, [1.625, -.12, -.02], 0.48, ground(9, 0)],   // trial.nitrate +6
   [192.55, JARS, 0.15, ground(7, 0)],   // trial.jar +0.8
   [200.55, JARS, 0.125, ground(6, 3)],   // trial.jar +9.6
   [205.51, [1.6, 2.4, -8], 5.2, ground(16, 0)],   // crowd.ask +2.4
@@ -84,8 +84,8 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [270.95, [.003, .58, -.042], 0.24, ground(3, 0)],   // one.next +10
   [272.49, EAR, 0.085, ground(2, -3)],   // one.this +0.4
   [275.22, EAR, 0.078, ground(1, -6)],   // one.this +3.4
-  [279.58, [.30, .90, -1.4], 0.42, ground(3, 13)],   // one.this +8.2
-  [280.44, [.35, .93, -1.5], .43, ground(3, 7)],
+  [279.58, [.21, .86, -.33], 0.34, ground(3, 13)],   // one.this +8.2
+  [280.44, [.25, .87, -.40], .365, ground(3, 7)],
 ];
 // how fast time runs, from when
 const TEMPO = [[0, 'life'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [89.82, ''], [100.95, 'days'], [107.97, ''], [172.44, 'week'], [177.44, ''], [264.58, 'days'], [272.13, 'life']];

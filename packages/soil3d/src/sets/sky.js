@@ -9,7 +9,7 @@ const SKY = {
     { az: 262, el: 40, sunC: [2.6, 2.4, 2.05], top: '#3f7cc0', hor: '#c4d9e6', low: '#a3ab98', pool: '#eef5f6', size: .8, gnd: [.16, .13, .09], sky: [.42, .50, .62], cloud: .45, star: 0, disc: 1 },
     { az: 300, el: 9, sunC: [2.3, 1.25, .70], top: '#4b6592', hor: '#e2b18c', low: '#8c7a6a', pool: '#ffd2a0', size: .8, gnd: [.09, .07, .05], sky: [.26, .29, .38], cloud: .35, star: 0, disc: 1 },
     { az: 98, el: 34, sunC: [.13, .17, .26], top: '#060b19', hor: '#1a2740', low: '#0b0f17', pool: '#33476a', size: .7, gnd: [.010, .011, .014], sky: [.040, .056, .092], cloud: .3, star: 1, disc: .5 },
-    { az: 62, el: 4.5, sunC: [2.3, 1.80, 1.28], top: '#6c91bf', hor: '#ffd2a2', low: '#ab9070', pool: '#fff2cf', size: .5, gnd: [.12, .09, .055], sky: [.38, .40, .48], cloud: .4, star: 0, disc: 1 },
+    { az: 62, el: 4.5, sunC: [2.1, 1.56, 1.12], top: '#5d7da6', hor: '#efc79c', low: '#a08c74', pool: '#ffeac4', size: .55, gnd: [.10, .078, .05], sky: [.34, .36, .44], cloud: .42, star: 0, disc: 1 },
   ],
   // in the ground: no sky, a soft lamp from the upper left behind you, and the dark earth all round
   UNDER: { sun: [-.52, .66, .56], sunC: [1.75, 1.55, 1.30], top: '#241911', hor: '#2a1d13', low: '#120b07', pool: '#4a3524', size: 1.1, at: [0, .05, -1], gnd: [.075, .052, .034], sky: [.20, .175, .15] },
@@ -34,7 +34,8 @@ SETS.sky = function (K) {
   const N = 700, r = FORM.rng(31), uR = { value: new THREE.Vector4() }, uUpS = FX.u.uUp;
   const rain = FX.links(set, N, { minPx: .55, maxPx: 1.6, light: .30, order: 70, depth: false, uniforms: { uR }, head: 'uniform vec4 uR;', move: `
     { vec3 c = vec3(iA.x, 0.0, iA.z), up = uUp; float y = fract(iA.y - uT * uR.y * (0.8 + 0.4 * iAux.z)) * 5.0 - 2.2; vec3 X = normalize(cross(up, vec3(0.0, 0.0, 1.0))), Z = cross(X, up); A = X * c.x + Z * c.z + up * y; B = A + up * uR.z; Ta = up; Tb = up; light *= step(iAux.z, uR.x) * (1.0 - uR.w); }` });
-  for (let i = 0; i < N; i++) { const a = 6.2832 * r(), q = .5 + 5.5 * Math.sqrt(r()); rain.at.iA.set([q * Math.cos(a), r(), -.6 + q * Math.sin(a) * .8 - 1.2, .0022], 4 * i); rain.at.iB.set([0, 0, 0, .0022], 4 * i); rain.at.iCol.set([215, 222, 230, 255], 4 * i); rain.at.iAux[4 * i + 2] = 255 * r(); } rain.sent(); rain.name = 'rain'; set.group.add(rain);
+  for (let i = 0; i < N; i++) { let x, z; do { const a = 6.2832 * r(), q = .5 + 5.5 * Math.sqrt(r()); x = q * Math.cos(a); z = q * Math.sin(a) * .8 - 1.8; } while (Math.hypot(x, z - 3.1) < 2);   // (none falls where you sit)
+    rain.at.iA.set([x, r(), z, .0022], 4 * i); rain.at.iB.set([0, 0, 0, .0022], 4 * i); rain.at.iCol.set([215, 222, 230, 255], 4 * i); rain.at.iAux[4 * i + 2] = 255 * r(); } rain.sent(); rain.name = 'rain'; set.group.add(rain);
   return Object.assign(set, { params: { trip_at: 0, sky_hour: 0, sky_under: 0, sky_rain: 0 }, mood: M, labels: [], anchors: { origin: [0, 0, 0] }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       set.level.put(S); const h = Math.min(4.999, Math.max(0, S.sky_hour)), i = Math.floor(h), k = h - i, a = H[i], b = H[i + 1], d = FORM.sm(0, 1, S.sky_under);
