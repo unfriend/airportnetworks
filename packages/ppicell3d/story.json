@@ -1,0 +1,23 @@
+{
+  "key": "ppicell3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "The living cell",
+  "kick": "Spatial interactome, remade in 3D",
+  "col": "#8fd3ff",
+  "desc": "Inside a human cell, cut open and drawn in 3D: its rooms, its walls and its doors, with the map of 13,460 proteins put back where they live.",
+  "len": "Story 6:03 · whole cell",
+  "page": "The living cell: the map of our proteins, back where they live",
+  "brand": "The living cell",
+  "sub": "the map of our proteins, back where they live",
+  "aria": "Interactive 3D story: a human cell cut open, with the protein interactome put back at home in it",
+  "thing": "cell",
+  "loading": "Growing a cell",
+  "authors": "Jörg Menche and colleagues (the interactome); the Human Protein Atlas and UniProt (the addresses); the Protein Data Bank (the shapes); the app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "ppicell3d.cell",
+  "needs": 350,
+  "engine": 1
+}
