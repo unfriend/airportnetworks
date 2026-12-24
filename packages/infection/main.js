@@ -3937,7 +3937,8 @@ if (iC.w < 1.5) { vec3 c = (W * vec4(mid, 1.0)).xyz, o = vP - c; float d = dot(o
  if(!L.put(S))return;const at=S.trip_at||0,w=L.w*1e9,D=BELT.at(at)*1000,p=TRIP.pose(at);U.uBelt.value=D;U.uW.value=w;
  const tau=at-MARK.free,rest=.5+.5*sm(0,1,tau);sway(pos,HOME[0],HOME[1],HOME[2],t);pos[0]+=D;for(const H of HOLD){const k=give(at-H.cut);pos[0]-=7*H.n.x*k;pos[1]-=(6*H.n.y+5)*k;pos[2]-=5*H.n.z*k;}for(let k=0;k<3;k++)pos[k]+=rest*1.6*nz(t*1.3,2.1+3*k);if(tau>0){pos[0]-=D;pos[1]-=26*tau*tau+14*tau;}
  const g=sm(.55,1.9,tau),o=[-.02+.05*nz(t*.5,1),mix(-.10,-.48,sm(1.4,3.2,tau)),0];if(g>0){pos[0]=mix(pos[0],(p.f[0]-WORLD.SITE[0])*1e9+w*o[0],g);pos[1]=mix(pos[1],(p.f[1]-WORLD.SITE[1])*1e9-UP+w*o[1],g);}
- const e=sm(MARK.land-1.0,MARK.land,at);if(e>0){atDoor(S.virus_in,t);for(let k=0;k<3;k++)pos[k]=mix(pos[k],door[k],e);}
+ const e=sm(MARK.land-.92,MARK.land-.34,at);
+ if(e>0){atDoor(S.virus_in,t);for(let k=0;k<3;k++)pos[k]=mix(pos[k],door[k],e);const lo=(p.f[1]-WORLD.SITE[1])*1e9-UP-1.1*w;if(at<MARK.land-.34&&pos[1]<lo)pos[1]=lo;}
  let a=.03*nz(t,3)*rest;for(const H of HOLD)a+=(H.n.x>0?1:-1)*.10*give(at-H.cut);q1.setFromAxisAngle(ax.set(.2,.1,1).normalize(),a);Q.copy(q1).multiply(QH);{const k=sm(.3,3.2,tau);if(k>0){Qv.setFromEuler(VIRUS.euler(eul,S.virus_in,t,0));Q.slerp(Qv,k);}}
  v.position.set(pos[0],pos[1],pos[2]);v.quaternion.copy(Q);v.visible=at<MARK.land+.02||L.lw>-5.95;
  if(v.visible){ax.copy(v.position).applyQuaternion(G.quaternion).multiplyScalar(L.k).add(G.position);eye.set(-ax.x,-ax.y,3.6-ax.z).normalize();Qi.copy(G.quaternion).multiply(Q).invert();sort(eye.applyQuaternion(Qi),w>700);}
