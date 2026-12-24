@@ -35,7 +35,7 @@ vec2 d3Glint(vec3 V) { vec3 h = V + uKey; return h.xz * (1.2011 / (h.y * sqrt(uG
   // the band where the sun is setting: gold on its day side, rose on the other
   float t = (mu - 0.02) * 9.5; vec3 band = mix(vec3(0.58, 0.30, 0.25), vec3(0.95, 0.58, 0.29), smoothstep(-0.05, 0.08, mu)) * (exp2(-t * t) * uGr.w);
 `, LAID = `float day = smoothstep(-0.10, 0.10, mu), air = d3Thick(nv), o = 1.0 - air, pool = d3Pool(p.xz * sqrt(dot(B[0], B[0])));
-    vec3 T = exp2(X * low) * day, sky = uAmb * mix(uSh.rgb, vec3(1.0), pool) * ((0.03 + day) * o), lOver = uAir * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
+    vec3 T = exp2(X * low) * day, sky = uAmb * mix(uSh.rgb, vec3(1.0), pool) * ((0.03 + day) * o), lOver = uAir * mix(vec3(1.0), mix(vec3(0.58, 0.88, 1.42), vec3(1.0), air), clamp(1.4 - 14.0 * uHz.x, 0.0, 1.0)) * T * air + band * uSun * (0.006 + 0.07 * air) + vec3(0.0016, 0.0036, 0.0105) * ((1.0 - day) * (0.55 + 2.0 * air)),
       lSun = uSun * T * (mix(uSh.w, 1.0, pool) * 4.0 * o * uGr.z * (up + 0.04) / (up + 0.30)) + sky * vec3(0.52, 0.30, 0.0), lAmb = sky * vec3(0.80, 0.94, 1.16) + (band * uSun * 0.17 + vec3(0.030, 0.056, 0.118) * (1.0 - day)) * o;
 `;
   const MOVE = WATER + `varying highp vec3 vSun, vAmb, vRef; varying highp vec4 vOver, vG, vQ; varying highp vec2 vLs;
@@ -146,8 +146,8 @@ void d3Body(inout Surf s, vec3 L) {
   const SHEEN = [[7.3, .55], [6.4, .5], [5.8, .40], [2, .4]], LAMPS = [[7.3, 2.0], [6.4, 1.9], [6.0, 1.2], [5.72, 0]], VEIL = [[7.3, 1], [4.4, 1], [3.4, .95], [2.6, .5]];
   // the evening on the land. LIT: the sun, SKYLIT: the sky, on it: from Z 3.6 down together the light the mood lays on level ground (look.js), so land, town and park are one; GOLD: from where on the sun keeps its own
   // colour (from space it is nearer to white); REDDEN: a low sun's red, of the day's edge as one sees it from space. AIR, NEAR: how thick the air is, how near by it begins (uHz): near by none, the horizon wholly in it
-  const LIT = [[7.3, 1.45], [6.4, 1.85], [5.7, 2.45], [5.4, 2.35], [4.6, 2.15], [4.2, 2.1], [3.6, 1.85], [3.3, 1.8], [3, 1.9], [2.6, 1.96]], SKYLIT = [[6.4, 1], [5.7, 1.2], [5.4, 1.3], [4.6, 1.7], [4.2, 2.1], [3.6, 2.7], [3.3, 3.3], [2.6, 3.3]],
-    GOLD = [[6.3, 0], [5.6, 1]], REDDEN = [[6.36, 1], [5.95, .1]], GLOW = [[6.3, 34], [5.3, 11]], AIR = [[5.4, .10], [4.4, .04]], NEAR = [[5.4, .055], [4.4, .008]], HAZE = [[5.1, 0], [4.2, 1]];
+  const LIT = [[7.3, 1.45], [6.4, 1.85], [5.7, 2.45], [5.4, 2.35], [4.6, 2.35], [4.2, 2.45], [3.6, 2.25], [3.3, 2.0], [3, 1.9], [2.6, 1.96]], SKYLIT = [[6.4, 1], [5.7, 1.2], [5.4, 1.25], [4.6, 1.45], [4.2, 1.6], [3.6, 2.0], [3.3, 2.7], [3, 3.3]],
+    GOLD = [[6.3, 0], [5.6, 1]], REDDEN = [[6.36, 1], [5.95, .1]], GLOW = [[6.3, 34], [5.3, 11]], AIR = [[5.4, .10], [4.4, .028]], NEAR = [[5.4, .055], [4.4, .0056]], HAZE = [[5.1, 0], [4.2, 1]];
   // the pool of sun (d3Pool): its middle (metres east and south of the spot), half its width along the sun's way by Z (m) and how much of that across it; SHADY: how much of the sun the shade round it has, SHADE: of the sky's three colours; it ends some 3,500 km off. EMBER: how much more orange than the mood's sun the light of that pool is, from high up, where all of it is one patch
   const POOL = [7000, 1000, .66], WIDE = [[5.9, 330000], [5.0, 150000], [4.2, 110000]], SHADY = [[6.36, 1], [5.9, .66]], SHADE = [.76, .90, 1.03], EMBER = [[6.2, 0], [5.75, .35], [4.9, .35], [3.6, .40], [2.6, 0]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
@@ -158,7 +158,7 @@ void d3Body(inout Surf s, vec3 L) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uSoft.value = g ? 0 : .35; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
     { const n = Z < 4.15, s = n ? 5.3 : .37; U.uTi.value.set(.8 * s, .6 * s, g ? at(n ? FINER : WIDER, Z) : 0, at(DYE, Z)); }
-    { const f = at(GOLD, Z), e = at(EMBER, Z), v = pale(U.uSun.value, k, .56 * (1 - f), 1); v.set(v.x * (1 + .26 * e), v.y * (1 - .13 * e), v.z * (1 - .34 * e)); } pale(U.uAmb.value, D.uFillA.value, .22, at(SKYLIT, Z)); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
+    { const f = at(GOLD, Z), e = at(EMBER, Z), v = pale(U.uSun.value, k, .56 * (1 - f), 1); v.set(v.x * (1 + .26 * e), v.y * (1 - .13 * e), v.z * (1 - .34 * e)); } pale(U.uAmb.value, D.uFillA.value, .22 * (1 - at(HAZE, Z)), at(SKYLIT, Z)); U.uAir.value.set(.21, .27, .37).multiplyScalar(y);
     // (from Z 5 down the air ends in the sky's own colour at the horizon, so far land goes over into it and no edge stands there)
     { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); const h = Math.pow(10, Z) / 2, w = at(WIDE, Z) / h; U.uHz.value.set(at(AIR, Z), at(NEAR, Z), at(REDDEN, Z), at(GLOW, Z)); U.uPl.value.set(POOL[0] / h, POOL[1] / h, 1 / w, 1 / w / POOL[2]);
       const left = at(SHADY, Z), q = (1 - left) / (1 - SHADY[1][1]); U.uSh.value.set(...SHADE.map(c => 1 + (c - 1) * q), left); U.uReach.value = (h / 3500000) ** 2; }

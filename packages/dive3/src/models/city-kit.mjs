@@ -6,7 +6,7 @@
 // What a corner carries: aUv.x metres along the wall / 512, aUv.y metres over the street / 256 (roofs: 0, and how far up the slope, the ridge .5);
 // kind.x: 0 wall, 1 roof, 2 flat roof or paving, 3 plain (stone, metal), 4 glass front, 5 leaves; kind.y: how bright its
 // windows get, and 1 on a roof: it wears the strip of town (city-roofs.mjs), aUv its place there, metres along the front / 512, metres in from the eave + 38 a row / 256; kind.z: the corners of its face (a fan: the blocks' files leave the index out, sets/city.js lays it again); ao, sun (the tangent of the horizon's height towards the evening sun), thick (street light at its foot): city-light.mjs.
-import { lin, mix3, rng, clamp, mix, noise3 } from '../../../../tools/forms/math.mjs';
+import { lin, mix3, rng, clamp, mix, smooth, noise3 } from '../../../../tools/forms/math.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { HOUSES, RIDGE, V as DEEP } from './city-roofs.mjs';
 const { hypot, abs, min, max, round, PI, sin, cos, sqrt, floor, tan } = Math;
@@ -39,7 +39,7 @@ export class Bag {
 
 // ---- colours (linear), as photographs from the air have them, and how often each is met ----
 const L = a => a.map(([h, w]) => [lin(h), w]);
-export const TILE = L([['#835a4b', 5], ['#785243', 5], ['#8d6655', 4], ['#6b4c40', 3], ['#8b7263', 2], ['#905c49', 1]]);
+export const TILE = L([['#945343', 5], ['#874b3b', 5], ['#9c614e', 4], ['#75493b', 3], ['#8f6f5d', 2], ['#a35c45', 2]]);
 export const GREY = L([['#6b6d6b', 5], ['#5b5e5c', 5], ['#7d7b76', 4], ['#515557', 3], ['#867f73', 3]]);
 const HALL = L([['#6b6966', 3], ['#84807a', 2], ['#565a5e', 2], ['#7d6a5c', 1]]);
 export const COPPER = lin('#66806f'), WALLS = L([['#b5a684', 4], ['#b2a997', 5], ['#c6bfae', 4], ['#a08a68', 2], ['#b0aba0', 4], ['#938979', 4], ['#a68d7a', 2], ['#8b8a85', 3]]), COURT = lin('#5a564e'), LAWN = lin('#4a5238');
@@ -47,7 +47,7 @@ const pick = (T, r) => { let s = T.reduce((a, t) => a + t[1], 0) * r(); for (con
 const vary = (c, r, k = 0.12) => { const f = 1 + k * (2 * r() - 1); return c.map(v => clamp(v * f)); };
 // a roof and a wall of a plot. red: 0..9, what the aerial picture says of its roofs. Roofs keep together: every quarter leans to tile or to slate, a block has one
 // tone and most of its houses wear it; the old town is dark old tile, a great public house may have its copper
-const OLDTILE = L([['#7d4d3e', 5], ['#70463a', 5], ['#86574a', 3], ['#644539', 3], ['#5f5854', 1]]), QUARTER = noise3(57);
+const OLDTILE = L([['#8b4b3a', 5], ['#7d4336', 5], ['#935545', 3], ['#6c4437', 3], ['#5f5854', 1]]), QUARTER = noise3(57), HEART = [-1700, -1050];   // (HEART: the old town's middle)
 const tone = b => { const q = rng(b.seed + 5), [e, n] = b.at || [0, 0], red = (b.old ? .92 : .22) + .055 * b.red + .55 * QUARTER(e / 620, n / 620, 3); return b.k === 'C' && area(b.P) > 5200 && q() < .16 ? COPPER : pick(q() < red ? (b.old ? OLDTILE : TILE) : GREY, q); };
 export const roofOf = (b, r) => { const c = tone(b), x = r(); return x < .90 ? vary(c, r, .09) : vary(pick(x < .97 === (c[0] > 1.6 * c[2]) ? TILE : GREY, r), r, .10); };
 export const wallOf = (b, r) => vary(pick(WALLS, r), r, 0.10);
@@ -100,10 +100,10 @@ export function whole(P, deep = 0) {
 // with fire walls between, back slopes and a sunken yard; 4: chimney stacks
 export function block(B, b, fine, o = {}) { for (const P of whole(b.P)) closed(B, { ...b, P }, fine, o); return B; }
 function closed(B, b, fine, o) {
-  const r = rng(b.seed), P = b.P, n = P.length, red = (b.old ? .84 : .20) + .055 * b.red + .55 * QUARTER((b.at || [0, 0])[0] / 620, (b.at || [0, 0])[1] / 620, 3), q0 = r(), row = b.old ? 0 : q0 < red - .55 ? 0 : q0 < red ? 1 : r() < .62 ? 2 : 3, base = o.base || (b.old ? 16.5 : 18.5), H0 = base + (b.old ? 6 : 5) * r(), rise = RIDGE * (b.old ? .92 : .76), lit = () => 0.35 + 0.65 * r(), T = HOUSES[row];
+  const r = rng(b.seed), P = b.P, n = P.length, [be, bn] = b.at || [0, 0], out = smooth(1300, 3800, len([be, bn], HEART)), red = (b.old ? .90 : mix(.38, -.02, out)) + .055 * b.red + .75 * QUARTER(be / 620, bn / 620, 3), q0 = r(), row = b.old ? 0 : q0 < red - .55 ? 0 : q0 < red ? 1 : r() < .62 ? 2 : 3, base = o.base || (b.old ? 16.5 : 18.5), H0 = base + (b.old ? 6 : 5) * r(), rise = RIDGE * (b.old ? .92 : .76), lit = () => 0.35 + 0.65 * r(), T = HOUSES[row];
   const E = P.map((p, i) => { const q = P[(i + 1) % n], l = len(p, q), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; return { p, q, l, u, d: x => (x[1] - p[1]) * u[0] - (x[0] - p[0]) * u[1], t: x => (x[0] - p[0]) * u[0] + (x[1] - p[1]) * u[1] }; });
-  // (one block in four has a cast of its own: all of tin gone green, of dark slate, of old pale tile)
-  const cast = pick([[[1, 1, 1], 9], [[.74, .98, .86], 1.4], [[.70, .74, .80], 2], [[1.16, 1.06, .94], 1.6], [[.86, .80, .74], 1.6]], r), shade = .80 * (.84 + .32 * r()), tint = (k = .10) => { const f = shade * (1 + k * (2 * r() - 1)), w = .06 * (2 * r() - 1); return [clamp(f * cast[0] * (1 + w)), clamp(f * cast[1]), clamp(f * cast[2] * (1 - w))]; }, wall = wallOf(b, r); let s = 0, high = null; const first = {};
+  // (two blocks in five have a cast of their own: all of tin gone green, of dark slate, of old pale tile, of brown, of new tile. Out in the later districts they are paler and greyer than in the old middle)
+  const cast = pick([[[1, 1, 1], 9], [[.74, .98, .86], 1.2], [[.70, .76, .84], 2.4], [[1.16, 1.06, .94], 1.8], [[.80, .78, .76], 1.8], [[1.14, .96, .85], 1.8 - 1.4 * out]], r), shade = .80 * (.82 + .34 * r()) * (1 + .12 * out), tint = (k = .10) => { const f = shade * (1 + k * (2 * r() - 1)), w = .06 * (2 * r() - 1); return [clamp(f * cast[0] * (1 + w)), clamp(f * cast[1]), clamp(f * cast[2] * (1 - w))]; }, wall = wallOf(b, r); let s = 0, high = null; const first = {};
   E.forEach((e, i) => {
     let F = P; for (let j = 0; j < n && F.length > 2; j++) if (j !== i) F = clip(F, x => E[j].d(x) - e.d(x)); if (F.length < 3) return;
     // which houses of the row stand along it: from one on, as many as make up its length

@@ -34,11 +34,14 @@ float cityShade() { float e = cityEdge(); return 0.04386 * e * citySun() + 0.5 -
 // keep their own colour in that light, and as they rise each face takes its share of the sun. uSink: 1 where the rows end at the town's edge: they get lower outwards, unevenly. vWorn.y: what is left to the mood's lights;
 // z: the picture's shade, against vKind.z. uTown: the finer of the ground's two pictures where all of the mesh lies in it; uWin: how it lies; uWear: how much
 // softer it is read (0: not at all, no house is so far off any more), softer yet in a window under 600 pixels high
+const CITY_UP = [4.05, 3.35], cityBorn = Z => { const t = Math.min(1, Math.max(0, (Z - CITY_UP[0]) / (CITY_UP[1] - CITY_UP[0]))); return t * t * (3 - 2 * t); };
+// (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them; the park's ground with the town's (sets/park.js), or the two change places on the way: a ring round the park)
+const cityUnder = (m, Z) => { const h = Z <= CITY_UP[0] ? 12 * (1 - cityBorn(Z)) : 0; m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); };
 const CITY_MOVE = CITY_LAND + `varying highp vec3 vWorn; varying highp vec2 vPic; uniform highp vec3 uWin; uniform highp float uWear, uSink;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { vec2 g = p.xz * 15000.0; p.y *= 1.0 - uSink * 0.85 * smoothstep(2500.0, 4100.0, length(g) + 420.0 * sin(g.x * 0.0049 + 1.3 * sin(g.y * 0.0031)) + 330.0 * sin(g.y * 0.0083 + 0.6)); }
   float w = cityLift(p), k = vKind.x, dark = 1.0 - vBake.x, so; vec2 m = p.xz * 15000.0;
-  float far = cityFar(w), gone = max(smoothstep(0.6, 1.6, w), smoothstep(3.0, 5.0, far));
+  float far = cityFar(w), gone = max(smoothstep(0.4, 1.1, w), smoothstep(3.0, 5.0, far));
   vKind.z = 7.14 * (max(uKey.y / length(uKey.xz), 0.30) - vBake.y * 2.75 + 0.75) + 0.5;
   vWorn = vec3(max(smoothstep(2.0, 4.8, w), smoothstep(7.0, 22.0, far)) * step(0.5, uWear) * step(k, 5.5), 1.0, 0.0);
   if (k > 5.5) {   // (the canal by the park has its own mesh: the river's water, CITY_GMOVE; vCol the shade under its walls, aUv metres along and across it)
@@ -49,10 +52,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vec2 z = k < 0.5 ? vec2(0.36, 0.27) : vec2(0.02, 0.24);
     vUv = (vUv * vec2(512.0, 256.0) - vec2(0.0, 1.0)) * z; float o = k < 0.5 ? 0.22 : 0.62; vKind.w = 1.0 / (z.y * w + 0.02); vBake.w = 0.5 + (k < 0.5 ? 0.25 : 0.42) * vKind.w; vKind.y *= 0.36; vKind.x = 0.0; vBake.y = 1.0 - gone; vBake.z = dark * (1.0 - gone); vCol.a = (4.0 * o * vKind.y + 0.19 * dark) * gone;   // (o: the glass's share of a wall; a: a wall's mean light, for far off: a wall of a pixel would blink)
     if (k > 3.5) vCol.rgb *= 0.7 + 0.006 * p.y * 15000.0;   // (glass: it takes the sky the higher up the more)
-    vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.6 * smoothstep(1.8, 3.8, w));   // (and a wall that is a thread of light by then is no brighter than its roof)
+    vKind.y *= 1.0 - smoothstep(0.35, 0.75, w); vCol.rgb *= (1.0 - 0.72 * o * gone - 0.24 * smoothstep(0.5, 1.4, w)) * (1.0 - 0.6 * smoothstep(1.2, 3.2, w));   // (and a wall that is a thread of light by then is no brighter than its roof)
   } else {
-    bool strip = k < 1.5 && vKind.y > 0.5; vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.12, 1.29, 1.18) : k > 4.5 ? vec3(3.3, 2.6, 2.8) : vec3(1.0);
-    vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) vBake.w = 1.5 * smoothstep(1.2, 3.6, w);   // (ridges and eaves a pixel wide are read softer, or they crawl)
+    bool strip = k < 1.5 && vKind.y > 0.5; vKind.x = strip ? 4.0 : k > 4.5 ? 2.0 : 1.0; vCol.rgb *= strip ? vec3(1.20, 1.25, 1.12) : k > 4.5 ? vec3(3.3, 2.6, 2.8) : vec3(k > 2.5 ? 1.0 - 0.35 * smoothstep(2.0, 5.0, w) : 1.0);   // (a quay's edge is a thread by then)
+    vUv = strip ? vUv * vec2(2.0, 1.6842105) : m * (k > 4.5 ? 0.00390625 : 0.0041); if (strip) vBake.w = 1.4 * smoothstep(0.9, 2.9, w);   // (ridges and eaves a pixel wide are read softer, or they crawl)
    
     vCol.a = dot(vCol.rgb, vec3(0.5, 0.4, 0.1)) * (strip ? dark * 0.25 : k > 2.5 && k < 3.5 ? mix(vKind.y * (2.4 + 3.6 * exp2(-p.y * 330.0)), 0.6, vWorn.x) : k > 4.5 ? 0.0 : k > 1.5 ? dark * 0.6 : dark * 2.0);   // (the lit bands shine on as the picture's roads do)
   }
@@ -91,7 +94,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { float o = clamp(uOut.x - uOut.y * dot(p.xz, p.xz) + uOut.z * (sin(19.0 * p.x + 5.0 * p.z) + sin(23.0 * p.z - 7.0 * p.x)), 0.0, 1.0); vBake.w = o * o * (3.0 - 2.0 * o) * uOut.w; }
   // (the water is the region's river and the sea's, d3Water in globe.js: one river)
   vec4 V = cityLand(p, vCol.r, vec2(1.0), vBake.x); vWater = vec4(d3Water(V.xyz, vec3(0.0, 1.0, 0.0), 1.0) * V.w + uAir * (1.0 - V.w), p.z * 6.1); vRag.zw = d3Glint(V.xyz) - 0.5; vGl = vec4(uSun * vec3(1.0, 0.90, 0.74) * (0.29 * V.w * uGl.w), p.x * 6.1);
-  vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ)); vLow = vAir * (1.0 - uStreet); vAir *= uStreet;   // (vAir: what the sky gives a place, vLow: what the sun adds. vCol.g: the painted grass round the park. From so far off that it is a ring of a few pixels it takes the town's own tone)
+  vAir *= mix(vec3(1.0), vec3(1.55, 1.30, 1.65), vCol.g * smoothstep(3.6, 4.0, uZ)) * (1.0 - 0.45 * smoothstep(0.0, 0.3, vKind.y) * smoothstep(3.22, 3.02, uZ)); vLow = vAir * (1.0 - uStreet); vAir *= uStreet;   // (vAir: what the sky gives a place, vLow: what the sun adds. vCol.g: the painted grass round the park. From so far off that it is a ring of a few pixels it takes the town's own tone. vKind.y: inside the park's edge; once real crowns stand there the painted ones are the shade between them; any sooner, and the park has a rim)
   vN2 = vec4(dot(p.xz, vec2(0.8, 0.6)) * 8.6, dot(p.xz, vec2(-0.6, 0.8)) * 2.9, p.xz * 210.0); float k = 1.8 * smoothstep(2200.0, 4200.0, 15000.0 * length(p.xz)) * smoothstep(0.7, 1.6, w) * (1.0 - smoothstep(4.0, 7.0, w)); vMix = vec4(k, vBake.y, 1.0 - 0.5 * (k + vBake.y), 0.168 + 0.2277 * vKind.w); vBake.y = cityEdge();   // (out where no house of ours stands: lanes and trees finer than the picture, the land's tile)
 }`;
 // (vN2: where the lanes on the water and the fine grain are read; vMix: how much of the land's tile, of that grain, and what is left; its w: the water's edge)
@@ -122,7 +125,7 @@ function cityGeo(name) {
 }
 SETS.city = function (K) {
   const set = K.newSet('city'), Lkey = DIVE_LKEY.city, L = ZL(Lkey), U = ZF(Lkey) / 2, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, P = [];
-  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.0, UP = [4.05, 3.35], DOWN = [2.92, 2.62], AWAY = [3.32, 3.04], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.from;
+  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.0, UP = CITY_UP, DOWN = [2.92, 2.62], AWAY = [3.32, 3.04], OUT = [3.55, 3.35], high = { value: null }, HAND = REGION_CITY.from;
   // the ground's height out to 8 km, one picture of 96 x 96, read by every corner
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
   function add(name, geo, mat, o) { const m = new THREE.Mesh(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (diveFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
@@ -133,7 +136,7 @@ SETS.city = function (K) {
   // (the sun is up over this town: no street lamp burns, a window here and there is lit, and only once one can tell a window)
   function light(Z) { EARTH.light(Z); const u = D3.u, l = .30 * sm(2.5, 3.0, Z) * (1 - sm(3.3, 3.7, Z)); uLit.value.set(l, .56 * l, .24 * l);
     // (uDusk: the light of the whole evening sky that the mood's two fills leave out of the streets)
-    uFar.value = sm(2.95, 3.45, Z); EARTH.street(.75 * uFar.value, uStreet.value); uWear.value = Z > 2.4 ? .7 + .3 * sm(3.2, 3.4, Z) + .4 * sm(3.55, 3.95, Z) + .9 * Math.max(0, 1 - u.uPx.value / 300) : 0;
+    uFar.value = sm(2.95, 3.45, Z); EARTH.street(.90 * uFar.value, uStreet.value); uWear.value = Z > 2.4 ? .7 + .3 * sm(3.2, 3.4, Z) + .4 * sm(3.55, 3.95, Z) + .9 * Math.max(0, 1 - u.uPx.value / 300) : 0;
     uOut.value.w = Math.min(1, Math.max(0, (HAND - Z) / REGION_CITY.slow));
     const c = u.uKeyC.value, h = .8 + .5 * sm(3.5, 4.1, Z); uDusk.value.set((.06 * c.x + .11) * h, (.06 * c.y + .095) * h, (.06 * c.z + .06) * h); }
   // how much of an eye a disc of r metres fills that is seen from where you sit
@@ -144,15 +147,15 @@ SETS.city = function (K) {
   const solid = (geo, ground, dirt = [.20, .165, .135], sink = 0) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uStreet, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz', 'uPl', 'uSh', 'uReach'), ground ? null : Object.assign(worn(geo), { uSink: { value: sink } }), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }, ground ? null : { uRoof: { value: FORMS.tex('roofs') } }, ground ? { uTile: { value: FORMS.tex('earth.grain.r') }, uPi: { value: new THREE.Vector3(1, 0, 0) } } : null) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
-  const born = Z => sm(UP[0], UP[1], Z), here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
+  const born = cityBorn, here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
   // (UP: the houses rise out of the picture of their own roofs as you come; OUT, DOWN: those of the outer and then the middle districts, by then a few
-  // pixels high at the skyline, sink into it again and leave)
+  // pixels high at the skyline, sink into it again and leave, two metres high still: flatter, and it would show through them in spots)
   const built = function* () {
     high.value = yield* heights(); yield;
     for (const [n, from, to] of [['core', HAND, 3.95], ['ground', HAND, zAt(2300)]]) { const g = cityGeo('city.' + n); yield; add('ground', g, laid(g, 'C2'), { fine: true, up: n === 'core' ? -5 : .8, from, to, order: 8, share: Z => .08 * disc(2300, Z) }); yield; }
     { const h = cityGeo('city.land'); yield; add('ground', h, laid(h, 'C1'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .24 * disc(8000, Z) }); yield; }
     for (const n of ['crowns', 'roofs']) { const t = FORMS.tex(n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } FORMS.tex('roofs').anisotropy = 8;
-    for (const [n, d] of [['mid0', DOWN], ['mid1', AWAY], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g, null, undefined, 1), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - sm(d[0], d[1], Z)) }); yield; }
+    for (const [n, d] of [['mid0', DOWN], ['mid1', AWAY], ['outer', OUT]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g, null, undefined, 1), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), born: Z => born(Z) * (1 - .88 * sm(d[0], d[1], Z)) }); yield; }
     for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.9, cull: true, share: .05, over: 1.25, melt: true }); yield; }
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }
     { const g = cityGeo('city.marks'); yield; add('marks', g, solid(g, null, [.055, .085, .04]), { from: UP[0], to: .9, share: Z => .085 * disc(4000, Z), born }); yield; }   // (landmarks, bridges, quays, the canal by the park, the ring's bands, hedges and woods)
@@ -166,8 +169,7 @@ SETS.city = function (K) {
       if (p.fine) { const u = p.mat.uniforms, far = Z > 3.72; u.uPic.value = FORMS.tex(far ? 'C1' : 'C2'); if (far) u.uPi.value.set(4800 / 11800, 2850 / 11800, 3850 / 11800); else u.uPi.value.set(1, 0, 0); }
       if (p.melt) D3.melt(p.mat, p.from === FINE ? FINE - Z : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z), 0);
         p.mesh.renderOrder = p.mat.userData.d3.melts ? p.from === FINE ? 8.7 : 8.6 : p.order || 0; }   // (while it melts it is drawn over the painted ground, which blends too)
-      // (while the houses and woods are still flat the ground lies up to 12 m of depth under them, or it would flicker through them)
-      { const h = Z <= UP[0] ? 12 * (1 - born(Z)) : 0; for (const m of lay) { m.polygonOffset = h > 0; m.polygonOffsetUnits = 14e4 * h / Math.pow(10, Z); } } },
+      for (const m of lay) cityUnder(m, Z); },
     load(Z) { return P.filter(p => here(p, Z)).map(p => ({ family: p.mat.userData.d3.family, share: typeof p.share === 'function' ? p.share(Z) : p.share, over: p.over || 1.05, ops: D3.ops(p.mat).f, name: p.name })); },
     counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!set.drawn(Z)) return c; for (const p of P) if (here(p, Z)) { c.draws++; c.tris += count(p, Z) / 3; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },

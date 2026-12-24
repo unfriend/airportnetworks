@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const require = createRequire(import.meta.url), { PL } = require('../sets/places.js');
 import { sky } from './earth-cloud.mjs';
 import { weather, finer } from './earth-weather.mjs';
@@ -22,7 +23,9 @@ export const W = 2240, H = 3360, R0 = 2200, KQ = TAU / W;
 // metres from the spot along the ground <-> the picture's v (0 inside, 1 outside); past the last ring it stays at 1
 export const vOf = r => log(2 * R * tan(min(r / (2 * R), 1.5607)) / R0) / (KQ * H), rOf = v => 2 * R * atan(R0 * exp(v * KQ * H) / (2 * R));
 const BARE = new Float32Array(256).map((_, i) => i / 255), LIN0 = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); });
-const srgb0 = c => (c <= .0031308 ? 12.92 * c : 1.055 * pow(c, 1 / 2.4) - .055);
+// (the byte that shows a linear value: from a table of 4,096 a first guess, then the byte's own bounds)
+const EDGE8 = Float64Array.from({ length: 257 }, (_, i) => { const v = (i - .5) / 255; return i > 255 ? 9 : v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); }), GUESS8 = Uint8Array.from({ length: 4097 }, (_, i) => { let b = 0; while (EDGE8[b + 1] <= i / 4096) b++; return b; });
+const byte8 = c => { let b = GUESS8[min(4096, (c * 4096) | 0)]; while (c >= EDGE8[b + 1]) b++; return b; };
 export const hex = h => [1, 3, 5].map(i => LIN0[parseInt(h.slice(i, i + 2), 16)]);
 // the sun of the way down (look.js): its bearing and height at Vienna. Near by it stands where it stands for the town, the park and the blanket; far off, for the whole ball
 // as one sees it from space, where the day's edge has it. It goes from the one to the other over the Alps, slowly
@@ -31,10 +34,10 @@ export const SUN = [270, 11], SUNFAR = 301;
 // ------------------------------------------------------------------------------------------------ the sources --
 class Pic {   // a picture of 8 bits a channel with its smaller copies, by [lat, lon]
   constructor(f, bare) {   // (bare: numbers, not colours)
-    const LIN = this.lin = bare ? BARE : LIN0, srgb = bare ? x => x : srgb0, b = fs.readFileSync(f), n = b.indexOf(10), h = b.toString('latin1', 0, n).split(' '); this.box = h.slice(4).map(Number); this.world = this.box[2] - this.box[0] > 359; let d = b.subarray(n + 1), w = +h[1], k = +h[2]; this.L = [{ d, w, h: k }];
+    const LIN = this.lin = bare ? BARE : LIN0, b = fs.readFileSync(f), n = b.indexOf(10), h = b.toString('latin1', 0, n).split(' '); this.box = h.slice(4).map(Number); this.world = this.box[2] - this.box[0] > 359; let d = b.subarray(n + 1), w = +h[1], k = +h[2]; this.L = [{ d, w, h: k }];
     while (w > 8 && k > 8) {
       const W2 = w >> 1, H2 = k >> 1, o = new Uint8Array(3 * W2 * H2);
-      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const i = 3 * (2 * y * w + 2 * x), j = i + 3 * w, q = 3 * (y * W2 + x); for (let c = 0; c < 3; c++) o[q + c] = round(255 * srgb((LIN[d[i + c]] + LIN[d[i + c + 3]] + LIN[d[j + c]] + LIN[d[j + c + 3]]) / 4)); }
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const i = 3 * (2 * y * w + 2 * x), j = i + 3 * w, q = 3 * (y * W2 + x); for (let c = 0; c < 3; c++) { const m = (LIN[d[i + c]] + LIN[d[i + c + 3]] + LIN[d[j + c]] + LIN[d[j + c + 3]]) / 4; o[q + c] = bare ? round(255 * m) : byte8(m); } }
       d = o; w = W2; k = H2; this.L.push({ d, w, h: k });
     }
     this.per = (this.box[3] - this.box[1]) / this.L[0].h;
@@ -58,7 +61,7 @@ class Dem {   // heights in metres (web Mercator)
   at(la, lo, size, xy = this.xy(la, lo)) { const l = clamp(Math.log2(size / (cos(clamp(la, -84, 84) * Math.PI / 180) * 360 / this.n)), 0, this.L.length - 1.001), i = floor(l), f = l - i, a = this.one(i, xy); return f > .01 ? mix(a, this.one(i + 1, xy), f) : a; }
   one(l, [fx, fy]) { const { d, w, h } = this.L[l]; let x = fx * w - .5; const y = clamp(fy * h - .5, 0, h - 1.001); if (this.world) x = (x + w) % w; else x = clamp(x, 0, w - 1.001); const i = floor(x), j = floor(y), a = x - i, b = y - j, p = j * w + i, q = j * w + (i + 1) % w; return (d[p] * (1 - a) + d[q] * a) * (1 - b) + (d[p + w] * (1 - a) + d[q + w] * a) * b; }
 }
-export function sources(dir) { const p = (n, bare) => new Pic(path.join(dir, n + '.ppm'), bare), h = n => new Dem(path.join(dir, n + '.dem')); return { p, h, dems: ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(h) }; }
+export function sources(dir) { const had = new Map(), p = (n, bare) => { const k = n + (bare ? ' bare' : ''); if (!had.has(k)) had.set(k, new Pic(path.join(dir, n + '.ppm'), bare)); return had.get(k); }, h = n => new Dem(path.join(dir, n + '.dem')); return { p, h, dems: ['h-64', 'h-256', 'h-1024', 'h-4096', 'h-world'].map(h) }; }
 // the ground's height (m over the sea, the sea's floor under it) over `size` degrees: the finest file that holds the place
 export function heightAt(D, la, lo, size) {
   let v = 0, left = 1;
@@ -98,9 +101,13 @@ const SHEET = (x, y) => (x >= 1056 && x < 3523 && y < 3241 && y >= (x < 1644 ? 1
 // how much paler all is, and how much flatter from dark to light; the woods' own red, green and blue
 const LAND = { hue: -.19, field: 2.0, ripe: -.02, blue: .50, pale: 1.15, flat: .80, wood: [.94, 1.42, .80] };
 // (a town near by: how dark it is painted, how much harder its light and dark, its streets' tint and its tile's)
-const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.035, 1.0, .855] };
+const TOWN = { dark: .74, hard: 1.35, cool: [.74, 1.00, 1.12], warm: [1.085, .985, .82] };
 const CLEAR = [[47.7, 15.4, 2.6, 8.2], [42.6, 13.0, 5.2, 5.0]];
-export function bake(dir, say = () => {}) {
+// (the weather asks for nothing but the rings, so it is worked out beside the rest, on a thread of its own: the whole must be done well inside a minute and a half on a busy machine)
+const skies = () => weather({ W, H, KQ, rr: Float64Array.from({ length: H }, (_, j) => rOf((j + .5) / H)), vOf, near, blur, sun: r => mix(SUN[0], SUNFAR, step(1e5, 6e5, r)) * Math.PI / 180 });
+const aside = () => new Promise((done, not) => { const w = new Worker(new URL(import.meta.url), { workerData: 'weather' }); w.once('message', done); w.once('error', not); });
+export async function bake(dir, say = () => {}) {
+  const evening = aside(); evening.catch(() => {});
   const T0 = Date.now(), tick = m => say(`${((Date.now() - T0) / 1000).toFixed(1)} s ${m}`), S = sources(dir), N = W * H, { la, lo, rr } = places(), deg = rr.map((r, j) => KQ * R * sin(r / R) / 111195), v3 = [0, 0, 0]; tick('places');
   const C = [0, 1, 2].map(() => new Float32Array(N)), rowOf = r => clamp(floor(vOf(r) * H), 0, H);
   // the heights
@@ -212,8 +219,8 @@ export function bake(dir, say = () => {}) {
     day.light[k] = ro;
   } }
   // the evening's own weather over the middle of Europe (earth-weather.mjs): its shade takes the sun from the land and leaves the sky, so shaded land is blue and dim and never black
-  { const w = weather({ W, H, KQ, rr, vOf, near, blur, sun: r => mix(SUN[0], SUNFAR, step(1e5, 6e5, r)) * Math.PI / 180 }, tick); for (let k = w.j0 * W; k < w.j1 * W; k++) { const s = w.shade[k], c = w.cover[k], v = w.veil[k] * (1 - c), l = w.light[k], lo1 = clamp((l - .14) / .75), dusk = .26 + .74 * step(-.02, .30, mu[k]);
-      day.light[k] = mix(mix(day.light[k] * (1 - .80 * s), l, c), 1, v); for (let q = 0; q < 3; q++) C[q][k] = mix(mix(C[q][k] * (1 - [.22, .16, .05][q] * s), mix([.31, .36, .41][q], [.74, .73, .62][q], lo1) * dusk, c), [.52, .52, .52][q] * dusk, v); } }
+  { const w = await evening; tick('weather come'); for (let k = w.j0 * W; k < w.j1 * W; k++) { const s = w.shade[k], c = w.cover[k], v = w.veil[k] * (1 - c), l = w.light[k], lo1 = clamp((l - .14) / .75), dusk = .26 + .74 * step(-.02, .30, mu[k]);
+      day.light[k] = mix(mix(day.light[k] * (1 - .80 * s), 1.3 * l, c), 1.15, v); for (let q = 0; q < 3; q++) C[q][k] = mix(mix(C[q][k] * (1 - [.22, .16, .05][q] * s), mix([.33, .38, .44][q], [.92, .89, .75][q], lo1) * dusk, c), [.60, .60, .60][q] * dusk, v); } }
   // the shadows of the small modelled clouds (earth-cloud.mjs), each puff's, from the height it is drawn at, thrown soft to the east; the sun a good deal higher than it is, so that each lies near its own cloud and is read as its
   { const deep = new Float32Array(N), a = (SUN[0] + 180) * Math.PI / 180; for (const c of sky()) for (const p of c.puffs) { const z = p.up / Math.tan(.42), x = p.x + z * sin(a), y = p.y + z * cos(a), r0 = hypot(x, y), w0 = p.half * .95 * (1 + .9 * p.flat), q = max(w0, 1.1 * r0 * KQ); if (r0 < 9000) continue;
     const j0 = floor(vOf(r0 - 2.2 * q) * H), j1 = floor(vOf(r0 + 2.2 * q) * H), w = floor(2.2 * q / r0 / KQ) + 1, i0 = round(atan2(x, y) / KQ); for (let j = max(0, j0); j <= min(H - 1, j1); j++) for (let i = i0 - w; i <= i0 + w; i++) { const g = (i + .5) * KQ, e = hypot(rr[j] * sin(g) - x, rr[j] * cos(g) - y) / q; deep[j * W + ((i % W) + W) % W] += 1.5 * p.dense * exp(-e * e) * min(1, (w0 / q) ** 2); } }
@@ -266,3 +273,4 @@ export function fields(S, n) {
   // (its mean is .5 to a hair, so far off, where only the mean is left, the land keeps its own tone)
   q = q / n / n - .5; for (let k = 0; k < n * n; k++) T[k] -= q; return { tile: T, say: `the fields' own spread ${sd.toFixed(2)}` };
 }
+if (!isMainThread && workerData === 'weather') { const w = skies(); parentPort.postMessage(w, [...new Set([w.cover, w.light, w.shade, w.veil, w.top].map(a => a.buffer))]); }

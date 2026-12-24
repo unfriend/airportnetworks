@@ -8,9 +8,9 @@ const REGION_CITY = { from: 5.7, hand: 4.9, slow: .1, edge: 8000, under: 3300, f
 SETS.region = function (K) {
   const set = K.newSet('region'), L = ZL('size_region'), UNIT = ZF('size_region') / 2, STEP = [6.55, 6.0, 5.5, 5.0, 4.4, 3.0];
   // by Z: how much of the river, of the clouds, how bright the lamps (past the line where the sun is down)
-  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[5.45, 0], [5.0, 1], [4.35, 1], [3.98, 0]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .7], [5.0, .4]];
+  const RIVER = [[6.35, 0], [5.8, 1]], CLOUD = [[6.1, 0], [5.75, 1], [4.35, 1], [3.98, 0]], THIN = [[5.5, 1.1e6], [4.4, 1.7e5]], LAMP = [[6.75, 0], [6.35, 1], [5.6, .7], [5.0, .4]];
   const GONE = REGION_CITY.hand - REGION_CITY.slow; let land = null, river = null, R = null, puffs = null, lamps = null, ring = null, runs = null; const LV = [];   // (LV: the ground's levels, one list of corners, each its own part of the index: 1.3 MB of it in one frame would be felt)
-  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 5.45 && Z > 3.98, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 1.65 };   // (the ring until the air has taken the hills behind it, or a clear strip stands between them and the town)
+  const here = { river: Z => Z < 6.35 && Z > 2.2, puffs: Z => Z < 6.1 && Z > 3.98, lamps: Z => Z < 6.75 && Z > 4.66, ring: Z => Z <= GONE && Z > 1.65 };   // (the ring until the air has taken the hills behind it, or a clear strip stands between them and the town)
   const level = Z => { const i = STEP.findIndex(z => Z > z); return i < 0 ? STEP.length : i; };
   // the level's part of the index: [from, how many]; the two finest are made without their middle and are only drawn once it is the city's
   const part = Z => { const r = R[level(Z)]; return [r.start, Z <= GONE ? r.hole : r.count]; };
@@ -37,11 +37,11 @@ SETS.region = function (K) {
       // the river: it comes out of the land between Z 6.3 and 5.8
       if ((river.visible = here.river(Z))) { river.geometry.setDrawRange(0, run(Z)); river.material.uniforms.uWide.value.set(1 / UNIT, px, .02, EARTH.at(RIVER, Z)); river.material.uniforms.uLift.value = Z > STEP[2] ? 1 : 0; }
       // the clouds: from thin air by Z 5; they melt away when we are among them. (their size, how much, the haze a unit, a pixel)
-      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / 1.7e5, px);
+      if ((puffs.visible = here.puffs(Z))) puffs.material.uniforms.uPuff.value.set(1.35 * FORMS.anchor('earth.clouds').size, EARTH.at(CLOUD, Z), UNIT / EARTH.at(THIN, Z), px);   // (THIN: how far off a cloud is half in the air, metres: from high over it one looks down through little of it)
       // the lamps of the towns: as wide as a town's middle, never under a pixel and a half
       if ((lamps.visible = here.lamps(Z))) { const m = lamps.material.uniforms; m.uOn.value.w = EARTH.at(LAMP, Z); m.uDot.value.set(Math.max(2.4 * px * 3.859, 210 / u), 2.4, 4.5, .8); }
     },
-    load(Z) { const f = m => D3.ops(m.material).f; return !land ? [{ family: 'dry', share: share(Z), over: 1.1, ops: 130, name: 'ground' }] : [{ family: 'dry', share: share(Z), over: 1.1, ops: f(land), name: 'ground' }, { family: 'dry', share: here.river(Z) ? .012 : 0, over: 1, ops: f(river), name: 'river' }, { family: 'dry', share: here.puffs(Z) ? .05 : 0, over: 4, ops: f(puffs), name: 'cloud' }, { family: 'lamp', share: here.lamps(Z) ? .02 : 0, over: 1, ops: f(lamps), name: 'lamps' }]; },
+    load(Z) { const f = m => D3.ops(m.material).f; return !land ? [{ family: 'dry', share: share(Z), over: 1.1, ops: 130, name: 'ground' }] : [{ family: 'dry', share: share(Z), over: 1.1, ops: f(land), name: 'ground' }, { family: 'dry', share: here.river(Z) ? .012 : 0, over: 1, ops: f(river), name: 'river' }, { family: 'dry', share: here.puffs(Z) ? .08 : 0, over: 4, ops: f(puffs), name: 'cloud' }, { family: 'lamp', share: here.lamps(Z) ? .02 : 0, over: 1, ops: f(lamps), name: 'lamps' }]; },
     counts(Z) { const c = { draws: 0, tris: 0, points: 0, segs: 0, glass: 0, models: [] }; if (!land || !set.drawn(Z)) return c; c.draws = 1; c.tris = part(Z)[1] / 3; if (here.ring(Z)) { c.draws++; c.tris += ring.geometry.userData.tris; } if (here.river(Z)) { c.draws++; c.tris += run(Z) / 3; } if (here.puffs(Z)) { c.glass = Math.max(c.glass, .05); c.draws++; c.tris += puffs.geometry.userData.tris; } if (here.lamps(Z)) { c.draws++; c.points = lamps.geometry.attributes.position.count; } return c; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1, contains: (p, r = 0) => set.sdf(p) + r <= 1e-12,
     cover(Z, view = 1) { const F = dqRot(DIVE.Q.region, set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * Math.pow(10, L - Z), 4.281e6 / UNIT * Math.pow(10, L - Z), view); },

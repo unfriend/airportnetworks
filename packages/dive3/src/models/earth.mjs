@@ -21,8 +21,8 @@ export default {
   file: 'earth', unit: 1, f32: true,
   models: {
     // the round picture, in two (earth-bake.mjs, split): colour and light, and the fine shares of brightness; and the lights of the night side
-    'earth.day': { src: [...PICS, ...DEMS], build(F) {
-      F.src('g-col.ppm'); const B = bake(folder()), P = split(B.day), C = P.rgb, w = 960, h = 1440, D = lights(B, w, h), one = (n, m, A) => F.image(n, m, (u, v, x, y) => { const q = A[y * n + x]; return [q, q, q]; }, { raw: true });
+    'earth.day': { src: [...PICS, ...DEMS], async build(F) {
+      F.src('g-col.ppm'); const B = await bake(folder()), P = split(B.day), C = P.rgb, w = 960, h = 1440, D = lights(B, w, h), one = (n, m, A) => F.image(n, m, (u, v, x, y) => { const q = A[y * n + x]; return [q, q, q]; }, { raw: true });
       return { closed: false, maps: { 'earth.day': { col: F.image(W1, H1, (u, v, x, y) => { const k = y * W1 + x; return [C[0][k], C[1][k], C[2][k], Math.min(.998, Math.sqrt(Math.max(0, P.light[k]) / 4))]; }), q: .88 }, 'earth.fine.r': { col: one(W, H, P.fine), q: .80 }, 'earth.dusk.r': { col: one(w, h, D), q: .84 } } };
     } },
     // the lamps inside 1,900 km as points: colour, how bright (its size, a share of the set's), its own chance
