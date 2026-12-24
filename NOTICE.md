@@ -59,6 +59,7 @@ The data in the stories is not relicensed by this project. Each keeps its source
 | FreeSurfer's fsaverage (Fischl et al. 1999, from TemplateFlow) and the MNI ICBM152 2009 average (Fonov et al.): brain surfaces | `packages/cdk5live/`, `packages/pet3d/` (FreeSurfer) | **TO FILL** |
 | Reactome, Gene Ontology and Disease Ontology (through the CDK5 story's data): pathways, process and disease names | `packages/cdk5live/` | Gene Ontology CC BY 4.0; Reactome and Disease Ontology: **TO FILL** |
 | Papers behind numbers and pictures: Patrick et al. 1999, Lee et al. 2000, Pao et al. 2023 (CDK5); Jónsson et al., Nature 2017, Bębenek and Ziuzia-Graczyk 2018, GRCh38 thread lengths (mutation) | `packages/cdk5live/`, `packages/mutation3d/` | cited; licences **TO FILL** |
+| Two recordings of cats from freesound.org: "Cat Meows 7x" by Kinoton (584895) and "cat meowing D100 AB.wav" by Archos (488750): eight single meows cut from them | `extras/cat/sounds.js` (`src/voice.py`) | CC0 |
 
 The authors' source files are not in the repository, only numbers derived from them.
 

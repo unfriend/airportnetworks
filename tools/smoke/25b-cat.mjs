@@ -167,6 +167,8 @@ block('cat', async () => {
     const bad = [], s = await story();
     const cl = await cp.evaluate(() => { const R = window.__w.R, L = window.__w.L, E = HOST.extras; return [E.steers(R), E.claims(R, 'select'), E.claims(R, 'squeeze'), E.steers(L), E.claims(L)]; });
     if (cl.join() !== 'true,false,false,false,false') bad.push('held (the right stick; its trigger, its grip; the left stick, any): ' + cl);
+    const ray = await cp.evaluate(() => { window.__wtick(2); const h = HOST.cur.peek('XR.ctrls').find(c => c.i === 1).hover; return h ? h.kind : ''; });
+    if (ray === 'shell') bad.push('the right ray is taken from the story');
     if (s.scene > 0.001) bad.push('in explore mode the stick that walks the cat moves the story\'s scene too, by ' + n2(s.scene));
     if (s.turn > 0.001) bad.push('with moving with the sticks on, the stick that walks the cat turns the wearer too, by ' + n2(s.turn) + ' rad');
     await tap(5, 2); await run(0.5);
@@ -192,7 +194,7 @@ block('cat', async () => {
     // the floor's: state() makes too much for every frame). Called afresh with a new body and the same chance each time
     await cp.evaluate(() => {
       const W = window.__w, C = HOST.extras.get('cat'), S = C.debug.S, F = C.debug.F, top = { table: [0.46, 0.5, 0.35], couch: [0.42, 0.45, 0.95] };
-      W.fresh = seed => { W.mute = true; HOST.extras.stop('test'); W.run(1.5, 50); S.B = C.debug.makeBody(); W.seed(seed); HOST.extras.start('cat', 'test'); W.run(0.1, 50); C.debug.eyeOf(S.K); };
+      W.fresh = seed => { W.mute = true; HOST.extras.stop('test'); W.run(1.5, 50); S.B = C.debug.makeBody(); W.seed(seed); HOST.extras.start('cat', 'test'); W.run(0.1, 50); };
       W.furnish = () => { const p = W.head.p; W.room([['floor', [p[0], 0, p[2]], 3, 3, 0], ['table', [p[0] + 0.55, top.table[0], p[2] - 1.3], 0.5, 0.35, 0.3], ['couch', [p[0] - 1.5, top.couch[0], p[2] - 0.5], 0.45, 0.95, 0.1], ['wall', [p[0] + 1.9, 1.2, p[2]], 4, 1.2, Math.PI / 2, true]]); };
       W.live = s => {
         const o = { far: 0, does: {}, acts: {}, on: {}, sofa: 0, wall: 0, air: 0, planes: 0, n: 0, t: 0, jumps: 0 }, H = W.me(), s0 = W.planes ? Math.sign(W.in('wall', H.x, 1, H.z).y) : 0, t0 = Date.now(); let j = false, last = null;

@@ -47,18 +47,18 @@
 - 3082: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
 - 3218: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
   - 3521: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3596: Extras (`HOST.extras`, `extras/`, v373) (15.2 KB)
-  - 3698: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
-- 3742: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3763: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3852: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3918: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 4036: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4081: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4091: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4112: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4229: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4322: From CLAUDE.md (6.1 KB)
+- 3596: Extras (`HOST.extras`, `extras/`, v373) (15.4 KB)
+  - 3699: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
+- 3743: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3764: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3853: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3919: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 4037: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4082: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4092: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4113: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4230: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4323: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3600,7 +3600,8 @@ copying the folder (and running `node tools/packages/scan.mjs`) is the whole cha
 the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a
 lot of code changes, just removing or replacing the file should be enough"; the folder "extras/<name> since it can be
 anything not just a game"). The first is the spaceships (`extras/ships/`, its `README.md`: the game, the shared set, its
-tests), the shell's module `ships.js` until v373. The contract an extra keeps (`extra.json`, its hooks, sounds, rooms):
+tests), the shell's module `ships.js` until v373; the second the cat (`extras/cat/`, its `README.md`: a pet that the right
+stick walks, and that lives by itself near you). The contract an extra keeps (`extra.json`, its hooks, sounds, rooms):
 `extras/README.md`; a starter to copy: `tools/extras/template/`. The studio's VR goggles (`flight.js`, below) stay the
 studio's feature, not an extra; they hold the controllers through the same slot.
 
