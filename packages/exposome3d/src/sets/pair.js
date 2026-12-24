@@ -19,7 +19,7 @@ SETS.pair = K => {
   // v: 0 in its place, 1 in the pocket, 2 back. In through the window: over to it, turning, then straight in
   function go(h, v, t) {
     const e = v < 1 ? v : 2 - v, a = st(0, .74, e), b = st(.52, 1, e), side = h.j.at[0] < 0 ? -1 : 1, x1 = HOME[0] + h.t[0], y1 = HOME[1] + h.t[1], z1 = HOME[2] + h.t[2], arc = Math.sin(Math.PI * a);
-    h.put(mix(mix(h.j.at[0], x1 + side * .03, a), x1, b), mix(mix(h.j.at[1], y1 + .03, a) + .07 * arc, y1, b), mix(mix(h.j.at[2], z1 + .46, a) + .08 * arc, z1, b), mix(h.j.r, h.r1, st(.05, .75, e)));
+    h.put(mix(mix(h.j.at[0], x1 + side * .03, a), x1, b), mix(mix(h.j.at[1], y1 + .03, a) + .07 * arc, y1, b), mix(mix(h.j.at[2], z1 + .46, a) + .17 * arc, z1, b), mix(h.j.r, h.r1, st(.05, .75, e)));
     h.tumble(t); h.q0.copy(h.mesh.quaternion); h.mesh.quaternion.copy(h.q0).slerp(h.q1, st(.12, .88, e)); h.uFit.value = st(.3, .85, e);
   }
 
@@ -90,13 +90,13 @@ vec3 pYarn(vec3 bead, float seed, float ph, float rho, float u) {
     mood: { top: '#150d16', low: '#08060a', pool: '#3a2233', size: .82, up: .08 },
     update(S, t) {
       go(G[0], S.pair_des, t); go(G[1], S.pair_zea, t);
-      const fa = S.pair_far; uFar.value = fa; far.visible = fa > .003;
+      const fa = S.pair_far, dim = .30 * fa * (1 - st(.2, 1, S.pair_same)); uFar.value = fa; far.visible = fa > .003;
       if (far.visible) { for (let i = 0; i < FARS.length; i++) { const q = FARS[i], h = FQ[i]; far.put(i, q[0] + .012 * Math.sin(.13 * t + 2 * i), q[1] + .016 * Math.sin(.17 * t + i), q[2], q[3]); dq.setFromAxisAngle(h.a, .05 * t).multiply(h.q); fQ[4 * i] = dq.x; fQ[4 * i + 1] = dq.y; fQ[4 * i + 2] = dq.z; fQ[4 * i + 3] = dq.w; } far.sent(); }
-      const er = S.pair_er, on = st(0, .55, er), open = st(.5, 1, er); rec.visible = Math.max(on, fa) > .003;
+      const er = S.pair_er, on = st(0, .55, er), open = st(.5, 1, er); rec.visible = Math.max(on, dim) > .003;
       if (rec.visible) {
         // the lid is up while the pocket is empty or a guest is on its way, and closes on it; the whole protein gives a little as it does
         const inA = st(.86, 1, S.pair_des) * (1 - st(1, 1.16, S.pair_des)), inB = st(.86, 1, S.pair_zea) * (1 - st(1, 1.16, S.pair_zea)), shut = Math.max(inA, inB), breath = .006 * Math.sin(.9 * t), up = open * (1 - shut);
-        uRec.value.set(Math.max(on, .30 * fa), open, shut, 0); cover.visible = open < .999; rec.position.set(HOME[0], HOME[1] - .10 * (1 - on), HOME[2] - .55 * (1 - on)); rec.rotation.set(0, -.55 * (1 - on) + .5 * breath, 0); rec.scale.setScalar(1 - .012 * shut + .4 * breath * (1 - shut));
+        uRec.value.set(Math.max(on, dim), open, shut, 0); cover.visible = open < .999; rec.position.set(HOME[0], HOME[1] - .10 * (1 - on), HOME[2] - .55 * (1 - on)); rec.rotation.set(0, -.55 * (1 - on) + .5 * breath, 0); rec.scale.setScalar(1 - .012 * shut + .4 * breath * (1 - shut));
         pivot.rotation.set(.82 * up, .12 * up, -.10 * up); hold.visible = open > .2;
         grip.visible = shut > .02; if (grip.visible) { for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) { const g = GR[k][i], l = g ? hx(S, k) : 0; if (g) for (let c = 0; c < 3; c++) { _a[c] = HOME[c] + g[0][c]; _b[c] = HOME[c] + g[1][c]; } grip.put(3 * k + i, _a, _b, .0022, C.thread, l * .8); } grip.sent(); }
       } else grip.visible = false;
@@ -107,7 +107,12 @@ vec3 pYarn(vec3 bead, float seed, float ph, float rho, float u) {
     },
     anchors: { des: () => [-.55, .55, .25], zea: () => [.55, .55, .25], pocket: () => [HOME[0], HOME[1] + .02, HOME[2] + .1], er: () => [HOME[0] + .34, HOME[1] + .50, HOME[2]], genes: () => [0, -.4, .2], g0: () => [-.17, -.16, .36], g1: () => [.15, -.30, .37], tie: () => [0, .3, .25] }, labels: [],
     cam: { default: [0, 8, 2.8, 0, 0, 0], join: J.pair.view, one: [10, 8, 1.15, -.42, .30, .2], other: [-10, 8, 1.15, .42, .30, .2], receptor: [-4, 7, 2.35, 0, -.02, 0], pocket: [-5, 5, 1.5, -.02, .02, .05], inside: [6, 3, 1.32, -.06, -.02, .05], genes: [-4, 6, 2.65, 0, .02, .05], twist: [-15, 7, 1.35, 0, .20, .22], spin: [-24, 9, .72, .02, .20, .25] },
-    controls: [],
+    controls: [{ key: 'view', label: T('ctl.pair.view'), options: [['pocket', T('ctl.pair.v.lock')], ['genes', T('ctl.pair.v.genes')], ['default', T('ctl.pair.v.both')]] },
+      { key: 'guest', label: T('ctl.pair.key'), when: c => c.view === 'pocket', options: [['des', T('ctl.pair.des')], ['zea', T('ctl.pair.zea')], ['none', T('ctl.pair.none')]] },
+      { key: 'show', label: T('ctl.pair.show'), when: c => c.view === 'genes', options: [['all', T('ctl.pair.all')], ['same', T('ctl.pair.same')], ['spun', T('ctl.pair.spun')]] }],
+    explore(c) { const lock = c.view === 'pocket', hang = c.view === 'genes'; return { pair_far: hang ? .45 : 1, pair_er: lock ? 1 : 0, pair_des: lock && c.guest !== 'zea' && c.guest !== 'none' ? 1 : 0, pair_zea: lock && c.guest === 'zea' ? 1 : 0, pair_genes: hang ? 1 : 0, pair_same: hang && c.show !== 'all' && c.show ? 1 : 0, pair_tie: hang && c.show === 'spun' ? 1 : 0 }; },
   });
 };
 SETS.pair.prep = ms => MODELS.prep('heroes pair', ms);
+// (beside the panel: to the right of it, and a little further off; the shift goes where there is no panel, the distance stays, so it is kept small. The join's own view stays as the sets on either side have it)
+SETS.pair.fit = { one: [0, 0, .05, -.18, 0, 0], other: [0, 0, .10, 0, 0, 0], receptor: [0, 0, .15, -.36, 0, 0], pocket: [0, 0, .08, -.26, 0, 0], inside: [0, 0, .08, -.22, 0, 0], genes: [0, 0, .42, -.15, 0, 0], twist: [0, 0, 0, -.14, 0, 0], spin: [0, 0, 0, -.10, 0, 0], default: [0, 0, .40, -.15, 0, 0] };
