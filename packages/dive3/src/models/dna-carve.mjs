@@ -4,11 +4,11 @@
 // pyrimidine's one, T and C), in the plane its atoms lie in, tipped against its partner's like a propeller, joined to its ribbon by a neck; the two of a pair meet past
 // the middle. Its outline is worked out from those atoms, so it lies within them when they come out of it (dna-atoms.mjs).
 // One frame a letter: x to the wide groove, y from the second strand to the first, z along the gene.
-import { TAU, D2R, add, sub, mul, mad, dot, cross, norm, mix, mix3, clamp, smooth, lin, smin } from '../../../../tools/forms/math.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, norm, mix, clamp, lin, smin } from '../../../../tools/forms/math.mjs';
 import { RISE, W, letter, PAIR } from './dna-way.mjs';
 import { SHAPES } from './dna-shapes.mjs';
 
-export const CREAM = lin('#dcc79c'), NECK = lin('#c3a272'), TAN = lin('#a07c66');   // the strands, and what lies in their shade; what lies between them where it is too small to have letters
+export const CREAM = lin('#dcc79c'), TAN = lin('#a07c66');   // the strands, and what lies in their shade; what lies between them where it is too small to have letters
 export const LETTER = { A: '#74a898', T: '#c98a92', G: '#d8b077', C: '#8f9cc8' };   // (the story's four, muted, as unglazed clay)
 export const OUT = 0.9, SIDE = 108.7 * D2R;   // the strands' middles: how far out, how far round from the wide groove
 export const HALF = 0.34, DEEP = 0.235, FLAT = [0.29, 0.125], ROUND = 2.6;   // half their breadth and thickness far off; the same near you (a ribbon); how square their section is

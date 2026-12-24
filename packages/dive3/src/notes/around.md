@@ -21,6 +21,8 @@ ring its window has become, darker and softer from -4.95 on. From -5.2 to -5.36 
 (`CYTO`, -5.50 to -5.66: as a whole, softly, first what stands high), has closed there, and the skin melts away over it (-5.60 to -5.84, `D3.melt` in `sets/cell.js`), its hung bodies over the
 picture's: never empty air, two skies or a jump. It opens over you, -5.86 to -6.52; chromatin behind that, and from about
 -7.4 finer thread. The lists `SHELLS`, `HOLES` and `CHAINS` in `around.js` say it exactly.
+Last, from Z -8.08, behind the helix: `deep`, a few great shapes of the nucleus, blurred on purpose (`uSoft`: a softer step of the same picture) and lit from one
+side, so that the helix stands out against them. It took the place of two shells (at -8.08 and -8.4) that read as murk.
 
 **How it begins.** Behind the lobules that hang over you (`lob.roof`, S6.md), which stand till then. From Z -4.32 it is drawn, 18 units off so that it lies behind them all round; from -4.34 to -4.52 they go a
 few cells at a time and it is what was behind, and from -4.46 to -4.6 it comes to its own 12.6 units (`uShell.w`). Change one of the two and look at -4.33, -4.45 and -4.6, up and back.
