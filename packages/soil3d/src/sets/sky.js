@@ -29,7 +29,7 @@ vec3 skyOver(vec3 c, vec3 d) {
   vec3 L = uPoolD.xyz; float s = dot(d, L), warm = smoothstep(0.26, 0.46, (uKeyC.r - uKeyC.b) / max(uKeyC.r, 1e-3)) * (1.0 - uSky.y), rain = smoothstep(0.75, 1.0, uSky.x), t = uT * 0.0010;
   vec2 q = d.xz / (d.y + 0.09), ax = normalize(L.xz + vec2(1e-4, 0.0)), qa = vec2(dot(q, ax), dot(q, vec2(-ax.y, ax.x)));
   vec2 p = mix(q * 0.050, vec2(qa.x * 0.085, qa.y * 0.021) + 0.02 * sin(qa.yx * 0.9), warm);
-  vec4 A = texture(uGrain, vec3(p + vec2(t, 0.31), 2.0), 3.2), B = texture(uGrain, vec3(p * 2.9 + vec2(2.0 * t, 0.12), 2.0), 2.6), C = texture(uGrain, vec3(p * 8.3 + vec2(0.52, 3.0 * t), 2.0), 1.6);
+  float lo = max(0.0, log2(0.32 / (d.y + 0.09))); vec4 A = textureLod(uGrain, vec3(p + vec2(t, 0.31), 2.0), 4.2 + 0.5 * lo), B = textureLod(uGrain, vec3(p * 2.3 + vec2(2.0 * t, 0.12), 0.0), 3.0 + lo), C = textureLod(uGrain, vec3(p * 7.1 + vec2(0.52, 3.0 * t), 0.0), 1.9 + lo);
   float m = 0.56 * A.z + 0.29 * B.z + 0.15 * C.z, th = mix(0.585, 0.40, uSky.x), k = smoothstep(th - 0.02 - 0.05 * warm, th + 0.13, m);
   vec2 g = (A.xy - 0.5) * 1.5 + (B.xy - 0.5) * 1.1 + (C.xy - 0.5) * 0.5, sd = mix(ax, vec2(1.0, 0.0), warm); float side = clamp(0.5 - 1.6 * dot(g, sd), 0.0, 1.0), deep = smoothstep(th, th + 0.26, m);
   k *= mix(smoothstep(0.03, 0.20, d.y), smoothstep(0.012, 0.075, d.y) * 0.9, warm); float near = exp2((s - 1.0) * 5.0);
