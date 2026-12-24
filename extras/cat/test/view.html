@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>The cat, on its own</title>
+<!-- the cat without the app (test/shots.mjs drives it; for a person: arrow keys walk, A jumps, B meows, S sits) -->
+<style>html,body{margin:0;height:100%;background:#8d8f92;overflow:hidden}canvas{display:block}</style>
+<script src="../../../three.min.js"></script>
+<script>
+window.HOST = { quietly: f => f(), extras: { register(k, f) { window.CAT = f({ key: k, url: u => '../' + u, quietly: g => g(), hold() {}, release() {}, busy: () => '', meta: () => ({}) }); } } };
+</script>
+</head><body><script src="../cat.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), W = +(Q.get('w') || innerWidth), H = +(Q.get('h') || innerHeight);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(W, H); document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 50); scene.background = new THREE.Color(Q.get('bg') || '#8d8f92');
+const floorTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = Q.get('floor') || '#a39c92'; x.fillRect(0, 0, 256, 256); x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 2; x.strokeRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(80, 80); t.anisotropy = 8; return t; })();
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: floorTex })); if (Q.get('floor') !== 'none') scene.add(floor);
+const V = window.VIEW = { ready: false, cam: { az: 0.6, el: 0.12, d: 1.6, at: [0, 0.15, 0], follow: false }, now: 0 };
+V.start = async o => { o = o || {}; if (!await CAT.load()) throw new Error(CAT.debug.D.fail); const d = CAT.debug; V.b = d.makeBody(); V.k = d.makeLook(o.shells === undefined ? 10 : o.shells); d.eyeOf(V.k); scene.add(V.k.g); V.k.U.uPix.value = H / Math.tan(cam.fov * Math.PI / 360) ; d.step(V.b, 0); V.ready = true; };
+V.sim = (s, f) => { const n = Math.round(s * 90); for (let i = 0; i < n; i++) { if (f) f(V.b, V.now); CAT.debug.step(V.b, 1 / 90); V.now += 1 / 90; } };
+V.draw = () => { const c = V.cam, a = c.follow ? [V.b.x + c.at[0], c.at[1], V.b.z + c.at[2]] : c.at, az = c.az + (c.turn ? V.b.yaw : 0); cam.position.set(a[0] + Math.sin(az) * Math.cos(c.el) * c.d, a[1] + Math.sin(c.el) * c.d, a[2] + Math.cos(az) * Math.cos(c.el) * c.d); cam.lookAt(a[0], a[1], a[2]); if (c.fov && cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); V.k.U.uPix.value = H / Math.tan(cam.fov * Math.PI / 360); } cam.updateMatrixWorld(); CAT.debug.put(V.k, V.b.G, V.b.S); R.render(scene, cam); };
+if (Q.has('play')) V.start().then(() => { const k = {}; onkeydown = e => { k[e.key] = 1; if (e.key === 'a') CAT.debug.jumpAsk(V.b, {}); if (e.key === 'b') V.b.meow = 1e-3; if (e.key === 's') V.b.pose = 'sit'; }; onkeyup = e => { k[e.key] = 0; }; V.cam.follow = true; let l = 0; const f = t => { const dt = Math.min(0.05, (t - l) / 1000); l = t; const x = (k.ArrowRight || 0) - (k.ArrowLeft || 0), y = (k.ArrowUp || 0) - (k.ArrowDown || 0); V.b.wantV = x || y ? (k.Shift ? 2.3 : 0.6) : 0; V.b.wantYaw = x || y ? Math.atan2(-x, -y) + Math.PI + Math.PI : null; if (x || y) V.b.wantYaw = Math.atan2(x, -y); V.sim(dt); V.draw(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
+</script>
