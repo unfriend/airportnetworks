@@ -69,6 +69,7 @@ decides on data and privacy questions.
 | One wrong letter (`mutation3d`, a package on the Experiments set) | *The mutation machine* (`mutation`) remade: the copying enzyme, a tree, qubits, a brass machine, the test | `mutation`'s data (the poster by Sakalli and von Haeseler); Protein Data Bank 6TNY, 2KOC; Jónsson et al., Nature 2017; Bębenek and Ziuzia-Graczyk, Current Genetics 2018; GRCh38 lengths | the authors' test numbers; our stand-in for the link; an example tree and rates; the brass machine is our picture |
 | Faster than the shark (`pass3d`, a package on the Experiments set) | *Pass it on* (`pass`) remade: sardines and a shark, the airports and an outbreak, skin cells, a signal inside a cell, a crowd; English and German | OpenFlights 2014 airports and 18,858 routes (ODbL), through `packages/airports`; NASA Blue Marble, Black Marble and VIIRS clouds, NOAA ETOPO 2022; Protein Data Bank 3NJP, 1NQL, 2M20, 2GS6, 1GRI, 1NVU, 6XI7, 6OIM, 6U2G, 1ERK, 2ERK; facts after Gerlotto et al. 2006, Brockmann and Helbing, Science 2013, Prior, Hood and Hartley, Cancer Research 2020 | real: airports, routes, Earth, protein shapes. A simple model: the outbreak. Computed live: the school. Made up: the illness, the people, how many pass a rumour on; how the proteins stand to one another where no entry shows it |
 | The living ovary (`ovary3d`, a package on the Experiments set) | *The aging ovary* (`ovary`) remade in 3D: an egg, the ovary, one month, 255 donors, a slice, two readers, fifty years | as `ovary`'s row: the poster by Chakraborty, Moustafa and Rendeiro (data GTEx), its numbers taken unchanged through `packages/ovary`; textbook figures (follicle numbers, sizes), their sources under "The living ovary: the papers behind its textbook facts" | the study's numbers, the lines read off its figures (approximate). Drawn by rules: every model and every donor slice; no GTEx image, id or donor detail. Illustrative: the network, the decision trees, the ribbon of numbers, which tissue piece lies on which slide. Voice synthetic (Kokoro) |
+| One ordinary morning (`exposome3d`, a package on the Experiments set) | *Invisible threads* (`exposome`) remade: a breakfast, 9,887 substances as real molecules, one molecule's way to a gene, the genome, two strangers with the same genes, a clot, the web of proteins, an airway, Europe | as `exposome`'s row: Lombardo, Hütter, Unterlass and Menche, Nat Commun 17, 5754 (2026), their deposit (Zenodo 18793297, CC BY 4.0), packed anew; the substances' structures from PubChem, folded with RDKit; gene places from UCSC refGene (hg38); Protein Data Bank 8QMO, 8XS8, 7R5J, 5FLM, 7E1Z, 4PYP, 4CSK, 3B97, 1AOI, 2DKO, 3ERD, 5KRC, 1TB6, 1HPN, 1UBQ (CC0); a computed sheet of real fats by Suman Samantray (Zenodo 8331752, **CC BY 4.0: the name stays in the credits**); OPM for how three proteins sit in it; NASA GIBS, Blue Marble and Black Marble, NOAA ETOPO 2022, Natural Earth; Poly Haven and ambientCG pictures (CC0) | the authors' numbers and layout. Drawn: the table, the clot, the airway, the way chromosomes are wound, the web's shape, the plumes (they say that a country reports, not how much), the newcomer in clay. Scales differ between things and say so. Voice synthetic (Kokoro) |
 
 ### Rebuilding and rights
 
@@ -141,7 +142,7 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
-`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d` and `ovary3d` (the
+`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d`, `ovary3d` and `exposome3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
 **The owner's answers, 24 December 2026** (by dialog, before `main`): whether each first story's authors (`lbi`, `nmd`, `topo`, `qubits`,
 `endo`, `cdk5`, `pet`, `micro`, `mutation`, `ovary`) agree to the remake: *Ask the authors first*. A remake goes to `main` once its
@@ -278,10 +279,10 @@ undone for clones and forks made before (GitHub showed no forks on 22 October 20
   but finetuned from Piper's English lessac voice, whose data is under a research licence (no commercial use; see the
   table). The owner, 24 December 2026: *Keep it, say so*, since the site is research and not commercial; both stories' credits
   name the voice and say "for non-commercial use only". A commercial use of the app would need another German voice.
-- [ ] **The exposome story's sources' terms.** Its numbers come from the authors' CC BY 4.0 deposit, which is built on
+- [ ] **The exposome stories' sources' terms** (`exposome` and its remake `exposome3d`). Its numbers come from the authors' CC BY 4.0 deposit, which is built on
   DisGeNET (a non-commercial licence for its academic edition) and the Global Burden of Disease study (IHME's
   non-commercial terms), among others. Check that showing derived numbers from them on the public site is allowed
-  before `main` moves with the story.
+  before `main` moves with either story.
 - [x] **A project licence** (below): MIT and CC BY 4.0 since 20 November 2026; the holder still to clarify.
 - [x] **The web font.** Until v212 `index.html` loaded B612 from Google Fonts, so every visitor's browser contacted
   Google's servers. Closed at v213 (26 November 2026): the font is served with the app from `fonts/` (the same files
