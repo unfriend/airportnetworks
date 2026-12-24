@@ -42,7 +42,7 @@ ok(mb < 14 << 20, `${(mb / 1048576).toFixed(1)} MB of models (aim: under 14 for 
 { const M = read('shaders').meta, n = M.list.length, want = S('engine/e2_scene.js').match(/^const FILES = \[([^\]]*)\]/m)[1].match(/\w+/g), have = fs.readdirSync(path.join(here, '..', 'data')).map(f => f.replace('.bin', ''));
   ok(!M.salt && !M.list.some(l => l.some(t => t.startsWith('//'))), `the programs' texts are the true ones, not a trial's${M.salt ? ' (SALTED with ' + M.salt + ': node packages/ovary3d/src/shaders.mjs writes them back)' : ''}`);
   ok(M.src === sources(), "the programs' texts are the scenes' as they are now (else: node packages/ovary3d/src/shaders.mjs)");
-  ok(n && M.ms.length === n && Object.values(M.of).every(i => i >= 0 && i < n) && M.at.vr.length && M.at.ar.length, `${n - M.page.length} programs and ${M.page.length} for the page alone, each with its time`);
+  ok(n && M.ms.length === n && Object.values(M.of).every(([i]) => i >= 0 && i < n) && M.none.length === n && M.at.vr.length && M.at.ar.length, `${n - M.page.length} programs and ${M.page.length} for the page alone, each with its time`);
   ok(want.slice().sort().join() === have.slice().sort().join(), 'the load fetches every file of data/, and no other'); }
 // the places two files share
 const place = S('models/organ.mjs').match(/RIPE = \[([^\]]*)\]/)[1].split(',').map(Number); ok(place.every((v, i) => v === O.place.ripe[i]), 'the ripe follicle stands where the room begins');

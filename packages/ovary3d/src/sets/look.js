@@ -667,11 +667,12 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // Once a set is built (sets/calm.js, loadSet) its materials' texts are made whole here: three.js puts nothing before them (RawShaderMaterial), so its own names, its precision and GLSL 3's
   // words for the old ones stand in PLAIN_V, PLAIN_F, and a program is its text alone: two materials that differ by a side or by how they blend share one. src/shaders.mjs has worked out what
   // each text comes to without what its main never uses (data/shaders.bin: list, the texts; of, a whole text's number -> its place in the list): materials whose texts come to the same share one
-  // program too, and the load can ask for them all before a set is built. A text the file does not know stays whole and is asked for on the spot: no fault, only slower.
+  // program too, and the load can ask for them all before a set is built. Several texts of one kind stand together in one (src/merge.mjs): uPick says which of them a material is, uN has the
+  // numbers in which they differ, `as` its uniforms' names in there, `none` the pictures some of them have (an empty one stands in: two kinds of sampler on one unit would refuse to draw). A text the file does not know stays whole and is asked for on the spot: no fault, only slower.
   const PRECISE = ['float', 'int', 'sampler2D', 'sampler2DArray', 'samplerCube', 'sampler3D'].map(t => `precision highp ${t};\n`).join('');
   const PLAIN_V = PRECISE + '#define FX_PLAIN 1\n#define attribute in\n#define varying out\n#define texture2D texture\n#define textureCube texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nuniform vec3 cameraPosition;\nattribute vec3 position;\nattribute vec3 normal;\n';
   const PLAIN_F = PRECISE + '#define varying in\n#define texture2D texture\n#define textureCube texture\n#define gl_FragColor fxOut\nuniform mat4 viewMatrix;\nuniform vec3 cameraPosition;\nout highp vec4 fxOut;\n';
-  const LEAN = new Map(), given = (list, of) => { for (const k in of) LEAN.set(k, list[of[k]]); };
+  const LEAN = new Map(), given = M => { for (const k in M.of) { const [p, pick, as, n] = M.of[k]; LEAN.set(k, { t: M.list[p], none: M.none[p], pick, as, n }); } };
   const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   // uDrawS: from the mesh's own frame into its set's (uSI * modelMatrix), uShowS: from there onto the picture, uEyeS and uSeatS: this eye and your seat in the set's frame
   const DU = { uDrawS: v1(new THREE.Matrix4()), uShowS: v1(new THREE.Matrix4()), uEyeS: v3(0, 0, 0), uSeatS: v3(0, 0, 0) }, drawn = { cam: null, m: null };
@@ -691,7 +692,9 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     const d = Object.keys(m.defines || {}).map(k => `#define ${k} ${m.defines[k]}\n`).join('');
     const v = PLAIN_V + d + drawnV(m.vertexShader), f = PLAIN_F + d + m.fragmentShader, key = sum(v + f), L = LEAN.get(key);
     m.userData.was = { name: m.name, v: m.vertexShader, f: m.fragmentShader, defines: m.defines, key };
-    m.isRawShaderMaterial = true; m.type = 'RawShaderMaterial'; m.glslVersion = THREE.GLSL3; m.defines = {}; m.name = ''; m.vertexShader = L ? L[0] : v; m.fragmentShader = L ? L[1] : f;
+    m.isRawShaderMaterial = true; m.type = 'RawShaderMaterial'; m.glslVersion = THREE.GLSL3; m.defines = {}; m.name = ''; m.vertexShader = L ? L.t[0] : v; m.fragmentShader = L ? L.t[1] : f;
+    // (a list of its own, the values in it still everyone's: two materials may stand on one list, the room's wall and its first pass)
+    if (L && L.as) { const U = m.uniforms = Object.assign({}, m.uniforms); U.uPick = v1(L.pick); if (L.n.length) U.uN = v1(L.n); for (const k in L.as) U[k] = U[L.as[k]]; for (const k of L.none) if (!U[k]) U[k] = v1(null); }
   }
   // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
   const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };

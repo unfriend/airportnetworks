@@ -657,7 +657,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  const PRECISE=['float','int','sampler2D','sampler2DArray','samplerCube','sampler3D'].map(t=>`precision highp ${t};\n`).join('');
  const PLAIN_V=PRECISE+'#define FX_PLAIN 1\n#define attribute in\n#define varying out\n#define texture2D texture\n#define textureCube texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nuniform vec3 cameraPosition;\nattribute vec3 position;\nattribute vec3 normal;\n';
  const PLAIN_F=PRECISE+'#define varying in\n#define texture2D texture\n#define textureCube texture\n#define gl_FragColor fxOut\nuniform mat4 viewMatrix;\nuniform vec3 cameraPosition;\nout highp vec4 fxOut;\n';
- const LEAN=new Map(),given=(list,of)=>{for(const k in of)LEAN.set(k,list[of[k]]);};
+ const LEAN=new Map(),given=M=>{for(const k in M.of){const[p,pick,as,n]=M.of[k];LEAN.set(k,{t:M.list[p],none:M.none[p],pick,as,n});}};
  const sum=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36);};
  const DU={uDrawS:v1(new THREE.Matrix4()),uShowS:v1(new THREE.Matrix4()),uEyeS:v3(0,0,0),uSeatS:v3(0,0,0)},drawn={cam:null,m:null};
  function onDraw(m,cam,o){
@@ -674,7 +674,8 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  const d=Object.keys(m.defines||{}).map(k=>`#define ${k} ${m.defines[k]}\n`).join('');
  const v=PLAIN_V+d+drawnV(m.vertexShader),f=PLAIN_F+d+m.fragmentShader,key=sum(v+f),L=LEAN.get(key);
  m.userData.was={name:m.name,v:m.vertexShader,f:m.fragmentShader,defines:m.defines,key};
- m.isRawShaderMaterial=true;m.type='RawShaderMaterial';m.glslVersion=THREE.GLSL3;m.defines={};m.name='';m.vertexShader=L?L[0]:v;m.fragmentShader=L?L[1]:f;
+ m.isRawShaderMaterial=true;m.type='RawShaderMaterial';m.glslVersion=THREE.GLSL3;m.defines={};m.name='';m.vertexShader=L?L.t[0]:v;m.fragmentShader=L?L.t[1]:f;
+ if(L&&L.as){const U=m.uniforms=Object.assign({},m.uniforms);U.uPick=v1(L.pick);if(L.n.length)U.uN=v1(L.n);for(const k in L.as)U[k]=U[L.as[k]];for(const k of L.none)if(!U[k])U[k]=v1(null);}
  }
  const code={shared:SHARED,vshared:VSHARED,light:LIGHT},own=(set,more)=>{const f=of(set);return Object.assign({},u,{uS:f.uS,uSI:f.uSI,uGain:f.uGain,uFogK:f.uFogK,uAlone:f.uAlone,uOther:f.uOther,uA:set.uA},typeof K!=='undefined'&&K.U?{uPx:K.U.uPx}:{},more);};
  return{u,code,own,demo,KEY,BOXES,studio,lin,back,curve,uncurve,hex,of,solid,glass,floor,over,add,beads,links,threads,glow,inst,mix,frame,stage,prep,moodOf,TILES,plain,given,whole:m=>[PLAIN_V,PLAIN_F].map((h,i)=>h+Object.keys(m.userData.was.defines||{}).map(k=>`#define ${k} ${m.userData.was.defines[k]}\n`).join('')+(i?m.userData.was.f:drawnV(m.userData.was.v))),was};
@@ -854,7 +855,7 @@ function askWords(q){
  return true;
 }
 function*askTexts(){
- if(!MODELS.there('shaders'))return;const T=MODELS.meta('shaders'),vr=!!HOST.session;FX.given(T.list,T.of);
+ if(!MODELS.there('shaders'))return;const T=MODELS.meta('shaders'),vr=!!HOST.session;FX.given(T);
  T.list.forEach(([v,f],i)=>{ASK.ms.set(v,Math.max(T.ms[i],ASK.ms.get(v)||0));if(!(vr&&T.page.includes(i))){ASK.q.push({v,f,ms:T.ms[i]});ASK.texts++;}});
  if(!HOST.session)yield*askRest();
 }

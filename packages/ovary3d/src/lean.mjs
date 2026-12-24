@@ -6,7 +6,7 @@
 //                                operations + .72 for every ten of a pixel's
 // comments gone, #ifdefs decided, #defines put in (one with arguments too: fwidth(x))
 const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/]=|[-+*/%(){};,.<>?:=!\[\]]/g;
-function words(src) {
+export function words(src) {
   const on = [], mac = {}, out = [], toks = t => { const T = t.match(TK) || []; if (T.join('').length !== t.replace(/\s+/g, '').length) throw new Error('lean: a sign in a shader that words() does not know: ' + t.slice(0, 200)); return T; };
   const put = (T, inside = []) => {
     const o = []; for (let i = 0; i < T.length; i++) {
@@ -27,7 +27,7 @@ function words(src) {
 // What `main` does not come to is left out, function by function and name by name, and no define is left: so materials whose texts come to the same share one program. gone: what the
 // pixels never read of the corners' work, a name of its own then and nothing handed over. Each kept thing on a line of its own (what a driver says names it)
 const EDGY = /\w/;
-function shake(T, gone) {
+export function shake(T, gone) {
   const D = [], by = new Map(); let i = 0, n = 0;
   const add = (names, text, o) => { const d = Object.assign({ names, text, keep: false }, o); D.push(d); for (const k of names) { const l = by.get(k); if (l) l.push(d); else by.set(k, [d]); } };
   while (i < T.length) {
@@ -93,7 +93,7 @@ export function lean([v, f]) {
   const F = shake(words(f)), gone = n => !F.read.has(n), V = trim(words(v), gone); return [shake(V, gone).text, F.text];
 }
 const WIDTH = { float: 1, bool: 1, int: 1, uint: 1, vec2: 2, vec3: 3, vec4: 4, ivec2: 2, ivec3: 3, bvec2: 2, bvec3: 3, mat2: 4, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0, samplerCube: 0, sampler3D: 0 };
-const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3, exp: 4, log: 4, tan: 4, round: 1, ceil: 1, trunc: 1, lessThan: 1, greaterThan: 1, tanh: 8, inverse: 8, any: 1, all: 1, not: 1 };
+const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3, log: 4, tan: 4, round: 1, ceil: 1, trunc: 1, lessThan: 1, greaterThan: 1, tanh: 8, inverse: 8, any: 1, all: 1, not: 1 };
 const BUILT = { fxOut: 4, gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_InstanceID: 1, gl_VertexID: 1, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
 function count(src) {
   const T = words(src).filter(t => !['highp', 'mediump', 'lowp', 'flat', 'const', 'smooth', 'centroid'].includes(t)), arr = new Set();
@@ -132,10 +132,10 @@ function count(src) {
     const t = pk();
     if (t === ';') { nx(); return 0; }
     if (t === '{') return block();
-    if (t === 'if') { nx(); eat('('); const c = expr(); eat(')'); const a = stmt(); let b = 0; if (pk() === 'else') { nx(); b = stmt(); } return c.o + Math.max(a, b); }
-    if (t === 'for') { const s = T.slice(i, i + 16).join(' ').match(/^for \( int (\w+) = (\d+) ; \1 < (\d+) ; \1 \+\+ \)/); if (!s) throw new Error('ops: a loop with whole numbers only'); env[s[1]] = 1; i += 14; const r0 = reads, n = +s[3] - +s[2], b = stmt(); reads = r0 + (reads - r0) * n; return b * n; }
+    if (t === 'if') { nx(); eat('('); const pick = pk() === 'uPick', c = expr(); eat(')'); const a = stmt(); let b = 0; if (pk() === 'else') { nx(); b = stmt(); } return c.o + (pick ? a + b : Math.max(a, b)); }   // (a branch between materials, merge.mjs: the driver has both to make)
+    if (t === 'for') { const s = T.slice(i, i + 16).join(' ').match(/^for \( int (\w+) = (\d+) ; \1 < (\w+) ; \1 \+\+ \)/); if (s && !(+s[3] >= 0)) { const k = T.indexOf(s[3]); s[3] = T[k + 1] === '=' ? T[k + 2] : 'x'; } if (!s || !(+s[3] >= 0)) throw new Error('ops: a loop with whole numbers only'); env[s[1]] = 1; i += 14; const r0 = reads, n = +s[3] - +s[2], b = stmt(); reads = r0 + (reads - r0) * n; return b * n; }
     if (t === 'return') { nx(); const e = pk() === ';' ? R(0, 0) : expr(); eat(';'); return e.o; }
-    if (t === 'discard') { nx(); eat(';'); return 0; }
+    if (t === 'discard' || t === 'continue' || t === 'break') { nx(); eat(';'); return 0; }
     if ((WIDTH[t] !== undefined || structs[t]) && /^[A-Za-z_]/.test(T[i + 1])) { nx(); let s = 0; for (;;) { const n = nx(); env[n] = structs[t] ? t : WIDTH[t]; if (pk() === '[') { arr.add(n); while (nx() !== ']') { /* its length */ } } if (pk() === '=') { nx(); s += expr().o; } if (pk() === ',') { nx(); continue; } eat(';'); return s; } }
     const s = plain(); eat(';'); return s;
   }

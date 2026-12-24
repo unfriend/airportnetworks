@@ -178,7 +178,7 @@ function askWords(q) {
 }
 // the texts are in: the materials have them to look up, and the asking begins; on a page with all of them, a turn each (a driver there makes them side by side, and nobody waits for one)
 function* askTexts() {
-  if (!MODELS.there('shaders')) return; const T = MODELS.meta('shaders'), vr = !!HOST.session; FX.given(T.list, T.of);
+  if (!MODELS.there('shaders')) return; const T = MODELS.meta('shaders'), vr = !!HOST.session; FX.given(T);
   T.list.forEach(([v, f], i) => { ASK.ms.set(v, Math.max(T.ms[i], ASK.ms.get(v) || 0)); if (!(vr && T.page.includes(i))) { ASK.q.push({ v, f, ms: T.ms[i] }); ASK.texts++; } });
   if (!HOST.session) yield* askRest();
 }
