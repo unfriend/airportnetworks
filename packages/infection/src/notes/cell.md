@@ -44,7 +44,7 @@ node packages/infection/src/models/cell.mjs <atoms folder> <the folder virus-ato
 
 The downloads (files.rcsb.org) are not in the repository. The set also reads from virus.bin the meshes `ha` and `na`, the arrays `spikes` and `rods` and the pictures `tiles`; from carpet.bin the array `near`.
 
-With its neighbours: the door ends at 210.7 (`VIRUS.HAND`), and from there on the crowd is this set's; the nucleus from outside is this set's only at widths over about 2.5e-6 m a view unit, nearer it is `core`'s; the threads are this set's until 254.0. The way's keys of the chapter follow the bubble and then the threads: when `RAIL`, `GO` or the ride's timing change, they must be fitted again.
+With its neighbours: the door ends at 210.7 (`VIRUS.HAND`); this set's bubble and virus stand from then on, in the door's colours at first (`uCt.w`, gone by 213.4), its pumps grow in within a second or two, and the crowd is this set's too; the nucleus from outside is this set's only at widths over about 2.5e-6 m a view unit, nearer it is `core`'s; the threads are this set's until 254.0. The way's keys of the chapter follow the bubble and then the threads: when `RAIL`, `GO` or the ride's timing change, they must be fitted again.
 
 ## Weak
 
