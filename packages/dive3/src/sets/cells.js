@@ -6,10 +6,12 @@
 //   round you it is flat, up to the horizon. In AR it is a piece with an end, a block of tissue as one cuts it: a flat top, a little wavy and not quite round, to about uBend.x units from the focus; a narrow
 //   edge (uBend.y its radius); and sides that go down uBend.z, then round another such edge and in under it, on which the same ground runs on: its lobules, plates and channels are the piece's own, not a picture laid over it. It comes in
 //   from the horizon while the liver's skin leaves, keeps its size, and from Z -4.45 it keeps to the same cells and passes outwards with them (they are drawn wider by then: CELL_WIN.wide)
-//   uRoof.x over 0 (only for lob.roof, lobule.js): the other face of the cleft you stand in: the same ground upside down, that many units over the plane above the focus, coming down to it uRoof.y units off
+//   uDell: round you, once you are among the cells (from Z -4.2), the ground is a dell: flat as far as our own cell and its neighbours, and from there on it rises on all sides, so that the plates stand round
+//   you as walls with their channels and red cells. How far off it begins, how strongly it bends (one over its radius), up to which slope
 const LOB_EDGE = {
-  uBend: { value: new THREE.Vector4(1e6, 1, 1, 0) }, uEdge: { value: new THREE.Vector4(1, 0, 0, 400) }, uFlat: { value: new THREE.Vector2(0, 1) }, FROM: -2.12, uFillA: { value: new THREE.Vector3() }, uSky: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
+  uBend: { value: new THREE.Vector4(1e6, 1, 1, 0) }, uEdge: { value: new THREE.Vector4(1, 0, 0, 400) }, uDell: { value: new THREE.Vector3(1e6, 0, 0) }, FROM: -2.12, uFillA: { value: new THREE.Vector3() }, uSky: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
   at(Z) {
+    { const k = DIVE.xr && !DIVE.ar && Z < -4.2 ? Math.min(1, (-4.2 - Z) / .5) : 0, q = k * k * (3 - 2 * k); this.uDell.value.set(k ? Math.max(3.4, 34 * CELL_WIN.wide(Z) * 1e-6 / Math.pow(10, Z)) : 1e6, q / 5, 1.3); }
     this.uEdge.value.copy(D3.u.uEdge.value); const on = DIVE.ar && Z < this.FROM, k = Math.min(1, Math.max(0, (this.FROM - Z) / .5)); this.on = on;
     // (the piece's sides lie away from the lamp, in the light that comes from all round: in the body's own, a cool one, they would be violet)
     { const w = on ? k : 0, m = (o, r, g, b) => { const v = o.value.copy(D3.u[o === this.uFillA ? 'uFillA' : o === this.uSky ? 'uSky' : 'uRim'].value); v.x *= 1 + (r - 1) * w; v.y *= 1 + (g - 1) * w; v.z *= 1 + (b - 1) * w; }; m(this.uFillA, 1.25, .92, .5); m(this.uSky, 1, .84, .62); m(this.uRim, .8, .45, .2); }
@@ -17,11 +19,11 @@ const LOB_EDGE = {
     const w = Math.pow(10, Math.max(0, -4.45 - Z)) * CELL_WIN.wide(Z); this.uBend.value.set(14 * Math.pow(2.15 / 14, k * k * (3 - 2 * k)) * w, .16 * w, .95 * w, .035 * k / w); this.uEdge.value.set(1, 0, 0, 400);
   },
   glsl: `
-uniform highp vec4 uBend; uniform highp vec2 uRoof; vec4 lobRoll = vec4(1.0, 0.0, 0.0, 0.0); float lobFlip = 1.0;
+uniform highp vec4 uBend; uniform highp vec3 uDell; vec4 lobRoll = vec4(1.0, 0.0, 0.0, 0.0);
 float lobOut(vec2 u) { return uBend.x * (1.0 + 0.045 * (u.x * u.x - u.y * u.y) + 0.05 * u.x * u.y * (1.0 + u.x) + 0.022 * (4.0 * u.y * u.y - 3.0) * u.y); }   // (how far off the piece's edge is that way)
 vec3 lobBent(vec3 P) {
   float r = length(P.xz); vec2 u = P.xz / max(r, 1e-4);
-  if (uRoof.x > 0.0) { float q = r / uRoof.y, d = uPlane - P.y, t = -3.0 * uRoof.x * q * q / uRoof.y, l = 1.0 / sqrt(1.0 + t * t); lobRoll = vec4(l, t * l, u); lobFlip = -1.0; return vec3(u * (r - d * t * l), uPlane + uRoof.x * (1.0 - q * q * q) + d * l).xzy; }
+  if (uDell.y > 0.0) { float w = r - uDell.x; if (w <= 0.0) return P; float h = min(w * uDell.y, uDell.z), c = cos(h), t = sin(h), l = w - h / uDell.y, d = uPlane - P.y; lobRoll = vec4(c, -t, u); return vec3(u * (uDell.x + t / uDell.y + l * c + d * t), uPlane + (1.0 - c) / uDell.y + l * t - d * c).xzy; }
   if (uBend.x > 1e5) return P;
   float R = lobOut(u), w = r - R; P.y += uBend.w * smoothstep(0.5, 1.6, r) * (sin(P.x * 2.3 + 0.7) + sin(P.z * 2.9 + P.x * 1.1)); if (w <= 0.0) return P;
   // (over the edge, down the side, round the lower edge and in along the underside to its middle, and there it ends)
@@ -30,11 +32,11 @@ vec3 lobBent(vec3 P) {
 }
 float lobPast(vec2 m) { return uBend.x > 1e5 ? -9.0 : length(m) * uScale - lobOut(m / max(length(m), 1e-4)); }   // (how far past the start of the piece's edge a place is)
 float lobShut(vec2 m) { return 1.0 - smoothstep(-0.4, 0.0, lobPast(m)); }   // (a vein over which the edge comes has closed before: a hole that is folded over it would be cut to a corner)
-vec3 lobStand(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x + n.y * lobRoll.y - a), lobFlip * (n.y * lobRoll.x - a * lobRoll.y)).xzy; }
-vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw), y = lobFlip * n.y; return vec3(n.xz + lobRoll.zw * (a * lobRoll.x - y * lobRoll.y - a), y * lobRoll.x + a * lobRoll.y).xzy; }
+vec3 lobStand(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x + n.y * lobRoll.y - a), n.y * lobRoll.x - a * lobRoll.y).xzy; }
+vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw), y = n.y; return vec3(n.xz + lobRoll.zw * (a * lobRoll.x - y * lobRoll.y - a), y * lobRoll.x + a * lobRoll.y).xzy; }
 `,
   // a material that goes round it: its point and its normal, once they stand in the scene's units
-  on1(m, roof = this.uFlat) { const a = m.vertexShader, b = a.replace(/(vN = normalize\(vec3\((?:m\.x \* k, m\.y, m\.z \* k|vN\.x \* b, vN\.y, vN\.z \* b)\)\);)/g, '$1 vP = lobBent(vP); vN = lobStand(vN);'); if (a === b) throw new Error('lobule: the look has moved its line'); m.vertexShader = b.includes('vec3 lobBent(') ? b : b.replace('void main() {', () => this.glsl + 'void main() {'); Object.assign(m.uniforms, { uBend: this.uBend, uEdge: this.uEdge, uRoof: roof, uFillA: this.uFillA, uSky: this.uSky, uRim: this.uRim }); return m; },
+  on1(m) { const a = m.vertexShader, b = a.replace(/(vN = normalize\(vec3\((?:m\.x \* k, m\.y, m\.z \* k|vN\.x \* b, vN\.y, vN\.z \* b)\)\);)/g, '$1 vP = lobBent(vP); vN = lobStand(vN);'); if (a === b) throw new Error('lobule: the look has moved its line'); m.vertexShader = b.includes('vec3 lobBent(') ? b : b.replace('void main() {', () => this.glsl + 'void main() {'); Object.assign(m.uniforms, { uBend: this.uBend, uEdge: this.uEdge, uDell: this.uDell, uFillA: this.uFillA, uSky: this.uSky, uRim: this.uRim }); return m; },
 };
 // LOB_GLEAM: the liver's skin is wet: a lamp behind it glints on it, one sharp light that drifts a little as you breathe (liver.js). uLamp the way to that lamp, which goes over into the key while the skin opens:
 // the lobules' softer sheen has it too
@@ -84,6 +86,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   p.xz *= min(1.0, (uRing.x - 0.02) / (length(p.xz) * uScale + 1e-6));   // (it ends inside the cut)
   vec3 S = lobFlat(uSeat - lobBent(vec3(p.x * uScale, uPlane, p.z * uScale))); float k = mix(1.0, lobRise(p.xz, lobPx(S, length(S))), uPaint);
   p.y = p.y * (0.12 + 0.88 * k) + uSink + 2.5 * (1.0 - smoothstep(-20.0, 25.0, uFront - length(p.xz)));
+  vUv.y += 0.012 * max(p.y - 3.0, 0.0);   // (the grain runs on down their sides)
   { float g = mix(0.46, 1.0, k); n = normalize(vec3(n.x * g, max(n.y, 0.3), n.z * g)); } vKind.y *= k; vBake.xy = mix(vec2(1.0), vBake.xy, k); vBake.z *= k;
 }`;
 // uFine: how near you are (CELL_WIN.fine, sets/cell.js): the same picture again, seven times as fine, and a broad dull gloss in place of the wet one.
