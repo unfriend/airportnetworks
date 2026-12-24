@@ -608,7 +608,7 @@ SETS.cell = function (K) {
       const near = S.cell_fine > .5 || LK.U.uFin.value < .5; fine(vil.geometry, near); fine(lidV.geometry, near);
       ribs.geometry.setDrawRange(0, LK.U.uFin.value > .5 ? Math.round(nr * .74) : nr);   // (a headset leaves out some of the free ones, the last)
       vil.geometry.instanceCount = Math.round(nVil * (1 - .85 * clamp((S.cell_zoom - .1) * 1.6, 0, 1)));   // (fewer as the view dives past them)
-      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; set.skin = k < .6 ? .80 - .85 * k : 0;   // (closed, the lens looks at its near side)
+      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; set.skin = .80 - .85 * k; set.skinK = clamp((.75 - k) / .35, 0, 1);   // (closed, the lens looks at its near side)
       iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },
     anchors: { nucleus: c3(H.nc), golgi: c3(H.gc), centrosome: c3(H.cent), mito: [.56, -.34, .20] },
@@ -932,7 +932,7 @@ const LOOK = { on: false, focus: 3.5, o: { linear: false, half: 400, exp: 1 }, v
 function lookFrame(t, xr) {
   if (!LOOK.on) { LOOK.on = true; const bin = new THREE.BufferGeometry(); bin.addEventListener('dispose', () => { LENS.dispose(); LK.drop(); }); const m = new THREE.Mesh(bin, new THREE.MeshBasicMaterial()); m.visible = false; GL.scene.add(m); BACK.make(GL.scene); }
   GL.stars.visible = false; const o = LOOK.o; o.linear = !xr && LENS.step > 0 && LENS.ok !== false;
-  if (xr) o.half = (typeof XR !== 'undefined' && XR.viewH ? XR.viewH : 1800) / 2; else { GL.renderer.getDrawingBufferSize(LOOK.sz); o.half = LOOK.sz.y / 2 * (o.linear ? LENS.scale(LOOK.sz) : 1); LOOK.focus = Math.max(.05, LOOK.v.copy(_vt).sub(GL.camera.position).length() * LOOK.near); let a = 0, w = 1e-4; LENS.soft = 0; for (const k in GL.sets) { const q = GL.sets[k], b = q.group.visible && q.uA ? q.uA.value : 0; a += b * (q.lens === undefined ? 1 : q.lens); w += b; LENS.soft = Math.max(LENS.soft, Math.min(1, 8 * b, 8 * (1 - b))); if (q.skin && b > .5) LOOK.focus = Math.max(.3, q.group.getWorldPosition(LOOK.w).sub(GL.camera.position).length() - q.skin); } LENS.aperture = LOOK.ap * (w > .01 ? a / w : 1); }
+  if (xr) o.half = (typeof XR !== 'undefined' && XR.viewH ? XR.viewH : 1800) / 2; else { GL.renderer.getDrawingBufferSize(LOOK.sz); o.half = LOOK.sz.y / 2 * (o.linear ? LENS.scale(LOOK.sz) : 1); LOOK.focus = Math.max(.05, LOOK.v.copy(_vt).sub(GL.camera.position).length() * LOOK.near); let a = 0, w = 1e-4; LENS.soft = 0; for (const k in GL.sets) { const q = GL.sets[k], b = q.group.visible && q.uA ? q.uA.value : 0; a += b * (q.lens === undefined ? 1 : q.lens); w += b; LENS.soft = Math.max(LENS.soft, Math.min(1, 8 * b, 8 * (1 - b))); if (q.skin && b > 0) { const k = Math.min(1, Math.max(0, (b - .1) / .85)) * (q.skinK === undefined ? 1 : q.skinK); LOOK.focus += (Math.max(.3, q.group.getWorldPosition(LOOK.w).sub(GL.camera.position).length() - q.skin) - LOOK.focus) * k * k * (3 - 2 * k); } } LENS.aperture = LOOK.ap * (w > .01 ? a / w : 1); }
   LK.frame(t, o); BACK.frame(t, xr && !XR.clear, xr);
 }
 LOOK.near = .93; LOOK.ap = 1;

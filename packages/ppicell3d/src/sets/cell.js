@@ -39,7 +39,7 @@ SETS.cell = function (K) {
       const near = S.cell_fine > .5 || LK.U.uFin.value < .5; fine(vil.geometry, near); fine(lidV.geometry, near);
       ribs.geometry.setDrawRange(0, LK.U.uFin.value > .5 ? Math.round(nr * .74) : nr);   // (a headset leaves out some of the free ones, the last)
       vil.geometry.instanceCount = Math.round(nVil * (1 - .85 * clamp((S.cell_zoom - .1) * 1.6, 0, 1)));   // (fewer as the view dives past them)
-      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; set.skin = k < .6 ? .80 - .85 * k : 0;   // (closed, the lens looks at its near side)
+      const k = clamp(S.cell_lid, 0, 1); lid.visible = lidV.visible = k < .999; set.skin = .80 - .85 * k; set.skinK = clamp((.75 - k) / .35, 0, 1);   // (closed, the lens looks at its near side)
       iris.uIris.value.w = -.2 + 2.05 * k; iris.uIrisG.value = clamp(k * 12, 0, 1);
     },
     anchors: { nucleus: c3(H.nc), golgi: c3(H.gc), centrosome: c3(H.cent), mito: [.56, -.34, .20] },
