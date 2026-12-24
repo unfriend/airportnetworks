@@ -74,12 +74,13 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
       fine.value = L.win(9, 9, -2.00, -2.32); face.material.polygonOffset = fine.value < 1;                                   // under about a centimetre the pictures are past their grain: the flesh goes on in its own colours, as the lawn's does
       const a = Math.max(0, Math.min(1, S.head_air)), c = Math.max(0, Math.min(1, S.head_catch)), P = drops.at.iPos, C = drops.at.iCol;
       mist.value = .30 * a * L.win(9, 9, -1.15, -1.45); air.visible = mist.value > .01;
+      const few = L.win(9, 9, -2.70, -3.15);                                      // (drawn larger than life, for the wide view: close to the lawn they shot past your seat)
       const front = a * 1.22, soft = .06;                                         // how far into the head the breath has come
       for (let i = 0; i < N; i++) {
         const u = (PH[i] + t * SPD[i]) % 1, j = 4 * i, on = Math.max(0, Math.min(1, (front - u) / soft));
         const k = u * (PTS - 1), k0 = k | 0, e = k - k0, b = (WHO[i] * PTS + k0) * 3, b2 = b + (k0 < PTS - 1 ? 3 : 0);
         P[j] = PATH[b] + (PATH[b2] - PATH[b]) * e; P[j + 1] = PATH[b + 1] + (PATH[b2 + 1] - PATH[b + 1]) * e;
-        P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e; P[j + 3] = RAD[i] * on;
+        P[j + 2] = PATH[b + 2] + (PATH[b2 + 2] - PATH[b + 2]) * e; P[j + 3] = RAD[i] * on * few;
         C[j] = cb[0]; C[j + 1] = cb[1]; C[j + 2] = cb[2]; C[j + 3] = 40 + 60 * on;
       }
       const siteR = Math.max(.003, .020 * Math.pow(L.w / .055, .62));             // the one on SITE, as the view falls to it

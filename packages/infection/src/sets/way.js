@@ -40,29 +40,34 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [209.13, at(9 * NM, 60 * NM), 7.6e-8, ground(9)],   // door.sugar +8.8
   [213, at(0, 5 * NM), 1.1e-7, ground(11)],   // door.carried +2.8
   [219.09, at(0, -80 * NM), 1.6e-7, ground(10)],   // door.carried +9.5
-  [220.86, at(-0.102 * UM, -0.088 * UM), 1.3e-7, ground(8)],   // ride.rails -0.5
-  [222.14, at(0.048 * UM, -0.157 * UM), 8.6e-8, ground(8)],   // ride.rails +0.9
-  [224.23, at(0.133 * UM, -0.269 * UM), 8.6e-8, ground(8)],   // ride.rails +3.2
-  [225.68, at(0.353 * UM, -0.137 * UM), 1.9e-7, ground(8)],   // ride.rails +4.8
-  [227.14, at(1.625 * UM, -2.954 * UM), 4.4e-7, ground(8)],   // ride.rails +6.4
-  [228.5, at(0.858 * UM, -4.005 * UM), 6.6e-7, ground(8)],   // ride.rails +7.9
-  [229.95, at(1.010 * UM, -5.775 * UM), 6.9e-7, ground(8)],   // ride.rails +9.5
-  [231.14, at(0.743 * UM, -7.099 * UM), 5.6e-7, ground(8)],   // ride.rails +10.8
-  [232.34, at(0.898 * UM, -9.090 * UM), 3.4e-7, ground(8)],   // ride.acid +0
-  [233.43, at(0.957 * UM, -9.082 * UM), 2e-7, ground(8)],   // ride.acid +1.2
-  [234.61, at(0.986 * UM, -8.942 * UM), 1.4e-7, ground(8)],   // ride.acid +2.5
-  [236.43, at(0.997 * UM, -8.994 * UM), 1.2e-7, ground(8)],   // ride.acid +4.5
-  [238.96, at(0.987 * UM, -8.969 * UM), 1e-7, ground(8)],   // ride.spring -0.7
-  [240.6, at(1.006 * UM, -8.986 * UM), 3.6e-8, ground(8)],   // ride.spring +1.1
-  [241.69, at(1.069 * UM, -9.029 * UM), 2.6e-8, ground(8)],   // ride.spring +2.3
-  [244.24, at(1.046 * UM, -9.014 * UM), 2.5e-8, ground(8)],   // ride.spring +5.1
-  [246.96, at(1.058 * UM, -9.022 * UM), 2.5e-8, ground(8)],   // ride.spring +8.1
-  [249.01, at(1.011 * UM, -8.989 * UM), 5.5e-8, ground(8)],   // ride.eight -0.5
-  [251.01, at(1.053 * UM, -9.023 * UM), 1.2e-7, ground(8)],   // ride.eight +1.7
-  [253.55, at(0.993 * UM, -8.954 * UM, 0.008 * UM), 1.6e-7, ground(8)],   // ride.eight +4.5
-  [255.55, at(1.324 * UM, -9.348 * UM, -0.042 * UM), 1.9e-7, ground(8)],   // ride.eight +6.7
-  [257.37, at(1.349 * UM, -10.189 * UM, -0.226 * UM), 2.7e-7, ground(8)],   // ride.eight +8.7
-  [259.1, at(1.723 * UM, -11.322 * UM, -1.302 * UM), 4.8e-7, ground(8)],   // ride.eight +10.6
+  [219.95, at(0.038 * UM, -0.037 * UM), 1.4e-7, ground(8)],   // ride.rails -1.5
+  [221.23, at(-0.065 * UM, -0.062 * UM), 8.8e-8, ground(8)],   // ride.rails -0.1
+  [222.14, at(-0.051 * UM, -0.222 * UM), 3.8e-8, ground(8)],   // ride.rails +0.9
+  [223.14, at(-0.017 * UM, -0.179 * UM), 2.4e-8, ground(8)],   // ride.rails +2
+  [224.5, at(0.042 * UM, -0.216 * UM), 2.3e-8, ground(8)],   // ride.rails +3.5
+  [225.68, at(-0.070 * UM, -0.210 * UM), 2.6e-8, ground(8)],   // ride.rails +4.8
+  [227.14, at(0.820 * UM, -0.168 * UM), 1.6e-7, ground(8)],   // ride.rails +6.4
+  [228.41, at(1.940 * UM, -4.019 * UM), 5.6e-7, ground(8)],   // ride.rails +7.8
+  [229.77, at(0.631 * UM, -3.446 * UM), 9.3e-7, ground(8)],   // ride.rails +9.3
+  [231.23, at(1.203 * UM, -5.327 * UM), 8.3e-7, ground(8)],   // ride.rails +10.9
+  [232.43, at(0.761 * UM, -6.716 * UM), 4.5e-7, ground(8)],   // ride.acid +0.1
+  [233.61, at(0.956 * UM, -9.101 * UM), 2.2e-7, ground(8)],   // ride.acid +1.4
+  [234.97, at(1.003 * UM, -8.999 * UM), 1.4e-7, ground(8)],   // ride.acid +2.9
+  [236.61, at(0.997 * UM, -8.990 * UM), 1.1e-7, ground(8)],   // ride.acid +4.7
+  [238.43, at(0.988 * UM, -8.930 * UM), 7.8e-8, ground(8)],   // ride.acid +6.7
+  [239.69, at(0.969 * UM, -9.052 * UM), 2.9e-8, ground(8)],   // ride.spring +0.1
+  [240.87, at(1.010 * UM, -9.042 * UM), 1.5e-8, ground(8)],   // ride.spring +1.4
+  [242.51, at(1.003 * UM, -9.041 * UM), 1.3e-8, ground(8)],   // ride.spring +3.2
+  [244.33, at(1.003 * UM, -9.042 * UM), 1.3e-8, ground(8)],   // ride.spring +5.2
+  [246.33, at(1.012 * UM, -9.040 * UM), 1.4e-8, ground(8)],   // ride.spring +7.4
+  [247.78, at(1.012 * UM, -9.047 * UM), 1.5e-8, ground(8)],   // ride.spring +9
+  [249.28, at(0.997 * UM, -9.021 * UM), 2.6e-8, ground(8)],   // ride.eight -0.2
+  [250.83, at(1.054 * UM, -9.163 * UM), 1.2e-7, ground(8)],   // ride.eight +1.5
+  [252.1, at(1.041 * UM, -9.127 * UM, -0.003 * UM), 1.6e-7, ground(8)],   // ride.eight +2.9
+  [253.55, at(1.014 * UM, -9.027 * UM, 0.009 * UM), 1.7e-7, ground(8)],   // ride.eight +4.5
+  [255.55, at(1.119 * UM, -9.437 * UM, -0.034 * UM), 1.9e-7, ground(8)],   // ride.eight +6.7
+  [257.37, at(1.395 * UM, -10.209 * UM, -0.251 * UM), 2.7e-7, ground(8)],   // ride.eight +8.7
+  [259.1, at(1.707 * UM, -11.338 * UM, -1.318 * UM), 4.8e-7, ground(8)],   // ride.eight +10.6
   [260.88, at(1.2 * UM, -11.2 * UM, -.8 * UM), 9e-7, ground(14)],   // copy.gate +1
   [264.15, at(1.5 * UM, -13.18 * UM, -2.59 * UM), 1.5e-7, ground(8)],   // copy.gate +4.6
   [265.97, at(1.5 * UM, -13.2 * UM, -2.6 * UM), 1.3e-7, ground(16)],   // copy.gate +6.6
@@ -74,8 +79,10 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [280.31, at(1.3 * UM, -17 * UM, -4 * UM), 0.0000015, ground(10)],   // copy.net +0.5
   [300.45, at(1.3 * UM, -17 * UM, -4 * UM), 0.00000175, ground(10)],   // copy.hubs +9
   [301.9, at(0, -9 * UM), 0.0000105, ground(12)],   // out.bud -0.6
-  [304.99, at(72 * NM, 66 * NM), 2.05e-7, ground(16)],   // out.bud +2.8
-  [310.26, at(72 * NM, 92 * NM), 2.6e-7, ground(18)],   // out.bud +8.6
+  [304.81, at(72 * NM, 66 * NM), 2.05e-7, ground(16)],   // out.bud +2.6
+  [307.17, at(80 * NM, 64 * NM), 2.05e-7, ground(16)],   // out.bud +5.2
+  [308.54, at(110 * NM, 52 * NM, -62 * NM), 1e-7, ground(7)],   // out.bud +6.7
+  [311.54, at(114 * NM, 62 * NM, -62 * NM), 1.05e-7, ground(8)],   // out.bud +10
   [313.83, at(0, 0, -6 * UM), 0.000042, ground(38)],   // out.ring +2.4
   [316.37, at(0, 0, -4 * UM), 0.00015, ground(72)],   // out.ring +5.2
   [319.83, at(0, 0, -2 * UM), 0.00019, ground(77)],   // out.ring +9
@@ -106,4 +113,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [53.37, ''], [65.54, 'week'], [77.04, '
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "back": 53.37, "front": 64.63, "fold": 73.4, "fly": 80.08, "snap": 381.83, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };
+const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "snip": 309.95, "back": 53.37, "front": 64.63, "fold": 73.4, "fly": 80.08, "snap": 381.83, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };

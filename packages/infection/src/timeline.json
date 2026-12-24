@@ -121,7 +121,7 @@
     { "t": 210.14, "on": "panel", "what": "line", "line": "door.carried" },
     { "t": 211.55, "on": "virus_in", "what": "ramp", "dur": 6.36, "from": 0.4, "to": 1 },
     { "t": 216.27, "on": "sound", "what": "cue", "name": "bubble", "set": "trip", "at": "origin", "opt": {"gain": 0.24, "pitch": 0.6}, "note": "the pit closes" },
-    { "t": 219.91, "on": "cell_ride", "what": "ramp", "dur": 14, "from": 0, "to": 1 },
+    { "t": 219.91, "on": "cell_ride", "what": "ramp", "dur": 15.5, "from": 0, "to": 1 },
     { "t": 221.02, "on": "panel", "what": "line", "line": "ride.rails" },
     { "t": 221.05, "on": "panel", "what": "line", "line": "ride.title" },
     { "t": 221.86, "on": "panel", "what": "line", "line": "ride.credits" },

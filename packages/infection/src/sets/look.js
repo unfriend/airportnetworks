@@ -636,9 +636,9 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }
   // a cap of haze in a headset, behind all there is of a set that sinks into the dark (f.uDeep 1): the last of the solids, at the far end of the depth, so it costs only where nothing stands
-  function cap(geo) {
+  function cap(k = 1) {   // (k: brighter, where the haze lies thick on what it closes)
     return new THREE.ShaderMaterial({ name: 'fx-cap', uniforms: Object.assign({}, u, { uA: v1(1), uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(0, 0, 0, 0), uAlone: v1(1), uOther: v1(0) }), side: THREE.BackSide, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,
-      vertexShader: SHARED + 'varying vec3 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vC = fxFin(0.4 * fxBack(normalize(w.xyz - cameraPosition))); vec4 c = projectionMatrix * viewMatrix * w; c.z = c.w * 0.999999; gl_Position = c; }',
+      vertexShader: SHARED + 'varying vec3 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vC = fxFin(' + (0.4 * k).toFixed(3) + ' * fxBack(normalize(w.xyz - cameraPosition))); vec4 c = projectionMatrix * viewMatrix * w; c.z = c.w * 0.999999; gl_Position = c; }',
       fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }' });
   }
   let stageMesh = null;
