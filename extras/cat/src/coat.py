@@ -119,7 +119,7 @@ ao = np.clip(ao, 0, 1); say('shade')
 sm = lambda a, b, x: (lambda y: y * y * (3 - 2 * y))(np.clip((x - a) / (b - a), 0, 1))
 mixc = lambda a, b, x: a * (1 - x[:, None]) + b * x[:, None]
 lin = lambda h: ((np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255) ** 2.2)
-x, y, z = P.T; q = P - B.HEAD; ax = np.abs(x); qx = np.abs(q[:, 0]); qy, qz = q[:, 1], q[:, 2]
+x, y, z = P.T; q = (P - B.HEAD) / B.HS; ax = np.abs(x); qx = np.abs(q[:, 0]); qy, qz = q[:, 1], q[:, 2]
 n1 = fbm(P + (np.sign(x) * 7)[:, None] * 0, .16, 11, 3) - .5; n2 = fbm(P, .45, 21, 3) - .5; n3 = fbm(P, 1.4, 31, 2) - .5
 W = M['bi'], M['bw']; bn = list(M['bones'])
 def bw(names):
@@ -171,11 +171,11 @@ le = np.array(lensv := B.lensm(e3[:, 0] - .16 * e3[:, 2], e3[:, 1])); rim = sm(.
 col = mixc(col, np.tile(lin('9a6248'), (len(P), 1)), rim * .6); bare = np.maximum(bare, rim)
 ring = sm(.55, .25, le) * (1 - rim) * (e3[:, 2] > 0) * (er < 2.1); col = mixc(col, np.tile(lin('f0dcc0'), (len(P), 1)), ring * .55)
 # inside the mouth: what no light reaches from in front
-hj = B.jt('jaw'); ma = np.arctan2(-(y - hj[1]), z - hj[2]); mr = np.hypot(y - hj[1], z - hj[2])
-ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr) - .06) * (hd > .5) * (mr > 1.5) * (ax < 1.75); lip = sm(.16, .06, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr)) * (hd > .5) * (mr > 1.5) * (ax < 1.9) * (1 - ins)
+hj = B.jt('jaw'); ma = np.arctan2(-(y - hj[1]), z - hj[2]); mr = np.hypot(y - hj[1], z - hj[2]) / B.HS
+ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr) - .06) * (hd > .5) * (mr > 1.8) * (qx < 1.55); lip = sm(.16, .06, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr)) * (hd > .5) * (mr > 1.8) * (qx < 1.7) * (1 - ins)
 col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 5.0, mr)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('6e3b30'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
 b_, R_, Lh = B.ear_frame(); pe = np.stack([ax, y, z], 1) - b_; eu, ev, ew = (pe @ R_).T
-inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 1.78 * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
+inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 1.78 * B.HS * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
 tuft = np.clip(sm(-.2, -.75, eu / (hw_ + .05)) + sm(.9, .0, ev), 0, 1)
 col = mixc(col, mixc(np.tile(lin('d9938a'), (len(P), 1)), np.tile(lin('f2ddd0'), (len(P), 1)), np.clip(tuft * .9 + .3 * (clump - .5), 0, 1)), inside * sm(1.0, .86, er_)); bare = np.maximum(bare, inside * (1 - tuft) * .9)
 pads = np.clip(wfl + whl, 0, 1) * (Nn[:, 1] < -.72) * (y < 1.0); col = mixc(col, np.tile(lin('c77f78'), (len(P), 1)), pads); bare = np.maximum(bare, pads)

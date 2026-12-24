@@ -12,10 +12,10 @@ bone('loin', 'hips', 0, 22.4, -6.8)
 bone('back', 'loin', 0, 22.4, -1.6)
 bone('chest', 'back', 0, 21.4, 4.0)
 bone('neck', 'chest', 0, 21.4, 11.2)
-bone('neck2', 'neck', 0, 23.4, 14.6)
-bone('head', 'neck2', 0, 25.0, 17.0)
-HEAD = np.array([0, 25.6, 19.4])   # the middle of the skull at eye height
-def H(x, y, z): return HEAD + np.array([x, y, z], float)
+bone('neck2', 'neck', 0, 23.1, 14.0)
+bone('head', 'neck2', 0, 24.5, 15.9)
+HEAD, HS = np.array([0, 25.15, 18.4]), 1.07   # the middle of the skull at eye height; how much larger than its numbers it is
+def H(x, y, z): return HEAD + HS * np.array([x, y, z], float)
 bone('jaw', 'head', *H(0, -1.7, -0.4))
 for s, S in ((1, 'L'), (-1, 'R')):
     bone('eye' + S, 'head', *H(2.06 * s, 0, 2.28))
@@ -38,6 +38,7 @@ BONES = list(J)
 def jt(n): return J[n][1]
 
 # ---------------------------------------------------------------- the shapes
+SC = [1.0]   # (the head's shapes are given at the size of a small cat's and grown by HS)
 P = []   # each: dict(t type, c centre, R rotation (columns the axes), r radii / (ra, rb, len), k blend, op, b bones)
 def rot(ax=0, ay=0, az=0):
     a, b, c = np.radians([ax, ay, az])
@@ -47,6 +48,7 @@ def rot(ax=0, ay=0, az=0):
     return Y @ X @ Z
 MIR = np.diag([-1.0, 1, 1])
 def put(d, both):
+    if SC[0] != 1: d['r'] = d['r'] * np.array([[SC[0]] * 3, [SC[0], SC[0], 1.0], [SC[0], 1.0, 1.0]][d['t']]); d['k'] = d['k'] * SC[0]
     P.append(d)
     if both:
         e = dict(d); e['c'] = MIR @ d['c']; e['R'] = MIR @ d['R'] @ MIR
@@ -66,31 +68,31 @@ ell('belly', (0, 19.5, -3.2), (4.7, 5.75, 9.0), 3.0, {'back': .6, 'loin': .4}, R
 ell('rump', (0, 21.4, -11.4), (4.2, 5.2, 5.9), 3.0, {'hips': 1})
 cone('spineA', (0, 22.7, 10.5), (0, 24.0, -1), 1.7, 2.2, 2.4, {'chest': .5, 'back': .5})
 cone('spineB', (0, 24.0, -1), (0, 24.4, -11), 2.2, 2.3, 2.4, {'back': .3, 'loin': .5, 'hips': .2})
-ell('brisket', (0, 16.2, 12.4), (3.5, 4.4, 3.9), 2.6, {'chest': 1})
-cone('neck', (0, 20.4, 10.6), (0, 24.3, 17.2), 4.35, 3.35, 2.6, {'neck': .6, 'neck2': .4})
-cone('throat', (0, 17.6, 13.0), (0, 22.6, 18.6), 3.3, 2.5, 2.4, {'neck': .7, 'neck2': .3})
+ell('brisket', (0, 17.5, 11.5), (3.35, 3.9, 3.9), 2.6, {'chest': 1})
+cone('neck', (0, 20.4, 10.4), (0, 23.9, 16.2), 4.35, 3.55, 2.6, {'neck': .6, 'neck2': .4})
+cone('throat', (0, 18.4, 12.4), (0, 22.0, 17.4), 3.2, 2.7, 2.4, {'neck': .7, 'neck2': .3})
 # -- the hind leg
 T_, K_, A_, M_ = jt('thighL'), jt('shinL'), jt('footL'), jt('toesHL')
 cone('thigh', T_ + (0.1, 0.2, 0.6), K_ + (-0.1, 0.4, -0.6), 4.1, 2.35, 2.2, {'thighL': 1}, True, .72)
 cone('ham', (2.7, 20.6, -15.0), (3.9, 12.6, -12.6), 2.3, 1.55, 2.0, {'thighL': .85, 'hips': .15}, True, .85)
-cone('shin', K_ + (0, -.1, 0), A_ + (0, .3, .4), 2.0, .95, 1.4, {'shinL': 1}, True, .84)
+cone('shin', K_ + (0, -.1, 0), A_ + (0, .3, .4), 2.1, 1.1, 1.4, {'shinL': 1}, True, .84)
 ell('calf', (4.15, 11.6, -11.4), (1.35, 1.75, 2.9), 1.4, {'shinL': 1}, True, R=rot(-30))
-cone('heel', A_ + (0, .5, -.35), A_ + (0, -1.3, 0.2), .82, .9, .8, {'footL': 1}, True)
-cone('instep', A_ + (0, -.4, .1), M_ + (0, .5, -.2), .95, 1.02, .8, {'footL': 1}, True)
-ell('pawH', M_ + (0, -.12, .8), (1.32, 1.0, 1.75), .7, {'toesHL': .7, 'footL': .3}, True)
-for i, (dx, dz) in enumerate(((-1.0, 1.75), (-.36, 2.4), (.36, 2.45), (1.0, 1.85))):
-    ell('toeH%d' % i, M_ + (dx, -.55, dz), (.47, .68, .92), .22, {'toesHL': 1}, True, R=rot(14))
+cone('heel', A_ + (0, .5, -.35), A_ + (0, -1.3, 0.2), .95, 1.02, .8, {'footL': 1}, True)
+cone('instep', A_ + (0, -.4, .1), M_ + (0, .5, -.2), 1.08, 1.15, .8, {'footL': 1}, True)
+ell('pawH', M_ + (0, -.08, .8), (1.5, 1.06, 1.85), .7, {'toesHL': .7, 'footL': .3}, True)
+for i, (dx, dz) in enumerate(((-1.14, 1.75), (-.42, 2.42), (.42, 2.47), (1.14, 1.85))):
+    ell('toeH%d' % i, M_ + (dx, -.55, dz), (.54, .72, .96), .2, {'toesHL': 1}, True, R=rot(14))
 # -- the foreleg: the blade, the arm, the wrist and paw
 S_, E_, W_, F_ = jt('armL'), jt('foreL'), jt('handL'), jt('toesFL')
 cone('blade', (2.5, 23.6, 7.6), S_ + (-.2, .6, -.6), 1.5, 2.5, 2.2, {'bladeL': 1}, True, .7)
-cone('arm', S_ + (0, -.1, -.3), E_ + (0, .4, .5), 2.6, 1.6, 1.8, {'armL': 1}, True, .78)
+cone('arm', S_ + (0, -.1, -.3), E_ + (0, .4, .5), 2.6, 1.75, 1.8, {'armL': 1}, True, .78)
 ell('triceps', (3.6, 15.6, 7.7), (1.6, 3.6, 2.7), 1.8, {'armL': .7, 'bladeL': .3}, True, R=rot(-24))
-cone('elbow', E_ + (0, .5, -.7), E_ + (0, -1.4, .3), 1.05, 1.45, 1.0, {'foreL': .8, 'armL': .2}, True)
-cone('fore', E_ + (0, -.4, .3), W_ + (0, .2, 0), 1.6, .98, 1.2, {'foreL': 1}, True, .92)
-cone('wrist', W_ + (0, .3, 0), F_ + (0, .35, -.3), 1.02, 1.08, .8, {'handL': 1}, True)
-ell('pawF', F_ + (0, -.1, .55), (1.42, 1.02, 1.6), .7, {'toesFL': .7, 'handL': .3}, True)
-for i, (dx, dz) in enumerate(((-1.06, 1.45), (-.38, 2.05), (.38, 2.1), (1.06, 1.5))):
-    ell('toeF%d' % i, F_ + (dx, -.5, dz), (.5, .7, .9), .22, {'toesFL': 1}, True, R=rot(14))
+cone('elbow', E_ + (0, .5, -.7), E_ + (0, -1.4, .3), 1.15, 1.62, 1.0, {'foreL': .8, 'armL': .2}, True)
+cone('fore', E_ + (0, -.4, .3), W_ + (0, .2, 0), 1.82, 1.2, 1.2, {'foreL': 1}, True, .92)
+cone('wrist', W_ + (0, .3, 0), F_ + (0, .35, -.3), 1.22, 1.26, .8, {'handL': 1}, True)
+ell('pawF', F_ + (0, -.06, .55), (1.64, 1.1, 1.75), .7, {'toesFL': .7, 'handL': .3}, True)
+for i, (dx, dz) in enumerate(((-1.22, 1.45), (-.44, 2.1), (.44, 2.15), (1.22, 1.5))):
+    ell('toeF%d' % i, F_ + (dx, -.5, dz), (.58, .74, .96), .2, {'toesFL': 1}, True, R=rot(14))
 # -- the tail
 for i in range(NT):
     f0, f1 = i / NT, (i + 1) / NT
@@ -100,10 +102,10 @@ for i in range(NT):
 OPEN = 13.0
 def jaw(p):
     o = jt('jaw'); return o + rot(OPEN) @ (np.array(p, float) - o)
-hd = {'head': 1}; jw = {'jaw': 1}
+SC[0] = HS; hd = {'head': 1}; jw = {'jaw': 1}
 ell('skull', H(0, .95, -.5), (3.62, 3.35, 4.1), 1.6, hd)
 ell('brow', H(0, 1.35, 1.5), (2.75, 2.05, 1.75), 1.0, hd)
-ell('cheek', H(2.5, -1.1, .9), (1.78, 1.85, 2.4), 1.1, hd, True)
+ell('cheek', H(2.6, -1.1, .7), (1.92, 1.95, 2.45), 1.1, hd, True)
 ell('jowl', H(1.85, -2.45, .75), (1.7, 1.5, 2.4), 1.1, {'head': .6, 'jaw': .4}, True)
 cone('bridge', H(0, .95, 2.75), H(0, -1.62, 4.72), 1.15, .72, .8, hd, flat=1.0)
 cone('sidenose', H(1.05, -1.0, 2.8), H(.85, -2.3, 4.1), 1.15, .92, .8, hd, True)
@@ -113,7 +115,7 @@ ell('wing', H(.4, -1.98, 5.03), (.3, .27, .33), .2, hd, True)
 cone('jawbar', jaw(H(1.7, -2.7, .6)), jaw(H(.55, -3.5, 3.2)), 1.2, .85, .8, jw, True)
 ell('chin', jaw(H(0, -3.62, 3.62)), (1.02, .66, .9), .5, jw)
 
-EYE = jt('eyeL') ; ER = 1.2
+EYE = jt('eyeL') ; ER = 1.2 * HS
 # (types: 0 ellipsoid, 1 round cone, 2 ear, 3 eye: the lids put on and the opening cut, 4 mouth)
 def ear_frame():
     base, tip = H(3.2, 2.75, -.7), H(4.35, 6.75, -.45)
@@ -122,7 +124,7 @@ def ear_frame():
     w = np.cross(u, v)          # its opening looks forward and a little outward
     return base, np.stack([u, v, w], 1), Lh
 b_, R_, Lh_ = ear_frame()
-put(dict(n='ear', t=2, c=b_, R=R_, r=np.array([1.78, Lh_, .11]), k=.55, op=0, b={'earL': 1}), True)
+put(dict(n='ear', t=2, c=b_, R=R_, r=np.array([1.78, Lh_, .115]), k=.55, op=0, b={'earL': 1}), True)
 
 def pack():
     n = len(P); t = np.zeros(n, np.int64); c = np.zeros((n, 3)); R = np.zeros((n, 3, 3)); r = np.zeros((n, 4)); k = np.zeros(n); bs = np.zeros((n, 4)); m = np.ones(n)
@@ -192,15 +194,15 @@ def sdf(x, y, z, t, c, R, r, k, bs, m, eyes, mouth, face):
             s = 1.0 if j == 0 else -1.0
             ex, ey, ez = x - eyes[j, 0], y - eyes[j, 1], z - eyes[j, 2]; q = np.sqrt(ex * ex + ey * ey + ez * ez)
             if q < 3.5:
-                d = smin(d, q - 1.36, .5)                        # the lids over the ball
-                hole = max(lens(ex - .16 * s * ez, ey, s), -ez)                 # the opening, in front only
+                d = smin(d, q - 1.36 * HS, .5)                        # the lids over the ball
+                hole = max(lens((ex - .16 * s * ez) / HS, ey / HS, s) * HS, -ez)                 # the opening, in front only
                 d = -smin(-d, hole, .1)
-                d = max(d, -(q - 1.215)) if ez > -.2 else d       # the ball's room
+                d = max(d, -(q - 1.215 * HS)) if ez > -.2 else d       # the ball's room
         # the mouth: a flat slit from the lips back, open by the jaw's angle
-        a = mouth[3]; my, mz = y - mouth[1], z - mouth[2]
+        a = mouth[3]; mx, my, mz = abs(x) / HS, (y - mouth[1]) / HS, (z - mouth[2]) / HS
         ang = np.arctan2(-my, mz); rr = np.sqrt(my * my + mz * mz)
-        lo_, hi_ = .325 - .01 * abs(x), .325 + a * .93
-        slit = max((lo_ - ang) * rr, (ang - hi_) * rr); slit = max(slit, abs(x) - 1.35 + .10 * max(0.0, rr - 3.2) ** 2); slit = max(slit, 1.9 - rr)
+        lo_, hi_ = .325 - .01 * mx, .325 + a * .93
+        slit = max((lo_ - ang) * rr, (ang - hi_) * rr); slit = max(slit, mx - 1.18 + .08 * max(0.0, rr - 3.2) ** 2); slit = max(slit, 2.2 - rr) * HS
         d = -smin(-d, slit, .12)
     return d
 def f(p, face=True):

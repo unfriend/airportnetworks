@@ -93,7 +93,7 @@ jw = jawy * np.clip(1 - W[:, idx['neck']] - W[:, idx['neck2']], 0, 1)
 W *= (1 - jw)[:, None]; W[:, idx['jaw']] += jw
 # the lids: on the ball round each eye, the upper by its height over the corner line
 for S, s in (('L', 1), ('R', -1)):
-    e = B.jt('eye' + S); q = (vd - e) * (s, 1, 1); ca, sa = np.cos(.17), np.sin(.17); u = ca * q[:, 0] + sa * q[:, 1]; vv = -sa * q[:, 0] + ca * q[:, 1]
+    e = B.jt('eye' + S); q = (vd - e) * (s, 1, 1) / B.HS; ca, sa = np.cos(.17), np.sin(.17); u = ca * q[:, 0] + sa * q[:, 1]; vv = -sa * q[:, 0] + ca * q[:, 1]
     rad = np.linalg.norm(q, axis=1); edge = np.array([B.lens(a - .16 * s * b_ * s, b, 1.0) for a, b, b_ in zip(q[:, 0], q[:, 1], q[:, 2])])
     wl = np.clip(1 - np.maximum(edge, 0) / .62, 0, 1) ** 1.3 * np.clip((1.75 - rad) / .25, 0, 1) * (q[:, 2] > -.2)
     up = np.clip(vv / .22 + .15, 0, 1); cor = np.clip((1.02 - np.abs(u)) / .3, 0, 1)
