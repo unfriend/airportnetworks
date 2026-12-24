@@ -48,7 +48,7 @@ def wood(x, z, dark=1.):   # boards of the same oak, each cut from another place
 def woodh(x, z): b = np.floor((z + .5) / .335); g = np.abs((z + .5) / .335 - np.round((z + .5) / .335)) * .335; return .0042 * (look(WH, x * .62 + .31 * b, z * .62 + .23 + .37 * b) - .5) - .0042 * np.exp(-(g / .0032) ** 2) + .0016 * noi(N1, x, z, 0, 3.1, 2)
 sx = lambda S: np.where(S < .16, X0 + (0.02 - X0) * S / .16, .02 + (X1 - RAD - .02) * (S - .16) / .84)
 isx = lambda u: u
-def top(S, Tt, fine): x, z = sx(S), Z0 + RAD + (Z1 - Z0 - 2 * RAD) * Tt; return p3(x, T + (woodh(x, z) if fine else 0 * x), z).astype(float)
+def top(S, Tt, fine): x, z = sx(S), Z0 + RAD + (Z1 - Z0 - 2 * RAD) * Tt; return p3(x, T + (woodh(x, z) if fine else -.016 * (S < .08)), z).astype(float)   # (as drawn it sinks a little under the cloth, whose bend there is drawn in few faces)
 add('top', top, (704, 640), (900, 800), ([0, .16, .4, .7, 1], [0, .33, .66, 1]), lambda S, Tt, P: wood(P[..., 0], P[..., 2]), flip=True, rough=lambda S, Tt, P: .46 + .16 * noi(N2, P[..., 0], P[..., 2], 0, 4, 2), inv=lambda u, v: (u, v), paint=1, grain=(1, 2.2, .22, .0), kind=1)
 def edge(along, out, L, name, chart, hi, lo, end=False, flip=False):
     prof = even(np.array([(-RAD, 0)] + [(-RAD + RAD * np.sin(a), -RAD + RAD * np.cos(a)) for a in np.linspace(.15, np.pi / 2, 7)] + [(0, -TH_ + .008), (-.008, -TH_), (-.05, -TH_)]), 200)
@@ -101,7 +101,7 @@ def round_(name, at, prof, chart, hi, lo, col, wob=.0, seed=0, planar=None, tilt
     return add(name, pos, chart, hi, lo, col, wrap=True, flip=True, **k)
 def pewter(S, Tt, P): return np.clip(lin('#8d8c88') * (1 + .16 * noi(N1, P[..., 0], P[..., 2], P[..., 1], 14, 3) + .10 * noi(N2, P[..., 0], P[..., 2], 0, 60, 2))[..., None], 0, 1)
 R = PLATE_R
-round_('plate', PLATE + [0, .0065, 0], [(0, .0085), (.05, .0085), (.10, .0085), (.118, .0095), (.130, .015), (.138, .0225), (.148, .0262), (.17, .0285), (R - .010, .0308), (R - .0085, .0335), (R - .003, .034), (R, .0318)], (380, 380), (400, 120), (56, [0, .3, .5, .58, .63, .68, .73, .84, .93, .955, .98, 1]), pewter, wob=.006, planar=R, metal=1, rough=lambda S, Tt, P: .40 + .10 * noi(N2, P[..., 0], P[..., 2], 0, 30, 2), kind=3, grain=(1, 1.6, .10, .0))
+round_('plate', PLATE + [0, .0065, 0], [(0, .0085), (.05, .0085), (.10, .0085), (.118, .0095), (.130, .015), (.138, .0225), (.148, .0262), (.17, .0285), (R - .010, .0308), (R - .0085, .0335), (R - .003, .034), (R, .0318)], (380, 380), (400, 120), (56, [0, .3, .5, .58, .63, .68, .73, .84, .93, .955, .98, 1]), pewter, wob=.006, planar=R, metal=1, rough=lambda S, Tt, P: .40 + .10 * noi(N2, P[..., 0], P[..., 2], 0, 30, 2), kind=3, grain=(6, 1.6, .05, .0))
 round_('plateb', PLATE + [0, .0065, 0], [(R, .0318), (R - .004, .029), (.15, .022), (.136, .015), (.125, .001), (.110, -.0045), (.08, -.0045)], (512, 40), (160, 30), (48, 6), pewter, wob=.006, metal=1, rough=.34, kind=3, grain=(1, 1.6, .1, 0))
 
 # the scan of a lemon as a map of its radius and colour, by direction from its middle (its long axis along z)
@@ -149,7 +149,7 @@ def cinv(u, v): x, y = (u - .5) * 2 * CR, (v - .5) * 2 * CR; ph = np.arctan2(y, 
 add('cut', cutface, (330, 330), (700, 330), (40, [0, .2, .5, .8, .93, 1]), lambda S, Tt, P: flesh(TAU * S, Tt)[1], wrap=True, flip=True, uv=cu, inv=cinv, paint=2, rough=lambda S, Tt, P: .62 - .46 * flesh(TAU * S, Tt)[2], coat=.0, kind=6, grain=(3, 26, .42, 0), soft=2.6, thin=.5)
 # the peel: a ribbon that keeps the lemon's own roundness, comes off beside the cut, lies over the plate's rim and hangs down before the cloth
 A0 = LEMON + lz * .024
-AX = np.array([A0, A0 + lz * .030 + [.012, -.004, 0], [-.438, T + .080, .345], [-.420, T + .084, .418], [-.402, T + .068, .489], [-.390, T + .012, .546], [-.386, T - .060, .564], [-.390, T - .145, .561], [-.396, T - .235, .557], [-.398, T - .300, .556]])
+AX = np.array([A0, A0 + lz * .030 + [.012, -.004, 0], [-.438, T + .080, .345], [-.420, T + .084, .418], [-.402, T + .072, .497], [-.390, T + .022, .575], [-.386, T - .060, .607], [-.390, T - .145, .602], [-.396, T - .235, .590], [-.398, T - .300, .584]])
 TURNS, PH0 = 2.75, 1.45; axis_ = even(spline(AX, np.linspace(0, 1, 600)), 600)
 def framed(P):   # frames that never twist of themselves
     t_ = norm(np.gradient(P, axis=0)); x = np.zeros_like(P); x[0] = norm(lx - t_[0] * (lx @ t_[0]))
@@ -174,7 +174,7 @@ rim = lambda f: np.interp(f % TAU, _a, _r, period=TAU)
 TK = .034
 def crumb(x, y, seed):   # the crumb's surface: holes of all sizes, drawn a little up the loaf; and how deep a hole it is
     q = 1 + .35 * noi(N1, x, y, seed, 6, 2); X, Y = x * 1.18 + .004 * noi(N2, x, y, seed, 40), y * .86 + .004 * noi(N3, x, y, seed, 40); o = 0
-    for sz, dp, pr in ((.0250, .0042, .12), (.0130, .0034, .24), (.0064, .0024, .40), (.0032, .0014, .60)): d, e, i = cells(X / sz + seed * 3.1, Y / sz + seed, 17 + int(sz * 1e4), .95); rr = .30 + .36 * ((i * 7.7) % 1); o = np.maximum(o, np.where(i < pr * q, dp * np.sqrt(np.maximum(1 - (d / rr) ** 2, 0)) * (.55 + .45 * ((i * 13.3) % 1)), 0))
+    for sz, dp, pr in ((.0250, .0036, .10), (.0130, .0030, .20), (.0064, .0020, .30), (.0032, .0011, .42)): d, e, i = cells(X / sz + seed * 3.1, Y / sz + seed, 17 + int(sz * 1e4), .95); rr = .30 + .36 * ((i * 7.7) % 1); o = np.maximum(o, np.where(i < pr * q, dp * np.sqrt(np.maximum(1 - (d / rr) ** 2, 0)) * (.55 + .45 * ((i * 13.3) % 1)), 0))
     return o + .0006 * noi(N3, x, y, seed, 260, 2)
 def slice_(name, at, turn, tilt, seed, burn, charts, lo):
     """at: its middle on the plate; turn about y, then tilt about its own near edge; burn: (direction, how far in) of the burnt edge"""
@@ -184,19 +184,19 @@ def slice_(name, at, turn, tilt, seed, burn, charts, lo):
     def dome(x, y, r): return -.0030 * (1 - r * r) + .0016 * noi(N2, x, y, seed, 9, 2) + .0022 * np.exp(-((r - .96) / .035) ** 2)
     def brown(x, y, r):   # how far it is toasted: 0 pale, 1 golden, 2 black
         b = .62 + .34 * noi(N1, x, y, seed, 7, 3) + .18 * noi(N3, x, y, seed + 2, 17, 2) - .22 * np.exp(-((r - .80) / .10) ** 2) + .30 * ss(.88, .99, r); d = (x * np.cos(burn[0]) + y * np.sin(burn[0])) / .125 + .16 * noi(N2, x, y, seed + 4, 10, 4); return np.clip(b + 1.55 * ss(burn[1], burn[1] + .62, d) ** 1.35, 0, 2.2)
-    CO = [lin(c) for c in ('#ecd0a0', '#d9a765', '#b87637', '#7d4319', '#371d0e', '#130b07', '#0c0806')]; KX = np.array([0, .32, .62, .98, 1.35, 1.75, 2.2])
+    CO = [lin(c) for c in ('#ecd6ac', '#d6ad74', '#ad7a48', '#744724', '#351e11', '#130b07', '#0c0806')]; KX = np.array([0, .32, .62, .98, 1.35, 1.75, 2.2])
     ramp = lambda b: np.stack([np.interp(b, KX, [c[k] for c in CO]) for k in range(3)], -1)
     def face(S, Tt, fine): f = TAU * S; r = rim(f) * Tt * .985; x, y = r * np.cos(f), r * np.sin(f); h = TK / 2 + dome(x, y, Tt); return put(x, y, h - (crumb(x, y, seed) * (1 - ss(.93, .985, Tt)) if fine else 0) - .0028 * ss(.965, 1, Tt))
-    def fcol(S, Tt, P): f = TAU * S; r = rim(f) * Tt * .985; x, y = r * np.cos(f), r * np.sin(f); d = crumb(x, y, seed) * (1 - ss(.93, .985, Tt)); b = brown(x, y, Tt) - 48 * d; c = ramp(np.clip(b, 0, 2.2)); return np.clip(c * (1 - .42 * ss(.001, .0055, d))[..., None] * (1 + .12 * noi(N3, x, y, seed, 120, 2))[..., None], 0, 1)
+    def fcol(S, Tt, P): f = TAU * S; r = rim(f) * Tt * .985; x, y = r * np.cos(f), r * np.sin(f); d = crumb(x, y, seed) * (1 - ss(.93, .985, Tt)); b = brown(x, y, Tt) - 85 * d; c = ramp(np.clip(b, 0, 2.2)); return np.clip(c * (1 - .30 * ss(.0012, .0050, d))[..., None] * (1 + .12 * noi(N3, x, y, seed, 120, 2))[..., None], 0, 1)
     R_ = .150; uvf = lambda S, Tt: (lambda f, r: (.5 + .5 * r * np.cos(f) / R_, .5 + .5 * r * np.sin(f) / R_))(TAU * S, rim(TAU * S) * Tt * .985)
     def fi(u, v): x, y = (u - .5) * 2 * R_, (v - .5) * 2 * R_; f = np.arctan2(y, x) % TAU; r = np.hypot(x, y) / (rim(f) * .985); return f / TAU, np.minimum(r, 1), r < 1.08
-    add(name, face, charts[0], (1100, 420), (lo, [0, .3, .6, .82, .93, .97, 1]), fcol, wrap=True, uv=uvf, inv=fi, paint=2, rough=.82, kind=4, grain=(2, 24, .30, .0))
+    add(name, face, charts[0], (1100, 420), (lo, [0, .3, .6, .82, .93, .97, 1]), fcol, wrap=True, uv=uvf, inv=fi, paint=2, rough=.82, kind=4, grain=(2, 38, .10, .0))
     def side(S, Tt, fine):   # the crust: from the face's edge down and under
         f = TAU * S; q = np.interp(Tt, [0, .06, .14, .30, .5, .70, .86, .94, 1], [1., .93, .72, .36, 0, -.36, -.72, -.93, -1.]); o = np.interp(Tt, [0, .06, .14, .30, .5, .7, .86, .94, 1], [-.0035, -.0008, .0012, .0026, .0030, .0026, .0012, -.0008, -.0035]); r = rim(f) + o; x, y = r * np.cos(f), r * np.sin(f); h = q * TK / 2 + dome(x, y, np.ones_like(f)) * np.maximum(q, 0) - .0028 * (Tt < .03)
         if fine: k = .0011 * noi(N3, x * 1.2, y * 1.2, q * .02 + seed, 60, 3) - .0016 * ss(.25, .6, noi(N1, x, y, q * .03, 32, 2)); x, y = x * (1 + k / r), y * (1 + k / r)
         return put(x, y, h)
     def scol(S, Tt, P): f = TAU * S; x, y = rim(f) * np.cos(f), rim(f) * np.sin(f); b = brown(x, y, np.full_like(f, .9)); q = np.abs(Tt - .5) * 2; c = ramp(np.clip(1.02 + .22 * noi(N1, x, y, Tt * .05, 16, 3) - .30 * ss(.75, 1, q) + .75 * np.maximum(b - 1.05, 0) - .25 * (y < -.09), 0, 2.2)); return np.clip(c * (1 + .3 * noi(N2, x, y, Tt * .05, 70, 2))[..., None], 0, 1)
-    add(name + 's', side, charts[1], (1200, 40), (lo, [0, .06, .14, .5, .86, .94, 1]), scol, wrap=True, inv=lambda u, v: (u, v), paint=1, rough=.62, kind=4, grain=(2, 16, .3, 0))
+    add(name + 's', side, charts[1], (1200, 40), (lo, [0, .06, .14, .5, .86, .94, 1]), scol, wrap=True, inv=lambda u, v: (u, v), paint=1, rough=.80, kind=4, grain=(2, 30, .14, 0))
     add(name + 'b', lambda S, Tt, fine: (lambda f, r: put(r * np.cos(f), r * np.sin(f), np.full_like(r, -TK / 2)))(TAU * S, (rim(TAU * S) - .0035) * Tt), (90, 90), (120, 20), (lo, 1), lambda S, Tt, P: lin('#a8662e') * np.ones(P.shape), wrap=True, flip=True, uv=uvf, rough=.8, kind=4)
     return put
 # the lower one lies in the plate, the upper one leans on it, its far corner burnt
@@ -204,8 +204,8 @@ DB = .0165
 slice_('toastb', DISH + [.052, DB + TK / 2, -.052], -.62, .035, 5, (2.4, .85), ((330, 330), (560, 34)), 52)
 puta = slice_('toasta', DISH + [-.016, DB + TK / 2 + .004, .038], .16, np.radians(17.5), 2, (np.radians(38), .40), ((460, 460), (760, 40)), 64)
 BURNT = puta(np.array(.075), np.array(.085), np.array(TK / 2))
-def glaze(base, rust, y_edge, w):   # stoneware: a warm white glaze, speckled, run thin and brown at the edges
-    def col(S, Tt, P): e = np.exp(-((Tt - y_edge) / w) ** 2); d, _, i = cells(P[..., 0] / .012 + 9, P[..., 2] / .012 + P[..., 1] / .009, 31); sp = (1 - ss(.05, .05 + .13 * ((i * 7) % 1), d)) * (i > .72); c = mix(lin(base) * (1 + .05 * noi(N1, P[..., 0], P[..., 1], P[..., 2], 9, 3))[..., None], lin(rust), np.clip(1.05 * e * (.75 + .5 * noi(N2, P[..., 0], P[..., 2], 0, 24, 2)), 0, 1)[..., None]); return np.clip(c * (1 - .62 * sp)[..., None], 0, 1)
+def glaze(base, rust, y_edge, w, side=0):   # stoneware: a warm white glaze, speckled, run thin and brown at the edges
+    def col(S, Tt, P): e = np.exp(-((Tt - y_edge) / w) ** 2); d, _, i = cells(S * side / .012 + 9, P[..., 1] / .012, 31) if side else cells(P[..., 0] / .012 + 9, P[..., 2] / .012, 31); sp = (1 - ss(.05, .05 + .13 * ((i * 7) % 1), d)) * (i > .72); c = mix(lin(base) * (1 + .05 * noi(N1, P[..., 0], P[..., 1], P[..., 2], 9, 3))[..., None], lin(rust), np.clip(1.05 * e * (.75 + .5 * noi(N2, P[..., 0], P[..., 2], 0, 24, 2)), 0, 1)[..., None]); return np.clip(c * (1 - .62 * sp)[..., None], 0, 1)
     return col
 r_ = DISH_R
 DG = glaze('#c9c2b2', '#6e4322', .955, .022)
@@ -226,9 +226,8 @@ nc = len(CRB); add('crumbs', crumbs, (nc * 14, 14), (nc * 12, 8), (np.concatenat
 
 # ================================================================ cup, saucer, coffee, spoon ==
 _h = lambda P: P
-CUPG = glaze('#d8d2c4', '#7a4a25', .985, .03)
+CUPG = glaze('#d8d2c4', '#7a4a25', .985, .03, .62)
 CP = [(0, .012), (.05, .012), (.066, .014), (.071, .024), (.082, .046), (.0985, .082), (.1075, .125), (.1105, .165), (.1125, .196), (.1115, .2015)]
-round_('cup', CUP + [0, .008, 0], [(.05, .006), (.052, .001), (.060, .001), (.064, .007), (.070, .020), (.0845, .046), (.1005, .082), (.1095, .125), (.1125, .165), (.1145, .196), (.1130, .2015)], (640, 210), (420, 160), (56, [0, .1, .17, .24, .36, .48, .62, .76, .9, .96, .985, 1]), CUPG, wob=.011, seed=5, rough=.26, coat=.6, kind=7, grain=(0, 5, .12, 0), flip_=1) if False else None
 def cupf(prof, sgn):
     f = table_of(prof)
     def pos(S, Tt, fine):
@@ -262,20 +261,33 @@ def bowlf(Tt, a): e = (Tt - .86) / .14; r2 = np.clip(1 - e * e, 0, 1); return .0
 bar_('spoon', [sb - sd_ * .215 + [0, .046, 0], sb - sd_ * .15 + [0, .0425, 0], sb - sd_ * .05 + [0, .034, 0], sb + sd_ * .02 + [0, .027, 0], sb + sd_ * .06 + [0, .0275, 0], sb + sd_ * .115 + [0, .031, 0]], lambda q: np.interp(q, [0, .02, .10, .3, .62, .70, .74, .80, .87, .94, .985, 1], [.002, .0085, .0115, .0065, .0046, .0055, .012, .0215, .0245, .019, .008, .001]), lambda q: np.interp(q, [0, .02, .3, .7, 1], [.001, .0026, .003, .0026, .0012]), lambda q: 0 * q, (90, 330), (40, 240), (10, [0, .02, .06, .12, .3, .5, .62, .68, .72, .76, .81, .87, .92, .96, .985, 1]), lambda S, Tt, P: lin('#b9b6ae') * np.ones(P.shape), bowl=bowlf, metal=1, rough=.22, kind=3, grain=(1, 3, .06, 0))
 KN = np.array([[-.232, T + .012, .060], [-.214, T + .0125, .145], [-.190, T + .0145, .265], [-.176, T + .019, .345], [-.162, T + .021, .43], [-.146, T + .022, .550]])
 kc = lambda S, Tt, P: np.clip(mix(lin('#a9a8a4') * np.ones(P.shape), lin('#efe3c6') * (1 + .10 * noi(N1, P[..., 0] * 1.0, P[..., 2] * .2, 0, 60, 2))[..., None], ss(.575, .58, Tt)[..., None]) * (1 - .55 * np.exp(-((Tt - .578) / .006) ** 2))[..., None], 0, 1)
-bar_('knife', KN, lambda q: np.interp(q, [0, .008, .04, .12, .40, .50, .545, .565, .572, .60, .75, .93, .985, 1], [.002, .0095, .0165, .0195, .0190, .0165, .0085, .0080, .0125, .0130, .0135, .0160, .0125, .003]), lambda q: np.interp(q, [0, .05, .5, .565, .575, .7, .95, 1], [.0008, .0012, .0020, .0040, .0085, .0095, .0105, .002]), lambda q: 0 * q, (110, 480), (48, 360), (10, [0, .008, .03, .08, .2, .4, .5, .545, .565, .572, .578, .6, .75, .93, .985, 1]), kc, metal=lambda Tt: 1 - ss(.573, .578, Tt), rough=lambda S, Tt, P: .20 + .16 * ss(.573, .578, Tt), kind=3, grain=(1, 1.4, .08, 0))
+bar_('knife', KN, lambda q: np.interp(q, [0, .008, .04, .12, .40, .50, .545, .565, .572, .60, .75, .93, .985, 1], [.002, .0095, .0165, .0195, .0190, .0165, .0085, .0080, .0125, .0130, .0135, .0160, .0125, .003]), lambda q: np.interp(q, [0, .05, .5, .565, .575, .7, .95, 1], [.0008, .0012, .0020, .0040, .0085, .0095, .0105, .002]), lambda q: 0 * q, (110, 480), (48, 360), (10, [0, .008, .03, .08, .2, .4, .5, .545, .565, .572, .578, .6, .75, .93, .985, 1]), kc, metal=lambda Tt: 1 - ss(.573, .578, Tt), rough=lambda S, Tt, P: .20 + .16 * ss(.573, .578, Tt), kind=3, grain=(1, 1.4, .03, 0))
 
 # ================================================================ a milk jug, and the glass of water ==
 JP = table_of([(0, .004), (.052, .003), (.060, .0), (.064, .006), (.072, .030), (.088, .070), (.094, .105), (.086, .145), (.069, .180), (.0615, .205), (.0645, .232), (.0715, .252), (.0705, .2565), (.0665, .2535), (.0585, .230), (.054, .200), (.052, .180)], 900)
 JA = np.radians(140.)   # where its lip points
 def jug(S, Tt, fine):
     q = JP(Tt); a = TAU * S; w = 1 + .010 * noi(N1, np.cos(a) + 2, np.sin(a), 0, 1.2, 2) + .004 * np.sin(q[..., 1] * 260 + np.cos(a)) * ss(.02, .05, q[..., 1]) * (1 - ss(.19, .22, q[..., 1])); d = (a - JA + np.pi) % TAU - np.pi; l = np.exp(-(d / .42) ** 2) * ss(.195, .252, q[..., 1]); r = q[..., 0] * w + .026 * l; return np.stack([r * np.cos(a), q[..., 1] + .010 * l, r * np.sin(a)], -1) + JUG
-def jugc(S, Tt, P): y = P[..., 1] - T; a = TAU * S; e = .075 + .018 * noi(N1, np.cos(a) * 1.3, np.sin(a) * 1.3, 4, 1.3, 3); g = ss(e - .003, e + .003, y); c = mix(lin('#6d5238') * (1 + .15 * noi(N2, a * 3, y * 60, 0, 1.5, 3))[..., None], mix(lin('#2b1a10'), lin('#6a4320'), np.clip(.45 + .6 * noi(N3, a * 2, y * 14, 1, 1, 3) + .8 * np.exp(-((y - .254) / .006) ** 2) + .5 * np.exp(-((y - e - .006) / .006) ** 2), 0, 1)), g); return np.clip(c, 0, 1)
+def jugc(S, Tt, P): y = P[..., 1] - T; a = TAU * S; e = .075 + .018 * noi(N1, np.cos(a) * 1.3, np.sin(a) * 1.3, 4, 1.3, 3); g = ss(e - .003, e + .003, y); c = mix(lin('#6d5238') * (1 + .15 * noi(N2, a * 3, y * 60, 0, 1.5, 3))[..., None], mix(lin('#2b1a10'), lin('#5f3f22'), np.clip(.45 + .6 * noi(N3, a * 2, y * 14, 1, 1, 3) + .8 * np.exp(-((y - .254) / .006) ** 2) + .5 * np.exp(-((y - e - .006) / .006) ** 2), 0, 1)), g); return np.clip(c, 0, 1)
 add('jug', jug, (420, 270), (340, 220), (48, 34), jugc, wrap=True, flip=False, rough=lambda S, Tt, P: .62 - .42 * ss(.070, .085, P[..., 1] - T), coat=.0, kind=7, grain=(0, 5, .12, 0))
 def jugh():
     q = even(spline(np.array([(.058, .226), (.092, .236), (.122, .216), (.130, .176), (.118, .136), (.098, .104), (.086, .088)]), np.linspace(0, 1, 400)), 400); a = JA - np.pi; d = np.array([np.cos(a), 0, np.sin(a)]); sd = np.array([-np.sin(a), 0, np.cos(a)])
     def pos(S, Tt, fine): I = lambda k, A=q: np.interp(Tt, np.linspace(0, 1, 400), A[:, k]); g = np.gradient(q, axis=0); g = norm(np.stack([I(0, g), I(1, g)], -1)); f = TAU * S; e = np.abs(2 * Tt - 1) ** 6; o = np.cos(f) * .0075 * (1 + e); return JUG + (I(0) + g[..., 1] * o)[..., None] * d + (I(1) - g[..., 0] * o)[..., None] * np.array([0, 1., 0]) + (np.sin(f) * .0125 * (1 + .6 * e))[..., None] * sd
     add('jugh', pos, (90, 200), (40, 160), (8, 16), jugc, wrap=True, flip=True, rough=.2, kind=7, grain=(0, 5, .1, 0))
 jugh()
+def milk(S, Tt, fine): a = TAU * S; q = .0575 * Tt; return np.stack([q * np.cos(a), .196 + .0022 * np.exp((Tt - 1) * 14), q * np.sin(a)], -1) + JUG
+add('milk', milk, (120, 40), (60, 20), (36, [0, .8, 1]), lambda S, Tt, P: lin('#f2ead8') * np.ones(P.shape), wrap=True, flip=False, rough=.12, kind=9, soft=2.)
+# drops of juice on the plate, small bubbles at the coffee's rim: low domes, all in one strip each
+def domes(name, B, col, n=(12, 5), **k):
+    m = len(B); at_ = np.array([b[0] for b in B]); rad = np.array([b[1] for b in B]); hgt = np.array([b[2] for b in B])
+    def pos(S, Tt, fine): i = np.minimum((S * m).astype(int), m - 1); a = (S * m - i) * TAU; q = np.pi / 2 * Tt; return at_[i] + np.stack([np.sin(q) * np.cos(a) * rad[i], np.cos(q) ** 1.0 * hgt[i], np.sin(q) * np.sin(a) * rad[i]], -1)
+    add(name, pos, (m * 12, 10), (m * 12, 8), (np.concatenate([(np.linspace(0, 1, n[0] + 1) + j) / m - np.r_[np.zeros(n[0]), 1e-6] for j in range(m)]), n[1]), col, flip=False, glue=m, keep=lambda S, Tt, P: np.ones(S.shape, bool), **k)
+domes('juice', [(PLATE + [x, .0150, z], r_, .52 * r_) for x, z, r_ in ((.050, .078, .0075), (.071, .064, .0042), (-.012, .100, .0060), (.030, .101, .0034), (-.070, .072, .0046))], lambda S, Tt, P: mix(lin('#6b6a58'), lin('#b9b27c'), ss(.4, 1, Tt)[..., None]), rough=.04, coat=1., kind=16)
+rb = np.random.default_rng(8); BU = []
+for g0, n_ in ((2.2, 13), (4.4, 8), (.4, 5)):
+    a_ = g0
+    for i in range(n_): z_ = .0016 + .0030 * rb.random() ** 2.2; a_ += (z_ + .0022) / .1; d_ = float(rcof(np.array(a_))) - z_ * .9 - .004 * (rb.random() < .25); BU.append((CUP + [d_ * np.cos(a_), .0205 + LEVEL + .0012, d_ * np.sin(a_)], z_, .8 * z_))
+domes('bubble', BU, lambda S, Tt, P: mix(lin('#2a1409'), lin('#a9713f'), ss(.55, 1, Tt)[..., None]), n=(8, 3), rough=.05, coat=1., kind=16)
 def glassware():   # for the pictures alone: what the page draws of it is worked out in its shader
     n = 160
     def turn(prof): a = np.linspace(0, TAU, n, endpoint=False); p = np.array(prof, float); k = len(p); V = np.stack([p[:, None, 0] * np.cos(a), np.broadcast_to(p[:, None, 1], (k, n)), p[:, None, 0] * np.sin(a)], -1).reshape(-1, 3) + GLASS + [0, .0066, 0]; i = np.arange(k * n).reshape(k, n); j = np.roll(i, -1, 1); return V, np.concatenate([np.stack([i[:-1], i[1:], j[1:]], -1).reshape(-1, 3), np.stack([i[:-1], j[1:], j[:-1]], -1).reshape(-1, 3)])
@@ -347,19 +359,19 @@ O = .012; A_ = np.array([(-HW - O, HH + O), (HW + O, HH + O), (HW + O, -HH), (-H
 def reveal(name, i, j, chart, flip):   # one side of the deep opening, its inner corner rounded over by a hand with a trowel
     def pos(S, Tt, fine):
         e = A_[i] + (A_[j] - A_[i]) * S[..., None]; o = B_[i] + (B_[j] - B_[i]) * S[..., None]; r = .085; k = np.clip(Tt / (1 - r), 0, 1); th = np.clip((Tt - (1 - r)) / r, 0, 1) * np.pi / 2; q = .018; dr = norm(o - e); p = e + (o - e) * (k * (1 - q / .1))[..., None] + dr * (q * (1 - np.cos(th)) * (Tt > 1 - r) + 0)[..., None]; w = .034 + (WALL - .034 - q) * k + q * np.sin(th)
-        z = win(p[..., 0], p[..., 1], w); z = z + (.004 * noi(N1, z[..., 0], z[..., 1], z[..., 2], 5, 3))[..., None] * NW
-        if fine: z = z + (.0022 * noi(N2, z[..., 0], z[..., 1], z[..., 2], 20, 4))[..., None] * NW + (.0022 * noi(N2, z[..., 0], z[..., 1], z[..., 2], 20, 4))[..., None] * np.r_[-dr[0, 0] * UW[0] if False else 0, 0, 0]
+        z = win(p[..., 0], p[..., 1], w); z = z + (.004 * noi(N1, z[..., 0], z[..., 1], z[..., 2], 5, 3) * (1 - ss(.80, 1, Tt)))[..., None] * NW
+        if fine: z = z + (.0022 * noi(N2, z[..., 0], z[..., 1], z[..., 2], 20, 4))[..., None] * NW
         return z
     add(name, pos, chart, (220, 80), (8, [0, .5, .91, .94, .97, 1]), plc, flip=flip, rough=.85, kind=15, grain=(2, 5, .5, .12))
 reveal('revt', 0, 1, (300, 130), False); reveal('revr', 1, 2, (360, 130), False); reveal('revl', 3, 0, (360, 130), False)
 def sill(S, Tt, fine): x = (2 * S - 1) * (HW + O + SPLAY * np.clip(Tt * 1.15, 0, 1) + .03 * ss(.80, .82, Tt)); w = np.interp(Tt, [0, .82, .90, .95, 1], [.030, .205, .222, .226, .218]); y = np.interp(Tt, [0, .82, .90, .95, 1], [-HH + .002, -HH - .008, -HH - .012, -HH - .022, -HH - .034]); return win(x, y + (.0012 * noi(N1, x, w, 3, 14, 3) if fine else 0), w)
 add('sill', sill, (400, 170), (260, 120), (4, [0, .4, .82, .87, .9, .95, 1]), lambda S, Tt, P: wood(P[..., 0] * 1.3 + .2, P[..., 2] * 1.3 + .5, 1.5), flip=False, rough=.55, kind=1, grain=(1, 2.4, .22, .25))
-WX = (-.95, 1.75); WY = (-.95, .82); BP = B_ + np.array([(-.018, .018), (.018, .018), (.018, 0), (-.018, 0)])
+WX = (-.95, 1.75); WY = (-.95, .82); BP = B_ + np.array([(.003, -.003), (-.003, -.003), (-.003, 0), (.003, 0)])   # (it begins under the opening's rounded edge)
 def wall(S, Tt, fine):   # the wall's face, in rings from the opening out
     s4 = S * 4; i = np.minimum(s4.astype(int), 3); f = s4 - i; a = BP[i] + (BP[(i + 1) % 4] - BP[i]) * f[..., None]; C = np.array([(WX[0], WY[1]), (WX[1], WY[1]), (WX[1], WY[0]), (WX[0], WY[0])]); b = C[i] + (C[(i + 1) % 4] - C[i]) * f[..., None]; p = a + (b - a) * (Tt ** 1.5)[..., None]; z = win(p[..., 0], p[..., 1], np.full(S.shape, WALL)); n = .012 * noi(N1, p[..., 0], p[..., 1], 3, 1.8, 3) * ss(0, .15, Tt)
     if fine: n = n + .0032 * noi(N2, p[..., 0], p[..., 1], 3, 13, 4)
     return z + n[..., None] * NW
-def wfade(P): d = P - PW; u, v = d @ UW, P[..., 1]; return ss(-.95, -.43, u) * (1 - ss(.55, 1.6, u)) * (1 - ss(.86 - .31, 1.12 - .31 + .0, v - .31 + .0)) * ss(-.92, -.45, v)
+def wfade(P): d = P - PW; u, v = d @ UW, P[..., 1]; return ss(-.95, -.43, u) * (1 - ss(.80, 1.62, u)) * (1 - ss(.86, 1.12, v)) * ss(-.63, -.40, v)
 add('wall', wall, (560, 420), (640, 90), (32, [0, .06, .15, .28, .42, .58, .75, 1]), plc, flip=False, rough=.9, uv=lambda S, Tt: (lambda p: ((((p - PW) @ UW) - WX[0]) / (WX[1] - WX[0]), (((p - PW) @ VW) - WY[0]) / (WY[1] - WY[0])))(wall(S, Tt, False)), kind=15, grain=(2, 4, .5, .14), fade=wfade)
 
 # ================================================================ out ==
