@@ -114,7 +114,7 @@ def foam(P):
     dv, _ = tv.query(P, workers=1); w = np.minimum(w, np.abs(dv - VR - .016) - .008); w = np.maximum(w, VR + .010 - dv)
     front = .57 + .030 * nzf(P * [1, 1, 0], 2.3) + .07 * smoothstep(.6, 1.0, rt)
     return smax(smax(w, (front - sv).astype(F), .006), (np.linalg.norm(P, axis=1) - 1.055).astype(F), .010).astype(F)
-hs = .011 if QUICK else .0062; NF = 20500
+hs = .011 if QUICK else .0062; NF = 19800
 fo = solid(foam, [-1.08] * 3, [1.08, 1.08, .42], hs, 260000 if not QUICK else 120000, least=400)
 Pm, Nm = mus_world(); mw = Mesh(Pm, mus.idx, Nm); wall = Mesh(world(A[0, ..., 0] * 1.02, A[0, ..., 1] * 1.02, np.broadcast_to(s[:, None], (NS, NU))).reshape(-1, 3).astype(F), IDX)
 fr = Scene([fo, mw, sleeve]); o0 = fo.tris; ctr = fo.pos[fo.idx].mean(1); fo.idx = fo.idx[ctr[:, 2] > -.80]; fo = tidy(fo)
@@ -156,5 +156,6 @@ def avif(a, q): b = io.BytesIO(); a = np.clip(np.round(np.asarray(a) * 255), 0, 
 soft = soft_pic(); web = web_pic(); pics = dict(cells=avif(CELLS, 74), soft=avif(soft, 62), web=avif(np.repeat(web[..., None], 3, -1), 60))
 Image.fromarray((np.clip(soft, 0, 1) * 255).astype(np.uint8)).save(WORK + '/soft.png'); Image.fromarray((web * 255).astype(np.uint8)).save(WORK + '/web.png'); Image.fromarray((CELLS * 255).astype(np.uint8)[:, :1024]).save(WORK + '/cells.png')
 q16 = lambda v: np.clip(np.round(v / .55 * 32767), -32767, 32767).astype(np.int16)
-write('airway', dict(muscle=mus, foam=fo, vessel=vessel), arrays=dict(sur=q16(A), base=q16(B[:, 0]), nor=NOR, lit=LIT, tuft=TUFT), images=pics,
+TOWNS = np.load(WORK + '/towns.npz')['at']                               # (models/airway_towns.py)
+write('airway', dict(muscle=mus, foam=fo, vessel=vessel), arrays=dict(sur=q16(A), base=q16(B[:, 0]), nor=NOR, lit=LIT, tuft=TUFT, town=np.round(TOWNS * 32767).astype(np.int16)), images=pics,
       meta=dict(nu=NU, ns=NS, keys=KEYS, rm=[round(float(v), 5) for v in RM], open=[round(float(v / INFO[0, 1]), 4) for v in INFO[:, 1]], p0=P0.tolist(), rc=round(float(RC), 6), az=round(float(AZ), 6), len=LEN, top=.55, lt=LT, cells=[nu, nv], s0=S0, s1=S1, per=round(PER, 5)))

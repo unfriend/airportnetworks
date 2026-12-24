@@ -18,18 +18,18 @@ SETS.europe = K => {
   }
   // ---- the maps
   const map = (n, form) => { const t = MODELS.tex('europe', n); if (form) t.format = form; return { value: t }; };   // (grey ones: one byte a cell on the graphics card, not four)
-  const uns = { uSunD: { value: S1 }, uSunL: { value: S0 }, uQ: { value: new THREE.Matrix3() }, uIt: { value: new THREE.Vector4() }, tRel: map('rel', THREE.RedFormat), tCld: map('cld', THREE.RedFormat), tLum: map('lum', THREE.RedFormat), tCol: map('col'), tDat: map('dat'), tGco: map('gco'), tGda: map('gda', THREE.RGFormat), tIta: map('ita', THREE.RedFormat) };
+  const uns = { uSunD: { value: S1 }, uSunL: { value: S0 }, uQ: { value: new THREE.Matrix3() }, uIt: { value: new THREE.Vector4() }, uBall: { value: new THREE.Vector4(0, 0, 0, 1) }, tRel: map('rel', THREE.RedFormat), tCld: map('cld', THREE.RedFormat), tLum: map('lum', THREE.RedFormat), tCol: map('col'), tDat: map('dat'), tGco: map('gco'), tGda: map('gda', THREE.RGFormat), tIta: map('ita', THREE.RedFormat) };
   // the light of the air and through it: e: the sine of the sun's height
   const AIR = `
-uniform vec3 uSunD, uSunL; uniform mat3 uQ; uniform vec4 uIt; uniform sampler2D tRel, tCld, tLum, tCol, tDat, tGco, tGda, tIta;
+uniform vec3 uSunD, uSunL; uniform mat3 uQ; uniform vec4 uIt, uBall; uniform sampler2D tRel, tCld, tLum, tCol, tDat, tGco, tGda, tIta;
 vec3 eThrough(float e) { return exp(-vec3(0.045, 0.105, 0.235) / (max(e, 0.0) + 0.055)); }   // sunlight down to the ground
 vec3 eLit(float e) { float d = smoothstep(-0.20, 0.22, e); return d * d * mix(vec3(0.95, 0.42, 0.20), vec3(0.62, 0.80, 1.10), smoothstep(-0.06, 0.20, e)); }   // how the air itself is lit there
 vec2 ePlane(vec3 g) { return g.xy * sqrt(2.0 / max(1.0 + g.z, 0.02)); }
 vec2 eUv(vec2 p) { return vec2(p.x * ${(.5 / M.half).toFixed(6)} + 0.5, 0.5 - (p.y - ${M.off.toFixed(6)}) * ${(.5 / M.half / M.asp).toFixed(6)}); }
 vec2 eFar(vec2 p) { float r = length(p); return 0.5 + vec2(p.x, -p.y) * (0.625 / (r + 0.5)); }   // (the whole Earth's map: drawn together outwards)
-float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q = min(u, 1.0 - u); float w = smoothstep(0.0, 0.12, min(q.x, q.y)); return mix(texture2D(tGda, eFar(p), bias).r, texture2D(tCld, u, bias).r, w); }`;
+float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q = min(u, 1.0 - u); float w = smoothstep(0.0, 0.12, min(q.x, q.y)); return mix(texture2D(tGda, eFar(p), bias + 3.0 * smoothstep(1.25, 1.8, length(p))).r, texture2D(tCld, u, bias).r, w); }`;
   const ground = `{
-    vec3 g = normalize(vG), n = normalize(vP), L = uSunD; float mu = max(dot(n, V), 0.0), e = dot(n, L); vec3 Vl = V * uQ, Vt = Vl - g * mu, Lt = uSunL - g * e; float up = sqrt(max(1.0 - e * e, 0.0)); Lt /= max(up, 1e-3);
+    vec3 g = normalize(vG), n = normalize(vP - uBall.xyz), L = uSunD; float mu = max(dot(n, V), 0.0), e = dot(n, L); vec3 Vl = V * uQ, Vt = Vl - g * mu, Lt = uSunL - g * e; float up = sqrt(max(1.0 - e * e, 0.0)); Lt /= max(up, 1e-3);
     vec2 p = ePlane(g), u = eUv(p), qe = min(u, 1.0 - u), gu = eFar(p); float w = smoothstep(0.0, 0.12, min(qe.x, qe.y));
     vec3 dat = texture2D(tDat, u).rgb, gda = texture2D(tGda, gu).rgb, col = texture2D(tCol, u).rgb, gco = texture2D(tGco, gu).rgb; float lm = texture2D(tLum, u).r, rel = (texture2D(tRel, u).r - 0.5) * 2.0;
     col = mix(gco * gco * 0.72, col * col * lm * lm * 3.03, w); float sh = (dat.r - 0.5) * 24.0, fw = max(fwidth(u.x) * 1024.0, 0.35), land = mix(smoothstep(0.05, 0.12, gco.g), smoothstep(-0.5 * fw, 0.5 * fw, sh), w); rel *= w;
@@ -45,24 +45,26 @@ float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q 
     c = mix(c, c * mix(0.72, 1.16, smoothstep(-1.0, 1.0, dE)), uIt.x * land);
     // the towns, until the day drowns them
     float town = mix(gda.g, dat.b, w); town = pow(town, 2.5) * smoothstep(0.02, -0.10, e); c += mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.80, 0.52), town) * town * 2.6 * (1.0 - 0.85 * cover);
-    c += (col * land * 0.3 + 0.003) * vec3(0.007, 0.012, 0.022);
+    // a half moon behind you: coasts, snow and clouds are just there on the night side, as in the photographs from orbit
+    float moon = smoothstep(0.06, -0.16, e) * (0.25 + 0.75 * max(dot(n, vec3(0.28, 0.50, 0.82)), 0.0)); c += (mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))), 0.65) * land * (0.55 + 0.5 * rel) + vec3(0.012, 0.018, 0.024)) * vec3(0.120, 0.165, 0.250) * moon;
     // cloud tops: they catch the sun before the ground does; their sides away from it are blue
-    float ce = e + 0.035, cn = clamp(ce * 1.15 + ((b0 - b1) * 0.95 + (cb - c1) * 0.55) * up * smoothstep(-0.02, 0.16, ce) * (0.4 + 0.6 * c0) + 0.10 * (c0 - cb) * smoothstep(0.02, 0.2, ce), 0.0, 1.0); vec3 cc = vec3(0.86) * (mix(2.9, 1.25, smoothstep(0.10, 0.75, e)) * eThrough(ce + 0.03) * cn * smoothstep(-0.01, 0.04, ce) + sky * 1.5 + vec3(0.0046, 0.0060, 0.0090)); c = mix(c, cc, cover * 0.94); c *= 1.0 - 0.45 * uIt.x * (1.0 - smoothstep(-2.0, 1.0, dE)); c *= 1.0 - 0.50 * uIt.z;
+    float ce = e + 0.035, cn = clamp(ce * 1.15 + ((b0 - b1) * 0.95 + (cb - c1) * 0.55) * up * smoothstep(-0.02, 0.16, ce) * (0.4 + 0.6 * c0) + 0.10 * (c0 - cb) * smoothstep(0.02, 0.2, ce), 0.0, 1.0); vec3 cc = vec3(0.86) * (mix(2.9, 1.25, smoothstep(0.10, 0.75, e)) * eThrough(ce + 0.03) * cn * smoothstep(-0.01, 0.04, ce) + sky * 1.5 + vec3(0.0046, 0.0060, 0.0090) + vec3(0.026, 0.035, 0.052) * moon * (0.55 + 0.9 * c0)); c = mix(c, cc, cover * 0.94); c *= 1.0 - 0.45 * uIt.x * (1.0 - smoothstep(-2.0, 1.0, dE)); c *= 1.0 - 0.50 * uIt.z;
     // the air between
     float path = 1.0 / (mu + 0.07); vec3 b = vec3(0.022, 0.035, 0.055); c = c * exp(-b * path * 0.8) + (1.0 - exp(-b * path)) * eLit(e) * 0.85 * (1.0 - 0.35 * uIt.z);
     if (uIt.x > 0.001) { float wd = max(fwidth(dE), 0.02), ln = smoothstep(1.35 * wd, 0.25 * wd, abs(dE)), hl = exp(-abs(dE) / (7.0 * wd)), come = smoothstep(0.0, 0.12, uIt.x * 1.12 - (${M.ita[3]} - p.y) * ${(1 / (M.ita[3] - M.ita[2])).toFixed(4)}); c += vec3(1.0, 0.74, 0.40) * (ln * 0.8 + 0.05 * hl) * come * w; }   // (its edge, one width all along; it comes down the land from the north)
-    c *= uGain.w; gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0 * uFin, 1.0); return; }`;   // (a grain too fine to see: without it the dark sea's slow shade falls into steps)
+    float here = vOn * smoothstep(0.05, 0.30, uBall.w);   // (drawn together at the end it goes out into the dark behind the glow, which by then stands before it: neither a dark dot nor a pale ball)
+    c *= uGain.w; gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * here, here) : vec4(fxFin(mix(vBk, c, here)) + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 160.0 * uFin, 1.0); return; }`;   // (a grain too fine to see: without it the dark sea's slow shade falls into steps)
   const ballGeo = new THREE.SphereGeometry(R, 176, 104), ball = A.solid(ballGeo, { uniforms: uns, head: 'varying vec3 vG;', move: 'vG = p;', fhead: AIR, body: ground }, globe); ball.name = 'the Earth'; ball.frustumCulled = false;
   // ---- the edge: the air seen from the side, a ring that always faces the eye, each of its points where that line of sight comes nearest to the ground
-  const ring = (() => { const P = [], I = [], na = 256, H = [-.0012, 0, .0012, .0026, .0045, .007, .010, .0135, .0165, .022, .034], m = H.length; for (let i = 0; i <= na; i++) for (let j = 0; j < m; j++) P.push(i / na * 2 * Math.PI, H[j], 0); for (let i = 0; i < na; i++) for (let j = 0; j + 1 < m; j++) { const a = i * m + j; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(I);
-    const m1 = FX.glass(set, { geo: g, side: THREE.DoubleSide, uniforms: uns, head: 'varying vec3 vT; varying float vH;', last: `{ float D = length(eye), r = ${R.toFixed(3)} * (1.0 + position.y), cb = r / D, sb = sqrt(max(1.0 - cb * cb, 0.0)); vec3 dz = eye / D, dx = normalize(cross(vec3(0.0, 1.0, 0.0), dz)), dy = cross(dz, dx); vT = dz * cb + (dx * cos(position.x) + dy * sin(position.x)) * sb; vP = vT * r; vV = eye - vP; vH = position.y; }`, fhead: AIR,
+  const air = (() => { const P = [], I = [], na = 256, H = [-.0012, 0, .0012, .0026, .0045, .007, .010, .0135, .0165, .022, .034], m = H.length; for (let i = 0; i <= na; i++) for (let j = 0; j < m; j++) P.push(i / na * 2 * Math.PI, H[j], 0); for (let i = 0; i < na; i++) for (let j = 0; j + 1 < m; j++) { const a = i * m + j; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(I);
+    const m1 = FX.glass(set, { geo: g, side: THREE.DoubleSide, uniforms: uns, head: 'varying vec3 vT; varying float vH;\n#ifdef attribute\nuniform vec4 uBall;\n#endif', last: `{ vec3 E = eye - uBall.xyz; float D = length(E), r = ${R.toFixed(3)} * uBall.w * (1.0 + position.y), cb = r / D, sb = sqrt(max(1.0 - cb * cb, 0.0)); vec3 dz = E / D, dx = normalize(cross(vec3(0.0, 1.0, 0.0), dz)), dy = cross(dz, dx); vT = dz * cb + (dx * cos(position.x) + dy * sin(position.x)) * sb; vP = uBall.xyz + vT * r; vV = eye - vP; vH = position.y; }`, fhead: AIR,
       body: `{ vec3 n = normalize(vT); float e = dot(n, uSunD), h = max(vH, 0.0), H = 0.0030, d = exp(-h / H), cs = max(dot(-V, uSunD), 0.0); vec3 b = vec3(0.16, 0.38, 1.0);
         float shade = max(-e, 0.0); shade = shade * shade * 0.5; float lit = smoothstep(shade - 0.004, shade + 0.006, h + 0.004) * smoothstep(-0.30, -0.02, e);   // (behind the edge of night only the high air is still lit)
         vec3 through = exp(-b * d * (1.1 / (max(e, 0.0) + 0.09))), sc = 1.0 - exp(-b * (d * 4.5 + 0.10 * exp(-h / 0.0075))); vec3 c = sc * through * lit * (1.6 + 1.2 * cs * cs + 14.0 * pow(cs, 90.0)) * 1.5;
-        c += vec3(0.20, 0.30, 0.10) * 0.030 * 0.6 * exp(-pow((h - 0.0148) / 0.0030, 2.0)) * smoothstep(0.02, -0.25, e); c *= smoothstep(-0.0010, 0.0004, vH) * uGain.w * vOn; vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR > 0.5 ? max(o.r, max(o.g, o.b)) : 0.85 * max(o.r, max(o.g, o.b))); return; }` });
+        c += vec3(0.20, 0.30, 0.10) * 0.030 * 0.6 * exp(-pow((h - 0.0148) / 0.0030, 2.0)) * smoothstep(0.02, -0.25, e); c *= smoothstep(-0.0010, 0.0004, vH) * uGain.w * vOn * smoothstep(0.05, 0.30, uBall.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR > 0.5 ? max(o.r, max(o.g, o.b)) : 0.85 * max(o.r, max(o.g, o.b))); return; }` });
     const e = new THREE.Mesh(g, m1); e.frustumCulled = false; e.renderOrder = 55; e.name = 'the air'; A.root.add(e); return e; })();
   // ---- the sun itself, only when it stands on the edge
-  const glare = A.glow(3, { light: 1, fall: 5, order: 63 });
+  const NARC = 11, glare = A.glow(3 + 2 * NARC, { light: 1, fall: 5, order: 63 }), Ez = V3(), Eu = V3(), Ev = V3(), Sp = V3(), Lp = V3();   // (and the light it throws along the edge: a row of soft ones on the edge itself, the Earth before their lower halves)
 
   // ---- what stands over the countries: all of it in the ball's own frame, so it goes round with it
   let sd = 11; const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647, sg = () => 2 * rnd() - 1, at = LANDS.map(c => dir(c.lat, c.lon)), IT = LANDS.findIndex(c => c.name === 'Italy'), list = (n, xy, k) => { const o = []; let i = 0; for (const m of n) { const l = []; for (let j = 0; j < m; j++, i++) { const v = flat(xy[2 * i] / 32767, xy[2 * i + 1] / 32767).multiplyScalar(R * k); l.push([v.x, v.y, v.z]); } o.push(l); } return o; }, arr = k => MODELS.arr('europe', k);
@@ -97,11 +99,19 @@ float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q 
 
   const pD = up3(dir(36.6, 5.3), .040), _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _d = [0, 0, 0], out = (p, o, k = 1) => { W.set(p[0], p[1], p[2]).multiplyScalar(k).applyQuaternion(globe.quaternion); o[0] = W.x; o[1] = W.y; o[2] = W.z; return o; }, pI = up3(at[IT], .01), pU = up3(at[LANDS.findIndex(c => c.name === 'United Kingdom')], .2), n = scored.length;
   return Object.assign(set, {
-    params: { europe_sun: 0, europe_smoke: 0, europe_italy: 0, europe_endrin: 0, europe_near: 0, europe_all: 0, europe_edge: 0 },
+    params: { europe_sun: 0, europe_smoke: 0, europe_italy: 0, europe_endrin: 0, europe_near: 0, europe_all: 0, europe_edge: 0, europe_go: 0 },
     mood: { top: '#04060a', low: '#030407', pool: '#080d16', size: .9, up: .2 },
     update(S, t) {
       pose(S.europe_sun, S.europe_edge); uns.uQ.value.setFromMatrix4(ma.makeRotationFromQuaternion(globe.quaternion)); const smoke = S.europe_smoke; uns.uIt.value.set(S.europe_italy, smoke, S.europe_all * (1 - S.europe_edge), 0);
-      const e = st(.72, 1, S.europe_edge) * st(.2, 1, S.europe_sun); W.copy(seat).addScaledVector(S1, far); glare.visible = e > .001; if (glare.visible) { glare.put(0, W.x, W.y, W.z, .05, '#fff3dc', e); glare.put(1, W.x, W.y, W.z, .20, '#ffc98a', .28 * e); glare.put(2, W.x, W.y, W.z, .55, '#ff9a50', .06 * e); glare.sent(); }
+      // the end: the whole world is drawn together into the sunrise on its own edge, about the place where the sun stands; the glow alone stays for the next set
+      const go = S.europe_go, left = Math.max(1 - go * go * (3 - 2 * go), 0), u = uns.uBall.value; W.copy(seat).addScaledVector(way, far); u.set(W.x * (1 - left), W.y * (1 - left), W.z * (1 - left), left); globe.position.set(u.x, u.y, u.z); globe.scale.setScalar(Math.max(left, 1e-4)); globe.visible = air.visible = left > .002;
+      const e = st(.72, 1, S.europe_edge); glare.visible = e > .001;
+      if (glare.visible) {
+        const up = Math.max(st(.40, 1, S.europe_sun), go), r = R * left; Ez.copy(seat).sub(globe.position); const D = Ez.length(); Ez.divideScalar(D); Eu.copy(W).sub(globe.position); Eu.addScaledVector(Ez, -Eu.dot(Ez)).normalize(); Ev.crossVectors(Ez, Eu); const cb = r / D, sb = Math.sqrt(Math.max(1 - cb * cb, 0)); Lp.copy(globe.position).addScaledVector(Ez, cb * r).addScaledVector(Eu, sb * r); Sp.copy(Lp).lerp(W, up); const near = .30 * st(.25, .70, go), k1 = 1 - near / far; Sp.addScaledVector(way, -near);   // (over the shrinking globe, as large as before to the eye)
+        const a = e * mix(.55, 1, up); glare.put(0, Sp.x, Sp.y, Sp.z, k1 * mix(.040, .05, up), '#fff3dc', a); glare.put(1, Sp.x, Sp.y, Sp.z, k1 * mix(.12, .20, up), '#ffc98a', .28 * a); glare.put(2, Sp.x, Sp.y, Sp.z, k1 * mix(.26, .55, up), '#ff9a50', .06 * a);
+        for (let k = 0; k < NARC; k++) { const q = (k - (NARC - 1) / 2) / ((NARC - 1) / 2), w = q * Math.abs(q) * .62, m = Math.exp(-3.2 * q * q), c = Math.cos(w), n = Math.sin(w); Lp.copy(globe.position).addScaledVector(Ez, cb * r).addScaledVector(Eu, c * sb * r).addScaledVector(Ev, n * sb * r); glare.put(3 + k, Lp.x, Lp.y, Lp.z, .075 * left * (.5 + .5 * m), '#ff9d58', e * st(.35, .9, left) * m * .20); glare.put(3 + NARC + k, Lp.x, Lp.y, Lp.z, .026 * left * (.5 + .5 * m), '#ffd7a6', e * st(.35, .9, left) * m * .30); }
+        glare.sent();
+      }
       puffs.visible = curl.visible = smoke > .001; if (puffs.visible) breathe(smoke, t); rivers.visible = smoke > .001; rivers.material.uniforms.uLine.value.y = st(.15, 1, smoke);
       stems.visible = S.europe_all > .001; const g = S.europe_all; stems.material.uniforms.uGrow.value = g; halo.visible = g > .001; drops.visible = g > .001 || S.europe_near > .001;
       if (drops.visible) {
@@ -116,7 +126,7 @@ float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q 
     controls: [{ key: 'view', label: T('ctl.europe.view'), options: [['default', T('ctl.europe.v.all')], ['low', T('ctl.europe.v.low')], ['italy', T('ctl.europe.v.italy')], ['sun', T('ctl.europe.v.sun')]] },
       { key: 'show', label: T('ctl.europe.show'), options: [['all', T('ctl.europe.s.all')], ['smoke', T('ctl.europe.s.smoke')], ['none', T('ctl.europe.s.none')]] },
       { key: 'hour', label: T('ctl.europe.hour'), options: [['day', T('ctl.europe.h.day')], ['dawn', T('ctl.europe.h.dawn')], ['night', T('ctl.europe.h.night')]] }],
-    explore(c) { const it = c.view === 'italy' ? 1 : 0, sun = c.view === 'sun' ? 1 : 0; return { europe_sun: c.hour === 'night' ? 0 : c.hour === 'dawn' ? .62 : 1, europe_edge: sun, europe_italy: it, europe_endrin: it, europe_near: it, europe_all: !it && c.show === 'all' ? 1 : 0, europe_smoke: !it && c.show === 'smoke' ? 1 : 0 }; },
+    explore(c) { const it = c.view === 'italy' ? 1 : 0, sun = c.view === 'sun' ? 1 : 0; return { europe_sun: c.hour === 'night' ? 0 : c.hour === 'dawn' ? .62 : 1, europe_edge: sun, europe_italy: it, europe_endrin: it, europe_near: it, europe_all: !it && c.show === 'all' ? 1 : 0, europe_smoke: !it && c.show === 'smoke' ? 1 : 0, europe_go: 0 }; },
   });
 };
 SETS.europe.prep = ms => MODELS.prep('heroes europe', ms);

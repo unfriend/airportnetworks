@@ -1,12 +1,12 @@
 {
   "key": "europe",
   "lead": 1.6,
-  "tail": 1.4,
+  "tail": 2.4,
   "gap": {"proof": 0.4, "where": 0.4},
   "start": {"europe_edge": 1, "europe_sun": 0.34},
   "ev": [
-    {"at": 0, "on": "europe", "what": "show", "dur": 1.4},
-    {"at": 0.4, "on": "airway", "what": "hide", "dur": 1.4},
+    {"at": 0, "on": "europe", "what": "show", "dur": 1.1},
+    {"at": 1.1, "on": "airway", "what": "hide", "dur": 0.6},
     {"at": 0, "on": "camera", "what": "cam", "set": "europe", "view": "sun"},
     {"at": "up-0.2", "on": "camera", "what": "cam", "set": "europe", "view": "sun"},
     {"at": "report-0.2", "on": "camera", "what": "cam", "set": "europe", "view": "europe"},
@@ -14,13 +14,13 @@
     {"at": "italy+1.8", "on": "camera", "what": "cam", "set": "europe", "view": "italy"},
     {"at": "proof+2", "on": "camera", "what": "cam", "set": "europe", "view": "italy", "spin": 5, "ease": "spin"},
     {"at": "proof+6.6", "on": "camera", "what": "cam", "set": "europe", "view": "low"},
-    {"at": "end-4.6", "on": "camera", "what": "cam", "set": "europe", "view": "low2", "ease": "spin"},
-    {"at": "end-0.8", "on": "camera", "what": "cam", "set": "europe", "view": "sun"},
+    {"at": "end-5.4", "on": "camera", "what": "cam", "set": "europe", "view": "low2", "ease": "spin"},
+    {"at": "end-1.9", "on": "camera", "what": "cam", "set": "europe", "view": "sun"},
     {"at": 0.4, "on": "panel", "what": "line", "line": "europe.title"},
     {"at": "report", "on": "panel", "what": "line", "line": "europe.credits"},
-    {"at": "up-0.2", "on": "europe_edge", "what": "ramp", "dur": 6, "to": 0},
+    {"at": 1.2, "on": "europe_edge", "what": "ramp", "dur": 6, "to": 0},
     {"at": "up+0.2", "on": "sound", "what": "cue", "name": "whoosh", "set": "europe", "spot": "core", "opt": {"dur": 4, "gain": 0.4}},
-    {"at": "up+2.4", "on": "europe_sun", "what": "ramp", "dur": 9, "to": 0.7},
+    {"at": 1.6, "on": "europe_sun", "what": "ramp", "dur": 9, "to": 0.7},
     {"at": "report+1", "on": "europe_smoke", "what": "ramp", "dur": 4, "to": 1},
     {"at": "report+1", "on": "sound", "what": "cue", "name": "grow", "set": "europe", "spot": "core", "opt": {"dur": 4, "gain": 0.5}},
     {"at": "italy-0.8", "on": "europe_sun", "what": "ramp", "dur": 6, "to": 1},
@@ -37,7 +37,9 @@
     {"at": "proof+5.4", "on": "europe_all", "what": "ramp", "dur": 5, "to": 1},
     {"at": "proof+5.6", "on": "sound", "what": "cue", "name": "rise", "set": "europe", "spot": "core", "opt": {"dur": 4, "gain": 0.5}},
     {"at": "most+2.4", "on": "labels", "what": "label", "set": "europe", "html": "{lbl.europe.gold}", "dur": 6, "cls": "amb", "to": "top"},
-    {"at": "end-4.6", "on": "europe_all", "what": "ramp", "dur": 2.4, "to": 0},
-    {"at": "end-4.4", "on": "europe_edge", "what": "ramp", "dur": 3.4, "to": 1}
+    {"at": "end-5.6", "on": "europe_all", "what": "ramp", "dur": 2.4, "to": 0},
+    {"at": "end-5.3", "on": "europe_edge", "what": "ramp", "dur": 3.4, "to": 1},
+    {"at": "end-1.7", "on": "europe_go", "what": "ramp", "dur": 1.7, "to": 1},
+    {"at": "end-1.7", "on": "sound", "what": "cue", "name": "whoosh", "set": "europe", "spot": "core", "opt": {"dur": 1.8, "gain": 0.25}}
   ]
 }

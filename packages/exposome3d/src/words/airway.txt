@@ -1,6 +1,5 @@
 lbl.airway.muscle = Muscle
-lbl.airway.lining = Lining
-lbl.airway.gold = gold: close in the web
+lbl.airway.home = Ozone and asthma
 ctl.airway.view = View
 ctl.airway.v.all = The whole piece
 ctl.airway.v.inside = Into it
