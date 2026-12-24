@@ -145,8 +145,8 @@ void main() {
   const MOVE = `
 #ifdef MOVES
 attribute vec4 aX; attribute vec3 iE; uniform float uGo, uHold, uHave, uSwing, uAch;
-uniform float uWorn;   // (how long a receptor bears its messengers before it gives up: it closes and goes grey with them still on it)
-float worn(float t) { return step(iE.z, uAch) * smoothstep(uWorn, uWorn + .8, uGo - t); }
+uniform float uWorn, uTire;   // (how long a receptor bears its messengers before it gives up: it closes and goes grey with them still on it; uTire: how much it does)
+float worn(float t) { return uTire * step(iE.z, uAch) * smoothstep(uWorn, uWorn + .8, uGo - t); }
 float opens(float t) { return step(iE.z, uAch) * smoothstep(0., .22, uGo - t) * (1. - smoothstep(0., .5, uGo - t - uHold)) * (1. - worn(t)); }
 #endif
 `;
