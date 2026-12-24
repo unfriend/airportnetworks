@@ -10,7 +10,7 @@ SETS.atom = function (K) {
     // melted out of the grain, down through the hall onto our crumb
     [m.gone - .4, W.add(W.GRAIN, [0, -.001, .001])], [m.gone + 2.6, [.0392, -.016, .0012]], [m.about - 3.4, [.0366, -.0335, .0004]], [m.about + 1.5, [.0336, -.0398, -.0024]], [m.clings - 5, [.0301, -.0412, -.0014]], [m.clings - 1, s(20, 45, 10)], [m.clings + .8, top(3, 2, .05)], [m.taken - 9, top(2.2, 1.2, .03)], [m.taken - 4, s(.62, .55, .32)],
     // into the skin, to the enzyme's copper, changed there, out again
-    [m.taken - .6, e(16, 16, 9)], [m.dock, e(D[0] + .3, D[1] + .6, D[2] + 1.7)], [m.spent, e(D[0], D[1], D[2] + 1.1)], [m.drop, e(D[0] + .6, D[1] + 1.8, D[2] + 2.6)], [m.passed - 1.6, e(9, 14, 8)],
+    [m.taken - 2.2, e(44, 66, 40)], [m.taken - 1.1, e(24, 38, 14)], [m.taken - .6, e(16, 16, 9)], [m.dock, e(D[0] + .3, D[1] + .6, D[2] + 1.7)], [m.spent, e(D[0], D[1], D[2] + 1.1)], [m.drop, e(D[0] + .6, D[1] + 1.8, D[2] + 2.6)], [m.passed - 1.6, e(9, 14, 8)],
     [m.passed, s(N0[0] - .35, .75, N0[2] + .32)], [m.nitrate, s(N0[0] + .1, .62, N0[2] + .3)], [m.wash - .4, s(.9, 1.5, .7)],
     // down with the water, past the last root
     by(m.wash + 1.4, -.12, .10), by(m.lost - 5, 0, -.15), by(m.lost - 4, .05, -.20), by(m.lost - 3, -.05, -.22), by(m.lost - 2, .04, -.25), by(m.lost - 1, .02, -.32), by(m.lost, .05, -.75), [m.lost + 2.6, W.add(TRIP.rawAt(m.lost).f, [.004, -.14, .004])],
@@ -22,13 +22,16 @@ SETS.atom = function (K) {
   const glow = FX.glow(set, 2, { light: 1, fall: 9, order: 64, vhead: FX.FROM, move: 'r *= smoothstep(1.0, 1.8, fromSeat(iPos.xyz, 0.0));' }), bead = FX.beads(set, 2, { minPx: 1.4, rough: .5, glow: 3, order: 63 }); glow.material.depthTest = true; set.group.add(glow, bead); glow.name = 'light'; bead.name = 'atom'; const ends = (t, a, b, i, j) => FORM.sm(a, a + i, t) * (1 - FORM.sm(b - j, b, t));
   function write(i, p, r, on, col) { glow.at.iPos.set([p[0], p[1], p[2], .19 * r], 4 * i); glow.at.iCol.set([col[0], col[1], col[2], 255 * .85 * on], 4 * i); bead.at.iPos.set([p[0], p[1], p[2], on > .02 ? .021 * r : 0], 4 * i); bead.at.iCol.set([col[0], col[1], col[2], 255], 4 * i); }
   const WARM = [255, 236, 196], LILAC = [205, 160, 250], T0 = [0, 0, 0], sw = [0, 0, 0];
+  // what hangs on it in the archaeon, seen only where an atom has a size: ammonium's four hydrogens; at the copper one goes and an oxygen comes (hydroxylamine); the enzymes after that leave it two oxygens (nitrite). Nanometres, as large as the atom is drawn
+  const mates = FX.beads(set, 6, { minPx: 0, rough: .45, glow: .5, wrap: .5, order: 63 }), MATE = [[.17, .13, .02, 0, 0], [-.19, .10, .04, 0, 1], [-.03, -.20, .05, 0, 1], [.03, .06, .20, 0, 2], [.22, .06, .05, 1, 0], [-.19, -.14, .05, 1, 1]], AM = m.dock + .9, AN = m.drop + .8; mates.name = 'mates'; set.group.add(mates); MATE.forEach((q, i) => { mates.at.iCol.set(q[3] ? [236, 92, 66, 60] : [186, 200, 208, 0], 4 * i); mates.at.iAux.set([255, 0, 0, 0], 4 * i); });
+  function hang(t, p) { const k = .105 * FORM.sm(.006, .014, 1e-9 / TRIP.last.w), on = k > .001 && t > m.taken - 1 && t < m.passed; mates.visible = on; if (!on) return; const sm = FORM.sm, a = .5 * Math.sin(t * .9), c = Math.cos(a), s = Math.sin(a), gone = [1 - sm(AM, AM + .5, t), 1 - sm(AN, AN + .5, t), 1 - sm(AM - .7, AM - .3, t)]; MATE.forEach((q, i) => { const g = q[3] ? (q[4] ? 1 - gone[1] : 1 - gone[0]) : gone[q[4]], x = q[0] * c + q[2] * s, z = q[2] * c - q[0] * s, e = k * (q[3] ? 1.12 : 1) * (1 + 1.6 * (1 - g)); mates.at.iPos.set([p[0] + x * e, p[1] + q[1] * e, p[2] + z * e, g > .02 ? k * g * (q[3] ? .165 : .115) : 0], 4 * i); }); mates.sent(); }
   return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S, tt) {
       if (!L.put(S)) return; f.fog(400, 0); const t = S.trip_at, P = t < m.graft ? A : B; let on = 0, r = 1;
       if (t < m.gone - .4) { TRIP.fall(t, T0); const p = TRIP.last; for (let c = 0; c < 3; c++) d[c] = (T0[c] - p.f[c]) / p.w; TRIP.turn(p.q, d, v); o[0] = v[0]; o[1] = v[1]; o[2] = v[2] + .02; on = ends(t, m.cast + 1.2, m.gone + 9, 1.4, 1); r = .55 + .45 * FORM.sm(m.melt, m.gone, t); }
       else { where(P, t, o); on = P === A ? ends(t, m.gone - 1, m.lost + 2.2, .3, 1.8) : ends(t, m.hair - 1.6, TRIP.END + 20, 1.2, 1); if (P === B) r = 1 + .25 * FORM.sm(m.ear, m.ear + 2, t); }
       if (P === B && t > m.stem) { const H = TRIAL.height(70), up = Math.min(W.EAR[1], W.EAR[1] * (t - m.stem) / (m.ear - m.stem)) / H; FIELD.sway(tt, FIELD.wind(S), H, up, sw); for (let c = 0; c < 3; c++) d[c] = sw[c] / TRIP.last.w; TRIP.turn(TRIP.last.q, d, v); for (let c = 0; c < 3; c++) o[c] += v[c]; }
-      write(0, o, r, on, WARM); const g = t < m.graft ? ends(t, m.gas - 1.2, m.out + 6, 1, 2.4) : 0; where(Q, t, o); write(1, o, .9, g, LILAC); glow.sent(); bead.sent(); glow.visible = bead.visible = on > .003 || g > .003;
+      write(0, o, r, on, WARM); hang(t, o); const g = t < m.graft ? ends(t, m.gas - 1.2, m.out + 6, 1, 2.4) : 0; where(Q, t, o); write(1, o, .9, g, LILAC); glow.sent(); bead.sent(); glow.visible = bead.visible = on > .003 || g > .003;
     } });
 };
 SETS.atom.world = { unit: 1, at: [0, 0, 0], both: true, when: [[MARK.cast, MARK.fly + 1, .1, .1], [MARK.graft + 6, 1e4, .1, 0]] };
