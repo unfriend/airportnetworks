@@ -111,8 +111,8 @@ for (const t of used) for (const p of t) if (vid[p] < 0) {
     // (the wall in its layers has the organ's own picture of one, there and back again as often as it goes round)
     if (g.kind === 'antral' && (o.k === 't' || o.k === 'm' || o.k === 'g')) { const q = 1 - o.q, v = q <= g.th ? mix(.01, .665, q / g.th) : mix(.665, .985, (q - g.th) / (g.tk - g.th)), t = (o.a || 0) / TAU * 2 * g.T, k = Math.floor(t + 1e-6), f = Math.max(0, t - k), u = k & 1 ? 1 - f : f; uv = [(PIC.wall[0] + 1 + u * (PIC.wallW - 2)) / PIC.w, (PIC.wall[1] + 1 + v * (PIC.wallH - 2)) / PIC.h]; }
     if (o.k === 'b') { rough = .10; uv = FLAT; } }
-  // an old scar: level with the tissue at its edge, a touch sunk, the older the more
-  for (const q of OLD) { const l = hyp(x - q.x, y - q.y) / q.r; if (l < 1.2) z -= q.r * (.02 + .07 * q.age) * smooth(1.15, .55, l); }
+  // an old scar: level with the tissue at its edge, each as deep as it is sunk, its folds in it
+  for (const q of OLD) { const l = hyp(x - q.x, y - q.y) / q.r; if (l < 1.2) { const c = Math.cos(q.turn), h = Math.sin(q.turn), X = (x - q.x) / q.r, Y = (y - q.y) / q.r; z -= q.r * ((.02 + .10 * q.sunk) * smooth(1.25, .40, l) - .07 * (1 - .5 * q.age) * scar(q.kin, X * c + Y * h, -X * h + Y * c)[0]); } }
   const dB = hyp(x - AT[0], y - AT[1]) - R0, w = smooth(.9, .0, dB), mo = STATES.map((_, s) => mouth(s, ...pl[s])), cap = Math.exp(-((dB / .030) ** 2));
   const L = pl.map((q, s) => { const m = mo[s]; let zz = mix(z, Z0, smooth(.35, 0, dB)) + .012 * [.4, .8, 1, .5, .2][s] * smooth(.16, .02, dB) * (o.b !== undefined ? 0 : 1); zz = mix(zz, z - [.075, .035, .012, .006, .004][s] + .030 * n4(18 * q[0], 18 * q[1], 1), m * [1, .8, .5, .15, 0][s]); const dip = [.040, .022, .010, .003, .002][s] * m * smooth(.80, 1, clamp(e)), u = MO[s].u; return [q[0] - u[0] * dip, q[1] - u[1] * dip, zz]; });
   if (o.k === 'l') WET.push(count());

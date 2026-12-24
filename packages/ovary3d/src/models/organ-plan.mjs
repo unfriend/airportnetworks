@@ -23,10 +23,11 @@ const HAND = [
   ['antral', .700, .130, .068, { egg: 3.4, h: .25, rank: 24 }],
   ['antral', -.755, .125, .030, { egg: 2.0, h: 0, rank: 5 }],
   ['luteum', .345, .150, .200, {}],
-  // scars, in the order they come
-  ['scar', -.120, -.135, .058, {}], ['scar', .520, -.085, .040, {}], ['scar', -.500, .135, .034, {}], ['scar', .130, -.215, .036, {}], ['scar', -.480, -.090, .030, {}],
-  ['scar', -.205, .140, .066, {}], ['scar', .300, -.150, .072, {}], ['scar', -.770, -.120, .034, {}], ['scar', -.030, -.255, .050, {}], ['scar', .020, .055, .056, {}], ['scar', .615, .245, .044, {}],
-  ['scar', -.335, .035, .078, {}], ['scar', .150, -.055, .062, {}], ['scar', -.515, -.330, .040, {}], ['scar', .385, -.225, .034, {}], ['scar', -.255, .330, .048, {}],
+  // scars, in the order they come: five are there at 20, the others follow one another along one way (the light goes with it that writes them, and at the end reads them all: sets/organ.js). kin: which kind
+  // (organ-scar.mjs); the yellow body's own is the twelfth. The last, the largest, is the one that stays in the last picture
+  ['scar', -.120, -.135, .058, 2], ['scar', .520, -.085, .040, 4], ['scar', -.500, .135, .034, 7], ['scar', .130, -.215, .036, 9], ['scar', -.770, -.120, .034, 10],
+  ['scar', -.515, -.330, .040, 3], ['scar', -.480, -.090, .030, 9], ['scar', -.030, -.255, .050, 7], ['scar', .300, -.150, .072, 8], ['scar', .385, -.225, .034, 4], ['scar', .615, .245, .044, 5],
+  ['scar', .150, -.055, .062, 10], ['scar', .020, .055, .056, 0], ['scar', -.205, .140, .066, 1], ['scar', -.255, .330, .048, 8], ['scar', -.335, .035, .078, 11],
 ];
 
 // ---- the outside: how far the surface lies from the middle in a direction
@@ -68,15 +69,15 @@ export const FEATS = (() => {
   const make = (kind, x, y, rad, o = {}) => {
     const f = { kind, k: KIND[kind], group: kindOf[kind], x, y, r: rad, turn: r() * Math.PI, flat: 1, lob: [], top: 1, seed: r() * 1000, ...o };
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
-    if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
+    if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : kind === 'ripe' ? .80 + .16 * r() : .68 + .27 * r(); const u = kind === 'antral' ? 2.2 : 1; lob(2, .015 * u); lob(3, .022 * u); lob(4, .012 * u); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
-    if (kind === 'scar') { f.kin = (3 * L.filter(g => g.kind === 'scar').length + 1) % 7 % KIN.length; f.turn = r() * TAU; }
+    if (kind === 'scar') f.turn = r() * TAU;
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
     if (kind === 'vein') { f.flat = .42 + .4 * r(); lob(2, .06); lob(3, .07); lob(4, .03); }
     if (kind === 'cyst') { f.flat = .8; lob(2, .03); lob(3, .03); }
     f.top = 1; let m = 0; for (let i = 0; i < 90; i++) m = Math.max(m, edge(f, i / 90 * TAU)); f.top = m; f.id = L.length; L.push(f); return f;
   };
-  let sc = 0; for (const [k, x, y, rad, o] of HAND) make(k, x, y, rad, k === 'scar' ? { rank: sc < 11 ? sc++ : 1 + sc++ } : { ...o });   // (rank 11: the yellow body, once it has paled)
+  let sc = 0; for (const [k, x, y, rad, o] of HAND) make(k, x, y, rad, k === 'scar' ? { kin: o, rank: sc < 11 ? sc++ : 1 + sc++ } : { ...o });   // (rank 11: the yellow body, once it has paled)
   // room round a new one: it may not come nearer to another than a share of both
   const free = (x, y, q, gap) => L.every(f => { const d = hyp(f.x - x, f.y - y); return d > f.r * (f.kind === 'scar' ? .8 : 1) + q + gap * (q + Math.min(f.r, .05)) + .004; });
   const N = noise3(311);
@@ -110,7 +111,9 @@ export const REACH = FEATS.map(f => {
 });
 export const reach = (i, a) => { const R = REACH[i], M = R.length; let t = (a / TAU % 1 + 1) % 1 * M; const k = Math.floor(t); t -= k; return Math.max(R[k % M] * (1 - t) + R[(k + 1) % M] * t, 1.03 * FEATS[i].r * edge(FEATS[i], a)); };
 // the cut face is dished: the rim stands, the marrow lies deeper
-export function dish(x, y) { const e = inside(x, y), k = clamp(1 - e * e); return -.095 * k * k * (3 - 2 * k) + (.014 * fbm(n2, 4 * x, 4 * y, 7, 2) + .0095 * fbm(n3, 11 * x + 2 * n4(5 * x, 5 * y, 1), 11 * y, 3, 2)) * smooth(1, .9, e) - .05 * Math.exp(-((x - .02) ** 2 / .05 + (y - .36) ** 2 / .02)); }
+export function dish(x, y) { const e = inside(x, y), k = clamp(1 - e * e); return -.095 * k * k * (3 - 2 * k) + (.014 * fbm(n2, 4 * x, 4 * y, 7, 2) + .0095 * fbm(n3, 11 * x + 2 * n4(5 * x, 5 * y, 1), 11 * y, 3, 2)) * smooth(1, .9, e) - hollow(x, y) * smooth(1, .84, e) * (.075 - .030 * fbm(n3, 7 * x + n2(3 * x, 3 * y, 5), 7 * y, 8, 3)); }
+// (the marrow towards the hilum is looser than the firm coat round it: it sinks where it is cut, in soft lumps; 1 in its middle)
+export const hollow = (x, y) => Math.exp(-((x - .02) ** 2 / .115 + (y - .30) ** 2 / .042));
 
 // ---- triangles between points of a plane (Bowyer and Watson), good for some ten thousand
 export function delaunay(P) {

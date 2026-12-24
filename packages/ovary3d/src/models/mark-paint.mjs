@@ -11,11 +11,15 @@ const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
 const n1 = noise3(201), n2 = noise3(202), n3 = noise3(203), n4 = noise3(204), b8 = v => Math.max(0, Math.min(255, Math.round(v)));
 export const SIZE = [1024, 1360], BOX = { gold: [0, 0, 1024, 880], clot: [0, 888, 464, 464], scar: [472, 888, 552, 464] };
 
-// the older scars: a diary's lines, read from this month's scar: one line to the left, then back below it. Each older one is smaller, denser, sunk
-// deeper and nearer the tissue's own color; the first is last month's. x, y, r in the set's units; kin: whose folds (organ-scar.mjs)
-const LINES = [[.66, .10, .128, 2], [.40, -.30, .120, 4], [.29, .03, .104, 0], [.05, -.14, .106, 5], [-.05, .13, .086, 1], [-.21, -.25, .092, 3], [-.42, .02, .084, 4], [-.55, -.26, .074, 0], [-.75, .10, .070, 5],
-  [-.79, -.17, .062, 1], [-.98, -.43, .058, 2], [-.75, -.51, .054, 4], [-.49, -.44, .048, 3], [-.30, -.61, .045, 0]];
-export const OLD = LINES.map(([x, y, r, kin], i) => ({ x, y, r, kin, turn: 1.7 * i + .4, phase: (i + .5) / LINES.length, age: i / (LINES.length - 1) }));
+// the older scars: a diary's two lines, read from this month's scar: one to the left through the middle, one back below it. No two are alike: from a
+// seventh to a twentieth of the cut's height, whole or crumpled, long or bent, each with its own paleness and its own depth. A young one is creamy and
+// sharp; the older, the smaller, the fainter and the more blurred into the tissue. x, y, r in the set's units; kin: which kind (organ-scar.mjs)
+const LINES = [[.66, .12, .142, 6, .4], [.36, -.03, .082, 4, 2.0], [.07, .06, .116, 8, 5.4], [-.19, -.07, .058, 9, 0], [-.43, .07, .128, 2, 3.3], [-.68, -.05, .072, 7, .5], [-.86, -.25, .094, 10, 1.1], [-1.02, -.46, .050, 0, 4.2],
+  [-.77, -.52, .076, 5, 2.2], [-.55, -.31, .106, 7, 2.75], [-.41, -.55, .050, 1, 1.0], [-.23, -.33, .080, 6, 3.0], [-.05, -.45, .046, 9, 2.0], [.11, -.23, .068, 3, .3], [.33, -.36, .048, 8, 2.4], [.50, -.21, .058, 10, 5.6]];
+const PALE = [1, .82, .94, .70, 1.06, .74, .90, .62, .84, .66, .78, .72, .50, .66, .48, .56], SUNK = [.05, .30, .12, .02, .22, .50, .30, .10, .62, .35, .20, .70, .15, .55, .30, .45];
+// (phase: when the light comes by, as it goes from mark to mark at one speed)
+const FROM = [.61 * 1.7, -.15 * 1.7], WAY = (() => { const L = [0]; LINES.forEach(([x, y], i) => { const [u, v] = i ? LINES[i - 1] : FROM; L.push(L[i] + hyp(x - u, y - v)); }); return L.slice(1).map(v => v / L[L.length - 1]); })();
+export const OLD = LINES.map(([x, y, r, kin, turn], i) => { const age = i / (LINES.length - 1); return { x, y, r, kin, turn, phase: .02 + .96 * WAY[i], age, pale: PALE[i], sunk: SUNK[i], blur: .02 + .13 * age * age + (kin === 9 ? .05 : 0) }; });
 export const OBOX = { x: -1.76, y: 1.02, w: 3.44, h: 2.0, px: [2064, 1200] };
 
 // the net's points of the body laid into a picture: at every pixel the place in the wall
@@ -42,7 +46,7 @@ function vessels(g, W, H, win) {
   const dot1 = (x, y, w, v) => { const R = Math.ceil(w + 1.2); for (let j = Math.floor(y) - R; j <= y + R + 1; j++) for (let i = Math.floor(x) - R; i <= x + R + 1; i++) { if (i < 0 || j < 0 || i >= W || j >= H) continue; const q = v * clamp(w + .55 - hyp(i - x, j - y)); if (q > T[j * W + i]) T[j * W + i] = q; } };
   const run = (a, t, da, w, v, len, deep) => { let l = 0, o = X(a, t), turn = 0; const ph = 9 * r(); while (l < len && t > .06 && t <= 1.0001) { const h = .006; turn = clamp(turn + .5 * (r() - .5), -.9, .9); const s = .55 * n1(l * 14, ph, 2) + .30 * n2(l * 45, ph, 5); a += (da + s + .35 * turn) * h * .75; t -= h * 4.2 * (1 - .35 * Math.abs(da)); l += h; const p = X(a, t), m = Math.max(1, Math.ceil(hyp(p[0] - o[0], p[1] - o[1]) / .5)), f = 1 - l / len; for (let q = 0; q < m; q++) dot1(mix(o[0], p[0], q / m), mix(o[1], p[1], q / m), w * (.35 + .65 * f), v * (.45 + .55 * f) * (.7 + .3 * n3(l * 40, ph, 1))); o = p; if (deep < 3 && r() < .085) run(a, t, da + (r() < .5 ? -1 : 1) * (.5 + .9 * r()), w * .68, v * .85, (len - l) * (.4 + .5 * r()), deep + 1); } };
   for (const b of LOBE) run(b + .02 * (r() - .5), 1, .3 * (r() - .5), 1.5, 1, .16 + .07 * r(), 0);
-  for (let n = 0; n < 104; n++) { const e = r(); run(r() * TAU, 1, .8 * (r() - .5), .5 + .8 * e * e, .55 + .4 * e, .05 + .15 * r() * r() + .05 * e, 1); }
+  for (let n = 0; n < 104; n++) { const e = r(); run(r() * TAU, 1, .8 * (r() - .5), .7 + 1.0 * e * e, .65 + .35 * e, .05 + .15 * r() * r() + .05 * e, 1); }
   // the wreath outside: a few winding stems out of the ovary's middle, which run along the wall and send the small ones in
   const wreath = (a, h, side, w, len, v, deep) => { let l = 0, o = X(a, 1 + h); const ph = 20 * r(); while (l < len && h > .04 && h < 2.4) { const s = .9 * n1(l * 9, ph, 1) + .5 * n2(l * 28, ph, 4), in_ = clamp(1.6 * (h - .22 - .18 * n3(l * 3, ph, 2)), -.9, .95), st = .006; a += side * Math.sqrt(1 - .8 * in_ * in_) * st * 1.5 / (1 + .35 * h) + s * st * .3; h -= (in_ + .8 * s) * st * 5.5; l += st; const p = X(a, 1 + Math.max(.03, h)), m = Math.max(1, Math.ceil(hyp(p[0] - o[0], p[1] - o[1]) / .5)), f = 1 - l / len; for (let q = 0; q < m; q++) dot1(mix(o[0], p[0], q / m), mix(o[1], p[1], q / m), w * (.4 + .6 * f), v * (.55 + .45 * Math.sqrt(f)) * smooth(0, .05, l)); o = p; if (deep < 2 && r() < .075) wreath(a, h, side * (r() < .7 ? 1 : -1), w * .62, (len - l) * (.4 + .5 * r()), v * .85, deep + 1); if (r() < .05) run(a, 1, .6 * (r() - .5), w * .5, v * .9, .05 + .10 * r(), 1); } };
   for (const [a, h, side, w, len] of [[2.2, 2.2, -1, 2.3, 1.1], [2.55, 2.1, 1, 2.6, 1.2], [3.25, 2.3, 1, 2.2, 1.0], [3.7, 2.0, 1, 1.9, 1.1], [1.5, 1.7, -1, 1.7, .9], [4.6, 1.6, 1, 1.6, .8], [2.9, 1.2, -1, 1.4, .8]]) wreath(a, h, side, w, len, .95, 0);
@@ -58,8 +62,8 @@ export function paintBody(g) {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const m = M.at(i, j); if (!m) continue; const k = j * W + i, R = hyp(m[0], m[1]), a = (Math.atan2(m[1], m[0]) + TAU) % TAU, x = WIN.gold[0] + i / W * WIN.gold[2], y = WIN.gold[1] - j / H * WIN.gold[3], di = m[2], f = white() - .5; let h, c, sp = [0, 0, 0], bl = 0;
       const low = fbm(n1, 3 * x, 3 * y, 1, 3), wall = smooth(-.004, .004, di), lin0 = Math.exp(-((di / .020) ** 2));
       if (R > .99) { const t = clamp(R - 1), A = a * LEN / TAU + .012 * n4(7 * x, 7 * y, 3); sp = septum(a, t, x, y);
-        const ray = n3(26 * Math.cos(a) + 3 * n1(4 * x, 4 * y, 2), 26 * Math.sin(a), 2.2 * t) + .7 * n4(58 * Math.cos(a), 58 * Math.sin(a) + 1.5 * n1(9 * x, 9 * y, 5), 3.5 * t), clump = fbm(n2, 19 * x, 19 * y, 4, 3);
-        h = 1.1 * ray + 1.6 * clump + 3.2 * low - 3.2 * sp[0] - 1.6 * sp[1] + .55 * f; c = .54 + .055 * ray + .050 * clump + .13 * low - .20 * sp[0] - .05 * sp[1] + .05 * f + .05 * smooth(.3, .8, t) - .06 * smooth(.09, .0, di); }
+        const ray = n3(26 * Math.cos(a) + 3 * n1(4 * x, 4 * y, 2), 26 * Math.sin(a), 2.2 * t) + .7 * n4(58 * Math.cos(a), 58 * Math.sin(a) + 1.5 * n1(9 * x, 9 * y, 5), 3.5 * t), clump = fbm(n2, 19 * x, 19 * y, 4, 3), pulp = fbm(n1, 46 * x, 46 * y, 11, 2), mot = fbm(n4, 4.6 * x, 4.6 * y, 13, 3) + .5 * fbm(n3, 11 * x, 11 * y, 6, 2);
+        h = 1.5 * ray + 2.4 * clump + 1.6 * pulp + 3.2 * low - 3.2 * sp[0] - 1.6 * sp[1] + .55 * f; c = .52 + .060 * ray + .075 * clump + .070 * pulp + .21 * mot + .10 * low - .20 * sp[0] - .05 * sp[1] + .05 * f + .05 * smooth(.3, .8, t) - .06 * smooth(.09, .0, di); }
       else { h = 0; c = .5; }
       if (wall < 1 || R <= .99) { const w = fbm(n3, 12 * x, 12 * y, 7, 4), web = Math.abs(fbm(n4, 15 * x, 15 * y, 1, 3)); const h2 = 3 * w + 1.6 * smooth(.10, 0, web) + .3 * f, c2 = .56 + .15 * w + .12 * smooth(.07, 0, web); h = mix(h2, h, wall); c = mix(c2, c, wall); }
       bl = lin0 * smooth(.28, .55, fbm(n1, 7 * x + 3, 7 * y, 9, 3)) * smooth(.0, .3, n2(3 * x, 3 * y, 4) + .25);
@@ -72,12 +76,15 @@ export function paintBody(g) {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = WIN.scar[0] + (i + .5) / ppu - mid[0], y = WIN.scar[1] - (j + .5) / ppu - mid[1], a = Math.atan2(y, x), l = hyp(x, y) / edge(a), e = outline(NEW, a), o = scar(NEW, FIT * l * e * Math.cos(a), FIT * l * e * Math.sin(a)); Hh[k] = HIGH * .20 * ppu * (o[0] + .10 * o[4] * o[3]); T[k] = scarTone(o); } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .125); }
   return jpg({ w: SIZE[0], h: SIZE[1], px }, 84);
 }
-// the older scars: the same folds, each in its own outline, the older the deeper sunk
+// the older scars: the same folds, each in its own outline, paleness and depth; the older, the softer their edge
 export function paintOld() {
   const [W, H] = OBOX.px, px = Buffer.alloc(3 * W * H), Hh = new Float32Array(W * H), T = new Float32Array(W * H), ppu = W / OBOX.w;
-  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.10 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu;
-    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r, S = scar(o.kin, X * c + Y * s, -X * s + Y * c); if (S[3] <= 0) continue;
-      const k = j * W + i; T[k] = scarTone(S); Hh[k] = HIGH * o.r * ppu * (S[0] * (1 - .30 * o.age) + .10 * S[4] * S[3] - (.04 + .36 * o.age) * smooth(0, 1, S[3])); } }
+  const soft = (A, n, s) => { const R = Math.ceil(2.6 * s), k = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-.5 * ((i - R) / s) ** 2)), z = k.reduce((a, b) => a + b, 0), pass = (B, d, e) => { const C = new Float32Array(n * n); for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { let q = 0; for (let i = -R; i <= R; i++) q += k[i + R] * B[v * e + Math.max(0, Math.min(n - 1, u + i)) * d]; C[v * e + u * d] = q / z; } return C; }; return pass(pass(A, 1, n), n, 1); };
+  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.35 * ppu), n = 2 * R + 1, cx = Math.round((o.x - OBOX.x) * ppu), cy = Math.round((OBOX.y - o.y) * ppu); let t = new Float32Array(n * n), h = new Float32Array(n * n), e = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i - R) / ppu / o.r, Y = (R - j) / ppu / o.r, S = scar(o.kin, X * c + Y * s, -X * s + Y * c), k = j * n + i; e[k] = clamp(S[3]); if (S[3] <= 0) continue; t[k] = clamp((scarTone(S) / Math.max(.001, clamp(S[3])) - .30) / .70 * o.pale + .10 * (o.pale - 1)); h[k] = S[0] * (1 - .30 * o.age) + .10 * S[4] * S[3] - (.03 + .22 * o.sunk) * smooth(0, 1, S[3]); }
+    // (thickness and tone apart, so that a soft edge thins out and does not darken)
+    const q = o.blur * o.r * ppu; if (q > .5) { const m = e.map(v => (v > 0 ? 1 : 0)), mb = soft(m, n, q), tb = soft(t, n, q * .7), md = soft(m, n, q * .7); e = soft(e, n, q); h = soft(h, n, q); t = tb.map((v, i) => v / Math.max(.02, md[i])); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + i - R, y = cy + j - R, k = j * n + i; if (x < 0 || y < 0 || x >= W || y >= H || e[k] < .004) continue; const g = y * W + x, v = e[k] * (.30 + .70 * clamp(t[k])); if (v > T[g]) T[g] = v; Hh[g] += HIGH * o.r * ppu * h[k]; } }
   const at = (x, y) => Hh[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))], K = .25; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = 3 * (j * W + i); px[k] = b8(127.5 + 127.5 * K * (at(i + 1, j) - at(i - 1, j))); px[k + 1] = b8(127.5 - 127.5 * K * (at(i, j + 1) - at(i, j - 1))); px[k + 2] = b8(255 * T[j * W + i]); }
   return jpg({ w: W, h: H, px }, 86);
 }
