@@ -38,21 +38,21 @@
   const RAW = {}, BUF = new WeakMap();
   const raw = k => RAW[k] || (RAW[k] = k === 'in' ? breath(27.2, 1.12, 1.12) : k === 'out' ? breath(25.4, 0.94, 1.36) : unpack(VOICE[k]));
   function play(x, k, gain, rate, wet) {
-    let m = BUF.get(x.c); if (!m) BUF.set(x.c, m = {}); let b = m[k]; if (!b) { const d = raw(k); b = m[k] = x.c.createBuffer(1, d.length, SR); b.getChannelData(0).set(d); }
-    const s = x.c.createBufferSource(), g = x.c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(x.out);
+    let m = BUF.get(x.c); if (!m) BUF.set(x.c, m = {}); const d = raw(k); let b = m[k]; if (!b) { b = m[k] = x.c.createBuffer(1, d.length, SR); const q = b.getChannelData(0); if (q.length >= d.length) q.set(d); }   // (the sound board's dry run, which only asks how long it is, has no room in its buffer)
+    const s = x.c.createBufferSource(), g = x.c.createGain(); s.buffer = b; if (s.playbackRate) s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(x.out);
     if (wet && x.wet) { const w = x.c.createGain(); w.gain.value = wet; g.connect(w); w.connect(x.wet); }
-    const len = b.duration / rate; s.start(x.t); s.stop(x.t + len); x.srcs.push(s); return x.t + len;
+    const len = d.length / SR / rate; s.start(x.t); s.stop(x.t + len); x.srcs.push(s); return x.t + len;
   }
   const D = {
     'cat-purr': { kind: 'game', gap: 300, level: 0.3, desc: 'The cat purrs, a breath in.', make: x => play(x, 'in', 0.10, 1 + (x.r() - 0.5) * 0.03, 0) },
     'cat-purrOut': { kind: 'game', gap: 300, level: 0.3, desc: 'The cat purrs, a breath out.', make: x => play(x, 'out', 0.13, 1 + (x.r() - 0.5) * 0.03, 0) },
     'cat-land': { kind: 'game', gap: 90, level: 0.35, desc: 'The cat lands on its paws: a soft double thud.', make(x) { thud(x, 0, 0.10, 190, 85, 0.07); thud(x, 0.045, 0.075, 160, 75, 0.06); return x.t + 0.16; } },
-    'cat-hop': { kind: 'game', gap: 120, level: 0.2, desc: 'The cat leaps off: a brush of paws.', make(x) { hiss(x, 0, { type: 'bandpass', f: 900, q: 0.8, peak: 0.03, a: 0.012, d: 0.07 }); return x.t + 0.12; } },
+    'cat-hop': { kind: 'game', gap: 120, level: 0.2, desc: 'The cat leaps off: a brush of paws.', make(x) { hiss(x, 0, { type: 'bandpass', f: 900, q: 0.8, peak: 0.13, a: 0.012, d: 0.08 }); return x.t + 0.12; } },
     'cat-step': { kind: 'game', gap: 45, level: 0.12, desc: 'A paw on the floor as it runs: the softest pat.', make(x) { const v = 1 + (x.r() - 0.5) * 0.3; thud(x, 0, 0.035, 230 * v, 120 * v, 0.03); hiss(x, 0, { type: 'lowpass', f: 1400, q: 0.5, peak: 0.012, a: 0.002, d: 0.02 }); return x.t + 0.06; } },
     'cat-ball': { kind: 'game', gap: 60, level: 0.25, desc: 'Its ball of wool, with a small bell inside: a pat and a tinkle.',
       make(x) { const v = 1 + (x.r() - 0.5) * 0.08; thud(x, 0, 0.05, 260, 150, 0.04); for (const [f, pk, d, at] of [[4180, 0.016, 0.16, 0], [5630, 0.010, 0.11, 0.004], [4320, 0.010, 0.14, 0.055 + 0.03 * x.r()], [7020, 0.005, 0.07, 0.002]]) tone(x, f * v, at, { peak: pk, a: 0.001, d }); return x.t + 0.3; } },
   };
   const SAID = { meow1: 'a plain one', meow2: 'a rounder one', meow3: 'a longer one', meow4: 'a longer one that falls', meow5: 'one that means it', mew1: 'a short one, asking', mew2: 'a small one that rises', mew3: 'a small high one' };
-  for (const k in VOICE) { const small = k.startsWith('mew'); D['cat-' + k] = { kind: 'game', gap: 180, level: small ? 0.45 : 0.6, desc: 'The cat meows: ' + SAID[k] + '.', make: x => play(x, k, small ? 0.26 : 0.36, 1 + (x.r() - 0.5) * 0.05, 0.10) }; }
+  for (const k in VOICE) { const small = k.startsWith('mew'); D['cat-' + k] = { kind: 'game', gap: 180, level: small ? 0.45 : 0.6, desc: 'The cat meows: ' + SAID[k] + '.', make: x => play(x, k, small ? 0.13 : k === 'meow5' ? 0.125 : 0.15, 1 + (x.r() - 0.5) * 0.05, 0.10) }; }
   L.define(D);
 })(typeof self !== 'undefined' ? self : this);
