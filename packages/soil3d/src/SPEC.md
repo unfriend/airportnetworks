@@ -105,6 +105,6 @@ After a change of words: `lengths.mjs`, `score.mjs`, `build.mjs`, `tools/package
 ## 9. What is worst now
 
 - **A**: from a few metres off, half a metre of row is one sheet and looks it (fins, 3 s and 183 s); the change from one kind to the next pops; the trees are round lumps; from above the rows are broken stripes (118, 164 s).
-- **B**: the cave's steep sides show comb-like stripes where the earth's picture is laid from two sides (37 s, 266 s); the hall reads as a wall with stones stuck to it, few open pores; water in the corners hardly shows; wet ground is very dark (27 to 31 s, 112 s).
+- **B**: near the brink (24 to 33 s) and as we leave the ground (112, 159, 268 s) its own sets draw 150,000 to 195,000 triangles, over the 120,000 asked for; the water in the channel has one thickness (glass cannot fade: it is thinned by turning its skin to you), so its head has no real bulge from the side; the pieces of old root in the hall are few-sided and bend in corners (53 s); stones and crumbs at the hall's back are soft from near (58 to 62 s); the root's skin is all one age within a view.
 - **C**: the archaeon's threads lie on it like string (78 s); its skin is flat from near; the second runner is a sausage; the cell's walls are boxes; the dunes' grass is thin.
 - **D**: the net is a cloud, its groups hardly to be told apart (243 s); nitrate is dots on a wall; the jars' soil is two stones; explore mode only goes to the twelve places and zooms along the way.
