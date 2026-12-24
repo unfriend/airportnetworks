@@ -194,7 +194,7 @@ SETS.page = calmParts(function* (K) {
     xr: ONEXR,
     controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]], when: c => c.view !== 'squares' && c.view !== 'net' }],
     explore: c => { const old = c.age === 'old' && c.view !== 'squares' && c.view !== 'net'; return { page_light: 1, page_young: old ? 0 : 1, page_old: old ? 1 : 0,   // (only the younger page has its squares and its neighbors)
-      page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_up: c.view === 'net' ? 1 : 0, page_rings: 0 }; },
+      page_solid: c.view === 'solid' ? 1 : 0, page_mark: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_up: c.view === 'net' ? 1 : 0, page_rings: 0 }; },
     api: () => ({ reads: RB.T, way: RB.L, things: nN, tiles: NT, square, light: LIGHT }),
   });
 });
