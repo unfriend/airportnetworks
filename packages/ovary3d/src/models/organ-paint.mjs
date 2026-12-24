@@ -46,7 +46,7 @@ function stroma() {
   const W = PIC.w, H = PIC.stromaH, r = rng(9), X = i => PIC.x0 + (i + .5) / PIC.ppu, Y = j => PIC.top - (j + .5) / PIC.ppu, n1 = noise3(41), n2 = noise3(42), n3 = noise3(43), n4 = noise3(44);
   // the bundles: cells of a loose net, each with a way of its own, longer than wide; [x, y, angle, end on, tone]
   const q = 6, gw = Math.ceil(W / q) + 2, gh = Math.ceil(H / q) + 2, D2 = new Float32Array(2 * gw * gh), dep = new Float32Array(gw * gh), end = new Float32Array(gw * gh), tone = new Float32Array(gw * gh), bor = new Float32Array(gw * gh), run = new Float32Array(gw * gh);
-  const c = .050, cw = 46, ch = 28, B = []; for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const x = -1.12 + (i + .5 + .9 * (r() - .5)) * c, y = -.68 + (j + .5 + .9 * (r() - .5)) * c; B.push([x, y, 2.6 * n1(1.9 * x, 1.9 * y, 3) + 2.3 * (r() - .5), r() < .20 ? .7 + .3 * r() : .22 * r(), r() - .5]); }
+  const c = .050, cw = 46, ch = 28, B = []; for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const x = -1.12 + (i + .5 + .9 * (r() - .5)) * c, y = -.68 + (j + .5 + .9 * (r() - .5)) * c; B.push([x, y, 2.6 * n1(1.9 * x, 1.9 * y, 3) + 1.5 * (r() - .5), r() < .20 ? .7 + .3 * r() : .22 * r(), r() - .5]); }
   const big = FEATS.filter(f => f.r > .012);
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
     const x = X(i * q), y = Y(j * q), e = .004, d = (a, b) => (1 - inside(a, b)) * .6, k = j * gw + i; dep[k] = d(x, y); if (dep[k] < -.06) continue;
@@ -151,7 +151,7 @@ function luteum() {
   for (let y = 0; y < s; y++) for (let x = 0; x < w; x++) {
     const u = (x + .5) / w * 2 - 1, v = 1 - (y + .5) / s * 2, q = hyp(u, v), a = (Math.atan2(v, u) + TAU) % TAU, k = y * w + x, I = LUT.I(a) + .05 * fbm(n, 5 * u, 5 * v, 2, 3), t = (q - I) / (1 - I), [dome, uu] = lutH(u, v); let h, c;
     const wallK = smooth(-.03, .03, t), rad = n3(a * 30 + 3 * n(3 * u, 3 * v, 3), q * 3.2, 0) + .6 * n3(a * 64, q * 5, 4), clump = fbm(n2, 9 * u, 9 * v, 4, 3), sep = smooth(-.45, -1.0, uu) * smooth(1.0, .93, q);
-    const h1 = 24 * dome + .9 * rad + 1.6 * clump + 6 * fbm(n, 2.5 * u, 2.5 * v, 5, 3) + .3 * fine[k], c1 = .55 + .045 * rad + .06 * clump + .10 * fbm(n2, 3 * u, 3 * v, 6, 3) - .42 * sep * (.5 + .5 * smooth(-.2, .3, n(4 * u, 4 * v, 7))) - .10 * smooth(.2, -.6, uu) + .02 * fine[k] - .10 * smooth(.10, 0, t) + .16 * smooth(.955, .985, q);
+    const pulp = fbm(n3, 26 * u, 26 * v, 7, 3), mot = fbm(n2, 4.2 * u, 4.2 * v, 12, 3), va = Math.abs(n3(a * 9 + 1.4 * n(5 * u, 5 * v, 8), q * 1.1, 21)), vb = Math.abs(n(7 * u + 1.2 * n2(6 * u, 6 * v, 3), 7 * v, 31)), vein = Math.max(smooth(.075, .02, va) * smooth(.15, .5, t), .7 * smooth(.05, .012, vb)) * smooth(-.2, .25, n2(3 * u, 3 * v, 14) + .1); const h1 = 24 * dome + .9 * rad + 1.6 * clump + 2.2 * pulp - 1.2 * vein + 6 * fbm(n, 2.5 * u, 2.5 * v, 5, 3) + .3 * fine[k], c1 = .55 + .045 * rad + .07 * clump + .09 * pulp + .26 * mot - .34 * vein + .10 * fbm(n2, 3 * u, 3 * v, 6, 3) - .42 * sep * (.5 + .5 * smooth(-.2, .3, n(4 * u, 4 * v, 7))) - .10 * smooth(.2, -.6, uu) + .02 * fine[k] - .10 * smooth(.10, 0, t) + .16 * smooth(.955, .985, q);
     const m = fbm(n, 6 * u, 6 * v, 9, 4), web = Math.abs(fbm(n2, 8 * u, 8 * v, 3, 3)), h2 = 3 * m - 4 * smooth(.1, .5, -m) + 1.6 * smooth(.12, 0, web) + .4 * fine[k], c2 = .52 + .18 * m + .14 * smooth(.08, 0, web);
     h = mix(h2, h1, wallK); c = mix(c2, c1, wallK); H[k] = h; T[k] = clamp(c, .1, 1);
   }

@@ -4,7 +4,7 @@
 //   mark_gold   0 the wall fallen into folds round a dark clot, the little torn mouth .. 1 the golden corpus luteum
 //   mark_white  0 .. 1  it shrinks to a third and pales to the glassy white scar
 //   mark_diary  0 .. 1  the light that reads: one small warm light goes low over the cut from this scar to the oldest, at one speed; each scar it comes to lights up and stays a little lit
-//   mark_rise   0 .. 1  that light lifts off the last scar and goes out to where the first slide's lamp is lit (api().lamp)
+//   mark_rise   0 .. 1  that light lifts off the last scar and goes out to where the first slide's lamp is lit (api().lamp); 1 .. 2 it is handed over and goes out
 SETS.mark = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, A = n => MODELS.arr('mark', n), M = MODELS.meta('mark'), set = K.newSet('mark'), fx = FX.of(set), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v = x => ({ value: x }), V4 = a => new THREE.Vector4(...a), f5 = x => (+x).toFixed(5), v4 = a => `vec4(${a.map(f5).join(', ')})`;
   yield;
@@ -52,7 +52,7 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   float tone = tg.b * 2.0 - 1.0, inner = smoothstep(0.16, 0.0, wt), outer = smoothstep(0.90, 1.0, wt);
   vec3 red = mix(vec3(0.42, 0.090, 0.058), vec3(0.62, 0.215, 0.125), smoothstep(-0.3, 0.4, tone)); red = mix(red, vec3(0.33, 0.045, 0.040), 0.7 * inner); red = mix(red, vec3(0.55, 0.27, 0.19), outer * 0.6);
   vec3 half1 = mix(vec3(0.60, 0.20, 0.075), vec3(0.80, 0.36, 0.15), smoothstep(-0.3, 0.4, tone));
-  vec3 gold = mix(vec3(0.58, 0.165, 0.016), vec3(0.93, 0.385, 0.050), smoothstep(-0.34, 0.34, tone)); gold = mix(gold, vec3(0.62, 0.37, 0.25), 0.50 * inner + 0.55 * outer);
+  vec3 gold = mix(vec3(0.42, 0.115, 0.016), vec3(0.80, 0.36, 0.060), smoothstep(-0.46, 0.10, tone)); gold = mix(gold, vec3(0.90, 0.56, 0.20), 0.75 * smoothstep(0.06, 0.48, tone)); gold = mix(gold, vec3(0.62, 0.37, 0.25), 0.50 * inner + 0.55 * outer);
   vec3 buff = mix(vec3(0.50, 0.270, 0.105), vec3(0.76, 0.515, 0.265), smoothstep(-0.38, 0.38, tone));
   // the scar (models/organ-scar.mjs), glassy, thinning out into the tissue's own fibers, which run in under its edge
   // (the tissue's picture where each place started, as the bed has it: the fibers run on over the border)
@@ -64,10 +64,10 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   // the middle: a dark clot with a felt of fibrin; then gray, soft, with a little old blood
   vec3 clot = mix(vec3(0.050, 0.006, 0.007), vec3(0.26, 0.028, 0.022), smoothstep(0.25, 0.62, tc.b)); clot = mix(clot, vec3(0.62, 0.42, 0.31), 0.75 * smoothstep(0.62, 0.86, tc.b)); clot = mix(vec3(0.40, 0.075, 0.055) * (0.6 + 0.8 * tc.b), clot, smoothstep(0.1, 0.6, cl));
   vec3 jel = mix(vec3(0.36, 0.215, 0.165), vec3(0.66, 0.50, 0.41), smoothstep(-0.25, 0.35, tone)); jel = mix(jel, vec3(0.70, 0.56, 0.42), kb); jel = mix(jel, white, ks);
-  float ck = smoothstep(0.30, 0.95, uSt.x + 0.25 * (0.5 - cl)); vec3 mid = mix(clot, jel, ck); c = mix(mid, c, wall);
+  float ck = smoothstep(0.30, 0.95, uSt.x + 0.25 * (0.5 - cl)) * mix(1.0 - 0.80 * smoothstep(0.15, 0.60, cl + 0.5 * (tc.b - 0.5)), 1.0, smoothstep(0.25, 0.70, uSt.y)); vec3 mid = mix(clot, jel, ck); c = mix(mid, c, wall);
   c = mix(c, mix(vec3(0.17, 0.014, 0.012), vec3(0.36, 0.17, 0.08), kb), ve.b * 0.85 * go * (1.0 - ks)); { float wo = vM.z * wall * (1.0 - smoothstep(0.25, 0.95, uSt.x)); c = mix(c, vec3(0.42, 0.075, 0.050), 0.8 * smoothstep(0.02, 0.40, wo)); c = mix(c, mix(vec3(0.075, 0.007, 0.007), vec3(0.28, 0.028, 0.020), smoothstep(0.3, 0.7, tc.b)), smoothstep(0.38, 0.72, wo)); }
   m.col = c; vec2 sl = (tg.rg - 0.498) * (0.35 + 0.65 * go) * (1.0 - 0.55 * ks); sl = mix(sl * (1.0 - ks), mix(tc.rg - 0.498, sl * (1.0 - ks), ck), 1.0 - wall); vec2 g2 = sl * 1.9 + ((ts.rg - 0.498) * (1.7 * sK) + (org.rg - 0.498) * (2.0 * (1.0 - 0.85 * sK))) * ks; ${BUMP}
-  m.rough = mix(mix(0.30, 0.46, go), mix(0.42 + (0.5 - org.b) * 0.22, 0.36, sK), ks); m.rough = mix(mix(0.46, 0.37, ck), m.rough, wall); m.coat = mix(1.0, mix(0.34, 0.8, max(ck, 0.6 * (1.0 - cl))), 1.0 - wall) * mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, mix(smoothstep(0.36, 0.62, org.b), 0.42, sK), ks); m.thin = mix(0.10 + 0.25 * go, mix(0.05, 0.55, sK), ks);
+  m.rough = mix(mix(0.30, 0.40, go), mix(0.42 + (0.5 - org.b) * 0.22, 0.36, sK), ks); m.rough = mix(mix(0.46, 0.37, ck), m.rough, wall); m.coat = mix(1.0, mix(0.34, 0.8, max(ck, 0.6 * (1.0 - cl))), 1.0 - wall) * mix(0.70, 0.55, go * (1.0 - ks)) * mix(1.0, mix(smoothstep(0.36, 0.62, org.b), 0.42, sK), ks); m.thin = mix(0.10 + 0.25 * go, mix(0.05, 0.55, sK), ks);
   m.emi = c * ((0.05 * go + 0.05 * ks * sK) * (1.0 - 0.8 * smoothstep(0.0, 0.16, uDi) * ks));
   { float du = smoothstep(0.0, 0.16, uDi) * ks, di = 1.0 - du * 0.74 * (1.0 - 0.60 * sK * mix(0.25, 1.0, smoothstep(0.0, 0.45, sT))); vec2 li = lits(0.0); if (uRun.w > 0.0) m.emi += runs(m.col, m.n, 1.0) * ks; m.col *= di; m.coat *= di; m.thin *= di; m.emi += c * vec3(1.0, 0.84, 0.66) * (du * sK * (0.03 + (0.20 * li.x + 0.35 * li.y) * smoothstep(0.02, 0.55, sT))); }` }));
   const bodyG = geoOf('body'), bM = bodyMat(), body = mesh(bodyG, bM);
@@ -105,13 +105,14 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   yield;
   // ---- the light itself: a small bright point and a short tail of what it has just passed. Its way runs through the scars, one after another; at the end it lifts off
   // the last and goes out to where the first slide's lamp is lit (LAMP; sets/people.js: the same size and color)
-  const TAIL = 20, LAMP = [-.62, .30, 1.55], WAY = [[c4[0], c4[1], c4[2] + .01, .2, 0], ...OLD], run = ORGAN.of(set, TAIL), { spline, lin } = ORGAN;
+  // (LAMP: where the first slide stands and waits, agreed with sets/people.js; once the parts are joined these numbers are OVARY3D_DATA.place.lamp, sets/data.js)
+  const TAIL = 20, LAMP = [-.10, -.16, 1.0], WAY = [[c4[0], c4[1], c4[2] + .01, .2, 0], ...OLD], run = ORGAN.of(set, TAIL), { spline, lin } = ORGAN;
   // where it is at s of its way (a smooth curve through the scars, a little higher between two than over one)
   const wayAt = (s, o) => { let i = 0; while (i < NO - 1 && s > WAY[i + 1][4]) i++; const q = k => WAY[clamp(k, 0, NO)], u = clamp((s - q(i)[4]) / (q(i + 1)[4] - q(i)[4]), 0, 1); for (let k = 0; k < 3; k++) o[k] = spline(q(i - 1)[k], q(i)[k], q(i + 1)[k], q(i + 2)[k], u); o[2] += .085 + .05 * Math.sin(Math.PI * u); return o; };
   // (the diary's own ramp is eased: undone, so the light goes at one speed from first to last)
   const goOf = u => (lin(u) - .06) / .88, W0 = [0, 0, 0], W1 = [0, 0, 0];
   const lightAt = (d, r, o) => { const g = goOf(d); wayAt(clamp(g, 0, 1), o); if (r > 0) { const e = st(0, 1, r), a = 1 - e; o[0] = lerp(o[0], LAMP[0], e); o[1] = lerp(o[1], LAMP[1], e) + .42 * Math.sin(Math.PI * e) * a; o[2] = lerp(o[2], LAMP[2], st(0, .9, r)) + .5 * Math.sin(Math.PI * e) * a; } return o; };
-  const runTo = (d, r) => { const g = goOf(d), k = st(-.06, 0, g); run.visible = own.uRun.value.w > 0; if (!run.visible) return; for (let i = 0; i < TAIL; i++) { const b = i / TAIL, back = i * .0034; if (r > 0) lightAt(1, Math.max(0, r - .009 * i), W1); else wayAt(clamp(g - back, 0, 1), W1); const on = i ? (r > 0 || g - back > 0 ? .26 * (1 - b) ** 1.4 : 0) : 1; run.at.iPos.set([W1[0], W1[1], W1[2], .115 * (i ? .62 - .42 * b : 1)], 4 * i); run.at.iCol[4 * i + 3] = Math.round(255 * .62 * k * on * (i && r > 0 ? 1 - st(.75, 1, r) : 1)); } run.sent(); };
+  const runTo = (d, r, hand) => { const g = goOf(d), k = st(-.06, 0, g); run.visible = own.uRun.value.w > 0; if (!run.visible) return; for (let i = 0; i < TAIL; i++) { const b = i / TAIL, back = i * .0034; if (r > 0) lightAt(1, Math.max(0, r - .009 * i), W1); else wayAt(clamp(g - back, 0, 1), W1); const on = i ? (r > 0 || g - back > 0 ? .26 * (1 - b) ** 1.4 : 0) : 1; run.at.iPos.set([W1[0], W1[1], W1[2], .115 * (i ? .62 - .42 * b : 1)], 4 * i); run.at.iCol[4 * i + 3] = Math.round(255 * .62 * k * on * (i && r > 0 ? 1 - st(.75, 1, r) : 1) * hand); } run.sent(); };
   const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
   const mood0 = { top: '#1a1010', low: '#0a0707', pool: '#46292a', size: 1, up: .05 };
   const NIGHT = { top: '#0a090f', low: '#06060a', pool: '#1a1822', size: .95, up: .1 }, steps = to => Array.from({ length: 25 }, (_, i) => { const t = i / 24; return i ? { top: mixHex(mood0.top, to.top, t), low: mixHex(mood0.low, to.low, t), pool: mixHex(mood0.pool, to.pool, t), size: lerp(1, to.size, t), up: lerp(.05, to.up, t) } : mood0; }), NIGHTS = steps(NIGHT);
@@ -128,7 +129,7 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
       W.fill(0); const a = u * u * u, b = u * u, w0 = .5 * (-a + 2 * b - u), w1 = .5 * (3 * a - 5 * b + 2), w2 = .5 * (-3 * a + 4 * b + u), w3 = .5 * (a - b);
       if (k) W[o0] += w0; else { W[o0] += 2 * w0; W[o0 + 1] -= w0; } W[o0 + k] += w1; W[o0 + k + 1] += w2; if (k) { W[o0 + 2] += 2 * w3; W[o0 + 1] -= w3; } else W[o0 + 2] += w3;
       uSt.value.set(g, w, 0, t);
-      { const d = clamp(P.mark_diary, 0, 1), r = clamp(P.mark_rise, 0, 1), k = goOf(d); stand(w, d, r, t); uDi.value = d; fibs.visible = g < .3; own.uGo.value = d > 0 ? k : -1; lightAt(d, r, W0); own.uRun.value.set(W0[0], W0[1], W0[2], d > 0 ? st(-.06, 0, k) : 0); runTo(d, r); }
+      { const d = clamp(P.mark_diary, 0, 1), r = clamp(P.mark_rise, 0, 1), hand = 1 - clamp(P.mark_rise - 1, 0, 1), k = goOf(d); stand(w, d, r, t); uDi.value = d; fibs.visible = g < .3; own.uGo.value = d > 0 ? k : -1; lightAt(d, r, W0); own.uRun.value.set(W0[0], W0[1], W0[2], d > 0 ? st(-.06, 0, k) * hand : 0); runTo(d, r, hand); }
       set.mood = NIGHTS[Math.round(24 * st(0, .3, P.mark_diary))];
       const y = st(0, .3, P.mark_diary); fx.gain(1 - .14 * y, 1 - .30 * y, 1, 1);
     },

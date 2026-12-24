@@ -69,7 +69,7 @@ export const FEATS = (() => {
   const make = (kind, x, y, rad, o = {}) => {
     const f = { kind, k: KIND[kind], group: kindOf[kind], x, y, r: rad, turn: r() * Math.PI, flat: 1, lob: [], top: 1, seed: r() * 1000, ...o };
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
-    if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
+    if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : kind === 'ripe' ? .80 + .16 * r() : .68 + .27 * r(); const u = kind === 'antral' ? 2.2 : 1; lob(2, .015 * u); lob(3, .022 * u); lob(4, .012 * u); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
     if (kind === 'scar') f.turn = r() * TAU;
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
@@ -111,7 +111,9 @@ export const REACH = FEATS.map(f => {
 });
 export const reach = (i, a) => { const R = REACH[i], M = R.length; let t = (a / TAU % 1 + 1) % 1 * M; const k = Math.floor(t); t -= k; return Math.max(R[k % M] * (1 - t) + R[(k + 1) % M] * t, 1.03 * FEATS[i].r * edge(FEATS[i], a)); };
 // the cut face is dished: the rim stands, the marrow lies deeper
-export function dish(x, y) { const e = inside(x, y), k = clamp(1 - e * e); return -.095 * k * k * (3 - 2 * k) + (.014 * fbm(n2, 4 * x, 4 * y, 7, 2) + .0095 * fbm(n3, 11 * x + 2 * n4(5 * x, 5 * y, 1), 11 * y, 3, 2)) * smooth(1, .9, e) - .05 * Math.exp(-((x - .02) ** 2 / .05 + (y - .36) ** 2 / .02)); }
+export function dish(x, y) { const e = inside(x, y), k = clamp(1 - e * e); return -.095 * k * k * (3 - 2 * k) + (.014 * fbm(n2, 4 * x, 4 * y, 7, 2) + .0095 * fbm(n3, 11 * x + 2 * n4(5 * x, 5 * y, 1), 11 * y, 3, 2)) * smooth(1, .9, e) - hollow(x, y) * smooth(1, .84, e) * (.075 - .030 * fbm(n3, 7 * x + n2(3 * x, 3 * y, 5), 7 * y, 8, 3)); }
+// (the marrow towards the hilum is looser than the firm coat round it: it sinks where it is cut, in soft lumps; 1 in its middle)
+export const hollow = (x, y) => Math.exp(-((x - .02) ** 2 / .115 + (y - .30) ** 2 / .042));
 
 // ---- triangles between points of a plane (Bowyer and Watson), good for some ten thousand
 export function delaunay(P) {
