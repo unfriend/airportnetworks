@@ -5,9 +5,12 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [11.64, CHI, 1600000, face(41.9, -84)],   // title.still +9.6
   [13.84, C, 8400000, face(41, -74)],   // title.carried +1.6
   [35.23, C, 7900000, face(38, -52)],   // wave.start +0
-  [53.37, C, 7900000, face(38, -52)],   // wave.fold +0
-  [77.04, C, 7900000, face(38, -52)],   // wave.vienna +3
-  [80.08, C, 6600000, face(44, -30)],   // arrive.plane +0
+  [42.42, C, 7900000, face(38, -56)],   // wave.chaos +0.1
+  [43.78, CHI, 12500000, face(-4, -84)],   // wave.chaos +1.6
+  [45.51, CHI, 21500000, face(27, -88)],   // wave.chaos +3.5
+  [53.37, CHI, 21500000, face(24, -88)],   // wave.fold +0
+  [77.4, CHI, 21500000, face(18, -88)],   // wave.vienna +3.4
+  [80.81, C, 7200000, face(44, -34)],   // arrive.plane +0.8
   [84.63, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
   [89.02, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
   [91.02, [-655, 309, -391], 74, ground(15, 24)],   // arrive.nobody +3.4
@@ -89,15 +92,18 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [352.86, at(0, 0, 0), 0.00042, ground(48)],   // cut.alarm +8.5
   [354.55, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
   [360.73, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +8
-  [362.6, [0, 2, 0], 7, ground(43, -5)],   // cut.time -1.8
-  [364.96, [0, 200, 0], 900, ground(34, 10)],   // cut.time +0.8
-  [367.51, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
-  [370.15, C, 7000000, face(34, 6)],   // cut.time +6.5
-  [384.28, C, 8400000, face(30, 40)],   // cut.last +11.5
+  [362.42, [0, 2, 0], 8, ground(43, -5)],   // cut.time -2
+  [364.05, [0, 200, 0], 900, ground(34, 10)],   // cut.time -0.2
+  [366.15, [0, 0, 0], 1500000, face(47, 8)],   // cut.time +2.1
+  [368.24, C, 7700000, face(36, -36)],   // cut.time +4.4
+  [375.19, C, 7500000, face(32, -33)],   // cut.last +1.5
+  [380.55, CHI.map((v, i) => .5 * C[i] + .25 * v), 5700000, face(27, -33)],   // cut.last +7.4
+  [381.92, CHI.map((v, i) => .5 * C[i] + .25 * v), 5500000, face(26, -32)],   // cut.last +8.9
+  [384.74, C, 8300000, face(24, -5)],   // cut.last +12
 ];
 // how fast time runs, from when
-const TEMPO = [[0, ''], [37.23, 'days'], [77.04, ''], [103.67, 'life'], [149.45, ''], [155.59, 'slow'], [177.13, 'half'], [202.04, 'half'], [221.32, 'minute'], [261.79, 'ten'], [279.85, ''], [302.45, 'minute'], [312.1, 'hours'], [322.1, 'life'], [330.95, ''], [345.14, 'hours'], [352.41, ''], [354.55, 'life'], [361.64, ''], [367.33, 'days'], [373.83, '']];
+const TEMPO = [[0, ''], [37.23, 'days'], [53.37, ''], [65.54, 'week'], [77.04, ''], [103.67, 'life'], [149.45, ''], [155.59, 'slow'], [177.13, 'half'], [202.04, 'half'], [221.32, 'minute'], [261.79, 'ten'], [279.85, ''], [302.45, 'minute'], [312.1, 'hours'], [322.1, 'life'], [330.95, ''], [345.14, 'hours'], [352.41, ''], [354.55, 'life'], [361.64, ''], [369.15, 'week'], [376.55, '']];
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };
+const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "back": 53.37, "front": 64.63, "fold": 73.4, "fly": 80.08, "snap": 381.83, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };

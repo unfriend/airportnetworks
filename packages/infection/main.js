@@ -174,19 +174,6 @@ const EPI=(()=>{
  while(H.length){const[x,i]=pop();if(done[i])continue;done[i]=1;order.push(i);for(let k=off[i];k<off[i+1];k++){const j=to[k];if(shut&&shut[j])continue;const y=x+1-Math.log(P[k]);if(y<d[j]){d[j]=y;up[j]=i;push(y,j);}}}
  return{d,up,order};
  }
- const toward=(a,b)=>{const f=lat[a]*D,g=lat[b]*D,l=(lon[b]-lon[a])*D,x=Math.atan2(Math.sin(l)*Math.cos(g),Math.cos(f)*Math.sin(g)-Math.sin(f)*Math.cos(g)*Math.cos(l));return x<0?x+2*Math.PI:x;};
- function rings(from,W){
- const{up,order}=W,ends=new Float64Array(N),ang=new Float32Array(N),a0=new Float64Array(N),a1=new Float64Array(N),key=new Float64Array(N),kids=Array.from({length:N},()=>[]);
- for(const i of order)if(up[i]>=0)kids[up[i]].push(i);
- for(let q=order.length-1;q>=0;q--){const i=order[q];if(!kids[i].length)ends[i]=1;if(up[i]>=0)ends[up[i]]+=ends[i];}
- a1[from]=2*Math.PI;
- for(const i of order){
- ang[i]=(a0[i]+a1[i])/2;const l=kids[i];if(!l.length)continue;const back=up[i]<0?0:toward(i,up[i]);
- for(const j of l){const x=toward(i,j)-back;key[j]=x<0?x+2*Math.PI:x;}
- l.sort((a,b)=>key[a]-key[b]||a-b);let a=a0[i];for(const j of l){const b=a+(a1[i]-a0[i])*ends[j]/ends[i];a0[j]=a;a1[j]=b;a=b;}
- }
- return ang;
- }
  function run(from,o={}){
  const{R0=1.8,sick=3,move=.0028,cut=0,shut=null,days=220}=o,al=R0/sick,be=1/sick,g=move*(1-cut),sub=2,dt=1/sub,EPS=1e-6,SEEN=1e-4;
  let I=new Float64Array(N),S=new Float64Array(N).fill(1),J=new Float64Array(N);I[from]=2e-4;S[from]=1-2e-4;
@@ -204,7 +191,7 @@ const EPI=(()=>{
  for(let i=0;i<N;i++)inf[i+N*day]=I[i];
  }
  const W=ways(from,shut),km=new Float32Array(N);for(let i=0;i<N;i++)km[i]=kmOf(from,i);
- return{from,days,inf,at,d:W.d,up:W.up,order:W.order,km,ang:rings(from,W)};
+ return{from,days,inf,at,d:W.d,up:W.up,order:W.order,km};
  }
  function fit(r){
  const f=x=>{let n=0,sx=0,sy=0,xx=0,yy=0,xy=0;for(let i=0;i<N;i++){if(i===r.from||!isFinite(r.at[i])||!isFinite(x[i]))continue;n++;sx+=x[i];sy+=r.at[i];xx+=x[i]*x[i];yy+=r.at[i]**2;xy+=x[i]*r.at[i];}const c=n*xy-sx*sy;return c*c/((n*xx-sx*sx)*(n*yy-sy*sy));};
@@ -218,9 +205,12 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [11.64,CHI,1600000,face(41.9,-84)],
  [13.84,C,8400000,face(41,-74)],
  [35.23,C,7900000,face(38,-52)],
- [53.37,C,7900000,face(38,-52)],
- [77.04,C,7900000,face(38,-52)],
- [80.08,C,6600000,face(44,-30)],
+ [42.42,C,7900000,face(38,-56)],
+ [43.78,CHI,12500000,face(-4,-84)],
+ [45.51,CHI,21500000,face(27,-88)],
+ [53.37,CHI,21500000,face(24,-88)],
+ [77.4,CHI,21500000,face(18,-88)],
+ [80.81,C,7200000,face(44,-34)],
  [84.63,[0,0,0],1300000,face(47.6,10)],
  [89.02,[-600,300,-350],1500,ground(34,26)],
  [91.02,[-655,309,-391],74,ground(15,24)],
@@ -302,15 +292,18 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [352.86,at(0,0,0),0.00042,ground(48)],
  [354.55,[0,1.42,0],0.6,ground(5)],
  [360.73,[0,1.35,0],1.5,ground(11)],
- [362.6,[0,2,0],7,ground(43,-5)],
- [364.96,[0,200,0],900,ground(34,10)],
- [367.51,[0,0,0],1400000,face(47,12)],
- [370.15,C,7000000,face(34,6)],
- [384.28,C,8400000,face(30,40)],
+ [362.42,[0,2,0],8,ground(43,-5)],
+ [364.05,[0,200,0],900,ground(34,10)],
+ [366.15,[0,0,0],1500000,face(47,8)],
+ [368.24,C,7700000,face(36,-36)],
+ [375.19,C,7500000,face(32,-33)],
+ [380.55,CHI.map((v,i)=>.5*C[i]+.25*v),5700000,face(27,-33)],
+ [381.92,CHI.map((v,i)=>.5*C[i]+.25*v),5500000,face(26,-32)],
+ [384.74,C,8300000,face(24,-5)],
 ];
-const TEMPO=[[0,''],[37.23,'days'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[367.33,'days'],[373.83,'']];
+const TEMPO=[[0,''],[37.23,'days'],[53.37,''],[65.54,'week'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[369.15,'week'],[376.55,'']];
 const STOPS={"globe":46.87,"map":70.81,"vienna":89.93,"hall":114.58,"nose":141.16,"lawn":167.8,"door":202.95,"ride":227.68,"nucleus":299.54,"ring":317.1};
-const MARK={"slime":176.22,"cut1":183.58,"cut2":184.72,"cut3":185.67,"free":186.45,"land":189.95,"sugar":201.13,"gulp":219.11,"gate":270.42,"out":299.88,"again":327.68,"fold":73.4,"fly":80.08,"wave":35.23,"seed":16.02,"bare":56.1,"net":280.22};
+const MARK={"slime":176.22,"cut1":183.58,"cut2":184.72,"cut3":185.67,"free":186.45,"land":189.95,"sugar":201.13,"gulp":219.11,"gate":270.42,"out":299.88,"again":327.68,"back":53.37,"front":64.63,"fold":73.4,"fly":80.08,"snap":381.83,"wave":35.23,"seed":16.02,"bare":56.1,"net":280.22};
 const WORLD=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.1206,LON=16.5650,HEADING=300;
  const ecef=(la,lo)=>[Math.cos(la*D)*Math.cos(lo*D),Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D)];
@@ -1549,6 +1542,42 @@ o = vec4(col, 1.0);
  warm:r=>{if(!LENS.step||r.xr.isPresenting)return false;try{return warm(r);}catch(e){fail(String(e&&e.message||e));return false;}},FS};
  return LENS;
 })();
+const ROLL=(()=>{
+ const N=32,PI=Math.PI,H=PI/N,LA=41.98,LO=-87.90;
+ let A=0,W=0,B=0;
+ const set=u=>{A=u<.2?1.6+(PI-.85)*Math.pow(1-u/.2,1.5):1.6*Math.pow((1-u)/.8,.7);W=Math.min(.75,A);const x=Math.max(0,(u-.1)/.72),y=Math.max(0,(u-.8)/.2);B=(x<1? .62*Math.pow(Math.sin(PI*x),2):0)-.10*Math.pow(Math.sin(PI*y),2);};
+ const lean=x=>{const q=x/PI;if(W<=1e-6)return B*q*q*q;const h=Math.max(0,Math.min(1,.5+.5*(A-x)/W));return A*(1-h)+x*h-W*h*(1-h)+B*q*q*q;};
+ function table(u,out){
+ if(u<=0||u>=1){for(let i=0;i<=N;i++){const x=i*H;out[4*i]=u<=0?Math.sin(x):x;out[4*i+1]=u<=0?Math.cos(x)-1:0;out[4*i+2]=u<=0?Math.cos(x):1;out[4*i+3]=u<=0?Math.sin(x):0;}return out;}
+ set(u);let r=0,z=0,a=lean(0),c0=Math.cos(a),s0=Math.sin(a);
+ for(let i=0;i<=N;i++){
+ out[4*i]=r;out[4*i+1]=z;out[4*i+2]=c0;out[4*i+3]=s0;if(i===N)break;
+ const b=lean((i+.5)*H),d=lean((i+1)*H),c1=Math.cos(b),s1=Math.sin(b),c2=Math.cos(d),s2=Math.sin(d);r+=H/6*(c0+4*c1+c2);z-=H/6*(s0+4*s1+s2);c0=c2;s0=s2;
+ }
+ return out;
+ }
+ function at(T,x,o){
+ const q=Math.max(0,Math.min(N,x/H)),i=Math.min(N-1,Math.floor(q)),u=q-i,a=4*i,b=a+4,u2=u*u,u3=u2*u,h0=2*u3-3*u2+1,h1=(u3-2*u2+u)*H,h2=3*u2-2*u3,h3=(u3-u2)*H;
+ o[0]=h0*T[a]+h1*T[a+2]+h2*T[b]+h3*T[b+2];o[1]=h0*T[a+1]-h1*T[a+3]+h2*T[b+1]-h3*T[b+3];
+ let c=T[a+2]+(T[b+2]-T[a+2])*u,s=T[a+3]+(T[b+3]-T[a+3])*u;const l=Math.hypot(c,s);c/=l;s/=l;const over=Math.max(0,x-PI);o[0]+=over*c;o[1]-=over*s;o[2]=c;o[3]=s;return o;
+ }
+ const frame=dir=>{const U=dir(LA,LO),n=dir(LA+90,LO),e=[U[0],U[1],U[2]];e[0]=n[1]*U[2]-n[2]*U[1];e[1]=n[2]*U[0]-n[0]*U[2];e[2]=n[0]*U[1]-n[1]*U[0];return{U,N:n,E:e};};
+ const glsl=`
+uniform highp vec4 uRoll[33]; uniform highp vec4 uFlat; uniform highp vec3 uRU, uRE, uRN;
+highp vec4 rollAt(highp float th) {
+highp float x = clamp(th * ${(N/PI).toFixed(8)}, 0.0, ${N}.0); int i = int(min(x, ${N-1}.0)); highp float u = x - float(i), u2 = u * u, u3 = u2 * u, over = max(th - ${PI.toFixed(8)}, 0.0); highp vec4 a = uRoll[i], b = uRoll[i + 1];
+highp vec2 p = (2.0 * u3 - 3.0 * u2 + 1.0) * a.xy + ((u3 - 2.0 * u2 + u) * ${H.toFixed(8)}) * vec2(a.z, -a.w) + (3.0 * u2 - 2.0 * u3) * b.xy + ((u3 - u2) * ${H.toFixed(8)}) * vec2(b.z, -b.w), d = normalize(mix(a.zw, b.zw, u));
+return vec4(p + over * vec2(d.x, -d.y), d);
+}
+
+highp vec2 flatOf(highp vec3 g) { highp float c = dot(g, uRU); highp vec2 s = vec2(dot(g, uRE), dot(g, uRN)); highp float l = length(s); return l < 1e-6 ? s : s * (atan(l, c) / l); }
+
+highp vec3 rolled(highp vec2 X, highp float h, out highp vec3 n) {
+highp float th = length(X); highp vec3 e = th < 1e-6 ? uRE : (uRE * X.x + uRN * X.y) / th; highp vec4 r = rollAt(th); n = uRU * r.z + e * r.w; return uRU * (1.0 + r.y) + e * r.x + n * h;
+}
+`;
+ return{table,at,frame,glsl,LA,LO};
+})();
 const PLANET=(()=>{
  const Q=new URLSearchParams(location.search+'&'+location.hash.slice(1)),D2=Math.PI/180,TOP=0.06*0.40,NIGHT=2.2;
  const L={tex:{},mesh:null,vol:null,job:0,open:0,page:false,small:false,F:1024,grid:null,rts:[]};
@@ -1720,6 +1749,10 @@ void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0,5).map((d,i)=>`uF == ${i} ? $
  const LIGHT=`
 uniform vec3 uSun, uMoon, uMoonC; uniform vec2 uNight;
 
+highp float high(highp vec3 p) { return dot(p, uSun) - 1.3 * uFlat.z; }
+
+vec3 moonAt(vec3 p) { if (uFlat.z <= 0.0) return uMoon; vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)); return normalize(mix(uMoon, p + (cross(p, e) - e) * 0.62, uFlat.z)); }
+
 vec3 sunLight(float mu) {
 float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);
 return vec3(1.0, 0.97, 0.92) * 3.1 * exp(-vec3(0.045, 0.105, 0.235) * m) * smoothstep(-0.05, 0.10, mu);
@@ -1756,11 +1789,19 @@ return vec4(haze(vec3(0.0), p, v, mu, h), a);
  const VHEAD=`
 uniform highp vec3 uTop, uLow, uPool; uniform highp vec4 uPoolD;
 vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }
+${ROLL.glsl}
+
+struct Sheet { highp vec3 at, n, t, tb, b, p; };
+Sheet sheet(highp vec3 p, highp float h) {
+Sheet s; s.p = p; highp float c = dot(p, uRU); highp vec3 q = p - uRU * c; highp float l = length(q); highp vec3 e = l < 1e-6 ? uRE : q / l; highp vec4 r = rollAt(atan(l, c));
+s.n = uRU * r.z + e * r.w; s.t = e * r.z - uRU * r.w; s.tb = e * c - uRU * l; s.b = cross(uRU, e); s.at = uRU * (1.0 + r.y) + e * r.x + s.n * h; return s;
+}
+highp vec3 unrolled(Sheet s, highp vec3 v) { return s.p * dot(v, s.n) + s.tb * dot(v, s.t) + s.b * dot(v, s.b); }
 vec3 behind(vec3 wp) { vec3 d = normalize(wp - cameraPosition); return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
  const GLSL=`
 precision highp float; precision highp sampler3D;
-uniform float uTime, uOn, uDim, uFin, uAR, uLamps; uniform sampler3D tVol;
+uniform float uTime, uOn, uDim, uFin, uAR, uLamps; uniform sampler3D tVol; uniform highp vec4 uFlat; uniform highp vec3 uRU;
 ${LIGHT}${CLOUDY}
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
 vec3 shown(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
@@ -1785,11 +1826,13 @@ return late() * (mix(vec3(0.95, 0.34, 0.09), vec3(0.90, 0.90, 0.96), smoothstep(
 }
 
 float steps() { return smoothstep(0.0, 0.8, uDim); }
+
+float mapped(vec3 p, float lum) { return mix(1.45, 0.62, smoothstep(0.20, 0.55, lum)) * mix(1.0, 0.45, smoothstep(-0.25, -0.80, dot(p, uRU))); }
 vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mix(vec3(0.60, 0.75, 1.02) * l, c, 0.20) * 0.50, steps()); }
 `;
  const LAMP=`
-vec3 lamp(float mu) { return mix(uSun, uMoon, 1.0 - smoothstep(-0.12, 0.02, mu)); }
-vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * uMoonC * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.075 + 0.25 * max(dot(p, uMoon), 0.0))); }
+vec3 lamp(vec3 p, float mu) { return mix(uSun, moonAt(p), 1.0 - smoothstep(-0.12, 0.02, mu)); }
+vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * uMoonC * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.075 + 0.25 * max(dot(p, moonAt(p)), 0.0))); }
 `;
  const OVER=`
 float back1(float v) { v = min(v, 0.955); float a = 6.2 * (1.0 - v), b = 0.5 - 1.7 * v; return (sqrt(b * b + 0.24 * a * v) - b) / (2.0 * a); }
@@ -1860,8 +1903,8 @@ return r2;
  vs:`
 attribute float aH; varying vec3 vP, vV, vBk; varying float vH;
 void main() {
-vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-vP = position; vH = aH; vV = toEye(w.xyz); vBk = behind(w.xyz);
+vec3 at = position * (1.0 + aH); Sheet s; if (uFlat.w > 0.5) { s = sheet(position, aH); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0);
+vP = position; vH = aH; vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vBk = behind(w.xyz);
 gl_Position = projectionMatrix * viewMatrix * w;
 }`,
  fs:`
@@ -1908,7 +1951,7 @@ vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-5, 0.0, 0.0)), nn = cross(p, e
 vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); s.r = cities(s.r);
 vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
 float coast = (d.b * 255.0 - 128.0) / 127.0;
-float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
+float mu = high(p), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
 vec3 px3 = dFdx(p), py3 = dFdy(p), ux = dFdx(up), uy = dFdy(up); float wide = max(length(px3), length(py3));
 { float cap = min(1.0, 0.02 * dist / wide); px3 *= cap; py3 *= cap; ux *= cap; uy *= cap; wide *= cap; }
 
@@ -1986,7 +2029,7 @@ float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(
 vec3 ml = moonLight(night);
 
 vec3 n0 = normalize(p - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + dn * 0.2);
-float lit0 = 0.5 + 0.5 * dot(n0, uMoon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
+vec3 moon = moonAt(p); float lit0 = 0.5 + 0.5 * dot(n0, moon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
 
 
 float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);
@@ -2019,18 +2062,18 @@ float open = smoothstep(-0.16, -0.02, (textureLod(tDat, p, MEAN).b * 255.0 - 128
 
 float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
 
-float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, uMoon, v, 0.12, low).x * night);
+float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, moon, v, 0.12, low).x * night);
 if (sea * wet > 0.0 && some > 0.0004) {
 vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
 vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
 float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
 
 float afar = smoothstep(0.35, 1.4, dist); r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, texture(tVol, SPIN * p * 2.7 + uTime * 0.0022).a + texture(tVol, SPUN * p * 6.7 - uTime * 0.0044).a - 1.0)), afar);
-vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
+vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, moon, v, r2 + 0.03, low);
 float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
 
 float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
-seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
+seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.25, afar)) * wet * (1.0 - 0.88 * stepped);
 }
 
 if (night * wet > 0.0) { float by = cities(textureLod(tSky, p, 4.5).r); seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
@@ -2041,6 +2084,7 @@ float foam = rough * (exp(-x * x * 0.8) * (0.6 + 0.4 * sin(uTime * 0.8 + n4.a * 
 seaC = mix(seaC, vec3(0.42, 0.46, 0.48) * (sun * max(mu, 0.0) * shade + sky), foam * 0.30 * close);
 }
 seaC *= 0.976 + 0.048 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+if (uFlat.z > 0.0) land *= mix(1.0, mapped(p, lum), uFlat.z);
 c = mix(land, seaC, sea);
 
 
@@ -2066,8 +2110,8 @@ gl_FragColor = whole(finish(c), vBk);
  vs:LIGHT_AT+`
 attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk, vBk; varying vec4 vHz;
 void main() {
-vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-vP = position * (1.0 + aH); vV = toEye(w.xyz); vBk = behind(w.xyz); float mu = dot(position, uSun), d = length(vV);
+vec3 at = position * (1.0 + aH); Sheet s; if (uFlat.w > 0.5) { s = sheet(position, aH); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0);
+vP = position * (1.0 + aH); vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vBk = behind(w.xyz); float mu = high(position), d = length(vV);
 vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH);
 gl_Position = projectionMatrix * viewMatrix * w;
 }`,
@@ -2080,7 +2124,7 @@ highp vec3 p = vP, hv = normalize(vV); vec3 v = hv, P = p, S = uSun;
 vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
 vec4 d = textureCube(tDat, p), s = textureCube(tSky, p), cc = textureCube(tCol, p); vec3 raw = cc.rgb;
 vec2 g = (d.rg * 255.0 - 128.0) * (1.6 / 127.0); float coast = (d.b * 255.0 - 128.0) / 127.0;
-highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
+highp float hmu = high(p); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
 highp vec3 dp = fwidth(p); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
 raw *= raw; raw *= 1.0 - 0.34 * clamp(dot(raw, vec3(2.0, 4.0, 0.7)) - 0.6, 0.0, 1.0) * clamp(mu * 1.7 - 0.15, 0.0, 1.0);
 float grit = d.a; vec3 ml = moonLight(night);
@@ -2092,7 +2136,7 @@ vec3 alb = mix(raw * (1.0 + (grit - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), cla
 alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
 vec3 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.5 * (0.15 + slope));
 vec3 n0 = normalize(P - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.10);
-float lit0 = 0.5 + 0.5 * dot(n0, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
+float lit0 = 0.5 + 0.5 * dot(n0, moonAt(P)); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
 }
 if (sea > 0.0) {
 
@@ -2110,14 +2154,15 @@ float f2 = 1.0 - max(dot(vec3(h), v), 0.0), f4 = f2 * f2;
 float off = (1.0 - c2) / (c2 * r2);
 glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
 } else {
-highp float nh = max(dot(p, normalize(uMoon + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
-glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
+highp float nh = max(dot(p, normalize(moonAt(P) + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
+glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 0.50 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
 }
 
 vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;
 water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
 seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15)) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : vec3(0.90, 1.0, 1.12) * (ml.g * 2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
 }
+if (uFlat.z > 0.0) land *= mix(1.0, mapped(p, dot(raw, vec3(0.3, 0.6, 0.1))), uFlat.z);
 vec3 c = mix(land, seaC, sea);
 float li = cities(s.r); li *= li * night;
 if (li > 0.0004) {
@@ -2138,20 +2183,20 @@ gl_FragColor = whole(finish(c), vBk);
  const cloudPage=()=>({
  defines:{FACE:L.F.toFixed(1),FAR:(Math.log2(L.F)-5.6).toFixed(2),STEPS:L.small?10:24,C0:C0.toFixed(6),CT:CT.toFixed(6)},
  vs:`
-varying vec3 vP, vV;
-void main() { vP = position * (C0 + CT); vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+varying vec3 vP, vV; varying float vEnd;
+void main() { vP = position * (C0 + CT); vec3 at = vP; Sheet s; if (uFlat.w > 0.5) { s = sheet(position, C0 + CT - 1.0); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0); vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vEnd = mix(1.0, 0.75 * smoothstep(-0.92, 0.10, dot(position, uRU)), uFlat.z) * mix(1.0, smoothstep(-0.975, -0.90, dot(position, uRU)), uFlat.w); gl_Position = projectionMatrix * viewMatrix * w; }`,
  fs:OVER+`
-uniform samplerCube tSky, tCol, tDat; varying vec3 vP, vV;
+uniform samplerCube tSky, tCol, tDat; varying vec3 vP, vV; varying float vEnd;
 float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b); }
 void main() {
 vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - (dot(vP, vP) - C0 * C0);
 
 
-float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
+float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = high(p0);
 
 
 float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
-vec3 cv = cloudAt(v), cs = cloudAt(lamp(mu)), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
+vec3 cv = cloudAt(v), cs = cloudAt(lamp(p0, mu)), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
 float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
 
 
@@ -2194,7 +2239,7 @@ lit = lit / max(a, 1e-3) * (0.30 + 0.72 * lit2); a = min(a * 1.015, 1.0);
 }
 
 float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
-a *= uOn * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
+a *= uOn * vEnd * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
 vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit) + cloudMoon(p0, mu) * lit);
 
 vec3 gp = normalize(vP - v * b * 0.02), gc = vec3(0.0); if (uFin < 0.5) { gc = textureLod(tCol, gp, 4.0).rgb; gc = mix(gc * gc, vec3(0.010, 0.014, 0.022), smoothstep(0.45, 0.60, textureLod(tDat, gp, 3.0).b)); gc = finish(dimmed(gc * (sunLight(mu) * max(mu, 0.0) + skyLight(mu)) + vec3(0.010, 0.014, 0.022))); }
@@ -2203,17 +2248,17 @@ gl_FragColor = over(finish(dimmed(haze(c, p0, v, mu, 0.014))), a, dot(gc, vec3(0
  const cloudLean=()=>({
  defines:{C0:C0.toFixed(6),CT:CT.toFixed(6)},
  vs:LIGHT_AT+CLOUDY+LAMP+`
-varying highp vec3 vX, vW, vT, vG; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying highp vec3 vX, vW, vT, vG; varying vec3 vSu, vSk; varying vec4 vHz; varying vec3 vN;
 void main() {
-vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
-vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
+vec3 q = position * (C0 + CT), at = q; Sheet s0; if (uFlat.w > 0.5) { s0 = sheet(position, C0 + CT - 1.0); at = s0.at; } vec4 w = modelMatrix * vec4(at, 1.0); vec3 V = toEye(w.xyz); if (uFlat.w > 0.5) V = unrolled(s0, V); float d = length(V), mu = high(position);
+vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(position, mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
 vSu = sunLight(mu) * ((0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56) + cloudMoon(position, mu); vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
-vN = vec2(1.0 - smoothstep(0.05, 0.75, mu), 1.0 - smoothstep(-0.10, 0.06, mu)); vG = q - V * ((CT + 0.006) / max(dot(q, V), 0.02 * d));
+vN = vec3(1.0 - smoothstep(0.05, 0.75, mu), 1.0 - smoothstep(-0.10, 0.06, mu), mix(1.0, 0.75 * smoothstep(-0.92, 0.10, dot(position, uRU)), uFlat.z) * mix(1.0, smoothstep(-0.975, -0.90, dot(position, uRU)), uFlat.w)); vG = q - V * ((CT + 0.006) / max(dot(q, V), 0.02 * d));
 gl_Position = projectionMatrix * viewMatrix * w; }`,
  fs:OVER+`
 uniform samplerCube tSky; varying highp vec3 vX, vW, vT, vG;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying vec3 vSu, vSk; varying vec4 vHz; varying vec3 vN;
 void main() {
 highp vec3 v = normalize(vW); highp float b = dot(vX, v), rr = dot(vX, vX), q = b * b - (rr - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
 highp vec3 xm = vX - v * (way * 0.45);
@@ -2222,7 +2267,7 @@ float nt = vN.y; vec4 sk = textureCube(tSky, xm, 2.0 * side + 0.9 * nt); float c
 c1 = clamp(c1 + (sk.a - 0.5) * (0.85 - 0.55 * nt) * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
 float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT * (1.0 + 1.6 * nt), 0.6 + 2.0 * side + 0.9 * nt).b);
 float a = 1.0 - exp(-(3.1 - 1.3 * nt) * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + (1.45 - 0.9 * nt) * vN.x) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
-a *= uOn * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
+a *= uOn * vN.z * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
 vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
 if (nt > 0.0) { float by = cities(textureCubeLodEXT(tSky, vG, 4.2).r); c += vec3(1.0, 0.62, 0.32) * (by * by * 0.16 * nt * c0); }
 gl_FragColor = over(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)), a, 0.10 + 0.5 * vSk.g - 0.02 * nt);
@@ -2236,7 +2281,7 @@ void main() { vec4 w = modelMatrix * vec4(position * 1.09, 1.0); vP = position *
 varying vec3 vP, vV, vBk;
 void main() {
 vec3 v = normalize(vV), c = vP - v * dot(vP, v);
-float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = dot(p, uSun), s = max(dot(v, -uSun), 0.0);
+float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = high(p), s = max(dot(v, -uSun), 0.0);
 float px = max(fwidth(r), 1e-5), rise = clamp((r - 1.0) / (1.6 * px), 0.0, 1.0);
 float edge = max(1.0 - h / 0.085, 0.0), day = dawn(mu), a = (0.95 * exp(-h * 235.0) + 0.050 * exp(-h * 52.0)) * edge * edge * rise;
 vec3 col = mix(vec3(0.95, 0.34, 0.09), vec3(0.23, 0.50, 1.0), smoothstep(-0.06, 0.20, mu - h * 1.5));
@@ -2246,7 +2291,7 @@ col = mix(col, vec3(0.92, 0.95, 1.0), 0.92 * exp(-h * 60.0) * smoothstep(-0.05, 
 float o = (h - 0.0150) * (h > 0.0150 ? 520.0 : 300.0), below = smoothstep(0.0, 0.0150, h) * (1.0 - smoothstep(0.0140, 0.0160, h)), above = step(0.0150, h) * exp(-(h - 0.0150) * 95.0);
 vec3 glow = vec3(0.0260, 0.0340, 0.0150) * exp(-o * o) + vec3(0.0066, 0.0056, 0.0030) * below + vec3(0.0050, 0.0022, 0.0026) * above;
 vec3 light = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + ((1.0 - day) * rise * uNight.y) * (NIGHTAIR * exp(-h * 230.0) + glow * edge);
-light *= late(); float al = clamp(a * day * 0.55, 0.0, 1.0) * late(); vec3 d = finish(dimmed(light));
+light *= late() * uFlat.y; float al = clamp(a * day * 0.55, 0.0, 1.0) * late() * uFlat.y; vec3 d = finish(dimmed(light));
 if (uAR > 0.5) al = max(al, 0.75 * max(d.r, max(d.g, d.b)));
 gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)) - vBk * (1.0 - al), al)) * uOn;
 }`});
@@ -2255,7 +2300,9 @@ gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)
  const fo=o.face||0,R=o.radius||1,group=new THREE.Group(),turn=-(fo+90)*D2,drift=(o.drift||0)*D2,v1=x=>({value:x}),v3=()=>({value:new THREE.Vector3(1,0,0)}),F=FX.u;
  group.name='planet';group.rotation.y=turn;group.scale.setScalar(R);
  const U={uSun:v3(),uMoon:v3(),uMoonC:{value:new THREE.Vector3(1,1,1)},uNight:v1(new THREE.Vector2(1,0)),uTime:v1(0),uOn:v1(1),uDim:v1(0),uLamps:v1(1),uCl:v1(new THREE.Vector2(1,0)),uThin:v1(new THREE.Vector2(1,1)),
+ uRoll:v1(new Float32Array(132)),uFlat:v1(new THREE.Vector4(0,1,0,0)),uRU:v3(),uRE:v3(),uRN:v3(),
  uFin:F.uFin,uAR:F.uAR,uTop:F.uTop,uLow:F.uLow,uPool:F.uPool,uPoolD:F.uPoolD,tVol:v1(L.vol),tCol:v1(L.tex.col||null),tDat:v1(L.tex.dat||null),tSky:v1(L.tex.sky||null),tFlow:v1(L.tex.flow||null)};
+ {const f=ROLL.frame((la,lo)=>{const c=Math.cos(la*D2);return[c*Math.cos(lo*D2),Math.sin(la*D2),-c*Math.sin(lo*D2)];});U.uRU.value.set(...f.U);U.uRE.value.set(...f.E);U.uRN.value.set(...f.N);}
  function mat(name,q,clear){
  const m=new THREE.ShaderMaterial({name:'planet-'+name,uniforms:U,defines:q.defines||{},vertexShader:VHEAD+q.vs,fragmentShader:GLSL+(clear?LAMP:'')+q.fs,side:q.side===undefined?THREE.FrontSide:q.side});
  m.toneMapped=false;if(clear){m.transparent=true;m.depthWrite=false;m.blending=THREE.CustomBlending;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;}else m.blending=THREE.NoBlending;
@@ -2264,7 +2311,7 @@ gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)
  const add=(n,g,m,order)=>{const e=new THREE.Mesh(g,m);e.name='planet '+n;e.renderOrder=order;e.frustumCulled=false;group.add(e);return e;};
  const gq=L.page?groundPage():groundLean();if(o.web){Object.assign(U,o.web.uniforms);gq.defines=Object.assign(o.web.lamp?{WEB:1,WEBLAMP:1}:{WEB:1},gq.defines);gq.fs=gq.fs.replace('void main() {',()=>o.web.head+'void main() {');}
  const ground=add('ground',L.mesh,mat('ground',gq),0);
- add('air',L.air,mat('air',airRing(),true),5);
+ const air=add('air',L.air,mat('air',airRing(),true),5);
  const clouds=add('clouds',L.clouds,mat('clouds',L.page?cloudPage():cloudLean(),true),6);
  ground.geometry.addEventListener('dispose',dispose);
  const dir=(la,lo,q=[0,0,0])=>{const c=Math.cos(la*D2),a=(lo-fo)*D2;q[0]=c*Math.sin(a);q[1]=Math.sin(la*D2);q[2]=c*Math.cos(a);return q;};
@@ -2277,6 +2324,7 @@ gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)
  U.uSun.value.set(x,y,z);U.uMoon.value.set(-0.77*x-0.64*z,0.15-1.5*y,0.64*x-0.77*z).normalize();
  U.uOn.value=on;if(p.moon)U.uMoonC.value.set(p.moon[0],p.moon[1],p.moon[2]);const n=say(p.night,0.5);U.uNight.value.set(1+NIGHT*n,Math.min(1,2*n));U.uDim.value=dim;U.uLamps.value=say(p.lamps,1);U.uTime.value=t;U.uCl.value.set(Math.cos(a),Math.sin(a));
  U.uThin.value.set(1+1.6*(1-cl),0.35+0.65*cl);clouds.visible=cl>0.003;
+ {const u=p.flat||0,v=U.uFlat.value;v.set(u,1-Math.min(1,u*4),p.eve||0,u>0?1:0);if(u>0)U.uRoll.value=p.sheet;air.visible=v.y>0;}
  }
  return{group,update,dir,height,place,dispose,page:L.page,F:L.F,
  under:{uniforms:{tPlanetSky:U.tSky,uPlanetCl:U.uCl,uPlanetThin:U.uThin},head:under(turn)}};
@@ -2322,7 +2370,7 @@ function scaleNames(Z){
 const scaleTempi=()=>[...new Set(TEMPO.map(p=>p[1]).filter(Boolean))].map(k=>({key:k,text:T('pace.'+k)}));
 const scaleOn=(t,v,xr)=>{
  const out=(a,b)=>Math.min(scaleSs(t,a,a+1.2),1-scaleSs(t,b-1.2,b)),d=1-Math.max(out(MARK.bare,MARK.fly+2),out(MARK.net,MARK.out)),at=s=>TRIP.rawAt(t+s).lw,a=at(-1.6),b=at(-.4),c=at(.9);
- return v.set(d,xr?d:d*scaleSs(Math.abs(b-a)+Math.abs(c-b),.1,.4));
+ return v.set(d,xr?d:d*scaleSs(Math.abs(b-a)+Math.abs(c-b),.1,.4)*(1-out(MARK.wave+5.5,MARK.bare+1)));
 };
 function clockAt(t,v){
  let i=0;while(i+1<TEMPO.length&&TEMPO[i+1][0]<=t)i++;
@@ -2411,7 +2459,7 @@ float e = 0.7 * uT.x; vec2 p;
 if (k < 8.5) {
 float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
 } else if (k > 11.5) {
-a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px);
+a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = uOn.x > 0.5 ? vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px) : vec2(uR.x, uR.y);
 } else if (k < 9.5) {
 a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
 } else {
@@ -2539,16 +2587,16 @@ SETS.seed=inSlices(function*(K){
 });
 SETS.seed.world={unit:1,at:WORLD.CHI,here:true,lw:[9,9,-12,-12],when:[[0,MARK.seed,0,2]]};
 SETS.globe=inSlices(function*(K){
- const{THREE}=K;if(late())yield;const set=K.newSet('globe');if(late())yield;const f=FX.of(set);if(late())yield;const M=MODELS.meta('globe');if(late())yield;const W=SETS.globe.world;if(late())yield;const L=TRIP.level(set,W);if(late())yield;const{NET,A}=AIRNET;if(late())yield;const N=NET.N;if(late())yield;const G=L.g;if(late())yield;const U=FX.u;if(late())yield;const FACE=10;if(late())yield;
+ const{THREE}=K;if(late())yield;const set=K.newSet('globe');if(late())yield;const f=FX.of(set);if(late())yield;const M=MODELS.meta('globe');if(late())yield;const W=SETS.globe.world;if(late())yield;const L=TRIP.level(set,W);if(late())yield;const{NET,A}=AIRNET;if(late())yield;const N=NET.N;if(late())yield;const G=L.g;if(late())yield;const U=FX.u;if(late())yield;const FACE=10;if(late())yield;const HERE=ROLL.frame(WORLD.dir);if(late())yield;
  const v1=x=>({value:x});if(late())yield;const v3=(x=0,y=0,z=0)=>({value:new THREE.Vector3(x,y,z)});if(late())yield;const v4=(x=0,y=0,z=0,w=0)=>({value:new THREE.Vector4(x,y,z,w)});if(late())yield;const s01=x=>(x<=0?0:x>=1?1:x);if(late())yield;const sm=(a,b,x)=>{x=s01((x-a)/(b-a));return x*x*(3-2*x);};if(late())yield;
  f.fog(60,.01);if(late())yield;
- const run=INF_DATA.outbreak();if(late())yield;const less=INF_DATA.fewer();if(late())yield;const{ORD,VIE}=INF_DATA;if(late())yield;const FAR=25;if(late())yield;const NEVER=900;if(late())yield;const days=x=>(isFinite(x)?x:NEVER);if(late())yield;
+ const run=INF_DATA.outbreak();if(late())yield;const less=INF_DATA.fewer();if(late())yield;const{ORD,VIE}=INF_DATA;if(late())yield;const FAR=25;if(late())yield;const DISC=2.86;if(late())yield;const NEVER=900;if(late())yield;const days=x=>(isFinite(x)?x:NEVER);if(late())yield;
  const line=r=>{let n=0,x=0,y=0,xx=0,xy=0;for(let i=0;i<N;i++){if(i===r.from||!isFinite(r.at[i])||!isFinite(r.d[i]))continue;n++;x+=r.d[i];y+=r.at[i];xx+=r.d[i]*r.d[i];xy+=r.d[i]*r.at[i];}const b=(n*xy-x*y)/(n*xx-x*x);return[(y-b*x)/n,b];};if(late())yield;
  const[LAG,PACE]=line(run);if(late())yield;const TW=96;if(late())yield;const TH=Math.ceil(3*N/TW);if(late())yield;const port=new Float32Array(4*TW*TH);if(late())yield;const rnd=K.rng(11);if(late())yield;const dir=new Float32Array(3*N);if(late())yield;const big=new Float32Array(N);if(late())yield;
  let most=0;if(late())yield;for(let i=0;i<N;i++){if(late())yield;most=Math.max(most,NET.deg[i]);}if(late())yield;
  for(let i=0;i<N;i++){if(late())yield;
  const g=WORLD.dir(NET.lat[i],NET.lon[i]),on=isFinite(run.d[i])?1:0;dir.set(g,3*i);big[i]=Math.sqrt(NET.deg[i]/most);
- port.set([g[0],g[1],g[2],1.004],12*i);port.set([on?run.d[i]/FAR:1.2,run.ang[i],days(run.at[i]),days(less.at[i])],12*i+4);
+ port.set([g[0],g[1],g[2],1.004],12*i);port.set([on?run.d[i]/FAR:1.2,0,days(run.at[i]),days(less.at[i])],12*i+4);
  port.set([big[i],on? .10+.62*Math.min(1,run.d[i]/FAR)+.28*rnd():0,rnd(),on],12*i+8);
  }if(late())yield;
  const placed=planet=>{for(let i=0;i<N;i++)port[12*i+3]=1.0022+Math.max(0,planet.height(NET.lat[i],NET.lon[i]));tPort.needsUpdate=true;};if(late())yield;
@@ -2568,13 +2616,13 @@ SETS.globe=inSlices(function*(K){
  }}if(late())yield;
  const tDays=new THREE.CubeTexture(faces);if(late())yield;tDays.format=THREE.RGBAFormat;if(late())yield;tDays.generateMipmaps=false;if(late())yield;tDays.minFilter=tDays.magFilter=THREE.LinearFilter;if(late())yield;tDays.flipY=false;if(late())yield;tDays.needsUpdate=true;if(late())yield;tDays.name='globe days';if(late())yield;
  const CARRY=FX.lin(INF_DATA.colours.carry);if(late())yield;const glsl=a=>`vec3(${a.map(x=>x.toFixed(4)).join(', ')})`;if(late())yield;
- const uDay=v4(-1,0,1,1);if(late())yield;const uFold=v4(0,0,0,0);if(late())yield;const uNet=v4(0,0,0,0);if(late())yield;const uEC=v3();if(late())yield;const uER=v1(new THREE.Matrix3());if(late())yield;const uDX=v3();if(late())yield;const uDY=v3();if(late())yield;const uDZ=v3();if(late())yield;const uDC=v3();if(late())yield;const uSunL=v3(0,0,-1);if(late())yield;const uClock=v1(0);if(late())yield;const uCar=v3(...CARRY);if(late())yield;
+ const uDay=v4(-1,0,1,1);if(late())yield;const uFold=v4(0,0,0,0);if(late())yield;const uNet=v4(0,0,0,0);if(late())yield;const uEnd=v4(0,0,0,0);if(late())yield;const SHEET=new Float32Array(132);if(late())yield;const uRoll=v1(SHEET);if(late())yield;const uFlat=v4(0,1,0,0);if(late())yield;const uSunL=v3(0,0,-1);if(late())yield;const uClock=v1(0);if(late())yield;const uCar=v3(...CARRY);if(late())yield;
  const SICK=`
 
 float flare(float s) { return s < 0.0 ? 0.0 : smoothstep(0.0, 0.5, s) * exp(-s * 0.42); }
 float ill(float s) { return s < 0.0 ? 0.0 : 0.30 * smoothstep(0.0, 3.0, s) * smoothstep(75.0, 40.0, s) + 0.70 * exp(-(s - 38.0) * (s - 38.0) / 260.0); }
 `;if(late())yield;
- const uTown=v4(1,0,0,0);if(late())yield;const holder=new THREE.Group();if(late())yield;const turn=new THREE.Group();if(late())yield;G.add(holder);if(late())yield;holder.add(turn);if(late())yield;
+ const uTown=v4(1,0,0,0);if(late())yield;const turn=new THREE.Group();if(late())yield;G.add(turn);if(late())yield;
  let FRAMES='';if(late())yield;
  {const x=WORLD.dir(0,FACE+90);if(late())yield;const y=WORLD.dir(90,0);if(late())yield;const z=WORLD.dir(0,FACE);if(late())yield;const a=-(FACE+90)*WORLD.D;if(late())yield;const c=Math.cos(a);if(late())yield;const s=Math.sin(a);if(late())yield;const m=l=>`mat3(${l.map(v=>v.toFixed(6)).join(', ')})`;if(late())yield;FRAMES=`const highp mat3 TURNED = ${m([x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]])}, LON0 = ${m([c,0,s,0,1,0,-s,0,c])};\n`;if(late())yield;turn.quaternion.set(...WORLD.rows([x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]]));}if(late())yield;
  const planet=PLANET.make(K,set,{face:FACE,radius:1,drift:0,web:{lamp:true,uniforms:{tDays:v1(tDays),uSickP:uDay,uCarP:uCar},head:`uniform samplerCube tDays; uniform vec4 uSickP; uniform vec3 uCarP;${SICK}
@@ -2585,45 +2633,49 @@ return mix(c * (1.0 - 0.45 * uSickP.z), uCarP * (2.6 * l) + vec3(0.5, 0.35, 0.3)
 }
 `}});if(late())yield;
  const sky={sun:[-15,200],up:1,night:.9,dim:0,cloud:.95,lamps:1,moon:[.84,.97,1.20]};if(late())yield;turn.add(planet.group);if(late())yield;placed(planet);if(late())yield;
- const uni=Object.assign({tPort:v1(tPort),uDay,uFold,uNet,uEC,uER,uDX,uDY,uDZ,uDC,uSunL,uClock,uCar},{uA:set.uA,uFin:U.uFin,uAR:U.uAR,uPx:K.U.uPx,uMelt:f.uMelt});if(late())yield;
+ const uni=Object.assign({tPort:v1(tPort),uDay,uFold,uNet,uEnd,uRoll,uFlat,uRU:v3(...HERE.U),uRE:v3(...HERE.E),uRN:v3(...HERE.N),uSunL,uClock,uCar},{uA:set.uA,uFin:U.uFin,uAR:U.uAR,uPx:K.U.uPx,uMelt:f.uMelt});if(late())yield;
  const HEAD=`
-uniform highp sampler2D tPort; uniform highp vec4 uDay, uFold, uNet; uniform highp vec3 uEC, uDX, uDY, uDZ, uDC, uSunL, uCar; uniform highp mat3 uER; uniform highp float uClock, uA, uFin, uAR, uPx, uMelt;
-${SICK}
+uniform highp sampler2D tPort; uniform highp vec4 uDay, uFold, uNet, uEnd; uniform highp vec3 uSunL, uCar; uniform highp float uClock, uA, uFin, uAR, uPx, uMelt;
+${ROLL.glsl}${SICK}
+const highp float DISC = ${DISC.toFixed(4)};
 vec4 row(int i, int k) { int n = 3 * i + k; return texelFetch(tPort, ivec2(n % ${TW}, n / ${TW}), 0); }
 float came(vec4 r1) { return uDay.y > 0.5 ? r1.w : r1.z; }
 
 float gone(float wait) { float x = clamp(uFold.x * 1.75 - wait * 0.75, 0.0, 1.0); return x * x * x * (x * (6.0 * x - 15.0) + 10.0); }
 
-float ripple(float r) { float q = (r - uFold.y) / 0.045; return uFold.z * exp(-q * q); }
-vec3 onMap(float r, float a) { return uDC + (uDX * sin(a) + uDY * cos(a)) * r + uDZ * ripple(r); }
-vec3 onEarth(vec3 g) { return uEC + uER * g; }
+float ripple(vec2 X) { float q = (length(X) / DISC - uFold.y) / 0.045; return uFold.z * exp(-q * q); }
 
-vec3 between(vec3 g, vec3 m, float e) {
-if (e <= 0.0) return g; if (e >= 1.0) return m;
-vec3 h = g - uEC; float z = dot(h, uDZ); vec3 s = h - uDZ * z; float l = max(length(s), 1e-3);
-vec3 c = uEC + s / l * max(l, 1.42 - 0.9 * max(z, 0.0)) + uDZ * (0.62 + 0.45 * max(z, 0.0));
-return mix(mix(g, c, e), mix(c, m, e), e);
+vec3 put(vec3 g, vec2 X, float h, out vec3 n) { if (uFlat.w < 0.5) { n = g; return g * (1.0 + h); } return rolled(X, h, n); }
+vec3 put(vec3 g, float h, out vec3 n) { if (uFlat.w < 0.5) { n = g; return g * (1.0 + h); } return rolled(flatOf(g), h, n); }
+
+struct Port { vec3 g; vec2 X0, X1, X; float e, h; };
+Port portOf(vec4 a0, vec4 a1, float wait) {
+Port p; p.g = a0.xyz; p.e = 0.0; p.h = a0.w - 1.0; if (uFlat.w < 0.5) return p;
+p.e = gone(wait); p.X0 = flatOf(a0.xyz); float l = length(p.X0); p.X1 = l < 1e-4 ? vec2(0.0) : p.X0 * (a1.x * DISC / l); p.X = mix(p.X0, p.X1, p.e); p.h += 0.62 * p.e * (1.0 - p.e) + ripple(p.X); return p;
 }
 vec3 eyeL() { return (cameraPosition - modelMatrix[3].xyz) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }
 vec4 clipL(vec3 p) { return projectionMatrix * (modelViewMatrix * vec4(p, 1.0)); }
 float pixel(vec4 c) { return max(c.w, 0.01) / (uPx * projectionMatrix[1][1]); }
 float sizeL() { return length(modelMatrix[0].xyz); }
-float daylight(vec3 g) { return smoothstep(-0.13, 0.10, dot(g, uSunL)); }
+float daylight(vec3 g) { return smoothstep(-0.13, 0.10, dot(g, uSunL) - 1.3 * uFlat.z); }
 
-struct Way { vec3 ga, gb, A, B; vec4 a1, b1; float ea, eb, th, sn, lift; };
+struct Way { Port a, b; vec4 a1, b1; float th, sn, lift, aa, ab; };
 Way wayOf(int ia, int ib, float th, float lift) {
-Way w; vec4 a0 = row(ia, 0), b0 = row(ib, 0); w.a1 = row(ia, 1); w.b1 = row(ib, 1); w.ea = gone(row(ia, 2).y); w.eb = gone(row(ib, 2).y); w.th = th; w.sn = max(sin(th), 1e-4); w.lift = lift;
-w.ga = a0.xyz * a0.w; w.gb = b0.xyz * b0.w; w.A = between(onEarth(w.ga), onMap(w.a1.x, w.a1.y), w.ea); w.B = between(onEarth(w.gb), onMap(w.b1.x, w.b1.y), w.eb); return w;
+Way w; w.a1 = row(ia, 1); w.b1 = row(ib, 1); w.a = portOf(row(ia, 0), w.a1, row(ia, 2).y); w.b = portOf(row(ib, 0), w.b1, row(ib, 2).y); w.th = th; w.sn = max(sin(th), 1e-4); w.lift = lift; w.aa = w.ab = 0.0;
+if (max(w.a.e, w.b.e) > 0.0) { w.ab = atan(w.b.X0.x, w.b.X0.y); w.aa = w.a1.x < 0.001 ? w.ab : atan(w.a.X0.x, w.a.X0.y); float d = w.ab - w.aa; w.ab -= 6.2831853 * floor(d / 6.2831853 + 0.5); } return w;
 }
-vec3 on(Way w, float s) {
-float em = mix(w.ea, w.eb, s); vec3 P = mix(w.A, w.B, s);
-if (em < 1.0) { float u = 4.0 * s * (1.0 - s); vec3 g = (sin((1.0 - s) * w.th) * w.ga + sin(s * w.th) * w.gb) / w.sn * (1.0 + w.lift * u * (0.55 + 0.45 * u)); P += (uER * (g - mix(w.ga, w.gb, s))) * ((1.0 - em) * (1.0 - em)); }
-if (em > 0.0) { float aa = w.a1.x < 0.001 ? w.b1.y : w.a1.y, q = s * s * (3.0 - 2.0 * s); P += (onMap(mix(w.a1.x, w.b1.x, s), mix(aa, w.b1.y, q)) - mix(onMap(w.a1.x, aa), onMap(w.b1.x, w.b1.y), s)) * (em * em); }
-if (em > 0.0 && em < 1.0) { vec3 h = P - uEC; float l = length(h); if (l < 1.006) P = uEC + h * (1.006 / max(l, 0.05)); }
-return P;
+vec3 on(Way w, float s, out vec3 n) {
+float u = 4.0 * s * (1.0 - s), up = w.lift * u * (0.55 + 0.45 * u); vec3 g = (sin((1.0 - s) * w.th) * w.a.g + sin(s * w.th) * w.b.g) / w.sn; g = normalize(g);
+float h = mix(w.a.h, w.b.h, s) + up; if (uFlat.w < 0.5) { n = g; return g * (1.0 + h); }
+float em = mix(w.a.e, w.b.e, s); vec2 X = mix(w.a.X, w.b.X, s); if (em < 1.0) X += (flatOf(g) - mix(w.a.X0, w.b.X0, s)) * ((1.0 - em) * (1.0 - em));
+if (em > 0.0) { float a = mix(w.aa, w.ab, s * s * (3.0 - 2.0 * s)); X += (vec2(sin(a), cos(a)) * (mix(w.a1.x, w.b1.x, s) * DISC) - mix(w.a.X1, w.b.X1, s)) * (em * em); }
+return rolled(X, mix(h, w.a.h + (w.b.h - w.a.h) * s + ripple(X), em), n);
 }
+
+vec3 across(Way w, float s, vec3 P, vec3 E) { vec3 n; float s1 = s > 0.5 ? s - 0.012 : s + 0.012; return normalize(cross((on(w, s1, n) - P) * (s > 0.5 ? -1.0 : 1.0), E) + vec3(1e-7, 0.0, 0.0)); }
 `;if(late())yield;
  const FHEAD=`uniform highp float uFin, uAR, uA, uClock; uniform highp vec3 uCar;
+const vec3 uShut = ${glsl(FX.lin(INF_DATA.colours.shut))};
 vec3 curve(vec3 c) { vec3 q = 6.2 * max(c, vec3(0.0)); return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 
 
@@ -2639,10 +2691,14 @@ vec4 shone(vec3 c, float a, float k) { return vec4(uFin > 0.5 ? mix(curve(c) * a
  const inst=(corners,index,n)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(corners,3));g.setIndex(index);g.instanceCount=n;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e4);return g;};if(late())yield;
  const TRI=[[0,2,0,-1.7321,-1,0,1.7321,-1,0],[0,1,2]];if(late())yield;
  const treeOf=new Map();if(late())yield;for(let i=0;i<N;i++){if(late())yield;if(run.up[i]>=0)treeOf.set(Math.min(i,run.up[i])*4096+Math.max(i,run.up[i]),i);}if(late())yield;
+ const crowd=new Float32Array(72);if(late())yield;const bear=i=>{const x=dir[3*i],y=dir[3*i+1],z=dir[3*i+2],{E,N}=HERE;return Math.atan2(x*E[0]+y*E[1]+z*E[2],x*N[0]+y*N[1]+z*N[2]);};if(late())yield;const side=(i,k)=>(Math.floor((bear(i)/Math.PI+1)*36)+k+72)%72;if(late())yield;
+ for(let i=0;i<N;i++){if(late())yield;if(run.up[i]>=0)for(let k=-2;k<=2;k++){if(late8())yield;crowd[side(i,k)]+=1;}}if(late())yield;
  const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dir[3*a]*dir[3*b]+dir[3*a+1]*dir[3*b+1]+dir[3*a+2]*dir[3*b+2])));if(late())yield;const way=[];if(late())yield;
  for(const i of run.order){if(late())yield;if(run.up[i]>=0)way.push([run.up[i],i,1]);}if(late())yield;
  const REST=950;if(late())yield;const others=[];if(late())yield;for(let e=0;e<NET.E;e++){if(late())yield;const u=NET.eu[e],v=NET.ev[e];if(!treeOf.has(Math.min(u,v)*4096+Math.max(u,v)))others.push([u,v,NET.deg[u]*NET.deg[v]*(.6+.8*rnd())]);}if(late())yield;
  others.sort((a,b)=>b[2]-a[2]);if(late())yield;for(let k=0;k<REST;k++){if(late())yield;way.push([others[k][0],others[k][1],0]);}if(late())yield;
+ const KEPT=new Uint8Array(N);if(late())yield;{KEPT[ORD]=1;if(late())yield;let left=Math.round(way.length/10);if(late())yield;const l=[...run.order].sort((a,b)=>NET.deg[b]-NET.deg[a]);if(late())yield;for(const i of l){if(late())yield;for(let j=i;left>0&&j>=0&&!KEPT[j];j=run.up[j]){if(late8())yield;KEPT[j]=1;left--;}}}if(late())yield;
+ for(const w of way){if(late())yield;w.kept=w[2]&&KEPT[w[1]]?1:0;}if(late())yield;
  const GR=30;if(late())yield;const load=new Float32Array(6*GR*GR);if(late())yield;const cell=(x,y,z)=>{const a=Math.abs(x),b=Math.abs(y),c=Math.abs(z),[q,m,u,v]=a>=b&&a>=c?[x>0?0:1,a,y,z]:b>=c?[y>0?2:3,b,x,z]:[z>0?4:5,c,x,y],h=w=>Math.min(GR-1,Math.floor((w/m+1)*GR/2));return(q*GR+h(u))*GR+h(v);};if(late())yield;
  const along=(w,k)=>{const[a,b]=w,x=dir[3*a]*(1-k)+dir[3*b]*k,y=dir[3*a+1]*(1-k)+dir[3*b+1]*k,z=dir[3*a+2]*(1-k)+dir[3*b+2]*k;return cell(x,y,z);};if(late())yield;
  for(const w of way){if(late())yield;w.th=angle(w[0],w[1]);w.n=Math.max(2,Math.ceil(w.th/.05));for(let k=0;k<w.n;k++){if(late8())yield;load[along(w,(k+.5)/w.n)]+=1;}}if(late())yield;
@@ -2651,23 +2707,22 @@ vec4 shone(vec3 c, float a, float k) { return vec4(uFin > 0.5 ? mix(curve(c) * a
  const WVS=`
 attribute vec4 iWay, iMore; varying highp vec4 vS; varying highp vec3 vT; varying vec3 vC; varying vec4 vL;
 void main() {
-int ia = int(iWay.x), ib = int(iWay.y); vec4 a2 = row(ia, 2), b2 = row(ib, 2);
-float s = position.x, tree = iWay.z, th = iMore.x; Way w = wayOf(ia, ib, th, iMore.y); vec4 a1 = w.a1, b1 = w.b1;
-vec3 P = on(w, s), P1 = on(w, min(s + 0.015, 1.0)), P0 = on(w, max(s - 0.015, 0.0));
-vec3 E = eyeL() - P, T = P1 - P0; float d = length(E); vec3 X = normalize(cross(T, E) + vec3(1e-7, 0.0, 0.0)); vec4 c = clipL(P);
-float px = pixel(c) / sizeL(), e2 = max(w.ea, w.eb), day = came(b1), left = max(came(a1), day - mix(min(6.0, 2.0 + 5.0 * th), ${(PACE*FAR).toFixed(2)} * max(b1.x - a1.x, 0.02), e2)), sick = tree * step(0.0, uDay.x) * uDay.z;
+int ia = int(iWay.x), ib = int(iWay.y); vec4 a2 = row(ia, 2), b2 = row(ib, 2); bool kept = iMore.z < 0.0;
+float s = position.x, tree = step(0.001, iWay.z), th = iMore.x; Way w = wayOf(ia, ib, th, iMore.y); vec4 a1 = w.a1, b1 = w.b1;
+vec3 n, P = on(w, s, n), E = eyeL() - P; float d = length(E); vec4 c = clipL(P);
+float px = pixel(c) / sizeL(), e2 = max(w.a.e, w.b.e), day = came(b1), left = max(came(a1), day - mix(min(6.0, 2.0 + 5.0 * th), ${(PACE*FAR).toFixed(2)} * max(b1.x - a1.x, 0.02), e2)), sick = tree * step(0.0, uDay.x) * uDay.z * (uDay.y > 0.5 && !kept ? 0.0 : 1.0);
 
-float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2) * (1.0 - 0.62 * uDay.y), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.20, e2));
-vec3 g = normalize(mix(w.ga, w.gb, s)); float flat1 = 1.0 - e2;
-float grow = clamp(uNet.x * 1.6 - iMore.w * 0.6, 0.0, 1.0), warm = iWay.w * mix(1.0, tree, smoothstep(0.0, 0.25, e2)) * grow;
-warm *= mix(1.0, 1.0 - 0.94 * daylight(g), flat1) * mix(1.0, 0.34, uDay.z * step(0.0, uDay.x) * flat1) * uNet.z * (1.0 - 0.92 * uNet.y) * (iMore.z < 0.12 ? 1.0 : 1.0 - smoothstep(iMore.z * 0.8, iMore.z * 0.8 + 0.2, uDay.y));
-warm = mix(warm, 0.030 * tree * uNet.z * (0.5 + 1.1 * b2.x) * (1.0 - 0.75 * uNet.y), e2 * e2);
-vL = vec4(warm, run, past * mix(0.17, 0.13, e2) * (1.0 - 0.62 * uDay.y), head); vS = vec4(s, position.y, grow, mix(0.9, 0.35, e2));
-float wide = mix(1.0, 2.0, step(0.001, run)); vT = vec3(wide, d * th / px, 0.0);
-vC = mix(vec3(1.0, 0.66, 0.34), vec3(0.50, 0.62, 0.95), e2); warm *= mix(0.16 + 0.84 * smoothstep(0.0, 0.60, dot(g, E) / d), 1.0, e2);
-float len = mix(th, length(w.B - w.A), e2); vT.y = len / px;
-P += X * (position.y * (wide + 1.0) * px);
-gl_Position = warm + run + past < 0.002 || a2.w * b2.w < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
+float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.20, e2));
+
+float out1 = kept ? 0.0 : clamp(uDay.y * 1.45 - iMore.z, 0.0, 0.45) / 0.45, grow = min(clamp(uNet.x * 1.6 - iMore.w * 0.6, 0.0, 1.0), 1.0 - out1), warm = iWay.w * mix(1.0, tree, smoothstep(0.0, 0.25, e2)) * step(0.001, grow), day1 = daylight(w.a.g) * 0.5 + daylight(w.b.g) * 0.5;
+warm *= mix(1.0 - 0.94 * day1, 1.0, e2) * mix(1.0, 0.34, uDay.w * (1.0 - e2) * (1.0 - step(0.5, uDay.y))) * uNet.z * (1.0 - uNet.y) * (1.0 - 0.93 * uFlat.x * (1.0 - e2)) * (1.0 + uEnd.x * (kept ? 0.8 + 1.4 * uDay.y : 0.8));
+warm = mix(warm, 0.036 * iWay.z * uNet.z * (0.5 + 1.1 * b2.x) * (1.0 - (uFlat.w > 0.5 ? 0.75 : 1.0) * uNet.y), e2 * e2); warm *= mix(0.16 + 0.84 * smoothstep(0.0, 0.60, dot(n, E) / d), 1.0, e2);
+float spark = out1 > 0.0 && out1 < 1.0 ? smoothstep(0.0, 0.12, out1) * smoothstep(1.0, 0.85, out1) * uNet.x * uNet.z * (0.30 + 0.70 * smoothstep(0.0, 0.3, dot(n, E) / d)) : 0.0;
+vL = vec4(warm, run, past * mix(0.17, 0.13, e2), head); vS = vec4(s, position.y, grow, mix(0.9, 0.35, e2));
+float wide = mix(1.0, 2.0, step(0.001, run + spark)); vC = mix(vec3(1.0, 0.66, 0.34), vec3(0.50, 0.62, 0.95), e2);
+vec3 na, nb; float len = uFlat.w < 0.5 ? th : length(on(w, 1.0, nb) - on(w, 0.0, na)); vT = vec3(wide, len / px, spark);
+P += across(w, s, P, E) * (position.y * (wide + 1.0) * px);
+gl_Position = warm + run + past + spark < 0.002 || a2.w * b2.w < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
 }`;if(late())yield;const WFS=`
 varying highp vec4 vS; varying highp vec3 vT; varying vec3 vC; varying vec4 vL;
 void main() {
@@ -2678,13 +2733,14 @@ float t = vL.z * core;
 float b = (vL.w - s) * vT.y, p = vL.y * exp(-x * x * mix(0.7, 1.8, clamp(b / 10.0, 0.0, 1.0))) * (b > 0.0 ? 0.75 * exp(-b / 13.0) + 0.25 * exp(-b * b / 6.0) : exp(-b * b / 1.6));
 vec3 hot = mix(uCar * 1.3, vec3(1.9, 1.05, 1.0), clamp(p * p * vS.w, 0.0, 1.0));
 float al = 1.0 - (1.0 - a) * (1.0 - t); c = mix(c, uCar * 1.15, t / max(al, 1e-3)); al = 1.0 - (1.0 - al) * (1.0 - p); c = mix(c, hot, p / max(al, 1e-3));
-al *= uA; if (al < 0.003) discard; gl_FragColor = shone(c, al, mix(0.36, 1.0, clamp(1.6 * max(p, t), 0.0, 1.0)));
+float y = (s - vS.z) * vT.y, z = vT.z * exp(-x * x * 0.9 - y * y * 0.45); al = 1.0 - (1.0 - al) * (1.0 - z); c = mix(c, uShut * 1.35, z / max(al, 1e-3));
+al *= uA; if (al < 0.003) discard; gl_FragColor = shone(c, al, mix(0.36, 1.0, clamp(1.6 * max(max(p, t), z), 0.0, 1.0)));
 }`;if(late())yield;
- const LOTS=[[.12,2],[.25,4],[.8,10],[9,22]];if(late())yield;const lists=LOTS.map(()=>[]);if(late())yield;for(const w of way){if(late())yield;lists[LOTS.findIndex(l=>w.th<l[0])].push(w);}if(late())yield;
+ const LOTS=[[.12,1],[.25,3],[.8,8],[9,20]];if(late())yield;const lists=LOTS.map(()=>[]);if(late())yield;for(const w of way){if(late())yield;lists[LOTS.findIndex(l=>w.th<l[0])].push(w);}if(late())yield;
  const liftOf=th=>.004+.060*th*Math.min(1,.35+th*.5)/(1+.28*th);if(late())yield;
  const wires=lists.map((l,k)=>{
  const[P,X]=strip(LOTS[k][1]),g=inst(P,X,l.length),a=new Float32Array(4*l.length),b=new Float32Array(4*l.length);
- l.forEach((w,i)=>{const flip=!w[2]&&big[w[0]]<big[w[1]],u=flip?w[1]:w[0],v=flip?w[0]:w[1],light=(w[2]? .085:.155)*Math.min(1,3.2/Math.pow(w.load,.7))*(.45+.75*Math.sqrt(big[u]*big[v]))*(w.th<.12? .7:1);a.set([u,v,w[2],light],4*i);b.set([w.th,liftOf(w.th),rnd(),Math.min(1,.5*(1-big[u])+.5*rnd())],4*i);});
+ l.forEach((w,i)=>{const flip=!w[2]&&big[w[0]]<big[w[1]],u=flip?w[1]:w[0],v=flip?w[0]:w[1],light=(w[2]? .085:.155)*Math.min(1,3.2/Math.pow(w.load,.7))*(.45+.75*Math.sqrt(big[u]*big[v]))*(w.th<.12? .7:1);a.set([u,v,w[2]?Math.min(1,Math.pow(170/crowd[side(v,0)],.8)):0,light],4*i);b.set([w.th,liftOf(w.th),w.kept?-1:.72*angle(ORD,v)/Math.PI+.28*rnd(),Math.min(1,.5*(1-big[u])+.5*rnd())],4*i);});
  g.setAttribute('iWay',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('iMore',new THREE.InstancedBufferAttribute(b,4));g.userData={all:l.length,tree:l.filter(w=>w[2]).length};return mesh(g,'routes',WVS,WFS,20);
  });if(late())yield;
  const FLY=460;if(late())yield;const fly=[];if(late())yield;
@@ -2696,33 +2752,63 @@ al *= uA; if (al < 0.003) discard; gl_FragColor = shone(c, al, mix(0.36, 1.0, cl
  return mesh(g,'planes',`
 attribute vec4 iWay, iMore; varying vec4 vS;
 void main() {
-Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float x = fract(iWay.z + uClock * iWay.w / 1.12) * 1.12, tail = min(0.034 * uFold.w / iMore.x, 0.5), s = clamp(x - tail * (1.0 - position.x), 0.0, 1.0), e = max(w.ea, w.eb);
-vec3 P = on(w, s), P1 = on(w, min(s + 0.01, 1.0)), P0 = on(w, max(s - 0.01, 0.0)), E = eyeL() - P, X = normalize(cross(P1 - P0, E) + vec3(1e-7, 0.0, 0.0)); float px = pixel(clipL(P)) / sizeL();
-float light = smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(1.0, 1.05, x)) * iMore.w * (1.0 - smoothstep(0.0, 0.2, e)) * smoothstep(0.35, 0.9, uNet.x - 0.35 * iMore.z) * uNet.z * (1.0 - uNet.y) * mix(1.0, 0.25, daylight(normalize(P - uEC))) * (1.0 - step(0.12, iMore.z) * uDay.y);
+Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float x = fract(iWay.z + uClock * iWay.w / 1.12) * 1.12, tail = min(0.034 * uFold.w / iMore.x, 0.5), s = clamp(x - tail * (1.0 - position.x), 0.0, 1.0);
+vec3 n, P = on(w, s, n), E = eyeL() - P, X = across(w, s, P, E); float px = pixel(clipL(P)) / sizeL();
+float light = smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(1.0, 1.05, x)) * iMore.w * (1.0 - smoothstep(0.0, 0.35, uFlat.x)) * smoothstep(0.35, 0.9, uNet.x - 0.35 * iMore.z) * uNet.z * (1.0 - uNet.y) * mix(1.0, 0.25, daylight(n)) * (1.0 - step(0.12, iMore.z) * smoothstep(0.2, 0.8, uDay.y));
 vS = vec4(position.x, position.y, light, 0.0); P += X * (position.y * 2.6 * px); gl_Position = light < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
 }`,`
 varying vec4 vS;
 void main() { float q = vS.y * vS.y * 6.76, h = (1.0 - vS.x) * 11.0, a = vS.z * uA * (0.95 * exp(-q * 0.75 - h * h * 0.55) + 0.20 * vS.x * vS.x * vS.x * exp(-q * 1.2)); if (a < 0.004) discard; gl_FragColor = laid(vec3(1.5, 1.32, 1.08), a); }`,22);
  })());if(late())yield;
- const TWO=[ORD,VIE];if(late())yield;const thOne=angle(ORD,VIE);if(late())yield;
+ const thOne=angle(ORD,VIE);if(late())yield;
+ const LAST=`
+
+struct End { float back, tip, u, whip; };
+End endOf(float x, inout Way w, out float s) {
+End e; e.back = 0.0; e.u = min(x, 1.0 - x); e.whip = 0.0; s = x; w.lift *= 3.1; float t = uEnd.y; e.tip = 0.5; if (t <= 0.0) return e;
+float r = clamp(t / 1.25, 0.0, 1.0); e.back = 1.0 - (1.0 - r) * (1.0 - r) * (1.0 - r); e.u *= 1.0 - e.back; e.tip *= 1.0 - e.back; s = x > 0.5 ? 1.0 - e.u : e.u; w.lift *= 1.0 - 0.55 * e.back;
+e.whip = 0.060 * sin(30.0 * (e.tip - e.u) - 17.0 * t) * exp(-7.0 * (e.tip - e.u) - 2.6 * t) * smoothstep(0.0, 0.10, t); return e;
+}`;if(late())yield;
  const one=(yield*(function*(){
- const g=inst(...strip(110),1);if(late())yield;g.setAttribute('iWay',new THREE.InstancedBufferAttribute(new Float32Array([ORD,VIE,1,1]),4));if(late())yield;g.setAttribute('iMore',new THREE.InstancedBufferAttribute(new Float32Array([thOne,liftOf(thOne)*.8,0,0]),4));if(late())yield;
- return mesh(g,'one',`
-attribute vec4 iWay, iMore; varying highp vec4 vS;
+ const g=inst(...strip(111),1);if(late())yield;g.setAttribute('iWay',new THREE.InstancedBufferAttribute(new Float32Array([ORD,VIE,1,1]),4));if(late())yield;g.setAttribute('iMore',new THREE.InstancedBufferAttribute(new Float32Array([thOne,liftOf(thOne)*.8,0,0]),4));if(late())yield;
+ return mesh(g,'one',LAST+`
+attribute vec4 iWay, iMore; varying highp vec4 vS, vZ;
 void main() {
-Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float s = position.x; vec3 P = on(w, s), P1 = on(w, min(s + 0.006, 1.0)), P0 = on(w, max(s - 0.006, 0.0)), E = eyeL() - P, X = normalize(cross(P1 - P0, E) + vec3(1e-7, 0.0, 0.0)); float px = pixel(clipL(P)) / sizeL();
-vS = vec4(s, position.y, uNet.y, uNet.w); P += X * (position.y * 5.0 * px); gl_Position = clipL(P);
+Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float s = position.x, wide = 5.0; vZ = vec4(position.x, 0.5, 0.0, 0.0); vec3 n; if (uEnd.x > 0.5) { End e = endOf(position.x, w, s); wide = 15.0; vZ = vec4(position.x, e.tip - e.u, e.whip, e.back); }
+vec3 P = on(w, s, n); P += n * vZ.z; vec3 E = eyeL() - P, X; if (uEnd.y > 0.0 && uEnd.x > 0.5) { Way w1 = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float x1 = position.x < 0.5 ? max(position.x - 0.01, 0.0) : min(position.x + 0.01, 1.0), s1; End e1 = endOf(x1, w1, s1); vec3 n1, P1 = on(w1, s1, n1); P1 += n1 * e1.whip; X = normalize(cross((P1 - P) * (position.x < 0.5 ? 1.0 : -1.0), E) + vec3(1e-7, 0.0, 0.0)); } else X = across(w, s, P, E); float px = pixel(clipL(P)) / sizeL();
+vS = vec4(s, position.y * wide, uNet.y, uNet.w); P += X * (position.y * wide * px); gl_Position = clipL(P);
 }`,`
-varying highp vec4 vS;
-void main() { float x = vS.y * 5.0, b = vS.w - vS.x, been = smoothstep(-0.002, 0.004, b), a = vS.z * uA * (exp(-x * x * 0.75) * mix(0.22, 0.45 + 0.5 * exp(-b * 9.0), been) + exp(-x * x * 0.10) * 0.16 * been); if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(1.0, 0.78, 0.6), uCar * 1.5 + 0.12, been), a); }`,30);
+varying highp vec4 vS, vZ; uniform highp vec4 uEnd;
+void main() {
+float x = vS.y;
+if (uEnd.x < 0.5) { float b = vS.w - vS.x, been = smoothstep(-0.002, 0.004, b), a = vS.z * uA * (exp(-x * x * 0.75) * mix(0.22, 0.45 + 0.5 * exp(-b * 9.0), been) + exp(-x * x * 0.10) * 0.16 * been); if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(1.0, 0.78, 0.6), uCar * 1.5 + 0.12, been), a); return; }
+
+float t = uEnd.y, grown = smoothstep(0.0, 0.03, vS.z * 1.05 - vS.x), swell = smoothstep(-1.15, -0.90, t) * exp(-2.6 * max(t + 0.90, 0.0)); if (t > 0.0 && vZ.x > 0.5 - 0.0046 && vZ.x < 0.5 + 0.0046) discard;
+float cap = t > 0.0 ? smoothstep(0.0, 0.05, vZ.y) : 1.0, a = (exp(-x * x * 0.32) + (0.20 + 0.20 * swell) * cap * exp(-x * x * 0.022)) * grown * (1.0 - smoothstep(0.72, 1.0, vZ.w * step(0.0, t)) ); vec3 c = uCar * (1.35 + 0.8 * swell) + 0.10 + 0.25 * exp(-x * x * 1.2);
+float b = uEnd.w - vS.x, p = t < 0.0 && b > -0.05 ? (b > 0.0 ? exp(-b * 26.0) : exp(-b * b * 9000.0)) * smoothstep(0.0, 0.02, uEnd.w) : 0.0; c = mix(c, vec3(2.6, 1.9, 1.8), p * exp(-x * x * 0.10)); a = max(a, p * exp(-x * x * 0.07));
+float raw = t > 0.0 ? exp(-vZ.y * 32.0) * exp(-1.6 * t) * exp(-x * x * 0.10) : 0.0; c = mix(c, uShut * 2.2 + 0.3, raw); a *= 1.0 + 0.6 * raw; a = min(a, 1.0) * uA; if (a < 0.004) discard; gl_FragColor = shone(c, a, 0.7);
+}`,30);
  })());if(late())yield;
+ const snap=mesh(inst([-1,-1,0,1,-1,0,-1,1,0,1,1,0],[0,1,2,2,1,3],1),'cut',LAST+`
+varying highp vec2 vQ;
+void main() {
+Way w = wayOf(${ORD}, ${VIE}, ${thOne.toFixed(5)}, ${(liftOf(thOne)*.8*3.1).toFixed(5)}); vec3 n, P = on(w, 0.5, n), E = normalize(eyeL() - P), Y = across(w, 0.5, P, E), X = cross(Y, E); vQ = position.xy; gl_Position = clipL(P + (X * position.x + Y * position.y) * 0.42 + E * 0.03);
+}`,`
+varying highp vec2 vQ; uniform highp vec4 uEnd;
+void main() {
+float t = uEnd.y, r = length(vQ), g = max(t, 0.0); vec2 q = vQ; float edge = smoothstep(1.0, 0.8, r), y0 = mix(0.62, -0.62, smoothstep(-0.16, 0.02, t));
+float stroke = exp(-q.x * q.x * 5200.0) * smoothstep(y0 - 0.02, y0 + 0.02, q.y) * smoothstep(0.60, 0.05, abs(q.y)) * exp(-11.0 * g), f = smoothstep(-0.03, 0.02, t);
+float hot = f * (exp(-r * r * mix(700.0, 120.0, min(g * 4.0, 1.0))) * exp(-6.0 * g) + 0.17 * exp(-r * r * 10.0) * exp(-6.0 * g));
+float sp = 0.0; for (int i = 0; i < 11; i++) { float k = float(i), an = 6.2832 * fract(sin(k * 12.99 + 3.1) * 4375.5), v = 0.16 + 0.95 * fract(sin(k * 78.23) * 9137.3), m = 1.0 - exp(-2.6 * g); vec2 o = vec2(cos(an), 0.75 * sin(an)), d = q - o * v * m + vec2(0.0, 0.10 * g * g), l = normalize(o * v * exp(-2.6 * g) * 2.6 - vec2(0.0, 0.20 * g)); d = vec2(dot(d, l), dot(d, vec2(-l.y, l.x))); sp += (0.4 + 0.6 * fract(k * 0.618)) * exp(-d.x * d.x * mix(900.0, 9000.0, min(1.6 * g, 1.0)) - d.y * d.y * 22000.0); } sp *= f * exp(-2.2 * g);
+float a = min(1.0, stroke + hot + sp) * edge * uA; if (a < 0.004) discard; gl_FragColor = shone(uShut * (1.3 + 0.8 * (hot + stroke)) + vec3(0.9) * clamp(1.5 * hot + 0.6 * stroke + 0.5 * sp, 0.0, 1.0), a, 0.25);
+}`,31);if(late())yield;
  const jet=(yield*(function*(){
  const g=new THREE.BufferGeometry();if(late())yield;g.setAttribute('position',new THREE.BufferAttribute(MODELS.arr('globe','jet'),3));if(late())yield;g.setAttribute('aN',new THREE.BufferAttribute(MODELS.arr('globe','jetN'),4));if(late())yield;g.setIndex(new THREE.BufferAttribute(MODELS.arr('globe','jetX'),1));if(late())yield;
  const e=mesh(g,'airliner',`
 attribute vec4 aN; varying vec3 vN, vE, vP, vSu; varying float vK;
 void main() {
-Way w = wayOf(${ORD}, ${VIE}, ${thOne.toFixed(5)}, ${(liftOf(thOne)*.8).toFixed(5)}); float s = uNet.w; vec3 P = on(w, s), P1 = on(w, min(s + 0.004, 1.0)), P0 = on(w, max(s - 0.004, 0.0));
-vec3 F = normalize(P1 - P0), U0 = normalize(mix(normalize(P - uEC), normalize(uDZ), max(w.ea, w.eb))), R = normalize(cross(F, U0)), U1 = cross(R, F); float k = 0.085 / sizeL();
+Way w = wayOf(${ORD}, ${VIE}, ${thOne.toFixed(5)}, ${(liftOf(thOne)*.8).toFixed(5)}); float s = clamp(uNet.w, 0.004, 0.996); vec3 U0, m, P = on(w, s, U0), P1 = on(w, s + 0.004, m), P0 = on(w, s - 0.004, m);
+vec3 F = normalize(P1 - P0), R = normalize(cross(F, U0)), U1 = cross(R, F); float k = 0.085 / sizeL();
 vec3 q = position + vec3(0.45, 0.0, 0.0), n = aN.xyz / 127.0; vN = F * n.x + U1 * n.y + R * n.z; vP = position; vK = aN.w; P += (F * q.x + U1 * q.y + R * q.z) * k; vE = normalize(eyeL() - P); vSu = uSunL; gl_Position = clipL(P + vE * 0.004);
 }`,`
 varying vec3 vN, vE, vP, vSu; varying float vK; uniform highp vec4 uNet;
@@ -2733,29 +2819,43 @@ float win = step(vK, 0.5) * step(0.004, vP.y) * step(vP.y, 0.013) * step(-0.90, 
 float a = uNet.y * uA; gl_FragColor = laid(c, a);
 }`,32);if(late())yield;e.material.depthWrite=true;if(late())yield;e.material.side=THREE.FrontSide;if(late())yield;return e;
  })());if(late())yield;
+ const KM=5e6/WORLD.R;if(late())yield;const DAYS=[30,45,60,75];if(late())yield;const dayAt=d=>(d-LAG)/PACE/FAR*DISC;if(late())yield;const RINGS=DAYS.map((d,i)=>[(i+1)*KM,dayAt(d)]);if(late())yield;
  const rings=(yield*(function*(){
- const g=inst(...strip(150),5);if(late())yield;const a=new Float32Array(20);if(late())yield;for(let i=0;i<5;i++){if(late())yield;a.set([(i+1)/5,i,0,0],4*i);}if(late())yield;g.setAttribute('iRing',new THREE.InstancedBufferAttribute(a,4));if(late())yield;
+ const list=[...RINGS.map(r=>[0,...r,0]),[1,Math.PI,Math.PI,0],[2,0,0,0]];if(late())yield;const g=inst(...strip(128),list.length);if(late())yield;const a=new Float32Array(4*list.length);if(late())yield;yield*inTurn(list,function*(r,i){a.set(r,4*i)});g.setAttribute('iRing',new THREE.InstancedBufferAttribute(a,4));if(late())yield;
  return mesh(g,'rings',`
 attribute vec4 iRing; varying vec3 vS;
 void main() {
-bool front = iRing.y > 3.5; float r = front ? uFold.y : iRing.x, a = position.x * 6.2831853; vec3 P = onMap(r, a); float px = pixel(clipL(P)) / sizeL(), w = front ? max(0.13 * length(uDX), 2.0 * px) : 1.6 * px;
-P += normalize(uDX * sin(a) + uDY * cos(a)) * (position.y * w); float show = smoothstep(0.90, 1.0, uFold.x) * (1.0 - 0.7 * uNet.y);
-vS = vec3(front ? 1.0 : 0.0, position.y, front ? show * smoothstep(0.03, 0.12, r) * smoothstep(1.12, 0.85, r) * step(0.0, uDay.x) : show); gl_Position = vS.z < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
+float kind = iRing.x, r = kind > 1.5 ? uFold.y * DISC : mix(iRing.y, iRing.z, smoothstep(0.15, 0.95, uFold.x)), a = position.x * 6.2831853; vec2 X = vec2(sin(a), cos(a)) * min(r, kind > 0.5 && kind < 1.5 ? 3.1376 : 9.0);
+vec3 n, P = rolled(X, 0.004 + ripple(X), n), Q = rolled(X * (1.0 + 0.01 / max(r, 0.01)), 0.004 + ripple(X), n), E = eyeL() - P; float px = pixel(clipL(P)) / sizeL(), w = kind > 1.5 ? max(0.13 * DISC, 2.0 * px) : kind > 0.5 ? max(0.13, 3.0 * px) : 1.6 * px;
+P += normalize(Q - P) * (position.y * w); float map1 = smoothstep(0.55, 1.0, uFlat.x), show = map1 * (1.0 - 0.7 * uNet.y);
+vS = vec3(kind, position.y, kind > 1.5 ? smoothstep(0.90, 1.0, uFold.x) * (1.0 - 0.7 * uNet.y) * smoothstep(0.03, 0.12, uFold.y) * smoothstep(1.12, 0.85, uFold.y) * step(0.0, uDay.x) : kind > 0.5 ? smoothstep(0.02, 0.30, uFlat.x) * (1.0 - smoothstep(0.10, 0.60, uFold.x)) : show); gl_Position = vS.z < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
 }`,`
 varying vec3 vS;
-void main() { float y = vS.y; float a = vS.x > 0.5 ? (y > 0.0 ? 0.09 * exp(-y * y * 900.0) : 0.09 * exp(y * 4.0)) * (1.0 - y * y) : 0.085 * exp(-y * y * 3.2); a *= vS.z * uA; if (a < 0.002) discard; gl_FragColor = laid(vS.x > 0.5 ? uCar * 1.1 : vec3(0.42, 0.55, 0.85), a); }`,18);
+void main() {
+float y = vS.y, a = vS.x > 1.5 ? (y > 0.0 ? 0.09 * exp(-y * y * 900.0) : 0.09 * exp(y * 4.0)) * (1.0 - y * y) : vS.x > 0.5 ? (y > 0.0 ? 0.62 * exp(-y * 5.5) * (1.0 - y) : 0.62 * exp(y * 26.0)) : 0.15 * exp(-y * y * 3.2);
+a *= vS.z * uA; if (a < 0.002) discard; gl_FragColor = laid(vS.x > 1.5 ? uCar * 1.1 : vS.x > 0.5 ? vec3(0.26, 0.46, 0.92) : vec3(0.42, 0.55, 0.85), a);
+}`,18);
  })());if(late())yield;
- const FARL=M.lamps;if(late())yield;const FEW=17000;if(late())yield;const lamps=(yield*(function*(){
- const p=MODELS.arr('globe','lamp');if(late())yield;const q=MODELS.arr('globe','glow');if(late())yield;const LAMPS=p.length/2;if(late())yield;const g=inst(...TRI,LAMPS);if(late())yield;const a=new Float32Array(4*LAMPS);if(late())yield;const b=new Uint8Array(4*LAMPS);if(late())yield;const[s0,w0,n0,e0]=M.box;if(late())yield;const D=WORLD.D;if(late())yield;const X=WORLD.X;if(late())yield;const Y=WORLD.Y;if(late())yield;const Z=WORLD.Z;if(late())yield;
- for(let i=0;i<LAMPS;i++){if(late())yield;
- const u=p[2*i]/65535,v=p[2*i+1]/65535,la=(i<FARL?u*180-90:s0+(n0-s0)*u)*D,lo=(i<FARL?v*360-180:w0+(e0-w0)*v)*D,c=Math.cos(la),x=c*Math.cos(lo),y=c*Math.sin(lo),z=Math.sin(la),r=1.0012+Math.max(0,planet.height(la/D,lo/D)),away=Math.hypot(la/D-48.2,(lo/D-16.4)*.667)*111;
- a.set([(x*X[0]+y*X[1]+z*X[2])*r,(x*Y[0]+y*Y[1]+z*Y[2])*r,(x*Z[0]+y*Z[1]+z*Z[2])*r,0],4*i);b.set([q[2*i],q[2*i+1],256*rnd(),i<FARL?255*(1-sm(300,480,away))*.5:255*(.5+.5*(1-sm(330,500,away)))],4*i);
- }if(late())yield;
- g.userData={all:LAMPS};if(late())yield;g.setAttribute('iPos',new THREE.InstancedBufferAttribute(a,4));if(late())yield;g.setAttribute('iLamp',new THREE.InstancedBufferAttribute(b,4,true));if(late())yield;
- return mesh(g,'lamps',`
+ const words=(yield*(function*(){
+ const cv=document.createElement('canvas');if(late())yield;const w=256;if(late())yield;const h=64;if(late())yield;cv.width=2*w;if(late())yield;cv.height=4*h;if(late())yield;const cx=cv.getContext('2d');if(late())yield;cx.font='700 40px B612, system-ui, sans-serif';if(late())yield;cx.textAlign='center';if(late())yield;cx.textBaseline='middle';if(late())yield;cx.fillStyle='#fff';if(late())yield;
+ for(let n=0;n<4;n++){if(late())yield;cx.fillText(T('lbl.globe.km',num(5000*(n+1))),w/2,(n+.54)*h,w-8);cx.fillText(T('lbl.globe.days',DAYS[n]),1.5*w,(n+.54)*h,w-8);}if(late())yield;
+ const t=new THREE.CanvasTexture(cv);if(late())yield;t.flipY=false;if(late())yield;t.anisotropy=4;if(late())yield;t.name='globe rings';if(late())yield;set.group.addEventListener('removed',()=>t.dispose());if(late())yield;
+ const g=inst([-1,-1,0,1,-1,0,-1,1,0,1,1,0],[0,1,2,2,1,3],8);if(late())yield;const a=new Float32Array(32);if(late())yield;for(let i=0;i<8;i++){if(late())yield;a.set([RINGS[i&3][0],RINGS[i&3][1],i>>2,i&3],4*i);}if(late())yield;g.setAttribute('iWord',new THREE.InstancedBufferAttribute(a,4));if(late())yield;
+ return mesh(g,'words',`
+attribute vec4 iWord; varying vec4 vS;
+void main() {
+float r = mix(iWord.x, iWord.y, smoothstep(0.15, 0.95, uFold.x)), m = smoothstep(0.3, 0.8, uFold.x), a = mix(${(122*WORLD.D).toFixed(5)}, ${(112*WORLD.D).toFixed(5)}, m), b = mix(${(24*WORLD.D).toFixed(5)}, 0.10, m); vec2 q = position.xy; vec3 n, P = rolled(vec2(sin(a), cos(a)) * min(r, 3.02) + vec2(cos(b), sin(b)) * (0.44 * q.x) + vec2(-sin(b), cos(b)) * (0.11 * q.y), 0.014, n);
+float show = (iWord.z > 0.5 ? smoothstep(0.55, 0.90, uFold.x) : smoothstep(0.75, 1.0, uFlat.x) * smoothstep(0.45, 0.20, uFold.x)) * (1.0 - 0.6 * uNet.y); vS = vec4(vec2(0.5 * iWord.z + 0.25 + 0.25 * q.x, (iWord.w + 0.5 - 0.5 * q.y) * 0.25), q.x, show); gl_Position = show < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P); }`,`
+varying vec4 vS; uniform sampler2D tWords;
+void main() { float v = fract(vS.y * 4.0) * 2.0 - 1.0, k = texture2D(tWords, vS.xy, -0.7).a, b = smoothstep(1.0, 0.35, abs(vS.z)) * smoothstep(1.0, 0.1, abs(v)) * 0.72, a = 1.0 - (1.0 - b) * (1.0 - k * 0.95); a *= vS.w * uA; if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(0.006, 0.010, 0.022), vec3(0.62, 0.76, 1.0), k * 0.95 / max(k * 0.95 + b * (1.0 - k), 1e-3)), a); }`,25,{uniforms:{tWords:v1(t)}});
+ })());if(late())yield;
+ const FARL=M.lamps;if(late())yield;const FEW=17000;if(late())yield;const near=(d,a,b)=>1-sm(a,b,d);if(late())yield;const uTown1=v4(0,0,1,0);if(late())yield;
+ const lampsOf=(name,uTown,a,b)=>{
+ const g=inst(...TRI,a.length/4);g.userData={all:a.length/4};g.setAttribute('iPos',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('iLamp',new THREE.InstancedBufferAttribute(b,4,true));
+ return mesh(g,name,`
 attribute vec4 iPos, iLamp; varying vec2 vQ; varying vec4 vC; uniform vec4 uTown; uniform samplerCube tDays; ${planet.under.head}${FRAMES}void main() {
-vec3 g = iPos.xyz, P = onEarth(g), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k, mu = dot(normalize(P - uEC), F), e = iLamp.x;
-bool fine = iLamp.w > 0.501; float r = min(fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0085 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85) * (gl_InstanceID < ${FEW} ? 1.0 : 1.0 - uTown.w);
+vec3 g = iPos.xyz, n, P = put(normalize(g), length(g) - 1.0, n), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k, mu = dot(n, F), e = iLamp.x;
+bool fine = iLamp.w > 0.501; float r = min(iPos.w > 0.5 ? 0.000034 + 0.000055 * e : fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0040 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85) * (gl_InstanceID < ${FEW} ? 1.0 : 1.0 - uTown.w);
 vec3 c = mix(vec3(1.0, 0.45, 0.11), vec3(1.0, 0.72, 0.36), clamp(iLamp.y * 0.3 + e * e * 0.7, 0.0, 1.0));
 if (light > 0.003) light *= planetClear(TURNED * normalize(g));
 if (uDay.x >= 0.0 && light > 0.003) { vec3 q = TURNED * normalize(g); q = LON0 * q; vec4 t = textureLod(tDays, q, 0.0); float s = uDay.x - (uDay.y > 0.5 ? t.g * 170.0 : t.r * 127.5), w = t.b * uDay.z * clamp(1.6 * flare(s) + 1.2 * ill(s) + 0.35 * smoothstep(0.0, 2.0, s), 0.0, 1.0); c = mix(c * (1.0 - 0.45 * uDay.z), uCar * 1.5 + 0.06, w); }
@@ -2763,6 +2863,19 @@ vC = vec4(c * 1.35, light); vQ = position.xy * 2.1; P += (X * vQ.x + Y * vQ.y) *
 }`,`
 varying vec2 vQ; varying vec4 vC;
 void main() { float a = min(vC.w, 1.0) * exp(-dot(vQ, vQ) * 0.9) * uA; if (a < 0.004) discard; gl_FragColor = laid(vC.rgb * max(vC.w, 1.0), a); }`,12,{uniforms:Object.assign({uTown,tDays:v1(tDays)},planet.under.uniforms)});
+ };if(late())yield;
+ const lamps=(yield*(function*(){
+ const p=MODELS.arr('globe','lamp');if(late())yield;const q=MODELS.arr('globe','glow');if(late())yield;const LAMPS=p.length/2;if(late())yield;const a=new Float32Array(4*LAMPS);if(late())yield;const b=new Uint8Array(4*LAMPS);if(late())yield;const[s0,w0,n0,e0]=M.box;if(late())yield;const D=WORLD.D;if(late())yield;const X=WORLD.X;if(late())yield;const Y=WORLD.Y;if(late())yield;const Z=WORLD.Z;if(late())yield;
+ for(let i=0;i<LAMPS;i++){if(late())yield;
+ const u=p[2*i]/65535,v=p[2*i+1]/65535,la=(i<FARL?u*180-90:s0+(n0-s0)*u)*D,lo=(i<FARL?v*360-180:w0+(e0-w0)*v)*D,c=Math.cos(la),x=c*Math.cos(lo),y=c*Math.sin(lo),z=Math.sin(la),r=1.0012+Math.max(0,planet.height(la/D,lo/D)),away=Math.hypot(la/D-48.2,(lo/D-16.4)*.667)*111,far=Math.hypot(la/D-ROLL.LA,(lo/D-ROLL.LO)*.743)*111;
+ a.set([(x*X[0]+y*X[1]+z*X[2])*r,(x*Y[0]+y*Y[1]+z*Y[2])*r,(x*Z[0]+y*Z[1]+z*Z[2])*r,0],4*i);b.set([q[2*i],q[2*i+1],256*rnd(),i<FARL?255*Math.max(near(away,300,480),near(far,180,320))*.5:255*(.5+.5*near(away,330,500))],4*i);
+ }if(late())yield;
+ return lampsOf('lamps',uTown,a,b);
+ })());if(late())yield;
+ const streets=(yield*(function*(){
+ const p=MODELS.arr('globe','street');if(late())yield;const q=MODELS.arr('globe','streetG');if(late())yield;const n=p.length/2;if(late())yield;const a=new Float32Array(4*n);if(late())yield;const b=new Uint8Array(4*n);if(late())yield;const{U,E,N}=HERE;if(late())yield;
+ for(let i=0;i<n;i++){if(late())yield;const x=(p[2*i]/65535*2-1)*M.span/WORLD.R,y=(p[2*i+1]/65535*2-1)*M.span/WORLD.R,l=1.0012/Math.hypot(1,x,y);for(let k=0;k<3;k++){if(late8())yield;a[4*i+k]=(U[k]+E[k]*x+N[k]*y)*l;}a[4*i+3]=1;b.set([q[2*i],q[2*i+1],256*rnd(),255],4*i);}if(late())yield;
+ return lampsOf('streets',uTown1,a,b);
  })());if(late())yield;
  const uSunV=v4(0,0,-1,0);if(late())yield;const uGlobe=v4(0,0,0,1);if(late())yield;
  const stars=(yield*(function*(){
@@ -2793,10 +2906,10 @@ gl_FragColor = vec4((uFin > 0.5 ? curve(c) : c) * a, a * 0.6);
 }`,34,{uniforms:{uSunV,uGlobe}});if(late())yield;e.material.depthTest=false;if(late())yield;set.group.add(e);if(late())yield;return e;
  })());if(late())yield;
  const spots=mesh(inst(...TRI,N),'airports',`
-varying highp vec2 vQ; varying vec4 vI; varying vec3 vR;
+varying highp vec2 vQ; varying vec4 vI; varying vec3 vR; varying float vS2;
 void main() {
-vec4 a0 = row(gl_InstanceID, 0), a1 = row(gl_InstanceID, 1), a2 = row(gl_InstanceID, 2); float e = gone(a2.y), big = a2.x, s = uDay.x - came(a1), sick = step(0.0, uDay.x) * uDay.z;
-vec3 P = between(onEarth(a0.xyz * a0.w), onMap(a1.x, a1.y), e), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k;
+vec4 a0 = row(gl_InstanceID, 0), a1 = row(gl_InstanceID, 1), a2 = row(gl_InstanceID, 2); Port o = portOf(a0, a1, a2.y); float e = o.e, big = a2.x, s = uDay.x - came(a1), sick = step(0.0, uDay.x) * uDay.z;
+vec3 n, P = put(o.g, o.X, o.h, n), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k;
 float dark = mix(1.0 - 0.96 * daylight(a0.xyz), 1.0, e), fl = sick * flare(s), il = sick * ill(s), up = step(0.001, sick) * step(0.0, s);
 
 float move = 4.0 * e * (1.0 - e), core = (0.0019 + 0.0046 * big * big + 0.0020 * big) * mix(0.75, 1.15, e) / k, halo = (0.010 + 0.046 * big) * (0.55 * sqrt(il) + 0.95 * fl) / k;
@@ -2804,41 +2917,58 @@ float rest = mix(0.42 * uNet.x * smoothstep(0.02, 0.35, big + 0.25 * a2.z), 0.80
 core *= 1.0 + 0.9 * fl + 0.35 * il; core = max(core, 0.85 * px);
 float R = max(core * 2.6, halo); vQ = position.xy * R / core; vI = vec4(mix(rest, 0.95, up) * dark, max(fl, 0.0) * dark, il * dark, core * core / max(halo * halo, 1e-9)); vI *= uNet.z * (1.0 - 0.9 * uNet.y);
 vR = mix(vec3(1.0, 0.76, 0.48), uCar * 1.25 + vec3(0.42, 0.26, 0.24) * (0.35 + fl), up);
+vS2 = e;
 P += (X * position.x + Y * position.y) * R + F * 0.004;
 gl_Position = a2.w < 0.5 || vI.x + vI.y + vI.z < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
 }`,`
-varying highp vec2 vQ; varying vec4 vI; varying vec3 vR;
+varying highp vec2 vQ; varying vec4 vI; varying vec3 vR; varying float vS2;
 void main() {
 float q = dot(vQ, vQ), a = vI.x * exp(-q * 1.1), h = q * vI.w, g = h < 1.0 ? (1.0 - h) * (1.0 - h) * (0.30 * exp(-h * 3.0) + 0.55 * exp(-h * 16.0)) * clamp(1.5 * vI.y + 0.8 * vI.z, 0.0, 1.0) : 0.0;
-vec3 c = mix(uCar * 1.15, vR * (1.0 + 1.1 * vI.y), a / max(a + g, 1e-3)); a = (1.0 - (1.0 - a) * (1.0 - g)) * uA; if (a < 0.004) discard; gl_FragColor = laid(c, a);
+vec3 c = mix(uCar * 1.15, vR * (1.0 + 1.1 * vI.y), a / max(a + g, 1e-3)); a = (1.0 - (1.0 - a) * (1.0 - g)) * uA; if (a < 0.004) discard;
+
+if (uFin > 0.5) { c *= mix(vec3(1.0), vec3(0.60, 0.50, 0.34), vS2); a *= 1.0 - 0.25 * vS2; gl_FragColor = vec4(mix(curve(c) * a, curve(c * a), 0.65 - 0.45 * vS2), a); } else gl_FragColor = laid(c, a);
 }`,24);if(late())yield;
- const q=new THREE.Quaternion();if(late())yield;const qi=new THREE.Quaternion();if(late())yield;const ex=new THREE.Vector3();if(late())yield;const ey=new THREE.Vector3();if(late())yield;const ez=new THREE.Vector3();if(late())yield;const sun=new THREE.Vector3();if(late())yield;const sunV=new THREE.Vector3();if(late())yield;const tq=new THREE.Quaternion();if(late())yield;const _s=new THREE.Vector3();if(late())yield;const ONEX=new THREE.Vector3(1,0,0);if(late())yield;
+ const q=new THREE.Quaternion();if(late())yield;const qi=new THREE.Quaternion();if(late())yield;const sun=new THREE.Vector3();if(late())yield;const sunV=new THREE.Vector3();if(late())yield;const _s=new THREE.Vector3();if(late())yield;
  const lonlat=d=>{const{X,Y,Z}=WORLD,x=X[0]*d.x+Y[0]*d.y+Z[0]*d.z,y=X[1]*d.x+Y[1]*d.y+Z[1]*d.z,z=X[2]*d.x+Y[2]*d.y+Z[2]*d.z;sky.sun[0]=Math.asin(Math.max(-1,Math.min(1,z)))/WORLD.D;sky.sun[1]=Math.atan2(y,x)/WORLD.D;};if(late())yield;
- const now={S:null,t:0};if(late())yield;const _p=new THREE.Vector3();if(late())yield;const _m=new THREE.Vector3();if(late())yield;const anchors={origin:[0,0,0]};if(late())yield;const labels=[];if(late())yield;
- const spotOf=i=>{const S=now.S;if(!S)return[0,0,0];if(S.globe_fold>.5){const r=run.d[i]/FAR,a=run.ang[i];_p.copy(uDC.value).addScaledVector(uDX.value,r*Math.sin(a)).addScaledVector(uDY.value,r*Math.cos(a));}else _p.set(dir[3*i],dir[3*i+1],dir[3*i+2]).multiplyScalar(1.01).add(uEC.value);_p.multiplyScalar(L.k).applyQuaternion(G.quaternion).add(G.position);return[_p.x,_p.y,_p.z];};if(late())yield;
- const faces1=i=>_m.set(dir[3*i],dir[3*i+1],dir[3*i+2]).applyQuaternion(G.quaternion).z;if(late())yield;const onMap1=S=>sm(.985,1,S.globe_fold);if(late())yield;
- const CITY={chicago:ORD,vienna:VIE,london:A('LHR'),dubai:A('DXB'),tokyo:A('NRT'),sydney:A('SYD'),saopaulo:A('GRU')};if(late())yield;const DAY=Math.round(run.at[VIE]);if(late())yield;
- for(const c of Object.keys(CITY)){if(late())yield;
- const i=CITY[c];anchors[c]=()=>spotOf(i);
- labels.push({text:()=>[T('lbl.globe.'+c),c==='vienna'&&now.S&&now.S.globe_day>=DAY&&now.t<MARK.gate?T('lbl.globe.day',DAY):''],at:c,cls:'',minor:!(i===ORD||i===VIE),alpha:S=>{const at=S.trip_at||0;if(at>MARK.gate)return 0;
- const map=onMap1(S)*(i===ORD||i===VIE?1:1-sm(.1,.5,S.globe_one)),ball=S.globe_fold>.01?0:sm(.25,.45,faces1(i))*(i===ORD?sm(-.2,.3,S.globe_day)*(1-sm(16,22,S.globe_day))+sm(.5,.9,S.globe_one)*sm(6.55,6.75,L.lw):i===VIE?sm(.5,.9,S.globe_one)*sm(5.75,5.95,L.lw):0);return Math.max(map,ball);}});
- }if(late())yield;
- const DISC=1.10;if(late())yield;const EVENING=new THREE.Vector3(-.47,-.20,-.86).normalize();if(late())yield;const HOME=new THREE.Vector3(0,-Math.sin(16*WORLD.D),-Math.cos(16*WORLD.D));if(late())yield;
- return Object.assign(set,{params:{globe_day:-1,globe_cut:0,globe_fold:0,globe_net:1,globe_one:0,globe_plane:0,globe_dawn:0,trip_at:0},mood:{top:'#020309',low:'#010205',pool:'#040811',size:1.1,up:0},stop:.001,
+ const now={S:null,t:0};if(late())yield;const _p=new THREE.Vector3();if(late())yield;const _m=new THREE.Vector3();if(late())yield;const anchors={origin:[0,0,0]};if(late())yield;const labels=[];if(late())yield;const RFD=A('RFD');if(late())yield;
+ const NAMES={chicago:[ORD,[126,.66],[180,0]],tokyo:[A('NRT'),[-56,1.86],[-14,.615]],london:[A('LHR'),[21,.72],[37,.615]],rockford:[RFD,[208,1.12],[-56,.615]],vienna:[VIE,[44,1.19],[62,.47]]};if(late())yield;
+ const _r=[0,0,0,0];if(late())yield;const{U:RU,E:RE,N:RN}=HERE;if(late())yield;const D1=WORLD.D;if(late())yield;const uLead=v1(new Float32Array(8*Object.keys(NAMES).length));if(late())yield;
+ const sheetAt=(r,a,h,o)=>{ROLL.at(SHEET,r,_r);const s=Math.sin(a),c=Math.cos(a);for(let k=0;k<3;k++){const e=RE[k]*s+RN[k]*c;o[k]=RU[k]*(1+_r[1]+h*_r[2])+e*(_r[0]+h*_r[3]);}return o;};if(late())yield;
+ const seen=(o,to)=>{_p.set(o[0],o[1],o[2]).multiplyScalar(L.k).applyQuaternion(G.quaternion).add(G.position);to[0]=_p.x;to[1]=_p.y;to[2]=_p.z;return to;};if(late())yield;
+ const goneAt=(i,F)=>{const x=s01(F*1.75-port[12*i+9]*.75);return x*x*x*(x*(6*x-15)+10);};if(late())yield;
+ const faces1=i=>_m.set(dir[3*i],dir[3*i+1],dir[3*i+2]).applyQuaternion(G.quaternion).z;if(late())yield;const DAY=Math.round(run.at[VIE]);if(late())yield;
+ const flatName=(c,i,S,at)=>(c==='vienna'?sm(.1,.5,S.globe_one)*sm(.9,1,S.globe_fold):(c==='chicago'?sm(.7,1,S.globe_flat):at<MARK.back?sm(run.at[i],run.at[i]+2.5,S.globe_day)*sm(.9,1,S.globe_flat):at<MARK.front?1:1-sm(run.at[i]+6,run.at[i]+13,S.globe_day)));if(late())yield;
+ const marks=Object.keys(NAMES).map((c,n)=>{
+ const[i,km,da]=NAMES[c],x=dir[3*i],y=dir[3*i+1],z=dir[3*i+2],c0=x*RU[0]+y*RU[1]+z*RU[2],e0=x*RE[0]+y*RE[1]+z*RE[2],n0=x*RN[0]+y*RN[1]+z*RN[2],r0=Math.atan2(Math.hypot(e0,n0),c0),a0=Math.atan2(e0,n0),P=[0,0,0],V=[0,0,0],T_=uLead.value.subarray(8*n,8*n+8);
+ anchors[c]=()=>V;const day=c==='vienna'?DAY:Math.round(run.at[i]);
+ labels.push({text:()=>[T('lbl.globe.'+(c==='rockford'&&now.S&&now.S.globe_fold<.5?'near':c)),i!==ORD&&now.S&&now.S.globe_flat>.5&&(c!=='vienna'||now.S.globe_day>=DAY)?T('lbl.globe.day',day):''],at:c,cls:'',minor:c==='rockford',alpha:S=>{
+ const at=S.trip_at||0;if(S.globe_flat>.5)return flatName(c,i,S,at);
+ return S.globe_flat>.01?0:sm(.25,.45,faces1(i))*(i===ORD?sm(-.2,.3,S.globe_day)*(1-sm(16,22,S.globe_day))+sm(.5,.9,S.globe_one)*sm(6.55,6.7,L.lw)*(1-sm(.6,1.1,at-MARK.snap)):i===VIE?sm(.5,.9,S.globe_one)*sm(5.75,5.95,L.lw)*(1-sm(.6,1.1,at-MARK.snap)):0);}});
+ return(S,at)=>{
+ if(S.globe_flat<.01){P[0]=x*1.01;P[1]=y*1.01;P[2]=z*1.01;seen(P,V);return;}
+ const e=goneAt(i,S.globe_fold),far=r0+(run.d[i]/FAR*DISC-r0)*e,m=sm(.25,1,S.globe_fold),ra=km[1]*(1-m)+da[1]*DISC*m,aa=(km[0]*(1-m)+da[0]*m)*D1;
+ sheetAt(far,a0,.02,P);T_[0]=P[0];T_[1]=P[1];T_[2]=P[2];T_[3]=(c==='rockford'&&!GL.wide&&!XR.on?0:flatName(c,i,S,at))*(Math.abs(ra-far)>.02||Math.abs(aa-a0)>.02?1:0);sheetAt(ra,aa,.06,P);T_[4]=P[0];T_[5]=P[1];T_[6]=P[2];seen(P,V);
+ };
+ });if(late())yield;
+ const leaders=mesh(inst([0,-1,0,0,1,0,1,-1,0,1,1,0],[0,1,2,2,1,3],marks.length),'leaders',`
+uniform highp vec4 uLead[${2*marks.length}]; varying vec3 vS;
+void main() { vec4 a = uLead[2 * gl_InstanceID], b = uLead[2 * gl_InstanceID + 1]; vec3 P = mix(a.xyz, b.xyz, position.x), E = eyeL() - P, X = normalize(cross(b.xyz - a.xyz, E) + vec3(1e-7, 0.0, 0.0)); P += X * (position.y * 1.7 * pixel(clipL(P)) / sizeL()); vS = vec3(position.x, position.y * 1.7, a.w); gl_Position = a.w < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P); }`,`
+varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2.2) * mix(0.55, 1.0, vS.x); if (a < 0.004) discard; gl_FragColor = laid(vec3(0.74, 0.82, 0.95), a); }`,26,{uniforms:{uLead}});if(late())yield;
+ const EVENING=new THREE.Vector3(-.47,-.20,-.86).normalize();if(late())yield;const HOME=new THREE.Vector3(0,-Math.sin(16*WORLD.D),-Math.cos(16*WORLD.D));if(late())yield;
+ return Object.assign(set,{params:{globe_day:-1,globe_cut:0,globe_flat:0,globe_fold:0,globe_net:1,globe_one:0,globe_plane:0,globe_dawn:0,trip_at:0},mood:{top:'#020309',low:'#010205',pool:'#040811',size:1.1,up:0},stop:.001,
  update(S,t){
- if(!L.put(S))return;const at=S.trip_at||0,fold=S.globe_fold,k=L.k;
- q.copy(G.quaternion);qi.copy(q).invert();ex.set(1,0,0).applyQuaternion(qi);ey.set(0,1,0).applyQuaternion(qi);ez.set(0,0,1).applyQuaternion(qi);
+ if(!L.put(S))return;const at=S.trip_at||0,fold=S.globe_fold,flat=S.globe_flat,k=L.k;
+ q.copy(G.quaternion);qi.copy(q).invert();
  sunV.copy(EVENING).applyQuaternion(qi);const home=sm(MARK.fly-1.7,MARK.fly+4.3,at);sun.copy(sunV).lerp(HOME,home).normalize();
- if(at>MARK.gate){const w=S.globe_dawn,d=WORLD.dir(-22.5,186-109*w);sun.set(d[0],d[1],d[2]);}
+ if(at>MARK.gate){const w=S.globe_dawn,d=WORLD.dir(-22.5,154-12*Math.min(1,w/.4)-92*Math.max(0,(w-.4)/.6));sun.set(d[0],d[1],d[2]);}
  sky.night=.9-.62*(at>MARK.gate?sm(.40,.95,S.globe_dawn):0);
  uSunL.value.copy(sun);lonlat(sun);
- const tilt=-.42;tq.setFromAxisAngle(ONEX,tilt);uDX.value.copy(ex).multiplyScalar(DISC/k);uDY.value.copy(ey).multiplyScalar(Math.cos(tilt)).addScaledVector(ez,Math.sin(tilt)).multiplyScalar(DISC/k);uDZ.value.copy(ez).multiplyScalar(Math.cos(tilt)).addScaledVector(ey,-Math.sin(tilt)).multiplyScalar(DISC/k);uDC.value.copy(ez).multiplyScalar(.05/k);
- const sink=sm(.36,1,fold);holder.position.copy(ez).multiplyScalar(-7.5*sink/k).addScaledVector(ey,-2.45*sink/k).addScaledVector(ex,-2.75*sink/k);uEC.value.copy(holder.position);uER.value.identity();TWO.length=2;
- sky.lamps=1-.85*sm(.05,.7,fold);uTown.value.set((1-sm(.05,.75,fold))*(1-.35*S.globe_net),sm(0,.8,fold),1-sm(6.0,6.45,L.lw),0);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}sky.dim=.5*sm(.3,1,fold);planet.update(sky,t);
- uDay.value.set(S.globe_day,S.globe_cut,at>MARK.gate?1-sm(.62,.90,S.globe_dawn):at>MARK.fold?sm(.55,1,fold):1,1);uFold.value.set(fold,(S.globe_day-LAG)/PACE/FAR,.05*sm(.96,1,fold)*s01(S.globe_day*.2),Math.min(1,.84/k));uNet.value.set(S.globe_net,S.globe_one,sm(5.75,6.35,L.lw),S.globe_plane);uClock.value=t;
- lamps.visible=uTown.value.x>.01;planes.visible=S.globe_net>.3&&fold<.3;one.visible=jet.visible=S.globe_one>.01;rings.visible=fold>.9;stars.visible=L.lw>5.6;for(const w of wires){w.visible=S.globe_net>.01&&uNet.value.z>.01;const n=w.geometry.userData;w.geometry.instanceCount=fold>.5?n.tree:n.all;}spots.visible=uNet.value.z>.01;
- {const a=sun,v=uSunV.value;_s.copy(a).applyQuaternion(q);v.set(_s.x,_s.y,_s.z,at>MARK.gate&&_s.z<-.5?1:0);flash.visible=v.w>0;if(v.w>0){set.group.localToWorld(_s.copy(G.position));uGlobe.value.set(_s.x,_s.y,_s.z,k*1.004*set.group.getWorldScale(_m).x);}}
- now.S=S;now.t=at;
+ const eve=sm(0,.55,flat);uFlat.value.set(flat,1-Math.min(1,4*flat),eve,flat>0?1:0);if(flat>0)ROLL.table(flat,SHEET);sky.flat=flat;sky.eve=eve;sky.sheet=SHEET;const come=at<MARK.wave?sm(4.9,5.5,L.lw):1;sky.up=(1-sm(.04,.62,fold))*come;
+ uTown.value.set(come*(1-sm(.02,.55,fold))*(1-.35*S.globe_net),sm(0,.6,fold),at<MARK.wave||at>MARK.gate?1-sm(5.65,6.1,L.lw):1-sm(6.0,6.45,L.lw),0);sky.lamps=(1-.85*sm(.02,.55,fold))*(at<MARK.wave?1-.72*uTown.value.z:1);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}planet.update(sky,t);
+ uDay.value.set(S.globe_day,S.globe_cut,at>MARK.gate?1-s01(S.globe_one*1.4):at>MARK.fold?sm(.55,1,fold):1,sm(-1,0,S.globe_day));uFold.value.set(fold,(S.globe_day-LAG)/PACE/FAR,.16*sm(.96,1,fold)*s01(S.globe_day*.2),Math.min(1,.84/k));{const c=at-MARK.snap;uEnd.value.set(at>MARK.gate?1:0,c,t,.5*sm(-3.6,0,c-.0));snap.visible=at>MARK.gate&&c>-.17&&c<2;}uNet.value.set(S.globe_net,S.globe_one,at>MARK.gate?sm(6.03,6.3,L.lw):sm(5.75,6.35,L.lw),S.globe_plane);uClock.value=t;
+ lamps.visible=uTown.value.x>.01;uTown1.value.set(come,0,uTown.value.z,0);streets.visible=at<MARK.wave&&uTown.value.z>.01;planes.visible=S.globe_net>.3&&flat<.4&&S.globe_one<.995&&uNet.value.z>.01;one.visible=S.globe_one>.01&&at<MARK.snap+1.4;jet.visible=one.visible&&at<MARK.gate;rings.visible=flat>.02;words.visible=flat>.7;stars.visible=L.lw>5.6;for(const w of wires){w.visible=S.globe_net>.01&&uNet.value.z>.01&&(S.globe_one<.995||flat>0);const n=w.geometry.userData;w.geometry.instanceCount=flat>.99?n.tree:n.all;}spots.visible=uNet.value.z>.01;
+ {const a=sun,v=uSunV.value;_s.copy(a).applyQuaternion(q);v.set(_s.x,_s.y,_s.z,at>MARK.snap&&_s.z<-.5?1:0);flash.visible=v.w>0;if(v.w>0){set.group.localToWorld(_s.copy(G.position));uGlobe.value.set(_s.x,_s.y,_s.z,k*1.004*set.group.getWorldScale(_m).x);}}
+ now.S=S;now.t=at;for(const m of marks)m(S,at);leaders.visible=flat>.5&&at<MARK.gate;
  },anchors,labels,cam:{default:[0,0,3.6,0,0,0]}});
 });
 SETS.globe.prep=ms=>{const m=MODELS.prep('globe',ms);return PLANET.prep(ms)&&m&&FX.prep();};
@@ -4391,8 +4521,8 @@ light *= on * mix(1.0, 0.15, smoothstep(0.0, 0.16, uGrab)) * uBoost; if (iAux.z 
 });
 SETS.core.prep=ms=>MODELS.prep('core',ms);
 SETS.core.world={unit:1e-6,at:TRIP.at(1.3e-6,-17e-6,-4e-6),lw:[-5.4,-5.6,-12,-12],near:4.6e-6,far:18,when:[[MARK.gate-13.4,MARK.out+2]]};
-const TIMELINE={"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":28.23},{"key":"wave","name":"The wave","a":28.23,"b":79.54},{"key":"arrive","name":"One link","a":79.54,"b":103.13},{"key":"breath","name":"One breath","a":103.13,"b":128.91},{"key":"inside","name":"The way in","a":128.91,"b":154.14},{"key":"carpet","name":"The lawn","a":154.14,"b":190.99},{"key":"door","name":"The door","a":190.99,"b":220.77},{"key":"ride","name":"The ride","a":220.77,"b":259.43},{"key":"copy","name":"The copy room","a":259.43,"b":301.9},{"key":"out","name":"The ring","a":301.9,"b":329.49},{"key":"cut","name":"Cut one link","a":329.49,"b":384.81}],"start":{"trip_at":0,"globe_net":0,"globe_day":-1,"globe_cut":0,"globe_one":0,"globe_plane":0.06,"globe_fold":0,"globe_dawn":0,"fog_plane":0,"hall_talk":0,"hall_joy":0,"hall_day":0,"hall_spread":0,"hall_mask":0,"hall_air":0,"hall_in":0,"hall_home":0,"hall_you":0,"head_open":0,"head_air":0,"head_catch":0,"carpet_ring":0,"carpet_alarm":0,"carpet_whole":0,"virus_in":0,"virus_out":0,"virus_anti":0,"cell_ride":0,"cell_acid":0,"cell_melt":0,"cell_go":0,"cell_full":0,"core_gate":0,"core_copy":0,"core_net":0,"core_grab":0},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0,"on":"trip_at","what":"ramp","dur":384.81,"from":0,"to":384.81,"note":"the way itself: story seconds, at an even pace"},{"t":0.3,"on":"panel","what":"line","line":"title.title"},{"t":0.3,"on":"panel","what":"line","line":"title.lede"},{"t":1.09,"on":"panel","what":"line","line":"title.credits"},{"t":2.59,"on":"panel","what":"line","line":"title.still"},{"t":7.09,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5,"pitch":1.15},"note":"out, through every size"},{"t":12.06,"on":"panel","what":"line","line":"title.carried"},{"t":13.29,"on":"globe_net","what":"ramp","dur":4.55,"from":0,"to":1},{"t":13.29,"on":"sound","what":"cue","name":"grow","set":"trip","at":"origin","opt":{"gain":0.3,"dur":4},"note":"the routes"},{"t":19.81,"on":"panel","what":"line","line":"title.follow"},{"t":28.48,"on":"panel","what":"line","line":"wave.net"},{"t":28.5,"on":"panel","what":"line","line":"wave.title"},{"t":29.32,"on":"panel","what":"line","line":"wave.credits"},{"t":34.91,"on":"panel","what":"line","line":"wave.start"},{"t":37.23,"on":"globe_day","what":"key","v":0},{"t":37.32,"on":"globe_day","what":"ramp","dur":4.55,"from":0,"to":14},{"t":37.32,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.35},"note":"the first airport"},{"t":42.01,"on":"panel","what":"line","line":"wave.chaos"},{"t":42.33,"on":"globe_day","what":"ramp","dur":8.18,"from":14,"to":52},{"t":43.24,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.1},"note":"here and there"},{"t":45.24,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.2},"note":"here and there"},{"t":46.87,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":0.95},"note":"here and there"},{"t":48.33,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.3},"note":"here and there"},{"t":49.6,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.05},"note":"here and there"},{"t":53.05,"on":"panel","what":"line","line":"wave.fold"},{"t":53.65,"on":"globe_day","what":"ramp","dur":2.18,"from":52,"to":0},{"t":56.1,"on":"globe_fold","what":"ramp","dur":5,"from":0,"to":1},{"t":56.1,"on":"sound","what":"cue","name":"rise","set":"trip","at":"origin","opt":{"gain":0.4,"dur":5},"note":"the map unfolds"},{"t":63.22,"on":"panel","what":"line","line":"wave.ring"},{"t":64.63,"on":"globe_day","what":"ramp","dur":1.27,"from":0,"to":14},{"t":64.99,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the ring runs outwards"},{"t":65.9,"on":"globe_day","what":"ramp","dur":9.09,"from":14,"to":80},{"t":67.35,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the ring runs outwards"},{"t":69.72,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the ring runs outwards"},{"t":73.99,"on":"panel","what":"line","line":"wave.vienna"},{"t":74.49,"on":"globe_one","what":"ramp","dur":1.45,"from":0,"to":0.8},{"t":74.85,"on":"globe_day","what":"ramp","dur":4.55,"from":80,"to":112},{"t":75.22,"on":"globe_plane","what":"ramp","dur":12.91,"from":0.06,"to":1},{"t":78.63,"on":"globe_fold","what":"ramp","dur":3.09,"from":1,"to":0},{"t":78.81,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":3,"pitch":1.2},"note":"the map folds back"},{"t":79.17,"on":"globe_one","what":"ramp","dur":2.73,"from":0.8,"to":1},{"t":79.79,"on":"panel","what":"line","line":"arrive.plane"},{"t":79.81,"on":"panel","what":"line","line":"arrive.title"},{"t":80.63,"on":"panel","what":"line","line":"arrive.credits"},{"t":82.45,"on":"globe_day","what":"key","v":-1},{"t":85.99,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.34,"dur":5,"pitch":0.8},"note":"down to Vienna"},{"t":87.61,"on":"panel","what":"line","line":"arrive.nobody"},{"t":88.84,"on":"fog_plane","what":"ramp","dur":9.09,"from":0,"to":1},{"t":90.84,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.18,"dur":5,"pitch":0.55},"note":"the plane goes by"},{"t":97.05,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":3,"pitch":0.75},"note":"into the hall"},{"t":97.28,"on":"panel","what":"line","line":"arrive.you"},{"t":97.6,"on":"hall_joy","what":"ramp","dur":0.09,"from":0,"to":1},{"t":103.38,"on":"panel","what":"line","line":"breath.friend"},{"t":103.4,"on":"panel","what":"line","line":"breath.title"},{"t":104.22,"on":"panel","what":"line","line":"breath.credits"},{"t":107.9,"on":"panel","what":"line","line":"breath.cloud"},{"t":108.58,"on":"hall_talk","what":"ramp","dur":3.64,"from":0,"to":1},{"t":108.67,"on":"hall_joy","what":"ramp","dur":2.73,"from":1,"to":0.45},{"t":112.76,"on":"hall_spread","what":"ramp","dur":5.45,"from":0,"to":0.3},{"t":117.03,"on":"hall_joy","what":"ramp","dur":2.73,"from":0.45,"to":0.12},{"t":118.98,"on":"panel","what":"line","line":"breath.in"},{"t":123.48,"on":"hall_in","what":"ramp","dur":4.09,"from":0,"to":1},{"t":123.85,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.34,"dur":3},"note":"you breathe in"},{"t":124.03,"on":"hall_you","what":"ramp","dur":2.73,"from":0,"to":1},{"t":124.03,"on":"head_open","what":"ramp","dur":2.73,"from":0,"to":1},{"t":124.75,"on":"head_air","what":"ramp","dur":8.18,"from":0,"to":1},{"t":129.16,"on":"panel","what":"line","line":"inside.nose"},{"t":129.18,"on":"panel","what":"line","line":"inside.title"},{"t":130,"on":"panel","what":"line","line":"inside.credits"},{"t":138.12,"on":"panel","what":"line","line":"inside.catch"},{"t":138.44,"on":"head_catch","what":"ramp","dur":4.55,"from":0,"to":1},{"t":139.16,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.2666666666666666},"note":"the larger drops stick"},{"t":140.35,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.375},"note":"the larger drops stick"},{"t":141.16,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.45},"note":"the larger drops stick"},{"t":142.44,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.5666666666666667},"note":"the larger drops stick"},{"t":145.5,"on":"panel","what":"line","line":"inside.spot"},{"t":145.82,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":4.5,"pitch":0.7},"note":"down to the place"},{"t":154.14,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.22,"dur":4,"pitch":0.65},"note":"among the hairs"},{"t":154.39,"on":"panel","what":"line","line":"carpet.hairs"},{"t":154.41,"on":"panel","what":"line","line":"carpet.title"},{"t":155.23,"on":"panel","what":"line","line":"carpet.credits"},{"t":164.75,"on":"panel","what":"line","line":"carpet.belt"},{"t":165.53,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.14,"dur":3,"pitch":0.8},"note":"the belt"},{"t":175.9,"on":"panel","what":"line","line":"carpet.race"},{"t":183.58,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.3},"note":"a strand is cut"},{"t":184.72,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.38},"note":"a strand is cut"},{"t":185.67,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.24},"note":"a strand is cut"},{"t":185.76,"on":"virus_in","what":"ramp","dur":13.18,"from":0,"to":0.17},{"t":186.45,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.45},"note":"a strand is cut"},{"t":190.63,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.2,"dur":3,"pitch":0.6},"note":"down to the virus"},{"t":191.24,"on":"panel","what":"line","line":"door.size"},{"t":191.26,"on":"panel","what":"line","line":"door.title"},{"t":192.08,"on":"panel","what":"line","line":"door.credits"},{"t":200.81,"on":"panel","what":"line","line":"door.sugar"},{"t":201.49,"on":"virus_in","what":"ramp","dur":5.09,"from":0.17,"to":0.4},{"t":203.31,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1},"note":"a hook takes hold"},{"t":204.67,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1.12},"note":"a hook takes hold"},{"t":206.22,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1.25},"note":"a hook takes hold"},{"t":210.14,"on":"panel","what":"line","line":"door.carried"},{"t":211.55,"on":"virus_in","what":"ramp","dur":6.36,"from":0.4,"to":1},{"t":216.27,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.24,"pitch":0.6},"note":"the pit closes"},{"t":219.91,"on":"cell_ride","what":"ramp","dur":14,"from":0,"to":1},{"t":221.02,"on":"panel","what":"line","line":"ride.rails"},{"t":221.05,"on":"panel","what":"line","line":"ride.title"},{"t":221.86,"on":"panel","what":"line","line":"ride.credits"},{"t":223.14,"on":"sound","what":"cue","name":"ratchet","set":"trip","at":"origin","opt":{"gain":0.12,"dur":7,"n":26},"note":"the walkers"},{"t":232.02,"on":"panel","what":"line","line":"ride.acid"},{"t":233.06,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":0.8},"note":"it turns sour"},{"t":234.15,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":0.9},"note":"it turns sour"},{"t":234.34,"on":"cell_acid","what":"ramp","dur":4.73,"from":0,"to":1},{"t":235.25,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":1},"note":"it turns sour"},{"t":239.28,"on":"panel","what":"line","line":"ride.spring"},{"t":239.96,"on":"cell_melt","what":"ramp","dur":8.64,"from":0,"to":0.7},{"t":241.05,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.8},"note":"the hooks spring open"},{"t":249.15,"on":"panel","what":"line","line":"ride.eight"},{"t":249.46,"on":"cell_melt","what":"ramp","dur":3.64,"from":0.7,"to":1},{"t":250.01,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.22,"dur":2,"pitch":0.8},"note":"the eight threads"},{"t":253.65,"on":"cell_go","what":"ramp","dur":8.73,"from":0,"to":0.5},{"t":259.68,"on":"panel","what":"line","line":"copy.gate"},{"t":259.7,"on":"panel","what":"line","line":"copy.title"},{"t":260.52,"on":"panel","what":"line","line":"copy.credits"},{"t":262.42,"on":"core_gate","what":"ramp","dur":11.95,"from":0,"to":1},{"t":263.61,"on":"cell_go","what":"ramp","dur":5.45,"from":0.5,"to":1},{"t":265.97,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":3.6,"pitch":0.55},"note":"through the gate"},{"t":270.35,"on":"panel","what":"line","line":"copy.work"},{"t":271.22,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.18,"dur":6,"pitch":1.4},"note":"copies"},{"t":271.76,"on":"core_copy","what":"ramp","dur":6.36,"from":0,"to":1},{"t":277.49,"on":"sound","what":"cue","name":"grow","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5},"note":"the net of proteins"},{"t":277.95,"on":"core_net","what":"ramp","dur":6.36,"from":0,"to":1},{"t":279.54,"on":"panel","what":"line","line":"copy.net"},{"t":291.95,"on":"panel","what":"line","line":"copy.hubs"},{"t":292.26,"on":"core_grab","what":"ramp","dur":5.45,"from":0,"to":1},{"t":292.54,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the hubs, held"},{"t":294.63,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the hubs, held"},{"t":296.72,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the hubs, held"},{"t":297.72,"on":"cell_full","what":"ramp","dur":5.45,"from":0,"to":1},{"t":302.08,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":3,"pitch":0.8},"note":"back to the door"},{"t":302.15,"on":"panel","what":"line","line":"out.bud"},{"t":302.17,"on":"panel","what":"line","line":"out.title"},{"t":302.45,"on":"virus_out","what":"ramp","dur":7.73,"from":0,"to":1},{"t":302.99,"on":"panel","what":"line","line":"out.credits"},{"t":304.63,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":0.9},"note":"one more goes free"},{"t":306.08,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.05},"note":"one more goes free"},{"t":307.17,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.15},"note":"one more goes free"},{"t":308.26,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.3},"note":"one more goes free"},{"t":308.99,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.4},"note":"one more goes free"},{"t":311.33,"on":"panel","what":"line","line":"out.ring"},{"t":311.65,"on":"head_catch","what":"ramp","dur":0.09,"from":1,"to":0},{"t":311.65,"on":"carpet_whole","what":"ramp","dur":0.09,"from":0,"to":1},{"t":312.01,"on":"carpet_ring","what":"ramp","dur":2.36,"from":0,"to":0.07},{"t":312.55,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the ring runs outwards"},{"t":314.37,"on":"carpet_ring","what":"ramp","dur":5.82,"from":0.07,"to":0.8},{"t":314.92,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the ring runs outwards"},{"t":317.28,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the ring runs outwards"},{"t":320.28,"on":"hall_joy","what":"ramp","dur":0.09,"from":0.12,"to":0.4},{"t":320.28,"on":"hall_day","what":"ramp","dur":0.09,"from":0,"to":1},{"t":320.65,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.28,"dur":3.4,"pitch":1.1},"note":"back up to you"},{"t":320.87,"on":"panel","what":"line","line":"out.you"},{"t":321.19,"on":"hall_talk","what":"key","v":0},{"t":321.19,"on":"hall_spread","what":"key","v":0},{"t":321.19,"on":"hall_in","what":"ramp","dur":0.09,"from":1,"to":0},{"t":321.65,"on":"hall_you","what":"ramp","dur":2.27,"from":1,"to":0},{"t":321.65,"on":"head_open","what":"ramp","dur":2.27,"from":1,"to":0},{"t":322.55,"on":"carpet_whole","what":"ramp","dur":0.09,"from":1,"to":0},{"t":325.01,"on":"hall_talk","what":"ramp","dur":2.73,"from":0,"to":1},{"t":325.74,"on":"hall_spread","what":"ramp","dur":3.64,"from":0,"to":1},{"t":325.74,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.3,"dur":2.4},"note":"you breathe out"},{"t":329.74,"on":"panel","what":"line","line":"cut.again"},{"t":329.76,"on":"panel","what":"line","line":"cut.title"},{"t":330.04,"on":"hall_day","what":"ramp","dur":1.09,"from":1,"to":0},{"t":330.04,"on":"head_catch","what":"ramp","dur":1.09,"from":0,"to":1},{"t":330.04,"on":"carpet_ring","what":"key","v":0},{"t":330.04,"on":"virus_in","what":"key","v":0.1},{"t":330.04,"on":"virus_out","what":"key","v":0},{"t":330.58,"on":"panel","what":"line","line":"cut.credits"},{"t":330.67,"on":"hall_you","what":"ramp","dur":1.09,"from":0,"to":1},{"t":330.67,"on":"head_open","what":"ramp","dur":1.09,"from":0,"to":1},{"t":336.27,"on":"panel","what":"line","line":"cut.anti"},{"t":336.59,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.2,"dur":2,"pitch":0.7}},{"t":336.77,"on":"virus_anti","what":"ramp","dur":4.91,"from":0,"to":0.74},{"t":338.41,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.18,"dur":3,"pitch":0.9},"note":"antibodies sit down"},{"t":341.68,"on":"virus_anti","what":"ramp","dur":3.09,"from":0.74,"to":1},{"t":341.68,"on":"sound","what":"cue","name":"knock","set":"trip","at":"origin","opt":{"gain":0.24},"note":"no hold"},{"t":344.23,"on":"head_catch","what":"ramp","dur":0.09,"from":1,"to":0},{"t":344.68,"on":"carpet_whole","what":"ramp","dur":0.09,"from":0,"to":1},{"t":344.82,"on":"panel","what":"line","line":"cut.alarm"},{"t":344.95,"on":"carpet_ring","what":"ramp","dur":0.91,"from":0,"to":0.024},{"t":346.59,"on":"carpet_alarm","what":"ramp","dur":3.45,"from":0,"to":1},{"t":346.59,"on":"sound","what":"cue","name":"ping","set":"trip","at":"origin","opt":{"gain":0.22},"note":"the first cell calls"},{"t":347.77,"on":"carpet_ring","what":"ramp","dur":4.18,"from":0.024,"to":0.34},{"t":350.05,"on":"sound","what":"cue","name":"knock","set":"trip","at":"origin","opt":{"gain":0.24},"note":"the neighbours are on their guard"},{"t":352.59,"on":"hall_you","what":"ramp","dur":1.82,"from":1,"to":0},{"t":352.59,"on":"head_open","what":"ramp","dur":1.82,"from":1,"to":0},{"t":353.09,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":2.6,"pitch":1.1}},{"t":353.14,"on":"panel","what":"line","line":"cut.air"},{"t":353.45,"on":"hall_talk","what":"key","v":0.9},{"t":353.45,"on":"hall_spread","what":"key","v":1},{"t":354.18,"on":"hall_mask","what":"ramp","dur":1.27,"from":0,"to":1},{"t":354.36,"on":"carpet_whole","what":"ramp","dur":0.09,"from":1,"to":0},{"t":355.45,"on":"hall_air","what":"ramp","dur":3.64,"from":0,"to":1},{"t":355.45,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.22,"dur":3.4},"note":"fresh air"},{"t":358,"on":"hall_spread","what":"ramp","dur":3.64,"from":1,"to":0},{"t":358.18,"on":"hall_home","what":"ramp","dur":1.64,"from":0,"to":1},{"t":363.92,"on":"panel","what":"line","line":"cut.time"},{"t":364.24,"on":"globe_one","what":"key","v":0},{"t":364.24,"on":"globe_plane","what":"key","v":0},{"t":364.42,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5,"pitch":1.25},"note":"up to the planes"},{"t":367.15,"on":"globe_cut","what":"ramp","dur":2.18,"from":0,"to":1},{"t":368.05,"on":"globe_day","what":"key","v":0},{"t":368.15,"on":"globe_day","what":"ramp","dur":8.18,"from":0,"to":70},{"t":368.78,"on":"globe_dawn","what":"ramp","dur":16.82,"from":0,"to":1},{"t":373.51,"on":"panel","what":"line","line":"cut.last"},{"t":376.55,"on":"globe_net","what":"ramp","dur":5.45,"from":1,"to":0},{"t":380.74,"on":"sound","what":"cue","name":"link","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.9},"note":"one link"},{"t":381.83,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.9},"note":"cut"}],"fp":"26186f7b","narration":{"sync":[[0,0],[31.05,28.23],[87.49,79.54],[113.44,103.13],[141.8,128.91],[169.55,154.14],[210.09,190.99],[242.85,220.77],[285.37,259.43],[332.09,301.9],[362.44,329.49],[423.29,384.81]],"ends":{"title":29.2,"wave":85.8,"arrive":110.75,"breath":139.8,"inside":167.5,"carpet":208.05,"door":240.8,"ride":283.5,"copy":330,"out":359.95,"cut":419.3}}};
-const TEXT={"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.wave":{"en":"The wave"},"ch.arrive":{"en":"One link"},"ch.breath":{"en":"One breath"},"ch.inside":{"en":"The way in"},"ch.carpet":{"en":"The lawn"},"ch.door":{"en":"The door"},"ch.ride":{"en":"The ride"},"ch.copy":{"en":"The copy room"},"ch.out":{"en":"The ring"},"ch.cut":{"en":"Cut one link"},"title.title":{"en":"The stowaway"},"title.lede":{"en":"How an infection finds its way to you"},"title.still":{"en":"A flu virus cannot move. <b>Not one step.</b>"},"title.still.say":{"en":"This is a flu virus. It can't fly. It can't swim. It can't even take a single step. And still, every winter, it gets around the whole world."},"title.carried":{"en":"So it lets itself be <b>carried</b>."},"title.carried.say":{"en":"How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift."},"title.follow":{"en":"We go along with one, from the globe into a single cell. Then we cut its way."},"title.follow.say":{"en":"Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it."},"title.credits":{"en":"A story made with the app's own globe, crowd and cell. Airports: OpenFlights (ODbL). Earth, city lights: NASA Earth Observatory."},"wave.title":{"en":"The wave"},"wave.net":{"en":"<b>{0} airports</b>, {1} routes between them."},"wave.net.say":{"en":"These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between."},"wave.start":{"en":"Suppose a new flu starts in <b>Chicago</b>, in a simple model."},"wave.start.say":{"en":"Let's suppose a new flu starts in Chicago. At first, nobody notices. But people travel."},"wave.chaos":{"en":"Laid out flat, in kilometres from Chicago, it turns up <b>here and there</b>, near and far."},"wave.chaos.say":{"en":"Let's lay the whole Earth out flat, and watch where it turns up next. Far away, before it's next door. One city's spared, another one's hit. On this map, it looks like chaos."},"wave.fold":{"en":"So put two places close together when <b>many people fly</b> between them."},"wave.fold.say":{"en":"So let's draw another map. Forget the kilometres. Let's put two places close together, when a lot of people fly between them."},"wave.ring":{"en":"The chaos was a <b>wave</b> all along. Kilometres explain {0} % of the arrival days; this map explains {1} %."},"wave.ring.say":{"en":"And there it is. The chaos was a wave all along. A ring, running outwards, at a steady pace. So what counts isn't how far away you live. It's how well you're connected."},"wave.vienna":{"en":"Vienna is <b>one step</b> from Chicago: day {0}."},"wave.vienna.say":{"en":"And Vienna's just one short step away. It gets there after about a month."},"wave.credits":{"en":"Outbreak and effective distance after Brockmann and Helbing, <i>Science</i> 342:1337 (2013), worked out here on {0} airports; no passenger numbers, so busier ends count as busier routes. A model, not a forecast."},"arrive.title":{"en":"One link"},"arrive.plane":{"en":"One flight, on a winter evening, <b>down to Vienna</b>."},"arrive.plane.say":{"en":"So let's take one single link of that net, and go along with it. One plane, on a winter evening, coming down to Vienna."},"arrive.nobody":{"en":"Somebody on board caught it two days ago. <b>They feel fine.</b>"},"arrive.nobody.say":{"en":"There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it."},"arrive.you":{"en":"Behind the glass, somebody is waiting: <b>you</b>."},"arrive.you.say":{"en":"And down there, behind the glass, somebody's waiting. That's you."},"arrive.credits":{"en":"City lights: NASA Black Marble. The fog, the plane and the hall are drawn, not a real evening."},"breath.title":{"en":"One breath"},"breath.friend":{"en":"You pick up a friend."},"breath.friend.say":{"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},"breath.cloud":{"en":"Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke."},"breath.cloud.say":{"en":"And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke."},"breath.in":{"en":"Here the stowaway changes planes: from now on it travels <b>by breath</b>."},"breath.in.say":{"en":"This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in."},"breath.credits":{"en":"People made from MakeHuman community assets (CC0). Droplets are drawn far too large."},"inside.title":{"en":"The way in"},"inside.nose":{"en":"Past the hairs, round the folded <b>shelves</b> of the nose."},"inside.nose.say":{"en":"In through the nostril, past a thicket of hairs. Then the air has to squeeze round these folded shelves. They warm it, they moisten it, and they make it whirl."},"inside.catch":{"en":"What cannot take the bend <b>sticks to the wall</b>."},"inside.catch.say":{"en":"Whatever's too heavy for the bends hits the wall, and sticks. Your nose is a very good filter. But it isn't a perfect one."},"inside.spot":{"en":"Some lands at the very back, on top of the <b>soft palate</b>."},"inside.spot.say":{"en":"And some of it lands here, at the very back, on top of the soft palate. It's a quiet spot. And flu seems to do well there."},"inside.credits":{"en":"Flu that spreads through the air grew best on the soft palate of ferrets; ours carries the same sugars: Lakdawala et al., <i>Nature</i> 526:122 (2015). Head: after BodyParts3D, © DBCLS (CC BY 4.0)."},"carpet.title":{"en":"The moving lawn"},"carpet.hairs":{"en":"Some <b>200 hairs a cell</b>, beating more than ten times a second. Shown slowed down."},"carpet.hairs.say":{"en":"Down here, the wall's alive. Each of these cells carries some two hundred hairs. They beat more than ten times a second, in waves, like the wind going over a field."},"carpet.belt":{"en":"On top floats slime: a <b>conveyor belt</b> to the throat."},"carpet.belt.say":{"en":"And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now."},"carpet.race":{"en":"The slime is full of <b>sugar traps</b>. The virus brings <b>scissors</b>, and cuts its way through."},"carpet.race.say":{"en":"So for our stowaway, the clock's ticking. The slime is full of sugar, and sugar is just what its hooks get stuck on. But it has brought scissors, too. It snips itself free, strand by strand. Most of them don't make it. This one does."},"carpet.credits":{"en":"Drawn after electron micrographs of human airways. The sugar traps and the scissors: Cohen et al., <i>Virol J</i> 10:321 (2013)."},"door.title":{"en":"The door"},"door.size":{"en":"Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>."},"door.size.say":{"en":"So here it is again, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them."},"door.sugar":{"en":"The hooks hold on to <b>sugars</b> on the skin of your cells."},"door.sugar.say":{"en":"Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do."},"door.carried":{"en":"Nobody breaks in. The cell <b>carries it inside</b>."},"door.carried.say":{"en":"And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep."},"door.credits":{"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 4B7R. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},"ride.title":{"en":"The ride"},"ride.rails":{"en":"Motors haul the bubble <b>along rails</b> to the middle of the cell."},"ride.rails.say":{"en":"Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along."},"ride.acid":{"en":"On the way the bubble <b>turns sour</b>."},"ride.acid.say":{"en":"On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that."},"ride.spring":{"en":"In the acid the hooks <b>spring open</b> and pull the two skins into one."},"ride.spring.say":{"en":"In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one."},"ride.eight":{"en":"<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion."},"ride.eight.say":{"en":"And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion."},"ride.credits":{"en":"Seen in cells in a dish: Lakadamyali et al., <i>PNAS</i> 100:9280 (2003). The spring: Benton et al., <i>Nature</i> 583:150 (2020). Shapes from the Protein Data Bank; the pace is ours."},"copy.title":{"en":"The copy room"},"copy.gate":{"en":"The nucleus has <b>gates</b>. The threads carry the right pass."},"copy.gate.say":{"en":"They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one."},"copy.work":{"en":"Inside they are <b>copied</b>, over and over."},"copy.work.say":{"en":"In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses."},"copy.net":{"en":"<b>{0} of our proteins</b>, {1} links between them: a map, not a place. A flu virus has about a dozen kinds."},"copy.net.say":{"en":"But how can something so small take over something so big? Let's look at a map again. These are the proteins of a human cell, and who works with whom. The virus only has about a dozen. It can't get hold of everyone."},"copy.hubs":{"en":"It takes hold of the <b>well connected</b>: {0} partners in this map, where the middle one of all has {1}."},"copy.hubs.say":{"en":"And it doesn't have to. It goes for the ones who know many others. We've seen that before, up there, with the planes. Hold the hubs, and you reach the whole net."},"copy.credits":{"en":"Map of proteins: Menche et al., <i>Science</i> 347:1257601 (2015). Partners: IntAct (CC BY 4.0). The flu's partners shown: {0}, each from a published experiment."},"out.title":{"en":"The ring"},"out.bud":{"en":"<b>About eight hours later.</b> Each takes a piece of the cell's own skin as its coat."},"out.bud.say":{"en":"About eight hours later, the new ones come out. By the thousand. Each of them takes a piece of the cell's own skin as its coat. And the scissors cut it free."},"out.ring":{"en":"From cell to cell, <b>a ring</b>, running outwards."},"out.ring.say":{"en":"They don't have far to go. The next cell's right next door. And then the next. And seen from above, it's a ring, running outwards. We know that picture."},"out.you":{"en":"Two days later. <b>You feel fine.</b>"},"out.you.say":{"en":"Two days later, you're standing in the same hall again. This time, with a suitcase. You feel fine. And you breathe out."},"out.credits":{"en":"You can pass flu on from about a day before you feel it."},"cut.title":{"en":"Cut one link"},"cut.again":{"en":"The same way again, and at each step <b>one cut</b>."},"cut.again.say":{"en":"So let's run it all again. But this time, we cut one link."},"cut.anti":{"en":"<b>Antibodies</b> sit on the hooks: from a vaccine, or from last time."},"cut.anti.say":{"en":"Here, at the door. Antibodies, from a vaccine, or from the last time you had it. They sit on the hooks. No hold, no lift."},"cut.alarm":{"en":"The first cell <b>calls out</b>. Its neighbours raise their guard."},"cut.alarm.say":{"en":"Or here. The first cell that gets caught calls out to its neighbours. And they raise their guard, before the ring gets there."},"cut.air":{"en":"A <b>mask</b>, fresh air, a friend who stays at home."},"cut.air.say":{"en":"Or up here. A mask. An open window. Or a friend who calls, and says: I'm not feeling well, let's meet next week. The cloud gets thin. And the ride's over."},"cut.time":{"en":"Nine flights in ten cancelled: Vienna has <b>{0} more days</b>. It still arrives."},"cut.time.say":{"en":"And the planes? If we cancel nine out of ten flights, it still gets everywhere. It just takes longer. But that buys us time. Time to get ready."},"cut.last":{"en":"It needs <b>every link</b> of its way. You only have to cut one."},"cut.last.say":{"en":"None of these doors shuts tight. But the stowaway needs every single link of its way, every time. And you? You only have to cut one."},"cut.credits":{"en":"Vaccine, alarm (interferon), mask and distance each lower the odds; none is a wall."},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"Every scale of the stowaway's way, in one world."},"ctl.globe":{"en":"The world"},"ctl.map":{"en":"The unfolded map"},"ctl.vienna":{"en":"Vienna"},"ctl.hall":{"en":"The hall"},"ctl.nose":{"en":"The nose"},"ctl.lawn":{"en":"The lawn"},"ctl.door":{"en":"The door"},"ctl.ride":{"en":"The ride"},"ctl.nucleus":{"en":"The nucleus"},"mark.earth":{"en":"the Earth"},"mark.hop":{"en":"Chicago to Vienna"},"mark.vienna":{"en":"Vienna"},"mark.plane":{"en":"a plane"},"mark.person":{"en":"a person"},"mark.nose":{"en":"the nose"},"mark.spit":{"en":"a droplet"},"mark.cell":{"en":"a cell"},"mark.virus":{"en":"the virus"},"mark.hook":{"en":"one hook"},"pace.days":{"en":"1 second = 5 days"},"pace.life":{"en":"as fast as life"},"pace.slow":{"en":"10 times slower than life"},"pace.half":{"en":"1 second = half a minute"},"pace.minute":{"en":"1 second = 1 minute"},"pace.ten":{"en":"1 second = 10 minutes"},"pace.hours":{"en":"1 second = 6 hours"},"ctl.ring":{"en":"The ring"},"tab.way":{"en":"The way"},"tab.cuts":{"en":"Cut a link"},"x.way":{"en":"Along the way"},"x.wide":{"en":"{0} across"},"x.way.page":{"en":"Zoom with the wheel, or pick a place. Drag to look around."},"x.way.xr":{"en":"Zoom with the right stick, or press a place."},"x.way.note":{"en":"One place, from the whole Earth down to the inside of one of your cells. The ruler is true wherever you stand."},"x.cuts.sub":{"en":"Switch a cut on: we go to its place and try it."},"x.head.hall":{"en":"In the hall"},"x.head.door":{"en":"At the door of the cell"},"x.head.ring":{"en":"On the lawn"},"x.mask":{"en":"A mask"},"x.air":{"en":"Fresh air"},"x.anti":{"en":"Antibodies"},"x.alarm":{"en":"The alarm"},"x.cuts.note":{"en":"None of them is a wall. Each lowers the odds, and the stowaway needs every link."},"lbl.globe.chicago":{"en":"Chicago"},"lbl.globe.vienna":{"en":"Vienna"},"lbl.globe.london":{"en":"London"},"lbl.globe.dubai":{"en":"Dubai"},"lbl.globe.tokyo":{"en":"Tokyo"},"lbl.globe.sydney":{"en":"Sydney"},"lbl.globe.saopaulo":{"en":"São Paulo"},"lbl.globe.day":{"en":"day {0}"},"mark.fog":{"en":"a bank of fog"},"lbl.virus.hook":{"en":"Hook"},"lbl.virus.hook.of":{"en":"haemagglutinin"},"lbl.virus.scissors":{"en":"Scissors"},"lbl.virus.scissors.of":{"en":"neuraminidase"},"lbl.virus.sugar":{"en":"Sugar"},"lbl.virus.sugar.of":{"en":"sialic acid at its tips"},"lbl.core.gate":{"en":"A gate"},"lbl.core.gate.is":{"en":"about 120 nm across"},"lbl.core.GRB2":{"en":"GRB2"},"lbl.core.GRB2.is":{"en":"passes on orders from outside"},"lbl.core.EEF1A1":{"en":"EEF1A1"},"lbl.core.EEF1A1.is":{"en":"helps to build proteins"},"lbl.core.HSPA8":{"en":"HSPA8"},"lbl.core.HSPA8.is":{"en":"helps proteins fold"},"lbl.core.HDAC1":{"en":"HDAC1"},"lbl.core.HDAC1.is":{"en":"helps to switch genes off"},"lbl.core.TRIM27":{"en":"TRIM27"},"lbl.core.TRIM27.is":{"en":"marks proteins for removal"},"lbl.core.TRAF2":{"en":"TRAF2"},"lbl.core.TRAF2.is":{"en":"passes on the alarm"},"lbl.cell.walker":{"en":"Walker"},"lbl.cell.walker.is":{"en":"dynein, a motor protein"},"lbl.cell.pump":{"en":"Pump"},"lbl.cell.pump.is":{"en":"lets the acid in"}}};
+const TIMELINE={"v":1,"chapters":[{"key":"title","name":"Intro","a":0,"b":28.23},{"key":"wave","name":"The wave","a":28.23,"b":79.54},{"key":"arrive","name":"One link","a":79.54,"b":103.13},{"key":"breath","name":"One breath","a":103.13,"b":128.91},{"key":"inside","name":"The way in","a":128.91,"b":154.14},{"key":"carpet","name":"The lawn","a":154.14,"b":190.99},{"key":"door","name":"The door","a":190.99,"b":220.77},{"key":"ride","name":"The ride","a":220.77,"b":259.43},{"key":"copy","name":"The copy room","a":259.43,"b":301.9},{"key":"out","name":"The ring","a":301.9,"b":329.49},{"key":"cut","name":"Cut one link","a":329.49,"b":384.81}],"start":{"trip_at":0,"globe_net":0,"globe_day":-1,"globe_cut":0,"globe_one":0,"globe_plane":0.06,"globe_flat":0,"globe_fold":0,"globe_dawn":0,"fog_plane":0,"hall_talk":0,"hall_joy":0,"hall_day":0,"hall_spread":0,"hall_mask":0,"hall_air":0,"hall_in":0,"hall_home":0,"hall_you":0,"head_open":0,"head_air":0,"head_catch":0,"carpet_ring":0,"carpet_alarm":0,"carpet_whole":0,"virus_in":0,"virus_out":0,"virus_anti":0,"cell_ride":0,"cell_acid":0,"cell_melt":0,"cell_go":0,"cell_full":0,"core_gate":0,"core_copy":0,"core_net":0,"core_grab":0},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0,"on":"trip_at","what":"ramp","dur":384.81,"from":0,"to":384.81,"note":"the way itself: story seconds, at an even pace"},{"t":0.3,"on":"panel","what":"line","line":"title.title"},{"t":0.3,"on":"panel","what":"line","line":"title.lede"},{"t":1.09,"on":"panel","what":"line","line":"title.credits"},{"t":2.59,"on":"panel","what":"line","line":"title.still"},{"t":7.09,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5,"pitch":1.15},"note":"out, through every size"},{"t":12.06,"on":"panel","what":"line","line":"title.carried"},{"t":13.29,"on":"globe_net","what":"ramp","dur":4.55,"from":0,"to":1},{"t":13.29,"on":"sound","what":"cue","name":"grow","set":"trip","at":"origin","opt":{"gain":0.3,"dur":4},"note":"the routes"},{"t":19.81,"on":"panel","what":"line","line":"title.follow"},{"t":28.48,"on":"panel","what":"line","line":"wave.net"},{"t":28.5,"on":"panel","what":"line","line":"wave.title"},{"t":29.32,"on":"panel","what":"line","line":"wave.credits"},{"t":34.91,"on":"panel","what":"line","line":"wave.start"},{"t":36.32,"on":"globe_day","what":"ramp","dur":0.91,"from":-1,"to":0},{"t":37.32,"on":"globe_day","what":"ramp","dur":4.55,"from":0,"to":14},{"t":37.32,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.35},"note":"the first airport"},{"t":41.51,"on":"globe_flat","what":"ramp","dur":4,"from":0,"to":1},{"t":42.01,"on":"panel","what":"line","line":"wave.chaos"},{"t":42.33,"on":"globe_day","what":"ramp","dur":2.73,"from":14,"to":17},{"t":43.24,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.1},"note":"here and there"},{"t":45.05,"on":"globe_day","what":"ramp","dur":7.27,"from":17,"to":54},{"t":45.24,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.2},"note":"here and there"},{"t":46.87,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":0.95},"note":"here and there"},{"t":48.33,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.3},"note":"here and there"},{"t":49.6,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.05},"note":"here and there"},{"t":53.05,"on":"panel","what":"line","line":"wave.fold"},{"t":53.65,"on":"globe_day","what":"ramp","dur":2.18,"from":54,"to":0},{"t":56.1,"on":"globe_fold","what":"ramp","dur":5,"from":0,"to":1},{"t":56.1,"on":"sound","what":"cue","name":"rise","set":"trip","at":"origin","opt":{"gain":0.4,"dur":5},"note":"the map unfolds"},{"t":63.22,"on":"panel","what":"line","line":"wave.ring"},{"t":64.63,"on":"globe_day","what":"ramp","dur":1.27,"from":0,"to":14},{"t":64.99,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the ring runs outwards"},{"t":65.9,"on":"globe_day","what":"ramp","dur":9.09,"from":14,"to":80},{"t":67.35,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the ring runs outwards"},{"t":69.72,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the ring runs outwards"},{"t":73.99,"on":"panel","what":"line","line":"wave.vienna"},{"t":74.49,"on":"globe_one","what":"ramp","dur":1.45,"from":0,"to":0.8},{"t":74.85,"on":"globe_day","what":"ramp","dur":4.55,"from":80,"to":112},{"t":75.22,"on":"globe_plane","what":"ramp","dur":12.91,"from":0.06,"to":1},{"t":77.81,"on":"globe_fold","what":"ramp","dur":2.73,"from":1,"to":0},{"t":78.35,"on":"globe_flat","what":"ramp","dur":3,"from":1,"to":0},{"t":78.81,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":3,"pitch":1.2},"note":"the map folds back"},{"t":79.17,"on":"globe_one","what":"ramp","dur":2.73,"from":0.8,"to":1},{"t":79.79,"on":"panel","what":"line","line":"arrive.plane"},{"t":79.81,"on":"panel","what":"line","line":"arrive.title"},{"t":80.63,"on":"panel","what":"line","line":"arrive.credits"},{"t":82.45,"on":"globe_day","what":"key","v":-1},{"t":85.99,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.34,"dur":5,"pitch":0.8},"note":"down to Vienna"},{"t":87.61,"on":"panel","what":"line","line":"arrive.nobody"},{"t":88.84,"on":"fog_plane","what":"ramp","dur":9.09,"from":0,"to":1},{"t":90.84,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.18,"dur":5,"pitch":0.55},"note":"the plane goes by"},{"t":97.05,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":3,"pitch":0.75},"note":"into the hall"},{"t":97.28,"on":"panel","what":"line","line":"arrive.you"},{"t":97.6,"on":"hall_joy","what":"ramp","dur":0.09,"from":0,"to":1},{"t":103.38,"on":"panel","what":"line","line":"breath.friend"},{"t":103.4,"on":"panel","what":"line","line":"breath.title"},{"t":104.22,"on":"panel","what":"line","line":"breath.credits"},{"t":107.9,"on":"panel","what":"line","line":"breath.cloud"},{"t":108.58,"on":"hall_talk","what":"ramp","dur":3.64,"from":0,"to":1},{"t":108.67,"on":"hall_joy","what":"ramp","dur":2.73,"from":1,"to":0.45},{"t":112.76,"on":"hall_spread","what":"ramp","dur":5.45,"from":0,"to":0.3},{"t":117.03,"on":"hall_joy","what":"ramp","dur":2.73,"from":0.45,"to":0.12},{"t":118.98,"on":"panel","what":"line","line":"breath.in"},{"t":123.48,"on":"hall_in","what":"ramp","dur":4.09,"from":0,"to":1},{"t":123.85,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.34,"dur":3},"note":"you breathe in"},{"t":124.03,"on":"hall_you","what":"ramp","dur":2.73,"from":0,"to":1},{"t":124.03,"on":"head_open","what":"ramp","dur":2.73,"from":0,"to":1},{"t":124.75,"on":"head_air","what":"ramp","dur":8.18,"from":0,"to":1},{"t":129.16,"on":"panel","what":"line","line":"inside.nose"},{"t":129.18,"on":"panel","what":"line","line":"inside.title"},{"t":130,"on":"panel","what":"line","line":"inside.credits"},{"t":138.12,"on":"panel","what":"line","line":"inside.catch"},{"t":138.44,"on":"head_catch","what":"ramp","dur":4.55,"from":0,"to":1},{"t":139.16,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.2666666666666666},"note":"the larger drops stick"},{"t":140.35,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.375},"note":"the larger drops stick"},{"t":141.16,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.45},"note":"the larger drops stick"},{"t":142.44,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.12,"pitch":1.5666666666666667},"note":"the larger drops stick"},{"t":145.5,"on":"panel","what":"line","line":"inside.spot"},{"t":145.82,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":4.5,"pitch":0.7},"note":"down to the place"},{"t":154.14,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.22,"dur":4,"pitch":0.65},"note":"among the hairs"},{"t":154.39,"on":"panel","what":"line","line":"carpet.hairs"},{"t":154.41,"on":"panel","what":"line","line":"carpet.title"},{"t":155.23,"on":"panel","what":"line","line":"carpet.credits"},{"t":164.75,"on":"panel","what":"line","line":"carpet.belt"},{"t":165.53,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.14,"dur":3,"pitch":0.8},"note":"the belt"},{"t":175.9,"on":"panel","what":"line","line":"carpet.race"},{"t":183.58,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.3},"note":"a strand is cut"},{"t":184.72,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.38},"note":"a strand is cut"},{"t":185.67,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.24},"note":"a strand is cut"},{"t":185.76,"on":"virus_in","what":"ramp","dur":13.18,"from":0,"to":0.17},{"t":186.45,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.16,"pitch":1.45},"note":"a strand is cut"},{"t":190.63,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.2,"dur":3,"pitch":0.6},"note":"down to the virus"},{"t":191.24,"on":"panel","what":"line","line":"door.size"},{"t":191.26,"on":"panel","what":"line","line":"door.title"},{"t":192.08,"on":"panel","what":"line","line":"door.credits"},{"t":200.81,"on":"panel","what":"line","line":"door.sugar"},{"t":201.49,"on":"virus_in","what":"ramp","dur":5.09,"from":0.17,"to":0.4},{"t":203.31,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1},"note":"a hook takes hold"},{"t":204.67,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1.12},"note":"a hook takes hold"},{"t":206.22,"on":"sound","what":"cue","name":"step","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":1.25},"note":"a hook takes hold"},{"t":210.14,"on":"panel","what":"line","line":"door.carried"},{"t":211.55,"on":"virus_in","what":"ramp","dur":6.36,"from":0.4,"to":1},{"t":216.27,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.24,"pitch":0.6},"note":"the pit closes"},{"t":219.91,"on":"cell_ride","what":"ramp","dur":14,"from":0,"to":1},{"t":221.02,"on":"panel","what":"line","line":"ride.rails"},{"t":221.05,"on":"panel","what":"line","line":"ride.title"},{"t":221.86,"on":"panel","what":"line","line":"ride.credits"},{"t":223.14,"on":"sound","what":"cue","name":"ratchet","set":"trip","at":"origin","opt":{"gain":0.12,"dur":7,"n":26},"note":"the walkers"},{"t":232.02,"on":"panel","what":"line","line":"ride.acid"},{"t":233.06,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":0.8},"note":"it turns sour"},{"t":234.15,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":0.9},"note":"it turns sour"},{"t":234.34,"on":"cell_acid","what":"ramp","dur":4.73,"from":0,"to":1},{"t":235.25,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.14,"pitch":1},"note":"it turns sour"},{"t":239.28,"on":"panel","what":"line","line":"ride.spring"},{"t":239.96,"on":"cell_melt","what":"ramp","dur":8.64,"from":0,"to":0.7},{"t":241.05,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.8},"note":"the hooks spring open"},{"t":249.15,"on":"panel","what":"line","line":"ride.eight"},{"t":249.46,"on":"cell_melt","what":"ramp","dur":3.64,"from":0.7,"to":1},{"t":250.01,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.22,"dur":2,"pitch":0.8},"note":"the eight threads"},{"t":253.65,"on":"cell_go","what":"ramp","dur":8.73,"from":0,"to":0.5},{"t":259.68,"on":"panel","what":"line","line":"copy.gate"},{"t":259.7,"on":"panel","what":"line","line":"copy.title"},{"t":260.52,"on":"panel","what":"line","line":"copy.credits"},{"t":262.42,"on":"core_gate","what":"ramp","dur":11.95,"from":0,"to":1},{"t":263.61,"on":"cell_go","what":"ramp","dur":5.45,"from":0.5,"to":1},{"t":265.97,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":3.6,"pitch":0.55},"note":"through the gate"},{"t":270.35,"on":"panel","what":"line","line":"copy.work"},{"t":271.22,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.18,"dur":6,"pitch":1.4},"note":"copies"},{"t":271.76,"on":"core_copy","what":"ramp","dur":6.36,"from":0,"to":1},{"t":277.49,"on":"sound","what":"cue","name":"grow","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5},"note":"the net of proteins"},{"t":277.95,"on":"core_net","what":"ramp","dur":6.36,"from":0,"to":1},{"t":279.54,"on":"panel","what":"line","line":"copy.net"},{"t":291.95,"on":"panel","what":"line","line":"copy.hubs"},{"t":292.26,"on":"core_grab","what":"ramp","dur":5.45,"from":0,"to":1},{"t":292.54,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the hubs, held"},{"t":294.63,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the hubs, held"},{"t":296.72,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the hubs, held"},{"t":297.72,"on":"cell_full","what":"ramp","dur":5.45,"from":0,"to":1},{"t":302.08,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.24,"dur":3,"pitch":0.8},"note":"back to the door"},{"t":302.15,"on":"panel","what":"line","line":"out.bud"},{"t":302.17,"on":"panel","what":"line","line":"out.title"},{"t":302.45,"on":"virus_out","what":"ramp","dur":7.73,"from":0,"to":1},{"t":302.99,"on":"panel","what":"line","line":"out.credits"},{"t":304.63,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":0.9},"note":"one more goes free"},{"t":306.08,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.05},"note":"one more goes free"},{"t":307.17,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.15},"note":"one more goes free"},{"t":308.26,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.3},"note":"one more goes free"},{"t":308.99,"on":"sound","what":"cue","name":"bubble","set":"trip","at":"origin","opt":{"gain":0.15,"pitch":1.4},"note":"one more goes free"},{"t":311.33,"on":"panel","what":"line","line":"out.ring"},{"t":311.65,"on":"head_catch","what":"ramp","dur":0.09,"from":1,"to":0},{"t":311.65,"on":"carpet_whole","what":"ramp","dur":0.09,"from":0,"to":1},{"t":312.01,"on":"carpet_ring","what":"ramp","dur":2.36,"from":0,"to":0.07},{"t":312.55,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1},"note":"the ring runs outwards"},{"t":314.37,"on":"carpet_ring","what":"ramp","dur":5.82,"from":0.07,"to":0.8},{"t":314.92,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.94},"note":"the ring runs outwards"},{"t":317.28,"on":"sound","what":"cue","name":"pulse","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":0.88},"note":"the ring runs outwards"},{"t":320.28,"on":"hall_joy","what":"ramp","dur":0.09,"from":0.12,"to":0.4},{"t":320.28,"on":"hall_day","what":"ramp","dur":0.09,"from":0,"to":1},{"t":320.65,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.28,"dur":3.4,"pitch":1.1},"note":"back up to you"},{"t":320.87,"on":"panel","what":"line","line":"out.you"},{"t":321.19,"on":"hall_talk","what":"key","v":0},{"t":321.19,"on":"hall_spread","what":"key","v":0},{"t":321.19,"on":"hall_in","what":"ramp","dur":0.09,"from":1,"to":0},{"t":321.65,"on":"hall_you","what":"ramp","dur":2.27,"from":1,"to":0},{"t":321.65,"on":"head_open","what":"ramp","dur":2.27,"from":1,"to":0},{"t":322.55,"on":"carpet_whole","what":"ramp","dur":0.09,"from":1,"to":0},{"t":325.01,"on":"hall_talk","what":"ramp","dur":2.73,"from":0,"to":1},{"t":325.74,"on":"hall_spread","what":"ramp","dur":3.64,"from":0,"to":1},{"t":325.74,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.3,"dur":2.4},"note":"you breathe out"},{"t":329.74,"on":"panel","what":"line","line":"cut.again"},{"t":329.76,"on":"panel","what":"line","line":"cut.title"},{"t":330.04,"on":"hall_day","what":"ramp","dur":1.09,"from":1,"to":0},{"t":330.04,"on":"head_catch","what":"ramp","dur":1.09,"from":0,"to":1},{"t":330.04,"on":"carpet_ring","what":"key","v":0},{"t":330.04,"on":"virus_in","what":"key","v":0.1},{"t":330.04,"on":"virus_out","what":"key","v":0},{"t":330.58,"on":"panel","what":"line","line":"cut.credits"},{"t":330.67,"on":"hall_you","what":"ramp","dur":1.09,"from":0,"to":1},{"t":330.67,"on":"head_open","what":"ramp","dur":1.09,"from":0,"to":1},{"t":336.27,"on":"panel","what":"line","line":"cut.anti"},{"t":336.59,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.2,"dur":2,"pitch":0.7}},{"t":336.77,"on":"virus_anti","what":"ramp","dur":4.91,"from":0,"to":0.74},{"t":338.41,"on":"sound","what":"cue","name":"patter","set":"trip","at":"origin","opt":{"gain":0.18,"dur":3,"pitch":0.9},"note":"antibodies sit down"},{"t":341.68,"on":"virus_anti","what":"ramp","dur":3.09,"from":0.74,"to":1},{"t":341.68,"on":"sound","what":"cue","name":"knock","set":"trip","at":"origin","opt":{"gain":0.24},"note":"no hold"},{"t":344.23,"on":"head_catch","what":"ramp","dur":0.09,"from":1,"to":0},{"t":344.68,"on":"carpet_whole","what":"ramp","dur":0.09,"from":0,"to":1},{"t":344.82,"on":"panel","what":"line","line":"cut.alarm"},{"t":344.95,"on":"carpet_ring","what":"ramp","dur":0.91,"from":0,"to":0.024},{"t":346.59,"on":"carpet_alarm","what":"ramp","dur":3.45,"from":0,"to":1},{"t":346.59,"on":"sound","what":"cue","name":"ping","set":"trip","at":"origin","opt":{"gain":0.22},"note":"the first cell calls"},{"t":347.77,"on":"carpet_ring","what":"ramp","dur":4.18,"from":0.024,"to":0.34},{"t":350.05,"on":"sound","what":"cue","name":"knock","set":"trip","at":"origin","opt":{"gain":0.24},"note":"the neighbours are on their guard"},{"t":352.59,"on":"hall_you","what":"ramp","dur":1.82,"from":1,"to":0},{"t":352.59,"on":"head_open","what":"ramp","dur":1.82,"from":1,"to":0},{"t":353.09,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.26,"dur":2.6,"pitch":1.1}},{"t":353.14,"on":"panel","what":"line","line":"cut.air"},{"t":353.45,"on":"hall_talk","what":"key","v":0.9},{"t":353.45,"on":"hall_spread","what":"key","v":1},{"t":354.18,"on":"hall_mask","what":"ramp","dur":1.27,"from":0,"to":1},{"t":354.36,"on":"carpet_whole","what":"ramp","dur":0.09,"from":1,"to":0},{"t":355.45,"on":"hall_air","what":"ramp","dur":3.64,"from":0,"to":1},{"t":355.45,"on":"sound","what":"cue","name":"rush","set":"trip","at":"origin","opt":{"gain":0.22,"dur":3.4},"note":"fresh air"},{"t":358,"on":"hall_spread","what":"ramp","dur":3.64,"from":1,"to":0},{"t":358.18,"on":"hall_home","what":"ramp","dur":1.64,"from":0,"to":1},{"t":363.92,"on":"panel","what":"line","line":"cut.time"},{"t":364.24,"on":"globe_one","what":"key","v":0},{"t":364.24,"on":"globe_plane","what":"key","v":0},{"t":364.42,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.32,"dur":5,"pitch":1.25},"note":"up to the planes"},{"t":368.05,"on":"globe_cut","what":"ramp","dur":2.55,"from":0,"to":1},{"t":368.24,"on":"globe_day","what":"ramp","dur":0.36,"from":-1,"to":0},{"t":368.6,"on":"globe_day","what":"ramp","dur":0.55,"from":0,"to":12},{"t":368.78,"on":"globe_dawn","what":"ramp","dur":12.73,"from":0,"to":0.4},{"t":369.15,"on":"globe_day","what":"ramp","dur":7.18,"from":12,"to":62},{"t":373.51,"on":"panel","what":"line","line":"cut.last"},{"t":376.01,"on":"globe_net","what":"ramp","dur":2.18,"from":1,"to":0},{"t":376.37,"on":"globe_one","what":"ramp","dur":2.18,"from":0,"to":1},{"t":380.74,"on":"sound","what":"cue","name":"link","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.9},"note":"one link"},{"t":381.83,"on":"globe_dawn","what":"ramp","dur":3,"from":0.4,"to":1},{"t":381.83,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.2,"pitch":0.9},"note":"cut"}],"fp":"63e61bdf","narration":{"sync":[[0,0],[31.05,28.23],[87.49,79.54],[113.44,103.13],[141.8,128.91],[169.55,154.14],[210.09,190.99],[242.85,220.77],[285.37,259.43],[332.09,301.9],[362.44,329.49],[423.29,384.81]],"ends":{"title":29.2,"wave":85.8,"arrive":110.75,"breath":139.8,"inside":167.5,"carpet":208.05,"door":240.8,"ride":283.5,"copy":330,"out":359.95,"cut":419.3}}};
+const TEXT={"langs":["en"],"strings":{"ch.title":{"en":"Intro"},"ch.wave":{"en":"The wave"},"ch.arrive":{"en":"One link"},"ch.breath":{"en":"One breath"},"ch.inside":{"en":"The way in"},"ch.carpet":{"en":"The lawn"},"ch.door":{"en":"The door"},"ch.ride":{"en":"The ride"},"ch.copy":{"en":"The copy room"},"ch.out":{"en":"The ring"},"ch.cut":{"en":"Cut one link"},"title.title":{"en":"The stowaway"},"title.lede":{"en":"How an infection finds its way to you"},"title.still":{"en":"A flu virus cannot move. <b>Not one step.</b>"},"title.still.say":{"en":"This is a flu virus. It can't fly. It can't swim. It can't even take a single step. And still, every winter, it gets around the whole world."},"title.carried":{"en":"So it lets itself be <b>carried</b>."},"title.carried.say":{"en":"How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift."},"title.follow":{"en":"We go along with one, from the globe into a single cell. Then we cut its way."},"title.follow.say":{"en":"Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it."},"title.credits":{"en":"A story made with the app's own globe, crowd and cell. Airports: OpenFlights (ODbL). Earth, city lights: NASA Earth Observatory."},"wave.title":{"en":"The wave"},"wave.net":{"en":"<b>{0} airports</b>, {1} routes between them."},"wave.net.say":{"en":"These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between."},"wave.start":{"en":"Suppose a new flu starts in <b>Chicago</b>, in a simple model."},"wave.start.say":{"en":"Let's suppose a new flu starts in Chicago. At first, nobody notices. But people travel."},"wave.chaos":{"en":"Laid out flat, in kilometres from Chicago, it turns up <b>here and there</b>, near and far."},"wave.chaos.say":{"en":"Let's lay the whole Earth out flat, and watch where it turns up next. Far away, before it's next door. One city's spared, another one's hit. On this map, it looks like chaos."},"wave.fold":{"en":"So put two places close together when <b>many people fly</b> between them."},"wave.fold.say":{"en":"So let's draw another map. Forget the kilometres. Let's put two places close together, when a lot of people fly between them."},"wave.ring":{"en":"The chaos was a <b>wave</b> all along. Kilometres explain {0} % of the arrival days; this map explains {1} %."},"wave.ring.say":{"en":"And there it is. The chaos was a wave all along. A ring, running outwards, at a steady pace. So what counts isn't how far away you live. It's how well you're connected."},"wave.vienna":{"en":"Vienna is <b>one step</b> from Chicago: day {0}."},"wave.vienna.say":{"en":"And Vienna's just one short step away. It gets there after about a month."},"wave.credits":{"en":"Outbreak and effective distance after Brockmann and Helbing, <i>Science</i> 342:1337 (2013), worked out here on {0} airports; no passenger numbers, so busier ends count as busier routes. A model, not a forecast."},"arrive.title":{"en":"One link"},"arrive.plane":{"en":"One flight, on a winter evening, <b>down to Vienna</b>."},"arrive.plane.say":{"en":"So let's take one single link of that net, and go along with it. One plane, on a winter evening, coming down to Vienna."},"arrive.nobody":{"en":"Somebody on board caught it two days ago. <b>They feel fine.</b>"},"arrive.nobody.say":{"en":"There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it."},"arrive.you":{"en":"Behind the glass, somebody is waiting: <b>you</b>."},"arrive.you.say":{"en":"And down there, behind the glass, somebody's waiting. That's you."},"arrive.credits":{"en":"City lights: NASA Black Marble. The fog, the plane and the hall are drawn, not a real evening."},"breath.title":{"en":"One breath"},"breath.friend":{"en":"You pick up a friend."},"breath.friend.say":{"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},"breath.cloud":{"en":"Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke."},"breath.cloud.say":{"en":"And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke."},"breath.in":{"en":"Here the stowaway changes planes: from now on it travels <b>by breath</b>."},"breath.in.say":{"en":"This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in."},"breath.credits":{"en":"People made from MakeHuman community assets (CC0). Droplets are drawn far too large."},"inside.title":{"en":"The way in"},"inside.nose":{"en":"Past the hairs, round the folded <b>shelves</b> of the nose."},"inside.nose.say":{"en":"In through the nostril, past a thicket of hairs. Then the air has to squeeze round these folded shelves. They warm it, they moisten it, and they make it whirl."},"inside.catch":{"en":"What cannot take the bend <b>sticks to the wall</b>."},"inside.catch.say":{"en":"Whatever's too heavy for the bends hits the wall, and sticks. Your nose is a very good filter. But it isn't a perfect one."},"inside.spot":{"en":"Some lands at the very back, on top of the <b>soft palate</b>."},"inside.spot.say":{"en":"And some of it lands here, at the very back, on top of the soft palate. It's a quiet spot. And flu seems to do well there."},"inside.credits":{"en":"Flu that spreads through the air grew best on the soft palate of ferrets; ours carries the same sugars: Lakdawala et al., <i>Nature</i> 526:122 (2015). Head: after BodyParts3D, © DBCLS (CC BY 4.0)."},"carpet.title":{"en":"The moving lawn"},"carpet.hairs":{"en":"Some <b>200 hairs a cell</b>, beating more than ten times a second. Shown slowed down."},"carpet.hairs.say":{"en":"Down here, the wall's alive. Each of these cells carries some two hundred hairs. They beat more than ten times a second, in waves, like the wind going over a field."},"carpet.belt":{"en":"On top floats slime: a <b>conveyor belt</b> to the throat."},"carpet.belt.say":{"en":"And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now."},"carpet.race":{"en":"The slime is full of <b>sugar traps</b>. The virus brings <b>scissors</b>, and cuts its way through."},"carpet.race.say":{"en":"So for our stowaway, the clock's ticking. The slime is full of sugar, and sugar is just what its hooks get stuck on. But it has brought scissors, too. It snips itself free, strand by strand. Most of them don't make it. This one does."},"carpet.credits":{"en":"Drawn after electron micrographs of human airways. The sugar traps and the scissors: Cohen et al., <i>Virol J</i> 10:321 (2013)."},"door.title":{"en":"The door"},"door.size":{"en":"Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>."},"door.size.say":{"en":"So here it is again, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them."},"door.sugar":{"en":"The hooks hold on to <b>sugars</b> on the skin of your cells."},"door.sugar.say":{"en":"Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do."},"door.carried":{"en":"Nobody breaks in. The cell <b>carries it inside</b>."},"door.carried.say":{"en":"And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep."},"door.credits":{"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 4B7R. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},"ride.title":{"en":"The ride"},"ride.rails":{"en":"Motors haul the bubble <b>along rails</b> to the middle of the cell."},"ride.rails.say":{"en":"Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along."},"ride.acid":{"en":"On the way the bubble <b>turns sour</b>."},"ride.acid.say":{"en":"On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that."},"ride.spring":{"en":"In the acid the hooks <b>spring open</b> and pull the two skins into one."},"ride.spring.say":{"en":"In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one."},"ride.eight":{"en":"<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion."},"ride.eight.say":{"en":"And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion."},"ride.credits":{"en":"Seen in cells in a dish: Lakadamyali et al., <i>PNAS</i> 100:9280 (2003). The spring: Benton et al., <i>Nature</i> 583:150 (2020). Shapes from the Protein Data Bank; the pace is ours."},"copy.title":{"en":"The copy room"},"copy.gate":{"en":"The nucleus has <b>gates</b>. The threads carry the right pass."},"copy.gate.say":{"en":"They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one."},"copy.work":{"en":"Inside they are <b>copied</b>, over and over."},"copy.work.say":{"en":"In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses."},"copy.net":{"en":"<b>{0} of our proteins</b>, {1} links between them: a map, not a place. A flu virus has about a dozen kinds."},"copy.net.say":{"en":"But how can something so small take over something so big? Let's look at a map again. These are the proteins of a human cell, and who works with whom. The virus only has about a dozen. It can't get hold of everyone."},"copy.hubs":{"en":"It takes hold of the <b>well connected</b>: {0} partners in this map, where the middle one of all has {1}."},"copy.hubs.say":{"en":"And it doesn't have to. It goes for the ones who know many others. We've seen that before, up there, with the planes. Hold the hubs, and you reach the whole net."},"copy.credits":{"en":"Map of proteins: Menche et al., <i>Science</i> 347:1257601 (2015). Partners: IntAct (CC BY 4.0). The flu's partners shown: {0}, each from a published experiment."},"out.title":{"en":"The ring"},"out.bud":{"en":"<b>About eight hours later.</b> Each takes a piece of the cell's own skin as its coat."},"out.bud.say":{"en":"About eight hours later, the new ones come out. By the thousand. Each of them takes a piece of the cell's own skin as its coat. And the scissors cut it free."},"out.ring":{"en":"From cell to cell, <b>a ring</b>, running outwards."},"out.ring.say":{"en":"They don't have far to go. The next cell's right next door. And then the next. And seen from above, it's a ring, running outwards. We know that picture."},"out.you":{"en":"Two days later. <b>You feel fine.</b>"},"out.you.say":{"en":"Two days later, you're standing in the same hall again. This time, with a suitcase. You feel fine. And you breathe out."},"out.credits":{"en":"You can pass flu on from about a day before you feel it."},"cut.title":{"en":"Cut one link"},"cut.again":{"en":"The same way again, and at each step <b>one cut</b>."},"cut.again.say":{"en":"So let's run it all again. But this time, we cut one link."},"cut.anti":{"en":"<b>Antibodies</b> sit on the hooks: from a vaccine, or from last time."},"cut.anti.say":{"en":"Here, at the door. Antibodies, from a vaccine, or from the last time you had it. They sit on the hooks. No hold, no lift."},"cut.alarm":{"en":"The first cell <b>calls out</b>. Its neighbours raise their guard."},"cut.alarm.say":{"en":"Or here. The first cell that gets caught calls out to its neighbours. And they raise their guard, before the ring gets there."},"cut.air":{"en":"A <b>mask</b>, fresh air, a friend who stays at home."},"cut.air.say":{"en":"Or up here. A mask. An open window. Or a friend who calls, and says: I'm not feeling well, let's meet next week. The cloud gets thin. And the ride's over."},"cut.time":{"en":"Nine flights in ten cancelled: Vienna has <b>{0} more days</b>. It still arrives."},"cut.time.say":{"en":"And the planes? If we cancel nine out of ten flights, it still gets everywhere. It just takes longer. But that buys us time. Time to get ready."},"cut.last":{"en":"It needs <b>every link</b> of its way. You only have to cut one."},"cut.last.say":{"en":"None of these doors shuts tight. But the stowaway needs every single link of its way, every time. And you? You only have to cut one."},"cut.credits":{"en":"Vaccine, alarm (interferon), mask and distance each lower the odds; none is a wall."},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"Every scale of the stowaway's way, in one world."},"ctl.globe":{"en":"The world"},"ctl.map":{"en":"The unfolded map"},"ctl.vienna":{"en":"Vienna"},"ctl.hall":{"en":"The hall"},"ctl.nose":{"en":"The nose"},"ctl.lawn":{"en":"The lawn"},"ctl.door":{"en":"The door"},"ctl.ride":{"en":"The ride"},"ctl.nucleus":{"en":"The nucleus"},"mark.earth":{"en":"the Earth"},"mark.hop":{"en":"Chicago to Vienna"},"mark.vienna":{"en":"Vienna"},"mark.plane":{"en":"a plane"},"mark.person":{"en":"a person"},"mark.nose":{"en":"the nose"},"mark.spit":{"en":"a droplet"},"mark.cell":{"en":"a cell"},"mark.virus":{"en":"the virus"},"mark.hook":{"en":"one hook"},"pace.days":{"en":"1 second = 5 days"},"pace.week":{"en":"1 second = 1 week"},"pace.life":{"en":"as fast as life"},"pace.slow":{"en":"10 times slower than life"},"pace.half":{"en":"1 second = half a minute"},"pace.minute":{"en":"1 second = 1 minute"},"pace.ten":{"en":"1 second = 10 minutes"},"pace.hours":{"en":"1 second = 6 hours"},"ctl.ring":{"en":"The ring"},"tab.way":{"en":"The way"},"tab.cuts":{"en":"Cut a link"},"x.way":{"en":"Along the way"},"x.wide":{"en":"{0} across"},"x.way.page":{"en":"Zoom with the wheel, or pick a place. Drag to look around."},"x.way.xr":{"en":"Zoom with the right stick, or press a place."},"x.way.note":{"en":"One place, from the whole Earth down to the inside of one of your cells. The ruler is true wherever you stand."},"x.cuts.sub":{"en":"Switch a cut on: we go to its place and try it."},"x.head.hall":{"en":"In the hall"},"x.head.door":{"en":"At the door of the cell"},"x.head.ring":{"en":"On the lawn"},"x.mask":{"en":"A mask"},"x.air":{"en":"Fresh air"},"x.anti":{"en":"Antibodies"},"x.alarm":{"en":"The alarm"},"x.cuts.note":{"en":"None of them is a wall. Each lowers the odds, and the stowaway needs every link."},"lbl.globe.chicago":{"en":"Chicago"},"lbl.globe.vienna":{"en":"Vienna"},"lbl.globe.london":{"en":"London"},"lbl.globe.tokyo":{"en":"Tokyo"},"lbl.globe.rockford":{"en":"Rockford"},"lbl.globe.near":{"en":"Rockford, next door"},"lbl.globe.day":{"en":"day {0}"},"lbl.globe.days":{"en":"{0} days"},"lbl.globe.km":{"en":"{0} km"},"mark.fog":{"en":"a bank of fog"},"lbl.virus.hook":{"en":"Hook"},"lbl.virus.hook.of":{"en":"haemagglutinin"},"lbl.virus.scissors":{"en":"Scissors"},"lbl.virus.scissors.of":{"en":"neuraminidase"},"lbl.virus.sugar":{"en":"Sugar"},"lbl.virus.sugar.of":{"en":"sialic acid at its tips"},"lbl.core.gate":{"en":"A gate"},"lbl.core.gate.is":{"en":"about 120 nm across"},"lbl.core.GRB2":{"en":"GRB2"},"lbl.core.GRB2.is":{"en":"passes on orders from outside"},"lbl.core.EEF1A1":{"en":"EEF1A1"},"lbl.core.EEF1A1.is":{"en":"helps to build proteins"},"lbl.core.HSPA8":{"en":"HSPA8"},"lbl.core.HSPA8.is":{"en":"helps proteins fold"},"lbl.core.HDAC1":{"en":"HDAC1"},"lbl.core.HDAC1.is":{"en":"helps to switch genes off"},"lbl.core.TRIM27":{"en":"TRIM27"},"lbl.core.TRIM27.is":{"en":"marks proteins for removal"},"lbl.core.TRAF2":{"en":"TRAF2"},"lbl.core.TRAF2.is":{"en":"passes on the alarm"},"lbl.cell.walker":{"en":"Walker"},"lbl.cell.walker.is":{"en":"dynein, a motor protein"},"lbl.cell.pump":{"en":"Pump"},"lbl.cell.pump.is":{"en":"lets the acid in"}}};
 const SET_ORDER=['trip','seed','globe','fog','hall','head','carpet','virus','gel','cell','core'];
 const SETS_END=true;
 //#from e2_scene
