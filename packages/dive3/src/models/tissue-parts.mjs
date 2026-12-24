@@ -1,27 +1,19 @@
 // The larger things between the lobules, for tissue.mjs: the floor under the ground, and the
 // island with three to five vessels at a corner. Units: a tenth of a millimetre; depth downwards from the cut face.
 import { lobe } from './tissue-plan.mjs';
-import * as B from './organs-base.mjs';
-import { delaunay, field } from './tissue-net.mjs';
 const { hypot, min, max, cos, sin, PI, atan2, abs, sqrt, floor: fl, round } = Math, UM = 0.01;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 
-// The liver's skin near the dome's top, six centimetres of it: the colours organs-liver.mjs gives it there (its sums, the same noise), so that the ground can begin in them
-export function skin() {
-  const N = 64, d = new Uint8Array(4 * N * N), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + 0.5) / N - 0.5) * 60, z = ((j + 0.5) / N - 0.5) * 60, [b, r] = B.polar([x, 0, z]), y = B.front(b, r), t = 0.5 + 0.5 * B.fbm(B.nz, x / 24, y / 24, z / 24, 3), q = 0.5 + 0.5 * B.fbm(B.n2, x / 8 + 7, y / 8, z / 8, 2); let c = B.mix3(B.mix3(B.COL.liver, B.COL.liverWarm, 0.75 * sm(0.35, 0.85, t)), B.COL.liverDark, 0.6 * sm(0.55, 0.15, t)); c = B.mix3(c, B.COL.liverWarm, 0.25 * sm(0.5, 0.95, q)); for (let h = 0; h < 3; h++) d[4 * (j * N + i) + h] = round(255 * sqrt(c[h])); d[4 * (j * N + i) + 3] = 255; }
-  return { w: N, h: N, data: d };
+// a round sheet in rings
+export function sky(F, reach) {
+  const R = Array.from({ length: 14 }, (_, i) => ((i + 1) / 14) ** 1.3), n = 32, pos = [0, 0, 0], idx = []; R.forEach((r, j) => { for (let i = 0; i < n; i++) pos.push(reach * r * cos(2 * PI * i / n), 0, reach * r * sin(2 * PI * i / n)); for (let i = 0; i < n; i++) { const b = 1 + j * n + i, c = 1 + j * n + (i + 1) % n; if (!j) idx.push(0, c, b); else idx.push(b - n, c, b, b - n, c - n, c); } });
+  const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}), N = m.pos.length / 3; m.nrm = Float32Array.from(m.pos, (_, i) => (i % 3 === 1 ? 1 : 0)); m.uv = new Float32Array(2 * N); F.paint(m, () => ({ col: [1, 1, 1], rough: 0.95, wet: 0, part: 0, move: 0, grain: 5, strength: 0 })); m.ao = new Float32Array(N).fill(1); m.sun = m.ao.slice(); m.thick = m.ao.slice(); m.patched = true; return m;
 }
 
-// the floor under it all: what shows should two grounds ever not meet
-export function floor(F, reach) {
-  const R = Array.from({ length: 21 }, (_, i) => 1.27 ** (i - 20)), n = 24, pos = [0, 3.3, 0], idx = []; R.forEach((r, j) => { for (let i = 0; i < n; i++) pos.push(reach * r * cos(2 * PI * i / n), 3.3, reach * r * sin(2 * PI * i / n)); for (let i = 0; i < n; i++) { const b = 1 + j * n + i, c = 1 + j * n + (i + 1) % n; if (!j) idx.push(0, c, b); else idx.push(b - n, c, b, b - n, c - n, c); } });
-  const m = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}), N = m.pos.length / 3, col = F.lin('#944a48'); m.nrm = Float32Array.from(m.pos, (_, i) => (i % 3 === 1 ? 1 : 0)); m.uv = new Float32Array(2 * N); F.paint(m, () => ({ col, rough: 0.95, wet: 0, part: 0, move: 0, grain: 5, strength: 0 })); m.ao = new Float32Array(N).fill(0.85); m.sun = m.ao.slice(); m.thick = m.ao.slice().fill(1); return m;
-}
-
-// An island at a corner: a patch of pale loose tissue with three arms and three to five vessels, each a true tube that goes
-// down. The patch wears the picture lob.port (port below), four pictures in one, which leaves out the hollows; the tubes are one lathe
-// each (a third of its size), laid where TUBES says by sets/lobule.js, so that one mesh serves all four. Far off: the patch with a shallow bowl in its vein.
+// What stands at a corner between the columns: a sleeve of pale loose fibres with three arms, up to just over the highest of the three tops round it and down to under the lowest, and in it
+// three to five vessels, each a true pipe cut a little higher still. The sleeve's top and the pipes' cut ends wear the picture lob.port (port below), four pictures in one, which leaves out the hollows; the pipes
+// are laid where TUBES says by sets/lobule.js, so that one mesh serves all four. A pipe's place on its wall is its uv (x: how many of the hollow's radii, y: how much of the wall, of 1.25).
+// aKind.x: which part (0 the sleeve, 1 to 5 the pipes); aKind.w: 1 what wears the picture. A depth over 1 is a share of the way down to the foot
 // TUBES: a place a kind of vessel, for each of the four sets [x, z, radius of the hollow, wall] in units of the island's size; radius 0: none
 export const TUBES = [
   { k: 'vein', in: [[-0.10, 0.02, 0.34, 0.034], [0.05, -0.10, 0.31, 0.032], [-0.06, 0.08, 0.37, 0.036], [0.02, 0.05, 0.29, 0.03]] },
@@ -31,21 +23,20 @@ export const TUBES = [
   { k: 'duct', in: [[0.36, 0.44, 0.04, 0.06], [0, 0, 0, 0], [-0.36, 0.66, 0.05, 0.065], [-0.46, -0.50, 0.045, 0.065]] },
 ], SPAN = 1.42;
 export const oval = (t, a) => 1 + (t[2] > 0.2 ? 0.1 : 0.05) * cos(2 * a + 9 * t[0]);
-const REST = 0.03;   // (how deep the patch lies)
 export function group(F, level) {
-  const C = { veinLip: F.lin('#a88794'), vein: F.lin('#5c4468'), veinIn: F.lin('#4a3654'), arteryLip: F.lin('#d2a093'), artery: F.lin('#a02c28'), arteryIn: F.lin('#4c0a12'), ductLip: F.lin('#a08c56'), duct: F.lin('#5c5228'), ductIn: F.lin('#2e3012') };
-  const P = [], n = [36, 20, 10][level], rows = [[[0.3, 0], [0.62, 0], [0.86, 0.0], [1.0, 0.0], [1.1, 0.0]], [[0.5, 0], [0.9, 0], [1.12, 0]], [[0.6, 0], [1.14, 0]]][level]; P.push([0, 0, REST]);
-  for (const [f, y] of rows) for (let i = 0; i < n; i++) { const a = 2 * PI * i / n, r = lobe(a) * f; P.push([r * cos(a), r * sin(a), REST + y]); }
-  const m = field(F, P, delaunay(P)), N = m.from.length; m.uv = new Float32Array(2 * N); for (let i = 0; i < N; i++) { m.uv[2 * i] = clamp(0.5 + m.pos[3 * i] / (2 * SPAN), 0.004, 0.996); m.uv[2 * i + 1] = clamp(0.5 + m.pos[3 * i + 2] / (2 * SPAN), 0.004, 0.996); } delete m.from;
-  F.paint(m, () => ({ col: [1, 1, 1], rough: 0.55, wet: 0.06, part: 0, grain: 5, strength: 0 })); m.ao = Float32Array.from({ length: N }, (_, i) => 1 - 0 * smooth(0.9, 1.3, hypot(m.pos[3 * i], m.pos[3 * i + 2]) / lobe(atan2(m.pos[3 * i + 2], m.pos[3 * i])))); m.sun = m.ao.slice(); m.thick = m.ao.slice().fill(1); const all = [m];
-  // the tubes: [radius, depth] in the hollow's radii, colour, ambient. Their lip lies a little over the patch
-  const lathe = (part, k, sides) => { const R = [[1.12, 0.035, 0, 1, -0.1], [1.04, 0.0, 0, 1, 0.25], [0.95, 0.09, 0, 0.95, 1.4], [0.87, 0.5, 1, 0.8, 3], [0.8, 1.15, 1.6, 0.62, 2.4], [0, 1.45, 2, 0.5, 0]].filter((_, i) => !level || (i && i !== 3)), pos = [], nrm = [], idx = [], at = []; const lin = q => { const [a, b, c] = [C[k + 'Lip'], C[k], C[k + 'In']]; return q <= 1 ? mixc(a, b, q) : mixc(b, c, q - 1); };
-    R.forEach(([r, y, c, a, s], j) => { for (let i = 0; i < (r ? sides : 1); i++) { const w = 2 * PI * i / sides, l = hypot(s, 1); pos.push(r * cos(w) / 3, y / 3, r * sin(w) / 3); nrm.push(-s * cos(w) / l, 1 / l, -s * sin(w) / l); at.push([c, a]); } if (!j) return; for (let i = 0; i < sides; i++) { const o = (j - 1) * sides, a = o + i, b = o + (i + 1) % sides; if (r) idx.push(a, b, b + sides, a, b + sides, a + sides); else idx.push(a, b, o + sides); } });
-    const g = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); g.nrm = new Float32Array(nrm); g.uv = new Float32Array(2 * at.length); F.paint(g, (p, q, i) => ({ col: lin(at[i][0]), rough: 0.42, wet: at[i][0] > 1.8 ? 0.4 : 0.2, part, grain: 5, strength: 0 })); g.ao = Float32Array.from(at, a => a[1]); g.sun = Float32Array.from(at, a => 0.25 + 0.75 * a[1]); g.thick = g.ao.slice().fill(0.8); return g; };
-  if (level < 2) TUBES.forEach((t, i) => { if (level && i > 2) return; all.push(lathe(i + 1, t.k, i ? [16, 8][level] : [32, 14][level])); });
-  // (a shallow bowl in the vein's hollow alone: a floor under the whole patch stuck out past its arms)
-  else { const pos = [0, 0.34, 0], idx = [], at = [2]; for (const [r, y, c] of [[0.7, 0.24, 1.7], [1.12, 0.06, 0.5]]) for (let i = 0; i < 6; i++) { pos.push(r * cos(PI * i / 3) / 3, y, r * sin(PI * i / 3) / 3); at.push(c); } for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; idx.push(0, 1 + i, 1 + j, 1 + i, 7 + i, 7 + j, 1 + i, 7 + j, 1 + j); }
-    const g = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); g.nrm = Float32Array.from(pos, (_, i) => (i % 3 === 1 ? 1 : 0)); g.uv = new Float32Array(2 * at.length); F.paint(g, (p, q, i) => ({ col: at[i] <= 1 ? mixc(C.veinLip, C.vein, at[i]) : mixc(C.vein, C.veinIn, at[i] - 1), rough: 0.8, wet: 0, part: 1, grain: 5, strength: 0 })); g.ao = Float32Array.from(at, c => 1 - 0.25 * c); g.sun = g.ao.slice(); g.thick = g.ao.slice().fill(0.8); all.push(g); }
+  const C = { veinOut: F.lin('#8f86a8'), vein: F.lin('#6d5f8c'), veinIn: F.lin('#2a1a38'), arteryOut: F.lin('#b65a4c'), artery: F.lin('#a8322c'), arteryIn: F.lin('#4c0a12'), ductOut: F.lin('#a89a5c'), duct: F.lin('#6d6a34'), ductIn: F.lin('#33380f'), pale: F.lin('#bf9c8a'), foot: F.lin('#6a3d36') };
+  const finish = (pos, nrm, uv, idx, at) => { const g = F.mesh(new Float32Array(pos), Uint32Array.from(idx), {}); g.nrm = new Float32Array(nrm); g.uv = new Float32Array(uv); F.paint(g, (p, q, i) => at[i]); g.ao = Float32Array.from(at, a => a.ao); g.sun = Float32Array.from(at, a => a.sun); g.thick = Float32Array.from(at, () => 0.8); return g; };
+  // the sleeve: rings of its top, a round shoulder, down to its foot
+  const n = [36, 21, 9][level], rows = [[[0, 0, 0], [0.4, 0, 0], [0.74, 0, 0.05], [0.93, 0.03, 0.35], [1.0, 0.12, 1.2], [1.03, 0.3, 9], [1.06, 2, 9]], [[0, 0, 0], [0.6, 0, 0], [0.92, 0.04, 0.4], [1.02, 0.2, 3], [1.05, 2, 9]], [[0, 0, 0], [0.98, 0.05, 0.6], [1.0, 2, 9]]][level], all = [];
+  { const pos = [], nrm = [], uv = [], idx = [], at = []; rows.forEach(([r, y, s], j) => { const low = y > 1; for (let i = 0; i < (r ? n : 1); i++) { const a = 2 * PI * i / n, k = lobe(a) * r, l = hypot(s, 1), x = k * cos(a), z = k * sin(a); pos.push(x, y, z); nrm.push(s * cos(a) / l, 1 / l, s * sin(a) / l); uv.push(clamp(0.5 + x / (2 * SPAN), 0.004, 0.996), clamp(0.5 + z / (2 * SPAN), 0.004, 0.996)); at.push({ col: low ? C.foot : y > 0.15 ? C.pale : [1, 1, 1], rough: 0.55, wet: 0.06, part: 0, move: y > 0.15 ? 0 : 1, grain: 5, strength: 0, ao: low ? 0.25 : 1, sun: low ? 0.3 : 1 }); } });
+    let o = 0; rows.forEach(([r], j) => { const c = r ? n : 1; if (!j) { o += c; return; } const p = o - (rows[j - 1][0] ? n : 1); for (let i = 0; i < n; i++) { const b = o + i, d = o + (i + 1) % n; if (!rows[j - 1][0]) idx.push(p, d, b); else { const a = p + i, e = p + (i + 1) % n; idx.push(a, e, b, e, d, b); } } o += c; }); all.push(finish(pos, nrm, uv, idx, at)); }
+  // a pipe: [of the hollow's radius, of the wall, depth, how its normal leans outwards, colour (0 outside, 1 the wall within, 2 its depth), light, wears the picture]
+  const lathe = (part, k, sides, up) => { const R = [[1, 1.1, 0.1, 9, 0, 0.55, 0], [1, 1.02, 0.03 - up, 6, 0, 1, 0], [1, 0.84, -up, 0.3, 0, 1, 1], [1, 0.16, -up, -0.3, 0.3, 1, 1], [1, 0, 0.04 - up, -3, 1, 0.9, 0], [0.97, 0, 0.22, -9, 1.3, 0.55, 0], [0.9, 0, 0.62, -4, 2, 0.3, 0], [0, 0, 0.7, 0, 2, 0.25, 0]].filter((_, i) => !level || ![1, 4, 5].includes(i)), pos = [], nrm = [], uv = [], idx = [], at = [], lin = q => { const [a, b, c] = [C[k + 'Out'], C[k], C[k + 'In']]; return q <= 1 ? mixc(a, b, q) : mixc(b, c, q - 1); };
+    R.forEach(([r, w, y, s, c, a, pic], j) => { const m = r ? sides : 1; for (let i = 0; i < m; i++) { const t = 2 * PI * i / sides, l = hypot(s, 1); pos.push(cos(t) * (r ? 0.5 : 0), y, sin(t) * (r ? 0.5 : 0)); nrm.push(s * cos(t) / l, 1 / l, s * sin(t) / l); uv.push(r, w / 1.25); at.push({ col: pic ? [1, 1, 1] : lin(c), rough: c > 1.8 ? 0.25 : 0.42, wet: c > 1.8 ? 0.5 : 0.16, part, move: pic, grain: 5, strength: 0, ao: a, sun: c > 1.2 ? 0.35 * a : a }); } if (!j) return; for (let i = 0; i < sides; i++) { const o = (j - 1) * sides, a = o + i, b = o + (i + 1) % sides; if (r) idx.push(a, b, b + sides, a, b + sides, a + sides); else idx.push(a, b, o + sides); } }); return finish(pos, nrm, uv, idx, at); };
+  if (level < 2) TUBES.forEach((t, i) => { if (level && i > 2) return; all.push(lathe(i + 1, t.k, i ? [14, 8][level] : [28, 12][level], [0.10, 0.20, 0.16, 0.17, 0.15][i])); });
+  // (from afar: a shallow bowl in the vein's hollow alone)
+  else { const pos = [0, 0.1, 0], idx = [], uv = [0, 0], nrm = [0, 1, 0], at = [{ c: 2 }]; for (const [w, y, c] of [[0, 0, 1.6], [1, -0.08, 0]]) for (let i = 0; i < 6; i++) { pos.push(cos(PI * i / 3) * 0.5, y, sin(PI * i / 3) * 0.5); nrm.push(0, 1, 0); uv.push(1, w / 1.25); at.push({ c }); } for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; idx.push(0, 1 + i, 1 + j, 1 + i, 7 + i, 7 + j, 1 + i, 7 + j, 1 + j); }
+    all.push(finish(pos, nrm, uv, idx, at.map(({ c }) => ({ col: c <= 1 ? mixc(C.veinOut, C.vein, c) : mixc(C.vein, C.veinIn, c - 1), rough: 0.8, wet: 0, part: 1, move: 0, grain: 5, strength: 0, ao: 1 - 0.25 * c, sun: 1 - 0.25 * c })))); }
   // (all wound so that they are seen from above)
   for (const g of all) for (let t = 0; t < g.idx.length; t += 3) { const [a, b, c] = [0, 1, 2].map(k => 3 * g.idx[t + k]), s = (g.pos[b] - g.pos[a]) * (g.pos[c + 2] - g.pos[a + 2]) - (g.pos[b + 2] - g.pos[a + 2]) * (g.pos[c] - g.pos[a]); if (s > 0) { const q = g.idx[t + 1]; g.idx[t + 1] = g.idx[t + 2]; g.idx[t + 2] = q; } }
   const m2 = F.merge([...all.slice(1), all[0]]); m2.patched = true; return m2;   // (the patch last, and kept so: its soft edges are laid over the tubes under it)
@@ -54,7 +45,7 @@ export function group(F, level) {
 // vessels; the vein's thin wall; the artery's rings of muscle with its folded inner line; the ducts' single row of cells, each
 // with its nucleus; spindle and round cells between
 export function port(F, N = 256) {
-  const d = new Uint8Array(16 * N * N), C = Object.fromEntries(Object.entries({ pulp: '#a86f69', fibre: '#c08d84', gap: '#8f504c', rim: '#aa605a', vein: '#a88794', muscle: '#b0564e', muscle2: '#8a3636', elastic: '#dcab9e', duct: '#aa9658', ductLine: '#665030', nuc: '#4e2850', lymph: '#7a4a46' }).map(([k, v]) => [k, F.lin(v)]));
+  const d = new Uint8Array(16 * N * N), C = Object.fromEntries(Object.entries({ pulp: '#bb9484', fibre: '#dcc4b2', gap: '#946058', rim: '#b98a7c', vein: '#a79cba', muscle: '#c05a4c', muscle2: '#8a2c2c', elastic: '#eac0ae', duct: '#b9b068', ductLine: '#5f5a2a', nuc: '#4e2850', lymph: '#7a4a46' }).map(([k, v]) => [k, F.lin(v)]));
   for (let K = 0; K < 4; K++) {
     const nn = F.noise3(41 + 7 * K), r = F.rng(77 + K), V = TUBES.map(t => ({ k: t.k, t: t.in[K], at: t.in[K], r: t.in[K][2], wall: t.in[K][3] })).filter(v => v.r > 0), dots = [], lym = [[-0.62, -0.1], [-0.2, -0.62], [0.35, 0.42], [-0.62, -0.05]][K];
     for (let t = 0; t < 5000 && dots.length < 150; t++) { const x = 2.4 * (r() - 0.5), z = 2.4 * (r() - 0.5); if (hypot(x, z) > lobe(atan2(z, x)) * 0.95 || V.some(v => hypot(x - v.at[0], z - v.at[1]) < v.r + v.wall + 0.04) || dots.some(q => hypot(q[0] - x, q[1] - z) < 0.055)) continue; dots.push([x, z, r() < 0.3 ? 1 : 0, r()]); }
@@ -73,7 +64,7 @@ export function port(F, N = 256) {
         else { const n = v.r > 0.058 ? 14 : 9, u = a * n / (2 * PI) + 0.1 * w, fu = abs(u - fl(u) - 0.5), mid = (v.r + q) * 2 * PI / n; o = mixc(C.duct, C.ductLine, max(0.8 * smooth(0.40, 0.48, fu), 0.6 * smooth(0.012, 0.002, q), 0.7 * smooth(v.wall - 0.016, v.wall, q))).map(y => y * (0.85 + 0.3 * smooth(0, v.wall, q))); const l = hypot((u - fl(u) - 0.5) * mid / 0.022, (q - 0.55 * v.wall) / 0.026); o = mixc(o, C.nuc, 0.75 * smooth(1.2, 0.75, l)); }
         c = mixc(c, o, smooth(0.012, 0, g));
       }
-      const al = 0.5 + min(q, 0.05 * nn(x * 2.6, z * 2.6, 13) + 0.03 * nn(x * 7, z * 7, 14) + max(0.94 * L - R, 0.08 - g)) * N / (2 * SPAN) / 5; for (let h = 0; h < 3; h++) d[k + h] = round(255 * min(1, sqrt(max(0, c[h])))); d[k + 3] = round(255 * clamp(al));   // (alpha: its hollows and its outline)
+      const al = 0.5 + min(q, 0.08) * N / (2 * SPAN) / 5; for (let h = 0; h < 3; h++) d[k + h] = round(255 * min(1, sqrt(max(0, c[h])))); d[k + 3] = round(255 * clamp(al));   // (alpha: its hollows and its outline)
     }
   }
   return { w: 2 * N, h: 2 * N, data: d, alpha: true };

@@ -29,7 +29,7 @@
 //                 thing with a cut ('cap') writes its own depth and nothing of it is hidden early, every triangle's pixels of
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
-//                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
+//                 only the levels that may be cut are (the lobule rides, cell to chromatin capped; the liver's skin opens and is cut by nothing); the
 //                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
@@ -468,7 +468,7 @@ if (want('L')) {
   check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
-  const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
+  const MAY = { lobule: ['ride', 'cap'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
   for (const k of CHAIN) sets[k].group.traverse(o => { const d = isDraw(o) && o.material.userData && o.material.userData.d3; if (!d) return; if (d.cut && d.cut !== 'none') { (used[k] = used[k] || new Set()).add(d.cut); if (!(MAY[k] || []).includes(d.cut)) cutBad.push(`${k} ${o.name}: ${d.cut}`); } });
   check('L cuts', !cutBad.length, cutBad.length ? `cut where nothing may be: ${some(cutBad)}` : Object.entries(used).map(([k, s]) => `${k} ${[...s].join('+')}`).join(', '));
   // the frame: the engine's part, but for the lens's line
@@ -481,19 +481,19 @@ if (want('L')) {
 }
 
 // ------------------------------------------------------------------------------------------------ Q around --
-// what surrounds you (sets/around.js). Q round: from the seat, along 600 directions, at every hundredth of a decade: a closed wall stands there, the
+// what surrounds you (sets/around.js). Q round: from the seat, along 600 directions, at every hundredth of a decade: from where our cell's inside has closed round you (AROUND.CYTO) a closed wall stands there, the
 // hand-overs too (an old wall outside its opening, a new one inside it), and the backdrop is left out where, and only where, that is so. Q near (its walls write
 // no depth, so shot.mjs's K does not see them): nothing of them comes within 0.8 m of the seat's eye point, and no bead that is nearer than the focus stands in the middle 30 degrees of the view
 if (want('Q')) {
   const A = G('AROUND'), bg = G('DIVE').bg, m = .36, E = [0, .7 / m, 1.2 / m], L = Math.hypot(...E), N = 600, dirs = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + .5) / N, w = Math.sqrt(1 - y * y), a = 2.399963 * i; return [w * Math.cos(a), y, w * Math.sin(a)]; }), bare = [], blind = []; let near = 1e9, who = '', before = 0, z0 = null;
   for (let z = -4.2; z >= -8.4 - 1e-9; z -= .01) {
-    apply(z, diveTAt(z), S, XRO); const W = A.shells.filter(s => A.drawn.includes(s.m)).map(s => ({ r: s.u.uShell.value.x, shut: s.u.uShell.value.y <= 0, side: s.u.uOut.value.x, h: s.u.uHole.value, s })); let empty = 0;
+    apply(z, diveTAt(z), S, XRO); const W = A.shells.filter(s => A.drawn.includes(s.m)).map(s => ({ r: s.u.uShell.value.x, shut: s.u.uShell.value.y <= 0 && s.u.uCut2.value.w > 2, side: s.u.uOut.value.x, h: s.u.uHole.value, s })); let empty = 0;
     for (const d of dirs) {
       const b = E[0] * d[0] + E[1] * d[1] + E[2] * d[2]; let is = false;
       for (const w of W) { if (!w.shut) continue; const t = Math.sqrt(b * b + w.r * w.r - L * L) - b, p = d.map((x, i) => (E[i] + t * x) / w.r), a = Math.acos(Math.max(-1, Math.min(1, p[0] * w.h.x + p[1] * w.h.y + p[2] * w.h.z))); if (!w.side || (w.side > 0 ? a >= w.h.w + .001 : Math.cos(a) >= Math.cos(w.h.w) - .1)) { is = true; break; } }
       if (!is) empty++;
     }
-    const out = bg ? !bg.visible : !empty; if (empty && z < -4.5) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
+    const out = bg ? !bg.visible : !empty; if (empty && z < A.CYTO[1] - .005) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
     for (const { r, s } of W) { const P = s.m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const l = Math.hypot(P[i] * r - E[0], P[i + 1] * r - E[1], P[i + 2] * r - E[2]); if (l < near) { near = l; who = `${s.m.name} at Z ${z.toFixed(2)}`; } } }
     const u = Math.pow(10, z) / 2e-9; for (const [i, from, till] of A.chain.items) { if (z >= from || z <= till) continue; const q = A.chain.B[i].hub.map((x, k) => x / u - E[k]), l = Math.hypot(...q), half = 5.5 / u; if (l - half < near) { near = l - half; who = `a bead at Z ${z.toFixed(2)}`; } if (l < L && Math.acos(-(q[0] * E[0] + q[1] * E[1] + q[2] * E[2]) / l / L) < 15 * Math.PI / 180 + Math.atan(half / l)) before++; }
   }
