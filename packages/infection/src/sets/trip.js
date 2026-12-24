@@ -17,7 +17,7 @@ const SCALE = {
 };
 // the landmarks: the key of its name (text.json, mark.*), its size in metres
 let SCALE_MARKS = null, SCALE_NAMES = null, TEMPI = null, RULER = null;   // (made as the load asks for them: the words are not read yet when this file runs)
-const scaleMarks = () => [['earth', 12.742e6], ['hop', 7.6e6], ['vienna', 3e4], ['runway', 3600], ['plane', 55], ['person', 1.7], ['nose', .05], ['spit', 2e-5], ['cell', 9e-6], ['hair', 6.5e-6], ['virus', 1.2e-7], ['hook', 1.35e-8]].map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
+const scaleMarks = () => [['earth', 12.742e6], ['hop', 7.6e6], ['vienna', 3e4], ['fog', 300], ['plane', 64], ['person', 1.7], ['nose', .05], ['spit', 2e-5], ['cell', 9e-6], ['hair', 6.5e-6], ['virus', 1.2e-7], ['hook', 1.35e-8]].map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
 function scaleRound(m) {
   const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm']].find(x => m >= x[0] * .999), v = m / u[0]; return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
 }

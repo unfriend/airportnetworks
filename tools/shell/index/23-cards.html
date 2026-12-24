@@ -13,13 +13,13 @@ HOST.cards = function () {
   const pic = s => (!s.pkg ? '' : s.iconUrl ? `<img class="pk" src="${esc(s.iconUrl)}" alt="" loading="lazy">` : `<i class="pk" style="background:${esc(s.col)}"></i>`);
   const card = s => (s.pkg && !s.app ? `<button class="card pkg${s.key === this.curKey ? ' here' : ''}${s.list === 'hidden' ? ' hid' : ''}${s.refused ? ' old' : ''}" type="button" data-story="${esc(s.key)}">
     ${pic(s)}<span class="k" style="color:${esc(s.col)}">${esc(s.kick)}</span><b>${esc(s.title)}</b><span class="d">${esc(s.desc)}</span><em>${esc(s.list === 'hidden' ? (s.len ? s.len + ' · ' : '') + 'hidden package' : s.len)}</em></button>`
-    : `<button class="card${s.key === this.curKey ? ' here' : ''}${s.menu ? ' menu' : ''}" type="button" data-story="${s.key}">
+    : `<button class="card${s.key === this.curKey ? ' here' : ''}${s.menu ? ' menu' : ''}${s.back ? ' back' : ''}" type="button" data-story="${s.key}">
     ${s.svg ? `<i class="pk svg">${s.svg}</i>` : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
-  // (the set on show, HOST.menu: its last card opens the other; developer mode's hidden packages on the main one)
+  // (the set on show, HOST.menu: its last cards open the others; developer mode's hidden packages on the main one)
   // (AC: a hidden package switched off at this shared room's circles is left out too; the hidden ones are not on the tick list,
   // a developer's own cards, so they stay otherwise)
   const off = this.collab && this.collab.cardsOff ? this.collab.cardsOff() : null;
-  const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden().filter(m => !(off && off.has(m.key))) : [];
+  const exp = this.menu.at !== 'main', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden().filter(m => !(off && off.has(m.key))) : [];
   // (AC: every story switched off in this shared room: a line in place of the cards, and the title says so; written here as
   // well as by HOST.chrome, since a change of the room's list builds the cards again without it, shared.js's soffStep)
   const none = !exp && this.menu.none();

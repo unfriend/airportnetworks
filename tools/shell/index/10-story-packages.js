@@ -4,7 +4,7 @@
 // tools/packages/scan.mjs. The index is read at start (the boot waits for it a moment at most: HOST.packages.ready) and
 // again with the list of stories (HOST.live); a missing or bad file means no packages, quietly. Each package becomes an
 // entry of HOST.list after the app's own (list: 'stories'), one of the Experiments screen (list: 'experiments', v188:
-// HOST.menu) or a hidden one (list: 'hidden': its address, HOST.go, and the Stories screen in developer mode), with pkg,
+// HOST.menu; with earlier: true too, v404, its card is on the set Earlier experiments behind it) or a hidden one (list: 'hidden': its address, HOST.go, and the Stories screen in developer mode), with pkg,
 // base, fp and iconUrl; HOST.meta finds both. One written for a newer Story
 // API (api above HOST.storyApi) or a newer shell (needs) is never loaded: its card says so. The index's order (written
 // by the scan from each story.json's order, v274; every one of the app's stories) sorts HOST.list, so a story keeps its
@@ -28,6 +28,7 @@ HOST.packages = (function () {
       thing: str(o.thing, 'scene'), loading: str(o.loading, 'Loading ' + title), len: old ? 'Needs a newer version of the app' : str(o.len, ''),
       pkg: true, base: 'packages/' + o.key + '/', fp: o.fp, api: o.api, list: o.list === 'hidden' || o.list === 'experiments' ? o.list : 'stories', files };
     if (o.life === true) m.life = true;
+    if (o.earlier === true && m.list === 'experiments') m.earlier = true;
     if (o.intro === true) m.intro = true;
     if (typeof o.icon === 'string' && /^[a-z][a-z0-9-]*\.[a-z0-9-]+$/.test(o.icon)) m.icon = o.icon;
     if (typeof o.minis === 'string' && /^[a-z0-9][a-z0-9_-]*\.js$/.test(o.minis) && HEX.test(files[o.minis] || '')) m.minis = o.minis;   // (its miniatures: HOST.lowpoly)

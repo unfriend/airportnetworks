@@ -60,8 +60,8 @@ export function listing() {
   return out;
 }
 // the block ids (--blocks, and the list printed when --only matches nothing): the registered blocks' ids, and each story
-// on either set of cards (its steps, its load and anchored placement) by its key: tools/stories.mjs's listedKeys, which
-// follows the page's own HOST.stories() (the Stories screen's, then the Experiments set's, each in the index's order; less
+// on a set of cards (its steps, its load and anchored placement) by its key: tools/stories.mjs's listedKeys, which
+// follows the page's own HOST.stories() (the Stories screen's, then the Experiments', the earlier ones too, each in the index's order; less
 // those the page refuses). The second modularity review, row 5: until then only the stories the index's order names had a
 // block, so a story on the Experiments set with no order (the starters, hello, a story moved there from new.mjs's hidden)
 // had none. A hidden package (list: "hidden", as tools/packages/new.mjs writes a new story) has no block: a story gets its

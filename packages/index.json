@@ -414,17 +414,18 @@
       "authors": "Christiane Hütter (the Menche lab's CDK5_data); predicted shapes from the AlphaFold Protein Structure Database (CC BY 4.0) and structures from the Protein Data Bank; the app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "cdk5.net",
       "needs": 365,
       "engine": 1,
-      "fp": "01f087a9008b5e3e",
-      "bytes": 5817414,
+      "fp": "b4f6c281ff7ec116",
+      "bytes": 5817433,
       "files": {
         "audio/narration.mp3": "84e570cc6556fce4",
         "main.js": "d56620de2180924d",
         "minis.js": "0944d937f03b7b33",
-        "story.json": "4126f6ad09150b66"
+        "story.json": "bb03379a89030178"
       }
     },
     {
@@ -445,12 +446,13 @@
       "authors": "Lombardo, Hütter, Unterlass and Menche (the map and its data); the app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "exposome.threads",
       "needs": 321,
       "engine": 1,
-      "fp": "31c57252716b9c82",
-      "bytes": 9919675,
+      "fp": "921517d97c8e4e43",
+      "bytes": 9919694,
       "files": {
         "audio/narration.mp3": "1d82b44fc7892e18",
         "data/diseases.bin": "4d6333403113bf7e",
@@ -460,7 +462,7 @@
         "icon.png": "49469413291a69d5",
         "main.js": "41b654f2b95412de",
         "minis.js": "3ce357f00ca0f745",
-        "story.json": "db38f975f3d76c41"
+        "story.json": "6426d8240f080d5e"
       }
     },
     {
@@ -481,17 +483,18 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "proteins.cell",
       "needs": 321,
       "engine": 1,
-      "fp": "79255053804cc909",
-      "bytes": 2961564,
+      "fp": "f2a98e0209d98154",
+      "bytes": 2961583,
       "files": {
         "audio/narration.mp3": "a415e6baa85b71bf",
         "main.js": "8c143177c6364f87",
         "minis.js": "54f3f1b8bcda5d2e",
-        "story.json": "ff282b27c5ea783f"
+        "story.json": "9c58d08020f4daad"
       }
     },
     {
@@ -595,17 +598,18 @@
       "authors": "The app's authors",
       "life": true,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "flock.flock",
       "needs": 365,
       "engine": 1,
-      "fp": "b2aa15c5a3d4dec3",
-      "bytes": 873077,
+      "fp": "b1b422a1d7789739",
+      "bytes": 873096,
       "files": {
         "audio/narration.mp3": "e8062c756dc05e94",
         "main.js": "e87db7e1c1881f5a",
         "minis.js": "4bd2057c99d1f758",
-        "story.json": "a16197ebb6f8d3db"
+        "story.json": "aa45291e5d3462d8"
       }
     },
     {
@@ -626,17 +630,18 @@
       "authors": "The app's authors",
       "life": true,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "robots.robots",
       "needs": 365,
       "engine": 1,
-      "fp": "c6de16fb18ff901e",
-      "bytes": 1093636,
+      "fp": "4db0f51d347a8e74",
+      "bytes": 1093655,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
         "main.js": "d12d8de0a4832c4f",
         "minis.js": "ab7fe814e2e58b73",
-        "story.json": "1ab1e0ae51a3528c"
+        "story.json": "dd2f31d476f4ac12"
       }
     },
     {
@@ -945,8 +950,8 @@
       "icon": "cdk5live.neuron",
       "needs": 350,
       "engine": 1,
-      "fp": "c4881f8219cb5fb3",
-      "bytes": 56934421,
+      "fp": "03e056d50cef3b6a",
+      "bytes": 56934423,
       "files": {
         "audio/narration.mp3": "9b6bb324db280a7d",
         "data/brain.bin": "e015c047d8949cb1",
@@ -965,7 +970,7 @@
         "data/wood.bin": "5983eb3a2bd83ff3",
         "data/wood_hi.bin": "48ce88b3cfb7761b",
         "icon.png": "c7c87dc3346b0c6f",
-        "main.js": "9b66a92eeadf2219",
+        "main.js": "721fd2f01df97586",
         "minis.js": "848645a8c307ecc1",
         "story.json": "741f60846e9cf17f"
       }
@@ -984,13 +989,14 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 321,
       "engine": 1,
-      "fp": "e1086ba3c5151198",
-      "bytes": 76226,
+      "fp": "679e287122f94d5a",
+      "bytes": 76245,
       "files": {
         "main.js": "2cad556fefb3ea50",
-        "story.json": "0521294affffc12c"
+        "story.json": "8a64c7d58cb50d6f"
       }
     },
     {
@@ -1007,16 +1013,17 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "crowds.cube",
       "needs": 365,
       "engine": 1,
-      "fp": "094f432188efd4b0",
-      "bytes": 154270,
+      "fp": "ddfda45b9bc0ec52",
+      "bytes": 154289,
       "files": {
         "main.js": "d5e0ffbc2deb9084",
         "minis.js": "311bc8b4c5fd63f8",
-        "story.json": "0af220721539c900"
+        "story.json": "df0352e01ec875c2"
       }
     },
     {
@@ -1034,14 +1041,15 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 321,
       "engine": 1,
-      "fp": "d854925af9896147",
-      "bytes": 2709903,
+      "fp": "e6e445545aad1000",
+      "bytes": 2709922,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
         "main.js": "aef091e9edad0e14",
-        "story.json": "3ca44cb7a45b9370"
+        "story.json": "59a0582d463cb67c"
       }
     },
     {
@@ -1059,14 +1067,15 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 321,
       "engine": 1,
-      "fp": "b7251b07fa4e26f7",
-      "bytes": 2717552,
+      "fp": "3de7679bbff21f72",
+      "bytes": 2717571,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
         "main.js": "ac190b484dabf464",
-        "story.json": "ba20d9828b54c7db"
+        "story.json": "c2a8c3cc9a7f4a05"
       }
     },
     {
@@ -1087,8 +1096,8 @@
       "needs": 321,
       "engine": 1,
       "aside": true,
-      "fp": "e98974204a29339c",
-      "bytes": 21262723,
+      "fp": "8e3f1a0a76b3a94c",
+      "bytes": 21396648,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
@@ -1105,6 +1114,7 @@
         "data/person.bin": "08c986f759c495c4",
         "data/places.bin": "40858a390e7f3ce6",
         "data/tissue.bin": "8d55e59826f76358",
+        "icon.png": "d0de7d08d51a9cd1",
         "main.js": "67d600d0872fb0d6",
         "story.json": "fac4f2d0925af60d"
       }
@@ -1123,14 +1133,15 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 365,
       "engine": 1,
-      "fp": "396694dd85812741",
-      "bytes": 2255520,
+      "fp": "73ea27b590575c59",
+      "bytes": 2255539,
       "files": {
         "data/page.ktx2": "d4d39cd7b1b76871",
         "main.js": "18edf2bd9ad8a77b",
-        "story.json": "08348df59270d323"
+        "story.json": "82eaf4c92bde368b"
       }
     },
     {
@@ -1155,13 +1166,14 @@
       "icon": "endo3d.tree",
       "needs": 365,
       "engine": 1,
-      "fp": "854c040f3faaf12a",
-      "bytes": 16938901,
+      "fp": "c59be39af0e77dc1",
+      "bytes": 17031953,
       "files": {
         "audio/narration.mp3": "ce627a249d089d96",
         "data/gap.bin": "2ecb0fce541c54fc",
         "data/garden.bin": "48e091dcc202233a",
         "data/junction.bin": "64a997a45673fb8c",
+        "icon.png": "5e2e7f541760c13c",
         "main.js": "409e329d76fc61a5",
         "minis.js": "67e170667790bef8",
         "story.json": "48fb9e38a1d6d2c0"
@@ -1177,16 +1189,17 @@
       "desc": "A made-up network in which a few nodes hold many links, and why things spread fast from them.",
       "authors": "An example made from the network story template during the review of 20 December 2026",
       "list": "experiments",
+      "earlier": true,
       "needs": 350,
       "engine": 1,
       "len": "Story 1:18",
-      "fp": "8da22aa0e999530b",
-      "bytes": 1279125,
+      "fp": "f796cfb2d057365b",
+      "bytes": 1279144,
       "files": {
         "audio/narration-de.mp3": "528f5940009cbdc3",
         "audio/narration.mp3": "e6cfcac87e49383e",
         "main.js": "a93a9a073d177b70",
-        "story.json": "19a4c258577d0dc5"
+        "story.json": "038bf44a1575fd61"
       }
     },
     {
@@ -1199,16 +1212,17 @@
       "desc": "Sixty neighbours in a ring, and how a few far-off friends bring everyone close.",
       "authors": "An example made from the plain story template during the review of 20 December 2026",
       "list": "experiments",
+      "earlier": true,
       "needs": 350,
       "engine": 1,
       "len": "Story 1:14",
-      "fp": "69a9d75b7b072a6a",
-      "bytes": 1213040,
+      "fp": "4804e61c36b1b0b1",
+      "bytes": 1213059,
       "files": {
         "audio/narration-de.mp3": "9dd3545ec775a376",
         "audio/narration.mp3": "c70b4b55814d1c4c",
         "main.js": "ad90cb13e800c0ea",
-        "story.json": "a948ca91cfd67b4e"
+        "story.json": "5cefe036d13951ba"
       }
     },
     {
@@ -1234,8 +1248,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "90d70e9cdd34207a",
-      "bytes": 25820210,
+      "fp": "ac71bcef308800fb",
+      "bytes": 25887032,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
@@ -1275,6 +1289,7 @@
         "data/tissue.bin": "7bc6705dce48f11d",
         "data/tower.bin": "b51452c449d5b9a7",
         "data/web.bin": "b01d4da66b60ad1a",
+        "icon.png": "e690f6fb264c6215",
         "main.js": "d09ca1e6d712c697",
         "minis.js": "d64aec2504112d31",
         "story.json": "bda0bc3d154e5921"
@@ -1294,17 +1309,18 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "hello.ring",
       "needs": 350,
       "engine": 1,
-      "fp": "d4f2eb3908a5872e",
-      "bytes": 106024,
+      "fp": "dfd2af7dbdd3423d",
+      "bytes": 106043,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
         "main.js": "f845b6d0001f783e",
         "minis.js": "e193a572c5bb216d",
-        "story.json": "9d0ac4dec7c3f518"
+        "story.json": "dc04beb4cb6a13bf"
       }
     },
     {
@@ -1330,9 +1346,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "06df8ac6c950d68a",
-      "bytes": 4485885,
+      "fp": "2fb403638c18d26a",
+      "bytes": 6844729,
       "files": {
+        "data/carpet.bin": "ef4bfde04618127b",
+        "data/globe.bin": "f66a9f413ac88b08",
         "data/planet/col1024-0.avif": "2c8989f86d581536",
         "data/planet/col1024-1.avif": "6e82acdbfaddcdf0",
         "data/planet/col1024-2.avif": "a5b3692355efbd79",
@@ -1358,7 +1376,8 @@
         "data/planet/sky1024-3.avif": "8cc08162cec33c1b",
         "data/planet/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
-        "main.js": "8c6abbc7727d9dca",
+        "data/virus.bin": "53a9e2f2320a9afb",
+        "main.js": "3e272c9968075ef8",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "4e5bf6fb188fb25e"
       }
@@ -1385,8 +1404,8 @@
       "icon": "micro3d.city",
       "needs": 350,
       "engine": 1,
-      "fp": "d0ddadf3ad146e47",
-      "bytes": 41317706,
+      "fp": "21ec4b6376bff2f4",
+      "bytes": 41415393,
       "files": {
         "audio/narration.mp3": "6c1cac2d77fc492f",
         "data/aged.bin": "77439bdaa07fbf96",
@@ -1398,6 +1417,7 @@
         "data/wall_hi.bin": "d098b513fb2105c8",
         "data/wallpic.bin": "80364447992a0a49",
         "data/wallpic_hi.bin": "8d59d59c071752a4",
+        "icon.png": "386870a3f19a10b0",
         "main.js": "388226dcefcfb13e",
         "minis.js": "cecb09a1691536df",
         "story.json": "e3f2a079ce4db957"
@@ -1426,8 +1446,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "0bce6b4a28e4c802",
-      "bytes": 17280991,
+      "fp": "80db892047c54c85",
+      "bytes": 17378769,
       "files": {
         "audio/narration.mp3": "bc6cf53686852832",
         "data/arm.bin": "fc3f7a4988d9c19a",
@@ -1441,6 +1461,7 @@
         "data/places.bin": "9018dd213c1a44a0",
         "data/sarco.bin": "547c7825c7641c63",
         "data/stack.bin": "78c09e55478f8494",
+        "icon.png": "0b8b9cd8f9f6d66d",
         "main.js": "3475871193bba87b",
         "minis.js": "d010e33511035151",
         "story.json": "a3dc463229497aea"
@@ -1468,14 +1489,70 @@
       "icon": "mutation3d.helix",
       "needs": 350,
       "engine": 1,
-      "fp": "a81003078a2c93ce",
-      "bytes": 3511268,
+      "fp": "099900f30b1aa774",
+      "bytes": 3576662,
       "files": {
         "audio/narration.mp3": "e400abcdaf43721e",
         "data/atoms.bin": "685992b4fada2f33",
-        "main.js": "8f7b12b3623d519a",
+        "icon.png": "e4064b5ada2568d3",
+        "main.js": "d65acb4be11f90ae",
         "minis.js": "faea6f4b6a2e3896",
         "story.json": "f5ff0a5a426a3501"
+      }
+    },
+    {
+      "key": "pass3d",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "Faster than the shark",
+      "kick": "Pass it on, remade in 3D",
+      "col": "#4fc3d9",
+      "desc": "3,214 sardines, 3,214 airports and 3,214 skin cells do the same thing: they pass something on, from neighbour to neighbour. Swim with them. In English and German.",
+      "len": "Story 5:34 · English and German",
+      "page": "Faster than the shark: how a message gets passed on",
+      "brand": "Faster than the shark",
+      "sub": "how a message gets passed on, in a school of fish, across the world and in your skin",
+      "aria": "Interactive 3D story of how a message passes from neighbour to neighbour: in a school of sardines, between airports and between the cells of your skin",
+      "thing": "fish",
+      "loading": "Gathering the school",
+      "authors": "Ludwig Boltzmann Institute for Network Medicine, outreach; the app's authors",
+      "life": false,
+      "list": "experiments",
+      "minis": "minis.js",
+      "icon": "pass3d.school",
+      "needs": 364,
+      "engine": 1,
+      "fp": "4bde7b4d0677e6ea",
+      "bytes": 12763895,
+      "files": {
+        "audio/narration-de.mp3": "6f296a7671ef898a",
+        "audio/narration.mp3": "33851cce15909184",
+        "data/col1024-0.avif": "2c8989f86d581536",
+        "data/col1024-1.avif": "6e82acdbfaddcdf0",
+        "data/col1024-2.avif": "a5b3692355efbd79",
+        "data/col1024-3.avif": "6c39d73a5ccff3fb",
+        "data/col1024-4.avif": "5ae1e71d82098dd1",
+        "data/col1024-5.avif": "ac6511b021a77013",
+        "data/dat1024-0.avif": "6c71e53e3ec5aa68",
+        "data/dat1024-1.avif": "20b8b21a64b4f9de",
+        "data/dat1024-2.avif": "5bfc329dc274bfeb",
+        "data/dat1024-3.avif": "47b04e32e8bec375",
+        "data/dat1024-4.avif": "c4126771059f8b8b",
+        "data/dat1024-5.avif": "b1c21daec4099dd1",
+        "data/net.bin": "b3639431d7e93cda",
+        "data/people.bin": "efe48e71ae4a53e8",
+        "data/relay.bin": "c4d0e2dff155b19d",
+        "data/sea.bin": "28d3bfc3adfe07f7",
+        "data/sky1024-0.avif": "e26e7d504e441797",
+        "data/sky1024-1.avif": "7d8765614a00c086",
+        "data/sky1024-2.avif": "be8124010aad38e3",
+        "data/sky1024-3.avif": "8cc08162cec33c1b",
+        "data/sky1024-4.avif": "69af45d3e3a3fe0e",
+        "data/sky1024-5.avif": "c59fa3073660a068",
+        "icon.png": "3cab70e458bfd826",
+        "main.js": "0f1fd22fd3bf74e2",
+        "minis.js": "68905de8f4ab2f30",
+        "story.json": "30cbbd29fbcdae24"
       }
     },
     {
@@ -1500,8 +1577,8 @@
       "icon": "pet3d.body",
       "needs": 350,
       "engine": 1,
-      "fp": "9b495619b89d131b",
-      "bytes": 31905469,
+      "fp": "ae139ddb9fbda0ad",
+      "bytes": 31979864,
       "files": {
         "audio/narration.mp3": "babf9285ab438d17",
         "data/body.bin": "c9eb5d435f774fd7",
@@ -1514,6 +1591,7 @@
         "data/mols_hi.bin": "7d519d327532ba55",
         "data/scan.bin": "dd6a4cc73485f51b",
         "data/scan_hi.bin": "c3eca15175c04e39",
+        "icon.png": "224d79a5dbf4045e",
         "main.js": "427e24639601306f",
         "minis.js": "8d0393ca874a0ded",
         "story.json": "9397c472749a880b"
@@ -1534,18 +1612,19 @@
       "authors": "The app's authors",
       "life": true,
       "list": "experiments",
+      "earlier": true,
       "minis": "minis.js",
       "icon": "picnic.blanket",
       "needs": 398,
       "engine": 1,
-      "fp": "6ab7ad52a3ec2735",
-      "bytes": 4353090,
+      "fp": "0cab68078f730146",
+      "bytes": 4353109,
       "files": {
         "data/glass.bin": "e64e4194fc0f0101",
         "data/scene.bin": "4f303d21c469e31a",
         "main.js": "a296eef0d8992dad",
         "minis.js": "74fbb0c0bb00df09",
-        "story.json": "76d1e32a0d04ce85"
+        "story.json": "cb0271384107628f"
       }
     },
     {
@@ -1636,13 +1715,14 @@
       "authors": "The app's authors, from the body starter (tools/packages/template-body)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 353,
       "engine": 1,
-      "fp": "3e3fd5e3c8df6699",
-      "bytes": 31615,
+      "fp": "5783fed6d3c3000b",
+      "bytes": 31634,
       "files": {
         "main.js": "0ca3fe7841a0f097",
-        "story.json": "649abc262ead06f8"
+        "story.json": "1d6b3f1532c89df1"
       }
     },
     {
@@ -1659,13 +1739,14 @@
       "authors": "The app's authors, from the cell starter (tools/packages/template-cell)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 351,
       "engine": 1,
-      "fp": "6973681d5ff180b2",
-      "bytes": 33787,
+      "fp": "39bc941bf9bce05e",
+      "bytes": 33806,
       "files": {
         "main.js": "9c8a7a65c54903ff",
-        "story.json": "ede333e81ccecb76"
+        "story.json": "37b00120f1774e71"
       }
     },
     {
@@ -1682,13 +1763,14 @@
       "authors": "The app's authors, from the data starter (tools/packages/template-data)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 360,
       "engine": 1,
-      "fp": "eea9f43aaaa39f4e",
-      "bytes": 36208,
+      "fp": "7b03e8d23e3d1973",
+      "bytes": 36227,
       "files": {
         "main.js": "64a8468f05b5c821",
-        "story.json": "e7b9ab803dc0a720"
+        "story.json": "750921a290d751ae"
       }
     },
     {
@@ -1705,13 +1787,14 @@
       "authors": "The app's authors, from the network starter (tools/packages/template-net)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 350,
       "engine": 1,
-      "fp": "f97b1cd53ab6a3fa",
-      "bytes": 28693,
+      "fp": "3797eb89d2489491",
+      "bytes": 28712,
       "files": {
         "main.js": "abc22411f25c84d6",
-        "story.json": "e2f4e7a97d0911d9"
+        "story.json": "26994e827b990147"
       }
     },
     {
@@ -1728,10 +1811,11 @@
       "authors": "The app's authors, from the protein starter (tools/packages/template-protein)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 352,
       "engine": 1,
-      "fp": "9ced23d19c0addb3",
-      "bytes": 243727,
+      "fp": "1a84d07e8c69f9e9",
+      "bytes": 243746,
       "files": {
         "main.js": "a4e334c7d719890b",
         "models/actin.mol": "0480e2bdb7510b92",
@@ -1739,7 +1823,7 @@
         "models/index.json": "79d4c63fa8d53762",
         "models/tub.mol": "fade26a3876b8358",
         "models/ubq.mol": "c08acee7eced7cbc",
-        "story.json": "a6019f972c113faa"
+        "story.json": "e16bc564b1e007ef"
       }
     },
     {
@@ -1756,10 +1840,11 @@
       "authors": "The app's authors, from the zoom starter (tools/packages/template-zoom)",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 357,
       "engine": 1,
-      "fp": "3fc5ec30dce513a2",
-      "bytes": 249814,
+      "fp": "d248da755a08338c",
+      "bytes": 249833,
       "files": {
         "main.js": "a1b1198def810185",
         "models/actin.mol": "0480e2bdb7510b92",
@@ -1767,7 +1852,7 @@
         "models/index.json": "79d4c63fa8d53762",
         "models/tub.mol": "fade26a3876b8358",
         "models/ubq.mol": "c08acee7eced7cbc",
-        "story.json": "89b9fe4095c28d2b"
+        "story.json": "01d69b2366d18f2c"
       }
     },
     {
@@ -1821,14 +1906,15 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
+      "earlier": true,
       "needs": 321,
       "engine": 1,
-      "fp": "af9fcb0dedd8f295",
-      "bytes": 5910532,
+      "fp": "c90176420c1f71cd",
+      "bytes": 5910551,
       "files": {
         "audio/narration.mp3": "8bec7509ad52bd09",
         "main.js": "cf4539b3743fa893",
-        "story.json": "7dc448c8f40f625e"
+        "story.json": "4068b60a393fe7fc"
       }
     }
   ]

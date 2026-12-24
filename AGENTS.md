@@ -31,15 +31,15 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `topo` | Tissue topology | looks numbers up (`TDATA`) |
 | `pass` | Networks for everyone | English and German |
 | `soil` | Soil microbes | looks numbers up (`SDATA`) |
-| `cdk5` | Brain kinase | Experiments; `CDATA`, the authors' layouts |
-| `exposome` | Invisible threads | Experiments |
-| `proteins` | Network medicine | Experiments |
+| `cdk5` | Brain kinase | Earlier; `CDATA`, the authors' layouts |
+| `exposome` | Invisible threads | Earlier |
+| `proteins` | Network medicine | Earlier |
 | `spatial` | Spatial interactome | |
 | `ppicell` | Back into the cell | |
-| `flock`, `robots` | Flock, Robot gang | Experiments; live simulations |
+| `flock`, `robots` | Flock, Robot gang | Earlier; live simulations |
 | `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
-| `crowds` | Protein crowds | Experiments |
-| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Experiments; from the Earth inwards |
+| `crowds` | Protein crowds | Earlier |
+| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Earlier (`dive3`: Experiments); from the Earth inwards |
 | `future` | The future, remade | Experiments; a remake of `lbi` |
 | `muscle` | The living muscle | Experiments; a remake of `nmd` |
 | `ppicell3d` | The living cell | Experiments; a remake of `ppicell` |
@@ -50,10 +50,11 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `pet3d` | The living body | Experiments; a remake of `pet` |
 | `micro3d` | The living city | Experiments; a remake of `micro` |
 | `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
-| `drawlab` | Draw lab: hidden balls | Experiments |
-| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
-| `cellstress`, `hello` | Cell stress test, the example package | Experiments |
-| `picnic` | On the blanket | Experiments; a test of the look |
+| `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
+| `drawlab` | Draw lab: hidden balls | Earlier |
+| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
+| `cellstress`, `hello` | Cell stress test, the example package | Earlier |
+| `picnic` | On the blanket | Earlier; a test of the look |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
@@ -138,8 +139,8 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   same in place. A VR/AR session survives a change of story: the new story calls `xrAdopt()`.
 - A story builds in steps (`LOAD`, `HOST.progress`), tells its chapters in `CH` on story time, follows its narration
   (`NARRATION_SYNC`) and then opens explore mode (`X`, `render*` and `draw*` twins).
-- Two sets of cards (`HOST.menu`): the main Stories screen and the Experiments set (`story.json` `list:
-  "experiments"`). No count of stories anywhere a user reads it.
+- Three sets of cards (`HOST.menu`): the main Stories screen, the Experiments (`story.json` `list: "experiments"`)
+  and, behind a card there, the earlier ones (`"earlier": true` too). No count of stories anywhere a user reads it.
 - In a headset each story hangs its Stories screen, panel and scene on one frame, `GL.rig`, set from your head or
   from an anchor (`HOST.anchor`); the shell owns the menu, the subtitles, the settings, sound, occlusion and the
   extras' slot (`HOST.extras`, `extras/`: the spaceships are one).

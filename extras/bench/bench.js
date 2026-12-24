@@ -103,7 +103,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // ------------------------------------------------------------------ settings a job borrows (SPEC 6.3) --
   // keys: the localStorage keys the setter writes (the own look's setters write all seven); ok: the value as the setter
   // takes it, or undefined; mod: the module the setter lives in
-  const LOOK = ['xrLabels2', 'xrCards', 'xrFree', 'xrSubs', 'sfxOn', 'narrationOn', 'xrNarration'];
+  const LOOK = ['xrLabels2', 'xrCards', 'xrFree', 'xrSubs', 'sfxOn', 'narrationOn2', 'xrNarration2'];
   const bool = v => (v === true || v === 'on' ? true : v === false || v === 'off' ? false : undefined);
   const among = list => v => (list().includes(v) ? v : undefined);
   const X = () => HOST.xr;
