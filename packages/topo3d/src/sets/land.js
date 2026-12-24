@@ -33,9 +33,9 @@ function landOf(K, set, file, pre, H, UM) {
   function dye(r, jn = 1) {
     if (r === lakeR && jn === lakeJ) return; lakeR = r; lakeJ = jn;
     for (let i = 0; i < n; i++) {
-      let q = i, c = hue[col[i]], x = c[0], y = c[1], z = c[2], last = 0;
-      while (up[q] >= 0 && when[up[q]] <= r) { q = up[q]; const d = hue[col[q]], k = clamp((r - when[q]) / (.35 + .07 * when[q]), 0, 1), s = k * k * (3 - 2 * k); x += (d[0] - x) * s; y += (d[1] - y) * s; z += (d[2] - z) * s; last = when[q]; }
-      lake[i].set(x, y, z, last ? jn * swell((r - last) / (.25 + .05 * last)) : 0);
+      let q = i, c = hue[col[i]], x = c[0], y = c[1], z = c[2], up1 = 0;
+      while (up[q] >= 0 && when[up[q]] <= r) { q = up[q]; const d = hue[col[q]], k = clamp((r - when[q]) / (.35 + .07 * when[q]), 0, 1), s = k * k * (3 - 2 * k); x += (d[0] - x) * s; y += (d[1] - y) * s; z += (d[2] - z) * s; up1 = Math.max(up1, swell((r - when[q]) / (.25 + .05 * when[q]))); }   // (the brightest of its joinings: a newer one starts from nothing, and the light would drop)
+      lake[i].set(x, y, z, jn * up1);
     }
   }
 
@@ -131,7 +131,7 @@ void main() {
   float gn = exp(-d * .62) * .95, gw = .10 * exp(-d * .16); c += ((mix(vec3(.10, .72, .66), vLk.rgb, uGrow) + .10) * gn + vec3(.24, .46, .62) * gw) * uLamp * mix(mix(.25, .8, uBare), 1., uGrow) * (.35 + .9 * alb) * mix(vec3(1.), T, wet) * (1. + 1.4 * vLk.w * wet);
   { float tied = (1. - smoothstep(.0, 1.1, uR - esc)) * (1. - wet) * smoothstep(9., 13., uR) * uIsle; c *= mix(vec3(1.), vec3(.34, .36, .50), tied); }   // (what is dry but still hangs on the edge of the piece lies in dusk)
   // an island: what the water has closed round
-  float isl = smoothstep(.0, 1.1, uR - esc) * (1. - wet) * step(.05, uR) * uIsle; c += isl * vec3(1.0, .46, .10) * (.022 + 1.3 * exp(-(h - uR) / .55) + .20 * exp(-(h - uR) / 3.5) + .5 * exp(-(uR - esc) / .5) * exp(-(h - uR) / 6.)) * (.3 + .7 * alb);
+  float isl = smoothstep(.0, 1.1, uR - esc) * (1. - wet) * step(.05, uR) * uIsle; c += isl * vec3(1.0, .46, .10) * (.022 + 1.3 * exp(-max(h - uR, 0.) / .55) + .20 * exp(-max(h - uR, 0.) / 3.5) + .5 * exp(-max(uR - esc, 0.) / .5) * exp(-max(h - uR, 0.) / 6.)) * (.3 + .7 * alb);
   if (uPlA > .001) { vec2 ba = uPl.zw - uPl.xy, pa = vO.xz - uPl.xy; float k = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.), e = length(pa - ba * k), pw = max(fx * 1.1, .20), on = step(k, uPlA), ln = 1. - smoothstep(pw, pw * 2.2, e), tk = (1. - smoothstep(pw, pw * 2.2, abs(fract(h / 5. + .5) - .5) * 5.)) * (1. - smoothstep(2., 2.4, e)); c = mix(c, vec3(1.5, .86, .28), max(ln, tk) * on * .92); c += vec3(1., .55, .16) * (.10 * exp(-e * .55) + 1.2 * exp(-e * .7) * exp(-abs(k - uPlA) * 60.) * step(uPlA, .999)) * on; }
   gl_FragColor = fin(dyed(c), 1.);
 }`;
@@ -188,6 +188,7 @@ void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
+  if (uThin > 0. && texture(uGr, vec3(vO.xz * .013, .2)).x * .5 + texture(uGr, vec3(vO.xz * .05, vO.y * .05 + .6)).x * .28 + grid(gl_FragCoord.xy) * .10 + .12 < uThin * 1.25) discard;   // (it goes as the ground above it goes)
   vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float h = vO.y, s = vO.x + vO.z;
 #ifdef WATER
   if (vD >= uR || dot(normalize(vN), normalize(-vP)) < 0.) discard; float up = uR * uGrow - h, w = fwidth(h) * 1.5; float ray = .20 + .45 * smoothstep(.30, .75, texture(uGr, vec3(s * .010 + h * .0045, uT * .010, .3)).x) * (.6 + .4 * smoothstep(.30, .70, texture(uGr, vec3(s * .031 + h * .014, uT * .017, .7)).x)); vec3 c = mix(vLk, vec3(.10, .42, .50), .35) * (.018 + .13 * exp(-up * .13) + .46 * ray * exp(-up * .060)) + vec3(.002, .007, .017); c += (vLk + .15) * .42 * (1. - smoothstep(w, w * 2. + .12, up)); c += vec3(.55, .5, .7) * .06 * pow(1. - max(dot(N, V), 0.), 3.); float a = mix(.52, .90, 1. - exp(-up * .11)); gl_FragColor = vec4(fin(c, 1.).rgb * a, a);
@@ -307,7 +308,7 @@ void main() {
     tick(v) {
       const g = clamp(v.grow, 0, 1), r = Math.max(0, v.r), dry = v.dry > .5;
       U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uSweep.value = v.sweep || 0; U.uThin.value = v.thin || 0; U.uBare.value = v.bare || 0; U.uPlA.value = v.plumb || 0; U.uPlan.value = clamp((v.thin || 0) * 1.6 - .5, 0, 1) * clamp(1 - (v.sweep || 0) * 1.4, 0, 1); plan.visible = U.uPlan.value > .01; level.visible = plan.visible && !(v.barA > .01) && ((v.top > .001 && v.top < .999) || (v.gold > .001 && v.gold < .999)); edge.visible = level.visible; U.uLive.value = 1 - (v.barA || 0); dye(r, v.join === undefined ? 1 : v.join);
-      land.visible = !dry && !(v.thin > 0); landT.visible = v.thin > 0 && v.thin < .985; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .90); bars.visible = v.barA > .55; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .006; lamps.visible = v.lamp > .01;
+      land.visible = !dry && !(v.thin > 0); landT.visible = v.thin > 0 && v.thin < .985; cut.visible = !dry && !(v.thin >= .985); shell.visible = dry && v.gold > .01 && !(v.barA > .90); bars.visible = v.barA > .55; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .006; lamps.visible = v.lamp > .01;
     },
   };
 }
