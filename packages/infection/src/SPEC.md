@@ -45,7 +45,7 @@ SETS.x.world = { unit: 1e-6, at: WORLD.SITE, lw: [a, b, c, d], near: 1e-3 };
 ```
 
 - `L.put(S)` lays the level for this moment (computed in float64 about the focus, so nothing shakes) and says whether it shows. `L.lw`: log10 of the metres a view unit is now; `L.k`: view units a unit of yours. The picture is about 2.2 view units high; the seat is
-  3.6 view units before the focus (1.2 m in a headset, so **a view unit is a third of a metre there**, and 0.35 m is 1.05 view units).
+  3.6 view units before the focus (in a headset 2.785 before it, 1.25 m: **a view unit is 0.45 m there**, and 0.35 m is .78 view units; `seat.mjs` counts it).
 - `lw: [a, b, c, d]`: going down the level **melts in** as a view unit falls from 10^a to 10^b metres and out from 10^c to 10^d (`FX`'s `uMelt`: solids are laid over by their share and still write depth, for about 0.3 decades and no longer). **The finer level comes in over the coarser, whole, before the coarser goes.** `L.win(a, b, c, d)` gives a part its own
   share: `part: { value }` in a material's options.
 - `update` is a pure function of its params and the time: seeking gives the picture playing gives. Nothing allocated in it, nothing built in it (everything at the load, in steps under 4 ms: `slices.mjs` cuts the maker at its `// --` comments, `prep` waits for files).
@@ -102,6 +102,14 @@ Story seconds; `score.mjs --times` prints the present ones. What moves is in `sc
 ## 7. Budgets (Quest 3; `cost.mjs`, `packages/future/src/SPEC.md` section 7 for prices)
 
 What is on show at once, both levels of a hand-over together: **140,000 triangles, 16 draws, 1.6 shaded layers over the view, one see-through layer over the subject**; in a hand-over up to 200,000 for half a second. `update` under .4 ms. A set's data at most 1.6 MB zipped (the hall 2.6), textures 20 MB on the card. Fewer, larger draws; what lies behind is drawn last (`renderOrder`). Programs: at most five a set.
+
+What the headset taught (Quest 3, December 2026; a frame has 11.1 ms at 90, 13.9 at 72):
+
+- About 2.4 ms for each 100,000 triangles, whatever they show. Count what lies outside the picture too: the cell's rails are sorted from the skin downwards and only the stretch in view is drawn (`rgBand`).
+- **A solid with a soft edge is shaded even where it is hidden** (`soft`, `near`, `gone`, `hole`, `f.panel`: a discard, so the card cannot sort it away early). `flat: true` with `near: 0` costs nothing where hidden. Where nothing can come near, use it; where a set needs both, hang a twin mesh with the plain material (`PLAIN` in `cell.js`): both are compiled at the load, and the change of mesh is no hitch.
+- The nearest solids first (`renderOrder` -2), then what stands behind them.
+- What is small in the picture is drawn coarsely (hairs, sugars, side hooks, rails); a page keeps the fine ones (`FX.u.uAR`).
+- A headset sees further down and up than a page: look at every ground through a headset's wide view before calling it whole.
 
 ## 8. Looking
 
