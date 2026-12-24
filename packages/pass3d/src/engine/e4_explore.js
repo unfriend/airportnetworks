@@ -9,8 +9,8 @@
 const SCENES = SET_ORDER.map(k => [k, T('scene.' + k), T('scene.' + k + '.about')]);
 const TABS = [['scenes', T('tab.scenes')]];
 const NALL = SCHOOL.N, isOne = i => Number.isInteger(i) && i >= 0 && i < NALL;
-// the shared state beyond the scene and the controls: the airport it starts from (-1 Vienna, the story's own run), who lit the first candle (-1 nobody yet)
-const XDEF = { ap: { first: -1, kind: 'int', ok: i => i === -1 || isOne(i), set: (i, ui) => setPort(i, ui) }, who: { first: -1, kind: 'int', ok: i => i === -1 || isOne(i), set: (i, ui) => setWho(i, ui) } };
+// the shared state beyond the scene and the controls: the airport it starts from (-1 Vienna, the story's own run), who lights the first candle (0, the one in the middle, by itself as the scene opens; -1 nobody)
+const XDEF = { ap: { first: -1, kind: 'int', ok: i => i === -1 || isOne(i), set: (i, ui) => setPort(i, ui) }, who: { first: 0, kind: 'int', ok: i => i === -1 || isOne(i), set: (i, ui) => setWho(i, ui) } };
 // the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
 const COLLAB_V = 1;
 const cv = (k, c) => ctlValue(k, ctlOf(k, c));

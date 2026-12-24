@@ -17,9 +17,22 @@ void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  vec3 V = uCam - vW; float l = length(V); V /= l; vec3 N = normalize(vN); float ao = vL.x, cs = caust(vW.xz * 1.15 - uSun.xz / uSun.y * vW.y, uT) * smoothstep(.05, .75, N.y) * uSea; float dn = .5 + .5 * N.y;
-  vec3 am = mix(vec3(.010, .058, .105), vec3(.10, .40, .54), dn * dn) * (.35 + .65 * ao) + vec3(.95, 1.02, .92) * max(dot(N, uSun), 0.) * (.42 + cs * 1.25) * vL.y; vec3 c = vC * am * 1.25; float gr = vn(vO.xy * vec2(260., 420.)) * .5 + vn(vO.xz * 330.) * .5; c *= .90 + .20 * gr;
-  float f = pow(1. - max(dot(N, V), 0.), 5.); c += sea(reflect(-V, N)) * (.030 + .42 * f) * (.4 + .6 * vL.w) * ao; float eye = step(.9, vL.w); c += eye * sea(reflect(-V, N)) * .12;
+  vec3 V = uCam - vW; float l = length(V); V /= l; vec3 N = normalize(vN); float ao = vL.x, eye = step(.9, vL.w), s = .5 - vO.x; vec3 alb = vC;
+  // finer than the mesh: five gill slits with the skin that folds over them, the mouth with a row of teeth, the nostrils, the eye's gold and its upright pupil
+  if (s < .25) {
+    float px = length(fwidth(vO)) * .7, y = vO.y - .004 + .010 * smoothstep(.18, 0., s), az = abs(vO.z), q = (s - .164 - 3.3 * (y + .004) * (y + .004) - .06 * y) / .0126, i = floor(q);
+    if (i >= 0. && i < 5.) { float d = (fract(q) - .5) * .0126, L = smoothstep(.0245 - .0016 * i, .017 - .0016 * i, abs(y + .002)), k = .0016 / (.0016 + px); alb *= 1. - .80 * k * L * smoothstep(.0013 + px, .0002, abs(d)); alb *= 1. + .30 * k * L * smoothstep(.0030 + px, .0008, abs(d - .0028)); ao *= 1. - .35 * L * smoothstep(.0045, .0, abs(d + .0010)); }
+    if (y < -.002) {
+      vec2 a = vec2((s - .107) / .041, vO.z / .0440); float r = length(a), e = px / .042, fr = clamp(-a.x, 0., 1.), gap = mix(.030, .105, fr), in_ = step(a.x, .02) * smoothstep(1. + e, 1. - e, r) * smoothstep(1. - gap - e, 1. - gap + e, r);
+      float tt = abs(fract(atan(a.y, -a.x) * 11.) * 2. - 1.), to = in_ * smoothstep(-e, e, r - 1. + gap * .62 * (1. - tt)) * smoothstep(.10, .35, fr);
+      alb = mix(alb, mix(vec3(.050, .016, .016), vec3(.80, .80, .74), to), in_); ao *= 1. - .55 * (1. - in_) * step(a.x, .1) * smoothstep(.10, .0, abs(r - 1. + gap * .5) - gap * .5);
+      alb *= 1. - .85 * smoothstep(.0034 + px, .0014, length(vec2((s - .041 + (az - .0215) * .5) * .62, (az - .0215) * 1.5)));
+    }
+    if (eye > .5) { vec2 b = vec2(s - .0745, y - .004); alb = mix(vec3(.30, .25, .12), vec3(.006), max(smoothstep(.0009 + px, .0, length(b * vec2(1., .42)) - .0013), smoothstep(.0046, .0060, length(b)))); }
+  }
+  float cs = caust(vW.xz * 1.15 - uSun.xz / uSun.y * vW.y, uT) * smoothstep(.05, .75, N.y) * uSea; float dn = .5 + .5 * N.y;
+  vec3 am = mix(vec3(.010, .058, .105), vec3(.10, .40, .54), dn * dn) * (.35 + .65 * ao) + vec3(.95, 1.02, .92) * max(dot(N, uSun), 0.) * (.42 + cs * 1.25) * vL.y; vec3 c = alb * am * 1.25; float gr = vn(vO.xy * vec2(260., 420.)) * .5 + vn(vO.xz * 330.) * .5; c *= .90 + .20 * gr;
+  float f = pow(1. - max(dot(N, V), 0.), 5.); c += sea(reflect(-V, N)) * (.030 + .42 * f) * (.4 + .6 * vL.w) * ao; c += eye * sea(reflect(-V, N)) * .12;
   gl_FragColor = fin(dusk(fog(c * uDim, l / length(modelMatrix[0].xyz), -V), uA), 1.);
 }`;
   const sg = LK.geo('sea', 'shark'), su = { uS: { value: sg.userData.s }, uPh: { value: 0 }, uBend: { value: 0 }, uAm: { value: 1 }, uR: { value: new THREE.Matrix3() }, uP: { value: new V3() }, uCam: fish.u.uCam, ...U };

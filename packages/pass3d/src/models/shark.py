@@ -5,7 +5,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from kit import F, smin, smax, smoothstep, solid, bake, Scene, Noise, lin, lerp, say
 #         s     back   belly  half width
-PROF = np.array([[0, .0000, .0000, .0000], [.004, .0060, .0050, .0100], [.012, .0115, .0085, .0185], [.03, .0190, .0135, .0290], [.06, .0290, .0215, .0400], [.10, .0410, .0325, .0495], [.15, .0535, .0435, .0560], [.21, .0640, .0530, .0600], [.28, .0710, .0590, .0605], [.36, .0725, .0600, .0580], [.44, .0670, .0560, .0520], [.52, .0570, .0475, .0430], [.60, .0440, .0370, .0325], [.68, .0305, .0260, .0215], [.74, .0215, .0190, .0145], [.785, .0190, .0170, .0118], [.81, .0165, .0150, .0088], [.84, .0110, .0100, .0052], [.87, .0040, .0040, .0024], [.89, .0010, .0010, .0010]])
+PROF = np.array([[0, .0000, .0000, .0000], [.004, .0060, .0050, .0100], [.012, .0108, .0072, .0170], [.03, .0178, .0108, .0270], [.06, .0280, .0168, .0388], [.10, .0405, .0312, .0495], [.15, .0535, .0435, .0560], [.21, .0640, .0530, .0600], [.28, .0710, .0590, .0605], [.36, .0725, .0600, .0580], [.44, .0670, .0560, .0520], [.52, .0570, .0475, .0430], [.60, .0440, .0370, .0325], [.68, .0305, .0260, .0215], [.74, .0215, .0190, .0145], [.785, .0190, .0170, .0118], [.81, .0165, .0150, .0088], [.84, .0110, .0100, .0052], [.87, .0040, .0040, .0024], [.89, .0010, .0010, .0010]])
 top, bot, wid = [PchipInterpolator(PROF[:, 0], PROF[:, i]) for i in (1, 2, 3)]
 mid = lambda s: .004 - .010 * smoothstep(.18, .0, s) + .010 * smoothstep(.62, .84, s)   # (the snout points a little down, the tail's stalk rises)
 def curve(P, n=14):
@@ -27,7 +27,7 @@ def poly(P, x, y):
     d = np.sqrt(d); return np.where(ins, -d, d)
 def blade(P, x, y, n, t0, root, tip, edge=.022):
     """a thin blade: outline P in (x, y), half as thick as t0 at its root and thinner towards its tip, sharp at the edge"""
-    d = poly(P, x, y); u = np.clip((y - root) / (tip - root), 0, 1); h = np.maximum(t0 * (1 - .72 * u) * np.sqrt(np.clip(-d / edge, 0, 1)), .0020); return np.where(d < 0, np.abs(n) - h, np.sqrt(d * d + n * n) - .0020)
+    d = poly(P, x, y); u = np.clip((y - root) / (tip - root), 0, 1); h = np.maximum(t0 * (1 - .72 * u) * np.sqrt(np.clip(-d / edge, 0, 1)), .0027); return np.where(d < 0, np.abs(n) - h, np.sqrt(d * d + n * n) - .0027)
 DORS1 = curve([(.292, .050), (.330, .098), (.372, .150), (.412, .177), None, (.417, .173), (.408, .140), (.411, .108), (.438, .078), None, (.440, .074), (.415, .066), (.400, .040)])
 DORS2 = curve([(.655, .022), (.675, .042), (.697, .054), None, (.699, .052), (.697, .043), (.722, .033), None, (.722, .031), (.700, .027), (.690, .012)])
 ANAL = curve([(.640, -.018), (.665, -.042), (.692, -.060), None, (.694, -.058), (.690, -.045), (.716, -.034), None, (.716, -.031), (.695, -.026), (.684, -.010)])
@@ -41,9 +41,7 @@ def side(X, P, at, out, t0, tip):
 def field(X):
     s = .5 - X[:, 0]; q = np.clip(s, 0, .885); y = X[:, 1] - mid(q); z = np.abs(X[:, 2]); h = np.where(y > 0, top(q), bot(q)) + 1e-4; w = wid(q) + 1e-4
     e = 2.0 + .25 * smoothstep(.02, .10, q) * smoothstep(.7, .5, q); r = ((np.abs(y) / h) ** e + (z / w) ** e) ** (1 / e); d = (r - 1) * np.minimum(h, w) * .92; d = np.where((s < 0) | (s > .885), np.maximum(d, np.maximum(-s, s - .885)), d)
-    # the gills' slits, the mouth, the eyes
-    for i, g in enumerate((.172, .186, .199, .211, .222)): sl = np.hypot((s - g - .10 * (y + .004) ** 2 / .03 - .06 * (y - .0)) * 1.0, np.maximum(np.abs(y + .002) - .024, 0) * .9) - .0011; d = smax(d, -np.maximum(sl, np.abs(r - 1) * np.minimum(h, w) - .0055), .0012)
-    m = np.abs(np.hypot((s - .098) / 1.35, z) - .031); m = np.maximum(m - .0010, np.maximum(s - .098, y + .002)); d = smax(d, -np.maximum(m, -(r - .86) * h), .0010)
+    # the eyes (the gills' slits, the mouth and the nostrils are finer than the mesh: sets/sea.js draws them)
     ey = np.sqrt((s - .0745) ** 2 + (y - .0040) ** 2 + (z - .0405) ** 2) - .0062; d = smin(d, ey, .0015)
     k = .010; d = smin(d, blade(DORS1, s, X[:, 1], X[:, 2], .0078, .06, .178), k); d = smin(d, blade(TAIL, s, X[:, 1], X[:, 2], .0060, .0, .30, .03), .006)
     d = smin(d, blade(DORS2, s, X[:, 1], X[:, 2], .0034, .02, .056, .012), .005); d = smin(d, blade(ANAL * np.array([1, -1], F), s, -X[:, 1], X[:, 2], .0034, .02, .062, .012), .005)
@@ -57,6 +55,6 @@ def colour(m):
     tipd = np.clip(np.maximum(np.maximum(smoothstep(.150, .178, P[:, 1]) * (s < .5), smoothstep(.15, .182, np.hypot(np.abs(P[:, 2]) - .046, P[:, 1] + .03)) * (s < .5)), smoothstep(.15, .177, P[:, 1]) * (s > .8)), 0, 1); c = c * (1 - .45 * tipd)[:, None]
     eye = np.sqrt((s - .0745) ** 2 + (y - .0040) ** 2 + (np.abs(P[:, 2]) - .0405) ** 2) < .0072; c[eye] = lin('#0c0d0e'); m.set(col=np.clip(c, 0, 1), gloss=np.where(eye, 1., .45), thin=np.clip(fin, 0, 1), room=np.round(15 * tipd)); return m
 def shark(tris):
-    m = solid(field, (-.53, -.13, -.26), (.53, .21, .26), .0021, tris, e=.0009); colour(m); say('corners', len(m.pos)); return bake(m, Scene([m]), (.1, 1, .1), rays=96, reach=.12, thick=.012)
+    m = solid(field, (-.53, -.13, -.26), (.53, .21, .26), .0016, tris, e=.0007); colour(m); say('corners', len(m.pos)); return bake(m, Scene([m]), (.1, 1, .1), rays=96, reach=.12, thick=.012)
 if __name__ == '__main__':
-    import sys; from kit import pack; ms = {'shark': shark(int(sys.argv[2]) if len(sys.argv) > 2 else 12000)}; pack(sys.argv[1] if len(sys.argv) > 1 else '/tmp/shark.bin', ms)
+    import sys; from kit import pack; ms = {'shark': shark(int(sys.argv[2]) if len(sys.argv) > 2 else 18000)}; pack(sys.argv[1] if len(sys.argv) > 1 else '/tmp/shark.bin', ms)

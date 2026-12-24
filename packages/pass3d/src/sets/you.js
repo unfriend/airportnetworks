@@ -124,7 +124,7 @@ ${SKY}void main() {
     },
     anchors: { you: () => hand(0, .95), rumour: () => hand(edge, .8), mid: [0, 0, 0] },
     cam: { default: [18, 17, 5.2, 0, -.15, 0], you: [15, 3, .205, .012, -.318, 0], near: [22, 17, 1.35, 0, -.30, 0], crowd: [18, 23, 3.0, 0, -.30, 0], rumour: [30, 16, 2.0, .5, -.28, -.3], over: [30, 36, 6.4, 0, -.2, 0] },
-    explore(c) { return { you_in: 1, you_red: 0, you_t: 0, you_moon: 1 }; },
+    explore(c) { return { you_in: 1, you_red: 0, you_t: 0, you_moon: 1.3 }; },
   }), 'you', [['share', ['100', '75', '60', '50', '30']], ['what', ['light', 'rumour']]]);
 };
 SETS.you.prep = () => LK.need('people');
