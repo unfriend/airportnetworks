@@ -103,9 +103,10 @@ vec3 on(Way w, float s) {
   const FHEAD = `uniform highp float uFin, uAR, uA, uClock; uniform highp vec3 uCar;
 vec3 curve(vec3 c) { vec3 q = 6.2 * max(c, vec3(0.0)); return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 // a light laid over what is there: many of them on one spot come to its own colour, never to white
-vec4 laid(vec3 c, float a) { return vec4((uFin > 0.5 ? curve(c) : c) * a, a); }
+// (in a headset it is laid over the finished picture: so it goes through the curve as thin as it is, or a faint line would not show at all)
+vec4 laid(vec3 c, float a) { return vec4(uFin > 0.5 ? mix(curve(c) * a, curve(c * a), 0.65) : c * a, a); }
 // thin light, which adds up where many run together, and stops at gold
-vec4 shone(vec3 c, float a, float k) { return vec4((uFin > 0.5 ? curve(c) : c) * a, k * a); }
+vec4 shone(vec3 c, float a, float k) { return vec4(uFin > 0.5 ? mix(curve(c) * a, curve(c * a), 0.34) : c * a, mix(k, 1.0, 0.25 * uFin) * a); }
 `;
   function mesh(geo, name, vs, fs, order, more = {}) {
     const m = new THREE.ShaderMaterial({ name: 'globe-' + name, uniforms: Object.assign({}, uni, more.uniforms), defines: more.defines || {}, vertexShader: HEAD + vs, fragmentShader: FHEAD + fs, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -137,7 +138,7 @@ void main() {
   vec3 E = eyeL() - P, T = P1 - P0; float d = length(E); vec3 X = normalize(cross(T, E) + vec3(1e-7, 0.0, 0.0)); vec4 c = clipL(P);
   float px = pixel(c) / sizeL(), e2 = max(w.ea, w.eb), day = came(b1), left = max(came(a1), day - mix(min(6.0, 2.0 + 5.0 * th), ${(PACE * FAR).toFixed(2)} * max(b1.x - a1.x, 0.02), e2)), sick = tree * step(0.0, uDay.x) * uDay.z;
   // the stowaway on its way along it: where its head is, and what is left behind it
-  float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2) * (1.0 - 0.62 * uDay.y), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.10, e2));
+  float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2) * (1.0 - 0.62 * uDay.y), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.20, e2));
   vec3 g = normalize(mix(w.ga, w.gb, s)); float flat1 = 1.0 - e2;
   float grow = clamp(uNet.x * 1.6 - iMore.w * 0.6, 0.0, 1.0), warm = iWay.w * mix(1.0, tree, smoothstep(0.0, 0.25, e2)) * grow;
   warm *= mix(1.0, 1.0 - 0.94 * daylight(g), flat1) * mix(1.0, 0.34, uDay.z * step(0.0, uDay.x) * flat1) * uNet.z * (1.0 - 0.92 * uNet.y) * (iMore.z < 0.12 ? 1.0 : 1.0 - smoothstep(iMore.z * 0.8, iMore.z * 0.8 + 0.2, uDay.y));      // (nine flights in ten cancelled: one route after another goes out)
@@ -155,10 +156,10 @@ void main() {
   float a = vL.x * core * (vS.z >= 1.0 ? 1.0 : smoothstep(vS.z, vS.z - 0.12, s)); vec3 c = vC * 0.62;
   float t = vL.z * core;
   // the pulse: a round head, a tail that thins out behind it
-  float b = (vL.w - s) * vT.y, p = vL.y * exp(-x * x * mix(0.7, 1.8, clamp(b / 10.0, 0.0, 1.0))) * (b > 0.0 ? 0.75 * exp(-b / 16.0) + 0.25 * exp(-b * b / 6.0) : exp(-b * b / 1.6));
+  float b = (vL.w - s) * vT.y, p = vL.y * exp(-x * x * mix(0.7, 1.8, clamp(b / 10.0, 0.0, 1.0))) * (b > 0.0 ? 0.75 * exp(-b / 13.0) + 0.25 * exp(-b * b / 6.0) : exp(-b * b / 1.6));
   vec3 hot = mix(uCar * 1.3, vec3(1.9, 1.05, 1.0), clamp(p * p * vS.w, 0.0, 1.0));
-  float al = 1.0 - (1.0 - a) * (1.0 - t); c = mix(c, uCar * 0.9, t / max(al, 1e-3)); al = 1.0 - (1.0 - al) * (1.0 - p); c = mix(c, hot, p / max(al, 1e-3));
-  al *= uA; if (al < 0.003) discard; gl_FragColor = shone(c, al, mix(0.36, 1.0, max(p, t)));
+  float al = 1.0 - (1.0 - a) * (1.0 - t); c = mix(c, uCar * 1.15, t / max(al, 1e-3)); al = 1.0 - (1.0 - al) * (1.0 - p); c = mix(c, hot, p / max(al, 1e-3));
+  al *= uA; if (al < 0.003) discard; gl_FragColor = shone(c, al, mix(0.36, 1.0, clamp(1.6 * max(p, t), 0.0, 1.0)));
 }`;
   const LOTS = [[.12, 2], [.25, 4], [.8, 10], [9, 22]], lists = LOTS.map(() => []); for (const w of way) lists[LOTS.findIndex(l => w.th < l[0])].push(w);
   const liftOf = th => .004 + .060 * th * Math.min(1, .35 + th * .5) / (1 + .28 * th);
@@ -233,7 +234,7 @@ void main() { float y = vS.y; float a = vS.x > 0.5 ? (y > 0.0 ? 0.09 * exp(-y * 
   })();
 
   // ---------------------------------------------------------------- the towns: sharp points over the planet's own soft glow, so a coast is a string of lamps
-  const FARL = M.lamps, lamps = (() => {      // (the first FARL over the whole Earth; the rest, far finer, lie round Vienna and take over there as we come near)
+  const FARL = M.lamps, FEW = 17000, lamps = (() => {      // (the first FARL over the whole Earth; the rest, far finer, lie round Vienna and take over there as we come near)
     const p = MODELS.arr('globe', 'lamp'), q = MODELS.arr('globe', 'glow'), LAMPS = p.length / 2, g = inst(...TRI, LAMPS), a = new Float32Array(4 * LAMPS), b = new Uint8Array(4 * LAMPS), [s0, w0, n0, e0] = M.box, D = WORLD.D, X = WORLD.X, Y = WORLD.Y, Z = WORLD.Z;
     for (let i = 0; i < LAMPS; i++) {
       const u = p[2 * i] / 65535, v = p[2 * i + 1] / 65535, la = (i < FARL ? u * 180 - 90 : s0 + (n0 - s0) * u) * D, lo = (i < FARL ? v * 360 - 180 : w0 + (e0 - w0) * v) * D, c = Math.cos(la), x = c * Math.cos(lo), y = c * Math.sin(lo), z = Math.sin(la), r = 1.0012 + Math.max(0, planet.height(la / D, lo / D)), away = Math.hypot(la / D - 48.2, (lo / D - 16.4) * .667) * 111;
@@ -243,7 +244,7 @@ void main() { float y = vS.y; float a = vS.x > 0.5 ? (y > 0.0 ? 0.09 * exp(-y * 
     return mesh(g, 'lamps', `
 attribute vec4 iPos, iLamp; varying vec2 vQ; varying vec4 vC; uniform vec4 uTown; uniform samplerCube tDays; ${planet.under.head}${FRAMES}void main() {
   vec3 g = iPos.xyz, P = onEarth(g), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k, mu = dot(normalize(P - uEC), F), e = iLamp.x;
-  bool fine = iLamp.w > 0.501; float r = min(fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0085 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85);
+  bool fine = iLamp.w > 0.501; float r = min(fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0085 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85) * (gl_InstanceID < ${FEW} ? 1.0 : 1.0 - uTown.w);      // (under the airlines the faint half goes out: nobody misses it there)
   vec3 c = mix(vec3(1.0, 0.45, 0.11), vec3(1.0, 0.72, 0.36), clamp(iLamp.y * 0.3 + e * e * 0.7, 0.0, 1.0));
   if (light > 0.003) light *= planetClear(TURNED * normalize(g));
   if (uDay.x >= 0.0 && light > 0.003) { vec3 q = TURNED * normalize(g); q = LON0 * q; vec4 t = textureLod(tDays, q, 0.0); float s = uDay.x - (uDay.y > 0.5 ? t.g * 170.0 : t.r * 127.5), w = t.b * uDay.z * clamp(1.6 * flare(s) + 1.2 * ill(s) + 0.35 * smoothstep(0.0, 2.0, s), 0.0, 1.0); c = mix(c * (1.0 - 0.45 * uDay.z), uCar * 1.5 + 0.06, w); }
@@ -316,7 +317,7 @@ void main() {
   for (const c of Object.keys(CITY)) {
     const i = CITY[c]; anchors[c] = () => spotOf(i);
     labels.push({ text: () => [T('lbl.globe.' + c), c === 'vienna' && now.S && now.S.globe_day >= DAY && now.t < 200 ? T('lbl.globe.day', DAY) : ''], at: c, cls: '', minor: !(i === ORD || i === VIE), alpha: S => { const at = S.trip_at || 0; if (at > 200) return 0;
-      const map = onMap1(S) * (i === ORD || i === VIE ? 1 : 1 - .9 * sm(.1, .6, S.globe_one)), ball = S.globe_fold > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.75, L.lw) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) : 0); return Math.max(map, ball); } });
+      const map = onMap1(S) * (i === ORD || i === VIE ? 1 : 1 - sm(.1, .5, S.globe_one)), ball = S.globe_fold > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.75, L.lw) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) : 0); return Math.max(map, ball); } });
   }
   const DISC = 1.10, EVENING = new THREE.Vector3(-.47, -.20, -.86).normalize(), HOME = new THREE.Vector3(0, -Math.sin(16 * WORLD.D), -Math.cos(16 * WORLD.D));
   return Object.assign(set, { params: { globe_day: -1, globe_cut: 0, globe_fold: 0, globe_net: 1, globe_one: 0, globe_plane: 0, globe_dawn: 0, trip_at: 0 }, mood: { top: '#020309', low: '#010205', pool: '#040811', size: 1.1, up: 0 }, stop: .001,
@@ -331,7 +332,7 @@ void main() {
       // the map, face on to you, leaning back a little; the Earth sinks away behind it, its lamps gone out
       const tilt = -.42; tq.setFromAxisAngle(ONEX, tilt); uDX.value.copy(ex).multiplyScalar(DISC / k); uDY.value.copy(ey).multiplyScalar(Math.cos(tilt)).addScaledVector(ez, Math.sin(tilt)).multiplyScalar(DISC / k); uDZ.value.copy(ez).multiplyScalar(Math.cos(tilt)).addScaledVector(ey, -Math.sin(tilt)).multiplyScalar(DISC / k); uDC.value.copy(ez).multiplyScalar(.05 / k);
       const sink = sm(.36, 1, fold); holder.position.copy(ez).multiplyScalar(-7.5 * sink / k).addScaledVector(ey, -2.45 * sink / k).addScaledVector(ex, -2.75 * sink / k); uEC.value.copy(holder.position); uER.value.identity(); TWO.length = 2;
-      sky.lamps = 1 - .85 * sm(.05, .7, fold); uTown.value.set((1 - sm(.05, .75, fold)) * (1 - .35 * S.globe_net), sm(0, .8, fold), 1 - sm(6.0, 6.45, L.lw), 0); lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : FARL; sky.dim = .5 * sm(.3, 1, fold); planet.update(sky, t);
+      sky.lamps = 1 - .85 * sm(.05, .7, fold); uTown.value.set((1 - sm(.05, .75, fold)) * (1 - .35 * S.globe_net), sm(0, .8, fold), 1 - sm(6.0, 6.45, L.lw), 0); { const few = sm(.5, 1, S.globe_net) * sm(6.6, 6.75, L.lw); uTown.value.w = few; lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : few > .999 ? FEW : FARL; } sky.dim = .5 * sm(.3, 1, fold); planet.update(sky, t);
       uDay.value.set(S.globe_day, S.globe_cut, at > 200 ? 1 - sm(.62, .90, S.globe_dawn) : at > 70 ? sm(.55, 1, fold) : 1, 1); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .05 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
       lamps.visible = uTown.value.x > .01; planes.visible = S.globe_net > .3 && fold < .3; one.visible = jet.visible = S.globe_one > .01; rings.visible = fold > .9; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01; const n = w.geometry.userData; w.geometry.instanceCount = fold > .5 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
       { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > 200 && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
