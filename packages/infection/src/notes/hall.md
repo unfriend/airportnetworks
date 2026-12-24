@@ -14,3 +14,26 @@ Rebuild (Python with numpy, scipy, numba, embreex, pillow, meshoptimizer; the Ma
 Sources: MakeHuman community base mesh, targets, clothes, hair and skins, CC0 (github.com/makehumancommunity/makehuman and the system assets pack of 14 April 2024, fetched 24 December 2026). Everything else is our own. Credit line: "People made from MakeHuman community assets (CC0). Droplets are drawn far too large."
 
 Weak: the friend's coat is plain and stiff at the back and his hanging sleeve bunches at the cuff; hair is cards, and your hairline looks cut from very near; hands move as a whole, the fingers hardly; the people behind are fit to be seen from 3 m, not from 1. Never seen in a headset yet.
+
+## Second round: the two friends, and what the open head no longer needs
+
+- **Coats** (`src/models/hall_coat.py`): each is built, not simulated. The body is a ring at every height about the person's own outline, taken
+  over its hollows and let fall straight from the chest; the sleeve is a tube of its own set into it at the shoulder, with folds at the elbow; lapel,
+  collar, welt, cuff and buttons are pieces with thickness. A coat is lit while it is still fine and thinned after, with its light and the distance
+  from its edge as things to keep: thinned first, the hems tore. Seam and stitching are drawn by that distance (`vRim`), the wool by a small weave in
+  metres. How such a coat is cut was looked up in the Metropolitan Museum's open pictures (public domain; an overcoat of 1835 to 1845, 155762);
+  nothing of them is in the story.
+- **Hairline**: the hair thins out strand by strand by its distance from where the *visible* hair ends (read from the picture's alpha, not from
+  the mesh's edge), over darker roots painted on the skin, with some short loose hairs at forehead, ear and neck.
+- **Faces and hand**: the smile raises brows and cheeks and narrows the eyes; at rest, and with the head open, every movement is nought, so the outline
+  is still `you-profile.json`. His fingers have bends of their own and two slow movements. `hall_joy` (score.mjs) says how merry they are.
+- **The breath by day** only takes light away (a multiplying layer): it shows against the bright floor and window and cannot colour a dark coat.
+  Nothing of it is drawn within 1.05 view units of the seat.
+- **Coarse levels**: after the fine index each mesh has a coarse one over the same points (`fine`, `few` in the data), chosen by `few()` in `update`.
+  The hall, the crowd: at `hall_you` over .5; the two friends at .985. For the friends only faces that a head at the seat could see are kept (rays, `shown`):
+  the face stays as fine as it is, coat and shoes are thinned. He has a second one for his fade at 348 s, seen from further off. A test by which way a
+  face is turned was tried first and lost the inside of the coat.
+- **Signs**: letters 5 mm before their board flickered at 17 m; they stand 45 mm off it now and are never thinned.
+- **`seat.mjs`** once said 0.02 m at 105 s (before the opening changed and moved the times by 3.4 s; since then it does not): a piece of the baggage belt 25 m off, thinner than one of its pixels, gets a wrong depth. With N = 200 or 320, or
+  turned by a third of a degree, the same second reads 1.10 m; the nearest wall or thing of the building is 8 m away.
+- **Pictures**: 26.7 MB in all (skin 8.4, hair 5.6, floors 6.1, signs 3.1, outside 2.8, ceiling 0.7).

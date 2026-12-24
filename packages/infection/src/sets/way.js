@@ -10,8 +10,8 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [80.08, C, 6600000, face(44, -30)],   // arrive.plane +0
   [84.63, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
   [89.02, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
-  [91.02, [-640, 309, -390], 112, ground(17, 24)],   // arrive.nobody +3.4
-  [95.75, [-505, 294, -290], 80, ground(14, 14)],   // arrive.nobody +8.6
+  [91.02, [-655, 309, -391], 74, ground(15, 24)],   // arrive.nobody +3.4
+  [95.75, [-498, 294, -287], 50, ground(12, 14)],   // arrive.nobody +8.6
   [97.05, [0, 4, 0], 75, ground(30, 5)],   // arrive.you -0.6
   [99.96, [0, 2, 0], 6, ground(37, -5)],   // arrive.you +2.6
   [103.95, [0, 1.2, 0], 1.15, ground(8)],   // breath.friend +0.3
@@ -62,9 +62,11 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [259.1, at(1.723 * UM, -11.322 * UM, -1.302 * UM), 4.8e-7, ground(8)],   // ride.eight +10.6
   [260.88, at(1.2 * UM, -11.2 * UM, -.8 * UM), 9e-7, ground(14)],   // copy.gate +1
   [264.15, at(1.5 * UM, -13.18 * UM, -2.59 * UM), 1.5e-7, ground(8)],   // copy.gate +4.6
-  [266.7, at(1.5 * UM, -13.2 * UM, -2.6 * UM), 1.3e-7, ground(11)],   // copy.gate +7.4
-  [268.34, at(1.5 * UM, -13.23 * UM, -2.65 * UM), 1.05e-7, ground(34)],   // copy.gate +9.2
-  [269.43, at(1.49 * UM, -13.66 * UM, -3.27 * UM), 1.05e-7, ground(36)],   // copy.gate +10.4
+  [265.97, at(1.5 * UM, -13.2 * UM, -2.6 * UM), 1.3e-7, ground(16)],   // copy.gate +6.6
+  [267.15, at(1.514 * UM, -13.128 * UM, -2.568 * UM), 2.6e-8, ground(46)],   // copy.gate +7.9
+  [268.34, at(1.502 * UM, -13.233 * UM, -2.636 * UM), 1.9e-8, ground(46)],   // copy.gate +9.2
+  [269.7, at(1.489 * UM, -13.361 * UM, -2.727 * UM), 2.1e-8, ground(46)],   // copy.gate +10.7
+  [271.06, at(1.443 * UM, -14.059 * UM, -3.540 * UM), 1.7e-7, ground(28)],   // copy.gate +12.2
   [273.31, at(1.42 * UM, -17.12 * UM, -4 * UM), 0.00000102, ground(11)],   // copy.work +2.9
   [280.31, at(1.3 * UM, -17 * UM, -4 * UM), 0.0000015, ground(10)],   // copy.net +0.5
   [300.45, at(1.3 * UM, -17 * UM, -4 * UM), 0.00000175, ground(10)],   // copy.hubs +9
@@ -94,4 +96,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [77.04, ''], [103.67, 'life'], [149.45,
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
+const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };
