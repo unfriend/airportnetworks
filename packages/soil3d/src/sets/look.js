@@ -256,8 +256,12 @@ void main() {
 #ifdef FX_SOFT
   if (fxCov < 0.004) discard;
 #endif
+#ifdef FX_QUICK
+  vec3 c = m.col; float cov = uMelt * uPart;   // (its body has lit it already)
+#else
   m.rough = clamp(m.rough, 0.04, 1.0);
   vec3 c = fxLight(m, V); float cov = uMelt * uPart;
+#endif
 #ifdef FX_SOFT
   if (cov < 0.999) cov *= fxCov; else { gl_FragColor = uAR > 0.5 ? vec4(fxFin(mix(c, c * vOn + vBk * (0.4 - 0.4 * vOn), uDeep)), mix(vOn, 1.0, uDeep) * fxCov) : vec4(fxFin(mix(vBk, c, vOn)), fxCov); return; }   // (the edge is the samples' share)
 #endif
@@ -268,7 +272,7 @@ void main() {
 }
 `;
   // clear shells: a mirror at the edge, a tint, and nothing in the middle. uMore: x the tint's cover face on, y at the edge, z the mirror's share
-  const FGLASS = FMESH.replace(/m\.rough = clamp[\s\S]*$/, `
+  const FGLASS = FMESH.replace(/#ifdef FX_QUICK[\s\S]*$/, `
   float nv = abs(dot(m.n, V)), e = 1.0 - nv, e2 = e * e, fr = 0.04 + 0.96 * e2 * e2 * e; vec3 R = 2.0 * dot(m.n, V) * m.n - V;
   float a = clamp(mix(uMore.x, uMore.y, e2 * e) , 0.0, 1.0); vec4 n1 = vec4(m.n, 1.0);
   vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0) + uKeyC * 0.25;
@@ -330,7 +334,7 @@ void main() {
     if (o.coat) d.FX_COAT = 1;
     if (o.thin) d.FX_THIN = 1;
     if (o.grain) d.FX_GRAIN = 1; if (o.earth) d.FX_EARTH = 1;
-    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (set.fx && set.fx.panel && !o.free) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
+    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (set.fx && set.fx.panel && !o.free) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1; if (o.quick) d.FX_QUICK = 1;
     return d;
   }
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
@@ -342,6 +346,7 @@ void main() {
   // by the samples' share looks different in the sharp middle of the eye's picture and outside it (a box showed), and is shaded even where hidden (hairs 15 deep: 13 ms a frame on a Quest 3)
   // free: true, in a set with a panel (f.panel): never before the panel, so nothing of it is cut and what is hidden costs nothing
   // hole: { value: Vector4 } nothing inside this ball; soft: true, a cut of its own: fxCov *= fxEdge(x) in its body, x > 0 where it stays
+  // quick: true, its body lights it itself (m.col is what one sees, linear): for what lies in many layers
   function meshOwn(o, set) {
     const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];
     const U = { uCol: v3(...c), uRM: v1(new THREE.Vector2(o.rough === undefined ? .5 : o.rough, o.metal || 0)), uEmi: v3(...e), uMore: v4(o.coat || 0, o.thin || 0, o.wrap || 0, 0), uBox0: v3(...b[0]), uBox1: v3(...b[1]) };
