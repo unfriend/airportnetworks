@@ -2364,7 +2364,7 @@ function scaleNames(Z){
 const scaleTempi=()=>[...new Set(TEMPO.map(p=>p[1]).filter(Boolean))].map(k=>({key:k,text:T('pace.'+k)}));
 const scaleOn=(t,v,xr)=>{
  const out=(a,b)=>Math.min(scaleSs(t,a,a+1.2),1-scaleSs(t,b-1.2,b)),d=1-Math.max(out(MARK.bare,MARK.fly+2),out(MARK.net,MARK.out)),at=s=>TRIP.rawAt(t+s).lw,a=at(-1.6),b=at(-.4),c=at(.9);
- return v.set(d,xr?d:d*scaleSs(Math.abs(b-a)+Math.abs(c-b),.1,.4));
+ return v.set(d,xr?d:d*scaleSs(Math.abs(b-a)+Math.abs(c-b),.1,.4)*(1-out(MARK.wave+5.5,MARK.bare+1)));
 };
 function clockAt(t,v){
  let i=0;while(i+1<TEMPO.length&&TEMPO[i+1][0]<=t)i++;
@@ -2453,7 +2453,7 @@ float e = 0.7 * uT.x; vec2 p;
 if (k < 8.5) {
 float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
 } else if (k > 11.5) {
-a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px);
+a = (abs(aK.z - uClock.x) < 0.5 ? uClock.y : 0.0) + (abs(aK.z - uClock.z) < 0.5 ? uClock.w : 0.0); a *= 1.0 - uT.w; c = quiet; e *= 0.92; p = uOn.x > 0.5 ? vec2(uR.x + uR.z - (aW.x - 2.0 * EDGE.x) * e, uR.y + (22.0 + uUp) * px) : vec2(uR.x, uR.y);
 } else if (k < 9.5) {
 a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
 } else {
