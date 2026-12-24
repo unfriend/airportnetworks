@@ -17,7 +17,7 @@ const LK = (() => {
   const U = {
     uT: { value: 0 }, uSway: { value: .0020 }, uFin: { value: 1 }, uAr: { value: 0 }, uArV: { value: 0 }, uExp: { value: 1 }, uHalf: { value: 400 },
     uKey: { value: key }, uKeyC: { value: V3([2.55, 2.28, 1.95]) }, uSkyC: { value: V3([.50, .66, .92]) }, uGndC: { value: V3([.20, .15, .24]) },
-    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uDet: { value: 1 }, uDf: { value: 105 }, uGr: { value: 1 }, uPial: { value: 0 },
+    uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uDet: { value: 1 }, uDf: { value: 105 }, uGr: { value: 1 }, uPial: { value: 0 }, uRound: { value: new THREE.Vector4(0, 0, 0, 1e6) },
   };
 
   // a computer, or a headset or a phone (HI false: lighter shaders, smaller pictures, fewer triangles)
@@ -35,6 +35,10 @@ vec4 fin(vec3 c, float a) {
   c = mix(c, vec3(dot(c, vec3(.27, .60, .13))), .06); c = max(c - .0015, 0.); c = c * (6.2 * c + .5) / (c * (6.2 * c + 1.7) + .06); return vec4(c, a);
 }
 float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+`;
+  // where a scene floats in front of you (a headset), it ends in a round edge, as a specimen does, before it gets to the panel: how much is left of a part at p (in the set's own
+  // space; k: a larger or smaller round). It goes by the view alone (e2_scene.js), never by where your head is
+  const ROUND = `uniform vec4 uRound; float round_(vec3 p, float k) { return uRound.w > 1e5 ? 1. : smoothstep(uRound.w * k, uRound.w * k * .87, length(p - uRound.xyz)); }
 `;
   const HAZE = `uniform vec4 uHz, uLamp; uniform vec3 uEdge; uniform float uArV; varying float vHz; varying vec3 vLp;
 void haze(vec4 mv) { vLp = ((modelViewMatrix * vec4(uLamp.xyz, 1.)).xyz - mv.xyz) / (length(modelViewMatrix[0].xyz) * max(uLamp.w, 1e-4)); vHz = clamp((length(mv.xyz) / length(modelViewMatrix[0].xyz) - uHz.x) * uHz.y, 0., 1.) * uHz.z; vHz = max(vHz, smoothstep(uEdge.x, uEdge.y, length(mv.xyz - modelViewMatrix[3].xyz) / length(modelViewMatrix[0].xyz)) * uEdge.z * (1. - uArV)); }   // (uEdge: a scene that goes on past what is modelled sinks into the dark there)
@@ -466,7 +470,7 @@ void main() {
   const hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
   // a cubic curve between a and d, pulled towards b and c
   class Bez extends THREE.Curve { constructor(a, b, c, d) { super(); this.v = [a, b, c, d]; } getPoint(t, o = new THREE.Vector3()) { const [a, b, c, d] = this.v, s = 1 - t; return o.copy(a).multiplyScalar(s * s * s).addScaledVector(b, 3 * s * s * t).addScaledVector(c, 3 * s * t * t).addScaledVector(d, t * t * t); } }
-  return { Bez, U, pics, pic, settle, pict, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, wallSolid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, pins, signs, inks, words, font, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; for (const k in PT) { const t = PT[k].t; if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } delete PT[k]; } } };
+  return { Bez, U, pics, pic, settle, pict, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, wallSolid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, pins, signs, inks, words, font, balls, mat, uni, frame, GLSL: { ROUND, SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; for (const k in PT) { const t = PT[k].t; if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } delete PT[k]; } } };
 })();
 // What stands behind: a dark, quiet room. A little cool light high up and far away, warmer and darker towards the floor; in AR (your own room behind it)
 // nothing. k: how much of it shows (a set's `back`).

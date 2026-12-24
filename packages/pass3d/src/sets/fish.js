@@ -14,7 +14,7 @@ const FISH = (() => {
     else { for (const g of [1, -1]) fin([[.87, 0], [.99, .115 * g], [.94, .012 * g]], 0, 1); fin([[.40, .084], [.45, .140], [.52, .074]], 0, 2); }
     return { p, n, k, ix };
   }
-  const VS = `attribute float aK; attribute vec4 i0, i1, i2; uniform float uHalf, uT, uThin; uniform vec3 uBall; /*SEA*/
+  const VS = `attribute float aK; attribute vec4 i0, i1, i2; uniform float uHalf, uT, uThin; uniform vec3 uBall; ${LK.GLSL.ROUND}/*SEA*/
 #ifdef LITE
 uniform vec3 uCam; varying vec3 vN, vS, vV, vT, vH; varying vec4 vB, vK;
 #ifdef SCALES
@@ -24,7 +24,7 @@ varying vec3 vU, vF;
 varying vec3 vN, vS, vU, vF, vW; varying vec3 vB; varying vec4 vK; varying float vSh;
 #endif
 void main() {
-  float ph = i2.y, sz = .262 * i2.z, fast = step(1., i2.w), sd = i2.w - fast; vec3 p = position, n = normal;
+  float ph = i2.y, sz = .262 * i2.z, fast = step(1., i2.w), sd = i2.w - fast; vec3 p = position, n = normal; float rd = round_(i0.xyz, 1.12); if (rd < .02) { gl_Position = vec4(2., 2., 2., 1.); return; } sz *= rd;
   // the swimming wave: small at the head, wide at the tail, faster and wider at a start; and the bend of a turn
   float s = .5 - p.x, am = (.010 + .012 * s + .092 * s * s) * (1. + .55 * fast), w = 7.2 * s - ph, off = am * sin(w), sl = -(am * 7.2 * cos(w) + (.012 + .184 * s) * sin(w)); float bd = clamp(i1.w, -3., 3.) * .13; off += bd * (s - .35) * (s - .35); sl -= 2. * bd * (s - .35);
   p.z += off; n = normalize(vec3(n.x - n.z * sl, n.y, n.z + n.x * sl * .3)); vec3 side = vec3(-sl, 0., 1.);

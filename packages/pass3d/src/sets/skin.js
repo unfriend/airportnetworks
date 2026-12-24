@@ -28,7 +28,7 @@ float wave(float d, float h, float j) { float a = 0.; for (int k = 0; k < 4; k++
   // a soft noise: worked out on a computer, looked up in a small picture on a headset or a phone (the same noise, a sixth of the work)
   const NOISE = HI ? `float h1(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float ns(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + vec2(1., 1.)), f.x), f.y); }` : 'uniform sampler2D uNs; float ns(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return texture2D(uNs, (i + f + .5) / 128.).r; }';
   if (!HI) { const a = new Uint8Array(128 * 128).map(() => rnd() * 256), t = new THREE.DataTexture(a, 128, 128, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; u.uNs = { value: t }; }
-  const VS = `attribute vec4 iA, iB; uniform vec3 uKey; varying vec3 vN, vP, vK, vY; varying vec4 vQ; varying vec4 vW; varying float vR; varying vec3 vT; ${MOVE}${LK.GLSL.HAZE}
+  const VS = `attribute vec4 iA, iB; uniform vec3 uKey; varying vec3 vN, vP, vK, vY; varying vec4 vQ; varying vec4 vW; varying float vR; varying vec3 vT; ${MOVE}${LK.GLSL.ROUND}${LK.GLSL.HAZE}
 void main() {
   float kind = iA.w, r = length(position.xz), e = 0., act = 0., bad = 0., s = 1., rad = .098; vec2 c = iA.xy, l = position.xz; vec3 q; float lift = 0., spin = 0.;
   if (kind < 1.5) {
@@ -39,6 +39,7 @@ void main() {
     float sq = length(iA.xy - uSQ); bad = uStuck * smoothstep(.075, .045, sq); act = max(act, uStuck * (1. - uCure) * smoothstep(.0, .5, uStuck) * .35 * exp(-sq * 3.2) * (.6 + .4 * sin(uT * 2.2 + sq * 9.)));
     if (uMound > .01 && sq < .62 * uMound * .92) lift -= .03;
   } else { float on = smoothstep(iB.w - .06, iB.w + .03, uMound * 1.04) * step(.004, uMound); s = on * (.95 + .2 * iB.x); bad = uStuck; c = uSQ + iA.xy * (.90 + .10 * on); lift = iA.z * on - .02; rad = .088; if (s < .02) { gl_Position = vec4(2., 2., 2., 1.); return; } }
+  { float rd = round_(vec3(c.x, hill(c) + lift, c.y), 1.); s *= rd; if (rd < .02) { gl_Position = vec4(2., 2., 2., 1.); return; } }
   float hh = .058 * (kind > 1.5 ? .80 + .5 * iB.y : .52 + 1.05 * iB.y * iB.y), a = kind > 1.5 ? 1.15 : .46; float bl = kind > 1.5 ? 1. - r * r : 1. - r * r * (.35 + .65 * r * r); vec2 of = l * rad * s; vec2 w = c + of; float y = hill(w) + lift + (hh * bl * a * 1.25 + .012 * act - .035 * r * r * r * r) * s - e * .034 * smoothstep(.2, 1., -sign(iA.z) * position.z);
   if (kind > 1.5) { vec3 o = normalize(vec3(iA.x, iA.z + .10, iA.y) + 1e-4), t1 = normalize(cross(o, vec3(.1, .2, 1.))), t2 = cross(o, t1); q = vec3(c.x, hill(c) + lift, c.y) + (t1 * position.x + t2 * position.z) * rad * s * 1.05 + o * (bl * .058) * s; vN = normalMatrix * normalize(o + (t1 * position.x + t2 * position.z) * .85); }
   else { float cs = cos(spin), sn = sin(spin); float sl = (.30 + 1.15 * r * r) * (.75 + .5 * iB.y); vec3 n = normalize(vec3(l.x * sl, 1., l.y * sl)); if (kind > .5) { q = vec3(c.x + of.x * cs, y + of.x * sn, c.y + of.y); n = vec3(n.x * cs - n.y * sn, n.x * sn + n.y * cs, n.z); } else q = vec3(w.x, y, w.y); float hx = hill(c + vec2(.05, 0.)) - hill(c - vec2(.05, 0.)), hz = hill(c + vec2(0., .05)) - hill(c - vec2(0., .05)); n = normalize(n - vec3(hx, 0., hz) * 10.); vN = normalMatrix * n; }
@@ -66,13 +67,14 @@ void main() {
   // what lies under them: wet, red, with fibres every way
   const bg = new THREE.PlaneGeometry(7.6, 7.6, 72, 72); bg.rotateX(-Math.PI / 2); const bed = new THREE.Mesh(bg); bed.name = 'the layer below'; bed.renderOrder = -1;
   LK.show(set, bed, soft => LK.mat(set, `uniform vec3 uKey; varying vec3 vN, vP, vK, vY; varying vec2 vO; ${GL_}${LK.GLSL.HAZE} void main() { vec3 p = position; float d = abs(p.z - wv(p.x)); p.y = hill(p.xz) - .045 - .055 * smoothstep(.36, .10, d); vO = p.xz; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * vec3(0., 1., 0.); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); }`,
-    `uniform float uA; varying vec3 vN, vP, vK, vY; varying vec2 vO; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
+    `uniform float uA; varying vec3 vN, vP, vK, vY; varying vec2 vO; ${LK.GLSL.ROUND}${LK.GLSL.FIN}${LK.GLSL.LIGHT}
 ${NOISE}
 float fb(vec2 p) { float a = 0.; vec2 q = p + .25 * vec2(ns(p * 3.), ns(p * 3. + 9.)); for (int i = 0; i < 4; i++) { float t = float(i) * 1.13 + .4; vec2 d = vec2(cos(t), sin(t)), e = vec2(-d.y, d.x); float v = ns(vec2(dot(q, d) * 5., dot(q, e) * 70.) + float(i) * 17.); a = max(a, smoothstep(.55, .95, v)); } return a; }
 void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
+  if (length(vO - uRound.xz) > uRound.w * .93) discard;
   float f = fb(vO), n = ns(vO * 9.); vec3 N = normalize(vN + (dFdx(f) * normalize(dFdx(vP)) + dFdy(f) * normalize(dFdy(vP))) * -.5), V = normalize(-vP); vec3 alb = mix(vec3(.085, .008, .010), vec3(.30, .075, .060), f * .75) * (.7 + .6 * n); vec3 c = lit(alb, N, V, vK, vY, .55 + .45 * f, .7, .8, .1, .85); gl_FragColor = fin(dusk(veil(c), uA), 1.); }`, u, { defines: soft ? { DISSOLVE: 1 } : {} }));
   // ------------------------------------------------------------------------------------------------ the lights --
   const fly = DOTS.fly(set, { c0: '#ff9a5a', c1: '#ffd9a0', s0: .030, s1: .034, swirl: .30, seed: 23 }), T = fly.to; pts.forEach((p, i) => { T[3 * i] = p[0]; T[3 * i + 1] = hill(p[0], p[1]) + .06; T[3 * i + 2] = p[1]; }); let paired = false;
