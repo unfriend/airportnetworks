@@ -347,20 +347,43 @@ def person(n, i):
 
 
 # ============================================================ the file ==
-FEW = dict(friend=8000, you=8500, cards=0)
-def pack(ms, name, arrays, meta, scale):   # one mesh: position u16, aN s16 (octahedron), aCol u8 (square-root colour, roughness), aBake u8 (open, sun, 1 - thin), aUv u16, aKind u8, aRig u8, aMa aMb aMc s8 (the four morphs)
+FEW = dict(cards={}, friend={'trousers': 120, 'sweater': 200, 'shoes': 120, 'coat.body': 2000, 'coat.sleeve': 1750, 'coat.collar': 420, 'coat.lapel': 560, 'coat.button': 120, 'coat.welt': 20, 'scarf': 1200, 'ends': 1300},
+           you={'slim': 100, 'sweater': 300, 'shoes': 120, 'coat.body': 2300, 'coat.sleeve': 1200, 'coat.lapel': 800, 'coat.button': 150, 'coat.welt': 60})
+SEE = np.array([[x, y, z] for x in (-.15, .1, .4) for y in (1.3, 1.55, 1.8) for z in (.2, .6, 1.25)]); LATER = np.array([[x, y, z] for x in (-.7, .2, 1.1) for y in (1., 2.) for z in (2.6, 4.)])   # (where a head at the seat can be while yours stands open)
+def face():   # the cut face the head fills, a little smaller than it is
+    q = json.load(open(os.path.join(HERE, 'you-profile.json'))); P = np.array(q['front'] + q['nape'][::-1], float)[:, :2]; x, y = np.meshgrid(np.arange(-.02, .36, .006), np.arange(1.24, 1.82, .006)); c = np.stack([x.ravel(), y.ravel()], 1); A, B = P, np.roll(P, -1, 0); on = np.zeros(len(c), bool)
+    for a, b in zip(A, B): on ^= ((a[1] > c[:, 1]) != (b[1] > c[:, 1])) & (c[:, 0] < (b[0] - a[0]) * (c[:, 1] - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
+    c = c[on & (cKDTree(P).query(c)[0] > .009) & (np.hypot(c[:, 0] - .162, .92 * (c[:, 1] - 1.542)) < .29)]; k = np.arange(len(c)) * 4; h = .0031
+    return np.concatenate([np.stack([c[:, 0] + a * h, c[:, 1] + b * h, 0 * c[:, 0] - .004], 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1).reshape(-1, 3), np.concatenate([np.stack([k, k + 1, k + 2], 1), np.stack([k, k + 2, k + 3], 1)])
+
+
+def shown(v, f, more=(), own=True, eyes=SEE):   # (which of these faces a head there sees, from either side, with those beside them; the rest lies behind them or under them)
+    R = Rays(([(v, f)] if own else []) + list(more)); w = v[f]; c = w.mean(1); on = np.zeros(len(f), bool)
+    for q in [c] + [.8 * w[:, i] + .2 * c for i in range(3)]:
+        for e in eyes: d = q - e; l = np.linalg.norm(d, axis=1); on |= R.far(np.repeat(e[None], len(q), 0), d / l[:, None]) > l - .0025
+    u, at = np.unique(v.round(5), axis=0, return_inverse=True); g = at.ravel()[f]; p = np.zeros(len(u), bool); p[g[on].ravel()] = True; return p[g].any(1)
+def pack(ms, name, arrays, meta, scale, tags=()):   # one mesh: position u16, aN s16 (octahedron), aCol u8 (square-root colour, roughness), aBake u8 (open, sun, 1 - thin), aUv u16, aKind u8, aRig u8, aMa aMb aMc s8 (the four morphs)
     m = joined(ms); v = m['v']; lo, hi = v.min(0), v.max(0); n = unit(m['n']); q = n[:, :2] / np.abs(n).sum(1, keepdims=True); neg = n[:, 2] < 0; q = np.where(neg[:, None], (1 - np.abs(q[:, ::-1])) * np.where(q >= 0, 1, -1), q); u8 = lambda x: np.clip(np.round(x * 255), 0, 255).astype(np.uint8)
     f = m['f'].astype(np.uint32); g = np.zeros_like(f.ravel()); mo.optimize_vertex_cache(g, f.ravel(), len(f) * 3, len(v)); u, first = np.unique(g, return_index=True); order = u[np.argsort(first)]; no = np.zeros(len(v), np.uint32); no[order] = np.arange(len(order)); g = no[g]
     D = np.stack([m['D'][:, k] / scale[k] for k in range(4)], 1).reshape(-1, 12); D = np.clip(np.round(D * 127), -127, 127).astype(np.int8)
-    few, fine = np.zeros(0, np.uint32), len(g)   # (after the fine index a coarse one over the same points, for when your head stands open; what the opening takes away is left out of it)
-    if name in FEW:
-        k = f if name == 'friend' else f[~(((v[f][:, :, 2] > .004) & (np.linalg.norm((v[f] - [.162, 1.542, 0]) * [1, .92, 1], axis=2) < .304) & (np.isin(m['kind'], (SKIN, EYE, TEETH, 6)) if name == 'you' else True)[f]).all(1))] if name == 'you' else f[~((v[f][:, :, 2] > .004) & (np.linalg.norm((v[f] - [.162, 1.542, 0]) * [1, .92, 1], axis=2) < .304)).all(1)]
-        if FEW[name] and len(k) > FEW[name]: at = np.concatenate([n, np.sqrt(np.clip(m['col'], 0, 1)), m['open'][:, None], np.minimum(m['rim'], .012)[:, None] / .012], 1).astype(np.float32); d = np.zeros(k.size, np.uint32); k = d[:mo.simplify_with_attributes(d, k.ravel().astype(np.uint32), v.astype(np.float32), at, np.array([.12] * 3 + [.1] * 3 + [.06, .05], np.float32), target_index_count=3 * FEW[name], target_error=.05, options=0)]
-        few = no[k.ravel()]; g = np.concatenate([g, few])
+    few, fine, parts = np.zeros(0, np.uint32), len(g), []   # (after the fine index a coarse one over the same points, for when your head stands open; what the opening takes away is left out of it)
+    for eyes in ([SEE, LATER] if name == 'friend' else [SEE] if name in FEW else []):   # (his, twice: he fades, later on, before a seat further off)
+        w = v[f]; k = np.ones(len(f), bool)
+        if name != 'friend': k &= ~((w[:, :, 2] > .004) & (np.linalg.norm((w - [.162, 1.542, 0]) * [1, .92, 1], axis=2) < .304) & (np.isin(m['kind'], (SKIN, EYE, TEETH, 6)) | (name == 'cards'))[f]).all(1)
+        a = np.flatnonzero(k); k[a[~shown(v, f[a], [face()] if name != 'friend' else [], name != 'cards', eyes)]] = False
+        if name != 'cards': low = (np.isin(m['kind'], (SKIN, 6))[f] & (w[:, :, 1] < 1.3)).all(1) & k; a = f[low]; d = np.zeros(max(a.size, 1), np.uint32); hands = d[:mo.simplify(d, a.ravel().astype(np.uint32), v.astype(np.float32), target_index_count=3 * 420, target_error=.1)].reshape(-1, 3); k &= ~low; print('   hands', len(a), len(hands), end=';')
+        else: hands = f[:0]
+        of = np.repeat(np.arange(len(ms)), [len(q['v']) for q in ms])[f[:, 0]]; L = []
+        for i, (pt, tag) in enumerate(zip(ms, tags or [''] * len(ms))):   # (the face, the hat and the scarf stay as fine as they are; what hangs under them goes coarse)
+            e = f[k & (of == i)]; t = FEW[name].get(tag, 0) * len(pt['f']) // max(1, sum(len(u['f']) for u, g_ in zip(ms, tags) if g_ == tag))
+            if t and len(e) > t: at = np.concatenate([n, np.sqrt(np.clip(m['col'], 0, 1)), m['open'][:, None], np.minimum(m['rim'], .012)[:, None] / .012], 1).astype(np.float32); d = np.zeros(e.size, np.uint32); e = d[:mo.simplify_with_attributes(d, e.ravel().astype(np.uint32), v.astype(np.float32), at, np.array([.12] * 3 + [.1] * 3 + [.06, .05], np.float32), target_index_count=3 * t, target_error=.05, options=0)].reshape(-1, 3)
+            L.append(e); print('  ', tag, len(pt['f']), (k & (of == i)).sum(), len(e), end=';')
+        k = np.concatenate(L + [hands])
+        few = no[k.ravel()]; parts.append([len(g), len(few)]); g = np.concatenate([g, few]); print('   in all', len(few) // 3)
     A = dict(index=g.astype(np.uint16) if len(order) < 65536 else g, position=np.round((v - lo) / (hi - lo) * 65535).astype(np.uint16)[order], aN=np.round(q * 32767).astype(np.int16)[order], aCol=np.concatenate([u8(np.sqrt(np.clip(m['col'], 0, 1))), u8(m['rough'][:, None])], 1)[order], aBake=np.stack([u8(np.clip(m['open'], 0, 1)), u8(m['sun']), u8(1 - m['thin']), u8(np.clip(m['rim'] / K.FAR, 0, 1))], 1)[order],
              aUv=np.clip(np.round(m['uvn'] * 65535), 0, 65535).astype(np.uint16)[order], aKind=np.stack([m['kind'], m['who'], m['kind'] * 0, m['kind'] * 0], 1).astype(np.uint8)[order], aRig=u8(m['rig'])[order], aMa=D[order][:, 0:4], aMb=D[order][:, 4:8], aMc=D[order][:, 8:12])
     for k, a in A.items(): arrays[f'{name}.{k}'] = a.reshape(-1)
-    meta[name] = dict(box=[lo.tolist(), (hi - lo).tolist()], tris=len(f), fine=fine, points=len(order)); print(name, len(f), 'triangles, coarse', len(few) // 3, ';', len(order), 'points')
+    meta[name] = dict(box=[lo.tolist(), (hi - lo).tolist()], tris=len(f), fine=fine, few=parts, points=len(order)); print(name, len(f), 'triangles', len(order), 'points')
 
 
 def write(name, arrays, images, meta):
@@ -384,7 +407,7 @@ def main():
         if i: A[:h, :w] = pic
         else: q = np.asarray(pic, np.float32)[:h // 2 * 2, :w // 2 * 2]; q = q.reshape(h // 2, 2, w // 2, 2, 4).mean((1, 3)); A[:h // 2, CW + 10:CW + 10 + w // 2] = q
         e = s2l(tex(f'eyes/materials/{b.W["eye"]}.png')[..., :3]); k = e.shape[0] // EZ; e = e[:EZ * k, :EZ * k].reshape(EZ, k, EZ, k, 3).mean((1, 3)); x, y = eyeat(i); e = e * .75 + .25 * e.mean(2, keepdims=True); A[y:y + EZ, x:x + EZ, :3] = np.sqrt(e)
-        fine = [m for m in head + L]; count = {} if not i else count; R = Rays([(m['v'], m['f']) for m in fine] + [floor]); out = []
+        fine = [m for m in head + L]; count = {} if not i else count; R = Rays([(m['v'], m['f']) for m in fine] + [floor]); out, tags = [], []
         for m in fine:
             nm = m.pop('name', None); to = m.pop('tris', None)
             if to and nm != 'coat.button':   # a coat: lit while it is still fine; what lies wholly under something is left out
@@ -398,9 +421,9 @@ def main():
             elif k in (KNIT, ENDS): m['uvn'] = uv / 512 + .5
             elif k in (CLOTH, MASK): m['uvn'] = uv / 2.2 + .5
             else: m['uvn'] = uv * 0
-            out.append(m)
+            out.append(m); tags.append(nm or '')
         if n == 'friend': k = mask(b, head); k.pop('name', None); k['open'], k['sun'] = light(R, k['v'], k['n']); k['who'] = np.full(len(k['v']), 0); k['uvn'] = k['uv'] / 2.2 + .5; pack([k], 'mask', arrays, meta, S)
-        pack(out, n, arrays, meta, S); B = Rays([(m['v'], m['f']) for m in head + L])
+        pack(out, n, arrays, meta, S, tags); B = Rays([(m['v'], m['f']) for m in head + L])
         for m in hair:
             nm = m.pop('name'); c = b.X[b.g][HEADW[b.g] > .95].mean(0)
             if nm == 'wisps': m['uvn'] = m['uv']; m['open'], m['sun'] = light(B, m['v'], m['n'], off=.004); m['kind'] = np.full(len(m['v']), 4); m['who'] = np.full(len(m['v']), i); cards.append(m); continue
