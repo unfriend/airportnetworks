@@ -1,6 +1,6 @@
 # The square (set `crowd`)
 
-Data: `data/crowd.bin` (1,479 kB; the team has its own, `team.md`), made by `src/models/crowd.mjs`; from `data/city.bin` what stands on the
+Data: `data/crowd.bin` (1,618 kB; the team has its own, `team.md`), made by `src/models/crowd.mjs`; from `data/city.bin` what stands on the
 square and the town far off (meshes and pictures `stay`, `squareOn`, `stayOn`, `skyline`). Drawn by `src/sets/crowd.js`; the light, the sky and
 the stones are `src/sets/place.js`, which `src/sets/city.js` uses too.
 
@@ -31,6 +31,9 @@ rare diseases have a known genetic cause" is wrong (6,000 are known, most of the
   one meets first (a leg that presses against a coat is not seen through it), and its triangles are cut exactly along the edge between two
   colours: hems are clean. In the middle distance a head takes its face from the near figure's pictures (`hung`, arrays `s_n`, `s_c`).
   Whoever stands more than 24 m from all three views is a card (`flat`): a card's dots are as fine as the screen's there.
+- **Who is shown at which level** goes, among the near and the middling, by how far they stand from the seat (`span`, `FINE` in `sets/crowd.js`:
+  the finest within 16 m, the middling within 26 m; never by the live head): each of them is in the mesh a second time, one level plainer, the
+  nearest first, so that two draws of a piece of the same buffers are enough. She is always the finest, and so are those who walk.
 - **The square** is no real place: slabs of 90 by 60 cm from three beds of stone, mended in places, a gutter of setts a metre and a half wide
   between flush kerbs, rings of setts round the fountain, three pale courses that run from it to the lamps (`paved` in `sets/place.js`), an iron
   cover, damp. Low light from the left, shadows about twice a person's height, soft. All shade is worked out beforehand; nothing casts a shadow
@@ -65,7 +68,8 @@ rare diseases have a known genetic cause" is wrong (6,000 are known, most of the
 All of it comes from the story's second (`uLive`) and each person's number: a jump gives the picture that playing gives, a pause holds it.
 Explore mode runs it on its own clock.
 
-- **Who stands** (`LIFE` in `sets/crowd.js`, in the vertex shader; the team uses the same): the weight goes over from foot to foot (1 to 3 cm at the
+- **Who stands** (`livingOf` in `sets/crowd.js`, once a frame on the processor, a row a person of a small picture of numbers; `LIFE` in the vertex shader only
+  reads the trunk's and one limb's turn from it; the team uses the same): the weight goes over from foot to foot (1 to 3 cm at the
   hips, nothing at the feet), the trunk turns a little, the chest breathes in a little quicker than out. Nothing swings: `rest` holds, and at some
   moment of its own goes over to the next hold; a head is at rest 45 to 90 % of the time. People near each other are a conversation (`talks`): one
   speaks at a time, the others look there one after the other, look away now and then and nod; who speaks moves forearm and hand. Big turns of
@@ -78,7 +82,7 @@ Explore mode runs it on its own clock.
   cross before her at 224 to 226.6 s, a man on the phone who passes behind her at 225 to 229 s, two with rucksacks further off. The ways keep 1 m from
   everybody who stands (four of the near ones had to go). `gaitsOf` reckons their bones once a frame (0.01 ms), `STROLL` puts each point on
   them. A foot that is down stays down: it slides 1 to 5 cm a second (the middle value) at a pace of 1.1 to 1.2 m a second. Their shadow and the shade under
-  their feet go with them, drawn by the floor from seven points a person (`passing`); sun, lamps and her light fall on them where they are.
+  their feet go with them, drawn from seven points a person (`passing`) by a piece of ground of their own under each (`tread`); sun, lamps and her light fall on them where they are.
 - Nobody else is caught in mid-step: `coat`, `behind`, `run`, `bag` and `pram` stand now.
 - The grain of cloth stays on the cloth (`grainAt`, `grainBy` in `sets/look.js`).
 
@@ -94,11 +98,25 @@ The pictures' sizes are kept with a target in kB (`picture`): ImageMagick here p
 
 ## What it costs
 
-Square 9 draws, 139,000 triangles, right under the limit of 140,000: anything added has to be paid for. (Before anybody moved: 9 and 137,000.) `cost.mjs` reckons 5.2 to 5.5 ms of a
-Quest 3's 11.1 ms while it stands, 5.4 to 5.9 ms in the dive (with the town 161,000 to 175,000 triangles in 17 draws, 219 to 222.4 s) and up to
-8.3 ms in the change to the network (260,000 triangles in 16 draws on the page, 235 to 235.8 s: 122,000 of them the network's). Built in 0.5 to
-2 s in software drawing, a figure at a time. Not measured on a headset. `cost.mjs` counts no work in
-the vertex shader, so it cannot see what the life costs: that is for the headset to say. `crowd.bin` is 51 kB larger than when they stood still.
+Measured on a Quest 3 (q3u, 120 Hz, view fixed, story paused; 24 December 2026), busy milliseconds of a frame, before and after the work on what the
+movement costs, one after the other on the same headset:
+
+| s | 219 | 220 | 221 | 222 | 223 | 226 | 228 | 230.5 | 234 | 235 | 235.2 | 235.4 | 235.5 | 235.7 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| before | 10.1 | 14.3 | 14.1 | 14.4 | 11.7 | 11.2 | 11.2 | 11.6 | 11.6 | 13.0 | 14.0 | 15.6 | 16.5 | 16.6 |
+| after | 9.9 | 9.3 | 9.5 | 9.7 | 7.4 | 7.6 | 7.6 | 7.0 | 7.1 | 7.9 | 9.1 | 9.3 | 9.1 | 6.8 |
+
+**Not explained:** in some runs of the later builds a still picture that takes 9 to 10 ms takes 13 to 15 ms for two or three seconds, about every ten seconds. It
+came in 6 of 9 runs of the builds with two levels in one mesh and in none of the 6 timed before them; the same files ran with it and without it.
+It was not seen where a frame is under 8.3 ms.
+
+The headset runs the vertex shader for both eyes and again for its tiles, and `cost.mjs` counts none of that. What helped, the most first: the turns
+reckoned once a person; fewer triangles further off (the people 105,000 at every second before, 52,000 to 101,000 now); no `discard` in what is large and no wiping of the depth in the middle of a
+picture (a headset cannot leave out what is hidden after either; `uBehind` in `sets/look.js` puts the others further off instead); the lamps' light on
+people reckoned once a point; the stones' noise from a small picture (`tLay`). In the change to the network the square is
+let go when 7 % of it is left, and the map shows its least threads only then (`sets/net.js`).
+
+11 draws. Built in 0.5 to 2 s in software drawing, a figure at a time.
 
 ## What is weak
 
@@ -108,6 +126,7 @@ the vertex shader, so it cannot see what the life costs: that is for the headset
 - The baked shade between a standing person's arm and trunk does not follow the arm. At the sizes of these movements it does not show.
 - Whoever stays in explore mode sees the same five come round every 46 s.
 - No steam, no pigeons, no child that tugs at a hand.
-- In the middle distance people have few fingers; from a headset that walks up to them that shows.
+- In the middle distance people have few fingers; from a headset that walks up to them that shows. Who is the finest goes by the seat, not by the head, so
+  whoever walks (or goes with the sticks) to people more than 16 m from the seat finds them plain, which before the levels went by distance was so for fewer.
 - 48 pictures serve all the cards; colours, mirror images and sizes hide it, not completely.
 - The limes are twigs of seven leaves on a few boughs: close by one sees through them.

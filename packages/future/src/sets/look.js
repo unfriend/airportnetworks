@@ -99,7 +99,7 @@ vec3 fxEye() { return (uSI * vec4(cameraPosition, 1.0)).xyz; }
 float fxFog(float d) { float x = max(d * uNear - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
 vec3 fxTurn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec3 fxOct(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.0); n.xy += vec2(n.x < 0.0 ? t : -t, n.y < 0.0 ? t : -t); return normalize(n); }
-vec4 fxClip(vec3 P) { return projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); }
+uniform highp float uBehind; vec4 fxClip(vec3 P) { vec4 c = projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); c.z += uBehind * (c.w - c.z); return c; }   // (uBehind: behind a set that goes in front of it, below)
 float fxWide(vec4 c) { return max(c.w, 0.01) / (uPx * projectionMatrix[1][1]); }   // one pixel's width there
 `;
   // the light on a surface. M: colour, roughness, metal, coat (a clear skin's share), open (what baked shade leaves of the light
@@ -264,7 +264,7 @@ void main() {
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0),
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uBehind: { get value() { return front.set && front.set !== set && front.set.group.visible && u.uFin.value > .5 ? .99 : 0; }, set value(v) {} },
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
     const up = set.group.updateMatrixWorld;
     set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
@@ -273,7 +273,7 @@ void main() {
   const mark = (t, name, by) => t.split(name).join(by || '');
   function shader(set, kind, vs, fs, o, own, def) {
     if (!u.uEnv.value) while (!prep()) { /* (the load asks FX.prep first; a page that does not gets it here, at once) */ }
-    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
+    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uBehind: f.uBehind, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0').split('FX_GPOS').join(o.grainAt || 'p').split('FX_GNOR').join(o.grainBy || 'n');   // (grainAt, grainBy: the point and normal the grain goes by, where `move` bends the model and the grain must stay on it)
     fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
@@ -544,7 +544,9 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     return g;
   }
 
-  // front.set: a set that covers all the others while it goes (sets/crowd.js). As long as more than half of it is there, no thread of theirs says how near it is
+  // front.set: a set that covers all the others while it goes (sets/crowd.js). As long as more than half of it is there, no thread of theirs says how near it is.
+  // Straight to the screen (a headset) every other set is meanwhile said to be a hundred times as far off (uBehind), so that this one hides it whatever it stands in: a depth
+  // buffer wiped in the middle of a picture costs a headset one to two milliseconds
   const front = { set: null };
   // =========================================================== the backdrop, the frame ==
   // a mood: { top, low, pool: '#rrggbb' as they show on a screen (pool: the brightest, behind the subject), size (how wide the pool, 1),

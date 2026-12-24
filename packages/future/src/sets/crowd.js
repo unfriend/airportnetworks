@@ -9,7 +9,8 @@
 //   FOLK.mesh(which)        that mesh's geometry, in metres: position, aN, aUv (into the pictures of folds, paint and shade), aCol, aBake (open,
 //                           sun, no light through, and in the square how much of her light it sees), aLit (how far from their own heart, of
 //                           1.6 m; when they light up, 255 never; who; which part, times 16, and what the point hangs on), aFoot (where they stand, mm),
-//                           aLife, aPiv, aEl (how it can move: LIFE)
+//                           aLife (how far it goes along with what it hangs on: LIFE; the turns themselves, a row a person: livingOf)
+//                           userData.span: where the finest, the middling and the plain ones begin and end in it, the nearest first
 //   FOLK.pick(set, o)       FX.solid for it (o.move, o.body and the rest as there); FOLK.last(material, line): what it ends with
 const folkOf = file => {
   const done = {}, jobs = {}; let figs = null;
@@ -45,16 +46,26 @@ const folkOf = file => {
   }
   function* join(k, plain) {
     if (!figs) figs = yield* unpack();
-    const A = n => MODELS.arr(file, n), M = MODELS.meta(file), W = A(k + '_where'), I = A(k + '_who'), L = A(k + '_pal'), sun = A(k + '_sun'), red = k === 'c' ? A('c_red') : [], n = W.length / 4, one = e => figs[I[4 * e]][plain ? 2 : I[4 * e + 1]];
-    let nv = 0, ni = 0; for (let e = 0; e < n; e++) { nv += one(e).n; ni += one(e).idx.length; }
-    const pos = new Float32Array(3 * nv), nor = new Int16Array(2 * nv), uv = new Uint16Array(2 * nv), col = new Uint8Array(4 * nv), bake = new Uint8Array(4 * nv), lit = new Uint8Array(4 * nv), foot = new Int16Array(2 * nv), life = new Uint8Array(4 * nv), piv = new Uint8Array(4 * nv), el = new Int16Array(4 * nv), RIG = A('f_rig'), talk = A(k + '_talk'), ramp = (a, b, x) => { x = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return x * x * (3 - 2 * x); }, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-    let o = 0, w = 0, seen = 0;
-    for (let e = 0; e < n; e++) {
-      const s = one(e), x = W[4 * e], z = W[4 * e + 1], c = Math.cos(W[4 * e + 2]), d = Math.sin(W[4 * e + 2]), g = W[4 * e + 3] < 0 ? -1 : 1, S = Math.abs(W[4 * e + 3]) / 1000, h = M.figs[I[4 * e]].chest, when = k === 'c' ? I[4 * e + 2] : e, b0 = o, walks = k === 'c' ? I[4 * e + 3] : 0, fx = walks ? walks - 1 : Math.round(1000 * x), fz = walks ? 0 : Math.round(1000 * z);
+    const A = n => MODELS.arr(file, n), M = MODELS.meta(file), W = A(k + '_where'), I = A(k + '_who'), L = A(k + '_pal'), sun = A(k + '_sun'), red = k === 'c' ? A('c_red') : [], n = W.length / 4, level = e => (plain ? 2 : I[4 * e + 1]);
+    // (the square's: whoever is not drawn as plain as can be is there a second time, one step plainer, for when they stand further off: `span`, below. The light on
+    // the plainer one's points is that of the nearest point of the same stuff on the other)
+    const all = []; for (let e = 0; e < n; e++) all.push([e, level(e), 0]); if (k === 'c') for (let e = 0; e < n; e++) if (level(e) < 2) all.push([e, level(e) + 1, 1]); const one = q => figs[I[4 * q[0]]][q[1]], kin = {}, like = (a, b) => { const na = a.points || a.n, nb = b.points || b.n, to = new Uint16Array(nb); for (let i = 0; i < nb; i++) { const x = b.raw[3 * i], y = b.raw[3 * i + 1], z = b.raw[3 * i + 2], P = b.part[b.first + i]; let best = 1e12; for (let j = 0; j < na; j++) { const dy = a.raw[3 * j + 1] - y, d2 = dy * dy; if (d2 >= best) continue; const d = d2 + (a.raw[3 * j] - x) ** 2 + (a.raw[3 * j + 2] - z) ** 2 + (a.part[a.first + j] === P ? 0 : 1e4); if (d < best) { best = d; to[i] = j; } } } return to; };
+    let nv = 0, ni = 0; for (const q of all) { nv += one(q).n; ni += one(q).idx.length; }
+    const pos = new Float32Array(3 * nv), nor = new Int16Array(2 * nv), uv = new Uint16Array(2 * nv), col = new Uint8Array(4 * nv), bake = new Uint8Array(4 * nv), lit = new Uint8Array(4 * nv), foot = new Int16Array(2 * nv), life = new Uint8Array(4 * nv), RIG = A('f_rig'), ramp = (a, b, x) => { x = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return x * x * (3 - 2 * x); }, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    // (their triangles come from the nearest to the furthest as the story looks at them, from FROM: what stands behind somebody is then not lit in vain)
+    const FROM = k === 'c' ? [4, 15] : [3, 19], near = (a, b) => (k === 'c' ? !b[0] - !a[0] : 0) || (W[4 * a[0]] - FROM[0]) ** 2 + (W[4 * a[0] + 1] - FROM[1]) ** 2 - (W[4 * b[0]] - FROM[0]) ** 2 - (W[4 * b[0] + 1] - FROM[1]) ** 2, start = new Map(), span = [];
+    // (she, the first of them, is always the nearest)
+    // (span: of the finest and of the middling, each: how many, and where in the index the finer of the nearest 0, 1, 2 .. begin and the plainer of all the others end.
+    // The finer lie from the furthest to the nearest, then come those who are always plain, then the plainer from the furthest to the nearest: one stretch, whoever is what)
+    { let w = 0; const lay = l => { for (const q of l) { start.set(q, w); w += one(q).idx.length; } }; if (k !== 'c') lay(all.slice().sort(near)); else for (const l of [0, 1]) { const fine = all.filter(q => !q[2] && q[1] === l).sort(near), less = fine.map(q => all.find(r => r[2] && r[0] === q[0])), m = fine.length, from = [], to = []; lay(fine.slice().reverse()); const mid = w; if (l) lay(all.filter(q => !q[2] && q[1] === 2).sort(near)); lay(less.slice().reverse()); for (let i = 0; i <= m; i++) { from.push(i ? start.get(fine[i - 1]) : mid); to.push(i < m ? start.get(less[i]) + one(less[i]).idx.length : (m ? start.get(less[m - 1]) : w)); } span.push({ from, to, at: fine.flatMap(q => [W[4 * q[0]], W[4 * q[0] + 1], I[4 * q[0] + 3]]) }); } }
+    let o = 0, seen_ = 0; const first = [];
+    for (const q of all) {
+      const w = start.get(q), e = q[0], s = one(q), seen = q[2] ? first[e] : seen_; let as = null; if (q[2]) { const f = I[4 * e] + '/' + q[1]; as = kin[f] || (kin[f] = like(figs[I[4 * e]][q[1] - 1], s)); } else { first[e] = seen_; seen_ += s.points || s.n; }
+      const x = W[4 * e], z = W[4 * e + 1], c = Math.cos(W[4 * e + 2]), d = Math.sin(W[4 * e + 2]), g = W[4 * e + 3] < 0 ? -1 : 1, S = Math.abs(W[4 * e + 3]) / 1000, h = M.figs[I[4 * e]].chest, when = k === 'c' ? I[4 * e + 2] : I[4 * e + 2] * 80, b0 = o, walks = k === 'c' ? I[4 * e + 3] : 0, fx = walks ? walks - 1 : Math.round(1000 * x), fz = walks ? 0 : Math.round(1000 * z);
       // where their joints are, in metres from where they stand: neck; shoulders, elbows, wrists, hips, knees, ankles, balls of the feet (left, right); and how
       // much of each thing they do a point of the trunk has, by its height: the weight goes from foot to foot at the hips, half of it is countered above
-      const F = M.figs[I[4 * e]], R0 = 50 * I[4 * e], J = i => { const a = R0 + 3 * i, u = g * RIG[a] * S, w_ = RIG[a + 2] * S; return [u * c + w_ * d, RIG[a + 1] * S, w_ * c - u * d]; }, JT = [], low = F.ease <= .3, face = Math.round(W[4 * e + 2] / (2 * Math.PI) * 256) & 255; for (let i = 0; i < 15; i++) JT.push(J(i)); const yS = (JT[1][1] + JT[2][1]) / 2, yH = (JT[7][1] + JT[8][1]) / 2, yA = Math.min(JT[11][1], JT[12][1]), yB = yH + .8 * (yS - yH);
-      const goes = y => F.ease * (low ? .6 * ramp(yH, yS, y) : y < yA ? 0 : y < yH ? (y - yA) / (yH - yA) : 1 - .65 * Math.min(1, (y - yH) / (yS - yH))), turns = y => ramp(yH + .02, yB, y) * (low ? .6 : 1), top = goes(yS), code = talk[4 * e], b8 = (o4, q, a) => { piv[o4] = Math.max(0, Math.min(255, Math.round(100 * q[0]) + 128)); piv[o4 + 1] = Math.min(255, Math.round(125 * q[1])); piv[o4 + 2] = Math.max(0, Math.min(255, Math.round(100 * q[2]) + 128)); piv[o4 + 3] = a; };
+      const F = M.figs[I[4 * e]], R0 = 50 * I[4 * e], J = i => { const a = R0 + 3 * i, u = g * RIG[a] * S, w_ = RIG[a + 2] * S; return [u * c + w_ * d, RIG[a + 1] * S, w_ * c - u * d]; }, JT = [], low = F.ease <= .3, far = k === 'c' && q[1] > 1; for (let i = 0; i < 15; i++) JT.push(J(i)); const yS = (JT[1][1] + JT[2][1]) / 2, yH = (JT[7][1] + JT[8][1]) / 2, yA = Math.min(JT[11][1], JT[12][1]), yB = yH + .8 * (yS - yH);
+      const goes = y => F.ease * (low ? .6 * ramp(yH, yS, y) : y < yA ? 0 : y < yH ? (y - yA) / (yH - yA) : 1 - .65 * Math.min(1, (y - yH) / (yS - yH))), turns = y => ramp(yH + .02, yB, y) * (low ? .6 : 1), top = goes(yS);
       for (let j = 0; j < s.n; j++, o++) {
         const v = s.at[j], a = 3 * v, px = g * s.raw[a] * S, py = s.raw[a + 1] * S, pz = s.raw[a + 2] * S;
         const lx = walks ? px : px * c + pz * d, lz = walks ? pz : pz * c - px * d; pos[3 * o] = walks ? lx : lx + x; pos[3 * o + 1] = py; pos[3 * o + 2] = walks ? lz : lz + z;
@@ -63,22 +74,23 @@ const folkOf = file => {
         nor[2 * o] = ax * 32767; nor[2 * o + 1] = ay * 32767; uv[2 * o] = s.uv[2 * j]; uv[2 * o + 1] = s.uv[2 * j + 1]; foot[2 * o] = fx; foot[2 * o + 1] = fz;
         const P = s.part[s.first + v], b = 60 * e + 4 * P, tn = s.tone ? Math.sqrt(s.tone[s.own ? j : s.first + v] / 196) : 1, dist = Math.hypot(px - g * h[0], py - h[1], pz - h[2]);
         col[4 * o] = Math.min(255, L[b] * tn); col[4 * o + 1] = Math.min(255, L[b + 1] * tn); col[4 * o + 2] = Math.min(255, L[b + 2] * tn); col[4 * o + 3] = L[b + 3];
-        bake[4 * o] = s.tone && !s.own ? s.open[s.first + v] : s.open[j]; bake[4 * o + 1] = plain ? 255 : sun[seen + v]; bake[4 * o + 2] = 255; bake[4 * o + 3] = !plain && seen + v < red.length ? red[seen + v] : 0;
-        lit[4 * o] = Math.min(255, dist * 159); lit[4 * o + 1] = when; lit[4 * o + 2] = (e * 97) & 255;
+        bake[4 * o] = s.tone && !s.own ? s.open[s.first + v] : s.open[j]; const lt = seen + (as ? as[v] : v); bake[4 * o + 1] = plain ? 255 : sun[lt]; bake[4 * o + 2] = 255; bake[4 * o + 3] = !plain && lt < red.length ? red[lt] : 0;
+        lit[4 * o] = Math.min(255, dist * 159); lit[4 * o + 1] = when; lit[4 * o + 2] = e;
         // what it hangs on, and how much of what its limb does it does
         const h1 = s.hang[2 * (s.first + v)], h2 = s.hang[2 * (s.first + v) + 1], w1 = 17 * (h1 >> 4), w2 = 17 * (h2 & 15), w3 = 17 * (h2 >> 4), o4 = 4 * o; let on = h1 & 15; const arm = on === 2 || on === 3, does = arm ? F.arms[on - 2] : 0; if (on === 7 || (arm && !does)) on = on === 7 ? 7 : 0;
         if (walks) { lit[o4 + 3] = P * 16 + 8 + (on === 7 ? 0 : on); if (on && on < 7) { life[o4] = w1; life[o4 + 1] = w2; life[o4 + 2] = w3; } life[o4 + 3] = 255 * turns(py); continue; }
         let sw = 0, tw = 0, br = 0; if (on !== 7) { sw = goes(py); tw = turns(py); }
-        if (on === 1) { const w = w1 / 255; sw += (top - sw) * w; tw += ((low ? .6 : 1) - tw) * w; br = w1; b8(o4, JT[0], face); el[o4] = talk[4 * e + 1]; el[o4 + 1] = talk[4 * e + 2]; el[o4 + 2] = talk[4 * e + 3]; el[o4 + 3] = code; }
-        else if (arm && on) { const w = w1 / 255, i = on - 2, H = JT[1 + i], E = JT[3 + i], X = JT[5 + i], up = w2 > 127, A0 = up ? E : H, A1 = up ? X : E; let al = 0, l2 = 0; for (let q3 = 0; q3 < 3; q3++) { al += ((q3 ? (q3 > 1 ? lz : py) : lx) - A0[q3]) * (A1[q3] - A0[q3]); l2 += (A1[q3] - A0[q3]) ** 2; } al = Math.max(0, Math.min(1, al / l2)); sw += (top - sw) * w; tw += ((low ? .6 : 1) - tw) * w; if (does === 6) { const a = 1 - w * (up ? .5 + .5 * al : .5 * al); sw *= a; tw *= a; } br = w1; life[o4 + 3] = w2; b8(o4, H, face); el[o4] = 1000 * E[0]; el[o4 + 1] = 1000 * E[1]; el[o4 + 2] = 1000 * E[2]; el[o4 + 3] = code + does; }
-        else { b8(o4, JT[0], face); if (!on) br = 255 * ramp(yH + .06, yH + .7 * (yS - yH), py) * (1 - ramp(yS - .03, yS + .06, py)) * Math.max(0, .35 + .65 * nz / (Math.hypot(nx, ny, nz) || 1)); on = 0; }
+        if (on === 1) { const w = w1 / 255; sw += (top - sw) * w; tw += ((low ? .6 : 1) - tw) * w; br = w1; }
+        else if (arm && on) { const w = w1 / 255, i = on - 2, H = JT[1 + i], E = JT[3 + i], X = JT[5 + i], up = w2 > 127, A0 = up ? E : H, A1 = up ? X : E; let al = 0, l2 = 0; for (let q3 = 0; q3 < 3; q3++) { al += ((q3 ? (q3 > 1 ? lz : py) : lx) - A0[q3]) * (A1[q3] - A0[q3]); l2 += (A1[q3] - A0[q3]) ** 2; } al = Math.max(0, Math.min(1, al / l2)); sw += (top - sw) * w; tw += ((low ? .6 : 1) - tw) * w; if (does === 6) { const a = 1 - w * (up ? .5 + .5 * al : .5 * al); sw *= a; tw *= a; } br = w1; life[o4 + 3] = w2; on += w2 < 8 ? 0 : w2 > 247 ? 2 : 4; }
+        else { if (!on) br = 255 * ramp(yH + .06, yH + .7 * (yS - yH), py) * (1 - ramp(yS - .03, yS + .06, py)) * Math.max(0, .35 + .65 * nz / (Math.hypot(nx, ny, nz) || 1)); on = 0; }
+        if (far && on) { on = 0; br = 0; }   // (far off the weight goes to and fro, no more)
         life[o4] = 255 * Math.min(1, sw / 1.2); life[o4 + 1] = 255 * tw; life[o4 + 2] = br; lit[o4 + 3] = P * 16 + on;
       }
-      seen += s.points || s.n; const p = s.idx; for (let j = 0; j < p.length; j += 3) { idx[w + j] = p[j] + b0; idx[w + j + 1] = p[j + (g < 0 ? 2 : 1)] + b0; idx[w + j + 2] = p[j + (g < 0 ? 1 : 2)] + b0; }
-      w += p.length; yield 0;
+      const p = s.idx; for (let j = 0; j < p.length; j += 3) { idx[w + j] = p[j] + b0; idx[w + j + 1] = p[j + (g < 0 ? 2 : 1)] + b0; idx[w + j + 2] = p[j + (g < 0 ? 1 : 2)] + b0; }
+      yield 0;
     }
     const G = new THREE.BufferGeometry(), at = (n, a, w, norm) => G.setAttribute(n, new THREE.BufferAttribute(a, w, norm));
-    at('position', pos, 3); at('aN', nor, 2, true); at('aUv', uv, 2, true); at('aCol', col, 4, true); at('aBake', bake, 4, true); at('aLit', lit, 4, true); at('aFoot', foot, 2); at('aLife', life, 4, true); at('aPiv', piv, 4); at('aEl', el, 4); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.userData = { box: [[0, 0, 0], [1, 1, 1]], tris: ni / 3 }; G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    at('position', pos, 3); at('aN', nor, 2, true); at('aUv', uv, 2, true); at('aCol', col, 4, true); at('aBake', bake, 4, true); at('aLit', lit, 4, true); at('aFoot', foot, 2); at('aLife', life, 4, true); G.setIndex(new THREE.BufferAttribute(idx, 1)); G.userData = { box: [[0, 0, 0], [1, 1, 1]], tris: ni / 3, span }; G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     return G;
   }
   function ready(k, ms = 8) {
@@ -95,47 +107,65 @@ const folkOf = file => {
   const PAINT = `if (gl_FrontFacing) { vec3 N = normalize(vN), e1 = dFdx(vP), e2 = dFdy(vP), a = cross(e2, N), b = cross(N, e1); vec2 d1 = dFdx(vUv), d2 = dFdy(vUv); vec3 X = a * d1.x + b * d2.x, Y = a * d1.y + b * d2.y; float k = inversesqrt(max(max(dot(X, X), dot(Y, Y)), 1e-30)); vec2 s = vec2(texture2D(tNx, vUv).r, texture2D(tNy, vUv).r) * 2.0 - 1.0;
       m.n = normalize(m.n - N + N * sqrt(max(1.0 - dot(s, s), 0.02)) + (X * s.x + Y * s.y) * k); m.col *= texture2D(tTone, vUv).r * 1.3; m.open *= texture2D(tShade, vUv).r; }
     else { m.n = -m.n; float q = smoothstep(0.10, 0.40, abs(dot(normalize(vN), V))); m.sun *= 1.0 - q; m.open *= 1.0 - 0.7 * q; }   // (the inside is dark; at an outline it is only the next dot of the outside)\n`;
-  const solid = (set, o, by = FX.solid) => own(by(set, Object.assign({ side: THREE.DoubleSide, wrap: .12, uv: true, grainAt: 'p0', grainBy: 'n0' }, o, { uniforms: Object.assign({ tNx: { value: grey('nx') }, tNy: { value: grey('ny') }, tTone: { value: grey('tone') }, tShade: { value: grey('shade') } }, o.uniforms), fhead: 'uniform sampler2D tNx, tNy, tTone, tShade;\n' + (o.fhead || ''), body: PAINT + (o.body || '') })), 'attribute vec4 aLit, aLife, aPiv, aEl; attribute vec2 aFoot;');
+  const solid = (set, o, by = FX.solid) => own(by(set, Object.assign({ side: THREE.DoubleSide, wrap: .12, uv: true, grainAt: 'p0', grainBy: 'n0' }, o, { uniforms: Object.assign({ tNx: { value: grey('nx') }, tNy: { value: grey('ny') }, tTone: { value: grey('tone') }, tShade: { value: grey('shade') } }, o.uniforms), fhead: 'uniform sampler2D tNx, tNy, tTone, tShade;\n' + (o.fhead || ''), body: PAINT + (o.body || '') })), 'attribute vec4 aLit, aLife; attribute vec2 aFoot;');
   const prep = k => ms => MODELS.prep(file, ms) && k.every(e => ready(e, ms));
   return { ready, mesh, solid, own, last, grey, prep, free() { for (const k in done) delete done[k]; figs = null; } };
 };
 // How everybody who stands lives: from the story's time and who they are alone, so a jump gives what playing gives. Nothing swings: `rest` holds, and at some
-// moment of its own goes over to the next hold. A conversation (its number, how many, which of them one is: aEl.w) has one who speaks at a time; the others look
+// moment of its own goes over to the next hold. A conversation (its number, how many, which of them one is) has one who speaks at a time; the others look
 // there, each a little after the last, now and then somewhere else, and nod; who speaks looks from one to the next, and their hands go with it.
-//   aLife: how much of the weight's going to and fro (of 1.2), of the trunk's turning, then on the trunk of its breath, on a limb of that limb, and of its lower half
-//   aPiv: the neck or the shoulder (cm from where they stand, 128 the middle; up in 8 mm) and which way they face; aEl: on a head three looks (degrees to
-//   the left + 90, times 64, and degrees down + 32), on an arm the elbow, mm, and what the arm does (src/models/life.mjs, ARMS)
-const LIFE = `uniform float uLive;
-float lh(float a, float b) { vec3 q = fract(vec3(a, b, a + 17.3) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float ease(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
-float rest(float x, float s, float d) { float i = floor(x), a = lh(i, s), b = lh(i + 1.0, s); return mix(a, b, ease((x - i - (1.0 - d) * lh(i, s + 3.7)) / d)) * 2.0 - 1.0; }
-vec3 leant(vec3 v, vec3 w) { return v + cross(w, v + 0.5 * cross(w, v)); }
-vec3 spun(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }
-vec2 sight(float o) { float l = o < 0.5 ? aEl.x : o < 1.5 ? aEl.y : aEl.z, a = floor(l / 64.0); return vec2(a - 90.0, l - 64.0 * a - 32.0); }
-void live(inout vec3 p, inout vec3 n, float k) {
-  float id = floor(aLit.z * 255.0 + 0.5), h = lh(id, 1.0), t = uLive + 40.0 * h, a = aPiv.w * 0.0245437, w = aLife.z; vec3 F = vec3(sin(a), 0.0, cos(a)), X = vec3(F.z, 0.0, -F.x), O = vec3(aFoot.x, 0.0, aFoot.y) / 1000.0;
-  if (k > 0.5) {
-    float c = aEl.w, g = floor(c / 128.0), m1 = floor(c / 8.0), m = m1 - 4.0 * floor(m1 / 4.0), n0 = floor(c / 32.0), many = 1.0 + n0 - 4.0 * floor(n0 / 4.0), does = c - 8.0 * m1, P = many < 1.5 ? 5.5 + 3.0 * h : 3.6 + 2.6 * lh(g, 5.0), x = uLive / P + 9.0 * lh(g, 9.0), i = floor(x), s = (x - i) * P, was = floor(lh(i - 1.0, g + 0.5) * many), now = floor(lh(i, g + 0.5) * many), tell = mix(was == m ? 1.0 : 0.0, now == m ? 1.0 : 0.0, ease(s / 0.6));
-    if (k < 1.5) {
-      float o0 = was, o1 = now; if (many < 1.5) { o0 = floor(lh(i - 1.0, id) * 3.0); o1 = floor(lh(i, id) * 3.0); } else { if (was == m) o0 = mod(m + 1.0 + floor(lh(i - 1.0, id) * (many - 1.0)), many); if (now == m) o1 = mod(m + 1.0 + floor(lh(i, id) * (many - 1.0)), many); o0 -= step(m, o0); o1 -= step(m, o1); }
-      vec2 l0 = sight(o0), l = sight(o1); l = mix(l0, l, ease((s - 0.15 - 0.9 * lh(i, id + 50.0)) / (0.55 + 0.35 * h + 0.009 * abs(l.x - l0.x))));
-      float y = t / 7.3, j = floor(y), u = (y - j) * 7.3 - 5.0 * lh(j, id + 20.0), off = lh(j, id + 21.0); l += (off < 0.55 ? 1.0 : 0.0) * ease(u / 0.6) * (1.0 - ease((u - 1.1 - off) / 0.7)) * vec2(off < 0.27 ? 19.0 : -19.0, 7.0 - 26.0 * off);   // (a glance away)
-      l += vec2(2.4, 1.6) * vec2(rest(t / 2.9, id + 60.0, 0.25), rest(t / 2.3, id + 61.0, 0.3)) + tell * vec2(3.0, 3.4) * vec2(rest(t / 1.3, id + 40.0, 0.4), rest(t / 0.8, id + 41.0, 0.55));
-      y = t / 3.1; j = floor(y); u = (y - j) * 3.1 - lh(j, id + 30.0) * 1.8; if (many > 1.5 && u > 0.0 && u < 1.1 && lh(j, id + 31.0) < 0.42) { float e = sin(u / 1.1 * 6.2832); l.y += (1.0 - tell) * 5.5 * e * e * (1.0 - 0.45 * u); }   // (two small nods)
-      vec3 v = p - (O + vec3(aPiv.x - 128.0, aPiv.y * 0.8, aPiv.z - 128.0) / 100.0), e = (X * l.y + F * 1.8 * rest(t / 5.0, id + 62.0, 0.2)) * (0.0174533 * w); l.x *= 0.0174533 * w; p += spun(leant(v, e), l.x) - v; n = spun(leant(n, e), l.x);
-    } else {
-      float low = aLife.w, side = k < 2.5 ? 1.0 : -1.0, q = id + 7.0 * k; vec3 up = vec3(0.0), fo = vec3(0.0);   // (turns about the shoulder and about the elbow)
-      if (does < 1.5) { up = X * 0.030 * rest(t / 5.3, q, 0.22); fo = X * (-0.035 - 0.045 * rest(t / 4.1, q + 1.0, 0.2)); }
-      else if (does < 3.5) { up = X * 0.018 * rest(t / 6.1, q, 0.2); fo = X * 0.050 * rest(t / 4.7, q + 1.0, 0.18) + vec3(0.0, 0.030 * rest(t / 5.9, q + 2.0, 0.2), 0.0); }
-      else if (does < 4.5) { float b = 0.8 + 0.35 * h; up = X * (0.045 * (1.0 - tell) + 0.05 * tell * rest(t / 1.7, q, 0.4)) + F * 0.03 * tell * rest(t / 2.1, q + 4.0, 0.35); fo = X * mix(0.13, 0.17 * rest(t / b, q + 1.0, 0.45) - 0.03, tell) + vec3(0.0, tell * 0.16 * rest(t / (1.4 * b), q + 2.0, 0.4), 0.0); }
-      else if (does < 5.5) { up = X * 0.030 * rest(t / 3.1, q, 0.25); fo = X * (0.03 + 0.05 * tell * rest(t / 1.2, q + 1.0, 0.4)) + vec3(0.0, 0.05 * tell * rest(t / 1.5, q + 2.0, 0.4), 0.0); }
-      vec3 S = O + vec3(aPiv.x - 128.0, aPiv.y * 0.8, aPiv.z - 128.0) / 100.0, E = O + aEl.xyz / 1000.0; fo *= low; up *= w; vec3 v = p - E; p += leant(v, fo) - v; n = leant(n, fo); v = p - S; p += leant(v, up) - v; n = leant(n, up);
+// livingOf(file, k): { tex, go(t) }. go works everybody's turns out, once a frame, into a small picture, a row a person: first the weight's going to and fro
+// (x, z), the trunk's turn, the breath; then five times what a turn adds to a place, three rows of four numbers: the head, the left and the right arm,
+// the left and the right forearm. A point adds its share of one of them (LIFE): on a headset every sum at a point is paid for some four times
+//   aLife: how much of the weight's going to and fro, of the trunk's turning, then on the trunk of its breath, on a limb of that limb, and, about an elbow, of
+//   the forearm's. aLit.z: whose; the low 4 bits of aLit.w: 0 the trunk, 1 the head, 2 and 3 an arm (left, right), 4 and 5 a forearm, 6 and 7 an elbow, 8 on: walks
+const livingOf = (file, k) => {
+  const M = MODELS.meta(file), W = MODELS.arr(file, k + '_where'), I = MODELS.arr(file, k + '_who'), RIG = MODELS.arr(file, 'f_rig'), TALK = MODELS.arr(file, k + '_talk'), n = W.length / 4, D = new Float32Array(64 * n), { sin, cos, floor, abs, round } = Math, RAD = Math.PI / 180;
+  const h1 = (a, b) => { let x = a * .1031, y = b * .103, z = (a + 17.3) * .0973; x -= floor(x); y -= floor(y); z -= floor(z); const d = x * (y + 33.33) + y * (z + 33.33) + z * (x + 33.33); x += d; y += d; z += d; x = (x + y) * z; return x - floor(x); };
+  const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10)), rest = (x, s, d) => { const i = floor(x), a = h1(i, s), e = ease((x - i - (1 - d) * h1(i, s + 3.7)) / d); return 2 * (e ? a + (h1(i + 1, s) - a) * e : a) - 1; };
+  // who they are, once: P: x, z, which way they face (sine, cosine), the joints from where they stand and three looks (degrees to the left, down)
+  const P = Array.from({ length: n }, (_, e) => { const r0 = 50 * I[4 * e], c = cos(W[4 * e + 2]), s = sin(W[4 * e + 2]), g = W[4 * e + 3] < 0 ? -1 : 1, S = abs(W[4 * e + 3]) / 1000, J = i => { const a = r0 + 3 * i, u = g * RIG[a] * S, v = RIG[a + 2] * S; return [W[4 * e] + u * c + v * s, RIG[a + 1] * S, W[4 * e + 1] + v * c - u * s]; }, code = TALK[4 * e], conv = floor(code / 128), look = [1, 2, 3].map(i => { const v = TALK[4 * e + i], a = floor(v / 64); return [a - 90, v - 64 * a - 32]; }), id = (e * 97) & 255, many = 1 + floor(code / 32) % 4;
+    return { row: 64 * e, walks: k === 'c' && I[4 * e + 3] > 0, far: k === 'c' && I[4 * e + 1] > 1, id, h: h1(id, 1), s, c, neck: J(0), arm: [0, 1].map(i => ({ S: J(1 + i), E: J(3 + i), does: M.figs[I[4 * e]].arms[i] })), look, g: conv, many, m: floor(code / 8) % 4, turn: many < 2 ? 5.5 + 3 * h1(id, 1) : 3.6 + 2.6 * h1(conv, 5), from: 9 * h1(conv, 9) }; });
+  // v + w x v + w x (w x v) / 2, then turned by y about the vertical: nine numbers less the ones that change nothing
+  const L = new Float64Array(9), Q = new Float64Array(9), lean = (o, a, b, c, y) => { const q = -.5 * (a * a + b * b + c * c), m0 = 1 + q + .5 * a * a, m1 = .5 * a * b - c, m2 = .5 * a * c + b, m6 = .5 * a * c - b, m7 = .5 * b * c + a, m8 = 1 + q + .5 * c * c; o[3] = .5 * a * b + c; o[4] = 1 + q + .5 * b * b; o[5] = .5 * b * c - a; const u = y ? cos(y) : 1, v = y ? sin(y) : 0; o[0] = u * m0 + v * m6; o[1] = u * m1 + v * m7; o[2] = u * m2 + v * m8; o[6] = u * m6 - v * m0; o[7] = u * m7 - v * m1; o[8] = u * m8 - v * m2; };
+  const put = (at, m, x, y, z, tx, ty, tz) => { for (let r = 0; r < 3; r++) { const a = m[3 * r] - (r === 0), b = m[3 * r + 1] - (r === 1), c = m[3 * r + 2] - (r === 2), o = at + 4 * r; D[o] = a; D[o + 1] = b; D[o + 2] = c; D[o + 3] = (r ? r > 1 ? tz : ty : tx) - (a * x + b * y + c * z); } };   // (about x, y, z, and moved by t)
+  const tex = new THREE.DataTexture(D, 16, n, THREE.RGBAFormat, THREE.FloatType); tex.name = 'how they live'; let was = NaN;
+  function go(T) {
+    if (T === was) return; was = T; tex.needsUpdate = true;
+    for (let e = 0; e < n; e++) {
+      const p = P[e]; if (p.walks) continue; const { id, h, s, c, row } = p, t = T + 40 * h;
+      // the weight from foot to foot, the trunk's small turns, and the breath: in a little quicker than out, then a pause
+      let z = t / (3.7 + 1.3 * h1(id, 2)); z -= floor(z); const a = 1.2 * (.019 * rest(t / 9.7, id + 70, .13) + .0022 * sin(t * 1.9 + id)), b = 1.2 * (.008 * rest(t / 6.1, id + 72, .22) + .002 * sin(t * 1.37 + 2 * id));
+      D[row] = c * a + s * b; D[row + 1] = c * b - s * a; D[row + 2] = .060 * rest(t / 8.7, id + 71, .2); D[row + 3] = .0055 * ease(z / .42) * (1 - ease((z - .44) / .46)); if (p.far) continue;
+      const { g, m, many } = p, x = T / p.turn + p.from, i = floor(x), q = (x - i) * p.turn, w0 = floor(h1(i - 1, g + .5) * many), w1 = floor(h1(i, g + .5) * many), said = ease(q / .6), tell = (w0 === m ? 1 - said : 0) + (w1 === m ? said : 0);
+      // the head: to who speaks, or, speaking, from one to the next; a glance away; two small nods
+      let o0 = w0, o1 = w1; if (many < 2) { o0 = floor(h1(i - 1, id) * 3); o1 = floor(h1(i, id) * 3); } else { if (w0 === m) o0 = (m + 1 + floor(h1(i - 1, id) * (many - 1))) % many; if (w1 === m) o1 = (m + 1 + floor(h1(i, id) * (many - 1))) % many; if (o0 >= m) o0--; if (o1 >= m) o1--; }
+      const A = p.look[o0 < 0 ? 0 : o0 > 2 ? 2 : o0], B = p.look[o1 < 0 ? 0 : o1 > 2 ? 2 : o1], to = ease((q - .15 - .9 * h1(i, id + 50)) / (.55 + .35 * h + .009 * abs(B[0] - A[0]))); let yaw = A[0] + (B[0] - A[0]) * to, down = A[1] + (B[1] - A[1]) * to;
+      let y = t / 7.3, j = floor(y), u = (y - j) * 7.3 - 5 * h1(j, id + 20); const off = h1(j, id + 21); if (off < .55 && u > 0) { const k_ = ease(u / .6) * (1 - ease((u - 1.1 - off) / .7)); yaw += off < .27 ? 19 * k_ : -19 * k_; down += k_ * (7 - 26 * off); }
+      yaw += 2.4 * rest(t / 2.9, id + 60, .25); down += 1.6 * rest(t / 2.3, id + 61, .3); if (tell > 0) { yaw += tell * 3 * rest(t / 1.3, id + 40, .4); down += tell * 3.4 * rest(t / .8, id + 41, .55); }
+      y = t / 3.1; j = floor(y); u = (y - j) * 3.1 - h1(j, id + 30) * 1.8; if (many > 1 && u > 0 && u < 1.1 && h1(j, id + 31) < .42) { const v = sin(u / 1.1 * 2 * Math.PI); down += (1 - tell) * 5.5 * v * v * (1 - .45 * u); }
+      down *= RAD; const roll = 1.8 * RAD * rest(t / 5, id + 62, .2); lean(L, c * down + s * roll, 0, c * roll - s * down, yaw * RAD); const N = p.neck; put(row + 4, L, N[0], N[1], N[2], 0, 0, 0);
+      // the arms: a turn about the shoulder, and before it one about the elbow
+      for (let k_ = 0; k_ < 2; k_++) { const { S, E, does } = p.arm[k_]; if (!does || does > 5) continue; const v = id + 14 + 7 * k_; let ux = 0, uf = 0, fx = 0, fy = 0;
+        if (does === 1) { ux = .030 * rest(t / 5.3, v, .22); fx = -.035 - .045 * rest(t / 4.1, v + 1, .2); }
+        else if (does < 4) { ux = .018 * rest(t / 6.1, v, .2); fx = .050 * rest(t / 4.7, v + 1, .18); fy = .030 * rest(t / 5.9, v + 2, .2); }
+        else if (does === 4) { const b_ = .8 + .35 * h; ux = .045 * (1 - tell); fx = .13 * (1 - tell); if (tell > 0) { ux += .05 * tell * rest(t / 1.7, v, .4); uf = .03 * tell * rest(t / 2.1, v + 4, .35); fx += tell * (.17 * rest(t / b_, v + 1, .45) - .03); fy = tell * .16 * rest(t / (1.4 * b_), v + 2, .4); } }
+        else { ux = .030 * rest(t / 3.1, v, .25); fx = .03; if (tell > 0) { fx += .05 * tell * rest(t / 1.2, v + 1, .4); fy = .05 * tell * rest(t / 1.5, v + 2, .4); } }
+        lean(L, c * ux + s * uf, 0, c * uf - s * ux, 0); put(row + 16 + 12 * k_, L, S[0], S[1], S[2], 0, 0, 0); lean(Q, c * fx, fy, -s * fx, 0);
+        const x0 = E[0] - S[0], y0 = E[1] - S[1], z0 = E[2] - S[2], tx = L[0] * x0 + L[1] * y0 + L[2] * z0 - x0, ty = L[3] * x0 + L[4] * y0 + L[5] * z0 - y0, tz = L[6] * x0 + L[7] * y0 + L[8] * z0 - z0;
+        for (let r = 0; r < 3; r++) { const a0 = L[3 * r], a1 = L[3 * r + 1], a2 = L[3 * r + 2]; L[3 * r] = a0 * Q[0] + a1 * Q[3] + a2 * Q[6]; L[3 * r + 1] = a0 * Q[1] + a1 * Q[4] + a2 * Q[7]; L[3 * r + 2] = a0 * Q[2] + a1 * Q[5] + a2 * Q[8]; } put(row + 40 + 12 * k_, L, E[0], E[1], E[2], tx, ty, tz); }
     }
-    w = 0.0;
   }
-  // the weight from foot to foot, the trunk's small turns, and the breath: in a little quicker than out, then a pause
-  float z = fract(t / (3.7 + 1.3 * lh(id, 2.0))), b = ease(z / 0.42) * (1.0 - ease((z - 0.44) / 0.46)), go = 1.2 * aLife.x, tu = aLife.y * 0.060 * rest(t / 8.7, id + 71.0, 0.2); vec3 v = p - O;
-  p = O + spun(v, tu) + (X * (0.019 * rest(t / 9.7, id + 70.0, 0.13) + 0.0022 * sin(t * 1.9 + id)) + F * (0.008 * rest(t / 6.1, id + 72.0, 0.22) + 0.002 * sin(t * 1.37 + 2.0 * id))) * go + F * (0.0055 * b * w) + vec3(0.0, 0.0030 * b * aLife.y, 0.0); n = spun(n, tu);
+  go(0); return { tex, go };
+};
+const LIFE = `uniform highp sampler2D tLive;
+void live(inout vec3 p, inout vec3 n, int k) {
+  int who = int(aLit.z * 255.0 + 0.5); vec4 T = texelFetch(tLive, ivec2(0, who), 0);
+  if (k > 0) { int c = k > 5 ? 3 * k - 14 : 3 * k - 2; vec4 q = vec4(p, 1.0), a = texelFetch(tLive, ivec2(c, who), 0), b = texelFetch(tLive, ivec2(c + 1, who), 0), d = texelFetch(tLive, ivec2(c + 2, who), 0);
+    if (k > 5) { a = mix(a, texelFetch(tLive, ivec2(c + 6, who), 0), aLife.w); b = mix(b, texelFetch(tLive, ivec2(c + 7, who), 0), aLife.w); d = mix(d, texelFetch(tLive, ivec2(c + 8, who), 0), aLife.w); }
+    p += aLife.z * vec3(dot(a, q), dot(b, q), dot(d, q)); n += aLife.z * vec3(dot(a.xyz, n), dot(b.xyz, n), dot(d.xyz, n)); }
+  else p += n * (T.w * aLife.z);
+  vec2 v = p.xz - aFoot * 0.001; float tu = T.z * aLife.y; p.xz += T.xy * aLife.x + tu * vec2(v.y, -v.x); p.y += 0.55 * T.w * aLife.y; n.xz += tu * vec2(n.z, -n.x);
 }
 `;
 const FOLK = folkOf('crowd');
@@ -181,6 +211,7 @@ const gaitsOf = (file, sun) => {
 };
 // (the same in the shader: a point goes with the trunk and, by its shares, with the two or three bones of its limb)
 const STROLL = n => `uniform vec4 uGait[${13 * n}];
+vec3 spun(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }
 vec2 bent(vec2 v, vec4 b) { return vec2(b.x * v.x - b.y * v.y + b.z, b.y * v.x + b.x * v.y + b.w); } vec2 only(vec2 v, vec4 b) { return vec2(b.x * v.x - b.y * v.y, b.y * v.x + b.x * v.y); }
 vec2 stroll(inout vec3 p, inout vec3 n, float k) {
   int b = 13 * int(aFoot.x + 0.5); vec4 A = uGait[b], B = uGait[b + 1], H = uGait[b + 12]; vec3 w = aLife.xyz; float tw = mix(B.z, B.w, aLife.w); if (k > 0.5 && k < 1.5) tw = mix(tw, H.x, w.x);
@@ -203,8 +234,8 @@ SETS.crowd = function (K) {
   const { THREE } = K, set = K.newSet('crowd'), J = FUTURE_DATA.join, M = MODELS.meta('crowd'), SQ = MODELS.meta('city').square, root = new THREE.Group(); set.group.add(root);
   const U1 = .72 * .155 / M.her[1], H = .155, [X, Y, Z] = J.rare, G = Y - M.her[1] * U1, v1 = x => ({ value: x }), V = (...a) => ({ value: new THREE['Vector' + a.length](...a) }), SUN = PLACE.SUN, F1 = PLACE.F1;
   const OX = X - M.her[0] * U1, OZ = Z - M.her[2] * U1, back = ([u, v]) => [.966 * u + .259 * (v - 2.5), .966 * (v - 2.5) - .259 * u];   // (her light, not her feet, stands at join.rare; back: from the square's metres to metres from her)
-  root.position.set(OX, G, OZ); root.scale.setScalar(U1); const f = FX.of(set), dial = PLACE.dials(), NL = SQ.lamps.length, walks = gaitsOf('crowd', SUN), NW = walks.n;
-  const own = PLACE.own(Object.assign({ uU: v1(U1), uHer: V(X, Y, Z), uOri: V(OX, G, OZ), uRed: v1(0), uGrow: v1(0), uOpen: v1(1), uHouse: v1(0), uIsle: v1(26), uFar: v1(1), uLamps: v1(SQ.lamps.map(l => new THREE.Vector2(...back(l)))), uLive: v1(0), uGait: v1(walks.limbs), uWalk: v1(walks.at), uThrow: v1(walks.shade) }, dial));
+  root.position.set(OX, G, OZ); root.scale.setScalar(U1); const f = FX.of(set), dial = PLACE.dials(), NL = SQ.lamps.length, walks = gaitsOf('crowd', SUN), living = livingOf('crowd', 'c'), NW = walks.n;
+  const own = PLACE.own(Object.assign({ uU: v1(U1), uHer: V(X, Y, Z), uOri: V(OX, G, OZ), uRed: v1(0), uGrow: v1(0), uOpen: v1(1), uHouse: v1(0), uIsle: v1(26), uFar: v1(1), uLamps: v1(SQ.lamps.map(l => new THREE.Vector2(...back(l)))), tLive: v1(living.tex), uGait: v1(walks.limbs), uWalk: v1(walks.at), uThrow: v1(walks.shade) }, dial));
   // when a person lights up: a wave outwards, with a swell as it comes; the others stay under her light. isle: over a real room the square is
   // an island. opened: how much the haze shows of what lies beyond the square's houses: nothing while they stand, then row behind row
   const HEAD = `uniform vec3 uHer, uOri; uniform float uU, uRed, uGrow, uOpen, uHouse, uIsle, uFar;\n#define U uU\n#define RED vec3(1.0, 0.055, 0.25)
@@ -215,14 +246,15 @@ float hazed(float r) { return 1.0 - smoothstep(${F1(M.haze * .52)}, ${F1(M.haze 
   // a patient's own light. It falls off steeply through the cloth, faces and hair hardly take it, and the evening's stays on all of it. (vLit: how
   // far from the heart, m; how lit; how much of her light it sees; how much of its own it shows.) vLamp: the square's lamps, all of them, as they
   // reach this corner: which way they stand, and how much in all; and through `under` the shade of the houses, the limes and the lamps
+  // (for who stands still they are worked out once: aLamp, of 2)
   const LAMPS = `uniform vec2 uLamps[${NL}];
 float under(vec2 g) { vec2 w = onSquare(g), e = w / 84.0 + 0.5; if (max(abs(w.x), abs(w.y)) > 41.8) return 1.0; return textureLod(tStay, e, 0.0).r * (uGone < 1.0 ? mix(textureLod(tOn, e, 0.0).b, 1.0, uGone) : 1.0); }
 float shopAt(vec2 g) { vec2 w = onSquare(g); if (uGone >= 1.0 || max(abs(w.x), abs(w.y)) > 41.8) return 0.0; float l = textureLod(tOn, w / 84.0 + 0.5, 0.0).r; return l * l * 2.5 * (1.0 - uGone); }
 vec4 lampsAt(vec3 p) { vec4 s = vec4(0.0); for (int i = 0; i < ${NL}; i++) { vec3 d = vec3(uLamps[i].x - p.x, 4.1 - p.y, uLamps[i].y - p.z); float r2 = dot(d, d); if (r2 < 260.0) { float k = 5.2 / (r2 + 1.2); s += vec4(d * (inversesqrt(r2) * k), k); } } return s; }\n`;
   const SUNXZ = `vec2(${F1(SUN[0] / SUN[1])}, ${F1(SUN[2] / SUN[1])})`, vs = (m, s) => { m.vertexShader = m.vertexShader.replace('void main()', s + 'void main()'); return m; };
   const folk = new THREE.Mesh(FOLK.mesh('c'), FOLK.solid(set, { geo: FOLK.mesh('c'), uniforms: Object.assign({ tSun: v1(FOLK.grey('sun')), tRed: v1(FOLK.grey('red')) }, own), head: HEAD + 'varying vec4 vLit, vLamp;', grain: { tile: 6, scale: 1, bump: .10, col: .10, rough: 0 }, grainOf: '9.0',
-    move: `vec3 p0 = p, n0 = n; { vec2 h = aFoot / 1000.0; float bits = floor(aLit.w * 255.0 + 0.5), part = floor((bits + 0.5) / 16.0), does = bits - 16.0 * part, seen = aBake.w; if (does < 7.5) live(p, n, does); else { h = stroll(p, n, does - 8.0); vBake.y = max(sunAt(p.xz), sunAt(p.xz - ${SUNXZ} * p.y)); seen = length(h) < 7.0 ? textureLod(tRed, near11(h), 0.0).r : 0.0; }
-      if (uAR > 0.5) { float s = isle(length(h)); if (s <= 0.0) on = 0.0; p.xz = h + (p.xz - h) * s; p.y *= s; } vBake.y *= under(p.xz - ${SUNXZ} * p.y); vLamp = lampsAt(p); vLamp.w += 1.6 * shopAt(h);
+    move: `vec3 p0 = p, n0 = n; { vec2 h = aFoot / 1000.0; float bits = floor(aLit.w * 255.0 + 0.5), part = floor((bits + 0.5) / 16.0), does = bits - 16.0 * part, seen = aBake.w; if (does < 7.5) live(p, n, int(does + 0.5)); else { h = stroll(p, n, does - 8.0); vBake.y = max(sunAt(p.xz), sunAt(p.xz - ${SUNXZ} * p.y)); seen = length(h) < 7.0 ? textureLod(tRed, near11(h), 0.0).r : 0.0; }
+      if (uAR > 0.5) { float s = isle(length(h)); if (s <= 0.0) on = 0.0; p.xz = h + (p.xz - h) * s; p.y *= s; } vBake.y *= under(p.xz - ${SUNXZ} * p.y); vLamp = does < 7.5 ? aLamp * 2.0 : lampsAt(p); vLamp.w += 1.6 * shopAt(h);
       float who = aLit.y; vLit = vec4(aLit.x * 1.6, who > 0.998 ? 0.0 : who < 0.002 ? uRed : 0.45 * wave(who), who < 0.002 && part < 0.5 ? 0.30 : seen, part < 0.5 ? 0.21 : part < 1.5 || part > 11.5 ? 0.22 : 1.0); }`,
     body: `{ float d = vLit.x, g = vLit.y, nv = clamp(dot(m.n, V), 0.0, 1.0); if (vLit.w < 0.215) m.col *= vec3(0.74, 0.70, 0.68);
       float lam = max(dot(m.n, vLamp.xyz), 0.0) + 0.10 * vLamp.w, west = max(dot(m.n, vec3(WEST.x, 0.25, WEST.z)), 0.0), dn = 0.5 - 0.5 * m.n.y; if (uDawn < 1.0) night = m.col * ((SKY * (0.22 + 0.78 * (1.0 - dn)) + vec3(0.30, 0.135, 0.060) * west * west) * m.open * 1.25 + LAMP * lam * 2.6 + vec3(0.060, 0.040, 0.026) * dn) * 1.36;
@@ -230,19 +262,32 @@ vec4 lampsAt(vec3 p) { vec4 s = vec4(0.0); for (int i = 0; i < ${NL}; i++) { vec
       if (g > 0.001) { float in1 = exp(-d * d * 13.0), in2 = exp(-d * 3.0), k = vLit.w, fold = 0.25 + 0.75 * m.open; m.col = mix(m.col, m.col * vec3(1.0, 0.40, 0.55) + vec3(0.02, 0.0, 0.006), min(g, 1.0) * 0.75 * in2 * k);
         m.emi += RED * (g * k * fold * ((0.40 + 0.60 * nv) * (0.60 * in1 + 0.13 * in2) + 0.20 * in2 * (1.0 - nv) * (1.0 - nv))) + vec3(1.0, 0.42, 0.40) * (g * k * in1 * in1 * 0.11 * nv); }
       if (vLit.z > 0.004) { vec3 L = (uHer - vP) / U; float r2 = dot(L, L), nl = max((dot(m.n, L) * inversesqrt(r2) + 0.22) / 1.22, 0.0); m.emi += (m.col * 0.85 + 0.012) * RED * (uRed * vLit.z * nl * 3.9 / (r2 + 0.5)); } }` }, PLACE.solid));
-  vs(folk.material, LAMPS + LIFE + STROLL(NW) + `uniform sampler2D tSun, tRed; vec2 near11(vec2 g) { return vec2(g.x, g.y - ${F1(M.near.cz)}) / ${F1(2 * M.near.half)} + 0.5; }\nfloat sunAt(vec2 g) { vec2 e = near11(g); return max(abs(e.x - 0.5), abs(e.y - 0.5)) > 0.495 ? 1.0 : textureLod(tSun, e, 0.0).r; }\n`); folk.frustumCulled = false; folk.renderOrder = 1; root.add(folk);
+  { const g = FOLK.mesh('c'), W = MODELS.arr('crowd', 'c_where'), P = g.attributes.position.array, Q = g.attributes.aLit.array, nv = P.length / 3, B = new Int8Array(4 * nv), at = SQ.lamps.map(back), s = new Float64Array(8 * W.length / 4), H = [.2, 1.7]; if (!g.attributes.aLamp) {
+    for (let e = 0; e < W.length / 4; e++) for (let i = 0; i < 2; i++) for (const l of at) { const a = l[0] - W[4 * e], b = 4.1 - H[i], c = l[1] - W[4 * e + 1], r2 = a * a + b * b + c * c, q = 8 * e + 4 * i; if (r2 > 260) continue; const k = 5.2 / (r2 + 1.2), j = k / Math.sqrt(r2); s[q] += a * j; s[q + 1] += b * j; s[q + 2] += c * j; s[q + 3] += k; }
+    for (let v = 0, o = 0; v < nv; v++) { const q = 8 * Q[4 * v + 2], f = (P[3 * v + 1] - H[0]) / (H[1] - H[0]); for (let i = 0; i < 4; i++, o++) { const x = 63.5 * (s[q + i] + (s[q + i + 4] - s[q + i]) * f); B[o] = x > 127 ? 127 : x < -127 ? -127 : Math.round(x); } }
+    g.setAttribute('aLamp', new THREE.BufferAttribute(B, 4, true)); } }   // (at their feet and their heads, and between)
+  vs(folk.material, 'attribute vec4 aLamp;\n' + LAMPS + LIFE + STROLL(NW) + `uniform sampler2D tSun, tRed; vec2 near11(vec2 g) { return vec2(g.x, g.y - ${F1(M.near.cz)}) / ${F1(2 * M.near.half)} + 0.5; }\nfloat sunAt(vec2 g) { vec2 e = near11(g); return max(abs(e.x - 0.5), abs(e.y - 0.5)) > 0.495 ? 1.0 : textureLod(tSun, e, 0.0).r; }\n`); folk.frustumCulled = false; folk.renderOrder = 1; root.add(folk);
+  // two draws of the same points: those who may be the finest figures, and the middling with all the plain ones. Which of them are, goes by how far they stand from where
+  // one sits (never by a head that comes close), one after the other while the way there is long; as the square goes, sooner
+  const rest = (() => { const g = new THREE.BufferGeometry(), a = folk.geometry; for (const k in a.attributes) g.setAttribute(k, a.attributes[k]); g.setIndex(a.index); g.userData = a.userData; g.boundingSphere = a.boundingSphere; const e = new THREE.Mesh(g, folk.material); e.frustumCulled = false; e.renderOrder = 1; root.add(e); return e; })(), _seat = new THREE.Vector3();
+  const FINE = [16, 26], two = [folk, rest], span = k => { _seat.copy(FX.u.uSeat.value).applyMatrix4(f.uSI.value).sub(root.position).divideScalar(root.scale.x); for (let i = 0; i < 2; i++) { const e = two[i], S = folk.geometry.userData.span[i], P = S.at, d = (FINE[i] * k) ** 2 - _seat.y * _seat.y; let n = 1 - i; for (let j = P.length / 3 - 1; j >= n; j--) { const w = P[3 * j + 2], x = w ? walks.at[w - 1].x : P[3 * j], z = w ? walks.at[w - 1].y : P[3 * j + 1]; if ((x - _seat.x) ** 2 + (z - _seat.z) ** 2 < d) { n = j + 1; break; } } e.geometry.setDrawRange(S.from[n], S.to[n] - S.from[n]); } };   // (nobody within FINE metres is ever plain; she never)
 
   // ---- what stands on the square and stays: the fountain, the lamps, the limes, the benches (src/models/city.mjs), lit as the houses are
   const plot = new THREE.Group(); { const c = back([0, 0]); plot.position.set(c[0], 0, c[1]); plot.rotation.y = Math.atan2(.259, .966); } root.add(plot);
-  const SG = MODELS.geo('city', 'stay'), stay = new THREE.Mesh(SG, PLACE.solid(set, { geo: SG, uv: true, side: THREE.DoubleSide, dotted: true, uniforms: own, head: HEAD + 'varying vec3 vq, vNo;\n', move: 'vq = p; vNo = n;', last: 'vOn *= isle(length(vP.xz - uOri.xz) / U);', body: PLACE.thing(false) })); stay.frustumCulled = false; stay.renderOrder = 2; plot.add(stay);
+  // (the leaves and the falling water, which have holes, by themselves: a headset leaves out what stands behind the rest)
+  const SG = MODELS.geo('city', 'stay'), parts = [[], []]; { const x = SG.index.array, r = SG.attributes.aCol.array, soft = i => { const v = r[4 * x[i] + 3] / 255; return v > .86 || (v > .23 && v < .25); }; for (let i = 0, b = 0; i < x.length; i += 3) if (i + 3 >= x.length || soft(i + 3) !== soft(i) || i + 3 === SQ.stay) { parts[+soft(b)].push([b, i + 3]); b = i + 3; } }
+  const [stay, leaves] = parts.map((R, soft) => { const g = new THREE.BufferGeometry(), x = new Uint16Array(R.reduce((n, r) => n + r[1] - r[0], 0)); let n = 0, few = 0; for (const [a, b] of R) { x.set(SG.index.array.subarray(a, b), n); n += b - a; if (b <= SQ.stay) few = n; } for (const k in SG.attributes) g.setAttribute(k, SG.attributes[k]); g.setIndex(new THREE.BufferAttribute(x, 1)); g.userData = Object.assign({}, SG.userData, { few }); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    const e = new THREE.Mesh(g, PLACE.solid(set, { geo: g, uv: true, side: THREE.DoubleSide, dotted: true, uniforms: own, head: HEAD + 'varying vec3 vq, vNo;\n', move: 'vq = p; vNo = n;', last: 'vOn *= isle(length(vP.xz - uOri.xz) / U);', body: PLACE.thing(false, !soft) })); e.frustumCulled = false; e.renderOrder = 2 + soft; plot.add(e); return e; });
 
   // ---- the ground: the stones of sets/place.js; its shade from pictures: near (a centimetre and a half a dot), and further
   const E = M.near.half, ground = (() => { const nr = 5, ns = 40, P = [0, 0, 0], I = [], R = M.haze; for (let i = 1; i <= nr; i++) for (let j = 0; j < ns; j++) { const r = R * Math.pow(i / nr, 2.6), a = j / ns * 2 * Math.PI; P.push(r * Math.cos(a), 0, r * Math.sin(a)); }
     for (let j = 0; j < ns; j++) { const k = (j + 1) % ns; I.push(0, 1 + k, 1 + j); for (let i = 1; i < nr; i++) { const a = 1 + (i - 1) * ns; I.push(a + j, a + k, a + ns + j, a + k, a + ns + k, a + ns + j); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g; })();
   const inside = (h, w) => `(1.0 - smoothstep(${(h - w).toFixed(1)}, ${h.toFixed(1)}, max(abs(g.x), abs(g.y))))`;
-  const floor = new THREE.Mesh(ground, PLACE.solid(set, { geo: ground, rough: .6, dotted: true, uniforms: Object.assign({ tSun: v1(FOLK.grey('sun')), tOpen: v1(FOLK.grey('open')), tRed: v1(FOLK.grey('red')), tMid: v1(FOLK.grey('mid')), tSpill: v1(FOLK.grey('spill')) }, own),
-    grain: { tile: 2, scale: 1, bump: 0, col: 0, rough: 0 }, head: HEAD, last: 'vOn = 1.0;', fhead: 'uniform sampler2D tSun, tOpen, tRed, tMid, tSpill;\n' + PLACE.STONES + `uniform vec4 uWalk[${NW}], uThrow[${7 * NW}];
+  // Twice the same stones: where the shade of those who walk may fall (tread: a piece of ground each, drawn first), and everywhere else, where nobody asks for it
+  const SH = Math.hypot(SUN[0], SUN[2]), SE = SUN[1] / Math.hypot(...SUN), strip = (() => { const P = [], I = []; for (let i = 0; i < NW; i++) { for (const [x, z] of [[-.6, -.75], [-.6, .75], [1.95, -.75], [1.95, .75]]) P.push(x / SE, i, z); I.push(4 * i, 4 * i + 2, 4 * i + 1, 4 * i + 1, 4 * i + 2, 4 * i + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g; })();
+  const [floor, tread] = [0, 1].map(walked => new THREE.Mesh(walked ? strip : ground, PLACE.solid(set, { geo: ground, rough: .6, dotted: true, uniforms: Object.assign({ tSun: v1(FOLK.grey('sun')), tOpen: v1(FOLK.grey('open')), tRed: v1(FOLK.grey('red')), tMid: v1(FOLK.grey('mid')), tSpill: v1(FOLK.grey('spill')) }, own),
+    grain: { tile: 2, scale: 1, bump: 0, col: 0, rough: 0 }, head: HEAD, move: walked ? `{ vec4 w = uWalk[int(p.y + 0.5)]; const vec2 A = vec2(${F1(-SUN[0] / SH)}, ${F1(-SUN[2] / SH)}); p = vec3(w.x + A.x * p.x + A.y * p.z, 0.0, w.y + A.y * p.x - A.x * p.z); }` : '', last: 'vOn = 1.0;', fhead: 'uniform sampler2D tSun, tOpen, tRed, tMid, tSpill;\n' + PLACE.STONES + (walked ? `uniform vec4 uWalk[${NW}], uThrow[${7 * NW}];
 // what those who walk leave of the sun (x) and of the sky (y): their limbs as thick lines, softer the higher what throws them
 float rod(vec2 p, vec2 a, vec2 b, float r) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / max(dot(b, b), 1e-5), 0.0, 1.0)) - r; }
 vec2 passing(vec2 g) { vec2 o = vec2(1.0); const vec2 A = vec2(${F1(-SUN[0] / Math.hypot(SUN[0], SUN[2]))}, ${F1(-SUN[2] / Math.hypot(SUN[0], SUN[2]))}); const float E = ${F1(SUN[1] / Math.hypot(...SUN))};
@@ -250,14 +295,14 @@ vec2 passing(vec2 g) { vec2 o = vec2(1.0); const vec2 A = vec2(${F1(-SUN[0] / Ma
     float c = min(min(rod(p, T.xy, L.xy, 0.075), rod(p, L.xy, L.zw, 0.050)), min(rod(p, T.xy, R.xy, 0.075), rod(p, R.xy, R.zw, 0.050))); c = min(c, min(rod(p, L.zw, F.xy, 0.042), rod(p, R.zw, F.zw, 0.042))); c = min(c, min(rod(p, T.xy + W, N - 3.0 * W, 0.150), rod(p, N, T.zw, 0.060))); c = min(c, length(p - T.zw) - 0.108); c = min(c, min(min(rod(p, N, U.xy, 0.055), rod(p, U.xy, U.zw, 0.040)), min(rod(p, N, V.xy, 0.055), rod(p, V.xy, V.zw, 0.040))));
     float w = 0.012 + 0.055 * max(p.x, 0.0); o.x *= smoothstep(-w, w, c); vec2 a = p - vec2(F.x, F.y), b = p - vec2(F.z, F.w); a.x /= E; b.x /= E; o.y *= (1.0 - 0.34 * exp(-dot(a, a) * 38.0)) * (1.0 - 0.34 * exp(-dot(b, b) * 38.0)) * (1.0 - 0.30 * exp(-dot(d, d) * 5.0)); }
   return o; }
-`,
+` : ''),
     body: `{ vec2 g = (vP.xz - uOri.xz) / U, w = onSquare(g), sq = w / 84.0 + 0.5; float dist = length(vV), far = dist / U, r = length(g), px = far * 0.00085 / max(V.y, 0.06), at = max(abs(w.x), abs(w.y));   // (metres)
-      if (uHouse > 0.5 && (at > 33.2 || (w.y > 32.7 && abs(w.x) <= 6.4))) discard;   // (beyond, and down the steps to the water, it is still the town's)
+      ${walked ? '' : 'if (uHouse > 0.5 && (at > 33.2 || (w.y > 32.7 && abs(w.x) <= 6.4))) discard;'}   // (beyond, and down the steps to the water, it is still the town's)
       { float x = max(dist * uNear - uFogK.x, 0.0) * uFogK.y; share = mix(1.0, exp2(-x * sqrt(x)), uFogK.z) * hazed(r) * opened(w) * isle(r); }
       Stone s = paved(w, g, px); m.col = s.col; m.rough = s.rough; vec2 tilt = s.tilt;
       float inN = ${inside(E - .2, 1.4).replace(/abs\(g\.y\)/, 'abs(g.y - 1.0)')}, inM = ${inside(M.mid.half, 4)}, inS = ${inside(M.spill.half - 2, 18)}, inP = 1.0 - smoothstep(40.5, 41.8, at);
       vec2 nq = vec2(g.x, g.y - 1.0) / ${(2 * E).toFixed(1)} + 0.5, mq = g / ${(2 * M.mid.half).toFixed(1)} + 0.5; vec4 on = texture2D(tOn, sq); vec2 st = mix(vec2(1.0), texture2D(tStay, sq).rg, inP); float sM = mix(1.0, texture2D(tMid, mq).r, inM), lam = on.r * on.r * 2.5 * inP, house = mix(on.g, 1.0, max(uGone, 1.0 - inP));
-      m.sun = mix(sM, texture2D(tSun, nq).r, inN) * st.x * mix(on.b, 1.0, max(uGone, 1.0 - inP)); m.open = mix(0.55 + 0.45 * sM, texture2D(tOpen, nq).r, inN) * st.y * house; if (r < 16.0) { vec2 w2 = passing(g); m.sun *= w2.x; m.open *= w2.y; }
+      m.sun = mix(sM, texture2D(tSun, nq).r, inN) * st.x * mix(on.b, 1.0, max(uGone, 1.0 - inP)); m.open = mix(0.55 + 0.45 * sM, texture2D(tOpen, nq).r, inN) * st.y * house; ${walked ? '{ vec2 w2 = passing(g); m.sun *= w2.x; m.open *= w2.y; }' : ''}
       // an iron cover
       { vec2 u = g - vec2(-0.95, 2.35); float d = length(u), t = (1.0 - smoothstep(0.335 - px, 0.335 + px, d)); if (t > 0.0) { float ring = (1.0 - smoothstep(0.0, 0.012 + px, abs(d - 0.318))) + (1.0 - smoothstep(0.0, 0.008 + px, abs(d - 0.255))); vec2 e = abs(fract(vec2(u.x + u.y, u.x - u.y) * 13.0) - 0.5); float stud = (1.0 - smoothstep(0.26, 0.34, max(e.x, e.y))) * step(d, 0.245) * s.seen; m.col = mix(m.col, vec3(0.045, 0.043, 0.042) * (1.0 + 0.9 * stud - 0.75 * min(ring, 1.0)), t); m.metal = 0.55 * t; m.rough = mix(m.rough, 0.42 - 0.08 * stud, t); tilt *= 1.0 - t; } }
       m.n = normalize(vec3(tilt.x, 1.0, tilt.y)); if (uDawn < 1.0) night = stoneNight(m.col, m.open, lam); m.emi += m.col * LAMP * (lam * 5.0);
@@ -266,8 +311,8 @@ vec2 passing(vec2 g) { vec2 o = vec2(1.0); const vec2 A = vec2(${F1(-SUN[0] / Ma
         vec3 R = reflect(-V, m.n); float a = max(dot(-g, R.xz) / max(dot(R.xz, R.xz), 1e-3), 0.0), dx = length(g + R.xz * a), y = R.y * a, wd = 0.10 + a * mix(0.40, 0.10, s.wet), e5 = 1.0 - V.y; e5 *= e5 * e5 * e5 * e5; m.emi += RED * (uRed * vis * (0.03 + 0.75 * e5) * mix(0.35, 1.0, s.wet) * exp(-dx * dx / (wd * wd)) * smoothstep(0.0, 0.5, y) * (1.0 - smoothstep(1.2, 2.3, y))); }
       { float e5 = 1.0 - V.y; e5 *= e5 * e5 * e5 * e5; vec3 k = placeSky(vec3(-V.x, V.y + 0.02, -V.z), uDay, uDawn) * (mix(0.25, 1.35, s.wet) * (0.05 + 0.95 * e5)) * (1.0 - 0.6 * s.joint) * m.open; m.emi += k; night += k; }
       // and the others', as the wave reaches them
-      if (uGrow > 0.01 && inS > 0.0) { float e = texture2D(tSpill, g / ${(2 * M.spill.half).toFixed(1)} + 0.5).r; m.emi += (m.col + 0.012) * RED * (e * e * 3.4 * inS * smoothstep(0.0, 0.07, uGrow * 1.02 - (0.10 + 0.78 * pow(min(r, ${F1(M.haze)}) / ${F1(M.haze)}, 0.55)))); } }` }));
-  floor.renderOrder = 5; floor.frustumCulled = false; root.add(floor);
+      if (uGrow > 0.01 && inS > 0.0) { float e = texture2D(tSpill, g / ${(2 * M.spill.half).toFixed(1)} + 0.5).r; m.emi += (m.col + 0.012) * RED * (e * e * 3.4 * inS * smoothstep(0.0, 0.07, uGrow * 1.02 - (0.10 + 0.78 * pow(min(r, ${F1(M.haze)}) / ${F1(M.haze)}, 0.55)))); } }` })));
+  floor.renderOrder = 5; tread.renderOrder = 4; vs(tread.material, `uniform vec4 uWalk[${NW}];\n`); tread.material.polygonOffset = true; tread.material.polygonOffsetFactor = -1; tread.material.polygonOffsetUnits = -4; for (const e of [floor, tread]) { e.frustumCulled = false; root.add(e); }
 
   // ---- the far crowd: a picture of somebody, upright and turned to you, and their shadow on the ground; beyond a hundred metres a whole row
   // at a time, two ranks of eight, each from the same pictures in their own size, colours and place. Those of the near figures come first: on the
@@ -329,24 +374,26 @@ vec3 worn(float a, float b) { vec3 c = a < 0.55 ? vec3(0.020, 0.024, 0.034) : a 
   // ---- going: all of it as one, truly clear over what comes from behind. First how near everything is, by itself, over the other's; then each
   // dot once, the nearest, laid over the picture with what is left of it
   // going it lies over the network as one picture: before it the depth of what is there is wiped (`first`), and once it is half gone its own is, and
-  // the network says again how near things are (`last`; FX.front). Two empty draws, for the moment they come at
+  // the network says again how near things are (`last`; FX.front). Two empty draws, for the moment they come at, under the page's lens; straight to
+  // the screen everything else is said to be far off meanwhile (uBehind, sets/look.js)
   const wipe = (order, when) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: true })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.onBeforeRender = r => { if (when()) r.clearDepth(); }; root.add(m); set.mats.push(m.material); return m; };
   const first = wipe(100, () => true), last = wipe(120, () => set.uA.value <= .5);
   let went = false;   // (is it going?)
-  const ALL = [[folk, 1], [stay, 2], [floor, 5], [cast, 6], [dust, 7], [far, 8]], clear = () => went || FX.u.uAR.value > .5; for (const [e] of ALL) { const m = e.material, a2c = e === dust; if (e === cast) continue; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; if (a2c) m.blending = THREE.NoBlending; Object.defineProperty(m, 'transparent', { configurable: true, get: () => went || (e === floor && FX.u.uAR.value > .5), set() {} }); Object.defineProperty(m, 'blending', { configurable: true, get: () => ((a2c ? went : clear()) ? THREE.CustomBlending : THREE.NoBlending), set() {} }); if (a2c) Object.defineProperty(m, 'alphaToCoverage', { configurable: true, get: () => !went, set() {} }); }
-  const whole = v1(1); for (const e of [folk, stay, dust, floor, far]) e.material.uniforms.uA = whole; air.material.uniforms.uA = dial.uGo;   // (nothing here fades by itself: uGo)
+  const ALL = [[folk, 1], [rest, 1], [stay, 2], [leaves, 3], [tread, 4], [floor, 5], [cast, 6], [dust, 7], [far, 8]], clear = () => went || FX.u.uAR.value > .5; for (const [e] of ALL) { const m = e.material, a2c = e === dust; if (e === cast || e === rest) continue; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; if (a2c) m.blending = THREE.NoBlending; Object.defineProperty(m, 'transparent', { configurable: true, get: () => went || ((e === floor || e === tread) && FX.u.uAR.value > .5), set() {} }); Object.defineProperty(m, 'blending', { configurable: true, get: () => ((a2c ? went : clear()) ? THREE.CustomBlending : THREE.NoBlending), set() {} }); if (a2c) Object.defineProperty(m, 'alphaToCoverage', { configurable: true, get: () => !went, set() {} }); }
+  const whole = v1(1); for (const e of [folk, stay, leaves, dust, floor, tread, far]) e.material.uniforms.uA = whole; air.material.uniforms.uA = dial.uGo;   // (nothing here fades by itself: uGo)
   return Object.assign(set, {
     low: 1, scene: 'town',   // (low: a headset hangs it a little lower, engine/e5_xr.js; scene: one place with the set city, sets/look.js)
     mood: { top: '#141f39', low: '#0c1220', pool: '#223250', size: 1.5, up: .15 },   // (the town's: the sky the light changes in is this set's own)
     params: { crowd_dawn: 1, crowd_red: 0, crowd_grow: 0 },
     update(S, t) {
-      const N = PLACE.now(S), g = S.crowd_grow, a = S.crowd_a === undefined ? 1 : S.crowd_a, b = .94 + .06 * Math.sin(t * 1.9), F = N.f, k = F ? F.s / PLACE.M : U1, on = N.here || S.crowd_a === undefined, small = !!F && F.s < 20, go = N.town || a >= .999 ? 1 : a * a * (3 - 2 * a);
-      root.visible = dusk.visible = on; air.visible = on; if (!on) return;
+      const N = PLACE.now(S), g = S.crowd_grow, a = S.crowd_a === undefined ? 1 : S.crowd_a, b = .94 + .06 * Math.sin(t * 1.9), F = N.f, k = F ? F.s / PLACE.M : U1, small = !!F && F.s < 20, go = N.town || a >= .999 ? 1 : Math.max(0, a * a * (3 - 2 * a) - .07) / .93, on = (N.here || S.crowd_a === undefined) && go > 0;   // (the last of it nobody sees before the map, and it costs as much as all of it)
+     
+      root.visible = dusk.visible = on; air.visible = on; if (!on) { if (FX.front.set === set) FX.front.set = null; return; }
       if (F) { const [q0, q1] = MODELS.meta('city').sq.at; root.position.set(F.x + F.s * q0 + .259 * 2.5 * k, F.y + F.s * (J.discY + PLACE.PY), F.z + F.s * q1 + .966 * 2.5 * k); } else root.position.set(OX, G, OZ); root.scale.setScalar(k); own.uU.value = k; own.uOri.value.copy(root.position); set.low = F ? K.prog(S.city_dive, .12, .5) : 1; if (F) set.low = K.smooth(set.low);
       dial.uDawn.value = N.dawn; dial.uGone.value = N.gone; dial.uGo.value = go; own.uOpen.value = N.open; own.uHouse.value = N.town && S.city_a > .25 ? 1 : 0; own.uFar.value = small ? 0 : 1; own.uIsle.value = K.lerp(K.lerp(60, 26, N.gone), 95, g);
       own.uRed.value = S.crowd_red * b; own.uGrow.value = g; f.fog(...N.fog); f.gain(N.gain[0], N.gain[1], .7);
-      own.uLive.value = t; walks.go(t); folk.visible = !small; dust.geometry.instanceCount = N.open > 0 ? nd : nf + M.home; cast.geometry.instanceCount = N.open > 0 ? cast.geometry.userData.n : nf + M.home; cast.visible = N.dawn > .02; far.visible = N.open > .5; SG.setDrawRange(0, small ? SQ.stay : 1 / 0);
-      const c = go < 1 || (!N.town && S.net_a > .001); FX.front.set = c ? set : null; if (c) dial.uGo.value = Math.min(go, .9999); if (c !== went) { went = c; for (const [e, n] of ALL) e.renderOrder = c ? 100 + n : n; dusk.renderOrder = c ? 110 : 51; air.renderOrder = c ? 111 : 62; first.visible = last.visible = c; }
+      folk.visible = rest.visible = !small; walks.go(t); if (!small) { living.go(t); span(.4 + .6 * K.smooth(Math.min(1, 2 * go))); } dust.geometry.instanceCount = N.open > 0 ? nd : nf + M.home; cast.geometry.instanceCount = N.open > 0 ? cast.geometry.userData.n : nf + M.home; cast.visible = N.dawn > .02; far.visible = N.open > .5; for (const e of [stay, leaves]) e.geometry.setDrawRange(0, small ? e.geometry.userData.few : 1 / 0);
+      const c = go < 1 || (!N.town && S.net_a > .001); FX.front.set = c ? set : null; if (c) dial.uGo.value = Math.min(go, .9999); if (c !== went) { went = c; for (const [e, n] of ALL) e.renderOrder = c ? 100 + n : n; dusk.renderOrder = c ? 110 : 51; air.renderOrder = c ? 111 : 62; } first.visible = last.visible = c && FX.u.uFin.value < .5;
     },
     // what the page's lens is set to: once she is lit, she herself
     focus: (eye, at) => { if (own.uRed.value > 0) at.lerp(set.group.localToWorld(_red.set(X, G + H * .8, Z)), Math.min(1, own.uRed.value)); },
@@ -374,11 +421,11 @@ SETS.team = function (K) {
   const root = new THREE.Group(); root.position.set(0, Y, 0); root.scale.setScalar(U); set.group.add(root); f.gain(.62, .52, .5, 1.25);
   const HUE = ['#f0ae66', '#6cbcae', '#dd8698', '#88a4e2'].map(h => FX.lin(h)), home = i => [HD[3 * i] * U, Y + HD[3 * i + 1] * U, HD[3 * i + 2] * U];
   // uSelf: what lights each of them: (how far down their light has come; ..); uOff: how far each light is from its place over the head
-  const own = { uLive: v1(0), uSelf: v1(new Float32Array(NT)), uOff: v1(new Float32Array(3 * NT)), uHead: v1(new Float32Array(HD)), uLit: v1(new Float32Array(4)), uOver: v1(0), uShut: v1(0), uAt: v1(G.map(g => new THREE.Vector2(...g))), uHue: v1(HUE.map(h => new THREE.Vector3(...h))) }, whole = v1(1);
+  const living = livingOf('team', 't'), own = { tLive: v1(living.tex), uSelf: v1(new Float32Array(NT)), uOff: v1(new Float32Array(3 * NT)), uHead: v1(new Float32Array(HD)), uLit: v1(new Float32Array(4)), uOver: v1(0), uShut: v1(0), uAt: v1(G.map(g => new THREE.Vector2(...g))), uHue: v1(HUE.map(h => new THREE.Vector3(...h))) }, whole = v1(1);
   const HEAD = `uniform float uSelf[${NT}], uLit[4]; uniform vec3 uHead[${NT}], uHue[4]; uniform vec2 uAt[4]; uniform float uOver; varying vec4 vLit; flat varying float vGrp;\n`;
   // (vLit: the way to their own light, metres, and how much of it is here; vGrp: their group, and 8 more on skin)
-  const MOVE = `vec3 p0 = p, n0 = n; { float bits = floor(aLit.w * 255.0 + 0.5), part = floor((bits + 0.5) / 16.0); live(p, n, bits - 16.0 * part); int who = int(aLit.y * 255.0 + 0.5); float s = uSelf[who]; vec2 foot = aFoot / 1000.0; float g = 0.0, best = 1e9; for (int i = 0; i < 4; i++) { vec2 d = foot - uAt[i]; if (dot(d, d) < best) { best = dot(d, d); g = float(i); } }
-    vLit = vec4(uHead[who] - p, (p.y - mix(2.05, -0.75, s)) / 0.75); vGrp = g + (part < 0.5 ? 8.0 : 0.0); if (s <= 0.0) on = 0.0; }`;
+  const MOVE = `vec3 p0 = p, n0 = n; { float bits = floor(aLit.w * 255.0 + 0.5), part = floor((bits + 0.5) / 16.0); live(p, n, int(bits - 16.0 * part + 0.5)); int who = int(aLit.z * 255.0 + 0.5); float s = uSelf[who], g = floor(aLit.y * 3.1875 + 0.5), edge = mix(2.05, -0.75, s); p.y = max(p.y, edge);   // (what their light has left is laid flat where it ends, and with it any hole: a headset leaves out what stands behind them)
+    vLit = vec4(uHead[who] - p, (p.y - edge) / 0.75); vGrp = g + (part < 0.5 ? 8.0 : 0.0); if (s <= 0.0) on = 0.0; }`;
   const alive = m => { m.vertexShader = m.vertexShader.replace('void main()', LIFE + 'void main()'); };
   // two lights beside the story's own: the group's lamp, high over the middle of its pool, and each one's own small light
   const BODY = `{ bool skin = vGrp > 7.5; int g = int(skin ? vGrp - 7.5 : vGrp + 0.5); vec3 H = uHue[g], q = vec3(vP.x, abs(vP.y - (${Y})), vP.z) / ${U};
@@ -386,7 +433,7 @@ SETS.team = function (K) {
     vec3 L = vec3(uAt[g].x, ${TOP.toFixed(1)}, uAt[g].y) - q; float r = length(q.xz - uAt[g]) / 2.35, up = dot(m.n, normalize(L)), fall = exp(-r * r * r * r) * uLit[g];
     float o = m.open * m.open; m.emi += m.col * mix(H, vec3(0.9, 0.84, 0.76), skin ? 0.55 : 0.30) * (fall * (1.15 * max(up, 0.0) * mix(o, 1.0, 0.25) + 0.16 * (1.0 - m.n.y) * m.open));
     float d2 = dot(vLit.xyz, vLit.xyz), ln = dot(m.n, vLit.xyz) / sqrt(d2 + 1e-5); m.emi += m.col * mix(H, vec3(1.0, 0.78, 0.5), 0.55) * (max(0.75 * ln + 0.25, 0.0) * 0.050 / (d2 + 0.045) * m.open); }`;
-  const GONE = 'float left = vOn * smoothstep(0.0, 1.0, vLit.w); if (left < 0.004) discard; gl_FragColor = uAR + uOver > 0.5 ? vec4(fxFin(c), 1.0) * left : vec4(fxFin(mix(vBk, c, left)), 1.0);';
+  const GONE = 'float left = vOn * smoothstep(0.0, 1.0, vLit.w); gl_FragColor = uAR + uOver > 0.5 ? vec4(fxFin(c), 1.0) * left : vec4(fxFin(mix(vBk, c, left)), 1.0);';
   const folk = new THREE.Mesh(CREW.mesh('t'), CREW.solid(set, { geo: CREW.mesh('t'), uniforms: own, head: HEAD, move: MOVE, body: BODY, grain: { tile: 6, scale: 1, bump: .10, col: .08, rough: 0 }, grainOf: '9.0', coat: .03 })); CREW.last(folk.material, GONE); alive(folk.material); folk.frustumCulled = false; root.add(folk);
   // their images in the floor: plainer figures, upside down, gone a little way down; the floor lies over them
   const low = new THREE.Mesh(CREW.mesh('ts'), CREW.solid(set, { geo: CREW.mesh('ts'), uniforms: own, head: HEAD + 'uniform float uShut;', move: MOVE, side: THREE.BackSide, body: BODY, last: 'vN.y = -vN.y; vOn *= (1.0 - smoothstep(0.0, 1.1, p.y)) * (1.0 - uShut) * (1.0 - uAR) * smoothstep(0.35, 0.95, 0.25 * (uLit[0] + uLit[1] + uLit[2] + uLit[3])); if (uAR > 0.5) on = 0.0;' })); CREW.last(low.material, GONE.replace('uAR + uOver', 'uAR')); alive(low.material); low.scale.y = -1; low.frustumCulled = false; low.renderOrder = 1; root.add(low); Object.defineProperty(low, 'visible', { configurable: true, get: () => folk.visible && own.uShut.value < .99, set() {} });
@@ -427,11 +474,11 @@ SETS.team = function (K) {
     mood: { top: '#12131c', low: '#08080c', pool: '#2b2c3d', size: 1.1, up: .10 },
     params: { team_form: 1 },
     update(S, t) {
-      own.uLive.value = t; const fm = S.team_form, a = S.team_a === undefined ? 1 : S.team_a, here = fm > .99, c = here && (a < 1 || S.net_a > .001);
-      if (c !== went) { went = c; for (const [e, n, m] of ALL) e.renderOrder = c ? m : n; first.visible = last.visible = c; } if (c) FX.front.set = set; else if (FX.front.set === set) FX.front.set = null;
+      const fm = S.team_form, a = S.team_a === undefined ? 1 : S.team_a, here = fm > .99, c = here && (a < 1 || S.net_a > .001);
+      if (c !== went) { went = c; for (const [e, n, m] of ALL) e.renderOrder = c ? m : n; } first.visible = last.visible = c && lens(); if (c) FX.front.set = set; else if (FX.front.set === set) FX.front.set = null;
       out = here ? 1 - a : 0; own.uOver.value = c ? 1 : 0; own.uShut.value = here ? smooth(prog(S.net_a || 0, 0, .2)) : 0;   // (as the network comes the floor stops showing what is under it)
       near.value = .06 * (1 - prog(fm, .0, .08));   // (while they lie where the network's own beads do, over those as they go)
-      lamps.value = here ? smooth(prog(a, 0, .10)) : Math.min(1, a * 3.5); line.uForm.value = fm; line.uFade.value = 1 - smooth(prog(out, .42, .78)); sharp.value = smooth(Math.max(prog(S.net_a || 0, .25, .95), prog(out, 0, .16))) * (1 - smooth(prog(out, .56, .94))); ties.visible = fm > .72;
+      lamps.value = here ? smooth(prog(a, 0, .10)) : Math.min(1, a * 3.5); line.uForm.value = fm; line.uFade.value = 1 - smooth(prog(out, .42, .78)); sharp.value = smooth(Math.max(prog(S.net_a || 0, .25, .95), prog(out, 0, .16))) * (1 - smooth(prog(out, .56, .94))); ties.visible = fm > .72; if (folk.visible) living.go(t);
       if (fm > .6 && Math.abs(fm - pf) < 1e-5 && Math.abs(out - po) < 1e-5) return; pf = fm; po = out; const even = .5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, fm))) / 3);   // (a ramp starts and ends slowly: here as if it did not, or the lights hang still at first)
       const P = dots.at.iPos, C = dots.at.iCol, Q = halo.at.iPos, R = halo.at.iCol, O = own.uOff.value;
       for (let i = 0; i < NT; i++) {
@@ -439,7 +486,7 @@ SETS.team = function (K) {
         for (let k = 0; k < 3; k++) { const at = lerp(lerp(q[k] + SAMPLE.off(is[i], t, k) * (1 - e), h[k], e) + (k === 1 ? .11 * Math.sin(Math.PI * e) : 0), z[k], g) + (k === 1 ? .10 * Math.sin(Math.PI * g) : 0); P[4 * i + k] = Q[4 * i + k] = at; O[3 * i + k] = e < 1 ? 0 : at - h[k]; }
         P[4 * i + 3] = lerp(lerp(.022, .0040, e * e * e * e), .0058, g); Q[4 * i + 3] = lerp(lerp(.05, .020, e * e * e), .034, g); for (let k = 0; k < 3; k++) C[4 * i + k] = R[4 * i + k] = lerp(TINT[3 * is[i] + k], 255 * Math.sqrt(Math.min(1, .55 * hue[k] + .45 * [1, .73, .43][k])), e * e); C[4 * i + 3] = 255; R[4 * i + 3] = 255 * lerp(1, .60, e);
       }
-      for (let g = 0; g < 4; g++) own.uLit.value[g] = mid(g); const lit = own.uSelf.value.some(v => v > 0); folk.visible = lit; floor.visible = lit; dots.sent(); halo.sent();
+      for (let g = 0; g < 4; g++) own.uLit.value[g] = mid(g); const lit = own.uSelf.value.some(v => v > 0); folk.visible = lit; if (lit) living.go(t); floor.visible = lit; dots.sent(); halo.sent();
     },
     anchors: { team: [0, Y + .46, 0], left: end(-1), right: end(1), core: [0, 0, 0] }, labels: [],
     cam: { default: [4, 25, 3.05, 0, -.2, -.1], team: [4, 25, 3.05, 0, -.2, -.1], close: [-14, 12, 1.8, -.62, -.24, .2] },

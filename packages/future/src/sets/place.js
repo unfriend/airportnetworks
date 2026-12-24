@@ -45,7 +45,7 @@ vec2 onSquare(vec2 g) { return vec2(0.966 * g.x - 0.259 * g.y, 0.259 * g.x + 0.9
 const vec2 SLANT = ${v2([LOW[0] / LOW[1], LOW[2] / LOW[1]])};   // (a metre up, a sunbeam has come so far)
 `, STONES = `struct Stone { vec3 col; float rough, wet, seen, joint; vec2 tilt; };
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float soft21(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + 1.0), f.x), f.y); }
+float soft21(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return textureLod(tLay, (i + f + 0.5) / 64.0, 0.0).r; }   // (tLay: h21 of whole numbers, 64 each way: the card goes from one to the next)
 Stone paved(vec2 w, vec2 g, float px) {
   Stone s; vec2 q = vec2(w.x, w.y - 2.5), F = w - uFall; float k = q.y + 4.2, r = length(F), sett = step(k, 0.0) * step(-1.5, k), pale = 0.0, row = floor(q.y / 0.6), sx = q.x / 0.9 + 0.5 * mod(row, 2.0);
   vec2 size = vec2(0.9, 0.6), id = vec2(floor(sx), row), c = vec2(fract(sx) * 0.9, q.y - row * 0.6), mid = vec2((id.x + 0.5 - 0.5 * mod(row, 2.0)) * 0.9, (row + 0.5) * 0.6);
@@ -72,15 +72,16 @@ vec3 stoneNight(vec3 a, float open, float lam) { return a * ((SKY * 1.05 + vec3(
 `;
   // ---- what is built. How rough a piece is says what it is: under .16 a lit pane (how bright), .2 dark glass, .24 falling water, .26 standing
   // water, .62 tiles, .9 leaves. vBake: the sky it sees, the lamps' light, how far it stands out of the low sun (for what stays: only of its own kind)
-  const thing = house => `
+  // (hard: nothing that has holes, no leaves and no falling water: what a headset need not draw behind it, it leaves out)
+  const thing = (house, hard) => `
   float r0 = m.rough, lam = vBake.y * vBake.y * 2.5, vis = 1.0 - vBake.z, ao = vBake.x; vec3 N = normalize(vN), a = m.col, an = abs(vNo); m.n = N; bool pane = r0 < 0.17, glass = r0 >= 0.17 && r0 < 0.23, fall = r0 > 0.23 && r0 < 0.25, water = r0 >= 0.25 && r0 < 0.3, tile = r0 > 0.59 && r0 < 0.65, leaf = r0 > 0.86;
   ${house ? '' : `if (uGone < 1.0) vis *= mix(textureLod(tOn, (vq.xz - SLANT * vq.y) / 84.0 + 0.5, 0.0).b, 1.0, uGone);`}
   vec2 w = an.y > 0.7 ? vq.xz : an.x > an.z ? vq.zy : vq.xy; float px = length(fwidth(vq)) * 0.7, near = 1.0 - smoothstep(0.02, 0.10, px); vec4 g1 = texture(uGrain, vec3(w * 0.11, 2.0)), g2 = texture(uGrain, vec3(w * 0.9, 3.0));
-  if (leaf) {   // a twig: leaves by twos along it, one at its end
+  ${hard ? '' : `if (leaf) {   // a twig: leaves by twos along it, one at its end
     vec2 t = vec2(vUv.x, (vUv.y - 0.5) * 1.24), s = vec2(t.x * 3.6 + 0.10, abs(t.y)); float i = floor(s.x), y0 = s.y * 3.3; vec2 e = vec2(s.x - i - 0.38 - 0.42 * y0, y0 - 0.62); e = vec2(e.x * 0.92 + e.y * 0.38, e.y * 0.92 - e.x * 0.38); float d = min(length(e / vec2(0.36, 0.60)), length(vec2((t.x - 0.90) * 8.5, t.y * 5.5))), px2 = clamp(px * 9.0, 0.0, 0.55), rib = 1.0 - smoothstep(0.02, 0.07, abs(e.x)); if (d > 1.0 + px2 && abs(t.y) > 0.012 + px) discard; a *= (0.70 + 0.55 * g2.z) * (1.0 + 0.22 * rib * near) * (0.86 + 0.28 * fract(i * 0.618 + 0.5 * step(0.0, t.y))); }
-  else if (tile) { float row = vq.y * 4.6, f = fract(row); a *= (0.86 + 0.28 * fract(sin(floor(row) * 91.7 + floor((an.x > an.z ? vq.z : vq.x) * 4.0 + 0.5 * mod(floor(row), 2.0)) * 37.3) * 437.5) * near) * (1.0 - 0.45 * near * smoothstep(0.80, 0.98, f)); } else if (r0 > 0.65) a *= (0.84 + 0.32 * g1.z) * (1.0 + near * 0.16 * (g2.z - 0.5)) * (1.0 - 0.22 * exp(-vq.y * 0.9) * step(an.y, 0.5));
+  else `}if (tile) { float row = vq.y * 4.6, f = fract(row); a *= (0.86 + 0.28 * fract(sin(floor(row) * 91.7 + floor((an.x > an.z ? vq.z : vq.x) * 4.0 + 0.5 * mod(floor(row), 2.0)) * 37.3) * 437.5) * near) * (1.0 - 0.45 * near * smoothstep(0.80, 0.98, f)); } else if (r0 > 0.65) a *= (0.84 + 0.32 * g1.z) * (1.0 + near * 0.16 * (g2.z - 0.5)) * (1.0 - 0.22 * exp(-vq.y * 0.9) * step(an.y, 0.5));
   // the water that falls: threads of it, never the same, thinner the further down
-  if (fall) { vec2 c = vq.xz - uFall; float th = atan(c.y, c.x), v = texture(uGrain, vec3(th * 5.2, vq.y * 0.12 + uT * 0.75, 3.0)).z * 0.5 + texture(uGrain, vec3(th * 17.0, vq.y * 0.30 + uT * 1.7, 4.0)).z * 0.5; if (v < 0.55 + 0.04 * step(2.1, vq.y)) discard; a = vec3(0.46, 0.41, 0.35) * (0.7 + 2.2 * (v - 0.55)); }
+  ${hard ? '' : `if (fall) { vec2 c = vq.xz - uFall; float th = atan(c.y, c.x), v = texture(uGrain, vec3(th * 5.2, vq.y * 0.12 + uT * 0.75, 3.0)).z * 0.5 + texture(uGrain, vec3(th * 17.0, vq.y * 0.30 + uT * 1.7, 4.0)).z * 0.5; if (v < 0.55 + 0.04 * step(2.1, vq.y)) discard; a = vec3(0.46, 0.41, 0.35) * (0.7 + 2.2 * (v - 0.55)); }`}
   vec3 lit = vec3(0.0); float west = max(dot(N, vec3(WEST.x, 0.25, WEST.z)), 0.0);
   if (pane) { float b = r0 / 0.155; lit = a * b * (0.70 + 0.35 * g1.z) * (vq.y < 3.3 ? 0.42 + 0.85 * smoothstep(0.5, 3.2, vq.y) : 0.80 + 0.35 * smoothstep(0.0, 0.8, fract(vq.y * 0.31))); a = vec3(0.02); m.rough = 0.12; ao = 1.0; }
   else if (glass || water) { m.rough = 0.08; if (water) { vec2 c = vq.xz - uFall; float r = length(c); vec3 e = texture(uGrain, vec3(vq.xz * 0.55 + vec2(0.05, 0.08) * uT, 4.0)).xyz - 0.5; m.n = normalize(N + 0.22 * vec3(e.x, 0.0, e.y) + 0.10 * vec3(c.x, 0.0, c.y) / max(r, 0.1) * sin(r * 17.0 - uT * 9.0) * exp(-1.4 * abs(r - 1.2))); float w1 = max(dot(m.n, normalize(V + vec3(0.0, 0.35, 0.0))), 0.0); lit = LAMP * lam * 0.10 + LAMP * (0.5 * pow(w1, 60.0)); } }
@@ -93,10 +94,12 @@ vec3 stoneNight(vec3 a, float open, float lam) { return a * ((SKY * 1.05 + vec3(
   const dials = () => ({ uDawn: f1(1), uDay: f1(1), uGone: f1(1), uGo: f1(1) });
   let pics = null; function pictures() {
     if (pics) return pics; const I = MODELS.meta('city').square, data = (a, n, format) => { const t = new THREE.DataTexture(MODELS.arr('city', a), n, n, format, THREE.UnsignedByteType); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.unpackAlignment = 1; t.needsUpdate = true; t.name = 'place ' + a; return t; };
-    return (pics = { tOn: f1(data('squareOn', I.n, THREE.RGBAFormat)), tStay: f1(data('stayOn', I.on, THREE.RGFormat)), uFall: f1(new THREE.Vector2(...I.fall)) });
+    const N = new Uint8Array(4096), fr = x => x - Math.floor(x); for (let i = 0; i < 4096; i++) { const x = (i & 63) - (i & 32 ? 64 : 0), y = (i >> 6) - (i & 2048 ? 64 : 0), a = fr(x * .1031), b = fr(y * .1031), d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33); N[i] = 255 * fr((a + b + 2 * d) * (a + d)) + .5; }
+    const lay = new THREE.DataTexture(N, 64, 64, THREE.RedFormat, THREE.UnsignedByteType); lay.wrapS = lay.wrapT = THREE.RepeatWrapping; lay.magFilter = lay.minFilter = THREE.LinearFilter; lay.unpackAlignment = 1; lay.needsUpdate = true; lay.name = 'place laid';
+    return (pics = { tOn: f1(data('squareOn', I.n, THREE.RGBAFormat)), tStay: f1(data('stayOn', I.on, THREE.RGFormat)), tLay: f1(lay), uFall: f1(new THREE.Vector2(...I.fall)) });
   }
   const own = d => Object.assign({ uKey: f1(new THREE.Vector3(...SUN)), uKeyC: f1(new THREE.Vector3(1.36, .82, .43)) }, pictures(), d);
-  const HEAD = 'uniform float uDawn, uDay, uGone, uGo; uniform sampler2D tOn, tStay;\n' + SKY + MEET;
+  const HEAD = 'uniform float uDawn, uDay, uGone, uGo; uniform sampler2D tOn, tStay, tLay;\n' + SKY + MEET;
   function solid(set, o) {
     const m = FX.solid(set, Object.assign({}, o, { head: HEAD + (o.head || ''), fhead: (o.grain ? '' : 'uniform highp sampler2DArray uGrain;\n') + 'vec3 night = vec3(0.0); float share = 1.0;\n' + (o.fhead || '') }));
     m.vertexShader = m.vertexShader.replace(/vBk = fxBack\(([^;]*)\);/, 'vBk = fxBack($1) + placeSky(-normalize(vV), uDay, uDawn) * (1.0 - uAR);');
@@ -106,5 +109,5 @@ vec3 stoneNight(vec3 a, float open, float lam) { return a * ((SKY * 1.05 + vec3(
   }
   // a solid thing laid over what is there with as much of it as is left, as long as `when()`: before a room's own picture it would else be black
   const see = (m, when) => { m.blendEquation = THREE.AddEquation; m.blendSrc = m.blendSrcAlpha = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; Object.defineProperty(m, 'blending', { configurable: true, get: () => (when() ? THREE.CustomBlending : THREE.NoBlending), set() {} }); return m; };
-  return { M, PY, HAZE, SUN, NEAR, flight, now, dials, own, solid, see, thing, HEAD, SKY, MEET, STONES, F1, free() { if (pics) for (const k of ['tOn', 'tStay']) pics[k].value.dispose(); pics = was = null; } };
+  return { M, PY, HAZE, SUN, NEAR, flight, now, dials, own, solid, see, thing, HEAD, SKY, MEET, STONES, F1, free() { if (pics) for (const k of ['tOn', 'tStay', 'tLay']) pics[k].value.dispose(); pics = was = null; } };
 })();

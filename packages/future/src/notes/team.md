@@ -41,9 +41,15 @@ line: `crowd.md`). Drawn by the last part of `src/sets/crowd.js` (`SETS.team`; `
 
 ## What it costs
 
-7 draws, 131,000 triangles (10 and 134,000 with the page's lens), as many as before they moved; reckoned 4.9 ms of a Quest 3's 11.1 ms standing (`cost.mjs` counts no work in the vertex
-shader: what the life costs is not in it), at most 7.2 ms with the network
-under it (236,000 triangles, the network's included; the page 316,000 at 453.8 s). Not measured on a headset.
+7 draws, 131,000 triangles (10 and 134,000 with the page's lens), as many as before they moved; with the network under it 236,000 (the page 316,000 at 453.8 s).
+Measured on a Quest 3 (as in `crowd.md`), busy milliseconds of a frame, before and after the work on what the movement costs:
+
+| s | 441 | 442.5 | 446 | 450 | 452.5 | 453 | 453.5 | 454 | 455 |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 7.5 | 9.5 | 9.6 | 9.6 | 11.7 | 13.7 | 13.2 | 6.9 | 6.9 |
+| after | 6.8 | 6.9 | 7.0 | 7.0 | 7.6 | 9.3 | 9.4 | 6.7 | 6.9 |
+
+What is not lit yet, or no longer, is folded onto the edge of the light instead of thrown away dot by dot (`MOVE`): one `discard` in the people's shader cost 2.6 ms at 453 s.
 
 ## Making it again
 

@@ -1153,14 +1153,14 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "844335a882221a06",
-      "bytes": 25760450,
+      "fp": "90d70e9cdd34207a",
+      "bytes": 25820210,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
         "data/body.bin": "f29593f0967cc6ea",
         "data/city.bin": "c780677ab86f9ca5",
-        "data/crowd.bin": "40717fded087c3b6",
+        "data/crowd.bin": "ae80ee205880b9c2",
         "data/dna.bin": "3af093f93d09d755",
         "data/loom.bin": "484a04b7958d60fa",
         "data/mac.bin": "e03c7fa36debde52",
@@ -1194,7 +1194,7 @@
         "data/tissue.bin": "7bc6705dce48f11d",
         "data/tower.bin": "b51452c449d5b9a7",
         "data/web.bin": "b01d4da66b60ad1a",
-        "main.js": "e61675ac6e1996f1",
+        "main.js": "d09ca1e6d712c697",
         "minis.js": "d64aec2504112d31",
         "story.json": "bda0bc3d154e5921"
       }
