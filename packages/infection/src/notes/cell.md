@@ -10,7 +10,7 @@ Everything with a PDB number was built from the coordinates of the Protein Data 
 | --- | --- | --- |
 | walker (`walker`) | 7Z8F, dynein, dynactin and the adaptor BICDR1 on a rail | one of its two dyneins; five parts that move (a body, two rings, two feet) |
 | rail | 6DPU, a microtubule | its outer face unrolled into a picture that repeats every 8.4 nm; 25 nm thick, 13 strands |
-| hook as it springs (`hook`) | 6Y5G (closed, pH 8), 6Y5K (heads apart, spring out, pH 5), 1QU1 (folded back) | one surface that moves between the measured states; the half-folded one between them is ours |
+| hook as it springs (`hook`) | 6Y5G (closed, pH 8), 6Y5K (heads apart, spring out, pH 5), 1QU1 (folded back) | the three heads are surfaces; the spring's three strands are tubes along their own backbones (`strand`), as thick as their own atoms make them, that bend from state to state; the half-folded state is ours, and so are the greasy tips (1 to 37), which no crystal of these shows: in the bubble's wall until the hole opens, then in the one skin beside it |
 | hook and scissors at rest | the door's: 3LZG, 4B7R (`notes/virus.md`) | |
 | pump (`pump`) | 6WM2, the human V-ATPase | without SidK, a germ's protein that held it still for the measuring |
 | threads (`thread0`, `6`, `7`) | 4BBL (nucleoprotein in its double helix), 4WSB (the knob), as `virus-atoms.py` lays them | the helix run on to each length, 78 nm at most so that they fit |
@@ -49,7 +49,7 @@ With its neighbours: the door ends at `MARK.gulp` (`VIRUS.HAND`); this set's bub
 
 ## Weak
 
-- Seen very close, while the skins become one, the threads and the hooks' heads are smoother than the proteins round them, and where a rod folds a few triangles are crumpled.
+- Seen very close, while the skins become one, the threads and the hooks' heads are smoother than the proteins round them. In about a second, as the hole opens, the tips swing from the bubble's wall to the virus's side: in life they get there within the skin, round the hole's rim.
 - The walker's tail leaves the picture at the top while the view is closest.
 - The Golgi stack and the sheets are clean, bent plates: no holes, no buds.
 - The triangles of this set are 105,000 to 141,000 on the ride.
