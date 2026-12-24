@@ -122,12 +122,12 @@ function buildStory() {
     river: 'Away from Vienna, mountains are drawn twice as high; the small clouds are ours. Land and river: Sentinel-2 cloudless (s2maps.eu) by EOX IT Services GmbH, with modified Copernicus Sentinel data of 2016 (CC BY 4.0), colours changed. Heights: Terrain Tiles (SRTM, GMTED, ETOPO1, EU-DEM and others).',
     city: 'Drawn after Vienna, not a map: the outlines are simplified and moved a little near the park; houses, roofs and lights are ours. Data sources: Stadt Wien, data.wien.gv.at, and basemap.at (both CC BY 4.0), changed by us.',
     park: 'The meadow, the trees and the fair are ours, laid out after the Prater; the wheel has its real size. The people are made-up figures, nobody\'s likeness.',
-    skin: 'The round opening is our way of looking in, not surgery. The organs\' places and the layers\' thickness are typical, not one person\'s.',
+    skin: 'The opening under the ribs is our way of looking in, not surgery. The organs\' places and the layers\' thickness are typical, not one person\'s.',
     liver: `A healthy liver\'s surface is smooth; its lobules barely show through, and we draw them clearer than they are. The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
     cells: 'Colours are ours. About a quarter of liver cells have two nuclei, and many carry extra copies of the genome: ours has one nucleus with two copies.',
     nucleus: 'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
     chromatin: 'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017). The spools and the teal enzyme that reads the gene, RNA polymerase II, are drawn from measured structures (PDB 1KX5, 5FLM); where they sit is our sketch.',
-    helix: 'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The narration is a synthetic voice (Kokoro).',
+    helix: 'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code. The narration is a synthetic voice (Kokoro).',
   };
   const html = {};
   CH.forEach((c, i) => {

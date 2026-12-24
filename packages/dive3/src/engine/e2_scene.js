@@ -23,18 +23,22 @@ function* diveMake() {
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
   yield; diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
   yield LOAD_REST;
-  diveIn = FORMS.load(diveFiles(DIVE.sets)); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
+  diveIn = FORMS.load(['shaders'].concat(diveFiles(DIVE.sets))); if (D3.prep) D3.prep(0, true);   // (both begun here: they go on in Workers while the page does the rest)
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.visible = false;   // (the shell's stars stay out: they know nothing of the lens's linear picture; a scene brings its own)
   yield* GL.sets.scale.words;   // (the ruler's words, one after the other, while the files come)
 }
 // a load step that runs again until the files are in: FORMS unpacks a slice a call; and the grain and the noise with them. Both
 // are made in Workers (forms.js, look.js) where there are any: then there is little to do here but wait
+// files: which are waited for (the others come meanwhile); the grain, which every material asks for, with any
 let diveIn = null;
-function diveFetch() {
-  const t0 = performance.now(), left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = diveIn(left()), b = !D3.prep || D3.prep(left(), true);
-  return a && b ? false : performance.now() - t0 > 1 ? true : LOAD_WAIT;   // (it had work to do: on with it; else it waits)
+function diveFetch(files) {
+  const t0 = performance.now(), left = () => Math.max(1, Math.min(10, DIVE_TURN.end - performance.now())), a = FORMS.ready(files), b = !D3.prep || D3.prep(left(), true);
+  if (a && b) return false; if (!a) diveIn(left());
+  return performance.now() - t0 > 1 ? true : LOAD_WAIT;   // (it had work to do: on with it; else it waits)
 }
+// what a level needs of the files: its own and those of the levels before it (they come in this order), and the last one what stands round you
+const diveNeeds = k => { const i = DIVE_CHAIN.indexOf(k); return i < 0 ? [] : [...new Set(['places'].concat(DIVE_CHAIN.slice(0, i + 1).flatMap(x => GL.sets[x].files || []), i === DIVE_CHAIN.length - 1 ? AROUND.files : []))]; };
 // one level's geometry, a load step (true: it has more to build, the step runs again)
 function buildSet(k) { return k === 'scale' ? false : diveBuild(K, k); }
 // once every set is built: the clock's comfort band checked (a console warning if not: diveCheck, twenty times a second of the story;

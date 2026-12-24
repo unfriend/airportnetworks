@@ -1,7 +1,7 @@
 // What surrounds you from the cells to the nucleus is made of the story's own models: this takes their relief, as pictures. Of the opened cell
 // (sets/cell.js) its single bodies, stacks and grains, each alone and whole, from above. A picture holds, a point: which way the surface looks
 // (x to the right, y up the picture), how high it stands, its own colour, and whether something is there. Nothing in them is modelled for
-// the far world. around.mjs lays them into a picture without a seam (data/around.bin). (The liver's wall needs none of it: around-tissue.mjs.)
+// the far world. around.mjs lays them into a picture without a seam (data/around.bin).
 //   node packages/dive3/src/build.mjs --harness --out <bundle>
 //   node packages/dive3/src/models/around-shoot.mjs <bundle> <folder> [--sheet <picture.png>]
 // writes <folder>/around-stamps.bin; then tools/forms/run.mjs packages/dive3/src/models/around.mjs --src <folder>. The folder stays outside the

@@ -17,7 +17,8 @@
 //   E purity      300 Z in order and shuffled give the same state (uniforms, visibility, draw ranges, instance counts, every
 //                 place, turn and scale); nothing made, uploaded or drawn at random after the load
 //   F precision   s x |x'| x 6e-8 <= 1e-4 view units within 3 units of the focus (16-bit places: half a step <= 1e-3); every
-//                 group at 0
+//                 group at 0, but for what is outdoors on the way into the belly: all of it by the very same PL.body.lift(Z), and what
+//                 lies in the belly back at 0 in it; and nothing but what lies in the belly is pressed into the trunk (BODY_HOLD)
 //   G prewarm     everything a set draws is sent to the card (one thing a frame at 72 a second) at least 2 decades before its f
 //                 reaches 10^-3
 //   H budget      every 0.05 decades around you: ms = 0.006 x (operations of the pixels that show + 0.65 x those of a cut thing's
@@ -29,8 +30,8 @@
 //                 thing with a cut ('cap') writes its own depth and nothing of it is hidden early, every triangle's pixels of
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
-//                 only the levels that may be cut are (the liver by the plane, the lobule rides, cell to chromatin capped); the
-//                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
+//                 only the levels that may be cut are (the lobule rides, cell to chromatin capped; the liver's skin opens and is cut by nothing); the
+//                 slab's numbers in order; the sky keeps the outdoors' light down to the opening; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
 //   O opening     no piece of a scene's build (from one yield to the next) runs longer than 8 ms here, the best of up to three goes, since a
@@ -39,6 +40,8 @@
 //                 took more than 8.4 ms of the 11.1 of a frame at 90 a second (SPEC.md section 7)
 //   Q around      what surrounds you from the cell on (sets/around.js): no direction from the seat without its closed wall at any Z from -4.5
 //                 on, the hand-overs too, and the backdrop left out only where that is so; nothing of it within 0.8 m of the seat's eye point, nor before the middle of the view
+//   R programs    data/shaders.bin holds the text of every program the levels draw with, and no other (src/shaders.mjs writes it): the load asks for them one by
+//                 one from its first second on (SPEC.md section 7)
 //   P probes      the bench's still tests (sets/probe.js): off unless the bench's switch dive3.probe names one, and then
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
@@ -93,9 +96,11 @@ const D = run(`(() => {
   world.add(root, sets.scale.group);
   for (const k of DIVE_CHAIN) root.add(sets[k].group);
   diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, sets[k]])), root);
-  return { K, sets, world, root, done: FORMS.load(diveFiles(sets)) };
+  return { K, sets, world, root, done: FORMS.load([${args.includes('--shaders') ? '' : "'shaders', "}...diveFiles(sets)]) };
 })()`);
 { const t0 = Date.now(); while (!D.done()) { if (Date.now() - t0 > 60000) { bad('load', 'the data files are not in after 60 s'); process.exit(1); } await new Promise(r => setTimeout(r, 1)); } }
+// (the texts of data/shaders.bin at hand, as the story's load has them)
+if (!args.includes('--shaders')) run("D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of'))");
 // (every turn over before it begins: each call is one piece of a scene's build, the shortest a load's turn can be. OPEN: [level, piece, ms])
 const OPEN = []; run('(() => { if (D3.prep) while (!D3.prep()); diveGround(); DIVE_TURN.end = 0; })()');
 for (const k of G('DIVE_CHAIN')) { const step = run(`(K => diveBuild(K, '${k}'))`); for (let n = 0, more = true; more && n < 100000; n++) { const t0 = process.hrtime.bigint(); more = step(D.K); OPEN.push([k, n, Number(process.hrtime.bigint() - t0) / 1e6]); } }
@@ -105,10 +110,29 @@ D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
 if (stubs.length) console.log(`--   stand-ins in this bundle: ${stubs.join(', ')}`);
-const VAULT = () => { const g = sets.lobule.group; return g.visible && g.children.some(o => o.name === 'lob.vault' && o.visible); };   // (the light over the lobules, which is the backdrop while it is there)
 const S = {}, XRO = { xr: true, ar: false }, ARO = { xr: true, ar: true }, PGO = { eye: [0, 0, 1] };
 const walk = (o, f) => { if (!o.visible) return; f(o); for (const c of o.children) walk(c, f); };
 const isDraw = o => o.isMesh || o.isPoints || o.isLine;
+// What is drawn with at Z that a card, or three.js, meets for the first time there: lists of corners, pictures, and each program in each of its states (blending, smooth edges, sides). (The load sends every array of numbers and draws once with every material: diveSend, diveFirst.) o: VR or AR
+const usesAt = (z, o, id) => {
+  const L = new Set(), put = (k, x) => { if (!id.has(x)) id.set(x, id.size); L.add(k + id.get(x)); };
+  apply(z, diveTAt(z), S, o); Dv.root.traverseVisible(q => {
+    if (!isDraw(q) || !q.geometry || (q.geometry.isInstancedBufferGeometry && !(q.geometry.instanceCount > 0))) return; const m = q.material; if (q.geometry.index) put('i', q.geometry.index);
+    put('p', m.vertexShader + m.fragmentShader + [m.transparent, m.alphaToCoverage, m.blending, m.blendSrc, m.blendDst, m.blendSrcAlpha, m.blendDstAlpha, m.side, m.depthWrite, m.depthTest, m.polygonOffset]);
+    for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture && new RegExp(`\\b${k}\\b`).test(m.vertexShader + m.fragmentShader)) put('t', v); }
+  });
+  return L;
+};
+// --shaders: the texts of the programs as the card is given them, each once, which each material's text comes to, and the fewest places of the fall (greedily) at which all of
+// usesAt is met (and how long a Quest 3's driver takes for each, ms: a line through 60 links timed there on 23 December 2026, 25.8 + 4.53 for every hundred of a corner's operations + .72 for every ten of a pixel's) (never on a round Z, where one level hands over to the next), round you in VR and in AR; made here and not looked up (src/shaders.mjs writes them to data/shaders.bin; check R). bare: what is drawn somewhere with a text that is not among them
+if (args.includes('--shaders')) {
+  const N = JSON.parse(run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } const ms = list.map(([v, f]) => { const o = D3.ops({ vertexShader: v, fragmentShader: f, defines: {} }); return Math.round(25.8 + .0453 * o.v + .072 * o.f); }); return JSON.stringify({ list, of, ms }); })()`)), has = new Set(N.list.map(x => x.join('|'))), bare = new Set();
+  N.at = {}; for (const [who, o] of [['vr', XRO], ['ar', ARO], ['page', PGO]]) {
+    const id = new Map(), Zs = Array.from({ length: 1570 }, (_, i) => Math.round(7295 - 10 * i) / 1000), U = Zs.map(z => { const l = usesAt(z, o, id); Dv.root.traverseVisible(q => { const m = q.material; if (isDraw(q) && m && m.isRawShaderMaterial && !has.has(m.vertexShader + '|' + m.fragmentShader)) bare.add(`${q.name} (${who} Z ${z})`); }); return l; });
+    if (who === 'page') continue; const left = new Set(U.flatMap(l => [...l])), at = []; while (left.size) { let best = 0, most = 0; U.forEach((l, i) => { let n = 0; for (const x of l) if (left.has(x)) n++; if (n > most) { most = n; best = i; } }); at.push(Zs[best]); for (const x of U[best]) left.delete(x); } N.at[who] = at.sort((a, b) => b - a);
+  }
+  N.bare = [...bare].slice(0, 5); fs.writeSync(1, 'SHADERS ' + JSON.stringify(N) + '\n'); process.exit(0);
+}
 // how many of a geometry's things draw: its range, its copies
 const drawCount = o => { const g = o.geometry, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(Math.max(0, all - g.drawRange.start), g.drawRange.count); return { n, k: g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e9) : o.isInstancedMesh ? o.count : 1 }; };
 
@@ -232,7 +256,7 @@ const hashState = () => {
     : v.toArray ? v.toArray().map(x => x.toPrecision(9)).join(',') : v.isTexture ? 'tex' + v.id : Array.isArray(v) ? v.map(val).join(',') : '?');
   for (const k in Dv.u) mix(k + '=' + val(Dv.u[k].value));
   mix(Dv.bg && Dv.bg.visible ? 'b1' : 'b0');
-  { const a = G('AROUND'), names = ['uShell', 'uHole', 'uOut', 'uLip', 'uDusk', 'uAirs', 'uLight', 'uGlow']; for (const m of a.drawn) mix(`|${m.name}${m.geometry.uuid}${m.material.uuid}${m.geometry.instanceCount || ''}${names.map(u => (m.material.uniforms[u] ? val(m.material.uniforms[u].value) : '')).join()}`); }
+  { const a = G('AROUND'), names = ['uShell', 'uHole', 'uOut', 'uLip', 'uDusk', 'uAirs', 'uLight']; for (const m of a.drawn) mix(`|${m.name}${m.geometry.uuid}${m.material.uuid}${m.geometry.instanceCount || ''}${names.map(u => (m.material.uniforms[u] ? val(m.material.uniforms[u].value) : '')).join()}`); }
   for (const k of ['scale'].concat(CHAIN)) {
     mix(`${k}|${sets[k].group.visible ? 1 : 0}`);
     walk(sets[k].group, o => {
@@ -287,20 +311,27 @@ if (want('F')) {
     else { const step = Math.max(1, Math.floor(p.count / 20000)); for (let j = 0; j < p.count; j += step) R.push(Math.hypot(...[0, 1, 2].map(c => box[0][c] + box[1][c] * a[n * j + c] / q))); }
     R.sort((x, y) => x - y); const e = { R, half: f16 && !ip ? Math.max(...box[1]) / 65535 / 2 : 0 }; near.set(g, e); return e;
   };
+  const lift = new ctx.THREE.Vector3(), at = new ctx.THREE.Vector3(), pressed = new Set(); let shifted = 0;
+  const inBelly = (k, o) => { if (k === 'liver') return true; for (; o; o = o.parent) if (o.name === 'd3:belly') return true; return false; };
   for (let i = 0; i <= 157; i++) {
-    const z = 7.3 - i * 0.1; apply(z, diveTAt(z), S, PGO);
+    const z = 7.3 - i * 0.1; apply(z, diveTAt(z), S, PGO); lift.set(...G('PL').body.lift(z, false, [])).multiplyScalar(.002 * 10 ** -z);
     for (const k of CHAIN) {
-      const s = sets[k]; if (!s.group.visible) continue;
-      s.group.traverse(o => { if ((o === s.group || o.isGroup) && o.position.lengthSq() !== 0) moved.add(k); });
+      const s = sets[k]; if (!s.group.visible) continue; const out = CHAIN.indexOf(k) < CHAIN.indexOf('liver'); if (out && lift.lengthSq()) shifted++;
+      if (out ? s.group.position.distanceTo(lift) > 1e-9 : s.group.position.lengthSq() !== 0) moved.add(k);
+      s.group.traverse(o => { if (o !== s.group && o.isGroup && o.position.lengthSq() !== 0 && at.copy(o.position).applyQuaternion(s.group.quaternion).multiplyScalar(s.group.scale.x).add(s.group.position).length() > 1e-6) moved.add(k + ' ' + o.name); });
       const sc = s.group.scale.x;
       walk(s.group, o => {
         if (!isDraw(o) || !o.geometry.attributes.position) return;
+        for (const m of [].concat(o.material)) if (m.uniforms && m.uniforms.uHold && m.uniforms.uHold.value.w >= .5 && !inBelly(k, o)) pressed.add(k + ' ' + o.name);
         const e = radii(o), lim = 3 / sc; let lo = 0, hi = e.R.length; while (lo < hi) { const m = (lo + hi) >> 1; if (e.R[m] <= lim) lo = m + 1; else hi = m; }
         if (lo) { const x = sc * e.R[lo - 1] * 6e-8; if (x > worst) { worst = x; where = `${k} ${o.name} at Z ${z.toFixed(1)}`; } if (sc * e.half > worst16) { worst16 = sc * e.half; where16 = `${k} ${o.name} at Z ${z.toFixed(1)}`; } }
       });
     }
   }
-  check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups moved off 0: ${[...moved].join(', ') || 'none'}`);
+  check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups off their place: ${[...moved].join(', ') || 'none'} (${shifted} times one that is outdoors, shifted over the liver by the one table)`);
+  // (BODY_HOLD, sets/body.js: the trunk's wall presses in what lies in the belly. The person and the blanket's things wear the same text: pressed too, feet and shoes were stumps)
+  check('F nigh', G('D3').NIGH[2] === G('PARK_OUT'), `the person stands before the lawn as long as there is a lawn (D3.NIGH and PARK_OUT: ${G('D3').NIGH[2]}, ${G('PARK_OUT')})`);
+  check('F pressed', !pressed.size, `pressed into the trunk though not in the belly: ${[...pressed].join(', ') || 'none'}`);
 }
 
 // ------------------------------------------------------------------------------------------------ G prewarm --
@@ -334,7 +365,7 @@ async function eyeCount(Zs) {
       const W = 150, H = 157, T = window.__cutT = window.__cutT || { rt: new THREE.WebGLRenderTarget(W, H), rf: new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), mats: new Map(), px: new Uint8Array(4 * W * H), pf: new Uint16Array(4 * W * H), n: { value: new THREE.Vector4() } }, res = [], cap = m => m.userData.d3 && m.userData.d3.cut === 'cap', soft = m => !!m.userData.d3 && m.userData.d3.family === 'soft';
       // how: 0 a cut thing's every pixel, 1 what passes the depth in the order of drawing: (layers, operations) of the uncut in r and g, of the cut in b and a
       const one = (m, how) => { const key = m.uuid + how; let c = T.mats.get(key); if (c) { c.transparent = how ? m.transparent : false; return c; } c = m.clone(); for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k]; T.mats.set(key, c); const o = (D3.ops(m).f / 256).toFixed(5);
-        c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); gl_FragColor = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `${soft(m) ? '0.0' : '1.0'}, ${o}, 0.0, 0.0`}); }` : '\nvoid main() { gl_FragColor = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }');
+        const out = m.isRawShaderMaterial ? 'd3Out' : 'gl_FragColor'; c.fragmentShader = m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + (how ? `\nvoid main() { d3Main0(); ${out} = vec4(${cap(m) ? `0.0, 0.0, 1.0, ${o}` : `${soft(m) ? '0.0' : '1.0'}, ${o}, 0.0, 0.0`}); }` : `\nvoid main() { ${out} = vec4(1.0, step(uCut, vP.y), 0.0, 0.0) / 255.0; }`);
         c.transparent = how ? m.transparent : false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; c.depthTest = c.depthWrite = !!how; if (how) { c.depthWrite = m.depthWrite; c.depthTest = m.depthTest; } return c; };
       renderer.setClearColor(0, 0);
       for (const z of zs) {
@@ -377,12 +408,12 @@ if (want('H')) {
       const t = diveTAt(z); apply(z, t, S, XRO); sets.scale.group.visible = true; sets.scale.update(S, t, 0);
       const sum = { ms: 0, ops: 0, tris: 0, draws: 0, programs: 0, glass: 0, points: 0 }, progs = new Set(), sc = sets.scale.counts(), by = [], eye = eyes && eyes.get(z.toFixed(3)); let shown = 0;   // (shown: how much of the eye load(Z) says they cover)
       sum.tris = sc.tris || 0; sum.draws = sc.draws + bgOn(); sum.points = sc.points || 0;   // (and the backdrop's one, where a wall of sets/around.js does not stand in its place)
-      { const c = AR.counts(z), real = AR.drawn.reduce((a, m) => a + drawCount(m).n / 3 * drawCount(m).k, 0); sum.draws += c.draws; sum.tris += c.tris; sum.glass += c.glass; for (const m of AR.drawn) progs.add(m.material.vertexShader + m.material.fragmentShader + JSON.stringify(m.material.defines || {}) + (m.material.side === 2)); if (c.draws !== AR.drawn.length || Math.abs(c.tris - real) > .5) lies.push(`around at Z ${z.toFixed(2)}: counts() says ${c.draws} draws, ${c.tris} triangles, ${AR.drawn.length} and ${real} are drawn`); }
+      { const c = AR.counts(z), real = AR.drawn.reduce((a, m) => a + drawCount(m).n / 3 * drawCount(m).k, 0); sum.draws += c.draws; sum.tris += c.tris; sum.glass += c.glass; for (const m of AR.drawn) progs.add(m.material.vertexShader + m.material.fragmentShader + JSON.stringify(m.material.defines || {})); if (c.draws !== AR.drawn.length || Math.abs(c.tris - real) > .5) lies.push(`around at Z ${z.toFixed(2)}: counts() says ${c.draws} draws, ${c.tris} triangles, ${AR.drawn.length} and ${real} are drawn`); }
       walk(sets.scale.group, o => { if (isDraw(o)) progs.add(o.material.uuid); }); if (bgOn()) progs.add('back');
       for (const k of drawnAt(z)) {
         let own = 0; const c = sets[k].counts(z), said = { draws: c.draws, tris: c.tris, points: c.points || 0 }, real = { draws: 0, tris: 0, points: 0 };
         for (const f of ['draws', 'tris', 'points', 'glass']) sum[f] += c[f] || 0;
-        walk(sets[k].group, o => { if (!isDraw(o) || o.material.visible === false) return; const q = drawCount(o); if (!q.n || !q.k) return; real.draws++; if (o.isMesh) real.tris += q.n / 3 * q.k; if (o.isPoints) real.points += q.n * q.k; const m = o.material; progs.add(m.isShaderMaterial ? m.vertexShader + m.fragmentShader + JSON.stringify(m.defines || {}) + (m.side === 2) : m.uuid); });
+        walk(sets[k].group, o => { if (!isDraw(o) || o.material.visible === false) return; const q = drawCount(o); if (!q.n || !q.k) return; real.draws++; if (o.isMesh) real.tris += q.n / 3 * q.k; if (o.isPoints) real.points += q.n * q.k; const m = o.material; progs.add(m.isShaderMaterial ? m.vertexShader + m.fragmentShader + JSON.stringify(m.defines || {}) : m.uuid); });
         for (const f in said) if (Math.abs(said[f] - real[f]) > .5 + .01 * real[f]) lies.push(`${k} at Z ${z.toFixed(2)}: counts() says ${Math.round(said[f])} ${f}, ${Math.round(real[f])} are drawn`);
         if (typeof sets[k].load !== 'function') { noload.add(k); continue; }
         const seen = eye ? eye.caps.filter(m => m.k === k) : [], names = seen.map(m => m.name), fams = seen.map(m => m.family), n = seen.reduce((a, m) => a + m.n, 0);
@@ -437,15 +468,19 @@ if (want('L')) {
     if (Dv.bg.visible) arBad.push(`Z ${z.toFixed(2)} backdrop drawn`); if (G('AROUND').drawn.length) arBad.push(`Z ${z.toFixed(2)} ${G('AROUND').drawn[0].name} drawn`); if (U.uMed.value.w !== 1) arBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[0] = Math.min(plates[0], sc.mats[0].uniforms.uT.value.z);
     // (that such a wall is closed all round, and the backdrop drawn wherever none is: Q round)
     apply(z, t, S, XRO); sc.update(S, t, 0);
-    const wall = G('AROUND').shells.some(s => G('AROUND').drawn.includes(s.m) && s.u.uShell.value.y <= 0); if (!Dv.bg.visible && !wall && !VAULT()) vrBad.push(`Z ${z.toFixed(2)} no backdrop, nor a closed wall of sets/around.js or the lobules' light in its place`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
+    const wall = G('AROUND').shells.some(s => G('AROUND').drawn.includes(s.m) && s.u.uShell.value.y <= 0); if (!Dv.bg.visible && !wall) vrBad.push(`Z ${z.toFixed(2)} no backdrop, nor a closed wall of sets/around.js in its place`); if (U.uMed.value.w !== 0) vrBad.push(`Z ${z.toFixed(2)} uMed.w ${U.uMed.value.w}`); plates[1] = Math.max(plates[1], sc.mats[0].uniforms.uT.value.z);
     const p = U.uPlane.value, c = U.uCut.value, l = U.uLid.value, f = U.uTide.value;
     if (!(Math.abs(p - .4) < 1e-9 && c <= p + 1e-9 && l <= p + 1e-9 && l >= c - 1e-9 && f <= c + 1e-9)) slab.push(`Z ${z.toFixed(2)}: plane ${p}, cut ${c.toFixed(3)}, lid ${l.toFixed(3)}, floor ${f.toFixed(3)}`);
   }
   check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, nothing of sets/around.js, the medium lets the room through'}; the scale's shade ${plates[0]}`);
-  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js or the lobules\' light (lob.vault) in its place'}, the scale's shade ${plates[1]}`);
+  check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
+  // (the sky behind the park keeps the outdoors' own light, D3.out, for as long as it shows: the blue hour, then the day in the opening over you; what is within has the body's dark by then)
+  { const bad = [], B = Dv.bg.material.uniforms, O = G('D3').out, hex = v => v.toArray().slice(0, 3).map(x => x.toFixed(3)).join(' '); let far = 9;
+    for (const [name, o] of [['page', PGO], ['VR', XRO]]) for (const z of [-.9, -1.1, -1.3, -1.45, -1.6, -1.75]) { apply(z, diveTAt(z), S, o); for (const k of ['uMed', 'uTop', 'uEve', 'uMead']) if (!B[k].value.equals(O[k].value)) bad.push(`${name} Z ${z} ${k} ${hex(B[k].value)}, not ${hex(O[k].value)}`); if (z === -1.3 || z === -1.6) far = Math.min(far, Math.max(...['x', 'y', 'z'].map(c => Math.abs(O.uMed.value[c] - U.uMed.value[c])))); }
+    check('L sky', !bad.length && far > .01, bad.length ? some(bad, 3) : `the backdrop wears the outdoors' four colours from Z -0.9 to -1.75, page and VR; at -1.3 and -1.6 at least ${far.toFixed(3)} from the body's dark`); }
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
-  const MAY = { liver: ['plane'], lobule: ['ride', 'cap', 'plane'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
+  const MAY = { lobule: ['ride', 'cap'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
   for (const k of CHAIN) sets[k].group.traverse(o => { const d = isDraw(o) && o.material.userData && o.material.userData.d3; if (!d) return; if (d.cut && d.cut !== 'none') { (used[k] = used[k] || new Set()).add(d.cut); if (!(MAY[k] || []).includes(d.cut)) cutBad.push(`${k} ${o.name}: ${d.cut}`); } });
   check('L cuts', !cutBad.length, cutBad.length ? `cut where nothing may be: ${some(cutBad)}` : Object.entries(used).map(([k, s]) => `${k} ${[...s].join('+')}`).join(', '));
   // the frame: the engine's part, but for the lens's line
@@ -453,24 +488,24 @@ if (want('L')) {
   const fn = s => { const i = s.search(/^function frame\(now, xrFrame\) \{$/m); return s.slice(i, s.indexOf('\n}\n', i) + 3).split('\n'); }, part = eng.slice(eng.indexOf('//#part frame\n')), a = fn(part), b = fn(ours);
   const mine = b.filter(l => !a.includes(l)), gone = a.filter(l => !b.includes(l)), LINE = 'if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);';
   const end = ours.slice(ours.indexOf('\n  dispose() {'));
-  check('L leaving', /\n  dispose\(\) \{/.test(ours) && end.indexOf('FORMS.dispose()') > end.indexOf('GL.scene.traverse'), 'the story\'s dispose lets the models\' pictures and files go, after the scene');
+  check('L leaving', /\n  dispose\(\) \{/.test(ours) && end.indexOf('FORMS.dispose()') > end.indexOf('GL.scene.traverse') && end.includes('askEnd()'), 'the story\'s dispose lets the models\' pictures and files go, after the scene');
   check('L frame', gone.length === 1 && gone[0].trim() === 'GL.renderer.render(GL.scene, GL.camera);' && mine.filter(l => !/^\s*\/\//.test(l)).length === 1 && mine.some(l => l.trim() === LINE), gone.length === 1 ? 'the engine\'s frame, its one render line replaced by the lens\'s, which has the sets\' time' : `the engine's frame has changed: ${gone.length} lines are not in ours (${some(gone.map(l => l.trim().slice(0, 80)), 3)})`);
 }
 
 // ------------------------------------------------------------------------------------------------ Q around --
-// what surrounds you (sets/around.js). Q round: from the seat, along 600 directions, at every hundredth of a decade: a closed wall stands there, the
+// what surrounds you (sets/around.js). Q round: from the seat, along 600 directions, at every hundredth of a decade: from where our cell's inside has closed round you (AROUND.CYTO) a closed wall stands there, the
 // hand-overs too (an old wall outside its opening, a new one inside it), and the backdrop is left out where, and only where, that is so. Q near (its walls write
 // no depth, so shot.mjs's K does not see them): nothing of them comes within 0.8 m of the seat's eye point, and no bead that is nearer than the focus stands in the middle 30 degrees of the view
 if (want('Q')) {
   const A = G('AROUND'), bg = G('DIVE').bg, m = .36, E = [0, .7 / m, 1.2 / m], L = Math.hypot(...E), N = 600, dirs = Array.from({ length: N }, (_, i) => { const y = 1 - 2 * (i + .5) / N, w = Math.sqrt(1 - y * y), a = 2.399963 * i; return [w * Math.cos(a), y, w * Math.sin(a)]; }), bare = [], blind = []; let near = 1e9, who = '', before = 0, z0 = null;
   for (let z = -4.2; z >= -8.4 - 1e-9; z -= .01) {
-    apply(z, diveTAt(z), S, XRO); const W = A.shells.filter(s => A.drawn.includes(s.m)).map(s => ({ r: s.u.uShell.value.x, shut: s.u.uShell.value.y <= 0, side: s.u.uOut.value.x, h: s.u.uHole.value, s })); let empty = 0;
+    apply(z, diveTAt(z), S, XRO); const W = A.shells.filter(s => A.drawn.includes(s.m)).map(s => ({ r: s.u.uShell.value.x, shut: s.u.uShell.value.y <= 0 && s.u.uCut2.value.w > 2, side: s.u.uOut.value.x, h: s.u.uHole.value, s })); let empty = 0;
     for (const d of dirs) {
       const b = E[0] * d[0] + E[1] * d[1] + E[2] * d[2]; let is = false;
       for (const w of W) { if (!w.shut) continue; const t = Math.sqrt(b * b + w.r * w.r - L * L) - b, p = d.map((x, i) => (E[i] + t * x) / w.r), a = Math.acos(Math.max(-1, Math.min(1, p[0] * w.h.x + p[1] * w.h.y + p[2] * w.h.z))); if (!w.side || (w.side > 0 ? a >= w.h.w + .001 : Math.cos(a) >= Math.cos(w.h.w) - .1)) { is = true; break; } }
       if (!is) empty++;
     }
-    const out = bg ? !bg.visible && !VAULT() : !empty; if (empty && z < -4.5) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
+    const out = bg ? !bg.visible : !empty; if (empty && z < A.CYTO[1] - .005) bare.push(`${empty} of ${N} directions at Z ${z.toFixed(2)}`); if (out === !!empty) blind.push(z.toFixed(2)); if (!empty && z0 === null) z0 = z;
     for (const { r, s } of W) { const P = s.m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const l = Math.hypot(P[i] * r - E[0], P[i + 1] * r - E[1], P[i + 2] * r - E[2]); if (l < near) { near = l; who = `${s.m.name} at Z ${z.toFixed(2)}`; } } }
     const u = Math.pow(10, z) / 2e-9; for (const [i, from, till] of A.chain.items) { if (z >= from || z <= till) continue; const q = A.chain.B[i].hub.map((x, k) => x / u - E[k]), l = Math.hypot(...q), half = 5.5 / u; if (l - half < near) { near = l - half; who = `a bead at Z ${z.toFixed(2)}`; } if (l < L && Math.acos(-(q[0] * E[0] + q[1] * E[1] + q[2] * E[2]) / l / L) < 15 * Math.PI / 180 + Math.atan(half / l)) before++; }
   }
@@ -496,6 +531,12 @@ if (want('N')) {
 }
 
 // ------------------------------------------------------------------------------------------------ O opening --
+if (want('R')) {
+  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(((spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shaders', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 28 }).stdout || '').match(/^SHADERS (.*)$/m) || [0, '{"list":[],"bare":[],"at":{"vr":[],"ar":[]}}'])[1]), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
+  const miss = [...now].filter(x => !has.has(x)).length, idle = [...has].filter(x => !now.has(x)).length;
+  const salt = T && T['shaders.salt'];   // (src/shaders.mjs --salt: a trial's file, never to be committed)
+  check('R', T && !salt && !miss && !idle && JSON.stringify(T['shaders.of']) === JSON.stringify(N.of) && !N.bare.length && JSON.stringify(T['shaders.at']) === JSON.stringify(N.at) && JSON.stringify(T['shaders.ms']) === JSON.stringify(N.ms), salt ? `data/shaders.bin is salted with "${salt}", for a trial of a first opening: run node packages/dive3/src/shaders.mjs before you commit` : T ? `data/shaders.bin has the ${now.size} programs the levels draw with${miss ? `; ${miss} it does not have` : ''}${idle ? `; ${idle} nobody draws with` : ''}${N.bare && N.bare.length ? `; drawn with a text of its own, which no load asks for: ${N.bare.join(', ')}` : ''}; all that is ever drawn, in each of its states, is met at ${N.at.vr.length} places in VR and ${N.at.ar.length} in AR${miss || idle || JSON.stringify(T['shaders.at']) !== JSON.stringify(N.at) ? ': the file says otherwise, run node packages/dive3/src/shaders.mjs' : ''}` : 'no data/shaders.bin: run node packages/dive3/src/shaders.mjs');
+}
 if (want('O')) {
   const MOST = 8, best = OPEN.map(x => x[2]); let goes = 1, wrong = '';
   for (; goes < 3 && best.some(m => m > MOST); goes++) {
@@ -549,15 +590,21 @@ if (want('S')) {
       const t = diveTAt(z); apply(z, t, S, o); sets.scale.update(S, t, 0); const L = SC.lay, e = .7 * L.cell, up = (.8 - .385) * e, down = (.385 + 1.12 + .26 * .8) * e;   // (as the shader of scale.js sets them: a name on its height, its size 1.12 of it lower)
       const on = NM.map((q, i) => [q[0], q[1], i]).filter(q => q[1] > .02).sort((a, b) => b[0] - a[0]);
       for (let i = 1; i < on.length; i++) { const gap = (on[i - 1][0] - down - on[i][0] - up) / e; least = Math.min(least, gap); if (gap < .2) bad.push(`${who} Z ${z.toFixed(2)}: ${MKS[on[i - 1][2]].name} and ${MKS[on[i][2]].name} ${gap.toFixed(2)} apart`); }
+      if (o === XRO && (on.length > 1 || L.side > 0)) bad.push(`around you Z ${z.toFixed(2)}: ${on.length} names`);
       if (o === XRO) for (const q of on) { const gap = (q[0] - down - (L.ry + 21 * L.u + .8 * .7 * L.value)) / e; foot = Math.min(foot, gap); if (gap < .2) bad.push(`${who} Z ${z.toFixed(2)}: ${MKS[q[2]].name} on the ruler's value`); }
     }
   }
-  check('S apart', !bad.length, bad.length ? some(bad) : `${n} places around you and on a page: two names with their sizes at least ${least.toFixed(2)} of a letter's size apart, the lowest ${foot.toFixed(2)} over the ruler's value`);
+  check('S apart', !bad.length, bad.length ? some(bad) : `${n} places around you and on a page: two names with their sizes at least ${least.toFixed(2)} of a letter's size apart, around you one alone, the lowest ${foot.toFixed(2)} over the ruler's value`);
   const zs = [6.5, 2.4, -1.4, -3.9, -6.2, -7.9], a = zs.map(at), b = zs.slice().reverse().map(at).reverse(); at(0); const c = zs.map(at);
   check('S pure', a.every((q, i) => q === b[i] && q === c[i]), 'every name, the hidden ones too, stands where Z puts it whatever came before');
+  // (what a ray finds: the name that shows, on its own side of the spine, the spine's height, nothing on the other side of it)
+  { const hit = G('scaleHit'), wrong = []; for (const [who, o] of [['around you', XRO], ['on a page', {}]]) for (const z of [6.2, 2.3, -.3, -4.6, -8.2]) {
+    const t = diveTAt(z); apply(z, t, S, o); sets.scale.update(S, t, 0); const L = SC.lay, i = NM.reduce((b, q, j) => (q[1] > NM[b][1] ? j : b), 0), a = hit(L.lx + 3 * L.cell * L.side, NM[i][0]), b = hit(L.lx, G('scaleLadY')(z)), c = hit(L.lx - 4 * L.cell * L.side, NM[i][0]);
+    if (!a || a.mark !== i || !b || Math.abs(b.z - z) > 1e-6 || c) wrong.push(`${who} Z ${z}: ${JSON.stringify([a, b, c])}`); }
+    check('S hit', !wrong.length, wrong.length ? some(wrong) : 'a ray finds the name that shows and the height on the spine, around you and on a page, and nothing beyond the units'); }
   const X = SC.xr, d = Math.hypot(X.at[0], X.at[1] - Dv.seat.below / Dv.seat.m, Dv.seat.ahead / Dv.seat.m - X.at[2]) + .05, deg = q => q * .7 * CAP / d * 180 / Math.PI, small = deg(X.cell * .8), yaw = Math.atan2(-X.at[0], Dv.seat.ahead / Dv.seat.m - X.at[2]);
-  const end = Math.max(...[X.lx + 21 * X.cell / 22 + 8.1 * .7 * X.cell, X.win].map(x => Math.atan2(X.at[0] + x * Math.cos(yaw) + .032 / Dv.seat.m, Dv.seat.ahead / Dv.seat.m - X.at[2] + x * Math.sin(yaw)) * 180 / Math.PI));
-  check('S seat', small >= .5 && end < 39.5, `from the seat a size is ${small.toFixed(2)} degrees tall (its capitals; at least 0.5), a name ${deg(X.cell).toFixed(2)}, the ruler's value ${deg(X.value).toFixed(2)}; the furthest end lies ${end.toFixed(1)} degrees to the right of a left eye that looks straight ahead (its picture ends at 40)`);
+  const u = X.cell / SC.cell, far = (x, e) => Math.atan2(X.at[0] + x * Math.cos(yaw) + e * .032 / Dv.seat.m, Dv.seat.ahead / Dv.seat.m - X.at[2] + x * Math.sin(yaw)) * 180 / Math.PI, end = Math.max(far(X.lx + 9 * u, 1), far(X.win, 1)), near = far(X.lx - 21 * u - 8.1 * .7 * X.cell, -1), spine = far(X.lx, 0), GO = G('GOAL'), goal = GO.xr * CAP / Math.hypot(GO.at[0], Dv.seat.below / Dv.seat.m - GO.at[1], Dv.seat.ahead / Dv.seat.m) * 180 / Math.PI;
+  check('S seat', small >= .8 && goal >= deg(X.cell) && end < 39.5 && near > 20 && spine >= 30, `from the seat a size is ${small.toFixed(2)} degrees tall (its capitals; at least 0.8), a name ${deg(X.cell).toFixed(2)}, "${GO.name}" by its land ${goal.toFixed(2)} (at least as a name), the ruler's value ${deg(X.value).toFixed(2)}; the ladder stands ${spine.toFixed(1)} degrees to the right (at least 30), the longest name begins ${near.toFixed(1)} out for the right eye (at least 20), the furthest end lies ${end.toFixed(1)} to the right of a left eye that looks straight ahead (its picture ends at 40)`);
 }
 
 // --------------------------------------------------------------------------------------------------- T text --
@@ -572,12 +619,12 @@ if (want('T')) {
   for (const k of ['dna.links', 'dna.over.links']) { const A = F.anchor(k); for (let i = 0; i < A.length / 18; i++, links++) for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t, o = 18 * i, p = [0, 1, 2].map(c => u * u * u * A[o + c] + 3 * u * u * t * A[o + 3 + c] + 3 * u * t * t * A[o + 6 + c] + t * t * t * A[o + 9 + c]); if (Math.hypot(...p) > 2.4 && !freeSeat(p, 1.2, 0)) { in_.push(`${k} ${i}`); break; } } }
   check('T layout', !in_.length && beads.length > 850, in_.length ? `between the seat and the panel or the ladder: ${some(in_)}` : `${beads.length} beads and ${links} pieces of thread, none in the wedges between the seat and the panel or the ladder (the nearest middle of a bead ${near.toFixed(1)} degrees beside the one, ${side.toFixed(1)} beside the other)`);
   // the ladder's block, as the rule has it: its place, its lean, and no line or letter outside its outline
-  { const X = G('SCALE').xr, m = Dv.seat.m, at = [X.at[0] * m, X.at[1] * m - Dv.seat.below, X.at[2] * m - Dv.seat.ahead], u = X.cell / 22, name = X.lx + 21 * u + 8.1 * .7 * X.cell, low = G('SCALE_MARKS').map(q => X.top - (7 - q.L) * (X.top - X.bot) / 16), pts = [[X.lx - 2.6 * X.cell, X.top], [X.lx + 6 * u, X.top], [-X.win, X.ry], [X.win, X.ry], ...low.slice(-3).flatMap(y => [[name, y + .5 * X.cell], [name, y - 1.5 * X.cell]])].map(q => q.map(v => v * m)), L = BLOCK.line, left = pts.filter(q => L.some((a, i) => { const b = L[(i + 1) % L.length]; return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > .003; }));
-    check('T ladder', at.every((v, i) => Math.abs(v - BLOCK.at[i]) < .001) && !left.length, `the ladder's block ${Math.hypot(...at).toFixed(2)} m from your eyes at ${at.map(v => v.toFixed(3)).join(', ')}${left.length ? `; outside the outline of models/seat.mjs: ${some(left.map(q => q.map(v => v.toFixed(3)).join(' ')))}` : ', as models/seat.mjs has it, its lines and the last three names inside the outline'}`); }
+  { const X = G('SCALE').xr, m = Dv.seat.m, at = [X.at[0] * m, X.at[1] * m - Dv.seat.below, X.at[2] * m - Dv.seat.ahead], u = X.cell / G('SCALE').cell, name = X.lx - 21 * u - 8.1 * .7 * X.cell, low = G('SCALE_MARKS').map(q => X.top - (7 - q.L) * (X.top - X.bot) / 16), pts = [[X.lx + 9 * u, X.top + .3 * (X.top - X.bot) / 16], [X.lx + 9 * u, X.bot], [-X.win, X.ry], [X.win, X.ry], ...low.flatMap(y => [[name, y + .4 * X.cell], [name, y - 1.2 * X.cell]])].map(q => q.map(v => v * m)), L = BLOCK.line, left = pts.filter(q => L.some((a, i) => { const b = L[(i + 1) % L.length]; return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > .003; }));
+    check('T ladder', at.every((v, i) => Math.abs(v - BLOCK.at[i]) < .001) && !left.length, `the ladder's block ${Math.hypot(...at).toFixed(2)} m from your eyes at ${at.map(v => v.toFixed(3)).join(', ')}${left.length ? `; outside the outline of models/seat.mjs: ${some(left.map(q => q.map(v => v.toFixed(3)).join(' ')))}` : ', as models/seat.mjs has it, its lines and names inside the outline'}`); }
   // and the other way round: what the words tell of is never behind the panel, nor behind the ladder's column of names. The reader, every vertex of it as the file has it, from both eyes while the double helix is told
   { const X = G('SCALE').xr, m = Dv.seat.m, D2 = 180 / Math.PI, yaw = Math.atan2(TEXT.at[0], -TEXT.at[2]), K = F.crowd('dna.readers').pos, g = F.geo('dna.reader', 0), A = g.attributes.position, B = g.userData.box, box = [], fy = Math.atan2(-X.at[0], Dv.seat.ahead / m - X.at[2]);
     for (let q = 0; q <= 16; q++) { const z = -7.6 - .05 * q, k = m * 2e-9 / 10 ** z; for (const e of [-.032, .032]) {
-      const az = (x, z) => Math.atan2(x - e, -z) * D2, edge = az(TEXT.at[0] + TEXT.hw * Math.cos(yaw), TEXT.at[2] + TEXT.hw * Math.sin(yaw)), lx = X.lx - 2.6 * X.cell, col = az(m * (X.at[0] + lx * Math.cos(fy)), m * (X.at[2] - lx * Math.sin(fy)) - Dv.seat.ahead); let lo = 99, hi = -99;
+      const az = (x, z) => Math.atan2(x - e, -z) * D2, edge = az(TEXT.at[0] + TEXT.hw * Math.cos(yaw), TEXT.at[2] + TEXT.hw * Math.sin(yaw)), lx = X.lx - 21 * X.cell / G('SCALE').cell - 8.1 * .7 * X.cell, col = az(m * (X.at[0] + lx * Math.cos(fy)), m * (X.at[2] - lx * Math.sin(fy)) - Dv.seat.ahead); let lo = 99, hi = -99;
       for (let i = 0; i < A.count; i++) { const a = az(k * (K[0] + B[0][0] + A.getX(i) * B[1][0]), k * (K[2] + B[0][2] + A.getZ(i) * B[1][2]) - Dv.seat.ahead); if (a < lo) lo = a; if (a > hi) hi = a; } box.push({ z, left: lo - edge, right: col - hi }); } }
     const l = Math.min(...box.map(b => b.left)), r = Math.min(...box.map(b => b.right)); check('T reader', box.every(b => b.left > 1 && b.right > 1), `the reader stands between the panel and the ladder from Z -7.6 to -8.4, at least ${l.toFixed(1)} degrees to the right of the one and ${r.toFixed(1)} to the left of the other (both eyes; at least 1)`); }
   if (args.includes('--no-browser')) console.log('--   T pictures: left out (--no-browser)');

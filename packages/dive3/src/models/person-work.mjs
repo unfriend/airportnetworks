@@ -7,9 +7,9 @@ import { makeHead, makeGlasses, makeBrows, makeArm, makeLeg } from './person-par
 import { thin } from './person-make.mjs';
 import { makeHair } from './person-hair.mjs';
 import { MK } from './person-cloth.mjs';
-import { makeTee, makeShorts } from './person-wear.mjs';
+import { makeTee, makeShorts, hips } from './person-wear.mjs';
 
-const C = MK(F), MAKE = {
+const C = MK(F, hips), MAKE = {
   head: () => makeHead(F), hair: () => { const h = makeHair(F); return F.merge([h.shell, h.locks]); }, brows: () => makeBrows(), glasses: () => makeGlasses(F),
   armR: () => makeArm(F, 'right'), armL: () => makeArm(F, 'left'), legR: () => makeLeg(F, 'right'), legL: () => makeLeg(F, 'left'), shirt: () => makeTee(F), shorts: () => makeShorts(F), ...C,
   // the others' shapes, coarse, for the light alone

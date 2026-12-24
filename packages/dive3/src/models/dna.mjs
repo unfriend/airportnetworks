@@ -2,7 +2,7 @@
 // all-the-way-in-3/04-cell.md, 5 and 6; notes/S9.md). A model unit is a nanometre, measured from the story's focus (the first
 // copied letter of the albumin gene): x right, y up, z towards you; s counts letters along the gene from there. The parts:
 // dna-way (the letters and the way), dna-carve (the double helix), dna-bead, dna-cloud (the chain), dna-cards (the thread and the
-// bead as pictures), dna-reader, dna-turns (the helix in pieces). Real shapes: the bead from PDB 1KX5, the reader from 5FLM, the helix's measures from 1BNA; the
+// bead as pictures), dna-reader, dna-turns (the helix in pieces), dna-atoms (its letters down to their atoms). Real shapes: the bead from PDB 1KX5, the reader from 5FLM, the helix's measures from 1BNA; the
 // archive's files are CC0, what is taken from them stands, reduced, in dna-shapes.mjs (node dna.mjs --pdb <folder>).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,8 +13,9 @@ import { ON, S0, wound, core, tails, coil, shaded, net, NETS, RING, HUB, AX, EX,
 import { chain, over, upper, more, far, WINDOW, bez, linkBy, proofs as cloudProofs } from './dna-cloud.mjs';
 import { cards, cordPicture } from './dna-cards.mjs';
 import { reader } from './dna-reader.mjs';
-import { turns, stand, wayNumbers, TAIL0 } from './dna-turns.mjs';
-import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, smooth, rng, quatRot } from '../../../../tools/forms/math.mjs';
+import { turns, stand, near, wayNumbers, TAIL0 } from './dna-turns.mjs';
+import { letterLevels, BONDS, proofs as atomProofs } from './dna-atoms.mjs';
+import { TAU, D2R, add, sub, mul, mad, dot, cross, len, dist, norm, rng, quatRot } from '../../../../tools/forms/math.mjs';
 
 const gene = s => { const f = thread(s); return { ...f, w: phase(s) }; };
 // ---- the bead: its body as a net, the nearest with its ten tails (they grow out of it: `from`, on every level, so that one program draws all three).
@@ -67,7 +68,7 @@ function proofs() {
   let wrong = 0; for (let s = D.bare[0]; s <= D.bare[1]; s++) if (PAIR[PAIR[letter(s)]] !== letter(s)) wrong++; note(!wrong && SEQ.length === 800, `${D.bare[1] - D.bare[0] + 1} letters spelt with their partners, ${wrong} wrong`);
   { const mid = s => P(s, 0), a = mid(0); let n = 9, w = 9; for (let s = -12; s <= 12; s += 0.05) { const d = dist(a, P(s, 1)); if (s > 0) n = Math.min(n, d); else w = Math.min(w, d); } const [lo, hi] = [Math.min(n, w), Math.max(n, w)]; note(lo > 1.05 && lo < 1.35 && hi > 1.65 && hi < 2, `from strand to strand ${lo.toFixed(2)} nm over the narrow groove and ${hi.toFixed(2)} over the wide one (their breadth 0.68)`); }
   const wide = s => { const f = gene(s); return add(mul(f.N, Math.cos(f.w)), mul(f.B, Math.sin(f.w))); }, y = wide(0), eye = norm([0, 1.944, 3.333]); note(dot(y, eye) > 0.9, `the first copied letter (${letter(0)} with ${PAIR[letter(0)]}) turns its wide side to you (${(Math.acos(Math.min(1, dot(y, eye))) / D2R).toFixed(0)} degrees off)`);
-  { const turn = v => { const a = (8 * (7.3 + 8.4) - 121.6) * D2R, c = Math.cos(a), k = Math.sin(a); return [c * v[0] + k * v[2], v[1], -k * v[0] + c * v[2]]; }, e = [0, Math.sin(55 * D2R), Math.cos(55 * D2R)], o = Math.acos(Math.min(1, dot(turn(y), e))) / D2R, h = turn(thread(0).T), up = [0, Math.cos(55 * D2R), -Math.sin(55 * D2R)], lean = Math.abs(Math.atan2(dot(h, up), Math.abs(h[0]))) / D2R; note(o < 30 && lean < 12, `and to a page's eye (${o.toFixed(0)} degrees off), where the helix lies across, ${lean.toFixed(0)} degrees from level`); }
+  { const E = 27 * D2R, a = (8 * (7.3 + 8.4) - 121.6 - 32) * D2R, c = Math.cos(a), k = Math.sin(a), turn = v => [c * v[0] + k * v[2], v[1], -k * v[0] + c * v[2]], e = [0, Math.sin(E), Math.cos(E)], o = Math.acos(Math.min(1, dot(turn(y), e))) / D2R, h = Math.abs(Math.asin(dot(turn(thread(0).T), e))) / D2R; note(o < 40 && h > 20 && h < 45, `and to a page's eye at the end (${o.toFixed(0)} degrees off), where the helix runs into the depth, ${h.toFixed(0)} degrees out of the picture's plane`); }   // (27, 32: the page's last view, DIVE_SWING in sets/dive.js)
   note(RING[9] < 0.3 && RING[10] < 0.3, `round a bead the thread is a plain screw: its middle is at most ${RING[9].toFixed(2)} nm off the crystal's, its turn ${(RING[10] / D2R).toFixed(0)} degrees`);
   return [...out, ...cloudProofs()];
 }
@@ -101,16 +102,23 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   'dna.cord': { build: F => ({ maps: { 'dna.cord': cordPicture(F) } }) },
   'dna.reader': {
     mat: { family: 'dry' }, close: { px: 380, seat: 1.39, Z: -7.6 }, facets: 100,
-    levels: [{ tris: 11000, px: 215 }, { tris: 3000, px: 70 }, { tris: 850, px: 30 }, { tris: 92, px: 10 }],
+    levels: [{ tris: 15000, px: 215 }, { tris: 3400, px: 70 }, { tris: 850, px: 30 }, { tris: 92, px: 10 }],
     seen: ['a deep cleft between two jaws', 'knobbly as a protein is', 'the thread in at one end and out at the other, its strands parted in the middle', 'its copy, a thin strand with letters, trailing'],
     build: F => ({ mesh: reader(F), crowds: { 'dna.readers': F.crowd([{ p: RAT, q: [0, 0, 0, 1] }], { of: 'dna.reader' }) } }),
   },
   // the double helix, two turns of it, laid end to end along the bare stretch by sets/helix.js; px: how wide the thread is
   'dna.turn': {
-    mat: { family: 'dry', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
-    levels: [{ tris: 9300, px: 240 }, { tris: 3000, px: 172 }, { tris: 1400, px: 85 }, { tris: 800, px: 33 }],
-    seen: ['two round matt strands that swell at every letter', 'a wide and a narrow groove', 'letters as thick slabs, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
+    mat: { family: 'dry', crowd: false }, close: { px: 430, seat: 1.39, Z: -7.9 }, facets: 100, closed: undefined,
+    levels: [{ tris: 3900, px: 104 }, { tris: 2300, px: 103 }, { tris: 1050, px: 33 }],
+    seen: ['two matt ribbons that run evenly', 'a wide and a narrow groove', 'letters as flat plates, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
     build: F => ({ mesh: turns(F), crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()), 'dna.tail': [TAIL0] } }),
+  },
+  // one letter with its partner and both strands' share, down to its atoms; its other shape (from) is the smooth one. px: how wide the thread is
+  'dna.letter': {
+    mat: { family: 'dry', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
+    levels: [{ tris: 1970, px: 362 }, { tris: 720, px: 250 }, { tris: 262, px: 178 }],
+    seen: ['atoms as soft balls melted into one another', 'the phosphates stand out along both strands', 'two flat bases, a large and a small one, meeting past the middle'],
+    build: F => ({ mesh: letterLevels(F), checks: atomProofs(), crowds: { 'dna.letters': F.crowd(near(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.letter' }) }, anchors: { 'dna.bonds': BONDS } }),
   },
 } };
 // ---- the shapes out of the three files: node packages/dive3/src/models/dna.mjs --pdb <folder> writes dna-shapes.mjs ------------
