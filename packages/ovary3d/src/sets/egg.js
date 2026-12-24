@@ -43,4 +43,4 @@ float here(float rn, float j) { float a = sqrt(rn) * 0.74 + 0.10 * j; return smo
     cam: { default: [-18, 9, 4.4, 0, 0, 0], all: [-18, 9, 5.5, 0, 0, 0], small: [-30, 6, 7.0, 0, 0, 0], near: [-12, 10, 2.6, 0, 0, 0], far: (OVARY3D_DATA.place.view || {}).whole || [-14, 8, 5.0, .12, .12, 0] },
     controls: [], explore: () => ({ egg_near: 1, egg_cloud: 1, egg_far: 0 }), api: () => ({ cells: n }) });
 };
-SETS.egg.prep = ms => EGGK.prep() && MODELS.prep('egg', ms);
+SETS.egg.prep = ms => EGGK.prep(ms) && MODELS.prep('egg', ms);

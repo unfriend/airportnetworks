@@ -4,6 +4,7 @@
 //   MODELS.levels('atp', 'alpha')            how many levels it has, finest first
 //   MODELS.arr('net', 'pos')                 a named array;   MODELS.meta('net')   its plain numbers and lists
 //   MODELS.tex('mac', 'label', { repeat, srgb })   a picture as a texture (made once)
+//   MODELS.there('atp')   it is here    MODELS.done('atp')   it is here or cannot be had
 //   MODELS.free('atp')                       lets the file's memory go once a set has what it needs
 // The harness and the app get them the same way (pkgUrl). A file that cannot be had, asked twice, stops the load with a sentence.
 const MODELS = (() => {
@@ -21,8 +22,8 @@ const MODELS = (() => {
     }).then(() => { f.ready = true; }, e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
     return f;
   }
-  // true once every named file is here (ms is not needed: nothing is worked out in it; geometries are made as they are asked for)
-  function prep(names) { let all = true; for (const n of names.split(' ')) { const f = get(n); if (f.error) throw f.error; if (!f.ready) all = false; } return all && (typeof FX === 'undefined' || FX.prep()); }
+  // true once every named file is here (geometries are made as they are asked for; ms: how long the light's own pictures may be worked on, FX.prep)
+  function prep(names, ms) { let all = true; for (const n of names.split(' ')) { const f = get(n); if (f.error) throw f.error; if (!f.ready) all = false; } return all && (typeof FX === 'undefined' || FX.prep(ms)); }
   const file = n => { const f = files[n]; if (!f || !f.ready) throw new Error(`MODELS: '${n}' is not read yet (SETS.<name>.prep)`); return f; };
   const view = (f, [o, len, t]) => new TYPE[t](f.ab, f.base + o, len);
   function geo(n, mesh, level = 0) {
@@ -40,7 +41,7 @@ const MODELS = (() => {
     const t = texs[k] = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = o.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.name = k;
     return t;
   }
-  return { get, prep, geo, tex, levels: (n, m) => (file(n).head.meshes[m] || []).length, names: n => Object.keys(file(n).head.meshes), has: (n, m) => !!file(n).head.meshes[m], arr: (n, a) => { const f = file(n), v = f.head.arrays[a]; if (!v) throw new Error(`MODELS: ${n} has no array ${a}`); return view(f, v); }, meta: n => file(n).head.meta, free: n => { const f = files[n]; if (f) f.ab = null; },
+  return { get, prep, there: n => !!(files[n] && files[n].ready), done: n => !!(files[n] && (files[n].ready || files[n].error)), geo, tex, levels: (n, m) => (file(n).head.meshes[m] || []).length, names: n => Object.keys(file(n).head.meshes), has: (n, m) => !!file(n).head.meshes[m], arr: (n, a) => { const f = file(n), v = f.head.arrays[a]; if (!v) throw new Error(`MODELS: ${n} has no array ${a}`); return view(f, v); }, meta: n => file(n).head.meta, free: n => { const f = files[n]; if (f) f.ab = null; },
     dispose() { for (const k in texs) { const b = texs[k].image; texs[k].dispose(); if (b && b.close) b.close(); delete texs[k]; } for (const k in geos) { geos[k].dispose(); delete geos[k]; } for (const k in files) delete files[k]; } };
 })();
 if (typeof module !== 'undefined') module.exports = { MODELS };

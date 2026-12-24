@@ -24,7 +24,7 @@ const EGGK = (() => {
     const t = new THREE.Data3DTexture(B, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = 'egg grain';
     return t;
   }
-  function prep() { if (!FX.prep()) return false; const t0 = performance.now(); while (!tex && performance.now() - t0 < 8) { job = job || make(); const r = job.next(); if (r.done) { tex = r.value; job = null; } } return !!tex; }
+  function prep(ms = 8) { if (!FX.prep(ms)) return false; const t0 = performance.now(); while (!tex && performance.now() - t0 < ms) { job = job || make(); const r = job.next(); if (r.done) { tex = r.value; job = null; } } return !!tex; }
 
   const VS = `
 varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk; uniform float uAhead;

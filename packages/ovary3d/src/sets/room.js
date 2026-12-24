@@ -234,7 +234,7 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   });
 };
 // what is made at the load, a slice a step: the picture of the piled cells and the cube with the vessels
-SETS.room.prep = ms => { if (!(EGGK.prep() && MODELS.prep('room', ms))) return false; if (SETS.room.tile) return true; const g = SETS.room.job || (SETS.room.job = SETS.room.make()), r = g.next(); if (r.done) { SETS.room.tile = r.value[0]; SETS.room.tree = r.value[1]; SETS.room.job = null; } return !!r.done; };
+SETS.room.prep = ms => { if (!(EGGK.prep(ms) && MODELS.prep('room', ms))) return false; if (SETS.room.tile) return true; const g = SETS.room.job || (SETS.room.job = SETS.room.make()), r = g.next(); if (r.done) { SETS.room.tile = r.value[0]; SETS.room.tree = r.value[1]; SETS.room.job = null; } return !!r.done; };
 // The wall's cells: three layers of round cells, no two alike, thrown on a square that closes on itself, seen from above: at each place the topmost
 // cell. Red and green: which way its skin faces; blue: how open the place is (dark between cells, by how far the pile round it stands above it); alpha: the
 // cell's own tint, its nucleus a little darker. 2.2 m of wall a side

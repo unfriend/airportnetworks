@@ -24,16 +24,17 @@ const ROOM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" pres
 
 export async function start() {
   const srv = await serve(root), b = await launch('soft');
-  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0 } = {}) {
+  async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0, route = null } = {}) {
     if (seat) { noUi = true; lens = 0; }
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [];
-    await setTestPage(ctx);
+    await setTestPage(ctx); if (route) await route(ctx);   // (route: a trial's own files in place of some, for a tool)
     const say = e => { if (!/favicon|Failed to load resource|GL Driver Message|narration|net::ERR_ABORTED/.test(e) && !errors.includes(e)) errors.push(e.slice(0, 1500)); };
     p.on('pageerror', e => say(e.stack || e.message)); p.on('console', m => { if (m.type() === 'error') say(m.text()); else if (m.type() === 'warning' && /lens|Shader|WebGL/.test(m.text())) say(m.text()); });
     p.on('response', r => { if (r.status() >= 400 && !/favicon|api\/ping/.test(r.url())) say(`${r.status()} ${r.url().replace(srv.url, '')}`); });
     p.setDefaultTimeout(240000);
     await p.goto(`${srv.url}index.html#${key}&t=0`);
-    await p.waitForFunction(() => { try { return HOST.cur && HOST.cur.peek('LOAD.done && APP.t >= 0 && !!GL.camera'); } catch (e) { return false; } }, null, { timeout: 240000 }).catch(() => say('the story did not load within 240 s'));
+    await p.waitForFunction(() => { try { return document.querySelector('#nogl').style.display === 'grid' || (HOST.cur && HOST.cur.peek('LOAD.done && APP.t >= 0 && !!GL.camera')); } catch (e) { return false; } }, null, { timeout: 240000 }).catch(() => say('the story did not load within 240 s'));
+    if (await p.evaluate(() => document.querySelector('#nogl').style.display === 'grid')) say('the story did not load');
     if (errors.some(e => /did not load/.test(e))) return { p, errors, dead: true };
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     if (seat === 'ar') await p.evaluate(r => { const d = document.createElement('div'); d.innerHTML = r; d.setAttribute('style', 'position:fixed;inset:0;z-index:-1;visibility:visible !important'); d.firstChild.setAttribute('style', 'width:100%;height:100%;display:block'); document.body.prepend(d); for (const e of [document.body, document.querySelector('#gl')]) e.style.setProperty('background', 'transparent', 'important'); }, ROOM);

@@ -19,13 +19,14 @@ function counter() {   // (in the page, inside the story: GL, FX, K, THREE, xrPl
   const W = 1680, H = 1760, T = 1.15, r = GL.renderer, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cam = new THREE.PerspectiveCamera(); cam.projectionMatrix.makePerspective(-T * .05, T * .05, T * H / W * .05, -T * H / W * .05, .05, 200); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixAutoUpdate = false;
   const made = new Map(), ch = new THREE.Vector4(), ORDER = Object.keys(PRICES).filter(k => /^fx-|^planet-|other/.test(k));
-  const kind = m => (PRICES[m.name] !== undefined ? m.name : 'other');
+  const kind = m => { const n = FX.was(m).name; return PRICES[n] !== undefined ? n : 'other'; };
   function twin(m, geo) {
+    const m0 = m;
     let o = made.get(m); if (o) { o.transparent = m.transparent; o.depthWrite = m.depthWrite; o.colorWrite = m.colorWrite; return o; }   // (as it is now: a wall that came in see-through and stands solid hides what is behind it; a pass for the depth alone fills no color)
-    const U = { uCount: { value: new THREE.Vector4() } }, base = { side: m.side, depthTest: m.depthTest && m.name !== 'fx-threads', depthWrite: m.depthWrite, colorWrite: m.colorWrite, transparent: m.transparent, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-    if (m.isShaderMaterial) { const i = m.fragmentShader.lastIndexOf('void main('); o = new THREE.ShaderMaterial(Object.assign({ defines: m.defines, uniforms: Object.assign({}, m.uniforms, U), vertexShader: m.vertexShader, fragmentShader: 'uniform vec4 uCount;\n' + m.fragmentShader.slice(0, i) + m.fragmentShader.slice(i).replace('void main(', 'void main0(') + '\nvoid main() { main0(); gl_FragColor = uCount; }', glslVersion: m.glslVersion, extensions: m.extensions }, base)); }
+    const U = { uCount: { value: new THREE.Vector4() } }, base = { side: m.side, depthTest: m.depthTest && FX.was(m).name !== 'fx-threads', depthWrite: m.depthWrite, colorWrite: m.colorWrite, transparent: m.transparent, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+    if (m.isShaderMaterial) { m = FX.was(m); const i = m.fragmentShader.lastIndexOf('void main('); o = new THREE.ShaderMaterial(Object.assign({ defines: m.defines, uniforms: Object.assign({}, m.uniforms, U), vertexShader: m.vertexShader, fragmentShader: 'uniform vec4 uCount;\n' + m.fragmentShader.slice(0, i) + m.fragmentShader.slice(i).replace('void main(', 'void main0(') + '\nvoid main() { main0(); gl_FragColor = uCount; }', glslVersion: m.glslVersion, extensions: m.extensions }, base)); }
     else o = new THREE.MeshBasicMaterial(Object.assign({ color: 0xffffff }, base));
-    o.kind = kind(m); o.toneMapped = false; made.set(m, o); return o;
+    o.kind = kind(m0); o.toneMapped = false; made.set(m0, o); return o;
   }
   return function count(place) {
     const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()], px = K.U.uPx.value, ar = FX.u.uAR.value, fin = FX.u.uFin.value, vis = [], out = { layers: {}, tris: 0, draws: 0 };

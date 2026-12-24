@@ -94,12 +94,22 @@ vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
   const VSHARED = `
-uniform highp vec3 uSeat; vec3 fxSeat() { return (uSI * vec4(uSeat, 1.0)).xyz; }   // (the page's camera; in a headset where you sat as the scene was placed: a fade near the eye goes by this, never by your head)
+uniform highp vec3 uSeat;
+#ifdef FX_PLAIN   // (in the story: what is the same for all corners of a draw comes worked out, once a draw and eye: onDraw)
+uniform highp mat4 uDrawS, uShowS; uniform highp vec3 uEyeS, uSeatS; vec3 fxSeat() { return uSeatS; }
+vec3 fxEye() { return uEyeS; }
+#else
+vec3 fxSeat() { return (uSI * vec4(uSeat, 1.0)).xyz; }   // (the page's camera; in a headset where you sat as the scene was placed: a fade near the eye goes by this, never by your head)
 vec3 fxEye() { return (uSI * vec4(cameraPosition, 1.0)).xyz; }
+#endif
 float fxFog(float d) { float x = max(d * uNear - uFogK.x, 0.0) * uFogK.y; return exp2(-x * sqrt(x)); }
 vec3 fxTurn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 vec3 fxOct(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.0); n.xy += vec2(n.x < 0.0 ? t : -t, n.y < 0.0 ? t : -t); return normalize(n); }
+#ifdef FX_PLAIN
+vec4 fxClip(vec3 P) { return uShowS * vec4(P, 1.0); }
+#else
 vec4 fxClip(vec3 P) { return projectionMatrix * (viewMatrix * (uS * vec4(P, 1.0))); }
+#endif
 float fxWide(vec4 c) { return max(c.w, 0.01) / (uPx * projectionMatrix[1][1]); }   // one pixel's width there
 `;
   // the light on a surface. M: colour, roughness, metal, coat (a clear skin's share), open (what baked shade leaves of the light
@@ -488,7 +498,7 @@ void main() {
     if (o.depth === false) return e;
     // (light leaves no depth, so the page's lens would blur a thread as the wall behind it: under the lens its middle is drawn once more, depth alone)
     const q = new THREE.ShaderMaterial({ name: 'fx-threads-depth', defines: Object.assign({ FX_CORE: 1 }, m.defines), uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, transparent: true, depthWrite: true, colorWrite: false, toneMapped: false }); set.mats.push(q);
-    const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; Object.defineProperty(w, 'visible', { configurable: true, get: () => u.uFin.value < .5, set() {} }); e.add(w);
+    const w = new THREE.Mesh(g, q); w.frustumCulled = false; w.renderOrder = 900; w.userData.page = 1; Object.defineProperty(w, 'visible', { configurable: true, get: () => u.uFin.value < .5, set() {} }); e.add(w);
     return e;
   }
   const links = (set, n, o = {}) => { const e = line(set, instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1]]), o, {}); const x = e.at.iAux; for (let i = 0; i < n; i++) x[4 * i + 1] = 255; return e; };
@@ -630,11 +640,11 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     return t;
   }
   let job = null, step = 0;
-  // (a call works about 8 ms; true when both pictures are made)
-  function prep() {
+  // (a call works ms long, about 8; true when both pictures are made)
+  function prep(ms = 8) {
     if (u.uGrain.value) return true;
     const t0 = performance.now();
-    while (performance.now() - t0 < 8) {
+    while (performance.now() - t0 < ms) {
       job = job || (step ? grains() : studioMap()); const r = job.next(); if (!r.done) continue;
       job = null; if (step) { u.uGrain.value = r.value; return true; } u.uEnv.value = r.value; step = 1;
     }
@@ -644,6 +654,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   function demo(GL, o = {}) {
     const r = GL.renderer, real = r.render.bind(r), eye = new THREE.Vector3(), at = new THREE.Vector3(...(o.at || [0, 0, 0])); let busy = false; stage(GL.scene);
     r.render = (s, c) => {
+      if (s === GL.scene) s.traverse(o => { for (const m of [].concat(o.material || [], Array.isArray(o.userData.alt) ? o.userData.alt : [])) plain(m, o); });   // (as in the story)
       if (busy || s !== GL.scene) return real(s, c);
       busy = true; const lens = o.lens && typeof LENS !== 'undefined' && LENS.can && !o.ar; if (lens) { LENS.auto = false; LENS.step = LENS.top = 3; LENS.at.copy(at); LENS.aperture = o.aperture || 0; }
       for (const k in GL.sets) if (GL.sets[k].look) GL.sets[k].look(GL.lastS || {});
@@ -652,8 +663,38 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       busy = false;
     };
   }
+  // ================================================ the text a card is given ==
+  // Once a set is built (sets/calm.js, loadSet) its materials' texts are made whole here: three.js puts nothing before them (RawShaderMaterial), so its own names, its precision and GLSL 3's
+  // words for the old ones stand in PLAIN_V, PLAIN_F, and a program is its text alone: two materials that differ by a side or by how they blend share one. src/shaders.mjs has worked out what
+  // each text comes to without what its main never uses (data/shaders.bin: list, the texts; of, a whole text's number -> its place in the list): materials whose texts come to the same share one
+  // program too, and the load can ask for them all before a set is built. A text the file does not know stays whole and is asked for on the spot: no fault, only slower.
+  const PRECISE = ['float', 'int', 'sampler2D', 'sampler2DArray', 'samplerCube', 'sampler3D'].map(t => `precision highp ${t};\n`).join('');
+  const PLAIN_V = PRECISE + '#define FX_PLAIN 1\n#define attribute in\n#define varying out\n#define texture2D texture\n#define textureCube texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nuniform vec3 cameraPosition;\nattribute vec3 position;\nattribute vec3 normal;\n';
+  const PLAIN_F = PRECISE + '#define varying in\n#define texture2D texture\n#define textureCube texture\n#define gl_FragColor fxOut\nuniform mat4 viewMatrix;\nuniform vec3 cameraPosition;\nout highp vec4 fxOut;\n';
+  const LEAN = new Map(), given = (list, of) => { for (const k in of) LEAN.set(k, list[of[k]]); };
+  const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  // uDrawS: from the mesh's own frame into its set's (uSI * modelMatrix), uShowS: from there onto the picture, uEyeS and uSeatS: this eye and your seat in the set's frame
+  const DU = { uDrawS: v1(new THREE.Matrix4()), uShowS: v1(new THREE.Matrix4()), uEyeS: v3(0, 0, 0), uSeatS: v3(0, 0, 0) }, drawn = { cam: null, m: null };
+  function onDraw(m, cam, o) {
+    const U = m.uniforms, I = U.uSI.value; DU.uDrawS.value.multiplyMatrices(I, o.matrixWorld);
+    DU.uShowS.value.multiplyMatrices(cam.matrixWorldInverse, U.uS.value).premultiply(cam.projectionMatrix); DU.uEyeS.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(I); DU.uSeatS.value.copy(u.uSeat.value).applyMatrix4(I);
+    // (three.js sends a material's numbers once for all the meshes that follow each other with it: these are each mesh's own)
+    if (drawn.cam === cam && drawn.m === m) m.uniformsNeedUpdate = true; drawn.cam = cam; drawn.m = m;
+  }
+  const hook = function (r, scene, cam, geo, o) { onDraw(this, cam, o); }, old = typeof THREE !== 'undefined' && THREE.COMPAT && THREE.COMPAT.rev < 150;
+  const drawnV = t => t.split('uSI * modelMatrix').join('uDrawS');
+  // (what it was stays to be read in userData.was, for the tools: { name, v, f, defines, key }, and `was` gives it as a material again; its name would stand in the program's text)
+  const was = m => (m.userData.was ? { isShaderMaterial: true, name: m.userData.was.name, defines: m.userData.was.defines, vertexShader: m.userData.was.v, fragmentShader: m.userData.was.f, uniforms: m.uniforms, extensions: m.extensions, glslVersion: null } : m);
+  function plain(m, o) {
+    if (old && o && m.isShaderMaterial && m.uniforms.uSI && !(o.userData.drawn)) { const was = o.onBeforeRender; o.userData.drawn = 1; o.onBeforeRender = function (r, scene, cam, geo, x) { was.apply(this, arguments); if (x.uniforms && x.uniforms.uDrawS) onDraw(x, cam, o); }; }   // (three.js r128 asks the mesh alone, not its material)
+    if (!m.isShaderMaterial || m.userData.was || m.isRawShaderMaterial) return; if (m.uniforms.uSI) { Object.assign(m.uniforms, DU); if (!old) m.onBeforeRender = hook; }
+    const d = Object.keys(m.defines || {}).map(k => `#define ${k} ${m.defines[k]}\n`).join('');
+    const v = PLAIN_V + d + drawnV(m.vertexShader), f = PLAIN_F + d + m.fragmentShader, key = sum(v + f), L = LEAN.get(key);
+    m.userData.was = { name: m.name, v: m.vertexShader, f: m.fragmentShader, defines: m.defines, key };
+    m.isRawShaderMaterial = true; m.type = 'RawShaderMaterial'; m.glslVersion = THREE.GLSL3; m.defines = {}; m.name = ''; m.vertexShader = L ? L[0] : v; m.fragmentShader = L ? L[1] : f;
+  }
   // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
   const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
-  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES };
+  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, prep, moodOf, TILES, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

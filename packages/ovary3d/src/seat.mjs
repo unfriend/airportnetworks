@@ -8,16 +8,16 @@ const { opt, rest } = args;
 function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace, storyCam)
   const N = 160, r = GL.renderer, rt = new THREE.WebGLRenderTarget(N, N, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), px = new Float32Array(4 * N * N), made = new Map();
   const cam = new THREE.PerspectiveCamera(90, 1, .02, 100), WAY = { ahead: [0, 0, 0], left: [0, 90, 0], right: [0, -90, 0], behind: [0, 180, 0], up: [90, 0, 0], down: [-90, 0, 0] };
-  function twin(m) {
-    let o = made.get(m); if (o) return o;
+  function twin(m0) {
+    let o = made.get(m0); if (o) return o; const m = FX.was(m0);
     const base = { side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, far = 'vec4(gl_FragCoord.w, 0.0, 0.0, 1.0)';   // (a maximum takes no factors: these are only kept apart from an additive pair, tools/three/test-compat.mjs)
     if (m.isShaderMaterial) { const i = m.fragmentShader.lastIndexOf('void main('), out = m.glslVersion === THREE.GLSL3 ? (m.fragmentShader.match(/out\s+(?:highp |mediump )?vec4\s+(\w+)/) || [])[1] : 'gl_FragColor'; o = new THREE.ShaderMaterial(Object.assign({ defines: m.defines, uniforms: m.uniforms, vertexShader: m.vertexShader, glslVersion: m.glslVersion, fragmentShader: m.fragmentShader.slice(0, i) + m.fragmentShader.slice(i).replace('void main(', 'void mainWas(') + `\nvoid main() { mainWas(); ${out} = ${far}; }` }, base)); }
     else { o = new THREE.MeshBasicMaterial(base); o.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, `gl_FragColor = ${far}; }`); }; }
-    o.toneMapped = false; made.set(m, o); return o;
+    o.toneMapped = false; made.set(m0, o); return o;
   }
   return function look(place, near) {
     const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()]; place(); GL.scene.updateMatrixWorld(true);
-    const all = [], see = (e, on) => { on = on && e.visible; if (on && e.isMesh && e.material && !Array.isArray(e.material) && e.material.name !== 'fx-back') all.push([e, e.material, e.layers.mask]); for (const c of e.children) see(c, on); }; see(w, true);
+    const all = [], see = (e, on) => { on = on && e.visible; if (on && e.isMesh && e.material && !Array.isArray(e.material) && FX.was(e.material).name !== 'fx-back') all.push([e, e.material, e.layers.mask]); for (const c of e.children) see(c, on); }; see(w, true);
     const hid = []; GL.scene.traverse(e => { if ((e.isSprite || e.isLine || e.isPoints || (e.isMesh && !all.some(a => a[0] === e))) && e.visible && !e.children.length) { hid.push(e); e.visible = false; } });
     for (const [e, m] of all) e.material = twin(m);
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
