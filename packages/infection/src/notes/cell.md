@@ -25,12 +25,13 @@ Credit line: "Structures: Protein Data Bank (CC0), 7Z8F, 6DPU, 6Y5G, 6Y5K, 1QU1,
 
 ## Drawn, not measured
 
-- The pace. The feet step 8 to 32 nm, unevenly, each on a place of the rail's own. In the fast stretch (217 to 224 s) the bubble goes faster than its feet: nobody could follow them.
+- The pace. The feet step 8 to 32 nm, unevenly, each on a place of the rail's own. While the view is close (up to 6 s after `MARK.gulp`) it walks at .017 um a second, slower than life, so that one can follow a step; then the bubble goes faster than its feet: nobody could follow them.
+- The walker's two legs stand 10 nm further apart than measured and have a tint each, so that one sees which foot is lifted.
 - One walker and one long rail; in truth several motors pull, now this way, now that, and change rails. The seam of a real rail is left out, and so is which way the rails of an airway cell point.
 - The bubble grows from 131 to 148 nm while it turns sour. The colour stands for the acid; the small lights stand for protons, far too large.
-- The virus is cut open where the picture's plane is; hooks near the place where the skins meet are thinned so that seven can be seen. Those seven are the virus's own, which drift there by up to some nanometres.
-- Skins that meet: a shape worked out from a few numbers (a dimple, a stalk, a hole), after the known order of steps, not a simulation. The hole then widens to 34 nm within a second or two, so that the threads pass; how wide and how fast it really opens is not taken from a measurement.
-- The threads come out one after the other, in a file. From afar (about 250 to 253 s) they are drawn up to 1.7 times larger, and the new parts on the way out up to 3.2 times, or they would not be seen.
+- The virus is cut open where the picture's plane is; hooks near the place where the skins meet are thinned so that seven can be seen (`HERO`: where each stands, when its heads part, when it folds). They lean a little, and their heads swing further aside than measured, so that the rod is seen as it shoots out. That a few hooks side by side do it together is known; seven, and their order, are ours.
+- Skins that meet: every fat in the cut is drawn (1,840 heads, 736 tails), its place worked out from a few numbers (a dimple, a bridge of the two outer leaves, a hole with a round lip), after the known order of steps, not a simulation. Rose is the virus's skin, gold the bubble's; in truth the fats mix once the leaves have met. The hole then widens to 34 nm within a second or two, so that the threads pass; how wide and how fast it really opens is not taken from a measurement.
+- The threads come out one after the other, in a file. From afar they are drawn up to 1.7 times larger, and the new parts on the way out up to 3.2 times, or they would not be seen.
 - The new parts (`cell_full`): bubbles with threads and bubbles with new hooks, 260 at once, all on their way up the rails. How many there are at a moment is not measured. Threads really travel on one kind of bubble, hooks on another; that much is so.
 - The crowd is much thinner than in a real cell, and nothing of it stands before the bubble.
 - Walls of mitochondria, sheets and the Golgi stack are drawn thicker than they are, to be seen in the cut.
@@ -44,12 +45,12 @@ node packages/infection/src/models/cell.mjs <atoms folder> <the folder virus-ato
 
 The downloads (files.rcsb.org) are not in the repository. The set also reads from virus.bin the meshes `ha` and `na`, the arrays `spikes` and `rods` and the pictures `tiles`; from carpet.bin the array `near`.
 
-With its neighbours: the door ends at 210.7 (`VIRUS.HAND`); this set's bubble and virus stand from then on, in the door's colours at first (`uCt.w`, gone by 213.4), its pumps grow in within a second or two, and the crowd is this set's too; the nucleus from outside is this set's only at widths over about 2.5e-6 m a view unit, nearer it is `core`'s; the threads are this set's until 254.0. The way's keys of the chapter follow the bubble and then the threads: when `RAIL`, `GO` or the ride's timing change, they must be fitted again.
+With its neighbours: the door ends at `MARK.gulp` (`VIRUS.HAND`); this set's bubble and virus stand from then on, in the door's colours at first (`uCt.w`, gone 2.7 s later), its pumps grow in within a second or two, and the crowd is this set's too; the nucleus from outside is this set's only at widths over about 2.5e-6 m a view unit, nearer it is `core`'s; the threads are this set's until the gate. The way's keys of the chapter follow the bubble and then the threads: when `RAIL`, `GO` or the ride's timing change, they must be fitted again.
 
 ## Weak
 
-- Between 250 and 253 s the threads are only a few pixels thick.
-- Seen very close (232 to 239 s) the threads are smoother than the proteins round them.
+- Seen very close, while the skins become one, the threads and the hooks' heads are smoother than the proteins round them, and where a rod folds a few triangles are crumpled.
+- The walker's tail leaves the picture at the top while the view is closest.
 - The Golgi stack and the sheets are clean, bent plates: no holes, no buds.
-- The triangles of this set are 100,000 to 125,000 on the ride, a little over what was asked.
-- Nothing here has been seen in a headset.
+- The triangles of this set are 105,000 to 141,000 on the ride.
+- Nothing of the close walker and the skins fat by fat has been seen in a headset.

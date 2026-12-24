@@ -29,7 +29,10 @@ Credit line: "Structures: Protein Data Bank (CC0), 3LZG, 4B7R, 1QU1, 4BBL, 4WSB,
 - Heads of lipids in the cut are about their true size (0.9 to 1 nm); in the plane they are a grain.
 - The pace: touching, holding, wrapping and pinching off take minutes, here seconds. Nothing pulls the skin shut in the picture (dynamin is left out). The basket comes off within a second.
 - Beyond the cut plane only the virus, the basket's front rim below it and the antibodies stand.
-- Five buds side by side at different stages, one of them cut open; in truth they are further apart. The eight threads gather as seven round one.
+- Nine buds side by side at different stages, one of them cut open; in truth they are further apart. The eight threads gather as seven round one.
+- No two viruses alike (`BUD`, `OTHER`): 80 to 130 nm across with their hooks, some oval, a rod, two fingers 240 to 290 nm long, set thickly or thinly. That influenza varies like this is well documented (Harris et al., 2006, and any picture of a clinical strain); which shapes stand here, how many and where is ours. The one we follow, and the one that is cut free, are round.
+- The one cut free (at `MARK.snip`, the second in the table): its neck is drawn 44 nm tall and slender, so that it can be seen between the hooks; hooks are left out round it. The five sugar strands that hold it stand 15 to 35 nm tall and 1.6 times too thick, and are let go one after the other within .7 s; each flash marks a cut and stands for nothing that shines. The neck closing (by the virus's M2) and the scissors taking the last sugars off are two known steps in this order; their pace is not measured. What the scissors take off is the last sugar only; the strand stays.
+- The other viruses about at the door drift in the water between the hairs; they are dimmer, so that ours is the one you follow. How many come at a time is not told.
 - 96 antibodies, each across two neighbouring heads whose tops are 9 to 13.5 nm apart; their arms are not bent to fit each pair.
 - M2 is not drawn (a real virus has a few of them, standing about 2 nm out of its skin). The matrix is in the file; here it shows only as a row of beads in the cut bud.
 
@@ -43,9 +46,10 @@ Credit line: "Structures: Protein Data Bank (CC0), 3LZG, 4B7R, 1QU1, 4BBL, 4WSB,
 - **Skin and shell**: `envelope` (1620, 500, 180), `matrix` (5120, 500), both whole, not cut.
 - **Threads**: `rnp0` to `rnp7` along y about their middles, places in `MODELS.arr('virus', 'rods')`, eight numbers each: middle x y z, quaternion, length.
 - **Basket**: `basket` round the bubble's middle, `pins` its corners, `pinOf` the pin of each point.
-- **The moment**: until story second 210.7 (`VIRUS.HAND`) the door draws bubble and virus at (0, -80, 0) nm, from then on it draws neither, and the basket is gone. The turn: `VIRUS.euler(new THREE.Euler(), 1, t, 0)` with the same `t` the set's `update` gets; it trembles by one or two degrees and by .2 nm. The bubble is `VIRUS.R` = 65.5 nm to the middle of its skin, 68 to the outside.
-- **The bubble's skin in section**: `VIRUS.SHEAD`, `VIRUS.ROW`, `VIRUS.SBODY` with `skinGeo`'s rows and the uniforms `uB uF uSk uVS uVSz uVP uVQ` (their meaning is told in `VIRUS.SKIN`): the same shader for the ride's bubble keeps heads, tails and colours the same.
-- After 210.7 the door still draws the skin and the sugars near SITE; the sugars shrink away once SITE is 2.4 to 4.4 view units over the middle of the picture, and on the ride the whole set leaves (its mood too, which else browns the cell) between 1.6 and 2.8 view units. Its crowd and actin melt away between 211.0 and 212.6; from then on, and on the way out (292 to 303) too, the ride's own thinner crowd stands there alone.
+- **The moment**: until `MARK.gulp` (`VIRUS.HAND`; every moment the set goes by is a `MARK` in `sets/way.js`, written by `score.mjs`) the door draws bubble and virus at (0, -80, 0) nm, from then on it draws neither, and the basket is gone. The turn: `VIRUS.euler(new THREE.Euler(), 1, t, 0)` with the same `t` the set's `update` gets; it trembles by one or two degrees and by .2 nm. The bubble is `VIRUS.R` = 65.5 nm to the middle of its skin, 68 to the outside.
+- **The bubble's skin in section**: `VIRUS.SHEAD`, `VIRUS.ROW`, `VIRUS.SBODY` with `skinGeo`'s rows and the uniforms `uB uF uG uSk uVS uVSz uVP uVQ` (their meaning is told in `VIRUS.SKIN`): the same shader for the ride's bubble keeps heads, tails and colours the same.
+- After it the door still draws the skin and the sugars near SITE; the sugars shrink away once SITE is 2.4 to 4.4 view units over the middle of the picture, and on the ride the whole set leaves (its mood too, which else browns the cell) between 1.6 and 2.8 view units. Its crowd and actin melt away .3 to 1.9 s after it; from then on, and on the way out too, the ride's own thinner crowd stands there alone.
+- `hafar` (24 triangles): the hook for viruses farther off.
 - The ride reads meshes `ha` 0, 1, 3 and `na` 0, 1, 2, the arrays `spikes` and `rods`, the image `tiles` and meta `tiles`: keep those names and units.
 
 ## Rebuild
@@ -62,4 +66,6 @@ The downloads (files.rcsb.org) are not in the repository; the script's head name
 - The sugars' tips are eight-sided: seen from very near they are little diamonds.
 - The far skin is one plain surface with painted sugars; it needs the lawn's hairs and stubs round it.
 - The basket reads as a tangle where you look along its edge in the cut; its hexagons show only from below.
-- Nothing here has been seen in a headset.
+- The door's far viruses are plain: hooks of one kind, no scissors on them.
+- With five other viruses and nine buds the set draws 135,000 to 165,000 triangles; `cost.mjs` says 6.1 to 6.8 ms.
+- Nothing of the varied viruses, the buds and the snip has been seen in a headset.
