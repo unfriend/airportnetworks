@@ -90,7 +90,8 @@ export function buds() { const R = rng(50), out = []; P.GOLGI.forEach((G, g) => 
 // ---- smooth ER: what the sheets leave free is netted over with fine tubes, three meeting in a place, most of them round the sugar ----
 export function net(F, far) {
   const h = heap();   // (in the coarse size a three-sided thread, a little stouter)
-  for (const L of P.sheets().tubes) {
+  const all = P.sheets().tubes, alone = L => L.ring && !all.some(M => M !== L && [M.p[0], M.p[M.p.length - 1]].some(e => L.p.some(q => hypot(q[0] - e[0], q[1] - e[1]) < .06)));   // (a mesh on its own, joined to nothing, looked like a small sign drawn on the ground)
+  for (const L of all) if (!alone(L)) {
     let q0 = 99; for (const p of L.p) q0 = min(q0, P.nearness(...p)); if (!far && q0 > 7.2) continue; const step = far ? .42 : q0 < 3 ? .065 : q0 < 5 ? .13 : .22, n = max(1, Math.round(L.long / step)), k = q0 < 2.4 ? 5 : 3; let row = null;
     for (let i = 0; i <= n; i++) {
       const s = L.long * i / n, [x, z] = along(L, s), c = along(L, max(0, s - .03)), d = along(L, min(L.long, s + .03)), l = hypot(d[0] - c[0], d[1] - c[1]) || 1, X = [-(d[1] - c[1]) / l, 0, (d[0] - c[0]) / l], y = P.top(x, z) - .10 + .13 * n2(x * 1.9, 5, z * 1.9), e = min(L.open[0] ? s : 9, L.open[1] ? L.long - s : 9), r = (far ? .036 : .029) * (1 + .18 * n1(x * 6, 2, z * 6) + .5 * exp(-min(s, L.long - s) / .035) * (e > 8 ? 1 : 0)) * sqrt(clamp(e / .03, .02, 1));
