@@ -3238,13 +3238,13 @@ SETS.liver=function(K){
  const N={uComb:{value:null},uNet:{value:new THREE.Vector2(0,0)},uDusk:{value:new THREE.Vector3(0,.7,1)},uLamp:LOB_GLEAM.uLamp,uHole:LOB_FILM.uHole,uHold:BODY_HOLD.u,uThin:{value:new THREE.Vector3(...D3.lin('#a84a34'))},uRim2:{value:new THREE.Vector4(0,0,0,1)}};
  const MOVE=LOB_FILM.glsl+BODY_HOLD.glsl+`uniform vec3 uDusk, uLamp; uniform vec2 uNet; varying vec3 vGleam; varying vec4 vHere;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-vBake.y = uDusk.y * mix(vBake.y, 1.0, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vUv = p.xz * ${(1/COMB).toFixed(4)} + 0.5; vHere.zw = 1.25 * uNet * smoothstep(0.0, 0.3, n.y); vGleam.z = 0.75 - 0.5 * vHere.z; vCol.rgb *= 0.8; vCol.a = 0.62; bool cord = vKind.x > 0.5 && vKind.x < 1.5; vKind.y = cord ? 0.36 : 0.26; vBake.z = cord ? 0.6 : 0.0; vGleam.y = cord ? -0.62 : -0.89; d3Hold(p);
+vBake.y = uDusk.y * mix(vBake.y, 1.0, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vUv = p.xz * ${(1/COMB).toFixed(4)} + 0.5; vHere.zw = 1.25 * uNet * smoothstep(0.0, 0.3, n.y); vGleam.z = 0.75 - 0.5 * vHere.z; vCol.rgb *= 0.8; vCol.a = 0.62; bool cord = vKind.x > 0.5 && vKind.x < 1.5; vKind.y = cord ? 0.36 : 0.26; vBake.z = cord ? 0.6 : 0.0; vGleam.y = cord ? -0.36 : -0.39; d3Hold(p);
 }`;
  const BODY=`uniform sampler2D uComb; uniform highp vec4 uRim2; uniform vec3 uThin; varying vec3 vGleam; varying vec4 vHere;
 void d3Body(inout Surf s, vec3 L) {
 vec4 c = texture2D(uComb, vUv); float q = dot(vHere.xy, vHere.xy); d3Cov *= min(q * uRim2.z + uRim2.w, 1.0); if (d3Cov < 0.004) discard;
 s.alb *= vGleam.z + c.b + vHere.z * c.r - vHere.w * c.g;
-float h = vGleam.x, w = clamp(c.a * 1.3 + vGleam.y, 0.0, 0.26), g; h *= h; h *= h; h *= h; g = h * h; s.rough -= w; s.glow = uThin * max(uRim2.x - q * uRim2.y, 0.0) + uSky * (h * (0.0666 + w * g * g));
+float h = vGleam.x, g = max(c.a * 0.86 + vGleam.y, 0.0), w = g * g; h *= h; h *= h; h *= h; g = h * h; s.rough -= w; s.glow = uThin * max(uRim2.x - q * uRim2.y, 0.0) + uSky * (h * (0.0666 + w * g * g));
 }
 `,GLEAMV=m=>{m.vertexShader=m.vertexShader.replace(/}\s*$/,'  vHere.xy = lobHole(vP.xz); vGleam.x = 1.0764 * max(dot(vN, normalize(uLamp + normalize(vV) + 0.05 * vec3(sin(uT * 1.309 + 0.9 * vP.z), 0.0, sin(uT * 1.309 + 1.1 * vP.x + 1.0)))), 0.0);\n}\n');return m;};
  const S2=x=>x*x;
