@@ -505,7 +505,7 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
  const ONE=v1(1);
  function melts(m,f,part,soft,pre){
  const whole=()=>f.uMelt.value*part.value>.999,get=(k,g)=>Object.defineProperty(m,k,{configurable:true,enumerable:true,get:g,set(){}});
- get('blending',()=>(whole()?THREE.NoBlending:THREE.CustomBlending));get('transparent',()=>!whole());if(soft)get('alphaToCoverage',whole);
+ get('blending',()=>(whole()?THREE.NoBlending:THREE.CustomBlending));get('transparent',()=>!whole());if(soft)get('alphaToCoverage',()=>whole()||1);
  m.blendEquation=THREE.AddEquation;m.blendSrc=pre?THREE.OneFactor:THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;m.blendSrcAlpha=THREE.OneFactor;m.blendDstAlpha=THREE.OneMinusSrcAlphaFactor;
  return m;
  }
