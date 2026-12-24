@@ -362,7 +362,7 @@ void main() {
 
   // ---------------------------------------------------------------- the airports: a triangle each
   const spots = mesh(inst(...TRI, N), 'airports', `
-varying highp vec2 vQ; varying vec4 vI; varying vec3 vR;
+varying highp vec2 vQ; varying vec4 vI; varying vec3 vR; varying float vS2;
 void main() {
   vec4 a0 = row(gl_InstanceID, 0), a1 = row(gl_InstanceID, 1), a2 = row(gl_InstanceID, 2); Port o = portOf(a0, a1, a2.y); float e = o.e, big = a2.x, s = uDay.x - came(a1), sick = step(0.0, uDay.x) * uDay.z;
   vec3 n, P = put(o.g, o.X, o.h, n), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k;
@@ -373,13 +373,16 @@ void main() {
   core *= 1.0 + 0.9 * fl + 0.35 * il; core = max(core, 0.85 * px);
   float R = max(core * 2.6, halo); vQ = position.xy * R / core; vI = vec4(mix(rest, 0.95, up) * dark, max(fl, 0.0) * dark, il * dark, core * core / max(halo * halo, 1e-9)); vI *= uNet.z * (1.0 - 0.9 * uNet.y);
   vR = mix(vec3(1.0, 0.76, 0.48), uCar * 1.25 + vec3(0.42, 0.26, 0.24) * (0.35 + fl), up);
+  vS2 = e;
   P += (X * position.x + Y * position.y) * R + F * 0.004;
   gl_Position = a2.w < 0.5 || vI.x + vI.y + vI.z < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P);
 }`, `
-varying highp vec2 vQ; varying vec4 vI; varying vec3 vR;
+varying highp vec2 vQ; varying vec4 vI; varying vec3 vR; varying float vS2;
 void main() {
   float q = dot(vQ, vQ), a = vI.x * exp(-q * 1.1), h = q * vI.w, g = h < 1.0 ? (1.0 - h) * (1.0 - h) * (0.30 * exp(-h * 3.0) + 0.55 * exp(-h * 16.0)) * clamp(1.5 * vI.y + 0.8 * vI.z, 0.0, 1.0) : 0.0;
-  vec3 c = mix(uCar * 1.15, vR * (1.0 + 1.1 * vI.y), a / max(a + g, 1e-3)); a = (1.0 - (1.0 - a) * (1.0 - g)) * uA; if (a < 0.004) discard; gl_FragColor = laid(c, a);
+  vec3 c = mix(uCar * 1.15, vR * (1.0 + 1.1 * vI.y), a / max(a + g, 1e-3)); a = (1.0 - (1.0 - a) * (1.0 - g)) * uA; if (a < 0.004) discard;
+  // (in a headset thousands of them crowd on a disc a hand wide: a deeper gold, laid on as it is, or their sum burnt out to white)
+  if (uFin > 0.5) { c *= mix(vec3(1.0), vec3(0.60, 0.50, 0.34), vS2); a *= 1.0 - 0.25 * vS2; gl_FragColor = vec4(mix(curve(c) * a, curve(c * a), 0.65 - 0.45 * vS2), a); } else gl_FragColor = laid(c, a);
 }`, 24);
 
   // ---------------------------------------------------------------- every frame
