@@ -3,7 +3,7 @@
   "lead": 1.6,
   "tail": 1.4,
   "gap": {"proof": 0.4, "where": 0.4},
-  "start": {"europe_edge": 1},
+  "start": {"europe_edge": 1, "europe_sun": 0.34},
   "ev": [
     {"at": 0, "on": "europe", "what": "show", "dur": 1.4},
     {"at": 0.4, "on": "airway", "what": "hide", "dur": 1.4},
@@ -20,7 +20,7 @@
     {"at": "report", "on": "panel", "what": "line", "line": "europe.credits"},
     {"at": "up-0.2", "on": "europe_edge", "what": "ramp", "dur": 6, "to": 0},
     {"at": "up+0.2", "on": "sound", "what": "cue", "name": "whoosh", "set": "europe", "spot": "core", "opt": {"dur": 4, "gain": 0.4}},
-    {"at": "up+2.4", "on": "europe_sun", "what": "ramp", "dur": 9, "to": 0.66},
+    {"at": "up+2.4", "on": "europe_sun", "what": "ramp", "dur": 9, "to": 0.7},
     {"at": "report+1", "on": "europe_smoke", "what": "ramp", "dur": 4, "to": 1},
     {"at": "report+1", "on": "sound", "what": "cue", "name": "grow", "set": "europe", "spot": "core", "opt": {"dur": 4, "gain": 0.5}},
     {"at": "italy-0.8", "on": "europe_sun", "what": "ramp", "dur": 6, "to": 1},

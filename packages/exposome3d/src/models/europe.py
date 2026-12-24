@@ -9,7 +9,7 @@ Pictures (all AVIF or WebP, grey ones on the card as one byte a cell; the projec
   col    512  the ground's smooth colour, square-root linear
   dat   1024  R: the way to the shore (.5: the shore, + land), G: how high the horizon stands towards the sun (cast shadows), B: the towns' light at night (fourth root)
   gco    512, gda 768  the whole Earth, drawn together outwards: colour (black: water); clouds, lights
-  ita    256  the way to Italy's edge
+  ita    512  the way to Italy's edge
 """
 import sys, io, json
 from europe_maps import *
@@ -47,7 +47,7 @@ def clouds(cl, gr, z=0):     # in the blue, where a desert is dark and a cloud i
     b, r = cl[..., 2], cl[..., 0]; a = np.clip((b * .8 + np.minimum(r, b) * .2 - gr - .035) / (.84 - gr), 0, 1); a = np.where(z > 1900, a * (1 - .75 * step(1900, 2700, z) * step(.95, .5, a)), a); return .62 * a ** .8 + .38 * a * np.clip((b - .70) / .30, 0, 1)
 b0 = L('bm'); gr = np.where(way > 0, b0[..., 2] * .9 + .10, .19); cld = clouds(L('cl'), blur(gr.astype(np.float32), 2), z); say('clouds', float((cld > .25).mean()))
 # ---- the way to Italy's edge, and its lines
-italy = lambda p: p.get('ADM0_A3') == 'ITA'; ax, ay = fwd(np.array([35.2, 47.4, 35.2, 47.4]), np.array([6.0, 6.0, 19.2, 19.2])); B = (float(ax.min()) - .01, float(ax.max()) + .01, float(ay.min()) - .01, float(ay.max()) + .01); s = max(B[1] - B[0], B[3] - B[2]); B = (B[0], B[0] + s, B[3] - s, B[3]); m = paint([('ne_10m_admin_0_countries', 255)], 256, 256, 4, keep=italy, box=B) > .5; dd = (ndi.distance_transform_edt(m) - ndi.distance_transform_edt(~m)).reshape(256, 4, 256, 4).mean((1, 3)) / 4; ita = np.clip(.5 + dd / 32, 0, 1)
+italy = lambda p: p.get('ADM0_A3') == 'ITA'; ax, ay = fwd(np.array([35.2, 47.4, 35.2, 47.4]), np.array([6.0, 6.0, 19.2, 19.2])); B = (float(ax.min()) - .01, float(ax.max()) + .01, float(ay.min()) - .01, float(ay.max()) + .01); s = max(B[1] - B[0], B[3] - B[2]); B = (B[0], B[0] + s, B[3] - s, B[3]); m = paint([('ne_10m_admin_0_countries', 255)], 512, 512, 2, keep=italy, box=B) > .5; dd = (ndi.distance_transform_edt(m) - ndi.distance_transform_edt(~m)).reshape(512, 2, 512, 2).mean((1, 3)) / 2; ita = np.clip(.5 + dd / 64, 0, 1)
 def thin(p, tol):     # Douglas and Peucker, on the plane
     p = np.asarray(p); keep = np.zeros(len(p), bool); keep[[0, -1]] = True; st = [(0, len(p) - 1)]
     while st:
