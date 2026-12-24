@@ -87,7 +87,7 @@ HOST.extras.register('<key>', function (X) {   // or register(function (X) { ...
 
 The factory runs once, with `HOST.quiet` set (its listeners are the shell's: a story change never takes them). `X.hold(h)`
 takes the controllers (one holder at a time; `h`: `{ claims(src, kind), steers(src), why, let(by) }`: which input sources
-it claims, presses (`kind` `'select'`, `'squeeze'`) and rays, whose stick it steers with, the words another is told
+it claims, presses (`kind` `'select'`, `'squeeze'`), its stick (`'stick'`: true and the stick moves neither the story nor the wearer) and rays (no `kind`), whose stick it steers with, the words another is told
 while it holds them, and what to do when another takes them); `X.release()` gives them back; `X.busy()` says why not
 (`''` free). While it holds a controller the shell's guard stops that controller's presses before three.js and the shell
 hear them, its ray points at nothing and is not sent, the shell's and the stories' sticks leave it, and a click of the

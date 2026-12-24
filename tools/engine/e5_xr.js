@@ -793,7 +793,7 @@ function holdStick(c, side, out) {
   let k = null;
   for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === side) { k = x; break; } }
   const gp = k && !k.src.hand && k.src.gamepad;
-  if (!gp || !gp.axes || gp.axes.length < 4 || (HOST.extras && HOST.extras.claims && HOST.extras.claims(k.src)) || (k !== c && k.grab && k.grab.target !== c.grab.target)) return out;
+  if (!gp || !gp.axes || gp.axes.length < 4 || (HOST.extras && HOST.extras.claims && HOST.extras.claims(k.src, 'stick')) || (k !== c && k.grab && k.grab.target !== c.grab.target)) return out;
   out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
   return out;
 }
@@ -1321,7 +1321,7 @@ function xrPoint(c, dt) {
   const gp = c.src.gamepad;
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
-    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.extras && HOST.extras.claims && HOST.extras.claims(c.src)) && xrSticks() && !XR.ctrls.some(stkCarry) &&
+    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.extras && HOST.extras.claims && HOST.extras.claims(c.src, 'stick')) && xrSticks() && !XR.ctrls.some(stkCarry) &&
       !(HOST.room && HOST.room.sticksLocked && HOST.room.sticksLocked())) {
       if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }

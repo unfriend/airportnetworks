@@ -84,7 +84,7 @@ block('cat', async () => {
   // moving with the sticks on (turns you): how far each went
   const story = () => cp.evaluate(() => {
     const W = window.__w, a = W.R.gamepad.axes, o = () => HOST.cur.peek('orbit.cur.slice()');
-    HOST.cur.peek('(APP.mode === "explore" || APP.enterExplore(), 0)'); window.__wtick(3);
+    HOST.cur.peek('(APP.mode === "explore" || APP.enterExplore(), 0)'); HOST.cur.peek('(X.turn = "off", 0)'); window.__wtick(3);   // (its own slow turning is not the stick's)
     const p = o(); a[2] = 0.8; a[3] = 0.6; window.__wtick(12); a[2] = a[3] = 0; window.__wtick(1); const q = o();
     HOST.xr.setWalk(true); window.__wtick(3); const y = HOST.xr.travel().yaw; a[2] = 0.9; window.__wtick(12); a[2] = 0; window.__wtick(1); const z = HOST.xr.travel().yaw; HOST.xr.walkReset(); HOST.xr.setWalk(false);
     return { scene: Math.abs(q[0] - p[0]) + Math.abs(q[2] - p[2]), turn: Math.abs(z - y) };

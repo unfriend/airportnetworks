@@ -803,7 +803,7 @@ void main() {
     if (J.k === 'gather') {
       if (!J.fz) J.fz = B.feet.map(f => Math.min((f.x - B.x) * sy + (f.z - B.z) * cy, 0.20));   // (a paw that is further ahead comes down there: it is not drawn back)
       if (J.yaw !== undefined) { const d = clamp(wrap(J.yaw - B.yaw), -0.5, 0.5) * (1 - Math.exp(-dt / 0.05)); B.yaw = wrap(B.yaw + clamp(d, -7 * dt, 7 * dt)); }   // (it turns to it as it crouches)
-      const run = J.run, dn = J.dn, q = clamp(J.t / J.min, 0, 1), deep = clamp((J.t - J.min) / (J.max - J.min), 0, 1);
+      const run = J.run, dn = J.dn, q = clamp(J.t / J.min, 0, 1), deep = J.deep = J.held || J.deep === undefined ? clamp((J.t - J.min) / (J.max - J.min), 0, 1) : J.deep;   // (how long A was held)
       B.v = ease(B.v, run ? B.v : Math.min(B.v, 0.05), 0.08, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
       S.hy = B.y + spr(B, 'hy', mix((run ? 0.150 : 0.118) - 0.018 * deep, 0.178, dn), run ? 26 : 17, dt); S.up = spr(B, 'up', mix((run ? 0.10 : 0.16) + 0.10 * deep, -0.36, dn), 17, dt); S.bend = spr(B, 'bend', mix(-0.34, -0.06, dn), 17, dt); S.neck = spr(B, 'nk', mix(0.30, -0.10, dn), 14, dt);
       S.turn = spr(B, 'turn', 0, 14, dt) + spr(B, 'pt', 0, 14, dt); S.sway = -S.turn * 0.55; B.lean = ease(B.lean, 0, 0.06, dt); S.roll = B.lean + spr(B, 'rl', 0, 16, dt); S.twist = spr(B, 'pw', 0, 14, dt) - B.lean * 0.5; S.yaw = B.yaw; const x = spr(B, 'sx', 0, 14, dt); S.hx = B.x + cy * x; S.hz = B.z - sy * x;
@@ -819,7 +819,7 @@ void main() {
       }
       J.set = true;
       // (not before its hind paws are down, whatever it was doing when it was asked)
-      if (q >= 1 && (!J.held || J.t >= J.max) && (!(B.feet[2].sw || B.feet[3].sw) || J.t > J.min + 0.30)) {
+      if (q >= 1 && (!J.held || J.t >= J.max) && (Math.max(B.feet[2].y, B.feet[3].y) < B.y + 0.012 || J.t > J.min + 0.16)) {
         J.k = 'air'; J.t = 0; const push = B.wantV > 0.05 ? clamp(B.wantV, 0.6, V.max) : 0;
         J.H = J.high || mix(run ? 0.30 : 0.34, run ? 0.42 : 0.62, deep); J.y0 = B.y; J.v0 = B.v; J.P = 0.085;
         // (the legs push for a moment, P: the speed grows evenly to vy; then it flies. H is the top of both together. Where
@@ -1052,7 +1052,10 @@ void main() {
   function solid(N, x, z, y, m) { for (const s of N.surf) if (s.solid && s.y > y + 0.08 && inside(s, x, z, -m)) return true; return false; }
   // its shoulders and its rump never go into the sofa: the front of it turns them aside as they come near (0.09 m)
   function keepOut(N, dt) {
-    const B = N.B; if (!N.surf.length || B.jump) return; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw); let mx = 0, mz = 0;
+    const B = N.B;
+    // (nor its nose into a wall: pushed back from it, slower as it comes near, in a leap too)
+    for (const w of N.walls) { const s = ((B.x - w.x) * w.nx + (B.z - w.z) * w.nz) * w.in, a = (B.x - w.x) * -w.nz + (B.z - w.z) * w.nx; if (Math.abs(a) > w.r || s > 0.17 || s < -0.4) continue; const k = Math.min(0.17 - s, (0.6 + 6 * (0.17 - s)) * dt); B.x += w.nx * w.in * k; B.z += w.nz * w.in * k; const into = -(Math.sin(B.yaw) * w.nx + Math.cos(B.yaw) * w.nz) * w.in; if (into > 0.3 && !B.jump) B.v = ease(B.v, B.v * (1 - into), 0.05, dt); }
+    if (!N.surf.length || B.jump) return; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw); let mx = 0, mz = 0;
     for (const s of N.surf) if (s.solid && s.y > B.y + 0.08) for (let e = -1; e < 2; e += 2) {
       const x = B.x + sy * 0.12 * e, z = B.z + cy * 0.12 * e, p = s.p, n = p.length; let c = false, near = 9, nx = 0, nz = 0;
       for (let i = 0, j = n - 1; i < n; j = i++) {
@@ -1189,15 +1192,15 @@ void main() {
     },
     // a walk round the room: here and there, nose down, looks at things
     explore(N, O, dt) {
-      const B = N.B; if (N.step % 2 === 0) { if (N.fresh !== N.step) { N.fresh = N.step; spot(N, O, 0.9, REACH, 2.4); N.t0 = N.t; } lookAt(B, N.sx, B.y + 0.05, N.sz); if (go(N, O, N.sx, N.sz, 0.55, 0.12) || N.t - N.t0 > 9) { N.step++; N.t0 = N.t; N.gazeT = 0; N.sniff = Math.random() < 0.6 ? 1 : 0; } return false; }
+      const B = N.B; if (N.step % 2 === 0) { if (N.fresh !== N.step) { N.fresh = N.step; spot(N, O, 0.9, REACH, 2.4); N.t0 = N.t; } lookAt(B, N.sx, B.y + 0.05, N.sz); if (go(N, O, N.sx, N.sz, 0.55, 0.12) || N.t - N.t0 > 9) { B.wantV = 0; B.wantYaw = null; N.step++; N.t0 = N.t; N.gazeT = 0; N.sniff = Math.random() < 0.6 ? 1 : 0; } return false; }
       if (N.sniff) { const a = B.yaw; lookAt(B, B.x + Math.sin(a) * 0.30, B.y + 0.01, B.z + Math.cos(a) * 0.30); B.whiskT = 0.35 + 0.35 * Math.sin(N.t * 26); B.nose = 1; } else gaze(N, O, dt, false);
       if (N.t - N.t0 > (N.sniff ? 2.2 : 3)) { B.whiskT = 0; B.nose = 0; N.step++; N.fresh = -1; return N.step >= 6 || N.t > 26; } return false;
     },
     // up on something: a table, a sofa; sits there, comes down again
     climb(N, O, dt) {
-      const B = N.B, s = N.top; if (!s) return true; if (N.step === 0) { let cx = 0, cz = 0; for (const p of s.p) { cx += p[0] / s.p.length; cz += p[1] / s.p.length; } const dx = cx - B.x, dz = cz - B.z, d = hyp(dx, dz); lookAt(B, cx, s.y, cz); if (N.t > 12) return true; if (d > 0.2) go(N, O, cx, cz, 0.7, 0.2); if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) < 0.25) { const q = topAhead(N, 1.35); if (q && q.far < 0.62) { B.wantV = 0; B.wantYaw = null; N.step = 1; N.t0 = N.t; N.far = q.far; } } return false; }
-      if (N.step === 1) { if (N.t - N.t0 > 0.7) { jumpAsk(B, { y: s.y, far: N.far + 0.03 }); N.step = 2; N.t = 0; N.T = rnd(14, 30); } return false; }
-      if (B.jump) return false; if (N.step === 2) { if (B.y < s.y - 0.05) return true; if (N.t > 1.5) { settle(N, Math.random() < 0.5 ? 'sit' : 'loaf'); N.step = 3; } return false; }
+      const B = N.B, s = N.top; if (!s) return true; if (N.step === 0) { let cx = 0, cz = 0; for (const p of s.p) { cx += p[0] / s.p.length; cz += p[1] / s.p.length; } const dx = cx - B.x, dz = cz - B.z, d = hyp(dx, dz); lookAt(B, cx, s.y, cz); if (N.t > 12) return true; if (d > 0.2) go(N, O, cx, cz, 0.7, 0.2); if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) < 0.25) { const q = topAhead(N, 1.35); if (q && q.far < 0.62) { B.wantV = 0; B.wantYaw = null; N.step = 1; N.t0 = N.t; N.far = q.far; N.topY = q.y; } } return false; }
+      if (N.step === 1) { if (N.t - N.t0 > 0.7) { jumpAsk(B, { y: N.topY, far: N.far + 0.03 }); N.step = 2; N.t = 0; N.T = rnd(14, 30); } return false; }
+      if (B.jump) return false; if (N.step === 2) { if (B.y < N.topY - 0.05) return true; if (N.t > 1.5) { settle(N, Math.random() < 0.5 ? 'sit' : 'loaf'); N.step = 3; } return false; }
       gaze(N, O, dt, B.pose === 'loaf'); return N.t > N.T;
     },
     // down again: looks over the edge, turns until there is a way, hops
@@ -1222,7 +1225,7 @@ void main() {
     const B = N.B, far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (N.rose) { N.rose = false; return begin(N, 'stretch', 9); }
     if (B.y > 0.05) return begin(N, 'down', 9);
     if (far > REACH + 0.2) return begin(N, 'come');
-    const w = { sit: 3, loaf: N.alone > 25 ? 2.2 : 0.8, flop: 1.5, play: N.ball.on ? 3.0 - N.tired * 2.5 : 0, explore: 1.6, rub: far < 1.8 ? 1.8 : 0.6, sleep: N.alone > 100 ? 1.6 : 0, zoom: N.alone > 30 && N.tired < 0.4 ? 0.35 : 0, climb: 0 };
+    const w = { sit: 3, loaf: N.alone > 25 ? 2.2 : 0.8, flop: 1.5, play: N.ball.on && (!O.ok || hyp(N.ball.x - O.x, N.ball.z - O.z) < 3) ? 3.0 - N.tired * 2.5 : 0, explore: 1.6, rub: far < 1.8 ? 1.8 : 0.6, sleep: N.alone > 100 ? 1.6 : 0, zoom: N.alone > 30 && N.tired < 0.4 ? 0.35 : 0, climb: 0 };
     N.top = null; for (const s of N.surf) if (s.y > 0.25 && s.y < 1.15 && s.a > 0.12 && Math.random() < 0.5) { const p = s.p[0]; if (hyp(p[0] - O.x, p[1] - O.z) < 3) { N.top = s; w.climb = 1.3; } }
     w[N.k] = 0; if (N.last in w) w[N.last] *= 0.4; let t = 0; for (const k in w) t += Math.max(0, w[k]); let r = Math.random() * t, k = 'sit'; for (const q in w) { r -= Math.max(0, w[q]); if (r <= 0) { k = q; break; } }
     begin(N, k, k === 'sit' ? rnd(14, 28) : k === 'loaf' ? rnd(18, 40) : k === 'sleep' ? rnd(40, 90) : k === 'flop' ? rnd(9, 17) : k === 'play' ? rnd(16, 34) : k === 'zoom' ? rnd(4, 7) : 20);

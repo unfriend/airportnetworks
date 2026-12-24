@@ -179,7 +179,7 @@ Object.assign(HOST.xr, (function () {
         // (held by an extra, HOST.extras: a spaceship flying, the right controller the ship's, its thumb on A; the left
         // stick still moves you. The holder may be the VR goggles' flight too, but they never reach here: the step
         // returned above while HOST.flight.on(), as before v373)
-        if (HOST.extras && HOST.extras.claims(src)) { W.flick.set(src, false); continue; }
+        if (HOST.extras && HOST.extras.claims(src, 'stick')) { W.flick.set(src, false); continue; }
         let th = 0;
         if (W.turn === 'smooth') {   // (v202: as long as it is pushed, by the frame's time; a flick needs the stick back at rest after)
           W.flick.set(src, false);
