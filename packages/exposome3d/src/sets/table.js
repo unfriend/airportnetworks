@@ -143,22 +143,23 @@ vec3 wOut(vec3 p, vec3 d, float s) {
     const e = new THREE.Mesh(g, FX.solid(set, { geo: g, uniforms: Object.assign({}, uns, uSky), fhead: THRU, body: `{
   vec3 N = normalize(vN), o0 = ${g3(G0)}, p = vP - o0, d = -V, c = vec3(0.0); float r1 = length(p.xz), R1 = ${n1(R0)} + ${n1(slope)} * p.y; bool top = p.y > ${n1(WL - .003)} && N.y > 0.5; float nv = clamp(dot(N, V), 0.0, 1.0), e = 1.0 - nv, fr = 0.02 + 0.98 * e * e * e * e * e;
   // in: water behind a thin wall; then on until it leaves by the side, thrown back where it must be
-  vec3 q = refract(d, top ? vec3(0.0, 1.0, 0.0) : N, 1.0 / 1.345), s = p, x = q, n = N; float left = 1.0;
+  vec3 q = refract(d, top ? vec3(0.0, 1.0, 0.0) : N, 1.0 / 1.345), s = p, x = q, n = N; float left = 1.0, low = 0.0;
   for (int i = 0; i < 5; i++) {
     float A = q.x * q.x + q.z * q.z - ${n1(slope * slope)} * q.y * q.y, r0 = ${n1(R0 - .0015)} + ${n1(slope)} * s.y, B = s.x * q.x + s.z * q.z - ${n1(slope)} * q.y * r0, D = max(B * B - A * (s.x * s.x + s.z * s.z - r0 * r0), 0.0), t = (-B + sqrt(D)) / A; vec3 h = s + q * t; n = normalize(vec3(h.x, -${n1(slope)} * length(h.xz), h.z));
     if (h.y > ${n1(WL)}) { t = (${n1(WL)} - s.y) / q.y; h = s + q * t; n = vec3(0.0, 1.0, 0.0); } else if (h.y < 0.0) { t = -s.y / q.y; h = s + q * t; n = vec3(0.0, -1.0, 0.0); }
     x = refract(q, -n, 1.345); s = h; if (dot(x, x) > 0.5) break;
-    x = q; q = reflect(q, -n); left *= 0.94; s -= n * 2e-4;
+    low = max(low, step(n.y, -0.9)); x = q; q = reflect(q, -n); left *= 0.94; s -= n * 2e-4;
   }
+  // (low: thrown back by the foot, which is not ground flat: a soft gleam, no picture)
   // how fast the way out turns from one pixel to the next: so soft is what is seen by it (no edge is sharper than the picture can draw)
-  float so = clamp(0.7 * length(fwidth(x)), 0.006, 0.30); vec3 out1 = s + o0 + n * 1e-3;
-  if (n.y < -0.9) { float su; vec3 L = wLit(clamp((CLO * vec3(out1.x, out1.z, 1.0)).xy, vec2(0.0), vec2(1.0)), vec3(1.0), vec3(1.3, 0.95, 0.7), su, 3.0); c = (L + uCU * su) * vec3(0.78, 0.73, 0.63) * 0.9 + uRevC * 0.03; } else c = wOut(out1, x, so);
+  float so = max(clamp(0.7 * length(fwidth(x)), 0.006, 0.30), 0.22 * max(low, smoothstep(${n1(GB + .004)}, ${n1(GB - .002)}, p.y))); vec3 out1 = s + o0 + n * 1e-3;
+  if (n.y < -0.9) { float su; vec3 L = wLit(clamp((CLO * vec3(out1.x, out1.z, 1.0)).xy, vec2(0.0), vec2(1.0)), vec3(1.0), vec3(1.3, 0.95, 0.7), su, 3.0); c = (L + uCU * su) * vec3(0.78, 0.73, 0.63) * 0.9 + uRevC * 0.03; } else c = wOut(out1, x, so); if (low > 0.5) { float su; vec3 L = wLit(clamp((CLO * vec3(vP.x, vP.z, 1.0)).xy, vec2(0.0), vec2(1.0)), vec3(1.0), vec3(1.3, 0.95, 0.7), su, 4.0); c = mix(vec3(dot(c, vec3(0.3333))), c, 0.35); c = mix(c, (L + uCU * su) * vec3(0.70, 0.67, 0.59), 0.55); }
   c *= mix(vec3(0.90, 0.94, 0.92), vec3(1.0), left);
   if (!top) {
     // the wall of the glass, seen along itself: dark just inside the rim, then a thin bright line, brighter on the window's side
     float side = 0.5 + 0.5 * dot(N, normalize(PW - vP)), w = 0.7 * fwidth(nv) + 0.002; c *= 1.0 - 0.52 * smoothstep(0.46, 0.16, nv); c += (uRevC * (0.18 + 0.75 * side) + uFilC * 0.05) * smoothstep(0.23 + w, 0.15, nv) * smoothstep(0.045 - w, 0.10 + w, nv);
     // the foot is solid glass: a paler slab, a bright line where the water stands on it, two or three soft glints of the window
-    float fw = fwidth(p.y) + 0.0006, foot = smoothstep(${n1(GB)} + fw, ${n1(GB)} - fw, p.y); vec3 gl = wEnv(vP, normalize(refract(d, N, 0.66) * vec3(-1.0, 0.3, -1.0) + vec3(0.0, 0.5 + 22.0 * (p.y - ${n1(GB * .5)}), 0.0)), 0.30); c = mix(c, mix(c, uRevC * 0.16 + c * 0.8, 0.5) + gl * 0.30, foot);
+    float fw = fwidth(p.y) + 0.0006, foot = smoothstep(${n1(GB)} + fw, ${n1(GB)} - fw, p.y); vec3 gl = wEnv(vP, normalize(refract(d, N, 0.66) * vec3(-1.0, 0.3, -1.0) + vec3(0.0, 0.5 + 22.0 * (p.y - ${n1(GB * .5)}), 0.0)), 0.42); gl = mix(gl, vec3(dot(gl, vec3(0.3333))), 0.65); c = mix(c, vec3(dot(c, vec3(0.3333))), 0.6 * foot); c = mix(c, mix(c, uRevC * 0.16 + c * 0.8, 0.5) + gl * 0.30, foot);
     float l = abs(p.y - ${n1(GB)} - 0.0016 * (1.0 - nv)); c += (c * 0.7 + uRevC * 0.10) * smoothstep(0.0016 + fw, 0.0002, l); c *= 1.0 - 0.35 * smoothstep(0.004, 0.0, p.y);
     // the meniscus: the water climbs the wall a little and gathers the light in a line under its edge
     l = ${n1(WL)} - p.y; c *= 1.0 - 0.38 * smoothstep(0.0062 + fw, 0.0030, l); c += (c * 0.9 + uRevC * 0.26) * smoothstep(0.0020 + fw, 0.0004, abs(l - 0.0010));
