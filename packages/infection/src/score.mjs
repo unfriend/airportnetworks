@@ -104,7 +104,7 @@ const WAY = [
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0)', 4.2e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
+  ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
   ['cut.time', .8, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(34, 6)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 

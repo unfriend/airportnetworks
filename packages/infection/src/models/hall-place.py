@@ -12,7 +12,7 @@ OUT = os.environ.get('HALL_DATA', os.path.join(HERE, '..', '..', 'data')) + '/';
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12); sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def lin(h): return np.array([(lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)])
 rnd = np.random.default_rng(11); X0, X1, Z0, Z1 = -42, 42, -34, 26; roof = lambda x: 17 - 2 * (np.asarray(x) / 42.) ** 2
-WHITE, STEEL, DARK, WOOD, RUBBER = (lin(c) for c in ('#dcdad4', '#aeb2b4', '#2b2d31', '#9a7148', '#1b1c1e'))
+COLX = (-27, -9, 9, 27); WHITE, STEEL, DARK, WOOD, RUBBER = (lin(c) for c in ('#dcdad4', '#aeb2b4', '#2b2d31', '#9a7148', '#1b1c1e'))
 
 # ============================================================ building blocks: lists of flat faces, each with its colour, own light and picture ==
 V, F, COL, EMI, UV, no = [], [], [], [], [], 0
@@ -88,7 +88,7 @@ def building():
     for x in np.arange(-42, 43, 3.): w = .09 if x % 6 else .15; box(x - w / 2, 0, Z0 - .05, x + w / 2, float(roof(x)), Z0 + (.22 if x % 6 else .42), WHITE, skip='Y', step=5)   # the great window's posts and rails
     for y in (3.2, 6.4, 9.6, 12.8): box(X0, y - .04, Z0 - .02, X1, y + .04, Z0 + .16, WHITE, skip='Xx', step=6)
     box(X0, 0, Z0 - .05, X1, .16, Z0 + .3, STEEL, step=12)
-    for x in (-27, -9, 9, 27):   # columns that open like a hand under the trusses
+    for x in COLX:   # columns that open like a hand under the trusses
         for z in (-24, -8, 8, 24):
             if (x, z) in ((9, 24), (-9, 8), (9, 8)): continue
             h = float(roof(x)) - 5.2; round_(x, 0, z, [(.34, 0), (.34, .05), (.17, .07), (.19, 2.2), (.17, h)], WHITE, 10)
@@ -174,6 +174,11 @@ def light(R, LP, p, n, k=48, back=False):   # -> what falls on a place: evening,
         E += np.where(free[:, None], np.array([.022, .040, .080]) * (1 + .6 * far), np.array([.050, .037, .026]) * near) / k; D += np.where(free[:, None], np.array([.66, .69, .74]) * (.55 + .75 * up), np.array([.34, .32, .29]) * near) / k
     j = np.flatnonzero((n @ SUN > 0) | back); T = unit(np.cross(SUN, [0, 1, 0])); B = np.cross(SUN, T); m = 14
     for i in range(m): q = .30 * np.sqrt((i + .5) / m); d = unit(SUN + T * q * np.cos(i * 2.4) + B * q * np.sin(i * 2.4)); f = R.far(o[j], np.repeat(d[None], len(j), 0)); y = p[j] + d * ((15.6 - p[j][:, 1]) / d[1])[:, None]; ok = (f > 200) & (np.abs(y[:, 0]) < 42) & (y[:, 2] < 26); D[j] += (ok * np.abs(n[j] @ d) / m)[:, None] * np.array([.34, .27, .17])
+    # lamps on the columns' heads that light the roof from below: white steel reads as white; by day the pale floor does it
+    hi = np.clip((p[:, 1] - 5.5) / 4, 0, 1); under = .62 - .38 * n[:, 1]; near = np.zeros(len(p))
+    for cx in COLX:
+        for cz in (-24, -8, 8, 24): near += np.exp(-((p[:, 0] - cx) ** 2 + (p[:, 2] - cz) ** 2) / 60)
+    E += (hi * under * (.05 + .30 * np.minimum(near, 1.2)))[:, None] * np.array([1., .80, .58]); D += (hi * under * .30)[:, None] * np.array([1., .98, .93])
     return E, D
 
 

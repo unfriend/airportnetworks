@@ -84,12 +84,12 @@ vec3 hCeil(vec3 p, vec3 d, float lod) { vec3 q = p + d * ((9.0 - p.y) / max(d.y,
   vec2 s = q / vec2(1.2, 0.8), id = floor(s), e = abs(fract(s) - 0.5) * vec2(1.2, 0.8); float joint = clamp((max(e.x - 0.6, e.y - 0.4) + 0.0022) / (max(fw.x, fw.y)) + 0.5, 0.0, 1.0) * min(1.0, 0.0044 / max(fw.x, fw.y) + 0.08), h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
   vec2 b = abs(fract((q + vec2(4.8, 4.0)) / vec2(9.6, 8.0)) - 0.5) * vec2(9.6, 8.0); float course = 1.0 - smoothstep(0.0, max(fw.x, 0.004), b.x - 0.6) * smoothstep(0.0, max(fw.y, 0.004), b.y - 0.4);
   vec3 alb = mix(vec3(0.60, 0.555, 0.49), vec3(0.34, 0.32, 0.305), course) * (0.93 + 0.14 * h) * (1.0 + 0.10 * (g.z - 0.5)); alb *= 1.0 - 0.55 * joint;
-  vec3 R = vec3(D.x, -D.y, D.z); float f = 0.045 + 0.90 * pow(1.0 - clamp(-D.y, 0.0, 1.0), 5.0); f *= 1.0 - 0.5 * joint; R = normalize(R + vec3(g.x - 0.5, 0.0, g.y - 0.5) * 0.012);
+  vec3 R = vec3(D.x, -D.y, D.z); float f = 0.075 + 0.88 * pow(1.0 - clamp(-D.y, 0.0, 1.0), 5.0); f *= 1.0 - 0.5 * joint; R = normalize(R + vec3(g.x - 0.5, 0.0, g.y - 0.5) * 0.012);
   // (what the ray thrown back meets: the great window, a side wall with its glass over it, or the roof)
   vec3 back = vec3(0.0), room = irr * vec3(0.30, 0.29, 0.28) + 0.02, roof = mix(vec3(0.040, 0.040, 0.050), vec3(0.50, 0.48, 0.42), uDay); float sx = R.x < 0.0 ? -1.0 : 1.0, tz = R.z < -1e-4 ? (-34.0 - vMet.z) / R.z : 1e4, tx = abs(R.x) > 1e-4 ? (42.0 * sx - vMet.x) / R.x : 1e4, hy = min(tz, tx) * R.y;
-  if (min(tz, tx) > 200.0) back = room; else if (tz < tx) { for (int i = 0; i < 4; i++) back += hOut(normalize(R + vec3(0.0, (float(i) - 1.5) * 0.030, 0.0)), 4.2) * 0.25; } else back = mix(room, hOut(vec3(R.z * sx, R.y, -abs(R.x)), 4.2), smoothstep(4.4, 6.0, hy));
+  if (min(tz, tx) > 200.0) back = room; else if (tz < tx) { for (int i = 0; i < 4; i++) back += hOut(normalize(R + vec3(0.0, (float(i) - 1.5) * 0.018, 0.0)), 3.4) * 0.25; } else back = mix(room, hOut(vec3(R.z * sx, R.y, -abs(R.x)), 4.2), smoothstep(4.4, 6.0, hy));
   back = mix(back, roof, smoothstep(13.0, 16.5, hy));
-  back += hCeil(vMet, R, 2.6) * 0.8;
+  back += hCeil(vMet, R, 1.5) * 1.1;
   ${NOLIGHT} m.emi = alb * irr * 0.92 + back * f;
   { vec2 o = max(abs(q - vec2(0.0, -4.0)) - vec2(42.0, 30.0), 0.0); float d = length(o); if (d > 0.0) m.emi = mix(vec3(0.014, 0.020, 0.036) + vec3(0.13, 0.075, 0.034) * exp(-d / 9.0), vec3(0.42), uDay); }   // (outside: wet ground in the fog)
 `;
