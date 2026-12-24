@@ -444,8 +444,8 @@ as a fallback.
     - **Follow**: a person in a headset (the camera shows whichever circle they are at, switching as they walk) or a
       circle. Walking with the phone never enters a circle.
     - For a clean picture: **Panels: hidden** (the story's panels, on this phone only), **People: hidden**, **Subtitles:
-      on** (the narration's words at the foot), **Sound**, then **Hide** (a double tap on the picture brings the
-      controls back).
+      on** (the narration's words at the foot), **Sound** (the voice too only with the room's narration on, the Shared
+      dialog's **Narration**), then **Hide** (a double tap on the picture brings the controls back).
     - Record with Android's own screen recorder (quick settings, **Screen record**; choose to record the device's audio
       for the narration). **Exit** ends the camera; the page then follows on as a laptop does.
     - Untested on a real phone: how closely it lines up on a tape cross, the frame rate of a heavy story on a phone,
@@ -515,8 +515,9 @@ Outside a shared room only (at a station a story ends in explore mode, as for ev
   the place holds.
 - A new wearer (headset off for over 3 s) lands on the Stories screen and picks a story with the trigger or a pinch.
 - Sound starts after a first tap or click (**Enter VR** counts; on a screen, click once). On a page the sound is off
-  until **Sound** is pressed; in a headset (v124) the effects play from the start and the narration is off until that
-  headset turns it on: the story panel's **Narration on / off** button or the menu's **Narration** row (the headset
+  until **Sound** is pressed (the effects), and the voice until **Narration**, beside it, is (v404: off by default on
+  every device, each remembers its choice); in a headset the effects play from the start and the narration is off until
+  that headset turns it on: the story panel's **Narration on / off** button or the menu's **Narration** row (the headset
   remembers it). Every story has its sound effects (soft sounds at its moments, in explore mode and on its panel's
   buttons; a quiet background only for the flock and Pass it on), and **Subtitles: on** shows the narration's words
   low in the view. In a shared room, **Narration for everyone here** in the menu's Circles tab (**On for all**, **Off
@@ -593,7 +594,7 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
 | A headset's row amber, or not checked | Laptop in developer mode, *Setting up a room*: **Ask to check** on its row (or **Ask the unchecked**, which skips a headset not lined up yet or that said *Later* in the last 5 minutes). *asked: checked by eye*: done. *its crosses off the spots*: **Re-align** on its row (the wearer presses **Re-align**), then its check by eye; still off: walk over and **Calibrate** on the spots. *later*, *could not ask* or no answer in 60 s: walk over. |
 | Off after standby | The headset asks *Are both crosses on your spots?* (AR, a room with spots) and looks for its spots again by itself (no message to leave AR since v124). Crosses off the spots: **No, calibrate again**. Through the shared space: wait 20 s, then **Re-align**. Still off: **Calibrate**. |
 | Calibrate after every restart, or *Anchors not saved (the store is full)* | Clear Quest Browser's cookies and site data on that headset, then calibrate. |
-| No sound | Every story has a narration. A page plays nothing until **Sound** is pressed (**Sound off** turns it on). In a headset session the effects play from the start and the narration is off until that headset turns it on (the story panel's **Narration** button or the menu's **Narration** row), or a guide presses **Narration for everyone here: On for all** (the menu's **Circles** tab) or **Narration** in the Shared dialog; the menu's **Sound** row is that headset's own mute. Then the headset's volume; stand within 1.5 m of the station's spot. **Sound check**: press both beeps; hearing one, choose it (**Web Audio** or **Audio element**); **Reset** unmutes and goes back to **Automatic**. Photograph its lines for the developer. |
+| No sound | Every story has a narration. A page plays nothing until **Sound** is pressed (**Sound off** turns it on), and no voice until **Narration** beside it is (**Narration off** turns both on). In a headset session the effects play from the start and the narration is off until that headset turns it on (the story panel's **Narration** button or the menu's **Narration** row), or a guide presses **Narration for everyone here: On for all** (the menu's **Circles** tab) or **Narration** in the Shared dialog; the menu's **Sound** row is that headset's own mute. Then the headset's volume; stand within 1.5 m of the station's spot. **Sound check**: press both beeps; hearing one, choose it (**Web Audio** or **Audio element**); **Reset** unmutes and goes back to **Automatic**. Photograph its lines for the developer. |
 | Stuck on its loading line, or *Could not load the ... story* | Check the relay window and `/api/ping`, then reload (headset: **Exit**, reload, enter AR again; the room link rejoins). Pages from the relay have no offline copy. |
 | A headset lost its room | *connecting...*: the relay is not answering (laptop asleep, Wi-Fi, relay stopped); it reconnects by itself. *Room XYZ · this headset*: kept on the headset until the relay answers (asked every 15 s). *There is no room XYZ ...*: **Join** one under **Open rooms**, or start one and **Arrange all** (rooms go 6 hours after the last person leaves). |
 | Peer to peer: *The host has gone: taking over* | Wait: the next device takes over by itself (seconds; up to about a minute when the host vanished without leaving). Bring the host page back, or keep a laptop page in the room as the host. |

@@ -13,7 +13,7 @@
     if (sc) {
       const v = sc.dataset.snd;
       if (v === 'sfx') HOST.sfx.set(!HOST.sfx.on());   // (turned on, the click's own sound says so)
-      else if (v === 'voice') HOST.xr.setVoice(!HOST.xr.voice());
+      else if (v === 'voice') HOST.xr.setVoiceAll(sc.getAttribute('aria-pressed') !== 'true');   // (in a room for everyone, as its text says and it shows)
       else if (v === 'sfx:try') HOST.sfx.demo();
       else if (v.startsWith('beep:')) HOST.audio.beep(v.slice(5)); else if (v === 'reset') HOST.audio.reset(); else HOST.audio.setEngine(v);
       HOST.soundCheckShown();
@@ -23,7 +23,7 @@
     if (!c) return;
     HOST.handheld.storyTap();   // (a phone or tablet: full screen, asked for within the tap)
     if (HOST.menu.link(c.dataset.story)) { HOST.menu.go(c.dataset.story); return; }   // (a card that opens a page at an address: the studio)
-    if (HOST.menu.is(c.dataset.story)) { HOST.menu.open(c.dataset.story); return; }   // (Experiments, or back: the other set of cards)
+    if (HOST.menu.is(c.dataset.story)) { HOST.menu.open(c.dataset.story); return; }   // (Experiments, Earlier experiments, or back: another set of cards)
     if (HOST.collab && HOST.collab.allPick && HOST.collab.allPick(c.dataset.story)) return;   // (following an All stories circle: its pick)
     if (c.dataset.story === HOST.curKey) { HOST.closePicker(); window.dispatchEvent(new Event('storyrestart')); } else HOST.start(c.dataset.story);
   });
@@ -171,6 +171,7 @@
     const land = back && back.home ? back : null;
     if (land) back = null;
     const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key);   // (#studio opens the studio; #design, the design room's until v217 (deleted on 7 December 2026), is a key like any unknown one)
+    const setNamed = hp.has('earlier') ? 'earlier' : hp.has('experiments') ? 'experiments' : '';   // (a set of cards the address names, HOST.menu)
     const first = HOST.list.find(s => !s.intro) || HOST.list[0];   // (not an introduction: the tutorial is built only when asked for)
     // (v219, the owner, 26 November 2026: "the start page should load nothing in the background, just have the cards
     // there": with no story named, no place kept and no shared room, the Stories screen shows over the page's plain
@@ -179,7 +180,7 @@
     if (!back && !keys.some(k => hp.has(k)) && !['t', 'explore', 's', 'arr'].some(k => hp.has(k)) && (first || HOST.list.length)) {
       HOST.arrange.boot(hp, '');
       document.getElementById('loading').classList.add('gone');
-      if (hp.has('experiments')) HOST.menu.open('experiments');
+      if (setNamed) HOST.menu.open(setNamed);
       HOST.openPicker();
       HOST.bare.offer();
       HOST.live.restored(land && land.xr ? { xr: land.xr } : null);
@@ -198,7 +199,7 @@
     // (in a room the boot's start is over, run, dropped, refused or thrown, so a later start of the same story is a
     // person's again: finally, before the lines below)
     HOST.start(key, true, back).finally(() => { if (inRoom && HOST.collab.booting) HOST.collab.booting(''); }).then(() => {
-      if (hp.has('experiments') && !back) HOST.menu.open('experiments');   // (#experiments: the Stories screen on its Experiments set)
+      if (setNamed && !back) HOST.menu.open(setNamed);   // (#experiments, #earlier: the Stories screen on that set)
       // (in a room, not over the story of the station the room gave this page meanwhile)
       const L = inRoom && HOST.collab.live(), atSt = !!L && L.story === HOST.curKey;
       if (back ? back.picking : !keys.some(k => hp.has(k)) && !hp.has('t') && !hp.has('explore') && !atSt) HOST.openPicker();

@@ -397,8 +397,9 @@ block('studio tour', async () => {
 // AIM_OK: a hand's way (unit vectors) within deg of want
 const HOLD = (yaw, pitch) => { const a = (pitch || 0) * Math.PI / 360, b = (yaw || 0) / 2; return [Math.cos(b) * Math.sin(a), Math.sin(b) * Math.cos(a), -Math.sin(b) * Math.sin(a), Math.cos(b) * Math.cos(a)]; };
 export const AIM_OK = (v, want, deg) => !!v && Math.acos(Math.max(-1, Math.min(1, (v[0] * want[0] + v[1] * want[1] + v[2] * want[2]) / Math.hypot(...v) / Math.hypot(...want)))) <= deg * Math.PI / 180;
-// The tracker guide (v200): examples/tracker-guide/, made by tools/studio/tracker-guide/make.mjs. The Experiments set
-// has its two link cards (Studio, Tracker guide) after the packages and before the card back, none on the main set; the
+// The tracker guide (v200): examples/tracker-guide/, made by tools/studio/tracker-guide/make.mjs. The earlier
+// experiments (v404; the Experiments set before) have two link cards (Studio, Tracker guide) after the packages and before
+// the card back, none on the other sets; the
 // Tracker guide card opens the studio on the example, visiting (no Edit); every model loads with the clips its layout
 // names (the robot's and each stand's pucks, one clip name a stand), under its budgets; the layout is read with no bad
 // items, the two robots to try have their wearing ready (on nobody) and the robot is a Mixamo rig to the solver.
@@ -407,17 +408,19 @@ block('studio guide', async () => {
   gp.on('pageerror', e => errors.push('studio guide: ' + (e.stack || e.message)));
   gp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio guide: ' + m.text()); });
   const ss = s => gp.evaluate(s => HOST.cur.peek(s), s);
-  await step('studio guide: the Experiments set\'s link cards open the studio, the guide visiting; its models load with their clips; its layout reads back', async () => {
-    await gp.goto(base + 'index.html#experiments');
-    await gp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.menu && HOST.menu.at === 'experiments' && document.querySelector('#picker .card[data-story="tracker-guide"]'), null, { timeout: 60000 }).catch(() => errors.push('studio guide: no Tracker guide card on the Experiments set'));
+  await step('studio guide: the earlier set\'s link cards open the studio, the guide visiting; its models load with their clips; its layout reads back', async () => {
+    await gp.goto(base + 'index.html#earlier');
+    await gp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.menu && HOST.menu.at === 'earlier' && document.querySelector('#picker .card[data-story="tracker-guide"]'), null, { timeout: 60000 }).catch(() => errors.push('studio guide: no Tracker guide card on the earlier set'));
     const keys = await gp.evaluate(() => [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story));
-    if (keys.slice(-3).join() !== 'studio-card,tracker-guide,stories') errors.push('studio guide: the Experiments set\'s last cards: ' + keys.slice(-3).join());
+    if (keys.slice(-3).join() !== 'studio-card,tracker-guide,experiments') errors.push('studio guide: the earlier set\'s last cards: ' + keys.slice(-3).join());
+    const elsewhere = await gp.evaluate(() => { const has = w => { HOST.menu.open(w); return HOST.menu.cards().some(c => HOST.menu.link(c.key)); }, o = [has('main'), has('experiments')]; HOST.menu.open('earlier'); return o; });
+    if (elsewhere.some(Boolean)) errors.push('studio guide: a link card on the main or the Experiments set: ' + elsewhere);
     if (await gp.evaluate(() => HOST.stories().some(s => /^(studio-card|tracker-guide)$/.test(s.key)))) errors.push('studio guide: a link card is among HOST.stories()');
     await gp.click('#picker .card[data-story="tracker-guide"]');
     const ok = await gp.waitForFunction(() => HOST.curKey === 'studio' && HOST.cur && HOST.cur.peek('STU.scene') === 'tracker-guide' && HOST.cur.peek('STUDIO.ready()'), null, { timeout: 180000 }).then(() => true, () => false);
     if (!ok) { errors.push('studio guide: the card did not open the guide'); return; }
     if (!await ss('HP0.has("visit")')) errors.push('studio guide: the guide opened not visiting');
-    if (await gp.evaluate(() => HOST.menu.at) !== 'experiments') errors.push('studio guide: the Stories screen would not open on the Experiments set again');
+    if (await gp.evaluate(() => HOST.menu.at) !== 'earlier') errors.push('studio guide: the Stories screen would not open on the earlier set again');
     const layout = await gp.evaluate(async () => (await fetch('examples/tracker-guide/layout.json')).json());
     const r = await ss(`(() => { const out = [], tris = {};
       for (const it of STU.items.values()) if (it.kind === 'o') { const E = it.E; if (!E || E.state === 'failed' || !it.model) out.push(it.rec.file + ' did not load'); else { tris[it.rec.file] = E.info.tris; if (E.info.tris > 10000) out.push(it.rec.file + ': ' + E.info.tris + ' triangles'); } }

@@ -947,7 +947,7 @@
   // circle, another story picked at that circle (allPickAt), a story started by hand in a headset (allPick) and removing the
   // circle are refused with a notice; nothing of the other circles is drawn in a headset (hidingOthers). The story's own
   // play, pause and explore are as ever. Release writes on: false: everything as before, people staying at that circle
-  const HERD = { took: '', pick: '', fix: '', pres: false }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
+  const HERD = { took: '', pick: '', pg: 'main', fix: '', pres: false }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
   function sameKey() { const v = val('same'); return v && typeof v === 'object' && v.on === true && typeof v.st === 'string' && typeof v.story === 'string' ? v : null; }
   // on, and its circle in the room ({ v: the key, s: the circle }), or null
   function sameNow() { const v = C.code ? sameKey() : null, s = v && C.stById.get(v.st); return s && s.kind === ALL ? { v, s } : null; }

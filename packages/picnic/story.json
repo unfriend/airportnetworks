@@ -13,6 +13,7 @@
   "authors": "The app's authors",
   "life": true,
   "list": "experiments",
+  "earlier": true,
   "minis": "minis.js",
   "icon": "picnic.blanket",
   "needs": 398,

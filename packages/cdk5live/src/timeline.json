@@ -222,7 +222,7 @@
     { "t": 222.54, "on": "camera", "what": "cam", "set": "switch", "view": "pair", "spin": -6 },
     { "t": 226.05, "on": "panel", "what": "line", "line": "cut.e" },
     { "t": 226.35, "on": "switch_red", "what": "ramp", "dur": 2.2, "from": 0, "to": 1 },
-    { "t": 226.45, "on": "sound", "what": "cue", "name": "hit", "set": "switch", "at": "cdk5", "opt": { "gain": 0.6 }, "note": "the light turns red" },
+    { "t": 226.45, "on": "sound", "what": "cue", "name": "knock", "set": "switch", "at": "cdk5", "opt": { "gain": 0.6 }, "note": "the light turns red" },
     { "t": 226.65, "on": "camera", "what": "cam", "set": "switch", "view": "pair", "spin": -3.1, "ease": "spin" },
     { "t": 227.45, "on": "switch_drift", "what": "ramp", "dur": 6, "from": 0, "to": 1 },
     { "t": 230.65, "on": "camera", "what": "cam", "set": "switch", "view": "drift", "spin": 2 },

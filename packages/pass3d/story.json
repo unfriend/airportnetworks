@@ -1,0 +1,23 @@
+{
+  "key": "pass3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Faster than the shark",
+  "kick": "Pass it on, remade in 3D",
+  "col": "#4fc3d9",
+  "desc": "3,214 sardines, 3,214 airports and 3,214 skin cells do the same thing: they pass something on, from neighbour to neighbour. Swim with them. In English and German.",
+  "len": "Story 5:34 · English and German",
+  "page": "Faster than the shark: how a message gets passed on",
+  "brand": "Faster than the shark",
+  "sub": "how a message gets passed on, in a school of fish, across the world and in your skin",
+  "aria": "Interactive 3D story of how a message passes from neighbour to neighbour: in a school of sardines, between airports and between the cells of your skin",
+  "thing": "fish",
+  "loading": "Gathering the school",
+  "authors": "Ludwig Boltzmann Institute for Network Medicine, outreach; the app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "pass3d.school",
+  "needs": 364,
+  "engine": 1
+}

@@ -184,16 +184,18 @@ block('free head', async () => {
 // December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
 // main set, in its order, the tutorial (intro) last; the Experiments set is the index's experiments in the index's order
-// (the ordered first, then other packages by key), then its link cards (HOST.menu's LINKS), then the card back
+// (the ordered first, then other packages by key) whose story.json does not say earlier, then the card Earlier experiments and
+// the card back; the earlier set (v404) is those that do, then the link cards (HOST.menu's LINKS), then the card back to Experiments
 block('packages order', async () => {
-  await step('packages order: both sets of cards in the order of each story.json\'s order, the tutorial last', async () => {
+  await step('packages order: the three sets of cards in the order of each story.json\'s order, the tutorial last', async () => {
     const fs = await import('fs');
     // (the order from each story.json, by tools/packages/scan.mjs's rule: by order, ties by key, an introduction last)
     const sjOf = k => { try { return JSON.parse(fs.readFileSync(new URL(`../packages/${k}/story.json`, SMOKE_URL), 'utf8')); } catch (e) { return null; } };
     const order = fs.readdirSync(new URL('../packages/', SMOKE_URL)).map(k => [k, sjOf(k)]).filter(([, m]) => m && Number.isInteger(m.order))
       .sort(([a, x], [b, y]) => (!!x.intro - !!y.intro) || x.order - y.order || (a < b ? -1 : 1)).map(([k]) => k);
     const ix = JSON.parse(fs.readFileSync(new URL('../packages/index.json', SMOKE_URL), 'utf8')), of = k => ix.packages.find(m => m.key === k);
-    const wantMain = order.filter(k => of(k) && (of(k).list || 'stories') === 'stories'), wantExp = ix.packages.filter(m => m.list === 'experiments').map(m => m.key);
+    const wantMain = order.filter(k => of(k) && (of(k).list || 'stories') === 'stories'), exps = ix.packages.filter(m => m.list === 'experiments');
+    const early = k => (sjOf(k) || {}).earlier === true, wantExp = exps.map(m => m.key), wantNew = wantExp.filter(k => !early(k)), wantOld = wantExp.filter(early);
     const got = await page.evaluate(async () => {
       if (!HOST.picking) HOST.openPicker();
       const dom = () => [...document.querySelectorAll('#picker .cards .card[data-story]')].filter(c => !c.classList.contains('hid')).map(c => c.dataset.story);
@@ -202,17 +204,20 @@ block('packages order', async () => {
       const main = { dom: dom(), list: HOST.list.map(s => s.key), intro: HOST.list.filter(s => s.intro).map(s => s.key) };
       HOST.menu.open('experiments'); await new Promise(r => setTimeout(r, 100));
       const exp = { dom: dom(), list: HOST.packages.experiments().map(s => s.key) };
-      exp.links = exp.dom.filter(k => HOST.menu.link(k));   // (the link cards, HOST.menu's LINKS: the studio and the tracker guide)
-      HOST.menu.open(was === 'experiments' ? 'experiments' : 'main');
-      return { main, exp };
+      HOST.menu.open('earlier'); await new Promise(r => setTimeout(r, 100));
+      const old = { dom: dom() };
+      old.links = old.dom.filter(k => HOST.menu.link(k));   // (the link cards, HOST.menu's LINKS: the studio and the tracker guide)
+      HOST.menu.open(was);
+      return { main, exp, old };
     });
     const J = JSON.stringify;
     if (J(ix.order) !== J(order)) errors.push(`packages order: the index's order ${J(ix.order)}, the story.json files' ${J(order)} (node tools/packages/scan.mjs)`);
     if (J(got.main.list) !== J(wantMain)) errors.push(`packages order: HOST.list ${J(got.main.list)}, the story.json files' main set ${J(wantMain)}`);
     if (J(got.main.dom) !== J(wantMain.concat(wantExp.length ? ['experiments'] : []))) errors.push(`packages order: the main set's cards ${J(got.main.dom)}`);
     if (got.main.list[got.main.list.length - 1] !== 'tutorial' || J(got.main.intro) !== '["tutorial"]') errors.push(`packages order: the tutorial is not last (intro ${J(got.main.intro)})`);
-    // (v220: the Experiments set ends with its link cards, then the card back; since v218 the test had left them out)
-    if (J(got.exp.list) !== J(wantExp) || J(got.exp.dom) !== J(wantExp.concat(got.exp.links, ['stories']))) errors.push(`packages order: the Experiments set ${J(got.exp)}, want ${J(wantExp)} then the link cards and the card back`);
+    // (v220: the link cards, then the card back, end the set they are on: the earlier one since v404)
+    if (J(got.exp.list) !== J(wantExp) || J(got.exp.dom) !== J(wantNew.concat(['earlier', 'stories']))) errors.push(`packages order: the Experiments set ${J(got.exp)}, want ${J(wantNew)} then the card Earlier experiments and the card back`);
+    if (!wantNew.length || !wantOld.length || !got.old.links.length || J(got.old.dom) !== J(wantOld.concat(got.old.links, ['experiments']))) errors.push(`packages order: the earlier set ${J(got.old)}, want ${J(wantOld)} then the link cards and the card back`);
   });
 });
 // take all (v190; sw.js takeAll, HOST.offline): in a page of its own (its own service worker and caches), *Take all

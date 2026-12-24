@@ -8,7 +8,7 @@ import { FLOOR, LOCAL, ROOM, SHARED, alignedAll, frameFor, frames, framesUntil, 
 // Stories switched off at a room's All stories circles (plan row AC, FORMAT networks-78; developer mode): a page in developer
 // mode starts a room (its arc made), a second page and a pretend headset at the arc show its cards; a page without developer
 // mode has no row and is refused; the arc plays a story for everyone; from the first page's Shared dialog two stories unticked
-// (one of each set, the one playing among them): it keeps playing everywhere; back to the cards, the second page's Stories
+// (one of the main set, the one playing, and one of the earlier experiments): it keeps playing everywhere; back to the cards, the second page's Stories
 // screen and the headset's arc of cards miss both; a pick of one is refused (the headset's, with its notice, and a page's);
 // the second page reloads and still misses them; the headset's own Debug page (developer mode, from the one-story page)
 // lists every card, the two unlit, and switches one back on; every story off: the circles say so (the page's line, the
@@ -39,7 +39,7 @@ async function arcoffRound(dir) {
   const al = await alignedAll([H]);
   const atArc = await framesUntil([H], H, id => HOST.collab.mine() === id && HOST.room.cards(), AID, 20000);
   // the headset's arc of cards (HOST.home's, hosted by the story there), built again for the set on show: its keys (set: that
-  // set opened first, 'main' or 'experiments'), the title, none, whether every card is drawn and shown
+  // set opened first, 'main', 'experiments' or 'earlier'), the title, none, whether every card is drawn and shown
   const arcCards = set => H.evaluate(async set => {
     if (set) HOST.menu.open(set);
     const up = () => { const C = HOST.home.cards(), M = HOST.menu.cards(); return C.length === M.length + 1 && C.every((c, k) => !k || (c.key === M[k - 1].key && c.visible && !!c.hash)); };
@@ -108,14 +108,15 @@ async function arcoffRound(dir) {
   await A.evaluate(id => HOST.collab.allPickAt(id, 'all'), AID);
   const bk = await framesUntil([H], H, id => (HOST.collab.station(id) || {}).story === 'all' && HOST.room.cards(), AID, 10000);
   const pageCards = p => p.evaluate(() => ({ picking: HOST.picking, main: [...document.querySelectorAll('#picker .cards [data-story]')].map(c => c.dataset.story), title: document.getElementById('pickTitle').textContent,
-    none: (document.querySelector('#picker .cards .none') || {}).textContent || '', exp: (HOST.menu.open('experiments'), HOST.menu.cards().map(c => c.key)), back: HOST.menu.open('main') }));
+    none: (document.querySelector('#picker .cards .none') || {}).textContent || '', exp: (HOST.menu.open('experiments'), HOST.menu.cards().map(c => c.key)),
+    old: (HOST.menu.open('earlier'), HOST.menu.cards().map(c => c.key)), back: HOST.menu.open('main') }));
   const bp = await until(B, () => HOST.picking, null, 8000), b1 = await pageCards(B);
   if (dir) { await B.evaluate(() => { HOST.menu.open('main'); document.querySelector('#picker').scrollTop = 0; }); await sleep(300); await B.screenshot({ path: path.join(dir, 'arcoff-2-page.png') }); }
-  const h1 = await arcCards('main'), h1x = await arcCards('experiments');
+  const h1 = await arcCards('main'), h1x = await arcCards('experiments'), h1o = await arcCards('earlier');
   await arcCards('main');
-  check('stories off: back to the cards, the second page\'s Stories screen and the headset\'s arc of cards miss both (the main set and the Experiments set), the rest there',
-    bk && bp && b1.picking && !b1.main.includes(KM) && b1.main.includes('airports') && !b1.exp.includes(KX) && b1.exp.length > 2 && b1.title === 'Network stories' && !b1.none &&
-    h1.up && !h1.keys.includes(KM) && h1.keys.includes('airports') && h1x.up && !h1x.keys.includes(KX) && h1x.keys.length > 2 && !h1.none, JSON.stringify({ bk, bp, b1, h1, h1x }));
+  check('stories off: back to the cards, the second page\'s Stories screen and the headset\'s arc of cards miss both (the main set and the earlier experiments, v404), the rest there, the Experiments set whole',
+    bk && bp && b1.picking && !b1.main.includes(KM) && b1.main.includes('airports') && !b1.old.includes(KX) && b1.old.length > 2 && b1.exp.length > 2 && b1.exp.slice(-2).join() === 'earlier,stories' && b1.title === 'Network stories' && !b1.none &&
+    h1.up && !h1.keys.includes(KM) && h1.keys.includes('airports') && h1o.up && !h1o.keys.includes(KX) && h1o.keys.length > 2 && h1x.up && h1x.keys.join() === b1.exp.join() && !h1.none, JSON.stringify({ bk, bp, b1, h1, h1x, h1o }));
   // a pick of one refused (a stale card): the headset's (its notice, the arc still on its cards), and a page's
   await H.evaluate(k => HOST.go(k), KX);
   await frames(H, 1200);
@@ -131,13 +132,18 @@ async function arcoffRound(dir) {
   await B.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 });
   const bBack = await until(B, ([c, id]) => HOST.collab.status === 'open' && HOST.collab.code === c && HOST.collab.following() === id && HOST.picking && !!HOST.collab.cardsOff(), [rc, AID], 30000);
   const b2 = await pageCards(B);
-  check('stories off: a page that reloads (a late joiner) leaves both out again at once', bBack && !b2.main.includes(KM) && b2.main.includes('airports') && !b2.exp.includes(KX), JSON.stringify({ bBack, b2 }));
+  check('stories off: a page that reloads (a late joiner) leaves both out again at once', bBack && !b2.main.includes(KM) && b2.main.includes('airports') && !b2.old.includes(KX) && b2.old.length > 2, JSON.stringify({ bBack, b2 }));
   // the headset's own Debug page (developer mode; from the one-story page): every card, the two unlit; one switched back on
   await H.evaluate(async () => { HOST.dev.set(true); await HOST.dev.load(true); HOST.dev.gotIt(); });
   const pg = await H.evaluate(([km, kx]) => {
     const X = window.__xr; HOST.collab.panelOpen(true); HOST.collab.menuTab('debug'); X.step(); X.step();
     const r = HOST.collab.menuFind('same'); if (r && r.fn) r.fn(); X.step(); X.step();
     const e = HOST.collab.menuFind('same:off'), out = { entry: !!(e && e.fn), lit: !!e && e.label === 'Stories at the circles', sameNeed: HOST.collab.overlay().panel.need };
+    // (the one-story page's own two sets: every story in one of them, both within the canvas)
+    const all = HOST.stories().map(m => m.key), picks = () => HOST.collab.menuIds().filter(i => i.startsWith('same:pick:')).map(i => i.slice(10)), p1 = picks();
+    const o = HOST.collab.menuFind('same:set:exp'); if (o && o.fn) o.fn(); X.step(); X.step();
+    const p2 = picks(); out.sameNeed2 = HOST.collab.overlay().panel.need;
+    out.picks = p1.length > 2 && p2.length > 2 && !p1.some(k => p2.includes(k)) && all.every(k => p1.includes(k) || p2.includes(k)) && HOST.collab.menuIds().includes('same:go') && HOST.collab.menuIds().includes('same:set:main');
     if (e && e.fn) e.fn(); X.step(); X.step();
     const ids = HOST.collab.menuIds(), L = HOST.collab.storiesOffList(), main = L.filter(m => m.set === 'main');
     out.page = ids.includes('off:all') && ids.includes('off:back') && ids.includes('off:set:exp');
@@ -156,13 +162,13 @@ async function arcoffRound(dir) {
     const u = await H.evaluate(() => { const X = window.__xr; X.step(); X.step(); const P = HOST.collab.overlay().panel, h = P.vis || P.h, c = document.createElement('canvas'); c.width = P.w; c.height = Math.min(P.h, h); c.getContext('2d').drawImage(P.ctx.canvas, 0, 0); return c.toDataURL('image/png'); });
     if (u) fs.writeFileSync(path.join(dir, 'arcoff-3-headset-page.png'), Buffer.from(u.split(',')[1], 'base64'));
   }
-  console.log(`note: the one-story page here (a room, AR, developer mode) wants ${pg.sameNeed} px of 1920, the stories-off page ${pg.need}`);
+  console.log(`note: the one-story page here (a room, AR, developer mode) wants ${pg.sameNeed} px of 1920 (its Experiments set ${pg.sameNeed2}), the stories-off page ${pg.need}`);
   await H.evaluate(() => { HOST.collab.panelOpen(false); window.__xr.step(); });
   const on1 = await until(B, k => { const f = HOST.collab.cardsOff(); return !!f && f.size === 1 && f.has(k); }, KM, 8000);
-  const h2x = await arcCards('experiments');
+  const h2x = await arcCards('earlier');
   await arcCards('main');
   check('stories off: the headset\'s Debug page (developer mode, from Everyone into one story\'s page) lists every card, the two switched off unlit; one pressed there is back for everyone (its card on the headset\'s arc again)',
-    pg.entry && pg.lit && pg.page && pg.main && pg.exp && pg.km === 'Off: ' + (await A.evaluate(k => HOST.meta(k).title, KM)) && /^Off: /.test(pg.kx || '') && pg.need > 0 && pg.need <= 1920 && pg.sameNeed > 0 && pg.sameNeed <= 1920 &&
+    pg.entry && pg.lit && pg.page && pg.main && pg.exp && pg.km === 'Off: ' + (await A.evaluate(k => HOST.meta(k).title, KM)) && /^Off: /.test(pg.kx || '') && pg.need > 0 && pg.need <= 1920 && pg.sameNeed > 0 && pg.sameNeed <= 1920 && pg.sameNeed2 > 0 && pg.sameNeed2 <= 1920 && pg.picks &&
     !!pg.key && pg.key.off.join(' ') === KM && on1 && h2x.up && h2x.keys.includes(KX), JSON.stringify({ pg, on1, h2x }));
   // every story off (the hook, as the dialog's ticks would): the circles say so instead of an empty arc
   await A.evaluate(() => HOST.collab.storiesOffSet(HOST.collab.storiesOffList().map(m => m.key)));
@@ -170,7 +176,7 @@ async function arcoffRound(dir) {
   const b3 = await pageCards(B), h3 = await arcCards('main');
   if (dir) { await B.evaluate(() => HOST.menu.open('main')); await sleep(300); await B.screenshot({ path: path.join(dir, 'arcoff-4-none.png') }); }
   check('stories off: every story off, the circles say so: the page\'s Stories screen has no card and its line, the headset\'s arc no card and its title',
-    allOff && !b3.main.length && /switched every story off/.test(b3.none) && b3.title === 'No stories here' && h3.up && !h3.keys.length && h3.title === 'No stories here' && h3.none, JSON.stringify({ allOff, b3, h3 }));
+    allOff && !b3.main.length && /switched every story off/.test(b3.none) && b3.title === 'No stories here' && b3.exp.join() === 'stories' && b3.old.join() === 'experiments' && h3.up && !h3.keys.length && h3.title === 'No stories here' && h3.none, JSON.stringify({ allOff, b3, h3 }));
   // a page in the room that follows no circle: its own Stories screen (its pick there is its own) shows every card; back at
   // the arc, none again
   const uf = await B.evaluate(async id => {

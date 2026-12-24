@@ -10,6 +10,7 @@
   <button class="btn" id="btnShared" type="button" data-open-shared aria-expanded="false" aria-controls="shared" title="Shared rooms: several headsets and screens see the same stories">Shared</button>
   <div class="spacer"></div>
   <button class="btn" id="btnSound" type="button" hidden aria-pressed="false">Sound on</button>
+  <button class="btn" id="btnVoice" type="button" hidden aria-pressed="false">Narration off</button>
   <button class="btn" id="btnSoundIco" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
   <button class="btn" id="btnInstall" type="button" hidden title="Install as an app">Install</button>
   <button class="btn" id="btnAR" type="button" hidden title="Mixed reality: the network floats in your room"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7zM2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="long">Enter </span>AR</button>
@@ -35,6 +36,7 @@
   <span class="fc" id="fcName"></span>
   <button class="fc ico" id="fcNext" type="button" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2.5 2.5v11l8-5.5z"/></svg></button>
   <button class="fc ico" id="fcSound" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
+  <button class="fc ico" id="fcVoice" type="button" hidden aria-label="Narration off" title="Narration off"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12a.8.8 0 0 1 .8.8v7.4a.8.8 0 0 1-.8.8H7.6L4 14.6v-3.1H2a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z"/><path class="w" d="M4 5.7h8M4 8.4h5.5"/><path class="x" d="M1.5 14.5l13-13"/></svg></button>
   <button class="btn fc" id="fcText" type="button" aria-pressed="false" aria-controls="panel" title="The story's text">Text</button>
   <button class="btn fc" id="fcCtl" type="button" aria-pressed="false" aria-controls="panel" title="Explore's controls">Controls</button>
 </footer>
@@ -71,7 +73,7 @@
       <button class="rep" type="button" id="btnTakeAll" hidden title="Every story, its models and its narration on this device, for use without a network (HOST.offline)">Take all stories</button>
     </div>
     <div id="sndcheck" hidden>
-      <div class="row"><b>Sound check</b><span class="hint">No narration? Press both beeps. If you hear only one, choose that way to play.</span></div>
+      <div class="row"><b>Sound check</b><span class="hint">No narration? It is off until you turn it on (Narration, below). Still none: press both beeps, and if you hear only one, choose that way to play.</span></div>
       <div class="row">
         <button class="rep" type="button" data-snd="beep:webaudio" data-sfx="none">Beep through Web Audio</button>
         <button class="rep" type="button" data-snd="beep:media" data-sfx="none">Beep through an audio element</button>
@@ -85,8 +87,8 @@
         <button class="rep" type="button" data-snd="sfx" aria-pressed="false">Sound effects: off</button>
         <label class="vol">Volume <input id="sfxVol" type="range" min="0" max="100" step="5" value="75" aria-label="Sound effects volume"></label>
         <button class="rep" type="button" data-snd="sfx:try">Try them</button>
-        <button class="rep" type="button" data-snd="voice" aria-pressed="true">Narration: on</button>
-        <span class="hint">Sound effects: clicks and chimes for buttons and the shared room, the stories' own sounds, and a quiet background in the few stories that have one. Both switches are for every story; in a shared room they are the room's, for everyone in it.</span>
+        <button class="rep" type="button" data-snd="voice" aria-pressed="false">Narration: off</button>
+        <span class="hint">Sound effects: clicks and chimes for buttons and the shared room, the stories' own sounds, and a quiet background in the few stories that have one. Narration: the spoken voice, off until you turn it on. Both switches are for every story; in a shared room they are the room's, for everyone in it.</span>
       </div>
       <pre aria-live="off"></pre>
     </div>
@@ -164,7 +166,7 @@
       <p class="hint">Follow a person in a headset: this page shows whichever station they stand at, switching as they walk (for people watching on a screen instead of wearing a headset).</p>
     </div>
     <h3>Sound</h3>
-    <div class="row sh-sound"><span>On this device (in a shared room, the room's):</span><button class="btn" type="button" data-sh="sfx" aria-pressed="true" title="Clicks, chimes and the stories' own sounds (whooshes, beeps, picks), for every story">Sound effects: on</button><button class="btn" type="button" data-sh="voice" aria-pressed="true" title="The stories' spoken narration, for every story (subtitles and sound effects go on without it); in a shared room for every page and headset there, also those that changed their own">Narration: on</button></div>
+    <div class="row sh-sound"><span>On this device (in a shared room, the room's):</span><button class="btn" type="button" data-sh="sfx" aria-pressed="true" title="Clicks, chimes and the stories' own sounds (whooshes, beeps, picks), for every story">Sound effects: on</button><button class="btn" type="button" data-sh="voice" aria-pressed="false" title="The stories' spoken narration, for every story, off until it is turned on (subtitles and sound effects go on without it); in a shared room for every page and headset there, also those that changed their own">Narration: off</button></div>
     <h3>You</h3>
     <div class="row"><input id="shName" maxlength="32" autocomplete="nickname" aria-label="Your name"><div class="sh-colors" role="group" aria-label="Your colour"></div></div>
   </div>

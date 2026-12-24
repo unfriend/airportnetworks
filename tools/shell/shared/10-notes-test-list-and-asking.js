@@ -223,12 +223,15 @@
   // ------------------------------------------------------ everyone into one story --
   // Everyone into one story (sameSet, above): a page of the Debug tab in place of its content, as Notes is, developer mode
   // in a room only. What it does, who set it and Release while it holds, the stories two to a row (the one picked lit; the
-  // story here, or the one on, at first), then Everyone into this story and Back
+  // story here, or the one on, at first), one set at a time as the page after it (v404: with every experiment on it the page
+  // was taller than its canvas, and its last buttons off it), the other set, then Everyone into this story and Back
+  const samePg = k => (!k || HOST.list.some(m => m.key === k) ? 'main' : 'exp');
   function sameOpen() {
     if (!devOn() || !C.code) return;
     PNL.tab = 'debug'; PNL.page = 'same'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
     const v = sameKey();
     HERD.pick = v ? v.story : HOST.stories().some(m => m.key === HOST.curKey) ? HOST.curKey : HERD.pick;
+    HERD.pg = samePg(HERD.pick);
     PNL.used = performance.now();
     log('one story page', { open: true });
   }
@@ -258,12 +261,14 @@
     button(S, 'same:off', x, y, bw, 60, 'Stories at the circles', () => soffOpen(), { px: 21, on: soS, tog: null });
     ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, soS ? 'Some are switched off at the All stories circles' : 'Which stories the All stories circles show', x + bw + 16, y + 4, bw, 26, 2);
     y += 76;
-    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('PICK A STORY', x, y); y += 36;
-    list.forEach((m, i) => {
+    const L = list.filter(m => samePg(m.key) === HERD.pg), exp = HERD.pg === 'exp';
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText(exp ? 'PICK A STORY: THE EXPERIMENTS SET' : 'PICK A STORY: THE MAIN STORIES', x, y); y += 36;
+    L.forEach((m, i) => {
       button(S, 'same:pick:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, m.title, () => { HERD.pick = m.key; }, { px: 20, on: HERD.pick === m.key, tog: null });
-      if (i % 2 || i === list.length - 1) y += 60;
+      if (i % 2 || i === L.length - 1) y += 60;
     });
     y += 8;
+    if (exp || list.some(m => samePg(m.key) === 'exp')) { button(S, exp ? 'same:set:main' : 'same:set:exp', x, y, w, 60, exp ? 'The main stories' : 'The Experiments set', () => { HERD.pg = exp ? 'main' : 'exp'; }, { px: 21, tog: null }); y += 76; }
     button(S, 'same:go', x, y, bw, 60, 'Everyone into this story', HERD.pick ? () => sameSet(HERD.pick, v ? undefined : { pres: HERD.pres }) : null, { px: 21, primary: !!HERD.pick && !(v && v.story === HERD.pick) });
     button(S, 'same:back', x + bw + 16, y, bw, 60, 'Back', () => { PNL.page = 'main'; }, { px: 22 });
     return y + 76;
