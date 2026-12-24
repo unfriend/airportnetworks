@@ -95,14 +95,14 @@ def building():
             for dx, dz in ((-2.6, -2), (2.6, -2), (-2.6, 2), (2.6, 2)): tube([[x, h - .1, z], [x + dx * .5, h + 2, z + dz * .5], [x + dx, float(roof(x + dx)) - 1.3, z + dz]], [.085, .07, .05], WHITE, 4)
     wall = lin('#cfc8bc')
     for s in (-1, 1):   # the two sides: pale panels, glass above them, two exits each
-        x = 42 * s; P = lambda z, y: [x, y, z]; q = lambda z0, z1, y0, y1, c, e=(0, 0, 0), nu=8, nv=3: quad(*([P(z0, y0), P(z1, y0), P(z1, y1), P(z0, y1)] if s < 0 else [P(z1, y0), P(z0, y0), P(z0, y1), P(z1, y1)])[::1] if s > 0 else (P(z1, y0), P(z0, y0), P(z0, y1), P(z1, y1)), c, e, nu=nu, nv=nv)
+        x = 42 * s; P = lambda z, y: [x, y, z]; q = lambda z0, z1, y0, y1, c, e=(0, 0, 0), nu=8, nv=3: quad(*((P(z0, y0), P(z1, y0), P(z1, y1), P(z0, y1)) if s > 0 else (P(z1, y0), P(z0, y0), P(z0, y1), P(z1, y1))), c, e, nu=nu, nv=nv)
         for a, b in ((-34, -20), (-14, 6), (12, 26)): q(a, b, 0, 5.2, wall, nu=int(b - a), nv=5)
         for a in (-20, 6): q(a, a + 6, 3.2, 5.2, wall, nu=6, nv=2); q(a, a + 6, 0, 3.2, (.01, .012, .015), (.030, .028, .026)); box(x - .1, 0, a + 2.95, x + .1, 3.2, a + 3.05, STEEL); box(x - .12, 3.1, a, x + .12, 3.3, a + 6, STEEL)
         for z in range(-34, 27, 4): box(x - .08, 5.2, z - .05, x + .08, 15, z + .05, WHITE, step=5)
         box(x - .15, 5.1, Z0, x + .15, 5.35, Z1, WHITE, step=4)
     # behind you: where the arriving come out
     q = lambda a, b, y0, y1, c, e=(0, 0, 0), nu=8, nv=3, uv=None: quad([b, y0, Z1], [a, y0, Z1], [a, y1, Z1], [b, y1, Z1], c, e, uv, nu, nv)
-    q(-42, -11, 0, 6, wall, nu=24, nv=6); q(11, 42, 0, 6, wall, nu=24, nv=6); q(-11, 11, 3.4, 6, lin('#1f2f44'), nu=14, nv=3); q(-42, 42, 6, 15, lin('#a9a59c'), nu=28, nv=5)
+    q(-42, -11, 0, 6, wall, nu=24, nv=6); q(11, 42, 0, 6, wall, nu=24, nv=6); q(-11, 11, 3.4, 6, lin('#1f2f44'), nu=14, nv=3); q(-42, 42, 6, 15, lin('#a9a59c'), nu=42, nv=8)
     for a in (-10.5, -3.5, 3.5): q(a, a + 7, 0, 3.4, (.02, .02, .02), (.42, .36, .28), nu=2, nv=2); box(a + 3.44, 0, 25.85, a + 3.56, 3.4, 26, STEEL); box(a - .08, 0, 25.8, a + .08, 3.4, 26, STEEL); box(a, .9, 25.9, a + 7, 1.0, 25.98, STEEL)
     q(-4.2, 4.2, 4.1, 5.05, (0, 0, 0), (.9, .9, .9), 1, 1, S2)
 def lamps():   # warm lamps on long threads, in clusters: pools, not an even light

@@ -101,6 +101,13 @@ def runs(f, on):   # the open edges between points of `on`, as runs of points, i
     return sorted(out, key=lambda q: -len(q[0]))
 
 
+def filled(v, f, longest=.12):   # small holes shut (a fan over each short closed run of open edges)
+    out = [f]; n = 0
+    for r, closed in runs(f, np.ones(len(v), bool)):
+        if closed and 2 < len(r) and np.linalg.norm(v[r] - v[np.roll(r, -1)], axis=1).sum() < longest: k = np.arange(1, len(r) - 1); out.append(np.stack([np.full(len(k), r[0]), r[k + 1], r[k]], 1)); n += 1
+    print('   holes shut', n); return np.concatenate(out)
+
+
 # the pieces of a mesh, largest first: [points of each]
 def pieces(v, f):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
