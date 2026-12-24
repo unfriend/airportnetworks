@@ -11,8 +11,8 @@
 // or, where they share no picture (XR_APART), each at its own.
 const { at: XR_AT, big: XR_BIG, most: XR_MOST } = OVARY3D_DATA.place.xr, OV_HOME = [0, 0, 0, 0, 0];
 function ovHome(only) {
-  const H = OV_HOME; let w = 0; H.fill(0);
-  for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || S.back || (only ? k !== only : !S.group.visible)) continue; const a = S.uA.value + 1e-4, x = S.xr, p = (x && x.at) || XR_AT; w += a; H[0] += a * p[0]; H[1] += a * p[1]; H[2] += a * p[2]; H[3] += a * ((x && x.big) || XR_BIG); H[4] += a * ((x && x.most) || XR_MOST); }
+  const H = OV_HOME, L = GL.sets.egg && GL.sets.egg.group.visible && GL.sets.egg.xr; let w = 0; H.fill(0);   // (L: the last picture's one place for the ovary and the egg, sets/egg.js)
+  for (const k of SET_ORDER) { const S = GL.sets[k]; if (!S || S.back || (only ? k !== only : !S.group.visible)) continue; const a = S.uA.value + 1e-4, x = L && L.last && k === 'organ' ? L : S.xr, p = (x && x.at) || XR_AT; w += a; H[0] += a * p[0]; H[1] += a * p[1]; H[2] += a * p[2]; H[3] += a * ((x && x.big) || XR_BIG); H[4] += a * ((x && x.most) || XR_MOST); }
   if (w) for (let i = 0; i < 5; i++) H[i] /= w; else { H[0] = XR_AT[0]; H[1] = XR_AT[1]; H[2] = XR_AT[2]; H[3] = XR_BIG; H[4] = XR_MOST; }
   return H;
 }

@@ -157,7 +157,7 @@ function init() {
   const S = LOAD.steps, n = SET_ORDER.length, light = 'Setting up the light';
   S.push(['Setting up the scene', function* () { MODELS.get('shaders'); yield; buildScene($('#gl')); yield LOAD_REST; for (const f of FILES) { MODELS.get(f); yield; } }, true],
     ['Setting up the scene', function* () { while (!MODELS.done('shaders')) yield LOAD_WAIT; yield* askTexts(); }, true, 2],
-    [light, () => !FX.prep(loadPaced() ? 3 : 12), true, 4], [light, function* () { lookStage(); yield* loadSend(LOOK.back); }, true, 1, true]);
+    [light, function* () { while (!FX.prep(loadPaced() ? 3 : 12)) yield LOAD_WAIT; }, true, 4], [light, function* () { lookStage(); yield* loadSend(LOOK.back); }, true, 1, true]);
   SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, function* () { if (SETS[k].prep) while (!SETS[k].prep(loadPaced() ? 3 : 12)) yield LOAD_WAIT; }, true, 2], [l, () => loadSet(k), true, 6], [l, () => loadSend(GL.sets[k].group), true, 3, true]); });
   S.push(['Putting the scenes together', sceneJoin, true],
     ['Setting up the camera', () => (HOST.session ? false : LENS.warm(GL.renderer) === true), true],   // (the page's own: a headset draws without it)

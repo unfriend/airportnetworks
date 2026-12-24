@@ -1928,9 +1928,10 @@ vec3 o = fxFin(c * (uA * uGain.w)); gl_FragColor = vec4(o, uAR * 0.6 * max(o.r, 
  const scar=()=>{if(og===undefined&&typeof GL!=='undefined'&&GL.sets)og=[GL.sets.organ,GL.sets.mark].find(q=>q&&(q.anchors.one||q===GL.sets.mark))||null;const a=og&&(og.anchors.one||og.anchors.scar),p=typeof a==='function'?a():a;return p||F0;};
  const MOOD={top:'#080a12',low:'#060506',pool:'#10131f',size:.9,up:.2},LEAN={top:'#040a12',low:'#060502',pool:'#000916',size:.95,up:.35},LASTM=Array.from({length:13},(_,i)=>{const o={size:lerp(MOOD.size,LEAN.size,i/12),up:lerp(MOOD.up,LEAN.up,i/12)};for(const k of['top','low','pool'])o[k]='#'+[1,3,5].map(j=>Math.round(lerp(parseInt(MOOD[k].slice(j,j+2),16),parseInt(LEAN[k].slice(j,j+2),16),i/12)).toString(16).padStart(2,'0')).join('');return o;});
  const E=OVARY3D_DATA.place.egg,q=new THREE.Quaternion(),ax=new THREE.Vector3(.2,1,.1).normalize(),L1=new THREE.Vector3(...M.lit),L0=new THREE.Vector3(-.20,.26,-.95).normalize(),L=new THREE.Vector3();
+ const XRL={at:[0,0,0],big:1,most:1,last:true},homeOf=q=>{const a=GL.sets.organ.xr,b=OVARY3D_DATA.place.xr;for(let i=0;i<3;i++)XRL.at[i]=lerp(a.at[i],b.at[i],q);XRL.big=lerp(a.big,b.big,q);XRL.most=lerp(a.most,b.most,q);return XRL;};
  return Object.assign(set,{mood:MOOD,params:{egg_near:1,egg_cloud:1,egg_far:0,egg_nest:0,egg_last:0},
  update(S,t){
- const f=st(0,1,S.egg_far),nr=Math.max(clamp(S.egg_near,0,1),.72*FX.u.uAR.value),la=S.egg_last>.5,tm=t,sk=la&&seated()?1-f:0,s=lerp(1,.75,sk)*Math.pow(.012,f)*(1+.005*Math.sin(tm*.7));set.xr=la&&GL.sets.organ?GL.sets.organ.xr:undefined;G.scale.setScalar(s);
+ const f=st(0,1,S.egg_far),nr=Math.max(clamp(S.egg_near,0,1),.72*FX.u.uAR.value),la=S.egg_last>.5,tm=t,sk=la&&seated()?1-f:0,s=lerp(1,.75,sk)*Math.pow(.012,f)*(1+.005*Math.sin(tm*.7));set.xr=la&&GL.sets.organ?homeOf(st(.98,.60,S.egg_far)):undefined;G.scale.setScalar(s);
  const A=la?scar():E,B=la?END:O0,fp=la?lerp(f,S.egg_far,.75):f;const f0=la? .42:.72,f1=la? .56:.90;uBall.value=set.uA.value*(1-st(f0,f1,f));cells.visible=silk.visible=S.egg_cloud>.003&&f<(la? .60:.85);ball.visible=f<f1;ball.material.depthWrite=uBall.value>.98;const li=la?st(1,.95,f)*f:0;G.position.set(lerp(B[0],A[0],fp)-.30*sk,lerp(B[1],A[1],fp)+.34*li+.30*sk,lerp(B[2],A[2],fp)+(la? .13*f:0)+.22*li);set.mood=la?LASTM[Math.round(12*st(1,.2,f))]:MOOD;
  uCloud.value=S.egg_cloud;uFar.value=S.egg_last>.5?0:st(.64,.84,f);uBud.value=S.egg_last>.5?st(.18,.60,f):0;
  const w=st(0,1,nr);const nn=st(.4,2.6,S.egg_nest)*(1-f);L.copy(L0).lerp(L1,w).normalize();U.uLit.value.set(L.x,L.y,L.z,lerp(1.05,1.35,w)*(1+.9*nn));uLit.value.set(L.x,L.y,L.z,lerp(1.0,2.35,w)*(1+.5*nn));U.uDense.value=lerp(9,1,w);U.uSheen.value=w;U.uSolid.value=CU.uSolid.value=w;CU.uCell.value.z=lerp(9,.86,w);CU.uCell.value.w=w;
@@ -3498,8 +3499,8 @@ function exploreStep(dt,now){
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
 const{at:XR_AT,big:XR_BIG,most:XR_MOST}=OVARY3D_DATA.place.xr,OV_HOME=[0,0,0,0,0];
 function ovHome(only){
- const H=OV_HOME;let w=0;H.fill(0);
- for(const k of SET_ORDER){const S=GL.sets[k];if(!S||S.back||(only?k!==only:!S.group.visible))continue;const a=S.uA.value+1e-4,x=S.xr,p=(x&&x.at)||XR_AT;w+=a;H[0]+=a*p[0];H[1]+=a*p[1];H[2]+=a*p[2];H[3]+=a*((x&&x.big)||XR_BIG);H[4]+=a*((x&&x.most)||XR_MOST);}
+ const H=OV_HOME,L=GL.sets.egg&&GL.sets.egg.group.visible&&GL.sets.egg.xr;let w=0;H.fill(0);
+ for(const k of SET_ORDER){const S=GL.sets[k];if(!S||S.back||(only?k!==only:!S.group.visible))continue;const a=S.uA.value+1e-4,x=L&&L.last&&k==='organ'?L:S.xr,p=(x&&x.at)||XR_AT;w+=a;H[0]+=a*p[0];H[1]+=a*p[1];H[2]+=a*p[2];H[3]+=a*((x&&x.big)||XR_BIG);H[4]+=a*((x&&x.most)||XR_MOST);}
  if(w)for(let i=0;i<5;i++)H[i]/=w;else{H[0]=XR_AT[0];H[1]=XR_AT[1];H[2]=XR_AT[2];H[3]=XR_BIG;H[4]=XR_MOST;}
  return H;
 }
@@ -3787,7 +3788,7 @@ function init(){
  const S=LOAD.steps,n=SET_ORDER.length,light='Setting up the light';
  S.push(['Setting up the scene',function*(){MODELS.get('shaders');yield;buildScene($('#gl'));yield LOAD_REST;for(const f of FILES){MODELS.get(f);yield;}},true],
  ['Setting up the scene',function*(){while(!MODELS.done('shaders'))yield LOAD_WAIT;yield*askTexts();},true,2],
- [light,()=>!FX.prep(loadPaced()?3:12),true,4],[light,function*(){lookStage();yield*loadSend(LOOK.back);},true,1,true]);
+ [light,function*(){while(!FX.prep(loadPaced()?3:12))yield LOAD_WAIT;},true,4],[light,function*(){lookStage();yield*loadSend(LOOK.back);},true,1,true]);
  SET_ORDER.forEach((k,i)=>{const l=`Building the scenes: ${i+1} of ${n}`;S.push([l,function*(){if(SETS[k].prep)while(!SETS[k].prep(loadPaced()?3:12))yield LOAD_WAIT;},true,2],[l,()=>loadSet(k),true,6],[l,()=>loadSend(GL.sets[k].group),true,3,true]);});
  S.push(['Putting the scenes together',sceneJoin,true],
  ['Setting up the camera',()=>(HOST.session?false:LENS.warm(GL.renderer)===true),true],
