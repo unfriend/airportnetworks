@@ -1020,7 +1020,7 @@
     const ctx = S.ctx, A = HOST.audio, bw = (w - 16) / 2, cw = (w - 32) / 3;
     ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Sound check', x, y); y += 42;
     ctx.font = FONT(21); ctx.fillStyle = MUTED;
-    y += wrapText(ctx, 'No narration? Press both beeps. If you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
+    y += wrapText(ctx, 'No narration? Turn it on: Narration, on the Settings tab. Then press both beeps: if you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
     button(S, 'snd:beepW', x, y, bw, 60, 'Beep: Web Audio', () => A.beep('webaudio'), { px: 22 });
     button(S, 'snd:beepM', x + bw + 16, y, bw, 60, 'Beep: audio element', () => A.beep('media'), { px: 22 });
     y += 76;

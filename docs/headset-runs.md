@@ -9,12 +9,21 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 142**.
+**the next part is 146**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
+
+Part 147 measures the living ovary with every part of its last round joined on q3x: 90 Hz in seven of eight chapters in AR and VR, the hall mended (GPU 98 to 84 %); only the desk with the microtome (story 173 to 188 s) is tight, 84 a second in VR at 97 % GPU.
+Part 146 measures *All the way in 3* with the first three parts of its last round joined (sky and city, cell, nucleus and helix) on q3x: 90 Hz in all twelve chapters in AR and VR, GPU 43 to 85 %; the very first opening has one second with 69 of 90.
+Part 145 measures the living ovary's new loading on q3x: the first opening 30 s with a worst second of 74 of 90 (it was 63), later ones with no frame over 42 ms (it was 121); the whole story as in part 144 but for its long single frames, which are gone in VR.
+Part 144 measures the joined second pass of *The living ovary* on q3x: 90 Hz held in all eight chapters in AR and in the VR picture, tight in chapter 3 (GPU 98 to 99 % at its most); the very first opening 26 s with 71 late frames, later ones 11 s with 22 to 30 late and 44 of 72 in the worst second.
+
+Part 143 measures the second full pass of *All the way in 3* in five steps on q3x: the opening from 25 s with 54 late frames to 20 s with 44 when no graphics program is kept, from there to 13 s with 2 to 4 late (never under 69 of 72) when they are; the whole fall holds 90 Hz in AR and VR, GPU 42 to 82 %.
+
+Part 142 measures the first whole version of *The living ovary* on q3x: 90 Hz held in all eight chapters, the opening falls to 10 frames in its worst second at 72 Hz.
 
 Part 141 measures the released *All the way in 3* (networks-v403) on q3x: jumps and explore mode hold 72 and 90 Hz; its very first opening, no graphics program kept, got worse (one halt of 1.3 s); each of its 41 programs costs the headset 35 to 152 ms once, 3.7 s in all.
 
@@ -134,6 +143,138 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 147. The living ovary: the last round joined (branch `ovary2-open`, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, GPU level 2) on 24 December 2026, 12:47 to 13:02 UTC, by the main conversation; a trial copy of `df2be0c3`, its program texts salted (nothing kept); settings as in part 144. The state: loading (part 145), the place with its veil and bottles, the stained page, the ovary with its scars, the egg with its hall and the ending, all joined.
+
+| | part 145 (`1026e05a`) | now (`df2be0c3`) |
+| --- | ---: | ---: |
+| first opening, no program kept, 90 Hz (`20261224-124731-cfxp`) | 29.9 s, 54 late, longest 152 ms, worst second 74 | 29.1 s, 59 late, longest 156 ms at 4.2 s, worst second 74 |
+| kept, 72 Hz (`-124733-z3ls`, `-124734-wq1p`) | 10.5 and 10.7 s; 7 and 8 late; longest 42 and 38 ms; worst second 68 and 70 | 10.4 and 10.2 s; 11 and 6 late; longest 42 and 36 ms; worst second 69 and 71 |
+| jumps, explore mode (90 Hz) | at most 2 late, never under 88; the slides' hall once at 72 | at most 3 late, 27.5 ms, never under 87 |
+
+**The whole story at 90 Hz**, AR `20261224-124736-vg8w`, VR `-124738-y3tk`:
+
+| Chapter | missed AR / VR | longest ms AR / VR | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 3 / 4 | 23 / 26 | 81 / 84 | 82 / 86 |
+| 2 the store | 7 / 11 | 25 / 45 | 79 / 87 | 82 / 91 |
+| 3 one month | 14 / 11 | 46 / 26 | 83 / 85 | 83 / 86 |
+| 4 255 people | 3 / 3 | 24 / 23 | 47 / 82 | 79 / 83 |
+| 5 a thin slice | 8 / 34 | 25 / 26 | 84 / 97 | 87 / 98 |
+| 6 two readers | 6 / 4 | 26 / 23 | 69 / 85 | 77 / 85 |
+| 7 fifty years | 12 / 8 | 54 / 26 | 78 / 84 | 82 / 85 |
+| 8 side by side | 7 / 6 | 44 / 23 | 78 / 85 | 82 / 85 |
+
+- **The hall (story 95 to 100 s) is mended**: 26 and 28 missed in five seconds at 98 to 99 % GPU before, now 11 (one frame of 46 ms and its followers) and 6 at 82 to 84 %. The software timing had said 45 % less there; `cost.mjs` had not seen it.
+- **The desk (story about 173 to 188 s) is the tight place now**: 86 to 98 % GPU, in VR 14 frames missed in each of two windows of five seconds (84 a second), in AR 3 and 4. Over the floor of 72, under the goal of 90; sent back.
+- Three single long frames (AR 46 ms as the hall comes in, AR 54 ms as the ovary of twenty comes in, VR 45 ms near story 75 s): something made for the first time there; sent back with it.
+- The headset's own pictures (nine, AR): the scars, the stained page, the slides, the young ovary beside the old one look as on the computer; labels stand over the scene.
+
+## 146. All the way in 3: three of the last round's five parts (branch `dive3-five`, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, GPU level 2) on 24 December 2026, 11:48 to 12:00 UTC, by the main conversation; a trial copy of `e7010aa9` (`dive3` `e9897420`; its program texts not salted, though most had changed); settings as in part 143. In it: the Earth's night side, the city and the meadow; the cell; the nucleus with chromosome 4, the chromatin and the helix. Not in it: the belly and the liver's lobules.
+
+| | now (`e7010aa9`) |
+| --- | ---: |
+| first opening, 90 Hz (`20261224-114834-0b02`) | 22.6 s, 40 late, longest 197 ms at 6.2 s, worst second 69 of 90 |
+| kept, 72 Hz (`-114836-digs`, `-114838-4bjh`) | 12.8 and 13.1 s; 0 and 5 late; longest 19 and 38 ms; worst second 72 and 68 |
+| jumps, explore mode (90 Hz) | at most 5 late in 26 s, longest 30 ms, never under 87 |
+
+**The whole fall at 90 Hz**, AR `20261224-114840-q8ep`, VR `-114841-hsgr`: missed at most 8 (AR) and 12 (VR) a chapter, one frame over 25 ms (28 ms, chapter 7, VR). GPU % (mean / most), AR then VR: 1 43/54, 45/49; 2 61/66, 64/68; 3 69/83, 73/82; 4 65/76, 66/75; 5 76/78, 78/80; 6 69/77, 70/83; 7 52/55, 75/82; 8 52/68, 77/84; 9 77/84, 83/85; 10 77/83, 80/84; 11 64/73, 76/84; 12 51/53, 63/66.
+
+## 145. The living ovary: the loading made calm (branch `ovary2-open`, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, 42 to 43 C, GPU level 2) on 24 December 2026, 09:51 to 10:08 UTC, by the main conversation; a trial copy of `1026e05a` (`ovary3d` `58cbe157`, its program texts salted; nothing pushed); settings, *late* and *no program kept* as in part 144. After the push of 09:35 UTC q3x's page did not ask again by itself for ten minutes; `send open --to adb` brought it back at once.
+
+| | part 144 (`d349a7e8`) | now (`1026e05a`) |
+| --- | ---: | ---: |
+| first opening, no program kept, 90 Hz (`20261224-095047-lptg`) | 26.4 s, 71 late, longest 192 ms, worst second 63 | 29.9 s, 54 late, longest 152 ms at 11.2 s, worst second 74 |
+| kept, 72 Hz (`-095049-ald3`, `-095050-swhe`) | 11.4 and 10.5 s; 30 and 22 late; longest 98 and 121 ms; worst second 44 | 10.5 and 10.7 s; 7 and 8 late; longest 42 and 38 ms, both at 0.5 s; worst second 68 and 70 |
+| jumps, explore mode (90 Hz) | at most 3 late; the slides' hall once at 75 | at most 2 late, 26 ms, never under 88; the slides' hall once at 72 (1 late) |
+
+What changed: files fetched, unpacked and decoded in a Worker, the story's program read away from the page's thread, the egg and the hall built in small pieces, shorter programs asked for one after another with calm frames between them, every label made during the load.
+
+**The whole story at 90 Hz**, AR `20261224-095052-yc3z`, VR `-095054-ujs7`:
+
+| Chapter | missed AR / VR | longest ms AR / VR | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 2 / 1 | 28 / 24 | 82 / 86 | 82 / 85 |
+| 2 the store | 8 / 6 | 46 / 22 | 78 / 91 | 81 / 92 |
+| 3 one month | 40 / 42 | 25 / 26 | 88 / 98 | 89 / 98 |
+| 4 255 people | 3 / 3 | 27 / 27 | 58 / 85 | 78 / 91 |
+| 5 a thin slice | 4 / 15 | 26 / 25 | 77 / 94 | 82 / 98 |
+| 6 two readers | 1 / 2 | 26 / 22 | 61 / 72 | 72 / 80 |
+| 7 fifty years | 4 / 2 | 22 / 22 | 66 / 76 | 75 / 83 |
+| 8 side by side | 5 / 3 | 26 / 34 | 65 / 83 | 73 / 84 |
+
+The long frames of part 144 (VR 67 ms at 175 s, 35 at 208 s, 34.5 at 42 s; AR 52 at 229 s) did not come back; one new one of 46 ms in AR in the store (31 to 36 s) and one of 34 ms in VR near the end. **The scenes hold 72 everywhere and 90 but for the same five seconds** at about 100 s, coming into the hall of the follicle (26 and 28 refreshes missed): that scene is with its builder. **A later opening is still just short of 72** in its first second. Not measured: worn, a second person in the room.
+
+## 144. The living ovary, its second pass joined (branch `ovary2-open`, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, 41 to 42 C, GPU level 2) on 24 December 2026, 07:04 to 07:18 UTC, by the main conversation; a trial copy of `d349a7e8` (`ovary3d` `301ee083`; nothing pushed); settings, *late* and *no program kept* as in part 143. The VR picture is an AR session drawn as VR (the story's own `XR.clear` set by the job).
+
+**The opening**
+
+| | no program kept, 90 Hz (`20261224-070235-uchz`) | kept, 72 Hz (`-070237-7s2t`, `-070239-jxw0`) |
+| --- | ---: | ---: |
+| the story opens | 26.4 s, 71 late, longest 192 ms at 12.6 s, worst second 63 of 90 | 11.4 and 10.5 s; 30 and 22 late; longest 98 and 121 ms at 1.0 s; worst second 44 of 72 |
+| the first seconds after it | 1 late, 22 ms | 0 late |
+
+The story asks for 41 programs, each 11 to 179 ms of the driver's time in one frame, 3.2 s in all. In the kept openings the long frames all lie in the first 5 s, the longest in the first second: unpacking and the first shapes, not programs.
+
+Jumps at 90 Hz: at most 3 late, longest 26 ms, never under 85. Explore mode: at most 1 late (22 ms), the hall of slides once at 75, the other scenes 88 to 90.
+
+**The whole story at 90 Hz**, AR `20261224-070241-lxf8`, VR `-070243-52hy`:
+
+| Chapter | missed AR / VR | longest ms AR / VR | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 1 / 0 | 22 / 13 | 81 / 87 | 83 / 86 |
+| 2 the store | 3 / 5 | 22 / 35 | 78 / 85 | 81 / 90 |
+| 3 one month | 36 / 38 | 25 / 25 | 89 / 99 | 88 / 98 |
+| 4 255 people | 6 / 9 | 27 / 67 | 54 / 82 | 80 / 94 |
+| 5 a thin slice | 7 / 22 | 52 / 35 | 80 / 93 | 85 / 97 |
+| 6 two readers | 1 / 2 | 22 / 26 | 63 / 77 | 74 / 83 |
+| 7 fifty years | 6 / 3 | 29 / 23 | 68 / 77 | 75 / 83 |
+| 8 side by side | 4 / 2 | 26 / 23 | 67 / 83 | 75 / 83 |
+
+**The scenes hold 72 everywhere and 90 but for one stretch:** about 100 s in, as you come into the hall of the follicle, five seconds miss 24 to 25 refreshes (mean 11.7 to 11.8 ms), in AR and VR alike. **The opening does not hold 72.** Both go back to the builder, with the four single frames over 33 ms (VR 175 s, 208 s and 42 s, AR 229 s). Not measured: worn, a second person in the room.
+
+## 143. All the way in 3, its second full pass: the opening made calm, and the whole fall (branch `dive3-five`, q3x, plan row A3)
+
+On q3x (Quest 3, not worn, 41 to 42 C, GPU level 2) on 24 December 2026, 00:22 to 05:15 UTC, by the main conversation; trial copies of the branch `dive3-five` (nothing pushed), AR unless said; settings and *late* as in part 136. *No program kept* means a copy whose shader texts carry a new word, so that the browser has to link every program again, as on a headset that opens the story for the first time.
+
+**The opening, step by step**
+
+| State | no program kept, 90 Hz | kept, 72 Hz |
+| --- | --- | --- |
+| `a2820a09`: every scene new, 33 programs, one asked for after the other (`20261224-002223-5yx3`, `-002225-j88e`) | 25.3 s, 54 late, longest 154 ms, worst second 69 | 11.4 s, 4 late, 71 |
+| `42779249`: pictures and buffers in small pieces (`-011452-5pmo`, `-011454-7242`) | 21.3 s, 45 late, 142 ms, 72 | 12.4 s, 18 late, 83 ms, 60 |
+| `fb3e1d5b`: the three shortest programs first, so that the story knows whether they are kept (`-025727-oxib`, `-025729-ejgp`, `-025731-wbwv`, `-025733-mdik`) | (20 of 32 still kept) 13.2 s, 16 late, 127 ms, 74 | 12.0, 11.7, 11.6 s; 5, 3, 0 late; 68, 71, 72 |
+| `ed21c4bd` (`-031430-ihri`, `-031432-38c4`, `-031434-211b`) | 20.4 s, 43 late, 149 ms, 73 | 11.7, 12.2 s; longest 29, 59 ms; 71, 69 |
+| `aa94f27b`: everything joined, the new cell too (`-045628-fht4`, `-045630-ldks`, `-045632-6ftm`) | 20.4 s, 44 late, 217 ms at 4 s, 70 | 13.0, 13.2 s; 2, 4 late; longest 27, 38 ms; 71, 69 |
+
+The released version (part 141) had one halt of 1,330 ms and one new picture in its worst second. What is left is the linking itself: of about 9.3 s of program time nearly 8 are the link (`-031839-ae5v`), which a page cannot split.
+
+**The whole fall at 90 Hz**, `aa94f27b`: AR `20261224-045633-1ig8`, VR `-045635-bxiq`. All twelve chapters hold 90 Hz in both; missed refreshes 0 to 12 a chapter; one frame over 25 ms (51 ms at 64.7 s, AR). `ed21c4bd` (`-031435-u0y9`, `-031437-sdeo`) had three (49 to 60 ms), elsewhere: the browser's garbage collection is the likely cause (50 to 97 KB a frame, 9 to 17 of them the story's own).
+
+| Chapter | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: |
+| 1 the Earth | 42 / 46 | 46 / 54 |
+| 2 a river | 60 / 64 | 63 / 66 |
+| 3 the city | 68 / 83 | 73 / 81 |
+| 4 a park | 66 / 76 | 68 / 74 |
+| 5 the skin | 78 / 79 | 79 / 80 |
+| 6 the liver | 72 / 79 | 70 / 82 |
+| 7 lobules | 54 / 64 | 76 / 83 |
+| 8 cells | 52 / 53 | 75 / 80 |
+| 9 one cell | 73 / 80 | 82 / 84 |
+| 10 the nucleus | 81 / 84 | 82 / 85 |
+| 11 chromatin | 68 / 76 | 78 / 85 |
+| 12 the helix | 52 / 54 | 65 / 71 |
+
+Jumps at 90 Hz: at most 7 late (chapter 4), never under 85. Explore mode: out to the Earth 4 late (22 ms), in to the helix 3 late with one frame of 63 ms. Not measured: worn, a second person in the room.
 
 ## 142. The living ovary, its first run on a headset (rough version joined, q3x, plan row LO)
 

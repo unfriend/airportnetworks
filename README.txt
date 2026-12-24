@@ -83,7 +83,44 @@ busiest scenes, and it may not be perfect all the time.
 
 Experiments: the last card on the Stories screen, Experiments, opens a second
 set of cards (in a headset a second arch of cards), with a card back to the
-main set; #experiments opens it too. In it:
+main set; #experiments opens it too. In it, stories told again with every
+picture new:
+  - The living network: Airports told again on a living globe, with relief,
+     sea, clouds, day and night  (packages/airports3d/main.js)
+  - The future, remade: the tour of network medicine told again with every
+     picture new; synthetic voice  (packages/future/main.js)
+  - The living muscle: Muscle and heart told again, from an arm lifting an
+     apple to the genes of rare diseases  (packages/muscle/main.js)
+  - Down to the roots: Endotypes remade, 35 genes sown as seeds that grow one
+     tree  (packages/endo3d/main.js)
+  - The living body: One scan, one system remade, a person drawn in points of
+     light  (packages/pet3d/main.js)
+  - The living city: Tissue and time remade, the bowel's wall and other organs
+     as cities that age  (packages/micro3d/main.js)
+  - The coldest map: Three qubits remade, a gene network folded into a cube and
+     run in a refrigerator; American spelling  (packages/qubits3d/main.js)
+  - One wrong letter: The mutation machine remade, from the enzyme that copies
+     DNA to a machine of brass  (packages/mutation3d/main.js)
+  - The living tissue: The shape of tissue remade, a slice of liver as a
+     landscape with rising water  (packages/topo3d/main.js)
+  - The living neuron: The switch that sticks remade, from a whole brain to the
+     molecule and back  (packages/cdk5live/main.js)
+  - The living cell: Back into the cell remade, a human cell cut open with the
+     proteins where they live  (packages/ppicell3d/main.js)
+  - Faster than the shark: Pass it on remade, how a message passes in a school
+     of fish, between airports and in your skin; English and German
+     (packages/pass3d/main.js)
+  - All the way in 3: All the way in made anew, with the same words and
+     voice: finer models and light, made for a headset, with the world all
+     round you in VR and your own room behind it in AR
+     (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
+     judged by anyone wearing it)
+
+Earlier experiments: a card on Experiments opens a third set, the experiments
+before these: first tries, tests, starters and tools, with a card back to
+Experiments; #earlier opens it too. The studio's two cards (Studio, Tracker
+guide) stand there, and in developer mode the performance run's, the hands-on
+test's and the headset bench's. In it:
   - The switch that sticks: CDK5, a switch in neurons, among 16,376 human
      proteins, from healthy signalling to the cut that leaves it stuck on, as
      in Alzheimer's disease, and a landscape of diseases; after the Menche
@@ -134,11 +171,6 @@ main set; #experiments opens it too. In it:
      the double helix, with a ruler and a ladder of powers of ten always on
      screen; narrated by a synthetic voice  (packages/dive/main.js; tried on a
      headset only in its first minute)
-  - All the way in 3: All the way in made anew, with the same words and
-     voice: finer models and light, made for a headset, with the world all
-     round you in VR and your own room behind it in AR
-     (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
-     judged by anyone wearing it)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -146,7 +178,8 @@ main set; #experiments opens it too. In it:
 Story packages: more stories, each in a folder of its own (packages/<key>/,
 written by people the owner trusts and brought in through git), get a card on
 the Stories screen after these (list "stories" in its story.json), in the
-Experiments set (list "experiments"), or hidden (list "hidden": only in developer
+Experiments set (list "experiments"; with "earlier": true too, among the
+earlier experiments behind it), or hidden (list "hidden": only in developer
 mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
 package was the app's own: packages/landing/ (v267 to v269), the headset's Stories
@@ -324,7 +357,8 @@ its circle) moves every item there again, for everyone (one Undo step).
   and at the end a shuttle: sit inside and the hall gives way to another world;
   the VR goggles are on its shelf
   (#studio&scenes=examples&scene=studio-tour opens it directly).
-- The tracker guide (Experiments, Tracker guide; or Examples, tracker-guide):
+- The tracker guide (Experiments, Earlier experiments, Tracker guide; or
+  Examples, tracker-guide):
   stands you walk round, one for each way to wear trackers, from eleven on the
   whole body to a headset alone, each on the tutorial's robot with a sign; at
   the end a robot to wear yourself with any mix of trackers, a headset and
@@ -993,17 +1027,20 @@ beside it), listed in packages/index.json by node tools/packages/scan.mjs (the a
 one is a human recording; every other story has a synthetic voice, made by tools/voice/: Kokoro's American af_heart,
 and for the pass story's German Piper's Thorsten); see the note in the audio folder for chapter timings
 and how to record one, and docs/narration.md for the words. It plays in
-sync with the story, follows pause, seeking and chapter jumps, and has a Sound
-on/off button (top bar, and Sound in the headset's menu under Settings). On a
-page (a phone, a tablet, a computer) the sound is off until you turn it on: the
-button says Sound off, and a press turns the narration and the effects on; each
-device remembers its choice, and #sound=on or #sound=off in a link sets it. In a
-headset (VR or AR) the effects are on from the start and the narration is off
-until you turn it on with the story panel's button (Narration on / Narration
-off) or the menu's Narration row; the headset remembers it. In a shared room the
-menu's Circles tab has Narration for everyone here (On for all, Off for all),
-and the page's Shared dialog the same: each headset can still change its own
-afterwards, until it goes to Back to the lobby. Muted, a story runs on its own clock with its subtitles. Browsers
+sync with the story, follows pause, seeking and chapter jumps. The voice is off
+until you turn it on, on every device (since v404, also where it was on before);
+each device remembers its choice. On a page (a phone, a tablet, a computer) two
+buttons stand in the top bar: Sound (off until you press it: the sound effects,
+and the voice once Narration is on; #sound=on or #sound=off in a link sets it)
+and, in a story with a recording, Narration (a press turns the voice on, and the
+sound with it; another turns the voice alone off). On a phone both are icons in
+the foot bar, the Narration one a speech bubble, and Narration is in the ... menu
+too. In a headset (VR or AR) the effects are on from the start and the voice is
+turned on with the story panel's button (Narration on / Narration off) or the
+menu's Narration row. In a shared room these are for that
+device only; the menu's Circles tab has Narration for everyone here (On for all, Off for all),
+and the page's Shared dialog the same: each device can still change its own
+afterwards, until it goes to Back to the lobby or leaves the room. Muted, a story runs on its own clock with its subtitles. Browsers
 only start sound after a tap or click: the first one in the app (Enter VR
 counts) starts it for every story, also when you change story inside the
 headset. If the button says Play sound, press it. Without the file the story runs silently, at a pace that leaves time
@@ -1015,11 +1052,11 @@ element) and lets you choose the one you hear. Reset clears the saved choices.
 A link ending in #soundcheck opens it.
 Sound effects (clicks and chimes for buttons and the shared room, each story's
 own sounds at its moments and in explore mode, and a quiet background for the
-flock and Pass it on only, all made in code) are on unless turned off. Two
-switches, each for every story at once: Sound effects and Narration (off: the
+flock and Pass it on only, all made in code) are on unless turned off, the
+narration off unless turned on. Two switches, each for every story at once: Sound effects and Narration (off: the
 narration is silent and the story runs on its own clock; subtitles and effects
 go on). They are in the headset's menu, the page's Shared dialog and Sound check,
-and #sfx=off or #voice=off in a link sets them; in a shared room Sound effects is
+and #sfx=off or #voice=on in a link sets them; in a shared room Sound effects is
 the room's, for every page and headset in it, once someone there sets it (until
 then each device keeps its own), and the narration as above. The effects' volume (Sound check, the
 headset's menu) is each device's own. The Sound button (off until pressed) silences the narration
@@ -1162,7 +1199,7 @@ layout are illustrative, and the story says so. The authors' files are not in
 the repository (packages/soil/src/data/gen_data.py reads them); kinds of microbe are
 numbered, and none of the slides' pictures is shown.
 
-The switch that sticks (packages/cdk5/main.js, on the Experiments set): written
+The switch that sticks (packages/cdk5/main.js, among the earlier experiments): written
 by Christiane Hütter on a fork of the app, after the Menche lab's public
 repository CDK5_data (github.com/menchelab/CDK5_data): its CDK5_analytics VR
 project, six scenes on the human interactome (16,376 proteins) made with
@@ -1241,6 +1278,12 @@ tour's globe (its airports), the microanatomy story's organs and One thread's nu
 data from Natural Earth, written by src/data/gen_geo.mjs),
 packages/dive3/src/ (sources of All the way in 3; node packages/dive3/src/build.mjs writes packages/dive3/main.js and
 data/places.bin; its other models are made with tools/forms/),
+packages/future/src/, packages/muscle/src/, packages/ppicell3d/src/, packages/topo3d/src/, packages/qubits3d/src/ and
+packages/endo3d/src/ (sources of the six remakes; node packages/<key>/src/build.mjs writes packages/<key>/main.js; their
+model files in data/ are made offline by src/models/),
+packages/cdk5live/src/, packages/pet3d/src/, packages/micro3d/src/ and packages/mutation3d/src/ (sources of four more
+remakes, built the same way),
+packages/pass3d/src/ (sources of Faster than the shark, built the same way),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

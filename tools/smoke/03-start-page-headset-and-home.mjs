@@ -1,4 +1,4 @@
-import { base, block, errors, group, page, step } from './head.mjs';
+import { base, block, browser, errors, group, page, step } from './head.mjs';
 import { LAND_CHECK, homeContext } from './02-start-page-and-headset.mjs';
 block('start page headset', async () => {
   await step('start page headset: Enter VR from the start page opens the shell\'s own Stories screen with no story, the trigger on a card starts its story in the session, leaving or failing is the start page or the cards again; without a home of api 2 the first story plays with no Stories button (v270; before, the landing); in a joined shared room the same home, a story run meanwhile taking the session over (v294, R2)', async () => {
@@ -1087,3 +1087,153 @@ group('parked', () => step('parked: the design room is not offered, and asking f
   if (r.meta || r.extra !== 'studio' || r.card || r.stories || r.now !== r.was || r.busy) errors.push('parked design room: ' + JSON.stringify(r));
   await page.evaluate(() => HOST.openPicker());
 }));
+// The three sets of cards (networks-v404; the owner, 24 December 2026: "add a new card for old stories under experiments and
+// move most of what we currently have in experiments into that"): the main one, Experiments and, behind a card there,
+// Earlier experiments (HOST.menu, tools/shell/index/16-menu-and-address.js; story.json's "earlier": true). What each set
+// holds against story.json is the block packages order's
+block('card sets', async () => {
+  const J = JSON.stringify;
+  // the page: #earlier opens the third set with nothing started; each set's title, brand line, lede and address, and the
+  // way there and back by its cards; every story on one set only, HOST.menu.of naming it; the stories switched off in a
+  // shared room (a pretend HOST.collab.cardsOff) gone from every set, an empty set without its card, none() with all off;
+  // a story started from the third set brings it back
+  await step('card sets: on the page #earlier opens Earlier experiments, its last card goes back to Experiments and theirs to the main stories, each set with its own words and address; every story on one set; stories switched off are gone from all three; a story started there brings its set back', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }), out = [];
+    try {
+      const p = await ctx.newPage();
+      p.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+      await p.goto(base + 'index.html#earlier');
+      await p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && HOST.menu.at === 'earlier' && document.querySelector('#picker .card[data-story="hello"]'), null, { timeout: 60000 });
+      const at = () => p.evaluate(() => ({ at: HOST.menu.at, hash: location.hash, tab: document.title, title: document.getElementById('pickTitle').textContent, brand: document.querySelector('#top .brand span').textContent,
+        lede: document.querySelector('#picker .lede').textContent, keys: [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story), cards: HOST.menu.cards().map(c => c.key), cur: HOST.curKey || '', exp: document.getElementById('picker').classList.contains('exp') }));
+      const old = await at();
+      await p.click('#picker .card[data-story="experiments"]');
+      const ex = await at();
+      await p.click('#picker .card[data-story="stories"]');
+      const main = await at();
+      await p.click('#picker .card[data-story="experiments"]');
+      const ex2 = await at();
+      await p.click('#picker .card[data-story="earlier"]');
+      const old2 = await at();
+      const words = [[old, 'earlier', '#earlier', 'Earlier experiments', 'earlier experiments', /^First tries/, 'experiments'], [ex, 'experiments', '#experiments', 'Experiments', 'experiments', /^Stories told again/, 'stories'], [main, 'main', '#stories', 'Network stories', 'the stories', /^The same ideas/, 'experiments']];
+      for (const [g, w, hash, title, brand, lede, last] of words)
+        if (g.at !== w || g.hash !== hash || g.title !== title || g.tab !== title || g.brand !== brand || !lede.test(g.lede) || g.keys[g.keys.length - 1] !== last || J(g.keys) !== J(g.cards) || g.cur || g.exp !== (w !== 'main')) out.push('the set ' + w + ': ' + J(g));
+      if (J(ex2) !== J(ex) || J(old2) !== J(old)) out.push('a set opened again differs: ' + J([ex2, old2]));
+      if (ex.keys[ex.keys.length - 2] !== 'earlier' || main.keys.includes('earlier')) out.push('the card Earlier experiments: ' + J([ex.keys, main.keys]));
+      const all = await p.evaluate(() => HOST.stories().map(m => [m.key, HOST.menu.of(m.key)]));
+      const bad = all.filter(([k, w]) => [['main', main], ['experiments', ex], ['earlier', old]].some(([n, g]) => g.keys.includes(k) !== (n === w)));
+      if (bad.length || !['main', 'experiments', 'earlier'].every(w => all.some(a => a[1] === w))) out.push('a story on another set than its own, or on two: ' + J(bad.length ? bad : all));
+      // (plan row AC) switched off: one of each set; every earlier one, with the studio; every experiment; everything
+      const off = await p.evaluate(() => {
+        const was = HOST.collab.cardsOff, of = w => HOST.stories().map(m => m.key).filter(k => HOST.menu.of(k) === w), three = ['main', 'experiments', 'earlier'].map(w => of(w)[1]), S = { three };
+        const look = list => { const f = new Set(list); HOST.collab.cardsOff = () => f; HOST.listRev++; const o = { none: HOST.menu.none() }; for (const w of ['main', 'experiments', 'earlier']) { HOST.menu.open(w); o[w] = HOST.menu.cards().map(c => c.key); if (w === 'main') o.title = HOST.menu.title(); } return o; };
+        try {
+          S.one = look(three); S.old = look(of('earlier').concat('studio')); S.exps = look(of('experiments').concat(of('earlier'), 'studio')); S.all = look(HOST.stories().map(m => m.key).concat('studio'));
+        } finally { HOST.collab.cardsOff = was; HOST.listRev++; HOST.menu.open('main'); HOST.menu.open('earlier'); }
+        return S;
+      });
+      const less = g => g.keys.filter(k => !off.three.includes(k));
+      if (off.one.none || J(off.one.main) !== J(less(main)) || J(off.one.experiments) !== J(less(ex)) || J(off.one.earlier) !== J(less(old)) || off.three.some(k => !k)) out.push('one of each set switched off: ' + J(off));
+      if (off.old.none || off.old.experiments.includes('earlier') || J(off.old.earlier) !== J(['experiments']) || off.old.main[off.old.main.length - 1] !== 'experiments') out.push('every earlier one switched off: ' + J(off.old));
+      if (off.exps.none || off.exps.main.includes('experiments') || J(off.exps.experiments) !== J(['stories'])) out.push('every experiment switched off: ' + J(off.exps));
+      if (!off.all.none || off.all.main.length || off.all.title !== 'No stories here' || J(off.all.experiments) !== J(['stories']) || J(off.all.earlier) !== J(['experiments'])) out.push('everything switched off: ' + J(off.all));
+      if (J((await at()).keys) !== J(old.keys)) out.push('the cards back: ' + J(await at()));
+      // a story of the third set, started by its card: its set again
+      await p.click('#picker .card[data-story="hello"]');
+      await p.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && !HOST.busy && !HOST.picking, null, { timeout: 90000 });
+      const in1 = await p.evaluate(() => location.hash);
+      await p.evaluate(() => HOST.openPicker());
+      const again = await at();
+      if (in1 !== '#hello' || again.at !== 'earlier' || again.hash !== '#earlier' || J(again.keys) !== J(old.keys)) out.push('a story started from the third set does not bring it back: ' + J([in1, again]));
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'card sets: page: ' + o));
+  });
+  // the headset (the shell's own Stories screen, HOST.home): from the main arch to Experiments by a controller's trigger, on
+  // to the third by a pretend hand's pinch, back by the trigger, and there again; each arch all its cards, in order, in two
+  // rows, none further to the side than 62.5 degrees nor over its neighbour; the session one and the same; a card of the
+  // third set starts its story in it, whose Stories screen shows that set
+  await step('card sets: in the headset the arch goes to Experiments, on to Earlier experiments and back, by the trigger and by a pinch, every arch laid out whole; a card of the third set starts its story in the session, whose Stories screen shows that set again', async () => {
+    const ctx = await homeContext(), out = [];
+    try {
+      const hp = await ctx.newPage();
+      hp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+      hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text()); });
+      await hp.goto(base + 'index.html');
+      await hp.waitForFunction(() => typeof HOST !== 'undefined' && !document.getElementById('btnVR').hidden && HOST.picking && !HOST.curKey, null, { timeout: 30000 });
+      await hp.click('#btnVR');
+      await hp.waitForFunction(() => HOST.home && HOST.home.mode === 'bare' && HOST.home.state().placed && HOST.home.state().drawn === HOST.home.state().cards && HOST.home.state().src.every(Boolean), null, { timeout: 90000 });
+      const arch = () => hp.evaluate(async () => {
+        const F = window.__fp, want = () => HOST.menu.cards().map(c => c.key).join(), up = () => { const S = HOST.home.state(); return S.shown && S.drawn === S.cards && HOST.home.cards().slice(1).map(c => c.key).join() === want(); };
+        await F.runUntil(up, 20000);
+        const L = HOST.home.parts().land.slice(1), n = L.length, per = Math.ceil(n / 2), q = L.map(P => P.mesh.position), side = v => Math.atan2(v.x, -v.z) * 180 / Math.PI;
+        const near = q.some((v, k) => k && k !== per && v.distanceTo(q[k - 1]) < 0.375), rows = new Set(q.slice(0, per).map(v => v.y.toFixed(3))).size === 1 && new Set(q.slice(per).map(v => v.y.toFixed(3))).size === 1;
+        return { up: up(), at: HOST.menu.at, title: HOST.menu.title(), keys: HOST.menu.cards().map(c => c.key), n, side: Math.max(...q.map(v => Math.abs(side(v)))), near, rows, visible: L.every(P => P.mesh.visible), same: HOST.session === (window.__s0 = window.__s0 || HOST.session), key: HOST.curKey || '' };
+      });
+      // a card pressed: by the right controller's trigger, or (hand) by a pinch of a pretend left hand, announced to three.js's
+      // controller group alone (no gamepad), as in the block home
+      const press = (key, hand) => hp.evaluate(async ([key, hand]) => {
+        const F = window.__fp, land = HOST.home.parts().land, k = HOST.menu.cards().findIndex(c => c.key === key) + 1, s = F.session, o = { k };
+        if (!k) return o;
+        if (!hand) {
+          window.__aim(k, 0);
+          o.lit = await F.runUntil(() => HOST.home.hovered(0) && land[k].hover, 3000) && !!land[k].hover;
+          window.__ev('selectstart', 0);
+          await F.runUntil(() => HOST.home.state().armed[0], 2000);
+          o.armed = !!HOST.home.state().armed[0];
+          window.__ev('select', 0); window.__ev('selectend', 0);
+          await F.runUntil(null, 60);
+          window.__away(0);
+          return o;
+        }
+        const g = HOST.renderer.xr.getController(1), srcs = s.inputSources, bn = HOST.bench, S = window.__xrSeat, W = S.m(window.__aimM(k, 1), S.H);
+        const fake = { handedness: 'left', targetRayMode: 'tracked-pointer', profiles: ['generic-hand-select'], gamepad: null, hand: new Map() };
+        s.inputSources = [];
+        HOST.bench = { pre(t, f) { if (f) { g.matrix.fromArray(W); g.matrixWorld.copy(g.matrix); g.visible = true; } }, post() {}, on: () => false, hold: () => false, hush: () => false };
+        try {
+          await F.runUntil(null, 100);
+          g.dispatchEvent({ type: 'connected', data: fake });
+          await F.runUntil(() => HOST.home.hovered(1) && land[k].hover, 3000);
+          o.lit = !!land[k].hover; o.hand = HOST.home.state().src[1];
+          g.dispatchEvent({ type: 'selectstart', data: fake });
+          await F.runUntil(() => HOST.home.state().armed[1], 2000);
+          o.armed = !!HOST.home.state().armed[1];
+          g.dispatchEvent({ type: 'select', data: fake }); g.dispatchEvent({ type: 'selectend', data: fake });
+          await F.runUntil(null, 60);
+          g.dispatchEvent({ type: 'disconnected', data: fake });
+          await F.runUntil(null, 60);
+        } finally {
+          if (bn === undefined) delete HOST.bench; else HOST.bench = bn;
+          s.inputSources = srcs;
+          g.dispatchEvent({ type: 'connected', data: srcs[1] });
+        }
+        return o;
+      }, [key, !!hand]);
+      const good = (A, at, title, last) => A.up && A.at === at && A.title === title && A.keys.slice(-last.length).join() === last.join() && A.side <= 62.5 && !A.near && A.rows && A.visible && A.same && !A.key;
+      const main = await arch();
+      if (!good(main, 'main', 'Network stories', ['experiments'])) out.push('the main arch: ' + J(main));
+      const way = [['experiments', false, 'experiments', 'Experiments', ['earlier', 'stories']], ['earlier', true, 'earlier', 'Earlier experiments', ['tracker-guide', 'experiments']],
+        ['experiments', true, 'experiments', 'Experiments', ['earlier', 'stories']], ['stories', false, 'main', 'Network stories', ['experiments']], ['experiments', true, 'experiments', 'Experiments', ['earlier', 'stories']], ['earlier', false, 'earlier', 'Earlier experiments', ['tracker-guide', 'experiments']]];
+      let ok = true;
+      for (const [key, hand, at, title, last] of way) {
+        const P = await press(key, hand), A = await arch();
+        if (!P.lit || !P.armed || !good(A, at, title, last)) { ok = false; out.push('the card ' + key + (hand ? ' pinched' : ' by the trigger') + ': ' + J([P, A])); break; }
+      }
+      if (ok) {
+        const P = await press('hello');
+        await hp.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 }).catch(() => out.push('hello did not start from the third set: ' + J(P)));
+        const B = await hp.evaluate(async () => {
+          const F = window.__fp, P = HOST.cur && HOST.curKey === 'hello' && HOST.cur.peek;
+          if (!P) return null;
+          await F.runUntil(() => P('XR.main.regions.some(r => r.id === "stories")'), 5000);
+          const r = P('XR.main.regions.find(r => r.id === "stories")');
+          if (r) r.fn();
+          await F.runUntil(() => HOST.home.state().shown && HOST.home.cards().every(c => c.visible && c.hash), 20000);
+          return { button: !!r, shown: HOST.home.state().shown, at: HOST.menu.at, title: HOST.menu.title(), addr: HOST.addr(true), same: HOST.session === window.__s0, keys: HOST.home.cards().slice(1).map(c => c.key).join(), want: HOST.menu.cards().map(c => c.key).join() };
+        });
+        if (!B || !B.button || !B.shown || B.at !== 'earlier' || B.title !== 'Earlier experiments' || B.addr !== '#earlier' || !B.same || B.keys !== B.want || !B.keys.includes('hello')) out.push('the Stories screen of a story started from the third set: ' + J(B));
+      }
+      await hp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'card sets: headset: ' + o));
+  });
+});

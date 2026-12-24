@@ -666,6 +666,17 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/zoom/` - *One thread* (Experiments): one continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it. `story.json`, `main.js` (built), `README.md`, `src/` (`build.mjs`, `sets/` with `zoom.js` the zoom's ladder and route, `thread.js` the lit thread, `facts.js` every number and one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `SPEC.md` the set contract); it pastes other stories' sets unchanged (`REUSE`: lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data).
 - `packages/dive/` - *All the way in* (Experiments): one unbroken zoom from the Earth to the double helix with a scale always on screen. `story.json`, `main.js` (built), `README.md` (its own notes), `src/` (`build.mjs`, `sets/` with `dive.js` the zoom and the shared look chunks, `scale.js` the scale, `facts.js`, `geodata.js`, one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `test-dive.mjs`, `SPEC.md` the set interface and the look chunks); it pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`.
 - `packages/dive3/` - *All the way in 3* (Experiments): *All the way in* remade. `story.json`, `main.js` (built), `README.md` (sources and credits), `LICENSE-cloud-forest.txt`, `audio/`, `data/` (the models' `*.bin`; `places.bin`, the shared places' big tables), `src/` (`SPEC.md`, `build.mjs`, `tables.mjs` (moves those tables out of the program), `sets/`, `engine/`, `models/`, `notes/`, `stubs/`, `harness.html`, `shot.mjs`, `film.mjs`, its four tests); `docs/agents/stories.md`, "All the way in 3".
+- `packages/future/` - *The future, remade* (Experiments): `lbi` remade. `story.json`, `main.js` (built), `README.md`, `audio/`, `data/` (the models' `*.bin`, `planet/` the globe's maps), `src/` (`SPEC.md`, `notes/`, a file a set); `docs/agents/stories.md`.
+- `packages/muscle/` - *The living muscle* (Experiments): `nmd` remade, the same shape (`src/SPEC.md`, `src/README.md`, `src/notes/`).
+- `packages/ppicell3d/` - *The living cell* (Experiments): `ppicell` remade; `src/README.md`, `src/models/` (Python and Node, offline).
+- `packages/topo3d/` - *The living tissue* (Experiments): `topo` remade; `src/README.md`, `src/models/` (offline).
+- `packages/qubits3d/` - *The coldest map* (Experiments): `qubits` remade; `src/README.md`, `src/test-walk.mjs`.
+- `packages/endo3d/` - *Down to the roots* (Experiments): `endo` remade; `src/README.md`, `src/models/` (offline).
+- `packages/cdk5live/` - *The living neuron* (Experiments): `cdk5` remade; `src/README.md`, `src/models/` (Python, offline).
+- `packages/pet3d/` - *The living body* (Experiments): `pet` remade; `src/README.md`, `src/models/` (offline).
+- `packages/micro3d/` - *The living city* (Experiments): `micro` remade; `src/README.md`, `src/models/` (offline).
+- `packages/mutation3d/` - *One wrong letter* (Experiments): `mutation` remade; `src/README.md`, `src/models/` (offline).
+- `packages/pass3d/` - *Faster than the shark* (Experiments): `pass` remade, English and German; `audio/` both recordings, `src/README.md`, `src/models/` (offline).
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes

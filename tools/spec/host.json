@@ -1,5 +1,5 @@
 {
- "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v402. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses; extrasOwn: the names only an extra's folder brings (extras/<key>/), left out of the checks in a copy without that folder.",
+ "about": "Written by node tools/spec/contract.mjs --write (docs/spec/README.md). The names the stories, the engine, the studio, the shell's modules and the tools use, and what the page showed for them on the shell of networks-v404. Types: over the start page and the four stories, joined by |; lazy: set by a module when it loads; optional: read behind a guard, never set. peekPaths: the members peek reads of a story's globals; peekElsewhere: roots none of the four stories has, with the files that declare them; threeTypes: each THREE.<name> the app uses in r187 (absent: named but not there); renderer: the r187 renderer's members the app uses; extrasOwn: the names only an extra's folder brings (extras/<key>/), left out of the checks in a copy without that folder.",
  "members": [
   "anchor",
   "arrange",
@@ -173,6 +173,7 @@
   "xrEyes.has"
  ],
  "toolMembers": [
+  "addr",
   "anchor",
   "appRoot",
   "arrange",
@@ -974,6 +975,7 @@
   "xr.setSubsDevice",
   "xr.setTurn",
   "xr.setVoice",
+  "xr.setVoiceAll",
   "xr.setVoiceOwn",
   "xr.setWalk",
   "xr.sfx",
@@ -1128,6 +1130,7 @@
   "largestAt",
   "members",
   "narrT",
+  "narrationFile",
   "netFetch",
   "netList",
   "openScene",
@@ -1228,7 +1231,8 @@
  ],
  "peekElsewhere": {
   "CDATA": [
-   "packages/cdk5/main.js"
+   "packages/cdk5/main.js",
+   "packages/cdk5live/main.js"
   ],
   "FSY": [
    "packages/flock/main.js",
@@ -1238,7 +1242,9 @@
    "packages/airports3d/main.js",
    "packages/crowds/main.js",
    "packages/drawlab/main.js",
+   "packages/future/main.js",
    "packages/lbi/main.js",
+   "packages/muscle/main.js",
    "packages/ppicell/main.js",
    "sfx.js",
    "shared.js",
@@ -1246,24 +1252,29 @@
    "stories/studio.js"
   ],
   "MICRO_DATA": [
-   "packages/micro/main.js"
+   "packages/micro/main.js",
+   "packages/micro3d/main.js"
   ],
   "MOVE_KEYS": [
    "packages/pass/main.js"
   ],
   "NB": [
    "packages/cdk5/main.js",
+   "packages/cdk5live/main.js",
    "packages/crowds/main.js",
    "packages/drawlab/main.js",
    "packages/endo/main.js",
    "packages/exposome/main.js",
    "packages/flock/main.js",
+   "packages/future/main.js",
    "packages/lbi/main.js",
    "packages/micro/main.js",
+   "packages/muscle/main.js",
    "packages/ovary/main.js",
    "packages/ovary3d/main.js",
    "packages/pass/main.js",
    "packages/pet/main.js",
+   "packages/pet3d/main.js",
    "packages/ppicell/main.js",
    "packages/qubits/main.js",
    "packages/robots/main.js",
@@ -1282,7 +1293,8 @@
    "packages/pet/main.js"
   ],
   "PET_DATA": [
-   "packages/pet/main.js"
+   "packages/pet/main.js",
+   "packages/pet3d/main.js"
   ],
   "Q": [
    "packages/crowds/main.js",
@@ -1291,12 +1303,16 @@
    "packages/dive3/main.js",
    "packages/drawlab/main.js",
    "packages/exposome/main.js",
+   "packages/future/main.js",
    "packages/lbi/main.js",
+   "packages/muscle/main.js",
    "packages/mutation/main.js",
+   "packages/mutation3d/main.js",
    "packages/ovary3d/main.js",
    "packages/pass/main.js",
    "packages/ppicell/main.js",
    "packages/qubits/main.js",
+   "packages/qubits3d/main.js",
    "packages/soil/main.js",
    "packages/spatial/main.js",
    "packages/zoom/main.js",
@@ -1341,7 +1357,8 @@
    "packages/qubits/main.js"
   ],
   "cubeNet": [
-   "packages/qubits/main.js"
+   "packages/qubits/main.js",
+   "packages/qubits3d/main.js"
   ],
   "curAn": [
    "packages/qubits/main.js"
@@ -1460,7 +1477,8 @@
    "index.html"
   ],
   "setOut": [
-   "packages/pass/main.js"
+   "packages/pass/main.js",
+   "packages/qubits3d/main.js"
   ],
   "setRoom": [
    "packages/nmd/main.js",
@@ -1501,6 +1519,7 @@
   ]
  },
  "types": {
+  "addr": "function",
   "anchor": "object",
   "appRoot": "function",
   "arrange": "object",
@@ -2328,6 +2347,7 @@
   "xr.setSubsDevice": "function",
   "xr.setTurn": "function",
   "xr.setVoice": "function",
+  "xr.setVoiceAll": "function",
   "xr.setVoiceOwn": "function",
   "xr.setWalk": "function",
   "xr.sfx": "function",
@@ -2518,6 +2538,7 @@
    "innerHeight": "number",
    "innerWidth": "number",
    "narrT": "function",
+   "narrationFile": "function",
    "orbit": "object",
    "orbitStep": "function",
    "pageWake": "function",
@@ -2602,6 +2623,7 @@
    "innerHeight": "number",
    "innerWidth": "number",
    "narrT": "function",
+   "narrationFile": "function",
    "netFetch": "function",
    "netList": "function",
    "openScene": "function",
@@ -2692,6 +2714,7 @@
    "innerHeight": "number",
    "innerWidth": "number",
    "narrT": "function",
+   "narrationFile": "function",
    "openScene": "function",
    "orbit": "object",
    "orbitStep": "function",
@@ -2840,8 +2863,10 @@
    "APP.t": "number",
    "APP.togglePlay": "function",
    "AUD.buf": "null",
+   "AUD.decode": "string",
    "AUD.label": "function",
    "AUD.on": "function",
+   "AUD.state": "string",
    "AUD.url": "string",
    "CH.length": "number",
    "CH.map": "function",
@@ -2969,8 +2994,10 @@
    "APP.t": "number",
    "APP.togglePlay": "function",
    "AUD.buf": "null",
+   "AUD.decode": "string",
    "AUD.label": "function",
    "AUD.on": "function",
+   "AUD.state": "string",
    "AUD.url": "string",
    "CH.length": "number",
    "CH.map": "function",
@@ -3409,6 +3436,7 @@
   "COMPAT",
   "Camera",
   "CanvasTexture",
+  "CapsuleGeometry",
   "CatmullRomCurve3",
   "CircleGeometry",
   "ClampToEdgeWrapping",
@@ -3507,6 +3535,7 @@
   "OctahedronGeometry",
   "OneFactor",
   "OneMinusConstantAlphaFactor",
+  "OneMinusDstColorFactor",
   "OneMinusSrcAlphaFactor",
   "OneMinusSrcColorFactor",
   "OrthographicCamera",
@@ -3576,11 +3605,13 @@
   "Uint32BufferAttribute",
   "UnsignedByteType",
   "UnsignedIntType",
+  "UnsignedShort5551Type",
   "Vector2",
   "Vector3",
   "Vector4",
   "VectorKeyframeTrack",
   "VideoTexture",
+  "WebGLCubeRenderTarget",
   "WebGLRenderTarget",
   "WebGLRenderer",
   "WorkerPool",
@@ -3604,6 +3635,7 @@
   "COMPAT": "object",
   "Camera": "function",
   "CanvasTexture": "function",
+  "CapsuleGeometry": "function",
   "CatmullRomCurve3": "function",
   "CircleGeometry": "function",
   "ClampToEdgeWrapping": "number",
@@ -3702,6 +3734,7 @@
   "OctahedronGeometry": "function",
   "OneFactor": "number",
   "OneMinusConstantAlphaFactor": "number",
+  "OneMinusDstColorFactor": "number",
   "OneMinusSrcAlphaFactor": "number",
   "OneMinusSrcColorFactor": "number",
   "OrthographicCamera": "function",
@@ -3771,11 +3804,13 @@
   "Uint32BufferAttribute": "function",
   "UnsignedByteType": "number",
   "UnsignedIntType": "number",
+  "UnsignedShort5551Type": "number",
   "Vector2": "function",
   "Vector3": "function",
   "Vector4": "function",
   "VectorKeyframeTrack": "function",
   "VideoTexture": "function",
+  "WebGLCubeRenderTarget": "function",
   "WebGLRenderTarget": "function",
   "WebGLRenderer": "function",
   "WorkerPool": "absent",
@@ -3798,6 +3833,8 @@
   "domElement": "object",
   "extensions": "object",
   "extensions.has": "function",
+  "getActiveCubeFace": "function",
+  "getActiveMipmapLevel": "function",
   "getClearAlpha": "function",
   "getClearColor": "function",
   "getContext": "function",

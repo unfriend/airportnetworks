@@ -1,10 +1,10 @@
 {
   "app": "networks",
-  "version": "networks-v403",
+  "version": "networks-v404",
   "format": "networks-80",
   "shell": {
-    "n": 403,
-    "id": "dc404eeb3e9cbdfe"
+    "n": 404,
+    "id": "83de0cc54d438bc5"
   },
   "list": "d095202279b28c9e",
   "stories": {

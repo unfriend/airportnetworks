@@ -335,8 +335,8 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 #picker .card i.pk.svg { opacity: 1; } #picker .card i.pk.svg svg { display: block; width: 100%; height: 100%; }
 #picker .card.hid { border-style: dashed; }
 #picker .card.menu { background: rgba(70, 217, 255, 0.07); }
-#picker .card.menu[data-story="experiments"] b::after { content: ' \2192'; color: #7f91a8; }
-#picker .card.menu[data-story="stories"] b::before { content: '\2190 '; color: #7f91a8; }
+#picker .card.menu:is([data-story="experiments"], [data-story="earlier"]):not(.back) b::after { content: ' \2192'; color: #7f91a8; }
+#picker .card.menu:is([data-story="stories"], .back) b::before { content: '\2190  '; color: #7f91a8; }
 #picker .card.old em { color: #ffb43b; }
 #picker .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
 #picker .rep { font: inherit; font-size: 14px; color: #e7eef8; background: rgba(10, 19, 34, 0.88); cursor: pointer;
@@ -565,7 +565,7 @@ body.focus:not(.picking) .brand { font-size: 14px; }
 body.focus:not(.picking) .brand span { display: none; }
 body.focus:not(.picking) #top .btn { padding: 6px 11px; font-size: 13px; }
 body.focus:not(.picking) #btnShared:not(.on) { display: inline-block; }
-body.focus:not(.picking) #top :is(#btnSound, #btnInstall, #btnVR) { display: none; }
+body.focus:not(.picking) #top :is(#btnSound, #btnVoice, #btnInstall, #btnVR) { display: none; }
 @media (max-width: 699px) { body.focus:not(.picking) #top #btnMode { display: none; } }
 body.focus:not(.picking) #top #fcMore { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; }
 #fcMore svg { width: 16px; height: 16px; fill: var(--ink); }
@@ -588,14 +588,19 @@ body.focus:not(.picking) #fcNext { order: 3; }
 body.focus:not(.picking) #fcName, body.focus:not(.picking) #btnNextBar { order: 4; margin-right: auto; }
 body.focus:not(.picking) #clock { order: 5; font-size: 12px; margin: 0 4px; }
 body.focus:not(.picking) #viewctl { order: 2; }
-body.focus:not(.picking) #fcSound { order: 6; }
+body.focus:not(.picking) :is(#fcSound, #fcVoice) { order: 6; }
+body.focus.exploring:not(.picking) #fcVoice { display: none; }   /* (explore mode has no narration, and its view controls need the room) */
 body.focus:not(.picking) #fcText, body.focus:not(.picking) #fcCtl { order: 7; }
 body.focus:not(.picking) .fc.ico { display: grid; place-items: center; flex: none; width: 38px; height: 40px; padding: 0; border: 0; border-radius: 6px; background: none; }
 body.focus:not(.picking) .fc.ico[hidden] { display: none; }
+@media (max-width: 379px) { body.focus:not(.picking) .fc.ico { width: 34px; } }   /* (room for the chapter's name) */
 .fc.ico svg { width: 16px; height: 16px; fill: #e7eef8; }
 #fcSound svg .w, #fcSound svg .x { fill: none; stroke: #e7eef8; stroke-width: 1.5; stroke-linecap: round; }
 #fcSound[data-s="off"] svg .w, #fcSound:not([data-s="off"]) svg .x { display: none; }
 #fcSound[data-s="wait"] svg .w { opacity: 0.35; }
+#fcVoice svg { fill: none; stroke: #e7eef8; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#fcVoice[data-s="off"] svg { opacity: 0.75; }
+#fcVoice[data-s="off"] svg .w, #fcVoice:not([data-s="off"]) svg .x { display: none; }
 body.focus:not(.picking) #fcName {
   display: block; flex: 1; min-width: 0; padding: 0 4px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 14px; font-weight: 700; color: #f2f6fc;
@@ -644,14 +649,14 @@ body.focus:not(.picking) #livebar, body.focus:not(.picking) #xrmsg { top: calc(v
 /* phones and tablets (HOST.handheld). The top bar on a narrow screen (#top.slim, under 700 px: the Stories screen, a
    story with focus mode on or off, explore mode): short labels (AR, VR), the mode button and Install in More (the ⋯ of
    focus mode, #top.more), and, only while the bar still has no room, in turn: VR, a tighter bar (#top.tight), the
-   Sound button's words (an icon instead: #top.sndico), Shared and then AR (#top .ovf); a wide screen's bar as ever */
-#top .ic, #btnSoundIco { display: none; }
+   Sound button's words (an icon instead: #top.sndico), Narration, Shared and then AR (#top .ovf); a wide screen's bar as ever */
+#top .ic, #btnSoundIco, body.picking #btnVoice { display: none; }   /* (Narration: in a story; the Stories screen has it in Sound check) */
 #top.slim .long { display: none; }
 #top.slim { gap: 6px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
 #top .btn.ovf { display: none !important; }
 /* (a tight bar, before anything more goes to More: the ids keep it over focus mode's own spacing) */
 #top.tight:is(#top) { gap: 4px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
-#top.tight > .btn:is(#btnOther, #btnShared, #btnSound, #btnAR, #btnVR, #btnMode) { padding-left: 8px; padding-right: 8px; }
+#top.tight > .btn:is(#btnOther, #btnShared, #btnSound, #btnVoice, #btnAR, #btnVR, #btnMode) { padding-left: 8px; padding-right: 8px; }
 #top.more #fcMore { display: grid; place-items: center; width: 40px; height: 39px; padding: 0; }
 :is(body:not(.focus), body.picking) #top.sndico #btnSound { display: none; }
 :is(body:not(.focus), body.picking) #top.sndico #btnSoundIco:not([hidden]) { display: grid; place-items: center; width: 40px; height: 39px; padding: 0; }

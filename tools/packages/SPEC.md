@@ -26,7 +26,7 @@ packages/<key>/
 never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `view`, `panels`, `slides`, `repeat`,
 `anchor`, `labels`, `cards`, `free`, `subs`, `fps`, `body`, `hz`, `fov`, `scale`, `aq`, `walk`, `occl`, `sfx`, `voice`,
 `sound`, `focus`, `dev`, `soundcheck`, `output`, `visit`, `scenes`, `net`, `now`, `camera`, `debug`, `peer`, `relay`,
-`stories`, `all`, `lobby`, `experiments`). `node tools/packages/scan.mjs` reads this list from here.
+`stories`, `all`, `lobby`, `experiments`, `earlier`). `node tools/packages/scan.mjs` reads this list from here.
 
 ### story.json
 
@@ -50,6 +50,11 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   `HOST.go`, and listed on the Stories screen in developer mode). No package of the app is hidden since 10 December 2026, when `drawlab` (the draw lab, `#drawlab`, the only one from v292) went to the Experiments set; the shell's own
   hidden `landing` (v267, the headset's Stories screen with no story) was unused from v270, `home.js` drawing that
   screen, and was removed (`#landing` is an unknown key: the start page); a story made by `new.mjs` starts hidden too, until its author lists it.
+- `earlier` (optional, `true` only, networks-v404; only with `"list": "experiments"`): its card is on the third set, *Earlier
+  experiments* (`#earlier`), which a card on the Experiments set opens, not on the Experiments set itself. Nothing else
+  differs: it is an experiment to `HOST.packages.experiments()`, `HOST.stories()`, a shared room, the performance run and the
+  tools, and to a shell from before v404, which shows it among the Experiments. A new story does not set it (`new.mjs` never
+  writes it); `check.mjs` fails one without `list: "experiments"`.
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.
   The shell release is the number `tools/release.mjs` stamps into `index.html` (`version.json`'s `shell.n`): the release
   in which a shell file last changed, so it can be below `sw.js`'s `VERSION` (networks-v344 ran shell 343). `check.mjs`
@@ -150,14 +155,14 @@ introduction (`intro`) always last; the entries list those first, then the other
 true` in their list entries), built first by `tools/engine/all.mjs`. A package without `order` is not one of the app's own:
 it shows as a plain package card after them, by key. An `order` also needs `needs` (`check.mjs` fails one without, the
 scan prints a line); a hidden story's `order` is left out of the index's. `"list": "experiments"` puts it on the
-Experiments set. `version.json` lists no package.
+Experiments set, `"earlier": true` too on the one behind it. `version.json` lists no package.
 
 ## The shell
 
 - `HOST.storyApi = 1`.
 - At start, before the first story is chosen, the shell reads `packages/index.json` (`cache: 'no-store'`; a missing or
   bad file means no packages, quietly). Each package becomes an entry of `HOST.list` (after the app's own, `list:
-  "stories"` only), of the Experiments set (`HOST.packages.experiments()`) or of the hidden packages (`HOST.meta(key)` finds both), with `pkg: true`, `base: 'packages/<key>/'`,
+  "stories"` only), of the Experiments set (`HOST.packages.experiments()`; `earlier: true` on those whose card is on the set behind it) or of the hidden packages (`HOST.meta(key)` finds both), with `pkg: true`, `base: 'packages/<key>/'`,
   `fp`, and `iconUrl` when it has `icon.png`. `HOST.listRev` changes when the list does. A hidden package shows on the
   page's Stories screen in developer mode (the headset's Stories screen is each story's own code and lists `HOST.list`
   only).
@@ -225,7 +230,9 @@ import of anything not on the app's own origin (`http://`, `https://`, `//` addr
 state in a room (`collabState`, its own or the shared one by `//#use`) with no `COLLAB_V` (the small faults, plan row MR,
 row 6: except the 16 at version 0 by design since v371, `STATE_V0` in `check.mjs`, a list that only shrinks; a listed story
 that has a `COLLAB_V` now gets a warning that its entry is stale, so its own branch still publishes and the entry goes at
-the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a source file that uses a `HOST` name outside the story
+the next release; `docs/agents/shared-rooms.md`, "A story's state version"); a sound cue in `src/timeline.json` whose name is
+no sound of `sfx.js`'s, an extra's or the story's own `SFX_LIB.define` (24 December 2026: it would play nothing; not
+checked where there is no `sfx.js`); a source file that uses a `HOST` name outside the story
 group ("What a story may use of HOST" below); a file over 16 MB, or the folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `README.md`, and (7 December 2026,
 `tools/packages/lint.mjs`, tested by `node tools/packages/test-check.mjs`) on what the story's own code shows of the rules
 nothing else checks, each a `warn` line with its line in `main.js` and in the source file it came from, never a failure:
@@ -312,7 +319,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.list` | every story | The Stories screen's stories (the app's and the packages' list: "stories" entries), an array the shell changes in place; HOST.listRev counts its changes. Read only (the headset's own Stories screen draws it). |
 | `HOST.listRev` | every story | A number that changes each time HOST.list does: a story redraws its own Stories screen when it moves. Read only. |
 | `HOST.makeRenderer` | every story | makeRenderer(opts): the app's one WebGLRenderer, made at the first call with opts (stencil off) and returned by every later call; the only way a story gets a renderer. Called in the story's first load step. |
-| `HOST.menu` | every story | The Stories screen's sets (index part 20). cards(): the cards of the set on show (stories or Experiments); title(): its title ('Network stories', 'Experiments' or 'No stories here'). Read by the headset's own Stories screen. |
+| `HOST.menu` | every story | The Stories screen's sets (index part 20). cards(): the cards of the set on show (stories, Experiments or Earlier experiments); title(): its title ('Network stories', 'Experiments', 'Earlier experiments' or 'No stories here'). Read by the headset's own Stories screen. |
 | `HOST.menuPage` | every story | menuPage(p, off): adds a page of the story's own to the headset menu, p = { id, label, draw(K), sig(), press(id) }; gives a function that removes it (menuPage(id, null) does too). While the story is on show. |
 | `HOST.meta` | every story | meta(key): the list entry of a story, page or package (title, icon, base ...) or undefined when there is none. Read only. |
 | `HOST.mode` | every story (may write it) | The headset session's mode, 'immersive-vr', 'immersive-ar' or null. The engine writes it with HOST.session as its session starts (w); otherwise read only. |

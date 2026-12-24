@@ -23,22 +23,26 @@ Object.assign(HOST.xr, (function () {
   // Two sound switches go the same way, for pages and headsets alike (the owner, 30 October 2026: "a switch for sound
   // effects and one for narration, both global in the clock menu and the shared menu on the desktop"): sfx() (the sound
   // effects, sfx.js; this device's own is sfxOn) and voice() (the narration: off, it is silent on both engines and the
-  // story runs on its own clock, as when muted; the effects and subtitles go on; this device's own is narrationOn), both
-  // on unless turned off (a room that never wrote one leaves it to each device); #sfx=on|off and #voice=on|off in a link.
+  // story runs on its own clock, as when muted; the effects and subtitles go on; this device's own is narrationOn2). The
+  // effects are on unless turned off, the narration off until it is turned on (v404; the owner, 24 December 2026: "please put
+  // narration sounds to default off everywhere"; on a page the bar's Narration button beside Sound: HOST.audio); a room that
+  // never wrote one leaves it to each device; #sfx=on|off and #voice=on|off in a link.
   // The Sound button (the bar's) stays this device's quick mute of everything, and the effects' volume this device's own.
   // The narration in a headset session (v124; the owner, 8 November 2026: "in ar and vr default to sounds but no
   // narration", "narration in headsets should stay on when its turned on once but should also have a global setting where
   // i can turn it off or on for every headset in the room at once (each headset could still turn it on or off
   // individually and this would then reset once the headset goes into the lobby"): its own value (xvoice, kept as
-  // xrNarration), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
-  // in a room the room's (look's voice, once written) unless this headset changed its own there: an override for that
+  // xrNarration2), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
+  // in a room the room's (look's voice, once written) unless this device changed its own there: an override for that
   // room ({ code, vg, on }, xrNarrRoom), never written to the room, dropped when the room's vg moves on (a press of
   // Narration for everyone: the menu's On for all / Off for all, the page's Shared dialog), when this headset goes to Back
-  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn and, in a room, the room's
+  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. A page the same (v404: its bar's Narration button in
+  // a room is that page's alone, never every headset's), its own value narrationOn2 elsewhere, which no room changes (keep)
   // (OWN0: the defaults, also what the room's settings reset puts back: defaults() below, v328)
   // (the defs: this device's own values; in a room the room's look shows over labels, cards, free moving and the sound
-  // effects, and its default over the subtitles and the narration; the sound switches on by default, only a device that
-  // turned them off keeps them off; a headset's narration off by default, only a headset that turned it on keeps it on)
+  // effects, and its default over the subtitles and the narration; the effects on by default, only a device that turned them
+  // off keeps them off; the narration off by default, on a page and in a headset session, only a device that turned it on
+  // keeps it on)
   const S = HOST.settings, LABELS = ['face', 'fixed', 'hidden'];
   const ownSet = (k, ok) => v => { if (!ok(v)) return; own[k] = v; keepOwn(); }, isL = v => LABELS.includes(v), isB = v => typeof v === 'boolean';
   S.def({ key: 'labels', store: 'xrLabels2', def: 'face', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'labels', get: () => own.labels, set: ownSet('labels', isL) });
@@ -46,9 +50,12 @@ Object.assign(HOST.xr, (function () {
   S.def({ key: 'free', store: 'xrFree', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'free', get: () => own.free, set: ownSet('free', isB) });
   S.def({ key: 'subs', store: 'xrSubs', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'subs', get: () => own.subs, set: ownSet('subs', isB) });
   S.def({ key: 'sfx', store: 'sfxOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'sfx', get: () => own.sfx, set: ownSet('sfx', isB) });
-  S.def({ key: 'voice', store: 'narrationOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
-  S.def({ key: 'xvoice', store: 'xrNarration', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
-  // (this headset's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
+  S.def({ key: 'voice', store: 'narrationOn2', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
+  S.def({ key: 'xvoice', store: 'xrNarration2', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
+  // (their old names, until v403: keepOwn below had written the old default, on, on devices whose person never chose it, so
+  // every device starts once on the new one)
+  S.put('narrationOn', null); S.put('xrNarration', null);
+  // (this device's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
   S.def({ key: 'narrRoom', store: 'xrNarrRoom', def: null, kind: 'json', scope: 'ownOverRoom',
     parse: w => { const o = JSON.parse(w); return o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg) ? { code: o.code, vg: o.vg, on: o.on } : null; },
     get: () => (ovr ? Object.assign({}, ovr) : null), set: v => { ovr = v && typeof v.code === 'string' && typeof v.on === 'boolean' && Number.isFinite(v.vg) ? { code: v.code, vg: v.vg, on: v.on } : null; keepOvr(); } });
@@ -81,9 +88,9 @@ Object.assign(HOST.xr, (function () {
     if (HOST.collab && HOST.collab.setLook && HOST.collab.setLook(o)) return;   // in a room: written for everyone there
     Object.assign(own, o); keepOwn();
   }
-  // the narration: this headset's override in the room L (or null: none, or one for another room, or one the room's vg has
+  // the narration: this device's override in the room L (or null: none, or one for another room, or one the room's vg has
   // moved past, which is dropped: a press for everyone since), and what decides it now ('room', 'own' or 'mine': the
-  // override; on a page 'room' or 'own')
+  // override), on a page as in a headset session
   function override(L) {
     if (!ovr || !L || !L.code) return null;
     if (ovr.code !== L.code || ovr.vg !== (L.vg || 0)) { ovr = null; keepOvr(); return null; }
@@ -91,27 +98,20 @@ Object.assign(HOST.xr, (function () {
   }
   function voiceWhy() {
     const L = room();
-    if (!HOST.inXR()) return L && L.vset ? 'room' : 'own';
     if (L && override(L)) return 'mine';
     return L && L.vset ? 'room' : 'own';
   }
   function voice() {
     const why = voiceWhy(), L = room();
-    if (!HOST.inXR()) return look().voice !== false;
-    return why === 'mine' ? ovr.on : why === 'room' ? L.voice !== false : own.xvoice;
+    return why === 'mine' ? ovr.on : why === 'room' ? L.voice !== false : HOST.inXR() ? own.xvoice : own.voice;
   }
-  // this device's own narration (the menu's Narration row, the story panel's button, Sound check): in a headset session
-  // its own (outside a room) or its override for this room; on a page in a room the room's, for everyone (a page follows
-  // the room's narration, so its press is the room's), else narrationOn
+  // this device's own narration (the menu's Narration row, the story panel's button, the page's bar): in a room its
+  // override for that room, elsewhere its own (a headset session's or the page's); never the room's (setVoiceAll)
   function setVoice(on) {
     on = !!on;
     const L = room();
-    if (HOST.inXR()) {
-      if (L && L.code) { ovr = { code: L.code, vg: L.vg || 0, on }; keepOvr(); } else { own.xvoice = on; keepOwn(); }
-      return;
-    }
-    if (L && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(on)) return;
-    own.voice = on; keepOwn();
+    if (L && L.code) { ovr = { code: L.code, vg: L.vg || 0, on }; keepOvr(); return; }
+    own[HOST.inXR() ? 'xvoice' : 'voice'] = on; keepOwn();
   }
   return {
     labels: () => look().labels,
@@ -132,7 +132,7 @@ Object.assign(HOST.xr, (function () {
     setSfx(on) { setLook({ sfx: !!on }); },
     // the narration that applies to this device now (a headset session's, else the page's), this device's own setting,
     // the room's for every headset and page in it (a press for everyone: vg moves on, so every headset's own goes), both
-    // own values at once (#voice=on|off in a link), why it is what it is ('room', 'own', 'mine'), and this headset's
+    // own values at once (#voice=on|off in a link), why it is what it is ('room', 'own', 'mine'), and this device's
     // override dropped (shared.js: 'lobby', 'leave')
     voice, setVoice, voiceWhy,
     setVoiceAll(on) { if (HOST.collab && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(!!on)) return; setVoice(on); },
@@ -146,10 +146,11 @@ Object.assign(HOST.xr, (function () {
     // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
     mine: k => own[k],
     // the room's value, kept as this device's own (shared.js, when the room's changes): it stays after leaving (a sound
-    // switch the room never wrote comes back as this device's own, so nothing changes)
+    // switch the room never wrote comes back as this device's own, so nothing changes); the narration not: turned on for
+    // everyone in a room, it is off again after it on a device that never turned it on itself (v404)
     keep(o) {
       if (!o || !LABELS.includes(o.labels) || !LABELS.includes(o.cards)) return;
-      const n = { labels: o.labels, cards: o.cards, free: !!o.free, subs: own.subs, sfx: o.sfx !== false, voice: o.voice !== false };
+      const n = { labels: o.labels, cards: o.cards, free: !!o.free, subs: own.subs, sfx: o.sfx !== false };
       if (Object.keys(n).every(k => n[k] === own[k])) return;
       Object.assign(own, n); keepOwn();
     },

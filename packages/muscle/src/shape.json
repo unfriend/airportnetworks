@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": 1,
+  "fields": [["grp","int"], ["endo","int"], ["gene","str"], ["off","int[]"], ["walk","str"]],
+  "ctl": {"arm":["view","do"],"cord":["view","signal"],"gap":["view","signal"],"sarco":["view","pull"],"head":["view","pace"],"heart":["view","rate","gold"],"stack":["view","lit","gone"],"twin":["view","pick","show"]}
+}
