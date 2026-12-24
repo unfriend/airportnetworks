@@ -1,0 +1,23 @@
+# The future, remade
+
+The tour of network medicine (`packages/lbi`, *The future*) told again, with its own script, its own recording and every
+picture new. Its contract is `src/SPEC.md`; what each set answers to is `src/notes/skeleton.md`, how each was made,
+from what and under which licence `src/notes/<set>.md`.
+
+- `src/timeline.json`: chapters and every timed change on story time; the narration's timing with it.
+- `src/text.json`: every word, English only. Numbers come from `src/sets/data.js` (`FUTURE_DATA.facts`); `src/test-data.mjs`
+  counts them again from the data.
+- `src/sets/`: `data.js` (the interactome's layout, the facts, the places where chapters meet), `look.js` (light and
+  materials), `lens.js` (the page's camera), `models.js` (the model files' reader), `planet.js` (the Earth), one file a set.
+- `src/models/`: what makes the model files in `data/` out of the public sources; those sources stay out of the repository.
+- `src/engine/`: this story's own lines over the engine's defaults.
+- `audio/narration.mp3`: a synthetic voice (Kokoro), from the `say` lines of `src/text.json`:
+  `node tools/voice/narrate.mjs future`, then `node tools/voice/check.mjs future`.
+
+Build: `node packages/future/src/build.mjs && node tools/packages/scan.mjs`, then `node tools/packages/check.mjs packages/future --load`
+and `node packages/future/src/test-data.mjs`.
+
+Look: `node packages/future/src/shot.mjs "10,22.5,60" --out <dir>` (the built story at story seconds; `--no-ui` the picture
+alone), `node packages/future/src/film.mjs 21 28 --out <dir> --mp4 <file>` (frame by frame, with a report of pops and
+flicker), `node packages/future/src/look.mjs <set>` (one set by itself; `--ar b8b4ac` as over a light room),
+`node packages/future/src/cost.mjs` (what each second costs a headset, from prices measured on a Quest 3).

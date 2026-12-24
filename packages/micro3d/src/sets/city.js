@@ -1,0 +1,44 @@
+// One slice as the computer sees it: a city of about 6,500 blocks, one a tile, as many as a slice of the study has on average (data/city.bin, src/models/city.py: the drawn slice of the bowel's wall).
+//   city_tip 0 upright (as the slice hung) .. 1 lying; city_apart: the gaps between the tiles; city_up: each block as high as what it shows by itself (how many nuclei);
+//   city_ask 0 by itself .. 1 its neighbours asked .. 2 asked many times .. 3 the districts, each a height of its own; city_map: the districts' colours; city_glow: the streets between them
+//   city_wave: how many rings of neighbours round one square have been asked (0: nobody yet; the squares within them stand as high as city_ask 1, the others by themselves)
+//   city_net: the plan of who touches whom, above the city; city_age: from 20 to 70 years: muscle and soft layer touch less (their street and their thread go dim)
+//   city_only 0 all, 1 to 4 one district (lining, soft layer, muscle, follicle)
+const CITY = { type: [0, 1, 2, 3, 4, 5, 2], name: ['', 'mucosa', 'submucosa', 'muscularis', 'lymphoid', '', 'serosa'] };
+SETS.city = function (K) {
+  const { clamp } = K, set = K.newSet('city'), HI = LK.hi(), PF = HI ? 'wallpic_hi' : 'wallpic', H = LK.file('city'), T8 = LK.array('city', 'tiles'), { nx, ny, n } = H, W = 3.9 / nx, G = new THREE.Group(); set.group.add(G); set.uHz = { value: new THREE.Vector4(4.5, .10, .55, 0) };
+  const at = new Int32Array(nx * ny).fill(-1), xy = new Int32Array(2 * n), pos = new Float32Array(3 * n), uv = new Float32Array(2 * n), hts = new Float32Array(4 * n), tag = new Float32Array(4 * n), D = new Uint8Array(n), r = K.rng(5), LV = [0, .62, .20, .42, .95, 0, .10];
+  let c = 0; for (let y = ny - 1; y >= 0; y--) for (let x = 0; x < nx; x++) {   // (the nearest first: what stands behind is not drawn twice)
+    const q = 4 * (y * nx + x); if (!T8[q]) continue; at[y * nx + x] = c; xy[2 * c] = x; xy[2 * c + 1] = y; D[c] = T8[q]; pos.set([(x + .5) * W - 1.95, 0, (y + .5) * W - ny * W / 2], 3 * c); uv.set([x / nx, y / ny], 2 * c); const z = r(); hts.set([T8[q + 1] / 255, T8[q + 2] / 255, T8[q + 3] / 255, LV[D[c]] + (T8[q + 1] / 255 - .4) * .13 + (z - .5) * .07], 4 * c); tag.set([D[c], D[c], z, 0], 4 * c); c++; }
+  const look = (x, y) => (x < 0 || y < 0 || x >= nx || y >= ny ? -1 : at[y * nx + x]), pair = (a, b) => (a > b ? pair(b, a) : a === 2 && b === 3 ? 2 : 1), R = TILE.round(n, xy, look, hts, i => D[i], pair);
+  const m = TILE.make(set, { n, w: W, pic: [PF, 'front'], du: [1 / nx, 1 / ny], pos, uv, hts, nb: R.nb, key: R.key, tag, side: R.side, pal: TISSUE.dist }); G.add(m); const u = m.userData.u, g = u.uGrp.value;
+  // the plan: a bead over each district's middle, a thread where two of them touch, as thick as the length they share (counted from the tiles)
+  const mid = {}, len = {}; for (let i = 0; i < n; i++) { const a = mid[D[i]] || (mid[D[i]] = [0, 0, 0]); a[0] += pos[3 * i]; a[1] += pos[3 * i + 2]; a[2]++; for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = look(xy[2 * i] + dx, xy[2 * i + 1] + dy); if (j >= 0 && D[j] !== D[i]) { const k = Math.min(D[i], D[j]) * 10 + Math.max(D[i], D[j]); len[k] = (len[k] || 0) + 1; } } }
+  const P = {}; for (const k in mid) P[k] = [mid[k][0] / mid[k][2], 1.02, mid[k][1] / mid[k][2]]; if (P[1]) { P[1][0] = -.35; P[2][0] = .25; P[3][0] = -.55; } if (P[6]) P[6][0] = .55;
+  const N = new THREE.Group(); G.add(N); const ks = Object.keys(P).map(Number), pal = TISSUE.dist, RB = k => .030 + .105 * Math.sqrt(mid[k][2] / n), beads = ks.map(k => { const q = LK.show(set, new THREE.Mesh(LK.copyGeo(LK.sphere(pal[k], HI ? 22 : 12), { iP: Float32Array.from(P[k]), iD: Float32Array.of(0, 1, 0), iS: Float32Array.of(1, 1).map(() => RB(k)), iL: Float32Array.of(1, 1) })), LK.copies(set, { grain: 0 })); N.add(q); return q; });
+  const halo = LK.glows(set, { n: ks.length, size: 1, min: 2, core: 0, name: 'halos', parent: N }); ks.forEach((k, i) => { halo.col(i, pal[k]); halo.put(i, ...P[k], .55, 7 * RB(k)); }); halo.done();
+  // (a link: one round bar, its cross-section as large as the length the two share; round the one that changes with age a dark sleeve keeps its first size)
+  const top = Math.max(...Object.values(len)), bar = (k, c, f) => { const A = Math.floor(k / 10), B = k % 10, a = P[A], b = P[B], w = f * .058 * Math.sqrt(len[k] / top), v = Float32Array.of(...a, 0, ...b, w, ...LK.rgb(c)), t = LK.threads(set, v, { nm: 1, wag: 0, pin: 1, seg: 2, name: 'contact ' + k }); N.add(t); return { k, t, w, v }; }, links = Object.keys(len).filter(k => len[k] > 3), lines = links.map(k => bar(k, k === '23' ? '#ffb454' : '#aeb9d0', 1)), sleeve = len[23] > 3 ? bar('23', '#4a3a26', 1.0) : null; if (sleeve) { sleeve.t.position.y = -.012; sleeve.t.position.z = -.02; }
+  { const v = []; for (const k of ks) v.push(P[k][0], P[k][1], P[k][2], r(), P[k][0], .30, P[k][2], .0030, ...LK.rgb(pal[k])); N.add(LK.threads(set, Float32Array.from(v), { nm: 1, wag: 0, pin: 1, seg: 2, name: 'stalks' })); }
+  const mix = u.uMix.value, wv = u.uWave.value, ask = at[Math.round(ny * .56) * nx + Math.round(nx * .57)], qx = pos[3 * ask], qz = pos[3 * ask + 2]; wv.set(qx, qz, 0, 0);
+  const pins = LK.pins(set, 'city', [{ key: 'lining', a: [.05, .92, -.90], b: [.05, .38, -.86] }, { key: 'soft', a: [1.15, .80, .12], b: [1.15, .17, .12] }, { key: 'muscle', a: [-.55, .86, 1.0], b: [-.55, .28, 1.0] }, { key: 'follicle', a: [...(P[4] ? [P[4][0], 1.06, P[4][2]] : [1, 1, 0])], b: [...(P[4] ? [P[4][0], .55, P[4][2]] : [1, .5, 0])] }]);
+  set.lens = .5;
+  return Object.assign(set, {
+    districts: ks, share: k => mid[k][2] / n, touch: len, tiles: n,
+    params: { city_a: 0, city_tip: 1, city_apart: 0, city_up: 0, city_ask: 0, city_stain: 1, city_map: 0, city_glow: 0, city_wave: 0, city_net: 0, city_age: 0, city_only: 0, city_win: 0 },
+    update(S) {
+      const q = clamp(S.city_ask, 0, 3), f = q % 1, k = Math.floor(q), up = clamp(S.city_up, 0, 1), e = f * f * (3 - 2 * f); mix.set(0, 0, 0, 0); mix.setComponent(Math.min(k, 3), 1 - e); if (k < 3) mix.setComponent(k + 1, e); const wr = S.city_wave; wv.z = wr; wv.w = clamp(wr * 2, 0, 1) * clamp((112 - wr) / 12, 0, 1); if (wr > 0) { wv.w = Math.max(wv.w, 1e-3); u.uMix0.value.set(1, 0, 0, 0); mix.set(0, 1, 0, 0); } pins.tick(S); u.uUp.value = .52 * up; u.uGap.value = .02 + .16 * S.city_apart * (1 - .55 * up);
+      G.rotation.x = Math.PI / 2 * (1 - S.city_tip); u.uStain.value = S.city_stain; u.uMap.value = S.city_map; const age = clamp(S.city_age, 0, 1), gl = S.city_glow; u.uGlow.value.set(1.5 * gl, 1.9 * gl * (1 - .72 * age), 0); u.uWin.value.x = S.city_win * up;
+      const on = Math.round(S.city_only), am = clamp(S.city_only, 0, 1); for (let i = 0; i < 8; i++) { const me = !on || i === on || (on === 2 && i === 6 && false); g[i].w = me ? 0 : am * .92; g[i].y = me && on ? .35 * am : 0; }
+      N.visible = S.city_net > .01; N.position.y = -.35 * (1 - S.city_net); N.scale.setScalar(Math.max(.001, S.city_net)); for (let i = 0; i < lines.length; i++) if (lines[i].k === '23') { lines[i].v[7] = lines[i].w * (1 - .42 * age); lines[i].t.userData.ib.needsUpdate = true; lines[i].t.userData.u.uLit.value = 1.2; } if (sleeve) sleeve.t.visible = age > .01;
+    },
+    // the district under a place of the lying slice (0: none)
+    district: (x, z) => { const i = look(Math.floor((x + 1.95) / W), Math.floor((z + ny * W / 2) / W)); return i < 0 ? 0 : D[i]; },
+    at: k => { const p = P[k]; return p ? [p[0], p[1] * 1, p[2]] : null; },
+    anchors: { lining: [.05, .92, -.90], soft: [1.15, .80, .12], muscle: [-.55, .86, 1.0], follicle: P[4] ? [P[4][0], 1.06, P[4][2]] : [1, 1, 0], street: [(P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2, (P[2][2] + P[3][2]) / 2], ask: [qx, .3, qz], 'n1': P[1], 'n2': P[2], 'n3': P[3], 'n4': P[4] || P[1] },
+    cam: { default: [-18, 34, 5.6, .1, 0, .05], face: [0, 0, 6.6, .24, 0, 0], names: [-14, 38, 5.6, .12, .05, .05], low: [-28, 17, 2.7, -.3, .12, .15], ask: [-14, 38, 1.05, qx, .16, qz], asked: [-20, 40, 2.6, qx * .5, .1, qz * .5], top: [0, 62, 4.8, 0, 0, 0], net: [-20, 24, 4.6, 0, .32, .1] },
+    controls: [{ key: 'see', label: 'Show', options: [['slice', 'Slice'], ['alone', 'Each alone'], ['asked', 'Neighbours'], ['map', 'Districts'], ['net', 'Who meets whom']] }, { key: 'only', label: 'District', options: [['0', 'All'], ['1', 'Lining'], ['2', 'Soft layer'], ['3', 'Muscle'], ['4', 'Lymph']] }],
+    explore(c) { const v = ['slice', 'alone', 'asked', 'map', 'net'].indexOf(c.see); return { city_tip: 1, city_apart: v ? 1 : .2, city_up: v ? 1 : 0, city_ask: [0, 0, 2, 3, 3][v], city_map: v > 2 ? 1 : 0, city_glow: v > 2 ? 1 : 0, city_net: v > 3 ? 1 : 0, city_only: v > 2 ? +c.only : 0, city_win: v > 2 ? 1 : .4 }; },
+  });
+};
+SETS.city.prep = () => { const f = LK.hi() ? 'wallpic_hi' : 'wallpic'; return LK.need(f, 'city') && LK.pics(f, ['h', 'e', 'z'].map(c => ['front_' + c])); };
