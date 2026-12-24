@@ -124,6 +124,7 @@ move('globe_fold', 0, ['wave.fold', 3, 5.5, 1], ['arrive.plane', -1.6, 3.4, 0]);
 move('globe_dawn', 0, ['cut.time', 5, 18.5, 1]);
 move('fog_plane', 0, ['arrive.nobody', 1, 10, 1]);
 move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);
+move('hall_joy', 0, ['arrive.you', 0, .1, 1], ['breath.cloud', .5, 3, .45], ['breath.in', -2.5, 3, .12], ['out.you', -1, .1, .4]);
 move('hall_day', 0, ['out.you', -1, .1, 1], ['cut.again', 0, 1.2, 0]);
 move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
 move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
