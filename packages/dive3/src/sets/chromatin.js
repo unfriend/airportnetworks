@@ -24,7 +24,7 @@ const dnaThick = Z => .23 * Math.pow(.42, _dsm(-6.75, -7.45, Z)) * Math.pow(.3, 
 const DNA_LOOK = { uNm: { value: 1 }, uAir: { value: new THREE.Vector4(.09, 1.5, 9.5, 0) }, uHue: { value: new THREE.Vector3(1, 1, 1) }, uSpelt: { value: 0 }, uDusk: { value: new THREE.Vector3() }, uUnder: { value: new THREE.Vector3() } };
 // what a far thing's own colour goes over into (depth is told by colour, not by darkness: dusty mauve within the nucleus, blue violet further in), and the soft light from below that keeps a shaded side a colour: in the dusk, and in your room
 const DNA_DUSK = ['#9a8fb4', '#8480b8', '#a99fbb', '#aaa1be'].map(D3.lin), DNA_UNDER = [[.13, .10, .21], [.28, .235, .31]];
-const DNA_CREAM = '#dcc79c', DNA_LILAC = D3.lin('#c0b0d4').map((v, i) => v / D3.lin(DNA_CREAM)[i] - 1);   // (cream as in dna-carve.mjs; lilac as a share of it)
+const DNA_CREAM = '#dcc79c', DNA_LILAC = D3.lin('#d8bca4').map((v, i) => v / D3.lin(DNA_CREAM)[i] - 1);   // (cream as in dna-carve.mjs; lilac as a share of it)
 const _dc = h => D3.lin(h).map(v => v.toFixed(4)).join(', ');
 // the thread's colours at Z, in your room or not (once a frame, nothing made)
 const dnaHues = (Z, ar) => {
@@ -76,7 +76,8 @@ const DNA_GO = 'dnaFill(s); d3Hz.x = vAir.x;', DNA_GONE = `d3Hz = vec2(vAir.x, 1
 `;   // (D3_SOFT: a base that takes an edge as a share of the pixel, d3Cov; soft: true asks for it)
 const DNA_WENT = DNA_GONE.replace('vAir.y < 0.5', 'vAir.y < 0.2 + 0.6 * b.z');   // (a thing that wears a picture: without soft edges its hollows go first, its strands last, not all of it at once)
 // On a page the view has turned by 111 to 126 degrees when the DNA comes: the bare stretch would lie end on. So on a page the whole
-// scene stands turned back by one fixed angle about the focus, and the stretch lies across the picture as it does round you
+// scene stands turned back by one fixed angle about the focus, and the stretch lies across the picture as it does round you (until the view
+// swings round it at the end: DIVE_SWING)
 const DNA_YAW = 8 * -15.2, dnaYaw = () => (DIVE.xr ? 0 : DNA_YAW);   // degrees; diveAz(-7.9) turned back
 const _dnaQ = new THREE.Quaternion(), _dnaUp = new THREE.Vector3(0, 1, 0);
 // how wide (px, as D3.px counts them round you) a thing of `size` at p is at Z, both in nm; and the Z it first is that wide at

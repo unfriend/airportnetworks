@@ -170,6 +170,10 @@ function diveTilt(Z) {
 // the page's slow turn about the content's up, degrees (at most 0.15 decades a second x 8 = 1.2 degrees a second; none
 // in a headset): a function of Z, so explore turns the same way
 const diveAz = Z => 8 * (7.3 - Z);
+// and at its end the page's view swings round the focus and down to about the height of your eyes round it, leaning a little: the DNA, till then side on, runs
+// from the lower right into the depth, and its reader stands behind it. This story's own: the tilt and the turn above are the first story's. Degrees; from, to: Z
+const DIVE_SWING = { turn: -32, tilt: -28, lean: 10, from: -7.15, to: -8.1 };
+const diveSwing = Z => { const x = Math.min(1, Math.max(0, (DIVE_SWING.from - Z) / (DIVE_SWING.from - DIVE_SWING.to))); return x * x * x * (x * (6 * x - 15) + 10); };
 
 // ------------------------------------------------------------------------------------------------- frames --
 // small quaternion helpers on [x, y, z, w] (float64)
@@ -345,7 +349,7 @@ function diveApply(Z, t, S, o = {}) {
     root.quaternion.identity();
     _dvs.set(0, P.below / P.m, P.ahead / P.m);
   } else {
-    const E = Math.max(5, Math.min(90, diveTilt(Z) + (o.dE || 0))) * Math.PI / 180, az = (diveAz(Z) + (o.az || 0)) * Math.PI / 180;
+    const w = diveSwing(Z), E = Math.max(5, Math.min(90, diveTilt(Z) + w * DIVE_SWING.tilt + (o.dE || 0))) * Math.PI / 180, az = (diveAz(Z) + w * DIVE_SWING.turn + (o.az || 0)) * Math.PI / 180;
     DIVE.E = E * 180 / Math.PI; DIVE.az = az * 180 / Math.PI;
     // the content's frame: up leans from the screen's up towards the eye by E; north is screen-up at E = 90
     const d = o.eye || DIVE.eye;
@@ -358,7 +362,7 @@ function diveApply(Z, t, S, o = {}) {
     const south = _dvy.multiplyScalar(-Math.sin(E)).addScaledVector(_dvz, Math.cos(E));   // (-(north): north = up_s sinE - d cosE)
     const east = _dve.crossVectors(up, south);
     _dvm.makeBasis(east, up, south);
-    root.quaternion.setFromRotationMatrix(_dvm).multiply(_dvq.setFromAxisAngle(_dva, az));
+    root.quaternion.setFromRotationMatrix(_dvm).premultiply(_dvq.setFromAxisAngle(_dvz, -w * DIVE_SWING.lean * Math.PI / 180)).multiply(_dvq.setFromAxisAngle(_dva, az));
     _dvs.applyQuaternion(_dvq.copy(root.quaternion).invert());
   }
   root.position.set(0, 0, 0);

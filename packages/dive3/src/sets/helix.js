@@ -8,8 +8,8 @@ const HELIX_FROM = -277, HELIX_FIRST = -273, HELIX_LETTERS = ['#74a898', '#c98a9
 const HELIX_ATOMS = [182, 325], HELIX_NEAR = [-10, 10], HELIX_LATER = 152;   // (how wide the thread is, px, where its atoms begin to show and where they are out; the letters drawn at their finest, counted from the focus: what the page's last picture holds; and how wide a piece no letter takes the place of is when it takes its finer form)
 const _hv = v => 'vec3(' + v.map(x => x.toFixed(4)).join(', ') + ')';
 const HELIX_MOVE = `#define DNA_REST 0.4
-${DNA_HEAD}attribute vec3 aFrom; attribute vec2 aFromN; uniform highp sampler2D uWay; uniform float uWayN, uAtoms; uniform vec3 uBondN, uBondC; uniform mat4 uLetter;
-vec4 helixIn(float i, float r) { return texture2D(uWay, vec2((floor(i) + 0.5) / uWayN, (r + 0.5) / 3.0)); }   // (nothing between two numbers but what helixAt makes)
+${DNA_HEAD}attribute vec3 aFrom; attribute vec2 aFromN; uniform highp sampler2D uWay; uniform float uWayN, uAtoms; uniform vec3 uBondN, uBondC; uniform mat4 uLetter; uniform vec2 uTape;
+${TAPE_LIT}vec4 helixIn(float i, float r) { return texture2D(uWay, vec2((floor(i) + 0.5) / uWayN, (r + 0.5) / 3.0)); }   // (nothing between two numbers but what helixAt makes)
 vec4 helixAt(float x, float r) { return mix(helixIn(x, r), helixIn(x + 1.0, r), fract(x)); }
 // matt ivory and muted letters, no gloss: soft light round every strand, warm and darker where it lies close to its neighbours; a little deeper in its own colour
 // at its edges, more so before your room. open: how much of the key light the way it lies open lets in
@@ -19,7 +19,7 @@ void helixCarved(vec3 c0, vec3 n, float open) {
   vCol.rgb *= mix(mix(c * 0.3 + 0.5, vec3(0.66, 0.46, 0.36), r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y = open * (0.45 + 0.55 * o); vKind.y = 0.0; dnaEdge(c0, n);
 }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float s0 = at.w, c = floor(vUv.y * 42.0), disc = uAtoms * step(1.5, c), x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0), e = helixIn(x + 0.5, 2.0).w, on = step(e, -0.5), mo, size = 0.0, base = step(1.5, vKind.x), j = floor(c * 0.5 - disc), i = c - 2.0 * (disc + j), w = 0.5983986 * j, k = helixIn(s0 + j - ${HELIX_FROM.toFixed(1)} + 0.5, 1.0).w, two = mod(k, 2.0);
+  float s0 = at.w, c = floor(vUv.y * 42.0), disc = uAtoms * step(1.5, c), x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0), e = helixIn(x + 0.5, 2.0).w, on = step(e, -0.5), lit = 0.0, mo, size = 0.0, base = step(1.5, vKind.x), j = floor(c * 0.5 - disc), i = c - 2.0 * (disc + j), w = 0.5983986 * j, k = helixIn(s0 + j - ${HELIX_FROM.toFixed(1)} + 0.5, 1.0).w, two = mod(k, 2.0);
   vec3 f = d3Place(aFrom), fn = d3Oct(aFromN), col = aCol.rgb * aCol.rgb, open = n, rim = n; vBake.x = aBake.x; vBake.y = aBake.y;
   at = vec4(0.0, 0.0, 0.0, 1.0);
   if (uAtoms > 0.5) {
@@ -37,6 +37,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (base > 0.5) {   // (which letter: its colour, and in a piece a short one drawn in)
     k = mix(k, k + 1.0 - 2.0 * two, i); if (uAtoms < 0.5) { p.xy += vec2(-sin(w), cos(w)) * (0.4 * mod(k, 2.0) * vUv.x * (1.0 - 2.0 * i)); col = vec3(1.0); }
     col *= mix(DNA_UNREAD, uLetter[int(k + 0.5)].rgb, uSpelt);
+    // (as its letter comes on the tape, scale.js, a base lights up from within, and glows on a little while the letter stands: the strand that is copied more than its partner)
+    k = uTape.x - s0 - j; lit = tapeOn(k, s0 + j) * (0.36 + 1.8 * uTape.y * exp2(-0.9 * max(k, 0.0))) * (1.0 - 0.6 * i);
   }
   vCol.rgb = col; x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0); x = mix(e, x, on);   // (letters that are not drawn all lie in one point at the end of those that are)
   vec4 a = helixAt(x, 0.0), b = helixAt(x, 1.0); vec3 T = normalize(helixAt(x, 2.0).xyz), N = normalize(b.xyz - T * dot(b.xyz, T)), B = cross(T, N);
@@ -50,7 +52,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     else n = normalize(n + E * (mo * max(0.2 - dot(n, E), 0.0)));
     float d = 0.75 - vBake.x; vBake.y = mix(1.0, smoothstep(d - 0.4, d + 0.4, dot(dnaWay(F * open), uKey)), mo);
   }
-  vec3 c0 = dnaAt(p); helixCarved(c0, n, vBake.y); dnaAirs(p, c0, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPulls(p, c0);
+  vec3 c0 = dnaAt(p); helixCarved(c0, n, vBake.y); dnaAirs(p, c0, 1.0); dnaTone(vec3(0.0), vAir.z); vGlow += col * lit; dnaPulls(p, c0);
   // (a finer piece comes in a little nearer than the plainer one it takes over from, D3.melt; its letters do not, or they would show through the old strands)
   if (uAtoms < 0.5 && base > 0.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uDraw); p += ((dnaAt(p) - uEyeC) * M) * (0.0062 / dot(M[0], M[0])); }
 }`;
@@ -64,7 +66,7 @@ SETS.helix = function (K) {
   };
   return dnaSet(K, 'helix', {
     parts: () => [function* () {
-      const U = { uWay: { value: rows() }, uWayN: { value: FORMS.anchor('dna.way').length / 8 }, uLetter: { value: new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h => [...D3.lin(h), 1])) } }, P = FORMS.stats('dna.turn').px, Q = FORMS.stats('dna.letter').px; yield;
+      const U = { uTape: TAPE_U, uWay: { value: rows() }, uWayN: { value: FORMS.anchor('dna.way').length / 8 }, uLetter: { value: new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h => [...D3.lin(h), 1])) } }, P = FORMS.stats('dna.turn').px, Q = FORMS.stats('dna.letter').px; yield;
       const bond = k => new THREE.Vector3(...FORMS.anchor('dna.bonds').slice(k, k + 3)), mat = uAtoms => (l, geo) => dnaMat(geo, 'dry', HELIX_MOVE, HELIX_BODY, { ...U, uAtoms: { value: uAtoms }, uBondN: { value: bond(0) }, uBondC: { value: bond(3) } }, null, { morph: false });
       // (a stretch's pieces come together, as the links' own pieces there go: dnaCarved. They are near, so drawn first of all; but while they come in they are drawn after the band they
       // take over from, else it is hidden by what one hardly sees yet and the thread stands black for a moment)
