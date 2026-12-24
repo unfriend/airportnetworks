@@ -335,7 +335,7 @@ void main() {
     return { hx: 0, hy: Z.hipsY, hz: Z.midZ, floor: 0, yaw: 0, up: 0, roll: 0, sway: 0, bend: 0, turn: 0, twist: 0,
       legs: Z.legs.map(l => ({ x: l.rest[0], y: l.rest[1], z: l.rest[2], a: l.alpha, yw: 0, toe: 0, out: 0, rel: false, rx: 0, ry: 0, rz: 0 })), slide: [0, 0],
       neck: 0, look: { yaw: 0, up: 0, roll: 0 }, ear: [0, 0], flat: [0, 0], lid: 0, low: 0, jaw: 0, eye: [0, 0], pupil: 0.3, breath: 0, whisk: 0,
-      tail: { up: 0.1, curl: 0, side: 0, tip: 0, wrap: 0 } };
+      tail: { up: 0.1, curl: 0, side: 0, tip: 0, wrap: 0, lie: 0 } };
   }
   function makeRig() {
     const n = NAMES.length, r = { R: [], P: [], fat: new Float64Array(n), tp: null, tq: null };
@@ -416,14 +416,15 @@ void main() {
     if (!G.tp) { G.tp = []; G.tq = []; for (let i = 0; i <= n; i++) { G.tp.push([0, 0, 0]); G.tq.push([0, 0, 0]); } G.tnew = true; }
     child(G, Z.tail[0]); const p0 = P[Z.tail[0]]; T1[0] = p0[0]; T1[1] = p0[1]; T1[2] = p0[2];
     const hp = Math.asin(clamp(h[5], -1, 1));   // (how much the hips lean: the pose is mostly the world's)
-    let up = t.up - 0.12, yw = 0;
+    let up = t.up - 0.12, yw = 0, ul = 0;
     const byaw = Math.atan2(h[2], h[8]);
     for (let i = 0; i <= n; i++) {
       const c = G.tp[i], q = G.tq[i];
       if (i === 0) { c[0] = q[0] = p0[0]; c[1] = q[1] = p0[1]; c[2] = q[2] = p0[2]; continue; }
       const f = (i - 1) / (n - 1);
       up += t.curl * (0.35 + 0.65 * f) * (i > 1 ? 1 : 0.3) + (f > 0.6 ? t.tip * (f - 0.6) * 2.2 : 0); yw += t.side * (0.6 + 0.8 * f) + t.wrap * (i > 1 ? 0.33 : 1.15);
-      const cu = Math.cos(up), a = byaw + PI + yw; T1[0] += Math.sin(a) * cu * L; T1[1] += Math.sin(up) * L; T1[2] += Math.cos(a) * cu * L;
+      if (t.lie > 0.01) { const h = T1[1] - (S.floor || 0) - 0.013; ul = -Math.asin(clamp(h / (L * 1.25), -0.5, 0.97)); }   // (a tail that lies: down to the floor, then along it)
+      const u = mix(up, ul, t.lie || 0), cu = Math.cos(u), a = byaw + PI + yw; T1[0] += Math.sin(a) * cu * L; T1[1] += Math.sin(u) * L; T1[2] += Math.cos(a) * cu * L;
       if (G.tnew || !dt) { for (let j = 0; j < 3; j++) c[j] = q[j] = T1[j]; continue; }
       const kf = mix(34, 13, f), g = 1 - Math.exp(-dt * kf), dmp = Math.exp(-dt * mix(16, 7, f));
       for (let j = 0; j < 3; j++) { const v = (c[j] - q[j]) * dmp; q[j] = c[j]; c[j] += v * 0.55 + (T1[j] - c[j]) * g; }
@@ -480,24 +481,25 @@ void main() {
     stand: { hy: 0.214, neck: 0.30, f: [0.026, 0.118], h: [0.030, -0.116], fa: 53, ha: 64, tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
     // (tail up, its tip bent over: a cat that is glad to see you)
     greet: { hy: 0.216, neck: 0.42, f: [0.026, 0.118], h: [0.030, -0.116], fa: 53, ha: 64, tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
-    sit: { hy: 0.083, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.040, 0.028], fa: 62, ha: 5, out: 0.30, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.80 } },
-    loaf: { hy: 0.076, up: 0.10, bend: -0.16, neck: 0.42, h: [0.040, -0.030], ha: 4, out: 0.12, side: true, rel: [{ x: -0.014, y: -0.070, z: 0.022, a: 176, toe: 20 }, { x: -0.014, y: -0.070, z: 0.016, a: 176, toe: 20 }], tail: { up: -0.42, curl: 0.03, wrap: 0.55 } },
-    sphinx: { hy: 0.076, up: 0.08, bend: 0.02, neck: 0.46, f: [0.030, 0.190], h: [0.044, -0.030], fa: 3, ha: 4, out: 0.15, side: true, tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12 } },
+    sit: { hy: 0.083, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.040, 0.028], fa: 62, ha: 5, out: 0.30, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.80, lie: 1 } },
+    loaf: { hy: 0.076, up: 0.10, bend: -0.16, neck: 0.42, h: [0.040, -0.030], ha: 4, out: 0.12, side: true, rel: [{ x: -0.014, y: -0.070, z: 0.022, a: 176, toe: 20 }, { x: -0.014, y: -0.070, z: 0.016, a: 176, toe: 20 }], tail: { up: -0.42, curl: 0.03, wrap: 0.80, lie: 1 } },
+    sphinx: { hy: 0.076, up: 0.08, bend: 0.02, neck: 0.46, f: [0.030, 0.190], h: [0.044, -0.030], fa: 3, ha: 4, out: 0.15, side: true, tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 } },
     crouch: { hy: 0.150, up: -0.24, bend: 0.02, neck: 0.10, f: [0.036, 0.158], h: [0.040, -0.078], fa: 12, ha: 42, out: 0.25, tail: { up: -0.28, curl: 0.05, tip: 0.10 } },
     // asleep, curled up on one side with the nose at the tail
-    curl: { hy: 0.058, up: 0.05, roll: 0.62, bend: -1.05, turn: 1.45, twist: 0.0, neck: -0.2, side: true, head: [2.55, -0.30, 0.45], lid: 1, out: 0.1,
-      rel: [{ x: 0.000, y: -0.095, z: 0.020, a: 100, toe: 30 }, { x: 0.000, y: -0.095, z: 0.000, a: 100, toe: 30 }, { x: 0.000, y: -0.050, z: 0.120, a: 15, toe: 5 }, { x: 0.004, y: -0.045, z: 0.125, a: 15, toe: 5 }], tail: { up: -0.40, curl: 0.03, wrap: -0.62 } },
+    // (the back bends in the floor's own plane: roll 1.15, so 2.3 of bend is shared between nose-down and turn)
+    curl: { hy: 0.058, up: 0.05, roll: 1.15, bend: -2.099, turn: 0.940, neck: -0.2, side: true, head: [3.3, -0.25, 0.5], lid: 1, out: 0.1,
+      rel: [{ x: 0, y: -0.055, z: 0.050, a: 150, toe: 40 }, { x: 0, y: -0.061, z: 0.044, a: 150, toe: 40 }, { x: 0, y: -0.100, z: 0.055, a: 10, toe: 5 }, { x: 0, y: -0.106, z: 0.061, a: 10, toe: 5 }], tail: { up: -0.40, curl: 0.03, wrap: -0.68, lie: 1 } },
     // flat out on its side
     flop: { hy: 0.056, up: 0.0, roll: 1.36, bend: 0.12, turn: 0.18, twist: -0.10, neck: 0.1, side: true, head: [0.30, 0.18, 0.55], out: 0.0,
-      rel: [{ x: 0.010, y: -0.150, z: 0.080, a: 60, toe: 25 }, { x: 0.000, y: -0.155, z: 0.055, a: 70, toe: 30 }, { x: 0.012, y: -0.165, z: -0.050, a: 80, toe: 25 }, { x: 0.000, y: -0.170, z: -0.020, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2 } },
+      rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 } },
   };
-  const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, sway: 0, sx: 0, q: 5.2, hq: 8.5,
+  const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, tl: 0, sway: 0, sx: 0, q: 5.2, hq: 8.5,
     f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
     W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = 5.2; W.hq = 8.5;
     W.hw = P.head ? 1 : 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
-    W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0);
+    W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
       const w = W.f[i], fr = i < 2, n = (fr ? P.f : P.h) || POSES.stand[fr ? 'f' : 'h'], r = P.rel && P.rel[k > 0 ? i : i ^ 1];
       w.x = n[0]; w.z = n[1]; w.a = ((fr ? P.fa : P.ha) || 0) * DEG; w.rel = !!r; w.w = 9; w.toe = 0; w.lift = 0;
@@ -633,7 +635,7 @@ void main() {
     for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.009 + 0.008 * lw) * st * (Wk + Tq) - 0.002 + 0.004 * lw : 0, 22, dt); }
     B.move = going;
     const T = S.tail, wv = Math.sin(TAU * ph + 0.6), gl = B.tailUp = ease(B.tailUp, B.glad && Tq + Rn < 0.6 ? 1 : 0, 0.35, dt);
-    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.35, -0.10, Tq), 0.12, Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt); T.curl = spr(B, 'tc', going ? mix(mix(0.09, 0.05, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt); T.tip = spr(B, 'tt', going ? mix(0.20 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt);
+    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.35, -0.10, Tq), 0.12, Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt); T.curl = spr(B, 'tc', going ? mix(mix(0.09, 0.05, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt); T.tip = spr(B, 'tt', going ? mix(0.20 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt); T.lie = spr(B, 'tl', going ? 0 : W.tl, 4, dt);
     T.side = spr(B, 'ts', going ? 0.05 * wv * Wk - B.w * 0.03 : W.ts + (W.lid > 0.9 ? 0 : 0.05 * nz(B.t * 0.5 + 3)), 7, dt);
     S.neck = spr(B, 'nk', going ? mix(mix(mix(0.08, 0.0, Tq), -0.14, Rn), -0.30, lw) + 0.25 * gl : W.neck, going ? 8 : 4.5, dt);
   }
@@ -822,6 +824,11 @@ void main() {
       W.q = 5.6; W.roll = mix(W.roll, s * 2.75, on) + 0.30 * wv; W.hy = 0.055; W.turn += 0.45 * wv; W.twist = s * -0.45 * on - 0.35 * wv; W.bend = -0.12; W.hw = 1; W.hyaw = s * 0.45 * on + 0.25 * wv; W.hup = -0.05 * on; W.hroll = mix(W.hroll, s * 1.75, on); W.hq = 6;
       for (let i = 0; i < 4; i++) { const w = W.f[i], u = Math.sin(t * 3.1 + i * 2.1) * on; w.rel = true; w.w = 8; if (i < 2) { w.rx = 0.004; w.ry = -0.120 + 0.022 * u; w.rz = 0.070 + 0.022 * u; w.a = 2.0 + 0.3 * u; w.toe = 0.8; } else { w.rx = 0.028; w.ry = -0.135 + 0.02 * u; w.rz = 0.040 - 0.03 * u; w.a = 1.15; w.toe = 0.4 + 0.2 * u; } }
       W.tt = 0.3 * Math.sin(t * 4); return false;
+    },
+    // its cheek against what it is offered: along one side, then the other, eyes shut, up on its toes
+    bunt(B, W, a, t) {
+      const T = a.T || 5, on = hat(t, 0, 0.4, T - 0.4, T); if (t > T) return true; const u = Math.sin(TAU * t / 2.6 + (a.s < 0 ? PI : 0)), v = Math.cos(TAU * t / 2.6 + (a.s < 0 ? PI : 0)), e = Math.sign(u) * Math.pow(Math.abs(u), 0.6);
+      W.hw = 1; W.hq = 6; W.hyaw = (a.yaw || 0) - 0.55 * e * on; W.hroll = 0.62 * e * on; W.hup = (a.up || 0) * on + 0.10 * Math.abs(v); W.sx += 0.016 * e * on; W.sz += (0.022 + 0.016 * Math.abs(v)) * on; W.hy += 0.006 * on; W.neck += 0.10 * on; W.lid = Math.max(W.lid, 0.9 * on); W.roll += 0.05 * e * on; W.turn += -0.10 * e * on; B.earFlat = 0.18 * on; return false;
     },
     shake(B, W, a, t) { const T = 0.75, k = hat(t, 0, 0.12, T - 0.3, T); W.hw = 1; W.hq = 60; W.hup = -0.12; W.hyaw = 0.12 * k * Math.sin(TAU * 5.4 * t + 1); W.hroll = 0.55 * k * Math.sin(TAU * 5.4 * t); W.lid = k > 0.1 ? 0.9 : 0; B.earFlat = Math.max(0, 0.5 * k); return t > T; },
   };
@@ -1028,7 +1035,8 @@ void main() {
     // a hand held low: comes, sniffs at it, and puts its cheek to it
     hand(N, O, dt) {
       const B = N.B, h = N.hnd; if (!h || !h.ok || h.y - B.y > 0.62) return true; lookAt(B, h.x, h.y, h.z); const dx = h.x - B.x, dz = h.z - B.z, d = hyp(dx, dz); B.glad = d > 0.5; if (d > 1.9 || N.t > 22) return true;
-      if (d > 0.36) { go(N, O, h.x - dx / d * 0.28, h.z - dz / d * 0.28, d > 1 ? 0.95 : 0.55, 0.05, true); N.t0 = N.t; } else { B.wantV = 0; if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) > 0.6) B.wantYaw = Math.atan2(dx, dz); else B.wantYaw = null; B.pose = h.y - B.y > 0.40 ? 'sit' : 'greet'; B.whiskT = 0.4 + 0.3 * Math.sin(N.t * 24) * (N.t - N.t0 < 1.6 ? 1 : 0); }
+      if (d > 0.36) { go(N, O, h.x - dx / d * 0.28, h.z - dz / d * 0.28, d > 1 ? 0.95 : 0.55, 0.05, true); N.t0 = N.t; } else { B.wantV = 0; if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) > 0.6) B.wantYaw = Math.atan2(dx, dz); else B.wantYaw = null; B.pose = h.y - B.y > 0.40 ? 'sit' : 'greet'; B.whiskT = 0.4 + 0.3 * Math.sin(N.t * 24) * (N.t - N.t0 < 1.6 ? 1 : 0);
+        if (N.t - N.t0 > 1.9 && !B.act && B.wantYaw === null) { act(N, 'bunt', { T: rnd(3.9, 7.8), yaw: clamp(wrap(Math.atan2(dx, dz) - B.yaw), -0.5, 0.5), up: clamp((h.y - B.y - 0.26) * 2.2, -0.3, 0.5) }); N.t0 = N.t + rnd(3, 8); if (Math.random() < 0.3) meow(N, 'soft'); } if (B.act && B.act.k === 'bunt') { B.look.on = false; N.purr = Math.max(N.purr, 0.6); } }
       return false;
     },
   };
