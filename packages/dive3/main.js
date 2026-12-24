@@ -3432,7 +3432,7 @@ function*D3_CELLS(set,K,F,N){
  reds.forEach((g,i)=>g.show(Z<-3.05&&Z>-5.2?(i?Math.min(105,.75*7.8*far):7.8*far):0,g.within(reach),D3.meltW(Z)));kup.show(Z<-3.1&&Z>-5.2?20*far:0,kup.within(Z<-4.62?40:Math.max(reach,60)),D3.meltW(Z));
  },
  share:Z=>(Z<FROM?Math.min(1,.3*Math.pow(10,2*(-3.2-Z))):0),
- load(Z){return Z<FROM&&Z>OUT?[{family:'wet',name:'cells.block',share:.95*this.share(Z),over:1.15,ops:D3.ops(block.material).f}]:[];},
+ load(Z){return Z<FROM&&Z>OUT?[{family:'wet',name:'cells.block',share:.95*this.share(Z)*(1-.6*sm(-4.5,-4.9,Z)),over:1.15,ops:D3.ops(block.material).f}]:[];},
  counts(Z){
  const on=Z<FROM&&Z>OUT,c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]};
  if(on){for(const o of[block,bed,sheet])if(o.visible){c.draws++;c.tris+=lobTris(o);}for(const[g,name,d]of[...reds.map(g=>[g,'cells.red',7.8]),[kup,'cells.kupffer',20]]){c.draws+=g.draws;c.tris+=g.tris;if(g===reds[1])continue;const st=FORMS.stats(name),w=D3.px([0,.4,0],d*u.uScale.value),l=st.px.findIndex(q=>w>=q);c.models.push({name,px:w,level:g.at,levels:st.px.map((q,i)=>({px:q,tris:st.tris[i]})),here:g.draws>0});}}
