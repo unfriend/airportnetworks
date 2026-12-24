@@ -21,7 +21,7 @@ function storyHTML() {
     ways: title('ways') + p('ways.down') + p('ways.up') + hot('ways.again') + credits('ways'),
     hold: title('hold') + p('hold.grass') + p('hold.seep') + p('hold.arm') + hot('hold.idea') + credits('hold'),
     trial: title('trial') + p('trial.plots', F.plots) + p('trial.days', F.samples) + p('trial.green', F.green[0], F.green[1]) + p('trial.nitrate', F.no3[0], F.no3[1], F.no3p) + hot('trial.jar', F.jar[0], F.jar[1], F.n2o[0], F.n2o[1], F.n2op) + credits('trial'),
-    crowd: title('crowd') + p('crowd.ask') + p('crowd.lights', num(F.kindsRound), num(F.drawn)) + p('crowd.feed', num(F.byFert), num(F.common)) + p('crowd.wheat', F.byLine, num(F.common)) + hot('crowd.two') + p('crowd.hang', num(F.nodes), num(F.links)) + p('crowd.mix') + credits('crowd'),
+    crowd: title('crowd') + p('crowd.ask') + p('crowd.lights', num(F.kindsRound), num(F.drawn)) + p('crowd.feed', num(F.byFert), num(F.common)) + p('crowd.wheat', F.byLine, num(F.common)) + hot('crowd.two') + p('crowd.hang', num(F.nodes), num(F.links), num(LIGHTS.drawn())) + p('crowd.mix') + credits('crowd'),
     one: title('one') + p('one.so') + hot('one.hints') + p('one.next') + p('one.this') + credits('one'),
   };
 }

@@ -55,9 +55,9 @@ export const LINES = [
   ["crowd.feed", "Fertiliser: <b>{0} of the {1}</b> common kinds answer.", "Give them fertiliser, and about half of the common ones answer.", 2.2],
   ["crowd.wheat", "The wheat: <b>{0}</b> of {1}.", "Now change the wheat instead.", 3.6],
   ["crowd.two", "No clear change from the wheat line.", "Two. Two, out of more than three thousand.", 1.6],
-  ["crowd.hang", "{0} kinds, {1} links: kinds whose numbers rise and fall together. <b>That is not working together.</b>", "We've hung together the ones that come and go together. They share good days, and bad days. It doesn't mean they work together.", 1.4],
+  ["crowd.hang", "{0} kinds, {1} links ({2} drawn): kinds whose numbers rise and fall together. <b>That is not working together.</b>", "We've hung together the ones that come and go together. They share good days, and bad days. It doesn't mean they work together.", 1.4],
   ["crowd.mix", "Shuffle the samples, and <b>not one link</b> is left: the pattern is real. It follows the feed and the plots; the wheat line explains under 1 per cent of any big group's ups and downs.", "Mix up the samples, and it all falls apart. So the pattern's real. It just isn't about the wheat.", 2.0],
-  ["crowd.credits", "Kinds are sequence variants of the 16S rRNA gene; the common ones make up 95 per cent of what was read. The network was built for this story and is not the authors' analysis: Spearman's correlation of at least 0.6, false discovery under 5 per cent. Where a light hangs has no meaning but who its neighbours are.", "", 0],
+  ["crowd.credits", "Kinds are sequence variants of the 16S rRNA gene; the common ones make up 95 per cent of what was read. The network was built for this story and is not the authors' analysis: Spearman's correlation of at least 0.6, false discovery under 5 per cent. Where a light hangs has no meaning but who its neighbours are; each big group brightens and dims as its kinds did in 12 of the 120 samples.", "", 0],
   ["one.title", "One that didn't", "", 0],
   ["one.so", "A wheat that stays green for longer. Ground that loses less nitrate. A crowd that shows no clear change.", "So: a wheat that stays green for longer. Ground that loses less. And a crowd that hardly seems to notice.", 1.0],
   ["one.hints", "<b>Strong indications, not yet proof.</b>", "Those are strong hints. They aren't proof.", 1.4],
@@ -106,7 +106,7 @@ const WAY = [
   ['trial.green', 1.2, '[-5.875, .62, -1.0]', .86, 'ground(9, 0)'], ['trial.green', 5.4, '[-5.875, .60, -.8]', .76, 'ground(8, 2)'], ['trial.green', 7.4, '[-2.1, .45, -.5]', 2.7, 'ground(15, 0)'], ['trial.nitrate', 2.2, '[1.625, -.05, -.02]', .66, 'ground(13, 0)'], ['trial.nitrate', 6.0, '[1.625, -.12, -.02]', .48, 'ground(9, 0)'],
   ['trial.jar', .8, 'JARS', .15, 'ground(7, 0)'], ['trial.jar', 9.6, 'JARS', .125, 'ground(6, 3)'],
   // 6 the crowd: night; the lights over the plots
-  ['crowd.ask', 2.4, '[1.6, 2.4, -8]', 5.2, 'ground(16, 0)'], ['crowd.lights', 4.0, '[1.6, 4.0, -9.5]', 6.8, 'ground(11, 0)'], ['crowd.wheat', 1.0, '[1.6, 4.4, -9.5]', 6.6, 'ground(9, 5)'], ['crowd.two', 1.6, '[1.6, 4.4, -9.5]', 5.6, 'ground(9, 7)'], ['crowd.hang', 5.0, '[1.6, 4.8, -9.5]', 5.0, 'ground(7, -2)'], ['crowd.mix', 6.6, '[1.6, 3.8, -9.0]', 6.0, 'ground(9, -4)'],
+  ['crowd.ask', 3.2, '[.6, 1.7, -5.6]', 2.3, 'ground(9, 22)'], ['crowd.ask', 6.4, '[-.6, 2.4, -8.4]', 3.2, 'ground(3, 44)'], ['crowd.lights', 4.0, '[-1.2, 4.0, -10.2]', 3.6, 'ground(-2, 62)'], ['crowd.feed', 3.0, '[-1.0, 4.4, -10.4]', 3.6, 'ground(-3.5, 67)'], ['crowd.two', 0, '[-1.2, 4.3, -10.2]', 3.3, 'ground(-3.5, 69)'], ['crowd.hang', 4.2, '[-.6, 4.8, -10.4]', 4.3, 'ground(-2.5, 67)'], ['crowd.mix', 6.4, '[-.4, 4.7, -10.2]', 4.2, 'ground(-2.5, 60)'],
   // 7 one that didn't: down to our plant, to the hair; up the root and the stem with the atom, into the ear; sunrise
   ['one.so', 4.0, '[.9, 1.1, -3.4]', 1.9, 'ground(9, -4)'], ['one.hints', 1.4, '[.10, .30, -.10]', .34, 'ground(9, 0)'], ['one.next', 1.4, 'at(-2.0e-4, 2.6e-4, 0)', .00085, 'ground(10, 0)'], ['one.next', 4.0, 'at(-9.0e-4, 1.5e-3, 0)', .0021, 'ground(9, 0)'],
   ['one.next', 6.6, '[.016, -.012, -.012]', .021, 'ground(6, 0)'], ['one.next', 8.2, '[.006, .16, -.030]', .13, 'ground(5, 0)'], ['one.next', 10.0, '[.003, .58, -.042]', .24, 'ground(3, 0)'], ['one.this', .4, 'EAR', .085, 'ground(2, -3)'], ['one.this', 3.4, 'EAR', .078, 'ground(1, -6)'], ['one.this', 8.2, '[.21, .86, -.33]', .34, 'ground(3, 13)'],
@@ -145,10 +145,11 @@ move('root_seep', 0, ['hold.idea', 2.0, 4.5, 1], ['trial.plots', 3, .1, 0]);
 move('dunes_seep', 0, ['hold.seep', 1.2, 4.0, 1]);
 move('cell_borrowed', 0, ['hold.arm', 2.8, 1.4, 1]);
 move('crowd_rise', 0, ['crowd.ask', 2.6, 6.5, 1], ['one.so', 0, 4.5, 0]);
-move('crowd_feed', 0, ['crowd.feed', .8, 2.2, 1], ['crowd.wheat', 0, 1.2, 0]);
-move('crowd_two', 0, ['crowd.wheat', 2.6, 1.6, 1], ['crowd.hang', 0, 1.2, 0]);
+move('crowd_feed', 0, ['crowd.feed', .8, 3.8, 1], ['crowd.wheat', -.3, 1.6, 2, 'the amber goes out again']);
+move('crowd_two', 0, ['crowd.wheat', 1.0, 2.4, 1], ['crowd.two', -.05, 1.3, 2, 'the one, and the other'], ['crowd.hang', 0, 1.6, 0]);
 move('crowd_net', 0, ['crowd.hang', .2, 4.2, 1], ['one.so', 0, 3, 0]);
-move('crowd_mix', 0, ['crowd.mix', .8, 3.0, 1]);
+move('crowd_mix', 0, ['crowd.mix', .6, 2.4, 1], ['crowd.mix', 3.9, 2.4, 0, 'in their own order again']);
+move('crowd_days', 0, ['crowd.hang', 3.0, 9.0, 5]);
 
 // ================================================================= sounds ==
 // everything happens at the middle of the picture (the trip's origin). A drop to a smaller scale is air moving past, lower the deeper
