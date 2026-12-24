@@ -24,8 +24,8 @@
 //      0.03, 99th percentile of the 16 x 16 pixel tiles' means at most 0.15; and the picture's mean luminance never falls
 //      over 30 % within 0.05 decades (a fade to black). A ground seen aslant grows in perspective, not like a picture: where the
 //      magnified picture differs by more than 0.02, the frame is also predicted as a flat ground at the focus's height and one
-//      in the cutting plane (0.4 units over it), and the best of the three counts: a pop is in none of them. What stands up
-//      from its ground has a parallax still: take small steps. The worst steps come as pictures (predicted | drawn | difference x 4).
+//      in the cutting plane (0.4 units over it), and, where that is still more than 0.02, pixel by pixel by its own depth, for what stands up from its ground; the best of them counts: a pop is in none
+//      of them. What moves by itself (a bead that slides on its sheet, an opening that opens) is in none either: look at the picture. --pass sweeps the cell and the nucleus at twice the size. The worst steps come as pictures (predicted | drawn | difference x 4).
 //   J  changes of level: --swaps <z0:z1|key|all>
 //      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most

@@ -293,7 +293,10 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   strip between two grounds). A scene is not finished on the page's I and J alone: a parent that is off the page's picture may
   still stand beside you. (The page's I goes in steps of 0.01 decades; from the cells on in 0.004, where
   the crowd's own parallax is more than the limit in a longer step: what is a pop does not shrink with the step.) I predicts a frame as the picture before it magnified, and as a flat ground
-  seen aslant, at the focus's height and in the cutting plane: the best of the three counts (since 23 December 2026; before, the lobules failed by their own perspective). 
+  seen aslant, at the focus's height and in the cutting plane, and pixel by pixel by its own depth: the best counts. The cell and the nucleus, whose rows are a pixel or two wide at 320 x 200, are swept
+  at 640 x 400 (24 December 2026).
+  **Known red** (24 December 2026, looked at large, frame by frame): J around you at Z -6.149 (0.074) and in AR at -6.153 (0.092) and -6.284 (0.067), at the lower right edge: the dark channel between two
+  sheets of the cell's ER passes through the corner as they drift by themselves; no level changes there and nothing opens. The limit stays; anything else J says of the nucleus is new.
 - **Frame after frame, as a viewer sees it: `node packages/dive3/src/film.mjs`** (the picture tests step in decades; its head lists every option):
   `--strip <s|rec:s|z:Z> [--view page|sur|ar] [--sway]`: 24 consecutive frames at 1/72 s, a sheet, the worst place close up and a film four times slower.
   `--scan <chapter|all> [--view ..] [--sway]`: a chapter's runs across every hand-over and spread evenly, a table of moments with the mesh at fault, the
