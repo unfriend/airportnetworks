@@ -1,63 +1,63 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 78: The font, the story list and the cards (7.7 KB)
-- 148: Starting a story: listeners and the renderer (19.3 KB)
-  - 231: What the shell reads of a story (the declared hook) (2.9 KB)
-  - 261: Pages that are not stories: the contract (3.3 KB)
-  - 294: The headset's eyes are the shell's (v228) (4.7 KB)
-- 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
-- 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 451: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
-  - 609: What a story states and what it hears (v277) (31.4 KB)
-- 907: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 952: Loading, and taking over a headset session (3.4 KB)
-- 986: The start screen and the address (26.5 KB)
-- 1219: Repeat and the slideshow (3.6 KB)
-- 1257: Placement in the headset (8.1 KB)
-- 1332: Settings (`HOST.settings`) (5.6 KB)
-- 1386: Labels, cards, free moving and subtitles (3.9 KB)
-- 1423: The frame rate and the refresh rate (4.6 KB)
-- 1465: Automatic quality (11.1 KB)
-- 1567: Sharp text: the modes (4.0 KB)
-- 1607: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
-- 1672: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1698: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1753: Moving with the sticks (5.4 KB)
-- 1803: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1850: The sticks while carrying (v270) (6.8 KB)
-- 1912: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1999: Focus mode (3.4 KB)
-- 2031: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2099: Panels per story (4.2 KB)
-- 2145: Developer mode (`HOST.dev`) (9.3 KB)
-- 2229: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2310: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2425: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2474: The two sound switches and the narration switch (4.4 KB)
-- 2527: What plays when, and the background (2.3 KB)
-- 2560: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2593: Sounds inside the stories (phase 2) (4.5 KB)
-- 2634: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2693: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2757: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2816: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2881: Run logs (*Record a run*) (16.1 KB)
-  - 3030: Reading notes in a headset (v148) (2.4 KB)
-- 3056: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3192: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3495: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3570: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3661: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3682: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3771: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3837: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3955: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4000: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4010: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4031: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4148: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4241: From CLAUDE.md (6.1 KB)
+- 78: The font, the story list and the cards (8.6 KB)
+- 158: Starting a story: listeners and the renderer (19.3 KB)
+  - 241: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 271: Pages that are not stories: the contract (3.3 KB)
+  - 304: The headset's eyes are the shell's (v228) (4.7 KB)
+- 350: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
+- 446: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 461: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
+  - 619: What a story states and what it hears (v277) (31.4 KB)
+- 917: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 962: Loading, and taking over a headset session (3.4 KB)
+- 996: The start screen and the address (26.5 KB)
+- 1229: Repeat and the slideshow (3.6 KB)
+- 1267: Placement in the headset (8.1 KB)
+- 1342: Settings (`HOST.settings`) (5.6 KB)
+- 1396: Labels, cards, free moving and subtitles (3.9 KB)
+- 1433: The frame rate and the refresh rate (4.6 KB)
+- 1475: Automatic quality (11.1 KB)
+- 1577: Sharp text: the modes (4.0 KB)
+- 1617: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
+- 1682: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1708: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1763: Moving with the sticks (5.4 KB)
+- 1813: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1860: The sticks while carrying (v270) (6.8 KB)
+- 1922: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 2009: Focus mode (3.4 KB)
+- 2041: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2109: Panels per story (4.2 KB)
+- 2155: Developer mode (`HOST.dev`) (9.3 KB)
+- 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2320: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
+- 2435: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2484: The two sound switches and the narration switch (4.4 KB)
+- 2537: What plays when, and the background (2.3 KB)
+- 2570: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2603: Sounds inside the stories (phase 2) (4.5 KB)
+- 2644: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2703: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2767: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2826: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2891: Run logs (*Record a run*) (16.1 KB)
+  - 3040: Reading notes in a headset (v148) (2.4 KB)
+- 3066: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3202: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3505: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3580: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3671: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3692: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3781: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3847: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3965: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4010: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4020: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4041: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4158: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4251: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -89,7 +89,7 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   index: 1.5 s, 4 s when the address names a key, then up to 30 s more while there is no card at all, and with none the
   studio (the first page in `STORY_EXTRA`; the design room until v217) opens behind the Stories screen. Since v219 (the
   owner, 26 November 2026: "the start page should load nothing in the background, just have the cards there") an address
-  with no story (no key, `#stories`, `#experiments`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
+  with no story (no key, `#stories`, `#experiments`, `#earlier`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
   `explore` or `arr` starts nothing: the Stories screen over the page's plain background, the loading line gone, no
   renderer, no story file, narration or miniatures fetched by the page until a card is picked (`engine.js` neither: it
   comes with the first story opened; the service worker's install takes every story's `main.js` and miniatures in the
@@ -103,47 +103,57 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   the Stories screens say *Network stories* (`HOST.menu.title()`); `HOST.count()` stays only for packages built before
   v188, whose headset title still uses it. The headset Stories screen lays its cards out in two rows from their number
   (`xrLandingCards`, built again when `HOST.listRev` moves on).
-- Two sets of cards (v188, `HOST.menu`; the owner: "add one card at the end called experiments that opens another cards
-  arch menu with the hidden and experimental things that are not in the main menu"): the main set is `HOST.list` (the
-  packages with `list: "stories"` in their `story.json`, the tutorial last) and then a card *Experiments*; that set is
-  `HOST.packages.experiments()` (`list: "experiments"`: proteins, the flock, the robot gang, the cell stress test, the
-  hello example, and since v189 the CDK5 story, since v212 the exposome story; *Back into the cell* has been on the main cards since v188) and then a card *Network stories* back. The same on the page (`HOST.cards`, `#picker.exp`, the title
-  and lede follow) and in the headset (the card arch: `xrLandList()` is `HOST.menu.cards()`, its header
-  `xrLandTitle()`, a menu card's button says *Open*). A menu card's key (`experiments`, `stories`) is no story: the
-  page's click and `HOST.go` open its set (`HOST.menu.open`, which moves `HOST.listRev` so every arch is built again).
-  The set on show is this device's, never in a room's state; `HOST.start` sets it to the started story's
-  (`HOST.menu.follow`), so the Stories screen opens on the set the story is in; `#experiments` opens on that set.
-  `HOST.stories()` is every story of both sets: what a shared room may run (Add, an All stories circle's pick, a
-  station's clock); Arrange all, Repeat all and the default start see only `HOST.list`. `hidden` still means hidden
-  (developer mode on the main set, and the address): no package uses it now.
-- Link cards (v200; `LINKS` in `HOST.menu`): cards on the Experiments set, after its packages and before the card back,
-  that open a page at an address rather than a story: *Studio* (`studio-card`: `#studio`) and *Tracker guide*
-  (`tracker-guide`: `#studio&scenes=examples&scene=tracker-guide&visit`, the studio's example visiting). Each has a key of
-  its own (never a story's), `menu: 'link'` (the arch's button says *Open*, as for a menu card: no story code changed), and
-  is no story: `HOST.stories()`, Arrange all, a room's Add and the packages never see it; shown only while the shell knows
-  its page (`HOST.meta`). `HOST.menu.link(key)` finds one; `HOST.menu.go(key)` (the page's click and `HOST.go`) gives the
-  page its address just before it starts (`HOST.start(key, '<address>')`: a string `keepHash` is written by `HOST.hist`
-  then, after the menu has followed the story, so the page reads its words: the studio's `HP0`), or starts the page on
-  show again with it (`HOST.run`); the set stays the Experiments one (`M.link`, `follow`). In a shared room it starts the
-  page as any story there, without the address (the scene there is the room's). An older shell has no link cards. A story the list does not have (a shared
+- Three sets of cards (two from v188, the third v404; `HOST.menu`; the owner: "add one card at the end called
+  experiments that opens another cards arch menu with the hidden and experimental things that are not in the main
+  menu"): the main set is `HOST.list` (the packages with `list: "stories"` in their `story.json`, the tutorial last)
+  and then a card *Experiments*; that set is the packages of `HOST.packages.experiments()` (`list: "experiments"`)
+  that do not say `earlier`: the ten stories told again in 3D, *The living network* and *All the way in 3*; then a
+  card *Earlier experiments* and a card *Network stories* back. The third set, *Earlier experiments* (v404; the owner,
+  24 December 2026: "can we clean up experiments a bit? like add a new card for old stories under experiments and move
+  most of what we currently have in experiments into that", and "keep the living network and all the way in 3 in
+  experiments too"): the Experiments packages whose `story.json` also says `"earlier": true`, then the link cards and
+  developer mode's (below), then a card *Experiments* back. An empty set gets no card. Nothing but the cards knows the
+  field: `HOST.packages.experiments()`, `HOST.stories()`, a shared room's lists, the performance run and the tools
+  take an earlier experiment as any other, and a shell from before v404 shows it among the Experiments. The same on
+  the page (`HOST.cards`, `#picker.exp` on both sets behind the main one, the title and lede follow) and in the
+  headset (the card arch: `xrLandList()` is `HOST.menu.cards()`, its header `xrLandTitle()`, a menu card's button says
+  *Open*). A menu card's key (`experiments`, `earlier`, `stories`) is no story: the page's click and `HOST.go` open
+  its set (`HOST.menu.open`, which moves `HOST.listRev` so every arch is built again). The set on show is this
+  device's, never in a room's state; `HOST.start` sets it to the started story's (`HOST.menu.follow`), so the Stories
+  screen opens on the set the story is in; `#experiments` and `#earlier` open on theirs. `HOST.stories()` is every
+  story of all three sets: what a shared room may run (Add, an All stories circle's pick, a station's clock); Arrange
+  all, Repeat all and the default start see only `HOST.list`. `hidden` still means hidden (developer mode on the main
+  set, and the address): no package uses it now.
+- Link cards (v200; `LINKS` in `HOST.menu`): cards on the earlier set (v404; the Experiments set before), after its
+  packages and before the card back, that open a page at an address rather than a story: *Studio* (`studio-card`:
+  `#studio`) and *Tracker guide* (`tracker-guide`: `#studio&scenes=examples&scene=tracker-guide&visit`, the studio's
+  example visiting). Each has a key of its own (never a story's), `menu: 'link'` (the arch's button says *Open*, as
+  for a menu card: no story code changed), and is no story: `HOST.stories()`, Arrange all, a room's Add and the
+  packages never see it; shown only while the shell knows its page (`HOST.meta`). `HOST.menu.link(key)` finds one;
+  `HOST.menu.go(key)` (the page's click and `HOST.go`) gives the page its address just before it starts
+  (`HOST.start(key, '<address>')`: a string `keepHash` is written by `HOST.hist` then, after the menu has followed the
+  story, so the page reads its words: the studio's `HP0`), or starts the page on show again with it (`HOST.run`); the
+  set stays the earlier one (`M.link`, `follow`). In a shared room it starts the page as any story there, without the
+  address (the scene there is the room's). An older shell has no link cards. A story the list does not have (a shared
   room's station from a newer copy) gets a stand-in, `HOST.unknown(key)`.
-- Developer mode's cards (v230, `TOOLS` in `HOST.menu`; the owner, 28 November 2026: "can you add these as a story card
-  under experiments when dev mode is on?"): *Performance run* (`perfrun-card`) and *Hands-on test* (`handson-card`), on
-  the Experiments set after the link cards and before the card back, only while developer mode is on (`HOST.dev.set`
-  moves `HOST.listRev` on, so the page's cards and every story's arch are made again as it is switched, no reload). Like
-  the links they are `menu: 'link'` (the arch's button says *Open*; no story code changed) and no story: never in
-  `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the slideshow, a room's Add or picks, the packages or the
-  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls
-  `HOST.perfRun.start({ part })` (`run` or `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page
-  the start card (*Enter VR*, *Enter AR*, *Run on this page*), in a headset session at once, in a shared room refused.
-  Their length line (*About 75 minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate,
-  `HOST.perfRun.minutes(part)`; `perfrun.js` is asked for as the cards first show, and the cards are made again when it
-  has come (until then they say *Developer mode*). Each has a small picture drawn as an SVG of its own (`svg`: a gauge,
-  and a controller with a tick), shown in the page card's picture slot (`i.pk.svg`); the arch's cards draw no picture for
-  any card, so neither do these. They replace the Stories screen's foot button `#btnPerf` (gone in v230). An entry with `intro: true` (v173, the
-  tutorial: an introduction, not one of the stories) is passed by in three places in `index.html`: `HOST.count()`
-  counts only the entries without it, the default start (no `#key`) builds the first entry without it behind the
-  Stories screen, and Repeat all skips it (from the tutorial itself it goes on to the first story).
+- Developer mode's cards (v230, `TOOLS` in `HOST.menu`; the owner, 28 November 2026: "can you add these as a story
+  card under experiments when dev mode is on?"): *Performance run* (`perfrun-card`) and *Hands-on test*
+  (`handson-card`), on the earlier set (v404; the Experiments set before) after the link cards and before the card
+  back, only while developer mode is on (`HOST.dev.set` moves `HOST.listRev` on, so the page's cards and every story's
+  arch are made again as it is switched, no reload). Like the links they are `menu: 'link'` (the arch's button says
+  *Open*; no story code changed) and no story: never in `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the
+  slideshow, a room's Add or picks, the packages or the performance run's own plan. `HOST.menu.link(key)` finds them
+  too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls `HOST.perfRun.start({ part })` (`run` or
+  `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page the start card (*Enter VR*, *Enter
+  AR*, *Run on this page*), in a headset session at once, in a shared room refused. Their length line (*About 75
+  minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate, `HOST.perfRun.minutes(part)`;
+  `perfrun.js` is asked for as the cards first show, and the cards are made again when it has come (until then they
+  say *Developer mode*). Each has a small picture drawn as an SVG of its own (`svg`: a gauge, and a controller with a
+  tick), shown in the page card's picture slot (`i.pk.svg`); the arch's cards draw no picture for any card, so neither
+  do these. They replace the Stories screen's foot button `#btnPerf` (gone in v230). An entry with `intro: true`
+  (v173, the tutorial: an introduction, not one of the stories) is passed by in three places in `index.html`:
+  `HOST.count()` counts only the entries without it, the default start (no `#key`) builds the first entry without it
+  behind the Stories screen, and Repeat all skips it (from the tutorial itself it goes on to the first story).
 
 ## Starting a story: listeners and the renderer
 
@@ -3065,7 +3075,7 @@ owner: `docs/setup-and-release.md`, "Measuring a headset".
   plan row MR, row 10, step 4, which moved it byte for byte), loaded on demand by `HOST.mods.load('perfRun')` (which asks
   `HOST.extras.tool`; kept by the service worker by its fingerprint once fetched; a change to it needs no `VERSION`, and
   the bench's automatic plans see it in `HOST.extras.fps()`): by `#perfrun` or `#handson` in the address, a run kept from before a
-  reload (`localStorage` `perfRun`), developer mode's two cards on the Experiments set (v230, *Performance run* and
+  reload (`localStorage` `perfRun`), developer mode's two cards on the earlier set (v230, *Performance run* and
   *Hands-on test*: "The font, the story list and the cards"; they replaced the foot button `#btnPerf`) and the Debug tab's rows (*Performance run* or *Stop the run*, and *Hands-on test*; developer
   mode, under *Record a run*; pressed, the menu closes so it is not measured). The cards and the Debug tab's two rows show
   only while the extras' index lists it (`HOST.extras.listed('perfRun')`): a copy without `extras/perfrun/` offers neither

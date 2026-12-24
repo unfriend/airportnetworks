@@ -3,13 +3,13 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 114: Shared rooms (`shared.js`, `relay/`) (13.0 KB)
   - 179: The units of shared.js (3.8 KB)
-- 212: The All stories circle and Back to the lobby (59.0 KB)
+- 212: The All stories circle and Back to the lobby (59.1 KB)
   - 237: The room's arc (4.0 KB)
-  - 276: Walking into it, picking and the switch (4.5 KB)
+  - 276: Walking into it, picking and the switch (4.6 KB)
   - 320: Back to the lobby, pages and Add (1.7 KB)
   - 338: Everyone into one story (developer mode) (7.1 KB)
   - 405: Presenter mode (developer mode) (10.9 KB)
-  - 503: Stories switched off at the circles (developer mode) (8.7 KB)
+  - 503: Stories switched off at the circles (developer mode) (8.8 KB)
   - 579: Everyone's settings back to the defaults (developer mode) (9.9 KB)
   - 669: The join and leave sounds (developer mode) (2.2 KB)
   - 693: Record every device (developer mode) (4.1 KB)
@@ -291,7 +291,7 @@ A unit marked as an inner closure keeps its own names inside it: the language, n
   start, playing, as a station given another story does. Since v329 the presser's own pick (it stands at or follows
   that circle and has not loaded the story yet) is written held, `{ mode: 'story', t: 0, playing: false, at: 0, hold: { by,
   at } }`, and starts once its own copy has loaded ("A pick waits for the presser's copy" below). The studio (a page that is
-  not a story, `STORY_EXTRA`) is picked there too since v329 (`pickable`): the Experiments set's Studio card opens the
+  not a story, `STORY_EXTRA`) is picked there too since v329 (`pickable`): the Studio card (among the earlier experiments since v404) opens the
   studio at that circle, its clock the studio's start (`startClock`: explore, nothing playing), the person still at the
   circle; before, `allPick` let `HOST.start` go on with a key outside `HOST.stories()`, `starting` took it for the person's
   own story and the headset left the circle (the owner, 8 December 2026, headset Barbara, main v327, room FJV: "it throws me
@@ -522,7 +522,7 @@ A unit marked as an inner closure keeps its own names inside it: the language, n
     follows is of that kind; a page that unfollows, or is at a story's own circle, or outside any circle, shows every card,
     its own pick being its own) (`HOST.cards`, `pageCards`): `index.html`'s `HOST.menu.cards()` asks
     `HOST.collab.cardsOff()` (the Set this device leaves out now, `null` elsewhere) and filters the main set, the
-    Experiments set and the studio's two link cards (Studio, Tracker guide: both open the studio in a room, listed while
+    Experiments, the earlier ones and the studio's two link cards (Studio, Tracker guide: both open the studio in a room, listed while
     the Stories screen shows them, `HOST.meta`, as `index.html`'s own list); the page's developer mode's hidden cards
     (`HOST.cards`, not on the tick list) are filtered by the same Set; the Experiments card shows while its set has a card
     left. As the key changes, as the device joins a room with it and as it leaves (the room's code gone), and as a page
@@ -547,7 +547,7 @@ A unit marked as an inner closure keeps its own names inside it: the language, n
   - The controls: the page's Shared dialog has a row of its own under the presenter row (`.sh-off`, shown only in developer
     mode, as `.sh-same`): *Show all* (`data-sh="offall"`, greyed while every story shows), a line saying what it does and who
     changed it, and every card a circle shows as a tick box (`data-shoff="<key>"`, ticked while shown), under *Stories* (the
-    main set) and *Experiments* (the Experiments set, then *Studio, Tracker guide*); a change is written at once
+    main set) and *Experiments* (every experiment, the earlier ones among them, then *Studio, Tracker guide*); a change is written at once
     (`soffList()` gives the list: `{ key, title, set }`). In a headset the Debug tab has no room for another row (about 1,890
     px of 1,920 at its tallest, above: "The menu: Debug tab"), so the page is entered from Everyone into one story's page:
     under the presenter row *Stories at the circles* (`same:off`, lit while some are off, its note beside it) opens it
@@ -1751,7 +1751,7 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   story), the All stories and lobby circles too (never moved, made or removed by it), and since v188 the Experiments
   set's stories (`HOST.menu`, `list: "experiments"`): never placed by it, a circle of one stays where it is. Add (the
   page's picker, the headset's Add page) lists them after the main set's (`HOST.stories()`); an All stories circle's
-  arch can open the Experiments set (this device's own, never the room's) and its pick may be one (`allPick` takes any
+  arch can open the Experiments and the earlier ones (this device's own, never the room's) and its pick may be one (`allPick` takes any
   of `HOST.stories()`); a station of one starts in story mode; no `FORMAT` change (the keys and states are as before). Remove asks first ("Remove for everyone?", 3 s), on the page and in the headset.
 
 ### Station icons and halos
@@ -1835,7 +1835,7 @@ are shown, not judged). The first real run is `docs/headset-runs-2026-12-08.md`,
   whatever circles of scenes stand beside it; `pageOne`, `pageHere`, `HOST.collab.studio(b)`; a room may
   hold several studio circles), refused while the circles are locked; never Arrange all. Its clock starts in explore
   mode.
-  - At an All stories circle (v329): the Experiments set's Studio card there is the circle's pick, as a story's card is
+  - At an All stories circle (v329): the Studio card there (among the earlier experiments since v404) is the circle's pick, as a story's card is
     (`pickable`, `allPickAt`): the studio opens at that circle for everyone there, with the studio's clock (explore,
     nothing playing), and Back to all stories gives the cards again; with the circle's switch on it joins the room's plain
     studio circle, never one made for a scene. Before v329 the card took the person out of the circle ("Walking into it,

@@ -138,8 +138,8 @@ A line a feature, with where it is told; the longer lines until 14 December 2026
   same in place. A VR/AR session survives a change of story: the new story calls `xrAdopt()`.
 - A story builds in steps (`LOAD`, `HOST.progress`), tells its chapters in `CH` on story time, follows its narration
   (`NARRATION_SYNC`) and then opens explore mode (`X`, `render*` and `draw*` twins).
-- Two sets of cards (`HOST.menu`): the main Stories screen and the Experiments set (`story.json` `list:
-  "experiments"`). No count of stories anywhere a user reads it.
+- Three sets of cards (`HOST.menu`): the main Stories screen, the Experiments (`story.json` `list: "experiments"`)
+  and, behind a card there, the earlier ones (`"earlier": true` too). No count of stories anywhere a user reads it.
 - In a headset each story hangs its Stories screen, panel and scene on one frame, `GL.rig`, set from your head or
   from an anchor (`HOST.anchor`); the shell owns the menu, the subtitles, the settings, sound, occlusion and the
   extras' slot (`HOST.extras`, `extras/`: the spaceships are one).

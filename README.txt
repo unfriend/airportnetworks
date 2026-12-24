@@ -83,7 +83,41 @@ busiest scenes, and it may not be perfect all the time.
 
 Experiments: the last card on the Stories screen, Experiments, opens a second
 set of cards (in a headset a second arch of cards), with a card back to the
-main set; #experiments opens it too. In it:
+main set; #experiments opens it too. In it, stories told again with every
+picture new:
+  - The living network: Airports told again on a living globe, with relief,
+     sea, clouds, day and night  (packages/airports3d/main.js)
+  - The future, remade: the tour of network medicine told again with every
+     picture new; synthetic voice  (packages/future/main.js)
+  - The living muscle: Muscle and heart told again, from an arm lifting an
+     apple to the genes of rare diseases  (packages/muscle/main.js)
+  - Down to the roots: Endotypes remade, 35 genes sown as seeds that grow one
+     tree  (packages/endo3d/main.js)
+  - The living body: One scan, one system remade, a person drawn in points of
+     light  (packages/pet3d/main.js)
+  - The living city: Tissue and time remade, the bowel's wall and other organs
+     as cities that age  (packages/micro3d/main.js)
+  - The coldest map: Three qubits remade, a gene network folded into a cube and
+     run in a refrigerator; American spelling  (packages/qubits3d/main.js)
+  - One wrong letter: The mutation machine remade, from the enzyme that copies
+     DNA to a machine of brass  (packages/mutation3d/main.js)
+  - The living tissue: The shape of tissue remade, a slice of liver as a
+     landscape with rising water  (packages/topo3d/main.js)
+  - The living neuron: The switch that sticks remade, from a whole brain to the
+     molecule and back  (packages/cdk5live/main.js)
+  - The living cell: Back into the cell remade, a human cell cut open with the
+     proteins where they live  (packages/ppicell3d/main.js)
+  - All the way in 3: All the way in made anew, with the same words and
+     voice: finer models and light, made for a headset, with the world all
+     round you in VR and your own room behind it in AR
+     (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
+     judged by anyone wearing it)
+
+Earlier experiments: a card on Experiments opens a third set, the experiments
+before these: first tries, tests, starters and tools, with a card back to
+Experiments; #earlier opens it too. The studio's two cards (Studio, Tracker
+guide) stand there, and in developer mode the performance run's, the hands-on
+test's and the headset bench's. In it:
   - The switch that sticks: CDK5, a switch in neurons, among 16,376 human
      proteins, from healthy signalling to the cut that leaves it stuck on, as
      in Alzheimer's disease, and a landscape of diseases; after the Menche
@@ -134,31 +168,6 @@ main set; #experiments opens it too. In it:
      the double helix, with a ruler and a ladder of powers of ten always on
      screen; narrated by a synthetic voice  (packages/dive/main.js; tried on a
      headset only in its first minute)
-  - All the way in 3: All the way in made anew, with the same words and
-     voice: finer models and light, made for a headset, with the world all
-     round you in VR and your own room behind it in AR
-     (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
-     judged by anyone wearing it)
-  - The future, remade: the tour of network medicine told again with every
-     picture new; synthetic voice  (packages/future/main.js)
-  - The living muscle: Muscle and heart told again, from an arm lifting an
-     apple to the genes of rare diseases  (packages/muscle/main.js)
-  - The living cell: Back into the cell remade, a human cell cut open with the
-     proteins where they live  (packages/ppicell3d/main.js)
-  - The living tissue: The shape of tissue remade, a slice of liver as a
-     landscape with rising water  (packages/topo3d/main.js)
-  - The coldest map: Three qubits remade, a gene network folded into a cube and
-     run in a refrigerator; American spelling  (packages/qubits3d/main.js)
-  - Down to the roots: Endotypes remade, 35 genes sown as seeds that grow one
-     tree  (packages/endo3d/main.js)
-  - The living neuron: The switch that sticks remade, from a whole brain to the
-     molecule and back  (packages/cdk5live/main.js)
-  - The living body: One scan, one system remade, a person drawn in points of
-     light  (packages/pet3d/main.js)
-  - The living city: Tissue and time remade, the bowel's wall and other organs
-     as cities that age  (packages/micro3d/main.js)
-  - One wrong letter: The mutation machine remade, from the enzyme that copies
-     DNA to a machine of brass  (packages/mutation3d/main.js)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -166,7 +175,8 @@ main set; #experiments opens it too. In it:
 Story packages: more stories, each in a folder of its own (packages/<key>/,
 written by people the owner trusts and brought in through git), get a card on
 the Stories screen after these (list "stories" in its story.json), in the
-Experiments set (list "experiments"), or hidden (list "hidden": only in developer
+Experiments set (list "experiments"; with "earlier": true too, among the
+earlier experiments behind it), or hidden (list "hidden": only in developer
 mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
 package was the app's own: packages/landing/ (v267 to v269), the headset's Stories
@@ -344,7 +354,8 @@ its circle) moves every item there again, for everyone (one Undo step).
   and at the end a shuttle: sit inside and the hall gives way to another world;
   the VR goggles are on its shelf
   (#studio&scenes=examples&scene=studio-tour opens it directly).
-- The tracker guide (Experiments, Tracker guide; or Examples, tracker-guide):
+- The tracker guide (Experiments, Earlier experiments, Tracker guide; or
+  Examples, tracker-guide):
   stands you walk round, one for each way to wear trackers, from eleven on the
   whole body to a headset alone, each on the tutorial's robot with a sign; at
   the end a robot to wear yourself with any mix of trackers, a headset and
@@ -1182,7 +1193,7 @@ layout are illustrative, and the story says so. The authors' files are not in
 the repository (packages/soil/src/data/gen_data.py reads them); kinds of microbe are
 numbered, and none of the slides' pictures is shown.
 
-The switch that sticks (packages/cdk5/main.js, on the Experiments set): written
+The switch that sticks (packages/cdk5/main.js, among the earlier experiments): written
 by Christiane Hütter on a fork of the app, after the Menche lab's public
 repository CDK5_data (github.com/menchelab/CDK5_data): its CDK5_analytics VR
 project, six scenes on the human interactome (16,376 proteins) made with
