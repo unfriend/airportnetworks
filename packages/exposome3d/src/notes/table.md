@@ -49,9 +49,9 @@ the list of shapes bake all lights again.
 
 ## What it costs
 
-`cost.mjs`, an estimate for the headset, not a measurement on one: 4.9 to 5.6 ms of the 11.1 ms a frame has, dearest 7.2 ms (65 %) at 5 s,
-while the smoke fills the view. 7 to 10 draws; 89,000 triangles, 116,000 with the three molecules (the still life itself 58,838, the rest
-smoke, steam and the web). `data/table.bin` 1.35 MB. Textures about 20 MB: light 9.4, colour 5.6, smoke and steam 4.6, the tree 0.4.
+`cost.mjs`, an estimate for the headset, not a measurement on one: 4.9 to 5.6 ms of the 11.1 ms a frame has, dearest at 452 s, close to the web.
+7 to 10 draws; 97,000 to 115,000 triangles. `data/table.bin` 1.46 MB. Textures about 23 MB: light 9.4, colour 5.6, smoke and steam 4.6, the hillside
+1.8, the branch 1.7.
 
 ## Rules of its own
 
