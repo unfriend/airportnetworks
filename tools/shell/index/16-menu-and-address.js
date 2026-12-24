@@ -1,18 +1,28 @@
-// The Stories screen's two sets of cards (v188; the owner, 23 November 2026: "add one card at the end called experiments
+// The Stories screen's three sets of cards (v188; the owner, 23 November 2026: "add one card at the end called experiments
 // that opens another cards arch menu with the hidden and experimental things that are not in the main menu"), the same
 // on the page (HOST.cards) and in the headset (the card arch: cards(), built again as HOST.listRev changes): the main
-// one (HOST.list, then a card Experiments) and the Experiments one (the story packages with list "experiments" in their
-// story.json, then a card back to the main one). Which one shows is this device's (never in a room's state); a story
-// started from either brings its own set back the next time the Stories screen opens (follow). The two cards' keys,
-// experiments and stories, are words the address uses (#experiments opens the Stories screen on that set)
+// one (HOST.list, then a card Experiments), the Experiments one (the story packages with list "experiments" in their
+// story.json, then a card Earlier experiments and a card back to the main one) and, since v404, the earlier one (the owner,
+// 24 December 2026: "add a new card for old stories under experiments and move most of what we currently have in
+// experiments into that"): the Experiments packages whose story.json also says "earlier": true, the link cards and
+// developer mode's, then a card back to Experiments. Which one shows is this device's (never in a room's state); a story
+// started from any of them brings its own set back the next time the Stories screen opens (follow). The cards' keys,
+// experiments, earlier and stories, are words the address uses (#experiments and #earlier open the Stories screen on
+// that set). To everything but these cards an earlier experiment is an experiment (HOST.packages.experiments(),
+// HOST.stories(), a shared room's lists)
 HOST.menu = (function () {
   const M = { at: 'main' };
   const EXP = { key: 'experiments', menu: 'experiments', kick: 'More to explore', title: 'Experiments', col: '#c9a6ff',
-    desc: 'Stories in the making, short pieces and tests that are not in the main set. They work as the stories do.', len: 'Opens more cards' };
+    desc: 'Stories told again with every picture new, still being worked on.', len: 'Opens more cards' };
+  const EARLIER = { key: 'earlier', menu: 'earlier', kick: 'More to explore', title: 'Earlier experiments', col: '#c9a6ff',
+    desc: 'The experiments before these: first tries, tests, starters and tools. They work as the stories do.', len: 'Opens more cards' };
   const BACK = { key: 'stories', menu: 'main', kick: 'Back', title: 'Network stories', col: '#46d9ff',
     desc: 'Back to the main stories.', len: 'Opens the main cards' };
-  // (v200: cards on the Experiments set that open a page at an address, not a story package: the studio, and the studio
-  // on its tracker guide, visiting. Each has a key of its own, never a story's; it is no story either: HOST.stories(),
+  // (the earlier set's last card: the Experiments card's key, so a press opens that set as from the main one; back: its arrow)
+  const BACKX = { key: 'experiments', menu: 'experiments', back: true, kick: 'Back', title: 'Experiments', col: '#46d9ff',
+    desc: 'Back to the experiments.', len: 'Opens the Experiments cards' };
+  // (v200: cards on the Experiments set, on the earlier one since v404, that open a page at an address, not a story package:
+  // the studio, and the studio on its tracker guide, visiting. Each has a key of its own, never a story's; it is no story either: HOST.stories(),
   // Arrange all and a room's Add never see it. A link opens its page with its address's words, which the page reads as it
   // starts: the studio's &scenes, &scene and &visit)
   const LINKS = [
@@ -22,7 +32,7 @@ HOST.menu = (function () {
       desc: 'Ways to wear trackers, from eleven on the whole body to a headset alone, each on a robot that moves as a performer would. Walk round the stands.', len: 'A studio scene, about 15 m to walk' },
   ];
   // (v230; the owner, 28 November 2026: "can you add these as a story card under experiments when dev mode is on?") Two
-  // cards on the Experiments set while developer mode is on, after the links and before the card back: the performance
+  // cards on the earlier set while developer mode is on, after the links and before the card back: the performance
   // run's two parts (perfrun.js, HOST.perfRun). No stories and no pages: a press starts the part as #perfrun or #handson
   // does (its card asks Enter VR, Enter AR or this page; in a headset session it begins at once; in a shared room it
   // refuses), and like the links they are never in HOST.stories(), Arrange all, a room's Add or the packages. The length
@@ -51,16 +61,17 @@ HOST.menu = (function () {
     return HOST.extras && HOST.extras.listed && HOST.extras.listed('perfRun') ? TOOLS : NORUN;
   };
   const exps = () => (HOST.packages ? HOST.packages.experiments() : []);
-  const which = key => (key === EXP.key || key === 'experiments' ? 'experiments' : 'main');
+  const old = m => m.earlier === true;   // (story.json's "earlier": true, HOST.packages)
+  const which = key => (key === EXP.key || key === EARLIER.key ? key : 'main');
   // (plan row AC) the stories switched off in the shared room this device is in (shared.js, the room's storiesoff key: a Set,
   // or null outside such a room, and on a page that is at no All stories circle: its own pick there is its own): their cards
-  // are left out of both sets, here and in the headset (the studio's two cards with the studio); with every one off there is
+  // are left out of every set, here and in the headset (the studio's two cards with the studio); with every one off there is
   // no card at all, and the Stories screen says so (none)
   const offs = () => { const f = HOST.collab && HOST.collab.cardsOff ? HOST.collab.cardsOff() : null; return f && f.size ? f : null; };
   const api = {
     get at() { return M.at; },
     // a card of the menu itself (not a story)
-    is: key => key === EXP.key || key === BACK.key,
+    is: key => key === EXP.key || key === EARLIER.key || key === BACK.key,
     // a card that opens a page at an address (LINKS), or undefined
     link: key => LINKS.find(l => l.key === key) || TOOLS.find(l => l.key === key),
     // open a link card's page: its address first (the page reads it as it starts), then the page; the page already on
@@ -77,13 +88,15 @@ HOST.menu = (function () {
       return true;
     },
     // the set a story's card is in
-    of: key => (exps().some(m => m.key === key) || key === M.link ? 'experiments' : 'main'),
-    // the cards of the set on show: stories, then the card to the other set (none to an empty Experiments set)
+    of: key => { const m = exps().find(m => m.key === key); return (m ? old(m) : key === M.link) ? 'earlier' : m ? 'experiments' : 'main'; },
+    // the cards of the set on show: stories, then the cards to the other sets (none to an empty one)
     cards: () => {
       const f = offs(), ex = f ? exps().filter(m => !f.has(m.key)) : exps(), ln = LINKS.filter(l => HOST.meta(l.open) && !(f && f.has(l.open)));
-      return M.at === 'experiments' ? ex.concat(ln, tools(), [BACK]) : (f ? HOST.list.filter(m => !f.has(m.key)) : HOST.list).concat(ex.length || (f && ln.length) ? [EXP] : []);
+      if (M.at === 'earlier') return ex.filter(old).concat(ln, tools(), [BACKX]);
+      if (M.at === 'experiments') return ex.filter(m => !old(m)).concat(ex.some(old) || ln.length || (HOST.dev && HOST.dev.on()) ? [EARLIER] : [], [BACK]);
+      return (f ? HOST.list.filter(m => !f.has(m.key)) : HOST.list).concat(ex.length || (f && ln.length) ? [EXP] : []);
     },
-    // every story switched off in this shared room (AC): no card in either set (kept until the list or the room's key
+    // every story switched off in this shared room (AC): no card in any set (kept until the list or the room's key
     // changes: the headset's Stories screen asks it as it draws, and a new list a frame would be garbage)
     none: () => {
       const f = offs();
@@ -91,10 +104,10 @@ HOST.menu = (function () {
       if (M.noneF !== f || M.noneRev !== HOST.listRev) { M.noneF = f; M.noneRev = HOST.listRev; M.none = !HOST.list.some(m => !f.has(m.key)) && !exps().some(m => !f.has(m.key)) && !LINKS.some(l => HOST.meta(l.open) && !f.has(l.open)); }
       return M.none;
     },
-    title: () => (M.at === 'experiments' ? 'Experiments' : api.none() ? 'No stories here' : 'Network stories'),
-    // show the other set (a card's key or 'main' / 'experiments'): both Stories screens change at once
+    title: () => (M.at === 'earlier' ? EARLIER.title : M.at === 'experiments' ? EXP.title : api.none() ? 'No stories here' : 'Network stories'),
+    // show another set (a card's key or 'main' / 'experiments' / 'earlier'): both Stories screens change at once
     open(key) {
-      const w = key === 'main' ? 'main' : which(key);
+      const w = which(key);
       if (w === M.at) return false;
       M.at = w; HOST.listRev++;
       if (HOST.cards) HOST.cards();
@@ -123,7 +136,7 @@ HOST.urlLater = null;
 // the address for where you are (the Stories screen or the story), as setUrl writes it; (v273) a developer note taken in a
 // session reads it too (notes.js), the page's own address waiting for the session's end
 HOST.addr = function (stories) {
-  return (this.collab && this.collab.hash()) || (stories ? (this.menu.at === 'experiments' ? '#experiments' : '#stories') : '#' + this.curKey + (this.arrange ? this.arrange.tail(this.curKey) : ''));
+  return (this.collab && this.collab.hash()) || (stories ? (this.menu.at === 'main' ? '#stories' : '#' + this.menu.at) : '#' + this.curKey + (this.arrange ? this.arrange.tail(this.curKey) : ''));
 };
 HOST.setUrl = function (stories, how) {
   this.onStories = !!stories;   // (the Stories screen, page or headset: no story on show, for the menu's Panels row)
@@ -137,12 +150,13 @@ HOST.setUrl = function (stories, how) {
 // the title in the tab and the top bar: the app on the Stories screen, the story inside a story
 HOST.chrome = function (stories) {
   // (no count of stories anywhere: "just say network stories, no number needed", the owner, 23 November 2026)
-  const meta = this.meta(this.curKey), app = stories || !meta, exp = this.menu.at === 'experiments';
+  const meta = this.meta(this.curKey), app = stories || !meta, at = this.menu.at;
   document.body.classList.toggle('nostory', !this.curKey);   // (v219: the start page, no story started: nothing to play or explore)
   document.title = app ? this.menu.title() : meta.page;
-  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${exp ? 'experiments' : 'the stories'}</span>` : `${meta.brand}<span>${meta.sub}</span>`;
+  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${meta.brand}<span>${meta.sub}</span>`;
   document.getElementById('pickTitle').textContent = this.menu.title();
-  document.querySelector('#picker .lede').textContent = exp ? 'Stories in the making, short pieces and tests. They work as the stories do; the last card goes back.'
+  document.querySelector('#picker .lede').textContent = at === 'earlier' ? 'First tries, short pieces, tests and tools. The last card goes back.'
+    : at === 'experiments' ? 'Stories told again with every picture new. The last cards open the earlier experiments and go back.'
     : 'The same ideas, very different networks. Each story takes a few minutes, then it is yours to explore.';
 };
 // how many stories, in words up to twenty; an entry with intro (the tutorial) is not counted. Shown nowhere since v188 (no

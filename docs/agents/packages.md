@@ -1,9 +1,9 @@
 # Story packages
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 32: The folder (2.0 KB)
+- 32: The folder (2.1 KB)
 - 54: The index: `tools/packages/scan.mjs` (1.8 KB)
-- 75: The shell (`index.html`, `HOST.packages`) (7.7 KB)
+- 75: The shell (`index.html`, `HOST.packages`) (7.8 KB)
 - 140: The service worker (`sw.js`) (8.0 KB)
 - 216: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
 - 227: Shared rooms (1.2 KB)
@@ -49,7 +49,7 @@ shared rooms' two circles).
 
 `story.json` holds `key`, `api` (the Story API it was written for: 1), `title`, `kick`, `col`, `desc` (all needed), and
 optionally `version`, `len`, `page`, `brand`, `sub`, `aria`, `thing`, `loading`, `authors`, `life`, `list` (`"stories"`,
-the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`) and `needs` (the oldest shell release), `minis` (v190: the file of its miniatures), `icon` (v185: its stations' miniature, a miniature's name `<key>.<set>`; its card's picture is the file `icon.png`, not this field), `intro` (`true` only: an introduction, the tutorial), `order` (a whole number: its place on the Stories screen, "The app's own stories as packages" below) `engine` (a whole number of 1 or more, v276: the shell puts `main.js` together when it opens, "The shell") and `aside` (`true` only, 23 December 2026: that program compiled off the main thread, `HOST.loadAside`, `shell.md`). Any other field is wrong (`tools/packages/scan.mjs` and `check.mjs`, `FIELDS`).
+the default; `"experiments"`, v188: on the Experiments set of cards, `HOST.menu`; or `"hidden"`), `earlier` (`true` only, v404, beside `"experiments"`: its card is on the third set, *Earlier experiments*, and nothing else differs; a new story does not set it) and `needs` (the oldest shell release), `minis` (v190: the file of its miniatures), `icon` (v185: its stations' miniature, a miniature's name `<key>.<set>`; its card's picture is the file `icon.png`, not this field), `intro` (`true` only: an introduction, the tutorial), `order` (a whole number: its place on the Stories screen, "The app's own stories as packages" below) `engine` (a whole number of 1 or more, v276: the shell puts `main.js` together when it opens, "The shell") and `aside` (`true` only, 23 December 2026: that program compiled off the main thread, `HOST.loadAside`, `shell.md`). Any other field is wrong (`tools/packages/scan.mjs` and `check.mjs`, `FIELDS`).
 
 ## The index: `tools/packages/scan.mjs`
 
@@ -83,7 +83,7 @@ keeps").
   `loading` defaulting from `title` and `kick`), plus `pkg: true`, `base: 'packages/<key>/'`, `fp`, `api`, `list`,
   `files` and `iconUrl` when the folder has `icon.png`. `list: "stories"` packages go into `HOST.list` after the app's own
   (`HOST.listRev` moves, the cards are drawn again); `list: "experiments"` ones into `HOST.packages.experiments()` (the
-  Experiments set of cards, in the index's order: `HOST.menu`, `docs/agents/shell.md`); hidden ones only into
+  Experiments set of cards, in the index's order, those with `earlier` on the set behind it: `HOST.menu`, `docs/agents/shell.md`); hidden ones only into
   `HOST.packages.hidden()`. `HOST.meta(key)`
   finds every package. An entry whose key is one of the app's own is ignored.
 - `HOST.load(key)` loads a package's `packages/<key>/main.js?v=<fp>` (fresh: `&fresh=`), then everything as a story's:

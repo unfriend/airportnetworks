@@ -16,6 +16,7 @@
   "authors": "The app's authors",
   "life": false,
   "list": "experiments",
+  "earlier": true,
   "minis": "minis.js",
   "icon": "proteins.cell",
   "order": 150,

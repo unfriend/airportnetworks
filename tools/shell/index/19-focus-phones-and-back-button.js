@@ -2,7 +2,7 @@
 // Focus mode on a page (the owner, 2 November 2026: "on a mobile device, phone as well as the ipad it needs less of the
 // ui, maybe just a small bar and subtitles so the main focus is on the 3d models"): the story's 3D on its own between a
 // slim bar at the top (the story's title, Stories, Shared and More: the mode button, AR, VR and Install where the bar has
-// no room for them, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
+// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
 // timeline along its top edge, Next at a slideshow stop, Sound, Text), the narration's words in a strip just above the
 // foot bar (the headsets' own captions: shared.js, HOST.collab.caption) and each chapter's title for about 3 s as it
 // starts (played into or jumped to). Text brings the story's panel back as it is (a phone's bottom sheet, a wide screen's
@@ -102,7 +102,7 @@ HOST.focus = (function () {
     if (!open) { if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } return; }
     m.textContent = '';
     const add = (label, data) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; Object.assign(x.dataset, data); m.appendChild(x); return x; };
-    const left = ['btnShared', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none');
+    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking));   // (Narration in words here, an icon in the foot bar)
     for (const x of left) add(x.textContent, { for: x.id });
     const hh = HOST.handheld, more = [];
     if (hh && hh.fsOK()) more.push([hh.fsOn() ? 'Exit full screen' : 'Full screen', { full: '1' }, hh.fsOn()]);
@@ -127,8 +127,11 @@ HOST.focus = (function () {
     if (F.drawer) { drawer(false); return true; }
     return false;
   }
-  // the foot bar's Sound, and a narrow top bar's icon for it (HOST.handheld), as the top bar's button (HOST.audio) says it
+  // the foot bar's Sound and Narration, and a narrow top bar's icon for Sound (HOST.handheld), as the top bar's buttons
+  // (HOST.audio) say it
   function sound() {
+    const v = el('btnVoice'), f = el('fcVoice'), on = v.getAttribute('aria-pressed') === 'true', vk = v.hidden + '|' + on + '|' + v.title;
+    if (vk !== F.voi) { F.voi = vk; f.hidden = v.hidden; f.dataset.s = on ? 'on' : 'off'; f.setAttribute('aria-label', v.textContent); f.title = v.textContent + '. ' + v.title; f.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const b = el('btnSound'), s = b.hidden ? '' : b.textContent, p = b.getAttribute('aria-pressed') || 'false', k = s + '|' + p + '|' + b.title;
     if (k === F.snd) return;
     F.snd = k;
@@ -197,6 +200,7 @@ HOST.focus = (function () {
   el('fcPrev').addEventListener('click', () => chapter(-1));
   el('fcNext').addEventListener('click', () => chapter(1));
   el('fcSound').addEventListener('click', () => el('btnSound').click());
+  el('fcVoice').addEventListener('click', () => el('btnVoice').click());
   el('btnSoundIco').addEventListener('click', () => el('btnSound').click());
   el('fcText').addEventListener('click', () => text(!F.text));
   el('fcCtl').addEventListener('click', () => drawer(!F.drawer));
@@ -244,7 +248,7 @@ HOST.focus = (function () {
 //  - The top bar fits the screen (fit, on any page): under 700 px wide (#top.slim) short labels (AR, VR) and the mode
 //    button and Install in More (focus mode's ⋯, #top.more); then, only while the bar still has no room (its buttons are
 //    never squeezed, and the title keeps 72 px or its own width): VR goes to More, the bar tightens its spacing
-//    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Shared and AR go to More (#top .ovf).
+//    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Narration, Shared and AR go to More (#top .ovf).
 //    A wide screen's bar as ever.
 //  - AR where the phone or tablet has it (isSessionSupported('immersive-ar'): Android's Chrome with ARCore; never an
 //    iPhone or iPad): Enter AR shown (the stories show it only beside VR), in focus mode's slim top bar too, and once per
@@ -335,7 +339,7 @@ HOST.handheld = (function () {
     top.classList.toggle('more', slim || fcs);
     if (!fits()) {
       top.classList.add('more');
-      for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
+      for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnVoice').classList.add('ovf'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
     }
     if (watch) watch.takeRecords();   // (its own changes)
     if (HOST.focus && HOST.focus.check) HOST.focus.check();   // (More closed once the bar has room: focus mode's check, v218 no longer every frame)

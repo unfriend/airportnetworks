@@ -232,14 +232,17 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   check('the headsets\' settings: subtitles off in a room without them; one page\'s own choice stays its own (no key written); the room\'s default turned on, on on every page', subs0.every(v => v === 'false,false') &&
     subs1.join(';') === 'true,false;false,false;false,false' && !(rkS && rkS.v && rkS.v.subs) && subsSet, subs0.join('; ') + ' -> ' + subs1.join('; ') + ' ' + JSON.stringify(rkS) + ' -> ' + (await Promise.all([A, B, C].map(subsOf))).join('; '));
   // the two sound switches (the owner, 30 October 2026): sound effects and narration, the room's too, for every page and
-  // headset in it (key look: sfx, voice); a room without them gives both on; turned off on one page, off on every page
+  // headset in it (key look: sfx, voice); a room without them leaves each page its own: the effects on, the narration off (v404);
+  // the narration turned on on one page, on on every page; both turned off there, off on every page
   const SND = () => [HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), HOST.collab.look().sfx, HOST.collab.look().voice].join();
   const sndOf = p => p.evaluate(SND), sndIs = (p, want) => until(p, w => [HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), HOST.collab.look().sfx, HOST.collab.look().voice].join() === w, want, 6000);
   const snd0 = await Promise.all([A, B, C].map(sndOf));
-  await A.evaluate(() => { HOST.sfx.set(false); HOST.xr.setVoice(false); });
-  const sndSet = await sndIs(B, 'false,false,false,false,false') && await sndIs(C, 'false,false,false,false,false');
-  check('the sound switches: sound effects and narration on in a room without them; turned off on one page, off on every page in the room',
-    snd0.every(v => v === 'true,true,true,true,true') && sndSet, snd0.join('; ') + ' -> ' + (await Promise.all([A, B, C].map(sndOf))).join('; '));
+  await A.evaluate(() => HOST.xr.setVoiceAll(true));
+  const sndOn = await sndIs(B, 'true,true,true,true,true') && await sndIs(C, 'true,true,true,true,true');
+  await A.evaluate(() => { HOST.sfx.set(false); HOST.xr.setVoiceAll(false); });
+  const sndSet = sndOn && await sndIs(B, 'false,false,false,false,false') && await sndIs(C, 'false,false,false,false,false');
+  check('the sound switches: sound effects on and narration off in a room without them; the narration turned on on one page, on on every page in the room; both turned off, off on every page',
+    snd0.every(v => v === 'true,false,true,true,false') && sndSet, snd0.join('; ') + ' -> ' + (await Promise.all([A, B, C].map(sndOf))).join('; '));
   // a station's scene turned and its panel tilted (as a free grip leaves them), and the layout locked; then B's
   // Shared dialog: labels on top, cards hidden, free moving off
   const tId = await stationOf(A, 'lbi'), kTp = 'st.' + tId + '.place', kTn = 'st.' + tId + '.panel';
@@ -584,7 +587,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
 
   // ---------------------------------------------------- relay restart --
   // (the headsets' labels in 3D, cards hidden, subtitles on and the narration off first: the restarted relay gets the room's settings back too)
-  await A.evaluate(() => { HOST.xr.setLabels('fixed'); HOST.xr.setCards('hidden'); HOST.xr.setSubsDefault(true); HOST.xr.setVoice(false); });
+  await A.evaluate(() => { HOST.xr.setLabels('fixed'); HOST.xr.setCards('hidden'); HOST.xr.setSubsDefault(true); HOST.xr.setVoiceAll(false); });
   await until(A, () => !HOST.collab.internals().pending.size, null, 3000);
   const before = await roomInfo(code), keep = port;
   await stopRelay();
@@ -606,7 +609,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   check('a relay restart keeps the headsets\' settings and the sound switches (labels in 3D, cards hidden, subtitles on by default, the narration off here) for every page', !!lookR && lookR.labels === 'fixed' && lookR.cards === 'hidden' &&
     lookR.free === true && lookR.subs === true && lookR.sfx === true && lookR.voice === false && await lookIs(B, 'fixed,hidden,true') && await lookIs(C, 'fixed,hidden,true') && await subsIs(B, true) && await subsIs(C, true) &&
     await sndIs(B, 'true,false,true,true,false') && await sndIs(C, 'true,false,true,true,false'), JSON.stringify({ lookR, B: await lookOf(B), subs: await subsOf(B), snd: await sndOf(B) }));
-  await A.evaluate(() => { HOST.xr.setLabels('face'); HOST.xr.setCards('fixed'); HOST.xr.setSubsDefault(false); HOST.xr.setVoice(true); });
+  await A.evaluate(() => { HOST.xr.setLabels('face'); HOST.xr.setCards('fixed'); HOST.xr.setSubsDefault(false); HOST.xr.setVoiceAll(true); });
   await lookIs(B, 'face,fixed,true'); await lookIs(C, 'face,fixed,true'); await subsIs(B, false); await subsIs(C, false); await sndIs(B, 'true,true,true,true,true'); await sndIs(C, 'true,true,true,true,true');
   let uiR = null;
   for (let k = 0; k < 25 && !uiR; k++) { const r = await roomInfo(code).catch(() => ({ keys: {} })); uiR = r.keys && r.keys[kUi(id0)] && r.keys[kUi(id0)].v; if (!uiR) await sleep(200); }
@@ -2391,17 +2394,17 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   Lp.on('pageerror', e => errors.push(e.stack || e.message));
   Lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   const lopen = async () => { await Lp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 }); };
-  // (peer to peer off: the room on this device; the link turns this device's own sound switches off before it joins)
-  await Lp.goto(base() + 'index.html#s=LCL&peer=off&sfx=off&voice=off', { timeout: 90000 }); await lopen();
+  // (peer to peer off: the room on this device; the link turns this device's own effects off and its narration on, neither its default, before it joins)
+  await Lp.goto(base() + 'index.html#s=LCL&peer=off&sfx=off&voice=on', { timeout: 90000 }); await lopen();
   const lj = await until(Lp, () => HOST.collab.code === 'LCL' && HOST.collab.local && HOST.collab.status === 'open', null, 8000);
   check('no relay known, peer to peer off: a link opens its room on this device', lj, JSON.stringify(await Lp.evaluate(() => [HOST.collab.code, HOST.collab.local, HOST.collab.status, HOST.collab.relay])));
-  // a device that turned the sound switches off keeps them off in a room that never wrote them, and saves them on nowhere;
+  // a device that turned its effects off and its narration on keeps them so in a room that never wrote them, and saves them on nowhere;
   // another setting written meanwhile leaves them out of the room's key (it must not hand this device's own to everyone)
   await Lp.evaluate(() => HOST.xr.setSubsDefault(true));
-  const lown = await until(Lp, () => { const v = HOST.collab.val('look'); return !!v && v.subs === true && !('sfx' in v) && !('voice' in v) && !HOST.xr.sfx() && !HOST.xr.voice() &&
-    !HOST.sfx.on() && localStorage.getItem('sfxOn') === 'off' && localStorage.getItem('narrationOn') === 'off'; }, null, 10000);   // (10 s at most, not 3: a busy machine)
-  check('a room on this device: a device that turned the sound switches off keeps them off in a room that never wrote them (another setting written leaves them out)', lown,
-    JSON.stringify(await Lp.evaluate(() => [HOST.collab.val('look'), HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn')])));
+  const lown = await until(Lp, () => { const v = HOST.collab.val('look'); return !!v && v.subs === true && !('sfx' in v) && !('voice' in v) && !HOST.xr.sfx() && HOST.xr.voice() &&
+    !HOST.sfx.on() && localStorage.getItem('sfxOn') === 'off' && localStorage.getItem('narrationOn2') === 'on'; }, null, 10000);   // (10 s at most, not 3: a busy machine)
+  check('a room on this device: a device that turned its effects off and its narration on keeps them so in a room that never wrote them (another setting written leaves them out)', lown,
+    JSON.stringify(await Lp.evaluate(() => [HOST.collab.val('look'), HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn2')])));
   await Lp.evaluate(() => { HOST.collab.arrange({ x: 0, z: 0, yaw: 0 }); });
   await until(Lp, () => HOST.collab.stations().length === HOST.list.length && !HOST.collab.internals().pending.size, null, 10000);
   const lsid = await stationOf(Lp, OTHER_STORY);
@@ -2409,7 +2412,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   check('a room on this device: Arrange all, moving a station and the lock work alone', await until(Lp, () => HOST.collab.stations().length === HOST.list.length && HOST.collab.locked &&
     !HOST.collab.internals().pending.size, null, 10000), JSON.stringify(await Lp.evaluate(() => [HOST.collab.stations().length, HOST.list.length, HOST.collab.locked, HOST.collab.internals().pending.size])));
   // the headsets' settings in a room on this device: the room's too (with the layout locked), and kept with it
-  await Lp.evaluate(() => { HOST.xr.setLabels('hidden'); HOST.xr.setCards('face'); HOST.xr.setFree(false); HOST.xr.setSubsDefault(true); HOST.sfx.set(false); HOST.xr.setVoice(false); });
+  await Lp.evaluate(() => { HOST.xr.setLabels('hidden'); HOST.xr.setCards('face'); HOST.xr.setFree(false); HOST.xr.setSubsDefault(true); HOST.sfx.set(false); HOST.xr.setVoiceAll(false); });
   const lookL = () => { const L = HOST.collab.look(); return !!L && L.labels === 'hidden' && L.cards === 'face' && L.free === false && L.subs === true && L.sfx === false && L.voice === false; };
   const llook = await until(Lp, `(${lookL})() && !HOST.collab.internals().pending.size`, null, 10000);   // (10 s at most, not 3: a busy machine)
   // (kept at most 0.4 s after a change: wait until this device's copy of the room, localStorage collabRoom.LCL, holds the
@@ -2423,7 +2426,7 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   const llook2 = await until(Lp, `HOST.collab.code === 'LCL' && (${lookL})() && HOST.xr.labels() === 'hidden' && HOST.xr.cards() === 'face' && !HOST.xr.free() && HOST.xr.subs() && !HOST.sfx.on() && !HOST.xr.voice()`, null, 8000);
   check('a room on this device: the headsets\' settings and the sound switches are the room\'s (set with the layout locked) and kept across a reload', llook && lsaved && llook2,
     JSON.stringify({ llook, lsaved, llook2, now: await Lp.evaluate(() => [HOST.collab.look(), HOST.xr.labels(), HOST.xr.cards(), HOST.xr.free(), HOST.xr.subs(), HOST.sfx.on(), HOST.xr.voice()]) }));
-  await Lp.evaluate(() => { HOST.collab.lock(false); HOST.xr.setLabels('face'); HOST.xr.setCards('fixed'); HOST.xr.setFree(true); HOST.xr.setSubsDefault(false); HOST.sfx.set(true); HOST.xr.setVoice(true); });
+  await Lp.evaluate(() => { HOST.collab.lock(false); HOST.xr.setLabels('face'); HOST.xr.setCards('fixed'); HOST.xr.setFree(true); HOST.xr.setSubsDefault(false); HOST.sfx.set(true); HOST.xr.setVoiceAll(true); });
   await ready(Lp, 'airports');
   // a headset alone (no shared space): the stations stand on its floor; the panel has Re-align, not the question
   // whether it is in the room with the others; walking up to a station plays its story there

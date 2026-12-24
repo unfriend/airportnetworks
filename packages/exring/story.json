@@ -8,6 +8,7 @@
   "desc": "Sixty neighbours in a ring, and how a few far-off friends bring everyone close.",
   "authors": "An example made from the plain story template during the review of 20 December 2026",
   "list": "experiments",
+  "earlier": true,
   "needs": 350,
   "engine": 1,
   "len": "Story 1:14"

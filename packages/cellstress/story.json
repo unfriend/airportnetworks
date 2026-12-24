@@ -12,6 +12,7 @@
   "authors": "The app's authors",
   "life": false,
   "list": "experiments",
+  "earlier": true,
   "needs": 321,
   "engine": 1
 }

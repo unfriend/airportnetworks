@@ -388,7 +388,7 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
     if (!(a1.vis && await inPanel(a1.text))) bad.push('the airports at 140 s: no caption of its line: ' + JSON.stringify(a1));
     // (in the program the shell runs: progIn)
     await progIn(sp);
-    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => (await window.__prog(k)).includes('caption: xrCaption') ? '' : k))).filter(Boolean),
+    const miss = await sp.evaluate(async keys => (await Promise.all(keys.map(async k => /caption: ?xrCaption/.test(await window.__prog(k)) ? '' : k))).filter(Boolean),
       STORY_KEYS);
     if (miss.length) bad.push('no caption hook in ' + miss.join(', '));
     await sp.evaluate(() => HOST.xr.setSubs(false));

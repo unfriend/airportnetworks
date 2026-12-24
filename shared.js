@@ -3060,7 +3060,7 @@
   // circle, another story picked at that circle (allPickAt), a story started by hand in a headset (allPick) and removing the
   // circle are refused with a notice; nothing of the other circles is drawn in a headset (hidingOthers). The story's own
   // play, pause and explore are as ever. Release writes on: false: everything as before, people staying at that circle
-  const HERD = { took: '', pick: '', fix: '', pres: false }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
+  const HERD = { took: '', pick: '', pg: 'main', fix: '', pres: false }, HERD_T = 'Everyone is in one story', HERD_X = 'Everyone is in this story until the host releases it.';
   function sameKey() { const v = val('same'); return v && typeof v === 'object' && v.on === true && typeof v.st === 'string' && typeof v.story === 'string' ? v : null; }
   // on, and its circle in the room ({ v: the key, s: the circle }), or null
   function sameNow() { const v = C.code ? sameKey() : null, s = v && C.stById.get(v.st); return s && s.kind === ALL ? { v, s } : null; }
@@ -3421,8 +3421,8 @@
   // setter, when it is not there already
   const back = k => { const S = HOST.settings, d = S.byDefault(k); if (JSON.stringify(S.get(k)) !== JSON.stringify(d)) S.set(k, d); };
   const SETTINGS_DEFAULTS = [
-    ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset\'s own, and its narration and subtitles chosen for a room)',
-      'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn xrNarration xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
+    ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off (this headset\'s own, and its narration and subtitles chosen for a room)',
+      'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn2 xrNarration2 xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
     ['Sound on in a headset session, off on a page until it is turned on there, the sound engine automatic', 'xrMuted narrationMuted3 soundEngine',
       () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); back('pageMute'); back('engine'); }],
     ['Effects volume 75 %', 'sfxVolume', () => { if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.75); else put('sfxVolume', null); }],
@@ -3945,11 +3945,11 @@
   // (ask false; v118, FORMAT networks-33, askFirst below), a setting of the room's only (outside a room there are no
   // circles). Tests that walk into circles start as before (localStorage collabAskDefault = walk before the page loads,
   // as collabAutoAll; HOST.collab.askDefault(on)): a room that never wrote ask then walks in. The narration (voice) is
-  // the room's for pages; a headset in a session may change its own in the room until the lobby (HOST.xr's override,
+  // the room's; a headset, and since v404 a page, may change its own in the room until the lobby (HOST.xr's override,
   // never written here), and vg, a number every press of Narration for everyone moves on (setVoiceAll: the menu's On for
   // all and Off for all, the page's dialog; v124, FORMAT networks-36: an older device writing look would drop it), drops
-  // every headset's own at once. look() also says the room's code, its vg and whether it wrote voice (vset)
-  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: true, ask: get('collabAskDefault') !== 'walk' };
+  // every device's own at once. look() also says the room's code, its vg and whether it wrote voice (vset)
+  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: false, ask: get('collabAskDefault') !== 'walk' };
   const SOUNDS = ['sfx', 'voice'], mine = k => (HOST.xr && HOST.xr.mine ? HOST.xr.mine(k) !== false : LOOK0[k]);
   // (v137: kept while the room's key, this device's own two sound switches and the default for ask are as they were: it was
   // made new, an object of eight fields, a dozen times a frame by the cards' mode, the stories' settings and the menu)
@@ -6288,7 +6288,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), roomLock(), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', HOST.extras ? HOST.extras.sig() : '', !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, HOST.dev && HOST.dev.three ? HOST.dev.words3() + HOST.dev.three().armed : '', TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '', PNL.tab === 'debug' ? [J(val('same')), !!sameNow(), J(val('pres')), HERD.pres, PNL.page === 'same' ? [HERD.pick, HERD.pg, HOST.listRev] : '', J(val('storiesoff')), PNL.page === 'off' ? [SOFF.pg, HOST.listRev] : '', J(val('fresh')), J(val('hush')), J(val('rec')), RECD.why, resetArmed(), C.id, freshMine(freshKey())] : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', HOST.extras ? HOST.extras.sig() : '', !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, HOST.dev && HOST.dev.three ? HOST.dev.words3() + HOST.dev.three().armed : '', TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       PNL.tab === 'story' ? takesSig() : '',   // (v304: the takes' rows, takes.js)
       pagesSig(),   // (V2: the pages HOST.menuPage added)
       presBlocked(), PRS.qq,   // (PR: presenter mode greys the limited page's Play and Start again, and Recenter; a presenter silent: the one-story pages say so)
@@ -7797,7 +7797,7 @@
     const ctx = S.ctx, A = HOST.audio, bw = (w - 16) / 2, cw = (w - 32) / 3;
     ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Sound check', x, y); y += 42;
     ctx.font = FONT(21); ctx.fillStyle = MUTED;
-    y += wrapText(ctx, 'No narration? Press both beeps. If you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
+    y += wrapText(ctx, 'No narration? Turn it on: Narration, on the Settings tab. Then press both beeps: if you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
     button(S, 'snd:beepW', x, y, bw, 60, 'Beep: Web Audio', () => A.beep('webaudio'), { px: 22 });
     button(S, 'snd:beepM', x + bw + 16, y, bw, 60, 'Beep: audio element', () => A.beep('media'), { px: 22 });
     y += 76;
@@ -8136,12 +8136,15 @@
   // ------------------------------------------------------ everyone into one story --
   // Everyone into one story (sameSet, above): a page of the Debug tab in place of its content, as Notes is, developer mode
   // in a room only. What it does, who set it and Release while it holds, the stories two to a row (the one picked lit; the
-  // story here, or the one on, at first), then Everyone into this story and Back
+  // story here, or the one on, at first), one set at a time as the page after it (v404: with every experiment on it the page
+  // was taller than its canvas, and its last buttons off it), the other set, then Everyone into this story and Back
+  const samePg = k => (!k || HOST.list.some(m => m.key === k) ? 'main' : 'exp');
   function sameOpen() {
     if (!devOn() || !C.code) return;
     PNL.tab = 'debug'; PNL.page = 'same'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
     const v = sameKey();
     HERD.pick = v ? v.story : HOST.stories().some(m => m.key === HOST.curKey) ? HOST.curKey : HERD.pick;
+    HERD.pg = samePg(HERD.pick);
     PNL.used = performance.now();
     log('one story page', { open: true });
   }
@@ -8171,12 +8174,14 @@
     button(S, 'same:off', x, y, bw, 60, 'Stories at the circles', () => soffOpen(), { px: 21, on: soS, tog: null });
     ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, soS ? 'Some are switched off at the All stories circles' : 'Which stories the All stories circles show', x + bw + 16, y + 4, bw, 26, 2);
     y += 76;
-    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText('PICK A STORY', x, y); y += 36;
-    list.forEach((m, i) => {
+    const L = list.filter(m => samePg(m.key) === HERD.pg), exp = HERD.pg === 'exp';
+    ctx.font = FONT(22, 700); ctx.fillStyle = MUTED; ctx.fillText(exp ? 'PICK A STORY: THE EXPERIMENTS SET' : 'PICK A STORY: THE MAIN STORIES', x, y); y += 36;
+    L.forEach((m, i) => {
       button(S, 'same:pick:' + m.key, x + (i % 2) * (bw + 16), y, bw, 52, m.title, () => { HERD.pick = m.key; }, { px: 20, on: HERD.pick === m.key, tog: null });
-      if (i % 2 || i === list.length - 1) y += 60;
+      if (i % 2 || i === L.length - 1) y += 60;
     });
     y += 8;
+    if (exp || list.some(m => samePg(m.key) === 'exp')) { button(S, exp ? 'same:set:main' : 'same:set:exp', x, y, w, 60, exp ? 'The main stories' : 'The Experiments set', () => { HERD.pg = exp ? 'main' : 'exp'; }, { px: 21, tog: null }); y += 76; }
     button(S, 'same:go', x, y, bw, 60, 'Everyone into this story', HERD.pick ? () => sameSet(HERD.pick, v ? undefined : { pres: HERD.pres }) : null, { px: 21, primary: !!HERD.pick && !(v && v.story === HERD.pick) });
     button(S, 'same:back', x + bw + 16, y, bw, 60, 'Back', () => { PNL.page = 'main'; }, { px: 22 });
     return y + 76;

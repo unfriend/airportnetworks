@@ -1,63 +1,63 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 78: The font, the story list and the cards (7.7 KB)
-- 148: Starting a story: listeners and the renderer (19.3 KB)
-  - 231: What the shell reads of a story (the declared hook) (2.9 KB)
-  - 261: Pages that are not stories: the contract (3.3 KB)
-  - 294: The headset's eyes are the shell's (v228) (4.7 KB)
-- 340: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
-- 436: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 451: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
-  - 609: What a story states and what it hears (v277) (31.4 KB)
-- 907: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 952: Loading, and taking over a headset session (3.4 KB)
-- 986: The start screen and the address (26.5 KB)
-- 1219: Repeat and the slideshow (3.6 KB)
-- 1257: Placement in the headset (8.1 KB)
-- 1332: Settings (`HOST.settings`) (5.6 KB)
-- 1386: Labels, cards, free moving and subtitles (3.9 KB)
-- 1423: The frame rate and the refresh rate (4.6 KB)
-- 1465: Automatic quality (11.1 KB)
-- 1567: Sharp text: the modes (4.0 KB)
-- 1607: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
-- 1672: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1698: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1753: Moving with the sticks (5.4 KB)
-- 1803: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1850: The sticks while carrying (v270) (6.8 KB)
-- 1912: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1999: Focus mode (3.4 KB)
-- 2031: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2099: Panels per story (4.2 KB)
-- 2145: Developer mode (`HOST.dev`) (9.3 KB)
-- 2229: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2310: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2425: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2474: The two sound switches and the narration switch (4.4 KB)
-- 2527: What plays when, and the background (2.3 KB)
-- 2560: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2593: Sounds inside the stories (phase 2) (4.5 KB)
-- 2634: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2693: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2757: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2816: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2881: Run logs (*Record a run*) (16.1 KB)
-  - 3030: Reading notes in a headset (v148) (2.4 KB)
-- 3056: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3192: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3495: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3570: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3661: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3682: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3771: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3837: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3955: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4000: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4010: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4031: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4148: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4241: From CLAUDE.md (6.1 KB)
+- 78: The font, the story list and the cards (8.6 KB)
+- 158: Starting a story: listeners and the renderer (19.3 KB)
+  - 241: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 271: Pages that are not stories: the contract (3.3 KB)
+  - 304: The headset's eyes are the shell's (v228) (4.7 KB)
+- 350: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
+- 446: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 461: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
+  - 619: What a story states and what it hears (v277) (31.4 KB)
+- 917: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 962: Loading, and taking over a headset session (3.4 KB)
+- 996: The start screen and the address (26.5 KB)
+- 1229: Repeat and the slideshow (3.6 KB)
+- 1267: Placement in the headset (8.1 KB)
+- 1342: Settings (`HOST.settings`) (5.6 KB)
+- 1396: Labels, cards, free moving and subtitles (3.9 KB)
+- 1433: The frame rate and the refresh rate (4.6 KB)
+- 1475: Automatic quality (11.1 KB)
+- 1577: Sharp text: the modes (4.0 KB)
+- 1617: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
+- 1682: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1708: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1763: Moving with the sticks (5.4 KB)
+- 1813: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1860: The sticks while carrying (v270) (6.8 KB)
+- 1922: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 2009: Focus mode (3.4 KB)
+- 2041: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2109: Panels per story (4.2 KB)
+- 2155: Developer mode (`HOST.dev`) (9.3 KB)
+- 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2320: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
+- 2447: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2496: The two sound switches and the narration switch (4.7 KB)
+- 2551: What plays when, and the background (2.3 KB)
+- 2584: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2617: Sounds inside the stories (phase 2) (4.5 KB)
+- 2658: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2717: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2781: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2840: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2905: Run logs (*Record a run*) (16.1 KB)
+  - 3054: Reading notes in a headset (v148) (2.4 KB)
+- 3080: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3216: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3519: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3594: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3685: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3706: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3795: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3861: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3979: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4024: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4034: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4055: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4172: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4265: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -89,7 +89,7 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   index: 1.5 s, 4 s when the address names a key, then up to 30 s more while there is no card at all, and with none the
   studio (the first page in `STORY_EXTRA`; the design room until v217) opens behind the Stories screen. Since v219 (the
   owner, 26 November 2026: "the start page should load nothing in the background, just have the cards there") an address
-  with no story (no key, `#stories`, `#experiments`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
+  with no story (no key, `#stories`, `#experiments`, `#earlier`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
   `explore` or `arr` starts nothing: the Stories screen over the page's plain background, the loading line gone, no
   renderer, no story file, narration or miniatures fetched by the page until a card is picked (`engine.js` neither: it
   comes with the first story opened; the service worker's install takes every story's `main.js` and miniatures in the
@@ -103,47 +103,57 @@ shared.js:<line>` names the part of a line a browser's stack trace gives.
   the Stories screens say *Network stories* (`HOST.menu.title()`); `HOST.count()` stays only for packages built before
   v188, whose headset title still uses it. The headset Stories screen lays its cards out in two rows from their number
   (`xrLandingCards`, built again when `HOST.listRev` moves on).
-- Two sets of cards (v188, `HOST.menu`; the owner: "add one card at the end called experiments that opens another cards
-  arch menu with the hidden and experimental things that are not in the main menu"): the main set is `HOST.list` (the
-  packages with `list: "stories"` in their `story.json`, the tutorial last) and then a card *Experiments*; that set is
-  `HOST.packages.experiments()` (`list: "experiments"`: proteins, the flock, the robot gang, the cell stress test, the
-  hello example, and since v189 the CDK5 story, since v212 the exposome story; *Back into the cell* has been on the main cards since v188) and then a card *Network stories* back. The same on the page (`HOST.cards`, `#picker.exp`, the title
-  and lede follow) and in the headset (the card arch: `xrLandList()` is `HOST.menu.cards()`, its header
-  `xrLandTitle()`, a menu card's button says *Open*). A menu card's key (`experiments`, `stories`) is no story: the
-  page's click and `HOST.go` open its set (`HOST.menu.open`, which moves `HOST.listRev` so every arch is built again).
-  The set on show is this device's, never in a room's state; `HOST.start` sets it to the started story's
-  (`HOST.menu.follow`), so the Stories screen opens on the set the story is in; `#experiments` opens on that set.
-  `HOST.stories()` is every story of both sets: what a shared room may run (Add, an All stories circle's pick, a
-  station's clock); Arrange all, Repeat all and the default start see only `HOST.list`. `hidden` still means hidden
-  (developer mode on the main set, and the address): no package uses it now.
-- Link cards (v200; `LINKS` in `HOST.menu`): cards on the Experiments set, after its packages and before the card back,
-  that open a page at an address rather than a story: *Studio* (`studio-card`: `#studio`) and *Tracker guide*
-  (`tracker-guide`: `#studio&scenes=examples&scene=tracker-guide&visit`, the studio's example visiting). Each has a key of
-  its own (never a story's), `menu: 'link'` (the arch's button says *Open*, as for a menu card: no story code changed), and
-  is no story: `HOST.stories()`, Arrange all, a room's Add and the packages never see it; shown only while the shell knows
-  its page (`HOST.meta`). `HOST.menu.link(key)` finds one; `HOST.menu.go(key)` (the page's click and `HOST.go`) gives the
-  page its address just before it starts (`HOST.start(key, '<address>')`: a string `keepHash` is written by `HOST.hist`
-  then, after the menu has followed the story, so the page reads its words: the studio's `HP0`), or starts the page on
-  show again with it (`HOST.run`); the set stays the Experiments one (`M.link`, `follow`). In a shared room it starts the
-  page as any story there, without the address (the scene there is the room's). An older shell has no link cards. A story the list does not have (a shared
+- Three sets of cards (two from v188, the third v404; `HOST.menu`; the owner: "add one card at the end called
+  experiments that opens another cards arch menu with the hidden and experimental things that are not in the main
+  menu"): the main set is `HOST.list` (the packages with `list: "stories"` in their `story.json`, the tutorial last)
+  and then a card *Experiments*; that set is the packages of `HOST.packages.experiments()` (`list: "experiments"`)
+  that do not say `earlier`: the ten stories told again in 3D, *The living network* and *All the way in 3*; then a
+  card *Earlier experiments* and a card *Network stories* back. The third set, *Earlier experiments* (v404; the owner,
+  24 December 2026: "can we clean up experiments a bit? like add a new card for old stories under experiments and move
+  most of what we currently have in experiments into that", and "keep the living network and all the way in 3 in
+  experiments too"): the Experiments packages whose `story.json` also says `"earlier": true`, then the link cards and
+  developer mode's (below), then a card *Experiments* back. An empty set gets no card. Nothing but the cards knows the
+  field: `HOST.packages.experiments()`, `HOST.stories()`, a shared room's lists, the performance run and the tools
+  take an earlier experiment as any other, and a shell from before v404 shows it among the Experiments. The same on
+  the page (`HOST.cards`, `#picker.exp` on both sets behind the main one, the title and lede follow) and in the
+  headset (the card arch: `xrLandList()` is `HOST.menu.cards()`, its header `xrLandTitle()`, a menu card's button says
+  *Open*). A menu card's key (`experiments`, `earlier`, `stories`) is no story: the page's click and `HOST.go` open
+  its set (`HOST.menu.open`, which moves `HOST.listRev` so every arch is built again). The set on show is this
+  device's, never in a room's state; `HOST.start` sets it to the started story's (`HOST.menu.follow`), so the Stories
+  screen opens on the set the story is in; `#experiments` and `#earlier` open on theirs. `HOST.stories()` is every
+  story of all three sets: what a shared room may run (Add, an All stories circle's pick, a station's clock); Arrange
+  all, Repeat all and the default start see only `HOST.list`. `hidden` still means hidden (developer mode on the main
+  set, and the address): no package uses it now.
+- Link cards (v200; `LINKS` in `HOST.menu`): cards on the earlier set (v404; the Experiments set before), after its
+  packages and before the card back, that open a page at an address rather than a story: *Studio* (`studio-card`:
+  `#studio`) and *Tracker guide* (`tracker-guide`: `#studio&scenes=examples&scene=tracker-guide&visit`, the studio's
+  example visiting). Each has a key of its own (never a story's), `menu: 'link'` (the arch's button says *Open*, as
+  for a menu card: no story code changed), and is no story: `HOST.stories()`, Arrange all, a room's Add and the
+  packages never see it; shown only while the shell knows its page (`HOST.meta`). `HOST.menu.link(key)` finds one;
+  `HOST.menu.go(key)` (the page's click and `HOST.go`) gives the page its address just before it starts
+  (`HOST.start(key, '<address>')`: a string `keepHash` is written by `HOST.hist` then, after the menu has followed the
+  story, so the page reads its words: the studio's `HP0`), or starts the page on show again with it (`HOST.run`); the
+  set stays the earlier one (`M.link`, `follow`). In a shared room it starts the page as any story there, without the
+  address (the scene there is the room's). An older shell has no link cards. A story the list does not have (a shared
   room's station from a newer copy) gets a stand-in, `HOST.unknown(key)`.
-- Developer mode's cards (v230, `TOOLS` in `HOST.menu`; the owner, 28 November 2026: "can you add these as a story card
-  under experiments when dev mode is on?"): *Performance run* (`perfrun-card`) and *Hands-on test* (`handson-card`), on
-  the Experiments set after the link cards and before the card back, only while developer mode is on (`HOST.dev.set`
-  moves `HOST.listRev` on, so the page's cards and every story's arch are made again as it is switched, no reload). Like
-  the links they are `menu: 'link'` (the arch's button says *Open*; no story code changed) and no story: never in
-  `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the slideshow, a room's Add or picks, the packages or the
-  performance run's own plan. `HOST.menu.link(key)` finds them too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls
-  `HOST.perfRun.start({ part })` (`run` or `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page
-  the start card (*Enter VR*, *Enter AR*, *Run on this page*), in a headset session at once, in a shared room refused.
-  Their length line (*About 75 minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate,
-  `HOST.perfRun.minutes(part)`; `perfrun.js` is asked for as the cards first show, and the cards are made again when it
-  has come (until then they say *Developer mode*). Each has a small picture drawn as an SVG of its own (`svg`: a gauge,
-  and a controller with a tick), shown in the page card's picture slot (`i.pk.svg`); the arch's cards draw no picture for
-  any card, so neither do these. They replace the Stories screen's foot button `#btnPerf` (gone in v230). An entry with `intro: true` (v173, the
-  tutorial: an introduction, not one of the stories) is passed by in three places in `index.html`: `HOST.count()`
-  counts only the entries without it, the default start (no `#key`) builds the first entry without it behind the
-  Stories screen, and Repeat all skips it (from the tutorial itself it goes on to the first story).
+- Developer mode's cards (v230, `TOOLS` in `HOST.menu`; the owner, 28 November 2026: "can you add these as a story
+  card under experiments when dev mode is on?"): *Performance run* (`perfrun-card`) and *Hands-on test*
+  (`handson-card`), on the earlier set (v404; the Experiments set before) after the link cards and before the card
+  back, only while developer mode is on (`HOST.dev.set` moves `HOST.listRev` on, so the page's cards and every story's
+  arch are made again as it is switched, no reload). Like the links they are `menu: 'link'` (the arch's button says
+  *Open*; no story code changed) and no story: never in `HOST.stories()`, `HOST.list`, Arrange all, Repeat all, the
+  slideshow, a room's Add or picks, the packages or the performance run's own plan. `HOST.menu.link(key)` finds them
+  too; `HOST.menu.go(key)` loads `extras/perfrun/perfrun.js` and calls `HOST.perfRun.start({ part })` (`run` or
+  `hands`), as `#perfrun` and `#handson` and the Debug tab's rows do: on a page the start card (*Enter VR*, *Enter
+  AR*, *Run on this page*), in a headset session at once, in a shared room refused. Their length line (*About 75
+  minutes, by itself*, *About 4 minutes, with you*) is the run's own estimate, `HOST.perfRun.minutes(part)`;
+  `perfrun.js` is asked for as the cards first show, and the cards are made again when it has come (until then they
+  say *Developer mode*). Each has a small picture drawn as an SVG of its own (`svg`: a gauge, and a controller with a
+  tick), shown in the page card's picture slot (`i.pk.svg`); the arch's cards draw no picture for any card, so neither
+  do these. They replace the Stories screen's foot button `#btnPerf` (gone in v230). An entry with `intro: true`
+  (v173, the tutorial: an introduction, not one of the stories) is passed by in three places in `index.html`:
+  `HOST.count()` counts only the entries without it, the default start (no `#key`) builds the first entry without it
+  behind the Stories screen, and Repeat all skips it (from the tutorial itself it goes on to the first story).
 
 ## Starting a story: listeners and the renderer
 
@@ -1356,8 +1366,8 @@ design's fix 2, not built.
 - The table (47 defs; store key, default, kind, scope where not `device`, link word): sound: `pageMute` `narrationMuted3`
   on (1/0, `sound`), `xrMute` `xrMuted` off (1/0, `sound`), `engine` `soundEngine` auto, `volume` `sfxVolume` 0.75;
   the look: `labels` `xrLabels2` face (room, `labels`), `cards` `xrCards` fixed (room, `cards`), `free` `xrFree` on
-  (room, `free`), `sfx` `sfxOn` on (room, `sfx`), `subs` `xrSubs` off (own over room, `subs`), `voice` `narrationOn` on
-  and `xvoice` `xrNarration` off (own over room, `voice`), `narrRoom` `xrNarrRoom` none (json, own over room); the
+  (room, `free`), `sfx` `sfxOn` on (room, `sfx`), `subs` `xrSubs` off (own over room, `subs`), `voice` `narrationOn2` off
+  and `xvoice` `xrNarration2` off (own over room, `voice`), `narrRoom` `xrNarrRoom` none (json, own over room); the
   session: `fps` `xrFps` off (`fps`), `body` `xrBody` off (`body`), `hz` `xrHz` 90 (`hz`), `fov` `xrFov` auto (`fov`),
   `scale` `xrScale` auto (`scale`), `auto` `xrAuto` on (`aq`), `rateStep` `xrRateStep` first, `walk` `xrWalk` off
   (`walk`), `turn` `xrTurn` smooth (`turn`), `sharp` `xrSharp2` layer on Quest Browser, else off (`sharp`), `sharpSize`
@@ -2348,7 +2358,7 @@ measurable and switchable, then the default. Full list of what compat does: `too
     within 30 s. A Web Audio engine that runs after all is taken back.
     `follow()` only trusts a clock that is known to move, so a stuck engine never
     freezes a story.
-  - Sound by mode (the owner's rule: on pages no sound and no narration until turned on; in AR and VR sounds on, narration off until turned on, then remembered). A headset session (VR or AR on any device, the Quest and a phone's AR alike: `HOST.inXR()`, a
+  - Sound by mode (the owner's rule: on pages no sound until turned on; in AR and VR sounds on; the narration off everywhere until turned on, then remembered: "please put narration sounds to default off everywhere", 24 December 2026). A headset session (VR or AR on any device, the Quest and a phone's AR alike: `HOST.inXR()`, a
     session in `HOST.session` or the renderer presenting) has its own mute and narration, apart from the page's; leaving
     the session, the page's apply again. The hum, both engines and the watchdog are unchanged.
   - The mute (the Sound button: the page's bar, focus mode's foot bar, and
@@ -2361,8 +2371,9 @@ measurable and switchable, then the default. Full list of what compat does: `too
     and `narrationMuted2`, sound on by default, are removed). In a headset session it is **off by default**: effects play at once (Enter VR or AR is a tap, so the engines start), and only the menu's *Sound* row turns
     it on there, saved as `xrMuted` (`'1'` keeps the session muted); the page's own stays as it was. Muted, a story
     runs on its own clock with its subtitles, as with the Narration switch off.
-    The bar's button says *Sound off* (title *Turn the sound on*); a press turns
-    it on (it is a tap, so it starts the engines too); with no recording (a
+    The bar's button says *Sound off* (its title begins *Turn the sound on*); a press turns
+    it on (it is a tap, so it starts the engines too): the effects, and the narration only where Narration is on (v404;
+    with it off the label speaks for the effects alone and says nothing of the recording); with no recording (a
     story without one, the studio) it stays, for the effects (*Sound off*,
     *Sound on* or *Play sound*). The start page, with no story (v219), has it too: since v227 `HOST.audio`'s
     `changed()` runs once as the shell boots (it creates and starts nothing), so the button, the bar's icon and focus
@@ -2376,6 +2387,17 @@ measurable and switchable, then the default. Full list of what compat does: `too
     (every story's `hb('sound', ...)`, calling `HOST.audio.toggle()` and drawing `AUD.label()` and `AUD.on()`: a shell
     change, no story file touched) is this headset's narration switch: it says *Narration on* or *Narration off*, lit
     while on, and a press turns this headset's narration on or off (`HOST.xr.setVoice`), never the mute.
+  - The Narration button (v404, `#btnVoice`, `HOST.audio`'s `voiceShown` and `voiceToggle`), beside Sound in a story's
+    top bar where the story has a recording: *Narration on* only while the voice can be heard (the switch on and the sound
+    on), else *Narration off*. A press on *off* turns the switch on, and the sound with it where that is off; a press on
+    *on* turns the narration alone off, the effects going on. Both saved on and no tap yet (after a reload: Sound says
+    *Play sound* or, a moment before, *Sound loading*), it says *Narration off*, since nothing sounds, and the press only starts the sound (as Sound's own; the
+    one within 0.8 s of the sound's start too). In a shared room the press is this device's alone, as a headset's own is
+    there (`HOST.xr.setVoice`: the override `narrRoom`, never written to the room), and the title says so (*Narration on this
+    device only: ...*); for everyone there are the Shared dialog and the headset menu's Circles tab. Focus mode has it as
+    an icon in the foot bar (`#fcVoice`, a speech bubble, struck through while off; not in explore mode) and in words in
+    More, a narrow top bar without focus mode in More once it has no room; never on the Stories screen (Sound check and the
+    Shared dialog have the switch). Followed by `N.sync`, so a change made elsewhere shows at once.
   - Narration decoded only when audible (`narration()` in `index.html`): it no longer decodes as it loads. `N.sync` calls
     `startDecode` the first time it runs while the device is not muted, Narration is on and the story is not away, paused or
     playing; meanwhile the `<audio>` element has the bytes (`engine()` is `'media'` until the decode is `'ok'`). So a page that
@@ -2480,7 +2502,9 @@ measurable and switchable, then the default. Full list of what compat does: `too
   `HOST.xr.setVoice(on)`: off, the narration is silent on both engines,
   `HOST.audio`'s `voiceOff()` in its `sync` and `speaking`, and the story runs
   on its own clock as when muted; the effects and the subtitles go on, nothing
-  ducks). Sound effects on by default, and the narration on a page (`narrationOn`, only `'off'` saved keeps it off).
+  ducks). Sound effects on by default, the narration off (v404: on a page too; `narrationOn2`, only `'on'` saved keeps it on. New keys,
+  this and `xrNarration2`, since the old ones held the old default on devices whose person never chose it; the old ones are
+  removed).
   In a shared room the effects are the room's, for every
   headset and page in it (key `look`, `sfx`, beside the headsets'
   four settings; set by anyone, never refused by either lock; one the room
@@ -2488,25 +2512,25 @@ measurable and switchable, then the default. Full list of what compat does: `too
   off, and another setting written leaves it out of the key),
   else this device's own (`sfxOn`, only `'off'` saved keeps them off),
   which keeps a room's last value after leaving it,
-  as the headsets' settings do. `#sfx=on|off` and `#voice=on|off` in a link (the latter both of this device's own
+  as the headsets' settings do (the narration does not: a room never changes a device's own, v404). `#sfx=on|off` and `#voice=on|off` in a link (the latter both of this device's own
   narration values, the page's and a headset session's: `HOST.xr.setVoiceOwn`).
-- The narration (on once turned on in a headset; a room-wide switch for every headset, each headset's own choice reset at the lobby). What
+- The narration (on once turned on; a room-wide switch for every headset, each device's own choice reset at the lobby). What
   applies (`HOST.xr.voice()`, and why, `HOST.xr.voiceWhy()`: `'room'`, `'own'` or `'mine'`):
-  - On a page: in a room the room's (`look`'s `voice`, once written), else `narrationOn`. A page's press (Sound check,
-    the Shared dialog) in a room is the room's for everyone (below), outside a room its own.
-  - In a headset session outside a room: this headset's own (`xrNarration`), **off by default** and remembered once
-    turned on (the menu's *Narration* row, the story panel's button).
-  - In a headset session in a room: this headset's own for the room if it changed it there (an override, `{ code, vg,
-    on }` kept as `xrNarrRoom`, never written to the room, so it survives a new session in the same room), else the
-    room's `voice` when written, else this headset's own (off by default). The override goes when the room's `vg` moves
-    on (a press for everyone: every headset follows it at once), when this headset goes to Back to the lobby (walking
-    in or *Go in*: where the shell calls the story's `lobby` hook, `HOST.xr.voiceDrop('lobby')`) and when it leaves the
-    room (`voiceDrop('leave')`; another room's code drops it too).
+  - Outside a room: this device's own, **off by default** and remembered once turned on: a page's (`narrationOn2`, off by
+    default since v404; the bar's Narration button, Sound check, the Shared dialog) and a headset session's
+    (`xrNarration2`; the menu's *Narration* row, the story panel's button).
+  - In a room, in a headset session and (v404) on a page: this device's own for the room if it changed it there (an
+    override, `{ code, vg, on }` kept as `xrNarrRoom`, never written to the room, so it survives a new session or a reload
+    in the same room, and holds for the device's page and session alike), else the room's `voice` when written, else this
+    device's own (off by default). Set by the menu's row, the story panel's button and a page's bar. The override goes when
+    the room's `vg` moves on (a press for everyone: every device follows it at once), when this device goes to Back to the
+    lobby (walking in or *Go in*: where the shell calls the story's `lobby` hook, `HOST.xr.voiceDrop('lobby')`) and when it
+    leaves the room (`voiceDrop('leave')`; another room's code drops it too).
   - For everyone (`HOST.xr.setVoiceAll(on)`, `HOST.collab.setVoiceAll(on)`): a write of `look` with `voice` and `vg`
     one more (FORMAT networks-36: an older device writing `look` would drop `vg`), so a press always means "set every
     headset and page here to this". From the headset menu's Circles tab (*Narration for everyone here*: *On for all*
-    and *Off for all*, `voiceall:on` and `voiceall:off`, lit by the room's value, with a note) and the page's Shared
-    dialog (its Sound row's Narration in a room). Every write of `look` keeps `vg` (`setLook`).
+    and *Off for all*, `voiceall:on` and `voiceall:off`, lit by the room's value, with a note), the page's Shared
+    dialog (its Sound row's Narration in a room) and Sound check on a page's Stories screen (its text says so). Every write of `look` keeps `vg` (`setLook`).
   Rows: the headset's menu (*Sound: on/off*, this headset's mute, then *Sound
   effects: on/off* and *Narration: on/off* side by side under Subtitles and
   Panels, then *Effects volume* with a note: the volume and the narration this headset's own, until the lobby, Sound
@@ -3065,7 +3089,7 @@ owner: `docs/setup-and-release.md`, "Measuring a headset".
   plan row MR, row 10, step 4, which moved it byte for byte), loaded on demand by `HOST.mods.load('perfRun')` (which asks
   `HOST.extras.tool`; kept by the service worker by its fingerprint once fetched; a change to it needs no `VERSION`, and
   the bench's automatic plans see it in `HOST.extras.fps()`): by `#perfrun` or `#handson` in the address, a run kept from before a
-  reload (`localStorage` `perfRun`), developer mode's two cards on the Experiments set (v230, *Performance run* and
+  reload (`localStorage` `perfRun`), developer mode's two cards on the earlier set (v230, *Performance run* and
   *Hands-on test*: "The font, the story list and the cards"; they replaced the foot button `#btnPerf`) and the Debug tab's rows (*Performance run* or *Stop the run*, and *Hands-on test*; developer
   mode, under *Record a run*; pressed, the menu closes so it is not measured). The cards and the Debug tab's two rows show
   only while the extras' index lists it (`HOST.extras.listed('perfRun')`): a copy without `extras/perfrun/` offers neither
@@ -4257,13 +4281,13 @@ These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word
     (`narrationMuted3`; the owner: "Default to sound off in all modes", then, 8 November 2026, "On mobile and desktop
     default to no sounds and no narration until manually enabled, in ar and vr default to sounds but no narration"); a
     headset session (VR or AR, `HOST.inXR()`) has its own mute, off by default (`xrMuted`), and its own narration, off
-    by default and remembered once turned on (`xrNarration`); the story panel's Sound button is the narration's switch
+    by default and remembered once turned on (`xrNarration2`), as the page's is since v404 (`narrationOn2`); the story panel's Sound button is the narration's switch
     in a session. Its tests seed the sound on where they need it. Two switches, each for every story at once: Sound
     effects (`HOST.xr.sfx()`, through `HOST.sfx.on()` and `set()`) and Narration (`HOST.xr.voice()`, the narration that
     applies now: off, the narration is silent and the story runs on its clock; effects and subtitles go on); Sound
     effects in a room the room's (key `look`; one the room never wrote stays the device's own), else the device's own
-    (`sfxOn`); the narration on a page the room's or `narrationOn`, in a session in a room this headset's own for the
-    room until the lobby (`xrNarrRoom`, never written to the room) else the room's, which Narration for everyone sets
+    (`sfxOn`); the narration in a room this device's own for the room until the lobby (`xrNarrRoom`, never written to the room; a
+    page's too since v404) else the room's, which Narration for everyone sets, else the device's own
     (`look`'s `vg` moves on); the effects' volume is always the device's own.
   - Only the flock and the pass story have a background, and `vacuum` is the only continuous sound (the owner, 30
     October 2026: the other backgrounds and the machines' hum went; never bring them back unasked). Stories ask for them

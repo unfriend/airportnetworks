@@ -32,12 +32,13 @@ let failed = false;
 const report = (what, ok, detail) => { if (!ok) failed = true; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${!ok && detail !== undefined ? ': ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 
 // ---- a copy of the app (and, for --build, the flock's sources (a package: packages/flock/src/), tools/engine/: the
-// shared engine parts and the kit, and tools/packages/ (the index the relay writes again after a package's build))
+// shared engine parts and the kit, tools/packages/ (the index the relay writes again after a package's build), and
+// tools/lib/ and tools/nets/, which the build reads)
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'networks-live-'));
 // (the app's own files at the top, tools/app-files.mjs: the shell's, the service worker, both copies of three.js, the old
 // links' pages; not version.json, which the release below writes, nor whatsnew.json, which the copy needs not)
 for (const f of appFiles().filter(f => !['version.json', 'whatsnew.json'].includes(f))) fs.copyFileSync(path.join(REPO, f), path.join(T, f));
-for (const d of ['stories', 'packages', 'extras', 'icons', 'fonts', 'audio', 'tools/engine', 'tools/packages']) if (fs.existsSync(path.join(REPO, d))) fs.cpSync(path.join(REPO, d), path.join(T, d), { recursive: true });   // (audio/: gone since v190; fonts/: in sw.js SHELL since v213, without it the worker's install fails)
+for (const d of ['stories', 'packages', 'extras', 'icons', 'fonts', 'audio', 'tools/engine', 'tools/packages', 'tools/lib', 'tools/nets']) if (fs.existsSync(path.join(REPO, d))) fs.cpSync(path.join(REPO, d), path.join(T, d), { recursive: true });   // (audio/: gone since v190; fonts/: in sw.js SHELL since v213, without it the worker's install fails)
 const file = f => path.join(T, f);
 const read = f => fs.readFileSync(file(f), 'utf8');
 const write = (f, t) => fs.writeFileSync(file(f), t);
@@ -64,7 +65,7 @@ const ctx = await launchPersistent(prof, 'sound', { viewport: { width: 1100, hei
 // software rendering crawls, and a playing chapter would not reach its end within the checks' time)
 // (and the tutorial's narration hold off and no automatic run, as on every test page: tools/lib/browser.mjs; no room here,
 // the room's settings left as they were)
-const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* no storage */ } };
+const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); if (localStorage.getItem('narrationOn2') === null) localStorage.setItem('narrationOn2', 'on'); } catch (e) { /* no storage */ } };
 const pageSettings = { collabAutoAll: null, collabAutoWelcome: null, collabAskDefault: null, collabMenus: null };
 await ctx.addInitScript(soundOn);
 await setTestPage(ctx, pageSettings);

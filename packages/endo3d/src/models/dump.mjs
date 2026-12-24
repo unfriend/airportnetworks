@@ -1,0 +1,5 @@
+// dump.mjs <out.json>: what the models read of the authors' run (ENDO_DATA, packages/endo/src/sets/data.js), as plain numbers
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), D = (0, eval)('(() => {' + fs.readFileSync(path.join(here, '../../../endo/src/sets/data.js'), 'utf8') + '; return ENDO_DATA; })()');
+const b = (s, T) => { const u = Buffer.from(s, 'base64'); return Array.from(new T(u.buffer.slice(u.byteOffset, u.byteOffset + u.length))); };
+fs.writeFileSync(process.argv[2], JSON.stringify({ facts: D.facts, nodes: D.nodes, core: D.core, mod: D.mod, modLinks: D.modLinks, seeds: D.seeds.map(s => s[0]), endo: D.endo.map(e => ({ id: e.id, n: e.n, col: e.col, place: e.place, name: e.name })), names: D.names.split('|'), gene: b(D.gene, Uint8Array), seedOf: b(D.seedOf, Uint8Array), pos: b(D.pos, Int16Array), heat: b(D.heat, Uint8Array), links: b(D.links, Uint16Array), hood: b(D.hood, Uint16Array), k: D.groups.k, g: b(D.groups.g, Uint8Array), ab: b(D.tree.ab, Uint16Array), h: b(D.tree.h, Uint8Array), cut: b(D.tree.cut, Uint8Array) }));

@@ -16,6 +16,7 @@
   "authors": "Lombardo, Hütter, Unterlass and Menche (the map and its data); the app's authors",
   "life": false,
   "list": "experiments",
+  "earlier": true,
   "minis": "minis.js",
   "icon": "exposome.threads",
   "order": 140,
