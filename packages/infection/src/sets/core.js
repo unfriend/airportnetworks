@@ -137,13 +137,13 @@ SETS.core = function (K) {
   const dome = (() => { const g = new THREE.SphereGeometry(300, 16, 10); return add(g, FX.solid(set, { geo: g, flat: true, side: THREE.BackSide, col: '#000000', rough: 1 }), 9); })(); dome.name = 'haze';
   const eye = new THREE.Vector3(); set.stop = 1;
   return Object.assign(set, {
-    params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, get mood() { return MOODS[mood]; }, anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
+    params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, mood: MOODS[0], anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       if (!L.put(S)) return; f.uDeep.value = 1;
       // where the eye is, in the nucleus's own frame: before the skin, or in it (and then the way we came is open behind us)
       const w = L.w / 1e-6, copy = S.core_copy, net = S.core_net, grab = S.core_grab; eye.set(0, 0, 3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
       const deep = (GATE[0] - eye.x) * NG[0] + (GATE[1] - eye.y) * NG[1] + (GATE[2] - eye.z) * NG[2], sec = even(S.core_gate) * SECS, inside = deep > .02 || sec > 8.4 || copy > .02, close = w < .42, nearIn = deep > -.10, seen = inside || deep > -.24;   // (seen: the room behind the skin, there before the hole in it opens)
-      skin.visible = !inside; dome.visible = inside && FX.u.uAR.value > .5 && S.trip_at < 263.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
+      skin.visible = !inside; dome.visible = inside && FX.u.uAR.value > .5 && S.trip_at < MARK.gate + 1.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
       gates[0].visible = close && !inside; gates[1].visible = gates[0].visible && !nearIn; uG[2].value = close ? (nearIn ? 3 : 13) : 0; uR[2].value = close ? 170 : 0; gates[2].visible = !inside; { const d = eye.length(), R = Math.hypot(...GATE), a = Math.acos(Math.min(1, R / d)) + Math.acos(Math.max(-1, Math.min(1, (eye.x * GATE[0] + eye.y * GATE[1] + eye.z * GATE[2]) / (d * R)))); gates[2].geometry.instanceCount = Math.max(60, Math.min(gn, Math.ceil(825 * (1 - Math.cos(Math.min(a + .12, Math.PI)))))); }   // (those this side of the edge of what we see of the nucleus: they lie in order from ours outwards)
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)
@@ -154,11 +154,11 @@ SETS.core = function (K) {
       set.stop = 1 - .85 * sm((deep + .33) / .16) * (1 - sm((w - .3) / .4));   // (the page's lens stopped down while we go through the gate)
       // the light and the haze: clear by the gate, deeper in the room, night round the map
       const r = sm((w - .35) / .8) * (inside ? 1 : 0); f.gain(1.12 + .5 * r - 1.2 * net * r, 1.0 - .32 * r - .46 * net * r + .7 * sm((deep + .22) / .14) * (1 - sm((deep - .02) / .12)), 1 - .4 * net * r, 1.05); f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6, inside ? .10 + .20 * r : .30);
-      mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net));
+      mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net)); set.mood = MOODS[mood];
       inView(anchors.gate, GATE[0] + NG[0] * .1, GATE[1] + NG[1] * .1, GATE[2] + NG[2] * .1); const cy = U.yaw.value.x, sy = U.yaw.value.y; for (let i = 0; i < NAMES.length; i++) { const n = NAMES[i], p = n.p; inView(anchors[n.k], (cy * p[0] + sy * p[2]) * SC[0] + CE[0], p[1] * SC[1] + CE[1], (cy * p[2] - sy * p[0]) * SC[2] + CE[2]); }
     },
     labels: [{ text: () => [T('lbl.core.gate'), T('lbl.core.gate.is')], at: 'gate', alpha: S => { const t = even(S.core_gate) * SECS; return sm((t - 2.4) / .6) * (1 - sm((t - 4.6) / .5)); } }].concat(NAMES.map(n => ({ text: () => [T('lbl.core.' + n.s), T('lbl.core.' + n.s + '.is')], at: n.k, alpha: S => sm((S.core_grab - n.t - .02) / .07) * (1 - sm((L.w / 1e-6 - 1.85) / .8)) }))),
   });
 };
 SETS.core.prep = ms => MODELS.prep('core', ms);
-SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, far: 18, when: [[248.6, 999]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it)
+SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, far: 18, when: [[MARK.gate - 13.4, 999]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it)

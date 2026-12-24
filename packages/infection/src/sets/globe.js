@@ -316,7 +316,7 @@ void main() {
   const CITY = { chicago: ORD, vienna: VIE, london: A('LHR'), dubai: A('DXB'), tokyo: A('NRT'), sydney: A('SYD'), saopaulo: A('GRU') }, DAY = Math.round(run.at[VIE]);
   for (const c of Object.keys(CITY)) {
     const i = CITY[c]; anchors[c] = () => spotOf(i);
-    labels.push({ text: () => [T('lbl.globe.' + c), c === 'vienna' && now.S && now.S.globe_day >= DAY && now.t < 200 ? T('lbl.globe.day', DAY) : ''], at: c, cls: '', minor: !(i === ORD || i === VIE), alpha: S => { const at = S.trip_at || 0; if (at > 200) return 0;
+    labels.push({ text: () => [T('lbl.globe.' + c), c === 'vienna' && now.S && now.S.globe_day >= DAY && now.t < MARK.gate ? T('lbl.globe.day', DAY) : ''], at: c, cls: '', minor: !(i === ORD || i === VIE), alpha: S => { const at = S.trip_at || 0; if (at > MARK.gate) return 0;
       const map = onMap1(S) * (i === ORD || i === VIE ? 1 : 1 - sm(.1, .5, S.globe_one)), ball = S.globe_fold > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.75, L.lw) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) : 0); return Math.max(map, ball); } });
   }
   const DISC = 1.10, EVENING = new THREE.Vector3(-.47, -.20, -.86).normalize(), HOME = new THREE.Vector3(0, -Math.sin(16 * WORLD.D), -Math.cos(16 * WORLD.D));
@@ -325,17 +325,17 @@ void main() {
       if (!L.put(S)) return; const at = S.trip_at || 0, fold = S.globe_fold, k = L.k;
       q.copy(G.quaternion); qi.copy(q).invert(); ex.set(1, 0, 0).applyQuaternion(qi); ey.set(0, 1, 0).applyQuaternion(qi); ez.set(0, 0, 1).applyQuaternion(qi);
       // the sun: this evening it stands still in the picture and the Earth turns under it; over Vienna it has just set, where the hall looks; at the end it comes round from the east
-      sunV.copy(EVENING).applyQuaternion(qi); const home = sm(75, 81, at); sun.copy(sunV).lerp(HOME, home).normalize();
-      if (at > 200) { const w = S.globe_dawn, d = WORLD.dir(-22.5, 186 - 109 * w); sun.set(d[0], d[1], d[2]); }
-      sky.night = .9 - .62 * (at > 200 ? sm(.40, .95, S.globe_dawn) : 0);
+      sunV.copy(EVENING).applyQuaternion(qi); const home = sm(MARK.fly - 1.7, MARK.fly + 4.3, at); sun.copy(sunV).lerp(HOME, home).normalize();
+      if (at > MARK.gate) { const w = S.globe_dawn, d = WORLD.dir(-22.5, 186 - 109 * w); sun.set(d[0], d[1], d[2]); }
+      sky.night = .9 - .62 * (at > MARK.gate ? sm(.40, .95, S.globe_dawn) : 0);
       uSunL.value.copy(sun); lonlat(sun);
       // the map, face on to you, leaning back a little; the Earth sinks away behind it, its lamps gone out
       const tilt = -.42; tq.setFromAxisAngle(ONEX, tilt); uDX.value.copy(ex).multiplyScalar(DISC / k); uDY.value.copy(ey).multiplyScalar(Math.cos(tilt)).addScaledVector(ez, Math.sin(tilt)).multiplyScalar(DISC / k); uDZ.value.copy(ez).multiplyScalar(Math.cos(tilt)).addScaledVector(ey, -Math.sin(tilt)).multiplyScalar(DISC / k); uDC.value.copy(ez).multiplyScalar(.05 / k);
       const sink = sm(.36, 1, fold); holder.position.copy(ez).multiplyScalar(-7.5 * sink / k).addScaledVector(ey, -2.45 * sink / k).addScaledVector(ex, -2.75 * sink / k); uEC.value.copy(holder.position); uER.value.identity(); TWO.length = 2;
       sky.lamps = 1 - .85 * sm(.05, .7, fold); uTown.value.set((1 - sm(.05, .75, fold)) * (1 - .35 * S.globe_net), sm(0, .8, fold), 1 - sm(6.0, 6.45, L.lw), 0); { const few = sm(.5, 1, S.globe_net) * sm(6.6, 6.75, L.lw); uTown.value.w = few; lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : few > .999 ? FEW : FARL; } sky.dim = .5 * sm(.3, 1, fold); planet.update(sky, t);
-      uDay.value.set(S.globe_day, S.globe_cut, at > 200 ? 1 - sm(.62, .90, S.globe_dawn) : at > 70 ? sm(.55, 1, fold) : 1, 1); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .05 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
+      uDay.value.set(S.globe_day, S.globe_cut, at > MARK.gate ? 1 - sm(.62, .90, S.globe_dawn) : at > MARK.fold ? sm(.55, 1, fold) : 1, 1); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .05 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
       lamps.visible = uTown.value.x > .01; planes.visible = S.globe_net > .3 && fold < .3; one.visible = jet.visible = S.globe_one > .01; rings.visible = fold > .9; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01; const n = w.geometry.userData; w.geometry.instanceCount = fold > .5 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
-      { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > 200 && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
+      { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > MARK.gate && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
       now.S = S; now.t = at;
     }, anchors, labels, cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
