@@ -39,7 +39,15 @@ uniform vec3 uSky, uDeep, uSunny;`, move: `
   for (let k = 0; k < 4; k++) for (const i of D.pat(k)) iHi[4 * i + k] = 255; for (const i of D.ozone) iAs[4 * i + 1] = 255; for (const i of D.asthma) iAs[4 * i] = 255; more(drops, 'iHi', iHi); const bSt = more(drops, 'iSt', iSt), bAs = more(drops, 'iAs', iAs); drops.sent();
   // the map's own threads from the drop that was touched to its partners: bows before the web
   const FAN = 2600, fan = A.links(FAN, { light: .9, minPx: .7, uniforms: uns, head: '#ifdef attribute\n' + SHAKE + '\n#endif', move: '{ vec3 a = wShake(A.xyz), b = wShake(B.xyz); A.xyz += a; B.xyz += b; }' }); fan.name = 'partners'; let fanOf = -1, fanN = 0;
-  function partners(i) { if (fanOf === i) return; fanOf = i; fanN = 0; const L = D.links; for (let k = 0; k < L.length && fanN < FAN; k += 2) if (L[k] === i || L[k + 1] === i) { const j = L[k] === i ? L[k + 1] : L[k]; fan.put(fanN++, spot(i), spot(j), .0007, '#ffd9a0', 1); } fan.geometry.instanceCount = fanN; fan.sent(); }
+  // (many threads that leave the same way share their light, or a crowded corner of the web would shine like a searchlight)
+  const WAYS = 90, way = new Float32Array(WAYS), sorted = new Float32Array(WAYS), to = new Int32Array(FAN), turnOf = new Int16Array(FAN);
+  function partners(i) {
+    if (fanOf === i) return; fanOf = i; fanN = 0; const L = D.links, a = spot(i), [ax, ay] = [a[0], a[1]]; way.fill(0);
+    for (let k = 0; k < L.length && fanN < FAN; k += 2) if (L[k] === i || L[k + 1] === i) { const j = L[k] === i ? L[k + 1] : L[k], b = spot(j), w = Math.floor((Math.atan2(b[1] - ay, b[0] - ax) / (2 * Math.PI) + 1) * WAYS) % WAYS; to[fanN] = j; turnOf[fanN++] = w; way[w]++; }
+    sorted.set(way); sorted.sort(); const mid = Math.max(4, sorted[WAYS >> 1]), n = w => (way[(w + WAYS - 1) % WAYS] + 2 * way[w] + way[(w + 1) % WAYS]) / 4;
+    for (let k = 0; k < fanN; k++) fan.put(k, spot(i), spot(to[k]), .0007, '#ffd9a0', fanN < 200 ? 1 : Math.min(1, mid * 1.4 / n(turnOf[k])));
+    fan.geometry.instanceCount = fanN; fan.sent();
+  }
   // the four examples: each substance hangs before the web, a thread from it to every drop it touches
   const HANG = [.0, .47, .50], subs = [0, 1].map(() => MOL.model(K, set, { max: 90 })), cords = (() => { const L = []; for (let k = 0; k < 4; k++) { let j = 0; for (const i of D.pat(k)) { const b = spot(i), d = Math.hypot(b[0] - HANG[0], b[1] - HANG[1], b[2] - HANG[2]); L.push({ pts: Array.from({ length: 13 }, (_, n) => { const f = n / 12, h = 4 * f * (1 - f); return [mix(HANG[0], b[0], f), mix(HANG[1], b[1], f) - .085 * h * d, mix(HANG[2], b[2], f)]; }), w: .0010, col: C.thread, light: .85, free: k / 3, seed: (j++ * .618) % 1 }); } } return L; })();
   const hung = A.threads(cords, { light: 1, minPx: .9, hot: .25, pulse: [.4, 1, 80, 1.4], uniforms: uns, head: '#ifdef attribute\nuniform vec4 uPat;\n#endif', move: '{ vec4 w = step(abs(vec4(0.0, 1.0, 2.0, 3.0) - 3.0 * iAux.w), vec4(0.5)); float g = clamp(dot(uPat, w) * 1.5 - 0.5 * iAux.z, 0.0, 1.0), e = clamp((g - s2.x) / max(s2.y - s2.x, 1e-4), 0.0, 1.0); B = mix(A, B, e); s2.y = mix(s2.x, s2.y, e); if (e <= 0.0) light = 0.0; }' }); hung.name = 'its threads';
