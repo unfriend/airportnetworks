@@ -40,8 +40,8 @@ void bend(in vec3 p, in vec3 n, in vec3 c, out vec3 P, out vec3 N, out vec3 C) {
 }`;
   const FUR_V = `
 attribute float aShell;
-uniform vec3 uLo, uHi; uniform float uReach, uBreath, uFlr;
-varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen;
+uniform vec3 uLo, uHi, uEyeC, uEyeP[2]; uniform float uReach, uBreath, uFlr, uER; uniform vec2 uLid;
+varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen, vE;
 ` + SKIN + `
 void main() {
   vec3 p = mix(uLo, uHi, position.xyz), P, N, C;
@@ -54,13 +54,21 @@ void main() {
   P += (N * (0.62 * h - 0.10 * h * h) + C * 0.95 * h * h) * (uReach * l);
   // (what lies on the floor is pressed flat by it: nothing goes through)
   { float y = P.y - uFlr; if (y < 0.006) P.y = uFlr + 0.006 * exp((y - 0.006) / 0.006); }
+  // (a shut eye: the rim round it, dark while it is open, goes over into the lid, lit as the lid on the ball is)
+  vE = 0.0; if (uLid.x > 0.02 && p.z > uEyeC.z) {
+    vec3 q = vec3(abs(p.x), p.yz) - uEyeC; if (dot(q, q) < uER * uER * 4.0) {
+      vec2 e = vec2(q.x - 0.16 * q.z, q.y) / uER * 1.2; e = vec2(0.9856 * e.x + 0.1692 * e.y, -0.1692 * e.x + 0.9856 * e.y);
+      float bow = 1.0 - e.x * e.x / 0.94, over = max(e.y - 0.86 * bow, -0.76 * bow - e.y);
+      vE = smoothstep(0.75, 0.20, over) * smoothstep(0.02, 0.7, uLid.x); N = normalize(mix(N, normalize(P - (p.x > 0.0 ? uEyeP[0] : uEyeP[1])), vE));
+    }
+  }
   vH = h; vLen = l; vUv = uv; vN = N; vC = C;
   vec4 w = modelMatrix * vec4(P, 1.0); vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
   const FUR_F = `
 uniform sampler2D tCoat, tFur; uniform vec3 uKey, uKeyC, uSky, uGround, uEye; uniform float uFade;
-varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen;
+varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen, vE;
 uniform vec3 uDark, uPale; uniform float uDye;
 void main() {
   vec3 f = texture2D(tFur, vUv).rgb;
@@ -87,6 +95,7 @@ void main() {
   float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * (0.10 + 0.35 * vH) * clamp(vLen * 1.5, 0.0, 1.0);
   float wet = vLen < 0.02 ? pow(max(dot(N, Hh), 0.0), 40.0) * 0.18 : 0.0;
   vec3 o = c * L * deep + (c * 0.6 + 0.12) * (rim * uSky * 1.1 + sp * uKeyC) + wet * uKeyC;
+  if (vE > 0.0) o = mix(o, mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * (uKeyC * 0.75 * max(nl * 0.75 + 0.25, 0.0) + mix(uGround, uSky, N.y * 0.5 + 0.5) * 0.75), vE);
   o = o / (1.0 + max(max(o.r, max(o.g, o.b)) - 0.8, 0.0) * 0.6);
   gl_FragColor = vec4(sqrt(max(o, 0.0)) * cut * uFade, cut * uFade);
 }`;
@@ -260,7 +269,7 @@ void main() {
       const V3 = THREE.Vector3, NB = NAMES.length, h = D.head, rgb = a => new V3(a[0], a[1], a[2]);
       const U = { uB: { value: new Float32Array(NB * 12) }, uLo: { value: new V3(...h.lo) }, uHi: { value: new V3(...h.hi) }, uReach: { value: 0.0125 }, uBreath: { value: 0 }, uFlr: { value: 0 }, tCoat: { value: D.coat }, tFur: { value: D.fur },
         uKey: { value: LIGHT.key.clone() }, uKeyC: { value: rgb(LIGHT.keyC) }, uSky: { value: rgb(LIGHT.sky) }, uGround: { value: rgb(LIGHT.ground) }, uEye: { value: new V3() }, uFade: { value: 1 }, uDark: { value: new V3() }, uPale: { value: new V3() }, uDye: { value: 0 },
-        uEyeR: { value: new Float32Array(18) }, uEyeP: { value: new Float32Array(6) }, uPupil: { value: 0.3 }, uER: { value: h.eye }, uIris: { value: rgb([0.42, 0.40, 0.07]) }, uIris2: { value: rgb([0.40, 0.24, 0.035]) }, uLid: { value: new THREE.Vector2(0.8, 0.7) },
+        uEyeR: { value: new Float32Array(18) }, uEyeP: { value: new Float32Array(6) }, uPupil: { value: 0.3 }, uER: { value: h.eye }, uEyeC: { value: new V3(...REST[IX.eyeL]) }, uIris: { value: rgb([0.42, 0.40, 0.07]) }, uIris2: { value: rgb([0.40, 0.24, 0.035]) }, uLid: { value: new THREE.Vector2(0.8, 0.7) },
         uHeadR: { value: new THREE.Matrix3() }, uHeadP: { value: new V3() }, uJawR: { value: new THREE.Matrix3() }, uJawP: { value: new V3() }, uOpen: { value: 0 }, uTong: { value: 0 }, uPix: { value: 900 }, uWhisk: { value: 0 }, uBall: { value: new Float32Array(SHB * 4) }, uFloorY: { value: 0 } };
       const mk = (v, f, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: v.replace('NB3', NB * 3), fragmentShader: f.replace(/SHB/g, SHB).replace(/TEXN/g, D.fur.image.width.toFixed(1)), defines: {} }, o || {}));
       const g = new THREE.Group(); g.name = 'cat'; g.matrixAutoUpdate = false;
@@ -382,7 +391,7 @@ void main() {
     b = I.jaw; child(G, b); mul(R[b], RH, rx(E2, S.jaw * 0.62 - (D.head.open * 1.09 + 7) * DEG));
     for (let s = 0; s < 2; s++) {
       const C = s ? 'R' : 'L', q = s ? -1 : 1;
-      b = I['ear' + C]; child(G, b); mul(R[b], RH, turn(E2, q * S.ear[s], -S.flat[s] * 0.35, -q * S.flat[s] * 0.95));
+      b = I['ear' + C]; child(G, b); mul(R[b], RH, turn(E2, q * (S.ear[s] + 0.40), -S.flat[s] * 0.35, -q * S.flat[s] * 0.95));
       b = I['eye' + C]; child(G, b); mul(R[b], RH, turn(E2, S.eye[0] + q * 0.10, S.eye[1], 0));
       const up = clamp(S.lid, -0.25, 1), dn = clamp(S.lid * 0.45 + S.low, 0, 1);
       b = I['lidU' + C]; child(G, b); mul(R[b], RH, rx(E2, up * 0.24));
@@ -653,7 +662,7 @@ void main() {
       dy = wrap(B.wantYaw - B.yaw); const c = Math.cos(clamp(dy, -PI, PI)); tv = B.wantV * clamp(0.18 + 0.82 * Math.max(0, c), 0, 1) * rise;
       if (Math.abs(dy) > 1.9 && B.v < 0.4) tv = 0.12 * rise;
     } else if (B.wantYaw !== null) { dy = wrap(B.wantYaw - B.yaw); if (Math.abs(dy) < 0.12) dy = 0; }
-    const wm = V.spin / (1 + 0.75 * B.v), wt = clamp(dy * 7, -wm, wm) * rise;
+    const wm = V.spin * (B.led ? 1 : mix(0.44, 1, sm(0.5, 1.5, Math.max(B.wantV, B.v)))) / (1 + 0.75 * B.v), wt = clamp(dy * 7, -wm, wm) * rise;
     B.w += clamp(wt - B.w, -34 * dt, 34 * dt); if (!dy && Math.abs(B.w) < 0.02) B.w = 0;
     B.v += clamp(tv - B.v, -V.dec * dt, V.acc * dt);
     B.yaw = wrap(B.yaw + B.w * dt); B.x += Math.sin(B.yaw) * B.v * dt; B.z += Math.cos(B.yaw) * B.v * dt;
@@ -759,7 +768,8 @@ void main() {
     if (B.jump) return false;
     o = o || {}; const run = B.v > 0.6;
     B.act = null; B.pose = 'stand';
-    S.jumpId = (S.jumpId || 0) + 1; B.jump = { k: 'gather', t: 0, held: !!o.held, min: Math.max(o.quick ? 0.06 : run ? 0.10 : 0.17, (0.19 - (B.S.hy - B.y)) * 2.4), max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0, yaw: o.yaw };
+    S.jumpId = (S.jumpId || 0) + 1; B.jump = { k: 'gather', t: 0, held: !!o.held, min: Math.max(o.slow ? 0.40 : o.quick ? 0.06 : run ? 0.10 : 0.17, (0.19 - (B.S.hy - B.y)) * 2.4), max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0, yaw: o.yaw,
+      dn: o.high && o.high < 0.13 && o.y !== undefined ? sm(0.08, 0.22, B.y - o.y) : 0 };   // (dn: off a table. It lets its front down first and reaches for the floor; it does not rear up)
     return true;
   }
   const JK = ['sz', 'hy', 'up', 'bend', 'turn', 'tu', 'tc', 'tt', 'tw', 'ts', 'nk', 'rl', 'pt', 'pw', 'sw', 'sx'];
@@ -770,9 +780,9 @@ void main() {
     if (J.k === 'gather') {
       if (!J.fz) J.fz = B.feet.map(f => Math.min((f.x - B.x) * sy + (f.z - B.z) * cy, 0.20));   // (a paw that is further ahead comes down there: it is not drawn back)
       if (J.yaw !== undefined) { const d = clamp(wrap(J.yaw - B.yaw), -0.5, 0.5) * (1 - Math.exp(-dt / 0.05)); B.yaw = wrap(B.yaw + clamp(d, -7 * dt, 7 * dt)); }   // (it turns to it as it crouches)
-      const run = J.run, q = clamp(J.t / J.min, 0, 1), deep = clamp((J.t - J.min) / (J.max - J.min), 0, 1);
+      const run = J.run, dn = J.dn, q = clamp(J.t / J.min, 0, 1), deep = clamp((J.t - J.min) / (J.max - J.min), 0, 1);
       B.v = ease(B.v, run ? B.v : Math.min(B.v, 0.05), 0.08, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
-      S.hy = B.y + spr(B, 'hy', (run ? 0.150 : 0.118) - 0.018 * deep, run ? 26 : 17, dt); S.up = spr(B, 'up', (run ? 0.10 : 0.16) + 0.10 * deep, 17, dt); S.bend = spr(B, 'bend', -0.34, 17, dt); S.neck = spr(B, 'nk', 0.30, 14, dt);
+      S.hy = B.y + spr(B, 'hy', mix((run ? 0.150 : 0.118) - 0.018 * deep, 0.178, dn), run ? 26 : 17, dt); S.up = spr(B, 'up', mix((run ? 0.10 : 0.16) + 0.10 * deep, -0.36, dn), 17, dt); S.bend = spr(B, 'bend', mix(-0.34, -0.06, dn), 17, dt); S.neck = spr(B, 'nk', mix(0.30, -0.10, dn), 14, dt);
       S.turn = spr(B, 'turn', 0, 14, dt) + spr(B, 'pt', 0, 14, dt); S.sway = -S.turn * 0.55; B.lean = ease(B.lean, 0, 0.06, dt); S.roll = B.lean + spr(B, 'rl', 0, 16, dt); S.twist = spr(B, 'pw', 0, 14, dt) - B.lean * 0.5; S.yaw = B.yaw; const x = spr(B, 'sx', 0, 14, dt); S.hx = B.x + cy * x; S.hz = B.z - sy * x;
       T.up = spr(B, 'tu', -0.35, 9, dt); T.curl = spr(B, 'tc', 0.02, 9, dt); T.wrap = spr(B, 'tw', 0, 9, dt); T.tip = spr(B, 'tt', 0.3, 9, dt); T.side = spr(B, 'ts', 0, 9, dt);
       // the feet: hinds under it and flat for the push
@@ -802,17 +812,18 @@ void main() {
       // the body's middle flies its curve from the moment the legs push; for the first part of it the hinds are still down
       const t = J.t, u = t / J.T, fl = t - J.P, ty = fl < 0 ? J.vy * t * t / (2 * J.P) : J.vy * J.P / 2 + J.vy * fl - 0.5 * G9 * fl * fl, lead = clamp(t / J.P, 0, 1), hi = clamp((J.y1 - J.y0) / 0.3, 0, 1); B.v = mix(J.v0, J.vx, lead);
       B.x += sy * B.v * dt; B.z += cy * B.v * dt;
-      const pk = J.run ? 0.55 : 0.85, dn = mix(-0.50, -0.12, hi), pit = u < 0.18 ? mix(J.up0, pk, sm(0, 0.18, u)) : mix(pk, dn, sm(0.20, 0.92, u));
-      S.bend = u < 0.22 ? mix(J.bd0, 0.18, sm(0, 0.20, u)) : u < 0.55 ? mix(0.18, -0.42, sm(0.24, 0.54, u)) : mix(-0.42, 0.14, sm(0.58, 0.94, u));
+      const over = J.dn, pk = mix(J.run ? 0.55 : 0.85, -0.62, over), dn = mix(-0.50, -0.12, hi), pit = u < 0.18 ? mix(J.up0, pk, sm(0, 0.18, u)) : mix(pk, dn, sm(0.20, 0.92, u));
+      const tuck = mix(-0.42, -0.16, over); S.bend = u < 0.22 ? mix(J.bd0, 0.18, sm(0, 0.20, u)) : u < 0.55 ? mix(0.18, tuck, sm(0.24, 0.54, u)) : mix(tuck, 0.14, sm(0.58, 0.94, u));
       S.up = pit - S.bend * 0.5;
       // (the middle of the trunk: from the crouch to a little higher than standing, so the forelegs have room to reach down)
       S.hy = J.y0 + mix(J.mid0, 0.225, sm(0, 0.40, u)) + ty - Math.sin(pit) * 0.092; S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.turn = ease(S.turn, 0, 0.1, dt); S.sway = -S.turn * 0.55; S.roll = ease(S.roll, 0, 0.1, dt); S.twist = ease(S.twist, 0, 0.1, dt);
       S.neck = mix(J.nk0, 0.05, sm(0.1, 0.5, u)) + 0.42 * sm(0.60, 1, u);
-      T.up = u < 0.5 ? mix(J.tu0, -0.80, sm(0, 0.3, u)) : mix(-0.80, 0.75, sm(0.48, 0.95, u)); T.curl = ease(T.curl, 0.05, 0.1, dt); T.tip = 0.1; T.wrap = ease(T.wrap, 0, 0.05, dt); T.side = ease(T.side, 0, 0.05, dt);
+      const td = mix(-0.80, 0.35, over); T.up = u < 0.5 ? mix(J.tu0, td, sm(0, 0.3, u)) : mix(td, 0.75, sm(0.48, 0.95, u)); T.curl = ease(T.curl, 0.05, 0.1, dt); T.tip = 0.1; T.wrap = ease(T.wrap, 0, 0.05, dt); T.side = ease(T.side, 0, 0.05, dt);
       const upc = S.up + S.bend;   // (how the chest leans: the forelegs' angles are from the world's down)
       for (let i = 0; i < 2; i++) {
         const lg = i ? 0.03 : 0;
-        if (u < 0.20) air(i, 0.55 - upc * 0.3, 0.150, 1.5, 0.5, 26);
+        if (over > 0.5) air(i, mix(0.62, 0.34, sm(0.1, 0.9, u)) - upc, mix(0.150, 0.198, sm(0, 0.40, u + lg)), 0.95 + upc * 0.8, -0.2, 22);
+        else if (u < 0.20) air(i, 0.55 - upc * 0.3, 0.150, 1.5, 0.5, 26);
         else if (u < 0.56) air(i, 0.75 - upc * 0.4, 0.118, 2.3, 0.9, 20);
         else air(i, mix(0.80, 0.34, sm(0.72, 1, u)) - upc, mix(0.165, 0.198, sm(0.60, 0.92, u + lg)), 0.95 + upc * 0.8, -0.25, 24);
       }
@@ -948,7 +959,7 @@ void main() {
     if (L.on && hp) {
       const dx = L.x - hp[0], dy = L.y - hp[1], dz = L.z - hp[2]; yw = wrap(Math.atan2(dx, dz) - B.yaw); up = Math.atan2(dy, Math.hypot(dx, dz));
       if (Math.abs(yw) > 2.2) { yw = 0; up = 0; }
-    } else { yw = B.wantYaw !== null && B.wantV > 0.02 ? clamp(wrap(B.wantYaw - B.yaw), -1, 1) * 0.8 : 0; up = B.move ? -0.10 : 0; }
+    } else { yw = B.wantYaw !== null ? clamp(wrap(B.wantYaw - B.yaw), -1, 1) * 0.8 : 0; up = B.move ? -0.10 : 0; }
     if (B.jump) { yw = 0; const J = B.jump; up = J.k === 'gather' ? 0.35 : J.k === 'air' ? mix(0.35, -0.45, sm(0.2, 0.8, J.t / J.T)) : 0; }
     const W = B.W, own = !B.jump && !B.move && W.hw > 0, hq = B.jump ? 14 : own ? W.hq : 8.5, hy = own ? W.hyaw : clamp(yw, -1.25, 1.25), hu = own ? W.hup : clamp(up, -0.75, 0.85); if (own) { yw = hy; up = hu; }
     // (the eyes get there first, the head follows)
@@ -1197,7 +1208,10 @@ void main() {
     const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
     for (let d = 0.34; d < 1.1; d += 0.08) {
       const x = B.x + sy * d, z = B.z + cy * d, g = groundAt(N, x, z, B.y - 0.06); let on = false; for (const s of N.surf) if (s.y > g + 0.05 && inside(s, x, z, -0.06)) on = true;
-      if (!on) { jumpAsk(B, { y: g, far: d + 0.08, high: 0.07, quick: true }); return true; }
+      if (on) continue;
+      // (first up to the edge, paws at the lip; then it leans over, looks, and lets itself down)
+      if (groundAt(N, B.x + sy * 0.15, B.z + cy * 0.15, B.y) > B.y - 0.05) { B.wantYaw = B.yaw; B.wantV = 0.30; return true; }
+      B.wantV = 0; if (B.v > 0.08) return true; jumpAsk(B, { y: g, far: Math.max(0.40, d + 0.06), high: 0.06, slow: true }); return true;
     }
     return false;
   }
@@ -1225,6 +1239,7 @@ void main() {
     const B = N.B; N.t += dt; N.purr = Math.max(0, N.purr - dt * 0.5); N.tired = clamp(N.tired + (B.v > 1.2 ? dt / 25 : -dt / 60), 0, 1); B.asleep = false; B.rub = ease(B.rub || 0, 0, 0.5, dt); B.nose = 0;
     fidget(N, dt, N.k === 'play' ? 3 : N.k === 'sleep' ? 0.3 : 1);
     const pet = petStep(N, O, dt); keepOut(N, dt);
+    B.led = !!(led || N.led);
     if (led) { if (!N.led) { begin(N, 'led'); B.act = null; } N.led = true; N.idle = 0; N.alone = 0; B.look.on = false; B.tilt = 0; return; }
     N.idle += dt; if (N.led) { if (N.idle < 1.1) return; N.led = false; begin(N, 'attend', 5.5); }
     N.alone += dt * (pet ? 0 : 1); if (pet) N.alone = Math.min(N.alone, 20);
