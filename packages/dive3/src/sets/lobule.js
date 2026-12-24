@@ -160,7 +160,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float H = max(min(h0, h1), min(max(h0, h1), h2)) - 60.0 * (1.0 - uForm.w), low = (H - min(h0, min(h1, h2))) / at.w + 1.5; p.y = p.y > 1.0 ? low : p.y; vBake.x *= p.y > 1.0 ? 1.0 : 0.62 + 0.38 * smoothstep(-0.2, 0.0, -p.y);
   p.xz *= vec2(1.41421 * 0.70711 * st, 1.0 / st); vUv = (clamp(vUv, 0.004, 0.996) + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
   // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
-  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.66, 0.5, 0.48), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(50.0, 130.0, px);
+  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= i < 0.5 ? mix(vec3(0.66, 0.5, 0.48), vec3(1.0), smoothstep(14.0, 90.0, px)) : mix(vec3(0.40, 0.30, 0.30), vec3(1.0), smoothstep(40.0, 150.0, px)); vKind.y *= smoothstep(50.0, 130.0, px);
   p.y -= H / at.w + 0.06; q = vec4(0.0, iQuat.y, 0.0, iQuat.w) / length(iQuat.yw);
   if (max(lobPast(at.xz) - 0.05, min(lobOff(at.xz + A), min(lobOff(at.xz + vec2(A.x * cos(b) - A.y * sin(b), A.x * sin(b) + A.y * cos(b))), lobOff(at.xz + vec2(A.x * cos(g) - A.y * sin(g), A.x * sin(g) + A.y * cos(g))))) - 0.9) > 0.0) p = vec3(0.0);   // (past the piece's outline)
 }`;

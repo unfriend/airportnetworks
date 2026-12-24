@@ -190,6 +190,7 @@ function* D3_CELLS(set, K, F, N) {
       if (!on) { for (const o of all) o.visible = false; for (const g of [...reds, kup]) g.show(0); return; }
       low.uGlow.value.copy(BLOOD).multiplyScalar(.0039 * .2 * (.45 + .55 * sm(-3, -3.6, Z))); low.uTone.value.setScalar(.92 + .08 * sm(-3.1, -3.5, Z));
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
+      { const late = Z < -4.42 ? 2.5 : 0; block.renderOrder = late; bed.renderOrder = late * 1.02; }   // (after our own cell once it stands large before them: sets/cell.js's skin is the second; what it hides is not shaded)
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)) + CELL_WIN.down(Z) + 16 * sm(-4.58, -4.78, Z); sheet.visible = Z < -3.36 && Z > -4.78; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide, and goes down in them again when you are so near that it, a skin a tenth of a thousandth thick, would be a thick band)
       { const h = 1 - sm(-3.15, -3.6, Z); u.uTone.value.set(1, 1 + .03 * h, 1 + .05 * h); }   // (they come in as rosy as the painted ones round them, and our own cell's skin with them: sets/cell.js)
       const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, (13 - 4.5 * sm(-4.75, -5.0, Z)) / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
