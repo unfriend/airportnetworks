@@ -41,7 +41,12 @@ void bend(in vec3 p, in vec3 n, in vec3 c, out vec3 P, out vec3 N, out vec3 C) {
   const FUR_V = `
 attribute float aShell;
 uniform vec3 uLo, uHi, uEyeC, uEyeP[2]; uniform float uReach, uBreath, uFlr, uER; uniform vec2 uLid;
-varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen, vE;
+varying vec2 vUv; varying float vH, vLen, vE;
+#ifdef LAYER
+uniform vec3 uKey, uKeyC, uSky, uGround, uEye; varying vec3 vA, vK, vS;
+#else
+varying vec3 vN, vC, vW;
+#endif
 ` + SKIN + `
 void main() {
   vec3 p = mix(uLo, uHi, position.xyz), P, N, C;
@@ -62,13 +67,26 @@ void main() {
       vE = smoothstep(0.75, 0.20, over) * smoothstep(0.02, 0.7, uLid.x); N = normalize(mix(N, normalize(P - (p.x > 0.0 ? uEyeP[0] : uEyeP[1])), vE));
     }
   }
-  vH = h; vLen = l; vUv = uv; vN = N; vC = C;
-  vec4 w = modelMatrix * vec4(P, 1.0); vW = w.xyz;
+  vH = h; vLen = l; vUv = uv;
+  vec4 w = modelMatrix * vec4(P, 1.0);
+#ifdef LAYER
+  // (the layers over the skin are lit here, at the corners, not at every dot: there are a dozen of them)
+  vec3 V = normalize(uEye - w.xyz), Hh = normalize(uKey + V); float nl = dot(N, uKey), th = dot(C, Hh);
+  vA = mix(uGround, uSky, 0.5 + 0.5 * N.y); vK = uKeyC * clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+  vS = uSky * (1.1 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0) * (0.10 + 0.35 * h) * clamp(l * 1.5, 0.0, 1.0)) + uKeyC * (pow(max(0.0, 1.0 - th * th), 24.0) * clamp(nl + 0.3, 0.0, 1.0) * 0.10 * clamp(l * 2.0, 0.0, 1.0));
+#else
+  vN = N; vC = C; vW = w.xyz;
+#endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
   const FUR_F = `
 uniform sampler2D tCoat, tFur; uniform vec3 uKey, uKeyC, uSky, uGround, uEye; uniform float uFade;
-varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen, vE;
+varying vec2 vUv; varying float vH, vLen, vE;
+#ifdef LAYER
+varying vec3 vA, vK, vS;
+#else
+varying vec3 vN, vC, vW;
+#endif
 uniform vec3 uDark, uPale; uniform float uDye;
 void main() {
   vec3 f = texture2D(tFur, vUv).rgb;
@@ -81,13 +99,17 @@ void main() {
     if (cut < 0.03) discard;
   }
   vec3 c = texture2D(tCoat, vUv).rgb; c *= c;
-  if (uDye > 0.0) { float k = smoothstep(0.08, 0.24, (c.g - c.b) / max(c.r, 0.01)); c = mix(c, mix(uDark, uPale, smoothstep(0.30, 0.80, c.r)), k); }   // (another cat: its ginger dyed)
-  vec3 N = normalize(vN), V = normalize(uEye - vW), T = normalize(vC);
-  if (!gl_FrontFacing && vH == 0.0) N = -N;
-  float nl = dot(N, uKey), wrapd = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+  if (uDye > 0.0) { float sat = (c.g - c.b) / max(c.r, 0.01), k = smoothstep(0.10, 0.20, sat); c = mix(c, vec3(dot(c, vec3(0.35, 0.45, 0.20))), 0.85 * smoothstep(0.065, 0.12, sat)); c = mix(c, mix(uDark, uPale, smoothstep(0.30, 0.80, c.r)), k); }   // (another cat: its ginger dyed)
   float occ = f.g * f.g;
   // (the roots lie in the shade of the hairs over them)
   float deep = mix(1.0, mix(0.58, 1.08, clamp(vH * 1.0 + 0.12 + 0.25 * f.r, 0.0, 1.0)), clamp(vLen * 1.6, 0.0, 1.0));
+#ifdef LAYER
+  vec3 o = c * (vA * mix(0.35, 1.0, occ) + vK * mix(0.55, 1.0, occ)) * deep + (c * 0.6 + 0.12) * vS;
+  o = mix(o, mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * (vK + vA) * 0.75, vE);
+#else
+  vec3 N = normalize(vN), V = normalize(uEye - vW), T = normalize(vC);
+  if (!gl_FrontFacing && vH == 0.0) N = -N;
+  float nl = dot(N, uKey), wrapd = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
   vec3 amb = mix(uGround, uSky, 0.5 + 0.5 * N.y) * mix(0.35, 1.0, occ);
   vec3 L = amb + uKeyC * wrapd * mix(0.55, 1.0, occ);
   // (hair's own shine runs across it; its edge glows against the light)
@@ -96,6 +118,7 @@ void main() {
   float wet = vLen < 0.02 ? pow(max(dot(N, Hh), 0.0), 40.0) * 0.18 : 0.0;
   vec3 o = c * L * deep + (c * 0.6 + 0.12) * (rim * uSky * 1.1 + sp * uKeyC) + wet * uKeyC;
   if (vE > 0.0) o = mix(o, mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * (uKeyC * 0.75 * max(nl * 0.75 + 0.25, 0.0) + mix(uGround, uSky, N.y * 0.5 + 0.5) * 0.75), vE);
+#endif
   o = o / (1.0 + max(max(o.r, max(o.g, o.b)) - 0.8, 0.0) * 0.6);
   gl_FragColor = vec4(sqrt(max(o, 0.0)) * cut * uFade, cut * uFade);
 }`;
@@ -279,7 +302,7 @@ void main() {
       const sh = new THREE.InstancedBufferAttribute(new Float32Array(FUR_MAX), 1); geo.setAttribute('aShell', sh);
       // (one program each: the skin's layer number is 0, the fur's from an attribute an instance)
       const OVER = { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
-      const mf = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER)), ms = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER, { transparent: false }));
+      const mf = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER, { defines: { LAYER: 1 } })), ms = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER, { transparent: false }));
       const skin = new THREE.Mesh(D.geo.skin, ms), fur = new THREE.Mesh(geo, mf), eyes = new THREE.Mesh(D.geo.eyes, mk(EYE_V, EYE_F, Object.assign({ side: THREE.DoubleSide }, OVER, { transparent: false }))), wh = new THREE.Mesh(D.geo.whisk, mk(WHI_V, WHI_F, Object.assign({ depthWrite: false, side: THREE.DoubleSide }, OVER))),
         shade = new THREE.Mesh(D.geo.shade, mk(SH_V, SH_F, { transparent: true, depthWrite: false }));
       for (const m of [skin, fur, eyes, wh, shade]) { m.frustumCulled = false; m.matrixAutoUpdate = false; g.add(m); }
@@ -795,7 +818,8 @@ void main() {
         f.a = spr(B, KA[i], fr ? 0.75 : 0.62, 16, dt); L.toe = spr(B, KT[i], 0, 20, dt); L.rel = false; L.x = f.x; L.y = f.y + Z.legs[i].rest[1]; L.z = f.z; L.a = f.a; L.yw = f.yw; L.out = spr(B, KO[i], 0, 12, dt);
       }
       J.set = true;
-      if (q >= 1 && (!J.held || J.t >= J.max)) {
+      // (not before its hind paws are down, whatever it was doing when it was asked)
+      if (q >= 1 && (!J.held || J.t >= J.max) && (!(B.feet[2].sw || B.feet[3].sw) || J.t > J.min + 0.30)) {
         J.k = 'air'; J.t = 0; const push = B.wantV > 0.05 ? clamp(B.wantV, 0.6, V.max) : 0;
         J.H = J.high || mix(run ? 0.30 : 0.34, run ? 0.42 : 0.62, deep); J.y0 = B.y; J.v0 = B.v; J.P = 0.085;
         // (the legs push for a moment, P: the speed grows evenly to vy; then it flies. H is the top of both together. Where
@@ -1390,7 +1414,7 @@ void main() {
   function frame(s, t, f) {
     if (!f || typeof f !== 'object' || s !== HOST.session) return; if (!(S.on || S.shown || S.want || OTHERS.size)) { lastT = 0; return; }
     let ref = null; try { ref = HOST.renderer ? HOST.renderer.xr.getReferenceSpace() : null; } catch (e) { /* none */ } if (!ref) return;
-    const now = performance.now(), dt = lastT ? clamp((now - lastT) / 1000, 0, 0.1) : 0; lastT = now;
+    const now = performance.now(), dt = lastT ? clamp((now - lastT) / 1000, 0, 0.1) : 0; pace(s, lastT ? now - lastT : 0); lastT = now;
     const moved = sense(s, f, ref, dt); if (S.want === 'come') { if (HEAD.ok && call()) S.want = ''; } else if (S.want === 'go') { S.want = ''; away(false); }
     const st = stage(); if (!st) return; const r = root(); if ((S.shown || OTHERS.size) && r.parent !== st) quiet(() => st.add(r)); r.matrix.copy(F.m); r.matrixWorldNeedsUpdate = true;
     if (S.shown) {
@@ -1418,7 +1442,15 @@ void main() {
     const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; S.breath = !S.breath; say(S.breath ? 'purr' : 'purrOut', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + (S.breath ? 1090 : 1330); }
   }
   function drawCat(K, B, fade) {
-    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.min(n, 6) : n);
+    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(Math.min(K.other ? Math.min(n, 6) : n, PACE.cap));
+  }
+  // the fur gives way first: when frames come late (under 90 a second, or the headset's own slower rate) the cats lose two
+  // layers at a time, down to five; once they have been on time for a few seconds one comes back, and stays if it can
+  const PACE = { cap: FUR_MAX, ms: 0, at: 0, good: 0, hold: 3 };
+  function pace(s, ms) {
+    if (!(ms > 0) || ms > 60) return; const late = Math.max(11.6, 1160 / (s.frameRate || 72)); PACE.ms = PACE.ms ? PACE.ms + (ms - PACE.ms) * 0.06 : ms; PACE.at += ms / 1000; PACE.good = PACE.ms < late * 0.93 ? PACE.good + ms / 1000 : 0;
+    if (PACE.ms > late && PACE.at > 0.35 && PACE.cap > 5) { if (PACE.cap < FUR_MAX && PACE.at < 2) PACE.hold = Math.min(60, PACE.hold * 2); const n = S.K ? S.K.shells : PACE.cap; PACE.cap = Math.max(5, Math.min(PACE.cap, n) - 2); PACE.at = 0; }
+    else if (PACE.good > PACE.hold && PACE.cap < FUR_MAX) { PACE.cap++; PACE.at = 0; PACE.good = 0; }
   }
   function drawBall(b, fade) { const m = HOLDR.ball; m.visible = b.on && fade > 0.02; if (!m.visible) return; _p.set(b.x, b.y, b.z); _q.set(b.q[0], b.q[1], b.q[2], b.q[3]); _d.setScalar(fade); m.matrix.compose(_p, _q, _d); m.matrixWorldNeedsUpdate = true; }
 
