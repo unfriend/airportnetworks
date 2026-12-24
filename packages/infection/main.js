@@ -3802,11 +3802,10 @@ function frame(now,xrFrame){
  }
  window.__frames=(window.__frames||0)+1;
 }
-let hid='';
 function benchHide(list){
- if(!list&&!hid)return;const L=(','+list+',').toLowerCase();
+ if(!list&&!benchHide.last)return;const L=(','+list+',').toLowerCase();
  for(const k of SET_ORDER){const g=GL.sets[k]&&GL.sets[k].group;if(!g)continue;g.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine){const off=!!list&&(L.includes(','+k+',')||L.includes(','+k+'.'+(o.name||'').toLowerCase()+','));o.layers.mask=off?0:o.userData.lay0||(o.userData.lay0=o.layers.mask||1);}});}
- hid=list;
+ benchHide.last=list;
 }
 function loadPaced(){return!!HOST.session&&performance.now()-PACE.at<1000;}
 function loadBeat(s){

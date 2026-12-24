@@ -75,11 +75,10 @@ function frame(now, xrFrame) {
 
 // A switch for the headset bench (tools/bench/SPEC.md 23): names of sets, or of one drawing of a set, that are not drawn, with commas between:
 // 'carpet,virus.skin'. Nothing outside a bench job
-let hid = '';
-function benchHide(list) {
-  if (!list && !hid) return; const L = (',' + list + ',').toLowerCase();
+function benchHide(list) {   // (what it hid is kept on itself: the load's own frames come before a variable down here is there)
+  if (!list && !benchHide.last) return; const L = (',' + list + ',').toLowerCase();
   for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); o.layers.mask = off ? 0 : o.userData.lay0 || (o.userData.lay0 = o.layers.mask || 1); } }); }
-  hid = list;
+  benchHide.last = list;
 }
 
 // ---- turns ----
