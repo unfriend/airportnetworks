@@ -47,7 +47,7 @@ const ROOTS = (() => {
       T.push({ geo: pipe({ path, on, ns }, (u, k) => r * (1 - .80 * u) * (1 + .12 * noise(k * .8, seed, 1)), depth ? 3 : 4), k: (.8 + .4 * R()) * [1, .80, .62][depth], old: r });
       if (depth < 2) for (let i = 2; i < path.length - 1; i++) if (R() < (depth ? .12 : .42)) { const s = R() < .5 ? -1 : 1; run(path[i][0], path[i][1], d + s * (.7 + .6 * R()), (depth ? 1.2 : 2.6) * (.5 + R()) * sm(-26, -14, path[i][1]) + .4, r * (.34 + .12 * R()), depth + 1, seed + i * 1.9); } };
     const from = [[-3.2, -.6], [-1.6, -.9], [.4, -.8], [2.4, -1.0], [4.8, -.9], [5.9, -2.6], [7.0, -.7], [9.6, -1.1], [12.4, -.8], [16.0, -1.0], [20.0, -.9], [-6.4, -.8], [-10, -1.0]];
-    for (let i = 0; i < from.length; i++) { const [x, y] = from[i]; run(x, y, -1.57 + .62 * (R() - .5) + (x < 3 ? .12 : 0), 13 + 11 * R(), .034 + .020 * R(), 0, i * 5.3 + 2); yield; }
+    for (let i = 0; i < from.length; i++) { const [x, y] = from[i]; run(x, y - .95, -1.57 + .62 * (R() - .5) + (x < 3 ? .12 : 0), 13 + 11 * R(), .034 + .020 * R(), 0, i * 5.3 + 2); yield; }
     return FORM.join(T.map(t => ({ geo: t.geo, col: [.33 * t.k, .245 * t.k, .150 * t.k], mat: [.6, 0, .7, .75] })));
   }
   return { creep, pipe, grow, wander };
