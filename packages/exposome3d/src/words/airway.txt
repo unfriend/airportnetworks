@@ -1,0 +1,14 @@
+lbl.airway.muscle = Muscle
+lbl.airway.lining = Lining
+lbl.airway.gold = gold: close in the web
+ctl.airway.view = View
+ctl.airway.v.all = The whole piece
+ctl.airway.v.inside = Into it
+ctl.airway.v.ring = The muscle ring
+ctl.airway.state = The airway
+ctl.airway.s.open = Open
+ctl.airway.s.half = Half tight
+ctl.airway.s.tight = Tight
+ctl.airway.ozone = Ozone
+ctl.airway.o.in = Coming in
+ctl.airway.o.none = None
