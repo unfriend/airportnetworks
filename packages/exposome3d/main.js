@@ -3038,7 +3038,7 @@ function loadStep(){
  LOAD.t=0;const t0=performance.now(),paced=loadPaced(),S=LOAD.steps;TURN.end=t0+(paced?PACE.ms:40);
  let rest=false,wait=false;
  try{
- if(SEND.q.length&&!PACE.one){sendTurn(paced?1e6:8e6);LOAD.ms.push(['Sending to the card',loadMs(t0)]);}
+ if(SEND.q.length&&!PACE.one){sendTurn(paced?1e6:8e6);LOAD.ms.push(['Sending to the card',loadMs(t0)]);loadSay();}
  PACE.one=false;
  while(!LOAD.gone&&LOAD.i<S.length&&!rest&&!late()){
  const[label,fn]=S[LOAD.i],t1=performance.now();let more=false;
@@ -3049,6 +3049,7 @@ function loadStep(){
  }while(more&&!rest&&!late()&&PACE.run);
  LOAD.ms.push([label,loadMs(t1)]);
  if(!more){LOAD.i++;PACE.part=0;}
+ loadSay();
  if(more&&!PACE.run)break;
  }
  }catch(err){
@@ -3058,7 +3059,7 @@ function loadStep(){
  $('#loading').classList.add('gone');
  return;
  }
- TURN.end=Infinity;loadSay();
+ TURN.end=Infinity;
  if(!LOAD.gone&&LOAD.i<S.length)loadNext(wait);
 }
 function loadMs(t){return Math.round(10*(performance.now()-t))/10;}
