@@ -15,8 +15,13 @@ const EXPO=(()=>{
  const colours={thread:'#f2c271',dew:'#dcebf5',bap:'#ff8a3c',caffeine:'#8fd3ff',limonene:'#ffe066',pill:'#f4f1ea',des:'#ff7f9f',zea:'#b79bff',ozone:'#79d2ff',asthma:'#ff9d7a',endrin:'#c3e35a',heparin:'#5fd6c2',ee:'#ff9ec4',dye:'#ffc45c',clobazam:'#9aa8ff',blood:'#c23a34',dna:'#e9c48f'};
  const SPOKEN={2:'#ffa63d',8:'#ff6488',15:'#52e0cf'};
  const FAM2=['#6fc3ee','#5f8fd0','#ff8a3c','#b9bcc4','#f0b357','#f7d98c','#d9745a','#c14f52','#f3e3c8','#b9627d','#8d9a6b','#7a6bb0'];
+ const tidy=s=>(/^[a-z]{4,}(?![a-z]*-)/.test(s)?s[0].toUpperCase()+s.slice(1):s);
+ const calm=L=>{const small=new Set();L.forEach(s=>{if(/[a-z]/.test(s))(s.match(/[A-Za-z]+/g)||[]).forEach((w,i)=>{if(i&&w===w.toLowerCase())small.add(w);});});
+ const say=(w,own)=>{const l=w.toLowerCase();return w.length<2||/^[IVX]+[A-D]?$/.test(w)||(w.length<4&&!small.has(l))?w:own&&!/^(LIKE|RELATED|TYPE|ASSOCIATED|LINKED)$/.test(w)?w[0]+l.slice(1):l;};
+ return L.map(s=>{s=s.replace(/ \((disorder|finding)\)$/i,'');if(!/[A-Z]{5}/.test(s)||/[a-z]{2}/.test(s))return tidy(s);
+ const t=s.replace(/[A-Z]+(-[A-Z]+)*/g,c=>{const ws=c.split('-'),own=ws.length>1&&ws[0].length>3&&!small.has(ws[0].toLowerCase());return ws.map(w=>say(w,own)).join('-');});return t[0].toUpperCase()+t.slice(1);});};
  const subs=once(()=>{
- const M=MODELS.meta('subs'),g=k=>A('subs',k),label=lines(g('label')),low=label.map(s=>s.toLowerCase()),net=g('net');
+ const M=MODELS.meta('subs'),g=k=>A('subs',k),label=lines(g('label')).map(tidy),low=label.map(s=>s.toLowerCase()),net=g('net');
  return{N:M.N,NN:M.NN,label,net,at:i=>[net[3*i]/32767,net[3*i+1]/32767,net[3*i+2]/32767],fam:g('fam'),cls:g('cls'),comm:g('comm'),mid:g('mid'),fine:g('fine'),pat:g('pat'),haz:g('haz'),ngenes:g('ngenes'),nppi:g('nppi'),maxdeg:g('maxdeg'),deg:g('deg'),near:g('near'),close:g('close'),links:g('links'),lw:g('lw'),
  partners(i,n=12){const L=this.links,w=this.lw,o=[];for(let k=0;k<L.length&&o.length<n;k+=2)if(L[k]===i||L[k+1]===i)o.push([L[k]===i?L[k+1]:L[k],w[k/2]/255]);return o;},
  find(q,n=20){q=String(q||'').trim().toLowerCase();if(!q)return[];const full=more.names,o=[];for(let i=0;i<M.N;i++)if(low[i].includes(q)||(full&&full[i].toLowerCase().includes(q)))o.push(i);const r=i=>(low[i]===q?0:low[i].startsWith(q)?1:2),N=this.ngenes;return o.sort((a,b)=>r(a)-r(b)||N[b]-N[a]||a-b).slice(0,n);}};
@@ -28,8 +33,8 @@ const EXPO=(()=>{
  });
  const web=once(()=>{const M=MODELS.meta('web'),g=k=>A('web',k),sym=lines(g('sym'));return{P:M.P,web:M.web,first:M.first,hub:M.hub,lone:M.lone,sym,ix:new Map(sym.map((s,i)=>[s,i])),deg:g('deg'),turn:g('turn'),ang:g('ang'),links:g('links'),stepHub:g('stepHub'),stepLone:g('stepLone'),pat:k=>g('pat').subarray(M.patOff[k],M.patOff[k+1]),patSub:M.patSub,asthma:g('asthma'),ozone:g('ozone'),pathN:g('pathN'),path:g('path'),harm:g('harm')};});
  const more={names:null,dis:null,ask(){
- if(!this.names&&MODELS.prep('more/names'))this.names=lines(A('more/names','full'));
- if(!this.dis&&MODELS.prep('more/dis')){const g=k=>A('more/dis',k),name=lines(g('name')),off=g('off'),gene=g('gene'),cs=g('cs'),cd=g('cd'),cz=g('cz'),cc=g('cc'),low=name.map(s=>s.toLowerCase()),near=g('near'),by=(key,v,n)=>{const o=[];for(let j=0;j<key.length;j++)if(key[j]===v)o.push({s:cs[j],d:cd[j],z:cz[j]/100,cit:cc[j]});return o.sort((a,b)=>a.z-b.z).slice(0,n);};
+ if(!this.names&&MODELS.prep('more/names'))this.names=lines(A('more/names','full')).map(tidy);
+ if(!this.dis&&MODELS.prep('more/dis')){const g=k=>A('more/dis',k),name=calm(lines(g('name'))),off=g('off'),gene=g('gene'),cs=g('cs'),cd=g('cd'),cz=g('cz'),cc=g('cc'),low=name.map(s=>s.toLowerCase()),near=g('near'),by=(key,v,n)=>{const o=[];for(let j=0;j<key.length;j++)if(key[j]===v)o.push({s:cs[j],d:cd[j],z:cz[j]/100,cit:cc[j]});return o.sort((a,b)=>a.z-b.z).slice(0,n);};
  this.dis={D:name.length,name,near,genes:d=>gene.subarray(off[d],off[d+1]),ofSub:(s,n=12)=>by(cs,s,n),ofDis:(d,n=12)=>by(cd,d,n),pair:(s,d)=>{for(let j=0;j<cs.length;j++)if(cs[j]===s&&cd[j]===d)return{z:cz[j]/100,cit:cc[j]};return null;},find:(q,n=12)=>{q=String(q||'').trim().toLowerCase();if(!q)return[];const o=[];for(let d=0;d<name.length;d++)if(low[d].includes(q))o.push(d);return o.sort((a,b)=>(low[a]===q?0:low[a].startsWith(q)?1:2)-(low[b]===q?0:low[b].startsWith(q)?1:2)||near[b]-near[a]).slice(0,n);}};}
  return!!(this.names&&this.dis);
  }};
