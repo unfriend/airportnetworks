@@ -8,6 +8,7 @@ import numpy as np
 
 WORK = os.environ.get('TABLE_WORK') or '/tmp/table'
 T = -.36                                          # the table's top
+FLOOR = T - 1.875                                 # the boards it stands on: a table 75 cm high
 # the window: glass plane's middle, turned by TH about y; u along the wall (right), v up, w into the room
 TH = np.radians(20.); PW = np.array([-.70, .31, -.82]); UW = np.array([np.cos(TH), 0, -np.sin(TH)]); VW = np.array([0., 1, 0]); NW = np.array([np.sin(TH), 0, np.cos(TH)])
 HW, HH = .33, .43                                 # half the frame's opening
@@ -21,7 +22,7 @@ def win(u, v, w): u, v, w = np.broadcast_arrays(u, v, w); return PW + u[..., Non
 
 LEMON = np.array([-.465, T + .098, .215]); LAX = np.array([-.10, .16, 1.]); LAX /= np.linalg.norm(LAX)   # the lemon's middle and the way its cut end looks
 PLATE = np.array([-.45, T, .235]); PLATE_R = .205
-DISH = np.array([.050, T, .200]); DISH_R = .20
+DISH = np.array([.062, T, .200]); DISH_R = .225   # (an 18 cm plate: two slices of bread lie within its rim)
 GLASS = np.array([-.185, T, -.125])
 CUP = np.array([.490, T, .075])
 JUG = np.array([.215, T, -.215])
@@ -67,3 +68,6 @@ class Patch:
         if s.keep is not None: k = s.keep(S, Tt, P).ravel(); F = F[k[F].any(1)]
         uv = np.stack(s.uv(S, Tt) if s.uv else (S, Tt), -1).reshape(-1, 2); C = np.broadcast_to(s.col(S, Tt, P), P.shape).reshape(-1, 3); R = np.broadcast_to(s.rough(S, Tt, P) if callable(s.rough) else s.rough, S.shape).ravel()
         return V, N, F, uv, C, R
+# what is seen outside, as on a pane one unit in front of the eye: from left to right, from the top down; and where the sun stands when it is up (degrees to the right, degrees up), just over the far hills
+VX, VY = (-.900, .676), (.445, -.540); VSUN = (-13., -2.2)
+TREE = (-2.30, 1.50, 3.0, -3.)                    # the picture of the branch near the house: its upper left corner, its size, how far out it stands
