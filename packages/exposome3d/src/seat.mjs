@@ -21,7 +21,7 @@ function looker() {   // (in the page, inside the story: GL, FX, THREE, xrPlace,
     const hid = []; GL.scene.traverse(e => { if ((e.isSprite || e.isLine || e.isPoints || (e.isMesh && !all.some(a => a[0] === e))) && e.visible && !e.children.length) { hid.push(e); e.visible = false; } });
     for (const [e, m] of all) e.material = twin(m);
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
-    const run = () => { let best = { d: 1e3 }; for (const k in WAY) {
+    const run = () => { let best = { d: 1e3 }; FX.u.uSeat.value.set(0, 0, 0); for (const k in WAY) {
       cam.rotation.set(WAY[k][0] * Math.PI / 180, WAY[k][1] * Math.PI / 180, 0); cam.updateMatrixWorld(true); GL.lensOff = true; r.setRenderTarget(rt); RAW.call(r, GL.scene, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px);
       for (let i = 0; i < N * N; i++) { const q = px[4 * i]; if (!(q > .02)) continue; const z = 1 / q;   // (the picture holds one over the distance, the largest kept)
         const x = (i % N + .5) / N * 2 - 1, y = (Math.floor(i / N) + .5) / N * 2 - 1, d = z * Math.hypot(1, x, y); if (d < best.d) best = { d, way: k, x: +x.toFixed(2), y: +y.toFixed(2) }; } } return best; };
