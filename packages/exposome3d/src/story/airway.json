@@ -7,7 +7,7 @@
     {"at": 0.4, "on": "panel", "what": "line", "line": "airway.title"},
     {"at": "next", "on": "panel", "what": "line", "line": "airway.credits"},
     {"at": 0, "on": "web_harm", "what": "ramp", "dur": 1.2, "to": 0},
-    {"at": 0.4, "on": "camera", "what": "cam", "set": "web", "view": "asthma"},
+    {"at": "place+1.6", "on": "camera", "what": "cam", "set": "web", "view": "asthma"},
     {"at": "place+2.4", "on": "web_asthma", "what": "ramp", "dur": 2, "to": 1},
     {"at": "place+2.6", "on": "sound", "what": "cue", "name": "ping", "set": "web", "spot": "asthma"},
     {"at": "place+3.4", "on": "labels", "what": "label", "set": "web", "html": "<b>Asthma</b>", "dur": 8, "to": "asthma"},
