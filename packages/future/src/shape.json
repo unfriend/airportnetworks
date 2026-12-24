@@ -1,0 +1,6 @@
+{
+  "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
+  "v": 2,
+  "fields": [["sel","str"], ["from","str"], ["to","str"]],
+  "ctl": {"net":["view","colour","drugs"],"mac":["view"],"web":["view","show"],"dna":["view"],"atp":["view","colour"],"city":["view","show"],"crowd":["view","lit"],"loom":["view","hi"],"tower":["view","show"],"body":["view","state"],"tissue":["view","cells"],"team":["view","form"]}
+}
