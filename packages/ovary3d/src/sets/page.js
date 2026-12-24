@@ -15,7 +15,7 @@
 //   page_alone   0 .. 1  the other squares go out, one here, one there, till only that one is left (the forest's first picture)
 //   page_kind    -1 all kinds .. 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst: that kind lit, the rest dim (jumps: STEP);
 //   page_kind_vessel, _macrophage, _albicans, _follicle, _cyst   0 .. 1  the same, eased
-// api().light: the light the page throws into the place round it, for whoever draws that place: { level 0 .. 1, color [r, g, b] linear, at [x, y, z] (the set's own frame), wide, high }
+// api().light (never set.light: sets/look.js reads that as a number, how light a scene is): the light the page throws into the place round it, for whoever draws that place: { level 0 .. 1, color [r, g, b] linear, at [x, y, z] (the set's own frame), wide, high }
 SETS.page = function (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('page'), fx = FX.of(set), A = n => MODELS.arr('page', n), P_ = STAIN(), { W, H, T: DEEP, SC, BEND, KIND, COL, bend, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = P_;
   const st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), v1 = x => ({ value: x }), f3 = x => x.toFixed(4), b8 = c => c.map(v => Math.round(255 * Math.sqrt(v)));
@@ -121,19 +121,22 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
   { const n = 90, e = FX.glow(set, n, { light: .55, fall: 3, uniforms: Y.own, head: 'uniform vec4 uLamp;', move: 'float a_ = 61.0 * fract(P.x * 7.3 + P.y * 3.1); P += vec3(0.05 * sin(uT * 0.11 + a_), 0.06 * sin(uT * 0.08 + 1.7 * a_), 0.05 * sin(uT * 0.09 + 2.3 * a_)); light *= uLamp.y * (0.55 + 0.45 * sin(uT * 0.6 + a_));' });
     for (let i = 0; i < n; i++) { const x = (r() - .5) * 3.4, y = (r() - .5) * 2.2, z = .12 + 1.0 * r() * r(); e.at.iPos.set([...bend(x, y, z), .0045 + .008 * r() * r()], 4 * i); e.at.iCol.set([255, 236, 230, 70 + 110 * r()], 4 * i); } e.sent(); root.add(e); }
   // ----------------------------------------------------------------
+  // (asked as the picture is drawn, not in update: the forest may come or go in this very frame, after the page's turn, and for that one frame nobody would show the square)
+  let panesOn = false, alone = false; Object.defineProperty(panes, 'visible', { get: () => { const G_ = typeof GL !== 'undefined' && GL.sets && GL.sets.grove; return panesOn && !(alone && G_ && G_.group.visible); }, set() {} });
   const BOTH = [Y, O], LIGHT = { level: 0, color: [0, 0, 0], at: [0, 0, 0], wide: 2.8 * SC, high: 1.75 * SC }, MEAN = [P_.mean('y'), P_.mean('o')], VOTED = [0, 1, 2].map(i => { let s = 0, n = 0; for (let k = 0; k < NT; k++) { const v = TI[4 * k + 3]; if (TI[4 * k + 2] > 26) { s += v < 5 ? .55 * COL[v][i] : .10; n++; } } return s / n; });
   function update(S, t) {
     const c = k => clamp(S[k], 0, 1), lit = c('page_light'), y = c('page_young'), o = c('page_old'), tl = c('page_tiles'), vo = c('page_votes'), ri = c('page_rings'), ne = c('page_net'), so = c('page_solid'), one = c('page_one'), al = c('page_alone'), kd = Math.round(S.page_kind);
     let some = 0; const k = i => { const v = kd === i ? 1 : c('page_kind_' + KIND[i]); some += v; return v; };
     uKa.value.set(k(0), k(1), k(2), k(3)); uKb.value = k(4); uPaint.value = c('page_paint'); uTile.value.set(tl, vo, st(0, 1, one), al);
     { const X = ONE.xr, q = st(0, 1, one); for (let i = 0; i < 3; i++) ONEXR.at[i] = lerp(XRP.at[i], X.at[i], q); ONEXR.big = lerp(XRP.big, X.big, q); ONEXR.most = lerp(XRP.most, X.most, q); } uRing.value = ri; uNet.value = ne; uSolid.value = so;
-    const quiet = (1 - .42 * st(0, .34, ri) * (1 - so)) * (1 - .66 * st(0, .16, ne)), apart = tl > .001 || vo > .001, both = y * o, keep = lerp(1, .30, Math.min(some, 1));
+    const quiet = (1 - .42 * st(0, .34, ri) * (1 - so)) * (1 - .66 * st(0, .16, ne)) * (1 - lerp(.17, .07, vo) * al),   // (the square left alone: the light the forest shows it in, sets/grove.js, so neither comes nor goes with a jump)
+       apart = tl > .001 || vo > .001, both = y * o, keep = lerp(1, .30, Math.min(some, 1));
     for (const P of BOTH) {
       const a = P === Y ? y : o, me = P === Y; P.g.visible = a > .004; if (!P.g.visible) continue;
       P.own.uLamp.value.set(lit * a * (me ? quiet : 1), lit, t * .11, keep); P.g.scale.setScalar(lerp(1, .56, both) * lerp(.6, 1, a)); P.g.position.set((me ? -.92 : .92) * both, 0, -1.2 * (1 - a));
       const flat = !(me && apart); P.sheet.visible = flat && so <= .001; P.block.visible = flat && so > .001; P.glow.visible = flat || tl < .3;
     }
-    const G_ = typeof GL !== 'undefined' && GL.sets && GL.sets.grove; panes.visible = apart && !(al > .999 && G_ && G_.group.visible);   // (the forest shows the one square itself, in the same place)
+    panesOn = apart; alone = al > .999;   // (the forest shows the one square itself, in the same place)
     rings.visible = ri > .001; net.visible = ne > .001; fx.gain(.5, .4, .9, 1);
     // the light it throws into the place round it: what the tissue lets through of the lamp, less as the squares go out
     { const w = y + o > 1 ? 1 / (y + o) : 1, left = 1 - .97 * al, part = (some > .01 ? lerp(1, .42, Math.min(some, 1)) : 1); LIGHT.level = lit * Math.min(1, y + o) * quiet * part * left * (1 - .25 * vo); for (let i = 0; i < 3; i++) LIGHT.color[i] = lerp(w * (y * MEAN[0][i] + o * MEAN[1][i]), VOTED[i], vo * y); LIGHT.at[2] = .5 * so * DEEP * SC; }
@@ -148,7 +151,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
     labels: KIND.map((k, i) => ({ text: () => [T('kn.' + k), ''], at: k, cls: ['mag', 'grn', '', 'amb', 'cyn'][i], alpha: S => (S.page_young > .5 && S.page_old < .5 && Math.round(S.page_kind) === i ? 1 : 0) })),
     // (default: the bench's `up`; both: the two pages side by side; seat: a headset's)
     cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.0, -.35, .1, 0], side: [31, 9, 3.0, 0, 0, .1], one: OVARY3D_DATA.place.view.one, both: [0, 3, 3.6, 0, 0, 0] },
-    xr: ONEXR, light: LIGHT,
+    xr: ONEXR,
     controls: [{ key: 'view', label: T('p.view'), options: ['stained', 'solid', 'squares', 'paint', 'net'].map(k => [k, T('p.' + k)]) }, { key: 'age', label: T('p.age'), options: [['young', T('p.young')], ['old', T('p.old')]], when: c => c.view !== 'squares' && c.view !== 'net' }],
     explore: c => { const old = c.age === 'old' && c.view !== 'squares' && c.view !== 'net'; return { page_light: 1, page_young: old ? 0 : 1, page_old: old ? 1 : 0,   // (only the younger page has its squares and its neighbors)
       page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }; },
