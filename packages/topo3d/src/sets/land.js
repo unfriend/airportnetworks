@@ -11,10 +11,11 @@
 //   land_bars  0 the islands' lives where they stand, 1 side by side on one axis (land_barA how much they show, land_spin turns them)
 //   land_line  the lines every 5 um      land_bare  1 the ground gone dark: only the places of the cells
 //   land_plumb a line from the great mountain's top down to its nearest cell, with a mark every 5 um (0 none, 1 all the way)
+//   land_join  how much two lakes light up as they join, 0 to 1 (0 while the water falls)
 const LAND_H = 140, LAND_SLOT = 3.4, LAND_DAY = [[1.35, 1.32, 1.28], [.40, .42, .46], [.30, .30, .32]], LAND_UM = 1 / 87, LAND_COL = ['#1fc7c0', '#2f8fff', '#5468ff', '#18b8a4', '#7f74ff', '#38c3f5'];
 // landOf(K, set, file, pre, H, UM): a land from a file's arrays (their names after pre), its head H, UM units a micrometre; its
 // meshes in one group (G) and tick(v): grow, r, lamp, isle, line, dry, gold, tree, top, rule, bars, barA, spin, dusk
-const LAND_KEYS = ['grow', 'r', 'lamp', 'isle', 'line', 'dry', 'gold', 'tree', 'top', 'rule', 'thin', 'bars', 'barA', 'spin', 'sweep', 'bare', 'plumb'].map(k => [k, 'land_' + k]);
+const LAND_KEYS = ['grow', 'r', 'lamp', 'isle', 'line', 'dry', 'gold', 'tree', 'top', 'rule', 'thin', 'bars', 'barA', 'spin', 'sweep', 'bare', 'plumb', 'join'].map(k => [k, 'land_' + k]);
 function landOf(K, set, file, pre, H, UM) {
   const { clamp, lerp } = K, A = k => LK.array(file, pre + k), lo = H.lo, side = H.side, lox = lo[0], loz = lo[1], mx = lox + side / 2, mz = loz + side / 2;
   const site = A('site'), n = site.length / 2, count = A('count'), ring = A('ring'), rim = A('rim'), rimN = A('rimn'), joins = A('joins'), loops = A('loops'), sun = LK.V3(LK.file(file).sun);
@@ -27,13 +28,13 @@ function landOf(K, set, file, pre, H, UM) {
     for (let k = 0; k < nJ; k++) { const a = root(own[joins[5 * k + 1]]), b = root(own[joins[5 * k + 2]]), c = n + k; up[a] = up[b] = c; when[c] = joins[5 * k]; size[c] = size[a] + size[b]; kid[c] = size[a] >= size[b] ? [a, b] : [b, a]; where[2 * c] = joins[5 * k + 3]; where[2 * c + 1] = joins[5 * k + 4]; } }
   const hue = LAND_COL.map(LK.rgb), col = new Uint8Array(n + nJ); { const r = K.rng(4); for (let c = n + nJ - 1; c >= n; c--) { const [a, b] = kid[c]; col[a] = col[c]; col[b] = (col[c] + 1 + Math.floor(r() * (hue.length - 1))) % hue.length; } }
   const lake = Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0));
-  let lakeR = -1;
-  function dye(r) {
-    if (r === lakeR) return; lakeR = r;
+  let lakeR = -1, lakeJ = 1;   // (jn: how much two lakes light up as they join: not when the water falls again, where that light would come slowly and go at once)
+  function dye(r, jn = 1) {
+    if (r === lakeR && jn === lakeJ) return; lakeR = r; lakeJ = jn;
     for (let i = 0; i < n; i++) {
       let q = i, c = hue[col[i]], x = c[0], y = c[1], z = c[2], last = 0;
       while (up[q] >= 0 && when[up[q]] <= r) { q = up[q]; const d = hue[col[q]], k = clamp((r - when[q]) / (.35 + .07 * when[q]), 0, 1), s = k * k * (3 - 2 * k); x += (d[0] - x) * s; y += (d[1] - y) * s; z += (d[2] - z) * s; last = when[q]; }
-      lake[i].set(x, y, z, last ? Math.exp(-(r - last) / (.25 + .05 * last)) : 0);
+      lake[i].set(x, y, z, last ? jn * Math.exp(-(r - last) / (.25 + .05 * last)) : 0);
     }
   }
 
@@ -234,13 +235,13 @@ void main() {
     const g = new THREE.BufferGeometry(); g.setAttribute('aV', new THREE.BufferAttribute(new Float32Array(P), 4)); g.setAttribute('aN', new THREE.BufferAttribute(new Float32Array(N3), 3)); g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(C4), 4)); g.setIndex(I); return g;
   };
   const TREE_V = `attribute vec4 aV, aC; attribute vec3 aN; uniform vec4 uBox; uniform vec2 uMid; uniform float uTop, uT; uniform vec3 uKey; varying vec3 vN, vP, vK, vY, vC; varying float vT, vH, vF, vJ;
-void main() { float u = min(aV.y, uTop); vJ = aC.w; vec3 q = vec3(aV.x, u * ${LAND_H.toFixed(1)}, aV.z) + aN * step(aV.y, uTop + .02); q.xz += .5 * sin(vec2(uT * .5 + aV.w * 6.3, uT * .43 + aV.w * 4.1)) * sin(u * 3.1416); vec4 mv = modelViewMatrix * vec4(vec3(q.x - uMid.x, q.y, q.z - uMid.y) * uBox.w, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aC.rgb; vT = aV.y - uTop; vH = aV.y; vF = fract(aV.y * 1.3 - uT * .11 + aV.w * 7.); }`;
+void main() { float u = min(aV.y, uTop); vJ = aC.w; vec3 q = vec3(aV.x, u * ${LAND_H.toFixed(1)}, aV.z) + aN * step(aV.y, uTop + .02) * smoothstep(.004, .10, uTop); q.xz += .5 * sin(vec2(uT * .5 + aV.w * 6.3, uT * .43 + aV.w * 4.1)) * sin(u * 3.1416); vec4 mv = modelViewMatrix * vec4(vec3(q.x - uMid.x, q.y, q.z - uMid.y) * uBox.w, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aC.rgb; vT = aV.y - uTop; vH = aV.y; vF = fract(aV.y * 1.3 - uT * .11 + aV.w * 7.); }`;
   const TREE_F = `uniform float uA; varying vec3 vN, vP, vK, vY, vC; varying float vT, vH, vF, vJ; ${LK.GLSL.FIN}${LK.GLSL.LIGHT}
 void main() {
 #ifdef DISSOLVE
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  if (vT > 0.) discard; vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float p = exp(-pow((vF - .5) * 6., 2.)); vec3 c = lit(vC * .75 + .06, N, V, vK, vY, .8, .8, 1., .4, .65) + vC * (.14 + p * .40 + 1.1 * vJ + 2.6 * exp(vT * 60.) * step(vH, .82)) + vec3(.5) * exp(vT * 120.) * step(vH, .82); c += vec3(.30) * vJ * vJ; c *= mix(1., .20, smoothstep(.76, .97, vH)); gl_FragColor = fin(c, 1.); }`;
+  if (vT > 0.) discard; vec3 N = normalize(vN), V = normalize(-vP); if (!gl_FrontFacing) N = -N; float p = exp(-pow((vF - .5) * 6., 2.)); vec3 c = lit(vC * .75 + .06, N, V, vK, vY, .8, .8, 1., .4, .65) + vC * (.14 + p * .40 + 1.1 * vJ + 2.6 * exp(vT * 60.) * step(vH, .82)) + vec3(.5) * exp(vT * 120.) * step(vH, .82); c += vec3(.30) * vJ * vJ; c *= mix(1., .20, smoothstep(.76, .97, vH)) * smoothstep(.004, .07, vH - vT); gl_FragColor = fin(c, 1.); }`;   // (vH - vT: how high they have grown: they come up out of nothing and go back into it)
   let tree = null;
 
   // ---- the islands' lives: a golden bar each, from its birth to its end; then side by side on one axis, turning ----
@@ -304,15 +305,15 @@ void main() {
     mountain: at(loops[4 * big + 2], loops[4 * big + 3], loops[4 * big + 1]), crown: at(loops[4 * big + 2], loops[4 * big + 3], LAND_H * Math.log(loops[4 * big + 1] / 1.5) / 3.68888), trunk, top: at(mx, mz, 60), left: at(lox, mz, 14),
     tick(v) {
       const g = clamp(v.grow, 0, 1), r = Math.max(0, v.r), dry = v.dry > .5;
-      U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uSweep.value = v.sweep || 0; U.uThin.value = v.thin || 0; U.uBare.value = v.bare || 0; U.uPlA.value = v.plumb || 0; U.uPlan.value = clamp((v.thin || 0) * 1.6 - .5, 0, 1) * clamp(1 - (v.sweep || 0) * 1.4, 0, 1); plan.visible = U.uPlan.value > .01; level.visible = plan.visible && !(v.barA > .01) && ((v.top > .001 && v.top < .999) || (v.gold > .001 && v.gold < .999)); edge.visible = level.visible; U.uLive.value = 1 - (v.barA || 0); dye(r);
-      land.visible = !dry && !(v.thin > 0); landT.visible = v.thin > 0 && v.thin < .985; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .90); bars.visible = v.barA > .55; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .03; lamps.visible = v.lamp > .01;
+      U.uGrow.value = g; mix3(U.uKeyC, DAY[0], EVE[0], g); mix3(U.uSkyC, DAY[1], EVE[1], g); mix3(U.uGndC, DAY[2], EVE[2], g); BACK.want = Math.max(BACK.want, g * v.dusk * (1 - .86 * (v.thin || 0))); U.uR.value = r; U.uLamp.value = v.lamp; U.uIsle.value = v.isle; U.uLine.value = v.line; U.uGold.value = v.gold; U.uTall.value = v.rule || 0; U.uTop.value = v.top; U.uBars.value = v.bars || 0; U.uBarA.value = v.barA || 0; U.uSpin.value = v.spin || 0; U.uSweep.value = v.sweep || 0; U.uThin.value = v.thin || 0; U.uBare.value = v.bare || 0; U.uPlA.value = v.plumb || 0; U.uPlan.value = clamp((v.thin || 0) * 1.6 - .5, 0, 1) * clamp(1 - (v.sweep || 0) * 1.4, 0, 1); plan.visible = U.uPlan.value > .01; level.visible = plan.visible && !(v.barA > .01) && ((v.top > .001 && v.top < .999) || (v.gold > .001 && v.gold < .999)); edge.visible = level.visible; U.uLive.value = 1 - (v.barA || 0); dye(r, v.join === undefined ? 1 : v.join);
+      land.visible = !dry && !(v.thin > 0); landT.visible = v.thin > 0 && v.thin < .985; cut.visible = !dry && !(v.thin > 0); shell.visible = dry && v.gold > .01 && !(v.barA > .90); bars.visible = v.barA > .55; water.visible = r > .02 && !dry; cutW.visible = water.visible && g > .05; if (tree) tree.visible = v.tree > .5 && v.top > .006; lamps.visible = v.lamp > .01;
     },
   };
 }
 SETS.land = function (K) {
   const set = K.newSet('land'), L = landOf(K, set, 'land', '', LK.file('land'), LAND_UM), v = {};
   return Object.assign(set, {
-    params: { land_a: 0, land_grow: 0, land_r: 0, land_lamp: 1, land_isle: 1, land_dry: 0, land_thin: 0, land_gold: 0, land_tree: 0, land_top: 0, land_rule: 0, land_bars: 0, land_barA: 0, land_spin: 0, land_sweep: 0, land_line: 0, land_bare: 0, land_plumb: 0 }, land: L,
+    params: { land_a: 0, land_grow: 0, land_r: 0, land_lamp: 1, land_isle: 1, land_dry: 0, land_thin: 0, land_gold: 0, land_tree: 0, land_top: 0, land_rule: 0, land_bars: 0, land_barA: 0, land_spin: 0, land_sweep: 0, land_line: 0, land_bare: 0, land_plumb: 0, land_join: 1 }, land: L,
     update(S) { for (let i = 0; i < LAND_KEYS.length; i++) v[LAND_KEYS[i][0]] = S[LAND_KEYS[i][1]]; v.dusk = S.land_a; L.tick(v); this.skin = S.land_dry > .5 || S.land_grow < .5 ? 0 : .42; },   // (the page's lens looks at the mountain, not at the middle)
     anchors: { mountain: L.mountain, crown: L.crown, trunk: L.trunk, crowd: [-.62, .10, -.34], top: L.top, left: L.left },
     cam: { default: [-18, 34, 3.6, 0, .10, 0], whole: [-18, 36, 4.3, 0, .06, 0], flat: [0, 62, 3.4, 0, 0, 0], low: [-28, 18, 2.75, -.06, .20, -.10], close: [-30, 40, 1.45, -.62, .08, -.34], over: [8, 58, 3.4, 0, .05, 0], round: [-16, 46, 3.1, -.02, .08, -.02], plumb: [-34, 24, 2.3, -.02, .22, -.05], tower: [-24, 15, 4.1, 0, .66, 0], base: [-22, 27, 3.7, 0, .30, 0], bars: [-20, 11, 3.2, 0, .86, 0], lake: [30, 14, 2.5, -.1, .18, -.1], last: [-26, 15, 1.75, L.crown[0], .44, L.crown[2]] },

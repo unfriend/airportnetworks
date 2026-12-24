@@ -23,7 +23,7 @@ void main() {
   float glass = smoothstep(.93, 1., uLay), hole = smoothstep(.80, .90, min(pic.r, pic.g)); if (glass < .004 && hole > .5) discard; if (!gl_FrontFacing) N = -N; pic = mix(pic, vec3(.93) * glass, hole);   // (the lamp under the glass comes on slowly)
   pic *= mix(vec3(.98, .84, .84), vec3(1.), smoothstep(.85, 1., uLay));
   vec3 c = lit(pic, N, V, vK, vY, 1., 1., 1., .5 * (1. - glass), mix(.35, .10, glass)); c = mix(c, pow(pic, vec3(1.45)) * 1.85 * vec3(1., .985, .955), .80 * glass);   // (on the glass the light comes up through it)
-  float x = vO.x * uSq.w, ln = uFound * 1.08 - .04, on = step(.002, uFound) * step(uFound, .998); c *= 1. - .30 * uOnly - on * .12 * step(ln, x); c += on * vec3(.10, .75, .70) * (exp(-abs(x - ln) * 260.) * 1.6 + exp(-max(ln - x, 0.) * 26.) * step(x, ln) * .28);
+  float x = vO.x * uSq.w, ln = uFound * 1.08 - .04, on = smoothstep(0., .07, uFound) * (1. - smoothstep(.95, 1., uFound)); c *= 1. - .30 * uOnly - on * .12 * step(ln, x); c += on * vec3(.10, .75, .70) * (exp(-abs(x - ln) * 260.) * 1.6 + exp(-max(ln - x, 0.) * 26.) * step(x, ln) * .28);
   // the cut: a bright point that runs round the square and leaves a line
   float w = max(fwidth(b.x), fwidth(b.y)), rim = 1. - smoothstep(w * 1.2, w * 2.6 + .0016, abs(out1)); vec2 d = b - .5; float an = d.y < -abs(d.x) ? .125 + d.x * .25 : d.x > abs(d.y) ? .375 + d.y * .25 : d.y > abs(d.x) ? .625 - d.x * .25 : .875 - d.y * .25; float at = min(uCut * 2.06, 1.03), run = step(.001, uCut) * smoothstep(0., .01, at - an);
   float hot = run * exp(-max(at - an, 0.) * 14.); c = mix(c, vec3(.10, .62, .58) * 1.5 + vec3(1.2, 1.1, .9) * hot * 2., rim * run * (1. - go * .999)); c += exp(-abs(out1) * 60.) * run * vec3(.05, .4, .38) * (.25 + hot) * (1. - go);
