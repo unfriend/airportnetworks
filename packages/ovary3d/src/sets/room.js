@@ -271,6 +271,7 @@ void bow() {
   // (and folded: a closed bud over the mouth, its tips turned in)
   float R = aL.y, u = 0.8 + 0.4 * sd; vec3 f1 = b0 + uMA * (0.62 * u) + D * 0.10, f2 = uMO + uMA * (1.95 * u) + D * (R * 0.42) + S * (0.4 * (sd - 0.5)), f3 = uMO + uMA * (1.55 * u) + D * (0.10 - 0.25 * sd) + S * (0.5 * (sd - 0.5)); if (lg > 0.5) { f1 = b0 + uMA * 0.9 + D * 0.3; f2 = b0 + uMA * 1.5 - D * 0.5; f3 = b0 + uMA * 1.2 - D * 1.5; }
   b1 = mix(b1, f1 + 0.15 * sw, c2); b2 = mix(b2, f2 + 0.3 * sw, c2); b3 = mix(b3, f3 + 0.3 * sw, c2);
+  b1 = off(off(b1, uO2, uZ1, 0.95), uZ2, uZ3, 0.95); b2 = off(off(b2, uO2, uZ1, 0.95), uZ2, uZ3, 0.95); b3 = off(off(b3, uO2, uZ1, 0.95), uZ2, uZ3, 0.95);   // (nor does one swing through your seat or the page's camera on its way round the egg)
 }
 vec3 leaf(float t, float s, out float wave) {
   float u = 1.0 - t, L = aL.w; vec3 P = b0 * (u * u * u) + b1 * (3.0 * u * u * t) + b2 * (3.0 * u * t * t) + b3 * (t * t * t), T = normalize(u * u * (b1 - b0) + 2.0 * u * t * (b2 - b1) + t * t * (b3 - b2) + 1e-5);
