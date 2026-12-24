@@ -126,7 +126,9 @@ const LOB_SKY = LOB_FILM.glsl + `
 varying vec3 vSky;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   p.y = uPlane / uScale - 60.0 + dot(p.xz, p.xz) * ${(1 / 1400).toFixed(8)}; vUv = p.xz * ${(1 / 560).toFixed(8)} + 0.5;
-  vec3 D = normalize(vec3(p.x * uScale, uPlane - p.y * uScale, p.z * uScale) - uSeat); float k = max(dot(D, uKey), 0.0); vSky = vec3(0.40 + 0.35 * k + 0.9 * k * k * k * k, lobHole(p.xz * uScale));
+  vec3 D = vec3(p.x * uScale, uPlane - p.y * uScale, p.z * uScale) - uSeat; float d = length(D); D /= d; float k = max(dot(D, uKey), 0.0); vSky = vec3(0.40 + 0.35 * k + 0.9 * k * k * k * k, lobHole(p.xz * uScale));
+  // (just through, it would lie a hand's breadth over your eyes: each place of it stands off along its own line of sight, 2 units at the least, so that it looks the same from there and nothing comes near)
+  D = uSeat + D * sqrt(d * d + 4.0); p = vec3(D.x, uPlane - D.y, D.z) / uScale;
 }`, LOB_SKY_BODY = `
 uniform sampler2D uComb; uniform highp vec4 uHole; uniform vec3 uThin, uOpen; varying vec3 vSky;
 void d3Body(inout Surf s, vec3 L) {
@@ -152,7 +154,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float H = max(min(h0, h1), min(max(h0, h1), h2)) - 60.0 * (1.0 - uForm.w), low = (H - min(h0, min(h1, h2))) / at.w + 1.5; p.y = p.y > 1.0 ? low : p.y; vBake.x *= p.y > 1.0 ? 1.0 : 0.62 + 0.38 * smoothstep(-0.2, 0.0, -p.y);
   p.xz *= vec2(1.41421 * 0.70711 * st, 1.0 / st); vUv = (clamp(vUv, 0.004, 0.996) + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
   // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
-  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.66, 0.5, 0.48), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(10.0, 40.0, px);
+  float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.66, 0.5, 0.48), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(50.0, 130.0, px);
   p.y -= H / at.w + 0.06; q = vec4(0.0, iQuat.y, 0.0, iQuat.w) / length(iQuat.yw);
   if (max(lobPast(at.xz) - 0.05, min(lobOff(at.xz + A), min(lobOff(at.xz + vec2(A.x * cos(b) - A.y * sin(b), A.x * sin(b) + A.y * cos(b))), lobOff(at.xz + vec2(A.x * cos(g) - A.y * sin(g), A.x * sin(g) + A.y * cos(g))))) - 0.9) > 0.0) p = vec3(0.0);   // (past the piece's outline)
 }`;
