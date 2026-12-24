@@ -87,7 +87,7 @@ if (vS.z > 1.5) {   // the edge in the cut: two rows of heads, the tails between
 })();
 SETS.virus = function (K) {
   const { THREE } = K, set = K.newSet('virus'), f = FX.of(set), L = TRIP.level(set, SETS.virus.world), G = L.g, { R, RB, RIM, MAXB, HAND, sm, mix, bend, full, middle, SKIN, SHEAD, ROW, SBODY, nz, loose, euler } = VIRUS, M = MODELS.meta('virus');
-  f.fog(4.5, .13); f.gain(1.12, 1.0, .55, 1.06);
+  f.fog(4.5, .13); f.gain(1.12, 1.0, .55, 1.06); f.uDeep.value = 1;
   const rnd = s => () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; }, u1 = v => ({ value: v }), V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), sq = c => FX.lin(c).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), add = (g, m, to = G) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; to.add(e); return e; };
   const NEAR = 1, NO = 5, SNIP = MARK.snip, sec = v => v.toFixed(3);   // (the bud that is cut free before your eyes; how many other viruses are about; when its last sugar is cut)
   const U = { uG: { value: Array.from({ length: MAXB }, () => V4(R, 0, 0, 0)) }, uO: { value: Array.from({ length: NO }, () => V4(0, 0, 0, 30)) }, uOq: { value: Array.from({ length: NO }, () => V4(0, 0, 0, 1)) }, uOl: { value: Array.from({ length: NO }, () => V4(0, 1, 0, 0)) }, uB: { value: Array.from({ length: MAXB }, () => V4(0, 0, 0, 30)) }, uF: { value: Array.from({ length: MAXB }, () => V4(0, 0, 0, RIM)) }, uSk: { value: V4(-1, R, 1, 6000) }, uVS: { value: V4(0, 9, 0, .1) }, uVSz: { value: V4(1, 0, 0, 0) }, uVP: { value: new THREE.Vector3(0, 80, 0) }, uVQ: { value: V4(0, 0, 0, 1) },
@@ -160,7 +160,7 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
   else if (uKind > 6.5) { float d = dot(normalize(mat3(uSI) * mat3(modelMatrix) * upL), uKey); aSun *= smoothstep(-0.35, 0.30, d + 0.1); aSky *= 0.62 + 0.38 * smoothstep(-0.9, 0.6, d); }
   vBake.x *= aSky; vBake.y *= aSun; }
 `;
-  const solid = (geo, kind, o = {}) => { const m = FX.solid(set, Object.assign({ geo, rough: .62, wrap: .42, near: 1.06, head: HEAD, move: MOVE, last: LAST, uniforms: { ...U, uKind: u1(kind) } }, o)); return m; };
+  const solid = (geo, kind, o = {}) => { const m = FX.solid(set, Object.assign({ geo, rough: .62, wrap: .42, near: 0, flat: true, head: HEAD, move: MOVE, last: LAST, uniforms: { ...U, uKind: u1(kind) } }, o)); return m; };   // (nothing of it but the skin comes near your seat: no soft cut, so what is hidden costs a headset nothing)
 
   // ================================================================ the virus: its spikes at three sizes, sorted by which way they face ==
   const v = new THREE.Group(); G.add(v); const SP = MODELS.arr('virus', 'spikes'), NS = SP.length / 10, carry = [1, 1, 1];
@@ -325,6 +325,7 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
     ax.copy(G.position); U.uVS.value.set(ax.x, ax.y, ax.z, 63 * L.k); U.uVSz.value.set(1, 1, 0, 1);
     eye.set(-ax.x, -ax.y, 3.6 - ax.z).normalize(); Qi.copy(G.quaternion).multiply(Q).invert(); eye.applyQuaternion(Qi); sort(eye.x, eye.y, eye.z, .72); return true;
   }
+  G.traverse(e => { if (e.isMesh && !e.renderOrder && e.material.side === THREE.FrontSide) e.renderOrder = -2; });   // (what stands in front is drawn first: the hairs behind it then cost nothing where it hides them)
   return Object.assign(set, { params: { virus_in: 0, virus_out: 0, virus_anti: 0, trip_at: 0 }, mood: MOODS[1],
     update(S, t) {
       if (!L.put(S)) return; set.mood = MOODS[L.first ? 0 : 1]; if (alone()) return; const at = S.trip_at || 0, out = S.virus_out > 0 || (at > MARK.gate && at < MARK.again), anti = out ? 0 : S.virus_anti, u = out ? 0 : S.virus_in, gone = (at > HAND && at < MARK.again), pull = L.lw;
