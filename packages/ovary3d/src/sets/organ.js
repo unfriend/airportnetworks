@@ -151,7 +151,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     ['aLa', 'aLb', 'aLc', 'aLd'].forEach((k, i) => g.setAttribute(k, new THREE.InstancedBufferAttribute(at[i], 4)));
     return mesh(g, more(FX.solid(set, { geo: g, side: THREE.DoubleSide, rough: .62, wrap: .40, thin: 1, coat: .06, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow; varying vec3 vNn;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0; vNn = vN;',
       move: `
-  { float wv, w2; vec3 P0 = orgLeaf(p.x, p.y, wv), P1 = orgLeaf(p.x + 0.016, p.y, w2), P2 = orgLeaf(p.x, p.y + 0.05, w2); n = normalize(cross(P2 - P0, P1 - P0)); vKw = vec4(p.x, p.y, aLc.w, wv); p = P0;
+  { float wv, w2; vec3 P0, P1, P2; for (int i = 0; i < uThree; i++) { vec3 q = orgLeaf(p.x + (i == 1 ? 0.016 : 0.0), p.y + (i == 2 ? 0.05 : 0.0), w2); if (i == 0) { P0 = q; wv = w2; } else if (i == 1) P1 = q; else P2 = q; } n = normalize(cross(P2 - P0, P1 - P0)); vKw = vec4(p.x, p.y, aLc.w, wv); p = P0;
     orgPush(p, n, 1.0); p = orgAge(p, 0.0); vShow = uTube; float y = uAgeK.x, t = vKw.x; vec3 D = cos(aLd.w) * ORG_FU + sin(aLd.w) * ORG_FV; float o = clamp(aLb.w * 14.0, 0.0, 1.0);
     vBake = vec4(mix(0.42, 1.0, smoothstep(0.02, 0.50, t)), mix(0.30, mix(0.70, 1.0, smoothstep(-0.5, 0.4, dot(D, vec3(-0.576, 0.613, 0.539)))), smoothstep(0.05, 0.65, t)), 0.35, 0.0); vCol = vec4(1.0, 1.0, 1.0, 0.66 + 0.06 * y); }`,
       fhead: '#define ORG_LEAF 1',

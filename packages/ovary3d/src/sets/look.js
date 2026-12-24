@@ -85,10 +85,11 @@ const FX = (() => {
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0), uThree: v1(3),
   };
   const SHARED = `
 uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
+uniform highp int uThree;   // (always 3: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture)
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
@@ -118,13 +119,13 @@ float fxWide(vec4 c) { return max(c.w, 0.01) / (uPx * projectionMatrix[1][1]); }
 struct Mat { vec3 col; float rough, metal, coat, open, sun, thin, wrap; vec3 emi; vec3 n; };
 uniform highp samplerCube uEnv;
 vec3 fxLight(Mat m, vec3 V) {
-  float nv = clamp(dot(m.n, V), 0.0, 1.0), nk = dot(m.n, uKey), a = m.rough;
-  float w = m.wrap; vec3 k3 = clamp((vec3(nk) + w * vec3(1.0, 0.45, 0.3)) / (1.0 + w * vec3(1.0, 0.45, 0.3)), 0.0, 1.0);
+  float nV = dot(m.n, V), nv = clamp(nV, 0.0, 1.0), nk = dot(m.n, uKey), a = m.rough;
+  vec3 wr = m.wrap * vec3(1.0, 0.45, 0.3), k3 = clamp((nk + wr) / (1.0 + wr), 0.0, 1.0);
   vec4 n1 = vec4(m.n, 1.0);
   vec3 all = max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0), dc = m.col * (1.0 - m.metal);
   vec3 open = m.open / (1.0 - 0.85 * (1.0 - m.open) * min(m.col, vec3(0.9)));   // (in a hollow light goes from wall to wall and takes their colour)
   vec3 c = dc * (uKeyC * k3 * (m.sun * uGain.x) + all * open * uGain.y);
-  vec3 R = 2.0 * dot(m.n, V) * m.n - V;
+  vec3 R = 2.0 * nV * m.n - V;
   float seen = clamp(m.open * 1.25 + (nv - 1.0) * (1.0 - m.open), 0.0, 1.0) * mix(m.sun, 1.0, 0.55);
   vec4 r = a * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
   float f = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * f + r.zw;
