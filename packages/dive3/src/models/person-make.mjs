@@ -93,4 +93,13 @@ export function tie({ strip, n }, rest) {
 }
 // the shade a hem throws on the skin beside it: d mm out from the cloth's edge, under 0 under it
 export const hemShade = d => 1 - 0.55 * Math.exp(-Math.max(0, d) / 9) - 0.33 * smooth(0, -16, d);
+// moles: little domes on the skin of m, each { p, d: where one is looked for from and which way, r: mm, k: how brown }
+export function moles(m, list) {
+  const B = build(m), n = 7, pos = [], T = [], col = [], nrm = [];
+  for (const { p, d, r, k = 1 } of list) {
+    const t = B.ray(p[0], p[1], p[2], ...norm(d), 1e6, false); if (!(t < 400)) continue; const o = mad(p, norm(d), t), q = B.closest(o), v = B.face(q.f).v, mean = (a, w) => [0, 1, 2].map(c => v.reduce((s, x, j) => s + a[w * x + c] * q.w[j], 0)), N = norm(mean(m.nrm, 3)), C = mean(m.col, 3), u = norm(cross(N, [0.3, 1, 0.2])), w = cross(N, u), b = pos.length / 3, dark = [C[0] * mix(1, 0.34, k), C[1] * mix(1, 0.22, k), C[2] * mix(1, 0.18, k)];
+    pos.push(...mad(o, N, 0.2 + 0.34 * r)); nrm.push(...N); col.push(...dark); for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, e = r * (1 + 0.16 * Math.sin(2 * a + b)), s = add(mul(u, Math.cos(a)), mul(w, Math.sin(a))); { const c = B.closest(mad(o, s, e)).p; pos.push(...mad(c, N, 0.22)); } nrm.push(...norm(mad(N, s, 0.35))); col.push(...mix3(dark, C, 0.35)); T.push(b, b + 1 + i, b + 1 + (i + 1) % n); }
+  }
+  const o = mesh(pos, T, { nrm: Float32Array.from(nrm), col: Float32Array.from(col) }); o.rough.fill(0.55); for (let i = 0; i < count(o); i++) { o.kind[4 * i + 1] = 18; o.pig[i] = 1 / 12; } return o;
+}
 export { merge, rims, sew };

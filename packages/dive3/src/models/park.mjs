@@ -9,7 +9,7 @@ import { crowd } from '../../../../tools/forms/scatter.mjs';
 import { leafPicture } from './park-leaf.mjs';
 import { plan, tree, LEVELS, KIND } from './park-tree.mjs';
 import { cards, flat, CARD, COLUMN, KEYS } from './park-card.mjs';
-import { trees, shrubs, windows, packed, tintOf, SOLO, WHEEL, AIR, WIDE, HIGH } from './park-place.mjs';
+import { outside, trees, shrubs, windows, packed, tintOf, SOLO, WHEEL, AIR, WIDE, HIGH } from './park-place.mjs';
 import { ground, cloverAt, high, Shade, rings, steps, P0, fromAbove } from './park-ground.mjs';
 import { turf, TURF, cloverTile } from './park-turf.mjs';
 import { relief, coded } from './park-meadow.mjs';
@@ -35,7 +35,7 @@ function wood() {
   // (from Z .15 on the air keeps its distance in metres, look.js HERE: what stands in it then stays until the belly's skin is the horizon, park.js PARK_OUT)
   const gone = t => Math.max((z => (z < 0.15 ? -1.62 : z))(Math.log10(2 * Math.hypot(t.e, t.n) / AIR)), (t.deep || 0) > 200 ? 1.55 : (t.deep || 0) > 120 ? 1.4 : (t.deep || 0) > 78 ? 1.25 : -9), born = t => Math.min(3.32, Math.max(2.55, Math.log10(164 * t.wide))) - 0.05 * r();
   const lay = (t, k, size, h) => { const W = windows(t, [t.kind === 'c' ? 1.35 * NEAR : NEAR, 8], size, h, born(t), gone(t)); if ((k === 'a0' || k === 'c0') && W.some(w => w[2] === 0)) { lay({ ...t, kind: 'b', s: size / HIGH.b }, 'b0', size, h); return; } W.forEach((w, i) => { const near = w[2] === 0; if (near) leaf(k, t, [w[0] + 0.05, w[1]]); else card(t, [w[0] + (i ? 0.05 : 0), w[1]]); }); };
-  for (const t of trees()) { t.shade = 0.30 * smooth(6, 40, t.deep || 0) * r(); if (t.over) { card(t, [born(t), 1.7 + 0.1 * r()]); continue; } if (!KINDS[t.kind] || t.s < 0.5 || (t.deep || 0) > 14 || Math.hypot(t.e, t.n) > 210) card(t, [born(t), gone(t)]); else lay(t, t.kind + '0', HIGH[t.kind] * t.s, HIGH[t.kind] * t.s / 2); }
+  for (const t of trees()) { t.shade = 0.30 * smooth(6, 40, t.deep || 0) * r(); if (t.over) { card(t, [born(t), (t.rim ? 2.15 : 1.7) + 0.1 * r()]); continue; } if (!KINDS[t.kind] || t.s < 0.5 || (t.deep || 0) > 14 || Math.hypot(t.e, t.n) > 210) card(t, [born(t), gone(t)]); else lay(t, t.kind + '0', HIGH[t.kind] * t.s, HIGH[t.kind] * t.s / 2); }
   lay({ e: SOLO[0], n: SOLO[1], s: 1, yaw: 0, tall: 0, shade: 0, tone: 0.6, kind: 'a', wide: 15.6, solo: true }, 'solo0', 18, 9);
   for (const t of shrubs()) { t.wide = WIDE.shrub * t.s; card(t, [2.62 - 0.1 * r(), gone(t)]); }
   const of = { b0: 'park.tree.b', d0: 'park.tree.d', cards: 'park.card', solo0: 'park.solitary' };
@@ -50,7 +50,10 @@ function sunOn(half, k, fine) {
   const bush = tree(plan('shrub', 3), LEVELS.bush); for (const t of shrubs()) if (near(t.e, t.n, 3)) { S.cast(bush, t); S.under(t.e, t.n, 1.8 * t.s, 0.5); }
   if (half > 100) S.cast(houses().mesh, { e: 0, n: 0, s: 1 });
   if (near(WHEEL[0], WHEEL[1], 65)) { const b = 215 * Math.PI / 180; S.cast(wheel(0), { e: WHEEL[0], n: WHEEL[1], yaw: -b }); S.under(WHEEL[0], WHEEL[1], 7, 0.4); }
-  return S.soft(fine);
+  S.soft(fine);
+  // (a wood's shade is never whole: the sun comes through between the leaves in round coins, each as wide as the way down to it says, in clusters, more of them near the rim)
+  const n3 = noise3(515), m = 2 * half / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const o = y * k + x, t = S.T[o]; if (t > 0.75) continue; const e = (x + 0.5) * m - half, n = half - (y + 0.5) * m; if (outside(e, n) > 6) continue; const w = half > 100 ? 1.7 : 1, c = 0.62 * n3(e / (0.62 * w), n / (0.40 * w), 3.3) + 0.38 * n3(e / (1.5 * w), n / (1.1 * w), 8.1) + 0.30 * n3(e / 5.2, n / 4.1, 1.7); S.T[o] = t + (0.86 - t) * smooth(0.20, 0.40, c); }
+  return S;
 }
 let SUN = null; const suns = () => SUN || (SUN = [sunOn(256, 2048, 2), null]), fine = () => suns()[1] || (SUN[1] = sunOn(H2, 1408, 2)), shadeAt = (e, n) => (Math.max(Math.abs(e), Math.abs(n)) < H2 - 1 ? fine() : suns()[0]).at(e, n);
 
@@ -86,9 +89,9 @@ export default {
     'park.flat': leaves({ close: { px: 80, seat: 3, Z: 2 }, build() { return { meshes: { 'park.card': [hand(flat())] } }; } }),
     'park.wood': { build() { return { crowds: wood() }; } },
     'park.wheel': { mat: iron, close: { px: 600, seat: 3, Z: 0.6 }, closed: false, levels: [{ tris: 8400, px: 470 }, { tris: 4200, px: 345 }, { tris: 1800, px: 14 }], seen: ['thirty straight sides', 'fifteen level cabins outside the rim, with gaps', 'two planes with depth', 'sky through the cables', 'leaning lattice legs'], build() { return { mesh: [0, 1, 2].map(wheel), morph: false }; } },
-    // (one mesh: the houses, largest first, then the rides; `big` is how many triangles those are that are there from far up, `fair` how many are houses)
-    'park.fair': { closed: false, build() { const H = houses(), m = { ...H.mesh }, own = x => { x.thickMax = 1; x.thick.fill(1); x.sun.fill(1); for (let i = 1; i < x.kind.length; i += 4) x.kind[i] = 0; for (let i = 0; i < x.kind.length; i += 4) x.kind[i] = 0; return hand(x); }; const q = own(rides()), all = hand(merge([own(m), q])); return { meshes: { 'park.houses': [all] }, anchors: { 'park.big': H.big, 'park.fair': (all.idx.length - q.idx.length) / 3 } }; } },
-    'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const [p, q] = folk(), all = merge([p.farShade, p.nearShade, p.near, p.far]); return { anchors: { 'park.whole': all.idx.length / 3 }, meshes: { 'park.people': [hand(coarse(merge([all, q.farShade, q.far])))], 'park.specks': [hand(fromFar())] } }; } },
+    // (one mesh: the houses, largest first, then the rides; `fair` is how many of its triangles are houses)
+    'park.fair': { closed: false, build() { const H = houses(), m = { ...H.mesh }, own = x => { x.thickMax = 1; x.thick.fill(1); x.sun.fill(1); for (let i = 1; i < x.kind.length; i += 4) x.kind[i] = 0; for (let i = 0; i < x.kind.length; i += 4) x.kind[i] = 0; return hand(x); }; const q = own(rides()), all = hand(merge([own(m), q])); return { meshes: { 'park.houses': [all] }, anchors: { 'park.fair': (all.idx.length - q.idx.length) / 3 } }; } },
+    'park.folk': { mat: { family: 'dry' }, close: { px: 300, seat: 3, Z: 0 }, closed: false, build() { const [p, q] = folk(), all = merge([p.farShade, p.nearShade, p.near, p.far]); return { anchors: { 'park.whole': all.idx.length / 3 }, meshes: { 'park.people': [hand(coarse(merge([all, q.farShade, q.far])))], 'park.specks': [hand(fromFar(shadeAt))] } }; } },
     ...Object.fromEntries(Object.entries({ sheaf: [30, () => sheaf(3, 8, 0.115, 0.0025, 0.016)], blades: [18, () => sheaf(8, 12, 0.105, 0.0038, 0.115, true)], tall: [60, () => tall(4)], clump: [13, () => sheaf(12, 13, 0.165, 0.0074, 0.070, true)] }).map(([k, [tris, make]]) => ['park.' + k, leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris, px: 8 }], build: () => ({ mesh: [make()], morph: false }) })])),
     'park.daisy': leaves({ close: { px: 200, seat: 3, Z: 0 }, levels: [{ tris: 30, px: 8 }], build: () => ({ mesh: [daisy()], morph: false }) }),
     'park.growth': { build() { const L = growth(shadeAt); return { crowds: Object.fromEntries(Object.entries(L).map(([k, l]) => ['park.grow.' + k, crowd(l, { of: 'park.' + k })])) }; } },

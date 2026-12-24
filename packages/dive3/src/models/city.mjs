@@ -7,11 +7,12 @@ import { bounds, mesh } from '../../../../tools/forms/mesh.mjs';
 import { BUILT, LAND, ROADS, SPANS } from './city-plan-data.mjs';
 import { MAPS } from './city-plan.mjs';
 import { PL, inPark, parkEdge, RINGROAD, KAI, ours } from './city-place.mjs';
-import { Bag, block, rows, parcels, area, middle, inside, less, V, len, lerp, STONE, ROOF, LEAF, FLAT } from './city-kit.mjs';
+import { Bag, block, rows, parcels, area, middle, inside, inset, less, V, len, lerp, STONE, ROOF, LEAF, FLAT } from './city-kit.mjs';
 import { MARKS, DANUBE, bridge, lay, church } from './city-marks.mjs';
 import { Heights, shade, HALF, SUN } from './city-light.mjs';
 import { waterside, toWater, span, canal } from './city-canal.mjs';
 import { paint } from './city-paint.mjs';
+import { roofscape } from './city-roofs.mjs';
 const { hypot, min, max, round, floor, PI, sin, cos, abs, sqrt } = Math;
 
 const dec = q => { let x = 0, y = 0; return q.map(s => { const [a, b] = s.split(',').map(Number); x += a; y += b; return [x, y]; }); };
@@ -21,14 +22,14 @@ export const plan = () => ({ built: lines(BUILT).map((b, i) => ({ k: b.h[0], red
 const nearest = (e, n) => { let d = 1e9; for (let Z = 4.1; Z > 1.5; Z -= .05) { const u = 10 ** Z / 2; d = min(d, hypot(e, n + 3.33 * u, 1.94 * u)); } return d; };
 const OLD = [...RINGROAD, ...KAI.slice(1, -1)], off = (p, L) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], x = b[0] - a[0], y = b[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)); d = min(d, hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y)); } return d; };
 // how many plots a level of making, and how far out each kind of plot still stands up (metres from the spot; further out the picture of its roofs does)
-export const FINE = [1650, 1050, 680, 420], REACH = { D: 5400, C: 4900, S: 5400, M: 4300, H: 4000, V: 2700 }, OUTER = 3300;
+export const FINE = [1480, 960, 660, 420], REACH = { D: 5400, C: 4900, S: 5400, M: 4300, H: 4000, V: 2700 }, OUTER = 3300, LEAST = [6000, 2300];   // (LEAST: the smallest plot, square metres, that stands up in the outer and in the middle districts)
 const CATH = MARKS[0].at;
 
 // one plot: k its kind, fine its level (city-kit.mjs, block); no more than `corners` corners
 function plot(b, fine, far = false, near = false) {
   const B = new Bag(), A = area(b.P), o = { old: b.old, near }, D = hypot(...b.at); let k = b.k;
   if (k === 'D' && A > 36000) k = 'M'; if ((k === 'M' || k === 'C') && A < (k === 'C' ? 16000 : 7000)) k = 'D';
-  if (k === 'D' || k === 'C') { const lots = parcels(b.P, b.old ? 7000 : far ? 22000 : fine ? 9500 : 15000, b.old ? 7 : 11); if (lots.length === 1 && A > 16000) rows(B, b, { H: [19, 23], w: 17, gap: 46, most: far ? 3 : 10, l: [60, 110], rise: 8 }); else lots.forEach((P, i) => { if (area(P) < 260) return; const whole = far || fine === 0 && area(P) < 7000; if (fine < 2) P = less(P, whole ? 4 : 5); block(B, { ...b, P, far, seed: b.seed + 101 * i }, k === 'C' ? min(fine, 2) : fine, b.k === 'C' ? { ...o, deep: 17, base: 16, whole } : { ...o, whole }); }); }
+  if (k === 'D' || k === 'C') { const lots = parcels(b.P, b.old ? 11000 : far ? 30000 : 19000, b.old ? 6 : 9); if (lots.length === 1 && A > 26000) rows(B, b, { H: [19, 23], w: 17, gap: 46, most: far ? 3 : 10, l: [60, 110], rise: 8 }); else lots.forEach((P, i) => { if (area(P) < 260) return; if (fine < 2) P = less(P, far ? 4 : 5); block(B, { ...b, P, seed: b.seed + 101 * i }, far ? 0 : max(1, fine), b.k === 'C' ? { ...o, base: 16 } : o); }); }
   else if (k === 'M') rows(B, b, { H: [11, 18], gap: 36, most: far ? 1 : D > 2300 ? 2 : 7, l: far ? [70, 120] : [40, 78], w: far ? 16 : 12 });
   else if (k === 'S') rows(B, b, { H: [20, 46], gap: 58, w: 14, most: far ? 3 : 5, flat: true, l: [36, 80] });
   else if (k === 'H') rows(B, b, { H: [8, 13], gap: 58, w: 38, most: far ? 2 : 4, flat: true, l: [50, 110] });
@@ -42,13 +43,19 @@ function like(B, fine) {
   for (const f of faces(B)) { let s = 0; const c = [0, 0, 0], reach = f.kind === FLAT ? 30 : 17; for (const g of F) { if (g.kind !== f.kind || g.n[0] * f.n[0] + g.n[1] * f.n[1] + g.n[2] * f.n[2] < .6) continue; const w = max(0, 1 - hypot(g.m[0] - f.m[0], g.m[2] - f.m[2]) / reach); s += w; for (let q = 0; q < 3; q++) c[q] += w * g.col[q]; } if (s > 0) for (let k = 0; k < f.c; k++) for (let q = 0; q < 3; q++) B.c[3 * (f.i + k) + q] = c[q] / s; }
   return B;
 }
+// The plan's plots are drawn in from the kerb and simplified, so its streets came out twice as wide as they are: each front goes out again towards the one over the way, until a common street of 12 m is left;
+// where nothing stands over the way within 34 m (a square, a boulevard, a park, the water) it stays
+export function widen(P) {
+  const land = landmask(P); for (const b of P.built) if ('DC'.includes(b.k) && hypot(...b.at) < 5600) { const n = b.P.length, D = b.P.map((p, i) => { const q = b.P[(i + 1) % n], l = len(p, q) || 1, N = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; let g = 99; for (const t of [.2, .5, .8]) { const m = lerp(p, q, t); for (let d = 6; d < 36; d += 1.5) if (land(m[0] + N[0] * d, m[1] + N[1] * d) === 'B') { g = min(g, d); break; } } return g > 34 ? 0 : -clamp((g - 12) / 2, 0, 5); }); if (D.some(d => d < 0)) { const Q = inset(b.P, D); if (Q && area(Q) < 1.6 * area(b.P)) b.P = Q; } }
+  return P;
+}
 export function houses(P) {
   const out = [], flat = [], count = {}; const marks = MARKS.map(m => [m.at, m.r + 8]);
   for (const b of P.built) {
-    const [e, n] = b.at, d = nearest(e, n), D = hypot(e, n), A = area(b.P); b.old = inside(OLD, b.at);
+    const [e, n] = b.at, d = nearest(e, n), D = hypot(e, n), A = area(b.P); b.old = inside(OLD, b.at); b.ring = 'DC'.includes(b.k) && off(b.at, RINGROAD) < 175;
     if (marks.some(([p, r]) => hypot(p[0] - e, p[1] - n) < r * .72 || b.P.some(q => hypot(p[0] - q[0], p[1] - q[1]) < r * .55))) { count.kept = (count.kept || 0) + 1; continue; }
     const fine = d > FINE[0] ? 0 : d > FINE[1] ? 1 : d > FINE[2] ? 2 : d > FINE[3] ? 3 : 4, far = D > OUTER, up = REACH[b.k] - D;
-    if (up < 0 || A < 300 || fine === 0 && A < (far ? 7750 : 2900)) { if (A > 200) flat.push(plot(b, 1, true)); continue; }
+    if (up < 0 || A < 300 || fine === 0 && A < (far ? LEAST[0] : LEAST[1])) { if (A > 200) flat.push(plot(b, 1, true)); continue; }
     const B = plot(b, fine, far), low = smooth(0, 700, up); if (!B.tris) continue; if (low < 1) for (let i = 1; i < B.p.length; i += 3) B.p[i] *= max(.08, low);
     count[b.k + fine] = (count[b.k + fine] || 0) + B.tris; out.push({ at: b.at, B, b, fine, far });
   }
@@ -82,7 +89,7 @@ const join = L => { const B = new Bag(); B.ao = []; B.sun = []; for (const { B: 
 // (every number to the step the eye can tell, so the file packs well: places to `at` metres, shade to 20 steps, the sun's tangent to 64;
 // patched: the faces stay in the order they were made. fans: the index is left out, a third of the file: every face is a fan of its
 // own corners, how many says kind.z, and sets/city.js lays the index again when it is loaded)
-const made = (B, at = .25, fans = false) => { const q = (v, s) => round(v / s) * s, m = mesh(B.p.map((v, i) => q(v, i % 3 === 1 ? .25 : at)), B.i, { nrm: B.n.map(v => q(v, 1 / 50)), col: B.c.map(c => q(sqrt(clamp(c)), 1 / 64) ** 2), uv: B.uv.map((v, i) => (B.k[4 * (i >> 1)] === LEAF ? 0 : B.k[4 * (i >> 1)] === ROOF ? q(v, 1 / 64) : q(v * (i % 2 ? 256 : 512), .5) / (i % 2 ? 256 : 512))), kind: B.k.map((v, i) => (i % 4 === 1 ? 17 * round(15 * v) : v)), rough: B.r, ao: B.ao.map(v => q(v, 1 / 20)), sun: B.sun.map(v => q(v, 1 / 64)) }); m.patched = true; if (fans) { m.idx = Uint32Array.of(0, 1, 2); for (const v of whole(m, at)) add1(m, v); } return m; };
+const made = (B, at = .25, fans = false) => { const q = (v, s) => round(v / s) * s, m = mesh(B.p.map((v, i) => q(v, i % 3 === 1 ? .25 : at)), B.i, { nrm: B.n.map(v => q(v, 1 / 50)), col: B.c.map(c => q(sqrt(clamp(c)), 1 / 64) ** 2), uv: B.uv.map((v, i) => (B.k[4 * (i >> 1)] === LEAF ? 0 : B.k[4 * (i >> 1)] === ROOF ? (B.k[4 * (i >> 1) + 1] === 1 ? q(v * (i % 2 ? 256 : 512), i % 2 ? .25 : .5) / (i % 2 ? 256 : 512) : q(v, 1 / 64)) : q(v * (i % 2 ? 256 : 512), .5) / (i % 2 ? 256 : 512))), kind: B.k.map((v, i) => (i % 4 === 1 ? 17 * round(15 * v) : v)), rough: B.r, ao: B.ao.map(v => q(v, 1 / 20)), sun: B.sun.map(v => q(v, 1 / 64)) }); m.patched = true; if (fans) { m.idx = Uint32Array.of(0, 1, 2); for (const v of whole(m, at)) add1(m, v); } return m; };
 const add1 = (m, v) => { const n = m.pos.length / 3; for (const k in m) if (ArrayBuffer.isView(m[k]) && k !== 'idx') { const w = m[k].length / n, o = new m[k].constructor(w * (n + 1)); o.set(m[k]); for (let i = 0; i < w; i++) o[w * n + i] = k === 'pos' ? v[i] : m[k][i]; m[k] = o; } };
 // two corners no face has, that stretch the box to a size on which the steps fall on whole numbers of the file's 16 bits: half the weight of the places
 const whole = (m, at) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; m.pos.forEach((v, i) => { lo[i % 3] = min(lo[i % 3], v); hi[i % 3] = max(hi[i % 3], v); }); const q = [at, .25, at], a = lo.map((v, k) => floor(v / q[k]) * q[k]); return [a, a.map((v, k) => v + 65535 * q[k] / 2 ** floor(Math.log2(65535 * q[k] / (hi[k] - v))))]; };
@@ -113,7 +120,7 @@ function ringband(B) {
 }
 
 export function everything(F) {
-  const P = plan(), M = marks(P, landmask(P)), r = rng(77); P.built = P.built.filter(b => !b.gone); const land = landmask(P), { out, flat, count } = houses(P), pic = photo(F, 'C2'), wide = photo(F, 'C1'), round = photo(F, 'C1', 'land'), at = (e, n) => (max(abs(e - MAPS.C2[2]), abs(n - MAPS.C2[3])) < MAPS.C2[0] - 8 ? pic(e, n) : wide(e, n)), coarse = [];
+  const P = widen(plan()), M = marks(P, landmask(P)), r = rng(77); P.built = P.built.filter(b => !b.gone); const land = landmask(P), { out, flat, count } = houses(P), pic = photo(F, 'C2'), wide = photo(F, 'C1'), round = photo(F, 'C1', 'land'), at = (e, n) => (max(abs(e - MAPS.C2[2]), abs(n - MAPS.C2[3])) < MAPS.C2[0] - 8 ? pic(e, n) : wide(e, n)), coarse = [];
   for (const o of out) if (o.fine > 1) coarse.push({ at: o.at, B: 'DC'.includes(o.b.k) ? like(plot(o.b, 1, false, true), o.B) : o.B });
   // the trees: a row on each side all along the ring and the quay, rows along the wide streets that have green; the woods as closed crowns
   const T = new Bag(), noise = (e, n) => fbm(NOISE, e / 60, n / 60, 3, 3), clear = (e, n) => !M.some(m => m.name !== 'bridge' && hypot(m.at[0] - e, m.at[1] - n) < 45), roads = new Set(); for (const R of P.roads) walk(R.L, 5, q => roads.add(floor(q[0] / 14) * 4096 + floor(q[1] / 14)));
@@ -125,10 +132,13 @@ export function everything(F) {
   const H = new Heights(); for (const o of [...out, ...M]) H.add(o.B); for (const B of flat) H.add(B); H.add(T); H.add(wood); H.add(Q); H.add(W); for (const o of [...out, ...coarse, ...M]) if (!o.B.ao) shade(o.B, H); shade(T, H, { floorAo: .5 }); shade(wood, H, { floorAo: .55 }); shade(Q, H, { floorAo: .5 }); shade(W, H, { floorAo: .55 });
   for (const m of M) if (!/bridge|church/.test(m.name) || m.name === 'domed church') { const spire = m.name === 'cathedral'; for (let i = 0; i < m.B.k.length; i += 4) if (m.B.k[i] === STONE || m.B.k[i] === 0) m.B.k[i + 1] = spire ? .34 * smooth(60, 18, m.B.p[3 * (i >> 2) + 1]) + .03 : max(m.B.k[i + 1], .4); }
   const meshes = {}, put = (n, L, at, fans) => { if (L.length) meshes[n] = made(join(L), at, fans); };
-  pieces(out.filter(o => o.fine > 1), 18000).forEach((L, i) => put('city.near' + i, L, .25, true)); { const L = out.filter(o => o.fine < 2 && !o.far).sort((a, b) => hypot(...a.at) - hypot(...b.at)), n = L.reduce((s, o) => s + o.B.tris, 0); let k = 0; const Q = [[], []]; for (const o of L) { Q[k > n / 2 ? 1 : 0].push(o); k += o.B.tris; } Q.forEach((L, i) => put('city.mid' + i, L, 1, true)); }   // (two halves, the nearer and the further one: the further leaves first)
-  put('city.outer', out.filter(o => o.far), 1, true); put('city.coarse', coarse, 1, true); put('city.marks', [...M, { B: Q }, { B: W }, { B: wood }, { B: T }], .25);
+  const within = P => P.every(([e, n]) => max(abs(e - C2[0]), abs(n - C2[1])) < C2[2] - 12); pieces(out.filter(o => o.fine > 1), 19000).forEach((L, i) => put('city.near' + i, L, .25, true)); { const L = out.filter(o => o.fine < 2 && !o.far), way = ([e, n]) => hypot(e, n > 0 ? n : max(0, -2600 - n)), own = o => !within(o.b.P) ? 2 : way(o.at) < 1750 ? 0 : 1; for (const i of [0, 1, 2]) put('city.mid' + i, L.filter(o => own(o) === i), 1, true); }   // (0 and 1: what lies in the finer of the ground's two pictures whole, and so can wear it; 0: what the seat comes over, from 2.6 km south to the spot. The others leave first)
+  // (south: what lies right under the seat, which hangs there from Z 3.5 to 3.1: it stands longer)
+  { const below = o => o.at[1] < -1500 && abs(o.at[0]) < 3600; put('city.outer', out.filter(o => o.far && !below(o)), 1, true); put('city.south', out.filter(o => o.far && below(o)), 1, true); } put('city.coarse', coarse, 1, true); put('city.marks', [...M, { B: Q }, { B: W }, { B: wood }, { B: T }], .25);
   if (process.env.CITY_SAY) console.log(JSON.stringify(count), 'trees', T.tris, 'wood', wood.tris, 'quays', Q.tris, 'canal', W.tris, '|', Object.entries(meshes).map(([k, m]) => k + ' ' + (m.idx.length > 3 ? m.idx.length / 3 : fanned(m))).join(', ')); Object.assign(meshes, grounds(land));
-  return { P, M, H, land, at, round, meshes, noise, tops: [...out.map(o => o.B), ...flat, ...M.filter(m => !/bridge/.test(m.name)).map(m => m.B)] };
+  // (the tips of what stands far over the roofs: [e, n, height], for the painted shadows)
+  const spires = []; for (const m of M) if (!/bridge|stadium/.test(m.name)) { const p = m.B.p; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 62 && !spires.some(q => hypot(q[0] - p[i], q[1] + p[i + 2]) < 24 && q[2] >= p[i + 1])) { const near = spires.findIndex(q => hypot(q[0] - p[i], q[1] + p[i + 2]) < 24); if (near >= 0) spires.splice(near, 1); spires.push([p[i], -p[i + 2], p[i + 1]]); } }
+  return { P, M, H, land, at, round, meshes, noise, spires, tops: [...out.map(o => o.B), ...flat, ...M.filter(m => !/bridge/.test(m.name)).map(m => m.B)] };
 }
 const NOISE = noise3(41), GREEN = [.040, .074, .034], BAL = [1.07, .98, 1.0], C2 = [-650, -350, 2400];   // (C2: the middle of the near picture and its half)
 // how much of a place is covered by crowns: the land's own word for it, and where the picture shows dark green
@@ -180,6 +190,6 @@ export default {
   file: 'city', unit: 'metre', sun: [0, 1, 0],
   models: {
     'city.town': { mat: 'dry', src: ['city-c1.rgb', 'city-c2.rgb', 'city-land.rgb'], seen: ['closed blocks round courts, lit unevenly', 'the cathedral above everything', 'the river with its island and bridges'],
-      build(F) { const S = everything(F), tree = crowned(S.land, S.at), draw = (c, k, q) => { const p = paint(S, tree, c, k, 2, PALE), o = { col: F.image(k, k, p), q }; if (process.env.CITY_SAY) console.log(p.say()); return o; }; return { meshes: S.meshes, maps: { C1: draw([0, 0, MAPS.C1[0]], 1280, .56), C2: draw(C2, 1536, .58), crowns: { col: crowns(F), q: .6 } }, anchors: { 'city.marks': Object.fromEntries(MARKS.map(m => [m.name, m.at.map(round)])) } }; } },
+      build(F) { const S = everything(F), tree = crowned(S.land, S.at), draw = (c, k, q) => { const p = paint(S, tree, c, k, 2, PALE), o = { col: F.image(k, k, p), q }; if (process.env.CITY_SAY) console.log(p.say()); return o; }; return { meshes: S.meshes, maps: { C1: draw([0, 0, MAPS.C1[0]], 1216, .56), C2: draw(C2, 1536, .58), crowns: { col: crowns(F), q: .6 }, roofs: (() => { const R = roofscape(); return { col: F.image(R.w, R.h, (u, v, x, y) => { const o = 3 * (y * R.w + x); return [R.C[o], R.C[o + 1], R.C[o + 2]]; }), q: .72 }; })() }, anchors: { 'city.marks': Object.fromEntries(MARKS.map(m => [m.name, m.at.map(round)])) } }; } },
   },
 };

@@ -4,15 +4,16 @@
 //   D3.u        the one shared uniform object (every material holds its entries by reference); only D3.apply writes it
 //   D3.apply(Z, t, { az, xr, ar, linear, eye })   light, medium, haze, slab, output: a function of Z and t alone
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
-//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, leave, under, move, side, soft, uniforms, body })
+//   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, tuck, leave, under, move, side, soft, uniforms, body })
 //               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into;
-//               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring)
+//               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring;
+//               still: true, a crowd whose movement turns its copies itself and leaves q alone at the end; bare: true, one that gives each corner its normal, colour and shade itself)
 //   D3.melt(m, here, over, w)  a change of level as a true blend   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
 //   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
-//   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
+//   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.lean(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
 // three.js, no hashed noise; derivatives only for the width of a pixel at an edge and at a highlight. Every edge a material cuts (the
-// plane, the cap and its line, uGone) is a share of the pixel, d3Cov, given to the card as coverage (cover() below). The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
+// cap and its line, uGone) is a share of the pixel, d3Cov, given to the card as coverage (cover() below). The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
 // 2017. How wet things are drawn (low roughness, the key's lobe and a long cool strip that is not there) follows the
 // method of Cloud Forest by Robin Witzner (MIT), written anew here: no code of theirs is copied.
 
@@ -32,17 +33,17 @@ const D3_MOOD = [
   { Z: 5.75, key: ['#ffc88e', 2.9, 285, 8.5, 0], fill: ['#5c7eb2', 1.70], bounce: ['#465054', 0.82], med: '#2f436a', top: '#101a42', haze: .012, exp: .79, ap: .07, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e8a890', .24], thru: ['#ffa86a', 1.4], strip: [60, 25, .55], soft: .11 },
   { Z: 5.4, key: ['#ffcd96', 2.9, 277, 11, 0], fill: ['#5f82b4', 1.70], bounce: ['#4a5450', 0.80], med: '#3c5276', top: '#121d46', haze: .015, exp: .84, ap: .08, fh: 0, lamps: 1, sky: ['#9aacea', .8], rim: ['#e8a890', .24], thru: ['#ffa466', 1.3], strip: [60, 25, .55], soft: .12 },
   { Z: 4.6, key: ['#ffd09a', 2.8, 270, 15, 0], fill: ['#6d90c0', 1.60], bounce: ['#5a5c48', 0.78], med: '#8fa5ba', top: '#2a4a8a', haze: .02, exp: .92, ap: .15, fh: 0, lamps: 1, sky: ['#98a8e4', .7], rim: ['#f0b090', .24], thru: ['#ffa05c', 1.0], strip: [60, 25, .55], soft: .15 },
-  { Z: 3.6, key: ['#ffd09a', 2.9, 270, 17, 0], fill: ['#7896c6', 1.38], bounce: ['#686040', 0.70], med: '#bab3aa', top: '#4a7cba', haze: .02, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#b0c0e8', .7], rim: ['#ffc09a', .22], thru: ['#ffc870', 1.5], strip: [60, 30, .50], soft: .16 },
+  { Z: 3.6, key: ['#ffd09a', 2.9, 270, 17, 0], fill: ['#7896c6', 1.38], bounce: ['#686040', 0.70], med: '#c1b2a3', top: '#4a7cba', haze: .012, exp: .78, ap: .25, fh: 0, lamps: .5, sky: ['#b0c0e8', .7], rim: ['#ffc09a', .22], thru: ['#ffc870', 1.5], strip: [60, 30, .50], soft: .16 },
   { Z: 2.6, key: ['#ffd4a4', 2.95, 270, 22, 0], fill: ['#7c9ad0', 1.18], bounce: ['#6b5f33', 0.61], med: '#c3b8a6', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: .4, key: ['#ffd4a4', 3.0, 270, 23, 0], fill: ['#7c9ad0', 1.18], bounce: ['#655136', 0.62], med: '#c3b7a6', top: '#5c90cc', haze: .0025, exp: .58, ap: .47, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#efc05c', 1.8], strip: [57, 35, .50], soft: .19 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#c0b8aa', top: '#5c90cc', haze: .0015, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#aea7a0', top: '#7f9cc6', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
-  // (the belly lies in the sun: the lawn's sky stands over it until its skin is the horizon, and goes dark while you sink into the opening)
-  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#a69c94', top: '#7f91b0', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#2f1514', top: '#1f0d0f', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  // (the medium of these two is the dark the way in ends in: until then the park's evening stands before it, less and less of it, D3.dusk)
+  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#321516', top: '#220d11', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
   { Z: -1.9, key: ['#ffdfbf', 2.8, 286.7, 41.6, .56], fill: ['#8f87ae', 1.01], bounce: ['#712321', 0.83], med: '#3a1519', top: '#2a0d14', haze: .061, exp: .60, ap: .57, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b4adff', .14], thru: ['#ff573c', 1.34], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
-  { Z: -5.0, key: ['#ffe0b8', 2.7, 300, 46, 1], fill: ['#8cb0b0', 1.02], bounce: ['#7a4428', 1.04], med: '#22302e', top: '#141f22', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#c8f0f0', 1.0], rim: ['#98dcd8', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
+  { Z: -5.0, key: ['#ffe2c4', 2.7, 300, 46, 1], fill: ['#9c98bc', 1.0], bounce: ['#7a3c34', 1.0], med: '#331c2a', top: '#20121f', haze: .08, exp: .60, ap: .75, fh: .4, lamps: 0, sky: ['#d6d8ff', 1.0], rim: ['#c4b0d0', .14], thru: ['#ff9440', 1.3], strip: [50, 35, .45], soft: .25 },
   { Z: -6.0, key: ['#ffe4c8', 2.8, 300, 46, 1], fill: ['#9494d4', 0.99], bounce: ['#3a2a58', 0.85], med: '#2a2240', top: '#1a1634', haze: .07, exp: .60, ap: .85, fh: .3, lamps: 0, sky: ['#d4d0ff', 1.0], rim: ['#a89cff', .16], thru: ['#ffa070', 1.6], strip: [50, 35, .45], soft: .35 },
   { Z: -7.3, key: ['#fff0d4', 3.0, 300, 46, 1], fill: ['#86a4ff', 0.94], bounce: ['#241c44', 0.85], med: '#1d1d3a', top: '#11122c', haze: .05, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#90b0ff', .18], thru: ['#ffc890', 1.5], strip: [50, 35, .45], soft: .28 },
   { Z: -8.4, key: ['#fff3dc', 3.2, 300, 46, 1], fill: ['#8cb6ff', 0.94], bounce: ['#1d1a3c', 0.90], med: '#161b34', top: '#0e1228', haze: .03, exp: .60, ap: 1, fh: 0, lamps: 0, sky: ['#cfe4ff', 1.2], rim: ['#88b4ff', .20], thru: ['#ffd8a8', 1.5], strip: [50, 35, .45], soft: .25 },
@@ -62,25 +63,41 @@ const D3 = (() => {
   // your eyes over the focus, units (0.7 m up, 1.2 m back, 0.36 m a unit); the page's camera 3.5 units off; the far sphere 12 m
   const UNIT = .36, SEAT = [0, .7 / UNIT, 1.2 / UNIT], PAGE = 3.5, FAR = 12 / UNIT, PLANE = .4, WRAP = [.36, .16, .10], D2R = Math.PI / 180;
   // where the haze closes: Z, from, to (units off the focus): open but round the opened body (the person and the blanket have the same
-  // table with an end of their own, BODY_FAR in body.js; for the lawn and the trees see SHUTS) and from the cells inwards
+  // table with an end of their own, BODY_FAR in body.js; the lawn, the trees and the sky go dark instead, DUSK) and from the cells inwards
   const CLOSE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 8, 14]];
   // AR: up to where all that is drawn stands whole, and where it has gone over into your room (units off the focus): the far
   // band, but over the opened body, whose lawn ends as the haze closes. AIR: outdoors, how far off
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
-  // SHUTS: how much of the lawn and the trees the closing haze takes at most: they stand soft and pale behind the belly until its skin is the horizon
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, SHUTS = Z => .32 * step3((-.35 - Z) / .65) + .68 * step3((-1.2 - Z) / .31);
+  // Down at the person that is a round of turf some five metres across the middle, cut clean (PARK_LAWN, park.js): a lawn that ran on to a far soft rim looked like the top of a ball. (from .9 on, when the last of the town has gone: a rim before it left a clear strip between the two)
+  // DUSK: on the way in the evening goes out round the opened belly, as the eye loses a garden when it looks into a lamp: how much of the park's light, its sky and its air is
+  // left, from Z to Z, by way of the blue hour, down to HELD. All of it by the one share, so nothing of it is ever seen through anything. Not in AR: there it is your room.
+  // WINDOW: once you are under the belly's wall your eyes get used to that, and what shows of the sky in the opening is bright day again (from, to; how much of it), till the
+  // opening goes out of sight (from, to). INNER: all that is not outdoors has the medium's own dark by then
+  const EDGE = [[.9, .8 * FAR, FAR], [.45, 15.5, 18], [-.35, 12, 14.5], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.12], HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.6, -1.8], INNER = [-1.2, -1.33], NIGH = [-.95, -1.15, -1.515], DAY = -.5, NIGHT = -1.2;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
     uKey: v3(-.85, .53, 0), uKeyC: v3(1, 1, 1), uFillA: v3(.2, .2, .2), uFillB: v3(0, 0, 0), uSky: v3(1, 1, 1), uRim: v3(0, 0, 0), uThruC: v3(1, 1, 1),
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
     uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
-    uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0), uClouds: v1(null), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0), uClouds: v1(null), uFin: v1(1), uNigh: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null),
     uSwapW: v1(.015),   // (how long a change of level takes, decades: meltW)
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
-  u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
+  // what is the same for all corners of a draw, worked out once for each draw and eye (onDraw, below) and not at each corner: uDraw: from the mesh's own frame into
+  // the content's, uDrawK: how much larger it gets on the way; uEyeC: this eye, in the content's frame; uShow: from there onto the picture
+  for (const k of ['uCI', 'uRootW', 'uDraw', 'uShow']) u[k] = v1(new THREE.Matrix4()); u.uEyeC = v3(0, 0, 0); u.uDrawK = v1(1);
+  const last = { cam: null, m: null };
+  class Mat extends THREE.RawShaderMaterial { onBeforeRender(r, scene, cam, geo, o) { onDraw(this, cam, o); } }   // (a class, so a copy of a material has it too)
+  // (three.js r128 asks the mesh alone, not its material)
+  const hook = o => { if (THREE.COMPAT && THREE.COMPAT.rev < 150) o.onBeforeRender = (r, scene, cam, geo, m) => { if (m instanceof Mat) onDraw(m, cam, o); }; };
+  function onDraw(m, cam, o) {
+    const C = u.uCI.value, D = u.uDraw.value.multiplyMatrices(C, o.matrixWorld), e = D.elements; u.uDrawK.value = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+    u.uShow.value.multiplyMatrices(cam.matrixWorldInverse, u.uRootW.value).premultiply(cam.projectionMatrix); u.uEyeC.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(C);
+    // (three.js sends a material's numbers once for all the meshes that follow each other with it: these are each mesh's own)
+    if (last.cam === cam && last.m === m) m.uniformsNeedUpdate = true; last.cam = cam; last.m = m;
+  }
 
   // the mood's rows as numbers, colours linear with their strength in them (the medium: the value that shows as written)
   const COL = { Z: 0, key: 1, brg: 4, up: 5, view: 6, fill: 7, bnc: 10, med: 13, haze: 16, exp: 17, ap: 18, fh: 19, lamps: 20, sky: 21, rim: 24, thru: 27, sb: 30, su: 31, sh: 32, soft: 33, top: 34 }, WIDE = 37;
@@ -105,7 +122,7 @@ const D3 = (() => {
   // picture; eye: [x, y, z], the placed seat over the focus in the content's frame, units (else the headset's seat, or the page's
   // 3.5 off) }. Beside them, all optional: near, far (the camera's depth, for the cut; never a reversed one: the shell makes none, and the cut and the backdrop would need their own sums for it); root: the group to take uRootW
   // and uCI from (its matrices up to date), for whoever does not write those two himself as DIVE does.
-  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), NONE = {};
+  const M = new Float64Array(WIDE), M2 = new Float64Array(WIDE), M3 = new Float64Array(WIDE), NONE = {};
   let turned = 0, seatPx = 0;
   const BAND = new THREE.Vector2();
   // a table's two distances at Z, eased as their logarithms
@@ -117,10 +134,24 @@ const D3 = (() => {
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   // the evening's own sky, from above the river down to the skin: [Z, how much of the sun's cream lies round it and low, linear, how much cloud]. A row apart from the mood's,
   // for nothing else is lit by it. (The picture of the clouds is the park's: sets/park.js gives it; without it there are none)
-  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.3, .46, .250, .080, 0], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.75, 0, 0, 0, 0]];
+  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.8, .377, .205, .067, 0], [3.3, .46, .250, .080, .6], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.95, .46, .260, .10, 1]];   // (it is out by then: WINDOW)
   // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
   const LOW = [-.035, -.015, -.055];
-  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.55) / .35); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
+  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue: it goes out by way of the blue hour, or the lawn is a muddy olive half way; med, top: the dark it goes into, which all that lies in the belly
+  // is in from the start: BODY_FAR, body.js. out: the medium, the horizon and the sky for all that is outdoors and for the backdrop: they keep the evening when what is within has it no more)
+  const dim = { k: 1, v: new THREE.Vector3(1, 1, 1), med: new THREE.Vector4(), top: new THREE.Vector3() }, out = { uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0) };
+  const dusk = Z => { const x = 1 - step3((DUSK[0] - Z) / (DUSK[0] - DUSK[1])), W = WINDOW, k = HELD + (1 - HELD) * Math.pow(x, 2.2); return (k + (W[2] - k) * step3((W[0] - Z) / (W[0] - W[1]))) * (1 - step3((W[3] - Z) / (W[3] - W[4]))); };
+  function goDark(Z, ar) {
+    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, 1.2), k, Math.pow(k, .84)), n = row(Math.min(Z, NIGHT), M3), O = out, w = u.uEve.value, l = u.uMead.value, c = COL.med, e = COL.top;
+    dim.med.set(n[c], n[c + 1], n[c + 2], ar ? 1 : 0); dim.top.set(n[e], n[e + 1], n[e + 2]);
+    if (k === 1) { for (const q in O) O[q].value.copy(u[q].value); return; }
+    const d = row(Math.max(Z, DAY), M2), o = 1 - k, i = step3((INNER[0] - Z) / (INNER[0] - INNER[1])), m = u.uMed.value, t = u.uTop.value;
+    O.uMed.value.set(n[c] * o + d[c] * v.x, n[c + 1] * o + d[c + 1] * v.y, n[c + 2] * o + d[c + 2] * v.z, 0); O.uTop.value.set(n[e] * o + d[e] * v.x, n[e + 1] * o + d[e + 1] * v.y, n[e + 2] * o + d[e + 2] * v.z);
+    O.uEve.value.set(w.x * v.x, w.y * v.y, w.z * v.z, w.w * k); O.uMead.value.set(l.x * v.x, l.y * v.y, l.z * v.z, l.w * k);
+    if (Z < INNER[1]) { w.set(0, 0, 0, 0); l.set(0, 0, 0, 0); return; }
+    m.copy(O.uMed.value).lerp(dim.med, i); t.copy(O.uTop.value).lerp(dim.top, i); w.copy(O.uEve.value).multiplyScalar(1 - i); l.copy(O.uMead.value).multiplyScalar(1 - i);
+  }
+  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.95) / .13); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
@@ -138,7 +169,7 @@ const D3 = (() => {
     { const s = u.uStrip.value, bb = (r[COL.sb] + r[COL.view] * turned) * D2R, e = r[COL.su] * D2R; s.set(Math.cos(e) * Math.sin(bb), Math.sin(e), -Math.cos(e) * Math.cos(bb), r[COL.sh]); }
     u.uExp.value = x; u.uLamps.value = r[COL.lamps];
     // the medium and the haze, measured from the placed seat
-    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0); u.uTop.value.set(r[COL.top], r[COL.top + 1], r[COL.top + 2]); if (ar) u.uTop.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2]); evening(Z);
+    u.uMed.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2], ar ? 1 : 0); u.uTop.value.set(r[COL.top], r[COL.top + 1], r[COL.top + 2]); if (ar) u.uTop.value.set(r[COL.med], r[COL.med + 1], r[COL.med + 2]); evening(Z); goDark(Z, ar);
     if (o.xr) u.uSeat.value.set(SEAT[0], SEAT[1], SEAT[2]);
     else u.uSeat.value.set(0, 0, 1).transformDirection(u.uCI.value).multiplyScalar(PAGE);
     if (o.eye) u.uSeat.value.set(o.eye[0], o.eye[1], o.eye[2]);
@@ -149,11 +180,12 @@ const D3 = (() => {
     // (AR's far band as the two numbers of a line in the square of the distance; outdoors the haze's zone counts for what is
     // pulled only from the window on)
     zone(EDGE, Z, BAND);
-    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, SHUTS(Z), AIR * Math.pow(10, Math.max(0, HERE - Z))); }
+    { const d = 1 / (BAND.y * BAND.y - BAND.x * BAND.x); u.uEdge.value.set(ar ? BAND.y * BAND.y * d : 1, ar ? d : 0, 0, AIR * Math.pow(10, Math.max(0, HERE - Z))); }
     // the slab (PL.slab), the output
     const s = PL.slab(Z);
     u.uPlane.value = PLANE; u.uCut.value = s.cut; u.uLid.value = s.lid; u.uTide.value = s.tide;
     u.uFin.value = o.linear ? 0 : 1;
+    u.uNigh.value = o.xr && !ar && Z > NIGH[2] ? 1 - .001 * step3((NIGH[0] - Z) / (NIGH[0] - NIGH[1])) : 1;
     { const n = o.near || .05, q = o.far || 50; u.uFarD.value = q / (q - n); u.uNearD.value = n * u.uFarD.value; }
   }
   // the lens's numbers at Z (one object, refilled); keyDir in the content's frame, as last turned
@@ -177,11 +209,11 @@ const D3 = (() => {
   // Every shared name, declared once in both stages and at one precision (half precision comes after them, for the leaves):
   // a set's own body, move and inside use them without declaring them again
   const UNI = `
-uniform highp mat4 uCI, uRootW;
-uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
+uniform highp mat4 uCI, uRootW, uDraw, uShow;
+uniform highp vec3 uEyeC, uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW;
+uniform highp float uFin, uNigh, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst, uDrawK;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -212,16 +244,16 @@ flat varying vec2 vGx;
 #endif
 `;
   const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }\n';
-  // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
+  // what lies behind everything, seen from the placed seat along D, a unit long: the one text for the backdrop and for the colour every far
   // or shut surface goes over into, so where a thing has gone nothing of it is left to see
   const FARC = `
 vec3 d3Look(vec3 D) {
   float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
   return mix(uTop, uMed.rgb, h * h * h) * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
-vec3 d3Far(vec3 e) {   // (and outdoors the evening: the sun's cream round it and low down, and the lawn's own haze under the level)
-  vec3 D = normalize(e); float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
-  return d3Look(D) + uEve.rgb * (k * k * k * k * (0.04 + 0.96 * h * h * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
+vec3 d3Far(vec3 D) {   // (and outdoors the evening: the sun's cream round it and low down, and the lawn's own haze under the level)
+  float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0); k *= k; h *= h * h;
+  return mix(uTop, uMed.rgb, h) * (0.75 + 0.6 * k + 0.25 * D.y) + uEve.rgb * (k * k * (0.04 + 0.96 * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
 }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
@@ -240,13 +272,15 @@ void d3Haze(vec3 p, float d) {   // (d: how far p is from the seat)
   vHz = vec2(max(1.0 - k, uShare), clamp(uEdge.x - r * uEdge.y, 0.0, 1.0));
 }
 `;
+  // (NIGH: the lawn is pulled, so past 41 units it would cover whoever lies on it, and past 50 the camera sees nothing. All that is one with the person, down to the liver, therefore has the same thousandth less depth (tuck: true) from Z to Z,
+  // till the lawn goes, PARK_OUT: a share of the depth itself keeps what is flat flat, so nothing of it changes places with the rest, however large its triangles are)
   // the outdoor pull: what lies past the far sphere is drawn nearer along the same look, the same size. The air takes at most
   // 0.6 of a thing, and all of it at uEdge.w; in AR what is past the far band fades over Z 1.3 to .95
-  const PULL = SHUT + `
+  const PULL = `
 vec3 d3Pull(vec3 p) {
   vec3 e = p - uSeat; float d = length(e), k = 0.86 * uHaze.z, x = max(d - k, 0.0), r = dot(p, p);
   float air = smoothstep(0.5 * uEdge.w, uEdge.w, d), h = min(1.0 - exp2(-uHaze.x * max(d - uHaze.y, 0.0)), 0.6);
-  h = 1.0 - (1.0 - h) * (1.0 - air) * (1.0 - uEdge.z * d3Shut(r));
+  h = 1.0 - (1.0 - h) * (1.0 - air);
   vHz = vec2(max(h, uShare), mix(uHaze.w, 1.0, clamp(uEdge.x - r * uEdge.y, 0.0, 1.0)) * (1.0 - uMed.w * air));
   return uSeat + e * ((d - x + 0.12 * uHaze.z * x / (x + k)) / d);
 }
@@ -262,14 +296,19 @@ vec3 d3Tan(vec3 n, float b) {
   return cos(a) * vec3(1.0 + s * n.x * n.x * k, s * m, -s * n.x) + sin(a) * vec3(m, s + n.y * n.y * k, -n.y);
 }
 vec3 d3Place(vec3 position) { return uBox0 + position * uBox1; }
-float d3Relief(float r) { return 1.0 - smoothstep(0.8 * uField, uField, r); }
-vec3 d3Ride(vec2 xz, float depth, float s) { return vec3(xz.x * s, uPlane - depth * s * d3Relief(length(xz) * s), xz.y * s); }
 vec3 d3Turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+// (a copy's own turn; a mesh has none, unless its movement gives it one, nor a copy its movement lays itself: still)
+#ifdef D3_STILL
+vec3 d3As(vec4 q, vec3 v) { return v; }
+#else
+vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
+#endif
 `;
   // the vertex head: the file's arrays decoded, a copy placed, born and folded away outside its window, the levels' morph, the
   // set's own movement, then the ride on the plane, the cut's radii, the grain's two directions and the haze. d3Move(p, n, at, q):
   // the point and its normal in the model's own frame, at the copy's place and scale, q its turn (at 0 and 1, q none, for a mesh)
-  // D3_GROWN (FORMS.swarm, every level but the coarsest): a copy is not born again, it grows out of the coarser level's surface
+  // D3_GROWN (FORMS.swarm, every level but the coarsest): a copy is not born again, it grows out of the coarser level's surface. uFirst: 1 for a coarsest level
+  // that shares the others' program: it is born
   const VMAIN = `
 attribute vec2 aN, aUv;
 attribute vec4 aCol, aBake, aKind;
@@ -284,11 +323,15 @@ attribute vec2 aCut;
 #endif
 D3_MOVE_TEXT
 void main() {
+#ifdef D3_BARE
+  vec3 p = d3Place(position), n = vec3(0.0, 1.0, 0.0), t = n;
+#else
   vec3 p = d3Place(position), n = d3Oct(aN), t = d3Tan(n, aBake.w);
+#endif
 #ifdef D3_MORPH
   float mo = uMorph;
 #ifdef D3_GROWN
-  mo *= smoothstep(0.0, 0.2, iWin.x - uZ);
+  mo *= max(uFirst, smoothstep(0.0, 0.2, iWin.x - uZ));
 #endif
   p = mix(d3Place(aFrom), p, mo); n = normalize(mix(d3Oct(aFromN), n, mo) + vec3(1e-5));
 #endif
@@ -296,50 +339,56 @@ void main() {
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
   vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uSwap.xy;
 #ifdef D3_CROWD
-  at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
+  at = iPos; q = iQuat;
+#ifndef D3_BARE
+  vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
+#endif
   on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
   melt.y = max(melt.y, (iWin.y - uZ) / uSwapW);
 #ifdef D3_GROWN
-  melt.x = min(melt.x, (iWin.x - uZ) / uSwapW);
+  melt.x = min(melt.x, (iWin.x - uZ) / uSwapW + 9.0 * uFirst); b *= max(1.0 - uFirst, smoothstep(0.0, 0.3, iWin.x - uZ));
 #else
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
 #endif
   vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
+#ifndef D3_BARE
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
+#endif
 #ifdef D3_MOVE
   d3Move(p, n, at, q);
 #endif
   vL = p;
-  vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
+  vec3 eye = uEyeC;
 #ifdef D3_RIDE
   // (places count down, normals and tangents stand up: the shape as it is seen; a copy turns about the upright alone)
-  vec3 r = at.xyz + d3Turn(q, p) * at.w, m = d3Turn(q, n), tv = d3Turn(q, t);
-  float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
-  vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
+  vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
+  float sc = uScale * at.w; mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
+  vP = vec3(r.x * uScale, uPlane - r.y * b * uScale, r.z * uScale); vN = normalize(vec3(m.x * b, m.y, m.z * b));
 #else
-  mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
+  mat3 A = mat3(uDraw) / uDrawK; float sc = uDrawK * at.w;
 #ifdef D3_CROWD
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3Turn(q, p) * sc;
+  vec3 c = (uDraw * vec4(at.xyz, 1.0)).xyz, o = A * d3As(q, p) * sc;
 #else
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3Turn(q, p) - uFoot) * sc;
+  vec3 c = (uDraw * vec4(at.xyz + uFoot, 1.0)).xyz, o = A * (d3As(q, p) - uFoot) * sc;
 #endif
-  b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3Turn(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
-  vec3 tv = A * d3Turn(q, t);
+  b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3As(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
+  vec3 tv = A * d3As(q, t);
 #endif
   vCol.rgb = mix(uGround.rgb, vCol.rgb, mix(1.0, b, uGround.w));
 #ifdef D3_PULL
   vP = d3Pull(vP);
 #endif
-#ifdef D3_HAZEV
-  d3Haze(vP, distance(vP, uSeat));
-#endif
 #ifndef D3_HPX
-  { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+  { vec3 e = vP - uSeat; float d = length(e); vFar = vec4(d3Far(e / d), d);
+#ifdef D3_HAZEV
+    d3Haze(vP, d);
+#endif
+  }
 #endif
   vV = eye - vP;
-  vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
+  vec4 qi = vec4(-q.xyz, q.w); vLV = d3As(qi, vV * A) / sc;
 #ifdef D3_TAN
   vT = tv;
 #endif
@@ -362,10 +411,17 @@ void main() {
 #else
   vec3 an = abs(n); vGx.x = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0);
   vec3 g1 = vGx.x < 0.5 ? vec3(0.0, 1.0, 0.0) : vGx.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-  vGA = A * d3Turn(q, g1) * ga; vGB = A * d3Turn(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
+  vGA = A * d3As(q, g1) * ga; vGB = A * d3As(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
 #endif
 #endif
-  gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
+#ifdef D3_STRAND
+  // (hair: its strands run along each lock by the mesh's own uv, tan across them; 48 repeats of the tile in 0..1: models/person-hair.mjs, SPAN)
+  if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3As(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
+#endif
+  gl_Position = on > 0.5 ? uShow * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+#ifdef D3_TUCK
+  gl_Position.z = uNigh * (gl_Position.z + gl_Position.w) - gl_Position.w;
+#endif
   // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
   // it is covered: so neither hides the other's half)
   gl_Position.z += projectionMatrix[3][2] * ((uSwap.z < 0.0 ? -uSwap.z : 0.006) * (1.0 - step(1.0, melt.x)) - max(uSwap.z, 0.0) * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
@@ -375,8 +431,8 @@ void main() {
   // nothing at all in AR, where that is your room
   const VBACK = `
 void main() {
-  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - (uCI * vec4(cameraPosition, 1.0)).xyz; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
-  vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0)));
+  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - uEyeC; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
+  vec4 g = uShow * vec4(vP, 1.0);
   g.z = g.w * 0.9999999;
   gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
@@ -394,14 +450,14 @@ void main() {
   d3Move(p, n, at, q);
 #endif
   vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0); vFar = vec4(0.0);
-  vP = (uCI * (modelMatrix * vec4(p, 1.0))).xyz;
+  vP = (uDraw * vec4(p, 1.0)).xyz;
 #ifdef D3_PULL
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
   d3Haze(vP, distance(vP, uSeat));
 #endif
-  vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
+  vV = uEyeC - vP;
   vec4 mv = viewMatrix * (uRootW * vec4(vP, 1.0));
   float w = uDot.x * vCol.a * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01), k = clamp(w, uDot.y, uDot.z);
   float s = 1.0 + 0.3 * vKind.w * sin(uT * 1.7 + 61.0 * fract(p.x * 7.13 + p.z * 3.71));
@@ -557,6 +613,7 @@ void d3Face(inout Surf s, vec3 L) {
   const MELT = {
     soft: '  if (vMelt < 1.0) gl_FragColor.a *= clamp(vMelt, 0.0, 1.0);',   // (times what is there: AR's far band is a share of alpha too)
     blend: '  if (vMelt < 1.0) gl_FragColor *= clamp(vMelt, 0.0, 1.0);',
+    lean: /if\(vMelt<1\.0\)d3Out(?:\.a)?\*=clamp\(vMelt,0\.0,1\.0\);/,
   };
   const FMAIN = `
 float d3Cut = 0.0;
@@ -573,9 +630,6 @@ void main() {
 #else
   d3G = texture(uGrain, vec3((vGx.x < 0.5 ? vL.yz : vGx.x < 1.5 ? vL.zx : vL.xy) * uGrainK, vGx.y));
 #endif
-#endif
-#ifdef D3_PLANE
-  d3Cov = d3Edge(uPlane - vP.y);
 #endif
 #ifdef D3_LEAVE
 #ifndef D3_CAP
@@ -639,7 +693,7 @@ ${MELT.soft}
   // trees themselves, so the horizon never lies empty)
   const FBACK = `uniform sampler2D uClouds;
 void main() {
-  vec3 c = d3Far(vV);
+  vec3 c = d3Far(normalize(vV));
   if (uEve.w > 0.0) {
     vec3 D = normalize(vN); vec4 a = texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5), g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);   // (g: the sun's four glows, wide to narrow; the disc's edge is g.w's)
     float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = mix(a.y, 0.6, low), o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
@@ -661,6 +715,12 @@ void main() {
     if (d.D3_CAP !== undefined) b.push(B_CAP);
     return `void d3Body(inout Surf s, vec3 L) { ${b.join(' ')} }\n`;
   };
+
+  // three.js puts nothing before these texts (RawShaderMaterial): its own names, its precision and GLSL 3's words for the old ones stand here. So a
+  // program is its text alone, and two materials that differ by a side or by how they blend share one
+  const PRECISE = ['float', 'int', 'sampler2D', 'sampler2DArray'].map(t => `precision highp ${t};\n`).join('');
+  const HEADV = PRECISE + '#define attribute in\n#define varying out\n#define texture2D texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nuniform vec3 cameraPosition;\nattribute vec3 position;\n';
+  const HEADF = PRECISE + '#define varying in\n#define texture2D texture\n#define gl_FragColor d3Out\nout highp vec4 d3Out;\n';
 
   // =============================================================== materials ==
   // the families: the light's text and the line that uses it; lim: operations a pixel with the set's body, and reads (the
@@ -701,14 +761,16 @@ void main() {
     if (crowd) is('D3_CROWD');
     if (morph) is('D3_MORPH');
     if (o.move) is('D3_MOVE');
+    if (o.still || !crowd && !/\bq\s*(?:\.\w+\s*)?[-+*\/]?=[^=]/.test(o.move || '')) is('D3_STILL');
+    if (o.bare) is('D3_BARE');
     if (cut === 'ride') is('D3_RIDE');
-    if (cut === 'plane') is('D3_PLANE');
     if (o.leave) is('D3_LEAVE');
     if (cap) is('D3_CAP');
     // (soft: its pixels are counted by their samples: what is cut, let go, or thins out in the set's own body by d3Cov, soft: true)
-    const blend = fam === 'glass' || fam === 'lamp', smooth = !blend && (cap || cut === 'plane' || !!o.leave || !!o.soft);
-    if (cap || cut === 'plane' || o.leave) is('D3_CUTS');
+    const blend = fam === 'glass' || fam === 'lamp', smooth = !blend && (cap || !!o.leave || !!o.soft);
+    if (cap || o.leave) is('D3_CUTS');
     if (blend) is('D3_BLEND'); else if (smooth) is('D3_SOFT');
+    if (o.tuck) is('D3_TUCK');
     if (o.pull) is('D3_PULL'); else if (o.haze === 'pixel' && fam !== 'lamp') is('D3_HPX'); else is('D3_HAZEV');
     d.D3_KINDK = byte(A.aKind); d.D3_UVK = A.aUv && A.aUv.normalized === false ? '1.0 / 65535.0' : '1.0';
     const both = cap || o.side === THREE.DoubleSide || o.side === 'both';
@@ -717,6 +779,7 @@ void main() {
     // weave, a bark and any tile asked with grainUv run along the mesh's own aUv, the others are laid on from its three sides
     const gr = o.grain !== undefined && o.grain !== null && o.grain !== false && !old() && fam !== 'water' && fam !== 'glass' && F.text;
     if (gr) { d.D3_GRAIN = 1; if (o.grain === true) is('D3_KTILE'); else d.D3_TILE = (+o.grain).toFixed(1); if (A.aUv && (o.grainUv !== undefined ? o.grainUv : o.grain === 1 || o.grain === 2)) is('D3_GUV'); }
+    if (gr && o.strand) is('D3_STRAND');
     if (inside === 'own') is('D3_OWNIN');
     if (cap && (inside === 'tube' || inside === 'mixed')) is('D3_TAN');
     if (cap) d.D3_CUTK = inside === 'own' || inside === 'rod' || inside === 'ring' ? '1.0' : 'sc';   // (the set's own test and the rod's work in the model's units, the others in the view's)
@@ -725,7 +788,7 @@ void main() {
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uFirst: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, .22), uCapL: v4(.82, .73, .66, .006), uCapK: v1(cap ? grainOf(g) : 1), uRod: v3(1, 0, 1),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
@@ -742,7 +805,7 @@ void main() {
           + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
-    const m = new THREE.ShaderMaterial({ name: 'd3-' + fam, defines: d, uniforms: U, vertexShader: vs, fragmentShader: fs });
+    const m = new Mat({ name: 'd3-' + fam, glslVersion: THREE.GLSL3, defines: d, uniforms: U, vertexShader: HEADV + vs, fragmentShader: HEADF + fs });
     m.side = fam === 'haze' ? THREE.BackSide : both ? THREE.DoubleSide : o.side === THREE.BackSide ? THREE.BackSide : THREE.FrontSide;
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
@@ -791,12 +854,12 @@ void main() {
   // what a material may cost a pixel (section 4): { f, reads }
   function limit(m) {
     const k = m.userData.d3, l = FAM[k.family].lim;
-    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.cut === 'plane' ? 10 : 0) + (k.pixelHaze ? 88 : 0) + (k.leave ? (k.pixelHaze ? 14 : 0) + (k.inside ? 17 : 16) : 0), reads: k.inside ? Math.max(2, l[1]) : l[1] };
+    return { f: l[0] + (k.inside ? CUTLIM[k.inside] : 0) + (k.pixelHaze ? 88 : 0) + (k.leave ? (k.pixelHaze ? 14 : 0) + (k.inside ? 17 : 16) : 0), reads: k.inside ? Math.max(2, l[1]) : l[1] };
   }
 
   // ==================================================== the grain and the noise ==
-  // drawn at the load, nothing to fetch. uGrain: eight tiles of 256 x 256 that repeat (0 pores, 1 weave, 2 bark and stone, 3 leaf,
-  // 4 ripple, 5 wet tissue, 6 membrane, 7 protein): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
+  // drawn at the load, nothing to fetch. uGrain: nine tiles of 256 x 256 that repeat (0 skin's creases, 1 weave, 2 bark and stone, 3 leaf,
+  // 4 ripple, 5 wet tissue, 6 membrane, 7 protein, 8 hair, with a skin's blood and freckles in it): the slope in RG, the height in B, the gloss in A (0.5: none). uNoise: two
   // soft clouds, a finer one, and plain chance. D3.prep(ms) makes them a slice at a time: call it each load step until true.
   // GRAIN's own text can also run in a Worker (D3.prep(ms, true): FORMS.away), so it names nothing outside itself; make() gives { out, no }.
   const GRAIN = () => {
@@ -818,13 +881,19 @@ void main() {
     W[0] = Math.sqrt(a); W[1] = Math.sqrt(b); W[2] = id;
   }
   const fbm = (x, y, p, s, n) => { let v = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { v += a * vn(x * p, y * p, p, s + i * 31); k += a; a *= .5; p *= 2; } return v / k; };
+  // (noise drawn out along y: p steps across, q along)
+  const an = (x, y, p, q, s) => { x *= p; y *= q; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), h = (m, n) => hash(((i + m) % p + p) % p, ((j + n) % q + q) % q, s); return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; };
   const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); };
   // the waves of the ripple tile: whole wave numbers, so it repeats, most of them across the wind
   const WAVES = Array.from({ length: 16 }, (e, i) => { const k = 2.5 + 11 * hash(i, 1, 5), a = .7 + 1.5 * (hash(i, 2, 5) - .5), x = Math.round(k * Math.cos(a)), y = Math.round(k * Math.sin(a)); return [x * 2 * Math.PI, y * 2 * Math.PI, hash(i, 3, 5) * 6.283, 1 / Math.pow(Math.hypot(x, y) + 1, 1.1)]; });
   // each tile: (x, y in 0 to 1) -> its height; GL its gloss, up to 0.5 either way
   let GL = 0;
   const TILES = [
-    (x, y) => { near(x * 15, y * 15, 15, 3, .95); const g = soft((W[1] - W[0]) / .3), id = W[2]; near(x * 9, y * 9, 9, 23, .9); const pit = W[2] > .35 ? 1 - soft(W[0] / .2) : 0; GL = .28 * (1 - g) + .25 * pit; return .5 * g * (.8 + .4 * id) + .25 * fbm(x, y, 20, 41, 2) - .55 * pit; },
+    // (skin: two sets of fine creases that cross and break off, little plates between them, here and there the pit of a hair)
+    (x, y) => {
+      const u = x + .11 * (fbm(x, y, 4, 3, 3) - .5), v = y + .11 * (fbm(x, y, 4, 7, 3) - .5), line = (p, q, s) => { const f = u * p + v * q, d = Math.abs(f - Math.round(f)); return (1 - soft(d / .26)) * soft(2.6 * vn(x * 14, y * 14, 14, s + 5) - .75); }, a = line(21, 14, 11), b = line(-17, 18, 13);
+      near(x * 30, y * 30, 30, 3, .9); const g = soft((W[1] - W[0]) / .35); near(x * 8, y * 8, 8, 23, .95); const pit = W[2] > .5 ? 1 - soft(W[0] / .13) : 0; GL = .22 * Math.max(a, b) + .2 * pit; return .30 * g - .38 * a - .38 * b + .65 * fbm(x, y, 9, 41, 2) - .7 * pit;
+    },
     (x, y) => { const X = x * 20, Y = y * 20, i = Math.floor(X), j = Math.floor(Y), a = X - i - .5, b = Y - j - .5, P = Math.PI, w = .5 * Math.cos(P * a) + .3 * Math.cos(P * (b + i + j)), f = .5 * Math.cos(P * b) - .3 * Math.cos(P * (a + i + j)), h = Math.max(w, f); GL = .1; return h + .16 * (w > f ? vn(x * 128, y * 40, 1e6, 9) : vn(x * 40, y * 128, 1e6, 9)) * (x > .02 && y > .02 && x < .98 && y < .98 ? 1 : 0); },
     (x, y) => { const q = .35 * (fbm(x, y, 4, 51, 2) - .5), r = .35 * (fbm(x, y, 4, 57, 2) - .5); let v = 0, a = .55; for (let i = 0, p = 5; i < 4; i++, p *= 2) { v += a * (1 - Math.abs(2 * vn((x + q) * p, (y + r) * p, p, 61 + i) - 1)); a *= .5; } GL = .25 * (.5 - v); return v; },
     null,   // (3, leaf: strewn below)
@@ -832,7 +901,12 @@ void main() {
     (x, y) => { near((x + .05 * fbm(x, y, 8, 71, 1)) * 8, y * 8, 8, 73, .9); const g = 1 - W[0] * W[0] * 1.3; GL = .22 * (fbm(x, y, 5, 79, 2) - .5) - .1 * g; return .6 * soft(g) + .5 * fbm(x, y, 6, 83, 3); },
     (x, y) => { const m = fbm(x, y, 5, 91, 2); near(x * 30, y * 30, 30, 97, .8); const b = W[2] > .3 ? soft(1 - W[0] / .52) : 0; GL = -.12 * b; return .9 * m + .28 * b * (.6 + .6 * W[2]); },
     (x, y) => { near(x * 13, y * 13, 13, 101, .85); const r = .5 + .2 * W[2], k = W[0] / r, a = k < 1 ? Math.sqrt(1 - k * k) * r : 0; near(x * 24, y * 24, 24, 107, .9); const l = W[0] / .5, c = l < 1 ? Math.sqrt(1 - l * l) * .27 : 0; GL = a > c + .12 ? -.1 : .15; return Math.max(a, c + .12); },
+    // (hair: strands along y, in bundles of bundles, each paler or darker for a way and then under another)
+    (x, y) => { const X = x + .012 * Math.sin(2 * Math.PI * y) + .006 * Math.sin(2 * Math.PI * (2 * y + x)); const v = .42 * an(X, y, 9, 2, 201) + .55 * an(X, y, 23, 3, 203) + .55 * an(X, y, 52, 3, 207) + .30 * an(X, y, 118, 4, 211); GL = 0; return v; },
   ];
+  // what is in skin and not on it lies in the hair's tile, where a strand has no use for a slope along itself nor for a gloss: in G how much blood stands there,
+  // patches in patches, in A the freckles (0.5: none). A tile of its own would be 0.35 MB on the card
+  const HAIR = 8, blood = (x, y) => .8 * fbm(x, y, 6, 231, 4) + .2 * fbm(x, y, 31, 233, 2), freckle = (x, y) => { near(x * 21, y * 21, 21, 221, .95); const n = W[2] * 977 | 0, r = .12 + .26 * hash(n, 3, 223); return W[2] > .66 ? (.35 + .65 * hash(n, 7, 227)) * (1 - soft((W[0] - .45 * r) / (.75 * r))) : 0; };
   function* strew(h, gl) {   // the leaf tile: 520 small blades lying over each other, each a little folded along its middle
     h.fill(0); gl.fill(.2);
     for (let i = 0; i < 520; i++) {
@@ -858,6 +932,7 @@ void main() {
       const s = .36 / Math.sqrt(sum / (2 * N * N)), mean = av / (N * N), r = .5 / Math.max(hi - mean, mean - lo), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
       for (let y = 0, i = k * N * N * 4; y < N; y++) for (let x = 0; x < N; x++, i += 4) { out[i] = b8(.5 + .5 * s * (at(x + 1, y) - at(x - 1, y))); out[i + 1] = b8(.5 + .5 * s * (at(x, y + 1) - at(x, y - 1))); out[i + 2] = b8(.5 + r * (h[y * N + x] - mean)); out[i + 3] = b8(.5 + gl[y * N + x]); if (x === 255 && y % 64 === 63) yield 0; }
     }
+    for (let y = 0, i = HAIR * N * N * 4; y < N; y++) { for (let x = 0; x < N; x++, i += 4) { out[i + 1] = Math.max(0, Math.min(255, Math.round(255 * (.5 + 1.25 * (blood(x / N, y / N) - .5))))); out[i + 3] = 128 + Math.round(127 * freckle(x / N, y / N)); } if (y % 8 === 7) yield 0; }
     const no = new Uint8Array(N * N * 4);
     for (let y = 0, i = 0; y < N; y++) {
       for (let x = 0; x < N; x++, i += 4) { const a = x / N, b = y / N; no[i] = 255 * soft(.5 + 1.5 * (fbm(a, b, 4, 111, 4) - .5)); no[i + 1] = 255 * soft(.5 + 1.5 * (fbm(a, b, 5, 131, 4) - .5)); no[i + 2] = 255 * soft(.5 + 1.4 * (fbm(a, b, 16, 151, 3) - .5)); no[i + 3] = 255 * hash(x, y, 171); }
@@ -884,22 +959,109 @@ void main() {
     return r.done;
   }
 
-  // ========================================================= counting the cost ==
-  // D3.ops(material) -> { v, f, reads }: a stage's operations by the plan's rule, read from its text: 1 for each arithmetic
-  // operation a component, 4 for a root, a normalize, an exp2, a sine, 8 for a pow, nothing for a read or a constant sum; of two
-  // branches the dearer. Its own small reader of GLSL: declarations, if, for with whole numbers, calls; anything else throws.
-  const WIDTH = { float: 1, bool: 1, int: 1, vec2: 2, vec3: 3, vec4: 4, bvec2: 2, bvec3: 3, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0 };
-  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3 };
-  const BUILT = { gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
-  function count(src, defs) {
+  // ==================================================== the text a card is given ==
+  // The words of a text as this material has it: comments gone, #ifdefs decided, #defines put in.
+  const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|[+\-*/]=|[-+*/(){};,.<>?:=!\[\]]/g;
+  function words(src, defs) {
     const on = [], mac = Object.assign({}, defs), out = [];
     for (const l of src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').split('\n')) {
       const m = l.match(/^\s*#\s*(ifdef|ifndef|else|endif|define)\s*(\w*)\s*(.*)$/);
       if (!m) { if (on.every(Boolean)) out.push(l); continue; }
       if (m[1] === 'ifdef') on.push(mac[m[2]] !== undefined); else if (m[1] === 'ifndef') on.push(mac[m[2]] === undefined); else if (m[1] === 'else') on.push(!on.pop()); else if (m[1] === 'endif') on.pop(); else if (on.every(Boolean)) mac[m[2]] = m[3];
     }
-    const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|[+\-*/]=|[-+*/(){};,.<>?:=!\[\]]/g;
-    const T = out.join('\n').match(TK).flatMap(t => (mac[t] !== undefined && /^[A-Za-z_]/.test(t) ? String(mac[t]).match(TK) || [] : [t])).filter(t => !['highp', 'mediump', 'lowp', 'flat', 'const', 'smooth'].includes(t));
+    const all = out.join('\n'), T = all.match(TK) || []; if (T.join('').length !== all.replace(/\s+/g, '').length) throw new Error('D3: a sign in a shader that words() does not know');
+    return T.flatMap(t => (mac[t] !== undefined && /^[A-Za-z_]/.test(t) ? String(mac[t]).match(TK) || [] : [t]));
+  }
+  // What `main` does not come to is left out, function by function and name by name, and no define is left: so materials whose texts come to the same share
+  // one program. gone: what the pixels never read of the corners' work, a name of its own then and nothing handed over. Each kept thing on a line of its own (what a driver says names it)
+  // LEAN: a text's own number (sum, of the text as it was) -> { v, f }. given(list, of): those data/shaders.bin has (src/shaders.mjs), so that the load has only to look them up
+  const LEAN = new Map(), EDGY = /\w/, given = (list, of) => { for (const k in of) LEAN.set(k, { v: list[of[k]][0], f: list[of[k]][1] }); };
+  const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  function shake(T, gone) {
+    const D = [], by = new Map(); let i = 0, n = 0;
+    const add = (names, text, o) => { const d = Object.assign({ names, text, keep: false }, o); D.push(d); for (const k of names) { const l = by.get(k); if (l) l.push(d); else by.set(k, [d]); } };
+    while (i < T.length) {
+      const a = i; let deep = 0, body = false; for (; i < T.length; i++) { const t = T[i]; if (t === '{') { deep++; body = true; } else if (t === '}') { if (!--deep && T[a] !== 'struct') { i++; break; } } else if (t === ';' && !deep) { i++; break; } }
+      const w = T.slice(a, i); if (w[0] === ';') continue;
+      if (w[0] === 'precision') { D.push({ names: [], text: w, keep: true }); continue; }
+      if (w[0] === 'struct') { add([w[1]], w); continue; }
+      const p = w.indexOf('('), e = w.indexOf('='); if (p > 0 && (e < 0 || p < e)) { if (body) add([w[p - 1]], w); continue; }   // (a function; one only announced is not needed: each stands before its use)
+      // (a list of names, one by one: uniform highp vec3 a, b; vec2 a = vec2(1.0), b)
+      let q = 0; while (/^(?:uniform|in|out|flat|const|highp|mediump|lowp)$/.test(w[q])) q++;
+      const head = w.slice(0, q + 1), l = []; let c = [], d2 = 0; for (const t of w.slice(q + 1, -1)) { if (t === '(' || t === '[') d2++; else if (t === ')' || t === ']') d2--; if (t === ',' && !d2) { l.push(c); c = []; } else c.push(t); } l.push(c);
+      for (const x of l) add([x[0]], [...head, ...x, ';'], { head, list: x });
+    }
+    const go = ['main']; while (go.length) for (const d of by.get(go.pop()) || []) { if (d.keep) continue; d.keep = true; for (const t of d.text) if (by.has(t)) go.push(t); }
+    const read = new Set(), out = []; let last = null;
+    for (const d of D) {
+      if (!d.keep) continue; n++; let h = d.head; const io = h && (h.includes('in') || h.includes('out')); if (io && h.includes('in')) read.add(d.names[0]);
+      if (io && gone && h.includes('out') && gone(d.names[0])) h = h.filter(t => t !== 'out' && t !== 'flat');
+      if (h) { const k = h.join(' '); if (last && last.k === k) { last.t.push(',', ...d.list); continue; } last = { k, t: [...h, ...d.list] }; out.push(last.t); } else { last = null; out.push(d.text); }
+    }
+    const line = w => { let s = ''; for (const t of w) s += (s && EDGY.test(s[s.length - 1]) && EDGY.test(t[0])) || (t[0] === '-' && s.endsWith('-')) || (t[0] === '+' && s.endsWith('+')) || (/^\d/.test(t) && s.endsWith('.')) ? ' ' + t : t; return s; };
+    return { text: out.map(w => line(w) + (w[w.length - 1] === ';' || w[w.length - 1] === '}' ? '' : ';')).join('\n') + '\n', read };
+  }
+  // What the corners work out and nobody reads (gone: a value the pixels never ask for): each such statement is left out, and what only it needed after it. A name is
+  // unread when it stands nowhere but where it is made or written; what a function writes to, or gives back through its arguments, keeps every call of it
+  const TYPES = /^(?:float|int|bool|[bi]?vec[234]|mat[34]|highp|mediump|lowp|const)$/, SETS_ = /^[-+*\/]?=$/;
+  function trim(T, gone) {
+    // the text as a tree: a function's body, blocks, ifs and loops down to single statements
+    let i = 0; const upto = (a, b) => { const j = i; let d = 0; do { if (T[i] === a) d++; else if (T[i] === b) d--; i++; } while (d); return T.slice(j, i); };
+    const block = () => { i++; const l = []; while (T[i] !== '}') l.push(stmt()); i++; return { b: l }; };
+    const stmt = () => {
+      if (T[i] === '{') return block();
+      if (T[i] === 'if' || T[i] === 'for') { const k = T[i++], c = upto('(', ')'), a = stmt(); let e = null; if (k === 'if' && T[i] === 'else') { i++; e = stmt(); } return { k, c, a, e }; }
+      const j = i; while (T[i] !== ';') i++; i++; const w = T.slice(j, i - 1); let q = 0; while (TYPES.test(w[q]) || (q === 0 && /^[A-Z]\w*$/.test(w[0]) && /^\w/.test(w[1] || ''))) q++;
+      if (!q) { let e = 1; while (w[e] === '.' || w[e] === '[') e += w[e] === '.' ? 2 : w.indexOf(']', e) - e + 1; return SETS_.test(w[e]) ? { w, to: w[0] } : { w }; }
+      const l = []; let c = [], d = 0; for (const t of w.slice(q)) { if (t === '(' || t === '[') d++; else if (t === ')' || t === ']') d--; if (t === ',' && !d) { l.push(c); c = []; } else c.push(t); } l.push(c); return { q: w.slice(0, q), l };
+    };
+    const P = []; while (i < T.length) { const j = i; let d = 0; while (T[i] !== ';' && !(T[i] === '{' && T[j] !== 'struct')) { if (T[i] === '{') { upto('{', '}'); continue; } i++; } if (T[i] === ';') { i++; P.push({ w: T.slice(j, i) }); } else { const h = T.slice(j, i); P.push({ h, name: h[h.indexOf('(') - 1], body: block() }); } }
+    const F = P.filter(p => p.body), names = w => w.filter((t, k) => /^[A-Za-z_]/.test(t) && w[k - 1] !== '.');
+    for (let more = true, impure = new Set(); more;) {
+      more = false; const own = new Map(F.map(f => [f, new Set(names(f.h))])), walk = (n, f) => { if (n.b) n.b.forEach(x => walk(x, f)); else if (n.k) { f(n); walk(n.a, f); if (n.e) walk(n.e, f); } else f(n); };
+      for (const f of F) walk(f.body, n => { if (n.l) for (const x of n.l) own.get(f).add(x[0]); });
+      impure = new Set(F.filter(f => f.name === 'main' || /\b(?:in)?out\b/.test(f.h.join(' '))).map(f => f.name)); const does = w => w.some(t => impure.has(t));
+      for (let on = true; on;) { on = false; for (const f of F) if (!impure.has(f.name)) walk(f.body, n => { if (!impure.has(f.name) && ((n.to && !own.get(f).has(n.to)) || does(n.c || n.w || n.l.flat()))) { impure.add(f.name); on = true; } }); }
+      for (const f of F) {
+        const read = new Set(); let see = null;
+        for (const g of F) see = w => { for (const t of names(w)) if (g === f || !own.get(f).has(t)) read.add(t); }, walk(g.body, n => { if (n.k) see(n.c); else if (n.l) n.l.forEach(x => see(x.slice(1))); else see(n.to ? n.w.slice(1) : n.w); });   // (a name of its own: where it stands in this function; any other: wherever it stands)
+        const args = f.h.slice(f.h.indexOf('(')), dead = t => !read.has(t) && !args.includes(t) && t !== 'gl_Position' && t !== 'gl_PointSize' && (own.get(f).has(t) || gone(t));
+        const cut = n => {
+          if (n.b) { n.b = n.b.map(cut).filter(Boolean); return n.b.length ? n : null; }
+          if (n.k) { n.a = cut(n.a); if (n.e) n.e = cut(n.e); if (!n.a && !n.e && !does(n.c)) { more = true; return null; } if (!n.a) n.a = { b: [] }; return n; }
+          if (n.l) { const k = n.l.filter(x => !(dead(x[0]) && !does(x))); if (k.length < n.l.length) more = true; n.l = k; return k.length ? n : null; }
+          if (n.to ? dead(n.to) && !does(n.w) : n.w[1] === '(' && F.some(g => g.name === n.w[0]) && !does(n.w)) { more = true; return null; } return n;
+        };
+        f.body = cut(f.body) || { b: [] };
+      }
+    }
+    const say = n => (n.b ? ['{', ...n.b.flatMap(say), '}'] : n.k ? [n.k, ...n.c, ...say(n.a), ...(n.e ? ['else', ...say(n.e)] : [])] : n.l ? [...n.q, ...n.l.flatMap((x, k) => (k ? [',', ...x] : x)), ';'] : [...n.w, ';']);
+    return P.flatMap(p => (p.body ? [...p.h, ...say(p.body)] : p.w));
+  }
+  // the material's texts so, in place, once all that is said to it has been said (its set is built: diveLean, dive.js); its defines stay to be read in userData.d3.defs
+  // (a text not known yet takes four calls, two a stage: true while there is more)
+  let half = null;
+  function lean(m) {
+    const d = m.userData.d3; if (!d || d.defs || !m.isRawShaderMaterial) return false;
+    const key = sum(JSON.stringify(m.defines) + m.vertexShader + m.fragmentShader); let L = LEAN.get(key);
+    if (!L) {
+      if (!half || half.key !== key) { half = { key, w: words(m.fragmentShader, m.defines) }; return true; }
+      if (!half.f) { half.f = shake(half.w); half.w = null; return true; }
+      const f = half.f, gone = n => !f.read.has(n); if (!half.w) { half.w = trim(words(m.vertexShader, m.defines), gone); return true; }
+      LEAN.set(key, L = { f: f.text, v: shake(half.w, gone).text }); half = null;
+    }
+    d.defs = m.defines; m.defines = {}; m.vertexShader = L.v; m.fragmentShader = L.f; return false;
+  }
+
+  // ========================================================= counting the cost ==
+  // D3.ops(material) -> { v, f, reads }: a stage's operations by the plan's rule, read from its text: 1 for each arithmetic
+  // operation a component, 4 for a root, a normalize, an exp2, a sine, 8 for a pow, nothing for a read or a constant sum; of two
+  // branches the dearer. Its own small reader of GLSL: declarations, if, for with whole numbers, calls; anything else throws.
+  const WIDTH = { float: 1, bool: 1, int: 1, vec2: 2, vec3: 3, vec4: 4, bvec2: 2, bvec3: 3, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0 };
+  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3 };
+  const BUILT = { d3Out: 4, gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
+  function count(src, defs) {
+    const T = words(src, defs).filter(t => !['highp', 'mediump', 'lowp', 'flat', 'const', 'smooth'].includes(t));
     let i = 0, env = {}, reads = 0; const structs = {}, glob = Object.assign({}, BUILT), fns = {};
     const pk = () => T[i], nx = () => T[i++], eat = x => { if (T[i] !== x) throw new Error('D3.ops: want ' + x + ' got ' + T.slice(Math.max(0, i - 8), i + 5).join(' ')); i++; };
     const R = (w, o, c) => ({ w, o, c });
@@ -947,7 +1109,7 @@ void main() {
       if (t === ';') continue;
       if (t === 'precision') { nx(); eat(';'); continue; }
       if (t === 'struct') { const n = nx(); eat('{'); const f = {}; while (pk() !== '}') { const y = nx(); do { if (pk() === ',') nx(); f[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); } eat('}'); eat(';'); structs[n] = f; continue; }
-      if (t === 'uniform' || t === 'varying' || t === 'attribute') { const y = nx(); do { if (pk() === ',') nx(); glob[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); continue; }
+      if (t === 'uniform' || t === 'in' || t === 'out') { const y = nx(); do { if (pk() === ',') nx(); glob[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); continue; }
       const n = nx();
       if (pk() !== '(') { i--; do { if (pk() === ',') nx(); glob[nx()] = WIDTH[t]; if (pk() === '=') { nx(); expr(); } } while (pk() === ','); eat(';'); continue; }
       eat('('); env = {}; while (pk() !== ')') { let y = nx(); if (['in', 'out', 'inout'].includes(y)) y = nx(); if (y === 'void') continue; env[nx()] = structs[y] ? y : WIDTH[y]; if (pk() === ',') nx(); } eat(')');
@@ -956,8 +1118,8 @@ void main() {
     }
     return fns.main;
   }
-  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
+  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, '').replace(MELT.lean, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, dim, out, outside(mats) { for (const m of mats) for (const k in out) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = out[k]; }, dusk, mood, mat, melt, melting, meltW, leave, AIR, NIGH, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, hook, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

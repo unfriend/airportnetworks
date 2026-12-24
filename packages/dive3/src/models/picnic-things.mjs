@@ -4,7 +4,7 @@
 // there, a figure of tubes until then (picnic-place.mjs), which is why that file stands in `uses`.
 // The forms are our own, drawn from the everyday things; the sizes are those of docs/history/all-the-way-in-3/03-body.md, 3.6.
 import { GROUND, AT, UNIT, TOP, person, ground, cloth, placed, toUnits } from './picnic-place.mjs';
-import { fineCloth, worth, fringe, lightMap, wool, outline, MEAN, REPEAT } from './picnic-cloth.mjs';
+import { fineCloth, worth, fringe, lightMap, woolAt, outline, MEAN, REPEAT } from './picnic-cloth.mjs';
 import { basket } from './picnic-basket.mjs';
 import { shoe, book, apple } from './picnic-bits.mjs';
 
@@ -38,7 +38,7 @@ export default {
         const far = m => { for (let j = 2; j < m.pos.length; j += 3) m.pos[j] = TOP + 6 + 0.25 * (m.pos[j] - TOP - 6); for (let j = 0; j < m.nrm.length; j += 3) { const n = F.norm([0.25 * m.nrm[j], 0.25 * m.nrm[j + 1], Math.max(0.2, m.nrm[j + 2])]); m.nrm.set(n, j); } return F.paint(m, () => ({ col: MEAN.map(v => 1.1 * v) })); };
         const all = F.bvh([c.g.body, F.picked(fine, fine.idx), ...T]), L = W.map((m, i) => { const q = i < 3 ? F.merge([m, fringe(F, c, i)]) : far(m); F.light(q, { bvh: all, reach: 260, rays: 64, ground: GROUND, sun: SUN, even: 0 }); if (i === 3) for (let j = 0; j < q.ao.length; j++) { q.ao[j] = Math.max(q.ao[j], 0.8); q.sun[j] = Math.max(q.sun[j], 0.72); } return placed(q); });
         const P = outline(c).map(p => { const q = toUnits(p).map(v => v * UNIT / 1000), f = toUnits([p[0], p[1], GROUND]).map(v => v * UNIT / 1000); return [q[0], -q[2], q[1] - f[1]].map(v => +v.toFixed(4)); });
-        return { mesh: L, maps: { 'blanket.wool': F.image(512, 512, (u, v) => wool(u * REPEAT, v * REPEAT)), 'blanket.light': { col: lightMap(F, c, all), q: 0.9 } }, anchors: { 'blanket.edge': { head: 315, size: [2, 1.6], fringe: 0.06, from: 'focus', outline: P } } };
+        return { mesh: L, maps: { ...Object.fromEntries([0, 1, 2, 3].map(k => ['blanket.wool' + (k ? '.' + k : ''), F.image(512 >> k, 512 >> k, woolAt(k))])), 'blanket.light': { col: lightMap(F, c, all), q: 0.9 } }, anchors: { 'blanket.edge': { head: 315, size: [2, 1.6], fringe: 0.06, from: 'focus', outline: P } } };
       },
     },
     'blanket.things': {

@@ -4,6 +4,8 @@
 // Pictures: for each query writes <out>/<prefix>-<k>.png, printing the draw counts and page errors.
 // usage (from anywhere): node packages/dive3/src/shot.mjs "<query>|<query>|..." <prefix> [--out <dir>] [--size 640x400]
 //                                                         [--sheet <n>] [--bundle <file>]
+//   A page's picture is the REAL page's: a window of 1440 x 810 with the view shifted clear of the story's panel, which is a pale card there (&page), made
+//   as wide as --size asks and 16 : 9. With &bare in the query the picture's middle is the view's and nothing covers it, as the tests below draw it.
 //   each query is the harness's (z=3.2, t=100&noscale, rec=96&sur&ar, z=-5&only=cell,nucleus ...); <dir> defaults to
 //   src/shots/ (git-ignored). --sheet n: also one contact sheet, n across (<prefix>-sheet.png); with --sheet the single
 //   pictures are left out. --bundle <file>: a bundle built elsewhere (build.mjs --harness --out <file>) in place of
@@ -16,7 +18,7 @@
 //   and how near it comes is read from its model file (src/models/*.mjs: mat, close); without one it is dry, 700 px wide.
 //
 // The picture tests (320 x 200 unless --size; the scale, the focus's cross and the camera effects off; one page a run).
-// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
+// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back|left|right], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
 // when a check fails. Each run stays under about two minutes: split a longer one by band.
 //   I  the pop sweep: --sweep z0:z1[:0.01] | --band <key|name|1..12|all> [--step 0.01] [--pics 2]
 //      Frame n, magnified by 10^(Z_n - Z_n+1) about the focus's point on screen, predicts frame n+1 (the zoom is pure growth
@@ -24,13 +26,18 @@
 //      0.03, 99th percentile of the 16 x 16 pixel tiles' means at most 0.15; and the picture's mean luminance never falls
 //      over 30 % within 0.05 decades (a fade to black). A ground seen aslant grows in perspective, not like a picture: where the
 //      magnified picture differs by more than 0.02, the frame is also predicted as a flat ground at the focus's height and one
-//      in the cutting plane (0.4 units over it), and the best of the three counts: a pop is in none of them. What stands up
-//      from its ground has a parallax still: take small steps. The worst steps come as pictures (predicted | drawn | difference x 4).
+//      in the cutting plane (0.4 units over it), and, where that is still more than 0.02, pixel by pixel by its own depth, for what stands up from its ground; the best of them counts: a pop is in none
+//      of them. What moves by itself (a bead that slides on its sheet, an opening that opens) is in none either: look at the picture. --pass sweeps the cell and the nucleus at twice the size. The worst steps come as pictures (predicted | drawn | difference x 4).
+//      Where the body moves over the liver as you go in (PL.body.lift), a frame is no pure growth of the one before: a step over the limits there is looked at again in parts, half a pixel of that movement
+//      (at the focus) each, and the worst part counts, by the same limits: a movement gets less in a shorter step, a pop does not. The line says how many steps, in how many parts.
+//      --pop <Z>:<mm> or <Z>:<mesh> plants one, to see that it is found: from that Z on the body lies so far to the side, or that mesh is gone
 //   J  changes of level: --swaps <z0:z1|key|all>
 //      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
 //      0.02, and where something only goes, the 99th percentile of the tiles at most 0.15 (a whole thing gone in a corner of the view). At a change of
 //      level the finer one stands at uMorph 0, on the coarser one's surface, so this holds the morph.
+//      And through each hand-over, in twelve steps, nothing opens: no tile of 20 x 20 pixels is darker than before and after by over 0.05, but for what was as dark there
+//      already as it grew or passed (followed as a ground, and pixel by pixel by its depth); and in AR none is covered by less than before and after by over 0.15
 //   R  whole things in AR: --solid <z0:z1|key|all>   (around you in AR) every 0.05 decades: in the 60 x 60 pixels round the
 //      focus nothing nearer than the clear radius (D3.edge(Z).x) is see-through, and of all that is drawn there at most an eighth
 //      (the far band past the radius, seen behind the thing); and outdoors no clear strip shows in a column between two grounds
@@ -67,7 +74,7 @@ const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swap
 const testing = !!(probesArg || sweepArg || bandArg || swapsArg || solidArg || passArg || clearArg || textArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
-const blockArg = flag('--block'); const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg || !!textArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
+const popArg = opt('--pop'), POP = popArg && (([z, q]) => ({ z: +z, mm: +q || 0, name: q }))(popArg.split(/:(.*)/)), blockArg = flag('--block'); const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg || !!textArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
 if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : passArg ? `pass-${passArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
 if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --solid <key|all> | --pass <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
@@ -104,10 +111,11 @@ if (turnArg) {
 if (!testing) {
   let k = 0; const tiles = [], n = +sheetArg || 0;
   for (const q of queries.split('|')) {
-    await open(q + more);
+    const laptop = !/(^|&)(sur|model|bare)\b/.test(q + more), W = laptop ? 1440 : w, H = laptop ? 810 : h, k1 = laptop ? Math.min(1, h / Math.round(w * 9 / 16)) : 1, tw = Math.round(w * k1), th = laptop ? Math.round(w * 9 / 16 * k1) : h;
+    await pg.setViewportSize({ width: W, height: H }); await open(q + more + (laptop ? '&page' : ''));
     await pg.waitForTimeout(200);
-    const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n ? {} : { path: f });
-    if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w, h, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) });
+    const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n || laptop ? {} : { path: f });
+    if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w: tw, h: th, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) }); else if (laptop) savePic(await sheet(tw, th, [{ url: 'data:image/png;base64,' + png.toString('base64'), w: tw, h: th, x: 0, y: 0 }]), `${prefix}-${k}.png`);
     k++; console.log(n ? '' : f, q, JSON.stringify(st));
   }
   if (n) { await pg.goto('about:blank'); console.log(savePic(await sheet(n * (w + 4) - 4, Math.ceil(k / n) * (h + 4) - 4, tiles), `${prefix}-sheet.png`)); }
@@ -163,7 +171,8 @@ if (probesArg) {
           const col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
           const made = own.map(m => {
             const c = m.clone(), cut = /gl_FragDepth/.test(m.fragmentShader) && m.userData.d3.cut === 'cap'; for (const k in m.uniforms) c.uniforms[k] = m.uniforms[k];
-            c.fragmentShader = cut ? 'void main() { gl_FragColor = vec4(1.0 / 255.0); }' : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + '\nvoid main() { d3Main0(); gl_FragColor = vec4(1.0 / 255.0); }';
+            const raw = m.isRawShaderMaterial, out = raw ? 'd3Out' : 'gl_FragColor';   // (a lean text names its own way out)
+            c.fragmentShader = cut ? (raw ? 'precision highp float; out highp vec4 d3Out; ' : '') + `void main() { ${out} = vec4(1.0 / 255.0); }` : m.fragmentShader.replace(/void main\(/, 'void d3Main0(') + `\nvoid main() { d3Main0(); ${out} = vec4(1.0 / 255.0); }`;
             c.transparent = false; c.alphaToCoverage = false; c.blending = THREE.CustomBlending; c.blendEquationAlpha = c.blendSrcAlpha = c.blendDstAlpha = null; c.blendSrc = c.blendDst = THREE.OneFactor; if (cut) { c.depthTest = false; c.depthWrite = false; }
             return c;
           });
@@ -202,40 +211,53 @@ if (probesArg) {
 // ------------------------------------------------------------------------------------------- the picture tests --
 // The page's side: drawn in the harness's own scene with its camera, read back at once (readPixels in the same task as the
 // draw), compared in the page; only numbers and the worst pictures come back.
+// (a step's mean difference, and its tiles')
+const STEP_LIM = { mean: 0.03, p99: 0.15 };
 const PAGE = String.raw`
 window.__dv = (() => {
+  const LIM = ${JSON.stringify(STEP_LIM)}, POP = ${JSON.stringify(POP)};
   const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, V = new THREE.Vector3();
-  const set = z => { put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false; };
+  const set = z => {
+    put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false;
+    if (POP && z <= POP.z) { if (POP.mm) for (const k of DIVE_CHAIN.slice(0, DIVE_LIVER)) GL.sets[k].group.position.x += POP.mm * .002 * Math.pow(10, -z); else DIVE.root.traverse(o => { if (o.name === POP.name) o.visible = false; }); }   // (--pop: a planted one)
+  };
   const read = () => { const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
   // (in AR the picture as it stands before a light grey room, or a dark thing gone would not show)
   const room = px => { if (AR) for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, px[i + c] + (255 - px[i + 3]) * 0.78); return px; };
   const shoot = z => {
     set(z); renderer.render(scene, camera);
-    const px = room(read());
+    const raw = read(), cov = AR ? raw.filter((v, i) => i % 4 === 3) : null, px = room(raw);
     V.set(0, 0, 0).project(camera);   // (the focus on screen, GL's pixels, bottom-up: the world's origin)
     let L = 0; for (let i = 0; i < px.length; i += 4) L += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-    return { px, z, root: DIVE.root.matrixWorld.clone(), cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
+    return { px, cov, z, root: DIVE.root.matrixWorld.clone(), cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
   };
   // B predicted from A magnified by k about the focus: mean |diff| over RGB (0..1), the 16 x 16 tiles' 99th percentile; keep:
   // the three panels as a picture. h: null: the picture as it is, magnified; else a flat ground h units over the focus, whose
   // points go outwards as the zoom grows (a true perspective, the root's own turn with it): what lies in it moves just so
   const S = new THREE.Vector3(), Q = new THREE.Vector3(), inv = new THREE.Matrix4();
-  const cmp = (A, B, k, keep, h = null) => {
+  // (between four pixels each way, a curve that keeps rows of two and three pixels as sharp as they are; the middle of the nearest two dulls them, and that was counted as a change)
+  const X4 = new Int32Array(4), Y4 = new Int32Array(4), U4 = new Float64Array(4), V4 = new Float64Array(4), bend = (f, o) => { o[0] = f * (-.5 + f * (1 - .5 * f)); o[1] = 1 + f * f * (1.5 * f - 2.5); o[2] = f * (.5 + f * (2 - 1.5 * f)); o[3] = f * f * (.5 * f - .5); };
+  const cubic = (qx, qy) => { const x = Math.floor(qx), y = Math.floor(qy); bend(qx - x, U4); bend(qy - y, V4); for (let i = 0; i < 4; i++) { X4[i] = Math.max(0, Math.min(W - 1, x + i - 1)); Y4[i] = Math.max(0, Math.min(H - 1, y + i - 1)); } };
+  const four = (px, c) => { let a = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) a += V4[j] * U4[i] * px[4 * (Y4[j] * W + X4[i]) + c]; return Math.max(0, Math.min(255, a)); };
+  // D (seen(), at B's moment): each pixel by its own depth, back to where that very place of the model was: what stands up from the ground, and hides and shows what is behind it, moves just so too
+  const cmp = (A, B, k, keep, h = null, D = null) => {
     inv.copy(B.root).invert(); if (h !== null) S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     const T = 16, tw = Math.ceil(W / T), th = Math.ceil(H / T), ts = new Float64Array(tw * th), tn = new Float64Array(tw * th);
     const P = keep ? new Uint8ClampedArray(W * H * 4) : null, Dd = keep ? new Uint8ClampedArray(W * H * 4) : null;
     let sum = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let qx = A.cx + (x + 0.5 - B.cx) / k - 0.5, qy = A.cy + (y + 0.5 - B.cy) / k - 0.5;
-      if (h !== null) {
+      if (D) {
+        const d = D[4 * (y * W + x)]; if (d < 1) { Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 2 * d - 1).unproject(camera).applyMatrix4(inv).divideScalar(k).applyMatrix4(A.root).project(camera); qx = (Q.x + 1) / 2 * W - 0.5; qy = (Q.y + 1) / 2 * H - 0.5; } else { qx = x; qy = y; }
+      } else if (h !== null) {
         Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y;
         if (t > 0 && t * Q.length() < 400) { Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); qx = (Q.x + 1) / 2 * W - 0.5; qy = (Q.y + 1) / 2 * H - 0.5; }
       }
       const x0 = Math.max(0, Math.min(W - 1, Math.floor(qx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(qy)));
       const x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = Math.max(0, Math.min(1, qx - x0)), fy = Math.max(0, Math.min(1, qy - y0)), o = 4 * (y * W + x);
-      let d = 0;
+      let d = 0; if (D) cubic(qx, qy);
       for (let c = 0; c < 3; c++) {
-        const a = A.px[4 * (y0 * W + x0) + c] * (1 - fx) * (1 - fy) + A.px[4 * (y0 * W + x1) + c] * fx * (1 - fy) + A.px[4 * (y1 * W + x0) + c] * (1 - fx) * fy + A.px[4 * (y1 * W + x1) + c] * fx * fy, e = Math.abs(a - B.px[o + c]);
+        const a = D ? four(A.px, c) : A.px[4 * (y0 * W + x0) + c] * (1 - fx) * (1 - fy) + A.px[4 * (y0 * W + x1) + c] * fx * (1 - fy) + A.px[4 * (y1 * W + x0) + c] * (1 - fx) * fy + A.px[4 * (y1 * W + x1) + c] * fx * fy, e = Math.abs(a - B.px[o + c]);
         d += e; if (keep) { P[o + c] = a; Dd[o + c] = e * 4; }
       }
       d /= 3 * 255; sum += d;
@@ -252,13 +274,27 @@ window.__dv = (() => {
     return { mean: sum / (W * H), p99, pic };
   };
   let prev = null;
-  // I: one step of the sweep (the first only draws)
+  // how far the body moves over the liver from za to zb besides its growth (PL.body.lift), whichever way, in pixels as they are at the focus
+  const LA = [0, 0, 0], LB = [0, 0, 0], slid = (za, zb) => {
+    PL.body.lift(za, SUR && !AR, LA); PL.body.lift(zb, SUR && !AR, LB); V.setFromMatrixColumn(DIVE.root.matrixWorld, 0); const u = .002 * Math.pow(10, -zb) * V.length();
+    return u * Math.hypot(LB[0] - LA[0], LB[1] - LA[1], LB[2] - LA[2]) * camera.projectionMatrix.elements[5] * H / 2 / V.setFromMatrixPosition(DIVE.root.matrixWorld).distanceTo(camera.getWorldPosition(Q));
+  };
+  // I: one step of the sweep (the first only draws). Where the body moves over the liver a frame is no pure growth of the one before, and the more it moves in a step the more is left over.
+  // A pop is there however short the step, a movement is not: so a step over the limits in which the body moves is looked at again in shorter ones, half a pixel of its movement each (its wall is up to three times nearer than the focus), and
+  // the worst of those counts, by the same limits
   const step = (z, keepWorse) => {
-    const cur = shoot(z); let r = { z, lum: cur.lum, mean: 0, p99: 0 };
+    const p0 = prev, r = pair1(shoot(z), keepWorse); if (!p0 || !(r.mean > LIM.mean || r.p99 > LIM.p99)) return r;
+    const last = prev, n = Math.ceil(2 * slid(p0.z, z)); if (n < 2) return r; prev = p0; const w = { z, lum: r.lum, mean: 0, p99: 0, parts: n, whole: [r.mean, r.p99] };
+    for (let i = 1; i <= n; i++) { const q = pair1(i < n ? shoot(p0.z + (z - p0.z) * i / n) : last.f, keepWorse === null ? null : Math.max(keepWorse, w.mean)); if (q.mean > w.mean) { w.mean = q.mean; w.h = q.h; if (q.pic) w.pic = q.pic; } w.p99 = Math.max(w.p99, q.p99); }
+    return w;
+  };
+  const pair1 = (cur, keepWorse) => {
+    const z = cur.z; let r = { z, lum: cur.lum, mean: 0, p99: 0 };
     if (prev) {
-      const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null;
+      const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null, D = null;
       if (c.mean > 0.02) for (const h of [0, 0.4]) { const q = cmp(prev.f, cur, k, false, h); if (q.mean < c.mean) { c = q; best = h; } }
-      r = { z, lum: cur.lum, mean: c.mean, p99: c.p99, h: best }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true, best).pic;
+      if (c.mean > 0.02) { const E = seen(), q = cmp(prev.f, cur, k, false, null, E); if (q.mean < c.mean) { c = q; D = E; best = 'own depth'; } }
+      r = { z, lum: cur.lum, mean: c.mean, p99: c.p99, h: best }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true, D ? null : best, D).pic;
     }
     prev = { z, f: cur };
     return r;
@@ -289,22 +325,46 @@ ${SCAN}
   // (zB); a tile of 20 x 20 pixels that is darker than it and its neighbours are both before and after is a hole: how much, where.
   // A dark channel or a vessel's bore that goes through a tile as the ground grows is none: where a tile is too dark, the picture
   // before and the picture after are moved to this moment as a flat ground moves (cmp's; at the focus and .4 units over it), and
-  // what is as dark there in one of them was there already. (A hole is in neither.)
-  const moved = (A, z, h, T, tw, th) => {
+  // what is as dark there in one of them was there already. (A hole is in neither.) And what hangs free, a bead that passes before the light, is on no ground: so each
+  // pixel of the dark tile is followed by itself too, by its own depth (seen): to where that very place of the model stood before, and stands after. A hole has the depth of what one sees
+  // through it, and at that place there was something before it; through to the backdrop, it is compared where it is, as that does not move.
+  const DP = {}, seen = () => {
+    if (!DP.rt) {
+      DP.rt = new THREE.WebGLRenderTarget(W, H); DP.rt.depthTexture = new THREE.DepthTexture(W, H); DP.rt.depthTexture.type = THREE.UnsignedIntType; DP.to = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); DP.px = new Float32Array(4 * W * H);
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tD: { value: DP.rt.depthTexture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform highp sampler2D tD; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(tD, vU).x); }', depthTest: false, depthWrite: false })); q.frustumCulled = false; DP.sc = new THREE.Scene(); DP.sc.add(q); DP.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+    renderer.setRenderTarget(DP.rt); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(DP.to); renderer.clear(); renderer.render(DP.sc, DP.cam); renderer.readRenderTargetPixels(DP.to, 0, 0, W, H, DP.px); renderer.setRenderTarget(null); return DP.px;
+  };
+  const followed = (A, z, D, T, tw, th, val = LUM) => {
+    const k = Math.pow(10, A.z - z), o = new Float64Array(tw * th); inv.copy(DIVE.root.matrixWorld).invert();
+    for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) {
+      const i = Math.floor(y / T) * tw + Math.floor(x / T), d = D[4 * (y * W + x)]; let u = x, v = y;
+      if (d < 1) { Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 2 * d - 1).unproject(camera).applyMatrix4(inv).divideScalar(k).applyMatrix4(A.root).project(camera); u = Math.floor((Q.x + 1) / 2 * W); v = Math.floor((Q.y + 1) / 2 * H); if (!(u >= 0 && v >= 0 && u < W && v < H)) { o[i] = Infinity; continue; } }
+      o[i] += val(A, v * W + u) / (T * T);
+    }
+    return o;
+  };
+  const LUM = (A, j) => (.2126 * A.px[4 * j] + .7152 * A.px[4 * j + 1] + .0722 * A.px[4 * j + 2]) / 255, COV = (A, j) => A.cov[j] / 255;
+  const moved = (A, z, h, T, tw, th, val = LUM) => {
     const now = DIVE.root.matrixWorld, k = Math.pow(10, A.z - z), o = new Float64Array(tw * th); inv.copy(now).invert(); S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) {
       const i = Math.floor(y / T) * tw + Math.floor(x / T); Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y; if (!(t > 0 && t * Q.length() < 400)) { o[i] = Infinity; continue; }
       Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); const u = Math.floor((Q.x + 1) / 2 * W), v = Math.floor((Q.y + 1) / 2 * H); if (u < 0 || v < 0 || u >= W || v >= H) { o[i] = Infinity; continue; }
-      const j = 4 * (v * W + u); o[i] += (.2126 * A.px[j] + .7152 * A.px[j + 1] + .0722 * A.px[j + 2]) / (255 * T * T);
+      o[i] += val(A, v * W + u) / (T * T);
     }
     return o;
   };
+  // (in AR your room is as light as anything, and a hole shows no dark: there it is asked a second time, of how much of a tile is covered at all: open)
   const dip = (zA, zB, n) => {
-    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), ends = [], tile = (z, end) => { const f = shoot(z); if (end) ends.push(f); const o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) { const i = 4 * (y * W + x); o[Math.floor(y / T) * tw + Math.floor(x / T)] += (.2126 * f.px[i] + .7152 * f.px[i + 1] + .0722 * f.px[i + 2]) / (255 * T * T); } return o; };
+    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), ways = AR ? [LUM, COV] : [LUM], F = [shoot(zA), shoot(zB)];
+    const tile = (f, val) => { const o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) o[Math.floor(y / T) * tw + Math.floor(x / T)] += val(f, y * W + x) / (T * T); return o; };
     const least = a => a.map((v, i) => { const x = i % tw, y = (i - x) / tw; let m = v; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (x + k >= 0 && x + k < tw && y + j >= 0 && y + j < th) m = Math.min(m, a[(y + j) * tw + x + k]); return m; });
-    const a = least(tile(zA, 1)), b = least(tile(zB, 1)); let w = { d: 0, z: zA, x: 0, y: 0 };
-    for (let q = 1; q < n; q++) { const z = zA + (zB - zA) * q / n, c = tile(z), as = c.some((v, i) => Math.min(a[i], b[i]) - v > .05) ? ends.flatMap(f => [0, .4].map(h => least(moved(f, z, h, T, tw, th)))) : []; c.forEach((v, i) => { const d = Math.min(a[i], b[i], ...as.map(m => m[i])) - v; if (d > w.d) w = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); }
-    return w;
+    const E = ways.map(val => F.map(f => least(tile(f, val)))), out = ways.map(() => ({ d: 0, z: zA, x: 0, y: 0 }));
+    for (let q = 1; q < n; q++) {
+      const z = zA + (zB - zA) * q / n, f = shoot(z), C = ways.map(val => tile(f, val)), dark = C.map((c, w) => c.some((v, i) => Math.min(E[w][0][i], E[w][1][i]) - v > .05)), D = dark.some(Boolean) && seen();
+      C.forEach((c, w) => { const [a, b] = E[w], as = dark[w] ? F.flatMap(g => [least(moved(g, z, 0, T, tw, th, ways[w])), least(moved(g, z, .4, T, tw, th, ways[w])), least(followed(g, z, D, T, tw, th, ways[w]))]) : []; c.forEach((v, i) => { const d = Math.min(a[i], b[i], ...as.map(m => m[i])) - v; if (d > out[w].d) out[w] = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); });
+    }
+    return { ...out[0], open: out[1] || null };
   };
   const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
   // K: what is drawn nearer your seated eyes than near metres: six views, each pixel's depth turned into its true distance by
@@ -324,6 +384,7 @@ ${SCAN}
     set(z);
     cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
     D3.u.uFarD.value = cc.far / (cc.far - cc.near); D3.u.uNearD.value = cc.near * D3.u.uFarD.value;   // (a cap writes its own depth, for the camera that looks)
+    D3.u.uNigh.value = 1;   // (which of two is before the other, no place: left out like the offsets, or this camera, near as 2 mm, would read it as a hand nearer)
     const po = []; scene.traverse(o => { const x = o.material; if (x && x.polygonOffset) { po.push(x); x.polygonOffset = false; } });
     if (DIVE.bg) DIVE.bg.visible = false;
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
@@ -350,7 +411,6 @@ ${SCAN}
     ct.projectionMatrix.makePerspective(-PN.hw * n / L / m, PN.hw * n / L / m, (PN.at[1] + PN.top) * n / L / m, (PN.at[1] + PN.foot) * n / L / m, ct.near, ct.far); ct.projectionMatrixInverse.copy(ct.projectionMatrix).invert();
     D3.u.uFarD.value = ct.far / (ct.far - ct.near); D3.u.uNearD.value = ct.near * D3.u.uFarD.value;
     if (DIVE.bg) DIVE.bg.visible = false;
-    root.traverse(o => { if (o.name === 'lob.vault') o.visible = false; });   // (the backdrop's stand-in, Z -2.2 to -4.32: drawn at the far end of all, whatever that is; it covers nothing)
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
     const inside = (x, y) => !PN.line || PN.line.every((a, i) => { const b = PN.line[(i + 1) % PN.line.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) <= 0; });   // (the ladder's block is no rectangle)
     const count = () => { renderer.setRenderTarget(rt3); renderer.clear(); renderer.render(scene, ct); renderer.readRenderTargetPixels(rt3, 0, 0, tw, th, bt); let k = 0, mx = 0, my = 0; for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (bt[4 * (y * tw + x) + 3] > 25 && inside((x + .5) / tw, (y + .5) / th)) { k++; mx += x + .5; my += y + .5; } return [k, mx / k / tw, 1 - my / k / th]; };
@@ -401,7 +461,8 @@ const z0z1 = () => {
   return x ? [Object.assign({}, x)] : null;
 };
 let BANDS = null, fails = 0;
-const look0 = async (sur, ar) => {
+const look0 = async (sur, ar, big = 1) => {
+  await pg.setViewportSize({ width: w * big, height: h * big });
   if (!await open(`z=7.3&noscale&nofocus${sur ? `&sur${ar ? '&ar' : ''}&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}${offArg ? `&off=${offArg}` : ''}`)) { console.log(real().join('\n')); await end(1); }
   await pg.addScriptTag({ content: PAGE });
 };
@@ -412,9 +473,13 @@ if (!passArg) console.log(`dive3 picture tests at ${w} x ${h}${sur ? `, around y
 
 // ---------------------------------------------------------------------------------------------- I the sweep --
 const tag = how => (how ? '-' + how.trim().replace(/\W+/g, '-') : '');
-async function sweepRun(step0, how = '') {
-  const was = fails, worst = [];   // the steps kept as pictures: [{ mean, z, pic }]
+// (FINE: chapters of rows and grains a pixel or two wide at 320 x 200. There a picture moved by half a pixel is no longer the picture drawn there: they are swept at twice the size, where
+// that is a third of it, and a true change shows all the more, since a tile is a smaller piece of the scene)
+const FINE = ['cell', 'nucleus'];
+async function sweepRun(step0, how = '', look = null) {
+  const was = fails, worst = []; let big = 1;   // the steps kept as pictures: [{ mean, z, pic }]
   for (const band of z0z1()) {
+    const b = look && w === 320 && FINE.includes(band.key) ? 2 : 1; if (b !== big) await look0(...look, big = b);
     const st = band.step || +stepArg || step0, n = Math.max(1, Math.round((band.z0 - band.z1) / st));
     await pg.evaluate(() => __dv.reset());
     const R = [];
@@ -429,13 +494,14 @@ async function sweepRun(step0, how = '') {
     }
     const S = R.slice(1), bad = [];
     const wm = S.reduce((a, r) => (r.mean > a.mean ? r : a), { mean: 0, z: NaN }), wp = S.reduce((a, r) => (r.p99 > a.p99 ? r : a), { p99: 0, z: NaN });
-    for (const r of S) { if (r.mean > 0.03) bad.push(`Z ${r.z.toFixed(3)} mean ${r.mean.toFixed(3)}`); else if (r.p99 > 0.15) bad.push(`Z ${r.z.toFixed(3)} tiles ${r.p99.toFixed(3)}`); }
+    for (const r of S) { if (r.mean > STEP_LIM.mean) bad.push(`Z ${r.z.toFixed(3)} mean ${r.mean.toFixed(3)}`); else if (r.p99 > STEP_LIM.p99) bad.push(`Z ${r.z.toFixed(3)} tiles ${r.p99.toFixed(3)}`); }
     // luminance: never down over 30 % within 0.05 decades (frames darker than 2 % are counted from 2 %)
     const falls = [];
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length && R[i].z - R[j].z <= 0.05 + 1e-9; j++) if (R[j].lum < 0.7 * Math.max(R[i].lum, 0.02)) { falls.push(`Z ${R[i].z.toFixed(3)} to ${R[j].z.toFixed(3)}: ${R[i].lum.toFixed(3)} to ${R[j].lum.toFixed(3)}`); break; }
-    const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), okb = !bad.length && !falls.length;
+    const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), fine = S.filter(r => r.parts), okb = !bad.length && !falls.length;
     if (!okb) fails++;
     console.log(`${okb ? 'ok  ' : 'FAIL'} I ${how}${band.key} (Z ${band.z0} to ${band.z1}, ${S.length} steps): worst mean ${wm.mean.toFixed(4)} at ${wm.z.toFixed(3)}, worst tiles ${wp.p99.toFixed(3)} at ${wp.z.toFixed(3)}, darkest ${lm.toFixed(3)}`
+      + (fine.length ? `; ${fine.length} steps looked at in up to ${Math.max(...fine.map(r => r.parts))} parts, the body moving in them: the worst part mean ${Math.max(...fine.map(r => r.mean)).toFixed(4)}, tiles ${Math.max(...fine.map(r => r.p99)).toFixed(3)} (whole ${Math.max(...fine.map(r => r.whole[0])).toFixed(4)}, ${Math.max(...fine.map(r => r.whole[1])).toFixed(3)})` : '')
       + (bad.length ? `; ${bad.length} steps over: ${bad.slice(0, 6).join(', ')}${bad.length > 6 ? ' ...' : ''}` : '') + (falls.length ? `; luminance falls: ${falls.slice(0, 3).join(', ')}${falls.length > 3 ? ` (+${falls.length - 3})` : ''}` : ''));
   }
   if (!passArg || fails > was) worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}${tag(how)}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
@@ -457,6 +523,8 @@ async function swapsRun(how = '') {
   }
   H.sort((a, b) => b.d - a.d); const holes = H.filter(h => h.d > 0.05); if (holes.length) fails++;
   console.log(`${holes.length ? 'FAIL' : 'ok  '} J ${how}nothing opens in ${H.length} hand-overs (a tile darker than before and after, at most 0.05): ${(holes.length ? holes : H.slice(0, 4)).map(h => `Z ${h.z.toFixed(4)} ${h.d.toFixed(3)} at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${h.what.slice(0, 80)})`).join('; ') || 'none'}`);
+  { const O = H.filter(h => h.open).map(h => ({ ...h.open, what: h.what })).sort((a, b) => b.d - a.d), bad = O.filter(h => h.d > 0.15); if (bad.length) fails++;   // (.15: chains hang free, and gaps go through them: .11 at most as it should be; one crowd of beads left out for two frames: .23; the liver: 1)
+    if (O.length) console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}your room shows through nothing in ${O.length} hand-overs (a tile covered less than before and after, at most 0.15): ${(bad.length ? bad : O.slice(0, 4)).map(h => `Z ${h.z.toFixed(4)} ${h.d.toFixed(3)} at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${h.what.slice(0, 60)})`).join('; ')}`); }
   const bad = R.filter(r => r.mean > 0.02 || (r.p99 > 0.15 && !/[+<>]/.test(r.what))), top = R.slice().sort((a, c) => c.mean - a.mean);
   if (bad.length) fails++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}(${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);
@@ -478,8 +546,8 @@ if (solidArg) await solidRun();
 // ------------------------------------------------------------------------------- what every scene must pass --
 if (passArg) {
   const t0 = Date.now(); console.log(`dive3, what every scene must pass, at ${w} x ${h}: ${z0z1().map(b => b.key).join(', ')}`);
-  await swapsRun('page '); await sweepRun(z0z1().every(b => ['cells', 'cell', 'nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ');
-  await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ');
+  await swapsRun('page '); await sweepRun(z0z1().every(b => ['cells', 'cell', 'nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ', [false, false]);
+  await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ', [true, false]);
   await look0(true, true); await swapsRun('AR '); await solidRun('');
   console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
@@ -497,7 +565,7 @@ if (textArg) {
   const [from, to] = args[1] && /:/.test(args[1]) ? args[1].split(':').map(Number) : [7.3, -8.4], n = Math.round((from - to) / textArg), hits = [];
   for (let i = 0; i <= n; i += 25) { const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(from - (from - to) * j / n); for (const r of await pg.evaluate(([zs, b]) => zs.map(z => (b ? __dv.block(z) : __dv.text(z))), [zs, blockArg])) if (r.all) hits.push(r); }
   // (a corner of the panel touched by a thing's edge, a few points of the 5270 looked at, covers no letter: said, no failure)
-  // (of the ladder's block two hundredths: some of the cell's crowd goes by the ruler's right end, Z -4.9 to -5.25, over no word)
+  // (of the ladder's block two hundredths: the cell's skin and some of what is in it go by its lowest edge, Z -4.7 and -6.3 to -6.45, over no word)
   const bad = hits.filter(r => r.all > (blockArg ? .02 : .001)); if (bad.length) fails++;
   // (the runs of Z in which a thing crosses, and how much of the panel it takes at the most)
   const runs = new Map(); for (const r of hits) for (const k in r.who) { const l = runs.get(k) || []; runs.set(k, l); const q = l[l.length - 1]; if (q && q.z1 - r.z < 2.5 * textArg) { q.z1 = r.z; if (r.who[k] > q.most) { q.most = r.who[k]; q.at = r.z; } } else l.push({ z0: r.z, z1: r.z, most: r.who[k], at: r.z }); }

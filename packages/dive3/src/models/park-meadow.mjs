@@ -6,7 +6,7 @@
 import { TAU, clamp, mix, smooth, rng, noise3 } from '../../../../tools/forms/math.mjs';
 import { D3_SUN } from './park-sun.mjs';
 import { path, outside, SOLO } from './park-place.mjs';
-import { high, daisyAt, cloverAt } from './park-ground.mjs';
+import { high, daisies, leavesAt, cloverAt } from './park-ground.mjs';
 export const coded = (c, m) => (m > 0 ? [mix(c[0], Math.min(c[0], 0.46 * c[1] - 0.026), m), c[1] * (1 - 0.05 * m), c[2] * (1 + 0.04 * m)] : c);
 const TAN = D3_SUN[1] / Math.hypot(D3_SUN[0], D3_SUN[2]);
 // (stands: the tufts that stand there in the round, park-grass.mjs: each has its foot and its shade in the picture)
@@ -28,7 +28,9 @@ export function relief(n = 640, wide = 88, ss = 4, stands = []) {
   for (let i = 0; i < 2.6 * wide * wide; i++) { const e = wide * (r() - 0.5), v = wide * (r() - 0.5), p = path(e, v); if (p > 1.9 || p < 0.32 || r() > smooth(1.9, 0.55, p)) continue; const s = r(); tuft(e, v, 0.05 + 0.09 * s, 0.04 + 0.08 * s, pick()); }
   for (const { p, s } of stands) if (Math.max(Math.abs(p[0]), Math.abs(p[2])) < half) tuft(p[0], -p[2], 0.115 * s, 0.10 * s, [0.80, 1.04, 0.62]);
   // daisies: clumps of a few, in troops; and yellow ones
-  for (let i = 0; i < 3.7 * wide * wide; i++) { const e = wide * (r() - 0.5), v = wide * (r() - 0.5); if (r() > daisyAt(e, v) * 0.95 + 0.012 || path(e, v) < 0.6) continue; const m = 2 + Math.floor(6 * r()); for (let j = 0; j < m; j++) { const x = Math.floor(X(e + 0.14 * (r() + r() - 1))), y = Math.floor(Y(v + 0.14 * (r() + r() - 1))); if (x < 0 || y < 0 || x >= S || y >= S) continue; W[y * S + x] = 0.55 + 0.45 * r(); } }
+  for (let i = 0; i < 3.7 * wide * wide; i++) { const e = wide * (r() - 0.5), v = wide * (r() - 0.5); if (r() > daisies(e, v) * 0.95 + 0.012 || path(e, v) < 0.6) continue; const m = 2 + Math.floor(6 * r()); for (let j = 0; j < m; j++) { const x = Math.floor(X(e + 0.14 * (r() + r() - 1))), y = Math.floor(Y(v + 0.14 * (r() + r() - 1))); if (x < 0 || y < 0 || x >= S || y >= S) continue; W[y * S + x] = 0.55 + 0.45 * r(); } }
+  // leaves: each a texel or two, ochre and rust, in drifts and a few about
+  for (let i = 0; i < 26 * wide * wide; i++) { const e = wide * (r() - 0.5), v = wide * (r() - 0.5); if (r() > leavesAt(e, v) * 0.9 + 0.004) continue; const x = Math.floor(X(e)), y = Math.floor(Y(v)), t = [[4.2, 1.5, 1.1], [3.2, 1.0, 0.9], [2.4, 0.75, 0.8], [4.6, 2.1, 1.0]][Math.floor(4 * r())], a = r() < 0.5 ? 1 : 0; for (const [i2, j2] of [[0, 0], [1, 0], [a, 1 - a]]) { const p = x + i2, q = y + j2; if (p < 0 || q < 0 || p >= S || q >= S) continue; for (let c = 0; c < 3; c++) T[3 * (q * S + p) + c] = t[c]; H[q * S + p] += 0.02; } }
   // the light: a face towards the sun, the shade it throws, and how deep a place lies
   const soft = new Float32Array(S * S); { const w = 5, A = new Float32Array(S * S); for (const [I, O, d, e] of [[H, A, 1, S], [A, soft, S, 1]]) for (let i = 0; i < S; i++) { let s = 0; const at = j => I[i * e + clamp(j, 0, S - 1) * d]; for (let j = -w; j <= w; j++) s += at(j); for (let j = 0; j < S; j++) { O[i * e + j * d] = s / (2 * w + 1); s += at(j + w + 1) - at(j - w); } } }
   const step = 1 / k, light = new Float32Array(S * S), sx = Math.sqrt(1 - D3_SUN[1] ** 2) / D3_SUN[1]; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

@@ -170,6 +170,10 @@ function diveTilt(Z) {
 // the page's slow turn about the content's up, degrees (at most 0.15 decades a second x 8 = 1.2 degrees a second; none
 // in a headset): a function of Z, so explore turns the same way
 const diveAz = Z => 8 * (7.3 - Z);
+// and at its end the page's view swings round the focus and down to about the height of your eyes round it, leaning a little: the DNA, till then side on, runs
+// from the lower right into the depth, and its reader stands behind it. This story's own: the tilt and the turn above are the first story's. Degrees; from, to: Z
+const DIVE_SWING = { turn: -32, tilt: -28, lean: 10, from: -7.15, to: -8.1 };
+const diveSwing = Z => { const x = Math.min(1, Math.max(0, (DIVE_SWING.from - Z) / (DIVE_SWING.from - DIVE_SWING.to))); return x * x * x * (x * (6 * x - 15) + 10); };
 
 // ------------------------------------------------------------------------------------------------- frames --
 // small quaternion helpers on [x, y, z, w] (float64)
@@ -274,8 +278,8 @@ function diveGround() {
   PL.setGround(FORMS.anchor('ground'));
   if (DIVE.bg) return;
   const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 };
-  const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g }));
-  m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
+  const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g })); while (D3.lean && D3.lean(m.material));
+  D3.outside([m.material]); m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; if (D3.hook) D3.hook(m); DIVE.root.add(m);
 }
 // The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
 // builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
@@ -289,6 +293,12 @@ const diveFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
 function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
 // a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
 function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(name); l++) { M.push(make(l)); yield; } return l => M[l]; }
+// what is built is drawn with texts of its own only, no word more than they need (D3.lean), a material a step
+function* diveLean(...all) {
+  const M = new Set(), add = m => { if (m && m.isMaterial) M.add(m); };
+  for (const x of all) if (Array.isArray(x)) x.forEach(add); else if (x) x.traverse(o => { if (D3.hook) D3.hook(o); [].concat(o.material, (o.userData && o.userData.alt) || []).forEach(add); });
+  if (D3.lean) for (const m of M) { while (D3.lean(m)) yield; yield; }
+}
 // one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
 // with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
 function diveBuild(K, k) {
@@ -297,7 +307,8 @@ function diveBuild(K, k) {
     if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') { if (b === true) return true; } else s.run = b; }
     if (s.run && !diveGo(s.run)) return true;
   }
-  s.run = null; s.stood = true; return last && AROUND.build();
+  s.run = null; s.stood = true; if (last && AROUND.build()) return true;
+  if (!s.lean) s.lean = diveLean(s.group, s.mats, last && AROUND.group); return !diveGo(s.lean);
 }
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {
@@ -327,6 +338,8 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
+// (what is outdoors, the levels before the liver, moves over it as one on the way in: PL.body.lift; here in view units)
+const DIVE_LIVER = DIVE_CHAIN.indexOf('liver'), DIVE_LIFT = [0, 0, 0];
 const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
 function diveApply(Z, t, S, o = {}) {
   const sets = DIVE.sets, root = DIVE.root, U = D3.u, P = DIVE.seat, G = DIVE.light, e = G.eye, xr = !!o.xr;
@@ -338,7 +351,7 @@ function diveApply(Z, t, S, o = {}) {
     root.quaternion.identity();
     _dvs.set(0, P.below / P.m, P.ahead / P.m);
   } else {
-    const E = Math.max(5, Math.min(90, diveTilt(Z) + (o.dE || 0))) * Math.PI / 180, az = (diveAz(Z) + (o.az || 0)) * Math.PI / 180;
+    const w = diveSwing(Z), E = Math.max(5, Math.min(90, diveTilt(Z) + w * DIVE_SWING.tilt + (o.dE || 0))) * Math.PI / 180, az = (diveAz(Z) + w * DIVE_SWING.turn + (o.az || 0)) * Math.PI / 180;
     DIVE.E = E * 180 / Math.PI; DIVE.az = az * 180 / Math.PI;
     // the content's frame: up leans from the screen's up towards the eye by E; north is screen-up at E = 90
     const d = o.eye || DIVE.eye;
@@ -351,7 +364,7 @@ function diveApply(Z, t, S, o = {}) {
     const south = _dvy.multiplyScalar(-Math.sin(E)).addScaledVector(_dvz, Math.cos(E));   // (-(north): north = up_s sinE - d cosE)
     const east = _dve.crossVectors(up, south);
     _dvm.makeBasis(east, up, south);
-    root.quaternion.setFromRotationMatrix(_dvm).multiply(_dvq.setFromAxisAngle(_dva, az));
+    root.quaternion.setFromRotationMatrix(_dvm).premultiply(_dvq.setFromAxisAngle(_dvz, -w * DIVE_SWING.lean * Math.PI / 180)).multiply(_dvq.setFromAxisAngle(_dva, az));
     _dvs.applyQuaternion(_dvq.copy(root.quaternion).invert());
   }
   root.position.set(0, 0, 0);
@@ -363,10 +376,11 @@ function diveApply(Z, t, S, o = {}) {
   G.near = o.near || .05; G.far = o.far || 50;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
+  { const u = .002 * Math.pow(10, -Z); PL.body.lift(Z, xr && !DIVE.ar, DIVE_LIFT); for (let k = 0; k < 3; k++) DIVE_LIFT[k] *= u; }
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
     const s = sets[DIVE_CHAIN[i]], sc = Math.pow(10, s.L - Z), on = diveOn(i, Z);
     s.group.visible = on;
-    s.group.scale.setScalar(sc);
+    s.group.scale.setScalar(sc); if (i < DIVE_LIVER) s.group.position.set(DIVE_LIFT[0], DIVE_LIFT[1], DIVE_LIFT[2]);
     S[DIVE_AKEY[i]] = on ? 1 : 0;   // (keys made once: no string a frame)
     s.f = sc;
     if (s.mats) divePx(s, sc);
