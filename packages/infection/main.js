@@ -223,8 +223,8 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [80.08,C,6600000,face(44,-30)],
  [84.63,[0,0,0],1300000,face(47.6,10)],
  [89.02,[-600,300,-350],1500,ground(34,26)],
- [91.02,[-625,309,-378],74,ground(15,24)],
- [95.75,[-505,294,-290],50,ground(12,14)],
+ [91.02,[-655,309,-391],74,ground(15,24)],
+ [95.75,[-498,294,-287],50,ground(12,14)],
  [97.05,[0,4,0],75,ground(30,5)],
  [99.96,[0,2,0],6,ground(37,-5)],
  [103.95,[0,1.2,0],1.15,ground(8)],
@@ -2456,11 +2456,15 @@ float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a 
 }`});if(late())yield;
  const mesh=new THREE.Mesh(geo,(late()?(yield):0,mat));if(late())yield;mesh.name='ruler';if(late())yield;mesh.frustumCulled=false;if(late())yield;mesh.renderOrder=100;if(late())yield;
  set.mats.push(mat);if(late())yield;set.group.add(mesh);if(late())yield;
- const _sm=new THREE.Matrix4();if(late())yield;const _s0=new THREE.Vector3();if(late())yield;const _s1=new THREE.Vector3();if(late())yield;const _s2=new THREE.Vector3();if(late())yield;const _q0=new THREE.Quaternion();if(late())yield;const side={w:0,h:0,bare:null,x:0};if(late())yield;
+ const _sm=new THREE.Matrix4();if(late())yield;const _s0=new THREE.Vector3();if(late())yield;const _s1=new THREE.Vector3();if(late())yield;const _s2=new THREE.Vector3();if(late())yield;const _q0=new THREE.Quaternion();if(late())yield;const side={w:0,h:0,bare:null,x:0};if(late())yield;const foot={w:0,h:0,at:0,y:0};if(late())yield;
  function panelX(w,h){
  const bare=!!GL.bare;if(side.w===w&&side.h===h&&side.bare===bare)return side.x;
  const p=GL.wide&&!bare&&typeof document!=='undefined'&&document.getElementById('panel'),r=p&&p.getBoundingClientRect();if(r&&!r.width)return 0;
  side.w=w;side.h=h;side.bare=bare;return(side.x=r&&r.left<w/2?r.right:0);
+ }
+ function panelY(w,h){
+ const t=performance.now();if(foot.w===w&&foot.h===h&&t-foot.at<500)return foot.y;const p=!GL.bare&&typeof document!=='undefined'&&document.getElementById('panel'),r=p&&p.getBoundingClientRect();
+ foot.w=w;foot.h=h;foot.at=t;return(foot.y=r&&r.width>.8*w&&r.top>.3*h?h-r.top:0);
  }
  function layout(){
  const G=SCALE.lay,c=typeof GL!=='undefined'&&GL.camera,g=set.group;
@@ -2483,7 +2487,7 @@ float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a 
  const w=typeof innerWidth==='number'?innerWidth:1280,h=typeof innerHeight==='number'?innerHeight:800,u=2/(by*h);
  const phone=w<640||h<500?1:0,lying=phone&&w>h,xR=(1-_s0.x)/bx,xL=(-1-_s0.x)/bx,yT=(1-_s0.y)/by;
  const cell=SCALE.cell*(phone?0.73:1)*u,right=xR-(phone?6:14)*u,names=R.wide()*cell+5*u;
- G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
+ G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?Math.max(SCALE.y,lying?-9:(-1-_s0.y)/by+(panelY(w,h)+16)*u):Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
  G.lx=lying?Math.min(330*u,right-names):right-names-16*u;
  const from=Math.max(xL+24*u,phone?-9:panelX(w,h)*2/(bx*w)+xL+28*u),to=phone?xR-24*u:G.lx-4.6*cell;
  G.len=Math.min(2*SCALE.win,Math.max(0.5,to-from));G.rx=Math.max(from,Math.min(to-G.len,-0.5*G.len));

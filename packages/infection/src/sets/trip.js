@@ -203,12 +203,17 @@ void main() {
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ruler'; mesh.frustumCulled = false; mesh.renderOrder = 100;
   set.mats.push(mat); set.group.add(mesh);
 
-  const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), side = { w: 0, h: 0, bare: null, x: 0 };
+  const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), side = { w: 0, h: 0, bare: null, x: 0 }, foot = { w: 0, h: 0, at: 0, y: 0 };
   // the story's panel on a wide page: its right edge, CSS px (asked for once a size of the page)
   function panelX(w, h) {
     const bare = !!GL.bare; if (side.w === w && side.h === h && side.bare === bare) return side.x;
     const p = GL.wide && !bare && typeof document !== 'undefined' && document.getElementById('panel'), r = p && p.getBoundingClientRect(); if (r && !r.width) return 0;   // (not laid out yet: asked again)
     side.w = w; side.h = h; side.bare = bare; return (side.x = r && r.left < w / 2 ? r.right : 0);
+  }
+  // and on a phone held upright its upper edge, CSS px from the window's foot (it opens and closes: asked for twice a second)
+  function panelY(w, h) {
+    const t = performance.now(); if (foot.w === w && foot.h === h && t - foot.at < 500) return foot.y; const p = !GL.bare && typeof document !== 'undefined' && document.getElementById('panel'), r = p && p.getBoundingClientRect();
+    foot.w = w; foot.h = h; foot.at = t; return (foot.y = r && r.width > .8 * w && r.top > .3 * h ? h - r.top : 0);
   }
   // the layout, into SCALE.lay, in the group's plane; returns the ruler's length in px (which divisions show)
   function layout() {
@@ -238,7 +243,7 @@ void main() {
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
     const cell = SCALE.cell * (phone ? 0.73 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = R.wide() * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
-    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
+    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? Math.max(SCALE.y, lying ? -9 : (-1 - _s0.y) / by + (panelY(w, h) + 16) * u) : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
     G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
