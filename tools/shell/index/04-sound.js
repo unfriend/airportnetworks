@@ -644,12 +644,13 @@ HOST.audio = (function () {
   // The bar's Narration button (v404; the owner, 24 December 2026: "please put narration sounds to default off everywhere"),
   // beside Sound in a story that has a recording: on while the narration is on and the sound with it, so it says what you
   // hear. Off, a press turns it on, and the sound too where that is off (you hear what you asked for); on, a press turns
-  // the narration alone off and the effects go on. Both saved on and no tap yet (after a reload: Sound says Play sound),
+  // the narration alone off and the effects go on. Both saved on and no tap yet (after a reload: Sound says Play sound, or Sound loading),
   // nothing sounds, so it says off too, and the press only starts the sound, as Sound's own does. In a shared room the press
   // is this device's alone (HOST.xr.setVoice: an override, never the room's), and the title says so
   const inRoom = () => !!(HOST.collab && HOST.collab.look && HOST.collab.look());
+  const waiting = l => l === 'Play sound' || (l === 'Sound loading' && !running() && !A.primed);   // (for a tap, the recording still coming in or not)
   function voiceShown(has, l) {
-    const b = document.getElementById('btnVoice'), off = voiceOff(), wait = !muted() && !off && l === 'Play sound', on = !muted() && !off && !wait;
+    const b = document.getElementById('btnVoice'), off = voiceOff(), wait = !muted() && !off && waiting(l), on = !muted() && !off && !wait;
     const here = inRoom() ? 'Narration on this device only: turn it ' : '';
     const t = on ? 'Narration on' : 'Narration off', p = on ? 'true' : 'false';
     if (b.hidden === has) b.hidden = !has;
@@ -660,7 +661,7 @@ HOST.audio = (function () {
   }
   function voiceToggle() {
     const on = muted() || voiceOff();
-    if (!on && (shown() === 'Play sound' || performance.now() - A.on < 800)) { unlock(); return; }   // (this press, or the one just now, starts the sound: toggle)
+    if (!on && (waiting(shown()) || performance.now() - A.on < 800)) { unlock(); return; }   // (this press, or the one just now, starts the sound: toggle)
     if (HOST.xr && HOST.xr.setVoice && voiceOff() === on) HOST.xr.setVoice(on);
     note(on ? 'narration turned on' : 'narration turned off');
     if (on && muted()) mute(false); else { if (on) unlock(); changed(); }

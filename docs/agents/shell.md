@@ -32,7 +32,7 @@
 - 2109: Panels per story (4.2 KB)
 - 2155: Developer mode (`HOST.dev`) (9.3 KB)
 - 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2320: Sound belongs to the shell (`HOST.audio`) (12.5 KB)
+- 2320: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
 - 2447: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
 - 2496: The two sound switches and the narration switch (4.7 KB)
 - 2551: What plays when, and the background (2.3 KB)
@@ -2391,7 +2391,7 @@ measurable and switchable, then the default. Full list of what compat does: `too
     top bar where the story has a recording: *Narration on* only while the voice can be heard (the switch on and the sound
     on), else *Narration off*. A press on *off* turns the switch on, and the sound with it where that is off; a press on
     *on* turns the narration alone off, the effects going on. Both saved on and no tap yet (after a reload: Sound says
-    *Play sound*), it says *Narration off*, since nothing sounds, and the press only starts the sound (as Sound's own; the
+    *Play sound* or, a moment before, *Sound loading*), it says *Narration off*, since nothing sounds, and the press only starts the sound (as Sound's own; the
     one within 0.8 s of the sound's start too). In a shared room the press is this device's alone, as a headset's own is
     there (`HOST.xr.setVoice`: the override `narrRoom`, never written to the room), and the title says so (*Narration on this
     device only: ...*); for everyone there are the Shared dialog and the headset menu's Circles tab. Focus mode has it as

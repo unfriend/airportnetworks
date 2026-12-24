@@ -405,7 +405,7 @@ block('narration off', async () => {
       // (both saved on, no tap yet: Sound waits for one, nothing sounds and Narration says so; the first press of it only starts
       // the sound, the next turns the voice off: the review of v404)
       const both = () => p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnSound').textContent, document.getElementById('btnVoice').textContent, document.getElementById('btnVoice').getAttribute('aria-pressed'), localStorage.getItem('narrationOn'), localStorage.getItem('narrationOn2')].join());
-      out.push(await both());
+      out.push((await both()).replace('Sound loading', 'Play sound'));   // (the recording still coming in, or in: nothing sounds either way)
       await p.click('#btnVoice');
       if (!await voice(p, true)) errors.push('Narration pressed after a reload with both on: no voice');
       out.push(await both());
