@@ -63,7 +63,7 @@ def drive(name, flow, heat, push, row, dt, warm, T, every, out, age, h0):
         L = np.where(live)[0]
         if len(L):
             Q = P[L].reshape(-1, 3); a = v[:len(Q)]; b = v2[:len(Q)]; c = Q / H + h0; at(c, flow.U, flow.V, flow.W, a, H); at(c + a * (dt / H), flow.U, flow.V, flow.W, b, H); Q2 = Q + .5 * dt * (a + b); P[L] = Q2.reshape(-1, m, 3)
-        for i in k: live[i] = True; P[i] = row(born[i])
+        for i in k: live[i] = True; P[i] = R[i, 0] = row(born[i])
         for i in np.where(live)[0]:
             g = (t + dt - born[i]) / out; j = int(round(g))
             if abs(g - j) < dt / out / 2 + 1e-6 and 0 <= j < na: R[i, j] = P[i]
@@ -74,16 +74,16 @@ def drive(name, flow, heat, push, row, dt, warm, T, every, out, age, h0):
 def smoke():
     nx, ny, nz = 60, 224, 60; F = Flow(nx, ny, nz, seed=3); X, Y, Z = np.meshgrid(np.arange(nx), np.arange(ny), np.arange(nz), indexing='ij'); h0 = np.array([nx / 2, 14, nz / 2]); src = np.exp(-(((X - h0[0]) ** 2 + (Z - h0[2]) ** 2) * H * H / .0030 ** 2 + ((Y - h0[1]) * H / .004) ** 2)).astype(np.float32); r = np.random.default_rng(5)
     # before: the flame's tall warm column; after: the glowing wick, cooling
-    heat = lambda t: src * (240. if t < -.15 else 88. + 120. * np.exp(-(t + .15) / .6))
+    heat = lambda t: src * (240. if t < -.15 else 46. + 120. * np.exp(-(t + .15) / .5))
     modes = [(r.uniform(-1, 1, 3) * [55, 26, 55], r.uniform(0, 6.28), r.uniform(1.5, 5), r.normal(size=3)) for _ in range(7)]; XYZ = np.stack([X, Y, Z], -1) * H; wav = [((XYZ @ k).astype(np.float32), ph, w, a / np.linalg.norm(a)) for k, ph, w, a in modes]
     def push(q, dt, t):   # the still air of a room is never quite still; and the breath that put the flame out, from the left in front
         t = t - 1.2
         for a, ph, w, d in wav:
-            c = np.sin(a + ph + w * t) * (.016 * dt)
+            c = np.sin(a + ph + w * t) * (.036 * dt)
             for i in range(3): q[i] += c * np.float32(d[i])
         if -.22 < t < -.05: g = np.exp(-(((X - h0[0]) * H + .01) ** 2 + ((Y - h0[1]) * H - .012) ** 2 + ((Z - h0[2]) * H) ** 2) / .016 ** 2).astype(np.float32) * dt; q[0] += 1.5 * g; q[2] -= .9 * g
-    def row(t): a = np.arange(20) / 20 * 2 * np.pi; turn = .5 + .25 * np.sin(1.3 * t); x, z = .0030 * np.cos(a), .0012 * np.sin(a); return np.stack([x * np.cos(turn) - z * np.sin(turn), .0032 + 0 * a, x * np.sin(turn) + z * np.cos(turn)], 1)
-    drive('smoke', F, heat, push, row, .005, 1.2, 4.6, .04, .05, 1.9, h0)
+    def row(t): a = np.arange(24) / 24 * 2 * np.pi; turn = .5 + .25 * np.sin(1.3 * t); x, z = .0030 * np.cos(a), .0012 * np.sin(a); return np.stack([x * np.cos(turn) - z * np.sin(turn), .0032 + 0 * a, x * np.sin(turn) + z * np.cos(turn)], 1)
+    drive('smoke', F, heat, push, row, .00625, 1.2, 5.0, .05, .05, 2.1, h0)
 def steam():
     nx, ny, nz = 72, 150, 72; F = Flow(nx, ny, nz, seed=9); X, Y, Z = np.meshgrid(np.arange(nx), np.arange(ny), np.arange(nz), indexing='ij'); h0 = np.array([nx / 2, 8, nz / 2]); rr = np.hypot(X - h0[0], Z - h0[2]) * H; r = np.random.default_rng(6); src = (np.clip((.040 - rr) / .006, 0, 1) * np.exp(-((Y - h0[1]) * H / .003) ** 2)).astype(np.float32)
     modes = [(r.uniform(-1, 1, 3) * [60, 30, 60], r.uniform(0, 6.28), r.uniform(.6, 2.2), r.normal(size=3)) for _ in range(7)]; XYZ = np.stack([X, Y, Z], -1) * H; wav = [((XYZ @ k).astype(np.float32), ph, w, a / np.linalg.norm(a)) for k, ph, w, a in modes]; wall = ((rr > .042) & (rr < .052) & (Y * H < h0[1] * H + .016)); 

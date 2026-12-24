@@ -73,6 +73,11 @@ def bake(ph, spp, size):   # every chart's light (what falls on it, whatever its
         for o in mine: o.select_set(True)
         bpy.context.view_layer.objects.active = mine[0]; bpy.ops.object.bake(type='DIFFUSE', pass_filter=passes, margin=0, use_clear=True, target='IMAGE_TEXTURES'); a = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(a); return a.reshape(size, size, 4)[::-1, :, :3].copy()
     return once({'DIRECT'} if ph == 'sun' else {'INDIRECT'} if ph == 'rise-sun' else {'DIRECT', 'INDIRECT'})
+def fill(a):   # the light carried a little over each chart's edge, so that neither the cleaning nor the reading between two pixels finds the dark beside it
+    from scipy.ndimage import distance_transform_edt
+    n = a.shape[0]; k = n / 2048; ok = np.zeros((n, n), bool)
+    for p in parts.values(): x, y, w, h = [v * k for v in p['rect']]; ok[int(np.ceil(y + .6)):int(y + h - .6), int(np.ceil(x + .6)):int(x + w - .6)] = True
+    ok &= ~((a.max(-1) <= 0) & (BAKE and A[1] != 'sun')); d, ix = distance_transform_edt(~ok, return_indices=True); return np.where((d < 7)[..., None], a[ix[0], ix[1]], 0)
 def clean(a):   # Intel's Open Image Denoise, by way of the compositor
     h, w = a.shape[:2]; src = bpy.data.images.new('noisy', w, h, float_buffer=True); src.colorspace_settings.name = 'Non-Color'; src.pixels.foreach_set(np.concatenate([a[::-1], np.ones((h, w, 1), np.float32)], -1).astype(np.float32).ravel()); src.update()
     s2 = bpy.data.scenes.new('c'); s2.render.resolution_x, s2.render.resolution_y = w, h; s2.render.resolution_percentage = 100; g = bpy.data.node_groups.new('c', 'CompositorNodeTree'); s2.compositing_node_group = g; g.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor'); i = g.nodes.new('CompositorNodeImage'); i.image = src; d = g.nodes.new('CompositorNodeDenoise'); o = g.nodes.new('NodeGroupOutput'); g.links.new(i.outputs[0], d.inputs[0]); g.links.new(d.outputs[0], o.inputs[0])
@@ -81,4 +86,4 @@ if __name__ == '__main__' and A[0] == 'bake':
     ph = A[1]; spp = int(A[2]) if len(A) > 2 else 64; size = int(A[3]) if len(A) > 3 else 1024; lights(ph); part = A[4] if len(A) > 4 else ''
     for o in list(sc.objects):   # (the sun that has bounced and the sky's light are two bakes: 'rise' both, less the sun's own)
         if ph == 'rise' and o.type == 'LIGHT' and ((part == 'sky' and o.name == 'sun') or (part == 'sun' and o.name != 'sun')): bpy.data.objects.remove(o)
-    a = bake('rise-sun' if part == 'sun' else ph, spp, size); np.save(os.path.join(WORK, f'raw-{ph}{part}.npy'), a); b = clean(a); np.save(os.path.join(WORK, f'bake-{ph}{part}.npy'), b); print('mean', a.mean((0, 1)), b.mean((0, 1)), 'most', a.max(), b.max())
+    a = bake('rise-sun' if part == 'sun' else ph, spp, size); np.save(os.path.join(WORK, f'raw-{ph}{part}.npy'), a); b = fill(clean(fill(a))); np.save(os.path.join(WORK, f'bake-{ph}{part}.npy'), b); print('mean', a.mean((0, 1)), b.mean((0, 1)), 'most', a.max(), b.max())
