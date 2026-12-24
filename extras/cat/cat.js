@@ -40,7 +40,7 @@ void bend(in vec3 p, in vec3 n, in vec3 c, out vec3 P, out vec3 N, out vec3 C) {
 }`;
   const FUR_V = `
 attribute float aShell;
-uniform vec3 uLo, uHi; uniform float uReach, uBreath;
+uniform vec3 uLo, uHi; uniform float uReach, uBreath, uFlr;
 varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen;
 ` + SKIN + `
 void main() {
@@ -52,6 +52,8 @@ void main() {
   N = normalize(N); C = normalize(C + vec3(0.0, -0.12, 0.0));
   float h = aShell, l = comb.w;
   P += (N * (0.62 * h - 0.10 * h * h) + C * 0.95 * h * h) * (uReach * l);
+  // (what lies on the floor is pressed flat by it: nothing goes through)
+  { float y = P.y - uFlr; if (y < 0.006) P.y = uFlr + 0.006 * exp((y - 0.006) / 0.006); }
   vH = h; vLen = l; vUv = uv; vN = N; vC = C;
   vec4 w = modelMatrix * vec4(P, 1.0); vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -90,7 +92,7 @@ void main() {
 }`;
   // the eyes: a wet ball; the iris lies behind the cornea (seen through it, bent), the slit opens and closes
   const EYE_V = `
-attribute float side; attribute vec3 nrm; uniform mat3 uEyeR[2], uHeadR, uJawR; uniform vec3 uEyeP[2], uHeadP, uJawP; uniform float uTong; uniform vec2 uLid;
+attribute float side; attribute vec3 nrm; uniform mat3 uEyeR[2], uHeadR, uJawR; uniform vec3 uEyeP[2], uHeadP, uJawP; uniform float uTong, uOpen; uniform vec2 uLid;
 varying vec3 vL, vV, vW, vN, vH; varying float vS;
 void main() {
   vec3 q, n; vS = side; vH = position; vL = position; vV = vec3(0.0);
@@ -100,7 +102,9 @@ void main() {
     vec4 w0 = modelMatrix * vec4(q, 1.0); vV = ((cameraPosition - w0.xyz) * mat3(modelMatrix)) * R;
   } else if (side < 2.5) { q = uHeadP + uHeadR * position; n = uHeadR * nrm; }
   else {   // the lower teeth, and the tongue, which comes out to lick
-    vec3 p = position; if (side > 3.5) { float f = clamp((p.z - 0.012) / 0.034, 0.0, 1.0); p.z += uTong * 0.017 * f; p.y += uTong * (0.004 * f - 0.010 * f * f * f); }
+    // (the skin of the lip follows the jaw a little less than the bone does: teeth and tongue rise with it. In a wide yawn
+    // the tongue arches and its tip curls up)
+    vec3 p = position; p.y += uOpen * 0.0076 * clamp(p.z / 0.044, 0.0, 1.0); if (side > 3.5) { float o = max(uOpen - 0.45, 0.0), g = clamp((p.z - 0.014) / 0.030, 0.0, 1.0); p.y += o * (0.0060 * sin(g * 2.6) + 0.0065 * g * g * g * g); p.z -= o * 0.006 * g * g; float f = clamp((p.z - 0.012) / 0.034, 0.0, 1.0); p.z += uTong * 0.017 * f; p.y += uTong * (0.004 * f - 0.010 * f * f * f); }
     q = uJawP + uJawR * p; n = uJawR * nrm;
   }
   vec4 w = modelMatrix * vec4(q, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * n);
@@ -254,10 +258,10 @@ void main() {
   function makeLook(shells) {
     return quiet(() => {
       const V3 = THREE.Vector3, NB = NAMES.length, h = D.head, rgb = a => new V3(a[0], a[1], a[2]);
-      const U = { uB: { value: new Float32Array(NB * 12) }, uLo: { value: new V3(...h.lo) }, uHi: { value: new V3(...h.hi) }, uReach: { value: 0.0125 }, uBreath: { value: 0 }, tCoat: { value: D.coat }, tFur: { value: D.fur },
+      const U = { uB: { value: new Float32Array(NB * 12) }, uLo: { value: new V3(...h.lo) }, uHi: { value: new V3(...h.hi) }, uReach: { value: 0.0125 }, uBreath: { value: 0 }, uFlr: { value: 0 }, tCoat: { value: D.coat }, tFur: { value: D.fur },
         uKey: { value: LIGHT.key.clone() }, uKeyC: { value: rgb(LIGHT.keyC) }, uSky: { value: rgb(LIGHT.sky) }, uGround: { value: rgb(LIGHT.ground) }, uEye: { value: new V3() }, uFade: { value: 1 }, uDark: { value: new V3() }, uPale: { value: new V3() }, uDye: { value: 0 },
         uEyeR: { value: new Float32Array(18) }, uEyeP: { value: new Float32Array(6) }, uPupil: { value: 0.3 }, uER: { value: h.eye }, uIris: { value: rgb([0.42, 0.40, 0.07]) }, uIris2: { value: rgb([0.40, 0.24, 0.035]) }, uLid: { value: new THREE.Vector2(0.8, 0.7) },
-        uHeadR: { value: new THREE.Matrix3() }, uHeadP: { value: new V3() }, uJawR: { value: new THREE.Matrix3() }, uJawP: { value: new V3() }, uTong: { value: 0 }, uPix: { value: 900 }, uWhisk: { value: 0 }, uBall: { value: new Float32Array(SHB * 4) }, uFloorY: { value: 0 } };
+        uHeadR: { value: new THREE.Matrix3() }, uHeadP: { value: new V3() }, uJawR: { value: new THREE.Matrix3() }, uJawP: { value: new V3() }, uOpen: { value: 0 }, uTong: { value: 0 }, uPix: { value: 900 }, uWhisk: { value: 0 }, uBall: { value: new Float32Array(SHB * 4) }, uFloorY: { value: 0 } };
       const mk = (v, f, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: v.replace('NB3', NB * 3), fragmentShader: f.replace(/SHB/g, SHB).replace(/TEXN/g, D.fur.image.width.toFixed(1)), defines: {} }, o || {}));
       const g = new THREE.Group(); g.name = 'cat'; g.matrixAutoUpdate = false;
       const geo = D.geo.fur.clone === undefined ? D.geo.fur : new THREE.InstancedBufferGeometry();
@@ -416,25 +420,30 @@ void main() {
         foot(e);
       }
       K.e = e; if (e) mul(K.ft.last, QF, rx(E2, e));
-      sub3(T3, T1, pa); let d = len3(T3), dd = Math.max(Math.min(d, tgt), mn);
+      // (a foot on its way past its own hip or shoulder, the body still low, goes round the outside of it)
+      sub3(T3, T1, pa); { const q = 1 - dot3(T3, T3) / (0.055 * 0.055); if (q > 0) { const h = q * q * 0.055 * l.s; T0[0] = h; T0[1] = T0[2] = 0; app(T2, base, T0); for (let j = 0; j < 3; j++) T1[j] += T2[j]; sub3(T3, T1, pa); } }
+      let d = len3(T3), dd = Math.max(Math.min(d, tgt), mn);
       if (dd !== d) { const k = dd / (d || 1); T1[0] = pa[0] + T3[0] * k; T1[1] = pa[1] + T3[1] * k; T1[2] = pa[2] + T3[2] * k; sub3(T3, T1, pa); d = dd; }
       // (folded, its muscles have nowhere to go but out)
       { const q = sm(0.165, 0.055, d); G.fat[A] = (l.f ? 0.16 : 0.42) * q; G.fat[l.lo] = 0.10 * q; }
       nrm3(T3);
       // The knee and the elbow are hinges across the body: whichever way the leg points, the knee goes to the front of it
       // and the elbow to the back, each a little outward. (Never taken from a direction in the world: a leg that points
-      // that way itself would flip over.) What is left of a sudden turn is spread over a few frames
+      // that way itself would flip over.)
       T0[0] = 1; T0[1] = T0[2] = 0; app(T2, base, T0); cross3(T4, T3, T2); if (l.f) { T4[0] = -T4[0]; T4[1] = -T4[1]; T4[2] = -T4[2]; }
-      { const k = dot3(T2, T3), out = Math.atan(0.16 + L.out) * l.s, c = Math.cos(out), q = Math.sin(out), m = K.pole; nrm3(T4); for (let j = 0; j < 3; j++) T2[j] -= T3[j] * k; nrm3(T2); for (let j = 0; j < 3; j++) T4[j] = T4[j] * c + T2[j] * q;
-        if (m[3] && dt) {
-          const w = dot3(m, T3); T0[0] = m[0] - T3[0] * w; T0[1] = m[1] - T3[1] * w; T0[2] = m[2] - T3[2] * w;
-          if (len3(T0) > 0.05) { nrm3(T0); cross3(NN, T0, T4); const an = Math.atan2(dot3(NN, T3), dot3(T0, T4)), lim = 15 * dt; if (Math.abs(an) > lim) { const u = an > 0 ? lim : -lim; cross3(NN, T3, T0); for (let j = 0; j < 3; j++) T4[j] = T0[j] * Math.cos(u) + NN[j] * Math.sin(u); } }
-        }
+      { const k = dot3(T2, T3), out = Math.atan(0.16 + L.out) * l.s, c = Math.cos(out), q = Math.sin(out); nrm3(T4); for (let j = 0; j < 3; j++) T2[j] -= T3[j] * k; nrm3(T2); for (let j = 0; j < 3; j++) T4[j] = T4[j] * c + T2[j] * q;
       }
       const ca = clamp((l.l1 * l.l1 + d * d - l.l2 * l.l2) / (2 * l.l1 * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
       // (lying down, a knee or an elbow that would go through the floor is turned up by it)
       { const uy = Math.sqrt(Math.max(0, 1 - T3[1] * T3[1])), need = ((S.floor || 0) + 0.013 - pa[1] - T3[1] * ca * l.l1) / Math.max(1e-4, sa * l.l1);
         if (uy > 0.05 && T4[1] < need) { const c = clamp(need / uy, -1, 1), q = Math.sqrt(1 - c * c); T0[0] = -T3[1] * T3[0] / uy; T0[1] = uy; T0[2] = -T3[1] * T3[2] / uy; cross3(NN, T3, T0); if (!K.up) K.up = dot3(K.pole[3] && dt ? K.pole : T4, NN) < 0 ? -1 : 1; const g = q * K.up; for (let j = 0; j < 3; j++) T4[j] = T0[j] * c + NN[j] * g; } else K.up = 0; }
+      {   // (a sudden turn, whatever its cause, is spread over a few frames)
+        const m = K.pole;
+        if (m[3] && dt) {
+          const w = dot3(m, T3); T0[0] = m[0] - T3[0] * w; T0[1] = m[1] - T3[1] * w; T0[2] = m[2] - T3[2] * w;
+          if (len3(T0) > 0.05) { nrm3(T0); cross3(NN, T0, T4); const an = Math.atan2(dot3(NN, T3), dot3(T0, T4)), lim = 15 * dt; if (Math.abs(an) > lim) { const u = an > 0 ? lim : -lim; cross3(NN, T3, T0); for (let j = 0; j < 3; j++) T4[j] = T0[j] * Math.cos(u) + NN[j] * Math.sin(u); } }
+        }
+      }
       K.pole[0] = T4[0]; K.pole[1] = T4[1]; K.pole[2] = T4[2]; K.pole[3] = 1;
       const pb = P[l.lo], pc = P[l.ft]; for (let j = 0; j < 3; j++) { pb[j] = pa[j] + (T3[j] * ca + T4[j] * sa) * l.l1; pc[j] = T1[j]; }
       cross3(NN, T4, T3); nrm3(NN);   // (the hinge's axis: the same side for every bend, so nothing turns over as a leg straightens)
@@ -488,7 +497,7 @@ void main() {
     const er = K.U.uEyeR.value, ep = K.U.uEyeP.value;
     for (let s = 0; s < 2; s++) { const b = IX[s ? 'eyeR' : 'eyeL'], r = R[b]; for (let i = 0; i < 3; i++) { ep[s * 3 + i] = P[b][i]; for (let j = 0; j < 3; j++) er[s * 9 + j * 3 + i] = r[i * 3 + j]; } }
     const h = R[IX.head], hp = P[IX.head]; K.U.uHeadR.value.set(h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]); K.U.uHeadP.value.set(hp[0], hp[1], hp[2]);
-    K.U.uPupil.value = S.pupil; K.U.uBreath.value = S.breath; K.U.uWhisk.value = S.whisk; K.U.uLid.value.set(clamp(S.lid, -0.2, 1), clamp(S.lid * 0.72 + S.low + 0.28 * sm(0.6, 1, S.lid), 0, 1)); K.U.uTong.value = S.tong || 0;
+    K.U.uPupil.value = S.pupil; K.U.uBreath.value = S.breath; K.U.uFlr.value = S.floor || 0; K.U.uWhisk.value = S.whisk; K.U.uLid.value.set(clamp(S.lid, -0.2, 1), clamp(S.lid * 0.72 + S.low + 0.28 * sm(0.6, 1, S.lid), 0, 1)); K.U.uTong.value = S.tong || 0; K.U.uOpen.value = Math.max(0, S.jaw);
     { const j = R[IX.jaw], q = P[IX.jaw]; K.U.uJawR.value.set(j[0], j[1], j[2], j[3], j[4], j[5], j[6], j[7], j[8]); K.U.uJawP.value.set(q[0], q[1], q[2]); }
     // the shadow's balls: the trunk, the head, the paws and shins; the quad follows the cat
     const c = P[IX.back], sb = K.U.uBall.value, sy = K.shade; let n = 0;
@@ -534,7 +543,7 @@ void main() {
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
     W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = 5.2; W.hq = 8.5;
-    W.hw = P.head ? 1 : 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
+    W.hw = P.head ? 1 : 0; W.hyaw = W.hup = W.hroll = 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
     W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
       const w = W.f[i], fr = i < 2, n = (fr ? P.f : P.h) || POSES.stand[fr ? 'f' : 'h'], r = P.rel && P.rel[k > 0 ? i : i ^ 1];
@@ -575,7 +584,9 @@ void main() {
     if (B.jump) jumpStep(B, dt); else walkStep(B, dt);
     if (dt > 0) flow(B, dt);
     face(B, dt); carry(B, dt);
-    S.floor = B.y; solve(B.G, S, dt);
+    // the floor under it (tail and tucked paws stay above it): in a leap the lower one as soon as it is off; a higher one comes up gently
+    { const J = B.jump, y = J && J.k === 'air' ? (J.off ? Math.min(J.y0, J.y1) : J.y0) : B.y; B.flr = B.flr === undefined || y <= B.flr || !dt ? y : ease(B.flr, y, 0.07, dt); S.floor = B.flr; }
+    solve(B.G, S, dt);
     for (let i = 0; i < 4; i++) {
       const f = B.feet[i], L = S.legs[i], c = f.c, tj = B.G.leg[i].tj, at = B.G.P[Z.legs[i].to]; if (f.rel) { f.x = L.x; f.y = L.y - Z.legs[i].rest[1]; f.z = L.z; f.yw = B.yaw; }
       if (dt > 0) { const k = c.any ? 1 / dt : 0; c.vx = (at[0] - c.x) * k; c.vy = (at[1] - c.y) * k; c.vz = (at[2] - c.z) * k; for (let j = 0; j < 3; j++) c.jv[j] = (tj[j] - c.j[j]) * k; c.any = true; }
@@ -637,7 +648,7 @@ void main() {
   function walkStep(B, dt) {
     const S = B.S, sit = POSES[B.pose] || POSES.stand;
     // the way it goes: turns towards the wanted heading, slows for a sharp turn, speeds up and brakes as a cat can
-    let dy = 0, tv = 0; const rise = sm(0.10, 0.18, S.hy - B.y);
+    let dy = 0, tv = 0; const rise = sm(0.14, 0.185, S.hy - B.y), ask = B.wantV > 0.02 && B.wantYaw !== null;
     if (B.wantV > 0.02 && B.wantYaw !== null) {
       dy = wrap(B.wantYaw - B.yaw); const c = Math.cos(clamp(dy, -PI, PI)); tv = B.wantV * clamp(0.18 + 0.82 * Math.max(0, c), 0, 1) * rise;
       if (Math.abs(dy) > 1.9 && B.v < 0.4) tv = 0.12 * rise;
@@ -648,8 +659,8 @@ void main() {
     B.yaw = wrap(B.yaw + B.w * dt); B.x += Math.sin(B.yaw) * B.v * dt; B.z += Math.cos(B.yaw) * B.v * dt;
     B.vs = ease(B.vs || 0, B.v, 0.04, dt);
     // the gait: a mix that follows the speed (each leg's place in the clock slides over to the next gait's)
-    const v = B.v, turning = Math.abs(B.w) > 0.25, going = v > 0.03 || turning, wants = going || tv > 0.02 || !!dy;
-    if (tv > 0.02 || dy) { B.pose = 'stand'; B.act = null; }   // (a pose asked for while it still slows down waits its turn)
+    const v = B.v, turning = Math.abs(B.w) > 0.25, going = v > 0.03 || turning, wants = going || ask || !!dy;
+    if (ask || dy) { B.pose = 'stand'; B.act = null; }   // (a pose asked for while it still slows down waits its turn)
     B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = B.earBack || 0; B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
     const W = readPose(B.W, wants ? POSES.stand : sit, B.side); if (B.act && !wants) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
     W.tt += B.flick || 0; if (B.rub) { W.roll += B.rub; }
@@ -735,6 +746,8 @@ void main() {
     }
     if (!f.pose) return;
     f.t += dt; f.s = clamp(f.t / f.T, 0, 1); const u = along(f.s);
+    // (where it steps to changes with the pose: it bends its way there)
+    if (f.t <= dt * 1.5) { f.gx = tx - B.x; f.gz = tz - B.z; } else { f.gx = ease(f.gx, tx - B.x, 0.045, dt); f.gz = ease(f.gz, tz - B.z, 0.045, dt); } tx = B.x + f.gx; tz = B.z + f.gz;
     f.x = mix(f.fx, tx, u); f.z = mix(f.fz, tz, u); f.yw = f.fyw + wrap(B.yaw - f.fyw) * u; f.y = mix(f.fy, B.y, u) + arc(f.s) * clamp(0.008 + Math.hypot(tx - f.fx, tz - f.fz) * 0.16, 0.008, 0.028) * (f.fy > B.y + 0.03 ? 0.2 : 1);
     if (f.s >= 1) { f.sw = false; f.pose = false; f.y = B.y; }
   }
@@ -746,7 +759,7 @@ void main() {
     if (B.jump) return false;
     o = o || {}; const run = B.v > 0.6;
     B.act = null; B.pose = 'stand';
-    S.jumpId = (S.jumpId || 0) + 1; B.jump = { k: 'gather', t: 0, held: !!o.held, min: o.quick ? 0.06 : run ? 0.10 : 0.17, max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0 };
+    S.jumpId = (S.jumpId || 0) + 1; B.jump = { k: 'gather', t: 0, held: !!o.held, min: Math.max(o.quick ? 0.06 : run ? 0.10 : 0.17, (0.19 - (B.S.hy - B.y)) * 2.4), max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0, yaw: o.yaw };
     return true;
   }
   const JK = ['sz', 'hy', 'up', 'bend', 'turn', 'tu', 'tc', 'tt', 'tw', 'ts', 'nk', 'rl', 'pt', 'pw', 'sw', 'sx'];
@@ -755,6 +768,8 @@ void main() {
     B.w = ease(B.w, 0, 0.08, dt);
     const air = (i, th, r, a, toe, w, x) => hold(B, i, x === undefined ? 0.006 : x, -Math.cos(th) * r, Math.sin(th) * r, a, toe, w, dt);   // (an angle ahead of straight down, and how long the leg is)
     if (J.k === 'gather') {
+      if (!J.fz) J.fz = B.feet.map(f => Math.min((f.x - B.x) * sy + (f.z - B.z) * cy, 0.20));   // (a paw that is further ahead comes down there: it is not drawn back)
+      if (J.yaw !== undefined) { const d = clamp(wrap(J.yaw - B.yaw), -0.5, 0.5) * (1 - Math.exp(-dt / 0.05)); B.yaw = wrap(B.yaw + clamp(d, -7 * dt, 7 * dt)); }   // (it turns to it as it crouches)
       const run = J.run, q = clamp(J.t / J.min, 0, 1), deep = clamp((J.t - J.min) / (J.max - J.min), 0, 1);
       B.v = ease(B.v, run ? B.v : Math.min(B.v, 0.05), 0.08, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
       S.hy = B.y + spr(B, 'hy', (run ? 0.150 : 0.118) - 0.018 * deep, run ? 26 : 17, dt); S.up = spr(B, 'up', (run ? 0.10 : 0.16) + 0.10 * deep, 17, dt); S.bend = spr(B, 'bend', -0.34, 17, dt); S.neck = spr(B, 'nk', 0.30, 14, dt);
@@ -762,7 +777,7 @@ void main() {
       T.up = spr(B, 'tu', -0.35, 9, dt); T.curl = spr(B, 'tc', 0.02, 9, dt); T.wrap = spr(B, 'tw', 0, 9, dt); T.tip = spr(B, 'tt', 0.3, 9, dt); T.side = spr(B, 'ts', 0, 9, dt);
       // the feet: hinds under it and flat for the push
       for (let i = 0; i < 4; i++) {
-        const f = B.feet[i], L = S.legs[i], fr = i < 2, nx = SIDE[i] * (fr ? 0.026 : 0.032), nz = fr ? 0.106 : -0.070, gx = B.x + cy * nx + sy * nz, gz = B.z - sy * nx + cy * nz;
+        const f = B.feet[i], L = S.legs[i], fr = i < 2, nx = SIDE[i] * (fr ? 0.026 : 0.032), nz = Math.max(fr ? 0.106 : -0.070, run && J.fz ? J.fz[i] : -9), gx = B.x + cy * nx + sy * nz, gz = B.z - sy * nx + cy * nz;
         if (f.rel) loose(B, i);
         // (out of a run: each paw goes there in one last quick step, whatever it was doing; from a stand, one after another)
         if (!J.set) { const d = Math.hypot(gx - f.x, gz - f.z); if (run || f.sw) { if (d > 0.03 || f.sw) { f.sw = f.pose = true; f.t = 0; f.s = 0; f.T = run ? J.min * (fr ? 0.75 : 0.95) : 0.12; f.fx = f.x; f.fy = f.y; f.fz = f.z; f.fyw = f.yw; } } }
@@ -772,10 +787,14 @@ void main() {
       J.set = true;
       if (q >= 1 && (!J.held || J.t >= J.max)) {
         J.k = 'air'; J.t = 0; const push = B.wantV > 0.05 ? clamp(B.wantV, 0.6, V.max) : 0;
-        J.H = J.high || mix(run ? 0.30 : 0.34, run ? 0.42 : 0.62, deep); J.H = Math.max(J.H, J.y1 - B.y + 0.10); J.y0 = B.y; J.v0 = B.v;
-        // (the legs push for a moment, P: the speed grows evenly to vy; then it flies. H is the top of both together)
-        J.P = 0.085; J.vy = G9 * (-J.P / 2 + Math.sqrt(J.P * J.P / 4 + 2 * J.H / G9)); const h = J.vy * J.P / 2 - (J.y1 - J.y0); J.T = J.P + (J.vy + Math.sqrt(Math.max(0, J.vy * J.vy + 2 * G9 * h))) / G9;
-        J.vx = J.vxWant !== undefined ? J.vxWant : J.far ? J.far / (J.T - 0.05) : Math.max(run ? B.v * 1.12 : 0.30, push ? Math.max(1.25, push * 0.95) : 0);
+        J.H = J.high || mix(run ? 0.30 : 0.34, run ? 0.42 : 0.62, deep); J.y0 = B.y; J.v0 = B.v; J.P = 0.085;
+        // (the legs push for a moment, P: the speed grows evenly to vy; then it flies. H is the top of both together. Where
+        // it comes down decides how long it flies, and that where it comes down: twice round is enough)
+        for (let k = 0; k < 3; k++) {
+          J.H = Math.max(J.H, J.y1 - B.y + 0.10); J.vy = G9 * (-J.P / 2 + Math.sqrt(J.P * J.P / 4 + 2 * J.H / G9)); const h = J.vy * J.P / 2 - (J.y1 - J.y0); J.T = J.P + (J.vy + Math.sqrt(Math.max(0, J.vy * J.vy + 2 * G9 * h))) / G9;
+          J.vx = J.vxWant !== undefined ? J.vxWant : J.far ? J.far / (J.T - 0.05) : Math.max(run ? B.v * 1.12 : 0.30, push ? Math.max(1.25, push * 0.95) : 0);
+          if (!B.gnd || J.far || J.vxWant !== undefined) break; const l = J.vx * (J.T - 0.05) + 0.10, g = B.gnd(B.x + sy * l, B.z + cy * l, B.y + J.H - 0.12); if (Math.abs(g - J.y1) < 0.02) break; J.y1 = g;
+        }
         J.up0 = S.up + S.bend * 0.5; J.bd0 = S.bend; J.nk0 = S.neck; J.tu0 = T.up; J.mid0 = S.hy - B.y + Math.sin(J.up0) * 0.092; J.off = false;
         B.flying = true; if (B.on) B.on('jump');
       }
@@ -807,14 +826,15 @@ void main() {
       }
       if (u >= 1) {
         J.k = 'land'; J.t = 0; J.Tl = mix(0.34, 0.11, sm(0.5, 1.8, B.wantV > 0.05 ? Math.min(J.vx, B.wantV) : 0)); B.y = J.y1; for (const k of JK) delete B.sp[k];
-        set(B, 'hy', S.hy - B.y, -J.vy * 0.22); set(B, 'up', S.up, 2.2); set(B, 'bend', S.bend, -1); set(B, 'tu', T.up); set(B, 'tc', T.curl); set(B, 'nk', S.neck); set(B, 'ch', 0, -1);
+        set(B, 'hy', S.hy - B.y); set(B, 'up', S.up); set(B, 'bend', S.bend); set(B, 'tu', T.up); set(B, 'tc', T.curl); set(B, 'nk', S.neck); set(B, 'ch', 0, -1);
         for (let i = 0; i < 2; i++) { loose(B, i); const f = B.feet[i]; f.sw = f.pose = false; f.fy = f.y; }
         B.flying = false; if (B.on) B.on('land', J.vy);
       }
     } else {
-      // landed on its forefeet: they give, the hips come down behind, then it is up again
-      const Tl = J.Tl, u = J.t / Tl; B.v = ease(B.v, B.wantV > 0.05 ? Math.min(J.vx, Math.max(B.wantV, 0.5)) : 0.0, 0.10, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
-      S.hy = B.y + spr(B, 'hy', u < 0.42 ? 0.176 : 0.206, 16, dt); S.up = spr(B, 'up', u < 0.25 ? -0.12 : 0.02, 17, dt); S.bend = spr(B, 'bend', u < 0.4 ? -0.36 : -0.05, 17, dt); S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.neck = spr(B, 'nk', 0.25, 12, dt); S.turn = spr(B, 'turn', 0, 10, dt); S.sway = -S.turn * 0.55;
+      // landed on its forefeet: they give, the hips come down behind, then it is up again (in a run it is stiffer: the
+      // chest must not touch the floor)
+      const Tl = J.Tl, u = J.t / Tl, st = mix(26, 16, sm(0.11, 0.30, Tl)); B.v = ease(B.v, B.wantV > 0.05 ? Math.min(J.vx, Math.max(B.wantV, 0.5)) : 0.0, 0.10, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
+      S.hy = B.y + spr(B, 'hy', u < 0.42 ? 0.176 : 0.206, st, dt); S.up = spr(B, 'up', u < 0.25 ? -0.12 : 0.02, st, dt); S.bend = spr(B, 'bend', u < 0.4 ? -0.36 : -0.05, 17, dt); S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.neck = spr(B, 'nk', 0.25, 12, dt); S.turn = spr(B, 'turn', 0, 10, dt); S.sway = -S.turn * 0.55;
       T.up = spr(B, 'tu', 0.0, 9, dt); T.curl = spr(B, 'tc', 0.08, 8, dt);
       for (let i = 0; i < 4; i++) {
         const f = B.feet[i], L = S.legs[i];
@@ -872,7 +892,7 @@ void main() {
       if (fwd > 0.02 && t < 4.5) { const i = a.s > 0 ? 2 : 3, w = W.f[i]; w.rel = true; w.rx = 0.006; w.ry = -0.155; w.rz = -0.165; w.a = 2.35; w.toe = 0.45; w.w = 9; }
       return false;
     },
-    yawn(B, W, a, t) { yawnAt(B, W, t); W.hw = 1; W.hyaw = 0; W.hroll = 0; W.hup = 0.30 * hat(t, 0, 0.6, 1.1, 1.8); return t > 1.8; },
+    yawn(B, W, a, t) { yawnAt(B, W, t); W.hw = 1; W.hyaw = 0; W.hroll = 0; W.hup += 0.10 * hat(t, 0, 0.45, 1.5, 2.1); return t > 2.1; },
     // a hind foot behind the ear, very fast, with half-shut eyes
     scratch(B, W, a, t) {
       const s = a.s || 1, i = s > 0 ? 2 : 3, w = W.f[i], T = a.T || 3.2; if (t > T) return true;
@@ -901,7 +921,7 @@ void main() {
     // treading: one paw, then the other, eyes half shut
     knead(B, W, a, t) {
       const T = a.T || 6; if (t > T) return true; const on = hat(t, 0.2, 0.8, T - 0.7, T - 0.1);
-      for (let i = 0; i < 2; i++) { const u = Math.sin(TAU * 0.85 * t + (i ? PI : 0)), w = W.f[i]; W.f[i].rel = false; w.lift = Math.max(0, u) * 0.024 * on; w.a += (0.35 * Math.max(0, u) - 0.05) * on; w.toe = (u > 0 ? 0.55 * u : 0.25 * u) * on; W.roll += (i ? -1 : 1) * 0.022 * u * on; }
+      for (let i = 0; i < 2; i++) { const u = Math.sin(TAU * 0.85 * t + (i ? PI : 0)), w = W.f[i]; W.f[i].rel = false; w.lift = Math.max(0, u) * 0.036 * on; w.z -= Math.max(0, u) * 0.012 * on; w.a += (0.50 * Math.max(0, u) - 0.05) * on; w.toe = (u > 0 ? 0.55 * u : 0.25 * u) * on; W.roll += (i ? -1 : 1) * 0.045 * u * on; W.sx += (i ? 1 : -1) * 0.004 * u * on; }
       W.lid = Math.max(W.lid, 0.55 * on); return false;
     },
     // on its back, all four paws in the air, twisting from side to side
@@ -918,7 +938,8 @@ void main() {
     },
     shake(B, W, a, t) { const T = 0.75, k = hat(t, 0, 0.12, T - 0.3, T); W.hw = 1; W.hq = 60; W.hup = -0.12; W.hyaw = 0.12 * k * Math.sin(TAU * 5.4 * t + 1); W.hroll = 0.55 * k * Math.sin(TAU * 5.4 * t); W.lid = k > 0.1 ? 0.9 : 0; B.earFlat = Math.max(0, 0.5 * k); return t > T; },
   };
-  function yawnAt(B, W, t) { const k = hat(t, 0.1, 0.65, 1.15, 1.55); if (t < 0 || t > 1.6) return; B.yawn = 1.15 * k; W.lid = Math.max(W.lid, sm(0.15, 0.5, k)); B.whisk = 0.6 * k; B.earFlat = 0.55 * k; W.hup += 0.22 * k; }
+  function yawnAt(B, W, t) { const k = hat(t, 0.22, 0.85, 1.45, 1.85), u = hat(t, 0, 0.45, 1.5, 2.0); if (t < 0 || t > 2) return; B.yawn = 1.1 * k;   // (the head goes back first, the chin clear of the chest)
+    W.lid = Math.max(W.lid, sm(0.15, 0.5, k)); B.whisk = 0.6 * k; B.earFlat = 0.55 * k; W.hup += 0.44 * u; W.neck -= 0.26 * u; }
 
   // the face: looks where it is going or at what it watches, blinks, turns its ears, opens its mouth to meow
   function face(B, dt) {
@@ -953,6 +974,7 @@ void main() {
   const BR = 0.024;             // its ball's radius (m)
   const hyp = (a, b) => Math.sqrt(a * a + b * b);
   function makeMind(B) {
+    B.gnd = (x, z, y) => groundAt(N, x, z, y);
     const N = { B, k: 'attend', t: 0, T: 4, step: 0, last: '', idle: 0, alone: 0, led: false, sx: 0, sz: 0, sy: 0, gazeT: 0, gx: 0, gy: 0, gz: 0, gk: 'you', actT: 3, flick: 0, earT: [1, 2], pet: 0, petAt: 0, purr: 0, side: 1, ball: makeBall(), tired: 0, say: null, buzz: null, surf: [], walls: [], hopT: 0, sniff: 0, met: 0 };
     B.on = (ev, a) => heard(N, ev, a);
     return N;
@@ -971,6 +993,7 @@ void main() {
     const fl = groundAt(N, b.x, b.z, b.y) + BR, air = b.y > fl + 0.002;
     if (air || b.vy > 0) { b.vy -= 9.81 * dt; b.y += b.vy * dt; if (b.y <= fl) { b.y = fl; if (b.vy < -0.5 && N.say) N.say('ball', b.x, b.y, b.z, clamp(-b.vy / 3, 0.1, 0.8)); b.vy = b.vy < -0.35 ? -b.vy * 0.48 : 0; } } else { b.y = fl; b.vy = 0; }
     let v = hyp(b.vx, b.vz); if (v > 0) { const k = Math.max(0, v - (air ? 0.02 : 0.42 + 0.25 * v) * dt) / v; b.vx *= k; b.vz *= k; v *= k; if (v < 0.012 && !air) b.vx = b.vz = v = 0; }
+    if (v > 0 && N.surf.length && solid(N, b.x + b.vx * dt, b.z + b.vz * dt, b.y, BR)) { const ox = solid(N, b.x + b.vx * dt, b.z, b.y, BR), oz = solid(N, b.x, b.z + b.vz * dt, b.y, BR); if (ox || !oz) b.vx *= -0.5; if (oz || !ox) b.vz *= -0.5; }
     b.x += b.vx * dt; b.z += b.vz * dt;
     const dx = b.x - O.x, dz = b.z - O.z, d = hyp(dx, dz); if (O.ok && d > 2.9 && b.vx * dx + b.vz * dz > 0) { const n = (b.vx * dx + b.vz * dz) / (d * d) * 1.5; b.vx -= dx * n; b.vz -= dz * n; }
     for (const w of N.walls) { const s = (b.x - w.x) * w.nx + (b.z - w.z) * w.nz, a = (b.x - w.x) * -w.nz + (b.z - w.z) * w.nx; if (Math.abs(a) < w.r && s * w.in < BR && s * w.in > -0.15) { const q = (b.vx * w.nx + b.vz * w.nz) * w.in; if (q < 0) { b.vx -= 1.6 * q * w.in * w.nx; b.vz -= 1.6 * q * w.in * w.nz; } } }
@@ -989,6 +1012,28 @@ void main() {
       const ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez + 1e-9), 0, 1), d = hyp(x - a[0] - ex * t, z - a[1] - ez * t); if (d < near) near = d;
     }
     return (c ? near : -near) >= m;
+  }
+  // in the way: a sofa, a bed, a cupboard (a table it can walk under), from where the cat stands
+  function solid(N, x, z, y, m) { for (const s of N.surf) if (s.solid && s.y > y + 0.08 && inside(s, x, z, -m)) return true; return false; }
+  // its shoulders and its rump never go into the sofa: the front of it turns them aside as they come near (0.09 m)
+  function keepOut(N, dt) {
+    const B = N.B; if (!N.surf.length || B.jump) return; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw); let mx = 0, mz = 0;
+    for (const s of N.surf) if (s.solid && s.y > B.y + 0.08) for (let e = -1; e < 2; e += 2) {
+      const x = B.x + sy * 0.12 * e, z = B.z + cy * 0.12 * e, p = s.p, n = p.length; let c = false, near = 9, nx = 0, nz = 0;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+        const ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez + 1e-9), 0, 1), qx = x - a[0] - ex * t, qz = z - a[1] - ez * t, d = hyp(qx, qz); if (d < near) { near = d; nx = qx; nz = qz; }
+      }
+      const deep = 0.09 + (c ? near : -near); if (deep <= 0 || near < 1e-5) continue; const k = (c ? -1 : 1) / near * Math.min(deep, (0.5 + 4 * deep) * dt); mx += nx * k; mz += nz * k;
+    }
+    if (!mx && !mz) return; B.x += mx; B.z += mz; const l = hyp(mx, mz), into = -(mx * sy + mz * cy) / l; if (into > 0.3) B.v = ease(B.v, B.v * (1 - into), 0.05, dt);
+  }
+  // off the edge of what it stands on: it hops down there (never walks on air); what it stood on is gone: it comes down
+  function edge(N) {
+    const B = N.B; if (B.y < 0.05 || B.jump) return false; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+    if (B.v > 0.05 && B.wantV > 0 && B.wantYaw !== null && Math.abs(wrap(B.wantYaw - B.yaw)) < 0.7) { const g = groundAt(N, B.x + sy * 0.13, B.z + cy * 0.13, B.y); if (g < B.y - 0.05) return jumpAsk(B, { quick: true, high: 0.06, y: groundAt(N, B.x + sy * 0.4, B.z + cy * 0.4, B.y - 0.06), far: Math.max(0.36, B.v * 0.4) }); }
+    if (groundAt(N, B.x, B.z, B.y) < B.y - 0.05 && groundAt(N, B.x + sy * 0.1, B.z + cy * 0.1, B.y) < B.y - 0.05) return jumpAsk(B, { quick: true, high: 0.05, y: groundAt(N, B.x + sy * 0.3, B.z + cy * 0.3, B.y - 0.06), far: 0.3 });
+    return false;
   }
   // a top to land on ahead: { y, far } or null
   const LANDS = { y: 0, far: 0 };
@@ -1010,12 +1055,17 @@ void main() {
       const ox = O.x - B.x, oz = O.z - B.z, a = ox * dx + oz * dz, s = ox * -dz + oz * dx, od = hyp(ox, oz);
       if (a > -0.1 && a < d + 0.2 && Math.abs(s) < 0.40 && od < 1.3) { const t = (0.40 - Math.abs(s)) / 0.40 * clamp(1.5 - od, 0.3, 1.1) * (s > 0 ? -1.3 : 1.3), ex = dx - dz * t, ez = dz + dx * t, l = hyp(ex, ez); dx = ex / l; dz = ez / l; }
     }
-    B.wantYaw = Math.atan2(dx, dz); B.wantV = Math.min(v, Math.max(0.24, d * 2.2)); return false;
+    let a = Math.atan2(dx, dz); const near = Math.min(d, 0.42);
+    if (N.surf.length && B.y < 0.05 && !solid(N, B.x, B.z, B.y, 0) && solid(N, B.x + dx * near, B.z + dz * near, B.y, 0.06)) {   // round the sofa: the nearest free way, on the side it has begun with
+      const k = N.round || 1; let ok = false; for (let i = 1; i < 7 && !ok; i++) for (const q of [k, -k]) { const t = a + q * i * 0.42; if (!solid(N, B.x + Math.sin(t) * near, B.z + Math.cos(t) * near, B.y, 0.06)) { a = t; N.round = q; ok = true; break; } }
+      if (!ok) { B.wantV = 0; B.wantYaw = null; return true; }
+    }
+    B.wantYaw = a; B.wantV = Math.min(v, Math.max(0.24, d * 2.2)); return false;
   }
   const face2 = (B, x, z) => { const a = Math.atan2(x - B.x, z - B.z); if (Math.abs(wrap(a - B.yaw)) > 0.30) B.wantYaw = a; else B.wantYaw = null; B.wantV = 0; return B.wantYaw === null; };
   // a place near you to settle: before you rather than behind, not on your feet
   function spot(N, O, r0, r1, wide) {
-    const f = Math.atan2(O.fx, O.fz); for (let i = 0; i < 8; i++) { const a = f + rnd(-wide, wide), r = rnd(r0, r1); G2.x = O.x + Math.sin(a) * r; G2.z = O.z + Math.cos(a) * r; clear(N, O.x, O.z, G2); if (hyp(G2.x - O.x, G2.z - O.z) > 0.5 && hyp(G2.x - N.B.x, G2.z - N.B.z) > 0.25) break; }
+    const f = Math.atan2(O.fx, O.fz); for (let i = 0; i < 8; i++) { const a = f + rnd(-wide, wide), r = rnd(r0, r1); G2.x = O.x + Math.sin(a) * r; G2.z = O.z + Math.cos(a) * r; clear(N, O.x, O.z, G2); if (hyp(G2.x - O.x, G2.z - O.z) > 0.5 && hyp(G2.x - N.B.x, G2.z - N.B.z) > 0.25 && !solid(N, G2.x, G2.z, 0, 0.12)) break; }
     N.sx = G2.x; N.sz = G2.z;
   }
   const lookAt = (B, x, y, z) => { const l = B.look; l.on = true; l.x = x; l.y = y; l.z = z; };
@@ -1096,7 +1146,7 @@ void main() {
       if (N.t > N.T && !B.jump && !B.act) return true; if (Math.abs(b.y - BR - B.y) > 0.15) return N.t > 4;
       if (N.step === 0) { B.stalk = d < 1.3; if (d < rnd(0.42, 0.60) && a < 0.35 || N.t0 && N.t - N.t0 > 9) { B.stalk = false; settle(N, 'crouch'); N.step = 1; N.t0 = N.t; } else { if (!N.t0) N.t0 = N.t; go(N, O, b.x, b.z, d > 1.3 ? 1.0 : 0.26 + 0.12 * Math.sin(N.t * 2.2), 0.2); } return false; }
       if (N.step === 1) { if (v > 0.8) { N.step = 3; N.t0 = N.t; return false; } if (N.t - N.t0 > 0.5 && !B.act) { act(N, 'wiggle', { T: rnd(0.9, 1.9) }); N.step = 2; } return false; }
-      if (N.step === 2) { if (!B.act) { B.yaw = B.yaw + clamp(wrap(Math.atan2(dx, dz) - B.yaw), -0.3, 0.3); jumpAsk(B, { quick: true, high: rnd(0.13, 0.24), far: clamp(d - 0.13, 0.12, 0.85) }); N.step = 3; N.t0 = N.t; } return false; }
+      if (N.step === 2) { if (!B.act) {  jumpAsk(B, { yaw: Math.atan2(dx, dz), quick: true, high: rnd(0.13, 0.24), far: clamp(d - 0.13, 0.12, 0.85) }); N.step = 3; N.t0 = N.t; } return false; }
       if (B.jump || B.act) return false;
       if (d < 0.27 && a < 0.5 && v < 0.5) { B.wantV = 0; B.wantYaw = null; B.pose = 'stand'; if (B.v < 0.1 && N.t - (N.t1 || 0) > 0.25) { act(N, 'bat', { n: Math.random() < 0.45 ? 2 : 1, x: b.x, y: b.y, z: b.z, s: dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw) > 0 ? 1 : -1 }); N.t1 = N.t; } return false; }
       if (d > 0.75 && v < 0.12 && Math.random() < dt * 1.6) { N.step = 0; N.t0 = 0; return false; }
@@ -1115,6 +1165,13 @@ void main() {
       if (B.jump) return false; if (N.step === 2) { if (B.y < s.y - 0.05) return true; if (N.t > 1.5) { settle(N, Math.random() < 0.5 ? 'sit' : 'loaf'); N.step = 3; } return false; }
       gaze(N, O, dt, B.pose === 'loaf'); return N.t > N.T;
     },
+    // down again: looks over the edge, turns until there is a way, hops
+    down(N, O, dt) {
+      const B = N.B; if (B.y < 0.05) { B.look.on = false; return N.t > 0.8; } if (N.step === 0) { N.step = 1; N.a0 = B.yaw; settle(N, 'stand'); N.t0 = N.t; N.side = Math.random() < 0.5 ? 1 : -1; }
+      lookAt(B, B.x + Math.sin(B.yaw) * 0.5, B.y - 0.35, B.z + Math.cos(B.yaw) * 0.5); if (N.t - N.t0 < 0.8) return false; if (Math.abs(B.w) < 0.4 && hopDown(N)) return false;
+      if (B.wantYaw === null || Math.abs(wrap(B.wantYaw - B.yaw)) < 0.15) { B.wantYaw = wrap(B.yaw + N.side * 0.6); N.t0 = N.t - 0.55; } if (N.t > 8) jumpAsk(B, { y: groundAt(N, B.x + Math.sin(B.yaw) * 0.5, B.z + Math.cos(B.yaw) * 0.5, B.y - 0.06), far: 0.5, high: 0.08, quick: true });
+      return false;
+    },
     // a mad minute: round and round as fast as it can, for no reason
     zoom(N, O, dt) { const B = N.B; if (N.step === 0) { N.step = 1; N.a0 = Math.atan2(B.x - O.x, B.z - O.z); N.side = Math.random() < 0.5 ? 1 : -1; N.r = rnd(1.2, 1.9); N.t0 = 0; } B.pupil = 0.9; B.earBack = 0.35; B.look.on = false; if (N.t - N.t0 > rnd(1.2, 2.2)) { N.t0 = N.t; if (Math.random() < 0.35) N.side *= -1; N.r = rnd(1.0, 2.0); } const a = Math.atan2(B.x - O.x, B.z - O.z) + N.side * 0.75; go(N, O, O.x + Math.sin(a) * N.r, O.z + Math.cos(a) * N.r, 2.4, 0.03); return N.t > N.T; },
     stretch(N) { const B = N.B; if (N.step === 0) { settle(N, 'stand'); N.step = 1; } if (N.step === 1 && N.t > 0.9) { act(N, 'stretch'); N.step = 2; } B.look.on = false; return N.step === 2 && !B.act; },
@@ -1128,7 +1185,7 @@ void main() {
   };
   function choose(N, O) {
     const B = N.B, far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (N.rose) { N.rose = false; return begin(N, 'stretch', 9); }
-    if (B.y > 0.05) { hopDown(N); return begin(N, 'attend', 1.5); }
+    if (B.y > 0.05) return begin(N, 'down', 9);
     if (far > REACH + 0.2) return begin(N, 'come');
     const w = { sit: 3, loaf: N.alone > 25 ? 2.2 : 0.8, flop: 1.5, play: N.ball.on ? 3.0 - N.tired * 2.5 : 0, explore: 1.6, rub: far < 1.8 ? 1.8 : 0.6, sleep: N.alone > 100 ? 1.6 : 0, zoom: N.alone > 30 && N.tired < 0.4 ? 0.35 : 0, climb: 0 };
     N.top = null; for (const s of N.surf) if (s.y > 0.25 && s.y < 1.15 && s.a > 0.12 && Math.random() < 0.5) { const p = s.p[0]; if (hyp(p[0] - O.x, p[1] - O.z) < 3) { N.top = s; w.climb = 1.3; } }
@@ -1136,7 +1193,14 @@ void main() {
     begin(N, k, k === 'sit' ? rnd(14, 28) : k === 'loaf' ? rnd(18, 40) : k === 'sleep' ? rnd(40, 90) : k === 'flop' ? rnd(9, 17) : k === 'play' ? rnd(16, 34) : k === 'zoom' ? rnd(4, 7) : 20);
     N.t0 = 0; N.t1 = 0; N.fresh = -1;
   }
-  function hopDown(N) { const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw); for (let d = 0.34; d < 1.3; d += 0.08) { const g = groundAt(N, B.x + sy * d, B.z + cy * d, B.y - 0.06); if (g < B.y - 0.05) { let on = false; for (const s of N.surf) if (Math.abs(s.y - B.y) < 0.03 && inside(s, B.x + sy * d, B.z + cy * d, -0.06)) on = true; if (!on) { jumpAsk(B, { y: g, far: d + 0.08, high: 0.07, quick: true }); return true; } } } B.yaw = wrap(B.yaw + 0.4); return false; }
+  function hopDown(N) {
+    const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+    for (let d = 0.34; d < 1.1; d += 0.08) {
+      const x = B.x + sy * d, z = B.z + cy * d, g = groundAt(N, x, z, B.y - 0.06); let on = false; for (const s of N.surf) if (s.y > g + 0.05 && inside(s, x, z, -0.06)) on = true;
+      if (!on) { jumpAsk(B, { y: g, far: d + 0.08, high: 0.07, quick: true }); return true; }
+    }
+    return false;
+  }
   function meow(N, how) { const B = N.B; if (B.meow > 0) return false; B.meow = 1e-3; B.meowT = how === 'soft' ? 0.42 : 0.62; N.calls = (N.calls || 0) + 1; if (N.say) B.meowT = N.say(how === 'soft' ? 'mew' : 'meow', B.G.P[IX.head][0], B.G.P[IX.head][1], B.G.P[IX.head][2], 1) || B.meowT; return true; }
 
   // Stroked: a hand near its head or along its back. It leans into it, shuts its eyes, purrs; its back rises under a hand
@@ -1160,25 +1224,26 @@ void main() {
   function think(N, O, dt, led) {
     const B = N.B; N.t += dt; N.purr = Math.max(0, N.purr - dt * 0.5); N.tired = clamp(N.tired + (B.v > 1.2 ? dt / 25 : -dt / 60), 0, 1); B.asleep = false; B.rub = ease(B.rub || 0, 0, 0.5, dt); B.nose = 0;
     fidget(N, dt, N.k === 'play' ? 3 : N.k === 'sleep' ? 0.3 : 1);
-    const pet = petStep(N, O, dt);
+    const pet = petStep(N, O, dt); keepOut(N, dt);
     if (led) { if (!N.led) { begin(N, 'led'); B.act = null; } N.led = true; N.idle = 0; N.alone = 0; B.look.on = false; B.tilt = 0; return; }
     N.idle += dt; if (N.led) { if (N.idle < 1.1) return; N.led = false; begin(N, 'attend', 5.5); }
     N.alone += dt * (pet ? 0 : 1); if (pet) N.alone = Math.min(N.alone, 20);
     if (pet) { if (N.k !== 'pet' && N.k !== 'flop' && N.k !== 'loaf' && N.k !== 'sleep' && N.k !== 'hand') { if (B.pose !== 'sit') B.pose = 'greet'; begin(N, 'pet'); } B.wantV = 0; B.wantYaw = null; if (B.act && B.act.k !== 'roll' && B.act.k !== 'knead') B.act = null; B.look.on = false; if (N.k !== 'loaf' && N.k !== 'sleep') return; N.t -= dt; return; }
     if (N.k === 'pet') { if (B.t - N.petAt > 1.6) { if (N.met > 7 && Math.random() < 0.7) { N.met = 0; begin(N, 'flop', 12); N.step = 2; settle(N, 'loaf'); } else begin(N, 'attend', 5); } else { if (O.ok) lookAt(B, O.x, O.y, O.z); return; } }
-    if (B.jump) return;
+    if (B.jump || edge(N)) return;
     // a hand held low and still, near by
     if (N.k !== 'hand' && N.k !== 'sleep' && B.t - (N.handAt || -9) > 6 && B.y < 0.05) for (const h of O.hands) if (h.ok && h.v < 0.5 && h.y < 0.55 && h.y > 0.03 && O.y - h.y > 0.45 && hyp(h.x - B.x, h.z - B.z) < 1.5) { h.low = (h.low || 0) + dt; if (h.low > 0.9) { N.hnd = h; B.act = null; begin(N, 'hand'); h.low = 0; } } else h.low = 0;
     // left behind: after you, unless it sleeps (then later)
-    const far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (far > REACH + 0.6 && N.k !== 'come' && N.k !== 'zoom' && (N.k !== 'sleep' || far > 4.5)) { N.behind = (N.behind || 0) + dt; if (N.behind > 1.2) { N.behind = 0; B.act = null; if (B.y > 0.05) hopDown(N); else begin(N, 'come'); return; } } else N.behind = 0;
+    const far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (far > REACH + 0.6 && N.k !== 'come' && N.k !== 'zoom' && N.k !== 'down' && (N.k !== 'sleep' || far > 4.5)) { N.behind = (N.behind || 0) + dt; if (N.behind > 1.2) { N.behind = 0; B.act = null; begin(N, B.y > 0.05 ? 'down' : 'come'); return; } } else N.behind = 0;
     const f = DOES[N.k]; if (!f || f(N, O, dt)) { if (N.k === 'hand') N.handAt = B.t; B.wantV = 0; B.wantYaw = null; choose(N, O); }
   }
   // the stick: the way you push it as you look, further is faster
   function steer(N, O, x, y, dt) {
     const B = N.B, m = clamp((hyp(x, y) - 0.16) / 0.80, 0, 1); if (m <= 0) { B.wantV = 0; B.wantYaw = null; return; }
-    const wx = O.fx * -y - O.fz * x, wz = O.fz * -y + O.fx * x; B.wantYaw = Math.atan2(wx, wz); B.wantV = mix(0.28, 2.4, Math.pow(m, 1.7)); B.stalk = false;
-    // over the edge of a table: it hops down
-    if (B.y > 0.05 && !B.jump) { const g = groundAt(N, B.x + Math.sin(B.yaw) * 0.13, B.z + Math.cos(B.yaw) * 0.13, B.y); if (g < B.y - 0.05 && Math.abs(wrap(B.wantYaw - B.yaw)) < 0.7) jumpAsk(B, { quick: true, high: 0.06, y: g, far: Math.max(0.34, B.v * 0.4) }); }
+    const wx = O.fx * -y - O.fz * x, wz = O.fz * -y + O.fx * x; const m1 = hyp(wx, wz) || 1; B.wantYaw = Math.atan2(wx, wz); B.wantV = mix(0.28, 2.4, Math.pow(m, 1.7)); B.stalk = false;
+    // against the sofa: it stops there (A takes it up); over the edge of a table: it hops down
+    if (N.surf.length && B.y < 0.05 && !B.jump && solid(N, B.x + wx / m1 * 0.24, B.z + wz / m1 * 0.24, B.y, 0)) B.wantV = 0;
+    edge(N);
   }
   function hop(N, held) { const B = N.B, q = topAhead(N, 1.35); return jumpAsk(B, q ? { y: q.y, far: q.far, held: false } : { held, y: groundAt(N, B.x + Math.sin(B.yaw) * 0.5, B.z + Math.cos(B.yaw) * 0.5, B.y) }); }
 
@@ -1275,7 +1340,7 @@ void main() {
     for (const pl of set) {
       let pose = null; try { pose = f.getPose(pl.planeSpace, ref); } catch (e) { /* not now */ } if (!pose) continue; _m.fromArray(pose.transform.matrix).premultiply(F.mi); const e = _m.elements, pts = pl.polygon || [], lab = pl.semanticLabel || '';
       const pg = []; for (const q of pts) { _p.set(q.x, q.y || 0, q.z).applyMatrix4(_m); pg.push([_p.x, _p.z, _p.y]); } if (pg.length < 3) continue;
-      if (pl.orientation === 'horizontal' && lab !== 'ceiling' && lab !== 'floor') { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += pg[j][0] * pg[i][1] - pg[i][0] * pg[j][1]; if (e[13] > 0.12 && e[13] < 1.4) sf.push({ y: e[13], p: pg, a: Math.abs(a) / 2 }); }
+      if (pl.orientation === 'horizontal' && lab !== 'ceiling' && lab !== 'floor') { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += pg[j][0] * pg[i][1] - pg[i][0] * pg[j][1]; if (e[13] > 0.12 && e[13] < 1.4) sf.push({ y: e[13], p: pg, a: Math.abs(a) / 2, solid: !/table|desk|shelf/.test(lab) }); }
       if (pl.orientation === 'vertical') { const nx = e[4], nz = e[6], l = Math.hypot(nx, nz); if (l < 0.5) continue; let r = 0, lo = 9; for (const q of pg) { r = Math.max(r, Math.hypot(q[0] - e[12], q[1] - e[14])); lo = Math.min(lo, q[2]); } if (lo > 0.6) continue; const w = { x: e[12], z: e[14], nx: nx / l, nz: nz / l, r, in: 1 }; w.in = (O.x - w.x) * w.nx + (O.z - w.z) * w.nz > 0 ? 1 : -1; wl.push(w); }
     }
     S.N.surf = sf; S.N.walls = wl;
@@ -1405,6 +1470,6 @@ void main() {
     line() { const N = S.N; return S.on && N ? 'out, ' + N.k + (S.B.act ? ' (' + S.B.act.k + ')' : '') + ', ' + (S.K ? S.K.shells : 0) + ' layers of fur' + (S.planes ? ', ' + S.planes + ' planes' : '') : D.fail ? 'did not load: ' + D.fail : 'not out'; },
     // for tests and the workshop page (test/view.html)
     state: () => ({ on: S.on, shown: S.shown, does: S.N && S.N.k, step: S.N && S.N.step, act: S.B && S.B.act && S.B.act.k, pose: S.B && S.B.pose, p: S.B && [S.B.x, S.B.y, S.B.z], yaw: S.B && S.B.yaw, v: S.B && S.B.v, jump: !!(S.B && S.B.jump), meows: S.meowN, jumps: S.jumpN, pet: S.N && S.N.pet, fade: S.fade, ball: S.N && [S.N.ball.x, S.N.ball.y, S.N.ball.z], others: OTHERS.size, ready: !!D.ok, layers: S.K && S.K.shells }),
-    debug: { D, POSES, GAIT, V, Z, S, O, OTHERS, F, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
+    debug: { inside, groundAt, D, POSES, GAIT, V, Z, S, O, OTHERS, F, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
   };
 });
