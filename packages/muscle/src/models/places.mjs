@@ -148,28 +148,31 @@ function engine() {
 }
 
 // ===================================================== 4 the heart's cells ==
-// as the scene `heart` shows them (seconds 184 to 190): slender rose cells on the slant, some that branch, the bright steps where one ends and the next begins, dark green between them
+// as the scene `heart` shows them (seconds 184 to 190): short red cells on the slant that fork and join their neighbours, thin steps where one ends and the next begins, a kernel or two in each, dark green between them
 function heart() {
   const line = (y, z) => [-1.3, -.62, .02, .64, 1.3].map((x, i) => [x, y - .115 * x + .022 * Math.sin(2.4 * i + 5 * y), z - .085 * Math.abs(x) ** 1.6]);
-  const S = { a: line(.64, -.04), b: line(.12, .02), c: line(-.40, -.01), f: line(-.90, -.06), d: [[-.50, .69, -.05], [-.20, .52, -.03], [.10, .28, .0], [.40, .08, .01]], e: [[.06, .11, .01], [.32, -.06, .0], [.56, -.28, -.02], [.80, -.49, -.04]] }, RAD = { a: .172, b: .180, c: .176, f: .165, d: .105, e: .110 }, LC = 1.06, OFF = { a: .30, b: .86, c: .12, f: .62, d: 0, e: 0 };
-  const segs = []; for (const k in S) { let s = 0; const P = S[k], w = i => RAD[k] * (1 + (k > 'c' && k < 'f' ? 0 : .07) * Math.sin(2.7 * i + k.charCodeAt(0))); for (let i = 0; i + 1 < P.length; i++) { const l = len(sub(P[i + 1], P[i])); segs.push({ k, a: P[i], b: P[i + 1], r: w(i), r2: w(i + 1), s, l }); s += l; } }
-  let m = F.surface(F.union(.075, ...segs.map(q => F.roundCone(q.a, q.b, q.r, q.r2))), { cell: .030 });
+  // five strands (one letter each) and the arms by which a cell forks and holds on to the next strand's
+  const S = { a: line(.78, -.05), b: line(.40, .00), c: line(.02, .02), d: line(-.37, .00), e: line(-.76, -.05) }, RAD = { a: .128, b: .140, c: .146, d: .138, e: .126 }, LC = .92, OFF = { a: .30, b: .78, c: .16, d: .60, e: .05 }, host = {};
+  const arm = (k, i, x0, x1) => { const K = Object.keys(S), A = S[K[i]], B = S[K[i + 1]], at = (P, x) => { let j = 0; while (j + 2 < P.length && P[j + 1][0] < x) j++; const t = (x - P[j][0]) / (P[j + 1][0] - P[j][0]); return P[j].map((v, c) => mix(v, P[j + 1][c], t)); }, p = at(A, x0), q = at(B, x1), m = (a, b, t, up) => mad(a.map((v, c) => mix(v, b[c], t)), [0, 1, .4], up); return [k, K[i], [p, m(p, q, .30, .035), m(p, q, .70, -.035), q]]; };
+  for (const [k, h, P] of [arm('p', 0, -.02, .50), arm('q', 1, -.78, -.28), arm('r', 2, .10, .58), arm('s', 3, -.50, .00), arm('t', 1, .62, 1.10)]) { S[k] = P; RAD[k] = .098; OFF[k] = 0; host[k] = h; }
+  const segs = []; for (const k in S) { let s = 0; const P = S[k], w = i => RAD[k] * (1 + (host[k] ? 0 : .10) * Math.sin(2.7 * i + k.charCodeAt(0))); for (let i = 0; i + 1 < P.length; i++) { const l = len(sub(P[i + 1], P[i])); segs.push({ k, a: P[i], b: P[i + 1], r: w(i), r2: w(i + 1), s, l }); s += l; } }
+  let m = F.surface(F.union(.062, ...segs.map(q => F.roundCone(q.a, q.b, q.r, q.r2))), { cell: .026 });
   // how far along its cell each point lies, in cells (a joint at every whole number): of the strand it belongs to; a branch goes on with its strand's own count and ends on a joint
   const near = (p, k) => { let o = null; for (const q of segs) { if (k && q.k !== k) continue; const d = sub(q.b, q.a), t = clamp(dot(sub(p, q.a), d) / dot(d, d)), w = sub(p, mad(q.a, d, t)), x = len(w) - mix(q.r, q.r2, t); if (!o || x < o[0]) o = [x, q, t, w]; } return o; };
-  const sum = k => segs.filter(q => q.k === k).reduce((s, q) => s + q.l, 0), host = { d: 'a', e: 'b' }, from = {}; for (const k in host) { const [, q, t] = near(S[k][0], host[k]); from[k] = (q.s + t * q.l + OFF[host[k]]) / LC; }
+  const sum = k => segs.filter(q => q.k === k).reduce((s, q) => s + q.l, 0), from = {}; for (const k in host) { const [, q, t] = near(S[k][0], host[k]); from[k] = (q.s + t * q.l + OFF[host[k]]) / LC; }
   const coord = (p, k) => { const [, q, t, w] = near(p, k), s = q.s + t * q.l, a = Math.atan2(w[1], w[2]) / TAU + .5; return [(host[k] ? from[k] + (Math.ceil(from[k] + .25) - from[k]) * s / sum(k) : (s + OFF[k]) / LC) / 4, a]; };
-  m = F.decimate(m, 8300, p => (Math.hypot(p[0], p[1]) > 1.03 ? .01 : 1)); inside(m);
+  m = F.decimate(m, 9400, p => (Math.hypot(p[0], p[1]) > 1.03 ? .01 : 1)); inside(m);
   // (every triangle belongs to one strand whole: a point on the border between two is there twice, or its stripes would be torn across from the one's count to the other's)
   { const n = m.pos.length / 3, own = Array.from({ length: n }, (_, i) => near(F.at(m.pos, i))[1].k), seen = new Map(), keep = [], uv = []; const at = (i, k) => { const id = i + k; let v = seen.get(id); if (v === undefined) { v = keep.length; seen.set(id, v); keep.push(i); uv.push(...coord(F.at(m.pos, i), k)); } return v; }, idx = [];
     for (let i = 0; i < m.idx.length; i += 3) { const t = [m.idx[i], m.idx[i + 1], m.idx[i + 2]], c = [0, 1, 2].map(q => (m.pos[3 * t[0] + q] + m.pos[3 * t[1] + q] + m.pos[3 * t[2] + q]) / 3), k = t.every(v => own[v] === own[t[0]]) ? own[t[0]] : near(c)[1].k; for (const v of t) idx.push(at(v, k)); }
     const pos = new Float64Array(3 * keep.length), nrm = new Float32Array(3 * keep.length); keep.forEach((i, j) => { for (let q = 0; q < 3; q++) { pos[3 * j + q] = m.pos[3 * i + q]; nrm[3 * j + q] = m.nrm[3 * i + q]; } }); m = F.mesh(pos, idx, { nrm }); uvs(m, (p, i) => [uv[2 * i], uv[2 * i + 1]]); }
   F.paint(m, p => { const t = .5 * (1 + .10 * n1(p[0] * 2.4, p[1] * 5, p[2] * 5) - .10 * smooth(.2, .9, n2(p[0] * 3, p[1] * 9, p[2] * 9))); return { col: [t, t, t], rough: .42 }; });   // (tone alone: the material gives the two roses)
   // a kernel in the middle of a cell, seen through its skin (its nearness: kind's own number)
-  const KERN = []; for (const k of ['a', 'b', 'c', 'f']) for (let j = 0; j < 4; j++) { const s = (j + .5) * LC - OFF[k]; for (const q of segs) if (q.k === k && s >= q.s && s < q.s + q.l) { const t = (s - q.s) / q.l; KERN.push([mix(q.a[0], q.b[0], t), mix(q.a[1], q.b[1], t) + .035]); } }
-  kinds(m, PART.cell, p => clamp(1 - Math.min(...KERN.map(k => Math.hypot((p[0] - k[0]) / .115, (p[1] + .115 * (p[0] - k[0]) - k[1]) / .050))) / 2), 0);
+  const KERN = []; for (const k of ['a', 'b', 'c', 'd', 'e']) for (let j = 0; j < 4; j++) for (const o of (j + k.charCodeAt(0)) % 3 === 1 ? [.34, .62] : [.46]) { const s = (j + o) * LC - OFF[k]; for (const q of segs) if (q.k === k && s >= q.s && s < q.s + q.l) { const t = (s - q.s) / q.l; KERN.push([mix(q.a[0], q.b[0], t), mix(q.a[1], q.b[1], t) + .022]); } }
+  kinds(m, PART.cell, p => clamp(1 - Math.min(...KERN.map(k => Math.hypot((p[0] - k[0]) / .092, (p[1] + .115 * (p[0] - k[0]) - k[1]) / .046))) / 2), 0);
   const out = [m];
   // two more strands behind, in the shade
-  for (const [y, o] of [[.38, .4], [-.15, .1], [-.66, .7]]) { const P = line(y, -.34), s = F.sweep(P, { sides: 12, rows: 16, section: () => .145, taper: 0, uv: true }), l = sum('a'); inside(s); const u = s.uv.slice(); uvs(s, (p, i) => [(u[2 * i + 1] * l + o) / LC / 4, u[2 * i]]); F.paint(s, () => ({ col: [.26, .26, .26], rough: .5 })); kinds(s, PART.cell, 0, 0); out.push(s); }
+  for (const [y, o] of [[.58, .4], [.20, .1], [-.18, .7], [-.58, .3]]) { const P = line(y, -.34), s = F.sweep(P, { sides: 12, rows: 16, section: () => .125, taper: 0, uv: true }), l = sum('a'); inside(s); const u = s.uv.slice(); uvs(s, (p, i) => [(u[2 * i + 1] * l + o) / LC / 4, u[2 * i]]); F.paint(s, () => ({ col: [.26, .26, .26], rough: .5 })); kinds(s, PART.cell, 0, 0); out.push(s); }
   for (const [P, r] of [[[[-1.2, -.02, .02], [-.62, -.05, .10], [.02, -.15, .13], [.40, -.17, .17], [.8, -.24, .10], [1.2, -.30, -.02]], .036], [[[-1.2, .52, -.10], [-.62, .43, .0], [-.10, .36, .06], [.35, .32, .10], [.8, .28, .06], [1.2, .20, -.08]], .028]]) { const v = F.sweep(P, { sides: 9, rows: 30, section: () => r, taper: 0 }); inside(v); uvs(v, p => [clamp(p[0] * .4 + .5), 0]); F.paint(v, () => ({ col: lin('#a8231d'), rough: .30 })); kinds(v, PART.vessel, 0, 0); out.push(v); }
   return { all: F.merge(out), bowl: bowl('#0f3f41', '#061617') };
 }

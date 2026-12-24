@@ -45,22 +45,24 @@ loads; the shader adds it up. Muscle, fat, vessels, valves, cords, the cut face 
 - **The two ears** of the atria (the scan has them cut short), the great vessels beyond their first two centimetres, all clean cuts.
 - **Valves, cords, papillary muscles, ridges** inside. The leaflets open and shut by the beat's own times; each cord runs from a papillary tip to a leaflet's edge.
   The moderator band is there. The real number of cords is far greater.
-- **The window** (`heart_window`): a torn hole of about 26 mm through skin, fat and muscle of the left ventricle. Its wall is what the hole goes through: four sheets, each of three or
-  four plies, their fibres turned step by step, ending in frayed ends. In it, before a dark ground, one repeat of the engine as the chapter before draws it (`sets/sarco.js`: thick
-  threads with heads in pairs, thin ones of two strands, woven discs, titin as a spring); `heart_in` comes near, `heart_motor` wakes the heads, `heart_gold` lights one titin. It is about
-  17,000 times too large for the heart round it, its threads are thicker and fewer than they are, and its half length goes from 1.35 to 1.03 thousandths of a millimetre with the
-  beat, longer than a heart's own (about 1.1 to 0.9), so that one sees the spring draw out and fold. Its pieces are flat, face the viewer and are round only in the pixel.
+- **The two round windows** (`heart_window`, `PIT.lens`): the whole heart beats on, small, and out of a small ring on its left wall a cone of light opens to a round window with one heart cell among its neighbours
+  (`lcel`: the cells of the net once more, about 600 times larger than the heart beside it); from a ring on that cell a second one opens with one repeat of the engine, about 40,000 times larger. Both
+  numbers are worked out from the sizes on show (`TIMES`) and stand in the labels. The engine lies as the arm's did at 134 s and in its colours (`sets/sarco.js`: thick threads with heads in pairs, thin ones
+  of two strands, woven discs, titin as a spring); `heart_in` comes near, `heart_motor` wakes the heads, `heart_gold` lights the titin and, later, the place in the wall as the heart goes home. Its threads are thicker and fewer than they
+  are, and its half length goes from 1.35 to 1.03 thousandths of a millimetre with the beat, longer than a heart's own (about 1.1 to 0.9), so that one sees the spring draw out and fold.
+- **The stepped cut** (`heart_layers`, explore mode's "Its wall"; `PIT.lay`): one clean opening through skin and fat, then three sheets, each cut back further than the one above and its fibres turned against it. Drawn as the peeled wall
+  below is, with the same words of caution.
 - **The opening** (`heart_cut`): the cut goes through both ventricles, both atria, the mitral and tricuspid rings (a four-chamber cut). The cut sweeps through the closed heart from
   the front to the middle and what it passes is gone; there is one heart, not two halves. No blood is shown. In the vessels' cut ends there is some, dark.
-- **The marks** (`heart_ghost`): 0 to 1 the outline at rest, 1 to 2 the rooms at rest and a light in the wall where it is now thicker than it was, 2 to 3 the ring of the valves at
-  rest and now, with ticks between. All at the pose of the end of filling.
-- **The twist** (`heart_wring`): the outermost fibres of both ventricles as 1,146 fine lit lines in the surface, moved by the same field; the skin under them is dimmed. They are traced through the mesh's own fibre
-  field (stage `s19`; a rule, see above), half a millimetre apart, slanting round to the tip and round it there; they are faint over fat and vessels. Four are brighter, to follow by
-  eye, each with a hairline where it lay at rest. Real fibres are far finer; the lines' colour and light are ours. **While `heart_wring`
+- **The marks** (`heart_ghost`): 0 to 1 the shape at rest as a soft shell round the heart (its back half only, so that nothing lies over the cut), 1 to 2 a light in the wall where it is now thicker than it was, 2 to 3 one bar on
+  the ring of the valves, with a point that says which way it goes, a veil over the way it has come and a faint line where it was. All against the pose of the end of filling.
+- **The twist** (`heart_wring`): at most 20 bands, 7 mm wide, thin at both ends, that lie in the surface along the outermost fibres and are moved by the same field; the skin under them is dimmed. Their courses are
+  picked out of 1,146 lines traced through the mesh's own fibre field (stage `s19`; a rule, see above), at least 9 mm apart. Real fibres are far finer; the bands stand for many. **While `heart_wring`
   is 1 the twist is drawn twice as large as it is worked out to be** (about 30 degrees between the ends instead of 15).
 - **The slow beats** (`heart_slow`, 202.4 to 216 s): five beats in 13.6 s instead of fourteen, held a little at the end of the squeeze; they join the usual beat at both ends.
-- **The cells**: about 110 by 19 micrometres, 2-micrometre stripes, one nucleus in the middle, side branches, stepped discs, the net loosened so that one can see between the
-  cells (in the wall they lie closer); the capillaries 6 micrometres wide with one red cell after another. Drawn to these numbers, not from a scan (`net` in `models/heart.py`).
+- **The cells**: about 110 by 19 micrometres, 2-micrometre stripes, one or two nuclei that bulge a little, forked ends: two neighbours run together into one cell at a common disc and part again. The discs between
+  them are thin and stepped. One cell and then one junction light up as they are named (`heart_tell`). The net is loosened so that one can see between the cells (in the wall they lie closer); the capillaries are 6
+  micrometres wide with one red cell after another. Drawn to these numbers and to the textbook's picture (OpenStax 10.7), not from a scan (`net` in `models/heart.py`).
   The wave of contraction runs through them far slower than in life and shortens them by 15 %.
 - **The way out of the wall** (`heart_cells` 0.89 to 0, 1,300 times): the left wall peeled open, four torn holes one in the other, each sheet's fibres turned about 25 degrees
   against the next one's: the outermost as the mesh's own fibre field has them there, the deepest along the cells. A real wall has no such sheets, it turns evenly, and through its whole
@@ -73,7 +75,7 @@ loads; the shader adds it up. Muscle, fat, vessels, valves, cords, the cut face 
 The cells fill the whole view, twice in a headset. Their skin is one picture made at the load (`tile` in `sets/heart.js`, 256 x 512), the light all round and
 the shade are worked out at the corners, and a pixel takes two texture reads (that picture and one mirror look), no noise and no slopes from pixel to pixel. The
 triangles lie front ones first. The heart itself is not drawn while the cells are; under `heart_cells` 0.70 the cells are not drawn. The skin has three materials: whole, being cut (both
-sides drawn, the back ones painted as cut meat), with a hole (window or peeled wall: seen from both sides too, its inside plain dark, so that nothing shines through past the hole's sides); a solid that may drop a pixel is dearer, so the whole one is used whenever it can be.
+sides drawn, the back ones painted as cut meat), with a hole (peeled wall or stepped cut: seen from both sides too, its inside plain dark, so that nothing shines through past the hole's sides); a solid that may drop a pixel is dearer, so the whole one is used whenever it can be.
 
 ## To make it again
 
@@ -90,7 +92,7 @@ It has the large heart's own scale, centre and turn, so the same group transform
   the middle of what is measured (19 mm against 23), and the free wall makes up for it. The story's "the outside hardly changes" fits the left side only.
 - The beat is the same field scaled up and down: no wave runs from the tip to the base, the septum has no motion of its own.
 - The atria's walls are thickened evenly (the mesh's are 2 mm); the oval fossa and the comb muscles are only hinted at.
-- On the floor of the pit the cells beyond the middle quarter of a millimetre are flat; the peeled wall and the window are made to be looked into from in front. From 40 degrees to
-  the side they still hold; from further round one sees that the engine is a flat picture's depth, not a cell's.
-- Measured on a Quest 3 before the cells were made cheaper: whole 4.7 ms, opened 5.6, the cells 12.4 to 14.8. Since then nothing of it (peeled wall, window, engine, lit fibres, marks) was measured there,
+- On the floor of the pit the cells beyond the middle quarter of a millimetre are flat; the peeled wall and the stepped cut are made to be looked into from in front. The two
+  windows are shallow drums: from far round to the side one sees their rims, not what is in them.
+- Measured on a Quest 3 before the cells were made cheaper: whole 4.7 ms, opened 5.6, the cells 12.4 to 14.8. Since then nothing of it (peeled wall, windows, engine, bands, marks) was measured there,
   only worked out by `cost.mjs`. How it looks in a headset (the soft light on the muscle, the finest vessels, the size, the zoom) nobody has said yet.
