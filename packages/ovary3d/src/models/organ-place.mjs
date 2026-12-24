@@ -105,5 +105,8 @@ if (process.argv[1] && process.argv[1].endsWith('organ-place.mjs')) {
   const soft = mesh(SOFT, { reach: .16 }); for (const i of OUTER) { soft.ao[i] = Math.max(soft.ao[i], .86); soft.sun[i] = Math.max(soft.sun[i], .8); }   // (where the mouth joins the tube no ray sees out)
   const ves = mesh(VES, { reach: .10 }), veil = mesh(VEIL);
   const u8 = a => Uint8Array.from(a, v => Math.max(0, Math.min(255, Math.round(v))));
-  write('organplace', { meshes: { soft, ves, veil }, arrays: { softSo: u8(SOFT.so), vesSo: u8(VES.so), vesVe: Int8Array.from(VE), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 72) }, meta: { fringe: FRINGE } });
+  // the vessels lie behind the soft parts in one mesh (one program, one draw): their triangles come last, so that they can be left out
+  const nS = SOFT.pos.length / 3, all = F.mesh(SOFT.pos.concat(VES.pos), SOFT.idx.concat(VES.idx.map(i => i + nS)), { col: SOFT.col.concat(VES.col), rough: SOFT.rough.concat(VES.rough), uv: SOFT.uv.concat(VES.uv) }); all.patched = true; all.thickMax = 1;
+  for (const k of ['nrm', 'ao', 'sun', 'thick']) { all[k] = new Float32Array(soft[k].length + ves[k].length); all[k].set(soft[k]); all[k].set(ves[k], soft[k].length); }
+  write('organplace', { meshes: { soft: all, veil }, arrays: { softSo: u8(SOFT.so.concat(VES.so)), softVe: Int8Array.from(new Array(4 * nS).fill(0).concat(VE)), veilSo: u8(VEIL.so) }, images: { veil: jpg(paintVeil(), 72) }, meta: { fringe: FRINGE, soft: SOFT.idx.length } });
 }

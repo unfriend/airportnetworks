@@ -101,19 +101,18 @@ vec3 orgLeaf(float t, float s, out float wave) {
 
   // ======================================================= what holds it ==
   const place = new THREE.Group(); set.group.add(place); const placeU = { uTube: v(1) };
-  const softG = attr(MODELS.geo('organplace', 'soft'), 'organplace', [['aSo', 'softSo', 4, 1]]), vesG = attr(MODELS.geo('organplace', 'ves'), 'organplace', [['aSo', 'vesSo', 4, 1], ['aVe', 'vesVe', 4, 1]]), veilG = attr(MODELS.geo('organplace', 'veil'), 'organplace', [['aSo', 'veilSo', 4, 1]]);
+  const softG = attr(MODELS.geo('organplace', 'soft'), 'organplace', [['aSo', 'softSo', 4, 1], ['aVe', 'softVe', 4, 1]]), veilG = attr(MODELS.geo('organplace', 'veil'), 'organplace', [['aSo', 'veilSo', 4, 1]]);
   const softMesh = mesh(softG, more(FX.solid(set, { geo: softG, uv: true, side: THREE.DoubleSide, wrap: .6, thin: .6, coat: .18, uniforms: Object.assign({ uSkin: skinU.uSkin }, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
     move: `
-  { orgPush(p, n, aSo.w); p.y -= 0.045 * uAgeK.x * aSo.x; p = orgAge(p, aSo.w); vShow = aSo.z * max(uTube, aSo.x); float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vUv.x = vUv.y > 0.55 ? vUv.x * 4.4 : (vUv.x - 0.12) * 4.8; }`,
+  // (a vessel, aVe.w over 0: it thins to its middle line when it goes, with age or because the parts round the ovary are not shown)
+  if (aVe.w > 0.05) { float go = aVe.w, inn = smoothstep(0.984, 0.9995, aSo.w), k = (go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08)) * mix(smoothstep(0.0, 0.5, inn), smoothstep(0.0, 0.35, aSo.z), uTube); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
+    orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x) * (1.0 - uDim * 0.78 * (1.0 - uLit.w)); vKw = vec4(1.0, uLit.w, 0.0, 0.0); vUv = vec2(0.0); }
+  else { orgPush(p, n, aSo.w); p.y -= 0.045 * uAgeK.x * aSo.x; p = orgAge(p, aSo.w); vShow = aSo.z * max(uTube, aSo.x); vKw = vec4(0.0); float y = uAgeK.x; vCol.rgb = mix(vCol.rgb, vec3(dot(vCol.rgb, vec3(0.4, 0.4, 0.2))) * vec3(1.25, 1.05, 0.92), 0.45 * y); vCol.rgb *= 1.0 - 0.6 * uDim; vUv.x = vUv.y > 0.55 ? vUv.x * 4.4 : (vUv.x - 0.12) * 4.8; }`,
     fhead: 'uniform sampler2D uSkin;',
     body: `
-  { vec3 t = texture2D(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0)).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * (1.7 * mix(0.15, 1.0, smoothstep(0.20, 0.75, abs(dot(normalize(vN), V))))); ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
-    m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); m.rough = mix(1.0, m.rough + 0.06, smoothstep(0.35, 0.85, min(abs(dot(normalize(vN), V)), dot(m.n, V)))); }` }), 'attribute vec4 aSo;'), place);
-  const vesMesh = mesh(vesG, more(FX.solid(set, { geo: vesG, wrap: .5, thin: .5, coat: .12, uniforms: Object.assign({}, own, placeU), head: HEAD + 'uniform float uTube; varying float vShow;', last: 'vOn *= vShow; if (vOn < 0.004) on = 0.0;',
-    move: `
-  { float go = aVe.w, inn = smoothstep(0.984, 0.9995, aSo.w), k = (go > 0.99 ? 1.0 : smoothstep(0.0, 0.16, go - uAgeK.x + 0.08)) * mix(smoothstep(0.0, 0.5, inn), smoothstep(0.0, 0.35, aSo.z), uTube); if (k < 0.02) on = 0.0; p += aVe.xyz * (0.08 * (1.0 - k));
-    orgPush(p, n, aSo.w); p = orgAge(p, aSo.w); vShow = aSo.z * mix(uTube, 1.0, inn); float lit = uLit.w; vCol.rgb *= mix(vec3(1.0), vec3(0.92, 0.95, 0.9), uAgeK.x); vCol.rgb *= 1.0 - uDim * 0.78 * (1.0 - lit); vKw = vec4(0.0, lit, 0.0, 0.0); }`,
-    body: 'm.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05;' }), 'attribute vec4 aSo, aVe;'), place);
+  if (vKw.x > 0.5) { m.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05; m.coat *= 0.7; }
+  else { vec3 t = textureGrad(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0), dFdx(vUv) * 0.5, dFdy(vUv) * 0.5).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * (1.7 * mix(0.15, 1.0, smoothstep(0.20, 0.75, abs(dot(normalize(vN), V))))); ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
+    m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); m.rough = mix(1.0, m.rough + 0.06, smoothstep(0.35, 0.85, min(abs(dot(normalize(vN), V)), dot(m.n, V)))); }` }), 'attribute vec4 aSo, aVe;'), place), softAll = softG.index.count, softOnly = MODELS.meta('organplace').soft;
   // ---- the fringe: thin soft leaves in three rows round the tube's mouth, each a strip bent along a line that leaves the mouth and falls, a channel
   // down its middle, more edge than it has room for (so it frills), folds along it; they sway slowly, as in water. One flat sheet, many copies.
   const FR = MODELS.meta('organplace').fringe, NL = 58, leafMesh = (() => {
@@ -186,7 +185,11 @@ vec3 orgLeaf(float t, float s, out float wave) {
   const kindOf = { antral: 'follicle', small: 'follicle', ripe: 'follicle', artery: 'vessel', vein: 'vessel', scar: 'albicans', luteum: 'albicans' }, byte = k => FX.lin(D.col[k]).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), pts = [], pair = [], seen = new Set();
   for (let l = 0, q = 7; l < 3; l++) for (const f of FE) { if (!kindOf[f[0]]) continue; q = (q * 16807) % 2147483647; const u = q / 2147483647, a = l * 2.1 + .5 * u, x = l ? .92 * (f[1] * Math.cos(a) - 1.5 * f[2] * Math.sin(a)) : f[1], y = l ? .92 * (f[1] * Math.sin(a) / 1.5 + f[2] * Math.cos(a)) : f[2], d = Math.sqrt(Math.max(0, 1 - (x / .92) ** 2 - (y / .53) ** 2)); if (d > .05 && y < .40 - .12 * x * x && (l < 2 || u > .4)) pts.push([x, y, .42 * d * Math.sin(pts.length * 2.4), byte(kindOf[f[0]]), .5 + .5 * u]); }
   pts.forEach((p, i) => pts.map((q, j) => [(p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { const k = Math.min(i, j) * 1000 + Math.max(i, j); if (!seen.has(k)) { seen.add(k); pair.push([i, j]); } }));
-  const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A.xy *= 1.0 - 0.13 * uAgeK.x; B.xy *= 1.0 - 0.13 * uAgeK.x; A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), dots = FX.glow(set, pts.length, { light: 0, fall: 22, uniforms: own, head: HEAD, move: 'P.xy *= 1.0 - 0.13 * uAgeK.x; P = orgAge(P, 1.0); light *= 0.25 + 0.75 * smoothstep(-0.36, 0.36, P.z);', order: 49 });
+  const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A.xy *= 1.0 - 0.13 * uAgeK.x; B.xy *= 1.0 - 0.13 * uAgeK.x; A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), uLift = v(0), uFrom = v(V3(0, 0, 0)), dots = FX.glow(set, pts.length + 1, { light: 0, fall: 22, uniforms: Object.assign({ uLift, uFrom }, own), head: HEAD + 'uniform float uLift; uniform vec3 uFrom; varying float vGold;', order: 49, move: `
+  // (the last one, of no share: the gold light that leaves the one scar; not the network's)
+  vGold = step(iCol.a, 0.1); if (vGold > 0.5) { float u = uLift, e = u * u * (3.0 - 2.0 * u); P = mix(uFrom, P, vec3(e * e, e, e * e)); P.x += 0.10 * sin(3.14159 * e) * (1.0 - e); light = smoothstep(0.0, 0.14, u); r *= mix(0.42, 1.0, smoothstep(0.0, 0.7, u)); }
+  else { P.xy *= 1.0 - 0.13 * uAgeK.x; P = orgAge(P, 1.0); light *= 0.25 + 0.75 * smoothstep(-0.36, 0.36, P.z); }`,
+    body: 'if (vGold > 0.5) c = vC * vec3(1.0, 0.92, 0.80) * (0.55 * e * e * (0.12 + exp2(-q * 9.0)) + 2.6 * exp2(-q * 260.0) + 0.6 * exp2(-q * 40.0));' })
   pair.forEach(([i, j], k) => { const p = pts[i], q = pts[j]; net.at.iA.set([p[0], p[1], p[2], .0016], 4 * k); net.at.iB.set([q[0], q[1], q[2], .0016], 4 * k); net.at.iCol.set([0, 1, 2].map(c => Math.round(.5 * (p[3][c] + q[3][c]))).concat(255), 4 * k); }); pts.forEach((p, i) => { dots.at.iPos.set([p[0], p[1], p[2], .022 + .016 * p[4]], 4 * i); dots.at.iCol.set([...p[3], 255], 4 * i); }); net.sent(); dots.sent();
   for (const e of [net, dots]) { e.material.depthTest = false; set.group.add(e); } net.renderOrder = 48; const netLight = net.material.uniforms.uLine.value, dotLight = dots.material.uniforms.uLine.value;
 
@@ -195,10 +198,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     for (let i = 0; i < NLAN; i++) { const q = Math.sqrt((i + 1.6) / (NLAN + 1.2)), a = 1.1 + G * i, x = i ? .76 * q * Math.cos(a) - .02 : -.10, y = i ? .42 * q * Math.sin(a) - .03 : -.06; L.push([x, y, zAt(x, y) - .012]); } return L; })();
   LAN.forEach((q, i) => skinU.uLan.value.set([...q, 0], 4 * i));
   const old1 = [0, 0, 0], RISEN = [-.02, .80, 1.70], oldAt = (q, y, o) => { const k = 1 - .38 * y; o[0] = .02 + (q[0] - .02) * k; o[1] = .50 - .15 * y + (q[1] - .50) * k; o[2] = -.10 + (q[2] + .10) * k; return o; };
-  const uLift = v(0), uFrom = v(V3(0, 0, 0)), gold = FX.glow(set, 1, { light: 1, fall: 9, uniforms: { uLift, uFrom }, head: 'uniform float uLift; uniform vec3 uFrom;\n', order: 49, move: `
-  float u = uLift, e = u * u * (3.0 - 2.0 * u); vec3 T = P; P = mix(uFrom, T, vec3(e * e, e, e * e)); P.x += 0.10 * sin(3.14159 * e) * (1.0 - e); light = 1.0 * smoothstep(0.0, 0.14, u); r *= mix(0.42, 1.0, smoothstep(0.0, 0.7, u));`,
-    body: 'c = c * 0.55 + vC * vec3(1.0, 0.92, 0.80) * (2.6 * exp2(-q * 260.0) + 0.6 * exp2(-q * 40.0));' }); gold.frustumCulled = false;
-  gold.at.iPos.set([...RISEN, .17], 0); gold.at.iCol.set([255, 205, 138, 255], 0); gold.sent(); set.group.add(gold);
+  dots.at.iPos.set([...RISEN, .17], 4 * pts.length); dots.at.iCol.set([255, 205, 138, 0], 4 * pts.length); dots.sent(); dots.frustumCulled = false;   // (the last of the network's points, below)
 
   // ---- the age, in thin figures beside the ovary: two places that turn like a counter's
   const uNum = v(V4(0, 0, 0, 0)), num = (() => {
@@ -231,13 +231,13 @@ vec3 orgLeaf(float t, float s, out float wave) {
     own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(clamp(S.organ_doubt, 0, 1), d, 0, nM * D.count('macrophage', 'seg', age) / Math.max(1, .5 * (D.count('macrophage', 'seg', age) + D.count('macrophage', 'rf', age)))); own.uDim.value = Math.min(1, a * sm(0, 11, nF) + b + c + d);   // (when the last follicle has gone the whole is seen again, pale and empty)
     // the lid: forward, then aside and down, turning, and out into the dark
     const e = sm(0, .55, open), g = sm(.22, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.75 * g, -.62 * g * g, .20 * e - .10 * g); lid.rotation.set(.10 * e, -.55 * g, .16 * g); lidU.uGone.value = sm(.55, .95, open);
-    placeU.uTube.value = tube; const deep = inn && S.organ_deep > .5; back.visible = store.visible = !deep; place.visible = !deep; vesMesh.visible = leafMesh.visible = veil.visible = tube > .004;   // (the fold's root at the hilum stays)
+    placeU.uTube.value = tube; const deep = inn && S.organ_deep > .5; back.visible = store.visible = !deep; place.visible = !deep; leafMesh.visible = veil.visible = tube > .004; softG.setDrawRange(0, tube > .004 ? softAll : softOnly);   // (the fold's root at the hilum stays)
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = nM; store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
-    net.visible = dots.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; 
+    net.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; 
     // dusk: the light goes down, the scars come up behind the skin one after another and sink back, all but the one
     const gl = clamp(S.organ_lamps, 0, 1), one = clamp(S.organ_one, 0, 1), li = clamp(S.organ_lift, 0, 1), du = sm(0, .42, gl), L = skinU.uLan.value; skinU.uLanOn.value = gl > 0 && !inn ? .001 + .999 * du : 0;
     for (let i = 0; i < NLAN; i++) { const h = .10 + .058 * i; L[4 * i + 3] = sm(h, h + .22, gl) * (i ? 1 - sm(.045 * i, .045 * i + .36, one) : 1 + .5 * one); }
-    gold.visible = li > 0; uLift.value = li; if (li > 0) { oldAt(LAN[0], y, old1); uFrom.value.set(old1[0], old1[1], old1[2] + .03); }
+    dots.visible = nt > .003 || li > 0; uLift.value = li; if (li > 0) { oldAt(LAN[0], y, old1); uFrom.value.set(old1[0], old1[1], old1[2] + .03); }
     uNum.value.z = clamp(S.organ_number, 0, 1); num.visible = uNum.value.z > .003; if (num.visible) { const w = Math.floor(age + 1e-4), f = sm(.74, 1, age - w), un = w % 10, k = 1 - .24 * y; uNum.value.y = un + f; uNum.value.x = Math.floor(w / 10) + (un === 9 ? f : 0); oldAt(NUM, y, numAt); num.position.set(numAt[0] + .09 * y, numAt[1] - .04 * y, .05); num.scale.setScalar(.25 * k); }
     set.mood = DUSK[Math.round(24 * du)]; const q = (1 - .84 * nt) * (1 - .84 * du * (1 - .14 * FX.u.uAR.value)); fx.gain(q, q * (1 - .15 * du), 1 - .9 * Math.max(.67 * nt, du), 1);
   }
