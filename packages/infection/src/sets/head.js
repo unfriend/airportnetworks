@@ -36,7 +36,7 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
     } }
 `.replace('HAIR', M.hair).replace('PALATE', M.palate);
   // the far half lies in its own shadow: a cut head is lit for the eye, so what faces you is lit as if the light came with you
-  const INTO = ' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; }   // (the deepest places are a shaded lining, dark red, never black)   // (a deep recess is dark red, never black)';
+  const INTO = ' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; float look = smoothstep(0.30, 0.92, fc); m.coat *= smoothstep(0.32, 0.85, fc); m.rough = mix(max(m.rough, 0.95), m.rough, look); }';   // (the deepest places are a shaded lining, dark red, never black; and wet, but not a mirror where one looks along it: there the lamp's image broke up into white threads like lightning)
   const open = { value: new THREE.Vector4(0, 0, 0, 0) }, NOSE = [-7.5, .6, 0];     // the front the near half goes by
   const skin = (g, o) => {
     const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, coat: .34, rough: .42, wrap: .26, head: HEAD, fhead: FHEAD, last: 'vK = aKind; vCm = position * uBox1 + uBox0;', uniforms: U, gone: open,
