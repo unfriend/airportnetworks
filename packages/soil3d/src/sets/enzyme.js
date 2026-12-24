@@ -107,7 +107,7 @@ SETS.enzyme = function (K) {
   const N1 = TRIP.names(L, [['enzyme', [3.2, 8.2, 0], MARK.dock - .6, MARK.drop + 1], ['membrane', [-8.6, 2.9, -1], MARK.dock - .2, MARK.drop + .8]]);
   return Object.assign(set, N1, { params: { trip_at: 0 }, mood: { sun: [-.5, .72, .5], sunC: [2.0, 1.72, 1.38], top: '#2a1f15', hor: '#33261a', low: '#1a110b', pool: '#5b4330', size: 1.2, at: [0, .1, -1], gnd: [.08, .055, .038], sky: [.25, .21, .18] }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
-      if (!L.put(S)) return; f.fog(mix(4.0, 4.4, uNear.value), .10); uNear.value = 1 - sm(-7.12, -6.88, L.lw); const hs = FX.u.uAR.value > .5;
+      if (!L.put(S)) return; f.fog(mix(4.0, 4.4, uNear.value), .10); uNear.value = 1 - sm(-7.12, -6.88, L.lw); const hs = FX.u.uHs.value > .5;
       const w = Math.pow(10, L.lw + 9) * (hs ? 4.3 : 2.9);
       AT.geometry.instanceCount = hs || L.lw > -7.35 ? Math.floor(NA * .62) : NA + 6; lipids.geometry.instanceCount = hs ? Math.min(lipids.few, upTo(lipids, w)) : lipids.all; NG.setDrawRange(0, upTo(NG, w)); MG.setDrawRange(0, upTo(MG, w)); CB.geometry.instanceCount = hs ? Math.floor(.66 * beads.length) : beads.length;
       for (const e of L.g.children) e.visible = e.name === 'near' || e.name === 'lipids' ? uNear.value > .003 : e.name === 'more' ? uNear.value > .003 && !hs : e.name === 'atoms' ? L.lw < -6.6 : true;

@@ -7,7 +7,7 @@
 //   skin(G, F, o)                    the mesh of F = 0, its triangles by height (from the lowest up), with the shade in every hollow;  light(G, A, P, N, sun)
 //   Everything long is a generator that stops now and then: a set's prep has it done beside the page (MODELS.away)
 const EARTH = (() => {
-  const { noise, fbm, sm, rng } = FORM, N = 64, VOL = { page: null, near: null }, uVol = { get value() { return FX.u.uAR.value > .5 ? VOL.near : VOL.page; } };
+  const { noise, fbm, sm, rng } = FORM, N = 64, VOL = { page: null, near: null }, uVol = { get value() { return FX.u.uHs.value > .5 ? VOL.near : VOL.page; } };
   // ---- the block: round and angular crumbs of three sizes, a few on their own, laid into one that repeats. red, green, blue: which way it leans; alpha: how high
   function* block() {
     const H = new Float32Array(N * N * N), R = rng(77), n = N, wrap = v => ((v % n) + n) % n; H.fill(-.35);
@@ -34,7 +34,7 @@ const EARTH = (() => {
   const FHEAD = `uniform highp sampler3D uVol; uniform vec4 uEa, uEa2; uniform highp float uZoom; const mat3 EAT[4] = mat3[4](${turns.join(', ')});
 float eaH; vec3 eaG; void eaAt(vec3 p) {
   float b = floor(uZoom) + 2.0; eaH = 0.0; eaG = vec3(0.0);
-  for (int i = 0; i < 5; i++) { float k = b - float(i), x = k - uZoom, w = (uAR > 0.5 ? smoothstep(1.0, 0.2, x) * smoothstep(-2.0, -1.1, x) : fxOctW(x)) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, x)); if (w < 0.01) continue;
+  for (int i = 0; i < 5; i++) { float k = b - float(i), x = k - uZoom, w = (uHs > 0.5 ? smoothstep(1.0, 0.2, x) * smoothstep(-2.0, -1.1, x) : fxOctW(x)) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, x)); if (w < 0.01) continue;
     mat3 M = EAT[int(mod(k, 4.0))]; vec4 g = texture(uVol, M * p * exp2(-k - EA_S) + vec3(0.137, 0.731, 0.419) * k); eaH += (g.a - 0.5) * w; eaG += ((g.rgb - 0.5) * M) * w; }
 }`;
   function solid(set, o) {
@@ -245,7 +245,8 @@ SETS.ground = function (K) {
     float deep = max(a, ap), in0 = smoothstep(0.0, 0.035, deep), run = step(ap, a), flat0 = smoothstep(0.0, 0.11, deep); if (deep > -0.12) {
       vec3 q = texture(uVol, vec3(ep.x * 0.20, ep.y * 0.06 + t * 0.22 * run, t * 0.05)).rgb + texture(uVol, vec3(ep.x * 0.45, ep.y * 0.13 + t * 0.46 * run, 0.4)).rgb - 1.0;
       vec3 w = normalize(vec3(-0.55 * vWat.y + q.x * 0.55, q.y * 0.34 + 0.05 * cos(ep.y * 2.3 + t * 7.0), 1.0)); w = normalize(mix(mix(n0, m.n, 0.35) + vec3(q.xy * 0.30, 0.0), mix(n0, w, 0.25 + 0.75 * flat0), run)); w = normalize(mix(w, normalize(vec3(q.x * 1.5, 0.30 + q.y * 0.6, 0.95)), line * (1.0 - run)));
-      float edge = smoothstep(-0.12, 0.0, deep); m.col *= mix(1.0, 0.62, edge * (1.0 - in0)); m.col *= mix(vec3(1.0), exp(-vec3(2.6, 3.4, 4.6) * min(deep, 0.5)) * 0.72, in0); m.n = normalize(mix(m.n, w, in0 * 0.94)); m.rough = mix(mix(m.rough, 0.30, edge), 0.055, in0);
+      float edge = smoothstep(-0.12, 0.0, deep); m.col *= mix(1.0, 0.62, edge * (1.0 - in0)); m.col *= mix(vec3(1.0), exp(-vec3(0.8, 1.15, 1.7) * min(deep, 0.6)) * 0.95, in0); m.col = mix(m.col, vec3(0.115, 0.082, 0.050), 0.42 * flat0 * in0); m.open = mix(m.open, max(m.open, 0.80), flat0);   // (a little silt hangs in it: it is lit from within, not black)
+      m.n = normalize(mix(m.n, w, in0 * 0.94)); m.rough = mix(mix(m.rough, 0.30, edge), 0.055, in0);
       vec3 r0 = 2.0 * dot(m.n, vv) * m.n - vv; float ew = 1.0 - max(dot(m.n, vv), 0.0), sky = smoothstep(0.10, 0.34, r0.y) * smoothstep(1.0, 0.72, r0.y) * smoothstep(0.62, 0.22, abs(r0.x + 0.12)) * smoothstep(-0.1, 0.35, r0.z);
       m.emi += in0 * (vec3(0.62, 0.70, 0.78) * sky * mix(mix(0.22, 0.9, line), 1.0, run) * (0.10 + 0.55 * ew * ew) + vec3(0.0004, 0.0016, 0.0042) * run * exp(-d * 0.45) * uRun.w * flat0);
       if (k == 4) m.emi += vec3(0.030, 0.018, 0.055) * in0 * (1.0 - run) * (1.0 - uRun.w); } } m.sun *= vDap;`;

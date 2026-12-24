@@ -252,12 +252,12 @@ const FX=(()=>{
  const back=h=>hex(h).map(uncurve);
  const norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l);};
  const u={
- uEnv:v1(1),uGrain:v1(null),uFin:v1(1),uAR:v1(0),uT:v1(0),uKey:v3(-.5,.6,.6),uKeyC:v3(1.02,.93,.80),uUp:v3(0,1,0),uW:v1(new THREE.Matrix3()),
+ uEnv:v1(1),uGrain:v1(null),uFin:v1(1),uAR:v1(0),uHs:v1(0),uT:v1(0),uKey:v3(-.5,.6,.6),uKeyC:v3(1.02,.93,.80),uUp:v3(0,1,0),uW:v1(new THREE.Matrix3()),
  uShR:v4(0,0,0,.1),uShG:v4(0,0,0,.1),uShB:v4(0,0,0,.1),uGnd:v3(.05,.04,.03),
  uTop:v3(.004,.006,.011),uHor:v3(.02,.02,.03),uLow:v3(.003,.003,.005),uPool:v3(.018,.022,.034),uPoolD:v4(0,0,-1,7),uPx:v1(400),uNear:v1(1),uSeat:v3(0,0,4),uJoin:v1(0),
  };
  const SHARED=`
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform highp vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform highp vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uA, uFin, uAR, uHs, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
 #ifdef FX_PANEL
 uniform highp mat4 uPan; uniform highp vec3 uPanE;
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }
@@ -778,7 +778,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  }
  const turnBy=(q,v,o)=>{const[x,y,z,w]=q,tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);o[0]=v[0]+w*tx+y*tz-z*ty;o[1]=v[1]+w*ty+z*tx-x*tz;o[2]=v[2]+w*tz+x*ty-y*tx;return o;};
  function frame(o){
- u.uT.value=o.t||0;u.uAR.value=o.ar?1:0;u.uFin.value=o.linear?0:1;u.uNear.value=1/(o.back||1);
+ u.uT.value=o.t||0;u.uAR.value=o.ar?1:0;u.uHs.value=o.hs?1:0;u.uFin.value=o.linear?0:1;u.uNear.value=1/(o.back||1);
  if(o.eye)u.uSeat.value.copy(o.eye);
  const q=o.turn||_q,v=(i,to)=>{_a3[0]=W[i];_a3[1]=W[i+1];_a3[2]=W[i+2];const l=Math.hypot(_a3[0],_a3[1],_a3[2])||1;_a3[0]/=l;_a3[1]/=l;_a3[2]/=l;return to;};
  v(13,0);u.uPoolD.value.set(_a3[0],_a3[1],_a3[2],u.uPoolD.value.w);v(16,0);turnBy(q,_a3,_b3);u.uKey.value.set(_b3[0],_b3[1],_b3[2]);const kx=_b3[0],ky=_b3[1],kz=_b3[2];
@@ -2135,7 +2135,7 @@ m.col = mix(m.col, gc * mix(1.0, 0.86, wet) * (0.80 + 0.4 * fract(kd * 17.0)), k
 });
 SETS.dunes.world={unit:1,at:WORLD.DUNE,away:true,near:1500,when:[[0,MARK.graft,0,0]],lw:[2.7,2.4,-4.0,-4.3]};
 const EARTH=(()=>{
- const{noise,fbm,sm,rng}=FORM,N=64,VOL={page:null,near:null},uVol={get value(){return FX.u.uAR.value>.5?VOL.near:VOL.page;}};
+ const{noise,fbm,sm,rng}=FORM,N=64,VOL={page:null,near:null},uVol={get value(){return FX.u.uHs.value>.5?VOL.near:VOL.page;}};
  function*block(){
  const H=new Float32Array(N*N*N),R=rng(77),n=N,wrap=v=>((v%n)+n)%n;H.fill(-.35);
  const T=new Float32Array(H.length);for(const[count,r0,r1,top,low,k3,add]of[[64,9,14.5,.55,-.30,.75,0],[700,3.6,6.4,.40,-.34,.6,0],[5200,1.5,2.7,.34,-.10,.42,.62]]){const Q=add?T:H;for(let c=0;c<count;c++){
@@ -2158,7 +2158,7 @@ const EARTH=(()=>{
  const FHEAD=`uniform highp sampler3D uVol; uniform vec4 uEa, uEa2; uniform highp float uZoom; const mat3 EAT[4] = mat3[4](${turns.join(', ')});
 float eaH; vec3 eaG; void eaAt(vec3 p) {
 float b = floor(uZoom) + 2.0; eaH = 0.0; eaG = vec3(0.0);
-for (int i = 0; i < 5; i++) { float k = b - float(i), x = k - uZoom, w = (uAR > 0.5 ? smoothstep(1.0, 0.2, x) * smoothstep(-2.0, -1.1, x) : fxOctW(x)) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, x)); if (w < 0.01) continue;
+for (int i = 0; i < 5; i++) { float k = b - float(i), x = k - uZoom, w = (uHs > 0.5 ? smoothstep(1.0, 0.2, x) * smoothstep(-2.0, -1.1, x) : fxOctW(x)) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, x)); if (w < 0.01) continue;
 mat3 M = EAT[int(mod(k, 4.0))]; vec4 g = texture(uVol, M * p * exp2(-k - EA_S) + vec3(0.137, 0.731, 0.419) * k); eaH += (g.a - 0.5) * w; eaG += ((g.rgb - 0.5) * M) * w; }
 }`;
  function solid(set,o){
@@ -2320,7 +2320,8 @@ if (vWat.z > -0.05 && l > 0.02) { float top = PO[k].x - PO[k].y * 1.05 + l * 1.7
 float deep = max(a, ap), in0 = smoothstep(0.0, 0.035, deep), run = step(ap, a), flat0 = smoothstep(0.0, 0.11, deep); if (deep > -0.12) {
 vec3 q = texture(uVol, vec3(ep.x * 0.20, ep.y * 0.06 + t * 0.22 * run, t * 0.05)).rgb + texture(uVol, vec3(ep.x * 0.45, ep.y * 0.13 + t * 0.46 * run, 0.4)).rgb - 1.0;
 vec3 w = normalize(vec3(-0.55 * vWat.y + q.x * 0.55, q.y * 0.34 + 0.05 * cos(ep.y * 2.3 + t * 7.0), 1.0)); w = normalize(mix(mix(n0, m.n, 0.35) + vec3(q.xy * 0.30, 0.0), mix(n0, w, 0.25 + 0.75 * flat0), run)); w = normalize(mix(w, normalize(vec3(q.x * 1.5, 0.30 + q.y * 0.6, 0.95)), line * (1.0 - run)));
-float edge = smoothstep(-0.12, 0.0, deep); m.col *= mix(1.0, 0.62, edge * (1.0 - in0)); m.col *= mix(vec3(1.0), exp(-vec3(2.6, 3.4, 4.6) * min(deep, 0.5)) * 0.72, in0); m.n = normalize(mix(m.n, w, in0 * 0.94)); m.rough = mix(mix(m.rough, 0.30, edge), 0.055, in0);
+float edge = smoothstep(-0.12, 0.0, deep); m.col *= mix(1.0, 0.62, edge * (1.0 - in0)); m.col *= mix(vec3(1.0), exp(-vec3(0.8, 1.15, 1.7) * min(deep, 0.6)) * 0.95, in0); m.col = mix(m.col, vec3(0.115, 0.082, 0.050), 0.42 * flat0 * in0); m.open = mix(m.open, max(m.open, 0.80), flat0);
+m.n = normalize(mix(m.n, w, in0 * 0.94)); m.rough = mix(mix(m.rough, 0.30, edge), 0.055, in0);
 vec3 r0 = 2.0 * dot(m.n, vv) * m.n - vv; float ew = 1.0 - max(dot(m.n, vv), 0.0), sky = smoothstep(0.10, 0.34, r0.y) * smoothstep(1.0, 0.72, r0.y) * smoothstep(0.62, 0.22, abs(r0.x + 0.12)) * smoothstep(-0.1, 0.35, r0.z);
 m.emi += in0 * (vec3(0.62, 0.70, 0.78) * sky * mix(mix(0.22, 0.9, line), 1.0, run) * (0.10 + 0.55 * ew * ew) + vec3(0.0004, 0.0016, 0.0042) * run * exp(-d * 0.45) * uRun.w * flat0);
 if (k == 4) m.emi += vec3(0.030, 0.018, 0.055) * in0 * (1.0 - run) * (1.0 - uRun.w); } } m.sun *= vDap;`;if(late())yield;
@@ -2752,7 +2753,7 @@ SETS.enzyme=inSlices(function*(K){
  const N1=TRIP.names(L,[['enzyme',[3.2,8.2,0],MARK.dock-.6,MARK.drop+1],['membrane',[-8.6,2.9,-1],MARK.dock-.2,MARK.drop+.8]]);if(late())yield;
  return Object.assign(set,N1,{params:{trip_at:0},mood:{sun:[-.5,.72,.5],sunC:[2.0,1.72,1.38],top:'#2a1f15',hor:'#33261a',low:'#1a110b',pool:'#5b4330',size:1.2,at:[0,.1,-1],gnd:[.08,.055,.038],sky:[.25,.21,.18]},cam:{default:[0,0,3.6,0,0,0]},
  update(S){
- if(!L.put(S))return;f.fog(mix(4.0,4.4,uNear.value),.10);uNear.value=1-sm(-7.12,-6.88,L.lw);const hs=FX.u.uAR.value>.5;
+ if(!L.put(S))return;f.fog(mix(4.0,4.4,uNear.value),.10);uNear.value=1-sm(-7.12,-6.88,L.lw);const hs=FX.u.uHs.value>.5;
  const w=Math.pow(10,L.lw+9)*(hs?4.3:2.9);
  AT.geometry.instanceCount=hs||L.lw>-7.35?Math.floor(NA*.62):NA+6;lipids.geometry.instanceCount=hs?Math.min(lipids.few,upTo(lipids,w)):lipids.all;NG.setDrawRange(0,upTo(NG,w));MG.setDrawRange(0,upTo(MG,w));CB.geometry.instanceCount=hs?Math.floor(.66*beads.length):beads.length;
  for(const e of L.g.children)e.visible=e.name==='near'||e.name==='lipids'?uNear.value>.003:e.name==='more'?uNear.value>.003&&!hs:e.name==='atoms'?L.lw<-6.6:true;
@@ -2910,7 +2911,7 @@ function lookFrame(t,xr){
  GL.stars.visible=false;
  if(xr){LOOK.eye.copy(GL.rig.position);LENS.at.set(0,0,0);GL.world.localToWorld(LENS.at);}else{LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld);LENS.at.copy(_vt);for(const k in GL.sets){const g=GL.sets[k];if(g.focus&&g.group.visible)g.focus(LOOK.eye,LENS.at);}}
  LENS.aperture=0.25;if(!xr)for(const k in GL.sets){const g=GL.sets[k];if(g.stop&&g.group.visible)LENS.aperture*=1+(g.stop-1)*g.uA.value;}
- LOOK.o.t=t;LOOK.o.turn=TRIP.last.q;LOOK.o.world=GL.world.matrixWorld;LOOK.o.back=xr?1:narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.linear=!xr&&LENS.step>0;
+ LOOK.o.t=t;LOOK.o.turn=TRIP.last.q;LOOK.o.world=GL.world.matrixWorld;LOOK.o.back=xr?1:narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.hs=!!xr;LOOK.o.linear=!xr&&LENS.step>0;
  FX.mix(GL.sets);FX.frame(LOOK.o);
 }
 const LOAD_REST='rest',LOAD_WAIT='wait';

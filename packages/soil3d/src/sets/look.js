@@ -24,12 +24,12 @@ const FX = (() => {
 
   // ==================================================================== shared ==
   const u = {
-    uEnv: v1(1), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(-.5, .6, .6), uKeyC: v3(1.02, .93, .80), uUp: v3(0, 1, 0), uW: v1(new THREE.Matrix3()),
+    uEnv: v1(1), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uHs: v1(0), uT: v1(0), uKey: v3(-.5, .6, .6), uKeyC: v3(1.02, .93, .80), uUp: v3(0, 1, 0), uW: v1(new THREE.Matrix3()),
     uShR: v4(0, 0, 0, .1), uShG: v4(0, 0, 0, .1), uShB: v4(0, 0, 0, .1), uGnd: v3(.05, .04, .03),
     uTop: v3(.004, .006, .011), uHor: v3(.02, .02, .03), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform highp vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform highp vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uA, uFin, uAR, uHs, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
 #ifdef FX_PANEL
 uniform highp mat4 uPan; uniform highp vec3 uPanE;   // (into the text panel's own frame, metres; where you sat, in it)
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }   // (> 0: not in front of it)
@@ -599,11 +599,11 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     u.uTop.value.set(W[0], W[1], W[2]); u.uHor.value.set(W[3], W[4], W[5]); u.uLow.value.set(W[6], W[7], W[8]); u.uPool.value.set(W[9], W[10], W[11]); u.uPoolD.value.w = W[12];
     u.uKeyC.value.set(W[19], W[20], W[21]); u.uGnd.value.set(W[22] * .8, W[23] * .8, W[24] * .8);
   }
-  // o: { t, ar, linear, eye, at, turn, world }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)
+  // o: { t, ar, hs, linear, eye, at, turn, world }: the time, whether the room is behind, whether a headset shows it (uHs: with the room or without), whether the lens finishes the picture, where you (or your seat)
   // and the subject are, world; the turn of the view (a quaternion), the matrix the sets hang under
   const turnBy = (q, v, o) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * tx + y * tz - z * ty; o[1] = v[1] + w * ty + z * tx - x * tz; o[2] = v[2] + w * tz + x * ty - y * tx; return o; };
   function frame(o) {
-    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
+    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uHs.value = o.hs ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
     if (o.eye) u.uSeat.value.copy(o.eye);
     // the turn of the view taken out of the light: q turns the world into the sets' frame, the scene's own turn (a headset's) comes on top for the backdrop
     const q = o.turn || _q, v = (i, to) => { _a3[0] = W[i]; _a3[1] = W[i + 1]; _a3[2] = W[i + 2]; const l = Math.hypot(_a3[0], _a3[1], _a3[2]) || 1; _a3[0] /= l; _a3[1] /= l; _a3[2] /= l; return to; };
