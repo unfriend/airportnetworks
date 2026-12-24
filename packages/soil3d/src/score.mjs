@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), RATE = 1.1, LEAD = .6, TAIL = .55, GAP = .5;
-export const CHAPTERS = [["sack", "Intro"], ["under", "Under the wheat"], ["relay", "The relay"], ["ways", "Two ways out"], ["hold", "A wheat that holds on"], ["trial", "The trial"], ["crowd", "The crowd"], ["one", "One that didn't"]];
+export const CHAPTERS = [["sack", "Intro"], ["under", "Under the wheat"], ["relay", "The relay"], ["ways", "Two ways out"], ["hold", "Holding on"], ["trial", "The trial"], ["crowd", "The crowd"], ["one", "One that didn't"]];
 // [name, the panel's words, the voice's words, the pause after them (s)]. How long the voice takes over them: lengths.json (src/lengths.mjs measures it)
 export const LINES = [
   ["sack.title", "The one that got away", "", 0],

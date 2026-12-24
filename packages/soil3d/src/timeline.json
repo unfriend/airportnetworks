@@ -5,7 +5,7 @@
     { "key": "under", "name": "Under the wheat", "a": 22.05, "b": 61.55 },
     { "key": "relay", "name": "The relay", "a": 61.55, "b": 98.58 },
     { "key": "ways", "name": "Two ways out", "a": 98.58, "b": 126.25 },
-    { "key": "hold", "name": "A wheat that holds on", "a": 126.25, "b": 158.42 },
+    { "key": "hold", "name": "Holding on", "a": 126.25, "b": 158.42 },
     { "key": "trial", "name": "The trial", "a": 158.42, "b": 202.78 },
     { "key": "crowd", "name": "The crowd", "a": 202.78, "b": 249.3 },
     { "key": "one", "name": "One that didn't", "a": 249.3, "b": 280.44 }

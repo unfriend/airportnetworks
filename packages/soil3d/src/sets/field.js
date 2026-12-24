@@ -101,7 +101,7 @@ SETS.field = function (K) {
   const kinds = [], kind = (len, cap, make) => { const b = bag(), r = FORM.rng(20 + kinds.length); const o = { len, cap, young: 0, green: 0 }; make(b, r, () => { o.young = b.I.length; }, () => { o.green = b.I.length; }); o.geo = done(b); if (!o.green) o.green = b.I.length; if (!o.young) o.young = o.green; kinds.push(o); };
   const many = (n, len, r, one) => Array.from({ length: n }, (e, i) => one(.034 * (r() - .5) + (i % 2 ? .008 : -.008), ((i + .15 + .7 * r()) / n - .5) * len));
   const whole = (len, n, o, fine, wide) => (b, r, y, g) => { const T = many(n, len, r, (x, z) => tiller(b, r, Object.assign({}, o, { x, z, to: 4 }))); y(); for (const t of T) tiller(b, r, Object.assign({}, o, t, { rings: 0, from: 4 })); g(); for (const t of T) ear(b, fine, t.seed, t.x, t.z, r, wide); };
-  kind(.125, 40, whole(.125, 7, { pairs: [0, .13, .32, .54, .77], rings: 2, sides: 4, sharp: false }, 2));
+  kind(.125, 40, whole(.125, 7, { pairs: [0, .10, .22, .36, .51, .67, .84], rings: 2, sides: 4, sharp: false }, 2));
   kind(.125, 120, whole(.125, 7, { pairs: [.24, .66], rings: 2, sides: 0, w: 1.12, from: 1 }, 1));
   kind(.25, 180, (b, r, y, g) => { comb(b, r, 10, .25, .0022, .0060, .60); whole(.25, 8, { pairs: [.38], rings: 1, sides: 0, w: 1.45, from: 1 }, 0, 1.0)(b, r, y, g); });
   kind(.5, 330, (b, r, y, g) => { comb(b, r, 26, .5, .0030, .0080, .66); fringe(b, r, 28, .5, [.40], .0090, .25); y(); g(); many(14, .5, r, (x, z) => ear(b, 0, r(), x * 2, z, r, 1.2)); });
