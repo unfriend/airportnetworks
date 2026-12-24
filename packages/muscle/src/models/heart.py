@@ -1368,6 +1368,66 @@ op1=ss(tn(5,19,21)+.5*(rt(19,3)[k1]-.5),.40,.72); cl=np.exp(-(e1/.0030)**2)*(.35
 hy=np.gradient(H_,1/(2*T),axis=0); hx=np.gradient(H_,1/(2*T),axis=1); N=np.stack([-hx*.9,-hy*.9,np.ones_like(hx)],-1); N/=np.linalg.norm(N,axis=-1)[...,None]
 to=.72+.34*rt(19,4)[k1]+.22*(rt(61,5)[k2]-.5)+.30*(rt(176,6)[k3]-.5)+.20*(tn(14,300,7)-.5); base=WET_[None,None]*to[...,None]*1.15; pale=np.array([.46,.22,.17]); pl=np.exp(-(e1/.0016)**2)*(1-op1)*.55+.10*np.exp(-(e2/.0009)**2); base=base*(1-pl[...,None])+pale*pl[...,None]
 ao=np.clip(1-.85*cl-.25*np.exp(-(e2/.0016)**2),.05,1); L=lit(base.reshape(-1,3),N.reshape(-1,3),(ao**2).ravel(),ao.ravel(),shine=.8).reshape(2*T,2*T,3); L=L.reshape(T,2,T,2,3).mean((1,3)); print('weave',L.mean((0,1)),np.percentile(L,99.5)); Image.fromarray((np.sqrt(np.clip(L,0,1))*255+.5).astype(np.uint8)).save(W+'weave.png')
+#======== s19: the outermost fibres, as fine lines on the surface; four of them to follow by eye
+# the outermost fibres of the two main chambers, as fine lines on the surface: they run with the mesh's own fibre field, slanting round to the tip and round it there; four of them, seen from the tip's side, to follow by eye
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from s13 import *; from scipy.spatial import cKDTree
+SEP=float(os.environ.get('SEP','0.58')); st=.8; S=nd.gaussian_filter(np.load(W+'S.npy'),.8); pa=np.load(W+'parts.npz'); ears=np.minimum(pa['le'],pa['re']); vess=pa['vess']; e=np.load(W+'ext_mesh.npz'); V=e['V']
+g=Z['g']; idx=nd.distance_transform_edt(~np.isin(g,[1,2,3,4,5,6,18,19,20,21,22,23,24]),return_distances=False,return_indices=True).astype(np.int16)
+def lab(p): vi=np.clip(np.round((p-LO)/h).astype(int),0,DIM-1); j=idx[:,vi[:,0],vi[:,1],vi[:,2]].astype(int); return g[j[0],j[1],j[2]]
+def slope(p): return np.stack([ntrp(S,p+.7*np.eye(3)[k])-ntrp(S,p-.7*np.eye(3)[k]) for k in range(3)],1)/1.4
+def down(p):
+    for _ in range(2): g_=slope(p); p=p-g_*(np.clip(ntrp(S,p),-1.5,1.5)/np.maximum((g_*g_).sum(1),.2))[:,None]
+    return p,g_/(np.linalg.norm(g_,axis=1)[:,None]+1e-6)
+def good(p): return np.isin(lab(p),[1,2])&(ntrp(ears,p)>.8)&(ntrp(vess,p)>1.2)
+un=lambda a: a/(np.linalg.norm(a,axis=1)[:,None]+1e-9)
+rg=np.random.default_rng(9); sd=V[rg.permutation(len(V))].astype(float); sd=sd[good(sd)][:11000]; print('seeds',len(sd))
+def march(p0,sg):     # all at once
+    p,n=down(p0.copy()); f=fib(p); f=un(f-n*(f*n).sum(1)[:,None])*sg; n0=len(p); o=np.full((n0,190,3),np.nan); nn=o.copy(); o[:,0]=p; nn[:,0]=n; on=np.ones(n0,bool)
+    for i in range(1,190):
+        q,n=down(p+f*st); a=fib(q); b=fib(q+f*1.2); a=a+b*np.sign((a*b).sum(1))[:,None]; a=a-n*(a*n).sum(1)[:,None]; l=np.linalg.norm(a,axis=1); a=un(a); a=a*np.sign((a*f).sum(1))[:,None]; on&=(l>.4)&((a*f).sum(1)>.62)
+        f=f*.72+a*.28; f=un(f-n*(f*n).sum(1)[:,None]); on&=good(q); 
+        if not on.any(): break
+        p=np.where(on[:,None],q,p); o[on,i]=p[on]; nn[on,i]=n[on]
+    return o,nn
+A,An=march(sd,1.); B_,Bn=march(sd,-1.); say('marched'); L=[]
+for i in range(len(sd)):
+    ka=int(np.isfinite(A[i,:,0]).sum()); kb=int(np.isfinite(B_[i,:,0]).sum()); L.append((np.r_[B_[i,1:kb][::-1],A[i,:ka]],np.r_[Bn[i,1:kb][::-1],An[i,:ka]]))
+L=[(nd.gaussian_filter1d(p,2.,axis=0,mode='nearest'),n) for p,n in L if len(p)>10]; L.sort(key=lambda a:-len(a[0])); print('longest',[round(len(a[0])*st) for a in L[:5]]); got=[]; pts=np.zeros((0,3)); tree=None; new=[]
+for lmin in (30,15,7):       # the long ones first; what lies too near one that is there is cut away
+    for p,n in L:
+        free=np.ones(len(p),bool)
+        if tree is not None: free&=tree.query(p)[0]>SEP*.80
+        if new: free&=cKDTree(np.concatenate(new)).query(p)[0]>SEP*.80
+        if not free.any(): continue
+        x=np.flatnonzero(np.diff(np.r_[0,free.astype(int),0])); a,b=x[::2],x[1::2]; k=int(np.argmax(b-a)); a,b=a[k],b[k]
+        if (b-a)*st<lmin: continue
+        got.append((p[a:b],n[a:b])); new.append(p[a:b])
+        if len(new)>30: pts=np.concatenate([pts]+new); tree=cKDTree(pts); new=[]
+    print('lines',len(got),'metres',round(sum(len(p) for p,_ in got)*st/1000,1)); say('pass')
+P=[];N=[];n_=[]
+for p,n in got: k=max(3,int(round(len(p)*st/2.6))+1); x=np.linspace(0,len(p)-1,k); i=np.arange(len(p)); P.append(np.stack([np.interp(x,i,p[:,c]) for c in range(3)],1)); N.append(np.stack([np.interp(x,i,n[:,c]) for c in range(3)],1)); n_.append(k)
+# four of them to follow by eye: long, from high up to the tip, on the side one sees with the tip towards one (s16: M1, turned as sets/heart.js does), not side by side
+nz=lambda v: np.array(v,float)/np.linalg.norm(v); Y1=nz([.10,.16,1.]); Z1=np.array([-np.sin(np.radians(17)),np.cos(np.radians(17)),0]); Z1=nz(Z1-(Z1@Y1)*Y1); X1=np.cross(Y1,Z1); M1=np.stack([X1,Y1,Z1],1); a,b=np.radians(-56),np.radians(14); Rx=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]); Rz=np.array([[np.cos(b),-np.sin(b),0],[np.sin(b),np.cos(b),0],[0,0,1]]); eye=(Rx@Rz@M1).T@np.array([0,0,1.])
+YAW=np.radians(float(os.environ.get('TWYAW','-24'))); eye=np.array([[np.cos(YAW),0,np.sin(YAW)],[0,1,0],[-np.sin(YAW),0,np.cos(YAW)]]).T@np.array([0,0,1.]); eye=(Rx@Rz@M1).T@eye
+tip=np.concatenate(P); tip=tip[np.argmin(tip[:,2])]; cand=[]
+for i,(p,n) in enumerate(zip(P,N)):       # the stretch of it that one sees, and that runs without a hook
+    d=np.diff(p,axis=0); d=d/np.linalg.norm(d,axis=1)[:,None]; turn=np.r_[1,(d[1:]*d[:-1]).sum(1),1]; away=np.linalg.norm(p-tip,axis=1); ok=((turn>.955)|(away<14))&(n@eye>.22); x=np.flatnonzero(np.diff(np.r_[0,ok.astype(int),0])); a,b=x[::2],x[1::2]
+    if not len(a): continue
+    k=int(np.argmax(b-a)); a,b=a[k],b[k]
+    if b-a<14 or away[a:b].min()>16: continue
+    q=p[a:b]; far=q[np.argmax(away[a:b])]-tip; cand.append(((b-a)*(.4+(n[a:b]@eye).clip(0,.7).mean()),i,a,b,far/np.linalg.norm(far)))
+cand.sort(key=lambda c:-c[0]); hero=[]; 
+for c in cand:
+    m=P[c[1]][(c[2]+c[3])//2]
+    if all(np.linalg.norm(m-h[1])>19 for h in hero): hero.append((c,m))
+    if len(hero)==4: break
+print('to follow',[(c[1],c[2],c[3],round(c[0],1)) for c,_ in hero]); hero=[(c[1],c[2],c[3]) for c,_ in hero]
+P=np.concatenate(P); N=un(np.concatenate(N)); print('points',len(P),'z',P[:,2].min(),P[:,2].max()); 
+# how bare the muscle is at each point: none under fat or a vessel (from the skin's own picture)
+from PIL import Image; T_=np.asarray(Image.open(W+'ext_col.png').convert('RGB'),float)/255; F_=e['F']; q=rg.integers(0,len(F_),900000); b=rg.random((900000,2)); b=np.where(b.sum(1)[:,None]>1,1-b,b); b=np.c_[1-b.sum(1),b]; uv=e['uv']; dn=(V[F_[q]]*b[:,:,None]).sum(1); du=(uv[F_[q]]*b[:,:,None]).sum(1); j=cKDTree(dn).query(P,k=6)[1]; px=np.clip((du[j]*[T_.shape[1],T_.shape[0]]).astype(int),0,T_.shape[1]-1)
+c=T_[px[...,1],px[...,0]].mean(1); r=c[:,1]/np.maximum(c[:,0],.01); bare=np.clip((.66-r)/.22,0,1); bare=bare*bare*(3-2*bare); print('bare',np.percentile(r,[5,25,50,75,95]).round(2),bare.mean().round(2))
+np.savez(W+'fibres.npz',P=P,N=N,n=np.array(n_),hero=np.array(hero),bare=bare); say('fibres')
 #======== s16: poses, shade, order; numbers made small; the lines of the cut; the small heart
 # everything put together: poses, shade, order, numbers made small; raw parts for heart.mjs
 from sculpt import *; import json, fast_simplification as fs; from PIL import Image; from skimage import measure
@@ -1499,6 +1559,8 @@ for kind,G_,lv in ((0,sl(O,2.0),0.),(1,sl(-C_,2.4),0.)):
         if d[-1]<(90 if kind==0 else 45) or np.linalg.norm(c[0]-c[-1])>2: continue
         n=int(d[-1]/2.4); x=np.linspace(0,d[-1],n,endpoint=False); p=np.stack([np.interp(x,d,c[:,k])*h+LO[2*k] for k in (0,1)],1); LL.append((kind,p))
 print('lines',[(k,len(p)) for k,p in LL]); put('lines',np.concatenate([np.round(p/Q).astype(np.int16) for _,p in LL]).reshape(-1)); META['lines']=[[k,len(p)] for k,p in LL]
+# ---- the outermost fibres: points, the skin's way out there; how many points each line has, which four are to be followed
+f_=np.load(W+'fibres.npz'); put('fib_p',codeval(np.round((f_['P']-P0)/Q))); put('fib_n',codeval(np.round(f_['N']*60))); put('fib_b',np.round(f_['bare']*63).astype(np.uint8)); META['fib']=dict(n=f_['n'].tolist(),hero=f_['hero'].tolist())
 # ---- the small heart
 Vs=np.r_[Vext]; key=np.round(Vs*1000).astype(np.int64); _,ix,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); Fw=inv.ravel()[Fext]; Fw=Fw[(Fw[:,0]!=Fw[:,1])&(Fw[:,1]!=Fw[:,2])&(Fw[:,0]!=Fw[:,2])]; Vw=Vs[ix]; v2,f2=fs.simplify(Vw.astype(np.float32),Fw.astype(np.int32),target_count=4700,agg=5.); print('small heart',len(v2),len(f2))
 if np.einsum('ij,ij->i',v2[f2[:,0]],np.cross(v2[f2[:,1]],v2[f2[:,2]])).sum()<0: f2=f2[:,::-1]
