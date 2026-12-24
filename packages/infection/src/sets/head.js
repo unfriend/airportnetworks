@@ -70,6 +70,7 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
       const o = Math.max(0, Math.min(1, S.head_open));                            // the front: a ball about the nostril
       G.updateMatrix(); at.set(NOSE[0], NOSE[1], NOSE[2]).applyMatrix4(G.matrix);
       open.value.set(at.x, at.y, at.z, 34 * Math.pow(o, 1.25) * L.k);
+      G.visible = o > .002;   // (shut, none of it is seen: 44,000 triangles thrown away a pixel at a time)
       whole.visible = L.lw < -1.37; light.visible = !whole.visible;
       fine.value = L.win(9, 9, -2.00, -2.32); face.material.polygonOffset = fine.value < 1;                                   // under about a centimetre the pictures are past their grain: the flesh goes on in its own colours, as the lawn's does
       const a = Math.max(0, Math.min(1, S.head_air)), c = Math.max(0, Math.min(1, S.head_catch)), P = drops.at.iPos, C = drops.at.iCol;
@@ -92,7 +93,7 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
         P[j2] = CAT[b]; P[j2 + 1] = CAT[b + 1]; P[j2 + 2] = CAT[b + 2] - .003; P[j2 + 3] = r * 1.55;  // the wet ring round it
         C[j2] = 226; C[j2 + 1] = 158; C[j2 + 2] = 150; C[j2 + 3] = 8;
       }
-      drops.sent();
+      drops.visible = a > .002 || c > .002; drops.sent();
     }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.head.prep = () => MODELS.prep('head');

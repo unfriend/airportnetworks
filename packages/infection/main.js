@@ -3396,6 +3396,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  const o=Math.max(0,Math.min(1,S.head_open));
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
  open.value.set(at.x,at.y,at.z,34*Math.pow(o,1.25)*L.k);
+ G.visible=o>.002;
  whole.visible=L.lw<-1.37;light.visible=!whole.visible;
  fine.value=L.win(9,9,-2.00,-2.32);face.material.polygonOffset=fine.value<1;
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
@@ -3418,7 +3419,7 @@ m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
  P[j2]=CAT[b];P[j2+1]=CAT[b+1];P[j2+2]=CAT[b+2]-.003;P[j2+3]=r*1.55;
  C[j2]=226;C[j2+1]=158;C[j2+2]=150;C[j2+3]=8;
  }
- drops.sent();
+ drops.visible=a>.002||c>.002;drops.sent();
  },anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]}});
 });
 SETS.head.prep=()=>MODELS.prep('head');
