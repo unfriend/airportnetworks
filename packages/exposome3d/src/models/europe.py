@@ -10,6 +10,7 @@ Pictures (all AVIF or WebP, grey ones on the card as one byte a cell; the projec
   dat   1024  R: the way to the shore (.5: the shore, + land), G: how high the horizon stands towards the sun (cast shadows)
   gco0..5  320, gda0..5  416  the whole Earth on the six faces of a cube: how light the ground is (0: water) and how tan; clouds, lights
   ita    512  the way to Italy's edge
+and one mesh, the piece of bowel (europe_bowel.py)
 """
 import sys, io, json
 from europe_maps import *
@@ -61,16 +62,26 @@ for P in rings('ne_10m_admin_0_countries', italy):
     x, y = fwd(np.array(P[0])[:, 1], np.array(P[0])[:, 0]); p = np.stack([x, y], 1); 
     if np.hypot(np.ptp(x), np.ptp(y)) > .006: n = int(np.hypot(x - x[0], y - y[0]).argmax()); lines.append(np.concatenate([thin(p[:n + 1], .00035), thin(p[n:], .00035)[1:]]))
 say('Italy', len(lines), 'rings,', sum(map(len, lines)), 'points')
-BIG = {'Rhine', 'Rhein', 'Rhin', 'Danube', 'Donau', 'Duna', 'Dunav', 'Dunărea', 'Dunaj', 'Po', 'Rhône', 'Rhone', 'Elbe', 'Labe', 'Oder', 'Odra', 'Vistula', 'Wisła', 'Loire', 'Seine', 'Garonne', 'Gironde', 'Ebro', 'Tagus', 'Tajo', 'Tejo', 'Duero', 'Douro', 'Guadalquivir', 'Guadiana', 'Thames', 'Severn', 'Shannon', 'Meuse', 'Maas', 'Weser', 'Tiber', 'Tevere', 'Sava', 'Drava', 'Tisza', 'Tisa', 'Maritsa', 'Glomma', 'Göta', 'Klarälven', 'Kemijoki', 'Daugava', 'Nemunas', 'Main', 'Mosel', 'Moselle', 'Saône', 'Inn', 'Lek', 'Waal', 'Nederrijn', 'Dordogne', 'Lot', 'Mureș', 'Olt', 'Siret', 'Warta', 'Bug', 'Neman', 'Trent', 'Ångermanälven', 'Umeälven', 'Dalälven', 'Adige'}
-riv = []; got = set()
-for ft in json.load(open(f'{RAW}/ne_10m_rivers_lake_centerlines.geojson'))['features']:
-    p, g = ft['properties'], ft['geometry']; nm = {str(p.get('name') or p.get('NAME') or ''), str(p.get('name_en') or '')}
-    if not g or not nm & BIG: continue
-    for l in ([g['coordinates']] if g['type'] == 'LineString' else g['coordinates']):
-        a = np.array(l)[:, :2]; x, y = fwd(a[:, 1], a[:, 0]); 
-        if np.abs(x).max() > HALF or np.abs(y - OFF).max() > HALF * ASPECT: continue
-        got |= nm & BIG; riv.append(thin(np.stack([x, y], 1), .0008))
-say('rivers', len(riv), sum(map(len, riv)), sorted(got))
+# the great rivers, each one smooth line from its upper course to the sea: the pieces of its names joined, the longest way through them, and what nobody sees from orbit (bends under some 25 km) smoothed out
+ALIAS = dict(Rhine='Rhine Rhein Rhin Waal', Danube='Danube Donau Duna Dunav Dunărea Dunaj', Po='Po', Rhone='Rhône Rhone', Elbe='Elbe Labe', Oder='Oder Odra', Vistula='Vistula Wisła', Loire='Loire', Seine='Seine', Garonne='Garonne Gironde', Ebro='Ebro', Tagus='Tagus Tajo Tejo', Douro='Duero Douro', Guadalquivir='Guadalquivir', Thames='Thames', Weser='Weser Werra Fulda', Nemunas='Nemunas Neman', Daugava='Daugava', Glomma='Glomma Glåma')
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+feats = [(str(f_['properties'].get('name') or ''), str(f_['properties'].get('name_en') or ''), f_['geometry']) for f_ in json.load(open(f'{RAW}/ne_10m_rivers_lake_centerlines.geojson'))['features'] if f_['geometry']]; riv = []; got = []
+for rn_, al in ALIAS.items():
+    al = set(al.split()); P_ = [np.array(l)[:, :2] for a, b, g in feats if a in al or b in al for l in ([g['coordinates']] if g['type'] == 'LineString' else g['coordinates'])]
+    if not P_: continue
+    V = np.concatenate(P_); x, y = fwd(V[:, 1], V[:, 0]); V = np.stack([x, y], 1); n = len(V); e = []; o = 0; ends = []
+    for l in P_: e += [(o + k, o + k + 1) for k in range(len(l) - 1)]; ends += [o, o + len(l) - 1]; o += len(l)
+    from scipy.spatial import cKDTree as KD
+    dd, ii = KD(V).query(V[ends], k=min(8, n), distance_upper_bound=.012); e += [(ends[a], int(b)) for a in range(len(ends)) for b, d in zip(ii[a], dd[a]) if np.isfinite(d) and b != ends[a]]   # (pieces that end within some 75 km of one another belong together: a lake or a border lies between)
+    e = np.array(e); w = np.hypot(*(V[e[:, 0]] - V[e[:, 1]]).T) + 1e-7; G_ = coo_matrix((np.concatenate([w, w]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), (n, n)).tocsr(); far = lambda a: np.where(np.isfinite(dijkstra(G_, indices=a)), dijkstra(G_, indices=a), -1)
+    big = max(range(0, n, max(1, n // 40)), key=lambda a: (far(a) >= 0).sum()); a = int(far(big).argmax()); d, pr = dijkstra(G_, indices=a, return_predecessors=True); b = int(np.where(np.isfinite(d), d, -1).argmax()); pa = [b]
+    while pa[-1] != a: pa.append(int(pr[pa[-1]]))
+    p = V[pa]; shore = lambda q: float(ndi.map_coordinates(way, [[(OFF + HALF * ASPECT - q[1]) / (2 * HALF * ASPECT) * H], [(q[0] + HALF) / (2 * HALF) * W]], order=1, mode='nearest')[0])
+    if shore(p[0]) < shore(p[-1]): p = p[::-1]
+    t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); L_ = t[-1]; m = max(24, int(L_ / .0006)); tt_ = np.linspace(0, L_, m); q = np.stack([np.interp(tt_, t, p[:, k]) for k in (0, 1)], 1); q = ndi.gaussian_filter1d(q, 4.2, axis=0, mode='nearest'); k_ = max(10, min(44, int(L_ / .0042))); q = q[np.linspace(0, m - 1, k_).round().astype(int)]
+    if np.abs(q[:, 0]).max() > HALF or np.abs(q[:, 1] - OFF).max() > HALF * ASPECT: print('outside', rn_); continue
+    riv.append(q); got.append((rn_, round(L_ * 6371), round(shore(q[0]), 1), round(shore(q[-1]), 1)))
+say('rivers', len(riv), sum(map(len, riv)), got)
 def lin(ls): return dict(xy=np.round(np.concatenate(ls) * 32767).astype(np.int16).ravel(), n=np.array([len(l) for l in ls], np.uint16))
 # ---- the whole Earth, evenly: six faces of a cube, so no place of it is drawn out (a flat map is, at its far side, and that side faces us at both joins). A cube's map is finest at its corners: one of them is turned to
 # the place that faces us there, the Caribbean's edge (7 N 66 W). Worked out on the raw tiles' own grid, 6.5 km a cell, and only then averaged down
@@ -103,4 +114,5 @@ for k in range(6): P[f'gco{k}'] = pic(gco[k], None, 74, rgb444=True); P[f'gda{k}
 if '--keep' in sys.argv:
     for k, b in P.items(): open(f'{OUT}/{k}.avif', 'wb').write(b)
 I, Rv = lin(lines), lin(riv)
-write('europe', images=P, arrays=dict(ixy=I['xy'], inn=I['n'], rxy=Rv['xy'], rn=Rv['n']), meta=dict(cube=[round(float(v), 6) for v in CUBE.ravel()], ground=[[round(float(v), 4) for v in mean + ax_ * t0], [round(float(v), 4) for v in ax_ * (t1 - t0)]], c0=C0, half=HALF, asp=round(H / W, 6), off=OFF, sub=SUB, ita=[round(v, 5) for v in B], day='2023-09-08'))
+from europe_bowel import bowel
+write('europe', dict(bowel=bowel()), images=P, arrays=dict(ixy=I['xy'], inn=I['n'], rxy=Rv['xy'], rn=Rv['n']), meta=dict(cube=[round(float(v), 6) for v in CUBE.ravel()], ground=[[round(float(v), 4) for v in mean + ax_ * t0], [round(float(v), 4) for v in ax_ * (t1 - t0)]], c0=C0, half=HALF, asp=round(H / W, 6), off=OFF, sub=SUB, ita=[round(v, 5) for v in B], day='2023-09-08'))
