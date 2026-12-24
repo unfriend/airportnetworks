@@ -56,6 +56,7 @@ function frame(now, xrFrame) {
   if (APP.mode === 'explore') wayStep(S, dt);   // (this story's own lines: explore mode's way through the same world, engine/e4_explore.js;
   TRIP.drive(S);   // which scales of the one world show now, sets/world.js)
   updateSets(S, tSet, dt, APP.mode === 'story');
+  if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab('infection.hide', ''));
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
   // what explore mode asked to do once the sets show its pick
   if (NEXT.length) { const fs = NEXT.splice(0); if (APP.mode === 'explore') for (const f of fs) f(); }
@@ -70,6 +71,15 @@ function frame(now, xrFrame) {
     else placeLabels(LBL.exploreAll(), L => (L.kind === 'set' ? setLabelAlpha(L, S) : 1));
   }
   window.__frames = (window.__frames || 0) + 1;
+}
+
+// A switch for the headset bench (tools/bench/SPEC.md 23): names of sets, or of one drawing of a set, that are not drawn, with commas between:
+// 'carpet,virus.skin'. Nothing outside a bench job
+let hid = '';
+function benchHide(list) {
+  if (!list && !hid) return; const L = (',' + list + ',').toLowerCase();
+  for (const k of SET_ORDER) { const g = GL.sets[k] && GL.sets[k].group; if (!g) continue; g.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { const off = !!list && (L.includes(',' + k + ',') || L.includes(',' + k + '.' + (o.name || '').toLowerCase() + ',')); o.layers.mask = off ? 0 : o.userData.lay0 || (o.userData.lay0 = o.layers.mask || 1); } }); }
+  hid = list;
 }
 
 // ---- turns ----

@@ -1346,8 +1346,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "91adbd0fa001b916",
-      "bytes": 7902846,
+      "fp": "bc18d0cf6934d216",
+      "bytes": 7903491,
       "files": {
         "data/carpet.bin": "ef4bfde04618127b",
         "data/core.bin": "974eda488340628d",
@@ -1378,7 +1378,7 @@
         "data/planet/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "53a9e2f2320a9afb",
-        "main.js": "292e9bf987794dd0",
+        "main.js": "1c7c891f5111d79e",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "4e5bf6fb188fb25e"
       }

@@ -44,7 +44,7 @@ vec4 fate(vec2 c) {
 }
 vec4 cellAt(vec2 p) { return texture2D(uCells, vec2(p.x, -p.y) / ${meta.P.toFixed(1)}); }
 `;
-  const parts = {}, put = (name, m, order) => { m.frustumCulled = false; m.renderOrder = order || 0; G.add(m); parts[name] = m; return m; };
+  const parts = {}, put = (name, m, order) => { m.frustumCulled = false; m.renderOrder = order || 0; m.name = name; G.add(m); parts[name] = m; return m; };
   // ------------------------------------------------------------------ the hairs --
   // each a ribbon turned to the eye and lit as the round rod it stands for, bent by the table. aStrip: across (-1 to 1), up (0 to 1), how wide there
   function strip(rows) {
@@ -221,8 +221,10 @@ float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smo
        U.uW.value = w; U.uBeat.value = S.carpet_beat; U.uCalm.value = 1 - sm(2.2, 8, w); U.uGo.value = 1 - sm(4, 13, w); U.uTeal.value = L.win(-4.75, -5.1);
       const r = 210 * S.carpet_ring, a = S.carpet_alarm; R4.set(r, a > 0 ? r + 14 + (430 - r) * a : 0, sm(0, .06, a), sm(0, .05, a) * (1 - sm(.85, 1, a)));
       parts.siteShare.value = 1 - L.win(-4.75, -5.05); parts.site.visible = parts.siteShare.value > .003;
-      lod('near', w < 48 ? 1.12 : 0, 1, 1, 0); const A = 1.12 * (1 - sm(28, 48, w)), fatA = Math.max(1, w / 24); uFat.near.value.x = 1.12 * (1 - sm(30, 48, w)); uFat.near.value.y = fatA; lod('full', A, fatA, 1, 0);
-      lod('mid', w > .5 ? 1.12 * (1 - sm(95, 210, w)) : 0, Math.max(1, w / 110), sm(27, 46, w), 27); lod('far', w > 48 ? 1.12 * (1 - sm(330, 700, w)) : 0, Math.max(1, w / 190), sm(80, 170, w), 112); lod('stubs', 1.12 * (1 - sm(18, 44, w)), Math.max(1, w / 14), 1, 0);
+      // (close to, the hairs of the first 4 um hide all that stand behind them; a soft-edged hair is shaded even where another hides it: 15 deep they took 17 ms a frame on a Quest 3)
+      const deep = HOST.bench && HOST.bench.ab && HOST.bench.ab('infection.deep', 1) === 0 ? 0 : 1 - sm(.35, 1.1, w);
+      lod('near', w < 48 ? 1.12 : 0, 1, 1, 0); const A = 1.12 * (1 - sm(28, 48, w)) * (1 - deep), fatA = Math.max(1, w / 24); lod('near', w < 48 ? mixn(1.12, .62, deep) * (1 - sm(30, 48, w)) : 0, 1, 1, 0); uFat.near.value.y = fatA; lod('full', A, fatA, 1, 0);
+      lod('mid', w > .5 ? 1.12 * (1 - sm(95, 210, w)) : 0, Math.max(1, w / 110), sm(27, 46, w), 27); lod('far', w > 48 ? 1.12 * (1 - sm(330, 700, w)) : 0, Math.max(1, w / 190), sm(80, 170, w), 112); lod('stubs', mixn(1.12, .5, deep) * (1 - sm(18, 44, w)), Math.max(1, w / 14), 1, 0);
       const e = ground.material.uniforms.uEdge.value; e.x = w < 30 ? mixn(13, 2.2, sm(5, 30, w)) : mixn(2.2, .5, sm(30, 120, w)); e.y = e.x + (w < 30 ? 9 : mixn(9, 3, sm(30, 120, w))); ground.material.uniforms.uHole.value = L.win(-5.7, -5.8);
       uSlime.value = S.carpet_slime * sm(2.2, 4.5, w) * (1 - sm(500, 1400, w)); slime.visible = uSlime.value > .003; for (const m of things) m.visible = uSlime.value > .003 && w < 260;
     },
