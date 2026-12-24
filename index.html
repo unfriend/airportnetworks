@@ -958,7 +958,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 404, id: '0b56b0e40df45c23', format: 'networks-80' },
+  shell: { n: 404, id: 'f3ed09fe38eea57d', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -1176,7 +1176,7 @@ HOST.audio = (function () {
   // the mute that applies now: a headset session's own, else the page's
   // (v228: quiet too while the performance run runs, perfrun.js: never stored, the setting comes back as it was)
   const muted = () => (HOST.perfRun && HOST.perfRun.hush && HOST.perfRun.hush()) || (HOST.bench && HOST.bench.hush && HOST.bench.hush()) || (HOST.inXR() ? A.xmuted : A.pmuted);   // (v232: and while a bench job runs, unless it asks for sound: bench.js)
-  // the Narration switch (HOST.xr.voice(): in a shared room the room's, else this device's narrationOn2) turned off: the
+  // the Narration switch (HOST.xr.voice(): in a shared room this device's own choice there, else the room's; else this device's) turned off: the
   // narration is silent on both engines and the story runs on its own clock, as when muted; the effects and subtitles go on
   const voiceOff = () => !!(HOST.xr && HOST.xr.voice && !HOST.xr.voice());
   // (v304) a take recorded with the narration off quiets the narration while it plays (takes.js, HOST.takes.hush: worked
@@ -1682,26 +1682,30 @@ HOST.audio = (function () {
     b.setAttribute('aria-pressed', l === 'Sound on' ? 'true' : 'false');
     const has = !!A.cur && A.cur.state !== 'none', what = !has ? '' : voiceOff() ? ' (the effects; the narration has its own button)' : ' (narration and effects)';
     b.title = muted() ? 'Turn the sound on' + what : l === 'Sound on' ? 'Turn the sound off' + (has && !voiceOff() ? what : '') : 'Start the sound';
-    voiceShown(has);
+    voiceShown(has, l);
     if (HOST.soundCheckShown) HOST.soundCheckShown();
     if (HOST.focus && HOST.focus.sound) HOST.focus.sound();   // (focus mode's Sound and a narrow bar's icon follow it)
   }
   // The bar's Narration button (v404; the owner, 24 December 2026: "please put narration sounds to default off everywhere"),
   // beside Sound in a story that has a recording: on while the narration is on and the sound with it, so it says what you
   // hear. Off, a press turns it on, and the sound too where that is off (you hear what you asked for); on, a press turns
-  // the narration alone off and the effects go on. In a shared room a page's narration is the room's, so the press is for
-  // everyone there (HOST.xr.setVoice), and the title says so; only the sound off here: the press turns it on here alone
+  // the narration alone off and the effects go on. Both saved on and no tap yet (after a reload: Sound says Play sound),
+  // nothing sounds, so it says off too, and the press only starts the sound, as Sound's own does. In a shared room the press
+  // is this device's alone (HOST.xr.setVoice: an override, never the room's), and the title says so
   const inRoom = () => !!(HOST.collab && HOST.collab.look && HOST.collab.look());
-  function voiceShown(has) {
-    const b = document.getElementById('btnVoice'), off = voiceOff(), on = !muted() && !off, all = inRoom() ? ' for everyone in this room' : '';
+  function voiceShown(has, l) {
+    const b = document.getElementById('btnVoice'), off = voiceOff(), wait = !muted() && !off && l === 'Play sound', on = !muted() && !off && !wait;
+    const here = inRoom() ? 'Narration on this device only: turn it ' : '';
     const t = on ? 'Narration on' : 'Narration off', p = on ? 'true' : 'false';
     if (b.hidden === has) b.hidden = !has;
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-pressed') !== p) b.setAttribute('aria-pressed', p);
-    b.title = on ? 'Turn the narration off' + (all || ' (the effects go on)') : !off ? 'Turn the sound on here (narration and effects)' : 'Turn the narration on' + all + (muted() ? ', and the sound' + (all ? ' here' : '') : '');
+    b.title = wait ? 'Start the sound (narration and effects)' : on ? (here ? here + 'off' : 'Turn the narration off (the effects go on)') :
+      !off ? 'Turn the sound on (narration and effects)' : (here ? here + 'on' : 'Turn the narration on') + (muted() ? ', and the sound' : '');
   }
   function voiceToggle() {
     const on = muted() || voiceOff();
+    if (!on && (shown() === 'Play sound' || performance.now() - A.on < 800)) { unlock(); return; }   // (this press, or the one just now, starts the sound: toggle)
     if (HOST.xr && HOST.xr.setVoice && voiceOff() === on) HOST.xr.setVoice(on);
     note(on ? 'narration turned on' : 'narration turned off');
     if (on && muted()) mute(false); else { if (on) unlock(); changed(); }
@@ -1802,7 +1806,7 @@ HOST.audio = (function () {
   }
   // the lines Sound check shows, on the page and in the headset (why the narration is off: the room's, a headset session's
   // own, or this headset's own in the room until the lobby)
-  const WHY_OFF = { room: ', for everyone in this room', 'room+': ', for everyone in this room', 'own+': ', this headset\'s own', 'mine+': ', this headset\'s own in this room until the lobby' };
+  const WHY_OFF = { room: ', for everyone in this room', mine: ', this device\'s own in this room', 'room+': ', for everyone in this room', 'own+': ', this headset\'s own', 'mine+': ', this headset\'s own in this room until the lobby' };
   function report() {
     const c = A.ctx, el = A.el, N = A.cur, ua = navigator.userActivation, e = engine(N);
     const num = x => (x == null || !isFinite(x) ? '-' : x.toFixed(1));
@@ -2067,10 +2071,11 @@ Object.assign(HOST.xr, (function () {
   // i can turn it off or on for every headset in the room at once (each headset could still turn it on or off
   // individually and this would then reset once the headset goes into the lobby"): its own value (xvoice, kept as
   // xrNarration2), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
-  // in a room the room's (look's voice, once written) unless this headset changed its own there: an override for that
+  // in a room the room's (look's voice, once written) unless this device changed its own there: an override for that
   // room ({ code, vg, on }, xrNarrRoom), never written to the room, dropped when the room's vg moves on (a press of
   // Narration for everyone: the menu's On for all / Off for all, the page's Shared dialog), when this headset goes to Back
-  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn2 and, in a room, the room's
+  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. A page the same (v404: its bar's Narration button in
+  // a room is that page's alone, never every headset's), its own value narrationOn2 elsewhere, which no room changes (keep)
   // (OWN0: the defaults, also what the room's settings reset puts back: defaults() below, v328)
   // (the defs: this device's own values; in a room the room's look shows over labels, cards, free moving and the sound
   // effects, and its default over the subtitles and the narration; the effects on by default, only a device that turned them
@@ -2088,7 +2093,7 @@ Object.assign(HOST.xr, (function () {
   // (their old names, until v403: keepOwn below had written the old default, on, on devices whose person never chose it, so
   // every device starts once on the new one)
   S.put('narrationOn', null); S.put('xrNarration', null);
-  // (this headset's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
+  // (this device's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
   S.def({ key: 'narrRoom', store: 'xrNarrRoom', def: null, kind: 'json', scope: 'ownOverRoom',
     parse: w => { const o = JSON.parse(w); return o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg) ? { code: o.code, vg: o.vg, on: o.on } : null; },
     get: () => (ovr ? Object.assign({}, ovr) : null), set: v => { ovr = v && typeof v.code === 'string' && typeof v.on === 'boolean' && Number.isFinite(v.vg) ? { code: v.code, vg: v.vg, on: v.on } : null; keepOvr(); } });
@@ -2121,9 +2126,9 @@ Object.assign(HOST.xr, (function () {
     if (HOST.collab && HOST.collab.setLook && HOST.collab.setLook(o)) return;   // in a room: written for everyone there
     Object.assign(own, o); keepOwn();
   }
-  // the narration: this headset's override in the room L (or null: none, or one for another room, or one the room's vg has
+  // the narration: this device's override in the room L (or null: none, or one for another room, or one the room's vg has
   // moved past, which is dropped: a press for everyone since), and what decides it now ('room', 'own' or 'mine': the
-  // override; on a page 'room' or 'own')
+  // override), on a page as in a headset session
   function override(L) {
     if (!ovr || !L || !L.code) return null;
     if (ovr.code !== L.code || ovr.vg !== (L.vg || 0)) { ovr = null; keepOvr(); return null; }
@@ -2131,27 +2136,20 @@ Object.assign(HOST.xr, (function () {
   }
   function voiceWhy() {
     const L = room();
-    if (!HOST.inXR()) return L && L.vset ? 'room' : 'own';
     if (L && override(L)) return 'mine';
     return L && L.vset ? 'room' : 'own';
   }
   function voice() {
     const why = voiceWhy(), L = room();
-    if (!HOST.inXR()) return look().voice !== false;
-    return why === 'mine' ? ovr.on : why === 'room' ? L.voice !== false : own.xvoice;
+    return why === 'mine' ? ovr.on : why === 'room' ? L.voice !== false : HOST.inXR() ? own.xvoice : own.voice;
   }
-  // this device's own narration (the menu's Narration row, the story panel's button, Sound check): in a headset session
-  // its own (outside a room) or its override for this room; on a page in a room the room's, for everyone (a page follows
-  // the room's narration, so its press is the room's), else narrationOn2
+  // this device's own narration (the menu's Narration row, the story panel's button, the page's bar): in a room its
+  // override for that room, elsewhere its own (a headset session's or the page's); never the room's (setVoiceAll)
   function setVoice(on) {
     on = !!on;
     const L = room();
-    if (HOST.inXR()) {
-      if (L && L.code) { ovr = { code: L.code, vg: L.vg || 0, on }; keepOvr(); } else { own.xvoice = on; keepOwn(); }
-      return;
-    }
-    if (L && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(on)) return;
-    own.voice = on; keepOwn();
+    if (L && L.code) { ovr = { code: L.code, vg: L.vg || 0, on }; keepOvr(); return; }
+    own[HOST.inXR() ? 'xvoice' : 'voice'] = on; keepOwn();
   }
   return {
     labels: () => look().labels,
@@ -2172,7 +2170,7 @@ Object.assign(HOST.xr, (function () {
     setSfx(on) { setLook({ sfx: !!on }); },
     // the narration that applies to this device now (a headset session's, else the page's), this device's own setting,
     // the room's for every headset and page in it (a press for everyone: vg moves on, so every headset's own goes), both
-    // own values at once (#voice=on|off in a link), why it is what it is ('room', 'own', 'mine'), and this headset's
+    // own values at once (#voice=on|off in a link), why it is what it is ('room', 'own', 'mine'), and this device's
     // override dropped (shared.js: 'lobby', 'leave')
     voice, setVoice, voiceWhy,
     setVoiceAll(on) { if (HOST.collab && HOST.collab.setVoiceAll && HOST.collab.setVoiceAll(!!on)) return; setVoice(on); },
@@ -2186,10 +2184,11 @@ Object.assign(HOST.xr, (function () {
     // this device's own value (shared.js: a sound switch a room never wrote stays each device's)
     mine: k => own[k],
     // the room's value, kept as this device's own (shared.js, when the room's changes): it stays after leaving (a sound
-    // switch the room never wrote comes back as this device's own, so nothing changes)
+    // switch the room never wrote comes back as this device's own, so nothing changes); the narration not: turned on for
+    // everyone in a room, it is off again after it on a device that never turned it on itself (v404)
     keep(o) {
       if (!o || !LABELS.includes(o.labels) || !LABELS.includes(o.cards)) return;
-      const n = { labels: o.labels, cards: o.cards, free: !!o.free, subs: own.subs, sfx: o.sfx !== false, voice: o.voice !== false };
+      const n = { labels: o.labels, cards: o.cards, free: !!o.free, subs: own.subs, sfx: o.sfx !== false };
       if (Object.keys(n).every(k => n[k] === own[k])) return;
       Object.assign(own, n); keepOwn();
     },
@@ -5464,7 +5463,7 @@ HOST.soundCheckShown = function () {
     fx.setAttribute('aria-pressed', on ? 'true' : 'false'); if (fx.textContent !== t) fx.textContent = t;
     if (document.activeElement !== vol) vol.value = String(Math.round(HOST.sfx.volume() * 100));
   }
-  if (vo) { const on = HOST.xr.voice(), t = 'Narration: ' + (on ? 'on' : 'off'); vo.setAttribute('aria-pressed', on ? 'true' : 'false'); if (vo.textContent !== t) vo.textContent = t; }
+  if (vo) { const L = HOST.collab && HOST.collab.look && HOST.collab.look(), on = L ? L.voice !== false : HOST.xr.voice(), t = 'Narration: ' + (on ? 'on' : 'off'); vo.setAttribute('aria-pressed', on ? 'true' : 'false'); if (vo.textContent !== t) vo.textContent = t; }
   const t = HOST.audio.report().join('\n');
   const pre = el.querySelector('pre');
   if (pre.textContent !== t) pre.textContent = t;
@@ -7858,7 +7857,7 @@ HOST.bare = (function () {
     if (sc) {
       const v = sc.dataset.snd;
       if (v === 'sfx') HOST.sfx.set(!HOST.sfx.on());   // (turned on, the click's own sound says so)
-      else if (v === 'voice') HOST.xr.setVoice(!HOST.xr.voice());
+      else if (v === 'voice') HOST.xr.setVoiceAll(sc.getAttribute('aria-pressed') !== 'true');   // (in a room for everyone, as its text says and it shows)
       else if (v === 'sfx:try') HOST.sfx.demo();
       else if (v.startsWith('beep:')) HOST.audio.beep(v.slice(5)); else if (v === 'reset') HOST.audio.reset(); else HOST.audio.setEngine(v);
       HOST.soundCheckShown();

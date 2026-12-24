@@ -31,15 +31,15 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `topo` | Tissue topology | looks numbers up (`TDATA`) |
 | `pass` | Networks for everyone | English and German |
 | `soil` | Soil microbes | looks numbers up (`SDATA`) |
-| `cdk5` | Brain kinase | Experiments; `CDATA`, the authors' layouts |
-| `exposome` | Invisible threads | Experiments |
-| `proteins` | Network medicine | Experiments |
+| `cdk5` | Brain kinase | Earlier; `CDATA`, the authors' layouts |
+| `exposome` | Invisible threads | Earlier |
+| `proteins` | Network medicine | Earlier |
 | `spatial` | Spatial interactome | |
 | `ppicell` | Back into the cell | |
-| `flock`, `robots` | Flock, Robot gang | Experiments; live simulations |
+| `flock`, `robots` | Flock, Robot gang | Earlier; live simulations |
 | `tutorial` | Tutorial | an introduction (`intro: true`), last in the list |
-| `crowds` | Protein crowds | Experiments |
-| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Experiments; from the Earth inwards |
+| `crowds` | Protein crowds | Earlier |
+| `zoom`, `dive`, `dive3` | One thread, All the way in, All the way in 3 | Earlier (`dive3`: Experiments); from the Earth inwards |
 | `future` | The future, remade | Experiments; a remake of `lbi` |
 | `muscle` | The living muscle | Experiments; a remake of `nmd` |
 | `ppicell3d` | The living cell | Experiments; a remake of `ppicell` |
@@ -51,10 +51,10 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `micro3d` | The living city | Experiments; a remake of `micro` |
 | `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
 | `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
-| `drawlab` | Draw lab: hidden balls | Experiments |
-| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
-| `cellstress`, `hello` | Cell stress test, the example package | Experiments |
-| `picnic` | On the blanket | Experiments; a test of the look |
+| `drawlab` | Draw lab: hidden balls | Earlier |
+| `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
+| `cellstress`, `hello` | Cell stress test, the example package | Earlier |
+| `picnic` | On the blanket | Earlier; a test of the look |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed

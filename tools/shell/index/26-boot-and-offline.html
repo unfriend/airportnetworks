@@ -13,7 +13,7 @@
     if (sc) {
       const v = sc.dataset.snd;
       if (v === 'sfx') HOST.sfx.set(!HOST.sfx.on());   // (turned on, the click's own sound says so)
-      else if (v === 'voice') HOST.xr.setVoice(!HOST.xr.voice());
+      else if (v === 'voice') HOST.xr.setVoiceAll(sc.getAttribute('aria-pressed') !== 'true');   // (in a room for everyone, as its text says and it shows)
       else if (v === 'sfx:try') HOST.sfx.demo();
       else if (v.startsWith('beep:')) HOST.audio.beep(v.slice(5)); else if (v === 'reset') HOST.audio.reset(); else HOST.audio.setEngine(v);
       HOST.soundCheckShown();

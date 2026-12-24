@@ -33,7 +33,7 @@ resolution and automatic quality first), and 06, 11 and 13 wrap it in turn. A pa
 | `13-inputs-guard-and-frame-counts.js` | controllers after standby, `HOST.inputsGuard`, and the story's frame counted, `HOST.perf` |
 | `14-starting-and-swapping-stories.js` | `HOST.teardown`, `stories`, `stage`, `meta`, `page`, `pages`, `start`, `storyFault`, `run` (with `factoryRun`, `startFailed` and `lateCheck`: a story that fails to start or while it is built, v396), `next`, `swap`, `rerun`, `place`, `putPlace`, `go` |
 | `15-links-out.js` | the link gate, `HOST.link`, and `#linkend` |
-| `16-menu-and-address.js` | the two sets of cards, `HOST.menu`; the address and title: `urlLater`, `addr`, `setUrl`, `chrome`, `count` |
+| `16-menu-and-address.js` | the three sets of cards, `HOST.menu`; the address and title: `urlLater`, `addr`, `setUrl`, `chrome`, `count` |
 | `17-sound-check-and-repeat.js` | Sound check on the page, `HOST.soundCheck`; Repeat, `HOST.repeat`, `setRepeat`, `toggleRepeat` |
 | `18-slideshow-and-panels.js` | the slideshow, `HOST.slides`, and panels per story, `HOST.panels` |
 | `19-focus-phones-and-back-button.js` | focus mode, `HOST.focus`; phones and tablets, `HOST.handheld`; the back button, `HOST.hist` |

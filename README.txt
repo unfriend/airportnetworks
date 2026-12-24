@@ -1037,10 +1037,10 @@ sound with it; another turns the voice alone off). On a phone both are icons in
 the foot bar, the Narration one a speech bubble, and Narration is in the ... menu
 too. In a headset (VR or AR) the effects are on from the start and the voice is
 turned on with the story panel's button (Narration on / Narration off) or the
-menu's Narration row. In a shared room the button on a page is for everyone
-there; the menu's Circles tab has Narration for everyone here (On for all, Off for all),
-and the page's Shared dialog the same: each headset can still change its own
-afterwards, until it goes to Back to the lobby. Muted, a story runs on its own clock with its subtitles. Browsers
+menu's Narration row. In a shared room these are for that
+device only; the menu's Circles tab has Narration for everyone here (On for all, Off for all),
+and the page's Shared dialog the same: each device can still change its own
+afterwards, until it goes to Back to the lobby or leaves the room. Muted, a story runs on its own clock with its subtitles. Browsers
 only start sound after a tap or click: the first one in the app (Enter VR
 counts) starts it for every story, also when you change story inside the
 headset. If the button says Play sound, press it. Without the file the story runs silently, at a pace that leaves time

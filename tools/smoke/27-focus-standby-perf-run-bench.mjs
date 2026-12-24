@@ -402,7 +402,14 @@ block('narration off', async () => {
       out.push(await now(p));
       await p.reload();
       await p.waitForFunction(up, null, { timeout: 60000 });
-      out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnVoice').textContent, localStorage.getItem('narrationOn'), localStorage.getItem('narrationOn2')].join()));
+      // (both saved on, no tap yet: Sound waits for one, nothing sounds and Narration says so; the first press of it only starts
+      // the sound, the next turns the voice off: the review of v404)
+      const both = () => p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnSound').textContent, document.getElementById('btnVoice').textContent, document.getElementById('btnVoice').getAttribute('aria-pressed'), localStorage.getItem('narrationOn'), localStorage.getItem('narrationOn2')].join());
+      out.push(await both());
+      await p.click('#btnVoice');
+      if (!await voice(p, true)) errors.push('Narration pressed after a reload with both on: no voice');
+      out.push(await both());
+      await p.waitForTimeout(1000);
       await p.click('#btnVoice');
       out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnVoice').textContent].join()));
       await p.evaluate(() => HOST.audio.mute(true));
@@ -410,7 +417,7 @@ block('narration off', async () => {
       if (!await voice(p, true)) errors.push('Narration pressed with the sound off: no voice');
       out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnSound').textContent, document.getElementById('btnVoice').textContent].join()));
       const want = ['true,Sound off,Narration off,false,false,false,false,true', 'false,Sound on,Narration off,false,false,true,false,true', 'false,Sound on,Narration on,true,true,true,true,false',
-        'false,true,Narration on,,on', 'false,false,Narration off', 'false,true,Sound on,Narration on'];
+        'false,true,Play sound,Narration off,false,,on', 'false,true,Sound on,Narration on,true,,on', 'false,false,Narration off', 'false,true,Sound on,Narration on'];
       want.forEach((w, i) => { if (out[i] !== w) errors.push(`narration off, look ${i + 1}: ${out[i]}, not ${w}`); });
     } finally { await ctx.close(); }
   });

@@ -32,32 +32,32 @@
 - 2109: Panels per story (4.2 KB)
 - 2155: Developer mode (`HOST.dev`) (9.3 KB)
 - 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2320: Sound belongs to the shell (`HOST.audio`) (12.3 KB)
-- 2445: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2494: The two sound switches and the narration switch (4.6 KB)
-- 2549: What plays when, and the background (2.3 KB)
-- 2582: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2615: Sounds inside the stories (phase 2) (4.5 KB)
-- 2656: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2715: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2779: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2838: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2903: Run logs (*Record a run*) (16.1 KB)
-  - 3052: Reading notes in a headset (v148) (2.4 KB)
-- 3078: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3214: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3517: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3592: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3683: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3704: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3793: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3859: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3977: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4022: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4032: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4053: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4170: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4263: From CLAUDE.md (6.1 KB)
+- 2320: Sound belongs to the shell (`HOST.audio`) (12.5 KB)
+- 2447: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2496: The two sound switches and the narration switch (4.7 KB)
+- 2551: What plays when, and the background (2.3 KB)
+- 2584: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2617: Sounds inside the stories (phase 2) (4.5 KB)
+- 2658: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2717: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2781: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2840: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2905: Run logs (*Record a run*) (16.1 KB)
+  - 3054: Reading notes in a headset (v148) (2.4 KB)
+- 3080: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3216: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3519: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3594: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3685: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3706: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3795: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3861: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3979: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4024: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4034: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4055: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4172: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4265: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2390,9 +2390,11 @@ measurable and switchable, then the default. Full list of what compat does: `too
   - The Narration button (v404, `#btnVoice`, `HOST.audio`'s `voiceShown` and `voiceToggle`), beside Sound in a story's
     top bar where the story has a recording: *Narration on* only while the voice can be heard (the switch on and the sound
     on), else *Narration off*. A press on *off* turns the switch on, and the sound with it where that is off; a press on
-    *on* turns the narration alone off, the effects going on. In a shared room a page's narration is the room's, so the
-    press is for everyone there (`HOST.xr.setVoice`, as the Shared dialog's), and the title says so; with the room's
-    narration on and only this page's sound off, the press turns the sound on here and writes nothing. Focus mode has it as
+    *on* turns the narration alone off, the effects going on. Both saved on and no tap yet (after a reload: Sound says
+    *Play sound*), it says *Narration off*, since nothing sounds, and the press only starts the sound (as Sound's own; the
+    one within 0.8 s of the sound's start too). In a shared room the press is this device's alone, as a headset's own is
+    there (`HOST.xr.setVoice`: the override `narrRoom`, never written to the room), and the title says so (*Narration on this
+    device only: ...*); for everyone there are the Shared dialog and the headset menu's Circles tab. Focus mode has it as
     an icon in the foot bar (`#fcVoice`, a speech bubble, struck through while off; not in explore mode) and in words in
     More, a narrow top bar without focus mode in More once it has no room; never on the Stories screen (Sound check and the
     Shared dialog have the switch). Followed by `N.sync`, so a change made elsewhere shows at once.
@@ -2510,25 +2512,25 @@ measurable and switchable, then the default. Full list of what compat does: `too
   off, and another setting written leaves it out of the key),
   else this device's own (`sfxOn`, only `'off'` saved keeps them off),
   which keeps a room's last value after leaving it,
-  as the headsets' settings do. `#sfx=on|off` and `#voice=on|off` in a link (the latter both of this device's own
+  as the headsets' settings do (the narration does not: a room never changes a device's own, v404). `#sfx=on|off` and `#voice=on|off` in a link (the latter both of this device's own
   narration values, the page's and a headset session's: `HOST.xr.setVoiceOwn`).
-- The narration (on once turned on; a room-wide switch for every headset, each headset's own choice reset at the lobby). What
+- The narration (on once turned on; a room-wide switch for every headset, each device's own choice reset at the lobby). What
   applies (`HOST.xr.voice()`, and why, `HOST.xr.voiceWhy()`: `'room'`, `'own'` or `'mine'`):
-  - On a page: in a room the room's (`look`'s `voice`, once written), else `narrationOn2` (**off by default** since v404). A page's press (the bar's Narration button, Sound
-    check, the Shared dialog) in a room is the room's for everyone (below), outside a room its own.
-  - In a headset session outside a room: this headset's own (`xrNarration2`), **off by default** and remembered once
-    turned on (the menu's *Narration* row, the story panel's button).
-  - In a headset session in a room: this headset's own for the room if it changed it there (an override, `{ code, vg,
-    on }` kept as `xrNarrRoom`, never written to the room, so it survives a new session in the same room), else the
-    room's `voice` when written, else this headset's own (off by default). The override goes when the room's `vg` moves
-    on (a press for everyone: every headset follows it at once), when this headset goes to Back to the lobby (walking
-    in or *Go in*: where the shell calls the story's `lobby` hook, `HOST.xr.voiceDrop('lobby')`) and when it leaves the
-    room (`voiceDrop('leave')`; another room's code drops it too).
+  - Outside a room: this device's own, **off by default** and remembered once turned on: a page's (`narrationOn2`, off by
+    default since v404; the bar's Narration button, Sound check, the Shared dialog) and a headset session's
+    (`xrNarration2`; the menu's *Narration* row, the story panel's button).
+  - In a room, in a headset session and (v404) on a page: this device's own for the room if it changed it there (an
+    override, `{ code, vg, on }` kept as `xrNarrRoom`, never written to the room, so it survives a new session or a reload
+    in the same room, and holds for the device's page and session alike), else the room's `voice` when written, else this
+    device's own (off by default). Set by the menu's row, the story panel's button and a page's bar. The override goes when
+    the room's `vg` moves on (a press for everyone: every device follows it at once), when this device goes to Back to the
+    lobby (walking in or *Go in*: where the shell calls the story's `lobby` hook, `HOST.xr.voiceDrop('lobby')`) and when it
+    leaves the room (`voiceDrop('leave')`; another room's code drops it too).
   - For everyone (`HOST.xr.setVoiceAll(on)`, `HOST.collab.setVoiceAll(on)`): a write of `look` with `voice` and `vg`
     one more (FORMAT networks-36: an older device writing `look` would drop `vg`), so a press always means "set every
     headset and page here to this". From the headset menu's Circles tab (*Narration for everyone here*: *On for all*
-    and *Off for all*, `voiceall:on` and `voiceall:off`, lit by the room's value, with a note) and the page's Shared
-    dialog (its Sound row's Narration in a room). Every write of `look` keeps `vg` (`setLook`).
+    and *Off for all*, `voiceall:on` and `voiceall:off`, lit by the room's value, with a note), the page's Shared
+    dialog (its Sound row's Narration in a room) and Sound check on a page's Stories screen (its text says so). Every write of `look` keeps `vg` (`setLook`).
   Rows: the headset's menu (*Sound: on/off*, this headset's mute, then *Sound
   effects: on/off* and *Narration: on/off* side by side under Subtitles and
   Panels, then *Effects volume* with a note: the volume and the narration this headset's own, until the lobby, Sound
@@ -4284,8 +4286,8 @@ These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word
     effects (`HOST.xr.sfx()`, through `HOST.sfx.on()` and `set()`) and Narration (`HOST.xr.voice()`, the narration that
     applies now: off, the narration is silent and the story runs on its clock; effects and subtitles go on); Sound
     effects in a room the room's (key `look`; one the room never wrote stays the device's own), else the device's own
-    (`sfxOn`); the narration on a page the room's or `narrationOn2`, in a session in a room this headset's own for the
-    room until the lobby (`xrNarrRoom`, never written to the room) else the room's, which Narration for everyone sets
+    (`sfxOn`); the narration in a room this device's own for the room until the lobby (`xrNarrRoom`, never written to the room; a
+    page's too since v404) else the room's, which Narration for everyone sets, else the device's own
     (`look`'s `vg` moves on); the effects' volume is always the device's own.
   - Only the flock and the pass story have a background, and `vacuum` is the only continuous sound (the owner, 30
     October 2026: the other backgrounds and the machines' hum went; never bring them back unasked). Stories ask for them

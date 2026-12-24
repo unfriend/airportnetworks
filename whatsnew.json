@@ -11,6 +11,7 @@
     "Stories, Experiments, Earlier experiments, and back again by the last card, on a laptop, on a phone and in the headset, by controller and by hand.",
     "Start a story from Earlier experiments, then open Stories again: the same cards are back.",
     "In a story on a laptop and on a phone: Sound gives the effects only, Narration the voice, and it is still on after a reload. In the headset the voice is off until you press Narration on the story's panel, also if you had it on before.",
+    "In a shared room, on a laptop or a phone: Narration in the story's bar changes only that device; the Shared dialog's Narration changes everyone's.",
     "In a shared room: switch an earlier experiment off in developer mode, and its card is gone from every device at the circle."
   ],
   "untested": [

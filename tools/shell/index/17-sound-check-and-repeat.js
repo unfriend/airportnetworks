@@ -20,7 +20,7 @@ HOST.soundCheckShown = function () {
     fx.setAttribute('aria-pressed', on ? 'true' : 'false'); if (fx.textContent !== t) fx.textContent = t;
     if (document.activeElement !== vol) vol.value = String(Math.round(HOST.sfx.volume() * 100));
   }
-  if (vo) { const on = HOST.xr.voice(), t = 'Narration: ' + (on ? 'on' : 'off'); vo.setAttribute('aria-pressed', on ? 'true' : 'false'); if (vo.textContent !== t) vo.textContent = t; }
+  if (vo) { const L = HOST.collab && HOST.collab.look && HOST.collab.look(), on = L ? L.voice !== false : HOST.xr.voice(), t = 'Narration: ' + (on ? 'on' : 'off'); vo.setAttribute('aria-pressed', on ? 'true' : 'false'); if (vo.textContent !== t) vo.textContent = t; }
   const t = HOST.audio.report().join('\n');
   const pre = el.querySelector('pre');
   if (pre.textContent !== t) pre.textContent = t;
