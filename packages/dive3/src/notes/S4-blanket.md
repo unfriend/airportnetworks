@@ -23,6 +23,9 @@ a ribbon. What is printed are grey blocks and a small sun over water, no letters
 - **Two pictures.** `blanket.wool` (512, one repeat of the tartan, 256 mm, a twill of 104 yarns; it repeats 8 times over `aUv`) and
   `blanket.light` (512, over the whole flat cloth: red and blue the way it faces, x and z of the content; green the open sky; alpha the sun). The
   second keeps the folds and shadows the same on every level, so the levels change unseen. On the turned corner it holds the underside.
+- **The wool's smaller copies are its own** (`woolAt`; `blanket.wool.1` to `.3`; `blanketCalm` in `sets/blanket.js`). In those a card makes, the steps of the twill stay as strong as in the large picture and crawl
+  as you move, where a yarn is a pixel or two wide (looking back at Z -1.3: 17.7 of a thousand pixels went up, down and up again; now 8.6, most of them the shoe's laces). In ours they are
+  paler from copy to copy (`CALM`), and only the tartan is left, its lines sharp. No cost: the same picture, the same room on the card.
 - **The turned corner** must never look like a hole: a fold at 45 degrees maps this tartan onto itself, and its lines ran on into
   those beside it. So the reverse reads the tartan 148 mm further on (`TURNED` in `picnic-cloth.mjs`, 0.578125 in `sets/blanket.js`: change both),
   is paler and more orange, its free edges stand 17 mm up, and the wool close beside them is shaded (`shade`).

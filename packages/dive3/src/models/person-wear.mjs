@@ -13,6 +13,7 @@ import { legs } from './person-pose.mjs';
 import { cut, whole, merge, rims, thin } from './person-make.mjs';
 import { sampled, drape, finer, evened } from './person-drape.mjs';
 import { hemY, bandY, button } from './person-cloth.mjs';
+import { section } from './organs-base.mjs';
 
 const wv = noise3(71), wv2 = noise3(73), strip = m => { for (const c of ['tan', 'cut', 'uv', 'face']) delete m[c]; return m; };
 // (two pieces of field side by side as one distance)
@@ -97,8 +98,10 @@ export function teeRaw(F, cell = 7) {
 const seg2 = (x, y, a, b) => { const ux = b[0] - a[0], uy = b[1] - a[1], t = clamp(((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy)); return [Math.hypot(x - a[0] - t * ux, y - a[1] - t * uy), t, ((x - a[0]) * uy - (y - a[1]) * ux) / Math.hypot(ux, uy)]; };
 const thighs = (L, a, b) => ['right', 'left'].flatMap(k => { const t = L[k].th, s = k === 'right' ? -1 : 1; return [roundCone(add(J(k, 'hip'), [s * 4, 6, -6]), t.P(0.72, 2), a, b), roundCone(add(t.P(0.2), [s * 6, 0, -26]), add(t.P(0.74), [s * 6, 0, -22]), a - 16, b - 10)]; });
 const seat = r => [ellipsoid(A(-78, 868, -92), null, [82 + r, 78 + r, 52]), ellipsoid(A(78, 868, -92), null, [82 + r, 78 + r, 52]), ellipsoid(A(0, 846, 22), null, [40 + r, 46 + r, 36 + r])];
+const lap = roundCone(A(4, 690, -10), A(5, 760, -8), 26, 14);
+export const hips = (L = legs()) => lying(diff(22, union(26, offset(torso(), 1.5, 2), ...thighs(L, 86, 74), ...seat(-6)), lap));   // (what they hang on)
 export function shortsRaw(F, cell = 8) {
-  const L = legs(), lap = roundCone(A(4, 690, -10), A(5, 760, -8), 26, 14), hull = lying(diff(22, union(26, offset(torso(), 1.5, 2), ...thighs(L, 86, 74), ...seat(-6)), lap)), B = sampled(compile(union(0, hull, L.right.node, L.left.node)), [-230, -330, -140], [340, 150, 150], 5);
+  const L = legs(), hull = hips(L), B = sampled(compile(union(0, hull, L.right.node, L.left.node)), [-230, -330, -140], [340, 150, 150], 5);
   const cutAt = Object.fromEntries(['right', 'left'].map(k => [k, legCut(L[k].th, k)])), on = (k, p) => dist(p, L[k].th.P(clamp(dot(sub(p, L[k].th.a), L[k].th.t) / L[k].th.l))), side = p => (dot(sub(p, L.right.th.a), L.right.th.t) > 60 && on('right', p) < on('left', p) ? 'right' : 'left'), end = p => cutAt[side(p)](p);
   let m = surface(lying(diff(22, union(26, offset(torso(), 5, 2), ...thighs(L, 97, 87), ...seat(3)), lap), 34), { box: [[-230, -330, -140], [340, 130, 150]], cell, lip: 2.6 });
   m = cut(m, p => p[1] - bandY(p[0]))[0]; for (const k of ['right', 'left']) m = cut(m, p => (side(p) === k ? cutAt[k](p) - 8 : -9))[0]; m = evened(whole(m, 0.2), 2, 0.3);
@@ -124,9 +127,11 @@ export function makeShorts(F, cell = 8) {
   const loops = [-150, -62, 64, 152].map(x => { const a = Math.abs(x) > 100 ? 0.62 : 0.16, dir = norm([-Math.sign(x) * Math.sin(a), 0, -Math.cos(a)]), P = [], T = [], U = [-1, -0.8, 0.8, 1], V = [0, 0.05, 0.2, 0.5, 0.8, 0.95, 1]; for (const v of V) for (const u of U) { const y = mix(bandY(30) - 45, bandY(30) - 1, v), q = land([30 + x + u * 5.2 * Math.cos(a) - dir[0] * 300, y, 10 - dir[2] * 300], dir), h = (Math.abs(u) > 0.9 ? 0.2 : 2.6) * smooth(0, 0.12, v) * smooth(1, 0.9, v) + 1.2 * Math.sin(v * Math.PI) - 0.3; P.push(...mad(q, up(q), h)); } for (let j = 0; j + 1 < V.length; j++) for (let i = 0; i < 3; i++) { const k = 4 * j + i; T.push(k, k + 1, k + 5, k, k + 5, k + 4); } const l = mesh(P, T); if (dot(at(l.nrm, 13), up(at(l.pos, 13))) < 0) { for (let f = 0; f < T.length; f += 3) { const t = l.idx[f]; l.idx[f] = l.idx[f + 1]; l.idx[f + 1] = t; } for (let i = 0; i < l.nrm.length; i++) l.nrm[i] *= -1; } return dressed(l, (p, N, i) => { const v = V[Math.floor(i / 4)], u = Math.abs(U[i % 4]); return mul(mix3(mix3(ink, dk, 0.35), worn, v < 0.1 || v > 0.9 ? 0.25 : 0), u > 0.9 ? 0.6 : 0.82); }, PART.shorts, () => 3); });
   const bp = land([flyX(90) + 10, bandY(40) - 18, 400], [0, 0, -1]); return merge([tucked(thin(m, 4480)), ...loops, button(bp, up(bp), '#4a4e58', '#9a9ca4'), shade(m)].map(strip));
 }
-// what one would see down inside the band, between it and the skin: more of the same cloth, in its own shade, from the cloth in under the skin
+// what one would see down inside the band, between it and the skin: more of the same cloth, in its own shade, from the cloth in under the skin, and
+// no further than the belly's lining (organs-tent.mjs), or it is a black hoop to whoever is inside
+const within = q => { const c = section(q[1] + 877); return (Math.abs(q[0] - 30) / c.W) ** c.n + (Math.abs(q[2] - c.z) / c.D) ** c.n < 1; };
 const shade = m => {
-  const n = 60, pos = [], idx = [], B = build(m), c = [30, 0, -20]; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, d = [Math.cos(a), 0, Math.sin(a) * 0.8], o = [c[0], bandY(30) - 20, c[2]], t = B.ray(o[0], o[1], o[2], d[0], d[1], d[2], 1e6, false), p = mad(o, d, t < 1e6 ? t : 0); pos.push(...p, ...mad(p, norm(d), -34)); const k = 2 * i, b = 2 * ((i + 1) % n); idx.push(k, b, k + 1, b, b + 1, k + 1); }
+  const n = 60, pos = [], idx = [], B = build(m), c = [30, 0, -20]; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, d = [Math.cos(a), 0, Math.sin(a) * 0.8], o = [c[0], bandY(30) - 20, c[2]], t = B.ray(o[0], o[1], o[2], d[0], d[1], d[2], 1e6, false), p = mad(o, d, t < 1e6 ? t : 0), w = norm(d); let l = 34; while (l > 4 && within(mad(p, w, -l - 3))) l--; pos.push(...p, ...mad(p, w, -l)); const k = 2 * i, b = 2 * ((i + 1) % n); idx.push(k, b, k + 1, b, b + 1, k + 1); }
   let q = mesh(pos, idx), up = 0; for (let i = 0; i < count(q); i++) up += q.nrm[3 * i + 1]; if (up < 0) { for (let f = 0; f < idx.length; f += 3) [idx[f + 1], idx[f + 2]] = [idx[f + 2], idx[f + 1]]; q = mesh(pos, idx); }   // (it faces the head)
-  return dressed(q, () => lin('#33425d'), PART.shorts, () => 0.5);
+  return dressed(q, () => lin('#8ea6d2'), PART.shorts, () => 0.5);   // (paler than the cloth: hardly any light comes in there, and in its own blue it was a black wedge by the hip)
 };

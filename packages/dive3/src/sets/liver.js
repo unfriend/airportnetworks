@@ -8,11 +8,12 @@ SETS.liver = function (K) {
   const { THREE } = K, set = K.newSet('liver'), L = ZL('size_liver'), U = ZF('size_liver') / 2, Rd = PL.body.Rd / U, WIDE = .12, Z0 = -.46, Z1 = -2.45, NAME = 'organs.liver', COMB = .56;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, px = Z => DIVE_PX * WIDE / U * Math.pow(10, L - Z), on = Z => Z < Z0 && Z > Z1;
   // (uNet: how much of the lobules' colour shows through, how much of the vessels. uDusk: how far the baked sun is gone, what is there instead, the shade while the hole is narrow)
-  const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) }, uLamp: LOB_GLEAM.uLamp, uHole: LOB_FILM.uHole, uGleam: { value: new THREE.Vector2() }, uThin: { value: new THREE.Vector3(...D3.lin('#a84a34')) }, uRim2: { value: new THREE.Vector4(0, 0, 0, 1) } };
-  // (the picture ends at 28 mm and past that it goes on mirrored: what it shows ends where the side turns away from it. vGleam: half way between your eyes and the lamp)
-  const MOVE = LOB_FILM.glsl + `uniform vec3 uDusk, uLamp; uniform vec2 uNet; uniform vec2 uGleam; varying vec4 vGleam; varying vec4 vHere;
+  const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) }, uLamp: LOB_GLEAM.uLamp, uHole: LOB_FILM.uHole, uHold: BODY_HOLD.u, uGleam: { value: new THREE.Vector2() }, uThin: { value: new THREE.Vector3(...D3.lin('#a84a34')) }, uRim2: { value: new THREE.Vector4(0, 0, 0, 1) } };
+  // (the picture is 56 mm wide and goes on mirrored, over all that is seen from above: the liver has its lobules everywhere, and they come up everywhere at once, by how many pixels one is wide
+  // (uNet); where they are smaller the picture's own coarser levels even them out. Only its underside has none. vGleam: half way between your eyes and the lamp)
+  const MOVE = LOB_FILM.glsl + BODY_HOLD.glsl + `uniform vec3 uDusk, uLamp; uniform vec2 uNet; uniform vec2 uGleam; varying vec4 vGleam; varying vec4 vHere;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vUv = p.xz * ${(1 / COMB).toFixed(4)} + 0.5; vHere.zw = 1.25 * uNet * smoothstep(0.25, 0.6, n.y); vGleam.w = 0.75 - 0.5 * vHere.z; vCol.rgb *= 0.8; vCol.a = mix(vCol.a, 0.34, uGleam.y); vKind.y = mix(vKind.y, 0.42, uGleam.y);
+  vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vUv = p.xz * ${(1 / COMB).toFixed(4)} + 0.5; vHere.zw = 1.25 * uNet * smoothstep(0.0, 0.3, n.y); vGleam.w = 0.75 - 0.5 * vHere.z; vCol.rgb *= 0.8; vCol.a = mix(vCol.a, 0.34, uGleam.y); vKind.y = mix(vKind.y, 0.42, uGleam.y); d3Hold(p);
 }`;
   // (towards the hole the skin grows thin, lit through by the sun; at its very edge there is only a wet film. uRim2: with q the square of the way to the hole's middle, the thinness is x - y q and
   // the film's cover z q + w, so that no root is needed. vHere: the way there, and how strongly the lobules show and the vessels, against how cloudy the skin is)
@@ -29,14 +30,14 @@ void d3Body(inout Surf s, vec3 L) {
     L, Lkey: 'size_liver', child: diveChild('liver'), files: ['organs'], far: null, prime: [], labels: [],
     *build() {
       N.uComb.value = FORMS.tex('organs.comb'); N.uComb.value.wrapS = N.uComb.value.wrapT = THREE.MirroredRepeatWrapping; const geo = FORMS.geo(NAME, 0);
-      mesh = new THREE.Mesh(geo, GLEAMV(D3.mat('wet', { geo, soft: true, move: MOVE, body: BODY, uniforms: N }))); mesh.name = NAME; mesh.renderOrder = -3; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
+      mesh = new THREE.Mesh(geo, GLEAMV(D3.mat('wet', { geo, soft: true, tuck: true, move: MOVE, body: BODY, uniforms: N }))); mesh.name = NAME; mesh.renderOrder = -1.95; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }];
     },
     update(S) {
       const Z = S.dz; LOB_FILM.at(Z); mesh.visible = here(Z); if (!mesh.visible) return;
       const wet = sm(-.8, -1.3, Z), g = 2.4 * wet; LOB_GLEAM.at(Z); N.uGleam.value.set(g, wet); { const r = LOB_FILM.uHole.value.z, w = .18 + .30 * Math.max(0, r), v = .45 * w, S2 = x => x * x;   // (before it opens, r under 0, it is thinnest in the middle)
         const a = r < 0 ? Math.max(0, 1 + r / w) : 1 + r * r / (S2(r + w) - r * r), b = r < 0 ? (a ? a / S2(r + w) : 0) : (a - 1) / (r * r || 1) || 1 / (w * w), d = r < 0 ? Math.min(1, -r / v) : -r * r / (S2(r + v) - r * r); N.uRim2.value.set(a, b, r < 0 ? (d < 1 ? (1 - d) / S2(r + v) : 0) : 1 / (S2(r + v) - r * r), d); }
-      { const open = Z < LOB_FILM.OPENS + .1; D3.melting(mesh.material, open); mesh.renderOrder = open ? .05 : -3; }   // (its thin edge lies over what stands under it: after it)
+      { const open = Z < LOB_FILM.OPENS + .1; D3.melting(mesh.material, open); mesh.renderOrder = open ? .05 : -1.95; }   // (its thin edge lies over what stands under it: after it)
       N.uNet.value.set(.70 * sm(-1.2, -1.5, Z), .62 * sm(-.7, -1.1, Z));
       N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },

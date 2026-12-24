@@ -71,9 +71,9 @@ const edited = (f, t) => EDITS.filter(e => e[0] === f).reduce((s, [, a, b]) => {
 // The budget of src/SPEC.md, MB: target and limit a file; a third over a target is allowed only while the whole is under.
 const DATA = { earth: [4.3, 5.7], city: [2.4, 3.2], park: [1.7, 2.6], person: [1.6, 2.1], blanket: [.55, .75], organs: [1.2, 1.6], tissue: [2.4, 3.2], cells: [.7, .9], cell: [1.4, 1.9], nucleus: [1.4, 1.9], dna: [1.1, 1.5], around: [.8, .9] };
 // TEX_ALL was 100 until 22 December 2026: SPEC.md section 9 says why it is 120. TEX_OWN: what is drawn at the load and in no file (the grain, the noise,
-// the nucleus's own grain, the city's heights, the lobules' outlines, the red cells' ways). UNSENT: pictures of the files that no material names, so they never reach the card
+// the nucleus's own grain, the city's heights, the lobules' outlines, the red cells' ways). UNSENT: pictures of the files that no material names, so they never reach the card as pictures of their own (the wool's three are the smaller copies of the fourth)
 // (nuc.*: the nucleus's grain is made of them); test H files holds both to what the sets really name
-const DATA_ALL = [18, 24], TEX_ALL = 120, TEX_OWN = 9.4, UNSENT = ['cells.far', 'chrom.far', 'lob.far12', 'lob.far3', 'lob.far3n', 'nuc.clumpsA', 'nuc.clumpsB', 'nuc.cover', 'nuc.map', 'person.far'];
+const DATA_ALL = [18, 24], TEX_ALL = 120, TEX_OWN = 9.4, UNSENT = ['blanket.wool.1', 'blanket.wool.2', 'blanket.wool.3', 'cells.far', 'chrom.far', 'lob.far12', 'lob.far3', 'lob.far3n', 'nuc.clumpsA', 'nuc.clumpsB', 'nuc.cover', 'nuc.map', 'person.far'];
 function sizes() {
   const dir = path.join(here, '..', 'data'), msgs = [], rows = [];
   let mb = 0, tex = TEX_OWN;

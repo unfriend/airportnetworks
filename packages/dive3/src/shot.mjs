@@ -28,6 +28,9 @@
 //      magnified picture differs by more than 0.02, the frame is also predicted as a flat ground at the focus's height and one
 //      in the cutting plane (0.4 units over it), and, where that is still more than 0.02, pixel by pixel by its own depth, for what stands up from its ground; the best of them counts: a pop is in none
 //      of them. What moves by itself (a bead that slides on its sheet, an opening that opens) is in none either: look at the picture. --pass sweeps the cell and the nucleus at twice the size. The worst steps come as pictures (predicted | drawn | difference x 4).
+//      Where the body moves over the liver as you go in (PL.body.lift), a frame is no pure growth of the one before: a step over the limits there is looked at again in parts, half a pixel of that movement
+//      (at the focus) each, and the worst part counts, by the same limits: a movement gets less in a shorter step, a pop does not. The line says how many steps, in how many parts.
+//      --pop <Z>:<mm> or <Z>:<mesh> plants one, to see that it is found: from that Z on the body lies so far to the side, or that mesh is gone
 //   J  changes of level: --swaps <z0:z1|key|all>
 //      Z is scanned (0.005 decades, nothing drawn) for a change of what is drawn (a mesh comes or goes, or draws a tenth
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
@@ -71,7 +74,7 @@ const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swap
 const testing = !!(probesArg || sweepArg || bandArg || swapsArg || solidArg || passArg || clearArg || textArg || compileArg || linearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (turnArg ? '400x400' : testing ? '320x200' : '640x400')).split('x').map(Number);
 const bundle = opt('--bundle'), pkgArg = opt('--pkg'), stepArg = opt('--step'), onlyArg = opt('--only'), offArg = opt('--off'), picsArg = opt('--pics'), sheetArg = opt('--sheet'), alsoArg = opt('--also'), level = +(opt('--level') || 0);
-const blockArg = flag('--block'); const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg || !!textArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
+const popArg = opt('--pop'), POP = popArg && (([z, q]) => ({ z: +z, mm: +q || 0, name: q }))(popArg.split(/:(.*)/)), blockArg = flag('--block'); const ar = flag('--ar') || !!solidArg, sur = flag('--sur') || ar || !!clearArg || !!textArg, lookArg = opt('--look'), pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
 if (testing || turnArg) { prefix = args[0] || (turnArg ? `turn-${turnArg}` : passArg ? `pass-${passArg}` : swapsArg ? 'swaps' : 'sweep'); queries = null; }
 if (!queries && !testing && !turnArg) { console.log('usage: node packages/dive3/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--sheet <n>]\n       node packages/dive3/src/shot.mjs --turn <model> | --band <key|all> | --sweep z0:z1 | --swaps <key|all> | --solid <key|all> | --pass <key|all> | --clear [step] | --compile [step] | --linear [n]\n(the head of this file says the rest)'); process.exit(1); }
@@ -208,10 +211,16 @@ if (probesArg) {
 // ------------------------------------------------------------------------------------------- the picture tests --
 // The page's side: drawn in the harness's own scene with its camera, read back at once (readPixels in the same task as the
 // draw), compared in the page; only numbers and the worst pictures come back.
+// (a step's mean difference, and its tiles')
+const STEP_LIM = { mean: 0.03, p99: 0.15 };
 const PAGE = String.raw`
 window.__dv = (() => {
+  const LIM = ${JSON.stringify(STEP_LIM)}, POP = ${JSON.stringify(POP)};
   const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, V = new THREE.Vector3();
-  const set = z => { put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false; };
+  const set = z => {
+    put(z, diveTAt(z), { linear: false }); GL.sets.scale.group.visible = false;
+    if (POP && z <= POP.z) { if (POP.mm) for (const k of DIVE_CHAIN.slice(0, DIVE_LIVER)) GL.sets[k].group.position.x += POP.mm * .002 * Math.pow(10, -z); else DIVE.root.traverse(o => { if (o.name === POP.name) o.visible = false; }); }   // (--pop: a planted one)
+  };
   const read = () => { const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
   // (in AR the picture as it stands before a light grey room, or a dark thing gone would not show)
   const room = px => { if (AR) for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, px[i + c] + (255 - px[i + 3]) * 0.78); return px; };
@@ -265,9 +274,22 @@ window.__dv = (() => {
     return { mean: sum / (W * H), p99, pic };
   };
   let prev = null;
-  // I: one step of the sweep (the first only draws)
+  // how far the body moves over the liver from za to zb besides its growth (PL.body.lift), whichever way, in pixels as they are at the focus
+  const LA = [0, 0, 0], LB = [0, 0, 0], slid = (za, zb) => {
+    PL.body.lift(za, SUR && !AR, LA); PL.body.lift(zb, SUR && !AR, LB); V.setFromMatrixColumn(DIVE.root.matrixWorld, 0); const u = .002 * Math.pow(10, -zb) * V.length();
+    return u * Math.hypot(LB[0] - LA[0], LB[1] - LA[1], LB[2] - LA[2]) * camera.projectionMatrix.elements[5] * H / 2 / V.setFromMatrixPosition(DIVE.root.matrixWorld).distanceTo(camera.getWorldPosition(Q));
+  };
+  // I: one step of the sweep (the first only draws). Where the body moves over the liver a frame is no pure growth of the one before, and the more it moves in a step the more is left over.
+  // A pop is there however short the step, a movement is not: so a step over the limits in which the body moves is looked at again in shorter ones, half a pixel of its movement each (its wall is up to three times nearer than the focus), and
+  // the worst of those counts, by the same limits
   const step = (z, keepWorse) => {
-    const cur = shoot(z); let r = { z, lum: cur.lum, mean: 0, p99: 0 };
+    const p0 = prev, r = pair1(shoot(z), keepWorse); if (!p0 || !(r.mean > LIM.mean || r.p99 > LIM.p99)) return r;
+    const last = prev, n = Math.ceil(2 * slid(p0.z, z)); if (n < 2) return r; prev = p0; const w = { z, lum: r.lum, mean: 0, p99: 0, parts: n, whole: [r.mean, r.p99] };
+    for (let i = 1; i <= n; i++) { const q = pair1(i < n ? shoot(p0.z + (z - p0.z) * i / n) : last.f, keepWorse === null ? null : Math.max(keepWorse, w.mean)); if (q.mean > w.mean) { w.mean = q.mean; w.h = q.h; if (q.pic) w.pic = q.pic; } w.p99 = Math.max(w.p99, q.p99); }
+    return w;
+  };
+  const pair1 = (cur, keepWorse) => {
+    const z = cur.z; let r = { z, lum: cur.lum, mean: 0, p99: 0 };
     if (prev) {
       const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null, D = null;
       if (c.mean > 0.02) for (const h of [0, 0.4]) { const q = cmp(prev.f, cur, k, false, h); if (q.mean < c.mean) { c = q; best = h; } }
@@ -362,6 +384,7 @@ ${SCAN}
     set(z);
     cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
     D3.u.uFarD.value = cc.far / (cc.far - cc.near); D3.u.uNearD.value = cc.near * D3.u.uFarD.value;   // (a cap writes its own depth, for the camera that looks)
+    D3.u.uNigh.value = 1;   // (which of two is before the other, no place: left out like the offsets, or this camera, near as 2 mm, would read it as a hand nearer)
     const po = []; scene.traverse(o => { const x = o.material; if (x && x.polygonOffset) { po.push(x); x.polygonOffset = false; } });
     if (DIVE.bg) DIVE.bg.visible = false;
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
@@ -471,13 +494,14 @@ async function sweepRun(step0, how = '', look = null) {
     }
     const S = R.slice(1), bad = [];
     const wm = S.reduce((a, r) => (r.mean > a.mean ? r : a), { mean: 0, z: NaN }), wp = S.reduce((a, r) => (r.p99 > a.p99 ? r : a), { p99: 0, z: NaN });
-    for (const r of S) { if (r.mean > 0.03) bad.push(`Z ${r.z.toFixed(3)} mean ${r.mean.toFixed(3)}`); else if (r.p99 > 0.15) bad.push(`Z ${r.z.toFixed(3)} tiles ${r.p99.toFixed(3)}`); }
+    for (const r of S) { if (r.mean > STEP_LIM.mean) bad.push(`Z ${r.z.toFixed(3)} mean ${r.mean.toFixed(3)}`); else if (r.p99 > STEP_LIM.p99) bad.push(`Z ${r.z.toFixed(3)} tiles ${r.p99.toFixed(3)}`); }
     // luminance: never down over 30 % within 0.05 decades (frames darker than 2 % are counted from 2 %)
     const falls = [];
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length && R[i].z - R[j].z <= 0.05 + 1e-9; j++) if (R[j].lum < 0.7 * Math.max(R[i].lum, 0.02)) { falls.push(`Z ${R[i].z.toFixed(3)} to ${R[j].z.toFixed(3)}: ${R[i].lum.toFixed(3)} to ${R[j].lum.toFixed(3)}`); break; }
-    const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), okb = !bad.length && !falls.length;
+    const lm = R.reduce((a, r) => Math.min(a, r.lum), 1), fine = S.filter(r => r.parts), okb = !bad.length && !falls.length;
     if (!okb) fails++;
     console.log(`${okb ? 'ok  ' : 'FAIL'} I ${how}${band.key} (Z ${band.z0} to ${band.z1}, ${S.length} steps): worst mean ${wm.mean.toFixed(4)} at ${wm.z.toFixed(3)}, worst tiles ${wp.p99.toFixed(3)} at ${wp.z.toFixed(3)}, darkest ${lm.toFixed(3)}`
+      + (fine.length ? `; ${fine.length} steps looked at in up to ${Math.max(...fine.map(r => r.parts))} parts, the body moving in them: the worst part mean ${Math.max(...fine.map(r => r.mean)).toFixed(4)}, tiles ${Math.max(...fine.map(r => r.p99)).toFixed(3)} (whole ${Math.max(...fine.map(r => r.whole[0])).toFixed(4)}, ${Math.max(...fine.map(r => r.whole[1])).toFixed(3)})` : '')
       + (bad.length ? `; ${bad.length} steps over: ${bad.slice(0, 6).join(', ')}${bad.length > 6 ? ' ...' : ''}` : '') + (falls.length ? `; luminance falls: ${falls.slice(0, 3).join(', ')}${falls.length > 3 ? ` (+${falls.length - 3})` : ''}` : ''));
   }
   if (!passArg || fails > was) worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}${tag(how)}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));

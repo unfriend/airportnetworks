@@ -6,7 +6,7 @@
 //           walls, a rope with both, the bent loaf with its set's own test, a turned and scaled one, a rod cut near its
 //           end, a ring the cut crosses, and the ring's wall, a hollow ball, cut under it; and that a cut face which fills
 //           a hollow ball to its inner edge (under: 1) meets it with no stitch of dots
-//   ground  'ride' and 'plane' against the height worked out by hand; crowds, their windows, the birth, the morph
+//   ground  'ride' against the height worked out by hand; crowds, their windows, the birth, the morph
 //   ar      AR: nothing behind, all alpha true, pulled things gone by Z .95; VR: no hole in the picture; what is far has the
 //           backdrop's own colour; the haze on a cut face is the cut's, whatever wall drew it
 //   speed   the grain and noise made in slices; D3.apply makes no garbage worth the name
@@ -38,7 +38,7 @@ if (PARTS.some(p => ['ops', 'pure', 'speed'].includes(p))) {
   }
   if (PARTS.includes('ops')) {
     const geo = { attributes: { aUv: { normalized: true }, aKind: { normalized: true } }, userData: {} }, fam = [['dry'], ['dry', { gloss: true }], ['leaf'], ['wet'], ['lacquer'], ['water'], ['glass'], ['haze'], ['lamp']];
-    const kinds = [['plain', {}], ['grain', { grain: 5 }], ['grain each its own', { grain: true }], ['pulled, a crowd, morphed', { pull: true, crowd: true, morph: true, grain: 2 }], ['ride, haze a pixel', { cut: 'ride', haze: 'pixel', grain: 5 }], ['plane', { cut: 'plane', grain: 5 }]].concat(['slab', 'ball', 'rod', 'ring', 'tube', 'mixed'].map(c => [`cap ${c}`, { cut: 'cap', inside: c, grain: 5 }]));
+    const kinds = [['plain', {}], ['grain', { grain: 5 }], ['grain each its own', { grain: true }], ['pulled, a crowd, morphed', { pull: true, crowd: true, morph: true, grain: 2 }], ['ride, haze a pixel', { cut: 'ride', haze: 'pixel', grain: 5 }]].concat(['slab', 'ball', 'rod', 'ring', 'tube', 'mixed'].map(c => [`cap ${c}`, { cut: 'cap', inside: c, grain: 5 }]));
     let worst = [0, ''], n = 0, v = 0; const over = [], table = [];
     for (const [f, o] of fam) { const line = []; for (const [name, k] of kinds) { if ((f === 'haze' || f === 'lamp') && name !== 'plain') continue; if (k.cut === 'cap' && (f === 'water' || f === 'glass' || f === 'leaf')) continue;
       const m = D3.mat(f, { geo, ...o, ...k }), c = D3.ops(m), l = D3.limit(m), r = c.f / l.f; n++; v = Math.max(v, c.v); if (r > worst[0]) worst = [r, `${m.userData.d3.family} ${name} ${c.f} of ${l.f}`]; if (c.f > l.f || c.reads > l.reads) over.push(`${m.userData.d3.family} ${name}: ${c.f} of ${l.f}, reads ${c.reads} of ${l.reads}`); line.push(`${name} ${c.f}/${l.f}`); }
@@ -127,8 +127,6 @@ const PAGE = {
       const I = inv(), E = L.cam.position.clone().applyMatrix4(I), P = new T3.Vector3(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let off = 0, high = 0, n = 0, line = 0;
       for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) { const k = (j * W + i) * 4; if (!px[k + 3]) continue; const x = px[k] - 4, y = px[k + 1] - 4, z = px[k + 2] - 4, r = Math.hypot(x, z), want = .4 - s * .2 * (1 - Math.cos(x / s * 3) * Math.cos(z / s * 3)) * (1 - sm((r - .8 * field) / (.2 * field))); n++; off = Math.max(off, Math.abs(y - want)); high = Math.max(high, y - .4); ray(i, j, I, E, P); const d = [x - E.x, y - E.y, z - E.z], t = d[0] * P.x + d[1] * P.y + d[2] * P.z; line = Math.max(line, Math.hypot(d[0] - t * P.x, d[1] - t * P.y, d[2] - t * P.z)); }
       out.push(['ride', off < .004 && high < 1e-3 && line < .004 && n > 15000, `${n} looks: at most ${off.toFixed(4)} units off the depth worked out by hand, ${high.toFixed(4)} over the plane, ${line.toFixed(4)} off the look`]); }
-    { const g = L.geo(L.surf(L.ball(4, [0, -3.45, 0]), 120, 80, () => ({}), { nrm: L.rad() })); shot([L.mesh(g, D3.mat('wet', { geo: g, cut: 'plane', body: where }))], -2); // (the edge is soft: a pixel is the dome's when more than half of it is under the plane)
-      let high = -9, n = 0, off = 0; for (let k = 0; k < px.length; k += 4) if (px[k + 3] > .5) { n++; high = Math.max(high, px[k + 1] - 4); off = Math.max(off, Math.abs(Math.hypot(px[k] - 4, px[k + 1] - 4 + 3.45, px[k + 2] - 4) - 4)); } out.push(['plane', high <= .4001 && high > .39 && off < .006, `the dome's highest pixel stands at ${high.toFixed(4)} (the plane .4), its places ${off.toFixed(4)} off the ball`]); }
     { const g = L.geo(L.surf((u, v) => [.4 * (u - .5), .1, .4 * (v - .5)], 6, 6, () => ({}), { nrm: () => [0, 1, 0] })), q = L.crowd(g, [-1, 0, 1].map(x => ({ at: [x, .1 * (x + 1), 0], s: 1 + .5 * x }))), M = D3.mat('wet', { geo: q, cut: 'ride', side: T3.DoubleSide, body: where, uniforms: { uScale: { value: .8 }, uField: { value: 99 } } }); shot([L.mesh(q, M)], -3); let off = 0; const n = [0, 0, 0];
       for (let k = 0; k < px.length; k += 4) if (px[k + 3]) { const i = Math.round((px[k] - 4) / .8); n[i + 1]++; off = Math.max(off, Math.abs(px[k + 1] - 4 - (.4 - .8 * (.1 * (i + 1) + .1 * (1 + .5 * i))))); } out.push(['ride, a crowd', off < 1e-3 && n.every(v => v > 100), `three plates at their own depths and sizes (${n.join(', ')} pixels), ${off.toFixed(4)} units off`]); }
     // a crowd: five balls, their windows; one born by half; the same single mesh; the morph's middle

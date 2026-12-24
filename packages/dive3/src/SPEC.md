@@ -89,8 +89,7 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   clean cut), a vertex at a time: a floor of two big triangles goes dark whole (the cell's lid did), so give it rings about the focus. A stand-in's part takes it as `leave: [z0, z1, r0, r1]`, with `to` just after z1.
 - **What the closing hid may not come back.** The haze closes to 4.9 units by Z -1.2 and opens again to -1.5: whatever stands past it
   (the person, the blanket) is let go in between: `D3.leave(Z, -1.02, -1.22, 9, 4)`,
-  is the way for a thing that must leave the view. (The person and the blanket no longer do: the dark takes them, `BODY_FAR` and `PARK_OUT`, below; the skin round the opening
-  is kept until the wall's ring has grown past the edge: gone sooner, the ring hung in the air with the liver's ball under it.)
+  is the way for a thing that must leave the view. (The person and the blanket do not: they stand whole until one is under the belly's wall and nothing of them is seen, `UNDER` in `sets/body.js`.)
   An earlier start or a smaller first radius shows as the picture
   going dark in steps around you. The organs open again after -1.46, not before.
 - **What lies behind is drawn last** (`renderOrder`: a floor, a far wall, whatever is dear and mostly covered). three.js sorts within one order by when a
@@ -105,22 +104,23 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
   and say so with `D3.melting(material, on)`. `counts(Z)` counts both: `G.count(Z, px)` gives a figure's. What makes room for a thing that comes in (a parent's ground, by its draw range)
   does so `D3.meltW(Z)` after it, never at the same Z, or a hole shows: what lies in an opening is whole *before* it opens
   (its `from` is one `D3.meltW` over that Z), its outer third going over into the colour, the normal and the roughness of what surrounds it. J looks for such holes. Two big crowds of one set should change at least 0.04 decades apart.
-- **An edge is a share of the pixel, not a `discard`.** `D3.mat` smooths its own (plane, cap, cap's line, `uGone`). A set's own hole does it the same way: `d3Cov *= d3Edge(x)`
+- **An edge is a share of the pixel, not a `discard`.** `D3.mat` smooths its own (cap, cap's line, `uGone`). A set's own hole does it the same way: `d3Cov *= d3Edge(x)`
   in its body, x > 0 where it stays (`d3Soft(x)`: whole at the edge and a pixel wider, for two edges that meet with nothing behind, and for what `d3In` returns); the material
   needs a cut, `leave` or `soft: true`. In `d3In`, `d3Q` holds the value compared with `vCut.yz` squared; the cut's line follows from it.
 - **Every ground outdoors runs to the horizon**: `pull: true`, and it stays until its inner edge, where the next ground takes over, is `D3.AIR`
   (400) units off: `to` = log10(2 x that edge in metres / 400). What stands on it too (a crowd's `win`). Past 400 units the air has taken it.
-- **The lawn, its trees and its sky stay round the person, whole and solid, and their evening goes out** (`DUSK` in `look.js`, Z -.42 to -1.33): from Z .15 on the air's 400 units keep
-  their metres (`HERE`), and nothing of the park is taken by a closing haze any more (that made ghosts of the tree and the head against a pale sky). Instead one share, `D3.dim` (k; v: red goes
-  last), takes the park's light (`parkLight`), its sky, its clouds and its air down together, into the dark the way in ends in (`med`, `top` of the rows -1.2 and -1.42: the red dark of the
-  body). At `PARK_OUT` (-1.335, `sets/park.js`) all of it is that dark, and it is no longer drawn. **The lit round on the belly** (`BODY_FAR`, `sets/body.js`) goes into the very same dark, so a head
-  half out of it is a head beside a lamp. While any evening is left, nothing of the person is let go (`held`): against a sky not quite as dark each piece would go like a tile off a wall.
-  Not in AR: there it is your room, and the way out of the person is a narrow band (`AR_BAND`).
+- **The lawn, its trees and its sky stay round the person, whole and solid, until one is under the belly's wall** (`DUSK` in `look.js`, Z -.42 to -1.12): from Z .15 on the air's 400 units keep
+  their metres (`HERE`), and nothing of the park is taken by a closing haze (that made ghosts of the tree and the head against a pale sky). One share, `D3.dim` (k; v: red goes
+  last), takes the park's light (`parkLight`), its sky, its clouds and its air down together to a blue hour (`HELD`). What lies on the lawn takes a little of the lawn's dusk (`BODY_OUT`) and stays before the lawn, which is pulled (`tuck: true`). At `PARK_OUT`
+  (-1.515 around you, -1.1 on a page: `sets/park.js`) the wall hides all of it, whichever way you look (`test-places.mjs opening` holds that), and it is no longer drawn, but for the sky and one tree: `WINDOW` brings the
+  day back in the opening overhead and takes it out by -1.8. In AR it is your room: the outdoors goes in a narrow band from its ends inwards (`BODY_ROOM`), the belly last (`BODY_LEFT`), over the cut-away that lies under it.
+- **What is outdoors moves as one over the liver** on the way in (`PL.body.lift(Z, seat, out)`, `DIVE_LIFT` in `sets/dive.js`): levels before the liver's take it on their group. A thing that hangs on the body but must stay
+  with the focus undoes it (`d3:belly`, `sets/inner.js`).
 - **A ground that uncovers itself by a cut starts in the colour, plan and tilt of what it cuts**, over the whole cut while that is new and at its edge for as long as it has one (no level does so
   since 24 December 2026: the liver's skin opens instead, `LOB_FILM` in `sets/cells.js`). Else it is a round patch on it, whatever its colour.
 - **In AR nothing near the focus is see-through**: no material of a set's thins a thing out; hide by tint (`uShare`), size, or `leave`.
   A large thing with a soft edge (`leave`, a cut) that goes out in the far band is five steps with hard edges, for its alpha is a share of a pixel's four samples: put it into `D3.melting` for as long, with
-  `blendSrc` One (its colour is multiplied already) and its triangles from the seat outwards (`WALL_FIRST` in `sets/inner.js`). And what lies under a cut's edge is drawn before it, or your room shows there as a hair line.
+  `blendSrc` One (its colour is multiplied already) and its triangles in order from the seat outwards. And what lies under a cut's edge is drawn before it, or your room shows there as a hair line.
 - **A cut face is not flat paper.** Without a body of your own `d3Face` draws it: the thing's own colour, a quarter paler (`uCap.w` of `uCap` over it), a grain that
   grows with it, darker under the rim, a pale line at the edge and a fainter one inside it. In your own body call `d3Face(s, L)` where `d3Cut > 0.5` and add to it. The inside test must
   be the thing's own shape, or its face tears: `slab`, `ball`, `tube` (long), **`rod`** (a short one along its model's x, round ends) and **`ring`** (about its model's y), the last two with
@@ -287,7 +287,7 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
   still tests (half a minute, their pictures in a browser), S the scale (names apart, sizes and ends from the seat), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`; a page's is the laptop's own window, 1440 x 810, the view shifted clear of the panel, a pale card there; `&bare`: the whole view, nothing over it, as the tests draw it), `--turn <model>` (a model's sheet), and the tests
-  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that nothing opens during a hand-over: no tile darker than before and after it, each pixel followed by its own depth, and in AR none that lets more of your room
+  that need a picture: `--band all` (I, the pop sweep; where the body moves over the liver a step over the limits is looked at again in shorter ones; `--pop` plants a pop to be found), `--swaps all` (J, changes of level, and that nothing opens during a hand-over: no tile darker than before and after it, each pixel followed by its own depth, and in AR none that lets more of your room
   through; an opening with nothing coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
   eyes), `--text <step> [--ar] [x from:to]` (T, what is drawn between the seat's eyes and the story's panel, mesh by mesh), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
   A picture as a headset's left eye has it, the panel in it: `"z=-7.2&text&look=eye" name --sur --size 1680x1760`.

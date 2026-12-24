@@ -22,9 +22,15 @@ void d3Body(inout Surf s, vec3 L) {
 }`;
 // Far off, under 60 px, a tartan is one colour: there the wool keeps its corners' own colour and light (uWoolly 0), in the same program.
 // (soft: 'whole': in AR its share of a pixel is a share of its samples; no hole and no edge is cut into it, so whatever lies behind it costs nothing)
+// The wool's smaller copies are its own (models/picnic-cloth.mjs, woolAt): in those a card makes, the steps of the twill stay and crawl. From 32 across on they are plain means.
+const blanketCalm = t => {
+  if (!t.image.data || t.mipmaps.length) return; const L = [t.image, ...[1, 2, 3].map(k => FORMS.tex('blanket.wool.' + k).image)]; if (L.some(m => !m.data)) return;   // (pictures the browser keeps to itself: the card's own copies then)
+  for (let m = L[3]; m.width > 1; L.push(m)) { const a = m, n = a.width / 2, d = new Uint8Array(4 * n * n); for (let i = 0; i < d.length; i++) { const x = (i >> 2) % n, y = ((i >> 2) - x) / n, q = 8 * (2 * n * y + x) + i % 4; d[i] = Math.round((a.data[q] + a.data[q + 4] + a.data[q + 8 * n] + a.data[q + 8 * n + 4]) / 4); } m = { data: d, width: n, height: n }; }
+  t.mipmaps = L; t.generateMipmaps = false; t.needsUpdate = true;
+};
 const blanketMat = (geo, l) => {
-  const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
-  return D3.mat('dry', { geo, soft: 'whole', morph: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uWoolly: { value: l > 2 ? 0 : 1 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
+  const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping; blanketCalm(wool);
+  return D3.mat('dry', { geo, soft: 'whole', morph: true, tuck: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uWoolly: { value: l > 2 ? 0 : 1 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 };
 // (the things have the person's material, one program for both: what skin has and wicker has not, light through it and the broad window's reflection, its uniforms take away)
 const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 0, .28) }, uWrapA: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.x); } }, uWrapB: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.y); } }, uThruC: { value: new THREE.Vector3() }, uStrip: { value: new THREE.Vector4(0, 0, 0, 100) },

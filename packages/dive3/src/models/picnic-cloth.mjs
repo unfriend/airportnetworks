@@ -11,12 +11,20 @@ const RED = lin('#862c26'), WINE = lin('#551a1f'), CREAM = lin('#d8c6a2'), NAVY 
 const band = x => { const d = Math.abs(((x / REPEAT + 0.25) % 1 + 1) % 1 - 0.5) * REPEAT, e = (a, b, w = 0.7) => smooth(a - w, a + w, d) * (1 - smooth(b - w, b + w, d)); let c = RED; c = mix3(c, WINE, e(-9, 12)); c = mix3(c, NAVY, e(32, 62)); c = mix3(c, CREAM, 0.94 * e(43.6, 50.4, 1.5)); c = mix3(c, CREAM, 0.74 * e(80.8, 87.2, 1.8)); c = mix3(c, NAVY, e(97, 108)); return c; };
 // the wool's picture, one repeat: a twill of 104 yarns each way, two over and two under, every yarn round, twisted and hairy
 const YARN = REPEAT / 104;
-export const wool = (n => (x, z) => {
+const wool = (n => (x, z) => {
   const w = 0.10 * n(x / 9, z / 9, 2), u = x / YARN + w, v = z / YARN - w, i = Math.floor(u), j = Math.floor(v), up = (((i + j) % 4) + 4) % 4 < 2, f = up ? u - i : v - j, g = up ? v - j : u - i, round = Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)), end = ((up ? j - i : i - j) % 4 + 8) % 4;
   const ply = 0.5 + 0.5 * Math.sin((g + f * 0.8) * TAU), hair = n(x * 0.55, z * 1.9, 7) + n(x * 1.9, z * 0.55, 9), a = band(x), b = band(z), yarn = n(up ? i * 7.3 : 40, up ? 40 : j * 7.3, 1.5);
   return mul(mix3(up ? a : b, up ? b : a, 0.10), (0.42 + 0.50 * round + 0.12 * ply * round) * (1 + 0.16 * hair + 0.14 * yarn));
 })(noise3(5));
 const plain = (x, z) => mul(mix3(band(x), band(z), 0.5), 0.86);   // what the eye sees of it from further off
+
+// The picture and its smaller copies (k: 0 to 3, half the size each). Where a yarn is no wider than a pixel or two the steps of the twill crawl as you move: so each place is the
+// mean of what lies round it, and from copy to copy the steps go paler, until the smallest show the tartan alone, its lines as sharp as ever and each stripe as bright as its yarns are together
+const CALM = [1, 0.35, 0, 0];
+export const woolAt = (k, S = 6) => {
+  const d = 2 * REPEAT / (512 >> k), w = CALM[k], G = woolAt.G = woolAt.G || (() => { let a = [0, 0, 0], b = [0, 0, 0]; for (let i = 0; i < 416; i++) for (let j = 0; j < 416; j++) { const x = (i + 0.5) / 416 * REPEAT, z = (j + 0.5) / 416 * REPEAT; a = add(a, wool(x, z)); b = add(b, plain(x, z)); } return a.map((v, i) => v / b[i]); })();
+  return (u, v) => { let c = [0, 0, 0], n = 0; for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) { const a = (i + 0.5) / S - 0.5, b = (j + 0.5) / S - 0.5, t = (1 - 2 * Math.abs(a)) * (1 - 2 * Math.abs(b)), x = (u * REPEAT + a * d + REPEAT) % REPEAT, z = (v * REPEAT + b * d + REPEAT) % REPEAT; c = add(c, mul(mix3(plain(x, z).map((q, e) => q * G[e]), wool(x, z), w), t)); n += t; } return mul(c, 1 / n); };
+};
 
 export const MEAN = (() => { let s = [0, 0, 0]; const n = 128; for (let i = 0; i < n; i++) s = add(s, mul(band((i + 0.5) / n * REPEAT), 0.86 / n)); return s; })();   // (all of it, from far off)
 

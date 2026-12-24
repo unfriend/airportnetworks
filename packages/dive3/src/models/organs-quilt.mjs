@@ -1,8 +1,8 @@
 // The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wallcut.nrm): skin, fat in lobules of many sizes, a
-// pale sheath, three sheets of muscle, the arch of rib cartilage bedded in them, and at the foot the diaphragm or the lining.
+// pale sheath, three sheets of muscle, the lowest rib's two cut ends bedded in them, and at the foot the diaphragm or the lining.
 // Across: once round the opening, even along the way (bearing(t)); down: the layers, each its share of the height (SHARE).
 // A picture and no cushions of triangles: it is evened out by the card itself when it is far, so no thin line ever sparkles.
-import { SHARE, LONG, bearing, layers, arch, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
+import { SHARE, LONG, bearing, layers, ribBy, ribAt, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
 
 const n1 = noise3(501), n2 = noise3(503), n3 = noise3(505), hash = (i, j, s) => { const x = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return x - Math.floor(x); };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -36,26 +36,24 @@ export function cut(a, b, k, t, T) {
     return [mix3(mix3(c, COL.perim, line), COL.sheet, 0.62 * sheet), 0.40 * (1 - Math.exp(-e / 0.5)) + 0.09 * (1 - Math.exp(-f / 0.16)) + 0.3 * edge - 0.1, 0.28, mix(0.82, 1, 1 - Math.exp(-e / 0.35)) * mix(0.86, 1, edge)];
   }
   // the foot: the diaphragm where the liver lies under it, its fibres running down to it; else a little fat under the smooth lining
-  const o = over(b), dia = smooth(-150, -132, o) * smooth(52, 30, o), v = cells(a + 1.6 * N(n1, 9, y / 9), y, 1.35, 9, 71, { some: 0.4 }), rim = smooth(0.66, 0.80, t + 0.05 * N(n2, 4, 2));
+  const o = over(b), dia = smooth(-146, -128, o) * smooth(-28, -46, o), v = cells(a + 1.6 * N(n1, 9, y / 9), y, 1.35, 9, 71, { some: 0.4 }), rim = smooth(0.66, 0.80, t + 0.05 * N(n2, 4, 2));
   const D = [mix3(mix3(COL.diaDeep, COL.dia, 0.35 + 0.65 * v[1]), COL.perim, 0.35 * bell(v[0] / 0.12) + 0.10 * slow), 0.35 * (1 - Math.exp(-v[0] / 0.3)), 0.34, mix(0.75, 1, 1 - Math.exp(-v[0] / 0.25))], g = cells(a + 0.4 * N(n3, 1.5, y / 1.5), y, 3.0, 2.5, 81, { some: 0.4 }), G = [mix3(mix3(COL.fat, COL.fatPale, 0.2 + 0.6 * g[1]), COL.fatDeep, 0.30 * bell(g[0] / 0.25)), 0.6 * Math.max(0, 1 - Math.max(0, g[4] + 0.1) ** 2 * 1.75), 0.22, mix(0.82, 1, 1 - Math.exp(-g[0] / 0.4))];
   const M = i => mix(G[i], D[i], dia), low = [vary(mix3(COL.lining, COL.diaDeep, 0.22 * dia), 0.05 * N(n2, 3, 7)), 0.42, 0.42, 1];
   return [mix3(mix3(G[0], D[0], dia), low[0], rim), mix(M(1), low[1], rim), mix(M(2), low[2], rim), mix(M(3), low[3], rim) * smooth(-0.02, 0.10, t + 0.02)];
 }
-// the arch: over the outer and the middle sheet; how far in from its border, -1 outside to 1 in its middle
-export const ARCH = [0.06, 0.66];   // (from, to: shares of the muscle's three sheets)
-export const archAt = (b, d, D) => { const w = arch(b), m0 = D[3], M = D[6] - D[3], c = m0 + M * (ARCH[0] + ARCH[1]) / 2, h = M * (ARCH[1] - ARCH[0]) / 2 * w; return w < 0.03 ? -1 : 1 - Math.abs(d - c) / Math.max(0.2, h); };
 const starts = SHARE.reduce((a, s) => [...a, a[a.length - 1] + s], [0]);
 export const layerAt = v => { v = clamp(v, 0, 0.99999) * starts[7]; let k = 0; while (k < 6 && v >= starts[k + 1]) k++; return [k, (v - starts[k]) / SHARE[k]]; };
 export const vOf = (k, t) => (starts[k] + SHARE[k] * t) / starts[7];
 
 // the picture and its slopes, these half as fine (they are soft, and cost as much on the card): { 'organs.wall', 'organs.wallcut' }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
-export function picture(F, W = 2560, H = 384) {
+export function picture(F, W = 1920, H = 336) {
   const col = new Uint8Array(4 * W * H), nrm = new Uint8Array(4 * W * H), hgt = new Float32Array(W * H), hol = new Float32Array(W * H), mm = new Float32Array(W), sRGB = F.toSrgb;
   for (let x = 0; x < W; x++) {
     const t = (x + 0.5) / W, b = bearing(t), D = layers(b), a = t * LONG;
     for (let y = 0; y < H; y++) {
       const [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], d = D[k] + s * T; let [c, h, w, q] = cut(a, b, k, s, T);
-      if (k > 2 && k < 6) { const e = archAt(b, d, D); if (e > -0.6) { const M = (D[6] - D[3]) * 0.30 * arch(b), z = e * M, there = smooth(0.05, 0.35, arch(b)), on = smooth(-0.30, 0.45, z) * there, g = 0.5 + 0.5 * fbm(n1, a / 9, d / 2.2, 3, 3); c = mix3(vary(c, -0.07 * there * bell(z / 0.7)), mix3(mix3(COL.cartWarm, COL.sheet, 0.6 * bell((z - 0.3) / 0.6)), COL.cart, 0.25 + 0.4 * g), on); h = mix(h - 0.3 * there * bell(z / 0.5), 0.5 + 0.10 * g, on); w = mix(w, 0.26, on); q = mix(q * (1 - 0.08 * there * bell(z / 0.7)), 1, on); } }
+      // (the rib's cut ends: an oval of cartilage, blue white, a little warmer and darker towards the thin tough skin that holds it)
+      if (k > 1 && Math.abs(ribBy(b)) < 16) { const e = ribAt(b, d, D), z = e * 6, on = smooth(-0.35, 0.35, z), g = 0.5 + 0.5 * fbm(n1, a / 3.2, d / 3.2, 3, 3), skinOf = bell((z - 0.35) / 0.55); if (e > -0.5) { c = mix3(vary(c, -0.16 * bell(z / 0.9)), mix3(mix3(COL.cart, COL.cartWarm, 0.30 + 0.35 * g + 0.45 * smooth(3.2, 0.8, z)), COL.perim, 0.80 * skinOf), on); h = mix(h - 0.35 * bell(z / 0.6), 0.5 + 0.12 * g, on); w = mix(w, 0.20, on); q = mix(q * (1 - 0.22 * bell(z / 0.9)), 1, on); } }
       const i = y * W + x; hgt[i] = h; hol[i] = q; for (let e = 0; e < 3; e++) col[4 * i + e] = Math.round(255 * clamp(sRGB(clamp(c[e])))); col[4 * i + 3] = Math.round(255 * clamp(w));
     }
     mm[x] = D[7] / H;   // (about: how many mm a pixel is down)

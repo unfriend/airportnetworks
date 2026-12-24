@@ -17,7 +17,7 @@ same recording, every model and picture made anew for a headset at the quality o
   twice as high); the outlines of Vienna's blocks, streets and waters, simplified and moved a little near the park; the wheel's
   size; the places of the organs and the thickness of the layers, as typical values; the sizes of lobules, cells and what is in
   them; the double helix, the spool and the enzyme that reads the gene, from measured structures; the gene's first letters.
-- **Ours**: the small clouds over Central Europe, houses, roofs and windows, the trees, the people (made-up figures, nobody's likeness), the round opening in the belly,
+- **Ours**: the small clouds over Central Europe, houses, roofs and windows, the trees, the people (made-up figures, nobody's likeness), the opening in the belly,
   all colours from the liver on, the drawing of the lobules and the cell, how the chromosomes and the thread lie.
 - Every number on the panel comes from `src/sets/facts.js` (its source beside it).
 

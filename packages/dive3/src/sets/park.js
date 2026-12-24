@@ -92,7 +92,7 @@ const parkGreen = (geo, wind, pic) => { const m = D3.mat('leaf', { geo, soft: 'w
 // From far off the town stands in the light of the land round it and not in the mood's (cityLand and uFar, sets/city.js); so then does the park in it, or it is a patch of another evening:
 // the mood's three lights, each colour as much stronger or weaker as level ground takes it there, and that land's air before it (parkFar: how much of both; TONED: the town's photograph is by so much the warmer and the darker of the two), and from Z 2.95 down as they are
 const TONED = { x: .93, y: .86, z: .88 }, parkFar = Z => { const t = Math.min(1, Math.max(0, (Z - 2.95) / .5)); return t * t * (3 - 2 * t); }, parkLand = new THREE.Vector4();
-// (and at the other end of its fall, Z -.42 to -1.33, its light goes out: D3.dim, sets/look.js; the last of it goes over into the dark behind it, uShare, so that nothing is left to see when it is let go)
+// (and at the other end of its fall, from Z -.42 on, its light goes down to a blue dusk: D3.dim, sets/look.js, and a share of it over into the air behind it, uShare)
 // (each is asked for at every draw, for each eye: worked out only when what it is made of has changed, or it leaves its numbers behind every time)
 const parkLight = (k, far = true) => { const v = new THREE.Vector3(), c0 = new THREE.Vector3(-9, 0, 0); let z0 = 99, k0 = -1, s0 = 0, out = v; return { get value() {
   const U = D3.u, s = U.uKeyC.value.x + 3.1 * U.uFillA.value.y + 7.3 * U.uFillB.value.z + 1.7 * U.uKey.value.y + .3 * U.uWrap.value.x + .7 * U.uWrap.value.y + (FORMS.has('tex', 'earth.day') ? 100 : 0);
@@ -140,6 +140,8 @@ function* parkCopies(name, of, level, some, part = 1) {
 const parkFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
 // A set of parts, each one draw: { name, geo, mat, from, to (Z), share(Z), over, born(Z), tris(Z), px, size, at }. What is given in metres about the spot
 // is laid by one scale and one place. counts tells what is really there: a copy outside its window costs its corners only.
+// (in your room the lawn goes as whoever lies on it goes: BODY_ROOM, sets/body.js)
+const PARK_EDGE = { v: new THREE.Vector4(), get value() { const e = D3.u.uEdge.value; if (D3.u.uMed.value.w < .5 || D3.u.uZ.value >= -.35) return e; const b = BODY_OUT.uEdge.value; return this.v.set(b.x, b.y, e.z, e.w); } };
 function parkSet(K, key, o) {
   const set = K.newSet(key), Lkey = DIVE_LKEY[key], L = ZL(Lkey), U = ZF(Lkey) / 2, f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]), y0 = parkFoot() / U, P = [], soon = D3.meltW || (() => 0);
   const at = (e, n, h = 0) => [(e - f[0]) / U, y0 + h / U, (-n - f[2]) / U], here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > (p.to === undefined ? -99 : p.to);
@@ -150,7 +152,7 @@ function parkSet(K, key, o) {
   const turns = (g, Z) => { const u = g.userData, w = soon(Z), c = f => { ZN.v = f; return half(u.win, u.n, stays); }, d = f => { ZN.v = f; return half(u.born.userData.win, u.n, born); }; return c(Z + w) !== c(Z) || d(Z) !== d(Z + w); };
   const real = (g, Z, n) => { const u = g.userData; if (!u.win) return 1; let k = 0; for (let i = 0; i < n; i++) if (u.win[2 * i] >= Z) k++; return k; };
   // (even: a ground at the very height of the one it takes over from: look.js, melt)
-  const add = p => { const m = p.mesh = new THREE.Mesh(p.geo, p.mat); m.name = p.name; m.frustumCulled = false; m.visible = false; m.renderOrder = p.order || 0; if (!p.laid) { m.scale.setScalar(1 / U); m.position.set(...at(...(p.at || [0, 0, 0]))); if (p.turn) m.rotation.y = p.turn; } set.group.add(m); set.mats.push(p.mat); set.prime.push(p.geo); const b = p.geo.userData.born; if (b) { const q = p.twin = m.clone(); q.geometry = b; set.group.add(q); set.prime.push(b); } p.last = (key === 'park' ? 9 : 10) + .01 * P.length; P.push(p); };   // (last: while a part melts it blends, so it is drawn over all that is whole and over the city's painted ground, which blends too)
+  const add = p => { const m = p.mesh = new THREE.Mesh(p.geo, p.mat); m.name = p.name; m.frustumCulled = false; m.visible = false; m.renderOrder = p.order || 0; if (!p.laid) { m.scale.setScalar(1 / U); m.position.set(...at(...(p.at || [0, 0, 0]))); if (p.turn) m.rotation.y = p.turn; } set.group.add(m); D3.outside([p.mat]); p.mat.uniforms.uEdge = PARK_EDGE; set.mats.push(p.mat); set.prime.push(p.geo); const b = p.geo.userData.born; if (b) { const q = p.twin = m.clone(); q.geometry = b; set.group.add(q); set.prime.push(b); } p.last = (key === 'park' ? 9 : 10) + .01 * P.length; P.push(p); };   // (last: while a part melts it blends, so it is drawn over all that is whole and over the city's painted ground, which blends too)
   const steps = o.steps(add, { L, U, at }); let run = null;
   const pxOf = (p, Z) => { const s = Math.pow(10, L - Z), a = at(p.at[0], p.at[1], (p.at[2] || 0) + p.mid); return D3.px(a.map(v => v * s), p.size / U * s); };
   return Object.assign(set, {
@@ -173,12 +175,13 @@ function parkSet(K, key, o) {
     cover(Z, view = 1) { const s = Math.pow(10, L - Z), F = dqRot(DIVE.Q[key], set.F || [0, 0, 0]); return diveDiscCover(Math.hypot(F[0], F[2]) * s, s, view); },
   });
 }
-// The last of the park and the lawn goes here: by then its evening has gone out to the last of it (look.js, DUSK), and all of it is one with the dark behind it
-const PARK_OUT = -1.335;
+// The last of the park and the lawn goes here: by then you are under the belly's wall, and only the sky still shows in its opening
+const parkOut = () => (DIVE.ar ? BODY_LEFT[0] : DIVE.xr ? PARK_OUT : -1.1);   // (on a page the belly fills the picture sooner; in your room it goes under the belly before that goes)
+const PARK_OUT = -1.515, PARK_LAST = -1.8;   // (and the great tree by the blanket, whose crown stands in it, till that is dark: D3's WINDOW)
 SETS.park = function (K) {
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, BORN = 4.05, NEARER = 2.88, WIDE = .2, HAND = 1.8, OUT = PARK_OUT, soon = D3.meltW || (() => 0);   // (it takes the city's middle over at BORN)
   const wheelPx = Z => { const u = Math.pow(10, Z) / 2; return 65 * 1428 / Math.hypot(86, 122 + 3.333 * u, 34 - 1.944 * u); }; const sward = (Z, U) => { U.uLie.value.y = sm(3.2, 2.4, Z); };
-  const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > OUT, steps: (add, { U, at }) => [
+  const set = parkSet(K, 'park', { far: 'P1', drawn: Z => Z <= BORN && Z > (DIVE.xr && !DIVE.ar ? PARK_LAST : parkOut()), steps: (add, { U, at }) => [
     () => { const t = FORMS.tex('park.sky'); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; if (D3.u.uClouds) D3.u.uClouds.value = t; },   // (the dome of clouds, and the park's rim under it: the backdrop draws them, sets/look.js)
     () => { const g = FORMS.geo('park.woods'); add({ name: 'ground', geo: g, mat: parkLawn(g, 'P0', 0, 1), to: .55, melt: Z => [BORN - Z, -Infinity], share: Z => .5 * sm(1.6, 3, Z) + .05, set: sward }); },
     ...[['ground', OUT, Z => .7 * sm(-.6, .8, Z) + .1, Z => -Infinity], ['middle', HAND - soon(HAND), Z => .8 * sm(2.6, 1.2, Z), Z => HAND - Z]].flatMap(([k, to, share, gone]) => [
@@ -206,7 +209,7 @@ SETS.park = function (K) {
         folk(geo, { born: () => 1, thin: 1, ...o }); }
     },
     // (what comes in finer is added after what it takes over from, here and with the wheel: a part that melts writes its depth from its first moment, so the coarser one, drawn after it, would be gone at once)
-    function* () { for (const [n, of] of [['cards', 'card'], ['b0', 'tree.b'], ['d0', 'tree.d'], ['solo0', 'solitary']]) { if (!FORMS.has('crowd', 'park.wood.' + n)) continue; const far = n === 'cards', geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, crowd: true, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6 }); yield; } },
+    function* () { for (const [n, of] of [['cards', 'card'], ['b0', 'tree.b'], ['d0', 'tree.d'], ['solo0', 'solitary']]) { if (!FORMS.has('crowd', 'park.wood.' + n)) continue; const far = n === 'cards', geo = yield* parkCopies('park.wood.' + n, 'park.' + of, 0), mat = parkGreen(geo, null, far ? 'park.trees' : null); add({ name: 'wood ' + n, geo, mat, crowd: true, order: far ? 0 : -1, to: OUT, share: far ? Z => .06 + .34 * sm(1.0, 2.3, Z) : n === 'solo0' ? .06 : .025, over: far ? 2.2 : 1.6, ...(n === 'solo0' ? { to: PARK_LAST } : null) }); yield; } },
   ] });
   return set;
 };

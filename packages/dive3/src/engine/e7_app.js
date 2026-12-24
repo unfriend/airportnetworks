@@ -356,6 +356,7 @@ function* sendPicture(t) {
     yield sendDone(part.byteLength) ? LOAD_REST : true;
   }
   if (t.generateMipmaps) { S.bindTexture(T, x); gl.generateMipmap(T); yield LOAD_REST; }
+  else for (let k = 1; k < had.length; k++) { S.bindTexture(T, x); gl.texSubImage2D(T, k, 0, 0, had[k].width, had[k].height, F, gl.UNSIGNED_BYTE, had[k].data); }   // (or its own: a third of its bytes together, sets/blanket.js)
 }
 // everything drawn once, whatever is ready first, a new program a frame; and what is still to be asked for waited for (a very first opening: some seconds)
 function* diveFirst() {
