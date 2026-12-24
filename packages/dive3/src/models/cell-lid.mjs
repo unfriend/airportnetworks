@@ -4,14 +4,14 @@
 import { sub, mul, mad, add, dot, len, norm, cross, mix, mix3, smooth, clamp, oct, unoct } from '../../../../tools/forms/math.mjs';
 import * as P from './cell-place.mjs';
 import * as R from './cell-room.mjs';
-import { whole, hue, outside } from './cell-loaf.mjs';
+import { whole, hue, outside, coat } from './cell-loaf.mjs';
 import { open } from './cell-open.mjs';
 
 const { hypot, exp, max, min } = Math;
 const press = (p, b) => { let d = 9; for (const o of P.mito()) { if (o === b) continue; const c = o.line[o.line.length >> 1]; if (hypot(c[0] - p[0], c[2] - p[2]) > o.H + 0.7) continue; for (const k of o.balls) d = min(d, hypot(p[0] - k[0], p[1] - k[1], p[2] - k[2]) - k[3]); } return d; };
 function bodyMesh(F, b, lod) {
-  const [n, s] = b.kind === 'deep' ? [[9, 9], [8, 8], [7, 7], [5, 6]][lod] : [[14, 14], [11, 12], [9, 10], [8, 8]][lod], k = b.H / b.r > 3 ? 1.35 : 1, m = whole(F, b, Math.round(n * k), s, lod || b.kind === 'deep' ? null : press, [1, 1.01, 1.018, 1.03][lod]), h = hue(b.seed), c = b.line[b.line.length >> 1];
-  return F.paint(m, (p, N) => { const o = outside([(p[0] - c[0]) / b.H, (p[1] - c[1]) / b.r, (p[2] - c[2]) / b.H], b.seed * 0.13); return { col: mul([0, 1, 2].map(q => o.col[q] * h[q]), (b.kind === 'deep' ? 0.82 : 1) * (0.72 + 0.28 * smooth(-0.8, 0.5, N[1]))), rough: 0.66, wet: 0.16, part: 0, grain: 6, strength: 0.5 }; });
+  const [n, s] = b.kind === 'deep' ? [[9, 9], [8, 8], [7, 7], [5, 6]][lod] : [[17, 15], [14, 13], [12, 11], [10, 9]][lod], k = b.H / b.r > 3 ? 1.35 : 1, m = whole(F, b, Math.round(n * k), s, lod || b.kind === 'deep' ? null : press, [1, 1.01, 1.018, 1.03][lod]), h = hue(b.seed), c = b.line[b.line.length >> 1];
+  return F.paint(m, (p, N) => { const P1 = [(p[0] - c[0]) / b.H, (p[1] - c[1]) / b.r, (p[2] - c[2]) / b.H], o = b.kind === 'deep' ? mul([0, 1, 2].map((q, _, a) => outside(P1, b.seed * 0.13).col[q] * h[q]), 0.82) : coat(P1, N[1], b.seed); return { col: mul(o, 0.72 + 0.28 * smooth(-0.8, 0.5, N[1])), rough: 0.66, wet: 0.16, part: 0, grain: 6, strength: 0.5 }; });
 }
 const OPENS = new Map(), LV = [{ open: 28, tail: 3, sides: 11, inOpen: 28, inTail: 1, inSides: 8, nu: 6, grains: 6 }, { open: 18, tail: 1, sides: 8, inOpen: 18, inTail: 1, inSides: 5, nu: 4, grains: 0 }, { open: 13, tail: 1, sides: 6, inOpen: 13, inTail: 1, inSides: 4, nu: 2, grains: 0 }];
 function openMesh(F, b, lod) {
@@ -29,10 +29,12 @@ function clear(F, m) {
 }
 // what no eye above the cut can see is not in the model: undersides, what lies in the ground, what a neighbour hides from every side
 const EYES = [90, 68, 50, 36, 25, 15].flatMap((up, i) => Array.from({ length: [1, 6, 9, 11, 13, 13][i] }, (_, k, n = [1, 6, 9, 11, 13, 13][i]) => { const a = (k + 0.5 * (i & 1)) / n * 2 * Math.PI, c = Math.cos(up * Math.PI / 180); return [c * Math.cos(a), Math.sin(up * Math.PI / 180), c * Math.sin(a)]; }));
+// (the ground is judged as if no body lay on it: sets/cell.js draws the bodies wider and higher than they were made, and what one hid here lies bare there: your room looked through)
 export function seen(F, m) {
-  const B = F.bvh(m), keep = [], W = [[1, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 6], [24, 1, 1], [1, 24, 1], [1, 1, 24], [8, 8, 1], [8, 1, 8], [1, 8, 8]];
+  const own = i => m.kind[4 * i] === 0 || m.kind[4 * i] === 3 || m.kind[4 * i] === 6 || m.kind[4 * i] === 9, still = []; for (let f = 0; f < m.idx.length; f += 3) if (!own(m.idx[f])) still.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]);
+  const B0 = F.bvh(m), B2 = F.bvh(Object.assign({}, m, { idx: new Uint32Array(still) })), keep = [], W = [[1, 1, 1], [6, 1, 1], [1, 6, 1], [1, 1, 6], [24, 1, 1], [1, 24, 1], [1, 1, 24], [8, 8, 1], [8, 1, 8], [1, 8, 8]];
   for (let f = 0; f < m.idx.length; f += 3) {
-    const [a, b, c] = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = norm(cross(sub(b, a), sub(c, a))); let on = false;
+    const B = m.kind[4 * m.idx[f]] === 2 ? B2 : B0, [a, b, c] = [0, 1, 2].map(k => F.at(m.pos, m.idx[f + k])), N = norm(cross(sub(b, a), sub(c, a))); let on = false;
     for (const w of W) { const s = w[0] + w[1] + w[2], p = [0, 1, 2].map(k => (a[k] * w[0] + b[k] * w[1] + c[k] * w[2]) / s + N[k] * 0.004); for (const d of EYES) if (dot(d, N) > 0.02 && B.ray(p[0], p[1], p[2], d[0], d[1], d[2], 30, true) >= 30) { on = true; break; } if (on) break; }
     if (on) keep.push(m.idx[f], m.idx[f + 1], m.idx[f + 2]);
   }
@@ -69,10 +71,10 @@ export function dim(m, rough = false) {
   return m;
 }
 // the nucleus as it lies under the lid (it rides up there with the cell until the lid has come down; then the nucleus's own set has it, a hair larger)
-const dome = F => F.paint(F.loft({ rows: 7, sides: 26, at: (t, a) => { const q = Math.PI * 0.44 * t, r = P.NR - 0.03; return [P.NUC[0] + r * Math.sin(q) * Math.cos(a), P.NUC[1] + r * Math.cos(q), P.NUC[2] + r * Math.sin(q) * Math.sin(a)]; } }), () => ({ col: F.lin('#8c7dbb'), rough: 0.6, wet: 0.2, part: 10, grain: 6, strength: 0.4 }));
+const dome = F => F.paint(F.loft({ rows: 7, sides: 26, at: (t, a) => { const q = Math.PI * 0.44 * t, r = P.NR - 0.03; return [P.NUC[0] + r * Math.sin(q) * Math.cos(a), P.NUC[1] + r * Math.cos(q), P.NUC[2] + r * Math.sin(q) * Math.sin(a)]; } }), () => ({ col: F.lin('#8f78c6'), rough: 0.6, wet: 0.2, part: 10, grain: 6, strength: 0.4 }));
 // fewer triangles: the ones nobody misses go first, by the part (its number is the place in DEAR) and by how near an eye comes (`near`, µm). The thin tubes are never touched
-const MOST = 72000, DEAR = [1, 22, 0.4, 14, 40, 2, 4, 4, 0.5, 11, 0.2], FAR = [1, 5, 0.12, 22, 40, 2, 4, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k * (m.kind[4 * i] ? 1 : exp(-1.6 * max(0, P.deepness(p) - 0.15)))); delete q.map; return q; };
-export const fromAfar = (F, m, most) => thin(F, F.clone(m), most, FAR, (x, z) => max(3, min(hypot(x, z), 1.3 * P.nearness(x, z))), 1.2);   // (its eyes: the page's, over the focus, and the seat's, over the near edge)
+const MOST = 64000, DEAR = [2.6, 22, 0.4, 9, 20, 2, 4, 4, 0.5, 11, 0.2], FAR = [2.6, 6, 0.12, 5, 20, 2, 4, 4, 0.3, 5, 0.2]; const thin = (F, m, most, dear, near, k) => { const q = F.decimate(m, most, (p, n, i) => dear[m.kind[4 * i]] * (4 / max(1.5, near(p[0], p[2]))) ** k * (m.kind[4 * i] ? 1 : exp(-1.6 * max(0, P.deepness(p) - 0.15)))); delete q.map; return q; };
+export const fromAfar = (F, m, most) => thin(F, F.clone(m), most, FAR, (x, z) => max(3, min(hypot(x, z), 1.3 * P.nearness(x, z))) * (1 - 0.45 * smooth(2, 7, z)), 1.2);   // (its eyes: the page's, over the focus, and the seat's, over the near edge)
 export function room(F, say) {
   const L = [], at = b => P.nearness(b.line[b.line.length >> 1][0], b.line[b.line.length >> 1][2]), note = (n, m) => { const k = (Array.isArray(m) ? m : [m]).filter(Boolean); if (say) say.push(n + ' ' + k.reduce((s, q) => s + F.tris(q), 0)); L.push(...k); };
   // (the nearest size is fine about the focus alone, and coarser the further off a thing lies)
@@ -82,19 +84,9 @@ export function room(F, say) {
   note('deep', P.deep().map(b => Object.assign(bodyMesh(F, b, of(at(b))), { body: true })));
   note('er', clear(F, R.er(F)));
   note('folds', R.folds(F)); note('ground', R.ground(F, true, 4.4)); note('ground2', R.ground(F, false, 99, 4.4));
-  note('sugar', R.sugar(F)); note('smooth er', R.smoothER(F)); note('golgi', R.golgi(F)); note('rounds', R.rounds(F)); note('skin', R.skin(F)); note('dome', dome(F));
+  note('sugar', R.sugar(F)); note('smooth er', R.smoothER(F)); note('golgi', R.golgi(F)); note('rounds', R.rounds(F)); note('dome', dome(F));
   // (every body, bead and drop carries its own middle where a sheet has its place in the picture: it leaves whole, sets/cell.js)
   for (const m of L) { const k = m.kind[0]; if (k === 0 || k === 3 || k === 6 || k === 9) { const n = F.count(m), c = [0, 0]; for (let i = 0; i < n; i++) { c[0] += m.pos[3 * i] / n; c[1] += m.pos[3 * i + 2] / n; } m.uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) { m.uv[2 * i] = (c[0] + 17) / 32; m.uv[2 * i + 1] = (c[1] + 16) / 32; } }
     if (!m.uv) m.uv = new Float32Array(2 * F.count(m)); delete m.cut; delete m.tan; delete m.ring; delete m.map; delete m.pig; }
   const m = F.merge(scraps(F, L)); m.thick.fill(1); m.thickMax = 1; F.light(m, { reach: 0.75, rays: 48, even: 1, add: true }); return small(F, dim(thin(F, seen(F, m), MOST, DEAR, P.nearness, 1.8)), 4, 2);
-}
-
-// ---- the lid: the cell's skin while it is shut (y from the cut up) ----
-export function lid(F) {
-  const h = R.heap(), cell = 0.75, X0 = P.AT[0] - P.BOX[0] - 0.5, Z0 = P.AT[2] - P.BOX[2] - 0.5, O = P.OWN, col = [0.27, 0.05, 0.035];
-  // rows from the middle to the outline: the outline's own points drawn in towards the middle
-  const c = [P.AT[0], P.AT[2]], n = O.length, rows = 14, id = []; for (let j = 0; j <= rows; j++) { const k = Math.sin(j / rows * Math.PI / 2), row = []; for (let i = 0; i < n; i++) { const x = mix(c[0], O[i][0], k), z = mix(c[1], O[i][1], k), d = max(0, P.inside(x, z)); row.push(j ? h.put([x, 1.5 * (1 - exp(-d / 0.9)) - 0.12, z], mul(col, 0.94 + 0.12 * Math.sin(x * 0.9 + 2 * Math.sin(z * 0.7))), { part: 0, wet: 0.35, rough: 0.5 }) : 0); } id.push(row); }
-  const mid = h.put([c[0], 1.38, c[1]], col, { part: 0, wet: 0.35, rough: 0.5 }), low = O.map(p => h.put([p[0], -3, p[1]], mul(col, 0.3), { part: 0 })); let s = 0; for (let i = 0; i < n; i++) { const a = O[i], b = O[(i + 1) % n]; s -= a[0] * b[1] - b[0] * a[1]; }
-  const q = (a, b, c2, d) => (s > 0 ? h.quad(a, d, c2, b) : h.quad(a, b, c2, d)); for (let i = 0; i < n; i++) { const k = (i + 1) % n; if (s > 0) h.tri(mid, id[1][i], id[1][k]); else h.tri(mid, id[1][k], id[1][i]); for (let j = 1; j < rows; j++) q(id[j][i], id[j][k], id[j + 1][k], id[j + 1][i]); q(id[rows][i], id[rows][k], low[k], low[i]); }
-  const m = R.solid(F, h, 6, 0.4); m.thick.fill(1); m.thickMax = 1; return m;
 }

@@ -2,7 +2,8 @@
 // pose of its own, worked out from its joints (hip, chest, head, elbows, knees); limbs are swept through them, so nothing is put
 // together of loose balls. Nobody is near enough to have a face: they turn their backs or sides to you. With them a dog or two, a ball, a bicycle (its tubes a little thicker than life, or they crawl)
 // laid down in the grass, last year's leaves. From far off (fromFar) a group is one flat patch of blanket with its long shadow: a body of two pixels only blinks.
-import { TAU, D3_SUN, add, sub, mul, mad, cross, norm, dot, len, mix3, rng, lin, clamp, smooth } from '../../../../tools/forms/math.mjs';
+import { TAU, add, sub, mul, mad, cross, norm, dot, len, mix3, rng, lin, clamp, smooth } from '../../../../tools/forms/math.mjs';
+import { D3_SUN } from './park-sun.mjs';
 import { mesh } from '../../../../tools/forms/mesh.mjs';
 import { path, outside, SOLO, trees, shrubs, WHEEL } from './park-place.mjs';
 

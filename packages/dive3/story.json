@@ -14,5 +14,6 @@
   "life": true,
   "list": "experiments",
   "needs": 321,
-  "engine": 1
+  "engine": 1,
+  "aside": true
 }

@@ -134,6 +134,11 @@ main set; #experiments opens it too. In it:
      the double helix, with a ruler and a ladder of powers of ten always on
      screen; narrated by a synthetic voice  (packages/dive/main.js; tried on a
      headset only in its first minute)
+  - All the way in 3: All the way in made anew, with the same words and
+     voice: finer models and light, made for a headset, with the world all
+     round you in VR and your own room behind it in AR
+     (packages/dive3/main.js; frame rate measured on a Quest 3, not yet
+     judged by anyone wearing it)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1234,6 +1239,8 @@ globe, body and ATP synthase, the microanatomy story's organs and the cell story
 packages/dive/src/ (sources of All the way in; node packages/dive/src/build.mjs writes packages/dive/main.js, also from the
 tour's globe (its airports), the microanatomy story's organs and One thread's nucleus constants, pasted unchanged; its map
 data from Natural Earth, written by src/data/gen_geo.mjs),
+packages/dive3/src/ (sources of All the way in 3; node packages/dive3/src/build.mjs writes packages/dive3/main.js and
+data/places.bin; its other models are made with tools/forms/),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

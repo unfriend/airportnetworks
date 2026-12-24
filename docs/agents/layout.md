@@ -524,6 +524,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   languages (the pass story) gets a recording per language on one timeline: English with `af_heart`, German with
   Piper's Thorsten voice (`de_DE-thorsten-high`, the owner's choice), `packages/pass/audio/narration.mp3` and
   `packages/pass/audio/narration-de.mp3`.
+- `tools/forms/` - the model kit: `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
+- `tools/engine/slim.mjs` - takes comments and needless white space out of a built program (`story.mjs` `build({ slim: true })`, `dive3`); its test `test-slim.mjs`.
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them; step 15: `all.mjs <file>` only the
@@ -663,6 +665,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   another story's shared set from that story's `src/` (`'../../packages/lbi/src/sets/body'`).
 - `packages/zoom/` - *One thread* (Experiments): one continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it. `story.json`, `main.js` (built), `README.md`, `src/` (`build.mjs`, `sets/` with `zoom.js` the zoom's ladder and route, `thread.js` the lit thread, `facts.js` every number and one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `SPEC.md` the set contract); it pastes other stories' sets unchanged (`REUSE`: lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data).
 - `packages/dive/` - *All the way in* (Experiments): one unbroken zoom from the Earth to the double helix with a scale always on screen. `story.json`, `main.js` (built), `README.md` (its own notes), `src/` (`build.mjs`, `sets/` with `dive.js` the zoom and the shared look chunks, `scale.js` the scale, `facts.js`, `geodata.js`, one set a stop, engine files `e2` to `e7`, `harness.html`, `shot.mjs`, `test-dive.mjs`, `SPEC.md` the set interface and the look chunks); it pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`.
+- `packages/dive3/` - *All the way in 3* (Experiments): *All the way in* remade. `story.json`, `main.js` (built), `README.md` (sources and credits), `LICENSE-cloud-forest.txt`, `audio/`, `data/` (the models' `*.bin`; `places.bin`, the shared places' big tables), `src/` (`SPEC.md`, `build.mjs`, `tables.mjs` (moves those tables out of the program), `sets/`, `engine/`, `models/`, `notes/`, `stubs/`, `harness.html`, `shot.mjs`, `film.mjs`, its four tests); `docs/agents/stories.md`, "All the way in 3".
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes

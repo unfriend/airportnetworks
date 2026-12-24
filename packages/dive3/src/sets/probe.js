@@ -175,6 +175,7 @@ function diveProbe(name, scale) {
   }
   for (const k of DIVE_CHAIN) DIVE.sets[k].group.visible = false;
   if (DIVE.bg) DIVE.bg.visible = false;
+  if (AROUND.group) AROUND.group.visible = false;
   if (scale) scale.visible = false;
   if (!DPROBE.now) return;
   const s = D3.u.uSeat.value; DPROBE.g.position.copy(s);   // (about the placed seat, never the live head)
