@@ -3,11 +3,10 @@
   8QMO  the AH receptor's PAS-B domain with benzo(a)pyrene in its pocket, held by two HSP90 and by XAP2 (Kwong et al. 2024)
   8XS8  the AH receptor and ARNT on their stretch of DNA, benzo(a)pyrene in the pocket (Diao et al. 2024/25)
   5FLM  RNA polymerase II as it reads a gene (Bernecky et al. 2016)
-  4CSK, 4PYP  a water channel and a sugar transporter, as they stand in a membrane
   1A..  a few of a cell's commonest proteins for the crowd behind
 
 A surface is where a sum of soft balls, one an atom, falls to 1: every atom still shows, nothing is spiky. Light is baked twice into a protein that lets go of others: with them
-beside it and alone (aKind). Run: python entry.py [part ...] (see kit.py; EXPO_PDB: the folder with the .cif files; parts are kept in EXPO_CACHE and only made anew when named).
+beside it and alone (aKind). Run: python entry.py [part ...] (see kit.py; entry_skin.py, entry_gate.py: the cell's skin and the nucleus's gate; EXPO_PDB: the folder with the .cif files; parts are kept in EXPO_CACHE and only made anew when named).
 """
 import sys, os, pickle, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -201,49 +200,6 @@ def part_read():
     v = lambda p: np.round(Q @ (p - r1), 2).tolist(); return dict(mesh=dict(pol=m), ahead=v(ahead), back=v(back), rna=[np.round(A.x[(A.c == 'P') & (A.r == r)].mean(0), 2).tolist() for r in range(7, 21)])
 
 # ================================================================ the cell's skin ==
-def chain(n, x0, y0, z0, kink=None, side=1):
-    P = []; x, y = x0, y0
-    for i in range(n):
-        P.append([x + side * (.044 if i % 2 else -.044), y, z0 + (.03 if i % 2 else -.03)]); y -= .093
-        if kink and i == kink: x += .10 * side
-    return P
-def lipid_atoms():
-    """A common one, POPC: a head of choline and phosphate, glycerol, two tails of 16 and 18 carbons; y up out of the membrane, 0 its middle. Laid out by hand: the head at bond lengths, the tails as short as they are in a warm skin, where they are never straight (they end in the middle of it); the set bends them"""
-    at = []; add = lambda e, *p: at.append((e, p))
-    hx = [(.0, 1.93, 0)]; add('P', 0, 1.93, 0); [add('O', *p) for p in ((.13, 1.99, .07), (-.12, 2.0, .08), (.05, 1.80, .09), (-.03, 1.88, -.15))]
-    add('C', .06, 1.90, -.27); add('C', .10, 2.04, -.33); add('N', .10, 2.19, -.30); [add('C', *p) for p in ((.23, 2.24, -.25), (.07, 2.28, -.42), (-.01, 2.22, -.20))]
-    add('C', .02, 1.66, .10); add('C', .10, 1.56, .01); add('C', -.05, 1.60, .20)
-    add('O', .22, 1.52, .04); add('C', .25, 1.41, -.03); add('O', .20, 1.40, -.15); add('O', -.17, 1.55, .17); add('C', -.24, 1.45, .10); add('O', -.21, 1.44, -.02)
-    a = chain(15, .27, 1.29, 0); b = chain(17, -.29, 1.33, .06, 8, -1); L = [('C', p) for p in a] + [('C', p) for p in b]; n = len(at); at += L
-    return Atoms(np.array([p for _, p in at], float), np.array(['H'] * n + ['1'] * 15 + ['2'] * 17), np.arange(len(at)), np.array(['x'] * len(at)), np.array(['LIP'] * len(at)), np.array([e for e, _ in at])), n
-def lipid_col(A):
-    k = {'P': lin('#c7b7a0'), 'N': lin('#6f93ab'), 'O': lin('#b9a58c')}; return np.array([lin('#dfc583') if c in '12' else k.get(e, lin('#7f9fb0') if y > 1.95 else lin('#c4b48a')) for c, e, y in zip(A.c, A.e, A.x[:, 1])])
-def ring(m, n=6, d=.80, front=True):
-    o = []
-    for i in range(n):
-        a = 2 * np.pi * i / n; p = np.array([d * np.cos(a), 0, d * np.sin(a)])
-        if front and p[2] > .3: continue
-        o.append(Mesh(m.pos + p, m.idx, m.nrm))
-    return o
-def part_skin():
-    A, n = lipid_atoms(); B = Atoms(A.x, A.c, A.r, A.n, A.m, A.e); M = {}
-    def kinds(m):
-        d, i = cKDTree(A.x).query(m.pos); t = np.array([0 if c == 'H' else int(c) for c in A.c])[i]; u = np.where(t > 0, np.clip((1.36 - m.pos[:, 1]) / 1.6, 0, 1), 0); m.set(kind=np.stack([u * 255, t * 100, np.zeros(len(u)), np.zeros(len(u))], 1)); return m
-    for k, t in (('lipid', 900), ('lip2', 380)): m = skin(B, t, 2.0, .025, grow=.97, soft=.36); paint(m, B, lipid_col, .3, .45); light(m, ring(m), rays=160, reach=1.0, calm=4); M[k] = kinds(m)   # (the row we see cut, and the one behind it)
-    H = A[A.x[:, 1] > .75]; m = skin(H, 108, .8, .05, grow=1.18, soft=.6); paint(m, H, lipid_col, .3, .45); light(m, ring(m, front=False), rays=160, reach=1.0); M['head'] = kinds(m)
-    from rdkit import Chem; from rdkit.Chem import AllChem
-    q = Chem.AddHs(Chem.MolFromSmiles('C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C')); AllChem.EmbedMolecule(q, randomSeed=5); AllChem.MMFFOptimizeMolecule(q); X = q.GetConformer().GetPositions() / 10; Z = np.array([a.GetSymbol() for a in q.GetAtoms()]); X, Z = X[Z != 'H'], Z[Z != 'H']; o = X[Z == 'O'][0]; e = X - o; far = e[np.argmax(np.linalg.norm(e, axis=1))]; y = -far / np.linalg.norm(far); x = np.linalg.svd(e - np.outer(e @ y, y))[2][0]; x -= y * (x @ y); x /= np.linalg.norm(x); C = Atoms(e @ np.stack([x, y, np.cross(x, y)]).T + [0, 1.62, 0], np.array(['H'] * len(Z)), np.arange(len(Z)), Z, Z, Z)
-    m = skin(C, 300, 1.4, .035, grow=1.1); paint(m, C, lambda A: np.array([lin('#c98f6a') if e == 'O' else lin('#b9c08a') for e in A.e]), .3, .5); light(m, rays=96); M['chol'] = m
-    # two of the proteins that stand in it, as the OPM database lays them in the sheet (z up through it, 0 its middle)
-    def opm(n, keep=None):
-        s = gemmi.read_structure(os.path.join(PDB, f'opm-{n}.pdb')); A = atoms(s); A = A[~np.isin(A.m, ['DUM', 'BOG', 'BNG', '37X'])]; return A.at([[1, 0, 0], [0, 0, 1], [0, -1, 0]])
-    for k, n, t, c in (('aqp', '4csk', 5200, ['#7c6f9e', '#9186b0', '#7c6f9e', '#9186b0']), ('glut', '4pyp', 3600, ['#6a9a86'])):
-        a = opm(n); cs = sorted(set(a.c)); say(k, cs, a.x.min(0).round(1), a.x.max(0).round(1)); m = skin(a, t, 1.2, .07); paint(m, a, lambda A: np.array([lin(c[cs.index(q) % len(c)]) for q in A.c])); light(m, rays=96); M[k] = m
-    # one sugar (a glucose of 4PYP): its links to the next ones along y
-    A = atoms('4PYP'); A = A[(A.m == 'BNG') & np.isin(A.n, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6'])]; g = lambda n: A.x[A.n == n][0]; y = norm(g('O4') - g('O1')); c = A.x.mean(0); z = np.linalg.svd(A.x - c)[2][2]; z = norm(z - y * (z @ y)); A = A.at(np.stack([np.cross(y, z), y, z]), 0, (g('O1') + g('O4')) / 2)
-    m = skin(A, 230, 1.3, .025, grow=.95, soft=.5); paint(m, A, lambda A: np.array([lin('#a59a86') if e == 'O' else lin('#8fae97') for e in A.e]), .4, .5); light(m, rays=96, reach=.8); m.set(key=1.0); M['sug'] = m
-    return dict(mesh=M)
-
 # ================================================================ who else is there ==
 def small(n, tris, col, B=.8, h=.12, chains=None, bio=False, nsoft=.75):
     s = cif(n)
@@ -270,21 +226,21 @@ def part_crowd():
     for m, _ in K.values(): light(m, rays=160, reach=1.6, calm=5); m.set(key=1.0)
     return dict(mesh={k: m for k, (m, _) in K.items() if L[k]}, at=L)
 def part_nucleus():
-    """Nucleosomes (1AOI), the DNA wound round its spools; between them the smaller ones of the crowd above"""
+    """Where nucleosomes would lie (the set draws genome.bin's own), and between them the smaller ones of the crowd above"""
     r = rng(9); A = atoms('1AOI'); A = A.at(np.eye(3), 0, A.x.mean(0)); H = A[~np.isin(A.c, ['I', 'J'])]; D = A[np.isin(A.c, ['I', 'J'])]
     a = skin(H, 2000, .8, .10, grow=1.05, nsoft=.5); paint(a, H, '#6a609a', .5); b = skin(D, 4200, 1.3, .06); paint(b, D, '#a89880', .4); light(a, [b], rays=96); light(b, [a], rays=96); nuc = join([a, b]); nuc.set(key=1.0)
     K = dict(nuc=(nuc, 5), ubi=(small('1UBQ', 300, ['#ffffff'], .9, .09), 9), ald=(small('4ALD', 600, ['#ffffff'], bio=True), 3))
     ok = lambda p, R: np.linalg.norm(p) + R * .4 < 11.8 and p[2] < -4.4 - R * .45
-    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-10.5, -3)])); return dict(mesh=dict(nuc=nuc), at=L)
+    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-10.5, -3)])); return dict(mesh={}, at=L)
 
-PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, skin=part_skin, crowd=part_crowd, nucleus=part_nucleus)
+PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, crowd=part_crowd, nucleus=part_nucleus)
 def get(k, again):
     p = os.path.join(CACHE, f'entry-{k}.pkl')
     if k not in again and os.path.exists(p): return pickle.load(open(p, 'rb'))
     say(k); v = PARTS[k](); pickle.dump(v, open(p, 'wb')); return v
 if __name__ == '__main__':
     again = sys.argv[1:]; V = {k: get(k, again) for k in PARTS}; M = {}; meta = {}
-    for k, v in V.items(): M.update(v['mesh']); meta[k] = {q: x for q, x in v.items() if q not in ('mesh', 'vol')}
+    for k, v in V.items(): M.update({q: m for q, m in v['mesh'].items() if q != 'nuc'}); meta[k] = {q: x for q, x in v.items() if q not in ('mesh', 'vol')}
     vol = V['hold']['vol']; meta['vol'] = {k: vol[k] for k in ('lo', 'h', 'n')}
     for m in M.values(): [m.at.pop(k, None) for k in ('sky', 'thin')]
     write('entry', meshes=M, arrays={'cut': vol['a']}, meta=meta)
