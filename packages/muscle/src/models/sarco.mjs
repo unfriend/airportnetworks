@@ -87,7 +87,7 @@ function skin() {
 // ========================================================== the bundle ==
 // every myofibril with its real outline, cut across by a knife that was not quite even; those at the edge go on along the fibre (the others are not seen), wandering a little, their
 // stripes a little out of step. kind (more[2]): 0 a side, 1 a cut face, 2 a mitochondrion's side, 3 its cut, 4 the nucleus, 5 its cut, 6 the floor between them
-const LONG = 18.5, wob = noise3(77), slow = noise3(91);
+const LONG = 9.5, wob = noise3(77), slow = noise3(91);
 const lag = (y, z, r) => .24 * slow(y * .16, z * .16, 3) + .10 * slow(y * .5, z * .5, 9) + .05 * (r - .5);
 function bundle() {
   const h = heap(), r = rng(5), all = D.cells.map(c => ccw(c.p)), O = Array.from({ length: 96 }, (_, k) => { const a = k / 96 * TAU; return [rho(a) * Math.cos(a), rho(a) * Math.sin(a)]; }), sides = [];
@@ -133,12 +133,12 @@ function strands(h) {
 function side() {
   const r = rng(12), B = [];
   const NU = nucleiAt();
-  for (let k = 0; k < 8; k++) for (let i = 0; i < BORDERS.length; i++) {
+  for (let k = 0; k < 4; k++) for (let i = 0; i < BORDERS.length; i++) {
     const a = border(i, -.65 - S0 * k); if (r() > .62) continue;
     for (const s of [-1, 1]) { if (r() < .22) continue; const w = .085 + .06 * r(), L = .16 + .34 * r() * r(), deep = .17 + .10 * r(), x = [k, s * (.17 + .10 * r())]; if (NU.some(n => hyp((-.65 - 2.6 * k + x[1] - n[0]) / (n[2] + .3), ((a - n[1] + Math.PI * 3) % TAU - Math.PI) * 8 / (n[3] + .3)) < 1)) continue; B.push(x[0], x[1], a + (r() - .5) * .03, deep, L, w, w * (.8 + .5 * r()), (r() - .5) * .5); }
   }
   // (a few long ones that run along the groove, over one or two stripes)
-  for (let i = 0; i < 26; i++) { const k = Math.floor(r() * 7), o = (r() - .5) * 1.6, a = border(Math.floor(r() * BORDERS.length), -.65 - S0 * k); if (NU.some(n => { const l = -.65 - S0 * k + o; let e = a - n[1]; e -= TAU * Math.round(e / TAU); return hyp((l - n[0]) / (n[2] + .9), e * 8 / (n[3] + .3)) < 1; })) continue; B.push(k, o, a, .16 + .06 * r(), .5 + .9 * r(), .07 + .04 * r(), .07 + .05 * r(), Math.PI / 2 + (r() - .5) * .2); }
+  for (let i = 0; i < 14; i++) { const k = Math.floor(r() * 3.5), o = (r() - .5) * 1.6, a = border(Math.floor(r() * BORDERS.length), -.65 - S0 * k); if (NU.some(n => { const l = -.65 - S0 * k + o; let e = a - n[1]; e -= TAU * Math.round(e / TAU); return hyp((l - n[0]) / (n[2] + .9), e * 8 / (n[3] + .3)) < 1; })) continue; B.push(k, o, a, .16 + .06 * r(), .5 + .9 * r(), .07 + .04 * r(), .07 + .05 * r(), Math.PI / 2 + (r() - .5) * .2); }
   // (heaps of them round the nuclei)
   for (const n of NU) for (let i = 0; i < 26; i++) { const t = r() * TAU, e = 1.05 + .28 * r(); B.push(Math.round((-.65 - n[0] - n[2] * e * Math.cos(t)) / 2.6), 0, n[1] + n[3] * e * Math.sin(t) / 8, .10 + .14 * r(), .15 + .22 * r(), .11 + .07 * r(), .11 + .07 * r(), r() * 3); const k = B.length - 8; B[k + 1] = n[0] + n[2] * e * Math.cos(t) - (-.65 - 2.6 * B[k]); }
   for (let i = B.length - 8; i >= 0; i -= 8) if (-.65 - 2.6 * B[i] + B[i + 1] > -.35 || -.65 - 2.6 * B[i] + B[i + 1] < -LONG) B.splice(i, 8);
@@ -170,20 +170,32 @@ function lace() {
   for (let j = 0; j <= ns; j++) for (let i = 0; i <= nx; i++) { const x = -S0 / 2 + i * dx, s = j * ds, near = SITES.filter(q => Math.abs(per(x - q[0], S0)) < .5 && Math.abs(per(s - q[1], P)) < .34); for (let k = 0; k < nh; k++) g[(k * (ns + 1) + j) * (nx + 1) + i] = -field(x, s, h0 + k * .0092, near); }
   console.log(`the lace: ${SITES.length} meshes, a field of ${nx + 1} x ${ns + 1} x ${nh}`); return { g, nx, ns, nh, dx, ds, h0, dh: .0092, sites: SITES };
 }
-// the same as two pictures, for the strands that are far off (what a pixel would else have to work out, worked out once): the band: one sarcomere of a strand's surface, its stripes with the lace on
-// them, square-root colour; the slope: how both lean (red along, green round), and the lace's shadow alone (blue) for our own strand, whose lace is a real one. u along (the M line at 0.5), v round
+// what a strand looks like from close by, as pictures of one sarcomere (u along, the M line at 0.5; v once round), for what a pixel would else have to work out: bare: its stripes in colour (square root); lean: how its
+// surface leans (red along, green round: the fine lines of its threads, the ridge at the Z line, the step at the ends of the dark band), blue how open its furrows are; net: the lace on it, how that leans, blue how high it stands
 const sq = c => c.map(v => Math.sqrt(clamp(v))), bl = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-export const STRIPE = { I: '#74443e', A: '#5c1f1b', H: '#78372d', M: '#63302a', Z: '#2b0f0d' };
+export const STRIPE = { I: '#7c5250', A: '#471413', H: '#5a211f', M: '#3a100f', Z: '#280d0d' };
 function pictures(L, W, H) {
-  const at = (i, j, k) => L.g[(k * (L.ns + 1) + j) * (L.nx + 1) + i], h = new Float32Array(W * H), C = Object.fromEntries(Object.entries(STRIPE).map(([k, v]) => [k, F.lin(v)])), n1 = noise3(61), n2 = noise3(62), lace = F.lin('#866a6b'), tube = F.lin('#637b83');
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + .5) / W * L.nx, v = (y + .5) / H * L.ns, i = Math.min(L.nx - 1, Math.floor(u)), j = Math.min(L.ns - 1, Math.floor(v)), a = u - i, b = v - j, G = k => mix(mix(at(i, j, k), at(i + 1, j, k), a), mix(at(i, j + 1, k), at(i + 1, j + 1, k), a), b); for (let k = L.nh - 1; k > 0; k--) { const p = G(k - 1), q = G(k); if (p > 0 && q <= 0) { h[y * W + x] = L.h0 + (k - 1 + p / (p - q)) * L.dh; break; } } }
-  const hh = (x, y) => h[((y % H) + H) % H * W + ((x % W) + W) % W], fine = (x, y) => { const s = y / H * TAU, l = x / W * TAU; return .6 * n1(Math.cos(s) * 13, Math.sin(s) * 13, Math.cos(l) * .8 + 3) + .4 * n2(Math.cos(s) * 29, Math.sin(s) * 29, Math.sin(l) * 1.2); };
-  const band = F.image(W, H, (u, v, x, y) => {
-    const e = Math.abs(u - .5) * S0 + .012 * n1(Math.cos(v * TAU) * 3, Math.sin(v * TAU) * 3, 7), Hz = S0 / 2 - N.thin, a = 1 - smooth(N.thick - .03, N.thick + .03, e), m = 1 - smooth(Hz - .03, Hz + .03, e), z = smooth(S0 / 2 - .062, S0 / 2 - .028, e); let c = bl(C.I, bl(C.A, C.H, m), a); c = bl(c, C.M, .7 * Math.exp(-e * e * 900)); c = bl(c, C.Z, .85 * z).map(q => q * (1 + .32 * fine(x, y)));
-    const t = hh(x, y), g = clamp(.36 * hh(x - 4, y + 4) / .05 + .30 * hh(x - 8, y + 9) / .05 + .2 * hh(x + 3, y + 2) / .05); c = c.map(q => q * (1 - .62 * g)); if (t > .003) c = bl(c, bl(lace, tube, smooth(.034, .020, Math.abs(Math.abs(u - .5) * S0 - TX))).map(q => q * (.42 + 6.5 * t)), .92); return sq(c);
+  const C = Object.fromEntries(Object.entries(STRIPE).map(([k, v]) => [k, F.lin(v)])), n1 = noise3(61), n2 = noise3(62), n3 = noise3(63), n4 = noise3(64), pale = F.lin('#a07876');
+  const h = new Float32Array(W * H), stripe = new Float32Array(W * H), line = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = (y + .5) / H * TAU, l = (x + .5) / W * TAU, c = Math.cos(v), s = Math.sin(v), u = (x + .5) / W, q = 1.1 * Math.cos(l), q2 = 1.1 * Math.sin(l);
+    const wav = .016 * n1(c * 4, s * 4, 3) + .012 * n2(c * 11, s * 11, 5), e = Math.abs(u - .5) * S0 + wav * (u < .5 ? 1 : -1);
+    const cord = 1 - Math.abs(n1(c * 6 + q * .25, s * 6 + q2 * .25, q + 4)) * 1.6, thread = 1 - Math.abs(n2(c * 19 + q * .3, s * 19 + q2 * .3, q + 9)) * 1.8, fine = n3(c * 37, s * 37, q2 * 1.6 + 2);   // (threads in cords, cords in the strand: they run on along it, turning over slowly)
+    const a = 1 - smooth(N.thick - .035, N.thick + .035, e), z = Math.exp(-(((S0 / 2 - e) / .040) ** 2)), k = y * W + x;
+    stripe[k] = e; line[k] = clamp(.5 * cord + .35 * thread + .25 * fine + .15); h[k] = .024 * cord + .016 * thread + .007 * fine + .020 * a + .030 * z + .006 * n4(c * 3, s * 3, 1.5 * q);
+  }
+  const at = (g, x, y) => g[((y % H) + H) % H * W + ((x % W) + W) % W], dx = S0 / W, dy = P / H, lean = (g, x, y, k) => [clamp(.5 + k * (at(g, x - 1, y) - at(g, x + 1, y)) / (2 * dx)), clamp(.5 + k * (at(g, x, y - 1) - at(g, x, y + 1)) / (2 * dy))];
+  const bare = F.image(W, H, (u, v, x, y) => {
+    const e = at(stripe, x, y), Hz = S0 / 2 - N.thin, a = 1 - smooth(N.thick - .022, N.thick + .022, e), m = 1 - smooth(Hz - .05, Hz + .05, e), z = smooth(S0 / 2 - .055, S0 / 2 - .030, e), g = at(line, x, y); let c = bl(C.I, bl(C.A, C.H, m), a);
+    c = bl(c, C.M, .30 * Math.exp(-e * e * 1400)); c = bl(c, pale, .30 * (1 - a) * smooth(.5, .95, g)); c = bl(c, C.Z, .92 * z); return sq(c.map(q => q * (.50 + .72 * g)));
   }, { raw: true });
-  const slope = F.image(W, H, (u, v, x, y) => { const d = (a, b) => clamp(.5 + a * b, 0, 1), sh = clamp(.5 * hh(x - 3, y + 3) / .05 + .3 * hh(x - 7, y + 8) / .05 + .4 * hh(x, y) / .05); return [d(hh(x - 1, y) - hh(x + 1, y), 6), d(hh(x, y - 1) - hh(x, y + 1) + .0035 * (fine(x, y - 1) - fine(x, y + 1)), 6), sh]; }, { raw: true });
-  return { band, slope };
+  const slope = F.image(W, H, (u, v, x, y) => { const s = lean(h, x, y, .32); return [...s, clamp(.25 + .75 * at(line, x, y))]; }, { raw: true });
+  // the lace: how high it stands over the strand, its tubes a little thinner than they are close by, so that the stripes stay to be seen between them
+  const W2 = W / 2, H2 = H, f = (i, j, k) => L.g[(k * (L.ns + 1) + j) * (L.nx + 1) + i], b = new Float32Array(W2 * H2), THIN = .0065;
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const u = (x + .5) / W2 * L.nx, v = (y + .5) / H2 * L.ns, i = Math.min(L.nx - 1, Math.floor(u)), j = Math.min(L.ns - 1, Math.floor(v)), a = u - i, d = v - j, G = k => mix(mix(f(i, j, k), f(i + 1, j, k), a), mix(f(i, j + 1, k), f(i + 1, j + 1, k), a), d) - THIN; for (let k = L.nh - 1; k > 0; k--) { const p = G(k - 1), q = G(k); if (p > 0 && q <= 0) { b[y * W2 + x] = L.h0 + (k - 1 + p / (p - q)) * L.dh; break; } } }
+  const bt = (x, y) => b[((y % H2) + H2) % H2 * W2 + ((x % W2) + W2) % W2], soft = (x, y) => .36 * bt(x, y) + .16 * (bt(x - 1, y) + bt(x + 1, y) + bt(x, y - 1) + bt(x, y + 1));
+  const net = F.image(W2, H2, (u, v, x, y) => [clamp(.5 + .20 * (soft(x - 1, y) - soft(x + 1, y)) / (2 * S0 / W2)), clamp(.5 + .20 * (soft(x, y - 1) - soft(x, y + 1)) / (2 * P / H2)), clamp(soft(x, y) / .075)], { raw: true });
+  return { bare, slope, net };
 }
 // the thin thread as a picture (77 nm of it, two half turns; 12.4 nm across): two strands of beads, a cord in each groove, a knot on it every 38.5 nm. Red, green: its slope across and along;
 // blue: how pale (the cords dark, hollows darker); alpha: how much is covered. In bytes, not as a picture file: the slopes must be exact, and it is small
@@ -201,45 +213,15 @@ function rope(W, H) {
   for (let k = 0; k < 12; k++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = 4 * (y * W + x); if (o[q + 3] || o[q + 2]) continue; for (const e of [y > 0 ? -W : 0, y < H - 1 ? W : 0]) { const p = q + 4 * e; if (e && o[p + 2]) { o[q] = o[p]; o[q + 1] = o[p + 1]; o[q + 2] = o[p + 2]; break; } } }
   return o;
 }
-// the same as round tubes, for our own strand, where one sees it from close by: each border between two cells a tube with its two ends and its middle, the sacs and the tubules in lengths. Twelve numbers
-// each: [x, s of its start, of its middle, of its end, how thick there (three), kind (0 lace, 1 sac, 2 tubule), chance, 0]
-function tubes(SITES) {
-  const per = (v, L) => v - L * Math.round(v / L), W = 520, H = Math.round(P / .005), w1 = noise3(5), w2 = noise3(6), cs = s => [Math.cos(s / P * TAU) * P / TAU, Math.sin(s / P * TAU) * P / TAU], r = rng(77), out = [], at = (i, j) => [-S0 / 2 + i / W * S0, j / H * P];
-  const lab = new Int16Array(W * H), wrap = (i, n) => ((i % n) + n) % n; for (let i = 0; i < W; i++) { const x = -S0 / 2 + (i + .5) / W * S0, near = SITES.map((q, k) => [q, k]).filter(([q]) => Math.abs(per(x - q[0], S0)) < .5); for (let j = 0; j < H; j++) { const s = (j + .5) / H * P; let b0 = 1e9, b = 0; for (const [q, k] of near) { const m = .5 * (q[2] + q[3]), ex = per(x - q[0], S0) * m / q[2], es = per(s - q[1], P) * m / q[3], e = ex * ex + es * es; if (e < b0) { b0 = e; b = k; } } lab[j * W + i] = b; } }
-  // (where three cells meet a knot, where two do a border)
-  const knots = [], border = new Map(); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const S = new Set([lab[j * W + i], lab[j * W + wrap(i - 1, W)], lab[wrap(j - 1, H) * W + i], lab[wrap(j - 1, H) * W + wrap(i - 1, W)]]); if (S.size < 2) continue; const c = at(i, j); if (S.size > 2) { const k = knots.find(k => hyp(per(k.x - c[0], S0), per(k.s - c[1], P)) < .022); if (k) S.forEach(e => k.of.add(e)); else knots.push({ x: c[0], s: c[1], of: S }); } else { const k = [...S].sort((a, b) => a - b).join(); if (!border.has(k)) border.set(k, []); border.get(k).push(c); } }
-  const cx = (s, sx) => { const [cy, cz] = cs(s); return TX + .018 * w1(cy * 2.2, cz * 2.2, sx * 5); };
-  const add = (f, r0, rm, r1, kind) => {   // f(0 to 1): its way; cut where the lace opens (s = 0), so that each half goes to its own side
-    const a = f(0), b = f(.5), c = f(1), k = Math.floor(a[1] / P), q = Math.floor(c[1] / P); if (k !== q) { let lo = 0, hi = 1; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (Math.floor(f(m)[1] / P) === k) lo = m; else hi = m; } if (lo > .04) add(t => { const e = f(t * lo * .999); return e; }, r0, rm, rm, kind); if (lo < .96) add(t => f(lo + 1e-3 + t * (1 - lo - 1e-3)), rm, rm, r1, kind); return; }
-    out.push([a[0], a[1] - k * P, b[0], b[1] - k * P, c[0], c[1] - k * P, r0, rm, r1, kind, r(), 0]);
-  };
-  for (const [key, pts] of border) {
-    const [a, b] = key.split(',').map(Number), K = knots.filter(k => k.of.has(a) && k.of.has(b)); if (K.length < 2) continue; let u = K[0], v = K[1], far = 0; for (const e of K) for (const g of K) { const d = hyp(per(e.x - g.x, S0), per(e.s - g.s, P)); if (d > far) { far = d; u = e; v = g; } } if (far < .02) continue;
-    const dx = per(v.x - u.x, S0), ds = per(v.s - u.s, P); let m = null, best = 9; for (const c of pts) { const x = per(c[0] - u.x, S0), y = per(c[1] - u.s, P), e = Math.abs(hyp(x, y) - hyp(x - dx, y - ds)); if (e < best) { best = e; m = [x, y]; } } const bow = .004 * (r() - .5), nx = -ds / far, ns = dx / far; m = [m[0] + nx * bow * 4, m[1] + ns * bow * 4];
-    const thick = (x, s0) => (Math.abs(per(x, S0)) < .13 ? .0255 : .0220) * (1 + .20 * w2(per(x, S0) * 5, ...cs(s0).map(q => q * 5))), ra = thick(u.x, u.s), rb = thick(u.x + dx, u.s + ds);   // (as thick at a knot as its neighbours are there)
-    const f = t => { const p = (1 - t) * (1 - 2 * t), q = 4 * t * (1 - t), o = t * (2 * t - 1); return [u.x + m[0] * q + dx * o, u.s + m[1] * q + ds * o]; }, gone = t => { const e = f(t), x = per(e[0], S0); return Math.abs(Math.abs(x) - cx(e[1], x < 0 ? -1 : 1)) < .066; };
-    const rm = .5 * (ra + rb) * (.62 + .20 * r()), n = 40; let from = -1; for (let k = 0; k <= n + 1; k++) { const free = k <= n && !gone(k / n); if (free && from < 0) from = k; if (!free && from >= 0) { const t0 = from / n, t1 = (k - 1) / n; if ((t1 - t0) * far > .012) add(t => { const e = f(t0 + t * (t1 - t0)), o = u.x + m[0] > S0 / 2 ? -S0 : u.x + m[0] < -S0 / 2 ? S0 : 0; return [e[0] + o, e[1]]; }, t0 < .02 ? ra : rm, rm, t1 > .98 ? rb : rm, 0); from = -1; } }
-  }
-  const lace = out.length; for (const sx of [-1, 1]) { const N1 = 36, rs = (s, e) => { const [y, z] = cs(s); return .041 * (1 + .30 * w2(y * 6, z * 6, sx * 7 + e * 3)); }; for (const e of [-1, 1]) for (let k = 0; k < N1; k++) { const f = t => { const s = Math.min((k + t) / N1, .9999) * P; return [sx * (cx(s, sx) + e * .062), s]; }; add(f, rs(k / N1 * P, e), rs((k + .5) / N1 * P, e), rs((k + 1) / N1 * P, e), 1); } for (let k = 0; k < 24; k++) add(t => { const s = Math.min((k + t) / 24, .9999) * P; return [sx * cx(s, sx), s]; }, .0165, .0165, .0165, 2); }
-  console.log(`the lace in tubes: ${lace} of the net, ${out.length - lace} lengths of sacs and tubules`); return Float32Array.from(out.flat());
-}
-
-// ============================================================= the threads ==
-// Thick threads stand in triangles a apart, a thin one in the middle of every three (as MUSCLE_DATA's next scene has them: rows along z, a thin thread right above a thick one). At the Z disc the thin ones from either side
-// stand in squares, those from the other side in the squares' middles: which goes where is the pairing with the shortest ways
-function threads() {
-  const a = N.a, p = strand.p, thick = [], thin = [], dy = a * Math.sqrt(3) / 2, off = [.006, .011], R = 16; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const y = j * dy + off[0], z = (i + (j & 1 ? .5 : 0)) * a + off[1]; if (inside(p, y, z) && edge(p, y, z) > .016) thick.push([y, z]); }
-  const near = (y, z) => thick.reduce((n, t) => n + (hyp(t[0] - y, t[1] - z) < a * .62 ? 1 : 0), 0); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) for (const s of [-1, 1]) { const y = j * dy + off[0] + s * a / Math.sqrt(3), z = (i + (j & 1 ? .5 : 0)) * a + off[1]; if (thin.some(t => hyp(t[0] - y, t[1] - z) < .002)) continue; if (near(y, z) >= 2) thin.push([y, z]); }
-  const n = thin.length, b = Math.sqrt(strand.area * 1.02 / n), th = .22, sq = (oy, oz) => { const L = []; for (let j = -30; j <= 30; j++) for (let i = -30; i <= 30; i++) { const u = (i + oy) * b, v = (j + oz) * b, y = u * Math.cos(th) - v * Math.sin(th), z = u * Math.sin(th) + v * Math.cos(th), d = edge(p, y, z) * (inside(p, y, z) ? 1 : -1); L.push([d, y, z]); } return L.sort((x, y) => y[0] - x[0]).slice(0, n).map(e => [e[1], e[2]]); };
-  // (the cheapest pairing: the Hungarian method)
-  const pair = (A, B) => { const u = new Float64Array(n + 1), v = new Float64Array(n + 1), q = new Int32Array(n + 1), way = new Int32Array(n + 1); for (let i = 1; i <= n; i++) { q[0] = i; let j0 = 0; const minv = new Float64Array(n + 1).fill(1e9), used = new Uint8Array(n + 1); do { used[j0] = 1; const i0 = q[j0]; let d = 1e9, j1 = 0; for (let j = 1; j <= n; j++) if (!used[j]) { const c = (A[i0 - 1][0] - B[j - 1][0]) ** 2 + (A[i0 - 1][1] - B[j - 1][1]) ** 2 - u[i0] - v[j]; if (c < minv[j]) { minv[j] = c; way[j] = j0; } if (minv[j] < d) { d = minv[j]; j1 = j; } } for (let j = 0; j <= n; j++) if (used[j]) { u[q[j]] += d; v[j] -= d; } else minv[j] -= d; j0 = j1; } while (q[j0]); do { const j1 = way[j0]; q[j0] = q[j1]; j0 = j1; } while (j0); } const o = new Array(n); for (let j = 1; j <= n; j++) o[q[j] - 1] = j - 1; return o; };
-  const L = sq(0, 0), Rr = sq(.5, .5), pl = pair(thin, L), pr = pair(thin, Rr), deep = (y, z) => edge(p, y, z), way = (y, z) => { const e = .02, g = [deep(y - e, z) - deep(y + e, z), deep(y, z - e) - deep(y, z + e)], l = hyp(...g); return l > 1e-4 ? Math.atan2(g[1], g[0]) : Math.atan2(z, y); };
-  // the net that ties the two sides' ends in the Z disc: every end to its four neighbours from the other side, turn and turn about
-  const inL = pl.map(k => L[k]), inR = pr.map(k => Rr[k]), ties = []; inL.forEach((e, i) => { inR.forEach((f, j) => { if (hyp(e[0] - f[0], e[1] - f[1]) < b * .85) { const d = Math.min(deep(...e), deep(...f)); ties.push([i, j, Math.min(1, d / .25), Math.floor((Math.atan2(f[1] - e[1], f[0] - e[0]) - th + 7) / (Math.PI / 2)) % 2]); } }); });
-  const mb = []; thick.forEach((e, i) => thick.forEach((f, j) => { if (j > i && hyp(e[0] - f[0], e[1] - f[1]) < a * 1.1) mb.push([i, j]); }));
-  let far = 0, sum = 0; thin.forEach((e, i) => { const d = hyp(e[0] - inL[i][0], e[1] - inL[i][1]); far = Math.max(far, d); sum += d / n; });
-  console.log(`threads: ${thick.length} thick, ${n} thin on each side (${(n / thick.length).toFixed(2)} to one); squares of ${(1000 * b).toFixed(1)} nm in the Z disc, moved ${(1000 * sum).toFixed(0)} nm on average, ${(1000 * far).toFixed(0)} at most; ${ties.length} ties, ${mb.length} bridges`);
-  return { thick: Float32Array.from(thick.flatMap(e => [...e, deep(...e), way(...e)])), thin: Float32Array.from(thin.flatMap((e, i) => [...e, ...inL[i], ...inR[i], deep(...e), way(...e)])), ties: Float32Array.from(ties.flat()), mb: Uint16Array.from(mb.flat()), b };
+// ============================================================== the ropes ==
+// every myofibril of the cut as a rope that goes on out of it: eight numbers for its middle and size, twelve for its outline (its radius as six waves round it, for a shader to draw). Each: y, z, mean radius, its stripes' lag,
+// how deep it lies under the fibre's skin, 0, 0, 0, then cos and sin of the first six waves (shares of the mean)
+function ropes() {
+  const r = rng(5), o = []; D.cells.map(c => ccw(c.p)).forEach((p, i) => {
+    const c = i ? mid(p) : strand.at, seed = i ? r() : .5, n = 48, R = []; for (let k = 0; k < n; k++) { const a = k / n * TAU, dy = Math.cos(a), dz = Math.sin(a); let far = .02; for (let q = 0, j = p.length - 1; q < p.length; j = q++) { const ay = p[j][0] - c[0], az = p[j][1] - c[1], ey = p[q][0] - p[j][0], ez = p[q][1] - p[j][1], den = dy * ez - dz * ey; if (Math.abs(den) < 1e-9) continue; const t = (ay * ez - az * ey) / den, u = (ay * dz - az * dy) / den; if (t > 0 && u >= 0 && u <= 1) far = Math.max(far, t); } R.push(far); }
+    const m = R.reduce((s, v) => s + v, 0) / n, w = []; for (let k = 1; k <= 6; k++) { let cs = 0, sn = 0; R.forEach((v, j) => { cs += v * Math.cos(k * j / n * TAU) * 2 / n; sn += v * Math.sin(k * j / n * TAU) * 2 / n; }); w.push(cs / m, sn / m); }
+    o.push(c[0], c[1], m, i ? lag(c[0], c[1], seed) : 0, rho(Math.atan2(c[1], c[0])) - hyp(...c), 0, 0, 0, ...w);
+  }); return Float32Array.from(o);
 }
 
 if (process.argv[1] && process.argv[1].endsWith('sarco.mjs')) {
@@ -248,9 +230,8 @@ if (process.argv[1] && process.argv[1].endsWith('sarco.mjs')) {
   const bu = kept('bundle', () => { const m = bundle(), t = Date.now(); F.light(m, { reach: .55, rays: 40, sun: KEY2, spread: 14, skin: .004 }); console.log(`  lit in ${((Date.now() - t) / 1000).toFixed(0)} s`); return m; }); meta.box.bundle = packed(A, 'bundle', bu, 24, i => [.62, .5, .5, .42, .5, .45, .6][Math.round(bu.more[4 * i + 2])]);
   A.side = side();
   A.sec = Float32Array.from(strand.p.flatMap((e, i) => [...e, ...strand.n[i]]));
-  const L = kept('lace', lace); A.tubes = kept('tubes', () => tubes(L.sites)); meta.rope = [256, 64]; A.rope = rope(256, 64);
+  A.ropes = ropes(); const L = kept('lace', lace); meta.rope = [256, 64]; A.rope = rope(256, 64);
   { const I = A.bundle_i, a = [], b = []; for (let i = 0; i < I.length; i += 3) (Math.round(bu.more[4 * I[i] + 2]) ? a : b).push(I[i], I[i + 1], I[i + 2]); A.bundle_i = I.constructor.from(a); A.strands_i = I.constructor.from(b); console.log(`  of the bundle: faces ${a.length / 3}, strands ${b.length / 3}`); }
-  const T = kept('threads', threads); A.thick = T.thick; A.thin = T.thin; A.ties = T.ties; A.mb = T.mb; meta.b = T.b;
-  const P2 = kept('pictures', () => pictures(L, 512, 384)), [band, slope] = await webps([[P2.band, .84], [P2.slope, .9]], CACHE);
-  write('sarco', { arrays: A, images: { face: fs.readFileSync(src('sarco/face.webp')), band, slope }, meta });
+  const P2 = kept('pictures', () => pictures(L, 1024, 512)), [bare, lean, net] = await webps([[P2.bare, .82], [P2.slope, .86], [P2.net, .86]], CACHE);
+  write('sarco', { arrays: A, images: { face: fs.readFileSync(src('sarco/face.webp')), bare, lean, net }, meta });
 }
