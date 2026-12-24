@@ -232,14 +232,17 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   check('the headsets\' settings: subtitles off in a room without them; one page\'s own choice stays its own (no key written); the room\'s default turned on, on on every page', subs0.every(v => v === 'false,false') &&
     subs1.join(';') === 'true,false;false,false;false,false' && !(rkS && rkS.v && rkS.v.subs) && subsSet, subs0.join('; ') + ' -> ' + subs1.join('; ') + ' ' + JSON.stringify(rkS) + ' -> ' + (await Promise.all([A, B, C].map(subsOf))).join('; '));
   // the two sound switches (the owner, 30 October 2026): sound effects and narration, the room's too, for every page and
-  // headset in it (key look: sfx, voice); a room without them gives both on; turned off on one page, off on every page
+  // headset in it (key look: sfx, voice); a room without them leaves each page its own: the effects on, the narration off (v404);
+  // the narration turned on on one page, on on every page; both turned off there, off on every page
   const SND = () => [HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), HOST.collab.look().sfx, HOST.collab.look().voice].join();
   const sndOf = p => p.evaluate(SND), sndIs = (p, want) => until(p, w => [HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), HOST.collab.look().sfx, HOST.collab.look().voice].join() === w, want, 6000);
   const snd0 = await Promise.all([A, B, C].map(sndOf));
+  await A.evaluate(() => HOST.xr.setVoice(true));
+  const sndOn = await sndIs(B, 'true,true,true,true,true') && await sndIs(C, 'true,true,true,true,true');
   await A.evaluate(() => { HOST.sfx.set(false); HOST.xr.setVoice(false); });
-  const sndSet = await sndIs(B, 'false,false,false,false,false') && await sndIs(C, 'false,false,false,false,false');
-  check('the sound switches: sound effects and narration on in a room without them; turned off on one page, off on every page in the room',
-    snd0.every(v => v === 'true,true,true,true,true') && sndSet, snd0.join('; ') + ' -> ' + (await Promise.all([A, B, C].map(sndOf))).join('; '));
+  const sndSet = sndOn && await sndIs(B, 'false,false,false,false,false') && await sndIs(C, 'false,false,false,false,false');
+  check('the sound switches: sound effects on and narration off in a room without them; the narration turned on on one page, on on every page in the room; both turned off, off on every page',
+    snd0.every(v => v === 'true,false,true,true,false') && sndSet, snd0.join('; ') + ' -> ' + (await Promise.all([A, B, C].map(sndOf))).join('; '));
   // a station's scene turned and its panel tilted (as a free grip leaves them), and the layout locked; then B's
   // Shared dialog: labels on top, cards hidden, free moving off
   const tId = await stationOf(A, 'lbi'), kTp = 'st.' + tId + '.place', kTn = 'st.' + tId + '.panel';
@@ -2391,17 +2394,17 @@ def('main run (per story, three pages, the pretend headset)', { about: 'the main
   Lp.on('pageerror', e => errors.push(e.stack || e.message));
   Lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   const lopen = async () => { await Lp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab, null, { timeout: 90000, polling: 100 }); };
-  // (peer to peer off: the room on this device; the link turns this device's own sound switches off before it joins)
-  await Lp.goto(base() + 'index.html#s=LCL&peer=off&sfx=off&voice=off', { timeout: 90000 }); await lopen();
+  // (peer to peer off: the room on this device; the link turns this device's own effects off and its narration on, neither its default, before it joins)
+  await Lp.goto(base() + 'index.html#s=LCL&peer=off&sfx=off&voice=on', { timeout: 90000 }); await lopen();
   const lj = await until(Lp, () => HOST.collab.code === 'LCL' && HOST.collab.local && HOST.collab.status === 'open', null, 8000);
   check('no relay known, peer to peer off: a link opens its room on this device', lj, JSON.stringify(await Lp.evaluate(() => [HOST.collab.code, HOST.collab.local, HOST.collab.status, HOST.collab.relay])));
-  // a device that turned the sound switches off keeps them off in a room that never wrote them, and saves them on nowhere;
+  // a device that turned its effects off and its narration on keeps them so in a room that never wrote them, and saves them on nowhere;
   // another setting written meanwhile leaves them out of the room's key (it must not hand this device's own to everyone)
   await Lp.evaluate(() => HOST.xr.setSubsDefault(true));
-  const lown = await until(Lp, () => { const v = HOST.collab.val('look'); return !!v && v.subs === true && !('sfx' in v) && !('voice' in v) && !HOST.xr.sfx() && !HOST.xr.voice() &&
-    !HOST.sfx.on() && localStorage.getItem('sfxOn') === 'off' && localStorage.getItem('narrationOn') === 'off'; }, null, 10000);   // (10 s at most, not 3: a busy machine)
-  check('a room on this device: a device that turned the sound switches off keeps them off in a room that never wrote them (another setting written leaves them out)', lown,
-    JSON.stringify(await Lp.evaluate(() => [HOST.collab.val('look'), HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn')])));
+  const lown = await until(Lp, () => { const v = HOST.collab.val('look'); return !!v && v.subs === true && !('sfx' in v) && !('voice' in v) && !HOST.xr.sfx() && HOST.xr.voice() &&
+    !HOST.sfx.on() && localStorage.getItem('sfxOn') === 'off' && localStorage.getItem('narrationOn2') === 'on'; }, null, 10000);   // (10 s at most, not 3: a busy machine)
+  check('a room on this device: a device that turned its effects off and its narration on keeps them so in a room that never wrote them (another setting written leaves them out)', lown,
+    JSON.stringify(await Lp.evaluate(() => [HOST.collab.val('look'), HOST.xr.sfx(), HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn2')])));
   await Lp.evaluate(() => { HOST.collab.arrange({ x: 0, z: 0, yaw: 0 }); });
   await until(Lp, () => HOST.collab.stations().length === HOST.list.length && !HOST.collab.internals().pending.size, null, 10000);
   const lsid = await stationOf(Lp, OTHER_STORY);

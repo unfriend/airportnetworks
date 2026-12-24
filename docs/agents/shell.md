@@ -32,32 +32,32 @@
 - 2109: Panels per story (4.2 KB)
 - 2155: Developer mode (`HOST.dev`) (9.3 KB)
 - 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2320: Sound belongs to the shell (`HOST.audio`) (11.0 KB)
-- 2435: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2484: The two sound switches and the narration switch (4.4 KB)
-- 2537: What plays when, and the background (2.3 KB)
-- 2570: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2603: Sounds inside the stories (phase 2) (4.5 KB)
-- 2644: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2703: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2767: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2826: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2891: Run logs (*Record a run*) (16.1 KB)
-  - 3040: Reading notes in a headset (v148) (2.4 KB)
-- 3066: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3202: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3505: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3580: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3671: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3692: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3781: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3847: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3965: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4010: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4020: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4041: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4158: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4251: From CLAUDE.md (6.1 KB)
+- 2320: Sound belongs to the shell (`HOST.audio`) (12.3 KB)
+- 2445: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2494: The two sound switches and the narration switch (4.6 KB)
+- 2549: What plays when, and the background (2.3 KB)
+- 2582: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2615: Sounds inside the stories (phase 2) (4.5 KB)
+- 2656: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2715: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2779: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2838: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2903: Run logs (*Record a run*) (16.1 KB)
+  - 3052: Reading notes in a headset (v148) (2.4 KB)
+- 3078: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3214: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3517: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3592: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
+- 3683: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3704: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3793: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3859: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 3977: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4022: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4032: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4053: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4170: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4263: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1366,8 +1366,8 @@ design's fix 2, not built.
 - The table (47 defs; store key, default, kind, scope where not `device`, link word): sound: `pageMute` `narrationMuted3`
   on (1/0, `sound`), `xrMute` `xrMuted` off (1/0, `sound`), `engine` `soundEngine` auto, `volume` `sfxVolume` 0.75;
   the look: `labels` `xrLabels2` face (room, `labels`), `cards` `xrCards` fixed (room, `cards`), `free` `xrFree` on
-  (room, `free`), `sfx` `sfxOn` on (room, `sfx`), `subs` `xrSubs` off (own over room, `subs`), `voice` `narrationOn` on
-  and `xvoice` `xrNarration` off (own over room, `voice`), `narrRoom` `xrNarrRoom` none (json, own over room); the
+  (room, `free`), `sfx` `sfxOn` on (room, `sfx`), `subs` `xrSubs` off (own over room, `subs`), `voice` `narrationOn2` off
+  and `xvoice` `xrNarration2` off (own over room, `voice`), `narrRoom` `xrNarrRoom` none (json, own over room); the
   session: `fps` `xrFps` off (`fps`), `body` `xrBody` off (`body`), `hz` `xrHz` 90 (`hz`), `fov` `xrFov` auto (`fov`),
   `scale` `xrScale` auto (`scale`), `auto` `xrAuto` on (`aq`), `rateStep` `xrRateStep` first, `walk` `xrWalk` off
   (`walk`), `turn` `xrTurn` smooth (`turn`), `sharp` `xrSharp2` layer on Quest Browser, else off (`sharp`), `sharpSize`
@@ -2358,7 +2358,7 @@ measurable and switchable, then the default. Full list of what compat does: `too
     within 30 s. A Web Audio engine that runs after all is taken back.
     `follow()` only trusts a clock that is known to move, so a stuck engine never
     freezes a story.
-  - Sound by mode (the owner's rule: on pages no sound and no narration until turned on; in AR and VR sounds on, narration off until turned on, then remembered). A headset session (VR or AR on any device, the Quest and a phone's AR alike: `HOST.inXR()`, a
+  - Sound by mode (the owner's rule: on pages no sound until turned on; in AR and VR sounds on; the narration off everywhere until turned on, then remembered: "please put narration sounds to default off everywhere", 24 December 2026). A headset session (VR or AR on any device, the Quest and a phone's AR alike: `HOST.inXR()`, a
     session in `HOST.session` or the renderer presenting) has its own mute and narration, apart from the page's; leaving
     the session, the page's apply again. The hum, both engines and the watchdog are unchanged.
   - The mute (the Sound button: the page's bar, focus mode's foot bar, and
@@ -2371,8 +2371,9 @@ measurable and switchable, then the default. Full list of what compat does: `too
     and `narrationMuted2`, sound on by default, are removed). In a headset session it is **off by default**: effects play at once (Enter VR or AR is a tap, so the engines start), and only the menu's *Sound* row turns
     it on there, saved as `xrMuted` (`'1'` keeps the session muted); the page's own stays as it was. Muted, a story
     runs on its own clock with its subtitles, as with the Narration switch off.
-    The bar's button says *Sound off* (title *Turn the sound on*); a press turns
-    it on (it is a tap, so it starts the engines too); with no recording (a
+    The bar's button says *Sound off* (its title begins *Turn the sound on*); a press turns
+    it on (it is a tap, so it starts the engines too): the effects, and the narration only where Narration is on (v404;
+    with it off the label speaks for the effects alone and says nothing of the recording); with no recording (a
     story without one, the studio) it stays, for the effects (*Sound off*,
     *Sound on* or *Play sound*). The start page, with no story (v219), has it too: since v227 `HOST.audio`'s
     `changed()` runs once as the shell boots (it creates and starts nothing), so the button, the bar's icon and focus
@@ -2386,6 +2387,15 @@ measurable and switchable, then the default. Full list of what compat does: `too
     (every story's `hb('sound', ...)`, calling `HOST.audio.toggle()` and drawing `AUD.label()` and `AUD.on()`: a shell
     change, no story file touched) is this headset's narration switch: it says *Narration on* or *Narration off*, lit
     while on, and a press turns this headset's narration on or off (`HOST.xr.setVoice`), never the mute.
+  - The Narration button (v404, `#btnVoice`, `HOST.audio`'s `voiceShown` and `voiceToggle`), beside Sound in a story's
+    top bar where the story has a recording: *Narration on* only while the voice can be heard (the switch on and the sound
+    on), else *Narration off*. A press on *off* turns the switch on, and the sound with it where that is off; a press on
+    *on* turns the narration alone off, the effects going on. In a shared room a page's narration is the room's, so the
+    press is for everyone there (`HOST.xr.setVoice`, as the Shared dialog's), and the title says so; with the room's
+    narration on and only this page's sound off, the press turns the sound on here and writes nothing. Focus mode has it as
+    an icon in the foot bar (`#fcVoice`, a speech bubble, struck through while off; not in explore mode) and in words in
+    More, a narrow top bar without focus mode in More once it has no room; never on the Stories screen (Sound check and the
+    Shared dialog have the switch). Followed by `N.sync`, so a change made elsewhere shows at once.
   - Narration decoded only when audible (`narration()` in `index.html`): it no longer decodes as it loads. `N.sync` calls
     `startDecode` the first time it runs while the device is not muted, Narration is on and the story is not away, paused or
     playing; meanwhile the `<audio>` element has the bytes (`engine()` is `'media'` until the decode is `'ok'`). So a page that
@@ -2490,7 +2500,9 @@ measurable and switchable, then the default. Full list of what compat does: `too
   `HOST.xr.setVoice(on)`: off, the narration is silent on both engines,
   `HOST.audio`'s `voiceOff()` in its `sync` and `speaking`, and the story runs
   on its own clock as when muted; the effects and the subtitles go on, nothing
-  ducks). Sound effects on by default, and the narration on a page (`narrationOn`, only `'off'` saved keeps it off).
+  ducks). Sound effects on by default, the narration off (v404: on a page too; `narrationOn2`, only `'on'` saved keeps it on. New keys,
+  this and `xrNarration2`, since the old ones held the old default on devices whose person never chose it; the old ones are
+  removed).
   In a shared room the effects are the room's, for every
   headset and page in it (key `look`, `sfx`, beside the headsets'
   four settings; set by anyone, never refused by either lock; one the room
@@ -2500,11 +2512,11 @@ measurable and switchable, then the default. Full list of what compat does: `too
   which keeps a room's last value after leaving it,
   as the headsets' settings do. `#sfx=on|off` and `#voice=on|off` in a link (the latter both of this device's own
   narration values, the page's and a headset session's: `HOST.xr.setVoiceOwn`).
-- The narration (on once turned on in a headset; a room-wide switch for every headset, each headset's own choice reset at the lobby). What
+- The narration (on once turned on; a room-wide switch for every headset, each headset's own choice reset at the lobby). What
   applies (`HOST.xr.voice()`, and why, `HOST.xr.voiceWhy()`: `'room'`, `'own'` or `'mine'`):
-  - On a page: in a room the room's (`look`'s `voice`, once written), else `narrationOn`. A page's press (Sound check,
-    the Shared dialog) in a room is the room's for everyone (below), outside a room its own.
-  - In a headset session outside a room: this headset's own (`xrNarration`), **off by default** and remembered once
+  - On a page: in a room the room's (`look`'s `voice`, once written), else `narrationOn2` (**off by default** since v404). A page's press (the bar's Narration button, Sound
+    check, the Shared dialog) in a room is the room's for everyone (below), outside a room its own.
+  - In a headset session outside a room: this headset's own (`xrNarration2`), **off by default** and remembered once
     turned on (the menu's *Narration* row, the story panel's button).
   - In a headset session in a room: this headset's own for the room if it changed it there (an override, `{ code, vg,
     on }` kept as `xrNarrRoom`, never written to the room, so it survives a new session in the same room), else the
@@ -4267,12 +4279,12 @@ These notes were in `CLAUDE.md` (Notes for Claude Code); they are kept here word
     (`narrationMuted3`; the owner: "Default to sound off in all modes", then, 8 November 2026, "On mobile and desktop
     default to no sounds and no narration until manually enabled, in ar and vr default to sounds but no narration"); a
     headset session (VR or AR, `HOST.inXR()`) has its own mute, off by default (`xrMuted`), and its own narration, off
-    by default and remembered once turned on (`xrNarration`); the story panel's Sound button is the narration's switch
+    by default and remembered once turned on (`xrNarration2`), as the page's is since v404 (`narrationOn2`); the story panel's Sound button is the narration's switch
     in a session. Its tests seed the sound on where they need it. Two switches, each for every story at once: Sound
     effects (`HOST.xr.sfx()`, through `HOST.sfx.on()` and `set()`) and Narration (`HOST.xr.voice()`, the narration that
     applies now: off, the narration is silent and the story runs on its clock; effects and subtitles go on); Sound
     effects in a room the room's (key `look`; one the room never wrote stays the device's own), else the device's own
-    (`sfxOn`); the narration on a page the room's or `narrationOn`, in a session in a room this headset's own for the
+    (`sfxOn`); the narration on a page the room's or `narrationOn2`, in a session in a room this headset's own for the
     room until the lobby (`xrNarrRoom`, never written to the room) else the room's, which Narration for everyone sets
     (`look`'s `vg` moves on); the effects' volume is always the device's own.
   - Only the flock and the pass story have a background, and `vacuum` is the only continuous sound (the owner, 30

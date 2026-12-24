@@ -140,7 +140,7 @@
   // never written here), and vg, a number every press of Narration for everyone moves on (setVoiceAll: the menu's On for
   // all and Off for all, the page's dialog; v124, FORMAT networks-36: an older device writing look would drop it), drops
   // every headset's own at once. look() also says the room's code, its vg and whether it wrote voice (vset)
-  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: true, ask: get('collabAskDefault') !== 'walk' };
+  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: false, ask: get('collabAskDefault') !== 'walk' };
   const SOUNDS = ['sfx', 'voice'], mine = k => (HOST.xr && HOST.xr.mine ? HOST.xr.mine(k) !== false : LOOK0[k]);
   // (v137: kept while the room's key, this device's own two sound switches and the default for ask are as they were: it was
   // made new, an object of eight fields, a dozen times a frame by the cards' mode, the stories' settings and the menu)

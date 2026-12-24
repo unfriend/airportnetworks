@@ -336,7 +336,7 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 #picker .card.hid { border-style: dashed; }
 #picker .card.menu { background: rgba(70, 217, 255, 0.07); }
 #picker .card.menu:is([data-story="experiments"], [data-story="earlier"]):not(.back) b::after { content: ' \2192'; color: #7f91a8; }
-#picker .card.menu:is([data-story="stories"], .back) b::before { content: '\2190 '; color: #7f91a8; }
+#picker .card.menu:is([data-story="stories"], .back) b::before { content: '\2190  '; color: #7f91a8; }
 #picker .card.old em { color: #ffb43b; }
 #picker .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
 #picker .rep { font: inherit; font-size: 14px; color: #e7eef8; background: rgba(10, 19, 34, 0.88); cursor: pointer;
@@ -565,7 +565,7 @@ body.focus:not(.picking) .brand { font-size: 14px; }
 body.focus:not(.picking) .brand span { display: none; }
 body.focus:not(.picking) #top .btn { padding: 6px 11px; font-size: 13px; }
 body.focus:not(.picking) #btnShared:not(.on) { display: inline-block; }
-body.focus:not(.picking) #top :is(#btnSound, #btnInstall, #btnVR) { display: none; }
+body.focus:not(.picking) #top :is(#btnSound, #btnVoice, #btnInstall, #btnVR) { display: none; }
 @media (max-width: 699px) { body.focus:not(.picking) #top #btnMode { display: none; } }
 body.focus:not(.picking) #top #fcMore { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; }
 #fcMore svg { width: 16px; height: 16px; fill: var(--ink); }
@@ -588,14 +588,19 @@ body.focus:not(.picking) #fcNext { order: 3; }
 body.focus:not(.picking) #fcName, body.focus:not(.picking) #btnNextBar { order: 4; margin-right: auto; }
 body.focus:not(.picking) #clock { order: 5; font-size: 12px; margin: 0 4px; }
 body.focus:not(.picking) #viewctl { order: 2; }
-body.focus:not(.picking) #fcSound { order: 6; }
+body.focus:not(.picking) :is(#fcSound, #fcVoice) { order: 6; }
+body.focus.exploring:not(.picking) #fcVoice { display: none; }   /* (explore mode has no narration, and its view controls need the room) */
 body.focus:not(.picking) #fcText, body.focus:not(.picking) #fcCtl { order: 7; }
 body.focus:not(.picking) .fc.ico { display: grid; place-items: center; flex: none; width: 38px; height: 40px; padding: 0; border: 0; border-radius: 6px; background: none; }
 body.focus:not(.picking) .fc.ico[hidden] { display: none; }
+@media (max-width: 379px) { body.focus:not(.picking) .fc.ico { width: 34px; } }   /* (room for the chapter's name) */
 .fc.ico svg { width: 16px; height: 16px; fill: #e7eef8; }
 #fcSound svg .w, #fcSound svg .x { fill: none; stroke: #e7eef8; stroke-width: 1.5; stroke-linecap: round; }
 #fcSound[data-s="off"] svg .w, #fcSound:not([data-s="off"]) svg .x { display: none; }
 #fcSound[data-s="wait"] svg .w { opacity: 0.35; }
+#fcVoice svg { fill: none; stroke: #e7eef8; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#fcVoice[data-s="off"] svg { opacity: 0.75; }
+#fcVoice[data-s="off"] svg .w, #fcVoice:not([data-s="off"]) svg .x { display: none; }
 body.focus:not(.picking) #fcName {
   display: block; flex: 1; min-width: 0; padding: 0 4px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 14px; font-weight: 700; color: #f2f6fc;
@@ -644,14 +649,14 @@ body.focus:not(.picking) #livebar, body.focus:not(.picking) #xrmsg { top: calc(v
 /* phones and tablets (HOST.handheld). The top bar on a narrow screen (#top.slim, under 700 px: the Stories screen, a
    story with focus mode on or off, explore mode): short labels (AR, VR), the mode button and Install in More (the ⋯ of
    focus mode, #top.more), and, only while the bar still has no room, in turn: VR, a tighter bar (#top.tight), the
-   Sound button's words (an icon instead: #top.sndico), Shared and then AR (#top .ovf); a wide screen's bar as ever */
-#top .ic, #btnSoundIco { display: none; }
+   Sound button's words (an icon instead: #top.sndico), Narration, Shared and then AR (#top .ovf); a wide screen's bar as ever */
+#top .ic, #btnSoundIco, body.picking #btnVoice { display: none; }   /* (Narration: in a story; the Stories screen has it in Sound check) */
 #top.slim .long { display: none; }
 #top.slim { gap: 6px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
 #top .btn.ovf { display: none !important; }
 /* (a tight bar, before anything more goes to More: the ids keep it over focus mode's own spacing) */
 #top.tight:is(#top) { gap: 4px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
-#top.tight > .btn:is(#btnOther, #btnShared, #btnSound, #btnAR, #btnVR, #btnMode) { padding-left: 8px; padding-right: 8px; }
+#top.tight > .btn:is(#btnOther, #btnShared, #btnSound, #btnVoice, #btnAR, #btnVR, #btnMode) { padding-left: 8px; padding-right: 8px; }
 #top.more #fcMore { display: grid; place-items: center; width: 40px; height: 39px; padding: 0; }
 :is(body:not(.focus), body.picking) #top.sndico #btnSound { display: none; }
 :is(body:not(.focus), body.picking) #top.sndico #btnSoundIco:not([hidden]) { display: grid; place-items: center; width: 40px; height: 39px; padding: 0; }
@@ -732,6 +737,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
   <button class="btn" id="btnShared" type="button" data-open-shared aria-expanded="false" aria-controls="shared" title="Shared rooms: several headsets and screens see the same stories">Shared</button>
   <div class="spacer"></div>
   <button class="btn" id="btnSound" type="button" hidden aria-pressed="false">Sound on</button>
+  <button class="btn" id="btnVoice" type="button" hidden aria-pressed="false">Narration off</button>
   <button class="btn" id="btnSoundIco" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
   <button class="btn" id="btnInstall" type="button" hidden title="Install as an app">Install</button>
   <button class="btn" id="btnAR" type="button" hidden title="Mixed reality: the network floats in your room"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.6 3.1v6.6L8 14.4l-5.6-3.1V4.7zM2.4 4.7L8 7.8l5.6-3.1M8 7.8v6.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="long">Enter </span>AR</button>
@@ -757,6 +763,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
   <span class="fc" id="fcName"></span>
   <button class="fc ico" id="fcNext" type="button" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2.5 2.5v11l8-5.5z"/></svg></button>
   <button class="fc ico" id="fcSound" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
+  <button class="fc ico" id="fcVoice" type="button" hidden aria-label="Narration off" title="Narration off"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12a.8.8 0 0 1 .8.8v7.4a.8.8 0 0 1-.8.8H7.6L4 14.6v-3.1H2a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z"/><path class="w" d="M4 5.7h8M4 8.4h5.5"/><path class="x" d="M1.5 14.5l13-13"/></svg></button>
   <button class="btn fc" id="fcText" type="button" aria-pressed="false" aria-controls="panel" title="The story's text">Text</button>
   <button class="btn fc" id="fcCtl" type="button" aria-pressed="false" aria-controls="panel" title="Explore's controls">Controls</button>
 </footer>
@@ -793,7 +800,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       <button class="rep" type="button" id="btnTakeAll" hidden title="Every story, its models and its narration on this device, for use without a network (HOST.offline)">Take all stories</button>
     </div>
     <div id="sndcheck" hidden>
-      <div class="row"><b>Sound check</b><span class="hint">No narration? Press both beeps. If you hear only one, choose that way to play.</span></div>
+      <div class="row"><b>Sound check</b><span class="hint">No narration? It is off until you turn it on (Narration, below). Still none: press both beeps, and if you hear only one, choose that way to play.</span></div>
       <div class="row">
         <button class="rep" type="button" data-snd="beep:webaudio" data-sfx="none">Beep through Web Audio</button>
         <button class="rep" type="button" data-snd="beep:media" data-sfx="none">Beep through an audio element</button>
@@ -807,8 +814,8 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
         <button class="rep" type="button" data-snd="sfx" aria-pressed="false">Sound effects: off</button>
         <label class="vol">Volume <input id="sfxVol" type="range" min="0" max="100" step="5" value="75" aria-label="Sound effects volume"></label>
         <button class="rep" type="button" data-snd="sfx:try">Try them</button>
-        <button class="rep" type="button" data-snd="voice" aria-pressed="true">Narration: on</button>
-        <span class="hint">Sound effects: clicks and chimes for buttons and the shared room, the stories' own sounds, and a quiet background in the few stories that have one. Both switches are for every story; in a shared room they are the room's, for everyone in it.</span>
+        <button class="rep" type="button" data-snd="voice" aria-pressed="false">Narration: off</button>
+        <span class="hint">Sound effects: clicks and chimes for buttons and the shared room, the stories' own sounds, and a quiet background in the few stories that have one. Narration: the spoken voice, off until you turn it on. Both switches are for every story; in a shared room they are the room's, for everyone in it.</span>
       </div>
       <pre aria-live="off"></pre>
     </div>
@@ -886,7 +893,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
       <p class="hint">Follow a person in a headset: this page shows whichever station they stand at, switching as they walk (for people watching on a screen instead of wearing a headset).</p>
     </div>
     <h3>Sound</h3>
-    <div class="row sh-sound"><span>On this device (in a shared room, the room's):</span><button class="btn" type="button" data-sh="sfx" aria-pressed="true" title="Clicks, chimes and the stories' own sounds (whooshes, beeps, picks), for every story">Sound effects: on</button><button class="btn" type="button" data-sh="voice" aria-pressed="true" title="The stories' spoken narration, for every story (subtitles and sound effects go on without it); in a shared room for every page and headset there, also those that changed their own">Narration: on</button></div>
+    <div class="row sh-sound"><span>On this device (in a shared room, the room's):</span><button class="btn" type="button" data-sh="sfx" aria-pressed="true" title="Clicks, chimes and the stories' own sounds (whooshes, beeps, picks), for every story">Sound effects: on</button><button class="btn" type="button" data-sh="voice" aria-pressed="false" title="The stories' spoken narration, for every story, off until it is turned on (subtitles and sound effects go on without it); in a shared room for every page and headset there, also those that changed their own">Narration: off</button></div>
     <h3>You</h3>
     <div class="row"><input id="shName" maxlength="32" autocomplete="nickname" aria-label="Your name"><div class="sh-colors" role="group" aria-label="Your colour"></div></div>
   </div>
@@ -951,7 +958,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 404, id: '92fd8b4506b23cad', format: 'networks-80' },
+  shell: { n: 404, id: '0b56b0e40df45c23', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -1147,13 +1154,13 @@ HOST.audio = (function () {
     // ar and vr default to sounds but no narration"). The page's (pmuted) is on until this device turns the sound on
     // (v109's "Default to sound off in all modes", kept for pages; a new key then, so every device started muted once:
     // narrationMuted saved a mute when "Play sound" was pressed in the headset; narrationMuted2, sound on by default). A
-    // session's (xmuted, v124) is off until it is turned off there (the menu's Sound row), kept as xrMuted; the narration in
-    // a session is off by default all the same (HOST.xr.voice)
+    // session's (xmuted, v124) is off until it is turned off there (the menu's Sound row), kept as xrMuted; the narration is
+    // off by default all the same, in a session and (v404) on a page (HOST.xr.voice)
     pmuted: S.load('pageMute'), xmuted: S.load('xrMute'), pref: S.load('engine'), bad: { webaudio: '', media: '' },
     cur: null, session: null, files: new Map(), mediaOn: false, tapped: false, tapAt: -1e9, lastTap: '', ranAt: -1e9,
     tryAt: 0, tryWhy: '', resumeAt: 0, cycleAt: 0, errorAt: 0,
     shown: '', on: 0, checkAt: 0, ct: null, rate: null, stalls: 0, errors: 0, cycling: false, mt: null, mrate: null, mStalls: 0,
-    log: [], t0: performance.now(), beep: '', zone: null, pan: null,
+    log: [], t0: performance.now(), beep: '', zone: null, pan: null, vo: -1,
   };
   HOST.settings.put('narrationMuted', null); HOST.settings.put('narrationMuted2', null);   // (the old mutes, v109 and before)
   // iPhones: play even when the ring switch is on silent
@@ -1169,7 +1176,7 @@ HOST.audio = (function () {
   // the mute that applies now: a headset session's own, else the page's
   // (v228: quiet too while the performance run runs, perfrun.js: never stored, the setting comes back as it was)
   const muted = () => (HOST.perfRun && HOST.perfRun.hush && HOST.perfRun.hush()) || (HOST.bench && HOST.bench.hush && HOST.bench.hush()) || (HOST.inXR() ? A.xmuted : A.pmuted);   // (v232: and while a bench job runs, unless it asks for sound: bench.js)
-  // the Narration switch (HOST.xr.voice(): in a shared room the room's, else this device's narrationOn) turned off: the
+  // the Narration switch (HOST.xr.voice(): in a shared room the room's, else this device's narrationOn2) turned off: the
   // narration is silent on both engines and the story runs on its own clock, as when muted; the effects and subtitles go on
   const voiceOff = () => !!(HOST.xr && HOST.xr.voice && !HOST.xr.voice());
   // (v304) a take recorded with the narration off quiets the narration while it plays (takes.js, HOST.takes.hush: worked
@@ -1607,6 +1614,8 @@ HOST.audio = (function () {
     N.sync = (want, t) => {
       N.want = want; N.t = t;
       if (A.cur !== N) return;
+      const v = (voiceOff() ? 1 : 0) + (inRoom() ? 2 : 0);   // (the Narration switch turned elsewhere, or a room joined or left: the bar's buttons say so)
+      if (v !== A.vo) { A.vo = v; changed(); }
       check();
       if (N.state !== 'ok') return;
       if (N.decode === 'idle' && !muted() && !voiceOff() && !away()) startDecode(N);   // (the first time it could be heard: now it is decoded, paused or playing)
@@ -1646,6 +1655,8 @@ HOST.audio = (function () {
   function label(N) {
     if (!N || N.state === 'none') return '';
     if (muted()) return 'Sound off';   // (also while loading: off is what it is until a press)
+    // (v404: the narration off, the default: the sound is the effects, and nothing is said of a recording nobody asked for)
+    if (voiceOff()) return running() || (engine(N) === 'media' && A.primed && !A.blocked) ? 'Sound on' : 'Play sound';
     if (N.state === 'loading') return 'Sound loading';
     if (engine(N) === 'webaudio') {
       if (A.bad.webaudio && A.pref === 'auto') return 'Sound unavailable'; // both engines are out
@@ -1669,9 +1680,31 @@ HOST.audio = (function () {
     b.hidden = !l;
     b.textContent = l || 'Sound on';
     b.setAttribute('aria-pressed', l === 'Sound on' ? 'true' : 'false');
-    b.title = muted() ? 'Turn the sound on' : l === 'Sound on' ? 'Turn the sound off (narration and effects)' : 'Start the sound';
+    const has = !!A.cur && A.cur.state !== 'none', what = !has ? '' : voiceOff() ? ' (the effects; the narration has its own button)' : ' (narration and effects)';
+    b.title = muted() ? 'Turn the sound on' + what : l === 'Sound on' ? 'Turn the sound off' + (has && !voiceOff() ? what : '') : 'Start the sound';
+    voiceShown(has);
     if (HOST.soundCheckShown) HOST.soundCheckShown();
     if (HOST.focus && HOST.focus.sound) HOST.focus.sound();   // (focus mode's Sound and a narrow bar's icon follow it)
+  }
+  // The bar's Narration button (v404; the owner, 24 December 2026: "please put narration sounds to default off everywhere"),
+  // beside Sound in a story that has a recording: on while the narration is on and the sound with it, so it says what you
+  // hear. Off, a press turns it on, and the sound too where that is off (you hear what you asked for); on, a press turns
+  // the narration alone off and the effects go on. In a shared room a page's narration is the room's, so the press is for
+  // everyone there (HOST.xr.setVoice), and the title says so; only the sound off here: the press turns it on here alone
+  const inRoom = () => !!(HOST.collab && HOST.collab.look && HOST.collab.look());
+  function voiceShown(has) {
+    const b = document.getElementById('btnVoice'), off = voiceOff(), on = !muted() && !off, all = inRoom() ? ' for everyone in this room' : '';
+    const t = on ? 'Narration on' : 'Narration off', p = on ? 'true' : 'false';
+    if (b.hidden === has) b.hidden = !has;
+    if (b.textContent !== t) b.textContent = t;
+    if (b.getAttribute('aria-pressed') !== p) b.setAttribute('aria-pressed', p);
+    b.title = on ? 'Turn the narration off' + (all || ' (the effects go on)') : !off ? 'Turn the sound on here (narration and effects)' : 'Turn the narration on' + all + (muted() ? ', and the sound' + (all ? ' here' : '') : '');
+  }
+  function voiceToggle() {
+    const on = muted() || voiceOff();
+    if (HOST.xr && HOST.xr.setVoice && voiceOff() === on) HOST.xr.setVoice(on);
+    note(on ? 'narration turned on' : 'narration turned off');
+    if (on && muted()) mute(false); else { if (on) unlock(); changed(); }
   }
   // the Sound button: "Play sound" (or loading) only starts the engines, and so does the press
   // that just started them; "Sound on" turns the sound off, "Sound off" on again (saved: this device's choice).
@@ -1800,6 +1833,7 @@ HOST.audio = (function () {
   // the narration sounds now, through either engine (the effects duck under it)
   const speaking = () => !!A.cur && !muted() && !voiceOff() && (!!(A.cur.src && running()) || (A.mediaOn && !A.el.paused && A.elFor === A.cur.url));
   document.getElementById('btnSound').addEventListener('click', toggle);
+  document.getElementById('btnVoice').addEventListener('click', voiceToggle);
   // (v227: shown once now, so the start page, with no story yet, has the Sound button with this device's choice; it
   // starts nothing: the context made above stays as it is until a press)
   changed();
@@ -2023,22 +2057,25 @@ Object.assign(HOST.xr, (function () {
   // Two sound switches go the same way, for pages and headsets alike (the owner, 30 October 2026: "a switch for sound
   // effects and one for narration, both global in the clock menu and the shared menu on the desktop"): sfx() (the sound
   // effects, sfx.js; this device's own is sfxOn) and voice() (the narration: off, it is silent on both engines and the
-  // story runs on its own clock, as when muted; the effects and subtitles go on; this device's own is narrationOn), both
-  // on unless turned off (a room that never wrote one leaves it to each device); #sfx=on|off and #voice=on|off in a link.
+  // story runs on its own clock, as when muted; the effects and subtitles go on; this device's own is narrationOn2). The
+  // effects are on unless turned off, the narration off until it is turned on (v404; the owner, 24 December 2026: "please put
+  // narration sounds to default off everywhere"; on a page the bar's Narration button beside Sound: HOST.audio); a room that
+  // never wrote one leaves it to each device; #sfx=on|off and #voice=on|off in a link.
   // The Sound button (the bar's) stays this device's quick mute of everything, and the effects' volume this device's own.
   // The narration in a headset session (v124; the owner, 8 November 2026: "in ar and vr default to sounds but no
   // narration", "narration in headsets should stay on when its turned on once but should also have a global setting where
   // i can turn it off or on for every headset in the room at once (each headset could still turn it on or off
   // individually and this would then reset once the headset goes into the lobby"): its own value (xvoice, kept as
-  // xrNarration), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
+  // xrNarration2), off until it is turned on there (the menu's Narration row, the story panel's button), and remembered;
   // in a room the room's (look's voice, once written) unless this headset changed its own there: an override for that
   // room ({ code, vg, on }, xrNarrRoom), never written to the room, dropped when the room's vg moves on (a press of
   // Narration for everyone: the menu's On for all / Off for all, the page's Shared dialog), when this headset goes to Back
-  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn and, in a room, the room's
+  // to the lobby (voiceDrop, from shared.js) and when it leaves the room. Pages keep narrationOn2 and, in a room, the room's
   // (OWN0: the defaults, also what the room's settings reset puts back: defaults() below, v328)
   // (the defs: this device's own values; in a room the room's look shows over labels, cards, free moving and the sound
-  // effects, and its default over the subtitles and the narration; the sound switches on by default, only a device that
-  // turned them off keeps them off; a headset's narration off by default, only a headset that turned it on keeps it on)
+  // effects, and its default over the subtitles and the narration; the effects on by default, only a device that turned them
+  // off keeps them off; the narration off by default, on a page and in a headset session, only a device that turned it on
+  // keeps it on)
   const S = HOST.settings, LABELS = ['face', 'fixed', 'hidden'];
   const ownSet = (k, ok) => v => { if (!ok(v)) return; own[k] = v; keepOwn(); }, isL = v => LABELS.includes(v), isB = v => typeof v === 'boolean';
   S.def({ key: 'labels', store: 'xrLabels2', def: 'face', kind: 'pick', values: ['face', 'fixed', 'hidden'], scope: 'room', link: 'labels', get: () => own.labels, set: ownSet('labels', isL) });
@@ -2046,8 +2083,11 @@ Object.assign(HOST.xr, (function () {
   S.def({ key: 'free', store: 'xrFree', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'free', get: () => own.free, set: ownSet('free', isB) });
   S.def({ key: 'subs', store: 'xrSubs', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'subs', get: () => own.subs, set: ownSet('subs', isB) });
   S.def({ key: 'sfx', store: 'sfxOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'room', link: 'sfx', get: () => own.sfx, set: ownSet('sfx', isB) });
-  S.def({ key: 'voice', store: 'narrationOn', def: true, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
-  S.def({ key: 'xvoice', store: 'xrNarration', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
+  S.def({ key: 'voice', store: 'narrationOn2', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.voice, set: ownSet('voice', isB) });
+  S.def({ key: 'xvoice', store: 'xrNarration2', def: false, kind: 'bool', on: 'on', off: 'off', scope: 'ownOverRoom', link: 'voice', get: () => own.xvoice, set: ownSet('xvoice', isB) });
+  // (their old names, until v403: keepOwn below had written the old default, on, on devices whose person never chose it, so
+  // every device starts once on the new one)
+  S.put('narrationOn', null); S.put('xrNarration', null);
   // (this headset's narration chosen in a room, { code, vg, on }: kept until the room's vg moves on or it leaves)
   S.def({ key: 'narrRoom', store: 'xrNarrRoom', def: null, kind: 'json', scope: 'ownOverRoom',
     parse: w => { const o = JSON.parse(w); return o && typeof o.code === 'string' && typeof o.on === 'boolean' && Number.isFinite(o.vg) ? { code: o.code, vg: o.vg, on: o.on } : null; },
@@ -2102,7 +2142,7 @@ Object.assign(HOST.xr, (function () {
   }
   // this device's own narration (the menu's Narration row, the story panel's button, Sound check): in a headset session
   // its own (outside a room) or its override for this room; on a page in a room the room's, for everyone (a page follows
-  // the room's narration, so its press is the room's), else narrationOn
+  // the room's narration, so its press is the room's), else narrationOn2
   function setVoice(on) {
     on = !!on;
     const L = room();
@@ -5522,7 +5562,7 @@ HOST.panels = (function () {
 // Focus mode on a page (the owner, 2 November 2026: "on a mobile device, phone as well as the ipad it needs less of the
 // ui, maybe just a small bar and subtitles so the main focus is on the 3d models"): the story's 3D on its own between a
 // slim bar at the top (the story's title, Stories, Shared and More: the mode button, AR, VR and Install where the bar has
-// no room for them, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
+// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
 // timeline along its top edge, Next at a slideshow stop, Sound, Text), the narration's words in a strip just above the
 // foot bar (the headsets' own captions: shared.js, HOST.collab.caption) and each chapter's title for about 3 s as it
 // starts (played into or jumped to). Text brings the story's panel back as it is (a phone's bottom sheet, a wide screen's
@@ -5622,7 +5662,7 @@ HOST.focus = (function () {
     if (!open) { if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } return; }
     m.textContent = '';
     const add = (label, data) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; Object.assign(x.dataset, data); m.appendChild(x); return x; };
-    const left = ['btnShared', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none');
+    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking));   // (Narration in words here, an icon in the foot bar)
     for (const x of left) add(x.textContent, { for: x.id });
     const hh = HOST.handheld, more = [];
     if (hh && hh.fsOK()) more.push([hh.fsOn() ? 'Exit full screen' : 'Full screen', { full: '1' }, hh.fsOn()]);
@@ -5647,8 +5687,11 @@ HOST.focus = (function () {
     if (F.drawer) { drawer(false); return true; }
     return false;
   }
-  // the foot bar's Sound, and a narrow top bar's icon for it (HOST.handheld), as the top bar's button (HOST.audio) says it
+  // the foot bar's Sound and Narration, and a narrow top bar's icon for Sound (HOST.handheld), as the top bar's buttons
+  // (HOST.audio) say it
   function sound() {
+    const v = el('btnVoice'), f = el('fcVoice'), on = v.getAttribute('aria-pressed') === 'true', vk = v.hidden + '|' + on + '|' + v.title;
+    if (vk !== F.voi) { F.voi = vk; f.hidden = v.hidden; f.dataset.s = on ? 'on' : 'off'; f.setAttribute('aria-label', v.textContent); f.title = v.textContent + '. ' + v.title; f.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const b = el('btnSound'), s = b.hidden ? '' : b.textContent, p = b.getAttribute('aria-pressed') || 'false', k = s + '|' + p + '|' + b.title;
     if (k === F.snd) return;
     F.snd = k;
@@ -5717,6 +5760,7 @@ HOST.focus = (function () {
   el('fcPrev').addEventListener('click', () => chapter(-1));
   el('fcNext').addEventListener('click', () => chapter(1));
   el('fcSound').addEventListener('click', () => el('btnSound').click());
+  el('fcVoice').addEventListener('click', () => el('btnVoice').click());
   el('btnSoundIco').addEventListener('click', () => el('btnSound').click());
   el('fcText').addEventListener('click', () => text(!F.text));
   el('fcCtl').addEventListener('click', () => drawer(!F.drawer));
@@ -5764,7 +5808,7 @@ HOST.focus = (function () {
 //  - The top bar fits the screen (fit, on any page): under 700 px wide (#top.slim) short labels (AR, VR) and the mode
 //    button and Install in More (focus mode's ⋯, #top.more); then, only while the bar still has no room (its buttons are
 //    never squeezed, and the title keeps 72 px or its own width): VR goes to More, the bar tightens its spacing
-//    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Shared and AR go to More (#top .ovf).
+//    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Narration, Shared and AR go to More (#top .ovf).
 //    A wide screen's bar as ever.
 //  - AR where the phone or tablet has it (isSessionSupported('immersive-ar'): Android's Chrome with ARCore; never an
 //    iPhone or iPad): Enter AR shown (the stories show it only beside VR), in focus mode's slim top bar too, and once per
@@ -5855,7 +5899,7 @@ HOST.handheld = (function () {
     top.classList.toggle('more', slim || fcs);
     if (!fits()) {
       top.classList.add('more');
-      for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
+      for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnVoice').classList.add('ovf'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
     }
     if (watch) watch.takeRecords();   // (its own changes)
     if (HOST.focus && HOST.focus.check) HOST.focus.check();   // (More closed once the bar has room: focus mode's check, v218 no longer every frame)

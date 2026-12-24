@@ -619,7 +619,7 @@ A unit marked as an inner closure keeps its own names inside it: the language, n
   mode off). `node tools/shell/test-settings.mjs` checks that every def's store key is in exactly one row or the skip list,
   so a new setting needs its row. The rows:
   labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset's own:
-  `xrLabels2`, `xrCards`, `xrFree`, `xrSubs`, `sfxOn`, `narrationOn`, `xrNarration`, its narration and subtitles chosen for a
+  `xrLabels2`, `xrCards`, `xrFree`, `xrSubs`, `sfxOn`, `narrationOn2`, `xrNarration2`, its narration and subtitles chosen for a
   room, `xrNarrRoom`; `HOST.xr.ownDefaults`); sound on in a headset session, off on a page until turned on there, the sound
   engine automatic (`xrMuted`, `HOST.audio.xrDefault`; `narrationMuted3`, `soundEngine`, since row 9); the
   effects' volume 75 % (`sfxVolume`); the frame-rate read-out off (`xrFps`); My body off (`xrBody`); Sharp text as the

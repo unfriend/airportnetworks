@@ -26,11 +26,12 @@
 // A headset session's own sound (v124; the owner, 8 November 2026: "On mobile and desktop default to no sounds and no
 // narration until manually enabled, in ar and vr default to sounds but no narration"): on a fresh device a pretend session
 // is unmuted (effects play) with its narration off (the story panel's button saying Narration off), a press of that
-// button (HOST.audio.toggle in a session) turning the narration on, remembered (xrNarration) across a reload and a new
+// button (HOST.audio.toggle in a session) turning the narration on, remembered (xrNarration2) across a reload and a new
 // session, and the page's own mute unchanged after it (still Sound off); the menu's Sound row is the session's mute
 // (xrMuted), its Narration row the session's narration, and a press on the story panel's button in a session (as a
 // controller presses it) turns the narration off and on, its label saying so. The pages here start as a device whose
-// headset turned its narration on (xrNarration 'on') and with the headsets' welcome off (collabAutoWelcome 'off'),
+// narration was turned on, on the page and in a headset (narrationOn2 and xrNarration2 'on'; off by default everywhere since
+// v404: a step of its own on a fresh device, and the bar's Narration button) and with the headsets' welcome off (collabAutoWelcome 'off'),
 // unless a step seeds otherwise.
 // The stories' sounds (phase 2): a cue at its time (the log, the engine, the output), none while paused or over a jump,
 // the next one playing on, the first again after Replay; a continuous sound while the clock is inside its span, gone
@@ -41,12 +42,13 @@
 // Since v219 the start page (an address with no story) shows only the cards and starts, fetches and decodes nothing: a
 // step opens a story as a user does, a card's click on that page or a link (#airports), never expecting one behind the cards.
 // Usage: node tools/audio.mjs [base-url]   (no url: it serves this folder itself on a free port, tools/lib/serve.mjs;
+// --pages 1-6: only the steps on those of its pages, in their order, for a machine that gives a command a few minutes;
 // --list: every step; --list --checks: with its checks; --help)
 // Needs the airports story's recording (packages/airports/audio/narration.mp3). PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs.
 // --list: every step's name (read from this file's text, as written, templates unfilled) and exit; --list --checks: under
 // each step the lines it prints when a check passes ('ok   ...'); --help: these flags. Nothing starts a browser.
 if (process.argv.includes('--list') || process.argv.includes('--help')) {
-  if (process.argv.includes('--help')) console.log('node tools/audio.mjs [base-url]   (no base-url: serves this folder itself on a free port)\n  --list            every step and exit\n  --list --checks   every step with the checks it prints and exit\n  --help            this');
+  if (process.argv.includes('--help')) console.log('node tools/audio.mjs [base-url]   (no base-url: serves this folder itself on a free port)\n  --pages <a>-<b>   only the steps on those of its 21 pages, in their order\n  --list            every step and exit\n  --list --checks   every step with the checks it prints and exit\n  --help            this');
   else {
     const fs = await import('node:fs'), { fileURLToPath } = await import('node:url'), checks = process.argv.includes('--checks');
     const text = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8'), s = /\bstep\((['"`])((?:\\.|(?!\1)[^\\])*)\1/g, k = /console\.log\((['"`])ok {3}((?:\\.|(?!\1)[^\\])*)\1/g;
@@ -61,6 +63,10 @@ if (process.argv.includes('--list') || process.argv.includes('--help')) {
 const { launch, testPage } = await import('./lib/browser.mjs'), { XR_SEATS } = await import('./lib/seats.mjs');
 // the base url given, or this folder served here on a free port (a development server: no-cache, as python3 -m http.server)
 const urlArg = process.argv.slice(2).find(a => /^https?:\/\//.test(a));
+// (--pages a-b: the pages opened, counted; a step belongs to the page opened last, so one outside is not opened and its steps are passed over)
+const PG = (i => (i < 0 ? [1, Infinity] : String(process.argv[i + 1] || '').split('-').map(Number)))(process.argv.indexOf('--pages'));
+if (!(PG[0] >= 1 && (PG.length === 1 || PG[1] >= PG[0]))) { console.log('--pages takes a page or a range, as 3 or 1-6'); process.exit(2); }
+let pageN = 0, passOver = false;
 let srv = null;
 if (!urlArg) {
   const { serve } = await import('./lib/serve.mjs'), { fileURLToPath } = await import('node:url'), path = await import('node:path');
@@ -73,9 +79,11 @@ const errors = [];
 // page.evaluate counts as a gesture for Chromium, so the imitated rule looks at real input events. The seed is put in
 // localStorage before each load (a key given null is left as it is); the sound turned on unless the seed says otherwise
 async function open(url, fault = '', seed = null) {
+  pageN++; passOver = pageN < PG[0] || pageN > (PG.length === 1 ? PG[0] : PG[1]);
+  if (passOver) { const no = async () => {}; return { close: no, click: no, evaluate: no, setViewportSize: no }; }
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   // (the test page's settings, tools/lib/browser.mjs, but the room's: no room here, and its All stories and ask left as they were)
-  seed = Object.assign(testPage({ collabAutoAll: null, collabAskDefault: null, narrationMuted3: '0', xrNarration: 'on' }), seed || {});
+  seed = Object.assign(testPage({ collabAutoAll: null, collabAskDefault: null, narrationMuted3: '0', narrationOn2: 'on', xrNarration2: 'on' }), seed || {});
   await page.addInitScript(([fault, seed]) => {
     for (const [k, v] of Object.entries(seed)) if (v !== null) localStorage.setItem(k, v);
     let tapAt = -1e9;
@@ -120,6 +128,7 @@ const probe = () => page.evaluate(() => {
     pos: n && n.pos(), eng: HOST.audio.engine(), hum: !!A.hum, bad: A.bad, t: c ? c.peek('typeof APP === "undefined" ? null : APP.t') : null };
 });
 async function until(what, ok, ms = 30000) {
+  if (passOver) return null;   // (between two steps of a page passed over: --pages)
   const t0 = Date.now();
   let p;
   while (Date.now() - t0 < ms) { p = await probe(); if (ok(p)) return p; await wait(250); }
@@ -136,6 +145,7 @@ async function playing(what, eng = 'webaudio', ms = 30000) {
 const lines = () => page.evaluate(() => HOST.audio.report().join('\n'));
 let failed = false;
 async function step(what, fn) {
+  if (passOver) return;
   try { await fn(); } catch (e) { failed = true; console.log('FAIL ' + what + ': ' + (e.message || e)); }
 }
 const ready = () => until('narration ready', p => p.story === 'airports' && p.state === 'ok' && p.decode === 'ok');
@@ -258,9 +268,11 @@ await page.close();
 
 // 1b. the sound off by default (the owner, November 2026: "Default to sound off in all modes"): a fresh device, also one
 // that had the sound on before (narrationMuted2 '0': every device starts muted once), shows Sound off; a tap plays the
-// story silently (no narration, no effects) until Sound is pressed; a story without a recording (hello) has the button too; the
+// story silently (no narration, no effects) until Sound is pressed: that gives the effects alone, and the bar's Narration
+// button the voice (v404; the owner, 24 December 2026: "please put narration sounds to default off everywhere"), also for a
+// device whose old key said on (narrationOn 'on', which the page writes no more); a story without a recording (hello) has the button too; the
 // choice is kept across a reload, on and off
-page = await open(base, '', { narrationMuted3: null, narrationMuted2: '0' });
+page = await open(base, '', { narrationMuted3: null, narrationMuted2: '0', narrationOn2: null, narrationOn: 'on', xrNarration2: null, xrNarration: 'on' });
 const btn = () => page.evaluate(() => { const b = document.getElementById('btnSound'); return [HOST.audio.muted, b.hidden, b.textContent, b.getAttribute('aria-pressed'), localStorage.getItem('narrationMuted3')].join(); });
 // (a step of its own, so that the steps after it run whatever it finds: on the start page (v219: the cards only, no story
 // behind them) the Sound button kept index.html's hidden until a story started, red since v219 and reported as the app's)
@@ -279,11 +291,30 @@ await step('sound off by default: a tap plays nothing until Sound is pressed', a
   await wait(1000);
   const p = await probe(), fx = await page.evaluate(() => [HOST.sfx.play('notice', { force: true }), HOST.audio.speaking(), HOST.cur.peek('APP.playing')]);
   if (p.pos !== null || fx[0] !== null || fx[1] || !fx[2]) throw new Error('with the sound off: ' + JSON.stringify([p, fx]));
+  const bars = () => page.evaluate(() => { const s = document.getElementById('btnSound'), v = document.getElementById('btnVoice'); return [HOST.audio.muted, s.textContent, v.hidden, v.textContent, v.getAttribute('aria-pressed'), HOST.xr.voice(), localStorage.getItem('narrationMuted3'), localStorage.getItem('narrationOn2'), localStorage.getItem('narrationOn')].join(); });
+  const b0 = await bars();
+  if (b0 !== 'true,Sound off,false,Narration off,false,false,,,') throw new Error('the bar before Sound: ' + b0);
   await page.click('#btnSound');
-  await playing('Sound pressed: the narration');
-  const k = await page.evaluate(() => [HOST.audio.muted, document.getElementById('btnSound').textContent, localStorage.getItem('narrationMuted3'), !!HOST.sfx.play('notice', { force: true })].join());
-  if (k !== 'false,Sound on,0,true') throw new Error('after Sound: ' + k);
-  console.log('ok   a fresh device (sound on under the old key): muted, a tap played the story silently (no narration, no effects), Sound turned both on (saved)');
+  await until('Sound pressed: on', p => p.label === 'Sound on', 5000);
+  await wait(1500);
+  const s = await probe(), b1 = await bars(), fx1 = await page.evaluate(() => [!!HOST.sfx.play('notice', { force: true }), HOST.audio.speaking()].join());
+  if (s.pos !== null || s.decode !== 'idle' || fx1 !== 'true,false' || b1 !== 'false,Sound on,false,Narration off,false,false,0,,') throw new Error('after Sound: ' + JSON.stringify([s, b1, fx1]));
+  await page.click('#btnVoice');
+  await playing('Narration pressed: the narration');
+  const b2 = await bars();
+  if (b2 !== 'false,Sound on,false,Narration on,true,true,0,on,') throw new Error('after Narration: ' + b2);
+  // (off again: the effects go on; the sound off: the button says off too; then a press turns both on)
+  await page.click('#btnVoice');
+  await until('Narration off: silent, the sound still on', p => p.pos === null && p.label === 'Sound on', 4000);
+  if (!await page.evaluate(() => !!HOST.sfx.play('notice', { force: true }))) throw new Error('no effect with the narration off');
+  await wait(900);
+  await page.click('#btnSound');
+  const b3 = await bars();
+  await page.click('#btnVoice');
+  await playing('Narration pressed with the sound off: both on');
+  const b4 = await bars();
+  if (b3 !== 'true,Sound off,false,Narration off,false,false,1,off,' || b4 !== 'false,Sound on,false,Narration on,true,true,0,on,') throw new Error('with the sound off: ' + JSON.stringify([b3, b4]));
+  console.log('ok   a fresh device (sound and narration on under the old keys): muted, a tap played the story silently; Sound turned the effects on alone, the narration not even decoded; Narration turned the voice on, off (the effects going on), and, with the sound off, both on (saved)');
 });
 // (hello, the example package: never a recording, as a story may have one where its MP3 was made but not committed; the
 // design room until v217, parked)
@@ -294,6 +325,7 @@ await step('sound off by default: a page without a recording has the Sound butto
   await wait(1200);   // (a press within 800 ms of the sound coming on only starts it)
   const a = await btn();
   if (a !== 'false,false,Sound on,true,0') throw new Error('before: ' + a);
+  if (!await page.evaluate(() => document.getElementById('btnVoice').hidden)) throw new Error('a Narration button in a story without a recording');
   await page.click('#btnSound');
   const b = await btn(), bfx = await page.evaluate(() => HOST.sfx.play('notice', { force: true }));
   await page.click('#btnSound');
@@ -431,21 +463,22 @@ for (const [fault, what, ms] of [['decode', 'Web Audio cannot decode the file', 
   });
   await page.close();
 }
-// 6. sound effects (HOST.sfx, sfx.js): on by default; turned off and on (Sound check, a link), nothing before a tap, then through
+// 6. sound effects (HOST.sfx, sfx.js): on by default (a page that never chose its narration either: off); turned off and on (Sound check, a link), nothing before a tap, then through
 // HOST.audio's one context, ducked under the narration, at most 16 voices, silent with the audio element engine; a
 // background for the story on show; the headset menu's row and the listener following the head
 const fxs = () => page.evaluate(() => HOST.sfx.state());
 const fxUntil = async (what, ok, ms = 5000) => { const t0 = Date.now(); let s; while (Date.now() - t0 < ms) { s = await fxs(); if (ok(s)) return s; await wait(150); } throw new Error(`${what}: ${JSON.stringify(s)}`); };
 // the output's loudest sample over the next second (a sound really went through the context)
 const heard = () => page.evaluate(async () => { let m = 0; for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 50)); m = Math.max(m, HOST.sfx.level()); } return m; });
-page = await open(base);
-await step('sound effects: on by default, and the narration', async () => {
-  const d = await page.evaluate(() => [HOST.sfx.on(), localStorage.getItem('sfxOn'), HOST.sfx.volume(), HOST.xr.sfx(), HOST.xr.voice(), localStorage.getItem('narrationOn')]);
-  if (d.join() !== 'true,,0.75,true,true,') throw new Error('defaults: ' + JSON.stringify(d));
+page = await open(base, '', { narrationOn2: null });
+await step('sound effects: on by default, the narration off until it is turned on', async () => {
+  const d = await page.evaluate(() => [HOST.sfx.on(), localStorage.getItem('sfxOn'), HOST.sfx.volume(), HOST.xr.sfx(), HOST.xr.voice(), localStorage.getItem('narrationOn2')]);
+  if (d.join() !== 'true,,0.75,true,false,') throw new Error('defaults: ' + JSON.stringify(d));
+  await page.evaluate(() => HOST.xr.setVoice(true));
   await page.click('#picker .card[data-story="airports"]');
   await playing('sound effects on: the narration as ever');
   const s = await fxUntil('the card\'s click (and no background for the airports)', s => s.played >= 1 && !s.bed, 5000);
-  console.log(`ok   sound effects and the narration on by default (nothing saved): sounds play (the last: ${s.last}), no background for the airports`);
+  console.log(`ok   sound effects on by default, the narration off (nothing saved); turned on it plays, and sounds play (the last: ${s.last}), no background for the airports`);
 });
 await step('sound effects: the Sound button silences them too', async () => {
   await wait(1200);   // (the Sound button mutes once the narration has been on a moment)
@@ -529,7 +562,7 @@ await step('the Narration switch silences the narration only; the Sound effects 
   const t1 = await page.evaluate(() => HOST.cur.peek('APP.t'));
   await wait(1500);
   const a = await page.evaluate(() => ({ t: HOST.cur.peek('APP.t'), playing: HOST.cur.peek('APP.playing'), fx: !!HOST.sfx.play('notice', { force: true }), speaking: HOST.audio.speaking(),
-    saved: localStorage.getItem('narrationOn'), label: HOST.cur.peek('AUD.label()'), line: HOST.audio.report().find(l => /^Narration (on|switched|turned)/.test(l)) }));
+    saved: localStorage.getItem('narrationOn2'), label: HOST.cur.peek('AUD.label()'), line: HOST.audio.report().find(l => /^Narration (on|switched|turned)/.test(l)) }));
   const s = await fxs();
   // (the clock on its own runs by the frames, a slow software page's few: on, not by how far)
   if (!(a.t > t1 + 0.1) || !a.playing || !a.fx || a.speaking || s.speak || a.saved !== 'off' || !/switched off/.test(a.line)) throw new Error(JSON.stringify([t1, a, s.speak]));
@@ -539,7 +572,7 @@ await step('the Narration switch silences the narration only; the Sound effects 
     const sb = document.querySelector('[data-sh="sfx"]'), vb = document.querySelector('[data-sh="voice"]'), span = document.querySelector('.sh-sound span');
     const out = { shown: [sb.textContent, vb.textContent, sb.getAttribute('aria-pressed'), vb.getAttribute('aria-pressed')].join(), span: span.textContent, visible: !!(vb.offsetParent) };
     vb.click(); sb.click(); await new Promise(r => setTimeout(r, 300));
-    out.after = [sb.textContent, vb.textContent, HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn')].join();
+    out.after = [sb.textContent, vb.textContent, HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('sfxOn'), localStorage.getItem('narrationOn2')].join();
     HOST.collab.dialog(false);
     return out;
   });
@@ -577,7 +610,7 @@ await step('the two switches: kept across a reload', async () => {
   const k = await page.evaluate(() => [HOST.xr.voice(), HOST.sfx.on(), document.querySelector('[data-snd="voice"]').textContent, document.querySelector('[data-snd="sfx"]').textContent].join());
   if (k !== 'false,false,Narration: off,Sound effects: off') throw new Error(k);
   await page.click('[data-snd="voice"]'); await page.click('[data-snd="sfx"]');
-  const k2 = await page.evaluate(() => [HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('narrationOn'), localStorage.getItem('sfxOn')].join());
+  const k2 = await page.evaluate(() => [HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('narrationOn2'), localStorage.getItem('sfxOn')].join());
   if (k2 !== 'true,true,on,on') throw new Error(k2);
   console.log('ok   Narration and Sound effects off kept across a reload (Sound check says so); its buttons turn them on again');
 });
@@ -585,14 +618,14 @@ await page.close();
 // links: #voice=off and #sfx=off turn them off (saved); #voice=on back on
 page = await open(base + '#airports&voice=off&sfx=off');
 await step('the two switches: #voice=off and #sfx=off in a link', async () => {
-  const k = await page.evaluate(() => [HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('narrationOn'), localStorage.getItem('sfxOn')].join());
+  const k = await page.evaluate(() => [HOST.xr.voice(), HOST.sfx.on(), localStorage.getItem('narrationOn2'), localStorage.getItem('sfxOn')].join());
   if (k !== 'false,false,off,off') throw new Error(k);
   console.log('ok   #voice=off and #sfx=off turn both off');
 });
 await page.close();
-page = await open(base + '#airports&voice=on', '', { narrationOn: 'off' });
+page = await open(base + '#airports&voice=on', '', { narrationOn2: 'off' });
 await step('the two switches: #voice=on in a link', async () => {
-  const k = await page.evaluate(() => [HOST.xr.voice(), localStorage.getItem('narrationOn')].join());
+  const k = await page.evaluate(() => [HOST.xr.voice(), localStorage.getItem('narrationOn2')].join());
   if (k !== 'true,on') throw new Error(k);
   console.log('ok   #voice=on turns the narration on again');
 });
@@ -648,7 +681,7 @@ await step('sound effects: the headset menu\'s row, sounds from places', async (
     // again, saved each time
     out.mute = ids().includes('set:sound') && [tap('set:sound'), HOST.audio.muted, localStorage.getItem('xrMuted'), tap('set:sound'), HOST.audio.muted, localStorage.getItem('xrMuted'), localStorage.getItem('narrationMuted3')].join();
     out.vol = tap('sfxvol') && HOST.sfx.volume(); out.off = tap('sfx') && HOST.sfx.on(); out.on = tap('sfx') && HOST.sfx.on();
-    out.voff = tap('voice') && HOST.xr.voice(); out.vsave = localStorage.getItem('xrNarration'); out.von = tap('voice') && HOST.xr.voice();
+    out.voff = tap('voice') && HOST.xr.voice(); out.vsave = localStorage.getItem('xrNarration2'); out.von = tap('voice') && HOST.xr.voice();
     HOST.collab.panelOpen(false);
     // the head moves (half a metre to the side, 10 cm up, from the seat); a sound from a place a metre to its right:
     // the listener follows the head as the sound starts (v218: the listener is moved only while a sound from a place
@@ -678,7 +711,7 @@ await step('sound effects: the headset menu\'s row, sounds from places', async (
       if (!r) return 'no Sound button on the story panel';
       const c = XR.ctrls[0], at = () => [AUD.label(), AUD.on(), HOST.xr.voice()].join('/');
       const press = () => { c.hover = { kind: 'panel', P, x: r.x + r.w / 2, y: r.y + r.h / 2, point: XR.panelGroup.getWorldPosition(new THREE.Vector3()) }; xrPress(c); xrRelease(c); c.hover = null; };
-      const a = at(); press(); const b = at(), saved = localStorage.getItem('xrNarration'); press();
+      const a = at(); press(); const b = at(), saved = localStorage.getItem('xrNarration2'); press();
       return [a, b, saved, at()].join();
     })()`);
     HOST.session = null; window.__s = null;
@@ -689,13 +722,13 @@ await step('sound effects: the headset menu\'s row, sounds from places', async (
   const yaw = SEAT[2] * Math.PI / 180, want = [SEAT[0] + 0.5, 1.7, SEAT[1] - 0.2, -Math.sin(yaw), 0, -Math.cos(yaw)].map(v => +v.toFixed(3));
   const near = r.listener.length === 6 && r.listener.every((x, i) => Math.abs(x - want[i]) < 0.002);
   if (!r.row || r.mute !== 'true,true,1,true,false,0,0' || r.vsave !== 'off' || r.panel !== 'Narration on/true/true,Narration off/false/false,off,Narration on/true/true' || r.v0 !== 0.75 || r.vol !== 1 || r.off !== false || r.on !== true || r.voff !== false || r.von !== true || !near || r.spatial !== 'HRTF' || r.flat !== false || !/^\w+,1,click,true,click$/.test(r.press)) throw new Error(JSON.stringify({ r, want }));
-  console.log(`ok   the headset menu has Sound (the session's mute: off and on again, saved as xrMuted, the page's untouched), Sound effects, Narration (off and on again, saved as xrNarration), the story panel's button turning the narration off and on (${r.panel.split(',').slice(0, 2).join(' -> ')}), and the effects' volume (0.75 -> ${r.vol}); the listener follows the head off the origin (at ${r.listener.slice(0, 3)}, facing ${r.listener.slice(3)}) as a sound from a place starts; that sound goes through an ${r.spatial} panner, none on a screen; a press on the story panel's ${r.press.split(',')[0]} clicks at the button (HRTF)`);
+  console.log(`ok   the headset menu has Sound (the session's mute: off and on again, saved as xrMuted, the page's untouched), Sound effects, Narration (off and on again, saved as xrNarration2), the story panel's button turning the narration off and on (${r.panel.split(',').slice(0, 2).join(' -> ')}), and the effects' volume (0.75 -> ${r.vol}); the listener follows the head off the origin (at ${r.listener.slice(0, 3)}, facing ${r.listener.slice(3)}) as a sound from a place starts; that sound goes through an ${r.spatial} panner, none on a screen; a press on the story panel's ${r.press.split(',')[0]} clicks at the button (HRTF)`);
 });
 await page.close();
 // a fresh device (no sound turned on anywhere): a headset session's own defaults (v124): unmuted, effects playing, the
 // narration off (Narration off on the story panel's button), a press of that button turning it on, remembered across a
 // reload and a new session, and the page's own mute as it was (Sound off) after the session
-page = await open(base, '', { narrationMuted3: null, xrNarration: null });
+page = await open(base, '', { narrationMuted3: null, narrationOn2: null, xrNarration2: null });
 await step('a headset session: its own sound (unmuted, no narration), the page\'s own after it', async () => {
   // (the start page's card, the story loading with the click (v219); v145: decoded only once wanted and audible)
   await page.click('#picker .card[data-story="airports"]');   // (a tap on the page: Sound off, nothing plays)
@@ -704,21 +737,21 @@ await step('a headset session: its own sound (unmuted, no narration), the page\'
   // a session begins (Enter AR or VR is a tap: the context already runs here)
   await page.evaluate(() => { const s = new EventTarget(); s.visibilityState = 'visible'; window.fakeSession = s; HOST.session = s; HOST.cur.peek('APP.playing || APP.togglePlay()'); });
   const xs = await page.evaluate(() => ({ muted: HOST.audio.muted, label: HOST.cur.peek('AUD.label()'), on: HOST.cur.peek('AUD.on()'), voice: HOST.xr.voice(), why: HOST.xr.voiceWhy(),
-    fx: !!HOST.sfx.play('notice', { force: true }), saved: [localStorage.getItem('xrMuted'), localStorage.getItem('xrNarration')].join() }));
+    fx: !!HOST.sfx.play('notice', { force: true }), saved: [localStorage.getItem('xrMuted'), localStorage.getItem('xrNarration2')].join() }));
   await wait(1500);
   const silent = await probe();
-  if (pg !== 'true,Sound off,true' || xs.muted !== false || xs.label !== 'Narration off' || xs.on !== false || xs.voice !== false || xs.why !== 'own' || !xs.fx || silent.pos !== null)
+  if (pg !== 'true,Sound off,false' || xs.muted !== false || xs.label !== 'Narration off' || xs.on !== false || xs.voice !== false || xs.why !== 'own' || !xs.fx || silent.pos !== null)
     throw new Error('the session\'s defaults: ' + JSON.stringify({ pg, xs, silent }));
   // the story panel's button (in a session it calls HOST.audio.toggle, as every story's does): the narration on, remembered
   await page.evaluate(() => HOST.cur.peek('audioToggle()'));
   await playing('the narration turned on in the session');
-  const on = await page.evaluate(() => [HOST.cur.peek('AUD.label()'), HOST.cur.peek('AUD.on()'), localStorage.getItem('xrNarration')].join());
+  const on = await page.evaluate(() => [HOST.cur.peek('AUD.label()'), HOST.cur.peek('AUD.on()'), localStorage.getItem('xrNarration2')].join());
   if (on !== 'Narration on,true,on') throw new Error('turned on: ' + on);
   // the session ends: the page's own mute again (Sound off, nothing plays), its own narration untouched
   await page.evaluate(() => { HOST.session = null; fakeSession.dispatchEvent(new Event('end')); });
   await until('silent after the session (the page\'s mute)', p => p.pos === null, 4000);
-  const after = await page.evaluate(() => [HOST.audio.muted, HOST.cur.peek('AUD.label()'), document.getElementById('btnSound').textContent, localStorage.getItem('narrationMuted3'), localStorage.getItem('narrationOn')].join());
-  if (!/^true,Sound off,Sound off,,(on)?$/.test(after)) throw new Error('after the session: ' + after);   // (the page's own narration as it was: on, written or not)
+  const after = await page.evaluate(() => [HOST.audio.muted, HOST.cur.peek('AUD.label()'), document.getElementById('btnSound').textContent, localStorage.getItem('narrationMuted3'), localStorage.getItem('narrationOn2')].join());
+  if (!/^true,Sound off,Sound off,,(off)?$/.test(after)) throw new Error('after the session: ' + after);   // (the page's own narration as it was: off, written or not)
   // remembered across a reload and a new session
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.cur && HOST.cur.peek('typeof AUD !== "undefined" && !!AUD'), null, { timeout: 60000 });

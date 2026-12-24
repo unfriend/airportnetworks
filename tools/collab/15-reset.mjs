@@ -24,7 +24,7 @@ async function resetRound(dir) {
   const mess = page => page.evaluate(() => {
     HOST.dev.set(true); HOST.xr.setFps(true); HOST.xr.setBody(true); HOST.xr.setWalk(true); HOST.xr.setTurn('steps'); HOST.xr.setHz(120);
     HOST.xr.setFov(1); HOST.xr.setAuto(false); HOST.xr.setScale(0.8); HOST.xr.setRateStep('never'); HOST.xr.aqTest({ next: 0.9 }); localStorage.setItem('xrAqScale', '0.9');
-    HOST.xr.setVoiceOwn(true); HOST.xr.keep({ labels: 'hidden', cards: 'face', free: false, sfx: false, voice: false }); HOST.xr.setSubsDevice(true);
+    HOST.xr.setVoiceOwn(true); HOST.xr.keep({ labels: 'hidden', cards: 'face', free: false, sfx: false, voice: true }); HOST.xr.setSubsDevice(true);
     localStorage.setItem('xrNarrRoom', JSON.stringify({ code: 'ZZZ', vg: 0, on: true }));
     HOST.xr.setSharp(HOST.xr.sharp() === 'text' ? 'front' : 'text');
     HOST.audio.state().xmuted = true; localStorage.setItem('xrMuted', '1');
@@ -53,13 +53,13 @@ async function resetRound(dir) {
       off: HOST.settings.list().filter(d => JSON.stringify(d.value) !== JSON.stringify(d.def)).map(d => d.key) }; });
   // (every row back; the menu's staff unlock ends; the volume 0.75 as sfx.js keeps it, or no key where sfx.js is not loaded)
   const isDefault = s => !s.dev && !s.fps && !s.body && !s.walk && s.turn === 'smooth' && s.hz === 90 && s.fov === 'auto' && s.auto && s.scale === 'auto' && s.rs === 'first' && s.aqNext === 1 && s.aqKey === null &&
-    s.own === 'face,fixed,true,false,true,true,false' && s.narrRoom === null && s.sharp === s.sharpDef && !s.xmuted && (s.vol === '0.75' || s.vol === null) && s.occl === ',' && s.panels === 'shown' &&
+    s.own === 'face,fixed,true,false,true,false,false' && s.narrRoom === null && s.sharp === s.sharpDef && !s.xmuted && (s.vol === '0.75' || s.vol === null) && s.occl === ',' && s.panels === 'shown' &&
     !s.slides && s.repeat === 'off' && !s.share && s.live === 'auto' && s.talk === '1,' && !s.menuFull && s.people === null && s.trk === null && s.bodies && s.devKey === 'off' &&
     s.off.join() === 'anchor';   // (every def at its default but anchors, kept)
   // (every row still moved; the staff unlock is in memory only, so a reload ends it: checked where no reload came between;
   // a room's look is kept as a device's own labels, cards and moving as it joins (HOST.xr.keep), so after a join only the
   // subtitles and the headset's narration of the first row are its own still: OWN_MESSED where no join came between)
-  const OWN_MESSED = 'hidden,face,false,true,false,false,true';
+  const OWN_MESSED = 'hidden,face,false,true,false,true,true';
   const isMessed = s => s.dev && s.fps && s.body && s.walk && s.turn === 'steps' && s.hz === 120 && s.fov === 1 && !s.auto && s.scale === 0.8 && s.rs === 'never' && s.aqNext === 0.9 && s.aqKey === '0.9' &&
     (o => o[3] === 'true' && o[6] === 'true')(s.own.split(',')) && !!s.narrRoom && s.sharp !== s.sharpDef && s.xmuted && s.vol === '0.25' && s.occl === 'off,off' && s.panels === 'hidden' &&
     s.slides && s.repeat === 'all' && s.share && s.live === 'off' && s.talk === '0,ZZZ' && s.people === 'all' && s.trk === 'shown' && !s.bodies && NEW.every(k => s.off.includes(k));

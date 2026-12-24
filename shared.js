@@ -3421,8 +3421,8 @@
   // setter, when it is not there already
   const back = k => { const S = HOST.settings, d = S.byDefault(k); if (JSON.stringify(S.get(k)) !== JSON.stringify(d)) S.set(k, d); };
   const SETTINGS_DEFAULTS = [
-    ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off in a headset (this headset\'s own, and its narration and subtitles chosen for a room)',
-      'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn xrNarration xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
+    ['Labels on top, cards in 3D, moving free, subtitles off, sound effects on, narration off (this headset\'s own, and its narration and subtitles chosen for a room)',
+      'xrLabels2 xrCards xrFree xrSubs sfxOn narrationOn2 xrNarration2 xrNarrRoom', () => { if (HOST.xr.ownDefaults) HOST.xr.ownDefaults(); subsForget('defaults'); }],
     ['Sound on in a headset session, off on a page until it is turned on there, the sound engine automatic', 'xrMuted narrationMuted3 soundEngine',
       () => { if (HOST.audio.xrDefault) HOST.audio.xrDefault(); back('pageMute'); back('engine'); }],
     ['Effects volume 75 %', 'sfxVolume', () => { if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.75); else put('sfxVolume', null); }],
@@ -3949,7 +3949,7 @@
   // never written here), and vg, a number every press of Narration for everyone moves on (setVoiceAll: the menu's On for
   // all and Off for all, the page's dialog; v124, FORMAT networks-36: an older device writing look would drop it), drops
   // every headset's own at once. look() also says the room's code, its vg and whether it wrote voice (vset)
-  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: true, ask: get('collabAskDefault') !== 'walk' };
+  const LOOKS = ['face', 'fixed', 'hidden'], LOOK0 = { labels: 'face', cards: 'fixed', free: true, subs: false, sfx: true, voice: false, ask: get('collabAskDefault') !== 'walk' };
   const SOUNDS = ['sfx', 'voice'], mine = k => (HOST.xr && HOST.xr.mine ? HOST.xr.mine(k) !== false : LOOK0[k]);
   // (v137: kept while the room's key, this device's own two sound switches and the default for ask are as they were: it was
   // made new, an object of eight fields, a dozen times a frame by the cards' mode, the stories' settings and the menu)
@@ -7797,7 +7797,7 @@
     const ctx = S.ctx, A = HOST.audio, bw = (w - 16) / 2, cw = (w - 32) / 3;
     ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Sound check', x, y); y += 42;
     ctx.font = FONT(21); ctx.fillStyle = MUTED;
-    y += wrapText(ctx, 'No narration? Press both beeps. If you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
+    y += wrapText(ctx, 'No narration? Turn it on: Narration, on the Settings tab. Then press both beeps: if you hear only one, choose that way to play.', x, y, w, 28, 2) + 12;
     button(S, 'snd:beepW', x, y, bw, 60, 'Beep: Web Audio', () => A.beep('webaudio'), { px: 22 });
     button(S, 'snd:beepM', x + bw + 16, y, bw, 60, 'Beep: audio element', () => A.beep('media'), { px: 22 });
     y += 76;

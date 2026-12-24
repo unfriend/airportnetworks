@@ -10,7 +10,7 @@ import { FLOOR, LOCAL, ROOM, SHARED, frameFor, frames, goRoom, xrInstall } from 
 // ---- the narration in headsets and the welcome (narrationRound; --narration runs only it, also in the main run after your
 // menu shown to your circle): a room of its own with a story circle and Back to the lobby, a page and two pretend headsets
 // lined up through the shared space, a few minutes. The narration (v124): off by default in a headset session (the room
-// never wrote it; the page's own on), the session's mute off; the page's Shared dialog's Narration pressed twice (Off for
+// never wrote it; the page's own off too, v404), the session's mute off; the page's Shared dialog's Narration pressed twice (Off for
 // all, then On for all, each moving look's vg on) reaching both headsets; one headset's own Off (its menu's Narration row)
 // an override for this room only, kept on the headset and never written to the room, the other headset staying on; the
 // other's story panel button (its Sound button, the narration in a session) the same; Off for all and On for all from a
@@ -78,8 +78,10 @@ async function narrationRound() {
     // ---- the narration
     const al = (await session(H1)) && (await session(H2));
     const n1 = await nv(H1), n2 = await nv(H2), pa = await A.evaluate(() => [HOST.xr.voice(), HOST.xr.voiceWhy(), HOST.audio.muted]);
-    check('narration: in a headset session it is off by default (the room never wrote it), the session\'s mute off, the story panel\'s button saying Narration off; the page\'s own on, its mute on',
-      al && [n1, n2].every(n => n.on === false && n.why === 'own' && !n.ovr && n.muted === false && n.label === 'Narration off' && n.look && !n.look.vset) && pa.join() === 'true,own,true', JSON.stringify({ n1, n2, pa }));
+    check('narration: in a headset session it is off by default (the room never wrote it), the session\'s mute off, the story panel\'s button saying Narration off; the page\'s own off too, its mute on',
+      al && [n1, n2].every(n => n.on === false && n.why === 'own' && !n.ovr && n.muted === false && n.label === 'Narration off' && n.look && !n.look.vset) && pa.join() === 'false,own,true', JSON.stringify({ n1, n2, pa }));
+    // (the page's own turned on first, written to no room: the dialog's first press is then Off for all)
+    await A.evaluate(() => HOST.xr.setVoiceOwn(true));
     // the page's dialog: Off for all, then On for all (each a write of look with vg moved on), both headsets following
     const d1 = await dlgVoice(), l1 = await lookOfRoom(), off1 = await voiceIs(H1, false, 'room') && await voiceIs(H2, false, 'room');
     const d2 = await dlgVoice(), l2 = await lookOfRoom(), on2 = await voiceIs(H1, true, 'room') && await voiceIs(H2, true, 'room');
@@ -119,6 +121,20 @@ async function narrationRound() {
     await frames(H1, 2500);
     const lob = await voiceIs(H1, true, 'room'), o6 = await nv(H1), dropped = await H1.evaluate(() => window.__collabLog.some(e => e.ev === 'narration own dropped' && e.why === 'lobby'));
     check('narration: walking into Back to the lobby drops this headset\'s own (the room\'s again)', lob && !o6.ovr && dropped, JSON.stringify({ o6, dropped }));
+    // the page's bar (v404: the Narration button beside Sound, in a story with a recording): with the room's narration on and
+    // this page's sound off it says off, and a press turns the sound on here alone; the next press is the room's, for
+    // everyone, as its title says; and on again
+    const barV = () => A.evaluate(() => { const b = document.getElementById('btnVoice'); return [HOST.audio.muted, b.textContent, b.title, HOST.collab.look().voice].join('|'); });
+    const press = () => A.evaluate(() => { document.getElementById('btnVoice').click(); });
+    await A.evaluate(k => HOST.start(k), 'airports'); await ready(A, 'airports');
+    const lb0 = await lookOfRoom(), v0 = await barV(); await press(); await new Promise(r => setTimeout(r, 400));
+    const v1 = await barV(), lb1 = await lookOfRoom(); await press();
+    const vOff = await voiceIs(H1, false, 'room') && await voiceIs(H2, false, 'room'), v2 = await barV(), lb2 = await lookOfRoom(); await press();
+    const vOn = await voiceIs(H1, true, 'room') && await voiceIs(H2, true, 'room'), v3 = await barV(), lb3 = await lookOfRoom();
+    check('narration: the page\'s bar button: the sound off here, a press turns it on here alone; then its press is the room\'s, off and on for everyone, as its title says',
+      v0 === 'true|Narration off|Turn the sound on here (narration and effects)|true' && v1 === 'false|Narration on|Turn the narration off for everyone in this room|true' && lb1.seq === lb0.seq &&
+      vOff && v2 === 'false|Narration off|Turn the narration on for everyone in this room|false' && lb2.v.voice === false && lb2.by === aId && vOn && v3 === v1 && lb3.v.voice === true && lb3.v.vg === lb0.v.vg + 2,
+      JSON.stringify({ v0, v1, v2, v3, vOff, vOn, lb0, lb1, lb2, lb3 }));
     // nothing of an override ever written to the room: look only from the page and H2's room-wide presses
     const wroteAll = Object.entries((await roomInfo(rc)).keys).filter(([k, e]) => e.by === h1 && /look|voice|narr/.test(k)).map(([k]) => k);
     check('narration: no override was written to the room (the headset with its own wrote no look)', !wroteAll.length, JSON.stringify(wroteAll));

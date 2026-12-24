@@ -4,11 +4,13 @@
   "new": [
     "Ten new stories under Experiments, each one of our stories told again with every picture new: The future, remade; The living muscle (Muscle and heart); Down to the roots (Endotypes); The living body (One scan, one system); The living city (Tissue and time); The coldest map (Three qubits); One wrong letter (The mutation machine); The living tissue (The shape of tissue); The living neuron (The switch that sticks); The living cell (Back into the cell).",
     "Experiments is tidier: beside the ten new stories it keeps The living network and All the way in 3. All the others, the starters and the studio's cards now stand behind a new card there, Earlier experiments, on the page and in the headset. Its last card goes back.",
+    "The spoken voice is off everywhere until you turn it on with Narration, a new button beside Sound in a story (on a phone the speech bubble at the foot); once on, it stays on for that device.",
     "The address #earlier opens the earlier experiments at once, as #experiments opens the Experiments."
   ],
   "test": [
     "Stories, Experiments, Earlier experiments, and back again by the last card, on a laptop, on a phone and in the headset, by controller and by hand.",
     "Start a story from Earlier experiments, then open Stories again: the same cards are back.",
+    "In a story on a laptop and on a phone: Sound gives the effects only, Narration the voice, and it is still on after a reload. In the headset the voice is off until you press Narration on the story's panel, also if you had it on before.",
     "In a shared room: switch an earlier experiment off in developer mode, and its card is gone from every device at the circle."
   ],
   "untested": [

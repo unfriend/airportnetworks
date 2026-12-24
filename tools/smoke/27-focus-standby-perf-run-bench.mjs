@@ -38,18 +38,19 @@ group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tabl
         return { focus: HOST.focus(), on: HOST.focus.on(), body: document.body.classList.contains('focus'), panel: vis('panel'),
           top: document.getElementById('top').getBoundingClientRect().height, bar: document.getElementById('bar').getBoundingClientRect().height,
           shown: ['play', 'fcPrev', 'fcNext', 'fcName', 'fcText', 'track', 'btnOther', 'btnShared', 'fcMore'].filter(vis),
-          gone: ['fcCtl', 'btnSound', 'btnVR', 'btnAR', 'btnInstall'].filter(vis) };
+          gone: ['fcCtl', 'btnSound', 'btnVoice', 'btnVR', 'btnAR', 'btnInstall'].filter(vis), voice: vis('fcVoice') };
       });
       if (!r.focus || !r.on || !r.body || r.panel) errors.push(`${dev}: focus mode not on by default (${JSON.stringify(r)})`);
       if (Math.abs(r.top - 48) > 1 || Math.abs(r.bar - 56) > 1) errors.push(`${dev}: the bars are ${r.top} and ${r.bar} px high, not 48 and 56`);
       if (r.shown.length !== 9 || r.gone.length) errors.push(`${dev}: the bars show ${r.shown.join(', ')}; and ${r.gone.join(', ') || 'nothing'} that should not show`);
+      if (!r.voice) errors.push(`${dev}: no Narration button in the foot bar`);
       for (const b of await bars(fp)) errors.push(`${dev}: ${b}`);
       if (dev === 'phone') {
         await fp.setViewportSize({ width: 360, height: 740 }); await fp.waitForTimeout(300);
         for (const b of await bars(fp)) errors.push(`a 360 px phone: ${b}`);
         await ev(() => document.getElementById('fcMore').click()); await fp.waitForTimeout(200);
         const m = await ev(() => [...document.querySelectorAll('#fcMenu button')].map(b => b.textContent));
-        if (!m.includes('Explore now') || !m.includes('Focus view: on')) errors.push(`a 360 px phone: More holds ${m.join(', ')}`);
+        if (!m.includes('Explore now') || !m.includes('Focus view: on') || !m.includes('Narration off')) errors.push(`a 360 px phone: More holds ${m.join(', ')}`);
         await ev(() => document.getElementById('fcMore').click());
         await fp.setViewportSize(opts.viewport); await fp.waitForTimeout(300);
       }
@@ -365,6 +366,85 @@ group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tabl
     });
     if (s.on || s.focus || s.body || Math.abs(s.top - 58) > 1 || s.panel[0] !== 22 || s.panel[1] !== 66 || !s.panel[2] || s.fc.length || s.names < 5) errors.push(`a desktop page: ${JSON.stringify(s)}`);
     await ctx.close();
+  });
+});
+// The narration off by default everywhere (v404; the owner, 24 December 2026: "please put narration sounds to default off
+// everywhere"), on a fresh device, also one whose old keys said on: Sound pressed gives the effects and no voice (its
+// recording not decoded), the bar's Narration button beside it the voice, kept over a reload; with the sound off a press
+// of it turns both on; a fresh headset session has the sound on and no voice; a phone's foot bar has it as an icon and
+// More in words. What is heard and how the switches work together in full: tools/audio.mjs
+block('narration off', async () => {
+  const up = () => HOST.cur && HOST.cur.collab.scene() && document.getElementById('loading').classList.contains('gone');
+  const make = async opts => {
+    const ctx = await browser.newContext(opts), p = await ctx.newPage();
+    await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('narrationOn', 'on'); localStorage.setItem('xrNarration', 'on'); } } catch (e) { /* storage blocked */ } });
+    p.on('pageerror', e => errors.push(e.stack || e.message));
+    p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    await p.goto(base + 'index.html#airports');
+    await p.waitForFunction(up, null, { timeout: 60000 });
+    await p.waitForFunction(() => HOST.cur.peek('!!AUD && AUD.state') === 'ok' && !!HOST.sfx.state, null, { timeout: 30000 });
+    return { ctx, p };
+  };
+  // [the sound off, the two buttons' words, the narration's switch, an effect plays, the voice is heard, decoded or not]
+  const now = p => p.evaluate(() => { const s = document.getElementById('btnSound'), v = document.getElementById('btnVoice');
+    return [HOST.audio.muted, s.textContent, v.hidden ? 'hidden' : v.textContent, v.getAttribute('aria-pressed'), HOST.xr.voice(), !!HOST.sfx.play('notice', { force: true }), HOST.audio.speaking(), HOST.cur.peek('AUD.decode') === 'idle'].join(); });
+  const voice = (p, on) => p.waitForFunction(on => HOST.audio.speaking() === on, on, { timeout: 30000 }).then(() => true, () => false);
+  await step('narration off: a fresh page, Sound gives the effects and no voice, Narration the voice, kept over a reload; both on by one press', async () => {
+    const { ctx, p } = await make({ viewport: { width: 1280, height: 800 } }), out = [];
+    try {
+      out.push(await now(p));
+      await p.click('#btnSound');
+      await p.waitForFunction(() => document.getElementById('btnSound').textContent === 'Sound on', null, { timeout: 8000 }).catch(() => {});
+      await p.waitForTimeout(1500);
+      out.push(await now(p));
+      await p.click('#btnVoice');
+      if (!await voice(p, true)) errors.push('Narration pressed: no voice');
+      out.push(await now(p));
+      await p.reload();
+      await p.waitForFunction(up, null, { timeout: 60000 });
+      out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnVoice').textContent, localStorage.getItem('narrationOn'), localStorage.getItem('narrationOn2')].join()));
+      await p.click('#btnVoice');
+      out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnVoice').textContent].join()));
+      await p.evaluate(() => HOST.audio.mute(true));
+      await p.click('#btnVoice');
+      if (!await voice(p, true)) errors.push('Narration pressed with the sound off: no voice');
+      out.push(await p.evaluate(() => [HOST.audio.muted, HOST.xr.voice(), document.getElementById('btnSound').textContent, document.getElementById('btnVoice').textContent].join()));
+      const want = ['true,Sound off,Narration off,false,false,false,false,true', 'false,Sound on,Narration off,false,false,true,false,true', 'false,Sound on,Narration on,true,true,true,true,false',
+        'false,true,Narration on,,on', 'false,false,Narration off', 'false,true,Sound on,Narration on'];
+      want.forEach((w, i) => { if (out[i] !== w) errors.push(`narration off, look ${i + 1}: ${out[i]}, not ${w}`); });
+    } finally { await ctx.close(); }
+  });
+  await step('narration off: a fresh headset session has the sound on and no voice', async () => {
+    const { ctx, p } = await make({ viewport: { width: 640, height: 400 } });
+    try {
+      await p.mouse.click(320, 200);   // (Enter VR is a tap: the engines start)
+      const r = await p.evaluate(async () => {
+        const s = new EventTarget(); s.visibilityState = 'visible'; HOST.session = s;
+        HOST.cur.peek('APP.playing || APP.togglePlay()');
+        await new Promise(r => setTimeout(r, 2000));
+        const out = [HOST.audio.muted, HOST.xr.voice(), HOST.xr.voiceWhy(), HOST.cur.peek('AUD.label()'), HOST.audio.speaking(), localStorage.getItem('xrNarration')].join();
+        HOST.session = null; s.dispatchEvent(new Event('end')); return out;
+      });
+      if (r !== 'false,false,own,Narration off,false,') errors.push('a fresh headset session: ' + r);
+    } finally { await ctx.close(); }
+  });
+  await step('narration off: a phone has it in the foot bar and, in words, in More', async () => {
+    const { ctx, p } = await make({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      const look = () => p.evaluate(() => { const f = document.getElementById('fcVoice'), b = document.getElementById('bar').getBoundingClientRect(), r = f.getBoundingClientRect();
+        return [getComputedStyle(f).display !== 'none' && r.width >= 30 && r.left >= b.left && r.right <= b.right, f.dataset.s, f.getAttribute('aria-label'), HOST.audio.muted, HOST.xr.voice()].join(); });
+      const a = await look();
+      await p.click('#fcMore');
+      const m = await p.evaluate(() => [...document.querySelectorAll('#fcMenu button')].map(b => b.textContent));
+      await p.click('#fcMore');
+      await p.click('#fcVoice');
+      const heard = await voice(p, true), b = await look();
+      if (a !== 'true,off,Narration off,true,false' || !m.includes('Narration off') || !heard || b !== 'true,on,Narration on,false,true') errors.push('a phone: ' + JSON.stringify([a, m, heard, b]));
+      await p.evaluate(() => HOST.openPicker());
+      await p.click('#fcMore');
+      const pk = await p.evaluate(() => [getComputedStyle(document.getElementById('btnVoice')).display, [...document.querySelectorAll('#fcMenu button')].some(b => /Narration/.test(b.textContent))].join());
+      if (pk !== 'none,false') errors.push('Narration on a phone\'s Stories screen: ' + pk);
+    } finally { await ctx.close(); }
   });
 });
 // Controllers after standby (v130, HOST.inputsGuard in index.html; the owner, 10 November 2026: "Sometimes the right

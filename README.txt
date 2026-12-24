@@ -1024,15 +1024,18 @@ beside it), listed in packages/index.json by node tools/packages/scan.mjs (the a
 one is a human recording; every other story has a synthetic voice, made by tools/voice/: Kokoro's American af_heart,
 and for the pass story's German Piper's Thorsten); see the note in the audio folder for chapter timings
 and how to record one, and docs/narration.md for the words. It plays in
-sync with the story, follows pause, seeking and chapter jumps, and has a Sound
-on/off button (top bar, and Sound in the headset's menu under Settings). On a
-page (a phone, a tablet, a computer) the sound is off until you turn it on: the
-button says Sound off, and a press turns the narration and the effects on; each
-device remembers its choice, and #sound=on or #sound=off in a link sets it. In a
-headset (VR or AR) the effects are on from the start and the narration is off
-until you turn it on with the story panel's button (Narration on / Narration
-off) or the menu's Narration row; the headset remembers it. In a shared room the
-menu's Circles tab has Narration for everyone here (On for all, Off for all),
+sync with the story, follows pause, seeking and chapter jumps. The voice is off
+until you turn it on, on every device (since v404, also where it was on before);
+each device remembers its choice. On a page (a phone, a tablet, a computer) two
+buttons stand in the top bar: Sound (off until you press it: the sound effects,
+and the voice once Narration is on; #sound=on or #sound=off in a link sets it)
+and, in a story with a recording, Narration (a press turns the voice on, and the
+sound with it; another turns the voice alone off). On a phone both are icons in
+the foot bar, the Narration one a speech bubble, and Narration is in the ... menu
+too. In a headset (VR or AR) the effects are on from the start and the voice is
+turned on with the story panel's button (Narration on / Narration off) or the
+menu's Narration row. In a shared room the button on a page is for everyone
+there; the menu's Circles tab has Narration for everyone here (On for all, Off for all),
 and the page's Shared dialog the same: each headset can still change its own
 afterwards, until it goes to Back to the lobby. Muted, a story runs on its own clock with its subtitles. Browsers
 only start sound after a tap or click: the first one in the app (Enter VR
@@ -1046,11 +1049,11 @@ element) and lets you choose the one you hear. Reset clears the saved choices.
 A link ending in #soundcheck opens it.
 Sound effects (clicks and chimes for buttons and the shared room, each story's
 own sounds at its moments and in explore mode, and a quiet background for the
-flock and Pass it on only, all made in code) are on unless turned off. Two
-switches, each for every story at once: Sound effects and Narration (off: the
+flock and Pass it on only, all made in code) are on unless turned off, the
+narration off unless turned on. Two switches, each for every story at once: Sound effects and Narration (off: the
 narration is silent and the story runs on its own clock; subtitles and effects
 go on). They are in the headset's menu, the page's Shared dialog and Sound check,
-and #sfx=off or #voice=off in a link sets them; in a shared room Sound effects is
+and #sfx=off or #voice=on in a link sets them; in a shared room Sound effects is
 the room's, for every page and headset in it, once someone there sets it (until
 then each device keeps its own), and the narration as above. The effects' volume (Sound check, the
 headset's menu) is each device's own. The Sound button (off until pressed) silences the narration

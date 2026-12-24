@@ -64,7 +64,7 @@ const ctx = await launchPersistent(prof, 'sound', { viewport: { width: 1100, hei
 // software rendering crawls, and a playing chapter would not reach its end within the checks' time)
 // (and the tutorial's narration hold off and no automatic run, as on every test page: tools/lib/browser.mjs; no room here,
 // the room's settings left as they were)
-const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* no storage */ } };
+const soundOn = () => { try { if (localStorage.getItem('narrationMuted3') === null) localStorage.setItem('narrationMuted3', '0'); if (localStorage.getItem('narrationOn2') === null) localStorage.setItem('narrationOn2', 'on'); } catch (e) { /* no storage */ } };
 const pageSettings = { collabAutoAll: null, collabAutoWelcome: null, collabAskDefault: null, collabMenus: null };
 await ctx.addInitScript(soundOn);
 await setTestPage(ctx, pageSettings);
