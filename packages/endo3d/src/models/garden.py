@@ -80,7 +80,8 @@ while todo:
     P = np.concatenate([pre, pos[nodes]]); rr = np.concatenate([rpre, [max(rad[q], RL * .8) * (1 if q >= m else .75) for q in nodes]]); keep = [0]
     for i in range(1, len(P)):
         if np.linalg.norm(P[i] - P[keep[-1]]) > .012 or i == len(P) - 1: keep.append(i)
-    C, rc, t = way(P[keep], rr[keep][0], rr[keep][1:]); a = .004 * (1 - rc / .1); C = C + (g(C, 11., 1.) * np.minimum(a, .004)[:, None] * smoothstep(0, .05, t)[:, None]).astype(F); PATH.append((C, rc, b0 + t, bid)); bid += 1; tip[nodes[-1]] = (C[-1], norm(C[-1] - C[-3]), b0 + t[-1])
+    C, rc, t = way(P[keep], rr[keep][0], rr[keep][1:]); z_ = np.linalg.norm(C[-1] - pos[nodes[-2]]) if len(nodes) > 1 else t[-1]; u_ = np.clip((t - (t[-1] - max(z_, .05))) / max(z_, .05), 0, 1); rc = (rc * (1 + .25 * (len(nodes) == 1) * (1 - u_)) * (1 - .58 * u_)).astype(F)   # (a twig runs out thin towards its leaf)
+    a = .004 * (1 - rc / .1); C = C + (g(C, 11., 1.) * np.minimum(a, .004)[:, None] * smoothstep(0, .05, t)[:, None]).astype(F); PATH.append((C, rc, b0 + t, bid)); bid += 1; tip[nodes[-1]] = (C[-1], norm(C[-1] - C[-3]), b0 + t[-1])
     for i, q in enumerate(nodes[:-1]):
         c = [y for y in ab[q - m] if y != nodes[i + 1]][0]; j = int(np.argmin(np.linalg.norm(C - pos[q], axis=1))); fwd = norm(C[min(j + 1, len(C) - 1)] - C[max(j - 1, 0)]); d = pos[c] - C[j]; l = np.linalg.norm(d); w = norm(fwd * .75 + d / l * .7)
         r0 = min(rad[c] * 1.15, rc[j]); todo.append((c, np.array([C[j], C[j] + w * l * .34]), np.array([r0, rad[c] * 1.05]), b0 + t[j]))
@@ -93,6 +94,13 @@ r = rng(9); V = (r.random((400000, 3)) * [2.3, 1.0, 2.3] - [1.15, .85, 1.15]); V
 S = V[r.permutation(len(V))[:NN]].copy()
 for it in range(24):                                               # (pushed apart until none is much nearer than the rest)
     t = cKDTree(S); d, i = t.query(S, k=9, workers=-1); w = np.clip(1.12 * gap - d[:, 1:], 0, None) / np.maximum(d[:, 1:], 1e-6); mv = ((S[:, None] - S[i[:, 1:]]) * w[..., None]).sum(1) * .35; Q = S + mv; ok = ball_in(Q) > .004; S[ok] = Q[ok]
+for _ in range(60):                                                # (a pocket near the skin would show as a black hole: a grain from where they stand closest goes there)
+    V2 = V[r.permutation(len(V))[:60000]]; V2 = V2[ball_in(V2) < .16]; t = cKDTree(S); d = t.query(V2, workers=-1)[0]; o = np.argsort(-d); pk = []
+    for j in o[:400]:
+        if d[j] < .80 * gap: break
+        if all(np.linalg.norm(V2[j] - V2[q]) > 1.5 * gap for q in pk): pk.append(j)
+    if not pk: break
+    nn = t.query(S, k=2, workers=-1)[0][:, 1]; S[np.argsort(nn)[:len(pk)]] = V2[pk]
 p0 = np.array(D['pos'], float).reshape(-1, 3) / 10000; W = np.zeros(NN); X = np.zeros((NN, 3)); GP = p0[:m] * [1.0, .8, 1.0]
 q = np.linalg.norm(GP - np.median(GP, 0), axis=1); GP = (GP - np.median(GP, 0)); GP = GP / np.maximum(np.linalg.norm(GP, axis=1, keepdims=True), 1e-9) * (np.argsort(np.argsort(q)) / m)[:, None] ** (1 / 3)
 for _ in range(60):                                                # the genes among themselves: those that share neighbours near each other
@@ -187,8 +195,8 @@ roots = wood(THK, .0060, (-1.1, -.85, -1.1), (1.1, .16, 1.1), hh_ * 1.05, 26000,
 print('bounds', trunk.pos.min(0), trunk.pos.max(0), roots.pos.min(0), roots.pos.max(0))
 
 # ---------------------------------------------------------------- the leaves --
-r = rng(12); LP = np.array([tip[i][0] for i in range(m)]); LD = np.array([tip[i][1] for i in range(m)]); LB = np.array([tip[i][2] for i in range(m)]); cc = np.array([C[ids.index(int(gene[i]))] for i in range(m)])
-out = norm(LP - cc + 1e-6); L1 = norm(LD * .7 + out * .7 + [0, .0, 0] + r.normal(size=(m, 3)) * .22 + np.array([0, -.28, 0])); up = norm(np.array([-.25, 1., .25]) + out * .45 + r.normal(size=(m, 3)) * .30); up = norm(up - L1 * (up * L1).sum(1, keepdims=True)); LZ = .128 * (.78 + .44 * r.random(m))
+r = rng(12); LP = np.array([tip[i][0] for i in range(m)]); LD = np.array([tip[i][1] for i in range(m)]); LB = np.array([tip[i][2] for i in range(m)]); HEART = np.array([-.33, .78, .15])   # (the leaves turn away from the tree's heart)
+out = norm(LP - HEART + 1e-6); L1 = norm(LD * .7 + out * .7 + [0, .0, 0] + r.normal(size=(m, 3)) * .22 + np.array([0, -.28, 0])); up = norm(np.array([-.25, 1., .25]) + out * .45 + r.normal(size=(m, 3)) * .30); up = norm(up - L1 * (up * L1).sum(1, keepdims=True)); LZ = .128 * (.60 + .74 * r.random(m) ** 1.15)
 def blade(i): a = LP[i]; s = np.cross(L1[i], up[i]); l = LZ[i]; b = a + L1[i] * l * .5 + s * l * .30; c = a + L1[i] * l; d = a + L1[i] * l * .5 - s * l * .30; return np.array([a, b, c, d])
 LM = Mesh(np.concatenate([blade(i) for i in range(m)]), np.concatenate([[[4 * i, 4 * i + 1, 4 * i + 2], [4 * i, 4 * i + 2, 4 * i + 3]] for i in range(m)]))
 xx, zz = np.meshgrid(np.linspace(-1.05, 1.05, 60), np.linspace(-1.05, 1.05, 60)); gy = .055 * (1 - np.clip(xx ** 2 + zz ** 2, 0, 1)); ii = np.arange(3600).reshape(60, 60); fl = Mesh(np.stack([xx, gy, zz], -1).reshape(-1, 3), np.concatenate([np.stack([ii[:-1, :-1], ii[1:, :-1], ii[:-1, 1:]], -1).reshape(-1, 3), np.stack([ii[1:, :-1], ii[1:, 1:], ii[:-1, 1:]], -1).reshape(-1, 3)]))
@@ -232,6 +240,6 @@ for x in forks:
 no = []                                                            # the forks the test refuses, the thickest of each bough first
 for i in ids:
     x = [y for y in range(m, m + n) if not cut[y - m] and par[y] >= m and cut[par[y] - m] and gene[leaves(y)[0]] == i]
-    for y in x: c = pos[y]; no.append({'e': i, 'p': np.round(c, 4).tolist(), 'r': round(float(rad[y]), 4)})
-pack(sys.argv[2], {'wood': wood_, 'roots': root_, 'fine': fine_}, frame=FR, extra={'forks': fk, 'no': no, 'bmax': round(BMAX, 4), 'clouds': [{'e': i, 'c': np.round(c, 3).tolist(), 'r': round(float(q), 3)} for i, c, q in zip(ids, C, R)], 'gap': round(gap, 4), 'seeds': np.round(G[SEEDS], 4).tolist()},
+    for y in x: c = pos[y]; no.append({'e': i, 'p': np.round(c, 4).tolist(), 'r': round(float(rad[y]), 4), 'n': [int(size[q]) for q in ab[y - m]], 'sides': [sorted(int(v) for v in leaves(q)) for q in ab[y - m]] if i == 9 else []})
+pack(sys.argv[2], {'wood': wood_, 'roots': root_, 'fine': fine_}, frame=FR, extra={'forks': fk, 'no': no, 'bmax': round(BMAX, 4), 'clouds': [{'e': int(i), 'c': np.round(LP[gene == i].mean(0), 3).tolist(), 'r': round(float(np.linalg.norm(LP[gene == i] - LP[gene == i].mean(0), axis=1).mean()), 3)} for i in ids], 'gap': round(gap, 4), 'seeds': np.round(G[SEEDS], 4).tolist()},
      more={'grain': i16(G), 'rank': rank.astype(np.uint8), 'who': who.astype(np.uint8), 'gao': u8(1 - np.clip((DEEP - .022) / .050, 0, 1)), 'gsh': u8(gsh), 'leafP': i16(LP), 'leafD': i16(L1, 1), 'leafU': i16(up, 1), 'leafS': LZ.astype(np.float32), 'leafB': (LB / BMAX).astype(np.float32), 'leafL': u8(o), 'gene': gene.astype(np.uint8), 'links': np.array(D['links'], np.uint16), 'rootEnd': i16(np.array([[*p[0][-1]] for p in THK]))})

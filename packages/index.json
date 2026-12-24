@@ -1094,7 +1094,7 @@
       "kick": "Endotypes, remade in 3D",
       "col": "#e3a03c",
       "desc": "The same tiredness, for quite different reasons. Sow the 35 known genes into the network of our proteins, let them grow roots, and see which tree comes up.",
-      "len": "Story 5:22",
+      "len": "Story 5:31",
       "page": "Down to the roots: one tiredness, twelve reasons",
       "brand": "Down to the roots",
       "sub": "one tiredness, twelve reasons",
@@ -1108,16 +1108,16 @@
       "icon": "endo3d.tree",
       "needs": 365,
       "engine": 1,
-      "fp": "d1dd4bbbd000faa6",
-      "bytes": 16596831,
+      "fp": "265612b6910f2dfc",
+      "bytes": 16927466,
       "files": {
-        "audio/narration.mp3": "76b59e429d1e585f",
-        "data/gap.bin": "cfcc6b6f411d5a40",
-        "data/garden.bin": "e7030fe7fce0457d",
-        "data/junction.bin": "e3fd997b52e4723b",
-        "main.js": "3cfccfee215b0140",
+        "audio/narration.mp3": "ce627a249d089d96",
+        "data/gap.bin": "be1500d094270a9e",
+        "data/garden.bin": "48e091dcc202233a",
+        "data/junction.bin": "64a997a45673fb8c",
+        "main.js": "26f732b94ca6d9a1",
         "minis.js": "67e170667790bef8",
-        "story.json": "90918a2e17a40dcf"
+        "story.json": "48fb9e38a1d6d2c0"
       }
     },
     {

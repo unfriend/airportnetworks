@@ -39,7 +39,7 @@ def make(X, C, R, col, tris, sigma, h, parts=None):
     for u in dict.fromkeys(parts): q = parts == u; m = surface(X[q], residues(C[q], R[q]), max(60, int(tris * residues(C[q], R[q]) / n)), sigma, h); ms.append(m); cs.append(col[q][cKDTree(X[q]).query(m.pos, k=6)[1]].mean(1))
     return dress(join(ms), X, col, c=np.concatenate(cs))
 
-SUB = {'alpha': '#ff9f45', 'epsilon': '#e9c48c', 'delta': '#d98f74', 'beta': '#c99ab4'}
+SUB = {'alpha': '#ff9f45', 'epsilon': '#fbe2b4', 'delta': '#c9684e', 'beta': '#f3bfd6'}   # (light and dark take turns round the ring, so that its five parts can be told apart)
 def receptor(tris, sigma, h):
     X, C, R, K, G = raw('10vs'); Y, _, _, K2, _ = raw('10vw'); prot = np.array(['receptor' in g for g in G]); j = {k: i for i, k in enumerate(K2)}; ok = np.array([k in j for k in K]); D = np.zeros_like(X); Z = np.array([Y[j[k]] if k in j else X[i] for i, k in enumerate(K)])
     A = C == 'A'; tm = prot & (R > 212) & (R < 300); ec = prot & (R < 200); cen = np.array([X[(C == c) & tm].mean(0) for c in 'ABCDE']); top = np.array([X[(C == c) & ec].mean(0) for c in 'ABCDE']); w = top.mean(0) - cen.mean(0); Q = rise(w); mid = cen.mean(0)
@@ -54,8 +54,8 @@ def ache(tris=3800):
     m.info = {'exit': X[E & (R >= e[-3])].mean(0).round(2).tolist(), 'mouths': [X[(C == c) & np.isin(R, [72, 124, 286, 341])].mean(0).round(2).tolist() for c in 'ABCD']}; say(m.info, m.tris); return m
 def tail():
     """Three strands of collagen wound into one, 40 nm long, that part at the top to three heads."""
-    n = 150; t = np.linspace(0, 1, n); ax = spline([[0, 0, 0], [3.5, 9, -2], [2, 19, -4.5], [6, 27, -3]], n); T, N, B = frames(ax); ms = []; ends = []
-    for k in range(3): a = 2 * np.pi * (k / 3 + t * 40 / 8.6 * 1.0); part = smoothstep(.80, 1., t) ** 1.2; r = .46 + 6.0 * part; q = ax + (np.cos(a)[:, None] * N + np.sin(a)[:, None] * B) * .46 + np.stack([np.cos(2.1 * k + .5) * part * 8.2, part * 1.2 + 0 * t, np.sin(2.1 * k + .5) * part * 8.2], 1); m = tube(q.astype(F), np.where(t > .97, .40, .47), 6); m.normals(); m.set(col=lin(('#d9cf9f', '#cbbf8a', '#e3dcb8')[k])); ms.append(m); ends.append(q[-1])
+    n = 150; t = np.linspace(0, 1, n); ax = spline([[1.2, 10.5, -1], [3.2, 14.5, -2.6], [2.4, 20, -4.2], [6, 27, -3]], n); T, N, B = frames(ax); ms = []; ends = []
+    for k in range(3): a = 2 * np.pi * (k / 3 + t * 22 / 8.6 * 1.0); part = smoothstep(.80, 1., t) ** 1.2; r = .46 + 6.0 * part; q = ax + (np.cos(a)[:, None] * N + np.sin(a)[:, None] * B) * .46 + np.stack([np.cos(2.1 * k + .5) * part * 8.2, part * 1.2 + 0 * t, np.sin(2.1 * k + .5) * part * 8.2], 1); m = tube(q.astype(F), np.where(t > .97, .40, .47), 6); m.normals(); m.set(col=lin(('#d9cf9f', '#cbbf8a', '#e3dcb8')[k])); ms.append(m); ends.append(q[-1])
     m = join(ms); m.set(gloss=F(.4), room=F(0), mem=F(1)); bake(m, Scene([m]), KEY, rays=80, reach=4., thick=1, soft=.2); m.set(key=F(1)); m.info = {'ends': np.array(ends).round(2).tolist()}; return m
 def snare(tris=1000):
     X, C, R, K, G = raw('3hd7', lambda c, r, g: c in 'ABCD' and ('Vesicle' in g and r < 95 or 'Syntaxin' in g and r < 266 or 'Synaptosomal' in g)); w = X[(C == 'B') & (R > 255)].mean(0) - X[(C == 'B') & (R < 200)].mean(0); Q = rise(w); X = (X - X.mean(0)) @ Q.T; c = {'A': '#6f9fe0', 'B': '#e07a6a', 'C': '#8fcf7a', 'D': '#a9dc8c'}; m = make(X, C, R, tint(C, G, lambda k, g: c[k]), tris, .34, .18, C); m.info = {'half': float(np.ptp(X[:, 1]) / 2), 'ends': [X[(C == 'A') & (R > 90)].mean(0).round(2).tolist(), X[(C == 'B') & (R > 261)].mean(0).round(2).tolist()]}; say(m.info); return m
@@ -64,9 +64,9 @@ def loader(tris=620):
     # (its helices run through the membrane: their mean way is the axis)
     ca_ = {r: X[(R == r)].mean(0) for r in np.unique(R[g])}; rs = sorted(ca_); v = np.array([ca_[r + 7] - ca_[r] for r in rs if r + 7 in ca_ and np.linalg.norm(ca_[r + 7] - ca_[r]) > .95]); a = np.linalg.eigh(v.T @ v)[1][:, 2]; Q = rise(a); X = X @ Q.T; m = make(X, C, R, tint(C, G, lambda c, g: '#c79ae0'), tris, .38, .2); m.info = {}; return m
 def pump(tris=3400):
-    X, C, R, K, G = raw('6wm2', lambda c, r, g: 'SidK' not in g and len(c) == 1); ring = np.array(['proteolipid' in g for g in G]); head = np.array(['catalytic' in g or 'brain' in g for g in G]); prot = np.array(['ATPase' in g or 'kappa' in g or 'Renin' in g for g in G]); a, b = X[ring].mean(0), X[head].mean(0); Q = rise(b - a); X = (X - a) @ Q.T; X, C, R, G, ring, head = X[prot], C[prot], R[prot], G[prot], ring[prot], head[prot]; f = lambda c, g: '#8ea0c4' if 'proteolipid' in g or '116' in g else '#a9b6d6' if 'catalytic' in g else '#7f8fb8' if 'brain' in g else '#c2cbe2'; m = make(X, C, R, tint(C, G, f), tris, .62, .36); m.info = {}; say('pump', X.min(0).round(1), X.max(0).round(1)); return m
+    X, C, R, K, G = raw('6wm2', lambda c, r, g: 'SidK' not in g and len(c) == 1); ring = np.array(['proteolipid' in g for g in G]); head = np.array(['catalytic' in g or 'brain' in g for g in G]); prot = np.array(['ATPase' in g or 'kappa' in g or 'Renin' in g for g in G]); a, b = X[ring].mean(0), X[head].mean(0); Q = rise(b - a); X = (X - a) @ Q.T; X, C, R, G, ring, head = X[prot], C[prot], R[prot], G[prot], ring[prot], head[prot]; f = lambda c, g: '#a9845e' if 'proteolipid' in g or '116' in g else '#d3ab7e' if 'catalytic' in g else '#b98a5c' if 'brain' in g else '#e2c8a4'; m = make(X, C, R, tint(C, G, f), tris, .62, .36); m.info = {}; say('pump', X.min(0).round(1), X.max(0).round(1)); return m
 def gather(tris=2200):
-    X, C, R, K, G = raw('8s9p'); c = {'A': '#f0b3c8', 'B': '#8fb0e8', 'C': '#f2d07a'}; prot = np.isin(C, list('ABC')); w = X[C == 'A'].mean(0) * .5 + X[C == 'B'].mean(0) * .5 - X[C == 'C'].mean(0); Q = rise(w); X = (X - X[C == 'C'].mean(0)) @ Q.T; m = make(X, C, R, tint(C, G, lambda k, g: c.get(k, '#cfe0c0')), tris, .42, .24, np.where(prot, C, 'B')); m.info = {'low': float(X[:, 1].min())}; say('gather', X.min(0).round(1), X.max(0).round(1)); return m
+    X, C, R, K, G = raw('8s9p'); c = {'A': '#b98fa8', 'B': '#9a84ac', 'C': '#b7a08c'}; prot = np.isin(C, list('ABC')); w = X[C == 'A'].mean(0) * .5 + X[C == 'B'].mean(0) * .5 - X[C == 'C'].mean(0); Q = rise(w); X = (X - X[C == 'C'].mean(0)) @ Q.T; m = make(X, C, R, tint(C, G, lambda k, g: c.get(k, '#cfe0c0')), tris, .42, .24, np.where(prot, C, 'B')); m.info = {'low': float(X[:, 1].min())}; say('gather', X.min(0).round(1), X.max(0).round(1)); return m
 def channel(tris=1500):
     st, _ = oriented('6agf'); X, C, R, G = atoms((st, {})); b = X[C == 'B'][:, 2].mean(); X = X * (np.array([1, -1, -1], F) if b < 0 else 1); X = np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1); m = make(X.astype(float), C, R, tint(C, G, lambda c, g: '#58b8c8' if c == 'A' else '#a9dce0'), tris, .42, .24, np.where(C == 'B', 'B', 'A')); m.info = {}; say('channel', X.min(0).round(1), X.max(0).round(1)); return m
 MAKE = {'achr': lambda: receptor(4600, .34, .18), 'achr_f': lambda: receptor(1250, .42, .24), 'ache': ache, 'tail': tail, 'snare': snare, 'vacht': loader, 'pump': pump, 'gather': gather, 'nav': channel}
@@ -86,6 +86,9 @@ def spread(n, dist, box, r, hexed=None):                           # places at l
     return q[k]
 def turn_to(n, a):                                                  # y to n, then about it by a
     n = np.asarray(n, float); e = norm(np.cross(n, [0, 0, 1.])); g = np.cross(e, n); c, s = np.cos(a), np.sin(a); return np.stack([e * c + g * s, n, -e * s + g * c], 1)
+def turn_face(n, face, to=-.32):                                    # y to n, turned so that its own direction `face` (x, z) looks at the eye, a little to the left
+    want = np.array([np.sin(to), 0, np.cos(to)]); return min((turn_to(n, a) for a in np.linspace(0, 2 * np.pi, 181)), key=lambda Q: -float(norm(Q @ np.array([np.sin(face), 0, np.cos(face)])) @ want))
+def quat_rot(Q, v): return Q @ v
 def quat(Q):
     w = np.sqrt(max(0, 1 + Q[0, 0] + Q[1, 1] + Q[2, 2])) / 2
     if w < 1e-4: v, u = np.linalg.eigh(Q); return np.append(u[:, 2], 0)
@@ -94,11 +97,11 @@ def quat(Q):
 if __name__ == '__main__':
     P = {k: cached(k, f) for k, f in MAKE.items()}; r = rng(17); I = []           # I: (key, turn, place, mark)
     # who gathers the receptors, the enzymes' feet, then the receptors between them
-    feet = np.array([[-62., -20.], [-8., -46.], [33., -14.], [-74., -60.]]); G2 = np.array([[-36., -9.], [16., -40.]]); q = np.array([[S0 + 5 + 10.55 * (i + .5 * (j % 2)), -4.2 - 9.14 * j] for j in range(8) for i in range(17)]) + r.normal(size=(136, 2)) * .55; q = q[q[:, 0] < XB + RB * 1.2]   # (rows, as in the electric ray's sheets)
+    feet = np.array([[-62., -20.], [-8., -46.], [33., -14.], [-74., -60.]]); G2 = np.array([[-22., -62.], [40., -50.]]); q = np.array([[S0 + 5 + 10.55 * (i + .5 * (j % 2)), -4.2 - 9.14 * j] for j in range(8) for i in range(17)]) + r.normal(size=(136, 2)) * .55; q = q[q[:, 0] < XB + RB * 1.2]   # (rows, as in the electric ray's sheets)
     free = np.ones(len(q), bool)
-    for p, d in [(f, 5.6) for f in feet] + [(g, 8.6) for g in G2]: free &= np.linalg.norm(q - p, axis=1) > d
-    q = q[free]; pos, nn = skin(q[:, 0], q[:, 1]); o = np.argsort(-q[:, 1]); rec = []
-    for j, i in enumerate(o): k = 'achr' if q[i, 1] > -26 else 'achr_f'; I.append((k, turn_to(nn[i], r.random() * 6.28), pos[i], 0)); rec.append([*pos[i], *nn[i]])
+    for p, d in [(g, 8.6) for g in G2]: free &= np.linalg.norm(q - p, axis=1) > d
+    q = q[free]; pos, nn = skin(q[:, 0], q[:, 1]); o = np.argsort(-q[:, 1]); rec = []; hero = int(np.argmin(np.hypot(q[o, 0] + 9, 3 * (q[o, 1] + 4.2)))); si = np.array(P['achr'].info['sites']); mid = si[0][[0, 2]] / np.hypot(*si[0][[0, 2]]) + si[1][[0, 2]] / np.hypot(*si[1][[0, 2]]); face = np.arctan2(mid[0], mid[1])
+    for j, i in enumerate(o): k = 'achr' if q[i, 1] > -26 else 'achr_f'; I.append((k, turn_to(nn[i], r.random() * 6.28) if j != hero else turn_face(nn[i], face), pos[i], 0)); rec.append([*pos[i], *nn[i]])
     say(f'{len(o)} receptors on {(XB + RB * 1.15 - S0) * -ZB / 1e6:.4f} square micrometres: {len(o) / ((XB + RB * 1.15 - S0) * -ZB / 1e6):.0f} a square micrometre')
     heads = []
     for j, f in enumerate(feet):
@@ -108,15 +111,15 @@ if __name__ == '__main__':
     sv = [(86., -8.), (90., -30.), (100., -18.), (104., -46.), (88., -56.), (112., -10.), (116., -32.), (100., -66.)]
     for s, z in sv: p, n = skin(np.array([s]), np.array([z])); I.append(('nav', turn_to(n[0], r.random() * 6.28), p[0], 0))
     # the nerve's side: the bubble that will open stands at 0; the others behind it and beside it
-    VES = [[0, PRE + 2 + 29.0, 0, 22.5], [-57, PRE + 31, -26, 21.5], [55, PRE + 34, -40, 22.5], [-26, PRE + 44, -62, 21.], [31, PRE + 76, -34, 22.], [-44, PRE + 80, -48, 22.5]]
+    VES = [[0, PRE + 2 + 29.0, 0, 22.5], [-57, PRE + 28.4, -27, 21.5], [58, PRE + 30, -44, 22.5], [-24, PRE + 46, -66, 21.], [33, PRE + 78, -38, 22.], [-46, PRE + 80, -52, 22.5], [96, PRE + 62, -58, 21.5], [-104, PRE + 52, -58, 22.], [4, PRE + 104, -70, 22.], [-98, PRE + 100, -40, 21.5], [78, PRE + 108, -62, 22.]]
     docks = [(0, 0)] + [(VES[1][0], VES[1][2])]
     for d, (x, z) in enumerate(docks):
         for k in range(6):
-            a = np.pi * (1.06 + k * .176) if d == 0 else 2 * np.pi * k / 6 + .3; w = np.array([-np.cos(a), .10, -np.sin(a)]); I.append(('snare', turn_to(norm(w), 1.2 + k), np.array([x, PRE + 4.4, z]) + np.array([np.cos(a), 0, np.sin(a)]) * (P['snare'].info['half'] + 4.2), 2 if d == 0 else 0))
+            a = np.pi * (1.06 + k * .176) if d == 0 else 2 * np.pi * k / 6 + .3; w = np.array([-np.cos(a), -.44, -np.sin(a)]); I.append(('snare', turn_to(norm(w), 1.2 + k), np.array([x, PRE + 6.3, z]) + np.array([np.cos(a), 0, np.sin(a)]) * (P['snare'].info['half'] + 3.4), 2 if d == 0 else 0))
     for v, vs in enumerate(VES):
         for k in range(5 if v else 4):
             u = norm(r.normal(size=3) * [1, .6, 1] + ([0, .35, -.6] if v == 0 else [0, 0, .7])); u = norm(u); u[2] = min(u[2], -.12) if v == 0 else u[2]; u = norm(u); I.append(('vacht', turn_to(u, r.random() * 6.28), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
-        if v in (0, 2, 4): u = norm(np.array([[-.62, .62, -.42], 0, [.25, .30, .85], 0, [-.65, .1, .7]][v], float)); I.append(('pump', turn_to(u, 1.), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
+        if v in (0, 2, 4, 9): u = norm(np.array({0: [-.62, .62, -.42], 2: [.25, .30, .85], 4: [-.65, .1, .7], 9: [.4, -.2, .8]}[v], float)); I.append(('pump', turn_to(u, 1.), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
     # light: how open each stands, from which side, and the key
     ms = [Mesh((P[k].pos @ Q.T + p).astype(F), P[k].idx, P[k].nrm) for k, Q, p, _ in I]; low = Mesh(*[None] * 0) if 0 else None
     def slab(y): g = np.array([[-110, y, 1], [130, y, 1], [130, y, -90], [-110, y, -90]], F); return Mesh(g, [[0, 1, 2], [0, 2, 3]], np.tile(np.array([0, 1, 0], F), (4, 1)))
@@ -132,14 +135,12 @@ if __name__ == '__main__':
     D = 1.22; q = spread(260000, D, ([S0, ZB], [S1, 0]), r); LX, LL = [], []
     for sg in (1, -1): a = q + r.normal(size=q.shape) * .12; a[:, 1] = np.minimum(a[:, 1], -.02); p, n = skin(a[:, 0], a[:, 1]); X = p + n * HB * sg; LX.append(np.concatenate([X, np.full((len(X), 1), sg)], 1)); LL.append(lit(X, n * sg))
     more['skin'] = np.concatenate(LX).astype(F); more['skinL'] = np.round(np.concatenate(LL) * 255).astype(np.uint8)
-    q = spread(220000, D, ([S0, ZB], [100, 0]), r); LX, LL = [], []
-    def wall(x, z): return 1.5 * n2(np.stack([x / 60, z / 60, 0 * z], 1).astype(F), 1.1) * smoothstep(12, 40, np.hypot(x, z))
+    q = spread(330000, D, ([-132., ZB], [142, 0]), r); LX, LL = [], []
+    def wall(x, z): return 1.5 * n2(np.stack([x / 60, z / 60, 0 * z], 1).astype(F), 1.1) * smoothstep(12, 40, np.hypot(x, z)) + .0011 * np.maximum(np.abs(x) - 24, 0) ** 2 + .0007 * np.maximum(-z - 20, 0) ** 2
     for sg in (1, -1): a = q + r.normal(size=q.shape) * .12; a[:, 1] = np.minimum(a[:, 1], -.02); X = np.stack([a[:, 0], PRE + wall(a[:, 0], a[:, 1]) + HB * sg, a[:, 1]], 1); LX.append(np.concatenate([X, np.full((len(X), 1), sg)], 1)); LL.append(lit(X, np.tile([0, 1. * sg, 0], (len(X), 1))))
     more['wall'] = np.concatenate(LX).astype(F); more['wallL'] = np.round(np.concatenate(LL) * 255).astype(np.uint8)
     # the bubble that opens: its heads by their share of its skin from the top down and the way round (half a bubble: what lies behind the cut)
-    R0 = VES[0][3]; n = int(2 * np.pi * R0 ** 2 / (D * D * .86)); g = (np.arange(n) + .5) / n; ph = np.pi + (np.arange(n) * .6180339887 % 1) * np.pi; more['cap'] = np.stack([g, ph], 1).astype(F)
-    for v in VES[1:]:
-        pass
+    R0 = VES[0][3]; n = int(2 * np.pi * R0 ** 2 / (D * D * .86)); g = np.clip((np.arange(n) + .5 + r.normal(size=n) * 9) / n, .0005, .9995); ph = np.pi + np.clip((np.arange(n) * .6180339887 % 1) + r.normal(size=n) * .004, 0, 1) * np.pi; more['cap'] = np.stack([g, ph], 1).astype(F)
     b = norm(r.normal(size=(60000, 3))); t = cKDTree(b); dead = np.zeros(len(b), bool); k = []
     for i in range(len(b)):
         if not dead[i]: k.append(i); dead[t.query_ball_point(b[i], 1.30 / 24)] = True
@@ -149,8 +150,33 @@ if __name__ == '__main__':
     for i in range(len(Z)):
         if dead[i]: continue
         keep.append(i); dead[t.query_ball_point(Z[i], 10.5)] = True
-    Z = Z[keep]; d, j = cKDTree(Z).query(Z, k=4); E = np.array(sorted({tuple(sorted((i, int(q)))) for i in range(len(Z)) for q, l in zip(j[i][1:], d[i][1:]) if l < 21})); E = E[[np.hypot(*((Z[a] + Z[b]) / 2)[[0, 2]]) > 13 for a, b in E]]; more['felt'] = np.concatenate([Z[E[:, 0]], Z[E[:, 1]]], 1).astype(F)
+    Z = Z[keep]; d, j = cKDTree(Z).query(Z, k=4); E = np.array(sorted({tuple(sorted((i, int(q)))) for i in range(len(Z)) for q, l in zip(j[i][1:], d[i][1:]) if l < 21})); E = E[[np.hypot(*((Z[a] + Z[b]) / 2)[[0, 2]]) > 13 for a, b in E]]; hd = np.array(heads); m_ = (Z[E[:, 0]] + Z[E[:, 1]]) / 2; dd = m_[:, None] - hd[None]; E = E[~((np.hypot(dd[..., 0], dd[..., 1]) < 8.5) & (dd[..., 2] > -3)).any(1)]   # (a window in front of the enzymes)
+    tie = []
+    for Q, p in [(x[1], x[2]) for x in I if x[0] == 'tail']: e = Q @ np.array([1.2, 10.5, -1]) + p; b = Z[np.argsort(np.linalg.norm(Z - e, axis=1))[:5]]; tie += [np.concatenate([e + r.normal(size=3) * .3, x]) for x in b] + [np.concatenate([e + Q @ [.5, 1.6, -.4], x]) for x in b[:2]]
+    more['felt'] = np.concatenate([np.concatenate([Z[E[:, 0]], Z[E[:, 1]]], 1), np.array(tie)]).astype(F)
+    # inside the nerve: threads from bubble to bubble and down to the wall, which hold the bubbles in their places
+    V_ = np.array([v[:3] for v in VES[1:]]); VR = np.array([v[3] for v in VES[1:]]); web = []; X = np.stack([r.uniform(-128, 138, 4200), PRE + r.uniform(5, 128, 4200), r.uniform(-74, -3, 4200)], 1); X = X[(np.linalg.norm(X[:, None] - V_[None], axis=2) > VR + 3.2).all(1) & (np.hypot(X[:, 0], X[:, 1] - PRE - 50) > 40) & (X[:, 1] > PRE + 5 + wall(X[:, 0], X[:, 2]))]; t = cKDTree(X); dead = np.zeros(len(X), bool); k = []
+    for i in range(len(X)):
+        if not dead[i]: k.append(i); dead[t.query_ball_point(X[i], 12.5)] = True
+    X = X[k]; d, j = cKDTree(X).query(X, k=4); E = np.array(sorted({tuple(sorted((i, int(q)))) for i in range(len(X)) for q, l in zip(j[i][1:3], d[i][1:3]) if l < 24})); web = [np.concatenate([X[a], X[b]]) for a, b in E if all(np.linalg.norm((X[a] + X[b]) / 2 - c) > R_ + 2 for c, R_ in zip(V_, VR))]
+    for x in X:
+        dv = np.linalg.norm(x - V_, axis=1) - VR; i = int(np.argmin(dv))
+        if dv[i] < 13: web.append(np.concatenate([x, V_[i] + norm(x - V_[i]) * (VR[i] + 1.6)]))
+        if x[1] - PRE - wall(x[None, 0], x[None, 2])[0] < 15: web.append(np.concatenate([x, [x[0] + r.normal() * 3, PRE + wall(x[None, 0], x[None, 2])[0] + 2, min(x[2] + r.normal() * 3, -1)]]))
+    more['web'] = np.array(web).astype(F)
+    # at the cut the two tails of each lipid show
+    tl = []
+    for k, f in (('skin', lambda a: skin(a[:, 0], a[:, 1])), ('wall', None)):
+        h = more[k]; h = h[h[:, 2] > -2.6]
+        for x in h:
+            if k == 'skin': dn = np.zeros(3); c_ = more['skin'][:, :3]; o_ = h[h[:, 3] != x[3]]; dn = o_[np.argmin(np.linalg.norm(o_[:, :3] - x[:3], axis=1)), :3] - x[:3]; dn = dn / np.linalg.norm(dn)
+            else: dn = np.array([0, -x[3], 0.])
+            sd = norm(np.cross(dn, [0, 0, 1.]))
+            for q_ in (-.24, .24): tl.append(np.concatenate([x[:3] + dn * .45 + sd * q_, x[:3] + dn * 1.85 + sd * (q_ * 1.5 + r.normal() * .1)]))
+    more['tails'] = np.array(tl).astype(F)
     # the struts that hold the receptors together from below, and what they are tied to
     rc = np.array(rec); foot = rc[:, :3] - rc[:, 3:] * 9.2; d, j = cKDTree(foot).query(foot, k=5); E = np.array(sorted({tuple(sorted((i, int(q)))) for i in range(len(foot)) for q, l in zip(j[i][1:], d[i][1:]) if l < 15})); dn = foot - rc[:, 3:] * r.uniform(5, 15, (len(foot), 1)) + r.normal(size=foot.shape) * 2.4; more['strut'] = np.concatenate([np.concatenate([foot[E[:, 0]], foot[E[:, 1]]], 1), np.concatenate([foot, dn], 1)]).astype(F)
-    say({k: len(v) for k, v in more.items()}); info = {k: getattr(P[k], 'info', {}) for k in P}; more['rec'] = rc.astype(F); more['head'] = np.array(heads, F); tr = sum(P[k].tris * len(more[k + 'I']) for k in cat); say(f'{len(I)} molecules, {tr} triangles')
+    # the membranes' middles, dark, so that nobody looks through between the heads
+    gx = np.linspace(S0, S1, 65); gz = np.linspace(ZB, -.3, 13); a, b = [v.ravel() for v in np.meshgrid(gx, gz)]; more['skinG'] = skin(a, b)[0].astype(F); a, b = [v.ravel() for v in np.meshgrid(np.linspace(-132, 142, 111), np.linspace(ZB, -.3, 32))]; more['wallG'] = np.stack([a, PRE + wall(a, b), b], 1).astype(F)
+    say({k: len(v) for k, v in more.items()}); info = {k: getattr(P[k], 'info', {}) for k in P}; more['rec'] = rc.astype(F); info['hero'] = hero; info['mouths'] = [(quat_rot(I[i][1], np.array(m)) + I[i][2]).round(2).tolist() for i in range(len(I)) if I[i][0] == 'ache' for m in P['ache'].info['mouths']]; more['head'] = np.array(heads, F); tr = sum(P[k].tris * len(more[k + 'I']) for k in cat); say(f'{len(I)} molecules, {tr} triangles')
     pack(OUT, {k: P[k] for k in cat}, {'info': info, 'kinds': cat, 'ves': VES, 'pre': PRE, 'post': POST, 'hb': HB, 'R0': R0, 'skin': [XB, RB]}, more)

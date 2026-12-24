@@ -57,7 +57,7 @@ def make_sarco():
 def P_in(P): return smoothstep(.02, -.05, P[:, 1] - y0(P))
 def make_nerve():
     f = lambda P: smax(smax(np.abs(nerve(P) + T) - T, cutz(P), F(.012)), P[:, 1] - 4.62, F(.012)); m = solid(f, [-5.0, -.6, -6.2], [4.8, 4.8, .03], H, 44000, e=.02, least=400); d = nerve(m.pos)
-    c = mixcol('#d2a05c', '#bd8146', smoothstep(.4, 1., nA(m.pos, .7) * .5 + .5)); return paint(m, 0, .55, grainy(m, c, .12, 2.2), np.clip((d + T) / T, -1, 1))
+    c = mixcol('#8ea6da', '#6a83c0', smoothstep(.4, 1., nA(m.pos, .7) * .5 + .5)); return paint(m, 0, .55, grainy(m, c, .12, 2.2), np.clip((d + T) / T, -1, 1))
 
 # ------------------------------------------------------ the cells that wrap it --
 SN = np.array([-1.55, 3.05, -.42], F); SNR = np.array([.98, .42, .74], F); tilt = np.radians(20)
@@ -157,8 +157,8 @@ def make_fibrils():
 def make_myelin():
     c, r = CR[0]; i0 = np.argmax(c[:, 1] > 2.35); C = c[i0:]; t = cKDTree(C); arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]).astype(F); Tn = frames(C)[0]; top = 4.45
     def f(P):
-        d, i = t.query(P, workers=-1); s = arc[i] + ((P - C[i]) * Tn[i]).sum(1); R0, R1 = .53, .53 + .40 * np.sqrt(np.clip(s / .55, 0, 1)); q = d + .02 * nA(P, 1.2); body = np.maximum(R0 - q, q - R1); lay = np.abs(((q - R0) / .075) % 1 - .5) * .075 - .026; body = np.maximum(body, np.where(P[:, 1] > top - .12, lay, -9)); return smax(smax(body.astype(F), (-s).astype(F), F(.04)), (P[:, 1] - top - .10 * (q - R0) / .4).astype(F), F(.01))
-    m = solid(f, [-.6, 1.9, -6.4], [3.4, 4.8, -3.0], .024 if Q else .017, 17000, e=.012); return paint(m, 3, .6, grainy(m, np.broadcast_to(lin('#cfc3a6'), (len(m.pos), 3)), .10, 2.))
+        d, i = t.query(P, workers=-1); s = arc[i] + ((P - C[i]) * Tn[i]).sum(1); R0, R1 = .53, .53 + .40 * np.sqrt(np.clip(s / .55, 0, 1)); q = d + .02 * nA(P, 1.2); body = np.maximum(R0 - q, q - R1); lay = np.where(q < R1 - .075, np.abs(((q - R0) / .105) % 1 - .5) * .105 - .032, -9); body = np.maximum(body, np.where(P[:, 1] > top - .07, lay, -9)); return smax(smax(body.astype(F), (-s).astype(F), F(.04)), (P[:, 1] - top - .10 * (q - R0) / .4).astype(F), F(.01))
+    m = solid(f, [-.6, 1.9, -6.4], [3.4, 4.8, -3.0], .024 if Q else .017, 17000, e=.012); return paint(m, 3, .6, grainy(m, np.broadcast_to(lin('#b9ad92'), (len(m.pos), 3)), .10, 2.))
 
 # --------------------------------------------------- what is drawn as copies --
 def on_surface(m, n, ok, seed):

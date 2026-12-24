@@ -42,7 +42,7 @@ const PANES = {
 //#use statsHtml
 //#use vOf
 // params that pick something by number, or are clocks, jump to their new value instead of easing through the ones in between
-const STEP = new Set(['garden_one', 'garden_pick', 'garden_walk', 'junction_pick', 'gap_go', 'gap_ach', 'gap_pick']);
+const STEP = new Set(['garden_one', 'garden_pick', 'garden_walk', 'junction_pick', 'gap_go', 'gap_ach', 'gap_pick', 'gap_hero', 'garden_step', 'garden_saw', 'garden_go']);
 // (sound effects: a control changed)
 function ctlSound(k, key, v) { if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else sfxAct('step', k, null); }
 // the page's readouts of a slider written again in place while it is dragged, and the counts under it
@@ -53,16 +53,16 @@ function syncNums() {
 // what the panes add to a scene's targets: the bough, the seed and its walker, the message on its way
 function exploreMore(tg) {
   const n = performance.now(), dt = Math.min(.1, (n - RUN.last) / 1000), was = RUN.go; RUN.last = n;
-  if (X.scene === 'garden') { const r = X.tab === 'roots'; RUN.walk = X.seed < 0 || !r ? 0 : (RUN.walk + dt) % 34; Object.assign(tg, { garden_seeds: 1, garden_see: r ? 1 : 0, garden_net: r ? .5 : 0, garden_tree: r ? 0 : 1, garden_join: r ? 0 : 1, garden_k: r ? X.k : 0, garden_cut: 13, garden_pick: X.e, garden_one: r ? X.seed : -1, garden_rest: 0, garden_walk: RUN.walk }); if (RUN.tab !== (r ? 'r' : 't')) { if (RUN.tab) flyTo(view('garden', r ? 'soil' : 'default')); RUN.tab = r ? 'r' : 't'; } }
+  if (X.scene === 'garden') { const r = X.tab === 'roots'; RUN.walk = X.seed < 0 || !r ? 0 : (RUN.walk + dt) % 34; Object.assign(tg, { garden_seeds: 1, garden_see: r ? 1 : 0, garden_net: r ? .5 : 0, garden_tree: r ? 0 : 1, garden_join: r ? 0 : 1, garden_k: r ? X.k : 0, garden_cut: 13, garden_pick: X.e, garden_one: r ? X.seed : -1, garden_rest: 0, garden_step: 0, garden_no: 0, garden_saw: 0, garden_go: 0, garden_walk: RUN.walk }); if (RUN.tab !== (r ? 'r' : 't')) { if (RUN.tab) flyTo(view('garden', r ? 'roots' : 'default')); RUN.tab = r ? 'r' : 't'; } }
   if (X.scene === 'junction') Object.assign(tg, { junction_calm: X.tab === 'boughs' ? 1 : 0, junction_from: X.tab === 'boughs' ? 1 : 0, junction_home: 12, junction_pick: X.e });
   if (X.scene === 'gap') {
     if (RUN.go > 0) { RUN.go += dt * .82; if (RUN.go >= 10) RUN.go = 0; if (Math.floor(was * 6) !== Math.floor(RUN.go * 6)) syncNums(); }
-    Object.assign(tg, { gap_go: RUN.go, gap_ach: X.miss === 1 ? .09 : 1, gap_rec: X.miss === 2 ? .14 : 1, gap_enz: X.miss === 3 ? 0 : 1 });
+    Object.assign(tg, { gap_hero: 0, gap_drug: 0, gap_go: RUN.go, gap_ach: X.miss === 1 ? .09 : 1, gap_rec: X.miss === 2 ? .14 : 1, gap_enz: X.miss === 3 ? 0 : 1 });
   }
 }
 // --------------------------------------------------------------- actions --
 function pickBough(i, ui) { if (i === X.e) return; X.e = i; if (ui) { if (i >= 0) sfxAct('pick', X.scene, 'middle'); if (X.scene === 'gap') openScene('garden'); if (X.tab !== 'boughs') showTab('boughs'); } renderAll(); }
-function pickSeed(i, ui) { if (i === X.seed) return; X.seed = i; RUN.walk = 0; if (ui) { if (i >= 0) sfxAct('pick', 'garden', 's' + i); if (X.scene !== 'garden') openScene('garden'); if (X.tab !== 'roots') showTab('roots'); } renderAll(); }
+function pickSeed(i, ui) { if (i === X.seed) return; X.seed = i; RUN.walk = 0; if (ui) { if (i >= 0) sfxAct('pick', 'garden', 's' + i); if (X.scene !== 'garden') openScene('garden'); if (X.tab !== 'roots') showTab('roots'); flyTo(i < 0 ? view('garden', 'roots') : [orbit.cur[0], 8, 1.9, ...anchorOf('garden', 's' + i)]); } renderAll(); }
 function setReach(v, ui) { const k = clamp(Math.round(v), 0, ED.F.hood); if (!Number.isFinite(k) || k === X.k) return; if (ui && ED.meet(k) !== ED.meet(X.k)) sfxAct('step', 'garden', 'soil', { pitch: 1.6 - .02 * Math.min(ED.meet(k), 35) }); X.k = k; if (ui && X.scene !== 'garden') openScene('garden'); syncNums(); }
 function setCase(i, ui) { if (i === X.miss) return; X.miss = i; RUN.go = 0; if (ui) { sfxAct('step', 'gap', 'middle'); if (X.scene !== 'gap') openScene('gap'); } renderAll(); }
 function send(v, ui) { if (v === X.sent) return; X.sent = v % 1e6; RUN.go = .01; if (ui) { sfxAct('pick', 'gap', 'bubble'); if (X.scene !== 'gap') openScene('gap'); } renderAll(); }

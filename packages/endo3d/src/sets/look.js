@@ -24,9 +24,9 @@ const LK = (() => {
 vec3 sway(vec3 p) { return p + uSway * vec3(sin(p.y * 3.1 + uT * .50) + .5 * sin(p.z * 5.3 - uT * .37), sin(p.z * 2.7 + uT * .43) + .5 * sin(p.x * 4.9 + uT * .31), sin(p.x * 3.3 - uT * .47) + .5 * sin(p.y * 5.1 + uT * .41)); }
 `;
   const GRID = 'float grid(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }';
-  const FIN = `uniform float uFin, uExp;
+  const FIN = `uniform float uFin, uExp, uLum;
 vec4 fin(vec3 c, float a) {
-  c *= uExp; if (uFin < .5) return vec4(c, a);
+  c = (c * uLum + vec3(.0068, .0084, .0176) * (1. - uLum)) * uExp; if (uFin < .5) return vec4(c, a);
   c = mix(c, vec3(dot(c, vec3(.27, .60, .13))), .06); c = max(c - .0015, 0.); c = c * (6.2 * c + .5) / (c * (6.2 * c + 1.7) + .06); return vec4(c, a);
 }
 ${GRID}
@@ -81,7 +81,7 @@ void main() {
   vO = aP.xyz * uS; vec3 p = sway(vO + uOff); vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz;
   vN = normalMatrix * aN.xyz; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; vM = vec3(aN.w, aCol.a, uRoom[int(aP.w * 32767. + .5)]);
 #ifdef QUIET
-  vC = quiet(vC, int(aP.w * 32767. + .5)); vM.y *= 1. - .5 * uQuiet;
+  { int r_ = int(aP.w * 32767. + .5); vC = quiet(vC, r_); float q_ = uQuiet * (1. - uHue[r_].a); vM.y *= 1. - .5 * uQuiet; vL.w *= 1. - .85 * q_; vM.z *= 1. - .22 * q_; }   // (what keeps quiet is matt, and a little in the shade)
 #endif
 }`;
   // vM.x: the place across a membrane, -1 its inside face, 1 its outside: between them only on a cut edge, where it shows
@@ -144,11 +144,13 @@ void main() {
   const MOVE = `
 #ifdef MOVES
 attribute vec4 aX; attribute vec3 iE; uniform float uGo, uHold, uHave, uSwing, uAch;
-float opens(float t) { return step(iE.z, uAch) * smoothstep(0., .22, uGo - t) * (1. - smoothstep(0., .5, uGo - t - uHold)); }
+uniform float uWorn;   // (how long a receptor bears its messengers before it gives up: it closes and goes grey with them still on it)
+float worn(float t) { return step(iE.z, uAch) * smoothstep(uWorn, uWorn + .8, uGo - t); }
+float opens(float t) { return step(iE.z, uAch) * smoothstep(0., .22, uGo - t) * (1. - smoothstep(0., .5, uGo - t - uHold)) * (1. - worn(t)); }
 #endif
 `;
   // copies of a molecule (data/mols.bin and pore.bin, src/models/mols.py): each its place and group (iA: nm), its turn (iQ), how open it lies
-  // (the marked one has the light to itself: he) and which way (iO), whether the key light reaches it, its phase and its mark (iK); it tumbles a little
+  // (the marked one keeps its light when the others step back: uMark, uRest) and which way (iO), whether the key light reaches it, its phase and its mark (iK); it tumbles a little
   const MOL_V = `attribute vec4 aP, aN, aCol, aLit, iA, iQ, iO; attribute vec3 iK; uniform float uS, uNm, uTum, uT, uMark, uRest; uniform vec3 uC, uKey; ${MOVE} varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL, vQ; varying vec3 vM;
 vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
@@ -159,16 +161,19 @@ void main() {
 #endif
   vec3 l = vO, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
   vec4 mv = modelViewMatrix * vec4(p * uNm, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
-  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); float he = iK.z > .9 ? uMark : 0.; o = mix(o, .75, he); vL = vec4(aLit.x * (.18 + .82 * o), o, mix(iK.x * mix(aLit.z, 1., .15), aLit.z * 1.05, he), aLit.w); vM = vec3(1., aCol.a * .8, mix(1., iK.z > .9 ? 1.6 : iK.z > .5 ? .60 : uRest, uMark) + lit_ * .55);
+  float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); float he = iK.z > .9 ? uMark : 0.; o = mix(o, .75, he); vL = vec4(aLit.x * (.18 + .82 * o), o, mix(iK.x * mix(aLit.z, 1., .15), aLit.z * 1.05, he), aLit.w); vM = vec3(1., aCol.a * .8, (iK.z > .9 ? mix(uRest, 1., uMark) : uRest) + lit_ * .42);
 #ifdef MOVES
-  { float g = dot(vC, vec3(.3, .5, .2)); vC = mix(mix(vec3(g), vC, .30) * vec3(.62, .46, .56), vC * vec3(1.15, 1., .8), lit_); }
+  { float g = dot(vC, vec3(.3, .5, .2)); vC = mix(mix(vec3(g), vC, .52) * vec3(.70, .50, .62), vC * vec3(1.05, .84, .56), lit_); vC = mix(vC, vec3(g) * vec3(.30, .35, .45), worn(iE.x)); }
 #endif
  
 }`;
   const none = () => ({ value: new Float32Array(16).fill(1) });
   // (uS: how much of a set its own materials leave out while it fades; 1 while the mask below does it for them)
 const share = set => { const d = set.group.userData; if (!d.set) { d.set = set; set.uS = { value: 1 }; } return d.set === set ? set.uS : set.uA; };
-  const uni = (set, more) => Object.assign({ uA: share(set), uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, set.uHue ? { uHue: set.uHue, uQuiet: set.uQuiet } : {}, U, more);
+  // (set.lum: between which shares it brightens; set.fly: what flies from one set into the other, uLumF, keeps its light)
+  const LUM = [.12, .92], CROSS = [.46, .97];
+  // (uLum: a set comes out of the dark and goes back into it, whatever share of the points is its own)
+  const uni = (set, more) => Object.assign({ uA: share(set), uLum: set.uLum || (set.uLum = { value: 1 }), uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 1 } }, set.uHue ? { uHue: set.uHue, uQuiet: set.uQuiet } : {}, U, more);
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: v, fragmentShader: f, defines: Object.assign(set.uHue ? { QUIET: 1 } : {}, o.defines), side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
@@ -186,6 +191,11 @@ const share = set => { const d = set.group.userData; if (!d.set) { d.set = set; 
   const THR_V = `${QUIET}uniform float uRm; attribute vec4 iA, iB; attribute vec3 iC; uniform float uT, uHalf, uNm, uWag, uPin; uniform vec3 uKey; varying vec3 vC, vS, vK, vY, vP; varying float vX, vW; ${''}
 vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * mix(t * (1.15 - .4 * t), 2.6 * t * (1. - t), uPin); vec3 d = iB.xyz - iA.xyz; float l = length(d);
   return iA.xyz + d * t + l * a * (vec3(sin(t * 5.1 + s * 3. + uT * .50), sin(t * 4.3 + s * 5. - uT * .43), sin(t * 5.7 + s * 7. + uT * .47)) * .26 + vec3(sin(t * 13. + s * 11. - uT * .9), sin(t * 11.7 + s * 2. + uT * .8), sin(t * 14.3 + s * 13. + uT * .7)) * .09); }
+#ifdef PUSH
+uniform float uAp, uTh; vec3 way_(float t) { vec3 p = way(t); float r = length(p.xz), q = sqrt(r * r + uAp * uAp); if (p.y > 0.) { p.xz *= q / max(r, .01); p.y += exp(-max(q - uAp, 0.) / 3.2) * smoothstep(0., 6., uAp) * smoothstep(3.1, 1.6, uTh) * 2.6; } return p; }
+#define way way_
+#endif
+
 void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
   a.xyz += s * position.y * ww * sqrt(1. - position.z * position.z) + normalize(b.xyz - a.xyz) * position.z * ww; gl_Position = projectionMatrix * a; vP = a.xyz; vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
 #ifdef QUIET
@@ -201,7 +211,7 @@ void main() {
   function threads(set, arr, o) {
     const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11, row = (t, e) => q.push(t, -1, e, t, 1, e); if (o.cap) { row(0, -1); row(0, -.7); } for (let i = 0; i <= SEG; i++) row(i / SEG, 0); if (o.cap) { row(1, .7); row(1, 1); } for (let i = 0; i < SEG + (o.cap ? 4 : 0); i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
-    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 }, ...o.push }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.push ? { PUSH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
@@ -234,7 +244,7 @@ void main() {
       else { const lo = Math.max(a, 1 - B.uA.value); mask(0, a, -1, 0); mask(1, lo, 0, 1); mask(2, lo, 1, -1); }
     }
     if (BACK.group) BACK.group.renderOrder = one && B ? -40 : 0;   // (behind everything: first while the mask forgets how far away the first set was)
-    for (const k in GL.sets) { const s = GL.sets[k], a = s.uA.value, m = one && !!s.swap, soft = !m && a < .995; if (s.uS) s.uS.value = m ? 1 : a; s.group.renderOrder = !m ? 0 : s === A ? -29 : s === B ? -27 : 0; if (s.swap && s.soft !== soft) { s.soft = soft; for (const x of s.swap) x[0].material = soft ? x[2] : x[1]; }
+    for (const k in GL.sets) { const s = GL.sets[k], a = s.uA.value, m = one && !!s.swap, soft = !m && a < .995; if (s.uS) s.uS.value = m ? 1 : a; if (s.uLum) { const [lo, hi] = s.lum || LUM, l = Math.min(Math.max((a - lo) / (hi - lo), 0), 1); s.uLum.value = l * l * (3 - 2 * l); if (s.uLumF) s.uLumF.value = s.fly ? 1 : s.uLum.value; } s.group.renderOrder = !m ? 0 : s === A ? -29 : s === B ? -27 : 0; if (s.swap && s.soft !== soft) { s.soft = soft; for (const x of s.swap) x[0].material = soft ? x[2] : x[1]; }
       const less = m && !!B && a < .8; if (s.swap && s.less !== less) { s.less = less; for (const x of s.swap) { const g = x[0].geometry, d = g.userData; if (d.full) if (d.less < d.full) g.setDrawRange(less ? d.full : 0, less ? d.less : d.full); } } }
   }
 
@@ -311,13 +321,13 @@ void main() {
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
   function frame(t, o) { fades(!o.linear); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
-  return { U, rgb, lin, zoom, need, file: n => F[n].head, raw: n => F[n].buf, at: n => F[n].at, array, pics, pic, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, GRAIN, ROUGH, SOLID_F, FADE: ' bool gone(float a) { return a < .995 && 1. - grid(gl_FragCoord.xy) >= a * 1.05; } ' }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; for (const k in PT) { if (PT[k].t) { PT[k].t.dispose(); if (PT[k].t.image && PT[k].t.image.close) PT[k].t.image.close(); } delete PT[k]; } } };
+  return { CROSS, U, rgb, lin, zoom, need, file: n => F[n].head, raw: n => F[n].buf, at: n => F[n].at, array, pics, pic, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, GRAIN, ROUGH, SOLID_F, FADE: ' bool gone(float a) { return a < .995 && 1. - grid(gl_FragCoord.xy) >= a * 1.05; } ' }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; for (const k in PT) { if (PT[k].t) { PT[k].t.dispose(); if (PT[k].t.image && PT[k].t.image.close) PT[k].t.image.close(); } delete PT[k]; } } };
 })();
 
 // What stands behind: on a page and in VR a dark room that turns into an evening sky while the land is there (dusk, sets/land.js); in AR
 // (your own room behind it) nothing
 const BACK = { on: null, want: 0, dusk: { value: 0 }, make(scene) {
-  const g = new THREE.SphereGeometry(60, 32, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, { uDusk: BACK.dusk, uSun: { value: LK.V3([-.80, -.06, -.30]).normalize() } }),
+  const g = new THREE.SphereGeometry(60, 32, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, { uLum: { value: 1 }, uDusk: BACK.dusk, uSun: { value: LK.V3([-.80, -.06, -.30]).normalize() } }),
     vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uDusk; uniform vec3 uSun; uniform highp sampler3D uGr; ${LK.GLSL.FIN}
 void main() {
