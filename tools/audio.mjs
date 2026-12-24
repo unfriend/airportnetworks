@@ -487,7 +487,7 @@ await step('backgrounds: only the flock and the pass story', async () => {
     return { with: keys.filter(k => L.bedOf(k)).map(k => k + ':' + L.bedOf(k)).join(), beds: Object.keys(L.BEDS).join(), drones: Object.keys(L.DRONES).join(), n: keys.length };
   });
   if (lib.with !== 'pass:sea,flock:dusk' || lib.beds !== 'dusk,sea' || lib.drones !== 'vacuum') throw new Error(JSON.stringify(lib));
-  await page.evaluate(() => HOST.go('flock'));   // (the flock is on the Experiments set since v188, not the main cards)
+  await page.evaluate(() => HOST.go('flock'));   // (the flock is an experiment since v188, on the earlier set since v404, not the main cards)
   await page.waitForFunction(() => HOST.curKey === 'flock' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 90000 });
   const b = await fxUntil('the flock\'s background', s => s.bed === 'flock' && s.bedKind === 'dusk', 8000);
   await page.evaluate(() => { HOST.audio.state().pmuted = true; });   // (as the Sound button sets the page's mute, without saving it)
@@ -506,9 +506,9 @@ await step('sound effects: through HOST.audio\'s one context', async () => {
   console.log(`ok   a sound plays through the narration's context (output peak ${(20 * Math.log10(m)).toFixed(1)} dBFS at 50 %)`);
 });
 await step('sound effects: a page button\'s click, ducked under the narration', async () => {
-  // (the Stories screen opened from the flock shows the Experiments set, the set it came from (follow, v188): its Back
-  // card first, to the main cards, as a user does)
-  if (await page.evaluate(() => document.getElementById('picker').classList.contains('exp'))) await page.click('#picker .card[data-story="stories"]');
+  // (the Stories screen opened from the flock shows the earlier experiments, the set it came from (follow, v188; v404): its
+  // Back card first, to the Experiments, then theirs, to the main cards, as a user does)
+  for (const k of ['experiments', 'stories']) if (await page.evaluate(k => document.getElementById('picker').classList.contains('exp') && !!document.querySelector(`#picker .card[data-story="${k}"]`), k)) await page.click(`#picker .card[data-story="${k}"]`);
   const n0 = (await fxs()).played;
   await page.click('#picker .card[data-story="airports"]');
   await fxUntil('a click for the card', s => s.played > n0);

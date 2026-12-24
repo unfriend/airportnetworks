@@ -232,6 +232,13 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   fs.writeFileSync(sjA, JSON.stringify({ ...JSON.parse(wasA), aside: true, engine: 1 }, null, 2));
   r = run();
   ok(!/aside without engine/.test(r.out), 'check.mjs: with engine nothing is said of it', r.out);
+  // (v404) earlier, an experiment whose card is on the set Earlier experiments: only with list experiments, true only
+  for (const [more, code, say, what] of [[{ earlier: true }, 1, /^FAIL \S*lintx\/story\.json: earlier without "list": "experiments"/m, 'on a hidden story fails'],
+    [{ earlier: false, list: 'experiments' }, 1, /^FAIL \S*lintx\/story\.json: earlier is wrong \(false\)/m, 'false fails'], [{ earlier: true, list: 'experiments' }, 0, null, 'on an experiment passes']]) {
+    fs.writeFileSync(sjA, JSON.stringify({ ...JSON.parse(wasA), ...more }, null, 2));
+    r = run();
+    ok(r.code === code && (say ? say.test(r.out) : !/earlier/.test(r.out)), 'check.mjs: earlier ' + what, r.out);
+  }
   fs.writeFileSync(sjA, wasA);
   const flock = path.join(TMP, 'flock');
   fs.mkdirSync(flock);

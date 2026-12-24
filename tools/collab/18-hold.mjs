@@ -47,12 +47,12 @@ async function holdRound() {
   await until(B, () => HOST.collab.status === 'open' && HOST.collab.stations().length === 1, null, 20000);
   await B.evaluate(id => HOST.collab.follow(id), AID);
   await until(B, id => HOST.collab.following() === id, AID, 5000);
-  // A: the Studio card on the headset's Experiments arch at the circle, pressed (its region's own press, as a ray's, the link
+  // A: the Studio card on the headset's arch of earlier experiments at the circle, pressed (its region's own press, as a ray's, the link
   // card 'studio-card': HOST.menu.go, then HOST.start('studio') in a room): the circle's pick, the studio opening there,
   // the headset still at the circle (before v329 HOST.start went on and it was taken out of the circle); the following
   // page opens the studio too and still follows the circle; the pick's clock is the studio's start, never held
   const sg = await H.evaluate(async () => {
-    HOST.menu.open('experiments');
+    HOST.menu.open('earlier');
     for (let i = 0; i < 120; i++) {
       const C = HOST.home.cards(), j = C.findIndex(c => c.key === 'studio-card'), P = j > 0 && C[j].visible && C[j].hash && HOST.home.parts().land[j], r = P && P.regions.find(r => r.id === 'card');
       if (r) { r.fn(); return true; }
@@ -69,7 +69,7 @@ async function holdRound() {
   const bOpen = await until(B, () => HOST.curKey === 'studio' && !HOST.busy, null, 120000);
   const sb = await B.evaluate(id => ({ fol: HOST.collab.following(), live: (HOST.collab.live() || {}).id, key: HOST.curKey, own: window.__collabLog.filter(e => e.ev === 'own story').length }), AID);
   const sp1 = await playV(A);
-  check('hold: the Studio card pressed on the headset\'s Experiments arch at an All stories circle opens the studio at that circle (the circle\'s pick, still an All stories circle, its clock the studio\'s start with no hold), the headset still at it; the page following the circle opens the studio too, still following it',
+  check('hold: the Studio card pressed on the headset\'s arch of earlier experiments at an All stories circle opens the studio at that circle (the circle\'s pick, still an All stories circle, its clock the studio\'s start with no hold), the headset still at it; the page following the circle opens the studio too, still following it',
     sg === true && sPick && !!s0 && s0.kind === 'all' && !!sp0 && sp0.mode === 'explore' && sp0.playing === false && !sp0.hold && !!sp1 && !sp1.hold && sOpen && sw.mine === AID && sw.live === AID && sw.key === 'studio' && !sw.own && !sw.away &&
     bOpen && sb.fol === AID && sb.live === AID && sb.key === 'studio' && !sb.own,
     JSON.stringify({ sg, sPick, s0, sp0, sp1, sOpen, sw, bOpen, sb }));

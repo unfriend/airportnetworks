@@ -735,10 +735,10 @@ block('perf run', async () => {
     await ctx.close();
     errors.push(...bad.map(b => 'perf run (headset): ' + b));
   });
-  // (v230) developer mode's two cards on the Experiments set: absent with it off, after the links and before the card
+  // (v230) developer mode's two cards on the earlier experiments (v404; the Experiments set before): absent with it off, after the links and before the card
   // back with it on (the page's and the pretend headset's arch alike), their length perfrun.js's, a press opening the
   // start card (on the page) or starting the part (in the session); HOST.stories() never changes
-  await step('perf run: developer mode\'s cards on the Experiments set (page and pretend headset): absent when off, a press opens the start card, HOST.stories() unchanged', async () => {
+  await step('perf run: developer mode\'s cards on the earlier experiments (page and pretend headset): absent when off, a press opens the start card, HOST.stories() unchanged', async () => {
     const bad = [], ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }), xp = await ctx.newPage();
     await xp.addInitScript(FPS_FAKE);
     await xp.addInitScript(() => { try { localStorage.setItem('devMode', 'off'); } catch (e) { /* storage blocked */ } });
@@ -747,7 +747,7 @@ block('perf run', async () => {
     const frames = (fn, ms) => xp.evaluate(([fn, ms]) => window.__fp.runUntil(fn ? new Function('return (' + fn + ')')() : null, ms), [fn ? String(fn) : '', ms]);
     const TWO = ['perfrun-card', 'handson-card'], ALL = TWO.concat('bench-card');   // (v232: the headset bench's card after them)
     try {
-      await xp.goto(base + 'index.html#experiments');
+      await xp.goto(base + 'index.html#earlier');
       // (headless Chromium fires no requestAnimationFrame for about 30 s after this block's second step, the pretend headset's
       // run-through, on a fresh blank page too; Playwright's click (its "stable" check) and waitForFunction's default polling
       // both wait on a frame, so this step timed out or found no length on the card. It waits here until frames run, polled
@@ -755,7 +755,7 @@ block('perf run', async () => {
       // first frame too (18 December): so every wait in this block is polled by time and the presses are clicks dispatched on
       // the card (no stable check): no frame is waited on but this first one and the pretend headset's: docs/agents/testing.md)
       await xp.waitForFunction(() => new Promise(r => requestAnimationFrame(() => r(true))), null, { timeout: 120000, polling: 1000 });
-      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.dev && HOST.picking && HOST.menu.at === 'experiments' && document.querySelector('#picker .card[data-story="stories"]'), null, { timeout: 60000, polling: 250 });
+      await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.dev && HOST.picking && HOST.menu.at === 'earlier' && document.querySelector('#picker .card[data-story="experiments"]'), null, { timeout: 60000, polling: 250 });
       const page = () => xp.evaluate(() => [...document.querySelectorAll('#picker .card')].map(c => c.dataset.story));
       const st0 = await xp.evaluate(() => HOST.stories().map(m => m.key).join());
       const off = await page();
@@ -769,7 +769,7 @@ block('perf run', async () => {
       await xp.waitForFunction(() => { const e = document.querySelector('#picker .card[data-story="perfrun-card"] em'); return !!HOST.perfRun && !!e && /^About \d+ minutes?, by itself$/.test(e.textContent); }, null, { timeout: 90000, polling: 250 })
         .catch(async () => bad.push('no length from perfrun.js on the card: ' + J({ em: await len(), here: await xp.evaluate(() => !!HOST.perfRun), why: await xp.evaluate(() => HOST.extras && HOST.extras.why ? HOST.extras.why('perfRun') : '') })));
       const on = await page(), at = on.indexOf('perfrun-card');
-      if (J(on.slice(-4)) !== J(ALL.concat('stories')) || on[at - 1] !== 'tracker-guide') bad.push('with developer mode on, the cards: ' + J(on));
+      if (J(on.slice(-4)) !== J(ALL.concat('experiments')) || on[at - 1] !== 'tracker-guide') bad.push('with developer mode on, the cards: ' + J(on));
       const pic = await xp.evaluate(() => [...document.querySelectorAll('#picker .card[data-story$="-card"] i.pk.svg svg')].length);
       if (pic < 2) bad.push('their pictures: ' + pic);
       if (!(await xp.evaluate(r => HOST.listRev > r, rev))) bad.push('HOST.listRev did not move on as developer mode was switched');
@@ -798,18 +798,18 @@ block('perf run', async () => {
       if (await xp.evaluate(() => HOST.stories().map(m => m.key).join()) !== st0 || (await xp.evaluate(() => HOST.stories().some(m => /-card$/.test(m.key))))) bad.push('HOST.stories() changed');
       await xp.evaluate(() => HOST.dev.set(false));
       if ((await page()).some(k => TWO.includes(k))) bad.push('still there after developer mode went off: ' + J(await page()));
-      // the pretend headset: a story's arch on the Experiments set, the cards added and gone as developer mode is switched
+      // the pretend headset: a story's arch on the earlier set, the cards added and gone as developer mode is switched
       await xp.goto(base + 'index.html#airports');
       await xp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000, polling: 250 });
       await xp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
       await xp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000, polling: 250 });
       await frames(null, 300);
-      const arch = async () => { await xp.evaluate(() => { HOST.menu.open('experiments'); HOST.cur.peek('(XR.stories = true, XR.inStory = true, 1)'); }); await frames(null, 900); return xp.evaluate(() => ({ cards: HOST.menu.cards().map(c => c.key), n: HOST.home.cards().length - 1, rev: HOST.home.cards().length > 1 && HOST.home.cards().every(c => c.key) })); };   // (v270, T-6: the shell's hosted cards; a card's key is '' until they follow HOST.listRev)
+      const arch = async () => { await xp.evaluate(() => { HOST.menu.open('earlier'); HOST.cur.peek('(XR.stories = true, XR.inStory = true, 1)'); }); await frames(null, 900); return xp.evaluate(() => ({ cards: HOST.menu.cards().map(c => c.key), n: HOST.home.cards().length - 1, rev: HOST.home.cards().length > 1 && HOST.home.cards().every(c => c.key) })); };   // (v270, T-6: the shell's hosted cards; a card's key is '' until they follow HOST.listRev)
       const a0 = await arch();
       if (a0.cards.some(k => TWO.includes(k)) || a0.n !== a0.cards.length || !a0.rev) bad.push('the arch with developer mode off: ' + J(a0));
       await xp.evaluate(() => HOST.dev.set(true));
       const a1 = await arch();
-      if (J(a1.cards.slice(-4)) !== J(ALL.concat('stories')) || a1.n !== a1.cards.length || !a1.rev) bad.push('the arch with developer mode on: ' + J(a1));
+      if (J(a1.cards.slice(-4)) !== J(ALL.concat('experiments')) || a1.n !== a1.cards.length || !a1.rev) bad.push('the arch with developer mode on: ' + J(a1));
       // pressed on the arch (the card's region, as the ray presses it): in a session the run-through begins at once (with
       // airports, the story on show, first: no story loads before the stop)
       const k = a1.cards.indexOf('perfrun-card') + 1;
