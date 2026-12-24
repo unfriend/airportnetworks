@@ -115,7 +115,7 @@ const WAY = [
 // how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
 const TEMPO = [['title', 0, ''], ['wave.start', 2.2, 'days'], ['wave.vienna', 3, ''], ['breath.friend', 0, 'life'], ['inside.spot', 4, ''], ['carpet.hairs', 1, 'slow'], ['carpet.race', 5, ''], ['door.sugar', 1, 'half'], ['ride.rails', 0, 'minute'], ['copy.gate', 2, 'ten'], ['copy.net', 0, ''], ['out.bud', 0, 'minute'], ['out.ring', .5, 'hours'], ['out.you', 1, 'life'], ['cut.again', 1, ''], ['cut.alarm', 0, 'hours'], ['cut.alarm', 8, ''], ['cut.air', 1.2, 'life'], ['cut.air', 9, ''], ['cut.time', 3.4, 'days'], ['cut.last', 0, '']];
 // where explore mode stops on the way
-const STOPS = { globe: ['wave.chaos', 5], map: ['wave.ring', 8], vienna: ['arrive.nobody', 6.5], hall: ['breath.cloud', 7], nose: ['inside.catch', 3], lawn: ['carpet.belt', 3], door: ['door.sugar', 7], ride: ['ride.rails', 7], nucleus: ['copy.hubs', 8], ring: ['out.ring', 6] };
+const STOPS = { globe: ['wave.chaos', 5], map: ['wave.ring', 8], vienna: ['arrive.nobody', 2.2], hall: ['breath.cloud', 7], nose: ['inside.catch', 3], lawn: ['carpet.belt', 3], door: ['door.sugar', 2], ride: ['ride.rails', 7], nucleus: ['copy.hubs', 8], ring: ['out.ring', 6] };
 
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });

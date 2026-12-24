@@ -296,7 +296,7 @@ const WAY=({C,face,ground,at,UM,NM})=>[
  [375.53,C,8400000,face(30,40)],
 ];
 const TEMPO=[[0,''],[35.66,'days'],[73.64,''],[100.27,'life'],[146.05,''],[152.19,'slow'],[177.36,''],[193.62,'half'],[212.9,'minute'],[253.37,'ten'],[271.44,''],[292.76,'minute'],[302.42,'hours'],[312.42,'life'],[321.26,''],[335.45,'hours'],[342.73,''],[344.4,'life'],[351.49,''],[357.18,'days'],[365.07,'']];
-const STOPS={"globe":45.31,"map":67.41,"vienna":90.44,"hall":111.18,"nose":137.76,"lawn":164.4,"door":199.07,"ride":219.26,"nucleus":289.85,"ring":307.42};
+const STOPS={"globe":45.31,"map":67.41,"vienna":86.53,"hall":111.18,"nose":137.76,"lawn":164.4,"door":194.53,"ride":219.26,"nucleus":289.85,"ring":307.42};
 const WORLD=(()=>{
  const D=Math.PI/180,R=6371000,LAT=48.1206,LON=16.5650,HEADING=300;
  const ecef=(la,lo)=>[Math.cos(la*D)*Math.cos(lo*D),Math.cos(la*D)*Math.sin(lo*D),Math.sin(la*D)];
@@ -4156,7 +4156,7 @@ const SCENES=[['trip',T('scene.trip'),T('scene.trip.about')]];
 const TABS=[['way',T('tab.way')],['cuts',T('tab.cuts')]];
 const WAY_END=STOPS.ring+4,WAY_FAST=26,WAY_NOTCH=60;
 const PX={at:-1,cut:{},S:{},sent:0};
-const CUTS=[['mask','hall_mask'],['air','hall_air'],['anti','virus_anti'],['alarm','carpet_alarm']];
+const CUTS=[['mask','hall_mask'],['air','hall_air'],['anti','virus_anti',.76],['alarm','carpet_alarm']];
 const setCut=(k,at)=>(v,ui)=>{X[k]=v;if(ui){if(v)goTo(STOPS[at]);sfxAct('step','trip',null);renderAll();}};
 const XDEF={
  way:{first:STOPS.globe,kind:'num',num:{label:T('x.way'),min:0,max:Math.round(WAY_END),step:.1,text:v=>wideText(v)},set:v=>{X.way=v;}},
@@ -4196,7 +4196,7 @@ function wayStep(S,dt){
  const d=X.way-PX.at;PX.at=Math.abs(d)<.002?X.way:PX.at+Math.sign(d)*Math.min(Math.abs(d)*2.6,WAY_FAST)*dt;
  const P=storyState(PX.at,PX.S);for(const n of DEFK)S[n]=P[n];
  const k=1-Math.exp(-dt*2.2);
- for(const[f,p]of CUTS){const c=PX.cut[f]=(PX.cut[f]||0)+((X[f]?1:0)-(PX.cut[f]||0))*k;if(c>.001)S[p]=Math.max(S[p],c);}
+ for(const[f,p,top=1]of CUTS){const c=PX.cut[f]=(PX.cut[f]||0)+((X[f]?1:0)-(PX.cut[f]||0))*k;if(c>.001)S[p]=Math.max(S[p],c*top);}
  if(PX.cut.alarm>.001)S.carpet_ring+=(.35-S.carpet_ring)*PX.cut.alarm;
 }
 //#from e5_xr
