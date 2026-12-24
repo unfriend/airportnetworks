@@ -1225,8 +1225,8 @@
       "icon": "exposome3d.table",
       "needs": 365,
       "engine": 1,
-      "fp": "a5b9c58a1d475414",
-      "bytes": 20532479,
+      "fp": "a758387362cf068e",
+      "bytes": 20533373,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
         "data/airway.bin": "210385837c737498",
@@ -1246,10 +1246,10 @@
         "data/pair.bin": "4018722b04b97384",
         "data/pair_origin.bin": "44c2bab4889061d8",
         "data/subs.bin": "440e73315a2ffcb9",
-        "data/table.bin": "9365d7043199d916",
+        "data/table.bin": "acb255107c91d9cc",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "ca3b0e14560eceae",
+        "main.js": "9e8c1a3c435ac8e0",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "0cfade42646940e0"
       }

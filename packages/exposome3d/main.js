@@ -1360,9 +1360,12 @@ gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(o, 1.0); return;
 uniform float uRise, uExp, uHaze, uUp; uniform sampler2D uView, uViewC, uTree, uTreeB; const vec3 SD = ${g3(SD)};
 
 vec3 wSky(vec3 q, vec3 d, float lod, float blur) {
-float iz = 1.0 / max(-d.z, 0.05); vec2 g = d.xy * iz, u = (g - vec2(${n1(VX0)}, ${n1(VY0)})) / vec2(${n1(VX1-VX0)}, ${n1(VY1-VY0)}), low = vec2(1.0, 0.86), over = 1.0 - exp(-3.5 * max(max(-u, u - low), 0.0)); if (u.y < 0.0) over.y = 0.0;
+float iz = 1.0 / max(-d.z, 0.05); vec2 g = d.xy * iz, u = (g - vec2(${n1(VX0)}, ${n1(VY0)})) / vec2(${n1(VX1-VX0)}, ${n1(VY1-VY0)}), w0 = u; float over = 1.0 - exp(-3.5 * max(max(0.02 - u.x, u.x - 1.0), 0.0)), near = smoothstep(0.76, 0.90, u.y);
 
-u = clamp(mix(u, low * step(low, u) + (1.0 - 2.0 * step(low, u)) * 0.28 * over, step(1e-4, over)), 0.002, 0.998); lod += 6.0 * max(over.x, over.y); vec2 l = textureLod(uView, u, lod).rg; float v = clamp(u.y, 0.008, 0.992) * 0.5, sky = smoothstep(0.46, 0.38, u.y) * uRise;
+u.x = u.x < 0.02 ? 0.02 + 0.28 * over : u.x > 1.0 ? 1.0 - 0.28 * over : u.x; u = clamp(u, 0.002, 0.998); u.y = min(u.y, 0.90); lod += 6.0 * over; vec2 l = textureLod(uView, u, lod).rg;
+
+if (near > 0.0) { float z = 1.0 / (w0.y - 0.52), x = (w0.x - 0.5) * z; vec2 k = abs(fract(vec2(x * 1.55, z * 0.62)) * 2.0 - 1.0), s = vec2(0.03 + 0.23 * k.x, 0.658 + 0.05 * k.y);
+vec2 far = textureLod(uView, vec2(clamp(w0.x, 0.06, 0.94), 0.80), 6.0).rg, grass = textureLod(uView, s, max(lod - 1.0, 0.0)).rg / max(textureLod(uView, vec2(0.2, 0.68), 6.0).rg, vec2(0.02)); l = mix(l, far * mix(vec2(1.0), grass, 0.9), near); } float v = clamp(u.y, 0.008, 0.992) * 0.5, sky = smoothstep(0.46, 0.38, u.y) * uRise;
 
 if (sky > 0.0) { float s4 = 0.0; for (int i = 0; i < 4; i++) s4 += textureLod(uView, clamp(u + (vec2(i & 1, i >> 1) - 0.5) * vec2(0.017, 0.022), 0.002, 0.998), max(lod, 4.0)).g; l.g = mix(l.g, 0.25 * s4, sky); }
 l *= l;
@@ -1534,6 +1537,7 @@ a *= smoothstep(0.0, 0.75, vDr.w); c *= uGain.w; gl_FragColor = uAR > 0.5 ? vec4
  motes.visible=sun>.01;
  const pl=unease(S.table_pluck)*4;uWeb.value.set(S.table_dew,S.table_pluck>0?1:0,pl,0);uWebL.value.set(mix(.035,.10,sun)*ex,mix(.55,1.5,sun)*ex,0);dew.visible=S.table_dew>.001;
  },
+ xrTurn(v,q){const n=1-st(.12,.75,(v[3]-PW[0])*NW[0]+(v[5]-PW[2])*NW[2]);q[0]+=18*n*q.a;q[2]*=1+n*q.a*(.18+.47*(1-uns.uRise.value));},
  anchors:{candle:()=>M.wick,cup:()=>FROM.caffeine,lemon:()=>M.lemon,toast:()=>M.burnt,web:()=>web0,caffeine:()=>here.caffeine,limonene:()=>here.limonene,bap:()=>here.bap,caffeineU:()=>under('caffeine'),limoneneU:()=>under('limonene'),bapU:()=>under('bap')},labels:[],
  cam:SETS.table.views(),
  controls:[{key:'view',label:T('ctl.table.view'),options:[['default',T('ctl.table.all')],['web',T('ctl.table.web')],['food',T('ctl.table.food')],['cup',T('ctl.table.cup')],['smoke',T('ctl.table.candle')],['pill',T('ctl.table.pill')]]},{key:'light',label:T('ctl.table.light'),options:[['sun',T('ctl.table.sun')],['dawn',T('ctl.table.dawn')],['lit',T('ctl.table.lit')]]},{key:'dew',label:T('ctl.table.dew'),options:[['wet',T('ctl.table.wet')],['touch',T('ctl.table.touch')],['dry',T('ctl.table.dry')]]},{key:'give',label:T('ctl.table.give'),options:[['none',T('ctl.table.none')],['three',T('ctl.table.three')]]}],
@@ -2357,6 +2361,7 @@ col = mix(dew * mix(vec3(1.0), vec3(0.55, 0.62, 0.70), any), c1, on1); lit = on1
  const j=1-st(0,.3,y);big.visible=j>.001;if(big.visible){const e=1-j;big.put(0,mix(J.drop.at[0],hub[0],e),mix(J.drop.at[1],hub[1],e),mix(J.drop.at[2],hub[2],e),mix(J.drop.r,wide(D.hub)*.5,e),C.dew,0);big.sent();}
  },
  anchors:{mine:()=>[HANG[0],HANG[1]+.17,HANG[2]],sub:()=>[HANG[0],HANG[1]+.15,HANG[2]],hub:()=>hub,lone:()=>lone,asthma:()=>[as[0],as[1]+.10,as[2]+.05],ozone:()=>[oz[0],oz[1]-.08,oz[2]+.05]},labels:[],
+ xrTurn(v,q){q[0]+=18*q.a*st(0,1,(10-v[0])/44);},
  cam:{default:[-14,6,2.75,0,-.02,.08],drop:J.drop.view,whole:[-16,5,2.65,0,-.02,.08],hedge:[-27,3,3.75,.04,-.04,.15],hub:[32,-14,.56,hub[0]*.6,hub[1]+.02,hub[2]],rim:[30,-13,.50,lone[0]+.03,lone[1],lone[2]],touchrim:[22,-9,.88,lone[0]*.93,lone[1]*.97,lone[2]],touchmid:[-34,-8,1.45,hub[0]-.04,hub[1]-.02,.06],face:[-14,4,2.45,0,.03,.10],asthma:[as[0]*22-10,4,1.25,as[0],as[1],as[2]],ozone:[as[0]*12,2,.8,oz[0],oz[1],oz[2]]},
  controls:[{key:'view',label:T('ctl.view'),options:[['whole',T('ctl.web.whole')],['hub',T('ctl.web.hub')],['rim',T('ctl.web.rim')]]},{key:'show',label:T('ctl.show'),options:[['none',T('ctl.web.none')],['harm',T('ctl.web.harm')],...[0,1,2,3].map(i=>['p'+i,T('ctl.web.p'+i).replace(/^./,c=>c.toUpperCase())]),['asthma',T('ctl.web.asthma')]]}],
  explore(c){const v=c.show,on=k=>(v===k?1:0);return{web_in:1,web_rim:0,web_mid:0,web_p0:on('p0'),web_p1:on('p1'),web_p2:on('p2'),web_p3:on('p3'),web_harm:on('harm'),web_asthma:on('asthma'),web_ozone:on('asthma'),web_steps:on('asthma'),web_mine:0,web_ill:0};},api:()=>api,
@@ -2876,6 +2881,11 @@ function updateExtraLabels(){
 //#use xrPickSuggestion
 const XR_MOST=1.3;
 const xrSize=d=>Math.pow(Math.pow(1.25*XR.baseR*clamp(Math.pow(3.6/d,0.85),0.12,10),-6)+Math.pow(XR_MOST,-6),-1/6);
+const _xrV=[];
+function xrAside(v){
+ _xrV.length=v.length;for(let i=0;i<v.length;i++)_xrV[i]=v[i];
+ for(const n of SET_ORDER){const s=GL.sets[n];if(s.xrTurn&&s.group.visible){_xrV.a=s.uA.value;s.xrTurn(v,_xrV);}}return _xrV;
+}
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
@@ -2991,7 +3001,7 @@ function frame(now,xrFrame){
  S=storyState(ts,storyOwn());tSet=ts;
  const v=storyCam(ts);
  GL.nf=v[6];
- if(xr)xrPlace(v,dt);else{applyCamera(v);keepCamera(S,ts);}
+ if(xr)xrPlace(xrAside(v),dt);else{applyCamera(v);keepCamera(S,ts);}
  updateStoryDOM(ts);
  updateTimeline(APP.t,APP.playing);
  }else{
@@ -3003,7 +3013,7 @@ function frame(now,xrFrame){
  frameLow(vn,ke);
  orbitStep(xr?pn:now);
  for(let i=0;i<6;i++)EXV[i]=orbit.cur[i];
- if(xr)xrPlace(orbit.cur,dt);else{applyCamera(EXV);keepCamera(S,null);}
+ if(xr)xrPlace(xrAside(orbit.cur),dt);else{applyCamera(EXV);keepCamera(S,null);}
  }
  frameFloor(S);
  K.U.uTime.value=tSet;

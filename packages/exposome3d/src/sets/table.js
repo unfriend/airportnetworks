@@ -107,9 +107,12 @@ varying vec2 vUv2; varying vec3 vTd, vTr; flat varying vec4 vKi; flat varying fl
 uniform float uRise, uExp, uHaze, uUp; uniform sampler2D uView, uViewC, uTree, uTreeB; const vec3 SD = ${g3(SD)};
 // q: where the look goes through the window; d: its way; lod: how coarse; blur: how far the branch is out of focus; uUp: how much of the sun itself is there
 vec3 wSky(vec3 q, vec3 d, float lod, float blur) {
-  float iz = 1.0 / max(-d.z, 0.05); vec2 g = d.xy * iz, u = (g - vec2(${n1(VX0)}, ${n1(VY0)})) / vec2(${n1(VX1 - VX0)}, ${n1(VY1 - VY0)}), low = vec2(1.0, 0.86), over = 1.0 - exp(-3.5 * max(max(-u, u - low), 0.0)); if (u.y < 0.0) over.y = 0.0;
-  // (seen from higher up than the picture was taken, in a headset, the look passes its lower edge: the meadow goes on, folded back and ever softer, never drawn out into stripes; the photograph itself ends a little above that edge on the right)
-  u = clamp(mix(u, low * step(low, u) + (1.0 - 2.0 * step(low, u)) * 0.28 * over, step(1e-4, over)), 0.002, 0.998); lod += 6.0 * max(over.x, over.y); vec2 l = textureLod(uView, u, lod).rg; float v = clamp(u.y, 0.008, 0.992) * 0.5, sky = smoothstep(0.46, 0.38, u.y) * uRise;
+  float iz = 1.0 / max(-d.z, 0.05); vec2 g = d.xy * iz, u = (g - vec2(${n1(VX0)}, ${n1(VY0)})) / vec2(${n1(VX1 - VX0)}, ${n1(VY1 - VY0)}), w0 = u; float over = 1.0 - exp(-3.5 * max(max(0.02 - u.x, u.x - 1.0), 0.0)), near = smoothstep(0.76, 0.90, u.y);
+  // (seen from further aside than the picture was taken, in a headset, the meadow goes on, folded back, short of the half tree at its left edge, and ever softer, never drawn out into stripes)
+  u.x = u.x < 0.02 ? 0.02 + 0.28 * over : u.x > 1.0 ? 1.0 - 0.28 * over : u.x; u = clamp(u, 0.002, 0.998); u.y = min(u.y, 0.90); lod += 6.0 * over; vec2 l = textureLod(uView, u, lod).rg;
+  // (and from higher up the look passes its lower edge: from there on the ground is laid out towards the eye, a clean strip of the same grass in perspective, as light or dark as the picture is above it)
+  if (near > 0.0) { float z = 1.0 / (w0.y - 0.52), x = (w0.x - 0.5) * z; vec2 k = abs(fract(vec2(x * 1.55, z * 0.62)) * 2.0 - 1.0), s = vec2(0.03 + 0.23 * k.x, 0.658 + 0.05 * k.y);
+    vec2 far = textureLod(uView, vec2(clamp(w0.x, 0.06, 0.94), 0.80), 6.0).rg, grass = textureLod(uView, s, max(lod - 1.0, 0.0)).rg / max(textureLod(uView, vec2(0.2, 0.68), 6.0).rg, vec2(0.02)); l = mix(l, far * mix(vec2(1.0), grass, 0.9), near); } float v = clamp(u.y, 0.008, 0.992) * 0.5, sky = smoothstep(0.46, 0.38, u.y) * uRise;
   // (the lit sky is smooth: four soft looks beside one another in place of one sharp one, or the picture's packing shows in it as faint squares)
   if (sky > 0.0) { float s4 = 0.0; for (int i = 0; i < 4; i++) s4 += textureLod(uView, clamp(u + (vec2(i & 1, i >> 1) - 0.5) * vec2(0.017, 0.022), 0.002, 0.998), max(lod, 4.0)).g; l.g = mix(l.g, 0.25 * s4, sky); }
   l *= l;
@@ -292,6 +295,8 @@ vec3 wGive(vec3 P) { vec3 q = P - ${g3(web0)}; float u = dot(q, ${g3(UW)}) / ${n
       motes.visible = sun > .01;
       const pl = unease(S.table_pluck) * 4; uWeb.value.set(S.table_dew, S.table_pluck > 0 ? 1 : 0, pl, 0); uWebL.value.set(mix(.035, .10, sun) * ex, mix(.55, 1.5, sun) * ex, 0); dew.visible = S.table_dew > .001;
     },
+    // (in a headset: a view whose middle is near the wall sees it from a little further right, or the wall would stand through the panel; and before sunrise, with the molecules out in the room, from a good deal further off, or one would pass your chin)
+    xrTurn(v, q) { const n = 1 - st(.12, .75, (v[3] - PW[0]) * NW[0] + (v[5] - PW[2]) * NW[2]); q[0] += 18 * n * q.a; q[2] *= 1 + n * q.a * (.18 + .47 * (1 - uns.uRise.value)); },
     anchors: { candle: () => M.wick, cup: () => FROM.caffeine, lemon: () => M.lemon, toast: () => M.burnt, web: () => web0, caffeine: () => here.caffeine, limonene: () => here.limonene, bap: () => here.bap, caffeineU: () => under('caffeine'), limoneneU: () => under('limonene'), bapU: () => under('bap') }, labels: [],   // (U: just under each, for its name)
     cam: SETS.table.views(),
     controls: [{ key: 'view', label: T('ctl.table.view'), options: [['default', T('ctl.table.all')], ['web', T('ctl.table.web')], ['food', T('ctl.table.food')], ['cup', T('ctl.table.cup')], ['smoke', T('ctl.table.candle')], ['pill', T('ctl.table.pill')]] }, { key: 'light', label: T('ctl.table.light'), options: [['sun', T('ctl.table.sun')], ['dawn', T('ctl.table.dawn')], ['lit', T('ctl.table.lit')]] }, { key: 'dew', label: T('ctl.table.dew'), options: [['wet', T('ctl.table.wet')], ['touch', T('ctl.table.touch')], ['dry', T('ctl.table.dry')]] }, { key: 'give', label: T('ctl.table.give'), options: [['none', T('ctl.table.none')], ['three', T('ctl.table.three')]] }],
