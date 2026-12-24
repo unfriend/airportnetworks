@@ -13,7 +13,7 @@ const LK = (() => {
   const rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
   const V3 = a => new THREE.Vector3(...a), key = V3([-.52, .74, .43]).normalize();
   const U = {
-    uT: { value: 0 }, uSway: { value: .0032 }, uFin: { value: 1 }, uExp: { value: 1 }, uHalf: { value: 400 },
+    uT: { value: 0 }, uSway: { value: .0032 }, uFin: { value: 1 }, uPage: { value: 1 }, uExp: { value: 1 }, uHalf: { value: 400 },
     uKey: { value: key }, uKeyC: { value: V3([2.55, 2.28, 1.95]) }, uSkyC: { value: V3([.50, .66, .92]) }, uGndC: { value: V3([.20, .15, .24]) },
     uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uAir: { value: new THREE.Vector4(.030, .036, .060, 0) }, uDet: { value: 1 }, uDf: { value: 105 }, uGr: { value: null },
   };
@@ -329,7 +329,7 @@ void main() {
 
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
-  function frame(t, o) { if (o.ar) fades(!o.linear); else dark(); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
+  function frame(t, o) { if (o.ar) fades(!o.linear); else dark(); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uPage.value = o.xr ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   return { CROSS, U, rgb, lin, zoom, need, file: n => F[n].head, raw: n => F[n].buf, at: n => F[n].at, array, pics, pic, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, GRAIN, ROUGH, SOLID_F, FADE: ' bool gone(float a) { return a < .995 && 1. - grid(gl_FragCoord.xy) >= a * 1.05; } ' }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; for (const k in PT) { if (PT[k].t) { PT[k].t.dispose(); if (PT[k].t.image && PT[k].t.image.close) PT[k].t.image.close(); } delete PT[k]; } } };
 })();
 

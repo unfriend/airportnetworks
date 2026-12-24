@@ -8,6 +8,6 @@ function lookFrame(t, xr) {
   if (!LOOK.on) { LOOK.on = true; const bin = new THREE.BufferGeometry(); bin.addEventListener('dispose', () => { LENS.dispose(); LK.drop(); }); const m = new THREE.Mesh(bin, new THREE.MeshBasicMaterial()); m.visible = false; GL.scene.add(m); BACK.make(GL.scene); }
   GL.stars.visible = false; const o = LOOK.o; o.linear = !xr && LENS.step > 0 && LENS.ok !== false;
   if (xr) o.half = (typeof XR !== 'undefined' && XR.viewH ? XR.viewH : 1800) / 2; else { GL.renderer.getDrawingBufferSize(LOOK.sz); o.half = LOOK.sz.y / 2 * (o.linear ? LENS.scale(LOOK.sz) : 1); LOOK.focus = Math.max(.05, LOOK.v.copy(_vt).sub(GL.camera.position).length() * LOOK.near); let a = 0, n = 0, w = 1e-4; LENS.soft = 0; for (const k in GL.sets) { const q = GL.sets[k], b = q.group.visible && q.uA ? q.uA.value : 0; a += b * (q.lens === undefined ? 1 : q.lens); n += b * (q.near === undefined ? 1 : q.near); w += b; if (q.skin && b > .5) LOOK.focus = Math.max(.3, q.group.getWorldPosition(LOOK.w).sub(GL.camera.position).length() - q.skin); } LENS.near = w > .01 ? n / w : 1; LENS.aperture = LOOK.ap * (w > .01 ? a / w : 1); }
-  o.ar = xr && !XR.clear; LK.frame(t, o); BACK.frame(t, xr && !XR.clear, xr);
+  o.ar = xr && !XR.clear; o.xr = xr; LK.frame(t, o); BACK.frame(t, xr && !XR.clear, xr);
 }
 LOOK.near = .96; LOOK.ap = .45;

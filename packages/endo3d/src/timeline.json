@@ -275,6 +275,7 @@
   {"t": 293.51, "on": "panel", "what": "line", "line": "end.d"},
   {"t": 297.4, "on": "panel", "what": "line", "line": "end.e"},
   {"t": 297.95, "on": "panel", "what": "line", "line": "end.f"},
+  {"t": 298, "on": "camera", "what": "cam", "set": "garden", "view": "default", "spin": 13},
   {"t": 301, "on": "camera", "what": "cam", "set": "garden", "view": "default", "spin": 20}
  ]
 }
