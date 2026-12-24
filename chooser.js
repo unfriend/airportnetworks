@@ -10,7 +10,7 @@
 // you; then it stays where it is in the scene (the renderer's reference space, as the menu and the notices hang: moving a
 // story's rig does not carry it off). It hangs in the stage (HOST.stage) and goes with a story change (detach).
 //   Input, while it is open: the right stick left and right (a step a push, again after REP ms, no wrap), its single
-// click (shared.js's sticks wait QUICK ms for a second one, which closes it), A, B (closes), and either ray with its
+// click (shared.js's sticks wait for a second one as ever, which closes it), A, B (closes), and either ray with its
 // trigger or pinch (HOST.collab.ray and press ask ray() and press() here). The slot keeps that controller from the
 // stories, the walking and any extra running meanwhile (HOST.extras.claims, steers, choosing).
 //   Drawing: opaque plates, small opaque meshes, no lights of the story's. It is drawn over the story, as the menu is, yet
@@ -30,8 +30,12 @@ HOST.chooser = (function () {
   // the stick: a step at push, ready again under back; again after rep ms while held; closes after idle ms unused, or
   // once your head is far from where it was opened (m)
   const PUSH = 0.55, BACK = 0.35, REP = 350, IDLE = 9000, FAR = 1.1;
-  // how long a click of the right stick waits for a second one while it is up (ms; shared.js's sticks: 400 otherwise)
-  const QUICK = 280;
+  // a click begun is judged once its second could have come (shared.js's sticks, CLK.gap: 400 ms); the pick stays where it
+  // was till then, STILL ms at most, or longer while the stick is held down. One begun within HASTY ms of the opening is a
+  // third click of the double click that opened it. A miniature not there yet is asked for again every ASK ms
+  const STILL = 450, HASTY = 220, ASK = 250;
+  // why one just refused to come stays on its plate this long, when nothing else says why (ms)
+  const SAID = 4000;
   // each plate comes in stagger ms after the one before; the springs' stiffness (1/s; critically damped: no overshoot):
   // coming in, the miniature, the pick, leaving
   const STAGGER = 60, WIN = 21, WMINI = 19, WHOT = 24, WOUT = 38;
@@ -41,8 +45,8 @@ HOST.chooser = (function () {
   const KEPT = 'extraPick';   // (the last one chosen, this device's)
 
   let L = null;   // the shell's link (shared.js, HOST.shellLink)
-  const C = { on: false, shown: false, openedAt: 0, want: null, why: '', t: 0, keys: [], pick: 0, used: 0, dir: 0, next: 0, ready: false, clickOK: false, down: false, lx: 0,
-    lean: { x: 0, v: 0 }, head: new V3(), root: null, hint: null, hintSay: '', warm: null, warmN: 0, asked: 0, looked: 0, font: false, plates: [], picks: 0 };
+  const C = { on: false, shown: false, openedAt: 0, want: null, why: '', t: 0, keys: [], pick: 0, used: 0, dir: 0, next: 0, ready: false, clickOK: false, down: false, still: 0, lx: 0,
+    lean: { x: 0, v: 0 }, head: new V3(), root: null, hint: null, hintSay: '', looked: 0, font: false, plates: [], picks: 0 };
   // what each controller points at: { r: the answer kept for HOST.collab.ray, on: a plate's place or -1, seen }
   const RAYS = [0, 1].map(() => ({ r: { kind: 'shell', point: new V3(), dist: 0, on: false }, on: -1, seen: false }));
   const front = () => (HOST.extras && HOST.extras.front ? HOST.extras.front() : null);
@@ -130,11 +134,11 @@ void main() {
       GEO.stand = new THREE.CylinderGeometry(STAND.r, STAND.r + 0.0022, STAND.h, 48, 1); GEO.stand.translate(0, -STAND.h / 2, 0);
       GEO.punch = new THREE.PlaneGeometry(W + 0.05, H + 0.07); GEO.punch.translate(0, 0.018, -0.045);
       GEO.plain = new THREE.OctahedronGeometry(0.036, 0);   // (an extra with no miniature of its own)
-      GEO.mPunch = new THREE.MeshBasicMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth, transparent: true });
+      GEO.mPunch = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, depthFunc: THREE.AlwaysDepth, transparent: true });
       // the hint under the plates
       const cv = document.createElement('canvas'); cv.width = 760; cv.height = 60;
       const tex = new THREE.CanvasTexture(cv); tex.anisotropy = aniso(); tex.premultiplyAlpha = true;
-      const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+      const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
       C.hint = new THREE.Mesh(new THREE.PlaneGeometry(cv.width / PPM * 1.2, cv.height / PPM * 1.2), m);
       C.hint.userData = { cv, tex }; C.hint.renderOrder = ORD.hint;
       C.root.add(C.hint);
@@ -152,7 +156,7 @@ void main() {
       tex.premultiplyAlpha = true; tex.anisotropy = aniso();
       const u = { uMap: { value: tex }, uHot: { value: 0 }, uA: { value: 0 }, uDim: { value: 1 }, uFlash: { value: 0 }, uAcc: { value: new THREE.Color(CYAN) }, uBox: { value: new THREE.Vector4(W / 2, H / 2, RAD, TXT) } };
       const mat = (vs, fs) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true });
-      const p = { i, key: '', u, cv, tex, g: new THREE.Group(), st: new THREE.Group(), mini: new THREE.Group(), plain: null, obj: null, card: null, mats: [], title: '', line: '', out: false, no: '', sig: null,
+      const p = { i, key: '', u, cv, tex, g: new THREE.Group(), st: new THREE.Group(), mini: new THREE.Group(), plain: null, obj: null, card: null, none: false, ask: 0, till: 0, mats: [], title: '', line: '', out: false, no: '', sig: null,
         a: 0, wait: 0, leap: 0, kin: { x: 0, v: 0 }, km: { x: 0, v: 0 }, hot: { x: 0, v: 0 }, shake: { x: 0, v: 0 }, flash: 0, at: new V3(), inv: new M4(), rest: new V3() };
       const add = (to, geo, m, ord) => { const x = new THREE.Mesh(geo, m); x.renderOrder = ord; to.add(x); return x; };
       add(p.g, GEO.punch, GEO.mPunch, ORD.punch);
@@ -209,11 +213,12 @@ void main() {
 
   // ------------------------------------------------------------------------------------------ the miniatures
   // An extra's card() (extras/README.md): { object, step(dt, t, hot), title, line } or null. Its object hangs on the
-  // stand while the chooser is up; one that is not there yet is asked for again each frame. Its materials are put in the
+  // stand while the chooser is up; one that is not there yet is asked for again every ASK ms, an extra with no card() or
+  // whose card() threw (the slot gives false) no more. Its materials are put in the
   // see-through pass and its meshes in the chooser's order (their own order among themselves kept), and put back as it goes
-  function hangCard(p) {
+  function hangCard(p, t) {
     const F = front(), k = F ? F.card(p.key) : null;
-    p.card = k;
+    p.card = k || null; p.none = k === false; p.ask = t + ASK;
     if (k && typeof k.title === 'string' && k.title) p.title = k.title.slice(0, 24);
     if (k && typeof k.line === 'string') p.line = k.line.slice(0, 90);
     const o = k && k.object;
@@ -235,7 +240,7 @@ void main() {
   function dropCard(p) {
     p.mini.position.set(0, 0, 0);
     if (p.obj) { if (p.obj.parent === p.mini) p.mini.remove(p.obj); for (let i = p.mats.length - 1; i >= 0; i--) p.mats[i][0][p.mats[i][1]] = p.mats[i][2]; }
-    p.obj = null; p.card = null; p.mats.length = 0; p.plain.visible = false;
+    p.obj = null; p.card = null; p.none = false; p.mats.length = 0; p.plain.visible = false;
   }
 
   // ------------------------------------------------------------------------------------------ opening, closing
@@ -281,7 +286,7 @@ void main() {
       p.kin.x = p.kin.v = p.km.x = p.km.v = p.hot.x = p.hot.v = p.shake.x = p.shake.v = 0; p.flash = 0; p.leap = 0; p.wait = i * STAGGER;
       p.out = F ? F.runs(p.key) : false; p.no = !p.out && F ? F.why(p.key) : '';
       if (F && !F.here(p.key)) F.load(p.key);
-      dropCard(p); hangCard(p);   // (one the warming up had hung, taken down as it was first)
+      p.till = 0; dropCard(p); hangCard(p, t);
     }
     // picked: the one that is out, else the last chosen here, else the first
     let k = -1, kept = '';
@@ -290,7 +295,7 @@ void main() {
     if (k < 0) k = Math.max(0, C.keys.indexOf(kept));
     C.pick = k; C.plates[k].hot.x = 0.6;   // (it comes in picked already)
     // the stick, its click, A and the rays count only once they have been at rest: what is down as it opens does nothing
-    C.dir = 0; C.ready = false; C.clickOK = false; C.down = false; C.lx = 0; C.lean.x = C.lean.v = 0;
+    C.dir = 0; C.ready = false; C.clickOK = false; C.down = false; C.still = 0; C.lx = 0; C.lean.x = C.lean.v = 0;
     for (const r of RAYS) { r.on = -1; r.seen = false; }
     C.t0 = C.t = C.used = C.looked = t; C.openedAt = performance.now(); C.shown = true;
     if (L && L.menu) L.menu(false, 'chooser');   // (the headset menu, open behind it: closed)
@@ -323,6 +328,9 @@ void main() {
   }
 
   // ------------------------------------------------------------------------------------------------ choosing
+  // is a click of the stick under way (its button down, or its second one still to come)? The pick stays then: neither the
+  // stick held over nor a hand that shook as it pressed makes it choose another one
+  const still = () => C.down || performance.now() < C.still;
   function setPick(i, src) {
     if (i === C.pick || i < 0 || i >= C.keys.length) return;
     C.pick = i; C.used = C.t; C.picks++;
@@ -349,16 +357,19 @@ void main() {
       }
       C.on = true; for (let i = 0; i < C.keys.length; i++) C.plates[i].wait = 0;   // (refused: it stays up and says why)
     }
-    p.no = r; p.sig = null; p.shake.v = 0.9;
+    p.no = r; p.till = C.t + SAID; p.sig = null; p.shake.v = 0.9;
     sfx('toggleOff', p.rest); pulse(src, 0.4, 40);
     log('chooser refused', { key: p.key, why: String(r).slice(0, 80) });
     return false;
   }
-  // from the shell: the right stick's single click, A and B (shared.js's sticks, the slot)
-  function act(what) {
+  // from the shell: the right stick's click as it begins ('down') and once it is a single one ('click', at: when it began,
+  // ms of performance.now()), A and B (shared.js's sticks, the slot)
+  function act(what, at) {
     if (!C.on) return false;
     if (what === 'b') return close('b');
-    if (what === 'click' && performance.now() - C.openedAt < QUICK + 220) return true;   // (a third click of the double click that opened it)
+    if (what === 'down') { C.still = performance.now() + STILL; C.used = C.t; return true; }
+    C.still = 0;
+    if (what === 'click' && at - C.openedAt < HASTY) return true;   // (a third click of the double click that opened it)
     if (C.shown) choose(what, HOST.session && rightPad(HOST.session));
     return true;
   }
@@ -366,12 +377,15 @@ void main() {
   function stick(s, t) {
     const x = rightPad(s), gp = x && x.gamepad, a = gp && gp.axes, k = a && a.length >= 4 ? 2 : 0;
     const v = a && Number.isFinite(a[k]) ? a[k] : 0, y = a && Number.isFinite(a[k + 1]) ? a[k + 1] : 0, b = !!(gp && gp.buttons && gp.buttons[3] && gp.buttons[3].pressed);
+    // (a push and a click in one frame: the step first, then the click holds the pick)
+    const wait = still();
     if (!b) C.clickOK = true;
-    C.down = b && C.clickOK && Math.abs(v) < 0.5;
+    C.down = b && C.clickOK;
     const d = v > 0 ? 1 : -1, m = Math.abs(v);
     if (m < BACK) { C.dir = 0; C.ready = true; C.lx = v; return; }
     if (!C.ready) return;
     C.lx = v;
+    if (wait) { C.next = t + REP; return; }
     if (m < PUSH || (C.dir !== d && m < Math.abs(y))) return;
     if (C.dir === d && t < C.next) return;
     const first = C.dir !== d;
@@ -399,7 +413,7 @@ void main() {
       if (Math.abs(x) < W / 2 + 0.006 && y > -H / 2 - 0.006 && y < H / 2 + 0.016) { best = h; on = k; }
     }
     // (a ray already on a plate as it opens picks nothing until it moves onto one)
-    if (on !== R.on) { R.on = on; if (on >= 0 && R.seen) { C.used = C.t; setPick(on, srcAt(i)); } }
+    if (on !== R.on) { R.on = on; if (on >= 0 && R.seen && !still()) { C.used = C.t; setPick(on, srcAt(i)); } }
     R.seen = true;
     const s = on >= 0 ? null : srcAt(i);
     if (on < 0 && !(s && s.handedness === 'right')) return null;
@@ -419,7 +433,7 @@ void main() {
   // -------------------------------------------------------------------------------------------- each frame
   // from the slot (HOST.extras.frame), once a frame of a headset session, before anything is drawn
   function frame(s, t, f) {
-    if (!C.shown && !C.want) { if (s && s === HOST.session) warm(); return; }
+    if (!C.shown && !C.want) { if (s && s === HOST.session) warm(t); return; }
     if (!s || s !== HOST.session) { drop(); return; }
     const sc = HOST.stage ? HOST.stage() : null;
     if (!sc) { drop(); return; }
@@ -436,7 +450,7 @@ void main() {
         C.looked = t;
         if (headPose(f) && Math.hypot(_p.x - C.head.x, _p.z - C.head.z) > FAR) close('left');
         const F = front();
-        for (let i = 0; F && i < C.keys.length; i++) { const p = C.plates[i], no = p.out ? '' : F.why(p.key); if (no !== p.no && t - C.t0 > 500) { p.no = no; p.sig = null; } }
+        for (let i = 0; F && i < C.keys.length; i++) { const p = C.plates[i], no = p.out ? '' : F.why(p.key); if (no !== p.no && t - C.t0 > 500 && (no || t > p.till)) { p.no = no; p.sig = null; } }
       }
       if (C.on && t - C.used > IDLE) close('idle');
     }
@@ -460,13 +474,13 @@ void main() {
       // its words, when they changed
       const out = F ? F.runs(p.key) : false;
       if (C.on && out !== p.out) { p.out = out; if (out) p.no = ''; p.sig = null; }
-      if (!p.obj && C.on) hangCard(p);
+      if (!p.obj && !p.none && C.on && t >= p.ask) { hangCard(p, t); if (p.obj) p.km.x = p.km.v = 0; }   // (come late: it grows out of its stand)
       if (p.sig === null || p.sig !== p.title || p.sigL !== p.line || p.sigF !== C.font) { p.sig = p.title; p.sigL = p.line; p.sigF = C.font; words(p); }
       const h = spring(p.hot, hot && C.on ? 1 : hot ? 0.8 : 0, WHOT, dt), q = p.shake;
       spring(q, 0, 26, dt);
       if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 5);
       // where: in from a little behind and below; picked, 8 mm nearer and 6 percent larger; pressed, it gives a little
-      const L1 = hot ? C.lean.x : 0, press0 = hot && C.down ? 0.5 : 0;
+      const L1 = hot ? C.lean.x : 0, press0 = hot && C.on && still() ? 0.5 : 0;
       p.pr = (p.pr || 0) + (press0 - (p.pr || 0)) * (1 - Math.exp(-dt * 40));
       const back = -0.030 * (1 - k) + 0.008 * h - 0.008 * p.pr, size = (0.88 + 0.12 * k) * (1 + 0.06 * h - 0.03 * p.pr), a = p.a + L1 * 0.012 + Math.sin(q.x * 60) * 0.004;
       p.g.position.set(Math.sin(p.a) * (AT.d - back) + (a - p.a) * AT.d, -0.014 * (1 - k), -Math.cos(p.a) * (AT.d - back));
@@ -488,28 +502,52 @@ void main() {
     C.root.visible = true;
     if (!C.on && !left) drop();
   }
-  // its programs made while nobody waits: once a renderer, a second and a half into a session with something to choose
-  // from, the plates and the miniatures built and compiled unseen, so the first double click opens without a hitch
-  function warm() {
-    const r = HOST.renderer;
-    if (!r || C.warm === r || ++C.warmN < 110) return;
-    const F = front(), keys = F ? F.keys() : [];
-    if (keys.length < 2) { C.warmN = 0; return; }
-    if (!C.root) { build(); C.warmN = 100; return; }   // (a part a few frames, never all in one)
-    const i = C.asked;
-    if (i < Math.min(keys.length, MAX)) { const p = plate(i); p.key = keys[i]; p.title = F.title(p.key); if (F.here(p.key)) hangCard(p); C.asked++; C.warmN = 100; return; }
-    C.warm = r; C.asked = 0; C.warmN = 0;
-    try { r.compile(C.root, new THREE.PerspectiveCamera()); } catch (e) { log('chooser warm', { err: String(e && e.message || e) }); }
-    for (const p of C.plates) { dropCard(p); p.g.visible = false; }
+  // Its programs made while nobody waits: about two seconds into a session with something to choose from, and into a stage
+  // whose lights are others than those it was made for (three.js writes the number of lights into every program, lit or
+  // not), the plates and the miniatures are built and compiled unseen, a part every few frames, so the first double click
+  // opens without a hitch. A miniature still on its way is waited for a while. (three.js r128 counts no lights of another
+  // scene here: with it the first opening makes them)
+  const WARM = { r: null, sc: null, sigs: [], sig: '', keys: null, i: -1, n: 0, tries: 0, done: false, cam: null };
+  // what of a stage goes into a program: its lights by kind (ambient light is none there), which cast shadows, its fog
+  function lightsOf(sc) {
+    const n = {};
+    sc.traverseVisible(x => { if (x.isLight && !x.isAmbientLight) { const k = x.type + (x.castShadow ? '+' : ''); n[k] = (n[k] || 0) + 1; } });
+    return Object.keys(n).sort().map(k => k + n[k]).join(' ') + (sc.fog ? (sc.fog.isFogExp2 ? ' fog2' : ' fog') : '');
+  }
+  function warm(t) {
+    const r = HOST.renderer, sc = HOST.stage ? HOST.stage() : null;
+    if (!r || !sc) return;
+    if (WARM.r !== r) { WARM.r = r; WARM.sigs.length = 0; WARM.sc = null; }
+    if (WARM.sc !== sc) { WARM.sc = sc; WARM.i = -1; WARM.n = 0; WARM.done = false; }
+    if (WARM.done || ++WARM.n < 110) return;
+    const F = front();
+    WARM.n = 100;
+    try {
+      if (WARM.i < 0) {
+        WARM.keys = F ? F.keys() : [];
+        if (WARM.keys.length < 2) { WARM.n = 0; return; }
+        WARM.sig = lightsOf(sc); WARM.tries = 0;
+        if (WARM.sigs.includes(WARM.sig)) { WARM.done = true; return; }
+        build(); WARM.i = 0;
+        if (!WARM.cam) WARM.cam = new THREE.PerspectiveCamera();
+      } else if (WARM.i < Math.min(WARM.keys.length, MAX)) {
+        const p = plate(WARM.i);
+        p.key = WARM.keys[WARM.i];
+        if (!p.obj) hangCard(p, t);
+        if (!p.obj && !p.none && ++WARM.tries < 60) return;   // (some eight seconds in all)
+        r.compile(p.g, WARM.cam, sc);
+        dropCard(p); p.g.visible = false; WARM.i++;
+      } else { r.compile(C.hint, WARM.cam, sc); WARM.sigs.push(WARM.sig); WARM.done = true; }
+    } catch (e) { WARM.done = true; log('chooser warm', { err: String(e && e.message || e) }); }
   }
 
   return {
     link(o) { L = o || null; },
     // open (asked for, not yet leaving): the slot's choosing(), so the controllers are the chooser's
     on: () => C.on, open, close, act, ray, press, frame, drop,
-    QUICK, REP, IDLE,
+    REP, IDLE,
     // for tests: where things stand
-    state: () => ({ on: C.on, shown: C.shown, why: C.why, keys: C.keys.slice(), pick: C.shown ? C.keys[C.pick] : '', picks: C.picks, inScene: !!(C.root && C.root.parent && C.root.parent === (HOST.stage && HOST.stage())), hint: C.hintSay, warm: !!C.warm,
+    state: () => ({ on: C.on, shown: C.shown, why: C.why, keys: C.keys.slice(), pick: C.shown ? C.keys[C.pick] : '', picks: C.picks, inScene: !!(C.root && C.root.parent && C.root.parent === (HOST.stage && HOST.stage())), hint: C.hintSay, warm: WARM.done && WARM.sc === (HOST.stage && HOST.stage()), warmed: WARM.sigs.slice(),
       plates: C.shown ? C.keys.map((k, i) => { const p = C.plates[i]; return { key: k, title: p.title, line: p.line, out: p.out, no: p.no, mini: !!p.obj, vis: p.g.visible, k: p.kin.x, m: p.km.x, hot: p.hot.x, size: p.g.scale.x, p: C.root.localToWorld(p.g.position.clone()).toArray(), rest: p.rest.toArray(), a: p.u.uA.value }; }) : [] }),
     parts: () => ({ root: C.root, plates: C.plates }),
   };

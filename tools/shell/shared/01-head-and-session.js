@@ -316,8 +316,8 @@
   // both sticks held down in a shared room: the staff unlock (sticks). since: when both went down (0: not both), first and
   // src: the first press of the two (a brief click of both still counts as that one click), last: the last frame seen
   // with both down (a gap restarts the hold), eat: no click counts until both are let go
-  const HOLD = { ms: 2000, gap: 500, since: 0, first: 0, src: null, last: 0, done: false, eat: false };
-  const holdReset = () => Object.assign(HOLD, { since: 0, first: 0, src: null, last: 0, done: false, eat: false });
+  const HOLD = { ms: 2000, gap: 500, since: 0, first: 0, src: null, ch: false, last: 0, done: false, eat: false };
+  const holdReset = () => Object.assign(HOLD, { since: 0, first: 0, src: null, ch: false, last: 0, done: false, eat: false });
   // Subtitles in a room (v215; the owner, 26 November 2026: "make subtitles per headset", then "add a room default for
   // subtitles too"): look's subs is the room's default (the page's Shared dialog, a full menu's Circles tab); a headset's
   // own choice there (its menu's Subtitles row, a phone's sheet) is SUBO: never sent, never stored, forgotten on joining
