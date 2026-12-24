@@ -181,3 +181,23 @@ Down to the roots (#endo3d, a story package) has packages/endo3d/audio/narration
 at 0:00, 0:17, 0:46, 1:24, 2:13, 2:31, 3:11, 3:37, 4:11 and
 5:04, ending at 5:31; its tables are in packages/endo3d/src/timeline.json
 (then node packages/endo3d/src/build.mjs).
+
+The living neuron (#cdk5live, a story package) has packages/cdk5live/audio/narration.mp3, a synthetic voice (Kokoro). Its chapters start
+at 0:00, 0:27, 1:03, 1:47, 2:10, 2:43, 3:13, 3:43, 4:16, 4:39,
+5:19, 5:47 and 6:18, ending at 6:50; its tables are in packages/cdk5live/src/timeline.json
+(then node packages/cdk5live/src/build.mjs).
+
+The living body (#pet3d, a story package) has packages/pet3d/audio/narration.mp3, a synthetic voice (Kokoro). Its chapters start
+at 0:00, 0:34, 1:17, 2:12, 3:10, 3:58, 4:42, 5:23, 6:20 and
+7:13, ending at 7:50; its tables are in packages/pet3d/src/timeline.json
+(then node packages/pet3d/src/build.mjs).
+
+The living city (#micro3d, a story package) has packages/micro3d/audio/narration.mp3, a synthetic voice (Kokoro). Its chapters start
+at 0:00, 0:32, 1:23, 2:13, 2:59, 4:07, 4:53, 6:13, 6:50 and
+7:33, ending at 8:09; its tables are in packages/micro3d/src/timeline.json
+(then node packages/micro3d/src/build.mjs).
+
+One wrong letter (#mutation3d, a story package) has packages/mutation3d/audio/narration.mp3, a synthetic voice (Kokoro). Its chapters start
+at 0:00, 0:34, 1:06, 1:51, 2:30, 3:11, 3:50, 4:38 and 5:18,
+ending at 6:08; its tables are in packages/mutation3d/src/timeline.json
+(then node packages/mutation3d/src/build.mjs).

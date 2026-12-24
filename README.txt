@@ -151,6 +151,14 @@ main set; #experiments opens it too. In it:
      run in a refrigerator; American spelling  (packages/qubits3d/main.js)
   - Down to the roots: Endotypes remade, 35 genes sown as seeds that grow one
      tree  (packages/endo3d/main.js)
+  - The living neuron: The switch that sticks remade, from a whole brain to the
+     molecule and back  (packages/cdk5live/main.js)
+  - The living body: One scan, one system remade, a person drawn in points of
+     light  (packages/pet3d/main.js)
+  - The living city: Tissue and time remade, the bowel's wall and other organs
+     as cities that age  (packages/micro3d/main.js)
+  - One wrong letter: The mutation machine remade, from the enzyme that copies
+     DNA to a machine of brass  (packages/mutation3d/main.js)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1256,6 +1264,8 @@ data/places.bin; its other models are made with tools/forms/),
 packages/future/src/, packages/muscle/src/, packages/ppicell3d/src/, packages/topo3d/src/, packages/qubits3d/src/ and
 packages/endo3d/src/ (sources of the six remakes; node packages/<key>/src/build.mjs writes packages/<key>/main.js; their
 model files in data/ are made offline by src/models/),
+packages/cdk5live/src/, packages/pet3d/src/, packages/micro3d/src/ and packages/mutation3d/src/ (sources of four more
+remakes, built the same way),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

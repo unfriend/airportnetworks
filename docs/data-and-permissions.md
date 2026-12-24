@@ -63,6 +63,10 @@ decides on data and privacy questions.
 | The living tissue (`topo3d`, a package on the Experiments set) | *The shape of tissue* (`topo`) remade: the slice as a landscape with rising water | `topo`'s data, built in (see its entry) | real: every number, the cells' places, the lands. Painted by hand after textbook histology: the block, the stained picture, the other slides on the wall |
 | The coldest map (`qubits3d`, a package on the Experiments set) | *Quantum network compression* (`qubits`) remade: map, cube, refrigerator, chip | `qubits`'s data and method (see its entry); the refrigerator after Krinner et al., EPJ Quantum Technology (2019), the chip after Barends et al. (2013) | computed in the page from an example network; the authors' numbers only as "in the real network". Drawn: the refrigerator, chip and paper |
 | Down to the roots (`endo3d`, a package on the Experiments set) | *Disease endotypes* (`endo`) remade: junction, gap, a garden where 35 genes grow a tree | `endo`'s data and authors (see its entry); Gene Table of Neuromuscular Disorders; Protein Data Bank 10VS, 10VW, 13CO, 9KKN, 6WM2, 3HD7, 8S9P, 6AGF; junction sizes after Slater (2017) | real: network, seeds, module, endotypes, tree. Illustrative: the junction, the gap, the three failures |
+| The living neuron (`cdk5live`, a package on the Experiments set) | *The switch that sticks* (`cdk5`) remade: brain, nerve cell, switch, map, synapse, growth cone, nucleus, rails | `cdk5`'s data (see its entry; Reactome, Gene Ontology, Disease Ontology); H01 `proofread_104` (Shapson-Coe et al., Science 2024, CC BY 4.0); FreeSurfer's fsaverage (Fischl et al. 1999) and the MNI ICBM152 2009 average (Fonov et al.); Protein Data Bank; OPM | real: the map, nerve cells (smoothed, mended), molecules. Drawn: the synapse, growth cone, peptide, colours |
+| The living body (`pet3d`, a package on the Experiments set) | *One scan, one system* (`pet`) remade: a person in points of light, tracer, scanner, organs, networks | `pet`'s data: Geist et al., Med 6, 100881 (2025), CC BY 4.0; Human Reference Atlas, united male v1.10 (HuBMAP, CC BY 4.0); FreeSurfer; Protein Data Bank; OPM | looked up: networks and group numbers. Made up: the person, tumour and crowd; uptakes typical. The scanner is our drawing |
+| The living city (`micro3d`, a package on the Experiments set) | *Tissue and time* (`micro`) remade: the bowel's wall, slides, districts of 29 organs, ageing | `micro`'s data: Buljan, Bago-Horvath, Rendeiro, bioRxiv 2025 (CC BY-NC); tissue: GTEx | looked up: the study's numbers. Drawn: every slice, organ and block |
+| One wrong letter (`mutation3d`, a package on the Experiments set) | *The mutation machine* (`mutation`) remade: the copying enzyme, a tree, qubits, a brass machine, the test | `mutation`'s data (the poster by Sakalli and von Haeseler); Protein Data Bank 6TNY, 2KOC; Jónsson et al., Nature 2017; Bębenek and Ziuzia-Graczyk, Current Genetics 2018; GRCh38 lengths | the authors' test numbers; our stand-in for the link; an example tree and rates; the brass machine is our picture |
 
 ### Rebuilding and rights
 
@@ -135,10 +139,11 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
-`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d` and `endo3d` (the six remakes on the Experiments set) have their rows
-above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
-**TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`) covers
-the remake; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
+`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d` and `mutation3d` (the ten
+remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
+**TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`, `cdk5`, `pet`,
+`micro`, `mutation`) covers the remake; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
+allowed under "no patient data", and the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
 too (`future` uses that interactome as well); the Human Protein Atlas's terms and the Complex Portal's (the latter to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it
 is hosted. Each outside source, its terms and its credit words: the package's `src/notes/`, `src/SPEC.md` or `README.md`.
