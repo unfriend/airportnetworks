@@ -14,7 +14,7 @@ const at = straight(0);
 const OVER = 0.12, LIP = 0.02;   // (LIP: and so far at its full width: two rings that only meet leave a pinhole here and there)
 // the levels, finest first: lv, the letters'; per: rings a letter; sides of a ribbon; sec: half its breadth and thickness (a ribbon near you, a cord far off, where a thin edge would be lost)
 const LEVELS = [{ lv: 1, per: 3, sides: 10, sec: FLAT }, { lv: 2, per: 2, sides: 8, sec: [0.3, 0.15] }, { lv: 3, per: 4 / 3, sides: 5, sec: [HALF, DEEP] }];
-export const DRAW = 0.4;
+export const DRAW = 0.4, PLAIN = LEVELS[0];
 // as: its letters as the next coarser piece has them, corner for corner
 function piece(F, { lv, per, sides, sec }, as) {
   const o = [0, 1].map(i => {
@@ -42,9 +42,11 @@ export function shut(m) {
 export function turns(F) {
   const N = LEVELS, L = N.map(q => piece(F, q)); L.forEach((m, i) => lit(F, m, [120, 96, 64][i], N[i].per));
   // (a strand starts on the coarser one, at the same letter and as far round it, so its joints with the next piece stay shut while it grows; a letter as the coarser letter)
+  // (both out of the plainest: the finest is only for the pieces that letters take the place of, the middle one for the others)
+  const Z = L[L.length - 1], last = N[N.length - 1];
   N.slice(0, -1).forEach((q, l) => {
-    const m = L[l], c = L[l + 1], a = piece(F, q, N[l + 1].lv), n = m.pos.length / 3; if (a.pos.length !== m.pos.length) throw new Error('dna.turn: a letter has other corners than the one it grows out of'); m.from = Float64Array.from(a.pos); m.fromN = Float32Array.from(a.nrm);
-    const [one, w, rings] = laid(m, q.per), pc = N[l + 1].per, [oneC, wc] = laid(c, pc);
+    const m = L[l], c = Z, a = piece(F, q, last.lv), n = m.pos.length / 3; if (a.pos.length !== m.pos.length) throw new Error('dna.turn: a letter has other corners than the one it grows out of'); m.from = Float64Array.from(a.pos); m.fromN = Float32Array.from(a.nrm);
+    const [one, w, rings] = laid(m, q.per), pc = last.per, [oneC, wc] = laid(c, pc);
     for (let i = 0; i < 2 * one; i++) {
       const o = i < one ? 0 : 1, j = Math.floor((i % one) / w), k = i % w, r = clamp((j - 1) / q.per, 0, PIECE) * pc, r0 = Math.min(PIECE * pc - 1, Math.floor(r)), e = k / w * wc, e0 = Math.floor(e), at4 = [[r0, e0, (1 - r + r0) * (1 - e + e0)], [r0 + 1, e0, (r - r0) * (1 - e + e0)], [r0, e0 + 1, (1 - r + r0) * (e - e0)], [r0 + 1, e0 + 1, (r - r0) * (e - e0)]], lip = j === 0 ? i + w : j === rings - 1 ? i - w : i;
       for (const [to, of] of [[m.from, c.pos], [m.fromN, c.nrm]]) for (let x = 0; x < 3; x++) to[3 * i + x] = at4.reduce((v, [R, E, f]) => v + f * of[3 * (o * oneC + (R + 1) * wc + E % wc) + x], 0) + (to === m.from ? m.pos[3 * i + x] - m.pos[3 * lip + x] : 0);
@@ -53,7 +55,12 @@ export function turns(F) {
     shut(m);
   });
   // (the plainest grows out of nothing: before it the same thread stands there as a picture of itself, sets/chromatin.js)
-  const Z = L[L.length - 1]; Z.from = Float64Array.from(Z.pos); Z.fromN = Float32Array.from(Z.nrm); return L;
+  Z.from = Float64Array.from(Z.pos); Z.fromN = Float32Array.from(Z.nrm); return L;
+}
+// what a single letter takes the place of (dna-atoms.mjs): one letter of the finest piece, far from its ends. The light on its ribbon, ring r and corner k, and on its large plate's corners
+export function plain(F) {
+  const q = PLAIN, m = lit(F, piece(F, q), 120, q.per), [one, w] = laid(m, q.per), at = 10, n = (m.pos.length / 3 - 2 * one) / (2 * PIECE), S = m.ao.slice(2 * one + 2 * at * n, 2 * one + (2 * at + 1) * n);
+  return { ribbon: (r, k) => m.ao[(at * q.per + 1 + r) * w + (k + q.sides) % q.sides], plate: i => S[i] };
 }
 // where the pieces stand (their middles) with the letter each begins at, and the thread's way letter by letter, seven numbers each: its
 // place, the direction the turn is counted from, how far the wide groove is turned from a straight piece's; and which letter (0 A, 1 T, 2 G,

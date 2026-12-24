@@ -109,14 +109,14 @@ export default { file: 'dna', unit: 1e-9, uses: ['../sets/places-data.js'], sun:
   // the double helix, two turns of it, laid end to end along the bare stretch by sets/helix.js; px: how wide the thread is
   'dna.turn': {
     mat: { family: 'dry', crowd: false }, close: { px: 430, seat: 1.39, Z: -7.9 }, facets: 100, closed: undefined,
-    levels: [{ tris: 3900, px: 200 }, { tris: 2300, px: 105 }, { tris: 1050, px: 33 }],
+    levels: [{ tris: 3900, px: 104 }, { tris: 2300, px: 103 }, { tris: 1050, px: 33 }],
     seen: ['two matt ribbons that run evenly', 'a wide and a narrow groove', 'letters as flat plates, a spiral stair, the two of a pair meeting past the middle', 'it turns to the right'],
     build: F => ({ mesh: turns(F), crowds: { 'dna.turns': F.crowd(stand(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.turn' }) }, anchors: { 'dna.way': wayNumbers(tail()), 'dna.tail': [TAIL0] } }),
   },
   // one letter with its partner and both strands' share, down to its atoms; its other shape (from) is the smooth one. px: how wide the thread is
   'dna.letter': {
     mat: { family: 'dry', crowd: false }, close: { px: 1330, seat: 1.39, Z: -8.4 }, facets: 100, closed: undefined,
-    levels: [{ tris: 1140, px: 362 }, { tris: 560, px: 245 }, { tris: 330, px: 178 }],
+    levels: [{ tris: 1970, px: 362 }, { tris: 720, px: 250 }, { tris: 262, px: 178 }],
     seen: ['atoms as soft balls melted into one another', 'the phosphates stand out along both strands', 'two flat bases, a large and a small one, meeting past the middle'],
     build: F => ({ mesh: letterLevels(F), checks: atomProofs(), crowds: { 'dna.letters': F.crowd(near(tail()).map(t => ({ p: t.p, s: t.s, q: [0, 0, 0, 1] })), { of: 'dna.letter' }) }, anchors: { 'dna.bonds': BONDS } }),
   },

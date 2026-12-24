@@ -101,8 +101,9 @@ function* dnaRuns(name, src, items, at, mat, order, over = 0) {
   const n = items.length; if (!n) return null; const tris = src.userData.tris, step = Math.max(1, Math.round(DNA_LOST / tris)), cuts = [Infinity], C = [];
   { let c = 0; for (const e of items.map(q => q[2]).filter(z => z > -8.45).sort((p, q) => q - p)) if (++c > 3 * step) { cuts.push(e); c = 0; } cuts.push(-Infinity); }
   for (let c = 0; c + 1 < cuts.length; c++) {
-    const hi = cuts[c], lo = cuts[c + 1], here = items.filter(e => e[1] >= lo && e[2] < hi + .05), old = here.filter(e => e[1] >= hi).sort((p, q) => q[2] - p[2] || p[0] - q[0]), I = old.concat(here.filter(e => e[1] < hi).sort((p, q) => q[1] - p[1] || p[0] - q[0])), m = I.length, A = {}, G = [], from = []; if (!m) continue;
-    for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * m); for (let j = 0; j < m; j++) { if (j % 256 === 255) yield; a.set(fn(I[j][0], I[j]), w * j); } A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
+    yield;
+    const hi = cuts[c], lo = cuts[c + 1], here = items.filter(e => e[1] >= lo && e[2] < hi + .05), old = here.filter(e => e[1] >= hi).sort((p, q) => q[2] - p[2] || p[0] - q[0]), I = old.concat(here.filter(e => e[1] < hi).sort((p, q) => q[1] - p[1] || p[0] - q[0])), m = I.length, A = {}, G = [], from = []; if (!m) continue; yield;
+    for (const k in at) { const [w, fn, T = Float32Array, norm = false] = at[k], a = new T(w * m); for (let j = 0; j < m; j++) { if (j % 64 === 63) yield; a.set(fn(I[j][0], I[j]), w * j); } A[k] = [new THREE.InstancedInterleavedBuffer(a, w, 1), w, norm]; }
     for (let o = 0; o < Math.max(1, old.length); o += step) {
       const g = new THREE.InstancedBufferGeometry(); if (from.length % 4 === 3) yield; from.push(o); g.name = `${name} ${c} ${o}`; g.index = src.index; for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
       for (const k in A) g.setAttribute(k, new THREE.InterleavedBufferAttribute(A[k][0], A[k][1], o * A[k][1], A[k][2])); g.userData = Object.assign({}, src.userData, { leave: null }); g.boundingSphere = src.boundingSphere; g.instanceCount = 0; G.push(g);
