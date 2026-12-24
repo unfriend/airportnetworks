@@ -47,7 +47,7 @@ vec3 cNear(vec3 P, vec3 n, vec3 col) { vec3 d = uPt.xyz - P; float q = dot(d, d)
     body: `vec2 q = vUv * 32.0; float s1 = texture2D(uStripe, q).r * 2.0, s2 = texture2D(uDots, q).r * 2.0, fine = smoothstep(0.0026, 0.0009, length(dFdx(vP)) + length(dFdy(vP))), t = vK.x < 0.25 ? mix(1.0, s1, 0.40 + 0.60 * fine) : vK.x < 0.75 ? s2 : 1.0; { vec3 X = dFdx(vP), Y = dFdy(vP); float px = length(X) + length(Y), k = vK.x < 0.75 ? 1.0 : 0.0; vec2 dt = vec2(dFdx(t), dFdy(t)) * k; m.n = normalize(m.n - (X * dt.x + Y * dt.y) * (0.0060 / (px * px + 1e-9)) * smoothstep(0.0, 0.004, 0.008 - px)); m.rough = 0.40 + 0.20 * clamp(1.6 - t, 0.0, 1.0); m.open *= 0.50; } m.col *= vec3(1.06, 0.80, 0.74) * t * t * mix(1.0, 0.32, uUn.z * (1.0 - vK.y));
   { float d = (uUn.x - vK.z) / 0.10, f = exp2(-d * d) * uUn.w, on = smoothstep(0.0, 0.25, uUn.x - vK.z) * uUn.y; m.emi += vK.y * (uPc * (f * (vK.x < 0.25 ? 0.26 : 0.08) * t * t) + (vK.x < 0.75 ? vec3(1.0, 0.27, 0.11) : vec3(0.5, 0.18, 0.12)) * (on * t * t * t * (vK.x < 0.25 ? 0.05 + 0.20 * clamp(dot(m.n, V), 0.0, 1.0) : 0.24))); }` }, wayG, 7);
   const link = put('link', { uv: true, coat: .45, wrap: .30, body: '{ float t = (vUv.x * 65.535 - uTw.w) / 0.035; m.emi += uPc * (1.4 * exp2(-t * t)); }' }, wayG, 6);
-  const NG = 10, glow = FX.glow(set, NG, { light: 1, fall: 7 }), sq = c => c.map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))); glow.material.depthTest = false; set.group.add(glow); for (let i = 0; i < NG; i++) glow.at.iCol.set([...sq(i ? nerve : warm), 0], 4 * i);
+  const NG = 13, glow = FX.glow(set, NG, { light: 1, fall: 7 }), sq = c => c.map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))); glow.material.depthTest = false; set.group.add(glow); for (let i = 0; i < NG; i++) glow.at.iCol.set([...sq(i > 8 ? FX.lin('#8fc6ff') : i ? nerve : warm), 0], 4 * i);
 
   // ---- where everything stands: the way's place, turn and size for each moment of the ride (worked out in cord.py), and the slice at the neck before it
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qr = new THREE.Quaternion(...D.RS), OW = new THREE.Vector3(...D.OW), v = new THREE.Vector3(), w0 = new THREE.Vector3(), foc = new THREE.Vector3(), F0 = new THREE.Vector3(...R.at[0]), C0 = new THREE.Vector3(...D.C0), KA = R.K.flat(), AA = R.at.flat(), QA = R.q.flat(), NR = R.k.length - 1, LK = Math.log(D.KZ * D.K0), RF = R.f, NQ = D.nerve.parts, one = new THREE.Vector3(1, 1, 1);
@@ -59,6 +59,7 @@ vec3 cNear(vec3 P, vec3 n, vec3 col) { vec3 d = uPt.xyz - P; float q = dot(d, d)
 
   // (the timeline eases cord_run; a signal keeps its pace, so the easing is taken out again: r, the share of the time)
   const even = y => .5 - Math.sin(Math.asin(1 - 2 * clamp(y, 0, 1)) / 3), eased = x => x * x * (3 - 2 * x);
+  let gone = false;
   function update(S) {
     const all = clamp(S.cord_all, 0, 1), run = even(S.cord_run), inn = s01(Math.max(S.cord_in, Math.min(1, run * 12))) * (1 - all), un = clamp(S.cord_unit, 0, 1), fire = clamp(S.cord_fire, 0, 1), t = K.U.uTime.value;
     const beat = .82 + .18 * Math.cos(t * 5.2) * Math.exp(-1.6 * ((t * 5.2 / 6.2832) % 1)), lit = fire * (1 - s01((run - .16) / .12)) * beat;
@@ -78,14 +79,14 @@ vec3 cNear(vec3 P, vec3 n, vec3 col) { vec3 d = uPt.xyz - P; float q = dot(d, d)
     at(0, cellAt[0], cellAt[1], cellAt[2], .20, .50 * U.uFire.value.x * (inn > .5 ? 1 : 0)); node(1, j, .16, .50 * a0); node(2, next, .16, .50 * a1 * (next === j ? 0 : 1));
     // its light on what lies round: the brighter of the two gaps; before that the cell's
     const pt = U.uPt.value, w = Math.max(a0, a1); if (w > .02) { const n = a0 >= a1 ? j : next; v.fromArray(NP, 3 * n).applyMatrix4(wayG.matrix); v.z += .012; pt.set(v.x, v.y, v.z, 2.2 * Math.abs(a0 - a1)); U.uPc.value.fromArray(nerve); } else { pt.set(cellAt[0], cellAt[1] + .02, cellAt[2], 0); }
-    // a fibre that pulls grows a little thicker. Where `gap` takes over (S.gap_a: how far it is in) its fibre and its nerve's end stand in the place of ours: ours lie a hair over them until theirs have light, then under; the light goes, the bed sinks away and the other twigs draw back
-    const ga = all > 0 ? 0 : clamp(S.gap_a || 0, 0, 1), dim = 1 - sm(0, .55, ga); U.uGo.value.set(-.018 * sm(.35, .62, ga), Math.pow(sm(.30, 1, ga), 1.5), .010 * sm(.55, 1, un) * (all > 0 ? .5 : 1), 0);
+    // a fibre that pulls grows a little thicker. Where `gap` takes over (S.gap_a: how far it is in) its fibre and its nerve's end stand in the place of ours. Never both at once: up to the middle a light grows at the nerve's end, the bed sinks away and the other twigs draw back; there, in one frame, all of ours is gone and theirs is there
+    const ga = all > 0 ? 0 : clamp(S.gap_a || 0, 0, 1), dim = 1 - sm(0, .42, ga); if (gone !== ga >= .5) { gone = ga >= .5; set.group.traverse(o => { o.layers.mask = gone ? 0 : 1; }); } U.uGo.value.set(0, sm(.02, .48, ga), .010 * sm(.55, 1, un) * (all > 0 ? .5 : 1), 0);
     // the twigs, step by step; the five ends; their fibres, from the middle out, then all of them while it lasts
     const T = clamp(un / .38, 0, 1) * 9, st = Math.floor(T), tw = Math.min(1.02, (st + sm(.45, 1, T - st)) / 9 + .02), go = un > 0 ? 1 : 0, touch = sm(.34, .42, un), wave = clamp((un - .38) / .52, 0, 1); U.uTw.value.set(tw, go * (1 - sm(.36, .44, un)), dim * touch * (.35 + .65 * (1 - sm(.44, .8, un))), all > 0 ? run * 1.02 - .02 * (run > 0 ? 0 : 5) : -9);
-    U.uUn.value.set(wave * 1.45 - .12, dim * touch * (.86 + .14 * Math.sin(t * 2.1)), .72 * sm(.30, .62, un), touch * (1 - sm(.75, 1, wave)));
-    for (let i = 0; i < 5; i++) at(3 + i, feet[i][0], feet[i][1], feet[i][2] + .03, .17, (i > 2 ? 0 : .40) * dim * touch * (1 - .75 * sm(.44, .85, un))); at(8, 0, 0, 0, 0, 0); at(9, 0, 0, 0, 0, 0);
+    U.uUn.value.set(wave * 1.45 - .12, (.18 + .82 * dim) * touch * (.86 + .14 * Math.sin(t * 2.1)), .72 * sm(.30, .62, un), touch * (1 - sm(.75, 1, wave)));
+    for (let i = 0; i < 5; i++) at(3 + i, feet[i][0], feet[i][1], feet[i][2] + .03, .17, (i > 2 ? 0 : .40) * dim * touch * (1 - .75 * sm(.44, .85, un))); { const l = sm(.20, .5, ga); at(8, 0, 0, 0, 0, 0); at(9, 0, -.035, .22, .46, .275 * l); for (let i = 10; i < 13; i++) at(i, 0, -.035, .22, .19, l); }   // (the light in which our nerve ending becomes theirs)
     if (all > 0 && run > 0 && run < 1) { const q = D.line, x = run * (q.length - 1), i = Math.min(q.length - 2, Math.floor(x)), f = x - i; at(8, lerp(q[i][0], q[i + 1][0], f), lerp(q[i][1], q[i + 1][1], f), lerp(q[i][2], q[i + 1][2], f), .16, .6); }
-    glow.sent(); const dark = .22 * lit * (1 - all) + .30 * on * (1 - endOn) + .16 * endOn * sm(0, .5, un), low = inn * (1 - endOn); fx.gain((1 - dark) * (1 - .06 * low), (1 - .7 * dark) * (1 - .42 * low));
+    glow.sent(); const dark = .22 * lit * (1 - all) + .30 * on * (1 - endOn) + .16 * endOn * sm(0, .5, un), low = inn * (1 - endOn); fx.gain((1 - dark) * (1 - .06 * low), (1 - .7 * dark) * (1 - .42 * low), 1, 1 - .30 * sm(.2, .5, ga));
   }
   fx.fog(3.4, .10);
   return Object.assign(set, {
