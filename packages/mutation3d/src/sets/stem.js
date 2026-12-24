@@ -42,7 +42,7 @@ void main() {
       NDG.visible = nd > .01; NDG.position.y = -.10 * (1 - nd); NDG.scale.setScalar(Math.max(.001, .6 + .4 * nd)); if (nd > .01) { for (let k = 0; k < 20; k++) { const e = sm(nd * 2.4 - k * .06); q.identity(); rings.put(k, nx(k), ny(k), .55, q, Math.max(.001, e)); q.setFromAxisAngle(Z, Math.PI * (.5 + .42 * Math.sin(t * (.4 + .05 * k) + k * 1.9))); nds.put(k, nx(k), ny(k), .55, q, Math.max(.001, e)); } rings.done(); nds.done(); }
     },
     anchors: { pair: [.44, -.62 + U * 1.05, .2], block: [.95, 1.05, 0], block2: [.95, -.50, 0], needles: [.88, .18, .55], loop: [-.05, .62, 0] },
-    cam: { default: [-10, 8, 2.45, -.05, -.08, 0], pair: [-16, 6, 1.45, -.05, -.25, 0], count: [-8, 10, 4.6, .45, .08, 0], small: [-14, 18, .44, .93, -.59, 0], needles: [-4, 8, 2.75, .62, -.22, .2] },
+    cam: { default: [-10, 8, 2.45, -.05, -.08, 0], pair: [-16, 6, 1.45, -.05, -.25, 0], count: [-8, 10, 4.6, .45, .08, 0], small: [-14, 18, .44, .93, -.59, 0], needles: [-4, 8, 2.75, .62, -.22, .2], all: [-6, 9, 3.7, .42, -.14, 0] },
     controls: [{ key: 'step', label: 'The pair', options: [['0', 'Whole'], ['1', 'One changed'], ['2', 'Both changed']] }, { key: 'n', label: 'Letters linked', options: [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['5', '5'], ['10', '10']] }],
     explore(c) { return { stem_step: +c.step, stem_n: +c.n, stem_nd: c.n === '10' ? 1 : 0, stem_hair: 1 }; },
   });

@@ -1,6 +1,6 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "ac6a51c07db684c6",
+  "own": "033933355ac5c00e",
   "defaults": ["e1_head","e5_xr","e6_panels"],
   "extends": ["e2_scene","e7_app"],
   "takes": ["mutation/data","mutation/mmath"],

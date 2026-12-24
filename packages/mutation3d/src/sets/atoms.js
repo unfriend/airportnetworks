@@ -38,7 +38,7 @@ void main() {
   vec4 a = texelFetch(uTab, ivec2(3 * i, k), 0), e = texelFetch(uTab, ivec2(3 * i + 1, k), 0), f = texelFetch(uTab, ivec2(3 * i + 2, k), 0); mat3 R = mat3(modelViewMatrix) / length(modelViewMatrix[0].xyz);
   ball(iP.xyz + rot(iQ, a.xyz) * s, a.w * s, rot(iQ, e.xyz) * (1. - iS.y * .7), R); vR.y = mix(e.w, .78, iS.y); vG = iL.x;
   vec3 let4 = uLet[k & 3]; if (k > 7 && k < 12) let4 = uLet[k == 8 || k == 9 ? 3 : k == 10 ? 1 : 2]; vec3 back = mix(uOld, uNew, iS.w); back = f.x > 1.5 ? back * vec3(1.02, .93, .82) * (1. - .22 * f.y) : back * (.92 - .16 * f.y); if (k == 12) back = vec3(.47, .40, .36) * (1. - .35 * f.y);
-  vC = f.x < .5 ? let4 * (1. - .17 * f.y) : back; vC = mix(vC, vec3(dot(vC, vec3(.3, .55, .15))) * .55, iL.z) * uPart[int(iS.z + .5)] + (f.x < .5 ? let4 : back) * (iL.y * uMark + uFront * exp(-(uGrow - iL.w) * .45));   // (uFront: what has just been made glows)
+  vC = f.x < .5 ? let4 * (1. - .17 * f.y) : back; vC = mix(vC, vec3(dot(vC, vec3(.3, .55, .15))) * .55, iL.z) * uPart[int(iS.z + .5)] + (f.x < .5 ? let4 : back) * (iL.y * uMark * uPart[int(iS.z + .5)] + uFront * exp(-(uGrow - iL.w) * .45));   // (uFront: what has just been made glows)
 }`;
   function nuc(set, n, o) {
     const g = new THREE.InstancedBufferGeometry(), w = LK.file('atoms').w, p = new Float32Array(3 * w); for (let i = 0; i < w; i++) p[3 * i] = i; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.instanceCount = n;

@@ -36,7 +36,9 @@ const PANES = {
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['copy_live', 'tree_pick']);
 // (sound effects: a control changed)
-function ctlSound(k, key, v) { if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else if (k === 'machine') sfxAct('ratchet', k, null, { dur: .9 }); else if (k === 'needles' && key === 'n' && v !== '0') sfxAct('patter', k, null, { dur: 1.4 }); else if (k === 'stem' && key === 'n') sfxAct('grow', k, null, { dur: 1.2 }); else sfxAct('step', k, null); }
+// (letters linked: the needles stand beside the fold, so the view opens to hold them both)
+const HOME = { machine: 'all' }, homeOf = k => viewCam(k) || (k === 'stem' && ctlValue('stem', ctlOf('stem', 'n')) !== '0' ? 'all' : HOME[k]) || 'default';
+function ctlSound(k, key, v) { if (k === 'stem' && key === 'n' && APP.mode === 'explore' && X.scene === k && !XR.on && !SWAP.on) flyTo(view(k, v === '0' ? 'default' : 'all'), 1.8); if (key === 'view') sfxAct('whoosh', k, null, { dur: .7, pitch: 1.1 }); else if (k === 'machine') sfxAct('ratchet', k, null, { dur: .9 }); else if (k === 'needles' && key === 'n' && v !== '0') sfxAct('patter', k, null, { dur: 1.4 }); else if (k === 'stem' && key === 'n') sfxAct('grow', k, null, { dur: 1.2 }); else sfxAct('step', k, null); }
 // what the picked branch adds to the scenes' own controls (the one picked before stays named while its light goes)
 let brWas = 0;
 function exploreMore(tg, c) {
@@ -54,7 +56,7 @@ function openScene(k, fly = true) {
 function swapStep(tg) {
   let busy = false; for (let i = 0; i < SWAP.a.length; i++) { const [k, a] = SWAP.a[i]; if (k === X.scene || !(XS[a] > 0)) continue; if (XS[a] < .06) XS[a] = 0; else busy = true; }
   if (busy) { tg[X.scene + '_a'] = 0; return; } if (!SWAP.on) return;
-  const vn = viewCam(X.scene) || 'default', v = SWAP.v || view(X.scene, vn), f = fitShift(X.scene, vn); SWAP.on = false; SWAP.v = null; orbit.cur = [v[0] - 7, v[1], v[2] * 1.13, v[3], v[4], v[5]]; flyTo(v, 2.2); for (let i = 0; i < 3; i++) EXV[7 + i] = f[i]; GL.nf = narrowOf(X.scene, vn);
+  const vn = homeOf(X.scene), v = SWAP.v || view(X.scene, vn), f = fitShift(X.scene, vn); SWAP.on = false; SWAP.v = null; orbit.cur = [v[0] - 7, v[1], v[2] * 1.13, v[3], v[4], v[5]]; flyTo(v, 2.2); for (let i = 0; i < 3; i++) EXV[7 + i] = f[i]; GL.nf = narrowOf(X.scene, vn);
 }
 // --------------------------------------------------------------- actions --
 function setBr(b, ui) {

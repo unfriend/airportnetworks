@@ -37,7 +37,7 @@ SETS.tree = function (K) {
     params: { tree_a: 0, tree_grow: 1, tree_mark: 0, tree_path: 0, tree_pick: 0, tree_only: 0, tree_turn: 0 },
     update(S, t) {
       const g = clamp(S.tree_grow, 0, 1), y = y0 + g * (top - y0 + .1); nuc.u.uGrow.value = g > .999 ? 1e6 : (y - y0) * yk; nuc.u.uFront.value = g > .999 ? 0 : 1.1; nuc.u.uMark.value = 1.15 * S.tree_mark; G.rotation.y = S.tree_turn;
-      const pk = Math.round(S.tree_pick), pa = clamp(S.tree_path, 0, 1), po = clamp(S.tree_only, 0, 1); for (let b = 0; b < 15; b++) who[b] = 1 - .93 * pa * (b && PATH.has(b - 1) ? 0 : 1) - (pk ? (b === pk ? 0 : .82 * po) : 0);
+      const pk = Math.round(S.tree_pick), pa = clamp(S.tree_path, 0, 1), po = clamp(S.tree_only, 0, 1); for (let b = 0; b < 15; b++) who[b] = 1 - .93 * pa * (b && PATH.has(b - 1) ? 0 : 1) - (pk ? (b === pk ? 0 : .955 * po) : 0);
       swaps.forEach((s, i) => { const age = (y - s.p.y) * 2.6, on = age <= 0 ? 0 : 1; sparks.put(i, s.p.x, s.p.y, s.p.z, on * (S.tree_mark * .26 * who[s.b + 1] * (.8 + .2 * Math.sin(t * 1.7 + i)) + (g < .999 ? 1.1 * Math.exp(-age * 5) : 0)), 1 + (g < .999 ? 1.2 * Math.exp(-age * 5) : 0)); }); sparks.done();
     },
     anchors,
