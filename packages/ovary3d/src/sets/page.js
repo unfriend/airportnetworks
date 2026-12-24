@@ -57,7 +57,7 @@ SETS.page = calmParts(function* (K) {
   sh = mix(1.0, sh, uSolid); pic *= sh * mix(vec3(1.0), mix(vec3(0.93, 0.88, 1.0), vec3(1.05, 1.0, 0.94), clamp(sh, 0.0, 1.0)), uSolid);
   // a scar the light has come to keeps some of it: pale, warm from within, most where it is thin
   float nv = clamp(dot(N, normalize(vV)), 0.0, 1.0), mine = k_ == 2.0 ? smoothstep(-0.02, 0.05, uRun.w - vCol.y) : 0.0, own_ = max(uRise[2], 0.0) * mine;
-  pic = mix(pic, vec3(1.0, 0.90, 0.80) * (lq * sh * sh * (0.36 + 0.52 * dot(pic, vec3(0.3, 0.5, 0.2)))), 0.60 * own_) + vec3(1.0, 0.70, 0.42) * (own_ * lq * (0.04 + 0.26 * (1.0 - nv) * (1.0 - nv)));
+  pic = mix(pic, vec3(1.0, 0.90, 0.80) * (lq * sh * sh * (uFin > 0.5 ? 1.0 : 0.62) * (0.36 + 0.52 * dot(pic, vec3(0.3, 0.5, 0.2)))), (uFin > 0.5 ? 0.60 : 0.72) * own_) + vec3(1.0, 0.70, 0.42) * (own_ * lq * (0.04 + 0.26 * (1.0 - nv) * (1.0 - nv)));
   // the running light itself on what it passes
   { vec3 w_ = pgBend(uRun.xyz) - vB; float d2 = dot(w_, w_); pic += vec3(1.0, 0.70, 0.40) * (pic + 0.10) * (smoothstep(0.0, 0.05, uRun.w) * (1.0 - smoothstep(0.94, 1.0, uRun.w)) * lq * 0.085 * max(dot(N, normalize(w_)), 0.0) / (d2 + 0.020)); }
   if (vCol.w > 0.5) pic += vec3(1.0, 0.86, 0.80) * (lq * uRise[3] * 0.16 * (1.0 - nv));   // (an egg: light goes a little way into it)
@@ -114,7 +114,7 @@ SETS.page = calmParts(function* (K) {
   vCol.rgb = mix(mix(vec3(0.896, 0.485, 0.723), vec3(0.600, 0.470, 0.905), smoothstep(-0.25, 0.35, dh - de)), vec3(0.930, 0.760, 0.645), smoothstep(0.50, 0.70, dot(vMean, vec3(0.3, 0.5, 0.2)))) * (0.72 + 0.34 * fract(43.7 * iQuat.x + 91.3 * iQuat.y)); vFig = vec4((iQuat.w + 0.5 + position.x * 1.25) / 12.0, 0.5 + position.y, away, exp2(-70.0 * (go - 0.12) * (go - 0.12)));
   if (go < 0.0 || left <= 0.0 || uRead.y < 0.5) on = 0.0; at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); }`,   // (its color by its own dyes: blue goes to lilac, pink to rose, pale to cream)
       body: `float clear, lamp = uLamp.x, k_ = vFig.z; vec3 pic = pgPic(vXY, vec2(1.0), lamp, clear); pic = mix(pic, vMean * lamp, smoothstep(0.0, 0.35, k_)); float ink = texture2D(uFig, vFig.xy).r, a_ = mix(1.0, ink, smoothstep(0.35, 0.85, k_));
-  pic = mix(pic, vCol.rgb * (uFin > 0.5 ? 1.35 : 0.90), smoothstep(0.35, 0.85, k_)) + vec3(1.0, 0.62, 0.30) * (0.45 * vFig.w); if (a_ < 0.10) discard; ${PANE} m.coat = 0.0; m.open = 0.0; pgA = a_; pgV = smoothstep(0.0, 0.6, vOn);` }), () => true, true);
+  pic = mix(pic, vCol.rgb * (uFin > 0.5 ? 1.35 : 0.90), smoothstep(0.35, 0.85, k_)) + vec3(1.0, 0.62, 0.30) * ((uFin > 0.5 ? 0.45 : 0.22) * vFig.w); if (a_ < 0.10) discard; ${PANE} m.coat = 0.0; m.open = 0.0; pgA = a_; pgV = smoothstep(0.0, 0.6, vOn);` }), () => true, true);
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 31; set.group.add(e); return e;
   })();
   yield;
@@ -152,7 +152,7 @@ SETS.page = calmParts(function* (K) {
   })();
   // dust in the light before the page
   { const n = 90, e = FX.glow(set, n, { light: .55, fall: 3, uniforms: Y.own, head: BENDS + 'uniform vec4 uLamp, uRun;', move: 'float a_ = 61.0 * fract(P.x * 7.3 + P.y * 3.1); P += vec3(0.05 * sin(uT * 0.11 + a_), 0.06 * sin(uT * 0.08 + 1.7 * a_), 0.05 * sin(uT * 0.09 + 2.3 * a_)); light *= uLamp.y * (0.55 + 0.45 * sin(uT * 0.6 + a_)); if (r > 0.02) { P = pgBend(uRun.xyz); light = 1.6 * smoothstep(0.0, 0.03, uRun.w) * (1.0 - smoothstep(0.95, 1.0, uRun.w)); }' });
-    for (let i = 0; i < n; i++) { const x = (r() - .5) * 3.4, y = (r() - .5) * 2.2, z = .12 + 1.0 * r() * r(); e.at.iPos.set([...bend(x, y, z), .0045 + .008 * r() * r()], 4 * i); e.at.iCol.set([255, 236, 230, 70 + 110 * r()], 4 * i); } e.at.iPos.set([0, 0, .4, .030], 0); e.at.iCol.set([255, 196, 128, 255], 0); e.sent(); root.add(e); }   // (the first of them is the small warm light that runs over the scars)
+    for (let i = 0; i < n; i++) { const x = (r() - .5) * 3.4, y = (r() - .5) * 2.2, z = .12 + .60 * r() * r(); e.at.iPos.set([...bend(x, y, z), .0045 + .008 * r() * r()], 4 * i); e.at.iCol.set([255, 236, 230, 70 + 110 * r()], 4 * i); } e.at.iPos.set([0, 0, .4, .030], 0); e.at.iCol.set([255, 196, 128, 255], 0); e.sent(); root.add(e); }   // (the first of them is the small warm light that runs over the scars)
   yield;
   // ----------------------------------------------------------------
   // (asked as the picture is drawn, not in update: the forest may come or go in this very frame, after the page's turn, and for that one frame nobody would show the square)
@@ -166,7 +166,7 @@ SETS.page = calmParts(function* (K) {
     // solid: all of it stands out by half at first; once some are named, these by their whole height, the rest hardly
     { const any = Math.min(some, 1), near = [uKa.value.x, uKa.value.y, uKa.value.z, uKa.value.w, uKb.value]; for (let i = 0; i < 5; i++) uRise.value[i] = so * lerp(.55, lerp(.14, 1, near[i]), any); }
     // the small warm light on its way over the scars, evenly; what it has passed stays lit as long as the page is solid
-    { const u = LINE(c('page_mark')), G_ = SETS.page.way.y; let i = 1; while (i < G_.length - 1 && u > G_[i][2]) i++; const a = G_[i - 1], b = G_[i], q = clamp((u - a[2]) / (b[2] - a[2]), 0, 1); uRun.value.set(lerp(a[0], b[0], q), lerp(a[1], b[1], q), .40 + .03 * Math.sin(9 * u), so > .001 ? u : 0); }
+    { const u = LINE(c('page_mark')), G_ = SETS.page.built.y.userData.way; let i = 1; while (i < G_.length - 1 && u > G_[i][2]) i++; const a = G_[i - 1], b = G_[i], q = clamp((u - a[2]) / (b[2] - a[2]), 0, 1); uRun.value.set(lerp(a[0], b[0], q), lerp(a[1], b[1], q), .40 + .03 * Math.sin(9 * u), so > .001 ? u : 0); }
     const quiet = (1 - .42 * st(0, .34, ri) * (1 - so)) * (1 - .66 * st(0, .16, ne)) * (1 - .45 * c('page_up')) * (1 - lerp(.17, .07, vo) * al),   // (the square left alone: the light the forest shows it in, sets/grove.js, so neither comes nor goes with a jump)
        apart = tl > .001 || vo > .001, both = y * o, keep = lerp(1, lerp(.30, .56, so), Math.min(some, 1));
     for (const P of BOTH) {
@@ -187,7 +187,7 @@ SETS.page = calmParts(function* (K) {
     mood: { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 },
     params: Object.assign({ page_light: 1, page_solid: 0, page_rings: 0, page_tiles: 0, page_votes: 0, page_paint: 0, page_net: 0, page_young: 1, page_old: 0, page_one: 0, page_alone: 0, page_mark: 0, page_read: 0, page_up: 0, page_kind: -1 }, kinds),
     update,
-    anchors: { center: [0, 0, 0], vessel: first(0), macrophage: first(1), albicans: first(2), follicle: first(3), cyst: first(4), square: ONE.at.slice(0, 3), net: [.2, .2, .2] },
+    anchors: { center: [0, 0, 0], vessel: first(0), macrophage: first(1), albicans: first(2), follicle: first(3), cyst: first(4), square: [ONE.at[0] - ONE.at[3] / 2, ONE.at[1] - ONE.at[3] / 2 - .035, ONE.at[2]], net: [.2, .2, .2] },
     labels: KIND.map((k, i) => ({ text: () => [T('kn.' + k), ''], at: k, cls: ['mag', 'grn', '', 'amb', 'cyn'][i], alpha: S => (S.page_young > .5 && S.page_old < .5 && Math.round(S.page_kind) === i ? 1 : 0) })),
     // (default: the bench's `up`; both: the two pages side by side; seat: a headset's)
     cam: { default: [0, 2, 3.05, 0, 0, 0], near: [-10, 3, 2.1, -.26, .08, 0], side: [31, 9, 3.0, 0, 0, .1], one: OVARY3D_DATA.place.view.one, both: [0, 3, 3.6, 0, 0, 0] },
@@ -201,8 +201,9 @@ SETS.page = calmParts(function* (K) {
 // ---------------------------------------------------------------- the page as a body (above), built at the load, a slice a step
 // Every thing by the numbers page-paint.py cuts it from: rounds by their half sizes and waves, scars by how far out their skin lies, vessels by their run and radius
 SETS.page.built = {};
-SETS.page.build = function* (s) {
-  const M = MODELS.meta('page'), A = n => MODELS.arr('page', s + n), KW = M.waves, T = M.T, { sin, cos, asin, hypot, PI, sqrt, max, min, round } = Math, P = [], B = [], U = [], D = [], I = []; let n = 0;
+// (numbers in, numbers out, nothing of three.js: so a Worker can do it as well. M: data/page.bin's head; A(name): one of its arrays, of the page s)
+SETS.page.build = function* ({ M, A, s }) {
+  const KW = M.waves, T = M.T, { sin, cos, asin, hypot, PI, sqrt, max, min, round } = Math, P = [], B = [], U = [], D = [], I = []; let n = 0;
   const waves = (x, y, z, ph, f) => { let w = 0; for (let i = 0; i < 6; i++) w += sin(f * (1 + .37 * i) * (KW[i][0] * x + KW[i][1] * y + KW[i][2] * z) + ph[i]) / (1 + .45 * i); return w / 2.1; };
   // how far the tissue swells, by how far in from its rim (M.edge's places, their steps smoothed away): a cushion, a little uneven
   const [EW, EH, EX, EY] = M.edge, E = A('edge'), G = new Float32Array(EW * EH), UP = .13, IN = .235; for (let j = 0; j < EH; j++) for (let i = 0; i < EW; i++) { let a = 0, c = 0; for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) { const w = (2 - y * y) * (2 - x * x); a += w * E[min(EH - 1, max(0, j + y)) * EW + min(EW - 1, max(0, i + x))]; c += w; } G[j * EW + i] = a / c / 255 * .92 - .66; } yield 0;
@@ -233,13 +234,13 @@ SETS.page.build = function* (s) {
     if (egg && kind === 3) { const [, x, y, , g] = egg, z = stage === 3 ? .012 + .72 * (g + .042) : .62 * Q * .55, S_ = round(20 + 200 * g); patch(12, S_, (j, i) => { const t = j / 12 * 2.0, a = i / S_ * 2 * PI, k = sin(t), b = min(k, .97) * (t > PI / 2 ? 1.02 : 1); return [x + g * k * cos(a), y + g * k * sin(a), z + g * cos(t), x + g * b * cos(a), y + g * b * sin(a)]; }, { kind: 3, wet: 1, egg: 1 }); }
     if (!(q % 90)) yield 0;
   }
-  // ---- scars: lumps of many lobes grown into each other, one after another in the running light's way (SETS.page.way: from the left over the largest, x, y and how far along)
+  // ---- scars: lumps of many lobes grown into each other, one after another in the running light's way (way: from the left over the largest, x, y and how far along)
   const lb = A('lb'), Z = []; for (let q = 0; q < lb.length; q += 4 + 4 * lb[q + 3]) Z.push({ x: lb[q], y: lb[q + 1], R: lb[q + 2], B: Array.from({ length: lb[q + 3] }, (_, i) => lb.subarray(q + 4 + 4 * i, q + 8 + 4 * i)) });
   const W = [Z.reduce((a, b) => (b.x < a.x ? b : a))]; { const big = Z.reduce((a, b) => (b.R > a.R ? b : a)), left = Z.filter(z => z !== W[0]); let next = big === W[0] ? null : big; while (left.length) { const l = W[W.length - 1], z = next || left.reduce((a, b) => (hypot(b.x - l.x, b.y - l.y) < hypot(a.x - l.x, a.y - l.y) ? b : a)); next = null; W.push(z); left.splice(left.indexOf(z), 1); } }
-  const way = [[W[0].x - .62, W[0].y + .10], ...W.map(z => [z.x, z.y]), [W[W.length - 1].x + .55, W[W.length - 1].y + .28]]; let sum = 0; for (let i = 0; i < way.length; i++) { if (i) sum += hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); way[i][2] = sum; } for (const p of way) p[2] /= sum; SETS.page.way = SETS.page.way || {}; SETS.page.way[s] = way;
+  const way = [[W[0].x - .62, W[0].y + .10], ...W.map(z => [z.x, z.y]), [W[W.length - 1].x + .55, W[W.length - 1].y + .28]]; let sum = 0; for (let i = 0; i < way.length; i++) { if (i) sum += hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); way[i][2] = sum; } for (const p of way) p[2] /= sum; 
   for (const z of Z) {
     const sides = round(34 + 210 * z.R), rows = round(9 + 52 * z.R), rim = Float32Array.from({ length: sides }, (_, i) => { const c = cos(i / sides * 2 * PI), v = sin(i / sides * 2 * PI); let far = 0; for (const [bx, by, bz, br] of z.B) { const x = bx - z.x, y = by - z.y, u = x * c + y * v, w = x * v - y * c, q = br * br - bz * bz - w * w; if (q > 0) far = max(far, u + sqrt(q)); } return far; }), edge = i => (rim[(i + sides - 1) % sides] + 2 * rim[i % sides] + rim[(i + 1) % sides]) / 4;
-    patch(rows, sides, (j, i) => { const k = sin(min(1, j / (rows - 1)) * PI / 2), a = i / sides * 2 * PI, x = z.x + k * edge(i) * cos(a), y = z.y + k * edge(i) * sin(a); if (j === rows) return [x, y, -.03]; let h = .80 * z.R * sqrt(1 - k * k); for (const [bx, by, bz, br] of z.B) { const d = 1.1 * br * br - (x - bx) ** 2 - (y - by) ** 2; if (bz > -.01 && d > 0) h = over(h, .72 * bz + .95 * sqrt(d), .05 * z.R + .012); } return [x, y, j === rows - 1 ? min(h, .3 * h + .004) : h]; }, { kind: 2, at: way[1 + W.indexOf(z)][2], wet: .72 }); yield 0;
+    patch(rows, sides, (j, i) => { const k = sin(min(1, j / (rows - 1)) * PI / 2), a = i / sides * 2 * PI, x = z.x + k * edge(i) * cos(a), y = z.y + k * edge(i) * sin(a); if (j === rows) return [x, y, -.03]; let h = 1.10 * z.R * sqrt(1 - k * k); for (const [bx, by, bz, br] of z.B) { const d = 1.1 * br * br - (x - bx) ** 2 - (y - by) ** 2; if (bz > -.01 && d > 0) h = over(h, .72 * bz + .95 * sqrt(d), 1.6 * (.05 * z.R + .012)); } return [x, y, j === rows - 1 ? min(h, .3 * h + .004) : h]; }, { kind: 2, at: way[1 + W.indexOf(z)][2], wet: .72 }); yield 0;
   }
   // ---- vessels: the tube itself, out of its cut to its own next cut, the picture of it carried up on its end; and the branches that leave it on the way
   const tb = A('tb'), tp = A('tp'); let at = 0; for (let q = 0; q < tb.length; q += 11) {
@@ -253,7 +254,8 @@ SETS.page.build = function* (s) {
         for (let i = 0; i < 7; i++) { const g = i / 7 * 2 * PI, r = c[3] * (j === 9 ? .25 : 1), h = home(i, .9); put([0, 1, 2].map(k => c[k] + (ref[k] * cos(g) + v[k] * sin(g)) * r), h[0], h[1], L); if (j) { const k = (i + 1) % 7, p = b2 + (j - 1) * 7, q2 = b2 + j * 7; I.push(p + i, p + k, q2 + k, p + i, q2 + k, q2 + i); } } } } yield 0;
   }
   const N = new Float32Array(3 * n); for (let f = 0; f < I.length; f += 3) { const a = 3 * I[f], b = 3 * I[f + 1], c = 3 * I[f + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const i of [a, b, c]) { N[i] += x; N[i + 1] += y; N[i + 2] += z; } } yield 0;
-  const g = new THREE.BufferGeometry(), nb = new Int8Array(3 * n); for (let i = 0; i < 3 * n; i += 3) { const l = hypot(N[i], N[i + 1], N[i + 2]) || 1; for (let k = 0; k < 3; k++) nb[i + k] = round(127 * N[i + k] / l); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nb, 3, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(B, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(Uint8Array.from(D), 4, true)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+  const nb = new Int8Array(3 * n); for (let i = 0; i < 3 * n; i += 3) { const l = hypot(N[i], N[i + 1], N[i + 2]) || 1; for (let k = 0; k < 3; k++) nb[i + k] = round(127 * N[i + k] / l); }
+  return { P: Float32Array.from(P), N: nb, C: Float32Array.from(B), D: Uint8Array.from(D), U: Float32Array.from(U), I: n > 65535 ? Uint32Array.from(I) : Uint16Array.from(I), way };
 };
-SETS.page.prep = ms => { if (!MODELS.prep('page', ms)) return false; const B = SETS.page.built, t0 = performance.now(); for (const s of ['y', 'o']) while (!B[s]) { const j = SETS.page.job || (SETS.page.job = SETS.page.build(s)), r = j.next(); if (r.done) { B[s] = r.value; SETS.page.job = null; } if (performance.now() - t0 > 7) return !!(B.y && B.o); } return true; };
+SETS.page.shape = v => { const g = new THREE.BufferGeometry(), at = (k, a, w, one) => g.setAttribute(k, new THREE.BufferAttribute(a, w, one)); at('position', v.P, 3, false); at('normal', v.N, 3, true); at('color', v.C, 3, false); at('aMat', v.D, 4, true); at('aUv', v.U, 2, false); g.setIndex(new THREE.BufferAttribute(v.I, 1)); g.userData.way = v.way; return g; };
+SETS.page.prep = ms => { if (!MODELS.prep('page', ms)) return false; const B = SETS.page.built, t0 = performance.now(); for (const s of ['y', 'o']) while (!B[s]) { const j = SETS.page.job || (SETS.page.job = SETS.page.build({ M: MODELS.meta('page'), A: n => MODELS.arr('page', s + n), s })), r = j.next(); if (r.done) { B[s] = SETS.page.shape(r.value); SETS.page.job = null; } if (performance.now() - t0 > 7) return !!(B.y && B.o); } return true; };
