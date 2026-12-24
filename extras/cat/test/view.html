@@ -25,7 +25,7 @@ V.many = (list, o) => {
   o = Object.assign({ lag: 0.09, shells: 4, draw: true }, o); const d = CAT.debug; V.lag = o.lag;
   V.dev = list.map((c, i) => { const B = d.makeBody(), N = d.makeMind(B); N.id = 'c' + i; d.place(B, c.x, c.z, c.yaw || 0); d.step(B, 0); N.ball.on = !!c.ball; if (c.ball) Object.assign(N.ball, c.ball); d.begin(N, 'attend', 4); return { i, N, B, led: null, R: new Map(), q: [], O: Object.assign({ ok: true, x: 0, y: 1.6, z: 0, fx: 0, fz: 1, hands: [{ ok: false }, { ok: false }] }, c.O) }; });
   for (const D of V.dev) for (const E of V.dev) if (E !== D) { const R = { id: E.N.id, B: d.makeBody(), at: 0, fade: 1 }; d.place(R.B, E.B.x, E.B.z, E.B.yaw); d.step(R.B, 0); D.R.set(E.N.id, R); }
-  if (o.draw) { V.k.g.visible = false; V.looks = V.dev.map((D, i) => { const k = d.makeLook(o.shells); d.eyeOf(k); k.coat(i % 4); k.U.uPix.value = H / Math.tan(cam.fov * Math.PI / 360); scene.add(k.g); return k; }); scene.add(d.root()); }
+  if (o.draw) { V.k.g.visible = false; V.looks = V.dev.map((D, i) => { const k = d.makeLook(o.shells); d.eyeOf(k); k.coat(i % 6); k.U.uPix.value = H / Math.tan(cam.fov * Math.PI / 360); scene.add(k.g); return k; }); scene.add(d.root()); }
 };
 V.body = i => (i ? V.dev[0].R.get('c' + i).B : V.dev[0].B);
 V.stepMany = dt => {

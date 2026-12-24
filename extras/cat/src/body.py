@@ -70,6 +70,7 @@ cone('spineA', (0, 22.7, 10.5), (0, 24.0, -1), 1.7, 2.2, 2.4, {'chest': .5, 'bac
 cone('spineB', (0, 24.0, -1), (0, 24.4, -11), 2.2, 2.3, 2.4, {'back': .3, 'loin': .5, 'hips': .2})
 ell('brisket', (0, 17.5, 11.5), (3.35, 3.9, 3.9), 2.6, {'chest': 1})
 cone('neck', (0, 20.4, 10.4), (0, 23.9, 16.2), 4.35, 3.55, 2.6, {'neck': .6, 'neck2': .4})
+ell('nape', (0, 23.5, 11.4), (2.5, 2.7, 4.2), 2.4, {'neck': .5, 'chest': .3, 'neck2': .2}, R=rot(-10))
 cone('throat', (0, 18.4, 12.4), (0, 22.0, 17.4), 3.2, 2.7, 2.4, {'neck': .7, 'neck2': .3})
 # -- the hind leg
 T_, K_, A_, M_ = jt('thighL'), jt('shinL'), jt('footL'), jt('toesHL')
@@ -103,28 +104,28 @@ OPEN = 13.0
 def jaw(p):
     o = jt('jaw'); return o + rot(OPEN) @ (np.array(p, float) - o)
 SC[0] = HS; hd = {'head': 1}; jw = {'jaw': 1}
-ell('skull', H(0, .95, -.5), (3.62, 3.35, 4.1), 1.6, hd)
+ell('skull', H(0, .95, -.5), (3.80, 3.30, 4.1), 1.6, hd)
 ell('brow', H(0, 1.35, 1.5), (2.75, 2.05, 1.75), 1.0, hd)
-ell('cheek', H(2.6, -1.1, .7), (1.92, 1.95, 2.45), 1.1, hd, True)
-ell('jowl', H(1.85, -2.45, .75), (1.7, 1.5, 2.4), 1.1, {'head': .6, 'jaw': .4}, True)
+ell('cheek', H(2.72, -.50, .35), (1.78, 1.95, 2.45), 1.2, hd, True)   # (widest at the eyes, as measured, not at the jaw)
+ell('jowl', H(1.90, -2.05, .55), (1.62, 1.60, 2.4), 1.2, {'head': .6, 'jaw': .4}, True)
 cone('bridge', H(0, .95, 2.75), H(0, -1.62, 4.72), 1.15, .72, .8, hd, flat=1.0)
 cone('sidenose', H(1.05, -1.0, 2.8), H(.85, -2.3, 4.1), 1.15, .92, .8, hd, True)
-ell('pad', H(.84, -2.68, 4.32), (1.02, .76, .92), .4, hd, True, R=rot(0, 20, 0))
-ell('nose', H(0, -1.96, 5.2), (.52, .38, .34), .25, hd)
-ell('wing', H(.4, -1.98, 5.03), (.3, .27, .33), .2, hd, True)
-cone('jawbar', jaw(H(1.7, -2.7, .6)), jaw(H(.55, -3.5, 3.2)), 1.2, .85, .8, jw, True)
-ell('chin', jaw(H(0, -3.62, 3.62)), (1.02, .66, .9), .5, jw)
+ell('pad', H(.74, -2.72, 4.34), (.95, .74, .90), .4, hd, True, R=rot(0, 20, 0))
+ell('nose', H(0, -2.02, 5.16), (.42, .32, .34), .25, hd)
+ell('wing', H(.32, -2.00, 5.02), (.25, .22, .32), .2, hd, True)
+cone('jawbar', jaw(H(1.7, -2.7, .6)), jaw(H(.45, -3.42, 3.2)), 1.2, .74, .8, jw, True)
+ell('chin', jaw(H(0, -3.58, 3.62)), (1.0, .62, .92), .5, jw)
 
 EYE = jt('eyeL') ; ER = 1.2 * HS
 # (types: 0 ellipsoid, 1 round cone, 2 ear, 3 eye: the lids put on and the opening cut, 4 mouth)
 def ear_frame():
-    base, tip = H(3.2, 2.75, -.7), H(4.35, 6.75, -.45)
+    base, tip = H(3.02, 2.80, -.7), H(4.35, 7.0, -.45)
     v = tip - base; Lh = np.linalg.norm(v); v /= Lh
-    u = np.array([2.9, -1.75, -1.0]); u -= v * (u @ v); u /= np.linalg.norm(u)
+    u = np.array([2.9, -1.6, -.62]); u -= v * (u @ v); u /= np.linalg.norm(u)
     w = np.cross(u, v)          # its opening looks forward and a little outward
     return base, np.stack([u, v, w], 1), Lh
 b_, R_, Lh_ = ear_frame()
-put(dict(n='ear', t=2, c=b_, R=R_, r=np.array([1.78, Lh_, .115]), k=.55, op=0, b={'earL': 1}), True)
+put(dict(n='ear', t=2, c=b_, R=R_, r=np.array([2.15, Lh_, .115]), k=.55, op=0, b={'earL': 1}), True)
 
 def pack():
     n = len(P); t = np.zeros(n, np.int64); c = np.zeros((n, 3)); R = np.zeros((n, 3, 3)); r = np.zeros((n, 4)); k = np.zeros(n); bs = np.zeros((n, 4)); m = np.ones(n)
@@ -174,11 +175,12 @@ def smin(a, b, k):
     h = max(k - abs(a - b), 0.0) / k
     return min(a, b) - h * h * h * k * (1.0 / 6.0)
 
+TILT = .34   # (how the eyes slant: about 20 degrees, the inner corner low; model.py and cat.js draw the lids by the same)
 @njit(cache=True, fastmath=True)
 def lens(px, py, m):
     # the eye's opening seen from in front (cm from the eye's middle, m its side): a round almond, its inner corner low
-    ca, sa = np.cos(.17), np.sin(.17); a = px * m; u = ca * a + sa * py; v = -sa * a + ca * py
-    w, hu, hd = .95, .80, .70
+    ca, sa = np.cos(TILT), np.sin(TILT); a = px * m; u = ca * a + sa * py; v = -sa * a + ca * py
+    w, hu, hd = .96, .66, .60
     Ru = (w * w + hu * hu) / (2 * hu); Rd = (w * w + hd * hd) / (2 * hd)
     return max(np.sqrt(u * u + (v + Ru - hu) ** 2) - Ru, np.sqrt(u * u + (v - Rd + hd) ** 2) - Rd)
 

@@ -62,8 +62,8 @@ void main() {
   // (a shut eye: the rim round it, dark while it is open, goes over into the lid, lit as the lid on the ball is)
   vE = 0.0; if (uLid.x > 0.02 && p.z > uEyeC.z) {
     vec3 q = vec3(abs(p.x), p.yz) - uEyeC; if (dot(q, q) < uER * uER * 4.0) {
-      vec2 e = vec2(q.x - 0.16 * q.z, q.y) / uER * 1.2; e = vec2(0.9856 * e.x + 0.1692 * e.y, -0.1692 * e.x + 0.9856 * e.y);
-      float bow = 1.0 - e.x * e.x / 0.94, over = max(e.y - 0.86 * bow, -0.76 * bow - e.y);
+      vec2 e = vec2(q.x - 0.16 * q.z, q.y) / uER * 1.2; e = vec2(0.9428 * e.x + 0.3335 * e.y, -0.3335 * e.x + 0.9428 * e.y);
+      float bow = 1.0 - e.x * e.x / 0.94, over = max(e.y - 0.71 * bow, -0.65 * bow - e.y);
       vE = smoothstep(0.75, 0.20, over) * smoothstep(0.02, 0.7, uLid.x); N = normalize(mix(N, normalize(P - (p.x > 0.0 ? uEyeP[0] : uEyeP[1])), vE));
     }
   }
@@ -102,7 +102,7 @@ void main() {
   if (uDye > 0.0) { float sat = (c.g - c.b) / max(c.r, 0.01), k = smoothstep(0.10, 0.20, sat); c = mix(c, vec3(dot(c, vec3(0.35, 0.45, 0.20))), 0.85 * smoothstep(0.065, 0.12, sat)); c = mix(c, mix(uDark, uPale, smoothstep(0.30, 0.80, c.r)), k); }   // (another cat: its ginger dyed)
   float occ = f.g * f.g;
   // (the roots lie in the shade of the hairs over them)
-  float deep = mix(1.0, mix(0.58, 1.08, clamp(vH * 1.0 + 0.12 + 0.25 * f.r, 0.0, 1.0)), clamp(vLen * 1.6, 0.0, 1.0));
+  float deep = mix(1.0, mix(0.60, 1.10, clamp(vH * 0.85 + 0.08 + 0.42 * f.r, 0.0, 1.0)), clamp(vLen * 1.6, 0.0, 1.0));
 #ifdef LAYER
   vec3 o = c * (vA * mix(0.35, 1.0, occ) + vK * mix(0.55, 1.0, occ)) * deep + (c * 0.6 + 0.12) * vS;
   o = mix(o, mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * (vK + vA) * 0.75, vE);
@@ -157,16 +157,16 @@ void main() {
   }
   vec3 v = normalize(vV), n = normalize(vL);
   // the lids, drawn on the ball: almond when open, meeting low in a soft bow
-  float m = vS < 0.5 ? 1.0 : -1.0; vec2 e = vec2(vH.x * m - 0.16 * vH.z, vH.y) / uER * 1.2; e = vec2(0.9856 * e.x + 0.1692 * e.y, -0.1692 * e.x + 0.9856 * e.y);
-  float bow = 1.0 - e.x * e.x / 0.94, shut = -0.36 * bow + 0.05, lx = clamp(uLid.x, 0.0, 1.0), hi = mix(0.86 * bow + 0.06, shut, uLid.x * mix(0.72, 1.0, lx)) - 0.20 * e.x * lx * (1.0 - lx * lx) * 2.6, lo = mix(-0.76 * bow - 0.06, shut, uLid.y), over = max(e.y - hi, lo - e.y);
+  float m = vS < 0.5 ? 1.0 : -1.0; vec2 e = vec2(vH.x * m - 0.16 * vH.z, vH.y) / uER * 1.2; e = vec2(0.9428 * e.x + 0.3335 * e.y, -0.3335 * e.x + 0.9428 * e.y);
+  float bow = 1.0 - e.x * e.x / 0.94, shut = -0.19 * bow, lx = clamp(uLid.x, 0.0, 1.0), hi = mix(0.71 * bow + 0.06, shut, uLid.x * mix(0.72, 1.0, lx)) - 0.20 * e.x * lx * (1.0 - lx * lx) * 2.6, lo = mix(-0.65 * bow - 0.06, shut, uLid.y), over = max(e.y - hi, lo - e.y);
   // into the eye: bent at the cornea, then on to the iris's plane
   vec3 r = refract(-v, n, 0.75); vec3 p = vL / uER; float zi = 0.52, t = (zi - p.z) / min(r.z, -0.15); vec2 q = (p + r * t).xy;
   float d = length(q), a = atan(q.y, q.x), R = 0.80;
   // the slit: a lens as tall as the iris nearly, opening to a round
   float w = mix(0.05, 0.60, uPupil), hh = mix(0.60, 0.64, uPupil), k = (w * w + hh * hh) / (2.0 * w);
   float slit = length(vec2(abs(q.x) + k - w, q.y)) - k;
-  float fib = 0.5 + 0.5 * sin(a * 41.0 + 3.0 * sin(a * 7.0)), fi2 = 0.5 + 0.5 * sin(a * 83.0 + d * 9.0);
-  vec3 c = mix(uIris2, uIris, smoothstep(0.02, 0.42, slit)); c *= 0.72 + 0.34 * fib * smoothstep(0.0, 0.2, slit) + 0.12 * fi2;
+  float fib = 0.5 + 0.5 * sin(a * 37.0 + 3.0 * sin(a * 7.0) + 2.2 * sin(d * 15.0 + a * 5.0)), fi2 = 0.5 + 0.5 * sin(a * 83.0 + d * 9.0);
+  vec3 c = mix(uIris2, uIris, smoothstep(0.02, 0.42, slit)); c *= 0.78 + 0.24 * fib * smoothstep(0.0, 0.2, slit) + 0.12 * fi2;
   c *= 1.0 - 0.75 * smoothstep(R - 0.16, R, d);                      // the dark ring at its edge
   c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(-0.012, 0.018, slit));
   vec3 white = vec3(0.34, 0.24, 0.19); c = mix(c, white * 0.55, smoothstep(R, R + 0.05, d));
@@ -177,9 +177,9 @@ void main() {
   float fr = 0.03 + 0.55 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0); vec3 Rf = reflect(-V, N);
   // (what a wet eye shows: a window's light, the room above, the darker floor)
   float px = fwidth(e.y) + 0.004;
-  float win = smoothstep(0.90, 0.93, dot(Rf, uKey)); float win2 = smoothstep(0.975, 0.985, dot(Rf, normalize(uKey * vec3(-1.0, 0.7, 1.0))));
-  o += fr * mix(uGround * 0.4, uSky, smoothstep(-0.2, 0.6, Rf.y)) * shade + (win * 0.85 + win2 * 0.25) * uKeyC * mix(0.4, 1.0, shade);
-  float hair = 0.94 + 0.06 * sin(e.x * 47.0 + 5.0 * sin(e.x * 11.0)) ; vec3 lid = mix(vec3(0.10, 0.032, 0.020), mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * hair, smoothstep(0.045, 0.12, over)) * lit0;
+  float win = smoothstep(0.940, 0.962, dot(Rf, uKey)); float win2 = smoothstep(0.975, 0.985, dot(Rf, normalize(uKey * vec3(-1.0, 0.7, 1.0))));
+  o += fr * mix(uGround * 0.4, uSky, smoothstep(-0.2, 0.6, Rf.y)) * shade + (win * 0.85 + win2 * 0.12) * uKeyC * mix(0.4, 1.0, shade);
+  float hair = 0.94 + 0.06 * sin(e.x * 47.0 + 5.0 * sin(e.x * 11.0)) ; vec3 lid = mix(vec3(0.10, 0.032, 0.020), mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * hair, smoothstep(mix(0.10, 0.03, lx), mix(0.24, 0.10, lx), over)) * lit0;
   o = mix(o, lid, smoothstep(-px, px, over));
   gl_FragColor = vec4(sqrt(max(o, 0.0)) * uFade, uFade);
 }`;
@@ -254,7 +254,7 @@ void main() {
     // (cm from the jaw's joint: x, an angle down from level, how far out)
     const hj = [REST[IX.jaw][1] - REST[IX.head][1], REST[IX.jaw][2] - REST[IX.head][2]], at = (x, a, d, up) => { const c = r / 1.2; return up ? [x * c, hj[0] - Math.sin(a) * d * c, hj[1] + Math.cos(a) * d * c] : [x * c, -Math.sin(a) * d * c, Math.cos(a) * d * c]; };   /* (r / 1.2: the head's own centimetre) */
     const cone = (side, a, len, rad, lean) => { const up = side === 3 ? 1 : -1; sheet(6, 3, side, (u, v) => { const t = u * -TAU * up, w = rad * (1 - v * v * 0.94), c = Math.cos(t), q = Math.sin(t); return [a[0] + w * c, a[1] + up * len * v, a[2] + w * q + lean * v * v, c, 0.15 * up, q]; }); };
-    for (const x of [1, -1]) { cone(2, at(x * 0.62, 0.28, 4.86, true), 0.0086, 0.00125, -0.0020); cone(3, at(x * 0.50, 0.60, 4.62), 0.0066, 0.00105, -0.0014); }
+    for (const x of [1, -1]) { cone(2, at(x * 0.58, 0.28, 4.80, true), 0.0074, 0.00118, -0.0018); cone(3, at(x * 0.50, 0.60, 4.62), 0.0066, 0.00105, -0.0014); }
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.15; cone(2, at(x * 0.9, 0.285, 5.02 - 0.5 * x * x, true), 0.0013, 0.00058, 0); cone(3, at(x * 0.8, 0.575, 4.80 - 0.5 * x * x), 0.0011, 0.00055, 0); }
     sheet(8, 9, 4, (u, v) => { const x = (u - 0.5) * 2, d = 1.7 + 2.85 * v, w = 0.66 * Math.sqrt(Math.max(0.0, 1 - Math.pow(Math.max(0, v - 0.55) / 0.45, 2.4))) * mix(0.8, 1, sm(0, 0.4, v)), a = 0.545, h = 0.20 + 0.10 * Math.sin(PI * v) - 0.13 * x * x - 0.06 * Math.exp(-x * x * 30); const q = at(x * w, a, d); return [q[0], q[1] + Math.cos(a) * h / 100, q[2] + Math.sin(a) * h / 100, x * 0.6, 0.8, 0.3 + 0.5 * sm(0.75, 1, v)]; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('nrm', new THREE.BufferAttribute(new Float32Array(nr), 3)); g.setAttribute('side', new THREE.BufferAttribute(new Float32Array(s), 1)); g.setIndex(ix);
@@ -849,7 +849,7 @@ void main() {
     let sz = spr(B, 'sz', W.sz, W.q, dt); if (!going) { const st = B.pose === 'sit'; sx += W.bx; sz += st ? W.bz * 0.2 : W.bz; if (st) S.up -= W.bz * 4.5; S.sway += W.bs; S.roll += W.br; S.hy += st ? W.bh * 0.3 : W.bh; }   // (quick small movements, on top of where the pose is going: the springs would swallow them. Who sits leans from the hips)
     S.hx = B.x + cy * sx + sy * sz; S.hz = B.z - sy * sx + cy * sz;
     // the blades ride up over the leg that bears
-    for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.017 + 0.004 * lw) * st * (Wk + 0.7 * Tq) - 0.004 + 0.004 * lw : 0, 22, dt); }
+    for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.017 + 0.004 * lw) * st * (Wk + 0.7 * Tq) - 0.004 + 0.004 * lw : -0.013 * sm(0.5, 1.1, S.up), 22, dt); }   // (sitting, their top edges sink between the neck and the back)
     B.move = going;
     { const a = clamp((v - (B.vl === undefined ? v : B.vl)) / Math.max(dt, 1e-3), -6, 6), I = B.iner || (B.iner = [0, 0]); B.vl = v; B.ac = ease(B.ac || 0, a, 0.05, dt); I[1] += (-81 * I[0] - 5.6 * I[1] - 5.2 * B.ac) * dt; I[0] += I[1] * dt; S.up -= 0.30 * I[0]; }
     const T = S.tail, wv = Math.sin(TAU * ph + 0.6), gl = B.tailUp = ease(B.tailUp, B.glad && Tq + Rn < 0.6 ? 1 : 0, 0.35, dt);
@@ -1291,7 +1291,7 @@ void main() {
     N.flick -= dt; if (N.flick < 0) N.flick = rnd(1.5, 6) / much; const u = N.flick < 0.7 ? Math.sin(PI * N.flick / 0.7) : 0; B.flick = ease(B.flick || 0, u * 0.5, 0.05, dt);
   }
   const act = (N, k, o) => { const l = N.B.look; N.B.act = Object.assign({ k, t: 0, s: Math.random() < 0.5 ? 1 : -1 }, /^(nose|lick|paddle|bat)$/.test(k) ? { x: l.x, y: l.y, z: l.z } : null, o); };
-  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.32; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); N.again = 0; }
+  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.22; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); N.again = 0; }
   // there, and somebody has lain down there meanwhile: another place, twice at most
   const lost = N => { if (!N.mates.length || N.again >= 2 || crowded(N, N.B.x, N.B.z, N.B.yaw, false, 1) < 0.01) return false; N.again++; N.t = 0; return true; };
   function settle(N, pose, side) { const B = N.B, lay = B.S.hy - B.y < 0.15; B.pose = pose; B.side = side || (lay ? B.side : Math.random() < 0.5 ? 1 : -1); B.wantV = 0; B.wantYaw = null; }
