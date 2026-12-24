@@ -7,11 +7,15 @@ shares and the model files against the study's numbers. The words: `text.json`; 
 
 - `look.js`: the light, the materials, the loading of the model files (`LK`), from The living cell and The living neuron;
   `LK.pict` with `age` shows a cut whose picture holds two states and when each place turns; `LK.tell` is a label that counts
-  along with an age (the study's shares at 20 and 70 only: between them the drawing is no measurement).
-- `wall.js`: the block of bowel wall, the slice that leaves it (`wall_cut`), its two dyes, and its districts (`wall_map`).
+  along with an age (the study's shares at 20 and 70 only: between them the drawing is no measurement); `LK.pins` are the
+  fine lines from a label to what it names, `LK.signs` names written as light in a scene, `LK.settle` sends what a set draws to
+  the graphics card in the load.
+- `wall.js`: the block of bowel wall, the blade and the slice that leaves it and lies down on its lit glass (`wall_cut`, 0 to 1,
+  the whole of it), its two dyes, and its districts (`wall_map`).
 - `tile.js`: the material of the tile cities; `city.js`: one slice, square by square (alone, asked, asked again, as districts:
-  `city_ask` 0 to 3), and its plan of streets (`city_net`); `atlas.js`: 29 organs as small cities.
-- `towers.js`: a tower for each of the 40 tissues, a window for each slide.
+  `city_ask` 0 to 3; `city_wave`: how many rings of neighbours one square has reached), and its plan of streets (`city_net`);
+  `atlas.js`: 29 organs as small cities, their names in front of them (`atlas_names`).
+- `towers.js`: a tower for each of the 40 tissues, a window for each slide, lit from the front tower outwards.
 - `aged.js`: an ovary, a pituitary, a slice of the heart, an artery, each growing older on its cut (`<set>_age`).
 - `lens.js`: the page's lens (soft far and near, glow); not in a headset.
 
