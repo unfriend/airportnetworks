@@ -1,45 +1,50 @@
-# The network of 71 layers (`src/sets/stack.js`, `data/stack.bin`)
+# The network of 71 layers (`src/sets/stack.js`, `src/models/stack.mjs`, `data/stack.bin`)
 
-The chapters "Seventy-one questions", "A walk that keeps coming home" and "Take the layers away", and explore mode's main map: 1,182 genes on a leaf of glass, 71 leaves in a row, a thread for each gene through all of them, so that the network lies there as a striped muscle fibre.
+The chapters "Seventy-one questions", "A walk that keeps coming home" and "Take the layers away", and explore mode's main map: 1,182 genes, each a light on a leaf of dark glass, 71 leaves, a thread for each gene through all of them. Each leaf is a place one can stand in: hills, lights, a bright edge, the lines rising over it in arcs.
 
 ## What is measured, what is drawn
 
 | Thing | From where |
 | --- | --- |
-| The genes, their places in the disc, their groups and group colours | the authors' (`NMD_DATA`, read through `src/sets/data.js`); a bead has the colour its point of light had in the arm: one of the groups its gene is known to cause (a gene can be known in several) |
-| The links of the 38 layers that have any here | the authors'. Leaf one and two show all of theirs: muscle 4,436, heart 5,240, of these 3,797 in both, 639 in muscle only, 1,443 in the heart only (counted by `src/models/stack.mjs`) |
-| The way a link takes across the first two leaves | **ours**. Lines that run much the same way are drawn together into streams, as the veins of a leaf; the two ends stay where the authors have them. Density-based bundling, after Hurter, Ersoy and Telea, "Graph bundling by kernel density estimation" (2012), written anew, no code taken |
-| The links in the row | the authors', straight, but only a share of them: at most 6,400 for all layers, evenly picked, half of the room kept for those inside what is picked |
-| The order of the row and the places of the layers | **ours**: tissue by tissue (what binds there, then what is switched on together there), the five layers about no tissue spread between. The gaps are slightly uneven |
-| The stripes | a bright band where a layer of binding proteins is, dark between. The likeness to a sarcomere's bands is an image, not a finding; the unevenness is the layers' own order. A thread is brighter where its gene has partners in that layer |
-| Which threads show | all 1,182 are there; about a third, chosen by lot, have no light of their own until they are lit (known, visited, module, picked). A thread's brightness at rest means nothing |
-| The gold thread | TTN |
-| The walk | the authors' method, `MUSCLE_DATA.steps`: every step the lamp makes, and its layer, is a step of that walk. The lines it may choose from are at most 26 of the gene's own |
-| "Many walkers" | 260 streaks, each on another stretch of the same thousand steps |
-| The worn threads | the authors' visits for the group. For a walk run in explore mode the thirtieth most visited gene and all above it are drawn as full, or only the start would show |
-| Which layer goes when | **drawn**: one fixed lot. That the module holds and frays near the end is the authors' result, here acted, not computed |
-| The field of other fibres | **drawn**: copies with other layers missing by lot; their threads are a few of the module's own places |
+| The genes, their places on the leaf, their groups and group colours | the authors' (`NMD_DATA`, read through `src/sets/data.js`); a light has the colour its point had in the arm: one of the groups its gene is known to cause |
+| How large a light is | how many partners the gene has in that layer (root of the logarithm of the count) |
+| The lines of the first two leaves | the authors', all of them while a leaf stands alone: muscle 4,436, heart 5,240; 3,797 in both, 639 in muscle only, 1,443 in the heart only (counted by `src/models/stack.mjs`). Once more leaves come fewer of the shared ones are drawn, the crowded and short ones first |
+| The colours at "some of the lines have changed" | cyan: only in muscle; pink: only in the heart. What both have goes dim |
+| The way a line takes | **ours**: lines that run much the same way are drawn together into streams (density-based bundling after Hurter, Ersoy and Telea, 2012, written anew, no code taken); the ends stay where the authors have them. How high it rises says only how long it is |
+| The hills | **ours**: higher where genes with many partners stand close |
+| The lines of the next four leaves and the last | the authors', at most 620 a leaf, evenly picked |
+| The faint veins on every leaf | the authors' links, painted: three pictures for all (proteins that bind: those both first leaves have; switched on together: the heart's atrium; the same symptoms). A leaf without links in this copy has none |
+| The order of the leaves | **ours**: muscle, heart, brain, kidney, one of switched on together, the symptoms; then tissue by tissue, the five about no tissue spread between; the small intestine last. The gaps are slightly uneven |
+| A leaf's tint | **ours**: cool where proteins bind, warm where genes are switched on together, red for symptoms; the shades within a kind mean nothing |
+| How bright a thread is at rest | nothing |
+| The muscle | **drawn**: 560 of the 1,182 threads (the outermost) swollen to fibres, pushed off by their neighbours until all have the same room, in 34 bundles, with sinew at both ends. The story says it is only our way of drawing |
+| The golden thread | TTN, at its place; lifted out of the bundle so that one sees it |
+| The walk one follows (`stack_walk`) | the walk of `MUSCLE_DATA.steps` (same genes, same start, same chances), run on three layers only by `src/models/stack.mjs`, with a seed looked for so that its first steps are a line, across, two lines, home. Every line it takes is a link of that layer; the lines it might take are at most a couple of dozen of the gene's own |
+| The many | 300 streaks, half on that walk, half on the authors' own through all layers |
+| What is worn | the authors' visits for the group. For a walk run in explore mode the thirtieth most visited gene and all above it are drawn as full |
+| The module's edge | a height line round the places where its genes stand close; some others stand inside it, a few of its own outside |
+| Which leaf goes when | **drawn**: one fixed lot: 7, then 36, then 62 of the 71; at the end all but two. That the module holds and comes apart near the end is the authors' result, here acted, not computed |
+| The other rows | **drawn**: 22 rows deep, each with other leaves missing by lot; the first four with real leaves, the rest one strip each |
 
-No patient, variant or donor data. Nothing was downloaded: no outside pictures or models are in the files. References looked at only: electron micrographs of striated muscle, Gabriel Dawe's Plexus, Chiharu Shiota, Dustin Yellin.
+No patient, variant or donor data. Nothing was downloaded; no outside pictures or models are in the files. Looked at only: electron micrographs of striated muscle, Gabriel Dawe's Plexus, Chiharu Shiota, Dustin Yellin.
 
 ## How it is made
 
-`node packages/muscle/src/models/stack.mjs` (a second or two, the same bytes each time) writes `data/stack.bin`: `ends` (two genes a link), `of` (0 both, 1 muscle only, 2 heart only), `bends` and `way` (the points between, thousandths of the leaf), `thick` (how many lines run where a piece runs: the set thins each line's light by it, so that a stream of a hundred glows and does not burn out). The links that carry the shape come first; the row keeps only the first 14 %.
+`node packages/muscle/src/models/stack.mjs` (some seconds, the same bytes each time) writes `data/stack.bin`: `ends`, `of`, `bends`, `way`, `thick` (the lines), `ground` and `veins` (two pictures all leaves share; the ground's alpha is the height), `pack`, `bund`, `core` (the fibres), `wgene`, `wslot`, `wkind` (the walk).
 
-Everything moves in the vertex shaders, from the params and the time. `update` sets about ten vectors. What is lit is one small picture, a point a gene (`qGene`), written by `show` alone.
+`update` works out where each leaf stands and hands it over as one float picture, 71 points wide and 5 high (`tLeaf`, sent only when it has changed); the rest is in the vertex shaders. It allocates nothing. What is lit is one point a gene (`tGene`) and one small picture (`tLit`), written by `show` alone.
 
-- `placeOf`: while the row is drawn all leaves go back in one pack and each stays behind at its place.
-- `inside`: how much light reaches a place in the bundle and how much comes out: what makes it a volume and not a cage. At rest its cube is used, so the outer threads carry the stripes.
-- `HZ`, the haze: one strip along the axis, shaded as the cylinder it stands for. It dims what is behind it (`covers`).
-- `flatly`: light leaves no depth, so the page's lens would blur the threads as the wall behind them. For the lens alone the leaves and the fibre are drawn once more as plain shapes, depth and no colour. They are never drawn in a headset.
-- In a `move` hook both ends of a piece must be off or both on: a light of 0 at one end alone puts that corner off the screen and draws a stray line.
-- `stack_rope`: the end state is `join.rope`: half width 0.0029, the front lit and the back dark, TTN 0.0042. It goes out by itself, thread by thread, as the next set comes in (`uOther`).
+Parts: `SH` the six leaves with hills, `SR` the other 65, `BD` the lights, `LA` the arcs of the first two, `LR` of the next, `TH` the threads, `FB` the fibres, `WT` the walker's trail, `WF` the lines it may take, `lamp` its glow, the ring at home and the warm places it has been, `WM` the many, `FD`, `FS`, `FC` the other rows.
+
+Params (all 0 at rest; explore mode leaves the ones marked * at 0): `lay` lights to leaf, `one` the first lines, `two` the heart (to 0.5 it comes down, then the changed lines), `more` 0 to 4 the next floors, `all` all 71, `turn` the tower lies down, `air` room between the leaves (over 1 a longer tower), `line` the threads drawn through, `flesh` the muscle, `flex`* it shortens, `gold` titin, `lift` drawn out of the bundle, `open`* the first three floors apart, `face` the leaves dim, `seeds`, `walk`, `many`*, `worn`, `mod`, `doubt`* the one lucky leaf lights, `few`*, `half`*, `most`*, `last`* or `out` (explore's, 0 to 1) the leaves go, `field`* the other rows, `fall`* the band comes apart, `rope`* the join, `mood` the backdrop and light (0 green, 1 warm brown, 2 plum, 3 slate, 4 the rope's).
+
+- The lens (page only) reads depth: arcs and threads write theirs in a second draw with a count of its own, only as many as matter. Without it they blur with the wall behind them.
+- A line's piece is off with light 0 at both ends or at neither (`BOTH`): one end alone draws a stray line.
+- `cost.mjs` reads the smallest mip of a picture whose sides are no powers of two: that weights the middle, so many fine lines through the middle count several times. Read as a true mean the same seconds come to 4 to 5.6 ms.
 
 ## Weak
 
-- In the row the links are thin and few: that a leaf is a network is seen on the first two leaves and end-on, hardly from the side.
-- The first leaf's own 639 links are not told apart from the shared ones.
-- Six tints for six kinds of evidence are quiet to the point that nobody will read them without being told.
-- From straight behind, or end-on from the far side, there are no beads: only threads and rings.
-- The field's fibres are strips turned to the eye: from right above their ends would look cut.
+- Only the first six leaves and the last have lines of their own in space; the others are painted.
+- The rows behind the fourth are strips turned to the eye: from right above they would look cut.
+- At the edge of the light the longest arcs show that they are made of straight pieces.
 - Not tried on a headset.

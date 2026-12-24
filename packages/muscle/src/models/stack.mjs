@@ -50,12 +50,62 @@ let top = 0; for (let i = 0; i < G * G; i++) top = Math.max(top, D[i]);   // (th
 // (first in the file what carries the shape: the lines in the thick of a stream and the short ones; a set that draws fewer stops there)
 pairs.sort((a, b) => (b.crowd / crowd - 0.55 * b.len) - (a.crowd / crowd - 0.55 * a.len) || a.a - b.a || a.b - b.b);
 for (const p of pairs) {
-  const n = p.x.length - 1, keep = [0, n], tol = 0.0065;
+  const n = p.x.length - 1, keep = [0, n], tol = 0.009;
   for (let more = true; more && keep.length < 9;) { more = false; let worst = tol, w = -1; for (let q = 0; q + 1 < keep.length; q++) { const a = keep[q], b = keep[q + 1], ux = p.x[b] - p.x[a], uy = p.y[b] - p.y[a], l = Math.hypot(ux, uy) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs((p.x[i] - p.x[a]) * uy - (p.y[i] - p.y[a]) * ux) / l; if (d > worst) { worst = d; w = i; } } } if (w > 0) { keep.push(w); keep.sort((a, b) => a - b); more = true; } }
+  // (they rise over the leaf in an arc, sets/stack.js: a long one, which rises high, needs points for that, too)
+  for (const most = 1.15 * p.len / Math.sqrt(0.30 * p.len * (0.35 + 0.65 * p.len) / 0.0075); keep.length < 11;) { let b = -1, m = most; for (let q = 0; q + 1 < keep.length; q++) { const l = p.len * (keep[q + 1] - keep[q]) / n; if (l > m && keep[q + 1] - keep[q] > 1) { m = l; b = q; } } if (b < 0) break; keep.push((keep[b] + keep[b + 1]) >> 1); keep.sort((a, c) => a - c); }
   ends.push(p.a, p.b); of.push(p.of); count.push(keep.length - 2); for (let q = 1; q < keep.length - 1; q++) pts.push(Math.round(32000 * p.x[keep[q]]), Math.round(32000 * p.y[keep[q]])); pieces += keep.length - 1;
   for (let q = 0; q + 1 < keep.length; q++) { let s = 0; for (let i = keep[q]; i <= keep[q + 1]; i++) s += at(p.x[i], p.y[i]); thick.push(Math.round(255 * Math.sqrt(s / (keep[q + 1] - keep[q] + 1) / top))); }
 }
 let L = 0; for (const p of pairs) for (let i = 0; i + 1 < p.x.length; i++) L += Math.hypot(p.x[i + 1] - p.x[i], p.y[i + 1] - p.y[i]);
 console.log(`${pairs.length} links (${of.filter(o => o === 0).length} in both, ${of.filter(o => o === 1).length} in muscle only, ${of.filter(o => o === 2).length} in the heart only), ${pieces} pieces, ${L.toFixed(0)} leaf radii long`);
-write('stack', { arrays: { ends: Uint16Array.from(ends), of: Uint8Array.from(of), bends: Uint8Array.from(count), way: Int16Array.from(pts), thick: Uint8Array.from(thick) }, meta: { links: pairs.length, pieces } });
+
+// ================================================================ the pictures on a leaf ==
+// Two small pictures all leaves share (a gene stands at the same place in each): ground, the light its genes throw on it (square-root colours) and, in alpha, how
+// high the ground lies there; veins, where the lines of one kind of evidence run: r proteins that bind (those both leaves have), g switched on together (the heart's atrium), b the same symptoms
+const S = 512, lin = v => (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)), hex = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255)), HUE = new Map(); M.sites.forEach(s => s.genes.forEach((g, i) => HUE.set(g, s.group[i])));
+const hueOf = i => { if (HUE.has(i)) return hex(M.groups[HUE.get(i)].col); const q = M.genes[i].seed; return q ? hex(M.groups[31 - Math.clz32(q & -q)].col) : hex('#8d8073'); }, px = v => (0.5 + 0.5 * v / 1.04) * S - 0.5;   // (the picture's edge stands 1.04 leaf radii out)
+const dm = i => M.deg(i, M.L_MUSCLE), ground = new Uint8Array(4 * S * S), veins = new Uint8Array(4 * S * S), G3 = new Float32Array(3 * S * S), blob = (i, sg, w, c) => { const x = px(X(i)), y = px(Y(i)), s = sg * S / 2.08, r = Math.ceil(3 * s); for (let b = Math.max(0, Math.floor(y - r)); b <= Math.min(S - 1, y + r); b++) for (let a = Math.max(0, Math.floor(x - r)); a <= Math.min(S - 1, x + r); a++) { const e = w * Math.exp(-((a - x) ** 2 + (b - y) ** 2) / (2 * s * s)), k = 3 * (b * S + a); G3[k] += c[0] * e; G3[k + 1] += c[1] * e; G3[k + 2] += c[2] * e; } };
+for (let i = 0; i < N; i++) { const d = Math.sqrt(1 + dm(i)), c = hueOf(i); blob(i, 0.0105, 0.34 + 0.10 * Math.min(5, d), c); blob(i, 0.036, 0.050 + 0.022 * Math.min(6, d), c); }
+// the ground: low hills under what has many partners, a lip that rises to the edge
+const hill = new Float32Array(S * S); { const c = 2.08 / S, sg = 0.075; for (let i = 0; i < N; i++) { const w = Math.sqrt(dm(i)), x = px(X(i)), y = px(Y(i)), s = sg / c, r = Math.ceil(3 * s); if (!w) continue; for (let b = Math.max(0, Math.floor(y - r)); b <= Math.min(S - 1, y + r); b++) for (let a = Math.max(0, Math.floor(x - r)); a <= Math.min(S - 1, x + r); a++) hill[b * S + a] += w * Math.exp(-((a - x) ** 2 + (b - y) ** 2) / (2 * s * s)); }
+  let top = 0; for (const v of hill) top = Math.max(top, v); for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const x = ((a + 0.5) / S * 2 - 1) * 1.04, y = ((b + 0.5) / S * 2 - 1) * 1.04, r = Math.hypot(x, y), e = Math.max(0, 1 - r * r); hill[b * S + a] = Math.min(1, 0.92 * Math.pow(hill[b * S + a] / top, 0.8) * Math.min(1, 3.2 * e) + 0.35 * Math.pow(Math.min(1, r), 8)); } }
+const V3 = [new Float32Array(S * S), new Float32Array(S * S), new Float32Array(S * S)], line = (F, xs, ys, w) => { for (let q = 0; q + 1 < xs.length; q++) { const x0 = px(xs[q]), y0 = px(ys[q]), x1 = px(xs[q + 1]), y1 = px(ys[q + 1]), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5)); for (let i = 0; i < n; i++) { const u = x0 + (x1 - x0) * i / n, v = y0 + (y1 - y0) * i / n, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, k = b * S + a, e = w * Math.hypot(x1 - x0, y1 - y0) / n; if (a < 0 || b < 0 || a > S - 2 || b > S - 2) continue; F[k] += e * (1 - f) * (1 - g); F[k + 1] += e * f * (1 - g); F[k + S] += e * (1 - f) * g; F[k + S + 1] += e * f * g; } } };
+for (const p of pairs) if (p.of === 0) line(V3[0], p.x, p.y, 1); [['coex_HRA', 1], ['HP', 2]].forEach(([k, c]) => { const P = M.links(M.layers.findIndex(l => l.key === k)); for (let e = 0; e < P.length; e += 2) line(V3[c], [X(P[e]), X(P[e + 1])], [Y(P[e]), Y(P[e + 1])], 1); });
+for (let k = 0; k < S * S; k++) { for (let c = 0; c < 3; c++) { ground[4 * k + c] = Math.round(255 * Math.sqrt(Math.min(1, G3[3 * k + c] * 0.80))); veins[4 * k + c] = Math.round(255 * (1 - Math.exp(-V3[c][k] * [0.16, 0.5, 0.42][c]))); } ground[4 * k + 3] = Math.round(255 * hill[k]); veins[4 * k + 3] = 255; }
+
+// ================================================================ the fibres ==
+// As a muscle each gene's thread swells to a fibre and they press each other to their places: the genes' places evened out (each pushed off by its neighbours until all
+// have the same room), then drawn a little towards the middle of one of 34 bundles, as fibres lie in theirs. pack: x, y (thousandths of the leaf's radius) in the order of
+// the genes; bund: its bundle; core: a bundle's middle
+const PX = Float64Array.from({ length: N }, (e, i) => X(i)), PY = Float64Array.from({ length: N }, (e, i) => Y(i)), room = Math.sqrt(2 * Math.PI / (Math.sqrt(3) * N)); for (let it = 0; it < 900; it++) { const c = room, q = new Map(), at = (a, b) => (a + 60) * 200 + b + 60; for (let i = 0; i < N; i++) { const k = at(Math.floor(PX[i] / c), Math.floor(PY[i] / c)); if (!q.has(k)) q.set(k, []); q.get(k).push(i); }
+  for (let i = 0; i < N; i++) { const a = Math.floor(PX[i] / c), b = Math.floor(PY[i] / c); for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) for (const j of q.get(at(u, v)) || []) if (j > i) { let dx = PX[i] - PX[j], dy = PY[i] - PY[j], d = Math.hypot(dx, dy) || 1e-6; if (d < room) { const m = 0.32 * (room - d) / d; PX[i] += dx * m; PY[i] += dy * m; PX[j] -= dx * m; PY[j] -= dy * m; } } }
+  for (let i = 0; i < N; i++) { const r = Math.hypot(PX[i], PY[i]), m = 1 - room / 2; if (r > m) { PX[i] *= m / r; PY[i] *= m / r; } } }
+const NB = 34, CX = [], CY = [], BU = new Uint8Array(N); for (let j = 0; j < NB; j++) { const r = Math.sqrt((j + 0.5) / NB), a = j * 2.39996; CX.push(r * Math.cos(a)); CY.push(r * Math.sin(a)); }
+for (let it = 0; it < 30; it++) { const n = new Float64Array(NB), sx = new Float64Array(NB), sy = new Float64Array(NB); for (let i = 0; i < N; i++) { let b = 0, m = 9; for (let j = 0; j < NB; j++) { const d = Math.hypot(PX[i] - CX[j], PY[i] - CY[j]); if (d < m) { m = d; b = j; } } BU[i] = b; n[b]++; sx[b] += PX[i]; sy[b] += PY[i]; } for (let j = 0; j < NB; j++) if (n[j]) { CX[j] = sx[j] / n[j]; CY[j] = sy[j] / n[j]; } }
+let far = 0; for (let i = 0; i < N; i++) far += Math.hypot(PX[i] - X(i), PY[i] - Y(i)) / N; console.log(`fibres: room ${room.toFixed(4)}, moved ${far.toFixed(3)} on the average, ${NB} bundles`);
+const pack = new Int16Array(2 * N), core = new Int16Array(2 * NB); for (let i = 0; i < N; i++) { const b = BU[i]; pack[2 * i] = Math.round(32000 * (CX[b] + 0.90 * (PX[i] - CX[b]))); pack[2 * i + 1] = Math.round(32000 * (CY[b] + 0.90 * (PY[i] - CY[b]))); } for (let j = 0; j < NB; j++) { core[2 * j] = Math.round(32000 * CX[j]); core[2 * j + 1] = Math.round(32000 * CY[j]); }
+
+// ================================================================ the walk the camera watches ==
+// The same walk as MUSCLE_DATA.steps (its chances, its genes, its start), on three layers only, so that one can follow it: slot 0 skeletal muscle, 1 heart, 2 brain. SEED was looked for: the first
+// steps show a line, across, two lines, home, and then a line and home by turns, long enough to see and all in the front of the leaf
+const FL = [M.L_MUSCLE, M.L_HEART, M.layers.findIndex(l => l.key === 'ppi_brain')], NW = 1024, G5 = M.genes, mine = i => (G5[i].groups >> M.MUSCLE & 1) === 1, home = M.known[M.MUSCLE], AD = FL.map(l => M.adj(l)), nbs = FL.map((l, s) => Array.from({ length: N }, (e, i) => { const { off, nb } = AD[s], o = []; for (let q = off[i]; q < off[i + 1]; q++) if (mine(nb[q])) o.push(nb[q]); return o; })), start = home.filter(i => nbs.every(b => b[i].length));
+const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+function walk3(seed, n, want) {
+  const R = rng(seed), gene = [], slot = [], kind = [], back = () => start[Math.floor(R() * start.length)]; let a = back(), l = want ? 0 : Math.floor(R() * 3), along = false, score = 0;
+  for (let k = 0; k <= n; k++) { gene.push(a); slot.push(l); if (k === n) break; let d;
+    const go = () => { d = 2; along = false; let b = back(); if (b === a) b = back(); a = b; l = R() < 0.5 ? l : Math.floor(R() * (want ? 2 : 3)); }; if (!along && k && R() < 0.7) go();
+    else if (!along && R() < 0.5) { d = 1; const m = (l + 1 + Math.floor(2 * R())) % 3; if (nbs[m][a].length) { l = m; along = true; } else go(); }
+    else { along = false; const L = nbs[l][a]; if (L.length) { d = 0; a = L[Math.floor(R() * L.length)]; } else go(); }
+    kind.push(d); if (want && k < want.length && d !== want[k]) return null;
+    if (want && k < want.length) { const g = gene[k], len = Math.hypot(X(a) - X(g), Y(a) - Y(g)); if (l > 1) return null; if (d === 0 && (len < 0.12 || len > 0.70)) return null; if (X(a) < 0.05 || Y(a) < -0.62) return null; if (d === 2 && len < (k === 4 ? 0.34 : 0.12)) return null; score += d === 1 ? 0 : -Math.abs(len - (k === 4 ? 0.6 : 0.38)); } }
+  return { gene, slot, kind, score };
+}
+let best = null, SEED = 0; { const want = [0, 1, 0, 0, 2, 0, 2, 0, 2]; for (let s = 1; s < 3e6; s++) { const w = walk3(s, want.length, want); if (w && (!best || w.score > best.score)) { best = w; SEED = s; } } } if (!best) throw new Error('no walk like that');
+{ // (what comes after the first nine is walked on from there, in the same way)
+  const R = walk3(SEED + 7, NW - 9, null); best.gene.length = best.slot.length = 9; best.gene.push(...R.gene); best.slot.push(...R.slot); best.kind.push(...R.kind); }
+console.log(`the walk: seed ${SEED}, ` + best.kind.slice(0, 12).map((k, i) => `${G5[best.gene[i]].sym}@${best.slot[i]} ${'-|^'[k]}`).join(' '));
+
+write('stack', { arrays: { ends: Uint16Array.from(ends), of: Uint8Array.from(of), bends: Uint8Array.from(count), way: Int16Array.from(pts), thick: Uint8Array.from(thick), ground, veins, pack, bund: BU, core, wgene: Uint16Array.from(best.gene), wslot: Uint8Array.from(best.slot), wkind: Uint8Array.from(best.kind.concat(0)) }, meta: { links: pairs.length, pieces, size: S } });
+if (process.env.STACK_PICS) { const ppm = (f, a) => fs.writeFileSync(f, Buffer.concat([Buffer.from(`P6 ${S} ${S} 255\n`), Buffer.from(Array.from({ length: S * S }, (e, k) => { const j = (S - 1 - Math.floor(k / S)) * S + k % S; return [a[4 * j], a[4 * j + 1], a[4 * j + 2]]; }).flat())])); ppm(process.env.STACK_PICS + '/ground.ppm', ground); ppm(process.env.STACK_PICS + '/veins.ppm', veins); }
 if (process.env.STACK_DUMP) fs.writeFileSync(process.env.STACK_DUMP, JSON.stringify(pairs.map(p => [p.of, [...p.x], [...p.y]])));
