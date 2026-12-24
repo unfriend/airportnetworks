@@ -2580,7 +2580,7 @@ SETS.seed=inSlices(function*(K){
  const e=FX.glow(set,1,{light:1,fall:5,uniforms:{uAt,uGo},head:'/*own*/ uniform vec4 uAt; uniform vec4 uGo;',move:'P = uAt.xyz; light *= uGo.x;'});if(late())yield;
  e.at.iPos.set([0,0,0,.13]);if(late())yield;e.at.iCol.set([255,77,109,255]);if(late())yield;e.sent();if(late())yield;e.material.depthTest=false;if(late())yield;set.group.add(e);if(late())yield;
  const d=FX.links(set,N,{minPx:1.1,maxPx:2.4,depth:false,uniforms:{uAt,uGo},head:'/*own*/ uniform vec4 uAt; uniform vec4 uGo;',move:`
-{ float lr = iB.x - uAt.w, on = step(-1.4, lr) * step(lr, 1.7), r = on * pow(10.0, lr); A = uAt.xyz + iA.xyz * r; B = uAt.xyz + iA.xyz * (r * pow(10.0, 0.022 * uGo.z) + 0.006); Ta = B - A; Tb = Ta; light *= uGo.y * on * smoothstep(0.08, 0.5, r) * (1.0 - smoothstep(6.0, 26.0, r)); }`});if(late())yield;
+{ float lr = iB.x - uAt.w, on = step(-1.4, lr) * step(lr, 1.7), r = on * pow(10.0, lr); A = uAt.xyz + iA.xyz * r; B = uAt.xyz + iA.xyz * (r * pow(10.0, 0.022 * uGo.z) + 0.006); Ta = B - A; Tb = Ta; light *= uGo.y * on * smoothstep(0.08, 0.5, r) * (1.0 - smoothstep(6.0, 26.0, r)); { vec3 eS = fxSeat(), ab = B - A; float near = distance(eS, A + ab * clamp(dot(eS - A, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0)); light *= smoothstep(1.0, 1.9, near); if (near < 1.0) { A = B = vec3(1e5); } } }`});if(late())yield;
  for(let i=0;i<N;i++){if(late())yield;
  const y=2*rnd()-1,a=6.2832*rnd(),s=Math.sqrt(1-y*y),k=.45+.55*rnd();
  d.at.iA.set([s*Math.cos(a),y,s*Math.sin(a),.0022+.0030*rnd()*rnd()],4*i);d.at.iB.set([-7.4+13.8*(i/N),0,0,.0030],4*i);d.at.iCol.set([170*k,190*k,235*k,255],4*i);
