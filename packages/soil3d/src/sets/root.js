@@ -87,10 +87,10 @@ SETS.root = function (K) {
   for (let i = 0; i < N; i++) { const p = at(rootAt(-.0495 + .0095 * R())), a = 6.28 * R(), q = r0 * (1 + 2.2 * R()); gl.at.iPos.set([p[0] + q * Math.cos(a), p[1], p[2] + q * Math.sin(a), .10 + .26 * R()], 4 * i); gl.at.iCol.set([222, 202, 168, 255], 4 * i); } gl.sent(); gl.name = 'seep'; L.g.add(gl);
   const N1 = TRIP.names(L, [['root', at(rootAt(-.0408)), MARK.clings - 8.5, MARK.clings - 3.5], ['hair', [-.20, .06, -.12], MARK.clings - 6.5, MARK.clings - 2]]);
   return Object.assign(set, N1, { params: { trip_at: 0, root_seep: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
-    update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-4.25, -3.75, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
+    update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-3.60, -3.20, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
       gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'skin') { e.visible = uSkin.value > .004; e.renderOrder = uSkin.value < .999 ? 70 : 2; }   // (while it closes it is laid over the cells' glass, not under it)
         else if (e.name !== 'seep') { const n = e.name, on = t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); e.visible = on && (n === 'hairs' ? L.w < .0085 : n === 'sheath' ? L.w < .0045 : n === 'slime' ? L.w < .006 && t > MARK.graft : L.w < .0009); } } if (GR.visible) stream(S.trip_at); } });
 };
 SETS.root.prep = ms => HALL.prep(ms);
 SETS.root.heavy = true;
-SETS.root.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
+SETS.root.world = { unit: 1e-3, at: WORLD.SITE, when: [[0, MARK.graft - 15, 0, 0], [MARK.graft - .2, 1e4, 0, 0]], lw: [-.1, -.35, -6.2, -6.6] };

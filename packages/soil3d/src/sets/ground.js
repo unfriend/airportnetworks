@@ -7,7 +7,7 @@
 //   skin(G, F, o)                    the mesh of F = 0, its triangles by height (from the lowest up), with the shade in every hollow;  light(G, A, P, N, sun)
 //   Everything long is a generator that stops now and then: a set's prep has it done beside the page (MODELS.away)
 const EARTH = (() => {
-  const { noise, fbm, sm, rng } = FORM, N = 64, uVol = { value: null };
+  const { noise, fbm, sm, rng } = FORM, N = 64, VOL = { page: null, near: null }, uVol = { get value() { return FX.u.uAR.value > .5 ? VOL.near : VOL.page; } };
   // ---- the block: round and angular crumbs of three sizes, a few on their own, laid into one that repeats. red, green, blue: which way it leans; alpha: how high
   function* block() {
     const H = new Float32Array(N * N * N), R = rng(77), n = N, wrap = v => ((v % n) + n) % n; H.fill(-.35);
@@ -26,21 +26,22 @@ const EARTH = (() => {
     return out;
   }
   function picture(data) {
-    const t = new (THREE.Data3DTexture || THREE.DataTexture3D)(data, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.needsUpdate = true; t.name = 'earth'; return (uVol.value = t);
+    // (a page blends the block's sizes into each other; a headset takes the one that fits best: half the reading, and in the earth's grain nobody sees where they meet)
+    const make = mip => { const t = new (THREE.Data3DTexture || THREE.DataTexture3D)(data, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = mip; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.needsUpdate = true; t.name = 'earth'; return t; }; VOL.near = make(THREE.LinearMipmapNearestFilter); return (VOL.page = make(THREE.LinearMipmapLinearFilter));
   }
   // ---- the material. The block laid over itself at five sizes that follow the zoom, each turned another way, each coming and going so that there is always something to see and nothing under two pixels
-  const HEAD = 'varying vec3 vEp; flat varying vec3 vEa, vEb, vEc;', turns = [0, 1, 2, 3].map(i => { const a = .9 + i * 1.7, b = .5 + i * 1.1, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b); return `mat3(${[c, s * d, s * e, -s, c * d, c * e, 0, -e, d].map(v => v.toFixed(4)).join(', ')})`; });
+  const HEAD = 'varying float vPa; varying vec3 vEp; flat varying vec3 vEa, vEb, vEc;', turns = [0, 1, 2, 3].map(i => { const a = .9 + i * 1.7, b = .5 + i * 1.1, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b); return `mat3(${[c, s * d, s * e, -s, c * d, c * e, 0, -e, d].map(v => v.toFixed(4)).join(', ')})`; });
   const FHEAD = `uniform highp sampler3D uVol; uniform vec4 uEa, uEa2; uniform highp float uZoom; const mat3 EAT[4] = mat3[4](${turns.join(', ')});
 float eaH; vec3 eaG; void eaAt(vec3 p) {
   float b = floor(uZoom) + 2.0; eaH = 0.0; eaG = vec3(0.0);
-  for (int i = 0; i < 5; i++) { float k = b - float(i), w = fxOctW(k - uZoom) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, k - uZoom)); if (w < 0.01) continue;
+  for (int i = 0; i < 5; i++) { float k = b - float(i), x = k - uZoom, w = (uAR > 0.5 ? smoothstep(1.0, 0.2, x) * smoothstep(-2.0, -1.1, x) : fxOctW(x)) * smoothstep(uEa.z - 0.5, uEa.z + 0.5, k) * smoothstep(uEa.w + 0.5, uEa.w - 0.5, k) * mix(1.0, 0.80, smoothstep(-1.0, 1.4, x)); if (w < 0.01) continue;
     mat3 M = EAT[int(mod(k, 4.0))]; vec4 g = texture(uVol, M * p * exp2(-k - EA_S) + vec3(0.137, 0.731, 0.419) * k); eaH += (g.a - 0.5) * w; eaG += ((g.rgb - 0.5) * M) * w; }
 }`;
   function solid(set, o) {
     const e = o.earth || {}, w = o.wet || '', U = { uVol, uEa: { value: new THREE.Vector4(e.bump === undefined ? 1 : e.bump, e.col === undefined ? 1 : e.col, e.min === undefined ? -99 : e.min, e.max === undefined ? 99 : e.max) }, uEa2: { value: new THREE.Vector4(e.pale === undefined ? .25 : e.pale, e.dark === undefined ? .55 : e.dark, e.wet || 0, 0) } }, p = Object.assign({}, o, { earth: null });
     p.uniforms = Object.assign(U, o.uniforms); p.defines = Object.assign({ EA_S: (e.size || -.5).toFixed(2), EA_P: (e.patch || .13).toExponential(3) }, o.defines);   // (patch: how large the places are where the earth is smoother or rougher, darker or paler: one in so many units)
-    p.head = HEAD + (o.head || ''); p.fhead = FHEAD + (o.fhead || ''); p.last = 'vEp = p; vEa = normalize(A[0]); vEb = normalize(A[1]); vEc = normalize(A[2]);' + (o.last || '');
-    p.body = `{ ${o.place || 'vec3 ep = vEp;'} eaAt(ep); float pa = texture(uVol, ep * EA_P + 0.31).a + 0.5 * texture(uVol, ep.zxy * (EA_P * 2.7) + 0.13).a - 0.75, rg = clamp(1.0 + 2.6 * pa, 0.35, 1.45); eaG *= rg; eaH *= mix(1.0, rg, 0.7); vec3 g = vEa * eaG.x + vEb * eaG.y + vEc * eaG.z, n0 = m.n; g -= n0 * dot(g, n0); float wet = 0.0, film = 0.0;
+    p.head = HEAD + (o.head || ''); p.fhead = FHEAD + (o.fhead || ''); p.vhead = 'uniform highp sampler3D uVol;' + (o.vhead || ''); p.last = '{ vec3 e = p * EA_P; vPa = textureLod(uVol, e + 0.31, 0.7).a + 0.5 * textureLod(uVol, e.zxy * 2.7 + 0.13, 1.2).a - 0.75; } vEp = p; vEa = normalize(A[0]); vEb = normalize(A[1]); vEc = normalize(A[2]);' + (o.last || '');
+    p.body = `{ ${o.place || 'vec3 ep = vEp;'} eaAt(ep); float pa = vPa, rg = clamp(1.0 + 2.6 * pa, 0.35, 1.45); eaG *= rg; eaH *= mix(1.0, rg, 0.7); vec3 g = vEa * eaG.x + vEb * eaG.y + vEc * eaG.z, n0 = m.n; g -= n0 * dot(g, n0); float wet = 0.0, film = 0.0;
       float low = clamp(1.0 + 1.7 * min(eaH + 0.03, 0.0), 0.25, 1.0), pale = uEa2.x * smoothstep(0.20, 0.32, eaH);
       m.col *= clamp(1.0 + uEa.y * 1.45 * eaH, 0.4, 1.7) * (1.0 - 0.75 * clamp(pa, -0.35, 0.4)); m.col = mix(m.col, m.col * 1.5 + vec3(0.050, 0.043, 0.034), pale);
       ${o.body || ''}
@@ -188,13 +189,13 @@ const CUTTING = (() => {
     // nothing of it where the hall's own piece stands, nor before our root on its way down from the plant
     yield* E.fill(G, (x, y, z, d) => { if (y > -8 && Math.abs(x - 3.18) < 1.6) d = Math.min(d, (hall(x, y) - 1) * 1.1); if (y > -5.6 && y < -.4 && d > -.3) { const q = root(y); d = Math.min(d, Math.hypot(x - q[0], Math.min(0, z - q[2] + .05)) - .15); } return d; });
     const A = yield* E.far(G), seats = E.seats([...[1.2, 2.4, 3.6, 4.8, 6].map(v => MARK.gone + v), ...[1.4, 2.4, 3.4, 4.6, 5.8, 7.2].map(v => MARK.wash + v), ...[0, 1, 2, 3, 4].map(v => MARK.gas + v), MARK.root + 4], [0, 0, 0], .01), skin = yield* E.seen(G, A, yield* E.skin(G, D, { ease: [.6, -.25, .6] }), seats), B = yield* E.shade(G, A, skin, SUN, { unit: .14, reach: 2.6, least: .20 });
-    const wetAt = g => { const P = g.attributes.position.array, n = P.length / 3, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = .75 * Math.max(0, Math.abs(P[3 * i] - chan(P[3 * i + 1])) - .4) + 1.5 * noise(P[3 * i] * 1.25, P[3 * i + 1] * .42, 3) + .5 * noise(P[3 * i] * 2.9, P[3 * i + 1] * 1.3, 8); g.setAttribute('aLag', new THREE.BufferAttribute(L, 1)); };
+    const wetAt = function* (g) { const P = g.attributes.position.array, n = P.length / 3, L = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % 900 === 899) yield; L[i] = .75 * Math.max(0, Math.abs(P[3 * i] - chan(P[3 * i + 1])) - .4) + 1.5 * noise(P[3 * i] * 1.25, P[3 * i + 1] * .42, 3) + .5 * noise(P[3 * i] * 2.9, P[3 * i + 1] * 1.3, 8); } g.setAttribute('aLag', new THREE.BufferAttribute(L, 1)); };
     E.dress(G, skin, B, (x, y, z, i, Nn, k) => { const c = EDGE.soil(x, y, z), t = [1, .84, 1.14, 1.02, 1.24][Math.min(4, k)], w = sm(.62, .40, Math.abs(x - chan(y))) * sm(-5, -6, y); return [c[0] * t * (1 - .30 * w), c[1] * t * (1 - .32 * w), c[2] * t * (1 - .34 * w), .92 - .25 * w]; }); yield;
     // how long after the head of the water a place gets wet, in centimetres of its way: the nearer to the channel the sooner
-    wetAt(skin); yield;
+    yield* wetAt(skin); yield;
     // the water that runs down the channel and stands in the pores is no body of its own: the wall knows how deep it lies under it (aWat: under the water in the channel when that is full, cm; how far across, -1 to 1; how far
     // behind the pores' mouths), and its material does the rest, so that the water's edge follows every crumb
-    { const P = skin.attributes.position.array, n = P.length / 3, W = new Float32Array(3 * n), MOUTHS = [...PORES, [POCKET[0] - .30, POCKET[1], 1.75, 1.10]]; for (let i = 0; i < n; i++) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], c = chan(y), w = tube(y) * 1.02, u = (x - c) / w, zf = face(c, y); W[3 * i] = Math.abs(u) > 1.6 || y > -5 ? -1 : Math.max(-1, zf - .30 - .62 * w - z - .9 * Math.max(0, Math.abs(u) - .95)); W[3 * i + 1] = Math.max(-1.6, Math.min(1.6, u)); let q = -1; for (const [a, b, da, db] of MOUTHS) { const e = Math.hypot((x - a) / (da * 1.35), (y - b) / (db * 1.35)); if (e < 1.25) q = Math.max(q, Math.min(face(x, y) - .30 - z, (1.12 - e) * da * 1.2)); } W[3 * i + 2] = q; if (i % 20000 === 19999) yield; } skin.setAttribute('aWat', new THREE.BufferAttribute(W, 3)); } yield;
+    { const P = skin.attributes.position.array, n = P.length / 3, W = new Float32Array(3 * n), MOUTHS = [...PORES, [POCKET[0] - .30, POCKET[1], 1.75, 1.10]]; for (let i = 0; i < n; i++) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], c = chan(y), w = tube(y) * 1.02, u = (x - c) / w, zf = face(c, y); W[3 * i] = Math.abs(u) > 1.6 || y > -5 ? -1 : Math.max(-1, zf - .30 - .62 * w - z - .9 * Math.max(0, Math.abs(u) - .95)); W[3 * i + 1] = Math.max(-1.6, Math.min(1.6, u)); let q = -1; for (const [a, b, da, db] of MOUTHS) { const e = Math.hypot((x - a) / (da * 1.35), (y - b) / (db * 1.35)); if (e < 1.25) q = Math.max(q, Math.min(face(x, y) - .30 - z, (1.12 - e) * da * 1.2)); } W[3 * i + 2] = q; if (i % 900 === 899) yield; } skin.setAttribute('aWat', new THREE.BufferAttribute(W, 3)); } yield;
     const spots = [], P = skin.attributes.position.array, Nn = skin.attributes.normal.array, m = P.length / 3; for (let i = 0; i < 9000 && spots.length < 620; i++) { const j = Math.floor(R() * m); if (B[2 * j] < .3 || Math.abs(P[3 * j] - 4.6) > 13) continue; spots.push([P[3 * j], P[3 * j + 1], P[3 * j + 2], Nn[3 * j], Nn[3 * j + 1], Nn[3 * j + 2]]); }
     // how far out the wall stands at a place
     const front = (x, y) => { for (let z = .5; z > -1.2; z -= .05) if (E.pick(G, D, x, y, z) > 0) return z; return -1.2; }, roots = yield* ROOTS.wander(front);
@@ -247,8 +248,9 @@ SETS.ground = function (K) {
       float edge = smoothstep(-0.12, 0.0, deep); m.col *= mix(1.0, 0.62, edge * (1.0 - in0)); m.col *= mix(vec3(1.0), exp(-vec3(2.6, 3.4, 4.6) * min(deep, 0.5)) * 0.72, in0); m.n = normalize(mix(m.n, w, in0 * 0.94)); m.rough = mix(mix(m.rough, 0.30, edge), 0.055, in0);
       vec3 r0 = 2.0 * dot(m.n, vv) * m.n - vv; float ew = 1.0 - max(dot(m.n, vv), 0.0), sky = smoothstep(0.10, 0.34, r0.y) * smoothstep(1.0, 0.72, r0.y) * smoothstep(0.62, 0.22, abs(r0.x + 0.12)) * smoothstep(-0.1, 0.35, r0.z);
       m.emi += in0 * (vec3(0.62, 0.70, 0.78) * sky * mix(mix(0.22, 0.9, line), 1.0, run) * (0.10 + 0.55 * ew * ew) + vec3(0.0004, 0.0016, 0.0042) * run * exp(-d * 0.45) * uRun.w * flat0);
-      if (k == 4) m.emi += vec3(0.030, 0.018, 0.055) * in0 * (1.0 - run) * (1.0 - uRun.w); } } m.sun *= mix(0.30, 1.12, smoothstep(-0.055, 0.060, textureLod(uVol, vec3(ep.x * 0.017 + 0.004 * sin(uRun.x * 0.7), ep.y * 0.013, 0.37), 2.6).a + 0.5 * textureLod(uVol, vec3(ep.x * 0.041, ep.y * 0.030, 0.81), 2.0).a - 0.75));`;
-  { const m = EARTH.solid(set, { geo: OUT.wall, uniforms: Object.assign({ uRun, uLev }, wetU), head: 'varying float vLag; varying vec3 vWat; uniform vec4 uWet;', fhead: `uniform vec4 uRun; uniform float uLev[5]; const vec2 PO[5] = vec2[5](${MOUTH});`, vhead: 'attribute float aLag; attribute vec3 aWat;', move: 'vLag = aLag; vWat = aWat;', wet: IN, over: OVER, earth: { wet: 1 } }); FORM.mesh(set, OUT.wall, m, 'wall', 3); FORM.mesh(set, OUT.small, m, 'small', 3); }
+      if (k == 4) m.emi += vec3(0.030, 0.018, 0.055) * in0 * (1.0 - run) * (1.0 - uRun.w); } } m.sun *= vDap;`;
+  { const m = EARTH.solid(set, { geo: OUT.wall, uniforms: Object.assign({ uRun, uLev }, wetU), head: 'varying float vLag, vDap; varying vec3 vWat; uniform vec4 uWet;', fhead: `uniform vec4 uRun; uniform float uLev[5]; const vec2 PO[5] = vec2[5](${MOUTH});`, vhead: 'attribute float aLag; attribute vec3 aWat; uniform vec4 uRun;', move: `vLag = aLag; vWat = aWat;
+    /* (the sun comes through the wheat: slow patches of light and shade) */ vDap = mix(0.30, 1.12, smoothstep(-0.055, 0.060, textureLod(uVol, vec3(p.x * 0.017 + 0.004 * sin(uRun.x * 0.7), p.y * 0.013, 0.37), 2.6).a + 0.5 * textureLod(uVol, vec3(p.x * 0.041, p.y * 0.030, 0.81), 2.0).a - 0.75));`, wet: IN, over: OVER, earth: { wet: 1 } }); FORM.mesh(set, OUT.wall, m, 'wall', 3); FORM.mesh(set, OUT.small, m, 'small', 3); }
   FORM.mesh(set, OUT.top, EARTH.solid(set, { geo: OUT.top, uniforms: topU, head: wetH + ' uniform vec3 uG0;', wet: ON }), 'top', 3);
   // ---- the rest of the trench's side: a sheet that steps back behind the wall, and the other sides of the hole and its floor; the plot beyond
   const spread = (t, k, a) => a * Math.sinh(t * k) / Math.sinh(k), inside = (x, y) => Math.min(x - EDGE.X[0], EDGE.X[1] - x, y - EDGE.Y[0]), side = FORM.grid(96, 40, (u, v) => { const x = Math.max(PIT[0] * CM, Math.min(PIT[1] * CM, 5.5 + spread(2 * u - 1, 4.4, 560))), y = -75 * Math.pow(v, 1.25), q = inside(x, y); return [x, y - (v < .01 ? -.2 + .1 * noise(x * .7, 1, 1) : 0), EDGE.face(x, y) + .4 * fbm(x * .21, y * .21, 7, 3) - .5 * sm(.5, 1.6, q) - 2.6 * sm(1.4, 3.5, q)]; });
@@ -309,4 +311,5 @@ SETS.ground = function (K) {
 };
 SETS.ground.prep = ms => CUTTING.prep(ms);
 SETS.ground.heavy = true;
-SETS.ground.world = { unit: .01, at: [0, 0, 0], lw: [.75, .56, -3.0, -3.4] };
+// (not at the dunes: they are another place)
+SETS.ground.world = { unit: .01, at: [0, 0, 0], when: [[0, MARK.graft - 15, 0, 0], [MARK.graft - .2, 1e4, 0, 0]], lw: [.75, .56, -3.0, -3.4] };
