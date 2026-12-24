@@ -773,7 +773,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/` - developer
+  plays, the shared set, its tests). `extras/cat/` - the cat (v405): `cat.js` (all of it), `sounds.js`, `cat.bin` (mesh and
+  bones), `coat.webp`, `fur.webp`, `src/` (what makes them), `test/` (`life.mjs`, `shots.mjs`, `view.html`), `README.md`.
+  `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/` - developer
   tools (`dev: true`, since the developer tools as folders, plan row MR, row 10, steps 3, 4 and 6): the developer notebook
   (`global: "notes"`; its key is not `notes`, since `sw.js` never caches a path holding `/notes/`, the notes page's), the
   takes, the performance run and the headset bench, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed

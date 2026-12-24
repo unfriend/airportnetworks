@@ -929,7 +929,19 @@ extra shield). In a shared room everyone in a headset sees every ship; the Share
 dialog's people list says who flies and what they destroyed. Click the right stick
 twice again to land. There is no edge (v139): the crystals, drones and
 pickups follow the flying ships about, only the floor and a 3 m ceiling hold a
-ship, and in AR it flies through real walls. Nothing of it is kept. VR goggles
+ship, and in AR it flies through real walls. Nothing of it is kept.
+The cat (v405, an extra in extras/cat/, VR or AR with a controller in your right
+hand): click the right stick twice and choose it (or Cat: call it on the Settings
+tab) and a ginger and white cat comes to you over the floor. The right stick walks
+it the way you push, as you look; further is faster, up to a run. A jumps, held
+longer it jumps higher; B meows. Leave it alone for a moment and it does as it
+likes near you: it sits and washes, yawns, scratches, naps, rubs along your legs,
+rolls over, looks about and plays with its ball of wool. Walk off and it comes
+after you. Hold a hand low and it comes to it; stroke it and it purrs. In AR, where
+the headset knows your room, it goes round a sofa, and climbs onto a table or the
+sofa by itself, or with A when it stands before it. In a shared room everyone in a
+headset sees every cat, each in a coat of its own. Choose it again, or Cat: send it
+home, and it goes. Nothing of it is kept. VR goggles
 (v197): a studio scene may hold a pair (Add, VR goggles). In a headset, with
 editing off, take them with the grip and bring them to your face: you fly a little
 ship through the cell of Back into the cell, its real proteins in their places,
