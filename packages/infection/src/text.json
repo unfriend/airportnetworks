@@ -129,5 +129,11 @@
     "ctl.lawn": {"en":"The lawn"},
     "ctl.door": {"en":"The door"},
     "ctl.ride": {"en":"The ride"},
-    "ctl.nucleus": {"en":"The nucleus"}
+    "ctl.nucleus": {"en":"The nucleus"},
+    "lbl.virus.hook": {"en":"Hook"},
+    "lbl.virus.hook.of": {"en":"haemagglutinin"},
+    "lbl.virus.scissors": {"en":"Scissors"},
+    "lbl.virus.scissors.of": {"en":"neuraminidase"},
+    "lbl.virus.sugar": {"en":"Sugar"},
+    "lbl.virus.sugar.of": {"en":"sialic acid at its tips"}
   } }
