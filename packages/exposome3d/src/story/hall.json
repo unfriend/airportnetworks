@@ -5,7 +5,7 @@
   "gap": {"shelf": 0.5, "near": 1.2},
   "ev": [
     {"at": -0.0, "on": "hall", "what": "show", "dur": 1.4},
-    {"at": 0.2, "on": "table", "what": "hide", "dur": 1.4},
+    {"at": 1.2, "on": "table", "what": "hide", "dur": 0.7},
     {"at": 0, "on": "camera", "what": "cam", "set": "hall", "view": "three"},
     {"at": 0.4, "on": "panel", "what": "line", "line": "hall.title"},
     {"at": "kinds", "on": "panel", "what": "line", "line": "hall.credits"},

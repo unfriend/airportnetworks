@@ -5,7 +5,7 @@
   "gap": {"pull": 0.3, "mixed": 3.6},
   "ev": [
     {"at": 0, "on": "hall", "what": "show", "dur": 1.2},
-    {"at": 0.3, "on": "pair", "what": "hide", "dur": 1.2},
+    {"at": 1.1, "on": "pair", "what": "hide", "dur": 0.6},
     {"at": 0, "on": "hall_pair", "what": "jump", "to": 1},
     {"at": 0, "on": "hall_shelf", "what": "jump", "to": 1},
     {"at": 0, "on": "hall_bap", "what": "jump", "to": 0},
