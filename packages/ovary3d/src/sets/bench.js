@@ -232,7 +232,7 @@ float bPool(vec2 p, float go, float si, out float since) {
     anchors: { block: [X0, .30, ZE], blade: [X0 + .30, YE - .04, ZE + .07], slice: [X0, -.10, 0], water: [X1, WL + .03, Z1 + .16], slide: [X2 - OFF, Y2 + .02, Z2 + .12], up: [0, 0, 0], center: [0, 0, 0] },
     labels: [],
     // (up: the page's default)
-    cam: { default: [5, 13, 3.0, .10, -.06, -.10], cut: [24, 15, 1.75, X0 + .10, -.06, -.02], water: [-3, 29, 1.66, X1 + .06, -.27, .14], dye: [18, 36, 1.34, X2 - .09, -.33, .07], in: [4, 5, 2.3, .23, -.29, .17], up: [0, 2, 3.05, 0, 0, 0] },
+    cam: { default: [5, 13, 3.0, .10, -.06, -.10], cut: [24, 15, 1.95, X0 + .10, .02, -.02], water: [-3, 29, 1.66, X1 + .06, -.27, .14], dye: [18, 36, 1.34, X2 - .09, -.33, .07], in: [4, 5, 2.3, .23, -.29, .17], up: [0, 2, 3.05, 0, 0, 0] },
     controls: [], xr: BXR,
     explore: () => ({ bench_in: 1, bench_cut: 1, bench_float: 1, bench_on: 1, bench_dye1: 1, bench_dye2: 1, bench_up: 0, bench_lift: 0 }),
     api: () => ({ slide: LIE }),
