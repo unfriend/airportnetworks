@@ -89,10 +89,7 @@ export default {
 };
 export const FAR = [-1.25, -1.25, 1.25, 1.25];
 
-// The finest level in the order it goes: over the opened belly the evening takes what is far (sets/body.js, BODY_OUT: the farther of its two
-// distances is 46 view units), and what is all behind it is not drawn. The two must agree. The body moves over the focus by up to 65 mm meanwhile
-const goes = mm => Math.min(-0.72, Math.log10(Math.max(mm - 65, 1) / (46 * 500)));
-// And from Z -1.15 on, when one is as low as the belly itself, what no eye on the way can see: the legs behind the hips, the backs of things. Eyes as far to
+// The finest level in the order it goes: from Z -1.15 on, when one is as low as the belly itself, what no eye on the way can see: the legs behind the hips, the backs of things. Eyes as far to
 // each side, and up, as a head goes; the last of these Z at which a corner is seen from any of them, and it stays till the next. Whole patches round each
 const WAY = [-1.15, -1.22, -1.29, -1.36, -1.43], HEADS = [[0, 0, 0], [1, 0.2, 0], [-1, 0.2, 0], [0, 1.2, 0.3], [0, 0.3, -1], [0, 0.2, 1]];
 const seenTo = (F, m, others) => {
@@ -105,7 +102,7 @@ const seenTo = (F, m, others) => {
   }
   return last;
 };
-const going = (F, m, others) => { const last = seenTo(F, m, others); return F.clusters(own(m), (p, n, i) => Math.max(goes(Math.hypot(...p) * U), last[i])); };
+const going = (F, m, others) => { const last = seenTo(F, m, others); return F.clusters(own(m), (p, n, i) => last[i]); };
 // the light on the piece that opens, made even: its long thin wedges would show every ray that was missed as a star about its middle
 function calm(m) {
   const n = SIDES, R = m.ao.length / n, G = 12; for (const k of ['ao', 'sun', 'thick']) for (let t = 0; t < 60; t++) { const a = m[k].slice(); for (let j = 1; j < G; j++) for (let i = 0; i < n; i++) { const g = (q, w) => a[q * n + (w + n) % n]; m[k][j * n + i] = (g(j, i - 1) + g(j, i + 1) + g(j, i - 2) + g(j, i + 2) + g(j - 1, i) + g(j + 1, i)) / 6; } for (let j = G; j < R; j++) { let v = 0; for (let i = 0; i < n; i++) v += a[(G - 1) * n + i] / n; for (let i = 0; i < n; i++) m[k][j * n + i] = v; } }

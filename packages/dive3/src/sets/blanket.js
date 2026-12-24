@@ -24,7 +24,7 @@ void d3Body(inout Surf s, vec3 L) {
 // (soft: 'whole': in AR its share of a pixel is a share of its samples; no hole and no edge is cut into it, so whatever lies behind it costs nothing)
 const blanketMat = (geo, l) => {
   const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
-  return D3.mat('dry', { geo, soft: 'whole', morph: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uWoolly: { value: l > 2 ? 0 : 1 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
+  return D3.mat('dry', { geo, soft: 'whole', morph: true, tuck: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uWoolly: { value: l > 2 ? 0 : 1 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 };
 // (the things have the person's material, one program for both: what skin has and wicker has not, light through it and the broad window's reflection, its uniforms take away)
 const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 0, .28) }, uWrapA: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.x); } }, uWrapB: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.y); } }, uThruC: { value: new THREE.Vector3() }, uStrip: { value: new THREE.Vector4(0, 0, 0, 100) },

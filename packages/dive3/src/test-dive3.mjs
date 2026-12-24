@@ -330,6 +330,7 @@ if (want('F')) {
   }
   check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups off their place: ${[...moved].join(', ') || 'none'} (${shifted} times one that is outdoors, shifted over the liver by the one table)`);
   // (BODY_HOLD, sets/body.js: the trunk's wall presses in what lies in the belly. The person and the blanket's things wear the same text: pressed too, feet and shoes were stumps)
+  check('F nigh', G('D3').NIGH[2] === G('PARK_OUT'), `the person stands before the lawn as long as there is a lawn (D3.NIGH and PARK_OUT: ${G('D3').NIGH[2]}, ${G('PARK_OUT')})`);
   check('F pressed', !pressed.size, `pressed into the trunk though not in the belly: ${[...pressed].join(', ') || 'none'}`);
 }
 

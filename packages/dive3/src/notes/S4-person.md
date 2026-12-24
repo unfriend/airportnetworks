@@ -19,8 +19,7 @@ change level together, on the whole figure's width: 354, 151, 30 and 10 px, whic
 unit; the plan's table counted half of that). Cloth edges hide where they meet, so no seam needs to hold. `person.trunk`'s finest
 level is without the piece of skin under the arch of the ribs; `person.patch` is that piece, drawn with level 0 only. It has two places
 for every point, the closed belly and the skin drawn apart (see `S5.md`). The coarser levels are whole. The finest level of both
-is stored in the order it may go over the opened belly (`going`, person.mjs): what the evening has taken (one number with `BODY_OUT` in
-`sets/body.js`), and from Z -1.15 on what no eye on the way can see, by rays from where a head may be (`seenTo`: legs behind hips, backs of things; 20,000 triangles of it by -1.33). Each part has a budget of its own (`FINE`, person-parts.mjs);
+is stored in the order it may go over the opened belly (`going`, person.mjs): from Z -1.15 on what no eye on the way can see, by rays from where a head may be (`seenTo`: legs behind hips, backs of things; 20,000 triangles of it by -1.33). Each part has a budget of its own (`FINE`, person-parts.mjs);
 hems and the hairline are ribbons of small triangles, so no edge shows teeth. The shade at a hem is worked out from the
 distance to the cloth, not from rays: rays gave spots there.
 

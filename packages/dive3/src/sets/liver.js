@@ -28,7 +28,7 @@ void d3Body(inout Surf s, vec3 L) {
     *build() {
       N.uComb.value = FORMS.tex('organs.comb'); N.uComb.value.wrapS = N.uComb.value.wrapT = THREE.MirroredRepeatWrapping; const geo = FORMS.geo(NAME, 0);
       // (.05: after the lobules' ground. A piece's edge is a share of a pixel, and drawn first it is a bright grain of your room in AR)
-      mesh = new THREE.Mesh(geo, LOB_EDGE.on1(LOB_GLEAM.on(D3.mat('wet', { geo, cut: 'plane', move: MOVE, body: BODY, uniforms: N })))); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
+      mesh = new THREE.Mesh(geo, LOB_EDGE.on1(LOB_GLEAM.on(D3.mat('wet', { geo, cut: 'plane', tuck: true, move: MOVE, body: BODY, uniforms: N })))); mesh.name = NAME; mesh.renderOrder = .05; mesh.frustumCulled = false; mesh.visible = false; set.group.add(mesh); set.mats.push(mesh.material); BODY_FAR.own([mesh.material]); set.prime.push(geo);
       tris = geo.index.count / 3; lv = [{ px: FORM_PX(NAME, 0), tris }];
     },
     update(S) {

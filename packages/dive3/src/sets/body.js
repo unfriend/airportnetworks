@@ -49,8 +49,8 @@ const BODY_SKIN = `void d3Body(inout Surf s, vec3 L) {
 `;
 // The air over the opened body. Everywhere else in the fall it closes by the one table of look.js; here it would close so near that a
 // trunk lay there without its limbs, on nothing. So what belongs to this picture has a distance and a colour of its own: from, to (units off
-// the focus). Two of them. BODY_OUT, for all that lies outdoors: it goes into the evening behind it, which stays till one is under the wall
-// (PARK_OUT). BODY_FAR, for all that lies in the belly: its colour is the dark of the body one falls into. In AR `to` is where a thing goes over into your room.
+// the focus). Two of them. BODY_OUT, for all that lies outdoors: it takes a little of the lawn's dusk and stays as long as the lawn, till one is
+// under the wall (PARK_OUT). BODY_FAR, for all that lies in the belly: its colour is the dark of the body one falls into. In AR `to` is where a thing goes over into your room.
 // Read when a thing is drawn, so nobody needs to hand it round.
 const bodyAir = (AWAY, ROOM, inside) => {
   const HOLD = [-.62, -.8];
@@ -79,11 +79,11 @@ const bodyAir = (AWAY, ROOM, inside) => {
 };
 // (in your room the outdoors goes from its ends inwards, in a narrow band, or a head is a ghost for as long as that takes to pass; from BODY_LEFT on the belly itself, up to the opening, over the cut-away that lies ready under it: inner.js)
 const BODY_ROOM = [[-.35, 26.7, 33.3], [-.6, 13, 15.5], [-.78, 5.6, 7], [-.92, 2.85, 3.3], [-1.02, .32, .36], [-1.2, .32, .36]], BODY_LEFT = [-.92, -1.02];
-const BODY_OUT = bodyAir([[-.35, 26.7, 33.3], [-.7, 14, 46], [-1.0, 8, 46], [-1.25, 6, 46], [-1.5, 6, 46]], BODY_ROOM, false);
+const BODY_OUT = bodyAir([[-.35, 26.7, 33.3], [-.7, 14, 60], [-1.0, 10, 100], [-1.5, 10, 100]], BODY_ROOM, false);
 const BODY_FAR = bodyAir([[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 9, 20], [-1.5, 8, 21], [-1.65, 7, 19], [-1.88, 5.5, 11], [-3, 5.5, 11]], [[-.35, 26.7, 33.3], [-.7, 14, 19], [-1.0, 7, 9.5], [-1.5, 6.5, 9], [-1.8, 5.5, 8], [-3, 5.5, 8]], true);
 // (morph: the one text wants every level to have a coarser surface to come from; where the file has none, uMorph is held at 1)
 // (uHold: a Vector4 begins with w 1, and then the feet and shoes are pressed into the trunk)
-const bodyWet = (geo, uniforms) => D3.mat('wet', { geo, grain: true, strand: true, soft: 'whole', morph: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({ uAx: { value: new THREE.Vector3(1, 0, 0) }, uAy: { value: new THREE.Vector3(0, 1, 0) }, uAz: { value: new THREE.Vector3(0, 0, 1) }, uAir: { value: 0 }, uStrand: { value: -1.3 }, uHow: { value: new THREE.Vector3(1, 0, -1) }, uHold: { value: new THREE.Vector4(0, 0, 0, 0) } }, geo.attributes.aFrom ? null : { uMorph: { get value() { return 1; }, set value(v) {} } }, uniforms) });
+const bodyWet = (geo, uniforms) => D3.mat('wet', { geo, grain: true, strand: true, soft: 'whole', morph: true, tuck: true, move: BODY_AIR, body: BODY_SKIN, uniforms: Object.assign({ uAx: { value: new THREE.Vector3(1, 0, 0) }, uAy: { value: new THREE.Vector3(0, 1, 0) }, uAz: { value: new THREE.Vector3(0, 0, 1) }, uAir: { value: 0 }, uStrand: { value: -1.3 }, uHow: { value: new THREE.Vector3(1, 0, -1) }, uHold: { value: new THREE.Vector4(0, 0, 0, 0) } }, geo.attributes.aFrom ? null : { uMorph: { get value() { return 1; }, set value(v) {} } }, uniforms) });
 SETS.body = function (K) {
   const { THREE } = K, set = K.newSet('body'), key = 'body', L = ZL('size_person'), U = ZF('size_person') / 2, PX = [354, 151, 30, 10], WIDE = 1.7 / U, FO = PL.body.Fo;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, f) => a + (b - a) * f;
