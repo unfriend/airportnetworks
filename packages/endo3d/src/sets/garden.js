@@ -97,6 +97,7 @@ void main() { float i = iP.w, h = fract(i * .618034), t = clamp(uFall * 1.55 - h
   const FK = H.forks;
   const leafAt = leaves.userData.at;
   const tint = UF.uTint.value, mixv = UF.uMix.value, pick = UF.uPick.value; ED.endo.forEach(e => tint.set(e.rgb, 3 * e.id));
+  set.group.traverse(o => { if (o.isPoints) o.renderOrder = 3; else if (o.isMesh) o.renderOrder = o.userData.u ? 2 : 1; });   // (solid things first: what they hide costs a headset nothing then)
   return Object.assign(set, {
     params: { garden_a: 0, garden_see: 0, garden_net: 0, garden_seeds: 0, garden_glow: 1, garden_k: 0, garden_one: -1, garden_rest: 0, garden_step: 0, garden_no: 0, garden_saw: 0, garden_walk: 0, garden_join: 0, garden_tree: 0, garden_cut: 0, garden_col: 1, garden_pick: -1, garden_go: 0 },
     update(q) {

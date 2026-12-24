@@ -259,7 +259,9 @@ void main() {
 
   // o: { ball: Float32Array(4n), tint: Uint8Array(4n) (square roots of linear colours; the room), light: Uint8Array(2n), glow, grow }
   function balls(set, o) {
-    const g = new THREE.BufferGeometry(), n = o.ball.length / 4; const at = new THREE.BufferAttribute(o.ball, 4); g.setAttribute('position', at); g.setAttribute('aBall', at); g.setAttribute('aTint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('aLt', new THREE.BufferAttribute(o.light, 2, true)); g.setDrawRange(0, n);
+    // (the nearest first: what they hide is thrown away before it is lit)
+    const g = new THREE.BufferGeometry(), n = o.ball.length / 4, by = Array.from({ length: n }, (_, i) => i).sort((a, b) => o.ball[4 * b + 2] - o.ball[4 * a + 2]), sorted = (a, k) => { const r = new a.constructor(k * n); by.forEach((i, j) => { for (let c = 0; c < k; c++) r[k * j + c] = a[k * i + c]; }); return r; };
+    o = { ...o, ball: sorted(o.ball, 4), tint: sorted(o.tint, 4), light: sorted(o.light, 2) }; const at = new THREE.BufferAttribute(o.ball, 4); g.setAttribute('position', at); g.setAttribute('aBall', at); g.setAttribute('aTint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('aLt', new THREE.BufferAttribute(o.light, 2, true)); g.setDrawRange(0, n);
     const m = new THREE.Points(g, mat(set, BALL_V, BALL_F, { uGlow: { value: o.glow || 0 }, uGrow: { value: 1 } }, { cover: true })); m.frustumCulled = false; set.group.add(m); return m;
   }
 

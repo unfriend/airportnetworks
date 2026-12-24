@@ -23,6 +23,7 @@ SETS.junction = function (K) {
   const UF = { uLum: set.uLumF = { value: 1 }, uG: { value: 1.05 }, uSide: { value: new Float32Array(64) }, uNo: { value: 0 }, uWind: { value: 1 }, uGo: { value: 0 }, uHome: { value: 0 }, uTint: { value: new Float32Array(48) }, uMix: { value: new Float32Array(16).fill(1) }, uPick: { value: new Float32Array(16).fill(1) } }; ED.endo.forEach(e => UF.uTint.value.set(e.rgb, 3 * e.id));
   const leaves = GARDEN_LEAVES(set, UF, A('home'), turn); leaves.name = 'leaves';
   const params = { junction_a: 0, junction_near: 0, junction_calm: 0, junction_home: 0, junction_from: 0, junction_pick: -1 };
+  set.group.traverse(o => { if (o.isPoints) o.renderOrder = 3; else if (o.isMesh) o.renderOrder = o.userData.u ? 2 : 1; });   // (solid things first: what they hide costs a headset nothing then)
   return Object.assign(set, {
     params,
     update(q) {
