@@ -1,0 +1,14 @@
+lbl.ahr = <b>AH receptor</b>
+lbl.hold = Its minders: HSP90 and XAP2
+lbl.arnt = <b>ARNT</b>, its partner
+lbl.pol = <b>RNA polymerase II</b> reads the gene
+lbl.bap = Benzo(a)pyrene
+entry.view = Look at
+entry.v.skin = The skin of the cell
+entry.v.receptor = The AH receptor
+entry.v.pocket = Its pocket
+entry.v.dna = The grip on the DNA
+entry.v.gene = The gene being read
+entry.step = Which moment
+entry.w.b = After
+entry.w.a = Just before

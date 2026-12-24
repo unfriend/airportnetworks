@@ -37,6 +37,7 @@ def atoms(n, model=0):
                 if a.element == gemmi.Element('H') or (a.altloc not in ('\0', 'A')): continue
                 X.append(a.pos.tolist()); C.append(ch.name); R.append(r.seqid.num); N.append(a.name); M.append(r.name); E.append(a.element.name)
     return Atoms(np.array(X) / 10, np.array(C), np.array(R), np.array(N), np.array(M), np.array(E))
+PI = np.pi
 RAD = {'C': .185, 'N': .165, 'O': .16, 'S': .19, 'P': .19}
 
 @numba.njit(cache=True, fastmath=True)
@@ -78,8 +79,8 @@ def paint(m, A, col, amount=1.0, rough=.52):
     m.set(col=np.clip(c, 0, 1), rough=rough); return m
 ROLL_D = np.radians(-28)                                          # the DNA lies aslant, from the upper left to the lower right (sets/entry.js turns the model so): the light is baked for that
 KEY_D = np.array([[np.cos(ROLL_D), np.sin(ROLL_D), 0], [-np.sin(ROLL_D), np.cos(ROLL_D), 0], [0, 0, 1]]) @ KEY
-def light(m, others=(), rays=128, reach=1.6, soft=.3, key=KEY):
-    s = Scene([m, *others]); bake(m, s, key, rays=rays, reach=reach, soft=soft, thick=.5, eps=.004); even(m, 'ao'); even(m, 'key', 2); m.at.pop('sky', None); m.at.pop('thin', None); return m
+def light(m, others=(), rays=128, reach=1.6, soft=.3, key=KEY, calm=2):
+    s = Scene([m, *others]); bake(m, s, key, rays=rays, reach=reach, soft=soft, thick=.5, eps=.004, key_rays=24 if calm < 3 else 64); even(m, 'ao', calm // 2); even(m, 'key', calm); m.at.pop('sky', None); m.at.pop('thin', None); return m
 def twice(m, others, **o):
     """The light with the others beside it (in ao, key) and alone (in the free bytes)."""
     light(m, (), **o); a, k = m.at['ao'], m.at['key']; light(m, others, **o); m.set(kind=np.stack([a * 255, k * 255, np.zeros(len(a)), np.zeros(len(a))], 1)); return m
@@ -113,9 +114,9 @@ def hold():
 
 def part_hold():
     A, L = hold(); P = {k: A[(A.c == c) & (A.m != 'W62')] for k, c in (('ha', 'A'), ('hb', 'B'), ('xap', 'C'), ('ahr', 'D'))}
-    M = {k: skin(P[k], n, B, h, k == 'ahr') for k, n, B, h in (('ha', 9000, 1.1, .08), ('hb', 9000, 1.1, .08), ('xap', 5500, 1.2, .07), ('ahr', 14000, 1.7, .05))}
+    M = {k: skin(P[k], n, B, h, k == 'ahr', soft=q) for k, n, B, h, q in (('ha', 21000, 1.1, .08, .75), ('hb', 14000, 1.1, .08, .62), ('xap', 8000, 1.2, .07, .5), ('ahr', 14000, 1.7, .05, .42))}   # (the first fills half the picture over the pocket: it is the finest)
     for k in M: paint(M[k], P[k], COL[k])
-    for k in M: twice(M[k], [M[j] for j in M if j != k], rays=128)
+    for k in M: twice(M[k], [M[j] for j in M if j != k], rays=160, soft=.3 if k == 'ahr' else .75, calm=2 if k == 'ahr' else 6)
     R, t = pose(L)
     # the receptor's own matter as a small block of numbers, for the cut face over the pocket: 0 outside, 128 its skin, 255 deep in; the pocket itself is empty
     h = .055; lo = np.array([-2.2, -2.2, -1.0]); n = np.array([80, 80, 60]); G, _ = cloud(P['ahr'], 1.7, h, lo, n); V = np.clip(128 + 55 * np.log(np.maximum(G, 1e-4)), 0, 255).astype(np.uint8)
@@ -161,8 +162,8 @@ def grip_frame():
     A = atoms('8XS8'); fr = pairs(A); d = np.mean([f[0][:, 2] for f in fr[7:14]], 0); d /= -np.linalg.norm(d); o = fr[10][1]; P = A[(A.c == 'A') | (A.c == 'B')]; p = P.x.mean(0) - o; p -= d * (p @ d); p /= np.linalg.norm(p); return A, fr, o, np.stack([d, p, np.cross(d, p)])
 def part_grip():
     A, fr, o, Q = grip_frame(); A = A.at(Q, 0, o); fr = [(Q @ q, Q @ (c - o)) for q, c in fr]; P = dict(ahrd=A[(A.c == 'B') & (A.m != 'W62')], arnt=A[A.c == 'A'], dnc=A[(A.c == 'C') | (A.c == 'D')])
-    M = dict(ahrd=skin(P['ahrd'], 11000, 1.5, .055, True), arnt=skin(P['arnt'], 9500, 1.3, .06), dnc=skin(P['dnc'], 5200, 2.0, .045))
-    paint(M['ahrd'], P['ahrd'], COL['ahr']); paint(M['arnt'], P['arnt'], COL['arnt']); paint(M['dnc'], P['dnc'], dna_col, .5)
+    M = dict(ahrd=skin(P['ahrd'], 11000, 1.5, .055, True), arnt=skin(P['arnt'], 9500, 1.3, .06))
+    paint(M['ahrd'], P['ahrd'], COL['ahr']); paint(M['arnt'], P['arnt'], COL['arnt'])
     # the thread goes on to both sides as B-DNA: the unit's first pairs laid on the crystal's last ones, its last on the first
     I = ideal(); it = lambda i: np.array([np.stack([np.cos(np.radians(TWIST * i)), np.sin(np.radians(TWIST * i)), 0 * i], -1), np.stack([-np.sin(np.radians(TWIST * i)), np.cos(np.radians(TWIST * i)), 0 * i], -1), np.zeros((len(i), 3)) + [0, 0, 1]])
     def lay(ix, iy):                                         # (the frames' middles and arms: four points a pair)
@@ -172,6 +173,9 @@ def part_grip():
             for v in ([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]): S.append(q @ v + c); T.append(W @ v + w)
         return kabsch(np.array(S), np.array(T))
     up = lay([17, 18, 19, 20], [-4, -3, -2, -1]); down = lay([0, 1, 2, 3], [21, 22, 23, 24])
+    # (the crystal's piece gets a few pairs of what follows on either side, so that its surface runs on, and is cut where the next one begins)
+    more = lambda k, a, b: I[(I.r >= a) & (I.r < b)].at(k[0], k[1]); E = [P['dnc'], more(up, -2, 6), more(down, UNIT - 6, UNIT + 2)]; E = Atoms(*(np.concatenate([getattr(e, q) for e in E]) for q in 'xcrnme'))
+    m = skin(E, 7200, 2.0, .045); paint(m, E, dna_col, .5); zu, zd = (((m.pos - k[1]) @ k[0][:, 2]) / RISE for k in (up, down)); M['dnc'] = cut_mesh(m, (zu < -.35) & (zd > UNIT - .65)); say('   the crystal\'s piece:', M['dnc'].tris)
     uni = []
     for k, tris, B, h in (('dna', 3600, 2.0, .045), ('dnaf', 900, 1.4, .06)):
         whole = I[(I.r >= -4) & (I.r < UNIT + 4)]; m = skin(whole, int(tris * 29 / 21), B, h); paint(m, whole, dna_col, .5); light(m, rays=128, reach=1.2); m.set(key=1.0); z = m.pos[:, 2] / RISE; m = cut_mesh(m, (z > -.45 - .1) & (z < UNIT - .55 + .1)); say(f'   {k}: {m.tris} triangles'); M[k] = m; uni.append(k)
@@ -223,8 +227,8 @@ def part_skin():
     A, n = lipid_atoms(); B = Atoms(A.x, A.c, A.r, A.n, A.m, A.e); M = {}
     def kinds(m):
         d, i = cKDTree(A.x).query(m.pos); t = np.array([0 if c == 'H' else int(c) for c in A.c])[i]; u = np.where(t > 0, np.clip((1.36 - m.pos[:, 1]) / 1.9, 0, 1), 0); m.set(kind=np.stack([u * 255, t * 100, np.zeros(len(u)), np.zeros(len(u))], 1)); return m
-    m = skin(B, 520, 1.7, .03, grow=1.0, soft=.25); paint(m, B, lipid_col, .3, .45); light(m, ring(m), rays=160, reach=1.0); M['lipid'] = kinds(m)
-    H = A[A.x[:, 1] > .75]; m = skin(H, 150, 1.0, .05, grow=1.18); paint(m, H, lipid_col, .3, .45); light(m, ring(m, front=False), rays=160, reach=1.0); M['head'] = kinds(m)
+    m = skin(B, 440, 2.0, .025, grow=.97, soft=.2); paint(m, B, lipid_col, .3, .45); light(m, ring(m), rays=160, reach=1.0); M['lipid'] = kinds(m)
+    H = A[A.x[:, 1] > .75]; m = skin(H, 104, 1.0, .05, grow=1.18); paint(m, H, lipid_col, .3, .45); light(m, ring(m, front=False), rays=160, reach=1.0); M['head'] = kinds(m)
     from rdkit import Chem; from rdkit.Chem import AllChem
     q = Chem.AddHs(Chem.MolFromSmiles('C[C@H](CCCC(C)C)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC=C4[C@@]3(CC[C@@H](C4)O)C)C')); AllChem.EmbedMolecule(q, randomSeed=5); AllChem.MMFFOptimizeMolecule(q); X = q.GetConformer().GetPositions() / 10; Z = np.array([a.GetSymbol() for a in q.GetAtoms()]); X, Z = X[Z != 'H'], Z[Z != 'H']; o = X[Z == 'O'][0]; e = X - o; far = e[np.argmax(np.linalg.norm(e, axis=1))]; y = -far / np.linalg.norm(far); x = np.linalg.svd(e - np.outer(e @ y, y))[2][0]; x -= y * (x @ y); x /= np.linalg.norm(x); C = Atoms(e @ np.stack([x, y, np.cross(x, y)]).T + [0, 1.62, 0], np.array(['H'] * len(Z)), np.arange(len(Z)), Z, Z, Z)
     m = skin(C, 300, 1.4, .035, grow=1.1); paint(m, C, lambda A: np.array([lin('#c98f6a') if e == 'O' else lin('#b9c08a') for e in A.e]), .3, .5); light(m, rays=96); M['chol'] = m
@@ -233,6 +237,9 @@ def part_skin():
         s = gemmi.read_structure(os.path.join(PDB, f'opm-{n}.pdb')); A = atoms(s); A = A[~np.isin(A.m, ['DUM', 'BOG', 'BNG', '37X'])]; return A.at([[1, 0, 0], [0, 0, 1], [0, -1, 0]])
     for k, n, t, c in (('aqp', '4csk', 5200, ['#7c6f9e', '#9186b0', '#7c6f9e', '#9186b0']), ('glut', '4pyp', 2600, ['#6a9a86'])):
         a = opm(n); cs = sorted(set(a.c)); say(k, cs, a.x.min(0).round(1), a.x.max(0).round(1)); m = skin(a, t, 1.2, .07); paint(m, a, lambda A: np.array([lin(c[cs.index(q) % len(c)]) for q in A.c])); light(m, rays=96); M[k] = m
+    # one sugar (a glucose of 4PYP): its links to the next ones along y
+    A = atoms('4PYP'); A = A[(A.m == 'BNG') & np.isin(A.n, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'O1', 'O2', 'O3', 'O4', 'O5', 'O6'])]; g = lambda n: A.x[A.n == n][0]; y = norm(g('O4') - g('O1')); c = A.x.mean(0); z = np.linalg.svd(A.x - c)[2][2]; z = norm(z - y * (z @ y)); A = A.at(np.stack([np.cross(y, z), y, z]), 0, (g('O1') + g('O4')) / 2)
+    m = skin(A, 130, 1.9, .025, grow=.95, soft=.2); paint(m, A, lambda A: np.array([lin('#a59a86') if e == 'O' else lin('#8fae97') for e in A.e]), .4, .5); light(m, rays=96, reach=.8); m.set(key=1.0); M['sug'] = m
     return dict(mesh=M)
 
 # ================================================================ who else is there ==
@@ -242,33 +249,40 @@ def small(n, tris, col, B=.8, h=.12, chains=None, bio=False):
     a = atoms(s); a = a[np.array([c in chains for c in a.c])] if chains else a; a = a[~np.isin(a.m, ['NAD', 'PG4', 'SEP'])]; a = a.at(np.eye(3), 0, a.x.mean(0)); m = skin(a, tris, B, h, grow=1.05); cs = sorted(set(a.c)); c = [lin(x) for x in col]; paint(m, a, lambda A: np.array([c[cs.index(q) % len(c)] for q in A.c]), .4); return m
 def turned(r): q = r.normal(size=4); q /= np.linalg.norm(q); from scipy.spatial.transform import Rotation; return Rotation.from_quat(q).as_matrix()
 def fill(kinds, r, ok, each, tries=6000, gap=.4):
-    """Molecules where there is room for them: kinds (mesh, how many), ok(p, radius)"""
-    got = []; out = []
-    for m, n in kinds:
-        R = float(np.linalg.norm(m.pos, axis=1).max()); k = 0
+    """Places where there is room for them: kinds {name: (mesh, how many)}, ok(p, radius); each place: x, y, z and a turn (x, y, z, w)"""
+    got = []; out = {}
+    for k, (m, n) in kinds.items():
+        R = float(np.linalg.norm(m.pos, axis=1).max()); out[k] = []
         for _ in range(tries):
-            if k >= n: break
+            if len(out[k]) >= n: break
             p = each(r)
             if not ok(p, R) or any(np.linalg.norm(p - q) < (R + S) * .78 + gap for q, S in got): continue
-            got.append((p, R)); q = m.moved(turned(r), p); q.set(kind=np.tile([r.integers(256), r.integers(256), 0, 0], (len(q.pos), 1))); out.append(q); k += 1
-    say('   ', len(out), 'placed'); return out
+            got.append((p, R)); q = r.normal(size=4); out[k].append([round(float(x), 3) for x in (*p, *(q / np.linalg.norm(q)))])
+    say('   ', {k: len(v) for k, v in out.items()}, 'placed'); return out
+# a cell's commonest proteins, each made once and set up many times: aldolase, enolase, GAPDH, 14-3-3, ubiquitin, a transfer RNA
 def part_crowd():
-    r = rng(4); H, _ = hold(); T = cKDTree(H.x)
-    K = [(small('4ALD', 560, ['#5b7f86', '#6a8d92'], bio=True), 5), (small('3B97', 520, ['#557a72', '#64897f'], chains='AB'), 5), (small('1U8F', 560, ['#6f8a86', '#7d9690']), 5), (small('1QJB', 420, ['#7c7f72', '#8a8c7e'], chains='AB'), 7), (small('1UBQ', 150, ['#97916f'], .9, .09), 12), (small('1EHZ', 300, ['#a08a5a'], .9, .1), 6)]
+    r = rng(4); H, _ = hold(); T = cKDTree(H.x); g = ['#6b8b8c', '#79989a']
+    K = dict(ald=(small('4ALD', 1300, g, bio=True), 5), eno=(small('3B97', 1100, g, chains='AB'), 5), gap=(small('1U8F', 1200, g), 5), ada=(small('1QJB', 850, g, chains='AB'), 7), ubi=(small('1UBQ', 350, g, .9, .08), 12), trn=(small('1EHZ', 700, ['#a39773'], 1.1, .07), 6))
     ok = lambda p, R: np.linalg.norm(p * [1, .95, 1]) + R * .4 < 11.5 and p[2] < -3.2 - R * .3 + (np.abs(p[0]) > 7.4) * 3 and T.query(p)[0] > R + .8 and p[1] < 8.2
-    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-9.5, 1)])); s = Scene(L)
-    for m in L: bake(m, s, KEY, rays=48, reach=3, soft=.4, thick=.5, eps=.004); [m.at.pop(k, None) for k in ('sky', 'thin')]
-    return dict(mesh=dict(crowd=join(L)))
+    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-9.5, 1)]))
+    for m, _ in K.values(): light(m, rays=96, reach=1.6); m.set(key=1.0)
+    return dict(mesh={k: m for k, (m, _) in K.items()}, at=L)
 def part_nucleus():
-    r = rng(9); A = atoms('1AOI'); A = A.at(np.eye(3), 0, A.x.mean(0)); hist = A[~np.isin(A.c, ['I', 'J'])]; w = np.linalg.eigh(np.cov(A.x.T))[1][:, 0]
-    a = skin(hist, 620, .7, .14, grow=1.05); paint(a, hist, '#5d5488', .4); D = A[np.isin(A.c, ['I', 'J'])]; b = skin(D, 900, .8, .11); paint(b, D, '#8f8272', .3); nuc = join([a, b])
-    K = [(nuc, 15), (small('1QJB', 420, ['#5f5a80', '#6b668c'], chains='AB'), 7), (small('1UBQ', 150, ['#7a7596'], .9, .09), 10), (small('4ALD', 520, ['#544f78', '#5f5a84'], chains='A'), 5)]
-    ok = lambda p, R: np.linalg.norm(p) + R * .4 < 11.5 and p[2] < -4.2 - R * .5
-    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-9.5, -3)])); s = Scene(L)
-    for m in L: bake(m, s, KEY, rays=48, reach=3, soft=.4, thick=.5, eps=.004); [m.at.pop(k, None) for k in ('sky', 'thin')]
-    return dict(mesh=dict(nucleus=join(L)))
+    """Nucleosomes (1AOI), the DNA wound round its spools; between them the smaller ones of the crowd above"""
+    r = rng(9); A = atoms('1AOI'); A = A.at(np.eye(3), 0, A.x.mean(0)); H = A[~np.isin(A.c, ['I', 'J'])]; D = A[np.isin(A.c, ['I', 'J'])]
+    a = skin(H, 2000, .8, .10, grow=1.05); paint(a, H, '#6a609a', .5); b = skin(D, 4200, 1.3, .06); paint(b, D, '#a89880', .4); light(a, [b], rays=96); light(b, [a], rays=96); nuc = join([a, b]); nuc.set(key=1.0)
+    K = dict(nuc=(nuc, 5), ubi=(small('1UBQ', 300, ['#ffffff'], .9, .09), 9), ald=(small('4ALD', 600, ['#ffffff'], bio=True), 3))
+    ok = lambda p, R: np.linalg.norm(p) + R * .4 < 11.8 and p[2] < -4.4 - R * .45
+    L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-10.5, -3)])); return dict(mesh=dict(nuc=nuc), at=L)
 
-PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, skin=part_skin, crowd=part_crowd, nucleus=part_nucleus)
+def part_pore():
+    """One of the eight spokes of a human nuclear pore's ring (5A9Q, the scaffold as far as it is known there), its axis along z, 0 its middle"""
+    s = gemmi.read_structure(os.path.join(PDB, '5A9Q.cif.gz')); o = list(s.assemblies[0].generators[0].operators); R = np.array(o[1].transform.mat.tolist()); T = np.array(o[1].transform.vec.tolist()) / 10
+    w, v = np.linalg.eig(R); z = np.real(v[:, np.argmin(abs(w - 1))]); A = atoms(s); A = A[A.n == 'CA']; c = np.linalg.lstsq(np.eye(3) - R, T, rcond=None)[0]; c = c + z * ((A.x.mean(0) - c) @ z); u = A.x.mean(0) - c; u = norm(u - z * (u @ z)); A = A.at(np.stack([u, np.cross(z, u), z]), 0, c); q = np.hypot(A.x[:, 0], A.x[:, 1])
+    say('    turn', round(float(np.degrees(np.arccos((np.trace(R) - 1) / 2))), 2), 'reach', q.min().round(1), q.max().round(1), 'z', A.x[:, 2].min().round(1), A.x[:, 2].max().round(1), 'angle', np.degrees(np.arctan2(A.x[:, 1], A.x[:, 0])).min().round(0), np.degrees(np.arctan2(A.x[:, 1], A.x[:, 0])).max().round(0))
+    m = skin(A, 3200, .7, .4, grow=3.4, soft=.35); t = ['#7f8fa6', '#94849f', '#74909a', '#8d8f9c']; k = sorted(set(A.c)); paint(m, A, lambda A: np.array([lin(t[k.index(q) % 4]) for q in A.c]), 3); light(m, [Mesh(m.pos @ B.T, m.idx, m.nrm @ B.T) for B in (np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]) for a in (PI / 4, -PI / 4))], rays=96, reach=14); m.set(key=1.0); return dict(mesh=dict(pore=m))
+
+PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, skin=part_skin, crowd=part_crowd, nucleus=part_nucleus, pore=part_pore)
 def get(k, again):
     p = os.path.join(CACHE, f'entry-{k}.pkl')
     if k not in again and os.path.exists(p): return pickle.load(open(p, 'rb'))
