@@ -161,6 +161,7 @@ On q3x (Quest 3, not worn, GPU level 2) on 24 December 2026, 16:33 to 16:46 UTC,
 
 - **The long halt at the end of the first opening is gone**: that program (the lobules' columns) no longer shows among the longest. The longest are now 189, 168, 146 and 146 ms, each alone in its second.
 - Lobules and liver are a little cheaper than in part 149 (chapter 7: 72 for 82 % in AR, 77 for 84 in VR).
+- Changed after this measurement and not measured again: a few loose rings of fine tube beside the cell's nucleus left out (`c0ffe36c`), so a little less to draw.
 - **Only a person in the headset can judge**: comfort, stereo, the grooves between lobules at Z -1.6 to -2.3 (the picture tool finds a fine shimmer there), the day coming and going in the opening overhead, the sound.
 
 ## 149. All the way in 3: the last round joined, all five parts (branch `dive3-five`, q3x, plan row A3)
