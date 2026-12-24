@@ -224,7 +224,7 @@ function loadSay() {
 }
 // ---- to the card, before anything shows ----
 // All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for, one a frame, never waited for (in a
-// session all of them once all is built: diveAsk), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
+// session from its first second on, one at a time: askTurn), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at the end each thing drawn once with each of its materials (userData.alt: the others it may take), unseen, into a target of its own,
 // when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
 const SEND_MB = 1e6, SEND = { seen: new Set(), draw: [], sent: 0, sc: null, cam: null, put: null };
 const sendDone = n => { SEND.sent += n; if (SEND.sent < SEND_MB) return false; SEND.sent = 0; return true; };

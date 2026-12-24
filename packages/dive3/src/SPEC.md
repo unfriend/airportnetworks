@@ -76,7 +76,11 @@ before you, and a frame late there is felt. So `build` is a generator and the lo
 - Everything drawn is a child of `set.group`, whose place stays 0; focus at the origin (`F` taken off in float64 before the arrays are
   made). After the load only `visible`, draw ranges, instance counts, uniforms and a mesh's own `position`, `scale` and turn change, each a function
   of Z, t and the seat alone, never of the frame before: test E reads all of them, in order and shuffled. (`set.group`'s place stays 0.)
-- Every shared number is `K.U.<name>` (= `D3.u`), written by `D3.apply`, and `uRootW` and `uCI` by `diveApply`. A material is `D3.mat`'s.
+- Every shared number is `K.U.<name>` (= `D3.u`), written by `D3.apply`, and `uRootW` and `uCI` by `diveApply`. A material is `D3.mat`'s. What is the same for all corners of a draw is worked
+  out once a draw and eye, in float64: `uDraw` (a mesh's own frame into the content's), `uDrawK` (how much larger it gets), `uShow` (from there onto the picture), `uEyeC` (this eye, in the content's
+  frame). In a set's own vertex code use these, never a product with `modelMatrix`, `viewMatrix` or `projectionMatrix` at each corner.
+- **A number asked for at every draw** (a uniform with a getter) is worked out when what it is made of has changed, not each time, and makes no array or object: a headset collects that garbage in one frame of
+  40 to 60 ms (`parkLight`, `BODY_FAR.now`).
 - **Nothing leaves while it can be seen**, on the page, around you, or in AR: a thing goes (`to`, `visible`, a level's end) once it is
   under its smallest size, behind another, or wholly in the haze *from every way you can look*, not only in the page's view. A thing that still
   shows is let go outside in: its material made with `leave: true` and `U.uGone` set each frame to `D3.leave(Z, z0, z1, r0, r1)`, the
@@ -185,9 +189,9 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
   `story.json` says `life: true`: the grip carries the panel only. dive's *In a ball* is not here (`notes/B1a.md` says what bringing
   it back would take).
 - The load's steps (`init`, `e7_app.js`): the scene and the frames, the ruler's words painted one at a time (`scale.words`); the data files (`FORMS.load`,
-  `diveFetch`) and the grain (`D3.prep`), both made in Workers; the backdrop; each level's `build` and then all it draws with to the card (`diveSend`), but in a session its programs; on a
-  page `LENS.warm`; the story, explore mode, the panels; in a session every program asked for (`diveAsk`); each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the panels painted and sent (`divePanels`) and
-  the first frame gone through once, unseen (`diveOnce`).
+  `diveFetch`), `shaders.bin` first, and the grain (`D3.prep`), made in Workers; in a session the programs asked for from here on, beside everything else (`askTexts`, `askTurn`, below); the backdrop; each level's `build`
+  and then all it draws with to the card (`diveSend`); on a page `LENS.warm`; the story, explore mode, the panels; each thing drawn once, unseen, with each of its materials (`diveFirst`); in a session the
+  panels painted and sent (`divePanels`), the fall gone through once, unseen, at the places of `shaders.at` (`diveThrough`), and the first frame (`diveOnce`).
 - **The pace.** With a session a turn of the load is 4 ms (`LOAD_MS`) after a frame of the session's own has been handed over, and the next waits for
   the next frame; without one, or when no frame comes for 200 ms, 40 ms at a time. A step or a build gives `LOAD_REST` when it has
   done enough for one frame (a program asked for, 1 MB sent): the turn ends only where there are frames to keep. It gives `LOAD_WAIT` when it waits
@@ -195,20 +199,26 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
   timers once a second.
 - **Enter VR and Enter AR** do nothing, and stay unseen if they were, until the load's last step (`btnHold`): a session begun while the story is still
   built would stand without a frame.
-- **What is left** (a Quest 3, 23 December 2026: a first opening, the files over the net, the page loaded anew before each; the shell's part put on by a probe, since it was
-  in no release yet). With the programs kept by the browser: at 72 Hz 0, 3, 3 and 7 late frames, the longest 34 ms, 68 to 71 frames in the worst second (before 7, 8 and 32, 47 ms, 63 to 69); at
-  90 Hz 4 and 11, 25 ms (before 16, 39 ms); with the files on the headset too 2, 22 ms. They are the browser's: collections of its memory (some 18 an opening, one of them
-  too long for a frame; most in the nucleus's step), the story's start at once after the old one is taken down, and frames missed while the page's thread does nothing.
-  **With no program kept** (the very first opening on a device, after an update of the browser, or after many other stories) 46 late frames, 13 to 14 a second for 3 s, all in the step
-  *Preparing the graphics* with the card standing still (before 66 over 8 s, the card easing after the head): 42 programs, most of them 60 to 100 ms. Only fewer programs would mend that.
+- **What is left** (a Quest 3, 24 December 2026, the state of ed21c4bd). With the programs kept by the browser, at 72 Hz: 11.7 and 12.2 s, 2 and 6 late frames, the longest 29 and 59 ms, 71 and 69 frames in the worst second.
+  **With no program kept** (the very first opening on a device, after an update of the browser, or after many other stories), at 90 Hz: 20.4 s, 43 late frames, the longest 149 ms, 73 frames in the worst second; before, every
+  program was asked for at the end: 14 late frames a second for 3 s with the card standing still. The long ones are single programs (the cells, the lobule's cut face, the helix), and no page can cut one up: the driver
+  does all of it as it links (corners' and pixels' texts 1.4 s in all, links 8 s). Only a shorter text helps. Single late frames of 30 to 60 ms, once or twice a fall, at places that change, are collections of the browser's memory:
+  of some 50 to 95 KB a frame 9 to 15 are the story's own, 36 to 75 three.js's (each vector handed to the card), 5 the shell's.
 - **What was late, and what mended it.** The program ran from a Blob, compiled on the page's thread, 26 to 37 ms (`story.json` `aside`: `docs/agents/shell.md`); the ruler's 52 words were
   painted at a turn's end in one go, 36 ms (`scale.js`, `words`: one at a time, each read back at once); a picture's smaller copies were made of the empty room for it, then again of the picture
-  (`sendPicture`); the driver's words on each program were asked for as it was first used, 5 to 40 ms each (`diveFirst`: in a session only for one that could not be linked); the card was drawn anew in the
+  (`sendPicture`); the driver's words on each program were asked for as it was first used, 5 to 40 ms each (in a session only for one that could not be linked); the card was drawn anew in the
   story's first frame (`loadSay` gives the last words a step before).
-- To see a first opening on the bench: `delete HOST.loaded.dive3` before it; one with no program kept: a text of its own in each shader (a job that only opens the story again sees neither).
-- **Programs** are asked for one a frame, in a session all together near the end (`diveAsk`), and never waited for: the shell's `compile` would (`three-compat.js`, `link`), so `sendAsk` keeps a program's uniforms
-  from it. When one is ready (`isReady`) a frame asks its uniforms and the next draws with it once, into a small target with four samples
-  a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump).
+- To see a first opening on the bench: `delete HOST.loaded.dive3` before it; one with no program kept: a text of its own in each shader (a job that only opens the story again sees neither): `node packages/dive3/src/shaders.mjs --salt <word>`,
+  then the scan, in a tree of its own; never for a commit (test R is red with such a file).
+- **Programs.** What the card is given is not what `D3.mat` wrote: `D3.lean` settles every `#ifdef`, takes out what nothing reads and shortens the rest (so many materials come to one text; a pixel's colour goes
+  to `d3Out`), in four short steps for a text it does not know. `node packages/dive3/src/shaders.mjs` writes all of them to `data/shaders.bin`: the texts (`shaders.list`), which look has which (`shaders.of`), how long each takes a Quest 3
+  (`shaders.ms`: 25.8 ms and 0.0453 for each operation of a corner, 0.072 for each of a pixel; right within a tenth) and the fewest places of the fall at which all of it is used (`shaders.at`). **Run it after any change of a look**, then the
+  build and the scan; test R says when it is behind. An old file is no fault, only slower.
+- **The pacer** (`ASK`, `askTurn`): one program at a time, from the load's first second on, asked for without a call that waits. After it at least three quiet frames, and never more than a sixth of a second's frames lost
+  (`ASK_LOST`); the longest that still fits goes next. The first three are the shortest, and tell whether the browser has kept them: if so (`askKept`) they go one after a calm second, or 0.6 s after the last.
+  `ASK.log` has a row for each: when, what it should have taken, what it took, how long they take of what was thought. When one is ready its uniforms are asked for in one frame and it is drawn with in the next, into a small target
+  with four samples a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump). So a new look costs an opening 60 to 110 ms: give two things one text with different numbers where that makes
+  no pixel dearer.
 - **The program's own start.** `e1_head.js` puts the story's function in brackets, so the browser compiles all of it at once, and its call is short; nothing in its
   body may set a timer or make an `Error` (finding the line in 900 KB took a Quest 3 23 ms), so the load begins in a microtask.
 - **The program is written slim** (23 December 2026: `main.js` 774 -> 358 KB, put together with the engine's parts 1,010 -> 595). `build.mjs` does it; the sources stay as they are.
@@ -257,6 +267,9 @@ too low. The three loaves of the gate alone say otherwise: cut near and far cost
 that lies right across the view may cost up to 1.7 ms more than test H says. Looking down at the focus costs more than looking level (nucleus: 1.7 ms more); test H takes
 the dearer, the headset has measured only the level one.
 
+**What a program costs to make** (the pacer, section 7) is the other half: `shaders.ms` in milliseconds of the driver, each at once and in one frame. 33 programs, 2.5 s in all on 24 December 2026; one of more than
+some 80 ms is worth a shorter text, never a poorer look.
+
 **A thing with a cut** (`cut: 'cap'`) writes its own depth, so little of it is hidden early: the headset works on the pixels of every one of its
 triangles, those behind, inside and over the cut too, at 0.65 of the price of one that shows. A hollow loaf costs about 2.7 times what shows of it, a shell you stand in the whole eye several
 times. Its row in `load(Z)` says so: `{ family, cut: 'cap', share, over, ops }`, `share` what shows, `share x over` all its triangles' pixels as a share of
@@ -271,8 +284,8 @@ the plane crosses now (what lies wholly under it gets an uncut material, what li
   precision, G prewarm, H budget (a quarter of a minute: the layers of cut things in a browser), L AR and the slab, M costs, N the curve's one line, P the bench's
   still tests (half a minute, their pictures in a browser), S the scale (names apart, sizes and ends from the seat), T the text's free view (the rule's numbers against `xrSetup`, the DNA's data, and pictures: two minutes). `--no-browser` leaves the browser parts out.
 - `node packages/dive3/src/shot.mjs`: pictures (`"z=3.2|rec=96" name --sheet 4 [--sur] [--ar]`), `--turn <model>` (a model's sheet), and the tests
-  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that no tile is darker during a hand-over than before and after it; an opening with nothing
-  coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
+  that need a picture: `--band all` (I, the pop sweep), `--swaps all` (J, changes of level, and that nothing opens during a hand-over: no tile darker than before and after it, each pixel followed by its own depth, and in AR none that lets more of your room
+  through; an opening with nothing coming or going goes into its list `OPENS`), `--clear` (K, nothing within 0.35 m of the seated
   eyes), `--text <step> [--ar] [x from:to]` (T, what is drawn between the seat's eyes and the story's panel, mesh by mesh), `--compile` (M, every program on a page, around you, in AR), `--linear` (N), `--probes` (P, the still tests). `--solid all` (R, whole in AR). Its head lists every option.
   A picture as a headset's left eye has it, the panel in it: `"z=-7.2&text&look=eye" name --sur --size 1680x1760`.
 - **What every scene must pass, by chapter: `shot.mjs --pass <chapter key, 1 to 12, or all>`** (10 to 40 s a chapter): J and I on the page; J and I, every

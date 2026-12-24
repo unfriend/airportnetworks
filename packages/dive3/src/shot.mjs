@@ -16,7 +16,7 @@
 //   and how near it comes is read from its model file (src/models/*.mjs: mat, close); without one it is dry, 700 px wide.
 //
 // The picture tests (320 x 200 unless --size; the scale, the focus's cross and the camera effects off; one page a run).
-// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
+// All take --sur (around you, from your eyes) [--ar] [--look fwd|up|down|back|left|right], --only a,b, --off a,b, --bundle, --pkg <folder> (its data/*.bin); they exit 1
 // when a check fails. Each run stays under about two minutes: split a longer one by band.
 //   I  the pop sweep: --sweep z0:z1[:0.01] | --band <key|name|1..12|all> [--step 0.01] [--pics 2]
 //      Frame n, magnified by 10^(Z_n - Z_n+1) about the focus's point on screen, predicts frame n+1 (the zoom is pure growth
@@ -31,6 +31,8 @@
 //      more or less of itself at once), each change bisected, and the pictures just before and just after compared: at most
 //      0.02, and where something only goes, the 99th percentile of the tiles at most 0.15 (a whole thing gone in a corner of the view). At a change of
 //      level the finer one stands at uMorph 0, on the coarser one's surface, so this holds the morph.
+//      And through each hand-over, in twelve steps, nothing opens: no tile of 20 x 20 pixels is darker than before and after by over 0.05, but for what was as dark there
+//      already as it grew or passed (followed as a ground, and pixel by pixel by its depth); and in AR none is covered by less than before and after by over 0.15
 //   R  whole things in AR: --solid <z0:z1|key|all>   (around you in AR) every 0.05 decades: in the 60 x 60 pixels round the
 //      focus nothing nearer than the clear radius (D3.edge(Z).x) is see-through, and of all that is drawn there at most an eighth
 //      (the far band past the radius, seen behind the thing); and outdoors no clear strip shows in a column between two grounds
@@ -212,10 +214,10 @@ window.__dv = (() => {
   const room = px => { if (AR) for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = Math.min(255, px[i + c] + (255 - px[i + 3]) * 0.78); return px; };
   const shoot = z => {
     set(z); renderer.render(scene, camera);
-    const px = room(read());
+    const raw = read(), cov = AR ? raw.filter((v, i) => i % 4 === 3) : null, px = room(raw);
     V.set(0, 0, 0).project(camera);   // (the focus on screen, GL's pixels, bottom-up: the world's origin)
     let L = 0; for (let i = 0; i < px.length; i += 4) L += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-    return { px, z, root: DIVE.root.matrixWorld.clone(), cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
+    return { px, cov, z, root: DIVE.root.matrixWorld.clone(), cx: (V.x + 1) / 2 * W, cy: (V.y + 1) / 2 * H, lum: L / (W * H * 255) };
   };
   // B predicted from A magnified by k about the focus: mean |diff| over RGB (0..1), the 16 x 16 tiles' 99th percentile; keep:
   // the three panels as a picture. h: null: the picture as it is, magnified; else a flat ground h units over the focus, whose
@@ -290,22 +292,46 @@ ${SCAN}
   // (zB); a tile of 20 x 20 pixels that is darker than it and its neighbours are both before and after is a hole: how much, where.
   // A dark channel or a vessel's bore that goes through a tile as the ground grows is none: where a tile is too dark, the picture
   // before and the picture after are moved to this moment as a flat ground moves (cmp's; at the focus and .4 units over it), and
-  // what is as dark there in one of them was there already. (A hole is in neither.)
-  const moved = (A, z, h, T, tw, th) => {
+  // what is as dark there in one of them was there already. (A hole is in neither.) And what hangs free, a bead that passes before the light, is on no ground: so each
+  // pixel of the dark tile is followed by itself too, by its own depth (seen): to where that very place of the model stood before, and stands after. A hole has the depth of what one sees
+  // through it, and at that place there was something before it; through to the backdrop, it is compared where it is, as that does not move.
+  const DP = {}, seen = () => {
+    if (!DP.rt) {
+      DP.rt = new THREE.WebGLRenderTarget(W, H); DP.rt.depthTexture = new THREE.DepthTexture(W, H); DP.rt.depthTexture.type = THREE.UnsignedIntType; DP.to = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); DP.px = new Float32Array(4 * W * H);
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tD: { value: DP.rt.depthTexture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform highp sampler2D tD; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(tD, vU).x); }', depthTest: false, depthWrite: false })); q.frustumCulled = false; DP.sc = new THREE.Scene(); DP.sc.add(q); DP.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+    renderer.setRenderTarget(DP.rt); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(DP.to); renderer.clear(); renderer.render(DP.sc, DP.cam); renderer.readRenderTargetPixels(DP.to, 0, 0, W, H, DP.px); renderer.setRenderTarget(null); return DP.px;
+  };
+  const followed = (A, z, D, T, tw, th, val = LUM) => {
+    const k = Math.pow(10, A.z - z), o = new Float64Array(tw * th); inv.copy(DIVE.root.matrixWorld).invert();
+    for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) {
+      const i = Math.floor(y / T) * tw + Math.floor(x / T), d = D[4 * (y * W + x)]; let u = x, v = y;
+      if (d < 1) { Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 2 * d - 1).unproject(camera).applyMatrix4(inv).divideScalar(k).applyMatrix4(A.root).project(camera); u = Math.floor((Q.x + 1) / 2 * W); v = Math.floor((Q.y + 1) / 2 * H); if (!(u >= 0 && v >= 0 && u < W && v < H)) { o[i] = Infinity; continue; } }
+      o[i] += val(A, v * W + u) / (T * T);
+    }
+    return o;
+  };
+  const LUM = (A, j) => (.2126 * A.px[4 * j] + .7152 * A.px[4 * j + 1] + .0722 * A.px[4 * j + 2]) / 255, COV = (A, j) => A.cov[j] / 255;
+  const moved = (A, z, h, T, tw, th, val = LUM) => {
     const now = DIVE.root.matrixWorld, k = Math.pow(10, A.z - z), o = new Float64Array(tw * th); inv.copy(now).invert(); S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) {
       const i = Math.floor(y / T) * tw + Math.floor(x / T); Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y; if (!(t > 0 && t * Q.length() < 400)) { o[i] = Infinity; continue; }
       Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); const u = Math.floor((Q.x + 1) / 2 * W), v = Math.floor((Q.y + 1) / 2 * H); if (u < 0 || v < 0 || u >= W || v >= H) { o[i] = Infinity; continue; }
-      const j = 4 * (v * W + u); o[i] += (.2126 * A.px[j] + .7152 * A.px[j + 1] + .0722 * A.px[j + 2]) / (255 * T * T);
+      o[i] += val(A, v * W + u) / (T * T);
     }
     return o;
   };
+  // (in AR your room is as light as anything, and a hole shows no dark: there it is asked a second time, of how much of a tile is covered at all: open)
   const dip = (zA, zB, n) => {
-    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), ends = [], tile = (z, end) => { const f = shoot(z); if (end) ends.push(f); const o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) { const i = 4 * (y * W + x); o[Math.floor(y / T) * tw + Math.floor(x / T)] += (.2126 * f.px[i] + .7152 * f.px[i + 1] + .0722 * f.px[i + 2]) / (255 * T * T); } return o; };
+    const T = 20, tw = Math.floor(W / T), th = Math.floor(H / T), ways = AR ? [LUM, COV] : [LUM], F = [shoot(zA), shoot(zB)];
+    const tile = (f, val) => { const o = new Float64Array(tw * th); for (let y = 0; y < th * T; y++) for (let x = 0; x < tw * T; x++) o[Math.floor(y / T) * tw + Math.floor(x / T)] += val(f, y * W + x) / (T * T); return o; };
     const least = a => a.map((v, i) => { const x = i % tw, y = (i - x) / tw; let m = v; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (x + k >= 0 && x + k < tw && y + j >= 0 && y + j < th) m = Math.min(m, a[(y + j) * tw + x + k]); return m; });
-    const a = least(tile(zA, 1)), b = least(tile(zB, 1)); let w = { d: 0, z: zA, x: 0, y: 0 };
-    for (let q = 1; q < n; q++) { const z = zA + (zB - zA) * q / n, c = tile(z), as = c.some((v, i) => Math.min(a[i], b[i]) - v > .05) ? ends.flatMap(f => [0, .4].map(h => least(moved(f, z, h, T, tw, th)))) : []; c.forEach((v, i) => { const d = Math.min(a[i], b[i], ...as.map(m => m[i])) - v; if (d > w.d) w = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); }
-    return w;
+    const E = ways.map(val => F.map(f => least(tile(f, val)))), out = ways.map(() => ({ d: 0, z: zA, x: 0, y: 0 }));
+    for (let q = 1; q < n; q++) {
+      const z = zA + (zB - zA) * q / n, f = shoot(z), C = ways.map(val => tile(f, val)), dark = C.map((c, w) => c.some((v, i) => Math.min(E[w][0][i], E[w][1][i]) - v > .05)), D = dark.some(Boolean) && seen();
+      C.forEach((c, w) => { const [a, b] = E[w], as = dark[w] ? F.flatMap(g => [least(moved(g, z, 0, T, tw, th, ways[w])), least(moved(g, z, .4, T, tw, th, ways[w])), least(followed(g, z, D, T, tw, th, ways[w]))]) : []; c.forEach((v, i) => { const d = Math.min(a[i], b[i], ...as.map(m => m[i])) - v; if (d > out[w].d) out[w] = { d, z, x: (i % tw + .5) / tw, y: 1 - (Math.floor(i / tw) + .5) / th }; }); });
+    }
+    return { ...out[0], open: out[1] || null };
   };
   const pair = (zA, zB, keep) => { const A = shoot(zA), B = shoot(zB); return cmp(A, B, Math.pow(10, zA - zB), keep); };
   // K: what is drawn nearer your seated eyes than near metres: six views, each pixel's depth turned into its true distance by
@@ -457,6 +483,8 @@ async function swapsRun(how = '') {
   }
   H.sort((a, b) => b.d - a.d); const holes = H.filter(h => h.d > 0.05); if (holes.length) fails++;
   console.log(`${holes.length ? 'FAIL' : 'ok  '} J ${how}nothing opens in ${H.length} hand-overs (a tile darker than before and after, at most 0.05): ${(holes.length ? holes : H.slice(0, 4)).map(h => `Z ${h.z.toFixed(4)} ${h.d.toFixed(3)} at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${h.what.slice(0, 80)})`).join('; ') || 'none'}`);
+  { const O = H.filter(h => h.open).map(h => ({ ...h.open, what: h.what })).sort((a, b) => b.d - a.d), bad = O.filter(h => h.d > 0.15); if (bad.length) fails++;   // (.15: chains hang free, and gaps go through them: .11 at most as it should be; one crowd of beads left out for two frames: .23; the liver: 1)
+    if (O.length) console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}your room shows through nothing in ${O.length} hand-overs (a tile covered less than before and after, at most 0.15): ${(bad.length ? bad : O.slice(0, 4)).map(h => `Z ${h.z.toFixed(4)} ${h.d.toFixed(3)} at ${h.x.toFixed(2)},${h.y.toFixed(2)} (${h.what.slice(0, 60)})`).join('; ')}`); }
   const bad = R.filter(r => r.mean > 0.02 || (r.p99 > 0.15 && !/[+<>]/.test(r.what))), top = R.slice().sort((a, c) => c.mean - a.mean);
   if (bad.length) fails++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} J ${how}(${R.length} changes): worst ${top.slice(0, 5).map(r => `Z ${r.z.toFixed(4)} ${r.mean.toFixed(4)} (${r.what})`).join(', ') || 'none'}`);
