@@ -250,7 +250,7 @@ void main() {
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
     G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
     G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (R.NT - SCALE.nBot));
-    TRIP.ladder = phone ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js)
+    TRIP.ladder = phone || U.uOn.value.y < .02 ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js)
     return G.len / u;
   }
   return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
@@ -259,7 +259,7 @@ void main() {
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);   // (the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart)
       U.uZ.value = Z; U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28)); const w = inXR ? 1 : 0; U.uSharp.value.set(SCALE.grow[w], SCALE.line[w], w ? 1.25 : .75);
       U.uG.value.set(step, step * long, G.u, inXR && XR.lm === 'hidden' ? 0 : 1); U.uT.value.set(G.cell, G.value, inXR ? (ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);
-      clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex) U.uClock.value.y = U.uClock.value.w = 0; }   // (in your own hands the story's time stands still)
+      clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex) U.uClock.value.y = U.uClock.value.w = 0; if (ex && TRIP.own.u) U.uOn.value.y = 0; }   // (in your own hands the story's time stands still)
       U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
     } });
 };

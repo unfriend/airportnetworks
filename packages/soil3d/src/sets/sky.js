@@ -60,7 +60,10 @@ SETS.sky = function (K) {
   return Object.assign(set, { params: { trip_at: 0, sky_hour: 0, sky_under: 0, sky_rain: 0 }, mood: M, labels: [], anchors: { origin: [0, 0, 0] }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       set.level.put(S); const h = Math.min(4.999, Math.max(0, S.sky_hour)), i = Math.floor(h), k = h - i, a = H[i], b = H[i + 1], d = FORM.sm(0, 1, S.sky_under);
-      for (let c = 0; c < n; c++) { const v = a[c] + (b[c] - a[c]) * k; M[c] = v + (Un[c] - v) * d; }
+      for (let c = 0; c < n; c++) M[c] = a[c] + (b[c] - a[c]) * k;
+      // (between the evening and the night the light does not travel along the sky: the sun's goes out where it set, greyer and greyer, and then the moon's comes up where the moon is)
+      if (i === 3) { const m = k < .5 ? a : b, f = Math.abs(2 * k - 1), g = (m[19] + m[20] + m[21]) / 3; for (let c = 9; c < 19; c++) M[c] = m[c] * (c < 12 ? f : 1); for (let c = 19; c < 22; c++) M[c] = f * (g + (m[c] - g) * f); }
+      if (d) for (let c = 0; c < n; c++) M[c] += (Un[c] - M[c]) * d;
       const p = SKY.HOURS[i], q = SKY.HOURS[i + 1]; u.set(p.cloud + (q.cloud - p.cloud) * k, p.star + (q.star - p.star) * k, p.disc + (q.disc - p.disc) * k, d);
       uSt.value = u.y * (1 - d); stars.visible = uSt.value > .01 && FX.u.uAR.value < .5; { const Q = TRIP.last.q; stars.quaternion.set(Q[0], Q[1], Q[2], Q[3]); stars.position.set(0, 0, 3.6); }
       const w = set.level.w; uR.value.set(S.sky_rain, 9 * Math.min(1.6, .35 / Math.max(w, .02)) * .35, .16, FORM.sm(.05, .02, w)); rain.visible = S.sky_rain > .01 && uR.value.w < 1 && S.sky_under < .5;

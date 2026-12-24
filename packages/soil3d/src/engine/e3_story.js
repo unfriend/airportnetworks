@@ -3,7 +3,7 @@
 // @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json, the
 // words src/text.json, the way of the view sets/way.js; all three are written by src/score.mjs.
 //#use @story-std -FIT -DEF_MORE -placeLabels
-const DEF_MORE = {}, LIN = new Set(['trip_at', 'field_day']), LOG = new Set();   // (the way and the field's days run at an even pace, not eased)
+const DEF_MORE = {}, LIN = new Set(['trip_at', 'field_day', 'crowd_feed']), LOG = new Set();   // (the way, the field's days and the front through the crowd run at an even pace, not eased)
 // the one view of the whole story is the way's own (sets/world.js); on a page its middle stands right of the panel
 const said_ = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
 const FIT = said_('fit'), NARROW = said_('narrow');
@@ -21,7 +21,7 @@ function storyHTML() {
     ways: title('ways') + p('ways.down') + p('ways.up') + hot('ways.again') + credits('ways'),
     hold: title('hold') + p('hold.grass') + p('hold.seep') + p('hold.arm') + hot('hold.idea') + credits('hold'),
     trial: title('trial') + p('trial.plots', F.plots) + p('trial.days', F.samples) + p('trial.green', F.green[0], F.green[1]) + p('trial.nitrate', F.no3[0], F.no3[1], F.no3p) + hot('trial.jar', F.jar[0], F.jar[1], F.n2o[0], F.n2o[1], F.n2op) + credits('trial'),
-    crowd: title('crowd') + p('crowd.ask') + p('crowd.lights', num(F.kindsRound), num(F.drawn)) + p('crowd.feed', num(F.byFert), num(F.common)) + p('crowd.wheat', F.byLine, num(F.common)) + hot('crowd.two') + p('crowd.hang', num(F.nodes), num(F.links)) + p('crowd.mix') + credits('crowd'),
+    crowd: title('crowd') + p('crowd.ask') + p('crowd.lights', num(F.kindsRound), num(F.drawn)) + p('crowd.feed', num(F.byFert), num(F.common)) + p('crowd.wheat', F.byLine, num(F.common)) + hot('crowd.two') + p('crowd.hang', num(F.nodes), num(F.links), num(LIGHTS.drawn())) + p('crowd.mix') + credits('crowd'),
     one: title('one') + p('one.so') + hot('one.hints') + p('one.next') + p('one.this') + credits('one'),
   };
 }
