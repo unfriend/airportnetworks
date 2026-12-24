@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from table_kit import *
 TAU = 2 * np.pi
 lo = np.load(os.path.join(WORK, 'lo.npz')); info = json.load(open(os.path.join(WORK, 'info.json'))); parts = info['parts']; NAMES = [n for n in parts if n + '.V' in lo]; LW = 2048
-B = {k: np.load(os.path.join(WORK, f'bake-{k}.npy')).astype(np.float32) for k in ('dawn', 'risesky', 'risesun', 'candle', 'sun')}
+B = {k: np.load(os.path.join(WORK, f'bake-{k}.npy')).astype(np.float32) for k in ('dawn', 'risesky', 'risesun', 'candle', 'stove', 'sun')}
 def each(a, name): x, y, w, h = [int(round(v * a.shape[0] / LW)) for v in parts[name]['rect']]; return (slice(max(0, y - 3), y + h + 3), slice(max(0, x - 3), x + w + 3))
 for k, a in B.items():   # light goes a little way into fruit and wax before it comes out again
     for n in NAMES:
@@ -88,7 +88,7 @@ m = np.zeros((1024, 1024), bool); m[each(B['dawn'], 'cloth')] = True
 for k, g in (('dawn', 1.), ('risesky', 1.)): B[k] = np.where(m[..., None], np.maximum(B[k] + g * gaussian_filter(.94 * d1 - d2, 2.2)[..., None], .15 * B[k]), B[k])
 
 # ------------------------------------------------------------------ pictures: how much light, and beside it, corner by corner, its colour --
-LUM = np.array([.30, .55, .15], np.float32); TOP = dict(dawn=1., risesky=1., risesun=.5, candle=1.6, sun=4.5)
+LUM = np.array([.30, .55, .15], np.float32); TOP = dict(dawn=1., risesky=1., risesun=.5, candle=1.6, stove=1., sun=4.5)
 def webp(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'WEBP', quality=q, method=6); return f.getvalue()
 def grey(k, q, size=None):
     a = B[k] @ LUM
@@ -104,7 +104,7 @@ for n in NAMES:
     at['kind'].append(np.tile([G[0], np.round(16 * np.log2(max(G[1] / ppu, 1))), np.round(255 * G[2]), parts[n]['kind']], (k, 1))); at['td'].append(np.concatenate([tint('dawn', U) / 2, Mm[:, 3:]], 1)); at['tr'].append(np.concatenate([tint('risesun', U) / 2, np.full((k, 1), G[3])], 1))
 m = kit.Mesh(np.concatenate(V), np.concatenate(F), np.concatenate(N)); m.at = {k: np.concatenate(v) for k, v in at.items()}; m = fut.order(m); fut.order = lambda q: q; b8 = lambda a: np.clip(np.round(np.asarray(a) * 255), 0, 255).astype(np.uint8)
 arr = dict(uv2=np.round(np.clip(m.at.pop('uv2'), 0, 1) * 65535).astype(np.uint16), td=b8(m.at.pop('td')), tr=b8(m.at.pop('tr')))
-paint = np.load(os.path.join(WORK, 'paint.npy')); pic = {'paint': webp(np.clip(255 * np.sqrt(np.clip(paint, 0, 1)) + .5, 0, 255).astype(np.uint8), 88), 'dawn': grey('dawn', 90), 'sky': grey('risesky', 86), 'bounce': grey('risesun', 84, 512), 'candle': grey('candle', 90, 512), 'sun': grey('sun', 84)}
+paint = np.load(os.path.join(WORK, 'paint.npy')); pic = {'paint': webp(np.clip(255 * np.sqrt(np.clip(paint, 0, 1)) + .5, 0, 255).astype(np.uint8), 88), 'dawn': grey('dawn', 90), 'sky': grey('risesky', 86), 'bounce': grey('risesun', 84, 512), 'candle': grey('candle', 90, 512), 'stove': grey('stove', 88, 512), 'sun': grey('sun', 84), **{k: webp((255 * np.load(os.path.join(WORK, k + '.npy')) + .5).astype(np.uint8), 82) for k in ('tree', 'treeb')}}
 meta = dict(top=TOP, cloth=CLOTH.tolist(), wall=WALLM.tolist(), wood=WOOD.tolist(), clothR=rect('cloth'), woodR=rect('top'), wallR=rect('wall'), level=info['level'], burnt=info['burnt'], T=T, PW=PW.tolist(), TH=float(TH), HW=HW, HH=HH, BAR=BAR, STILE=STILE, WALL=WALL, SUN=SUN.tolist(), FP=FP.tolist(), FN=FN.tolist(), FS=list(FS), lemon=LEMON.tolist(), wick=WICK.tolist(), glass=[*GLASS.tolist(), R0, R1, GH, GWALL, GBASE, GWATER], cup=CUP.tolist())
 # ------------------------------------------------------------------ smoke and steam: rows let go one after another, each followed as it ages --
 for k, (dr, da) in dict(smoke=(1, 1), steam=(1, 1)).items():
@@ -117,5 +117,7 @@ for k, (dr, da) in dict(smoke=(1, 1), steam=(1, 1)).items():
     for i in range(P.shape[0]):   # (what was never reached stays where it was last)
         for j in range(P.shape[1]):
             if not ok[i, j]: P[i, j] = P[i, j - 1] if j else P[max(0, i - 1), j]
+    if k == 'smoke':   # it leaves the wick's glowing tip as one thread, under two millimetres wide, and has its full width only once the air folds it: the rows drawn in about their middles while they are young
+        a_ = np.arange(P.shape[1]) * float(d['out']); w_ = .20 + .80 * ss(.22, .95, a_); c = P.mean(2, keepdims=True); P = c + (P - c) * w_[None, :, None, None]; P[..., 1] -= (.32 * np.exp(-a_ / .05))[None, :, None]; m0 = P[:, 0].mean(1, keepdims=True); P[:, 0] -= m0 * [1, 0, 1]
     q = np.round(P / 40 * 4096).astype(np.int32); dq = q.copy(); dq[:, 1:] = q[:, 1:] - q[:, :-1]; dq[:, 2:] = q[:, 2:] - 2 * q[:, 1:-1] + q[:, :-2]; dq = np.clip(dq, -32767, 32767).astype(np.int16); arr[k] = np.ascontiguousarray(dq.transpose(3, 1, 0, 2)); meta[k] = [P.shape[0], P.shape[1], m_, float(d['every']) * dr, float(d['out']) * da]
 fut.write('table', {'still': m}, arr, pic, meta)
