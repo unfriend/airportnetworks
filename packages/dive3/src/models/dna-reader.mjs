@@ -6,7 +6,7 @@ import { LIE, RD, RAT, RDIR, MID, WAY, thread, phase } from './dna-way.mjs';
 import { ribbon, letters, rowsOf, CREAM, LETTER, HALF, DEEP } from './dna-carve.mjs';
 import { D2R, add, sub, mul, mad, dot, cross, len, dist, norm, mix, mix3, clamp, smooth, lin, noise3, fbm } from '../../../../tools/forms/math.mjs';
 
-// (which way you are from it: 25 degrees up as its chapter begins, 16 as the words come to it, 55 on a page)
+// (which way you are from it: 25 degrees up as its chapter begins, 16 as the words come to it, 55 to 27 on a page)
 const EYE = norm([0, 0.42, 0.91]);
 export const HOLD = (() => { const o = norm(mad(EYE, RDIR, -dot(EYE, RDIR))), up = cross(RDIR, o), s = up[1] < 0 ? -1 : 1; return { o, up: mul(up, s), at: (b, u, z) => add(RAT, mad(mad(mul(RDIR, b), mul(up, s), u), o, z)) }; })();   // (along the thread, up on your picture, towards you)
 const GAPE = b => { const x = clamp(1 - (b / 2.7) ** 2); return 0.62 + 0.88 * x ** 0.7; };   // (how far each strand stands off the middle where they are parted)

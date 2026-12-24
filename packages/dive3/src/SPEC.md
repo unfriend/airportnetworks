@@ -1,7 +1,7 @@
 # All the way in 3 (`dive3`): the contract its files keep
 
 "All the way in" (`packages/dive`) told again: the same unbroken fall from the Earth to the double helix, the same clock,
-recording, words, ruler, panel and page camera, with new models, light and, on a page, a camera's lens. dive itself is never
+recording, words, ruler, panel and page camera (but for its swing at the very end, `DIVE_SWING`), with new models, light and, on a page, a camera's lens. dive itself is never
 changed. Where a section says *as dive's*, `packages/dive/src/SPEC.md` holds the text under the same number.
 
 - Built by `node packages/dive3/src/build.mjs` from `src/engine/e2..e7`, `src/sets/`, `src/stubs/` and the parts it takes from
@@ -175,6 +175,8 @@ are at, bright (`SCALE_SAID`: a changed script changes it), and the next, paler.
 640 px wide or 500 high) starts the ladder below the chapter title, upright, or right of it, on its side. In a headset both are one
 block 27 degrees to the right of the focus, over the slab, which turns on its own middle to face you: the longest name ends 38 degrees out, inside the left
 eye's picture too, which ends at 40 (the bench's pictures of 23 December had `the double helix` cut off there).
+Two things of the same draw stand by what they name instead, facing you: `chromosome 4` at the goal of the fall while it is one (`GOAL`), and the gene's letters over
+their bases (`TAPE`, notes/S9.md).
 **The letters are distances to their outline** (one picture, a byte a texel, 1 MB, measured and painted by `scale.words` during the load, once B612 has come), not pictures of
 letters: sharp at every size, and under everything, drawn first, a dark edge as wide everywhere (it is what keeps them readable on roofs, grass
 and a bright room) with a soft shade beyond it (`SCALE.shade`: page, VR, and darkest over a room). No plate. What matters less (the next name, a size, the way still to go) is a

@@ -207,9 +207,9 @@ function bindCanvas() {
     }
     if (down && down.moved) {
       X.az -= dx * 0.25;
-      const E0 = diveTilt(X.z);
-      // (within 30 to 80 degrees, but from straight down above Z 6 too: the first move never snaps the tilt by 10)
-      X.dE = clamp(E0 + X.dE + dy * 0.25, 30, Math.max(80, E0)) - E0;
+      const E0 = diveTilt(X.z) + diveSwing(X.z) * DIVE_SWING.tilt;
+      // (within 30 to 80 degrees, but from straight down above Z 6 too, and from where the view ends: the first move never snaps the tilt)
+      X.dE = clamp(E0 + X.dE + dy * 0.25, Math.min(30, E0), Math.max(80, E0)) - E0;
     }
   });
   const end = ev => {
