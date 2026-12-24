@@ -20,47 +20,50 @@ const inM = listed(M.L_MUSCLE), inH = listed(M.L_HEART), all = [...new Set([...i
 // (each drawn from its busier end)
 const pairs = all.map(k => { let a = k >> 12, b = k & 4095; if (deg[b] > deg[a]) [a, b] = [b, a]; return { a, b, of: inM.has(k) ? (inH.has(k) ? 0 : 1) : 2, len: Math.hypot(X(a) - X(b), Y(a) - Y(b)) }; });
 
-// ---- the streams: points along each line move up the slope of the density of all lines, with a kernel that gets narrower, and each line is smoothed after each step
-const STEP = 0.028, G = 420, E = 1.05, cell = 2 * E / G;
-for (const p of pairs) { const n = Math.max(2, Math.ceil(p.len / STEP)); p.x = new Float64Array(n + 1); p.y = new Float64Array(n + 1); for (let i = 0; i <= n; i++) { p.x[i] = X(p.a) + (X(p.b) - X(p.a)) * i / n; p.y[i] = Y(p.a) + (Y(p.b) - Y(p.a)) * i / n; } }
-const D = new Float32Array(G * G), T = new Float32Array(G * G);
-function density(h) {
-  D.fill(0); for (const p of pairs) for (let i = 1; i < p.x.length - 1; i++) { const u = (p.x[i] + E) / cell - 0.5, v = (p.y[i] + E) / cell - 0.5, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; if (a < 0 || b < 0 || a > G - 2 || b > G - 2) continue; const k = b * G + a; D[k] += (1 - f) * (1 - g); D[k + 1] += f * (1 - g); D[k + G] += (1 - f) * g; D[k + G + 1] += f * g; }
-  // (three box filters: near enough to a bell)
-  const r = Math.max(1, Math.round(h / cell / 1.7)); for (let q = 0; q < 3; q++) { for (let b = 0; b < G; b++) { let s = 0; for (let a = -r; a < G; a++) { if (a + r < G) s += D[b * G + a + r]; if (a - r - 1 >= 0) s -= D[b * G + a - r - 1]; if (a >= 0) T[b * G + a] = s / (2 * r + 1); } } for (let a = 0; a < G; a++) { let s = 0; for (let b = -r; b < G; b++) { if (b + r < G) s += T[(b + r) * G + a]; if (b - r - 1 >= 0) s -= T[(b - r - 1) * G + a]; if (b >= 0) D[b * G + a] = s / (2 * r + 1); } } }
+// ---- the streams: every line starts as an arc over the leaf, what both layers have low, what only one has high, so that a change stands over what stays. Points along each move up the slope of the
+// density of the lines of its own kind, in space, with a kernel that gets narrower, and each line is smoothed after each step
+const STEP = 0.028, E = 1.05, G = 210, H = 60, cell = 2 * E / G, arcs = len => len / (1 + 0.45 * len);
+for (const p of pairs) { const n = Math.max(3, Math.ceil(p.len / STEP)), up = p.of ? 0.040 + 0.44 * arcs(p.len) : 0.012 + 0.29 * arcs(p.len); p.x = new Float64Array(n + 1); p.y = new Float64Array(n + 1); p.z = new Float64Array(n + 1); for (let i = 0; i <= n; i++) { const s = i / n; p.x[i] = X(p.a) + (X(p.b) - X(p.a)) * s; p.y[i] = Y(p.a) + (Y(p.b) - Y(p.a)) * s; p.z[i] = up * Math.pow(4 * s * (1 - s), 0.8); } }
+let D = new Float32Array(G * G * H), T = new Float32Array(G * G * H);
+function density(L, h) {
+  D.fill(0); for (const p of L) for (let i = 1; i < p.x.length - 1; i++) { const u = (p.x[i] + E) / cell - 0.5, v = (p.y[i] + E) / cell - 0.5, w = p.z[i] / cell + 3.5, a = Math.floor(u), b = Math.floor(v), c = Math.floor(w), f = u - a, g = v - b, e = w - c; if (a < 0 || b < 0 || c < 0 || a > G - 2 || b > G - 2 || c > H - 2) continue;
+    for (let q = 0; q < 8; q++) D[((c + (q >> 2)) * G + b + (q >> 1 & 1)) * G + a + (q & 1)] += (q & 1 ? f : 1 - f) * (q & 2 ? g : 1 - g) * (q & 4 ? e : 1 - e); }
+  // (three box filters each way: near enough to a bell)
+  const r = Math.max(1, Math.round(h / cell / 1.7)), run = (n, to, m) => { for (let q = 0; q < 3; q++) { for (let j = 0; j < m; j++) { const o = to(j); let s = 0; for (let a = -r; a < n[0]; a++) { if (a + r < n[0]) s += D[o + (a + r) * n[1]]; if (a - r - 1 >= 0) s -= D[o + (a - r - 1) * n[1]]; if (a >= 0) T[o + a * n[1]] = s / (2 * r + 1); } } const t = D; D = T; T = t; } };
+  run([G, 1], j => j * G, G * H); run([G, G], j => Math.floor(j / G) * G * G + j % G, G * H); run([H, G * G], j => j, G * G);
 }
-const at = (x, y) => { const u = Math.max(0, Math.min(G - 2, (x + E) / cell - 0.5)), v = Math.max(0, Math.min(G - 2, (y + E) / cell - 0.5)), a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, k = b * G + a; return D[k] * (1 - f) * (1 - g) + D[k + 1] * f * (1 - g) + D[k + G] * (1 - f) * g + D[k + G + 1] * f * g; };
-for (let it = 0, h = 0.13; it < 16; it++, h *= 0.84) {
-  density(h);
-  for (const p of pairs) {
-    const n = p.x.length - 1; if (n < 3) continue;
-    for (let i = 1; i < n; i++) { const s = i / n, hold = Math.min(1, 3.2 * Math.min(s, 1 - s)), e = 1.5 * cell, gx = at(p.x[i] + e, p.y[i]) - at(p.x[i] - e, p.y[i]), gy = at(p.x[i], p.y[i] + e) - at(p.x[i], p.y[i] - e), l = Math.hypot(gx, gy); if (l < 1e-9) continue;
+const at = (x, y, z) => { const u = Math.max(0, Math.min(G - 1.001, (x + E) / cell - 0.5)), v = Math.max(0, Math.min(G - 1.001, (y + E) / cell - 0.5)), w = Math.max(0, Math.min(H - 1.001, z / cell + 3.5)), a = Math.floor(u), b = Math.floor(v), c = Math.floor(w), f = u - a, g = v - b, e = w - c, k = (c * G + b) * G + a, l = k + G * G; return ((D[k] * (1 - f) + D[k + 1] * f) * (1 - g) + (D[k + G] * (1 - f) + D[k + G + 1] * f) * g) * (1 - e) + ((D[l] * (1 - f) + D[l + 1] * f) * (1 - g) + (D[l + G] * (1 - f) + D[l + G + 1] * f) * g) * e; };
+const KIND = [0, 1, 2].map(o => pairs.filter(p => p.of === o)), PULL = [0.40, 0.50, 0.50], FAR = [0.26, 0.32, 0.32];
+KIND.forEach((L, o) => { for (let it = 0, h = [0.13, 0.20, 0.18][o]; it < 18; it++, h *= 0.84) {
+  density(L, h);
+  for (const p of L) {
+    const n = p.x.length - 1;
+    for (let i = 1; i < n; i++) { const s = i / n, hold = Math.min(1, 3.4 * Math.min(s, 1 - s)), e = 1.4 * cell, x = p.x[i], y = p.y[i], z = p.z[i], gx = at(x + e, y, z) - at(x - e, y, z), gy = at(x, y + e, z) - at(x, y - e, z), gz = at(x, y, z + e) - at(x, y, z - e), l = Math.hypot(gx, gy, gz); if (l < 1e-9) continue;
       // (across the line only: a point never runs along its own line towards the crowd)
-      const tx = p.x[i + 1] - p.x[i - 1], ty = p.y[i + 1] - p.y[i - 1], tl = Math.hypot(tx, ty) || 1, d = (gx * tx + gy * ty) / tl; let mx = gx - d * tx / tl, my = gy - d * ty / tl; const m = 0.42 * h * hold / l; p.x[i] += mx * m; p.y[i] += my * m; }
-    for (let q = 0; q < 6; q++) { let px = p.x[0], py = p.y[0]; for (let i = 1; i < n; i++) { const x = p.x[i], y = p.y[i]; p.x[i] = 0.5 * x + 0.25 * (px + p.x[i + 1]); p.y[i] = 0.5 * y + 0.25 * (py + p.y[i + 1]); px = x; py = y; } }
-    // (no further from its own straight way than a quarter of its length)
-    for (let i = 1; i < n; i++) { const s = i / n, x0 = X(p.a) + (X(p.b) - X(p.a)) * s, y0 = Y(p.a) + (Y(p.b) - Y(p.a)) * s, dx = p.x[i] - x0, dy = p.y[i] - y0, d = Math.hypot(dx, dy), m = 0.26 * p.len; if (d > m) { p.x[i] = x0 + dx * m / d; p.y[i] = y0 + dy * m / d; } }
+      const tx = p.x[i + 1] - p.x[i - 1], ty = p.y[i + 1] - p.y[i - 1], tz = p.z[i + 1] - p.z[i - 1], tl = Math.hypot(tx, ty, tz) || 1, d = (gx * tx + gy * ty + gz * tz) / tl, m = PULL[o] * h * hold / l; p.x[i] += (gx - d * tx / tl) * m; p.y[i] += (gy - d * ty / tl) * m; p.z[i] = Math.max(0.004, p.z[i] + (gz - d * tz / tl) * m * 0.8); }
+    for (let q = 0; q < 6; q++) { let px = p.x[0], py = p.y[0], pz = p.z[0]; for (let i = 1; i < n; i++) { const x = p.x[i], y = p.y[i], z = p.z[i]; p.x[i] = 0.5 * x + 0.25 * (px + p.x[i + 1]); p.y[i] = 0.5 * y + 0.25 * (py + p.y[i + 1]); p.z[i] = 0.5 * z + 0.25 * (pz + p.z[i + 1]) + (q ? 0 : 0.0016); px = x; py = y; pz = z; } }
+    // (no further from its own straight way than a part of its length)
+    for (let i = 1; i < n; i++) { const s = i / n, x0 = X(p.a) + (X(p.b) - X(p.a)) * s, y0 = Y(p.a) + (Y(p.b) - Y(p.a)) * s, dx = p.x[i] - x0, dy = p.y[i] - y0, d = Math.hypot(dx, dy), m = FAR[o] * p.len; if (d > m) { p.x[i] = x0 + dx * m / d; p.y[i] = y0 + dy * m / d; } }
   }
-}
+} });
 // ---- fewer points, where a line bends and no more often than it must
-density(0.02);
-let crowd = 0; for (const p of pairs) { let s = 0; for (let i = 1; i < p.x.length - 1; i++) s += at(p.x[i], p.y[i]); p.crowd = s / Math.max(1, p.x.length - 2); crowd = Math.max(crowd, p.crowd); }
+const CR = [0, 0, 0], TOPS = [0, 0, 0], DENS = KIND.map((L, o) => { density(L, 0.02); for (const p of L) { let s = 0; for (let i = 1; i < p.x.length - 1; i++) s += at(p.x[i], p.y[i], p.z[i]); p.crowd = s / Math.max(1, p.x.length - 2); CR[o] = Math.max(CR[o], p.crowd); } for (const v of D) TOPS[o] = Math.max(TOPS[o], v); return D.slice(); });
 const count = [], pts = [], ends = [], of = [], thick = []; let pieces = 0;
-let top = 0; for (let i = 0; i < G * G; i++) top = Math.max(top, D[i]);   // (thick: how many lines run where a piece runs, 0 to 1 by its root: a set thins the light of each by it, so that a stream of a hundred is bright, not white)
+// (thick: how many lines of its kind run where a piece runs, 0 to 1 by its root: a set thins the light of each by it, so that a stream of a hundred is bright, not white)
 // (first in the file what carries the shape: the lines in the thick of a stream and the short ones; a set that draws fewer stops there)
-pairs.sort((a, b) => (b.crowd / crowd - 0.55 * b.len) - (a.crowd / crowd - 0.55 * a.len) || a.a - b.a || a.b - b.b);
-// (they rise over the leaf in an arc, as sets/stack.js has it: a piece never stands further from the curve in space than TOL of the leaf's radius, so the corners lie close where it bends and far
-// apart where it runs straight; finer for the long ones, which are seen alone against the dark, than for the low ones in the crowd. Each corner at a 255th of the length: its byte says just where it is)
-const LOW = 0.011, TALL = 0.0028, TOP = 0.0012, WHERE = [], Q = 255;
+pairs.sort((a, b) => (b.crowd / CR[b.of] - 0.55 * b.len) - (a.crowd / CR[a.of] - 0.55 * a.len) || a.a - b.a || a.b - b.b);
+// (a piece never stands further from the curve in space than TOL of the leaf's radius, so the corners lie close where it bends and far apart where it runs straight; finer for the high ones, which are
+// seen alone against the dark, than for the low ones in the crowd. Each corner at a 255th of the length: its byte says just where it is)
+const LOW = 0.011, TALL = 0.0028, TOP = 0.0012, WHERE = [], RISE = [], ZTOP = 0.6, Q = 255;
 for (const p of pairs) {
-  const n = p.x.length - 1, S = [0], rise = 0.010 + 0.30 * p.len * (0.35 + 0.65 * p.len); for (let i = 1; i <= n; i++) S.push(S[i - 1] + Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1])); const all = S[n] || 1;
+  const n = p.x.length - 1, S = [0], rise = Math.max(...p.z); D = DENS[p.of]; for (let i = 1; i <= n; i++) S.push(S[i - 1] + Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1])); const all = S[n] || 1;
   // (the way itself between the points of the bundling: a smooth curve through them, by its length)
-  const px = new Float64Array(Q + 1), py = new Float64Array(Q + 1), pz = new Float64Array(Q + 1); for (let k = 0, i = 0; k <= Q; k++) { const l = all * k / Q; while (i < n - 1 && S[i + 1] < l) i++; const f = Math.max(0, Math.min(1, (l - S[i]) / ((S[i + 1] - S[i]) || 1))), a = Math.max(0, i - 1), d = Math.min(n, i + 2), c = (A, B, C, D) => 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f), h = k / Q; px[k] = c(p.x[a], p.x[i], p.x[i + 1], p.x[d]); py[k] = c(p.y[a], p.y[i], p.y[i + 1], p.y[d]); pz[k] = rise * 4 * h * (1 - h); }
+  const px = new Float64Array(Q + 1), py = new Float64Array(Q + 1), pz = new Float64Array(Q + 1); for (let k = 0, i = 0; k <= Q; k++) { const l = all * k / Q; while (i < n - 1 && S[i + 1] < l) i++; const f = Math.max(0, Math.min(1, (l - S[i]) / ((S[i + 1] - S[i]) || 1))), a = Math.max(0, i - 1), d = Math.min(n, i + 2), c = (A, B, C, D) => 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); px[k] = c(p.x[a], p.x[i], p.x[i + 1], p.x[d]); py[k] = c(p.y[a], p.y[i], p.y[i + 1], p.y[d]); pz[k] = c(p.z[a], p.z[i], p.z[i + 1], p.z[d]); }
   // (how sharply it bends, seen over a tenth of its length or a step of the bundling: the root of it says how close the corners must stand)
   const g = 12, W = new Float64Array(Q + 1); let sum = 0; for (let k = 0; k < Q; k++) { const m = Math.max(g, Math.min(Q - g, k)), dx = px[m + g] - px[m - g], dy = py[m + g] - py[m - g], dz = pz[m + g] - pz[m - g], v = Math.hypot(dx, dy, dz) / (2 * g), ax = (px[m + g] - 2 * px[m] + px[m - g]) / (g * g), ay = (py[m + g] - 2 * py[m] + py[m - g]) / (g * g), az = (pz[m + g] - 2 * pz[m] + pz[m - g]) / (g * g), t = (ax * dx + ay * dy + az * dz) / Math.max(1e-12, dx * dx + dy * dy + dz * dz), b = Math.hypot(ax - t * dx, ay - t * dy, az - t * dz) / Math.max(1e-12, v * v); W[k] = Math.sqrt(b) * v; sum += W[k]; }
   const up = (a, b) => { const x = Math.max(0, Math.min(1, (rise - a) / (b - a))); return x * x * (3 - 2 * x); }, x = up(0.05, 0.14), y = up(0.14, 0.26), tol = (LOW + (TALL - LOW) * x) * (1 - y) + TOP * y, even = 0.2 * sum / Q, need = Math.max(1, Math.min(30, Math.ceil(1.2 * sum / Math.sqrt(8 * tol)))), keep = [0]; { let c = 0; for (let k = 0; k < Q; k++) { c += W[k] + even; if (keep.length < need && c >= 1.2 * sum * keep.length / need && k + 1 < Q) keep.push(k + 1); } } keep.push(Q);
-  ends.push(p.a, p.b); of.push(p.of); count.push(keep.length - 2); for (let q = 1; q < keep.length - 1; q++) { pts.push(Math.round(32000 * px[keep[q]]), Math.round(32000 * py[keep[q]])); WHERE.push(keep[q]); } pieces += keep.length - 1;
-  for (let q = 0; q + 1 < keep.length; q++) { let s = 0; for (let i = keep[q]; i <= keep[q + 1]; i++) s += at(px[i], py[i]); thick.push(Math.round(255 * Math.sqrt(s / (keep[q + 1] - keep[q] + 1) / top))); }
+  ends.push(p.a, p.b); of.push(p.of); count.push(keep.length - 2); for (let q = 1; q < keep.length - 1; q++) { pts.push(Math.round(32000 * px[keep[q]]), Math.round(32000 * py[keep[q]])); WHERE.push(keep[q]); RISE.push(Math.round(65535 * Math.max(0, Math.min(1, pz[keep[q]] / ZTOP)))); } pieces += keep.length - 1;
+  for (let q = 0; q + 1 < keep.length; q++) { let s = 0; for (let i = keep[q]; i <= keep[q + 1]; i++) s += at(px[i], py[i], pz[i]); thick.push(Math.round(255 * Math.sqrt(s / (keep[q + 1] - keep[q] + 1) / TOPS[p.of]))); }
 }
 if (process.env.STACK_COUNT) fs.writeFileSync(process.env.STACK_COUNT, JSON.stringify([of, count]));
 let L = 0; for (const p of pairs) for (let i = 0; i + 1 < p.x.length; i++) L += Math.hypot(p.x[i + 1] - p.x[i], p.y[i + 1] - p.y[i]);
@@ -93,25 +96,27 @@ let far = 0; for (let i = 0; i < N; i++) far += Math.hypot(PX[i] - X(i), PY[i] -
 const pack = new Int16Array(2 * N), core = new Int16Array(2 * NB); for (let i = 0; i < N; i++) { const b = BU[i]; pack[2 * i] = Math.round(32000 * (CX[b] + 0.90 * (PX[i] - CX[b]))); pack[2 * i + 1] = Math.round(32000 * (CY[b] + 0.90 * (PY[i] - CY[b]))); } for (let j = 0; j < NB; j++) { core[2 * j] = Math.round(32000 * CX[j]); core[2 * j + 1] = Math.round(32000 * CY[j]); }
 
 // ================================================================ the walk the camera watches ==
-// The same walk as MUSCLE_DATA.steps (its chances, its genes, its start), on three layers only, so that one can follow it: slot 0 skeletal muscle, 1 heart, 2 brain. SEED was looked for: the first
-// steps show a line, across, two lines, home, and then a line and home by turns, long enough to see and all in the front of the leaf
-const FL = [M.L_MUSCLE, M.L_HEART, M.layers.findIndex(l => l.key === 'ppi_brain')], NW = 1024, G5 = M.genes, mine = i => (G5[i].groups >> M.MUSCLE & 1) === 1, home = M.known[M.MUSCLE], AD = FL.map(l => M.adj(l)), nbs = FL.map((l, s) => Array.from({ length: N }, (e, i) => { const { off, nb } = AD[s], o = []; for (let q = off[i]; q < off[i + 1]; q++) if (mine(nb[q])) o.push(nb[q]); return o; })), start = home.filter(i => nbs.every(b => b[i].length));
+// The same walk as MUSCLE_DATA.steps (its chances, its genes, its start), on two layers only, so that one can follow it: slot 0 skeletal muscle, 1 heart. It is one that tells the rule: a line, across, two
+// lines, home, and then a line and home by turns, each step long enough to see and the way home the longest. It was looked for in pieces, each begun where the one before ends (WANT; a walk has no memory)
+const FL = [M.L_MUSCLE, M.L_HEART], NW = 1024, G5 = M.genes, mine = i => (G5[i].groups >> M.MUSCLE & 1) === 1, home = M.known[M.MUSCLE], AD = FL.map(l => M.adj(l)), nbs = FL.map((l, s) => Array.from({ length: N }, (e, i) => { const { off, nb } = AD[s], o = []; for (let q = off[i]; q < off[i + 1]; q++) if (mine(nb[q])) o.push(nb[q]); return o; })), start = home.filter(i => nbs.every(b => b[i].length));
 const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-function walk3(seed, n, want) {
-  const R = rng(seed), gene = [], slot = [], kind = [], back = () => start[Math.floor(R() * start.length)]; let a = back(), l = want ? 0 : Math.floor(R() * 3), along = false, score = 0;
+const used = new Set(), HX = home.reduce((s, i) => s + X(i), 0) / home.length, HY = home.reduce((s, i) => s + Y(i), 0) / home.length, isHome = new Set(home);
+function walk2(seed, n, want, from) {   // from: [gene, slot], else a known gene of the first layer
+  const R = rng(seed), gene = [], slot = [], kind = [], back = () => start[Math.floor(R() * start.length)]; let a = from ? from[0] : back(), l = from ? from[1] : 0, along = false, score = 0; const first = !from;
   for (let k = 0; k <= n; k++) { gene.push(a); slot.push(l); if (k === n) break; let d;
-    const go = () => { d = 2; along = false; let b = back(); if (b === a) b = back(); a = b; l = R() < 0.5 ? l : Math.floor(R() * (want ? 2 : 3)); }; if (!along && k && R() < 0.7) go();
-    else if (!along && R() < 0.5) { d = 1; const m = (l + 1 + Math.floor(2 * R())) % 3; if (nbs[m][a].length) { l = m; along = true; } else go(); }
+    const go = () => { d = 2; along = false; let b = back(); if (b === a) b = back(); a = b; l = R() < 0.5 ? l : 1 - l; }; if (!along && (k || !first) && R() < 0.7) go();
+    else if (!along && R() < 0.5) { d = 1; if (nbs[1 - l][a].length) { l = 1 - l; along = true; } else go(); }
     else { along = false; const L = nbs[l][a]; if (L.length) { d = 0; a = L[Math.floor(R() * L.length)]; } else go(); }
-    kind.push(d); if (want && k < want.length && d !== want[k]) return null;
-    if (want && k < want.length) { const g = gene[k], len = Math.hypot(X(a) - X(g), Y(a) - Y(g)); if (l > 1) return null; if (d === 0 && (len < 0.12 || len > 0.70)) return null; if (X(a) < 0.05 || Y(a) < -0.62) return null; if (d === 2 && len < (k === 4 ? 0.34 : 0.12)) return null; score += d === 1 ? 0 : -Math.abs(len - (k === 4 ? 0.6 : 0.38)); } }
+    kind.push(d); if (!want) continue; if (d !== want[k] || (d !== 1 && (gene.includes(a) || used.has(a)))) return null; const g = gene[k], len = Math.hypot(X(a) - X(g), Y(a) - Y(g)), out = Math.hypot(X(a) - HX, Y(a) - HY);
+    if (d === 0 && (len < 0.22 || len > 0.75 || isHome.has(a) || Y(a) > 0.55)) return null; if (d === 2 && (l !== 0 || len < 0.40)) return null; score += d === 0 ? -Math.abs(len - 0.45) + 0.3 * Math.min(out, 0.7) : d === 2 ? Math.min(len, 0.8) - 0.4 * Math.abs(Y(a) + 0.35) : 0; }
   return { gene, slot, kind, score };
 }
-let best = null, SEED = 0; { const want = [0, 1, 0, 0, 2, 0, 2, 0, 2]; for (let s = 1; s < 3e6; s++) { const w = walk3(s, want.length, want); if (w && (!best || w.score > best.score)) { best = w; SEED = s; } } } if (!best) throw new Error('no walk like that');
-{ // (what comes after the first nine is walked on from there, in the same way)
-  const R = walk3(SEED + 7, NW - 9, null); best.gene.length = best.slot.length = 9; best.gene.push(...R.gene); best.slot.push(...R.slot); best.kind.push(...R.kind); }
-console.log(`the walk: seed ${SEED}, ` + best.kind.slice(0, 12).map((k, i) => `${G5[best.gene[i]].sym}@${best.slot[i]} ${'-|^'[k]}`).join(' '));
+const WANT = [[0, 1, 0, 0, 2], [0, 2], [0, 2], [0, 2]], best = { gene: [], slot: [], kind: [] }, SEEDS = []; let from = null;
+for (const want of WANT) { let top = null, seed = 0; for (let s = 1; s < (want.length > 2 ? 6e5 : 4e4); s++) { const w = walk2(s, want.length, want, from); if (w && (!top || w.score > top.score)) { top = w; seed = s; } } if (!top) throw new Error('no walk like that'); for (const g of top.gene) used.add(g);
+  SEEDS.push(seed); for (let k = 0; k < want.length; k++) { best.gene.push(top.gene[k]); best.slot.push(top.slot[k]); best.kind.push(top.kind[k]); } from = [top.gene[want.length], top.slot[want.length]]; }
+{ const n = best.gene.length, R = walk2(SEEDS[0] + 7, NW - n, null, from); best.gene.push(...R.gene); best.slot.push(...R.slot); best.kind.push(...R.kind); }
+console.log(`the walk: seeds ${SEEDS}, ` + best.kind.slice(0, 12).map((k, i) => `${G5[best.gene[i]].sym}@${best.slot[i]} ${'-|^'[k]}`).join(' '));
 
-write('stack', { arrays: { ends: Uint16Array.from(ends), of: Uint8Array.from(of), bends: Uint8Array.from(count), way: Int16Array.from(pts), where: Uint8Array.from(WHERE), thick: Uint8Array.from(thick), ground, veins, pack, bund: BU, core, wgene: Uint16Array.from(best.gene), wslot: Uint8Array.from(best.slot), wkind: Uint8Array.from(best.kind.concat(0)) }, meta: { links: pairs.length, pieces, size: S } });
+write('stack', { arrays: { ends: Uint16Array.from(ends), of: Uint8Array.from(of), bends: Uint8Array.from(count), way: Int16Array.from(pts), where: Uint8Array.from(WHERE), rise: Uint16Array.from(RISE), thick: Uint8Array.from(thick), ground, veins, pack, bund: BU, core, wgene: Uint16Array.from(best.gene), wslot: Uint8Array.from(best.slot), wkind: Uint8Array.from(best.kind.concat(0)) }, meta: { links: pairs.length, pieces, size: S, high: ZTOP } });
 if (process.env.STACK_PICS) { const ppm = (f, a) => fs.writeFileSync(f, Buffer.concat([Buffer.from(`P6 ${S} ${S} 255\n`), Buffer.from(Array.from({ length: S * S }, (e, k) => { const j = (S - 1 - Math.floor(k / S)) * S + k % S; return [a[4 * j], a[4 * j + 1], a[4 * j + 2]]; }).flat())])); ppm(process.env.STACK_PICS + '/ground.ppm', ground); ppm(process.env.STACK_PICS + '/veins.ppm', veins); }
 if (process.env.STACK_DUMP) fs.writeFileSync(process.env.STACK_DUMP, JSON.stringify(pairs.map(p => [p.of, [...p.x], [...p.y]])));

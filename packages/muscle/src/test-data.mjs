@@ -40,6 +40,16 @@ const got = M.score(R, M.weights(5)); is('the visits: 1 at the known genes, less
 // ---- the ropes
 for (const [k, g, m] of [['muscle', 5, F.strands], ['heart', 11, G[11].endo.length]]) { const r = M.ropes[k], p = [0, 0]; is(`${k}'s rope: a thread a gene`, r.genes.length, M.members[g].length); is(`${k}'s rope: strands`, r.n, m); let far = 0; for (let i = 0; i < r.genes.length; i++) for (const u of [-1, -0.3, 0, 0.8]) { M.ropeAt(r, i, u, p); far = Math.max(far, Math.hypot(p[0], p[1])); } is(`${k}'s rope: within its radius`, far <= 1.001, true); }
 
+// ---- the layers' lines and the walk on two of them, as data/stack.bin has them
+{ const { read: bin } = await import('./models/lib.mjs'), K = bin('stack'), a = K.arrays, of = [0, 0, 0], key = (x, y) => x * 4096 + y, has = (l, x, y) => l.has(key(x, y)) || l.has(key(y, x)); a.of.forEach(k => { of[k]++; });
+  is('lines that go, from the muscle to the heart', A.size - both, 639); is('... as the labels have them', [M.two.both, M.two.muscle, M.two.heart].join(), of.join()); is('... and as they are drawn', of.join(), `${both},${A.size - both},${B.size - both}`);
+  is('each line drawn is a link of its layer', a.of.every((k, p) => { const x = a.ends[2 * p], y = a.ends[2 * p + 1]; return has(A, x, y) === (k < 2) && has(B, x, y) === (k !== 1); }), true);
+  is('the walk one follows: a line, across, two lines, home, and out and home by turns', [...a.wkind.slice(0, 11)].join(''), '01002020202'); const H = new Set(R); let good = H.has(a.wgene[0]);
+  for (let k = 0; k + 1 < a.wgene.length; k++) { const x = a.wgene[k], y = a.wgene[k + 1], l = a.wslot[k], m = a.wslot[k + 1], q = a.wkind[k]; if (q === 0 ? l !== m || !has(l ? B : A, x, y) || !S5.has(y) : q === 1 ? x !== y || l === m : !H.has(y)) good = false; } is('... each step along a link of that layer, to the same gene in the other, or home', good, true); }
+// ---- the genes named of the three strands: each in its strand, and one whose own terms say what the strand does; those whose three terms here do not are the textbook's
+{ const SAYS = { 13: /sarcomere|filament|myofibril/i, 11: /contraction/i, 7: /calcium/i }, TEXTBOOK = ['TTN', 'RYR2', 'CACNA1C']; is('named: three strands', M.PICKS.every(c => M.NAMED[c].length === 3), true);
+  for (const c of M.PICKS) for (const s of M.NAMED[c]) { const i = M.ix.get(s); is(`named: ${s} in strand ${c}, and fits it`, M.strands[5].find(e => e.c === c).genes.includes(i) && (SAYS[c].test(M.terms(i).go.join(' ')) || TEXTBOOK.includes(s)), true); } }
+
 // ---- the seams: what the timeline names of a set is there by name in the set's file (a scene made anew keeps them)
 const T = JSON.parse(read('timeline.json')), words = JSON.parse(read('text.json')).strings, SETS = ['arm', 'cord', 'gap', 'sarco', 'head', 'heart', 'stack', 'twin', 'places'];
 for (const s of SETS) { const src = read(`sets/${s}.js`), has = k => new RegExp(`(^|[\\s{,'"])${k}['"]?\\s*:`, 'm').test(src), miss = new Set(); for (const e of T.ev) { if (e.set === s && e.what === 'cam' && !has(e.view)) miss.add('view ' + e.view); if (e.set === s && e.what === 'cue' && e.at && !has(e.at)) miss.add('anchor ' + e.at); if (e.what === 'ramp' && e.on.startsWith(s + '_') && !has(e.on)) miss.add('param ' + e.on); }

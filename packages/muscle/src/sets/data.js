@@ -12,13 +12,13 @@ const MUSCLE_DATA = (() => {
   // the groups and layers the story names: congenital myopathies, hereditary cardiomyopathies; proteins that bind in skeletal muscle, in the heart
   const MUSCLE = 5, HEART = 11, L_MUSCLE = D.layers.findIndex(l => l.key === 'ppi_skeletal_muscle'), L_HEART = D.layers.findIndex(l => l.key === 'ppi_heart');
   // the three strands that come forward, by their number (c) in the group's own list, and the heart's strand that shares most with the first
-  const PICKS = [13, 11, 7], MATCH = 7;
+  const PICKS = [13, 11, 7], MATCH = 7, NAMED = { 13: ['TTN', 'MYH7', 'MYPN'], 11: ['MYH2', 'TNNT1', 'MYL1'], 7: ['RYR2', 'CACNA1C', 'JPH1'] };   // (NAMED: of each of the three the genes that are named, those that do what the strand is called by: test-data.mjs, "named")
   const W = D.walk, ZMIN = W.zMin, RESTART = W.restart, SWITCH = W.switch;
   const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };   // (mulberry32)
 
   // colours that mean something, and nothing else uses (SPEC.md, section 1); places: the five of the breaks chapter, in its order; picks: the three strands
-  const colours = { titin: '#f2b84b', nerve: '#cfe9ff', messenger: '#8ef0c0', calcium: '#b9a2ff', muscle: D.groups[MUSCLE].col, heart: D.groups[HEART].col, walker: '#fff3dc', places: [0, 1, 4, MUSCLE, HEART].map(g => D.groups[g].col), picks: ['#9fecff', '#5fa8ff', '#b9a2ff'] };
+  const colours = { titin: '#f2b84b', nerve: '#cfe9ff', messenger: '#8ef0c0', calcium: '#b9a2ff', muscle: D.groups[MUSCLE].col, heart: D.groups[HEART].col, walker: '#fff3dc', places: [0, 1, 4, MUSCLE, HEART].map(g => D.groups[g].col), picks: ['#8be06a', '#ff6b5e', '#a98cff'] };
 
   // =========================================================== where chapters meet ==
   // World units: a set fits a ball of radius 1.1 round (0, 0, 0); x right, y up, z towards your seat. view: [az, el, dist, x, y, z], the camera both
@@ -229,7 +229,7 @@ const MUSCLE_DATA = (() => {
     get linksBoth() { return out.two.both; }, get linksHeart() { return out.two.heart; }, get shared() { return out.both.length; }, get crossKnown() { return out.cross.known.length / 2; }, get crossAll() { return out.cross.all.length / 2; }, get matched() { return out.matched.length; },
   };
   const out = {
-    facts, join, colours, beat, atria, N, LN, GN, MUSCLE, HEART, L_MUSCLE, L_HEART, PICKS, MATCH, groups: D.groups, layers: D.layers, ropeAt, ropeOn, links, adj, deg, weights, scoring, score, visits, walker,
+    facts, join, colours, beat, atria, N, LN, GN, MUSCLE, HEART, L_MUSCLE, L_HEART, PICKS, MATCH, NAMED, groups: D.groups, layers: D.layers, ropeAt, ropeOn, links, adj, deg, weights, scoring, score, visits, walker,
     // a gene's terms: { go: [name, ...], hpo, kegg }
     terms: i => { const f = D.genes[i].split('|'), l = s => (s ? s.split('.').map(k => D.terms[+k]) : []); return { go: l(f[4]), hpo: l(f[5]), kegg: l(f[6]) }; },
     // the load's: a piece or more, within ms; true when all is there
