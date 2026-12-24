@@ -3,7 +3,7 @@
 // core_gate 0 to 1 the threads go in, one after the other (its ten seconds: SECS), core_copy 0 to 1 they are copied, core_net 0 to 1 our 13,460 proteins and their links,
 // core_grab 0 to 1 the virus's proteins take hold of theirs. How it was made, sources, what is a picture and what is measured: notes/core.md
 SETS.core = function (K) {
-  const { THREE } = K, set = K.newSet('core'), f = FX.of(set), L = TRIP.level(set, SETS.core.world), G = L.g, M = MODELS.meta('core'), arr = n => MODELS.arr('core', n), geo = (n, l) => MODELS.geo('core', n, l), lin = FX.lin;
+  const { THREE } = K, set = K.newSet('core'), f = Object.assign(FX.of(set), { panel: true }), L = TRIP.level(set, SETS.core.world), G = L.g, M = MODELS.meta('core'), arr = n => MODELS.arr('core', n), geo = (n, l) => MODELS.geo('core', n, l), lin = FX.lin;
   const v1 = x => ({ value: x }), sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const CARRY = lin(INF_DATA.colours.carry), GATE = M.gate.at, NG = M.gate.n, SECS = 11.95, even = x => .5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, x))) / 3), U = { go: v1(0), copy: v1(0), net: v1(0), grab: v1(0), from: v1(0), far: v1(0), yaw: v1(new THREE.Vector2(1, 0)), boost: v1(1) };
   const add = (g, mat, order) => { const e = new THREE.Mesh(g, mat); e.frustumCulled = false; if (order) e.renderOrder = order; G.add(e); return e; };
@@ -53,7 +53,7 @@ SETS.core = function (K) {
     const g = FX.inst(fan(few), n), P = g.attributes.iPos.array, T = g.attributes.iTint.array; for (let i = 0; i < n; i++) { for (let c = 0; c < 4; c++) P[4 * i + c] = hp[4 * (i0 + i) + c] / M.place; T.set(hc.subarray(4 * (i0 + i), 4 * (i0 + i) + 3), 4 * i); T[4 * i + 3] = hc[4 * (i0 + i) + 3] * 20; }
     per(g, 'iL0', hl.filter((v, k) => k >= 8 * i0 && k < 8 * (i0 + n) && k % 8 < 4), 4, true); per(g, 'iL1', hl.filter((v, k) => k >= 8 * i0 && k < 8 * (i0 + n) && k % 8 > 3), 4, true); per(g, 'iGo', hg.slice(4 * i0, 4 * (i0 + n)), 4, true);
     const e = add(g, FX.solid(set, { geo: g, rough: .72, wrap: .14, thin: .10, near: NEAR, uniforms: { uHeaps: v1(heapT), uNetT: v1(netT), uGo: U.go, uStay: v1(few ? Math.round(n * STAY) : 1e9) }, head: '/*own*/ varying vec3 vX, vY, vF; varying vec4 vO, vS; varying vec2 vC2; uniform highp sampler2D uHeaps, uNetT; uniform float uGo, uStay;',
-      move: 'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo); if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
+      move: 'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo);\n#ifdef FX_PANEL\n { mat4 w = uSI * modelMatrix; float r = at.w * length(w[0].xyz) * length(uS[0].xyz), k = smoothstep(0.0, 1.5 * r, fxPanel((w * vec4(at.xyz, 1.0)).xyz, 0.0)); at.w *= k; if (k < 0.02) on = 0.0; }\n#endif\n if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
       last: `{ float make = floor(iTint.a * 255.0 / 20.0 + 0.5), a = iGo.w * 3.14159, s = length(W[0].xyz); vec3 c = texelFetch(uNetT, ivec2(int(position.x), int(make)), 0).xyz * vec3(vec2(uStay < 1e8 ? 1.05 : 1.0), 1.0);
     vF = normalize(fxSeat() - vP); vec3 X0 = normalize(cross(vec3(0.0, 1.0, 0.0), vF)), Y0 = cross(vF, X0); vX = X0 * cos(a) + Y0 * sin(a); vY = Y0 * cos(a) - X0 * sin(a);
     vP += (vX * c.x + vY * c.y + vF * (c.z * 0.8)) * (at.w * s); vV = eye - vP; d = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(d), uFogK.z); vSeat = fxSeat() - vP;
@@ -133,6 +133,8 @@ SETS.core = function (K) {
       tilt = Math.sin(sec * 1.7 + i * 2.1) * .05; QA.setFromAxisAngle(P1.set(1, 0, 0), tilt); TQ[i].multiply(QA);
     }
   }
+  // (a headset: haze all round while you are just in, or the opening in its far wall stood there as a black hole behind the heaps; from 263 s on they leave no gap)
+  const dome = (() => { const g = new THREE.SphereGeometry(300, 16, 10); return add(g, FX.solid(set, { geo: g, flat: true, side: THREE.BackSide, col: '#000000', rough: 1 }), 9); })(); dome.name = 'haze';
   const eye = new THREE.Vector3(); set.stop = 1;
   return Object.assign(set, {
     params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, get mood() { return MOODS[mood]; }, anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
@@ -141,7 +143,7 @@ SETS.core = function (K) {
       // where the eye is, in the nucleus's own frame: before the skin, or in it (and then the way we came is open behind us)
       const w = L.w / 1e-6, copy = S.core_copy, net = S.core_net, grab = S.core_grab; eye.set(0, 0, 3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
       const deep = (GATE[0] - eye.x) * NG[0] + (GATE[1] - eye.y) * NG[1] + (GATE[2] - eye.z) * NG[2], sec = even(S.core_gate) * SECS, inside = deep > .02 || sec > 8.4 || copy > .02, close = w < .42, nearIn = deep > -.10, seen = inside || deep > -.24;   // (seen: the room behind the skin, there before the hole in it opens)
-      skin.visible = !inside; wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
+      skin.visible = !inside; dome.visible = inside && FX.u.uAR.value > .5 && S.trip_at < 263.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
       gates[0].visible = close && !inside; gates[1].visible = gates[0].visible && !nearIn; uG[2].value = close ? (nearIn ? 3 : 13) : 0; uR[2].value = close ? 170 : 0; gates[2].visible = !inside; { const d = eye.length(), R = Math.hypot(...GATE), a = Math.acos(Math.min(1, R / d)) + Math.acos(Math.max(-1, Math.min(1, (eye.x * GATE[0] + eye.y * GATE[1] + eye.z * GATE[2]) / (d * R)))); gates[2].geometry.instanceCount = Math.max(60, Math.min(gn, Math.ceil(825 * (1 - Math.cos(Math.min(a + .12, Math.PI)))))); }   // (those this side of the edge of what we see of the nucleus: they lie in order from ours outwards)
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)

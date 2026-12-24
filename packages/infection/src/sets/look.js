@@ -89,6 +89,10 @@ const FX = (() => {
   };
   const SHARED = `
 uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
+#ifdef FX_PANEL
+uniform highp mat4 uPan; uniform highp vec3 uPanE;   // (into the text panel's own frame, metres; where you sat, in it)
+float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }   // (> 0: not in front of it)
+#endif
 vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
@@ -254,6 +258,9 @@ void main() {
 #ifdef FX_LEAVE
   fxCov *= fxEdge(uGone.w - length(vP - uGone.xyz));
 #endif
+#ifdef FX_PANEL
+  fxCov *= step(0.0, fxPanel(vP, -0.012));
+#endif
 #ifdef FX_HOLE
   fxCov *= fxEdge(length(vP - uHole.xyz) - uHole.w);
 #endif
@@ -296,12 +303,13 @@ void main() {
 `;
 
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
+  const _pan = new THREE.Matrix4();
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uMelt: v1(1), uDeep: v1(0),
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uMelt: v1(1), uDeep: v1(0), uPan: v1(new THREE.Matrix4()), uPanE: v3(0, 0, -1),   // (f.panel = true before its materials: a set all round you leaves the headset's text panel free, seen from where you sat)
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
     const up = set.group.updateMatrixWorld;
-    set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
+    set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); if (f.panel) { const g = typeof XR !== 'undefined' && XR.on && XR.panelGroup; if (!g || !g.visible) f.uPanE.value.z = -1; else { _pan.copy(g.matrixWorld).invert(); f.uPanE.value.copy(u.uSeat.value).applyMatrix4(_pan); f.uPan.value.multiplyMatrices(_pan, this.matrixWorld); } } };
     return f;
   }
   // a level of the way comes in, and a part of it, by melting over what is there (dive3's way): for as long its solids are drawn last, laid over by their share, and still
@@ -324,7 +332,7 @@ void main() {
     m.toneMapped = false; set.mats.push(m);
     return m;
   }
-  function meshDefs(o) {
+  function meshDefs(o, set) {
     const g = o.geo, A = g ? g.attributes : {}, d = {};
     if (A.aN) d.FX_PACK = 1; else { if (A.color) d.FX_VCOL = 1; if (A.aMat) d.FX_VMAT = 1; }
     if (A.iPos) d.FX_COPY = 1;
@@ -334,7 +342,7 @@ void main() {
     if (o.coat) d.FX_COAT = 1;
     if (o.thin) d.FX_THIN = 1;
     if (o.grain) d.FX_GRAIN = 1;
-    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (o.near || o.gone || o.hole || o.soft) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
+    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (set.fx && set.fx.panel) d.FX_PANEL = 1; if (o.near || o.gone || o.hole || o.soft || d.FX_PANEL) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
     return d;
   }
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
@@ -345,22 +353,22 @@ void main() {
   // f.uDeep 1, and flat: true (no pixel ever left out: hidden ones cost nothing): in a headset the haze sinks things into the dark instead of thinning them out. What thins out
   // by the samples' share looks different in the sharp middle of the eye's picture and outside it (a box showed), and is shaded even where hidden (hairs 15 deep: 13 ms a frame on a Quest 3)
   // hole: { value: Vector4 } nothing inside this ball; soft: true, a cut of its own: fxCov *= fxEdge(x) in its body, x > 0 where it stays
-  function meshOwn(o) {
+  function meshOwn(o, set) {
     const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];
     const U = { uCol: v3(...c), uRM: v1(new THREE.Vector2(o.rough === undefined ? .5 : o.rough, o.metal || 0)), uEmi: v3(...e), uMore: v4(o.coat || 0, o.thin || 0, o.wrap || 0, 0), uBox0: v3(...b[0]), uBox1: v3(...b[1]) };
     if (o.map) U.uMap = v1(o.map);
-    if (o.near) U.uNearK = v1(new THREE.Vector2(o.near, 0)); if (o.gone) U.uGone = o.gone; if (o.hole) U.uHole = o.hole;
+    if (o.near) U.uNearK = v1(new THREE.Vector2(o.near, 0)); if (o.gone) U.uGone = o.gone; if (o.hole) U.uHole = o.hole; if (set.fx && set.fx.panel) { U.uPan = set.fx.uPan; U.uPanE = set.fx.uPanE; }
     if (o.grain) { U.uGrainK = v4(gr.scale || 3, gr.bump === undefined ? .5 : gr.bump, 0, gr.tile || 0); U.uGrainC = v4(gr.col || 0, gr.rough || 0, 0, 0); }
     return U;
   }
   function solid(set, o = {}) {
-    const m = shader(set, 'solid', VMESH, FMESH, o, meshOwn(o), meshDefs(o));
+    const m = shader(set, 'solid', VMESH, FMESH, o, meshOwn(o, set), meshDefs(o, set));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
-    return melts(m, of(set), o.part || ONE, o.near || o.gone || o.hole || o.soft, true);
+    return melts(m, of(set), o.part || ONE, o.near || o.gone || o.hole || o.soft || set.fx.panel, true);
   }
   function glass(set, o = {}) {
-    const U = meshOwn(o); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
-    const m = shader(set, 'glass', VMESH, FGLASS, o, U, Object.assign(meshDefs(o), { FX_BOTH: 1 }));
+    const U = meshOwn(o, set); U.uMore.value.set(o.cover === undefined ? .04 : o.cover, o.edge === undefined ? .35 : o.edge, o.shine === undefined ? 1 : o.shine, 0);
+    const m = shader(set, 'glass', VMESH, FGLASS, o, U, Object.assign(meshDefs(o, set), { FX_BOTH: 1 }));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return over(m);
   }

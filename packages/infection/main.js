@@ -445,6 +445,10 @@ const FX=(()=>{
  };
  const SHARED=`
 uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
+#ifdef FX_PANEL
+uniform highp mat4 uPan; uniform highp vec3 uPanE;
+float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }
+#endif
 vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
@@ -603,6 +607,9 @@ FX_BODY
 #ifdef FX_LEAVE
 fxCov *= fxEdge(uGone.w - length(vP - uGone.xyz));
 #endif
+#ifdef FX_PANEL
+fxCov *= step(0.0, fxPanel(vP, -0.012));
+#endif
 #ifdef FX_HOLE
 fxCov *= fxEdge(length(vP - uHole.xyz) - uHole.w);
 #endif
@@ -641,12 +648,13 @@ c *= uGain.w;
 gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn) : vec4(fxFin(mix(vBk, c + vBk * (1.0 - k), k * vOn)), 1.0);
 }
 `;
+ const _pan=new THREE.Matrix4();
  function of(set){
  if(set.fx)return set.fx;
- const f=set.fx={uS:v1(new THREE.Matrix4()),uSI:v1(new THREE.Matrix4()),uGain:v4(1,1,1,1),uFogK:v4(3,0,1,0),uA:set.uA,uAlone:v1(1),uOther:v1(0),uMelt:v1(1),uDeep:v1(0),
+ const f=set.fx={uS:v1(new THREE.Matrix4()),uSI:v1(new THREE.Matrix4()),uGain:v4(1,1,1,1),uFogK:v4(3,0,1,0),uA:set.uA,uAlone:v1(1),uOther:v1(0),uMelt:v1(1),uDeep:v1(0),uPan:v1(new THREE.Matrix4()),uPanE:v3(0,0,-1),
  gain(key,fill=1,shine=1,exposure=1){f.uGain.value.set(key,fill,shine,exposure);return f;},fog(near,per){f.uFogK.value.x=near;f.uFogK.value.y=per;return f;}};
  const up=set.group.updateMatrixWorld;
- set.group.updateMatrixWorld=function(force){up.call(this,force);f.uS.value.copy(this.matrixWorld);f.uSI.value.copy(this.matrixWorld).invert();};
+ set.group.updateMatrixWorld=function(force){up.call(this,force);f.uS.value.copy(this.matrixWorld);f.uSI.value.copy(this.matrixWorld).invert();if(f.panel){const g=typeof XR!=='undefined'&&XR.on&&XR.panelGroup;if(!g||!g.visible)f.uPanE.value.z=-1;else{_pan.copy(g.matrixWorld).invert();f.uPanE.value.copy(u.uSeat.value).applyMatrix4(_pan);f.uPan.value.multiplyMatrices(_pan,this.matrixWorld);}}};
  return f;
  }
  const ONE=v1(1);
@@ -667,7 +675,7 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
  m.toneMapped=false;set.mats.push(m);
  return m;
  }
- function meshDefs(o){
+ function meshDefs(o,set){
  const g=o.geo,A=g?g.attributes:{},d={};
  if(A.aN)d.FX_PACK=1;else{if(A.color)d.FX_VCOL=1;if(A.aMat)d.FX_VMAT=1;}
  if(A.iPos)d.FX_COPY=1;
@@ -677,25 +685,25 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
  if(o.coat)d.FX_COAT=1;
  if(o.thin)d.FX_THIN=1;
  if(o.grain)d.FX_GRAIN=1;
- if(o.near)d.FX_NEAR=1;if(o.gone)d.FX_LEAVE=1;if(o.hole)d.FX_HOLE=1;if(o.near||o.gone||o.hole||o.soft)d.FX_SOFT=1;if(o.flat)d.FX_FLAT=1;
+ if(o.near)d.FX_NEAR=1;if(o.gone)d.FX_LEAVE=1;if(o.hole)d.FX_HOLE=1;if(set.fx&&set.fx.panel)d.FX_PANEL=1;if(o.near||o.gone||o.hole||o.soft||d.FX_PANEL)d.FX_SOFT=1;if(o.flat)d.FX_FLAT=1;
  return d;
  }
- function meshOwn(o){
+ function meshOwn(o,set){
  const g=o.geo,b=(g&&g.userData.box)||[[0,0,0],[1,1,1]],gr=o.grain||{},c=o.col===undefined?[1,1,1]:lin(o.col),e=o.emi||[0,0,0];
  const U={uCol:v3(...c),uRM:v1(new THREE.Vector2(o.rough===undefined? .5:o.rough,o.metal||0)),uEmi:v3(...e),uMore:v4(o.coat||0,o.thin||0,o.wrap||0,0),uBox0:v3(...b[0]),uBox1:v3(...b[1])};
  if(o.map)U.uMap=v1(o.map);
- if(o.near)U.uNearK=v1(new THREE.Vector2(o.near,0));if(o.gone)U.uGone=o.gone;if(o.hole)U.uHole=o.hole;
+ if(o.near)U.uNearK=v1(new THREE.Vector2(o.near,0));if(o.gone)U.uGone=o.gone;if(o.hole)U.uHole=o.hole;if(set.fx&&set.fx.panel){U.uPan=set.fx.uPan;U.uPanE=set.fx.uPanE;}
  if(o.grain){U.uGrainK=v4(gr.scale||3,gr.bump===undefined? .5:gr.bump,0,gr.tile||0);U.uGrainC=v4(gr.col||0,gr.rough||0,0,0);}
  return U;
  }
  function solid(set,o={}){
- const m=shader(set,'solid',VMESH,FMESH,o,meshOwn(o),meshDefs(o));
+ const m=shader(set,'solid',VMESH,FMESH,o,meshOwn(o,set),meshDefs(o,set));
  m.side=o.side===undefined?THREE.FrontSide:o.side;
- return melts(m,of(set),o.part||ONE,o.near||o.gone||o.hole||o.soft,true);
+ return melts(m,of(set),o.part||ONE,o.near||o.gone||o.hole||o.soft||set.fx.panel,true);
  }
  function glass(set,o={}){
- const U=meshOwn(o);U.uMore.value.set(o.cover===undefined? .04:o.cover,o.edge===undefined? .35:o.edge,o.shine===undefined?1:o.shine,0);
- const m=shader(set,'glass',VMESH,FGLASS,o,U,Object.assign(meshDefs(o),{FX_BOTH:1}));
+ const U=meshOwn(o,set);U.uMore.value.set(o.cover===undefined? .04:o.cover,o.edge===undefined? .35:o.edge,o.shine===undefined?1:o.shine,0);
+ const m=shader(set,'glass',VMESH,FGLASS,o,U,Object.assign(meshDefs(o,set),{FX_BOTH:1}));
  m.side=o.side===undefined?THREE.FrontSide:o.side;
  return over(m);
  }
@@ -3927,7 +3935,7 @@ else { vec3 q = N; vec4 g = texture(uGrain, vec3(vec2(atan(q.x, q.z) * 0.62 + vT
 SETS.cell.prep=ms=>MODELS.prep('virus cell',ms);
 SETS.cell.world={unit:1e-6,at:WORLD.SITE,lw:[-4.6,-4.7,-12,-12],near:3.2e-5,when:[[0,259.6,0,.5],[290.2,999,1.2]]};
 SETS.core=inSlices(function*(K){
- const{THREE}=K;if(late())yield;const set=K.newSet('core');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.core.world);if(late())yield;const G=L.g;if(late())yield;const M=MODELS.meta('core');if(late())yield;const arr=n=>MODELS.arr('core',n);if(late())yield;const geo=(n,l)=>MODELS.geo('core',n,l);if(late())yield;const lin=FX.lin;if(late())yield;
+ const{THREE}=K;if(late())yield;const set=K.newSet('core');if(late())yield;const f=Object.assign(FX.of(set),{panel:true});if(late())yield;const L=TRIP.level(set,SETS.core.world);if(late())yield;const G=L.g;if(late())yield;const M=MODELS.meta('core');if(late())yield;const arr=n=>MODELS.arr('core',n);if(late())yield;const geo=(n,l)=>MODELS.geo('core',n,l);if(late())yield;const lin=FX.lin;if(late())yield;
  const v1=x=>({value:x});if(late())yield;const sm=x=>(x<=0?0:x>=1?1:x*x*(3-2*x));if(late())yield;const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};if(late())yield;
  const CARRY=lin(INF_DATA.colours.carry);if(late())yield;const GATE=M.gate.at;if(late())yield;const NG=M.gate.n;if(late())yield;const SECS=11.95;if(late())yield;const even=x=>.5-Math.sin(Math.asin(1-2*Math.min(1,Math.max(0,x)))/3);if(late())yield;const U={go:v1(0),copy:v1(0),net:v1(0),grab:v1(0),from:v1(0),far:v1(0),yaw:v1(new THREE.Vector2(1,0)),boost:v1(1)};if(late())yield;
  const add=(g,mat,order)=>{const e=new THREE.Mesh(g,mat);e.frustumCulled=false;if(order)e.renderOrder=order;G.add(e);return e;};if(late())yield;
@@ -3966,7 +3974,7 @@ SETS.core=inSlices(function*(K){
  const g=FX.inst(fan(few),n),P=g.attributes.iPos.array,T=g.attributes.iTint.array;for(let i=0;i<n;i++){for(let c=0;c<4;c++)P[4*i+c]=hp[4*(i0+i)+c]/M.place;T.set(hc.subarray(4*(i0+i),4*(i0+i)+3),4*i);T[4*i+3]=hc[4*(i0+i)+3]*20;}
  per(g,'iL0',hl.filter((v,k)=>k>=8*i0&&k<8*(i0+n)&&k%8<4),4,true);per(g,'iL1',hl.filter((v,k)=>k>=8*i0&&k<8*(i0+n)&&k%8>3),4,true);per(g,'iGo',hg.slice(4*i0,4*(i0+n)),4,true);
  const e=add(g,FX.solid(set,{geo:g,rough:.72,wrap:.14,thin:.10,near:NEAR,uniforms:{uHeaps:v1(heapT),uNetT:v1(netT),uGo:U.go,uStay:v1(few?Math.round(n*STAY):1e9)},head:'/*own*/ varying vec3 vX, vY, vF; varying vec4 vO, vS; varying vec2 vC2; uniform highp sampler2D uHeaps, uNetT; uniform float uGo, uStay;',
- move:'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo); if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
+ move:'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo);\n#ifdef FX_PANEL\n { mat4 w = uSI * modelMatrix; float r = at.w * length(w[0].xyz) * length(uS[0].xyz), k = smoothstep(0.0, 1.5 * r, fxPanel((w * vec4(at.xyz, 1.0)).xyz, 0.0)); at.w *= k; if (k < 0.02) on = 0.0; }\n#endif\n if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
  last:`{ float make = floor(iTint.a * 255.0 / 20.0 + 0.5), a = iGo.w * 3.14159, s = length(W[0].xyz); vec3 c = texelFetch(uNetT, ivec2(int(position.x), int(make)), 0).xyz * vec3(vec2(uStay < 1e8 ? 1.05 : 1.0), 1.0);
 vF = normalize(fxSeat() - vP); vec3 X0 = normalize(cross(vec3(0.0, 1.0, 0.0), vF)), Y0 = cross(vF, X0); vX = X0 * cos(a) + Y0 * sin(a); vY = Y0 * cos(a) - X0 * sin(a);
 vP += (vX * c.x + vY * c.y + vF * (c.z * 0.8)) * (at.w * s); vV = eye - vP; d = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(d), uFogK.z); vSeat = fxSeat() - vP;
@@ -4035,6 +4043,7 @@ light *= on * mix(1.0, 0.42, uGrab) * uBoost; if (iAux.z < 0.999) { float x = (u
  tilt=Math.sin(sec*1.7+i*2.1)*.05;QA.setFromAxisAngle(P1.set(1,0,0),tilt);TQ[i].multiply(QA);
  }
  }
+ const dome=(yield*(function*(){const g=new THREE.SphereGeometry(300,16,10);if(late())yield;return add(g,FX.solid(set,{geo:g,flat:true,side:THREE.BackSide,col:'#000000',rough:1}),9);})());if(late())yield;dome.name='haze';if(late())yield;
  const eye=new THREE.Vector3();if(late())yield;set.stop=1;if(late())yield;
  return Object.assign(set,{
  params:{core_gate:0,core_copy:0,core_net:0,core_grab:0,trip_at:0},get mood(){return MOODS[mood];},anchors,cam:{default:[0,0,3.6,0,0,0]},
@@ -4042,7 +4051,7 @@ light *= on * mix(1.0, 0.42, uGrab) * uBoost; if (iAux.z < 0.999) { float x = (u
  if(!L.put(S))return;f.uDeep.value=1;
  const w=L.w/1e-6,copy=S.core_copy,net=S.core_net,grab=S.core_grab;eye.set(0,0,3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
  const deep=(GATE[0]-eye.x)*NG[0]+(GATE[1]-eye.y)*NG[1]+(GATE[2]-eye.z)*NG[2],sec=even(S.core_gate)*SECS,inside=deep>.02||sec>8.4||copy>.02,close=w<.42,nearIn=deep>-.10,seen=inside||deep>-.24;
- skin.visible=!inside;wall.visible=seen;EM.visible=TM.visible=close&&deep<.3&&copy<.3;gauze.visible=EM.visible;U.far.value=sm((.42-w)/.2);
+ skin.visible=!inside;dome.visible=inside&&FX.u.uAR.value>.5&&S.trip_at<263.6;if(dome.visible){dome.position.copy(eye);dome.scale.setScalar(w);}wall.visible=seen;EM.visible=TM.visible=close&&deep<.3&&copy<.3;gauze.visible=EM.visible;U.far.value=sm((.42-w)/.2);
  gates[0].visible=close&&!inside;gates[1].visible=gates[0].visible&&!nearIn;uG[2].value=close?(nearIn?3:13):0;uR[2].value=close?170:0;gates[2].visible=!inside;{const d=eye.length(),R=Math.hypot(...GATE),a=Math.acos(Math.min(1,R/d))+Math.acos(Math.max(-1,Math.min(1,(eye.x*GATE[0]+eye.y*GATE[1]+eye.z*GATE[2])/(d*R))));gates[2].geometry.instanceCount=Math.max(60,Math.min(gn,Math.ceil(825*(1-Math.cos(Math.min(a+.12,Math.PI))))));}
  ribos[0].visible=ribos[1].visible=close&&!inside&&!nearIn;ribos[2].visible=!inside&&!nearIn;
  const room=seen;big.visible=small.visible=core.visible=room;U.go.value=net<=0?0:Math.pow(net,1.4);U.copy.value=copy;U.net.value=net;U.grab.value=grab;U.boost.value=FX.u.uFin.value<.5?2.1:1;
