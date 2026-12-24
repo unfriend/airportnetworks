@@ -1158,6 +1158,37 @@
       }
     },
     {
+      "key": "mutation3d",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "One wrong letter",
+      "kick": "The mutation machine, remade in 3D",
+      "col": "#f0c542",
+      "desc": "Watch the enzyme that copies your DNA, atom by atom, and the one wrong letter that slips past it. From there grows a family tree made of DNA, a rule for how letters change, and a machine of brass and glass that follows it with qubits.",
+      "len": "Story 7:30 · DNA atom by atom",
+      "page": "One wrong letter: how DNA changes, and how a quantum machine can follow it",
+      "brand": "One wrong letter",
+      "sub": "how DNA changes, and how a quantum machine can follow it",
+      "aria": "Interactive 3D story of how DNA is copied, how wrong letters slip in, and how a quantum circuit can follow the changes along a family tree",
+      "thing": "letter",
+      "loading": "Setting the letters",
+      "authors": "Enes Berk Sakalli and Arndt von Haeseler (the poster); the app's authors",
+      "life": false,
+      "list": "experiments",
+      "minis": "minis.js",
+      "icon": "mutation3d.helix",
+      "needs": 350,
+      "engine": 1,
+      "fp": "b08fa38c096dd3a2",
+      "bytes": 523400,
+      "files": {
+        "data/atoms.bin": "685992b4fada2f33",
+        "main.js": "355018b6bcbff73a",
+        "minis.js": "faea6f4b6a2e3896",
+        "story.json": "50df1dc2ba318efa"
+      }
+    },
+    {
       "key": "picnic",
       "api": 1,
       "version": "1.0.0",

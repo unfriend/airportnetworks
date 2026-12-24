@@ -1,0 +1,48 @@
+// Letters that hold each other: a small RNA hairpin, atom by atom (an even helix of RNA's own shape, its loop UUCG as measured, Protein Data Bank 2KOC). Its six pairs are the poster's
+// example stem. One letter changes and its pair breaks; the other changes too and it holds again. And what it costs to follow linked letters: a block with a light for every combination.
+//   stem_step 0 whole, 1 one letter changed (the pair is broken), 2 its partner changed too; stem_n: letters linked, 0 to 10 (the block has 4 to the power of n lights); stem_nd 0 to 1: two needles a letter instead
+SETS.stem = function (K) {
+  const { clamp } = K, set = K.newSet('stem'), G = new THREE.Group(), V3 = THREE.Vector3, Q4 = THREE.Quaternion, U = .33, sm = x => (x = clamp(x, 0, 1), x * x * (3 - 2 * x)), D2 = Math.PI / 180, FL = new Q4(1, 0, 0, 0), X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1), rot = (a, w) => new Q4().setFromAxisAngle(a, w * D2);
+  const H = new THREE.Group(); set.group.add(G); G.add(H); const top = [...MUT_DATA.test.rebuilt.coupled.top], bot = [...MUT_DATA.test.rebuilt.coupled.bottom], id = c => 'ACGT'.indexOf(c), PK = 2, NEWA = 1, NEWB = 2, NS = top.length;   // (the pair that changes: T-A, then C-A, then C-G)
+  // one step of an even RNA helix (src/models/nuc.py STEP.r): half the twist, the roll, half the twist
+  const half = rot(Z, 16), R = half.clone().multiply(rot(Y, 8.5)).multiply(half), dv = new V3(0, -.155, .330).applyQuaternion(half.clone().multiply(rot(Y, 4.25)));
+  const nuc = ATOM.nuc(set, 2 * NS + 4 + 2, { nm: U, parent: H, live: true, old: '#a8adb8' }), sp = LK.glows(set, { n: 3, size: 1, min: 2, core: .6, parent: H }), F = Array.from({ length: NS }, () => [new Q4(), new V3()]), q = new Q4(), p = new V3(), v = new V3(), k0 = new Q4().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, .3)); sp.col(0, '#ff5a3c'); sp.col(1, '#ffe0a0'); sp.col(2, '#9fe8c0');
+  H.position.set(-.05, -.62, 0);
+  // the block: one light for each combination, 4^n of them, in a box whose sides double in turn; drawn as a box with its lights painted on
+  const CELL = .0125, dims = n => { const d = [0, 0, 0]; for (let i = 0; i < 2 * n; i++) d[i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2]++; return d.map(e => Math.pow(2, e)); }, box = new THREE.BoxGeometry(1, 1, 1), uB = { uDim: { value: new V3(1, 1, 1) }, uCell: { value: CELL }, uB: { value: 1 }, uOld: { value: new V3(1, 1, 1) } };
+  const blk = new THREE.Mesh(box, LK.mat(set, `uniform vec3 uDim; uniform float uCell; varying vec3 vQ, vN2, vP; ${LK.GLSL.HAZE} void main() { vec3 q = (position + vec3(0., .5, 0.)) * uDim; vQ = (position + .5) * uDim; vN2 = normal; vec4 mv = modelViewMatrix * vec4(q * uCell, 1.); haze(mv); vP = mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    `uniform float uA, uB, uT; uniform vec3 uDim, uOld; uniform mat3 normalMatrix; varying vec3 vQ, vN2, vP; varying float vHz; ${LK.GLSL.FIN}
+float h13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+void main() {
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  vec3 q = vQ - vN2 * .5, c = floor(q), f = fract(q) - .5; vec3 a = abs(vN2); vec2 g = a.x > .5 ? f.yz : a.y > .5 ? f.xz : f.xy; vec3 fw3 = fwidth(vQ); float w = max(a.x > .5 ? 0. : fw3.x, max(a.y > .5 ? 0. : fw3.y, a.z > .5 ? 0. : fw3.z)); float d = length(g), dot1 = (1. - smoothstep(.30 - w * .7, .30 + w * .7, d)), far = smoothstep(.45, 1.1, w), h = h13(c + .5);
+  float isNew = step(uOld.x - .01, c.x) + step(uOld.y - .01, c.y) + step(uOld.z - .01, c.z); vec3 col = mix(vec3(.95, .60, .20), vec3(1.0, .82, .48), h), base = vec3(.010, .011, .018); float tw = .45 + .55 * h + .18 * sin(uT * (1. + 2. * h) + h * 40.); vec3 k = base + col * tw * mix(dot1, .283, far) * (1.0 + .5 * min(isNew, 1.)); vec3 N = normalize(normalMatrix * vN2); k *= .55 + .45 * max(dot(N, normalize(-vP)), 0.);
+  gl_FragColor = fin(dusk(mix(k * uB, vec3(.0085, .0115, .0230), vHz), uA), 1.); }`, uB)); blk.frustumCulled = false; G.add(blk); blk.position.set(1.05, -.62, 0); blk.rotation.y = -.42;
+  // twenty needles, two to a letter, in two rows
+  const NR = .062, nx = i => .42 + (i % 10) * .155, ny = i => -.52 + (i < 10 ? .17 : 0), NDG = new THREE.Group(); G.add(NDG); const rg = FORGE.make(); rg.use('brass').at(0, 0, 0, Math.PI / 2, 0, 0).ring(NR + .004, .0035, 40, .005); rg.at(0, 0, 0).lathe([[1e-5, -NR - .024], [.022, -NR - .024], [.022, -NR - .018], [.006, -NR - .012], [.006, -NR - .002], [1e-5, -NR]], 20); const rings = FORGE.mesh(set, rg, { copies: 20, parent: NDG, name: 'rings' }), nn = FORGE.make(); nn.use('blue').extrude([[-.0035, -.028], [.0035, -.028], [.002, .034], [.0085, .032], [0, NR - .007], [-.0085, .032], [-.002, .034]], [], .003, .0008); nn.use('brass').at(0, 0, 0, Math.PI / 2, 0, 0).lathe([[1e-5, -.005], [.006, -.005], [.006, .005], [1e-5, .005]], 14); const nds = FORGE.mesh(set, nn, { copies: 20, parent: NDG, name: 'needles' });
+  { const g = new THREE.InstancedBufferGeometry(), s = new THREE.SphereGeometry(NR, 24, 16), n = s.attributes.position.count; g.setIndex(s.index); g.setAttribute('position', s.attributes.position); g.setAttribute('normal', s.attributes.normal); g.setAttribute('aM', new THREE.BufferAttribute(new Float32Array(3 * n), 3)); g.setAttribute('aUv', s.attributes.uv); const A = new Float32Array(80), Q = new Float32Array(80); for (let i = 0; i < 20; i++) { A.set([nx(i), ny(i), .55, 1], 4 * i); Q.set([0, 0, 0, 1], 4 * i); } g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iQ', new THREE.InstancedBufferAttribute(Q, 4)); g.instanceCount = 20; FORGE.glass(set, g, { parent: NDG, many: true }); }
+  const zq = new Q4(); set.uHz.value.set(4, .2, .4, 0);
+  const pairP = new V3();
+  return Object.assign(set, { combos: n => Math.pow(4, n),
+    params: { stem_a: 0, stem_step: 0, stem_n: 0, stem_nd: 0, stem_hair: 1, stem_turn: 0 },
+    update(S, t) {
+      const st = clamp(S.stem_step, 0, 2), br = sm(st) * (1 - sm(st - 1)), wob = br * (.6 * Math.sin(t * 1.3) + .4 * Math.sin(t * 2.1 + 1)), one = sm(st * 1.6), two = sm((st - 1) * 1.6); H.rotation.y = S.stem_turn + .10 * Math.sin(t * .17); H.visible = S.stem_hair > .01; H.scale.setScalar(Math.max(.001, sm(S.stem_hair)));
+      // the frames up the helix; at the broken pair it bends and sways
+      F[0][0].copy(k0); F[0][1].set(0, .12, 0); for (let k = 1; k < NS; k++) { const [q0, p0] = F[k - 1], [q1, p1] = F[k]; p1.copy(dv).applyQuaternion(q0).add(p0); q1.copy(q0).multiply(R); if (k === PK || k === PK + 1) { q.setFromAxisAngle(X, (.17 * br + .05 * wob) * (k === PK ? 1 : .8)); q1.multiply(q); } }
+      let i = 0; for (let k = 0; k < NS; k++) { const [f, o] = F[k], me = k === PK, op = me ? br : (k === PK - 1 || k === PK + 1 ? .12 * br : 0);
+        for (let s = 0; s < 2; s++) { q.copy(f); if (s) q.multiply(FL); zq.setFromAxisAngle(Z, -.42 * op - .10 * op * Math.sin(t * 1.9 + s * 2)); q.multiply(zq); zq.setFromAxisAngle(X, .22 * op * Math.sin(t * 1.1 + s)); q.multiply(zq); p.set(.05 * op, .16 * op, 0).applyQuaternion(q).add(o); const l = id(s ? bot[k] : top[k]); if (!me) nuc.put(i++, 4 + l, p.x, p.y, p.z, q, 1, 0, 0, .5, 1); else { const c = s ? two : one, nw = s ? NEWB : NEWA; nuc.put(i++, 4 + l, p.x, p.y, p.z, q, 1 - sm(c * 2 - .3), .5 * op, 0, .5, 1); nuc.put(i++, 4 + nw, p.x, p.y, p.z, q, sm(c * 2 - .7), .5 * op, .75 * c * Math.exp(-3 * Math.max(0, (s ? st - 1 : st) - .62)) * (s ? 1 : 1), .5, 1); if (!s) pairP.copy(o); } } }
+      { const [f, o] = F[NS - 1]; for (let k = 0; k < 4; k++) nuc.put(i++, 8 + k, o.x, o.y, o.z, f, 1, 0, 0, .5, 1); } nuc.done();
+      sp.put(0, pairP.x * U, pairP.y * U, pairP.z * U + .1, .22 * br, 1.1); sp.put(1, pairP.x * U, pairP.y * U, pairP.z * U + .15, 1.2 * (Math.exp(-Math.pow((st - .45) * 9, 2)) + Math.exp(-Math.pow((st - 1.45) * 9, 2))), 1.0); sp.put(2, pairP.x * U, pairP.y * U, pairP.z * U + .1, .20 * two * (1 - sm(st - 1.75) * .8), 1.2); sp.done();
+      // the block: between two counts it grows by the next doubling
+      const n = clamp(S.stem_n, 0, 10), nd = sm(S.stem_nd); blk.visible = n > .02 && nd < .995; if (blk.visible) { const a = dims(Math.floor(n)), b = dims(Math.min(10, Math.floor(n) + 1)), f = sm(n - Math.floor(n)); uB.uDim.value.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f); uB.uOld.value.set(a[0], a[1], a[2]); if (f < .001) uB.uOld.value.set(1e6, 1e6, 1e6); uB.uB.value = sm(n * 3) * (1 - .72 * nd); }
+      NDG.visible = nd > .01; NDG.position.y = -.10 * (1 - nd); NDG.scale.setScalar(Math.max(.001, .6 + .4 * nd)); if (nd > .01) { for (let k = 0; k < 20; k++) { const e = sm(nd * 2.4 - k * .06); q.identity(); rings.put(k, nx(k), ny(k), .55, q, Math.max(.001, e)); q.setFromAxisAngle(Z, Math.PI * (.5 + .42 * Math.sin(t * (.4 + .05 * k) + k * 1.9))); nds.put(k, nx(k), ny(k), .55, q, Math.max(.001, e)); } rings.done(); nds.done(); }
+    },
+    anchors: { pair: [.32, -.62 + U * 1.0, .2], block: [1.05, 1.05, 0], block2: [1.05, -.42, 0], needles: [1.12, -.10, .55], loop: [-.05, .62, 0] },
+    cam: { default: [-10, 8, 3.2, -.05, .02, 0], pair: [-16, 6, 1.45, -.05, -.25, 0], count: [-8, 12, 4.4, .55, .05, 0], small: [-14, 14, 2.2, .45, -.30, 0], needles: [-4, 10, 2.6, .85, -.25, .2] },
+    controls: [{ key: 'step', label: 'The pair', options: [['0', 'Whole'], ['1', 'One changed'], ['2', 'Both changed']] }, { key: 'n', label: 'Letters linked', options: [['0', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['5', '5'], ['10', '10']] }],
+    explore(c) { return { stem_step: +c.step, stem_n: +c.n, stem_nd: c.n === '10' ? 1 : 0, stem_hair: 1 }; },
+  });
+};
+SETS.stem.prep = () => LK.need('atoms');
