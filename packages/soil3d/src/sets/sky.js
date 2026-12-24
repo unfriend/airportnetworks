@@ -9,7 +9,7 @@ const SKY = {
     { az: 140, el: 42, sunC: [2.6, 2.38, 2.02], top: '#3973b6', hor: '#c2d7e4', low: '#a9b3a6', pool: '#e6f0f2', size: .7, gnd: [.15, .13, .09], sky: [.40, .48, .60], cloud: .46, star: 0, disc: 1 },
     { az: 300, el: 9, sunC: [2.3, 1.25, .70], top: '#4b6592', hor: '#e2b18c', low: '#8c7a6a', pool: '#ffd2a0', size: .8, gnd: [.09, .07, .05], sky: [.26, .29, .38], cloud: .42, star: 0, disc: 1 },
     { az: 109, el: 18, sunC: [.15, .19, .28], top: '#060b19', hor: '#1c2a45', low: '#0b0f17', pool: '#33476a', size: .6, gnd: [.010, .011, .014], sky: [.040, .056, .092], cloud: .30, star: 1, disc: .5 },
-    { az: 62, el: 3.7, sunC: [2.25, 1.50, .98], top: '#5c7aa4', hor: '#f0c092', low: '#a08a72', pool: '#ffdca6', size: .50, gnd: [.10, .078, .05], sky: [.34, .35, .43], cloud: .60, star: 0, disc: 1 },
+    { az: 62, el: 3.7, sunC: [2.35, 1.42, .82], top: '#4d6a9a', hor: '#dca077', low: '#94796a', pool: '#ffc27a', size: .30, gnd: [.10, .078, .05], sky: [.34, .35, .43], cloud: .72, star: 0, disc: 1 },
   ],
   // in the ground: no sky, a soft lamp from the upper left behind you, and the dark earth all round
   UNDER: { sun: [-.52, .66, .56], sunC: [1.75, 1.55, 1.30], top: '#241911', hor: '#2a1d13', low: '#120b07', pool: '#4a3524', size: 1.1, at: [0, .05, -1], gnd: [.075, .052, .034], sky: [.20, .175, .15] },
@@ -35,12 +35,12 @@ vec3 skyOver(vec3 c, vec3 d) {
   k *= mix(smoothstep(0.03, 0.20, d.y), smoothstep(0.012, 0.075, d.y) * 0.9, warm); float near = exp2((s - 1.0) * 5.0);
   vec3 lit = mix(uHor * 0.80 + uKeyC * (0.10 + 0.16 * near), uKeyC * mix(vec3(0.30, 0.18, 0.21), vec3(0.62, 0.42, 0.27), near), warm), dim = mix(uHor * 0.62 + uTop * 0.20, uHor * vec3(0.42, 0.36, 0.44) + uTop * 0.25, warm); dim = mix(dim, uHor * 0.66, rain);
   c *= mix(vec3(1.0), mix(vec3(0.74, 0.74, 0.92), vec3(1.0), smoothstep(-0.7, 0.75, s)), warm * smoothstep(0.0, 0.10, d.y));
-  c += uKeyC * ((0.10 * exp2((s - 1.0) * 900.0) + 0.22 * warm * exp2((s - 1.0) * 210.0)) * (uSky.z < 0.02 ? 0.0 : 1.0) * (1.0 - uSky.y));
-  c = mix(c, mix(lit, dim, clamp(mix(side, 1.0 - side, 0.0) * (0.35 + 0.75 * deep), 0.0, 1.0) * (1.0 - 0.45 * rain) + 0.45 * rain * deep), k * mix(0.86, 0.75, warm) * up);
+  c += uKeyC * mix(vec3(1.0), vec3(1.0, 0.80, 0.52), warm) * ((0.10 * exp2((s - 1.0) * 900.0) + warm * (0.34 * exp2((s - 1.0) * 420.0) + 0.16 * exp2((s - 1.0) * 60.0))) * (uSky.z < 0.02 ? 0.0 : 1.0) * (1.0 - uSky.y));
+  c = mix(c, mix(lit, dim, clamp(mix(side, 1.0 - side, 0.0) * (0.35 + 0.75 * deep), 0.0, 1.0) * (1.0 - 0.45 * rain) + 0.45 * rain * deep), k * mix(0.86, 0.92, warm) * up);
   if (s > 0.9995 && uSky.z > 0.02) {
     vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), L)), Y = cross(L, X); vec2 o = vec2(dot(d, X), dot(d, Y)) / 0.0062; float r = length(o), w = fwidth(r), e = clamp((1.0 - r) / max(w, 1e-3) + 0.5, 0.0, 1.0);
     if (uSky.y > 0.02) { float z = sqrt(max(1.0 - r * r, 0.0)), l = smoothstep(-0.05, 0.25, dot(vec3(o, z), vec3(0.80, -0.55, 0.22))), sea = texture(uGrain, vec3(o * 0.045 + 0.4, 2.0), 1.5).z; c = mix(c, mix(uHor * 1.1, vec3(1.35, 1.32, 1.18) * (0.55 + 0.75 * sea), l), e * uSky.y * (1.0 - 0.8 * k)); }
-    else { vec3 disc = mix(vec3(14.0, 13.0, 11.0), vec3(5.2, 2.9, 1.15) * (0.72 + 0.28 * sqrt(max(1.0 - r * r, 0.0))), warm); c = mix(c, disc, e * min(1.0, uSky.z) * (1.0 - 0.72 * k) * up); }
+    else { vec3 disc = mix(vec3(14.0, 13.0, 11.0), vec3(9.0, 4.6, 1.30) * (0.70 + 0.30 * sqrt(max(1.0 - r * r, 0.0))), warm); c = mix(c, disc, e * min(1.0, uSky.z) * (1.0 - 0.72 * k) * up); }
   }
   return c;
 }`,
