@@ -5,10 +5,10 @@
 Pictures (all AVIF or WebP, grey ones on the card as one byte a cell; the projection is europe_maps.py's):
   rel   2048  R: how steeply the ground climbs away from the morning sun (.5: flat); lit in the shader for any height of the sun
   cld   2048  clouds: cover up to .6, above it their thickness
-  lum   1280  how light the ground is (square root), beside its smooth colour in `col`
-  col    512  the ground's smooth colour, square-root linear
-  dat   1024  R: the way to the shore (.5: the shore, + land), G: how high the horizon stands towards the sun (cast shadows), B: the towns' light at night (fourth root)
-  gco    512, gda 768  the whole Earth, drawn together outwards: colour (black: water); clouds, lights
+  lum   1280  R: how light the ground is (square root), beside its smooth colour in `col`; G: the towns' light at night (0.4th power)
+  col    384  the ground's smooth colour, square-root linear
+  dat   1024  R: the way to the shore (.5: the shore, + land), G: how high the horizon stands towards the sun (cast shadows)
+  gco0..5  320, gda0..5  416  the whole Earth on the six faces of a cube: how light the ground is (0: water) and how tan; clouds, lights
   ita    512  the way to Italy's edge
 """
 import sys, io, json
@@ -72,13 +72,35 @@ for ft in json.load(open(f'{RAW}/ne_10m_rivers_lake_centerlines.geojson'))['feat
         got |= nm & BIG; riv.append(thin(np.stack([x, y], 1), .0008))
 say('rivers', len(riv), sum(map(len, riv)), sorted(got))
 def lin(ls): return dict(xy=np.round(np.concatenate(ls) * 32767).astype(np.int16).ravel(), n=np.array([len(l) for l in ls], np.uint16))
-# ---- the whole Earth, coarse
-gx = L('g_bm'); gc = srgb2lin(gx); g = lum(gc)[..., None]; sea = step(.035, .012, gx[..., 0]) * step(.02, .04, gx[..., 2] - gx[..., 0] + .03); gc = np.clip(g + (gc - g) * .80, 0, 1) * 1.55; _, ix = ndi.distance_transform_edt(sea > .4, return_indices=True); gc = gc[ix[0], ix[1]]
-gl = L('g_nl'); v = np.clip(gl[..., 0] * .6 + gl[..., 1] * .4 - (.035 + np.clip(gl[..., 2] - gl[..., 0], 0, 1)) - .03, 0, 1); glight = (np.clip(v * 1.15, 0, 1) ** 1.6) ** .4
-gc1 = L('g_cl'); gc1 = np.where(gc1.sum(-1, keepdims=True) < .02, .75, gc1); gcl = clouds(gc1, np.where(sea < .5, gx[..., 2] * .9 + .10, .19))
-gc = np.maximum(gc, .02) * (1 - sea[..., None])      # (water is black there: the shader knows it by that)
-P = dict(rel=pic(rel, None, 62), cld=pic(cld, None, 62), lum=pic(lm, 1280, 60), col=pic(col, 512, 85), dat=pic(np.stack([np.clip(.5 + way / 24, 0, 1), hor, lights], -1), 1024, 72, rgb444=True), gco=pic(np.sqrt(np.clip(gc, 0, 1)), 512, 74), gda=pic(np.stack([gcl, glight, gcl * 0], -1), None, 66, rgb444=True), ita=pic(ita, None, 90))
+# ---- the whole Earth, evenly: six faces of a cube, so no place of it is drawn out (a flat map is, at its far side, and that side faces us at both joins). A cube's map is finest at its corners: one of them is turned to
+# the place that faces us there, the Caribbean's edge (7 N 66 W). Worked out on the raw tiles' own grid, 6.5 km a cell, and only then averaged down
+def raw(k, ext): return np.concatenate([np.concatenate([np.asarray(Image.open(f'{RAW}/tiles/{k}-w{j}{i}.{ext}').convert('RGB'), np.float32) / 255 for i in range(4)], 1) for j in range(2)])
+gx = raw('bm', 'jpg'); GH, GW = gx.shape[:2]; glat = 90 - (np.arange(GH) + .5) / GH * 180; gc = srgb2lin(gx); g = lum(gc)[..., None]; sea = step(.035, .012, gx[..., 0]) * step(.02, .04, gx[..., 2] - gx[..., 0] + .03); gc = np.clip(g + (gc - g) * .80, 0, 1) * 1.55
+v = raw('nl', 'png'); v = np.clip(v[..., 0] * .6 + v[..., 1] * .4 - (.035 + np.clip(v[..., 2] - v[..., 0], 0, 1)) - .03, 0, 1); glight = np.clip(v * 1.15, 0, 1) ** 1.6
+cl = raw('cl', 'jpg'); cl = np.where(cl.sum(-1, keepdims=True) < .02, .75, cl)
+# (the sun's glitter on the sea stands in the satellite's strips as smooth grey bands: what is grey over a degree and more, and no brighter than a thin veil, is taken off the sea between the tropics; a storm's white shield stays)
+low = ndi.maximum_filter(ndi.minimum_filter(cl[..., 2], 17, mode='wrap'), 17, mode='wrap'); low = blur(low, 5); band = np.clip(low - .19, 0, 1) * step(.62, .46, low) * (sea > .5) * step(42, 32, np.abs(glat))[:, None]; cl = cl - blur(band.astype(np.float32), 2)[..., None]
+gcl = clouds(cl, np.where(sea < .5, gx[..., 2] * .9 + .10, .19))
+tops = cl[..., 2]; fine = np.clip((tops - blur(tops, 3)) / .10, -1, 1) * .5 + np.clip((blur(tops, 2) - blur(tops, 14)) / .16, -1, 1) * .5; gcl = np.where(gcl > .55, np.clip(gcl + .30 * fine * step(.55, .75, gcl) - .14 * step(.75, .95, gcl), .50, 1), gcl)      # (a storm's bands and its eye stand out of the white by a few parts in a hundred only: made plainer, nothing added)
+
+F = [-.9700, -.0900, .2250]; F = np.array(F) / np.linalg.norm(F); q = np.cross(F, [0, 1, 0]); q /= np.linalg.norm(q); q2 = np.cross(q, F); a0 = np.array([np.sqrt(2 / 3), 0]); CUBE = np.array([F / np.sqrt(3) + np.sqrt(2 / 3) * (np.cos(t) * q + np.sin(t) * q2) for t in (np.pi / 2, np.pi / 2 - 2 * np.pi / 3, np.pi / 2 + 2 * np.pi / 3)])      # (its three axes, in the ball's own frame: x east, y north, z up over C0)
+if np.linalg.det(CUBE) < 0: CUBE = CUBE[[0, 2, 1]]
+def cube(m, n, ss):      # six faces as WebGL lays them (+x -x +y -y +z -z), each cell the mean of ss x ss
+    t = (np.arange(n * ss) + .5) / (n * ss) * 2 - 1; s_, t_ = np.meshgrid(t, t); o = np.ones_like(s_); out = []; m = np.concatenate([m[:, -2:], m, m[:, :2]], 1)
+    for f in [(o, -t_, -s_), (-o, -t_, s_), (s_, o, t_), (s_, -o, -t_), (s_, -t_, o), (-s_, -t_, -o)]:
+        d = np.stack(f, -1); d /= np.linalg.norm(d, axis=-1, keepdims=True); d = d @ CUBE; la, lo = ll(d[..., :1] * E + d[..., 1:2] * N + d[..., 2:] * C); r, c = (90 - la) / 180 * GH - .5, (lo + 180) / 360 * GW + 1.5
+        g_ = lambda a: ndi.map_coordinates(a, [r, c], order=1, mode='nearest').reshape(n, ss, n, ss).mean((1, 3)); out.append(g_(m) if m.ndim == 2 else np.stack([g_(m[..., k]) for k in range(m.shape[2])], -1))
+    return out
+# the ground in two numbers: how light (its square root; water is 0, the shader knows it by that) and how far from the woods' green to the deserts' tan
+wet = np.maximum(gc, .02) * (1 - sea[..., None]); w_ = np.where(sea < .1, 1, 0) * np.cos(glat * R)[:, None]; ch = gc / np.maximum(lum(gc)[..., None], 1e-3); pick_ = (np.random.default_rng(1).random(w_.shape) < .02 * w_); A = ch[pick_]; mean = A.mean(0); _, _, Vt = np.linalg.svd(A - mean, full_matrices=False); ax_ = Vt[0] * np.sign(Vt[0][0]); tt = (ch - mean) @ ax_; t0, t1 = np.percentile(tt[pick_], [1, 99]); tan = np.clip((tt - t0) / (t1 - t0), 0, 1); say('ground: green', (mean + ax_ * t0).round(3), 'tan', (mean + ax_ * t1).round(3))
+NC, NG = 416, 320; lw = lum(wet); c_l = cube(np.stack([lw, lw * tan], -1).astype(np.float32), NG, 4); c_c = cube(np.stack([gcl, glight], -1).astype(np.float32), NC, 3)
+gco, gda = [], []
+for a in c_l: s1 = blur(a[..., 0], 6) + 1e-5; t2 = np.where(a[..., 0] > .004, a[..., 1] / np.maximum(a[..., 0], 1e-4), blur(a[..., 1], 6) / s1); gco.append(np.stack([np.sqrt(np.clip(a[..., 0], 0, 1)), t2, 0 * t2], -1))
+for a in c_c: gda.append(np.stack([a[..., 0], a[..., 1] ** .4, 0 * a[..., 0]], -1))
+if '--keep' in sys.argv: Image.fromarray((np.concatenate([np.concatenate(gda, 1)[::2, ::2], np.concatenate([np.asarray(Image.fromarray((np.clip(x, 0, 1) * 255).astype('u1')).resize((NC // 2, NC // 2))) / 255 for x in gco], 1)]).clip(0, 1) * 255).astype('u1')).save(f'{OUT}/cube.jpg', quality=90)
+P = dict(rel=pic(rel, None, 62), cld=pic(cld, None, 62), lum=pic(np.stack([lm, lights, lm * 0], -1), 1280, 66, rgb444=True), col=pic(col, 384, 85), dat=pic(np.stack([np.clip(.5 + way / 24, 0, 1), hor, hor * 0], -1), 1024, 72, rgb444=True), ita=pic(ita, None, 90))
+for k in range(6): P[f'gco{k}'] = pic(gco[k], None, 74, rgb444=True); P[f'gda{k}'] = pic(gda[k], None, 74, rgb444=True)
 if '--keep' in sys.argv:
     for k, b in P.items(): open(f'{OUT}/{k}.avif', 'wb').write(b)
 I, Rv = lin(lines), lin(riv)
-write('europe', images=P, arrays=dict(ixy=I['xy'], inn=I['n'], rxy=Rv['xy'], rn=Rv['n']), meta=dict(c0=C0, half=HALF, asp=round(H / W, 6), off=OFF, sub=SUB, ita=[round(v, 5) for v in B], day='2023-09-08'))
+write('europe', images=P, arrays=dict(ixy=I['xy'], inn=I['n'], rxy=Rv['xy'], rn=Rv['n']), meta=dict(cube=[round(float(v), 6) for v in CUBE.ravel()], ground=[[round(float(v), 4) for v in mean + ax_ * t0], [round(float(v), 4) for v in ax_ * (t1 - t0)]], c0=C0, half=HALF, asp=round(H / W, 6), off=OFF, sub=SUB, ita=[round(v, 5) for v in B], day='2023-09-08'))

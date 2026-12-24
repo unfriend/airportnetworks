@@ -1,5 +1,6 @@
 """The Earth's pictures for the set `europe`, step 1: the raw files (NASA GIBS, NOAA ETOPO 2022, Natural Earth: notes/europe.md) onto two maps, saved as .npy in a work folder.
-Region: Lambert's equal-area projection round C0 (as Europe's own maps are drawn), W x H cells; the whole Earth: the same projection drawn together outwards, 768 x 768, singular only at the far side.
+Region: Lambert's equal-area projection round C0 (as Europe's own maps are drawn), W x H cells; the whole Earth is
+made straight from the raw tiles in europe.py (six faces of a cube); here only its night, in the same projection drawn together outwards, for airway_towns.py.
 
   python europe_maps.py <raw folder> <work folder>        (numpy, scipy, Pillow, scikit-image, numba)
 """
@@ -67,4 +68,4 @@ if __name__ == '__main__':
     bm = pick(mosaic('bm', 'jpg'), LAT, LON); np.save(f'{OUT}/bm.npy', bm.astype(np.float32)); nl = pick(mosaic('nl', 'png'), LAT, LON); np.save(f'{OUT}/nl.npy', nl.astype(np.float32)); cl = pick(mosaic('cl', 'jpg'), LAT, LON); np.save(f'{OUT}/cl.npy', cl.astype(np.float32)); say('pictures')
     # ---- the whole Earth
     x, y = np.meshgrid((np.arange(GN) + .5) / GN * 2 - 1, 1 - (np.arange(GN) + .5) / GN * 2); q = np.minimum(np.hypot(x, y), 1); k = GB / (1.25 - q); d = back(x * k, y * k); la, lo = ll(d)
-    np.save(f'{OUT}/g_bm.npy', world('bm', 'jpg', la, lo)); np.save(f'{OUT}/g_nl.npy', world('nl', 'png', la, lo)); np.save(f'{OUT}/g_cl.npy', world('cl', 'jpg', la, lo)); say('the whole Earth')
+    np.save(f'{OUT}/g_nl.npy', world('nl', 'png', la, lo)); say('the whole Earth by night')
