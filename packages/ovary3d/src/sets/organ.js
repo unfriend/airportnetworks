@@ -17,9 +17,10 @@
 // room for the ripening follicle by one rule (orgGrow) and shrink round the hilum by another (orgAge).
 // Drawn for counted (at 20, both readers' lines averaged): a follicle for one in a slice (37), a macrophage for one (56), a scar for about 9 (5, of
 // 45; in the end 17), a cut vessel for about 20 (52, of 1,050); a resting follicle for about 170 of the 1.5 million at birth (9,000).
-SETS.organ = function (K) {
+SETS.organ = calmParts(function* (K) {
   const { THREE, clamp } = K, D = OVARY3D_DATA, set = K.newSet('organ'), fx = FX.of(set), lin = FX.lin, V4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d), V3 = (a, b, c) => new THREE.Vector3(a, b, c), v = x => ({ value: x });
   const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, FE = MODELS.meta('organ').feats, NF = FE.length, RI = FE.findIndex(f => f[0] === 'ripe'), LI = FE.findIndex(f => f[0] === 'luteum'), RIPE_R = D.place.ripe[3], R0 = FE[RI][4], RP = FE[RI].slice(1, 4);
+  yield;
   // ---- what the parts share. uRip: the ripe follicle's middle and radius now; uAgeK: the shape's age, the organ's size, its surroundings' size, 1 - age
   const own = { uRip: v(V4(FE[RI][1], FE[RI][2], FE[RI][3], R0)), uAgeK: v(V4(0, 1, 1, 1)), uLit: v(V4(0, 0, 0, 0)), uLit2: v(V4(0, 0, 0, 0)), uDim: v(0), uOld: v(V3(1, 1, 1)) };
   const HEAD = `uniform vec4 uRip, uAgeK, uLit, uLit2; uniform vec3 uOld; uniform float uDim; centroid varying vec4 vKw;
@@ -34,6 +35,7 @@ vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.
   const mesh = (g, m, up) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; (up || set.group).add(e); return e; };
   const more = (m, a) => { m.vertexShader = m.vertexShader.replace(/(centroid )?varying vec3 vP, vV/, s => a + '\n' + s); return m; };
 
+  yield;
   // ================================================================ the cut ==
   const uFe = v(new Float32Array(4 * 112)), face = attr(MODELS.geo('organ', 'face'), 'organ', [['aFe', 'faceFe', 4], ['aRe', 'faceRe', 2, 1], ['aAge', 'faceAge', 4, 1]]);
   const MO = MODELS.meta('organ'), SCS = MO.scars, SC0 = SCS[0][0], NSC = SCS.length, SCP = MO.scar.map(a => 'vec2(' + a.map(x => x.toFixed(6)).join(', ') + ')');   // (the scars and the yellow body: their first number, each one's size; where their pictures lie)
@@ -83,6 +85,7 @@ vec3 orgAge(vec3 p, float bound) { return ORG_HIL - vec3(0.0, 0.15 * uAgeK.x, 0.
   const lidU = { uGone: v(0) }, lid = new THREE.Group(), capG = attr(MODELS.geo('organ', 'cap'), 'organ', [['aFe', 'capFe', 4], ['aRe', 'capRe', 2, 1], ['aAge', 'capAge', 4, 1]]); set.group.add(lid);
   const cut = mesh(face, faceMat(face, false)), cut2 = mesh(capG, faceMat(capG, true), lid);
 
+  yield;
   // ============================================================ the outside ==
   // (uLan: the scars as lights behind the skin, each a place on it and how bright; uLanOn: any at all)
   const NLAN = 15, skinU = { uSkin: v(MODELS.tex('organskin', 'skin')), uLan: v(new Float32Array(4 * NLAN)), uLanOn: v(0), uCutOn: v(0) };
@@ -117,6 +120,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   return P + S * (s * (w + lobe)) + T * ((1.0 - s * s) * 0.10 * W * t * t) + N * (-0.45 * w * s * s + am * (sin(ph) + 0.28 * sin(1.7 * ph + sd * 33.0) * far));
 }`; })();
 
+  yield;
   // ======================================================= what holds it ==
   const place = new THREE.Group(); set.group.add(place); const placeU = { uTube: v(1) };
   const softG = attr(MODELS.geo('organplace', 'soft'), 'organplace', [['aSo', 'softSo', 4, 1], ['aVe', 'softVe', 4, 1]]), veilG = attr(MODELS.geo('organplace', 'veil'), 'organplace', [['aSo', 'veilSo', 4, 1]]);
@@ -131,6 +135,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   if (vKw.x > 0.5) { m.emi += m.col * vKw.y * 0.25; m.n = normalize(m.n + V * max(0.0, 0.55 - dot(m.n, V))); m.rough += 0.05; m.coat *= 0.7; }
   else { vec3 t = textureGrad(uSkin, abs(fract(vUv * 0.5 + 0.5) * 2.0 - 1.0), dFdx(vUv) * 0.5, dFdy(vUv) * 0.5).rgb; vec3 N = m.n; float s = N.z < 0.0 ? -1.0 : 1.0; N.z *= s; float a = 1.0 / (1.0 + N.z); vec2 g = (t.rg - 0.498) * (1.7 * mix(0.15, 1.0, smoothstep(0.20, 0.75, abs(dot(normalize(vN), V))))); ${BUMP} m.n.z *= s; float bl = clamp(1.0 - t.b * 2.0, 0.0, 1.0);
     m.col = mix(m.col, m.col * vec3(0.55, 0.14, 0.16), bl * 0.8); m.coat *= smoothstep(0.35, 0.60, t.b) * 0.8 * smoothstep(0.10, 0.50, dot(m.n, V)); m.n = normalize(m.n + V * max(0.0, 0.34 - dot(m.n, V))); m.rough = mix(1.0, m.rough + 0.06, smoothstep(0.35, 0.85, min(abs(dot(normalize(vN), V)), dot(m.n, V)))); }` }), 'attribute vec4 aSo, aVe;'), place), softAll = softG.index.count, softOnly = MODELS.meta('organplace').soft;
+  yield;
   // ---- the fringe: thin soft leaves in three rows round the tube's mouth, each a strip bent along a line that leaves the mouth and falls, a channel
   // down its middle, more edge than it has room for (so it frills), folds along it; they sway slowly, as in water. One flat sheet, many copies.
   const FR = MODELS.meta('organplace').fringe, NL = 58, leafMesh = (() => {
@@ -164,6 +169,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   veil.material.fragmentShader = veil.material.fragmentShader.replace('mix(uMore.x, uMore.y, e2 * e)', 'mix(vA, max(vA, uMore.y), e2 * e)');
   veil.renderOrder = 45;
 
+  yield;
   // ============================================================ the store ==
   const SP = MODELS.arr('organskin', 'storeP'), SM = MODELS.arr('organskin', 'storeM'), NS = SP.length / 3, NM = 56, storeU = { uStoreN: v(NS), uMac: v(NM) };
   const store = FX.beads(set, NM + NS, { minPx: .55, rough: .36, coat: .5, wrap: .4, thin: .3, uniforms: Object.assign({}, own, storeU), head: HEAD + 'uniform float uStoreN, uMac; varying float vMac;',
@@ -177,12 +183,12 @@ vec3 orgLeaf(float t, float s, out float wave) {
     m.col *= 1.0 - 0.56 * uDim * (1.0 - vKw.y);
     if (vMac > 0.5) m.col = mix(m.col, vec3(0.78, 0.60, 0.30) * (0.7 + 0.5 * m.col.r), 0.8 * vKw.y); m.emi += m.col * vKw.y * 0.4; }` });
   { const A = store.at; let h = 7; const rn = () => (h = (h * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < NS; i++) { const j = NM + i, t = SM[4 * i + 2] / 255; A.iPos[4 * j] = SP[3 * i] / 32000; A.iPos[4 * j + 1] = SP[3 * i + 1] / 32000; A.iPos[4 * j + 2] = SP[3 * i + 2] / 32000; A.iPos[4 * j + 3] = .0037 * SM[4 * i + 1] / 255 * 1.3; A.iCol[4 * j] = 235 - 20 * t; A.iCol[4 * j + 1] = 196 + 14 * t; A.iCol[4 * j + 2] = 178; A.iCol[4 * j + 3] = 12; A.iAux[4 * j] = 255; A.iAux[4 * j + 1] = SM[4 * i]; A.iAux[4 * j + 2] = SM[4 * i + 2]; A.iAux[4 * j + 3] = SM[4 * i + 3]; }
-    for (let i = 0; i < NM;) { const a = rn() * 6.2832, q = Math.sqrt(rn()) * .86, x = .90 * q * Math.cos(a), y = .53 * q * Math.sin(a); if (FE.some(f => Math.hypot(f[1] - x, f[2] - y) < f[4] * 1.25 + .012)) continue; A.iPos.set([x, y, MAC_Z(x, y), .0056 + .003 * rn()], 4 * i); A.iCol.set([196, 158, 118, 0], 4 * i); A.iAux.set([255, 128, Math.floor(255 * rn()), 255], 4 * i); i++; }
+    for (let i = 0; i < NS; i++) { if (!(i & 511)) yield; const j = NM + i, t = SM[4 * i + 2] / 255; A.iPos[4 * j] = SP[3 * i] / 32000; A.iPos[4 * j + 1] = SP[3 * i + 1] / 32000; A.iPos[4 * j + 2] = SP[3 * i + 2] / 32000; A.iPos[4 * j + 3] = .0037 * SM[4 * i + 1] / 255 * 1.3; A.iCol[4 * j] = 235 - 20 * t; A.iCol[4 * j + 1] = 196 + 14 * t; A.iCol[4 * j + 2] = 178; A.iCol[4 * j + 3] = 12; A.iAux[4 * j] = 255; A.iAux[4 * j + 1] = SM[4 * i]; A.iAux[4 * j + 2] = SM[4 * i + 2]; A.iAux[4 * j + 3] = SM[4 * i + 3]; }
+    for (let i = 0; i < NM;) { yield; const a = rn() * 6.2832, q = Math.sqrt(rn()) * .86, x = .90 * q * Math.cos(a), y = .53 * q * Math.sin(a); if (FE.some(f => Math.hypot(f[1] - x, f[2] - y) < f[4] * 1.25 + .012)) continue; A.iPos.set([x, y, MAC_Z(x, y), .0056 + .003 * rn()], 4 * i); A.iCol.set([196, 158, 118, 0], 4 * i); A.iAux.set([255, 128, Math.floor(255 * rn()), 255], 4 * i); i++; }
     // (each goes with the tissue it lies in as that levels out and draws in: the shift of the cut's points round it)
     const G = 48, cell = new Map(), P = face.attributes.position, b = face.userData.box, aF = MODELS.arr('organ', 'faceFe'), aA = MODELS.arr('organ', 'faceAge'), sh = new Int8Array(4 * (NM + NS)), key = (x, y) => Math.floor((x + 2) * G) * 512 + Math.floor((y + 2) * G);
-    for (let i = 0; i < P.count; i++) { if (aF[4 * i + 1] !== 5) continue; const x = b[0][0] + P.getX(i) * b[1][0], y = b[0][1] + P.getY(i) * b[1][1], k = key(x, y); let L = cell.get(k); if (!L) cell.set(k, L = []); L.push(x, y, i); }
-    for (let j = 0; j < NM + NS; j++) { const x = A.iPos[4 * j], y = A.iPos[4 * j + 1]; let w = 0, X = 0, Y = 0, Z = 0; for (let q = 1; q < 5 && !w; q++) for (let u = -q; u <= q; u++) for (let t = -q; t <= q; t++) { const L = cell.get(key(x + u / G, y + t / G)); if (L) for (let e = 0; e < L.length; e += 3) { const d = (L[e] - x) ** 2 + (L[e + 1] - y) ** 2 + 1e-6, s = 1 / (d * d), i = 4 * L[e + 2]; w += s; X += s * aA[i]; Y += s * aA[i + 1]; Z += s * aA[i + 2]; } } if (w) { sh[4 * j] = Math.round(X / w); sh[4 * j + 1] = Math.round(Y / w); sh[4 * j + 2] = Math.round(Z / w); } }
+    for (let i = 0; i < P.count; i++) { if (!(i & 2047)) yield; if (aF[4 * i + 1] !== 5) continue; const x = b[0][0] + P.getX(i) * b[1][0], y = b[0][1] + P.getY(i) * b[1][1], k = key(x, y); let L = cell.get(k); if (!L) cell.set(k, L = []); L.push(x, y, i); }
+    for (let j = 0; j < NM + NS; j++) { if (!(j & 255)) yield; const x = A.iPos[4 * j], y = A.iPos[4 * j + 1]; let w = 0, X = 0, Y = 0, Z = 0; for (let q = 1; q < 5 && !w; q++) for (let u = -q; u <= q; u++) for (let t = -q; t <= q; t++) { const L = cell.get(key(x + u / G, y + t / G)); if (L) for (let e = 0; e < L.length; e += 3) { const d = (L[e] - x) ** 2 + (L[e + 1] - y) ** 2 + 1e-6, s = 1 / (d * d), i = 4 * L[e + 2]; w += s; X += s * aA[i]; Y += s * aA[i + 1]; Z += s * aA[i + 2]; } } if (w) { sh[4 * j] = Math.round(X / w); sh[4 * j + 1] = Math.round(Y / w); sh[4 * j + 2] = Math.round(Z / w); } }
     store.geometry.setAttribute('iSh', new THREE.InstancedBufferAttribute(sh, 4, true)); more(store.material, 'attribute vec3 iSh;');
     store.sent(); }
   function MAC_Z(x, y) { const P = face.attributes.position, b = face.userData.box, k = 1; let m = 9, z = 0; for (let i = 0; i < P.count; i++) { const X = b[0][0] + P.getX(i) * k * b[1][0], Y = b[0][1] + P.getY(i) * k * b[1][1], d = (X - x) * (X - x) + (Y - y) * (Y - y); if (d < m) { m = d; z = b[0][2] + P.getZ(i) * k * b[1][2]; } } return z + .001; }
@@ -206,7 +212,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   // (the things of the cut, and as many again on other levels: of each kind its color), a point of light at each
   const kindOf = { antral: 'follicle', small: 'follicle', ripe: 'follicle', artery: 'vessel', vein: 'vessel', scar: 'albicans', luteum: 'albicans' }, byte = k => FX.lin(D.col[k]).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), pts = [], pair = [], seen = new Set();
   for (let l = 0, q = 7; l < 3; l++) for (const f of FE) { if (!kindOf[f[0]]) continue; q = (q * 16807) % 2147483647; const u = q / 2147483647, a = l * 2.1 + .5 * u, x = l ? .92 * (f[1] * Math.cos(a) - 1.5 * f[2] * Math.sin(a)) : f[1], y = l ? .92 * (f[1] * Math.sin(a) / 1.5 + f[2] * Math.cos(a)) : f[2], d = Math.sqrt(Math.max(0, 1 - (x / .92) ** 2 - (y / .53) ** 2)); if (d > .05 && y < .40 - .12 * x * x && (l < 2 || u > .4)) pts.push([x, y, .42 * d * Math.sin(pts.length * 2.4), byte(kindOf[f[0]]), .5 + .5 * u]); }
-  pts.forEach((p, i) => pts.map((q, j) => [(p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { const k = Math.min(i, j) * 1000 + Math.max(i, j); if (!seen.has(k)) { seen.add(k); pair.push([i, j]); } }));
+  for (const [i, p] of pts.entries()) { if (!(i & 7)) yield; pts.map((q, j) => [(p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { const k = Math.min(i, j) * 1000 + Math.max(i, j); if (!seen.has(k)) { seen.add(k); pair.push([i, j]); } }); }
   const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A.xy *= 1.0 - 0.13 * uAgeK.x; B.xy *= 1.0 - 0.13 * uAgeK.x; A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), uLift = v(0), uFrom = v(V3(0, 0, 0)), dots = FX.glow(set, pts.length + 1, { light: 0, fall: 22, uniforms: Object.assign({ uLift, uFrom }, own), head: HEAD + 'uniform float uLift; uniform vec3 uFrom; varying float vGold;', order: 49, move: `
   // (the last one, of no share: the gold light that leaves the one scar; not the network's)
   vGold = step(iCol.a, 0.1); if (vGold > 0.5) { float u = uLift, e = u * u * (3.0 - 2.0 * u); P = mix(uFrom, P, vec3(e * e, e, e * e)); P.x += 0.10 * sin(3.14159 * e) * (1.0 - e); light = smoothstep(0.0, 0.14, u); r *= mix(0.42, 1.0, smoothstep(0.0, 0.7, u)); }
@@ -215,6 +221,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
   pair.forEach(([i, j], k) => { const p = pts[i], q = pts[j]; net.at.iA.set([p[0], p[1], p[2], .0016], 4 * k); net.at.iB.set([q[0], q[1], q[2], .0016], 4 * k); net.at.iCol.set([0, 1, 2].map(c => Math.round(.5 * (p[3][c] + q[3][c]))).concat(255), 4 * k); }); pts.forEach((p, i) => { dots.at.iPos.set([p[0], p[1], p[2], .022 + .016 * p[4]], 4 * i); dots.at.iCol.set([...p[3], 255], 4 * i); }); net.sent(); dots.sent();
   for (const e of [net, dots]) { e.material.depthTest = false; set.group.add(e); } net.renderOrder = 48; const netLight = net.material.uniforms.uLine.value, dotLight = dots.material.uniforms.uLine.value;
 
+  yield;
   // ---- the last picture: the scars in the closed old ovary as lights behind its skin, the newest first; the first is the one that stays, and the gold light comes out of it
   const LAN = (() => { const P = lidG.attributes.position, b = lidG.userData.box, L = [], G = 2.39996, zAt = (x, y) => { let m = 9, z = 0; for (let i = 0; i < P.count; i++) { const Z = b[0][2] + P.getZ(i) * b[1][2]; if (Z < .02) continue; const X = b[0][0] + P.getX(i) * b[1][0], Y = b[0][1] + P.getY(i) * b[1][1], d = (X - x) * (X - x) + (Y - y) * (Y - y); if (d < m) { m = d; z = Z; } } return z; };
     for (let i = 0; i < NLAN; i++) { const q = Math.sqrt((i + 1.6) / (NLAN + 1.2)), a = 1.1 + G * i, x = i ? .76 * q * Math.cos(a) - .02 : -.10, y = i ? .42 * q * Math.sin(a) - .03 : -.06; L.push([x, y, zAt(x, y) - .012]); } return L; })();
@@ -222,9 +229,10 @@ vec3 orgLeaf(float t, float s, out float wave) {
   const old1 = [0, 0, 0], RISEN = [-.02, .66, .72], oldAt = (q, y, o) => { const k = 1 - .38 * y; o[0] = .02 + (q[0] - .02) * k; o[1] = .50 - .15 * y + (q[1] - .50) * k; o[2] = -.10 + (q[2] + .10) * k; return o; };
   dots.at.iPos.set([...RISEN, .17], 4 * pts.length); dots.at.iCol.set([255, 205, 138, 0], 4 * pts.length); dots.sent(); dots.frustumCulled = false;   // (the last of the network's points, below)
 
+  yield;
   // ---- the age, in thin figures beside the ovary: two places that turn like a counter's
   const uNum = v(V4(0, 0, 0, 0)), num = (() => {
-    const cv = document.createElement('canvas'), W = 96, H = 160, x = cv.getContext('2d'); cv.width = 1200; cv.height = H; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, H); x.strokeStyle = '#fff'; x.lineWidth = 6.5; x.lineCap = 'round'; x.lineJoin = 'round';
+    const cv = document.createElement('canvas'), W = 96, H = 160, x = cv.getContext('2d', { willReadFrequently: true }); cv.width = 1200; cv.height = H; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, H); x.strokeStyle = '#fff'; x.lineWidth = 6.5; x.lineCap = 'round'; x.lineJoin = 'round';
     ['M30 6C10 6 6 28 6 50C6 72 10 94 30 94C50 94 54 72 54 50C54 28 50 6 30 6Z', 'M15 20L33 6L33 94', 'M8 29C8 -1 52 -1 52 28C52 50 8 70 8 94L54 94', 'M9 17C16 2 50 0 50 27C50 43 36 48 25 48C40 48 54 54 54 71C54 98 14 101 7 80', 'M43 94L43 6L6 67L56 67', 'M50 6L16 6L12 45C24 33 54 36 54 64C54 98 16 101 7 82', 'M46 8C22 14 7 42 7 66C7 84 17 94 31 94C45 94 54 84 54 68C54 38 14 40 7 64', 'M7 6L54 6L24 94', 'M30 47C4 45 4 6 30 6C56 6 56 45 30 47C0 48 0 94 30 94C60 94 60 48 30 47Z', 'M14 92C38 86 53 58 53 34C53 16 43 6 29 6C15 6 6 16 6 32C6 62 46 60 53 36']
       .forEach((d, i) => { x.save(); x.translate(i * W + 14, 18); x.scale(1.12, 1.24); x.stroke(new Path2D(d)); x.restore(); });
     x.lineWidth = 9; for (const d of ['M70 66C56 52 30 58 28 82C27 104 44 110 56 102C66 95 70 80 70 64C70 80 69 98 79 104', 'M141 66C127 52 101 58 99 80C98 100 115 106 127 98C137 90 141 78 141 64L141 116C141 144 113 148 103 134', 'M166 84C180 82 204 78 202 66C200 54 172 54 168 80C165 104 188 112 208 98']) { x.save(); x.translate(960, 0); x.stroke(new Path2D(d)); x.restore(); }   // (the word, small, in the same hand)
@@ -285,5 +293,5 @@ vec3 orgLeaf(float t, float s, out float wave) {
     explore: c => ({ organ_open: c.view === 'open' || !c.view ? 1 : 0, organ_tube: c.view === 'whole' ? 1 : 0 }),
     api: () => ({ level: k => D.level(k, cur.age), age: () => Math.round(cur.age) }),
   });
-};
+});
 SETS.organ.prep = ms => MODELS.prep('organ', ms) && MODELS.prep('room', ms) && MODELS.prep('organskin', ms) && MODELS.prep('organplace', ms);

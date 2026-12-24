@@ -194,7 +194,7 @@ function sendDraw(o, cam) {
 }
 // a picture in strips of at most a quarter of SEND_MB's bytes a call to the card, its smaller copies made after the last
 function* sendPicture(t) {
-  const r = GL.renderer, im = t.image, d = im && im.data, deep = t.isDataArrayTexture || t.isData3DTexture ? im.depth : 1, flat = !!im && (d ? d instanceof Uint8Array || d instanceof Uint8ClampedArray : typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap), red = t.format === THREE.RedFormat, B = red ? 1 : 4, bytes = (im.width || 512) * (im.height || 512) * B;   // (one number a texel or four)
+  const r = GL.renderer, im = t.image, d = im && im.data, cv = !!im && typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement && im.getContext('2d'), deep = t.isDataArrayTexture || t.isData3DTexture ? im.depth : 1, flat = !!im && (d ? d instanceof Uint8Array || d instanceof Uint8ClampedArray : cv ? true : typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap), red = t.format === THREE.RedFormat, B = red ? 1 : 4, bytes = (im.width || 512) * (im.height || 512) * B;   // (one number a texel or four)
   if (!flat || t.isCubeTexture || !t.source || !r.capabilities.isWebGL2 || !r.state.pixelStorei || !red && t.format !== THREE.RGBAFormat || t.type !== THREE.UnsignedByteType || t.flipY || t.premultiplyAlpha || (t.mipmaps && t.mipmaps.length) || bytes * deep < 4096) { r.initTexture(t); yield sendDone(bytes * deep) ? LOAD_REST : true; return; }
   const gl = r.getContext(), S = r.state, F = red ? gl.RED : gl.RGBA, T = t.isData3DTexture ? gl.TEXTURE_3D : t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, rows = Math.max(1, Math.min(im.height, Math.floor(SEND_MB / 4 / (im.width * B))));
   // (its room on the card alone: three.js makes the smaller copies at once, of a picture that has nothing in it yet, 14 to 18 ms of the card's time for the largest.
@@ -205,6 +205,7 @@ function* sendPicture(t) {
   for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
     const n = Math.min(rows, im.height - y); S.bindTexture(T, x);
     if (d) { const part = d.subarray(B * im.width * (y + im.height * z), B * im.width * (y + n + im.height * z)); set(B, 0); if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, F, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, F, gl.UNSIGNED_BYTE, part); }
+    else if (cv) { set(4, 0); gl.texSubImage2D(T, 0, 0, y, im.width, n, F, gl.UNSIGNED_BYTE, cv.getImageData(0, y, im.width, n).data); }   // (a canvas: drawn with willReadFrequently, or the browser's own graphics have to hand it back)
     else { set(4, y); gl.texSubImage2D(T, 0, 0, y, im.width, n, F, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }   // (a picture the browser unpacked: from row y on)
     yield sendDone(im.width * n * B) ? LOAD_REST : true;
   }

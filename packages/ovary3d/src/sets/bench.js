@@ -9,12 +9,13 @@
 //   bench_up     0 .. 1  the slide is lifted, turned to the light and becomes the page (sets/page.js at its start); the lamp and the room go   (bench_lift: the same)
 // The picture on the slices and the slide is the page's own, through the page's own shader (sets/stain.js): one picture from the first cut on. All the light here is the lamp's
 // (bLamp: how much of it reaches a place), what the lit table sends back (bFill), and what shows in wet and polished things (bNight: the lamp itself, the table, the window).
-SETS.bench = function (K) {
+SETS.bench = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('bench'), fx = FX.of(set), M = MODELS.meta('bench'), G = n => MODELS.geo('bench', n), { W, H, SC, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = STAIN();
   const { TY, YE, ZE, X0, X1, Z1, X2, Y2, Z2, FW, FH, SLOPE, WL, LAMP, SX, SZ, ZS } = M, OFF = .10, SM = FW / W, TURNS = 4, LS = FH * .93, f = x => x.toFixed(4), v1 = x => ({ value: x }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const own = STAINED('y'), uGo = v4(0, 0, 0, 0), uDye = v4(0, 0, 0, 0), uRib = v1(0), uSl = v1(new THREE.Matrix4()), uSi = v1(new THREE.Matrix4()), uGl = v4(0, 0, 1, 1), uUp = v1(0), uNite = v4(1, 1, 0, 0), uCut = v4(0, 0, 0, 0), gone = v1(0), XF = X1 + .06, ZF = Z1 + .05;
-  const sh = new THREE.DataTexture((() => { const a = MODELS.arr('bench', 'shade'), d = new Uint8Array(4 * M.NS * M.NT); for (let i = 0; i < M.NS * M.NT; i++) { d[4 * i] = a[2 * i]; d[4 * i + 1] = a[2 * i + 1]; d[4 * i + 3] = 255; } return d; })(), M.NS, M.NT, THREE.RGBAFormat); sh.minFilter = sh.magFilter = THREE.LinearFilter; sh.needsUpdate = true;
+  const sh = new THREE.DataTexture(yield* (function* () { const a = MODELS.arr('bench', 'shade'), d = new Uint8Array(4 * M.NS * M.NT); for (let i = 0; i < M.NS * M.NT; i++) { if (!(i & 8191)) yield; d[4 * i] = a[2 * i]; d[4 * i + 1] = a[2 * i + 1]; d[4 * i + 3] = 255; } return d; })(), M.NS, M.NT, THREE.RGBAFormat); sh.minFilter = sh.magFilter = THREE.LinearFilter; sh.needsUpdate = true;
   const topT = MODELS.tex('bench', 'top'); topT.anisotropy = 8; topT.wrapS = topT.wrapT = THREE.MirroredRepeatWrapping;
+  yield;
   // -------------------------------------------------------------- the ribbon's way: down the knife's face, off it, down onto the water and out over it, a point every DS along it
   const NWAY = 72, DS = .02, WAYP = (() => {
     const c = Math.cos(SLOPE), s = Math.sin(SLOPE), P = [], a = [ZE + c * .285 + s * .0075, YE - s * .285 + c * .0075], b = [.215, WL + .0014], out = []; P.push([ZE + s * .0030, YE + c * .0030]); for (let i = 1; i < 30; i++) P.push([lerp(P[0][0], a[0], i / 30), lerp(P[0][1], a[1], i / 30)]);
@@ -22,6 +23,7 @@ SETS.bench = function (K) {
     let i = 0, l = 0; for (let k = 0; k < NWAY; k++) { const w = k * DS; for (;;) { const d = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (l + d >= w) { const t = (w - l) / d; out.push(new THREE.Vector2(lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t))); break; } l += d; i++; } } return out;
   })(), WET = WAYP.findIndex(p => p.y < WL + .003) * DS;
   const SHARE = Object.assign({ uGo, uDye, uRib, uSl, uSi, uGl, uUp, uNite, uCut, uGone: gone, uShade: v1(sh), uTop: undefined, uStone: v1(topT) }, own); delete SHARE.uTop; const HEAD = 'uniform vec4 uGo, uDye, uGl, uCut, uNite; uniform float uRib, uUp, uGone; uniform mat4 uSl, uSi;\n';
+  yield;
   // -------------------------------------------------------------- the light
   const NIGHT = `
 uniform sampler2D uShade, uStone;
@@ -61,6 +63,7 @@ vec3 bJars(vec3 P) { return bJar(P, vec2(0.72, -0.42), 0.200, vec3(0.16, 0.08, 0
 `;
   const LIT = 'vec3 c = fxLight(m, V);', LAST = 'gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);', swap = (m, a, b) => { if (!m.fragmentShader.includes(a)) throw new Error('bench: the look has changed: ' + a.slice(0, 40)); m.fragmentShader = m.fragmentShader.replace(a, b); return m; }, night = m => swap(m, LIT, 'vec3 c = m.emi * uGain.w;');
   const GONE = 'vOn *= 1.0 - uGone;', put = (geo, m, order) => { const e = new THREE.Mesh(geo, m); e.frustumCulled = false; e.renderOrder = order || 0; set.group.add(e); return e; };
+  yield;
   // -------------------------------------------------------------- the hard things. How rough a thing is says what it is made of (models/bench.mjs)
   const hard = (n, more = '') => { const g = G(n); return put(g, night(FX.solid(set, { geo: g, grain: { tile: 1, scale: 5, bump: .05, col: .10, rough: .10 }, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE + ` if (uAR > 0.5 && vP.z < ${f(ZS + .20)}) on = 0.0;`,   // (in your own room the bench stands without its shelves)
     body: `float ro = vCol.a; m.metal = smoothstep(0.155, 0.17, ro) * (1.0 - smoothstep(0.31, 0.32, ro)); float liq = 1.0 - smoothstep(0.070, 0.085, ro), hot = smoothstep(0.95, 0.99, ro); vec3 n0 = normalize(vN); m.col = mix(vCol.rgb, m.col, m.metal); m.n = normalize(mix(n0, m.n, 0.35 * m.metal)); m.rough = clamp(m.rough + 0.5 * min(length(fwidth(n0)), 1.0), 0.05, 0.9); ${more}
@@ -75,6 +78,7 @@ vec3 bJars(vec3 P) { return bJar(P, vec2(0.72, -0.42), 0.200, vec3(0.16, 0.08, 0
     vec3 glow = E * (vec3(0.95, 0.70, 0.46) * exp(-way * vec3(3.4, 5.0, 8.0)) * exp(-dark * vec3(9.0, 16.0, 17.0)) * 0.62);
     vec2 uv = pgUV(vW.xy / ${f(SM)}), dy = pgDyes(uv); float tis = 1.0 - exp(-1.3 * (0.7 * dy.x + dy.y)), show = max(tis * face, 0.55 * bPiece(vW - N0 * 0.016) * (1.0 - face)); vec3 col = mix(m.col, vec3(0.50, 0.27, 0.20) * (1.15 - 0.4 * min(dy.x, 1.2)), show * 0.85);
     float lines = sin(vW.x * 900.0 + 5.0 * sin(vW.x * 70.0)) * 0.5 + sin(vW.x * 370.0); m.n = normalize(m.n + vec3(0.010 * lines, 0.0, 0.0) * face); m.emi = bSurf(vP, m.n, V, col, mix(m.rough, 0.16, face), 0.0, m.open, m.sun) + glow * mix(vec3(1.0), vec3(0.55, 0.32, 0.26), show * 0.8);` })));
+  yield;
   // -------------------------------------------------------------- the water: black below, the lamp in it, rings where the slice lands and the slide goes through
   const WG = (() => { const [hx, hz, r] = M.bath, n = 40, P = [0, 0, 0], I = []; for (let i = 0; i < 4 * n; i++) { const q = i / n, k = Math.floor(q), a = (k + (q - k)) * Math.PI / 2, cx = (hx - r) * [1, -1, -1, 1][k], cz = (hz - r) * [1, 1, -1, -1][k]; P.push(cx + r * Math.cos(a), 0, cz + r * Math.sin(a)); I.push(0, 1 + (i + 1) % (4 * n), 1 + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); g.setIndex(I); return g; })();
   const water = put(WG, night(FX.solid(set, { geo: WG, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE,
@@ -91,6 +95,7 @@ vec3 bJars(vec3 P) { return bJar(P, vec2(0.72, -0.42), 0.200, vec3(0.16, 0.08, 0
   // (the body's depth goes in first, for nothing: it holds everything that stands still, so much of it hides more of it; then front to back)
   const deep = put(body.geometry, new THREE.ShaderMaterial({ name: 'fx-solid', defines: body.material.defines, uniforms: body.material.uniforms, vertexShader: body.material.vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }', glslVersion: body.material.glslVersion, colorWrite: false }), -5);
   water.renderOrder = -4.5; body.renderOrder = -4; wax.renderOrder = -3; head.renderOrder = -2; wheel.renderOrder = -1;
+  yield;
   // -------------------------------------------------------------- the slices: four of them, corner by corner on their way (and two beside each corner: its slant)
   const NX = 38, NY = 30, sg = new THREE.BufferGeometry(); { const P = [], N = [], I = []; for (let k = 3; k >= 0; k--) { const o = P.length / 3; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { P.push(i / NX - .5, .5 - j / NY, k); N.push(0, 0, 1); if (i < NX && j < NY) { const a = o + j * (NX + 1) + i; I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2); } } } sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); sg.setIndex(I); }
   const WAY = `
@@ -134,6 +139,7 @@ float bPool(vec2 p, float go, float si, out float since) {
     bA = clamp(k.a + 0.30 * max(ax, ay) + 0.40 * pow(1.0 - nv0, 2.0), 0.0, 0.96) * (vS.z < 0.5 ? 1.0 - uGo.w : 1.0); vec3 l, E = bLamp(vP, l); float nl = dot(N0, l), thr = (max(nl, 0.0) * 0.8 + free_ * 0.62 * abs(nl) + 0.16 + 0.10 * free_);
     { float g_ = dot(E, vec3(0.35, 0.5, 0.15)); E = mix(E, vec3(g_) * vec3(1.06, 1.0, 0.90), 0.55); } m.emi = k.rgb * (E * thr * mix(vec3(1.0), vec3(1.0, 0.86, 0.72), free_) + bFill(vP, N0, 1.0)) * (1.0 + 0.25 * ay) + bNight(vP, 2.0 * nv0 * N0 - V, 0.10) * bWet(nv0) * 1.3 + E * bSpec(N0, l, V, 0.30) * 0.05; m.emi /= max(bA, 0.3) * 0.55 + 0.45;` }))), 6);
   slice.material.vertexShader = slice.material.vertexShader.replace('void main()', WAY + 'void main()'); swap(slice.material, LAST, 'gl_FragColor = vec4(fxFin(c), 1.0) * (bA * vOn);');
+  yield;
   // -------------------------------------------------------------- the slide: glass with what lies on it, what is under it seen through it, and in the end the page itself
   // (its corners are worked out in the shader, since its outline goes from the slide's to as far as the page's light reaches: up to 1 the flat part, 1 to 2 the corner)
   const pg = (() => {
@@ -167,13 +173,19 @@ float bPool(vec2 p, float go, float si, out float since) {
   // the bottles' glass; paper: the labels, the notebook; the table
   const glass = put(G('glass'), FX.glass(set, { geo: G('glass'), cover: .03, edge: .50, shine: 0, uniforms: SHARE, head: HEAD, fhead: 'vec3 glz;\n' + PIC + NIGHT, last: GONE, body: 'vec3 l, E = bLamp(vP, l); float nv_ = abs(dot(m.n, V)); glz = bNight(vP, 2.0 * dot(m.n, V) * m.n - V, 0.05) * (bWet(nv_) * 1.5) + vec3(0.30, 0.42, 0.38) * E * (0.10 * pow(1.0 - nv_, 3.0)) + E * bSpec(normalize(vN), l, V, 0.16) * 0.10; m.col = vec3(0.0);' }), 8);
   swap(glass.material, 'vec3 o = fxFin(c);', 'c = glz * uGain.w; vec3 o = fxFin(c);');
-  const ink = (() => {   // (drawn here: two labels as a pharmacy printed them, and a page of somebody's notes that cannot be read)
-    const cv = document.createElement('canvas'), S_ = 1024; cv.width = cv.height = S_; const g = cv.getContext('2d'), r = K.rng(7), blot = (n, a, x0, y0, w, h, c) => { for (let i = 0; i < n; i++) { const x = x0 + w * r(), y = y0 + h * r(), R = 8 + 60 * r() * r(), q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, c + a + ')'); q.addColorStop(1, c + '0)'); g.fillStyle = q; g.fillRect(x - R, y - R, 2 * R, 2 * R); } };
+  const ink = yield* (function* () {   // (drawn here: two labels as a pharmacy printed them, and a page of somebody's notes that cannot be read)
+    const cv = document.createElement('canvas'), S_ = 1024; cv.width = cv.height = S_; const g = cv.getContext('2d', { willReadFrequently: true }), r = K.rng(7), blot = (n, a, x0, y0, w, h, c) => { for (let i = 0; i < n; i++) { const x = x0 + w * r(), y = y0 + h * r(), R = 8 + 60 * r() * r(), q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, c + a + ')'); q.addColorStop(1, c + '0)'); g.fillStyle = q; g.fillRect(x - R, y - R, 2 * R, 2 * R); } };
+    yield;
     g.fillStyle = '#e9dcbd'; g.fillRect(0, 0, S_, S_); blot(90, .10, 0, 0, S_, S_, 'rgba(120,80,30,'); blot(60, .16, 0, 0, S_, S_, 'rgba(255,248,226,');
+    yield;
     ['Hematoxylin', 'Eosin'].forEach((w, i) => { const x = i * 512, c = i ? '#6e1526' : '#1f1a4a'; g.strokeStyle = c; g.lineWidth = 7; g.strokeRect(x + 26, 24, 460, 246); g.lineWidth = 2; g.strokeRect(x + 38, 36, 436, 222); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 84; do { g.font = `600 ${s}px Georgia, 'Times New Roman', serif`; s -= 2; } while (g.measureText(w).width > 392); g.fillText(w, x + 256, 128); g.fillRect(x + 150, 186, 212, 3); g.font = "italic 34px Georgia, 'Times New Roman', serif"; g.fillText(i ? 'the pink' : 'the blue', x + 256, 218); blot(7, .5, x + 30, 150, 440, 130, i ? 'rgba(190,40,90,' : 'rgba(60,40,150,'); });
+    yield;
     const pen = (x, y, w, a) => { g.beginPath(); let t = 6 * r(), px = x; g.moveTo(px, y); while (px < x + w) { t += .62 + .5 * r(); px += 3.2 + 1.6 * Math.sin(t * .5); g.quadraticCurveTo(px - 2, y - a * (1 + Math.sin(t) + .9 * r() * (r() < .16 ? 2.4 : .3)), px, y - a * .2 * Math.sin(t * 1.7)); } g.stroke(); };
-    g.strokeStyle = 'rgba(110,130,160,.30)'; g.lineWidth = 1.5; for (let y = 372; y < 1010; y += 34) { g.beginPath(); g.moveTo(10, y); g.lineTo(1014, y); g.stroke(); } g.strokeStyle = 'rgba(28,30,58,.86)'; g.lineWidth = 2.1; for (let y = 372, k = 0; y < 1000; y += 34, k++) { if (k % 7 === 5) continue; let x = 44; while (x < 430) { const w = 24 + 66 * r(); pen(x, y - 4, w, 6.5); x += w + 15; } if (k < 4 || k > 12) { x = 556; const to = 820 + 150 * r(); while (x < to) { const w = 24 + 66 * r(); pen(x, y - 4, w, 6.5); x += w + 15; } } }
+    yield;
+    g.strokeStyle = 'rgba(110,130,160,.30)'; g.lineWidth = 1.5; for (let y = 372; y < 1010; y += 34) { g.beginPath(); g.moveTo(10, y); g.lineTo(1014, y); g.stroke(); } g.strokeStyle = 'rgba(28,30,58,.86)'; g.lineWidth = 2.1; for (let y = 372, k = 0; y < 1000; y += 34, k++) { yield; if (k % 7 === 5) continue; let x = 44; while (x < 430) { const w = 24 + 66 * r(); pen(x, y - 4, w, 6.5); x += w + 15; } if (k < 4 || k > 12) { x = 556; const to = 820 + 150 * r(); while (x < to) { const w = 24 + 66 * r(); pen(x, y - 4, w, 6.5); x += w + 15; } } }
+    yield;
     g.lineWidth = 2.6; const ring = (x, y, a, b, k = 0) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const q = i / 60 * 6.4 + k, w = 1 + .03 * Math.sin(3 * q + k) + .02 * Math.sin(7 * q); g.lineTo(x + a * w * Math.cos(q), y + b * w * Math.sin(q)); } g.stroke(); }; ring(770, 656, 168, 104, .4); ring(700, 640, 40, 38, 1); ring(700, 640, 30, 29, 2); ring(708, 648, 9, 9, 3); ring(838, 676, 26, 25, 4); ring(838, 676, 17, 16, 5); for (let i = 0; i < 26; i++) { const a = 6.28 * i / 26 + .1 * r(); ring(770 + 150 * Math.cos(a), 656 + 89 * Math.sin(a), 5, 5, a); } g.lineWidth = 1.6; for (const [x, y, u, v] of [[720, 605, 880, 520], [850, 660, 985, 610]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); }
+    yield;
     const t = new THREE.CanvasTexture(cv); t.flipY = false; t.anisotropy = 8; return t;
   })();
   const paper = put(G('paper'), night(FX.solid(set, { geo: G('paper'), uv: true, side: THREE.DoubleSide, uniforms: Object.assign({ uInk: v1(ink) }, SHARE), head: HEAD, fhead: PIC + NIGHT + 'uniform sampler2D uInk;\n', last: GONE, body: 'vec3 t = texture2D(uInk, vUv).rgb; vec3 n0 = normalize(vN); if (dot(n0, V) < 0.0) n0 = -n0; vec3 l, E = bLamp(vP, l); m.emi = t * t * (E * (max(dot(n0, l), 0.0) * m.sun) + bFill(vP, n0, m.open) * 1.6 + E * 0.05);' })), 1);
@@ -182,6 +194,7 @@ float bPool(vec2 p, float go, float si, out float since) {
     vec3 n = normalize(vec3(-dl.x * 0.35, 1.0, -dl.y * 0.35)); vec3 thrown = bCast(vP) * bJars(vP); vec3 l, E = bLamp(vP, l); float nv = clamp(dot(n, V), 0.0, 1.0), e_ = 1.0 - nv, F = 0.035 + 0.55 * e_ * e_ * e_ * e_ * e_;
     c = st0 * (E * l.y * s.y * thrown + bFill(vP, vec3(0.0, 1.0, 0.0), s.x)) + E * thrown * (F * bSpec(n, l, V, 0.34) * s.y) + bNight(vP, 2.0 * dot(n, V) * n - V, 0.30) * F * s.x * s.x; k *= 1.0;` }); set.group.add(floor); floor.frustumCulled = false; floor.renderOrder = 1;
   swap(floor.material, 'vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)', 'vec4(fxFin(c), 1.0) * (k * k * vOn)');
+  yield;
   // -------------------------------------------------------------- the room behind: a wall the lamp just reaches, a window with the last blue in it. Not in your own room
   const WZ = ZS - .24, wg = new THREE.PlaneGeometry(7.4, 3.6, 1, 1); wg.translate(.2, TY + 1.35, WZ);
   const wall = put(wg, night(FX.solid(set, { geo: wg, uniforms: SHARE, head: HEAD, fhead: PIC + NIGHT, last: GONE + ' vOn *= 1.0 - uAR;',
@@ -191,6 +204,7 @@ float bPool(vec2 p, float go, float si, out float since) {
     vec3 R = vec3(-V.x, -V.y, V.z); vec3 pane_ = sky * uNite.y + vec3(0.0); vec3 wood = vec3(0.10, 0.085, 0.065) * (E * max(l.z, 0.0) + bFill(vP, vec3(0.0, 0.0, 1.0), 0.8)) + vec3(0.0035, 0.005, 0.009) * uNite.y; c_ = mix(c_, mix(wood, pane_, in_ * (1.0 - bars)), fr);
     { float u_ = max(0.0, 1.0 - 1.2 * length(max(a - vec2(0.56, 0.76), 0.0))); c_ += vec3(0.0025, 0.0045, 0.010) * uNite.y * u_ * (1.0 - fr); }
     float fade = smoothstep(3.1, 1.6, abs(vP.x - 0.1)) * smoothstep(1.95, 1.0, vP.y); m.emi = mix(vBk, c_, fade);` })), 2);
+  yield;
   // -------------------------------------------------------------- where the slide is: upright in the dark; on its rods; under the slice in the water; up; and before you, as the page
   const V = (x, y, z) => new THREE.Vector3(x, y, z), E = (x, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, 0, z, 'ZXY')), flatQ = E(-Math.PI / 2, 0), dipQ = E(-Math.PI / 2, .30), inQ = E(-Math.PI / 2, .55), noQ = new THREE.Quaternion(), REST = V(X2 - OFF, Y2 + .001, Z2 + .035), DIP = V(XF, WL - .078, ZF), _p = V(0, 0, 0), _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _s = V(1, 1, 1), _x = V(1, 0, 0), _o = V(0, 0, 0);
   // STAND: where the ring's last slide stops, half way through people_pick (sets/people.js takes `slide` for its end): the same place, turn and size
@@ -237,5 +251,5 @@ float bPool(vec2 p, float go, float si, out float since) {
     explore: () => ({ bench_in: 1, bench_cut: 1, bench_float: 1, bench_on: 1, bench_dye1: 1, bench_dye2: 1, bench_up: 0, bench_lift: 0 }),
     api: () => ({ slide: LIE }),
   });
-};
+});
 SETS.bench.prep = ms => MODELS.prep('bench page', ms);

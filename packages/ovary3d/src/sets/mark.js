@@ -6,13 +6,14 @@
 //   mark_diary  0 .. 1  a low light goes over the cut from this scar to the oldest; in it the older scars come up out of the tissue, one after another, newest first
 //   mark_rise   0 .. 1  a small gold light lifts from each scar, in the same order, and goes up: at 1 they stand where set people begins (api().old)
 //   mark_last   0 .. 1  the light draws in on the one white scar, the rest of the ovary goes into the dark: the story's last picture
-SETS.mark = function (K) {
+SETS.mark = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, A = n => MODELS.arr('mark', n), M = MODELS.meta('mark'), set = K.newSet('mark'), fx = FX.of(set), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v = x => ({ value: x }), V4 = a => new THREE.Vector4(...a), f5 = x => (+x).toFixed(5), v4 = a => `vec4(${a.map(f5).join(', ')})`;
+  yield;
   // ---- the points (twelve attributes, thirteen at most: the page's own three are counted too): every state's places (three numbers), slopes and shade (two each), kept in the file as small steps
-  const n = M.n, S = M.states, geoOf = (() => {
+  const n = M.n, S = M.states, geoOf = yield* (function* () {
     const pos = A('pos'), nr = A('nr'), sh = A('sh'), col = A('col'), sta = A('sta'), uv = A('uv'), G = new THREE.BufferGeometry(), last = new Int32Array(3 * n), ln = new Int8Array(2 * n), ls = new Uint8Array(2 * n);
-    for (let s = 0; s < S; s++) { const P = new Int16Array(4 * n); for (let q = 0; q < 3; q++) { let run = 0, o = (3 * s + q) * n; for (let i = 0; i < n; i++) { run = (run + pos[o + i]) << 16 >> 16; last[3 * i + q] = (last[3 * i + q] + run) << 16 >> 16; P[4 * i + q] = last[3 * i + q]; } } for (let q = 0; q < 2; q++) { const o = (2 * s + q) * n; for (let i = 0; i < n; i++) ls[2 * i + q] += sh[o + i]; } for (let i = 0; i < n; i++) P[4 * i + 3] = 256 * ls[2 * i] + ls[2 * i + 1] - 32768; G.setAttribute('aP' + s, new THREE.BufferAttribute(P, 4, true)); if (!s) G.setAttribute('position', G.attributes.aP0); }
-    for (let s = 0; s < S; s += 2) { const N = new Int8Array(4 * n); for (let e = 0; e < 2 && s + e < S; e++) for (let q = 0; q < 2; q++) { const o = (2 * (s + e) + q) * n, k = 2 * e + q; for (let i = 0; i < n; i++) { ln[2 * i + q] += nr[o + i]; N[4 * i + k] = ln[2 * i + q]; } } G.setAttribute('aO' + s / 2, new THREE.BufferAttribute(N, 4, true)); }
+    for (let s = 0; s < S; s++) { yield; const P = new Int16Array(4 * n); for (let q = 0; q < 3; q++) { let run = 0, o = (3 * s + q) * n; for (let i = 0; i < n; i++) { run = (run + pos[o + i]) << 16 >> 16; last[3 * i + q] = (last[3 * i + q] + run) << 16 >> 16; P[4 * i + q] = last[3 * i + q]; } } for (let q = 0; q < 2; q++) { const o = (2 * s + q) * n; for (let i = 0; i < n; i++) ls[2 * i + q] += sh[o + i]; } for (let i = 0; i < n; i++) P[4 * i + 3] = 256 * ls[2 * i] + ls[2 * i + 1] - 32768; G.setAttribute('aP' + s, new THREE.BufferAttribute(P, 4, true)); if (!s) G.setAttribute('position', G.attributes.aP0); }
+    for (let s = 0; s < S; s += 2) { yield; const N = new Int8Array(4 * n); for (let e = 0; e < 2 && s + e < S; e++) for (let q = 0; q < 2; q++) { const o = (2 * (s + e) + q) * n, k = 2 * e + q; for (let i = 0; i < n; i++) { ln[2 * i + q] += nr[o + i]; N[4 * i + k] = ln[2 * i + q]; } } G.setAttribute('aO' + s / 2, new THREE.BufferAttribute(N, 4, true)); }
     const four = a => { const o = new Uint8Array(4 * n); for (let q = 0; q < 4; q++) for (let i = 0; i < n; i++) o[4 * i + q] = a[q * n + i]; return new THREE.BufferAttribute(o, 4, true); }; G.setAttribute('aC', four(col)); G.setAttribute('aM', four(sta));
     const U = new Uint16Array(2 * n); for (let q = 0; q < 2; q++) { let run = 0; for (let i = 0; i < n; i++) { run = (run + uv[q * n + i]) & 65535; U[2 * i + q] = run; } } G.setAttribute('aUv', new THREE.BufferAttribute(U, 2, true));
     return name => { const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); const d = A(name), ix = new Uint16Array(d.length); let p = 0; for (let i = 0; i < d.length; i++) { p = (p + d[i]) & 65535; ix[i] = p; } g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 4); return g; };
@@ -37,6 +38,7 @@ vec3 scarC(float t, float age, vec3 tis) { vec3 c = mix(vec3(0.56, 0.28, 0.235),
   const BAND = `
 float band(vec2 r) { float go = mix(0.95, -1.25, smoothstep(0.0, 1.0, uDi * 0.55 + 0.45 * uDi * uDi)), u = r.x + 0.18 * r.y - go; return exp(-u * u / (u > 0.0 ? 0.30 : 0.10)) * smoothstep(0.0, 0.16, uDi) * (1.0 - 0.6 * smoothstep(0.86, 1.0, uDi)); }
 vec3 raked(vec3 c, vec3 n, float nz, float b, float k) { return c * vec3(1.0, 0.80, 0.58) * (b * pow(clamp(dot(n, vec3(-0.857, 0.286, 0.429)), 0.0, 1.0), 1.5) * (3.0 - 1.1 * k) * smoothstep(-0.1, 0.1, nz)); }`;
+  yield;
   // ---- the body
   const [SW, SH] = M.size, at = (b, u) => `(vec2(${f5((b[0] + 1) / SW)}, ${f5((b[1] + 1) / SH)}) + clamp(${u}, 0.0, 1.0) * vec2(${f5((b[2] - 2) / SW)}, ${f5((b[3] - 2) / SH)}))`, win = (w, p) => `vec2((${p}.x - ${f5(w[0])}) / ${f5(w[2])}, (${f5(w[1])} - ${p}.y) / ${f5(w[3])})`;
   const bodyMat = () => more(FX.solid(set, { uv: true, wrap: .55, thin: .6, coat: 1, grain: { tile: 4, scale: 9, bump: .30, col: .10, rough: .2 }, defines: { FX_UV: 1 }, uniforms: Object.assign({ uPic: v(MODELS.tex('mark', 'body')), uVe: v(MODELS.tex('mark', 'veins')), uOrg: v(MODELS.tex('organ', 'face')) }, own),
@@ -70,6 +72,7 @@ vec3 raked(vec3 c, vec3 n, float nz, float b, float k) { return c * vec3(1.0, 0.
   // the last picture: light goes a little way into it: the thick lobes shine through, warm, the clefts between them stay dark
   { float du = smoothstep(0.0, 0.16, uDi) * ks, di = 1.0 - du * 0.74 * (1.0 - 0.60 * sK * mix(0.25, 1.0, smoothstep(0.0, 0.45, sT))); if (uDi > 0.0) m.emi += raked(m.col, m.n, vN.z, band(vR.xy), sK) * ks; m.col *= di; m.coat *= di; m.emi += c * vec3(1.0, 0.86, 0.70) * (du * sK * (0.05 + 0.13 * sT)); } m.col *= 1.0 - 0.20 * uLa * ks; m.emi += c * vec3(1.0, 0.86, 0.70) * (uLa * ks * sK * (0.06 + 0.24 * sT));` }));
   const bodyG = geoOf('body'), bM = bodyMat(), body = mesh(bodyG, bM);
+  yield;
   // ---- the tissue round it, and the ovary's back: the organ's own picture; the older scars drawn on it
   const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, UP = [.02, .26, .20], mid = o => [o[0] + UP[0], o[1] + UP[1], o[2] + UP[2]];
   const bed = mesh(geoOf('bed'), more(FX.solid(set, { uv: true, wrap: .5, thin: .5, coat: 1, defines: { FX_UV: 1 }, uniforms: Object.assign({ uPic: v(MODELS.tex('organ', 'face')), uOldP: v(MODELS.tex('mark', 'old')), uVe: v(MODELS.tex('mark', 'veins')) }, own), head: HEAD + 'varying vec2 vG;\n', move: MOVE(`vG = aP2.xy * ${f5(M.scale)};`), fhead: 'uniform sampler2D uPic, uOldP, uVe;' + SCAR + BAND,
@@ -100,8 +103,10 @@ vec3 raked(vec3 c, vec3 n, float nz, float b, float k) { return c * vec3(1.0, 0.
   // the last picture: a pool of light on the one scar and the folds that run to it, the rest of the ovary in the dark
   if (uSt.z > 0.0) { float po = exp(-pow(max(qr - 0.16, 0.0) / 0.24, 1.4)), q = mix(1.0, 0.17 + 0.50 * po, uSt.z); m.col *= q; m.coat *= q; m.emi *= q; m.open *= mix(1.0, 0.55 + 0.45 * po, uSt.z); m.sun *= mix(1.0, 0.12 + 0.88 * smoothstep(0.0, 0.5, po), uSt.z); }` })));
   const c4 = [M.at[0], M.at[1], M.z];
+  yield;
   // ---- threads of fibrin over the clot, while it is fresh
   const fibs = (() => { const F = A('fib'), C = [], w = 1 + 21; for (let i = 0; i < M.fib; i++) { const pts = []; for (let k = 0; k < 7; k++) pts.push([F[w * i + 1 + 3 * k], F[w * i + 2 + 3 * k], F[w * i + 3 + 3 * k]]); C.push({ pts, w: [F[w * i], F[w * i] * .7], col: i % 3 ? '#e2c3a4' : '#c98f73', light: .30 + .5 * (i * 7 % 10) / 10 }); } const g = FX.threads(set, C, { light: .42, minPx: .45, maxPx: 5, order: 40, uniforms: own, head: 'uniform vec4 uSt;\n', move: 'light *= 1.0 - smoothstep(0.03, 0.30, uSt.x);' }); g.frustumCulled = false; set.group.add(g); return g; })();
+  yield;
   // ---- the lights: one out of each scar, this month's first. They lift off, sway a little, and stand where the people's lights begin (sets/people.js: the same size and color)
   const uRi = v(0), lights = FX.glow(set, NO + 1, { light: 1, fall: 9, uniforms: { uRi }, head: 'uniform float uRi;\n', move: `
   float s = iCol.a, u = clamp(uRi * 1.55 - 0.55 * s, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u), h = 1.0 - e; P -= vec3(${UP.map(f5).join(', ')}) * h * vec3(1.0, 1.0, 0.86); P.x += 0.020 * sin(6.0 * u + 40.0 * s) * u * h * 4.0; light = 0.59 * smoothstep(0.0, 0.22, u) * (1.0 + 1.6 * exp(-pow((u - 0.18) * 7.0, 2.0))); r *= mix(0.45, 1.0, smoothstep(0.0, 0.5, u)); P += normalize(fxEye() - P) * 0.03;`,
@@ -134,5 +139,5 @@ vec3 raked(vec3 c, vec3 n, float nz, float b, float k) { return c * vec3(1.0, 0.
     explore: () => ({ mark_gold: 1, mark_white: 0, mark_diary: 0, mark_rise: 0, mark_last: 0 }),
     api: () => ({ old: i => mid(OLD[((i % NO) + NO) % NO]), n: NO }),
   });
-};
+});
 SETS.mark.prep = ms => { const a = MODELS.prep('mark organ', ms); return a; };

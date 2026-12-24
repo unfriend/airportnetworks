@@ -16,7 +16,7 @@
 //   page_kind    -1 all kinds .. 0 vessel, 1 macrophage, 2 corpus albicans, 3 follicle, 4 cyst: that kind lit, the rest dim (jumps: STEP);
 //   page_kind_vessel, _macrophage, _albicans, _follicle, _cyst   0 .. 1  the same, eased
 // api().light (never set.light: sets/look.js reads that as a number, how light a scene is): the light the page throws into the place round it, for whoever draws that place: { level 0 .. 1, color [r, g, b] linear, at [x, y, z] (the set's own frame), wide, high }
-SETS.page = function (K) {
+SETS.page = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, set = K.newSet('page'), fx = FX.of(set), A = n => MODELS.arr('page', n), P_ = STAIN(), { W, H, T: DEEP, SC, BEND, KIND, COL, bend, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = P_;
   const st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), v1 = x => ({ value: x }), f3 = x => x.toFixed(4), b8 = c => c.map(v => Math.round(255 * Math.sqrt(v)));
   const root = new THREE.Group(); root.scale.setScalar(SC); set.group.add(root);
@@ -24,6 +24,7 @@ SETS.page = function (K) {
   const get = (m, k, f) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: f, set() {} }), LAST = 'gl_FragColor = uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0);';
   // laid over what is there, as far as pgA covers it; `thin` false: a solid sheet, nothing to blend
   const glassy = (m, thin, whole = false) => { FX.over(m); if (!m.fragmentShader.includes(LAST)) throw new Error('page: the look has changed its last line'); m.fragmentShader = m.fragmentShader.replace(LAST, 'gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), 1.0) * (pgA * pgV * vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0) * (pgA * pgV);'); const on = () => FX.u.uAR.value > .5 || thin(); get(m, 'transparent', on); get(m, 'blending', () => (on() ? THREE.CustomBlending : THREE.NoBlending)); get(m, 'depthWrite', () => (whole ? FX.u.uAR.value <= .5 || (!thin() && set.uA.value > .98) : !on())); return m; };   // (whole: nothing of it is see-through once it is not thin, so in your own room too it hides what is behind it; before the page it always says how far off it is, or the lens takes it for far away)
+  yield;
   // ---------------------------------------------------------------- the page, twice: the tissue, the light round it, and the block it is cut from
   // Every point of the block works out for itself what the light has come through: the ray from your eye goes in at the block's face, crosses the picture at its middle,
   // meets a thing or the far wall. It is a sum of the dyes on the way, so nothing has to be laid over anything: one solid mesh, drawn once
@@ -69,6 +70,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
     return { g, own, sheet, glow, block };
   }
   const Y = page('y'), O = page('o'), ONE = OVARY3D_DATA.place.square, XRP = { at: [.62, -.04, -2.5], big: 3.6, most: 1.24 }, ONEXR = { at: [0, 0, 0], big: 1, most: 1 };   // (in a headset: the tissue 2.5 m wide, clear of the panel on your left)
+  yield;
   // ---------------------------------------------------------------- the squares: thin panes, each with its piece of the picture
   const TS = W / 24, TI = A('ytile'), NT = TI.length / 4, r = K.rng(77); let square = null;
   const panes = (() => {
@@ -86,6 +88,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
   if (vEdge > 0.5) pic = mix(vec3(0.86, 0.84, 0.90), gel * 1.35 + 0.10, gl) * (lamp * mix(0.70, 1.0, gl) * mix(1.0, 0.30, ga * (1.0 - gl)) * vEO.y); ${PANE} pgA = max(smoothstep(-0.012, 0.0, pgEdge(vXY)), vEO.z * max(smoothstep(0.0, 0.25, uTile.x), vEdge));` }), () => uTile.value.x < .26, true);
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 1; Y.g.add(e); return e;
   })();
+  yield;
   // ---------------------------------------------------------------- rings of light, drawn as a pen draws them
   const LIT = 'uniform vec4 uKa; uniform float uKb; uniform vec4 uLamp; float pgLit(float k) { return mix(uLamp.w, 1.0, k < 0.5 ? uKa.x : k < 1.5 ? uKa.y : k < 2.5 ? uKa.z : k < 3.5 ? uKa.w : uKb); }';
   const rings = (() => {
@@ -94,6 +97,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
     const e = FX.threads(set, cs, { minPx: 1.2, light: 2.3, hot: .10, uniforms: Y.own, head: 'uniform float uRing;' + LIT, move: 'float go = (uRing - iAux.w) / (iAux.w < 0.5 ? 0.112 : 0.095), s0 = s2.x, e0 = clamp((go - s0) / max(s2.y - s0, 1e-3), 0.0, 1.0); B = mix(A, B, e0); if (e0 <= 0.0) light = 0.0; light *= pgLit(floor(iAux.z * 5.0 + 0.5)) * (1.0 + 2.5 * exp2(-60.0 * (go - s0) * (go - s0)) * step(go, 1.2));' });
     Y.g.add(e); return e;
   })();
+  yield;
   // ---------------------------------------------------------------- neighbors: thin light from one follicle over the tissue to the things next to it, then to theirs; round each thing it reaches it closes a line
   const NODE = A('ynode'), EDGE = A('yedges'), nN = NODE.length / 4, nE = EDGE.length / 2;
   const net = (() => {
@@ -120,6 +124,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
   // dust in the light before the page
   { const n = 90, e = FX.glow(set, n, { light: .55, fall: 3, uniforms: Y.own, head: 'uniform vec4 uLamp;', move: 'float a_ = 61.0 * fract(P.x * 7.3 + P.y * 3.1); P += vec3(0.05 * sin(uT * 0.11 + a_), 0.06 * sin(uT * 0.08 + 1.7 * a_), 0.05 * sin(uT * 0.09 + 2.3 * a_)); light *= uLamp.y * (0.55 + 0.45 * sin(uT * 0.6 + a_));' });
     for (let i = 0; i < n; i++) { const x = (r() - .5) * 3.4, y = (r() - .5) * 2.2, z = .12 + 1.0 * r() * r(); e.at.iPos.set([...bend(x, y, z), .0045 + .008 * r() * r()], 4 * i); e.at.iCol.set([255, 236, 230, 70 + 110 * r()], 4 * i); } e.sent(); root.add(e); }
+  yield;
   // ----------------------------------------------------------------
   // (asked as the picture is drawn, not in update: the forest may come or go in this very frame, after the page's turn, and for that one frame nobody would show the square)
   let panesOn = false, alone = false; Object.defineProperty(panes, 'visible', { get: () => { const G_ = typeof GL !== 'undefined' && GL.sets && GL.sets.grove; return panesOn && !(alone && G_ && G_.group.visible); }, set() {} });
@@ -157,7 +162,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
       page_solid: c.view === 'solid' ? 1 : 0, page_tiles: c.view === 'squares' ? 1 : 0, page_votes: c.view === 'squares' ? 1 : 0, page_paint: c.view === 'paint' ? 1 : 0, page_net: c.view === 'net' ? 1 : 0, page_rings: 0 }; },
     api: () => ({ things: nN, tiles: NT, square, light: LIGHT }),
   });
-};
+});
 // ---------------------------------------------------------------- the block and what is in it, built at the load, a slice a step
 // the things as page-paint.py cuts them: rounds by their half sizes and waves, scars by how far out their skin lies, vessels by their run and radius, in slices as the page is one
 SETS.page.built = {};
