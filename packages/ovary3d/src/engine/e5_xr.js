@@ -27,14 +27,14 @@ function labelSprite(L) {
   return (L.sprite = sp);
 }
 const xrSize = d => Math.pow(Math.pow(OV_HOME[3] * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(OV_HOME[4], -6), -1 / 6);
-// Two scenes that share no picture, the ovary and the page: while the camera goes from the one's view to the other's (on a page) each stands here as it stands alone, in its own view, all the
-// way. (Mixed by how much of each is on show, a page just coming in stood as large as the ovary and shrank within .15 s.) The world takes the place of the one more on show; the other's group
-// makes up the difference, from after the sets' update on (xrApart, in the frame).
-const XR_APART = { organ: 'page', page: 'organ' }, XAP = { wp: null, list: [], k: '', was: '', C: new THREE.Matrix4(), W: new THREE.Matrix4() };
+// Two scenes that share no picture (XR_APART: the one that goes, the one that comes): while the camera goes from the one's view to the other's (on a page) each stands here as it stands alone, in
+// its own view or round your seat, all the way. (Mixed by how much of each is on show, a page just coming in stood as large as the ovary and shrank within .15 s.) The world takes the place of
+// the one more on show; the other's group makes up the difference, from after the sets' update on (xrApart, in the frame). The ring of people also hears where the ovary will stand: its sparks go there.
+const XR_APART = ['organ page', 'page organ', 'page people', 'people organ'], XAP = { wp: null, list: [], k: '', was: '', C: new THREE.Matrix4(), W: new THREE.Matrix4(), V: new THREE.Matrix4() };
 function xrPair(t) {
   if (XAP.wp !== ST.wp) {
     XAP.wp = ST.wp; XAP.list = []; const of = w => { let k = ''; for (const y of ST.yaw) if (y.t0 <= w[0] + 1e-6) k = y.k; return k; };
-    for (let i = 1; i < ST.wp.length; i++) { const a = ST.wp[i - 1], b = ST.wp[i], ka = of(a), kb = of(b); if (XR_APART[ka] === kb) XAP.list.push({ t0: a[0], t1: b[0], k: [ka, kb], v: [a.slice(1, 7), b.slice(1, 7)] }); }
+    for (let i = 1; i < ST.wp.length; i++) { const a = ST.wp[i - 1], b = ST.wp[i], k = [of(a), of(b)]; if (XR_APART.includes(k.join(' '))) XAP.list.push({ t0: a[0] - (k.includes('people') ? 4 : 0), t: a[0], t1: b[0], k, v: [a.slice(1, 7), b.slice(1, 7)] }); }   // (people: from before it comes, and from before its sparks fly)
   }
   for (const p of XAP.list) if (t >= p.t0 && t <= p.t1) return p; return null;
 }
@@ -42,12 +42,20 @@ function xrApart(on) {
   const k = on ? XAP.k : ''; if (XAP.was && XAP.was !== k) { GL.sets[XAP.was].group.matrixAutoUpdate = true; XAP.was = ''; }
   if (k) { const g = GL.sets[k].group; g.updateMatrix(); g.matrix.premultiply(XAP.C); g.matrixAutoUpdate = false; g.matrixWorldNeedsUpdate = true; XAP.was = k; }
 }
+// one scene as it stands alone
+function xrAlone(k, v, M) {
+  const S = GL.sets[k], x = S.xr, W = GL.world; xrPlaceOne(v, k); XR.inW = x && x.seat ? 1 : 0; if (XR.inW) { XR_IN = x.unit; xrStandIn(S.cam[x.seat]); }
+  return M.compose(W.position, W.quaternion, W.scale);
+}
 // the engine's own place for a story that places itself: its xrPlace (tools/engine/e5_xr.js) line for line, but for the home place, which is the scene's own
 function xrPlaceLife(v) {
-  const P = APP.mode === 'story' ? xrPair(storyT(APP.t)) : null, W = GL.world; XAP.k = '';
-  if (P) { const i = GL.sets[P.k[1]].uA.value > GL.sets[P.k[0]].uA.value ? 1 : 0; xrPlaceOne(P.v[1 - i], P.k[1 - i]); XAP.C.compose(W.position, W.quaternion, W.scale); xrPlaceOne(P.v[i], P.k[i]); XAP.C.premultiply(XAP.W.compose(W.position, W.quaternion, W.scale).invert()); XAP.k = P.k[1 - i]; }
-  else xrPlaceOne(v);
-  const vi = xrStand(); if (vi) xrStandIn(vi);
+  const P = APP.mode === 'story' ? xrPair(storyT(APP.t)) : null; XAP.k = '';
+  if (P && GL.sets[P.k[0]] && GL.sets[P.k[1]]) {
+    const i = GL.sets[P.k[1]].uA.value > GL.sets[P.k[0]].uA.value ? 1 : 0, w = [storyT(APP.t) < P.t ? v : P.v[0], P.v[1]]; xrAlone(P.k[1 - i], w[1 - i], XAP.C); XAP.C.premultiply(XAP.V.copy(xrAlone(P.k[i], w[i], XAP.W)).invert()); XAP.k = P.k[1 - i];
+    if (P.k[0] === 'people') { const e = (i ? XAP.V.copy(XAP.C).invert() : XAP.C).elements; GL.sets.people.api().to(e[12], e[13], e[14], Math.hypot(e[0], e[1], e[2])); }
+    return true;
+  }
+  xrPlaceOne(v); const vi = xrStand(); if (vi) xrStandIn(vi);
   return true;
 }
 function xrPlaceOne(v, only) {

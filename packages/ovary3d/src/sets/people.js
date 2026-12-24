@@ -31,9 +31,9 @@ SETS.people = calmParts(function* (K) {
   // the one the gold light goes into, on the first step; and where each stands while they are mixed up: in another's place, some way round
   const FOL = P.reduce((b, p, i) => (p.row === 1 && Math.abs(p.a0 + 116 * D2R) < Math.abs(P[b].a0 + 116 * D2R) || P[b].row !== 1 ? i : b), 0);
   { const J = P.map((_, i) => i); for (let i = 0; i < N; i++) { const j = clamp(i + Math.round((r() - .5) * 150), 0, N - 1), t = J[i]; J[i] = J[j]; J[j] = t; } P.forEach((p, i) => { const q = P[J[i]]; p.j = [q.a0 - p.a0, q.R, q.y, r()]; }); }
-  const uOn = { value: 1 }, uRing = { value: 1 }, uDim = { value: 1 }, uDown = { value: EYE }, uTurn = { value: 0 }, uHere = { value: 1 }, uSort = { value: 1 }, uWave = { value: -1 }, uGive = { value: 0 }, uFrom = { value: new THREE.Vector4(0, 1, 0, 0) }, uAges = { value: 0 }, U = { uOn, uRing, uDim, uDown, uTurn, uHere, uSort, uWave, uGive, uFrom, uAges };   // (uTurn: how far the ring is turned; uHere: how far its night has come; uFrom: whose lamp the others catch from, in the order, how far it is to the last of them; z: 1 on a page, where a slide right before the camera is left out)
+  const uOn = { value: 1 }, uRing = { value: 1 }, uDim = { value: 1 }, uDown = { value: EYE }, uTurn = { value: 0 }, uHere = { value: 1 }, uSort = { value: 1 }, uWave = { value: -1 }, uGive = { value: 0 }, uTo = { value: new THREE.Vector4(0, 0, 0, 1) }, uFrom = { value: new THREE.Vector4(0, 1, 0, 0) }, uAges = { value: 0 }, U = { uOn, uRing, uDim, uDown, uTurn, uHere, uSort, uWave, uGive, uTo, uFrom, uAges };   // (uTo: where the ovary will stand, and how large; uTurn: how far the ring is turned; uHere: how far its night has come; uFrom: whose lamp the others catch from, in the order, how far it is to the last of them; z: 1 on a page, where a slide right before the camera is left out)
   const HEAD = `
-uniform float uOn, uRing, uDim, uDown, uTurn, uHere, uSort, uWave, uGive, uAges; uniform vec4 uFrom;
+uniform float uOn, uRing, uDim, uDown, uTurn, uHere, uSort, uWave, uGive, uAges; uniform vec4 uFrom, uTo;
 const vec3 WARM = vec3(1.0, 0.66, 0.30);
 float wayTo(float k) { float d = abs(k - uFrom.x); return d < 1e-4 ? 0.0 : 0.114 + 0.836 * d * uFrom.y; }
 float lampAt(float k) { k = wayTo(k); return smoothstep(k, k + 0.05, uOn); }
@@ -140,7 +140,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
   const glow = FX.glow(set, 2 * N, { light: 1, fall: 9, uniforms: Object.assign({ uHand: { value: new THREE.Vector4() } }, U), head: 'PEOPLE_L\nvarying float vGo; uniform vec4 uHand;   // (uHand: where the one that is followed has gone, and how far)\n' + HEAD, body: `{ vec2 p = vQ * 0.095 - vec2(0.0, 0.004); c *= mix(1.0, smoothstep(-0.026, 0.012, p.y), vGo); float u = clamp((p.y + 0.013) / 0.036, 0.0, 1.0), hw = 0.0205 * sqrt(u) * pow(1.0 - u, 0.72), aa = 0.0012 + fwidth(p.x), k = smoothstep(hw + aa, hw - aa, abs(p.x)) * step(0.001, u) * step(u, 0.999); c = c * 0.55 + vC * vec3(1.0, 0.92, 0.80) * (k * (2.4 + 3.6 * exp2(-pow(abs(p.x) / (hw + 1e-4), 2.0) * 3.0 - pow((u - 0.34) * 2.6, 2.0)))); }`, move: `float lamp = lampAt(iL.x); bool gold = iF > 0.5; float give = goAt(iL.x, iL.y), gg = give * give * (3.0 - 2.0 * give), rest = uSort < 1.0 ? 0.0 : 1.0;
   light *= lamp * breath(iL.y) * (gold ? (uSort < 1.0 || uWave >= 0.0 ? waveAt(iL.x).x : 1.0) : uDim * (1.0 - uFrom.w) * (waveAt(iL.x).x + 1.2 * runAt(iL.x))) * rest; r *= (0.7 + 0.3 * lamp) * (gold ? 1.7 + 0.9 * uHand.w : 1.0); vGo = 1.0; if (gold && uHand.w > 0.0) { P = uHand.xyz; vGo = 0.0; } if (uFrom.z > 0.5 && !gold) light *= smoothstep(0.9, 1.7, distance(fxEye(), P)) * sideAt(P.xz);
   if (gg > 0.0) { // (its spark on the way to the middle, where the ovary comes out of all of them)
-    float tc = cos(uTurn), ts = sin(uTurn), h1 = fract(iL.y * 91.7) * 2.0 - 1.0, h2 = fract(iL.y * 37.3 + iL.x * 11.0) * 6.2831853, hr = sqrt(1.0 - h1 * h1); vec3 b = vec3(0.86 * h1, 0.50 * hr * sin(h2), 0.40 * hr * cos(h2) - 2.0), to = vec3(tc * b.x - ts * b.z, b.y + uDown, ts * b.x + tc * b.z), hd = vec3(0.0, uDown, 0.0);
+    float tc = cos(uTurn), ts = sin(uTurn), h1 = fract(iL.y * 91.7) * 2.0 - 1.0, h2 = fract(iL.y * 37.3 + iL.x * 11.0) * 6.2831853, hr = sqrt(1.0 - h1 * h1); vec3 b = vec3(0.86 * h1, 0.50 * hr * sin(h2), 0.40 * hr * cos(h2)) * uTo.w + uTo.xyz - vec3(0.0, 0.0, 2.0), to = vec3(tc * b.x - ts * b.z, b.y + uDown, ts * b.x + tc * b.z), hd = vec3(0.0, uDown, 0.0);
     P = mix(P, to, gg); P.y += (0.5 + 0.5 * iL.y) * sin(3.14159 * gg) * 0.6; float hl = length(P - hd); P = hd + (P - hd) * (sqrt(hl * hl + 0.9 * smoothstep(2.0, 0.6, hl)) / max(hl, 1e-3)); vGo = 0.0; r *= 1.0 - 0.45 * gg; light *= (1.0 + 0.8 * gg) * (1.0 - smoothstep(0.90, 1.0, give)); }
 
   if (iL.w > 1.5) { vec3 ey = fxEye(); float st = iL.z; P.y = 2.0 * st - P.y; float s = (ey.y - st) / max(ey.y - P.y, 1e-3); P = mix(ey, P, s); r *= s; light *= 0.26 * (1.0 - smoothstep(0.0, 0.15, gg)) * step(uHand.w, 0.0005 + step(iF, 0.5)); if (uAR > 0.5 || ey.y < st + 0.12) light = 0.0; P += normalize(ey - P) * 0.05; }
@@ -197,7 +197,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
       const w = hs ? SEAT : D2R * (35 * clamp(S.people_walk, -1, 1) - PAGE * Math.max(smooth(clamp(k / .5, 0, 1)), 1 - sst(.12, .88, on)));   // (on the page the dark ring turns till the one that is lit stands before the camera, and so it began)
       set.group.position.set(0, -h, BACK); set.group.rotation.y = w; uDown.value = h; uTurn.value = w; ages(w, hs);
       uRing.value = rg; uOn.value = on; uFrom.value.set(F.on, 1 / Math.max(F.on, 1 - F.on), hs ? 0 : 1, gone); uAges.value = clamp(S.people_ages, 0, 1); for (const e of ring) e.visible = gone < 1;
-      uHere.value = sst(0, .34, rg); set.wall = uHere.value * (1 - gone); uSort.value = clamp(S.people_sort, 0, 1); uWave.value = S.people_wave; uGive.value = clamp(S.people_give, 0, 1);
+      uHere.value = sst(0, .34, rg); set.wall = uHere.value * (1 - gone); uSort.value = clamp(S.people_sort, 0, 1); uWave.value = S.people_wave; uGive.value = clamp(S.people_give, 0, 1); if (!hs) uTo.value.set(0, 0, 0, 1);
       uDim.value = (1 - .965 * smooth(clamp(k / .45, 0, 1))) * (hs || !(S.people_sort < 1 || S.people_wave >= 0) ? 1 : 1.45);   // (seen whole from the page they are small: more light)
       take(k, h, w, uSort.value, uWave.value, on, t || 0, sst(.24, .97, rg), up);
       // in a headset: before the ring and after it the one slide stands in the frame of the scene it comes from and goes to, so nothing of it moves as they hand over
@@ -210,7 +210,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
     xr: XRP,
     controls: [],
     explore: () => ({ people_on: 1, people_ring: 1, people_ages: 1, people_left: 0, people_pick: 0, people_walk: 0, people_sort: 1, people_wave: -1, people_give: 0 }),
-    api: () => ({ n: N, groups: GR.map(g => g.n), stop: (at, q) => { const h = down(), w = seated() ? SEAT : -PAGE * D2R; pose(.5, h, w, 1); at.set(Q.x, Q.y - h, Q.z + BACK); q.copy(QT); return Q.s * H; } }),   // (stop: where the followed slide stands half way, and how long it is there: the bench takes it from there)
+    api: () => ({ n: N, to: (x, y, z, s) => uTo.value.set(x, y, z, s), groups: GR.map(g => g.n), stop: (at, q) => { const h = down(), w = seated() ? SEAT : -PAGE * D2R; pose(.5, h, w, 1); at.set(Q.x, Q.y - h, Q.z + BACK); q.copy(QT); return Q.s * H; } }),   // (stop: where the followed slide stands half way, and how long it is there: the bench takes it from there; to: in a headset the ovary stands at its own place, not in the middle of the ring: engine/e5_xr.js)
   });
 });
 SETS.people.prep = ms => MODELS.prep('people', ms);

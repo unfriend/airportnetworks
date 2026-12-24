@@ -1180,8 +1180,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "77381812f409e69e",
-      "bytes": 13770657,
+      "fp": "0a1b4bb2dcb9fbd1",
+      "bytes": 13756376,
       "files": {
         "audio/narration.mp3": "7def34f1327c6a42",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1191,13 +1191,13 @@
         "data/organ.bin": "cdd90fcec6cd7002",
         "data/organplace.bin": "f25d008b109fbf27",
         "data/organskin.bin": "6e3ce8c41edb4759",
-        "data/page.bin": "5d92f7dae8cc5554",
+        "data/page.bin": "17d93fcfd2c5aa94",
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "100274494e54fff5",
+        "data/shaders.bin": "26c3db9c38dfe805",
         "icon.png": "8e628708783cfebf",
-        "main.js": "d44c407ae55245df",
+        "main.js": "6fb302846ea20402",
         "minis.js": "35e5689fd3438597",
         "story.json": "fdbca5cc2948ed94"
       }
