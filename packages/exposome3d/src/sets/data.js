@@ -10,7 +10,7 @@ const EXPO = (() => {
   const SPOKEN = { 2: '#ffa63d', 8: '#ff6488', 15: '#52e0cf' };
   const FAM2 = ['#6fc3ee', '#5f8fd0', '#ff8a3c', '#b9bcc4', '#f0b357', '#f7d98c', '#d9745a', '#c14f52', '#f3e3c8', '#b9627d', '#8d9a6b', '#7a6bb0'];
   // names as the databases have them, in one spelling: a plain word begins with a capital (never a prefix: p-cresol, beta-carotene); shouted illnesses are said quietly, two names tied by a hyphen keep their capitals (Kenny-Caffey)
-  const tidy = s => (/^[a-z]{4,}(?![a-z]*-)/.test(s) ? s[0].toUpperCase() + s.slice(1) : s);
+  const ring = s => s.replace(/([a-z])\(([a-l](?:,[a-z\d]+)*)\)(?=[a-z]{4})/g, '$1[$2]'), tidy = s => { s = ring(s); return /^[a-z]{4,}(?![a-z]*-)/.test(s) ? s[0].toUpperCase() + s.slice(1) : s; };   // (benzo[a]pyrene: chemists write the fused side in square brackets)
   const calm = L => { const small = new Set(); L.forEach(s => { if (/[a-z]/.test(s)) (s.match(/[A-Za-z]+/g) || []).forEach((w, i) => { if (i && w === w.toLowerCase()) small.add(w); }); });
     const say = (w, own) => { const l = w.toLowerCase(); return w.length < 2 || /^[IVX]+[A-D]?$/.test(w) || (w.length < 4 && !small.has(l)) ? w : own && !/^(LIKE|RELATED|TYPE|ASSOCIATED|LINKED)$/.test(w) ? w[0] + l.slice(1) : l; };
     return L.map(s => { s = s.replace(/ \((disorder|finding)\)$/i, ''); if (!/[A-Z]{5}/.test(s) || /[a-z]{2}/.test(s)) return tidy(s);
@@ -24,7 +24,7 @@ const EXPO = (() => {
       // the substances nearest to i in the net, by its strongest threads: [which, how strong 0 to 1]
       partners(i, n = 12) { const L = this.links, w = this.lw, o = []; for (let k = 0; k < L.length && o.length < n; k += 2) if (L[k] === i || L[k + 1] === i) o.push([L[k] === i ? L[k + 1] : L[k], w[k / 2] / 255]); return o; },
       // substances whose name holds q, the best studied first
-      find(q, n = 20) { q = String(q || '').trim().toLowerCase(); if (!q) return []; const full = more.names, o = []; for (let i = 0; i < M.N; i++) if (low[i].includes(q) || (full && full[i].toLowerCase().includes(q))) o.push(i); const r = i => (low[i] === q ? 0 : low[i].startsWith(q) ? 1 : 2), N = this.ngenes; return o.sort((a, b) => r(a) - r(b) || N[b] - N[a] || a - b).slice(0, n); } };
+      find(q, n = 20) { q = ring(String(q || '').trim().toLowerCase()); if (!q) return []; const full = more.names, o = []; for (let i = 0; i < M.N; i++) if (low[i].includes(q) || (full && full[i].toLowerCase().includes(q))) o.push(i); const r = i => (low[i] === q ? 0 : low[i].startsWith(q) ? 1 : 2), N = this.ngenes; return o.sort((a, b) => r(a) - r(b) || N[b] - N[a] || a - b).slice(0, n); } };
   });
   // genes (data/genes.bin): where each lies, and which substances touch it
   const genes = once(() => {
