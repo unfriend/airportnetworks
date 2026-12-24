@@ -68,6 +68,7 @@ decides on data and privacy questions.
 | The living city (`micro3d`, a package on the Experiments set) | *Tissue and time* (`micro`) remade: the bowel's wall, slides, districts of 29 organs, ageing | `micro`'s data: Buljan, Bago-Horvath, Rendeiro, bioRxiv 2025 (CC BY-NC); tissue: GTEx | looked up: the study's numbers. Drawn: every slice, organ and block |
 | One wrong letter (`mutation3d`, a package on the Experiments set) | *The mutation machine* (`mutation`) remade: the copying enzyme, a tree, qubits, a brass machine, the test | `mutation`'s data (the poster by Sakalli and von Haeseler); Protein Data Bank 6TNY, 2KOC; Jónsson et al., Nature 2017; Bębenek and Ziuzia-Graczyk, Current Genetics 2018; GRCh38 lengths | the authors' test numbers; our stand-in for the link; an example tree and rates; the brass machine is our picture |
 | Faster than the shark (`pass3d`, a package on the Experiments set) | *Pass it on* (`pass`) remade: sardines and a shark, the airports and an outbreak, skin cells, a signal inside a cell, a crowd; English and German | OpenFlights 2014 airports and 18,858 routes (ODbL), through `packages/airports`; NASA Blue Marble, Black Marble and VIIRS clouds, NOAA ETOPO 2022; Protein Data Bank 3NJP, 1NQL, 2M20, 2GS6, 1GRI, 1NVU, 6XI7, 6OIM, 6U2G, 1ERK, 2ERK; facts after Gerlotto et al. 2006, Brockmann and Helbing, Science 2013, Prior, Hood and Hartley, Cancer Research 2020 | real: airports, routes, Earth, protein shapes. A simple model: the outbreak. Computed live: the school. Made up: the illness, the people, how many pass a rumour on; how the proteins stand to one another where no entry shows it |
+| The living ovary (`ovary3d`, a package on the Experiments set) | *The aging ovary* (`ovary`) remade in 3D: an egg, the ovary, one month, 255 donors, a slice, two readers, fifty years | as `ovary`'s row: the poster by Chakraborty, Moustafa and Rendeiro (data GTEx), its numbers taken unchanged through `packages/ovary`; textbook figures (follicle numbers, sizes), their sources under "The living ovary: the papers behind its textbook facts" | the study's numbers, the lines read off its figures (approximate). Drawn by rules: every model and every donor slice; no GTEx image, id or donor detail. Illustrative: the network, the decision trees, the ribbon of numbers, which tissue piece lies on which slide. Voice synthetic (Kokoro) |
 
 ### Rebuilding and rights
 
@@ -140,10 +141,10 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
-`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d` and `pass3d` (the
+`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d` and `ovary3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
 **TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`, `cdk5`, `pet`,
-`micro`, `mutation`, `pass`) covers the remake; `pass3d`: who checked the German text, and whether the open question
+`micro`, `mutation`, `pass`, `ovary`) covers the remake; `pass3d`: who checked the German text, and whether the open question
 about the German synthetic voice (below) is settled for it too; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
 allowed under "no patient data", and the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
 too (`future` uses that interactome as well); the Human Protein Atlas's terms and the Complex Portal's (the latter to
@@ -185,6 +186,26 @@ The review's two examples (`packages/exring`, `packages/exhubs`; on the Experime
 `docs/agents/stories.md`, "The review's two examples") use made-up data only, drawn from fixed seeds and computed when the
 story opens: a town of 1,500 dots and a ring of 60 people, and a network of 320 nodes. Nothing in them is a person's or a
 paper's, so they need no row above. Their voice is synthetic (no one's recording).
+
+### The living ovary: the papers behind its textbook facts
+
+Found on PubMed (the SEER page on the web), 24 December 2026; the abstract, the free full text or the page was read for what is said here, unless the row says otherwise.
+
+| Fact in the story | Source | What it says, and how far it goes |
+| --- | --- | --- |
+| About 1,000 follicles left at menopause, about 51 | ACOG and ASRM, Female age-related fertility decline, Committee Opinion 589, Fertility and Sterility 2014;101(3):633-4, doi:10.1016/j.fertnstert.2013.12.032 (PubMed 24559617). Also Faddy, Gosden, Gougeon, Richardson, Nelson, Human Reproduction 1992, doi:10.1093/oxfordjournals.humrep.a137570 | about 1,000 at 51 (the figure as seen in search results that quote the opinion; its full text could not be opened). Faddy: the same, from a model of follicle counts (abstract read) |
+| 300,000 to 400,000 at puberty | ACOG and ASRM, Committee Opinion 589 (as above). Also Tilly, Kowalski, Johnson, Hsueh, Endocrinology 1991, doi:10.1210/endo-129-5-2799 | 300,000 to 500,000 (the figure as seen in search results that quote the opinion; its full text could not be opened). Tilly: more than 400,000 (in its introduction to work on animals) |
+| 1 to 2 million at birth | ACOG and ASRM, Committee Opinion 589 (as above). Beside it Wallace and Kelsey, PLoS ONE 2010, doi:10.1371/journal.pone.0008772 | 1 to 2 million (the figure as seen in search results that quote the opinion; its full text could not be opened). **Newer counts find fewer**: Wallace and Kelsey give about 295,000 in each ovary at birth for an average menopause, from about 35,000 to over 2.5 million (full text read) |
+| An egg about 0.1 mm | McLaughlin, Albertini, Wallace, Anderson, Telfer, Molecular Human Reproduction 2018, doi:10.1093/molehr/gay002 | human eggs over 0.1 mm (grown in the laboratory) |
+| Among the largest cells | Brayboy and Wessel, Molecular Human Reproduction 2016, doi:10.1093/molehr/gav064 | eggs are usually the largest cells in the body (mammals) |
+| A follicle grows for most of a year | Gougeon, Annales d'Endocrinologie 2010, doi:10.1016/j.ando.2010.02.021; Human Reproduction 1986, doi:10.1093/oxfordjournals.humrep.a136365 | several months to the preantral stage, then about 70 days to 2 mm, then 85 days from the preantral stage to ovulation (1986). "Most of a year" is our sum, not their words |
+| The corpus luteum, about two weeks | Lenton, Landgren, Sexton, BJOG 1984, doi:10.1111/j.1471-0528.1984.tb04831.x | the luteal phase lasts 14.1 days (SD 1.4) |
+| Then a corpus albicans; how long it lasts | Joel and Foraker, American Journal of Obstetrics and Gynecology 1959 and 1960, doi:10.1016/0002-9378(59)90589-7 and 10.1016/0002-9378(60)90130-7 | **TO FILL**: the titles fit, no abstract or free text; not read |
+| No new eggs after birth, as far as known | Telfer and Anderson, Climacteric 2019, doi:10.1080/13697137.2018.1543264 | long accepted; debated again since stem-like cells were isolated |
+| GTEx donors had died, the family agreed | Carithers and others, Biopreservation and Biobanking 2015, doi:10.1089/bio.2015.0032 | deceased donors; next of kin or a legally authorised representative gave authorisation (the pilot study) |
+| The ovary ages early | Zhang and others, Human Reproduction Update 2025, doi:10.1093/humupd/dmaf002; Babayev and Duncan, Biology of Reproduction 2022, doi:10.1093/biolre/ioab241 | "earlier than the aging of many other organs"; the second says first of all organs |
+| A ripe follicle about 2 cm | Bello and others, Frontiers in Endocrinology 2026, doi:10.3389/fendo.2026.1993949 | 20 mm (SD 2.1) before ovulation |
+| An ovary about 3.5 cm long, shaped like an almond | SEER Training Modules, US National Cancer Institute, https://training.seer.cancer.gov/anatomy/reproductive/female/ovaries.html | "about the size and shape of an almond", "about 3.5 cm in length, 2 cm wide, and 1 cm thick" (page opened, 24 December 2026) |
 
 ## Inputs not in the repository
 
