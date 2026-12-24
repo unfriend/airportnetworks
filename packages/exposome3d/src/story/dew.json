@@ -4,8 +4,8 @@
   "tail": 4.0,
   "gap": {"web": 0.6, "not": 0.5, "last": 0.5, "yours": 0.6},
   "ev": [
-    {"at": 0, "on": "table", "what": "show", "dur": 1.4},
-    {"at": 0.4, "on": "europe", "what": "hide", "dur": 1.4},
+    {"at": 0, "on": "table", "what": "show", "dur": 1.1},
+    {"at": 1.1, "on": "europe", "what": "hide", "dur": 0.6},
     {"at": 0, "on": "table_dim", "what": "jump", "to": 0},
     {"at": 0, "on": "table_caffeine", "what": "jump", "to": 0},
     {"at": 0, "on": "table_limonene", "what": "jump", "to": 0},
