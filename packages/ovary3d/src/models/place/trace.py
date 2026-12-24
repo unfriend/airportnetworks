@@ -91,7 +91,7 @@ def _round(nx, ny, nz):
 
 
 @njit(parallel=True, cache=False, fastmath=True)
-def _render(W, eye, S, TN, tm, tc, tuv, kind, col, tau, emi, rough, tid, tdark, tex, lights, cells, haze, hcol, amb, spp, bounces, seed):
+def _render(W, eye, S, TN, tm, tc, tuv, tth, kind, col, tau, emi, rough, tid, tdark, tex, lights, cells, haze, hcol, amb, spp, bounces, seed, most):
     h, w = W.shape[:2]; L = np.zeros((h, w, 3), np.float32); D = np.zeros((h, w), np.float32); N = np.zeros((h, w, 3), np.float32); A = np.zeros((h, w, 3), np.float32)
     for j in prange(h):
         s6 = np.empty(6); np.random.seed(j * 7919 + 13 + seed * 104729); buf = np.zeros(48, np.float32); qq = buf[((64 - buf.ctypes.data % 64) % 64) // 4:]; iq = qq.view(np.uint32)
@@ -117,13 +117,14 @@ def _render(W, eye, S, TN, tm, tc, tuv, kind, col, tau, emi, rough, tid, tdark, 
                     m = tm[f]; b0 = 1 - u - v; nx = TN[f, 0] * b0 + TN[f, 3] * u + TN[f, 6] * v; ny = TN[f, 1] * b0 + TN[f, 4] * u + TN[f, 7] * v; nz = TN[f, 2] * b0 + TN[f, 5] * u + TN[f, 8] * v; l = math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-12; nx /= l; ny /= l; nz /= l
                     if nx * dx + ny * dy + nz * dz > 0: nx, ny, nz = -nx, -ny, -nz
                     k = tc[f]; a0 = col[m, 0] * (k[0] * b0 + k[3] * u + k[6] * v); a1 = col[m, 1] * (k[1] * b0 + k[4] * u + k[7] * v); a2 = col[m, 2] * (k[2] * b0 + k[5] * u + k[8] * v); g0, g1, g2 = tau[m, 0], tau[m, 1], tau[m, 2]
+                    if kind[m] == 3: z0 = tth[f, 0] * b0 + tth[f, 1] * u + tth[f, 2] * v; g0 *= math.exp(-.55 * z0); g1 *= math.exp(-1.35 * z0); g2 *= math.exp(-1.45 * z0)   # (thicker here, thinner there: deep red to cream)
                     if tid[m] >= 0:
                         z = tuv[f]; y = _tex(tex, tid[m], z[0] * b0 + z[2] * u + z[4] * v, z[1] * b0 + z[3] * u + z[5] * v); a0 *= math.exp(-y * tdark[m, 0]); a1 *= math.exp(-y * tdark[m, 1]); a2 *= math.exp(-y * tdark[m, 2]); g0 *= math.exp(-1.5 * y * tdark[m, 0]); g1 *= math.exp(-1.5 * y * tdark[m, 1]); g2 *= math.exp(-1.5 * y * tdark[m, 2])
                     if q == 0:
                         D[j, i] += t; N[j, i, 0] += nx; N[j, i, 1] += ny; N[j, i, 2] += nz; A[j, i, 0] += a0; A[j, i, 1] += a1; A[j, i, 2] += a2
                     if shiny: c0 += r0 * emi[m, 0]; c1 += r1 * emi[m, 1]; c2 += r2 * emi[m, 2]
                     px, py, pz = ox + dx * t, oy + dy * t, oz + dz * t; shiny = False
-                    if kind[m] == 2:   # a polished top over a plain ground
+                    if kind[m] >= 2:   # a polished top over a plain ground (3: over a leaf-like one, a wet thin skin)
                         cs = -(nx * dx + ny * dy + nz * dz); fr = .04 + .96 * (1 - min(max(cs, 0.), 1.)) ** 5
                         if np.random.random() < fr * (1.0 if rough[m] < .5 else .5) + .10:
                             wgt = fr / (fr * (1.0 if rough[m] < .5 else .5) + .10); e = rough[m]; hx, hy, hz = _round(nx, ny, nz); hx, hy, hz = nx + (hx - nx) * e, ny + (hy - ny) * e, nz + (hz - nz) * e; l = math.sqrt(hx * hx + hy * hy + hz * hz); hx /= l; hy /= l; hz /= l
@@ -142,7 +143,7 @@ def _render(W, eye, S, TN, tm, tc, tuv, kind, col, tau, emi, rough, tid, tdark, 
                                 ci = int(lt[9]) + int(va * lt[11]) * int(lt[10]) + int(ua * lt[10]); c0 += r0 * cells[ci, 0]; c1 += r1 * cells[ci, 1]; c2 += r2 * cells[ci, 2]
                             continue
                         r0 *= (1 - fr) / (1 - fr * (1.0 if rough[m] < .5 else .5) - .10); r1 *= (1 - fr) / (1 - fr * (1.0 if rough[m] < .5 else .5) - .10); r2 *= (1 - fr) / (1 - fr * (1.0 if rough[m] < .5 else .5) - .10)
-                    leaf = kind[m] == 1
+                    leaf = kind[m] == 1 or kind[m] == 3
                     _sun(S, qq, iq, lights, cells, px + nx * 1e-3, py + ny * 1e-3, pz + nz * 1e-3, nx, ny, nz, leaf, s6, False)
                     c0 += r0 * (a0 * s6[0] + g0 * s6[3]); c1 += r1 * (a1 * s6[1] + g1 * s6[4]); c2 += r2 * (a2 * s6[2] + g2 * s6[5])
                     if q == bounces: break
@@ -152,14 +153,14 @@ def _render(W, eye, S, TN, tm, tc, tuv, kind, col, tau, emi, rough, tid, tdark, 
                         else: r0 *= g0 / (1 - pr); r1 *= g1 / (1 - pr); r2 *= g2 / (1 - pr); nx, ny, nz = -nx, -ny, -nz
                     else: r0 *= a0; r1 *= a1; r2 *= a2
                     dx, dy, dz = _round(nx, ny, nz); ox, oy, oz = px + nx * 1e-3, py + ny * 1e-3, pz + nz * 1e-3
-                top = max(c0, c1, c2); cap = 1. if top < 6. else 6. / top   # (a lone spark is held down)
+                top = max(c0, c1, c2); cap = 1. if top < most else most / top   # (a lone spark is held down)
                 L[j, i, 0] += c0 * cap; L[j, i, 1] += c1 * cap; L[j, i, 2] += c2 * cap
             for z in range(3): L[j, i, z] /= spp; N[j, i, z] /= spp; A[j, i, z] /= spp
             D[j, i] /= spp
     return L, D, N, A
 
 
-def render(V, F, NV, C, UV, mat, mats, tex, lights, haze=0., hcol=(1, 1, 1), amb=(0, 0, 0), w=512, h=256, spp=16, bounces=3, seed=0, eye=(0., 0., 0.)):
+def render(V, F, NV, C, UV, mat, mats, tex, lights, haze=0., hcol=(1, 1, 1), amb=(0, 0, 0), w=512, h=256, spp=16, bounces=3, seed=0, eye=(0., 0., 0.), most=6., thick=None):
     """mats: [{ kind, col, tau, emi, rough, tex, dark }]; lights: [{ at, a, b, cells (rows of rgb), both }]"""
     S = tree(V, F); TN = NV[F].reshape(-1, 9).astype(np.float64); tc = C[F].reshape(-1, 9).astype(np.float64); tuv = UV[F].reshape(-1, 6).astype(np.float64)
     g = lambda k, d: np.array([m.get(k, d) for m in mats], np.float64)
@@ -169,7 +170,7 @@ def render(V, F, NV, C, UV, mat, mats, tex, lights, haze=0., hcol=(1, 1, 1), amb
         power.append(c.mean() * np.linalg.norm(np.cross(l['a'], l['b'])) * l.get('share', 1.))
     ls = np.array(ls, np.float64); ls[:, 13] = np.array(power) / sum(power)
     W, _ = dirs(w, h)
-    return _render(W.astype(np.float64), tuple(map(float, eye)), S, TN, mat.astype(np.int64), tc, tuv, g('kind', 0).astype(np.int64), g('col', (.5, .5, .5)), g('tau', (0, 0, 0)), g('emi', (0, 0, 0)), g('rough', .5), g('tex', -1).astype(np.int64), g('dark', (0, 0, 0)), tex, ls, np.concatenate(cs), haze, tuple(map(float, hcol)), tuple(map(float, amb)), spp, bounces, seed)
+    return _render(W.astype(np.float64), tuple(map(float, eye)), S, TN, mat.astype(np.int64), tc, tuv, (np.zeros(len(V)) if thick is None else thick)[F].astype(np.float32), g('kind', 0).astype(np.int64), g('col', (.5, .5, .5)), g('tau', (0, 0, 0)), g('emi', (0, 0, 0)), g('rough', .5), g('tex', -1).astype(np.int64), g('dark', (0, 0, 0)), tex, ls, np.concatenate(cs), haze, tuple(map(float, hcol)), tuple(map(float, amb)), spp, bounces, seed, float(most))
 
 
 @njit(parallel=True, cache=True, fastmath=True)

@@ -55,6 +55,7 @@ function frame(now, xrFrame) {
   updateLight(xr);
   updateSets(S, tSet, dt, APP.mode === 'story');
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
+  xrApart(xr);   // (engine/e5_xr.js: the ovary and the page, each at its own place while the one goes and the other comes)
   // what explore mode asked to do once the sets show its pick
   if (NEXT.length) { const fs = NEXT.splice(0); if (APP.mode === 'explore') for (const f of fs) f(); }
   if (xr) xrUpdate(S);

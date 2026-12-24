@@ -55,7 +55,7 @@ const line = (label, c) => { const ms = msOf(c); return `${label.padEnd(10)} ${m
 
 const app = await start(), pg = await app.page({ w: 960, h: 540, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
 await pg.p.evaluate(() => HOST.cur.peek('GL.seat = true'));   // (a scene that stands otherwise round you in a headset stands so here: src/pages.mjs)
-await pg.p.evaluate(([src, P]) => { window.__cnt = HOST.cur.peek(`(() => { const PRICES = ${JSON.stringify(P)}, RAW = GL.renderer.render; return (${src})(); })()`); window.__place = HOST.cur.peek('(s => () => { const t = APP.t; xrPlace(storyCam(s), 0); })'); }, [counter.toString(), PRICE]);
+await pg.p.evaluate(([src, P]) => { window.__cnt = HOST.cur.peek(`(() => { const PRICES = ${JSON.stringify(P)}, RAW = GL.renderer.render; return (${src})(); })()`); window.__place = HOST.cur.peek('(s => () => { const t = APP.t; xrPlace(storyCam(s), 0); xrApart(true); })'); }, [counter.toString(), PRICE]);
 if (flag('--calibrate')) {
   const src = fs.readFileSync(path.join(here, 'gate.mjs'), 'utf8'), a = src.indexOf('async function gate('), b = src.indexOf('\n}\n', a) + 2;
   const names = ['solid', 'beads', 'links', 'linkhalf', 'beadnear', 'linknear', 'net', 'netnear', 'trisA'], took = { solid: .9, beads: 1.04, links: 2.83, linkhalf: 1.34, beadnear: 1.63, linknear: 5.56, net: 4.37, netnear: 6.02, trisA: 1.33 };
