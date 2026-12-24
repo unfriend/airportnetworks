@@ -16,11 +16,11 @@ uniform sampler2D uDawn, uSkyL, uBounce, uCandle, uStoL, uSunL; uniform vec3 uCD
 const vec3 PW = ${g3(PW)}, UW = ${g3(UW)}, NW = ${g3(NW)}, SUN = ${g3(SUN)}, FP = ${g3(M.FP)}, FN = ${g3(M.FN)}, FU = ${g3(FU)}, FV = ${g3(FV)};
 float sq(float x) { return x * x; }
 // all the light that falls on a place of the chart; sun: the sun's own, apart
-float gWarm = 1.0;   // (the wall's own share of the candle and the stove: it goes into the dark towards the right, as if a cupboard stood there)
+float gSoft = 1.0, gWarm = 1.0;   // (the wall's own share of the candle and the stove: it goes into the dark towards the right, as if a cupboard stood there)
 vec3 wLit(vec2 uv, vec3 td, vec3 tr, out float sun, float lod) {
   vec3 L = vec3(0.0); sun = 0.0;
   if (uRise < 0.999) L += uCD * td * sq(textureLod(uDawn, uv, lod).r);
-  if (uRise > 0.001) { L += uCS * td * sq(textureLod(uSkyL, uv, lod).r) + uCB * tr * sq(textureLod(uBounce, uv, max(lod - 1.0, 0.0)).r); sun = sq(textureLod(uSunL, uv, lod + 1.0).r); }
+  if (uRise > 0.001) { L += uCS * td * sq(textureLod(uSkyL, uv, lod).r) + uCB * tr * sq(textureLod(uBounce, uv, max(lod - 1.0, 0.0)).r); sun = sq(textureLod(uSunL, uv, lod + gSoft).r); }
   if (uCC.r > 0.0) L += uCC * gWarm * sq(textureLod(uCandle, uv, max(lod - 1.0, 0.0)).r);
   L += uCW * gWarm * sq(textureLod(uStoL, uv, max(lod - 1.0, 0.0)).r);
   return L;
@@ -29,7 +29,7 @@ float wBox(float x, float h, float s) { return smoothstep(-s, s, x + h) - smooth
 // what a polished thing sees of the room from p along r, blurred by sp (a tangent)
 vec3 wEnv(vec3 p, vec3 r, float sp) {
   vec3 e = uRoomC * (0.55 + 0.45 * r.y); float n = -dot(r, NW);
-  if (n > 0.02) { float t = dot(p - PW, NW) / n; vec3 h = p + r * t - PW; float u = dot(h, UW), w = h.y, s = 0.004 + t * sp, a = wBox(u, ${n1(HW)}, s) * wBox(w, ${n1(HH)}, s), b = min(wBox(u, ${n1(BAR)}, s) + wBox(w, ${n1(BAR)}, s), 1.0), c = wBox(u, ${n1(HW + .10)}, s + 0.04) * wBox(w, ${n1(HH + .08)}, s + 0.04); e += uWinC * (a * (1.0 - b)) * (0.75 + 0.5 * w) + uRevC * max(c - a, 0.0); }
+  if (n > 0.02) { float t = dot(p - PW, NW) / n; vec3 h = p + r * t - PW; float u = dot(h, UW), w = h.y, s = 0.004 + t * sp, a = wBox(u, ${n1(HW)}, s) * wBox(w, ${n1(HH)}, s), b = min(wBox(u, ${n1(BAR)}, s) + wBox(w, ${n1(BAR)}, s), 1.0), c = wBox(u, ${n1(HW + .10)}, s + 0.04) * wBox(w, ${n1(HH + .08)}, s + 0.04); e += (uWinC * (a * (1.0 - b)) * (0.75 + 0.5 * w) + uRevC * max(c - a, 0.0)) * smoothstep(0.0, 0.06 + 2.2 * sp, n); }
   { vec3 q = vec3(2.35, -0.12, 1.45) - p; e += uCW * (0.9 * exp2((dot(q, r) / length(q) - 1.0) / (0.010 + 0.5 * sp * sp)) / (1.0 + 30.0 * sp * sp)); }   // (the stove)
   n = -dot(r, FN);
   if (n > 0.02) { float t = dot(p - FP, FN) / n; if (t > 0.0) { vec3 h = p + r * t - FP; float s = 0.05 + t * sp; e += uFilC * (wBox(dot(h, FU), ${n1(M.FS[0] / 2)}, s) * wBox(dot(h, FV), ${n1(M.FS[1] / 2)}, s)); } }
@@ -65,8 +65,9 @@ varying vec2 vUv2; varying vec3 vTd, vTr; flat varying vec4 vKi; flat varying fl
   if (ki > 1.5 && ki < 2.5) { float s1 = texture(uGrain, vec3(vUv * vec2(3.0, 150.0), 2.0)).z, s2 = texture(uGrain, vec3(vUv.yx * vec2(3.0, 190.0) + 0.37, 2.0)).z; N = normalize(mix(Ng, N, 0.35 + 0.9 * abs(s1 + s2 - 1.0))); al *= 1.0 + 0.22 * (s1 + s2 - 1.0); }   // (linen: each thread thicker here, thinner there)
   if (ki > 6.5 && ki < 7.5) { vec2 q = vUv * 170.0, i = floor(q), h = fract(sin(vec2(dot(i, vec2(127.1, 311.7)), dot(i, vec2(269.5, 183.3)))) * 43758.5453); float r = 0.05 + 0.12 * h.x * h.y, w = 0.7 * length(fwidth(q)); al *= 1.0 - 0.55 * step(0.68, fract(h.x * 13.7 + h.y * 5.3)) * smoothstep(r + w + 0.02, r - w, length(fract(q) - 0.2 - 0.6 * h)) * smoothstep(0.9, 0.3, w); }   // (iron specks in the glaze)
   al *= 1.0 + vGr * 2.0 * (g.z - 0.5); rough = clamp(rough + 0.5 * vKi.z * (g.w - 0.5), 0.03, 1.0);
+  float ld = textureQueryLodFix(vUv); if (ki > 3.5 && ki < 4.5) gSoft = max(3.2 - ld, 1.0);   // (the low sun makes every pore of the toast a crater)
   if (ki > 14.5 && ki < 15.5) { float w = dot(vP - PW, UW); gWarm = w > 0.33 ? 1.0 - 0.96 * smoothstep(0.35, 1.42, w) : 1.0; }
-  vec3 L = wLit(vUv, vTd, vTr, sun, textureQueryLodFix(vUv)); float open = smoothstep(0.0, 0.05, dot(L, vec3(0.3, 0.55, 0.15)) / uExp); L *= wShade(vP);
+  vec3 L = wLit(vUv, vTd, vTr, sun, ld); float open = smoothstep(0.0, 0.05, dot(L, vec3(0.3, 0.55, 0.15)) / uExp); L *= wShade(vP);
   vec3 toW = normalize(PW + NW * 0.05 - vP); L *= max(1.0 + 1.3 * dot(N - Ng, mix(toW, normalize(FP - vP), 0.35)), 0.2);
   float ns = max(dot(N, -SUN), 0.0) / max(dot(Ng, -SUN), 0.12); vec3 S = uCU * sun, c;
   if (ki > 9.5 && ki < 10.5) { float d = distance(vP, ${g3(M.wick)}); L += uCC * (0.55 * exp(-d * 13.0)) * vec3(1.0, 0.72, 0.42); }   // (the flame lights the wax it stands on from within)
@@ -103,7 +104,7 @@ vec3 wSky(vec3 q, vec3 d, float soft, float blur) {
   vec3 c = mix(mix(la, lb, uRise), mix(a, b, uRise), k);
   // a tree near the house, a little out of focus: what the web is seen against
   t = (q.z + 3.0) / max(-d.z, 0.02); vec2 p = q.xy + d.xy * t, w = vec2(p.x + 1.95, 2.10 - p.y) / 3.4; float m = mix(texture(uTree, w).r, texture(uTreeB, w).r, blur);
-  c = mix(c, mix(vec3(0.010, 0.016, 0.019), vec3(0.020, 0.024, 0.014) + vec3(0.30, 0.17, 0.045) * (1.0 - m) * exp2((s - 1.0) * 3.0), uRise), min(m * 1.04, 0.985));
+  c = mix(c, mix(vec3(0.010, 0.016, 0.019), vec3(0.020, 0.024, 0.014) + c * vec3(0.55, 0.42, 0.16) * (1.0 - m) * exp2((s - 1.0) * 1.5), uRise), min(m * 1.04, 0.985));
   return c * uExp;
 }`;
   const tree = n => { const t = pic(n); t.value.wrapS = t.value.wrapT = THREE.MirroredRepeatWrapping; return t; }, uSky = { uRise: uns.uRise, uExp: uns.uExp, uHaze: v(1), uTree: tree('tree'), uTreeB: tree('treeb') };
@@ -213,7 +214,7 @@ vec4 pNo(int u, float a, float r, int na, int nr, int base) { int i = int(floor(
   const uWeb = v(0, 0, 0, 0), uWebL = v(0, 0, 0), SHAKE = `uniform vec4 uWeb; uniform vec3 uWebL;
 // how the web gives: x how heavy with water, y the touch's strength, z its time
 vec3 wGive(vec3 P) { vec3 q = P - ${g3(web0)}; float u = dot(q, ${g3(UW)}) / ${n1(WS[0])}, w = q.y / ${n1(WS[1])}, r = min(length(vec2(u, w)), 1.25), m = max(1.0 - r * r / 1.44, 0.0), a = uWeb.y * m * (sin(uWeb.z * 31.0 - r * 5.0) * exp(-uWeb.z * 1.25) + 0.45 * sin(uWeb.z * 47.0 + 3.0 * u - r * 7.0) * exp(-uWeb.z * 2.2)); float idle = 0.0012 * m * sin(uT * 1.7 + 2.0 * w); return ${g3(NW)} * (0.020 * a + idle) + vec3(0.0, -0.010 * uWeb.x * m + 0.006 * a, 0.0); }`;
-  const web = FX.threads(set, strands, { light: 1, minPx: .55, order: 60, uniforms: { uWeb, uWebL }, head: '#ifdef attribute\n' + SHAKE + '\n#endif', move: `{ A += wGive(A); B += wGive(B); vec3 M0 = 0.5 * (A + B), E0 = normalize(fxEye() - M0), T0 = normalize(B - A), H0 = normalize(E0 + ${g3(SUN.map(x => -x))}); float g = abs(dot(T0, H0)), s = exp2(-g * g * 900.0); light *= uWebL.x + uWebL.y * s * (0.4 + 0.6 * fract(iAux.z * 7.0)); col *= mix(vec3(1.0), 0.7 + 0.6 * cos(6.2832 * (fract(iAux.z * 3.0) + vec3(0.0, 0.33, 0.67))), 0.30 * s); }` }); web.name = 'web'; set.group.add(web);
+  const web = FX.threads(set, strands, { light: 1, minPx: .55, order: 60, uniforms: { uWeb, uWebL }, head: '#ifdef attribute\n' + SHAKE + '\n#endif', move: `{ A += wGive(A); B += wGive(B); vec3 M0 = 0.5 * (A + B), E0 = normalize(fxEye() - M0), T0 = normalize(B - A), H0 = normalize(E0 + ${g3(SUN.map(x => -x))}); float g = abs(dot(T0, H0)), s = exp2(-g * g * 900.0); light *= (uWebL.x + uWebL.y * s * (0.4 + 0.6 * fract(iAux.z * 7.0))) * mix(smoothstep(1.45, 0.60, length(fxEye() - M0)), 1.0, uWeb.x); col *= mix(vec3(1.0), 0.7 + 0.6 * cos(6.2832 * (fract(iAux.z * 3.0) + vec3(0.0, 0.33, 0.67))), 0.30 * s); }` }); web.name = 'web'; set.group.add(web);
   // drops: strung evenly on the sticky thread, larger towards the middle of each span, where it hangs, and where threads cross; between two of them often a tiny one. b: when each has begun to gather
   const drops = [], rd = K.rng(5), drop = (p, r, b) => drops.push([p, r, b]);
   for (let t = 0; t < W.T; t++) for (let k = 0; k < W.S; k++) {
@@ -239,8 +240,8 @@ vec3 wGive(vec3 P) { vec3 q = P - ${g3(web0)}; float u = dot(q, ${g3(UW)}) / ${n
   const H = ['caffeine', 'limonene', 'bap'].map(n => MOL.hero(K, set, n)), FROM = { caffeine: [M.cup[0] - .02, M.level + .004, M.cup[2] + .02], limonene: [M.lemon[0] + .02, M.lemon[1] + .02, M.lemon[2] + .10], bap: [M.burnt[0], M.burnt[1] + .008, M.burnt[2]] }, here = { caffeine: [0, 0, 0], limonene: [0, 0, 0], bap: [0, 0, 0] }, KEYS = ['table_caffeine', 'table_limonene', 'table_bap'];
   // the room's light on them: the window's, cool, from the upper left, the stove's, warm, from the right; as the room goes dark they come into the light the next scene shows them in
   const mu = H[0].mat.uniforms, usual = ['uKey', 'uKeyC', 'uShR', 'uShG', 'uShB', 'uGain'].map(k => [k, mu[k]]), own = {}, U4 = (x, y, z, w) => new THREE.Vector4(x, y, z, w); for (const [k, q] of usual) own[k] = { value: q.value.clone() }; for (const h of H) Object.assign(h.mat.uniforms, own);
-  const toF = unit([M.FP[0], M.FP[1] - .15, M.FP[2] - .1]), toS = SUN.map(x => -x), DIM = { uKey: new THREE.Vector3(...toF), uKeyC: new THREE.Vector3(.74, .90, 1.15), uShR: U4(.150, -.04, .02, .130), uShG: U4(.045, .010, .01, .085), uShB: U4(-.050, .045, .00, .080), uGain: U4(1, 1, .34, 1) }, DAY = { uKey: new THREE.Vector3(...toS), uKeyC: new THREE.Vector3(1.25, .84, .50), uShR: U4(.06, .03, .02, .20), uShG: U4(.03, .04, .02, .17), uShB: U4(-.02, .06, .02, .16), uGain: U4(1, 1, .5, 1) };
-  const light = (sun, w) => { for (const [k, q] of usual) { const o = own[k].value; o.copy(DIM[k]).lerp(DAY[k], sun); if (k === 'uGain') o.multiply(q.value); o.lerp(q.value, w); if (k === 'uKey') o.normalize(); } };
+  const toS = SUN.map(x => -x), DIM = { uKey: new THREE.Vector3(...unit([-.86, .42, .16])), uKeyC: new THREE.Vector3(.92, 1.22, 1.70), uShR: U4(.165, -.04, -.01, .112), uShG: U4(.046, .015, -.01, .076), uShB: U4(-.068, .045, -.02, .082), uGain: U4(1, 1, .30, 1) }, DAY = { uKey: new THREE.Vector3(...toS), uKeyC: new THREE.Vector3(1.25, .84, .50), uShR: U4(.06, .03, .02, .20), uShG: U4(.03, .04, .02, .17), uShB: U4(-.02, .06, .02, .16), uGain: U4(1, 1, .5, 1) };
+  const lit = usual.map(([k, q]) => ({ o: own[k].value, q: q.value, a: DIM[k], b: DAY[k], gain: k === 'uGain', dir: k === 'uKey' })), light = (sun, w) => { for (let i = 0; i < lit.length; i++) { const l = lit[i]; l.o.copy(l.a).lerp(l.b, sun); if (l.gain) l.o.multiply(l.q); l.o.lerp(l.q, w); if (l.dir) l.o.normalize(); } };
   const low = {}, under = n => { const p = here[n], q = low[n] || (low[n] = [0, 0, 0]); q[0] = p[0]; q[1] = p[1] - J.three[n].r * .92; q[2] = p[2] + .05; return q; };
   const DAWN = [3.9, 4.5, 5.5], STOV = [1.55, .74, .30], SKYR = [2.35, 2.30, 2.30], SUNC = [2.35, 1.42, .66], BOUN = [2.7, 1.9, 1.15], CAND = [4.6, 2.35, .82], set3 = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
   return Object.assign(set, {
@@ -257,7 +258,7 @@ vec3 wGive(vec3 P) { vec3 q = P - ${g3(web0)}; float u = dot(q, ${g3(UW)}) / ${n
       const cy = (SE[0] - 1) * SE[3], age = (SE[1] - 1) * SE[4]; for (let k = 0; k < 2; k++) { const q = ((t * .8 + 40 + k * cy / 2) % cy + cy) % cy, w = st(q / (.3 * cy)) * st((cy - q) / (.3 * cy)); uPa.value[1 + k].set(M.cup[0], M.level + .002, M.cup[2], 1); uPb.value[1 + k].set(q, w * .30 * ex * (1 - .4 * S.table_caffeine), age, k * 2.1); uPc.value[1 + k].set(1, 1, 1.02); }
       for (let i = 0; i < 3; i++) {
         const h = H[i], e = S[KEYS[i]], a = FROM[h.name], b = J.three[h.name], up = Math.pow(e, .8), p = here[h.name]; p[0] = mix(a[0], b.at[0], e) + .05 * Math.sin(Math.PI * e) * (i - 1); p[1] = mix(a[1], b.at[1], up); p[2] = mix(a[2], b.at[2], e); h.put(p[0], p[1], p[2], b.r * mix(.035, 1, Math.pow(e, 1.6)), Math.min(1, e * 14)); h.tumble(t);
-        if (i) { const w = 2 + i, on = e > 0 && e < 1 ? st(e / .10) * st((1 - e) / .6) : 0; uPa.value[w].set(a[0], a[1], a[2], i === 1 ? .55 : .75); uPb.value[w].set(1.2 + 3.1 * e, on * (i === 1 ? .22 : .6) * mix(1, ex, .6), 1.5, 2.2 * i); uPc.value[w].set(...WISP[i]); }
+        if (i) { const w = 2 + i, on = e > 0 && e < 1 ? st(e / .10) * st((1 - e) / .6) : 0; uPa.value[w].set(a[0], a[1], a[2], i === 1 ? .55 : .75); uPb.value[w].set(1.2 + 3.1 * e, on * (i === 1 ? .22 : .6) * mix(1, ex, .6), 1.5, 2.2 * i); uPc.value[w].fromArray(WISP[i]); }
       }
       light(sun, st((S.table_dim - .5) / .5)); for (let i = 0; i < 3; i++) { const h = H[i], p = here[h.name]; uns.uMol.value[i].set(p[0], p[1], p[2], h.mesh.visible ? h.mesh.scale.x : 0); }
       smoke.visible = true;

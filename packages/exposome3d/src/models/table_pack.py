@@ -87,6 +87,12 @@ q = each(B['sun'], 'cloth'); m = np.zeros((2048, 2048), bool); m[q] = True; sh =
 m = np.zeros((1024, 1024), bool); m[each(B['dawn'], 'cloth')] = True
 for k, g in (('dawn', 1.), ('risesky', 1.)): B[k] = np.where(m[..., None], np.maximum(B[k] + g * gaussian_filter(.94 * d1 - d2, 2.2)[..., None], .15 * B[k]), B[k])
 
+# the wall begins a little under the opening's rounded edge: the places of the chart that lie there (and a texel round them) got no light, and take it from beside them
+from scipy.ndimage import distance_transform_edt
+for k in B:
+    n = B[k].shape[0]; px = 1 / (WALLM[0, 0] * (512 if k in ('candle', 'stove') else n)); y, x = np.mgrid[:n, :n]; ab = np.linalg.solve(WALLM[:, :2], np.stack([(x.ravel() + .5) / n - WALLM[0, 2], (y.ravel() + .5) / n - WALLM[1, 2]])).reshape(2, n, n); d = np.maximum(np.abs(ab[0]) - (HW + .012 + SPLAY), ab[1] - (HH + .012 + .055)); inside = np.zeros((n, n), bool); inside[each(B[k], 'wall')] = True
+    dark = inside & (d < .004 + 1.5 * px) & (ab[1] > -HH - .01); ok = inside & ~dark; i = distance_transform_edt(~ok, return_distances=False, return_indices=True); B[k] = np.where(dark[..., None], B[k][i[0], i[1]], B[k])
+
 # ------------------------------------------------------------------ pictures: how much light, and beside it, corner by corner, its colour --
 LUM = np.array([.30, .55, .15], np.float32); TOP = dict(dawn=1., risesky=1., risesun=.5, candle=1.6, stove=1., sun=4.5)
 def webp(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'WEBP', quality=q, method=6); return f.getvalue()
