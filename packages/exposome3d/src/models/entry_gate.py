@@ -93,18 +93,8 @@ def part_fg(n=30, step=1.55):
     Y = X.copy(); Y[:, 1:-1] = .5 * X[:, 1:-1] + .25 * (X[:, :-2] + X[:, 2:]); Y[:, 1:-1] = .5 * Y[:, 1:-1] + .25 * (Y[:, :-2] + Y[:, 2:]); X = Y; rr = np.hypot(X[..., 0], X[..., 2]); say(f'   {m} threads, r {rr.min():.1f} to {rr.max():.1f}, y {X[..., 1].min():.1f} to {X[..., 1].max():.1f}, z to {X[..., 2].max():.1f}'); return dict(mesh={}, fg=np.clip(np.round(X * 400), -32767, 32767).astype(np.int16), n=n)
 
 def part_about():
-    """Who stands about the gate: ribosomes on the skin's outer side (4UG0, a human one), and one of a cell's commonest proteins, coarse"""
-    p = os.path.join(PDB, '4UG0.cif.gz')
-    if not os.path.exists(p): urllib.request.urlretrieve('https://files.rcsb.org/download/4UG0.cif.gz', p)
-    s = gemmi.read_structure(p); s.setup_entities(); X, C = [], []
-    for ch in s[0]:
-        for r in ch:
-            for a in r:
-                if a.name in ('CA', 'P'): X.append(a.pos.tolist()); C.append(ch.name)
-    X = np.array(X) / 10; C = np.array(C); big = np.array([c.startswith('L') for c in C]); o = X.mean(0); up = X[~big].mean(0) - X[big].mean(0); up /= np.linalg.norm(up)   # (the small half up, away from the skin it stands on)
-    A = Atoms(X - o, C, np.arange(len(X)), C, C, np.array(['C'] * len(X))); x = norm(np.cross(up, [.3, .2, 1])); Q = np.stack([x, up, np.cross(x, up)]); A = A.at(Q); rna = np.array([c in ('L5', 'L7', 'L8', 'S2') for c in A.c]); say('   ribosome', len(A), A.x.min(0).round(1), A.x.max(0).round(1), sorted(set(C))[:6])
-    m = skin(A, 3000, .7, .5, grow=3.6, soft=.4, nsoft=.5); paint(m, A, lambda A: np.array([lin(('#8f8a72' if q else '#a79f86') if b else ('#7f8f7c' if q else '#97a68c')) for q, b in zip(rna, big)]), 0, .7); light(m, rays=160, reach=9); m.set(key=1.0); lo = float(m.pos[:, 1].min())
-    e = small('3B97', 420, ['#8fa6a4', '#a0b2ae'], .45, chains='AB', nsoft=.75); light(e, rays=96, reach=2.5); e.set(key=1.0); return dict(mesh=dict(ribo=m, eno=e), low=round(lo, 2))
+    """One of a cell's commonest proteins (enolase), coarse, for the crowd about the gate"""
+    e = small('3B97', 420, ['#8fa6a4', '#a0b2ae'], .45, chains='AB', nsoft=.75); light(e, rays=96, reach=2.5); e.set(key=1.0); return dict(mesh=dict(eno=e))
 
 def part_held():
     M = get_hold(); m = join([M[k] for k in ('ha', 'hb', 'xap')]); t = cKDTree(m.pos); at = m.at; q = simplify(Mesh(m.pos, m.idx, m.nrm), 11000); _, i = t.query(q.pos); q.at = {k: v[i] for k, v in at.items() if k != 'kind'}; say('   held', q.tris); return dict(mesh=dict(held=q))
@@ -119,4 +109,4 @@ if __name__ == '__main__':
     again = sys.argv[1:]; V = {k: get(k, again) for k in PARTS}; M = {}
     for v in V.values(): M.update(v['mesh'])
     for m in M.values(): [m.at.pop(k, None) for k in ('sky', 'thin')]
-    write('entry_gate', meshes=M, arrays={'fg': V['fg']['fg']}, meta=dict(fgn=V['fg']['n'], seam=SEAM, half=HALF, th=TH, ribo=V['about']['low']))
+    write('entry_gate', meshes=M, arrays={'fg': V['fg']['fg']}, meta=dict(fgn=V['fg']['n'], seam=SEAM, half=HALF, th=TH))
