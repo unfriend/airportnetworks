@@ -30,7 +30,7 @@ const XDEF = {
   ill: { first: -1, kind: 'int', ok: v => v >= -1 && v < FACTS.diseases, set: d => pickIll(d, false) },
   grp: { first: -1, kind: 'int', ok: v => v >= -1 && v < EXPO.groups.length, set: g => pickGroup(g, false) },
 };
-const COLLAB_V = 2;
+const COLLAB_V = 3;
 // each person's own: a search that found nothing
 const PX = { miss: '' };
 const QUICK = { sub: ['caffeine', 'bap', 'ozone', 'pill', 'limonene', 'endrin'], gene: ['ESR2', 'TNF', 'CASP3', 'F2'], ill: ['Asthma', 'Osteoporosis', 'Breast Neoplasms', 'Parkinson Disease'] };

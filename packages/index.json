@@ -1211,11 +1211,12 @@
       "icon": "exposome3d.table",
       "needs": 365,
       "engine": 1,
-      "fp": "7fc5bdaa6bc4c0ce",
-      "bytes": 7527731,
+      "fp": "29dc9a6e1de7120e",
+      "bytes": 8664617,
       "files": {
         "data/clot.bin": "cfbaa77f90470094",
         "data/entry.bin": "c6f9a6a39059f97b",
+        "data/europe.bin": "ce66fe3be331a5f4",
         "data/genes.bin": "fc43a8aca4b96767",
         "data/genome.bin": "2782a6a1e3265f49",
         "data/heroes.bin": "37a7010c3a9399d4",
@@ -1225,7 +1226,7 @@
         "data/pair.bin": "6d2398b84e24bf44",
         "data/subs.bin": "440e73315a2ffcb9",
         "data/web.bin": "8f4c5fe48b013caf",
-        "main.js": "bf88a8e978f7328b",
+        "main.js": "d7b13c3d65e3cdf5",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "dbece4d8551fe764"
       }
