@@ -1,0 +1,59 @@
+// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
+const WAY = ({ C, face, ground, at, UM, NM }) => [
+  [0, C, 7700000, face(28, 44)],   // title +0
+  [33.66, C, 7200000, face(38, -52)],   // wave.start +0
+  [49.97, C, 7200000, face(38, -52)],   // wave.fold +0
+  [73.64, C, 7200000, face(38, -52)],   // wave.vienna +3
+  [76.68, C, 6600000, face(44, -30)],   // arrive.plane +0
+  [81.23, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
+  [85.89, [0, 0, 0], 9000, ground(52, 30)],   // arrive.nobody +1.5
+  [89.07, [60, 0, -120], 700, ground(24, 10)],   // arrive.nobody +5
+  [93.65, [0, 4, 0], 75, ground(24, 5)],   // arrive.you -0.6
+  [96.56, [0, 2, 0], 6, ground(20, 1)],   // arrive.you +2.6
+  [100.55, [0, 1.2, 0], 1.15, ground(8)],   // breath.friend +0.3
+  [104.82, [0, 1.42, 0], 0.52, ground(4)],   // breath.cloud +0
+  [116.81, [.03, 1.5, 0], 0.33, ground(3)],   // breath.in +1
+  [122.26, [.10, 1.51, 0], 0.25, ground(3)],   // breath.in +7
+  [127.42, [.215, 1.50, 0], 0.1, ground(3)],   // inside.nose +1.5
+  [136.85, [.222, 1.525, 0], 0.055, ground(5)],   // inside.catch +2
+  [143.33, at(-.008, .004), 0.024, ground(7)],   // inside.spot +1
+  [146.51, at(-.001, .0006), 0.004, ground(11)],   // inside.spot +4.5
+  [152.19, at(0, 0), 0.00012, ground(18)],   // carpet.hairs +1
+  [155.83, at(0, 2 * UM), 0.000036, ground(17)],   // carpet.hairs +5
+  [168.95, at(0, 4 * UM), 0.000022, ground(15)],   // carpet.belt +8
+  [175.55, at(0, 5 * UM), 0.000009, ground(15)],   // carpet.race +3
+  [180.55, at(0, 1.2 * UM), 0.0000012, ground(15)],   // carpet.race +8.5
+  [184.64, at(0, 50 * NM), 1e-7, ground(11)],   // door.size +1.2
+  [193.62, at(0, 30 * NM), 8.5e-8, ground(10)],   // door.sugar +1
+  [203.85, at(0, 5 * NM), 1.1e-7, ground(11)],   // door.carried +2
+  [210.67, at(0, -80 * NM), 1.6e-7, ground(10)],   // door.carried +9.5
+  [215.17, at(.15 * UM, -1.6 * UM), 5.2e-7, ground(8)],   // ride.rails +2.5
+  [222.45, at(.8 * UM, -7.2 * UM), 5.6e-7, ground(8)],   // ride.rails +10.5
+  [225.74, at(1 * UM, -9 * UM), 1.25e-7, ground(8)],   // ride.acid +2
+  [242.41, at(1 * UM, -9.05 * UM), 1.3e-7, ground(8)],   // ride.eight +1.5
+  [252.46, at(1.2 * UM, -11.2 * UM, -.8 * UM), 9e-7, ground(14)],   // copy.gate +1
+  [257.01, at(1.5 * UM, -13.45 * UM, -2.5 * UM), 1.5e-7, ground(30)],   // copy.gate +6
+  [260.19, at(1.5 * UM, -14.0 * UM, -2.8 * UM), 1.6e-7, ground(28)],   // copy.gate +9.5
+  [264.53, at(1.3 * UM, -17 * UM, -4 * UM), 0.0000014, ground(10)],   // copy.work +2.5
+  [290.76, at(1.3 * UM, -17 * UM, -4 * UM), 0.00000175, ground(10)],   // copy.hubs +9
+  [292.22, at(0, -9 * UM), 0.0000105, ground(12)],   // out.bud -0.6
+  [295.13, at(0, .15 * UM), 6e-7, ground(20)],   // out.bud +2.6
+  [300.4, at(0, .25 * UM), 7.5e-7, ground(20)],   // out.bud +8.4
+  [304.69, at(0, 0), 0.0003, ground(46)],   // out.ring +3
+  [309.78, at(0, 0), 0.00042, ground(46)],   // out.ring +8.6
+  [313.33, [.10, 1.5, 0], 0.33, ground(5)],   // out.you +2
+  [318.33, [0, 1.35, 0], 1.3, ground(9)],   // out.you +7.5
+  [321.45, [.06, 1.45, 0], 0.8, ground(7)],   // cut.again +1.2
+  [327.45, at(0, 45 * NM), 1e-7, ground(11)],   // cut.anti +0.6
+  [334.36, at(0, 45 * NM), 1.1e-7, ground(11)],   // cut.anti +8.2
+  [336.55, at(0, 0), 0.0003, ground(46)],   // cut.alarm +1.2
+  [342.36, at(0, 0), 0.0004, ground(46)],   // cut.alarm +7.6
+  [344.4, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
+  [351.49, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +9
+  [354.82, [0, 0, 0], 900, ground(28, 10)],   // cut.time +0.8
+  [357.36, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
+  [360, C, 7000000, face(40, 4)],   // cut.time +6.5
+  [375.53, C, 7700000, face(30, 40)],   // cut.last +11.5
+];
+// explore mode's stops on it
+const STOPS = { "globe": 36.39, "map": 67.41, "vienna": 90.44, "hall": 108.45, "nose": 136.85, "lawn": 164.4, "door": 196.35, "ride": 228.46, "nucleus": 275.98 };

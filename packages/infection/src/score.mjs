@@ -1,0 +1,162 @@
+// The score: every word of the story, how long the voice takes over it, and everything that moves, said by line ("two seconds into this line"), so that a
+// changed sentence moves all that belongs to it. Writes timeline.json, text.json's story part and sets/way.js (the way of the view). Not part of the story itself.
+// usage: node packages/infection/src/score.mjs            writes the three files
+//        node packages/infection/src/score.mjs --times    also prints when each line begins (story seconds, and the recording's, 1.1 times as long)
+// The narration's own table (timeline.json, narration) is kept as it is while its last pair is still the story's end; else it is laid out anew by tools/voice/narrate.mjs.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), RATE = 1.1, LEAD = .6, TAIL = .55, GAP = .5;
+export const CHAPTERS = [["title", "Intro"], ["wave", "The wave"], ["arrive", "One link"], ["breath", "One breath"], ["inside", "The way in"], ["carpet", "The lawn"], ["door", "The door"], ["ride", "The ride"], ["copy", "The copy room"], ["out", "The ring"], ["cut", "Cut one link"]];
+// [name, the panel's words, the voice's words, the pause after them (s), how long the voice takes (s, measured: Kokoro af_heart)]
+export const LINES = [
+  ["title.title", "The stowaway", "", 0, 0],
+  ["title.lede", "How an infection finds its way to you", "", 2.6, 0],
+  ["title.still", "A flu virus cannot move. <b>Not one step.</b>", "It can't fly. It can't swim. It can't even take a single step. And still, every winter, it gets around the whole world.", 0.7, 7.45],
+  ["title.carried", "So it lets itself be <b>carried</b>.", "How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift.", 0.8, 7.17],
+  ["title.follow", "We go along with one, from the globe into a single cell. Then we cut its way.", "Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it.", 1.4, 7.06],
+  ["title.credits", "A story made with the app's own globe, crowd and cell. The network of airports: OpenFlights (ODbL).", "", 0, 0],
+  ["wave.title", "The wave", "", 0, 0],
+  ["wave.net", "<b>{0} airports</b>, {1} routes between them.", "These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between.", 0.6, 5.95],
+  ["wave.start", "Suppose a new flu starts in <b>Chicago</b>, in a simple model.", "Let's suppose a new flu starts in Chicago. At first, nobody notices. But people travel.", 1.2, 6.06],
+  ["wave.chaos", "On a map of kilometres it turns up <b>here and there</b>, near and far.", "Now watch where it turns up next. Far away, before it's next door. One city's spared, another one's hit. On this map, it looks like chaos.", 1.0, 8.58],
+  ["wave.fold", "So put two places close together when <b>many people fly</b> between them.", "So let's draw another map. Forget the kilometres. Let's put two places close together, when a lot of people fly between them.", 3.4, 7.23],
+  ["wave.ring", "The chaos was a <b>wave</b> all along. Kilometres explain {0} % of the arrival days; this map explains {1} %.", "And there it is. The chaos was a wave all along. A ring, running outwards, at a steady pace. So what counts isn't how far away you live. It's how well you're connected.", 1.0, 10.3],
+  ["wave.vienna", "Vienna is <b>one step</b> from Chicago: day {0}.", "And Vienna's just one short step away. It gets there after about a month.", 1.2, 4.1],
+  ["wave.credits", "Outbreak and effective distance after Brockmann and Helbing, <i>Science</i> 342:1337 (2013), worked out here on {0} airports; no passenger numbers, so busier ends count as busier routes. A model, not a forecast.", "", 0, 0],
+  ["arrive.title", "One link", "", 0, 0],
+  ["arrive.plane", "One flight, on a winter evening, <b>down to Vienna</b>.", "So let's take one single link of that net, and go along with it. One plane, on a winter evening, coming down to Vienna.", 1.0, 7.08],
+  ["arrive.nobody", "Somebody on board caught it two days ago. <b>They feel fine.</b>", "There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it.", 0.9, 9.19],
+  ["arrive.you", "Behind the glass, somebody is waiting: <b>you</b>.", "And down there, behind the glass, somebody's waiting. That's you.", 2.2, 3.43],
+  ["arrive.credits", "Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified.", "", 0, 0],
+  ["breath.title", "One breath", "", 0, 0],
+  ["breath.friend", "You pick up a friend.", "You've come to pick up a friend. You hug, you laugh, you both talk at once.", 0.7, 3.75],
+  ["breath.cloud", "Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke.", "And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke.", 0.7, 10.94],
+  ["breath.in", "Here the stowaway changes planes: from now on it travels <b>by breath</b>.", "This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in.", 1.5, 8.62],
+  ["breath.credits", "People made from MakeHuman community assets (CC0). Droplets are drawn far too large.", "", 0, 0],
+  ["inside.title", "The way in", "", 0, 0],
+  ["inside.nose", "Past the hairs, round the folded <b>shelves</b> of the nose.", "In through the nostril, past a thicket of hairs. Then the air has to squeeze round these folded shelves. They warm it, they moisten it, and they make it whirl.", 0.6, 8.73],
+  ["inside.catch", "What cannot take the bend <b>sticks to the wall</b>.", "Whatever's too heavy for the bends hits the wall, and sticks. Your nose is a very good filter. But it isn't a perfect one.", 0.7, 6.87],
+  ["inside.spot", "Some lands at the very back, on top of the <b>soft palate</b>.", "And some of it lands here, at the very back, on top of the soft palate. It's a quiet spot. And flu seems to do well there.", 1.6, 7.1],
+  ["inside.credits", "Flu that spreads through the air grew best on the soft palate of ferrets; ours carries the same sugars: Lakdawala et al., <i>Nature</i> 526:122 (2015).", "", 0, 0],
+  ["carpet.title", "The moving lawn", "", 0, 0],
+  ["carpet.hairs", "Some <b>200 hairs a cell</b>, beating more than ten times a second. Shown slowed down.", "Down here, the wall's alive. Each of these cells carries some two hundred hairs. They beat more than ten times a second, in waves, like the wind going over a field.", 0.7, 10.18],
+  ["carpet.belt", "On top floats slime: a <b>conveyor belt</b> to the throat.", "And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now.", 0.7, 11.01],
+  ["carpet.race", "The virus brings <b>scissors</b>, and cuts its way through.", "So for our stowaway, the clock's ticking. But it has brought a pair of scissors, and it snips its way down through the slime. Most of them don't make it. This one does.", 1.6, 9.15],
+  ["carpet.credits", "Drawn after electron micrographs of human airways.", "", 0, 0],
+  ["door.title", "The door", "", 0, 0],
+  ["door.size", "Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>.", "So this is it, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them.", 0.8, 8.73],
+  ["door.sugar", "The hooks hold on to <b>sugars</b> on the skin of your cells.", "Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do.", 0.9, 8.81],
+  ["door.carried", "Nobody breaks in. The cell <b>carries it inside</b>.", "And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep.", 1.6, 9.3],
+  ["door.credits", "Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 3TI6. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006).", "", 0, 0],
+  ["ride.title", "The ride", "", 0, 0],
+  ["ride.rails", "Motors haul the bubble <b>along rails</b> to the middle of the cell.", "Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along.", 1.2, 10.37],
+  ["ride.acid", "On the way the bubble <b>turns sour</b>.", "On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that.", 0.7, 6.74],
+  ["ride.spring", "In the acid the hooks <b>spring open</b> and pull the two skins into one.", "In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one.", 1.4, 8.9],
+  ["ride.eight", "<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion.", "And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion.", 1.4, 9.11],
+  ["ride.credits", "Dynein, the acid's spring and the fused skins are drawn after measured structures; the pace is not.", "", 0, 0],
+  ["copy.title", "The copy room", "", 0, 0],
+  ["copy.gate", "The nucleus has <b>gates</b>. The threads carry the right pass.", "They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one.", 1.6, 9.62],
+  ["copy.work", "Inside they are <b>copied</b>, over and over.", "In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses.", 1.0, 8.55],
+  ["copy.net", "<b>{0} of our proteins</b>, {1} links between them. A flu virus has about a dozen kinds.", "But how can something so small take over something so big? These are the proteins of a human cell, and who works with whom. The virus only has about a dozen. It can't get hold of everyone.", 0.6, 11.11],
+  ["copy.hubs", "It takes hold of the <b>well connected</b>: {0} partners in this map, where the middle one of all has {1}.", "And it doesn't have to. It goes for the ones who know many others. We've seen that before, up there, with the planes. Hold the hubs, and you reach the whole net.", 1.6, 8.55],
+  ["copy.credits", "Map of proteins: Menche et al., <i>Science</i> 347:1257601 (2015). The flu's partners shown: {0}, each from a published experiment.", "", 0, 0],
+  ["out.title", "The ring", "", 0, 0],
+  ["out.bud", "<b>About eight hours later.</b> Each takes a piece of the cell's own skin as its coat.", "About eight hours later, the new ones come out. By the thousand. Each of them takes a piece of the cell's own skin as its coat. And the scissors cut it free.", 0.8, 8.77],
+  ["out.ring", "From cell to cell, <b>a ring</b>, running outwards.", "They don't have far to go. The next cell's right next door. And then the next. And seen from above, it's a ring, running outwards. We know that picture.", 1.4, 8.55],
+  ["out.you", "Two days later. <b>You feel fine.</b>", "Two days later, you're standing in the same hall again. This time, with a suitcase. You feel fine. And you breathe out.", 2.0, 6.68],
+  ["out.credits", "You can pass flu on from about a day before you feel it.", "", 0, 0],
+  ["cut.title", "Cut one link", "", 0, 0],
+  ["cut.again", "The same way again, and at each step <b>one cut</b>.", "So let's run it all again. But this time, we cut one link.", 3.2, 3.46],
+  ["cut.anti", "<b>Antibodies</b> sit on the hooks: from a vaccine, or from last time.", "Here, at the door. Antibodies, from a vaccine, or from the last time you had it. They sit on the hooks. No hold, no lift.", 1.6, 7.25],
+  ["cut.alarm", "The first cell <b>calls out</b>. Its neighbours lock their doors.", "Or here. The first cell that gets caught calls out to its neighbours. And they lock up, before the ring gets there.", 1.8, 6.29],
+  ["cut.air", "A <b>mask</b>, fresh air, a friend who stays at home.", "Or up here. A mask. An open window. Or a friend who calls, and says: I'm not feeling well, let's meet next week. The cloud gets thin. And the ride's over.", 1.6, 9.71],
+  ["cut.time", "Nine flights in ten cancelled: Vienna has <b>{0} more days</b>. It still arrives.", "And the planes? If we cancel nine out of ten flights, it still gets everywhere. It just takes longer. But that buys us time. And time is what it takes to make a vaccine.", 1.2, 10.33],
+  ["cut.last", "It needs <b>every link</b> of its way. You only have to cut one.", "None of these doors shuts tight. But the stowaway needs every single link of its way, every time. And you? You only have to cut one.", 3.0, 8.13],
+  ["cut.credits", "Vaccine, alarm (interferon), mask and distance each lower the odds; none is a wall.", "", 0, 0],
+];
+// ---- when each line begins (recording seconds)
+const T = {}, C = {}; let t = 0, ch = '';
+for (const [n, , say, pause, dur] of LINES) { const k = n.split('.')[0]; if (k !== ch) { if (ch) { t += GAP; C[ch].b = t; } ch = k; C[k] = { a: t, b: 0 }; } T[n] = say ? t + LEAD : t; if (say) t += dur + TAIL; t += pause; }
+C[ch].b = t + 1; const END = C[ch].b;
+// a moment: the line, seconds into it. In story seconds
+const r2 = x => Math.round(x * 100) / 100, at = (n, s = 0) => { const a = T[n] !== undefined ? T[n] : C[n] ? C[n].a : NaN; if (!Number.isFinite(a)) throw new Error('no line ' + n); return r2((a + s) / RATE); }, end = r2(END / RATE);
+const ev = [{ t: 0, on: 'camera', what: 'cam', set: 'trip', view: 'default' }], start = {};
+// a param's moves: first its value at the start, then [line, seconds into it, how long, to]
+const move = (p, v0, ...l) => { start[p] = v0; let v = v0; for (const [n, s, dur, to, note] of l) { if (dur) ev.push({ t: at(n, s), on: p, what: 'ramp', dur: r2(dur / RATE), from: v, to, ...(note ? { note } : {}) }); else ev.push({ t: at(n, s), on: p, what: 'key', v: to, ...(note ? { note } : {}) }); v = to; } };
+const cue = (n, s, name, set, where, opt, note) => ev.push({ t: at(n, s), on: 'sound', what: 'cue', name, set, at: where, opt, note });
+const label = (n, s, dur, set, where, html, cls) => ev.push({ t: at(n, s), on: 'label', what: 'label', set, at: where, html, dur: r2(dur / RATE), ...(cls ? { cls } : {}) });
+
+// ================================================================ the way ==
+// [line, seconds into it, what is looked at, how wide (metres a view unit; the picture is about 2.2 units high), the turn]. Places and turns: sets/world.js
+const G = 'C', UM = 1e-6, NM = 1e-9;
+const WAY = [
+  ['title', 0, G, 7.7e6, 'face(28, 44)'], ['wave.start', 0, G, 7.2e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.2e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.2e6, 'face(38, -52)'],
+  ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.5, '[0, 0, 0]', 9e3, 'ground(52, 30)'], ['arrive.nobody', 5, '[60, 0, -120]', 700, 'ground(24, 10)'],
+  ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(24, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(20, 1)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
+  ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
+  ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
+  ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(18)'], ['carpet.hairs', 5, 'at(0, 2 * UM)', 3.6e-5, 'ground(17)'], ['carpet.belt', 8, 'at(0, 4 * UM)', 2.2e-5, 'ground(15)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(15)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
+  ['door.size', 1.2, 'at(0, 50 * NM)', 1.0e-7, 'ground(11)'], ['door.sugar', 1, 'at(0, 30 * NM)', 8.5e-8, 'ground(10)'], ['door.carried', 2, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
+  ['ride.rails', 2.5, 'at(.15 * UM, -1.6 * UM)', 5.2e-7, 'ground(8)'], ['ride.rails', 10.5, 'at(.8 * UM, -7.2 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 2, 'at(1 * UM, -9 * UM)', 1.25e-7, 'ground(8)'], ['ride.eight', 1.5, 'at(1 * UM, -9.05 * UM)', 1.3e-7, 'ground(8)'],
+  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 6, 'at(1.5 * UM, -13.45 * UM, -2.5 * UM)', 1.5e-7, 'ground(30)'], ['copy.gate', 9.5, 'at(1.5 * UM, -14.0 * UM, -2.8 * UM)', 1.6e-7, 'ground(28)'],
+  ['copy.work', 2.5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.4e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
+  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0)', 4.2e-4, 'ground(46)'],
+  ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
+  ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
+  ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
+  ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(40, 4)'], ['cut.last', 11.5, G, 7.7e6, 'face(30, 40)'],
+];
+
+// where explore mode stops on the way
+const STOPS = { globe: ['wave.start', 3], map: ['wave.ring', 8], vienna: ['arrive.nobody', 6.5], hall: ['breath.cloud', 4], nose: ['inside.catch', 2], lawn: ['carpet.belt', 3], door: ['door.sugar', 4], ride: ['ride.acid', 5], nucleus: ['copy.net', 5] };
+
+// ============================================================ what moves ==
+start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
+move('globe_net', 0, ['title.carried', 1, 4, 1]);
+move('globe_day', -1, ['wave.start', 2.2, 0, 0], ['wave.start', 2.3, 5, 14], ['wave.chaos', 0, 9, 52], ['wave.fold', 2, 3.5, 0], ['wave.ring', 1.6, 8, 64], ['wave.vienna', 0, 2, 30], ['cut.time', .5, 0, 0], ['cut.time', 3.5, 9, 70]);
+move('globe_fold', 0, ['wave.fold', 3, 5.5, 1], ['arrive.plane', -1.6, 3.4, 0]);
+move('globe_dawn', 0, ['cut.time', 0, 0, .25], ['cut.time', 3, 18, 1]);
+move('port_land', 0, ['arrive.nobody', 0, 8, 1]);
+move('port_day', 0, ['out.you', -1, 0, 1]);
+move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);
+move('hall_day', 0, ['out.you', -1, 0, 1]);
+move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
+move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
+move('hall_air', 0, ['cut.air', 2.2, 4, 1]);
+move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
+move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
+move('head_air', 0, ['breath.in', 6, 9, 1]);
+move('head_catch', 0, ['inside.catch', 0, 5, 1]);
+move('carpet_ring', 0, ['out.ring', 1, 9, 1], ['cut.again', 0, 0, 0], ['cut.alarm', 0, 5, .35]);
+move('carpet_alarm', 0, ['cut.alarm', 1.5, 4.5, 1]);
+move('virus_in', 0, ['carpet.race', 5, 4, .2], ['door.sugar', 2, 5, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
+move('virus_out', 0, ['out.bud', 0, 8.5, 1], ['cut.again', 0, 0, 0]);
+move('virus_anti', 0, ['cut.anti', 1, 4.5, 1]);
+move('cell_ride', 0, ['ride.rails', 1.5, 10, 1]);
+move('cell_acid', 0, ['ride.acid', 0, 5, 1]);
+move('cell_melt', 0, ['ride.spring', .4, 9.5, .7], ['ride.eight', 0, 4, 1]);
+move('cell_go', 0, ['ride.eight', 6, 6, .5], ['copy.gate', 4, 6, 1]);
+move('cell_full', 0, ['copy.hubs', 6, 6, 1]);
+move('core_copy', 0, ['copy.work', 0, 8, 1]);
+move('core_net', 0, ['copy.work', 7.5, 5, 1]);
+move('core_grab', 0, ['copy.hubs', 0, 6, 1]);
+
+// ================================================================ writing ==
+const strings = { }; for (const [k, n] of CHAPTERS) strings['ch.' + k] = { en: n };
+for (const [n, panel, say] of LINES) { strings[n] = { en: panel }; if (say) strings[n + '.say'] = { en: say }; ev.push({ t: n.endsWith('.credits') ? at(n.split('.')[0], 1.2) : r2(Math.max(0.3, at(n, say ? -.35 : .3))), on: 'panel', what: 'line', line: n }); }
+// (a chapter's own title and small print come first; nothing comes in before its chapter begins)
+for (const e of ev) if (e.what === 'line') { const k = e.line.split('.')[0]; e.t = r2(Math.max(e.t, C[k].a / RATE + .25)); }
+ev.sort((a, b) => a.t - b.t);
+const chapters = CHAPTERS.map(([key, name]) => ({ key, name, a: r2(C[key].a / RATE), b: r2(C[key].b / RATE) }));
+const write = (f, s) => { const p = path.join(here, f); if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== s) { fs.writeFileSync(p, s); console.log('wrote ' + f); } };
+const tf = path.join(here, 'timeline.json'), old = fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf, 'utf8')) : null, keep = old && old.narration && Math.abs(old.narration.sync.at(-1)[1] - end) < 1e-6 && old.narration.sync.length > 2;
+const narration = keep ? old.narration : { about: 'no recording yet: the recording\'s clock runs 1.1 times as long as the story\'s', sync: [[0, 0], [r2(end * RATE), end]], ends: {} };
+const one = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }');
+write('timeline.json', `{ "v": 1,\n  "about": "The stowaway: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4). Written by src/score.mjs: change it there.",\n  "chapters": [\n${chapters.map(c => '    ' + one(c)).join(',\n')}\n  ],\n  "start": ${one(start)},\n  "narration": ${JSON.stringify(narration)},\n  "ev": [\n${ev.map(e => '    ' + one(e)).join(',\n')}\n  ] }\n`);
+const xf = path.join(here, 'text.json'), was = fs.existsSync(xf) ? JSON.parse(fs.readFileSync(xf, 'utf8')).strings : {}, mine = k => /^(ch|title|wave|arrive|breath|inside|carpet|door|ride|copy|out|cut)\./.test(k);
+for (const k in was) if (!mine(k)) strings[k] = was[k];
+write('text.json', `{ "about": "The stowaway: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say the voice's: those are written by src/score.mjs; the rest (explore mode, labels) is edited here.",\n  "langs": ["en"],\n  "strings": {\n${Object.entries(strings).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n  } }\n`);
+write('sets/way.js', `// The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js\nconst WAY = ({ C, face, ground, at, UM, NM }) => [\n${WAY.map(([n, s, f, w, q]) => `  [${at(n, s)}, ${f}, ${w}, ${q}],   // ${n} ${s >= 0 ? '+' : ''}${s}`).join('\n')}\n];\n// explore mode's stops on it\nconst STOPS = ${one(Object.fromEntries(Object.entries(STOPS).map(([k, v]) => [k, at(...v)])))};\n`);
+{ const w = WAY.map(k => at(k[0], k[1])); for (let i = 1; i < w.length; i++) if (w[i] <= w[i - 1]) console.log(`the way runs back: ${WAY[i][0]} ${WAY[i][1]} at ${w[i]} after ${w[i - 1]}`); }
+if (process.argv.includes('--times')) { for (const n in T) if (LINES.find(l => l[0] === n)[2]) console.log(`${at(n).toFixed(1).padStart(7)} ${T[n].toFixed(1).padStart(7)}  ${n}`); console.log(`the end: ${end} story seconds, ${r2(END)} of the recording`); }
