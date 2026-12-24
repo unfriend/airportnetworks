@@ -1,0 +1,31 @@
+{
+  "key": "dew",
+  "lead": 1.6,
+  "tail": 4.0,
+  "gap": {"web": 0.6, "not": 0.5, "last": 0.5, "yours": 0.6},
+  "ev": [
+    {"at": 0, "on": "table", "what": "show", "dur": 1.4},
+    {"at": 0.4, "on": "europe", "what": "hide", "dur": 1.4},
+    {"at": 0, "on": "table_dim", "what": "jump", "to": 0},
+    {"at": 0, "on": "table_caffeine", "what": "jump", "to": 0},
+    {"at": 0, "on": "table_limonene", "what": "jump", "to": 0},
+    {"at": 0, "on": "table_bap", "what": "jump", "to": 0},
+    {"at": 0, "on": "table_smoke", "what": "jump", "to": 0},
+    {"at": 0.4, "on": "panel", "what": "line", "line": "dew.title"},
+    {"at": "map", "on": "panel", "what": "line", "line": "dew.credits"},
+    {"at": 0, "on": "table_sun", "what": "ramp", "dur": 14, "to": 1},
+    {"at": 0, "on": "camera", "what": "cam", "set": "table", "view": "sun"},
+    {"at": "back+0.6", "on": "camera", "what": "cam", "set": "table", "view": "cup"},
+    {"at": "web-0.6", "on": "camera", "what": "cam", "set": "table", "view": "window"},
+    {"at": "web+3", "on": "table_dew", "what": "ramp", "dur": 7, "to": 1},
+    {"at": "web+3.2", "on": "sound", "what": "cue", "name": "spark", "set": "table", "spot": "web", "opt": {"dur": 5}},
+    {"at": "web+5", "on": "camera", "what": "cam", "set": "table", "view": "web"},
+    {"at": "map+1", "on": "camera", "what": "cam", "set": "table", "view": "web", "spin": 8, "ease": "spin"},
+    {"at": "map+7", "on": "camera", "what": "cam", "set": "table", "view": "drop"},
+    {"at": "not", "on": "camera", "what": "cam", "set": "table", "view": "window"},
+    {"at": "last", "on": "camera", "what": "cam", "set": "table", "view": "title"},
+    {"at": "yours+0.4", "on": "camera", "what": "cam", "set": "table", "view": "web"},
+    {"at": "yours+3", "on": "sound", "what": "cue", "name": "pulse", "set": "table", "spot": "web", "opt": {"gain": 0.5}},
+    {"at": "yours+3", "on": "table_pluck", "what": "ramp", "dur": 4, "to": 1}
+  ]
+}

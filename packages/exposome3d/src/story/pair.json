@@ -1,0 +1,32 @@
+{
+  "key": "pair",
+  "lead": 1.0,
+  "tail": 2.4,
+  "gap": {"same": 0.5},
+  "ev": [
+    {"at": 0, "on": "pair", "what": "show", "dur": 1.2},
+    {"at": 0.3, "on": "genome", "what": "hide", "dur": 1.2},
+    {"at": 0, "on": "camera", "what": "cam", "set": "pair", "view": "join"},
+    {"at": 0.4, "on": "panel", "what": "line", "line": "pair.title"},
+    {"at": "lock", "on": "panel", "what": "line", "line": "pair.credits"},
+    {"at": "two+2", "on": "labels", "what": "label", "set": "pair", "html": "Diethylstilbestrol", "dur": 6, "to": "des"},
+    {"at": "two+7", "on": "labels", "what": "label", "set": "pair", "html": "Zearalenone", "dur": 6, "to": "zea"},
+    {"at": "lock-0.2", "on": "camera", "what": "cam", "set": "pair", "view": "receptor"},
+    {"at": "lock-0.4", "on": "pair_er", "what": "ramp", "dur": 2.4, "to": 1},
+    {"at": "lock+3.4", "on": "pair_des", "what": "ramp", "dur": 2.6, "to": 1},
+    {"at": "lock+5.8", "on": "sound", "what": "cue", "name": "snap", "set": "pair", "spot": "pocket"},
+    {"at": "lock+3", "on": "camera", "what": "cam", "set": "pair", "view": "pocket"},
+    {"at": "lock+7", "on": "pair_des", "what": "ramp", "dur": 1.6, "to": 2},
+    {"at": "lock+7.8", "on": "pair_zea", "what": "ramp", "dur": 2.4, "to": 1},
+    {"at": "lock+10", "on": "sound", "what": "cue", "name": "snap", "set": "pair", "spot": "pocket"},
+    {"at": "same", "on": "camera", "what": "cam", "set": "pair", "view": "genes"},
+    {"at": "same-0.2", "on": "pair_zea", "what": "ramp", "dur": 1.8, "to": 2},
+    {"at": "same", "on": "pair_er", "what": "ramp", "dur": 2, "to": 0},
+    {"at": "same+1.6", "on": "pair_genes", "what": "ramp", "dur": 4, "to": 1},
+    {"at": "same+6.6", "on": "pair_same", "what": "ramp", "dur": 1.6, "to": 1},
+    {"at": "same+6.6", "on": "sound", "what": "cue", "name": "ping", "set": "pair", "spot": "genes"},
+    {"at": "tie+1", "on": "pair_tie", "what": "ramp", "dur": 3, "to": 1},
+    {"at": "tie+1.4", "on": "sound", "what": "cue", "name": "link", "set": "pair", "spot": "genes", "opt": {"dur": 2}},
+    {"at": "end-1.8", "on": "camera", "what": "cam", "set": "pair", "view": "join"}
+  ]
+}

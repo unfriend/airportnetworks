@@ -1,0 +1,28 @@
+{
+  "key": "hall",
+  "lead": 1.0,
+  "tail": 2.2,
+  "gap": {"shelf": 0.5, "near": 1.2},
+  "ev": [
+    {"at": -0.0, "on": "hall", "what": "show", "dur": 1.4},
+    {"at": 0.2, "on": "table", "what": "hide", "dur": 1.4},
+    {"at": 0, "on": "camera", "what": "cam", "set": "hall", "view": "three"},
+    {"at": 0.4, "on": "panel", "what": "line", "line": "hall.title"},
+    {"at": "kinds", "on": "panel", "what": "line", "line": "hall.credits"},
+    {"at": 0.4, "on": "hall_in", "what": "ramp", "dur": 7, "to": 1},
+    {"at": 0.6, "on": "sound", "what": "cue", "name": "grow", "set": "hall", "spot": "core", "opt": {"dur": 5}},
+    {"at": "all+3", "on": "camera", "what": "cam", "set": "hall", "view": "cloud"},
+    {"at": "kinds", "on": "camera", "what": "cam", "set": "hall", "view": "cloud", "spin": 14, "ease": "spin"},
+    {"at": "shelf+1", "on": "camera", "what": "cam", "set": "hall", "view": "wall"},
+    {"at": "shelf+2.2", "on": "hall_shelf", "what": "ramp", "dur": 6.5, "to": 1},
+    {"at": "shelf+2.4", "on": "sound", "what": "cue", "name": "rush", "set": "hall", "spot": "core", "opt": {"dur": 4}},
+    {"at": "near-0.6", "on": "camera", "what": "cam", "set": "hall", "view": "close"},
+    {"at": "near+3.4", "on": "camera", "what": "cam", "set": "hall", "view": "close", "spin": 7, "ease": "spin"},
+    {"at": "near-1.4", "on": "hall_close", "what": "ramp", "dur": 0.1, "to": 1},
+    {"at": "ask+3.2", "on": "hall_close", "what": "ramp", "dur": 0.1, "to": 0},
+    {"at": "ask+0.4", "on": "camera", "what": "cam", "set": "hall", "view": "wall"},
+    {"at": "end-3.6", "on": "hall_bap", "what": "ramp", "dur": 3.2, "to": 1},
+    {"at": "end-3.4", "on": "sound", "what": "cue", "name": "pick", "set": "hall", "spot": "bap"},
+    {"at": "end-0.6", "on": "camera", "what": "cam", "set": "hall", "view": "bap"}
+  ]
+}

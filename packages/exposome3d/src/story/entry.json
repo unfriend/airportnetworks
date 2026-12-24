@@ -1,0 +1,30 @@
+{
+  "key": "entry",
+  "lead": 1.0,
+  "tail": 1.6,
+  "ev": [
+    {"at": 0, "on": "entry", "what": "show", "dur": 1.2},
+    {"at": 0.3, "on": "hall", "what": "hide", "dur": 1.2},
+    {"at": 0, "on": "camera", "what": "cam", "set": "entry", "view": "bap"},
+    {"at": 0.4, "on": "panel", "what": "line", "line": "entry.title"},
+    {"at": "catch", "on": "panel", "what": "line", "line": "entry.credits"},
+    {"at": "follow+2.4", "on": "camera", "what": "cam", "set": "entry", "view": "skin"},
+    {"at": "follow+4.6", "on": "entry_slip", "what": "ramp", "dur": 5.4, "to": 1},
+    {"at": "follow+6.4", "on": "sound", "what": "cue", "name": "bubble", "set": "entry", "spot": "bap"},
+    {"at": "catch-0.4", "on": "camera", "what": "cam", "set": "entry", "view": "receptor"},
+    {"at": "catch+5.6", "on": "camera", "what": "cam", "set": "entry", "view": "pocket"},
+    {"at": "catch+6.6", "on": "entry_dock", "what": "ramp", "dur": 4, "to": 1},
+    {"at": "catch+10.2", "on": "sound", "what": "cue", "name": "snap", "set": "entry", "spot": "pocket"},
+    {"at": "catch+3", "on": "labels", "what": "label", "set": "entry", "html": "AH receptor", "dur": 5, "to": "ahr"},
+    {"at": "go", "on": "camera", "what": "cam", "set": "entry", "view": "free"},
+    {"at": "go+1", "on": "entry_free", "what": "ramp", "dur": 3, "to": 1},
+    {"at": "go+3.6", "on": "entry_go", "what": "ramp", "dur": 3.4, "to": 1},
+    {"at": "go+4", "on": "camera", "what": "cam", "set": "entry", "view": "dna"},
+    {"at": "go+6.4", "on": "entry_grip", "what": "ramp", "dur": 2.6, "to": 1},
+    {"at": "go+8.6", "on": "sound", "what": "cue", "name": "knock", "set": "entry", "spot": "dna", "opt": {"gain": 0.3}},
+    {"at": "on+0.2", "on": "entry_on", "what": "ramp", "dur": 5, "to": 1},
+    {"at": "on+0.4", "on": "sound", "what": "cue", "name": "ping", "set": "entry", "spot": "gene"},
+    {"at": "on+2", "on": "camera", "what": "cam", "set": "entry", "view": "gene"},
+    {"at": "end-0.8", "on": "camera", "what": "cam", "set": "entry", "view": "join"}
+  ]
+}
