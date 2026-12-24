@@ -187,6 +187,26 @@ The review's two examples (`packages/exring`, `packages/exhubs`; on the Experime
 story opens: a town of 1,500 dots and a ring of 60 people, and a network of 320 nodes. Nothing in them is a person's or a
 paper's, so they need no row above. Their voice is synthetic (no one's recording).
 
+### The living ovary: the papers behind its textbook facts
+
+Found on PubMed, 24 December 2026; the abstract, or the free full text, was read for what is said here.
+
+| Fact in the story | Source | What it says, and how far it goes |
+| --- | --- | --- |
+| About 1,000 follicles left at menopause, about 51 | Faddy, Gosden, Gougeon, Richardson, Nelson, Human Reproduction 1992, doi:10.1093/oxfordjournals.humrep.a137570 | yes: about 1,000 at about 51, from a model of follicle counts |
+| 300,000 to 400,000 at puberty | Tilly, Kowalski, Johnson, Hsueh, Endocrinology 1991, doi:10.1210/endo-129-5-2799 | says more than 400,000 at puberty (in its introduction to work on animals) |
+| 1 to 2 million at birth | Wallace and Kelsey, PLoS ONE 2010, doi:10.1371/journal.pone.0008772 | **not so**: about 295,000 in each ovary at birth for an average menopause; from about 35,000 to over 2.5 million. No source read for 1 to 2 million |
+| An egg about 0.1 mm | McLaughlin, Albertini, Wallace, Anderson, Telfer, Molecular Human Reproduction 2018, doi:10.1093/molehr/gay002 | human eggs over 0.1 mm (grown in the laboratory) |
+| Among the largest cells | Brayboy and Wessel, Molecular Human Reproduction 2016, doi:10.1093/molehr/gav064 | eggs are usually the largest cells in the body (mammals) |
+| A follicle grows for most of a year | Gougeon, Annales d'Endocrinologie 2010, doi:10.1016/j.ando.2010.02.021; Human Reproduction 1986, doi:10.1093/oxfordjournals.humrep.a136365 | several months to the preantral stage, then about 70 days to 2 mm, then 85 days from the preantral stage to ovulation (1986). "Most of a year" is our sum, not their words |
+| The corpus luteum, about two weeks | Lenton, Landgren, Sexton, BJOG 1984, doi:10.1111/j.1471-0528.1984.tb04831.x | the luteal phase lasts 14.1 days (SD 1.4) |
+| Then a corpus albicans; how long it lasts | Joel and Foraker, American Journal of Obstetrics and Gynecology 1959 and 1960, doi:10.1016/0002-9378(59)90589-7 and 10.1016/0002-9378(60)90130-7 | **TO FILL**: the titles fit, no abstract or free text; not read |
+| No new eggs after birth, as far as known | Telfer and Anderson, Climacteric 2019, doi:10.1080/13697137.2018.1543264 | long accepted; debated again since stem-like cells were isolated |
+| GTEx donors had died, the family agreed | Carithers and others, Biopreservation and Biobanking 2015, doi:10.1089/bio.2015.0032 | deceased donors; next of kin or a legally authorised representative gave authorisation (the pilot study) |
+| The ovary ages early | Zhang and others, Human Reproduction Update 2025, doi:10.1093/humupd/dmaf002; Babayev and Duncan, Biology of Reproduction 2022, doi:10.1093/biolre/ioab241 | "earlier than the aging of many other organs"; the second says first of all organs |
+| A ripe follicle about 2 cm | Bello and others, Frontiers in Endocrinology 2026, doi:10.3389/fendo.2026.1993949 | 20 mm (SD 2.1) before ovulation |
+| An ovary about 3.5 cm long | none read | **TO FILL**. Volume only: Pavlik and others, Gynecologic Oncology 2000, doi:10.1006/gyno.2000.5783 (6.6 cm3 under 30) |
+
 ## Inputs not in the repository
 
 | Input | Story | Read by | Held by | Kept where | Without it |
