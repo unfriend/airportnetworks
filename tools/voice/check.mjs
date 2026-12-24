@@ -29,8 +29,8 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
 // (no address given: this folder served on a free port, as narrate.mjs does; the process's exit closes it)
 if (!base) base = (await (await import('../lib/serve.mjs')).serve((await import('node:url')).fileURLToPath(new URL('../..', import.meta.url)))).url;
-// the sound is off until a device turns it on (HOST.audio's mute): this one has
-await page.addInitScript(() => { try { localStorage.setItem('narrationMuted3', '0'); } catch (e) { /* storage blocked */ } });
+// the sound, and the narration beside it (v404), are off until a device turns them on: this one has
+await page.addInitScript(() => { try { localStorage.setItem('narrationMuted3', '0'); localStorage.setItem('narrationOn2', 'on'); } catch (e) { /* storage blocked */ } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
