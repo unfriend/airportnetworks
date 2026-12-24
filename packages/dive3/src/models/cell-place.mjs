@@ -9,7 +9,7 @@
 // the eye (the dome of the nucleus, sheets round it, stacks of sheets in bends between the mitochondria). Sources: src/notes/S7.md
 import { TAU, D2R, add, sub, mul, mad, dot, len, norm, mix, smooth, clamp, rng, noise3, cross } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
-import { VARIANTS } from './cell-open.mjs';
+import { weave, ridges } from './cell-weave.mjs';
 
 export const NUC = PL.cell.nucleus.at.map(v => v * 1e6), NR = PL.cell.nucleus.r * 1e6, AT = PL.cell.at.map(v => v * 1e6), BOX = PL.cell.box.map(v => v * 1e6), PLANE = 2.27;
 export const OWN = PL.lob.own.map(p => (Array.isArray(p) ? p : [p.x, p.z])).map(p => [p[0] * 1e6, p[1] * 1e6]);
@@ -44,108 +44,79 @@ export const deepness = p => max(0, carve(p[0], p[2]) - p[1]) * lean(p[0], p[2],
 export const SUGAR = [{ at: [2.0, 7.4], r: 1.65 }, { at: [-7.9, -6.0], r: 1.55 }, { at: [4.4, 3.2], r: 0.88 }];
 export const GOLGI = [{ at: [5.5, -4.6], r: 1.15, turn: 58, size: 1 }, { at: [-9.3, 7.4], r: 0.95, turn: -35, size: 0.82 }];
 export const FAT = [{ at: [-11.0, -1.9], r: 0.98 }, { at: [7.3, 0.6], r: 0.66 }, { at: [2.7, -9.4], r: 0.80 }];
-// the sheets close round the nucleus have a belt of their own, wide to the right and far away, narrow towards the seat's left
+// round the nucleus the sheets have a belt of their own, wide to the right and far away, narrow towards the seat's left
 export const belt = (x, z) => { const { a, b } = polar(x, z), w = atan2(-b, a) / D2R, k = max(smooth(-75, -25, w) * smooth(178, 130, w), 0); return mix(0.42, 1.42, k) + 0.12 * n1(w / 30, 9.1, 0.4); };
-const nucAway = p => hypot(p[0] - NUC[0], p[1] - NUC[1], p[2] - NUC[2]) - NR;
-
-// ---- the mitochondria: bent bodies of many lengths and girths, each a chain of balls about its middle line ----
-// { line: [[x, y, z], ..], r (its girth), H (half its length), kind 'whole' | 'open', seed }
-function chain(b) { const L = b.line, n = L.length, out = []; for (let i = 0; i < n; i++) { const t = 2 * i / (n - 1) - 1, r = b.r * Math.sqrt(max(0, 1 - abs(t) ** 3.2)) ** 0.98; if (r > 0.3 * b.r) out.push([L[i][0], L[i][1], L[i][2], r]); } return out; }
-const hits = (A, B, gap) => { for (const a of A) for (const b of B) { const d = a[3] + b[3] + gap, x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; if (x * x + y * y + z * z < d * d) return true; } return false; };
-// the line of a body: from its middle, turned, bent, with an S in it, riding the hollow
-function lineOf(x, z, H, r, turn, bow, ess, nose, sink) {
-  const n = max(5, Math.round(H / 0.16) | 1), L = []; for (let i = 0; i < n; i++) { const t = 2 * i / (n - 1) - 1, s = t * (H - 0.35 * r), c = bow * t * t * H + ess * H * Math.sin(PI * t), X = x + cos(turn) * s - sin(turn) * c, Z = z + sin(turn) * s + cos(turn) * c, y = min(top(X, Z), top(x, z) + 0.5 * (top(X, Z) - top(x, z))) - sink * r + nose * s * 0.5; L.push([X, y, Z]); }
-  return L;
-}
-const HEROES = [   // the opened ones, few: which body (cell-open.mjs), where, how turned (degrees), how large. Six of them are in the picture as you fall
-  { v: 0, at: [2.35, 1.15], turn: 62, k: 1.06 }, { v: 1, at: [1.75, -2.95], turn: 128, k: 1.02 }, { v: 2, at: [-0.9, 5.55], turn: 12, k: 1.04 }, { v: 3, at: [-7.7, 1.9], turn: 74, k: 1.05 },
-  { v: 4, at: [5.9, 4.3], turn: 150, k: 1.0 }, { v: 5, at: [-4.5, -6.3], turn: 165, k: 1.06 }, { v: 6, at: [6.6, -3.2], turn: 70, k: 1.0 }, { v: 7, at: [-10.6, -5.6], turn: 15, k: 1.0 }, { v: 4, at: [-6.6, 8.6], turn: 40, k: 1.0 },
-];
+// how far a place is from the nucleus's skin
+export const nucAway = p => hypot(p[0] - NUC[0], p[1] - NUC[1], p[2] - NUC[2]) - NR;
 // where things run: round the nucleus more than anywhere else, turned to and fro by a slow swirl
 export const way = (x, z) => { const { a, b } = polar(x, z); return atan2(b, a) + PI / 2 + 1.25 * n2(x * 0.15 + 3.1, 0.6, z * 0.15) * smooth(5, 8, hypot(a, b)); };
 
-// ---- the stacks of rough ER: bundles of three to six sheets side by side that bend together, taper, and turn back into one another
-// at their ends (a stack is one folded sheet). No two bundles touch and none runs through a landmark -> [{ p: [[x, z], ..], n }] ----
-export const GAP = 0.20;
-let bundles = null; const taken = new Map(), TG = 0.5, spot = (x, z) => Math.floor(x / TG) * 4096 + Math.floor(z / TG);
-export function stacks() {
-  if (bundles) return bundles; const out = [], R = rng(4021), mids = [], rod = HEROES.map(h => { const V = VARIANTS[h.v], t = h.turn * D2R; return [h.at, [cos(t), sin(t)], (V.H - V.R) * h.k, V.R * h.k]; });
-  const clear = (x, z) => {
-    let d = min(inside(x, z) - 0.62, polar(x, z).r - NR - belt(x, z) - 1.2); for (const s of SUGAR) d = min(d, hypot(x - s.at[0], z - s.at[1]) - s.r * 1.08 - 0.1); for (const s of [...GOLGI, ...FAT]) d = min(d, hypot(x - s.at[0], z - s.at[1]) - s.r - 0.12);
-    for (const [c, u, H, r] of rod) { const a = x - c[0], b = z - c[1], t = clamp(a * u[0] + b * u[1], -H, H); d = min(d, hypot(a - t * u[0], b - t * u[1]) - r - 0.10); } for (const m of mids) d = min(d, hypot(x - m[0], z - m[1]) - m[2]); return d;
-  };
-  for (const [tries, n0, n1b, least, most, many] of [[1600, 5, 7, 5.0, 11, 14], [2600, 4, 6, 3.6, 8.5, 14], [3000, 3, 5, 2.4, 6, 14], [2500, 2, 3, 1.7, 3.6, 10]]) for (let q = 0, had = 0; q < tries && had < many; q++) {
-    const x0 = AT[0] + BOX[0] * (2 * R() - 1), z0 = AT[2] + BOX[2] * (2 * R() - 1), n = n0 + Math.floor((n1b - n0 + 0.999) * R()), wide = (n - 1) / 2 * GAP + 0.10, ph = TAU * R(), long = mix(least, most, R()), amp = 0.05 + 0.13 * R(); if (inside(x0, z0) < 1 || clear(x0, z0) < wide) continue;
-    const walk = sg => { const L = []; let x = x0, z = z0; for (let s = 0; s < long / 2; s += 0.1) { const w = way(x, z) + amp * Math.sin(ph + sg * s * 1.5); x += sg * 0.1 * cos(w); z += sg * 0.1 * sin(w); if (clear(x, z) < wide) break; L.push([x, z]); } return L; }, C = [...walk(-1).reverse(), [x0, z0], ...walk(1)], len = (C.length - 1) * 0.1; if (len < least) continue;
-    const N = C.map((_, i) => { const a = C[max(0, i - 2)], b = C[min(C.length - 1, i + 2)], l = hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), last = C.length - 1, S = [];
-    for (let i = 0; i < n; i++) { const mid = 1 - abs(2 * i / (n - 1 || 1) - 1), pull = () => Math.round(min(0.26, 0.05 + (0.24 * R() * (1.2 - mid))) * last); S.push([pull(), last - pull()]); }
-    // which ones turn into their neighbour: at one end the pairs from the first on, at the other from the second on, a third of them
-    const par = R() < 0.5 ? 0 : 1, join = [new Map(), new Map()]; for (const e of [0, 1]) for (let i = (par + e) % 2; i + 1 < n; i += 2) if (R() < 0.34) { join[e].set(i, i + 1); join[e].set(i + 1, i); const v = e ? max(S[i][1], S[i + 1][1]) - 1 : min(S[i][0], S[i + 1][0]) + 1; S[i][e] = S[i + 1][e] = v; }
-    const at = (i, k) => { const u = k / last, f = 0.76 + 0.24 * Math.sin(PI * u), o = (i - (n - 1) / 2) * GAP * f; return [C[k][0] + N[k][0] * o, C[k][1] + N[k][1] * o]; }, seen = new Set();
-    for (let e0 = 0; e0 < 2; e0++) for (let i0 = 0; i0 < n; i0++) {
-      if (seen.has(i0) || join[e0].has(i0)) continue; let i = i0, e = e0; const L = []; for (;;) {
-        seen.add(i); const [a, b] = S[i]; if (e === 0) for (let k = a; k <= b; k++) L.push(at(i, k)); else for (let k = b; k >= a; k--) L.push(at(i, k)); const o = 1 - e, j = join[o].get(i); if (j === undefined || seen.has(j)) break;
-        const k = S[i][o], p = at(i, k), r = at(j, k), c = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2], h = [(p[0] - r[0]) / 2, (p[1] - r[1]) / 2], T = [o ? N[k][1] : -N[k][1], o ? -N[k][0] : N[k][0]], R0 = hypot(...h) * 1.12; for (let v = 1; v < 5; v++) { const w = PI * v / 5; L.push([c[0] + h[0] * cos(w) + T[0] * R0 * sin(w), c[1] + h[1] * cos(w) + T[1] * R0 * sin(w)]); } i = j; e = o;
-      }
-      let q2 = L; for (let t = 0; t < 5; t++) q2 = q2.map((p, k) => (k && k < q2.length - 1 ? [0, 1].map(c => (q2[k - 1][c] + 2 * p[c] + q2[k + 1][c]) / 4) : p)); out.push({ p: q2, n, id: had });
-    }
-    C.forEach((c, k) => { if (!(k % 2)) mids.push([c[0], c[1], wide + 0.36]); }); had++;
-  }
-  for (const L of out) for (const p of L.p) { const k = spot(...p); if (!taken.has(k)) taken.set(k, []); taken.get(k).push(p); }
-  return bundles = out;
+// ---- the round things: every one a tube with round ends about a bent line, of one kind of formula, which sets/cell.js works out again corner by corner on the
+// card (CELL_BODY: the same lines). at: its middle, A, U, S: along it, up (the hollow's own), across; h: half its line, r: its girth, bow, ess: bent to one
+// side and to both, sag: with the hollow. What is a mitochondrion, a lysosome .. : KIND ----
+export const KIND = { mito: 0, lyso: 1, perox: 2, fat: 3, coat: 4, bead: 5, ribo: 7 };
+export const spine = (b, t) => { const c = b.h * (b.bow * (t * t - 1 / 3) + b.ess * sin(PI * t)), u = b.h * b.sag * (t * t - 1 / 3); return mad(mad(mad(b.at, b.A, t * b.h), b.S, c), b.U, u); };
+export const girth = (b, t) => { const s = t * b.h / b.r, p = b.seed * 6.2832; return b.kind ? b.r : b.r * (1 + 0.075 * sin(1.7 * s + p) + 0.045 * sin(3.1 * s + 2.3 * p)); };
+const beads = b => { const n = max(1, Math.ceil(2 * b.h / (0.42 * b.r))) | 1; return Array.from({ length: n }, (_, i) => { const t = n > 1 ? 2 * i / (n - 1) - 1 : 0; return [...spine(b, t), girth(b, t)]; }); };
+function body(o) {   // (o: x, z, turn, H half its whole length, r, sink: how deep it lies, of its girth, nose: how much one end stands higher)
+  const h = max(0, o.H - o.r), up = lean(o.x, o.z, carve), y0 = top(o.x, o.z), d = [cos(o.turn), 0, sin(o.turn)], end = s => top(o.x + s * h * d[0], o.z + s * h * d[2]), a = end(1), c = end(-1), sag = h > 0.1 ? clamp((min(a, y0 + 0.5) + min(c, y0 + 0.5) - 2 * y0) / 2 / h, -0.10, 0.22) : 0;
+  let A = norm(sub(d, mul(up, dot(d, up)))); if (o.nose) A = norm(mad(A, up, o.nose)); const S = norm(cross(A, up)), U = cross(S, A); const b = { kind: o.kind || 0, h, r: o.r, H: o.H, bow: o.bow || 0, ess: o.ess || 0, sag, seed: o.seed, A, U, S, at: mad([o.x, y0, o.z], up, -(o.sink || 0) * o.r), open: o.open }; b.balls = beads(b); return b;
 }
-export const stackAway = (x, z) => { stacks(); let d = 1.0; const a = Math.floor(x / TG), b = Math.floor(z / TG); for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) for (const p of taken.get((a + i) * 4096 + b + j) || []) d = min(d, hypot(x - p[0], z - p[1])); return d; };
-
+const hits = (A, B, gap) => { for (const a of A) for (const b of B) { const d = a[3] + b[3] + gap, x = a[0] - b[0], y = 0.45 * (a[1] - b[1]), z = a[2] - b[2]; if (x * x + y * y + z * z < d * d) return true; } return false; };
+const OPEN = [   // the opened ones, few: where, how turned (degrees), half length, girth, bow, ess; which of cell-open.mjs's insides. Six of them are in the picture as you fall
+  [2.35, 1.15, 62, 1.02, 0.40, 0.16, 0], [1.75, -2.95, 128, 1.20, 0.43, -0.22, 0.05], [-0.9, 5.55, 12, 1.32, 0.42, 0.24, 0], [-7.7, 1.9, 74, 1.05, 0.44, -0.12, 0.06], [5.9, 4.3, 150, 1.25, 0.41, 0.20, -0.05], [-4.5, -6.3, 165, 1.10, 0.42, 0.10, 0.08], [6.6, -3.2, 70, 0.92, 0.45, -0.10, 0], [-10.6, -5.6, 15, 1.30, 0.42, 0.18, 0], [-6.6, 8.6, 40, 1.15, 0.43, -0.2, 0.05],
+];
 let bodies = null;
 export function mito() {
-  if (bodies) return bodies; const out = [], R = rng(977), cells = new Map(), key = (x, z) => Math.floor(x / 1.5) + ',' + Math.floor(z / 1.5);
+  if (bodies) return bodies; const out = [], R = rng(977), cells = new Map(), key = (x, z) => Math.floor(x / 1.5) * 4096 + Math.floor(z / 1.5);
   const near = b => { const S = new Set(); for (const c of b.balls) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of cells.get(key(c[0] + 1.5 * i, c[2] + 1.5 * j)) || []) S.add(o); return S; };
-  const keep = b => { out.push(b); for (const c of b.balls) { const k = key(c[0], c[2]); if (!cells.has(k)) cells.set(k, new Set()); cells.get(k).add(b); } };
-  const free = (b, gap, layer = 0) => {
+  const keep = b => { b.id = out.length; out.push(b); for (const c of b.balls) { const k = key(c[0], c[2]); if (!cells.has(k)) cells.set(k, new Set()); cells.get(k).add(b); } };
+  const free = (b, gap) => {
     for (const c of b.balls) {
-      const [x, y, z, r] = c, d = inside(x, z); if (d < r + 0.16) return false; if (stackAway(x, z) < r + 0.085) return false; if (nucAway(c) - r < (layer ? 0.1 : belt(x, z))) return false;
+      const [x, y, z, r] = c, d = inside(x, z); if (d < r + 0.22) return false; if (nucAway(c) - r < belt(x, z)) return false;
       if (y + r > max(0.10, 0.25 * hypot(x, z)) + 0.22 && z > 1 && z > abs(x)) return false;   // (never over the seat's way of looking)
-      if (!layer) { for (const s of SUGAR) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r * 0.6) return false; for (const s of GOLGI) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r * 0.8) return false; }
-      for (const s of FAT) if (hypot(x - s.at[0], y - (top(...s.at) - 0.35 * s.r), z - s.at[1]) < s.r + r + 0.08) return false;
+      for (const s of SUGAR) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r * 0.5) return false; for (const s of GOLGI) if (hypot(x - s.at[0], z - s.at[1]) < s.r + r) return false;
+      for (const s of FAT) if (hypot(x - s.at[0], y - (top(...s.at) - 0.35 * s.r), z - s.at[1]) < s.r + r + 0.14) return false;
     }
     for (const o of near(b)) if (hits(b.balls, o.balls, gap)) return false; return true;
   };
-  for (const h of HEROES) { const V = VARIANTS[h.v], [x, z] = h.at, up = lean(x, z), t = h.turn * D2R, along = norm(sub([cos(t), 0, sin(t)], mul(up, dot([cos(t), 0, sin(t)], up)))), across = cross(along, up), at = [x, top(x, z) + 0.10, z], b = { kind: 'open', v: h.v, k: h.k, H: V.H * h.k, r: V.R * h.k, at, up, along, across, seed: out.length }; b.line = Array.from({ length: 7 }, (_, i) => mad(mad(at, along, (i / 3 - 1) * (b.H - 0.35 * b.r)), up, -0.3 * b.r)); b.balls = chain(b); keep(b); }
-  // sizes: mostly 1.5 to 3.4 long and 0.8 to 1.1 wide, all of them bent, a few worms to 5, some short
-  const size = u => { const k = R(); if (u < 0.30) return [1.7 + 1.0 * k, 0.34 + 0.08 * R()]; if (u < 0.68) return [1.05 + 0.6 * k, 0.38 + 0.11 * R()]; if (u < 0.88) return [0.70 + 0.34 * k, 0.37 + 0.11 * R()]; return [0.40 + 0.16 * k, 0.27 + 0.09 * R()]; };
-  for (const [tries, gap, from] of [[7000, 0.12, 0], [16000, 0.09, 0.22], [22000, 0.07, 0.5], [40000, 0.05, 0.86]]) for (let i = 0; i < tries; i++) {
-    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1); if (inside(x, z) < 0.4) continue; const [H, r] = size(from + (1 - from) * R()), t = (R() < 0.68 ? way(x, z) + 0.8 * (R() - 0.5) : TAU * R());
-    const b = { kind: 'whole', H, r, seed: i, turn: t }; b.line = lineOf(x, z, H, r, t, (0.14 + 0.42 * R()) * (R() < 0.5 ? -1 : 1), 0.16 * (R() - 0.5) * min(1.6, H), (R() - 0.5) * 0.7, 0.10 + 0.55 * R()); b.balls = chain(b); if (free(b, gap)) keep(b);
+  for (const [x, z, turn, H, r, bow, ess] of OPEN) keep(body({ x, z, turn: turn * D2R, H, r, bow, ess, sink: 0.1, seed: R(), open: 1 + out.length }));
+  // sizes: mostly 1.4 to 3.2 long and 0.8 to 1.05 wide, all of them bent, a few worms to 5, some nearly round: as in a section of a liver, plump rather than thin
+  const size = u => { const k = R(); if (u < 0.16) return [1.6 + 0.9 * k, 0.37 + 0.08 * R()]; if (u < 0.55) return [1.0 + 0.5 * k, 0.41 + 0.10 * R()]; if (u < 0.85) return [0.66 + 0.32 * k, 0.42 + 0.10 * R()]; return [0.46 + 0.12 * k, 0.36 + 0.10 * R()]; };
+  // (they lie in groups with one sheet between two of them, and in between there is room for a stack of sheets: `wide`)
+  const wide = (x, z) => 0.17 + 0.75 * smooth(-0.05, 0.55, n1(x * 0.27 + 4.4, 8.8, z * 0.27)) + 0.10 * n2(x, 2, z);
+  for (const [tries, from] of [[5000, 0], [12000, 0.16], [22000, 0.5], [16000, 0.85]]) for (let i = 0; i < tries; i++) {
+    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), pick = R(); if (inside(x, z) < 0.6) continue; const [H, r] = size(from + (1 - from) * R()), t = (R() < 0.7 ? way(x, z) + 0.8 * (R() - 0.5) : TAU * R());
+    const b = body({ x, z, turn: t, H, r, bow: (0.10 + 0.34 * R()) * (pick < 0.5 ? -1 : 1), ess: 0.13 * (R() - 0.5), nose: (R() - 0.5) * 0.35, sink: 0.22 + 0.70 * R(), seed: R() }); if (free(b, max(0.15, wide(x, z)))) keep(b);
   }
   // lysosomes, peroxisomes: small round ones in what is left
-  for (const [kind, many, lo, hi] of [['lyso', 15, 0.20, 0.36], ['perox', 20, 0.17, 0.26]]) for (let i = 0, k = 0; i < 20000 && k < many; i++) {
-    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), r = mix(lo, hi, R()); if (inside(x, z) < 0.6) continue; const y = top(x, z) + 0.15 * r, b = { kind, H: r, r, seed: i, line: [[x, y, z]], balls: [[x, y, z, r]] }; if (free(b, 0.08)) { keep(b); k++; }
+  for (const [kind, many, lo, hi] of [[KIND.lyso, 16, 0.17, 0.32], [KIND.perox, 26, 0.15, 0.26]]) for (let i = 0, k = 0; i < 20000 && k < many; i++) {
+    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), r = mix(lo, hi, R()); if (inside(x, z) < 0.6) continue; const b = body({ kind, x, z, turn: TAU * R(), H: r * (1 + 0.18 * R()), r, sink: 0.2, seed: R() }); if (free(b, 0.14)) { keep(b); k++; }
   }
   return bodies = out;
 }
-// the layer under them: blunt shapes in the dark, where one looks down between
-let under = null;
-export function deep() {
-  if (under) return under; const R = rng(311), out = [], M = mito();
-  for (let i = 0; i < 26000 && out.length < 430; i++) {
-    const x = AT[0] + BOX[0] * (2 * R() - 1), z = AT[2] + BOX[2] * (2 * R() - 1), late = i > 9000; if (inside(x, z) < 0.7 || polar(x, z).r < 4.3 || away([x, top(x, z) - 0.15, z])[0] < 0.02) continue;
-    const H = (late ? 0.40 : 0.55) + 0.7 * R() ** 2, r = 0.31 + 0.16 * R(), t = way(x, z) + PI / 2 + 1.6 * (R() - 0.5), b = { kind: 'deep', H, r, seed: i }, low = r + 0.16 + 0.34 * R() + 0.35 * pit(x, z); b.line = lineOf(x, z, H, r, t, 0.3 * (R() - 0.5), 0, 0.3 * (R() - 0.5), 0).map(p => [p[0], p[1] - low, p[2]]); b.balls = chain(b);
-    if (b.balls.some(c => inside(c[0], c[2]) < c[3] + 0.9 || stackAway(c[0], c[2]) < 0.3 * c[3]) || M.some(o => hypot(o.line[0][0] - x, o.line[0][2] - z) < 6 && hits(b.balls, o.balls, -0.22))) continue; if (out.every(o => !hits(b.balls, o.balls, -0.05))) out.push(b);
-  }
-  return under = out;
-}
+const P0 = (x, z) => inside(x, z) < .5 || GOLGI.some(s => patch(s, x, z, 0) < .02) || FAT.some(s => hypot(x - s.at[0], z - s.at[1]) < s.r);
+const q0 = (x, z) => polar(x, z).r - 3.6;
+const patch = (s, x, z, k = 0.16) => hypot(x - s.at[0], z - s.at[1]) - s.r * (1 + k * n1(x * 0.7, 5, z * 0.7));
 
-// ---- how far a place is from the nearest body, soft where two meet: the sheets of the ER are its level lines ----
-let grid = null; const G = 0.9;
-const cellOf = v => Math.floor(v / G);
-function balls() { if (grid) return grid; grid = new Map(); mito().forEach((b, i) => { for (const c of b.balls) { const a = cellOf(c[0]), d = cellOf(c[2]); for (let x = -2; x < 3; x++) for (let z = -2; z < 3; z++) { const k = (a + x) * 4096 + d + z; let m = grid.get(k); if (!m) grid.set(k, m = []); m.push([c[0], c[1], c[2], c[3], i]); } } }); return grid; }
-const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
-export function away(p, bodiesOnly = false) {   // -> [distance, whose: -1 the nucleus, 0.. a body, -2 a patch]
-  const [x, y, z] = p; let d = nucAway(p), who = -1; const L = balls().get(cellOf(x) * 4096 + cellOf(z)), D = [];
-  if (L) { const best = new Map(); for (const c of L) { const q = hypot(x - c[0], y - c[1], z - c[2]) - c[3], o = best.get(c[4]); if (o === undefined || q < o) best.set(c[4], q); } for (const [i, q] of best) D.push([q, i]); }
-  if (!bodiesOnly) for (const s of SUGAR) D.push([hypot(x - s.at[0], z - s.at[1]) - s.r * (1 + 0.16 * n1(x * 0.7, 5, z * 0.7)) + 0.05, -2]); for (const s of GOLGI) D.push([hypot(x - s.at[0], z - s.at[1]) - s.r + 0.05, -2]); for (const s of FAT) D.push([hypot(x - s.at[0], y - (top(...s.at) - 0.35 * s.r), z - s.at[1]) - s.r, -2]);
-  D.sort((a, b) => a[0] - b[0]); for (const [q, i] of D.slice(0, 4)) { if (q < d) who = i; d = smin(d, q, 0.30); }
-  return [d, who];
+// ---- the sheets of the rough ER, as lines on the hollow (cell-weave.mjs): they go round everything above ----
+export const STEP = 0.205;
+let made = null;
+export function sheets() {   // -> { lines: [{ p: [[x, z], ..], s, long, ring, open }], tubes: the same of the smooth ER, off(x, z): how far from what they go round, room(x, z) }
+  if (made) return made; const h = STEP / 8, X0 = AT[0] - BOX[0] - 0.4, Z0 = AT[2] - BOX[2] - 0.4, nx = Math.ceil((2 * BOX[0] + 0.8) / h), ny = Math.ceil((2 * BOX[2] + 0.8) / h), n = nx * ny, off = new Float32Array(n).fill(9), room = new Float32Array(n), along = new Float32Array(n);
+  for (const b of mito()) for (const c of b.balls) { const w = c[3] + 1.0, i0 = max(0, Math.floor((c[0] - w - X0) / h)), i1 = min(nx - 1, Math.ceil((c[0] + w - X0) / h)), j0 = max(0, Math.floor((c[2] - w - Z0) / h)), j1 = min(ny - 1, Math.ceil((c[2] + w - Z0) / h)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = hypot(X0 + i * h - c[0], Z0 + j * h - c[2]) - c[3]; if (d < off[j * nx + i]) off[j * nx + i] = d; } }
+  for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
+    const x = X0 + i * h, z = Z0 + j * h, d = inside(x, z); if (d < 0.1) { off[k] = -1; continue; } let o = off[k], w = smooth(0.25, 0.8, d) * smooth(-0.55, -0.40, n2(x * 0.33 + 9.1, 5.5, z * 0.33) + 0.25 * n1(x * 0.9, 3, z * 0.9) + 0.5 * smooth(6.5, 5, polar(x, z).r));
+    o = min(o, nucAway([x, top(x, z), z])); { const v = n3(x * 1.15 + 2.2, 9.3, z * 1.15); w = min(w, smooth(0.50, 0.40, v)); } for (const s of FAT) o = min(o, hypot(x - s.at[0], z - s.at[1]) - 0.95 * s.r); for (const s of GOLGI) w = min(w, smooth(-0.02, 0.2, patch(s, x, z, 0))); for (const s of SUGAR) w = min(w, smooth(-0.05, 0.35, patch(s, x, z)));
+    off[k] = o; room[k] = w; const q = nucAway([x, top(x, z), z]) + 1.5 * n2(x * 0.17 + 3, 1.6, z * 0.17) * smooth(0.6, 3, q0(x, z)) + 0.30 * n1(x * 0.62, 6.1, z * 0.62) * smooth(0.1, 0.8, q0(x, z)), e = smooth(0.62, 0.9, o / STEP); along[k] = e ? q / STEP : o / STEP - 0.42;
+  }
+  const f = weave({ nx, ny, h, step: STEP, off, room, along }), lines = ridges(f, { least: 0.45, even: 14 }); for (const L of lines) L.p = L.p.map(p => [p[0] + X0, p[1] + Z0]);
+  // the fine tubes of the smooth ER net over what is left free: the same field, coarser, set so that its lines close to rings and meet in threes; it joins on to the last sheets
+  const t = STEP * 1.35, h2 = t / 7, mx = Math.ceil(nx * h / h2), my = Math.ceil(ny * h / h2), off2 = new Float32Array(mx * my), room2 = new Float32Array(mx * my), along2 = new Float32Array(mx * my), pick = (a, i, j) => a[min(ny - 1, Math.round(j * h2 / h)) * nx + min(nx - 1, Math.round(i * h2 / h))];
+  for (let j = 0, k = 0; j < my; j++) for (let i = 0; i < mx; i++, k++) { const x = X0 + i * h2, z = Z0 + j * h2; off2[k] = pick(off, i, j) + .03; room2[k] = hypot(x, z) > 9 || P0(x, z) ? 0 : smooth(.75, .45, pick(room, i, j)); along2[k] = n3(x * 3, 1, z * 3); }
+  const f2 = weave({ nx: mx, ny: my, h: h2, step: t, off: off2, room: room2, along: along2, web: .30, rounds: 34 }), tubes = ridges(f2, { least: .1, spur: .1, even: 4 }); for (const L of tubes) L.p = L.p.map(p => [p[0] + X0, p[1] + Z0]);
+  const at = (a, x, z) => { const u = clamp((x - X0) / h, 0, nx - 1.001), v = clamp((z - Z0) / h, 0, ny - 1.001), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, o = j * nx + i; return (a[o] * (1 - p) + a[o + 1] * p) * (1 - q) + (a[o + nx] * (1 - p) + a[o + nx + 1] * p) * q; };
+  return made = { lines, tubes, field: f, field2: f2, X0, Z0, off: (x, z) => at(off, x, z), room: (x, z) => at(room, x, z), soft: (x, z) => at(f.soft, x, z) };
 }
 
 // ---- when a thing may go: once the air has closed over it. `reach`: how far from the focus there still is cell, in view units; it

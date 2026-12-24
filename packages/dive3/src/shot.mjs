@@ -223,22 +223,29 @@ window.__dv = (() => {
   // the three panels as a picture. h: null: the picture as it is, magnified; else a flat ground h units over the focus, whose
   // points go outwards as the zoom grows (a true perspective, the root's own turn with it): what lies in it moves just so
   const S = new THREE.Vector3(), Q = new THREE.Vector3(), inv = new THREE.Matrix4();
-  const cmp = (A, B, k, keep, h = null) => {
+  // (between four pixels each way, a curve that keeps rows of two and three pixels as sharp as they are; the middle of the nearest two dulls them, and that was counted as a change)
+  const X4 = new Int32Array(4), Y4 = new Int32Array(4), U4 = new Float64Array(4), V4 = new Float64Array(4), bend = (f, o) => { o[0] = f * (-.5 + f * (1 - .5 * f)); o[1] = 1 + f * f * (1.5 * f - 2.5); o[2] = f * (.5 + f * (2 - 1.5 * f)); o[3] = f * f * (.5 * f - .5); };
+  const cubic = (qx, qy) => { const x = Math.floor(qx), y = Math.floor(qy); bend(qx - x, U4); bend(qy - y, V4); for (let i = 0; i < 4; i++) { X4[i] = Math.max(0, Math.min(W - 1, x + i - 1)); Y4[i] = Math.max(0, Math.min(H - 1, y + i - 1)); } };
+  const four = (px, c) => { let a = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) a += V4[j] * U4[i] * px[4 * (Y4[j] * W + X4[i]) + c]; return Math.max(0, Math.min(255, a)); };
+  // D (seen(), at B's moment): each pixel by its own depth, back to where that very place of the model was: what stands up from the ground, and hides and shows what is behind it, moves just so too
+  const cmp = (A, B, k, keep, h = null, D = null) => {
     inv.copy(B.root).invert(); if (h !== null) S.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
     const T = 16, tw = Math.ceil(W / T), th = Math.ceil(H / T), ts = new Float64Array(tw * th), tn = new Float64Array(tw * th);
     const P = keep ? new Uint8ClampedArray(W * H * 4) : null, Dd = keep ? new Uint8ClampedArray(W * H * 4) : null;
     let sum = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let qx = A.cx + (x + 0.5 - B.cx) / k - 0.5, qy = A.cy + (y + 0.5 - B.cy) / k - 0.5;
-      if (h !== null) {
+      if (D) {
+        const d = D[4 * (y * W + x)]; if (d < 1) { Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 2 * d - 1).unproject(camera).applyMatrix4(inv).divideScalar(k).applyMatrix4(A.root).project(camera); qx = (Q.x + 1) / 2 * W - 0.5; qy = (Q.y + 1) / 2 * H - 0.5; } else { qx = x; qy = y; }
+      } else if (h !== null) {
         Q.set(2 * (x + 0.5) / W - 1, 2 * (y + 0.5) / H - 1, 0.5).unproject(camera).applyMatrix4(inv).sub(S); const t = (h - S.y) / Q.y;
         if (t > 0 && t * Q.length() < 400) { Q.multiplyScalar(t).add(S); Q.x /= k; Q.z /= k; Q.applyMatrix4(A.root).project(camera); qx = (Q.x + 1) / 2 * W - 0.5; qy = (Q.y + 1) / 2 * H - 0.5; }
       }
       const x0 = Math.max(0, Math.min(W - 1, Math.floor(qx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(qy)));
       const x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = Math.max(0, Math.min(1, qx - x0)), fy = Math.max(0, Math.min(1, qy - y0)), o = 4 * (y * W + x);
-      let d = 0;
+      let d = 0; if (D) cubic(qx, qy);
       for (let c = 0; c < 3; c++) {
-        const a = A.px[4 * (y0 * W + x0) + c] * (1 - fx) * (1 - fy) + A.px[4 * (y0 * W + x1) + c] * fx * (1 - fy) + A.px[4 * (y1 * W + x0) + c] * (1 - fx) * fy + A.px[4 * (y1 * W + x1) + c] * fx * fy, e = Math.abs(a - B.px[o + c]);
+        const a = D ? four(A.px, c) : A.px[4 * (y0 * W + x0) + c] * (1 - fx) * (1 - fy) + A.px[4 * (y0 * W + x1) + c] * fx * (1 - fy) + A.px[4 * (y1 * W + x0) + c] * (1 - fx) * fy + A.px[4 * (y1 * W + x1) + c] * fx * fy, e = Math.abs(a - B.px[o + c]);
         d += e; if (keep) { P[o + c] = a; Dd[o + c] = e * 4; }
       }
       d /= 3 * 255; sum += d;
@@ -259,9 +266,10 @@ window.__dv = (() => {
   const step = (z, keepWorse) => {
     const cur = shoot(z); let r = { z, lum: cur.lum, mean: 0, p99: 0 };
     if (prev) {
-      const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null;
+      const k = Math.pow(10, prev.z - z); let c = cmp(prev.f, cur, k, false), best = null, D = null;
       if (c.mean > 0.02) for (const h of [0, 0.4]) { const q = cmp(prev.f, cur, k, false, h); if (q.mean < c.mean) { c = q; best = h; } }
-      r = { z, lum: cur.lum, mean: c.mean, p99: c.p99, h: best }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true, best).pic;
+      if (c.mean > 0.02) { const E = seen(), q = cmp(prev.f, cur, k, false, null, E); if (q.mean < c.mean) { c = q; D = E; best = 'own depth'; } }
+      r = { z, lum: cur.lum, mean: c.mean, p99: c.p99, h: best }; if (keepWorse !== null && c.mean > keepWorse) r.pic = cmp(prev.f, cur, k, true, D ? null : best, D).pic;
     }
     prev = { z, f: cur };
     return r;
@@ -427,7 +435,8 @@ const z0z1 = () => {
   return x ? [Object.assign({}, x)] : null;
 };
 let BANDS = null, fails = 0;
-const look0 = async (sur, ar) => {
+const look0 = async (sur, ar, big = 1) => {
+  await pg.setViewportSize({ width: w * big, height: h * big });
   if (!await open(`z=7.3&noscale&nofocus${sur ? `&sur${ar ? '&ar' : ''}&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}${offArg ? `&off=${offArg}` : ''}`)) { console.log(real().join('\n')); await end(1); }
   await pg.addScriptTag({ content: PAGE });
 };
@@ -438,9 +447,13 @@ if (!passArg) console.log(`dive3 picture tests at ${w} x ${h}${sur ? `, around y
 
 // ---------------------------------------------------------------------------------------------- I the sweep --
 const tag = how => (how ? '-' + how.trim().replace(/\W+/g, '-') : '');
-async function sweepRun(step0, how = '') {
-  const was = fails, worst = [];   // the steps kept as pictures: [{ mean, z, pic }]
+// (FINE: chapters of rows and grains a pixel or two wide at 320 x 200. There a picture moved by half a pixel is no longer the picture drawn there: they are swept at twice the size, where
+// that is a third of it, and a true change shows all the more, since a tile is a smaller piece of the scene)
+const FINE = ['cell', 'nucleus'];
+async function sweepRun(step0, how = '', look = null) {
+  const was = fails, worst = []; let big = 1;   // the steps kept as pictures: [{ mean, z, pic }]
   for (const band of z0z1()) {
+    const b = look && w === 320 && FINE.includes(band.key) ? 2 : 1; if (b !== big) await look0(...look, big = b);
     const st = band.step || +stepArg || step0, n = Math.max(1, Math.round((band.z0 - band.z1) / st));
     await pg.evaluate(() => __dv.reset());
     const R = [];
@@ -506,8 +519,8 @@ if (solidArg) await solidRun();
 // ------------------------------------------------------------------------------- what every scene must pass --
 if (passArg) {
   const t0 = Date.now(); console.log(`dive3, what every scene must pass, at ${w} x ${h}: ${z0z1().map(b => b.key).join(', ')}`);
-  await swapsRun('page '); await sweepRun(z0z1().every(b => ['cells', 'cell', 'nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ');
-  await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ');
+  await swapsRun('page '); await sweepRun(z0z1().every(b => ['cells', 'cell', 'nucleus', 'chromatin', 'helix'].includes(b.key)) ? 0.004 : 0.01, 'page ', [false, false]);
+  await look0(true, false); await swapsRun('around you '); await sweepRun(0.004, 'around you ', [true, false]);
   await look0(true, true); await swapsRun('AR '); await solidRun('');
   console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }

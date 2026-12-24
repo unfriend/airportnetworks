@@ -180,7 +180,7 @@ function* D3_CELLS(set, K, F, N) {
       for (const o of [block, bed]) { o.visible = true; FORMS.trim(o, Z); }
       thin.uSink.value = 7.5 * (1 - sm(-3.35, -3.65, Z)) + CELL_WIN.down(Z) + 16 * sm(-4.58, -4.78, Z); sheet.visible = Z < -3.36 && Z > -4.78; if (sheet.visible) FORMS.trim(sheet, Z);   // (it rises out of the channels once it is two pixels wide, and goes down in them again when you are so near that it, a skin a tenth of a thousandth thick, would be a thick band)
       { const h = 1 - sm(-3.15, -3.6, Z); u.uTone.value.set(1, 1 + .03 * h, 1 + .05 * h); }   // (they come in as rosy as the painted ones round them, and our own cell's skin with them: sets/cell.js)
-      const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, 13 / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
+      const far = D3.px([0, .4, 0], s), reach = Math.min(REDS, (13 - 4.5 * sm(-4.75, -5.0, Z)) / s); blood.uFlow.value = 4 * t; blood.uWide.value = 7.8 * s * 1428; blood.uReach.value = reach;   // (far: px a thousandth of a millimetre has at the focus)
       reds.forEach((g, i) => g.show(Z < -3.05 && Z > -5.2 ? (i ? Math.min(105, .75 * 7.8 * far) : 7.8 * far) : 0, g.within(reach), D3.meltW(Z))); kup.show(Z < -3.1 && Z > -5.2 ? 20 * far : 0, kup.within(Z < -4.62 ? 40 : Math.max(reach, 60)), D3.meltW(Z));
     },
     share: Z => (Z < FROM ? Math.min(1, .3 * Math.pow(10, 2 * (-3.2 - Z))) : 0),   // (of the whole eye; the ground has the rest)
