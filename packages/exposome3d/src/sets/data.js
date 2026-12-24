@@ -19,6 +19,8 @@ const EXPO = (() => {
   const subs = once(() => {
     const M = MODELS.meta('subs'), g = k => A('subs', k), label = lines(g('label')).map(tidy), low = label.map(s => s.toLowerCase()), net = g('net');
     return { N: M.N, NN: M.NN, label, net, at: i => [net[3 * i] / 32767, net[3 * i + 1] / 32767, net[3 * i + 2] / 32767], fam: g('fam'), cls: g('cls'), comm: g('comm'), mid: g('mid'), fine: g('fine'), pat: g('pat'), haz: g('haz'), ngenes: g('ngenes'), nppi: g('nppi'), maxdeg: g('maxdeg'), deg: g('deg'), near: g('near'), close: g('close'), links: g('links'), lw: g('lw'),
+      // the substance of this name, whatever its capitals: a name that is not there is a fault of ours, said at once
+      called(name) { const i = low.indexOf(name.toLowerCase()); if (i < 0) throw Error('no substance is called ' + name); return i; },
       // the substances nearest to i in the net, by its strongest threads: [which, how strong 0 to 1]
       partners(i, n = 12) { const L = this.links, w = this.lw, o = []; for (let k = 0; k < L.length && o.length < n; k += 2) if (L[k] === i || L[k + 1] === i) o.push([L[k] === i ? L[k + 1] : L[k], w[k / 2] / 255]); return o; },
       // substances whose name holds q, the best studied first

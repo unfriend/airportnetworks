@@ -8,7 +8,7 @@ SETS.genome = K => {
   const st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, x) => a + (b - a) * x, rgb = c => `vec3(${FX.lin(c).map(x => x.toFixed(4)).join(', ')})`, clamp = x => Math.max(0, Math.min(1, x));
   let sd = 5; const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647;
   // where each stands: an arc round the viewer, all centromeres at one height; the short arm up, the long one hanging down
-  const SY = 1.2 / 249e6, ARC = 1.5, STEP = .0855 / ARC, RAD = .029, YC = .03, HOME = G.ix.get('CYP1A1'), C15 = 14, CASP = G.ix.get('CASP3'), WHO = ['bap', 'caffeine', 'limonene', 'pill', 'des', 'zea', 'ozone', 'endrin'], DZ = ['des', 'zea'], RASP = SU.label.findIndex(s => s === 'raspberry ketone');
+  const SY = 1.2 / 249e6, ARC = 1.5, STEP = .0855 / ARC, RAD = .029, YC = .03, HOME = G.ix.get('CYP1A1'), C15 = 14, CASP = G.ix.get('CASP3'), WHO = ['bap', 'caffeine', 'limonene', 'pill', 'des', 'zea', 'ozone', 'endrin'], DZ = ['des', 'zea'], RASP = SU.called('raspberry ketone');
   // the other threads of the genome, loose, before they are reeled in: where each hangs (x, z), its colour, how much of it the haze lets through. entry.js ends and genome.js begins with them: the same lines stand in both, since each set also runs alone
   const LOOSE = { seen: .24, at: Array.from({ length: 24 }, (_, c) => { const h = k => { const x = Math.sin(c * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }; return [(c - 14) * .083 + .07 * (h(1) - .5), -.30 - .62 * h(2)]; }), tone: c => ['#6f7fae', '#8a7bb0', '#a08aa6', '#7a86a6'][(c * 3 + (c >> 2)) % 4] };
   const ax = c => ARC * Math.sin((c - 11.5) * STEP), az = c => -.34 + ARC * (1 - Math.cos((c - 11.5) * STEP));
