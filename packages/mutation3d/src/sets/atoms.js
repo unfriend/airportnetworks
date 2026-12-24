@@ -23,7 +23,7 @@ void main() {
   function enz(set, o) {
     const E = LK.array('atoms', 'enz'), L = LK.array('atoms', 'enzL'), C = LK.array('atoms', 'enzC'), n = C.length, P = new Float32Array(4 * n), g = new THREE.BufferGeometry(); for (let i = 0; i < 4 * n; i++) P[i] = E[i] * .001;
     const ib = new THREE.InterleavedBuffer(P, 4), lb = new THREE.InterleavedBuffer(L, 5); g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('aRad', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('aL', new THREE.BufferAttribute((() => { const q = new Int8Array(4 * n); for (let i = 0; i < n; i++) q.set(L.subarray(5 * i, 5 * i + 4), 4 * i); return q; })(), 4, true)); g.setAttribute('aW', new THREE.BufferAttribute((() => { const q = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { q[4 * i] = C[i]; q[4 * i + 1] = Math.max(0, L[5 * i + 4]) * 2; const s = (i * 7919) % 255; q[4 * i + 2] = s; } return q; })(), 4, true));
-    const pal = (o.pal || ['#7f9bc9', '#d3695a', '#8797ab', '#a59fb8', '#7f94a0', '#c79a62', '#cfa772', '#b98c56']).map(c => LK.V3(LK.rgb(c))), u = { uNm: { value: o.nm }, uPal: { value: pal }, uWho: { value: new Float32Array(8).fill(1) }, uGlow: { value: 0 } };
+    const pal = (o.pal || ['#8ea2c4', '#cf7462', '#93a0b0', '#a9a4b8', '#8a9aa4', '#c4a272', '#ccab7e', '#b99664']).map(c => LK.V3(LK.rgb(c))), u = { uNm: { value: o.nm }, uPal: { value: pal }, uWho: { value: new Float32Array(8).fill(1) }, uGlow: { value: 0 } };
     const V = `attribute vec4 aL, aW; attribute float aRad; uniform vec3 uPal[8]; uniform float uWho[8]; ${HEAD}
 void main() { mat3 R = mat3(modelViewMatrix) / length(modelViewMatrix[0].xyz); int k = int(aW.x * 255. + .5); ball(position, aRad, aL.xyz, R); vR.y = aL.w; vG = aW.y; vC = uPal[k] * (.86 + .28 * aW.z) * uWho[k]; }`;
     const m = new THREE.Points(g, LK.mat(set, V, FRAG, u, { cover: true, defines: HI ? { DEEP: 1 } : {} })); m.frustumCulled = false; m.name = 'enzyme'; m.userData.u = u; (o.parent || set.group).add(m); return m;
@@ -37,7 +37,7 @@ void main() {
   if (uBare > .5 && texelFetch(uTab, ivec2(3 * i + 2, k), 0).x > .5) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; return; }   // (the base alone)
   vec4 a = texelFetch(uTab, ivec2(3 * i, k), 0), e = texelFetch(uTab, ivec2(3 * i + 1, k), 0), f = texelFetch(uTab, ivec2(3 * i + 2, k), 0); mat3 R = mat3(modelViewMatrix) / length(modelViewMatrix[0].xyz);
   ball(iP.xyz + rot(iQ, a.xyz) * s, a.w * s, rot(iQ, e.xyz) * (1. - iS.y * .7), R); vR.y = mix(e.w, .78, iS.y); vG = iL.x;
-  vec3 let4 = uLet[k & 3]; if (k > 7 && k < 12) let4 = uLet[k == 8 || k == 9 ? 3 : k == 10 ? 1 : 2]; vec3 back = mix(uOld, uNew, iS.w); back = f.x > 1.5 ? back * vec3(1.02, .93, .82) * (1. - .22 * f.y) : back * (.92 - .16 * f.y); if (k == 12) back = vec3(.62, .40, .31) * (1. - .35 * f.y);
+  vec3 let4 = uLet[k & 3]; if (k > 7 && k < 12) let4 = uLet[k == 8 || k == 9 ? 3 : k == 10 ? 1 : 2]; vec3 back = mix(uOld, uNew, iS.w); back = f.x > 1.5 ? back * vec3(1.02, .93, .82) * (1. - .22 * f.y) : back * (.92 - .16 * f.y); if (k == 12) back = vec3(.47, .40, .36) * (1. - .35 * f.y);
   vC = f.x < .5 ? let4 * (1. - .17 * f.y) : back; vC = mix(vC, vec3(dot(vC, vec3(.3, .55, .15))) * .55, iL.z) * uPart[int(iS.z + .5)] + (f.x < .5 ? let4 : back) * (iL.y * uMark + uFront * exp(-(uGrow - iL.w) * .45));   // (uFront: what has just been made glows)
 }`;
   function nuc(set, n, o) {

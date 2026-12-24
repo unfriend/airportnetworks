@@ -1,13 +1,14 @@
 // The workshop: the shapes and the materials of the story's instruments, brass, steel, enamel, walnut and glass. A helpers file, not a set.
 //   FORGE.make()         a heap of triangles to add shapes to: lathe, extrude (its edges broken by a small bevel, as on any real part), gear (involute teeth), cam, rack, bar, ring, ball
 //   FORGE.mesh(set, heap, o)   the heap as one mesh; o.copies: n of them, each placed by put(i, x, y, z, quaternion, size)
+//                        o.shade: what darkens the wooden table: [x0, z0, x1, z1, radius, softness, strength, 1: a cast shadow that gets softer on its way], in the table's own frame
 //   FORGE.glass(set, geo, o)   a glass shell: only what it mirrors and its darker edge
 // Metal is nothing but what it mirrors: a small studio is worked out in the shader (a large soft box above, two tall ones at the sides, a dark floor), sharper or softer by how rough the
 // part is, with the fine lines the lathe left running round it (aBr: the place across those lines).
 const FORGE = (() => {
   const { FIN, LIGHT, HAZE } = LK.GLSL, V3 = THREE.Vector3;
   // what a part is made of: its colour (the mirror colour of a metal, the paint of anything else), how rough, whether a metal, how strong the lathe's lines
-  const MAT = { brass: [.86, .62, .26, .20, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.050, .105, .33, .13, 1, .3], copper: [.93, .52, .36, .22, 1, 1], enamel: [.82, .80, .74, .28, 0, 0], walnut: [.070, .031, .017, .34, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
+  const MAT = { brass: [.93, .63, .27, .22, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.050, .105, .33, .13, 1, .3], copper: [.93, .52, .36, .22, 1, 1], enamel: [.50, .48, .43, .28, 0, 0], walnut: [.050, .021, .010, .40, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
   function make() {
     const P = [], N = [], M = [], I = [], UV = []; let mat = 0, mx = new THREE.Matrix4(), nm = new THREE.Matrix3(), ao = 1; const v = new V3(), w = new V3();
     const H = {
@@ -62,7 +63,7 @@ vec3 room(vec3 d, float r) {
   vec3 c = mix(vec3(.020, .015, .014), vec3(.040, .058, .100), smoothstep(-.35 - r, .55 + r, d.y)) + vec3(.030, .024, .020) * smoothstep(.0, -.9, d.y);
   vec3 k = normalize(vec3(-.50, .76, .42)); c += vec3(6.6, 5.9, 4.9) * pane(d, k, normalize(cross(vec3(0., 1., 0.), k)), vec2(.62, .34), r);
   c += vec3(1.7, 2.3, 3.4) * pane(d, normalize(vec3(.95, .12, .22)), normalize(vec3(.22, 0., -.95)), vec2(.11, .95), r); c += vec3(1.3, 1.5, 1.9) * pane(d, normalize(vec3(-.93, .05, -.30)), normalize(vec3(-.30, 0., .93)), vec2(.09, .8), r);
-  c += vec3(.42, .36, .30) * pane(d, vec3(.0, .10, .995), vec3(1., 0., 0.), vec2(.85, .16), r + .06); return c;
+  float f = smoothstep(-.35, 1., d.z), g = .5 + .5 * sin(d.x * 2.1 + 1.1 * d.y + .5); c += vec3(.62, .56, .49) * f * (.10 + .90 * smoothstep(-.75, .75, d.y)) * (.45 + .75 * g * g) + vec3(.60, .47, .33) * smoothstep(-.1, 1., -d.x) * smoothstep(-.7, .7, d.y); return c;   // (and the pale room behind you, brighter towards its ceiling)
 }
 `;
   const VERT = `attribute vec3 aM; attribute vec2 aUv; uniform vec3 uKey; varying vec3 vN, vP, vK, vY, vM; varying vec2 vU; ${HAZE}
@@ -79,6 +80,9 @@ void main() { vec3 p = position, n = normal;
 #ifdef DIAL
 uniform sampler2D uDial; uniform float uDr;
 #endif
+#ifdef SHADE
+uniform vec4 uSh[SHADE], uShW[SHADE];
+#endif
 float h1(float n) { return fract(sin(n * 91.7) * 43758.5453); } float n1(float x) { float i = floor(x), f = x - i; return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
 void main() {
 #ifdef DISSOLVE
@@ -92,7 +96,11 @@ void main() {
 #ifdef DIAL
     if (k == 4) { vec4 t = texture2D(uDial, vU / uDr * .5 + .5); alb *= t.rgb; }
 #endif
-    if (k == 5) { float g = n1(vU.y * 60. + 3. * n1(vU.x * 7.)) * .6 + .4 * n1(vU.y * 210. + 5. * n1(vU.x * 9.)); alb *= .55 + .9 * g; }   // (walnut's grain)
+    if (k == 5) {
+#ifdef SHADE
+      { float sh = 1.; vec2 p = vec2(vU.x, -vU.y); for (int i = 0; i < SHADE; i++) { vec2 a = uSh[i].xy, d = uSh[i].zw - a; float h = clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0., 1.), q = max(length(p - a - d * h) - uShW[i].x, 0.) / (uShW[i].y * (1. + 1.6 * h * uShW[i].w)); sh *= 1. - uShW[i].z * exp(-q * q) * (1. - .45 * h * uShW[i].w); } ao *= sh; }
+#endif
+      float g = n1(vU.y * 60. + 3. * n1(vU.x * 7.)) * .6 + .4 * n1(vU.y * 210. + 5. * n1(vU.x * 9.)); alb *= .55 + .9 * g; }   // (walnut's grain)
     float F = .04 + .96 * pow(1. - nv, 5.) * (1. - r); c = lit(alb, N, V, vK, vY, ao, ao, ao, 0., .1) + F * room(R, r) * ao; }
   gl_FragColor = fin(dusk(veil(c * uShine), uA), 1.);
 }`;
@@ -102,13 +110,14 @@ void main() {
     face = new THREE.CanvasTexture(cv); face.anisotropy = 8; return face; }
   function mesh(set, heap, o = {}) {
     let g = heap.geo ? heap.geo() : heap, A = null, ib = null; if (o.copies) { const q = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); q.instanceCount = o.copies; g = q; A = new Float32Array(8 * o.copies); ib = new THREE.InstancedInterleavedBuffer(A, 8); ib.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', new THREE.InterleavedBufferAttribute(ib, 4, 0)); g.setAttribute('iQ', new THREE.InterleavedBufferAttribute(ib, 4, 4)); }
-    const u = { ...uniMat(), uShine: { value: 1 }, ...(o.dial ? { uDial: { value: dial() }, uDr: { value: o.dial } } : {}) }, m = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, VERT, FRAG, u, { side: o.side, defines: Object.assign(o.copies ? { MANY: 1 } : {}, o.dial ? { DIAL: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'brass'; m.userData.u = u; if (o.parent) o.parent.add(m);
+    const u = { ...uniMat(), uShine: { value: 1 }, ...(o.shade ? { uSh: { value: o.shade.map(s => new THREE.Vector4(s[0], s[1], s[2], s[3])) }, uShW: { value: o.shade.map(s => new THREE.Vector4(s[4], s[5], s[6], s[7] || 0)) } } : {}), ...(o.dial ? { uDial: { value: dial() }, uDr: { value: o.dial } } : {}) }, m = LK.show(set, new THREE.Mesh(g), soft => LK.mat(set, VERT, FRAG, u, { side: o.side, defines: Object.assign(o.copies ? { MANY: 1 } : {}, o.dial ? { DIAL: 1 } : {}, o.shade ? { SHADE: o.shade.length } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'brass'; m.userData.u = u; if (o.parent) o.parent.add(m);
     return { m, u, put(i, x, y, z, q, s = 1) { const j = 8 * i; A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = s; A[j + 4] = q.x; A[j + 5] = q.y; A[j + 6] = q.z; A[j + 7] = q.w; }, done() { ib.needsUpdate = true; } };
   }
   const GL_V = VERT.replace('varying vec2 vU;', 'varying vec2 vU;'), GL_F = `uniform float uA, uSide; uniform vec3 uTint; varying vec3 vN, vP, vK, vY, vM; varying vec2 vU; ${FIN}${LIGHT}${ROOM}
-void main() { vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .012) * F * uSide * (gl_FrontFacing ? .8 : .28) + uTint * (.0015 + .05 * e); float a = (gl_FrontFacing ? .02 : .03) + .22 * e;
+void main() { vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .012) * F * uSide * (gl_FrontFacing ? .55 : .16) + uTint * (.0015 + .05 * e); float a = (gl_FrontFacing ? .02 : .03) + .22 * e;
   c = veil(c); if (uFin > .5) c = fin(c, 1.).rgb; gl_FragColor = vec4(c * uA, a * uA); }`;
   // a glass shell; the back of it is drawn first
-  function glass(set, geo, o = {}) { const mk = side => { const u = { uSide: { value: o.shine || 1 }, uTint: { value: LK.V3(o.tint || [.55, .75, .95]) } }, m = new THREE.Mesh(geo, LK.mat(set, o.many ? '#define MANY\n' + VERT : VERT, GL_F, u, { side })); Object.assign(m.material, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.renderOrder = side === THREE.BackSide ? 3 : 4; m.frustumCulled = false; m.name = 'glass'; (o.parent || set.group).add(m); return m; }; return [mk(THREE.BackSide), mk(THREE.FrontSide)]; }
+  function glass(set, geo, o = {}) { const mk = side => { const u = { uSide: { value: o.shine || 1 }, uTint: { value: LK.V3(o.tint || [.55, .75, .95]) } }, m = new THREE.Mesh(geo, LK.mat(set, o.many ? '#define MANY\n' + VERT : VERT, GL_F, u, { side })); Object.assign(m.material, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.renderOrder = side === THREE.BackSide ? 8 : 9; if (side === THREE.FrontSide) m.material.depthWrite = true;   // (drawn last of all, its front leaving its depth: the page's lens would blur it like the dark behind)
+    m.frustumCulled = false; m.name = 'glass'; (o.parent || set.group).add(m); return m; }; return [mk(THREE.BackSide), mk(THREE.FrontSide)]; }
   return { make, mesh, glass, MAT, ROOM, drop() { if (face) { face.dispose(); face = null; } } };
 })();

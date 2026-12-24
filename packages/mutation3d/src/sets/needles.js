@@ -17,7 +17,8 @@ SETS.needles = function (K) {
   }
   // the four tubes' feet and collars, in front
   const TX = [-.66, -.22, .22, .66], TZ = .66, TR = .062, TH = .66, T0 = -.545, tubes = FORGE.make(); for (const x of TX) { tubes.use('brass').at(x, 0, TZ).lathe([[1e-5, T0 - .012], [.105, T0 - .012], [.105, T0 + .004], [.088, T0 + .016], [TR + .012, T0 + .022], [TR + .012, T0 + .060], [TR + .003, T0 + .064], [TR + .001, T0 + .02], [1e-5, T0 + .02]], 44); tubes.at(x, T0 + TH, TZ).lathe([[TR + .001, -.022], [TR + .012, -.022], [TR + .016, -.006], [TR + .030, .016], [TR + .026, .020], [TR + .006, .006], [TR + .001, -.022]], 44); }
-  FORGE.mesh(set, B, { parent: G, name: 'stand' }); const tb = new THREE.Group(); G.add(tb); FORGE.mesh(set, tubes, { parent: tb, name: 'tubes' });
+  const SH = []; for (const x of X) SH.push([x, -.22, x, -.22, .17, .05, .92], [x, -.22, x, -.22, .12, .28, .50], [x + .06, -.26, x + .62, -.74, .03, .05, .58, 1], [x + .67, -.775, x + .67, -.775, .28, .16, .62]); for (const x of TX) SH.push([x, TZ - .22, x, TZ - .22, .095, .035, .92], [x + .03, TZ - .245, x + .46, TZ - .60, .045, .05, .50, 1]);
+  FORGE.mesh(set, B, { parent: G, name: 'stand', shade: SH }); const tb = new THREE.Group(); G.add(tb); FORGE.mesh(set, tubes, { parent: tb, name: 'tubes' });
   // the needles: a blued arrow, a brass boss, a round counterweight
   const ND = FORGE.make(); ND.use('blue').at(0, 0, 0).extrude([[-.012, -.02], [.012, -.02], [.0065, .235], [.034, .225], [0, R - .035], [-.034, .225], [-.0065, .235]], [], .010, .003); ND.extrude([[-.007, -.16], [.007, -.16], [.011, -.01], [-.011, -.01]], [], .008, .002); ND.use('brass').at(0, -.185, 0, Math.PI / 2, 0, 0).lathe([[1e-5, -.014], [.030, -.014], [.036, -.008], [.036, .008], [.030, .014], [1e-5, .014]], 32); ND.at(0, 0, 0, Math.PI / 2, 0, 0).lathe([[1e-5, -.022], [.018, -.022], [.030, -.012], [.030, .012], [.018, .022], [1e-5, .022]], 32); ND.use('ruby').at(0, 0, .022).ball(.010, 8);
   const nd = FORGE.mesh(set, ND, { copies: 2, parent: G, name: 'needles' });
@@ -30,18 +31,18 @@ SETS.needles = function (K) {
   const LU = .115, let4 = ATOM.nuc(set, 4, { nm: LU, parent: tb }), lq = new Q4().setFromEuler(new THREE.Euler(0, 0, -1.15)), fl = LK.glows(set, { n: 3, size: 1, min: 2, core: .5, parent: G });
   for (let i = 0; i < 4; i++) let4.put(i, i, TX[i] / LU, (T0 + TH + .17) / LU, TZ / LU, lq, 1, .8, 0, .6, 1); let4.done();
   const signs = LK.signs(set, { list: X.flatMap(x => [['0', [x, Y + R + .19, 0], 0], ['1', [x, Y - R - .10, .06], 0]]), h: .10, col: '#dfe6f2' }, G);
-  const q = new Q4(), zA = new V3(0, 0, 1), ang = [0, 0]; set.uHz.value.set(4, .2, .4, 0);
-  return Object.assign(set, { mix, read, counts: cnt, READS, lean,
+  const q = new Q4(), zA = new V3(0, 0, 1), ang = [0, 0], bit = [0, 0]; set.uHz.value.set(4, .2, .4, 0);
+  return Object.assign(set, { centres: X.map(x => [x, Y, 0]), R, tubesAt: TX.map(x => [x, T0 + TH / 2, TZ]), mix, read, counts: cnt, READS, lean,
     params: { needles_a: 0, needles_a1: lean[0], needles_a2: lean[1], needles_n: 0, needles_tubes: 1 },
     update(S, t) {
-      const n = clamp(S.needles_n, 0, READS), i = Math.min(Math.floor(n), READS - 1), f = n - i, run = n > 0 && n < READS, jump = run ? sm(f / .07) * (1 - sm((f - .52) / .40)) : 0, l = read[i], bit = [l >> 1, l & 1];
+      const n = clamp(S.needles_n, 0, READS), i = Math.min(Math.floor(n), READS - 1), f = n - i, run = n > 0 && n < READS, jump = run ? sm(f / .07) * (1 - sm((f - .52) / .40)) : 0, l = read[i]; bit[0] = l >> 1; bit[1] = l & 1;
       for (let k = 0; k < 2; k++) { const base = k ? S.needles_a2 : S.needles_a1, sw = run && f > .52 ? .10 * Math.exp(-(f - .52) * 9) * Math.sin((f - .52) * 46) : 0, over = run && f < .5 ? .05 * Math.exp(-f * 22) * Math.sin(f * 70) : 0; ang[k] = base + (bit[k] - base) * jump + sw * (1 - jump) + over + .006 * Math.sin(t * (1.3 + .4 * k) + k * 2) * (1 - jump) * clamp(Math.min(base, 1 - base) * 6, 0, 1); q.setFromAxisAngle(zA, (k ? 1 : -1) * Math.PI * ang[k]); nd.put(k, X[k], Y, 0, q); fl.put(k, X[k], Y, .05, run ? .55 * Math.exp(-f * 9) : 0, .9); }
       nd.done(); fl.put(2, 0, Y, .1, 0, 1); fl.done();
       for (let k = 0; k < READS; k++) { const e = (n - k - .06) / .62, r = rest[k], j = 4 * k; if (e <= 0) { ballA[j + 3] = 0; continue; } ballA[j + 3] = MR; const top = T0 + TH + .02, m = clamp(e, 0, 1); if (m >= 1) { ballA[j] = r.x; ballA[j + 1] = r.y; ballA[j + 2] = r.z; continue; } const a = m / .55; if (a < 1) { const h = a * (2 - a); ballA[j] = r.x * h; ballA[j + 1] = Y - .05 + (top + .02 - Y + .05) * a * a + .22 * a * (1 - a); ballA[j + 2] = .10 + (r.z - .10) * h; } else { const b = (m - .55) / .45; ballA[j] = r.x; ballA[j + 1] = top + .02 + (r.y - top - .02) * b * b; ballA[j + 2] = r.z; } }
       mb.geometry.attributes.aBall.needsUpdate = true; const tv = clamp(S.needles_tubes, 0, 1); tb.visible = tv > .01; tb.position.y = -.9 * (1 - sm(tv)); signs.on(0, 1); signs.on(1, 1); signs.on(2, 1); signs.on(3, 1);
     },
     anchors: { n1: [X[0], Y + R + .32, 0], n2: [X[1], Y + R + .32, 0], tubes: [0, T0 + TH + .36, TZ], A: [TX[0], T0 + TH + .30, TZ], C: [TX[1], T0 + TH + .30, TZ], G: [TX[2], T0 + TH + .30, TZ], T: [TX[3], T0 + TH + .30, TZ], word: [0, Y + R + .30, 0] },
-    cam: { default: [-14, 14, 3.7, 0, .10, .1], close: [-10, 6, 2.5, 0, .36, 0], one: [-16, 8, 1.6, X[0] + .1, .36, 0], tubes: [10, 20, 2.6, 0, -.05, .4] },
+    cam: { default: [-14, 14, 3.7, 0, .10, .1], close: [-10, 6, 2.5, 0, .36, 0], one: [-16, 8, 1.85, X[0] + .16, .30, 0], tubes: [10, 20, 2.6, 0, -.05, .4] },
     controls: [{ key: 'let', label: 'The needles hold', options: [['0', 'A'], ['1', 'C'], ['2', 'G'], ['3', 'T'], ['mix', 'A mix']] }, { key: 'n', label: 'Read it', options: [['0', 'Not yet'], ['1', 'Once'], ['40', '40 times']] }],
     explore(c) { const m = c.let === 'mix', l = +c.let; return { needles_a1: m ? lean[0] : l >> 1, needles_a2: m ? lean[1] : l & 1, needles_n: m ? +c.n : 0, needles_tubes: 1 }; },
   });

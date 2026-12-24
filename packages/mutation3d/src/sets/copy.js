@@ -2,7 +2,7 @@
 // left and opens; one of its two strands runs into the enzyme, letter after letter finds its partner, and a new double helix leaves through the ring to the right.
 //   copy_n     how many letters are made: whole numbers are rests; in the first half of a step the next letter comes in and docks, in the second everything moves on by one
 //   copy_fix   0 to 1: what the enzyme does with a wrong letter at EDGE: the end of the new strand swings up to the proofreader, the letter is cut off, the end swings back, the right one comes
-//   copy_live  1: it runs by itself (explore mode); copy_care: how many of its slips it mends then (1 all but one)
+//   copy_live  0: as copy_n says (the story), 1: it runs by itself, 2: it waits (explore mode); copy_care: how many of its slips it mends then (1 all but one)
 //   copy_calm, copy_mark: how much the enzyme steps back into the dark, how much a slip that got through glows
 const COPY = { TEXT: 'ACGTTAGC', FIX: 29, SLIP: 37 };   // (the letters that go wrong at first: numbers 29 and 37 of the new strand; both an A of the text, where a G comes instead)
 SETS.copy = function (K) {
@@ -20,11 +20,12 @@ SETS.copy = function (K) {
     const y0 = new V3(0, 1, .2), base = frameQ(dir.clone().negate(), y0); const zAx = new V3(0, 0, 1); for (let m = 0; m <= NP; m++) { const f = base.clone().multiply(new Q4().setFromAxisAngle(zAx, -TW * m)); FQ.push(f); FP.push(fork.clone().addScaledVector(dir, RI * m)); }
     // the other old strand: away from the opening, up and back into the dark
     const w2 = new THREE.CatmullRomCurve3([[-7.4, 4.0, 3.5], [-6.9, 5.2, 3.0], [-6.9, 6.8, 1.7], [-7.8, 8.6, .2], [-9.4, 10.4, -1.2], [-11.4, 12.4, -2.6]].map(a => new V3(...a)), false, 'centripetal'), n2 = Math.floor(w2.getLength() / .6); for (let u = 0; u < n2; u++) { const t = u / n2, c = w2.getPointAt(t), d = w2.getTangentAt(t), y = new V3(-.6, .4, .8).applyAxisAngle(d, -.34 * u), f = frameQ(d, y); OQ.push(f); OP.push(c.addScaledVector(ey, -.80)); } }
-  const NO = OQ.length, NB = 30, ND = 44, NN = NB + 4 + (NS + NP) + NP + NO + 2 + ND * 2 + 6, nuc = ATOM.nuc(set, NN, { nm: U, parent: G, live: true });
+  const NO = OQ.length, NB = 44, ND = 44, NN = NB + 4 + (NS + NP) + NP + NO + 2 + ND * 2 + 6, nuc = ATOM.nuc(set, NN, { nm: U, parent: G, live: true });
   // letter j of the new strand (0: the first that is made in the story; those before it are there already), and what stands opposite; j wrong: a G for an A
   const T8 = [...COPY.TEXT].map(c => LET.indexOf(c)), wrongAt = j => j === COPY.SLIP || (j > 60 && (j * 7 + 3) % 43 === 0 && T8[((j % 8) + 8) % 8] === 0), right = j => T8[((j % 8) + 8) % 8], tmpl = j => WC[right(j)];
   // letters that drift about in front, and where the next one comes from
-  const rnd = K.rng(31), drift = []; while (drift.length < ND) { const p = [-7 + 17 * rnd(), -6.5 + 13 * rnd(), 3.4 + 7.5 * rnd()]; if (Math.hypot(p[0] - .3, p[1] - .2) < 2.4 && p[2] < 9) continue; if (Math.hypot(p[0] + 4, p[1] - 2.8, p[2] - 5) < 2.6) continue; drift.push({ p, k: Math.floor(rnd() * 4), a: new V3(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), w: .12 + .25 * rnd(), f: rnd() * 6.28 }); }
+  const rnd = K.rng(31), drift = []; while (drift.length < ND) { const p = [-13 + 29 * rnd(), -8.5 + 19 * rnd(), -9 + 17 * rnd()], away = Math.hypot(p[0] - 1.5, p[1] - 1.5); if (away < 7.2 || (p[2] > 2 && away < 9.5) || Math.hypot(p[0] + 7.5, p[1] - 3.1, p[2] - 3.7) < 3) continue;   // (none before the enzyme: they would stand in its light)
+    drift.push({ p, k: Math.floor(rnd() * 4), a: new V3(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), w: .12 + .25 * rnd(), f: rnd() * 6.28 }); }
   const inWay = new THREE.CatmullRomCurve3([[4.6, -4.6, 9.5], [2.6, -2.6, 6.2], [.9, -1.1, 3.2], [-.05, -.25, 1.3], [-.332, 0, 0]].map(a => new V3(...a)), false, 'centripetal'), outWay = new THREE.CatmullRomCurve3([[0, 0, 0], [.5, -.4, 1.2], [1.8, -1.8, 3.6], [4.6, -4.2, 7], [9, -8, 10]].map(a => new V3(...a)), false, 'centripetal'), site = new V3(...H.site);
   const q1 = new Q4(), q2 = new Q4(), q3 = new Q4(), p1 = new V3(), p2 = new V3(), p3 = new V3(), wob = new V3(); let i = 0;
   const put = (k, p, q, size, free, glow, tint, dim, grey) => nuc.put(i++, k, p.x, p.y, p.z, q, size, free, glow, tint, dim, grey);
@@ -38,9 +39,9 @@ SETS.copy = function (K) {
   const shift = (p, q, x, y) => { p.add(wob.set(x, y, 0).applyQuaternion(q)); };
   let clock = null; const live = t => { if (!clock) { clock = [0]; for (let j = 0; j < 400; j++) clock.push(clock[j] + 1.15); } return t / 1.15; };
   const place = (S, t) => {
-    i = 0; const on = S.copy_live > .5, n = on ? 60 + live(t) % 320 : S.copy_n, j0 = Math.floor(n), f = n - j0, fix = on ? 0 : clamp(S.copy_fix, 0, 1), T = j0 + sm((f - .52) / .46), docked = clamp(f / .5, 0, 1), mark = S.copy_mark;
+    i = 0; const on = S.copy_live > .5 && S.copy_live < 1.5, n = on ? 60 + live(t) % 320 : S.copy_n, j0 = Math.floor(n), f = n - j0, fix = on ? 0 : clamp(S.copy_fix, 0, 1), T = j0 + sm((f - .52) / .46), docked = clamp(f / .5, 0, 1), mark = S.copy_mark;
     // the finished helix, out to the right
-    for (let k = -2; k < NB - 1; k++) { const j = j0 - 1 - k, s = T - j - 1; if (k < 0 && true) continue; const bad = wrongAt(j), L = lightAt(s), fade = 1 - sm((s - 23) / 5);
+    for (let k = -2; k < NB - 1; k++) { const j = j0 - 1 - k, s = T - j - 1; if (k < 0 && true) continue; const bad = wrongAt(j), L = lightAt(s), fade = 1 - sm((s - 36) / 6);
       at0(s, q1, p1); let fr = 0; if (fix > 0 && fix < 1 && s < 4) { const pull = sm(fix / .30) * (1 - sm((fix - .58) / .20)); fr = pull * Math.pow(1 - s / 4, 1.3); if (fr > .001) { p2.copy(site); p2.y -= 1.2 + s * .62; p2.x += .15 + .1 * s; p2.z += .2; p1.lerp(p2, fr); p1.z += 1.3 * Math.sin(fr * Math.PI) * .35; q2.setFromAxisAngle(ez.set(0, 0, 1), -1.45 * fr); q1.premultiply(q2); } }
       if (bad) shift(p1, q1, -.05, .01); put(bad ? 2 : right(j), p1, q1, fade, fr * .6, bad ? mark * .9 : 0, 1, L + (1 - L) * fr, 0);
       at0(s, q1, p1); q1.multiply(FL); if (bad) shift(p1, q1, .15, -.02); put(tmpl(j), p1, q1, fade, fr * .5, bad ? mark * .5 : 0, 0, L, 0); }
@@ -64,13 +65,15 @@ SETS.copy = function (K) {
   };
   set.uHz.value.set(4.2, .16, .55, 0);
   const an = (x, y, z) => [G.position.x + U * x, G.position.y + U * y, U * z];
-  return Object.assign(set, {
+  // what a ray (in the set's own space) meets first: one of the enzyme's parts (0 the copying part, 1 the proofreader, 2 its helpers, 3 the ring): one atom in six is asked
+  const EA = LK.array('atoms', 'enz'), EC = LK.array('atoms', 'enzC'), partAt = (O, D) => { let best = -1, near = 1e9; for (let i = 0; i < EC.length; i += 6) { const x = G.position.x + U * EA[4 * i] * .001, y = G.position.y + U * EA[4 * i + 1] * .001, z = U * EA[4 * i + 2] * .001, u = (x - O.x) * D.x + (y - O.y) * D.y + (z - O.z) * D.z; if (u < 0 || u > near) continue; const a = O.x + D.x * u - x, e = O.y + D.y * u - y, f = O.z + D.z * u - z; if (a * a + e * e + f * f < .0022) { near = u; best = EC[i]; } } return best < 0 ? null : { i: best < 2 ? best : best < 5 ? 2 : 3, p: [O.x + D.x * near, O.y + D.y * near, O.z + D.z * near] }; };
+  return Object.assign(set, { partAt,
     params: { copy_a: 0, copy_n: 4, copy_fix: 0, copy_live: 0, copy_mark: 1, copy_calm: 0 },
     update(S, t) { place(S, t); const w = enz.userData.u.uWho.value, c = 1 - .55 * S.copy_calm; for (let k = 0; k < 8; k++) w[k] = k === 1 ? 1 : c; },
-    anchors: { site: an(-.2, -.9, 1.2), proof: an(-1.2, 5.6, .8), ring: an(5.6, 4.6, .5), out: an(9.2, 1.6, 0), fork: an(-7.2, 5.0, 3.9), slip: an(2.4, -1.6, 1), slip0: an(-.3, 1.5, 1.4) },
-    cam: { default: [8, 8, 3.1, .05, .05, 0], wide: [-14, 14, 4.4, -.1, .1, 0], site: [14, 2, 1.25, .0, -.02, .1], proof: [6, 4, 1.7, -.1, .22, .1], out: [36, 6, 2.2, .45, 0, 0], ring: [58, 14, 2.4, .4, .1, 0] },
+    anchors: { site: an(-.2, -.9, 1.2), proof: an(-1.2, 5.6, .8), ring: an(5.6, 4.6, .5), out: an(10.2, 1.7, 0), fork: an(-7.2, 5.0, 3.9), slip: an(2.4, -1.6, 1), slip0: an(-.3, 1.5, 1.4) },
+    cam: { default: [8, 8, 3.1, .05, .05, 0], wide: [-14, 14, 4.4, -.1, .1, 0], site: [14, 2, 1.25, .0, -.02, .1], proof: [6, 4, 1.7, -.1, .22, .1], out: [28, 6, 1.75, .98, -.10, 0], ring: [58, 14, 2.4, .4, .1, 0] },
     controls: [{ key: 'run', label: 'Copying', options: [['on', 'Runs'], ['off', 'Waits']] }, { key: 'view', label: 'Look at', options: [['default', 'All of it'], ['site', 'The copy'], ['ring', 'The ring']], cam: true }],
-    explore(c) { return { copy_live: c.run === 'off' ? 0 : 1, copy_n: 60.5, copy_fix: 0, copy_mark: 1 }; },
+    explore(c) { return { copy_live: c.run === 'off' ? 2 : 1, copy_n: 60.5, copy_fix: 0, copy_mark: 1 }; },
   });
 };
 SETS.copy.prep = () => LK.need('atoms');
