@@ -21,11 +21,12 @@ async function resetRound(dir) {
   // (row 9: the defs moved besides the old rows' lines, through the table's setters; anchors moved too, to see them kept;
   // Talk is never turned on here: no microphone in a test)
   const NEW = ['pageMute', 'engine', 'focus', 'rings', 'pcamSpeed', 'pcamKeys', 'pcamMouse', 'pcamLabels', 'pcamCards', 'anchor'];
-  const mess = page => page.evaluate(() => {
+  // (this device's own narration for this very room, rc: one for another room goes at once, on a page too since v404)
+  const mess = page => page.evaluate(rc => {
     HOST.dev.set(true); HOST.xr.setFps(true); HOST.xr.setBody(true); HOST.xr.setWalk(true); HOST.xr.setTurn('steps'); HOST.xr.setHz(120);
     HOST.xr.setFov(1); HOST.xr.setAuto(false); HOST.xr.setScale(0.8); HOST.xr.setRateStep('never'); HOST.xr.aqTest({ next: 0.9 }); localStorage.setItem('xrAqScale', '0.9');
     HOST.xr.setVoiceOwn(true); HOST.xr.keep({ labels: 'hidden', cards: 'face', free: false, sfx: false, voice: true }); HOST.xr.setSubsDevice(true);
-    localStorage.setItem('xrNarrRoom', JSON.stringify({ code: 'ZZZ', vg: 0, on: true }));
+    localStorage.setItem('xrNarrRoom', JSON.stringify({ code: rc, vg: 0, on: true }));
     HOST.xr.setSharp(HOST.xr.sharp() === 'text' ? 'front' : 'text');
     HOST.audio.state().xmuted = true; localStorage.setItem('xrMuted', '1');
     if (HOST.sfx && HOST.sfx.setVolume) HOST.sfx.setVolume(0.25); else localStorage.setItem('sfxVolume', '0.25');
@@ -40,7 +41,7 @@ async function resetRound(dir) {
     S.set('pageMute', !S.byDefault('pageMute')); S.set('engine', 'media'); S.set('focus', !S.byDefault('focus')); S.set('rings', true);
     S.set('pcamSpeed', 'fast'); S.set('pcamKeys', 'steps'); S.set('pcamMouse', 'drag'); S.set('pcamLabels', false); S.set('pcamCards', false); S.set('anchor', true);
     return true;
-  });
+  }, rc);
   const snap = page => page.evaluate(() => { const L = k => localStorage.getItem(k), M = HOST.xr.mine;
     return { dev: HOST.dev.on(), fps: HOST.xr.fps(), body: HOST.xr.body(), walk: HOST.xr.walk(), turn: HOST.xr.turn(), hz: HOST.xr.hz(),
       fov: HOST.xr.fov(), auto: HOST.xr.auto(), scale: HOST.xr.scale(), rs: HOST.xr.rateStep(), aqNext: HOST.xr.aq().next, aqKey: L('xrAqScale'),
