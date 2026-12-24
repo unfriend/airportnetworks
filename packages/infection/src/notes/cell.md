@@ -62,4 +62,4 @@ A page may later go into a headset, so both versions are built and one is shown 
 - Hooks that spring (`hook0` to `hook4`): 4 for the nearest three on a page, 0 the same in a headset, 1 the other four; the rest 2 on a page, 2 or 3 in a headset.
 - Threads (`rods[0]` 3,600 triangles on a page, `rods[1]` 1,600 in a headset, `rods[2]` 9,000 on a page from right in front).
 - The virus's edge in the cut runs in 48 rows from where the ring closes on the one side to where it closes on the other, whatever the depth of the cut. Its lining comes loose with the acid and is gone before the view is close.
-- The hairs' feet melt into the haze under a width of 0.16 um a view unit (`uFeet`).
+- The hairs' feet melt into the haze under a width of 0.16 um a view unit, on the way out under 0.6 (`uFeet`).
