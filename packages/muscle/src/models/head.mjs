@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import v8 from 'node:v8';
-import { read, F, write, src, readCIF, pick, molecule } from './lib.mjs';
+import { F, write, src, readCIF, pick, molecule } from './lib.mjs';
 import { clusters } from '../../../../tools/forms/leave.mjs';
 const { dot, cross, sub, add, mul, norm, dist, clamp, mix, rng, quatRot, quatMul, quatInv, quatAxis, quatNorm } = F, D2R = Math.PI / 180, arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const CACHE = arg('--cache'), FRESH = (arg('--fresh') || '').split(','), kept = (name, make) => { if (!CACHE) return make(); const f = path.join(CACHE, 'head-' + name + '.v8'); if (fs.existsSync(f) && !FRESH.includes(name)) return v8.deserialize(fs.readFileSync(f)); const t = Date.now(), r = make(); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(f, v8.serialize(r)); console.log(`made: ${name}, ${((Date.now() - t) / 1000).toFixed(0)} s`); return r; };
@@ -215,44 +215,13 @@ const SKIN = { motor: outer(MOTOR, RAW.parts[0][0]), lever: [LEVER, ELC, RLC].fl
   return { pitch: PITCH, size: [best.W, best.H, best.D], parts: Object.fromEntries(best.put.map(q => { const e = L.find(x => x.s === q.s); return [q.s, { axes: q.o.map(k => e.E[k]), lo: q.o.map(k => e.lo[k]), at: q.at, n: q.n }]; })) };
 })();
 
-// ================================================== the cell it all lies in ==
-// drawn back to the stripes we see one cell of the heart: the very one that data/heart.bin has nearest the place its picture grows about (so run this again
-// when that file changes). Its skin, taken off as a net: NX places along it, NT round it. Micrometres, in the heart's own frame (a stripe at x = 0)
-const CELL = (() => {
-  const H = read('heart'), D = H.meta, A = n => H.arrays[n], n = D.cel.n, Q = D.q, WHO = 66, R = 8.8, NT = 40, half = [0, .5, 1.1, 1.9, 2.9, 4.2, 6, 8, 10.5, 13.5, 17, 21, 25.5, 31, 38, 47, 58, 72, 90, 113, 142, 178, 220, 258], XS = [...half.slice(1).reverse().map(x => -x), ...half];
-  const cols = (u, c) => { const r = new Int32Array(n * c); for (let k = 0; k < c; k++) { let v = 0; const a = 2 * k * n, b = a + n; for (let i = 0; i < n; i++) { const z = u[a + i] | u[b + i] << 8; v += (z >>> 1) ^ -(z & 1); r[i * c + k] = v; } } return r; };   // (as sets/heart.js reads them)
-  const m = 3 * D.cel.tris, ix = new Uint16Array(m), u = A('cel_i'); for (let i = 0, h = 0; i < m; i++) { ix[i] = h - (u[i] | u[m + i] << 8); if (ix[i] === h) h++; }
-  const p = cols(A('cel_p'), 3), q = cols(A('cel_n'), 3), s = cols(A('cel_a'), 4), b = A('cel_b'), at = i => [p[3 * i] * Q, p[3 * i + 1] * Q, p[3 * i + 2] * Q, q[3 * i] / 127, q[3 * i + 1] / 127, q[3 * i + 2] / 127, b[i] / 127 - .5, b[n + i] / 127 - .5, b[2 * n + i] / 127, b[3 * n + i] / 127], mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  const T = []; for (let t = 0; t < m; t += 3) if (Math.round(s[4 * ix[t] + 3]) === WHO) T.push([at(ix[t]), at(ix[t + 1]), at(ix[t + 2])]);
-  // what the heart draws of it is only what the cells before it leave free: the rest is made up, a round skin that goes on from what there is
-  const ring = x => {
-    const got = []; for (const t of T) { const e = []; for (let k = 0; k < 3; k++) { const a = t[k], c = t[(k + 1) % 3]; if ((a[0] - x) * (c[0] - x) < 0) e.push(mix(a, c, (x - a[0]) / (c[0] - a[0]))); } if (e.length === 2) for (let j = 0; j <= 4; j++) got.push(mix(e[0], e[1], j / 4)); }
-    const L = got.map(g => [Math.atan2(g[7], g[6]), ...g]).sort((a, b) => a[0] - b[0]); let cy = 0, cz = 0; for (const g of L) { cy += (g[2] - R * Math.cos(g[0])) / L.length; cz += (g[3] - R * Math.sin(g[0])) / L.length; }
-    return Array.from({ length: NT + 1 }, (_, j) => {
-      const a = -Math.PI / 2 + 2 * Math.PI * j / NT, near = (dir) => { let best = null, d0 = 9; for (const g of L) { let d = (g[0] - a) * dir; d -= 2 * Math.PI * Math.floor(d / (2 * Math.PI)); if (d < d0) { d0 = d; best = g; } } return [best, d0]; }, [u, du] = near(1), [w, dw] = near(-1), base = [cy + R * Math.cos(a), cz + R * Math.sin(a), 0, Math.cos(a), Math.sin(a), .4 * Math.cos(a), .4 * Math.sin(a), 0, 0]; if (!u) return base;
-      const off = g => { const B = [cy + R * Math.cos(g[0]), cz + R * Math.sin(g[0]), 0, Math.cos(g[0]), Math.sin(g[0]), .4 * Math.cos(g[0]), .4 * Math.sin(g[0]), 0, 0]; return B.map((v, k) => g[k + 2] - v); }, gap = du + dw, k = gap > 1e-6 ? dw / gap : 0, U = off(u), V = off(w), far = Math.max(0, Math.min(1, (gap - .5) / 1.2)), fall = 1 - far * Math.max(0, Math.min(1, (Math.min(du, dw) - .1) / .9));
-      return base.map((v, c) => v + (V[c] + (U[c] - V[c]) * k) * fall);
-    });
-  };
-  const N = XS.map(ring);
-  // round it from the middle line of the strand our motor works in: that lies at x = 0, a little below the cell's nucleus, half-way between two of the lines the heart draws along it
-  const hsh = (x, y) => { let a = x * .1031, c = y * .1030; a -= Math.floor(a); c -= Math.floor(c); const d = a * (c + 33.33) + c * (a + 33.33); a += d; c += d; const v = (a + c) * a; return v - Math.floor(v); }, vno = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const l = (a, b, k) => a + (b - a) * k; return l(l(hsh(i, j), hsh(i + 1, j), f), l(hsh(i, j + 1), hsh(i + 1, j + 1), f), g); };
-  const mid = N[XS.indexOf(0)], line = v => { const ac = 2.5 * (v[5] * 9 + v[6] * 5) + 31 * WHO / 100; return ac * .62 + .6 * vno(ac * .42, 9); }, fine = []; for (let j = 0; j < NT; j++) for (let k = 0; k < 20; k++) fine.push([j + k / 20, mix(mid[j], mid[j + 1], k / 20)]);
-  let home = null, best = 9; for (const [j, v] of fine) { if (v[1] < 5) continue; const f = line(v), d = Math.abs(f - Math.floor(f) - .5) + .35 * Math.abs(v[5] * 2.5 + .52); if (d < best) { best = d; home = [j, v]; } } const [j0, v0] = home;
-  console.log(`the cell: ${T.length} triangles of the heart's; our strand at y ${v0[0].toFixed(2)}, z ${v0[1].toFixed(2)} um, line ${line(v0).toFixed(2)}`);
-  const P = new Int16Array(6 * XS.length * (NT + 1)), K = new Int8Array(8 * XS.length * (NT + 1)); let i = 0; N.forEach((L, k) => {
-    const run = [0]; for (let j = 1; j <= NT; j++) run.push(run[j - 1] + Math.hypot(L[j][0] - L[j - 1][0], L[j][1] - L[j - 1][1])); const a = Math.floor(j0), zero = run[a] + (run[a + 1] - run[a]) * (j0 - a);
-    L.forEach((v, j) => { P.set([XS[k] * 100, v[0] * 1000, v[1] * 1000, (zero - run[j]) * 500, v[5] * 25e3, v[6] * 25e3].map(Math.round), 6 * i); const l = Math.hypot(v[2], v[3], v[4]) || 1; K.set([v[2] / l * 127, v[3] / l * 127, v[4] / l * 127, 0, Math.max(0, v[7]) * 127, Math.max(0, v[8]) * 127, 0, 0].map(Math.round), 8 * i); i++; }); });
-  return { P, K, meta: { nx: XS.length, nt: NT, at: [v0[0], v0[1]], who: WHO / 100, discs: [-46, 58.4], nucleus: 6.2 } };
-})();
-
 // ================================================================== the file ==
 const meshes = {}, arrays = {}, level = (name, L) => { meshes[name] = L; L.forEach((m, i) => { arrays[`dir_${name}_${i}`] = m.dir; }); };
-level('head', HEAD.map(together)); level('actin', ACT4.map(m => { m.kinds = false; return m; })); level('cord', CORD.slice(0, 2).map(together)); level('back', BACK.L.map(together)); level('thread', THREAD); arrays.cell_p = CELL.P; arrays.cell_k = CELL.K; arrays.wrap_a = WRAP[0]; arrays.wrap_b = WRAP[1]; level('neck', NECK.L.map(together));
+level('head', HEAD.map(together)); level('actin', ACT4.map(m => { m.kinds = false; return m; })); level('cord', CORD.slice(0, 2).map(together)); level('back', BACK.L.map(together)); level('thread', THREAD); arrays.wrap_a = WRAP[0]; arrays.wrap_b = WRAP[1]; level('neck', NECK.L.map(together));
 for (const [s, A] of Object.entries(SKIN)) { const o = new Int16Array(3 * A.length); let was = [0, 0, 0]; A.forEach((p, i) => { const q = p.map(v => Math.round(100 * v)); for (let c = 0; c < 3; c++) o[3 * i + c] = q[c] - was[c]; was = q; }); arrays['skin_' + s] = o; }
 const r5 = v => (Array.isArray(v) ? v.map(r5) : typeof v === 'number' ? +v.toFixed(5) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, r5(x)]))), flat = b => r5([...b.q, ...b.t]);
 write('head', { meshes, arrays, meta: {
   about: 'nm; x along the thin thread to the middle of the sarcomere, y up, z to you; bones: turn (xyzw) and shift from where a part was made to where it stands on actin 0',
   tw: TW, rise: RISE, period: PERIOD, bones: BONE, pose: Object.fromEntries(Object.entries(POSE).map(([k, L]) => [k, L.map(flat)])), hinge: r5({ n: middle(new Map([...pre].filter(([k]) => k > 100 && k < 180))), conv: post.get(711), lev: post.get(779), end: post.get(808), tip: post.get(840) }),
-  folded: FOLDED.map(p => p.map(h => ({ knot: r5(h.knot), bones: h.bones.map(flat) }))), neck: { long: r5(NECK.long), rest: r5(NECKS) }, small: { adp: r5(at3(adpA)), pi: r5(at3(piA)), mg: r5(at3(mgA)) }, atlas: r5(ATLAS), wrap: PIC, cell: r5(CELL.meta),
+  folded: FOLDED.map(p => p.map(h => ({ knot: r5(h.knot), bones: h.bones.map(flat) }))), neck: { long: r5(NECK.long), rest: r5(NECKS) }, small: { adp: r5(at3(adpA)), pi: r5(at3(piA)), mg: r5(at3(mgA)) }, atlas: r5(ATLAS), wrap: PIC,
 } });

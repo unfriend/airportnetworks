@@ -1,4 +1,4 @@
-# head: one motor at work, then many
+# head: one motor at work, then all of them
 
 The set `sets/head.js`, its data `data/head.bin` (666 kB), written by `models/head.mjs`.
 
@@ -26,43 +26,54 @@ the atoms: the bumps on the near ones are the atoms' own places (`meta.atlas`, p
 - **The way between the states.** Three measured poses (primed, ADP, rigor); between them each stiff part turns and shifts straight across and the joins
   bend softly. The small overshoot at the end of the swing is ours.
 - **The reach before it grips** is posed: no one has seen a primed cardiac motor on actin. It is laid there by the part that keeps its shape (residues
-  517 to 590), and feels its way over. It lands two actins on, then, the next time, eleven on: once round in two turns.
+  517 to 590), and feels its way over. It lands two actins on, and again two on, and the third time nine: once round (13 actins, 36.3 nm) in three turns. When it lets go
+  it drops 3 nm away from the thread, more than it need, so that you see it has.
 - **How far one swing goes.** The thread moves 8.4 nm, in the 5 to 10 the panel says; single motors in fibres are put at about 6. The lever's tip goes
   further than that over the thread: 15 nm with 9YKN's straight lever, 9.5 with the bent one of 8ACT. What is left over the thread's way is taken up by the neck.
-- **Time.** A turn is about eight seconds; in a warm muscle it is a small part of one. The waiting is really much the longest part and the swing the
-  shortest (about a thousandth of a second); here they are nearer each other.
+- **Time.** In the story the first turn follows the four phrases, about four seconds; in a warm muscle it is a small part of one. The waiting is really much the longest part and
+  the swing the shortest (about a thousandth of a second); here they are nearer each other.
 - **What holds the thread while our motor has let go** is the others, unseen until `head_all`. That is when it moves on without our motor.
-- **ATP, ADP, phosphate**: measured shapes, drawn 1.3 to 2.5 times too large, few, and brighter than anything. ATP is 37PY's ADP with the phosphate brought on.
-  Phosphate leaves early in the swing, ADP at its end, and only then does ATP come. Water, salts and most other proteins are left out: it is far fuller in there.
+- **ATP, ADP, phosphate**: measured shapes, drawn 1.3 to 2 times too large. One ATP a turn comes, from below, with the label *Fuel (ATP)*; it is 37PY's ADP with the phosphate
+  brought on. Phosphate leaves early in the swing and ADP at its end, as they should, but they shrink away in the pocket instead of drifting off: nobody says a word about them. Water, salts
+  and most other proteins are left out: it is far fuller in there.
+- **The trail.** Nine places of the lever in the swing it is making: a line from the hinge to the lever's bend, one to its tip, and the way the tip went. They are the same measured poses, drawn as
+  thin opaque lines, after Marey's chronophotographs of walking men (a line a limb). They go when the motor lets go.
+- **The marks.** A line where one protein of the thin thread stood before the swing, and one that goes with that protein (it is lit). The distance is the 8.4 nm above: 0.000008 mm.
+- **The light on it.** A pool of light round our motor; what lies outside is dark, not faded. A small warm light where the motor holds the thread says that it holds.
 - **The others.** Two heads to a neck, each molecule on its own clock, set by where the thread it faces happens to stand: 16 to 20 heads in a hundred grip at
   any moment (counted over a whole turn), one molecule in six stays folded back. They use the same poses. Their number by crown is 8G4L's, the way each leans is ours.
 - **The thin thread's tropomyosin** is 6KN8's, rolled on by 10.8 degrees to where 8EFI has it under a motor. All the troponins are in the calcium state.
 - **The lattice** is a plain hexagon, 39 nm between neighbouring rows, 26 from thick to thin; the threads in front of ours are left out so that we can see in.
   The neck (the first part of the tail) is 8G4L's coil, straightened and bent anew each moment.
-- **Drawing away** (`head_all` 1 to 2): the molecules give way to rods with the same pattern, from the middle outwards, each at its own moment; those to a
-  surface: a strand of threads among others, mitochondria in the lanes between them, their lace over them. That surface is one cell of the heart, the very
-  one `data/heart.bin` has nearest the place its picture grows about (its skin is copied into `data/head.bin` as a net, `cell_p` and `cell_k`), and as
-  the heart comes up (`heart_a`) it is drawn where, as large as and with the colours the heart has it, until the two are one. Its strands, lanes, lace and
-  mitochondria are drawn, not measured; a stripe is 2.2 micrometres among the threads and stands for the heart's 2.0 at the end.
+- **Drawing back** (`head_far`): the molecules give way to rods with the same pattern, from the middle outwards, each at its own moment; the rods to round strands (myofibrils, 1 micrometre
+  thick, stripes 2.2 micrometres apart), those to one fibre, 50 micrometres thick, 1.05 mm of it drawn. The motors become points of light at once, on the crowns of the thick threads where motors
+  stand, in the bands that hold them and nowhere else.
+- **What a point of light stands for.** In the fibre: 570 thick threads a square micrometre (our lattice), 80 hundredths of it threads, 600 heads a thick thread, a sarcomere of 2.2 micrometres: 2.4e8
+  motors a micrometre of its length. The piece drawn has about 2.6e11, already as many as the Milky Way has stars (1 to 4e11); a fibre of the upper arm, ten centimetres long and more, a hundred times that. The
+  lights are 80,000 on the half you see (and as many are meant behind), so one stands for about 1.6 million motors: the set works the number out (`LIGHT`), the label rounds it to 2.
+- **Clouds, dark lanes, bright stars, twinkling** are drawn, after wide photographs of the Milky Way from dark places (a band of unresolved light, dust lanes across it, few bright stars among very many
+  faint ones). In a working fibre the motors are spread evenly. That the strands bend a little and go round it in one layer is drawn too; what is inside the fibre is not.
 - **Coming in** (`head_a` 0 to 1): `sarco`'s threads lie on the same hexagon (44 nm there, 45 here), so ours stand where its do; the light reaches as far as there until its own have shrunk away.
 - **Colour** is ours. Gold is titin's alone.
 
 ## The params
 
-`head_turns`: turns of the motor, without end. `head_all`: 0 one motor, 1 all of them at work, 2 the stripes (the join `stripes`). Views `one`, `near`, `many`, `back`.
+`head_turns`: turns of the motor, without end. `head_mark` 0 to 1: the two marks on the thin thread, with the measured step. `head_all`: 0 one motor, 1 all of them at work. `head_far` 0 to 1: back to the fibre
+of lights (its ramp is eased; the set undoes that and gives the pace of its own, even but for the start and the end). `head_round` 1: the fibre's far side too, for explore mode, where it can be turned.
+Views `one` (the join `thread`), `hero`, `swing`, `step`, `near`, `many`, `stars`, `back`. To the heart it goes through the dark: nothing of the heart is drawn here any more, and the join `stripes` is not used.
 
 ## To make it again
 
 `MUSCLE_SRC=<folder> node packages/muscle/src/models/head.mjs [--cache <folder>]` (about three minutes). The folder holds `head/<ID>.cif` for the entries
-above, from the Protein Data Bank, unpacked; `data/heart.bin` has to be there. With `--cache` the slow stages are kept, `--fresh head,cord` makes those again. Then
-`node packages/muscle/src/look.mjs head --cam one --sweep head_turns:0:1:9`.
+above, from the Protein Data Bank, unpacked; no other data file is needed. With `--cache` the slow stages are kept, `--fresh head,cord` makes those again. Then
+`node packages/muscle/src/look.mjs head --cam hero --sweep head_turns:0:1:9` and `--cam stars --p head_all:1 --sweep head_far:0:1:16`. The places of the lights and the atoms' picture are worked out
+while the story opens, beside the page's own thread (`MODELS.away`).
 
 ## What is weak
 
-- The motors to the sides and further back (126 to 300 triangles; the thirteen nearest have 900 to 3,400) have jagged outlines when you put your face to them; at `head_all` .3 the watched motor changes from 17,400 triangles to 3,400.
-- From the side or behind you see that the crowd ends: it is built for the front, about 100 nm to each side.
-- Stopped at about 178 s you can still tell rods from molecules, one by one; the rods' heads are round knobs.
-- The last cell's stripes and colours are written twice, in `sets/heart.js` and in `sets/head.js` (`body`): change one and the other must follow. After `data/heart.bin` changes, run `src/models/head.mjs` again.
-- As the heart comes up our cell stands up to a fifth nearer to the eye than it seems (for about a second, on the line from the seat): with two eyes, or the head far to the side, it can be told from the heart's.
-- The atoms' picture is painted on the page's own thread while the story opens, in some 220 small turns.
+- The motors to the sides and further back (126 to 300 triangles) have jagged outlines when you put your face to them; at `head_all` .3 the watched motor changes from 17,400 triangles to 3,400.
+- From the side or behind you see that the crowd (`many`) ends: it is built for the front, about 100 nm to each side.
+- Stopped at about 173.5 s you can still tell rods from molecules, one by one; the rods' heads are round knobs, and the first lights stand near a head, not on it.
+- The tools that count (`cost.mjs`, `seat.mjs`) do not know points: the lights are 85,000 to 180,000 corners and small additive discs on top of what they say (the most at 176.6 s). Not measured on a headset.
+- The fibre's strands meet the ground in a sharp dark edge, and near the seat its stripes and strands read as a weave.
 - The motor's surface may touch tropomyosin or the light chains for a moment on its way between two poses: looked at in pictures, not measured.
