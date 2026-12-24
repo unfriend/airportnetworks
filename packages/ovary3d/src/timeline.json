@@ -106,9 +106,9 @@
     { "t": 104.2, "on": "camera", "what": "cam", "set": "room", "view": "watch" },
     { "t": 104.45, "on": "room_tear", "what": "ramp", "dur": 2.4, "from": 0, "to": 1 },
     { "t": 104.5, "on": "sound", "what": "cue", "name": "spark", "set": "room", "at": "opening", "opt": { "gain": 0.3 }, "note": "the wall opens" },
+    { "t": 104.8, "on": "room_go", "what": "ramp", "dur": 7.7, "from": 0, "to": 1 },
     { "t": 104.82, "on": "labels", "what": "label", "set": "room", "at": "opening", "html": "<b>{lbl.opening}</b>", "dur": 2.4, "cls": "amb" },
     { "t": 105.1, "on": "room_out", "what": "ramp", "dur": 8.1, "from": 0, "to": 1 },
-    { "t": 105.7, "on": "room_go", "what": "ramp", "dur": 6.8, "from": 0, "to": 1 },
     { "t": 108.1, "on": "camera", "what": "cam", "set": "room", "view": "watch" },
     { "t": 108.1, "on": "camera", "what": "cam", "set": "room", "view": "taken" },
     { "t": 109.5, "on": "room_take", "what": "ramp", "dur": 4.7, "from": 0, "to": 1 },
@@ -118,7 +118,7 @@
     { "t": 114.59, "on": "organ", "what": "hide", "dur": 0.62 },
     { "t": 114.59, "on": "room", "what": "hide", "dur": 0.62 },
     { "t": 115.1, "on": "camera", "what": "cam", "set": "room", "view": "wound" },
-    { "t": 115.24, "on": "mark", "what": "show", "dur": 1.2 },
+    { "t": 115.14, "on": "mark", "what": "show", "dur": 1.2 },
     { "t": 115.59, "on": "camera", "what": "cam", "set": "mark", "view": "near" },
     { "t": 116.1, "on": "mark_gold", "what": "ramp", "dur": 3, "from": 0, "to": 1 },
     { "t": 116.1, "on": "sound", "what": "cue", "name": "grow", "set": "mark", "at": "body", "opt": { "dur": 3, "gain": 0.4 }, "note": "it folds up and turns yellow" },
@@ -363,7 +363,6 @@
     { "t": 353.4, "on": "camera", "what": "cam", "set": "mark", "view": "last" },
     { "t": 353.4, "on": "egg_far", "what": "ramp", "dur": 5.1, "from": 1, "to": 0 },
     { "t": 353.4, "on": "sound", "what": "cue", "name": "rise", "set": "egg", "at": "center", "opt": { "dur": 5, "gain": 0.4 }, "note": "a light comes out of the scar and opens into the egg" },
-    { "t": 356.1, "on": "egg_near", "what": "ramp", "dur": 2.3, "from": 1, "to": 0 },
     { "t": 358.5, "on": "camera", "what": "cam", "set": "egg", "view": "end" },
     { "t": 359.2, "on": "panel", "what": "line", "line": "next.credits" }
   ]
