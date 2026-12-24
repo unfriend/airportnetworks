@@ -146,12 +146,18 @@ for i, c in enumerate(PL):   # (its feelers go out along the fibres that hold it
 # ------------------------------------------------------------ in pieces, each a bow --
 # when each place is grown: how far it lies from the nearest platelet, along the fibres
 src = np.unique(near.query(np.array(PL), k=3)[1]); g_ = coo_matrix((np.linalg.norm(X[E[:, 0]] - X[E[:, 1]], axis=1) + 1e-4, (E[:, 0], E[:, 1])), (N, N)).tocsr(); B = dijkstra(g_, directed=False, indices=src, min_only=True); B[~np.isfinite(B)] = np.quantile(B[np.isfinite(B)], .9); B = B + .10 * Noise(9).fbm(X.astype(F), 2.2, 2); B = np.clip((B - B.min()) / (np.quantile(B[used], .95) - B.min()), 0, 1) ** .8
+def soft(c):
+    x = X[CH[c]].copy()
+    for _ in range(2): y = x.copy(); y[1:-1] = .25 * x[:-2] + .5 * x[1:-1] + .25 * x[2:]; x = y
+    return x
+for c, L in enumerate(CH):   # (smoothed, out of the cells again, and what forks from a fibre or ends on it exactly on its line)
+    if L: x = soft(c); own_ = OW[L] == c; X[np.array(L)[own_]] = x[own_]
+for _ in range(6): f, nn = wall(X); h = (f < W + .0004) & ~fix & used; X[h] += nn[h] * (W + .0004 - f)[h][:, None]
 BZ, wd, tm, jn = [], [], [], []
 for c, L in enumerate(CH):
     if not L: continue
     x = X[L].copy()
-    for _ in range(2): y = x.copy(); y[1:-1] = .25 * x[:-2] + .5 * x[1:-1] + .25 * x[2:]; x = y
-    T = np.gradient(x, axis=0); n = max(1, round((len(L) - 1) / 6)); cut = np.unique(np.linspace(0, len(L) - 1, n + 1).round().astype(int)); forked = c >= 0 and L[0] != L[-1]
+    T = np.gradient(x, axis=0); n = max(1, round((len(L) - 1) / 7)); cut = np.unique(np.linspace(0, len(L) - 1, n + 1).round().astype(int)); forked = c >= 0 and L[0] != L[-1]
     for u, v in zip(cut[:-1], cut[1:]):
         k = v - u; b = np.stack([x[u], x[u] + T[u] * k / 3, x[v] - T[v] * k / 3, x[v]]); w = W[L[max(u, 1)]], W[L[min(v, len(L) - 2)]]; e = (2 if u == 0 and OW[L[0]] != c else 1, 2 if v == len(L) - 1 and OW[L[-1]] != c else 1); q = (B[L[u]], B[L[v]])
         if min(far(b)) > 1.01: continue
@@ -167,9 +173,9 @@ def field(i):
     def f(X):
         X = np.asarray(X, F); d = cell(i, X)
         for j in near: d = smax(d, .5 * (d - cell(j, X)) + (.0030 if MANY[i] or MANY[j] else .0022), .014 if MANY[i] else .012)
-        return smax(d, -(tub(X) + .0002), .034)
+        return smax(d, -(tub(X) - .0008), .030)
     return f
-red = lin('#a02a22'); old = lin('#561418'); parts = []; cen = []; h = .012 if DRAFT else .0066; NT = 420 if DRAFT else 860
+red = lin('#a02a22'); old = lin('#561418'); parts = []; cen = []; h = .012 if DRAFT else .0066; NT = 420 if DRAFT else 780
 def one(i):
     f = field(i); m = solid(f, C[i] - 1.25 * RC, C[i] + 1.25 * RC, h, NT, least=200); p = m.pos.copy()
     if MANY[i]: q = norm((m.pos - C[i]) @ Q[i]); z = q[:, 2]; rh = np.hypot(q[:, 0], q[:, 1]); p = C[i] + np.c_[q[:, :2] * RC * .985, np.sign(z) * np.interp(rh * RC * .985, OUT[:, 0], OUT[:, 1])] @ Q[i].T   # (as it was: a flat, dimpled disc)
