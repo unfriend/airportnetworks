@@ -1127,7 +1127,7 @@ SETS.map = function (K) {
     m2.makeRotationX(-(1 - sm(up)) * (.86 + .56 * sm(gap))).multiply(m1.makeRotationY(-Math.PI / 4 * sm(roll))); tr(m2, -mid.x, -mid.y, -mid.z); for (let c = 0; c < 8; c++) pan[c].premultiply(m2);
   }
   pose(0, 0, 0, 0, 0, 0);
-  const U = { uPan: { value: pan }, uG: { value: gtex }, uDen: { value: dtex }, uNum: { value: ntex }, uBall: { value: 0 }, uLift: { value: 1 }, uIn: { value: 1 }, uOut: { value: 1 }, uW: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uDig: { value: 0 }, uMk: { value: LK.V3([0, 0, 0]) }, uFanT: { value: 0 }, uGhost: { value: 0 }, uFold: { value: 0 } };
+  const U = { uPan: { value: pan }, uG: { value: gtex }, uDen: { value: dtex }, uNum: { value: ntex }, uBall: { value: 0 }, uLift: { value: 1 }, uIn: { value: 1 }, uOut: { value: 1 }, uW: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uDig: { value: 0 }, uMk: { value: LK.V3([0, 0, 0]) }, uFanT: { value: 0 }, uFanA: { value: 0 }, uGhost: { value: 0 }, uFold: { value: 0 } };
   const GP = `uniform mat4 uPan[8]; uniform highp sampler2D uG; uniform float uBall, uLift;
 float gb(vec4 a) { float e = clamp((uBall - .20) * 1.5 - .18 * a.w, 0., 1.); return e * e * (3. - 2. * e); }
 vec3 gc(int i, out vec3 nr) { vec4 a = texelFetch(uG, ivec2(i, 0), 0); int k = int(a.x + .5); nr = uPan[k][2].xyz; vec3 c = .62 * vec3((k & 4) != 0 ? 1. : -1., (k & 1) != 0 ? 1. : -1., (k & 2) != 0 ? 1. : -1.); return mix(uPan[k][3].xyz, c, gb(a)); }
@@ -1186,11 +1186,13 @@ void main() {
   const [paper, open] = [0, 1].map(o => { const m = LK.show(set, new THREE.Mesh(sg), soft => LK.mat(set, PAPER_V, PAPER_F, Object.assign({}, U), { side: THREE.DoubleSide, cover: !!o, defines: Object.assign(o ? { OPEN: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o ? 'paper, open' : 'paper'; return m; });
   // ----------------------------------------------------------- the threads ----
   const inner = [], outer = []; for (let e = 0; e < net.m; e++) { const a = net.edges[2 * e], b = net.edges[2 * e + 1]; (code[a] === code[b] ? inner : outer).push(a, b, r(), code[a] === code[b] ? 0 : QW.folds(code[a], code[b])); }
-  const THREAD_V = `attribute vec3 position; attribute vec4 iE; uniform float uHalf, uT, uWd, uFanT; varying vec3 vO, vE, vS, vT, vLt; varying vec4 vX; varying vec2 vG; ${LK.GLSL.EYE}${LK.GLSL.ENV}${GP}
+  // the fans: one knot of each neighborhood in turn, each fan far from the one before (more of them, faster, came as a flicker)
+  const FANS = 8, FAN_S = 5.77, fanOf = [0, 6, 1, 7, 2, 4, 3, 5].map(c => { const o = own[c]; let best = o[0], bd = Infinity; for (const i of o) { const d = Math.abs(Math.hypot(P[2 * i], P[2 * i + 1]) - .16 * W); if (d < bd) { bd = d; best = i; } } return best; });
+  const THREAD_V = `attribute vec3 position; attribute vec4 iE; uniform float uHalf, uT, uWd, uFanA; varying vec3 vO, vE, vS, vT, vLt; varying vec4 vX; varying vec2 vG; ${LK.GLSL.EYE}${LK.GLSL.ENV}${GP}
 void main() {
   float t = position.x, e0, e1, h = .0040 + .010 * iE.z * uLift; vec3 n0, n1, c0, c1;
 #ifdef FAN
-  float at = floor(uFanT * 2.6), fr = fract(uFanT * 2.6); int A = int(mod(at * 137., ${n}.) + .5), B = int(iE.y + .5);
+  int A = int(uFanA + .5), B = int(iE.y + .5);
 #else
   int A = int(iE.x + .5), B = int(iE.y + .5);
 #endif
@@ -1227,7 +1229,7 @@ void main() {
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
 #ifdef FAN
-  float fr = fract(uFanT * 2.6), on = smoothstep(0., .22, fr) * (1. - smoothstep(.55, 1., fr)); gl_FragColor = vec4(vec3(1., .62, .26) * .30 * on * uA * vX.y * smoothstep(fr * 3., fr * 3. - .3, vX.w), 0.);
+  float fr = uFanT, on = smoothstep(0., .14, fr) * (1. - smoothstep(.70, 1., fr)); gl_FragColor = vec4(vec3(1., .62, .26) * .30 * on * uA * vX.y * smoothstep(fr * 1.9, fr * 1.9 - .3, vX.w), 0.);
 #else
 #ifdef OUT
   float dm = uOut;
@@ -1272,7 +1274,7 @@ void main() {
   return Object.assign(set, {
     params: { map_a: 0, map_f1: 0, map_f2: 0, map_f3: 0, map_roll: 0, map_ball: 0, map_up: 0, map_num: 0, map_mark: 0, map_gap: 0, map_walk: 0, map_fan: 0, map_in: 1, map_out: 1, map_walkA: 1 }, stay, lens: 1,
     update(S) {
-      pose(S.map_f1, S.map_f2, S.map_f3, S.map_roll, S.map_up, S.map_gap); const gap = sm(S.map_gap); U.uGhost.value = gap; U.uBall.value = S.map_ball; const fo = Math.max(S.map_f1, S.map_f2 * .98); U.uLift.value = 1 - (.85 - .45 * gap) * sm(fo * 1.4 - .4); U.uFold.value = Math.min(1, set.creased || 0) > 0 || fo > 0 || S.map_num > 0 ? 1 : 0; U.uIn.value = S.map_in; U.uOut.value = S.map_out * Math.max(1 - sm(S.map_f1 * 3.2 - 2.1), .55 * gap); U.uDig.value = S.map_num; const mk = S.map_mark; U.uMk.value.set(clamp(1 - Math.abs(mk - 1), 0, 1), clamp(1 - Math.abs(mk - 2), 0, 1), clamp(1 - Math.abs(mk - 3), 0, 1)); U.uFanT.value = S.map_fan; fan.visible = S.map_fan > 0; const op = S.map_ball > 0 || gap > 0; paper.visible = !op; open.visible = op && S.map_ball < .999;
+      pose(S.map_f1, S.map_f2, S.map_f3, S.map_roll, S.map_up, S.map_gap); const gap = sm(S.map_gap); U.uGhost.value = gap; U.uBall.value = S.map_ball; const fo = Math.max(S.map_f1, S.map_f2 * .98); U.uLift.value = 1 - (.85 - .45 * gap) * sm(fo * 1.4 - .4); U.uFold.value = Math.min(1, set.creased || 0) > 0 || fo > 0 || S.map_num > 0 ? 1 : 0; U.uIn.value = S.map_in; U.uOut.value = S.map_out * Math.max(1 - sm(S.map_f1 * 3.2 - 2.1), .55 * gap); U.uDig.value = S.map_num; const mk = S.map_mark; U.uMk.value.set(clamp(1 - Math.abs(mk - 1), 0, 1), clamp(1 - Math.abs(mk - 2), 0, 1), clamp(1 - Math.abs(mk - 3), 0, 1)); const fk = S.map_fan * FANS / FAN_S, fi = Math.min(FANS - 1, Math.floor(fk)); U.uFanA.value = fanOf[fi]; U.uFanT.value = clamp(fk - fi, 0, 1); fan.visible = S.map_fan > 0; const op = S.map_ball > 0 || gap > 0; paper.visible = !op; open.visible = op && S.map_ball < .999;
       const t = S.map_walk, w = t > 0 ? S.map_walkA * Math.min(1, t * 2) : 0; lights.visible = w > .002; for (let i = 0; i < 2; i++) { if (w > .002) { for (let k = 0; k < TR; k++) { on(i, Math.max(0, t - k * .016), wp); wp.toArray(lp, 3 * (i * TR + k)); if (!k) U.uW.value[i].set(wp.x, wp.y, wp.z, w); } } else U.uW.value[i].w = 0; } if (w > .002) lg.attributes.position.needsUpdate = true;
     },
     anchors: { middle: [0, .1, 0], left: [-.9, .3, 0], right: [.9, .3, 0], w0: () => { const v = U.uW.value[0]; return [v.x, v.y + .03, v.z]; }, w1: () => { const v = U.uW.value[1]; return [v.x, v.y + .03, v.z]; }, top: [0, .62, -.3] },
@@ -1390,7 +1392,7 @@ void main() {
       const i0 = Math.floor(clamp(pick, 0, CUBE_NB)), i1 = Math.min(CUBE_NB, i0 + 1), pf = sm(pick - i0), Pa = i0 > 0 ? bricks[i0 - 1].M : null, Pb = i1 > 0 ? bricks[i1 - 1].M : null, s0 = Math.floor(sum), sf = sm(sum - s0), lay = 1 - sm(sum * 3), held = clamp(pick, 0, 1) * lay, has = j => Math.abs(lerp(Pa ? Math.sign(Pa[j]) : 0, Pb ? Math.sign(Pb[j]) : 0, Pa ? pf : 1));   // (lay: the held one is laid down as the adding begins; has: how much of the held one, or of the one before it, is there)
       for (let w = 0; w < 28; w++) { const [a, b] = WAYS[w], j = a * 8 + b; let m = set.M[j]; if (sum > 0) m = lerp(sums[Math.min(12, s0)][j], sums[Math.min(12, s0 + 1)][j], sf); if (held > 0) m = lerp(m, lerp(Pa ? Pa[j] : 0, Pb[j], Pa ? pf : 1), held); if (keep > 0) m = lerp(m, A.keep[j], keep); mv[w] = Math.abs(m); sg[w] = m; }
       const src = S.cube_src > .5 ? T.gates : keep > .5 ? T.kept : T.wave; QW.at(src, S.cube_t, mo); if (two > 0) QW.at(T.hop, S.cube_t, mh); const L = S.cube_looks, lf = L % 1, slow = L < 4.6, dark = L <= 0 ? 1 : slow ? Math.max(Math.exp(-lf * 16), sm((lf - .66) / .30)) : 0, last = L > 0 && L < NP ? seen[Math.min(NP - 1, Math.floor(L))] : -1;
-      for (let c = 0; c < 8; c++) { put(1, c, seenAs(mo.p[c]) * wv * dark, mo.f[c], 0, last === c && slow ? 1.5 * Math.exp(-lf * 5) : 0); put(0, c, seenAs(mh.p[c]), 0, 1, 0); }
+      for (let c = 0; c < 8; c++) { put(1, c, seenAs(mo.p[c]) * wv * dark, mo.f[c], 0, last === c && slow ? 1.5 * sm(lf / .12) * Math.exp(-Math.max(lf - .06, 0) * 5) : 0); put(0, c, seenAs(mh.p[c]), 0, 1, 0); }
       const gold = Math.max(S.cube_edge, held);
       for (let w = 0; w < 28; w++) { const e = one[w] ? 1 : 0, u = held > 0 ? has(WAYS[w][0] * 8 + WAYS[w][1]) : 0, bare = held > 0 && u < .12 && e, r = Math.max(wide(mv[w]), e * .0095 * held) * g, lit = held > 0 ? (bare ? 2.2 - .2 * u / .12 : u > 0 ? 2 + .9 * clamp((u - .12) / .88, 0, 1) : 0) : e * 2.75, glow = lit > 0 ? (gold < .35 ? gold * 2 / .35 : 2 + (lit - 2) * (gold - .35) / .65) : 0; put(1, 8 + w, r, S.cube_src > .5 || keep > .5 || wv > 0 ? mo.q[w] : 0, Math.max(glow, wv * dark * Math.min(1.5, Math.abs(mo.j[w]) * 14)), gold > 0 && lit > 0 ? (bare ? 4 : sg[w] < 0 ? 3 : 2) : 0); put(0, 8 + w, wide(Math.abs(M0[WAYS[w][0] * 8 + WAYS[w][1]])), mh.q[w], Math.min(1.5, Math.abs(mh.j[w]) * 20), 1); }
       // the bricks, small, in a row in front; the one held up larger and nearer to the middle; added up, each goes home into the large one
