@@ -36,7 +36,7 @@ const vec3 WARM = vec3(1.0, 0.66, 0.30);
 float lampAt(float k) { return smoothstep(k * 0.95, k * 0.95 + 0.05, uOn); }
 float fillAt(float k) { return clamp((uOn - k * 0.95 - 0.012) / 0.075, 0.0, 1.0); }
 // the wave (x: how much light there is at a place in the order, y: how far it has been passed), and what is left of a light that gives its spark away
-vec2 waveAt(float k) { if (uWave < 0.0) return vec2(1.0, 0.0); float d = uWave * 1.16 - 0.05 - k, on = smoothstep(-0.012, 0.016, d); return vec2(mix(0.40, 1.05 + 2.5 * exp2(-max(d, 0.0) * 22.0), on), smoothstep(0.0, 0.05, d)); }
+vec2 waveAt(float k) { if (uWave < 0.0) return vec2(mix(1.0, 0.40, smoothstep(-1.0, 0.0, uWave)), 0.0); float d = uWave * 1.16 - 0.05 - k, on = smoothstep(-0.012, 0.016, d); return vec2(mix(0.40, 1.05 + 2.5 * exp2(-max(d, 0.0) * 22.0), on), smoothstep(0.0, 0.05, d)); }
 float goAt(float k, float s) { float q = clamp(uGive * 1.9 - 0.55 * k - 0.35 * s, 0.0, 1.0); return q; }
 float breath(float s) { return 1.0 + 0.05 * sin(uT * (0.90 + 0.35 * s) + s * 40.0); }
 `;
@@ -100,7 +100,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
   const PUT = `
   float full = fillAt(iS.x) * mix(1.0, smoothstep(0.86, 1.0, uRing), iS.w), q0 = 1.0, tw = iP.w; vec3 at0 = iP.xyz;
   if (uSort < 1.0) { q0 = clamp(uSort * 1.7 - 0.7 * iJ.w, 0.0, 1.0); q0 = q0 * q0 * (3.0 - 2.0 * q0); float A1 = atan(iP.x, -iP.z) + iJ.x * (1.0 - q0), up = sin(3.14159 * q0), RR = mix(iJ.y, length(iP.xz), q0) - 0.35 * up * fract(iJ.w * 5.3); at0 = vec3(RR * sin(A1), mix(iJ.z, iP.y, q0) + (0.22 + 0.40 * fract(iJ.w * 9.1)) * up, -RR * cos(A1)); tw -= iJ.x * (1.0 - q0) - 0.9 * up * (iJ.w - 0.5); }
-  { vec2 wv = waveAt(iS.x); vWv = vec3(wv.x * breath(abs(iS.z)) * uDim * mix(1.0, 0.42, smoothstep(0.0, 0.5, goAt(iS.x, abs(iS.z)))) * (uSort < 1.0 && uWave < 0.0 ? mix(0.90, 0.40, q0) + 0.90 * sin(3.14159 * q0) : 1.0), wv.y, iS.x); }
+  { vec2 wv = waveAt(iS.x); vWv = vec3(wv.x * breath(abs(iS.z)) * uDim * mix(1.0, 0.42, smoothstep(0.0, 0.5, goAt(iS.x, abs(iS.z)))) * (uSort < 1.0 && uWave < 0.0 ? mix(1.0, mix(0.90, 0.40, q0) + 0.90 * sin(3.14159 * q0), smoothstep(0.0, 1.0, -uWave)) : 1.0), wv.y, iS.x); }
   float ca = cos(tw), sa = sin(tw); vQ = vec3(position.x, position.y + ${(H / 2).toFixed(4)}, position.z); vL = normal; vI = iS;
   vec3 g = vec3(ca * vQ.x + sa * vQ.z, vQ.y, -sa * vQ.x + ca * vQ.z); float st = iP.y; n = vec3(ca * normal.x + sa * normal.z, normal.y, -sa * normal.x + ca * normal.z); if (full <= 0.0) on = 0.0; vR = vec2(full, 0.0); { vec3 e = fxEye() - at0; vE = vec3(ca * e.x - sa * e.z, e.y, sa * e.x + ca * e.z); }`;
   const glassy = (g, o) => { const m = FX.solid(set, { geo: g, uniforms: Object.assign({}, U, ST, o.uniforms), head: 'PEOPLE_V\n' + (o.uniforms && o.uniforms.uTis ? 'uniform float uTis;\n#define TIS uTis\n' : '#define TIS 1.0\n') + HEAD + GLASS, move: o.move, last: o.last, body: o.body, side: o.side }); m.vertexShader = m.vertexShader.replace('PEOPLE_V', '#define fwidth(x) 0.0\n' + SV); m.fragmentShader = m.fragmentShader.replace('PEOPLE_V', ''); return m; };
