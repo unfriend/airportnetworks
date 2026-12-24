@@ -34,6 +34,6 @@ Weak: the friend's coat is plain and stiff at the back and his hanging sleeve bu
   the face stays as fine as it is, coat and shoes are thinned. He has a second one for his fade at 348 s, seen from further off. A test by which way a
   face is turned was tried first and lost the inside of the coat.
 - **Signs**: letters 5 mm before their board flickered at 17 m; they stand 45 mm off it now and are never thinned.
-- **`seat.mjs` at 105 s** says 0.02 m: a piece of the baggage belt 25 m off, thinner than one of its pixels, gets a wrong depth. With N = 200 or 320, or
+- **`seat.mjs`** once said 0.02 m at 105 s (before the opening changed and moved the times by 3.4 s; since then it does not): a piece of the baggage belt 25 m off, thinner than one of its pixels, gets a wrong depth. With N = 200 or 320, or
   turned by a third of a degree, the same second reads 1.10 m; the nearest wall or thing of the building is 8 m away.
 - **Pictures**: 26.7 MB in all (skin 8.4, hair 5.6, floors 6.1, signs 3.1, outside 2.8, ceiling 0.7).
