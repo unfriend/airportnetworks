@@ -107,6 +107,9 @@ picture new:
      molecule and back  (packages/cdk5live/main.js)
   - The living cell: Back into the cell remade, a human cell cut open with the
      proteins where they live  (packages/ppicell3d/main.js)
+  - Faster than the shark: Pass it on remade, how a message passes in a school
+     of fish, between airports and in your skin; English and German
+     (packages/pass3d/main.js)
   - All the way in 3: All the way in made anew, with the same words and
      voice: finer models and light, made for a headset, with the world all
      round you in VR and your own room behind it in AR
@@ -1280,6 +1283,7 @@ packages/endo3d/src/ (sources of the six remakes; node packages/<key>/src/build.
 model files in data/ are made offline by src/models/),
 packages/cdk5live/src/, packages/pet3d/src/, packages/micro3d/src/ and packages/mutation3d/src/ (sources of four more
 remakes, built the same way),
+packages/pass3d/src/ (sources of Faster than the shark, built the same way),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

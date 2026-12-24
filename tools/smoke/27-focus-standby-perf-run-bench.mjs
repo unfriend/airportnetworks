@@ -375,12 +375,12 @@ group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tabl
 // More in words. What is heard and how the switches work together in full: tools/audio.mjs
 block('narration off', async () => {
   const up = () => HOST.cur && HOST.cur.collab.scene() && document.getElementById('loading').classList.contains('gone');
-  const make = async opts => {
+  const make = async (opts, hash = 'airports') => {
     const ctx = await browser.newContext(opts), p = await ctx.newPage();
     await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('narrationOn', 'on'); localStorage.setItem('xrNarration', 'on'); } } catch (e) { /* storage blocked */ } });
     p.on('pageerror', e => errors.push(e.stack || e.message));
     p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    await p.goto(base + 'index.html#airports');
+    await p.goto(base + 'index.html#' + hash);
     await p.waitForFunction(up, null, { timeout: 60000 });
     await p.waitForFunction(() => HOST.cur.peek('!!AUD && AUD.state') === 'ok' && !!HOST.sfx.state, null, { timeout: 30000 });
     return { ctx, p };
@@ -427,6 +427,34 @@ block('narration off', async () => {
       });
       if (r !== 'false,false,own,Narration off,false,') errors.push('a fresh headset session: ' + r);
     } finally { await ctx.close(); }
+  });
+  // (the two stories with a recording in each language: the button beside Sound in both, the voice the language's own, and a
+  // change of language with the voice off leaves it off, with it on goes over to the other recording)
+  await step('narration off: a story in two languages (pass, pass3d), in each its own voice and only once Narration is on; a change of language keeps the switch', async () => {
+    for (const key of ['pass', 'pass3d']) for (const lang of ['en', 'de']) {
+      const { ctx, p } = await make({ viewport: { width: 1280, height: 800 } }, `${key}&lang=${lang}`), other = lang === 'en' ? 'de' : 'en', out = [];
+      try {
+        const look = () => p.evaluate(() => { const v = document.getElementById('btnVoice');
+          return [v.hidden ? 'hidden' : v.textContent, HOST.xr.voice(), HOST.audio.speaking(), HOST.cur.peek('LANG'), (HOST.cur.peek('narrationFile()').match(/narration[^/?]*\.mp3/) || [''])[0], HOST.cur.peek('AUD.decode') === 'idle'].join(); });
+        const file = l => l === 'en' ? 'narration.mp3' : 'narration-de.mp3';
+        const loaded = () => p.waitForFunction(() => HOST.cur.peek('AUD.state') === 'ok', null, { timeout: 30000 });
+        await p.click('#btnSound');
+        await p.waitForFunction(() => document.getElementById('btnSound').textContent === 'Sound on', null, { timeout: 8000 }).catch(() => {});
+        await p.waitForTimeout(1000);
+        out.push(await look());
+        await p.evaluate(l => { HOST.cur.peek(`setLang('${l}')`); }, other); await loaded(); await p.waitForTimeout(500);
+        out.push(await look());
+        await p.evaluate(l => { HOST.cur.peek(`setLang('${l}')`); }, lang); await loaded();
+        await p.click('#btnVoice');
+        if (!await voice(p, true)) errors.push(`${key} in ${lang}: Narration pressed, no voice`);
+        out.push(await look());
+        await p.evaluate(l => { HOST.cur.peek(`setLang('${l}')`); }, other); await loaded();
+        if (!await voice(p, true)) errors.push(`${key} from ${lang} to ${other}: no voice`);
+        out.push(await look());
+        const want = [`Narration off,false,false,${lang},${file(lang)},true`, `Narration off,false,false,${other},${file(other)},true`, `Narration on,true,true,${lang},${file(lang)},false`, `Narration on,true,true,${other},${file(other)},false`];
+        want.forEach((w, i) => { if (out[i] !== w) errors.push(`${key} in ${lang}, look ${i + 1}: ${out[i]}, not ${w}`); });
+      } finally { await ctx.close(); }
+    }
   });
   await step('narration off: a phone has it in the foot bar and, in words, in More', async () => {
     const { ctx, p } = await make({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

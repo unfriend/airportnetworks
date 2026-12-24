@@ -50,6 +50,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `pet3d` | The living body | Experiments; a remake of `pet` |
 | `micro3d` | The living city | Experiments; a remake of `micro` |
 | `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
+| `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
 | `drawlab` | Draw lab: hidden balls | Experiments |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
