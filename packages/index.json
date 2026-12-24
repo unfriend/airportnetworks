@@ -1346,8 +1346,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "80173d3f4e3e9fd9",
-      "bytes": 10510934,
+      "fp": "fd120bca2981c53f",
+      "bytes": 11565375,
       "files": {
         "data/carpet.bin": "ef4bfde04618127b",
         "data/core.bin": "974eda488340628d",
@@ -1355,6 +1355,7 @@
         "data/hallcrowd.bin": "8f0ff36763160127",
         "data/hallplace.bin": "e1f71e41fa550ffd",
         "data/halltwo.bin": "aa7abc95c0e0981d",
+        "data/head.bin": "d5688f0c67d39123",
         "data/planet/col1024-0.avif": "2c8989f86d581536",
         "data/planet/col1024-1.avif": "6e82acdbfaddcdf0",
         "data/planet/col1024-2.avif": "a5b3692355efbd79",
@@ -1382,7 +1383,7 @@
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "53a9e2f2320a9afb",
         "icon.png": "39a7a5b6bf11048d",
-        "main.js": "0bf11c9c5abc7e49",
+        "main.js": "28c5204edcd22a4a",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "4e5bf6fb188fb25e"
       }
