@@ -154,4 +154,4 @@ void plain(vec2 w, float px, inout vec3 col, inout float rough, inout vec3 tilt,
       uMist.value.set(air[0] * (1 - .8 * high), air[1], air[2], Math.max(0, 1 - h, h - 4)); uHaze.value.set(air[4], air[5], air[6], sm(45, 210, E[1]) + (1 - sm(45, 210, E[1])) * sm(-260, -420, E[2])); uCut.value = S.dunes_a > .995 ? 318 * sm(330, 190, L.w) : 0; f.fog(60 / L.w, L.w / air[3]); m.w = L.w;
       uIn.value.x = high * (1 - sm(-1100, -1500, E[2]) * sm(150, 60, E[1])); for (const e of up) e.visible = high > .01; up[0].visible = uIn.value.x > .01; for (const e of near) e.visible = E[2] > -900; if (lines) lines.visible = high < .99; } });
 };
-SETS.land.world = { unit: 1, at: [0, 0, 0], both: false, lw: [9, 9, -1.9, -2.35] };
+SETS.land.world = { unit: 1, at: [0, 0, 0], both: false, late: 8, lw: [9, 9, -1.05, -1.35] };   // (from a hand's height among the stems nobody sees it)

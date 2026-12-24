@@ -93,12 +93,14 @@ const TRIP = (() => {
       const p = pose(S.trip_at || 0); L.w = p.w; L.lw = p.lw; L.k = o.unit / p.w; L.share = share(o, p); L.on = L.share > 0; g.visible = L.on; if (!L.on) return false;
       if (set.fx) { set.fx.uMelt.value = L.share; set.fx.uZoom.value = Math.log2(p.w / o.unit); }
       const A = placeOf(o, p); for (let c = 0; c < 3; c++) d[c] = (A[c] - p.f[c]) / p.w;
-      turn(p.q, d, v); g.position.set(v[0], v[1], v[2]); g.scale.setScalar(L.k); g.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]); return true;
+      if (o.late) L.late(o.late); turn(p.q, d, v); g.position.set(v[0], v[1], v[2]); g.scale.setScalar(L.k); g.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]); return true;
     },
     // where the seat is, and where the focus is, in the level's own units (an array of three, the caller's)
     eye(out) { const p = P; e[0] = 0; e[1] = 0; e[2] = 3.6; back(p.q, e, out); const A = placeOf(o, p); for (let c = 0; c < 3; c++) out[c] = (out[c] * p.w + p.f[c] - A[c]) / o.unit; return out; },
     focus(out) { const A = placeOf(o, P); for (let c = 0; c < 3; c++) out[c] = (P.f[c] - A[c]) / o.unit; return out; },
     // a part's own share: it comes in as a view unit falls from 10^a to 10^b, goes from 10^c to 10^d (write it into the part's { value }: FX, part)
+    // what of it is drawn later than it says, by n (parts: their names; all of it without): what hides the rest goes first, or a headset paints the rest for nothing
+    late(n, parts) { for (const m of g.children) if (!parts || parts.includes(m.name)) { const was = m.userData.late || 0; if (was !== n) { m.renderOrder += n - was; m.userData.late = n; } } },
     win: (a, b, c = -99, f = -99) => Math.min(rampIn(a, b, L.lw), c === f ? (L.lw > c ? 1 : 0) : rampOut(c, f, L.lw)) };
     set.level = L; return L;
   }

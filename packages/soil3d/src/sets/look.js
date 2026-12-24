@@ -28,18 +28,33 @@ const FX = (() => {
     uShR: v4(0, 0, 0, .1), uShG: v4(0, 0, 0, .1), uShB: v4(0, 0, 0, .1), uGnd: v3(.05, .04, .03),
     uTop: v3(.004, .006, .011), uHor: v3(.02, .02, .03), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
   };
+  // half: true (EARTH's own, and any solid without a pixel code of its own): a pixel's light and colours are worked out at half precision, its places and what a texture is read at in full. On a Quest 3 that took the earth's pictures from 14 to 15 ms a frame to
+  // under 9. In such a material's own code a place, a time or anything a hash is made of says highp (what comes from vP, vV, vEp and the like is so by itself)
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform highp vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uA, uFin, uAR, uHs, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
+#ifdef FX_HALF
+#define MP mediump
+#else
+#define MP highp
+#endif
+#ifdef FX_PIX
+#define FX_LOW precision mediump float;
+#define FX_FULL precision highp float;
+#else
+#define FX_LOW
+#define FX_FULL
+#endif
+uniform highp mat4 uS, uSI; uniform highp vec4 uFogK; uniform MP vec4 uGain, uPoolD, uShR, uShG, uShB; uniform highp mat3 uW; uniform MP vec3 uKey, uKeyC, uUp, uGnd, uTop, uHor, uLow, uPool; uniform highp float uT, uPx, uNear; uniform MP float uA, uFin, uAR, uHs, uAlone, uOther, uMelt, uPart, uDeep;
 #ifdef FX_PANEL
 uniform highp mat4 uPan; uniform highp vec3 uPanE;   // (into the text panel's own frame, metres; where you sat, in it)
 float fxPanel(vec3 p, float more) { if (uPanE.z < 0.0) return 1.0; vec3 q = (uPan * vec4(p, 1.0)).xyz; if (q.z < 0.0 || q.z > uPanE.z - 0.02) return 1.0; vec2 h = abs(mix(uPanE.xy, q.xy, uPanE.z / (uPanE.z - q.z)) - vec2(0.0, -0.059)) - vec2(0.325, 0.437); return max(h.x, h.y) - more; }   // (> 0: not in front of it)
 #endif
+FX_LOW
 vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 // what stands behind everything, in a direction (the scene's): the sky by its height over the horizon, the light round the sun, the far ground's haze under it
 vec3 fxBack(vec3 d) { vec3 e = uW * d; float y = e.y; return (y > 0.0 ? mix(uTop, uHor, exp2(-6.0 * y)) : mix(uHor, uLow, smoothstep(0.0, 0.30, -y))) + uPool * exp2((dot(e, uPoolD.xyz) - 1.0) * uPoolD.w); }
 // what a mirror this rough sees (R in the set's frame): sky, ground and the sun
-vec3 fxEnv(vec3 R, float a) { float w = 0.05 + 0.8 * a * a, y = dot(R, uUp), al = a * a; vec3 c = mix(uGnd, mix(uHor, uTop, clamp(y * 1.2, 0.0, 1.0)), smoothstep(-w, w, y)); return c + uKeyC * (exp2((dot(R, uKey) - 1.0) * (1.4 / (al * al + 0.0016))) * min(0.30 / (al + 0.012), 9.0)); }
+vec3 fxEnv(vec3 R, float a) { float w = 0.05 + 0.8 * a * a, y = dot(R, uUp), al = a * a; vec3 c = mix(uGnd, mix(uHor, uTop, clamp(y * 1.2, 0.0, 1.0)), smoothstep(-w, w, y)); return c + uKeyC * (exp2(dot(R - uKey, R - uKey) * (-0.7 / (al * al + 0.0016))) * min(0.30 / (al + 0.012), 9.0)); }
 float fxOctW(float x) { return smoothstep(2.0, 1.0, x) * smoothstep(-2.5, -1.5, x); }
 
 `;
@@ -103,7 +118,7 @@ varying vec2 vUv;
 #ifdef FX_GRAIN
 varying vec3 vL; flat varying vec3 vGA, vGB; flat varying vec2 vGx; uniform vec4 uGrainK;
 #endif
-varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn;
+varying vec3 vP, vV; varying MP vec3 vN, vBk; varying MP vec4 vCol, vBake; varying MP float vOn;
 #ifdef FX_EARTH
 varying vec3 vO, vON; flat varying vec3 vE0, vE1, vE2;
 #endif
@@ -169,8 +184,8 @@ void main() {
 }
 `;
   const FMESH = `
-varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn;
-uniform vec3 uEmi; uniform vec4 uMore;
+varying vec3 vP, vV; varying MP vec3 vN, vBk; varying MP vec4 vCol, vBake; varying MP float vOn;
+uniform MP vec3 uEmi; uniform MP vec4 uMore;
 float fxCov = 1.0; float fxEdge(float x) { return clamp(x / max(fwidth(x), 1e-9) + 0.5, 0.0, 1.0); }
 #ifdef FX_NEAR
 varying vec3 vSeat; uniform vec2 uNearK;
@@ -204,6 +219,7 @@ vec3 fxSlope; vec3 fxEarth() {
   fxSlope = ax == 0 ? vE2 * sl.x + vE1 * sl.y : ax == 1 ? vE0 * sl.x + vE2 * sl.y : vE0 * sl.x + vE1 * sl.y; return o; }
 #endif
 FX_HEAD
+FX_LOW
 void main() {
   vec3 V = normalize(vV); Mat m;
   m.col = vCol.rgb; m.rough = vCol.a; m.open = vBake.x; m.sun = vBake.y; m.thin = vBake.z * uMore.y; m.metal = vBake.w; m.coat = uMore.x; m.wrap = uMore.z; m.emi = uEmi;
@@ -299,8 +315,8 @@ void main() {
     const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uMelt: f.uMelt, uDeep: f.uDeep, uZoom: f.uZoom, uPart: o.part || ONE, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', (o.vhead || '') + '\n' + (o.head || '')), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
-    fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
-    const m = new THREE.ShaderMaterial({ name: 'fx-' + kind, defines: Object.assign({}, def, o.defines), uniforms: U, vertexShader: vs, fragmentShader: fs });
+    fs = (o.half ? '#define FX_PIX\n' : '') + SHARED + LIGHT + 'FX_FULL\n' + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
+    const m = new THREE.ShaderMaterial({ name: 'fx-' + kind, defines: Object.assign({}, def, o.half ? { FX_HALF: 1 } : null, o.defines), uniforms: U, vertexShader: vs, fragmentShader: fs });
     m.toneMapped = false; set.mats.push(m);
     return m;
   }
@@ -336,6 +352,7 @@ void main() {
     return U;
   }
   function solid(set, o = {}) {
+    if (o.half === undefined && !o.body && !o.fhead) o = Object.assign({}, o, { half: true });   // (nothing of its own in the pixel: safe)
     const m = shader(set, 'solid', VMESH, FMESH, o, meshOwn(o, set), meshDefs(o, set));
     m.side = o.side === undefined ? THREE.FrontSide : o.side;
     return melts(m, of(set), o.part || ONE, o.near || o.gone || o.hole || o.soft || set.fx.panel, true);
