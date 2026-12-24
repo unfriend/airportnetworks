@@ -66,7 +66,7 @@
     "carpet.belt.say": {"en":"And they push along a thin layer of slime. It's a conveyor belt. Dust, soot, germs: whatever sticks to it gets carried off to your throat, and you swallow it. You're doing it right now."},
     "carpet.race": {"en":"The slime is full of <b>sugar traps</b>. The virus brings <b>scissors</b>, and cuts its way through."},
     "carpet.race.say": {"en":"So for our stowaway, the clock's ticking. The slime is full of sugar, and sugar is just what its hooks get stuck on. But it has brought scissors, too. It snips itself free, strand by strand. Most of them don't make it. This one does."},
-    "carpet.credits": {"en":"Drawn after electron micrographs of human airways."},
+    "carpet.credits": {"en":"Drawn after electron micrographs of human airways. The sugar traps and the scissors: Cohen et al., <i>Virol J</i> 10:321 (2013)."},
     "door.title": {"en":"The door"},
     "door.size": {"en":"Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>."},
     "door.size.say": {"en":"So here it is again, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them."},

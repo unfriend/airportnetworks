@@ -2,6 +2,15 @@
 // them, the slime on top with what sticks in it. Units: 1 um; the skin of the cell at SITE at y 0; what lies at z over 0 is cut away. Sources, sizes and
 // what is illustrative: notes/carpet.md. The numbers it is laid out by: models/carpet.py, models/carpet.mjs, data/carpet.bin.
 // carpet_beat 0 to 1 the hairs beat; carpet_slime 0 to 1 the slime is there; carpet_ring 0 to 1 the infection runs out from the middle (to 210 um); carpet_alarm 0 to 1 the neighbours close (cyan), ahead of it
+// how far the slime has gone by a story second (um; 0 as the stowaway is cut free), and how fast it goes: 8 um a second on screen from outside; as we go down into it time slows (the sets carpet and gel)
+const BELT = (() => {
+  const V = [[MARK.slime - 8, 8], [MARK.slime - .4, .022], [MARK.free + .4, .022], [MARK.free + 2.6, 1.7], [MARK.free + 9, 1.7], [MARK.free + 20, 8]], N = V.length, part = (i, u) => (V[i + 1][0] - V[i][0]) * (V[i][1] * u + (V[i + 1][1] - V[i][1]) * (u * u * u - u * u * u * u / 2));
+  const S = [0]; for (let i = 0; i + 1 < N; i++) S.push(S[i] + part(i, 1));
+  const from0 = t => { if (t <= V[0][0]) return (t - V[0][0]) * V[0][1]; for (let i = 0; i + 1 < N; i++) if (t < V[i + 1][0]) return S[i] + part(i, (t - V[i][0]) / (V[i + 1][0] - V[i][0])); return S[N - 1] + (t - V[N - 1][0]) * V[N - 1][1]; }, zero = from0(MARK.free);
+  // the light in it: pale gold, from above. in: how deep the view is in the slime (0 to 1), for the lawn's own light and haze
+  const MOOD = { top: '#80684a', low: '#3f2925', pool: '#cfb083', size: 1.2, up: .5 }, sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  return { MOOD, at: t => from0(t) - zero, in: (t, lw) => (t < MARK.slime - 6 || t > MARK.land ? 0 : sm((-5.7 - lw) / .7) * (1 - sm((t - MARK.free - .4) / 1.6))) };
+})();
 SETS.carpet = function (K) {
   const { THREE } = K, set = K.newSet('carpet'), f = FX.of(set), L = TRIP.level(set, SETS.carpet.world), G = L.g, M = MODELS, meta = M.meta('carpet'), v1 = x => ({ value: x }), lin = FX.lin;
   f.fog(4.2, .13); f.gain(1.22, .82, 1.25);
@@ -80,6 +89,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     vP = (uSI * modelMatrix * vec4(P3, 1.0)).xyz; vec3 E = fxEye() - vP, Tw = mat3(uSI * modelMatrix) * T, sd = cross(E, Tw); sd /= max(length(sd), 1e-6);
     float px = fxWide(fxClip(vP)), scale = length((uSI * modelMatrix)[0].xyz), wide = max(uThick * uLod.y * mix(1.0, 0.45, stub) * scale, 0.62 * px) * show * position.z * (1.0 - 0.10 * s);
     vP += sd * (wide * position.x); vV = fxEye() - vP; vSide = sd; vN = normalize(cross(Tw, sd)); if (dot(vN, vV) < 0.0) vN = -vN;
+    { vec3 e = fxEye() - vP; vBk = fxBack(normalize(mat3(uS) * -e)); vOn = uA * mix(1.0, fxFog(length(e)), uFogK.z); }   // (the haze where it stands, not where the lawn begins)
     vHair = vec4(position.x, min(P3.y / 6.2, 1.2), iHair.w, stub); vFate = ft; vRootZ = vec2(r0.y, s); on = show > 0.002 ? on : 0.0; }`,
       body: `
   { float a = clamp(vHair.x, -1.0, 1.0), h = vHair.y, own = vHair.z;
@@ -215,13 +225,15 @@ float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smo
   // ------------------------------------------------------------------ a moment --
   const sm = (a, b, x) => { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }, mixn = (a, b, t) => a + (b - a) * t, R4 = U.uRing.value, all = ['near', 'full', 'mid', 'far', 'stubs'], N = {}; for (const k of all) N[k] = parts[k].geometry.instanceCount;
   const lod = (k, keep, fat, inner, win) => { const u = uFat[k].value; u.set(keep, fat, inner, win); parts[k].visible = keep > .005; parts[k].geometry.instanceCount = Math.min(N[k], Math.ceil(N[k] * Math.min(1, keep))); };
+  const MOOD = { top: '#3a1b20', low: '#1a0b0e', pool: '#9c5a54', size: 1.25, up: .30 }, M0 = FX.moodOf(MOOD).slice(), M1 = FX.moodOf(BELT.MOOD), M2 = FX.moodOf(MOOD);
   return Object.assign(set, {
-    params: { carpet_beat: 1, carpet_slime: 1, carpet_ring: 0, carpet_alarm: 0, trip_at: 0 }, mood: { top: '#3a1b20', low: '#1a0b0e', pool: '#9c5a54', size: 1.25, up: .30 },
+    params: { carpet_beat: 1, carpet_slime: 1, carpet_ring: 0, carpet_alarm: 0, trip_at: 0 }, mood: MOOD,
     update(S) {
       if (!L.put(S)) return; const w = L.w * 1e6;
       // deep in the cell, close to, the lawn is out of the picture: it goes, and its warm light with it (the skin lies over 1.5 to 2.2 view units above what is looked at)
       const under = (WORLD.SITE[1] - TRIP.pose(S.trip_at || 0).f[1]) * 1e6, gone = sm(1.5, 2.2, under / w) * (1 - sm(3.0, 4.0, w)); if (gone > 0) { set.fx.uMelt.value *= 1 - gone; if (gone >= 1) { G.visible = false; return; } }
        U.uW.value = w; U.uBeat.value = S.carpet_beat; U.uCalm.value = 1 - sm(2.2, 8, w); U.uGo.value = 1 - sm(4, 13, w); U.uTeal.value = L.win(-4.75, -5.1);
+      { const g = BELT.in(S.trip_at || 0, L.lw); for (let i = 0; i < M0.length; i++) M2[i] = M0[i] + (M1[i] - M0[i]) * g; f.fog(4.2, .13 + .17 * g); }
       const r = 210 * S.carpet_ring, a = S.carpet_alarm; R4.set(r, a > 0 ? r + 14 + (430 - r) * a : 0, sm(0, .06, a), sm(0, .05, a) * (1 - sm(.85, 1, a)));
       parts.siteShare.value = 1 - L.win(-4.75, -5.05); parts.site.visible = parts.siteShare.value > .003;
       // (close to, the hairs of the first 4 um hide all that stand behind them; a soft-edged hair is shaded even where another hides it: 15 deep they took 17 ms a frame on a Quest 3)

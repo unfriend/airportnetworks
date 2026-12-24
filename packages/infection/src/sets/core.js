@@ -161,4 +161,4 @@ SETS.core = function (K) {
   });
 };
 SETS.core.prep = ms => MODELS.prep('core', ms);
-SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, far: 18, when: [[MARK.gate - 13.4, 999]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it)
+SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, far: 18, when: [[MARK.gate - 13.4, MARK.out + 2]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it, after it the nucleus is shut again)

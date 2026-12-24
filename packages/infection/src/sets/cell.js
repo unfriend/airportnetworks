@@ -362,4 +362,4 @@ else { vec3 q = N; vec4 g = texture(uGrain, vec3(vec2(atan(q.x, q.z) * 0.62 + vT
   }
 };
 SETS.cell.prep = ms => MODELS.prep('virus cell', ms);
-SETS.cell.world = { unit: 1e-6, at: WORLD.SITE, lw: [-4.6, -4.7, -12, -12], near: 3.2e-5, when: [[0, MARK.gate - 2.4, 0, .5], [MARK.out, 999, 1.2]] };   // (between: the eye is in the gate or inside the nucleus, whose own room is what is seen: nothing of this)
+SETS.cell.world = { unit: 1e-6, at: WORLD.SITE, lw: [-4.6, -4.7, -12, -12], near: 3.2e-5, when: [[0, MARK.slime + .6], [MARK.free + 1, MARK.gate - 2.4, 0, .5], [MARK.out, 999, 1.2]] };   // (in the slime over the lawn it is out of sight; after the gate: the eye is in the gate or inside the nucleus, whose own room is what is seen: nothing of this)

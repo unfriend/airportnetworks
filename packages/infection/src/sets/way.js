@@ -25,10 +25,12 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [155.59, at(0, 0), 0.00012, ground(25)],   // carpet.hairs +1
   [159.23, at(0, 5 * UM), 0.000036, ground(25)],   // carpet.hairs +5
   [172.35, at(0, 7 * UM), 0.000022, ground(23)],   // carpet.belt +8
-  [178.4, at(0, 7.2 * UM), 4.2e-7, ground(16)],   // carpet.race +2.4
-  [184.58, at(0, 6.9 * UM), 3.4e-7, ground(14)],   // carpet.race +9.2
-  [187.49, at(0, 4 * UM), 0.0000016, ground(15)],   // carpet.race +12.4
-  [189.49, at(0, 1.2 * UM), 0.0000012, ground(15)],   // carpet.race +14.6
+  [178.58, at(-.13 * UM, 7.14 * UM), 3e-7, ground(13)],   // carpet.race +2.6
+  [182.22, at(-.05 * UM, 7.13 * UM), 1.75e-7, ground(11)],   // carpet.race +6.6
+  [186.4, at(0, 7.13 * UM), 1.65e-7, ground(10)],   // carpet.race +11.2
+  [187.58, at(0, 7 * UM), 7e-7, ground(12)],   // carpet.race +12.5
+  [188.95, at(0, 3.9 * UM), 0.0000027, ground(15)],   // carpet.race +14
+  [189.85, at(0, 1.6 * UM), 0.0000021, ground(15)],   // carpet.race +15
   [192.63, at(8 * NM, 88 * NM), 1e-7, ground(11)],   // door.size +1.2
   [198.81, at(14 * NM, 78 * NM), 9.4e-8, ground(11)],   // door.size +8
   [204.76, at(18 * NM, 64 * NM), 8e-8, ground(9)],   // door.sugar +4
@@ -92,4 +94,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [77.04, ''], [103.67, 'life'], [149.45,
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
+const MARK = { "slime": 176.22, "cut1": 183.58, "cut2": 184.72, "cut3": 185.67, "free": 186.45, "land": 189.95, "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
