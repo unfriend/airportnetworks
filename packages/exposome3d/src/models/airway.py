@@ -19,13 +19,13 @@ from fut import write, KEY
 from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 WORK = sys.argv[1]; QUICK = '--quick' in sys.argv
-Z = np.load(WORK + '/fold.npz'); B0, A0, INFO = Z['B'], Z['A'], Z['info']; KEYS = 5; NU, NS = 224, 60; RM = INFO[:, 0]; LEN = 1.0
-P0 = np.array([-.04, .03, .56]); TURN = np.deg2rad(62); RC = LEN / TURN       # the airway's middle line: from the cut that faces you, bending away to the right
+Z = np.load(WORK + '/fold.npz'); B0, A0, INFO = Z['B'], Z['A'], Z['info']; KEYS = 5; NU, NS = 224, 60; RM = INFO[:, 0]; LEN = 1.16
+P0 = np.array([-.13, .03, .56]); TURN = np.deg2rad(66); AZ = np.deg2rad(17); RC = LEN / TURN       # the airway's middle line: from the cut that faces you, turned a little and bending away to the right
 
-def line(s): a = np.asarray(s) / RC; return np.stack([P0[0] + RC * (1 - np.cos(a)), np.full_like(a, P0[1]), P0[2] - RC * np.sin(a)], -1), np.stack([np.cos(a), 0 * a, np.sin(a)], -1), np.stack([np.sin(a), 0 * a, -np.cos(a)], -1)
+def line(s): a = AZ + np.asarray(s) / RC; return np.stack([P0[0] + RC * (np.cos(AZ) - np.cos(a)), np.full_like(a, P0[1]), P0[2] - RC * (np.sin(a) - np.sin(AZ))], -1), np.stack([np.cos(a), 0 * a, np.sin(a)], -1), np.stack([np.sin(a), 0 * a, -np.cos(a)], -1)
 def world(x, y, s): c, X, _ = line(s); return c + X * np.asarray(x)[..., None] + np.array([0, 1, 0]) * np.asarray(y)[..., None]
 def straight(P):                                                     # and back: (x, y, s) of a point in space
-    a = np.arctan2(P0[2] - P[:, 2], P0[0] + RC - P[:, 0]); r = np.hypot(P0[2] - P[:, 2], P0[0] + RC - P[:, 0]); return RC - r, P[:, 1] - P0[1], a * RC
+    u = P0[2] + RC * np.sin(AZ) - P[:, 2]; v = P0[0] + RC * np.cos(AZ) - P[:, 0]; return RC - np.hypot(u, v), P[:, 1] - P0[1], (np.arctan2(u, v) - AZ) * RC
 
 # ---------------------------------------------------------------- the lining --
 def again(X):                                                        # fewer points round and along, the same line
@@ -45,7 +45,7 @@ for k in range(KEYS):
     direct = np.zeros((len(P), 2), F); hits = []; ho = np.zeros(len(P), F)
     for h in hemi(NR, k):
         D = (T * h[0] + Bn * h[1] + W * h[2]).astype(F); q = e.run(O, D, query='INTERSECT', output=True); pid = np.asarray(q['primID']); d = np.asarray(q['tfar']); miss = pid < 0
-        front = miss & (D[:, 2] > 0); env = .30 + .35 * np.clip(D[:, 1] * .5 + .5, 0, 1) + 4.2 * np.exp((D @ LAMP - 1) * 9); direct[:, 0] += np.where(front, env, 0); direct[:, 1] += miss & ~front; hits.append(np.where(miss, -1, IDX[np.maximum(pid, 0), 0])); ho += np.where(miss, 1, np.clip(d / .22, 0, 1))
+        front = miss & (D @ np.array([-np.sin(AZ + .5), 0, np.cos(AZ + .5)]) > 0); env = .30 + .35 * np.clip(D[:, 1] * .5 + .5, 0, 1) + 4.2 * np.exp((D @ LAMP - 1) * 9); direct[:, 0] += np.where(front, env, 0); direct[:, 1] += miss & ~front; hits.append(np.where(miss, -1, IDX[np.maximum(pid, 0), 0])); ho += np.where(miss, 1, np.clip(d / .22, 0, 1))
     direct /= NR; hits = np.stack(hits, 1); ok = hits >= 0; at = np.maximum(hits, 0)
     for ch, alb in ((0, .74), (1, .36)):
         E = direct.copy()
@@ -71,13 +71,13 @@ H = H.reshape(TH, TW); CLB = (cl * smoothstep(0, .14, edge)).reshape(TH, TW); CE
 t = np.where(~club)[0]; t = t[np.argsort(c[t, 1])]; TUFT = np.stack([c[t, 0] / PER * 65535, c[t, 1] / LEN * 65535, hh[t] * 65535], 1).round().clip(0, 65535).astype(np.uint16); say('ciliated', len(t))
 
 # ---------------------------------------------------------------- the muscle: bundles that wind round it both ways and cross --
-S0, S1 = .085, .60; NB, NQ, SID = 12, 40, 8; bun = []; nz2 = Noise(9)
+S0, S1 = .085, .74; NB, NQ, SID = 13, 42, 8; bun = []; nz2 = Noise(9)
 for fam in (0, 1):
     sg = 1 if fam else -1
     for b in range(NB):
         a0 = (b + .5 * fam) / NB * 2 * np.pi + r.normal(0, .10); pitch = np.tan(np.deg2rad(23 + 5 * r.random())) * .5; q = np.linspace(-.02, 1, NQ); th = a0 + sg * q * (S1 - S0) / pitch; sv = S0 + q * (S1 - S0)
         k3 = np.stack([q * 3.1, np.full(NQ, b * 3.7), np.full(NQ, fam * 9.1)], 1); sv = sv + .022 * nz2(k3) * smoothstep(0, .12, q); th = th + .07 * nz2(k3 + 5)
-        w = (.0235 + .008 * r.random()) * (1 + .30 * nz2(k3 * 1.7 + 9)) * (1 - .75 * smoothstep(.90, 1, q)); tk = .0125 + .003 * r.random(); h = .011 + .0105 * np.sin(th * NB * .5 + (np.pi if fam else 0) + sv * 9)   # (one way over, the other under, by turns)
+        w = (.0275 + .010 * r.random()) * (1 + .30 * nz2(k3 * 1.7 + 9)) * (1 - .75 * smoothstep(.90, 1, q)); tk = .0088 + .0022 * r.random(); h = .0070 + .0068 * np.sin(th * NB * .5 + (np.pi if fam else 0) + sv * 9)   # (one way over, the other under, by turns)
         C = np.stack([th * .5, sv], 1); tg = norm(np.gradient(C, axis=0)); sd = np.stack([-tg[:, 1], tg[:, 0]], 1); ang = np.arange(SID) / SID * 2 * np.pi; ca = np.sign(np.cos(ang)) * np.abs(np.cos(ang)) ** .8; sa = np.sin(ang)
         U = C[:, None] + sd[:, None] * (ca[None, :, None] * w[:, None, None]); hgt = h[:, None] + sa[None] * tk; sS = U[..., 1]; cut = sS < S0 + 1e-4; sS = np.maximum(sS, S0)
         n2 = np.stack([sd[:, None, 0] * (ca / w[:, None]), sa[None] / tk * np.ones((NQ, 1)), sd[:, None, 1] * (ca / w[:, None])], -1); n2 = norm(n2); n2 = np.where(cut[..., None], np.array([0, 0, -1.]), n2)   # (round, out, along)
@@ -86,10 +86,10 @@ for fam in (0, 1):
         m = Mesh(p.astype(F), f, n2.reshape(-1, 3).astype(F)); m.set(kind=np.stack([cut.ravel() * 255, np.tile(np.round((ca * .5 + .5) * 255), NQ), np.repeat(np.round(((q * 11) % 1) * 255), SID), np.full(NQ * SID, r.integers(0, 255))], 1).astype(F)); bun.append(m)
 mus = join(bun); flat3 = (mus.pos[mus.idx[:, 1]] - mus.pos[mus.idx[:, 0]], mus.pos[mus.idx[:, 2]] - mus.pos[mus.idx[:, 0]]); mus.idx = mus.idx[np.linalg.norm(np.cross(*flat3), axis=1) > 1e-10]; mus = tidy(mus); say('muscle', mus.tris)
 def mus_world(k=0): a = mus.pos[:, 0] * 2 * np.pi; R = RM[k] + mus.pos[:, 1]; er = np.stack([np.cos(a), np.sin(a)], 1); et = np.stack([-np.sin(a), np.cos(a)], 1); P = world(R * er[:, 0], R * er[:, 1], mus.pos[:, 2]); _, X, Tn = line(mus.pos[:, 2]); n = mus.nrm; e2 = er * n[:, 1:2] + et * n[:, :1]; return P.astype(F), norm(X * e2[:, :1] + np.array([0, 1, 0]) * e2[:, 1:2] + Tn * n[:, 2:3]).astype(F)
-sleeve_a = np.arange(96) / 96 * 2 * np.pi; sg_ = np.linspace(0, .7, 24); sl = world((RM[0] - .003) * np.cos(sleeve_a)[None] * np.ones((24, 1)), (RM[0] - .003) * np.sin(sleeve_a)[None] * np.ones((24, 1)), np.broadcast_to(sg_[:, None], (24, 96))).reshape(-1, 3); sleeve = Mesh(sl.astype(F), grid(24, 96))
+sleeve_a = np.arange(96) / 96 * 2 * np.pi; sg_ = np.linspace(0, .82, 24); sl = world((RM[0] - .003) * np.cos(sleeve_a)[None] * np.ones((24, 1)), (RM[0] - .003) * np.sin(sleeve_a)[None] * np.ones((24, 1)), np.broadcast_to(sg_[:, None], (24, 96))).reshape(-1, 3); sleeve = Mesh(sl.astype(F), grid(24, 96))
 
 # ---------------------------------------------------------------- the air sacs and the artery --
-VS = np.linspace(.13, 1.0, 40); va = -2.25; VC = world((.5 + .115) * np.cos(va) * np.ones(40), (.5 + .115) * np.sin(va) + .012 * np.sin(VS * 7), VS); VR = .082
+VS = np.linspace(.16, 1.05, 34); va = -2.25; VC = world((.5 + .115) * np.cos(va) * np.ones(34), (.5 + .115) * np.sin(va) + .012 * np.sin(VS * 7), VS); VR = .082
 ves = tube(VC, VR + .003 * np.sin(VS * 11), 28, caps=False); lum = tube(VC, VR * .80, 28, caps=False); lum.idx = lum.idx[:, ::-1]; lum.nrm = -lum.nrm
 ring = np.arange(28); f = np.stack([ring, (ring + 1) % 28 + 28, ring + 28, ring, (ring + 1) % 28, (ring + 1) % 28 + 28], 1).reshape(-1, 3)[:, ::-1]; Tn0 = -(VC[1] - VC[0]) / np.linalg.norm(VC[1] - VC[0]); rim = Mesh(np.concatenate([ves.pos[:28], lum.pos[:28]]), f, np.broadcast_to(Tn0, (56, 3)).astype(F).copy())
 nd = 9; a28 = np.arange(28) / 28 * 6.2832; T_, N_, B_ = frames(VC.astype(F)); rr = np.linspace(0, 1, nd); blood = np.concatenate([[(VC[1] + VC[0]) / 2]] + [VC[1] * .55 + VC[0] * .45 + (np.cos(a28)[:, None] * N_[0] + np.sin(a28)[:, None] * B_[0]) * VR * .80 * q for q in rr[1:]]); bf = [[0, 1 + (j + 1) % 28, 1 + j] for j in range(28)] + [t for i in range(nd - 2) for j in range(28) for t in ([1 + i * 28 + j, 1 + i * 28 + (j + 1) % 28, 1 + (i + 1) * 28 + j], [1 + i * 28 + (j + 1) % 28, 1 + (i + 1) * 28 + (j + 1) % 28, 1 + (i + 1) * 28 + j])]
@@ -97,30 +97,33 @@ bm = Mesh(blood.astype(F), np.array(bf), np.broadcast_to(Tn0, (len(blood), 3)).a
 for m, k in ((ves, 0), (lum, 60), (rim, 120), (bm, 200)): m.set(kind=np.full((len(m.pos), 1), k, F))
 g2 = np.cross(rim.pos[rim.idx[:, 1]] - rim.pos[rim.idx[:, 0]], rim.pos[rim.idx[:, 2]] - rim.pos[rim.idx[:, 0]]).sum(0) @ Tn0; rim.idx = rim.idx if g2 > 0 else rim.idx[:, ::-1]
 vessel = join([ves, rim, bm, lum]); say('vessel', vessel.tris)
-q = rng(12); X = q.uniform(-1.3, 1.3, (9000, 3)); keep = []; D0 = .175
+q = rng(12); X = q.uniform(-1.3, 1.3, (9000, 3)); keep = []; D0 = .150
 for p in X:                                                          # the sacs' middles: about .18 apart (a fifth of a millimetre)
     if len(keep) == 0 or np.min(np.linalg.norm(np.array(keep) - p, axis=1)) > D0: keep.append(p)
 SAC = np.array(keep, F); tr = cKDTree(SAC); nzf = Noise(21); tv = cKDTree(VC); say('sacs', len(SAC))
+GR = .118; cx_, cy_, cs_ = straight(SAC); KEEP = (np.linalg.norm(SAC, axis=1) < 1.05 - GR) & (np.hypot(cx_, cy_) < .90 + .10 * nzf(SAC, 1.9)) & (cs_ > .35); tk_ = cKDTree(SAC[KEEP])   # (they hang round the airway as a bunch: whole round sacs at its edge, nothing sliced off)
 def foam(P):
-    P = np.asarray(P, F); Q = P + .020 * np.stack([nzf(P, 5.), nzf(P + 3, 5.), nzf(P + 7, 5.)], 1); d, i = tr.query(Q, k=9, workers=1); C = SAC[i]; o = np.full(len(P), 9., F); c0 = C[:, 0]
+    P = np.asarray(P, F); Q = P + .024 * np.stack([nzf(P, 4.4), nzf(P + 3, 4.4), nzf(P + 7, 4.4)], 1); d, i = tr.query(Q, k=9, workers=1); C = SAC[i]; o = np.full(len(P), 9., F); c0 = C[:, 0]
     for k in range(1, 9):
         e = C[:, k] - c0; l = np.linalg.norm(e, axis=1); b = ((d[:, k] ** 2 - d[:, 0] ** 2) / (2 * l)).astype(F); key = (np.minimum(i[:, 0], i[:, k]) * 7919 + np.maximum(i[:, 0], i[:, k]) * 104729) % 1000 / 1000.
-        b = np.where(key < .30, 9., b); o = smin(o, b, .034)                                   # (some neighbours are one room: a sac opens into the passage it hangs on)
-    x, y, sv = straight(P); rt = np.hypot(x, y); w = o - .0052
-    w = np.minimum(w, np.abs(rt - .548) - .010); w = np.where(rt < .548, np.maximum(w, .538 - rt), w)      # the airway's own outer coat
+        b = np.where(key < .16, 9., b); o = smin(o, b, .052)                                   # (some neighbours are one room: a sac opens into the passage it hangs on)
+    x, y, sv = straight(P); rt = np.hypot(x, y); w = o - .0046; dk = tk_.query(Q, k=5, workers=1)[0].astype(F); U = dk[:, 0]
+    for k in range(1, 5): U = smin(U, dk[:, k], .030)
+    U = U - GR; w = np.maximum(U - .0046, np.minimum(w, -U - .0046))
+    w = np.minimum(w, np.maximum(np.abs(rt - .548) - .010, U - .022)); w = np.where(rt < .548, np.maximum(w, np.minimum(.538 - rt, 1.15 - sv)), w)      # the airway's own outer coat; past its end the sacs close it
     dv, _ = tv.query(P, workers=1); w = np.minimum(w, np.abs(dv - VR - .016) - .008); w = np.maximum(w, VR + .010 - dv)
-    front = .40 + .05 * nzf(P * [1, 1, 0], 2.3) + .10 * smoothstep(.6, 1.0, rt)
-    return smax(smax(w, (front - sv).astype(F), .006), (np.linalg.norm(P, axis=1) - 1.055).astype(F), .006).astype(F)
-hs = .011 if QUICK else .0062; NF = 17000
+    front = .57 + .030 * nzf(P * [1, 1, 0], 2.3) + .07 * smoothstep(.6, 1.0, rt)
+    return smax(smax(w, (front - sv).astype(F), .006), (np.linalg.norm(P, axis=1) - 1.055).astype(F), .010).astype(F)
+hs = .011 if QUICK else .0062; NF = 20500
 fo = solid(foam, [-1.08] * 3, [1.08, 1.08, .42], hs, 260000 if not QUICK else 120000, least=400)
 Pm, Nm = mus_world(); mw = Mesh(Pm, mus.idx, Nm); wall = Mesh(world(A[0, ..., 0] * 1.02, A[0, ..., 1] * 1.02, np.broadcast_to(s[:, None], (NS, NU))).reshape(-1, 3).astype(F), IDX)
-fr = Scene([fo, mw, sleeve]); o0 = fo.tris; ctr = fo.pos[fo.idx].mean(1); fo.idx = fo.idx[ctr[:, 2] > -.55]; fo = tidy(fo)
+fr = Scene([fo, mw, sleeve]); o0 = fo.tris; ctr = fo.pos[fo.idx].mean(1); fo.idx = fo.idx[ctr[:, 2] > -.80]; fo = tidy(fo)
 # only what an eye in front, above or at the sides can see stays
 def visible(m, sc, eyes):
     ok = np.zeros(m.tris, bool); a, b, c = (m.pos[m.idx[:, i]] for i in range(3)); n = norm(np.cross(b - a, c - a)); o = (a + b + c) / 3 + n * 1e-3
     for e in eyes: D = np.asarray(e, F) - o; L = np.linalg.norm(D, axis=1); D = (D / L[:, None]).astype(F); f = (D * n).sum(1) > 0; h = np.asarray(sc.e.run(o.astype(F), D, query='DISTANCE')) < L; ok |= f & ~h
     v = np.zeros(len(m.pos), bool); v[m.idx[ok]] = True; m.idx = m.idx[ok | (v[m.idx].sum(1) >= 1)]; return tidy(m)
-EYES = [[x, y, z] for x, y, z in ((0, .4, 2.8), (0, 0, 2.6), (1.4, .7, 2.1), (-1.4, .7, 2.1), (.7, 1.6, 1.9), (0, 2.2, 1.6), (1.9, .3, 1.4), (-1.9, .3, 1.4), (.9, -.6, 2.3), (-.9, -.6, 2.3), (2.3, .8, .4), (0, 1.2, 1.2), (.5, .3, 1.3), (-.4, .1, 1.6))]
+EYES = [[x, y, z] for x, y, z in ((0, .4, 2.8), (0, 0, 2.6), (1.4, .7, 2.1), (-1.4, .7, 2.1), (.7, 1.6, 1.9), (0, 2.2, 1.6), (1.9, .3, 1.4), (-1.9, .3, 1.4), (.9, -.6, 2.3), (-.9, -.6, 2.3), (2.3, .8, .4), (0, 1.2, 1.2), (.5, .3, 1.3), (-.4, .1, 1.6), (1.2, .5, 1.2), (.9, .9, 1.5), (-.13, .03, .45), (-.05, -.1, .3), (0., .15, .3))]
 fo = visible(fo, fr, EYES); o1 = fo.tris; fo = simplify(fo, NF); fo.nrm = grad(foam, fo.pos, .008); say('foam', o0, o1, fo.tris)
 every = Scene([fo, mw, sleeve, wall, vessel]); 
 for m, ry in ((fo, 96), (vessel, 96)): bake(m, every, KEY, rays=ry if not QUICK else 32, reach=.30, soft=.16, thick=.03); even(m, 'ao'); even(m, 'key')
@@ -154,4 +157,4 @@ soft = soft_pic(); web = web_pic(); pics = dict(cells=avif(CELLS, 74), soft=avif
 Image.fromarray((np.clip(soft, 0, 1) * 255).astype(np.uint8)).save(WORK + '/soft.png'); Image.fromarray((web * 255).astype(np.uint8)).save(WORK + '/web.png'); Image.fromarray((CELLS * 255).astype(np.uint8)[:, :1024]).save(WORK + '/cells.png')
 q16 = lambda v: np.clip(np.round(v / .55 * 32767), -32767, 32767).astype(np.int16)
 write('airway', dict(muscle=mus, foam=fo, vessel=vessel), arrays=dict(sur=q16(A), base=q16(B[:, 0]), nor=NOR, lit=LIT, tuft=TUFT), images=pics,
-      meta=dict(nu=NU, ns=NS, keys=KEYS, rm=[round(float(v), 5) for v in RM], open=[round(float(v / INFO[0, 1]), 4) for v in INFO[:, 1]], p0=P0.tolist(), rc=round(float(RC), 6), len=LEN, top=.55, lt=LT, cells=[nu, nv], s0=S0, s1=S1, per=round(PER, 5)))
+      meta=dict(nu=NU, ns=NS, keys=KEYS, rm=[round(float(v), 5) for v in RM], open=[round(float(v / INFO[0, 1]), 4) for v in INFO[:, 1]], p0=P0.tolist(), rc=round(float(RC), 6), az=round(float(AZ), 6), len=LEN, top=.55, lt=LT, cells=[nu, nv], s0=S0, s1=S1, per=round(PER, 5)))
