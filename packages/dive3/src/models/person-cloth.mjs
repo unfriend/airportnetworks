@@ -9,7 +9,7 @@ import { build } from '../../../../tools/forms/bvh.mjs';
 import { FO, FLOOR, lying, torso, landmarks, tone } from './person-body.mjs';
 import { PART, POSE, headField } from './person-parts.mjs';
 import { cut, whole, merge, rims, sew, thin, ribbon, tie, likeOf, hemShade, moles } from './person-make.mjs';
-import { SIDES, RING, bearing, rim, ring, skin, skinUp, at as about, toP, polar } from './organs-base.mjs';
+import { SIDES, RING, bearing, rim, ring, hskin, hskinUp, hat, hpolar, toP } from './organs-base.mjs';
 
 const wv = noise3(71), wv2 = noise3(73), strip = m => { for (const c of ['tan', 'cut', 'uv', 'face']) delete m[c]; return m; }, worth = (m, w) => { m.pig = new Float32Array(count(m)); for (let i = 0; i < count(m); i++) m.pig[i] = (typeof w === 'function' ? w(at(m.pos, i), at(m.nrm, i)) : w) / 12; return m; };
 // ---- the shirt ----
@@ -30,21 +30,21 @@ export function makeBelly(F, cell = 2.2) {
     return { col: c, rough: 0.58, wet: 0.07, part: PART.skin, grain: 0, strength: 0.6, move: 0.14 }; }); m = worth(strip(m), 1.6);
   const top = p => hemY(p[0]) - p[1], low = p => p[1] - bandY(p[0]), shaded = o => { for (let i = 0; i < count(o); i++) { const p = at(o.pos, i); o.ao[i] = hemShade(top(p)) * hemShade(low(p)); } return o; }; if (cell > 4) return { open: shaded(m) };
   // where the opening will be (organs-base.mjs) the skin is a piece of its own: rows of rings from the round line `ring` inwards. `closed`
-  // they run on to the point over the focus, plain belly; as made here they are drawn apart to the opening's edge and roll over
+  // they run on to the point over the opening's middle, plain belly; as made here they are drawn apart to the opening's edge and roll over
   // it. `from` holds the closed place of each point. The skin round it has the very same points on that line
   const Q = build(m), like = likeOf(m), G = RING, c0 = [1, 0.93, 0.86, 0.78, 0.70, 0.62, 0.54, 0.46, 0.38, 0.30, 0.22, 0.14, 0.06], g0 = [1, 0.89, 0.78, 0.68, 0.58, 0.48, 0.39, 0.31, 0.23, 0.16, 0.10, 0.045, 0], lip = [[0.52, 0.30], [0.98, 1.05], [0.90, 2.3], [-0.5, 3.3]], N = SIDES, bs = Array.from({ length: N }, (_, i) => bearing(i / N));
   const net = (rows, at0) => { const P = [], T = []; for (const r of rows) for (let i = 0; i < N; i++) P.push(...toP(at0(r, bs[i]))); for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; T.push(a, b, b + N, a, b + N, a + N); } const o = mesh(P, T); o.pig = new Float32Array(count(o)); for (let i = 0; i < count(o); i++) like(o, i, at(o.pos, i)); return o; };
   const up3 = v => norm(sub(toP(v), toP([0, 0, 0]))), dir = o => { const [a, b, e] = [0, 1, 2].map(q => at(o.pos, o.idx[q])); if (dot(cross(sub(b, a), sub(e, a)), up3([0, 1, 0])) < 0) for (let f = 0; f < o.idx.length; f += 3) { const q = o.idx[f]; o.idx[f] = o.idx[f + 1]; o.idx[f + 1] = q; } return o; };
-  const collar = dir(net([1.8, 0], (r, b) => about(b, ring(b) + r, skin(b, ring(b) + r)))), closed = dir(net([...c0, 0, 0, 0, 0], (k, b) => about(b, ring(b) * k, skin(b, ring(b) * k)))), rows = [...g0, ...lip];
-  const patch = dir(net(rows.map((_, j) => j), (j, b) => { const R = rim(b); if (j < g0.length) { const r = R + G * g0[j]; return about(b, r, skin(b, r)); } const [x, d] = lip[j - g0.length]; return about(b, R - x, skin(b, R) - d); }));
-  for (let j = 0; j < rows.length; j++) for (let i = 0; i < N; i++) { const v = j * N + i, k = j < c0.length ? c0[j] : 0, b = bs[i]; put(closed.nrm, v, up3(skinUp(b, ring(b) * k)));
-    if (j < g0.length - 1) put(patch.nrm, v, up3(skinUp(b, rim(b) + G * g0[j]))); else { const w = [0.35, 0.9, 1.35, 1.6, 1.7][j - g0.length + 1], u = skinUp(b, rim(b)), q = about(b, -1, 0), s = norm(mad(q, u, -dot(q, u))); put(patch.nrm, v, up3(add(mul(u, Math.cos(w)), mul(s, Math.sin(w))))); }
+  const collar = dir(net([1.8, 0], (r, b) => hat(b, ring(b) + r, hskin(b, ring(b) + r)))), closed = dir(net([...c0, 0, 0, 0, 0], (k, b) => hat(b, ring(b) * k, hskin(b, ring(b) * k)))), rows = [...g0, ...lip];
+  const patch = dir(net(rows.map((_, j) => j), (j, b) => { const R = rim(b); if (j < g0.length) { const r = R + G * g0[j]; return hat(b, r, hskin(b, r)); } const [x, d] = lip[j - g0.length]; return hat(b, R - x, hskin(b, R) - d); }));
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < N; i++) { const v = j * N + i, k = j < c0.length ? c0[j] : 0, b = bs[i]; put(closed.nrm, v, up3(hskinUp(b, ring(b) * k)));
+    if (j < g0.length - 1) put(patch.nrm, v, up3(hskinUp(b, rim(b) + G * g0[j]))); else { const w = [0.35, 0.9, 1.35, 1.6, 1.7][j - g0.length + 1], u = hskinUp(b, rim(b)), a = b * Math.PI / 180, q = [-Math.sin(a), 0, Math.cos(a)], s = norm(mad(q, u, -dot(q, u))); put(patch.nrm, v, up3(add(mul(u, Math.cos(w)), mul(s, Math.sin(w))))); }
     // (it wears the colour of its closed place: each spoke with that of its open one was a fan over the plain belly)
     if (j > 0) put(patch.col, v, at(closed.col, v));
     // (its cut edge: the skin's own colour pales to the skin's inside)
     if (j >= g0.length) { const t = [0.25, 0.8, 1, 0.9][j - g0.length], e = mix3(lin('#cf8f7c'), lin('#c98474'), smooth(0.5, 1, t)); put(patch.col, v, mix3(at(patch.col, v), e, smooth(0, 0.8, t))); patch.rough[v] = 0.5; } }
   patch.from = closed.pos.slice(); patch.fromN = closed.nrm.slice(); shaded(patch); shaded(closed); shaded(collar);
-  const away = p => { const [b, r] = polar([(p[0] - FO[0] - (p[1] - FO[1])) * Math.SQRT1_2, 0, -(p[0] - FO[0] + p[1] - FO[1]) * Math.SQRT1_2]); return p[2] > -10 ? r - ring(b) : 99; };
+  const away = p => { const [b, r] = hpolar([(p[0] - FO[0] - (p[1] - FO[1])) * Math.SQRT1_2, 0, -(p[0] - FO[0] + p[1] - FO[1]) * Math.SQRT1_2]); return p[2] > -10 ? r - ring(b) : 99; };
   const up = ribbon(m, top, [-92, -48, -17, -3, 3, 8, 13], 64, [0, 1, 0]), dn = ribbon(m, low, [-17, -3, 4, 13, 26], 60, [0, 1, 0]);
   let mid = cut(cut(m, p => 14.8 - top(p))[0], p => 31 - low(p))[0]; mid = thin(cut(mid, p => 3.6 - away(p))[0], 2300);
   // (the ring's collar is sewn to the skin round it by the two loops nearest the opening)

@@ -25,15 +25,18 @@ export const trunkD = (x, y, z, grow = 0) => {
   const h = y + 877, hc = clamp(h, 832, 1455), [w, fr, bk] = girth(hc, 1 - smooth(76, 112, awayFrom(x, y))), W = w + grow, dx = Math.abs(x - 30), c = (fr + bk) / 2, dz = z - c, D = (fr - bk) / 2 + grow, n = B.exponent(hc / 1000), r = Math.hypot(dx, dz), rho = ((dx / W) ** n + (Math.abs(dz) / D) ** n) ** (1 / n), d = r > 1e-6 ? r - r / Math.max(rho, 1e-6) : -Math.min(W, D), o = Math.abs(h - hc);
   return o > 0 ? (d > 0 ? Math.hypot(d, o) : Math.max(d, o)) : d;
 };
+// the lowest ribs' arch: its height over the soles, `a` mm to a side of the midline
+export const archH = a => { const q = Math.sqrt(a * a + 400) - 6; return 1206 - 0.97 * q - 0.0006 * q * q; };
 // what shows on it: named bumps, millimetres outwards
 export const landmarks = (x, y, z) => {
   const a = x - 30, h = y + 877, q = Math.abs(a); if (z < -20) return 0; let v = 0;
   v -= 8 * bell(a / 17) * bell((h - 1396) / 13) * smooth(20, 40, z);                                    // the notch over the breastbone
   v += 7 * bell(Math.hypot((q - 66) / 52, (h - 1290) / 44)) + 1.5 * bell(Math.hypot((q - 88) / 9, (h - 1246) / 9)) - 3 * bell(a / 9) * smooth(1200, 1250, h) * smooth(1390, 1340, h);   // the breast muscles, the groove between
-  const qr = Math.sqrt(q * q + 400) - 6, arch = 1206 - 0.97 * qr - 0.0006 * qr * qr, away = awayFrom(x, y), far = smooth(74, 96, away);     // the rib arch, a soft swell on both sides, and the shallow hollow under it; both less where the skin will open, whose edge they would dent
-  // (beyond the wall's edge, 66 mm, whose skin organs.bin stands under, all of this is less: a belly at rest, not one held in)
-  v += mix(0.35 + 0.65 * smooth(58, 116, away), 0.50, smooth(66, 90, away)) * (3.9 * bell((h - arch - 4) / 26) * smooth(156, 100, q) * smooth(0, 46, q) - 3.6 * bell((h - arch + 38) / 36) * smooth(150, 84, q) * (0.55 + 0.45 * smooth(6, 40, q)));
-  v -= smooth(66, 84, away) * 0.9 * bell(a / 15) * smooth(1034, 1070, h) * smooth(1210, 1180, h);                         // the midline's groove
+  const arch = archH(a), away = awayFrom(x, y), far = smooth(74, 96, away);
+  // the rib arch, a soft swell on both sides with the next ribs over it (what the flank shows of them under a thin skin), the hollow under it and the pit under the breastbone
+  v += 5.2 * bell((h - arch - 4) / 19) * smooth(162, 112, q) * smooth(-6, 40, q) + 1.7 * (bell((h - arch - 44) / 13) + 0.8 * bell((h - arch - 80) / 13)) * smooth(168, 130, q) * smooth(34, 78, q);
+  v -= 3.4 * bell((h - arch + 36) / 30) * smooth(150, 84, q) * (0.55 + 0.45 * smooth(6, 40, q)) + 3.0 * bell(Math.hypot(a / 24, (h - 1178) / 30));
+  v -= 0.9 * bell(a / 15) * smooth(1034, 1070, h) * smooth(1176, 1150, h);                         // the midline's groove
   v += 0.6 * bell((q - 42) / 26) * bell((h - 1050) / 66) * far;
   v += far * smooth(986, 1004, h) * (4.2 * bell(Math.hypot(a / 78, (h - 1012) / 46)) + 3.6 * bell((h - 1004) / 16) * smooth(8, 60, q) * smooth(168, 128, q));                 // soft and round about the navel, and a little over the shorts' band where that presses it in
   { const e = Math.hypot(a / 8.0, (h - 1027) / 9.5); v -= 10 * bell(e / 0.92) - 1.8 * bell((e - 1.7) / 0.6) * (0.55 + 0.45 * smooth(1022, 1034, h)); }   // the navel, hooded above

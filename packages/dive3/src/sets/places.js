@@ -67,17 +67,24 @@ const PL = (() => {
     return q < 1 ? (fr + b) / 2 + (fr - b) / 2 * pow(1 - pow(q, n), 1 / n) : NaN;
   };
   const rot = v => [SQRT1_2 * (v[0] - v[1]), v[2], -SQRT1_2 * (v[0] + v[1])], unrot = v => [SQRT1_2 * (v[0] - v[2]), -SQRT1_2 * (v[0] + v[2]), v[1]];   // P's directions to the content's, and back
-  // where a layer's top ends, mm from the focus's axis (rim: skin, fat, muscle, lining): a smooth curve through the table
-  const rim = (layer, bearing) => {
-    const R = DATA().rim, T = R[layer], n = T.length, x = (((bearing % 360) + 360) % 360) / R.step, i = floor(x), t = x - i, p = k => T[(i + k + n) % n] / 100, a = p(-1), b = p(0), c = p(1), d = p(2);
-    return b + t * (c - a) / 2 + t * t * (a - 2.5 * b + 2 * c - d / 2) + t * t * t * (1.5 * (b - c) + (d - a) / 2);
+  // The way in through the opening. The whole of what is outdoors, the person first, moves over the liver as one, by [east, up, south] mm of the content's axes,
+  // as one goes in: so the opening comes to where your eyes go through (each way of looking has a way of its own), then lies over you as a window, on the side
+  // the sun comes from, with room under it as under a tent. The liver and all that lies beside it stay where they are. [Z, east, up, south], smooth between them.
+  // Around you no part of the wall comes nearer than 0.4 m, and none ever goes between your eyes and the text or the ladder (models/seat.mjs)
+  const LIFT = {
+    seat: [[-.5, 0, 0, 0], [-.676, -21, .5, -6.3], [-.967, -36.6, .8, -11.3], [-1.181, -40.1, .5, -11.5], [-1.326, -30.7, .2, -3.7], [-1.368, -24.6, 5.9, .8], [-1.408, -23.3, 21.7, 2.5], [-1.491, -28, 50, 3.1], [-1.598, -34.7, 55.8, 3], [-1.72, -55, 48.7, -1], [-1.85, -57, 47.7, -3]],
+    page: [[-.5, 0, 0, 0], [-.7, -13, 1.7, -2], [-.85, -29, 6.7, -4], [-1, -43, 19.7, -2], [-1.15, -57, 39.7, 1], [-1.3, -63, 51.7, 1], [-1.5, -61, 53.7, 0], [-1.85, -57, 47.7, -3]],
   };
-  const ARCH = [290, 45, 5, 8], arch = bearing => rim('muscle', bearing) + ARCH[2] + (ARCH[3] - ARCH[2]) * clamp((((bearing - ARCH[0]) % 360 + 360) % 360) / 115, 0, 1);
+  // (their slopes: no hump between two rows that has none in them)
+  for (const T of Object.values(LIFT)) T.slope = T.map((r, i) => [1, 2, 3].map(k => { if (!i || i === T.length - 1) return 0; const a = T[i - 1], b = T[i + 1], h = r[0] - a[0], g = b[0] - r[0], d = (r[k] - a[k]) / h, e = (b[k] - r[k]) / g; return d * e <= 0 ? 0 : 3 * (h + g) / ((2 * g + h) / d + (g + 2 * h) / e); }));
+  const lift = (Z, seat, out) => {
+    const T = seat ? LIFT.seat : LIFT.page, n = T.length; let i = 0; while (i < n - 2 && Z < T[i + 1][0]) i++; const a = T[i], b = T[i + 1], h = b[0] - a[0], t = clamp((Z - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t, p = T.slope[i], q = T.slope[i + 1];
+    for (let k = 0; k < 3; k++) out[k] = a[k + 1] * (2 * t3 - 3 * t2 + 1) + h * p[k] * (t3 - 2 * t2 + t) + b[k + 1] * (3 * t2 - 2 * t3) + h * q[k] * (t3 - t2); return out;
+  };
   const body = {
-    ah, Fo: FO, C, Rd: RD, lobule0: FO, blanketTop: -0.125, unit: UB, O,
+    lift, ah, Fo: FO, C, Rd: RD, lobule0: FO, blanketTop: -0.125, unit: UB, O,
     dome: { r: RD, exact: 0.032, ease: 0.050, top: 0.0917 },
-    wall: { skin: 2, fatUpper: 7, sheet: 0.5, fatLower: 4.5, sheath: 0.8, muscle: 9.2, deepFat: 2.5, lining: 0.5 },   // mm over the focus, 27 in all
-    stations: STATIONS, exponent, skin, rim, arch, low: r => 5 + 0.15 * (r - 38), stands: [290, 155], archSpan: [290, 45], archOval: [15, 8],   // low: the low side's cut, mm over the focus at r mm
+    stations: STATIONS, exponent, skin,
     joints: {   // a, h, z (ah() gives P)
       right: { shoulder: [-.172, 1.370, -.045], elbow: [-.240, 1.053, -.070], wrist: [-.275, .800, -.085], hip: [-.088, .877, -.030], knee: [-.115, .470, -.045], ankle: [-.135, .070, -.075] },
       left: { shoulder: [.165, 1.385, -.040], elbow: [.400, 1.605, -.075], wrist: [.165, 1.700, -.085], hip: [.088, .877, -.030], knee: [.235, .500, -.070], ankle: [.175, .107, -.085] },

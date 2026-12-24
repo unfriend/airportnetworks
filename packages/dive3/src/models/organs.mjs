@@ -1,35 +1,55 @@
 // data/organs.bin: the opening in the belly and what lies in it (S5; docs/history/all-the-way-in-3/03-body.md, 3.7 to 3.10, and
 // src/notes/S5.md). Everything is worked in millimetres about the focus on the story's axes; one unit is 0.1 m (ZF('size_liver') / 2),
 // for the parts the body level draws as well (sets/inner.js scales them).
-//   organs.window  the wall round the opening; `from` is a line on the axis: it opens as the skin over it is drawn apart (the
+//   organs.window  the wall round the opening; `from` is a line on the opening's axis: it opens as the skin over it is drawn apart (the
 //                  skin's own piece is person.patch, with the very same points on its edge)
+//   organs.tent    the belly's wall from within: the lining, the ribs, the diaphragm; organs.lining its picture, organs.linings its slopes
+//   organs.open    for your room (AR): the far lower half of that tent, open towards you; organs.edge its cut edge
 //   organs.wall    the picture of its cut face, and organs.wallcut.nrm its slopes with the shade in their blue, half as fine
 //   organs.liver   the liver's front with its sharp edge, the cord between its lobes; up to 29.5 mm from the axis the ball the lobules lie in
-//   organs.near    beside its edge: the gallbladder's end, the large bowel's bend, the stomach's shoulder, the fat between them
+//   organs.near    beside its edge: the gallbladder's end, the large bowel's bend, the stomach's shoulder, the apron of fat, coils of the small bowel
+// The first two stand in the body's own frame and move with it over the other two (PL.body.lift, sets/places.js); the light on all four is
+// that of the place where the body comes to rest (LIFT).
 //   organs.comb   a picture: the lobules' plan as it shows under the capsule (red, green: its slopes; blue, alpha: a tint)
 // One level each: they are there while they fill the view, and never seen from far. The parts: organs-base (places, layers, colours),
-// -quilt (the cut face), -wall, -liver, -gut and -near.
+// -quilt (the cut face), -wall, -tent, -liver, -gut and -near.
 import { field } from './tissue-plan.mjs';
-import { story, at, polar, rim, ring, foot, skin, bearing, SIDES, clamp, smooth, noise3, fbm } from './organs-base.mjs';
+import { story, clamp, smooth, noise3, fbm } from './organs-base.mjs';
 import { rng, sunAt } from '../../../../tools/forms/math.mjs';
 import { wall } from './organs-wall.mjs';
 import { picture } from './organs-quilt.mjs';
 import { liver, cord } from './organs-liver.mjs';
 import { bowel, stomach } from './organs-gut.mjs';
-import { gallbladder, filling } from './organs-near.mjs';
+import { gallbladder, filling, loops } from './organs-near.mjs';
+import { tent, lined, opened } from './organs-tent.mjs';
+import { PL } from '../sets/places.js';
 
 export const COMB = 0.56;   // the picture's side, units
 // the light that stands still. In here the sun comes a little higher than the park's, and soft: with the park's own 32 degrees all but
 // one wall would lie in the shade. Kept off black: wet flesh passes light on
 const SUN = sunAt(258, 50);
-const lit = (F, m, bvh, floor = 0.24, glow = 0.10) => { const own = m.ao.slice(); m.ao.fill(1); F.light(m, { bvh, sun: SUN, spread: 9, rays: 72, even: 2, bounce: 0.25, skin: 0.004, reach: 0.34, thick: 0.10 }); for (let i = 0; i < F.count(m); i++) { m.ao[i] = (floor + (1 - floor) * m.ao[i]) * own[i]; m.sun[i] = (glow + (1 - glow) * m.sun[i]) * (0.5 + 0.5 * own[i]); } return m; };
-// the skin round the opening, for the light alone
-const cover = F => story(F, F.grid(SIDES, 2, (i, j) => { const b = bearing(i / SIDES), r = [rim(b), ring(b), ring(b) + 40][j]; return at(b, r, j < 2 ? skin(b, r) : skin(b, ring(b)) - 14); }, { wrap: true }));
-let all = null; const parts = F => { if (all) return all; const L = liver(F), p = { window: story(F, wall(F)), liver: story(F, F.merge([L, cord(F, L)])), near: story(F, within(F, F.merge([bowel(F), stomach(F), gallbladder(F), filling(F)]))) }; all = { ...p, bvh: F.bvh([p.window, p.liver, p.near, cover(F)]) }; return all; };
-// behind the wall's foot nothing goes on: there the skin comes down (the flank)
-const within = (F, m) => { const ok = i => { const [b, r] = polar(F.at(m.pos, i)); return r < foot(b) + 9 && m.pos[3 * i + 1] < skin(b, r) - 6; }; return F.picked(m, m.idx.filter((v, j) => { const f = j - j % 3; return ok(m.idx[f]) || ok(m.idx[f + 1]) || ok(m.idx[f + 2]); })); };
+const LIFT = PL.body.lift(-3, true, []);   // [east, up, south] mm: how far the body has moved over the liver at last
+const lit = (F, m, bvh, { floor = 0.24, glow = 0.10, reach = 0.34 } = {}) => { const own = m.ao.slice(); m.ao.fill(1); F.light(m, { bvh, sun: SUN, spread: 9, rays: 72, even: 2, bounce: 0.25, skin: 0.004, reach, thick: 0.10 }); for (let i = 0; i < F.count(m); i++) { m.ao[i] = (floor + (1 - floor) * m.ao[i]) * own[i]; m.sun[i] = (glow + (1 - glow) * m.sun[i]) * (0.5 + 0.5 * own[i]); } return m; };
+const shifted = (F, m, d) => { const o = F.clone(m); for (let i = 0; i < F.count(o); i++) for (let k = 0; k < 3; k++) o.pos[3 * i + k] += d[k]; return o; };
+let all = null; const parts = F => { if (all) return all; const L = liver(F), p = { window: story(F, wall(F)), tent: story(F, tent(F)), liver: story(F, F.merge([L, cord(F, L)])), near: story(F, F.merge([bowel(F), stomach(F), gallbladder(F), filling(F), loops(F)])) }, d = LIFT.map(v => v / 100); all = { ...p, floor: F.bvh([p.liver, p.near]), bvh: F.bvh([shifted(F, p.window, d), shifted(F, p.tent, d), p.liver, p.near]) }; return all; };
+let bow = null; const cutaway = F => (bow = bow || opened(F, LIFT));
+// a part of the body, lit where it comes to rest
+const litThere = (F, m, bvh, o) => { const d = LIFT.map(v => v / 100), a = shifted(F, m, d); lit(F, a, bvh, o); for (const k of ['ao', 'sun', 'thick', 'col']) m[k] = a[k]; m.thickMax = a.thickMax; return m; };
 // what one can never see from above the opening goes (N: ways it is looked at; many for what is seen through narrow gaps)
 const seen = (F, m, bvh, N = 44) => { const D = []; for (let i = 0; i < N; i++) { const h = 0.10 + 0.90 * (i + 0.5) / N, r = Math.sqrt(1 - h * h), a = i * 2.39996; D.push([r * Math.cos(a), h, r * Math.sin(a)]); } const I = m.idx, n = F.count(m), see = new Uint8Array(n), out = []; for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), q = F.at(m.nrm, i), o = p.map((v, k) => v + q[k] * 0.004); see[i] = D.some(d => d[0] * q[0] + d[1] * q[1] + d[2] * q[2] > 0 && !bvh.hit(o, d, 8)) ? 1 : 0; } for (let f = 0; f < I.length; f += 3) if (see[I[f]] || see[I[f + 1]] || see[I[f + 2]]) out.push(I[f], I[f + 1], I[f + 2]); return F.picked(m, out); };
+
+// While one is still outdoors only a part of what lies in the belly shows through the opening: those faces come first in the list (the anchor organs.near.first says how many:
+// sets/inner.js draws no more until Z -1.15). Seen from every side and height one can look in from: a page's view can be turned, and in a headset one may walk round
+const early = (F, m) => {
+  const p = parts(F), n = F.count(m), see = new Uint8Array(n), T = m.idx, a = [], b = [], EYES = []; for (let k = 0; k < 10; k++) for (const [r, h] of [[3.3, 1.7], [2.2, 3.0]]) EYES.push([r * Math.cos(k * 0.6283 + h), h, r * Math.sin(k * 0.6283 + h)]);
+  for (const seat of [true, false]) for (const Z of [-0.5, -0.8, -1.0, -1.15]) {
+    const d = PL.body.lift(Z, seat, []).map(v => v / 100), u = 5 * 10 ** Z, bvh = F.bvh([p.window, p.tent].map(q => shifted(F, q, d)));
+    for (const w of EYES) for (let i = 0; i < n; i++) if (!see[i]) { const q = F.at(m.pos, i), N = F.at(m.nrm, i), c = w.map((v, k) => v * u - q[k]), l = Math.hypot(...c), r = c.map(v => v / l); if (r[0] * N[0] + r[1] * N[1] + r[2] * N[2] > -0.1 && !bvh.hit(q.map((v, k) => v + N[k] * 0.006), r, l)) see[i] = 1; }
+  }
+  for (let f = 0; f < T.length; f += 3) (see[T[f]] || see[T[f + 1]] || see[T[f + 2]] ? a : b).push(T[f], T[f + 1], T[f + 2]); m.idx = Uint32Array.from([...a, ...b]); return a.length / 3;
+};
+// as many triangles as it is worth: smooth wet forms, whose light and colours stand at their corners
+const thin = (F, m, n, w) => { const o = F.decimate(m, n, w); delete o.map; return o; };
 
 // the liver's marbling as it shows through the capsule: the lobules' own plan (tissue-plan.mjs: the very ones the ground has when it opens), each with a soft dark middle and here and there a paler rim, no two alike, under slow
 // clouds; and in the capsule thin vessels, a few small trees. One picture: red and green its slopes, mm over mm: each lobule a low swell, and the fine unevenness of a wet skin, which breaks the light; blue and alpha a tint
@@ -59,22 +79,43 @@ export default {
     'organs.window': {
       mat: { family: 'wet' }, close: { px: 1160, seat: 0.6, Z: -1.05 }, outline: [0],
       levels: [{ tris: 9000, px: 60 }],
-      seen: ['skin with a real thickness', 'fat in soft lobules of many sizes', 'a pale sheath', 'three sheets of muscle, the middle one along the wall', 'a round bar of cartilage bedded in it on the head side', 'its foot lying on the liver'],
-      build(F) { const p = parts(F), m = lit(F, p.window, p.bvh, 0.50, 0.36); m.patched = false; return { mesh: m, maps: picture(F) }; },
+      seen: ['skin with a real thickness', 'fat in soft lobules of many sizes', 'a pale sheath', 'three sheets of muscle, the middle one along the wall', 'two cut ends of a rib, ovals of pale cartilage, in its border on the ribs\' side'],
+      build(F) { const p = parts(F), m = litThere(F, p.window, p.bvh, { floor: 0.58, glow: 0.40 }); m.patched = false; return { mesh: m, maps: picture(F) }; },
+      closed: false,
+    },
+    'organs.tent': {
+      mat: { family: 'wet' }, close: { px: 1160, seat: 0.6, Z: -1.5 }, outline: [0],
+      levels: [{ tris: 10000, px: 60 }],
+      seen: ['a wide low tent, all the way round', 'soft pale bands of ribs side by side', 'the diaphragm\'s long fibres running up into a white sheet', 'fine forked vessels in a thin wet skin'],
+      build(F) { const p = parts(F), m = thin(F, litThere(F, p.tent, p.bvh, { floor: 0.30, glow: 0.05, reach: 1.2 }), 9800); m.patched = false; m.thick.fill(0.1); m.thickMax = 0.1; m.from = m.pos.slice(); m.fromN = m.nrm.slice(); return { mesh: m, maps: lined(F)}; },
+      closed: false,
+    },
+    'organs.open': {
+      mat: { family: 'wet' }, close: { px: 1160, seat: 1.2, Z: -1.2 }, outline: [0],
+      levels: [{ tris: 4600, px: 60 }],
+      seen: ['the far half of the tent, from the inside, its upper line one long bow'],
+      build(F) { const p = parts(F), m = litThere(F, story(F, cutaway(F).inner), p.floor, { floor: 0.45, glow: 0.20 }); m.patched = false; m.thick.fill(0.1); m.thickMax = 0.1; m.from = m.pos.slice(); m.fromN = m.nrm.slice(); return { mesh: m }; },
+      closed: false,
+    },
+    'organs.edge': {
+      mat: { family: 'wet' }, close: { px: 1160, seat: 1.2, Z: -1.2 }, outline: [0],
+      levels: [{ tris: 6000, px: 60 }],
+      seen: ['the wall\'s cut edge along that bow: lining, muscle, fat, skin', 'a strip of skin outside it'],
+      build(F) { const p = parts(F), m = litThere(F, story(F, cutaway(F).edge), p.floor, { floor: 0.55, glow: 0.35 }); m.patched = false; m.from = m.pos.slice(); m.fromN = m.nrm.slice(); return { mesh: m }; },
       closed: false,
     },
     'organs.liver': {
       mat: { family: 'wet', cut: 'plane' }, close: { px: 700, seat: 0.95, Z: -1.0 }, outline: [0],
-      levels: [{ tris: 9000, px: 60 }],
+      levels: [{ tris: 7500, px: 60 }],
       seen: ['a broad brown-red back', 'one sharp lower edge with two notches', 'a soft pale cord in the cleft between two lobes'],
-      build(F) { const p = parts(F), own = p.liver.kind.slice(), m = lit(F, p.liver, p.bvh, 0.17); m.kind.set(own); return { mesh: seen(F, m, p.bvh), maps: { 'organs.comb': comb(F) } }; },
+      build(F) { const p = parts(F), own = p.liver.kind.slice(), m = lit(F, p.liver, p.bvh, { floor: 0.22 }); m.kind.set(own); return { mesh: thin(F, seen(F, m, p.floor), 7200, q => (Math.hypot(q[0], q[2]) < 0.33 ? 60 : 1)), maps: { 'organs.comb': comb(F) } }; },
       closed: false,
     },
     'organs.near': {
       mat: { family: 'wet', grain: true }, close: { px: 700, seat: 0.95, Z: -1.0 }, outline: [2, 13, 14],
-      levels: [{ tris: 9000, px: 60 }],
-      seen: ['the round green end of the gallbladder', 'a bend of bowel in pouches', 'the stomach\'s smooth shoulder', 'fat in every gap'],
-      build(F) { const p = parts(F), m = lit(F, p.near, p.bvh, 0.20, 0.10); return { mesh: seen(F, m, p.bvh, 400) };  },
+      levels: [{ tris: 11000, px: 60 }],
+      seen: ['the round green end of the gallbladder', 'a bend of bowel in pouches', 'the stomach\'s smooth shoulder', 'an apron of yellow fat with a hem', 'pink coils of small bowel beyond it'],
+      build(F) { const p = parts(F), m = thin(F, seen(F, lit(F, p.near, p.bvh, { floor: 0.30 }), p.floor, 200), 10500); return { mesh: m, anchors: { 'organs.near.first': early(F, m) } }; },
       closed: false,
     },
   },

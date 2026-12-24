@@ -15,7 +15,7 @@ import { hemY } from './person-cloth.mjs';
 import { PART, POSE, FR, sleeveCut } from './person-parts.mjs';
 import { cut } from './person-make.mjs';
 import { parts } from './person-work.mjs';
-import { SIDES } from './organs-base.mjs';
+import { SIDES, HC } from './organs-base.mjs';
 
 const U = 850, S = Math.SQRT1_2, WOOL = (PL.body.blanketTop * 1000 - FO[2]) / U;
 export const toStory = p => { const x = p[0] - FO[0], y = p[1] - FO[1], z = p[2] - FO[2]; return [S * (x - y) / U, z / U, -S * (x + y) / U]; };
@@ -65,7 +65,7 @@ export default {
         // (each part comes with the triangles it is worth, FINE in person-parts.mjs: the finest level is they, put together)
         const q = await parts({ head: 0, legR: 0, legL: 0, armR: 0, armL: 0, hair: 0, brows: 0, glasses: 2400, jumper: 0, belly0: 2500, shirt0: 4000, shorts0: 3000 });
         const skin = place(F, F.merge(['head', 'armR', 'armL', 'legR', 'legL'].map(k => plain(q[k])))), rest = place(F, F.merge(['hair', 'brows', 'glasses', 'jumper'].map(k => plain(q[k])))), P = k => place(F, plain(q[k]));
-        lightIt(F, skin, [rest, P('belly0')]); lightIt(F, rest, [skin, P('shirt0')]); const m = boned(F, F.merge([skin, rest])); const L = grown(F, F.levels(m, list(this, m), { weight: heavy })); L[0] = going(F, L[0]); return { mesh: L };
+        lightIt(F, skin, [rest, P('belly0')]); lightIt(F, rest, [skin, P('shirt0')]); const m = boned(F, F.merge([skin, rest])); const L = grown(F, F.levels(m, list(this, m), { weight: heavy })); L[0] = going(F, L[0], ['belly0', 'shirt0', 'shorts0'].map(P)); return { mesh: L };
       },
     },
     'person.trunk': {
@@ -82,19 +82,30 @@ export default {
         const patch = place(F, plain(q.patch)), k0 = F.count(bare) - F.count(patch); { const O = place(F, F.mesh(from, q.patch.idx, { nrm: fromN })); patch.from = O.pos; patch.fromN = O.nrm; } for (const k of ['ao', 'sun', 'thick']) for (let i = 0; i < F.count(patch); i++) patch[k][i] = bare[k][k0 + i];
         const all = [m, ...near, P('hair0'), P('glasses')], far = F.tile(all.map(F.clone), { size: 512, box: FAR, ss: 2, shade: 0.7, ao: 0.7, back: [0.16, 0.035, 0.03] });
         calm(patch); const loose = skirted(F, patch);
-        return { mesh: [going(F, open), L[1], L[2], L[3]], meshes: { 'person.patch': loose }, maps: { 'person.far': { col: far.col } }, anchors: { 'person.far': { box: FAR } }, checks: [edge(F, open, patch)] };
+        return { mesh: [going(F, open, near), L[1], L[2], L[3]], meshes: { 'person.patch': loose }, maps: { 'person.far': { col: far.col } }, anchors: { 'person.far': { box: FAR } }, checks: [edge(F, open, patch)] };
       },
     },
   },
 };
 export const FAR = [-1.25, -1.25, 1.25, 1.25];
 
-// The finest level in the order it goes: over the opened belly the dark closes in (sets/body.js, BODY_FAR: the farther of its two
-// distances, view units), and what is all behind it is not drawn. The two tables must agree
-const AWAY = [[-1.0, 24], [-1.25, 14.5], [-1.5, 16], [-1.8, 11], [-3, 11]];
-const reach = z => { let i = 0; while (i < AWAY.length - 2 && z < AWAY[i + 1][0]) i++; const [a, x] = AWAY[i], [b, y] = AWAY[i + 1], t = (a - z) / (a - b); return x * (y / x) ** (t * t * (3 - 2 * t)) * 500 * 10 ** z; };   // (mm of the body; less and less all the way in)
-const goes = mm => { if (mm >= reach(-1)) return -0.98; if (mm < reach(-3)) return -3; let lo = -3, hi = -1; for (let j = 0; j < 30; j++) { const z = (lo + hi) / 2; if (reach(z) > mm) hi = z; else lo = z; } return lo - 0.01; };
-const going = (F, m) => F.clusters(own(m), p => goes(Math.hypot(...p) * U));
+// The finest level in the order it goes: over the opened belly the evening takes what is far (sets/body.js, BODY_OUT: the farther of its two
+// distances is 46 view units), and what is all behind it is not drawn. The two must agree. The body moves over the focus by up to 65 mm meanwhile
+const goes = mm => Math.min(-0.72, Math.log10(Math.max(mm - 65, 1) / (46 * 500)));
+// And from Z -1.15 on, when one is as low as the belly itself, what no eye on the way can see: the legs behind the hips, the backs of things. Eyes as far to
+// each side, and up, as a head goes; the last of these Z at which a corner is seen from any of them, and it stays till the next. Whole patches round each
+const WAY = [-1.15, -1.22, -1.29, -1.36, -1.43], HEADS = [[0, 0, 0], [1, 0.2, 0], [-1, 0.2, 0], [0, 1.2, 0.3], [0, 0.3, -1], [0, 0.2, 1]];
+const seenTo = (F, m, others) => {
+  const bvh = F.bvh([m, ...others]), n = F.count(m), last = new Float32Array(n).fill(WAY[0]), done = new Uint8Array(n), T = m.idx;
+  for (let k = WAY.length - 1; k >= 0; k--) {
+    const u = 500 * 10 ** WAY[k] / U, d = PL.body.lift(WAY[k], true, []).map(v => v / U), eyes = HEADS.map(w => [w[0] * u - d[0], (1.9444 + w[1]) * u - d[1], (3.3333 + w[2]) * u - d[2]]), now = [];
+    for (let i = 0; i < n; i++) { if (done[i]) continue; const p = F.at(m.pos, i), N = F.at(m.nrm, i), o = p.map((v, q) => v + N[q] * 0.0012); if (eyes.some(e => { const c = F.sub(e, o), l = Math.hypot(...c), r = c.map(v => v / l); return F.dot(r, N) > -0.1 && !bvh.hit(o, r, l); })) now.push(i); }
+    for (const i of now) done[i] = 1; for (let ring = 0; ring < 2; ring++) { const add = []; for (let f = 0; f < T.length; f += 3) { const s = done[T[f]] + done[T[f + 1]] + done[T[f + 2]]; if (s && s < 3) add.push(T[f], T[f + 1], T[f + 2]); } for (const i of add) if (!done[i]) { done[i] = 1; now.push(i); } }
+    for (const i of now) last[i] = k === WAY.length - 1 ? -3 : WAY[k + 1];
+  }
+  return last;
+};
+const going = (F, m, others) => { const last = seenTo(F, m, others); return F.clusters(own(m), (p, n, i) => Math.max(goes(Math.hypot(...p) * U), last[i])); };
 // the light on the piece that opens, made even: its long thin wedges would show every ray that was missed as a star about its middle
 function calm(m) {
   const n = SIDES, R = m.ao.length / n, G = 12; for (const k of ['ao', 'sun', 'thick']) for (let t = 0; t < 60; t++) { const a = m[k].slice(); for (let j = 1; j < G; j++) for (let i = 0; i < n; i++) { const g = (q, w) => a[q * n + (w + n) % n]; m[k][j * n + i] = (g(j, i - 1) + g(j, i + 1) + g(j, i - 2) + g(j, i + 2) + g(j - 1, i) + g(j + 1, i)) / 6; } for (let j = G; j < R; j++) { let v = 0; for (let i = 0; i < n; i++) v += a[(G - 1) * n + i] / n; for (let i = 0; i < n; i++) m[k][j * n + i] = v; } }
@@ -105,7 +116,7 @@ const LIFT = 0.05;
 function skirted(F, m) {
   const n = SIDES, c = F.count(m), T = [], take = (k, w) => { const a = new m[k].constructor(w * (c + n)); a.set(m[k]); for (let i = 0; i < n; i++) for (let q = 0; q < w; q++) a[w * (c + i) + q] = m[k][w * i + q]; return a; }, out = { idx: null };
   for (const [k, w] of [['pos', 3], ['nrm', 3], ['from', 3], ['fromN', 3], ['col', 3], ['kind', 4], ['rough', 1], ['ao', 1], ['sun', 1], ['thick', 1]]) if (m[k]) out[k] = take(k, w);
-  for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), r = Math.hypot(p[0], p[2]) || 1, N = F.at(m.nrm, i), q = [0, 1, 2].map(k => p[k] + (k === 1 ? 0 : p[k] / r * 1.6 / U) - N[k] * 0.9 / U); F.put(out.pos, c + i, q); F.put(out.from, c + i, q); F.put(out.pos, i, F.at(m.pos, i).map((v, k) => v + N[k] * LIFT / U)); F.put(out.from, i, F.at(m.from, i).map((v, k) => v + N[k] * LIFT / U)); const j = (i + 1) % n; T.push(i, c + i, c + j, i, c + j, j); }
+  for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), o = [p[0] - HC[0] / U, 0, p[2] - HC[1] / U], r = Math.hypot(...o) || 1, N = F.at(m.nrm, i), q = [0, 1, 2].map(k => p[k] + o[k] / r * 1.6 / U - N[k] * 0.9 / U); F.put(out.pos, c + i, q); F.put(out.from, c + i, q); F.put(out.pos, i, F.at(m.pos, i).map((v, k) => v + N[k] * LIFT / U)); F.put(out.from, i, F.at(m.from, i).map((v, k) => v + N[k] * LIFT / U)); const j = (i + 1) % n; T.push(i, c + i, c + j, i, c + j, j); }
   // (turned as the piece itself is)
   { const [a, b, e] = [T[0], T[1], T[2]].map(i => F.at(out.pos, i)), f = F.cross(F.sub(b, a), F.sub(e, a)), N = F.at(m.nrm, 0); if (F.dot(f, N) < 0) for (let i = 0; i < T.length; i += 3) { const t = T[i]; T[i] = T[i + 1]; T[i + 1] = t; } }
   out.idx = Uint32Array.from([...m.idx, ...T]); if (m.thickMax) out.thickMax = m.thickMax; return out;
