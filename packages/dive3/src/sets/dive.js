@@ -275,7 +275,7 @@ function diveGround() {
   if (DIVE.bg) return;
   const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 };
   const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g })); while (D3.lean && D3.lean(m.material));
-  m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
+  m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; if (D3.hook) D3.hook(m); DIVE.root.add(m);
 }
 // The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
 // builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
@@ -292,7 +292,7 @@ function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(
 // what is built is drawn with texts of its own only, no word more than they need (D3.lean), a material a step
 function* diveLean(...all) {
   const M = new Set(), add = m => { if (m && m.isMaterial) M.add(m); };
-  for (const x of all) if (Array.isArray(x)) x.forEach(add); else if (x) x.traverse(o => { [].concat(o.material, (o.userData && o.userData.alt) || []).forEach(add); });
+  for (const x of all) if (Array.isArray(x)) x.forEach(add); else if (x) x.traverse(o => { if (D3.hook) D3.hook(o); [].concat(o.material, (o.userData && o.userData.alt) || []).forEach(add); });
   if (D3.lean) for (const m of M) { while (D3.lean(m)) yield; yield; }
 }
 // one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,

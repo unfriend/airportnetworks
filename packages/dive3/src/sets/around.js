@@ -160,7 +160,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
       // (how its things meet; the liver's by the model's own numbers, which laid them)
       const N = L.plan ? FORMS.anchor(L.plan + '.look') : { bump: L.bump, slope: L.seam, hold: 0 }; if (L.plan) { u.uKeep.value.z = N.bump; u.uCut2.value.z = 0; } else u.uCut2.value.z = 1.45;
       for (const q of [plain, lip]) if (q) Object.assign(q.uniforms, { uSide: v4(L.plan ? [1, N.slope, .5 / L.jit] : [2, N.slope, 0], N.hold), uRise: { value: new THREE.Vector4(...(L.rise || [-1, 1, 0, 0])) }, uReach: { value: L.reach || .7 } });
-      const m = new THREE.Mesh(geo, plain); m.name = `around ${look} ${z}`; m.frustumCulled = false; m.visible = false; m.renderOrder = i - 20 - 20 * fam; group.add(m); list.push({ m, u, L, look, z, fam, plain, lip }); yield;
+      const m = new THREE.Mesh(geo, plain); m.name = `around ${look} ${z}`; m.frustumCulled = false; m.visible = false; m.renderOrder = i - 20 - 20 * fam; if (lip) m.userData.alt = [lip]; group.add(m); list.push({ m, u, L, look, z, fam, plain, lip }); yield;
     }
     beads = yield* chains(); group.add(beads.q); DIVE.root.add(group); made = list;
   }

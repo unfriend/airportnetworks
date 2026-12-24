@@ -13,10 +13,10 @@ vec4 helixIn(float i, float r) { return texture2D(uWay, vec2((floor(i) + 0.5) / 
 vec4 helixAt(float x, float r) { return mix(helixIn(x, r), helixIn(x + 1.0, r), fract(x)); }
 // matt ivory and muted letters, no gloss: soft light round every strand, warm and darker where it lies close to its neighbours; a little deeper in its own colour
 // at its edges, more so before your room. open: how much of the key light the way it lies open lets in
-void helixCarved(vec3 P, vec3 n, float open) {
+void helixCarved(vec3 c0, vec3 n, float open) {
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }   // (as the look's own hollows, once the letter has its colour)
   float o = smoothstep(0.05, 0.95, vBake.x), r = 1.0 - step(0.5, vKind.x); vec3 c = min(vCol.rgb, vec3(0.9));
-  vCol.rgb *= mix(mix(c * 0.3 + 0.5, vec3(0.66, 0.46, 0.36), r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y = open * (0.45 + 0.55 * o); vKind.y = 0.0; dnaEdge(P, n);
+  vCol.rgb *= mix(mix(c * 0.3 + 0.5, vec3(0.66, 0.46, 0.36), r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y = open * (0.45 + 0.55 * o); vKind.y = 0.0; dnaEdge(c0, n);
 }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float s0 = at.w, x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0), e = helixIn(x + 0.5, 2.0).w, on = step(e, -0.5), mo, base = step(1.5, vKind.x), c = floor(vUv.y * 42.0), j = floor(c * 0.5), i = c - 2.0 * j, w = 0.5983986 * j, k = helixIn(s0 + j - ${HELIX_FROM.toFixed(1)} + 0.5, 1.0).w, two = mod(k, 2.0);
@@ -42,9 +42,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (a letter counts its turn from itself, a piece from its first letter: a whole number of turns from the first piece's)
   float t = a.w + 0.5983986 * mod(s0 - ${HELIX_FIRST.toFixed(1)}, 21.0), cw = cos(t), sw = sin(t); mat3 F = mat3(N * cw + B * sw, B * cw - N * sw, T); p = a.xyz + F * vec3(p.xy * on, 0.0); n = F * n;
   if (uAtoms > 0.5) { float d = 0.75 - vBake.x; vBake.y = mix(1.0, smoothstep(d - 0.4, d + 0.4, dot(dnaWay(F * open), uKey)), mo); }
-  helixCarved(p, n, vBake.y); dnaAir(p, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPull(p);
+  vec3 c0 = dnaAt(p); helixCarved(c0, n, vBake.y); dnaAirs(p, c0, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPulls(p, c0);
   // (a finer piece comes in a little nearer than the plainer one it takes over from, D3.melt; its letters do not, or they would show through the old strands)
-  if (uAtoms < 0.5 && base > 0.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uCI) * mat3(modelMatrix); p += ((dnaAt(p) - (uCI * vec4(cameraPosition, 1.0)).xyz) * M) * (0.0062 / dot(M[0], M[0])); }
+  if (uAtoms < 0.5 && base > 0.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uDraw); p += ((dnaAt(p) - uEyeC) * M) * (0.0062 / dot(M[0], M[0])); }
 }`;
 const HELIX_BODY = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk; ${DNA_GO} }`;
 SETS.helix = function (K) {

@@ -11,7 +11,7 @@
 const BLANKET_WORK = 'flat varying vec3 vMx, vMy, vMz, vLit;\n';
 const BLANKET_MOVE = BLANKET_WORK + `uniform highp float uWoolly;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
+  mat3 A = mat3(uDraw); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
   float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = mix(vCol.rgb, vec3(0.075, 0.055, 0.034) * u, uWoolly); vKind.y *= (1.43 + 0.85 * u) * uBorn * uWoolly; vKind.w *= uWoolly;
 }`;
 const BLANKET_BODY = BLANKET_WORK + `uniform sampler2D uWool, uLie;

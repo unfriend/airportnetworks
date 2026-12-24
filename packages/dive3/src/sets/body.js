@@ -30,7 +30,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (skin in the shade is warm: the light has come through it and off the cloth beside it)
   if (part < 1.5) vCol.rgb *= mix(vec3(1.22, 1.01, 0.84), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
   // (the light runs red round a limb, as in skin; on cloth and buttons that red line is taken back, on skin more than half of it)
-  if (part < 1.5 || part > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), part < 1.5 ? 0.6 : 1.0); }
+  if (part < 1.5 || part > 4.5) { vec3 k = clamp(dot(mat3(uDraw) * n, uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), part < 1.5 ? 0.6 : 1.0); }
 }`;
 // (the grain's tone and gloss by each vertex's own strength, vBake.w: a lens and a button have none)
 // (laid on from above, and what stands upright goes on outwards from the body's length, so that a freckle on the side of an arm is no streak)

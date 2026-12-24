@@ -267,21 +267,22 @@ function* diveSend(s) {
 // programs have pushed it out) the driver makes it: 26 ms and 4.5 for every hundred of its corners' operations on a Quest 3, on the one thread that every frame of the
 // headset goes through too (no KHR_parallel_shader_compile there; a Worker's own context holds the frames up as long: measured 23 December 2026).
 // No page can cut that up, and asked for one a frame they piled up to one halt of 1.3 s. So in a session one is asked for, waited for without a call that blocks, and
-// followed by three quiet frames at least before the next; and by more, so that in no second more than a fifth of the frames is lost to them (ASK_LOST).
+// followed by three quiet frames at least before the next; and by more, so that in no second more than a sixth of the frames is lost to them (ASK_LOST): the longest that
+// still fits goes next.
 // To have the time for that they begin with the load, while the files still come: data/shaders.bin, the first file in, holds the texts of all that the sets
-// will draw with (src/shaders.mjs writes it; one it does not know, or knows and nobody uses, costs time, never a fault).
+// will draw with, and how long each takes a Quest 3 (src/shaders.mjs writes it; one it does not know, or knows and nobody uses, costs time, never a fault).
 // ASK.q: what is to ask for, { o, m } (a thing and its material) or { v, f } (a text); cur: the one on its way; k: how long they take, of what the
 // headset's measure says (next to nothing where they are kept: nobody waits then); lost: [when, how many frames], for the last second; went: when the last was asked for (after 1.5 s of waiting for a calmer moment the next goes all the same)
-const ASK_LOST = .19, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
-const askCost = p => (p.v ? 20 + 11e-3 * p.v.length + 5e-3 * p.f.length : 20);
+const ASK_LOST = .17, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
+const askCost = p => p.ms || 20;   // (20: three.js's own)
 function askFrame(s, t) {
   const A = ASK, gap = t - A.last; A.last = t; if (!(gap > 0 && gap < 5000)) return;
   A.gaps.push(gap); if (A.gaps.length > 15) A.gaps.shift(); A.per = Math.max(A.gaps.slice().sort((a, b) => a - b)[A.gaps.length >> 1], s.frameRate > 0 ? 1000 / s.frameRate : 0);   // (what the frames do, where it is slower than what the session says)
   const n = Math.round(gap / A.per) - 1; if (n > 0) { A.quiet = 0; A.lost.push([t, n]); if (A.cur) A.cur.lost += n; } else A.quiet++;
 }
-// may the next one go: so that no second of what was and what is to come has lost more than its fifth (one that alone takes more: after a whole second without)
-function askMay(ms) {
-  const A = ASK, now = performance.now(), n = Math.round(ms / A.per), all = ASK_LOST * 1000 / A.per; if (A.quiet < 3) return false;
+// may the next one go: so that no second of what was and what is to come has lost more than its sixth (one that alone takes more: after a whole second without)
+function askMay(ms, quiet = 3) {
+  const A = ASK, now = performance.now(), n = Math.round(ms / A.per), all = ASK_LOST * 1000 / A.per; if (A.quiet < quiet) return false;
   while (A.lost.length && A.lost[0][0] < now - 1000) A.lost.shift(); let l = 0; for (const x of A.lost) if (x[0] > now + ms - 1000) l += x[1];
   return l === 0 || l + n <= all || now - A.went > 1500;
 }
@@ -299,7 +300,8 @@ function askTurn() {
     A.k = Math.max(.02, Math.min(3, .5 * A.k + .5 * c.lost * A.per / c.ms)); A.cur = null; askWords(c.q); return true;
   }
   while (A.q.length && !diveLate()) {
-    const p = A.q[0], ms = askCost(p); if (!askMay(ms * A.k)) return false; A.q.shift(); if (p.v) A.texts--;
+    let i = -1; A.q.forEach((p, j) => { if ((i < 0 || askCost(p) > askCost(A.q[i])) && askMay(askCost(p) * A.k)) i = j; }); if (i < 0) return false;
+    const p = A.q.splice(i, 1)[0], ms = askCost(p); if (p.v) A.texts--;
     const n = r.info.programs.length, m = p.m || askOwn(p); sendAsk(p.m ? p : { o: A.o, m }); if (p.o) SEND.draw.push(p); if (r.info.programs.length === n) continue;   // (it was there already)
     const gl = r.getContext(), ext = r.extensions.has('KHR_parallel_shader_compile'), sync = !ext && gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush();
     A.went = performance.now(); A.cur = { q: r.properties.get(m).currentProgram, ms, t0: performance.now(), at: 0, lost: 0, ext, sync }; return true;
@@ -322,17 +324,17 @@ function askWords(q) {
 }
 // the texts are in: D3 has them to look up, and the asking begins; on a page with all of them, a turn each (a driver there makes them side by side, and nobody waits for one)
 function* askTexts() {
-  const list = FORMS.table('shaders.list'); D3.given(list, FORMS.table('shaders.of')); for (const [v, f] of list) ASK.q.push({ v, f }); ASK.texts = list.length;
+  const list = FORMS.table('shaders.list'), ms = FORMS.table('shaders.ms') || []; D3.given(list, FORMS.table('shaders.of')); list.forEach(([v, f], i) => ASK.q.push({ v, f, ms: ms[i] })); ASK.texts = list.length;
   if (!HOST.session) yield* askRest();
 }
 function* askRest() { while (ASK.q.length) { const p = ASK.q.shift(); if (p.v) ASK.texts--; sendAsk(p.m ? p : { o: ASK.o, m: askOwn(p) }); if (p.o) SEND.draw.push(p); yield true; } }
 // (the target as the headset's own is, four samples a pixel and a depth: a driver makes some of a program for the kind of target, and with a plain
 // one the first jump to chapter 9 still had two frames of 25 ms)
-function sendDraw(o) {
+function sendDraw(o, cam) {
   const r = GL.renderer, sc = SEND.sc = SEND.sc || new THREE.Scene(), rt = SEND.rt = SEND.rt || new THREE.WebGLRenderTarget(4, 4, { samples: HOST.session ? 4 : 0 }), was = r.getRenderTarget(), xr = r.xr.enabled, ar = r.autoClear;   // (primeRT and the camera that looks away: as primeStep's)
   if (!SEND.cam) { const c = SEND.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 10); c.position.set(0, 1e5, 0); c.lookAt(0, 2e5, 0); c.updateMatrixWorld(); }
   sc.children = GL.scene.children.filter(x => x.isLight).concat(o); r.xr.enabled = false; r.autoClear = false;
-  try { r.setRenderTarget(rt); r.render(sc, SEND.cam); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar; sc.children = []; }
+  try { r.setRenderTarget(rt); r.render(sc, cam || SEND.cam); } finally { r.setRenderTarget(was); r.xr.enabled = xr; r.autoClear = ar; sc.children = []; }
 }
 // a picture in strips of at most a quarter of SEND_MB's bytes a call to the card, its smaller copies made after the last
 function* sendPicture(t) {
@@ -380,7 +382,7 @@ function* diveDone() {
 function diveKinds() {
   const G = new THREE.Group(), t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), g = new THREE.PlaneGeometry(1, 1), flat = { transparent: true, depthTest: false, depthWrite: false }; t.needsUpdate = true;
   for (const o of [{ map: t, ...flat }, { map: t, ...flat, side: THREE.DoubleSide }, { map: t, transparent: true, alphaTest: 0.1 }, { color: 0xffffff, ...flat }]) G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial(o)));
-  if (XR.warmed) XR.warmed.traverse(o => { if (o.material) ASK.q.push({ o, m: o.material }); });
+  if (XR.warmed) XR.warmed.traverse(o => { if (o.material && !o.isMesh) ASK.q.push({ o, m: o.material }); });   // (its triangles' programs, which have no normals, nothing here draws with)
   XR.warmed2 = G; return { group: G };
 }
 // the headset's two panels painted and sent before the story's first frame, which would otherwise do both at once (in a session only: a page
@@ -388,6 +390,8 @@ function diveKinds() {
 // if it agrees (XR.last, initEnd); a paint and its sending never share a frame, since the browser draws a canvas only when it is asked for it
 function* divePanels() {
   if (!HOST.session) return;
+  // (does the room show? the story hears it only as it takes the session over, xrAdopt, and all that is made ready from here on is ready for the one or the other)
+  { const s = HOST.session, b = s.environmentBlendMode; XR.clear = !(b && b !== 'opaque') && HOST.mode !== 'immersive-ar'; }
   if (document.fonts && !XR.fontOK) { let in_ = false; Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; TXW.clear(); }).catch(() => {}).then(() => { in_ = true; }); const t0 = performance.now(); while (!in_ && performance.now() - t0 < 1500) yield LOAD_WAIT; }
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t)); XR.last = [];
   for (const P of [XR.main, XR.foot]) {
@@ -403,6 +407,19 @@ function* diveOnce() {
   // (the clear stays the loading card's: in AR your room, not the sky)
   const c = r.getClearColor(new THREE.Color()), k = r.getClearAlpha(); try { updateSets(S, ts, 0, true); updateLight(true); } finally { r.setClearColor(c, k); } yield LOAD_REST;
   sendDraw(GL.rig); yield LOAD_REST;
+}
+// The whole fall gone through once, unseen (in a session). What the story would else use for the first time on the way: a program in another of its states (it blends, or its
+// edges are smooth), a list of corners or a picture that only a later level draws with, code of ours that has never run. Each of them once cost a Quest 3 one frame of 50 to
+// 90 ms, near the nucleus, and never again. shaders.at: the fewest places at which all of it is met (src/shaders.mjs). There each frame is set as the story sets it, and
+// the world drawn from the seat onto the few points of SEND.rt; as calm as the programs come: no more frames lost in a second than for them
+function* diveThrough() {
+  if (!HOST.session || APP.mode !== 'story') return; const r = GL.renderer, L = FORMS.table('shaders.at') || {}, c = r.getClearColor(new THREE.Color()), k = r.getClearAlpha(), cam = new THREE.PerspectiveCamera(100, 1, .05, 50);
+  const set = t => { const S = storyState(t, storyOwn()); try { updateSets(S, t, 0, true); } finally { r.setClearColor(c, k); } }; set(storyT(APP.t)); yield LOAD_REST; const at = L[DIVE.ar ? 'ar' : 'vr'] || []; let n = 0;
+  for (const Z of at) {
+    const t0 = performance.now(); while (loadPaced() && !askMay(20, 1) && performance.now() - t0 < 1500) yield LOAD_WAIT;
+    set(diveTAt(Z)); yield true;
+    cam.position.copy(D3.u.uSeat.value).applyMatrix4(DIVE.root.matrixWorld); cam.up.set(0, 1, 0); cam.lookAt(DIVE.root.getWorldPosition(new THREE.Vector3())); cam.updateMatrixWorld(); sendDraw(GL.world, cam); LOAD.part = ++n / at.length; yield LOAD_REST;
+  }
 }
 // Enter VR and Enter AR are the story's from its last step on, as in every story: xrSetup, which hangs them, runs some turns before it here (the panels
 // it makes are painted ahead), and a session begun in between stood without a frame until the story was built, with the Stories
@@ -441,7 +458,7 @@ function init() {
     ['Making the headset panels', () => { const r = GL.renderer, go = r.compile; r.compile = () => {}; try { xrWarm(); } finally { r.compile = go; } }],
     ['Making the headset panels', () => diveSend(diveKinds()), true, 1, true],
     ['Making the headset panels', divePanels, true, 2, true],
-    ['Preparing the graphics', diveFirst, true, 40], ['Preparing the graphics', diveOnce, true, 1, true],
+    ['Preparing the graphics', diveFirst, true, 40], ['Preparing the graphics', diveThrough, true, 2, true], ['Preparing the graphics', diveOnce, true, 1, true],
     ['Making the headset panels', function* () { yield LOAD_REST; LOAD.done = true; btnHold(true); initEnd(); }]);   // (a frame first, for the card's last words)
   loadSay();
   if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)

@@ -105,8 +105,6 @@ const OPEN = []; run('(() => { if (D3.prep) while (!D3.prep()); diveGround(); DI
 for (const k of G('DIVE_CHAIN')) { const step = run(`(K => diveBuild(K, '${k}'))`); for (let n = 0, more = true; more && n < 100000; n++) { const t0 = process.hrtime.bigint(); more = step(D.K); OPEN.push([k, n, Number(process.hrtime.bigint() - t0) / 1e6]); } }
 run('DIVE_TURN.end = Infinity');
 if (args.includes('--pieces')) { fs.writeSync(1, 'PIECES ' + JSON.stringify(OPEN.map(x => +x[2].toFixed(1))) + '\n'); process.exit(0); }   // (check O's own second and third go)
-// --shaders: the texts of the programs as the card is given them, each once, and which each material's text comes to, made here and not looked up (src/shaders.mjs writes them to data/shaders.bin; check R)
-if (args.includes('--shaders')) { fs.writeSync(1, 'SHADERS ' + run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } return JSON.stringify({ list, of }); })()`) + '\n'); process.exit(0); }
 D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
@@ -114,6 +112,26 @@ if (stubs.length) console.log(`--   stand-ins in this bundle: ${stubs.join(', ')
 const S = {}, XRO = { xr: true, ar: false }, ARO = { xr: true, ar: true }, PGO = { eye: [0, 0, 1] };
 const walk = (o, f) => { if (!o.visible) return; f(o); for (const c of o.children) walk(c, f); };
 const isDraw = o => o.isMesh || o.isPoints || o.isLine;
+// What is drawn with at Z that a card, or three.js, meets for the first time there: lists of corners, pictures, and each program in each of its states (blending, smooth edges, sides). (The load sends every array of numbers and draws once with every material: diveSend, diveFirst.) o: VR or AR
+const usesAt = (z, o, id) => {
+  const L = new Set(), put = (k, x) => { if (!id.has(x)) id.set(x, id.size); L.add(k + id.get(x)); };
+  apply(z, diveTAt(z), S, o); Dv.root.traverseVisible(q => {
+    if (!isDraw(q) || !q.geometry || (q.geometry.isInstancedBufferGeometry && !(q.geometry.instanceCount > 0))) return; const m = q.material; if (q.geometry.index) put('i', q.geometry.index);
+    put('p', m.vertexShader + m.fragmentShader + [m.transparent, m.alphaToCoverage, m.blending, m.blendSrc, m.blendDst, m.blendSrcAlpha, m.blendDstAlpha, m.side, m.depthWrite, m.depthTest, m.polygonOffset]);
+    for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture && new RegExp(`\\b${k}\\b`).test(m.vertexShader + m.fragmentShader)) put('t', v); }
+  });
+  return L;
+};
+// --shaders: the texts of the programs as the card is given them, each once, which each material's text comes to, and the fewest places of the fall (greedily) at which all of
+// usesAt is met (and how long a Quest 3's driver takes for each, ms: a line through 60 links timed there on 23 December 2026, 25.8 + 4.53 for every hundred of a corner's operations + .72 for every ten of a pixel's) (never on a round Z, where one level hands over to the next), round you in VR and in AR; made here and not looked up (src/shaders.mjs writes them to data/shaders.bin; check R). bare: what is drawn somewhere with a text that is not among them
+if (args.includes('--shaders')) {
+  const N = JSON.parse(run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } const ms = list.map(([v, f]) => { const o = D3.ops({ vertexShader: v, fragmentShader: f, defines: {} }); return Math.round(25.8 + .0453 * o.v + .072 * o.f); }); return JSON.stringify({ list, of, ms }); })()`)), has = new Set(N.list.map(x => x.join('|'))), bare = new Set();
+  N.at = {}; for (const [who, o] of [['vr', XRO], ['ar', ARO], ['page', PGO]]) {
+    const id = new Map(), Zs = Array.from({ length: 1570 }, (_, i) => Math.round(7295 - 10 * i) / 1000), U = Zs.map(z => { const l = usesAt(z, o, id); Dv.root.traverseVisible(q => { const m = q.material; if (isDraw(q) && m && m.isRawShaderMaterial && !has.has(m.vertexShader + '|' + m.fragmentShader)) bare.add(`${q.name} (${who} Z ${z})`); }); return l; });
+    if (who === 'page') continue; const left = new Set(U.flatMap(l => [...l])), at = []; while (left.size) { let best = 0, most = 0; U.forEach((l, i) => { let n = 0; for (const x of l) if (left.has(x)) n++; if (n > most) { most = n; best = i; } }); at.push(Zs[best]); for (const x of U[best]) left.delete(x); } N.at[who] = at.sort((a, b) => b - a);
+  }
+  N.bare = [...bare].slice(0, 5); fs.writeSync(1, 'SHADERS ' + JSON.stringify(N) + '\n'); process.exit(0);
+}
 // how many of a geometry's things draw: its range, its copies
 const drawCount = o => { const g = o.geometry, all = g.index ? g.index.count : g.attributes.position.count, n = Math.min(Math.max(0, all - g.drawRange.start), g.drawRange.count); return { n, k: g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e9) : o.isInstancedMesh ? o.count : 1 }; };
 
@@ -502,9 +520,9 @@ if (want('N')) {
 
 // ------------------------------------------------------------------------------------------------ O opening --
 if (want('R')) {
-  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(((spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shaders', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 28 }).stdout || '').match(/^SHADERS (.*)$/m) || [0, '{"list":[]}'])[1]), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
+  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(((spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shaders', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 28 }).stdout || '').match(/^SHADERS (.*)$/m) || [0, '{"list":[],"bare":[],"at":{"vr":[],"ar":[]}}'])[1]), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
   const miss = [...now].filter(x => !has.has(x)).length, idle = [...has].filter(x => !now.has(x)).length;
-  check('R', T && !miss && !idle && JSON.stringify(T['shaders.of']) === JSON.stringify(N.of), T ? `data/shaders.bin has the ${now.size} programs the levels draw with${miss ? `; ${miss} it does not have` : ''}${idle ? `; ${idle} nobody draws with` : ''}${miss || idle ? ': run node packages/dive3/src/shaders.mjs' : ''}` : 'no data/shaders.bin: run node packages/dive3/src/shaders.mjs');
+  check('R', T && !miss && !idle && JSON.stringify(T['shaders.of']) === JSON.stringify(N.of) && !N.bare.length && JSON.stringify(T['shaders.at']) === JSON.stringify(N.at) && JSON.stringify(T['shaders.ms']) === JSON.stringify(N.ms), T ? `data/shaders.bin has the ${now.size} programs the levels draw with${miss ? `; ${miss} it does not have` : ''}${idle ? `; ${idle} nobody draws with` : ''}${N.bare && N.bare.length ? `; drawn with a text of its own, which no load asks for: ${N.bare.join(', ')}` : ''}; all that is ever drawn, in each of its states, is met at ${N.at.vr.length} places in VR and ${N.at.ar.length} in AR${miss || idle || JSON.stringify(T['shaders.at']) !== JSON.stringify(N.at) ? ': the file says otherwise, run node packages/dive3/src/shaders.mjs' : ''}` : 'no data/shaders.bin: run node packages/dive3/src/shaders.mjs');
 }
 if (want('O')) {
   const MOST = 8, best = OPEN.map(x => x[2]); let goes = 1, wrong = '';

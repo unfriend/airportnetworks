@@ -8,7 +8,7 @@ const BODY_OPENS = [-.46, -.97], bodyOpen = Z => { const x = Math.min(1, Math.ma
 // The cut face: a picture of colour and wetness and one of its slopes, blue the shade between two lobules; laid on along the wall's own way round (vWt)
 const WALL_MOVE = `varying vec3 vWt; uniform vec3 uDusk, uYoung;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 A = mat3(uCI) * mat3(modelMatrix); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y; vCol.rgb *= mix(vec3(0.55, 0.2, 0.3), vec3(1.0), uYoung.z);
+  mat3 A = mat3(uDraw); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y; vCol.rgb *= mix(vec3(0.55, 0.2, 0.3), vec3(1.0), uYoung.z);
 }`;
 const WALL_BODY = `varying vec3 vWt; uniform sampler2D uPic, uSlope; uniform vec3 uDusk, uYoung;
 void d3Body(inout Surf s, vec3 L) {

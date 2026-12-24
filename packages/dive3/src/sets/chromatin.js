@@ -39,29 +39,31 @@ uniform float uNm, uSpelt; uniform vec4 uAir; uniform vec3 uHue, uDusk, uUnder; 
 #ifndef DNA_REST
 #define DNA_REST 1.0
 #endif
-vec3 dnaAt(vec3 p) { return (uCI * (modelMatrix * vec4(p, 1.0))).xyz; }
-vec3 dnaWay(vec3 v) { return normalize(mat3(uCI) * (mat3(modelMatrix) * v)); }
+vec3 dnaAt(vec3 p) { return (uDraw * vec4(p, 1.0)).xyz; }
+vec3 dnaWay(vec3 v) { return normalize(mat3(uDraw) * v); }
 float dnaOff(vec3 p) { vec3 a = vec3(${DNA_BARE[0].map(v => v.toFixed(1)).join(', ')}), d = vec3(${DNA_BARE[1].map(v => v.toFixed(1)).join(', ')}) - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
-// P: the place in nanometres; far: how many times as far as the chain it may stand. A far thing goes over into the dusk's own violet and a little into
+// P: the place in nanometres, c: the same in the content's units (dnaAt: whoever has it already hands it on); far: how many times as far as the chain it may stand. A far thing goes over into the dusk's own violet and a little into
 // what lies behind it, never into it whole: it would still hide what stands behind it, as a black shape. At the far edge it thins out instead
 // (vAir.y, a share of the pixel: DNA_GONE); in your room, where nothing goes dark, over a short way, so that what stands there stands whole
-void dnaAir(vec3 P, float far) {
-  vec3 c = dnaAt(P); float f = dnaOff(P), d = max(distance(c, uSeat) - uAir.y, 0.0), a = (1.0 - exp2(-uAir.x * d * (1.0 + 0.16 * d))) * smoothstep(12.0, 48.0, f), z, r = length(c) / (uAir.z * far * mix(1.0, 0.8 - 0.8 * uAir.w, uMed.w));
+void dnaAirs(vec3 P, vec3 c, float far) {
+  float f = dnaOff(P), d = max(distance(c, uSeat) - uAir.y, 0.0), a = (1.0 - exp2(-uAir.x * d * (1.0 + 0.16 * d))) * smoothstep(12.0, 48.0, f), z, r = length(c) / (uAir.z * far * mix(1.0, 0.8 - 0.8 * uAir.w, uMed.w));
   a = max(a, DNA_REST * uAir.w * smoothstep(3.0, 17.0, f)); z = min(a * (0.5 + 0.8 * a), 0.9) * (1.0 - 0.2 * uMed.w);
   a = 1.0 - (1.0 - 0.5 * a) * (1.0 - 0.35 * smoothstep(0.45, 1.0, r));
   vAir = vec3(max(a * (1.0 - uMed.w), uShare), max(smoothstep(mix(0.74, 0.93, uMed.w), 1.0, r), uMed.w * (1.0 - clamp(9.0 * (uEdge.x - dot(c, c) * uEdge.y), 0.0, 1.0))), z); vCol.rgb *= uHue * (1.0 + 0.2 * uMed.w);
 }
+void dnaAir(vec3 P, float far) { dnaAirs(P, dnaAt(P), far); }
 // what lies past 16 units from your seat is drawn nearer along the same look, the same size: the far sphere stands at 33. How much nearer
-float dnaPull(inout vec3 P) {
-  mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 e = dnaAt(P) - uSeat; float d = length(e), x = max(d - 16.0, 0.0), f = (min(d, 16.0) + 14.0 * x / (x + 14.0)) / d; P += (e * M) * ((f - 1.0) / dot(M[0], M[0])); return f;
+float dnaPulls(inout vec3 P, vec3 c) {
+  vec3 e = c - uSeat; float d = length(e), x = max(d - 16.0, 0.0), f = (min(d, 16.0) + 14.0 * x / (x + 14.0)) / d; P += (e * mat3(uDraw)) * ((f - 1.0) / (uDrawK * uDrawK)); return f;
 }
+float dnaPull(inout vec3 P) { return dnaPulls(P, dnaAt(P)); }
 // what a pixel would else work out for itself: a part z of the dusk in its colour, the soft light from below in that colour, how much
 // relief is left, how much key light the side it stands on gets (n: which way it looks; w: how that changes across a band)
 void dnaTone(vec3 n, float z) {
   vDusk = uDusk * z; vCol.rgb *= 1.0 - z; vGlow = (vCol.rgb + vDusk) * uUnder; vWear = vec4(1.8 - 0.6 * z, clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0), 0.0, 0.25 * z); vAir.y = 1.0 - vAir.y;
 }
-// the edge: a little deeper in the thing's own colour, more so before your room. n: which way it looks, model's frame
-void dnaEdge(vec3 P, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - dnaAt(P))), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
+// the edge: a little deeper in the thing's own colour, more so before your room. c: the place in the content's units, n: which way it looks, model's frame
+void dnaEdge(vec3 c, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - c)), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
 `;
 // (this air stands in place of the look's own, which shuts at 14 units)
 const DNA_FILL = 'varying vec3 vAir, vDusk, vGlow; varying vec4 vWear; void dnaFill(inout Surf s) { s.glow = vGlow * ((0.55 - 0.45 * s.N.y) * s.ao); }\n';
@@ -174,7 +176,7 @@ const dnaFlat = (pos, idx) => {
 const DNA_BODY = `${DNA_HEAD}void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 P = at.xyz + d3Turn(q, p), N = d3Turn(q, n); if (vKind.x < 2.5) vCol.rgb /= iTint.rgb * iTint.rgb;
   if (abs(vKind.x - 2.0) < 0.5) vCol.rgb = mix(DNA_UNREAD, vCol.rgb, uSpelt);
-  dnaEdge(P, N); dnaAir(P, 1.0); dnaTone(vec3(0.0), vAir.z); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vKind.y = 0.0; p *= dnaPull(at.xyz);
+  vec3 c = dnaAt(P); dnaEdge(c, N); dnaAirs(P, c, 1.0); dnaTone(vec3(0.0), vAir.z); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vKind.y = 0.0; p *= dnaPull(at.xyz);
 }`;
 const DNA_BARED = `${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk * s.ao; s.ao += 0.12; dnaFill(s); ${DNA_GONE} }`;
 // (a protein near by: its residues as a fine knobbly grain, 0.6 nm each, darker between them. DNA_REST: it sinks into the dusk no more than the helix that runs into it, or the strands change colour at the joint)
@@ -188,7 +190,7 @@ vec3 cardLook(vec2 c) { vec2 u = 2.0 * c / 9.0 - 1.0, x = 0.5 * vec2(u.x - u.y, 
 void cardSides(vec3 d, out vec3 r, out vec3 u) { float k = 1.0 / (1.0 + d.z); r = vec3(1.0 - d.x * d.x * k, -d.x * d.y * k, -d.x); u = vec3(r.y, 1.0 - d.y * d.y * k, -d.y); }
 vec2 cardAt(vec2 c, vec3 p) { vec3 r, u; cardSides(cardLook(c), r, u); return (c + 0.5 + 0.4975 * vec2(dot(p, r), dot(p, u))) / 10.0; }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, d = d3Turn(vec4(-q.xyz, q.w), normalize((eye - dnaAt(at.xyz)) * (mat3(uCI) * mat3(modelMatrix)))), r, u, f = vec3(1.0, vec2(d.z < 0.0 ? -1.0 : 1.0)); d *= f; cardSides(d, r, u);
+  vec3 eye = uEyeC, d = d3Turn(vec4(-q.xyz, q.w), normalize((eye - dnaAt(at.xyz)) * mat3(uDraw))), r, u, f = vec3(1.0, vec2(d.z < 0.0 ? -1.0 : 1.0)); d *= f; cardSides(d, r, u);
   // (a bead is a flat round thing, 11 by 5.4 nm: the card stands in the plane its outline lies in, and bulges from there as far as the bead does; else two that lie on each other would cut into each other)
   float e = 1.0 - d.z * d.z + 4.15 * d.z * d.z; vec3 S = r * p.x + u * p.y, P = S + d * (0.932 * p.z / sqrt(e) - 3.15 * d.z * S.z / e), b; vec2 o = d.xy / (abs(d.x) + abs(d.y) + d.z), g = 4.5 * vec2(o.x + o.y, o.y - o.x) + 4.5, i = clamp(floor(g), 0.0, 8.0), t = g - i, m = t.x > t.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0), A = i, B = i + 1.0;
   b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
@@ -239,22 +241,20 @@ function* dnaBeads(names) {
 // dna.links (models/dna.mjs): a place, the bend, a direction to count the turn from, what it is
 const DNA_BAND = `${DNA_HEAD}${DNA_TONED}attribute vec4 iA, iB, iC; varying vec3 vTa, vTb;
 vec3 dnaBent(float t) { float u = 1.0 - t; return 3.0 * u * u * t * iA.xyz + 3.0 * u * t * t * iB.xyz + t * t * t * iC.xyz; }
-vec3 dnaAlong(float t) { float u = 1.0 - t; return normalize(u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz)); }
 float dnaRound(vec3 T, vec3 f) { vec3 N = normalize(iQuat.xyz - T * dot(iQuat.xyz, T)); return atan(dot(f, cross(T, N)), dot(f, N)); }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 M = mat3(uCI) * mat3(modelMatrix); float t = p.x;
-  // (where it comes nearest to running straight at you it turns sharply in the picture: its rows are laid close there)
-  { vec3 l = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - dnaAt(at.xyz + dnaBent(0.5))) * M); float k = 0.5, least = 2.0; for (int i = 1; i < 10; i++) { float g = 0.1 * float(i), w = length(cross(l, dnaAlong(g))); if (w < least) { least = w; k = g; } } float r = t < k ? (t - k) / k : (t - k) / (1.0 - k); t = k + (t < k ? k : 1.0 - k) * mix(r, r * abs(r), 1.0 - smoothstep(0.15, 0.6, least)); }
-  float e = mix(sqrt(clamp(min(t, 1.0 - t) * iC.w / 1.8, 0.0, 1.0)), 1.0, step(0.5, iQuat.w)); vec3 m = dnaBent(t), T = dnaAlong(t), o = at.xyz;   // (e: on a disc its end closes and sinks in)
-  vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, V = normalize((eye - dnaAt(o + m)) * M), s = normalize(cross(V, T)), f = cross(T, s), T2 = dnaAlong(0.5), e2 = normalize((eye - dnaAt(o + dnaBent(0.5))) * M);
-  float h = max(1.2, 0.00084 * length(eye - dnaAt(o + m)) * uNm), a = dnaRound(T, f), c = dnaRound(T2, cross(T2, normalize(cross(e2, T2))));
+  mat3 M = mat3(uDraw); vec3 o = at.xyz, D1 = 2.0 * (iB.xyz - 2.0 * iA.xyz), D2 = 3.0 * (iA.xyz - iB.xyz) + iC.xyz, l = normalize((uEyeC - dnaAt(o + dnaBent(0.5))) * M); float t = p.x;   // (iA + t (D1 + t D2): which way it runs at t, a third of it)
+  // (where it comes nearest to running straight at you it turns sharply in the picture: its rows are laid close there. least: the sine there, squared)
+  { float k = 0.5, least = 4.0; for (int i = 1; i < 10; i++) { float g = 0.1 * float(i); vec3 d = iA.xyz + g * (D1 + g * D2); float w = dot(l, d); w = 1.0 - w * w / dot(d, d); if (w < least) { least = w; k = g; } } float r = t < k ? (t - k) / k : (t - k) / (1.0 - k); t = k + (t < k ? k : 1.0 - k) * mix(r, r * abs(r), 1.0 - smoothstep(0.15, 0.6, sqrt(max(least, 0.0)))); }
+  float e = mix(sqrt(clamp(min(t, 1.0 - t) * iC.w / 1.8, 0.0, 1.0)), 1.0, step(0.5, iQuat.w)); vec3 m = dnaBent(t), D = iA.xyz + t * (D1 + t * D2), G = D1 + 2.0 * t * D2, T = normalize(D), C = dnaAt(o + m), E = uEyeC - C;   // (e: on a disc its end closes and sinks in; G: how its way bends)
+  vec3 V = normalize(E * M), s = normalize(cross(V, T)), f = cross(T, s), T2 = normalize(iA.xyz + 0.5 * D1 + 0.25 * D2);
+  float len = length(E), h = max(1.2, 0.00084 * len * uNm), a = dnaRound(T, f), c = dnaRound(T2, cross(T2, normalize(cross(l, T2))));
   // (where it turns in the picture more sharply than it is wide, a hairpin seen from its edge, the inner side goes no further in than the turn is wide: else the band would cross itself there)
-  float u = 1.0 - t; vec3 D = u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz), G = 2.0 * (u * (iB.xyz - 2.0 * iA.xyz) + t * (iC.xyz - 2.0 * iB.xyz + iA.xyz)); D -= V * dot(D, V);   // (its way and how that bends, both a third)
-  float into = dot(G, s), x = p.y * (p.y * into > 0.0 ? min(1.0, 3.0 * dot(D, D) / (h * max(abs(into), 1e-4))) : 1.0);
+  D -= V * dot(D, V); float into = dot(G, s), x = p.y * (p.y * into > 0.0 ? min(1.0, 3.0 * dot(D, D) / (h * max(abs(into), 1e-4))) : 1.0);
   a = c + mod(a - c + 3.1415927, 6.2831853) - 3.1415927; vUv = vec2(0.5 + 0.5 * x, (iA.w + iB.w * t - a) / 12.566371); vKind.xy = vec2(x, 0.0); p = m + s * (x * h * e); n = f; vTa = normalize(M * s); vTb = normalize(M * T);
   p += T * ((t - 0.5) * 0.3 * step(0.5, iQuat.w));   // (pieces of one line overlap by a hair, or a dark line shows between them)
-  q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAir(o + m, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPull(m); p += m - o; dnaTone(vec3(0.0), vAir.z); dnaToned();
-  vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * length(eye - dnaAt(o + dnaBent(t))));   // (half as many pixels as it is half wide: how sharp its edge is)
+  q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAirs(o + m, C, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPulls(m, C); p += m - o; dnaTone(vec3(0.0), vAir.z); dnaToned();
+  vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * len);   // (half as many pixels as it is half wide: how sharp its edge is)
   vKind.w = smoothstep(0.9, 4.2, vKind.z) * (1.0 - smoothstep(0.95, 0.997, abs(dot(V, T))));   // (thinner than that it is a plain line, its two strands would only flicker; and where it runs straight at you, all its rounds in one place)
 }`;
 const DNA_BANDF = `uniform sampler2D uCord; varying vec3 vTa, vTb; ${DNA_FILL}
@@ -276,7 +276,7 @@ float ringFold(float half_, float z) { return max(abs(z + (1.0 - 2.0 * mod(half_
 float ringIn(float u, float z) { float h = floor(u / 3.1415927), d = u - (h + 0.5) * 3.1415927, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return h + 0.5 + sign(d) * (a < e ? 0.2139 * atan(sin(a), k * cos(a)) : 0.28 + 0.22 * (a - e) / (1.5708 - e)); }
 float ringOut(float s, float z) { float h = floor(s), d = s - h - 0.5, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return (h + 0.5) * 3.1415927 + sign(d) * (a < 0.28 ? atan(k * sin(a * 4.675), cos(a * 4.675)) : e + (a - 0.28) / 0.22 * (1.5708 - e)); }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, C = vec3(${x}, ${y}, 0.0), E = d3Turn(vec4(-q.xyz, q.w), (eye - dnaAt(at.xyz)) * M) / (dot(M[0], M[0]) * at.w) - C;
+  mat3 M = mat3(uDraw); vec3 eye = uEyeC, C = vec3(${x}, ${y}, 0.0), E = d3Turn(vec4(-q.xyz, q.w), (eye - dnaAt(at.xyz)) * M) / (dot(M[0], M[0]) * at.w) - C;
   float o = atan(E.y, E.x), y = asin(min(${R} / max(length(E.xy), ${R}), 0.8)), ez = E.z / max(length(E.xy), 1e-3);
   vec2 g = vec2(${a}, ${b}) - o; g += y * sin(g); float u = ringOut(mix(ringIn(g.x, ez), ringIn(g.y, ez), p.x), ez), f0 = o + u - y * sin(u - y * sin(u));
   vec3 r = vec3(cos(f0), sin(f0), 0.0), m = ${R} * r + vec3(0.0, 0.0, ${h} + ${dh} * f0), T = normalize(vec3(-${R} * r.y, ${R} * r.x, ${dh})), V = normalize(E - m), s = cross(V, T); float si = max(length(s), 1e-3), into = -dot(r, s) / si; s /= si; vec3 f = cross(T, s);

@@ -77,11 +77,23 @@ const D3 = (() => {
     uKey: v3(-.85, .53, 0), uKeyC: v3(1, 1, 1), uFillA: v3(.2, .2, .2), uFillB: v3(0, 0, 0), uSky: v3(1, 1, 1), uRim: v3(0, 0, 0), uThruC: v3(1, 1, 1),
     uWrap: v2(1, 0), uWrapA: v3(...WRAP.map(w1)), uWrapB: v3(...WRAP.map(wn)), uStrip: v4(1, 0, 0, .5), uExp: v1(1), uLamps: v1(0),
     uPlane: v1(PLANE), uCut: v1(PLANE), uLid: v1(PLANE), uTide: v1(PLANE), uZ: v1(7.3), uT: v1(0), uSeat: v3(...SEAT), uHaze: v4(0, 3.859, FAR, 1), uClose: v2(.8 * FAR, FAR), uEdge: v4(1, 0, 0, AIR),
-    uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0), uClouds: v1(null), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null), uCI: v1(null), uRootW: v1(null),
+    uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0), uClouds: v1(null), uFin: v1(1), uFarD: v1(50 / 49.95), uNearD: v1(2.5 / 49.95), uGrain: v1(null), uNoise: v1(null),
     uSwapW: v1(.015),   // (how long a change of level takes, decades: meltW)
     uPx: v1(400), uTime: v1(0),   // (the kit's own two, K.U's: half the picture's height in pixels, for points; seconds)
   };
-  u.uCI.value = new THREE.Matrix4(); u.uRootW.value = new THREE.Matrix4();
+  // what is the same for all corners of a draw, worked out once for each draw and eye (onDraw, below) and not at each corner: uDraw: from the mesh's own frame into
+  // the content's, uDrawK: how much larger it gets on the way; uEyeC: this eye, in the content's frame; uShow: from there onto the picture
+  for (const k of ['uCI', 'uRootW', 'uDraw', 'uShow']) u[k] = v1(new THREE.Matrix4()); u.uEyeC = v3(0, 0, 0); u.uDrawK = v1(1);
+  const last = { cam: null, m: null };
+  class Mat extends THREE.RawShaderMaterial { onBeforeRender(r, scene, cam, geo, o) { onDraw(this, cam, o); } }   // (a class, so a copy of a material has it too)
+  // (three.js r128 asks the mesh alone, not its material)
+  const hook = o => { if (THREE.COMPAT && THREE.COMPAT.rev < 150) o.onBeforeRender = (r, scene, cam, geo, m) => { if (m instanceof Mat) onDraw(m, cam, o); }; };
+  function onDraw(m, cam, o) {
+    const C = u.uCI.value, D = u.uDraw.value.multiplyMatrices(C, o.matrixWorld), e = D.elements; u.uDrawK.value = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+    u.uShow.value.multiplyMatrices(cam.matrixWorldInverse, u.uRootW.value).premultiply(cam.projectionMatrix); u.uEyeC.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(C);
+    // (three.js sends a material's numbers once for all the meshes that follow each other with it: these are each mesh's own)
+    if (last.cam === cam && last.m === m) m.uniformsNeedUpdate = true; last.cam = cam; last.m = m;
+  }
 
   // the mood's rows as numbers, colours linear with their strength in them (the medium: the value that shows as written)
   const COL = { Z: 0, key: 1, brg: 4, up: 5, view: 6, fill: 7, bnc: 10, med: 13, haze: 16, exp: 17, ap: 18, fh: 19, lamps: 20, sky: 21, rim: 24, thru: 27, sb: 30, su: 31, sh: 32, soft: 33, top: 34 }, WIDE = 37;
@@ -187,11 +199,11 @@ const D3 = (() => {
   // Every shared name, declared once in both stages and at one precision (half precision comes after them, for the leaves):
   // a set's own body, move and inside use them without declaring them again
   const UNI = `
-uniform highp mat4 uCI, uRootW;
-uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
+uniform highp mat4 uCI, uRootW, uDraw, uShow;
+uniform highp vec3 uEyeC, uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst, uDrawK;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -333,18 +345,18 @@ void main() {
   d3Move(p, n, at, q);
 #endif
   vL = p;
-  vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
+  vec3 eye = uEyeC;
 #ifdef D3_RIDE
   // (places count down, normals and tangents stand up: the shape as it is seen; a copy turns about the upright alone)
   vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
   float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
   vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
 #else
-  mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
+  mat3 A = mat3(uDraw) / uDrawK; float sc = uDrawK * at.w;
 #ifdef D3_CROWD
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3As(q, p) * sc;
+  vec3 c = (uDraw * vec4(at.xyz, 1.0)).xyz, o = A * d3As(q, p) * sc;
 #else
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3As(q, p) - uFoot) * sc;
+  vec3 c = (uDraw * vec4(at.xyz + uFoot, 1.0)).xyz, o = A * (d3As(q, p) - uFoot) * sc;
 #endif
   b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3As(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
   vec3 tv = A * d3As(q, t);
@@ -390,7 +402,7 @@ void main() {
   // (hair: its strands run along each lock by the mesh's own uv, tan across them; 48 repeats of the tile in 0..1: models/person-hair.mjs, SPAN)
   if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3As(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
 #endif
-  gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = on > 0.5 ? uShow * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
   // it is covered: so neither hides the other's half)
   gl_Position.z += projectionMatrix[3][2] * ((uSwap.z < 0.0 ? -uSwap.z : 0.006) * (1.0 - step(1.0, melt.x)) - max(uSwap.z, 0.0) * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
@@ -400,8 +412,8 @@ void main() {
   // nothing at all in AR, where that is your room
   const VBACK = `
 void main() {
-  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - (uCI * vec4(cameraPosition, 1.0)).xyz; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
-  vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0)));
+  vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - uEyeC; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
+  vec4 g = uShow * vec4(vP, 1.0);
   g.z = g.w * 0.9999999;
   gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
@@ -419,14 +431,14 @@ void main() {
   d3Move(p, n, at, q);
 #endif
   vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0); vFar = vec4(0.0);
-  vP = (uCI * (modelMatrix * vec4(p, 1.0))).xyz;
+  vP = (uDraw * vec4(p, 1.0)).xyz;
 #ifdef D3_PULL
   vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
   d3Haze(vP, distance(vP, uSeat));
 #endif
-  vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
+  vV = uEyeC - vP;
   vec4 mv = viewMatrix * (uRootW * vec4(vP, 1.0));
   float w = uDot.x * vCol.a * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01), k = clamp(w, uDot.y, uDot.z);
   float s = 1.0 + 0.3 * vKind.w * sin(uT * 1.7 + 61.0 * fract(p.x * 7.13 + p.z * 3.71));
@@ -776,7 +788,7 @@ void main() {
           + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
-    const m = new THREE.RawShaderMaterial({ name: 'd3-' + fam, glslVersion: THREE.GLSL3, defines: d, uniforms: U, vertexShader: HEADV + vs, fragmentShader: HEADF + fs });
+    const m = new Mat({ name: 'd3-' + fam, glslVersion: THREE.GLSL3, defines: d, uniforms: U, vertexShader: HEADV + vs, fragmentShader: HEADF + fs });
     m.side = fam === 'haze' ? THREE.BackSide : both ? THREE.DoubleSide : o.side === THREE.BackSide ? THREE.BackSide : THREE.FrontSide;
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
@@ -1087,6 +1099,6 @@ void main() {
   }
   function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, '').replace(MELT.lean, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
+  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, hook, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

@@ -315,7 +315,7 @@ function diveGround(){
  if(DIVE.bg)return;
  const g=new THREE.SphereGeometry(DIVE.far,24,16);g.userData={box:[[0,0,0],[1,1,1]],thickMax:1};
  const m=DIVE.bg=new THREE.Mesh(g,D3.mat('haze',{geo:g}));while(D3.lean&&D3.lean(m.material));
- m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;DIVE.root.add(m);
+ m.name='d3:back';m.frustumCulled=false;m.renderOrder=1000;if(D3.hook)D3.hook(m);DIVE.root.add(m);
 }
 const DIVE_TURN={end:Infinity},diveLate=()=>performance.now()>=DIVE_TURN.end;
 function diveGo(run){let r;do{r=run.next();if(r.done)return r;}while(!diveLate());return null;}
@@ -324,7 +324,7 @@ function*diveOf(v){return v&&typeof v.next==='function'?yield*v:v;}
 function*diveMats(name,make){const M=[];for(let l=0;l<FORMS.levels(name);l++){M.push(make(l));yield;}return l=>M[l];}
 function*diveLean(...all){
  const M=new Set(),add=m=>{if(m&&m.isMaterial)M.add(m);};
- for(const x of all)if(Array.isArray(x))x.forEach(add);else if(x)x.traverse(o=>{[].concat(o.material,(o.userData&&o.userData.alt)||[]).forEach(add);});
+ for(const x of all)if(Array.isArray(x))x.forEach(add);else if(x)x.traverse(o=>{if(D3.hook)D3.hook(o);[].concat(o.material,(o.userData&&o.userData.alt)||[]).forEach(add);});
  if(D3.lean)for(const m of M){while(D3.lean(m))yield;yield;}
 }
 function diveBuild(K,k){
@@ -902,11 +902,19 @@ const D3=(()=>{
  uKey:v3(-.85,.53,0),uKeyC:v3(1,1,1),uFillA:v3(.2,.2,.2),uFillB:v3(0,0,0),uSky:v3(1,1,1),uRim:v3(0,0,0),uThruC:v3(1,1,1),
  uWrap:v2(1,0),uWrapA:v3(...WRAP.map(w1)),uWrapB:v3(...WRAP.map(wn)),uStrip:v4(1,0,0,.5),uExp:v1(1),uLamps:v1(0),
  uPlane:v1(PLANE),uCut:v1(PLANE),uLid:v1(PLANE),uTide:v1(PLANE),uZ:v1(7.3),uT:v1(0),uSeat:v3(...SEAT),uHaze:v4(0,3.859,FAR,1),uClose:v2(.8*FAR,FAR),uEdge:v4(1,0,0,AIR),
- uMed:v4(0,0,0,0),uTop:v3(0,0,0),uEve:v4(0,0,0,0),uMead:v4(0,0,0,0),uClouds:v1(null),uFin:v1(1),uFarD:v1(50/49.95),uNearD:v1(2.5/49.95),uGrain:v1(null),uNoise:v1(null),uCI:v1(null),uRootW:v1(null),
+ uMed:v4(0,0,0,0),uTop:v3(0,0,0),uEve:v4(0,0,0,0),uMead:v4(0,0,0,0),uClouds:v1(null),uFin:v1(1),uFarD:v1(50/49.95),uNearD:v1(2.5/49.95),uGrain:v1(null),uNoise:v1(null),
  uSwapW:v1(.015),
  uPx:v1(400),uTime:v1(0),
  };
- u.uCI.value=new THREE.Matrix4();u.uRootW.value=new THREE.Matrix4();
+ for(const k of['uCI','uRootW','uDraw','uShow'])u[k]=v1(new THREE.Matrix4());u.uEyeC=v3(0,0,0);u.uDrawK=v1(1);
+ const last={cam:null,m:null};
+ class Mat extends THREE.RawShaderMaterial{onBeforeRender(r,scene,cam,geo,o){onDraw(this,cam,o);}}
+ const hook=o=>{if(THREE.COMPAT&&THREE.COMPAT.rev<150)o.onBeforeRender=(r,scene,cam,geo,m)=>{if(m instanceof Mat)onDraw(m,cam,o);};};
+ function onDraw(m,cam,o){
+ const C=u.uCI.value,D=u.uDraw.value.multiplyMatrices(C,o.matrixWorld),e=D.elements;u.uDrawK.value=Math.sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]);
+ u.uShow.value.multiplyMatrices(cam.matrixWorldInverse,u.uRootW.value).premultiply(cam.projectionMatrix);u.uEyeC.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(C);
+ if(last.cam===cam&&last.m===m)m.uniformsNeedUpdate=true;last.cam=cam;last.m=m;
+ }
  const COL={Z:0,key:1,brg:4,up:5,view:6,fill:7,bnc:10,med:13,haze:16,exp:17,ap:18,fh:19,lamps:20,sky:21,rim:24,thru:27,sb:30,su:31,sh:32,soft:33,top:34},WIDE=37;
  const rows=D3_MOOD.map(m=>{
  const c=a=>lin3(a[0]).map(v=>v*a[1]),r=new Float64Array(WIDE),put=(k,a)=>a.forEach((v,i)=>{r[COL[k]+i]=v;});
@@ -983,11 +991,11 @@ const D3=(()=>{
  const px=(at,size)=>{const s=u.uSeat.value,x=at.x===undefined?at[0]:at.x,y=at.y===undefined?at[1]:at.y,z=at.z===undefined?at[2]:at.z;return size*(seatPx||370*3.859)/Math.max(1e-3,Math.hypot(x-s.x,y-s.y,z-s.z));};
  const first=(z,order=0)=>order+.5-.4*Math.max(-1,Math.min(1,z/FAR));
  const UNI=`
-uniform highp mat4 uCI, uRootW;
-uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
+uniform highp mat4 uCI, uRootW, uDraw, uShow;
+uniform highp vec3 uEyeC, uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst, uDrawK;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -1116,18 +1124,18 @@ vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
 d3Move(p, n, at, q);
 #endif
 vL = p;
-vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
+vec3 eye = uEyeC;
 #ifdef D3_RIDE
 
 vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
 float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
 vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
 #else
-mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
+mat3 A = mat3(uDraw) / uDrawK; float sc = uDrawK * at.w;
 #ifdef D3_CROWD
-vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3As(q, p) * sc;
+vec3 c = (uDraw * vec4(at.xyz, 1.0)).xyz, o = A * d3As(q, p) * sc;
 #else
-vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3As(q, p) - uFoot) * sc;
+vec3 c = (uDraw * vec4(at.xyz + uFoot, 1.0)).xyz, o = A * (d3As(q, p) - uFoot) * sc;
 #endif
 b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3As(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
 vec3 tv = A * d3As(q, t);
@@ -1173,7 +1181,7 @@ vGA = A * d3As(q, g1) * ga; vGB = A * d3As(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) 
 
 if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3As(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
 #endif
-gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
+gl_Position = on > 0.5 ? uShow * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 
 
 gl_Position.z += projectionMatrix[3][2] * ((uSwap.z < 0.0 ? -uSwap.z : 0.006) * (1.0 - step(1.0, melt.x)) - max(uSwap.z, 0.0) * clamp(10.0 * melt.y - 4.0, 0.0, 1.0)) * on;
@@ -1181,8 +1189,8 @@ gl_Position.z += projectionMatrix[3][2] * ((uSwap.z < 0.0 ? -uSwap.z : 0.006) * 
 `;
  const VBACK=`
 void main() {
-vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - (uCI * vec4(cameraPosition, 1.0)).xyz; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
-vec4 g = projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0)));
+vP = normalize(position) * uHaze.z; vHz = vec2(0.0, 1.0); vFar = vec4(0.0); vV = vP - uSeat; vL = vP; vLV = vP; vN = vP - uEyeC; vCol = vec4(0.0); vBake = vCol; vKind = vCol; vUv = vec2(0.0);
+vec4 g = uShow * vec4(vP, 1.0);
 g.z = g.w * 0.9999999;
 gl_Position = uMed.w > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : g;
 }
@@ -1198,14 +1206,14 @@ vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vKind = aKind * D3_KINDK * vec4(1.0, 1
 d3Move(p, n, at, q);
 #endif
 vL = p; vLV = n; vN = n; vBake = vec4(1.0); vUv = vec2(0.0); vFar = vec4(0.0);
-vP = (uCI * (modelMatrix * vec4(p, 1.0))).xyz;
+vP = (uDraw * vec4(p, 1.0)).xyz;
 #ifdef D3_PULL
 vP = d3Pull(vP);
 #endif
 #ifdef D3_HAZEV
 d3Haze(vP, distance(vP, uSeat));
 #endif
-vV = (uCI * vec4(cameraPosition, 1.0)).xyz - vP;
+vV = uEyeC - vP;
 vec4 mv = viewMatrix * (uRootW * vec4(vP, 1.0));
 float w = uDot.x * vCol.a * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01), k = clamp(w, uDot.y, uDot.z);
 float s = 1.0 + 0.3 * vKind.w * sin(uT * 1.7 + 61.0 * fract(p.x * 7.13 + p.z * 3.71));
@@ -1511,7 +1519,7 @@ gl_FragColor = vec4(c, 1.0);
  +FMAIN.replace('D3_LINE_TEXT',()=>(cap?LINE:'')).replace('D3_BODY_TEXT',()=>tidy(o.body)||bodyOf(fam,d)).replace('D3_INSIDE',()=>INSIDE[inside]||'').replace('D3_OUT',()=>F.out);
  }
  }
- const m=new THREE.RawShaderMaterial({name:'d3-'+fam,glslVersion:THREE.GLSL3,defines:d,uniforms:U,vertexShader:HEADV+vs,fragmentShader:HEADF+fs});
+ const m=new Mat({name:'d3-'+fam,glslVersion:THREE.GLSL3,defines:d,uniforms:U,vertexShader:HEADV+vs,fragmentShader:HEADF+fs});
  m.side=fam==='haze'?THREE.BackSide:both?THREE.DoubleSide:o.side===THREE.BackSide?THREE.BackSide:THREE.FrontSide;
  if(fam==='glass'||fam==='lamp'){m.transparent=true;m.depthWrite=false;m.premultipliedAlpha=true;m.blending=fam==='lamp'?THREE.AdditiveBlending:THREE.NormalBlending;}
  if(fam==='haze')m.depthWrite=false;
@@ -1771,7 +1779,7 @@ gl_FragColor = vec4(c, 1.0);
  return fns.main;
  }
  function ops(m){const v=count(m.vertexShader,m.defines),f=count(m.fragmentShader.replace(MELT.soft,'').replace(MELT.blend,'').replace(MELT.lean,''),m.defines);return{v:v.o,f:f.o,reads:f.reads};}
- return{u,apply,dim,dusk,mood,mat,melt,melting,meltW,leave,AIR,edge:Z=>{const v=new THREE.Vector2();zone(EDGE,Z,v);return v;},px,lin,ops,limit,lean,given,leaned:()=>LEAN,first,prep,curve,uncurve,FAM};
+ return{u,apply,dim,dusk,mood,mat,melt,melting,meltW,leave,AIR,edge:Z=>{const v=new THREE.Vector2();zone(EDGE,Z,v);return v;},px,lin,ops,limit,lean,hook,given,leaned:()=>LEAN,first,prep,curve,uncurve,FAM};
 })();
 return D3;
 })();
@@ -2959,7 +2967,7 @@ SETS.picnic=function(K){
 const BLANKET_WORK='flat varying vec3 vMx, vMy, vMz, vLit;\n';
 const BLANKET_MOVE=BLANKET_WORK+`uniform highp float uWoolly;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
+mat3 A = mat3(uDraw); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
 float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = mix(vCol.rgb, vec3(0.075, 0.055, 0.034) * u, uWoolly); vKind.y *= (1.43 + 0.85 * u) * uBorn * uWoolly; vKind.w *= uWoolly;
 }`;
 const BLANKET_BODY=BLANKET_WORK+`uniform sampler2D uWool, uLie;
@@ -2996,7 +3004,7 @@ function*D3_BLANKET(set,K,F){
 const BODY_OPENS=[-.46,-.97],bodyOpen=Z=>{const x=Math.min(1,Math.max(0,(BODY_OPENS[0]-Z)/(BODY_OPENS[0]-BODY_OPENS[1])));return 1-Math.pow(1-x,2.2);};
 const WALL_MOVE=`varying vec3 vWt; uniform vec3 uDusk, uYoung;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-mat3 A = mat3(uCI) * mat3(modelMatrix); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y; vCol.rgb *= mix(vec3(0.55, 0.2, 0.3), vec3(1.0), uYoung.z);
+mat3 A = mat3(uDraw); vWt = normalize(A * vec3(-p.z + 1e-5, 0.0, p.x)); vBake.y = mix(vBake.y, 0.7, uDusk.x) * uDusk.y; vBake.x *= uDusk.y; vCol.rgb *= mix(vec3(0.55, 0.2, 0.3), vec3(1.0), uYoung.z);
 }`;
 const WALL_BODY=`varying vec3 vWt; uniform sampler2D uPic, uSlope; uniform vec3 uDusk, uYoung;
 void d3Body(inout Surf s, vec3 L) {
@@ -3048,7 +3056,7 @@ vKind.x = part < 1.5 ? 0.2 : 0.1;
 
 if (part < 1.5) vCol.rgb *= mix(vec3(1.22, 1.01, 0.84), vec3(1.0), smoothstep(0.0, 0.7, vBake.y));
 
-if (part < 1.5 || part > 4.5) { vec3 k = clamp(dot(mat3(uCI) * (mat3(modelMatrix) * n), uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), part < 1.5 ? 0.6 : 1.0); }
+if (part < 1.5 || part > 4.5) { vec3 k = clamp(dot(mat3(uDraw) * n, uKey) * uWrapA + uWrapB, 0.0, 1.0) * (3.0 * vBake.y); vCol.rgb *= mix(vec3(1.0), (dot(k, vec3(0.3, 0.5, 0.2)) + 0.5) / (k + 0.5), part < 1.5 ? 0.6 : 1.0); }
 }`;
 const BODY_SKIN=`void d3Body(inout Surf s, vec3 L) {
 vec4 m = texture(uGrain, vec3(vUv, 8.0)); float b = m.y - 0.5, f = vKind.w * (m.w - 0.5), g = 1.0 + vBake.w * (d3G.z - 0.5);
@@ -3999,29 +4007,31 @@ uniform float uNm, uSpelt; uniform vec4 uAir; uniform vec3 uHue, uDusk, uUnder; 
 #ifndef DNA_REST
 #define DNA_REST 1.0
 #endif
-vec3 dnaAt(vec3 p) { return (uCI * (modelMatrix * vec4(p, 1.0))).xyz; }
-vec3 dnaWay(vec3 v) { return normalize(mat3(uCI) * (mat3(modelMatrix) * v)); }
+vec3 dnaAt(vec3 p) { return (uDraw * vec4(p, 1.0)).xyz; }
+vec3 dnaWay(vec3 v) { return normalize(mat3(uDraw) * v); }
 float dnaOff(vec3 p) { vec3 a = vec3(${DNA_BARE[0].map(v=>v.toFixed(1)).join(', ')}), d = vec3(${DNA_BARE[1].map(v=>v.toFixed(1)).join(', ')}) - a; return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
 
 
 
-void dnaAir(vec3 P, float far) {
-vec3 c = dnaAt(P); float f = dnaOff(P), d = max(distance(c, uSeat) - uAir.y, 0.0), a = (1.0 - exp2(-uAir.x * d * (1.0 + 0.16 * d))) * smoothstep(12.0, 48.0, f), z, r = length(c) / (uAir.z * far * mix(1.0, 0.8 - 0.8 * uAir.w, uMed.w));
+void dnaAirs(vec3 P, vec3 c, float far) {
+float f = dnaOff(P), d = max(distance(c, uSeat) - uAir.y, 0.0), a = (1.0 - exp2(-uAir.x * d * (1.0 + 0.16 * d))) * smoothstep(12.0, 48.0, f), z, r = length(c) / (uAir.z * far * mix(1.0, 0.8 - 0.8 * uAir.w, uMed.w));
 a = max(a, DNA_REST * uAir.w * smoothstep(3.0, 17.0, f)); z = min(a * (0.5 + 0.8 * a), 0.9) * (1.0 - 0.2 * uMed.w);
 a = 1.0 - (1.0 - 0.5 * a) * (1.0 - 0.35 * smoothstep(0.45, 1.0, r));
 vAir = vec3(max(a * (1.0 - uMed.w), uShare), max(smoothstep(mix(0.74, 0.93, uMed.w), 1.0, r), uMed.w * (1.0 - clamp(9.0 * (uEdge.x - dot(c, c) * uEdge.y), 0.0, 1.0))), z); vCol.rgb *= uHue * (1.0 + 0.2 * uMed.w);
 }
+void dnaAir(vec3 P, float far) { dnaAirs(P, dnaAt(P), far); }
 
-float dnaPull(inout vec3 P) {
-mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 e = dnaAt(P) - uSeat; float d = length(e), x = max(d - 16.0, 0.0), f = (min(d, 16.0) + 14.0 * x / (x + 14.0)) / d; P += (e * M) * ((f - 1.0) / dot(M[0], M[0])); return f;
+float dnaPulls(inout vec3 P, vec3 c) {
+vec3 e = c - uSeat; float d = length(e), x = max(d - 16.0, 0.0), f = (min(d, 16.0) + 14.0 * x / (x + 14.0)) / d; P += (e * mat3(uDraw)) * ((f - 1.0) / (uDrawK * uDrawK)); return f;
 }
+float dnaPull(inout vec3 P) { return dnaPulls(P, dnaAt(P)); }
 
 
 void dnaTone(vec3 n, float z) {
 vDusk = uDusk * z; vCol.rgb *= 1.0 - z; vGlow = (vCol.rgb + vDusk) * uUnder; vWear = vec4(1.8 - 0.6 * z, clamp(1.0 + 2.2 * dot(n, uKey), 0.1, 1.0), 0.0, 0.25 * z); vAir.y = 1.0 - vAir.y;
 }
 
-void dnaEdge(vec3 P, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - dnaAt(P))), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
+void dnaEdge(vec3 c, vec3 n) { float nv = max(dot(dnaWay(n), normalize(uSeat - c)), 0.0); vCol.rgb *= mix(vCol.rgb * 0.5 + 0.25, vec3(1.0), clamp(nv * mix(3.2, 1.9, uMed.w), 0.0, 1.0)); }
 `;
 const DNA_FILL='varying vec3 vAir, vDusk, vGlow; varying vec4 vWear; void dnaFill(inout Surf s) { s.glow = vGlow * ((0.55 - 0.45 * s.N.y) * s.ao); }\n';
 const DNA_GO='dnaFill(s); d3Hz.x = vAir.x;',DNA_GONE=`d3Hz = vec2(vAir.x, 1.0);
@@ -4105,7 +4115,7 @@ const dnaFlat=(pos,idx)=>{
 const DNA_BODY=`${DNA_HEAD}void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 vec3 P = at.xyz + d3Turn(q, p), N = d3Turn(q, n); if (vKind.x < 2.5) vCol.rgb /= iTint.rgb * iTint.rgb;
 if (abs(vKind.x - 2.0) < 0.5) vCol.rgb = mix(DNA_UNREAD, vCol.rgb, uSpelt);
-dnaEdge(P, N); dnaAir(P, 1.0); dnaTone(vec3(0.0), vAir.z); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vKind.y = 0.0; p *= dnaPull(at.xyz);
+vec3 c = dnaAt(P); dnaEdge(c, N); dnaAirs(P, c, 1.0); dnaTone(vec3(0.0), vAir.z); vAir.z = step(2.5, vKind.x) * step(vKind.x, 4.5); vKind.y = 0.0; p *= dnaPull(at.xyz);
 }`;
 const DNA_BARED=`${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk * s.ao; s.ao += 0.12; dnaFill(s); ${DNA_GONE} }`;
 const DNA_PLAIN=`${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb = s.alb * (1.0 + vAir.z * (0.6 * d3G.z - 0.34)) + vDusk; s.ao += 0.2; ${DNA_GO} }`;
@@ -4115,7 +4125,7 @@ vec3 cardLook(vec2 c) { vec2 u = 2.0 * c / 9.0 - 1.0, x = 0.5 * vec2(u.x - u.y, 
 void cardSides(vec3 d, out vec3 r, out vec3 u) { float k = 1.0 / (1.0 + d.z); r = vec3(1.0 - d.x * d.x * k, -d.x * d.y * k, -d.x); u = vec3(r.y, 1.0 - d.y * d.y * k, -d.y); }
 vec2 cardAt(vec2 c, vec3 p) { vec3 r, u; cardSides(cardLook(c), r, u); return (c + 0.5 + 0.4975 * vec2(dot(p, r), dot(p, u))) / 10.0; }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, d = d3Turn(vec4(-q.xyz, q.w), normalize((eye - dnaAt(at.xyz)) * (mat3(uCI) * mat3(modelMatrix)))), r, u, f = vec3(1.0, vec2(d.z < 0.0 ? -1.0 : 1.0)); d *= f; cardSides(d, r, u);
+vec3 eye = uEyeC, d = d3Turn(vec4(-q.xyz, q.w), normalize((eye - dnaAt(at.xyz)) * mat3(uDraw))), r, u, f = vec3(1.0, vec2(d.z < 0.0 ? -1.0 : 1.0)); d *= f; cardSides(d, r, u);
 
 float e = 1.0 - d.z * d.z + 4.15 * d.z * d.z; vec3 S = r * p.x + u * p.y, P = S + d * (0.932 * p.z / sqrt(e) - 3.15 * d.z * S.z / e), b; vec2 o = d.xy / (abs(d.x) + abs(d.y) + d.z), g = 4.5 * vec2(o.x + o.y, o.y - o.x) + 4.5, i = clamp(floor(g), 0.0, 8.0), t = g - i, m = t.x > t.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0), A = i, B = i + 1.0;
 b = t.x > t.y ? vec3(1.0 - t.x, t.x - t.y, t.y) : vec3(1.0 - t.y, t.y - t.x, t.x); float lo = min(b.x, min(b.y, b.z)); if (b.x <= lo) { A = i + m; b.x = b.y; } else if (b.z <= lo) { B = i + m; b.z = b.y; }
@@ -4159,22 +4169,20 @@ function*dnaBeads(names){
 }
 const DNA_BAND=`${DNA_HEAD}${DNA_TONED}attribute vec4 iA, iB, iC; varying vec3 vTa, vTb;
 vec3 dnaBent(float t) { float u = 1.0 - t; return 3.0 * u * u * t * iA.xyz + 3.0 * u * t * t * iB.xyz + t * t * t * iC.xyz; }
-vec3 dnaAlong(float t) { float u = 1.0 - t; return normalize(u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz)); }
 float dnaRound(vec3 T, vec3 f) { vec3 N = normalize(iQuat.xyz - T * dot(iQuat.xyz, T)); return atan(dot(f, cross(T, N)), dot(f, N)); }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-mat3 M = mat3(uCI) * mat3(modelMatrix); float t = p.x;
+mat3 M = mat3(uDraw); vec3 o = at.xyz, D1 = 2.0 * (iB.xyz - 2.0 * iA.xyz), D2 = 3.0 * (iA.xyz - iB.xyz) + iC.xyz, l = normalize((uEyeC - dnaAt(o + dnaBent(0.5))) * M); float t = p.x;
 
-{ vec3 l = normalize(((uCI * vec4(cameraPosition, 1.0)).xyz - dnaAt(at.xyz + dnaBent(0.5))) * M); float k = 0.5, least = 2.0; for (int i = 1; i < 10; i++) { float g = 0.1 * float(i), w = length(cross(l, dnaAlong(g))); if (w < least) { least = w; k = g; } } float r = t < k ? (t - k) / k : (t - k) / (1.0 - k); t = k + (t < k ? k : 1.0 - k) * mix(r, r * abs(r), 1.0 - smoothstep(0.15, 0.6, least)); }
-float e = mix(sqrt(clamp(min(t, 1.0 - t) * iC.w / 1.8, 0.0, 1.0)), 1.0, step(0.5, iQuat.w)); vec3 m = dnaBent(t), T = dnaAlong(t), o = at.xyz;
-vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, V = normalize((eye - dnaAt(o + m)) * M), s = normalize(cross(V, T)), f = cross(T, s), T2 = dnaAlong(0.5), e2 = normalize((eye - dnaAt(o + dnaBent(0.5))) * M);
-float h = max(1.2, 0.00084 * length(eye - dnaAt(o + m)) * uNm), a = dnaRound(T, f), c = dnaRound(T2, cross(T2, normalize(cross(e2, T2))));
+{ float k = 0.5, least = 4.0; for (int i = 1; i < 10; i++) { float g = 0.1 * float(i); vec3 d = iA.xyz + g * (D1 + g * D2); float w = dot(l, d); w = 1.0 - w * w / dot(d, d); if (w < least) { least = w; k = g; } } float r = t < k ? (t - k) / k : (t - k) / (1.0 - k); t = k + (t < k ? k : 1.0 - k) * mix(r, r * abs(r), 1.0 - smoothstep(0.15, 0.6, sqrt(max(least, 0.0)))); }
+float e = mix(sqrt(clamp(min(t, 1.0 - t) * iC.w / 1.8, 0.0, 1.0)), 1.0, step(0.5, iQuat.w)); vec3 m = dnaBent(t), D = iA.xyz + t * (D1 + t * D2), G = D1 + 2.0 * t * D2, T = normalize(D), C = dnaAt(o + m), E = uEyeC - C;
+vec3 V = normalize(E * M), s = normalize(cross(V, T)), f = cross(T, s), T2 = normalize(iA.xyz + 0.5 * D1 + 0.25 * D2);
+float len = length(E), h = max(1.2, 0.00084 * len * uNm), a = dnaRound(T, f), c = dnaRound(T2, cross(T2, normalize(cross(l, T2))));
 
-float u = 1.0 - t; vec3 D = u * u * iA.xyz + 2.0 * u * t * (iB.xyz - iA.xyz) + t * t * (iC.xyz - iB.xyz), G = 2.0 * (u * (iB.xyz - 2.0 * iA.xyz) + t * (iC.xyz - 2.0 * iB.xyz + iA.xyz)); D -= V * dot(D, V);
-float into = dot(G, s), x = p.y * (p.y * into > 0.0 ? min(1.0, 3.0 * dot(D, D) / (h * max(abs(into), 1e-4))) : 1.0);
+D -= V * dot(D, V); float into = dot(G, s), x = p.y * (p.y * into > 0.0 ? min(1.0, 3.0 * dot(D, D) / (h * max(abs(into), 1e-4))) : 1.0);
 a = c + mod(a - c + 3.1415927, 6.2831853) - 3.1415927; vUv = vec2(0.5 + 0.5 * x, (iA.w + iB.w * t - a) / 12.566371); vKind.xy = vec2(x, 0.0); p = m + s * (x * h * e); n = f; vTa = normalize(M * s); vTb = normalize(M * T);
 p += T * ((t - 0.5) * 0.3 * step(0.5, iQuat.w));
-q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAir(o + m, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPull(m); p += m - o; dnaTone(vec3(0.0), vAir.z); dnaToned();
-vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * length(eye - dnaAt(o + dnaBent(t))));
+q = vec4(0.0, 0.0, 0.0, 1.0); vCol.rgb = vec3(${_dc(DNA_CREAM)}); vBake.x = 1.0; dnaAirs(o + m, C, iQuat.w < -0.1 ? ${DNA_DEEP.toFixed(2)} : 1.0); p -= m; m += o; p *= dnaPulls(m, C); p += m - o; dnaTone(vec3(0.0), vAir.z); dnaToned();
+vKind.z = 0.5 * h * uPx * projectionMatrix[1][1] / (uNm * len);
 vKind.w = smoothstep(0.9, 4.2, vKind.z) * (1.0 - smoothstep(0.95, 0.997, abs(dot(V, T))));
 }`;
 const DNA_BANDF=`uniform sampler2D uCord; varying vec3 vTa, vTb; ${DNA_FILL}
@@ -4193,7 +4201,7 @@ float ringFold(float half_, float z) { return max(abs(z + (1.0 - 2.0 * mod(half_
 float ringIn(float u, float z) { float h = floor(u / 3.1415927), d = u - (h + 0.5) * 3.1415927, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return h + 0.5 + sign(d) * (a < e ? 0.2139 * atan(sin(a), k * cos(a)) : 0.28 + 0.22 * (a - e) / (1.5708 - e)); }
 float ringOut(float s, float z) { float h = floor(s), d = s - h - 0.5, k = ringFold(h, z), e = atan(3.73 * k), a = abs(d); return (h + 0.5) * 3.1415927 + sign(d) * (a < 0.28 ? atan(k * sin(a * 4.675), cos(a * 4.675)) : e + (a - 0.28) / 0.22 * (1.5708 - e)); }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-mat3 M = mat3(uCI) * mat3(modelMatrix); vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz, C = vec3(${x}, ${y}, 0.0), E = d3Turn(vec4(-q.xyz, q.w), (eye - dnaAt(at.xyz)) * M) / (dot(M[0], M[0]) * at.w) - C;
+mat3 M = mat3(uDraw); vec3 eye = uEyeC, C = vec3(${x}, ${y}, 0.0), E = d3Turn(vec4(-q.xyz, q.w), (eye - dnaAt(at.xyz)) * M) / (dot(M[0], M[0]) * at.w) - C;
 float o = atan(E.y, E.x), y = asin(min(${R} / max(length(E.xy), ${R}), 0.8)), ez = E.z / max(length(E.xy), 1e-3);
 vec2 g = vec2(${a}, ${b}) - o; g += y * sin(g); float u = ringOut(mix(ringIn(g.x, ez), ringIn(g.y, ez), p.x), ez), f0 = o + u - y * sin(u - y * sin(u));
 vec3 r = vec3(cos(f0), sin(f0), 0.0), m = ${R} * r + vec3(0.0, 0.0, ${h} + ${dh} * f0), T = normalize(vec3(-${R} * r.y, ${R} * r.x, ${dh})), V = normalize(E - m), s = cross(V, T); float si = max(length(s), 1e-3), into = -dot(r, s) / si; s /= si; vec3 f = cross(T, s);
@@ -4252,10 +4260,10 @@ vec4 helixIn(float i, float r) { return texture2D(uWay, vec2((floor(i) + 0.5) / 
 vec4 helixAt(float x, float r) { return mix(helixIn(x, r), helixIn(x + 1.0, r), fract(x)); }
 
 
-void helixCarved(vec3 P, vec3 n, float open) {
+void helixCarved(vec3 c0, vec3 n, float open) {
 { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
 float o = smoothstep(0.05, 0.95, vBake.x), r = 1.0 - step(0.5, vKind.x); vec3 c = min(vCol.rgb, vec3(0.9));
-vCol.rgb *= mix(mix(c * 0.3 + 0.5, vec3(0.66, 0.46, 0.36), r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y = open * (0.45 + 0.55 * o); vKind.y = 0.0; dnaEdge(P, n);
+vCol.rgb *= mix(mix(c * 0.3 + 0.5, vec3(0.66, 0.46, 0.36), r), vec3(1.0), o) * mix(1.0, 0.86, uMed.w); vBake.x = 0.2 + 0.8 * vBake.x; vBake.y = open * (0.45 + 0.55 * o); vKind.y = 0.0; dnaEdge(c0, n);
 }
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 float s0 = at.w, x = clamp(s0 + p.z / 0.34 - ${HELIX_FROM.toFixed(1)}, 0.0, uWayN - 2.0), e = helixIn(x + 0.5, 2.0).w, on = step(e, -0.5), mo, base = step(1.5, vKind.x), c = floor(vUv.y * 42.0), j = floor(c * 0.5), i = c - 2.0 * j, w = 0.5983986 * j, k = helixIn(s0 + j - ${HELIX_FROM.toFixed(1)} + 0.5, 1.0).w, two = mod(k, 2.0);
@@ -4281,9 +4289,9 @@ on *= 1.0 - smoothstep(0.72, 1.0, length(dnaAt(a.xyz)) / uAir.z);
 
 float t = a.w + 0.5983986 * mod(s0 - ${HELIX_FIRST.toFixed(1)}, 21.0), cw = cos(t), sw = sin(t); mat3 F = mat3(N * cw + B * sw, B * cw - N * sw, T); p = a.xyz + F * vec3(p.xy * on, 0.0); n = F * n;
 if (uAtoms > 0.5) { float d = 0.75 - vBake.x; vBake.y = mix(1.0, smoothstep(d - 0.4, d + 0.4, dot(dnaWay(F * open), uKey)), mo); }
-helixCarved(p, n, vBake.y); dnaAir(p, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPull(p);
+vec3 c0 = dnaAt(p); helixCarved(c0, n, vBake.y); dnaAirs(p, c0, 1.0); dnaTone(vec3(0.0), vAir.z); dnaPulls(p, c0);
 
-if (uAtoms < 0.5 && base > 0.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uCI) * mat3(modelMatrix); p += ((dnaAt(p) - (uCI * vec4(cameraPosition, 1.0)).xyz) * M) * (0.0062 / dot(M[0], M[0])); }
+if (uAtoms < 0.5 && base > 0.5 && iWin.x - uZ < uSwapW) { mat3 M = mat3(uDraw); p += ((dnaAt(p) - uEyeC) * M) * (0.0062 / dot(M[0], M[0])); }
 }`;
 const HELIX_BODY=`${DNA_FILL} void d3Body(inout Surf s, vec3 L) { s.alb += vDusk; ${DNA_GO} }`;
 SETS.helix=function(K){
@@ -4437,7 +4445,7 @@ gl_FragColor = vec4(col * cov, cov);
  const of=lip=>D3.mat('soft',{geo,uniforms:u,vert:VERT,frag:FRAG(lip)}),plain=of(false),lip=look===HOLES[fam].of[HOLES[fam].of.length-1]&&HOLES[fam].sink?of(true):null;
  const N=L.plan?FORMS.anchor(L.plan+'.look'):{bump:L.bump,slope:L.seam,hold:0};if(L.plan){u.uKeep.value.z=N.bump;u.uCut2.value.z=0;}else u.uCut2.value.z=1.45;
  for(const q of[plain,lip])if(q)Object.assign(q.uniforms,{uSide:v4(L.plan?[1,N.slope,.5/L.jit]:[2,N.slope,0],N.hold),uRise:{value:new THREE.Vector4(...(L.rise||[-1,1,0,0]))},uReach:{value:L.reach||.7}});
- const m=new THREE.Mesh(geo,plain);m.name=`around ${look} ${z}`;m.frustumCulled=false;m.visible=false;m.renderOrder=i-20-20*fam;group.add(m);list.push({m,u,L,look,z,fam,plain,lip});yield;
+ const m=new THREE.Mesh(geo,plain);m.name=`around ${look} ${z}`;m.frustumCulled=false;m.visible=false;m.renderOrder=i-20-20*fam;if(lip)m.userData.alt=[lip];group.add(m);list.push({m,u,L,look,z,fam,plain,lip});yield;
  }
  beads=yield*chains();group.add(beads.q);DIVE.root.add(group);made=list;
  }
@@ -5383,15 +5391,15 @@ function*diveSend(s){
  for(const t of L.tex){yield*sendPicture(t);on();}
  s.primed=true;
 }
-const ASK_LOST=.19,ASK={q:[],cur:null,own:[],o:null,texts:0,done:new Set(),k:1,went:0,last:0,per:0,gaps:[],quiet:0,lost:[]};
-const askCost=p=>(p.v?20+11e-3*p.v.length+5e-3*p.f.length:20);
+const ASK_LOST=.17,ASK={q:[],cur:null,own:[],o:null,texts:0,done:new Set(),k:1,went:0,last:0,per:0,gaps:[],quiet:0,lost:[]};
+const askCost=p=>p.ms||20;
 function askFrame(s,t){
  const A=ASK,gap=t-A.last;A.last=t;if(!(gap>0&&gap<5000))return;
  A.gaps.push(gap);if(A.gaps.length>15)A.gaps.shift();A.per=Math.max(A.gaps.slice().sort((a,b)=>a-b)[A.gaps.length>>1],s.frameRate>0?1000/s.frameRate:0);
  const n=Math.round(gap/A.per)-1;if(n>0){A.quiet=0;A.lost.push([t,n]);if(A.cur)A.cur.lost+=n;}else A.quiet++;
 }
-function askMay(ms){
- const A=ASK,now=performance.now(),n=Math.round(ms/A.per),all=ASK_LOST*1000/A.per;if(A.quiet<3)return false;
+function askMay(ms,quiet=3){
+ const A=ASK,now=performance.now(),n=Math.round(ms/A.per),all=ASK_LOST*1000/A.per;if(A.quiet<quiet)return false;
  while(A.lost.length&&A.lost[0][0]<now-1000)A.lost.shift();let l=0;for(const x of A.lost)if(x[0]>now+ms-1000)l+=x[1];
  return l===0||l+n<=all||now-A.went>1500;
 }
@@ -5407,7 +5415,8 @@ function askTurn(){
  A.k=Math.max(.02,Math.min(3,.5*A.k+.5*c.lost*A.per/c.ms));A.cur=null;askWords(c.q);return true;
  }
  while(A.q.length&&!diveLate()){
- const p=A.q[0],ms=askCost(p);if(!askMay(ms*A.k))return false;A.q.shift();if(p.v)A.texts--;
+ let i=-1;A.q.forEach((p,j)=>{if((i<0||askCost(p)>askCost(A.q[i]))&&askMay(askCost(p)*A.k))i=j;});if(i<0)return false;
+ const p=A.q.splice(i,1)[0],ms=askCost(p);if(p.v)A.texts--;
  const n=r.info.programs.length,m=p.m||askOwn(p);sendAsk(p.m?p:{o:A.o,m});if(p.o)SEND.draw.push(p);if(r.info.programs.length===n)continue;
  const gl=r.getContext(),ext=r.extensions.has('KHR_parallel_shader_compile'),sync=!ext&&gl.fenceSync?gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0):null;gl.flush();
  A.went=performance.now();A.cur={q:r.properties.get(m).currentProgram,ms,t0:performance.now(),at:0,lost:0,ext,sync};return true;
@@ -5426,15 +5435,15 @@ function askWords(q){
  return true;
 }
 function*askTexts(){
- const list=FORMS.table('shaders.list');D3.given(list,FORMS.table('shaders.of'));for(const[v,f]of list)ASK.q.push({v,f});ASK.texts=list.length;
+ const list=FORMS.table('shaders.list'),ms=FORMS.table('shaders.ms')||[];D3.given(list,FORMS.table('shaders.of'));list.forEach(([v,f],i)=>ASK.q.push({v,f,ms:ms[i]}));ASK.texts=list.length;
  if(!HOST.session)yield*askRest();
 }
 function*askRest(){while(ASK.q.length){const p=ASK.q.shift();if(p.v)ASK.texts--;sendAsk(p.m?p:{o:ASK.o,m:askOwn(p)});if(p.o)SEND.draw.push(p);yield true;}}
-function sendDraw(o){
+function sendDraw(o,cam){
  const r=GL.renderer,sc=SEND.sc=SEND.sc||new THREE.Scene(),rt=SEND.rt=SEND.rt||new THREE.WebGLRenderTarget(4,4,{samples:HOST.session?4:0}),was=r.getRenderTarget(),xr=r.xr.enabled,ar=r.autoClear;
  if(!SEND.cam){const c=SEND.cam=new THREE.PerspectiveCamera(50,1,0.1,10);c.position.set(0,1e5,0);c.lookAt(0,2e5,0);c.updateMatrixWorld();}
  sc.children=GL.scene.children.filter(x=>x.isLight).concat(o);r.xr.enabled=false;r.autoClear=false;
- try{r.setRenderTarget(rt);r.render(sc,SEND.cam);}finally{r.setRenderTarget(was);r.xr.enabled=xr;r.autoClear=ar;sc.children=[];}
+ try{r.setRenderTarget(rt);r.render(sc,cam||SEND.cam);}finally{r.setRenderTarget(was);r.xr.enabled=xr;r.autoClear=ar;sc.children=[];}
 }
 function*sendPicture(t){
  const r=GL.renderer,im=t.image,d=im.data,deep=t.isDataArrayTexture?im.depth:1,red=t.format===THREE.RedFormat,B=red?1:4,bytes=im.width*im.height*B;
@@ -5473,11 +5482,12 @@ function*diveDone(){
 function diveKinds(){
  const G=new THREE.Group(),t=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),g=new THREE.PlaneGeometry(1,1),flat={transparent:true,depthTest:false,depthWrite:false};t.needsUpdate=true;
  for(const o of[{map:t,...flat},{map:t,...flat,side:THREE.DoubleSide},{map:t,transparent:true,alphaTest:0.1},{color:0xffffff,...flat}])G.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial(o)));
- if(XR.warmed)XR.warmed.traverse(o=>{if(o.material)ASK.q.push({o,m:o.material});});
+ if(XR.warmed)XR.warmed.traverse(o=>{if(o.material&&!o.isMesh)ASK.q.push({o,m:o.material});});
  XR.warmed2=G;return{group:G};
 }
 function*divePanels(){
  if(!HOST.session)return;
+ {const s=HOST.session,b=s.environmentBlendMode;XR.clear=!(b&&b!=='opaque')&&HOST.mode!=='immersive-ar';}
  if(document.fonts&&!XR.fontOK){let in_=false;Promise.all([document.fonts.load(vfont(30,700)),document.fonts.load(vfont(30))]).then(()=>{XR.fontOK=1;TXW.clear();}).catch(()=>{}).then(()=>{in_=true;});const t0=performance.now();while(!in_&&performance.now()-t0<1500)yield LOAD_WAIT;}
  if(APP.mode==='story')updateStoryDOM(storyT(APP.t));XR.last=[];
  for(const P of[XR.main,XR.foot]){
@@ -5490,6 +5500,15 @@ function*diveOnce(){
  const r=GL.renderer,ts=storyT(APP.t),S=storyState(ts,storyOwn());storyCam(ts);yield LOAD_REST;
  const c=r.getClearColor(new THREE.Color()),k=r.getClearAlpha();try{updateSets(S,ts,0,true);updateLight(true);}finally{r.setClearColor(c,k);}yield LOAD_REST;
  sendDraw(GL.rig);yield LOAD_REST;
+}
+function*diveThrough(){
+ if(!HOST.session||APP.mode!=='story')return;const r=GL.renderer,L=FORMS.table('shaders.at')||{},c=r.getClearColor(new THREE.Color()),k=r.getClearAlpha(),cam=new THREE.PerspectiveCamera(100,1,.05,50);
+ const set=t=>{const S=storyState(t,storyOwn());try{updateSets(S,t,0,true);}finally{r.setClearColor(c,k);}};set(storyT(APP.t));yield LOAD_REST;const at=L[DIVE.ar?'ar':'vr']||[];let n=0;
+ for(const Z of at){
+ const t0=performance.now();while(loadPaced()&&!askMay(20,1)&&performance.now()-t0<1500)yield LOAD_WAIT;
+ set(diveTAt(Z));yield true;
+ cam.position.copy(D3.u.uSeat.value).applyMatrix4(DIVE.root.matrixWorld);cam.up.set(0,1,0);cam.lookAt(DIVE.root.getWorldPosition(new THREE.Vector3()));cam.updateMatrixWorld();sendDraw(GL.world,cam);LOAD.part=++n/at.length;yield LOAD_REST;
+ }
 }
 {const go=xrStart;xrStart=mode=>(LOAD.done?go(mode):undefined);}
 const BTN=[];
@@ -5520,7 +5539,7 @@ function init(){
  ['Making the headset panels',()=>{const r=GL.renderer,go=r.compile;r.compile=()=>{};try{xrWarm();}finally{r.compile=go;}}],
  ['Making the headset panels',()=>diveSend(diveKinds()),true,1,true],
  ['Making the headset panels',divePanels,true,2,true],
- ['Preparing the graphics',diveFirst,true,40],['Preparing the graphics',diveOnce,true,1,true],
+ ['Preparing the graphics',diveFirst,true,40],['Preparing the graphics',diveThrough,true,2,true],['Preparing the graphics',diveOnce,true,1,true],
  ['Making the headset panels',function*(){yield LOAD_REST;LOAD.done=true;btnHold(true);initEnd();}]);
  loadSay();
  if(HOST.session)loadNext();else loadStep();
