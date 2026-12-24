@@ -189,7 +189,7 @@
   "d.note": {"en": "How many of its proteins are partners of CDK5, and how many chance would give. Diseases as in the Disease Ontology. A tie is a place to look, not a cause."},
   "tab.scenes": {"en": "Scenes"},
   "tab.protein": {"en": "Proteins"},
-  "credits": {"en": "Cells: the H01 volume of the human temporal cortex (Shapson-Coe et al., Science 2024; CC BY 4.0). Brain: FreeSurfer's average surface and the MNI ICBM152 average. Molecules: the Protein Data Bank. The map: the Menche lab's CDK5_data by Christiane Hütter; Reactome, Gene Ontology, Disease Ontology. Voice: synthetic."},
+  "credits": {"en": "Cells: the H01 volume of the human temporal cortex, tissue removed in an operation and published without a name (Shapson-Coe et al., Science 2024; CC BY 4.0). Brain: FreeSurfer's average surface and the MNI ICBM152 average. Molecules: the Protein Data Bank. The map: the Menche lab's CDK5_data by Christiane Hütter; Reactome, Gene Ontology, Disease Ontology. Voice: synthetic."},
   "scene.brain": {"en": "The brain"},
   "scene.brain.about": {"en": "The average human brain, whole, never folded or shrunken."},
   "scene.neuron": {"en": "One cell"},

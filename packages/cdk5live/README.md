@@ -29,9 +29,8 @@ the map and its diseases are yours to explore. It is the story *The switch that 
 - **Drawn by hand, from what is known**: the synapse and the growth cone (sculpted; no one's own), p35's first part and its
   tail of fat, the peptide, the RNA, tau's loose thread, who stands where in the crowd, every colour.
 - **Permission**: `packages/cdk5`'s for the map. The rest is open data with its source named.
-  **For the owner to decide**: H01 is a published, openly licensed volume without any detail of the person, but the tissue
-  came from someone's operation. The app's rule is *no patient data*; the story says no more than *a real human brain*. If
-  the rule means this too, `src/models/neuron.py` needs another cell (a mouse's from MICrONS would do), and the second chapter
-  two new sentences.
+  H01 is a published, openly licensed volume that does not name the person, but the tissue came from someone's operation, and the
+  app's rule is *no patient data*. The owner decided on 24 December 2026: keep it, credited (the credits name the source and
+  that the tissue was removed in an operation). Still open: the map's colours are ours; the authors are asked first.
 
 What is illustrative, and why it is still right: `src/README.md`. Its sources are `src/`.
