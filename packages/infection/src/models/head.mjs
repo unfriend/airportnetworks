@@ -15,7 +15,7 @@ for (const [k, t] of Object.entries(meta.arrays)) { const b = fs.readFileSync(pa
 const one = n => { const m = F.mesh(A[n + '_pos'], A[n + '_idx'], { col: A[n + '_col'], rough: A[n + '_rgh'], nrm: A[n + '_nrm'], kind: A[n + '_kind'] }); m.kinds = true; return m; };
 
 const plate = one('plate'), wall = one('wall'), plain = one('wallb'), all = F.bvh([plate, wall]);
-for (const [m, lo] of [[plate, .10], [wall, .21], [plain, .21]]) {
+for (const [m, lo] of [[plate, .10], [wall, .32], [plain, .32]]) {
   F.light(m, { bvh: all, reach: 1.9, rays: 64, sun: KEY, spread: 16 });
   for (let i = 0; i < m.ao.length; i++) m.ao[i] = lo + (1 - lo) * m.ao[i];       // (a cut head is lit for the eye, not by physics)
 }

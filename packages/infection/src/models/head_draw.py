@@ -248,10 +248,10 @@ def regions(work, new=False):
 LOOK = {   # as it shows: its own colour, what is pale in it (fat, dense bone, white matter), what is dark in it (blood, marrow, a cleft); roughness, wetness
   'skin': ('#c98f78', '#e2b59c', '#a5614f', .46, .25), 'fat': ('#d9b06f', '#eed6a4', '#a96a42', .42, .55), 'soft': ('#a8625a', '#dba988', '#7c3a38', .50, .45),
   'bone': ('#ead9bb', '#f7ecd6', '#c9a585', .42, .30), 'spongy': ('#c79f7f', '#efdcbd', '#8a4a3d', .55, .40), 'dura': ('#8d6a62', '#d9c6b8', '#4d2a2a', .40, .55),
-  'brain': ('#b99a92', '#e4d5c6', '#6a3d3d', .46, .45), 'white': ('#e3d6c8', '#efe6da', '#b99a8d', .44, .45), 'csf': ('#5c3a3a', '#a98a80', '#331c1e', .30, .70), 'stem': ('#d3bfb0', '#e9dccd', '#a07a70', .46, .45),
+  'brain': ('#b99a92', '#e4d5c6', '#6a3d3d', .46, .45), 'white': ('#e3d6c8', '#efe6da', '#b99a8d', .44, .45), 'csf': ('#6a4440', '#ab8c82', '#432626', .30, .70), 'stem': ('#d3bfb0', '#e9dccd', '#a07a70', .46, .45),
   'cereb': ('#b08a80', '#ecdfce', '#6a3b3a', .46, .45), 'cart': ('#cfdad6', '#eef3ef', '#9fb0ac', .26, .60), 'tong': ('#a94a42', '#e0a488', '#742a2a', .44, .55), 'musc': ('#9c3f39', '#dca183', '#6c2527', .44, .55),
   'nape': ('#9c443c', '#e2b482', '#6f2a2a', .46, .50), 'palate': ('#c4766b', '#e8bda2', '#93403f', .40, .60), 'gum': ('#cc8a7c', '#ecc7ae', '#a05550', .38, .60), 'gland': ('#d09a7c', '#ebc7a4', '#a2604f', .42, .55),
-  'teeth': ('#efe6cf', '#fffaf0', '#d8c39c', .16, .85), 'gap': ('#3a1c1c', '#7a4a42', '#1e0d0e', .30, .7), 'pulp': ('#c98a78', '#dcae9a', '#9c5a50', .4, .5), 'disc': ('#cfc0a4', '#e9dfc9', '#a78f78', .40, .45), 'gullet': ('#b2736b', '#dcac98', '#7e4040', .42, .55),
+  'teeth': ('#efe6cf', '#fffaf0', '#d8c39c', .16, .85), 'gap': ('#5c2c28', '#8a5248', '#3a1a18', .30, .7), 'pulp': ('#c98a78', '#dcae9a', '#9c5a50', .4, .5), 'disc': ('#cfc0a4', '#e9dfc9', '#a78f78', .40, .45), 'gullet': ('#b2736b', '#dcac98', '#7e4040', .42, .55),
 }
 if __name__ == '__main__':
     from PIL import Image, ImageDraw

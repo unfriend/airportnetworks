@@ -70,9 +70,14 @@ Chapters: the end of *breath* (119 to 126 s, .33 to .25 m a view unit), *inside*
   there.
 - The soft palate round SITE: the plane is y = 0 within the relief, the lining in the colour the SPEC lays down
   (`#d98f86` lit), the loose layer under it with its glands and small vessels, then muscle. The sizes are right; the
-  pattern of the glands and the vessels is invented.
-- The section is lit for the eye, not by physics: the bake is floored (the cut face at .10, the far half at .21) and
-  the far half is given a soft head-lamp term, so the cavity reads as warm and open rather than black.
+  pattern of the glands and the vessels is invented. **The layers are set to the lawn's own cut face** (`carpet.js`),
+  so the hand-over cannot be seen: the lining .005 cm (the bead's width is taken down to that at SITE), a pale band to
+  about .011 cm, the loose layer with the glands to about .09 cm, muscle below. Under a view about a centimetre wide
+  (`uFine`) the pictures are past their grain and the flesh goes on in those colours alone, which is also what keeps
+  the pictures from breaking into their blocks so close up.
+- The section is lit for the eye, not by physics: the bake is floored (the cut face at .10, the far half at .32) and
+  the far half is given a soft head-lamp term with a floor of its own, so the deepest channels read as a shaded
+  lining, dark red, never black.
 
 ## The opening front (the hall must match it)
 
@@ -81,15 +86,25 @@ point (.175, 1.529, 0) m), **radius 34 · head_open^1.25 cm**. At 1 the whole he
 `hall_you` should let its skin go over the same ball; the front is this set's definition, since the hall's had none
 when this was built.
 
+## What the hall's own head did to this section
+
+The black line along the roof of the nose and the black patches behind the throat at 126 to 135 s were never holes in
+this set: they were the hall's own head. Its skin is drawn on both sides (`side: THREE.DoubleSide` in `hall.js`), so
+inside the opened head its far side stood between the eye and these walls — from behind, and from within where the
+model's own mouth and nasal floor reach across the plane. With this set's walls hidden the same dark surface filled
+the whole hollow; with the hall away (`look.mjs`, the set by itself) there was never any black. The cure is in
+`hall.js`, one line in its cut: inside the opening front it lets go what faces away from the eye, and what the far
+side turns towards the eye from within. Nothing of its silhouette, its rim or its hair is touched.
+
 ## What is weak
 
 - The lining bead stands almost square to the pictures' plane, so where it faces the eye it takes its colour stretched
   and goes soft; about 144 s it reads as a blurred pale band. Only its own relief (the house grain) breaks it.
-- The deep channels under the middle and top shelves go nearly black at the middle widths; a floor was lifted into
-  them, but they are darker than a dissection shows.
-- Round 145 to 147 s everything is magnified past the finest picture (.0012 cm a pixel) and goes soft until the lawn's
-  carpet takes over at the hand-over.
-- While the front moves (around 322.5 s) its edge shows as a circle drawn across the section.
+- The scallops of the throat's roof still show a slight waver against the bone about 142 s.
+- A few faint patches of the baked shade show on the cut face just before the lawn takes over; the layers' own shading
+  carries most of it, not all.
+- From about 148 s the lawn's cut face and this one stand in the same plane; the lawn's patch ends in a straight edge
+  about 311.3 s as the view widens again, which is the lawn's reach, not this set's.
 - Nothing of this has been seen on a headset: untested.
 
 ## How to rebuild
@@ -104,6 +119,7 @@ The steps may be named one at a time: `draw` the outlines (cached in `<work>/dra
 `wall` the far half's field and mesh, `paint` the three pictures, `mesh` the cut face, the lining, the hairs and the
 pictures as AVIF, `air` the flow with the streams and the places where droplets stick. Each step draws a picture of
 itself in the work folder (`draw-nose.png`, `paint-nose.png`, `flow.png`). `head.mjs` bakes the light and writes the
-one data file (about 1.9 MB zipped, 2.7 MB open; the budget is 1.6 MB of data and 20 MB of pictures).
+one data file (1.5 MB zipped, 2.3 MB open, against a budget of 1.6 MB; the three pictures are 640x992, 1280x1034 and
+1400x875, about 17 MB on a device, against 20 MB).
 Pictures: `node packages/infection/src/look.mjs head --p trip_at:139,head_open:1,head_air:1,head_catch:1 --out x.png`,
 and the built story with `src/build.mjs` and `src/shot.mjs "122,131,138,141.5,144.5,313,322"`.

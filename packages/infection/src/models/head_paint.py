@@ -12,7 +12,7 @@ from numba import njit, prange
 from PIL import Image, ImageDraw
 import head_draw as D
 
-PICS = {'whole': (-10., -20., 24.5, 38., 784, 1216), 'nose': (-8.95, -5.35, 13., 10.5, 1632, 1318), 'site': (-1.82, -1.42, 3.64, 2.275, 3000, 1875)}   # lower left corner, size (cm), pixels
+PICS = {'whole': (-10., -20., 24.5, 38., 640, 992), 'nose': (-8.95, -5.35, 13., 10.5, 1280, 1034), 'site': (-1.82, -1.42, 3.64, 2.275, 1400, 875)}   # lower left corner, size (cm), pixels
 KEYS = list(D.LOOK) + ['lining', 'mucosa', 'vestibule', 'sinus', 'hair']
 K = {k: i for i, k in enumerate(KEYS)}
 GX, GY, GS, GW, GH = -11., -19., .025, 1080, 1520               # the coarser grid the directions and the brain's folds are worked out on
@@ -157,7 +157,10 @@ def paint(Lb, Db, Da, Ve, Vb, x0, y0, px, C, S, Sul, Tree, Edge, ID):
             elif l == ID[15] or l == ID[16] or l == ID[17]:                       # the soft palate, the gum, glands: lobules among strands
                 f1 = along(C, S, x, y, .05, .4, 111); f2 = along(C, S, x, y, .018, .25, 112); q = .02 * fbm(x / .07, y / .07, 113, 2); c1, c2, w = cells((x + q) / .062, (y - q) / .055, 114); e1, e2, _ = cells((x + q) / .0165, (y + q) / .0165, 116)
                 gl = sm(-.12, .22, fbm(x / .30, y / .24, 115, 2) + (.12 if l != ID[16] else -.25)); ve = Ve[j, i]
-                m = (1 - gl) * (.34 * f1 + .28 * f2) + gl * (.55 * sm(.7, .2, c1) - .55 * sm(.14, .0, c2 - c1) + .30 * sm(.6, .1, e1) - .18) - .95 * ve + .2 * sm(.24, .10, a); h = .005 * f1 + .002 * f2 + gl * (.009 * sm(.7, .0, c1) + .0022 * sm(.7, .0, e1)) - .004 * ve
+                lay = sm(.0130, .0048, a); deep = sm(.080, .115, a)                   # the layers the lawn shows at SITE: cells to 50 um, then loose tissue with its glands, muscle under 1 mm
+                gl = gl * (1 - lay) * (1 - .75 * deep) + .12 * deep
+                m = (1 - gl) * (.34 * f1 + .28 * f2) + gl * (.55 * sm(.7, .2, c1) - .55 * sm(.14, .0, c2 - c1) + .30 * sm(.6, .1, e1) - .18) - .95 * ve + .70 * lay - .30 * deep + .10 * sm(.24, .10, a)
+                h = .005 * f1 + .002 * f2 + gl * (.009 * sm(.7, .0, c1) + .0022 * sm(.7, .0, e1)) - .004 * ve
             elif l == ID[18]:                                                     # teeth
                 f1 = along(C, S, x, y, .02, .3, 121); m = .55 * sm(.09, .055, d) * sm(-1.05, -1.35, y) * sm(-2.95, -2.65, y) - .15 + .15 * f1; h = .002 * sm(.0, .06, d)
             elif l == ID[19]:                                                     # a disc: rings of fibres round a soft middle
@@ -172,7 +175,7 @@ def paint(Lb, Db, Da, Ve, Vb, x0, y0, px, C, S, Sul, Tree, Edge, ID):
                 q = .35 * fbm(x / 1.1, y / .8, 171, 2); ed = look2(Edge, x, y); ve = Vb[j, i] * (1 - ed) * (1. if l != ID[25] else .55)
                 mo = fbm(x / .62, y / .46, 177, 3); c1, c2, w = cells(x / .052, y / .046, 178); pit = sm(.24, .08, c1) * (1. if w > .66 else 0.); fold = along(C, S, x, y, .075, .5, 179)
                 m1 = .30 * mo - .40 * ve + .08 * noise(x / .03, y / .03, 180) - .22 * pit + .07 * fold
-                h1 = .0060 * mo + .0046 * ve - .0024 * pit + .0030 * fbm(x / .075, y / .06, 181, 3) + .0032 * fold + .0009 * noise(x / .016, y / .016, 182)
+                h1 = .0060 * mo - .0016 * ve - .0024 * pit + .0030 * fbm(x / .075, y / .06, 181, 3) + .0032 * fold + .0009 * noise(x / .016, y / .016, 182)
                 t = sm(-6.55, -7.05, x + .22 * (y - 1.) + .16 * fbm(x / .4, y / .4, 194, 2)) if l != ID[25] else 0.
                 if t > 0:
                     c1, c2, w = cells(x / .085, y / .085, 191); pit = sm(.26, .10, c1) * (1. if w > .55 else .25); m1 += t * (.18 * fbm(x / .12, y / .12, 192, 3) - .34 * pit - .8 * m1); h1 += t * (.002 * fbm(x / .05, y / .05, 193, 2) - .0032 * pit - .6 * h1)
@@ -269,7 +272,7 @@ def pictures(work):
     return out
 
 
-WALL = {'lining': ('#d98f86', '#efc3b0', '#a8504c', .20, .95), 'mucosa': ('#c4706a', '#e6a79a', '#8a2f35', .22, 1.0), 'vestibule': ('#c08a74', '#d9ab93', '#7c4a3c', .50, .30), 'sinus': ('#c99a86', '#e8cdb8', '#9c5a50', .30, .80), 'hair': ('#33211a', '#5a4032', '#1c110d', .42, .30)}
+WALL = {'lining': ('#d98f86', '#efc3b0', '#a8504c', .34, .46), 'mucosa': ('#c4706a', '#e6a79a', '#8a2f35', .34, .50), 'vestibule': ('#c08a74', '#d9ab93', '#7c4a3c', .50, .30), 'sinus': ('#c99a86', '#e8cdb8', '#9c5a50', .34, .55), 'hair': ('#33211a', '#5a4032', '#1c110d', .42, .30)}
 def look(k): return D.LOOK.get(k) or WALL[k]
 
 

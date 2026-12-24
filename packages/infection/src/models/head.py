@@ -62,12 +62,13 @@ def lip(poly, S, bare, width, high, name, seed):
     t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.hypot(*t.T)[:, None]; N = np.stack([t[:, 1], -t[:, 0]], 1)                       # out of the hollow, into the flesh
     q = P + N * .05; inn = shapely.contains_xy(S, q[:, 0], q[:, 1]) & ~shapely.contains_xy(bare, q[:, 0], q[:, 1]); on = np.clip(nd.gaussian_filter1d(nd.binary_erosion(inn, iterations=1).astype(float), 1.2, mode='wrap'), 0, 1)
     e = np.column_stack([P, 0 * P[:, 0]]); z = high * (1 + .45 * HW.noise3(e, .32, seed) + .25 * HW.noise3(e, .11, seed + 1)) * on; w = width * (1 + .28 * HW.noise3(e, .45, seed + 2)) * (.15 + .85 * on)
-    if name == 'lining': c = sm(.30, 2.4, np.hypot(P[:, 0] * .8, P[:, 1] * 2.2)); z = z * c; w = width + (w - width) * c
+    if name == 'lining':                                              # at SITE the lawn takes over: there the bead is the .005 cm the lawn's cells stand, and flat
+        c = sm(.22, 2.2, np.hypot(P[:, 0] * .8, P[:, 1] * 2.2)); z = z * c; w = .005 + (w - .005) * c
     else: c = np.ones(len(P))
-    ROW = [(1., .0, .35), (.74, .62, .30), (.44, 1., -.05), (.17, .84, -.62), (.03, .34, -.95), (-.03, -.5, -1.), (.03, -2.4, -1.)]      # how far into the flesh (of the width), how high, how its normal leans
+    ROW = [(1., .0, .35), (.74, .62, .30), (.44, 1., -.05), (.17, .84, -.62), (.03, .34, -.95), (-.03, -.5, -.92), (.04, -1.5, -.62)]      # how far into the flesh (of the width), how high, how its normal leans
     m = len(P); V = []; Nn = []
     for d, h, l in ROW:
-        x = w * np.where(np.full(m, d) < 0, d * c * on, d); V.append(np.column_stack([P + N * x[:, None], z * h + .0004 if h >= 0 else np.minimum(-.002, z * h) - (.03 if h < -1 else 0) * on])); lean = l * np.clip(z / high, 0, 1.2) if h >= 0 else np.full(m, l); up = np.sqrt(np.maximum(.02, 1 - lean ** 2)); Nn.append(np.column_stack([N * lean[:, None], up]))
+        x = w * np.where(np.full(m, d) < 0, d * c * on, d); V.append(np.column_stack([P + N * x[:, None], z * h + .0004 if h >= 0 else np.minimum(-.002, z * h) - (.014 if h < -1 else 0) * on])); lean = l * np.clip(z / high, 0, 1.2) if h >= 0 else np.full(m, l); up = np.sqrt(np.maximum(.02, 1 - lean ** 2)); Nn.append(np.column_stack([N * lean[:, None], up]))
     V, Nn = np.concatenate(V), np.concatenate(Nn); Nn /= np.linalg.norm(Nn, axis=1)[:, None]; F = []
     for j in range(len(ROW) - 1):
         a = np.arange(m) + j * m; b = np.roll(np.arange(m), -1) + j * m; ok = (on > .02) | (np.roll(on, -1) > .02); F += [np.column_stack([a, a + m, b])[ok], np.column_stack([b, a + m, b + m])[ok]]
@@ -89,7 +90,7 @@ def walls(work, lv, sinus):
     n = HW.noise3(V, .9, 31); m = HW.noise3(V, .33, 32); col = col * (1 + .13 * n + .08 * m)[:, None]
     col = mix('#cd9a72', .75 * sm(2.9, 4.1, y + .25 * n) * sm(-6.4, -5.2, x) * sm(.4, -.6, x))                                       # the smelling skin under the roof: yellower
     col = mix('#a4444a', .40 * sm(.35, 1.4, -z) * (x > -6.6) * (y > -.8) * (x < 1.0)); col = mix('#c9917a', .5 * sm(-6.6, -7.6, y))
-    col = mix('#b87f68', .92 * sm(-6.55, -7.05, x + .22 * (y - 1.) + .12 * m) * (y > -1.6)); col = mix('#d98f86', .85 * sm(-.16, -.02, z) + .8 * np.exp(-((x / 1.2) ** 2 + (y / .25) ** 2)))
+    col = mix('#b87f68', .92 * sm(-6.55, -7.05, x + .22 * (y - 1.) + .12 * m) * (y > -1.6)); col = mix('#d98f86', .40 * sm(-.085, -.012, z) + .8 * np.exp(-((x / 1.2) ** 2 + (y / .25) ** 2)))   # (the lining's colour where the wall comes up to the cut)
     k = np.full(len(V), K['mucosa']); s = np.zeros(len(V), bool)
     for g in sinus: s |= shapely.contains_xy(g.buffer(.25), x, y)
     k[s] = K['sinus']; col[s] = lin('#c99a86') * (1 + .10 * n + .08 * m)[s][:, None]; return V, N, F, k, np.clip(col, 0, 1)
@@ -197,7 +198,7 @@ if __name__ == '__main__':
         P = np.load(os.path.join(work, 'pics.npz')); from PIL import Image
         for k in HP.PICS:
             f = os.path.join(work, 'raw', k + '.avif'); Image.fromarray(P[k]).save(f, quality=int(os.environ.get('HEAD_Q', 50)), subsampling='4:4:4', speed=3); print('  %s.avif: %d kB' % (k, os.path.getsize(f) // 1024))
-        L = [HP.look(n) for n in NAMES]; r3 = lambda a: [round(float(v), 3) for v in a]; dump(work, {}, dict(hair=K['hair'], pics={k: list(v[:4]) for k, v in HP.PICS.items()}, pale=[r3(lin(l[1]) / np.maximum(lin(l[0]), .004)) for l in L], dark=[r3(lin(l[2]) / np.maximum(lin(l[0]), .004)) for l in L]))
+        L = [HP.look(n) for n in NAMES]; r3 = lambda a: [round(float(v), 3) for v in a]; dump(work, {}, dict(hair=K['hair'], palate=K['palate'], pics={k: list(v[:4]) for k, v in HP.PICS.items()}, pale=[r3(lin(l[1]) / np.maximum(lin(l[0]), .004)) for l in L], dark=[r3(lin(l[2]) / np.maximum(lin(l[0]), .004)) for l in L]))
     if 'air' in steps:
         W = flow(work); P = streams(W); C = caught(work, W, P); print('  %d streams, %d caught' % (len(P), len(C))); b = np.array(BOX); q = lambda a: np.clip((a - b[:3]) / b[3:] * 65535, 0, 65535).astype(np.uint16).ravel()
         dump(work, dict(air_path=q(P), air_catch=q(C[:, :3]), air_when=np.round(C[:, 3] * 255).astype(np.uint8)), dict(pts=PTS, box=list(BOX)))

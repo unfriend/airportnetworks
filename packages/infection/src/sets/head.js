@@ -8,7 +8,8 @@ SETS.head = function (K) {
   const M = MODELS.meta('head'), PIC = Object.keys(M.pics), v3 = a => new THREE.Vector3(...a), v4 = a => new THREE.Vector4(...a);
   // Close up the cut and the walls are three pictures over the plane, one inside the other (models/head_paint.py): red what is pale or dark in a
   // tissue, green and blue the slope of its fine relief. The finer one comes in softly from its own border, so no border shows.
-  const U = { uPale: { value: M.pale.map(v3) }, uDark: { value: M.dark.map(v3) }, uPicB: { value: PIC.map(k => v4(M.pics[k])) } };
+  const fine = { value: 1 };                                                      // 1 while the pictures hold their grain, 0 once the lawn's own cut face takes the near view
+  const U = { uPale: { value: M.pale.map(v3) }, uDark: { value: M.dark.map(v3) }, uPicB: { value: PIC.map(k => v4(M.pics[k])) }, uFine: fine };
   PIC.forEach((k, i) => { U['uPic' + i] = { value: MODELS.tex('head', k) }; U['uPic' + i].value.anisotropy = 2; });
   const HEAD = `
 #ifdef attribute
@@ -16,25 +17,32 @@ attribute vec4 aKind;
 #endif
 flat varying vec4 vK; varying vec3 vCm;
 `, FHEAD = `
-uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2;
+uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2; uniform float uFine;
 float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size; return smoothstep(a, b, min(e.x, e.y)); }
 `, BODY = `
   { vec2 u0 = (vCm.xy - uPicB[0].xy) / uPicB[0].zw, u1 = (vCm.xy - uPicB[1].xy) / uPicB[1].zw, u2 = (vCm.xy - uPicB[2].xy) / uPicB[2].zw;
     vec3 s = mix(vec3(0.5), texture2D(uPic0, u0).rgb, hIn(u0, uPicB[0].zw, 0.0, 1.5));
-    s = mix(s, texture2D(uPic1, u1).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40)); s = s * 2.0 - 1.0;
+    s = mix(s, texture2D(uPic1, u1).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40));
+    s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z)) * uFine); s = s * 2.0 - 1.0;   // (a face steep to the plane takes its picture stretched, and under the lawn's width the picture is past its grain: there the flesh keeps its own colour)
     int k = int(vK.x + 0.5); bool hair = k == HAIR; if (hair) s = vec3(0.0);
     m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
-    vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (1.0 / 255.0); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0); }
-`.replace('HAIR', M.hair);
+    vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (1.0 / 255.0); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
+    if (k == PALATE) {                                                             // round SITE the lawn goes on under this face: the same layers, at the same depths, whatever the width
+      float d = -vCm.y * 1.0e4, near = (1.0 - smoothstep(0.9, 2.1, abs(vCm.x))) * (1.0 - smoothstep(0.22, 0.45, -vCm.y)) * (1.0 - uFine);
+      vec3 lay = mix(vec3(0.80, 0.47, 0.37), vec3(0.42, 0.12, 0.10), smoothstep(900.0, 1150.0, d));
+      lay = mix(vec3(0.86, 0.55, 0.42), lay, smoothstep(26.0, 110.0, d)); m.col = mix(m.col, lay * (0.86 + 0.28 * (s.r * 0.5 + 0.5)), near * step(0.0, d));
+      m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);   // (so close, the baked shade of a whole head would show as patches: the layers carry it)
+    } }
+`.replace('HAIR', M.hair).replace('PALATE', M.palate);
   // the far half lies in its own shadow: a cut head is lit for the eye, so what faces you is lit as if the light came with you
-  const INTO = ' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.30 + 0.55 * fc); m.sun = max(m.sun, 0.50 * fc * fc); }';
+  const INTO = ' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; }   // (the deepest places are a shaded lining, dark red, never black)   // (a deep recess is dark red, never black)';
   const open = { value: new THREE.Vector4(0, 0, 0, 0) }, NOSE = [-7.5, .6, 0];     // the front the near half goes by
   const skin = (g, o) => {
-    const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, coat: .5, rough: .4, wrap: .26, head: HEAD, fhead: FHEAD, last: 'vK = aKind; vCm = position * uBox1 + uBox0;', uniforms: U, gone: open,
+    const m = new THREE.Mesh(g, FX.solid(set, Object.assign({ geo: g, coat: .34, rough: .42, wrap: .26, head: HEAD, fhead: FHEAD, last: 'vK = aKind; vCm = position * uBox1 + uBox0;', uniforms: U, gone: open,
       body: BODY.replace('RELIEF', '0.42') + INTO, grain: { tile: 3, scale: 14, bump: .22, col: .06, rough: .14 } }, o)));
     m.frustumCulled = false; G.add(m); return m;
   };
-  skin(MODELS.geo('head', 'plate'));
+  const face = skin(MODELS.geo('head', 'plate'));
   // the walls, and a plainer cut of the same points for as long as the hall stands round them
   const whole = skin(MODELS.geo('head', 'wall', 0)), light = skin(MODELS.geo('head', 'wall', 1));
 
@@ -61,9 +69,10 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
       const o = Math.max(0, Math.min(1, S.head_open));                            // the front: a ball about the nostril
       G.updateMatrix(); at.set(NOSE[0], NOSE[1], NOSE[2]).applyMatrix4(G.matrix);
       open.value.set(at.x, at.y, at.z, 34 * Math.pow(o, 1.25) * L.k);
-      whole.visible = L.lw < -1.02; light.visible = !whole.visible;
+      whole.visible = L.lw < -1.37; light.visible = !whole.visible;
+      fine.value = L.win(9, 9, -2.00, -2.32);                                   // under about a centimetre the pictures are past their grain: the flesh goes on in its own colours, as the lawn's does
       const a = Math.max(0, Math.min(1, S.head_air)), c = Math.max(0, Math.min(1, S.head_catch)), P = drops.at.iPos, C = drops.at.iCol;
-      mist.value = .22 * a * L.win(9, 9, -1.8, -2.15); air.visible = mist.value > .01;
+      mist.value = .30 * a * L.win(9, 9, -1.15, -1.45); air.visible = mist.value > .01;
       const front = a * 1.22, soft = .06;                                         // how far into the head the breath has come
       for (let i = 0; i < N; i++) {
         const u = (PH[i] + t * SPD[i]) % 1, j = 4 * i, on = Math.max(0, Math.min(1, (front - u) / soft));
