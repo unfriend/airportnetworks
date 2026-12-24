@@ -22,7 +22,7 @@ await Promise.all(list.map(async (P, n) => {
     for (let i = 0; i < P.frames.length; i++) {
       const F = P.frames[i]; if (F.cam) Object.assign(VIEW.cam, F.cam); if (F.js) { const f = new Function('b', 'V', 'CAT', F.js); f(VIEW.b, VIEW, CAT); }
       VIEW.sim(F.t || 0, drive ? (b, t) => drive(b, t, CAT) : null); VIEW.draw(); x.drawImage(document.querySelector('canvas'), (i % cols) * w, Math.floor(i / cols) * h);
-      if (F.label) { x.font = '14px sans-serif'; x.fillStyle = '#fff'; x.fillText(F.label, (i % cols) * w + 6, Math.floor(i / cols) * h + 16); }
+      if (F.label) { x.font = '14px sans-serif'; x.fillStyle = '#fff'; x.fillText(F.label + (VIEW.n ? ' ' + VIEW.n.k + VIEW.n.step + ' ' + VIEW.b.pose + (VIEW.b.act ? '/' + VIEW.b.act.k : '') : ''), (i % cols) * w + 6, Math.floor(i / cols) * h + 16); }
     }
     return c.toDataURL('image/png');
   }, [P, cols, rows, w, h]);

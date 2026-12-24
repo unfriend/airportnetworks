@@ -19,5 +19,5 @@ off = 0; body = b''
 for k, b, t in parts: head['parts'][k] = [off, len(b), t]; b += b'\0' * (-len(b) % 4); body += b; off += len(b)
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 1) % 4) + b'\n'
 open(os.path.join(out, 'cat.bin'), 'wb').write(h + body)
-for f, ql in (('coat', 88), ('fur', 82)): Image.open(os.path.join(work, f + '.png')).resize((N, N), Image.BOX).save(os.path.join(out, f + '.webp'), quality=ql, method=6)
+for f, ql, n in (('coat', 88, N), ('fur', 74, 2 * N)): Image.open(os.path.join(work, f + '.png')).resize((n, n), Image.BOX).save(os.path.join(out, f + '.webp'), quality=ql, method=6)
 print({f: os.path.getsize(os.path.join(out, f)) for f in ('cat.bin', 'coat.webp', 'fur.webp')}, len(v), 'corners', len(M['f']), 'triangles')

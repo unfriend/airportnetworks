@@ -59,6 +59,7 @@ void main() {
   const FUR_F = `
 uniform sampler2D tCoat, tFur; uniform vec3 uKey, uKeyC, uSky, uGround, uEye; uniform float uFade;
 varying vec2 vUv; varying vec3 vN, vC, vW; varying float vH, vLen;
+uniform vec3 uDark, uPale; uniform float uDye;
 void main() {
   vec3 f = texture2D(tFur, vUv).rgb;
   // (far off, a dot of the picture holds many hairs: then a layer covers the share of them that reach it)
@@ -70,6 +71,7 @@ void main() {
     if (cut < 0.03) discard;
   }
   vec3 c = texture2D(tCoat, vUv).rgb; c *= c;
+  if (uDye > 0.0) { float k = smoothstep(0.08, 0.24, (c.g - c.b) / max(c.r, 0.01)); c = mix(c, mix(uDark, uPale, smoothstep(0.30, 0.80, c.r)), k); }   // (another cat: its ginger dyed)
   vec3 N = normalize(vN), V = normalize(uEye - vW), T = normalize(vC);
   if (!gl_FrontFacing && vH == 0.0) N = -N;
   float nl = dot(N, uKey), wrapd = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
@@ -88,20 +90,39 @@ void main() {
 }`;
   // the eyes: a wet ball; the iris lies behind the cornea (seen through it, bent), the slit opens and closes
   const EYE_V = `
-attribute float side; uniform mat3 uEyeR[2]; uniform vec3 uEyeP[2];
-varying vec3 vL, vV, vW, vN;
+attribute float side; attribute vec3 nrm; uniform mat3 uEyeR[2], uHeadR, uJawR; uniform vec3 uEyeP[2], uHeadP, uJawP; uniform float uTong; uniform vec2 uLid;
+varying vec3 vL, vV, vW, vN, vH; varying float vS;
 void main() {
-  int s = int(side + 0.5); mat3 R = s == 0 ? uEyeR[0] : uEyeR[1]; vec3 P = s == 0 ? uEyeP[0] : uEyeP[1];
-  vec4 w = modelMatrix * vec4(P + R * position, 1.0); vW = w.xyz; vL = position; vN = normalize(mat3(modelMatrix) * (R * normalize(position)));
-  vec3 e = (cameraPosition - w.xyz) * mat3(modelMatrix); vV = e * R;
+  vec3 q, n; vS = side; vH = position; vL = position; vV = vec3(0.0);
+  if (side < 1.5) {   // an eyeball: it sits in the head, its iris turns in it
+    int s = int(side + 0.5); mat3 R = s == 0 ? uEyeR[0] : uEyeR[1]; vec3 P = s == 0 ? uEyeP[0] : uEyeP[1], d = uHeadR * position;
+    q = P + d * (1.0 + 0.03 * max(uLid.x, 0.0)); vL = d * R; n = normalize(d);
+    vec4 w0 = modelMatrix * vec4(q, 1.0); vV = ((cameraPosition - w0.xyz) * mat3(modelMatrix)) * R;
+  } else if (side < 2.5) { q = uHeadP + uHeadR * position; n = uHeadR * nrm; }
+  else {   // the lower teeth, and the tongue, which comes out to lick
+    vec3 p = position; if (side > 3.5) { float f = clamp((p.z - 0.012) / 0.034, 0.0, 1.0); p.z += uTong * 0.017 * f; p.y += uTong * (0.004 * f - 0.010 * f * f * f); }
+    q = uJawP + uJawR * p; n = uJawR * nrm;
+  }
+  vec4 w = modelMatrix * vec4(q, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * n);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
   const EYE_F = `
 uniform float uPupil, uFade, uER; uniform vec3 uKey, uKeyC, uSky, uGround, uEye, uIris, uIris2; uniform vec2 uLid;
-varying vec3 vL, vV, vW, vN;
+varying vec3 vL, vV, vW, vN, vH; varying float vS;
+uniform vec3 uPale; uniform float uDye;
 float h1(float n) { return fract(sin(n * 91.7) * 4371.3); }
 void main() {
+  vec3 N0 = normalize(vN), lit0 = uKeyC * 0.75 * max(dot(N0, uKey) * 0.75 + 0.25, 0.0) + mix(uGround, uSky, N0.y * 0.5 + 0.5) * 0.75;
+  if (vS > 1.5) {
+    vec3 V = normalize(uEye - vW); float sp = pow(max(dot(N0, normalize(uKey + V)), 0.0), 40.0);
+    vec3 c; if (vS < 3.5) c = vec3(0.80, 0.74, 0.62) * lit0 + sp * 0.25;
+    else { float deep = smoothstep(0.010, 0.040, vH.z), g = smoothstep(0.0009, 0.0, abs(vH.x)); c = vec3(0.60, 0.20, 0.20) * lit0 * mix(0.25, 1.0, deep) * (1.0 - 0.35 * g) + sp * 0.12 * deep; }
+    gl_FragColor = vec4(sqrt(max(c, 0.0)) * uFade, uFade); return;
+  }
   vec3 v = normalize(vV), n = normalize(vL);
+  // the lids, drawn on the ball: almond when open, meeting low in a soft bow
+  float m = vS < 0.5 ? 1.0 : -1.0; vec2 e = vec2(vH.x * m - 0.16 * vH.z, vH.y) / uER * 1.2; e = vec2(0.9856 * e.x + 0.1692 * e.y, -0.1692 * e.x + 0.9856 * e.y);
+  float bow = 1.0 - e.x * e.x / 0.94, shut = -0.36 * bow + 0.05, hi = mix(0.86 * bow + 0.06, shut, uLid.x), lo = mix(-0.76 * bow - 0.06, shut, uLid.y), over = max(e.y - hi, lo - e.y);
   // into the eye: bent at the cornea, then on to the iris's plane
   vec3 r = refract(-v, n, 0.75); vec3 p = vL / uER; float zi = 0.52, t = (zi - p.z) / min(r.z, -0.15); vec2 q = (p + r * t).xy;
   float d = length(q), a = atan(q.y, q.x), R = 0.80;
@@ -114,13 +135,16 @@ void main() {
   c = mix(c, vec3(0.004, 0.004, 0.006), 1.0 - smoothstep(-0.012, 0.018, slit));
   vec3 white = vec3(0.34, 0.24, 0.19); c = mix(c, white * 0.55, smoothstep(R, R + 0.05, d));
   // the upper lid's shade falls on the ball
-  float shade = mix(0.42, 1.0, smoothstep(0.62, 0.10, p.y - uLid.x * 0.5)); shade *= mix(0.75, 1.0, smoothstep(0.95, 0.6, length(p.xy)));
+  float shade = mix(0.42, 1.0, smoothstep(0.02, 0.42, hi - e.y)); shade *= mix(0.75, 1.0, smoothstep(0.95, 0.6, length(p.xy)));
   vec3 N = normalize(vN), V = normalize(uEye - vW), H = normalize(uKey + V);
   vec3 o = c * (uSky * 0.75 + uKeyC * 0.75) * shade;
   float fr = 0.03 + 0.55 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0); vec3 Rf = reflect(-V, N);
   // (what a wet eye shows: a window's light, the room above, the darker floor)
-  float win = smoothstep(0.90, 0.93, dot(Rf, uKey)) ; float win2 = smoothstep(0.975, 0.985, dot(Rf, normalize(uKey * vec3(-1.0, 0.7, 1.0))));
+  float px = fwidth(e.y) + 0.004;
+  float win = smoothstep(0.90, 0.93, dot(Rf, uKey)); float win2 = smoothstep(0.975, 0.985, dot(Rf, normalize(uKey * vec3(-1.0, 0.7, 1.0))));
   o += fr * mix(uGround * 0.4, uSky, smoothstep(-0.2, 0.6, Rf.y)) * shade + (win * 0.85 + win2 * 0.25) * uKeyC * mix(0.4, 1.0, shade);
+  float hair = 0.94 + 0.06 * sin(e.x * 47.0 + 5.0 * sin(e.x * 11.0)) ; vec3 lid = mix(vec3(0.10, 0.032, 0.020), mix(vec3(0.86, 0.55, 0.30), uPale * 1.25, uDye) * hair, smoothstep(0.045, 0.12, over)) * lit0;
+  o = mix(o, lid, smoothstep(-px, px, over));
   gl_FragColor = vec4(sqrt(max(o, 0.0)) * uFade, uFade);
 }`;
   // the whiskers: ribbons turned to you, never thinner than most of a pixel (thinner is paler)
@@ -181,15 +205,23 @@ void main() {
       return D.ok;
     })());
   }
-  // both eyes in one piece: the front of a ball each
+  // both eyes, the four long teeth, the small ones between them and the tongue in one piece (side: 0 and 1 the eyes, 2 the
+  // head's teeth, 3 the jaw's, 4 the tongue), each in its own bone's frame (m)
   function eyesGeo(r) {
-    const p = [], s = [], ix = [], n = 18, m = 9;
-    for (let e = 0; e < 2; e++) {
+    const p = [], nr = [], s = [], ix = [];
+    const sheet = (n, m, side, fn) => {
       const o = p.length / 3;
-      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, b = (j / m) * 1.62; p.push(r * Math.sin(b) * Math.cos(a), r * Math.sin(b) * Math.sin(a), r * Math.cos(b)); s.push(e); }
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const q = fn(i / n, j / m); p.push(q[0], q[1], q[2]); nr.push(q[3], q[4], q[5]); s.push(side); }
       for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i, b = a + n + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('side', new THREE.BufferAttribute(new Float32Array(s), 1)); g.setIndex(ix);
+    };
+    for (let e = 0; e < 2; e++) sheet(18, 9, e, (u, v) => { const a = u * TAU, b = v * 1.62, x = Math.sin(b) * Math.cos(a), y = Math.sin(b) * Math.sin(a), z = Math.cos(b); return [r * x, r * y, r * z, x, y, z]; });
+    // (cm from the jaw's joint: x, an angle down from level, how far out)
+    const hj = [REST[IX.jaw][1] - REST[IX.head][1], REST[IX.jaw][2] - REST[IX.head][2]], at = (x, a, d, up) => up ? [x / 100, hj[0] - Math.sin(a) * d / 100, hj[1] + Math.cos(a) * d / 100] : [x / 100, -Math.sin(a) * d / 100, Math.cos(a) * d / 100];
+    const cone = (side, a, len, rad, lean) => { const up = side === 3 ? 1 : -1; sheet(6, 3, side, (u, v) => { const t = u * -TAU * up, w = rad * (1 - v * v * 0.94), c = Math.cos(t), q = Math.sin(t); return [a[0] + w * c, a[1] + up * len * v, a[2] + w * q + lean * v * v, c, 0.15 * up, q]; }); };
+    for (const x of [1, -1]) { cone(2, at(x * 0.60, 0.28, 4.86, true), 0.0078, 0.0013, -0.0014); cone(3, at(x * 0.48, 0.60, 4.62), 0.0064, 0.0011, -0.0008); }
+    for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.15; cone(2, at(x, 0.285, 5.02 - 0.5 * x * x, true), 0.0022, 0.00072, 0); cone(3, at(x * 0.9, 0.575, 4.80 - 0.5 * x * x), 0.0020, 0.0007, 0); }
+    sheet(8, 9, 4, (u, v) => { const x = (u - 0.5) * 2, d = 1.7 + 2.85 * v, w = 0.66 * Math.sqrt(Math.max(0.0, 1 - Math.pow(Math.max(0, v - 0.55) / 0.45, 2.4))) * mix(0.8, 1, sm(0, 0.4, v)), a = 0.545, h = 0.20 + 0.10 * Math.sin(PI * v) - 0.13 * x * x - 0.06 * Math.exp(-x * x * 30); const q = at(x * w, a, d); return [q[0], q[1] + Math.cos(a) * h / 100, q[2] + Math.sin(a) * h / 100, x * 0.6, 0.8, 0.3 + 0.5 * sm(0.75, 1, v)]; });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('nrm', new THREE.BufferAttribute(new Float32Array(nr), 3)); g.setAttribute('side', new THREE.BufferAttribute(new Float32Array(s), 1)); g.setIndex(ix);
     return g;
   }
   // the whiskers (from the pads), the brows' and the cheeks' long hairs: curves in the head's own frame (m from its joint)
@@ -215,15 +247,18 @@ void main() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('next', new THREE.BufferAttribute(new Float32Array(nx), 3)); g.setAttribute('whi', new THREE.BufferAttribute(new Float32Array(w), 4)); g.setIndex(ix);
     return g;
   }
+  // the coats: the picture's own (ginger and white), or its ginger dyed: the tabby's dark and pale colours, the eyes'
+  const COATS = [[0, 0, 0, 0, 0, 0, 0.42, 0.40, 0.07, 0.40, 0.24, 0.035], [0.035, 0.036, 0.040, 0.30, 0.29, 0.28, 0.22, 0.42, 0.12, 0.35, 0.33, 0.05], [0.008, 0.008, 0.010, 0.030, 0.028, 0.030, 0.55, 0.42, 0.03, 0.50, 0.25, 0.02],
+    [0.045, 0.022, 0.012, 0.36, 0.23, 0.12, 0.30, 0.42, 0.09, 0.40, 0.28, 0.04], [0.42, 0.24, 0.12, 0.78, 0.60, 0.42, 0.10, 0.30, 0.45, 0.20, 0.38, 0.42], [0.16, 0.18, 0.22, 0.34, 0.37, 0.42, 0.55, 0.36, 0.03, 0.50, 0.22, 0.02]];
   // a cat to look at: its meshes under one group, its uniforms fed from a rig (put below)
   function makeLook(shells) {
     return quiet(() => {
       const V3 = THREE.Vector3, NB = NAMES.length, h = D.head, rgb = a => new V3(a[0], a[1], a[2]);
       const U = { uB: { value: new Float32Array(NB * 12) }, uLo: { value: new V3(...h.lo) }, uHi: { value: new V3(...h.hi) }, uReach: { value: 0.0125 }, uBreath: { value: 0 }, tCoat: { value: D.coat }, tFur: { value: D.fur },
-        uKey: { value: LIGHT.key.clone() }, uKeyC: { value: rgb(LIGHT.keyC) }, uSky: { value: rgb(LIGHT.sky) }, uGround: { value: rgb(LIGHT.ground) }, uEye: { value: new V3() }, uFade: { value: 1 },
+        uKey: { value: LIGHT.key.clone() }, uKeyC: { value: rgb(LIGHT.keyC) }, uSky: { value: rgb(LIGHT.sky) }, uGround: { value: rgb(LIGHT.ground) }, uEye: { value: new V3() }, uFade: { value: 1 }, uDark: { value: new V3() }, uPale: { value: new V3() }, uDye: { value: 0 },
         uEyeR: { value: new Float32Array(18) }, uEyeP: { value: new Float32Array(6) }, uPupil: { value: 0.3 }, uER: { value: h.eye }, uIris: { value: rgb([0.42, 0.40, 0.07]) }, uIris2: { value: rgb([0.40, 0.24, 0.035]) }, uLid: { value: new THREE.Vector2(0.8, 0.7) },
-        uHeadR: { value: new THREE.Matrix3() }, uHeadP: { value: new V3() }, uPix: { value: 900 }, uWhisk: { value: 0 }, uBall: { value: new Float32Array(SHB * 4) }, uFloorY: { value: 0 } };
-      const mk = (v, f, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: v.replace('NB3', NB * 3), fragmentShader: f.replace(/SHB/g, SHB).replace(/TEXN/g, D.coat.image.width.toFixed(1)), defines: {} }, o || {}));
+        uHeadR: { value: new THREE.Matrix3() }, uHeadP: { value: new V3() }, uJawR: { value: new THREE.Matrix3() }, uJawP: { value: new V3() }, uTong: { value: 0 }, uPix: { value: 900 }, uWhisk: { value: 0 }, uBall: { value: new Float32Array(SHB * 4) }, uFloorY: { value: 0 } };
+      const mk = (v, f, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: v.replace('NB3', NB * 3), fragmentShader: f.replace(/SHB/g, SHB).replace(/TEXN/g, D.fur.image.width.toFixed(1)), defines: {} }, o || {}));
       const g = new THREE.Group(); g.name = 'cat'; g.matrixAutoUpdate = false;
       const geo = D.geo.fur.clone === undefined ? D.geo.fur : new THREE.InstancedBufferGeometry();
       for (const k in D.geo.skin.attributes) if (k !== 'aShell') geo.setAttribute(k, D.geo.skin.attributes[k]);
@@ -231,8 +266,8 @@ void main() {
       const sh = new THREE.InstancedBufferAttribute(new Float32Array(FUR_MAX), 1); geo.setAttribute('aShell', sh);
       // (one program each: the skin's layer number is 0, the fur's from an attribute an instance)
       const OVER = { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
-      const mf = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER)), ms = mk(FUR_V, FUR_F, { side: THREE.DoubleSide });
-      const skin = new THREE.Mesh(D.geo.skin, ms), fur = new THREE.Mesh(geo, mf), eyes = new THREE.Mesh(D.geo.eyes, mk(EYE_V, EYE_F)), wh = new THREE.Mesh(D.geo.whisk, mk(WHI_V, WHI_F, Object.assign({ depthWrite: false, side: THREE.DoubleSide }, OVER))),
+      const mf = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER)), ms = mk(FUR_V, FUR_F, Object.assign({ side: THREE.FrontSide }, OVER, { transparent: false }));
+      const skin = new THREE.Mesh(D.geo.skin, ms), fur = new THREE.Mesh(geo, mf), eyes = new THREE.Mesh(D.geo.eyes, mk(EYE_V, EYE_F, Object.assign({ side: THREE.DoubleSide }, OVER, { transparent: false }))), wh = new THREE.Mesh(D.geo.whisk, mk(WHI_V, WHI_F, Object.assign({ depthWrite: false, side: THREE.DoubleSide }, OVER))),
         shade = new THREE.Mesh(D.geo.shade, mk(SH_V, SH_F, { transparent: true, depthWrite: false }));
       for (const m of [skin, fur, eyes, wh, shade]) { m.frustumCulled = false; m.matrixAutoUpdate = false; g.add(m); }
       shade.renderOrder = 1; fur.renderOrder = 2; wh.renderOrder = 4;
@@ -241,7 +276,10 @@ void main() {
         layers(n) {
           n = clamp(Math.round(n), 0, FUR_MAX); if (n === K.shells) return;
           K.shells = n; for (let i = 0; i < n; i++) sh.array[i] = (i + 1) / n; sh.needsUpdate = true; geo.instanceCount = n; fur.visible = n > 0;
-        } };
+        },
+        // comes and goes: see-through as a whole for a moment (its own blending, so no program is made anew)
+        fade(v) { if (v === K.fv) return; K.fv = v; U.uFade.value = v; const tr = v < 1; if (ms.transparent !== tr) { ms.transparent = eyes.material.transparent = tr; } },
+        coat(i) { if (i === K.ci) return; K.ci = i; const c = COATS[i] || COATS[0]; U.uDark.value.set(c[0], c[1], c[2]); U.uPale.value.set(c[3], c[4], c[5]); U.uDye.value = i ? 1 : 0; U.uIris.value.set(c[6], c[7], c[8]); U.uIris2.value.set(c[9], c[10], c[11]); } };
       K.layers(shells === undefined ? 8 : shells);
       return K;
     });
@@ -323,14 +361,14 @@ void main() {
     b = I.neck; child(G, b); mul(R[b], R[I.chest], turn(E2, hy * 0.28, hu * 0.22 + S.neck, 0));
     b = I.neck2; child(G, b); mul(R[b], R[I.neck], turn(E2, hy * 0.34, hu * 0.30 - S.neck * 0.35, 0));
     b = I.head; child(G, b); R[b].set(RH);
-    b = I.jaw; child(G, b); mul(R[b], RH, rx(E2, S.jaw * 0.62 - D.head.open * DEG));
+    b = I.jaw; child(G, b); mul(R[b], RH, rx(E2, S.jaw * 0.62 - D.head.open * 1.09 * DEG));
     for (let s = 0; s < 2; s++) {
       const C = s ? 'R' : 'L', q = s ? -1 : 1;
       b = I['ear' + C]; child(G, b); mul(R[b], RH, turn(E2, q * S.ear[s], -S.flat[s] * 0.35, -q * S.flat[s] * 0.95));
       b = I['eye' + C]; child(G, b); mul(R[b], RH, turn(E2, S.eye[0] + q * 0.10, S.eye[1], 0));
       const up = clamp(S.lid, -0.25, 1), dn = clamp(S.lid * 0.45 + S.low, 0, 1);
-      b = I['lidU' + C]; child(G, b); mul(R[b], RH, rx(E2, up * 0.98));
-      b = I['lidD' + C]; child(G, b); mul(R[b], RH, rx(E2, -dn * 0.62));
+      b = I['lidU' + C]; child(G, b); mul(R[b], RH, rx(E2, up * 0.24));
+      b = I['lidD' + C]; child(G, b); mul(R[b], RH, rx(E2, -dn * 0.12));
     }
     // the legs
     for (let i = 0; i < 4; i++) {
@@ -413,7 +451,8 @@ void main() {
     const er = K.U.uEyeR.value, ep = K.U.uEyeP.value;
     for (let s = 0; s < 2; s++) { const b = IX[s ? 'eyeR' : 'eyeL'], r = R[b]; for (let i = 0; i < 3; i++) { ep[s * 3 + i] = P[b][i]; for (let j = 0; j < 3; j++) er[s * 9 + j * 3 + i] = r[i * 3 + j]; } }
     const h = R[IX.head], hp = P[IX.head]; K.U.uHeadR.value.set(h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]); K.U.uHeadP.value.set(hp[0], hp[1], hp[2]);
-    K.U.uPupil.value = S.pupil; K.U.uBreath.value = S.breath; K.U.uWhisk.value = S.whisk; K.U.uLid.value.set(0.8 - S.lid * 1.4, 0.7);
+    K.U.uPupil.value = S.pupil; K.U.uBreath.value = S.breath; K.U.uWhisk.value = S.whisk; K.U.uLid.value.set(clamp(S.lid, -0.2, 1), clamp(S.lid * 0.72 + S.low + 0.28 * sm(0.6, 1, S.lid), 0, 1)); K.U.uTong.value = S.tong || 0;
+    { const j = R[IX.jaw], q = P[IX.jaw]; K.U.uJawR.value.set(j[0], j[1], j[2], j[3], j[4], j[5], j[6], j[7], j[8]); K.U.uJawP.value.set(q[0], q[1], q[2]); }
     // the shadow's balls: the trunk, the head, the paws and shins; the quad follows the cat
     const c = P[IX.back], sb = K.U.uBall.value, sy = K.shade; let n = 0;
     sy.matrix.makeTranslation(c[0], (S.floor || 0) + 0.002, c[2]); sy.matrixWorldNeedsUpdate = true;
@@ -530,9 +569,12 @@ void main() {
     B.yaw = wrap(B.yaw + B.w * dt); B.x += Math.sin(B.yaw) * B.v * dt; B.z += Math.cos(B.yaw) * B.v * dt;
     // the gait: a mix that follows the speed (each leg's place in the clock slides over to the next gait's)
     const v = B.v, turning = Math.abs(B.w) > 0.25, going = v > 0.03 || turning, wants = going || tv > 0.02 || !!dy;
-    if (wants) { if (POSES[B.pose] !== POSES.greet) B.pose = 'stand'; B.act = null; }
+    if (tv > 0.02 || dy) { B.pose = 'stand'; B.act = null; }   // (a pose asked for while it still slows down waits its turn)
     B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = B.earBack || 0; B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
     const W = readPose(B.W, wants ? POSES.stand : sit, B.side); if (B.act && !wants) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
+    W.tt += B.flick || 0; if (B.rub) { W.roll += B.rub; }
+    if (B.nose && !wants) { W.up -= 0.10; W.neck -= 0.55; W.hy -= 0.006; }
+    if (B.petW) { const p = B.petW; W.sx += (B.petX || 0) * p; W.roll += (B.petR || 0) * 0.12 * p; W.up -= 0.16 * p * (B.petRump || 0); W.neck += 0.16 * p * (B.petHead || 0); if (!W.hw) { W.hw = 1; W.hyaw = 0.10 * Math.sin(B.t * 0.9); W.hup = 0.22 * (B.petHead || 0); W.hroll = (B.petR || 0) * 0.9 + 0.12 * Math.sin(B.t * 1.3); W.hq = 5; } W.lid = Math.max(W.lid, 0.95 * p); W.tu = mix(W.tu, 1.25, B.pose === 'greet' ? p : 0); }
     const run = sm(V.walk * 1.75, V.walk * 1.95, v), trot = sm(V.walk * 0.92, V.walk * 1.12, v) * (1 - run), gw = B.gw;
     gw[0] = ease(gw[0], 1 - trot - run, 0.10, dt); gw[1] = ease(gw[1], trot, 0.10, dt); gw[2] = ease(gw[2], run, 0.10, dt);
     const gb = run > 0.5 ? 2 : trot > 0.5 ? 1 : 0, g = GAIT[gb];
@@ -583,7 +625,7 @@ void main() {
     const bn = spr(B, 'turn', clamp(B.w * 0.17 + clamp(dy, -1, 1) * 0.10, -0.85, 0.85), 11, dt), pt = spr(B, 'pt', W.turn, W.q, dt);
     const swy = 0.075 * Wk * Math.cos(TAU * (ph + 0.02)) + 0.035 * Tq * Math.cos(TAU * ph);
     S.turn = bn + pt + swy * 1.7; S.sway = -bn * 0.55 - pt * 0.35 - swy + spr(B, 'sw', W.sway, 24, dt); S.yaw = B.yaw;
-    B.lean = ease(B.lean, clamp(-B.w * B.v * 0.075, -0.30, 0.30), 0.10, dt);
+    B.lean = ease(B.lean, clamp(-B.w * B.v * 0.075, -0.30, 0.30) + (B.rub || 0), 0.10, dt);
     const rl = spr(B, 'rl', W.roll, W.q, dt), sx = spr(B, 'sx', W.sx, W.q * 1.5, dt) + 0.006 * Wk * Math.sin(TAU * (ph + 0.06));
     S.roll = B.lean + rl + 0.045 * Wk * Math.sin(TAU * (ph + 0.03)); S.twist = spr(B, 'pw', W.twist, W.q, dt) - B.lean * 0.5 - 0.045 * Wk * (Math.sin(TAU * (ph + 0.28)) + 0.5 * Math.sin(TAU * (ph + 0.03)));
     const sz = spr(B, 'sz', W.sz, W.q, dt); S.hx = B.x + cy * sx + sy * sz; S.hz = B.z - sy * sx + cy * sz;
@@ -619,7 +661,7 @@ void main() {
     if (B.jump) return false;
     o = o || {}; const run = B.v > 0.6;
     B.act = null; B.pose = 'stand';
-    B.jump = { k: 'gather', t: 0, held: !!o.held, min: o.quick ? 0.06 : run ? 0.10 : 0.17, max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0 };
+    S.jumpId = (S.jumpId || 0) + 1; B.jump = { k: 'gather', t: 0, held: !!o.held, min: o.quick ? 0.06 : run ? 0.10 : 0.17, max: run ? 0.20 : 0.42, H: 0, vx: 0, y1: o.y === undefined ? B.y : o.y, run, high: o.high || 0, far: o.far || 0 };
     return true;
   }
   const JK = ['sz', 'hy', 'up', 'bend', 'turn', 'tu', 'tc', 'tt', 'tw', 'ts', 'nk', 'rl', 'pt', 'pw', 'sw', 'sx'];
@@ -645,7 +687,7 @@ void main() {
         J.k = 'air'; J.t = 0; const push = B.wantV > 0.05 ? clamp(B.wantV, 0.6, V.max) : 0;
         J.H = J.high || mix(run ? 0.30 : 0.34, run ? 0.42 : 0.62, deep); J.H = Math.max(J.H, J.y1 - B.y + 0.10); J.vy = Math.sqrt(2 * G9 * J.H); J.y0 = B.y;
         J.T = (J.vy + Math.sqrt(Math.max(0, J.vy * J.vy - 2 * G9 * (J.y1 - J.y0)))) / G9;
-        J.vx = J.far ? J.far / (J.T - 0.05) : Math.max(run ? B.v * 1.12 : 0.30, push ? Math.max(1.25, push * 0.95) : 0);
+        J.vx = J.vxWant !== undefined ? J.vxWant : J.far ? J.far / (J.T - 0.05) : Math.max(run ? B.v * 1.12 : 0.30, push ? Math.max(1.25, push * 0.95) : 0);
         J.up0 = S.up; J.bd0 = S.bend; J.nk0 = S.neck; J.tu0 = T.up; J.mid0 = S.hy - B.y + Math.sin(S.up) * 0.092; J.off = false;
         B.flying = true; if (B.on) B.on('jump');
       }
@@ -803,14 +845,470 @@ void main() {
     let lid = Math.max(B.lidWant, B.move ? 0 : W.lid); if (B.blink > 0) { B.blink += dt; const T = B.slow ? 1.1 : 0.17, q = B.blink / T; if (q >= 1) { B.blink = 0; B.slow = false; } else lid = Math.max(lid, Math.sin(PI * Math.pow(q, 0.8)) * 1.02); }
     // the meow: the mouth opens with the sound, the head lifts a little, the ears turn out
     let jaw = 0; if (B.meow > 0) { B.meow += dt; const q = B.meow / (B.meowT || 0.6); if (q >= 1) B.meow = 0; else { jaw = Math.pow(Math.sin(PI * clamp(q * 1.02, 0, 1)), 0.7) * (0.80 + 0.12 * Math.sin(q * 19)); lid = Math.max(lid, 0.28 * jaw); S.look.up += 0.16 * jaw; } }
-    S.jaw = ease(S.jaw, Math.max(jaw, B.yawn || 0, 0.22 * (B.lick || 0)), 0.025, dt); S.lid = ease(S.lid, lid, B.blink > 0 ? 0.012 : 0.05, dt); S.low = ease(S.low, 0, 0.1, dt);
+    S.jaw = ease(S.jaw, Math.max(jaw, B.yawn || 0, 0.22 * (B.lick || 0)), 0.025, dt); S.tong = ease(S.tong || 0, B.lick || 0, 0.03, dt); S.lid = ease(S.lid, lid, B.blink > 0 ? 0.012 : 0.05, dt); S.low = ease(S.low, 0, 0.1, dt);
     for (let i = 0; i < 2; i++) { S.ear[i] = spr(B, 'e' + i, B.earT[i] + 0.10 * nz(B.t * 0.7 + i * 9), 18, dt); S.flat[i] = spr(B, 'f' + i, (B.earFlat || 0) + 0.3 * jaw, 12, dt); }
     S.pupil = ease(S.pupil, B.pupil === undefined ? 0.32 : B.pupil, 0.25, dt); S.whisk = ease(S.whisk, B.whisk || 0, 0.1, dt);
-    S.breath = 0.0016 * (0.5 + 0.5 * Math.sin(B.t * TAU * (B.move ? 0.9 : 0.42))) * (B.move ? 1.4 : 1);
+    B.bre = (B.bre || 0) + dt * TAU * (B.asleep ? 0.30 : B.move ? 0.9 : 0.42); S.breath = 0.0016 * (0.5 + 0.5 * Math.sin(B.bre)) * (B.asleep ? 2.1 : B.move ? 1.4 : 1);
   }
-  //@@END
+
+  // ------------------------------------------------------------------------------------------------------- MIND
+  // What it does when nobody steers it: one thing at a time, near the person who called it, picked by chance among what
+  // fits the moment. It comes when it is left behind, rubs along your legs, sits and washes, lies down, sleeps when it has
+  // been left in peace, rolls over for you, stalks its ball. A stroke or a hand held low comes before all of that.
+  //   O (the owner, in the cat's own coordinates): x, y, z the head; fx, fz the way it looks; hands [{ ok, x, y, z, v }]
+  const REACH = 2.4;            // how far from you it settles by itself (m)
+  const BR = 0.024;             // its ball's radius (m)
+  const hyp = (a, b) => Math.sqrt(a * a + b * b);
+  function makeMind(B) {
+    const N = { B, k: 'attend', t: 0, T: 4, step: 0, last: '', idle: 0, alone: 0, led: false, sx: 0, sz: 0, sy: 0, gazeT: 0, gx: 0, gy: 0, gz: 0, gk: 'you', actT: 3, flick: 0, earT: [1, 2], pet: 0, petAt: 0, purr: 0, side: 1, ball: makeBall(), tired: 0, say: null, buzz: null, surf: [], walls: [], hopT: 0, sniff: 0, met: 0 };
+    B.on = (ev, a) => heard(N, ev, a);
+    return N;
+  }
+  const makeBall = () => ({ x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], on: false, floor: 0 });
+  function heard(N, ev, a) {
+    const B = N.B, b = N.ball;
+    if (ev === 'land') { if (N.say) N.say('land', B.x, B.y, B.z, clamp(a / 3.2, 0.3, 1)); const d = hyp(b.x - B.x - Math.sin(B.yaw) * 0.16, b.z - B.z - Math.cos(B.yaw) * 0.16); if (b.on && d < 0.13 && Math.abs(b.y - B.y) < 0.1) { if (Math.random() < 0.35) { b.vx = b.vz = 0; } else knock(N, rnd(0.6, 1.5), rnd(-0.7, 0.7)); } }
+    if (ev === 'bat') { if (b.on && hyp(b.x - a.x, b.z - a.z) < 0.09) knock(N, rnd(0.5, 1.9), rnd(-0.8, 0.8)); }
+    if (ev === 'jump' && N.say) N.say('hop', B.x, B.y, B.z, 0.6);
+  }
+  function knock(N, v, off) { const b = N.ball, a = N.B.yaw + off; b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = rnd(0, 0.7); if (N.say) N.say('ball', b.x, b.y, b.z, clamp(v / 1.6, 0.3, 1)); }
+  // the ball: rolls, slows on the carpet, hops a little, turns back at a wall and not far from you
+  function ballStep(N, O, dt) {
+    const b = N.ball, B = N.B; if (!b.on) return;
+    const fl = groundAt(N, b.x, b.z, b.y) + BR, air = b.y > fl + 0.002;
+    if (air || b.vy > 0) { b.vy -= 9.81 * dt; b.y += b.vy * dt; if (b.y <= fl) { b.y = fl; if (b.vy < -0.5 && N.say) N.say('ball', b.x, b.y, b.z, clamp(-b.vy / 3, 0.1, 0.8)); b.vy = b.vy < -0.35 ? -b.vy * 0.48 : 0; } } else { b.y = fl; b.vy = 0; }
+    let v = hyp(b.vx, b.vz); if (v > 0) { const k = Math.max(0, v - (air ? 0.02 : 0.42 + 0.25 * v) * dt) / v; b.vx *= k; b.vz *= k; v *= k; if (v < 0.012 && !air) b.vx = b.vz = v = 0; }
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    const dx = b.x - O.x, dz = b.z - O.z, d = hyp(dx, dz); if (O.ok && d > 2.9 && b.vx * dx + b.vz * dz > 0) { const n = (b.vx * dx + b.vz * dz) / (d * d) * 1.5; b.vx -= dx * n; b.vz -= dz * n; }
+    for (const w of N.walls) { const s = (b.x - w.x) * w.nx + (b.z - w.z) * w.nz, a = (b.x - w.x) * -w.nz + (b.z - w.z) * w.nx; if (Math.abs(a) < w.r && s * w.in < BR && s * w.in > -0.15) { const q = (b.vx * w.nx + b.vz * w.nz) * w.in; if (q < 0) { b.vx -= 1.6 * q * w.in * w.nx; b.vz -= 1.6 * q * w.in * w.nz; } } }
+    // walked into, and pushed by a hand
+    const hx = B.x + Math.sin(B.yaw) * 0.13, hz = B.z + Math.cos(B.yaw) * 0.13; for (let i = 0; i < 2; i++) { const px = i ? hx : B.x, pz = i ? hz : B.z, ex = b.x - px, ez = b.z - pz, e = hyp(ex, ez); if (e < 0.085 && e > 1e-4 && Math.abs(b.y - B.y) < 0.12 && B.v > 0.1) { const f = Math.max(0, B.v * 1.25 - (b.vx * ex + b.vz * ez) / e); b.vx += ex / e * f; b.vz += ez / e * f; } }
+    for (const h of O.hands) if (h.ok) { const ex = b.x - h.x, ey = b.y - h.y, ez = b.z - h.z, e = Math.sqrt(ex * ex + ey * ey + ez * ez); if (e < 0.075 && e > 1e-4) { const p = 0.075 - e; b.x += ex / e * p; b.z += ez / e * p; b.vx = h.vx * 1.1 + ex / e * 0.15; b.vz = h.vz * 1.1 + ez / e * 0.15; if (h.vy > 0.4) b.vy = Math.min(2.5, h.vy); } }
+    if (v > 0) { const a = v * dt / BR * 0.5, s = Math.sin(a), ax = b.vz / v * s, az = -b.vx / v * s, w = Math.cos(a), q = b.q, x = q[0], y = q[1], z = q[2], c = q[3]; q[0] = w * x + ax * c - az * y; q[1] = w * y + az * x - ax * z; q[2] = w * z + az * c + ax * y; q[3] = w * c - ax * x - az * z; const l = Math.hypot(q[0], q[1], q[2], q[3]); for (let i = 0; i < 4; i++) q[i] /= l; }
+  }
+
+  // Real surfaces (an AR session that lists its room's planes): tops it can stand on, walls it keeps inside
+  function groundAt(N, x, z, y) { let g = 0; for (const s of N.surf) if (s.y > g && s.y <= y + 0.05 && inside(s, x, z, -0.02)) g = s.y; return g; }
+  function inside(s, x, z, m) {   // (m: how far inside its edge)
+    const p = s.p, n = p.length; let c = false, near = 9;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+      const ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez + 1e-9), 0, 1), d = hyp(x - a[0] - ex * t, z - a[1] - ez * t); if (d < near) near = d;
+    }
+    return (c ? near : -near) >= m;
+  }
+  // a top to land on ahead: { y, far } or null
+  const LANDS = { y: 0, far: 0 };
+  function topAhead(N, up) {
+    const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+    for (let d = 0.30; d < 1.25; d += 0.06) for (const s of N.surf) if (s.y > B.y + 0.10 && s.y < B.y + up && inside(s, B.x + sy * d, B.z + cy * d, 0.07) && inside(s, B.x + sy * (d + 0.16), B.z + cy * (d + 0.16), 0.02)) { LANDS.y = s.y; LANDS.far = d; return LANDS; }
+    return null;
+  }
+  // a wall between here and there: the way cut short of it
+  function clear(N, x0, z0, o) { for (const w of N.walls) { const a = ((x0 - w.x) * w.nx + (z0 - w.z) * w.nz) * w.in, b = ((o.x - w.x) * w.nx + (o.z - w.z) * w.nz) * w.in; if (a > 0 && b < 0.22) { const k = 0.22 - b; o.x += w.nx * w.in * k; o.z += w.nz * w.in * k; } } }
+
+  const G2 = { x: 0, z: 0 };
+  // walks there, round your legs, slowing as it comes near; true: there
+  function go(N, O, x, z, v, stop, close) {
+    const B = N.B; G2.x = x; G2.z = z; if (O.ok) clear(N, O.x, O.z, G2); x = G2.x; z = G2.z;
+    let dx = x - B.x, dz = z - B.z; const d = hyp(dx, dz); if (d < (stop || 0.10)) { B.wantV = 0; B.wantYaw = null; return true; }
+    dx /= d; dz /= d;
+    if (O.ok && !close) {
+      const ox = O.x - B.x, oz = O.z - B.z, a = ox * dx + oz * dz, s = ox * -dz + oz * dx, od = hyp(ox, oz);
+      if (a > -0.1 && a < d + 0.2 && Math.abs(s) < 0.40 && od < 1.3) { const t = (0.40 - Math.abs(s)) / 0.40 * clamp(1.5 - od, 0.3, 1.1) * (s > 0 ? -1.3 : 1.3), ex = dx - dz * t, ez = dz + dx * t, l = hyp(ex, ez); dx = ex / l; dz = ez / l; }
+    }
+    B.wantYaw = Math.atan2(dx, dz); B.wantV = Math.min(v, Math.max(0.24, d * 2.2)); return false;
+  }
+  const face2 = (B, x, z) => { const a = Math.atan2(x - B.x, z - B.z); if (Math.abs(wrap(a - B.yaw)) > 0.30) B.wantYaw = a; else B.wantYaw = null; B.wantV = 0; return B.wantYaw === null; };
+  // a place near you to settle: before you rather than behind, not on your feet
+  function spot(N, O, r0, r1, wide) {
+    const f = Math.atan2(O.fx, O.fz); for (let i = 0; i < 8; i++) { const a = f + rnd(-wide, wide), r = rnd(r0, r1); G2.x = O.x + Math.sin(a) * r; G2.z = O.z + Math.cos(a) * r; clear(N, O.x, O.z, G2); if (hyp(G2.x - O.x, G2.z - O.z) > 0.5 && hyp(G2.x - N.B.x, G2.z - N.B.z) > 0.25) break; }
+    N.sx = G2.x; N.sz = G2.z;
+  }
+  const lookAt = (B, x, y, z) => { const l = B.look; l.on = true; l.x = x; l.y = y; l.z = z; };
+  // where it looks while it rests: at you, at your hand, at its ball, at nothing in particular; the eyes jump, then rest
+  function gaze(N, O, dt, calm) {
+    const B = N.B; N.gazeT -= dt;
+    if (N.gazeT <= 0) {
+      const r = Math.random(); N.gazeT = rnd(1.4, 4.2) * (calm ? 1.7 : 1);
+      if (r < 0.42 && O.ok) N.gk = 'you'; else if (r < 0.55 && N.ball.on) N.gk = 'ball'; else { N.gk = 'there'; const a = B.yaw + rnd(-1.15, 1.15), d = rnd(1, 3); N.gx = B.x + Math.sin(a) * d; N.gz = B.z + Math.cos(a) * d; N.gy = B.y + rnd(0.0, 0.9); }
+      if (N.gk === 'you' && Math.random() < 0.4 && !B.blink) { B.blink = 1e-3; B.slow = true; }
+    }
+    for (const h of O.hands) if (h.ok && h.v > 0.9 && h.y < O.y - 0.35 && hyp(h.x - B.x, h.z - B.z) < 1.8) { N.gk = 'hand'; N.gazeT = 0.8; N.gx = h.x; N.gy = h.y; N.gz = h.z; }
+    if (N.gk === 'you' && O.ok) lookAt(B, O.x, O.y, O.z); else if (N.gk === 'ball') lookAt(B, N.ball.x, N.ball.y, N.ball.z); else lookAt(B, N.gx, N.gy, N.gz);
+    B.tilt = ease(B.tilt || 0, N.gk === 'you' && !calm && Math.sin(B.t * 0.37) > 0.8 ? 0.28 : 0, 0.3, dt);
+  }
+  // ears that turn to things by themselves, a tail tip that will not keep still
+  function fidget(N, dt, much) {
+    const B = N.B; for (let i = 0; i < 2; i++) { N.earT[i] -= dt; if (N.earT[i] < 0) { B.earW[i] = Math.random() < 0.55 ? 0 : rnd(-0.55, 0.45); N.earT[i] = rnd(0.3, 3.5); } }
+    N.flick -= dt; if (N.flick < 0) N.flick = rnd(1.5, 6) / much; const u = N.flick < 0.7 ? Math.sin(PI * N.flick / 0.7) : 0; B.flick = ease(B.flick || 0, u * 0.5, 0.05, dt);
+  }
+  const act = (N, k, o) => { N.B.act = Object.assign({ k, t: 0, s: Math.random() < 0.5 ? 1 : -1 }, o); };
+  function begin(N, k, T) { N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.32; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); }
+  function settle(N, pose, side) { const B = N.B; B.pose = pose; B.side = side || (Math.random() < 0.5 ? 1 : -1); B.wantV = 0; B.wantYaw = null; }
+
+  // each: (N, O, dt) => true when it is done
+  const DOES = {
+    // waits for you: stands and looks up at you, then sits down
+    attend(N, O, dt) { const B = N.B; if (O.ok) { if (N.step === 0 && N.t > 0.8 && face2(B, O.x, O.z)) N.step = 1; lookAt(B, O.x, O.y, O.z); } if (N.step === 1 && N.t > 2.2 && B.pose !== 'sit') settle(N, 'sit'); if (N.t > 3.4 && N.step === 1) { N.step = 2; if (!B.blink) { B.blink = 1e-3; B.slow = true; } } return N.t > N.T; },
+    // left behind: comes after you, tail up
+    come(N, O, dt) {
+      const B = N.B; if (N.step === 0) { const f = Math.atan2(B.x - O.x, B.z - O.z), g = Math.atan2(O.fx, O.fz), a = f + clamp(wrap(g - f), -0.7, 0.7); N.sx = O.x + Math.sin(a) * 0.75; N.sz = O.z + Math.cos(a) * 0.75; }
+      B.glad = true; lookAt(B, O.x, mix(O.y, B.y + 0.3, 0.5), O.z); const d = hyp(N.sx - B.x, N.sz - B.z);
+      if (go(N, O, N.sx, N.sz, d > 2.2 ? 2.2 : d > 1.1 ? 1.35 : 0.7, 0.12)) { B.glad = false; if (Math.random() < 0.4 && N.say) meow(N, 'soft'); return true; } return N.t > 14;
+    },
+    // along your legs: once round, close, cheek first
+    rub(N, O, dt) {
+      const B = N.B, r = 0.27; if (!O.ok) return true; B.glad = true;
+      const a = Math.atan2(B.x - O.x, B.z - O.z), d = hyp(B.x - O.x, B.z - O.z);
+      if (N.step === 0) { N.side = wrap(B.yaw - a) > 0 ? 1 : -1; if (d < r + 0.14) { N.step = 1; N.turned = 0; N.a0 = a; } else { go(N, O, O.x + Math.sin(a + N.side * 0.5) * r, O.z + Math.cos(a + N.side * 0.5) * r, 0.6, 0.05, true); return N.t > 8; } }
+      N.turned += Math.abs(wrap(a - N.a0)); N.a0 = a; const t = a + N.side * 0.62, k = r + 0.01;
+      go(N, O, O.x + Math.sin(t) * k, O.z + Math.cos(t) * k, 0.40, 0.02, true); B.look.on = false; B.tilt = ease(B.tilt || 0, N.side * 0.45, 0.25, dt); B.lidWant = 0.55; B.rub = ease(B.rub || 0, N.side * 0.10, 0.3, dt); N.purr = Math.max(N.purr, 0.5);
+      if (N.turned > 5.4 || N.t > 16) { B.tilt = 0; return true; } return false;
+    },
+    // sits near you: looks about, washes, scratches, yawns
+    sit(N, O, dt) {
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.85, 1.5, 0.95); lookAt(B, N.sx, B.y, N.sz); if (go(N, O, N.sx, N.sz, 0.62, 0.1) || N.t > 12) { N.step = 1; N.t = 0; } return false; }
+      if (N.step === 1) { B.look.on = false; if (face2(B, O.x, O.z) || N.t > 2.5) { settle(N, 'sit'); N.step = 2; N.t = 0; } return false; }
+      gaze(N, O, dt, false); if (!B.act) N.actT -= dt;
+      if (N.actT < 0 && !B.act) { const r = Math.random(); act(N, r < 0.50 ? 'wash' : r < 0.66 ? 'scratch' : r < 0.80 ? 'yawn' : r < 0.88 ? 'shake' : 'wash', r < 0.5 ? { T: rnd(6.5, 13) } : r < 0.66 ? { T: rnd(2.6, 4) } : r >= 0.88 ? { T: 7 } : null); N.actT = rnd(5, 11); }
+      return N.t > N.T && !B.act;
+    },
+    // lies down, paws tucked or out before it, eyes half shut
+    loaf(N, O, dt) {
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.6, 1.1); if (go(N, O, N.sx, N.sz, 0.55, 0.1) || N.t > 12) { N.step = 1; N.t = 0; } return false; }
+      if (N.step === 1) { if (face2(B, O.x + O.fz, O.z - O.fx) || N.t > 2) { settle(N, 'sit'); N.step = 2; N.t = 0; } return false; }
+      if (N.step === 2) { gaze(N, O, dt, false); if (N.t > 2.2) { settle(N, Math.random() < 0.6 ? 'loaf' : 'sphinx', B.side); N.step = 3; N.t = 0; if (B.pose === 'sphinx' && Math.random() < 0.6) N.knead = 1; } return false; }
+      gaze(N, O, dt, true); B.lidWant = ease(B.lidWant, 0.42 + 0.30 * sm(-0.2, 0.7, Math.sin(N.t * 0.21)), 1.5, dt); if (N.knead && N.t > 1.4 && !B.act) { N.knead = 0; act(N, 'knead', { T: rnd(4, 8) }); }
+      if (N.t > N.T && !B.act) { N.rose = true; return true; } return false;
+    },
+    // asleep, curled up; wakes slowly
+    sleep(N, O, dt) {
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.7, 1.2); if (go(N, O, N.sx, N.sz, 0.45, 0.1) || N.t > 12) { N.step = 1; N.t = 0; N.a0 = B.yaw; N.turned = 0; } return false; }
+      if (N.step === 1) { B.wantYaw = wrap(B.yaw + 1.2); B.wantV = 0.10; B.look.on = false; N.turned += Math.abs(wrap(B.yaw - N.a0)); N.a0 = B.yaw; if (N.turned > 6.6 || N.t > 5) { settle(N, 'loaf'); N.step = 2; N.t = 0; } return false; }   // (once round itself first)
+      if (N.step === 2) { B.lidWant = sm(0, 2.5, N.t) * 0.9; B.look.on = false; if (N.t > 3) { settle(N, 'curl', B.side); N.step = 3; N.t = 0; } return false; }
+      B.look.on = false; B.asleep = true; if (Math.random() < dt * 0.10) B.earW[Math.random() < 0.5 ? 0 : 1] = rnd(-0.4, 0.4);
+      if (N.t > N.T) { B.asleep = false; settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
+    },
+    // throws itself on its side before you and rolls over
+    flop(N, O, dt) {
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { N.step = 1; N.t = 0; } return false; }
+      if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'loaf'); N.step = 2; N.t = 0; B.side = ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1; } return false; }
+      if (N.step === 2) { if (N.t > 0.55) { settle(N, 'flop', B.side); N.step = 3; N.t = 0; N.actT = 1.6; } return false; }
+      gaze(N, O, dt, true); B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
+    },
+    // its ball: creeps up on it, wiggles, pounces, bats it about, runs after it
+    play(N, O, dt) {
+      const B = N.B, b = N.ball; if (!b.on) return true; const dx = b.x - B.x, dz = b.z - B.z, d = hyp(dx, dz), v = hyp(b.vx, b.vz), a = Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)); lookAt(B, b.x, b.y, b.z); B.pupil = 0.85; B.whiskT = 0.5; B.earW[0] = B.earW[1] = 0.12; B.lidWant = -0.15;
+      if (N.t > N.T && !B.jump && !B.act) return true; if (Math.abs(b.y - BR - B.y) > 0.15) return N.t > 4;
+      if (N.step === 0) { B.stalk = d < 1.3; if (d < rnd(0.42, 0.60) && a < 0.35 || N.t0 && N.t - N.t0 > 9) { B.stalk = false; settle(N, 'crouch'); N.step = 1; N.t0 = N.t; } else { if (!N.t0) N.t0 = N.t; go(N, O, b.x, b.z, d > 1.3 ? 1.0 : 0.26 + 0.12 * Math.sin(N.t * 2.2), 0.2); } return false; }
+      if (N.step === 1) { if (v > 0.8) { N.step = 3; N.t0 = N.t; return false; } if (N.t - N.t0 > 0.5 && !B.act) { act(N, 'wiggle', { T: rnd(0.9, 1.9) }); N.step = 2; } return false; }
+      if (N.step === 2) { if (!B.act) { B.yaw = B.yaw + clamp(wrap(Math.atan2(dx, dz) - B.yaw), -0.3, 0.3); jumpAsk(B, { quick: true, high: rnd(0.13, 0.24), far: clamp(d - 0.13, 0.12, 0.85) }); N.step = 3; N.t0 = N.t; } return false; }
+      if (B.jump || B.act) return false;
+      if (d < 0.27 && a < 0.5 && v < 0.5) { B.wantV = 0; B.wantYaw = null; B.pose = 'stand'; if (B.v < 0.1 && N.t - (N.t1 || 0) > 0.25) { act(N, 'bat', { n: Math.random() < 0.45 ? 2 : 1, x: b.x, y: b.y, z: b.z, s: dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw) > 0 ? 1 : -1 }); N.t1 = N.t; } return false; }
+      if (d > 0.75 && v < 0.12 && Math.random() < dt * 1.6) { N.step = 0; N.t0 = 0; return false; }
+      const lead = clamp(d / 2.2, 0, 0.5); go(N, O, b.x + b.vx * lead, b.z + b.vz * lead, d > 0.7 ? 2.1 : d > 0.35 ? 1.1 : 0.45, 0.17); return false;
+    },
+    // a walk round the room: here and there, nose down, looks at things
+    explore(N, O, dt) {
+      const B = N.B; if (N.step % 2 === 0) { if (N.fresh !== N.step) { N.fresh = N.step; spot(N, O, 0.9, REACH, 2.4); N.t0 = N.t; } lookAt(B, N.sx, B.y + 0.05, N.sz); if (go(N, O, N.sx, N.sz, 0.55, 0.12) || N.t - N.t0 > 9) { N.step++; N.t0 = N.t; N.gazeT = 0; N.sniff = Math.random() < 0.6 ? 1 : 0; } return false; }
+      if (N.sniff) { const a = B.yaw; lookAt(B, B.x + Math.sin(a) * 0.30, B.y + 0.01, B.z + Math.cos(a) * 0.30); B.whiskT = 0.35 + 0.35 * Math.sin(N.t * 26); B.nose = 1; } else gaze(N, O, dt, false);
+      if (N.t - N.t0 > (N.sniff ? 2.2 : 3)) { B.whiskT = 0; B.nose = 0; N.step++; N.fresh = -1; return N.step >= 6 || N.t > 26; } return false;
+    },
+    // up on something: a table, a sofa; sits there, comes down again
+    climb(N, O, dt) {
+      const B = N.B, s = N.top; if (!s) return true; if (N.step === 0) { let cx = 0, cz = 0; for (const p of s.p) { cx += p[0] / s.p.length; cz += p[1] / s.p.length; } const dx = cx - B.x, dz = cz - B.z, d = hyp(dx, dz); lookAt(B, cx, s.y, cz); if (N.t > 12) return true; if (d > 0.2) go(N, O, cx, cz, 0.7, 0.2); if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) < 0.25) { const q = topAhead(N, 1.35); if (q && q.far < 0.62) { B.wantV = 0; B.wantYaw = null; N.step = 1; N.t0 = N.t; N.far = q.far; } } return false; }
+      if (N.step === 1) { if (N.t - N.t0 > 0.7) { jumpAsk(B, { y: s.y, far: N.far + 0.03 }); N.step = 2; N.t = 0; N.T = rnd(14, 30); } return false; }
+      if (B.jump) return false; if (N.step === 2) { if (B.y < s.y - 0.05) return true; if (N.t > 1.5) { settle(N, Math.random() < 0.5 ? 'sit' : 'loaf'); N.step = 3; } return false; }
+      gaze(N, O, dt, B.pose === 'loaf'); return N.t > N.T;
+    },
+    // a mad minute: round and round as fast as it can, for no reason
+    zoom(N, O, dt) { const B = N.B; if (N.step === 0) { N.step = 1; N.a0 = Math.atan2(B.x - O.x, B.z - O.z); N.side = Math.random() < 0.5 ? 1 : -1; N.r = rnd(1.2, 1.9); N.t0 = 0; } B.pupil = 0.9; B.earBack = 0.35; B.look.on = false; if (N.t - N.t0 > rnd(1.2, 2.2)) { N.t0 = N.t; if (Math.random() < 0.35) N.side *= -1; N.r = rnd(1.0, 2.0); } const a = Math.atan2(B.x - O.x, B.z - O.z) + N.side * 0.75; go(N, O, O.x + Math.sin(a) * N.r, O.z + Math.cos(a) * N.r, 2.4, 0.03); return N.t > N.T; },
+    stretch(N) { const B = N.B; if (N.step === 0) { settle(N, 'stand'); N.step = 1; } if (N.step === 1 && N.t > 0.9) { act(N, 'stretch'); N.step = 2; } B.look.on = false; return N.step === 2 && !B.act; },
+    // a hand held low: comes, sniffs at it, and puts its cheek to it
+    hand(N, O, dt) {
+      const B = N.B, h = N.hnd; if (!h || !h.ok || h.y - B.y > 0.62) return true; lookAt(B, h.x, h.y, h.z); const dx = h.x - B.x, dz = h.z - B.z, d = hyp(dx, dz); B.glad = d > 0.5; if (d > 1.9 || N.t > 22) return true;
+      if (d > 0.36) { go(N, O, h.x - dx / d * 0.28, h.z - dz / d * 0.28, d > 1 ? 0.95 : 0.55, 0.05, true); N.t0 = N.t; } else { B.wantV = 0; if (Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)) > 0.6) B.wantYaw = Math.atan2(dx, dz); else B.wantYaw = null; B.pose = h.y - B.y > 0.40 ? 'sit' : 'greet'; B.whiskT = 0.4 + 0.3 * Math.sin(N.t * 24) * (N.t - N.t0 < 1.6 ? 1 : 0); }
+      return false;
+    },
+  };
+  function choose(N, O) {
+    const B = N.B, far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (N.rose) { N.rose = false; return begin(N, 'stretch', 9); }
+    if (B.y > 0.05) { hopDown(N); return begin(N, 'attend', 1.5); }
+    if (far > REACH + 0.2) return begin(N, 'come');
+    const w = { sit: 3, loaf: N.alone > 25 ? 2.2 : 0.8, flop: 1.5, play: N.ball.on ? 3.0 - N.tired * 2.5 : 0, explore: 1.6, rub: far < 1.8 ? 1.8 : 0.6, sleep: N.alone > 100 ? 1.6 : 0, zoom: N.alone > 30 && N.tired < 0.4 ? 0.35 : 0, climb: 0 };
+    N.top = null; for (const s of N.surf) if (s.y > 0.25 && s.y < 1.15 && s.a > 0.12 && Math.random() < 0.5) { const p = s.p[0]; if (hyp(p[0] - O.x, p[1] - O.z) < 3) { N.top = s; w.climb = 1.3; } }
+    w[N.k] = 0; if (N.last in w) w[N.last] *= 0.4; let t = 0; for (const k in w) t += Math.max(0, w[k]); let r = Math.random() * t, k = 'sit'; for (const q in w) { r -= Math.max(0, w[q]); if (r <= 0) { k = q; break; } }
+    begin(N, k, k === 'sit' ? rnd(14, 28) : k === 'loaf' ? rnd(18, 40) : k === 'sleep' ? rnd(40, 90) : k === 'flop' ? rnd(9, 17) : k === 'play' ? rnd(16, 34) : k === 'zoom' ? rnd(4, 7) : 20);
+    N.t0 = 0; N.t1 = 0; N.fresh = -1;
+  }
+  function hopDown(N) { const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw); for (let d = 0.34; d < 1.3; d += 0.08) { const g = groundAt(N, B.x + sy * d, B.z + cy * d, B.y - 0.06); if (g < B.y - 0.05) { let on = false; for (const s of N.surf) if (Math.abs(s.y - B.y) < 0.03 && inside(s, B.x + sy * d, B.z + cy * d, -0.06)) on = true; if (!on) { jumpAsk(B, { y: g, far: d + 0.08, high: 0.07, quick: true }); return true; } } } B.yaw = wrap(B.yaw + 0.4); return false; }
+  function meow(N, how) { const B = N.B; if (B.meow > 0) return false; B.meow = 1e-3; B.meowT = how === 'soft' ? 0.42 : 0.62; N.calls = (N.calls || 0) + 1; if (N.say) B.meowT = N.say(how === 'soft' ? 'mew' : 'meow', B.G.P[IX.head][0], B.G.P[IX.head][1], B.G.P[IX.head][2], 1) || B.meowT; return true; }
+
+  // Stroked: a hand near its head or along its back. It leans into it, shuts its eyes, purrs; its back rises under a hand
+  // that goes towards the tail
+  function petStep(N, O, dt) {
+    const B = N.B, P = B.G.P; let on = 0, best = 9; N.pat = '';
+    for (const h of O.hands) {
+      if (!h.ok) continue; const near = (b, r, up) => { const p = P[IX[b]], d = Math.sqrt((h.x - p[0]) ** 2 + (h.y - p[1] - up) ** 2 + (h.z - p[2]) ** 2) - r; if (d < best) { best = d; if (d < 0.05) { N.pat = b; N.ph = h; } } };
+      near('head', 0.065, 0.02); near('chest', 0.075, 0.03); near('back', 0.075, 0.03); near('loin', 0.075, 0.03); near('hips', 0.075, 0.03);
+    }
+    if (best < 0.05 && !B.jump && B.v < 0.3) on = 1;
+    N.pet = ease(N.pet, on, on ? 0.18 : 0.5, dt); if (on) { N.petAt = B.t; N.met += dt; }
+    if (N.pet > 0.05) {
+      N.purr = Math.max(N.purr, N.pet); const p = N.ph, hd = N.pat === 'head' || N.pat === '';
+      B.petW = N.pet; if (p) { const dx = p.x - B.x, dz = p.z - B.z, sx = dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw); B.petX = clamp(sx * 0.35, -0.018, 0.018); B.petR = clamp(-sx * 3.5, -0.4, 0.4); } B.petHead = ease(B.petHead || 0, hd ? 1 : 0, 0.2, dt); B.petRump = ease(B.petRump || 0, N.pat === 'hips' || N.pat === 'loin' ? 1 : 0, 0.15, dt);
+      if (on && p && N.buzz) N.buzz(p, 0.05 + 0.10 * N.pet);
+    } else B.petW = 0;
+    return on;
+  }
+  // the whole mind, once a frame. led: the stick or a button has just been used
+  function think(N, O, dt, led) {
+    const B = N.B; N.t += dt; N.purr = Math.max(0, N.purr - dt * 0.5); N.tired = clamp(N.tired + (B.v > 1.2 ? dt / 25 : -dt / 60), 0, 1); B.asleep = false; B.rub = ease(B.rub || 0, 0, 0.5, dt); B.nose = 0;
+    fidget(N, dt, N.k === 'play' ? 3 : N.k === 'sleep' ? 0.3 : 1);
+    const pet = petStep(N, O, dt);
+    if (led) { if (!N.led) { begin(N, 'led'); B.act = null; } N.led = true; N.idle = 0; N.alone = 0; B.look.on = false; B.tilt = 0; return; }
+    N.idle += dt; if (N.led) { if (N.idle < 1.1) return; N.led = false; begin(N, 'attend', 5.5); }
+    N.alone += dt * (pet ? 0 : 1); if (pet) N.alone = Math.min(N.alone, 20);
+    if (pet) { if (N.k !== 'pet' && N.k !== 'flop' && N.k !== 'loaf' && N.k !== 'sleep' && N.k !== 'hand') { if (B.pose !== 'sit') B.pose = 'greet'; begin(N, 'pet'); } B.wantV = 0; B.wantYaw = null; if (B.act && B.act.k !== 'roll' && B.act.k !== 'knead') B.act = null; B.look.on = false; if (N.k !== 'loaf' && N.k !== 'sleep') return; N.t -= dt; return; }
+    if (N.k === 'pet') { if (B.t - N.petAt > 1.6) { if (N.met > 7 && Math.random() < 0.7) { N.met = 0; begin(N, 'flop', 12); N.step = 2; settle(N, 'loaf'); } else begin(N, 'attend', 5); } else { if (O.ok) lookAt(B, O.x, O.y, O.z); return; } }
+    if (B.jump) return;
+    // a hand held low and still, near by
+    if (N.k !== 'hand' && N.k !== 'sleep' && B.t - (N.handAt || -9) > 6 && B.y < 0.05) for (const h of O.hands) if (h.ok && h.v < 0.5 && h.y < 0.55 && h.y > 0.03 && O.y - h.y > 0.45 && hyp(h.x - B.x, h.z - B.z) < 1.5) { h.low = (h.low || 0) + dt; if (h.low > 0.9) { N.hnd = h; B.act = null; begin(N, 'hand'); h.low = 0; } } else h.low = 0;
+    // left behind: after you, unless it sleeps (then later)
+    const far = O.ok ? hyp(O.x - B.x, O.z - B.z) : 0; if (far > REACH + 0.6 && N.k !== 'come' && N.k !== 'zoom' && (N.k !== 'sleep' || far > 4.5)) { N.behind = (N.behind || 0) + dt; if (N.behind > 1.2) { N.behind = 0; B.act = null; if (B.y > 0.05) hopDown(N); else begin(N, 'come'); return; } } else N.behind = 0;
+    const f = DOES[N.k]; if (!f || f(N, O, dt)) { if (N.k === 'hand') N.handAt = B.t; B.wantV = 0; B.wantYaw = null; choose(N, O); }
+  }
+  // the stick: the way you push it as you look, further is faster
+  function steer(N, O, x, y, dt) {
+    const B = N.B, m = clamp((hyp(x, y) - 0.16) / 0.80, 0, 1); if (m <= 0) { B.wantV = 0; B.wantYaw = null; return; }
+    const wx = O.fx * -y - O.fz * x, wz = O.fz * -y + O.fx * x; B.wantYaw = Math.atan2(wx, wz); B.wantV = mix(0.28, 2.4, Math.pow(m, 1.7)); B.stalk = false;
+    // over the edge of a table: it hops down
+    if (B.y > 0.05 && !B.jump) { const g = groundAt(N, B.x + Math.sin(B.yaw) * 0.13, B.z + Math.cos(B.yaw) * 0.13, B.y); if (g < B.y - 0.05 && Math.abs(wrap(B.wantYaw - B.yaw)) < 0.7) jumpAsk(B, { quick: true, high: 0.06, y: g, far: Math.max(0.34, B.v * 0.4) }); }
+  }
+  function hop(N, held) { const B = N.B, q = topAhead(N, 1.35); return jumpAsk(B, q ? { y: q.y, far: q.far, held: false } : { held, y: groundAt(N, B.x + Math.sin(B.yaw) * 0.5, B.z + Math.cos(B.yaw) * 0.5, B.y) }); }
+
+  // ------------------------------------------------------------------------------------------------ the shell's side
+  // The cat stands in the headset's room: in a shared room, lined up, in room coordinates (everyone sees everyone's cat
+  // at the same place); else on the session's own floor. The right stick is its own while it is out; the ray and the
+  // trigger stay the story's.
+  const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
+  let L = null;
+  const S = { on: false, want: '', sess: null, B: null, N: null, K: null, lt: 0, fade: 0, going: 0, shown: false, coat: 0, src: null, aWas: false, ledAt: -9, meowN: 0, jumpN: 0, j: null, coming: false, purrAt: 0, buzzAt: 0, planesAt: 0, planes: 0 };
+  const F = { m: new M4(), mi: new M4(), floor: null, floorY: 0, kind: '' };
+  const HOLDR = { root: null, ball: null };
+  const HEAD = { ok: false, p: new V3(), q: new Q4() };
+  const hand = () => ({ ok: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, low: 0, src: null, seen: 0 });
+  const O = { ok: false, x: 0, y: 1.6, z: 0, fx: 0, fz: -1, hands: [hand(), hand()] };
+  const OTHERS = new Map();   // others' cats by the person's id
+  const _p = new V3(), _q = new Q4(), _d = new V3(), _m = new M4();
+  let lastT = 0;
+  const me = () => (L && L.id && L.id()) || 'me';
+  const inRoom = () => !!(L && L.room && L.room());
+  const log = (ev, o) => { try { if (L && L.log) L.log(ev, o); } catch (e) { /* no log */ } };
+  const notice = (t, s, ms) => { try { if (L && L.notice) L.notice(t, s, ms); } catch (e) { /* no notice */ } };
+  const immersive = () => !!HOST.session && (HOST.mode === 'immersive-vr' || HOST.mode === 'immersive-ar');
+  function stage() { try { return HOST.stage ? HOST.stage() : null; } catch (e) { return null; } }
+  function detach() { if (HOLDR.root && HOLDR.root.parent) HOLDR.root.parent.remove(HOLDR.root); }
+  function whyNot() {
+    if (!immersive()) return 'Only in VR or AR.';
+    const b = X.busy(); if (b) return b;
+    if (L && L.camera && L.camera()) return 'Not in camera mode.';
+    if (L && L.phone && L.phone()) return 'Not on a phone: it needs a headset.';
+    if (D.fail && !D.ok && !D.asked) return '';   // (asked for again as it is called)
+    return '';
+  }
+  function root() {
+    if (HOLDR.root) return HOLDR.root;
+    return quiet(() => {
+      const g = HOLDR.root = new THREE.Group(); g.name = 'the cat'; g.matrixAutoUpdate = false;
+      const geo = new THREE.SphereGeometry(BR, 28, 18), m = new THREE.ShaderMaterial({ uniforms: { uKey: { value: LIGHT.key.clone() }, uKeyC: { value: new V3(...LIGHT.keyC) }, uSky: { value: new V3(...LIGHT.sky) }, uGround: { value: new V3(...LIGHT.ground) } },
+        vertexShader: 'varying vec3 vO, vN; void main() { vO = normalize(position); vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: BALL_F });
+      const b = HOLDR.ball = new THREE.Mesh(geo, m); b.name = 'its ball'; b.matrixAutoUpdate = false; b.visible = false; b.frustumCulled = false; g.add(b);
+      return g;
+    });
+  }
+  // a ball of wool: threads wound in bands across each other
+  const BALL_F = `
+varying vec3 vO, vN; uniform vec3 uKey, uKeyC, uSky, uGround;
+void main() {
+  vec3 p = normalize(vO), N = normalize(vN); float h = 0.0, w = 1e3;
+  for (int i = 0; i < 5; i++) {
+    float f = float(i); vec3 ax = normalize(vec3(sin(f * 2.4 + 0.5), cos(f * 1.7), sin(f * 3.9 + 1.0))); float a = dot(p, ax);
+    vec3 u = normalize(cross(ax, vec3(0.31, 0.77, 0.55))), v = cross(ax, u); float an = atan(dot(p, v), dot(p, u));
+    float band = abs(a - 0.10 * sin(an + f)) - 0.26; float t = a * 46.0 + 0.3 * sin(an * 3.0); float r = abs(fract(t) - 0.5) * 2.0, ply = sin(an * 60.0 + t * 6.2832 * 1.0);
+    if (band < 0.0 && f + 1.0 > w * -1.0) { h = (1.0 - r * r) * (0.86 + 0.14 * ply); w = 0.0; }
+  }
+  vec3 c = mix(vec3(0.05, 0.10, 0.18), vec3(0.13, 0.36, 0.55), h);
+  float wr = dot(N, uKey) * 0.7 + 0.3; vec3 o = c * (uKeyC * max(wr, 0.0) * 1.1 + mix(uGround, uSky, N.y * 0.5 + 0.5) * 0.8) * (0.55 + 0.45 * h);
+  gl_FragColor = vec4(sqrt(max(o, 0.0)), 1.0);
+}`;
+
+  // ---- the session and what it says each frame
+  function watch(s) {
+    if (s === S.sess) return;
+    if (S.on) away(true);
+    S.sess = s || null; F.floor = null; F.kind = ''; lastT = 0; OTHERS.clear(); if (!s) { detach(); return; }
+    try { if (typeof s.requestReferenceSpace === 'function') s.requestReferenceSpace('local-floor').then(sp => { if (S.sess === s) F.floor = sp; }, () => { /* none: the head's height less 1.6 m */ }); } catch (e) { /* a pretend session */ }
+  }
+  function sense(s, f, ref, dt) {
+    HEAD.ok = false; let vp = null; try { vp = f.getViewerPose(ref); } catch (e) { /* not this frame */ }
+    if (vp) { const p = vp.transform.position, o = vp.transform.orientation; HEAD.p.set(p.x, p.y, p.z); HEAD.q.set(o.x, o.y, o.z, o.w); HEAD.ok = true; }
+    // the frame it stands in
+    const kind = inRoom() ? 'room' : 'own', was = F.kind;
+    if (kind === 'room') F.m.copy(L.roomM());
+    else { if (was !== 'own' || !S.shown) { let y = null; if (F.floor) { try { const p = f.getPose(F.floor, ref); if (p) y = p.transform.position.y; } catch (e) { /* not now */ } } if (y === null && HEAD.ok) y = HEAD.p.y - 1.6; if (y !== null) F.floorY = y; } F.m.makeTranslation(0, F.floorY, 0); }
+    if (was && was !== kind && S.B) { _p.set(S.B.x, S.B.y, S.B.z).applyMatrix4(F.mi.copy(F.mi).invert()); F.mi.copy(F.m).invert(); _p.applyMatrix4(F.mi); }   // (the frame changed under it: put down again before you)
+    F.mi.copy(F.m).invert(); F.kind = kind;
+    O.ok = HEAD.ok;
+    if (HEAD.ok) { _p.copy(HEAD.p).applyMatrix4(F.mi); O.x = _p.x; O.y = _p.y; O.z = _p.z; _d.set(0, 0, -1).applyQuaternion(HEAD.q).transformDirection(F.mi); let l = Math.hypot(_d.x, _d.z); if (l < 0.25) { _d.set(0, _d.y < 0 ? 1 : -1, 0).applyQuaternion(HEAD.q).transformDirection(F.mi); l = Math.hypot(_d.x, _d.z) || 1; } O.fx = _d.x / l; O.fz = _d.z / l; }
+    S.src = null; for (const h of O.hands) h.seen = 0;
+    let list = null; try { list = s.inputSources; } catch (e) { /* gone */ }
+    if (list) for (let i = 0; i < list.length; i++) {
+      const x = list[i]; if (!x || (x.handedness !== 'right' && x.handedness !== 'left')) continue; if (x.handedness === 'right' && x.gamepad && !x.hand && x.targetRayMode === 'tracked-pointer') S.src = x;
+      let pose = null; try { const sp = x.hand && x.hand.get ? x.hand.get('middle-finger-phalanx-proximal') : x.gripSpace || x.targetRaySpace; pose = sp ? (x.hand && f.getJointPose ? f.getJointPose(sp, ref) : f.getPose(sp, ref)) : null; } catch (e) { /* not tracked */ }
+      if (!pose) continue; const h = O.hands[x.handedness === 'right' ? 1 : 0], p = pose.transform.position; _p.set(p.x, p.y, p.z).applyMatrix4(F.mi);
+      if (h.ok && dt > 0) { const k = 1 - Math.exp(-dt / 0.05); h.vx += ((_p.x - h.x) / dt - h.vx) * k; h.vy += ((_p.y - h.y) / dt - h.vy) * k; h.vz += ((_p.z - h.z) / dt - h.vz) * k; } else h.vx = h.vy = h.vz = 0;
+      h.v = Math.hypot(h.vx, h.vy, h.vz); h.x = _p.x; h.y = _p.y; h.z = _p.z; h.ok = true; h.seen = 1; h.src = x;
+    }
+    for (const h of O.hands) if (!h.seen) { h.ok = false; h.v = 0; }
+    return was && was !== kind;
+  }
+  // the room's planes (AR, where the session has them), now and then: tops to jump on, walls to keep inside
+  function planes(f, ref) {
+    const now = performance.now(); if (now - S.planesAt < 2500 || !S.N) return; S.planesAt = now; let set = null; try { set = f.detectedPlanes; } catch (e) { /* not on */ } if (!set || !set.size) { if (S.planes) { S.planes = 0; S.N.surf.length = 0; S.N.walls.length = 0; } return; }
+    S.planes = set.size; const sf = [], wl = [];
+    for (const pl of set) {
+      let pose = null; try { pose = f.getPose(pl.planeSpace, ref); } catch (e) { /* not now */ } if (!pose) continue; _m.fromArray(pose.transform.matrix).premultiply(F.mi); const e = _m.elements, pts = pl.polygon || [], lab = pl.semanticLabel || '';
+      const pg = []; for (const q of pts) { _p.set(q.x, q.y || 0, q.z).applyMatrix4(_m); pg.push([_p.x, _p.z, _p.y]); } if (pg.length < 3) continue;
+      if (pl.orientation === 'horizontal' && lab !== 'ceiling' && lab !== 'floor') { let a = 0; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) a += pg[j][0] * pg[i][1] - pg[i][0] * pg[j][1]; if (e[13] > 0.12 && e[13] < 1.4) sf.push({ y: e[13], p: pg, a: Math.abs(a) / 2 }); }
+      if (pl.orientation === 'vertical') { const nx = e[4], nz = e[6], l = Math.hypot(nx, nz); if (l < 0.5) continue; let r = 0, lo = 9; for (const q of pg) { r = Math.max(r, Math.hypot(q[0] - e[12], q[1] - e[14])); lo = Math.min(lo, q[2]); } if (lo > 0.6) continue; const w = { x: e[12], z: e[14], nx: nx / l, nz: nz / l, r, in: 1 }; w.in = (O.x - w.x) * w.nx + (O.z - w.z) * w.nz > 0 ? 1 : -1; wl.push(w); }
+    }
+    S.N.surf = sf; S.N.walls = wl;
+  }
+
+  // ---- comes and goes
+  function call() {
+    if (!D.ok) { if (!S.coming) { S.coming = true; load().then(ok => { S.coming = false; if (!ok) { S.on = false; X.release(); S.want = ''; notice('The cat', 'It did not come: its files did not load. Try again.', 5000); } }); } return false; }
+    const f = Math.atan2(O.fx, O.fz), a = f + 0.62, r = 2.5; if (!S.B) { S.B = makeBody(); S.K = makeLook(8); eyeOf(S.K); }
+    const N = S.N = makeMind(S.B), B = S.B; N.say = say; N.buzz = buzz; S.planesAt = 0;
+    place(B, O.x + Math.sin(a) * r, O.z + Math.cos(a) * r, wrap(a + PI)); step(B, 0);
+    root().add(S.K.g); const b = N.ball; b.on = true; b.x = O.x + Math.sin(f - 0.55) * 1.35; b.z = O.z + Math.cos(f - 0.55) * 1.35; b.y = 0.35; b.vy = 0; b.vx = Math.sin(f + 1.9) * 0.5; b.vz = Math.cos(f + 1.9) * 0.5;
+    S.fade = 0; S.going = 0; S.shown = true; S.lt = Math.round((L && L.now ? L.now() : performance.now())); begin(N, 'come'); N.hello = true; coatFor(); S.K.coat(S.coat);
+    log('cat came', {}); if (L && L.changed) L.changed(); return true;
+  }
+  function away(now) {
+    if (!S.on) return; S.on = false; X.release(); S.want = ''; if (now || !S.shown) { gone(); return; } S.going = 1e-3; if (S.N && !S.B.jump) { S.B.act = null; const B = S.B, dx = B.x - O.x, dz = B.z - O.z, l = Math.hypot(dx, dz) || 1; B.wantYaw = Math.atan2(dx / l, dz / l); B.wantV = 1.4; B.glad = false; B.look.on = false; } if (L && L.changed) L.changed(); log('cat left', {});
+  }
+  function gone() { S.shown = false; S.going = 0; if (S.K && S.K.g.parent) S.K.g.parent.remove(S.K.g); if (HOLDR.ball) HOLDR.ball.visible = false; if (S.N) S.N.ball.on = false; if (!OTHERS.size) detach(); }
+  // yours is ginger, unless someone in the room already has one like it out
+  function coatFor() { const used = new Set(); for (const R of OTHERS.values()) used.add(R.c); if (used.has(S.coat)) for (let i = 0; i < COATS.length; i++) if (!used.has(i)) { S.coat = i; break; } }
+
+  function say(name, x, y, z, gain) {
+    if (!HOST.sfx || !HOST.sfx.play || !immersive()) return 0; let n = name; if (name === 'meow') { S.meowN++; n = 'meow' + (1 + Math.floor(Math.random() * MEOWS)); } else if (name === 'mew') { S.meowN++; n = 'mew' + (1 + Math.floor(Math.random() * MEWS)); }
+    try { _p.set(x, y, z).applyMatrix4(F.m); HOST.sfx.play('cat-' + n, { at: [_p.x, _p.y, _p.z], gain: gain === undefined ? 1 : gain }); } catch (e) { /* no sound */ }
+    return MEOW_T[n] || 0;
+  }
+  const MEOWS = 4, MEWS = 2, MEOW_T = { meow1: 0.62, meow2: 0.60, meow3: 0.64, meow4: 0.58, mew1: 0.42, mew2: 0.45 };
+  // the purr in your hand: soft pulses while you stroke it
+  function buzz(h, v) { const t = performance.now(); if (t - S.buzzAt < 48) return; S.buzzAt = t; try { const a = h.src && h.src.gamepad && h.src.gamepad.hapticActuators; if (a && a[0] && a[0].pulse) a[0].pulse(clamp(v * (0.75 + 0.25 * Math.sin(t * 0.004)), 0, 0.3), 26); } catch (e) { /* no buzz */ } }
+
+  function frame(s, t, f) {
+    if (!f || typeof f !== 'object' || s !== HOST.session) return; if (!(S.on || S.shown || S.want || OTHERS.size)) { lastT = 0; return; }
+    let ref = null; try { ref = HOST.renderer ? HOST.renderer.xr.getReferenceSpace() : null; } catch (e) { /* none */ } if (!ref) return;
+    const now = performance.now(), dt = lastT ? clamp((now - lastT) / 1000, 0, 0.1) : 0; lastT = now;
+    const moved = sense(s, f, ref, dt); if (S.want === 'come') { if (HEAD.ok && call()) S.want = ''; } else if (S.want === 'go') { S.want = ''; away(false); }
+    const st = stage(); if (!st) return; const r = root(); if ((S.shown || OTHERS.size) && r.parent !== st) quiet(() => st.add(r)); r.matrix.copy(F.m); r.matrixWorldNeedsUpdate = true;
+    if (S.shown) {
+      const B = S.B, N = S.N; if (moved) { place(B, O.x + O.fx * 1.3, O.z + O.fz * 1.3, Math.atan2(-O.fx, -O.fz)); N.surf = []; N.walls = []; begin(N, 'attend'); N.ball.x = B.x + 0.4; N.ball.z = B.z; N.ball.y = 0.1; }
+      if (S.going) { S.going += dt; if (S.going > 0.75) { gone(); return; } } else { controls(N, B, dt); planes(f, ref); }
+      const n = dt > 0.022 ? 2 : 1; for (let i = 0; i < n; i++) { ballStep(N, O, dt / n); step(B, dt / n); }
+      S.fade = clamp(S.fade + (S.going ? -dt / 0.6 : dt / 0.5), 0, 1); sounds(N, B, dt); drawCat(S.K, B, S.fade); drawBall(N.ball, S.fade);
+    }
+    if (OTHERS.size) others(dt);
+  }
+  const axes = g => (HOST.extras && HOST.extras.axes ? HOST.extras.axes(g) : g.axes.length >= 4 ? [g.axes[2], g.axes[3]] : [g.axes[0] || 0, g.axes[1] || 0]);
+  function controls(N, B, dt) {
+    let x = 0, y = 0, a = false, led = false; const g = S.src && S.src.gamepad, sleepy = X.choosing && X.choosing();
+    if (g && !sleepy) { const q = axes(g); x = q[0] || 0; y = q[1] || 0; const b = g.buttons && g.buttons[4]; a = !!(b && b.pressed); if (g.buttons && g.buttons[3] && g.buttons[3].pressed) x = y = 0; }
+    if (Math.hypot(x, y) > 0.2) { steer(N, O, x, y, dt); led = true; } else if (N.led) { B.wantV = 0; B.wantYaw = null; }
+    if (a && !S.aWas) { S.jumpN++; hop(N, true); led = true; } if (!a && B.jump && B.jump.held) B.jump.held = false; S.aWas = a; if (B.jump && N.led) led = true;
+    think(N, O, dt, led);
+    if (N.hello && N.k !== 'come') { N.hello = false; if (N.k !== 'led') { begin(N, 'attend', 5); meow(N, 'loud'); } }
+  }
+  // what is heard of it by itself: its paws when it runs, the purr while it is stroked or rubs along you
+  function sounds(N, B, dt) {
+    for (let i = 0; i < 4; i++) { const f = B.feet[i]; if (f.was && !f.sw && B.v > 0.9 && !B.jump) say('step', f.x, B.y, f.z, clamp((B.v - 0.7) / 1.8, 0.15, 0.8)); f.was = f.sw; }
+    const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; say('purr', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + 1150; }
+  }
+  function drawCat(K, B, fade) {
+    put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.min(n, 6) : n);
+  }
+  function drawBall(b, fade) { const m = HOLDR.ball; m.visible = b.on && fade > 0.02; if (!m.visible) return; _p.set(b.x, b.y, b.z); _q.set(b.q[0], b.q[1], b.q[2], b.q[3]); _d.setScalar(fade); m.matrix.compose(_p, _q, _d); m.matrixWorldNeedsUpdate = true; }
+
+  // ---- in a shared room: a few numbers of yours, 15 times a second; others' cats live here from theirs
+  const r3 = v => Math.round(v * 1000) / 1000, PKEYS = Object.keys(POSES), AKEYS = Object.keys(ACTS);
+  function out() {
+    if (!S.on || !S.shown || !inRoom()) return null; const B = S.B, l = B.look, b = S.N.ball, J = B.jump;
+    const o = { lt: S.lt, c: S.coat, p: [r3(B.x), r3(B.y), r3(B.z), r3(B.yaw)], v: [r3(B.wantV), B.wantYaw === null ? null : r3(B.wantYaw)], o: PKEYS.indexOf(B.pose) * B.side, g: (B.glad ? 1 : 0) + (B.stalk ? 2 : 0), m: S.meowN, d: r3(B.lidWant) };
+    if (B.act) o.a = [AKEYS.indexOf(B.act.k), r3(B.act.t), B.act.s || 1, r3(B.act.T || 0)]; if (l.on) o.l = [r3(l.x), r3(l.y), r3(l.z)]; if (J && J.k !== 'land') o.j = [S.jumpId || 0, r3(J.y1), r3(J.H || J.high || 0), r3(J.vx || J.far || 0), J.k === 'air' ? 1 : 0]; if (b.on) o.b = [r3(b.x), r3(b.y), r3(b.z)]; return o;
+  }
+  const fin = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(v => Number.isFinite(v) && Math.abs(v) < 500);
+  function presIn(id, o, ts) {
+    if (typeof id !== 'string' || id === me()) return; let R = OTHERS.get(id);
+    if (!o || typeof o !== 'object' || !fin(o.p, 4)) { if (R) { R.going = R.going || 1e-3; if (L && L.changed) L.changed(); } return; }
+    if (!D.ok) { load(); return; }
+    if (!R || R.lt !== o.lt) { if (!R) { if (OTHERS.size >= 6) return; R = { B: makeBody(), K: null }; R.K = makeLook(6); R.K.other = true; eyeOf(R.K); OTHERS.set(id, R); root().add(R.K.g); if (L && L.changed) L.changed(); } R.lt = o.lt; R.fade = 0; R.going = 0; R.m = o.m; place(R.B, o.p[0], o.p[2], o.p[3], o.p[1]); }
+    R.at = performance.now(); R.o = o; R.going = 0; const B = R.B; R.c = clamp(Math.round(+o.c || 0), 0, COATS.length - 1); R.K.coat(R.c);
+    const pi = Math.abs(Math.round(+o.o || 0)), pk = PKEYS[pi]; if (pk) { if (B.pose !== pk && !(B.move && pk === 'stand')) B.pose = pk; B.side = o.o < 0 ? -1 : 1; }
+    B.glad = !!(o.g & 1); B.stalk = !!(o.g & 2); B.lidWant = clamp(+o.d || 0, -0.2, 1); if (fin(o.l, 3)) lookAt(B, o.l[0], o.l[1], o.l[2]); else B.look.on = false;
+    if (fin(o.a, 4) && AKEYS[o.a[0]]) { const k = AKEYS[o.a[0]]; if (!B.act || B.act.k !== k) B.act = { k, t: Math.max(0, o.a[1]), s: o.a[2] < 0 ? -1 : 1, T: o.a[3] || undefined, x: o.b ? +o.b[0] : 0, y: o.b ? +o.b[1] : 0, z: o.b ? +o.b[2] : 0 }; } else if (B.act) B.act = null;
+    if (fin(o.j, 5) && !B.jump && R.j !== o.j[0]) { R.j = o.j[0]; B.yaw = o.p[3]; jumpAsk(B, { quick: true, y: o.j[1], high: o.j[4] ? clamp(o.j[2], 0.05, 1.6) : 0.35 }); if (B.jump) B.jump.vxWant = o.j[4] ? clamp(o.j[3], 0, 3) : undefined; }
+    if (Number.isFinite(o.m) && o.m !== R.m) { R.m = o.m; const h = B.G.P[IX.head]; B.meow = 1e-3; B.meowT = say('meow', h[0], h[1], h[2], 0.9) || 0.6; S.meowN--; }
+  }
+  function others(dt) {
+    for (const [id, R] of OTHERS) {
+      const B = R.B, o = R.o; if (performance.now() - R.at > 5000) R.going = R.going || 1e-3; if (R.going) R.going += dt; R.fade = clamp((R.fade || 0) + (R.going ? -dt / 0.6 : dt / 0.5), 0, 1);
+      if (R.going && R.fade <= 0) { root().remove(R.K.g); OTHERS.delete(id); if (!OTHERS.size && !S.shown) detach(); continue; }
+      const w = fin(o.v, 1) ? o.v[0] : 0; B.wantV = w; B.wantYaw = o.v && Number.isFinite(o.v[1]) ? o.v[1] : null;
+      // (kept to where its owner's device has it: drawn along gently, put there when far off)
+      if (!B.jump) { const lag = (performance.now() - R.at) / 1000, tx = o.p[0] + Math.sin(o.p[3]) * B.v * lag, tz = o.p[2] + Math.cos(o.p[3]) * B.v * lag, ex = tx - B.x, ez = tz - B.z, e = Math.hypot(ex, ez); if (e > 1.2 || Math.abs(o.p[1] - B.y) > 0.06) place(B, o.p[0], o.p[2], o.p[3], o.p[1]); else { const k = 1 - Math.exp(-dt / 0.25); B.x += ex * k; B.z += ez * k; if (!B.move) B.yaw = wrap(B.yaw + wrap(o.p[3] - B.yaw) * k); } }
+      step(B, Math.min(dt, 0.033)); drawCat(R.K, B, R.fade);
+    }
+  }
+
+  // ---- what the chooser shows: a small one, sitting; livelier as you come to it
+  const CARD = { o: null, B: null, K: null };
+  function card() {
+    if (!D.ok) { load(); return null; }
+    if (!CARD.o) quiet(() => { const g = CARD.o = new THREE.Group(), i = new THREE.Group(); CARD.B = makeBody(); CARD.B.pose = 'sit'; for (let k = 0; k < 200; k++) step(CARD.B, 1 / 60); CARD.K = makeLook(5); CARD.K.shade.visible = false; eyeOf(CARD.K); i.scale.setScalar(0.27); i.rotation.y = 0.42; i.position.set(0.0, 0, 0.004); i.add(CARD.K.g); g.add(i); });
+    return { object: CARD.o, title: 'Cat', line: 'Stick walks it, A jumps, B meows. Leave it be and it does as it likes.', step: cardStep };
+  }
+  function cardStep(dt, t, hot) { const B = CARD.B; hot = hot || 0; if (hot > 0.5 && !CARD.hot) { CARD.hot = true; if (!B.act) B.act = { k: Math.random() < 0.6 ? 'wash' : 'yawn', t: 0, s: 1, T: 7 }; } if (hot < 0.2) CARD.hot = false; lookAt(B, Math.sin(-0.42 + 0.25 * Math.sin(t * 0.7)) * 2, 0.35, Math.cos(-0.42) * 2); B.flick = 0.4 * Math.sin(t * 2.1) * Math.max(0, Math.sin(t * 0.53)); step(B, clamp(dt, 0, 0.05)); put(CARD.K, B.G, B.S); }
+
+  // ---- the hooks
+  const HOLD = { claims: (x, kind) => !!(S.on && x && x === S.src && kind !== 'select' && kind !== 'squeeze' && kind !== undefined), steers: x => !!(S.on && x && x.handedness === 'right' && !x.hand && x.gamepad), why: 'Not while the cat is out: send it home first.', let: () => { if (S.on) S.want = 'go'; } };
+  function toggle(why) {
+    if (S.on) { S.want = 'go'; return true; } const w = whyNot(); if (w) { notice('Cat', w, 4500); return false; }
+    X.hold(HOLD); S.on = true; S.want = 'come'; load(); log('cat asked', { by: why || '' }); notice('Here comes the cat', 'Right stick: walk it, further is faster. A: jump, held: higher. B: meow. Leave it be and it does as it likes; stroke it with your hand.', 7000); return true;
+  }
+  const HOWTO = 'Right stick walks it (further is faster), A jumps, B meows. Leave it be and it does as it likes near you; stroke it with your hand.';
+
   return {
-    load, running: () => false, line: () => '',
-    debug: { D, POSES, GAIT, V, Z, makeBody, makeLook, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST },
+    link(o) { L = o || null; },
+    session(s) { try { watch(s); } catch (e) { /* never in the way */ } },
+    frame(s, t, f) { try { frame(s, t, f); } catch (e) { console.warn('The cat:', e); } },
+    // B meows; A is read from the controller each frame (how long it is held says how high); the right stick twice (where
+    // no chooser stands between) calls it and sends it home
+    input(control) { if (control === 'stick2') return toggle('stick'); if (control === 'b' && S.on && S.shown && !S.going) { S.N.idle = 0; if (!S.N.led) { begin(S.N, 'led'); S.B.act = null; S.N.led = true; } meow(S.N, 'loud'); return true; } return control === 'a' && S.on; },
+    start(why) { return S.on ? '' : toggle(why || 'start') ? '' : whyNot() || 'refused'; },
+    stop(why) { if (S.on) { if (why === 'switch') away(true); else S.want = 'go'; } },
+    running: () => S.on, whyNot, toggle, detach, out, presIn, card,
+    person(id) { return id === me() ? (S.on ? 'has a cat out' : '') : OTHERS.has(id) ? 'has a cat out' : ''; },
+    menu: () => ({ label: S.on ? 'Cat: send it home' : 'Cat: call it', on: S.on, note: S.on ? HOWTO : 'A cat for the room you are in, seen by everyone here. ' + HOWTO }),
+    line() { const N = S.N; return S.on && N ? 'out, ' + N.k + (S.B.act ? ' (' + S.B.act.k + ')' : '') + ', ' + (S.K ? S.K.shells : 0) + ' layers of fur' + (S.planes ? ', ' + S.planes + ' planes' : '') : D.fail ? 'did not load: ' + D.fail : 'not out'; },
+    // for tests and the workshop page (test/view.html)
+    state: () => ({ on: S.on, shown: S.shown, does: S.N && S.N.k, step: S.N && S.N.step, act: S.B && S.B.act && S.B.act.k, pose: S.B && S.B.pose, p: S.B && [S.B.x, S.B.y, S.B.z], yaw: S.B && S.B.yaw, v: S.B && S.B.v, jump: !!(S.B && S.B.jump), meows: S.meowN, jumps: S.jumpN, pet: S.N && S.N.pet, fade: S.fade, ball: S.N && [S.N.ball.x, S.N.ball.y, S.N.ball.z], others: OTHERS.size, ready: !!D.ok, layers: S.K && S.K.shells }),
+    debug: { D, POSES, GAIT, V, Z, S, O, OTHERS, F, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
   };
 });

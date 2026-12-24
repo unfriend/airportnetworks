@@ -30,6 +30,7 @@ def raster(uv, f, N):
 ti, bc = raster(uv, f, N)
 on = ti >= 0; tri = f[ti[on]]; w = bc[on][..., None]
 P = (v[tri] * w).sum(1); Nn = (n[tri] * w).sum(1); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9
+Ng = np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]); Ng /= np.linalg.norm(Ng, axis=1, keepdims=True) + 1e-9; Ng *= np.sign((Ng * Nn).sum(1).mean())   # (each triangle's own direction)
 say('spots', len(P))
 
 # ---- the lie of the coat: each shape has a direction (a leg down, the trunk back, the tail to its tip), blended; the
@@ -106,7 +107,7 @@ def rank(x):   # spread evenly over 0..1
     q = np.argsort(np.argsort(x[::1])); return (q / (len(x) - 1)).astype(np.float32)
 def even(x):
     s = np.sort(x[:: max(1, len(x) // 200000)]); return np.interp(x, s, np.linspace(0, 1, len(s))).astype(np.float32)
-fine = even(hairs(P, T, .055, .55, 7, 1, .5)); clump = even(hairs(P, T, .17, .9, 6, 2, .5)); big = even(hairs(P, T, .5, 1.6, 6, 3, .3))
+fine = even(hairs(P, T, .034, .62, 12, 1, .5)); clump = even(hairs(P, T, .095, .95, 8, 2, .5)); big = even(hairs(P, T, .5, 1.6, 6, 3, .3))
 say('hairs')
 
 # ---- how the body shades itself: the sculpture asked at some distances along the surface's own direction
@@ -167,14 +168,14 @@ bare = np.zeros(len(P)); PK = lin('d98a80')
 nose = sm(.10, .02, np.minimum(on_('nose'), on_('wing')) + .5 * np.clip(q[:, 1] + 1.66, 0, 1) ) * (qz > 4.55); col = mixc(col, np.tile(lin('d07f74'), (len(P), 1)), nose); bare = np.maximum(bare, nose)
 e3 = np.stack([qx - 2.06, qy, qz - 2.28], 1); er = np.linalg.norm(e3, axis=1)
 le = np.array(lensv := B.lensm(e3[:, 0] - .16 * e3[:, 2], e3[:, 1])); rim = sm(.17, .05, le) * (e3[:, 2] > .1) * (er < 1.75)
-col = mixc(col, np.tile(lin('6b3a2e'), (len(P), 1)), rim * .92); bare = np.maximum(bare, rim)
+col = mixc(col, np.tile(lin('9a6248'), (len(P), 1)), rim * .6); bare = np.maximum(bare, rim)
 ring = sm(.55, .25, le) * (1 - rim) * (e3[:, 2] > 0) * (er < 2.1); col = mixc(col, np.tile(lin('f0dcc0'), (len(P), 1)), ring * .55)
 # inside the mouth: what no light reaches from in front
 hj = B.jt('jaw'); ma = np.arctan2(-(y - hj[1]), z - hj[2]); mr = np.hypot(y - hj[1], z - hj[2])
 ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr) - .06) * (hd > .5) * (mr > 1.5) * (ax < 1.75); lip = sm(.16, .06, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr)) * (hd > .5) * (mr > 1.5) * (ax < 1.9) * (1 - ins)
-col = mixc(col, np.tile(lin('b0564f'), (len(P), 1)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('a4594c'), (len(P), 1)), lip * .8); bare = np.maximum(bare, np.maximum(ins, lip * .8))
+col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 5.0, mr)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('6e3b30'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
 b_, R_, Lh = B.ear_frame(); pe = np.stack([ax, y, z], 1) - b_; eu, ev, ew = (pe @ R_).T
-inside = we * (np.einsum('ij,j->i', Nn * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .12) ; hw_ = 1.78 * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
+inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 1.78 * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
 tuft = np.clip(sm(-.2, -.75, eu / (hw_ + .05)) + sm(.9, .0, ev), 0, 1)
 col = mixc(col, mixc(np.tile(lin('d9938a'), (len(P), 1)), np.tile(lin('f2ddd0'), (len(P), 1)), np.clip(tuft * .9 + .3 * (clump - .5), 0, 1)), inside * sm(1.0, .86, er_)); bare = np.maximum(bare, inside * (1 - tuft) * .9)
 pads = np.clip(wfl + whl, 0, 1) * (Nn[:, 1] < -.72) * (y < 1.0); col = mixc(col, np.tile(lin('c77f78'), (len(P), 1)), pads); bare = np.maximum(bare, pads)
