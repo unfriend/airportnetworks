@@ -8,7 +8,8 @@ SETS.airway = K => {
   // ---- the number pictures
   const pic = (data, w, h, form, type) => { const t = new THREE.DataTexture(data, w, h, form, type); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return { value: t }; };
   const halfs = (a, k) => { const o = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = THREE.DataUtils.toHalfFloat(a[i] * k); return o; }, half = a => halfs(a, M.top / 32767), sur = arr('sur');
-  const tex = (n, o) => { const t = MODELS.tex('airway', n, o || {}); return { value: t }; };
+  const tex = (n, o) => { const t = MODELS.tex('airway', n, o || {}); if (n === 'web') t.format = THREE.RedFormat; return { value: t };   // (the vessels' net is grey: one byte a cell on the card)
+  };
   const uSq = { value: new THREE.Vector4(0, M.rm[0], 0, 0) }, uIn = { value: new THREE.Vector4() }, uHit = { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -9, 0, 0)) }, uLamp = { value: new THREE.Vector4(1, 1, 0, 0) }, uFar = { value: new THREE.Vector4(0, 0, 0, 1) };
   const uns = { uSq, uIn, uLamp, uFar, tSur: pic(half(sur), NU, NS * KEYS, THREE.RGFormat, THREE.HalfFloatType), tBase: pic(half(arr('base')), NU, KEYS, THREE.RGFormat, THREE.HalfFloatType), tNor: pic(arr('nor').slice(), NU, NS * KEYS, THREE.RGBAFormat, THREE.UnsignedByteType), tLit: pic(arr('lit').slice(), NU, NS * KEYS, THREE.RGBAFormat, THREE.UnsignedByteType),
     tMuc: pic(halfs(arr('muc'), .1 / 127), NU, NS * KEYS, THREE.RGFormat, THREE.HalfFloatType), tShade: pic(arr('shade').slice(), M.shade[0], M.shade[1], THREE.RGFormat, THREE.UnsignedByteType), tMus: tex('mus', { repeat: true }) };
@@ -39,7 +40,8 @@ float wGlint(vec3 n, vec3 V, vec3 L, float r) { float h = max(dot(n, normalize(L
       last: `{ float u = aAt.x, v = max(aAt.y, wEdge() / ${fl(M.len)}), s = v * ${fl(M.len)}; vec2 q; vec3 n; vAt = aAt; vAt.y = v; vKi = aAt.w; vHit = 0.0; vLi = vec4(0.0);
         if (aAt.w < 0.5) { q = wTex(tSur, u, v).xy; vec4 h = wTex(tNor, u, v); n = h.xyz * 2.0 - 1.0; vAt.z = h.w; vLi = wTex(tLit, u, v); for (int i = 0; i < 6; i++) { float du = abs(fract(u - uHit[i].x + 0.5) - 0.5) * ${fl(M.per)}, ds = s - uHit[i].y; vHit += uHit[i].z * exp(-(du * du + ds * ds) / 0.0042); } }
         else if (aAt.w < 1.5) { vec2 a = wTex(tSur, u, v).xy, b = wBase(u) + a - wTex(tSur, u, 0.0).xy, o = vec2(cos(6.283185 * u), sin(6.283185 * u)) * (uSq.y + 0.002); q = aAt.z < 1.0 ? mix(a, b, aAt.z) : mix(b, o, aAt.z - 1.0); n = vec3(0.0, 0.0, -1.0); vLi = vec4(wTex(tNor, u, v).w); if (aAt.z > 2.0) { q = normalize(o) * (uSq.y + 0.002 + (aAt.z - 2.0) * (0.004 + wBig(u, s))); vHit = 0.004 + wBig(u, s); } }
-        else if (aAt.w > 3.5) { vec2 a = wTex(tSur, u, v).xy, g = wTex(tMuc, u, v).xy; vHit = length(g); q = a + g * (aAt.z * (1.04 + 0.30 * smoothstep(0.025, 0.055, vHit))); n = vec3(0.0, 0.0, -1.0); vLi = wTex(tLit, u, v); s -= 0.004; }
+        else if (aAt.w > 3.5) { vec2 a = wTex(tSur, u, v).xy, g = wTex(tMuc, u, v).xy; vHit = length(g); q = a + g * (aAt.z * (1.0 + 0.008 * smoothstep(0.012, 0.030, vHit) / max(vHit, 1e-4)));   // (a hair further than its face, so that the two halves of a fold's filling meet)
+          n = vec3(0.0, 0.0, -1.0); vLi = wTex(tLit, u, v); s -= 0.004; }
         else { q = vec2(cos(6.283185 * u), sin(6.283185 * u)); n = aAt.w < 2.5 ? vec3(q, 0.0) : vec3(0.0, 0.0, 1.0); q *= aAt.w < 2.5 ? uSq.y + 0.003 + wBig(u, s) : uSq.y * (1.0 - aAt.z); vLi = vec4(textureLod(tShade, vec2(u, s / ${fl(M.mus[0])}), 0.0).rg, 0.0, 0.0); }   // (its outside; and its far end, closed: the sacs stand before it)
         vXY = q; vP = wPut(wAt(q, s)); vN = normalize(wDir(n, s)); vAx = wDir(vec3(0.0, 0.0, 1.0), s); vV = eye - vP; vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * wOn(); }`,
       fhead: `uniform sampler2D tCells, tSoft;`,
