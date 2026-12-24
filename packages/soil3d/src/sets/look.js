@@ -198,8 +198,8 @@ uniform highp sampler2DArray uGrain;
 // crumbs in crumbs: the one tile laid over itself at four sizes that follow the zoom, each coming and going so that there is always something to see and nothing under two pixels. x: height, y: gloss, z: how
 // deep one stands in it; fxSlope: which way it leans, from the tile's own slopes
 vec3 fxSlope; vec3 fxEarth() {
-  vec3 a = abs(vON), o = vec3(0.0); int ax = a.x > a.y ? (a.x > a.z ? 0 : 2) : (a.y > a.z ? 1 : 2); vec2 c = ax == 0 ? vO.zy : ax == 1 ? vO.xz : vO.xy, sl = vec2(0.0); float b = floor(uZoom) + 1.0;
-  for (int i = 0; i < 4; i++) { float k = b - float(i), w = fxOctW(k - uZoom) * smoothstep(uEarth.z - 0.5, uEarth.z + 0.5, k) * smoothstep(uEarth.w + 0.5, uEarth.w - 0.5, k); if (w < 0.004) continue;
+  vec3 a = abs(vON), o = vec3(0.0); int ax = a.x > a.y ? (a.x > a.z ? 0 : 2) : (a.y > a.z ? 1 : 2); vec2 c = ax == 0 ? vO.zy : ax == 1 ? vO.xz : vO.xy, sl = vec2(0.0); float b = floor(uZoom) + 2.0;   // (from the first size that weighs nothing yet: one that came in at full weight showed as a jump at every doubling)
+  for (int i = 0; i < 5; i++) { float k = b - float(i), w = fxOctW(k - uZoom) * smoothstep(uEarth.z - 0.5, uEarth.z + 0.5, k) * smoothstep(uEarth.w + 0.5, uEarth.w - 0.5, k); if (w < 0.004) continue;
     float t = k * 2.1, s = sin(t), q = cos(t); mat2 M = mat2(q, s, -s, q); vec4 g = texture(uGrain, vec3(M * c * exp2(-k - 1.6) + vec2(0.137, 0.731) * k, uEarth.x)); float h = g.z - 0.5; o += vec3(h, g.w - 0.5, min(h, 0.0)) * w; sl += (g.xy - 0.5) * M * w; }
   fxSlope = ax == 0 ? vE2 * sl.x + vE1 * sl.y : ax == 1 ? vE0 * sl.x + vE2 * sl.y : vE0 * sl.x + vE1 * sl.y; return o; }
 #endif

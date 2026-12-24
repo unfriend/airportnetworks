@@ -120,4 +120,4 @@ SETS.crumbs = function (K) {
       if (alive) { const v = t - MARK.about + 8, d = step(v), x = 1150 + 235 * d, y = place(x, 1), dy = place(x + 220, 1) - place(x - 220, 1), dz = place(x + 220, 2) - place(x - 220, 2); uTail.value.set(d * 235 / 80 * 3.14159, 1, t, 0); tail.position.set(x, y + 127 + 4 * Math.sin(d * 9), place(x, 2)); tail.rotation.set(0, -Math.atan2(dz, 440), Math.atan2(dy, 440)); crawl(900 + 150 * v); }
     } });
 };
-SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.05, -1.2, -7.0, -7.4] };
+SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.05, -1.2, -6.95, -7.1] };

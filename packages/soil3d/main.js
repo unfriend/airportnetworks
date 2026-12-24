@@ -419,8 +419,8 @@ uniform highp sampler2DArray uGrain;
 
 
 vec3 fxSlope; vec3 fxEarth() {
-vec3 a = abs(vON), o = vec3(0.0); int ax = a.x > a.y ? (a.x > a.z ? 0 : 2) : (a.y > a.z ? 1 : 2); vec2 c = ax == 0 ? vO.zy : ax == 1 ? vO.xz : vO.xy, sl = vec2(0.0); float b = floor(uZoom) + 1.0;
-for (int i = 0; i < 4; i++) { float k = b - float(i), w = fxOctW(k - uZoom) * smoothstep(uEarth.z - 0.5, uEarth.z + 0.5, k) * smoothstep(uEarth.w + 0.5, uEarth.w - 0.5, k); if (w < 0.004) continue;
+vec3 a = abs(vON), o = vec3(0.0); int ax = a.x > a.y ? (a.x > a.z ? 0 : 2) : (a.y > a.z ? 1 : 2); vec2 c = ax == 0 ? vO.zy : ax == 1 ? vO.xz : vO.xy, sl = vec2(0.0); float b = floor(uZoom) + 2.0;
+for (int i = 0; i < 5; i++) { float k = b - float(i), w = fxOctW(k - uZoom) * smoothstep(uEarth.z - 0.5, uEarth.z + 0.5, k) * smoothstep(uEarth.w + 0.5, uEarth.w - 0.5, k); if (w < 0.004) continue;
 float t = k * 2.1, s = sin(t), q = cos(t); mat2 M = mat2(q, s, -s, q); vec4 g = texture(uGrain, vec3(M * c * exp2(-k - 1.6) + vec2(0.137, 0.731) * k, uEarth.x)); float h = g.z - 0.5; o += vec3(h, g.w - 0.5, min(h, 0.0)) * w; sl += (g.xy - 0.5) * M * w; }
 fxSlope = ax == 0 ? vE2 * sl.x + vE1 * sl.y : ax == 1 ? vE0 * sl.x + vE2 * sl.y : vE0 * sl.x + vE1 * sl.y; return o; }
 #endif
@@ -2547,7 +2547,7 @@ SETS.crumbs=inSlices(function*(K){
  if(alive){const v=t-MARK.about+8,d=step(v),x=1150+235*d,y=place(x,1),dy=place(x+220,1)-place(x-220,1),dz=place(x+220,2)-place(x-220,2);uTail.value.set(d*235/80*3.14159,1,t,0);tail.position.set(x,y+127+4*Math.sin(d*9),place(x,2));tail.rotation.set(0,-Math.atan2(dz,440),Math.atan2(dy,440));crawl(900+150*v);}
  }});
 });
-SETS.crumbs.world={unit:1e-6,at:WORLD.SITE,when:[[MARK.gone+1.2,MARK.fly,.6,0],[MARK.seep-1.4,1e4,.6,0]],lw:[-1.05,-1.2,-7.0,-7.4]};
+SETS.crumbs.world={unit:1e-6,at:WORLD.SITE,when:[[MARK.gone+1.2,MARK.fly,.6,0],[MARK.seep-1.4,1e4,.6,0]],lw:[-1.05,-1.2,-6.95,-7.1]};
 const COCCUS=(()=>{
  const D=Math.PI/180,V=[[37.377,-90],[79.188,90],[100.812,-90],[142.623,90]].flatMap(([p,a])=>[0,1,2].map(k=>{const f=(a+120*k)*D,s=Math.sin(p*D);return[s*Math.cos(f),Math.cos(p*D),s*Math.sin(f)];}));
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],touch=(a,b)=>dot(V[a],V[b])>.4,faces=[],W=63.435*D;
