@@ -50,7 +50,7 @@ const EXPO = (() => {
     four: { heparin: { at: [-.66, .52, .2], r: .24 }, ee: { at: [-.2, .62, .2], r: .17 }, dye: { at: [.24, .62, .2], r: .18 }, clobazam: { at: [.64, .52, .2], r: .15 }, view: [0, 5, 2.6, 0, .16, 0] },   // hall -> clot
     drop: { at: [0, .06, .1], r: .05, view: [0, 4, 2.2, 0, .06, 0] },     // clot -> web: one round drop on a thread
     ozone: { at: [0, .05, .55], r: .13, view: [0, 6, 2.6, 0, 0, 0] },     // web -> airway
-    sun: { at: [-.805, .549, -.335], view: [0, 10, 3.2, 0, .1, 0] },         // airway -> europe -> table: the sun, 13 degrees left, just over the hills in the table's window
+    sun: { at: [-.75, .62, -.35], view: [0, 10, 3.2, 0, .1, 0] },         // airway -> europe -> table: light low from the left, the sun just over the hills in the table's window
   };
   return { facts: F.facts, ids: F.ids, fams: F.fams.map((f, i) => Object.assign({}, f, { col: FAM2[i] })), groups: F.groups.map((g, i) => (SPOKEN[i] ? Object.assign({}, g, { col: SPOKEN[i] }) : g)), clot: F.clot, countries: F.countries, endrin: F.endrin, shared: F.shared, sharedIx: F.sharedIx, colours, pats: ['#ff8a5c', '#ffd166', '#7fd0c0', '#8f9ac4'], subs, genes, web, more, join, lines };
 })();

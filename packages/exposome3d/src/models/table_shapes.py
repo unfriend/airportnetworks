@@ -97,9 +97,9 @@ def cloth(S, Tt, fine):
     if fine: p = p + n * (.0012 * noi(N3, x, z, 0, 30, 3) + .0007 * noi(N1, x * 1.0, z * 6, 0, 60, 2))[..., None]
     # the hem: folded over and sewn
     e = np.minimum(np.minimum(x, 1.6 - x), np.minimum(z, 1.216 - z)); return p + n * (.0032 * (1 - ss(.022, .027, e)) - (.0022 * np.exp(-((e - .0245) / .0022) ** 2) if fine else 0))[..., None]
-def linen(S, Tt, P):   # washed many times: a little uneven, thicker threads here and there, one old coffee stain
-    x, z = S * 1.6, Tt * 1.216; m = noi(N1, x, z, 0, 2.5, 3); th = noi(N2, x * .7, z * 9, 0, 34, 2) + noi(N2, x * 9, z * .7, 5, 34, 2); st = np.exp(-((np.hypot(x - 1.02, z - .93) + .004 * noi(N3, x, z, 0, 20, 2) - .030) / .0035) ** 2) * .5 + .35 * (np.hypot(x - 1.02, z - .93) < .030)
-    return np.clip(lin('#e9e2d4') * (1 + .05 * m + .05 * th)[..., None] * (1 - .30 * st[..., None] * np.array([.12, .45, 1.])), 0, 1)
+def linen(S, Tt, P):   # washed many times: a little uneven, thicker threads here and there
+    x, z = S * 1.6, Tt * 1.216; m = noi(N1, x, z, 0, 2.5, 3); th = noi(N2, x * .7, z * 9, 0, 34, 2) + noi(N2, x * 9, z * .7, 5, 34, 2)
+    return np.clip(lin('#e9e2d4') * (1 + .05 * m + .05 * th)[..., None], 0, 1)
 def knots(ax, n):   # the drawn mesh is close where the cloth bends, wide where it lies
     c = np.linalg.norm(np.diff(CL, 2, axis=ax), axis=-1); c = np.sort(c, axis=1 - ax); c = c[:, -14:].mean(1) if ax == 0 else c[-14:].mean(0); c = gaussian_filter(np.r_[c[0], c, c[-1]], 1.5); w = np.r_[0, np.cumsum(.35 * c.mean() + c)]; w = np.interp(np.arange(len(c) + 0), np.arange(len(w)) - .5, w); w = (w - w[0]) / (w[-1] - w[0]); return np.interp(np.linspace(0, 1, n + 1), w, np.linspace(0, 1, len(w)))
 add('cloth', cloth, (1000, 770), (700, 520), (knots(0, 138), knots(1, 104)), linen, flip=True, rough=.85, kind=2, grain=(6, 15, .30, .20))
@@ -393,7 +393,7 @@ def sill(S, Tt, fine): x = (2 * S - 1) * (HW + O + SPLAY * np.clip(Tt * 1.15, 0,
 add('sill', sill, (360, 140), (260, 120), (4, [0, .4, .82, .87, .9, .95, 1]), lambda S, Tt, P: wood(P[..., 0] * 1.3 + .2, P[..., 2] * 1.3 + .5, 1.5), flip=False, rough=.55, kind=1, grain=(1, 2.4, .22, .25))
 WX = (-.95, 1.75); WY = (-.95, .82); BP = B_ + np.array([(.003, -.003), (-.003, -.003), (-.003, 0), (.003, 0)])   # (it begins under the opening's rounded edge)
 def wall(S, Tt, fine):   # the wall's face, in rings from the opening out
-    s4 = S * 4; i = np.minimum(s4.astype(int), 3); f = s4 - i; a = BP[i] + (BP[(i + 1) % 4] - BP[i]) * f[..., None]; C = np.array([(WX[0], WY[1]), (WX[1], WY[1]), (WX[1], WY[0]), (WX[0], WY[0])]); b = C[i] + (C[(i + 1) % 4] - C[i]) * f[..., None]; p = a + (b - a) * (Tt ** 1.5)[..., None]; z = win(p[..., 0], p[..., 1], np.full(S.shape, WALL)); n = .012 * noi(N1, p[..., 0], p[..., 1], 3, 1.8, 3) * ss(0, .15, Tt)
+    s4 = S * 4; i = np.minimum(s4.astype(int), 3); f = s4 - i; a = BP[i] + (BP[(i + 1) % 4] - BP[i]) * f[..., None]; C = np.array([(WX[0], WY[1]), (WX[1], WY[1]), (WX[1], WY[0]), (WX[0], WY[0])]); b = C[i] + (C[(i + 1) % 4] - C[i]) * f[..., None]; p = a + (b - a) * (Tt ** 1.5)[..., None]; z = win(p[..., 0], p[..., 1], WALL - .004 * (1 - ss(0, .035, Tt))); n = .012 * noi(N1, p[..., 0], p[..., 1], 3, 1.8, 3) * ss(0, .15, Tt)
     if fine: n = n + trowel(p[..., 0], p[..., 1]) * ss(0, .10, Tt) + .0007 * noi(N1, p[..., 0], p[..., 1], 5, 40, 3)
     return z + n[..., None] * NW
 def wfade(P): d = P - PW; u, v = d @ UW, P[..., 1]; return ss(-.95, -.43, u) * (1 - ss(.80, 1.62, u)) * (1 - ss(.86, 1.12, v))
@@ -401,7 +401,7 @@ add('wall', wall, (520, 390), (640, 90), (32, [0, .06, .15, .28, .42, .58, .75, 
 # under the table the wall goes on down, less closely looked at, to a skirting board and the floor
 VF = FLOOR - PW[1]
 def wallb(S, Tt, fine): u, v = WX[0] + (WX[1] - WX[0]) * S, WY[0] + (VF - WY[0]) * Tt; n = .012 * noi(N1, u, v, 3, 1.8, 3); return win(u, v, np.full(S.shape, WALL)) + ((n + trowel(u, v)) if fine else n)[..., None] * NW
-add('wallb', wallb, (230, 120), (320, 180), (14, 9), plc, flip=False, rough=.9, kind=15, grain=(7, 1.2, .14, .09), fade=wfade)
+add('wallb', wallb, (230, 120), (320, 180), (14, 9), plc, flip=True, rough=.9, kind=15, grain=(7, 1.2, .14, .09), fade=wfade)
 stick('skirt', (WX[0], VF), (WX[1], VF), [(.0, WALL + .034), (.24, WALL + .034), (.262, WALL + .026), (.274, WALL + .012), (.276, WALL - .01)], 0, (300, 30), lo=9, fade=wfade)
 FW = (WX[0] - .35, WX[1] + .30); FD = (WALL + .03, WALL + 2.95)
 def floor(S, Tt, fine): return win(FW[0] + (FW[1] - FW[0]) * S, np.full(S.shape, VF), FD[0] + (FD[1] - FD[0]) * Tt)

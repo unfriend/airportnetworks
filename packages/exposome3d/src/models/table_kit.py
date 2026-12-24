@@ -69,5 +69,5 @@ class Patch:
         uv = np.stack(s.uv(S, Tt) if s.uv else (S, Tt), -1).reshape(-1, 2); C = np.broadcast_to(s.col(S, Tt, P), P.shape).reshape(-1, 3); R = np.broadcast_to(s.rough(S, Tt, P) if callable(s.rough) else s.rough, S.shape).ravel()
         return V, N, F, uv, C, R
 # what is seen outside, as on a pane one unit in front of the eye: from left to right, from the top down; and where the sun stands when it is up (degrees to the right, degrees up), just over the far hills
-VX, VY = (-.900, .676), (.445, -.540); VSUN = (-13., -2.2)
+VX, VY = (-.900, .676), (.445, -.540); VSUN = (-12.1, -.57)
 TREE = (-2.30, 1.50, 3.0, -3.)                    # the picture of the branch near the house: its upper left corner, its size, how far out it stands
