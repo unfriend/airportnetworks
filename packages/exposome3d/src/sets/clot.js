@@ -31,17 +31,78 @@ SETS.clot = K => {
       body: 'float s1 = clamp(vF.x, -1.0, 1.0), th = asin(s1), tw = 0.30 * sin(4.0 * th + vF.y * 95.0) + 0.16 * sin(7.0 * th + vF.y * 95.0 + 1.0); m.n = normalize(vSide * (s1 + 0.34 * tw) + vFwd * sqrt(max(1.0 - s1 * s1, 0.02))); m.open = vF.z * (0.80 + 0.20 * tw); m.sun = vF.w; m.col *= 0.94 + 0.12 * tw;' })); e.frustumCulled = false; e.name = 'fibrin'; set.group.add(e); return e;
   })();
 
+  const big = new THREE.Group(); set.group.add(big); big.add(cells); big.add(net);
+
+  // ================================================================ down among the molecules ==
+  // all to one scale, a nanometre .04 (data/clot_brake.bin: src/models/clot_brake.py). uDeep: there at all, the enzyme at work, the gene lit, the gene's DNA there
+  const B = MODELS.meta('clot_brake'), bg = n => MODELS.geo('clot_brake', n), U = B.U, deep = new THREE.Group(), uDeep = v4(0, 1, 0, 0), DH = 'uniform vec4 uDeep;', DL = 'vOn *= uDeep.x * smoothstep(1.14, 0.84, length(vP));', own = (uDeep, more) => Object.assign({ uDeep }, more), Q0 = [.05, -.02, .28], P0 = [.05, .05, .28]; set.group.add(deep);
+  const prot = { rough: .60, wrap: .32, thin: .10, coat: .10, uniforms: { uDeep }, head: DH, last: DL }, duo = new THREE.Group(), ag = new THREE.Group(), flap = new THREE.Group(), hm = [0, 1, 2].map(c => (B.hinge[0][c] + B.hinge[1][c]) / 2), hx = new THREE.Vector3(...B.hinge[1]).sub(new THREE.Vector3(...B.hinge[0])).normalize(); duo.position.set(...P0); deep.add(duo); duo.add(ag);
+  const enz = A.solid(bg('thrombin'), Object.assign({}, prot, { head: DH + '\nvarying float vSite;\n#ifdef attribute\nattribute vec4 aKind;\n#endif', move: 'vSite = aKind.x / 255.0;', body: `{ float w = uDeep.y; m.col = mix(m.col, ${glsl('#e8622c')}, vSite * 0.7); m.emi += ${glsl('#ffa03a')} * (vSite * vSite * w * (1.5 + 0.35 * sin(uT * 3.1))); m.col *= 1.0 - 0.25 * (1.0 - w); }` }), duo); enz.name = 'thrombin';
+  const anti = A.solid(bg('anti'), prot, ag), loop = A.solid(bg('loop'), Object.assign({}, prot, { coat: .3 }), flap); anti.name = 'antithrombin'; loop.name = 'its loop'; for (const e of [anti]) e.position.set(-B.at[0], -B.at[1], -B.at[2]); flap.position.set(hm[0] - B.at[0], hm[1] - B.at[1], hm[2] - B.at[2]); loop.position.set(-hm[0], -hm[1], -hm[2]); ag.add(flap);
+  // the chain: heparin's own pair of sugars again and again (26 pairs, about what a hospital's heparin has), each set along a bowed line and half a turn on from the one before
+  const ND = 26, DA = 7, uSug = { value: Float32Array.from({ length: 4 * ND }, () => 0) }, uRot = { value: Float32Array.from({ length: 4 * ND }, () => 0) }, sx = MODELS.arr('clot_brake', 'sugar'), sz = MODELS.arr('clot_brake', 'sugarZ'), nA = sz.length;
+  const chain = A.beads(ND * nA, { rough: .42, coat: .3, minPx: .5, uniforms: { uDeep, uSug, uRot }, head: `#ifdef attribute\nattribute float iD; uniform vec4 uSug[${ND}], uRot[${ND}];\n#endif`, move: '{ int k = int(iD + 0.5); vec4 s = uSug[k], q = uRot[k]; vec3 v = P * s.w; P = s.xyz + v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); r *= s.w; shade = 0.55 + 0.45 * smoothstep(0.0, 0.022, length(iPos.yz)); }' }); chain.name = 'heparin'; deep.add(chain);
+  { const D = new Float32Array(ND * nA), col = { 6: C.heparin, 7: '#7fb4d8', 8: '#2f9d8c', 16: '#e6dc8a' }, rad = { 6: 1.35, 7: 1.25, 8: 1.2, 16: 1.6 }; for (let d = 0, i = 0; d < ND; d++) for (let a = 0; a < nA; a++, i++) { chain.put(i, sx[3 * a] / 256 * U, sx[3 * a + 1] / 256 * U, sx[3 * a + 2] / 256 * U, rad[sz[a]] * U, col[sz[a]], 0); D[i] = d; } chain.geometry.setAttribute('iD', new THREE.InstancedBufferAttribute(D, 1)); chain.sent(); }
+  const NN = 17, FIN = [[-.24, .17, -.03], [-.19, .10, .01], [-.13, .05, .03], [-.06, .015, .02]].map(q => q.map((v, c) => v + B.chain[0][c])).concat([0, 2, 4, 7, 10, 13, 15].map(i => B.chain[i]), [[.03, .06, .01], [.03, .13, .04], [-.01, .20, .06], [-.08, .25, .06], [-.16, .28, .04], [-.25, .29, .01]].map(q => q.map((v, c) => v + B.chain[15][c]))), nd = new Float64Array(3 * NN), NP = 97, pl = new Float64Array(3 * NP), ln = new Float64Array(NP), W0 = [-.46, .34, .26];
+  const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), OFF = new THREE.Vector3(), X1 = new THREE.Vector3(1, 0, 0);
+  // where the chain runs: u how far it has unwound; the stretch that holds antithrombin goes with it (OFF and ag's turn), the stretch on thrombin lies as measured
+  function wind(u, grown, t) {
+    for (let k = 0; k < NN; k++) {
+      const f = FIN[k], e = st(.030 * k, .030 * k + .50, u), an = 1.9 * k, g = k <= 6 ? 1 : k === 7 ? .62 : k === 8 ? .25 : 0, tail = k < 4 ? (4 - k) / 4 : k > 10 ? (k - 10) / 6 : 0; let x = f[0], y = f[1], z = f[2];
+      if (k <= 6) { _v.set(x - B.at[0], y - B.at[1], z - B.at[2]).applyQuaternion(ag.quaternion); x = _v.x + B.at[0]; y = _v.y + B.at[1]; z = _v.z + B.at[2]; }
+      x += P0[0] + OFF.x * g + tail * .022 * Math.sin(.8 * t + k); y += P0[1] + OFF.y * g + tail * .020 * Math.sin(1.0 * t + 1.7 * k); z += P0[2] + OFF.z * g + tail * .022 * Math.sin(.7 * t + 2.3 * k) + (g > 0 && g < 1 ? .09 * Math.min(1, OFF.length() * 3) : 0);
+      const wx = W0[0] + (k - 8) * .017, wy = W0[1] + .078 * Math.cos(an + .3 * t), wz = W0[2] + .078 * Math.sin(an + .3 * t), h = Math.sin(Math.PI * e) * .06; nd[3 * k] = mix(wx, x, e); nd[3 * k + 1] = mix(wy, y, e) + h; nd[3 * k + 2] = mix(wz, z, e) + .5 * h;
+    }
+    let s = 0, at = 0; for (let j = 0; j < NP; j++) { const q = j / (NP - 1) * (NN - 1), i = Math.min(NN - 2, Math.floor(q)), a = q - i, a2 = a * a, a3 = a2 * a, i0 = Math.max(0, i - 1), i3 = Math.min(NN - 1, i + 2); for (let c = 0; c < 3; c++) { const p0 = nd[3 * i0 + c], p1 = nd[3 * i + c], p2 = nd[3 * i + 3 + c], p3 = nd[3 * i3 + c]; pl[3 * j + c] = .5 * (2 * p1 + (p2 - p0) * a + (2 * p0 - 5 * p1 + 4 * p2 - p3) * a2 + (3 * p1 - p0 - 3 * p2 + p3) * a3); } if (j) s += Math.hypot(pl[3 * j] - pl[3 * j - 3], pl[3 * j + 1] - pl[3 * j - 2], pl[3 * j + 2] - pl[3 * j - 1]); ln[j] = s; if (j === 30) at = s; }   // (30 of 96: the node at antithrombin's middle sugar)
+    _n.set(0, 0, 1); let j = 1; for (let d = 0; d < ND; d++) {
+      const w = at + (d - DA) * B.rise, S = uSug.value, Q = uRot.value; while (j < NP - 1 && ln[j] < w) j++; const a = (w - ln[j - 1]) / Math.max(1e-6, ln[j] - ln[j - 1]), i = 3 * (j - 1); _t.set(pl[i + 3] - pl[i], pl[i + 4] - pl[i + 1], pl[i + 5] - pl[i + 2]); S[4 * d] = pl[i] + a * _t.x; S[4 * d + 1] = pl[i + 1] + a * _t.y; S[4 * d + 2] = pl[i + 2] + a * _t.z; S[4 * d + 3] = st(0, 1, grown * 1.9 - Math.abs(d - DA) * .05);
+      _t.normalize(); _n.addScaledVector(_t, -_n.dot(_t)).normalize(); _b.crossVectors(_t, _n); _m.makeBasis(_t, _n, _b); _q.setFromRotationMatrix(_m); _r.setFromAxisAngle(X1, d * B.turn); _q.multiply(_r); Q[4 * d] = _q.x; Q[4 * d + 1] = _q.y; Q[4 * d + 2] = _q.z; Q[4 * d + 3] = _q.w;
+    }
+  }
+  // the thread itself, close to: fibrinogen's rods, 45 nanometres long, end to end, each row half a rod on from the next; three more lie down on it, three are on their way
+  const RL = B.rod * .985, RA = new THREE.Vector3(1, .06, -.10).normalize(), RC = [0, -.50, -.03], RU = new THREE.Vector3(0, 1, 0).addScaledVector(RA, -RA.y).normalize(), RV = new THREE.Vector3().crossVectors(RA, RU), rq = new THREE.Quaternion().setFromUnitVectors(X1, RA), fixed = [], row = (r, a, o) => { for (let n = -1; n <= 1; n++) { const x = (n + o) * RL; if (Math.abs(x) < 1.0 + RL / 2) fixed.push([x, r, a]); } };
+  row(0, 0, .25); for (let k = 0; k < 6; k++) row(.232, k * Math.PI / 3 + .26, k % 2 ? .5 : 0); const NF = fixed.length, NR = 4, rods = A.copies(bg('rod'), NF + NR, { rough: .74, wrap: .30, uniforms: { uDeep }, head: DH, last: DL + ` { vec3 o = vP - vec3(${RC}); o -= vec3(${RA.x}, ${RA.y}, ${RA.z}) * dot(o, vec3(${RA.x}, ${RA.y}, ${RA.z})); float k = mix(0.30, 1.0, smoothstep(0.10, 0.36, length(o))) * mix(0.35, 1.0, smoothstep(-0.55, 0.10, vP.z)); vBake.xy *= k; vCol.rgb *= mix(0.55, 1.0, k); }` }); rods.name = 'fibrinogen'; deep.add(rods);
+  const rp = rods.geometry.attributes.iPos, ro = rods.geometry.attributes.iQuat, laid = (x, r, a, o) => { const c = Math.cos(a) * r, s = Math.sin(a) * r; o[0] = RC[0] + RA.x * x + RU.x * c + RV.x * s; o[1] = RC[1] + RA.y * x + RU.y * c + RV.y * s; o[2] = RC[2] + RA.z * x + RU.z * c + RV.z * s; return o; }, rodAt = (i, p, roll, yaw, tilt) => { rp.array.set(p, 4 * i); rp.array[4 * i + 3] = 1; _e.set(roll, yaw, tilt, 'ZYX'); _q.setFromEuler(_e); _q.premultiply(rq); ro.array[4 * i] = _q.x; ro.array[4 * i + 1] = _q.y; ro.array[4 * i + 2] = _q.z; ro.array[4 * i + 3] = _q.w; }, _e = new THREE.Euler(), _p = [0, 0, 0], _g = [0, 0, 0];
+  fixed.forEach(([x, r, a], i) => rodAt(i, laid(x, r, a, _p), a + 1.1 * i, 0, 0)); for (let i = 0; i < NF + NR; i++) rods.put(i, rp.array[4 * i], rp.array[4 * i + 1], rp.array[4 * i + 2], 1, i % 3 ? '#b7a08d' : '#a18a78'); 
+  // where the six lie down: along the thread, round it; and where they come from
+  const GOAL = [[.62, .400, -.26, [.55, .40, -.50]], [-.62, .400, -1.31, [-.55, .34, -.62]], [.10, .54, -.75, [.30, .50, -.78]], [-.45, .62, -.6, [-.62, .36, -.62]]];
+  // the gene: a loop of DNA; what the three others touch, and what is read from it
+  const DN = [.50, .24, -.02], dna = A.solid(bg('dna'), { rough: .5, wrap: .25, coat: .15, uniforms: { uDeep }, head: DH + '\nvarying float vGene;\n#ifdef attribute\nattribute vec4 aKind;\n#endif', move: 'vGene = aKind.x / 255.0;', last: DL + ' vOn *= uDeep.w;', body: `m.emi += ${glsl(C.thread)} * (vGene * uDeep.z * 0.55);` }, deep); dna.position.set(...DN); dna.name = 'a loop of the gene';
+  const gp = i => B.gene[i].map((v, c) => v + DN[c]), bow = (a, b, up, n = 26) => Array.from({ length: n }, (_, i) => { const e = i / (n - 1), h = 4 * e * (1 - e); return [0, 1, 2].map(c => mix(a[c], b[c], e) + h * up[c]); }), way = (a, b, up, o) => Object.assign({ pts: bow(a, b, up), w: .0026, col: C.thread, light: .95, seed: .3 }, o);
+  const touch = A.threads([way(J4[1].at, gp(1), [.16, .02, .10]), way(J4[2].at, gp(2), [.05, .02, .12]), way(J4[3].at, gp(3), [.04, .02, .10])], { light: 1.1, hot: .3, minPx: 1 }), read = A.threads([way(gp(0), [P0[0] + B.at[0] - .01, P0[1] + B.at[1] + .10, P0[2] + .02], [-.02, .20, .10], { col: '#a9c4e4', w: .0020, light: .8 })], { light: 1, hot: .2, minPx: 1, pulse: [.5, 3, 60, 1.6] }); touch.name = 'touches'; read.name = 'read';
+
+  // ================================================================ the group, one new, one drop ==
+  const N0 = [.86, .10, .52], N1 = [.03, .33, .36], RN = .15, newm = A.solid(bg('new'), { rough: .9, wrap: .3 }); newm.name = 'one that nobody has met'; const tie = A.links(7, { light: 1.15, hot: .3, minPx: 1 }), drop = A.solid(new THREE.SphereGeometry(1, 40, 28), { col: '#cfe2ee', rough: .06, coat: 1 }), last = A.links(1, { light: 1, hot: .3, minPx: 1 }), JD = J.drop, _c = [0, 0, 0]; tie.name = 'the group'; drop.name = 'one drop'; last.name = 'the last thread';
+  const pull = (a, b, e, o) => { for (let c = 0; c < 3; c++) o[c] = a[c] + (b[c] - a[c]) * e; return o; };
+
   return Object.assign(set, {
-    params: { clot_net: 0, clot_cells: 0, clot_brake: 0, clot_touch: 0, clot_new: 0, clot_out: 0 },
-    mood: { top: '#12080a', low: '#070304', pool: '#3a1216', size: .80, up: .05 },
+    params: { clot_net: 0, clot_cells: 0, clot_deep: 0, clot_brake: 0, clot_touch: 0, clot_stir: 0, clot_new: 0, clot_out: 0 },
+    mood: { top: '#12080a', low: '#070304', pool: '#30101a', size: .80, up: .05 },
     update(S, t) {
-      const g = S.clot_net, out = S.clot_out; uNet.value.set(g, st(.55, 1, g), 0, 1 - st(0, .5, out)); uFlow.value.set(S.clot_cells, 0, 0, 0);
-      net.visible = cells.visible = g > .002 && out < .5;
-      H.forEach((h, k) => { h.put(...J4[k].at, J4[k].r, 1 - out); h.tumble(t); });
+      const g = S.clot_net, out = S.clot_out, d = S.clot_deep, b = S.clot_brake, sink = st(0, .55, out); uNet.value.set(g, st(.55, 1, g), S.clot_stir, (1 - sink) * (1 - st(.30, .72, d))); uFlow.value.set(S.clot_cells, 0, 0, 0);
+      net.visible = cells.visible = g > .002 && uNet.value.w > .004; { const s = Math.exp(2.5 * st(0, .8, d)); big.scale.setScalar(s); big.position.set(Q0[0] * (1 - s), Q0[1] * (1 - s) - .45 * sink, Q0[2] * (1 - s)); }
+      // ---- the brake
+      const on = st(.42, 1, d) * (1 - sink); deep.visible = on > .003;
+      if (deep.visible) {
+        const s = Math.exp(-1.9 * (1 - st(.35, 1, d))); deep.scale.setScalar(s); deep.position.set(Q0[0] * (1 - s), Q0[1] * (1 - s), Q0[2] * (1 - s));
+        const got = st(.30, .40, b), slide = st(.42, .88, b), shut = st(.84, .97, b), jolt = st(.86, .92, b) * (1 - st(.92, 1, b)); uDeep.value.set(on, 1 - st(.86, .98, b), st(.45, .85, S.clot_touch), st(0, .4, S.clot_touch));
+        const f = 1 - slide; OFF.set(-.40 * f + .012 * Math.sin(.7 * t) * f, -.055 * f + .012 * Math.sin(.9 * t + 1) * f, -.06 * f); ag.quaternion.setFromEuler(_e.set(.25 * f, -.55 * f + .05 * Math.sin(.5 * t) * f, .30 * f, 'YXZ')); ag.position.set(B.at[0] + OFF.x, B.at[1] + OFF.y, B.at[2] + OFF.z); flap.quaternion.setFromAxisAngle(hx, 1.0 * (1 - got) + .35 * got * (1 - shut)); duo.rotation.set(.02 * Math.sin(.6 * t), .03 * Math.sin(.45 * t), .06 * jolt); duo.scale.setScalar(1 - .02 * jolt);
+        const seen = st(.06, .16, b); chain.visible = seen > .001; if (chain.visible) wind(st(.10, .62, b), seen, t);
+        for (let i = 0; i < NR; i++) { const G = GOAL[i], free = i > 1, e = free ? .50 * st(.1, .75, b) - .34 * st(.86, 1, b) : st(.02 + .20 * i, .40 + .24 * i, b), h = 1 - e; laid(G[0], G[1], G[2], _g); pull(G[3], _g, e, _p); _p[0] += h * .03 * Math.sin(.5 * t + 2 * i); _p[1] += h * .025 * Math.sin(.6 * t + i) + .10 * Math.sin(Math.PI * e) * (free ? 0 : 1); rodAt(NF + i, _p, G[2] + h * (1.5 + .3 * t * .3), h * (.42 - .20 * i), h * (.26 - .11 * i)); } rp.needsUpdate = ro.needsUpdate = true;
+        dna.visible = uDeep.value.w > .003; dna.position.set(DN[0], DN[1] + .006 * Math.sin(.8 * t), DN[2]);
+      }
+      const tc = S.clot_touch; touch.visible = tc > .001 && on > .3; touch.material.uniforms.uGrow.value = st(.15, .60, tc); read.visible = tc > .6 && on > .3; read.material.uniforms.uGrow.value = st(.62, 1, tc);
+      // ---- the four; heparin goes down to its work and comes back when we do
+      const go = st(0, .15, b) * st(.5, 1, d); H.forEach((h, k) => { const p = J4[k]; if (k || !go) h.put(p.at[0], p.at[1], p.at[2], p.r, 1 - sink); else h.put(mix(p.at[0], W0[0], go), mix(p.at[1], W0[1], go), mix(p.at[2], W0[2], go), p.r * Math.pow(.2, go), 1 - st(.75, 1, go)); h.tumble(t); });
+      // ---- one more
+      const nw = S.clot_new, gr = st(0, .3, nw) * (1 - sink); newm.visible = nw > .02 && sink < .99; if (newm.visible) { const e = st(0, .72, nw); newm.position.set(mix(N0[0], N1[0], e), mix(N0[1], N1[1], e) + .05 * Math.sin(Math.PI * e), mix(N0[2], N1[2], e)); newm.scale.setScalar(RN * st(0, .18, nw) * (1 - sink)); newm.rotation.set(.3 * Math.sin(.3 * t), 1.6 * (1 - e) + .4 * Math.sin(.25 * t), .2 * Math.sin(.21 * t)); }
+      tie.visible = gr > .001; if (tie.visible) { for (let i = 0; i < 3; i++) tie.put(i, J4[i].at, pull(J4[i].at, J4[i + 1].at, gr, _c), .0026, C.thread, .8 * (1 - sink)); for (let i = 0; i < 4; i++) { const e = st(.62 + .06 * i, .82 + .06 * i, nw); tie.put(3 + i, J4[i].at, pull(J4[i].at, N1, Math.max(e, .001), _c), .0030, C.thread, e > 0 ? 1 - sink : 0); } tie.sent(); }
+      // ---- one drop
+      const dr = st(.35, 1, out); drop.visible = last.visible = dr > .001; if (drop.visible) { const y = JD.at[1] + .10 * (1 - dr); drop.position.set(JD.at[0], y, JD.at[2]); drop.scale.set(JD.r * dr, JD.r * dr * (1 + .12 * Math.sin(Math.PI * dr)), JD.r * dr); _c[0] = JD.at[0]; _c[1] = mix(1.05, y, st(.25, .6, out)); _c[2] = JD.at[2]; _p[0] = JD.at[0]; _p[1] = 1.05; _p[2] = JD.at[2]; last.put(0, _p, _c, .0016, C.dew, .8); last.sent(); }
     },
-    anchors: { mesh: () => [0, -.3, 0], brake: () => [0, .3, .3] }, labels: [],
-    cam: { default: [0, 12, 3, 0, 0, 0], join: J.four.view, mesh: [14, 9, 2.55, 0, -.13, 0], close: [24, 6, 1.35, -.1, -.28, .1], brake: [0, 6, 1.7, 0, .15, .3], new: [-10, 8, 2.4, 0, .1, 0], out: J.drop.view },
+    anchors: { mesh: () => [0, -.3, 0], brake: () => [P0[0] + B.at[0] - .02, P0[1] + B.at[1] + .14, P0[2] + .05], enzyme: () => [P0[0] + B.th[0] + .10, P0[1] + B.th[1] + .08, P0[2] + .05], gene: () => [DN[0] + .02, DN[1] + .22, DN[2]], four: () => [0, .6, .2], new: () => [N1[0], N1[1] - .17, N1[2]], drop: () => JD.at }, labels: [],
+    cam: { default: [0, 12, 3, 0, 0, 0], join: J.four.view, mesh: [14, 9, 2.55, 0, -.13, 0], close: [24, 6, 1.35, -.1, -.28, .1], brake: [-24, 13, 1.10, -.03, .075, .26], gene: [-6, 6, 1.85, .10, .22, .15], new: [-10, 8, 2.3, 0, .16, .1], out: J.drop.view },
     controls: [],
   });
 };
-SETS.clot.prep = ms => MODELS.prep('heroes clot', ms);
+SETS.clot.prep = ms => MODELS.prep('heroes clot clot_brake', ms);
