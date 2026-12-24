@@ -63,7 +63,7 @@ SETS.sky = function (K) {
       for (let c = 0; c < n; c++) { const v = a[c] + (b[c] - a[c]) * k; M[c] = v + (Un[c] - v) * d; }
       const p = SKY.HOURS[i], q = SKY.HOURS[i + 1]; u.set(p.cloud + (q.cloud - p.cloud) * k, p.star + (q.star - p.star) * k, p.disc + (q.disc - p.disc) * k, d);
       uSt.value = u.y * (1 - d); stars.visible = uSt.value > .01 && FX.u.uAR.value < .5; { const Q = TRIP.last.q; stars.quaternion.set(Q[0], Q[1], Q[2], Q[3]); stars.position.set(0, 0, 3.6); }
-      const w = set.level.w; uR.value.set(S.sky_rain, 9 * Math.min(1.6, .35 / Math.max(w, .02)) * .35, .16, FORM.sm(.05, .02, w)); rain.visible = S.sky_rain > .01 && uR.value.w < 1;
+      const w = set.level.w; uR.value.set(S.sky_rain, 9 * Math.min(1.6, .35 / Math.max(w, .02)) * .35, .16, FORM.sm(.05, .02, w)); rain.visible = S.sky_rain > .01 && uR.value.w < 1 && S.sky_under < .5;
     } });
 };
 SETS.sky.prep = () => FX.prep();
