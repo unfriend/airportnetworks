@@ -5,11 +5,12 @@
 // become one: the maps are the same files already (packages/future/src/notes/planet.md).
 //   PLANET.prep(ms)      the maps fetched and read, a piece a call; true when all is there: SETS.<name>.prep asks it beside MODELS.prep
 //   PLANET.make(K, set, { face, radius, drift, web })   one planet, the longitude `face` towards you (+z), east to the right (+x), north up:
-//     web                (if wanted) light of the caller's own on the ground, in the same draw: { uniforms, head: GLSL with vec3 webLight(place, flatness) }
+//     web                (if wanted) light of the caller's own on the ground, in the same draw: { uniforms, head: GLSL with vec3 webLight(place, flatness) };
+//                        with lamp: true head has vec3 webLamp(place, light) too: what becomes of the cities' own light there (its colour, its strength)
 //     group              add it to the set's group (or to a group of the set that turns or moves)
 //     update(o, t)       o: { sun: [lat, lon] where the sun stands overhead, up 0 to 1 the planet comes up out of the dark (0: nothing is
 //                        drawn), night 0 to 1 how bright the moon is over the dark side, dim 0 to 1 the Earth steps back for what is drawn
-//                        on it, cloud 0 to 1 the clouds' share, lamps 0 to 1 the cities' lights, the great ones first }; keep one o
+//                        on it, cloud 0 to 1 the clouds' share, lamps 0 to 1 the cities' lights, the great ones first, moon: [r, g, b] the moonlight's tint (1, 1, 1) }; keep one o
 //     dir(la, lo, o)     a place's direction in the group's parent frame; height(la, lo) how far the drawn ground stands over the sphere
 //                        there, in radii (a hair under 0 on the open sea, whose triangles are wide, to about 0.019); place(la, lo, lift, o) the point itself, lift radii over the ground
 //     under              GLSL for threads that lie under the clouds: { head, uniforms }, planetClear(n) (1 clear, 0 thick cloud over it)
@@ -208,7 +209,7 @@ void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i}
   // ---- the light, as GLSL, in the globe's own frame: radius 1, y up, longitude 0 towards +x, 90 E towards -z. uSun: where the sun
   // stands. mu: how high it stands over a place
   const LIGHT = `
-uniform vec3 uSun, uMoon; uniform vec2 uNight;
+uniform vec3 uSun, uMoon, uMoonC; uniform vec2 uNight;
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
   float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
@@ -217,9 +218,9 @@ vec3 sunLight(float mu) {
 // the sky's own light on the ground, blue, still there a while after the sun has gone
 vec3 skyLight(float mu) { return mix(vec3(0.010, 0.016, 0.034), vec3(0.20, 0.31, 0.50), smoothstep(-0.20, 0.45, mu)); }
 // the moon's, over the dark side: night is how far it is night there
-vec3 moonLight(float night) { return vec3(0.078, 0.128, 0.205) * (night * uNight.x); }
+vec3 moonLight(float night) { return vec3(0.078, 0.128, 0.205) * uMoonC * (night * uNight.x); }
 // the ground by night: a wood, a field and a snowfield lie close together there, all of them in the moon's slate, the snow barely paler
-vec3 slate(vec3 alb) { float l = dot(alb, vec3(0.3, 0.6, 0.1)), t = 0.060 + 0.125 * l / (l + 0.20); return mix(mix(vec3(0.84, 0.97, 1.16), vec3(0.98, 1.0, 1.03), smoothstep(0.25, 0.65, l)) * t, alb * (t / max(l, 0.012)), 0.30); }
+vec3 slate(vec3 alb) { float l = dot(alb, vec3(0.3, 0.6, 0.1)), t = 0.036 + 0.160 * l / (l + 0.20); return mix(mix(vec3(0.84, 0.97, 1.16), vec3(0.98, 1.0, 1.03), smoothstep(0.25, 0.65, l)) * t, alb * (t / max(l, 0.012)), 0.42); }
 // the ground under the twilight's sky: it goes over into the night's slate, and an ice sheet is grey there, no blue slab
 vec3 dusk(vec3 alb, vec3 sky, float mu) { float n = clamp(1.0 - mu * 4.0, 0.0, 1.0); return mix(alb, slate(alb) * 1.1, n) * mix(sky, vec3(dot(sky, vec3(0.35, 0.50, 0.15))), 0.6 * n); }
 // the air between a point (radius about 1, direction p) and the eye (v, towards it): thicker towards the edge of the disc
@@ -286,7 +287,7 @@ vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mi
   // what lights a cloud's relief: the sun, by night the moon (the change is gradual); and how much moonlight a cloud takes
   const LAMP = `
 vec3 lamp(float mu) { return mix(uSun, uMoon, 1.0 - smoothstep(-0.12, 0.02, mu)); }
-vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.045 + 0.15 * max(dot(p, uMoon), 0.0))); }      // (grey: a moonlit cloud is no bluer than the ground under it)
+vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * uMoonC * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.075 + 0.25 * max(dot(p, uMoon), 0.0))); }      // (grey: a moonlit cloud is no bluer than the ground under it)
 `;
   // clouds are laid over the finished picture. Under the lens the laying-over happens in linear light, where the same share would count for more:
   // so the share is worked out that gives the same picture over ground that shows as g
@@ -489,7 +490,7 @@ void main() {
   float nl = max(mix(dot(n, uSun), 0.08 + 0.92 * dot(n, uSun), close * smoothstep(0.0, 0.2, mu)), 0.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
   vec3 ml = moonLight(night);      // (the night is never quite black: a moon stands over the dark side)
   // (a slope that looks away from a low sun is in its own shade, softly)
-  vec3 n0 = normalize(p - (e * g.x + nn * g.y) * (0.30 / (1.0 + slope)) + dn * 0.2);      // (by night a mountain is a breath of shade under the lights)
+  vec3 n0 = normalize(p - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + dn * 0.2);      // (by night a mountain is a breath of shade under the lights)
   float lit0 = 0.5 + 0.5 * dot(n0, uMoon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
 
   // ---- the sea
@@ -555,6 +556,9 @@ void main() {
     vec3 far1 = mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, glow)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, glow)) * glow * 1.35, soft = vec3(1.0, 0.42, 0.13) * (li * 0.09 + heart * 0.06);
     vec3 lamps = (mix(vec3(1.0, 0.46, 0.15), vec3(1.0, 0.74, 0.44), heart) * road + mix(vec3(1.0, 0.54, 0.20), vec3(1.0, 0.88, 0.68), heart) * lamp) * (0.10 + li * (0.55 + 2.3 * heart));
     vec3 made1 = mix(far1, soft, v1) + lamps;
+#ifdef WEBLAMP
+    made1 = webLamp(p, made1);
+#endif
     c += made1 * night * (1.0 - 0.75 * smoothstep(0.1, 0.8, cloudy(textureLod(tSky, cloudAt(p), max(log2(wide / 0.0008), 0.0)).b)));
   }
   c = dimmed(haze(c, p, v, mu, vH) + rim(vz, mu, v));
@@ -595,7 +599,7 @@ ${TURNS}void main() {
     vec3 alb = mix(raw * (1.0 + (grit - 0.5) * 0.35), vec3(0.094, 0.091, 0.086), clamp(s.r * 0.75 - 0.24, 0.0, 0.5));      // (a town by day: a pale stain)
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
     vec3 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.5 * (0.15 + slope));
-    vec3 n0 = normalize(P - (e * g.x + nn * g.y) * (0.30 / (1.0 + slope)) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.10);      // (by night a mountain is a breath of shade under the lights)
+    vec3 n0 = normalize(P - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.10);      // (by night a mountain is a breath of shade under the lights)
     float lit0 = 0.5 + 0.5 * dot(n0, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
   }
   if (sea > 0.0) {
@@ -620,13 +624,17 @@ ${TURNS}void main() {
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
-    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15)) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : ml * (2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
+    seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15)) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : vec3(0.90, 1.0, 1.12) * (ml.g * 2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
   }
   vec3 c = mix(land, seaC, sea);
   float li = cities(s.r); li *= li * night;
   if (li > 0.0004) {
     li *= (0.50 + 0.62 * (1.0 - smoothstep(0.0, 0.16, abs(grit - 0.5)))) * min(1.0, 0.35 + max(dot(P, v), 0.0)); li = li / (1.0 + 0.8 * li);
-    c += mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, li)) * (li * 1.35);
+    vec3 lamps = mix(mix(vec3(1.0, 0.47, 0.15), vec3(1.0, 0.68, 0.34), smoothstep(0.10, 0.60, li)), vec3(1.0, 0.86, 0.64), smoothstep(0.30, 0.60, li)) * (li * 1.35);
+#ifdef WEBLAMP
+    lamps = webLamp(p, lamps);
+#endif
+    c += lamps;
   }
   c = dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb + rim(dot(P, v), mu, v));
 #ifdef WEB
@@ -764,7 +772,7 @@ void main() {
     if (L.job < JOBS.length) throw new Error('PLANET: its maps are not read yet (PLANET.prep)');
     const fo = o.face || 0, R = o.radius || 1, group = new THREE.Group(), turn = -(fo + 90) * D2, drift = (o.drift || 0) * D2, v1 = x => ({ value: x }), v3 = () => ({ value: new THREE.Vector3(1, 0, 0) }), F = FX.u;
     group.name = 'planet'; group.rotation.y = turn; group.scale.setScalar(R);
-    const U = { uSun: v3(), uMoon: v3(), uNight: v1(new THREE.Vector2(1, 0)), uTime: v1(0), uOn: v1(1), uDim: v1(0), uLamps: v1(1), uCl: v1(new THREE.Vector2(1, 0)), uThin: v1(new THREE.Vector2(1, 1)),
+    const U = { uSun: v3(), uMoon: v3(), uMoonC: { value: new THREE.Vector3(1, 1, 1) }, uNight: v1(new THREE.Vector2(1, 0)), uTime: v1(0), uOn: v1(1), uDim: v1(0), uLamps: v1(1), uCl: v1(new THREE.Vector2(1, 0)), uThin: v1(new THREE.Vector2(1, 1)),
       uFin: F.uFin, uAR: F.uAR, uTop: F.uTop, uLow: F.uLow, uPool: F.uPool, uPoolD: F.uPoolD, tVol: v1(L.vol), tCol: v1(L.tex.col || null), tDat: v1(L.tex.dat || null), tSky: v1(L.tex.sky || null), tFlow: v1(L.tex.flow || null) };
     // a program of the planet: solid ones lie on nothing (their alpha is 1, over a real room their share), the others are laid over what is there
     function mat(name, q, clear) {
@@ -773,7 +781,7 @@ void main() {
       set.mats.push(m); return m;
     }
     const add = (n, g, m, order) => { const e = new THREE.Mesh(g, m); e.name = 'planet ' + n; e.renderOrder = order; e.frustumCulled = false; group.add(e); return e; };
-    const gq = L.page ? groundPage() : groundLean(); if (o.web) { Object.assign(U, o.web.uniforms); gq.defines = Object.assign({ WEB: 1 }, gq.defines); gq.fs = gq.fs.replace('void main() {', () => o.web.head + 'void main() {'); }      // (light laid on the ground by who stands on it: web.head has vec3 webLight(place, how flat it is seen))
+    const gq = L.page ? groundPage() : groundLean(); if (o.web) { Object.assign(U, o.web.uniforms); gq.defines = Object.assign(o.web.lamp ? { WEB: 1, WEBLAMP: 1 } : { WEB: 1 }, gq.defines); gq.fs = gq.fs.replace('void main() {', () => o.web.head + 'void main() {'); }      // (light laid on the ground by who stands on it: web.head has vec3 webLight(place, how flat it is seen))
     const ground = add('ground', L.mesh, mat('ground', gq), 0);
     add('air', L.air, mat('air', airRing(), true), 5);
     const clouds = add('clouds', L.clouds, mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
@@ -788,7 +796,7 @@ void main() {
       const s = p.sun || S0, c = Math.cos(s[0] * D2), x = c * Math.cos(s[1] * D2), y = Math.sin(s[0] * D2), z = -c * Math.sin(s[1] * D2), a = t * 0.0012 + drift, dim = say(p.dim, 0), k = Math.min(1, dim / 0.8), cl = say(p.cloud, 1) * (1 - 0.85 * k * k * (3 - 2 * k));
       // (the moon: over the dark side, some forty degrees to the east of its middle, so that a coast and a ridge still show there)
       U.uSun.value.set(x, y, z); U.uMoon.value.set(-0.77 * x - 0.64 * z, 0.15 - 1.5 * y, 0.64 * x - 0.77 * z).normalize();
-      U.uOn.value = on; const n = say(p.night, 0.5); U.uNight.value.set(1 + NIGHT * n, Math.min(1, 2 * n)); U.uDim.value = dim; U.uLamps.value = say(p.lamps, 1); U.uTime.value = t; U.uCl.value.set(Math.cos(a), Math.sin(a));
+      U.uOn.value = on; if (p.moon) U.uMoonC.value.set(p.moon[0], p.moon[1], p.moon[2]); const n = say(p.night, 0.5); U.uNight.value.set(1 + NIGHT * n, Math.min(1, 2 * n)); U.uDim.value = dim; U.uLamps.value = say(p.lamps, 1); U.uTime.value = t; U.uCl.value.set(Math.cos(a), Math.sin(a));
       U.uThin.value.set(1 + 1.6 * (1 - cl), 0.35 + 0.65 * cl); clouds.visible = cl > 0.003;
     }
     return { group, update, dir, height, place, dispose, page: L.page, F: L.F,

@@ -52,7 +52,7 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [351.49, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +9
   [354.82, [0, 0, 0], 900, ground(28, 10)],   // cut.time +0.8
   [357.36, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
-  [360, C, 7000000, face(40, 4)],   // cut.time +6.5
+  [360, C, 7000000, face(34, 6)],   // cut.time +6.5
   [375.53, C, 8400000, face(30, 40)],   // cut.last +11.5
 ];
 // how fast time runs, from when

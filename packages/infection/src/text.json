@@ -20,7 +20,7 @@
     "title.carried.say": {"en":"How? It gets carried. By planes. By breath. By the tiny motors in your own cells. Somebody always gives it a lift."},
     "title.follow": {"en":"We go along with one, from the globe into a single cell. Then we cut its way."},
     "title.follow.say": {"en":"Let's go along with one of them, all the way from up here, into one of your cells. And then, let's find out where we can stop it."},
-    "title.credits": {"en":"A story made with the app's own globe, crowd and cell. The network of airports: OpenFlights (ODbL)."},
+    "title.credits": {"en":"A story made with the app's own globe, crowd and cell. Airports: OpenFlights (ODbL). Earth, city lights: NASA Earth Observatory."},
     "wave.title": {"en":"The wave"},
     "wave.net": {"en":"<b>{0} airports</b>, {1} routes between them."},
     "wave.net.say": {"en":"These are the world's airports. More than three thousand of them, and nearly nineteen thousand routes in between."},
@@ -163,5 +163,13 @@
     "x.air": {"en":"Fresh air"},
     "x.anti": {"en":"Antibodies"},
     "x.alarm": {"en":"The alarm"},
-    "x.cuts.note": {"en":"None of them is a wall. Each lowers the odds, and the stowaway needs every link."}
+    "x.cuts.note": {"en":"None of them is a wall. Each lowers the odds, and the stowaway needs every link."},
+    "lbl.globe.chicago": {"en":"Chicago"},
+    "lbl.globe.vienna": {"en":"Vienna"},
+    "lbl.globe.london": {"en":"London"},
+    "lbl.globe.dubai": {"en":"Dubai"},
+    "lbl.globe.tokyo": {"en":"Tokyo"},
+    "lbl.globe.sydney": {"en":"Sydney"},
+    "lbl.globe.saopaulo": {"en":"São Paulo"},
+    "lbl.globe.day": {"en":"day {0}"}
   } }
