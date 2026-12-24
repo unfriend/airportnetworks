@@ -1,17 +1,19 @@
-# The figure of the scene "arm": a dissected right arm of real bones and muscles with a living hand, the lower neck its nerve comes from, an apple and a quiet stand, in ten poses, with the light on it (notes/arm.md).
+# The figure of the scene "arm": a dissected right arm of real bones and muscles, its hand laid open too, the lower neck its nerve comes from, an apple and a quiet stand, in ten poses, with the light on it; and the head and brain of the opening (notes/arm.md).
 # usage: BODYPARTS=<the folder of isa_BP3D_4.0's OBJ files> MAKEHUMAN=<makehuman/data> python arm.py <work folder> [step ...]
-#   steps, in this order (all, without one): lofts (40 s) grasp (1 min) sim1 sim2 (6 min each) tidy fore skinmap (1 min each) parts parts2 bake pack (2 min together)
-#   then src/models/arm.mjs writes data/arm.bin from <work folder>/raw. Python 3.12 with numpy scipy trimesh embreex numba pillow rtree networkx scikit-image fast-simplification
-# What is measured: BodyParts3D 4.0's bones, muscles and discs (CC BY 4.0). MakeHuman's hand (CC0) stands for its coarse one. All else is made here:
+#   steps, in this order (all, without one): lofts (40 s) grasp (1 min) sim1 sim2 (6 min each) tidy fore (1 min each) flay (40 s) parts contact parts2 bake pack (3 min together) bust (1 min)
+#   then src/models/arm.mjs writes data/arm.bin, and src/models/bust.mjs data/bust.bin, from <work folder>/raw. Python 3.12 with numpy scipy trimesh embreex numba pillow rtree networkx scikit-image fast-simplification
+# What is measured: BodyParts3D 4.0's bones, muscles, discs, head and brain (CC BY 4.0). MakeHuman's hand (CC0) gives the hand's shape and its joints. All else is made here:
 #   lofts   every muscle as rings along its fibres;            grasp   the hand closed round a drawn apple until its five pads touch it
 #   sim     the upper arm's rings carried through the poses: tendons keep their length, bellies their volume, nothing goes into bone or into a neighbour
 #   tidy    the rings evened out;                              fore    the forearm's muscles and long tendons carried through the same poses, under the skin's edge
-#   skinmap the picture of the hand's skin: its relief and its colours, worked out in 3D on the hand at rest and laid out on MakeHuman's own unfolding
-#   parts   skin with its cut edge, fat and fascia, muscles, bones, apple;   parts2  nerve, cord, stand, where muscles begin on the elbow, what lies too near is moved clear
+#   flay    the hand without its skin: BodyParts3D's muscles, tendons and vessels laid into MakeHuman's hand, joint on joint; each point of its skin looks inwards at what it meets first and
+#           sinks to it; painted on MakeHuman's own unfolding. (skinmap: that unfolding, and noise that is the same everywhere)
+#   parts   the hand with the band at its wrist, muscles, bones, apple;   contact  where fingers and apple touch: how dark;   parts2  nerve, cord, stand, where muscles begin on the elbow, what lies too near is moved clear
 #   bake    how open every point lies and how much of the softbox it sees, in every pose;   pack  whole numbers, each foretold from its neighbours
+#   bust    the head as a cast of nobody, its skull cap off, the brain's folds and arteries over the cut, and the way the light takes through it
 # The pieces follow, each under a line "#@ name": they are laid out in <work folder>/tools and run there.
 import os, subprocess, sys
-STEPS = dict(lofts=['loft'], grasp=['grasp'], sim1=['sim', '1'], sim2=['sim', '2'], tidy=['tidy'], fore=['fore'], skinmap=['skinmap'], parts=['parts'], parts2=['parts2'], bake=['bake'], pack=['pack'])
+STEPS = dict(lofts=['loft'], grasp=['grasp'], sim1=['sim', '1'], sim2=['sim', '2'], tidy=['tidy'], fore=['fore'], flay=['flay'], parts=['parts'], contact=['contact'], parts2=['parts2'], bake=['bake'], pack=['pack'], bust=['bust'])
 def main():
     if len(sys.argv) < 2 or not os.environ.get('BODYPARTS') or not os.environ.get('MAKEHUMAN'): sys.exit('see the head of this file')
     work = os.path.abspath(sys.argv[1]); tools = os.path.join(work, 'tools'); steps = sys.argv[2:] or list(STEPS); name = None; out = {}
@@ -610,8 +612,7 @@ def layout(A,c,isl,cut,q):
     for i in ids: k=np.unique(c[need][isl[c[need][:,0]]==i]); box.append((i,k,A[k].min(0),A[k].max(0)))
     return X,box,need
 #@ skinmap
-# the picture of the hand's skin: its fine relief (slopes, in the picture's own two directions) and its colours, worked out in 3D on the hand at rest: creases where the joints fold, the
-# net of the skin, tendons and veins on the back of the hand, nails; blood under the skin (knuckles, finger ends), tan on the back
+# the hand's skin laid out flat on MakeHuman's own unfolding, noise that is the same everywhere, and where the nails lie: what flay and contact stand on
 from skinuv import *
 from grasp import Hand
 N=1024
@@ -631,85 +632,15 @@ def cells(p,s=0):   # distance to the wall between the two nearest seeds
                 q=i+[a,b,c]; j=np.stack([hashn(q[:,0],q[:,1],q[:,2],s+t) for t in (0,5,9)],1); d=np.linalg.norm(q+j-p,axis=1); n=d<d1; d2=np.where(n,d1,np.minimum(d2,d)); d1=np.where(n,d,d1)
     return d2-d1
 g=lambda x,s: np.exp(-(x/s)**2)
-def pline(P,X,Y):   # nearest to a broken line: distance, how far along (0 to 1)
-    P=np.array(P,float); best=np.full(len(X),1e9); at=np.zeros(len(X)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
-    for a,b,l0,l1 in zip(P[:-1],P[1:],L[:-1],L[1:]): d=b-a; t=np.clip(((X-a[0])*d[0]+(Y-a[1])*d[1])/(d@d),0,1); e=np.hypot(X-a[0]-t*d[0],Y-a[1]-t*d[1]); k=e<best; best=np.where(k,e,best); at=np.where(k,(l0+t*(l1-l0))/L[-1],at)
-    return best,at
-def curve(P,n=14):
-    from scipy.interpolate import CubicSpline; P=np.array(P,float); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; return CubicSpline(s,P)(np.linspace(0,s[-1],n))
 def places(r):
     A,c,isl=unfold(r); v,q,w,al=skinrest(r); mm=(v-r.W0)@unit(r.W0-r.el); P=np.full_like(A,-1.); k=isl[c[:,0]]==1; u=np.unique(c[k]); lo,hi=A[u].min(0),A[u].max(0); s=.985/max(hi-lo); P[u]=(A[u]-lo)*s+.0075
     need=(~k)&(mm[q]>-52).any(1); u=np.unique(c[need]); lo,hi=A[u].min(0),A[u].max(0); print('strip',hi-lo); a=(A[u]-lo)/(hi-lo); P[u]=np.stack([.44+a[:,1]*.545,.74+a[:,0]*.17],1); return P,c,k|need,v,q,w,mm
-def relief(p,n,w2,r,H):
-    # p on the hand at rest, n its normal, w2 its bones: relief (mm), blood, tan, nail
-    M=len(p); h=np.zeros(M); red=np.full(M,.42); tan=np.zeros(M); nail=np.zeros(M); X_,RA,PN=H.X,H.RA,H.N; d=p-r.W0; X=d@X_; Y=d@RA; back=np.clip(-(n@PN),-1,1); dor=sst(back,-.25,.45)
-    finger=w2[:,1:].reshape(M,5,3).sum(2); own=np.argmax(finger,1); has=finger.max(1); wob=fbm(p/5.,3)-.5; wob2=fbm(p/2.1,8)-.5
-    flat=np.ones(M)   # where the fine net of the skin goes
-    for i in range(5):
-        J=H.J[i]; tip=H.tip[i]; m=(own==i)&(has>.12)
-        if not m.any(): continue
-        seg=[J[0],J[1],J[2],tip]
-        for j in (0,1,2):
-            if i==0 and j==0: continue
-            a=unit(seg[j]-seg[j-1]) if j else unit(seg[1]-seg[0]); b=unit(seg[j+1]-seg[j]); x=unit(a+b); bk=unit(H.back[i]-(H.back[i]@x)*x); sd=np.cross(x,bk); q=p-J[j]; s=q@x; phi=np.arctan2(q@sd,q@bk); aphi=np.abs(phi); near=m&(np.abs(s)<17)
-            size=[1.25,1.,.8][j]*(1.1 if i==0 else 1.)
-            if j>0 or i==0:   # folds over the back of a joint: they part in the middle, close towards the sides
-                win=sst(aphi,1.35,.55); sp=1.75*size; k_=s/(sp*np.cos(np.clip(aphi*.95,0,1.35))+.25)+1.1*wob+.25*wob2; near_k=np.abs(k_)<3.6; ln=np.abs(((k_+.5)%1)-.5)*sp; amp=.30*size*np.exp(-(k_/2.3)**2)*(.55+.9*vnoise(np.stack([np.round(k_)*3.1+i*7,phi*2.2,0*phi+j],1),4)); h-=np.where(near,win*near_k*amp*g(ln,.42),0); h+=np.where(near,.35*size*win*np.exp(-(s/(4.2*size))**2),0)
-                red+=np.where(near,(.34 if j==1 else .24)*win*np.exp(-(s/(6.0*size))**2)*(.75+.5*vnoise(p/3.,2)),0)
-            # folds on the inside
-            pal=sst(aphi,1.45,2.25); offs={0:(4.2,7.2) if i else (0,2.6),1:(-1.0,1.5),2:(-.6,)}[j]
-            for o,a_ in zip(offs,(.62,.40)): h-=np.where(m&(np.abs(s)<17),pal*a_*g(s-o-1.0*wob*2-.5*np.cos(phi*2),.62),0); red+=np.where(m&(np.abs(s)<17),pal*.13*g(s-o,1.4),0)
-        # the end of the finger, its nail
-        x=unit(tip-J[2]); bk=unit(H.back[i]-(H.back[i]@x)*x); sd=np.cross(x,bk); q=p-J[2]; s=q@x; y=q@sd; z=q@bk; L=np.linalg.norm(tip-J[2]); xc,yc,hl,hw=NAIL[i]; e=(np.abs((s-xc)/hl)**2.7+np.abs((y-yc)/hw)**2.7)**(1/2.7); on=m&(z>-1.5)&(s>0)&(n@bk>-.15); dn=(e-1)*min(hl,hw)
-        nl=on*sst(dn,.25,-.35); nail=np.maximum(nail,nl); up_=(s-xc)/hl; h+=on*(-.22*g(dn-.1,.45)*(up_<.75)+.16*g(dn-1.5,1.0)*(up_<.3)); flat*=1-on*sst(dn,1.2,-.1)
-        red+=m*(.30*sst(s,.30*L,.95*L)*sst(-(q@bk),-4,3)+.16*sst(s,.45*L,1.*L)); red=np.where(on&(dn<.2),.56-.20*g(up_+1.02,.28)-.30*sst(up_+.10*np.abs((y-yc)/hw)**2,.80,.90),red); tan-=m*.0
-        # whorls on the pad: faint
-        R=np.hypot(s-.62*L,(q@sd)*1.15)+.9*wob; h+=np.where(m&(z<-1),.030*np.sin(R*2*np.pi/.95)*sst(-z,1,4)*sst(np.abs(s-.6*L),.55*L,.3*L),0)
-    J=H.J; loc=lambda P: np.array([(P-r.W0)@X_,(P-r.W0)@RA]); K=[loc(J[i,0]) for i in range(5)]; hb=dor*(1-sst(finger[:,1:].max(1),.55,.95))
-    # tendons on the back, from the wrist to each knuckle; the thumb's two
-    for i in range(1,5): c=curve([(-14,(2.5-i)*2.4+1),(8,(2.5-i)*3.6+1),K[i]*[.55,.62]+[0,.4],K[i]]); e,a=pline(c,X,Y); h+=hb*.62*g(e,1.9)*sst(a,.10,.40)*(1-.35*sst(a,.85,1.)); red-=hb*.05*g(e,1.6)
-    e1,a1=pline(curve([(-22,9),(2,13),loc(J[0,1])*[.62,.9],loc(J[0,1])]),X,Y); h+=dor*.55*g(e1,1.8)*sst(a1,1.,.7)
-    # knuckles
-    for i in range(1,5): e=np.hypot(X-K[i][0],(Y-K[i][1])*1.15); h+=hb*.5*g(e,6.5); red+=hb*.20*g(e,6.5)*(.6+.8*vnoise(p/3.5,5)); k_=(X-K[i][0])/1.9+1.6*wob; h-=hb*.10*g(e,7.5)*g((np.abs(((k_+.5)%1)-.5))*1.9,.45)
-    # veins: an arch behind the knuckles, legs between them, two trunks to the wrist
-    k=lambda i,j,f,b: (K[i]*(1-f)+K[j]*f)*[b,1.]; V=[[k(1,2,.5,1.02),k(1,2,.55,.86),k(1,2,.75,.66),(26,7),(6,10),(-20,14),(-44,15)],[k(2,3,.5,1.02),k(2,3,.5,.80),k(2,3,.35,.62)+[0,1],(33,2.5),(26,7)],[k(3,4,.5,1.02),k(3,4,.55,.84),k(3,4,.6,.58),(24,-11),(4,-13),(-20,-12),(-44,-9)],[k(2,3,.5,.80),k(3,4,.2,.72),k(3,4,.55,.70)],[k(1,2,.75,.66),k(1,2,1.,.72),k(2,3,.5,.80)],[(33,2.5),(22,-4),(24,-11)]]
-    vb=np.zeros(M)
-    for q_ in V: e,a=pline(curve(q_,20),X+2.2*(vnoise(p/9.,11)-.5)*2,Y+2.2*(vnoise(p/9.,12)-.5)*2); vb=np.maximum(vb,g(e,1.8)*(.7+.5*vnoise(p/7.,13)))
-    vb*=hb*sst(X,-60,-30); h+=.46*vb; red-=.26*vb
-    # the palm's lines and those of the wrist
-    pal=(1-dor)*(1-sst(finger.max(1),.6,.95)); lines=[([K[1]*[.86,1.15],K[1]*[.70,.75],K[2]*[.52,1.]+[0,3],(30,4),(14,3),(5,4)],.75),([K[1]*[.86,1.1],K[2]*[.68,1.],K[3]*[.60,1.],K[4]*[.55,1.15]],.6),([K[4]*[.86,1.35],K[3]*[.84,1.],K[2]*[.92,.8],k(1,2,.5,1.0)],.6)]
-    for c,a_ in lines: e,a=pline(curve(c),X+1.2*wob,Y+1.2*wob); h-=pal*a_*g(e,.75)*sst(a,0,.08)*sst(a,1.,.88); red+=pal*.14*g(e,1.6)
-    for x0,a_ in ((1.5,.5),(-6,.38),(-12,.15)): h-=(1-dor)*a_*g(X-x0-1.6*wob-.012*Y*Y*.25,.7)
-    red+=(1-dor)*(.12+.10*g(np.hypot(X-28,Y-18),16)+.10*g(np.hypot(X-26,Y+20),15))
-    # the net of the skin, lines along the wrist, and blotches
-    A_=np.stack([p@X_/1.05,p@RA/1.55,p@PN/1.5],1); cw=cells(A_,2); cw2=cells(p/3.1+.35*wob[:,None],6); net=.030*sst(cw,.16,.0)+.055*sst(cw2,.10,.0)*(.5+vnoise(p/6.,7)); h-=flat*net*(.35+.65*dor)
-    red+=.16*(fbm(p/13.,20)-.5)+.12*(fbm(p/4.5,21)-.5)*1.3; tan=np.clip(.18+.72*dor+.30*(fbm(p/17.,22)-.5)+.16*(fbm(p/2.4,23)-.5),0,1)*(1-.55*sst(finger.max(1),.5,.9)*(1-dor)); 
-    return h,np.clip(red,0,1),tan,nail
 def nails(v,F,H,L):
     n=trimesh.Trimesh(v,F,process=False).vertex_normals; C=((L@v-v)*n).sum(1); o=[]
     for i in range(5):
         J=H.J[i]; tip=H.tip[i]; x=unit(tip-J[2]); bk=unit(H.back[i]-(H.back[i]@x)*x); sd=np.cross(x,bk); q=v-J[2]; s,y,z=q@x,q@sd,q@bk; l=np.linalg.norm(tip-J[2]); k=(s>.2*l)&(s<.8*l)&(np.abs(y)<11)&(z>-2)&(np.abs(z)<9)&(n@bk>.2); k&=C>np.percentile(C[k],86); a,b=np.percentile(y[k],[4,96]); x0=np.percentile(s[k],2); x1=l-1.2 if i else l+.2; o.append(((x0+x1)/2,(a+b)/2,(x1-x0)/2,(b-a)/2+.2))
         print('nail',i,np.round(o[-1],1))
     return o
-def bake(r,H):
-    global NAIL
-    P,c,k,v,q,w,mm=places(r); F=tri(q[k]); Fc=tri(c[k]); Fa=tri(q); L=lap(len(v),Fa); NAIL=nails(v,Fa,H,L); n=trimesh.Trimesh(v,Fa,process=False).vertex_normals; w2=np.zeros((len(v),16)); w2[:,0]=w[:,:7].sum(1)
-    for a,b in enumerate(H.F): w2[:,1+a]=w[:,H.names.index(b)]
-    w2/=w2.sum(1,keepdims=True); I=np.full((N,N),-1); B=np.zeros((N,N,3)); raster(P,Fc,N,I,B); m=I>=0; f=F[I[m]]; b=B[m][...,None]; at=lambda a: (a[f]*b).sum(1); nn=at(n); nn/=np.linalg.norm(nn,axis=1,keepdims=True); h,red,tan,nail=relief(at(v),nn,at(w2),r,H)
-    from scipy.ndimage import distance_transform_edt,gaussian_filter
-    def full(x,s=0): X=np.zeros((N,N)); X[m]=x; ix=distance_transform_edt(~m,return_distances=False,return_indices=True); X=X[ix[0],ix[1]]; return gaussian_filter(X,s) if s else X
-    # the slopes: worked out inside each piece of the unfolded skin alone and then carried over its edge, or the seam shows as a line on the palm
-    from scipy.ndimage import binary_erosion
-    Hm=full(h); W_=gaussian_filter(m.astype(float),.6); Z=np.zeros((N,N)); Z[m]=h; Hs=np.where(m,gaussian_filter(Z,.6)/np.maximum(W_,1e-6),Hm); inn=binary_erosion(m,iterations=2); jx=distance_transform_edt(~inn,return_distances=False,return_indices=True); over=lambda G: G[jx[0],jx[1]]
-    gx=over((np.roll(Hs,-1,1)-np.roll(Hs,1,1))/2); gy=over((np.roll(Hs,-1,0)-np.roll(Hs,1,0))/2); return dict(P=P,c=c,k=k,h=Hm,gx=gx,gy=gy,red=full(red),tan=full(tan),nail=full(nail),m=m)
-SL=.16   # mm of relief a pixel at the ends of the scale
-def write(S):
-    u8=lambda x: np.clip(np.round(x),0,255).astype(np.uint8); s=lambda g_: u8(127.5+127.5*np.sign(g_)*np.sqrt(np.clip(np.abs(g_)/SL,0,1))); im=Image.fromarray(np.hstack([s(S['gx']),s(S['gy'])])); im.save(W+'raw/hand-relief.webp',quality=72,method=6)
-    im=Image.fromarray(np.dstack([u8(255*S['red']),u8(255*S['nail']),u8(255*S['tan'])])); im.save(W+'raw/hand-tone.webp',quality=80,method=6); print('pictures',os.path.getsize(W+'raw/hand-relief.webp')//1024,os.path.getsize(W+'raw/hand-tone.webp')//1024,'kB')
-if __name__=='__main__':
-    r=Rig(); 
-    with contextlib.redirect_stdout(io.StringIO()): H=Hand()
-    S=bake(r,H); np.savez(W+'skinmap.npz',P=S['P'],c=S['c'],k=S['k']); os.makedirs(W+'raw',exist_ok=True); write(S); lit=np.clip(.62+ (S['gx']*-.6-S['gy']*.7)/.34*1.2,0,1); base=np.array([.86,.66,.55])*(1-S['tan'][...,None]*[.12,.2,.28]); base=base*(1-(S['red'][...,None]-.42)*[.12,.75,.7]); base=np.where(S['nail'][...,None]>.5,base*[1,.98,.98]+.03,base); Image.fromarray((np.clip(base*lit[...,None]*1.25,0,1)*255*S['m'][...,None]).astype(np.uint8)).save(OUT+'skinmap.png')
 #@ sim
 import sys
 # the muscles at every key: rings that keep their volume, tendons that keep their length, bones and neighbours they may not enter
@@ -1116,6 +1047,192 @@ if __name__=='__main__':
     for key,K in KK.items():
         T=s.r.fk(**K); X=np.vstack([s.Z[key],s.rest[s.n0:]]); X[s.new]=carry(s.rest[s.new],s.W[s.new],T); X=s.taut(X,T); Y=s.part(X,T,90); A=np.zeros_like(Y); polyc(Y,A,s.free,s.mu,s.off,s.NN,s.MM,0.,.5,s.skip,s.stat); out[key]=Y; print(key,round(time.time()-t0),'pushed by up to %.1f'%np.linalg.norm(Y-X,axis=1).max(),'in one another: %d under -1, %d under -2, deepest %.1f'%tuple(s.stat),flush=True)
     out['weak']=np.vstack([s.Z['weak'],out['k4'][s.n0:]]); np.savez(W+'sim3.npz',**out)
+#@ flay
+# the hand without its skin. BodyParts3D has the hand's muscles, tendons, arteries and bones in the scan's own pose: they are laid into MakeHuman's hand (whose fingers can hold an apple), joint on
+# joint, and every point of its skin looks inwards at what it meets first: which, how deep. Fingers are drawn by hand along their own bones (BodyParts3D's are bare bones with threads on them)
+from skinmap import *
+from scipy.interpolate import RBFInterpolator
+BONE=dict(m1='FJ3350',m2='FJ3352',m3='FJ3354',m4='FJ3356',m5='FJ3358',p1='FJ3327',p2='FJ3322',p3='FJ3325',p4='FJ3326',p5='FJ3323',i2='FJ3303',i3='FJ3306',i4='FJ3292',i5='FJ3304',d1='FJ3198',d2='FJ3193',d3='FJ3196',d4='FJ3197',d5='FJ3194',tr='FJ3388',td='FJ3389',cp='FJ3361',hm='FJ3367',ps='FJ3382',tq='FJ3390')
+FLESH=dict(apb='FJ1483',opp='FJ1501',fpb='FJ1514',fpd='FJ1469',ado='FJ1481',adt='FJ1515',odm='FJ1482',fdm='FJ1470',adm='FJ1466',dio='FJ1509',pio='FJ1511',lum='FJ1510')
+CORD=dict(edc='FJ1492',ei='FJ1493',edm='FJ1491',epl='FJ1495',epb='FJ1494',apl='FJ1484',ecl='FJ1490',ecb='FJ1489',ecu='FJ1472',fdp='FJ1497',fdsa='FJ1475',fdsb='FJ1499',fpl='FJ1498',fcr='FJ1496')
+def nearest_mid(a,b):   # the joint between two bones: the middle of where they come closest
+    from scipy.spatial import cKDTree
+    d,i=cKDTree(b).query(a); k=np.argsort(d)[:25]; return (a[k].mean(0)+b[i[k]].mean(0))/2
+def bp_joints():
+    o=lambda n: obj(BONE[n])[0]; J=np.zeros((5,3,3)); tip=np.zeros((5,3))
+    for i in range(1,5): n=str(i+1); J[i]=[nearest_mid(o('m'+n),o('p'+n)),nearest_mid(o('p'+n),o('i'+n)),nearest_mid(o('i'+n),o('d'+n))]
+    J[0]=[nearest_mid(o('tr'),o('m1')),nearest_mid(o('m1'),o('p1')),nearest_mid(o('p1'),o('d1'))]
+    for i in range(5): d=o('d%d'%(i+1)); x=unit(d.mean(0)-J[i,2]); s=(d-J[i,2])@x; tip[i]=J[i,2]+x*(s.max()+3.2)
+    return J,tip
+def warp(H):
+    J,tip=bp_joints(); A=[];B=[]
+    for i in range(5):
+        P=np.vstack([J[i],tip[i]]); Q=np.vstack([H.J[i],H.tip[i]])
+        # the backs of the fingers: MakeHuman's own; BodyParts3D's from the plane its chain bends in (the thumb's from its flat last bone)
+        if i: ax=unit(np.cross(P[1]-P[0],P[3]-P[1])); bk=[]; 
+        d=obj(BONE['d%d'%(i+1)])[0]; x3=unit(P[3]-P[2]); r=d-P[2]; r=r-np.outer(r@x3,x3); ev,U=np.linalg.eigh(np.cov(r.T)); th=U[:,1]; th=unit(th-(th@x3)*x3); 
+        for a in range(4):
+            xa=unit(P[min(a+1,3)]-P[max(a-1,0)]); xb=unit(Q[min(a+1,3)]-Q[max(a-1,0)]); hb=unit(H.back[i]-(H.back[i]@xb)*xb)
+            if i==0: g=unit(th-(th@xa)*xa); g*=np.sign(g@H.back[0])
+            else: g=np.cross(ax,xa); g=unit(g); g*=np.sign(g@H.back[i])
+            A+=[P[a],P[a]+7*g,P[a]+7*np.cross(xa,g)]; B+=[Q[a],Q[a]+7*hb,Q[a]+7*np.cross(xb,hb)]
+        if i==0: print('thumb axes ok')
+    A=np.array(A);B=np.array(B); W0=H.W0; X,N,RA=H.X,H.N,H.RA
+    fix=[W0+X*x+RA*y+N*z for x in (-60,-25,0) for y in (-26,0,26) for z in (-14,14)]
+    A=np.vstack([A,fix]);B=np.vstack([B,fix]); print('joints apart (mm)',np.linalg.norm(H.J-J,axis=2).round(1).tolist(),'tips',np.linalg.norm(H.tip-tip,axis=1).round(1))
+    f=RBFInterpolator(A,B-A,kernel='linear',smoothing=.0); return lambda p: p+f(p)
+
+ART=dict(sua='FJ2300',a1='FJ2343',a2='FJ2344',a3='FJ2345')
+RETI='FJ1471'
+from trimesh.ray.ray_pyembree import RayMeshIntersector as RMI2
+def pieces(H):
+    w=warp(H); out=[]
+    for kind,L in (('flesh',FLESH),('cord',CORD),('bone',BONE),('art',ART),('ret',dict(ret=RETI))):
+        for k,o in L.items():
+            v,f=obj(o)
+            if k in ('dio','pio','lum'):
+                m=trimesh.Trimesh(v,f,process=False); parts=[(x.vertices,x.faces) for x in m.split(only_watertight=False) if len(x.faces)>40]
+            else: parts=[(v,f)]
+            for a,b in parts:
+                a=np.asarray(a); g=w(a); keep=(g-H.W0)@H.X>-75; b=np.asarray(b); b=b[keep[b].all(1)]
+                if len(b): out.append(dict(kind=kind,name=k,v=g,f=b))
+    return out
+class Look:
+    """what lies under every point of the skin"""
+    def __init__(s,H):
+        s.H=H; s.P=pieces(H); n=0; V=[];F=[];I=[]
+        for i,p in enumerate(s.P): V.append(p['v']); F.append(p['f']+n); I.append(np.full(len(p['f']),i)); n+=len(p['v'])
+        s.V=np.vstack(V); s.F=np.vstack(F); s.I=np.concatenate(I); s.R=RMI2(trimesh.Trimesh(s.V,s.F,process=False)); s.kind=np.array([p['kind'] for p in s.P]); s.name=np.array([p['name'] for p in s.P])
+        # each muscle's own two ends
+        for p in s.P:
+            if p['kind']!='flesh': continue
+            v=p['v']; c=v.mean(0); U=np.linalg.svd(v-c,full_matrices=False)[2]; a=U[0]; a=a*np.sign(a@H.X) if abs(a@H.X)>.3 else a*np.sign(a@H.RA); t=(v-c)@a; lo,hi=np.percentile(t,[6,94]); p['ax']=a; p['A']=v[t<lo].mean(0); p['B']=v[t>hi].mean(0); p['mid']=c
+    def cast(s,p,n,out=2.,far=13.):
+        o=p+n*out; loc,ray,tr=s.R.intersects_location(o,-n,multiple_hits=False); d=np.full(len(p),1e3); i=np.full(len(p),-1); d[ray]=np.linalg.norm(loc-o[ray],axis=1)-out; i[ray]=s.I[tr]; i[d>far]=-1; d[d>far]=1e3; return d,i
+def dirs(L,p,i):
+    """the way the fibres run at each point, from what it lies on"""
+    H=L.H; D=np.tile(H.X,(len(p),1))
+    from scipy.spatial import cKDTree
+    for k,q in enumerate(L.P):
+        m=np.flatnonzero(i==k)
+        if not len(m): continue
+        x=p[m]
+        if q['kind']=='flesh':
+            t=np.clip(((x-q['A'])@(q['B']-q['A']))/((q['B']-q['A'])@(q['B']-q['A'])),0,1)[:,None]; a=q['B']-x; b=x-q['A']; a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-6; b/=np.linalg.norm(b,axis=1,keepdims=True)+1e-6; e=a*t+b*(1-t)
+            if q['name'] in ('adt','ado'): e=.75*a+.25*q['ax'] if q['name']=='adt' else e
+            if q['name']=='dio': ax=unit(q['B']-q['A']); lat=(x-q['mid'])-((x-q['mid'])@ax)[:,None]*ax; lat/=np.linalg.norm(lat,axis=1,keepdims=True)+1.5; e=ax-.62*lat
+            D[m]=e
+        elif q['kind'] in ('cord','art'):
+            v=q['v'][np.unique(q['f'])]; T=cKDTree(v); _,j=T.query(x,k=24); g=v[j]-v[j].mean(1,keepdims=True); C=np.einsum('nki,nkj->nij',g,g); ev,U=np.linalg.eigh(C); e=U[:,:,2]; e*=np.sign(e@H.X)[:,None]+(np.sign(e@H.X)==0)[:,None]; D[m]=e
+        elif q['kind']=='ret': D[m]=H.RA
+    return D/np.linalg.norm(D,axis=1,keepdims=True)
+def lic(p,d,f,half,s=0,n=9): return sum(vnoise((p+d*x)*f,s) for x in np.linspace(-half,half,n))/n
+mixc=lambda a,b,t: np.asarray(a)*(1-np.asarray(t)[:,None])+np.asarray(b)*np.asarray(t)[:,None]
+
+FLESH0,FLESH1=np.array([.165,.0245,.0185]),np.array([.420,.0860,.0590]); CORD0,CORD1=np.array([.50,.425,.325]),np.array([.78,.72,.61]); FILM=np.array([.50,.325,.265]); FAT0,FAT1=np.array([.44,.205,.095]),np.array([.70,.455,.205]); DEEP=np.array([.150,.052,.036]); IVORY=np.array([.60,.49,.355])
+def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b*(1-h)+a*h-k*h*(1-h)
+def pw(x,P): P=np.array(P,float); return np.interp(x,P[:,0],P[:,1])
+def frames(H,p,own):
+    """along a finger from its first joint (mm), round it from its back (0 the back, pi the pad; over 0 to one side), its lengths"""
+    S=np.zeros(len(p)); PH=np.zeros(len(p)); RR=np.zeros(len(p)); LL=np.zeros((5,3))
+    for i in range(5):
+        J=np.vstack([H.J[i],H.tip[i]]); m=np.flatnonzero(own==i); l=np.linalg.norm(np.diff(J,axis=0),axis=1); LL[i]=l; c=np.r_[0,np.cumsum(l)]; q=p[m]; best=np.full(len(m),1e9)
+        # (its back turns evenly from one bone to the next)
+        fr=[]; 
+        for j in range(3): x=unit(J[j+1]-J[j]); bk=unit(H.back[i]-(H.back[i]@x)*x); fr.append((x,bk,np.cross(x,bk)))
+        cs=np.zeros(len(m)); X_=np.zeros((len(m),3)); 
+        for j in range(3):
+            x=fr[j][0]; t=(q-J[j])@x; tt=np.clip(t,-40 if j==0 else 0,l[j] if j<2 else l[j]+20); g=J[j]+tt[:,None]*x; d=np.linalg.norm(q-g,axis=1); k=d<best; best=np.where(k,d,best); cs=np.where(k,c[j]+tt,cs); X_=np.where(k[:,None],q-g,X_)
+        B=np.stack([np.interp(cs,[c[0],(c[0]+c[1])/2,(c[1]+c[2])/2,(c[2]+c[3])/2],[f[1][a] for f in (fr[0],fr[0],fr[1],fr[2])]) for a in range(3)],1); D=np.stack([np.interp(cs,[c[0],(c[0]+c[1])/2,(c[1]+c[2])/2,(c[2]+c[3])/2],[f[2][a] for f in (fr[0],fr[0],fr[1],fr[2])]) for a in range(3)],1)
+        S[m]=cs; PH[m]=np.arctan2((X_*D).sum(1),(X_*B).sum(1)); RR[m]=best
+    return S,PH,RR,LL
+def along(H,p,own):
+    D=np.zeros((len(p),3)); 
+    for i in range(5):
+        J=np.vstack([H.J[i],H.tip[i]]); m=own==i; mids=(J[1:]+J[:-1])/2; x=np.array([unit(J[j+1]-J[j]) for j in range(3)]); d=np.linalg.norm(p[m][:,None]-mids[None],axis=2); w_=np.exp(-(d/11)**2)+1e-9; D[m]=w_@x
+    return D/(np.linalg.norm(D,axis=1,keepdims=True)+1e-12)
+SHIFT=2.0
+def flay(p,n,w2,H,L,NAIL,fine=True):
+    """p on the hand's skin at rest, n its normal: how far under the skin the thing lies that is seen (mm), its fine relief (mm), its colour (linear), how much of it is wet tendon, nail"""
+    M=len(p); X_,RA,PN=H.X,H.RA,H.N; q=p-H.W0; X=q@X_; Y=q@RA; dor=sst(np.clip(-(n@PN),-1,1),-.25,.35); finger=w2[:,1:].reshape(M,5,3).sum(2); own=np.argmax(finger,1); has=finger.max(1)
+    wob=fbm(p/5.,3)-.5; wob2=fbm(p/2.1,8)-.5; lob=cells(p/2.6+.5*wob[:,None],31); lob2=cells(p/1.25+.3*wob[:,None],37)
+    fat=mixc(FAT0,FAT1,np.clip(.15+.75*fbm(p/3.,41)+.35*sst(lob,.0,.35)-.2,0,1)); fat*=(1-.45*sst(lob,.13,.0))[:,None]
+    # ------------------------------------------------ the palm and the back: what BodyParts3D has there
+    d,i=L.cast(p-PN*SHIFT,n,out=6.,far=17.); kind=np.where(i>=0,L.kind[np.maximum(i,0)],'none'); name=np.where(i>=0,L.name[np.maximum(i,0)],'none')
+    D=dirs(L,p-PN*SHIFT-n*np.minimum(d,20)[:,None],i); D-=(D*n).sum(1,keepdims=True)*n; D/=np.linalg.norm(D,axis=1,keepdims=True)+1e-9
+    fib=np.clip((lic(p,D,1.9,3.4,51)-.5)*2.6+.5,0,1); fib2=np.clip((lic(p,D,.62,4.5,53,11)-.5)*3.2+.5,0,1); big=fbm(p/7.,57); gro=g(fib2-.5,.085)*sst(vnoise(p/4.,59),.25,.6); gro2=g(fib-.5,.10)
+    flesh=mixc(FLESH0,FLESH1,sst(.45*fib2+.30*fib+.35*big,.30,.78)); flesh*=(1-.62*gro)[:,None]*(1-.25*gro2)[:,None]; flesh=mixc(flesh,[.52,.315,.235],.12*gro*sst(big,.45,.7)); flesh*=.92
+    cord=mixc(CORD0,CORD1,.55*fib+.45*fib2)*(1-.24*gro)[:,None]*(1-.12*gro2)[:,None]
+    is_=lambda *k: np.isin(kind,k)
+    col=np.where(is_('flesh')[:,None],flesh,np.where(is_('cord','ret')[:,None],cord,np.where(is_('bone')[:,None],mixc(DEEP,[.40,.185,.130],.25+.5*fib),np.where(is_('art')[:,None],np.array([.42,.022,.016]),mixc(DEEP,fat*np.array([.95,.80,.78]),.22+.35*big))))); 
+    hp=-.30*gro*is_('flesh')-.10*gro2*is_('flesh','cord','ret')+.10*(fib-.5)*is_('cord','ret'); dp=np.where(i>=0,d,9.); ten=is_('cord','ret').astype(float)
+    # a thin film of tissue over all of it, thicker here and there; it dulls the edges between one thing and the next
+    veil=np.clip(.05+.55*sst(big,.56,.84),0,.5)*(1-ten*.6); col=mixc(col,mixc([.30,.085,.060],[.50,.255,.18],fib),veil*.45)
+    # over the back of the wrist, and before it, the band that holds the tendons down: fibres across, pearl on what bulges under it
+    A_=unit(RA*.93+X_*.30); A_=A_-(n@A_)[:,None]*n; A_/=np.linalg.norm(A_,axis=1,keepdims=True); f1=np.clip((lic(p,A_,1.5,4.5,61)-.5)*2.8+.5,0,1); f2=np.clip((lic(p,A_,.55,6,63,11)-.5)*3.4+.5,0,1); edge=5.5*(f2-.5)+3.5*wob; ret=np.maximum(dor*sst(X+edge,2,-5),(1-dor)*sst(X+edge,-3,-12)); band=mixc(mixc([.42,.235,.165],[.60,.435,.330],f1),CORD1*.94,np.clip(.30+.55*f2-.5*g(f2-.4,.07),0,1)); 
+    # ------------------------------------------------ the fingers
+    S,PH,RR,LL=frames(H,p,own); a=np.abs(PH); L1=LL[own,0]; L2=LL[own,1]; L3=LL[own,2]; T1=own==0; E=L1+L2; FD=along(H,p,own); FD-=(FD*n).sum(1,keepdims=True)*n; FD/=np.linalg.norm(FD,axis=1,keepdims=True)+1e-9; CR=np.cross(n,FD)
+    # (the thumb's first bone lies in the palm: its finger begins at its second joint)
+    s0=np.where(T1,L1,0.); s=S-s0; l1=np.where(T1,L2,L1); l2=np.where(T1,0.,L2); e=l1+l2; end=e+L3; l2=np.maximum(l2,.5); u=np.clip(s/np.maximum(l1,1),0,3); 
+    lf=np.clip((lic(p,FD,1.6,4.,71)-.5)*2.7+.5,0,1); lf2=np.clip((lic(p,FD,.55,5.,73,11)-.5)*3.3+.5,0,1); cf=np.clip((lic(p,CR,1.3,3.,75)-.5)*2.8+.5,0,1); cf2=np.clip((lic(p,CR,.5,3.6,77,11)-.5)*3.3+.5,0,1)
+    wet_=np.clip(.55*lf+.45*lf2+.5*wob,0,1); side=mixc(mixc([.190,.050,.034],[.40,.155,.105],wet_),fat*.92,np.clip(1.5*fbm(p/4.5,43)-.62,0,.75)); C=side.copy(); h=.13*(lf-.5)-.07*sst(lob,.12,0)+.10*wob2; t_=np.zeros(M); dd=np.full(M,2.25)
+    # its back: the tendon's sheet, wide over the knuckle, a middle slip and two side ones that come together before the nail
+    hood=np.where(T1,pw(s/np.maximum(l1,1),[(-.5,.55),(0,1.0),(.35,.85),(.8,.62),(1,.60),(1.25,.48),(1.5,.40)]),np.where(s<l1,pw(u,[(-.45,.34),(-.18,.55),(0,1.30),(.22,1.22),(.55,.98),(.85,.80),(1,.78)]),pw((s-l1)/np.maximum(l2,1),[(0,.78),(.25,.72),(.6,.52),(1,.44),(1.35,.36)]))); ho=sst(a+.10*wob+.10*(lf2-.5),hood+.10,hood-.10)*sst(s,-14,-7)*sst(s,e+.36*L3,e+.24*L3); cross=sst(np.abs(s/np.maximum(l1,1)-.08),.45,.18)*(~T1)
+    sheet_=mixc(CORD0*.86,CORD1*.97,np.where(cross>.5,.5*cf+.5*cf2,.5*lf+.5*lf2)); sheet_*= (1-.26*g(np.where(cross>.5,cf2,lf2)-.45,.08))[:,None]; thin_=sst(a,.22*hood,.80*hood)*.45*(1-.5*cross); sheet_=mixc(sheet_,FILM*.95,thin_*(.5+.5*lf)); C=mixc(C,sheet_,ho); t_=np.maximum(t_,ho); h=h*(1-ho)+ho*.10*(lf-.5); dd=dd*(1-ho)+1.45*ho
+    mid_=ho*g(a/np.where(s<l1,pw(u,[(-.4,.24),(0,.30),(1,.36)]),.34),1.)*np.where(T1,1.,sst(s,l1+.30*l2,l1+.02*l2)); lat=np.where(s<l1,pw(u,[(-.1,1.45),(.25,1.05),(.9,.72)]),pw((s-l1)/np.maximum(l2,1),[(-.1,.74),(.12,.70),(.62,.20),(1,.0)])); latb=ho*g((a-lat)/.15,1.)*sst(u,.05,.30)*(~T1); term=ho*g(a/.26,1.)*sst(s,l1+.45*l2,l1+.8*l2)*(~T1); h+=.62*mid_+.55*latb*(1-.4*mid_)+.40*term; bright=np.clip(.9*mid_+.8*latb+.7*term,0,1); C=mixc(C,mixc(CORD0*1.05,CORD1*1.04,.5*lf+.5*lf2)*(1-.2*g(lf2-.45,.07))[:,None],.75*bright)
+    # its front: the tendons in their sheath, held by rings
+    pa=np.pi-a; shw=np.where(T1,.55,.66); sh=sst(pa+.08*wob,shw+.12,shw-.10)*sst(s,-9,-3)*sst(s,e+.34*L3,e+.16*L3); ring=np.where(T1,g((s-.10*l1)/(.16*l1),1.)+g((s-.85*l1)/(.10*l1),1.),sst(np.abs(u-.36),.27,.20)+.8*sst(np.abs(u-1.0),.07,.04)+sst(np.abs((s-l1)/np.maximum(l2,1)-.50),.24,.17)+.8*sst(np.abs(u+.02),.09,.05)); ring=np.clip(ring,0,1)
+    tube_=mixc(mixc([.50,.30,.225],[.74,.60,.48],.5*lf+.5*lf2),mixc(CORD0*.95,CORD1,.5*cf+.5*cf2)*(1-.25*g(cf2-.45,.07))[:,None],ring); C=mixc(C,tube_,sh); t_=np.maximum(t_,sh); h=h*(1-sh)+sh*(.30*ring+.35*np.cos(np.clip(pa/shw,0,1)*1.5)+.12*(np.where(ring>.5,cf2,lf2)-.5)); dd=dd*(1-sh)+1.8*sh
+    # on each side, before the middle, the finger's artery and its nerve
+    for off,wd,cc,hh in ((2.02,.62,(.42,.030,.022),.42),(1.70,.60,(.70,.60,.42),.42)):
+        o=(a-off-.10*np.sin(s*.33+own*2)-.10*wob)*np.maximum(RR,4); v_=g(o/wd,1.)*sst(s,-6,2)*sst(s,e+.55*L3,e+.25*L3)*(1-ho)*(1-.8*sh); C=mixc(C,np.array(cc)*(.8+.4*lf2)[:,None],np.clip(1.25*v_,0,1)); h+=hh*v_
+    # the end: the soft pad keeps its shape; the nail stays
+    pad=sst(s,e+.12*L3,e+.42*L3)*sst(a,.75,1.35); padc=mixc([.50,.185,.125],[.74,.43,.31],np.clip(.70*fbm(p/2.6,81)+.30*sst(lob2,0,.30)+.08,0,1)); padc*=(1-.10*sst(lob2,.10,0))[:,None]; C=mixc(C,padc,pad); h=h*(1-pad)+pad*(-.05*sst(lob2,.12,0)+.05*wob2); dd=dd*(1-pad)+.15*pad; t_*=1-pad; tipc=sst(s,e+.35*L3,e+.7*L3)*(1-pad); C=mixc(C,mixc([.50,.20,.14],[.74,.45,.33],np.clip(.5*fbm(p/2.,83)+.5*lf,0,1)),.8*tipc); dd=dd*(1-tipc)+.9*tipc
+    nail=np.zeros(M)
+    for k in range(5):
+        J=H.J[k]; tip=H.tip[k]; m=(own==k)&(has>.3); x=unit(tip-J[2]); bk=unit(H.back[k]-(H.back[k]@x)*x); sd=np.cross(x,bk); o=p-J[2]; a1=o@x; y=o@sd; z=o@bk; xc,yc,hl,hw=NAIL[k]; ee=(np.abs((a1-xc)/hl)**2.7+np.abs((y-yc)/hw)**2.7)**(1/2.7); on=m&(z>-1.5)&(a1>0)&(n@bk>-.15); dn=(ee-1)*min(hl,hw); nl=on*sst(dn,.30,-.25); nail=np.maximum(nail,nl); dd=np.where(on,dd*sst(dn,-.2,1.6),dd); h=np.where(on,h*(1-nl)-.35*g(dn-.45,.45),h); up_=(a1-xc)/hl; C=np.where((nl>0)[:,None],mixc(C,mixc([.62,.335,.265],[.80,.66,.53],np.clip(.75*sst(up_+.10*np.abs((y-yc)/hw)**2,.78,.90)+.30*g(up_+1.02,.28),0,1)),nl),C)
+    # ------------------------------------------------ fingers and palm in one
+    fw=sst(has+.10*wob,.45,.80)*np.where(T1,sst(s,-9,1),sst(s,-11+3*dor,-1+3*dor)); dp_=np.maximum(dp,.3); dp_=6.2*(1-np.exp(-dp_/6.2)); dp_=dp_*(1-ret)+ret*(.62*np.minimum(dp_,3.6)+.55)
+    col=mixc(col,band,ret*(.18+.34*f2)); hp=hp*(1-ret)+ret*(.16*(f1-.5)-.16*g(f2-.4,.07)); ten=np.maximum(ten*(1-ret),ret*.8)
+    return dp_*(1-fw)+dd*fw,hp*(1-fw)+h*fw,mixc(col,C,fw),ten*(1-fw)+t_*fw,nail,dict(i=i,fw=fw,own=own,ret=ret)
+def share(w,H):
+    w2=np.zeros((len(w),16)); w2[:,0]=w[:,:7].sum(1)
+    for a,b in enumerate(H.F): w2[:,1+a]=w[:,H.names.index(b)]
+    return w2/w2.sum(1,keepdims=True)
+def under(v,F,w2,H,L,NAIL,it=(3,2)):
+    """the depth, evened out so that it can be laid on the points of the skin"""
+    n=norms_(v,F); d,h,*_=flay(v,n,w2,H,L,NAIL); Lp=lap(len(v),F); d=d-h
+    for _ in range(it[0]): d=.4*d+.6*(Lp@d)
+    return d
+def norms_(v,F):
+    n=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); o=np.zeros_like(v)
+    for k in range(3): np.add.at(o,F[:,k],n)
+    return o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12)
+def fine_mesh(v,q,w,al,times=1):
+    A=np.c_[v,w,al]
+    for _ in range(times): A,q=catmull(A,q)
+    return A[:,:3],q,np.maximum(A[:,3:-1],0),A[:,-1]
+def lit(P,eye,at,**k):   # a clay picture with its own colours, brightened as the story's lens would
+    P=[(p[0],p[1],255*np.sqrt(np.clip(np.asarray(p[2])*1.5,0,1))) for p in P]; return render(P,eye,at,**k)
+SLOPE=.30   # mm of relief a pixel at the ends of the scale
+def picture(r,H,fine=1):
+    """the picture of the hand (colour; relief on top of what its points already show; which of it is tendon, which nail), and the depth for its points"""
+    from scipy.ndimage import distance_transform_edt,gaussian_filter,binary_erosion
+    P,c,k,v,q,w,mm=places(r); Fa=tri(q); F=tri(q[k]); Fc=tri(c[k]); Lp=lap(len(v),Fa); NAIL=nails(v,Fa,H,Lp); w2=share(w,H); L=Look(H); d=under(v,Fa,w2,H,L,NAIL); n=norms_(v,Fa); n_=N*fine
+    I=np.full((n_,n_),-1); B=np.zeros((n_,n_,3)); raster(P,Fc,n_,I,B); m=I>=0; f=F[I[m]]; b=B[m][...,None]; at=lambda a: (a[f]*b).sum(1); nn=at(n); nn/=np.linalg.norm(nn,axis=1,keepdims=True); pp=at(v); ww=at(w2); d0=(d[f]*b[...,0]).sum(1); O=[]
+    for a in range(0,len(pp),400000): dd,h,C,ten,nail,_=flay(pp[a:a+400000],nn[a:a+400000],ww[a:a+400000],H,L,NAIL); O.append(np.c_[np.clip(d0[a:a+400000]-(dd-h),-1.1,1.1),C,ten,nail])
+    O=np.vstack(O); ix=distance_transform_edt(~m,return_distances=False,return_indices=True); inn=binary_erosion(m,iterations=2*fine); jx=distance_transform_edt(~inn,return_distances=False,return_indices=True)
+    def full(x): X=np.zeros((n_,n_)); X[m]=x; return X[ix[0],ix[1]]
+    def small(X): return X if fine==1 else X.reshape(N,fine,N,fine).mean((1,3))
+    W_=gaussian_filter(m.astype(float),.6*fine); Z=np.zeros((n_,n_)); Z[m]=O[:,0]; Hs=np.where(m,gaussian_filter(Z,.6*fine)/np.maximum(W_,1e-6),full(O[:,0])); over=lambda G: G[jx[0],jx[1]]
+    gx=small(over((np.roll(Hs,-1,1)-np.roll(Hs,1,1))/2*fine)); gy=small(over((np.roll(Hs,-1,0)-np.roll(Hs,1,0))/2*fine)); col=np.dstack([small(full(O[:,1+a])) for a in range(3)])
+    np.savez(W+'skinmap.npz',P=P,c=c,k=k,d=d); u8=lambda x: np.clip(np.round(x),0,255).astype(np.uint8); e=lambda g_: u8(127.5+127.5*np.sign(g_)*np.sqrt(np.clip(np.abs(g_)/SLOPE,0,1))); os.makedirs(W+'raw',exist_ok=True)
+    Image.fromarray(np.hstack([e(gx),e(gy)])).save(W+'raw/hand-relief.webp',quality=70,method=6); Image.fromarray(u8(255*np.sqrt(np.clip(col,0,1)))).save(W+'raw/hand-tone.webp',quality=80,method=6); np.savez(W+'wet.npz',ten=small(full(O[:,4])),nail=small(full(O[:,5])))
+    print('pictures',[os.path.getsize(W+'raw/hand-%s.webp'%x)//1024 for x in ('relief','tone')],'kB')
+if __name__=='__main__':
+    r=Rig()
+    with contextlib.redirect_stdout(io.StringIO()): H=Hand()
+    picture(r,H,int(os.environ.get('FINE','1')))
 #@ parts
 # every part of the figure at every key: muscles, the hand's skin with its cut edge, bones, apple (mm, BodyParts3D's frame)
 from loft import *
@@ -1126,14 +1243,22 @@ from fore import ALL,FN,KK
 import fast_simplification as fs, scipy.sparse as sp, pickle
 r=Rig()
 with contextlib.redirect_stdout(io.StringIO()): H=Hand()
-G=np.load(W+'grasp_a.npz'); QG=G['x'][3:]; Q9=QG+.34*(OPEN-QG); Z=dict(np.load(W+'sim3.npz')); A3=G['A']; C3=G['c']
+G=np.load(W+'grasp_a.npz'); QG=G['x'][3:]; A3=G['A']; C3=G['c']
+def press(q,deep=1.35):
+    # each finger a little further in, until its pad would lie this deep in the apple: it gives way there, and is flat
+    vd,fd,_,_=AP.mesh(); FA=AP.Field(vd,fd); q=q.copy()
+    for i in range(5):
+        j=3 if i==0 else 5+4*(i-1); lo,hi=0.,9.; q0=q[j]
+        for _ in range(18): q[j]=q0+(lo+hi)/2; p=H.shape(q,H.pad[i]); dm=np.sort(FA((p-C3)@A3))[:4].mean(); lo,hi=(lo,(lo+hi)/2) if dm<-deep else ((lo+hi)/2,hi)
+    print('pressed by',np.round(q-G['x'][3:],1)[[3,5,9,13,17]],'degrees'); return q
+QG=press(QG); Q9=QG+.34*(OPEN-QG); Z=dict(np.load(W+'sim3.npz')); 
 QH=dict(k0=OPEN,k1=OPEN*.75+QG*.25,k2=OPEN*.32+QG*.68,k3=QG,k4=QG,k5=QG,k6=QG,k7L=QG+(Q9-QG)/3,k8L=QG+(Q9-QG)*2/3,k9L=Q9)
 KEY=[(k,KK[k],QH[k]) for k in KK]; TK=[r.fk(**k) for _,k,_ in KEY]; NK=len(KEY); PART={}
 def rigid(b,k): return TK[k][TB[b]] if b in TB else (np.eye(3),np.zeros(3))
 # where the skin of the hand ends: a hand's breadth of the wrist, cut across a little unevenly; over 0: cut away
 AXF=unit(r.W0-r.el); _f=unit(r.N-(r.N@AXF)*AXF); _m=np.cross(AXF,_f)
 def cutfield(p,r=None):
-    q=p-r_.W0; a=-(q@AXF); o=q+a[:,None]*AXF-MIDW; phi=np.arctan2(o@_m,o@_f); return a-(33+3.2*np.cos(phi-.7)+1.7*np.cos(2*phi+.6)+.8*np.sin(5*phi+1.1)+.45*np.sin(9*phi)+.3*np.sin(14*phi+2.))
+    q=p-r_.W0; a=-(q@AXF); o=q+a[:,None]*AXF-MIDW; phi=np.arctan2(o@_m,o@_f); return a-(15+2.6*np.cos(phi-.7)+1.5*np.cos(2*phi+.6)+.9*np.sin(5*phi+1.1)+.6*np.sin(9*phi)+.4*np.sin(14*phi+2.))
 r_=r; MIDW=np.zeros(3)
 def norms(v,F): 
     n=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); o=np.zeros_like(v)
@@ -1175,9 +1300,9 @@ def near_wrist(k,T):
     m=PART['muscle']; q=m['P'][k]; F=m['F']; d=(q-ap(T['rad'],r.W0))@(T['rad'][0]@AXF); F=F[(d[F]>-95).all(1)]; B=bones(); return [(q,F)]+[(ap(T[TB[b]],B[b][0]),B[b][1]) for b in ('uln','rad')]
 # ------------------------------------------------------------ skin
 def rows(i,j,t,n): a=np.arange(len(i)); return sp.csr_matrix((np.r_[1-t,t],(np.r_[a,a],np.r_[i,j])),shape=(len(i),n))
-TH=1.7
+TH=.20
 def skin():
-    s=Skin(r,H); n=len(s.v); L=lap(n,s.F); global MIDW; w_=s.v[np.abs((s.v-r.W0)@AXF+30)<3]; MIDW=w_.mean(0)-r.W0; MIDW=MIDW-(MIDW@AXF)*AXF; cut=s.cut=cutfield(s.v); M_=np.load(W+'skinmap.npz'); F0=s.F[(cut[s.F]<16).all(1)]; u=np.unique(F0); ix=np.full(n,-1); ix[u]=np.arange(len(u))
+    s=Skin(r,H); n=len(s.v); DE=np.load(W+'skinmap.npz')['d']; L=lap(n,s.F); global MIDW; w_=s.v[np.abs((s.v-r.W0)@AXF+14)<3]; MIDW=w_.mean(0)-r.W0; MIDW=MIDW-(MIDW@AXF)*AXF; cut=s.cut=cutfield(s.v); M_=np.load(W+'skinmap.npz'); F0=s.F[(cut[s.F]<16).all(1)]; u=np.unique(F0); ix=np.full(n,-1); ix[u]=np.arange(len(u))
     v,f=fs.simplify(s.v[u].astype(np.float32),ix[F0].astype(np.int32),target_count=20500,agg=4); tm=trimesh.Trimesh(s.v,s.F,process=False); cp,d,ti=trimesh.proximity.closest_point(tm,v); bc=np.clip(trimesh.triangles.points_to_barycentric(s.v[s.F[ti]],cp),0,1); bc/=bc.sum(1,keepdims=True)
     S=sp.csr_matrix((bc.ravel(),(np.repeat(np.arange(len(v)),3),s.F[ti].ravel())),shape=(len(v),n)); off=((v-cp)*(np.asarray(S@norms(s.v,s.F)))).sum(1); print('dense skin',n,'thinned',v.shape,f.shape,'off by',np.abs(off).max().round(2)); c=np.asarray(S@cut).ravel()
     # points almost on the line go onto it, then the triangles across it are divided
@@ -1224,23 +1349,23 @@ def skin():
     src=np.array(src); UVo=np.clip(np.array(UVo),.001,.999); nP=len(src); fst={}; print('triangles across a seam',len(bad),'| corners',nP,'of',nO,'points | widest triangle in the picture',np.abs(UVo[FO]-np.roll(UVo[FO],1,1)).max().round(3))
     for i,x in enumerate(src): fst.setdefault(int(x),i)
     lp=np.array([fst[int(x)] for x in loop]); an=np.arange(K)/K*2*np.pi; rn=np.random.default_rng(5); per=lambda m,p=0: sum(a*np.sin(m_*an+f_) for m_,a,f_ in zip(np.arange(3,3+m),rn.uniform(.3,1,m)/np.sqrt(m),rn.uniform(0,6.28,m))); W1=np.clip(1.05+.38*per(9)+.22*per(26),.55,1.9); LU=[.42*per(30)+.25*per(18) for _ in range(4)]; RAG=1.15*per(10)+.75*per(34)
-    prof=[(.22,.07,.25),(.45,.36,.8),(.58,.95,1),(.66,1.45,1),(.80,1.58,1.5)]; fat=[(1.0,1.45,2),(1.9,1.65,2),(2.9,2.2,2),(3.8,3.0,2)]; fas=[4.3,6.0,7.8,9.8,12.2]; NR=len(prof)+len(fat)+len(fas)+1
-    vd,fd,_,_=AP.mesh(); FA=AP.Field(vd,fd); P=[]; hw=s.w[:,2:].sum(1)>.02; need=TH+1.6-0*cut
+    prof=[(.22,.02,2.42),(.45,.05,2.44),(.58,.10,2.46),(.66,.15,2.48),(.80,.20,2.5)]; fat=[(1.0,.22,2.5),(1.9,.28,2.5),(2.9,.36,2.5),(3.8,.45,2.5)]; fas=[4.3,6.0,7.8,9.8,12.2]; NR=len(prof)+len(fat)+len(fas)+1
+    vd,fd,_,_=AP.mesh(); FA=AP.Field(vd,fd); P=[]; hw=s.w[:,2:].sum(1)>.02; need=.85-0*cut
     for k,(nm,_,q) in enumerate(KEY):
-        T=TK[k]; p=s.pose(T,q); act=np.flatnonzero((cut>-62)&(cut<30)); R0=scene_of(near_wrist(k,T)); tot=0
+        T=TK[k]; p=s.pose(T,q); p=p-norms(p,s.F)*DE[:,None]; act=np.flatnonzero((cut>-62)&(cut<30)); R0=scene_of(near_wrist(k,T)); tot=0
         for it in range(4):
-            nn=norms(p,s.F); d=np.zeros(n); o=p[act]+nn[act]*11; loc,ray,_=R0.intersects_location(o,-nn[act],multiple_hits=False); h=np.linalg.norm(loc-o[ray],axis=1); d[act[ray]]=np.maximum(11-h+need[act[ray]],0)*sst(-cut[act[ray]],30,9); x=d.copy()
-            for _ in range((60,40,20,8)[it]): x=np.maximum(d,L@x)
-            for _ in range((60,40,24,10)[it]): x=.5*x+.5*(L@x)
+            nn=norms(p,s.F); d=np.zeros(n); o=p[act]+nn[act]*11; loc,ray,_=R0.intersects_location(o,-nn[act],multiple_hits=False); h=np.linalg.norm(loc-o[ray],axis=1); d[act[ray]]=np.maximum(11-h+need[act[ray]],0)*sst(-cut[act[ray]],34,18); x=d.copy()
+            for _ in range((16,12,8,4)[it]): x=np.maximum(d,L@x)
+            for _ in range((10,8,6,3)[it]): x=.5*x+.5*(L@x)
             p=p+nn*x[:,None]; tot=max(tot,x.max())
             if it==1:
                 nn=norms(p,s.F); hit=np.zeros(n); loc,ray,_=R0.intersects_location(p[act],-nn[act],multiple_hits=False); h=np.linalg.norm(loc-p[act][ray],axis=1); hit[act]=9.; hit[act[ray]]=h; g=np.clip(hit-need,0,7.); y=np.where(cut>-62,g,0)
-                for _ in range(90): y=.3*y+.7*(L@y)
-                p=p-nn*(y*.95*sst(cut,-46,-8))[:,None]
+                for _ in range(12): y=.3*y+.7*(L@y)
+                p=p-nn*(y*.95*sst(cut,-24,-5))[:,None]
         w=ap((T['han'][0],T['han'][1]),C3) if k>=3 else ap(TK[3]['han'],C3); A=(T['han'][0] if k>=3 else TK[3]['han'][0])@A3; ix=np.flatnonzero(hw&(np.linalg.norm(p-w,axis=1)<75))
         for it in range(5):
             y=(p[ix]-w)@A; dd=FA(y); g=np.stack([FA(y+e)-FA(y-e) for e in np.eye(3)],1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9; e=np.zeros(n); e[ix]=np.maximum(.12-dd,0); D=np.zeros((n,3)); D[ix]=(g*e[ix][:,None])@A.T; D=np.where(e[:,None]>0,D,.8*(L@D)); p=p+D
-        dd=FA((p[ix]-w)@A); nn=norms(p,s.F); o=np.asarray(S@p)+off[:,None]*np.asarray(S@nn); no=np.asarray(S@nn); no/=np.linalg.norm(no,axis=1,keepdims=True)
+        dd=FA((p[ix]-w)@A); nn=norms(p,s.F); (np.savez(W+'skin3.npz',p=p,F=s.F,q=s.q) if k==3 else 0); o=np.asarray(S@p)+off[:,None]*np.asarray(S@nn); no=np.asarray(S@nn); no/=np.linalg.norm(no,axis=1,keepdims=True)
         b=o[loop]; nb=no[loop]
         for _ in range(8): nb=(np.roll(nb,1,0)+np.roll(nb,-1,0)+2*nb)/4
         nb/=np.linalg.norm(nb,axis=1,keepdims=True); ax_=-T['rad'][0]@AXF; e=ax_-(nb@ax_)[:,None]*nb; e/=np.linalg.norm(e,axis=1,keepdims=True)
@@ -1249,7 +1374,7 @@ def skin():
         z0=np.maximum(z0,-15.)+np.array([.8,.75,.65,.5,.35,.2])[:,None]; z=z0.copy()
         for _ in range(26): y=.25*(np.roll(z,1,1)+np.roll(z,-1,1))+.5*z; y[1:-1]=.5*y[1:-1]+.25*(y[2:]+y[:-2]); z=np.maximum(z0,y-.02)
         for _ in range(3): z=np.maximum(z0-.25,.5*z+.25*(np.roll(z,1,1)+np.roll(z,-1,1)))
-        z=np.minimum(z,-TH-1.1); ring=[b+e*x-nb*y for x,y,_ in prof]
+        z=np.minimum(z,-TH-.05); ring=[b+e*x-nb*y for x,y,_ in prof]
         for h,(x,y,_) in enumerate(fat): dz=np.minimum(-(y+LU[h]*[.5,.8,.8,.5][h]),-TH+.35); u_=[0,.0,.25,.62][h]; dz=np.maximum(dz*(1-u_)+z[0]*u_,z[0]+.25); ring.append(b+e*(.88+(x-.88)*W1)[:,None]+nb*dz[:,None])
         for h,x in enumerate(fas): ring.append(b+e*(x+(W1-1)*4*(1-h/6)+RAG*(h/4)**2)[:,None]+nb*z[1+h][:,None])
         ring.append(b+e*(fas[-1]+1.6+RAG)[:,None]+nb*(z[-1]-1.8)[:,None]); print(nm,'skin off the flesh by up to',round(float(tot),1),'| fascia',np.round([z.min(),z.max()],1),'| hand and apple',round(float(dd.min(initial=99)),2),'touching',int((dd<.4).sum())); P.append(np.vstack([o[src]]+ring))
@@ -1280,6 +1405,27 @@ def apple():
 if __name__=='__main__':
     muscles(); skin(); bone(); apple(); pickle.dump(PART,open(W+'parts.pkl','wb'))
     for n,p in PART.items(): print(n,p['P'].shape,len(p['F']))
+#@ contact
+# where hand and apple touch: how much of the sky each point of either loses to the other within a finger's width, in the closed grip; with the hand's tendons and nails in one picture of four fields
+from skinuv import *
+from skinmap import N
+import pickle
+from scipy.ndimage import distance_transform_edt,gaussian_filter
+def rays(n):
+    i=np.arange(n)+.5; r=np.sqrt(i/n); a=i*2.399963; return np.stack([r*np.cos(a),r*np.sin(a),np.sqrt(1-r*r)],1)   # (even over a cosine's sky)
+def sky(R,p,n,reach,m=72):
+    a=np.where(np.abs(n[:,2:3])<.8,[[0,0,1.]],[[1.,0,0]]); u=np.cross(n,a); u/=np.linalg.norm(u,axis=1,keepdims=True); w=np.cross(n,u); o=np.zeros(len(p))
+    for d in rays(m): D=u*d[0]+w*d[1]+n*d[2]; loc,ray,_=R.intersects_location(p+n*.05,D,multiple_hits=False); t=np.linalg.norm(loc-p[ray],axis=1); o[ray]+=np.clip(1-t/reach,0,1)**.7
+    return 1-o/m
+if __name__=='__main__':
+    S=pickle.load(open(W+'parts.pkl','rb')); Z=np.load(W+'skin3.npz'); M_=np.load(W+'skinmap.npz'); wet=np.load(W+'wet.npz'); hp,hF,q=Z['p'],Z['F'],Z['q']; A=S['apple']; ap3,aF,loc=A['P'][3],A['F'],A['V']; n_=N//2
+    tm=trimesh.Trimesh(hp,hF,process=False); hn=np.array(tm.vertex_normals); am=trimesh.Trimesh(ap3,aF,process=False)
+    k=M_['k']; I=np.full((n_,n_),-1); B=np.zeros((n_,n_,3)); raster(M_['P'],tri(M_['c'][k]),n_,I,B); m=I>=0; f=tri(q[k])[I[m]]; b=B[m][...,None]; p=(hp[f]*b).sum(1); n=(hn[f]*b).sum(1); n/=np.linalg.norm(n,axis=1,keepdims=True)
+    near=np.linalg.norm(p-ap3.mean(0),axis=1)<62; s=np.ones(len(p)); s[near]=sky(RMI(am),p[near],n[near],11.); X=np.ones((n_,n_)); X[m]=s; ix=distance_transform_edt(~m,return_distances=False,return_indices=True); hand=gaussian_filter(X[ix[0],ix[1]],.6)
+    # the apple: longitude across, the angle from its stem down
+    th=(np.arange(n_)+.5)/n_*np.pi; ph=((np.arange(n_)+.5)/n_-.5)*2*np.pi; TH_,PH_=np.meshgrid(th,ph,indexing='ij'); D=np.stack([np.sin(TH_)*np.cos(PH_),np.sin(TH_)*np.sin(PH_),np.cos(TH_)],-1).reshape(-1,3); k0=loc[:,2]<34.9; body=trimesh.Trimesh(loc,aF,process=False); body=max(body.split(only_watertight=False),key=lambda x: len(x.faces)); l,ray,tr=RMI(body).intersects_location(np.zeros_like(D),D,multiple_hits=False); P=D*30.; P[ray]=l; Nn=D.copy(); Nn[ray]=body.face_normals[tr]
+    R,t=np.linalg.lstsq(np.c_[loc,np.ones(len(loc))],ap3,rcond=None)[0][:3].T,np.linalg.lstsq(np.c_[loc,np.ones(len(loc))],ap3,rcond=None)[0][3]; a=sky(RMI(tm),P@R.T+t,Nn@R.T,13.).reshape(n_,n_); a=np.hstack([a,a,a]); a=gaussian_filter(a,1.)[:,n_:2*n_]
+    half=lambda x: np.asarray(Image.fromarray((255*np.clip(x,0,1)).astype(np.uint8)).resize((n_,n_),Image.BOX)); u8=lambda x: np.clip(np.round(255*x),0,255).astype(np.uint8); im=np.vstack([np.hstack([half(wet['ten']),half(wet['nail'])]),np.hstack([u8(hand),u8(a)])]); Image.fromarray(im).save(W+'raw/hand-wet.webp',quality=75,method=6); print('hand',hand.min().round(2),'apple',a.min().round(2),(a<.6).mean().round(3),os.path.getsize(W+'raw/hand-wet.webp')//1024,'kB')
 #@ parts2
 # the nerve, the cord and the stand; what lies too deep is covered; then the light at every key
 from parts import *
@@ -1296,15 +1442,16 @@ def nerve():
     # three roots: out of the cord, a swelling where they leave the spine, between the two horns of the vertebra's side, together under the collar bone
     root=lambda z,ex: [fx(-3.5,-65.5,z+7),fx(-10.5,-66.5,z+3.5),fx(-18.5,-69,z+1.),ex]
     C5,C6,C7=root(1403.5,fx(-28.5,-72.5,1401)),root(1391.5,fx(-29.5,-70.5,1388.5)),root(1378,fx(-30.5,-68,1374)); J=[fx(-60,-83,1366),fx(-84,-90,1346),fx(-108,-92,1330),fx(-130,-96,1306),fx(-137,-93,1286)]
-    trunk=J+[mu('cor',.30,MD+FRN*.2,1.6),mu('cor',.42,MD+BK*.35,-2.5),mu('cor',.58,MD+BK*.9,-1.5),mu('bis',.43,MD*.7+BK*.7,1.7),mu('bis',.485,gv,1.6),mu('bis',.55,gv,1.6),mu('bis',.64,gv,1.8),mu('bra',.52,MD+FRN*.8,1.4),mu('bra',.66,MD+FRN*.9,1.3)]
-    B=[('C5',C5+[fx(-42,-79,1387)]+J[:3],1.75,2.0,0),('C6',C6+[fx(-43,-80,1376)]+J[:3],1.75,2.0,0),('trunk',trunk,2.7,1.2,2),
-       ('bis1',[trunk[8],mu('bis',.455,MD+BK*.25,1.0),mu('bis',.50,MD+FRN*.1,.8),mu('bis',.545,MD+FRN*.3,.5),mu('bis',.585,MD+FRN*.35,-2.8)],1.25,.34,8),
-       ('bis2',[mu('bis',.50,MD+FRN*.1,.8),mu('bis',.53,MD+BK*.12,.7),mu('bis',.57,MD+BK*.2,.5),mu('bis',.61,MD+BK*.2,-2.8)],.75,.30,-1),
-       ('bis3',[mu('bis',.455,MD+BK*.25,1.0),mu('bis',.44,MD+FRN*.35,.8),mu('bis',.46,MD+FRN*.8,.6),mu('bis',.49,MD+FRN*1.1,-2.8)],.75,.30,-1),
-       ('bil1',[mu('bis',.44,MD+FRN*.35,.8),mu('bis',.41,FRN+MD*.45,1.0),mu('bil',.47,FRN+MD*.9,1.0),mu('bil',.505,FRN+MD*.7,.6),mu('bil',.54,FRN+MD*.6,-2.8)],.95,.32,-1),
-       ('bil2',[mu('bil',.47,FRN+MD*.9,1.0),mu('bil',.475,FRN+MD*.45,.8),mu('bil',.50,FRN+MD*.2,.5),mu('bil',.53,FRN+MD*.1,-2.8)],.7,.30,-1),
+    trunk=J+[mu('cor',.30,MD+FRN*.2,1.6),mu('cor',.42,MD+BK*.35,-2.5),mu('cor',.58,MD+BK*.9,-1.5),mu('bis',.43,MD*.7+BK*.7,1.7),mu('bis',.485,gv,1.6),mu('bis',.54,gv,1.6),mu('bis',.60,gv,-1.),mu('bis',.65,MD*.4+BK,-6.)]
+    # (the biceps' own: one stout branch round the inner side of the belly to its front, where it dives into the flesh and forks out of sight)
+    B=[('C5',C5+[fx(-42,-79,1387)]+J[:3],1.75,2.0,0),('C6',C6+[fx(-43,-80,1376)]+J[:3],1.75,2.0,0),('trunk',trunk,2.9,2.0,2),
+       ('bis1',[trunk[8],mu('bis',.48,MD*.9+BK*.45,1.9),mu('bis',.53,MD+BK*.10,1.8),mu('bis',.58,MD+FRN*.35,1.6),mu('bis',.625,MD+FRN*.85,1.3),mu('bis',.665,MD+FRN*1.25,.5),mu('bis',.70,MD+FRN*1.5,-3.8)],2.6,1.9,8),
+       ('bis2',[mu('bis',.68,MD+FRN*1.35,-2.6),mu('bis',.70,MD+FRN*1.1,-3.2),mu('bis',.73,MD+FRN*1.0,-3.6)],1.0,.7,-1),
+       ('bis3',[mu('bis',.68,MD+FRN*1.35,-2.6),mu('bis',.70,MD+FRN*1.7,-3.2),mu('bis',.73,MD+FRN*1.9,-3.6)],1.0,.7,-1),
+       ('bil1',[mu('bis',.68,MD+FRN*1.35,-2.6),mu('bis',.69,MD+FRN*2.2,-3.2),mu('bis',.71,MD+FRN*3.,-3.6)],1.0,.7,-1),
+       ('bil2',[mu('bis',.68,MD+FRN*1.35,-2.6),mu('bis',.71,MD+FRN*1.5,-3.2),mu('bis',.74,MD+FRN*1.5,-3.6)],1.0,.7,-1),
        ('C7',C7+[fx(-46,-79,1362),fx(-74,-90,1346),fx(-108,-92.5,1329.5),J[3]],1.75,2.0,0),
-       ('bra1',[trunk[11],mu('bra',.36,MD+BK*.1,.9),mu('bra',.42,MD+BK*.1,.6),mu('bra',.47,MD+BK*.1,-2.8)],1.0,.32,11)]
+       ('bra1',[trunk[10],mu('bra',.36,MD+BK*.1,.9),mu('bra',.42,MD+BK*.1,.6),mu('bra',.47,MD+BK*.1,-2.8)],1.2,.7,11)]
     ev=lambda c,k: c[1] if c[0]=='fix' else at(c[0],c[1],k); P=[[] for _ in KEY];F=[];A=[];n0=0; mus=PART['muscle']; far={}; start={}; info={}
     TR=[cKDTree(mus['P'][k]) for k in range(NK)]; NRM=[norms(mus['P'][k],mus['F']) for k in range(NK)]; BO=[RMI(trimesh.Trimesh(PART['bone']['P'][k],PART['bone']['F'],process=False)) for k in range(NK)]
     for name,ctl,r0,r1,_ in B:
@@ -1591,4 +1738,58 @@ if __name__=='__main__':
     for n in NAMES: B[n]=(n0,n0+PART[n]['P'].shape[1]); n0=B[n][1]
     out,meta=pack(PART,L['OP'],L['SL'],B,inf); D=W+'raw/'; tot=0; names={}
     for k,a in out.items(): t={'uint8':'u8','uint16':'u16','int16':'s16'}[str(a.dtype)]; a.tofile(D+k+'.'+t); names[k]=t; z=len(gzip.compress(a.tobytes(),9)); tot+=z; print(k,a.size,round(z/1024),'kB',end='; ')
-    meta['arrays']=names; meta['images']={'relief':'hand-relief.webp','tone':'hand-tone.webp'}; json.dump(meta,open(D+'meta.json','w')); print('\ntogether',round(tot/1024),'kB and the pictures')
+    meta['arrays']=names; meta['images']={'relief':'hand-relief.webp','tone':'hand-tone.webp','wet':'hand-wet.webp'}; json.dump(meta,open(D+'meta.json','w')); print('\ntogether',round(tot/1024),'kB and the pictures')
+#@ bust
+# The head and the brain of the opening, out of BodyParts3D: the skin's outer wall as a solid, its eyes closed and its features smoothed until it is nobody's, the skull cap off, the cavity open;
+# cut away below, where the neck's spine comes out. And the brain's folds above the cut. In mm of the body (BodyParts3D's own axes: x to its left, y to its back, z up)
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from lab import *
+from scipy import ndimage as nd
+from skimage import measure
+H=1.25; LO=np.array([-100.,-215.,1378.]); HI=np.array([100.,60.,1660.]); n=np.ceil((HI-LO)/H).astype(int)
+def mask(parts):
+    g=np.zeros(n,bool)
+    for v,f in parts:
+        m=trimesh.Trimesh(v,f,process=False); t=m.triangles; t=t[((t>LO-4)&(t<HI+4)).all((1,2))]; a=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)/2; k=np.maximum(3,np.ceil(a/(H*H)*4)).astype(int); r=np.random.default_rng(3); ix=np.repeat(np.arange(len(t)),k); u=r.random((len(ix),2)); s=u.sum(1)>1; u[s]=1-u[s]; q=t[ix,0]+(t[ix,1]-t[ix,0])*u[:,:1]+(t[ix,2]-t[ix,0])*u[:,1:]; i=np.floor((q-LO)/H).astype(int); i=i[((i>=0)&(i<n)).all(1)]; g[tuple(i.T)]=True
+    return g
+ball=lambda r: (lambda a: (a**2).sum(0)<=(r/H)**2)(np.indices([2*int(r/H+1)+1]*3)-int(r/H+1))
+def dist(m): return (nd.distance_transform_edt(m)-nd.distance_transform_edt(~m)-.0)*H   # (positive inside)
+X,Y,Z=[LO[k]+H*(np.arange(n[k])+.5) for k in range(3)]; X,Y,Z=np.meshgrid(X,Y,Z,indexing='ij')
+skin=mask([obj('FJ2810')]); wall=nd.binary_dilation(skin,ball(1.3)); lid=wall.copy(); lid[:,:,:2]=True; far=wall|nd.binary_closing(nd.binary_dilation(wall,ball(9)),ball(1.3))&False
+# the outside: what the open air reaches when every opening narrower than a finger is shut
+shut=dist(~wall)>9; lab,_=nd.label(shut); air=lab==lab[0,0,-1]; air=nd.distance_transform_edt(~air)*H<9.2; solid=~air; solid[:,:,0]=solid[:,:,1]
+d=dist(solid); print('solid',solid.sum()*H**3/1e6,'l')
+# smoother where a face would be someone's
+f=np.clip((-Y-95)/45,0,1)*np.clip((1590-Z)/30,0,1); a=nd.gaussian_filter(nd.gaussian_filter(d,1.5/H),2.4/H); b=nd.gaussian_filter(d,5.5/H); d=a*(1-.75*f)+b*.75*f
+BR=[obj('FJ%d'%i) for i in (1732,1733,1744,1745,1787,1788,1791,1792,1797,1798,1800,1801,1833,1834,1835,1836,1837,1838,1839,1840,1746,1747,1789,1790,1793,1794,1758,1806)]
+bm=nd.binary_fill_holes(nd.binary_closing(np.pad(mask(BR),12),ball(9)))[12:-12,12:-12,12:-12]; bd=nd.gaussian_filter(dist(bm),2/H)
+CUT=lambda y,z: z-(1577+(-y-60)*.10)            # the skull cap's cut: a little higher in front
+NECK=lambda y,z: z-(1436+(y+62)*.52)           # below: from under the chin up to the back of the head
+cap=-CUT(Y,Z); neck=NECK(Y,Z); smin=lambda a,b,k: (lambda h: b*(1-h)+a*h-k*h*(1-h))(np.clip(.5+.5*(b-a)/k,0,1))
+s=smin(d,cap,1.2); s=smin(s,-(bd+3.2),1.5); s=smin(s,neck,5.)
+v,F_,_,_=measure.marching_cubes(np.pad(s,1,constant_values=-5).astype(np.float32),0,spacing=(H,H,H)); v=v+LO-H+H*.5; F_=F_[:,::-1]
+m=trimesh.Trimesh(v,F_,process=True); m=max(m.split(only_watertight=False),key=lambda q: len(q.faces)); m.fix_normals(); print('bust',m.bounds.round(),len(m.faces),m.is_watertight)
+dv=nd.map_coordinates(d,((m.vertices-LO)/H-.5).T,order=1,mode='nearest'); c=-CUT(m.vertices[:,1],m.vertices[:,2]); bone=np.clip((dv-3.4)/1.,0,1)*np.clip((3.0-c)/1.5,0,1)*(1-np.clip((9.5-0*dv-dv)/-1.,0,1))
+P=[];Q=[];o=0;own=[]
+for i,(v,f) in enumerate(BR):
+    k=(CUT(v[f][:,:,1],v[f][:,:,2])>-9).any(1); f=f[k]
+    if not len(f): continue
+    u,ix=np.unique(f,return_inverse=True); P.append(v[u]); Q.append(ix.reshape(-1,3)+o); own.append(np.full(len(u),i)); o+=len(u)
+P=np.vstack(P);Q=np.vstack(Q);own=np.concatenate(own); print('brain',P.min(0).round(),P.max(0).round(),len(Q))
+g,_=obj('FJ1800'); knob=g[np.argmin(((g-[37,-68,1622])**2).sum(1))]; print('hand knob',knob)
+# the arteries that lie on it
+AV=[];AF=[];o=0
+for k in ('FJ1664','FJ1665','FJ1666','FJ1667','FJ1668','FJ1670','FJ1673','FJ1681','FJ1697','FJ1698','FJ1716','FJ1722','FJ1724'):
+    for e in ('','M'):
+        v,f=obj(k+e); f=f[(CUT(v[f][:,:,1],v[f][:,:,2])>-6).any(1)]
+        if len(f): u,ix=np.unique(f,return_inverse=True); AV.append(v[u]); AF.append(ix.reshape(-1,3)+o); o+=len(u)
+AV=np.vstack(AV);AF=np.vstack(AF); print('arteries',len(AF))
+# the light's way: the hand's place in the left motor strip, down between the kernels, the stem, over to the right side where the stem ends, and into the cord (parts2.py, cord: its top is at z 1449)
+way=np.array([knob+[-1,0,-3],[32,-72,1600],[24,-79,1577],[18,-84,1557],[12,-89,1539],[6.5,-90,1520],[4.5,-82,1497],[2.0,-73,1479],[-1.5,-67.5,1466],[-2.6,-65.4,1455],[-2.6,-65.2,1440]],float)
+from scipy.interpolate import CubicSpline
+t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(way,axis=0),axis=1)**.6)]; way=CubicSpline(t,way)(np.linspace(0,t[-1],41))
+for k,x in dict(v=m.vertices,bone=bone,bv=P,av=AV,way=way).items(): np.asarray(x,np.float32).tofile(W+'raw/bust-%s.f32'%k)
+for k,x in dict(f=m.faces,bf=Q,af=AF).items(): np.asarray(x,np.uint32).tofile(W+'raw/bust-%s.u32'%k)
+if __name__=='__main__':
+    c=np.array([0,-80,1520.]); L=[(m.vertices,m.faces,(120,112,104)),(P,Q,(220,165,150)),(AV,AF,(200,40,40))]+[(a,b,(220,210,190)) for a,b in (obj(x) for x in ('FJ3161','FJ3164','FJ3167','FJ3170','FJ3172'))]
+    sheet([render(L,c+np.array(e)*800,c,fov=24,size=(520,560)) for e in ((0,-1,0),(-1,0,.0),(-.75,-.55,.4),(-.6,.75,.35))],4,os.environ['B2']+'/bust.jpg')

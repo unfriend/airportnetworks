@@ -1,5 +1,5 @@
 // data/arm.bin: the arm that lifts an apple (notes/arm.md says where everything comes from).
-//   1. python arm.py <work folder>          bones, muscles, hand, apple, nerve and stand in ten poses with their light, packed small, and the two pictures of the hand's skin, into <work folder>/raw
+//   1. python arm.py <work folder>          bones, muscles, hand, apple, nerve and stand in ten poses with their light, packed small, and the hand's three pictures (relief, tone; tendon, nail and where it touches), into <work folder>/raw
 //   2. ARM_RAW=<work folder>/raw node packages/muscle/src/models/arm.mjs
 // (The small heart beside the arm is the heart set's: data/heartlet.bin, models/heart.mjs.)
 import fs from 'node:fs';
