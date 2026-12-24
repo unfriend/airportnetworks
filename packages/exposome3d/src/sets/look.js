@@ -264,7 +264,7 @@ void main() {
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uBehind: { get value() { return front.set && front.set !== set && front.set.group.visible && u.uFin.value > .5 ? .99 : 0; }, set value(v) {} },
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uBehind: { get value() { return front.set && front.set !== set && front.set.group.visible && u.uFin.value > .5 ? .99 : f.uOther.value > set.uA.value ? .006 : 0; }, set value(v) {} },   // (.006: at a cut the fainter of two sets is a hair, some 8 mm, behind the other: the thing both of them show in the same place never blinks)
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
     const up = set.group.updateMatrixWorld;
     set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
