@@ -49,7 +49,7 @@ def receptor(tris, sigma, h):
     for i in np.where(P == 'S')[0]: P[i] = P[P != 'S'][0]
     near = cKDTree(X[prot[keep]]); P = np.where(prot[keep], P, C[prot[keep]][near.query(X)[1]]); m = make(X, C, R, tint(C, G, f), tris, sigma, h, P); d, i = cKDTree(X).query(m.pos, k=12); wt = 1 / (d + .15); mv = (D[i] * wt[..., None]).sum(1) / wt.sum(1)[:, None]; m.set(ax=np.concatenate([mv, np.zeros((len(mv), 1))], 1).astype(F))
     ag = np.array([X[(C == c) & np.isin(R, [93, 149, 190, 198])].mean(0) for c in 'AC']); m.info = {'sites': ag.round(2).tolist(), 'top': float(X[:, 1].max()), 'low': float(X[:, 1].min())}; say(m.info, m.tris); return m
-def ache(tris=3800):
+def ache(tris=2500):
     X, C, R, K, G = raw('13co'); E = C == 'E'; e = np.unique(R[E]); a, b = X[E & (R <= e[2])].mean(0), X[E & (R >= e[-3])].mean(0); w = a - b; mid = X.mean(0); Q = rise(w); X = (X - mid) @ Q.T; pal_ = {'A': '#6fc7a4', 'B': '#8ad6b4', 'C': '#6fc7a4', 'D': '#8ad6b4', 'E': '#d9d2b0'}; m = make(X, C, R, tint(C, G, lambda c, g: pal_.get(c, '#cfe0c0')), tris, .40, .22, np.where(np.isin(C, list('ABCDE')), C, 'A'))
     m.info = {'exit': X[E & (R >= e[-3])].mean(0).round(2).tolist(), 'mouths': [X[(C == c) & np.isin(R, [72, 124, 286, 341])].mean(0).round(2).tolist() for c in 'ABCD']}; say(m.info, m.tris); return m
 def tail():
@@ -59,17 +59,17 @@ def tail():
     m = join(ms); m.set(gloss=F(.4), room=F(0), mem=F(1)); bake(m, Scene([m]), KEY, rays=80, reach=4., thick=1, soft=.2); m.set(key=F(1)); m.info = {'ends': np.array(ends).round(2).tolist()}; return m
 def snare(tris=1000):
     X, C, R, K, G = raw('3hd7', lambda c, r, g: c in 'ABCD' and ('Vesicle' in g and r < 95 or 'Syntaxin' in g and r < 266 or 'Synaptosomal' in g)); w = X[(C == 'B') & (R > 255)].mean(0) - X[(C == 'B') & (R < 200)].mean(0); Q = rise(w); X = (X - X.mean(0)) @ Q.T; c = {'A': '#6f9fe0', 'B': '#e07a6a', 'C': '#8fcf7a', 'D': '#a9dc8c'}; m = make(X, C, R, tint(C, G, lambda k, g: c[k]), tris, .34, .18, C); m.info = {'half': float(np.ptp(X[:, 1]) / 2), 'ends': [X[(C == 'A') & (R > 90)].mean(0).round(2).tolist(), X[(C == 'B') & (R > 261)].mean(0).round(2).tolist()]}; say(m.info); return m
-def loader(tris=620):
+def loader(tris=400):
     X, C, R, K, G = raw('9kkn'); g = np.array(['Vesicular' in x for x in G]); X = X - X[g].mean(0); w = np.linalg.eigh(np.cov(X[g].T))[1]; from_ = None
     # (its helices run through the membrane: their mean way is the axis)
     ca_ = {r: X[(R == r)].mean(0) for r in np.unique(R[g])}; rs = sorted(ca_); v = np.array([ca_[r + 7] - ca_[r] for r in rs if r + 7 in ca_ and np.linalg.norm(ca_[r + 7] - ca_[r]) > .95]); a = np.linalg.eigh(v.T @ v)[1][:, 2]; Q = rise(a); X = X @ Q.T; m = make(X, C, R, tint(C, G, lambda c, g: '#c79ae0'), tris, .38, .2); m.info = {}; return m
-def pump(tris=3400):
+def pump(tris=2400):
     X, C, R, K, G = raw('6wm2', lambda c, r, g: 'SidK' not in g and len(c) == 1); ring = np.array(['proteolipid' in g for g in G]); head = np.array(['catalytic' in g or 'brain' in g for g in G]); prot = np.array(['ATPase' in g or 'kappa' in g or 'Renin' in g for g in G]); a, b = X[ring].mean(0), X[head].mean(0); Q = rise(b - a); X = (X - a) @ Q.T; X, C, R, G, ring, head = X[prot], C[prot], R[prot], G[prot], ring[prot], head[prot]; f = lambda c, g: '#a9845e' if 'proteolipid' in g or '116' in g else '#d3ab7e' if 'catalytic' in g else '#b98a5c' if 'brain' in g else '#e2c8a4'; m = make(X, C, R, tint(C, G, f), tris, .62, .36); m.info = {}; say('pump', X.min(0).round(1), X.max(0).round(1)); return m
 def gather(tris=2200):
     X, C, R, K, G = raw('8s9p'); c = {'A': '#b98fa8', 'B': '#9a84ac', 'C': '#b7a08c'}; prot = np.isin(C, list('ABC')); w = X[C == 'A'].mean(0) * .5 + X[C == 'B'].mean(0) * .5 - X[C == 'C'].mean(0); Q = rise(w); X = (X - X[C == 'C'].mean(0)) @ Q.T; m = make(X, C, R, tint(C, G, lambda k, g: c.get(k, '#cfe0c0')), tris, .42, .24, np.where(prot, C, 'B')); m.info = {'low': float(X[:, 1].min())}; say('gather', X.min(0).round(1), X.max(0).round(1)); return m
 def channel(tris=1500):
     st, _ = oriented('6agf'); X, C, R, G = atoms((st, {})); b = X[C == 'B'][:, 2].mean(); X = X * (np.array([1, -1, -1], F) if b < 0 else 1); X = np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1); m = make(X.astype(float), C, R, tint(C, G, lambda c, g: '#58b8c8' if c == 'A' else '#a9dce0'), tris, .42, .24, np.where(C == 'B', 'B', 'A')); m.info = {}; say('channel', X.min(0).round(1), X.max(0).round(1)); return m
-MAKE = {'achr': lambda: receptor(4600, .34, .18), 'achr_f': lambda: receptor(1250, .42, .24), 'ache': ache, 'tail': tail, 'snare': snare, 'vacht': loader, 'pump': pump, 'gather': gather, 'nav': channel}
+MAKE = {'achr': lambda: receptor(4600, .34, .18), 'achr_m': lambda: receptor(1900, .36, .20), 'achr_f': lambda: receptor(900, .44, .26), 'ache': ache, 'tail': tail, 'snare': snare, 'vacht': loader, 'pump': pump, 'gather': gather, 'nav': channel}
 
 # ------------------------------------------------------------------ the stage --
 n1, n2, n3 = Noise(51), Noise(52), Noise(53)
@@ -101,7 +101,7 @@ if __name__ == '__main__':
     free = np.ones(len(q), bool)
     for p, d in [(g, 8.6) for g in G2]: free &= np.linalg.norm(q - p, axis=1) > d
     q = q[free]; pos, nn = skin(q[:, 0], q[:, 1]); o = np.argsort(-q[:, 1]); rec = []; hero = int(np.argmin(np.hypot(q[o, 0] + 9, 3 * (q[o, 1] + 4.2)))); si = np.array(P['achr'].info['sites']); mid = si[0][[0, 2]] / np.hypot(*si[0][[0, 2]]) + si[1][[0, 2]] / np.hypot(*si[1][[0, 2]]); face = np.arctan2(mid[0], mid[1])
-    for j, i in enumerate(o): k = 'achr' if q[i, 1] > -26 else 'achr_f'; I.append((k, turn_to(nn[i], r.random() * 6.28) if j != hero else turn_face(nn[i], face), pos[i], 0)); rec.append([*pos[i], *nn[i]])
+    for j, i in enumerate(o): k = 'achr' if q[i, 1] > -8.5 else 'achr_m' if q[i, 1] > -28 else 'achr_f'; I.append((k, turn_to(nn[i], r.random() * 6.28) if j != hero else turn_face(nn[i], face), pos[i], 0)); rec.append([*pos[i], *nn[i]])
     say(f'{len(o)} receptors on {(XB + RB * 1.15 - S0) * -ZB / 1e6:.4f} square micrometres: {len(o) / ((XB + RB * 1.15 - S0) * -ZB / 1e6):.0f} a square micrometre')
     heads = []
     for j, f in enumerate(feet):
@@ -143,7 +143,7 @@ if __name__ == '__main__':
     R0 = VES[0][3]; n = int(2 * np.pi * R0 ** 2 / (D * D * .86)); g = np.clip((np.arange(n) + .5 + r.normal(size=n) * 9) / n, .0005, .9995); ph = np.pi + np.clip((np.arange(n) * .6180339887 % 1) + r.normal(size=n) * .004, 0, 1) * np.pi; more['cap'] = np.stack([g, ph], 1).astype(F)
     b = norm(r.normal(size=(60000, 3))); t = cKDTree(b); dead = np.zeros(len(b), bool); k = []
     for i in range(len(b)):
-        if not dead[i]: k.append(i); dead[t.query_ball_point(b[i], 1.30 / 24)] = True
+        if not dead[i]: k.append(i); dead[t.query_ball_point(b[i], 1.46 / 24)] = True
     b = b[k]; more['ball'] = b.astype(F)
     # the felt between them: long threads tied where they meet
     Z = np.concatenate([(r.random((9000, 3)) * [150, 17, 72] + [-94, -9, -73]), (r.random((2500, 3)) * [22, 66, 72] + [72, -74, -73])]); keep = []; t = cKDTree(Z); dead = np.zeros(len(Z), bool)
