@@ -78,7 +78,7 @@ Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s st
 ## 6. What it may cost (Quest 3)
 
 140,000 triangles, 16 draws, 1.6 shaded layers over the eye, one see-through layer at a time; 200,000 triangles for half a second at a hand-over. A set's `update` under 0.4 ms and without garbage; at most 5 programs a set.
-**Now**: 2,000 to 270,000 triangles and 2 to 33 draws; over 140,000 at 0 to 32 s (worst at 31.8), 160 s, 192 to 203 s, 232 to 256 s and 268 to 280 s, nearly all of it the field (`tris.mjs` names who). By `cost.mjs` the dearest of 15 seconds is 9.2 ms (the enzyme's skin). Never measured on a headset.
+**Now**: 2,000 to 270,000 triangles and 2 to 33 draws; over 140,000 at 0 to 32 s (worst at 31.8), 132 s, 160 s, 192 to 203 s, 232 to 256 s and 268 to 280 s, nearly all of it the field (`tris.mjs` names who). By `cost.mjs` the dearest of 15 seconds is 9.2 ms (the enzyme's skin). Never measured on a headset.
 
 ## 7. How to look
 
