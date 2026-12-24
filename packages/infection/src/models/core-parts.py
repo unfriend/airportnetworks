@@ -54,6 +54,8 @@ def tube(P, R, sides=7):   # a bent tube along points P, radii R, closed at both
     m = trimesh.Trimesh(V, F, process=False); 
     if m.volume < 0: m.invert()
     return m
+def lumpy(m, by=.42):   # knobbly as protein is: the same bumps at the same place, so where a tube closes on itself no seam shows
+    V, N = np.asarray(m.vertices), np.asarray(m.vertex_normals); f = lambda k, a: np.sin(V @ np.array(k) + a); m.vertices = V + N * (by * (f([1.31, .74, .92], .3) * f([-.63, 1.42, .55], 1.1) + .8 * f([.52, -.87, 1.47], 2.)))[:, None]; return m
 bend = lambda P, n: (lambda t, s: np.c_[[np.interp(s, t, gaussian_filter(np.interp(np.linspace(0, 1, 200), t, P[:, k]), 9, mode='nearest')[np.round(t * 199).astype(int)]) for k in range(3)]].T)(np.linspace(0, 1, len(P)), np.linspace(0, 1, n))
 def spin(a): c, s = np.cos(a), np.sin(a); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 
@@ -69,9 +71,10 @@ def gate():
     arms = []; basket = []; thinA = []; thinB = []
     for k in range(8):
         a = k * np.pi / 4 + .25; e = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-e[2], 0, e[0]]); L = rng.uniform(34, 52); lean = rng.uniform(-.75, .35); side = rng.uniform(-.55, .55); q = np.linspace(0, 1, 9)
-        P = e * 46 + np.array([0, 30, 0]) + np.outer(q * L * .92, [0, 1, 0]) + np.outer((q ** 1.7) * L, e * lean + s * side) + np.cumsum(rng.normal(0, 1.7, (9, 3)), 0); P = bend(P, 13); R = 2.5 - 1.1 * np.linspace(0, 1, 13) + .75 * np.sin(np.linspace(0, 1, 13) * rng.uniform(17, 24) + k); arms.append(tube(P, R)); thinA.append((P, R))
-        P = np.array([e * 47 + [0, -29, 0], e * 49 + [0, -42, 0], e * 44 + [0, -60, 0], e * 34 + [0, -78, 0], e * 25 + [0, -90, 0]]) + np.cumsum(rng.normal(0, .9, (5, 3)), 0); P = bend(P, 12); R = 2.5 + .7 * np.sin(np.linspace(0, 1, 12) * rng.uniform(14, 20)) - .5 * np.linspace(0, 1, 12); basket.append(tube(P, R)); thinB.append((P, R))
-    a = np.linspace(0, 2 * np.pi, 33); P = np.c_[24.5 * np.cos(a) + rng.normal(0, .5, 33), -91 + rng.normal(0, .7, 33), 24.5 * np.sin(a) + rng.normal(0, .5, 33)]; P[-1] = P[0]; ring = tube(P, 2.4 + .4 * np.sin(7 * a)); basket.append(ring)
+        P = e * 46 + np.array([0, 30, 0]) + np.outer(q * L * .92, [0, 1, 0]) + np.outer((q ** 1.7) * L, e * lean + s * side) + np.cumsum(rng.normal(0, 1.7, (9, 3)), 0); P0 = P; P = bend(P0, 13); q = np.linspace(0, 1, 13); w = rng.uniform(17, 24); swell = lambda x: 2.5 - 1.1 * x + .75 * np.sin(x * w + k); R = swell(q); thinA.append((P, R)); q = np.linspace(0, 1, 30); arms.append(lumpy(tube(bend(P0, 30), swell(q), 9)))
+        P = np.array([e * 47 + [0, -29, 0], e * 49 + [0, -42, 0], e * 44 + [0, -60, 0], e * 34 + [0, -78, 0], e * 25 + [0, -90, 0]]) + np.cumsum(rng.normal(0, .9, (5, 3)), 0); P0 = P; P = bend(P0, 12); w = rng.uniform(14, 20); swell = lambda x: 2.5 + .7 * np.sin(x * w) - .5 * x; R = swell(np.linspace(0, 1, 12)); thinB.append((P, R)); basket.append(lumpy(tube(bend(P0, 30), swell(np.linspace(0, 1, 30)), 11)))
+    a = np.linspace(0, 2 * np.pi, 33); P = np.c_[24.5 * np.cos(a) + rng.normal(0, .5, 33), -91 + rng.normal(0, .7, 33), 24.5 * np.sin(a) + rng.normal(0, .5, 33)]; P[-1] = P[0]; a = np.linspace(0, 2 * np.pi, 97)   # (we go through this ring: round, and lumpy as protein is)
+    P = np.c_[(24.5 + .5 * np.sin(5 * a + 1) + .35 * np.sin(9 * a)) * np.cos(a), -91 + .7 * np.sin(4 * a), (24.5 + .5 * np.sin(5 * a + 1) + .35 * np.sin(9 * a)) * np.sin(a)]; P[-1] = P[0]; basket.append(lumpy(tube(P, 2.4 + .45 * np.sin(16 * a) + .25 * np.sin(23 * a), 12)))
     arms, basket = trimesh.util.concatenate(arms), trimesh.util.concatenate(basket)
     # the double skin round it, for the light alone
     r = np.r_[46, 47.2, 50.5, 55, 62, 80, 130]; h = np.r_[0, 9, 15, 17.5, 18.5, 18.5, 18.5]; skin = trimesh.creation.revolve(np.c_[np.r_[r, r[::-1]], np.r_[h, -h[::-1]]], sections=48); skin.apply_transform(np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]]))
@@ -81,7 +84,7 @@ def gate():
     def tone(V):   # the outer ring old ivory, the inner one a cool blue, the ring inside a dusty lilac; every part a breath off its neighbour
         h, r = V[:, 1], np.hypot(V[:, 0], V[:, 2]); k = np.clip((h - 9) / 9, 0, 1)[:, None]; j = np.clip((-h - 11) / 9, 0, 1)[:, None]; c = IN * (1 - k - j) + IV * k + NU * j
         w = np.sin(V @ np.array([.21, .13, .17]) + 1.7 * np.sin(V @ np.array([-.11, .19, .23]))); return np.clip(c * (1 + .10 * w[:, None]), 0, 1)
-    for i, n in enumerate([2600]): m = fewer(one, n); ao, sun = light(m, scene, 26); save(f'eighth{i}', m, tone(m.vertices), .62, ao, sun, nrm=like(m, one))
+    for i, n in enumerate([4800]): m = fewer(one, n); ao, sun = light(m, scene, 26); save(f'eighth{i}', m, tone(m.vertices), .62, ao, sun, nrm=like(m, one))
     for nm, m0, c in (('arms', arms, IV * .96), ('basket', basket, NU)): ao, sun = light(m0, scene, 26); save(nm, m0, c, .66, ao, sun)
     soft = trimesh.util.concatenate([trimesh.Trimesh(whole.vertices, whole.faces, process=False)])
     A8 = np.concatenate([A @ spin(k * np.pi / 4).T for k in range(8)]); bulk = drop(surface(A8, 1., 1.6, 2.6, .9), 400); full = trimesh.util.concatenate([bulk, arms, basket])

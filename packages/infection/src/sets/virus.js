@@ -6,7 +6,7 @@
 // Everything on the skin finds its place by one map (SKIN below): a round cap, the bend round its rim, the flat; as the cap grows the skin flows in, its area kept. So nothing is stretched and
 // no gap opens, the edge in the cut stays 5 nm thick, and all of it is worked out on the graphics card from a few numbers a frame.
 const VIRUS = (() => {
-  const R = 65.5, RB = 45, RIM = 150, MAXB = 5, HAND = 210.7, f = v => Number(v).toFixed(3), sm = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
+  const R = 65.5, RB = 45, RIM = 150, MAXB = 5, HAND = MARK.gulp, f = v => Number(v).toFixed(3), sm = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
   // the rim's bend: wide while the pit is shallow, 6.5 nm at the neck; how far round the cap goes at the most (there the two sides of the neck touch)
   const bend = (th, r) => mix(r * .5, 6.5, sm(.3, 2.5, th)), full = r => Math.PI - Math.asin(9.2 / (r + 6.5));
   // the middle of the cap over the flat skin (a bud; a pit is the same, mirrored)
@@ -261,12 +261,21 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
 
   // the names of three things while the hooks try the sugars: a hook and the scissors to your side of the virus, a sugar at the cut
   const AN = { hook: [0, 0, 0], scissors: [0, 0, 0], sugar: [0, 0, 0] }, pick = (kind, x, y, z) => { let b = 0, d0 = -9; for (let i = 0; i < NS; i++) if (SP[10 * i + 7] === kind) { ax.set(DIR[3 * i], DIR[3 * i + 1], DIR[3 * i + 2]).applyQuaternion(Q); const d = ax.x * x + ax.y * y + ax.z * z; if (d > d0) { d0 = d; b = i; } } return b; }; pose(.36, 0, 0); const HK = pick(0, -.72, .1, .68), SC = pick(1, .45, .25, .85);
-  const sign = (o, x, y, z, on) => { ax.set(x, y, z); if (on) ax.applyQuaternion(Q).add(v.position); ax.applyQuaternion(G.quaternion).multiplyScalar(L.k).add(G.position); o[0] = ax.x; o[1] = ax.y; o[2] = ax.z; }, named = S => { const at = S.trip_at || 0; return S.virus_anti || S.virus_out ? 0 : sm(193.2, 194, at) * (1 - sm(201, 202, at)); };
+  const sign = (o, x, y, z, on) => { ax.set(x, y, z); if (on) ax.applyQuaternion(Q).add(v.position); ax.applyQuaternion(G.quaternion).multiplyScalar(L.k).add(G.position); o[0] = ax.x; o[1] = ax.y; o[2] = ax.z; }, named = S => { const at = S.trip_at || 0; return S.virus_anti || S.virus_out ? 0 : sm(MARK.sugar + .49, MARK.sugar + 1.29, at) * (1 - sm(MARK.sugar + 8.29, MARK.sugar + 9.29, at)); };
 
-  return Object.assign(set, { params: { virus_in: 0, virus_out: 0, virus_anti: 0, trip_at: 0 }, mood: { top: '#33203a', low: '#0a2224', pool: '#5c3a58', size: .55, up: .42 },
+  // the story opens on it, by itself in the dark: nothing else of the set is there, and it does not move
+  const MOODS = [{ top: '#04060e', low: '#020308', pool: '#141d33', size: .8, up: .05 }, { top: '#33203a', low: '#0a2224', pool: '#5c3a58', size: .55, up: .42 }]; let was = false;
+  function alone() {
+    if (!L.first) { if (was) { was = false; for (const e of G.children) e.visible = true; } return false; }
+    was = true; for (const e of G.children) e.visible = e === v;
+    Q.setFromEuler(eul.set(.2, 2.1, 1.2)); v.position.set(0, 0, 0); v.quaternion.copy(Q); U.uVP.value.set(0, 0, 0); U.uVQ.value.set(Q.x, Q.y, Q.z, Q.w); U.uGo.value.set(0, 0, 0, 0); U.uSize.value.set(0, 0, 0, 0);
+    ax.copy(G.position); U.uVS.value.set(ax.x, ax.y, ax.z, 63 * L.k); U.uVSz.value.set(1, 1, 0, 1);
+    eye.set(-ax.x, -ax.y, 3.6 - ax.z).normalize(); Qi.copy(G.quaternion).multiply(Q).invert(); eye.applyQuaternion(Qi); sort(eye.x, eye.y, eye.z, .72); return true;
+  }
+  return Object.assign(set, { params: { virus_in: 0, virus_out: 0, virus_anti: 0, trip_at: 0 }, mood: MOODS[1],
     update(S, t) {
-      if (!L.put(S)) return; const at = S.trip_at || 0, out = S.virus_out > 0 || (at > 262 && at < 318), anti = out ? 0 : S.virus_anti, u = out ? 0 : S.virus_in, gone = (at > HAND && at < 318), pull = L.lw;
-      U.uSize.value.x = 1 - sm(-6.15, -5.8, pull); U.uSize.value.y = 1 - sm(-6.1, -5.75, pull); const up = G.position.y, near_ = 1 - sm(2.4, 4.4, up), mine = at < HAND || at > 318 ? 1 : at > 262 ? 0 : 1 - sm(211, 212.6, at); if (gone && at < 262 && up > 1.6) { f.uMelt.value *= 1 - sm(1.6, 2.8, up); if (up >= 2.8) { G.visible = false; return; } }   // (on the ride, the skin well overhead: the set leaves, and its mood with it)
+      if (!L.put(S)) return; set.mood = MOODS[L.first ? 0 : 1]; if (alone()) return; const at = S.trip_at || 0, out = S.virus_out > 0 || (at > MARK.gate && at < MARK.again), anti = out ? 0 : S.virus_anti, u = out ? 0 : S.virus_in, gone = (at > HAND && at < MARK.again), pull = L.lw;
+      U.uSize.value.x = 1 - sm(-6.15, -5.8, pull); U.uSize.value.y = 1 - sm(-6.1, -5.75, pull); const up = G.position.y, near_ = 1 - sm(2.4, 4.4, up), mine = at < HAND || at > MARK.again ? 1 : at > MARK.gate ? 0 : 1 - sm(HAND + .3, HAND + 1.9, at); if (gone && at < MARK.gate && up > 1.6) { f.uMelt.value *= 1 - sm(1.6, 2.8, up); if (up >= 2.8) { G.visible = false; return; } }   // (on the ride, the skin well overhead: the set leaves, and its mood with it)
       U.uSize.value.x *= near_; U.uSize.value.z = near_ * mine * (1 - sm(-6.45, -6.15, pull));   // (mine: the ride's own crowd stands there from HAND on, and on the way out)
       U.uSk.value.w = mix(6000, 450, sm(-6.45, -6.25, pull)); U.uGo.value.set(u, anti, at, sm(0, .8, S.virus_out));
       if (!out) {
@@ -282,9 +291,9 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
       ax.copy(v.position).applyQuaternion(G.quaternion).multiplyScalar(L.k).add(G.position); U.uVS.value.set(ax.x, ax.y, ax.z, 63 * L.k); U.uVSz.value.set(gone && !out ? 0 : 1, anti > 0 ? 0 : 1, sm(.43, .8, u), 1);
       { const s = q1.copy(G.quaternion).invert(); eye.set(-G.position.x, -G.position.y, 3.6 - G.position.z).applyQuaternion(s); U.uVSz.value.w = eye.y < 0 ? -1 : 1; } eye.set(-ax.x, -ax.y, 3.6 - ax.z).normalize(); Qi.copy(G.quaternion).multiply(Q).invert(); eye.applyQuaternion(Qi); v.visible = !gone || out; if (v.visible) sort(eye.x, eye.y, eye.z, out ? 10 : .72 + .5 * sm(-7.06, -6.92, pull));
       { const a = 10 * HK, b = 10 * SC; sign(AN.hook, SP[a] * 1.29, SP[a + 1] * 1.29, SP[a + 2] * 1.29, true); sign(AN.scissors, SP[b] * 1.32, SP[b + 1] * 1.32, SP[b + 2] * 1.32, true); sign(AN.sugar, 88, 24, -6, false); }
-      ig[0].e.visible = anti > .001; ig[1].e.visible = anti > .001; budS.visible = rod.visible = out; basket.visible = !out && u > .43 && !gone; if (gone && !out) { F_[0].y = 1; F_[0].x = 1e5; } skinGeo.setDrawRange(st[0], (out ? st[4] : st[3]) - st[0]); crowd.visible = actin.visible = U.uSize.value.z > 0; if (out) actin.visible = false; skin.visible = up < 14; lawn.g.setDrawRange(0, out ? lawnHalf : at > 318 ? lawnMost : Infinity); U.uSize.value.w = out ? 0 : 92 * sm(0, 1.3, B[0].z) * (gone ? 1 - sm(211, 214.5, at) : 1); grass.visible = U.uSize.value.x > 0;
+      ig[0].e.visible = anti > .001; ig[1].e.visible = anti > .001; budS.visible = rod.visible = out; basket.visible = !out && u > .43 && !gone; if (gone && !out) { F_[0].y = 1; F_[0].x = 1e5; } skinGeo.setDrawRange(st[0], (out ? st[4] : st[3]) - st[0]); crowd.visible = actin.visible = U.uSize.value.z > 0; if (out) actin.visible = false; skin.visible = up < 14; lawn.g.setDrawRange(0, out ? lawnHalf : at > MARK.again ? lawnMost : Infinity); U.uSize.value.w = out ? 0 : 92 * sm(0, 1.3, B[0].z) * (gone ? 1 - sm(HAND + .3, HAND + 3.8, at) : 1); grass.visible = U.uSize.value.x > 0;
     }, anchors: { origin: [0, 0, 0], hook: () => AN.hook, scissors: () => AN.scissors, sugar: () => AN.sugar },
     labels: [{ text: () => [T('lbl.virus.hook'), T('lbl.virus.hook.of')], at: 'hook', alpha: named }, { text: () => [T('lbl.virus.scissors'), T('lbl.virus.scissors.of')], at: 'scissors', alpha: named }, { text: () => [T('lbl.virus.sugar'), T('lbl.virus.sugar.of')], at: 'sugar', alpha: named, minor: true }], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.virus.prep = ms => MODELS.prep('virus', ms);
-SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, lw: [-5.6, -5.95, -12, -12], near: 6e-7, far: 6 };   // (far: from inside the nucleus, 17 um down, its 107,000 triangles would be paid unseen)
+SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, first: { at: WORLD.CHI, to: MARK.seed }, lw: [-5.6, -5.95, -12, -12], near: 6e-7, far: 6 };   // (far: from inside the nucleus, 17 um down, its 107,000 triangles would be paid unseen)

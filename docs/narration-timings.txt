@@ -206,3 +206,7 @@ Faster than the shark (#pass3d, a story package) has packages/pass3d/audio/narra
 packages/pass3d/audio/narration-de.mp3 (German), synthetic voices, on one timeline: the same chapter starts in both, 0:00,
 0:31, 1:05, 1:34, 2:08, 2:48, 3:22, 4:10 and 4:46, ending at 5:34; its tables are in packages/pass3d/src/timeline.json
 (then node packages/pass3d/src/build.mjs).
+
+The living ovary (#ovary3d, a story package) has packages/ovary3d/audio/narration.mp3, a synthetic voice (Kokoro). Its
+chapters start at 0:00, 0:34, 1:29, 2:30, 3:02, 3:55, 5:00 and 5:48, ending at 6:38; its tables are in
+packages/ovary3d/src/timeline.json (then node packages/ovary3d/src/build.mjs).

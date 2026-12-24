@@ -3,7 +3,7 @@
 // core_gate 0 to 1 the threads go in, one after the other (its ten seconds: SECS), core_copy 0 to 1 they are copied, core_net 0 to 1 our 13,460 proteins and their links,
 // core_grab 0 to 1 the virus's proteins take hold of theirs. How it was made, sources, what is a picture and what is measured: notes/core.md
 SETS.core = function (K) {
-  const { THREE } = K, set = K.newSet('core'), f = FX.of(set), L = TRIP.level(set, SETS.core.world), G = L.g, M = MODELS.meta('core'), arr = n => MODELS.arr('core', n), geo = (n, l) => MODELS.geo('core', n, l), lin = FX.lin;
+  const { THREE } = K, set = K.newSet('core'), f = Object.assign(FX.of(set), { panel: true }), L = TRIP.level(set, SETS.core.world), G = L.g, M = MODELS.meta('core'), arr = n => MODELS.arr('core', n), geo = (n, l) => MODELS.geo('core', n, l), lin = FX.lin;
   const v1 = x => ({ value: x }), sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const CARRY = lin(INF_DATA.colours.carry), GATE = M.gate.at, NG = M.gate.n, SECS = 11.95, even = x => .5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, x))) / 3), U = { go: v1(0), copy: v1(0), net: v1(0), grab: v1(0), from: v1(0), far: v1(0), yaw: v1(new THREE.Vector2(1, 0)), boost: v1(1) };
   const add = (g, mat, order) => { const e = new THREE.Mesh(g, mat); e.frustumCulled = false; if (order) e.renderOrder = order; G.add(e); return e; };
@@ -25,6 +25,7 @@ SETS.core = function (K) {
   for (let i = 0; i < 170; i++) {
     const a = i * 2.399963, h0 = (hash(i) - .5) * 26, r0 = 29 + 3 * hash(i + 200), pts = []; let x = Math.cos(a) * r0, z = Math.sin(a) * r0, y = h0, dx = -Math.cos(a), dz = -Math.sin(a), dy = (hash(i + 400) - .5) * .9;
     for (let k = 0; k < 7; k++) { pts.push([0, 1, 2].map(c => GATE[c] + .001 * ((c === 0 ? NX.x : c === 1 ? NX.y : NX.z) * x + NG[c] * y + (c === 0 ? NZ.x : c === 1 ? NZ.y : NZ.z) * z))); const b = 5.2 + 1.5 * hash(i * 9 + k); x += dx * b; y += dy * b; z += dz * b; dx += (hash(i * 7 + k) - .5) * 2.4; dy += (hash(i * 5 + k + 90) - .5) * 2; dz += (hash(i * 3 + k + 50) - .5) * 2.4; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; const r = Math.hypot(x, z); if (r > 27) { x *= 27 / r; z *= 27 / r; } y = Math.max(-20, Math.min(20, y)); }
+    { const Q = pts.slice(), c = (a, b, d, e, u) => .5 * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); pts.length = 0; for (let k = 0; k < 6; k++) for (let h = 0; h < 3; h++) pts.push([0, 1, 2].map(d => c(Q[Math.max(0, k - 1)][d], Q[k][d], Q[k + 1][d], Q[Math.min(6, k + 2)][d], h / 3))); pts.push(Q[6]); }   // (rounded: we go through between them)
     strands.push({ pts, w: [.0007, .0005], col: i % 3 ? '#a594dd' : '#dcc3c9', light: .10 + .12 * hash(i + 77), seed: hash(i + 31) });
   }
   const gauze = FX.threads(set, strands, { minPx: .7, maxPx: 4, depth: false, uniforms: { uFar: U.far }, head: 'uniform float uFar;', move: '{ float w = iAux.z * 6.28; vec3 s = vec3(sin(uT * 1.1 + w + s2.x * 5.0), cos(uT * 0.9 + w * 2.0 + s2.x * 4.0), sin(uT * 1.3 + w * 3.0)) * 0.0022; vec3 e = vec3(sin(uT * 1.1 + w + s2.y * 5.0), cos(uT * 0.9 + w * 2.0 + s2.y * 4.0), sin(uT * 1.3 + w * 3.0)) * 0.0022; A += s * s2.x; B += e * s2.y; light *= uFar; }', last: 'light = 1.0; vC *= smoothstep(1.05, 1.7, length(fxSeat() - P)); if (length(fxSeat() - (W * vec4(0.5 * (A + B), 1.0)).xyz) < 1.06) light = 0.0;' }); gauze.material.vertexShader = gauze.material.vertexShader.replace('light = 1.0; ', ''); G.add(gauze);
@@ -39,7 +40,7 @@ SETS.core = function (K) {
   for (let i = 0; i < 8; i++) {
     const to = [0, 1, 2].map(c => cp[3 * i + c] / M.place), al = new THREE.Vector3(ca[4 * i], ca[4 * i + 1], ca[4 * i + 2]).normalize(), h0 = .30 + .085 * i, side = [.03 * Math.cos(2.4 * i), 0, .03 * Math.sin(2.4 * i)], lean = new THREE.Vector3(NG[0] + .3 * (hash(i + 11) - .5), NG[1], NG[2] + .3 * (hash(i + 19) - .5)).normalize();
     if (al.dot(D.set(to[0], to[1] - 1, to[2])) > 0) al.negate();
-    const a = GATE, t = 2.25 + .47 * i, v = 1.35 * h0 / t, end = 11.1 + .11 * i, [ox, oy, oz] = SHOAL[i], KT = [t, t + .6], KP = [a, a.map((e, c) => e - NG[c] * v * .6)];
+    const a = GATE, t = 2.2 + .36 * i, v = 1.35 * h0 / t, end = 11.1 + .11 * i, [ox, oy, oz] = SHOAL[i], KT = [t, t + .6], KP = [a, a.map((e, c) => e - NG[c] * v * .6)];
     for (const l of M.lead) if (l[0] >= 7) { KT.push(l[0]); const c = Math.cos(.35 * (l[0] - 8.5) + .25), s = Math.sin(.35 * (l[0] - 8.5) + .25); KP.push([l[1] + l[4] * .72 * (ox * c - oy * s), l[2] + l[4] * (.72 * (oy * c + ox * s) - .2), l[3] + l[4] * oz]); }
     KT.push(end); KP.push(to); const KV = KP.map((p, k) => (k === 0 ? NG.map(n => -n * v) : k === KP.length - 1 ? [0, 0, 0] : p.map((e, c) => { const h0 = KT[k] - KT[k - 1], h1 = KT[k + 1] - KT[k]; return (h1 * (e - KP[k - 1][c]) / h0 + h0 * (KP[k + 1][c] - e) / h1) / (h0 + h1); })));
     WAYS.push({ h0, side, lean: new THREE.Quaternion().setFromUnitVectors(Y, lean), t, end, KT, KP, KV, to, q: new THREE.Quaternion().setFromUnitVectors(Y, al), go: [0, 1, 2].map(c => cg[4 * i + c] / 127 * 1.2) });
@@ -53,7 +54,7 @@ SETS.core = function (K) {
     const g = FX.inst(fan(few), n), P = g.attributes.iPos.array, T = g.attributes.iTint.array; for (let i = 0; i < n; i++) { for (let c = 0; c < 4; c++) P[4 * i + c] = hp[4 * (i0 + i) + c] / M.place; T.set(hc.subarray(4 * (i0 + i), 4 * (i0 + i) + 3), 4 * i); T[4 * i + 3] = hc[4 * (i0 + i) + 3] * 20; }
     per(g, 'iL0', hl.filter((v, k) => k >= 8 * i0 && k < 8 * (i0 + n) && k % 8 < 4), 4, true); per(g, 'iL1', hl.filter((v, k) => k >= 8 * i0 && k < 8 * (i0 + n) && k % 8 > 3), 4, true); per(g, 'iGo', hg.slice(4 * i0, 4 * (i0 + n)), 4, true);
     const e = add(g, FX.solid(set, { geo: g, rough: .72, wrap: .14, thin: .10, near: NEAR, uniforms: { uHeaps: v1(heapT), uNetT: v1(netT), uGo: U.go, uStay: v1(few ? Math.round(n * STAY) : 1e9) }, head: '/*own*/ varying vec3 vX, vY, vF; varying vec4 vO, vS; varying vec2 vC2; uniform highp sampler2D uHeaps, uNetT; uniform float uGo, uStay;',
-      move: 'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo); if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
+      move: 'p = vec3(0.0); n = vec3(0.0, 0.0, 1.0); at.xyz += iGo.xyz * (1.2 * uGo);\n#ifdef FX_PANEL\n { mat4 w = uSI * modelMatrix; float r = at.w * length(w[0].xyz) * length(uS[0].xyz), k = smoothstep(0.0, 1.5 * r, fxPanel((w * vec4(at.xyz, 1.0)).xyz, 0.0)); at.w *= k; if (k < 0.02) on = 0.0; }\n#endif\n if (float(gl_InstanceID) >= uStay) { at.w *= 1.0 - smoothstep(0.25, 0.85, uGo); if (uGo > 0.85) on = 0.0; }',
       last: `{ float make = floor(iTint.a * 255.0 / 20.0 + 0.5), a = iGo.w * 3.14159, s = length(W[0].xyz); vec3 c = texelFetch(uNetT, ivec2(int(position.x), int(make)), 0).xyz * vec3(vec2(uStay < 1e8 ? 1.05 : 1.0), 1.0);
     vF = normalize(fxSeat() - vP); vec3 X0 = normalize(cross(vec3(0.0, 1.0, 0.0), vF)), Y0 = cross(vF, X0); vX = X0 * cos(a) + Y0 * sin(a); vY = Y0 * cos(a) - X0 * sin(a);
     vP += (vX * c.x + vY * c.y + vF * (c.z * 0.8)) * (at.w * s); vV = eye - vP; d = length(vV); vBk = fxBack(normalize(mat3(uS) * -vV)); vOn = uA * mix(1.0, fxFog(d), uFogK.z); vSeat = fxSeat() - vP;
@@ -133,30 +134,32 @@ SETS.core = function (K) {
       tilt = Math.sin(sec * 1.7 + i * 2.1) * .05; QA.setFromAxisAngle(P1.set(1, 0, 0), tilt); TQ[i].multiply(QA);
     }
   }
+  // (a headset: haze all round while you are just in, or the opening in its far wall stood there as a black hole behind the heaps; from 263 s on they leave no gap)
+  const dome = (() => { const g = new THREE.SphereGeometry(300, 16, 10); return add(g, FX.solid(set, { geo: g, flat: true, side: THREE.BackSide, col: '#000000', rough: 1 }), 9); })(); dome.name = 'haze';
   const eye = new THREE.Vector3(); set.stop = 1;
   return Object.assign(set, {
-    params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, get mood() { return MOODS[mood]; }, anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
+    params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, mood: MOODS[0], anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       if (!L.put(S)) return; f.uDeep.value = 1;
       // where the eye is, in the nucleus's own frame: before the skin, or in it (and then the way we came is open behind us)
       const w = L.w / 1e-6, copy = S.core_copy, net = S.core_net, grab = S.core_grab; eye.set(0, 0, 3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
       const deep = (GATE[0] - eye.x) * NG[0] + (GATE[1] - eye.y) * NG[1] + (GATE[2] - eye.z) * NG[2], sec = even(S.core_gate) * SECS, inside = deep > .02 || sec > 8.4 || copy > .02, close = w < .42, nearIn = deep > -.10, seen = inside || deep > -.24;   // (seen: the room behind the skin, there before the hole in it opens)
-      skin.visible = !inside; wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
+      skin.visible = !inside; dome.visible = inside && FX.u.uAR.value > .5 && S.trip_at < MARK.gate + 1.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
       gates[0].visible = close && !inside; gates[1].visible = gates[0].visible && !nearIn; uG[2].value = close ? (nearIn ? 3 : 13) : 0; uR[2].value = close ? 170 : 0; gates[2].visible = !inside; { const d = eye.length(), R = Math.hypot(...GATE), a = Math.acos(Math.min(1, R / d)) + Math.acos(Math.max(-1, Math.min(1, (eye.x * GATE[0] + eye.y * GATE[1] + eye.z * GATE[2]) / (d * R)))); gates[2].geometry.instanceCount = Math.max(60, Math.min(gn, Math.ceil(825 * (1 - Math.cos(Math.min(a + .12, Math.PI)))))); }   // (those this side of the edge of what we see of the nucleus: they lie in order from ours outwards)
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)
       small.geometry.instanceCount = U.go.value > .86 ? Math.round((hn - 1 - M.big) * STAY) : hn - 1 - M.big;
-      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; threads[0].visible = thr && close && deep < -.12; threads[1].visible = thr && !threads[0].visible;
+      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; threads[0].visible = thr && close && deep < .16; threads[1].visible = thr && !threads[0].visible;
       copies.visible = copy > .15 && net < .97; shine.visible = thr || copies.visible; shine.geometry.instanceCount = copies.visible ? cn : 8; copies.geometry.instanceCount = Math.max(1, Math.min(cn - 8, Math.ceil(8 * Math.pow(2, 6.02 * copy)) - 8)); beads.visible = room; links.visible = net > .5; links.geometry.instanceCount = grab > 0 ? np : np0; stars.visible = net > .3;
       const yaw = 3.12 + .016 * ((S.trip_at || 0) - 280); U.yaw.value.set(Math.cos(yaw), Math.sin(yaw));
       set.stop = 1 - .85 * sm((deep + .33) / .16) * (1 - sm((w - .3) / .4));   // (the page's lens stopped down while we go through the gate)
       // the light and the haze: clear by the gate, deeper in the room, night round the map
-      const r = sm((w - .35) / .8) * (inside ? 1 : 0); f.gain(1.12 + .5 * r - 1.2 * net * r, 1.0 - .32 * r - .46 * net * r + .7 * sm((deep + .22) / .14) * (1 - sm((deep - .02) / .12)), 1 - .4 * net * r, 1.05); f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6, inside ? .10 + .20 * r : .30);
-      mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net));
+      const r = sm((w - .35) / .8) * (inside ? 1 : 0); f.gain(1.12 + .5 * r - 1.2 * net * r, 1.0 - .32 * r - .46 * net * r + .7 * sm((deep + .22) / .14) * (1 - sm((deep - .02) / .12)), 1 - .4 * net * r, 1.05); f.fog(inside ? 2.6 + .2 * r : close ? 3.6 : 4.6, inside ? .10 * Math.min(1, .12 + w / .13) + .20 * r : .30);   // (so much a metre, not a view unit: in the gate, at a fifth of the width, the room behind it is seen)
+      mood = Math.round(24 * (inside ? 1 : 0) * Math.max(sm(deep / .4), copy > .02 ? 1 : 0) + 24 * sm(net)); set.mood = MOODS[mood];
       inView(anchors.gate, GATE[0] + NG[0] * .1, GATE[1] + NG[1] * .1, GATE[2] + NG[2] * .1); const cy = U.yaw.value.x, sy = U.yaw.value.y; for (let i = 0; i < NAMES.length; i++) { const n = NAMES[i], p = n.p; inView(anchors[n.k], (cy * p[0] + sy * p[2]) * SC[0] + CE[0], p[1] * SC[1] + CE[1], (cy * p[2] - sy * p[0]) * SC[2] + CE[2]); }
     },
     labels: [{ text: () => [T('lbl.core.gate'), T('lbl.core.gate.is')], at: 'gate', alpha: S => { const t = even(S.core_gate) * SECS; return sm((t - 2.4) / .6) * (1 - sm((t - 4.6) / .5)); } }].concat(NAMES.map(n => ({ text: () => [T('lbl.core.' + n.s), T('lbl.core.' + n.s + '.is')], at: n.k, alpha: S => sm((S.core_grab - n.t - .02) / .07) * (1 - sm((L.w / 1e-6 - 1.85) / .8)) }))),
   });
 };
 SETS.core.prep = ms => MODELS.prep('core', ms);
-SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, far: 18, when: [[248.6, 999]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it)
+SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 4.6e-6, far: 18, when: [[MARK.gate - 13.4, 999]] };   // (far: from the skin of the cell, 17 um up, its cost would be paid under the floor; when: before this the haze hides it)
