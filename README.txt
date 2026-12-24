@@ -162,6 +162,8 @@ main set; #experiments opens it too. In it:
   - Faster than the shark: Pass it on remade, how a message passes in a school
      of fish, between airports and in your skin; English and German
      (packages/pass3d/main.js)
+  - The living ovary: The aging ovary remade, from one egg to the scar it
+    leaves, and fifty years of the ovary  (packages/ovary3d/main.js)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1270,6 +1272,7 @@ model files in data/ are made offline by src/models/),
 packages/cdk5live/src/, packages/pet3d/src/, packages/micro3d/src/ and packages/mutation3d/src/ (sources of four more
 remakes, built the same way),
 packages/pass3d/src/ (sources of Faster than the shark, built the same way),
+packages/ovary3d/src/ (sources of The living ovary, built the same way),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

@@ -51,6 +51,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `micro3d` | The living city | Experiments; a remake of `micro` |
 | `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
 | `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
+| `ovary3d` | The living ovary | Experiments; a remake of `ovary`; American spelling |
 | `drawlab` | Draw lab: hidden balls | Experiments |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
@@ -305,7 +306,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 - Mutation: the coupling is our stand-in and says so; never call the circuit better or more accurate; the
   poster's numbers only as "in the authors' test". Qubits: example networks only, computed live by `QMATH`; the
   real run's numbers only as "in the real network".
-- The qubits stories (`qubits`, `qubits3d`) and the aging ovary story use American spelling; every other story British. The pass story is in
+- The qubits stories (`qubits`, `qubits3d`) and the aging ovary stories (`ovary`, `ovary3d`) use American spelling; every other story British. The pass story is in
   English and German, every string in both; its language is per device; never change
   `packages/airports/src/sets/model.js` or `packages/spatial/src/sets/model.js` for its sake.
 - No 2D charts as chapters (Conventions); the ovary story draws no trend, comparison or score charts. In the ovary
