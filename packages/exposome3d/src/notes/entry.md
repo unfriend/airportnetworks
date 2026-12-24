@@ -12,7 +12,8 @@ What is measured, what is drawn, and where it comes from. The shapes are carved 
   the molecule is in 8QMO; the rest of it is not shown until it is on the DNA.
 - **On the DNA**: PDB 8XS8 (AHR and ARNT on DNA, with the same molecule; its AHR is the pig's, its ARNT human). The receptor's
   shape changes from the first structure to the second as the minders leave: laid over each other the part that holds the molecule differs by 0.07 nm.
-  The DNA in the crystal is short; on both sides ideal B-DNA goes on from its last pairs. How the minders come off is a drawing.
+  The DNA in the crystal is short; on both sides ideal B-DNA goes on from its last pairs. How the minders come off, and how the receptor's arm, which ran through HSP90, draws in, are drawings.
+  At that moment the second structure takes the first one's place, from one frame to the next: its outline changes a little.
 - **The gate**: a human nuclear pore, PDB 7R5J (Mosalaganti et al. 2022, the pore as it stands open in a cell), one spoke set round. It has eight; the four
   towards us are left out so that one looks in. Its rings and spokes are measured. Drawn: the threads to the cytosol, the basket, and the two membranes, which turn over
   into one another at the pore (their place is where 7R5J has the parts that sit in them).
