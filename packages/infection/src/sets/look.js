@@ -317,7 +317,7 @@ void main() {
   const ONE = v1(1);
   function melts(m, f, part, soft, pre) {
     const whole = () => f.uMelt.value * part.value > .999, get = (k, g) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: g, set() {} });
-    get('blending', () => (whole() ? THREE.NoBlending : THREE.CustomBlending)); get('transparent', () => !whole()); if (soft) get('alphaToCoverage', whole);
+    get('blending', () => (whole() ? THREE.NoBlending : THREE.CustomBlending)); get('transparent', () => !whole()); if (soft) get('alphaToCoverage', () => whole() || 1);   // (1, not false: three.js r187 keys a program by !!alphaToCoverage and sets the card by === true, so this is off on the card and yet no second program, 50 to 90 ms in the middle of a melt)
     m.blendEquation = THREE.AddEquation; m.blendSrc = pre ? THREE.OneFactor : THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
     return m;
   }

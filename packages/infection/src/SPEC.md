@@ -108,6 +108,7 @@ What the headset taught (Quest 3, December 2026; a frame has 11.1 ms at 90, 13.9
 - About 2.4 ms for each 100,000 triangles, whatever they show. Count what lies outside the picture too: the cell's rails are sorted from the skin downwards and only the stretch in view is drawn (`rgBand`).
 - **A solid with a soft edge is shaded even where it is hidden** (`soft`, `near`, `gone`, `hole`, `f.panel`: a discard, so the card cannot sort it away early). `flat: true` with `near: 0` costs nothing where hidden. Where nothing can come near, use it; where a set needs both, hang a twin mesh with the plain material (`PLAIN` in `cell.js`): both are compiled at the load, and the change of mesh is no hitch.
 - The nearest solids first (`renderOrder` -2), then what stands behind them.
+- Every program is made at the load, none in the middle of the story. Two things made them late: three.js r187 keys a program by `!!alphaToCoverage`, so a set that melts needed a second one (`melts` in `look.js` gives `1`, which the key takes for on and the card for off); and a material that is only swapped in must be named in its mesh's `userData.alt`.
 - What is small in the picture is drawn coarsely (hairs, sugars, side hooks, rails); a page keeps the fine ones (`FX.u.uAR`).
 - A headset sees further down and up than a page: look at every ground through a headset's wide view before calling it whole.
 
