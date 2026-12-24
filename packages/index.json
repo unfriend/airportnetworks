@@ -1179,8 +1179,8 @@
       "icon": "pass3d.school",
       "needs": 364,
       "engine": 1,
-      "fp": "bd27ec4e05b1c575",
-      "bytes": 12722974,
+      "fp": "2c7b40181c380d7b",
+      "bytes": 12723983,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1206,7 +1206,7 @@
         "data/sky1024-3.avif": "8cc08162cec33c1b",
         "data/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/sky1024-5.avif": "c59fa3073660a068",
-        "main.js": "cf37a5ca575b5aad",
+        "main.js": "84b6926c74ccde6d",
         "minis.js": "68905de8f4ab2f30",
         "story.json": "1a5dd08f4519e613"
       }
