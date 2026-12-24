@@ -359,6 +359,7 @@ ${SCAN}
     set(z);
     cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
     D3.u.uFarD.value = cc.far / (cc.far - cc.near); D3.u.uNearD.value = cc.near * D3.u.uFarD.value;   // (a cap writes its own depth, for the camera that looks)
+    D3.u.uNigh.value = 1;   // (which of two is before the other, no place: left out like the offsets, or this camera, near as 2 mm, would read it as a hand nearer)
     const po = []; scene.traverse(o => { const x = o.material; if (x && x.polygonOffset) { po.push(x); x.polygonOffset = false; } });
     if (DIVE.bg) DIVE.bg.visible = false;
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
