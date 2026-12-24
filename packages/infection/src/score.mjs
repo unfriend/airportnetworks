@@ -108,8 +108,8 @@ const WAY = [
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.9, '[0, 2, 0]', 8, 'ground(43, -5)'],
-  ['cut.time', .1, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 2.5, '[0, 0, 0]', 1.5e6, 'face(47, 8)'], ['cut.time', 4.9, G, 7.7e6, 'face(36, -36)'], ['cut.last', 1.5, G, 7.5e6, 'face(32, -33)'], ['cut.last', 7.4, OVER, 5.7e6, 'face(27, -33)'], ['cut.last', 8.9, OVER, 5.5e6, 'face(26, -32)'], ['cut.last', 12, G, 8.3e6, 'face(24, -5)'],
+  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -2.0, '[0, 2, 0]', 8, 'ground(43, -5)'],
+  ['cut.time', -.2, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 2.1, '[0, 0, 0]', 1.5e6, 'face(47, 8)'], ['cut.time', 4.4, G, 7.7e6, 'face(36, -36)'], ['cut.last', 1.5, G, 7.5e6, 'face(32, -33)'], ['cut.last', 7.4, OVER, 5.7e6, 'face(27, -33)'], ['cut.last', 8.9, OVER, 5.5e6, 'face(26, -32)'], ['cut.last', 12, G, 8.3e6, 'face(24, -5)'],
 ];
 
 // how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
@@ -120,8 +120,8 @@ const STOPS = { globe: ['wave.chaos', 5], map: ['wave.ring', 8], vienna: ['arriv
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
 move('globe_net', 0, ['title.carried', 1, 5, 1], ['cut.last', 2.4, 2.4, 0]);
-move('globe_day', -1, ['wave.start', 1.2, 1, 0], ['wave.start', 2.3, 5, 14], ['wave.chaos', 0, 3, 17], ['wave.chaos', 3, 8, 54], ['wave.fold', .3, 2.4, 0], ['wave.ring', 1.2, 1.4, 14], ['wave.ring', 2.6, 10, 80], ['wave.vienna', .6, 5, 112], ['arrive.plane', 2.6, 0, -1], ['cut.time', 4.4, 0, 0], ['cut.time', 4.5, .9, 8], ['cut.time', 5.4, 8.5, 62]);
-move('globe_cut', 0, ['cut.time', 4.1, 2.9, 1]);
+move('globe_day', -1, ['wave.start', 1.2, 1, 0], ['wave.start', 2.3, 5, 14], ['wave.chaos', 0, 3, 17], ['wave.chaos', 3, 8, 54], ['wave.fold', .3, 2.4, 0], ['wave.ring', 1.2, 1.4, 14], ['wave.ring', 2.6, 10, 80], ['wave.vienna', .6, 5, 112], ['arrive.plane', 2.6, 0, -1], ['cut.time', 4.4, .4, 0], ['cut.time', 4.8, .6, 12], ['cut.time', 5.4, 7.9, 62]);
+move('globe_cut', 0, ['cut.time', 4.2, 2.8, 1]);
 move('globe_one', 0, ['wave.vienna', .2, 1.6, .8], ['arrive.plane', -1, 3, 1], ['cut.time', 0, 0, 0], ['cut.last', 2.8, 2.4, 1]);
 move('globe_plane', .06, ['wave.vienna', 1, 14.2, 1], ['cut.time', 0, 0, 0]);
 move('globe_flat', 0, ['wave.chaos', -.9, 4.4, 1], ['arrive.plane', -1.9, 3.3, 0]);

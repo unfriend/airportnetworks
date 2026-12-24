@@ -5,8 +5,8 @@
 //   globe_fold  0 to 1  on that flat map every airport goes along its own ray, in or out, to its effective distance; the picture of land and lights goes out, the rings of
 //                       kilometres become rings of days
 //   globe_one   0 to 1  one link stands out, Chicago to Vienna, all else steps back; globe_plane 0 to 1: how far along it its plane is
-//   globe_snap  0 to 1  that link is cut in its middle: the last thing that happens
-//   globe_dawn  0 to 1  the sun comes round
+//               (at the story's end it stands alone and is cut in its middle: MARK.snap, story seconds)
+//   globe_dawn  0 to .4 at the end the sun waits behind the Earth; to 1: it rises in the east
 // All that moves is worked out in the vertex shaders, from one small texture (tPort: three numbers' rows an airport) and a few uniforms: no frame sends the card anything else.
 SETS.globe = function (K) {
   const { THREE } = K, set = K.newSet('globe'), f = FX.of(set), M = MODELS.meta('globe'), W = SETS.globe.world, L = TRIP.level(set, W), { NET, A } = AIRNET, N = NET.N, G = L.g, U = FX.u, FACE = 10, HERE = ROLL.frame(WORLD.dir);
@@ -154,8 +154,8 @@ void main() {
   float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.20, e2));
   // nine in ten go out: from its far end back to where it began, a small cold light at the end that is left
   float out1 = kept ? 0.0 : clamp(uDay.y * 1.45 - iMore.z, 0.0, 0.45) / 0.45, grow = min(clamp(uNet.x * 1.6 - iMore.w * 0.6, 0.0, 1.0), 1.0 - out1), warm = iWay.w * mix(1.0, tree, smoothstep(0.0, 0.25, e2)) * step(0.001, grow), day1 = daylight(w.a.g) * 0.5 + daylight(w.b.g) * 0.5;
-  warm *= mix(1.0 - 0.94 * day1, 1.0, e2) * mix(1.0, 0.34, uDay.w * (1.0 - e2) * (1.0 - step(0.5, uDay.y))) * uNet.z * (1.0 - 0.94 * uNet.y) * (1.0 - 0.93 * uFlat.x * (1.0 - e2)) * (1.0 + uEnd.x * (kept ? 0.8 + 1.4 * uDay.y : 0.8));
-  warm = mix(warm, 0.036 * iWay.z * uNet.z * (0.5 + 1.1 * b2.x) * (1.0 - 0.75 * uNet.y), e2 * e2); warm *= mix(0.16 + 0.84 * smoothstep(0.0, 0.60, dot(n, E) / d), 1.0, e2);
+  warm *= mix(1.0 - 0.94 * day1, 1.0, e2) * mix(1.0, 0.34, uDay.w * (1.0 - e2) * (1.0 - step(0.5, uDay.y))) * uNet.z * (1.0 - uNet.y) * (1.0 - 0.93 * uFlat.x * (1.0 - e2)) * (1.0 + uEnd.x * (kept ? 0.8 + 1.4 * uDay.y : 0.8));
+  warm = mix(warm, 0.036 * iWay.z * uNet.z * (0.5 + 1.1 * b2.x) * (1.0 - (uFlat.w > 0.5 ? 0.75 : 1.0) * uNet.y), e2 * e2); warm *= mix(0.16 + 0.84 * smoothstep(0.0, 0.60, dot(n, E) / d), 1.0, e2);
   float spark = out1 > 0.0 && out1 < 1.0 ? smoothstep(0.0, 0.12, out1) * smoothstep(1.0, 0.85, out1) * uNet.x * uNet.z * (0.30 + 0.70 * smoothstep(0.0, 0.3, dot(n, E) / d)) : 0.0;
   vL = vec4(warm, run, past * mix(0.17, 0.13, e2), head); vS = vec4(s, position.y, grow, mix(0.9, 0.35, e2));
   float wide = mix(1.0, 2.0, step(0.001, run + spark)); vC = mix(vec3(1.0, 0.66, 0.34), vec3(0.50, 0.62, 0.95), e2);
@@ -300,17 +300,13 @@ void main() { float v = fract(vS.y * 4.0) * 2.0 - 1.0, k = texture2D(tWords, vS.
   })();
 
   // ---------------------------------------------------------------- the towns: sharp points over the planet's own soft glow, so a coast is a string of lamps
-  const FARL = M.lamps, FEW = 17000, lamps = (() => {      // (the first FARL over the whole Earth; the rest, far finer, lie round Vienna and take over there as we come near)
-    const p = MODELS.arr('globe', 'lamp'), q = MODELS.arr('globe', 'glow'), LAMPS = p.length / 2, g = inst(...TRI, LAMPS), a = new Float32Array(4 * LAMPS), b = new Uint8Array(4 * LAMPS), [s0, w0, n0, e0] = M.box, D = WORLD.D, X = WORLD.X, Y = WORLD.Y, Z = WORLD.Z;
-    for (let i = 0; i < LAMPS; i++) {
-      const u = p[2 * i] / 65535, v = p[2 * i + 1] / 65535, la = (i < FARL ? u * 180 - 90 : s0 + (n0 - s0) * u) * D, lo = (i < FARL ? v * 360 - 180 : w0 + (e0 - w0) * v) * D, c = Math.cos(la), x = c * Math.cos(lo), y = c * Math.sin(lo), z = Math.sin(la), r = 1.0012 + Math.max(0, planet.height(la / D, lo / D)), away = Math.hypot(la / D - 48.2, (lo / D - 16.4) * .667) * 111;
-      a.set([(x * X[0] + y * X[1] + z * X[2]) * r, (x * Y[0] + y * Y[1] + z * Y[2]) * r, (x * Z[0] + y * Z[1] + z * Z[2]) * r, 0], 4 * i); b.set([q[2 * i], q[2 * i + 1], 256 * rnd(), i < FARL ? 255 * (1 - sm(300, 480, away)) * .5 : 255 * (.5 + .5 * (1 - sm(330, 500, away)))], 4 * i);
-    }
-    g.userData = { all: LAMPS }; g.setAttribute('iPos', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iLamp', new THREE.InstancedBufferAttribute(b, 4, true));
-    return mesh(g, 'lamps', `
+  const FARL = M.lamps, FEW = 17000, near = (d, a, b) => 1 - sm(a, b, d), uTown1 = v4(0, 0, 1, 0);      // (the first FARL over the whole Earth; the rest, far finer, lie round Vienna and take over there as we come near)
+  const lampsOf = (name, uTown, a, b) => {
+    const g = inst(...TRI, a.length / 4); g.userData = { all: a.length / 4 }; g.setAttribute('iPos', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iLamp', new THREE.InstancedBufferAttribute(b, 4, true));
+    return mesh(g, name, `
 attribute vec4 iPos, iLamp; varying vec2 vQ; varying vec4 vC; uniform vec4 uTown; uniform samplerCube tDays; ${planet.under.head}${FRAMES}void main() {
   vec3 g = iPos.xyz, n, P = put(normalize(g), length(g) - 1.0, n), E = eyeL() - P; float d = length(E); vec3 F = E / d, X = normalize(cross(vec3(0.0, 1.0, 0.0), F)), Y = cross(F, X); float k = sizeL(), px = pixel(clipL(P)) / k, mu = dot(n, F), e = iLamp.x;
-  bool fine = iLamp.w > 0.501; float r = min(fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0085 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85) * (gl_InstanceID < ${FEW} ? 1.0 : 1.0 - uTown.w);      // (under the airlines the faint half goes out: nobody misses it there)
+  bool fine = iLamp.w > 0.501; float r = min(iPos.w > 0.5 ? 0.000034 + 0.000055 * e : fine ? 0.00016 + 0.00022 * e : 0.00062 + 0.0011 * e * e, 0.0040 / k), R = max(r, 0.56 * px), light = uTown.x * (fine ? (0.10 + 1.25 * e * e) * uTown.z * (2.0 * iLamp.w - 1.0) : (0.05 + 1.55 * e * e * e * e) * (1.0 - 0.94 * uTown.z * min(2.0 * iLamp.w, 1.0))) * min(1.0, pow(r / R, 0.9) * 1.7) * (0.55 + 0.9 * iLamp.z) * (0.25 + 0.75 * smoothstep(0.10, 0.60, mu)) * smoothstep(0.02, 0.20, mu) * (1.0 - daylight(normalize(g))) * smoothstep(uTown.y, uTown.y + 0.15, 1.0 - iLamp.z * 0.85) * (gl_InstanceID < ${FEW} ? 1.0 : 1.0 - uTown.w);      // (under the airlines the faint half goes out: nobody misses it there)
   vec3 c = mix(vec3(1.0, 0.45, 0.11), vec3(1.0, 0.72, 0.36), clamp(iLamp.y * 0.3 + e * e * 0.7, 0.0, 1.0));
   if (light > 0.003) light *= planetClear(TURNED * normalize(g));
   if (uDay.x >= 0.0 && light > 0.003) { vec3 q = TURNED * normalize(g); q = LON0 * q; vec4 t = textureLod(tDays, q, 0.0); float s = uDay.x - (uDay.y > 0.5 ? t.g * 170.0 : t.r * 127.5), w = t.b * uDay.z * clamp(1.6 * flare(s) + 1.2 * ill(s) + 0.35 * smoothstep(0.0, 2.0, s), 0.0, 1.0); c = mix(c * (1.0 - 0.45 * uDay.z), uCar * 1.5 + 0.06, w); }
@@ -318,6 +314,20 @@ attribute vec4 iPos, iLamp; varying vec2 vQ; varying vec4 vC; uniform vec4 uTown
 }`, `
 varying vec2 vQ; varying vec4 vC;
 void main() { float a = min(vC.w, 1.0) * exp(-dot(vQ, vQ) * 0.9) * uA; if (a < 0.004) discard; gl_FragColor = laid(vC.rgb * max(vC.w, 1.0), a); }`, 12, { uniforms: Object.assign({ uTown, tDays: v1(tDays) }, planet.under.uniforms) });
+  };
+  const lamps = (() => {
+    const p = MODELS.arr('globe', 'lamp'), q = MODELS.arr('globe', 'glow'), LAMPS = p.length / 2, a = new Float32Array(4 * LAMPS), b = new Uint8Array(4 * LAMPS), [s0, w0, n0, e0] = M.box, D = WORLD.D, X = WORLD.X, Y = WORLD.Y, Z = WORLD.Z;
+    for (let i = 0; i < LAMPS; i++) {
+      const u = p[2 * i] / 65535, v = p[2 * i + 1] / 65535, la = (i < FARL ? u * 180 - 90 : s0 + (n0 - s0) * u) * D, lo = (i < FARL ? v * 360 - 180 : w0 + (e0 - w0) * v) * D, c = Math.cos(la), x = c * Math.cos(lo), y = c * Math.sin(lo), z = Math.sin(la), r = 1.0012 + Math.max(0, planet.height(la / D, lo / D)), away = Math.hypot(la / D - 48.2, (lo / D - 16.4) * .667) * 111, far = Math.hypot(la / D - ROLL.LA, (lo / D - ROLL.LO) * .743) * 111;
+      a.set([(x * X[0] + y * X[1] + z * X[2]) * r, (x * Y[0] + y * Y[1] + z * Y[2]) * r, (x * Z[0] + y * Z[1] + z * Z[2]) * r, 0], 4 * i); b.set([q[2 * i], q[2 * i + 1], 256 * rnd(), i < FARL ? 255 * Math.max(near(away, 300, 480), near(far, 180, 320)) * .5 : 255 * (.5 + .5 * near(away, 330, 500))], 4 * i);
+    }
+    return lampsOf('lamps', uTown, a, b);
+  })();
+  // Chicago's streets, the first the film sees of the Earth: a mile apart, as the country there was laid out
+  const streets = (() => {
+    const p = MODELS.arr('globe', 'street'), q = MODELS.arr('globe', 'streetG'), n = p.length / 2, a = new Float32Array(4 * n), b = new Uint8Array(4 * n), { U, E, N } = HERE;
+    for (let i = 0; i < n; i++) { const x = (p[2 * i] / 65535 * 2 - 1) * M.span / WORLD.R, y = (p[2 * i + 1] / 65535 * 2 - 1) * M.span / WORLD.R, l = 1.0012 / Math.hypot(1, x, y); for (let k = 0; k < 3; k++) a[4 * i + k] = (U[k] + E[k] * x + N[k] * y) * l; a[4 * i + 3] = 1; b.set([q[2 * i], q[2 * i + 1], 256 * rnd(), 255], 4 * i); }
+    return lampsOf('streets', uTown1, a, b);
   })();
 
   // ---------------------------------------------------------------- the stars, very far off, still as the sun is; the sun itself as it comes round the edge
@@ -415,10 +425,10 @@ varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2
       uSunL.value.copy(sun); lonlat(sun);
       // the sheet: how it is bent, and that night has fallen all over it
       const eve = sm(0, .55, flat); uFlat.value.set(flat, 1 - Math.min(1, 4 * flat), eve, flat > 0 ? 1 : 0); if (flat > 0) ROLL.table(flat, SHEET); sky.flat = flat; sky.eve = eve; sky.sheet = SHEET; sky.up = 1 - sm(.04, .62, fold);
-      sky.lamps = 1 - .85 * sm(.02, .55, fold); uTown.value.set((1 - sm(.02, .55, fold)) * (1 - .35 * S.globe_net), sm(0, .6, fold), 1 - sm(6.0, 6.45, L.lw), 0); { const few = sm(.5, 1, S.globe_net) * sm(6.6, 6.75, L.lw); uTown.value.w = few; lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : few > .999 ? FEW : FARL; } planet.update(sky, t);
-      uDay.value.set(S.globe_day, S.globe_cut, at > MARK.gate ? 1 - s01(S.globe_one * 1.4) : at > MARK.fold ? sm(.55, 1, fold) : 1, sm(-1, 0, S.globe_day)); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .16 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); { const c = at - MARK.snap; uEnd.value.set(at > MARK.gate ? 1 : 0, c, t, .5 * sm(-3.6, 0, c - .0)); snap.visible = at > MARK.gate && c > -.17 && c < 2; } uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
-      lamps.visible = uTown.value.x > .01; planes.visible = S.globe_net > .3 && flat < .4; one.visible = S.globe_one > .01 && at < MARK.snap + 1.4; jet.visible = one.visible && at < MARK.gate; rings.visible = flat > .02; words.visible = flat > .7; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01; const n = w.geometry.userData; w.geometry.instanceCount = flat > .99 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
-      { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > MARK.gate && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
+      uTown.value.set((1 - sm(.02, .55, fold)) * (1 - .35 * S.globe_net), sm(0, .6, fold), at < MARK.wave || at > MARK.gate ? 1 - sm(5.65, 6.1, L.lw) : 1 - sm(6.0, 6.45, L.lw), 0); sky.lamps = (1 - .85 * sm(.02, .55, fold)) * (at < MARK.wave ? 1 - .72 * uTown.value.z : 1); { const few = sm(.5, 1, S.globe_net) * sm(6.6, 6.75, L.lw); uTown.value.w = few; lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : few > .999 ? FEW : FARL; } planet.update(sky, t);
+      uDay.value.set(S.globe_day, S.globe_cut, at > MARK.gate ? 1 - s01(S.globe_one * 1.4) : at > MARK.fold ? sm(.55, 1, fold) : 1, sm(-1, 0, S.globe_day)); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .16 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); { const c = at - MARK.snap; uEnd.value.set(at > MARK.gate ? 1 : 0, c, t, .5 * sm(-3.6, 0, c - .0)); snap.visible = at > MARK.gate && c > -.17 && c < 2; } uNet.value.set(S.globe_net, S.globe_one, at > MARK.gate ? sm(6.03, 6.3, L.lw) : sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
+      lamps.visible = uTown.value.x > .01; uTown1.value.set(1, 0, uTown.value.z, 0); streets.visible = at < MARK.wave && uTown.value.z > .01; planes.visible = S.globe_net > .3 && flat < .4 && S.globe_one < .995 && uNet.value.z > .01; one.visible = S.globe_one > .01 && at < MARK.snap + 1.4; jet.visible = one.visible && at < MARK.gate; rings.visible = flat > .02; words.visible = flat > .7; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01 && (S.globe_one < .995 || flat > 0); const n = w.geometry.userData; w.geometry.instanceCount = flat > .99 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
+      { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > MARK.snap && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
       now.S = S; now.t = at; for (const m of marks) m(S, at); leaders.visible = flat > .5 && at < MARK.gate;
     }, anchors, labels, cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };

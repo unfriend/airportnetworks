@@ -1346,14 +1346,14 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "286a2215e1465885",
-      "bytes": 15623691,
+      "fp": "0082733d83a5e68e",
+      "bytes": 15689800,
       "files": {
         "audio/narration.mp3": "b04d5e4078ad9a18",
         "data/carpet.bin": "ef4bfde04618127b",
         "data/cell.bin": "4b2ba627ece0ae1f",
         "data/core.bin": "974eda488340628d",
-        "data/globe.bin": "f66a9f413ac88b08",
+        "data/globe.bin": "a210f49c6c184b9d",
         "data/hallcrowd.bin": "8f0ff36763160127",
         "data/hallplace.bin": "e1f71e41fa550ffd",
         "data/halltwo.bin": "aa7abc95c0e0981d",
@@ -1385,7 +1385,7 @@
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "53a9e2f2320a9afb",
         "icon.png": "39a7a5b6bf11048d",
-        "main.js": "45ed4fa17c0b8f92",
+        "main.js": "279c9dc556929607",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "4e5bf6fb188fb25e"
       }
