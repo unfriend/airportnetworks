@@ -11,7 +11,7 @@ const { hypot, sqrt, min, max, abs, cos, sin, PI, acos } = Math, n1 = noise3(9);
 const PALE = lin('#f6d2a8'), INNER = lin('#f0b27c'), DARK = lin('#4a1b1c'), FLOOR = lin('#b5532f'), DEEP = lin('#7c2f24'), CREST = lin('#f4bd84');
 const CUT = .16, WALL = [0, .020, .040, .066];   // (CUT: how high over its middle line, of its girth; WALL: the outer skin, the dark line, the inner skin, where the hollow begins, um in from the outside)
 export function open(F, b, far) {
-  const h = heap(), lod = far ? 2 : P.nearness(b.at[0], b.at[2]) < 3.4 ? 0 : 1, R = rng(Math.round(b.seed * 1e6) + 5), L = b.h + b.r, uv = { u: (b.at[0] + 17) / 32, v: (b.at[2] + 16) / 32, part: 9, wet: .3, rough: .55 };
+  const h = heap(), lod = far ? (P.seatAway(b.at[0], b.at[2]) < 6.5 ? 1 : 2) : P.nearness(b.at[0], b.at[2]) < 3.4 ? 0 : 1, R = rng(Math.round(b.seed * 1e6) + 5), L = b.h + b.r, uv = { u: (b.at[0] + 17) / 32, v: (b.at[2] + 16) / 32, part: 9, wet: .3, rough: .55 };
   // a place in it: s along (from -L to L), a across, y up from the middle line. rad(s): its girth there
   const frame = s => { const t = clamp(s / b.h, -1, 1), e = .01, T = norm(sub(P.spine(b, min(1.02, t + e)), P.spine(b, max(-1.02, t - e)))), U = norm(mad(b.U, T, -dot(b.U, T))), S = cross(T, U); return { c: mad(P.spine(b, t), T, s - t * b.h), T, U, S }; };
   const rad = s => { const q = max(0, abs(s) - b.h) / b.r; return P.girth(b, clamp(s / b.h, -1, 1)) * sqrt(max(0, 1 - q * q)); }, yc = CUT * b.r, wide = (s, d) => sqrt(max(0, max(0, rad(s) - d) ** 2 - yc * yc)), at = (f, a, y) => mad(mad(f.c, f.S, a), f.U, y);

@@ -9,7 +9,7 @@
 // the eye (the dome of the nucleus, sheets round it, stacks of sheets in bends between the mitochondria). Sources: src/notes/S7.md
 import { TAU, D2R, add, sub, mul, mad, dot, len, norm, mix, smooth, clamp, rng, noise3, cross } from '../../../../tools/forms/math.mjs';
 import { PL } from '../sets/places.js';
-import { weave, ridges } from './cell-weave.mjs';
+import { weave, ridges, flow } from './cell-weave.mjs';
 
 export const NUC = PL.cell.nucleus.at.map(v => v * 1e6), NR = PL.cell.nucleus.r * 1e6, AT = PL.cell.at.map(v => v * 1e6), BOX = PL.cell.box.map(v => v * 1e6), PLANE = 2.27;
 export const OWN = PL.lob.own.map(p => (Array.isArray(p) ? p : [p.x, p.z])).map(p => [p[0] * 1e6, p[1] * 1e6]);
@@ -97,10 +97,20 @@ export function mito() {
 }
 const P0 = (x, z) => inside(x, z) < .5 || GOLGI.some(s => patch(s, x, z, 0) < .02) || FAT.some(s => hypot(x - s.at[0], z - s.at[1]) < s.r);
 const q0 = (x, z) => polar(x, z).r - 3.6;
+// how far from the seat's eye a place is at its nearest while the coarser size of the cell shows it, thousandths of a millimetre, as large as it is drawn then: the cell is drawn wider about the focus
+// (CELL_WIN.wide and ceRide in sets/cell.js, worked out here again in short). Within 4.6 of the focus the finer size takes over at Z -5.06
+const SEATS = [-4.75, -4.85, -4.95, -5.05, -5.15, -5.25, -5.35, -5.45, -5.6].map(Z => { const e = (a, b) => smooth(a, b, Z), k = 10 ** Z * 5e5; return { Z, p: 1.0466 * Math.log(1 + 1.02 * e(-4.06, -4.62) * (1 - e(-5.2, -5.95))), y: 1.944 * k, z: 3.333 * k }; });
+// (how far out of the nucleus's middle a place lies, 1 at the cell's edge: cwOut in sets/cell.js)
+export const outer = (x, z) => { const a = x - NUC[0], b = z - NUC[2], l = hypot(a, b) + 1e-5; return l / 12.5 * ((abs(a / l) / (.99 - .075 * b / l)) ** 4 + (abs(b / l) / 1.095) ** 4) ** .25; };
+export const seatAway = (x, z) => {
+  const o = outer(x, z), y = top(x, z), far = hypot(x, z) > 4.6; let m = 1e9;
+  for (const s of SEATS) { if (!far && s.Z < -5.1) break; const g = max(1, 2.6 * o) ** s.p; m = min(m, hypot(x * g, y * g - s.y, z * g - s.z) / g); } return m;
+};
 const patch = (s, x, z, k = 0.16) => hypot(x - s.at[0], z - s.at[1]) - s.r * (1 + k * n1(x * 0.7, 5, z * 0.7));
 
 // ---- the sheets of the rough ER, as lines on the hollow (cell-weave.mjs): they go round everything above ----
 export const STEP = 0.205;
+const FLOW = 5.2, LIE = .080;   // (LIE: how far a sheet's middle lies from what it hugs)
 let made = null;
 export function sheets() {   // -> { lines: [{ p: [[x, z], ..], s, long, ring, open }], tubes: the same of the smooth ER, off(x, z): how far from what they go round, room(x, z) }
   if (made) return made; const h = STEP / 8, X0 = AT[0] - BOX[0] - 0.4, Z0 = AT[2] - BOX[2] - 0.4, nx = Math.ceil((2 * BOX[0] + 0.8) / h), ny = Math.ceil((2 * BOX[2] + 0.8) / h), n = nx * ny, off = new Float32Array(n).fill(9), room = new Float32Array(n), along = new Float32Array(n);
@@ -110,13 +120,17 @@ export function sheets() {   // -> { lines: [{ p: [[x, z], ..], s, long, ring, o
     o = min(o, nucAway([x, top(x, z), z])); { const v = n3(x * 1.15 + 2.2, 9.3, z * 1.15); w = min(w, smooth(0.50, 0.40, v)); } for (const s of FAT) o = min(o, hypot(x - s.at[0], z - s.at[1]) - 0.95 * s.r); for (const s of GOLGI) w = min(w, smooth(-0.02, 0.2, patch(s, x, z, 0))); for (const s of SUGAR) w = min(w, smooth(-0.05, 0.35, patch(s, x, z)));
     off[k] = o; room[k] = w; const q = nucAway([x, top(x, z), z]) + 1.5 * n2(x * 0.17 + 3, 1.6, z * 0.17) * smooth(0.6, 3, q0(x, z)) + 0.30 * n1(x * 0.62, 6.1, z * 0.62) * smooth(0.1, 0.8, q0(x, z)), e = smooth(0.62, 0.9, o / STEP); along[k] = e ? q / STEP : o / STEP - 0.42;
   }
-  const f = weave({ nx, ny, h, step: STEP, off, room, along }), lines = ridges(f, { least: 0.45, even: 14 }); for (const L of lines) L.p = L.p.map(p => [p[0] + X0, p[1] + Z0]);
+  const f = weave({ nx, ny, h, step: STEP, off, room, along }), first = ridges(f, { least: 0.45, even: 14 }); let lines = first; for (const L of lines) L.p = L.p.map(p => [p[0] + X0, p[1] + Z0]);
   // the fine tubes of the smooth ER net over what is left free: the same field, coarser, set so that its lines close to rings and meet in threes; it joins on to the last sheets
   const t = STEP * 1.35, h2 = t / 7, mx = Math.ceil(nx * h / h2), my = Math.ceil(ny * h / h2), off2 = new Float32Array(mx * my), room2 = new Float32Array(mx * my), along2 = new Float32Array(mx * my), pick = (a, i, j) => a[min(ny - 1, Math.round(j * h2 / h)) * nx + min(nx - 1, Math.round(i * h2 / h))];
   for (let j = 0, k = 0; j < my; j++) for (let i = 0; i < mx; i++, k++) { const x = X0 + i * h2, z = Z0 + j * h2; off2[k] = pick(off, i, j) + .03; room2[k] = hypot(x, z) > 9 || P0(x, z) ? 0 : smooth(.75, .45, pick(room, i, j)); along2[k] = n3(x * 3, 1, z * 3); }
   const f2 = weave({ nx: mx, ny: my, h: h2, step: t, off: off2, room: room2, along: along2, web: .30, rounds: 34 }), tubes = ridges(f2, { least: .1, spur: .1, even: 4 }); for (const L of tubes) L.p = L.p.map(p => [p[0] + X0, p[1] + Z0]);
   const at = (a, x, z) => { const u = clamp((x - X0) / h, 0, nx - 1.001), v = clamp((z - Z0) / h, 0, ny - 1.001), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, o = j * nx + i; return (a[o] * (1 - p) + a[o + 1] * p) * (1 - q) + (a[o + nx] * (1 - p) + a[o + nx + 1] * p) * q; };
-  return made = { lines, tubes, field: f, field2: f2, X0, Z0, off: (x, z) => at(off, x, z), room: (x, z) => at(room, x, z), soft: (x, z) => at(f.soft, x, z) };
+  // (from FLOW um on they are long flowing lines, `flow`; the few by the nucleus stay as they are)
+  const away = p => { const o = at(off, ...p); if (o >= LIE || o < -.6) return p; const e = .04, a = at(off, p[0] + e, p[1]) - at(off, p[0] - e, p[1]), b = at(off, p[0], p[1] + e) - at(off, p[0], p[1] - e), l = hypot(a, b) || 1; return [p[0] + a / l * (LIE - o), p[1] + b / l * (LIE - o)]; };
+  const raw = lines; lines = flow(raw, { keep: L => L.p.some(p => hypot(...p) < FLOW), push: away });
+  for (const L of lines) if (!L.still && !L.ring) for (const e of [0, 1]) { const n = L.p.length; let k = 0; while (k < n - 8 && inside(...L.p[e ? n - 1 - k : k]) < .75) k++; if (!k) continue; L.p = e ? L.p.slice(0, n - k) : L.p.slice(k); const s0 = e ? 0 : L.s[k]; L.s = (e ? L.s.slice(0, n - k) : L.s.slice(k)).map(s => s - s0); L.joints = L.joints.map(s => s - s0); L.long = L.s[L.s.length - 1]; L.open[e] = true; }   // (none hangs over the cell's rim)
+  return made = { lines, raw, tubes, field: f, field2: f2, X0, Z0, off: (x, z) => at(off, x, z), room: (x, z) => at(room, x, z), soft: (x, z) => at(f.soft, x, z) };
 }
 
 // ---- when a thing may go: once the air has closed over it. `reach`: how far from the focus there still is cell, in view units; it
