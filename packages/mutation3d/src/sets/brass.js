@@ -8,7 +8,7 @@
 const FORGE = (() => {
   const { FIN, LIGHT, HAZE } = LK.GLSL, V3 = THREE.Vector3;
   // what a part is made of: its colour (the mirror colour of a metal, the paint of anything else), how rough, whether a metal, how strong the lathe's lines
-  const MAT = { brass: [.93, .63, .27, .22, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.050, .105, .33, .13, 1, .3], copper: [.93, .52, .36, .22, 1, 1], enamel: [.50, .48, .43, .28, 0, 0], walnut: [.050, .021, .010, .40, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
+  const MAT = { brass: [.94, .60, .23, .17, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.050, .105, .33, .13, 1, .3], copper: [.93, .52, .36, .22, 1, 1], enamel: [.50, .48, .43, .28, 0, 0], walnut: [.050, .021, .010, .40, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
   function make() {
     const P = [], N = [], M = [], I = [], UV = []; let mat = 0, mx = new THREE.Matrix4(), nm = new THREE.Matrix3(), ao = 1; const v = new V3(), w = new V3();
     const H = {
@@ -49,6 +49,8 @@ const FORGE = (() => {
       box(w, h, d, b = .004) { return H.extrude([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], [], d, b); },
       // a round bar from a to b
       bar(a, b, r, sides = 16, cap = true) { const A = new V3(...a), B = new V3(...b), L = A.distanceTo(B), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize()), old = mx.clone(), m = new THREE.Matrix4().compose(A, q, new V3(1, 1, 1)); H.set(old.clone().multiply(m)); const e = Math.min(r * .3, .004); H.lathe(cap ? [[1e-5, 0], [r - e, 0], [r, e], [r, L - e], [r - e, L], [1e-5, L]] : [[r, 0], [r, L]], sides); return H.set(old); },
+      // a round tube along a curve
+      tube(curve, r, n = 60, sides = 12) { const f = curve.computeFrenetFrames(n, false), p = new V3(); let was = 0; for (let i = 0; i <= n; i++) { curve.getPointAt(i / n, p); const at = P.length / 3; for (let k = 0; k <= sides; k++) { const a = k / sides * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), N_ = f.normals[i], B_ = f.binormals[i], x = N_.x * c + B_.x * s, y = N_.y * c + B_.y * s, z = N_.z * c + B_.z * s; H.vert(p.x + r * x, p.y + r * y, p.z + r * z, x, y, z, i / n * curve.getLength()); if (i && k) I.push(was + k - 1, at + k - 1, was + k, was + k, at + k - 1, at + k); } was = at; } return H; },
       // a ring lying in the plane across the y axis: R its radius, r how thick; flat: a square section with broken edges
       ring(R, r, sides = 72, flat) { const n = 12, rows = flat ? [[R - r, -flat], [R + r - .002, -flat], [R + r, -flat + .002], [R + r, flat - .002], [R + r - .002, flat], [R - r + .002, flat], [R - r, flat - .002], [R - r, -flat]] : Array.from({ length: n + 1 }, (_, k) => [R + r * Math.cos(k / n * Math.PI * 2 - Math.PI), r * Math.sin(k / n * Math.PI * 2 - Math.PI)]); return H.lathe(rows, sides); },
       ball(r, n = 14) { return H.lathe(Array.from({ length: n + 1 }, (_, k) => [Math.max(1e-5, r * Math.sin(k / n * Math.PI)), -r * Math.cos(k / n * Math.PI)]), n * 2); },
@@ -63,7 +65,7 @@ vec3 room(vec3 d, float r) {
   vec3 c = mix(vec3(.020, .015, .014), vec3(.040, .058, .100), smoothstep(-.35 - r, .55 + r, d.y)) + vec3(.030, .024, .020) * smoothstep(.0, -.9, d.y);
   vec3 k = normalize(vec3(-.50, .76, .42)); c += vec3(6.6, 5.9, 4.9) * pane(d, k, normalize(cross(vec3(0., 1., 0.), k)), vec2(.62, .34), r);
   c += vec3(1.7, 2.3, 3.4) * pane(d, normalize(vec3(.95, .12, .22)), normalize(vec3(.22, 0., -.95)), vec2(.11, .95), r); c += vec3(1.3, 1.5, 1.9) * pane(d, normalize(vec3(-.93, .05, -.30)), normalize(vec3(-.30, 0., .93)), vec2(.09, .8), r);
-  float f = smoothstep(-.35, 1., d.z), g = .5 + .5 * sin(d.x * 2.1 + 1.1 * d.y + .5); c += vec3(.62, .56, .49) * f * (.10 + .90 * smoothstep(-.75, .75, d.y)) * (.45 + .75 * g * g) + vec3(.60, .47, .33) * smoothstep(-.1, 1., -d.x) * smoothstep(-.7, .7, d.y); return c;   // (and the pale room behind you, brighter towards its ceiling)
+  float f = smoothstep(-.35, 1., d.z), g = .5 + .5 * sin(d.x * 2.1 + 1.1 * d.y + .5); c += vec3(.46, .42, .37) * f * (.10 + .90 * smoothstep(-.75, .75, d.y)) * (.45 + .75 * g * g) + vec3(.60, .47, .33) * smoothstep(-.1, 1., -d.x) * smoothstep(-.7, .7, d.y); return c;   // (and the pale room behind you, brighter towards its ceiling)
 }
 `;
   const VERT = `attribute vec3 aM; attribute vec2 aUv; uniform vec3 uKey; varying vec3 vN, vP, vK, vY, vM; varying vec2 vU; ${HAZE}
@@ -114,7 +116,7 @@ void main() {
     return { m, u, put(i, x, y, z, q, s = 1) { const j = 8 * i; A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = s; A[j + 4] = q.x; A[j + 5] = q.y; A[j + 6] = q.z; A[j + 7] = q.w; }, done() { ib.needsUpdate = true; } };
   }
   const GL_V = VERT.replace('varying vec2 vU;', 'varying vec2 vU;'), GL_F = `uniform float uA, uSide; uniform vec3 uTint; varying vec3 vN, vP, vK, vY, vM; varying vec2 vU; ${FIN}${LIGHT}${ROOM}
-void main() { vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .012) * F * uSide * (gl_FrontFacing ? .55 : .16) + uTint * (.0015 + .05 * e); float a = (gl_FrontFacing ? .02 : .03) + .22 * e;
+void main() { vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .055) * F * uSide * (gl_FrontFacing ? .55 : .16) + uTint * (.0015 + .05 * e); float a = (gl_FrontFacing ? .02 : .03) + .22 * e;
   c = veil(c); if (uFin > .5) c = fin(c, 1.).rgb; gl_FragColor = vec4(c * uA, a * uA); }`;
   // a glass shell; the back of it is drawn first
   function glass(set, geo, o = {}) { const mk = side => { const u = { uSide: { value: o.shine || 1 }, uTint: { value: LK.V3(o.tint || [.55, .75, .95]) } }, m = new THREE.Mesh(geo, LK.mat(set, o.many ? '#define MANY\n' + VERT : VERT, GL_F, u, { side })); Object.assign(m.material, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.renderOrder = side === THREE.BackSide ? 8 : 9; if (side === THREE.FrontSide) m.material.depthWrite = true;   // (drawn last of all, its front leaving its depth: the page's lens would blur it like the dark behind)
