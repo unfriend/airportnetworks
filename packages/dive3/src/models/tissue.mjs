@@ -44,7 +44,7 @@ export default {
   models: {
     'lob.tile': {
       mat: { family: 'dry', cut: 'ride' }, close: { px: 700, seat: 1.4, Z: -2.6 }, closed: false,
-      levels: [{ tris: 1728, px: 1700 }, { tris: 760, px: 900 }, { tris: 312, px: 420 }, { tris: 112, px: 240 }, { tris: 40, px: 105 }, { tris: 24, px: 6 }],
+      levels: [{ tris: 1728, px: 1700 }, { tris: 760, px: 900 }, { tris: 312, px: 420 }, { tris: 112, px: 270 }, { tris: 40, px: 116 }, { tris: 24, px: 6 }],
       seen: ['cushions between valleys, no two alike', '(its channels and its light are worked out for each pixel: sets/lobule.js)'],
       build(F) {
         const { lob } = field(), G = GROUPS(), isle = new Map(G.map(g => [g.c, g.s / 1.6])), mesh = [tile(F, [0, 0.06, V0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.88, 0.92, 0.96, 1, 1.02, 1.25, 1.5, 2], 64), tile(F, [0, 0.06, V0, 0.16, 0.45, 0.7, 0.88, 0.94, 1, 1.02, 1.5, 2], 40), tile(F, [0, V0, 0.5, 0.88, 0.95, 1, 1.02, 1.5, 2], 24), tile(F, [0, 0.9, 1, 1.02, 1.5, 2], 16, 1), tile(F, [0, 0.9, 1, 1.02, 1.5], 8, 2), tile(F, [0, 1, 1.02, 2], 8, 3)];

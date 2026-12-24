@@ -170,7 +170,7 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
         s.plain.depthWrite = ruler && u.uShell.value.y < 0; u.uOut.value.set(open ? 1 : seen ? -1 : 0, .30 + H.sink * away + .6 * dark, .20 + .25 * dark, -.04 + .1 * dark); u.uLight.value.z = .06 + .9 * up(.42, .92, away);
         u.uBrim.value = open ? Math.cos(turn(H)) : 0; u.uLip.value.w = open ? 1 / (u.uBrim.value - Math.cos(turn(H) + H.wide * Math.min(1, .25 + turn(H) / .9))) : 1; s.m.material = open && s.lip ? s.lip : s.plain; u.uHole.value.set(...(q ? q.axis : [0, 1, 0]), q ? turn(q) : 0);
       });
-      if (shut >= 0 && live || seen) round = true;   // (a closed one: nothing further out is seen; or an old wall outside its opening and a new one in it)
+      if (live && (shut >= 0 || seen)) round = true;   // (a closed one: nothing further out is seen; or an old wall outside its opening and a new one in it)
     });
     if (round && DIVE.bg) DIVE.bg.visible = false;
     if (DIVE.xr) { beads.at(Z); beads.q.scale.setScalar(1 / dnaUnit(Z)); } else beads.q.visible = false;

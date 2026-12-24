@@ -34,7 +34,7 @@ const seen = (F, m, bvh, N = 44) => { const D = []; for (let i = 0; i < N; i++) 
 // what shows in the liver's skin. Red: the lobules under it, the very ones that stand there when it opens (tissue-plan.mjs), each with a soft dark middle and a paler rim, no two alike: a colour that
 // comes up from the depth, so nothing of it is sharp (half: none); green: the thin vessels in the skin, a few small trees; blue: slow clouds (half: none); alpha: free
 function comb(F) {
-  const N = 832, mm = COMB * 100, S = field().S.map(p => [p[0] / 1000, p[1] / 1000]), cell = new Map(), key = (a, b) => a * 1000 + b, r = rng(177), soft = noise3(911), fine = noise3(912);
+  const N = 576, mm = COMB * 100, S = field().S.map(p => [p[0] / 1000, p[1] / 1000]), cell = new Map(), key = (a, b) => a * 1000 + b, r = rng(177), soft = noise3(911), fine = noise3(912);
   S.forEach((p, i) => { const k = key(Math.floor(p[0]), Math.floor(p[1])); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); });
   // the vessels: from a stem that comes up somewhere, forking, thinner each time: [x, y, x, y, half as wide as it is]
   const V = [], twig = (x, y, a, w, n) => { for (let k = 0; k < n; k++) { a += 0.5 * (r() - 0.5); const l = 0.55 + 0.4 * r(), X = x + l * Math.cos(a), Y = y + l * Math.sin(a); V.push([x, y, X, Y, w * (1 - 0.3 * k / n)]); x = X; y = Y; if (w > 0.045 && r() < 0.34) twig(x, y, a + (r() < 0.5 ? -1 : 1) * (0.6 + 0.5 * r()), w * 0.62, Math.ceil(n * 0.6)); } if (w > 0.05) { twig(x, y, a + 0.5, w * 0.6, Math.ceil(n * 0.6)); twig(x, y, a - 0.5, w * 0.6, Math.ceil(n * 0.6)); } };

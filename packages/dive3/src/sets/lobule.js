@@ -16,7 +16,7 @@ const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 3000;
 // its neighbour is: in terraces, a few beside one another nearly level and then a step, here and there one broken off lower. And the bowl: from where you sit they rise round you (uBowl: to the right,
 // the left, the front, behind you, units a unit; in units of the view, from a column's middle: each keeps a level top)
 const LOB_LAND = `
-uniform highp vec4 uBowl, uForm; uniform highp vec2 uFilm;
+uniform highp vec4 uBowl, uForm; uniform highp vec3 uFilm;
 float lobSp(float v) { return 0.5 * (sqrt(v * v + 1.0) + v) - 0.5; }
 float lobBowl(vec2 P) { return uBowl.x * lobSp(P.x) + uBowl.y * lobSp(-P.x) + uBowl.z * lobSp(-P.y) + uBowl.w * (lobSp(P.y - 6.0) + 0.5); }
 float lobTall(vec2 m) {
@@ -24,8 +24,10 @@ float lobTall(vec2 m) {
   float h = 3.0 * (k + smoothstep(0.3, 0.7, q - k)) + 1.1 * sin(2.9 * m.x + 1.7 * m.y) - 5.0 * smoothstep(0.75, 0.92, sin(1.7 * m.x - 2.6 * m.y + 0.4)) - 5.0 * smoothstep(0.55, 0.9, m.y / (r + 1e-3));
   return h * mix(0.3, 1.0, smoothstep(12.0, 50.0, r)) * smoothstep(5.0, 9.0, r);
 }
-// (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units)
-float lobHigh(vec2 m) { vec2 P = m * uScale; return min(uForm.x * lobTall(m) * uScale + lobBowl(P) - uForm.y, uFilm.x - uFilm.y * dot(P, P)) / uScale; }
+// (in AR: how far a column past the piece's outline has sunk to its foot, 1: gone. Ours never: it is cut along the outline)
+float lobOff(vec2 m) { return uPiece > 1e5 || dot(m, m) < 25.0 ? 0.0 : smoothstep(-0.25, 0.15, lobPast(m) + max(5.0 * uScale - 0.6, 0.0) + 0.22 * sin(1.7 * m.x + 2.3 * m.y)); }
+// (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units; .z: how deep the piece's foot lies)
+float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(min(uForm.x * lobTall(m) * uScale + lobBowl(P) - uForm.y, uFilm.x - uFilm.y * dot(P, P)), -uFilm.z, lobOff(m)) / uScale; }
 `;
 const LOB_MOVE = LOB_EDGE.glsl + LOB_RISE + LOB_LAND + LOB_FILM.glsl + 'uniform vec3 uWall;' + LOB_TONE + `
 uniform highp sampler2D uSides; uniform highp vec3 uBox; uniform vec3 uLamp;
@@ -43,9 +45,10 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   float w = ${LOB_VEIN.toFixed(2)} * 2.0 * iQuat.w, Rm = 12.8 * iTint.g, Rg = R - 0.09, rho = plainly > 1.5 ? 0.0 : min(0.7, 0.13 * R);   // (plainly: how plain a level this is; from afar a flat top with a sharp edge. 1.01: places are stored rounded)
   float t = clamp((v - ${LOB_V0}) * ${(1 / (1 - LOB_V0)).toFixed(5)}, 0.0, 1.0), Rc = min(Rm, 1.7 * R), r = v < ${LOB_V0} ? w * v * ${(1 / LOB_V0).toFixed(4)} : min(w + (mix(Rc, R, t * t * (3.0 - 2.0 * t)) - w) * t, mix(R, Rg, t));
   // (y: how deep it lies under its own top: a round shoulder; the side, down to where the next one's top begins, and a little on into the dark between them)
-  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = smoothstep(26.0, 52.0, 1428.0 * w * 2.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat)), low = max(dH + 0.6 * rho, rho + 0.4); if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
+  float x = rho > 0.0 ? max(0.0, 1.0 - (R - r) / rho) : 0.0, y = rho * (1.0 - sqrt(max(0.0, 1.0 - x * x))), side = v > 1.01 ? v - 1.0 : 0.0, open = (kind < 1.5 ? 1.0 - smoothstep(-0.4, 0.0, lobPast(m)) : 1.0) * smoothstep(26.0, 52.0, 1428.0 * w * 2.0 * uScale / length(vec3(m.x * uScale, uPlane, m.y * uScale) - uSeat)), low = max(dH + 0.6 * rho, rho + 0.4); if (side > 0.0) y = side < 0.75 ? mix(rho > 0.0 ? rho * (1.0 - sqrt(max(0.0, 1.0 - (1.0 - 0.09 / rho) * (1.0 - 0.09 / rho)))) : 0.0, low, max(side - 0.02, 0.0) * 2.0833) : low + 3.0;
   if (v < 0.125) { r = w * (hole ? min(v * 40.0, 0.94) : 1.0); y = hole ? 2.6 * w * open : 0.16 * w * open; }
   vec2 tip = 0.10 * vec2(sin(iTint.r * 91.0), cos(iTint.r * 57.0)) * smoothstep(0.0, 0.5, uForm.x) * step(1.5, kind), c = m + u * (r + (side > 0.75 ? 0.25 : 0.0));
+  if (kind < 1.5 && uPiece < 1e5) { float l = length(c) * uScale; vec2 o = c / max(length(c), 1e-3); float O = lobOut(o) - 0.6 * (1.1 - uFilm.z); if (l > O) { c = o * (O / uScale); nE = o; low = max(low, uFilm.z / uScale + H); if (side > 0.0) y = mix(0.0, low, clamp(max(side - 0.02, 0.0) * 2.0833, 0.0, 1.0)); } }
   p = vec3(c.x - m.x, y - H + dot(tip, c - m), c.y - m.y);
   // (its normal: up on the top, a little tilted; over the shoulder; straight out on the side)
   { float s1 = side > 0.0 ? 1.0 : x; n = normalize(vec3(nE * s1, sqrt(max(0.0, 1.0 - s1 * s1)) + 1e-3).xzy + vec3(-tip.x, 0.0, -tip.y)); if (v < 0.125 && v > 0.01) n = normalize(vec3(-u.x, hole ? 0.2 : 1.2, -u.y) * vec3(open, 1.0, open)); }
@@ -55,7 +58,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec2 look; bool down = side > 0.0; vec2 g = vec2(-u.y, u.x);
   if (down) {   // (a strip that closes on itself: along it as many whole times as make its cells their own size, down it stretched only where a side is very tall)
     float l0 = 0.0, l1 = 0.0; { vec2 a0 = lobCorner(0.0, row).xy, b0 = a0; for (int i = 1; i < 9; i++) { vec2 b1 = lobCorner(float(i), row).xy; float l = distance(b0, b1); if (float(i) <= k) l0 += l; else if (float(i) == k + 1.0) l0 += l * f; l1 += l; b0 = b1; } }
-    float turns = max(1.0, floor(l1 * ${(100 / 1180).toFixed(6)} + 0.5)), per = turns / l1, dn = ${(100 / 1180).toFixed(6)} * min(1.0, 5.6 / (low + 3.0));
+    float turns = max(1.0, floor(l1 * ${(100 / 1180).toFixed(6)} + 0.5)), per = turns / l1, dn = ${(100 / 1180).toFixed(6)} * min(1.0, 4.2 / (low + 3.0));
     vUvs.xy = vec2(l0 * per + iTint.r * 7.0, 1.5 + (y - rho) * dn); vWayA.xyz = vec3(g.x, 0.0, g.y); vWayB.xyz = vec3(0.0, -1.0, 0.0);
     float o = max(dot(W.xz, nE), 0.3 * far); vUvs.zw = uForm.w * 0.01 * vec2(-dot(W.xz, g) * per, W.y * dn) / o;
   } else {
@@ -66,7 +69,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
       vUvs.xy = vec2(0.25 + 0.5 * (kind - 2.0), 1.25) + (T.xz * u.x + T.yw * u.y) * ((v < ${LOB_V0} ? 65.0 * r / w : 65.0 + 455.0 * t) * ${(246 / 520 / 1024).toFixed(8)}); vUvs.zw = (T.xz * look.x + T.yw * look.y) * (4.55 / (Rc - w) * ${(246 / 520 / 1024).toFixed(8)});
     }
   }
-  vUvs.yw *= ${(1024 / 2048).toFixed(6)};
+  vUvs.yw *= ${(1024 / 1920).toFixed(6)};
   // (vLob: how many pixels 32 um are, seen along the ground fewer, so that a channel's edge is softer there; its edge's middle; how much of the channels is seen
   // at all: thinner than about two pixels they go over into the colour of all of them together, .w; vKind.x, .z: as much of the cells' tints, and what stands for the rest)
   vLob.x = 9.0 * clamp(1.2 * abs(dot(W, n)) / far, 0.28, 1.0) / max(far * uPix, 0.17); float K = smoothstep(1.2, 10.0, vLob.x); vLob.y = 0.5 + 0.25 * vLob.x; vLob.z = K; vLob.w = 0.33 * smoothstep(1.02, 0.62, t) * (1.0 - K); vWayA.xyz *= 1.15 * K; vWayB.xyz *= 1.15 * K; vKind.x = 0.35 + 0.65 * K; vKind.z = 0.5 - 0.5 * vKind.x;
@@ -83,7 +86,8 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   { vec2 Q = c * uScale + uKey.xz / uKey.y * max(uFilm.x + p.y * uScale, 0.0); vBake.y *= mix(mix(0.42, 1.0, smoothstep(0.35, -0.35, lobOpen(Q))), 1.0, uForm.z);
     // (what the skin hides is not drawn)
     if (uForm.z < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
-  if (kind < 1.5) lobSeen *= 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t);
+  if (kind < 1.5) lobSeen *= 1.0 - lobRise(c * 100.0, vLob.x) * smoothstep(1.0, 0.86, t) * smoothstep(-0.1, -0.5, lobPast(c));
+  if (lobOff(m) > 0.98) p = vec3(0.0);
   at.y = 0.0; q = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // (lobSeen: how much of the ground there is over the solid cells: the share a level's change would give it, which the kit knows)
@@ -114,41 +118,41 @@ const LOB_RAMP = { FROM: -1.65, STEP: .1, W: 32, H: 17, at: Z => ((LOB_RAMP.FROM
 // lob.sky: the liver's skin from inside, over your head once you have come through it: thin, the sun behind it, so that it glows as a hand does before a lamp, brightest towards the sun; its vessels are dark in it,
 // and where you came in it is open and brighter still. It lies 6 mm over the focus, so it goes up and away as the fall goes on, and fades
 const LOB_SKY = LOB_FILM.glsl + `
-varying vec2 vSky;
+varying vec3 vSky;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   p.y = uPlane / uScale - 60.0 + dot(p.xz, p.xz) * ${(1 / 1400).toFixed(8)}; vUv = p.xz * ${(1 / 560).toFixed(8)} + 0.5;
-  vec3 D = normalize(vec3(p.x * uScale, uPlane - p.y * uScale, p.z * uScale) - uSeat); float k = max(dot(D, uKey), 0.0); vSky = vec2(0.40 + 0.35 * k + 0.9 * k * k * k * k, 0.0);
-}`, LOB_SKY_BODY = LOB_FILM.glsl + `
-uniform sampler2D uComb; uniform vec3 uThin, uOpen; varying vec2 vSky;
+  vec3 D = normalize(vec3(p.x * uScale, uPlane - p.y * uScale, p.z * uScale) - uSeat); float k = max(dot(D, uKey), 0.0); vSky = vec3(0.40 + 0.35 * k + 0.9 * k * k * k * k, lobHole(p.xz * uScale));
+}`, LOB_SKY_BODY = `
+uniform sampler2D uComb; uniform highp vec4 uHole; uniform vec3 uThin, uOpen; varying vec3 vSky;
 void d3Body(inout Surf s, vec3 L) {
-  vec3 c = texture(uComb, vUv).rgb; float e = lobOpen(vP.xz) + 0.8 * (c.b - 0.5), k = clamp(0.35 - 0.62 * e, 0.0, 1.0), m = clamp(-e / uHole.z, 0.0, 1.0); k *= k * (3.0 - 2.0 * k);
-  vec3 g = uThin * ((0.2 + 1.6 * c.b) * (0.86 + 0.28 * c.r) * vSky.x); s.alb = vec3(0.0); s.glow = mix(g * (vec3(1.0) - c.g * vec3(0.78, 0.92, 0.92)) + uOpen * (0.10 * smoothstep(3.0, 0.0, e)), uOpen * mix(vec3(0.62, 0.40, 0.26), vec3(1.0), m), k);
+  vec3 c = texture(uComb, vUv).rgb; float e = length(vSky.yz) - uHole.z + 0.8 * (c.b - 0.5), k = smoothstep(0.56, -1.05, e); vec3 a = vec3(1.0) - vec3(0.38, 0.60, 0.74) * clamp(1.0 + e * uHole.w, 0.0, 1.0);
+  s.alb = vec3(0.0); s.glow = mix(uThin * ((0.2 + 1.6 * c.b) * (0.86 + 0.28 * c.r) * vSky.x) * (vec3(1.0) - c.g * vec3(0.78, 0.92, 0.92)), uOpen * a, k);
 }`;
 // (what is given a pull stands a hair nearer to each eye along its own line of sight, uPull: the ground does not cover it, and it lies in the same place for both)
 const LOB_PULLED = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  gl_Position.z += projectionMatrix[3][2] * uPull;\n}\n'); return m; };
 
-// what stands at a corner (lob.group): a sleeve with pipes in it (aKind.x: which), laid where uTube0 to 4 say for the set of vessels it has (iTint.b, in fifths): [x, z, radius, wall]. It is as high as the highest of the three
-// columns round it, whose middles lie all as far off (iQuat.xz the way to one of them, iTint.rg the turns to the others), and goes down to under the lowest
+// what stands at a corner (lob.group): a sleeve with pipes in it (aKind.x: which), laid where uTube0 to 4 say for the set of vessels it has (iTint.b, in fifths): [x, z, radius, wall]. It is as high as the middle one of the three
+// columns round it (it runs on up in the groove between two of them, and stands free over the third), whose middles lie all as far off (iQuat.xz the way to one of them, iTint.rg the turns to the others), and goes down to under the lowest
 const LOB_PORT = LOB_EDGE.glsl + LOB_LAND + `
-uniform highp float uPull; varying highp float vEnd; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
+uniform highp float uPull; uniform highp mat4 uTube0, uTube1, uTube2, uTube3, uTube4;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x, h = fract(at.x * 0.731 + at.z * 0.377), st = 1.0 + 0.16 * (2.0 * fract(h * 17.0) - 1.0); int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * (0.88 + 0.2 * h);
+  float k = floor(iTint.b * 5.0 - 0.5), i = vKind.x, h = fract(at.x * 0.731 + at.z * 0.377), st = 1.0 + 0.16 * (2.0 * fract(h * 17.0) - 1.0); int v = int(k); vCol.rgb = aCol.rgb * aCol.rgb * (0.88 + 0.2 * h) * (i < 0.5 ? vec3(0.80, 0.52, 0.43) : vec3(1.0));
   if (i > 0.5) {
     vec4 T = i < 1.5 ? uTube0[v] : i < 2.5 ? uTube1[v] : i < 3.5 ? uTube2[v] : i < 4.5 ? uTube3[v] : uTube4[v];
     vec2 a = normalize(p.xz + 1e-5); float c = T.x * 9.0, o = (T.z * vUv.x + T.w * 1.25 * vUv.y * step(1e-3, T.z)) * (1.0 + (T.z > 0.2 ? 0.1 : 0.05) * ((2.0 * a.x * a.x - 1.0) * cos(c) - 2.0 * a.x * a.y * sin(c)));
     p = vec3(T.x + a.x * o * step(1e-3, abs(p.x) + abs(p.z)), p.y * (p.y > 0.0 ? 0.4 + 2.2 * T.z : 0.6 + 1.2 * T.w + 0.6 * T.z), T.y + a.y * o * step(1e-3, abs(p.x) + abs(p.z))); vUv = p.xz * ${(1 / 2.84).toFixed(5)} + 0.5;
   }
   vec2 A = iQuat.xz * 14.0; float b = 6.2831853 * iTint.r, g = 6.2831853 * iTint.g, h0 = lobHigh(at.xz + A), h1 = lobHigh(at.xz + vec2(A.x * cos(b) - A.y * sin(b), A.x * sin(b) + A.y * cos(b))), h2 = lobHigh(at.xz + vec2(A.x * cos(g) - A.y * sin(g), A.x * sin(g) + A.y * cos(g)));
-  float H = max(h0, max(h1, h2)), low = (H - min(h0, min(h1, h2))) / at.w + 1.5; p.y = p.y > 1.0 ? low : p.y; vBake.x *= p.y > 1.0 ? 1.0 : 0.62 + 0.38 * smoothstep(-0.2, 0.0, -p.y);
+  float H = max(min(h0, h1), min(max(h0, h1), h2)), low = (H - min(h0, min(h1, h2))) / at.w + 1.5; p.y = p.y > 1.0 ? low : p.y; vBake.x *= p.y > 1.0 ? 1.0 : 0.62 + 0.38 * smoothstep(-0.2, 0.0, -p.y);
   p.xz *= vec2(1.41421 * 0.70711 * st, 1.0 / st); vUv = (clamp(vUv, 0.004, 0.996) + vec2(mod(k, 2.0), floor(k * 0.5))) * 0.5;
   // (a few pixels wide, near the horizon, it is as dark as the ground round it: a pale dot would glitter)
   float px = 3427.0 * at.w * uScale / length(vec3(at.x * uScale, uPlane, at.z * uScale) - uSeat); vCol.rgb *= mix(vec3(0.66, 0.5, 0.48), vec3(1.0), smoothstep(14.0, 90.0, px)); vKind.y *= smoothstep(10.0, 40.0, px);
   p.y -= H / at.w + 0.06; q = vec4(0.0, iQuat.y, 0.0, iQuat.w) / length(iQuat.yw);
-  vEnd = lobPast(at.xz + p.xz * at.w);   // (how far past the start of the piece's edge: before it, it goes)
+  if (max(lobPast(at.xz) - 0.05, min(lobOff(at.xz + A), min(lobOff(at.xz + vec2(A.x * cos(b) - A.y * sin(b), A.x * sin(b) + A.y * cos(b))), lobOff(at.xz + vec2(A.x * cos(g) - A.y * sin(g), A.x * sin(g) + A.y * cos(g))))) - 0.9) > 0.0) p = vec3(0.0);   // (past the piece's outline)
 }`;
 const LOB_PORT_BODY = `
-uniform sampler2D uPort; varying highp float vEnd;
-void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); d3Cov *= smoothstep(0.0, -0.22, vEnd); if (vKind.x < 0.5) d3Cov *= d3Edge(t.a - 0.5); if (d3Cov <= 0.0) discard; s.alb *= mix(vec3(1.0), t.rgb * t.rgb, vKind.w); }`;
+uniform sampler2D uPort;
+void d3Body(inout Surf s, vec3 L) { vec4 t = texture(uPort, vUv); if (vKind.x < 0.5) d3Cov *= d3Edge(t.a - 0.5); if (d3Cov <= 0.0) discard; s.alb *= mix(vec3(1.0), t.rgb * t.rgb, vKind.w); }`;
 
 // a crowd whose coarsest level has the finer ones' program too (the kit gives it one more, to let a copy grow at its birth: here a
 // lobule is uncovered by the cut and a group of vessels comes five pixels wide)
@@ -185,7 +189,7 @@ SETS.lobule = function (K) {
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
   const WALLS = { value: new THREE.Vector3() }, WALLA = new THREE.Vector3(...D3.lin('#8a4a3b')), WALLB = new THREE.Vector3(...D3.lin('#925444')), WALLC = new THREE.Vector3(...D3.lin('#935246')), BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#74141c')), NEARB = new THREE.Vector3(...D3.lin('#5c1016'));   // (NEARB: as dark as the gaps between the cells that stand as solids, where the two meet)
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uBowl: V4(0, 0, 0, 0), uFilm: V2(9, 0), uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uRing: V2(-1, 1), uPull: { value: 0 }, uChan: V4(0, 0, 0, .3), uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 }, // (how plain it is that each has a darker middle, x; that some borders are pale, y: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through, z)
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uBowl: V4(0, 0, 0, 0), uFilm: { value: new THREE.Vector3(9, 0, 1) }, uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uRing: V2(-1, 1), uPull: { value: 0 }, uChan: V4(0, 0, 0, .3), uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 }, // (how plain it is that each has a darker middle, x; that some borders are pale, y: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through, z)
     uLamp: LOB_GLEAM.uLamp, uComb: { value: null }, uRamp: { value: LOB_RAMP.make() }, uDeepOf: { value: 0 }, uRed: V2(1, 0), uWall: WALLS, uBlood: BLOOD };
   const RED3 = new THREE.Vector3(), RED4 = new THREE.Vector4();
   const BARE = -3.86, DOWN = new THREE.Vector3(1, -1, 1), TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
@@ -210,7 +214,7 @@ SETS.lobule = function (K) {
       const wf = yield* wide('lob.field', i => (i ? 1e-3 : 3e-3)); yield* FORMS.sort('lob.field', wf);
       field = lobOne(FORMS.swarm('lob.field', yield* diveMats('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.tile', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return LOB_THIN(LOB_EDGE.on1(m)); }), wf));
       set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
-      const mk = l => { const m = LOB_EDGE.on1(LOB_PULLED(D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, soft: true, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uForm: N.uForm, uCalm: N.uCalm, uPort: N.uPort, uPull: N.uPull }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }))); set.mats.push(m); return m; };
+      const mk = l => { const m = LOB_EDGE.on1(LOB_PULLED(D3.mat('wet', { geo: FORMS.geo('lob.group', l), crowd: true, cut: 'ride', grain: false, soft: true, move: LOB_PORT, body: LOB_PORT_BODY, uniforms: Object.assign({ uScale: N.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uForm: N.uForm, uBowl: N.uBowl, uFilm: N.uFilm, uPort: N.uPort, uPull: N.uPull }, ...TUBES.map((u, i) => ({ ['uTube' + i]: u }))) }))); set.mats.push(m); return m; };
       const wg = yield* wide('lob.groups', i => 2.4e-4 * FORMS.crowd('lob.groups').pos[4 * i + 3]); yield* FORMS.sort('lob.groups', wg);
       groups = lobOne(FORMS.swarm('lob.groups', yield* diveMats('lob.groups', mk), wg)); set.group.add(groups); groups.traverse(o => { if (o.isMesh) { o.renderOrder += .04; set.prime.push(o.geometry); } }); yield;   // (.04: after the ground they come in over)
       { const g = FORMS.geo('lob.sky', 0), m = D3.mat('dry', { geo: g, cut: 'ride', side: THREE.BackSide, move: LOB_SKY, body: LOB_SKY_BODY, uniforms: { uScale: N.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uHole: N.uHole, uComb: N.uComb, uThin: N.uThin, uOpen: N.uOpen } }); N.uComb.value = FORMS.tex('organs.comb');
@@ -224,8 +228,8 @@ SETS.lobule = function (K) {
       const R = cutR(Z) / U0 * s, H = Math.pow(10, Z) / 2 / 370 * 1e6; N.uRing.value.set(Math.min(R, PL.lob.reach(Z)), 1);   // (nothing past where the air has closed, so that a large triangle's own haze is right there)
         // (H: um a pixel at the focus)
       { const B = DIVE.ar ? [0, 0, 0, 0] : DIVE.xr ? [.36, .36, .17, .34] : [.30, .02, .10, .10], k = sm(-1.8, -2.3, Z), b = N.uBowl.value.set(...B).multiplyScalar(k), sp = v => .5 * (Math.sqrt(v * v + 1) + v) - .5, x = -3.4288 * s; N.uForm.value.set(1, b.x * sp(x) + b.y * sp(-x), sm(-2.0, -2.45, Z), 13); }
-      { const u = Math.pow(10, Z) / 2; LOB_FILM.at(Z); N.uFilm.value.set(Z < -3 ? 1e3 : (Rd - dc - 3e-4) / u - .4 - .04, Z < -3 ? 0 : .54 * u / Rd); }
-      sky.visible = DIVE.xr && !DIVE.ar && Z < -2.18 && Z > -3.7; if (sky.visible) { const a = 1 - sm(-2.35, -3.5, Z), b = sm(-2.3, -2.75, Z) * a; N.uThin.value.set(.92, .13, .032).multiplyScalar(a); N.uOpen.value.set(1.5, .60, .20).multiplyScalar(b).add(RED3.copy(N.uTop.value).multiplyScalar(1 - b)); }
+      { const u = Math.pow(10, Z) / 2; LOB_FILM.at(Z); N.uFilm.value.set(Z < -3 ? 1e3 : (Rd - dc - 3e-4) / u - .4 - .04, Z < -3 ? 0 : .54 * u / Rd, 1.1 - .75 * sm(-3.2, -3.8, Z)); }
+      sky.visible = DIVE.xr && !DIVE.ar && Z < -2.18 && Z > -3.7; { const a = 1 - sm(-2.35, -3.5, Z), b = sm(-2.3, -2.75, Z) * a; N.uThin.value.set(.92, .13, .032).multiplyScalar(a); N.uOpen.value.set(1.5, .60, .20).multiplyScalar(b).add(RED3.copy(N.uTop.value).multiplyScalar(1 - b)); }
             BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
       N.uDeepOf.value = LOB_RAMP.at(Z);
       N.uChan.value.set(0, 0, 0, .42);

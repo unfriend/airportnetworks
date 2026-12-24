@@ -38,20 +38,23 @@ function cellOf(w, lod, out, from, id = w) {
   for (const y of WALL[lod]) { const k = y === FOOT ? 3 : 2; ring.push(pos.length / 3); A.forEach((a, i) => { const x = c[0] + R[rows.length - 1][i] * cos(a), z = c[1] + R[rows.length - 1][i] * sin(a), g = grad(x, z); push(x, z, y + (y < FOOT ? over(x, z, 0) : 0), [-g[0], 0.12, -g[1]], k, y); }); }
   for (let j = 0; j + 1 < ring.length; j++) for (let i = 0; i < n; i++) { const b = ring[j + 1] + i, d = ring[j + 1] + (i + 1) % n; if (!j) idx.push(ring[0], d, b); else { const a = ring[j] + i, e = ring[j] + (i + 1) % n; idx.push(a, e, b, e, d, b); } } 
 }
-const cols = F => Object.fromEntries(Object.entries({ top: '#a35a50', cool: '#8c4c50', lip: '#c98b7c', wall: '#8a3a38', foot: '#1c0509', deep: '#5a1519', bank: '#2c080e', base: '#4a0d14', seam: '#5c3d24' }).map(([k, v]) => [k, F.lin(v)]));
+const cols = F => Object.fromEntries(Object.entries({ top: '#a35a50', cool: '#8a4a58', warm: '#b0744f', lip: '#c98b7c', wall: '#8a3a38', foot: '#1c0509', deep: '#5a1519', bank: '#2c080e', base: '#4a0d14', seam: '#b79a45' }).map(([k, v]) => [k, F.lin(v)]));
 // far from the focus things are a little darker and duller, so that the eye goes to the middle
 const lead = (x, z) => 1 - 0.3 * smooth(26, 170, hypot(x, z));
 function finish(F, o, mine) {
   const { M } = plan(), C = cols(F), m = F.mesh(new Float32Array(o.pos), Uint32Array.from(o.idx), {}), n = o.own.length; m.nrm = new Float32Array(o.nrm); m.uv = new Float32Array(2 * n); const ao = new Float32Array(n), sun = new Float32Array(n), thick = new Float32Array(n);
   F.paint(m, (p, q, i) => {
-    const w = o.own[i], [k, s, id, c, wide] = o.kind[i], x = p[0], z = p[2], plate = plan().net.cells[w][2], tone = (1 + 0.20 * (hash(plate, 21) - 0.5) + 0.22 * (hash(id, 21) - 0.5)) * lead(x, z) * (1 - 0.035 * (w ? M.lift(w, x, z) : 0)), blood = M.chan(x, z).d < 2.6;
-    let col = mixc(C.top, C.cool, w ? hash(id, 22) : 0.3).map(v => v * tone), a = 1, lid = 0;
+    const w = o.own[i], [k, s, id, c, wide] = o.kind[i], x = p[0], z = p[2], plate = plan().net.cells[w][2], tone = (1 + 0.24 * (hash(plate, 21) - 0.5) + 0.36 * (hash(id, 21) - 0.5)) * lead(x, z) * (1 - 0.035 * (w ? M.lift(w, x, z) : 0)), blood = M.chan(x, z).d < 2.6;
+    let col = mixc(mixc(C.top, C.cool, w ? 0.7 * hash(id, 22) : 0.3), C.warm, w ? 0.42 * smooth(0.55, 1, hash(id, 23)) : 0).map(v => v * tone), a = 1, lid = 0;
     if (k === 0) { col = mixc(col, C.lip.map(v => v * lead(x, z)), (0.08 + 0.16 * smooth(130, 25, hypot(x, z))) * smooth(3.0, 1.0, s) * smooth(0.1, 0.9, s)); a = s < 0.9 ? 0.86 : 1; lid = smooth(1.1, 3.4, s); }
-    else if (k === 1) { col = mixc(col, blood ? C.wall : C.seam, blood ? 0.35 : 0.6); a = blood ? 0.86 : 0.55; } else if (k === 2) { const t = smooth(2, 13, s); col = mixc(blood ? C.wall : C.seam, C.deep, blood ? t : 0.6).map(v => v * lead(x, z)); a = (blood ? 0.8 : 0.4) * (1 - 0.55 * t); } else { col = C.foot; a = 0.2; }
+    else if (k === 1) { col = mixc(col, blood ? C.wall : C.seam, blood ? 0.35 : 0.8); a = blood ? 0.86 : 0.8;   // (the bile's channel runs in the seam, green gold)
+    } else if (k === 2) { const t = smooth(2, 13, s); col = mixc(blood ? C.wall : C.seam, C.deep, blood ? t : 0.6).map(v => v * lead(x, z)); a = (blood ? 0.8 : 0.4) * (1 - 0.55 * t); } else { col = C.foot; a = 0.2; }
     ao[i] = a; sun[i] = k > 2 ? 0.05 : k > 1 ? 0.75 - 0.5 * smooth(3, 12, s) : 1; thick[i] = k === 0 ? 1 - 0.55 * smooth(3, 0.6, s) : k === 1 ? 0.5 : 0.8;
     { const an = 2 * PI * hash(id, 11), dx = (x - c[0]) / wide, dz = (z - c[1]) / wide, u = clamp(dx * cos(an) - dz * sin(an), -0.49, 0.49), v = clamp(dx * sin(an) + dz * cos(an), -0.49, 0.49), t = w ? floor(hash(id, 12) * 8) : 0; m.uv[2 * i] = ((t % 4) + 0.5 + u) / 4; m.uv[2 * i + 1] = (floor(t / 4) + 0.5 + v) / 2; }
     return { col, rough: 0.62 + 0.1 * hash(id, 24), wet: k > 1 ? 0.01 : 0.02 + 0.03 * hash(id, 25), part: 0, move: lid * (mine ? 1 : 0.35 + 0.65 * smooth(150, 30, hypot(x, z))), grain: 5, strength: 0 };
   });
+  // (each corner's cell, by its middle: sets/cells.js, uWhole)
+  if (!mine) for (let i = 0; i < n; i++) { const c = o.kind[i][3]; m.kind[4 * i] = clamp(Math.round(c[0] / 2) + 128, 0, 255); m.kind[4 * i + 2] = clamp(Math.round(c[1] / 2) + 128, 0, 255); }
   m.ao = ao; m.sun = sun; m.thick = thick; return m;
 }
 const empty = () => ({ pos: [], nrm: [], idx: [], own: [], kind: [] });

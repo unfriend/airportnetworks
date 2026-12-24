@@ -6,7 +6,7 @@
 //   lob.plan   half as large. Red, green: the cells as a tint (half: none): each plate and each cell a little lighter or darker, a paler rim, a darker
 //              groove, a nucleus or two; in the channels the blood's cells; alpha: d again
 import { place, where, edgeAt, warp, ownNet, srcNet, measure, field, rise, GROUPS, V0, VEIN, DEEP } from './tissue-plan.mjs';
-export const D0 = -8, D1 = 24, W = 1024, OWN = 1024, EACH = 512, SIDE = 512, H = OWN + EACH + SIDE, ROUND = 520, PX = 246 / ROUND, BOX = [-928, -585, 1180], SLOPE = 1.25;   // (BOX: where our own picture begins and how wide it is, um)
+export const D0 = -8, D1 = 24, W = 1024, OWN = 1024, EACH = 512, SIDE = 384, H = OWN + EACH + SIDE, ROUND = 520, PX = 246 / ROUND, BOX = [-928, -585, 1180], SLOPE = 1.25;   // (BOX: where our own picture begins and how wide it is, um)
 const { min, max, hypot, floor, sin, cos, sqrt, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = (i, k) => { const s = sin(i * 127.1 + k * 311.7) * 43758.5453; return s - floor(s); };
 // a tint is a colour over the cells' own (WALL), red and green; blue lies between them (sets/lobule.js). RIM: the quiet pale rim; MID: round the vein; RED: beside a great channel
