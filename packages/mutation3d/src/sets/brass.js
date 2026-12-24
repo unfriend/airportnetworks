@@ -8,7 +8,7 @@
 const FORGE = (() => {
   const { FIN, LIGHT, HAZE } = LK.GLSL, V3 = THREE.Vector3;
   // what a part is made of: its colour (the mirror colour of a metal, the paint of anything else), how rough, whether a metal, how strong the lathe's lines
-  const MAT = { brass: [.94, .60, .23, .17, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.050, .105, .33, .13, 1, .3], copper: [.93, .52, .36, .22, 1, 1], enamel: [.50, .48, .43, .28, 0, 0], walnut: [.050, .021, .010, .40, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
+  const MAT = { brass: [.94, .60, .23, .17, 1, 1], steel: [.60, .61, .63, .16, 1, .6], blue: [.74, .71, .62, .24, 0, 0], copper: [.93, .52, .36, .22, 1, 1], enamel: [.50, .48, .43, .28, 0, 0], walnut: [.050, .021, .010, .40, 0, 0], ink: [.012, .012, .016, .4, 0, 0], ruby: [.60, .02, .05, .08, 0, 0] }, NAMES = Object.keys(MAT);
   function make() {
     const P = [], N = [], M = [], I = [], UV = []; let mat = 0, mx = new THREE.Matrix4(), nm = new THREE.Matrix3(), ao = 1; const v = new V3(), w = new V3();
     const H = {
@@ -116,7 +116,8 @@ void main() {
     return { m, u, put(i, x, y, z, q, s = 1) { const j = 8 * i; A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = s; A[j + 4] = q.x; A[j + 5] = q.y; A[j + 6] = q.z; A[j + 7] = q.w; }, done() { ib.needsUpdate = true; } };
   }
   const GL_V = VERT.replace('varying vec2 vU;', 'varying vec2 vU;'), GL_F = `uniform float uA, uSide; uniform vec3 uTint; varying vec3 vN, vP, vK, vY, vM; varying vec2 vU; ${FIN}${LIGHT}${ROOM}
-void main() { vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .055) * F * uSide * (gl_FrontFacing ? .55 : .16) + uTint * (.0015 + .05 * e); float a = (gl_FrontFacing ? .02 : .03) + .22 * e;
+void main() { vec3 V = normalize(-vP), N = normalize(vN); float bk = step(dot(N, V), 0.); if (bk > .5) N = -N; float nv = max(dot(N, V), 0.), F = .04 + .96 * pow(1. - nv, 5.), e = pow(1. - nv, 2.2); vec3 c = room(toRoom(reflect(-V, N)), .055) * F * uSide * mix(1.5, .8, bk) + uTint * (.0015 + .05 * e); float a = mix(.02, .03, bk) + .22 * e;   // (which side of the shell this is, by its own direction: three.js turns gl_FrontFacing round for a back side)
+ 
   c = veil(c); if (uFin > .5) c = fin(c, 1.).rgb; gl_FragColor = vec4(c * uA, a * uA); }`;
   // a glass shell; the back of it is drawn first
   function glass(set, geo, o = {}) { const mk = side => { const u = { uSide: { value: o.shine || 1 }, uTint: { value: LK.V3(o.tint || [.55, .75, .95]) } }, m = new THREE.Mesh(geo, LK.mat(set, o.many ? '#define MANY\n' + VERT : VERT, GL_F, u, { side })); Object.assign(m.material, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); m.renderOrder = side === THREE.BackSide ? 8 : 9; if (side === THREE.FrontSide) m.material.depthWrite = true;   // (drawn last of all, its front leaving its depth: the page's lens would blur it like the dark behind)
