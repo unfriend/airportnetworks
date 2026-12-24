@@ -13,7 +13,7 @@
     { "key": "out", "name": "The ring", "a": 292.22, "b": 319.81 },
     { "key": "cut", "name": "Cut one link", "a": 319.81, "b": 376.05 }
   ],
-  "start": { "trip_at": 0, "globe_net": 0, "globe_day": -1, "globe_cut": 0, "globe_one": 0, "globe_plane": 0.06, "globe_fold": 0, "globe_dawn": 0, "port_land": 0, "port_day": 0, "hall_talk": 0, "hall_day": 0, "hall_spread": 0, "hall_mask": 0, "hall_air": 0, "hall_you": 0, "head_open": 0, "head_air": 0, "head_catch": 0, "carpet_ring": 0, "carpet_alarm": 0, "virus_in": 0, "virus_out": 0, "virus_anti": 0, "cell_ride": 0, "cell_acid": 0, "cell_melt": 0, "cell_go": 0, "cell_full": 0, "core_copy": 0, "core_net": 0, "core_grab": 0 },
+  "start": { "trip_at": 0, "globe_net": 0, "globe_day": -1, "globe_cut": 0, "globe_one": 0, "globe_plane": 0.06, "globe_fold": 0, "globe_dawn": 0, "fog_plane": 0, "hall_talk": 0, "hall_day": 0, "hall_spread": 0, "hall_mask": 0, "hall_air": 0, "hall_you": 0, "head_open": 0, "head_air": 0, "head_catch": 0, "carpet_ring": 0, "carpet_alarm": 0, "virus_in": 0, "virus_out": 0, "virus_anti": 0, "cell_ride": 0, "cell_acid": 0, "cell_melt": 0, "cell_go": 0, "cell_full": 0, "core_copy": 0, "core_net": 0, "core_grab": 0 },
   "narration": {"about":"no recording yet: the recording's clock runs 1.1 times as long as the story's","sync":[[0,0],[413.66,376.05]],"ends":{}},
   "ev": [
     { "t": 0, "on": "camera", "what": "cam", "set": "trip", "view": "default" },
@@ -63,7 +63,7 @@
     { "t": 79.05, "on": "globe_day", "what": "key", "v": -1 },
     { "t": 82.59, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": {"gain": 0.34, "dur": 5, "pitch": 0.8}, "note": "down to Vienna" },
     { "t": 84.21, "on": "panel", "what": "line", "line": "arrive.nobody" },
-    { "t": 84.53, "on": "port_land", "what": "ramp", "dur": 7.27, "from": 0, "to": 1 },
+    { "t": 85.44, "on": "fog_plane", "what": "ramp", "dur": 9.09, "from": 0, "to": 1 },
     { "t": 93.65, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": {"gain": 0.26, "dur": 3, "pitch": 0.75}, "note": "into the hall" },
     { "t": 93.88, "on": "panel", "what": "line", "line": "arrive.you" },
     { "t": 99.98, "on": "panel", "what": "line", "line": "breath.friend" },
@@ -157,7 +157,6 @@
     { "t": 302.87, "on": "sound", "what": "cue", "name": "pulse", "set": "trip", "at": "origin", "opt": {"gain": 0.34, "pitch": 1}, "note": "the ring runs outwards" },
     { "t": 305.24, "on": "sound", "what": "cue", "name": "pulse", "set": "trip", "at": "origin", "opt": {"gain": 0.34, "pitch": 0.94}, "note": "the ring runs outwards" },
     { "t": 307.6, "on": "sound", "what": "cue", "name": "pulse", "set": "trip", "at": "origin", "opt": {"gain": 0.34, "pitch": 0.88}, "note": "the ring runs outwards" },
-    { "t": 310.6, "on": "port_day", "what": "key", "v": 1 },
     { "t": 310.6, "on": "hall_day", "what": "key", "v": 1 },
     { "t": 310.96, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": {"gain": 0.28, "dur": 3.4, "pitch": 1.1}, "note": "back up to you" },
     { "t": 311.19, "on": "panel", "what": "line", "line": "out.you" },

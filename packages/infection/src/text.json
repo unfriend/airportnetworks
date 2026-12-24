@@ -42,7 +42,7 @@
     "arrive.nobody.say": {"en":"There are about two hundred and fifty people on board. One of them caught the flu two days ago, and doesn't know it yet. That's its trick. It travels before you feel it."},
     "arrive.you": {"en":"Behind the glass, somebody is waiting: <b>you</b>."},
     "arrive.you.say": {"en":"And down there, behind the glass, somebody's waiting. That's you."},
-    "arrive.credits": {"en":"Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified."},
+    "arrive.credits": {"en":"City lights: NASA Black Marble. The fog, the plane and the hall are drawn, not a real evening."},
     "breath.title": {"en":"One breath"},
     "breath.friend": {"en":"You pick up a friend."},
     "breath.friend.say": {"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},
@@ -131,7 +131,6 @@
     "mark.earth": {"en":"the Earth"},
     "mark.hop": {"en":"Chicago to Vienna"},
     "mark.vienna": {"en":"Vienna"},
-    "mark.runway": {"en":"a runway"},
     "mark.plane": {"en":"a plane"},
     "mark.person": {"en":"a person"},
     "mark.nose": {"en":"the nose"},
@@ -171,5 +170,6 @@
     "lbl.globe.tokyo": {"en":"Tokyo"},
     "lbl.globe.sydney": {"en":"Sydney"},
     "lbl.globe.saopaulo": {"en":"São Paulo"},
-    "lbl.globe.day": {"en":"day {0}"}
+    "lbl.globe.day": {"en":"day {0}"},
+    "mark.fog": {"en":"the fog, its depth"}
   } }

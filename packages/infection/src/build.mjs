@@ -26,7 +26,7 @@ const fail = m => { console.log(m); process.exit(1); };
 // Here: the outbreak on the airline network (epi; the network itself, AIRNET, is cut from the airports story's model below), the way of the view (way, written by src/score.mjs)
 // and the one world it goes through (world), the numbers the story quotes (data), the light and materials (look), the model files' reader (models), the page's camera effects
 // (lens), the Earth (planet); then the way's own instrument (trip) and the scales, from the largest to the smallest.
-const SETS = ['epi', 'way', 'world', 'data', 'look', 'models', 'lens', 'planet', 'trip', 'globe', 'port', 'hall', 'head', 'carpet', 'virus', 'cell', 'core'];
+const SETS = ['epi', 'way', 'world', 'data', 'look', 'models', 'lens', 'planet', 'trip', 'globe', 'fog', 'hall', 'head', 'carpet', 'virus', 'cell', 'core'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {

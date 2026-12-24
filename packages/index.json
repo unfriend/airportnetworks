@@ -1330,8 +1330,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "88181f705c6059b6",
-      "bytes": 4744754,
+      "fp": "4b565764c9c74522",
+      "bytes": 4760203,
       "files": {
         "data/globe.bin": "f66a9f413ac88b08",
         "data/planet/col1024-0.avif": "2c8989f86d581536",
@@ -1359,7 +1359,7 @@
         "data/planet/sky1024-3.avif": "8cc08162cec33c1b",
         "data/planet/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
-        "main.js": "2f2eba8b887a38ea",
+        "main.js": "84ebd4ae61541929",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "4e5bf6fb188fb25e"
       }
