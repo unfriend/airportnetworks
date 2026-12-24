@@ -1,6 +1,6 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "76b489a3f1c62f32",
+  "own": "dfc4f51f4af51d95",
   "defaults": [],
   "takes": ["dive/facts","dive/geodata"],
   "parts": {
