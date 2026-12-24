@@ -69,8 +69,10 @@ const D3 = (() => {
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
   // DUSK: on the way in the evening goes out round the opened belly, as the eye loses a garden when it looks into a lamp: how much of the park's light, its sky and its air is
-  // left, from Z to Z. All of it by the one share, so nothing of it is ever seen through anything; it goes by redder and redder, and what is left at last is the medium's own dark. Not in AR: there it is your room
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.33], DAY = -.5, NIGHT = -1.2;
+  // left, from Z to Z, by way of the blue hour, down to HELD. All of it by the one share, so nothing of it is ever seen through anything. Not in AR: there it is your room.
+  // WINDOW: once you are under the belly's wall your eyes get used to that, and what shows of the sky in the opening is bright day again (from, to; how much of it), till the
+  // opening goes out of sight (from, to). INNER: all that is not outdoors has the medium's own dark by then
+  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.12], HELD = .2, WINDOW = [-1.39, -1.5, .95, -1.62, -1.86], INNER = [-1.2, -1.33], DAY = -.5, NIGHT = -1.2;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {
@@ -130,19 +132,24 @@ const D3 = (() => {
   const mul = (v, r, c, k) => v.set(r[c] * k, r[c + 1] * k, r[c + 2] * k);
   // the evening's own sky, from above the river down to the skin: [Z, how much of the sun's cream lies round it and low, linear, how much cloud]. A row apart from the mood's,
   // for nothing else is lit by it. (The picture of the clouds is the park's: sets/park.js gives it; without it there are none)
-  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.8, .377, .205, .067, 0], [3.3, .46, .250, .080, .6], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.33, 0, 0, 0, 0]];
+  const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.8, .377, .205, .067, 0], [3.3, .46, .250, .080, .6], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.95, .46, .260, .10, 1]];   // (it is out by then: WINDOW)
   // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
   const LOW = [-.035, -.015, -.055];
-  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue: it goes out by way of the blue hour, or the lawn is a muddy olive half way; med, top: the dark it goes into, which whoever lies on the lawn goes into at once: BODY_FAR, body.js)
-  const dim = { k: 1, v: new THREE.Vector3(1, 1, 1), med: new THREE.Vector4(), top: new THREE.Vector3() }, dusk = Z => { const x = 1 - step3((DUSK[0] - Z) / (DUSK[0] - DUSK[1])); return Math.pow(x, 2.2); };
+  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue: it goes out by way of the blue hour, or the lawn is a muddy olive half way; med, top: the dark it goes into, which all that lies in the belly
+  // is in from the start: BODY_FAR, body.js. out: the medium, the horizon and the sky for all that is outdoors and for the backdrop: they keep the evening when what is within has it no more)
+  const dim = { k: 1, v: new THREE.Vector3(1, 1, 1), med: new THREE.Vector4(), top: new THREE.Vector3() }, out = { uMed: v4(0, 0, 0, 0), uTop: v3(0, 0, 0), uEve: v4(0, 0, 0, 0), uMead: v4(0, 0, 0, 0) };
+  const dusk = Z => { const x = 1 - step3((DUSK[0] - Z) / (DUSK[0] - DUSK[1])), W = WINDOW, k = HELD + (1 - HELD) * Math.pow(x, 2.2); return (k + (W[2] - k) * step3((W[0] - Z) / (W[0] - W[1]))) * (1 - step3((W[3] - Z) / (W[3] - W[4]))); };
   function goDark(Z, ar) {
-    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, 1.2), k, Math.pow(k, .84)), n = row(Math.min(Z, NIGHT), M3);
-    dim.med.set(n[COL.med], n[COL.med + 1], n[COL.med + 2], ar ? 1 : 0); dim.top.set(n[COL.top], n[COL.top + 1], n[COL.top + 2]); if (k === 1 || Z < DUSK[1]) return;
-    const d = row(Math.max(Z, DAY), M2), m = u.uMed.value, t = u.uTop.value, c = COL.med, e = COL.top, o = 1 - k, w = u.uEve.value, l = u.uMead.value;
-    m.set(n[c] * o + d[c] * v.x, n[c + 1] * o + d[c + 1] * v.y, n[c + 2] * o + d[c + 2] * v.z, m.w); t.set(n[e] * o + d[e] * v.x, n[e + 1] * o + d[e + 1] * v.y, n[e + 2] * o + d[e + 2] * v.z);
-    w.set(w.x * v.x, w.y * v.y, w.z * v.z, w.w * k); l.set(l.x * v.x, l.y * v.y, l.z * v.z, l.w * k);
+    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, 1.2), k, Math.pow(k, .84)), n = row(Math.min(Z, NIGHT), M3), O = out, w = u.uEve.value, l = u.uMead.value, c = COL.med, e = COL.top;
+    dim.med.set(n[c], n[c + 1], n[c + 2], ar ? 1 : 0); dim.top.set(n[e], n[e + 1], n[e + 2]);
+    if (k === 1) { for (const q in O) O[q].value.copy(u[q].value); return; }
+    const d = row(Math.max(Z, DAY), M2), o = 1 - k, i = step3((INNER[0] - Z) / (INNER[0] - INNER[1])), m = u.uMed.value, t = u.uTop.value;
+    O.uMed.value.set(n[c] * o + d[c] * v.x, n[c + 1] * o + d[c + 1] * v.y, n[c + 2] * o + d[c + 2] * v.z, 0); O.uTop.value.set(n[e] * o + d[e] * v.x, n[e + 1] * o + d[e + 1] * v.y, n[e + 2] * o + d[e + 2] * v.z);
+    O.uEve.value.set(w.x * v.x, w.y * v.y, w.z * v.z, w.w * k); O.uMead.value.set(l.x * v.x, l.y * v.y, l.z * v.z, l.w * k);
+    if (Z < INNER[1]) { w.set(0, 0, 0, 0); l.set(0, 0, 0, 0); return; }
+    m.copy(O.uMed.value).lerp(dim.med, i); t.copy(O.uTop.value).lerp(dim.top, i); w.copy(O.uEve.value).multiplyScalar(1 - i); l.copy(O.uMead.value).multiplyScalar(1 - i);
   }
-  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.33) / .13); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
+  function evening(Z) { const E = EVE; let i = 0; { const w = step3((.3 - Z) / .5) * step3((Z + 1.95) / .13); u.uMead.value.set(LOW[0] * w, LOW[1] * w, LOW[2] * w, u.uClouds.value ? .55 * w : 0); } if (Z >= E[0][0] || Z <= E[E.length - 1][0]) return u.uEve.value.set(0, 0, 0, 0); while (Z < E[i + 1][0]) i++; const a = E[i], b = E[i + 1], k = step3((a[0] - Z) / (a[0] - b[0])), v = j => a[j] + (b[j] - a[j]) * k; return u.uEve.value.set(v(1), v(2), v(3), u.uClouds.value ? v(4) : 0); }
   function apply(Z, t, o) {
     o = o || NONE;
     const r = row(Z, M), x = r[COL.exp], ar = !!(o.xr && o.ar), root = o.root;
@@ -1103,6 +1110,6 @@ void main() {
   }
   function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, '').replace(MELT.lean, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, hook, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
+  return { u, apply, dim, out, outside(mats) { for (const m of mats) for (const k in out) if (m.uniforms && m.uniforms[k]) m.uniforms[k] = out[k]; }, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, hook, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

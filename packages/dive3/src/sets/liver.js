@@ -11,10 +11,10 @@ SETS.liver = function (K) {
   // (uNet: how much of the plan shows, in its slopes, late, and in how light it is. uDusk: how far the baked sun is gone, what is there instead, the
   // shade while the hole is narrow)
   const N = { uComb: { value: null }, uNet: { value: new THREE.Vector2(0, 0) }, uDusk: { value: new THREE.Vector3(0, .7, 1) } };
-  const FLAT = D3.u.uPlane.value; N.uPlane = { value: FLAT }; N.uRaise = { value: 0 }; N.uTone = { value: new THREE.Vector3(1, 1, 1) }; N.uGleam = LOB_GLEAM.uGleam; N.uLamp = LOB_GLEAM.uLamp; N.uWet = { value: 0 };
+  const FLAT = D3.u.uPlane.value; N.uPlane = { value: FLAT }; N.uRaise = { value: 0 }; N.uTone = { value: new THREE.Vector3(1, 1, 1) }; N.uGleam = LOB_GLEAM.uGleam; N.uLamp = LOB_GLEAM.uLamp; N.uWet = { value: 0 }; N.uHold = BODY_HOLD.u;
   // (vKind.x and .w: how much of the plan is seen: its slopes less and less away from the axis, for the picture ends at 28 mm and past that it goes on mirrored; its colour till the side turns away from the picture, vUv: the place in the picture, a corner at a time)
   // (uRaise: a hair over its own place, so that the ground never looks through it along the cut; more, and from low one would look in under its edge. uTone: its colour goes over to that ground's)
-  const MOVE = `uniform vec3 uDusk; uniform highp float uRaise; uniform vec2 uNet; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vKind.xw = uNet * vec2(1.0 - smoothstep(0.17, 0.27, length(p.xz)), smoothstep(0.25, 0.6, n.y)); p += n * uRaise; vUv = p.xz * ${(1 / COMB).toFixed(4)} + 0.5; }`;
+  const MOVE = BODY_HOLD.glsl + `uniform vec3 uDusk; uniform highp float uRaise; uniform vec2 uNet; void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { vBake.y = mix(vBake.y, uDusk.y, uDusk.x); vBake.x *= uDusk.z; vBake.w = 1.0; vKind.xw = uNet * vec2(1.0 - smoothstep(0.17, 0.27, length(p.xz)), smoothstep(0.25, 0.6, n.y)); p += n * uRaise; vUv = p.xz * ${(1 / COMB).toFixed(4)} + 0.5; d3Hold(p); }`;
   const BODY = `uniform sampler2D uComb; uniform vec3 uTone; uniform vec4 uGleam; varying vec3 vGleam;
 void d3Body(inout Surf s, vec3 L) {
   vec4 c = texture2D(uComb, vUv) - 0.5;

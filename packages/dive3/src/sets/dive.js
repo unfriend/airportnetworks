@@ -275,7 +275,7 @@ function diveGround() {
   if (DIVE.bg) return;
   const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 };
   const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g })); while (D3.lean && D3.lean(m.material));
-  m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; if (D3.hook) D3.hook(m); DIVE.root.add(m);
+  D3.outside([m.material]); m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; if (D3.hook) D3.hook(m); DIVE.root.add(m);
 }
 // The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
 // builds at the load stops as soon as diveLate() says the turn is over and goes on in the next one (src/SPEC.md, "How a scene builds").
@@ -334,6 +334,8 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // cut writes its own depth, uFarD) }. Turns the root about the focus,
 // calls D3.apply (light, haze, slab, output) and gives each level its scale 10^(L - Z), whether it draws and, when it
 // draws, its update. Pure in Z (and t for idle motion): seeking gives the same. No allocation.
+// (what is outdoors, the levels before the liver, moves over it as one on the way in: PL.body.lift; here in view units)
+const DIVE_LIVER = DIVE_CHAIN.indexOf('liver'), DIVE_LIFT = [0, 0, 0];
 const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
 function diveApply(Z, t, S, o = {}) {
   const sets = DIVE.sets, root = DIVE.root, U = D3.u, P = DIVE.seat, G = DIVE.light, e = G.eye, xr = !!o.xr;
@@ -370,10 +372,11 @@ function diveApply(Z, t, S, o = {}) {
   G.near = o.near || .05; G.far = o.far || 50;
   D3.apply(Z, t, G);
   if (DIVE.bg) DIVE.bg.visible = !DIVE.ar;
+  { const u = .002 * Math.pow(10, -Z); PL.body.lift(Z, xr && !DIVE.ar, DIVE_LIFT); for (let k = 0; k < 3; k++) DIVE_LIFT[k] *= u; }
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
     const s = sets[DIVE_CHAIN[i]], sc = Math.pow(10, s.L - Z), on = diveOn(i, Z);
     s.group.visible = on;
-    s.group.scale.setScalar(sc);
+    s.group.scale.setScalar(sc); if (i < DIVE_LIVER) s.group.position.set(DIVE_LIFT[0], DIVE_LIFT[1], DIVE_LIFT[2]);
     S[DIVE_AKEY[i]] = on ? 1 : 0;   // (keys made once: no string a frame)
     s.f = sc;
     if (s.mats) divePx(s, sc);

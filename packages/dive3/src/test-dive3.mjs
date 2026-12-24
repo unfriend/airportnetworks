@@ -17,7 +17,8 @@
 //   E purity      300 Z in order and shuffled give the same state (uniforms, visibility, draw ranges, instance counts, every
 //                 place, turn and scale); nothing made, uploaded or drawn at random after the load
 //   F precision   s x |x'| x 6e-8 <= 1e-4 view units within 3 units of the focus (16-bit places: half a step <= 1e-3); every
-//                 group at 0
+//                 group at 0, but for what is outdoors on the way into the belly: all of it by the very same PL.body.lift(Z), and what
+//                 lies in the belly back at 0 in it
 //   G prewarm     everything a set draws is sent to the card (one thing a frame at 72 a second) at least 2 decades before its f
 //                 reaches 10^-3
 //   H budget      every 0.05 decades around you: ms = 0.006 x (operations of the pixels that show + 0.65 x those of a cut thing's
@@ -310,11 +311,13 @@ if (want('F')) {
     else { const step = Math.max(1, Math.floor(p.count / 20000)); for (let j = 0; j < p.count; j += step) R.push(Math.hypot(...[0, 1, 2].map(c => box[0][c] + box[1][c] * a[n * j + c] / q))); }
     R.sort((x, y) => x - y); const e = { R, half: f16 && !ip ? Math.max(...box[1]) / 65535 / 2 : 0 }; near.set(g, e); return e;
   };
+  const lift = new ctx.THREE.Vector3(), at = new ctx.THREE.Vector3(); let shifted = 0;
   for (let i = 0; i <= 157; i++) {
-    const z = 7.3 - i * 0.1; apply(z, diveTAt(z), S, PGO);
+    const z = 7.3 - i * 0.1; apply(z, diveTAt(z), S, PGO); lift.set(...G('PL').body.lift(z, false, [])).multiplyScalar(.002 * 10 ** -z);
     for (const k of CHAIN) {
-      const s = sets[k]; if (!s.group.visible) continue;
-      s.group.traverse(o => { if ((o === s.group || o.isGroup) && o.position.lengthSq() !== 0) moved.add(k); });
+      const s = sets[k]; if (!s.group.visible) continue; const out = CHAIN.indexOf(k) < CHAIN.indexOf('liver'); if (out && lift.lengthSq()) shifted++;
+      if (out ? s.group.position.distanceTo(lift) > 1e-9 : s.group.position.lengthSq() !== 0) moved.add(k);
+      s.group.traverse(o => { if (o !== s.group && o.isGroup && o.position.lengthSq() !== 0 && at.copy(o.position).applyQuaternion(s.group.quaternion).multiplyScalar(s.group.scale.x).add(s.group.position).length() > 1e-6) moved.add(k + ' ' + o.name); });
       const sc = s.group.scale.x;
       walk(s.group, o => {
         if (!isDraw(o) || !o.geometry.attributes.position) return;
@@ -323,7 +326,7 @@ if (want('F')) {
       });
     }
   }
-  check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups moved off 0: ${[...moved].join(', ') || 'none'}`);
+  check('F precision', worst <= 1e-4 && worst16 <= 1e-3 && !moved.size, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'})${worst16 ? `; half a 16-bit step ${worst16.toExponential(2)} (${where16})` : ''}; groups off their place: ${[...moved].join(', ') || 'none'} (${shifted} times one that is outdoors, shifted over the liver by the one table)`);
 }
 
 // ------------------------------------------------------------------------------------------------ G prewarm --
