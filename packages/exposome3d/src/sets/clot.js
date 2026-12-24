@@ -112,10 +112,10 @@ vec3 rWay(float u) {
     params: { clot_net: 0, clot_cells: 0, clot_row: 0, clot_deep: 0, clot_brake: 0, clot_touch: 0, clot_stir: 0, clot_new: 0, clot_out: 0 },
     mood: MOODS[0],
     update(S, t) {
-      const g = S.clot_net, out = S.clot_out, d = S.clot_deep, b = S.clot_brake, sink = st(0, .40, out), away = 1 - st(.10, .50, out) * .62 - st(.50, .90, out) * .38; set.mood = MOODS[Math.round(32 * st(.15, .85, out))]; uNet.value.set(g, st(.55, 1, g), S.clot_stir, away * (1 - st(.42, .62, d)) * (1 - .45 * st(0, .5, S.clot_new))); uFlow.value.set(S.clot_cells, 1 - st(.16, .46, d), 0, 0);
+      const g = S.clot_net, out = S.clot_out, d = S.clot_deep, b = S.clot_brake, sink = st(0, .40, out), away = 1 - st(.10, .50, out) * .62 - st(.50, .90, out) * .38; set.mood = MOODS[Math.round(32 * st(.15, .85, out))]; uNet.value.set(g, st(.55, 1, g), S.clot_stir, away * (1 - st(.42, .80, d)) * (1 - .45 * st(0, .5, S.clot_new))); uFlow.value.set(S.clot_cells, 1 - st(.16, .46, d), 0, 0);
       net.visible = g > .002 && uNet.value.w > .004; plates.visible = net.visible && uFlow.value.y > .004; cells.visible = plates.visible && S.clot_cells > .001; { const s = Math.exp(2.2 * st(0, .8, d)); big.scale.setScalar(s); uBig.value = s; big.position.set(Q0[0] * (1 - s), Q0[1] * (1 - s) - .10 * st(0, 1, out), Q0[2] * (1 - s)); }
       // ---- the brake
-      const on = st(.46, .92, d) * (1 - sink), lit = st(.90, 1, d) * (1 - sink); deep.visible = on > .003;
+      const on = st(.58, .94, d) * (1 - sink), lit = st(.90, 1, d) * (1 - sink); deep.visible = on > .003;
       if (deep.visible) {
         const s = Math.exp(-1.9 * (1 - st(.35, 1, d))); deep.scale.setScalar(s); deep.position.set(Q0[0] * (1 - s), Q0[1] * (1 - s), Q0[2] * (1 - s));
         const got = st(.30, .40, b), slide = st(.42, .88, b), shut = st(.84, .97, b), jolt = st(.86, .92, b) * (1 - st(.92, 1, b)); uDeep.value.set(on, 1 - st(.86, .98, b), st(.45, .85, S.clot_touch), st(0, .34, S.clot_touch) * st(.62, .85, d));
