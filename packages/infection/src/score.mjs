@@ -54,7 +54,7 @@ export const LINES = [
   ["ride.acid", "On the way the bubble <b>turns sour</b>.", "On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that.", 0.7, 6.74],
   ["ride.spring", "In the acid the hooks <b>spring open</b> and pull the two skins into one.", "In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one.", 1.4, 8.9],
   ["ride.eight", "<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion.", "And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion.", 1.4, 9.11],
-  ["ride.credits", "Dynein, the acid's spring and the fused skins are drawn after measured structures; the pace is not.", "", 0, 0],
+  ["ride.credits", "Dynein, which carries the flu's bubbles in cells in a dish, the acid's spring and the fused skins are drawn after measured structures; the pace is not.", "", 0, 0],
   ["copy.title", "The copy room", "", 0, 0],
   ["copy.gate", "The nucleus has <b>gates</b>. The threads carry the right pass.", "They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one.", 1.6, 9.62],
   ["copy.work", "Inside they are <b>copied</b>, over and over.", "In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses.", 1.0, 8.55],
@@ -98,7 +98,11 @@ const WAY = [
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
   ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(18)'], ['carpet.hairs', 5, 'at(0, 2 * UM)', 3.6e-5, 'ground(17)'], ['carpet.belt', 8, 'at(0, 4 * UM)', 2.2e-5, 'ground(15)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(15)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
   ['door.size', 1.2, 'at(0, 50 * NM)', 1.0e-7, 'ground(11)'], ['door.sugar', 1, 'at(0, 30 * NM)', 8.5e-8, 'ground(10)'], ['door.carried', 2, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
-  ['ride.rails', 2.5, 'at(.15 * UM, -1.6 * UM)', 5.2e-7, 'ground(8)'], ['ride.rails', 10.5, 'at(.8 * UM, -7.2 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 2, 'at(1 * UM, -9 * UM)', 1.25e-7, 'ground(8)'], ['ride.eight', 1.5, 'at(1 * UM, -9.05 * UM)', 1.3e-7, 'ground(8)'],
+  ['ride.rails', -0.5, 'at(-0.100 * UM, -0.092 * UM)', 1.3e-7, 'ground(8)'], ['ride.rails', 0.9, 'at(0.059 * UM, -0.166 * UM)', 1.1e-7, 'ground(8)'], ['ride.rails', 3.4, 'at(0.122 * UM, -0.272 * UM)', 1.1e-7, 'ground(8)'], ['ride.rails', 4.8, 'at(0.343 * UM, -0.104 * UM)', 1.9e-7, 'ground(8)'], ['ride.rails', 6.4, 'at(1.625 * UM, -2.956 * UM)', 4.4e-7, 'ground(8)'],
+  ['ride.rails', 7.9, 'at(0.856 * UM, -4.009 * UM)', 6.6e-7, 'ground(8)'], ['ride.rails', 9.5, 'at(1.008 * UM, -5.773 * UM)', 6.9e-7, 'ground(8)'], ['ride.rails', 10.8, 'at(0.741 * UM, -7.100 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 0, 'at(0.896 * UM, -9.091 * UM)', 3.4e-7, 'ground(8)'], ['ride.acid', 1.2, 'at(0.954 * UM, -9.082 * UM)', 2.0e-7, 'ground(8)'],
+  ['ride.acid', 2.5, 'at(0.986 * UM, -8.941 * UM)', 1.4e-7, 'ground(8)'], ['ride.acid', 4.5, 'at(0.997 * UM, -8.994 * UM)', 1.2e-7, 'ground(8)'], ['ride.spring', -0.7, 'at(0.987 * UM, -8.969 * UM)', 1.0e-7, 'ground(8)'], ['ride.spring', 1.1, 'at(1.006 * UM, -8.986 * UM)', 3.6e-8, 'ground(8)'], ['ride.spring', 2.3, 'at(1.069 * UM, -9.029 * UM)', 2.6e-8, 'ground(8)'],
+  ['ride.spring', 5.1, 'at(1.046 * UM, -9.014 * UM)', 2.5e-8, 'ground(8)'], ['ride.spring', 8.1, 'at(1.058 * UM, -9.022 * UM)', 2.5e-8, 'ground(8)'], ['ride.eight', -0.5, 'at(1.011 * UM, -8.989 * UM)', 5.5e-8, 'ground(8)'], ['ride.eight', 1.7, 'at(1.053 * UM, -9.023 * UM)', 1.2e-7, 'ground(8)'], ['ride.eight', 4.5, 'at(0.993 * UM, -8.954 * UM, 0.008 * UM)', 1.6e-7, 'ground(8)'],
+  ['ride.eight', 6.7, 'at(1.324 * UM, -9.349 * UM, -0.042 * UM)', 1.9e-7, 'ground(8)'], ['ride.eight', 8.7, 'at(1.349 * UM, -10.187 * UM, -0.224 * UM)', 2.7e-7, 'ground(8)'], ['ride.eight', 10.6, 'at(1.724 * UM, -11.326 * UM, -1.307 * UM)', 4.8e-7, 'ground(8)'],
   ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 6, 'at(1.5 * UM, -13.45 * UM, -2.5 * UM)', 1.5e-7, 'ground(30)'], ['copy.gate', 9.5, 'at(1.5 * UM, -14.0 * UM, -2.8 * UM)', 1.6e-7, 'ground(28)'],
   ['copy.work', 2.5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.4e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0)', 4.2e-4, 'ground(46)'],
@@ -135,10 +139,10 @@ move('carpet_alarm', 0, ['cut.alarm', 1.5, 4.5, 1]);
 move('virus_in', 0, ['carpet.race', 5, 4, .2], ['door.sugar', 2, 5, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
 move('virus_out', 0, ['out.bud', 0, 8.5, 1], ['cut.again', 0, 0, 0]);
 move('virus_anti', 0, ['cut.anti', 1, 4.5, 1]);
-move('cell_ride', 0, ['ride.rails', 1.5, 10, 1]);
-move('cell_acid', 0, ['ride.acid', 0, 5, 1]);
+move('cell_ride', 0, ['ride.rails', -1.55, 15.4, 1]);
+move('cell_acid', 0, ['ride.acid', 2.2, 5.2, 1]);
 move('cell_melt', 0, ['ride.spring', .4, 9.5, .7], ['ride.eight', 0, 4, 1]);
-move('cell_go', 0, ['ride.eight', 6, 6, .5], ['copy.gate', 4, 6, 1]);
+move('cell_go', 0, ['ride.eight', 4.6, 9.6, .5], ['copy.gate', 4, 6, 1]);
 move('cell_full', 0, ['copy.hubs', 6, 6, 1]);
 move('core_copy', 0, ['copy.work', 0, 8, 1]);
 move('core_net', 0, ['copy.work', 7.5, 5, 1]);
