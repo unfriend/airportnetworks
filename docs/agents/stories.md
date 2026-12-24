@@ -1,48 +1,49 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 54: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
-- 237: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.4 KB)
-- 568: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 608: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 680: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 702: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 750: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 773: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 820: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 850: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 898: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 962: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
-- 1041: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 1145: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 1231: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1314: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1383: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1433: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1487: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1561: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1615: The living network (`packages/airports3d/`, a story package on the Experiments set) (0.8 KB)
-- 1625: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1652: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1725: All the way in 3 (`packages/dive3/`, a story package on the Experiments set) (3.0 KB)
-- 1758: The future, remade (`packages/future/`, a story package on the Experiments set) (1.2 KB)
-- 1773: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
-- 1789: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
-- 1803: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1817: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
-- 1831: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1845: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.1 KB)
-- 1860: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
-- 1875: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
-- 1889: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
-- 1903: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 1955: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 1980: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2015: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2036: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2089: A free head (v280 to v282) (6.7 KB)
-- 2154: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2432: From CLAUDE.md (6.4 KB)
+- 55: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (20.5 KB)
+- 238: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (37.4 KB)
+- 569: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 609: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 681: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 703: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 751: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 774: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 821: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 851: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 899: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 963: The soil story (`packages/soil/`, a story package since v186) is built the same way (8.1 KB)
+- 1042: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 1146: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 1232: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1315: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1384: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1434: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1488: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1562: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1616: The living network (`packages/airports3d/`, a story package on the Experiments set) (0.8 KB)
+- 1626: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1653: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1726: All the way in 3 (`packages/dive3/`, a story package on the Experiments set) (3.0 KB)
+- 1759: The future, remade (`packages/future/`, a story package on the Experiments set) (1.2 KB)
+- 1774: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
+- 1790: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
+- 1804: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1818: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
+- 1832: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1846: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.1 KB)
+- 1861: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
+- 1876: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
+- 1890: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
+- 1904: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
+- 1921: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 1973: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 1998: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2033: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2054: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2107: A free head (v280 to v282) (6.7 KB)
+- 2172: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2450: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1899,6 +1900,23 @@ your own 46 threads. Nine chapters (6:08), then explore mode. British spelling.
 - The enzyme is PDB 6TNY, the RNA loop 2KOC; the brass machine is our picture.
 - Frame time: no headset figure in its papers.
 - Untested or unheard here: everything in a headset, and the recording.
+
+## Faster than the shark (`packages/pass3d/`, a story package on the Experiments set)
+
+*Pass it on* (`packages/pass`, unchanged) remade, in German *Schneller als der Hai*: one number, 3,214, and one thing that
+happens in every net. A school of sardines, the world's airports and an outbreak, a scratch in the skin, the message inside
+a cell atom by atom, the same message stuck, and 3,214 people on a winter night. Nine chapters (5:34), then explore mode.
+English and German, every string in both; British spelling.
+
+- Papers: `README.md` (what is measured, what is ours, facts), `src/README.md` (sets and models).
+- Sets: `sea` (with `school`, `fish`, `water`), `world` (with `spread`), `skin`, `relay` (with `atoms`), `you`, `dots`.
+- Computed live: the school, the outbreak in explore mode, who gets the flame. The school can be tested in Node.
+- Data: the airports and routes are the pass story's source (OpenFlights 2014); the Earth from NASA and NOAA maps;
+  every protein from the Protein Data Bank (`docs/data-and-permissions.md`).
+- The outbreak is a simple model, not a forecast; the illness and the people are made up. No person's data.
+- In a headset the sea and the crowd are life size; in passthrough every scene floats.
+- Frame time: no headset figure in its papers.
+- Untested or unheard here: everything in a headset, and both recordings.
 
 ## Draw lab (`packages/drawlab/`, a test bench on the Experiments set)
 
