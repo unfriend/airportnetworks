@@ -20,6 +20,8 @@ const LK = (() => {
     uRimC: { value: V3([.42, .58, .85]) }, uThru: { value: V3([1.0, .42, .28]) }, uDet: { value: 1 }, uDf: { value: 105 }, uGr: { value: 1 }, uPial: { value: 0 },
   };
 
+  // a computer, or a headset or a phone (HI false: lighter shaders, smaller pictures, fewer triangles)
+  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4;
   // =========================================================== the shaders ==
   // everything of the cell sways together, a few thousandths, so that what touches goes on touching
   const SWAY = `uniform float uT, uSway;
@@ -39,18 +41,27 @@ void haze(vec4 mv) { vLp = ((modelViewMatrix * vec4(uLamp.xyz, 1.)).xyz - mv.xyz
 `;
   // the light on one place: colour, normal, towards the eye, the key's way and up (all in the eye's frame), what was baked
   const LIGHT = `uniform vec3 uKeyC, uSkyC, uGndC, uRimC, uThru; uniform vec4 uHz; uniform vec2 uMood; uniform vec3 uLampC; varying float vHz; varying vec3 vLp;
-vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv, float thin, float gloss) {
-  float nl = dot(N, K), nv = max(dot(N, V), 0.), d = clamp((nl + .22) / 1.22, 0., 1.); d *= d * (1.5 - .5 * d);
+${HI ? `vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv, float thin, float gloss) {
+  float nl = dot(N, K), nv = max(dot(N, V), 0.), d = clamp((nl + .22) / 1.22, 0., 1.), f = 1. - nv; f *= f * f * f * f; d *= d * (1.5 - .5 * d);
   vec3 a = alb * (.9 + .1 * alb), occ = max(vec3(ao), ((ao * (2.04 * a - .33) - (4.795 * a - .642)) * ao + (2.755 * a + .69)) * ao);   // (light bounced in the hollows takes the colour)
   vec3 c = alb * (uKeyC * uMood.x * d * kv + uMood.y * mix(uGndC, uSkyC, N.y * Y.y + N.x * Y.x + N.z * Y.z > -2. ? dot(N, Y) * .5 + .5 : 0.) * occ);
   float back = max(dot(V, -K), 0.); c += alb * uThru * thin * (.16 + .5 * back * back + .35 * max(-nl, 0.)) * (.35 + .65 * sky);
-  vec3 H = normalize(K + V); float nh = max(dot(N, H), 0.), f = pow(1. - nv, 5.), s = mix(14., 110., gloss);
+  vec3 H = normalize(K + V); float nh = max(dot(N, H), 0.), s = mix(14., 110., gloss);
   float strip = smoothstep(.80, .99, dot(reflect(-V, N), normalize(vec3(.55, .62, .56))));
   c += (uKeyC * pow(nh, s) * (s + 8.) * .0050 * kv * smoothstep(-.05, .15, nl) + uSkyC * strip * .20 * sky) * gloss * (.5 + 2. * f);
   float ld = dot(vLp, vLp), lw = max(0., 1. - ld); if (lw > 0.) c += alb * uLampC * lw * lw * (.18 + .82 * max(dot(N, normalize(vLp + V * .05)), 0.)) * (.4 + .6 * ao) / (.38 + ld * 2.0);   // (the lamp of the set: CDK5's own light on what is round it)
   return c + uRimC * f * (.25 + .5 * gloss) * sky * ao;
 }
-vec3 veil(vec3 c) { return mix(c, vec3(.0085, .0115, .0230), vHz); }
+` : `// (a headset's and a phone's: the same light with fewer steps and half the digits)
+mediump vec3 lit(mediump vec3 alb, mediump vec3 N, mediump vec3 V, mediump vec3 K, mediump vec3 Y, mediump float ao, mediump float sky, mediump float kv, mediump float thin, mediump float gloss) {
+  mediump float nl = dot(N, K), nv = max(dot(N, V), 0.), d = clamp((nl + .22) / 1.22, 0., 1.), f = 1. - nv, f2 = f * f; d *= d * (1.5 - .5 * d); f *= f2 * f2;
+  mediump vec3 R = 2. * nv * N - V, kc = uKeyC, sc = uSkyC, c = alb * (kc * (uMood.x * d * kv) + uMood.y * mix(uGndC, sc, dot(N, Y) * .5 + .5) * (ao + ao * (1. - ao) * 1.5 * alb) + uThru * (thin * (.18 + .35 * max(-nl, 0.)) * (.35 + .65 * sky)));
+  mediump float s = 14. + 96. * gloss, st = clamp((dot(R, vec3(.550, .620, .560)) - .80) * 5.26, 0., 1.), g = gloss * (.5 + 2. * f);
+  c += kc * (exp2((max(dot(R, K), 0.) - 1.) * s * .36) * (s + 8.) * .0050 * kv * clamp(nl * 5. + .25, 0., 1.) * g) + sc * (st * st * .20 * sky * g) + uRimC * (f * (.25 + .5 * gloss) * sky * ao);
+  float ld = dot(vLp, vLp), lw = 1. - ld; if (lw > 0.) c += alb * uLampC * (lw * lw * (.18 + .82 * max(dot(N, normalize(vLp + V * .05)), 0.)) * (.4 + .6 * ao) / (.38 + ld * 2.0));
+  return c;
+}
+`}vec3 veil(vec3 c) { return mix(c, vec3(.0085, .0115, .0230), vHz); }
 `;
   // the grain of a surface seen close to: a soft noise in the thing's own space, its slope turning the normal a little and its value
   // the colour; it fades out before it is finer than the picture (uDet: how strong, 0 where there is no time for it)
@@ -270,9 +281,9 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   const uni = (set, more) => Object.assign({ uA: set.uA, uRoom: set.uRoom || (set.uRoom = none()), uInk: { value: 0 }, uHz: set.uHz || (set.uHz = { value: new THREE.Vector4(1e6, 0, 0, 0) }), uEdge: set.uEdge || (set.uEdge = { value: new THREE.Vector3(1e5, 2e5, 0) }), uMood: set.uMood || (set.uMood = { value: new THREE.Vector2(1, 1) }), uLamp: set.uLamp || (set.uLamp = { value: new THREE.Vector4(0, 0, 0, 1e-3) }), uLampC: set.uLampC || (set.uLampC = { value: V3([0, 0, 0]) }) }, U, more);
   // colour, light and normal are read inside the triangle even where a pixel only touches its edge (centroid): read outside it they give stray blue and black specks.
   // Computers only: in a headset it costs a sixth to a third of the frame (the growth cone 8.6 ms without, 12.3 with; Quest 3, 23 December 2026)
-  const INSIDE = ['vC', 'vL', 'vN', 'vQ'], edge = s => !hi() ? s : s.replace(/\bvarying (vec[234]) ([^;]+);/g, (m, t, l) => { const all = l.split(',').map(q => q.trim()), a = all.filter(q => INSIDE.includes(q)), b = all.filter(q => !INSIDE.includes(q)); return (a.length ? `centroid varying ${t} ${a.join(', ')};` : '') + (b.length ? ` varying ${t} ${b.join(', ')};` : ''); });
+  const INSIDE = ['vC', 'vL', 'vN', 'vQ'], edge = (s, more = []) => !hi() ? s : s.replace(/\bvarying (vec[234]) ([^;]+);/g, (m, t, l) => { const all = l.split(',').map(q => q.trim()), a = all.filter(q => INSIDE.includes(q) || more.includes(q)), b = all.filter(q => !a.includes(q)); return (a.length ? `centroid varying ${t} ${a.join(', ')};` : '') + (b.length ? ` varying ${t} ${b.join(', ')};` : ''); });
   const DULL = { value: V3([.13, .11, .12]) };   // (cut tissue seen along its face: hardly a shine at its edge)
-  const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: edge(v), fragmentShader: edge(f), defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
+  const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: edge(v, o.inside), fragmentShader: edge(f, o.inside), defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.own, ...o.iris, ...(o.morph ? { uMo: set.uMo } : {}), ...(o.df ? { uDf: { value: o.df } } : {}), ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}), ...(o.pial ? { uPial: { value: o.pial } } : {}), ...(o.fat ? { uFat: { value: o.fat } } : {}), ...(o.grow ? { uGrow: o.grow } : {}) }, { glassy: o.glassy && soft, side: o.side, defines: Object.assign(o.pial ? { PIAL: 1 } : {}, o.grow ? { GROW: 1 } : {}, o.fat ? { FAT: 1 } : {}, o.glassy && soft ? { GLASSY: 1 } : {}, o.iris ? { IRIS: 1 } : {}, o.morph ? { MORPH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   const wallSolid = (set, o) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s }, uOff: { value: V3([0, 0, 0]) }, uLess: o.look.less, uSway: { value: 0 }, uDf: { value: o.df }, uGr: { value: o.grain }, uRimC: DULL }, { defines: soft ? { LESS: 1, DISSOLVE: 1 } : { LESS: 1 } }));
   const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris, ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}) }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
@@ -452,7 +463,7 @@ void main() {
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
-  const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
+  const hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
   // a cubic curve between a and d, pulled towards b and c
   class Bez extends THREE.Curve { constructor(a, b, c, d) { super(); this.v = [a, b, c, d]; } getPoint(t, o = new THREE.Vector3()) { const [a, b, c, d] = this.v, s = 1 - t; return o.copy(a).multiplyScalar(s * s * s).addScaledVector(b, 3 * s * s * t).addScaledVector(c, 3 * s * t * t).addScaledVector(d, t * t * t); } }
   return { Bez, U, pics, pic, settle, pict, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, wallSolid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, pins, signs, inks, words, font, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; for (const k in PT) { const t = PT[k].t; if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } delete PT[k]; } } };

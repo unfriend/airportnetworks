@@ -178,7 +178,7 @@ const lines = t => t.split('\n');
 // xrPickSuggestion, and to the templates, numRow (F4);
 // a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does, and a
 // story made by new.mjs from a template (its src/README.md says so in new.mjs's words: the review's exring and exhubs) as
-// its template does. The //#extend files of a story of its own: airports', airports3d's and hello's, named here. hello was not made by
+// its template does. The //#extend files of a story of its own: airports', airports3d's, hello's and pass3d's, named here. hello was not made by
 // new.mjs (it was rebuilt by hand in the template's shape, 20 December 2026) and is the author's guide's worked example of
 // //#extend: its path drawn in its ring's frame (e2_scene.js) and the frame's hooks its own (e7_app.js), where the plain
 // template has none; so it is held by name rather than to its template
@@ -205,7 +205,7 @@ const lines = t => t.split('\n');
   const madeOdd = made.filter(k => added[k] !== added[madeFrom(k)] || (ext.has(k) && !ext.has(madeFrom(k))));
   ok(!madeOdd.length, `each story made by new.mjs from a template (${made.join(', ') || 'none now'}): the parts the build adds are its template's, an //#extend file only where its template has one`, madeOdd.map(k => `${k}: ${added[k]}${ext.has(k) ? ' (extends)' : ''} (${madeFrom(k)}: ${added[madeFrom(k)]}${ext.has(madeFrom(k)) ? ' (extends)' : ''})`).join(' | '));
   const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
-  ok(extOwn.join(' ') === 'airports airports3d hello' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', airports3d\'s, hello\'s (the guide\'s worked example) and the globe template\'s (and the other kinds\' templates and their starters alike, and the stories made from them as above)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
+  ok(extOwn.join(' ') === 'airports airports3d hello pass3d' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', airports3d\'s, hello\'s (the guide\'s worked example), pass3d\'s and the globe template\'s (and the other kinds\' templates and their starters alike, and the stories made from them as above)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
 }

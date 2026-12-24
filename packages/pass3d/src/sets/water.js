@@ -10,7 +10,7 @@ vec3 sea(vec3 d) {
   float y = d.y, s = max(dot(d, uSun), 0.), s2 = s * s, s8 = s2 * s2 * s2 * s2;
   vec3 c = mix(vec3(.0016, .0105, .0300), vec3(.0062, .0560, .1230), smoothstep(-.95, .10, y));
   c = mix(c, vec3(.016, .165, .300), smoothstep(-.05, .62, y)); c = mix(c, vec3(.050, .33, .47), smoothstep(.45, 1., y));
-  return c + vec3(.10, .36, .42) * s2 * s2 * .32 + vec3(.42, .92, .94) * s8 * s8 * .75 + vec3(1.5, 1.6, 1.4) * pow(s, 90.) * 1.6;
+  return c + vec3(.10, .36, .42) * s2 * s2 * .32 + vec3(.42, .92, .94) * s8 * s8 * .75 + vec3(1.5, 1.6, 1.4) * s8 * s8 * s8 * s8 * s8 * s8 * s8 * s8 * s8 * s8 * s8 * s2 * 1.6;
 }
 float h21(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
@@ -41,7 +41,7 @@ void main() {
 }`;
   function dome(set) {
     const u = { uA: set.uA, uEye: { value: new THREE.Vector3() }, ...U }, m = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: Object.assign({}, LK.U, u), vertexShader: 'varying vec3 vD; void main() { vD = mat3(modelMatrix) * normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * mat3(modelMatrix) * position, 1.); gl_Position = p.xyww; }', fragmentShader: DOME_F }));
-    m.renderOrder = -90; m.frustumCulled = false; set.group.add(m); return { m, u };
+    m.renderOrder = 40; m.frustumCulled = false; set.group.add(m); return { m, u };
   }
   return { U, GLSL: SEA + FOG, dome };
 })();

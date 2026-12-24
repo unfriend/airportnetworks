@@ -9,6 +9,7 @@ const NARROW = {};
 // The panel holds the key points and the exact numbers, the voice its own words: text.json's <line>.say
 const line = (k, v = [], tag = 'p', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-line="${k}" data-say="${TEXT.strings[k + '.say'] ? esc(T(k + '.say', ...v)) : ''}">${T(k, ...v)}</${tag}>`;
 const STORY_AMBER = new Set([]);
+LIN.add('sea_shark');   // (its way is written in short even steps: the shark never stops between two of them)
 // {0} and on, by line: worked out from the data, never written into the words
 const kmTo = (W, c) => { const a = 3 * W.OUT.start, b = 3 * W.find(c), d = W.P[a] * W.P[b] + W.P[a + 1] * W.P[b + 1] + W.P[a + 2] * W.P[b + 2]; return 6371 * Math.acos(Math.max(-1, Math.min(1, d))); };
 const STORY_NUMS = k => { const W = GL.sets.world, n = num(SCHOOL.N); if (!W || !GL.sets.you) return [n]; const d = (c, v) => (v ? num(Math.round(kmTo(W, c) / v) * v) : num(Math.floor(W.OUT.at[W.find(c)]))); return k === 'world.b' ? [num(W.E)] : k === 'world.d' ? [10, 20, 30].map(x => num(W.count(x))) : k === 'near.a' ? [d('IAD', 100), d('IAD'), d('BTS', 10), d('BTS')] : k === 'end.b' ? [num(Math.round(100 * GL.sets.you.SHARE))] : [n]; };
