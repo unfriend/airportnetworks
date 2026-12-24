@@ -109,12 +109,13 @@ void main() {
   vec3 c = vec3(0.017, 0.025, 0.046) * (1.15 - 0.45 * down) + vec3(1.0, 0.50, 0.20) * (0.085 * warm); c *= 1.0 + 0.55 * s;
   float a = clamp(uVeil.x * (1.0 + 0.35 * s * (1.0 - uVeil.x)), 0.0, 1.0) * uA * (uAR > 0.5 ? 0.75 : 1.0); if (a < 0.003) discard; gl_FragColor = vec4(fin(c) * a, a);
 }`, 90); veil.material.depthTest = false; veil.material.side = THREE.BackSide;
-  const spots = [], tints = []; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { spots.push([i * 12, 9, -4 + 19 * j, 24]); tints.push([1, .62, .30, .16]); }                       // (the hall's own light, through its glass)
+  const spots = [], tints = []; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { spots.push([i * 12, 9, -4 + 19 * j, 44]); tints.push([1, .56, .23, .16]); }                       // (the hall's own light, through its glass)
   for (let i = 0; i < 46; i++) { const a = 6.283 * rnd(), r = 60 + 300 * Math.sqrt(rnd()); if (Math.abs(r * Math.sin(a)) < 45 && Math.abs(r * Math.cos(a)) < 95) continue; const cool = rnd() < .35; spots.push([r * Math.cos(a), 9, r * Math.sin(a), 12]); tints.push(cool ? [.72, .84, 1, .8] : [1, .62, .30, 1]); }
-  const halos = mesh(quads(spots.length, { aL: spots, aC: tints }), 'lamps in the fog', `attribute vec4 aL, aC; varying vec2 vQ; varying vec3 vC;
-void main() { vec3 P = aL.xyz, E = eyeL() - P; float d = length(E); E /= d; vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), E)), Z = cross(E, X); float k = aC.w * uVeil.z * uA * exp(-d / 150.0) * smoothstep(12.0, 45.0, d); vQ = position.xy; vC = aC.rgb * k; gl_Position = k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P + (X * position.x + Z * position.y) * (aL.w * (1.0 + d / 260.0))); }`, `
-varying vec2 vQ; varying vec3 vC; void main() { float q = dot(vQ, vQ); if (q > 1.0) discard; float a = (1.0 - q) * (1.0 - q); vec3 c = fin(vC * a * (1.7 * exp(-q * 60.0) + 0.75 * exp(-q * 6.0) + 0.16)); gl_FragColor = vec4(c, uAR * 0.5 * max(c.r, max(c.g, c.b))); }`, 91); halos.material.depthTest = false;
+  const halos = mesh(quads(spots.length, { aL: spots, aC: tints }), 'lamps in the fog', `attribute vec4 aL, aC; varying vec2 vQ; varying vec3 vC; varying float vH;
+void main() { vH = step(aL.w, 20.0); vec3 P = aL.xyz, E = eyeL() - P; float d = length(E); E /= d; vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), E)), Z = cross(E, X); float k = aC.w * uVeil.z * uA * exp(-d / 150.0) * smoothstep(12.0, 45.0, d); vQ = position.xy; vC = aC.rgb * k; gl_Position = k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P + (X * position.x + Z * position.y) * (aL.w * (1.0 + d / 260.0))); }`, `
+varying vec2 vQ; varying vec3 vC; varying float vH; void main() { float q = dot(vQ, vQ); if (q > 1.0) discard; float a = (1.0 - q) * (1.0 - q); vec3 c = fin(vC * a * (vH > 0.5 ? 1.7 * exp(-q * 60.0) + 0.75 * exp(-q * 6.0) + 0.16 : 0.24)); gl_FragColor = vec4(c, uAR * 0.5 * max(c.r, max(c.g, c.b))); }`, 91); halos.material.depthTest = false;
 
+  // (vH: a lamp has a core, the hall's light through its glass is one glow)
   const back = [0, 0, 3.6], seat = [0, 0, 0], q1 = [0, 0, 0, 1];
   return Object.assign(set, { params: { fog_plane: 0, trip_at: 0 }, mood: { top: '#070b18', low: '#0c1322', pool: '#1b2438', size: 1.4, up: .5 },
     update(S, t) {
