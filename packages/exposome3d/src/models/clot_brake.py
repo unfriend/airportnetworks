@@ -47,9 +47,9 @@ hin = T(np.array([next(a[4] for a in AT if a[0] == n and a[2] == 'CA') for n in 
 # ------------------------------------------------------------------- the rod --
 A = [a for c in 'ABCDEF' for a in atoms(poly(entry('3GHG'), c))]; X = np.array([a[4] for a in A]); c = X - X.mean(0); _, _, vt = np.linalg.svd(c, full_matrices=False); vt[2] = np.cross(vt[0], vt[1]); X = (c @ vt.T).astype(F); tr = cKDTree(X); say('the rod:', np.ptp(X, axis=0).round().tolist(), 'A,', len(X), 'atoms')
 def rodf(P):
-    d, i = tr.query(np.asarray(P, F), k=48, workers=-1); return (-2.1 * np.log(np.exp(-(d - 3.2) / 2.1).sum(1) + 1e-30) + 2.4).astype(F)
-hr = 2.4 if DRAFT else 1.8; m = solid(rodf, X.min(0) - 6, X.max(0) + 6, hr, 1100 if DRAFT else 2100, e=2.2, least=60); mid = np.exp(-(m.pos[:, 0] / 38) ** 2)[:, None]; end = (1 / (1 + np.exp(-(np.abs(m.pos[:, 0]) - 150) / 12)))[:, None]; m.set(col=lin('#d2ac7c') * (1 - mid) + lin('#b98352') * mid, rough=.58); m.at['col'] = (m.at['col'] * (1 - .0 * end) + end * (lin('#dfc39b') - lin('#d2ac7c'))).astype(F)
-bake(m, Scene([m]), KEY, rays=48 if DRAFT else 128, reach=30, soft=.2, thick=8, eps=.3); m.at['ao'] = np.clip(m.at['ao'], 0, 1) ** 1.4; even(m, 'ao'); even(m, 'key', 2); m.at['key'] = .4 + .6 * m.at['key']; m.pos = (m.pos * U).astype(F); got['rod'] = m
+    d = tr.query(np.asarray(P, F), k=40)[0]; return (-F(2.2) * np.log(np.exp(-((d / F(4.1)) ** 2)).sum(1) + F(1e-9)) + F(.4)).astype(F)
+hr = 2.4 if DRAFT else 1.5; m = solid(rodf, X.min(0) - 13, X.max(0) + 13, hr, 1100 if DRAFT else 2900, e=1.6, least=400); mid = np.exp(-(m.pos[:, 0] / 38) ** 2)[:, None]; end = (1 / (1 + np.exp(-(np.abs(m.pos[:, 0]) - 150) / 12)))[:, None]; m.set(col=lin('#c2b6b4') * (1 - mid) + lin('#a88f9a') * mid, rough=.58); m.at['col'] = (m.at['col'] * (1 - .0 * end) + end * (lin('#d6ccc4') - lin('#c2b6b4'))).astype(F)
+bake(m, Scene([m]), KEY, rays=48 if DRAFT else 128, reach=22, soft=.2, thick=8, eps=.3); m.at['ao'] = np.clip(m.at['ao'], 0, 1) ** 1.4; even(m, 'ao'); even(m, 'key', 2); m.at['key'] = .4 + .6 * m.at['key']; m.pos = (m.pos * U).astype(F); got['rod'] = m
 
 # --------------------------------------------------------------- the sugars --
 s = entry('1HPN')[0][0]; Y = [np.array([a.pos.tolist() for a in r if a.element.name != 'H']) for r in s]; E = [[a.element.atomic_number for a in r if a.element.name != 'H'] for r in s]; N0 = [[a.name for a in r if a.element.name != 'H'] for r in s]

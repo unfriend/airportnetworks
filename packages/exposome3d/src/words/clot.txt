@@ -1,0 +1,5 @@
+lbl.clot.enzyme = Thrombin: it spins the threads
+lbl.clot.heparin = Heparin
+lbl.clot.brake = Antithrombin: the brake
+lbl.clot.gene = The gene for the brake, SERPINC1
+lbl.clot.new = A new substance
