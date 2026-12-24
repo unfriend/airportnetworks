@@ -86,10 +86,10 @@ def close(kind, q_=1.0):
         return smin(d, np.minimum(cap(B, (.0500, 1.146, .259), (.0440, 1.172, .2520), .0118, .0100), cap(B, (.0440, 1.172, .2520), (.0330, 1.194, .2570), .0100, .0082)), .005) * S
     q0 = p(np.zeros((1, 3), F)); W = [w for _, w in q0]; hood, coat = (W.index(1), len(W) - 1 - W[::-1].index(1)); pick = lambda i: (lambda X: p(X)[i][0].astype(F))
     def cloth(X):
-        q = p(X); c = np.maximum(q[coat][0], .004 * S - q[sc][0]) / S; X = X.astype(F) / S; x, y, z = X[:, 0], X[:, 1] - dy, X[:, 2]; fr = z > .02;   # (the coat gives way to the scarf) c = c - .0035 * smoothstep(.0, .0035, x) * smoothstep(.20, .10, x) * fr * (y < 1.38)
+        q = p(X); X = X.astype(F) / S; c = np.maximum(q[coat][0] / S, .004 + .034 * smoothstep(1.385, 1.425, X[:, 1] - dy) - q[sc][0] / S); x, y, z = X[:, 0], X[:, 1] - dy, X[:, 2]; fr = z > .02;   # (the coat gives way to the scarf) c = c - .0035 * smoothstep(.0, .0035, x) * smoothstep(.20, .10, x) * fr * (y < 1.38)
         if not sit: fl = np.maximum(np.maximum(np.abs(np.abs(x) - .118) - .052, np.abs(y - .945 - .14 * (np.abs(x) - .118)) - .0165), -z); c = np.minimum(c, smax(c - .0050, fl, .003))
         return c * S
-    def buttons(X): c = p(X)[coat][0] / S; X = X.astype(F) / S; y = X[:, 1] - dy; q = np.min([np.hypot(X[:, 0] - .020, y - k) for k in (1.335, 1.225, 1.010, .905, .800)[:3 if sit else 5]], 0); return np.maximum(np.maximum(c - .0085 + 60. * np.maximum(q - .0065, 0) ** 2, q - .0108), -X[:, 2]) * S
+    def buttons(X): w = p(X); c = np.maximum(w[coat][0], .016 * S - w[sc][0]) / S; X = X.astype(F) / S; y = X[:, 1] - dy; q = np.min([np.hypot(X[:, 0] - .020, y - k) for k in (1.335, 1.225, 1.010, .905, .800)[:3 if sit else 5]], 0); return np.maximum(np.maximum(c - .0085 + 60. * np.maximum(q - .0065, 0) ** 2, q - .0108), -X[:, 2]) * S
     L = [(head, 0, (-.12, 1.38, -.14), (.12, 1.78, .16), .0026, 5200), (eyes, 9, (-.055, 1.58, .03), (.055, 1.65, .12), .0016, 700), (brows, 3, (-.06, 1.60, .02), (.06, 1.68, .13), .0013, 420), (hands, 0, (-.10, 1.06, .20), (.10, 1.24, .38), .0023, 2600)]
     if kind == 'short': L += [(short, 3, (-.13, 1.48, -.16), (.13, 1.80, .16), .0026, 3400)]
     if kind in ('long', 'wheels'): L += [(long, 3, (-.14, 1.28, -.20), (.14, 1.80, .13), .0030, 4200)]
