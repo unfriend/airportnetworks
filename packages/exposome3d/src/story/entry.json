@@ -18,12 +18,12 @@
     {"at": "catch:2", "on": "labels", "what": "label", "set": "entry", "html": "{lbl.ahr}", "dur": 4.6, "to": "ahr"},
     {"at": "catch:3-0.4", "on": "labels", "what": "label", "set": "entry", "html": "{lbl.hold}", "dur": 3.4, "to": "hold"},
     {"at": "catch:4-0.6", "on": "camera", "what": "cam", "set": "entry", "view": "receptor", "spin": 9, "ease": "spin"},
-    {"at": "catch:4-0.8", "on": "entry_dock", "what": "ramp", "till": "go+0.4", "to": 1},
+    {"at": "catch:4-1.1", "on": "entry_dock", "what": "ramp", "till": "go+0.8", "to": 1},
     {"at": "catch:4-0.3", "on": "sound", "what": "cue", "name": "grow", "set": "entry", "spot": "pocket", "opt": {"dur": 1.6, "gain": 0.3}},
     {"at": "catch:4+1.6", "on": "camera", "what": "cam", "set": "entry", "view": "pocket"},
     {"at": "catch>+0.1", "on": "sound", "what": "cue", "name": "snap", "set": "entry", "spot": "pocket", "opt": {"gain": 0.45}},
     {"at": "go-0.4", "on": "camera", "what": "cam", "set": "entry", "view": "pocket", "spin": 5, "ease": "spin"},
-    {"at": "go+0.5", "on": "entry_free", "what": "ramp", "dur": 2.6, "to": 1},
+    {"at": "go+0.7", "on": "entry_free", "what": "ramp", "dur": 2.5, "to": 1},
     {"at": "go+2.4", "on": "camera", "what": "cam", "set": "entry", "view": "free"},
     {"at": "go:2+0.6", "on": "camera", "what": "cam", "set": "entry", "view": "free", "spin": 8, "ease": "spin"},
     {"at": "go:2-1.2", "on": "entry_go", "what": "ramp", "till": "go>-0.2", "to": 1},
@@ -32,11 +32,11 @@
     {"at": "go:2+2.4", "on": "labels", "what": "label", "set": "entry", "html": "{lbl.arnt}", "dur": 3.6, "to": "arnt"},
     {"at": "go>+0.2", "on": "sound", "what": "cue", "name": "knock", "set": "entry", "spot": "dna", "opt": {"gain": 0.3}},
     {"at": "on", "on": "camera", "what": "cam", "set": "entry", "view": "dna", "spin": -6, "ease": "spin"},
-    {"at": "on-0.2", "on": "entry_on", "what": "ramp", "till": "end-0.6", "to": 1},
+    {"at": "on-0.2", "on": "entry_on", "what": "ramp", "till": "end-0.1", "to": 1},
     {"at": "on+0.2", "on": "sound", "what": "cue", "name": "spark", "set": "entry", "spot": "dna", "opt": {"dur": 2, "gain": 0.5}},
     {"at": "on+2.8", "on": "labels", "what": "label", "set": "entry", "html": "{lbl.pol}", "dur": 3.4, "to": "pol"},
     {"at": "on+3", "on": "sound", "what": "cue", "name": "ratchet", "set": "entry", "spot": "pol", "opt": {"dur": 3, "gain": 0.25}},
     {"at": "on+3.4", "on": "camera", "what": "cam", "set": "entry", "view": "gene"},
-    {"at": "end-0.9", "on": "camera", "what": "cam", "set": "entry", "view": "join"}
+    {"at": "end-0.4", "on": "camera", "what": "cam", "set": "entry", "view": "join"}
   ]
 }

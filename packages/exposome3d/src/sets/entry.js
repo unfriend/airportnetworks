@@ -134,7 +134,7 @@ SETS.entry = K => {
       if (come > 0) {
         jig(ha, t, 1); jig(hb, t, 1.2); jig(xap, t, 4); ha.position.set(6.5 * away, 4.5 * away, -6 * away); ha.rotation.z -= .5 * away; hb.position.set(7.5 * away, 6 * away, -7.5 * away); hb.rotation.z -= .4 * away; xap.position.set(-6.5 * away, -5.5 * away, -4.5 * away); xap.rotation.z -= .6 * away; }
       // ---- the pocket opens, takes it, closes
-      const open = st(0, .30, d) * (1 - st(.74, 1, d)), Rc = 1.42; uCut.value.set(.10, .02, mix(Rc + 1.9, Rc - .17, open), open > .001 ? Rc : 0); bowl.visible = open > .001;
+      const open = st(0, .30, d) * (1 - st(.80, 1, d)), Rc = 1.42; uCut.value.set(.10, .02, mix(Rc + 1.9, Rc - .17, open), open > .001 ? Rc : 0); bowl.visible = open > .001;
       const hit = d > .66 && d < 1 ? Math.exp(-7 * (d - .66)) * Math.sin(38 * (d - .66)) : 0;
       // ---- the receptor on its way: its PAS-B stays the same, the rest of it is seen once it is in the nucleus
       nuc.visible = g > .5; nuc.position.copy(HOME); nuc.rotation.set(0, 0, tilt);
@@ -145,19 +145,19 @@ SETS.entry = K => {
       if (g >= .5) { _q.setFromEuler(_e.set(.02 * still * Math.sin(.9 * t + 1), .02 * still * Math.sin(.7 * t + 2), .015 * still * Math.sin(1.1 * t + 3))); ahrd.quaternion.copy(qAt).multiply(_q); ahrd.position.copy(pAt); const far = 1 - st(.55, 1, g); arnt.quaternion.copy(qTo).multiply(_q2.setFromEuler(_e.set(.5 * far, -.7 * far, .4 * far))).multiply(_q); arnt.position.copy(pTo).add(v.set(-5.5 * far, 6.5 * far, -4 * far)); }
       // ---- the molecule's own turns
       if (g >= .5) { qN.copy(ahrd.quaternion).multiply(qd); b.copy(pd).applyQuaternion(ahrd.quaternion).add(ahrd.position); }
-      else if (s >= 1) { path(b, st(0, .64, d), ...IN); { const q = 1 - st(0, .3, d); b.x += .5 * q * Math.sin(.42 * t); b.y += .4 * q * Math.sin(.33 * t); } const into = st(.35, .62, d); w.copy(ph).applyQuaternion(ahr.quaternion).add(ahr.position).multiplyScalar(into); b.add(w); qN.copy(ahr.quaternion).multiply(qh); }
-      bap.tumble(t); if (g < .5) { qFree.copy(bap.mesh.quaternion); if (s >= 1) qN.slerpQuaternions(qFree, qN, st(.12, .5, d)); else if (s < .66) qN.copy(qFree).slerp(qUp, edge).slerp(qFlat, lie); else qN.copy(qUp).slerp(qFlat, lie).slerp(qFree, st(.80, 1, s)); }
+      else if (s >= 1) { path(b, st(0, .55, d), ...IN); { const q = 1 - st(0, .3, d); b.x += .5 * q * Math.sin(.42 * t); b.y += .4 * q * Math.sin(.33 * t); } const into = st(.28, .53, d); w.copy(ph).applyQuaternion(ahr.quaternion).add(ahr.position).multiplyScalar(into); b.add(w); qN.copy(ahr.quaternion).multiply(qh); }
+      bap.tumble(t); if (g < .5) { qFree.copy(bap.mesh.quaternion); if (s >= 1) qN.slerpQuaternions(qFree, qN, st(.10, .44, d)); else if (s < .66) qN.copy(qFree).slerp(qUp, edge).slerp(qFlat, lie); else qN.copy(qUp).slerp(qFlat, lie).slerp(qFree, st(.80, 1, s)); }
       { const h = S.hall_a || 0, wait = s <= 0 && h > .05 && S.entry_a < .97; bap.put(b.x, b.y, b.z, R * (h > 0 ? 1.004 : 1), o > .9 || wait ? 0 : 1); }   // (the chapter before leaves the same molecule here: ours takes its place at once, when this set is fully lit) bap.mesh.quaternion.copy(qN);
       // ---- the thread, and the machine that reads it
       { const q = st(.85, .97, s) * wet * .85, w2 = st(.70, .95, g) * (1 - st(.1, .4, o)) * .62; for (const e of crowd) e.vis(q); for (const e of crowd2) e.vis(w2); }
       if (nuc.visible) {
-        const near = k > .035, dv = inN; dnaA.vis(near ? dv : 0); dnaB.vis(dv); dnaB.geometry.instanceCount = Math.min(chain.length, 2 * Math.ceil(1.35 / k / M.grip.unit)); dnc.vis(dv * (1 - st(.83, .90, o))); uSq.value = st(.60, .81, o); uFar.value = near ? NEAR : -1;   // (the near pieces are the fine ones: the plain ones leave them out)
+        const near = k > .035, dv = inN; dnaA.vis(near ? dv : 0); dnaB.vis(dv); dnaB.geometry.instanceCount = Math.min(chain.length, 2 * Math.ceil(1.35 / k / M.grip.unit)); dnc.vis(dv * (1 - st(.91, .96, o))); uSq.value = st(.76, .90, o); uFar.value = near ? NEAR : -1;   // (the near pieces are the fine ones: the plain ones leave them out)
        
-        const x = mix(13, 36, st(.34, .92, o)), on = st(.10, .38, o), H = (5.4) * st(.24, .40, o) * (1 - st(.78, .89, o)); read.position.set(x + 9 * (1 - on), 4.6 + 15 * (1 - on), 11 * (1 - on)); read.rotation.set(PI + .5 * (1 - on), 0, .4 * (1 - on)); pol.vis(st(.10, .28, o) * (1 - st(.80, .92, o))); pol.rotation.set(.02 * Math.sin(.9 * t), .02 * Math.sin(.7 * t + 1), 0);
-        v.set(x, 0, 0).applyQuaternion(nuc.quaternion).add(HOME).sub(c).multiplyScalar(k); uPol.value.set(v.x, v.y, v.z, 0); v.set(1, 0, 0).applyQuaternion(nuc.quaternion); uPolX.value.set(v.x, v.y, v.z, (4.2) * k); v.set(0, 1, 0).applyQuaternion(nuc.quaternion); uPolY.value.set(v.x, v.y, v.z, H * k);
+        const x = mix(13, 36, st(.34, .92, o)), on = st(.10, .38, o), H = 1.1 * st(.24, .40, o) * (1 - st(.78, .89, o)); read.position.set(x + 9 * (1 - on), 4.6 + 15 * (1 - on), 11 * (1 - on) - 9 * st(.76, .88, o)); read.rotation.set(PI + .5 * (1 - on), 0, .4 * (1 - on)); pol.vis(st(.10, .28, o) * (1 - st(.80, .92, o))); pol.rotation.set(.02 * Math.sin(.9 * t), .02 * Math.sin(.7 * t + 1), 0);
+        v.set(x, 0, 0).applyQuaternion(nuc.quaternion).add(HOME).sub(c).multiplyScalar(k); uPol.value.set(v.x, v.y, v.z, 0); v.set(1, 0, 0).applyQuaternion(nuc.quaternion); uPolX.value.set(v.x, v.y, v.z, 6 * k); v.set(0, 1, 0).applyQuaternion(nuc.quaternion); uPolY.value.set(v.x, v.y, v.z, H * k);
         const wv = st(.02, .34, o); uWave.value.set(mix(-15, 3, wv) * k, 5 * k, .55 * st(0, .05, o) * (1 - st(.30, .42, o)), 0); rna.visible = o > .36 && o < .93; uRna.value.set(NR * st(.38, .92, o), t, 1 - st(.82, .92, o), 0); }
       if (arnt.visible) tell(ARN, arnt, .8, 5.6, 1.5); if (nuc.visible) { v.set(4, -6.5, 4).add(read.position).applyQuaternion(nuc.quaternion).add(HOME).sub(c).multiplyScalar(k); PLA[0] = v.x; PLA[1] = v.y; PLA[2] = v.z; }
-      const end = st(.81, .89, o); w.copy(c).sub(HOME).applyAxisAngle(v.set(0, 0, 1), -tilt); w.y = w.z = 0; w.applyAxisAngle(v, tilt).add(HOME).sub(c).multiplyScalar(k);   // (w: the point of the thread nearest to the middle)
+      const end = st(.85, .91, o); w.copy(c).sub(HOME).applyAxisAngle(v.set(0, 0, 1), -tilt); w.y = w.z = 0; w.applyAxisAngle(v, tilt).add(HOME).sub(c).multiplyScalar(k);   // (w: the point of the thread nearest to the middle)
       const taken = S.genome_a > .97; line.vis(end > 0 && !taken ? 1 : 0);   // (taken: the next chapter's own thread stands here now)
       line.scale.set(end, 1, end); line.position.copy(w); line.rotation.z = tilt + PI / 2; if (o > .985) { dnaB.vis(0); dnc.vis(0); }
       lamp.visible = o > .7 && !taken; if (lamp.visible) { const l = st(.72, .98, o); lamp.put(0, w.x, w.y, w.z, .085 * l, C.bap, .75 * l); lamp.put(1, w.x, w.y, w.z + .004, .020 * l, '#ffe2c0', .9 * l); lamp.sent(); }
@@ -168,7 +168,7 @@ SETS.entry = K => {
     cam: { default: [8, 8, 2.6, 0, 0, 0], bap: J.bap.view, skin: [16, 8, 1.75, .02, .02, .05], receptor: [-10, 6, 2.45, 0, 0, 0], pocket: [-24, 3, 1.15, -.05, .02, .1], free: [-8, 8, 2.0, 0, 0, 0], dna: [6, 6, 2.35, 0, 0, 0], gene: [-4, 8, 2.3, 0, 0, 0], join: J.gene.view },
     controls: [{ key: 'view', label: T('entry.view'), options: ['skin', 'receptor', 'pocket', 'dna', 'gene'].map(k => [k, T('entry.v.' + k)]) }, { key: 'step', label: T('entry.step'), options: [['b', T('entry.w.b')], ['a', T('entry.w.a')]] }],
     // (each place at two moments: before and after what happens there)
-    explore(c) { const a = c.step === 'a', n = ['skin', 'receptor', 'pocket', 'dna', 'gene'].indexOf(c.view), i = n < 0 ? 0 : n; return { entry_slip: i ? 1 : a ? .24 : .56, entry_dock: i < 1 ? 0 : i === 1 ? (a ? 0 : 1) : i === 2 ? (a ? .42 : .69) : 1, entry_free: i > 2 ? 1 : i === 1 && !a ? .42 : 0, entry_go: i > 2 ? 1 : 0, entry_grip: i > 3 || (i === 3 && !a) ? 1 : i === 3 ? .5 : 0, entry_on: i === 4 ? (a ? .24 : .62) : 0 }; },
+    explore(c) { const a = c.step === 'a', n = ['skin', 'receptor', 'pocket', 'dna', 'gene'].indexOf(c.view), i = n < 0 ? 0 : n; return { entry_slip: i ? 1 : a ? .24 : .56, entry_dock: i < 1 ? 0 : i === 1 ? (a ? 0 : 1) : i === 2 ? (a ? .36 : .69) : 1, entry_free: i > 2 ? 1 : i === 1 && !a ? .42 : 0, entry_go: i > 2 ? 1 : 0, entry_grip: i > 3 || (i === 3 && !a) ? 1 : i === 3 ? .5 : 0, entry_on: i === 4 ? (a ? .24 : .62) : 0 }; },
   });
 };
 // (where the page has its panel on the left, the picture moves to the right of it)
