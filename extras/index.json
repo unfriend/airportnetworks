@@ -2,6 +2,34 @@
   "api": 1,
   "extras": [
     {
+      "key": "ships",
+      "api": 1,
+      "title": "Spaceships",
+      "desc": "A little spaceship for each person in a headset, flown with the right stick in the room's own space and seen by everyone in a shared room: shoot, shield, boost, pickups and drones. Launched from the headset menu or by clicking the right stick twice; A boosts.",
+      "entry": "ships.js",
+      "sounds": "sounds.js",
+      "needs": 373,
+      "load": "xr",
+      "controls": [
+        "stick2",
+        "a"
+      ],
+      "menu": {
+        "label": "Spaceship",
+        "note": "A little ship flown with your right stick, seen by everyone here. Or click the right stick twice."
+      },
+      "room": true,
+      "version": "1",
+      "authors": "The app's own (from v132)",
+      "fp": "6be3b72b9004581c",
+      "bytes": 102261,
+      "files": {
+        "extra.json": "2ee39b697ab177d4",
+        "ships.js": "d2290c3f43f385dc",
+        "sounds.js": "668f1d3bad86bb7a"
+      }
+    },
+    {
       "key": "bench",
       "api": 1,
       "title": "Headset bench",
@@ -54,34 +82,6 @@
       "files": {
         "extra.json": "4fb5e26ae42d2fbb",
         "perfrun.js": "bd435892ed97a663"
-      }
-    },
-    {
-      "key": "ships",
-      "api": 1,
-      "title": "Spaceships",
-      "desc": "A little spaceship for each person in a headset, flown with the right stick in the room's own space and seen by everyone in a shared room: shoot, shield, boost, pickups and drones. Launched from the headset menu or by clicking the right stick twice; A boosts.",
-      "entry": "ships.js",
-      "sounds": "sounds.js",
-      "needs": 373,
-      "load": "xr",
-      "controls": [
-        "stick2",
-        "a"
-      ],
-      "menu": {
-        "label": "Spaceship",
-        "note": "A little ship flown with your right stick, seen by everyone here. Or click the right stick twice."
-      },
-      "room": true,
-      "version": "1",
-      "authors": "The app's own (from v132)",
-      "fp": "92e3269b78495212",
-      "bytes": 95412,
-      "files": {
-        "extra.json": "2ee39b697ab177d4",
-        "ships.js": "ba5ca29bb1e06bf5",
-        "sounds.js": "668f1d3bad86bb7a"
       }
     },
     {

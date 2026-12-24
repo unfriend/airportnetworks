@@ -1220,7 +1220,8 @@
     code: () => C.code || '', room: () => !!(C.code && R.session && R.aligned), roomM: () => R.m,
     xsend: (key, v) => (C.code && !CAM.on && /^[a-z][a-z0-9-]{1,30}$/.test(key) ? fx('x.' + key, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
     camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(), pres: () => presBlocked(), presSay: () => presSay(-1),
-    menu: on => menuOpen(!!on, 'takes'),   // (v304: takes.js opens the menu at a take's Keep or Drop)
+    // (v304: takes.js opens the menu at a take's Keep or Drop; v405: chooser.js closes one that is open as it opens)
+    menu: (on, why) => { if (on || PNL.open) menuOpen(!!on, why || 'takes'); },
   };
   if (HOST.extras) HOST.extras.link(LINK);
   // (the same link for the shell's modules loaded later, on demand: the VR goggles' flight.js, v197)

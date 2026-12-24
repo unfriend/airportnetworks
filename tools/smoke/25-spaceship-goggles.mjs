@@ -12,7 +12,10 @@ const shipsHere = () => shipsAsked || (shipsAsked = fetch(base + 'extras/index.j
 // (passed over, the block counts as run and its line starts 'skip ', which tools/smoke-all.mjs reads as skipped, not EMPTY)
 block('spaceship', { timeout: 1200 }, async () => { if (await shipsHere()) return; stepRan(); console.log('skip spaceship: no spaceship extra in this copy (extras/ships/ is not listed in extras/index.json)'); });
 block('spaceship', async () => { if (!(await shipsHere())) return;
-  const sp = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  // (the spaceship the only extra here that claims a control: with another beside it the right stick's double click asks
+  // which, the block chooser's part, 25a-chooser.mjs. No service worker: it would answer the index past the route)
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), sp = await ctx.newPage();
+  await sp.route('**/extras/index.json*', async r => { const j = await (await r.fetch()).json(); j.extras = j.extras.filter(e => e.key === 'ships' || !(e.controls || []).length); await r.fulfill({ json: j }); });
   sp.on('pageerror', e => errors.push('spaceship: ' + (e.stack || e.message)));
   sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('spaceship: ' + m.text()); });
   const tick = (n, ms) => sp.evaluate(([n, ms]) => window.__wtick(n, ms), [n || 1, ms || 1000 / 60]);
@@ -554,7 +557,7 @@ block('spaceship', async () => { if (!(await shipsHere())) return;
     if (!(tris > 50 && tris < 600)) bad.push('the ship has ' + tris + ' triangles');
     if (bad.length) errors.push(...bad.map(b => 'spaceship: ' + b));
   });
-  await sp.close();
+  await ctx.close();
 });
 
 // The VR goggles (v197; flight.js, HOST.flight, the shell's own game, and the studio's shape of kind 'goggles',

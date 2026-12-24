@@ -80,7 +80,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   from `tools/shell/shared/`; its units: `tools/shell/units.json`.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
-- `sfx.js` and the shell's modules (`occlusion.js`, `flight.js`, `ik.js`, `bodies.js`, `output.js`),
+- `sfx.js` and the shell's modules (`occlusion.js`, `flight.js`, `chooser.js`, `ik.js`, `bodies.js`, `output.js`),
   loaded on demand by `HOST.mods` and run only when they match `MODS_FP`: after editing one, run
   `node tools/release.mjs`.
 - `extras/<key>/` - the extras (`HOST.extras`): games (`extras/ships/`) and developer tools (`notebook/`, `takes/`,
@@ -208,8 +208,8 @@ words and the faults behind them: `docs/history.md` ("AGENTS.md's rules as they 
   headset's eyes are the shell's").
 - Story code never moves `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` before re-placing and
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
-  stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`) or the right stick's double click: they are
-  kept for extras (`extras/`).
+  stories wait on `xrWalking()`. No story reads A, X, B or Y (`buttons[4]`, `[5]`) or the right stick's double click: they
+  are kept for extras (`extras/`) and the shell.
 - In a headset a close view is fitted to where the wearer's head was when the scene was placed (the rig's origin),
   never to the live head: no `keepClear` set and no part a story's own cap guards comes nearer than 0.35 m to that
   point. Nothing in any story moves, shrinks, pushes away, hides or fades to nothing because a head comes close, and

@@ -9,17 +9,17 @@
 - 400: Cross-checks with pinned libraries (2.4 KB)
 - 420: Listing the tests and the docs' tools (8.5 KB)
 - 508: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 564: The smoke test (`tools/smoke.mjs`) (103.3 KB)
-  - 644: Smoke blocks (57.8 KB)
-  - 732: `--only <words>` and `--block <id>` (2.8 KB)
-  - 758: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 768: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1072: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
-- 1197: Other tools (64.1 KB)
-- 1273: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1285: Known red results on this machine (33.3 KB)
-- 1350: Traps for a test writer (12.2 KB)
-- 1463: Useful URL hashes and the console (4.8 KB)
+- 564: The smoke test (`tools/smoke.mjs`) (104.2 KB)
+  - 644: Smoke blocks (58.8 KB)
+  - 733: `--only <words>` and `--block <id>` (2.8 KB)
+  - 759: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 769: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1073: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.2 KB)
+- 1198: Other tools (64.1 KB)
+- 1274: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1286: Known red results on this machine (33.3 KB)
+- 1351: Traps for a test writer (12.2 KB)
+- 1464: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -669,7 +669,8 @@ tablets, iPhone) and `old links`.
 | `away idle` | own page, 1-2 min | the away lines (`xrIdle`) in every story and page; what the airports, qubits and flock do at a station and away; since v270 the cards are read through `HOST.home.cards()` and `parts().land` (mode `hosted`), and the studio has its own expected lines 4, 6 and 8 (`OWN.studio`: `walkTop`, `LOOKS.unhide`, `pT`), the block having been red on them before |
 | `uploads` | own page, 1-2 min | a paused story sends no buffer to the graphics card; the robots' floor goes as trail boxes |
 | `stick moving` | own page, 1-2 min, 12 steps | moving with the sticks, smooth turning, the menu on a stick click, an anchor not moving with you; and since v270 the sticks while a grip carries (airports and flock, by numbers with the hands at the seat, never the origin: spin at two elevations with the pole check, tilt, size by 2^(1/3) a step and its clamps at 4 and 0.25, push by e^0.75, the trigger swap, `trigFree`, the other controller's explore stick untouched, a ship's claim reading nothing, no allocation inside `carry`, Free moving off as a pure yaw kept after release and no jump when switched mid-carry, the panel's push and spin and never a size, the flock's scene never carried; the dive's carry outside Around you; moving with the sticks on: only the carrying controller steers) and the hint fit: seven stories' `xrHint` at most 2 lines at 22 px, the pass story's `xr.hint*` in both languages at most 3 lines at 21 px, `gripHint`'s words in shared.js. Its last step reads every story's program as the shell puts it together (v283: `HOST.engine.assemble` of a main.js in the form), and a made-up program without the `xrWalking` line must be named |
-| `spaceship` | own page, about 30 s | the spaceship extra (`extras/ships/`, v373; the test reaches it as `SHIP`, `HOST.extras.get('ships')`): launch, steering, boost, shield and health, drones, pickups, relay time, its menu row `extra:ships`. Passed over with one `skip spaceship: ...` line when `extras/index.json` does not list it (a copy without the folder; `smoke-all.mjs` counts it skipped, ok). Timing-sensitive: its steps wait past the first second (test fix at 8c59e50) |
+| `spaceship` | own page, about 30 s | the spaceship extra (`extras/ships/`, v373; the test reaches it as `SHIP`, `HOST.extras.get('ships')`): launch, steering, boost, shield and health, drones, pickups, relay time, its menu row `extra:ships`. It sees no other extra that claims a control (its page's index is filtered), so the double click is the ship's own. Passed over with one `skip spaceship: ...` line when `extras/index.json` does not list it (a copy without the folder; `smoke-all.mjs` counts it skipped, ok). Timing-sensitive: its steps wait past the first second (test fix at 8c59e50) |
+| `chooser` | own page, about 35 s, nine steps | the chooser (`chooser.js`, v405; `docs/agents/shell.md`, "The chooser") and the slot's controls with several claimants, with two stand-in extras of the test's own (`pet`, `kite`: the page's `extras/index.json` answered in the test, never under `extras/`; no service worker, which would answer past the route): opened by the right stick clicked twice, where it stands from the head, drawn; the stick's steps, its repeat and its ends, a click that waits for its second; the one that is out marked, swapped, put away; every way it closes; both rays, a pinch; a refusal said on the plate, a late miniature; B's rules with and without the notebook's hold (a stand-in `HOST.notes`), a button down as its controller appears, another holder; one claimant alone as before; the spaceship's plate and flight beside another |
 | `goggles` | own page, 640 x 400, about 1 min | the studio's VR goggles: taken by the grip, on at the face, nothing written, the controllers the shell's holder's (`flight`; the spaceship refused where it is here); `flight.js` loaded; (v373) goggles naming an extra: the record's `game`, the card's *They start* row, one not here said so |
 | `occlusion` | own page | real-world occlusion with a pretend AR depth layer: hidden where nearer, both eyes, smooth edges, sleep and wake, watchdog, context loss; while AR's ladder asks for less (v327) no depth asked for, the Debug line and the row's note saying why (none while the mode hides nothing), the row's press asking for everything again and keeping the mode, then saying to enter AR again; the room scan with nothing in it at its first merge (v327's fix: no *Occlusion: the room* warning, the merge counted, the wall merged once it comes). Depth is never paused. Since plan row OL (16 December 2026) its `occl` events in the run log, through a stand-in run (`HOST.notes`'s `running` and `runEvent` alone) from the short hide to the context's loss: the wake's `renew` and `back`, the Debug line's `state` (granted, stopped, gave up, none at the session's end), the one `gave up`, each `mode` with what changed it (`scene`, `story change`, `menu`) and the new session's `session`. Like the rest of the block, it needs `occlusion.js` to match `MODS_FP` |
 | `eye lock` | own page | (v228) the shell's lock on a headset's eye cameras: a draw hook calling `getWorldDirection` ... `updateWorldMatrix` on them leaves them where three.js put them (VR, after a change of story, AR), and a frame left drawing elsewhere is put back (see the paragraph above the table) |

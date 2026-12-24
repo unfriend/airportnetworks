@@ -214,6 +214,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (`HOST.shellLink`), called from the session's frame hook ("Takes: record and play" in shell.md). `tools/takes/make.mjs` -
   synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
   `--copy <scenes folder>` a copy with two takes for a test relay.
+- `chooser.js` - what the right stick's double click opens while two or more extras claim it (`HOST.chooser`, v405): a plate
+  an extra with its live miniature, loaded on demand by `HOST.mods` (`chooser`) as a headset session begins; "The chooser"
+  in `docs/agents/shell.md`.
 - `flight.js` - the VR goggles' game (`HOST.flight`, v197): a flight through the cell of *Back into the cell*, the
   shell's own, loaded on demand by `HOST.mods` (`flight`; the studio asks by its old name, `HOST.flightLoad()`, for its
   goggles); "VR goggles" in

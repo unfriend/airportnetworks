@@ -64,8 +64,9 @@ async function shipsRound() {
     const at = [await A.evaluate(() => (HOST.collab.live() || {}).id), await B.evaluate(() => (HOST.collab.live() || {}).id)];
     const keys0 = (await roomInfo(rc)).keys, seq0 = (await roomInfo(rc)).seq;
     for (const H of [A, B]) await effects(H);
-    // ---- A launches (the right stick clicked twice); B sees its ship, smoothed, by the relay's clock
-    await A.evaluate(() => { const X = window.__xr, b = X.R.gamepad.buttons[3]; for (let k = 0; k < 2; k++) { b.pressed = true; X.step(); b.pressed = false; X.step(); } SHIP.debug.freeze(true); SHIP.debug.track(true); });
+    // ---- A launches (the right stick clicked twice; by name where another extra claims that too, as the double click then
+    // asks which: smoke's block chooser); B sees its ship, smoothed, by the relay's clock
+    await A.evaluate(() => { const X = window.__xr, b = X.R.gamepad.buttons[3]; if (HOST.extras.claimants('stick2').length > 1) SHIP.launch(true); else for (let k = 0; k < 2; k++) { b.pressed = true; X.step(); b.pressed = false; X.step(); } SHIP.debug.freeze(true); SHIP.debug.track(true); });
     await B.evaluate(() => SHIP.debug.freeze(true));
     await both(1500);
     const a1 = await ss(A);
