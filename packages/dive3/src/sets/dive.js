@@ -274,7 +274,7 @@ function diveGround() {
   PL.setGround(FORMS.anchor('ground'));
   if (DIVE.bg) return;
   const g = new THREE.SphereGeometry(DIVE.far, 24, 16); g.userData = { box: [[0, 0, 0], [1, 1, 1]], thickMax: 1 };
-  const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g }));
+  const m = DIVE.bg = new THREE.Mesh(g, D3.mat('haze', { geo: g })); while (D3.lean && D3.lean(m.material));
   m.name = 'd3:back'; m.frustumCulled = false; m.renderOrder = 1000; DIVE.root.add(m);
 }
 // The load's turns (e7_app.js, loadStep): in a headset about 4 ms after each displayed frame, 40 ms a task on a page. Whatever
@@ -289,6 +289,12 @@ const diveFoot = () => PL.body.blanketTop - PL.body.Fo[2] - 0.012;
 function* diveOf(v) { return v && typeof v.next === 'function' ? yield* v : v; }
 // a model's materials, a step each: FORMS.figure(name, yield* diveMats(name, l => D3.mat(..)))
 function* diveMats(name, make) { const M = []; for (let l = 0; l < FORMS.levels(name); l++) { M.push(make(l)); yield; } return l => M[l]; }
+// what is built is drawn with texts of its own only, no word more than they need (D3.lean), a material a step
+function* diveLean(...all) {
+  const M = new Set(), add = m => { if (m && m.isMaterial) M.add(m); };
+  for (const x of all) if (Array.isArray(x)) x.forEach(add); else if (x) x.traverse(o => { [].concat(o.material, (o.userData && o.userData.alt) || []).forEach(add); });
+  if (D3.lean) for (const m of M) { while (D3.lean(m)) yield; yield; }
+}
 // one level's geometry, this turn's part of it: true while it has more. build() is best a generator, `*build(K, F) { .. yield; .. }`,
 // with a yield after every 1 ms of work or less; one that returns true while it has more still does, a call a turn
 function diveBuild(K, k) {
@@ -297,7 +303,8 @@ function diveBuild(K, k) {
     if (!s.run) { const b = s.build(K, DIVE.F[k]); if (!b || typeof b.next !== 'function') { if (b === true) return true; } else s.run = b; }
     if (s.run && !diveGo(s.run)) return true;
   }
-  s.run = null; s.stood = true; return last && AROUND.build();
+  s.run = null; s.stood = true; if (last && AROUND.build()) return true;
+  if (!s.lean) s.lean = diveLean(s.group, s.mats, last && AROUND.group); return !diveGo(s.lean);
 }
 // a set's point sizes follow its scale: a material that shares the kit's uPx gets the set's own, uPx times s
 function divePx(set, s) {

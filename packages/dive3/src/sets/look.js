@@ -9,7 +9,7 @@
 //               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring)
 //   D3.melt(m, here, over, w)  a change of level as a true blend   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
 //   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
-//   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.prep()  D3.curve(x)
+//   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.lean(material)  D3.prep()  D3.curve(x)
 // All light is worked out in the content's frame, linear, once a pixel, for each eye: no three.js lights, no tone mapping by
 // three.js, no hashed noise; derivatives only for the width of a pixel at an edge and at a highlight. Every edge a material cuts (the
 // plane, the cap and its line, uGone) is a share of the pixel, d3Cov, given to the card as coverage (cover() below). The curve is after Hejl and Burgess-Dawson; the tangent frame Duff and others
@@ -36,9 +36,9 @@ const D3_MOOD = [
   { Z: 2.6, key: ['#ffd4a4', 2.95, 270, 22, 0], fill: ['#7c9ad0', 1.18], bounce: ['#6b5f33', 0.61], med: '#c3b8a6', top: '#5c90cc', haze: .02, exp: .58, ap: .30, fh: 0, lamps: 0, sky: ['#c4d4f0', .8], rim: ['#dfe6ff', .15], thru: ['#dcee6c', 1.8], strip: [60, 35, .50], soft: .18 },
   { Z: .4, key: ['#ffd4a4', 3.0, 270, 23, 0], fill: ['#7c9ad0', 1.18], bounce: ['#655136', 0.62], med: '#c3b7a6', top: '#5c90cc', haze: .0025, exp: .58, ap: .47, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#efc05c', 1.8], strip: [57, 35, .50], soft: .19 },
   { Z: -.5, key: ['#ffdeb8', 2.9, 270, 32, 0], fill: ['#7f9ccc', 1.18], bounce: ['#5c3a2c', 0.65], med: '#c0b8aa', top: '#5c90cc', haze: .0015, exp: .58, ap: .55, fh: 0, lamps: 0, sky: ['#c4d4f0', .9], rim: ['#dfe6ff', .15], thru: ['#ff7a40', 1.6], strip: [55, 35, .50], soft: .20 },
-  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#2c1511', top: '#1b0d0d', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.2, key: ['#ffdcb8', 2.8, 270, 36, 0], fill: ['#8286b0', 1.04], bounce: ['#7a2c22', 0.77], med: '#2f1514', top: '#1f0d0f', haze: .05, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b8b4ff', .14], thru: ['#ff5a38', 1.4], strip: [50, 35, .45], soft: .20 },
   // (the medium of these two is the dark the way in ends in: until then the park's evening stands before it, less and less of it, D3.dusk)
-  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#2c1511', top: '#1b0d0d', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
+  { Z: -1.42, key: ['#ffdcb9', 2.8, 272.3, 36.8, .08], fill: ['#8486b0', 1.04], bounce: ['#792b22', 0.78], med: '#321516', top: '#220d11', haze: .052, exp: .60, ap: .60, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b7b3ff', .14], thru: ['#ff5a39', 1.4], strip: [50, 35, .45], soft: .20 },
   { Z: -1.9, key: ['#ffdfbf', 2.8, 286.7, 41.6, .56], fill: ['#8f87ae', 1.01], bounce: ['#712321', 0.83], med: '#3a1519', top: '#2a0d14', haze: .061, exp: .60, ap: .57, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b4adff', .14], thru: ['#ff573c', 1.34], strip: [50, 35, .45], soft: .20 },
   { Z: -2.5, key: ['#ffe2c4', 2.8, 300, 46, 1], fill: ['#9a88ac', 0.99], bounce: ['#6a1c20', 0.88], med: '#3b141c', top: '#2a0d16', haze: .07, exp: .60, ap: .55, fh: .4, lamps: 0, sky: ['#cfdcff', 1.1], rim: ['#b0a8ff', .14], thru: ['#ff5440', 1.3], strip: [50, 35, .45], soft: .20 },
   { Z: -4.0, key: ['#ffe6cf', 2.7, 300, 46, 1], fill: ['#9894b8', 0.99], bounce: ['#6a2c2c', 0.85], med: '#3a1a28', top: '#26101e', haze: .08, exp: .60, ap: .65, fh: .4, lamps: 0, sky: ['#cfe0ff', 1.1], rim: ['#b0b0ff', .15], thru: ['#ff6a50', 1.3], strip: [50, 35, .45], soft: .22 },
@@ -121,10 +121,10 @@ const D3 = (() => {
   const EVE = [[5.4, 0, 0, 0, 0], [4.6, .20, .110, .040, 0], [3.3, .46, .250, .080, 0], [2.7, .50, .275, .095, 1], [-1.2, .46, .260, .10, 1], [-1.33, 0, 0, 0, 0]];
   // (and the lawn's own haze low down, over the medium's, linear: what closes there closes a little into its green, not into milk; the blanket's end and the legs go into the same haze, so no more than a touch)
   const LOW = [-.035, -.015, -.055];
-  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue; med, top: the dark it goes into, which whoever lies on the lawn goes into at once: BODY_FAR, body.js)
+  // (dim: what is left of the park's evening, k its share, v what that makes of red, green and blue: it goes out by way of the blue hour, or the lawn is a muddy olive half way; med, top: the dark it goes into, which whoever lies on the lawn goes into at once: BODY_FAR, body.js)
   const dim = { k: 1, v: new THREE.Vector3(1, 1, 1), med: new THREE.Vector4(), top: new THREE.Vector3() }, dusk = Z => { const x = 1 - step3((DUSK[0] - Z) / (DUSK[0] - DUSK[1])); return Math.pow(x, 2.2); };
   function goDark(Z, ar) {
-    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, .92), k, Math.pow(k, 1.12)), n = row(Math.min(Z, NIGHT), M3);
+    const k = dim.k = ar || Z >= DUSK[0] ? 1 : dusk(Z), v = dim.v.set(Math.pow(k, 1.2), k, Math.pow(k, .84)), n = row(Math.min(Z, NIGHT), M3);
     dim.med.set(n[COL.med], n[COL.med + 1], n[COL.med + 2], ar ? 1 : 0); dim.top.set(n[COL.top], n[COL.top + 1], n[COL.top + 2]); if (k === 1 || Z < DUSK[1]) return;
     const d = row(Math.max(Z, DAY), M2), m = u.uMed.value, t = u.uTop.value, c = COL.med, e = COL.top, o = 1 - k, w = u.uEve.value, l = u.uMead.value;
     m.set(n[c] * o + d[c] * v.x, n[c + 1] * o + d[c + 1] * v.y, n[c + 2] * o + d[c + 2] * v.z, m.w); t.set(n[e] * o + d[e] * v.x, n[e + 1] * o + d[e + 1] * v.y, n[e + 2] * o + d[e + 2] * v.z);
@@ -571,6 +571,7 @@ void d3Face(inout Surf s, vec3 L) {
   const MELT = {
     soft: '  if (vMelt < 1.0) gl_FragColor.a *= clamp(vMelt, 0.0, 1.0);',   // (times what is there: AR's far band is a share of alpha too)
     blend: '  if (vMelt < 1.0) gl_FragColor *= clamp(vMelt, 0.0, 1.0);',
+    lean: /if\(vMelt<1\.0\)d3Out(?:\.a)?\*=clamp\(vMelt,0\.0,1\.0\);/,
   };
   const FMAIN = `
 float d3Cut = 0.0;
@@ -676,6 +677,12 @@ void main() {
     return `void d3Body(inout Surf s, vec3 L) { ${b.join(' ')} }\n`;
   };
 
+  // three.js puts nothing before these texts (RawShaderMaterial): its own names, its precision and GLSL 3's words for the old ones stand here. So a
+  // program is its text alone, and two materials that differ by a side or by how they blend share one
+  const PRECISE = ['float', 'int', 'sampler2D', 'sampler2DArray'].map(t => `precision highp ${t};\n`).join('');
+  const HEADV = PRECISE + '#define attribute in\n#define varying out\n#define texture2D texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix;\nuniform vec3 cameraPosition;\nattribute vec3 position;\n';
+  const HEADF = PRECISE + '#define varying in\n#define texture2D texture\n#define gl_FragColor d3Out\nout highp vec4 d3Out;\n';
+
   // =============================================================== materials ==
   // the families: the light's text and the line that uses it; lim: operations a pixel with the set's body, and reads (the
   // plan's table, section 4); cut: what a cap may add by its inside test
@@ -757,7 +764,7 @@ void main() {
           + FMAIN.replace('D3_LINE_TEXT', () => (cap ? LINE : '')).replace('D3_BODY_TEXT', () => tidy(o.body) || bodyOf(fam, d)).replace('D3_INSIDE', () => INSIDE[inside] || '').replace('D3_OUT', () => F.out);
       }
     }
-    const m = new THREE.ShaderMaterial({ name: 'd3-' + fam, defines: d, uniforms: U, vertexShader: vs, fragmentShader: fs });
+    const m = new THREE.RawShaderMaterial({ name: 'd3-' + fam, glslVersion: THREE.GLSL3, defines: d, uniforms: U, vertexShader: HEADV + vs, fragmentShader: HEADF + fs });
     m.side = fam === 'haze' ? THREE.BackSide : both ? THREE.DoubleSide : o.side === THREE.BackSide ? THREE.BackSide : THREE.FrontSide;
     if (fam === 'glass' || fam === 'lamp') { m.transparent = true; m.depthWrite = false; m.premultipliedAlpha = true; m.blending = fam === 'lamp' ? THREE.AdditiveBlending : THREE.NormalBlending; }
     if (fam === 'haze') m.depthWrite = false;
@@ -911,22 +918,68 @@ void main() {
     return r.done;
   }
 
-  // ========================================================= counting the cost ==
-  // D3.ops(material) -> { v, f, reads }: a stage's operations by the plan's rule, read from its text: 1 for each arithmetic
-  // operation a component, 4 for a root, a normalize, an exp2, a sine, 8 for a pow, nothing for a read or a constant sum; of two
-  // branches the dearer. Its own small reader of GLSL: declarations, if, for with whole numbers, calls; anything else throws.
-  const WIDTH = { float: 1, bool: 1, int: 1, vec2: 2, vec3: 3, vec4: 4, bvec2: 2, bvec3: 3, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0 };
-  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3 };
-  const BUILT = { gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
-  function count(src, defs) {
+  // ==================================================== the text a card is given ==
+  // The words of a text as this material has it: comments gone, #ifdefs decided, #defines put in.
+  const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|[+\-*/]=|[-+*/(){};,.<>?:=!\[\]]/g;
+  function words(src, defs) {
     const on = [], mac = Object.assign({}, defs), out = [];
     for (const l of src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').split('\n')) {
       const m = l.match(/^\s*#\s*(ifdef|ifndef|else|endif|define)\s*(\w*)\s*(.*)$/);
       if (!m) { if (on.every(Boolean)) out.push(l); continue; }
       if (m[1] === 'ifdef') on.push(mac[m[2]] !== undefined); else if (m[1] === 'ifndef') on.push(mac[m[2]] === undefined); else if (m[1] === 'else') on.push(!on.pop()); else if (m[1] === 'endif') on.pop(); else if (on.every(Boolean)) mac[m[2]] = m[3];
     }
-    const TK = /[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?\.?|<=|>=|==|!=|&&|\|\||\+\+|[+\-*/]=|[-+*/(){};,.<>?:=!\[\]]/g;
-    const T = out.join('\n').match(TK).flatMap(t => (mac[t] !== undefined && /^[A-Za-z_]/.test(t) ? String(mac[t]).match(TK) || [] : [t])).filter(t => !['highp', 'mediump', 'lowp', 'flat', 'const', 'smooth'].includes(t));
+    const all = out.join('\n'), T = all.match(TK) || []; if (T.join('').length !== all.replace(/\s+/g, '').length) throw new Error('D3: a sign in a shader that words() does not know');
+    return T.flatMap(t => (mac[t] !== undefined && /^[A-Za-z_]/.test(t) ? String(mac[t]).match(TK) || [] : [t]));
+  }
+  // What `main` does not come to is left out, function by function and name by name, and no define is left: so materials whose texts come to the same share
+  // one program. gone: what the pixels never read of the corners' work, a name of its own then and nothing handed over. Each kept thing on a line of its own (what a driver says names it)
+  // LEAN: a text's own number (sum, of the text as it was) -> { v, f }. given(list, of): those data/shaders.bin has (src/shaders.mjs), so that the load has only to look them up
+  const LEAN = new Map(), EDGY = /\w/, given = (list, of) => { for (const k in of) LEAN.set(k, { v: list[of[k]][0], f: list[of[k]][1] }); };
+  const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  function shake(T, gone) {
+    const D = [], by = new Map(); let i = 0, n = 0;
+    const add = (names, text, o) => { const d = Object.assign({ names, text, keep: false }, o); D.push(d); for (const k of names) { const l = by.get(k); if (l) l.push(d); else by.set(k, [d]); } };
+    while (i < T.length) {
+      const a = i; let deep = 0, body = false; for (; i < T.length; i++) { const t = T[i]; if (t === '{') { deep++; body = true; } else if (t === '}') { if (!--deep && T[a] !== 'struct') { i++; break; } } else if (t === ';' && !deep) { i++; break; } }
+      const w = T.slice(a, i); if (w[0] === ';') continue;
+      if (w[0] === 'precision') { D.push({ names: [], text: w, keep: true }); continue; }
+      if (w[0] === 'struct') { add([w[1]], w); continue; }
+      const p = w.indexOf('('), e = w.indexOf('='); if (p > 0 && (e < 0 || p < e)) { if (body) add([w[p - 1]], w); continue; }   // (a function; one only announced is not needed: each stands before its use)
+      // (a list of names, one by one: uniform highp vec3 a, b; vec2 a = vec2(1.0), b)
+      let q = 0; while (/^(?:uniform|in|out|flat|const|highp|mediump|lowp)$/.test(w[q])) q++;
+      const head = w.slice(0, q + 1), l = []; let c = [], d2 = 0; for (const t of w.slice(q + 1, -1)) { if (t === '(' || t === '[') d2++; else if (t === ')' || t === ']') d2--; if (t === ',' && !d2) { l.push(c); c = []; } else c.push(t); } l.push(c);
+      for (const x of l) add([x[0]], [...head, ...x, ';'], { head, list: x });
+    }
+    const go = ['main']; while (go.length) for (const d of by.get(go.pop()) || []) { if (d.keep) continue; d.keep = true; for (const t of d.text) if (by.has(t)) go.push(t); }
+    const read = new Set(), out = []; let last = null;
+    for (const d of D) {
+      if (!d.keep) continue; n++; let h = d.head; const io = h && (h.includes('in') || h.includes('out')); if (io && h.includes('in')) read.add(d.names[0]);
+      if (io && gone && h.includes('out') && gone(d.names[0])) h = h.filter(t => t !== 'out' && t !== 'flat');
+      if (h) { const k = h.join(' '); if (last && last.k === k) { last.t.push(',', ...d.list); continue; } last = { k, t: [...h, ...d.list] }; out.push(last.t); } else { last = null; out.push(d.text); }
+    }
+    const line = w => { let s = ''; for (const t of w) s += (s && EDGY.test(s[s.length - 1]) && EDGY.test(t[0])) || (t[0] === '-' && s.endsWith('-')) || (t[0] === '+' && s.endsWith('+')) || (/^\d/.test(t) && s.endsWith('.')) ? ' ' + t : t; return s; };
+    return { text: out.map(w => line(w) + (w[w.length - 1] === ';' || w[w.length - 1] === '}' ? '' : ';')).join('\n') + '\n', read };
+  }
+  // the material's texts so, in place, once all that is said to it has been said (its set is built: diveLean, dive.js); its defines stay to be read in userData.d3.defs
+  // (a text not known yet takes two calls, a stage each: true while there is more)
+  let half = null;
+  function lean(m) {
+    const d = m.userData.d3; if (!d || d.defs || !m.isRawShaderMaterial) return false;
+    const key = sum(JSON.stringify(m.defines) + m.vertexShader + m.fragmentShader); let L = LEAN.get(key);
+    if (!L && !(half && half.key === key)) { half = { key, f: shake(words(m.fragmentShader, m.defines)) }; return true; }
+    if (!L) { const f = half.f; half = null; LEAN.set(key, L = { f: f.text, v: shake(words(m.vertexShader, m.defines), n => n !== 'd3Out' && !f.read.has(n)).text }); }
+    d.defs = m.defines; m.defines = {}; m.vertexShader = L.v; m.fragmentShader = L.f; return false;
+  }
+
+  // ========================================================= counting the cost ==
+  // D3.ops(material) -> { v, f, reads }: a stage's operations by the plan's rule, read from its text: 1 for each arithmetic
+  // operation a component, 4 for a root, a normalize, an exp2, a sine, 8 for a pow, nothing for a read or a constant sum; of two
+  // branches the dearer. Its own small reader of GLSL: declarations, if, for with whole numbers, calls; anything else throws.
+  const WIDTH = { float: 1, bool: 1, int: 1, vec2: 2, vec3: 3, vec4: 4, bvec2: 2, bvec3: 3, mat3: 9, mat4: 16, void: 0, sampler2D: 0, sampler2DArray: 0 };
+  const EACH = { abs: 1, min: 1, max: 1, step: 1, floor: 1, fract: 1, sign: 1, mod: 2, sqrt: 4, inversesqrt: 4, exp: 4, exp2: 4, log2: 4, sin: 4, cos: 4, acos: 4, asin: 4, atan: 4, pow: 8, dFdx: 1, dFdy: 1, fwidth: 3 };
+  const BUILT = { d3Out: 4, gl_FragDepth: 1, gl_FragCoord: 4, gl_FrontFacing: 1, gl_PointCoord: 2, gl_FragColor: 4, gl_Position: 4, gl_PointSize: 1, position: 3, normal: 3, uv: 2, modelMatrix: 16, viewMatrix: 16, modelViewMatrix: 16, projectionMatrix: 16, cameraPosition: 3, isOrthographic: 1 };
+  function count(src, defs) {
+    const T = words(src, defs).filter(t => !['highp', 'mediump', 'lowp', 'flat', 'const', 'smooth'].includes(t));
     let i = 0, env = {}, reads = 0; const structs = {}, glob = Object.assign({}, BUILT), fns = {};
     const pk = () => T[i], nx = () => T[i++], eat = x => { if (T[i] !== x) throw new Error('D3.ops: want ' + x + ' got ' + T.slice(Math.max(0, i - 8), i + 5).join(' ')); i++; };
     const R = (w, o, c) => ({ w, o, c });
@@ -974,7 +1027,7 @@ void main() {
       if (t === ';') continue;
       if (t === 'precision') { nx(); eat(';'); continue; }
       if (t === 'struct') { const n = nx(); eat('{'); const f = {}; while (pk() !== '}') { const y = nx(); do { if (pk() === ',') nx(); f[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); } eat('}'); eat(';'); structs[n] = f; continue; }
-      if (t === 'uniform' || t === 'varying' || t === 'attribute') { const y = nx(); do { if (pk() === ',') nx(); glob[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); continue; }
+      if (t === 'uniform' || t === 'in' || t === 'out') { const y = nx(); do { if (pk() === ',') nx(); glob[nx()] = WIDTH[y]; } while (pk() === ','); eat(';'); continue; }
       const n = nx();
       if (pk() !== '(') { i--; do { if (pk() === ',') nx(); glob[nx()] = WIDTH[t]; if (pk() === '=') { nx(); expr(); } } while (pk() === ','); eat(';'); continue; }
       eat('('); env = {}; while (pk() !== ')') { let y = nx(); if (['in', 'out', 'inout'].includes(y)) y = nx(); if (y === 'void') continue; env[nx()] = structs[y] ? y : WIDTH[y]; if (pk() === ',') nx(); } eat(')');
@@ -983,8 +1036,8 @@ void main() {
     }
     return fns.main;
   }
-  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
+  function ops(m) { const v = count(m.vertexShader, m.defines), f = count(m.fragmentShader.replace(MELT.soft, '').replace(MELT.blend, '').replace(MELT.lean, ''), m.defines); return { v: v.o, f: f.o, reads: f.reads }; }
 
-  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, first, prep, curve, uncurve, FAM };
+  return { u, apply, dim, dusk, mood, mat, melt, melting, meltW, leave, AIR, edge: Z => { const v = new THREE.Vector2(); zone(EDGE, Z, v); return v; }, px, lin, ops, limit, lean, given, leaned: () => LEAN, first, prep, curve, uncurve, FAM };
 })();
 if (typeof module !== 'undefined') module.exports = { D3, D3_MOOD };

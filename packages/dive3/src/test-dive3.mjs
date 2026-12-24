@@ -39,6 +39,8 @@
 //                 took more than 8.4 ms of the 11.1 of a frame at 90 a second (SPEC.md section 7)
 //   Q around      what surrounds you from the cell on (sets/around.js): no direction from the seat without its closed wall at any Z from -4.5
 //                 on, the hand-overs too, and the backdrop left out only where that is so; nothing of it within 0.8 m of the seat's eye point, nor before the middle of the view
+//   R programs    data/shaders.bin holds the text of every program the levels draw with, and no other (src/shaders.mjs writes it): the load asks for them one by
+//                 one from its first second on (SPEC.md section 7)
 //   P probes      the bench's still tests (sets/probe.js): off unless the bench's switch dive3.probe names one, and then
 //                 nothing of them is made; each within its family's limit, tris 150,000 triangles in 22 draws; off again,
 //                 everything is as it was; the gate's plans name real ones and its reader's arithmetic holds; then, in headless
@@ -101,6 +103,9 @@ const OPEN = []; run('(() => { if (D3.prep) while (!D3.prep()); diveGround(); DI
 for (const k of G('DIVE_CHAIN')) { const step = run(`(K => diveBuild(K, '${k}'))`); for (let n = 0, more = true; more && n < 100000; n++) { const t0 = process.hrtime.bigint(); more = step(D.K); OPEN.push([k, n, Number(process.hrtime.bigint() - t0) / 1e6]); } }
 run('DIVE_TURN.end = Infinity');
 if (args.includes('--pieces')) { fs.writeSync(1, 'PIECES ' + JSON.stringify(OPEN.map(x => +x[2].toFixed(1))) + '\n'); process.exit(0); }   // (check O's own second and third go)
+// the texts of the programs as the card is given them, each once, and which each material's text comes to (src/shaders.mjs writes them to data/shaders.bin)
+const SHADERS = run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } return JSON.stringify({ list, of }); })()`);
+if (args.includes('--shaders')) { fs.writeSync(1, 'SHADERS ' + SHADERS + '\n'); process.exit(0); }
 D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
@@ -495,6 +500,11 @@ if (want('N')) {
 }
 
 // ------------------------------------------------------------------------------------------------ O opening --
+if (want('R')) {
+  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(SHADERS), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
+  const miss = [...now].filter(x => !has.has(x)).length, idle = [...has].filter(x => !now.has(x)).length;
+  check('R', T && !miss && !idle && JSON.stringify(T['shaders.of']) === JSON.stringify(N.of), T ? `data/shaders.bin has the ${now.size} programs the levels draw with${miss ? `; ${miss} it does not have` : ''}${idle ? `; ${idle} nobody draws with` : ''}${miss || idle ? ': run node packages/dive3/src/shaders.mjs' : ''}` : 'no data/shaders.bin: run node packages/dive3/src/shaders.mjs');
+}
 if (want('O')) {
   const MOST = 8, best = OPEN.map(x => x[2]); let goes = 1, wrong = '';
   for (; goes < 3 && best.some(m => m > MOST); goes++) {

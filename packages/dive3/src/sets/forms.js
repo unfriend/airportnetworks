@@ -71,13 +71,15 @@ const FORMS = (() => {
 
   // ---- reading ----
   const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
+  // (left: what a file still has to come or to be made of it, for ready())
+  const job = (e, f) => { e.left++; jobs.push(ms => { const r = f(ms); if (r !== false) e.left--; return r; }); }, ready = names => names.every(f => files[f] && !files[f].left);
   function load(names) {
-    const mine = turn, want = names.filter(f => !files[f]); for (const f of want) { files[f] = { name: f, buf: null }; waiting++; }
+    const mine = turn, want = names.filter(f => !files[f]); for (const f of want) { files[f] = { name: f, buf: null, left: 1 }; waiting++; }
     const left = new Set(want), here = () => { for (const f of left) byHand(files[f]); left.clear(); };
     // (whole addresses: a Worker made from text has no folder of its own)
     if (want.length && !away(unpack, want.map(f => { const u = pkgUrl('data/' + f + '.bin'); return [f, typeof location === 'undefined' ? u : new URL(u, location.href).href]; }), v => {
       if (mine !== turn || !left.delete(v.name)) return; const e = files[v.name]; if (v.err) { byHand(e); return; }   // (a file it could not read is asked for once more here, and says why)
-      e.buf = v.buf; e.head = v.head; e.pics = v.pics; jobs.push(() => open(e)); waiting--;
+      e.buf = v.buf; e.head = v.head; e.pics = v.pics; job(e, () => open(e)); e.left--; waiting--;
     }, () => { if (mine === turn) here(); })) here();
     return done;
   }
@@ -85,7 +87,7 @@ const FORMS = (() => {
   function byHand(e) {
     const mine = turn, f = e.name;
     fetch(pkgUrl('data/' + f + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip)
-      .then(b => { if (mine !== turn) return; e.buf = b; jobs.push(() => open(e)); waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
+      .then(b => { if (mine !== turn) return; e.buf = b; job(e, () => open(e)); e.left--; waiting--; }).catch(x => { if (mine !== turn) return; failed = failed || new Error(`data/${f}.bin: ${x.message}`); waiting--; });
   }
   // one slice: at most about `ms`; true when everything is in
   function done(ms = 10) {
@@ -100,11 +102,11 @@ const FORMS = (() => {
     for (const k in h.anchors) once(anchors, k, { v: h.anchors[k] });
     for (const k in h.tables) once(tables, k, { v: h.tables[k], view, is: null });
     stats[e.name] = h.stats || {}; for (const k in h.stats) if (h.stats[k] && h.stats[k].px) stats[k] = h.stats[k];
-    for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => jobs.push(() => { L[i] = geoOf(k + ' ' + i, l, view); })); }
+    for (const k in h.meshes) { const L = []; once(meshes, k, L); h.meshes[k].forEach((l, i) => job(e, () => { L[i] = geoOf(k + ' ' + i, l, view); })); }
     for (const k in h.crowds) { const c = h.crowds[k], A = c.arrays; once(crowds, k, { of: c.of, n: c.n, pos: view(A.iPos), quat: view(A.iQuat), tint: view(A.iTint), win: view(A.iWin), geos: [] }); }
     // (the Worker's pictures are plain bytes by now)
-    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => jobs.push(() => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, one(k) ? THREE.RedFormat : THREE.RGBAFormat), name, colour && !one(k), h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
-    for (const k in h.maps) { const m = h.maps[k], part = a => createImageBitmap(new Blob([new Uint8Array(e.buf, base + a[0], a[1])], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); picture(k, m, part); }
+    if (e.pics) { for (const k in e.pics) { const p = e.pics[k], put = (q, name, colour) => job(e, () => { texs[name] = texOf(new THREE.DataTexture(new Uint8Array(q.buf), q.w, q.h, one(k) ? THREE.RedFormat : THREE.RGBAFormat), name, colour && !one(k), h.maps[k]); }); if (p.nrm) put(p.nrm, k + '.nrm', false); if (p.col) put(p.col, k, true); } e.pics = null; return; }
+    for (const k in h.maps) { const m = h.maps[k], part = a => createImageBitmap(new Blob([new Uint8Array(e.buf, base + a[0], a[1])], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); picture(e, k, m, part); }
   }
   function geoOf(name, l, view) {
     const g = new THREE.BufferGeometry(); g.name = name;
@@ -116,13 +118,13 @@ const FORMS = (() => {
   }
   // a picture: the browser reads it off the main thread; colour and alpha come apart (so neither is spoilt by the other)
   // and are joined here, a few rows at a time
-  function picture(name, m, part) {
-    const mine = turn, want = [m.col, m.alpha, m.nrm].map(a => (a ? part(a).then(b => { if (mine === turn) open_.add(b); else shut(b); return b; }) : null)); waiting++;
+  function picture(e, name, m, part) {
+    const mine = turn, want = [m.col, m.alpha, m.nrm].map(a => (a ? part(a).then(b => { if (mine === turn) open_.add(b); else shut(b); return b; }) : null)); waiting++; e.left++;
     Promise.all(want).then(([col, alpha, nrm]) => {
-      if (mine !== turn) return; waiting--; if (nrm) jobs.push(() => { texs[name + '.nrm'] = texOf(new THREE.Texture(nrm), name + '.nrm', false, m); });
-      const lone = one(name); if (!col) return; if (!alpha && !lone) { jobs.push(() => { texs[name] = texOf(new THREE.Texture(col), name, true, m); }); return; }
+      if (mine !== turn) return; waiting--; e.left--; if (nrm) job(e, () => { texs[name + '.nrm'] = texOf(new THREE.Texture(nrm), name + '.nrm', false, m); });
+      const lone = one(name); if (!col) return; if (!alpha && !lone) { job(e, () => { texs[name] = texOf(new THREE.Texture(col), name, true, m); }); return; }
       const w = col.width, h = col.height, out = new Uint8Array((lone ? 1 : 4) * w * h), ctx = b => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); shut(b); return x; };
-      let A = null, B = null, y = 0; jobs.push(() => { A = ctx(col); }, () => { if (alpha) B = ctx(alpha); }, ms => {
+      let A = null, B = null, y = 0; job(e, () => { A = ctx(col); }); job(e, () => { if (alpha) B = ctx(alpha); }); job(e, ms => {
         const t0 = performance.now(); while (y < h && performance.now() - t0 < ms) { const r = Math.min(16, h - y), a = A.getImageData(0, y, w, r).data; if (lone) { for (let i = 0, o = w * y; i < w * r; i++) out[o + i] = a[4 * i]; y += r; continue; } const b = B.getImageData(0, y, w, r).data, o = 4 * w * y; for (let i = 0; i < 4 * w * r; i += 4) { out[o + i] = a[i]; out[o + i + 1] = a[i + 1]; out[o + i + 2] = a[i + 2]; out[o + i + 3] = b[i]; } y += r; }
         if (y < h) return false; texs[name] = texOf(new THREE.DataTexture(out, w, h, lone ? THREE.RedFormat : THREE.RGBAFormat), name, !lone, m); return true;
       });
@@ -208,6 +210,7 @@ const FORMS = (() => {
   function grown(m) {
     m.defines = m.defines || {}; if (!m.defines.D3_GROWN) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m;
   }
+  const grew = m => ((m.userData.d3 && m.userData.d3.defs) || m.defines).D3_GROWN;   // (its defines are put by once its text is lean: D3.lean)
   function swarm(name, mat, px0) {
     const c = get('crowd', crowds, name), S = copies(name, c, px0), last = S.length - 1, G = new THREE.Group(), own = each(S, mat), M = S.map((g, i) => { const m = own(i); if (!(m.defines && m.defines.D3_CROWD)) { m.defines = Object.assign(m.defines || {}, { D3_CROWD: 1 }); m.needsUpdate = true; } if (i < last) grown(m); const o = solo(g, m, `${name} ${i}`); o.renderOrder = .01 * (last - i); G.add(o); return o; });
     G.name = name; G.draws = G.tris = 0;
@@ -216,7 +219,7 @@ const FORMS = (() => {
     // its shader writes their share as alpha, and unblended that is your room in AR)
     G.at = Z => {
       let all = 0; const w = D3.meltW(Z); G.draws = G.tris = 0;
-      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || ((i < last || M[i].material.defines.D3_GROWN) && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
+      for (let i = 0; i <= last; i++) { const g = S[i], u = g.userData, n = Z <= u.top ? under(u.win, u.n, Z + w, 2, 1) : 0; g.instanceCount = n; if (n) D3.melting(M[i].material, n > under(u.win, u.n, Z, 2, 1) || ((i < last || grew(M[i].material)) && under(u.ins, u.n, Z + w, 1, 0) > under(u.ins, u.n, Z, 1, 0))); M[i].visible = n > 0; if (n) { G.draws++; G.tris += n * u.tris; all += n; } }
       return all;
     };
     return G;
@@ -224,7 +227,7 @@ const FORMS = (() => {
   // (geometries are let go with the scene that shows them; the pictures and the files' memory here)
   function dispose() { for (const end of [...crew]) end(); turn++; waiting = 0; failed = null; jobs.length = 0; for (const k in texs) { texs[k].dispose(); delete texs[k]; } for (const b of [...open_]) shut(b); for (const all of [files, meshes, crowds, anchors, stats, tables]) for (const k in all) delete all[k]; }
   return {
-    load, geo, table, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
+    load, ready, geo, table, levels: name => (crowds[name] ? get('mesh', meshes, crowds[name].of) : get('mesh', meshes, name)).length, figure, swarm, trim, dispose, away, sort: (name, px0) => sorted(name, get('crowd', crowds, name), px0), crowd: name => get('crowd', crowds, name), tex: name => get('picture', texs, name), anchor: name => (anchors[name] ? anchors[name].v : null), stats: name => stats[name] || {},
     has: (kind, name) => !!({ mesh: meshes, crowd: crowds, tex: texs, anchor: anchors })[kind][name],
   };
 })();
