@@ -390,7 +390,7 @@
     { "t": 353.1, "on": "egg", "what": "show", "dur": 0.8 },
     { "t": 353.2, "on": "place_go", "what": "ramp", "dur": 4.6, "from": 8, "to": 9 },
     { "t": 353.4, "on": "camera", "what": "cam", "set": "organ", "view": "dusk", "spin": 7, "ease": "spin" },
-    { "t": 353.4, "on": "egg_far", "what": "ramp", "dur": 5.1, "from": 1, "to": 0 },
+    { "t": 355.0, "on": "egg_far", "what": "ramp", "dur": 5.4, "from": 1, "to": 0 },
     { "t": 353.4, "on": "sound", "what": "cue", "name": "rise", "set": "egg", "at": "center", "opt": { "dur": 5, "gain": 0.4 }, "note": "a light comes out of the scar and opens into the egg" },
     { "t": 358.5, "on": "camera", "what": "cam", "set": "egg", "view": "end" },
     { "t": 359.2, "on": "panel", "what": "line", "line": "next.credits" }
