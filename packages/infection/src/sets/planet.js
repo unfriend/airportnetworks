@@ -596,7 +596,7 @@ void main() {
     float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
     // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
     float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
-    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
+    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.25, afar)) * wet * (1.0 - 0.88 * stepped);
   }
   // a harbour town's light on the water before it
   if (night * wet > 0.0) { float by = cities(textureLod(tSky, p, 4.5).r); seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
@@ -681,7 +681,7 @@ ${TURNS}void main() {
     glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));      // (a silver sheen with a small bright heart, never a lamp)
     } else {      // (by night the moon lies on it, wide and dim: what the wind does to it cannot be seen, and the volume is not read)
       highp float nh = max(dot(p, normalize(moonAt(P) + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
-      glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
+      glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 0.50 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
     }
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;

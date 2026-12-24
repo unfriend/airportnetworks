@@ -47,7 +47,7 @@ SETS.globe = function (K) {
   const CARRY = FX.lin(INF_DATA.colours.carry), glsl = a => `vec3(${a.map(x => x.toFixed(4)).join(', ')})`;
   const uDay = v4(-1, 0, 1, 1), uFold = v4(0, 0, 0, 0), uNet = v4(0, 0, 0, 0), uEnd = v4(0, 0, 0, 0), SHEET = new Float32Array(132), uRoll = v1(SHEET), uFlat = v4(0, 1, 0, 0), uSunL = v3(0, 0, -1), uClock = v1(0), uCar = v3(...CARRY);
   // uDay: the day, how many of the flights are cancelled (over a half: the other run), how much of it shows, how much of the net it dims; uFold: how far the airports are on their way, the wave's own place, how high it lifts, how much nearer than the whole globe we are;
-  // uNet: the routes, the one link, what of the airports a near view leaves, the plane's place; uEnd: the last link: 1 at the story's end, how far it is cut, story time
+  // uNet: the routes, the one link, what of the airports a near view leaves, the plane's place; uEnd: the last link: 1 at the story's end, seconds since it was cut, story time, how far along it somebody is
   const SICK = `
 // the light of a place so many days after the first case came: a flare as it is caught, then a glow that follows the share of its people who are ill (sets/epi.js: the same curve everywhere)
 float flare(float s) { return s < 0.0 ? 0.0 : smoothstep(0.0, 0.5, s) * exp(-s * 0.42); }
@@ -154,7 +154,7 @@ void main() {
   float head = (uDay.x - left) / max(day - left, 0.5), run = sick * step(0.0, head) * smoothstep(1.35, 1.0, head) * mix(0.30 + 0.60 * smoothstep(0.08, 0.35, b2.x), 0.34 + 0.3 * b2.x, e2), past = sick * smoothstep(1.0, 1.08, head) * exp(-max(uDay.x - day, 0.0) * mix(0.22, 0.20, e2));
   // nine in ten go out: from its far end back to where it began, a small cold light at the end that is left
   float out1 = kept ? 0.0 : clamp(uDay.y * 1.45 - iMore.z, 0.0, 0.45) / 0.45, grow = min(clamp(uNet.x * 1.6 - iMore.w * 0.6, 0.0, 1.0), 1.0 - out1), warm = iWay.w * mix(1.0, tree, smoothstep(0.0, 0.25, e2)) * step(0.001, grow), day1 = daylight(w.a.g) * 0.5 + daylight(w.b.g) * 0.5;
-  warm *= mix(1.0 - 0.94 * day1, 1.0, e2) * mix(1.0, 0.34, uDay.w * (1.0 - e2) * (1.0 - step(0.5, uDay.y))) * uNet.z * (1.0 - 0.94 * uNet.y) * (1.0 - 0.93 * uFlat.x * (1.0 - e2)) * (kept ? 1.0 + 0.9 * uDay.y : 1.0);
+  warm *= mix(1.0 - 0.94 * day1, 1.0, e2) * mix(1.0, 0.34, uDay.w * (1.0 - e2) * (1.0 - step(0.5, uDay.y))) * uNet.z * (1.0 - 0.94 * uNet.y) * (1.0 - 0.93 * uFlat.x * (1.0 - e2)) * (1.0 + uEnd.x * (kept ? 0.8 + 1.4 * uDay.y : 0.8));
   warm = mix(warm, 0.036 * iWay.z * uNet.z * (0.5 + 1.1 * b2.x) * (1.0 - 0.75 * uNet.y), e2 * e2); warm *= mix(0.16 + 0.84 * smoothstep(0.0, 0.60, dot(n, E) / d), 1.0, e2);
   float spark = out1 > 0.0 && out1 < 1.0 ? smoothstep(0.0, 0.12, out1) * smoothstep(1.0, 0.85, out1) * uNet.x * uNet.z * (0.30 + 0.70 * smoothstep(0.0, 0.3, dot(n, E) / d)) : 0.0;
   vL = vec4(warm, run, past * mix(0.17, 0.13, e2), head); vS = vec4(s, position.y, grow, mix(0.9, 0.35, e2));
@@ -204,17 +204,48 @@ void main() { float q = vS.y * vS.y * 6.76, h = (1.0 - vS.x) * 11.0, a = vS.z * 
 
   // ---------------------------------------------------------------- the one link, and the airliner on it
   const thOne = angle(ORD, VIE);
+  const LAST = `
+// the last link, at the story's end: it stands high over the ocean; cut (uEnd.y seconds ago), its two ends spring back to their cities
+struct End { float back, tip, u, whip; };
+End endOf(float x, inout Way w, out float s) {
+  End e; e.back = 0.0; e.u = min(x, 1.0 - x); e.whip = 0.0; s = x; w.lift *= 3.1; float t = uEnd.y; e.tip = 0.5; if (t <= 0.0) return e;
+  float r = clamp(t / 1.25, 0.0, 1.0); e.back = 1.0 - (1.0 - r) * (1.0 - r) * (1.0 - r); e.u *= 1.0 - e.back; e.tip *= 1.0 - e.back; s = x > 0.5 ? 1.0 - e.u : e.u; w.lift *= 1.0 - 0.55 * e.back;
+  e.whip = 0.060 * sin(30.0 * (e.tip - e.u) - 17.0 * t) * exp(-7.0 * (e.tip - e.u) - 2.6 * t) * smoothstep(0.0, 0.10, t); return e;
+}`;
   const one = (() => {
-    const g = inst(...strip(110), 1); g.setAttribute('iWay', new THREE.InstancedBufferAttribute(new Float32Array([ORD, VIE, 1, 1]), 4)); g.setAttribute('iMore', new THREE.InstancedBufferAttribute(new Float32Array([thOne, liftOf(thOne) * .8, 0, 0]), 4));
-    return mesh(g, 'one', `
-attribute vec4 iWay, iMore; varying highp vec4 vS;
+    const g = inst(...strip(111), 1); g.setAttribute('iWay', new THREE.InstancedBufferAttribute(new Float32Array([ORD, VIE, 1, 1]), 4)); g.setAttribute('iMore', new THREE.InstancedBufferAttribute(new Float32Array([thOne, liftOf(thOne) * .8, 0, 0]), 4));
+    return mesh(g, 'one', LAST + `
+attribute vec4 iWay, iMore; varying highp vec4 vS, vZ;
 void main() {
-  Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float s = position.x; vec3 n, P = on(w, s, n), E = eyeL() - P, X = across(w, s, P, E); float px = pixel(clipL(P)) / sizeL();
-  vS = vec4(s, position.y, uNet.y, uNet.w); P += X * (position.y * 5.0 * px); gl_Position = clipL(P);
+  Way w = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float s = position.x, wide = 5.0; vZ = vec4(position.x, 0.5, 0.0, 0.0); vec3 n; if (uEnd.x > 0.5) { End e = endOf(position.x, w, s); wide = 15.0; vZ = vec4(position.x, e.tip - e.u, e.whip, e.back); }
+  vec3 P = on(w, s, n); P += n * vZ.z; vec3 E = eyeL() - P, X; if (uEnd.y > 0.0 && uEnd.x > 0.5) { Way w1 = wayOf(int(iWay.x), int(iWay.y), iMore.x, iMore.y); float x1 = position.x < 0.5 ? max(position.x - 0.01, 0.0) : min(position.x + 0.01, 1.0), s1; End e1 = endOf(x1, w1, s1); vec3 n1, P1 = on(w1, s1, n1); P1 += n1 * e1.whip; X = normalize(cross((P1 - P) * (position.x < 0.5 ? 1.0 : -1.0), E) + vec3(1e-7, 0.0, 0.0)); } else X = across(w, s, P, E); float px = pixel(clipL(P)) / sizeL();
+  vS = vec4(s, position.y * wide, uNet.y, uNet.w); P += X * (position.y * wide * px); gl_Position = clipL(P);
 }`, `
-varying highp vec4 vS;
-void main() { float x = vS.y * 5.0, b = vS.w - vS.x, been = smoothstep(-0.002, 0.004, b), a = vS.z * uA * (exp(-x * x * 0.75) * mix(0.22, 0.45 + 0.5 * exp(-b * 9.0), been) + exp(-x * x * 0.10) * 0.16 * been); if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(1.0, 0.78, 0.6), uCar * 1.5 + 0.12, been), a); }`, 30);
+varying highp vec4 vS, vZ; uniform highp vec4 uEnd;
+void main() {
+  float x = vS.y;
+  if (uEnd.x < 0.5) { float b = vS.w - vS.x, been = smoothstep(-0.002, 0.004, b), a = vS.z * uA * (exp(-x * x * 0.75) * mix(0.22, 0.45 + 0.5 * exp(-b * 9.0), been) + exp(-x * x * 0.10) * 0.16 * been); if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(1.0, 0.78, 0.6), uCar * 1.5 + 0.12, been), a); return; }
+  // the one link that is left: it grows from Chicago to Vienna; somebody is on the way along it
+  float t = uEnd.y, grown = smoothstep(0.0, 0.03, vS.z * 1.05 - vS.x), swell = t > -1.09 ? exp(-3.0 * (t + 1.09)) : 0.0; if (t > 0.0 && vZ.x > 0.5 - 0.0046 && vZ.x < 0.5 + 0.0046) discard;
+  float cap = t > 0.0 ? smoothstep(0.0, 0.05, vZ.y) : 1.0, a = (exp(-x * x * 0.32) + (0.20 + 0.20 * swell) * cap * exp(-x * x * 0.022)) * grown * (1.0 - smoothstep(0.72, 1.0, vZ.w * step(0.0, t)) ); vec3 c = uCar * (1.35 + 0.8 * swell) + 0.10 + 0.25 * exp(-x * x * 1.2);
+  float b = uEnd.w - vS.x, p = t < 0.0 && b > -0.05 ? (b > 0.0 ? exp(-b * 26.0) : exp(-b * b * 9000.0)) * smoothstep(0.0, 0.02, uEnd.w) : 0.0; c = mix(c, vec3(2.6, 1.9, 1.8), p * exp(-x * x * 0.10)); a = max(a, p * exp(-x * x * 0.07));
+  float raw = t > 0.0 ? exp(-vZ.y * 32.0) * exp(-1.6 * t) * exp(-x * x * 0.10) : 0.0; c = mix(c, uShut * 2.2 + 0.3, raw); a *= 1.0 + 0.6 * raw; a = min(a, 1.0) * uA; if (a < 0.004) discard; gl_FragColor = shone(c, a, 0.7);
+}`, 30);
   })();
+  // the cut itself: a short cold stroke across it, a flash, a few sparks that fly and fall
+  const snap = mesh(inst([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], [0, 1, 2, 2, 1, 3], 1), 'cut', LAST + `
+varying highp vec2 vQ;
+void main() {
+  Way w = wayOf(${ORD}, ${VIE}, ${thOne.toFixed(5)}, ${(liftOf(thOne) * .8 * 3.1).toFixed(5)}); vec3 n, P = on(w, 0.5, n), E = normalize(eyeL() - P), Y = across(w, 0.5, P, E), X = cross(Y, E); vQ = position.xy; gl_Position = clipL(P + (X * position.x + Y * position.y) * 0.42 + E * 0.03);
+}`, `
+varying highp vec2 vQ; uniform highp vec4 uEnd;
+void main() {
+  float t = uEnd.y, r = length(vQ), g = max(t, 0.0); vec2 q = vQ; float edge = smoothstep(1.0, 0.8, r), y0 = mix(0.62, -0.62, smoothstep(-0.16, 0.02, t));
+  float stroke = exp(-q.x * q.x * 5200.0) * smoothstep(y0 - 0.02, y0 + 0.02, q.y) * smoothstep(0.60, 0.05, abs(q.y)) * exp(-11.0 * g), f = smoothstep(-0.03, 0.02, t);
+  float hot = f * (exp(-r * r * mix(700.0, 120.0, min(g * 4.0, 1.0))) * exp(-6.0 * g) + 0.17 * exp(-r * r * 10.0) * exp(-6.0 * g));
+  float sp = 0.0; for (int i = 0; i < 11; i++) { float k = float(i), an = 6.2832 * fract(sin(k * 12.99 + 3.1) * 4375.5), v = 0.16 + 0.95 * fract(sin(k * 78.23) * 9137.3), m = 1.0 - exp(-2.6 * g); vec2 o = vec2(cos(an), 0.75 * sin(an)), d = q - o * v * m + vec2(0.0, 0.10 * g * g), l = normalize(o * v * exp(-2.6 * g) * 2.6 - vec2(0.0, 0.20 * g)); d = vec2(dot(d, l), dot(d, vec2(-l.y, l.x))); sp += (0.4 + 0.6 * fract(k * 0.618)) * exp(-d.x * d.x * mix(900.0, 9000.0, min(1.6 * g, 1.0)) - d.y * d.y * 22000.0); } sp *= f * exp(-2.2 * g);
+  float a = min(1.0, stroke + hot + sp) * edge * uA; if (a < 0.004) discard; gl_FragColor = shone(uShut * (1.3 + 0.8 * (hot + stroke)) + vec3(0.9) * clamp(1.5 * hot + 0.6 * stroke + 0.5 * sp, 0.0, 1.0), a, 0.25);
+}`, 31);
   const jet = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(MODELS.arr('globe', 'jet'), 3)); g.setAttribute('aN', new THREE.BufferAttribute(MODELS.arr('globe', 'jetN'), 4)); g.setIndex(new THREE.BufferAttribute(MODELS.arr('globe', 'jetX'), 1));
     const e = mesh(g, 'airliner', `
@@ -360,8 +391,8 @@ void main() {
     const [i, km, da] = NAMES[c], x = dir[3 * i], y = dir[3 * i + 1], z = dir[3 * i + 2], c0 = x * RU[0] + y * RU[1] + z * RU[2], e0 = x * RE[0] + y * RE[1] + z * RE[2], n0 = x * RN[0] + y * RN[1] + z * RN[2], r0 = Math.atan2(Math.hypot(e0, n0), c0), a0 = Math.atan2(e0, n0), P = [0, 0, 0], V = [0, 0, 0], T_ = uLead.value.subarray(8 * n, 8 * n + 8);
     anchors[c] = () => V; const day = c === 'vienna' ? DAY : Math.round(run.at[i]);
     labels.push({ text: () => [T('lbl.globe.' + (c === 'rockford' && now.S && now.S.globe_fold < .5 ? 'near' : c)), i !== ORD && now.S && now.S.globe_flat > .5 && (c !== 'vienna' || now.S.globe_day >= DAY) ? T('lbl.globe.day', day) : ''], at: c, cls: '', minor: c === 'rockford', alpha: S => {
-      const at = S.trip_at || 0; if (at > MARK.gate) return 0; if (S.globe_flat > .5) return flatName(c, i, S, at);
-      return S.globe_flat > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.75, L.lw) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) : 0); } });
+      const at = S.trip_at || 0; if (S.globe_flat > .5) return flatName(c, i, S, at);
+      return S.globe_flat > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.7, L.lw) * (1 - sm(.6, 1.1, at - MARK.snap)) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) * (1 - sm(.6, 1.1, at - MARK.snap)) : 0); } });
     return (S, at) => {
       if (S.globe_flat < .01) { P[0] = x * 1.01; P[1] = y * 1.01; P[2] = z * 1.01; seen(P, V); return; }
       const e = goneAt(i, S.globe_fold), far = r0 + (run.d[i] / FAR * DISC - r0) * e, m = sm(.25, 1, S.globe_fold), ra = km[1] * (1 - m) + da[1] * DISC * m, aa = (km[0] * (1 - m) + da[0] * m) * D1;
@@ -373,20 +404,20 @@ uniform highp vec4 uLead[${2 * marks.length}]; varying vec3 vS;
 void main() { vec4 a = uLead[2 * gl_InstanceID], b = uLead[2 * gl_InstanceID + 1]; vec3 P = mix(a.xyz, b.xyz, position.x), E = eyeL() - P, X = normalize(cross(b.xyz - a.xyz, E) + vec3(1e-7, 0.0, 0.0)); P += X * (position.y * 1.7 * pixel(clipL(P)) / sizeL()); vS = vec3(position.x, position.y * 1.7, a.w); gl_Position = a.w < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipL(P); }`, `
 varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2.2) * mix(0.55, 1.0, vS.x); if (a < 0.004) discard; gl_FragColor = laid(vec3(0.74, 0.82, 0.95), a); }`, 26, { uniforms: { uLead } });
   const EVENING = new THREE.Vector3(-.47, -.20, -.86).normalize(), HOME = new THREE.Vector3(0, -Math.sin(16 * WORLD.D), -Math.cos(16 * WORLD.D));
-  return Object.assign(set, { params: { globe_day: -1, globe_cut: 0, globe_flat: 0, globe_fold: 0, globe_net: 1, globe_one: 0, globe_plane: 0, globe_snap: 0, globe_dawn: 0, trip_at: 0 }, mood: { top: '#020309', low: '#010205', pool: '#040811', size: 1.1, up: 0 }, stop: .001,
+  return Object.assign(set, { params: { globe_day: -1, globe_cut: 0, globe_flat: 0, globe_fold: 0, globe_net: 1, globe_one: 0, globe_plane: 0, globe_dawn: 0, trip_at: 0 }, mood: { top: '#020309', low: '#010205', pool: '#040811', size: 1.1, up: 0 }, stop: .001,
     update(S, t) {
       if (!L.put(S)) return; const at = S.trip_at || 0, fold = S.globe_fold, flat = S.globe_flat, k = L.k;
       q.copy(G.quaternion); qi.copy(q).invert();
-      // the sun: this evening it stands still in the picture and the Earth turns under it; over Vienna it has just set, where the hall looks; at the end it comes round from the east
+      // the sun: this evening it stands still in the picture and the Earth turns under it; over Vienna it has just set, where the hall looks; at the end it waits behind the Earth and rises in the east once the link is cut
       sunV.copy(EVENING).applyQuaternion(qi); const home = sm(MARK.fly - 1.7, MARK.fly + 4.3, at); sun.copy(sunV).lerp(HOME, home).normalize();
-      if (at > MARK.gate) { const w = S.globe_dawn, d = WORLD.dir(-22.5, 186 - 109 * w); sun.set(d[0], d[1], d[2]); }
+      if (at > MARK.gate) { const w = S.globe_dawn, d = WORLD.dir(-22.5, 154 - 12 * Math.min(1, w / .4) - 92 * Math.max(0, (w - .4) / .6)); sun.set(d[0], d[1], d[2]); }
       sky.night = .9 - .62 * (at > MARK.gate ? sm(.40, .95, S.globe_dawn) : 0);
       uSunL.value.copy(sun); lonlat(sun);
       // the sheet: how it is bent, and that night has fallen all over it
       const eve = sm(0, .55, flat); uFlat.value.set(flat, 1 - Math.min(1, 4 * flat), eve, flat > 0 ? 1 : 0); if (flat > 0) ROLL.table(flat, SHEET); sky.flat = flat; sky.eve = eve; sky.sheet = SHEET; sky.up = 1 - sm(.04, .62, fold);
       sky.lamps = 1 - .85 * sm(.02, .55, fold); uTown.value.set((1 - sm(.02, .55, fold)) * (1 - .35 * S.globe_net), sm(0, .6, fold), 1 - sm(6.0, 6.45, L.lw), 0); { const few = sm(.5, 1, S.globe_net) * sm(6.6, 6.75, L.lw); uTown.value.w = few; lamps.geometry.instanceCount = uTown.value.z > .01 ? lamps.geometry.userData.all : few > .999 ? FEW : FARL; } planet.update(sky, t);
-      uDay.value.set(S.globe_day, S.globe_cut, at > MARK.gate ? 1 - s01(S.globe_one * 1.4) : at > MARK.fold ? sm(.55, 1, fold) : 1, sm(-1, 0, S.globe_day)); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .16 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); uEnd.value.set(at > MARK.gate ? 1 : 0, S.globe_snap, t, 0); uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
-      lamps.visible = uTown.value.x > .01; planes.visible = S.globe_net > .3 && flat < .4; one.visible = S.globe_one > .01; jet.visible = one.visible && at < MARK.gate; rings.visible = flat > .02; words.visible = flat > .7; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01; const n = w.geometry.userData; w.geometry.instanceCount = flat > .99 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
+      uDay.value.set(S.globe_day, S.globe_cut, at > MARK.gate ? 1 - s01(S.globe_one * 1.4) : at > MARK.fold ? sm(.55, 1, fold) : 1, sm(-1, 0, S.globe_day)); uFold.value.set(fold, (S.globe_day - LAG) / PACE / FAR, .16 * sm(.96, 1, fold) * s01(S.globe_day * .2), Math.min(1, .84 / k)); { const c = at - MARK.snap; uEnd.value.set(at > MARK.gate ? 1 : 0, c, t, .5 * sm(-3.6, 0, c - .0)); snap.visible = at > MARK.gate && c > -.17 && c < 2; } uNet.value.set(S.globe_net, S.globe_one, sm(5.75, 6.35, L.lw), S.globe_plane); uClock.value = t;
+      lamps.visible = uTown.value.x > .01; planes.visible = S.globe_net > .3 && flat < .4; one.visible = S.globe_one > .01 && at < MARK.snap + 1.4; jet.visible = one.visible && at < MARK.gate; rings.visible = flat > .02; words.visible = flat > .7; stars.visible = L.lw > 5.6; for (const w of wires) { w.visible = S.globe_net > .01 && uNet.value.z > .01; const n = w.geometry.userData; w.geometry.instanceCount = flat > .99 ? n.tree : n.all; } spots.visible = uNet.value.z > .01;
       { const a = sun, v = uSunV.value; _s.copy(a).applyQuaternion(q); v.set(_s.x, _s.y, _s.z, at > MARK.gate && _s.z < -.5 ? 1 : 0); flash.visible = v.w > 0; if (v.w > 0) { set.group.localToWorld(_s.copy(G.position)); uGlobe.value.set(_s.x, _s.y, _s.z, k * 1.004 * set.group.getWorldScale(_m).x); } }
       now.S = S; now.t = at; for (const m of marks) m(S, at); leaders.visible = flat > .5 && at < MARK.gate;
     }, anchors, labels, cam: { default: [0, 0, 3.6, 0, 0, 0] } });
