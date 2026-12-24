@@ -134,8 +134,8 @@ SETS.core = function (K) {
       tilt = Math.sin(sec * 1.7 + i * 2.1) * .05; QA.setFromAxisAngle(P1.set(1, 0, 0), tilt); TQ[i].multiply(QA);
     }
   }
-  // (a headset: haze all round while you are just in, or the opening in its far wall stood there as a black hole behind the heaps; from 263 s on they leave no gap)
-  const dome = (() => { const g = new THREE.SphereGeometry(40, 16, 10), e = add(g, FX.solid(set, { geo: g, flat: true, side: THREE.BackSide, col: '#000000', rough: 1 }), -5); e.material.depthTest = e.material.depthWrite = false; return e; })(); dome.name = 'haze';   // (behind everything, whatever its size: the first thing drawn)
+  // (a headset: haze behind all there is on the far side, seen through the gate and while you are just in: the opening in the far wall stood there as a black hole)
+  const dome = (() => { const g = new THREE.SphereGeometry(40, 20, 6, 0, 6.2832, 0, .95), e = add(g, FX.solid(set, { geo: g, flat: true, side: THREE.BackSide, col: '#000000', rough: 1 }), -5); e.material.depthTest = e.material.depthWrite = false; e.quaternion.setFromUnitVectors(Y, new THREE.Vector3(-NG[0], -NG[1], -NG[2]).normalize()); return e; })(); dome.name = 'haze';   // (behind everything, whatever its size: the first thing drawn)
   const eye = new THREE.Vector3(); set.stop = 1;
   return Object.assign(set, {
     params: { core_gate: 0, core_copy: 0, core_net: 0, core_grab: 0, trip_at: 0 }, mood: MOODS[0], anchors, cam: { default: [0, 0, 3.6, 0, 0, 0] },
@@ -144,7 +144,7 @@ SETS.core = function (K) {
       // where the eye is, in the nucleus's own frame: before the skin, or in it (and then the way we came is open behind us)
       const w = L.w / 1e-6, copy = S.core_copy, net = S.core_net, grab = S.core_grab; eye.set(0, 0, 3.6).sub(G.position).applyQuaternion(QA.copy(G.quaternion).invert()).multiplyScalar(w);
       const deep = (GATE[0] - eye.x) * NG[0] + (GATE[1] - eye.y) * NG[1] + (GATE[2] - eye.z) * NG[2], sec = even(S.core_gate) * SECS, inside = deep > .02 || sec > 8.4 || copy > .02, close = w < .42, nearIn = deep > -.10, seen = inside || deep > -.24;   // (seen: the room behind the skin, there before the hole in it opens)
-      skin.visible = !inside; dome.visible = inside && FX.u.uAR.value > .5 && S.trip_at < MARK.gate + 1.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
+      skin.visible = !inside; dome.visible = deep > -.34 && deep < 1 && copy < .3 && FX.u.uAR.value > .5 && S.trip_at < MARK.gate + 1.6; if (dome.visible) { dome.position.copy(eye); dome.scale.setScalar(w); } wall.visible = seen; EM.visible = TM.visible = close && deep < .3 && copy < .3; gauze.visible = EM.visible; U.far.value = sm((.42 - w) / .2);
       gates[0].visible = close && !inside; gates[1].visible = gates[0].visible && !nearIn; uG[2].value = close ? (nearIn ? 3 : 13) : 0; uR[2].value = close ? 170 : 0; gates[2].visible = !inside; { const d = eye.length(), R = Math.hypot(...GATE), a = Math.acos(Math.min(1, R / d)) + Math.acos(Math.max(-1, Math.min(1, (eye.x * GATE[0] + eye.y * GATE[1] + eye.z * GATE[2]) / (d * R)))); gates[2].geometry.instanceCount = Math.max(60, Math.min(gn, Math.ceil(825 * (1 - Math.cos(Math.min(a + .12, Math.PI)))))); }   // (those this side of the edge of what we see of the nucleus: they lie in order from ours outwards)
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)
