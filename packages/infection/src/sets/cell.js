@@ -10,4 +10,4 @@ SETS.cell = function (K) {
     update(S) { if (!L.put(S)) return; const u = S.cell_ride; b.position.set(u, -.3 - 8.8 * u, -.06); }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.cell.prep = () => FX.prep();
-SETS.cell.world = { unit: 1e-6, at: WORLD.SITE, lw: [-4.9, -5.2, -12, -12], near: 3.2e-5, when: [[262, 408]] };
+SETS.cell.world = { unit: 1e-6, at: WORLD.SITE, lw: [-4.9, -5.2, -12, -12], near: 3.2e-5 };

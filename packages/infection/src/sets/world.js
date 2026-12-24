@@ -10,8 +10,8 @@
 //   TRIP.level(set, o)        a level of the world: { unit: metres a unit of its own, at: its origin, metres, q: its turn, lw: [a, b, c, d] }: it comes in
 //                             (going down) as a view unit falls from 10^a to 10^b, and goes from 10^c to 10^d. Gives { g, put(S), k, lw, w, eye }:
 //                             g: the group to hang things in, in the level's own units; put(S): lays it for this moment, returns whether it shows;
-//                             k: view units a unit of its own now
-//   TRIP.drive(S)             writes every level's <set>_a for this moment (engine/e7_app.js, frame)
+//                             k: view units a unit of its own now; win(a, b, c, d): a part's own share
+//   TRIP.drive(S)             says which levels are on for this moment, <set>_a (engine/e7_app.js, frame); a level comes and goes by melting (FX, f.uMelt), never by dimming
 const WORLD = (() => {
   const D = Math.PI / 180, R = 6371000, LAT = 48.1206, LON = 16.5650, HEADING = 300;
   const ecef = (la, lo) => [Math.cos(la * D) * Math.cos(lo * D), Math.cos(la * D) * Math.sin(lo * D), Math.sin(la * D)];
@@ -76,14 +76,16 @@ const TRIP = (() => {
     const g = new THREE.Group(), v = new Float64Array(3), d = new Float64Array(3), Q = new THREE.Quaternion(), q0 = o.q || [0, 0, 0, 1];
     o = Object.assign({ unit: 1, at: [0, 0, 0], lw: [9, 9, -12, -12] }, o); set.group.add(g);
     const L = { g, o, set, k: 1, w: 1, lw: 0, on: false, put(S) {
-      const p = pose(S.trip_at || 0); L.w = p.w; L.lw = p.lw; L.k = o.unit / p.w; L.on = share(o, p) > 0; g.visible = L.on; if (!L.on) return false;
+      const p = pose(S.trip_at || 0); L.w = p.w; L.lw = p.lw; L.k = o.unit / p.w; L.share = share(o, p); L.on = L.share > 0; g.visible = L.on; if (!L.on) return false; if (set.fx) set.fx.uMelt.value = L.share;
       for (let c = 0; c < 3; c++) d[c] = (o.at[c] - p.f[c]) / p.w; turn(p.q, d, v); g.position.set(v[0], v[1], v[2]); g.scale.setScalar(L.k);
       Q.set(q0[0], q0[1], q0[2], q0[3]); g.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]).multiply(Q);
       return true;
     } };
+    // a part's own share: it comes in as a view unit falls from 10^a to 10^b, goes from 10^c to 10^d (write it into the part's { value }: FX, part)
+    L.win = (a, b, c = -99, d = -99) => Math.min(sm((a - L.lw) / (a - b)), c === d ? (L.lw > c ? 1 : 0) : sm((L.lw - d) / (c - d)));
     set.level = L; return L;
   }
   // (a set's own share of the world is said beside it, SETS.<name>.world: drive works before the sets are made)
-  function drive(S) { const p = pose(S.trip_at || 0); for (const k in SETS) { const o = SETS[k].world; if (o) S[k + '_a'] = share(o, p); } }
+  function drive(S) { const p = pose(S.trip_at || 0); for (const k in SETS) { const o = SETS[k].world; if (o) S[k + '_a'] = share(o, p) > 0 ? 1 : 0; } }
   return { KEYS: K_, END, pose, rawAt: t => { rawAt(t); return raw; }, level, drive, share, turn, at, UM, NM };
 })();

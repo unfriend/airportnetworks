@@ -30,7 +30,7 @@ export const LINES = [
   ["arrive.you", "Behind the glass, somebody is waiting: <b>you</b>.", "And down there, behind the glass, somebody's waiting. That's you.", 2.2, 3.43],
   ["arrive.credits", "Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified.", "", 0, 0],
   ["breath.title", "One breath", "", 0, 0],
-  ["breath.friend", "You pick up a friend.", "You've come to pick up a friend. You hug, you laugh, you both talk at once.", 0.7, 3.75],
+  ["breath.friend", "You pick up a friend.", "You've come to pick up a friend. You're laughing, and you're both talking at once.", 0.7, 3.75],
   ["breath.cloud", "Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke.", "And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke.", 0.7, 10.94],
   ["breath.in", "Here the stowaway changes planes: from now on it travels <b>by breath</b>.", "This is where our stowaway changes planes. From now on, it travels by breath. And then you do what you do every four seconds or so. You breathe in.", 1.5, 8.62],
   ["breath.credits", "People made from MakeHuman community assets (CC0). Droplets are drawn far too large.", "", 0, 0],

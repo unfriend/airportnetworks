@@ -7,4 +7,4 @@ SETS.core = function (K) {
     update(S) { L.put(S); }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.core.prep = () => FX.prep();
-SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6, when: [[336, 394]] };
+SETS.core.world = { unit: 1e-6, at: TRIP.at(1.3e-6, -17e-6, -4e-6), lw: [-5.4, -5.6, -12, -12], near: 3.4e-6 };

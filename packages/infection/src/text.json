@@ -45,7 +45,7 @@
     "arrive.credits": {"en":"Land and lights: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), basemap.at (CC BY 4.0), NASA. The terminal is simplified."},
     "breath.title": {"en":"One breath"},
     "breath.friend": {"en":"You pick up a friend."},
-    "breath.friend.say": {"en":"You've come to pick up a friend. You hug, you laugh, you both talk at once."},
+    "breath.friend.say": {"en":"You've come to pick up a friend. You're laughing, and you're both talking at once."},
     "breath.cloud": {"en":"Talking sets droplets free, <b>most too small to see</b>. They hang in the air like smoke."},
     "breath.cloud.say": {"en":"And with every word, a little cloud leaves the mouth. In a few minutes, that's thousands of droplets, and most of them are far too small to see. They don't fall down. They hang in the air, like smoke."},
     "breath.in": {"en":"Here the stowaway changes planes: from now on it travels <b>by breath</b>."},
