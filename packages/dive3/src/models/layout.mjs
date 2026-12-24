@@ -1,5 +1,5 @@
-// Writes src/sets/places-data.js, the layouts behind PL (sets/places.js): the window's rim, the lobules, the river and the
-// town's lines, the thread. Everything seeded; run again only when a number of the plan changes:
+// Writes src/sets/places-data.js, the layouts behind PL (sets/places.js): the lobules, the river and the town's
+// lines, the thread. Everything seeded; run again only when a number of the plan changes:
 //   node packages/dive3/src/models/layout.mjs              write (about 5 s)
 //   node packages/dive3/src/models/layout.mjs --check      does the file still say the same?
 //   node packages/dive3/src/models/layout.mjs --pdb <1KX5.pdb>   write kx5.mjs (the crystal's middles) again, then the data
@@ -16,31 +16,6 @@ import { PL } from '../sets/places.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, '../sets/places-data.js'), KX5 = path.join(HERE, 'kx5.mjs');
 const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1] || true; };
 const { round, hypot, abs, sin, cos, sqrt, PI } = Math, flat = a => [].concat(...a);
-
-// ---- the window's rim (03-body.md, 3.7), mm from the focus's axis -------------------------------------------------------
-const BEAR = [315, 0, 45, 90, 135], TABLE = { skin: [56, 60, 64, 67, 70], fat: [49, 52, 55, 58, 61], muscle: [41, 43, 46, 48, 49], lining: [34, 35, 38, 37, 36] };
-export function rims() {
-  const B = PL.body, F = B.Fo, z = (r, b) => { const a = (b - B_HEAD) * PI / 180; return (B.skin(F[0] + r / 1000 * sin(a), F[1] + r / 1000 * cos(a)) - F[2]) * 1000; };   // the skin over the focus, mm
-  const low = (b, deep) => { for (let r = 30; r < 90; r += 0.01) { const h = z(r, b); if (!(h - deep > B.low(r))) return r; } return 90; };   // where the low side's cut comes out of a layer deep under the skin
-  const LOWS = [165, 180, 195, 210, 225, 240, 255, 270], out = { step: 5 };
-  // skin and fat end where the cut meets them; the muscle would end inside the lining's 38 on this thin flank (at 36): it
-  // keeps a band of 4 mm there, so the fat above it is drawn about 5 mm thinner than over the focus
-  const more = { skin: LOWS.map(b => [b, low(b, 0)]), fat: LOWS.map(b => [b, low(b, 2)]), muscle: LOWS.slice(1).map(b => [b, 42]), lining: [180, 225, 270].map(b => [b, 38]) };
-  for (const k in TABLE) {
-    const f = periodic(BEAR.map((b, i) => [b, TABLE[k][i]]).concat(more[k])); out[k] = [];
-    for (let b = 0; b < 360; b += 5) out[k].push(round(f(b) * 100));
-  }
-  return out;
-}
-const B_HEAD = 315;
-// the smooth closed curve (a cubic spline of period 360) through points [bearing, value]
-function periodic(P) {
-  P = P.slice().sort((a, b) => a[0] - b[0]); const n = P.length, x = i => P[(i % n + n) % n][0] + 360 * Math.floor(i / n), y = i => P[(i % n + n) % n][1], h = i => x(i + 1) - x(i);
-  const M = [...Array(n)].map((_, i) => { const r = Array(n + 1).fill(0); r[(i + n - 1) % n] += h(i - 1); r[i] += 2 * (h(i - 1) + h(i)); r[(i + 1) % n] += h(i); r[n] = 6 * ((y(i + 1) - y(i)) / h(i) - (y(i) - y(i - 1)) / h(i - 1)); return r; });
-  for (let c = 0; c < n; c++) { let p = c; for (let r = c; r < n; r++) if (abs(M[r][c]) > abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } }
-  const m = i => M[(i % n + n) % n][n] / M[(i % n + n) % n][(i % n + n) % n];
-  return b => { let i = 0; while (i < n && x(i + 1) <= b) i++; if (b < x(0)) i = -1; const H = h(i), a = (x(i + 1) - b) / H, c = 1 - a; return a * y(i) + c * y(i + 1) + ((a ** 3 - a) * m(i) + (c ** 3 - c) * m(i + 1)) * H * H / 6; };
-}
 
 // ---- the lobules (03-body.md, 3.11) -------------------------------------------------------------------------------------
 const REACH = 13000;
@@ -84,11 +59,11 @@ export function dna(Q) {
 // ---- the file -------------------------------------------------------------------------------------------------------------------
 const wrap = s => s.replace(/(.{1,236}),/g, '$1,\n').replace(/\n$/, '');   // lines a person can still scroll
 export function text(D) {
-  return `// Written by src/models/layout.mjs: never edited by hand. rim: the window's rims by bearing, a hundredth of a mm. lob: lobules, in
+  return `// Written by src/models/layout.mjs: never edited by hand. lob: lobules, in
 // tenths of a micrometre from the focus's axis [x, z] (lines, links, cells: hundredths). world: metres [east, north] of the
 // spot, after Vienna (Natural Earth, public domain; the rest from memory, unchecked). thread: thousandths of a nm, second differences; from PDB 1KX5.
 const PL_DATA = {
-${Object.keys(D).map(k => `${k}: ${typeof D[k] === 'object' && k !== 'rim' ? '{\n' + Object.keys(D[k]).map(q => `  ${q}: ${wrap(JSON.stringify(D[k][q]))}`).join(',\n') + '\n}' : wrap(JSON.stringify(D[k]))}`).join(',\n')},
+${Object.keys(D).map(k => `${k}: ${typeof D[k] === 'object' ? '{\n' + Object.keys(D[k]).map(q => `  ${q}: ${wrap(JSON.stringify(D[k][q]))}`).join(',\n') + '\n}' : wrap(JSON.stringify(D[k]))}`).join(',\n')},
 };
 
 if (typeof module !== 'undefined') module.exports = { PL_DATA };
@@ -102,7 +77,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log('wrote', KX5);
   }
   const { KX5: Q } = await import('./kx5.mjs');
-  const D = { rim: rims(), lob: lobules(), world: world(), thread: dna(Q) }, out = text(D);
+  const D = { lob: lobules(), world: world(), thread: dna(Q) }, out = text(D);
   if (process.argv.includes('--check')) { const same = fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === out; console.log(same ? 'places-data.js: as layout.mjs writes it' : 'places-data.js DIFFERS from what layout.mjs writes: run it again'); process.exitCode = same ? 0 : 1; } else {
     fs.writeFileSync(OUT, out); console.log('wrote', OUT, (out.length / 1000).toFixed(0), 'kB:', Object.keys(D).map(k => `${k} ${(JSON.stringify(D[k]).length / 1000).toFixed(0)}`).join(', '), '| seed', D.lob.seed, '| lobules', D.lob.plans.length, 'cells', D.lob.cells.length / 3);
   }

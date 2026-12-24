@@ -13,11 +13,11 @@ const n3 = noise3(311), f = (e, n, l, o = 3, s = 0) => fbm(n3, e / l + s, n / l,
 // the lawn's own colours, linear. GRASS is what the lawn is on the whole: sets/blanket.js and body.js take it as uGround
 export const GRASS = [0.108, 0.176, 0.042], C = {
   lush: [0.066, 0.138, 0.026], mown: [0.132, 0.196, 0.046], dry: [0.232, 0.214, 0.086], rough: [0.092, 0.122, 0.036], straw: [0.256, 0.236, 0.104], clover: [0.066, 0.140, 0.046],
-  worn: [0.268, 0.224, 0.152], litter: [0.080, 0.062, 0.034], wood: [0.050, 0.076, 0.023], gravel: [0.400, 0.338, 0.246], road: [0.300, 0.262, 0.204], paving: [0.262, 0.232, 0.176], rail: [0.150, 0.124, 0.098], park: [0.122, 0.158, 0.050], field: [0.205, 0.202, 0.076],
+  worn: [0.226, 0.192, 0.130], litter: [0.080, 0.062, 0.034], wood: [0.050, 0.076, 0.023], gravel: [0.262, 0.240, 0.172], road: [0.142, 0.140, 0.112], paving: [0.194, 0.186, 0.146], rail: [0.112, 0.102, 0.078], park: [0.122, 0.158, 0.050], field: [0.205, 0.202, 0.076],
 };
 // ---- our own meadow ----
 // where it is mown, 0 to 1: the middle, where people lie; round it, and in a few islands, the grass stands high until July. A mower's path leads through
-const ISLES = [[31, 27, 15, 7, 0.5], [-20, 33, 11, 6, -0.3], [19, -27, 17, 7, -0.35], [-27, -33, 13, 8, 0.6], [58, -8, 12, 7, 1.2], [-70, 36, 16, 9, 0.2], [66, 62, 19, 9, -0.6], [2, -66, 22, 9, 0.15], [82, -78, 24, 13, 0.7], [-72, -72, 20, 11, -0.8], [13.5, 7.5, 5.2, 2.6, 0.9], [-12.5, -15, 7, 3.2, -0.35], [-13, 12, 3.6, 2.2, 0.4], [15, -16, 5, 2.6, 0.3]];
+const ISLES = [[31, 27, 15, 7, 0.5], [-20, 33, 11, 6, -0.3], [24, -36, 17, 7, -0.35], [-27, -33, 13, 8, 0.6], [58, -8, 12, 7, 1.2], [-70, 36, 16, 9, 0.2], [66, 62, 19, 9, -0.6], [2, -66, 22, 9, 0.15], [82, -78, 24, 13, 0.7], [-72, -72, 20, 11, -0.8]];
 export function high(e, n) {
   const w = 3.4 * f(e, n, 8, 2, 41) + 1.3 * f(e, n, 2.3, 2, 42); let k = T3(-27, -17, outside(e, n) + 9 * f(e, n, 24, 2, 5) + w);
   for (const [x, y, a, b, t] of ISLES) { const c = Math.cos(t), s = Math.sin(t), u = ((e - x) * c + (n - y) * s) / a, v = (-(e - x) * s + (n - y) * c) / b, d = (Math.hypot(u, v) - 1) * b; k = Math.max(k, T3(0.7, -0.7, d + w)); }
@@ -26,27 +26,36 @@ export function high(e, n) {
 // clover in rounds and drifts, daisies in troops: how much of each a place has
 // (the clover: rounds a hand to two metres wide, by two noises of its own sizes, nowhere bound to the turf's repeat)
 export const cloverAt = (e, n) => T3(0.17, 0.30, 0.62 * f(e, n, 1.9, 2, 7) + 0.50 * f(e, n, 0.62, 2, 71) + 0.40 * f(e, n, 11, 2, 8)) * (1 - high(e, n)) * T3(0.7, 1.3, path(e, n)), daisyAt = (e, n) => T3(0.05, 0.42, f(e, n, 4.6, 3, 31)) * T3(-0.25, 0.25, f(e, n, 21, 2, 32)) * (1 - high(e, n));
+// round the place where we come down, 3 to 20 m off: two long drifts of daisies and one of last week's leaves, blown together by the west wind along the shade of the great tree
+const along = (e, n, x, y, a, l, w) => { const c = Math.cos(a), s = Math.sin(a), u = (e - x) * c + (n - y) * s, v = -(e - x) * s + (n - y) * c + 0.9 * Math.sin(0.7 * u); return Math.exp(-((u / l) ** 2) - (v / w) ** 2); };
+export const daisies = (e, n) => Math.max(daisyAt(e, n), clamp(1.5 * Math.max(along(e, n, -5.4, -1.6, 0.35, 4.6, 1.3), along(e, n, 7.0, 6.6, -0.5, 5.2, 1.6), along(e, n, 2.6, -4.9, 0.1, 3.4, 0.8), along(e, n, -13, -4.4, 0.5, 6, 1.7)) * T3(-0.35, 0.25, f(e, n, 1.5, 2, 33))) * (1 - high(e, n)) * T3(2.2, 3.0, Math.hypot(e, n)));
+export const leavesAt = (e, n) => clamp(Math.max(along(e, n, -1.5, 9.6, 0.12, 8.5, 1.5), 0.55 * along(e, n, -8.6, 9.0, -0.2, 5, 2.6), 0.55 * along(e, n, 5.6, -3.0, 0.4, 3.2, 0.8)) * T3(-0.45, 0.35, f(e, n, 1.3, 2, 35))) * T3(2.4, 3.4, Math.hypot(e, n));
 function lawn(e, n, fine) {
   const big = f(e, n, 46, 2, 1), six = f(e, n, 6.5, 2, 2), two = fine > 3 ? 0 : f(e, n, 2.1, 2, 3), small = fine > 0.6 ? 0 : f(e, n, 0.62, 2, 4), r = Math.hypot(e, n), up = high(e, n);
   // tone at three sizes, and the mower's bands, a little lighter and a little darker, that turn with the meadow
   const band = Math.sin((Math.hypot(e + 210, n - 160) + 3 * f(e, n, 40, 1, 9)) * Math.PI / 1.9), dry = T3(0.05, 0.62, f(e, n, 17, 3, 21) + 0.35 * six + 0.16 * two) * mix(0.35, 1, T3(6, 18, r));
   let c = mix3(C.lush, C.mown, clamp(0.62 + 0.42 * big + 0.34 * six + 0.20 * two)); c = mix3(c, C.dry, (0.20 + 0.40 * T3(-0.25, 0.35, f(e, n, 70, 2, 23))) * dry);
-  c = mul(c, 1 + (fine > 1.4 ? 0 : 0.055 * clamp(2.4 * band, -1, 1) * T3(0.45, 0.1, up)) + 0.17 * two + 0.24 * small);
-  c = mix3(c, [0.62, 0.62, 0.52], 0.030 * daisyAt(e, n) * T3(6, 16, r));   // (the clover: coded, park-meadow.mjs)
+  c = mul(c, 1 + (fine > 1.4 ? 0 : (0.055 + 0.055 * T3(60, 30, r) * T3(2.5, 5, r)) * clamp(2.4 * band, -1, 1) * T3(0.45, 0.1, up)) + 0.17 * two + 0.24 * small);
+  c = mix3(c, [0.62, 0.62, 0.52], 0.030 * daisyAt(e, n) * T3(6, 16, r) + 0.055 * T3(24, 18, r) * daisies(e, n)); c = mix3(c, [0.235, 0.120, 0.040], 0.16 * T3(24, 18, r) * leavesAt(e, n));   // (the clover: coded, park-meadow.mjs)
   // round the blanket the lawn is a little lusher and lighter, out to about eight metres: what is red there is found at once
   c = mix3(c, [0.100, 0.188, 0.040].map(v => v * (1.06 + 0.40 * two + 0.34 * small)), 0.45 * T3(11, 4, r + 1.6 * f(e, n, 4, 2, 27)));
   // (trodden round the wool where they came and sat down: a little flatter, yellower, uneven)
   if (r < 5) c = mix3(c, mul(C.mown, 1.12 + 0.2 * small), 0.5 * T3(0.9, 0.2, Math.hypot(Math.max(Math.abs(e) - 1.05, 0), Math.max(Math.abs(n) - 0.75, 0)) + 0.5 * f(e, n, 1.3, 2, 61)) * T3(4.4, 2.4, r + 0.8 * two));
   // (the high grass: green in its hollows, straw where the heads stand thick, by stands two to four metres wide, and ragged at its edge: from the air a meadow, no stain)
-  if (up > 0) { const st = f(e, n, 3.6, 3, 43), heads = T3(-0.30, 0.42, st + 0.35 * f(e, n, 13, 2, 44)), t = mul(mix3(C.rough, C.straw, 0.03 + mix(0.40, 0.17, T3(38, 56, r)) * heads), 1.10 + 0.30 * T3(-0.4, 0.4, st) + 0.42 * two + 0.30 * small); c = mix3(c, t, 0.94 * T3(0.05, 0.62, up + 0.55 * two + 0.25 * st)); }
+  if (up > 0) { const st = f(e, n, 3.6, 3, 43), heads = T3(-0.30, 0.42, st + 0.35 * f(e, n, 13, 2, 44)), t = mul(mix3(C.rough, C.straw, 0.02 + mix(0.24, 0.15, T3(38, 56, r)) * heads), 1.06 + 0.30 * T3(-0.4, 0.4, st) + 0.42 * two + 0.30 * small); c = mix3(c, t, 0.84 * T3(0.02, 0.95, up + 0.62 * two + 0.30 * st)); }
   return c;
 }
 // the paved ground, and the green of the real plan
 const KIND = { a: 'road', b: 'paving', g: 'gravel', r: 'rail' };
+// how much of the ground within d metres of a place is paved, 0 to 1 (its edge: worn grass, a ragged rim, dust and leaves along it)
+const RIM = [[1, 0], [-.5, .87], [-.5, -.87], [.5, .87], [-1, 0], [.5, -.87]], by = (e, n, d) => { let k = 0; for (const [x, y] of RIM) if (way(e + d * x, n + d * y)) k += 1 / 6; return k; };
 function paved(w, e, n, fine) {
   const lin2 = w.c.map(v => v * v), m = 0.3 * lin2[0] + 0.6 * lin2[1] + 0.1 * lin2[2], k = 1 + 0.10 * f(e, n, 5, 2, 14) + (fine < 1 ? 0.06 * f(e, n, 0.9, 2, 15) : 0);
   if (w.k === 's') { const red = w.c[0] > w.c[2] + 0.08, blue = w.c[2] > w.c[0] + 0.08; return mul(red ? [0.330, 0.128, 0.060] : blue ? [0.060, 0.120, 0.235] : [0.120, 0.170, 0.060], k); }
-  return mul(mix3(C[KIND[w.k]], mul(C[KIND[w.k]], clamp(m / 0.16, 0.55, 1.5)), 0.5), k);
+  // asphalt: mended in long patches, paler where feet and wheels have worn it, dusty at its rim; gravel: trodden pale in the middle, with a little green coming through
+  const c = C[KIND[w.k]], p = f(e, n, 26, 2, 81), q = f(e, n, 7, 2, 82), rim = 1 - by(e, n, 2.6), s = fine < 1.4 ? f(e, n, 1.3, 2, 83) : 0, mend = w.k === 'a' && f(e, n, 13, 1, 84) > 0.34 ? 0.74 : 1;
+  let g = mul(mix3(c, mul(c, clamp(m / 0.16, 0.62, 1.35)), 0.4), k * mend * (1 + 0.16 * p + 0.10 * q + 0.10 * s)); if (w.k === 'g') g = mix3(g, C.park, 0.30 * T3(0.05, 0.5, q + 0.4 * s));
+  return mix3(g, mix3(C.worn, C.park, clamp(0.45 + 0.9 * q + 0.5 * s)), (w.k === 'r' ? 0.3 : 0.75) * T3(0.10, 0.55, rim + 0.30 * s + 0.12 * q));
 }
 export function ground(e, n, fine = 0.1) {
   const o = outside(e, n), d = Math.hypot(e, n), w0 = Math.hypot(e - WHEEL[0], n - WHEEL[1]), s = Math.hypot(e - SOLO[0], n - SOLO[1]); let c;
@@ -61,7 +70,7 @@ export function ground(e, n, fine = 0.1) {
   // worn: the paths, the ring under the great tree
   const p = path(e, n), pw = p + 0.55 * f(e, n, 2.2, 2, 11) + (fine < 0.5 ? 0.12 * f(e, n, 0.35, 2, 12) : 0), worn = Math.max(0.94 * T3(0.62, 0.18, pw), 0.42 * T3(1.9, 0.5, pw)); if (worn > 0) { c = mix3(c, C.dry, 0.5 * T3(3.2, 0.8, pw)); c = mix3(c, mul(C.worn, 1 + 0.16 * f(e, n, 1.7, 2, 16)), worn); }
   c = mix3(c, mix3(C.litter, C.wood, 0.45 + 0.4 * f(e, n, 3.1, 2, 3)), 0.80 * T3(6.8, 2.2, s + 2.2 * f(e, n, 2.6, 2, 12)));
-  if (o > -2 && w0 > 30) { const w = way(e, n); if (w && T3(-2, 6, o) > 0.5 * (1 + f(e, n, 6, 2, 18))) c = paved(w, e, n, fine); else if (w) c = mix3(c, C.worn, 0.4); if (!w && roof(e, n)) c = mul(C.paving, 0.7); }
+  if (o > -2 && w0 > 30) { const w = way(e, n); if (w && T3(-2, 6, o) > 0.5 * (1 + f(e, n, 6, 2, 18))) c = paved(w, e, n, fine); else if (w) c = mix3(c, C.worn, 0.4); if (!w) { const k = T3(-2, 6, o) * by(e, n, 1.7); if (k > 0) c = mix3(c, C.worn, 0.62 * k * (0.7 + 0.8 * f(e, n, 2.6, 2, 86))); } if (!w && roof(e, n)) c = mul(C.paving, 0.7); }
   // gravel: the wheel's place
   c = mix3(c, mul(C.gravel, 0.96 + 0.10 * f(e, n, 6, 2, 17)), 0.94 * T3(33.5, 31, w0 + 1.2 * f(e, n, 5, 2, 14))); void d; return c;
 }

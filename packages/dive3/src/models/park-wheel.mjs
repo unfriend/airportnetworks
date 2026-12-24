@@ -58,7 +58,7 @@ function still(M, l) {
   // where you get in: a low platform on either side of the lowest cabin, a rail, and over the far one a roof on posts
   const st = { ...o, wet: 0.06, rough: 0.85 }, soft = (h, k = 0.4) => mix3(lin(h), STONE, k), DARK = lin('#2a241f'), box = (x, y, z, w, h, d, col, q = st) => M.box([x, y, z], [w, h, d], col, q);
   for (const s of [-1, 1]) { box(0, 0, s * 4.5, 15, 0.42, 3.0, soft('#8a7a66', 0.3)); if (!l) { M.bar([-7.3, 1.45, s * 5.9], [7.3, 1.45, s * 5.9], 0.05, 3, IRON, o); for (let x = -7.3; x <= 7.4; x += 2.43) M.bar([x, 0.4, s * 5.9], [x, 1.45, s * 5.9], 0.045, 3, IRON, o); } }
-  M.roof([0, 3.1, -5.0], 15.6, 4.4, 1.1, soft('#7e2f26', 0.15), { ...st, ao: 0.95 }); if (l < 2) for (const x of [-7, -2.4, 2.4, 7]) M.bar([x, 0.4, -5.9], [x, 3.2, -5.9], 0.09, 3, IRON2, o);
+  M.roof([0, 3.1, -5.0], 15.6, 4.4, 1.1, soft('#6b4a40', 0.2), { ...st, ao: 0.95 }); if (l < 2) for (const x of [-7, -2.4, 2.4, 7]) M.bar([x, 0.4, -5.9], [x, 3.2, -5.9], 0.09, 3, IRON2, o);
   // the fair, behind the wheel and off to its sides, as you see it: a house for the tickets, a carousel, two rows of stalls, no two alike
   const n8 = l > 1 ? 6 : l ? 8 : 12; M.turned([-3, 0, -17.5], l > 1 ? [[5.2, 0], [5.2, 3.2], [0, 6.4]] : [[5.0, 0], [5.0, 3.2], [5.9, 3.1], [2.0, 5.2], [2.0, 6.0], [2.4, 6.0], [0, 7.4]], n8, (j, i) => (j === 0 ? (i % 2 && l < 2 ? mix3(DARK, STONE, 0.25) : mul(STONE, 0.72)) : j === 3 ? mul(STONE, 0.8) : soft('#8f3528', 0.2)), st);
   { const c = [-22, 0, -15], R = 5.6, H = 3.4; M.turned(c, [[R, 0], [R, 0.5], [0, 0.5]], n8, soft('#7a5c44'), st); if (l < 2) { M.turned([c[0], 0.5, c[2]], [[1.3, 0], [1.1, H]], 6, soft('#c9a86a'), st); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, x = c[0] + 4.7 * Math.cos(a), z = c[2] + 4.7 * Math.sin(a); M.bar([x, 0.5, z], [x, H + 0.4, z], 0.07, 3, CREAM, o); if (!l) box(c[0] + 3.6 * Math.cos(a + 0.35), 1.1 + 0.5 * (i % 2), c[2] + 3.6 * Math.sin(a + 0.35), 0.45, 0.85, 1.3, soft(['#d8cbb0', '#5a4334', '#a89a86'][i % 3], 0.1)); } }
@@ -70,8 +70,8 @@ function still(M, l) {
 export function wheel(l) {
   const M = new Make(), N = W.sides, g = W.gap, q = { move: 0 };
   if (l > 1) {
-    // (the same rings as the next level's, on three sides, and half its cables: what is thinner than two pixels the set widens and lets show what is behind it, so the change of level is no change of colour)
-    for (const z of [-g, g]) { for (let i = 0; i < N; i++) for (const [r, t] of [[W.out, 0.42], [W.inn, 0.36]]) M.bar(on(r, i, z), on(r, i + 1, z), t, 3, IRON, { ...q, up: [0, 0, 1] }); for (let i = 0; i < 15; i++) M.bar(on(1.2, 2 * i, z * 0.86), on(W.inn, 2 * i, z), 0.075, 3, mul(IRON, 0.8), q); }
+    // (the same rings as the next level's, on three sides, the outer one broader and the inner one fainter, so that not four dark lines run beside one another a pixel apart; and half its cables: what is thinner than two pixels the set widens and lets show what is behind it, so the change of level is no change of colour)
+    for (const z of [-g, g]) { for (let i = 0; i < N; i++) for (const [r, t] of [[W.out - 0.3, 0.62], [W.inn, 0.13]]) M.bar(on(r, i, z), on(r, i + 1, z), t, 3, mix3(IRON, STONE, 0.16), { ...q, up: [0, 0, 1] }); for (let i = 0; i < 15; i++) M.bar(on(1.2, 2 * i, z * 0.86), on(W.inn, 2 * i, z), 0.11, 3, mul(IRON, 0.8), q); }
     M.bar([0, W.axle, -5.8], [0, W.axle, 5.8], 0.8, 6, IRON2, q);
     for (let k = 0; k < W.cabins; k++) { const p = on(W.pin, 2 * k, 0); M.box([p[0], p[1] - 3.6, 0], [2.7, 2.7, 5.4], mul(RED, 0.95), { move: k + 1 }); M.roof([p[0], p[1] - 0.95, 0], 3.0, 5.9, 0.5, ROOF, { move: k + 1 }); }
     still(M, l); return M.mesh();

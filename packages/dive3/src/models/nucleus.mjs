@@ -127,7 +127,7 @@ const poreAt = F => { const out = []; for (const q of pores()) { if (q.p[1] < -0
 // ================================================================ the chromosomes: from nanometres to model units ==
 const small = m => { for (const k of ['pos', 'from', 'thick']) if (m[k]) for (let i = 0; i < m[k].length; i++) m[k][i] *= NM; return m; };
 // (how open a place of it lies is in its picture)
-const dyeBed = (F, m) => { F.paint(m, p => ({ col: C.colourAt(p[0], p[2]), rough: 0.80, wet: 0.10, part: PART.bed, grain: 2, strength: 1, ao: 1 })); m.sun.fill(1); return m; };
+const dyeBed = (F, m) => { F.paint(m, p => ({ col: C.colourAt(p[0], p[2]), rough: 0.80 + 0.12 * C.ours(p[0], p[2]), wet: 0.10, part: PART.bed, grain: 2, strength: 1, ao: 1 })); m.sun.fill(1); return m; };
 // what the lists of clumps name as theirs: nothing of it is drawn (their nets are made in the set)
 const speck = F => F.paint(F.mesh([0, 0, 0, NM, 0, 0, 0, 0, NM], [0, 2, 1], { nrm: [0, 1, 0, 0, 1, 0, 0, 1, 0] }), () => ({ col: [1, 1, 1], rough: 0.8, wet: 0.1, part: PART.lump, grain: 1, strength: 1 }));
 
