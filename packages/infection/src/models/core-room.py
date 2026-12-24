@@ -98,17 +98,19 @@ def skin():
 # ------------------------------------------------------------------ where the clouds lie: heaps of chromatin (their pictures: core-heaps.py), great ones first, smaller ones in what is
 # left, with channels between. An open middle, a nucleolus behind it, a way in under the gate; none before the middle, where you look in. How the light falls on each: a share and which
 # way it grows. As the net of proteins comes a heap goes outwards, those before and in the middle furthest
-OPEN = (np.array([.30, .02, .35]), np.array([1.40, .98, 1.5])); NUCLEOLUS = np.array([1.05, -.30, -1.75]); NG = np.array([.0815716, .81688651, .57100132]); EYE = np.array([0, .87, 4.96])
+OPEN = (np.array([.25, .06, .75]), np.array([1.30, .92, 1.25])); NUCLEOLUS = np.array([1.15, .30, -1.70]); NG = np.array([.0815716, .81688651, .57100132]); EYE = np.array([0, .87, 4.96])
 def clouds():
     r = np.random.default_rng(33); H = []; E = AX * .985
-    way = lambda p, s: np.linalg.norm(np.cross(p - GATE, NG)) > .13 + s * .92 + .16 * max(0, (GATE - p) @ NG)
+    # (free: a way down from the gate, and all along the eye's way out into the open, as wide as it sees near by: the way's keys, src/score.mjs)
+    TRAIL = np.array([(0.19, 3.76, 1.42, 0.119), (0.19, 3.67, 1.34, 0.132), (0.19, 3.57, 1.32, 0.157), (0.19, 3.46, 1.36, 0.196), (0.18, 3.32, 1.49, 0.255), (0.18, 3.12, 1.70, 0.337), (0.17, 2.83, 2.01, 0.445), (0.16, 2.44, 2.39, 0.576), (0.15, 1.95, 2.80, 0.721), (0.13, 1.45, 3.19, 0.856), (0.12, 1.03, 3.50, 0.967), (0.11, 0.79, 3.71, 1.042)]); T2 = np.concatenate([TRAIL[:-1] + (TRAIL[1:] - TRAIL[:-1]) * k for k in (0, .5)])
+    def way(p, s): t = max(0, (GATE - p) @ NG); return (t > 1.7 or np.linalg.norm(np.cross(p - GATE, NG)) > .12 + s * .85 + .12 * t) and np.all(np.linalg.norm(T2[:, :3] - p, axis=1) > 1.2 * T2[:, 3] + .66 * s)
     ok = lambda p, s: np.linalg.norm(p / (E - s * .55)) < 1 and np.linalg.norm((p - OPEN[0]) / (OPEN[1] + s * .75)) > 1 and p[2] < .25 + 1.0 * max(0, np.hypot(p[0] / 1.0, p[1] / .8) - 1.8) and np.linalg.norm(p - NUCLEOLUS) > .70 + s * .5 and way(p, s)
     P = np.zeros((0, 3)); S = np.zeros(0)
     def take(p, s, near):
         nonlocal P, S
         if len(P) and np.any(np.linalg.norm(P - p, axis=1) < near * (S + s)): return
         P = np.r_[P, p[None]]; S = np.r_[S, s]
-    for p, s in (((-1.62, -.70, .15), .62), ((-.55, -1.28, .30), .50), ((.72, -1.36, -.05), .52), ((1.85, -1.05, .05), .50), ((-2.05, .55, -.35), .55), ((-1.05, 1.12, -.95), .50), ((2.10, .72, -.45), .55), ((-.62, -.42, -1.75), .58), ((-.25, .72, -2.1), .55), ((.95, 1.32, -.9), .46)): take(np.array(p), s, .3)
+    for p, s in (((-.52, -.60, -.55), .50), ((.42, -.80, -.30), .46), ((.02, -.20, -1.35), .48), ((1.22, -.66, -.35), .42), ((-1.62, -.70, .15), .60), ((-.55, -1.34, .22), .46), ((.72, -1.46, .05), .48), ((1.95, -1.05, .05), .50), ((-2.05, .55, -.35), .55), ((-1.05, 1.05, -.95), .50), ((2.15, .62, -.35), .55), ((-1.1, .1, -1.75), .50), ((-.25, .85, -2.0), .55), ((.95, 1.38, -.9), .46)): take(np.array(p), s, .3)
     for lo, hi, n, near in ((.44, .62, 5000, .66), (.27, .42, 9000, .64), (.15, .25, 14000, .62)):
         for k in range(n):
             d = unit(r.normal(0, 1, 3)); f = r.uniform(.30, .99) ** .45; s = r.uniform(lo, hi); p = d * E * f
@@ -130,14 +132,16 @@ def clouds():
         sun /= 16; k = (q @ KEY > -.35); M = np.c_[np.ones(len(q)), q]
         for c, y, w in ((0, ao, np.ones(len(q))), (4, sun, k * 1.)): L[i, c:c + 4] = np.linalg.lstsq((M * w[:, None]).T @ (M * w[:, None]) + np.diag([1e-3, 2, 2, 2]), (M * w[:, None]).T @ (y * w), rcond=None)[0]
     d = P - np.array([.15, 0, -.1]); e = unit(d * [1, 1.05, .45] + [0, 0, -.30]); k = np.linalg.norm(d / [2.35, 1.75, 2.0], axis=1); go = e * np.clip(1.25 - .60 * k, 0, 1.0)[:, None]; go[-1] = [.40, -.05, -.45]; inside = np.linalg.norm((P + go) / (E * 1.02), axis=1); go *= np.clip(1 - 1.6 * np.maximum(inside - 1, 0), 0, 1)[:, None]
-    hue = np.array([(int(np.sin(p @ [1.7, 2.3, 1.1]) * 3.4 + np.sin(p @ [-2.1, .9, 1.9]) * 3.4 + 20)) % 7 for p in P]); PAL = np.array([lin(c) for c in ('#7d6fc6', '#6967bd', '#8c74c4', '#5d6cb9', '#977bbe', '#6e60b0', '#7a82c6')]); C = PAL[hue] * r.uniform(.88, 1.12, (n, 1)); C[-1] = lin('#8f86a6')
+    hue = np.array([(int(np.sin(p @ [1.7, 2.3, 1.1]) * 3.4 + np.sin(p @ [-2.1, .9, 1.9]) * 3.4 + 20)) % 7 for p in P]); PAL = np.array([lin(c) for c in ('#6f68c4', '#5f63bd', '#7b6cc6', '#5569b8', '#8674c2', '#6158ae', '#6d7cc6')]); C = PAL[hue] * r.uniform(.88, 1.12, (n, 1)); C[-1] = lin('#7a6fd0')
     big = np.argsort(-S[:-1]); o = np.r_[big, n - 1]; np.c_[P, S, make, roll, C, L, go][o].astype('f4').tofile(OUT + '/heaps.at'); print('open', L[:, 0].mean().round(2), 'sun', L[:, 4].mean().round(2), np.percentile(L[:, 4], [5, 50, 95]).round(2), 'by size', [(int((S > k).sum())) for k in (.43, .26, 0)])
     # where the copies of the eight threads come to lie: on the heaps' lit sides that you see, colony by colony, the first eight far apart. [place, along, which one it came from]
-    Q = []; q = sphere(60)
+    Q = []; q = sphere(110)
     for i in range(n - 1):
-        O = P[i] + q * S[i] * .70; d = unit(EYE - O); k = ((d * q).sum(1) > .30) & (q @ KEY > -.1) & (np.abs(O[:, 0]) < 2.35) & (O[:, 1] > -1.45) & (O[:, 1] < 1.35) & (O[:, 2] > -1.9) & (S[i] > .22)
-        if k.any(): k[k] = ~rays(B, O[k] + d[k] * S[i] * .1, d[k], 99); Q += [(*x, *unit(np.cross(y, r.normal(0, 1, 3))), *(y * .02)) for x, y in zip(O[k], q[k])]
-    Q = np.array(Q); print(len(Q), 'places for a copy'); W1 = np.array([(-1.15, -.42, .55), (-.35, -.86, .6), (.62, -.98, .3), (1.45, -.72, .4), (-1.35, .42, 0), (1.55, .45, .1), (-.45, .55, -1.2), (.55, .80, -.6)]); got = [int(np.argmin(np.linalg.norm(Q[:, :3] - w, axis=1))) for w in W1]; par = list(range(8)); free = np.ones(len(Q), bool); free[got] = False
+        O = P[i] + q * S[i] * .70; d = unit(EYE - O); k = ((d * q).sum(1) > .30) & (q @ KEY > -.1) & (np.abs(O[:, 0]) < 2.2) & (O[:, 1] > -1.4) & (O[:, 1] < 1.15) & (O[:, 2] > -1.7) & (S[i] > .22)
+        k &= (L[i, 4] + q @ L[i, 5:8]) > .30
+        if k.any(): k[k] = ~rays(B, O[k] + d[k] * S[i] * .1, d[k], 99);
+        if k.any(): k[k] = ~rays(B, O[k] + KEY * S[i] * .1, np.repeat(KEY[None], k.sum(), 0), 99); Q += [(*x, *unit(np.cross(y, r.normal(0, 1, 3))), *(y * .02)) for x, y in zip(O[k], q[k])]
+    Q = np.array(Q); print(len(Q), 'places for a copy'); W1 = np.array([(-.60, -.38, -.20), (.38, -.55, 0), (1.18, -.45, -.05), (-.05, .02, -1.05), (-1.45, -.45, .5), (-.05, -.78, .1), (1.80, -.80, .4), (-1.05, .30, -1.4)]); got = [int(np.argmin(np.linalg.norm(Q[:, :3] - w, axis=1))) for w in W1]; par = list(range(8)); free = np.ones(len(Q), bool); free[got] = False
     while len(got) < 520 and free.any():
         f = np.where(free)[0]; D = np.linalg.norm(Q[f, None, :3] - Q[got][None, :, :3], axis=2); j = D.argmin(1); m = D[np.arange(len(f)), j]; w = np.where(m < .055, 9, m) * r.uniform(.6, 1.6, len(f)); b = int(np.argmin(w)); got.append(f[b]); par.append(int(j[b])); free[f[b]] = False
     c = Q[got]; c[:, :3] += r.normal(0, .02, (len(c), 3)); np.c_[c[:, :6], par].astype('f4').tofile(OUT + '/copies.at'); print(len(c), 'copies')

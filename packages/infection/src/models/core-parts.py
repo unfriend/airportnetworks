@@ -35,8 +35,11 @@ def light(m, scene, reach, key=KEY, n=72, spread=.32):   # how open each point l
     for j in range(S):
         t = sphere(S)[j] * spread * np.sqrt((j + .5) / S); u = key + t; u /= np.linalg.norm(u); sun += ~rays(scene, O, np.repeat(u[None], len(V), 0), 6 * reach)
     return ao / np.maximum(sw, 1e-9), sun / S
-def save(name, m, col, rough, ao, sun, thick=None):
-    n = len(m.vertices); col = np.broadcast_to(col, (n, 3)); d = dict(pos=np.asarray(m.vertices, np.float32), nrm=np.asarray(m.vertex_normals, np.float32), idx=np.asarray(m.faces, np.uint32), col=np.asarray(col, np.float32), rough=np.full(n, rough, np.float32), ao=np.asarray(ao, np.float32), sun=np.asarray(sun, np.float32), thick=np.zeros(n, np.float32) if thick is None else np.asarray(thick, np.float32))
+def like(m, full):   # which way the full surface faces beside each point of a thinned one (it is lit as if it were whole)
+    from scipy.spatial import cKDTree
+    v, nn = np.asarray(full.vertices), np.asarray(full.vertex_normals); d, i = cKDTree(v).query(np.asarray(m.vertices), 12); own = np.asarray(m.vertex_normals); w = np.exp(-(d / (d[:, 3:4] + 1e-9)) ** 2) * np.clip((nn[i] * own[:, None]).sum(2) + .15, 0, 1); n = (nn[i] * w[..., None]).sum(1) + own * 1e-3; return n / np.linalg.norm(n, axis=1)[:, None]
+def save(name, m, col, rough, ao, sun, thick=None, nrm=None):
+    n = len(m.vertices); col = np.broadcast_to(col, (n, 3)); d = dict(pos=np.asarray(m.vertices, np.float32), nrm=np.asarray(m.vertex_normals if nrm is None else nrm, np.float32), idx=np.asarray(m.faces, np.uint32), col=np.asarray(col, np.float32), rough=np.full(n, rough, np.float32), ao=np.asarray(ao, np.float32), sun=np.asarray(sun, np.float32), thick=np.zeros(n, np.float32) if thick is None else np.asarray(thick, np.float32))
     for k, a in d.items(): a.tofile(os.path.join(OUT, f'{name}.{k}'))
     print(f'{name}: {len(m.faces)} triangles, {n} points; open {ao.mean():.2f}, key {sun.mean():.2f}', flush=True)
 def tube(P, R, sides=7):   # a bent tube along points P, radii R, closed at both ends
@@ -78,12 +81,12 @@ def gate():
     def tone(V):   # the outer ring old ivory, the inner one a cool blue, the ring inside a dusty lilac; every part a breath off its neighbour
         h, r = V[:, 1], np.hypot(V[:, 0], V[:, 2]); k = np.clip((h - 9) / 9, 0, 1)[:, None]; j = np.clip((-h - 11) / 9, 0, 1)[:, None]; c = IN * (1 - k - j) + IV * k + NU * j
         w = np.sin(V @ np.array([.21, .13, .17]) + 1.7 * np.sin(V @ np.array([-.11, .19, .23]))); return np.clip(c * (1 + .10 * w[:, None]), 0, 1)
-    for i, n in enumerate([2600]): m = fewer(one, n); ao, sun = light(m, scene, 26); save(f'eighth{i}', m, tone(m.vertices), .62, ao, sun)
+    for i, n in enumerate([2600]): m = fewer(one, n); ao, sun = light(m, scene, 26); save(f'eighth{i}', m, tone(m.vertices), .62, ao, sun, nrm=like(m, one))
     for nm, m0, c in (('arms', arms, IV * .96), ('basket', basket, NU)): ao, sun = light(m0, scene, 26); save(nm, m0, c, .66, ao, sun)
     soft = trimesh.util.concatenate([trimesh.Trimesh(whole.vertices, whole.faces, process=False)])
     A8 = np.concatenate([A @ spin(k * np.pi / 4).T for k in range(8)]); bulk = drop(surface(A8, 1., 1.6, 2.6, .9), 400); full = trimesh.util.concatenate([bulk, arms, basket])
     for i, (n, sd, na, nb) in enumerate([(2000, 4, 7, 6), (560, 3, 4, 3)]):   # (their arms made again with fewer sides: thinned out as they are they fall to slivers)
-        b = fewer(bulk, n); thin = lambda L, k, sd, f: trimesh.util.concatenate([tube(P[np.linspace(0, len(P) - 1, k).round().astype(int)], R[np.linspace(0, len(P) - 1, k).round().astype(int)] * f, sd) for P, R in L]); m = trimesh.util.concatenate([b, thin(thinA, na, sd, 1.15), thin(thinB, nb, 3, 1.1)]); ao, sun = light(m, scene, 26); save(f'gate{i}', m, tone(m.vertices), .62, ao, sun)
+        b = fewer(bulk, n); thin = lambda L, k, sd, f: trimesh.util.concatenate([tube(P[np.linspace(0, len(P) - 1, k).round().astype(int)], R[np.linspace(0, len(P) - 1, k).round().astype(int)] * f, sd) for P, R in L]); m = trimesh.util.concatenate([b, thin(thinA, na, sd, 1.15), thin(thinB, nb, 3, 1.1)]); ao, sun = light(m, scene, 26); save(f'gate{i}', m, tone(m.vertices), .62, ao, sun, nrm=like(m, full))
     # far off: a low lip of eight lobes with its dark way through
     a = np.linspace(0, 2 * np.pi, 17)[:-1]; rows = [(0, 3), (29, 6), (46, 35), (61, 26), (67, 12)]; V = []; F = []
     for r, h in rows: V += [[r * (1 + (.05 if r > 40 else -.03) * np.cos(8 * x)) * np.cos(x), h + (4 if 40 < r < 62 else 0) * np.cos(8 * x), r * (1 + (.05 if r > 40 else -.03) * np.cos(8 * x)) * np.sin(x)] for x in a]
@@ -109,8 +112,8 @@ def ribo():
         if any(k in d for k in (' L23A', ' L35', ' L26', ' L17', ' L19', ' UL23', ' UL29', ' UL24')) and not small: X.append(p.mean(0))
     print('large', sum(map(len, L)), 'small', sum(map(len, S)), 'at the way out', len(X)); L, S = np.concatenate(L) / 10, np.concatenate(S) / 10; c = L.mean(0); down = np.mean(X, 0) / 10 - c; down /= np.linalg.norm(down); a = S.mean(0) - c; a -= down * (a @ down); a /= np.linalg.norm(a); R = np.array([a, -down, np.cross(a, -down)]); L, S = (L - c) @ R.T, (S - c) @ R.T
     P = np.r_[L, S]; lift = -np.percentile(P[:, 1], .5) + 1.; P[:, 1] += lift; m0 = drop(surface(P, 1., .8, 1.75, 1.7), 300); m0 = trimesh.smoothing.filter_taubin(m0, iterations=8); floor = trimesh.creation.box((160, 1, 160)); floor.apply_translation([0, -.5, 0]); print('size', m0.extents.round(1), 'full', len(m0.faces)); smallc = S.mean(0) + [0, lift, 0]; largec = L.mean(0) + [0, lift, 0]
-    for i, n in enumerate([300, 64, 22]):
-        m = fewer(m0, n); ao, sun = light(m, trimesh.util.concatenate([fewer(m0, 3000), floor]), 14); d = np.linalg.norm(m.vertices - smallc, axis=1) - np.linalg.norm(m.vertices - largec, axis=1); k = np.clip(.5 - d / 5, 0, 1)[:, None]; save(f'ribo{i}', m, lin('#6e8f97') * (1 - k) + lin('#94a99b') * k, .7, ao, sun)
+    for i, n in enumerate([420, 64, 22]):
+        m = fewer(m0, n); ao, sun = light(m, trimesh.util.concatenate([fewer(m0, 3000), floor]), 14); d = np.linalg.norm(m.vertices - smallc, axis=1) - np.linalg.norm(m.vertices - largec, axis=1); k = np.clip(.5 - d / 5, 0, 1)[:, None]; save(f'ribo{i}', m, lin('#6e8f97') * (1 - k) + lin('#94a99b') * k, .7, ao, sun, nrm=like(m, m0))
 
 for n, f in dict(gate=gate, ribo=ribo).items():
     if not ONLY or n in ONLY: f()

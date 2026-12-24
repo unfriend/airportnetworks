@@ -13,7 +13,7 @@ const near = (() => { const s = Array.from({ length: N }, () => new Set()); for 
 const many = near.map(s => s.size), mid = a => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; };
 const flu = JSON.parse(fs.readFileSync(path.join(here, 'flu-partners.json'), 'utf8')).genes, held = P.sym.map((s, i) => (flu[s] ? i : -1)).filter(i => i >= 0).sort((a, b) => many[b] - many[a] || a - b);
 export const numbers = (() => { const r = new Set(held); for (const i of held) for (const j of near[i]) r.add(j); return { proteins: N, links: E, partners: held.length, held: mid(held.map(i => many[i])), middle: mid(many), reach: r.size, most: many[held[0]] }; })();
-export const NAMED = ['GRB2', 'YWHAZ', 'EEF1A1', 'PABPC1', 'HSPA8', 'NPM1'];
+export const NAMED = ['GRB2', 'EEF1A1', 'HSPA8', 'HDAC1', 'TRIM27', 'TRAF2'];
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await make(process.argv[2], process.argv[3]);
 
@@ -33,7 +33,7 @@ async function make(W, virus) {
     meshes.threads = [0, 1].map(l => join(Array.from({ length: 8 }, (e, i) => { const m = open(h.meshes['rnp' + i][l]); for (let k = 0; k < m.pos.length; k += 3) m.pos[k] += 40 * i; return m; }))); }
 
   // ------------------------------------------------------------ places in the room
-  const Hp = (a => { const L = Array.from({ length: a.length / 20 }, (e, i) => a.subarray(20 * i, 20 * i + 20)), far = h => Math.hypot(h[0], h[1] - .87, h[2] - 4.96), last = L.pop(), big = h => h[3] > .26; L.sort((a, b) => big(b) - big(a) || far(a) - far(b)); return Float32Array.from([...L, last].flatMap(h => [...h])); })(raw('heaps', 'at')), hn = Hp.length / 20, heapP = new Int16Array(4 * hn), heapC = new Uint8Array(4 * hn), heapL = new Int8Array(8 * hn), heapG = new Int8Array(4 * hn);   // place and size (1/8000 um); colour (square root) and which picture; light; its way out and its turn. The great ones first, each lot from the seat back
+  const Hp = (a => { const L = Array.from({ length: a.length / 20 }, (e, i) => a.subarray(20 * i, 20 * i + 20)), far = h => Math.hypot(h[0], h[1] - .87, h[2] - 4.96), last = L.pop(), big = h => h[3] > .35; L.sort((a, b) => big(b) - big(a) || far(a) - far(b)); return Float32Array.from([...L, last].flatMap(h => [...h])); })(raw('heaps', 'at')), hn = Hp.length / 20, heapP = new Int16Array(4 * hn), heapC = new Uint8Array(4 * hn), heapL = new Int8Array(8 * hn), heapG = new Int8Array(4 * hn);   // place and size (1/8000 um); colour (square root) and which picture; light; its way out and its turn. The great ones first, each lot from the seat back
   for (let i = 0; i < hn; i++) { const h = Hp.subarray(20 * i, 20 * i + 20); for (let c = 0; c < 4; c++) heapP[4 * i + c] = Math.round(8000 * h[c]); for (let c = 0; c < 3; c++) heapC[4 * i + c] = u8(Math.sqrt(h[6 + c])); heapC[4 * i + 3] = h[4]; for (let c = 0; c < 8; c++) heapL[8 * i + c] = s8(h[9 + c] / 1.4); for (let c = 0; c < 3; c++) heapG[4 * i + c] = s8(h[17 + c] / 1.2); heapG[4 * i + 3] = Math.round((h[5] % 6.2832) / 6.2832 * 254 - 127); }
   const net12 = raw('heaps', 'net'), ga = raw('gates', 'at'), gq = raw('gates', 'turn'), ra = raw('ribo', 'at'), rq = raw('ribo', 'turn'), cp = raw('copies', 'at'), cn = cp.length / 7, G0 = Hp;
   const gn = Math.min(900, ga.length / 4), gateP = s16(Array.from({ length: 3 * gn }, (e, i) => 6500 * ga[4 * Math.floor(i / 3) + i % 3])), gateQ = s16(Array.from(gq.subarray(0, 4 * gn), v => 32767 * v)), rn = ra.length / 4, riboP = s16(Array.from({ length: 3 * rn }, (e, i) => 6500 * ra[4 * Math.floor(i / 3) + i % 3])), riboQ = s16(Array.from(rq, v => 32767 * v));
@@ -47,7 +47,7 @@ async function make(W, virus) {
   const A = k => { const [o, l, t] = fh.arrays[k]; return new FT[t](fab, fbase + o, l); }, pos = A('pos'), q = fh.meta.q, tn = A('tn'), te = A('tends'), lit = A('tlit'), off = A('toff3'), rank = new Int32Array(N).fill(-1); held.forEach((i, k) => { rank[i] = k; });
   const at = i => [0, 1, 2].map(c => q * pos[3 * i + c]), T = []; let pieces = 0; const drawn = new Set();
   for (let i = 0; i < 16807; i++) {
-    const a = te[2 * i], b = te[2 * i + 1], long = tn[i]; if (long === 1 && r() > .62 && rank[a] < 0 && rank[b] < 0) continue; if (long === 1 && r() > .8) continue;
+    const a = te[2 * i], b = te[2 * i + 1], long = tn[i]; if (long === 1 && r() > .62 && rank[a] < 0 && rank[b] < 0) continue; if (long === 1 && r() > .68) continue;
     const n = long < 3 ? long : long < 6 ? long - 1 : 6; drawn.add(Math.min(a, b) * N + Math.max(a, b)); T.push({ a, b, n, lit: lit[i], u: [0, 1, 2].map(c => off[6 * i + c]), v: [3, 4, 5].map(c => off[6 * i + c]), fan: 0 }); pieces += n;
   }
   const first = T.length, p0 = pieces;
@@ -65,5 +65,5 @@ async function make(W, virus) {
 
   const pic = fs.readFileSync(path.join(W, 'heaps.webp'));
   write('core', { meshes, images: { heaps: pic }, arrays: { heapP, heapC, heapL, heapG, heapNet: Int16Array.from(net12, v => Math.round(16000 * v)), gateP, gateQ, riboP, riboQ, copyP, copyA, copyG, copyF, pos: Int16Array.from(pos), many: Uint16Array.from(many), com: Uint8Array.from(A('com')), held: Uint16Array.from(held), reach, link, linkN, linkL, linkO },
-    meta: { q, place: 8000, skin: 6500, card: 16000, big: Array.from({ length: hn - 1 }, (e, i) => Hp[20 * i + 3]).filter(s => s > .26).length, first, gate: { at: [.2, 3.8, 1.4], n: [.0815716, .81688651, .57100132] }, named: NAMED.map(s => [s, P.sym.indexOf(s), many[P.sym.indexOf(s)]]) } });
+    meta: { balls: ['RPL11', 'SF3B1'].map(g => A('com')[P.sym.indexOf(g)]), q, place: 8000, skin: 6500, card: 16000, big: Array.from({ length: hn - 1 }, (e, i) => Hp[20 * i + 3]).filter(s => s > .35).length, first, gate: { at: [.2, 3.8, 1.4], n: [.0815716, .81688651, .57100132] }, named: NAMED.map(s => [s, P.sym.indexOf(s), many[P.sym.indexOf(s)]]) } });
 }
