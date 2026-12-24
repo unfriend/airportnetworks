@@ -83,7 +83,7 @@
     { "t": 92.02, "on": "room_in", "what": "ramp", "dur": 4, "from": 0, "to": 1 },
     { "t": 93.75, "on": "labels", "what": "label", "set": "room", "at": "fluid", "html": "<b>{lbl.fluid}</b>", "dur": 3 },
     { "t": 94.45, "on": "organ_deep", "what": "jump", "from": 0, "to": 1 },
-    { "t": 95.1, "on": "organ", "what": "hide", "dur": 0.3 },
+    { "t": 95.0, "on": "organ", "what": "hide", "dur": 0.3 },
     { "t": 95.12, "on": "camera", "what": "cam", "set": "room", "view": "in" },
     { "t": 95.35, "on": "labels", "what": "label", "set": "room", "at": "egg", "html": "<b>{lbl.hill}</b>", "dur": 4.4, "cls": "amb" },
     { "t": 96, "on": "organ_deep", "what": "jump", "from": 1, "to": 0 },

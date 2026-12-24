@@ -190,7 +190,7 @@ vec3 orgLeaf(float t, float s, out float wave) {
     const a = clamp(S.organ_kind_follicle, 0, 1), b = clamp(S.organ_kind_albicans, 0, 1), c = clamp(S.organ_kind_vessel, 0, 1), d = clamp(S.organ_kind_macrophage, 0, 1); own.uLit.value.set(a, 0, b, c); own.uLit2.value.set(0, d, 0, 0); own.uDim.value = Math.max(a, b, c, d) * (1 - .22 * own.uAgeK.value.x);
     // the lid: forward, then aside and down, turning, and out into the dark
     const e = sm(0, .55, open), g = sm(.22, 1, open); lid.visible = open < .999; cut2.visible = open > .001; const inn = open > .001; cut.visible = store.visible = inn; lid.position.set(-1.75 * g, -.62 * g * g, .20 * e - .10 * g); lid.rotation.set(.10 * e, -.55 * g, .16 * g); lidU.uGone.value = sm(.55, .95, open);
-    placeU.uTube.value = tube; const deep = inn && S.organ_deep > .5; back.visible = !deep; place.visible = (tube > .004 || inn) && !deep; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
+    placeU.uTube.value = tube; const deep = inn && S.organ_deep > .5; back.visible = store.visible = !deep; place.visible = (tube > .004 || inn) && !deep; softMesh.visible = leafMesh.visible = veil.visible = tube > .004;
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = NM * lv('macrophage'); store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
     net.visible = dots.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; const q = 1 - .84 * nt; fx.gain(q, q, 1 - .6 * nt, 1);
   }
