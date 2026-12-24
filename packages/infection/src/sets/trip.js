@@ -7,4 +7,4 @@ SETS.trip = function (K) {
 };
 SETS.trip.prep = () => FX.prep();
 // (on a page the middle of the picture stands clear of the panel)
-SETS.trip.fit = { default: [0, 0, 0, -.62, 0, 0] };
+SETS.trip.fit = { default: [0, 0, 0, -.16, 0, 0] };
