@@ -8,7 +8,7 @@
 # a Python of its own (they hand their results on as files in $HEART_WORK). `heart.py --list` names them; a stage's name alone runs from there to the end.
 import os, re, subprocess, sys, time
 HERE = os.path.abspath(__file__); parts = re.split(r'^#={8} (\w+): (.*)$', open(HERE, encoding='utf8').read(), flags=re.M)[1:]
-stages = [(parts[i], parts[i + 1], parts[i + 2].lstrip('\n')) for i in range(0, len(parts), 3)]; LIB = ('lib1', 'noise', 'view', 'bp', 'sculpt', 'sculpt_caps', 's13', 'light', 'paint')
+stages = [(parts[i], parts[i + 1], parts[i + 2].lstrip('\n')) for i in range(0, len(parts), 3)]; LIB = ('lib1', 'noise', 'view', 'bp', 'sculpt', 'sculpt_caps', 'net', 's13', 'light', 'paint')
 if __name__ == '__main__':
     run = [s for s in stages if s[0] not in LIB]
     if '--list' in sys.argv: print('\n'.join(f'{n:12}{w}' for n, w, _ in stages)); sys.exit()
@@ -187,6 +187,61 @@ def capsules(P,A,R):
             if d<m: m=d
         o[q]=m
     return o
+#======== net: the net of the cells of the wall, as numbers
+# the net of the wall's cells, as numbers: rows of chains, each a row of short cells; side branches from one chain to the next; fine vessels in the gaps (lengths in thousandths of a millimetre).
+# The same net for the piece one can see round (s20) and for the picture of the wall it lies in (s18)
+from noise import *; import numpy as np, os
+W=os.environ['HEART_WORK']+'/'
+PITCH,DROP=41.,29.; X,Y,Zz=330.,214.,76.; RX,RY=2100.,1500.; ST=4.; xs=np.arange(-RX,RX+1,ST); M=len(xs); JN=int(RY/PITCH)+2; NJ=2*JN+1; ROWS=3
+JOIN=np.array([-378.82297046,-265.70955235,-155.68489923,-46.,58.41098099,152.62163168,279.5726439,376.82890899])     # (our own cell and its chain: where the chapter before ends, kept as it was)
+def fb(q,s): return fbm(np.asarray(q,float),int(s),2)
+J_=np.arange(-JN,JN+1); rg=np.random.default_rng(21)
+def many(row,seed,amp,per): q=np.stack(np.broadcast_arrays(xs[None]/per,(J_[:,None]+500*row)*7.31+seed,np.float64(0)),-1).reshape(-1,3); return fb(q,seed).reshape(NJ,M)*amp
+cy=np.zeros((ROWS,NJ,M)); cz=cy.copy(); ends=[]; 
+for r in range(ROWS):
+    y0=(J_+.5*(r%2))*PITCH+rg.uniform(-2.5,2.5,NJ); z0=-DROP*r+rg.uniform(-4.5,3.5,NJ); 
+    if r==0: y0[JN]=0; z0[JN]=0
+    cy[r]=y0[:,None]+many(r,11,24,170)+many(r,12,4.,60)+11*np.sin(xs/150+.35); cz[r]=z0[:,None]+many(r,13,13,150)
+i0=JN; a=np.exp(-(xs/110)**2); m0=M//2; cy[0,i0]-=cy[0,i0,m0]; cz[0,i0]-=cz[0,i0,m0]*a
+old=9*np.sin(xs/115+.35)-9*np.sin(.35); cy[0,i0]=cy[0,i0]*(1-a)+old*a
+NC=int(2*RX/90)+6; END=np.full((ROWS,NJ,NC),1e6); TONE=np.zeros((ROWS,NJ,NC)); WY=np.zeros((ROWS,NJ,NC)); WZ=WY.copy()
+for r in range(ROWS):
+    for j in range(NJ):
+        if r==0 and j==i0: e=list(JOIN)
+        else: e=[-RX-130+rg.uniform(0,110)]
+        while e[0]>-RX-20: e.insert(0,e[0]-rg.uniform(88,128))
+        while e[-1]<RX+20: e.append(e[-1]+rg.uniform(88,128))
+        e=np.array(e)[:NC]; n=len(e); END[r,j,:n]=e; t=rg.uniform(0,1,NC); t=np.where(np.abs(t-.665)<.03,.75,t); TONE[r,j]=t; WY[r,j]=rg.uniform(11.4,13.4,NC); WZ[r,j]=rg.uniform(9.6,11.4,NC)
+k0=int(np.searchsorted(END[0,i0],0.)-1); TONE[0,i0,k0]=.66; WY[0,i0,k0-2:k0+3]=[12,11.4,10.6,11.8,12.2]; WZ[0,i0,k0-2:k0+3]=[10.5,10.2,9.9,10.3,10.6]
+# side branches: (row, j, xa, row2, j2, xb, thickness): from a cell's flank, slantwise, to the flank of a cell of the next chain
+LIMB=[]
+def cellat(r,j,x): return int(np.searchsorted(END[r,j],x)-1)
+def limb(r,j,xa,r2,j2,xb,w): LIMB.append((r,j,xa,r2,j2,xb,w))
+limb(0,i0,33.,0,i0+1,84.,8.6); limb(0,i0,-22.,0,i0-1,-76.,8.0)        # our own cell's two
+for r in range(ROWS):
+    for j in range(NJ-1):
+        x=-RX+rg.uniform(0,150)
+        while x<RX-60:
+            if not (r==0 and abs(j+.5-i0)<1 and abs(x)<150): s=1 if rg.random()<.5 else -1; d=rg.uniform(40,66); limb(r,j,x if s>0 else x+d,r,j+1,x+d if s>0 else x,rg.uniform(6.6,8.8))
+            x+=rg.uniform(105,185)
+        if r+1<ROWS:
+            x=-RX+rg.uniform(0,300)
+            while x<RX-60: 
+                if not (r==0 and abs(j-i0)<1 and abs(x)<150): d=rg.uniform(34,50)*(1 if rg.random()<.5 else -1); limb(r,j,x,r+1,j if rg.random()<.5 else max(j-1,0),x+d,rg.uniform(6.4,8.))
+                x+=rg.uniform(240,460)
+LIMB=np.array(LIMB,float)
+def chain(r,j,x): return np.interp(x,xs,cy[r,j]),np.interp(x,xs,cz[r,j])
+def limbline(L,n=25):                 # its middle line, its thickness along it
+    r,j,xa,r2,j2,xb,w=L; ya,za=chain(int(r),int(j),xa); yb,zb=chain(int(r2),int(j2),xb); t=np.linspace(0,1,n); s=t*t*(3-2*t); p=np.stack([xa+(xb-xa)*t,ya+(yb-ya)*s,za+(zb-za)*s],1); return p,w*(1-.16*np.sin(np.pi*t)**2)
+# fine vessels: in the front row's gaps, winding; a few cross over
+CAPS=[]
+def cap(j,x0,x1,ph,rc=3.4): 
+    k=.5+.07*np.sin(xs/41+ph); top=np.minimum(cz[0,j],cz[0,j+1]); q=np.stack([xs,cy[0,j]*(1-k)+cy[0,j+1]*k,top+5.2+3.2*np.sin(xs/63+ph*2)],1); e=np.minimum(xs-x0,x1-xs); q[:,2]-=26*(1-ss(e,0,120)); CAPS.append((q[e>0],rc))
+def ss(x,a,b): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+for d,x0,x1,ph in ((1,-520,640,.3),(-2,-760,520,1.9),(4,-420,900,2.6),(-5,-880,560,.9),(-4,-300,700,4.),(3,-700,120,5.1)): cap(i0+d,x0,x1,ph)
+def cross(a,b,x0,w): 
+    c,d=CAPS[a][0],CAPS[b][0]; P0=c[np.argmin(abs(c[:,0]-x0))]; P1=d[np.argmin(abs(d[:,0]-x0-w))]; t=np.linspace(0,1,40)[:,None]; q=P0+(P1-P0)*(t*t*(3-2*t))+np.c_[0*t,0*t,9.*np.sin(np.pi*t)]; q[:,0]=P0[0]+(P1[0]-P0[0])*t[:,0]; CAPS.append((q,2.9))
+cross(0,5,-168,52); cross(1,4,196,-40)
 #======== s13: shared by the pictures
 # the fibres' directions as a field, and the outside's pictures: colour and relief
 from sculpt import *; import xatlas
@@ -1063,49 +1118,6 @@ for c_,r_ in rings: R=np.linalg.norm((p-c_)*np.array([1,1,.55]),axis=1); C=mix(C
 C=np.clip(C*(1+.05*n3[:,None]),0,1); a=np.zeros((RES*RES,3),np.float32); a[m]=np.sqrt(lin(C)); im[RES:]=fill(a.reshape(RES,RES,3),m.reshape(RES,RES)); a=np.zeros(RES*RES,np.float32); a[m]=np.clip((.07*grain+.05*big+.05*n2-fat*(c2[:,0]-.5)*.18-blood*.4)/HM*.5+.5,0,1); hh_[RES:]=fill(a.reshape(RES,RES),m.reshape(RES,RES)); say('cut face'); gl,_=lic(p+5.,up,1.1,13.,18,331); g2_,_=lic(p,up,1.3,1.,2,332); a=np.zeros(RES*RES,np.float32); a[m]=np.clip(ss(gl/np.std(gl),.35,2.)*inpl+ss(g2_/np.std(g2_),.8,2.2)*(1-inpl),0,1)*(1-fat)*(1-wall)*(1-np.isin(lb,[5,6]))*np.exp(-(np.maximum(.5-cc,0)/.4)**2); fib_[RES:]=fill(a.reshape(RES,RES),m.reshape(RES,RES)); Image.fromarray((np.clip(fib_,0,1)*255).astype(np.uint8)).save(W+'int_fib.png')
 Image.fromarray((np.clip(im,0,1)*255+.5).astype(np.uint8)).save(W+'int_col.png'); Image.fromarray((hh_*255+.5).astype(np.uint8)).save(W+'int_hgt.png')
 np.savez(W+'int_mesh.npz',V=V,N=N,F=ix,uv=uv/np.array([RES,2*RES]),side=sv,cV=cV,cF=cF,cuv=(cuv+np.array([0,RES]))/np.array([RES,2*RES]))
-#======== s19: the gold: long single strands along the outermost fibres, and when each lights up
-# the gold: long single strands that run with the outermost fibres round the two main chambers. Two pictures: how near the next strand is (extFib), and when the light reaches that place (extArr: from the tip up)
-from s13 import *; from scipy.spatial import cKDTree
-SEP,REACH=float(os.environ.get('SEP','5.0')),1.5; S=nd.gaussian_filter(np.load(W+'S.npy'),.6); T=np.load(W+'T.npy'); pa=np.load(W+'parts.npz'); ears=np.minimum(pa['le'],pa['re']); vess=pa['vess']; e=np.load(W+'ext_mesh.npz'); V,F,uv=e['V'],e['F'],e['uv']
-g=Z['g']; idx=nd.distance_transform_edt(~np.isin(g,[1,2,3,4,5,6,18,19,20,21,22,23,24]),return_distances=False,return_indices=True).astype(np.int16)
-def lab(p): vi=np.clip(np.round((p-LO)/h).astype(int),0,DIM-1); j=idx[:,vi[:,0],vi[:,1],vi[:,2]].astype(int); return g[j[0],j[1],j[2]]
-def slope(p): g_=np.stack([ntrp(S,p+.7*np.eye(3)[k])-ntrp(S,p-.7*np.eye(3)[k]) for k in range(3)],1)/1.4; return g_
-def down(p):
-    for _ in range(2): g_=slope(p); p=p-g_*(np.clip(ntrp(S,p),-1.5,1.5)/np.maximum((g_*g_).sum(1),.2))[:,None]
-    return p,g_/(np.linalg.norm(g_,axis=1)[:,None]+1e-6)
-def good(p): return np.isin(lab(p),[1,2])&(ntrp(ears,p)>.6)&(ntrp(vess,p)>1.)&(ntrp(T,p)<5.5)
-rg=np.random.default_rng(9); sd=V[rg.permutation(len(V))]; sd=sd[good(sd)]; lines=[]; all_=np.zeros((0,3)); tree=None; st=.7
-def run(p0,sg):
-    p=p0[None].copy(); p,n=down(p); f=fib(p); f=f-n*(f*n).sum(1)[:,None]; f/=np.linalg.norm(f)+1e-9; f=f*sg; o=[p[0].copy()]; turn=0
-    for i in range(460):
-        q,n=down(p+f*st); a=fib(q)*.5+fib(q+f*1.2)*np.sign((fib(q)*fib(q+f*1.2)).sum())*.5; a=a-n*(a*n).sum(1)[:,None]; l=np.linalg.norm(a)
-        if l<.25: break
-        a/=l; a=a*np.sign((a*f).sum()); 
-        if (a*f).sum()<.80: break
-        f=f*.82+a*.18; f=f-n*(f*n).sum(1)[:,None]; f/=np.linalg.norm(f)+1e-9
-        if not good(q)[0]: break
-        if tree is not None and tree.query(q[0])[0]<SEP*.62: break
-        if len(o)>30 and np.min(np.linalg.norm(np.array(o[:-24])-q[0],axis=1))<SEP*.6: break
-        p=q; o.append(p[0].copy())
-    return o
-for _pass,(lmin,sep) in enumerate(((70,1.),(45,1.),(28,1.15))):
-    miss=0
-    for s in sd[:2600]:
-        if tree is not None and tree.query(s)[0]<SEP*sep: continue
-        a=run(s,1.); b=run(s,-1.); q=np.array(b[::-1]+a[1:]); L=(len(q)-1)*st
-        if L<lmin: miss+=1; continue
-        q=nd.gaussian_filter1d(q,2.5,axis=0,mode='nearest'); lines.append(q); all_=np.concatenate([all_,q]); tree=cKDTree(all_)
-        if miss>400: break
-    print('strands',len(lines),'mm',round(sum(len(q) for q in lines)*st)); say('pass')
-# ---- when the light comes: a strand after the other, from its lowest place up
-zmax=max(q[:,2].max() for q in lines); zmin=min(q[:,2].min() for q in lines); longest=max(max(np.argmin(q[:,2]),len(q)-np.argmin(q[:,2])) for q in lines); P_=[];A_=[];E_=[]
-for q in lines: i0=int(np.argmin(q[:,2])); s=np.abs(np.arange(len(q))-i0); t0=.52*(q[i0,2]-zmin)/(zmax-zmin)+rg.uniform(0,.16); P_.append(q); A_.append(t0+.44*s/longest); E_.append(np.clip(np.minimum(np.arange(len(q)),np.arange(len(q))[::-1])*st/9.,0,1)**.6)
-A_=np.concatenate(A_); A_=(A_-A_.min())/(A_.max()-A_.min()); P_=np.concatenate(P_); E_=np.concatenate(E_); np.savez(W+'strands.npz',P=P_,A=A_,n=[len(q) for q in lines]); tr=cKDTree(P_)
-def picture(RES):
-    tri,bc=raster(uv.astype(np.float64)*RES,F,(RES,RES)); ok=tri>=0; t=tri[ok]; b=bc[ok]; w=np.c_[1-b.sum(1),b]; w=np.clip(w,0,1); w/=w.sum(1)[:,None]; return ok,np.einsum('ij,ijk->ik',w,V[F[t]])
-def near(p): d,i=tr.query(p,k=2); j=i[:,0]; j2=np.where(np.abs(i[:,1]-i[:,0])==1,i[:,1],j); a=P_[j];b=P_[j2]-a; t=np.clip(((p-a)*b).sum(1)/np.maximum((b*b).sum(1),1e-9),0,1); return np.linalg.norm(p-a-b*t[:,None],axis=1),j
-ok,p=picture(1024); d,j=near(p); dim=1-.35*ss(ntrp(T,p),.5,3.); v=np.clip(1-d/(REACH*np.maximum(E_[j],.05)),0,1)*dim; im=np.zeros((1024,1024),np.float32); im[ok]=v; Image.fromarray((fill(im,ok)*255+.5).astype(np.uint8)).save(W+'ext_fib.png')
-ok,p=picture(512); d,j=near(p); im=np.zeros((512,512),np.float32); im[ok]=A_[j]; Image.fromarray((fill(im,ok)*255+.5).astype(np.uint8)).save(W+'ext_arr.png'); say('gold')
 #======== s15: valves and cords
 # the valves and their cords: closed as at the start of a beat, and how far each point goes when they stand open
 from sculpt import *; import importlib.util
@@ -1182,284 +1194,181 @@ for f in F[(k==1)|(k==2)]:
     q=up[f]; lone=q.sum()==1; i=int(np.where(q==lone)[0][0]); a,b,c=f[i],f[(i+1)%3],f[(i+2)%3]; p,r=mid(a,b),mid(a,c); (F1 if lone else F0).append(np.array([[a,p,r]])); (F0 if lone else F1).append(np.array([[p,b,c],[p,c,r]]))
 A=np.r_[A,np.array(nv)]; F1,F0=np.concatenate(F1),np.concatenate(F0); u1,f1=np.unique(F1,return_inverse=True); u0,f0=np.unique(F0,return_inverse=True); B=np.r_[A[u1],A[u0]]; sd=np.r_[np.ones(len(u1),int),np.zeros(len(u0),int)]; F=np.r_[f1.reshape(-1,3),f0.reshape(-1,3)+len(u1)]
 np.savez(W+'valves.npz',V=B[:,:3],D=B[:,3:6],C=B[:,6:9],T=B[:,9],F=F,side=sd); say('valves kept',len(B),len(F))
-#======== s17: the place in the wall where the cells are shown
-from s13 import *; import json
-B_=Z['B']; Mb=np.stack([B_[:,0],B_[:,2],-B_[:,1]]); ya,pi_=np.radians(-16),np.radians(-20); M0=np.array([[1,0,0],[0,np.cos(pi_),-np.sin(pi_)],[0,np.sin(pi_),np.cos(pi_)]])@np.array([[np.cos(ya),0,np.sin(ya)],[0,1,0],[-np.sin(ya),0,np.cos(ya)]])@Mb   # (the chest pose of the stage 'poses')
-e=np.load(W+'ext_mesh.npz'); V,N=e['V'].astype(np.float32),e['N']; T=np.load(W+'T.npy'); Vd=np.load(W+'Vd.npy'); f=fib(V); f=f-N*(f*N).sum(1)[:,None]; f/=np.linalg.norm(f,axis=1)[:,None]+1e-6
-n=N@M0.T; q=f@M0.T; fz=np.load(W+'fine.npz'); d=np.minimum(cKDTree(fz['P0']).query(V)[0],cKDTree(fz['P1']).query(V)[0]); t=ntrp(T,V); vd=ntrp(Vd,V); g=Z['g']; s=n[:,2]*2+np.abs(q[:,0])-2*(t>.25)-2*(vd<4)-1.0*(d<1.0); s[ntrp(np.load(W+'hrt.npy'),V)>1.]=-9
-o=np.argsort(-s)[:400]; c=[]
-for i in o:
-    if all(np.linalg.norm(V[i]-V[j])>8 for j in c): c.append(i)
-for i in c[:8]: print(round(float(s[i]),2),'H',V[i].round(1),'n',n[i].round(2),'fibre',q[i].round(2),'to small vessel',d[i].round(1))
-# (the place was chosen from this list and is kept: the vessels of stage s18 run to those that lie round it)
-F=np.array([15.988,21.669,11.079]); i=np.argmin(np.linalg.norm(V-F,axis=1)); print('nearest corner',np.linalg.norm(V[i]-F).round(2),'its own',N[i].round(3),(f[i]*np.sign(q[i,0])).round(3))
-json.dump(dict(at=F.tolist(),along=[-.9636,-.1740,-.2031],out=[.0551,.6142,-.7873]),open(W+'focus.json','w'))
+#======== s17: the place in the wall where we come out of it, and the way the deepest cells run
+# the place in the left wall where we come out of it: the surface there (point, normal, its curve as a small bowl), and the way the cells run on the floor of the steps cut into it (the innermost sheet: 60 degrees up from the ring)
+import numpy as np, json, os; W=os.environ['HEART_WORK']+'/'
+e=np.load(W+'ext_mesh.npz'); V=e['V'].astype(float); F=e['F']; A=np.array([-12.4,26.4,21.8]); fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); c=V[F].mean(1); nz=lambda v: v/np.linalg.norm(v)
+n=np.array([-.477,.695,-.538]); n=nz(n)
+for _ in range(4): m=(np.linalg.norm(c-A,axis=1)<11)&(fn@n>0); n=nz(fn[m].sum(0)); d=c[m]-A; A=A+n*np.median((d@n)[np.linalg.norm(d-(d@n)[:,None]*n,axis=1)<2.5])
+lo=nz(np.array([0,0,1.])-n[2]*n); ci=np.cross(lo,n); a=np.radians(60); x=np.cos(a)*ci+np.sin(a)*lo; y=np.cross(n,x); d=V-A; u,v,w=d@x,d@y,d@n; m=(np.hypot(u,v)<14)&(np.abs(w)<7)&(e['N']@n>.2); B=np.stack([u*u,u*v,v*v,u,v],1)[m]; b=np.linalg.lstsq(B,w[m],rcond=None)[0]; print('at',A,'n',n,'bend',b,'left over',np.abs(B@b-w[m]).max(),np.abs(B@b-w[m]).mean())
+json.dump(dict(at=A.round(3).tolist(),along=x.round(4).tolist(),out=n.round(4).tolist(),bend=b.round(5).tolist()),open(W+'focus.json','w'))
 #======== s20: the cells, their fine vessels, the threads between
-# among the cells of the wall: long chains of short cells, packed, joined sideways here and there, fine vessels in the gaps (lengths in thousandths of a millimetre)
-from noise import *; import numpy as np, sys, os, json; from scipy import ndimage as nd; from skimage import measure; import fast_simplification as fs; from scipy.spatial import cKDTree
-W=os.environ['HEART_WORK']+'/'; rg=np.random.default_rng(12); H=1.6; X,Y,Zz=262,214,46
-x=np.arange(-X,X+.1,H); y=np.arange(-Y,Y+.1,H); z=np.arange(-Zz,18+.1,H); NX,NY,NZ=len(x),len(y),len(z)
-# ---- the chains: rows one behind the other, each wandering a little
-L=[]; dy=18.6
-for row,(z0,o) in enumerate(((0,0.),(-15.5,.5),(-31.,0.),(-46,.5))):
-    for j in range(-13,14):
-        y0=(j+o)*dy
-        if abs(y0)>Y+12: continue
-        L.append((y0+(rg.uniform(-2.2,2.2) if row or j else 0),z0+(rg.uniform(-3.6,2.6) if row or j else 0),row,j))
-n=len(L); s=np.arange(NX)*H
-def wander(seed,amp,per): q=np.c_[x/per,np.full(NX,seed*7.31),np.zeros(NX)]; return fbm(q,int(seed)%97+3,2)*amp
-cy=np.stack([L[i][0]+wander(i+1,15,150)+wander(i+301,3.,48)+9*np.sin(x/115+.35) for i in range(n)]); cz=np.stack([L[i][1]+wander(i+101,9,120) for i in range(n)]); r=np.stack([9.9+wander(i+201,3.4,75) for i in range(n)])
-i0=[i for i in range(n) if L[i][2]==0 and L[i][3]==0][0]; mid=NX//2; OFF=(cy[i0,mid],cz[i0,mid]); cy-=cy[i0,mid]*np.exp(-(x/60)**2)[None]; cz[i0]-=cz[i0,mid]*np.exp(-(x/60)**2)
-# ---- the fine vessels: in the clefts of the front row, winding from one to the next
-CAP=[]
-front=[i for i in range(n) if L[i][2]==0]; front.sort(key=lambda i:L[i][3])
-for a,b,ph in ((9,10,.3),(16,17,1.9),(4,5,2.6),(20,21,.9),(12,13,4.0)):
-    if b>=len(front): continue
-    i,j=front[a],front[b]; k=.5+.10*np.sin(x/33+ph); CAP.append(np.stack([x,cy[i]*(1-k)+cy[j]*k,np.minimum(cz[i],cz[j])+7.6+1.6*np.sin(x/47+ph*2)],1))
-def link(c,d,x0,w): # a cross-piece from one to the next
-    P0=c[np.argmin(abs(c[:,0]-x0))]; P1=d[np.argmin(abs(d[:,0]-x0-w))]; t=np.linspace(0,1,40)[:,None]; q=P0+(P1-P0)*(t*t*(3-2*t))+np.c_[0*t,0*t,6.5*np.sin(np.pi*t)]; q[:,0]=(P0[0]+(P1[0]-P0[0])*t[:,0]); return q
-CAP.append(link(CAP[4],CAP[0],-128,46)); CAP.append(link(CAP[4],CAP[1],92,58)); RC=[3.5]*5+[3.1]*2
-# ---- where two chains are one: branches
-BR=[]
-for i in range(n):
-    for j in range(i+1,n):
-        d=np.hypot(L[i][0]-L[j][0],L[i][1]-L[j][1])
-        if d<24:
-            for x0 in np.arange(-X+rg.uniform(0,110),X,rg.uniform(120,190)): 
-                if rg.random()<.62: BR.append((i,j,x0+rg.uniform(-20,20),rg.uniform(13,24)))
-f0=front.index(i0); BR=[b for b in BR if not ((b[0]==i0 or b[1]==i0) and abs(b[2])<40)]; BR+=[(min(i0,front[f0+1]),max(i0,front[f0+1]),66,22),(min(i0,front[f0-1]),max(i0,front[f0-1]),-74,20)]
-join=np.zeros((n,n,NX),np.float32)
-for i,j,x0,w in BR: b=np.exp(-((x-x0)/w)**4); join[i,j]=np.maximum(join[i,j],b); join[j,i]=join[i,j]
-@nb.njit(parallel=True)
-def field(cy,cz,r,join,y,z,GAP):
-    n,NX=cy.shape; D=np.empty((NX,len(y),len(z)),np.float32); I=np.empty((NX,len(y),len(z)),np.int16)
+# among the cells of the wall: the middle piece of the net (net.py) as a body: short cells, thick in the middle, end to end in chains, side branches from chain to chain, fine vessels in the gaps
+from net import *; from scipy import ndimage as nd; from skimage import measure; import fast_simplification as fs; from scipy.spatial import cKDTree; from sculpt_caps import capsules
+H=1.6; x=np.arange(-X,X+.1,H); y=np.arange(-Y,Y+.1,H); z=np.arange(-Zz,20.1,H); NX,NY,NZ=len(x),len(y),len(z); print('grid',NX,NY,NZ)
+sel=[(r,j) for r in range(ROWS) for j in range(NJ) if abs(cy[r,j,m0])<Y+30]; n=len(sel); CY=np.stack([np.interp(x,xs,cy[r,j]) for r,j in sel]); CZ=np.stack([np.interp(x,xs,cz[r,j]) for r,j in sel])
+K=np.stack([np.clip(np.searchsorted(END[r,j],x)-1,0,NC-2) for r,j in sel]); E0=np.stack([END[r,j][k] for (r,j),k in zip(sel,K)]); E1=np.stack([END[r,j][k+1] for (r,j),k in zip(sel,K)]); q=(x[None]-E0)/(E1-E0)
+belly=.86+.17*np.sin(np.pi*np.clip(q,0,1))**.8-.07*np.exp(-(np.minimum(x[None]-E0,E1-x[None])/2.2)**2); hero=np.array([r==0 and j==i0 for r,j in sel]); belly[hero]=1-.05*np.exp(-(np.minimum(x[None]-E0,E1-x[None])[hero]/2.)**2)+(belly[hero]-1)*ss(np.abs(x),70,130)
+RY_=np.stack([WY[r,j][k] for (r,j),k in zip(sel,K)]); RZ_=np.stack([WZ[r,j][k] for (r,j),k in zip(sel,K)]); sm=lambda a: nd.gaussian_filter1d(a,1.1,axis=1); RY_,RZ_=sm(RY_)*belly,sm(RZ_)*belly
+@nb.njit(parallel=True,fastmath=True)
+def chains(CY,CZ,RY,RZ,y,z):
+    n,NX=CY.shape; D=np.empty((NX,len(y),len(z)),np.float32); I=np.empty((NX,len(y),len(z)),np.int16); D2=np.empty((NX,len(y),len(z)),np.float32)
     for a in nb.prange(NX):
         for b in range(len(y)):
             for c in range(len(z)):
-                m=1e9;k=0
+                m=1e9;m2=1e9;k=0
                 for i in range(n):
-                    d=np.hypot(y[b]-cy[i,a],z[c]-cz[i,a])-r[i,a]
-                    if d<m: m=d;k=i
-                s=m; dk=np.hypot(y[b]-cy[k,a],z[c]-cz[k,a])
-                for i in range(n):
-                    if i==k: continue
-                    ay=cy[i,a]-cy[k,a];az=cz[i,a]-cz[k,a]; l=np.hypot(ay,az)
-                    if l>40: continue
-                    t=.5+(r[k,a]-r[i,a])/(2*l); q=((y[b]-cy[k,a])*ay+(z[c]-cz[k,a])*az)/l-l*t; jn=join[k,i,a]; e=q+GAP*(1-jn)-9.*jn        # beyond the plane between them, less half the cleft
-                    kk=1.6; h=max(kk-abs(s-e),0.)/kk; s=max(s,e)+h*h*kk*.25
-                D[a,b,c]=s; I[a,b,c]=k
-    return D,I
-D,I=field(cy,cz,r,join,y,z,.85); G=np.stack(np.meshgrid(x,y,z,indexing='ij'),-1); D+=.55*fbm(G.reshape(-1,3)/np.array([26,9,9]),5,2).reshape(D.shape)*2
-from sculpt_caps import capsules
-q=G.reshape(-1,3).astype(np.float64); V=np.full(len(q),99.,np.float32)
-for c,rc in zip(CAP,RC): V=np.minimum(V,capsules(q,c.astype(np.float64)[::3],np.full(len(c[::3]),rc)))
-V=V.reshape(D.shape); kk=2.; e=-(V-1.1); hh=np.maximum(kk-abs(D-e),0)/kk; D=np.maximum(D,e)+hh*hh*kk*.25; D=nd.gaussian_filter(D,.7)
-op_=np.minimum(D,V)>-.4; op_=nd.binary_dilation(op_,iterations=1); DEP=np.zeros(D.shape,np.float32); a_=np.zeros(D.shape[:2],np.float32)
-for k in range(NZ-1,-1,-1): a_=nd.minimum_filter(a_,3)+np.where(op_[:,:,k],0.,3.)*1.; DEP[:,:,k]=a_
-DEP=nd.minimum_filter(DEP,3)
-def skin(F_,n_): 
-    v,f,_,_=measure.marching_cubes(np.pad(F_,1,constant_values=5.)[...],0.); v=(v-1)*H+np.array([-X,-Y,-Zz]); keep=np.ones(len(f),bool); c=v[f].mean(1); dep=nd.map_coordinates(DEP,((c-np.array([-X,-Y,-Zz]))/H).T,order=1,mode='nearest'); keep&=(dep<float(os.environ.get('DEEP','20')))&(np.abs(c[:,0])<X-2)&(np.abs(c[:,1])<Y-2)&(c[:,2]>-Zz+2); f=f[keep]; u,i=np.unique(f,return_inverse=True); v=v[u];f=i.reshape(-1,3); v,f=v.astype(np.float32),f.astype(np.int32)
-    for ag in (3.,5.,6.,7.,7.,7.):
+                    u=(y[b]-CY[i,a]); w=(z[c]-CZ[i,a])
+                    if abs(u)>60 or abs(w)>60: continue
+                    p=np.sqrt((u/RY[i,a])**2+(w/RZ[i,a])**2); d=(p-1)*min(RY[i,a],RZ[i,a])
+                    if d<m: m2=m;m=d;k=i
+                    elif d<m2: m2=d
+                D[a,b,c]=m;I[a,b,c]=k;D2[a,b,c]=m2
+    return D,I,D2
+D,I,D2=chains(CY,CZ,RY_,RZ_,y,z); gap=1.1; e=.5*(D-D2)+gap; hh=np.maximum(1.6-abs(D-e),0)/1.6; D=np.maximum(D,e)+hh*hh*1.6*.25          # (a cleft between two that touch)
+G=np.stack(np.meshgrid(x,y,z,indexing='ij'),-1); Q_=G.reshape(-1,3).astype(np.float64)
+LL=[(i,limbline(L)) for i,L in enumerate(LIMB) if abs(L[2])<X+40 and abs(chain(int(L[0]),int(L[1]),L[2])[0])<Y+50]; print('branches',len(LL)); DL=np.full(D.shape,99.,np.float32); IL=np.full(D.shape,-1,np.int32)
+lo=np.array([-X,-Y,-Zz])
+for i,(p,w) in LL:
+    a=np.maximum(np.floor((p.min(0)-22-lo)/H).astype(int),0); b=np.minimum(np.ceil((p.max(0)+22-lo)/H).astype(int)+1,[NX,NY,NZ]); 
+    if (b<=a).any(): continue
+    sl=tuple(slice(*s) for s in zip(a,b)); d=capsules(G[sl].reshape(-1,3).astype(np.float64),p.astype(np.float64),w.astype(np.float64)).reshape(G[sl].shape[:3]); m=d<DL[sl]; DL[sl]=np.where(m,d,DL[sl]); IL[sl]=np.where(m,i,IL[sl])
+kk=7.; hh=np.maximum(kk-abs(D-DL),0)/kk; D=np.minimum(D,DL)-hh*hh*kk*.25; D+=.9*fbm(Q_/np.array([30,10,10]),5,2).reshape(D.shape)
+V=np.full(len(Q_),99.,np.float32)
+for c,rc in CAPS:
+    c=c[(abs(c[:,0])<X+20)&(abs(c[:,1])<Y+20)]; 
+    if len(c)>4: V=np.minimum(V,capsules(Q_,c[::3].astype(np.float64),np.full(len(c[::3]),rc)))
+V=V.reshape(D.shape); kk=2.; e=-(V-1.0); hh=np.maximum(kk-abs(D-e),0)/kk; D=np.maximum(D,e)+hh*hh*kk*.25; D=nd.gaussian_filter(D,.6)
+def skin(F_,n_):
+    v,f,_,_=measure.marching_cubes(np.pad(F_,1,constant_values=5.),0.); v=(v-1)*H+lo; c=v[f].mean(1); keep=(np.abs(c[:,0])<X-2)&(np.abs(c[:,1])<Y-2)&(c[:,2]>-Zz+2); f=f[keep]; u,i=np.unique(f,return_inverse=True); v=v[u].astype(np.float32); f=i.reshape(-1,3).astype(np.int32)
+    g=lambda p: nd.map_coordinates(F_,((p-lo)/H).T,order=1,mode='nearest'); N=np.stack([g(v+np.eye(3)[k]*1.2)-g(v-np.eye(3)[k]*1.2) for k in range(3)],1); N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
+    keep=N[f].mean(1)[:,2]>-.45; f=f[keep]; op=np.minimum(D,V)>-.3   # what looks away is not seen from any seat before it
+    see=np.zeros(len(f)); c=v[f].mean(1)+N[f].mean(1)*2.4          # and what lies behind others from everywhere before it: straight and slantwise looks
+    for d in ((0,0,1),(.45,0,1),(-.45,0,1),(0,.45,1),(0,-.45,1),(.8,.5,1),(-.8,.5,1),(.8,-.5,1),(-.8,-.5,1)):
+        free=np.ones(len(f),bool); d=np.array(d,float)
+        for t in np.arange(1,90,2.): q=c+d*t; k=q[:,2]<z[-1]; free&=~k|(nd.map_coordinates(DD,((q-lo)/H).T,order=1,mode='constant',cval=9.)>0)
+        see+=free
+    f=f[see>0]; u,i=np.unique(f,return_inverse=True); v=v[u]; f=i.reshape(-1,3).astype(np.int32); print('  seen',len(f))
+    for ag in (3.,4.,5.,6.,7.,7.,7.,7.):
         if len(f)<n_*1.04: break
         v,f=fs.simplify(v,f,target_count=n_,agg=ag); print('  thinned to',len(f))
     return v.astype(float),f
-def grad3(F_,v): g=lambda k: nd.map_coordinates(F_,((v+np.eye(3)[k]*1.2-np.array([-X,-Y,-Zz]))/H).T,order=1,mode='nearest')-nd.map_coordinates(F_,((v-np.eye(3)[k]*1.2-np.array([-X,-Y,-Zz]))/H).T,order=1,mode='nearest'); n=np.stack([g(k) for k in range(3)],1); return n/(np.linalg.norm(n,axis=1)[:,None]+1e-9)
-v,f=skin(D,int(sys.argv[1]) if len(sys.argv)>1 else 34000); N=grad3(D,v)
+DD=np.minimum(D,V).astype(np.float32)
+def grad3(F_,v): g=lambda k: nd.map_coordinates(F_,((v+np.eye(3)[k]*1.2-lo)/H).T,order=1,mode='nearest')-nd.map_coordinates(F_,((v-np.eye(3)[k]*1.2-lo)/H).T,order=1,mode='nearest'); n=np.stack([g(k) for k in range(3)],1); return n/(np.linalg.norm(n,axis=1)[:,None]+1e-9)
+v,f=skin(D,int(os.environ.get('NCEL','34000'))); N=grad3(D,v)
 def out(v,f,N): return f if np.einsum('ij,ij->i',np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]),N[f[:,0]]).sum()>0 else f[:,::-1]
-f=out(v,f,N); c=v[f].mean(1); fc=N[f].mean(1)[:,2]>-.55; f=f[fc]; u,i=np.unique(f,return_inverse=True); v,N,f=v[u],N[u],i.reshape(-1,3)              # what looks away is never seen
-# ---- each point's place in its cell
-ix=np.clip(np.round((v[:,0]+X)/H).astype(int),0,NX-1); vl=I[ix,np.clip(np.round((v[:,1]+Y)/H).astype(int),0,NY-1),np.clip(np.round((v[:,2]+Zz)/H).astype(int),0,NZ-1)]
-# (a triangle belongs to one cell and to one disc, and its corners are told where they lie in that one: between two of them nothing may run over)
-tl=vl[f]; tl=np.where(tl[:,1]==tl[:,2],tl[:,1],tl[:,0]).astype(np.int64); cx=v[f].mean(1)[:,0]; tk=np.zeros(len(f),int); td=np.zeros(len(f))
-disc={}
-for i in range(n):
-    o=-46. if i==i0 else rg.uniform(-60,60); a=[o]
-    while a[-1]<X+90: a.append(a[-1]+rg.uniform(92,132))
-    while a[0]>-X-90: a.insert(0,a[0]-rg.uniform(92,132))
-    disc[i]=np.array(a); m=tl==i
-    if m.any(): k=np.clip(np.searchsorted(disc[i],cx[m])-1,0,len(a)-2); tk[m]=2*k+(cx[m]-disc[i][k]>disc[i][k+1]-cx[m])
-key=f.astype(np.int64)*1000000+(tl*1000+tk)[:,None]; uq,inv=np.unique(key.ravel(),return_inverse=True); f=inv.reshape(-1,3); vi=uq//1000000; lane=(uq%1000000)//1000; tk=uq%1000; v,N,ix=v[vi],N[vi],ix[vi]
-d0=np.array([disc[l][k//2] for l,k in zip(lane,tk)]); d1=np.array([disc[l][k//2+1] for l,k in zip(lane,tk)]); dd=v[:,0]-np.where(tk%2==1,d1,d0); mm=v[:,0]-(d0+d1)/2; tone=.5+.5*np.sin(lane*12.9898+(tk//2)*4.7)
-uu=(v[:,1]-cy[lane,ix])/r[lane,ix]; ww=(v[:,2]-cz[lane,ix])/r[lane,ix]
-D_=np.empty(n,object); C_=np.empty(len(CAP),object)
-for i in range(n): D_[i]=disc[i]
-for i in range(len(CAP)): C_[i]=CAP[i]
-np.savez(W+'lanes.npz',L=np.array(L,float),i0=i0,off=np.array(OFF),X=X,Y=Y,disc=D_,caps=C_)     # (for the tissue round this piece: stage s18)
-# ---- how open: ways out through the field
-DD=np.minimum(D,V-0.).astype(np.float32)
+f=out(v,f,N)
+# ---- each triangle's cell, how far it is from its disc (dd), from its cell's middle (mm); a branch belongs half to the one, half to the other
+c=v[f].mean(1); ii=tuple(np.clip(np.round((c-lo)/H).astype(int),0,np.array(D.shape)-1).T); ch=I[ii].astype(np.int64); dc=np.empty(len(f)); PX_=x
+ix=np.clip(np.round((c[:,0]+X)/H).astype(int),0,NX-1); u_=(c[:,1]-CY[ch,ix])/RY_[ch,ix]; w_=(c[:,2]-CZ[ch,ix])/RZ_[ch,ix]; dc=(np.hypot(u_,w_)-1)*10; dl=DL[ii]; il=IL[ii].astype(np.int64); isL=(dl<dc-1.5)&(il>=0)
+key=np.where(isL,-1-il,ch).astype(np.int64)*4; tk=np.zeros(len(f),np.int64); A=[]; PTS={i:p for i,(p,w) in LL}
+def arc(p): return np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+half=np.zeros(len(f),int); kc=np.zeros(len(f),int)
+m=~isL; a_=np.array([np.searchsorted(END[sel[h][0],sel[h][1]],cx)-1 for h,cx in zip(ch[m],c[m,0])]); kc[m]=a_; mid=np.array([.5*(END[sel[h][0],sel[h][1],k]+END[sel[h][0],sel[h][1],k+1]) for h,k in zip(ch[m],a_)]); half[m]=(c[m,0]>mid)
+for i in np.unique(il[isL]): t=np.where(isL&(il==i))[0]; p=PTS[i]; s=arc(p); k=cKDTree(p).query(c[t])[1]; half[t]=(s[k]>s[-1]/2)
+tag=np.where(isL,10**7+il*4+half,(ch*1000+kc)*4+half).astype(np.int64); kk_=f.astype(np.int64)*10**9+tag[:,None]; uq,inv=np.unique(kk_.ravel(),return_inverse=True); f=inv.reshape(-1,3); vi=uq//10**9; tg=uq%10**9; v,N=v[vi],N[vi]; lb=tg>=10**7
+nv=len(v); dd=np.zeros(nv); mm=np.zeros(nv); tone=np.zeros(nv); uu=np.zeros(nv); ww=np.zeros(nv); ix=np.clip(np.round((v[:,0]+X)/H).astype(int),0,NX-1)
+b=~lb; h_=(tg[b]//4)//1000; k_=(tg[b]//4)%1000; hf=tg[b]%4; e0=np.array([END[sel[h][0],sel[h][1],k] for h,k in zip(h_,k_)]); e1=np.array([END[sel[h][0],sel[h][1],k+1] for h,k in zip(h_,k_)]); dd[b]=v[b,0]-np.where(hf==1,e1,e0); mm[b]=v[b,0]-(e0+e1)/2; tone[b]=[TONE[sel[h][0],sel[h][1],k] for h,k in zip(h_,k_)]; uu[b]=(v[b,1]-CY[h_,ix[b]])/RY_[h_,ix[b]]; ww[b]=(v[b,2]-CZ[h_,ix[b]])/RZ_[h_,ix[b]]
+for i in np.unique((tg[lb]-10**7)//4):
+    t=np.where(lb&((tg-10**7)//4==i))[0]; p=PTS[i]; s=arc(p); d_,k=cKDTree(p).query(v[t]); k=np.clip(k,1,len(p)-2); T=p[k+1]-p[k-1]; T/=np.linalg.norm(T,axis=1)[:,None]; dd[t]=s[k]+((v[t]-p[k])*T).sum(1)-s[-1]/2; mm[t]=95.; L=LIMB[i]; hf=(tg[t]-10**7)%4
+    t0=TONE[int(L[0]),int(L[1]),cellat(int(L[0]),int(L[1]),L[2])]; t1=TONE[int(L[3]),int(L[4]),cellat(int(L[3]),int(L[4]),L[5])]; t0=.67 if abs(t0-.66)<1e-6 else t0; t1=.67 if abs(t1-.66)<1e-6 else t1; tone[t]=np.where(hf==1,t1,t0); o=v[t]-p[k]; uu[t]=o[:,1]/8*.9; ww[t]=o[:,2]/8*.9
 def shade(v,N):
     k=np.arange(40)+.5; rr=np.sqrt(k/40); t=k*2.39996; S=np.stack([rr*np.cos(t),rr*np.sin(t),np.sqrt(1-rr*rr)],1); a=np.where(np.abs(N[:,:1])>.7,[[.1,1,.2]],[[1.,.1,.2]]); U=np.cross(N,a);U/=np.linalg.norm(U,axis=1)[:,None]; V2=np.cross(N,U); o=np.zeros(len(v)); K=np.array([-.62,.66,.58]);K/=np.linalg.norm(K)
-    g=lambda p: np.where((p[:,2]>18.2),20.,nd.map_coordinates(DD,((p-np.array([-X,-Y,-Zz]))/H).T,order=1,mode='nearest'))     # (at the rim the tissue goes on)
+    g=lambda p: np.where((p[:,2]>20.2),20.,nd.map_coordinates(DD,((p-lo)/H).T,order=1,mode='nearest'))
     for d in S:
         w=d[0]*U+d[1]*V2+d[2]*N; p=v+N*1.; fr=np.ones(len(v)); T=0.8
-        for _ in range(9): e=g(p+w*T); fr=np.minimum(fr,np.clip(.2+e/(.12*T+.6),0,1)); T*=1.45
+        for _ in range(10): e=g(p+w*T); fr=np.minimum(fr,np.clip(.2+e/(.12*T+.6),0,1)); T*=1.45
         o+=fr
     su=np.zeros(len(v))
-    for q in range(6): 
+    for q in range(6):
         w=K+rg.normal(size=3)*.10; w/=np.linalg.norm(w); p=v+N*1.; fr=np.ones(len(v)); T=1.
-        for _ in range(10): e=g(p+w*T); fr=np.minimum(fr,np.clip(.3+e/(.10*T+.4),0,1)); T*=1.45
+        for _ in range(11): e=g(p+w*T); fr=np.minimum(fr,np.clip(.3+e/(.10*T+.4),0,1)); T*=1.45
         su+=fr
     return o/40,su/6
-op,su=shade(v,N); print('cells',len(v),len(f),'open',op.mean(),su.mean())
-# ---- the vessels themselves
-cv,cf=skin(np.where(V<6,V,6.),7000); cn=grad3(V,cv); cf=out(cv,cf,cn); fc=cn[cf].mean(1)[:,2]>-.6; cf=cf[fc]; u,i=np.unique(cf,return_inverse=True); cv,cn,cf=cv[u],cn[u],i.reshape(-1,3); o2,s2=shade(cv,cn); print('vessels',len(cf))
-ax=np.concatenate(CAP); t=cKDTree(ax).query(cv)[1]; run=np.concatenate([np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))] for c in CAP])[t]
-P=np.r_[v,cv]; NN=np.r_[N,cn]; F=np.r_[f,cf+len(v)]; A=np.r_[np.c_[v[:,0],dd,mm,tone],np.c_[run,np.zeros(len(cv)),np.zeros(len(cv)),np.full(len(cv),-1.)]]; B=np.r_[np.c_[uu,ww,op,su],np.c_[np.zeros((len(cv),2)),o2,s2]]
-# ---- the pale threads that hold them together
+op,su=shade(v,N); print('cells',len(v),len(f),'open',op.mean(),su.mean(),'own',int((np.round(tone*100)==66).sum()))
+cv,cf=skin(np.where(V<6,V,6.),int(os.environ.get('NCAP','5000'))); cn=grad3(V,cv); cf=out(cv,cf,cn); o2,s2=shade(cv,cn); print('vessels',len(cf))
+CP=[c for c,_ in CAPS]; ax=np.concatenate(CP); t=cKDTree(ax).query(cv)[1]; run=np.concatenate([arc(c) for c in CP])[t]
+P=np.r_[v,cv]; NN=np.r_[N,cn]; F=np.r_[f,cf+len(v)]; A=np.r_[np.c_[v[:,0],np.clip(dd,-600,600),np.clip(mm,-600,600),tone],np.c_[run,np.zeros(len(cv)),np.zeros(len(cv)),np.full(len(cv),-1.)]]; B=np.r_[np.c_[np.clip(uu,-1.2,1.2),np.clip(ww,-1.2,1.2),op,su],np.c_[np.zeros((len(cv),2)),o2,s2]]
 TH=[]
-for k in range(150):
-    i=front[rg.integers(1,len(front)-1)]; x0=rg.uniform(-X+20,X-40); ln_=rg.uniform(26,70); a=rg.uniform(-.9,.9); m=14; t=np.linspace(0,1,m); px=x0+ln_*t*np.cos(a); py=np.interp(x0,x,cy[i])+rg.uniform(-9,9)+ln_*t*np.sin(a)+2.2*np.sin(t*rg.uniform(3,9)+k); 
-    q=np.stack([px,py,np.full(m,16.)],1)
-    for _ in range(14): e=nd.map_coordinates(DD,((q-np.array([-X,-Y,-Zz]))/H).T,order=1,mode='nearest'); q[:,2]-=np.clip(e-.35,-1.5,1.5)*.8
-    q[:,2]=np.maximum(nd.gaussian_filter1d(q[:,2],1.2),q[:,2]); 
-    if np.abs(q[:,1]).max()<Y-6 and q[:,2].min()>-14: TH.append(q)
-np.savez(W+'cells.npz',P=P,N=NN,F=F,A=A,B=B,th=np.stack(TH)); print('all',len(P),len(F),'threads',len(TH),'lane 0 at',cy[i0,mid],cz[i0,mid],r[i0,mid])
-#======== s18: the wall from close by: one picture of all sizes round the place the cells are shown at
-# the wall from close by: one picture of all sizes round the place F we come out of (angle across, the logarithm of the distance down), from the cells of stage s20 to the skin of the heart.
-# The chains of cells that lie there go on in it, their clefts, sheets and fine vessels grow with the distance, and further out it is what the outside is painted with (paint). Lit beforehand
-from paint import *; from light import *; import numba as nb, json
-nz=lambda a: np.asarray(a,float)/np.linalg.norm(a)
-mixn=lambda a,b,t: a+(b-a)*t
-CO=int(os.environ.get('CO','1280')); R0,R1=.004,26.; RW=int(round(np.log(R1/R0)/(2*np.pi/CO))); META_=dict(r0=R0,r1=R1); fo=json.load(open(W+'focus.json')); F_=np.array(fo['at']); al=nz(np.array(fo['along'])); ou=nz(np.array(fo['out'])); al=nz(al-(al@ou)*ou); ac=np.cross(ou,al)
-Ln=np.load(W+'lanes.npz',allow_pickle=True); L=Ln['L']; i0=int(Ln['i0']); X,Y=float(Ln['X']),float(Ln['Y']); rg=np.random.default_rng(77); RC=4600.
-# ---- the chains, carried on (thousandths of a millimetre)
-xs=np.arange(-RC,RC+1,4.); m=len(xs); JN=int(RC/18.6)+2
-def wander(seed,amp,per): q=np.c_[xs/per,np.full(m,seed*7.31),np.zeros(m)]; return fbm(q,int(seed)%97+3,2)*amp
-cy=np.zeros((2,2*JN+1,m),np.float32); cz=cy.copy(); cr=cy.copy(); drop=cy.copy(); lane=np.full((2,2*JN+1),-1); have={(int(l[2]),int(l[3])):i for i,l in enumerate(L)}
-J_=np.arange(-JN,JN+1)
-def many(row,seed,amp,per): q=np.stack(np.broadcast_arrays(xs[None]/per,(J_[:,None]+500*row)*7.31+seed,np.float64(0)),-1).reshape(-1,3); return fbm(q,seed,2).reshape(len(J_),m)*amp
-for row in (0,1):
-    y0=(J_+.5*row)*18.6+rg.uniform(-2.2,2.2,len(J_)); z0=-15.5*row+rg.uniform(-3.6,2.6,len(J_)); cy[row]=y0[:,None]+many(row,11,15,150)+many(row,12,3.,48)+9*np.sin(xs/115+.35); cz[row]=z0[:,None]+many(row,13,9,120); cr[row]=9.9+many(row,14,3.4,75)
-    for j in J_:
-        i=have.get((row,int(j)),-1); lane[row,j+JN]=i
-        if i<0: continue
-        a=L[i][0]+wander(i+1,15,150)+wander(i+301,3.,48)+9*np.sin(xs/115+.35); b=L[i][1]+wander(i+101,9,120)
-        if i==i0: g=np.exp(-(xs/60)**2); a=a-Ln['off'][0]*g; b=b-Ln['off'][1]*g
-        cy[row,j+JN]=a; cz[row,j+JN]=b; cr[row,j+JN]=9.9+wander(i+201,3.4,75)
-say('chains',2*JN+1)
-# ---- where they part: single chains that dive, sheets with a cleft between, wide furrows; none by the piece itself, more and wider further out, and by regions
-def lens(n,mw,hl,deep,rmin,rmax,rows,seed):
-    c=0; r_=np.sqrt(rg.uniform(rmin**2,rmax**2,n)); t=rg.uniform(0,2*np.pi,n); XC,YC=r_*np.cos(t),r_*np.sin(t); WW=rg.uniform(*mw,n); LL=rg.uniform(*hl,n); ok_=fbm(np.stack([XC/900.,YC/420.,np.full(n,seed*1.)],1),seed,2)>rg.uniform(-.25,.12,n)
-    for xc,yc,w,l in zip(XC[ok_],YC[ok_],WW[ok_],LL[ok_]):
-        if abs(yc)<Y+30+w*18.6 and abs(xc)<X+40+l: 
-            if abs(xc)<X+60: continue
-            l=min(l,abs(xc)-X-30)
-        jc=int(round(yc/18.6)); q=(xs-xc)/l
-        for row in rows:
-            for dj in range(-int(np.ceil(w+.6)),int(np.ceil(w+.6))+1):
-                j=jc+dj+JN
-                if 0<=j<2*JN+1: s=np.clip(1-q*q,0,1)**.8*(w+.6)-abs(dj+.5*row); p=np.clip(s,0,1); p=p*p*(3-2*p); drop[row,j]=np.maximum(drop[row,j],p*deep*min(1,.55+.25*w)); 
-        c+=1
-    return c
-print('clefts',lens(1100,(.3,.9),(60,170),34,300,4400,(0,),201),lens(150,(1.2,3.0),(220,620),75,600,4400,(0,1),202),lens(14,(2.4,5),(600,1500),120,2000,4400,(0,1),203))
-UT=np.linspace(-.9,.9,10); OPT=np.array([.45,.68,.80,.85,.88,.88,.85,.78,.66,.44]); SUT=np.array([.37,.74,.88,.91,.92,.91,.89,.83,.72,.50])       # how open a front cell lies and how much of the key light it gets, across it (as baked for stage s20's)
-# ---- cells along a chain: where each ends, its own tone
-NC=int(2*RC/88)+6; ends=np.zeros((2,2*JN+1,NC),np.float32); tone=np.zeros((2,2*JN+1,NC),np.float32)
-for row in (0,1):
-    for j in range(2*JN+1):
-        i=lane[row,j]; a=list(Ln['disc'][i]) if i>=0 else [rg.uniform(-60,60)]; k0=0
-        while a[0]>-RC-20: a.insert(0,a[0]-rg.uniform(92,132)); k0+=1
-        while a[-1]<RC+20: a.append(a[-1]+rg.uniform(92,132))
-        a=np.array(a); id_=i if i>=0 else 500+row*900+j; t=.5+.5*np.sin(id_*12.9898+(np.arange(len(a))-k0)*4.7); a=a[:NC]; ends[row,j,:len(a)]=a; ends[row,j,len(a):]=1e6; tone[row,j,:len(a)]=t[:NC]
+for k in range(90):
+    j=i0+int(rg.integers(-5,6)); x0=rg.uniform(-X+20,X-50); ln_=rg.uniform(26,64); a=rg.uniform(-.9,.9); m=14; t=np.linspace(0,1,m); px=x0+ln_*t*np.cos(a); py=np.interp(x0,xs,cy[0,j])+rg.uniform(-9,9)+ln_*t*np.sin(a)+2.2*np.sin(t*rg.uniform(3,9)+k); q=np.stack([px,py,np.full(m,19.)],1)
+    for _ in range(16): e=nd.map_coordinates(DD,((q-lo)/H).T,order=1,mode='nearest'); q[:,2]-=np.clip(e-.35,-1.5,2.5)*.8
+    q[:,2]=np.maximum(nd.gaussian_filter1d(q[:,2],1.2),q[:,2])
+    if np.abs(q[:,1]).max()<Y-6 and np.abs(q[:,0]).max()<X-6 and q[:,2].min()>-13: TH.append(q)
+np.savez(W+'cells.npz',P=P,N=NN,F=F,A=A,B=B,th=np.stack(TH)); print('all',len(P),len(F),'threads',len(TH),'x',np.abs(P[:,0]).max())
+#======== s18: the deepest sheet of the wall from close by, one picture of all sizes; the weave of the other sheets
+# the deepest sheet of the wall from close by: one picture round the place the cells are shown at, the angle across and the logarithm of the distance down, so that it is as fine at every size: the net of cells (net.py)
+# goes on in it as far as the sheet reaches, its clefts drawn together into bundles further out. And the weave of the other sheets: a tile of bundles. Both lit beforehand
+from net import *; from light import *; from PIL import Image; from scipy import ndimage as nd; from scipy.spatial import cKDTree; import json
+def lin(c): return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+def grad(q,s): return fbm(np.asarray(q,float),int(s),2)
+CO=int(os.environ.get('CO','1280')); R0,R1=.006,1.95; RW_=int(round(np.log(R1/R0)/(2*np.pi/CO))); SS=2; da=2*np.pi/CO
+K=np.zeros((ROWS,NJ,M),int); BY=np.zeros((ROWS,NJ,M)); BZ=BY.copy(); TN=BY.copy(); DS=BY.copy()
+for r in range(ROWS):
+    for j in range(NJ):
+        k=np.clip(np.searchsorted(END[r,j],xs)-1,0,NC-2); e0,e1=END[r,j][k],END[r,j][k+1]; q=np.clip((xs-e0)/(e1-e0),0,1); b=.86+.17*np.sin(np.pi*q)**.8; BY[r,j]=nd.gaussian_filter1d(WY[r,j][k],.6)*b; BZ[r,j]=nd.gaussian_filter1d(WZ[r,j][k],.6)*b; TN[r,j]=TONE[r,j][k]
+# clefts between bundles: lines that wander across the chains, open here and there like long lenses, closed near the piece one sees round
+drop=np.zeros((ROWS,NJ,M)); far=ss(np.hypot(*np.meshgrid(xs/1.4,J_*PITCH)),330,900)
+for k in range(-9,10):
+    jl=4.5+k*8.+1.6*fb(np.c_[xs/900,np.full(M,k*3.7),np.zeros(M)],401)*2; op=ss(fb(np.c_[xs/620,np.full(M,k*5.1+40),np.zeros(M)],402),-.28,.30)
+    d=np.abs(J_[:,None]-jl[None]); s=np.clip(1.25*op[None]-d*.62,0,1); s=s*s*(3-2*s)
+    for r,a in ((0,46.),(1,30.),(2,16.)): drop[r]=np.maximum(drop[r],s*a*far*0)
+cz2=cz-drop
 @nb.njit(parallel=True,fastmath=True)
-def top(PX,PY,cy,cz,cr,drop,ends,JN,RC):   # what lies uppermost at each place: height, slopes, the chain, across it, how deep it dived, how far to its cell's end and middle, which cell
-    n=len(PX); O=np.zeros((n,9),np.float32)
+def top(PX,PY,cy,cz,BY,BZ,JN,RX,ST,PITCH):
+    n=len(PX); O=np.zeros((n,6),np.float32); R,NJ,M=cy.shape
     for q in nb.prange(n):
-        x=PX[q]; y=PY[q]; f=(x+RC)/4.; i=int(f); i=min(max(i,0),cy.shape[2]-2); f-=i; best=-1e9
-        for row in range(2):
-            jc=int(round(y/18.6-.5*row))+JN
-            for j in range(max(jc-3,0),min(jc+4,2*JN+1)):
-                r=cr[row,j,i]*(1-f)+cr[row,j,i+1]*f; c=cy[row,j,i]*(1-f)+cy[row,j,i+1]*f; u=(y-c)/r
+        x=PX[q];y=PY[q];f=(x+RX)/ST;i=min(max(int(f),0),M-2);f-=i;best=-1e9
+        for r in range(R):
+            jc=int(round(y/PITCH-.5*(r%2)))+JN
+            for j in range(max(jc-3,0),min(jc+4,NJ)):
+                ry=BY[r,j,i]*(1-f)+BY[r,j,i+1]*f; c=cy[r,j,i]*(1-f)+cy[r,j,i+1]*f; u=(y-c)/ry
                 if u<=-1. or u>=1.: continue
-                d=drop[row,j,i]*(1-f)+drop[row,j,i+1]*f; w=np.sqrt(1-u*u); z=cz[row,j,i]*(1-f)+cz[row,j,i+1]*f-d+r*w
+                rz=BZ[r,j,i]*(1-f)+BZ[r,j,i+1]*f; w=np.sqrt(1-u*u); z=cz[r,j,i]*(1-f)+cz[r,j,i+1]*f+rz*w
                 if z>best:
-                    best=z; O[q,0]=z; O[q,2]=u; O[q,1]=u*(cy[row,j,i+1]-cy[row,j,i])/4.+w*(cz[row,j,i+1]-cz[row,j,i]-drop[row,j,i+1]+drop[row,j,i])/4.; O[q,3]=row; O[q,4]=j; O[q,5]=d
-        if best<-1e8: O[q,0]=-60.; O[q,5]=60.; O[q,3]=1; O[q,4]=min(max(int(round(y/18.6))+JN,0),2*JN)
-        e=ends[int(O[q,3]),int(O[q,4])]; k=np.searchsorted(e,x)-1; k=max(k,0); a=x-e[k]; b=e[k+1]-x; O[q,6]=a if a<b else -b; O[q,7]=x-.5*(e[k]+e[k+1]); O[q,8]=k
+                    best=z; O[q,0]=z;O[q,1]=u;O[q,2]=r;O[q,3]=j; s0=(cy[r,j,i+1]-cy[r,j,i])/ST; O[q,4]=(cz[r,j,i+1]-cz[r,j,i])/ST*w-u*s0*rz/ry; O[q,5]=rz/ry
+        if best<-1e8: O[q,0]=-95.;O[q,2]=-1
     return O
-SS_=2; RI=int(round(np.log(RC*.98/1000/R0)/(2*np.pi/CO)))      # rows that hold cells
-th=(np.arange(CO*SS_)+.5)/(CO*SS_)*2*np.pi; lr=np.log(R0)+(np.arange(RI*SS_)+.5)/SS_*(2*np.pi/CO); r_=np.exp(lr)*1000; PX=(r_[:,None]*np.cos(th)).ravel().astype(np.float32); PY=(r_[:,None]*np.sin(th)).ravel().astype(np.float32); O=top(PX,PY,cy,cz,cr,drop,ends,JN,RC); say('tops',len(PX))
-z,u,row,dv,dd,mm=O[:,0],O[:,2],O[:,3],O[:,5],O[:,6],O[:,7]; tn=tone[row.astype(int),O[:,4].astype(int),np.minimum(O[:,8].astype(int),NC-1)]
-op=np.interp(u,UT,OPT)*np.where(row>.5,.05,1)*np.exp(-dv/13.); su=np.interp(u,UT,SUT)*np.where(row>.5,.02,1)*np.exp(-dv/9.)
-op=.06+.94*op*op
-ccl,ccd=np.array([.415,.122,.084]),np.array([.200,.030,.024]); mean=.62*ccd+.38*ccl*(1-.4*.18); ang=u*9+np.sqrt(np.clip(1-u*u,0,1))*5; idn=O[:,4]*7.7+row*3.1
-fine_=grad(np.c_[ang*1.1+idn*31,PX*.05,idn],5)*.34+grad(np.c_[ang*3.4+idn*9,PX*.045,idn],6)*.42; col=mean[None]*((.89+fine_)*(.80+.42*((tn*7.3)%1)))[:,None]
-nu=(1-ss(np.hypot(mm/8.5,(u-.12)/.34),.72,1.05))*(row<.5); col=mix(col,np.broadcast_to([.30,.125,.165],col.shape)*.9,nu*.85)
-st=6.5*grad(np.c_[u*2.4+idn*5.3,idn*.77,np.floor(PX/60.)*3.7],8)+2.*grad(np.c_[u*7.+idn*5.3,idn*.77,PX*0],9); bar=(1-ss(np.abs(dd+st),.6,1.7))*(row<.5); col=mix(col,np.broadcast_to([.055,.008,.014],col.shape),bar*.88)
-# the fine vessels of the piece run on in their gaps, each as far as it likes, then dive; some cross over
-CL=[]; fr=sorted([l for l in L if l[2]==0],key=lambda l:l[3])
-for (a_,b_,ph),(x0,x1) in zip(((9,10,.3),(16,17,1.9),(4,5,2.6),(20,21,.9),(12,13,4.0)),((-640,455),(-420,760),(-360,900),(-880,520),(-520,340))):
-    j1,j2=int(fr[a_][3])+JN,int(fr[b_][3])+JN; k=.5+.10*np.sin(xs/33+ph); q=np.stack([xs,cy[0,j1]*(1-k)+cy[0,j2]*k,np.minimum(cz[0,j1],cz[0,j2])+7.6+1.6*np.sin(xs/47+ph*2)],1); e_=np.minimum(xs-x0,x1-xs); q[:,2]-=22*(1-ss(e_,0,110)); CL.append(q[e_>0])
-def link(c,d,x0,w): P0=c[np.argmin(abs(c[:,0]-x0))]; P1=d[np.argmin(abs(d[:,0]-x0-w))]; t=np.linspace(0,1,40)[:,None]; q=P0+(P1-P0)*(t*t*(3-2*t))+np.c_[0*t,0*t,6.5*np.sin(np.pi*t)]; q[:,0]=(P0[0]+(P1[0]-P0[0])*t[:,0]); return q
-CR=[3.5]*5+[3.1]*6; CL+=[link(CL[4],CL[0],-128,46),link(CL[4],CL[1],92,58),link(CL[3],CL[1],330,60),link(CL[0],CL[4],-372,52),link(CL[2],CL[0],372,-50),link(CL[1],CL[3],-318,-55)]
-cp=[];cr_=[];cs=[]
-for q,rc in zip(CL,CR): l_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; s_=np.arange(0,l_[-1],1.); cp.append(np.stack([np.interp(s_,l_,q[:,i]) for i in range(3)],1)); cr_.append(np.full(len(s_),rc)); cs.append(s_)
-cp,cr_,cs=map(np.concatenate,(cp,cr_,cs)); nb_=np.where(np.maximum(np.abs(PX),np.abs(PY))<920)[0]; d_,i_=cKDTree(cp[:,:2]).query(np.stack([PX[nb_],PY[nb_]],1),distance_upper_bound=9.,workers=3); k=np.isfinite(d_); nb_,d_,i_=nb_[k],d_[k],i_[k]
-op[nb_]*=1-.45*np.exp(-(np.maximum(d_-cr_[i_],0)/2.6)**2)*ss(cp[i_,2],-9,-1); h_=cp[i_,2]+np.sqrt(np.clip(cr_[i_]**2-d_**2,0,None)); k=(d_<cr_[i_])&(h_>z[nb_]-1.5); cv_,d_,i_=nb_[k],d_[k],i_[k]
-f_=cs[i_]/8.2; f_=np.abs(f_-np.floor(f_)-.5)*2; w_=.62+.3*((np.floor(cs[i_]/8.2)*.618)%1); rb=(1-ss(f_,w_-.16,w_+.10))[:,None]; col[cv_]=np.array([.225,.052,.040])*(1-rb)+np.array([.165,.010,.010])*rb; ov=np.stack([PX[cv_]-cp[i_,0],PY[cv_]-cp[i_,1]],1)/cr_[i_][:,None]; de=ss(cp[i_,2],-12,0); op[cv_]=.06+.80*de; su[cv_]=.92*de; say('fine vessels of the cells',len(cv_))
-w=np.sqrt(np.clip(1-u*u,.0,1)); N=np.stack([-O[:,1],u,np.maximum(w,.05)],-1); N[cv_]=np.c_[ov,np.sqrt(np.clip(1-(ov**2).sum(1),.02,1))]; N/=np.linalg.norm(N,axis=1)[:,None]; col=col.astype(np.float32); A=0
-for dx,dy in ((-.18,.08),(-.09,-.08),(0,0),(.09,.08),(.18,-.08)): N_=N+np.stack([np.full(len(N),dx),dy*N[:,2],-dy*N[:,1]],1); N_/=np.linalg.norm(N_,axis=1)[:,None]; A=A+lit(col,N_,op,su)/5          # (the stripes and the fine lines tilt the skin this way and that, and so it shines)
-say('cells lit',A.mean(0))
-A=A.reshape(RI*SS_,CO*SS_,3); A=A.reshape(RI,SS_,CO,SS_,3).mean((1,3)).astype(np.float32); ref=A[int(np.log(.30/R0)/(2*np.pi/CO)):int(np.log(1.2/R0)/(2*np.pi/CO))].mean((0,1)); print('mean',ref,'high',np.percentile(A,99.5)); np.savez(W+'near.npz',A=A,ref=ref,RI=RI,RW=RW,CO=CO,R0=R0,R1=R1)
-Image.fromarray((np.sqrt(np.clip(A,0,1))*255).astype(np.uint8)).save(W+'near.png'); say('near')
-# ================================================================ further out: the skin of the heart itself, as it is painted, at this picture's own fineness
-S1=int(np.log(.55/R0)/(2*np.pi/CO)); t1=(np.arange(CO)+.5)/CO*2*np.pi; r1=np.exp(np.log(R0)+(np.arange(S1,RW)+.5)*2*np.pi/CO); U_=(r1[:,None]*np.cos(t1)).ravel(); V_=(r1[:,None]*np.sin(t1)).ravel(); q0=F_+U_[:,None]*al+V_[:,None]*ac
-da=2*np.pi/CO
-if os.environ.get('FAR'): f_=np.load(W+'far.npz'); far_,sv,bend,cover_=f_['far'],f_['sv'],f_['bend'],f_['cover']
-else:
-    dn=np.full(len(q0),np.nan)                          # down on it from the plane that touches it at F
-    for a in np.arange(3.,-26.,-.5):
-        m_=np.isnan(dn)
-        if not m_.any(): break
-        s=ntrp(S,q0[m_]+a*ou); i=np.where(m_)[0][s<=0]; dn[i]=a
-    mx=np.nanmax(np.abs(dn)); dn=np.where(np.isnan(dn),-26,dn); hp=q0+dn[:,None]*ou
-    for _ in range(5): hp=hp-ou*(np.clip(ntrp(S,hp)/np.maximum((slope(hp)@ou),.35),-1,1))[:,None]
-    bend=None; k=(U_**2+V_**2<9); H_=((hp-F_)@ou)[k]; M_=np.stack([U_[k]**2,U_[k]*V_[k],V_[k]**2,U_[k],V_[k],np.ones(k.sum())],1); bend=np.linalg.lstsq(M_,H_,rcond=None)[0]; print('bend',bend.round(4),'left',np.abs(M_@bend-H_).max())
-    gn=slope(hp); say('on the skin',len(hp)); R_=paint(hp.astype(np.float32),gn.astype(np.float32),np.zeros(len(hp),np.float32),edge=.45); shp=(RW-S1,CO)
-    C=lin(np.clip(R_['C'],0,1)).reshape(shp+(3,)); re=R_['re'].reshape(shp); n0=np.stack([gn@al,gn@ac,gn@ou],1).reshape(shp+(3,)); da=2*np.pi/CO; rr=r1[:,None]; sr=np.gradient(re,axis=0)/da/rr; st=(np.roll(re,-1,1)-np.roll(re,1,1))/(2*da)/rr; ct,sn=np.cos(t1)[None],np.sin(t1)[None]
-    N=n0-np.stack([sr*ct-st*sn,sr*sn+st*ct,0*sr],-1)*np.clip((rr[...,None]-.4)/1.5,0,1)*.7; N/=np.linalg.norm(N,axis=-1)[...,None]; aoP=R_['ao'].reshape(shp); far_=lit(C.reshape(-1,3),N.reshape(-1,3),np.clip(aoP.ravel()*1.1,0,1),np.clip(.35+.75*aoP.ravel(),0,1),shine=.35).reshape(shp+(3,)).astype(np.float32)
-    sv=np.maximum(R_['sa'],R_['sv']).reshape(shp); big=np.maximum(R_['va'],R_['vv']).reshape(shp); say('skin lit',far_.mean((0,1)))
-    cover_=np.maximum(np.maximum(sv,big),np.maximum(R_['fat'],np.maximum(R_['isvess'],R_['isear'])).reshape(shp)); sv=np.maximum(sv,big); np.savez(W+'far.npz',far=far_,sv=sv,S1=S1,bend=bend,cover=cover_)
-# (a side branch of the large artery beside F was cut off short in the painting: skin in its place, a fine vessel of this picture leaves there)
-ux,uy=U_.reshape(RW-S1,CO),V_.reshape(RW-S1,CO); st_=(uy>.40)&(uy<1.18)&(ux>-1.475+.29*(uy-.4))&(ux<-.9); st_=nd.gaussian_filter((st_&(nd.maximum_filter(cover_,9,mode=('nearest','wrap'))>.01)).astype(np.float32),1.2,mode=('nearest','wrap')); ok_=((cover_<.02)&(st_<.01)).astype(np.float32); nb__=lambda a: nd.gaussian_filter(a,22,mode=('nearest','wrap'),truncate=5); den=nb__(ok_)+1e-6; far_=far_*(1-st_[...,None])+st_[...,None]*np.stack([nb__(far_[...,i]*ok_)/den for i in range(3)],-1); sv=sv*(1-st_); cover_=cover_*(1-st_); print('branch taken out',int((st_>.5).sum()))
-# ================================================================ fine vessels between the two: they leave the gaps between the cells and grow into those one sees on the surface
-lt=lambda r: np.log(r); TR=[]            # each: points (logarithm of the distance, angle), radius as a share of the distance; kind 0 artery, 1 vein
-def trunk(r0,t0,r1_,t1_,p0,p1,kind,wob,seed):
-    s=np.linspace(0,1,320); l=lt(r0)+(lt(r1_)-lt(r0))*s; t=t0+(t1_-t0)*ss(s)+wob*np.sin(np.pi*s)*(np.sin(s*7.+seed)+.45*np.sin(s*17.+2*seed)+.22*np.sin(s*37.+3*seed)); rho=(p0+(p1-p0)*s**1.4)*ss(s,-.04,.30); TR.append((l,t,rho,kind)); return l,t,rho
-def twig(l0,t0,h0,rho0,n,kind,depth):     # a branch: it leaves at an angle and turns outwards again, thinner the longer it is
-    l,t,h=l0,t0,h0; L_,T_,Q_=[l],[t],[rho0]; st=.010; w=0.
-    for i in range(n): w+=rg.normal()*.16-.10*w; h+=(-h*.010)+w*.13; l+=st*np.cos(h); t+=st*np.sin(h); L_.append(l);T_.append(t);Q_.append(rho0*(1-(i+1)/n)**.35*np.exp(-(l-l0)*.5))
-    TR.append((np.array(L_),np.array(T_),np.array(Q_),kind))
-    if depth:
-        for i in range(int(n*.22),int(n*.8),int(rg.integers(22,44))): sg=1 if rg.random()<.5 else -1; dh=np.arctan2(T_[i+1]-T_[i],L_[i+1]-L_[i]); twig(L_[i],T_[i],dh+sg*rg.uniform(.45,.9),Q_[i]*rg.uniform(.5,.72),int(n*rg.uniform(.35,.6)),kind,depth-1)
-def tree(tk,every,seed):
-    l,t,rho=tk; sg=1; i=int(40+seed*9)
-    while i<len(l)-30: dh=np.arctan2(t[i+1]-t[i],l[i+1]-l[i]); twig(l[i],t[i],dh+sg*rg.uniform(.5,.95),rho[i]*rg.uniform(.45,.7),int(rg.integers(60,130)),TR_K,2); sg=-sg; i+=int(rg.integers(*every))
-TR_K=0; tree(trunk(.290,2.79,1.93,2.87,.012,.055,0,.24,1.),(26,52),0); tree(trunk(.62,1.10,3.05,1.64,.010,.045,0,.16,3.),(30,60),1); TR_K=1; tree(trunk(.330,-.42,1.95,-1.02,.014,.070,1,.20,2.),(26,52),0); tree(trunk(.75,.42,2.75,.10,.011,.055,1,.13,5.),(32,60),1); tree(trunk(.55,-2.45,2.35,-1.42,.010,.060,1,.22,6.),(32,60),1)
-pts=[];rad=[];kd=[];sid=[]
-for i,(l,t,q,k) in enumerate(TR):
-    for o in (-1,0,1): m2=q>.0008; pts.append(np.stack([l[m2],t[m2]+2*np.pi*o],1)); rad.append(q[m2]); kd.append(np.full(m2.sum(),k)); sid.append(np.full(m2.sum(),i))
-pts,rad,kd,sid=map(np.concatenate,(pts,rad,kd,sid)); say('vessels',len(TR),len(pts))
-SR=int(np.log(.25/R0)/da); lr_=np.log(R0)+(np.arange(SR,RW)+.5)*da; keep=lr_<np.log(4.2); lr_=lr_[keep]; G_=np.stack(np.broadcast_arrays(lr_[:,None],t1[None]),-1).reshape(-1,2)
-def tubes(kind):      # signed distance to the nearest one's rim, its radius, the way to its middle
-    k=kd==kind; tr=cKDTree(pts[k]); d,i=tr.query(G_,k=6,distance_upper_bound=.30); i=np.minimum(i,k.sum()-1); e=d-rad[k][i]; b=np.argmin(e,1); a=np.arange(len(G_)); i=i[a,b]; e=e[a,b]; v=G_-pts[k][i]; return e,rad[k][i],v
-zz=(np.arange(S1,RW)>=int(np.log(2./R0)/da)-0)&(np.arange(S1,RW)<int(np.log(9./R0)/da)); m_=(sv[zz]<.05)&(far_[zz].sum(-1)<.45); kap=ref/far_[zz][m_].mean(0); print('the skin is brighter by',1/kap); far_=far_*kap; ref_=np.sum(ref); final=np.zeros((RW,CO,3),np.float32); final[:min(RI,RW)]=A[:min(RI,RW)]; rows=np.arange(RW); rad_=np.exp(np.log(R0)+(rows+.5)*da)
-w=ss(np.log(rad_[S1:]),np.log(.62),np.log(2.5))[:,None,None]; g_=np.ones((RW-S1,CO,1),np.float32); nr=RI-S1; g_[:nr,:,0]=A[S1:RI].sum(-1)/ref_; amp=(1-ss(np.log(rad_[S1:]),np.log(1.2),np.log(3.2)))[:,None,None]; RR=rad_[S1:]; ref_g=g_[(RR>.8)&(RR<1.3)].std(); FU=(RR[:,None]*np.cos(t1)).ravel(); FV=(RR[:,None]*np.sin(t1)).ravel(); LR=np.repeat(np.log2(RR/.0186),CO); gr=np.zeros(len(FU),np.float32); wt=np.zeros(len(FU),np.float32); hole=np.zeros(len(FU),np.float32)
-for k in range(1,10):          # chains in twos, fours, eights: the width of a bundle grows with the distance
-    sk=.0186*2**k; w_=np.clip(1-np.abs(LR-(k+5.1)),0,1).astype(np.float32); m_=w_>0
-    if not m_.any(): continue
-    x,y=FU[m_]/sk,FV[m_]/sk; y=y+1.3*fbm(np.stack([x/14.,y/3.,np.full(len(x),k*3.1)],1),300+k,2); q=np.abs((y%1)-.5)*2; id_=np.floor(y); br=.45+.75*np.sqrt(np.clip(1-q**2.4,0,1))+.5*grad(np.stack([id_*7.3,x/11.,np.full(len(x),k*1.7)],1),320+k); gr[m_]+=w_[m_]*br; wt[m_]+=w_[m_]
-    lx=fbm(np.stack([x/16.,y/1.9,np.full(len(x),k*5.3)],1),340+k,2); hole[m_]=np.maximum(hole[m_],w_[m_]*ss(lx,.40,.52))
-gr=np.where(wt>0,gr/np.maximum(wt,1e-6),1).reshape(RW-S1,CO,1); hole=hole.reshape(RW-S1,CO,1); band=(RR>1.5)&(RR<6); gr=(gr-gr[band].mean())/gr[band].std()*ref_g; on_=(ss(np.log(RR),np.log(.9),np.log(2.2))*(1-ss(np.log(RR),np.log(9.),np.log(22.))))[:,None,None]*(1-.75*cover_[...,None]); print('grain',ref_g)
-final[S1:]=mixn(final[S1:],far_*(1+(np.clip(g_,.05,1.9)-1)*.8*amp+np.clip(gr,-.8,.9)*on_)*(1-.85*hole*on_),w)
-base=final[SR:SR+len(lr_)].reshape(-1,3).copy(); reach=ss(np.log(np.exp(G_[:,0])),np.log(.27),np.log(.36))
-for kind,c0,c1 in ((1,'#3a161d','#54262b'),(0,'#7c271d','#a4503f')):
-    e,rd,v=tubes(kind); e=np.where(np.isfinite(e),e,9.); cov=np.clip(.5-e/da/1.2,0,1)*np.clip(rd/da/.7,0,1); u=np.clip(np.linalg.norm(v,axis=1)/np.maximum(rd,1e-5),0,.995); vn=v/(np.linalg.norm(v,axis=1)[:,None]+1e-9); c_,s_=np.cos(G_[:,1]),np.sin(G_[:,1]); N=np.stack([u*(vn[:,0]*c_-vn[:,1]*s_),u*(vn[:,0]*s_+vn[:,1]*c_),np.sqrt(1-u*u)],1)
-    m_=cov>0; tone_=.5+.5*fbm(np.c_[G_*np.array([14.,14.]),np.zeros(len(G_))],41+kind,2); cc=mix(np.broadcast_to(lin(rgb(c0)),(len(G_),3)),np.broadcast_to(lin(rgb(c1)),(len(G_),3)),np.clip(tone_*1.3-.2,0,1)); T_=np.zeros_like(base); T_[m_]=lit(cc[m_],N[m_],.45+.5*np.sqrt(1-u[m_]**2),.55+.45*np.clip(N[m_]@KEYD+.4,0,1))
-    base*=(1-.50*np.exp(-(np.maximum(e,0)/(.6*rd+.002))**2)*reach*np.clip(rd/.008,0,1))[:,None]; base=mix(base,T_,cov*reach)
-final[SR:SR+len(lr_)]=base.reshape(len(lr_),CO,3); k=(sv*ss(np.log(rad_[S1:]),np.log(.95),np.log(1.25))[:,None])[...,None]; final[S1:]=final[S1:]*(1-k)+far_*k; say('joined',final.max(),np.percentile(final,99.9))
-Image.fromarray((np.sqrt(np.clip(final,0,1))*255+.5).astype(np.uint8)).save(W+'deep.png'); json.dump(dict(r0=R0,r1=R1,across=CO,rows=RW,bend=bend[:5].round(5).tolist(),gain=(1/kap).round(3).tolist()),open(W+'zoom.json','w')); say('the wall close by')
-#======== s16: poses, shade, order; numbers made small; the outline; the small heart
+th=(np.arange(CO*SS)+.5)/(CO*SS)*2*np.pi; lr=np.log(R0)+(np.arange(RW_*SS)+.5)/SS*da; rr=np.exp(lr)*1000; PX=(rr[:,None]*np.cos(th)).ravel().astype(np.float32); PY=(rr[:,None]*np.sin(th)).ravel().astype(np.float32); PX=np.clip(PX,-RX+5,RX-5); PY=np.clip(PY,-RY+60,RY-60)
+O=top(PX,PY,cy,cz2,BY,BZ,JN,RX,ST,PITCH); z,u,row,j,zx,ra=[O[:,k] for k in range(6)]; non=row<0; print('tops',len(z),'holes',non.mean())
+ri,ji=np.maximum(row,0).astype(int),j.astype(int); xi=np.clip(((PX+RX)/ST).astype(int),0,M-1); tone=TN[ri,ji,xi]
+E_=END.reshape(ROWS*NJ,NC); flat=(E_+np.arange(ROWS*NJ)[:,None]*1e7).ravel(); g=ri*NJ+ji; k=np.searchsorted(flat,PX+g*1e7)-1; k=np.clip(k-g*NC,0,NC-2); e0,e1=END[ri,ji,k],END[ri,ji,k+1]; dd=np.where(PX-e0<e1-PX,PX-e0,PX-e1); mm=PX-(e0+e1)/2
+w=np.sqrt(np.clip(1-u*u,0,1)); N=np.stack([-zx,u*ra,np.maximum(w,.04)],-1)
+# side branches
+pp=[];pw=[];ps=[];pt=[]
+for i,L in enumerate(LIMB):
+    if abs(L[2])<RX-60 and abs((L[1]-JN)*PITCH)<RY: p,wd=limbline(L,17); a=np.interp(p[:,0],xs,drop[int(L[0]),int(L[1])]); p[:,2]-=a; pp.append(p);pw.append(wd);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; ps.append(s-s[-1]/2); pt.append(np.full(17,(i*.618)%1))
+pp,pw,ps,pt=map(np.concatenate,(pp,pw,ps,pt)); d,i=cKDTree(pp[:,:2]).query(np.stack([PX,PY],1),k=2,distance_upper_bound=9.5,workers=3); 
+for q in (1,0):
+    ok=np.isfinite(d[:,q]); a=np.where(ok)[0]; b=i[a,q]; dq=d[a,q]; h=pp[b,2]+np.sqrt(np.clip(pw[b]**2-dq**2,0,None)); m=(dq<pw[b])&(h>z[a]-.5); a,b,dq,h=a[m],b[m],dq[m],h[m]; o=np.stack([PX[a]-pp[b,0],PY[a]-pp[b,1]],1)/pw[b][:,None]; z[a]=h; N[a]=np.c_[o*.9,np.sqrt(np.clip(1-(o**2).sum(1),.03,1))]; dd[a]=ps[b]; mm[a]=95; tone[a]=pt[b]; non[a]=False; row[a]=np.maximum(row[a],0); u[a]=np.clip(np.linalg.norm(o,axis=1),0,1)*.8
+N/=np.linalg.norm(N,axis=1)[:,None]; RD=np.hypot(PX,PY)/1000
+# how open: a front cell's sides are in the shade of the next, what lies deeper lies darker
+top0=8.; dep=np.clip(top0-z,0,None); op=np.clip(1-.55*np.abs(u)**3,0,1)*np.exp(-np.maximum(dep-9,0)/17.); su=np.clip(1-.5*np.maximum(-u,0)**2,0,1)*np.exp(-np.maximum(dep-12,0)/9.); op[non]=.02; su[non]=0
+L0,D0=np.array([.52,.140,.145]),np.array([.325,.043,.060]); mean=.62*D0+.38*L0*.93; idn=ji*7.7+row*3.1; ang=u*9; col=mean[None]*(.80+.42*((tone*7.3)%1))[:,None]*(1+.30*grad(np.c_[ang*1.1+idn*31,PX*.05,idn],5)+.34*grad(np.c_[ang*3.+idn*9,PX*.045,idn],6))[:,None]
+nu=(1-ss(np.hypot(mm/8.5,(u-.10)/.36),.70,1.05))*(row==0); col=col+(np.array([.30,.125,.19])*.95-col)*(nu*.85)[:,None]
+st=5.*grad(np.c_[u*2.4+idn*5.3,idn*.77,np.floor(PX/60.)*3.7],8); bar=(1-ss(np.abs(dd+st),.7,1.9)); glow=np.array([1.,.62,.52])
+# ---- further out: the colour goes over into the wet red of the other sheets
+WET_=np.array([.245,.034,.026]); kf=ss(np.log(RD),np.log(.5),np.log(1.7))[:,None]; col=col*(1-kf)+(WET_[None]*(.78+.44*((tone*7.3)%1))[:,None])*kf*1.05
+A=np.zeros((len(PX),3),np.float32)
+for dx,dy in ((-.16,.08),(0,-.06),(.16,.04)): N_=N+np.stack([np.full(len(N),dx),dy*N[:,2],-dy*N[:,1]],1); N_/=np.linalg.norm(N_,axis=1)[:,None]; A+=lit(col,N_,.05+.95*op*op,su)/3
+A+=(glow[None]*(bar*np.exp(-np.maximum(dep-9,0)/12.)*.42*(1-.8*kf[:,0]))[:,None]).astype(np.float32); TEAL=np.array([.006,.030,.034]); A+=(TEAL[None]*(1-np.exp(-np.maximum(dep-10,0)/30.))[:,None]*(1-kf)).astype(np.float32)
+A=A.reshape(RW_,SS,CO,SS,3).mean((1,3)); print('mean near',A[(np.exp(np.log(R0)+np.arange(RW_)*da)<.25)].mean((0,1)),'far',A[-60:].mean((0,1)),'high',np.percentile(A,99.5))
+Image.fromarray((np.sqrt(np.clip(A,0,1))*255+.5).astype(np.uint8)).save(W+'deep.png'); json.dump(dict(r0=R0,r1=R1,across=CO,rows=RW_),open(W+'zoom.json','w'))
+# ================ the weave: bundles of the other sheets, 7 mm by 7 mm, repeating
+T=768; g=(np.arange(T*2)+.5)/(T*2); GX,GY=np.meshgrid(g,g)      # x along the fibres
+def tn(px,py,s):     # value noise that repeats
+    r_=np.random.default_rng(s).random((py,px)); a=GX*px; b=GY*py; i=np.floor(a).astype(int); j_=np.floor(b).astype(int); f=a-i; q=b-j_; f=f*f*(3-2*f); q=q*q*(3-2*q); i%=px; j_%=py; i1=(i+1)%px; j1=(j_+1)%py; return (r_[j_,i]*(1-f)+r_[j_,i1]*f)*(1-q)+(r_[j1,i]*(1-f)+r_[j1,i1]*f)*q
+wv=.030*(tn(3,4,1)-.5)+.012*(tn(7,9,2)-.5); G_=GY+wv; H_=np.zeros_like(GX); C_=np.zeros_like(GX); cl=np.zeros_like(GX)
+def cells(nb_,s):     # bands across, uneven, each with its number and how far from its edge
+    r_=np.random.default_rng(s); e=np.sort((np.arange(nb_)+r_.uniform(-.32,.32,nb_))/nb_)%1; e=np.sort(e); v=G_%1; k=np.searchsorted(e,v)%nb_; hi=e[k]+(e[k]<v); lo_=e[(k-1)%nb_]; lo_=lo_-(lo_>hi); return k,(v-lo_)/(hi-lo_+1e-9),(hi-lo_)
+k1,q1,w1=cells(19,11); k2,q2,w2=cells(61,12); k3,q3,w3=cells(176,13)
+rt=lambda n,s: np.random.default_rng(s).random(n); e1=np.minimum(q1,1-q1)*w1; e2=np.minimum(q2,1-q2)*w2; e3=np.minimum(q3,1-q3)*w3
+H_=.0100*np.sqrt(np.clip(1-(2*q1-1)**2,0,1))**.8+.0032*np.sqrt(np.clip(1-(2*q2-1)**2,0,1))+.0013*np.sqrt(np.clip(1-(2*q3-1)**2,0,1)); H_+=.0022*tn(9,120,5)+.0010*tn(24,260,6)
+op1=ss(tn(5,19,21)+.5*(rt(19,3)[k1]-.5),.40,.72); cl=np.exp(-(e1/.0030)**2)*(.35+.65*op1); H_-=.010*cl
+hy=np.gradient(H_,1/(2*T),axis=0); hx=np.gradient(H_,1/(2*T),axis=1); N=np.stack([-hx*.9,-hy*.9,np.ones_like(hx)],-1); N/=np.linalg.norm(N,axis=-1)[...,None]
+to=.72+.34*rt(19,4)[k1]+.22*(rt(61,5)[k2]-.5)+.30*(rt(176,6)[k3]-.5)+.20*(tn(14,300,7)-.5); base=WET_[None,None]*to[...,None]*1.15; pale=np.array([.46,.22,.17]); pl=np.exp(-(e1/.0016)**2)*(1-op1)*.55+.10*np.exp(-(e2/.0009)**2); base=base*(1-pl[...,None])+pale*pl[...,None]
+ao=np.clip(1-.85*cl-.25*np.exp(-(e2/.0016)**2),.05,1); L=lit(base.reshape(-1,3),N.reshape(-1,3),(ao**2).ravel(),ao.ravel(),shine=.8).reshape(2*T,2*T,3); L=L.reshape(T,2,T,2,3).mean((1,3)); print('weave',L.mean((0,1)),np.percentile(L,99.5)); Image.fromarray((np.sqrt(np.clip(L,0,1))*255+.5).astype(np.uint8)).save(W+'weave.png')
+#======== s16: poses, shade, order; numbers made small; the lines of the cut; the small heart
 # everything put together: poses, shade, order, numbers made small; raw parts for heart.mjs
 from sculpt import *; import json, fast_simplification as fs; from PIL import Image; from skimage import measure
 OUT=W+'out/'; os.makedirs(OUT,exist_ok=True); META={}; TYPES={}
@@ -1582,13 +1491,7 @@ r=q.copy()
 for ax in range(3): r=np.diff(r,axis=ax,prepend=0)
 put('beat',codeval(np.cumsum(r.reshape(-1,7),0))); META['beat']=dict(dim=list(C4.shape[:3]),lo=LO.tolist(),cell=4.,step=STEP)     # (codeval takes the steps; the sum undoes that)
 back=np.stack([nd.map_coordinates(q[...,k]*STEP,((Vext-LO)/4).T,order=3,prefilter=False,mode='mirror') for k in range(7)],1); true=np.stack([nd.map_coordinates(G[...,k],((Vext-LO)/2).T,order=1) for k in range(7)],1); print('field, worst and usual error',np.abs(back-true).max(0).round(2),np.abs(back-true).mean(0).round(3))
-# ---- the outline at rest: a smooth shell, and the lines of the cut
-Oc=np.minimum(O,14).astype(np.float32); EN=np.load(W+'tips.npz')['ends']
-for e_ in EN:                  # (the vessels end where they are cut)
-    c0,n0,r0=e_[:3],e_[3:6],e_[6]; sl_=box(c0-r0-12,c0+r0+12); p_=pts(sl_); s_=(p_-c0)@n0; R_=np.linalg.norm((p_-c0)-s_[...,None]*n0,axis=-1); Oc[sl_]=np.where((R_<r0+4)&(s_>-4),np.maximum(Oc[sl_],s_+1.5),Oc[sl_])
-Os=nd.gaussian_filter(Oc,4.); Vg,Fg,_,_=measure.marching_cubes(Os,-.3,step_size=2); Vg,Fg=fs.simplify((Vg*h+LO).astype(np.float32),Fg.astype(np.int32),target_count=8000); 
-if np.einsum('ij,ij->i',Vg[Fg[:,0]],np.cross(Vg[Fg[:,1]],Vg[Fg[:,2]])).sum()<0: Fg=Fg[:,::-1]
-pack('gho',Vg.astype(float),Fg,None,np.ones(len(Vg)),np.ones(len(Vg)),np.zeros(len(Vg),int))
+# ---- the lines of the cut at rest
 j0=int(round(-LO[1]/h)); sl=lambda G,sg: nd.gaussian_filter(G[:,j0-1:j0+2].mean(1),sg); LL=[]
 for kind,G_,lv in ((0,sl(O,2.0),0.),(1,sl(-C_,2.4),0.)):
     for c in measure.find_contours(G_,lv):
@@ -1616,7 +1519,7 @@ tp=np.load(W+'tips.npz'); META['ends']=tp['ends'].round(2).tolist(); META['focus
 def webp(im,name,q,**k): im.save(OUT+name+'.webp',quality=q,method=6,**k); print(name,im.size,os.path.getsize(OUT+name+'.webp')//1024,'kB')
 c=Image.open(W+'ext_col.png'); webp(c.resize((1024,1024),Image.LANCZOS),'extCol',int(os.environ.get('Q1','81'))); webp(Image.open(W+'ext_hgt.png'),'extHgt',int(os.environ.get('Q2','60')))
 c=Image.open(W+'int_col.png'); webp(c.resize((768,1536),Image.LANCZOS),'intCol',68); webp(Image.open(W+'int_hgt.png'),'intHgt',60)
-webp(Image.open(W+'ext_fib.png'),'extFib',int(os.environ.get('Q3','66'))); webp(Image.open(W+'ext_arr.png'),'extArr',70); webp(Image.open(W+'int_fib.png').resize((512,1024),Image.LANCZOS),'intFib',int(os.environ.get('Q4','24'))); webp(Image.open(W+'deep.png'),'deep',int(os.environ.get('Q5','57')))
+webp(Image.open(W+'deep.png'),'deep',int(os.environ.get('Q5','62'))); webp(Image.open(W+'weave.png'),'weave',70)
 import gzip; t=0
 for f in sorted(os.listdir(OUT)):
     if f.endswith('.raw'): b=len(gzip.compress(open(OUT+f,'rb').read(),6)); t+=b; print('  ',f,b//1024,'kB')

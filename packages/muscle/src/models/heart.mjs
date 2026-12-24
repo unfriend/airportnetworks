@@ -7,7 +7,7 @@ import { write } from './lib.mjs';
 const OUT = process.env.HEART_OUT; if (!OUT) throw new Error('set HEART_OUT to the folder out/ that heart.py wrote');
 const meta = JSON.parse(fs.readFileSync(path.join(OUT, 'meta.json'), 'utf8')), T = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array };
 const raw = (k, C = T[meta.types[k]]) => { const b = fs.readFileSync(path.join(OUT, k + '.raw')); return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, pic = k => fs.readFileSync(path.join(OUT, k + '.webp'));
-const arrays = {}, images = {}; for (const k in meta.types) if (!k.startsWith('s_')) arrays[k] = raw(k); for (const k of ['extCol', 'extHgt', 'extFib', 'extArr', 'intCol', 'intHgt', 'intFib', 'deep']) images[k] = pic(k);
+const arrays = {}, images = {}; for (const k in meta.types) if (!k.startsWith('s_')) arrays[k] = raw(k); for (const k of ['extCol', 'extHgt', 'intCol', 'intHgt', 'deep', 'weave']) images[k] = pic(k);
 const { types, ...rest } = meta; write('heart', { arrays, images, meta: rest });
 // the small one: a plain mesh of the kit (place, normal, colour, baked shade), and for every point how far it goes by the end of a beat (sys: x y z; w: in along its normal as the upper chambers draw together)
 {
