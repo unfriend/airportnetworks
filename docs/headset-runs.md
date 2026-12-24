@@ -16,6 +16,7 @@ baseline), the release (`networks-vN`) and the overlay or branch if any, the job
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 148 measures the living ovary as released on q3x: 90 Hz in all eight chapters in AR and VR, GPU at most 88 % (the desk was at 98); first opening 28.8 s, later ones 10.5 s.
 Part 147 measures the living ovary with every part of its last round joined on q3x: 90 Hz in seven of eight chapters in AR and VR, the hall mended (GPU 98 to 84 %); only the desk with the microtome (story 173 to 188 s) is tight, 84 a second in VR at 97 % GPU.
 Part 146 measures *All the way in 3* with the first three parts of its last round joined (sky and city, cell, nucleus and helix) on q3x: 90 Hz in all twelve chapters in AR and VR, GPU 43 to 85 %; the very first opening has one second with 69 of 90.
 Part 145 measures the living ovary's new loading on q3x: the first opening 30 s with a worst second of 74 of 90 (it was 63), later ones with no frame over 42 ms (it was 121); the whole story as in part 144 but for its long single frames, which are gone in VR.
@@ -143,6 +144,32 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 148. The living ovary: the state for the release (branch `ovary2-open`, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, GPU level 2) on 24 December 2026, 13:50 to 14:05 UTC, by the main conversation; a trial copy of `6d8530fb` on networks-v404, its program texts salted (nothing kept); settings as in part 144. New since part 147: the desk cheaper, the hand-overs ending in nothing, the pair of ovaries apart, seven lines of text, the narration off by default. After it only a number in the text and its spoken line, and the ovary of twenty's place on the page, changed.
+
+| | part 147 (`df2be0c3`) | now (`6d8530fb`) |
+| --- | ---: | ---: |
+| first opening, no program kept, 90 Hz (`20261224-135019-w9ou`) | 29.1 s, 59 late, longest 156 ms, worst second 74 | 28.8 s, 53 late, longest 151 ms at 1.0 s, worst second 72 |
+| kept, 72 Hz (`-135020-53rm`, `-135022-oe17`) | 10.4 and 10.2 s; 11 and 6 late; longest 42 and 36 ms; worst second 69 and 71 | 10.6 and 10.5 s; 8 and 11 late; longest 35 and 36 ms, both at 0.5 s; worst second 69 and 69 |
+| jumps, explore mode (90 Hz) | at most 3 late, 27.5 ms, never under 87 | at most 3 late, 27 ms, never under 88 |
+
+**The whole story at 90 Hz**, AR `20261224-135024-z9o9`, VR `-135025-v1bl`:
+
+| Chapter | missed AR / VR | longest ms AR / VR | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 1 / 3 | 23 / 24 | 81 / 86 | 82 / 86 |
+| 2 the store | 2 / 10 | 22 / 47 | 79 / 87 | 82 / 91 |
+| 3 one month | 17 / 12 | 44 / 28 | 84 / 87 | 83 / 86 |
+| 4 255 people | 4 / 4 | 27 / 27 | 48 / 84 | 79 / 84 |
+| 5 a thin slice | 4 / 15 | 26 / 53 | 81 / 86 | 84 / 88 |
+| 6 two readers | 0 / 3 | 15 / 23 | 70 / 85 | 77 / 88 |
+| 7 fifty years | 2 / 1 | 23 / 23 | 80 / 85 | 83 / 85 |
+| 8 side by side | 7 / 6 | 44 / 33 | 79 / 85 | 82 / 86 |
+
+- **90 Hz held in every chapter, AR and VR**: at most 7 frames missed in any five seconds (over 88 a second). The desk (story 173 to 188 s) fell from 98 to 88 % GPU at its most.
+- What is left: four single frames of 44 to 53 ms in the two whole runs together, about one a chapter at most, where the shell sends new panel and subtitle pictures or a set is drawn for the first time (not traced); the first second of an opening (69 of 72, once 150 ms at the very first).
 
 ## 147. The living ovary: the last round joined (branch `ovary2-open`, q3x, plan row LO)
 
