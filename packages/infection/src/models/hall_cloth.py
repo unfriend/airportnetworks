@@ -83,6 +83,24 @@ def hemmed(v, f, A, depth=.012, thick=.0028):
     F = np.concatenate([f] + q(c, a, n0 + i, n0 + j) + q(n0 + j, n0 + i, n0 + k + i, n0 + k + j)); return V, F, [np.concatenate([x, x[ids], x[ids]]) for x in A]
 
 
+# what lies where s is above nought, cut clean through its triangles; then the points of the cut's edge, run by run in order (longest first)
+def sliced(v, f, s, A=()):
+    s = np.where(np.abs(s) < 1e-7, 1e-7, s); u, inv, _ = edges(f); m = len(f); x = (s[u[:, 0]] > 0) != (s[u[:, 1]] > 0); at = -np.ones(len(u), int); at[x] = len(v) + np.arange(x.sum()); a, b = u[x].T; t = (s[a] / (s[a] - s[b])); mix = lambda q: q[a] + (q[b] - q[a]) * (t[:, None] if q.ndim > 1 else t); V = np.concatenate([v, mix(v)]); E = at[inv.reshape(3, m).T]; up = s[f] > 0; k = up.sum(1); F = [f[k == 3]]
+    for j in range(3):
+        i, c, d = j, (j + 1) % 3, (j + 2) % 3; w = (k == 1) & up[:, i]; F.append(np.stack([f[w, i], E[w, i], E[w, d]], 1)); w = (k == 2) & ~up[:, i]; F += [np.stack([E[w, i], f[w, c], f[w, d]], 1), np.stack([E[w, i], f[w, d], E[w, d]], 1)]
+    F = np.concatenate(F); u, i = np.unique(F, return_inverse=True); return V[u], i.reshape(-1, 3), [np.concatenate([q, mix(q)])[u] for q in A], u >= len(v)
+
+
+def runs(f, on):   # the open edges between points of `on`, as runs of points, in the order the faces go round
+    he = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, inv, cnt = edges(f); b = he[(cnt[inv] == 1) & on[he].all(1)]; nx = dict(b.tolist()); start = [a for a in nx if a not in set(nx.values())]; out, seen = [], set()
+    for a in start + list(nx):
+        if a in seen: continue
+        r = [a]; seen.add(a)
+        while r[-1] in nx and nx[r[-1]] not in seen: r.append(nx[r[-1]]); seen.add(r[-1])
+        out.append((np.array(r), nx.get(r[-1]) == a))
+    return sorted(out, key=lambda q: -len(q[0]))
+
+
 # the pieces of a mesh, largest first: [points of each]
 def pieces(v, f):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components

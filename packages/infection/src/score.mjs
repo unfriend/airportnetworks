@@ -93,7 +93,7 @@ const G = 'C', UM = 1e-6, NM = 1e-9;
 const WAY = [
   ['title', 0, G, 7.7e6, 'face(28, 44)'], ['wave.start', 0, G, 7.2e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.2e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.2e6, 'face(38, -52)'],
   ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.5, '[0, 0, 0]', 9e3, 'ground(52, 30)'], ['arrive.nobody', 5, '[60, 0, -120]', 700, 'ground(24, 10)'],
-  ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(24, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(20, 1)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
+  ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(30, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(37, -5)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
   ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(18)'], ['carpet.hairs', 5, 'at(0, 2 * UM)', 3.6e-5, 'ground(17)'], ['carpet.belt', 8, 'at(0, 4 * UM)', 2.2e-5, 'ground(15)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(15)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
@@ -120,7 +120,7 @@ move('globe_dawn', 0, ['cut.time', 0, 0, .25], ['cut.time', 3, 18, 1]);
 move('port_land', 0, ['arrive.nobody', 0, 8, 1]);
 move('port_day', 0, ['out.you', -1, 0, 1]);
 move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);
-move('hall_day', 0, ['out.you', -1, 0, 1]);
+move('hall_day', 0, ['out.you', -1, 0, 1], ['cut.again', .2, 1.8, 0]);
 move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
 move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
 move('hall_air', 0, ['cut.air', 2.2, 4, 1]);

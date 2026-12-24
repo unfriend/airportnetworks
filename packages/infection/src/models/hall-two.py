@@ -167,11 +167,28 @@ def rimof(v, f, far=.125):   # how far along the cloth from an open edge
 
 FOLD = dict(slim=dict(ease=1.03, bend=.1), trousers=dict(ease=1.03, bend=.1), sweater=dict(ease=1.035, bend=.14), parka=dict(ease=1.05, bend=.2, gap=.006))
 def cuffs(b, v, X, rest):   # sleeves drawn in towards the wrist; how stiff they are there
-    st = np.zeros(len(v)); cut = np.zeros(len(v), bool)
+    st = np.zeros(len(v)); cut = np.ones(len(v))
     for s in 'LR':
-        a, c = (X[RIG['head'][IX['lowerarm01.' + s]]].mean(0), X[RIG['head'][IX['wrist.' + s]]].mean(0)); d = c - a; l = np.linalg.norm(d); d /= l; t = (v - a) @ d; q = v - a - t[:, None] * d; r = np.linalg.norm(q, axis=1); near = (rest[:, 0] * (1 if s == 'L' else -1) > .24) & (r < .2) & (t > .02) & (t < l + .09); k = np.where(near, 1 - .46 * sm(.10, l - .02, t), 1); v = np.where(near[:, None], a + t[:, None] * d + q * k[:, None], v); st = np.where(near, np.maximum(st, sm(l - .13, l - .03, t)), st)
-        if b.n == 'you': cut |= near & (t > l - .045); m = np.array([b.at[0] + .0, 0, b.at[2]]) - c; m[1] = -.02; m = m / np.linalg.norm(m); v = v + np.where(near, .062 * sm(l - .10, l - .01, t), 0)[:, None] * m   # (in the pocket: through the coat's side)
+        a, c = (X[RIG['head'][IX['lowerarm01.' + s]]].mean(0), X[RIG['head'][IX['wrist.' + s]]].mean(0)); d = c - a; l = np.linalg.norm(d); d /= l; t = (v - a) @ d; q = v - a - t[:, None] * d; r = np.linalg.norm(q, axis=1); near = (rest[:, 0] * (1 if s == 'L' else -1) > .24) & (r < .2) & (t > .02) & (t < l + .09); k = np.where(near, 1 - (.46 if b.n == 'you' else .36) * sm(.10, l - .02, t), 1); v = np.where(near[:, None], a + t[:, None] * d + q * k[:, None], v); st = np.where(near, np.maximum(st, sm(l - .13, l - .03, t)), st)
+        cut = np.where(near, np.minimum(cut, l - (.045 if b.n == 'you' else .015) - t), cut)
+        if b.n == 'you': m = np.array([b.at[0] + .0, 0, b.at[2]]) - c; m[1] = -.02; m = m / np.linalg.norm(m); v = v + np.where(near, .062 * sm(l - .10, l - .01, t), 0)[:, None] * m   # (in the pocket: through the coat's side)
     return v, rest, st, cut
+
+
+def waisted(y, g, a, u, r2, y0, on, end, flare):   # where the coat was made longer the old hem hangs turned up with its lining behind it: the coat is cut clean above it and its lower part hung on again from that very edge, as a tailor would
+    r = r2[u]; body = np.abs(r[:, 0]) < .24; s = np.where(body, r[:, 1] - y0, 1.); Y, G, (A, R, ub), new = C.sliced(y, g, s, [a, r, u.astype(float)]); L = C.runs(G, new); print('   the cut', [(len(q), c) for q, c in L][:6]); q, closed = L[0]; T = Y[q]; ax = (T.min(0) + T.max(0)) / 2; n = len(q); K = 11
+    w = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(T, axis=0), axis=1))]); sm_ = T.copy()   # (lower down the cloth forgets the small creases above it and falls in a few long soft folds)
+    for _ in range(60): sm_[1:-1] = .5 * sm_[1:-1] + .25 * (sm_[2:] + sm_[:-2])
+    out = sm_ - ax; out[:, 1] = 0; rad = np.linalg.norm(out, axis=1, keepdims=True); out = out / rad; B = []; ph = np.cumsum(.7 + .6 * np.abs(np.sin(np.linspace(0, 9, n)))) ; ph = ph / ph[-1]
+    for k in range(1, K + 1):
+        t = k / K; m = sm(0, .45, t); fold = .010 * np.sin(ph * 2 * np.pi * 7 + .6) * sm(.15, 1, t) * np.minimum(1, 6 * np.minimum(ph, 1 - ph)); p = T * (1 - m) + sm_ * m + out * (flare * t + fold[:, None]); p[:, 1] = T[:, 1] * (1 - t) + (end + .006 * np.sin(ph * 11)) * t; B.append(p)
+    from scipy.ndimage import maximum_filter, gaussian_filter; B = np.array(B); need = np.zeros(B.shape[:2]); on = on[(on[:, 1] < y0 + .1) & (on[:, 1] > end - .05)]   # (outside the legs everywhere)
+    for k in range(K):
+        for j in range(n): q_ = on - ax; q_ = q_[np.abs(on[:, 1] - B[k, j, 1]) < .02]; al = q_ @ out[j]; ac = np.abs(q_[:, 0] * out[j, 2] - q_[:, 2] * out[j, 0]); ok = (ac < .012) & (al > 0); need[k, j] = max(0, al[ok].max() + .017 - (B[k, j] - ax) @ out[j]) if ok.any() else 0
+    need = gaussian_filter(maximum_filter(need, (5, 25)), (1.2, 7)) * np.minimum(1, np.arange(1, K + 1) / 3)[:, None]; B = list(B + out[None] * need[..., None])
+    o = len(Y); i = np.arange(n - 1); at = lambda k, i: q[i] if k == 0 else o + (k - 1) * n + i; F = [G]
+    for k in range(K): c, d, e, h = at(k, i), at(k, i + 1), at(k + 1, i + 1), at(k + 1, i); F += [np.stack([d, c, h], 1), np.stack([d, h, e], 1)]
+    B = np.concatenate(B); return np.concatenate([Y, B]), np.concatenate(F), np.concatenate([A, B]), np.concatenate([ub.round().astype(int), np.tile(ub[q].round().astype(int), K)])
 
 
 def garments(b):
@@ -180,18 +197,17 @@ def garments(b):
         if not q['cloth']: continue
         v = b.put(b.a[f'p{i}.v'].reshape(-1, 3)); r = b.a[f'p{i}.rest'].reshape(-1, 3).astype(float); f = b.a[f'p{i}.f'].reshape(-1, 3).astype(int)
         st = np.zeros(len(v))
-        if q['name'] in ('parka', 'sweater'): v, r, st, cut = cuffs(b, v, Xl, r); f = f[~cut[f].any(1)]; u_, i_ = np.unique(f, return_inverse=True); v, r, st, f = v[u_], r[u_], st[u_], i_.reshape(-1, 3)
+        if q['name'] in ('parka', 'sweater'): v, r, st, cut = cuffs(b, v, Xl, r); cut = np.minimum(cut, .215 - np.abs(r[:, 0])) if q['name'] == 'sweater' else cut; v, f, (r, st), _ = C.sliced(v, f, cut, [r, st])
+        y0 = r[:, 1].min() + dict(you=.30, friend=.12)[b.n] * b.meta['k'] if q['name'] == 'parka' else None
         rim0 = rimof(r, f); v2, f2, (rim, st) = C.loop(v, f, [rim0, st]); st = np.maximum(st, sm(.04, .01, rim)); r2, _, _ = C.loop(r, f); top = np.percentile(v2[:, 1], 99); hold = .10 * np.clip((v2[:, 1] - (top - .15)) / .08, 0, 1) + .12 * sm(.03, .0, rim); O = FOLD[q['name']]
-        if q['name'] == 'parka': y0 = dict(you=.71, friend=.79)[b.n]; g_ = np.exp(-((v2[:, 1] - y0) / .04) ** 2); hold = hold + .3 * g_; st = np.maximum(st, np.clip(1.6 * g_, 0, 1))   # (the seam where the hem was let down lies still)
         knit = q['name'] == 'sweater'; thick = .0035 if q['name'] == 'parka' else .003; at = np.arange(len(v2)).astype(float); H, HF, HR, HS, no, Pn, Nn = [], [], [], [], 0, None, None
         for j, ii in enumerate(C.pieces(v2, f2)):   # the largest piece is let fall in folds; collar and lapels go along with what they lie on and lie down on it, their underside under them
             f_ = f2[np.isin(f2[:, 0], ii)]; u_, i_ = np.unique(f_, return_inverse=True); g = i_.reshape(-1, 3); a = v2[u_]
-            if not j: y = C.combed(C.folded(a, r2[u_], g, (np.concatenate(P), np.concatenate(N)), hold=hold[u_], stiff=st[u_], **O), g, 2); Pn, Nn, at0 = y, C.normals(y, g), a; y, g, (rm, src) = C.hemmed(y, g, [rim[u_], at[u_]], thick=thick)
+            if not j: y = C.combed(C.folded(a, r2[u_], g, (np.concatenate(P), np.concatenate(N)), hold=hold[u_], stiff=st[u_], **O), g, 2); y, g, a, u_ = (y, g, a, u_) if y0 is None else waisted(y, g, a, u_, r2, y0 + (.17 if b.n == 'you' else .12), np.concatenate(P[1:]), .55 if b.n == 'you' else .72, .045 if b.n == 'you' else .02); Pn, Nn, at0, f0 = y, C.normals(y, g), a, g; y, g, (rm, src) = C.hemmed(y, g, [rim[u_], at[u_]], thick=thick)
             else:
                 d_, k_ = cKDTree(at0).query(a); na = C.normals(a, g); a = a + (Pn - at0)[k_] * sm(.05, .02, d_)[:, None]; e_ = C.edges(g)[0]; side = (na * C.normals(at0, f0)[k_]).sum(1); D_ = np.maximum(np.bincount(e_.ravel(), minlength=len(a)), 1)
                 for _ in range(8): q_ = np.zeros(len(a)); np.add.at(q_, e_[:, 0], side[e_[:, 1]]); np.add.at(q_, e_[:, 1], side[e_[:, 0]]); side = .5 * side + .5 * q_ / D_
                 y = C.combed(a, g, 4); y = C.laid(y, g, Pn, Nn, .003 + .006 * sm(-.35, .35, side), 10, low=sm(.1, -.3, side)); y = C.combed(y, g, 3); rm, src = rim[u_], at[u_]
-            if not j: f0 = i_.reshape(-1, 3)
             H.append(y); HF.append(g + no); HR.append(rm); HS.append(src); no += len(y)
         P.append(Pn); N.append(Nn); H, HF, rim, src = np.concatenate(H), np.concatenate(HF), np.concatenate(HR), np.concatenate(HS).astype(int); R = r2[src]
         uv = np.stack([np.arctan2(R[:, 0], R[:, 2] - .02) * .17 / .0062, R[:, 1] / .0052], 1) if knit else np.stack([rim, rim * 0], 1)
@@ -202,7 +218,9 @@ def garments(b):
         if m is co: continue
         d, h = T.query(m['v']); r = m['v'] - co['v'][h]; gone = (d < .05) & ((co['n'][h] * m['n']).sum(1) > .2) & (np.linalg.norm(r - (r * co['n'][h]).sum(1, keepdims=True) * co['n'][h], axis=1) < .012)
         if b.n == 'friend': gone &= ~((np.abs(m['v'][:, 1] - b.X[RIG['head'][IX['wrist.L']]].mean(0)[1]) < .08) & (np.linalg.norm(m['v'] - b.X[RIG['head'][IX['wrist.L']]].mean(0), axis=1) < .09))
-        if b.n == 'you': gone |= m['v'][:, 1] < (.98 if m['name'] == 'sweater' else -1)
+        y_, fx = m['v'][:, 1], (m['v'][:, 0] - b.at[0]) * (1 if b.n == 'friend' else -1)   # (what would come through at the hips and the waist)
+        if m['name'] == 'sweater': gone |= (y_ < (.925 if b.n == 'friend' else .90)) | ((y_ < 1.04) & ((fx < .05) | (np.abs(m['v'][:, 2] - b.at[2]) > .13)))
+        elif m['name'] in ('slim', 'trousers'): gone |= y_ > (.945 if b.n == 'friend' else .97)
         out[i] = picked(m, m['f'][~gone[m['f']].any(1)] if m['name'] == 'sweater' else m['f'][~gone[m['f']].all(1)])
     return out, np.concatenate(P), np.concatenate(N)
 
@@ -229,13 +247,14 @@ def scarf(b, v, f):   # the loop round the neck: laid in pleats that run along w
     uv = np.stack([s * .042 / .0075, a * .085 / .0058], 1); m = part(b, v, f, KNIT, lin(b.W['col']['accent']), .95, uv=uv, rig=np.tile([.22, 0, 0, 0], (len(v), 1))); m['name'] = 'scarf'; return m
 
 
-BUDGET = dict(you=dict(slim=1500, sweater=2600, parka=11000, shoes=700), friend=dict(trousers=1700, sweater=3200, parka=9000, shoes=700, hat=2600, scarf=3600))
+FORE = RIG['w'][:, [IX[k] for s in 'LR' for k in under('lowerarm01.' + s)]].sum(1)
+BUDGET = dict(you=dict(slim=1000, sweater=1800, parka=8600, shoes=600), friend=dict(trousers=1200, sweater=2000, parka=7600, shoes=600, hat=2400, scarf=3400))
 def person(n, i):
     b = Body(n); t = time.time(); pic, got = headpicture(b); sk = skin(b, i); G, P, N = garments(b); L = G + things(b, P, N)
     # what of the skin is under cloth goes
     R = Rays([(m['v'], m['f']) for m in L]); x, nn = sk['v'], sk['n']; T = unit(np.cross(nn, [.3, 1, .1])); cov = np.ones(len(x), bool)
     for d in (nn, unit(nn + .5 * T), unit(nn - .5 * T), unit(nn + .5 * np.cross(nn, T)), unit(nn - .5 * np.cross(nn, T))): cov &= R.far(x + nn * .0005, d) < .07
-    keep = ~cov[sk['f']].all(1) & ((sk['v'][sk['f']][:, :, 1].min(1) > 1.2) | (sk['rig'][sk['f']][:, :, 1].min(1) > .5 if n == 'friend' else False)); 
+    keep = ~cov[sk['f']].all(1) & ((sk['v'][sk['f']][:, :, 1].min(1) > 1.2) | (FORE[b.g[b.tree.query(sk['v'])[1]]][sk['f']].min(1) > .5 if n == 'friend' else False)); 
     if n == 'you': keep |= (HEADW[0] * 0 + sk['rig'][sk['f']][:, :, 0].min(1) > .1)
     sk = picked(sk, sk['f'][keep]); chart = sk.pop('chart')
     head = [sk]; e = eyes(b); k = len(e['v']); ez = 512; head.append(part(b, e['v'], e['f'], EYE, 1, .1, n=e['n'], uv=np.stack([2 * (CW + 8) + 8 + e['uv'][:, 0] * ez, 8 + i * (ez + 16) + (1 - e['uv'][:, 1]) * ez], 1), rig=allhead(k), D=e['D']))
