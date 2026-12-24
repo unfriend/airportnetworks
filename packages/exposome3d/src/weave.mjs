@@ -2,7 +2,7 @@
 //   node packages/exposome3d/src/weave.mjs [--speak]     --speak: first speaks each line anew with Kokoro (tools/voice/README.md: VOICE_PYTHON, KOKORO_DIR) and writes voice.json
 // A chapter's file: { "key", "lead": s before its first spoken line, "tail": s after its last, "gap": { "<line>": s more before that line }, "ev": [ ... ] }. Its spoken lines (text.json:
 // <key>.<line>.say) follow one another in the order of text.json, and each has its panel line's event by itself. An event is one of the timeline's (tools/packages/AUTHORING.md, section 4) with "at" in place of
-// "t": "breath", "breath+1.5", "breath-0.4" (a line's own start), "breath>+0.3" (its end), "end-1" (the chapter's end) or a number (s into the chapter). A change of a word moves everything with it.
+// "t": "breath", "breath+1.5", "breath-0.4" (a line's own start), "breath:3+0.2" (its third sentence), "breath>+0.3" (its end), "end-1" (the chapter's end) or a number (s into the chapter). A change of a word moves everything with it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -12,17 +12,19 @@ const text = J('text.json').strings, VF = path.join(here, 'story/voice.json'), v
 const spoken = Object.keys(text).filter(k => k.endsWith('.say')).map(k => k.slice(0, -4));
 if (process.argv.includes('--speak')) {
   const L = spoken.map(k => plain(text[k + '.say'].en)), py = process.env.VOICE_PYTHON || 'python3', r = JSON.parse(execFileSync(py, [path.join(here, '../../../tools/voice/kokoro.py'), 'render'], { input: JSON.stringify(L), maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'inherit'] }));
-  for (const k in voice) delete voice[k]; spoken.forEach((k, i) => { voice[k] = Math.round(100 * r[i].dur) / 100; }); fs.writeFileSync(VF, JSON.stringify(voice, null, 1) + '\n');
+  const at = JSON.parse(execFileSync(py, [path.join(here, 'story/pauses.py')], { input: JSON.stringify(L.map((t, i) => ({ file: r[i].file, text: t }))), maxBuffer: 1 << 26, stdio: ['pipe', 'pipe', 'inherit'] }));
+  for (const k in voice) delete voice[k]; spoken.forEach((k, i) => { voice[k] = [Math.round(100 * r[i].dur) / 100, ...at[i].slice(1)]; });   // (its length, and where its second, third ... sentence begins)
+  fs.writeFileSync(VF, '{\n' + Object.entries(voice).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n');
 }
 // (a story second lasts at least 1.1 s in the recording, tools/voice/narrate.mjs: so a line's place in the story is its length over that)
 const PACE = 1.1, PAUSE = .8, R = x => Math.round(100 * x) / 100, old = fs.existsSync(path.join(here, 'timeline.json')) ? J('timeline.json') : {}, start = {}, ev = [], chapters = []; let a = 0;
 for (const key of ORDER) {
   const c = J(`story/${key}.json`), at = {}, end = {}; let t = c.lead === undefined ? 1.4 : c.lead;
-  for (const k of spoken.filter(k => k.startsWith(key + '.'))) { const l = k.slice(key.length + 1), d = voice[k] || plain(text[k + '.say'].en).split(/\s+/).length / 2.7; t += (c.gap || {})[l] || 0; at[l] = t; end[l] = t + d / PACE; t = end[l] + PAUSE / PACE; }
+  for (const k of spoken.filter(k => k.startsWith(key + '.'))) { const l = k.slice(key.length + 1), v = [].concat(voice[k] || []), d = v[0] || plain(text[k + '.say'].en).split(/\s+/).length / 2.7; t += (c.gap || {})[l] || 0; at[l] = t; v.slice(1).forEach((q, i) => { at[l + ':' + (i + 2)] = t + (.3 + q) / PACE; }); end[l] = t + d / PACE; t = end[l] + PAUSE / PACE; }
   const len = Math.ceil(2 * (t + (c.tail === undefined ? 1.2 : c.tail))) / 2;
-  const when = q => { if (typeof q === 'number') return q; const m = /^([a-z0-9]+)(>)?([+-][\d.]+)?$/.exec(q); if (!m) throw new Error(`${key}: at ${q}`); const o = m[3] ? +m[3] : 0; if (m[1] === 'end') return len + o; const b = m[2] ? end[m[1]] : at[m[1]]; if (b === undefined) throw new Error(`${key}: no line ${m[1]}`); return b + o; };
+  const when = q => { if (typeof q === 'number') return q; const m = /^([a-z0-9]+(?::\d+)?)(>)?([+-][\d.]+)?$/.exec(q); if (!m) throw new Error(`${key}: at ${q}`); const o = m[3] ? +m[3] : 0; if (m[1] === 'end') return len + o; const b = m[2] ? end[m[1]] : at[m[1]]; if (b === undefined) throw new Error(`${key}: no line ${m[1]}`); return b + o; };
   chapters.push({ key, name: text['ch.' + key].en, a, b: a + len }); Object.assign(start, c.start || {});
-  const mine = Object.keys(at).map(l => ({ t: at[l], on: 'panel', what: 'line', line: `${key}.${l}` }));
+  const mine = Object.keys(at).filter(l => !l.includes(':')).map(l => ({ t: at[l], on: 'panel', what: 'line', line: `${key}.${l}` }));
   for (const e of c.ev) { const { at: q, till, ...o } = e, t0 = when(q); if (till !== undefined) o.dur = R(when(till) - t0);
     if (o.what === 'label') { o.at = o.to; delete o.to; } if (o.what === 'cue' && o.spot) { o.at = o.spot; delete o.spot; }   // (a label's place is "to", a sound's "spot": "at" is the time)
     mine.push({ t: t0, ...o }); }

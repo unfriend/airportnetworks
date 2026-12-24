@@ -247,12 +247,12 @@ void main() {
   gl_FragColor = vec4(o, a) * vOn;
 }
 `);
-  // the floor: lit in a pool, dark where something stands on it, and lost in the backdrop further out. aSh: open, sun, the pool's share
+  // the floor: lit in a pool, dark where something stands on it, and lost in the backdrop further out. aSh: open, sun, the pool's share; uMore.w: how much of it is gone
   const FFLOOR = `
 varying vec3 vP, vV, vN, vBk; varying vec4 vCol, vBake; varying float vOn; uniform vec3 uEmi; uniform vec4 uMore;
 FX_HEAD
 void main() {
-  vec3 V = normalize(vV); float e = 1.0 - clamp(V.y, 0.0, 1.0), k = vBake.z; vec3 R = vec3(-V.x, V.y, -V.z);
+  vec3 V = normalize(vV); float e = 1.0 - clamp(V.y, 0.0, 1.0), k = vBake.z * (1.0 - uMore.w); vec3 R = vec3(-V.x, V.y, -V.z);
   vec3 c = vCol.rgb * (uKeyC * (max(uKey.y, 0.0) * vBake.y * uGain.x) + vec3(dot(uShR, vec4(0.0, 1.0, 0.0, 1.0)), dot(uShG, vec4(0.0, 1.0, 0.0, 1.0)), dot(uShB, vec4(0.0, 1.0, 0.0, 1.0))) * (vBake.x * uGain.y));
   c += textureLod(uEnv, R, vCol.a * ${TOP}.0).rgb * ((0.04 + 0.5 * e * e * e * e * e) * vBake.x * uMore.x);
   FX_BODY

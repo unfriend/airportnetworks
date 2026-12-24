@@ -18,11 +18,16 @@
     {"at": "shelf+2.4", "on": "sound", "what": "cue", "name": "rush", "set": "hall", "spot": "core", "opt": {"dur": 4}},
     {"at": "near-0.6", "on": "camera", "what": "cam", "set": "hall", "view": "close"},
     {"at": "near+3.4", "on": "camera", "what": "cam", "set": "hall", "view": "close", "spin": 7, "ease": "spin"},
-    {"at": "near-1.4", "on": "hall_close", "what": "ramp", "dur": 0.1, "to": 1},
-    {"at": "ask+3.2", "on": "hall_close", "what": "ramp", "dur": 0.1, "to": 0},
+    {"at": "near-0.9", "on": "hall_close", "what": "ramp", "dur": 1.4, "to": 1},
+    {"at": "ask+0.6", "on": "hall_close", "what": "ramp", "dur": 1.6, "to": 0},
     {"at": "ask+0.4", "on": "camera", "what": "cam", "set": "hall", "view": "wall"},
     {"at": "end-3.6", "on": "hall_bap", "what": "ramp", "dur": 3.2, "to": 1},
     {"at": "end-3.4", "on": "sound", "what": "cue", "name": "pick", "set": "hall", "spot": "bap"},
-    {"at": "end-0.6", "on": "camera", "what": "cam", "set": "hall", "view": "bap"}
+    {"at": "end-0.6", "on": "camera", "what": "cam", "set": "hall", "view": "bap"},
+    {"at": "shelf+6.2", "on": "labels", "what": "label", "set": "hall", "html": "{lbl.sugars}", "dur": 6.5, "to": "bay5"},
+    {"at": "shelf+6.4", "on": "labels", "what": "label", "set": "hall", "html": "{lbl.fats}", "dur": 6.5, "to": "bay4"},
+    {"at": "shelf+6.5", "on": "labels", "what": "label", "set": "hall", "html": "{lbl.metals}", "dur": 6.5, "to": "bay3"},
+    {"at": "shelf+6.7", "on": "labels", "what": "label", "set": "hall", "html": "{lbl.rings}", "dur": 6.5, "to": "bay2"},
+    {"at": "shelf+6.8", "on": "labels", "what": "label", "set": "hall", "html": "{lbl.hetero}", "dur": 6.5, "to": "bay1"}
   ]
 }
