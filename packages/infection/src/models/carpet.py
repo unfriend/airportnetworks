@@ -85,7 +85,7 @@ if 'cells' in only:
     # near: every hair within 7 um of the spot; full: the front rows, whole; back: behind them, where only the ends are seen
     a, i, e, c = roots(-7.4, 7.4, -7.4, -.06, 7, lambda x, z: (hyp(x, z) < 7) & (hyp(x, z) > .42), 1); pack('near', a, i, c, 11, length(a, i, e, 21), np.clip(hyp(a[:, 0], a[:, 1]) / 7, 0, 1))
     a, i, e, c = roots(-34, 34, -6.0, -.04, 6.4, lambda x, z: (hyp(x, z) >= 7) & (np.random.default_rng(3).uniform(0, 1, len(x)) < sm(-36, -27, -np.abs(x))), 2); pack('full', a, i, c, 12, length(a, i, e, 22))
-    a, i, e, c = roots(-150, 150, -56, -.05, 1.05, lambda x, z: np.random.default_rng(6).uniform(0, 1, len(x)) < np.where(z > -4.5, 1, .07 + .98 * np.exp(-np.maximum(-z - 9, 0) / 17)) * sm(-150, -112, -np.abs(x)) * (.5 + .5 * sm(-85, -50, -np.abs(x))), 4, rim=.35); pack('mid', a, i, c, 14, length(a, i, e, 24))
+    a, i, e, c = roots(-150, 150, -56, -.05, 1.3, lambda x, z: np.random.default_rng(6).uniform(0, 1, len(x)) < np.where(z > -4.5, 1, .07 + .98 * np.exp(-np.maximum(-z - 9, 0) / 17)) * sm(-150, -112, -np.abs(x)) * (.5 + .5 * sm(-85, -50, -np.abs(x))), 4, rim=.35); pack('mid', a, i, c, 14, length(a, i, e, 24))
     a, i, e, c = roots(-560, 560, -26, -.05, .30, lambda x, z: np.random.default_rng(7).uniform(0, 1, len(x)) < np.where(z > -7, 1, .30 * sm(-27, -8, z)) * sm(-560, -380, -np.abs(x)), 5, rim=.4); pack('far', a, i, c, 15, length(a, i, e, 25))
     # ---- the stubs between them (microvilli, 100 nm thick, up to 1 um): round the spot, and as a crust along the cut
     q = np.random.default_rng(31); k = 1500; a = np.stack([q.uniform(-5.2, 5.2, 6 * k), -q.uniform(.03, 5.2, 6 * k)], 1); h = hyp(a[:, 0], a[:, 1]); a = a[(h > .50) & (h < 5.2) & (q.uniform(0, 1, len(h)) < 1 / (1 + (h / 2.6) ** 3))][:620]

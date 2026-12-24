@@ -85,7 +85,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
   { float a = clamp(vHair.x, -1.0, 1.0), h = vHair.y, own = vHair.z;
     if (uTuft > 1.5) {   // (a tuft: so many hairs side by side on one ribbon, each as long as it likes, gaps between them opening to the tips)
       float u = (a * 0.5 + 0.5) * uTuft, id = min(floor(u), uTuft - 1.0), fw = max(fwidth(vHair.x) * uTuft, 1e-4), r1 = some(id + floor(vHair.z * 255.0) * 7.0), tip = 1.0 - 0.30 * r1, wd = mix(1.12, 0.74, vRootZ.y), l = 2.0 * (u - id) - 1.0, plain = smoothstep(0.55, 1.4, fw), ft2 = max(fwidth(vRootZ.y), 1e-4);
-      fxCov *= mix(clamp((wd - abs(l)) / fw + 0.5, 0.0, 1.0), min(1.0, wd), plain) * clamp((tip - 0.022 * (1.0 - sqrt(max(1.0 - l * l, 0.0))) - vRootZ.y) / ft2 + 0.5, 0.0, 1.0); a = clamp(l / wd, -1.0, 1.0) * (1.0 - plain); own = mix(some(id * 3.0 + r1), 0.5, plain); }
+      fxCov *= mix(clamp((wd - abs(l)) / fw + 0.5, 0.0, 1.0), min(1.0, wd), plain) * clamp((tip - 0.022 * (1.0 - sqrt(max(1.0 - l * l, 0.0))) - vRootZ.y) / ft2 + 0.5, 0.0, 1.0); a = clamp(l / wd, -1.0, 1.0) * (1.0 - plain) * 0.90; own = mix(some(id * 3.0 + r1), 0.5, plain); }
     float front = exp2(min(vRootZ.x, 0.0) * 0.42); vec3 T = normalize(cross(vN, vSide)); m.n = normalize(normalize(vN) * sqrt(max(1.0 - a * a, 0.02)) + normalize(vSide) * a);
     vec3 low = vec3(0.42, 0.090, 0.075), top = vec3(0.97, 0.605, 0.490); m.col = mix(mix(low, top * 0.62, smoothstep(70.0, 220.0, uW)), top, smoothstep(0.0, 1.0, h)) * (0.80 + 0.36 * own);
     m.open = clamp(mix(0.06 + 0.34 * front, 1.0, h * h), 0.0, 1.0); m.sun = clamp(mix(0.01 + 0.34 * front, 1.0, smoothstep(0.30, 1.0, h)), 0.0, 1.0); { float wide = 0.7 * smoothstep(60.0, 190.0, uW); m.open = mix(m.open, 0.85, wide); m.sun = mix(m.sun, 0.80, wide); }
@@ -121,13 +121,14 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     body: `
   { vec2 p = vW.xz; vec4 cm = cellAt(p - vec2(0.9 * vW.w, 0.0)); vec2 ctr = p + (cm.xy - 0.5) * 16.0, off = (cm.xy - 0.5) * 16.0; float e = cm.z * 3.0, gb = clamp((cm.w - 0.5) * 2.0, 0.0, 1.0), cn = vW.w; vec4 ft = fate(ctr);
     vec2 sw = swell(p); vec3 tp = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).xyz, tl = textureLod(uBeatT, vec2(sw.x, 0.85), 0.0).xyz; float fine = clamp(1.0 - 2.5 * fwidth(sw.x), 0.0, 1.0), k = sw.y * fine * (1.0 - 0.75 * ft.y) * (1.0 - 0.8 * ft.z);
-    vec2 sh = mix(vec2(1.1, 0.0), vec2(tp.x, tp.z) * 6.4, k); vec4 fu = texture2D(uFur, (p - sh * 0.8) / ${meta.fur.toFixed(1)}); { float away = smoothstep(45.0, 150.0, uW); fu = mix(fu, vec4(0.5, 0.5, ${meta.furTall.toFixed(3)}, 0.62), 0.78 * away); float own = 0.5 + 0.5 * sin(ctr.x * 1.31 + 2.0 * sin(ctr.y * 0.93)) * sin(ctr.y * 1.73 + ctr.x * 0.41); fu.w += 0.42 * (own - 0.5) * (0.35 + 0.65 * away); fu.z += 0.12 * (own - 0.5) * away - 0.20 * away * smoothstep(0.55, 0.0, cm.z) * smoothstep(420.0, 160.0, uW); }
+    vec2 sh = mix(vec2(1.1, 0.0), vec2(tp.x, tp.z) * 6.4, k); vec4 fu = texture2D(uFur, (p - sh * 0.8) / ${meta.fur.toFixed(1)}); { float away = smoothstep(45.0, 150.0, uW); fu = mix(fu, vec4(0.5, 0.5, ${meta.furTall.toFixed(3)}, 0.62), max(0.78 * away, 0.70 * smoothstep(75.0, 24.0, max(length(p), uW)))); float own = 0.5 + 0.5 * sin(ctr.x * 1.31 + 2.0 * sin(ctr.y * 0.93)) * sin(ctr.y * 1.73 + ctr.x * 0.41); fu.w += 0.42 * (own - 0.5) * (0.35 + 0.65 * away); fu.z += 0.12 * (own - 0.5) * away - 0.20 * away * smoothstep(0.55, 0.0, cm.z) * smoothstep(420.0, 160.0, uW); }
     float far = smoothstep(150.0, 700.0, uW), rim = smoothstep(0.0, 0.85, e), h = fu.z;
     h *= mix(1.0, mix(0.55, 1.0, rim), smoothstep(0.62, 0.40, fu.z) * 0.8); h = mix(h, h * smoothstep(0.55, 0.95, h + 0.25 * fu.w), 0.8 * ft.y);
     vec3 dir = normalize(mix(vec3(0.18, 1.0, 0.0), tp - tl, k) + vec3(0.12, 0.0, 0.0));
     vec3 low = vec3(0.34, 0.070, 0.058), top = vec3(0.97, 0.590, 0.475); vec3 lawn = mix(low, top, smoothstep(0.22, 0.98, h)) * (0.80 + 0.36 * fu.w);
     vec3 nf = normalize(vec3((fu.x - 0.5) * 1.5 + dir.x * 0.35, 1.0, (fu.y - 0.5) * 1.5 + dir.z * 0.35));
-    lawn *= mix(0.74, 1.0, smoothstep(24.0, 75.0, max(length(p), uW))); float crest = tp.y; lawn *= mix(1.0, 0.52 + 0.62 * smoothstep(0.50, 0.99, crest), k); lawn = mix(lawn, lawn * vec3(1.0, 0.86, 0.82), k * smoothstep(0.85, 0.5, crest));
+    lawn *= mix(0.60, 1.0, smoothstep(24.0, 75.0, max(length(p), uW))); float crest = tp.y; lawn *= mix(1.0, 0.52 + 0.62 * smoothstep(0.50, 0.99, crest), k); lawn = mix(lawn, lawn * vec3(1.0, 0.86, 0.82), k * smoothstep(0.85, 0.5, crest));
+    if (far > 0.0) { vec4 w1 = texture(uGrain, vec3(p * 0.00071 + 0.2, 3.0)), w2 = texture(uGrain, vec3(p * 0.0029 + 0.6, 3.0)); vec2 sl = (w1.xy - 0.5) * 0.62 + (w2.xy - 0.5) * 0.34; nf = normalize(nf + vec3(-sl.x, 0.0, -sl.y) * far); lawn *= mix(vec3(1.0), mix(vec3(0.80, 0.62, 0.62), vec3(1.08, 1.02, 0.98), smoothstep(0.25, 0.75, 0.6 * w1.z + 0.4 * w2.z)), far); }   // (from afar: soft folds, redder in the hollows)
     float crestH = dot(dir, normalize(normalize(vV) + BEHIND)); float shineH = pow(max(1.0 - crestH * crestH, 0.0), 16.0) * smoothstep(0.30, 0.9, h);
     // a goblet: bald, domed, wet, dark round its rim where the hairs of its neighbours stand over it
     float bald = gb * smoothstep(0.25, 0.75, cm.z + 0.12); vec3 nd = normalize(vec3(-off.x * 0.22, 1.0, -off.y * 0.22)); vec3 gob = mix(vec3(0.46, 0.17, 0.14), vec3(0.80, 0.50, 0.40), smoothstep(0.3, 1.0, cm.z));
@@ -136,7 +137,7 @@ varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;
     vec3 ns = normalize(vec3(-gs.x, 1.0, -gs.y)); skin *= 0.86 + 0.28 * pits; skin *= mix(1.0, smoothstep(0.0, 0.22, e), 0.45);
     m.col = mix(mix(skin, gob, bald), mix(lawn, gob, bald), cn); m.n = normalize(mix(mix(ns, nd, bald), mix(nf, nd, bald), cn));
     float deep = exp2(min(p.y, 0.0) * 0.55); m.open = mix(mix(mix(0.20, 0.75, deep) , 0.85, uCalm * exp2(-length(p) * 0.35)), mix(0.30, 1.0, h), cn); m.sun = mix(mix(0.14 + 0.5 * deep, 0.9, uCalm * exp2(-length(p) * 0.35)), mix(0.35, 1.0, h), cn); m.open = mix(m.open, 0.8, 0.7 * bald); m.sun = mix(m.sun, 0.8, 0.7 * bald);
-    m.rough = mix(mix(0.46, 0.55, cn), 0.24, bald); m.coat *= mix(0.8, 0.30 + 0.70 * far, cn * (1.0 - bald));
+    m.rough = mix(mix(0.46, mix(0.55, 0.36, far), cn), 0.24, bald); m.coat *= mix(0.8, 0.30 + 0.70 * far, cn * (1.0 - bald));
     m.emi = m.col * vec3(1.0, 0.62, 0.52) * (0.22 * cn * h * h) + vec3(1.0, 0.76, 0.66) * (0.20 * cn * (1.0 - bald) * shineH * (0.4 + 0.6 * fu.w));
     m.col = mix(m.col, vec3(0.30, 0.15, 0.14), 0.60 * ft.y); m.emi *= 1.0 - ft.y;
     m.col = mix(m.col, uCarry, 0.82 * ft.x); m.emi += uCarry * (ft.x * (0.22 + 0.50 * h));
@@ -157,7 +158,9 @@ uniform sampler2D uTissue; uniform highp sampler2DArray uGrain;`;
       float wall = a.x * 2.0, gb = clamp((a.w - 0.5) * 2.0, 0.0, 1.0), soft = 0.20 + pix;
       sl = vec2(smoothstep(-0.1, 0.8, ax.x) - smoothstep(-0.1, 0.8, a.x), smoothstep(-0.1, 0.8, a.x) - smoothstep(-0.1, 0.8, ay.x)) * 1.7 + vec2(ax.x - a.x, a.x - ay.x) * 1.5 + (vec2(ax.z - a.z, a.z - ay.z)) * 0.35 + clamp(vec2(ax.y - a.y, a.y - ay.y), -0.05, 0.05) * 1.6 * smoothstep(0.42, 0.52, a.y); sl *= 0.125 / st.x;
       vec3 cy = mix(vec3(0.50, 0.150, 0.130), vec3(0.72, 0.300, 0.250), smoothstep(0.30, 0.72, a.z) * 0.6 + 0.4 * smoothstep(0.1, 1.6, wall)); cy *= 0.72 + 1.4 * (a.w < 0.5 ? 0.5 - a.w : 0.0) + 0.42 * gr.z; cy = mix(cy, vec3(0.80, 0.40, 0.28), 0.45 * smoothstep(0.60, 0.82, a.z) * (1.0 - gb));
-      vec3 teal = mix(vec3(0.012, 0.050, 0.047), vec3(0.030, 0.105, 0.105), a.z) * 1.6; cy = mix(cy, teal, uTeal);
+      { vec4 q1 = texture(uGrain, vec3(x * 0.46 + 0.05 * sin(d * 0.7), d * 0.125, 2.0)); float many = smoothstep(1.2, 2.6, d) * mix(1.0, 0.42, smoothstep(6.0, 13.0, d)) * (1.0 - smoothstep(0.16, 0.42, pix)) * (1.0 - gb), mi = smoothstep(0.55, 0.64, q1.z) * smoothstep(0.10, 0.35, wall); cy = mix(cy, vec3(0.43, 0.115, 0.095) * (0.75 + 0.6 * q1.z), 0.62 * many * mi); sl += (q1.xy - 0.5) * 0.34 * many * mi;
+        float root = smoothstep(0.35, 0.75, texture(uGrain, vec3(x * 1.35, d * 0.045, 2.0)).z) * smoothstep(3.2, 0.5, d) * smoothstep(0.2, 0.5, d); cy = mix(cy, vec3(0.86, 0.50, 0.38), 0.38 * root * (1.0 - gb) * (1.0 - smoothstep(0.1, 0.3, pix))); }   // (the power plants, crowded under the hairs, and the hairs' own roots)
+      vec3 teal = mix(vec3(0.034, 0.050, 0.050), vec3(0.078, 0.138, 0.142), a.z); cy = mix(cy, teal, uTeal);
       vec3 mu = mix(vec3(0.40, 0.140, 0.105), vec3(0.78, 0.47, 0.355), smoothstep(0.52, 1.0, 0.55 * a.z + 0.45 * (0.35 + 0.65 * gq.z))) * (0.66 + 0.6 * gr.z); mu = mix(mu, vec3(0.46, 0.13, 0.11), 0.75 * (1.0 - smoothstep(0.0, 1.5, wall))); cy = mix(cy, mu, gb);
       float nin = smoothstep(-soft, soft, nu), rim = exp2(-nu * nu * 12.0 / (1.0 + 9.0 * pix)); vec3 nc = mix(vec3(0.225, 0.058, 0.090), vec3(0.40, 0.135, 0.165), smoothstep(0.25, 0.80, 0.6 * gq.z + 0.4 * gr.z)) * (0.85 + 0.35 * smoothstep(0.0, 2.0, nu)); nc = mix(nc, vec3(0.15, 0.12, 0.35), 0.7 * uTeal); cy = mix(cy, nc, nin * 0.86 * (1.0 - gb)); cy = mix(cy, vec3(0.24, 0.07, 0.11), 0.45 * rim * (1.0 - gb));
       float seam = 1.0 - smoothstep(0.0, 0.07 + 1.0 * pix, wall), lip = exp2(-(wall - 0.24) * (wall - 0.24) * 90.0); cy = mix(cy, vec3(0.88, 0.50, 0.40), 0.22 * lip * (1.0 - smoothstep(0.2, 0.8, pix))); cy = mix(cy, vec3(0.17, 0.045, 0.045), seam * mix(0.90, 0.55, smoothstep(0.1, 0.8, pix)));
@@ -167,6 +170,7 @@ uniform sampler2D uTissue; uniform highp sampler2DArray uGrain;`;
       float dd = d - 48.6; vec2 tu = vec2(x / 1024.0 + 0.31 + 0.013 * sin(x * 0.0031 + 1.0), dd / 512.0 + 0.030 * sin(x * 0.0043) + 0.018 * sin(x * 0.0017 + 2.0)), tx = dFdx(tu), ty = dFdy(tu); float row = floor(tu.y); tu.x += 0.373 * row; vec4 a = textureGrad(uTissue, tu, tx, ty), ax = textureGrad(uTissue, tu + vec2(max(0.9, pix) / 1024.0, 0.0), tx, ty), ay = textureGrad(uTissue, tu + vec2(0.0, max(0.9, pix) / 512.0), tx, ty);
       { float f = fract(tu.y), nx = smoothstep(0.90, 1.0, f); if (nx > 0.0) { a = mix(a, textureGrad(uTissue, tu + vec2(0.373, 0.0), tx, ty), nx); ax = mix(ax, a, nx); ay = mix(ay, a, nx); } }   // (each bed of it lies a little along from the one above)
       col = a.rgb * a.rgb; sl = vec2(ax.w - a.w, a.w - ay.w) * 1.5; float top = smoothstep(26.0, 0.0, dd); col = mix(col, vec3(0.78, 0.46, 0.36) * (0.8 + 0.4 * gr.z), 0.35 * top); col = mix(col, vec3(0.86, 0.55, 0.42), smoothstep(1.6, 0.2, dd));
+      { float bare = smoothstep(0.05, 0.55, sin(x * 0.00231 + 1.9 * sin(dd * 0.0041 + 0.4) + 2.6 * sin(x * 0.00063)) * sin(x * 0.00097 + dd * 0.0052 + 1.0)) * smoothstep(260.0, 700.0, abs(x)) * smoothstep(40.0, 160.0, dd); vec3 st = texture(uGrain, vec3(vec2(x * 0.0021, dd * 0.0074), 1.0)).xyz; col = mix(col, mix(vec3(0.52, 0.245, 0.185), vec3(0.74, 0.43, 0.33), st.z), 0.88 * bare); sl *= 1.0 - 0.8 * bare; }   // (stretches without glands: the picture under it must not be seen to come again)
       float mus = smoothstep(900.0, 1150.0, dd + 60.0 * sin(x * 0.0037 + 1.0)); if (mus > 0.0) { vec3 g = texture(uGrain, vec3(vec2(x * 0.0011, dd * 0.0075 + 0.2 * sin(x * 0.0021)), 1.0)).xyz; col = mix(col, mix(vec3(0.30, 0.055, 0.045), vec3(0.62, 0.20, 0.15), g.z), mus); sl = mix(sl, (g.xy - 0.5) * 0.5, mus); }
       m.open = 0.72 + 0.28 * smoothstep(0.30, 0.75, a.w); m.rough = 0.44; col *= 0.92 + 0.16 * gf.z;
     }
@@ -184,7 +188,7 @@ uniform sampler2D uTissue; uniform highp sampler2DArray uGrain;`;
   // ------------------------------------------------------------------ the slime --
   // a thin clear layer over the tips, thicker and thinner, in rafts with rounded edges; it moves one way, to the throat (right), at an even pace
   const SLIME = `uniform float uSlime; uniform highp sampler2DArray uGrain; const float FLOW = 8.0;
-vec3 raft(vec2 p) { vec2 q = p - vec2(FLOW * uT, 0.0); vec3 a = texture(uGrain, vec3(q * 0.0052, 3.0)).xyz, b = texture(uGrain, vec3(q * 0.0175 + 0.37, 3.0)).xyz; float h = 0.62 * a.z + 0.38 * b.z; return vec3((a.xy - 0.5) * 0.55 + (b.xy - 0.5) * 0.75, h); }
+vec3 raft(vec2 p) { vec2 q = p - vec2(FLOW * uT, 0.0); vec3 a = texture(uGrain, vec3(q * vec2(0.0042, 0.0074), 3.0)).xyz, b = texture(uGrain, vec3(q * vec2(0.0120, 0.0230) + 0.37, 3.0)).xyz; float h = 0.62 * a.z + 0.38 * b.z; return vec3((a.xy - 0.5) * 0.55 + (b.xy - 0.5) * 0.75, h); }
 float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smoothstep(0.335, 0.47, h) * mix(1.0, smoothstep(5.0, 10.0, d + 2.0 * sin(atan(p.y, p.x) * 5.0)), uGo); }
 `;
   const uSlime = v1(1), SR = [0]; for (let r = 1.2; r < 3e3;) { SR.push(r); r *= r < 200 ? 1.13 : 1.3; }
@@ -192,13 +196,13 @@ float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smo
     move: `{ vec2 g = p.xz; vec3 r = raft(g); float th = thick(g, r.z); vec2 sw = swell(g); float ty = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).y; vW = vec3(g.x, th, g.y); p = vec3(g.x, 6.35 + (ty - 0.8) * 1.1 * sw.y + th * 1.9, g.y); } n = vec3(0.0, 1.0, 0.0);`,
     body: `
   vec3 rf = raft(vW.xz); float th = thick(vW.xz, rf.z), lip = th * (1.0 - th) * 4.0; vec2 sw2 = swell(vW.xz); float wv = 6.2832 * sw2.x; vec2 sl2 = rf.xy * (1.5 + 2.6 * lip) + vec2(cos(wv), 0.45 * cos(wv)) * 0.10 * sw2.y; m.n = normalize(vec3(sl2.x, 1.0, sl2.y));
-  float vOn = vOn * smoothstep(0.02, 0.30, th) * uSlime * smoothstep(900.0, 300.0, length(vW.xz)); vec4 uMore = uMore; uMore.x += 0.03 * lip + 0.01 * th; uMore.z *= 0.5 + 0.8 * lip;
-  { vec3 H = normalize(V + BEHIND); float s = max(dot(m.n, H), 0.0), s2 = max(dot(m.n, normalize(V + uKey)), 0.0), e0 = 1.0 - abs(dot(m.n, V)); m.emi = (vec3(1.0, 0.90, 0.82) * (1.1 * smoothstep(260.0, 60.0, uW) * pow(s, 420.0) + 0.24 * pow(s, 40.0) * (0.35 + 0.65 * lip)) + uKeyC * 0.7 * pow(s2, 300.0)) / (e0 * e0 + 0.1); }` })), 20);
+  float vOn = vOn * smoothstep(0.02, 0.30, th) * uSlime * smoothstep(900.0, 300.0, length(vW.xz)); vec4 uMore = uMore; uMore.x += 0.03 * lip + 0.01 * th; uMore.z *= 0.24 + 0.5 * lip;
+  { vec3 H = normalize(V + vec3(-0.06, 0.42, -0.905)); float s = max(dot(m.n, H), 0.0), s2 = max(dot(m.n, normalize(V + uKey)), 0.0), e0 = 1.0 - abs(dot(m.n, V)); m.emi = (vec3(1.0, 0.90, 0.82) * (1.2 * smoothstep(260.0, 60.0, uW) * pow(s, 420.0) + 0.26 * pow(s, 50.0) * (0.45 + 0.55 * lip)) + uKeyC * 0.7 * pow(s2, 300.0)) / (e0 * e0 + 0.1); }` })), 20);
   // -- what sticks in it: each lies where the layer carries it, and goes round again far out of sight
   const things = [], LANE = 720;
   function stuck(mesh, lv, list) {
     const g = FX.inst(M.geo('carpet', mesh, lv), list.length), A = g.attributes; list.forEach((e, i) => { A.iPos.array.set([e.x, e.y || 0, e.z, e.s], 4 * i); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(e.a || 0, e.b || 0, e.c || 0)); A.iQuat.array.set([q.x, q.y, q.z, q.w], 4 * i); const t = e.t || 1; A.iTint.array.set([255 * t, 255 * t, 255 * t, 0], 4 * i); });
-    const m = put(mesh + lv, new THREE.Mesh(g, FX.solid(set, { geo: g, rough: 1, col: '#ffffff', coat: mesh === 'soot' ? .15 : .35, wrap: .35, grain: { tile: 2, scale: mesh === 'soot' ? .5 : .16, bump: .45, col: .35 }, uniforms: Object.assign({ uSlime }, U), head: LAWN + 'uniform float uSlime; const float FLOW = 8.0;',
+    const m = put(mesh + lv, new THREE.Mesh(g, FX.solid(set, { geo: g, rough: 1, col: '#ffffff', coat: mesh === 'soot' ? .15 : mesh === 'fibre' ? .05 : .35, wrap: .35, grain: { tile: 2, scale: mesh === 'soot' ? .5 : .16, bump: .45, col: .35 }, uniforms: Object.assign({ uSlime }, U), head: LAWN + 'uniform float uSlime; const float FLOW = 8.0;',
       move: `{ float x = mod(at.x + FLOW * uT + ${LANE / 2}.0, ${LANE}.0) - ${LANE / 2}.0; vec2 sw = swell(vec2(x, at.z)); float ty = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).y; at.x = x + 0.25 * cos(6.2832 * sw.x); at.y += 6.9 + (ty - 0.8) * 0.8 * sw.y; at.w *= smoothstep(${LANE / 2}.0, ${LANE / 2 - 70}.0, abs(x)) * uSlime * mix(1.0, smoothstep(6.0, 14.0, length(at.xz)), uGo); if (at.w < 0.01) on = 0.0; }` })), 4); things.push(m); return m;
   }
   { const q = (() => { let s = 77; return () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; }; })(), any = () => [6.28 * q(), 6.28 * q(), 6.28 * q()];
@@ -212,9 +216,9 @@ float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smo
     params: { carpet_beat: 1, carpet_slime: 1, carpet_ring: 0, carpet_alarm: 0, trip_at: 0 }, mood: { top: '#3a1b20', low: '#1a0b0e', pool: '#9c5a54', size: 1.25, up: .30 },
     update(S) {
       if (!L.put(S)) return; const w = L.w * 1e6;
-      // deep in the cell, close to, the lawn is out of the picture: it goes, and its warm light with it (what is looked at lies over .45 to .7 um under the skin)
-      const under = (WORLD.SITE[1] - TRIP.pose(S.trip_at || 0).f[1]) * 1e6, gone = sm(.45, .7, under) * (1 - sm(1.8, 3.5, w)); if (gone > 0) { set.fx.uMelt.value *= 1 - gone; if (gone >= 1) { G.visible = false; return; } }
-       U.uW.value = w; U.uBeat.value = S.carpet_beat; U.uCalm.value = 1 - sm(2.2, 8, w); U.uGo.value = 1 - sm(4, 13, w); U.uTeal.value = 1 - L.win(-4.7, -5.1) > 0 ? L.win(-4.75, -5.1) : 0;
+      // deep in the cell, close to, the lawn is out of the picture: it goes, and its warm light with it (the skin lies over 1.5 to 2.2 view units above what is looked at)
+      const under = (WORLD.SITE[1] - TRIP.pose(S.trip_at || 0).f[1]) * 1e6, gone = sm(1.5, 2.2, under / w) * (1 - sm(1.8, 3.5, w)); if (gone > 0) { set.fx.uMelt.value *= 1 - gone; if (gone >= 1) { G.visible = false; return; } }
+       U.uW.value = w; U.uBeat.value = S.carpet_beat; U.uCalm.value = 1 - sm(2.2, 8, w); U.uGo.value = 1 - sm(4, 13, w); U.uTeal.value = L.win(-4.75, -5.1);
       const r = 210 * S.carpet_ring, a = S.carpet_alarm; R4.set(r, a > 0 ? r + 14 + (430 - r) * a : 0, sm(0, .06, a), sm(0, .05, a) * (1 - sm(.85, 1, a)));
       parts.siteShare.value = 1 - L.win(-4.75, -5.05); parts.site.visible = parts.siteShare.value > .003;
       lod('near', w < 48 ? 1.12 : 0, 1, 1, 0); const A = 1.12 * (1 - sm(28, 48, w)), fatA = Math.max(1, w / 24); uFat.near.value.x = 1.12 * (1 - sm(30, 48, w)); uFat.near.value.y = fatA; lod('full', A, fatA, 1, 0);
