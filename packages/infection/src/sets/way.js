@@ -5,9 +5,12 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [11.64, CHI, 1600000, face(41.9, -84)],   // title.still +9.6
   [13.84, C, 8400000, face(41, -74)],   // title.carried +1.6
   [35.23, C, 7900000, face(38, -52)],   // wave.start +0
-  [53.37, C, 7900000, face(38, -52)],   // wave.fold +0
-  [77.04, C, 7900000, face(38, -52)],   // wave.vienna +3
-  [80.08, C, 6600000, face(44, -30)],   // arrive.plane +0
+  [42.42, C, 7900000, face(38, -56)],   // wave.chaos +0.1
+  [43.78, CHI, 12500000, face(-4, -84)],   // wave.chaos +1.6
+  [45.51, CHI, 21500000, face(27, -88)],   // wave.chaos +3.5
+  [53.37, CHI, 21500000, face(24, -88)],   // wave.fold +0
+  [77.4, CHI, 21500000, face(18, -88)],   // wave.vienna +3.4
+  [80.81, C, 7200000, face(44, -34)],   // arrive.plane +0.8
   [84.63, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
   [89.02, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
   [91.02, [-640, 309, -390], 112, ground(17, 24)],   // arrive.nobody +3.4
@@ -92,4 +95,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [77.04, ''], [103.67, 'life'], [149.45,
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
+const MARK = { "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "back": 53.37, "front": 64.63, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
