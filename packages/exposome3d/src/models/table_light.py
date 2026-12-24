@@ -27,7 +27,7 @@ def stuff(name, rough=.5, metal=0., coat=0., sss=0., flat=False):   # its colour
 def plain(name, col): m, t, out = nodes(name); b = t.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs[0].default_value = (*col, 1); t.links.new(b.outputs[0], out.inputs[0]); return m
 BAKE = A[0] == 'bake'; FILL = 1.5   # (the unseen window stands nearer to the open sky than the small one)
 # rough, metal, coat, how far light goes into it: by the kind of thing (table_shapes.py, kind)
-KIND = {1: (.5, 0, 0, 0), 2: (.9, 0, 0, 0), 3: (.28, 1, 0, 0), 4: (.8, 0, 0, .006), 5: (.42, 0, .2, .008), 6: (.2, 0, .3, .016), 7: (.28, 0, .5, 0), 8: (.04, 0, 0, 0), 9: (.32, 1, 0, 0), 10: (.42, 0, .2, .03), 11: (.9, 0, 0, 0), 12: (.35, 0, 1, 0), 13: (.55, 0, 0, .004), 14: (.5, 0, .1, 0), 15: (.95, 0, 0, 0)}
+KIND = {1: (.5, 0, 0, 0), 2: (.9, 0, 0, 0), 3: (.28, 1, 0, 0), 4: (.8, 0, 0, .006), 5: (.42, 0, .2, .008), 6: (.2, 0, .3, .016), 7: (.28, 0, .5, 0), 8: (.04, 0, 0, 0), 9: (.32, 1, 0, 0), 10: (.42, 0, .2, .03), 11: (.9, 0, 0, 0), 12: (.35, 0, 1, 0), 13: (.55, 0, 0, .004), 14: (.5, 0, .1, 0), 15: (.95, 0, 0, 0), 16: (.04, 0, 1, 0)}
 mats = {k: stuff(f'k{k}', *v, flat=BAKE) for k, v in KIND.items()}; OB = {}
 if BAKE:   # (all that is baked in one piece: Blender sets the whole scene up anew for each)
     def whole(L, name): o = np.cumsum([0] + [len(hi[n + '.V']) for n in L]); return mesh(name, np.concatenate([hi[n + '.V'] for n in L]), np.concatenate([hi[n + '.F'] + o[i] for i, n in enumerate(L)]), np.concatenate([hi[n + '.U'] for n in L]), np.concatenate([hi[n + '.C'] for n in L]), mats[1])
@@ -52,6 +52,7 @@ def lights(ph):   # radiance in the picture's own light: 1 is white
     if ph == 'dawn': area('win', win(0., 0., -.012), NW, 2 * HW, 2 * HH, 1., (1, 1, 1)); area('fill', FP, FN, *FS, FILL, (1, 1, 1))
     if ph == 'rise': area('win', win(0., 0., -.012), NW, 2 * HW, 2 * HH, 1., (1, 1, 1) if BAKE else (1, .82, .62)); area('fill', FP, FN, *FS, .6 * FILL, (1, 1, 1) if BAKE else (.75, .85, 1.))
     if ph in ('sun', 'rise'): l = bpy.data.lights.new('sun', 'SUN'); l.energy = 9.; l.angle = np.radians(.9); l.color = (1, 1, 1) if BAKE else (1, .72, .44); o = link(bpy.data.objects.new('sun', l)); aim(o, (0, 0, 0), SUN)
+    if ph == 'stove': area('stove', np.array([2.35, -.12, 1.45]), norm(np.array([-2.0, -.14, -1.25])), .75, .6, 6., (1, 1, 1) if BAKE else (1, .52, .22))   # (a stove off the picture, to the right in front)
     if ph == 'candle': l = bpy.data.lights.new('flame', 'POINT'); l.energy = 1.4; l.shadow_soft_size = .012; l.color = (1, 1, 1) if BAKE else (1, .62, .26); o = link(bpy.data.objects.new('flame', l)); o.location = WICK + np.array([.004, .022, 0])
 def camera(v, size):
     az, el, dist, x, y, z = v; az, el = np.radians(az), np.radians(el); at = np.array([x, y, z]); e = at + dist * np.array([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.angle = np.radians(float(os.environ.get('TABLE_FOV') or 32)); o = link(bpy.data.objects.new('c', c)); aim(o, e, at - e); sc.camera = o; c.clip_start = .01; sc.render.resolution_x, sc.render.resolution_y = size
