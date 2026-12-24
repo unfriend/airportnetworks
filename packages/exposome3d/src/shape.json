@@ -1,6 +1,6 @@
 {
   "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
-  "v": 1,
-  "fields": [["sub","int"]],
-  "ctl": {"table":[],"hall":[],"entry":[],"genome":[],"pair":[],"clot":[],"web":[],"airway":[],"europe":[]}
+  "v": 2,
+  "fields": [["sub","int"], ["gene","int"], ["ill","int"], ["grp","int"]],
+  "ctl": {"table":[],"hall":["view","tone"],"entry":[],"genome":[],"pair":[],"clot":[],"web":["view","show"],"airway":[],"europe":[]}
 }
