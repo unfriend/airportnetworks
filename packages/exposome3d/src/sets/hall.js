@@ -26,7 +26,9 @@ const HALL = {
     out.px = px;
     // ---- where each stands: in the dust, on the shelves
     const cloud = new Float32Array(4 * N), shelf = new Float32Array(4 * N), net = new Float32Array(4 * N), cell = new Uint16Array(2 * N), fam = new Uint8Array(4 * N), aux = new Uint8Array(4 * N), tone = new Uint8Array(4 * N), R = rnd(77), sq = c => FX.lin(c).map(v => Math.round(255 * Math.sqrt(v)));
-    const FC = EXPO.fams.map(f => sq(f.col)), GC = EXPO.groups.map(g => sq(g.col)), grey = sq('#7d8088'), sorted = Array.from({ length: N }, (_, i) => i).sort((a, b) => { const na = M.at[a] < 0 ? 999 : M.n[M.at[a]], nb = M.at[b] < 0 ? 999 : M.n[M.at[b]]; return na - nb || a - b; }), by = H.ORDER.map(() => []); for (const i of sorted) by[H.ORDER.indexOf(S.fam[i])].push(i);
+    // (the authors' colours, but for the three groups the story lights: two of theirs are greys)
+    const SPOKEN = { 2: '#ffa63d', 8: '#ff6488', 15: '#52e0cf' };
+    const FC = EXPO.fams.map(f => sq(f.col)), GC = EXPO.groups.map((g, i) => sq(SPOKEN[i] || g.col)), grey = sq('#7d8088'), sorted = Array.from({ length: N }, (_, i) => i).sort((a, b) => { const na = M.at[a] < 0 ? 999 : M.n[M.at[a]], nb = M.at[b] < 0 ? 999 : M.n[M.at[b]]; return na - nb || a - b; }), by = H.ORDER.map(() => []); for (const i of sorted) by[H.ORDER.indexOf(S.fam[i])].push(i);
     const cols = by.map(L => Math.max(3, Math.ceil(L.length / H.ROWS))), gap = .022, wide = cols.reduce((a, b) => a + b) * H.CW + gap * (cols.length + 1), bays = []; let s = -wide / 2;
     by.forEach((L, k) => { const a = s + gap, w = cols[k] * H.CW; bays.push([a / H.R, (a + w) / H.R, H.ORDER[k], L.length]); L.forEach((i, j) => { const row = Math.floor(j / cols[k]), c = j % cols[k], f = (a + (c + .5) * H.CW) / H.R; shelf[4 * i] = H.R * Math.sin(f); shelf[4 * i + 1] = H.Y0 - (row + .5) * H.RH; shelf[4 * i + 2] = .12 - H.R * Math.cos(f); shelf[4 * i + 3] = Math.min(1, .55 * (.5 + a / wide) + .30 * row / H.ROWS + .15 * R()); }); s = a + w; });
     const clear = Object.values(EXPO.join.three).filter(v => v.r);
@@ -66,7 +68,7 @@ float hEase(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 
 float hShelf(float d) { return hEase(uHall.x * 1.7 - d * 0.7); }
 float hNet(float d) { return hEase(uHall.y * 1.6 - d * 0.6); }
 uniform vec4 uPick;
-float hLit(float g) { float w = abs(g - ${G3[0]}.0) < 0.5 ? uMore.x : abs(g - ${G3[1]}.0) < 0.5 ? uMore.y : abs(g - ${G3[2]}.0) < 0.5 ? uMore.z : 0.0, any = max(uMore.x, max(uMore.y, uMore.z)); return mix(1.0, 0.13 + 1.45 * w, any) * mix(1.0, abs(g - uPick.x) < 0.5 ? 1.55 : 0.12, uPick.y) * (1.0 - 0.72 * uPick.z); }`;
+float hLit(float g) { float w = abs(g - ${G3[0]}.0) < 0.5 ? uMore.x : abs(g - ${G3[1]}.0) < 0.5 ? uMore.y : abs(g - ${G3[2]}.0) < 0.5 ? uMore.z : 0.0, any = max(uMore.x, max(uMore.y, uMore.z)); return mix(1.0, 0.13 + 1.05 * w, any) * mix(1.0, abs(g - uPick.x) < 0.5 ? 1.55 : 0.12, uPick.y) * (1.0 - 0.72 * uPick.z); }`;
   // ---- the molecules, each a small picture
   const tex = new THREE.DataTexture(D.px, 2048, 2048, THREE.RGBAFormat, THREE.UnsignedByteType); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; tex.name = 'hall molecules';
   const dust = FX.beads(set, N, { minPx: .9, order: 2, uniforms: { uHall, uMore, uTell, uPick, uPic: { value: tex } }, head: `#ifdef attribute
@@ -79,7 +81,8 @@ varying vec4 vUv4; flat varying vec3 vTint;`, fhead: 'uniform sampler2D uPic;', 
     float up = sh * (1.0 - sh); P = mix(D, Q, sh) + vec3(0.0, 0.55, 0.35) * up * (0.5 + h1); P.z += 0.006 * sh; up = ne * (1.0 - ne); P = mix(P, G, ne) + vec3(0.5 * (h1 - 0.5), 0.35 * (h2 - 0.2), 1.0 * h3) * up;
     float born = smoothstep(0.0, 0.25, uHall.z * 1.3 - length(iPos.xyz) * 0.75 - 0.28 * h1); r *= born * mix(1.15, 1.0, sh) * mix(1.0, 1.35, ne); if (iNet.w > 253.5) r *= 1.0 - ne; r *= 1.0 - step(0.001, uTell.x) * (1.0 - iAux.x); r *= 1.0 + 1.15 * step(0.90, h2) * (1.0 - sh) * (1.0 - ne);
     float on = max(sh, ne), lit = mix(beam, 1.0, on); vec3 sunny = mix(mix(vec3(0.62, 0.80, 1.05), vec3(1.12, 0.95, 0.72), clamp(beam * 0.75 - 0.15, 0.0, 1.0)), vec3(1.0), on); vec3 tone = iTone.rgb * iTone.rgb; float g = iNet.w, w = hLit(g), clot = iTone.a; w *= mix(1.0, mix(0.16, 1.9, clot), uMore.w); r *= 1.0 + 1.1 * clot * uMore.w; tone = mix(tone, vec3(0.75, 0.12, 0.08), clot * uMore.w);
-    vec3 own = mix(vec3(1.0), col * 1.9 + 0.10, clamp(sh * 1.2, 0.0, 1.0)); own = mix(own, mix(vec3(1.0), col * 1.9 + 0.10, 0.30), uTell.x); own = mix(own, tone * 1.9 + 0.08, uHall.w); vTint = own * sunny * (lit * w * 1.15);
+    vec3 own = mix(vec3(1.0), col * 1.9 + 0.10, clamp(sh * 1.2, 0.0, 1.0)); own = mix(own, mix(vec3(1.0), col * 1.9 + 0.10, 0.30), uTell.x); own = mix(own, tone * 1.9 + 0.08, uHall.w); { float off = smoothstep(0.05, 0.75, 1.0 - clamp(w, 0.0, 1.0)) * ne; own = mix(own, vec3(0.26, 0.42, 0.72), 0.97 * off); r *= 1.0 - 0.32 * off; w += 0.15 * off; }   // (what is not spoken of turns to slate in the night, not to a dirty version of its colour)
+    vTint = own * sunny * (lit * w * 1.15);
     float tw = (h1 - 0.5) * 1.5 * (1.0 - sh * (1.0 - ne)) + 0.25 * sin(uT * (0.2 + 0.3 * h2) + 30.0 * h3) * (1.0 - sh * (1.0 - ne)); vUv4 = vec4(iCell, cos(tw), sin(tw)); shade = 1.0; }`,
     body: `{ vec2 u = vec2(vQ.x * vUv4.z + vQ.y * vUv4.w, vQ.y * vUv4.z - vQ.x * vUv4.w); vec4 tx = texture2D(uPic, (vUv4.xy + 0.5 + vec2(u.x, -u.y) * ${(.5 * (H.CELL - 2) / H.CELL).toFixed(4)}) * ${(H.CELL / 2048).toFixed(6)}); a = clamp((tx.a - 0.42) * max(1.0, vPxr * 0.28) + 0.5, 0.0, 1.0); if (a < 0.03) discard; vec3 c = tx.rgb * tx.rgb * vTint; gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * a) : vec4(fxFin(mix(vBk, c, vOn)), a); return; }` });
   dust.name = 'molecules'; dust.at.iPos.set(D.cloud); dust.at.iCol.set(D.fam); dust.at.iAux.set(D.aux);
@@ -90,7 +93,8 @@ attribute vec4 iSa, iSb, iTone;
 ${WAYS}
 #endif`, move: `
   { float na = hNet(iSa.w), nb = hNet(iSb.w), n = min(na, nb), ch = iAux.z; A.xyz = mix(iSa.xyz + vec3(0.0, 0.0, 0.01), A.xyz, na); B.xyz = mix(iSb.xyz + vec3(0.0, 0.0, 0.01), B.xyz, nb); Ta = B.xyz - A.xyz; Tb = Ta;
-    float on = smoothstep(0.0, 0.12, uTell.y * 1.1 - ch), l = length(Ta), g = iAux.w * 255.0; light = mix(ch < 0.30 ? 0.30 * min(1.0, 0.25 / max(l, 0.02)) : 0.0, light, smoothstep(0.25, 1.0, n)) * on; vec3 tone = iTone.rgb * iTone.rgb; col = mix(col, tone * 1.15 + 0.04, uHall.w * 0.9); light *= mix(1.0, g > 250.0 ? mix(1.0, 0.18, max(uMore.x, max(uMore.y, uMore.z))) * (1.0 - 0.88 * max(uPick.y, uPick.z)) : hLit(g), 1.0) * (1.0 - 0.85 * uMore.w); }` });
+    float on = smoothstep(0.0, 0.12, uTell.y * 1.1 - ch), l = length(Ta), g = iAux.w * 255.0; light = mix(ch < 0.30 ? 0.30 * min(1.0, 0.25 / max(l, 0.02)) : 0.0, light, smoothstep(0.25, 1.0, n)) * on; vec3 tone = iTone.rgb * iTone.rgb; col = mix(col, tone * 1.15 + 0.04, uHall.w * 0.9); light *= smoothstep(0.0, 0.085, l);   // (a knot of threads a hair long would burn white)
+    { float q = g > 250.0 ? mix(1.0, 0.18, max(uMore.x, max(uMore.y, uMore.z))) * (1.0 - 0.88 * max(uPick.y, uPick.z)) : hLit(g); col = mix(vec3(0.20, 0.34, 0.62), col, smoothstep(0.15, 0.8, q * (1.0 - 0.85 * uMore.w))); light *= q * (1.0 - 0.80 * uMore.w); } }` });
   L.name = 'threads'; more(L, 'iSa', 4, D.sa); more(L, 'iSb', 4, D.sb); more(L, 'iTone', 4, D.lt, true); set.group.add(L);
   // ---- the cabinet: boards that follow the bow, a thin brass edge on each, cheeks between the bays, a cornice, a base of drawers with brass knobs, a ladder that rolls on a rail
   const cab = (() => {
@@ -146,6 +150,8 @@ ${WAYS}
   const teth = A.links(4, { light: 1, hot: .25, minPx: .9 }); teth.name = 'tethers';
   const tie = A.links(1, { light: 1.2, hot: .35, minPx: 1 }), lamp = A.glow(3, { light: 1, fall: 5 }), sh = i => [D.shelf[4 * i], D.shelf[4 * i + 1], D.shelf[4 * i + 2]], ne = i => [D.net[4 * i], D.net[4 * i + 1], D.net[4 * i + 2]], cl = i => [D.cloud[4 * i], D.cloud[4 * i + 1], D.cloud[4 * i + 2]];
   const cen = g => { const p = [0, 0, 0]; let n = 0; for (let i = 0; i < S.NN; i++) if (S.comm[i] === g) { const q = ne(i); for (let c = 0; c < 3; c++) p[c] += q[c]; n++; } return p.map(v => v / n); }, mid = G3.map(cen), ck = (() => { const p = [0, 0, 0]; for (const i of F4.members) ne(i).forEach((v, c) => { p[c] += v / F4.members.length; }); return p; })(), ck4 = four.map(f => ne(f[2])), FC4 = ['#5fd6c2', '#ff9ec4', '#ffc45c', '#9aa8ff'], now = { sh: 0, ne: 0 }, bp = D.bap, bf = Math.atan2(bp[0], .12 - bp[2]) * 57.2958, _a = [0, 0, 0], _b = [0, 0, 0];
+  // the light behind: a warm room with the shelves, a clear night once the threads have pulled them out into the open
+  const mood = { top: '#15130f', low: '#0a0908', pool: '#3d372f', size: .95, up: .1 }, mLive = FX.moodOf(mood), mWarm = mLive.slice(), mNight = FX.moodOf({ top: '#090d17', low: '#04060a', pool: '#18263c', size: .85, up: .0 }).slice();
   // explore mode's: one substance taken out by hand (api.show): its molecule large before its place, a thread to it, and gold threads to those nearest to it in the net
   const NEAR = 48, own = MOL.model(K, set, { max: 160 }), ownT = A.links(NEAR + 1, { light: 1.1, hot: .3, minPx: .9 }), ownD = A.glow(NEAR + 2, { light: 1, fall: 4 }), pk = { sub: -1, L: [], at: [0, 0, 0] }; ownT.name = 'its threads'; ownD.name = 'its places'; ownT.visible = ownD.visible = false;
   function drawOwn(k, t) {
@@ -162,9 +168,9 @@ ${WAYS}
     pick: rc => (now.ne > .98 ? A.nearest(rc, NN, D.net, 4, .008) : now.ne < .02 && now.sh > .98 ? A.nearest(rc, N, D.shelf, 4, .009) : -1), pos: i => (now.ne > .5 ? ne(i) : sh(i)), get ownAt() { return pk.at; }, mid: g => cen(g) };
   return Object.assign(set, {
     params: { hall_in: 0, hall_shelf: 0, hall_close: 0, hall_bap: 0, hall_pair: 0, hall_links: 0, hall_net: 0, hall_comm: 0, hall_g0: 0, hall_g1: 0, hall_g2: 0, hall_clot: 0, hall_four: 0, hall_mine: 0, hall_grp: 0 },
-    mood: { top: '#15130f', low: '#0a0908', pool: '#3d372f', size: .95, up: .1 },
+    mood,
     update(Q, t) {
-      uHall.value.set(Q.hall_shelf, Q.hall_net, Q.hall_in, Q.hall_comm); uMore.value.set(Q.hall_g0, Q.hall_g1, Q.hall_g2, st(0, 1, Q.hall_clot)); uTell.value.set(Q.hall_close, Q.hall_links, 0, 0); now.sh = Q.hall_shelf; now.ne = Q.hall_net; uPick.value.y = Q.hall_grp; uPick.value.z = Q.hall_mine; drawOwn(Q.hall_mine, t);
+      uHall.value.set(Q.hall_shelf, Q.hall_net, Q.hall_in, Q.hall_comm); uMore.value.set(Q.hall_g0, Q.hall_g1, Q.hall_g2, st(0, 1, Q.hall_clot)); uTell.value.set(Q.hall_close, Q.hall_links, 0, 0); now.sh = Q.hall_shelf; now.ne = Q.hall_net; { const m = st(.05, .8, Q.hall_net); for (let i = 0; i < 11; i++) mLive[i] = mWarm[i] + (mNight[i] - mWarm[i]) * m; } uPick.value.y = Q.hall_grp; uPick.value.z = Q.hall_mine; drawOwn(Q.hall_mine, t);
       const c = Q.hall_shelf * (1 - st(.0, .75, Q.hall_net)); cab.visible = c > .02 && Q.hall_net < .75; cab.uCab.value.x = Q.hall_net > 0 ? 1 - st(.05, .75, Q.hall_net) : st(0, .62, Q.hall_shelf); { const gone = Math.max(st(.10, .55, Q.hall_net), 1 - st(.0, .45, Q.hall_shelf)); ground.visible = gone < .995; ground.material.uniforms.uMore.value.w = gone; } near.visible = Q.hall_close > .001 && Q.hall_net < .01; near.children[0] && (near.children[0].visible = near.visible);
       L.visible = Q.hall_links > .001; L.geometry.instanceCount = Q.hall_net < .02 ? Math.ceil(nl * .45) : nl;
       { const h = st(.1, .7, Q.hall_in) * (1 - st(0, .5, Q.hall_shelf)); haze.visible = h > .01; haze.material.uniforms.uLine.value.x = h; }
@@ -176,7 +182,7 @@ ${WAYS}
     },
     anchors: { ...bayAt, core: () => [0, 0, 0], bap: () => J.bap.at, g0: () => [mid[0][0], mid[0][1] + .12, mid[0][2]], g1: () => [mid[1][0], mid[1][1] + .12, mid[1][2]], g2: () => [mid[2][0], mid[2][1] + .12, mid[2][2]], clot: () => ck, heparin: () => [J.four.heparin.at[0], J.four.heparin.at[1] + .22, .2], ee: () => [J.four.ee.at[0], J.four.ee.at[1] + .17, .2], dye: () => [J.four.dye.at[0], J.four.dye.at[1] + .18, .2], clobazam: () => [J.four.clobazam.at[0], J.four.clobazam.at[1] + .16, .2] },
     labels: [],
-    cam: { default: [0, 8, 2.95, 0, 0, 0], three: J.three.view, cloud: [10, 8, 2.35, 0, 0, 0], wall: [0, 7, 2.75, 0, 0, 0], close: [-bf + 10, 4, .36, bp[0] * .995, bp[1], bp[2]], bap: J.bap.view, pair: J.pair.view, net: [-8, 10, 2.95, 0, -.12, 0], groups: [6, 12, 2.6, 0, 0, 0], g0: [-20, 10, 2.0, mid[0][0] * .75, mid[0][1] * .75, mid[0][2]], g1: [2, 8, 2.0, mid[1][0] * .75, mid[1][1] * .75, mid[1][2]], g2: [22, 12, 2.0, mid[2][0] * .75, mid[2][1] * .75, mid[2][2]], clot: [14, 8, 1.35, ...ck], four: J.four.view },
+    cam: { default: [0, 8, 2.95, 0, 0, 0], three: J.three.view, cloud: [10, 8, 2.35, 0, 0, 0], wall: [0, 7, 2.75, 0, 0, 0], close: [-bf + 10, 4, .36, bp[0] * .995, bp[1], bp[2]], bap: J.bap.view, pair: J.pair.view, net: [-8, 8, 3.45, 0, -.24, 0], groups: [6, 12, 2.9, 0, -.12, 0], g0: [-42, 22, 1.9, -.40, -.17, -.28], g1: [38, 3, 1.9, .16, -.20, -.22], g2: [58, 4, 1.95, .20, .05, .08], clot: [14, 8, 1.35, ...ck], four: J.four.view },
     controls: [{ key: 'view', label: T('ctl.view'), options: [['wall', T('ctl.hall.wall')], ['net', T('ctl.hall.net')], ['cloud', T('ctl.hall.cloud')]] }, { key: 'tone', label: T('ctl.hall.tone'), when: c => c.view === 'net', options: [['groups', T('ctl.hall.groups')], ['make', T('ctl.hall.make')]] }],
     explore(c) { const v = c.view, net = v === 'net' ? 1 : 0; return { hall_in: 1, hall_shelf: v === 'cloud' ? 0 : 1, hall_close: 0, hall_bap: 0, hall_pair: 0, hall_links: net, hall_net: net, hall_comm: net && c.tone === 'groups' ? 1 : 0, hall_g0: 0, hall_g1: 0, hall_g2: 0, hall_clot: 0, hall_four: 0, hall_mine: 0, hall_grp: 0 }; },
     api: () => own_,

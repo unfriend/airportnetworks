@@ -37,7 +37,7 @@ const EXPO = (() => {
     bap: { at: [0, 0, 0], r: .30, view: [18, 14, 2.3, 0, 0, 0] },         // hall -> entry: the molecule from the toast, alone in the middle
     gene: { at: [0, 0, 0], view: [0, 6, 1.7, 0, 0, 0] },                  // entry -> genome: the gene that was switched on, a point of light on a thread that runs up and down
     pair: { des: { at: [-.55, .30, .25], r: .20 }, zea: { at: [.55, .30, .25], r: .20 }, view: [0, 8, 2.7, 0, .05, 0] },   // genome -> pair -> hall
-    four: { heparin: { at: [-.66, .52, .2], r: .24 }, ee: { at: [-.2, .62, .2], r: .17 }, dye: { at: [.24, .62, .2], r: .18 }, clobazam: { at: [.64, .52, .2], r: .15 }, view: [0, 6, 2.9, 0, .12, 0] },   // hall -> clot
+    four: { heparin: { at: [-.66, .52, .2], r: .24 }, ee: { at: [-.2, .62, .2], r: .17 }, dye: { at: [.24, .62, .2], r: .18 }, clobazam: { at: [.64, .52, .2], r: .15 }, view: [0, 5, 2.6, 0, .16, 0] },   // hall -> clot
     drop: { at: [0, .06, .1], r: .05, view: [0, 4, 2.2, 0, .06, 0] },     // clot -> web: one round drop on a thread
     ozone: { at: [0, .05, .55], r: .13, view: [0, 6, 2.6, 0, 0, 0] },     // web -> airway
     sun: { at: [-.75, .62, -.35], view: [0, 10, 3.2, 0, .1, 0] },         // airway -> europe -> table: light low from the left
