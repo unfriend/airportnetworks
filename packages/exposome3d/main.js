@@ -1362,7 +1362,10 @@ uniform float uRise, uExp, uHaze, uUp; uniform sampler2D uView, uViewC, uTree, u
 vec3 wSky(vec3 q, vec3 d, float lod, float blur) {
 float iz = 1.0 / max(-d.z, 0.05); vec2 g = d.xy * iz, u = (g - vec2(${n1(VX0)}, ${n1(VY0)})) / vec2(${n1(VX1-VX0)}, ${n1(VY1-VY0)}), low = vec2(1.0, 0.86), over = 1.0 - exp(-3.5 * max(max(-u, u - low), 0.0)); if (u.y < 0.0) over.y = 0.0;
 
-u = clamp(mix(u, low * step(low, u) + (1.0 - 2.0 * step(low, u)) * 0.28 * over, step(1e-4, over)), 0.002, 0.998); lod += 6.0 * max(over.x, over.y); vec2 l = textureLod(uView, u, lod).rg; l *= l; float v = clamp(u.y, 0.008, 0.992) * 0.5;
+u = clamp(mix(u, low * step(low, u) + (1.0 - 2.0 * step(low, u)) * 0.28 * over, step(1e-4, over)), 0.002, 0.998); lod += 6.0 * max(over.x, over.y); vec2 l = textureLod(uView, u, lod).rg; float v = clamp(u.y, 0.008, 0.992) * 0.5, sky = smoothstep(0.46, 0.38, u.y) * uRise;
+
+if (sky > 0.0) { float s4 = 0.0; for (int i = 0; i < 4; i++) s4 += textureLod(uView, clamp(u + (vec2(i & 1, i >> 1) - 0.5) * vec2(0.017, 0.022), 0.002, 0.998), max(lod, 4.0)).g; l.g = mix(l.g, 0.25 * s4, sky); }
+l *= l;
 vec3 c = mix(textureLod(uViewC, vec2(u.x, v), 0.0).rgb * (l.r * ${n1(3*M.viewT[0])}), textureLod(uViewC, vec2(u.x, v + 0.5), 0.0).rgb * (l.g * ${n1(3*M.viewT[1])}), uRise);
 float e = distance(d, SD), w = 0.0105 + 0.0014 * exp2(lod); c += uUp * (vec3(11.0, 7.6, 4.2) * smoothstep(w * 1.12, w * 0.88, e) / (1.0 + 30.0 * w) + vec3(1.5, 0.80, 0.30) * exp(-e * 24.0) + vec3(0.42, 0.20, 0.06) * exp(-e * 6.0));
 g = (q.xy + g * (q.z - ${n1(M.tree[3])}) - vec2(${n1(M.tree[0])}, ${n1(M.tree[1])})) * vec2(${n1(1/M.tree[2])}, ${n1(-1/M.tree[2])}); g += vec2(0.0006, 0.0022) * (1.0 - g.x) * vec2(sin(uT * 0.83 + 5.0 * g.y), sin(uT * 0.61 + 3.0 * g.x) + 0.4 * sin(uT * 1.37 + 9.0 * g.x));
