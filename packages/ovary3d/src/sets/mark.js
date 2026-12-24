@@ -117,7 +117,7 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
     anchors: { body: [c4[0], c4[1] + .30, c4[2] + .1], scar: [c4[0], c4[1] + .12, c4[2] + .05], clot: [c4[0], c4[1], c4[2] - .1], old: mid(OLD[0]), old2: mid(OLD[1]), center: [c4[0] + UP[0], c4[1] + UP[1], c4[2] + UP[2] - .08] },
     labels: [],
     cam: { default: [-4, 5, 4.9, 0, 0, 0], all: [-4, 5, 6.5, 0, 0, 0], near: [10, 10, 3.5, c4[0] - .05, c4[1], c4[2]], scar: [-6, 8, 2.4, c4[0] - .1, c4[1], c4[2]], diary: [-4, 5, 4.9, 0, 0, 0], read: [-10, 7, 2.35, .42, -.10, c4[2]], reads: [3, 6, 2.35, -.56, -.16, c4[2]], last: [-8, 7, 2.15, M.mid[0] - .04, M.mid[1] + .02, M.mid[2]] },
-    controls: [], xr: { most: .85 },
+    controls: [], xr: { at: [.34, -.09, -1.70], most: .88 },
     explore: () => ({ mark_gold: 1, mark_white: 0, mark_diary: 0, mark_rise: 0, mark_last: 0 }),
     api: () => ({ old: i => mid(OLD[((i % NO) + NO) % NO]), n: NO }),
   });

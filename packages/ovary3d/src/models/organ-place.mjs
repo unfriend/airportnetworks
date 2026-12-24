@@ -43,11 +43,11 @@ const SOFT = mk(); let FRINGE; const OUTER = [];
 }
 // ================================================== the ligament to the womb ==
 // a flat firm band, no cord: wide where it goes over into the ovary, thin at its edges, a few strands along it; it lies in the sheet, which goes over it (below)
-const LIG = curve([[-.60, .10, -.14, .20], [-.90, .15, -.21, .125], [-1.30, .25, -.31, .088], [-1.80, .37, -.42, .078], [-2.35, .47, -.54, .080], [-2.75, .53, -.64, .084]], 44);
+const LIG = curve([[-.60, .10, -.14, .19], [-.88, .17, -.21, .108], [-1.28, .22, -.32, .070], [-1.80, .37, -.41, .058], [-2.35, .44, -.55, .062], [-2.75, .53, -.64, .068]], 44);
 {
   const S = 18, id = []; let L = 0;
   LIG.forEach((p, i) => { if (i) L += .046; const t = i / 44, q0 = LIG[Math.max(0, i - 1)], q1 = LIG[Math.min(44, i + 1)], T = norm(sub(q1.slice(0, 3), q0.slice(0, 3))), v = norm(sub([.10, 0, 1], mul(T, dot([.10, 0, 1], T)))), u = cross(v, T); id.push([]);
-    for (let k = 0; k < S; k++) { const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), w = p[3] * (1 + .10 * n1(1.5 * L, 2 * s, 3)), st = Math.sin(9 * c + 1.2 * n1(1.4 * L, c, 5)), h = p[3] * (.22 + .12 * smooth(.3, 0, t)) * Math.sign(s) * Math.abs(s) ** 1.4 * (1 + .16 * st), q = add(p.slice(0, 3), add(mul(u, c * w), mul(v, h))), m = .5 * st + .8 * n2(.9 * L, 4.5 * c, 4.5 * s); id[i].push(pt(SOFT, q, mix3(mix3(C.lig, C.tube, .45), C.ligD, .9 * smooth(-.5, .6, m)), .62, .1, [.2 + .5 * t, .60 + .16 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(1, .55, t), 255 * smooth(.45, .0, t)])); } });
+    for (let k = 0; k < S; k++) { const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), w = p[3] * (1 + .22 * n1(1.8 * L, 2 * s, 3) + .10 * n2(5 * L, 2 * c, 4)), st = Math.sin(9 * c + 1.2 * n1(1.4 * L, c, 5)), h = p[3] * (.30 + .08 * smooth(.3, 0, t)) * Math.sign(s) * Math.abs(s) ** 1.4 * (1 + .30 * st), q = add(p.slice(0, 3), add(mul(u, c * w), mul(v, h))), m = .5 * st + .8 * n2(.9 * L, 4.5 * c, 4.5 * s); id[i].push(pt(SOFT, q, mix3(mix3(C.lig, C.tube, .55), mix3(C.ligD, C.tubeD, .35), clamp(.55 + .55 * m)), .66, .1, [.2 + .5 * t, .60 + .16 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(1, .55, t), 255 * smooth(.45, .0, t)])); } });
   for (let i = 0; i < 44; i++) for (let k = 0; k < S; k++) { const l = (k + 1) % S; SOFT.idx.push(id[i][k], id[i][l], id[i + 1][k], id[i][l], id[i + 1][l], id[i + 1][k]); }
 }
 // ================================================ the fold's root at the hilum ==
