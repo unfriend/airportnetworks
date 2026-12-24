@@ -29,8 +29,8 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [182.22, at(-.05 * UM, 7.13 * UM), 1.75e-7, ground(11)],   // carpet.race +6.6
   [186.4, at(0, 7.13 * UM), 1.65e-7, ground(10)],   // carpet.race +11.2
   [187.58, at(0, 7 * UM), 7e-7, ground(12)],   // carpet.race +12.5
-  [188.95, at(0, 3.9 * UM), 0.0000027, ground(15)],   // carpet.race +14
-  [189.85, at(0, 1.6 * UM), 0.0000021, ground(15)],   // carpet.race +15
+  [188.95, at(0, 3.6 * UM), 0.0000027, ground(15)],   // carpet.race +14
+  [189.85, at(0, .9 * UM), 0.00000225, ground(15)],   // carpet.race +15
   [192.63, at(8 * NM, 88 * NM), 1e-7, ground(11)],   // door.size +1.2
   [198.81, at(14 * NM, 78 * NM), 9.4e-8, ground(11)],   // door.size +8
   [204.76, at(18 * NM, 64 * NM), 8e-8, ground(9)],   // door.sugar +4
