@@ -52,6 +52,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
 | `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
 | `ovary3d` | The living ovary | Experiments; a remake of `ovary`; American spelling |
+| `exposome3d` | One ordinary morning | Experiments; a remake of `exposome` |
 | `drawlab` | Draw lab: hidden balls | Earlier |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Earlier |
@@ -297,8 +298,8 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 ### Science and wording
 
-- Never show patient or variant data (the muscle story: nothing about zebrafish either); no GTEx ids, donor
-  details or images, no poster pictures (figures are redrawn in 3D).
+- Never show patient or variant data (one exception: `cdk5live`'s published H01 cells, credited; the muscle story: nothing
+  about zebrafish either); no GTEx ids, donor details or images, no poster pictures (figures are redrawn in 3D).
 - The tissue topology, soil and CDK5 stories compute nothing scientific in the app: they look numbers up
   (`TDATA`, `SDATA`, `CDATA`; CDK5's layouts, colours and links are the authors', never laid out again).
 - Soil: never call a link an interaction or a hub a keystone, never say the wheat changes the microbiome or

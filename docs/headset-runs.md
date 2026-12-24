@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 151**.
+**the next part is 152**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
 Part 149 measures *All the way in 3* with all five parts of its last round joined on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 84 %; later openings 12.7 s and calm; in the very first opening one graphics program takes 0.3 s near the end (worst second 64 of 90), sent back.
 Part 148 measures the living ovary as released on q3x: 90 Hz in all eight chapters in AR and VR, GPU at most 88 % (the desk was at 98); first opening 28.8 s, later ones 10.5 s.
@@ -146,6 +147,42 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 151. One ordinary morning: the state for the merge (branch `exposomenew`, q3u, plan row EX)
+
+On **q3u** (Quest 3, not worn, GPU level 2) on 24 December 2026, by the main conversation: overlays of the branch on networks-v404, AR, occlusion off, the display at **120 Hz** (8.33 ms a picture), so harder than the 90 Hz of parts 142 to 150 and on the other Quest 3: not to be laid beside them. No run in VR and none at 90 Hz. The last overlay, `a7583873`, is the merged story, byte for byte.
+
+**The whole story**, final build (`20261224-191720-4op0`, 51,561 pictures): mean 8.51 ms (117 a second), weakest five seconds 8.77 ms (114), GPU mean 75 %, longest picture 48 ms, five over 25 ms.
+
+| Chapter | mean ms | late, of 120 a second | 95 % under, ms | longest ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1 morning | 8.53 | 150 | 12.4 | 46 |
+| 2 shelves | 8.51 | 114 | 11.7 | 19 |
+| 3 one molecule | 8.50 | 100 | 10.7 | 27 |
+| 4 your genes | 8.55 | 124 | 11.3 | 24 |
+| 5 two strangers | 8.52 | 119 | 12.1 | 23 |
+| 6 threads | 8.44 | 63 | 10.8 | 21 |
+| 7 blood | 8.48 | 112 | 11.4 | 22 |
+| 8 the web | 8.49 | 126 | 11.6 | 21 |
+| 9 ozone | 8.54 | 133 | 12.2 | 48 |
+| 10 Europe | 8.48 | 159 | 13.0 | 21 |
+| 11 dew | 8.63 | 213 | 13.7 | 35 |
+
+- 1,413 pictures of 51,561 (2.7 %) came a beat late at 120 Hz. The few long ones stand at other moments in every run (the longest seen in five whole runs: 70 ms, one second at 67 pictures); recorded one by one (`-185716-nx75` and others) they carry 2 to 3 ms of our script and no upload. One stays: 25 to 35 ms as explore mode opens and both panels are drawn anew.
+
+**The opening**, same jobs, pictures a second as the helper on the laptop counts them:
+
+| Job | build | load | mean | worst second |
+| --- | --- | ---: | ---: | ---: |
+| `20261224-140036-un9w` | `59b5cbd2`, new to the headset | 14.7 s | 74 | **18** |
+| `20261224-145120-fqfh` | `aee0ecd5`, new | 13.8 s | 95 | **42** |
+| `20261224-175108-wv9v` | `33b77a9d`, new | 16.6 s | 61 | **17** |
+| `20261224-181728-d202` | `61fec2fb`, programs kept | 8.8 s | 118 | 110 |
+| `20261224-183358-m858` | `69406b71`, programs kept | 9.1 s | 113 | 71 |
+
+- **Open: a very first opening does not hold 72.** The loading card stands still for moments while the graphics programs are made. *The living ovary* and *All the way in 3* had the same and mended it with short programs asked for one at a time (parts 145 and 150); this story has not had that round.
+- The headset's own pictures (`-191718-zixt`) show the text panel free at 42, 44, 316 and 449 s, where before the wall or the web stood through it.
+- Untested: worn (comfort, stereo, letter size), controllers, VR, two people in a room, the wall's edge against a real room. Unheard: voice and sounds.
 
 ## 150. All the way in 3: the state for the release (branch `dive3-five`, q3x, plan row A3)
 

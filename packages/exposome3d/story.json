@@ -1,0 +1,23 @@
+{
+  "key": "exposome3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "One ordinary morning",
+  "kick": "Chemical exposome, remade in 3D",
+  "col": "#f2c271",
+  "desc": "A breakfast before sunrise, and what it hands you. Follow one molecule from burnt toast to your genes, tie ten thousand substances together by what they do, and see the web that was there all along.",
+  "len": "Story 8:57",
+  "page": "One ordinary morning: the threads between ten thousand chemicals and us",
+  "brand": "One ordinary morning",
+  "sub": "the threads between ten thousand chemicals and us",
+  "aria": "Interactive 3D story of the chemical exposome: a breakfast, ten thousand substances as real molecules, the genes they touch, and the network that ties them together",
+  "thing": "morning",
+  "loading": "Laying the table",
+  "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); Suman Samantray (the cell's skin, CC BY 4.0); the app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "exposome3d.table",
+  "needs": 365,
+  "engine": 1
+}
