@@ -9,6 +9,8 @@
 //   cube_sum   the cube rebuilt from its first bricks (0: as it is; 1 to 10)      cube_keep  only what the quick toolbox holds (0 to 1)
 //   cube_src   0 the whole map's wave, 1 the six gates' (its time: gates played), cube_looks  how many times it was looked at
 //   cube_small small, above the chip (0 to 1)
+//   cube_row   the bricks come back out of the rebuilt cube into their row (0 to 1); cube_tell  the slow ones lose their light, the
+//   quick ones flash up (0 to 1); cube_drop  the slow ones fall away (0 to 1)
 const CUBE_R = .168, CUBE_NB = 10, CUBE_ROUNDS = 12;
 SETS.cube = function (K) {
   const { clamp, lerp } = K, set = K.newSet('cube'), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, WAYS = QW.WAYS, R = CUBE_R;

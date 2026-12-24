@@ -30,6 +30,12 @@ A thread finer than a pixel covers a part of it (alpha to coverage), so from afa
 readable; each has its own share of the steps, or they would all hide the same samples. The threads between neighborhoods run in
 streets, near panels low, far panels in an arch. They fade when the sheet closes over them: they would run through the paper.
 
+## The page beside its panel
+
+The panel takes two fifths of a wide page. `narrowK` (`engine/e2_scene.js`) steps back there: the cube says how far (`set.page`: more for
+the two walkers side by side and for the row of bricks), the map and the chip take a share of their `NARROW` factor, and `FIT`
+(`engine/e3_story.js`) moves them a little to the right. Without the panel (the bare page, a headset) nothing changes.
+
 ## The models
 
 Only needed to change a shape: the built files are in `../data/`. Python outside the repository (numpy, scipy, numba, shapely,
