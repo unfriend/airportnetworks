@@ -10,8 +10,8 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [80.08, C, 6600000, face(44, -30)],   // arrive.plane +0
   [84.63, [0, 0, 0], 1300000, face(47.6, 10)],   // arrive.plane +5
   [89.02, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
-  [91.02, [-625, 309, -378], 74, ground(15, 24)],   // arrive.nobody +3.4
-  [95.75, [-505, 294, -290], 50, ground(12, 14)],   // arrive.nobody +8.6
+  [91.02, [-655, 309, -391], 74, ground(15, 24)],   // arrive.nobody +3.4
+  [95.75, [-498, 294, -287], 50, ground(12, 14)],   // arrive.nobody +8.6
   [97.05, [0, 4, 0], 75, ground(30, 5)],   // arrive.you -0.6
   [99.96, [0, 2, 0], 6, ground(37, -5)],   // arrive.you +2.6
   [103.95, [0, 1.2, 0], 1.15, ground(8)],   // breath.friend +0.3
