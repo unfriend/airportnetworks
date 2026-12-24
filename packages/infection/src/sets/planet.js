@@ -10,7 +10,9 @@
 //     group              add it to the set's group (or to a group of the set that turns or moves)
 //     update(o, t)       o: { sun: [lat, lon] where the sun stands overhead, up 0 to 1 the planet comes up out of the dark (0: nothing is
 //                        drawn), night 0 to 1 how bright the moon is over the dark side, dim 0 to 1 the Earth steps back for what is drawn
-//                        on it, cloud 0 to 1 the clouds' share, lamps 0 to 1 the cities' lights, the great ones first, moon: [r, g, b] the moonlight's tint (1, 1, 1) }; keep one o
+//                        on it, cloud 0 to 1 the clouds' share, lamps 0 to 1 the cities' lights, the great ones first, moon: [r, g, b] the moonlight's tint (1, 1, 1),
+//                        flat 0 to 1 how far the Earth is unrolled into a flat map about Chicago, sheet: the bend's table (ROLL.table; both 0 and unread: a ball),
+//                        eve 0 to 1 night falls all over it }; keep one o
 //     dir(la, lo, o)     a place's direction in the group's parent frame; height(la, lo) how far the drawn ground stands over the sphere
 //                        there, in radii (a hair under 0 on the open sea, whose triangles are wide, to about 0.019); place(la, lo, lift, o) the point itself, lift radii over the ground
 //     under              GLSL for threads that lie under the clouds: { head, uniforms }, planetClear(n) (1 clear, 0 thick cloud over it)
@@ -18,6 +20,51 @@
 // Two qualities, said once by the device: a headset, a phone and a computer without a graphics card draw the lean one, other pages
 // the full one (more in the sea and the clouds). The maps are the same, cube faces of 1024. In the address plq=page or plq=lean says otherwise.
 // Order: ground 0, air 5, clouds 6: lines, lamps and beads on it take a renderOrder over 6. Credits: packages/future/src/notes/planet.md.
+// ---- the Earth unrolled (ROLL): a sheet that is a ball when it is rolled up and, laid flat, the map on which every distance and every direction from
+// Chicago is true. A place on it is said by how far it lies from Chicago along the ground (an angle, 0 to pi) and which way: those two never change, only
+// how the sheet is bent does. Its bend is a curve, from Chicago to the far side: how steeply the sheet leans at each distance, ROLL.lean; the table holds what
+// that comes to at 33 distances (out from the middle, down, and the lean's cosine and sine), read smoothly in between
+//   ROLL.table(u, out)   the table for u, 0 (rolled up) to 1 (flat);   ROLL.at(table, distance, out)   [out, down, cosine, sine] there, as the programs read it
+//   ROLL.C, E, N(la, lo) to a program's own frame: ROLL.frame(dirOf)   Chicago's upright, its east and its north there
+//   ROLL.glsl            for a program: uRoll, uFlat, uRU, uRE, uRN; rolled(place on the sheet, height, its upright), flatOf(direction)
+const ROLL = (() => {
+  const N = 32, PI = Math.PI, H = PI / N, LA = 41.98, LO = -87.90;
+  // the far side opens first: up to an angle that shrinks the sheet is still the ball, beyond it it runs straight on; and its edge lags a little behind, then swings through
+  let A = 0, W = 0, B = 0;
+  // (it is a bell's mouth, 92 degrees, a fifth of the way: from there on it is seen; and it comes to lie softly)
+  const set = u => { A = u < .2 ? 1.6 + (PI - .85) * Math.pow(1 - u / .2, 1.5) : 1.6 * Math.pow((1 - u) / .8, .7); W = Math.min(.75, A); const x = Math.max(0, (u - .1) / .72), y = Math.max(0, (u - .8) / .2); B = (x < 1 ? .62 * Math.pow(Math.sin(PI * x), 2) : 0) - .10 * Math.pow(Math.sin(PI * y), 2); };
+  const lean = x => { const q = x / PI; if (W <= 1e-6) return B * q * q * q; const h = Math.max(0, Math.min(1, .5 + .5 * (A - x) / W)); return A * (1 - h) + x * h - W * h * (1 - h) + B * q * q * q; };
+  function table(u, out) {
+    if (u <= 0 || u >= 1) { for (let i = 0; i <= N; i++) { const x = i * H; out[4 * i] = u <= 0 ? Math.sin(x) : x; out[4 * i + 1] = u <= 0 ? Math.cos(x) - 1 : 0; out[4 * i + 2] = u <= 0 ? Math.cos(x) : 1; out[4 * i + 3] = u <= 0 ? Math.sin(x) : 0; } return out; }
+    set(u); let r = 0, z = 0, a = lean(0), c0 = Math.cos(a), s0 = Math.sin(a);
+    for (let i = 0; i <= N; i++) {
+      out[4 * i] = r; out[4 * i + 1] = z; out[4 * i + 2] = c0; out[4 * i + 3] = s0; if (i === N) break;
+      const b = lean((i + .5) * H), d = lean((i + 1) * H), c1 = Math.cos(b), s1 = Math.sin(b), c2 = Math.cos(d), s2 = Math.sin(d); r += H / 6 * (c0 + 4 * c1 + c2); z -= H / 6 * (s0 + 4 * s1 + s2); c0 = c2; s0 = s2;
+    }
+    return out;
+  }
+  function at(T, x, o) {
+    const q = Math.max(0, Math.min(N, x / H)), i = Math.min(N - 1, Math.floor(q)), u = q - i, a = 4 * i, b = a + 4, u2 = u * u, u3 = u2 * u, h0 = 2 * u3 - 3 * u2 + 1, h1 = (u3 - 2 * u2 + u) * H, h2 = 3 * u2 - 2 * u3, h3 = (u3 - u2) * H;
+    o[0] = h0 * T[a] + h1 * T[a + 2] + h2 * T[b] + h3 * T[b + 2]; o[1] = h0 * T[a + 1] - h1 * T[a + 3] + h2 * T[b + 1] - h3 * T[b + 3];
+    let c = T[a + 2] + (T[b + 2] - T[a + 2]) * u, s = T[a + 3] + (T[b + 3] - T[a + 3]) * u; const l = Math.hypot(c, s); c /= l; s /= l; const over = Math.max(0, x - PI); o[0] += over * c; o[1] -= over * s; o[2] = c; o[3] = s; return o;
+  }
+  const frame = dir => { const U = dir(LA, LO), n = dir(LA + 90, LO), e = [U[0], U[1], U[2]]; e[0] = n[1] * U[2] - n[2] * U[1]; e[1] = n[2] * U[0] - n[0] * U[2]; e[2] = n[0] * U[1] - n[1] * U[0]; return { U, N: n, E: e }; };
+  const glsl = `
+uniform highp vec4 uRoll[33]; uniform highp vec4 uFlat; uniform highp vec3 uRU, uRE, uRN;      // (uFlat: how flat; the air's share; night all over; 1 while it is not a ball)
+highp vec4 rollAt(highp float th) {
+  highp float x = clamp(th * ${(N / PI).toFixed(8)}, 0.0, ${N}.0); int i = int(min(x, ${N - 1}.0)); highp float u = x - float(i), u2 = u * u, u3 = u2 * u, over = max(th - ${PI.toFixed(8)}, 0.0); highp vec4 a = uRoll[i], b = uRoll[i + 1];
+  highp vec2 p = (2.0 * u3 - 3.0 * u2 + 1.0) * a.xy + ((u3 - 2.0 * u2 + u) * ${H.toFixed(8)}) * vec2(a.z, -a.w) + (3.0 * u2 - 2.0 * u3) * b.xy + ((u3 - u2) * ${H.toFixed(8)}) * vec2(b.z, -b.w), d = normalize(mix(a.zw, b.zw, u));
+  return vec4(p + over * vec2(d.x, -d.y), d);
+}
+// a direction's place on the sheet: so far east and so far north of Chicago along the ground
+highp vec2 flatOf(highp vec3 g) { highp float c = dot(g, uRU); highp vec2 s = vec2(dot(g, uRE), dot(g, uRN)); highp float l = length(s); return l < 1e-6 ? s : s * (atan(l, c) / l); }
+// a place on the sheet, h over it, as it is bent now; n: its upright there
+highp vec3 rolled(highp vec2 X, highp float h, out highp vec3 n) {
+  highp float th = length(X); highp vec3 e = th < 1e-6 ? uRE : (uRE * X.x + uRN * X.y) / th; highp vec4 r = rollAt(th); n = uRU * r.z + e * r.w; return uRU * (1.0 + r.y) + e * r.x + n * h;
+}
+`;
+  return { table, at, frame, glsl, LA, LO };
+})();
 const PLANET = (() => {
   const Q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), D2 = Math.PI / 180, TOP = 0.06 * 0.40, NIGHT = 2.2;      // (TOP: the height that 65535 stands for, here two fifths of the giver's: by night, from low over Europe, the Alps stood there like crumpled foil; NIGHT: how much brighter than the giver's the moon is at night 1)
   const L = { tex: {}, mesh: null, vol: null, job: 0, open: 0, page: false, small: false, F: 1024, grid: null, rts: [] };
@@ -210,6 +257,10 @@ void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i}
   // stands. mu: how high it stands over a place
   const LIGHT = `
 uniform vec3 uSun, uMoon, uMoonC; uniform vec2 uNight;
+// how high the sun stands over a place (while the Earth is laid out flat it stands over none: night has fallen all over it)
+highp float high(highp vec3 p) { return dot(p, uSun) - 1.3 * uFlat.z; }
+// where the moon stands, seen from a place: over the flat map in the north west of every one, as a map's own light does
+vec3 moonAt(vec3 p) { if (uFlat.z <= 0.0) return uMoon; vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)); return normalize(mix(uMoon, p + (cross(p, e) - e) * 0.62, uFlat.z)); }
 // sunlight that has come through the air: white at noon, gold low, red at the edge of the day, then none
 vec3 sunLight(float mu) {
   float m = 1.0 / (max(mu, 0.0) + 0.045) - 0.95; m *= m / (m + 2.2);      // (white till it is quite low: from above the gold is a narrow band)
@@ -250,6 +301,14 @@ vec4 air(vec3 p, vec3 v, float mu, float h) {
   const VHEAD = `
 uniform highp vec3 uTop, uLow, uPool; uniform highp vec4 uPoolD;
 vec3 toEye(vec3 wp) { return (cameraPosition - wp) * mat3(modelMatrix) / dot(modelMatrix[0].xyz, modelMatrix[0].xyz); }
+${ROLL.glsl}// the ground at a direction p, h over the sea, on the sheet as it is bent now; to: what turns a way to the eye there into the same way as the ball's own place has it
+// (so that light, air and clouds are worked out on the ball, and the flat map looks as each of its places does from right over it)
+struct Sheet { highp vec3 at, n, t, tb, b, p; };
+Sheet sheet(highp vec3 p, highp float h) {
+  Sheet s; s.p = p; highp float c = dot(p, uRU); highp vec3 q = p - uRU * c; highp float l = length(q); highp vec3 e = l < 1e-6 ? uRE : q / l; highp vec4 r = rollAt(atan(l, c));
+  s.n = uRU * r.z + e * r.w; s.t = e * r.z - uRU * r.w; s.tb = e * c - uRU * l; s.b = cross(uRU, e); s.at = uRU * (1.0 + r.y) + e * r.x + s.n * h; return s;
+}
+highp vec3 unrolled(Sheet s, highp vec3 v) { return s.p * dot(v, s.n) + s.tb * dot(v, s.t) + s.b * dot(v, s.b); }
 vec3 behind(vec3 wp) { vec3 d = normalize(wp - cameraPosition); return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
 `;
   // The end of every program. finish: the giver's film curve and the screen's gamma, so its tones stay as they were made. Under the page's
@@ -257,7 +316,7 @@ vec3 behind(vec3 wp) { vec3 d = normalize(wp - cameraPosition); return mix(uLow,
   // whole: a solid thing. On its way up it is mixed with the backdrop, never see-through; over a real room it lets the room through
   const GLSL = `
 precision highp float; precision highp sampler3D;
-uniform float uTime, uOn, uDim, uFin, uAR, uLamps; uniform sampler3D tVol;
+uniform float uTime, uOn, uDim, uFin, uAR, uLamps; uniform sampler3D tVol; uniform highp vec4 uFlat; uniform highp vec3 uRU;
 ${LIGHT}${CLOUDY}
 vec3 finish(vec3 c) { c *= 0.82; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(0.4545)); }
 vec3 shown(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
@@ -282,12 +341,14 @@ vec3 rim(float vz, float mu, vec3 v) {
 }
 // the Earth steps back for what is drawn on it: how far it has, and what that does to a colour: slate, a third as bright, its light and shade kept
 float steps() { return smoothstep(0.0, 0.8, uDim); }
+// on the flat map: the land a little clearer, no ice sheet the brightest thing on it, and darker towards its edge, where it is drawn far too wide
+float mapped(vec3 p, float lum) { return mix(1.45, 0.62, smoothstep(0.20, 0.55, lum)) * mix(1.0, 0.45, smoothstep(-0.25, -0.80, dot(p, uRU))); }
 vec3 dimmed(vec3 c) { float l = dot(c, vec3(0.30, 0.55, 0.15)); return mix(c, mix(vec3(0.60, 0.75, 1.02) * l, c, 0.20) * 0.50, steps()); }
 `;
   // what lights a cloud's relief: the sun, by night the moon (the change is gradual); and how much moonlight a cloud takes
   const LAMP = `
-vec3 lamp(float mu) { return mix(uSun, uMoon, 1.0 - smoothstep(-0.12, 0.02, mu)); }
-vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * uMoonC * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.075 + 0.25 * max(dot(p, uMoon), 0.0))); }      // (grey: a moonlit cloud is no bluer than the ground under it)
+vec3 lamp(vec3 p, float mu) { return mix(uSun, moonAt(p), 1.0 - smoothstep(-0.12, 0.02, mu)); }
+vec3 cloudMoon(vec3 p, float mu) { return vec3(0.112, 0.130, 0.158) * uMoonC * ((1.0 - smoothstep(-0.10, 0.06, mu)) * uNight.x * (0.075 + 0.25 * max(dot(p, moonAt(p)), 0.0))); }      // (grey: a moonlit cloud is no bluer than the ground under it)
 `;
   // clouds are laid over the finished picture. Under the lens the laying-over happens in linear light, where the same share would count for more:
   // so the share is worked out that gives the same picture over ground that shows as g
@@ -365,8 +426,8 @@ float seaFace(vec3 p, vec3 wd, vec3 to, vec3 fl, float wide, float far, out vec3
     vs: `
 attribute float aH; varying vec3 vP, vV, vBk; varying float vH;
 void main() {
-  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-  vP = position; vH = aH; vV = toEye(w.xyz); vBk = behind(w.xyz);
+  vec3 at = position * (1.0 + aH); Sheet s; if (uFlat.w > 0.5) { s = sheet(position, aH); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0);
+  vP = position; vH = aH; vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vBk = behind(w.xyz);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fs: `
@@ -413,7 +474,7 @@ void main() {
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p); s.r = cities(s.r);
   vec2 g = (d.rg * 255.0 - 128.0) / 127.0 * 1.6;
   float coast = (d.b * 255.0 - 128.0) / 127.0;                      // the way to the water's edge: + over water, 1 = 1.6 degrees
-  float mu = dot(p, uSun), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
+  float mu = high(p), vz = max(dot(p, v), 0.0), dist = length(vV), slope = min(length(g), 1.0);
   vec3 px3 = dFdx(p), py3 = dFdy(p), ux = dFdx(up), uy = dFdy(up); float wide = max(length(px3), length(py3));      // (a pixel's width there; at the rim of a mountain two neighbours lie far apart, and mean nothing)
   { float cap = min(1.0, 0.02 * dist / wide); px3 *= cap; py3 *= cap; ux *= cap; uy *= cap; wide *= cap; }
   // (the noise is asked at the raised ground, not at the sphere under it, or it would run down every steep face in streaks)
@@ -491,7 +552,7 @@ void main() {
   vec3 ml = moonLight(night);      // (the night is never quite black: a moon stands over the dark side)
   // (a slope that looks away from a low sun is in its own shade, softly)
   vec3 n0 = normalize(p - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + dn * 0.2);      // (by night a mountain is a breath of shade under the lights)
-  float lit0 = 0.5 + 0.5 * dot(n0, uMoon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
+  vec3 moon = moonAt(p); float lit0 = 0.5 + 0.5 * dot(n0, moon); vec3 land = alb * (sun * nl * shade) + dusk(alb, sky, mu) * (0.75 + 0.25 * dot(n, p)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
 
   // ---- the sea
   float shoal = clamp(1.0 - s.g * 4.0, 0.0, 1.0);      // (the sea's tone: src/data/bake_sky.py; the shallows' own colour is in tCol)
@@ -524,18 +585,18 @@ void main() {
   // the sky in it: deep blue overhead, pale near the horizon, dulled by the waves
   float fz = max(1.0 - vz, 0.0), fr = 0.02 + 0.98 * pow(fz, 2.9) / 3.0; vec3 seaC = water * (sun * max(mu, 0.0) * shade * 1.15) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (sky * 1.4 + ml * 0.9) + sky * fr * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 * wet * (1.0 - 0.72 * stepped);
   // the lights that shine back from it: the sun, and by night faintly the moon
-  float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, uMoon, v, 0.12, low).x * night);
+  float low = max(mu, 0.0) + vz, some = max(shine(p, uSun, v, 0.09, low).x * smoothstep(-0.02, 0.10, mu), shine(p, moon, v, 0.12, low).x * night);
   if (sea * wet > 0.0 && some > 0.0004) {
     vec3 cur = textureCube(tFlow, p).rgb * 2.0 - 1.0, lean; float far0 = (textureLod(tDat, p + e * 0.004, 2.0).b - textureLod(tDat, p - e * 0.004, 2.0).b), far1 = (textureLod(tDat, p + nn * 0.004, 2.0).b - textureLod(tDat, p - nn * 0.004, 2.0).b);
     vec3 to = -(e * far0 + nn * far1); to *= (1.0 - smoothstep(0.02, 0.40, coast)) / max(length(to), 0.02);
     float r2 = seaFace(p, wd, to, e * cur.x + nn * cur.y, wide, smoothstep(0.3, 1.3, dist), lean); vec3 sn = normalize(p + lean);
     // (seen whole, the glint has no round edge: broad patches of wind spread it wide and dim, calms between them hold it small and bright)
     float afar = smoothstep(0.35, 1.4, dist); r2 *= mix(1.0, mix(0.62, 1.7, smoothstep(-0.34, 0.34, texture(tVol, SPIN * p * 2.7 + uTime * 0.0022).a + texture(tVol, SPUN * p * 6.7 - uTime * 0.0044).a - 1.0)), afar);
-    vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, uMoon, v, r2 + 0.03, low);
+    vec2 a = shine(sn, uSun, v, r2, low), b = shine(sn, moon, v, r2 + 0.03, low);
     float l = -log2(wide * 1.1), l0 = floor(l), gl = mix(glitter(SPIN * p * exp2(l0), uTime * 1.7), glitter(SPUN * p * exp2(l0 + 1.0), uTime * 1.7), l - l0); gl = mix(1.0, gl, clamp(0.04 + 0.04 * a.y, 0.0, 0.10 + 0.06 * near));
     // (seen whole, the Earth's glint is a silver sheen with one small bright heart, not a lamp: weaker, and falling off all the way)
     float sheen = mix(0.88, 0.16 + 0.36 * exp(-1.6 * a.y), afar);
-    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.6, afar)) * wet * (1.0 - 0.88 * stepped);
+    seaC += (sun * mix(vec3(1.0, 0.95, 0.85), vec3(0.93, 0.96, 0.97), afar) * a.x / (1.0 + 2.0 * a.x) * sheen * gl * shade * 2.4 * smoothstep(-0.02, 0.10, mu) + ml * b.x * 2.0 * mix(1.0, 0.25, afar)) * wet * (1.0 - 0.88 * stepped);
   }
   // a harbour town's light on the water before it
   if (night * wet > 0.0) { float by = cities(textureLod(tSky, p, 4.5).r); seaC += vec3(1.0, 0.50, 0.19) * by * by * 0.060 * night * close; }
@@ -546,6 +607,7 @@ void main() {
     seaC = mix(seaC, vec3(0.42, 0.46, 0.48) * (sun * max(mu, 0.0) * shade + sky), foam * 0.30 * close);
   }
   seaC *= 0.976 + 0.048 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));      // (so dark and so smooth, it would show the screen's own steps)
+  if (uFlat.z > 0.0) land *= mix(1.0, mapped(p, lum), uFlat.z);
   c = mix(land, seaC, sea);
 
   // ---- the night: cities, seen through the clouds as a glow
@@ -574,8 +636,8 @@ void main() {
     vs: LIGHT_AT + `
 attribute float aH; varying highp vec3 vP, vV; varying vec3 vSu, vSk, vBk; varying vec4 vHz;
 void main() {
-  vec4 w = modelMatrix * vec4(position * (1.0 + aH), 1.0);
-  vP = position * (1.0 + aH); vV = toEye(w.xyz); vBk = behind(w.xyz); float mu = dot(position, uSun), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
+  vec3 at = position * (1.0 + aH); Sheet s; if (uFlat.w > 0.5) { s = sheet(position, aH); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0);
+  vP = position * (1.0 + aH); vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vBk = behind(w.xyz); float mu = high(position), d = length(vV);      // (the raised place: the noise asked there does not run down the slopes)
   vSu = sunLight(mu); vSk = skyLight(mu); vHz = air(position, vV / d, mu, aH);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
@@ -588,7 +650,7 @@ ${TURNS}void main() {
   vec3 e = normalize(vec3(p.z, 0.0, -p.x) + vec3(1e-4, 0.0, 0.0)), nn = cross(P, e);
   vec4 d = textureCube(tDat, p), s = textureCube(tSky, p), cc = textureCube(tCol, p); vec3 raw = cc.rgb;
   vec2 g = (d.rg * 255.0 - 128.0) * (1.6 / 127.0); float coast = (d.b * 255.0 - 128.0) / 127.0;
-  highp float hmu = dot(p, uSun); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
+  highp float hmu = high(p); float mu = hmu, slope = min(length(g), 1.0), px = fwidth(coast) + 1e-3, sea = smoothstep(-px, px, coast), stepped = steps();
   highp vec3 dp = fwidth(p); float lod = log2(max(max(dp.x, dp.y), dp.z) * 48.0), night = 1.0 - smoothstep(-0.10, 0.06, mu);
   raw *= raw; raw *= 1.0 - 0.34 * clamp(dot(raw, vec3(2.0, 4.0, 0.7)) - 0.6, 0.0, 1.0) * clamp(mu * 1.7 - 0.15, 0.0, 1.0);      // (a desert at noon keeps its shape)
   float grit = d.a; vec3 ml = moonLight(night);
@@ -600,7 +662,7 @@ ${TURNS}void main() {
     alb = mix(alb, vec3(0.050, 0.064, 0.090) * (0.55 + 1.5 * sqrt(dot(alb, vec3(0.3, 0.6, 0.1)))), stepped);
     vec3 n = normalize(P - (e * g.x + nn * g.y) * (1.25 + 1.3 * stepped) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.5 * (0.15 + slope));
     vec3 n0 = normalize(P - (e * g.x + nn * g.y) * (0.70 / (1.0 + slope)) + (e * (grit - 0.5) + nn * (cc.a - 0.5)) * 0.10);      // (by night a mountain is a breath of shade under the lights)
-    float lit0 = 0.5 + 0.5 * dot(n0, uMoon); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
+    float lit0 = 0.5 + 0.5 * dot(n0, moonAt(P)); land = alb * (vSu * (max(dot(n, S), 0.0) * shade)) + dusk(alb, vSk, mu) * (0.75 + 0.25 * dot(n, P)) + slate(alb) * ml * (0.10 + lit0 * lit0 * lit0);
   }
   if (sea > 0.0) {
     // the page's sea in three reads: a slow swirl, which bends the place the next two are read at, so wind and slicks lie in
@@ -618,14 +680,15 @@ ${TURNS}void main() {
     float off = (1.0 - c2) / (c2 * r2);
     glint = exp(-off) / (3.14159 * r2 * c2 * c2) * (0.02 + 0.98 * f4 * f4 * f2) * 0.25 / max(0.25, 0.35 * (max(mu, 0.0) + vz)); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));      // (a silver sheen with a small bright heart, never a lamp)
     } else {      // (by night the moon lies on it, wide and dim: what the wind does to it cannot be seen, and the volume is not read)
-      highp float nh = max(dot(p, normalize(uMoon + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
-      glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 1.25 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
+      highp float nh = max(dot(p, normalize(moonAt(P) + hv)) / length(p), 0.05), c2 = nh * nh; float r2 = 0.036, off = (1.0 - c2) / (c2 * r2);
+      glint = exp(-off) / (3.14159 * r2 * c2 * c2) * 0.02 * 0.25 / max(0.25, 0.35 * vz); glint = 0.50 * glint / (1.0 + 2.0 * glint) * (0.16 + 0.36 * exp(-1.6 * off));
     }
     // its own colour: nearly black blue over the deep, greener over the shelves, the banks' own milk and turquoise
     vec3 water = mix(vec3(0.0024, 0.0088, 0.0215), vec3(0.0044, 0.0205, 0.0300), 1.0 - smoothstep(0.27, 0.52, s.g)) * tone * 0.66;
     water = mix(water, raw * mix(vec3(0.92, 0.80, 0.74), vec3(1.0), ice), shoal); water = mix(water, water * vec3(0.16, 0.20, 0.26) + vec3(0.0006, 0.0016, 0.0040), stepped);
     seaC = water * (vSu * (max(mu, 0.0) * shade * 1.15)) + mix(water, slate(raw) * mix(0.65, 0.35, stepped), ice * clamp(1.0 - mu * 4.0, 0.0, 1.0)) * (vSk * 1.4 + ml * 0.9) + (vSk * (0.02 + 0.33 * fz * fz * fz) * mix(vec3(0.24, 0.44, 0.90), vec3(0.95, 1.05, 1.10), fz * fz) * 0.55 + (day ? vSu * vec3(0.93, 0.96, 0.97) * (shade * 1.9 * smoothstep(-0.02, 0.10, mu)) : vec3(0.90, 1.0, 1.12) * (ml.g * 2.0 * smoothstep(0.02, 0.12, -mu))) * (glint * (1.0 - 0.55 * stepped))) * (wet * (1.0 - 0.72 * stepped));
   }
+  if (uFlat.z > 0.0) land *= mix(1.0, mapped(p, dot(raw, vec3(0.3, 0.6, 0.1))), uFlat.z);
   vec3 c = mix(land, seaC, sea);
   float li = cities(s.r); li *= li * night;
   if (li > 0.0004) {
@@ -650,20 +713,20 @@ ${TURNS}void main() {
   const cloudPage = () => ({
     defines: { FACE: L.F.toFixed(1), FAR: (Math.log2(L.F) - 5.6).toFixed(2), STEPS: L.small ? 10 : 24, C0: C0.toFixed(6), CT: CT.toFixed(6) },
     vs: `
-varying vec3 vP, vV;
-void main() { vP = position * (C0 + CT); vec4 w = modelMatrix * vec4(vP, 1.0); vV = toEye(w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+varying vec3 vP, vV; varying float vEnd;
+void main() { vP = position * (C0 + CT); vec3 at = vP; Sheet s; if (uFlat.w > 0.5) { s = sheet(position, C0 + CT - 1.0); at = s.at; } vec4 w = modelMatrix * vec4(at, 1.0); vV = toEye(w.xyz); if (uFlat.w > 0.5) vV = unrolled(s, vV); vEnd = mix(1.0, 0.75 * smoothstep(-0.92, 0.10, dot(position, uRU)), uFlat.z) * mix(1.0, smoothstep(-0.975, -0.90, dot(position, uRU)), uFlat.w); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: OVER + `
-uniform samplerCube tSky, tCol, tDat; varying vec3 vP, vV;
+uniform samplerCube tSky, tCol, tDat; varying vec3 vP, vV; varying float vEnd;      // (vEnd: none at the flat map's very edge, where the clouds' wide triangles tear)
 float cover(vec3 q, float l) { return cloudy(textureLod(tSky, q, l).b); }
 void main() {
   vec3 v = normalize(vV), p0 = normalize(vP); float dist = length(vV), b = dot(vP, v), q = b * b - (dot(vP, vP) - C0 * C0);
   // the way through the layer: down to its floor, or, past the Earth's edge, to where it comes lowest (what lies behind that is
   // hidden or a pixel's worth: followed on, the steps would leap from pixel to pixel)
-  float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = dot(p0, uSun);
+  float gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr, st = way / float(STEPS), mu = high(p0);
   // how wide a pixel is there, and a step: nothing finer is read (inside the branch below the card could not tell); towards
   // the Earth's edge a pixel covers a long strip of cloud, and is read as wide
   float px = max(length(dFdx(v)), length(dFdy(v))) * dist, fine = max(px, st * 0.75), g1 = clamp(gr, 0.03, 1.0), lp = max(0.0, log2(px * FACE * 0.64 / (sqrt(g1) * min(1.0, g1 / 0.12)))), lc = max(0.0, log2(fine * FACE * 0.64)), lv = max(0.0, log2(max(px, st * 0.30) * 48.0 * 24.0));
-  vec3 cv = cloudAt(v), cs = cloudAt(lamp(mu)), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
+  vec3 cv = cloudAt(v), cs = cloudAt(lamp(p0, mu)), x0 = cloudAt(vP); vec4 n1 = texture(tVol, x0 * 6.0 + uTime * 0.0012);
   float far = smoothstep(0.42, 0.85, dist), day = smoothstep(-0.04, 0.55, mu);
 
   // ---- the picture: how much cloud the satellite saw where the line of sight comes to mid height
@@ -706,7 +769,7 @@ void main() {
   }
   // near by the picture's thin sheets lie under the bodies; further off there is only the picture
   float ve = a2 * mix(0.45, 1.0, far); a *= 1.0 - far; lit = mix(lit2, lit, a / max(a + ve * (1.0 - a), 1e-3)); a += ve * (1.0 - a);
-  a *= uOn * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
+  a *= uOn * vEnd * smoothstep(0.0, 0.10 + 0.12 * far, b) * mix(0.70, 1.0, smoothstep(-0.12, 0.05, mu)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (sunLight(mu) * (0.10 + 0.90 * day) * lit * mix(0.40, 0.56, far) + skyLight(mu) * (0.20 + 0.22 * lit) + cloudMoon(p0, mu) * lit);
   // (what lies under it, roughly, for the lens: over)
   vec3 gp = normalize(vP - v * b * 0.02), gc = vec3(0.0); if (uFin < 0.5) { gc = textureLod(tCol, gp, 4.0).rgb; gc = mix(gc * gc, vec3(0.010, 0.014, 0.022), smoothstep(0.45, 0.60, textureLod(tDat, gp, 3.0).b)); gc = finish(dimmed(gc * (sunLight(mu) * max(mu, 0.0) + skyLight(mu)) + vec3(0.010, 0.014, 0.022))); }
@@ -717,17 +780,17 @@ void main() {
   const cloudLean = () => ({
     defines: { C0: C0.toFixed(6), CT: CT.toFixed(6) },
     vs: LIGHT_AT + CLOUDY + LAMP + `
-varying highp vec3 vX, vW, vT, vG; varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;
+varying highp vec3 vX, vW, vT, vG; varying vec3 vSu, vSk; varying vec4 vHz; varying vec3 vN;
 void main() {
-  vec3 q = position * (C0 + CT); vec4 w = modelMatrix * vec4(q, 1.0); vec3 V = toEye(w.xyz); float d = length(V), mu = dot(position, uSun);
-  vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
+  vec3 q = position * (C0 + CT), at = q; Sheet s0; if (uFlat.w > 0.5) { s0 = sheet(position, C0 + CT - 1.0); at = s0.at; } vec4 w = modelMatrix * vec4(at, 1.0); vec3 V = toEye(w.xyz); if (uFlat.w > 0.5) V = unrolled(s0, V); float d = length(V), mu = high(position);
+  vX = cloudAt(q); vW = cloudAt(V); vec3 s = cloudAt(lamp(position, mu)), n = cloudAt(position), t = s - n * dot(s, n); vT = t * (0.0035 / max(length(t), 0.05));
   vSu = sunLight(mu) * ((0.10 + 0.90 * smoothstep(-0.04, 0.55, mu)) * 0.56) + cloudMoon(position, mu); vSk = skyLight(mu); vHz = air(position, V / d, mu, 0.014);
-  vN = vec2(1.0 - smoothstep(0.05, 0.75, mu), 1.0 - smoothstep(-0.10, 0.06, mu)); vG = q - V * ((CT + 0.006) / max(dot(q, V), 0.02 * d));
+  vN = vec3(1.0 - smoothstep(0.05, 0.75, mu), 1.0 - smoothstep(-0.10, 0.06, mu), mix(1.0, 0.75 * smoothstep(-0.92, 0.10, dot(position, uRU)), uFlat.z) * mix(1.0, smoothstep(-0.975, -0.90, dot(position, uRU)), uFlat.w)); vG = q - V * ((CT + 0.006) / max(dot(q, V), 0.02 * d));
   gl_Position = projectionMatrix * viewMatrix * w; }`,
     fs: OVER + `
 uniform samplerCube tSky; varying highp vec3 vX, vW, vT, vG;
 precision mediump float;
-varying vec3 vSu, vSk; varying vec4 vHz; varying vec2 vN;      // (vN: how low the light stands, how far it is night; vG: the place on the ground behind it)
+varying vec3 vSu, vSk; varying vec4 vHz; varying vec3 vN;      // (vN: how low the light stands, how far it is night, none at the flat map's very edge; vG: the place on the ground behind it)
 void main() {
   highp vec3 v = normalize(vW); highp float b = dot(vX, v), rr = dot(vX, vX), q = b * b - (rr - C0 * C0), gr = max(q, 0.0) / sqrt(max(q, 0.0) + 0.0012), way = b - gr;
   highp vec3 xm = vX - v * (way * 0.45);
@@ -736,7 +799,7 @@ void main() {
   c1 = clamp(c1 + (sk.a - 0.5) * (0.85 - 0.55 * nt) * smoothstep(0.02, 0.35, c1) * (1.0 - 0.6 * c1), 0.0, 1.0);
   float c0 = c1 * (1.0 - smoothstep(c1 * 0.9, c1 * 0.9 + 0.3, side)), r1 = c1 - cloudy(textureCube(tSky, xm + vT * (1.0 + 1.6 * nt), 0.6 + 2.0 * side + 0.9 * nt).b);
   float a = 1.0 - exp(-(3.1 - 1.3 * nt) * c0 * c0 * thick), lit = (0.60 + 0.42 * smoothstep(0.35, 1.0, c0)) * clamp(1.0 + r1 * (0.80 + (1.45 - 0.9 * nt) * vN.x) * smoothstep(0.02, 0.20, g), 0.35, 1.35);
-  a *= uOn * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
+  a *= uOn * vN.z * smoothstep(0.0, 0.22, float(b)) * mix(0.70, 1.0, min(vSk.b * 8.0, 1.0)) * (1.0 - 0.93 * sunk);
   vec3 c = vec3(0.97, 0.98, 1.0) * (vSu * lit + vSk * (0.20 + 0.22 * lit));
   if (nt > 0.0) { float by = cities(textureCubeLodEXT(tSky, vG, 4.2).r); c += vec3(1.0, 0.62, 0.32) * (by * by * 0.16 * nt * c0); }      // (a town under it lights it from below, wide and soft)
   gl_FragColor = over(finish(dimmed(c * (1.0 - vHz.a * vec3(0.62, 0.80, 1.0)) + vHz.rgb)), a, 0.10 + 0.5 * vSk.g - 0.02 * nt);
@@ -752,7 +815,7 @@ void main() { vec4 w = modelMatrix * vec4(position * 1.09, 1.0); vP = position *
 varying vec3 vP, vV, vBk;
 void main() {
   vec3 v = normalize(vV), c = vP - v * dot(vP, v);        // where the line of sight comes nearest the globe's middle
-  float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = dot(p, uSun), s = max(dot(v, -uSun), 0.0);
+  float r = length(c), h = max(r - 1.0, 0.0); vec3 p = c / r; float mu = high(p), s = max(dot(v, -uSun), 0.0);
   float px = max(fwidth(r), 1e-5), rise = clamp((r - 1.0) / (1.6 * px), 0.0, 1.0);      // (the air starts softly at the ground's edge, over a pixel and a half: its brightest line is thinner than a pixel and stood there as a row of dots)
   float edge = max(1.0 - h / 0.085, 0.0), day = dawn(mu), a = (0.95 * exp(-h * 235.0) + 0.050 * exp(-h * 52.0)) * edge * edge * rise;
   vec3 col = mix(vec3(0.95, 0.34, 0.09), vec3(0.23, 0.50, 1.0), smoothstep(-0.06, 0.20, mu - h * 1.5));
@@ -762,7 +825,7 @@ void main() {
   float o = (h - 0.0150) * (h > 0.0150 ? 520.0 : 300.0), below = smoothstep(0.0, 0.0150, h) * (1.0 - smoothstep(0.0140, 0.0160, h)), above = step(0.0150, h) * exp(-(h - 0.0150) * 95.0);
   vec3 glow = vec3(0.0260, 0.0340, 0.0150) * exp(-o * o) + vec3(0.0066, 0.0056, 0.0030) * below + vec3(0.0050, 0.0022, 0.0026) * above;
   vec3 light = col * day * a * (1.0 + 2.6 * pow(s, 6.0)) + ((1.0 - day) * rise * uNight.y) * (NIGHTAIR * exp(-h * 230.0) + glow * edge);
-  light *= late(); float al = clamp(a * day * 0.55, 0.0, 1.0) * late(); vec3 d = finish(dimmed(light));
+  light *= late() * uFlat.y; float al = clamp(a * day * 0.55, 0.0, 1.0) * late() * uFlat.y; vec3 d = finish(dimmed(light));
   if (uAR > 0.5) al = max(al, 0.75 * max(d.r, max(d.g, d.b)));      // (over a light room it covers as much as it shines, or it would burn out to white)
   gl_FragColor = (uFin > 0.5 ? vec4(d, al) : vec4(back(d + shown(vBk) * (1.0 - al)) - vBk * (1.0 - al), al)) * uOn;
 }` });
@@ -773,7 +836,9 @@ void main() {
     const fo = o.face || 0, R = o.radius || 1, group = new THREE.Group(), turn = -(fo + 90) * D2, drift = (o.drift || 0) * D2, v1 = x => ({ value: x }), v3 = () => ({ value: new THREE.Vector3(1, 0, 0) }), F = FX.u;
     group.name = 'planet'; group.rotation.y = turn; group.scale.setScalar(R);
     const U = { uSun: v3(), uMoon: v3(), uMoonC: { value: new THREE.Vector3(1, 1, 1) }, uNight: v1(new THREE.Vector2(1, 0)), uTime: v1(0), uOn: v1(1), uDim: v1(0), uLamps: v1(1), uCl: v1(new THREE.Vector2(1, 0)), uThin: v1(new THREE.Vector2(1, 1)),
+      uRoll: v1(new Float32Array(132)), uFlat: v1(new THREE.Vector4(0, 1, 0, 0)), uRU: v3(), uRE: v3(), uRN: v3(),
       uFin: F.uFin, uAR: F.uAR, uTop: F.uTop, uLow: F.uLow, uPool: F.uPool, uPoolD: F.uPoolD, tVol: v1(L.vol), tCol: v1(L.tex.col || null), tDat: v1(L.tex.dat || null), tSky: v1(L.tex.sky || null), tFlow: v1(L.tex.flow || null) };
+    { const f = ROLL.frame((la, lo) => { const c = Math.cos(la * D2); return [c * Math.cos(lo * D2), Math.sin(la * D2), -c * Math.sin(lo * D2)]; }); U.uRU.value.set(...f.U); U.uRE.value.set(...f.E); U.uRN.value.set(...f.N); }
     // a program of the planet: solid ones lie on nothing (their alpha is 1, over a real room their share), the others are laid over what is there
     function mat(name, q, clear) {
       const m = new THREE.ShaderMaterial({ name: 'planet-' + name, uniforms: U, defines: q.defines || {}, vertexShader: VHEAD + q.vs, fragmentShader: GLSL + (clear ? LAMP : '') + q.fs, side: q.side === undefined ? THREE.FrontSide : q.side });
@@ -783,7 +848,7 @@ void main() {
     const add = (n, g, m, order) => { const e = new THREE.Mesh(g, m); e.name = 'planet ' + n; e.renderOrder = order; e.frustumCulled = false; group.add(e); return e; };
     const gq = L.page ? groundPage() : groundLean(); if (o.web) { Object.assign(U, o.web.uniforms); gq.defines = Object.assign(o.web.lamp ? { WEB: 1, WEBLAMP: 1 } : { WEB: 1 }, gq.defines); gq.fs = gq.fs.replace('void main() {', () => o.web.head + 'void main() {'); }      // (light laid on the ground by who stands on it: web.head has vec3 webLight(place, how flat it is seen))
     const ground = add('ground', L.mesh, mat('ground', gq), 0);
-    add('air', L.air, mat('air', airRing(), true), 5);
+    const air = add('air', L.air, mat('air', airRing(), true), 5);
     const clouds = add('clouds', L.clouds, mat('clouds', L.page ? cloudPage() : cloudLean(), true), 6);
     ground.geometry.addEventListener('dispose', dispose);      // (the story gone: the shared dispose frees what hangs in the scene, and the maps go with it)
     // places. The group's parent frame: x east of the meridian that faces you, y north, z towards you
@@ -798,6 +863,7 @@ void main() {
       U.uSun.value.set(x, y, z); U.uMoon.value.set(-0.77 * x - 0.64 * z, 0.15 - 1.5 * y, 0.64 * x - 0.77 * z).normalize();
       U.uOn.value = on; if (p.moon) U.uMoonC.value.set(p.moon[0], p.moon[1], p.moon[2]); const n = say(p.night, 0.5); U.uNight.value.set(1 + NIGHT * n, Math.min(1, 2 * n)); U.uDim.value = dim; U.uLamps.value = say(p.lamps, 1); U.uTime.value = t; U.uCl.value.set(Math.cos(a), Math.sin(a));
       U.uThin.value.set(1 + 1.6 * (1 - cl), 0.35 + 0.65 * cl); clouds.visible = cl > 0.003;
+      { const u = p.flat || 0, v = U.uFlat.value; v.set(u, 1 - Math.min(1, u * 4), p.eve || 0, u > 0 ? 1 : 0); if (u > 0) U.uRoll.value = p.sheet; air.visible = v.y > 0; }
     }
     return { group, update, dir, height, place, dispose, page: L.page, F: L.F,
       under: { uniforms: { tPlanetSky: U.tSky, uPlanetCl: U.uCl, uPlanetThin: U.uThin }, head: under(turn) } };
