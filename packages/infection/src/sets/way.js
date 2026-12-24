@@ -19,10 +19,10 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [136.85, [.222, 1.525, 0], 0.055, ground(5)],   // inside.catch +2
   [143.33, at(-.008, .004), 0.024, ground(7)],   // inside.spot +1
   [146.51, at(-.001, .0006), 0.004, ground(11)],   // inside.spot +4.5
-  [152.19, at(0, 0), 0.00012, ground(18)],   // carpet.hairs +1
-  [155.83, at(0, 2 * UM), 0.000036, ground(17)],   // carpet.hairs +5
-  [168.95, at(0, 4 * UM), 0.000022, ground(15)],   // carpet.belt +8
-  [175.55, at(0, 5 * UM), 0.000009, ground(15)],   // carpet.race +3
+  [152.19, at(0, 0), 0.00012, ground(25)],   // carpet.hairs +1
+  [155.83, at(0, 5 * UM), 0.000036, ground(25)],   // carpet.hairs +5
+  [168.95, at(0, 7 * UM), 0.000022, ground(23)],   // carpet.belt +8
+  [175.55, at(0, 5 * UM), 0.000009, ground(18)],   // carpet.race +3
   [180.55, at(0, 1.2 * UM), 0.0000012, ground(15)],   // carpet.race +8.5
   [184.64, at(8 * NM, 88 * NM), 1e-7, ground(11)],   // door.size +1.2
   [190.82, at(14 * NM, 78 * NM), 9.4e-8, ground(11)],   // door.size +8
@@ -42,16 +42,16 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [292.22, at(0, -9 * UM), 0.0000105, ground(12)],   // out.bud -0.6
   [295.31, at(72 * NM, 66 * NM), 2.05e-7, ground(16)],   // out.bud +2.8
   [300.58, at(72 * NM, 92 * NM), 2.6e-7, ground(18)],   // out.bud +8.6
-  [304.69, at(0, 0), 0.0003, ground(46)],   // out.ring +3
-  [309.78, at(0, 0), 0.00042, ground(46)],   // out.ring +8.6
+  [304.69, at(0, 0, -40 * UM), 0.00014, ground(46)],   // out.ring +3
+  [309.78, at(0, 0, -75 * UM), 0.00021, ground(46)],   // out.ring +8.6
   [313.33, [.10, 1.5, 0], 0.33, ground(5)],   // out.you +2
   [318.33, [0, 1.35, 0], 1.3, ground(9)],   // out.you +7.5
   [321.45, [.06, 1.45, 0], 0.8, ground(7)],   // cut.again +1.2
   [327.45, at(0, 78 * NM), 1e-7, ground(11)],   // cut.anti +0.6
   [331.82, at(4 * NM, 76 * NM), 9.6e-8, ground(11)],   // cut.anti +5.4
   [334.82, at(24 * NM, 84 * NM), 1.2e-7, ground(11)],   // cut.anti +8.7
-  [336.55, at(0, 0), 0.0003, ground(46)],   // cut.alarm +1.2
-  [342.36, at(0, 0), 0.0004, ground(46)],   // cut.alarm +7.6
+  [336.55, at(0, 0, -45 * UM), 0.00014, ground(46)],   // cut.alarm +1.2
+  [342.36, at(0, 0, -60 * UM), 0.00018, ground(46)],   // cut.alarm +7.6
   [344.4, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
   [351.49, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +9
   [354.82, [0, 200, 0], 900, ground(34, 10)],   // cut.time +0.8

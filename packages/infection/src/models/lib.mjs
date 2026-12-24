@@ -36,7 +36,7 @@ export function write(name, { meshes = {}, arrays = {}, images = {}, meta = {} }
     say.push(`${k}${i ? '/' + i : ''}: ${p.tris} triangles, ${p.n} points, ${kb(Buffer.concat(parts.slice(-2 * Object.keys(A).length)))}`); return r;
   });
   for (const [k, a] of Object.entries(arrays)) { if (!kind(a)) throw new Error(`write: ${k} is no typed array`); head.arrays[k] = [put(a), a.length, kind(a)]; say.push(`${k}: ${a.length} ${kind(a)}, ${kb(Buffer.from(a.buffer, a.byteOffset, a.byteLength))}`); }
-  for (const [k, b] of Object.entries(images)) { const mime = b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : 'image/webp'; head.images[k] = [put(b), b.length, mime]; say.push(`${k}: ${mime} ${(b.length / 1024).toFixed(0)} kB`); }
+  for (const [k, b] of Object.entries(images)) { const mime = b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : b[4] === 0x66 && b[5] === 0x74 ? 'image/avif' : 'image/webp'; head.images[k] = [put(b), b.length, mime]; say.push(`${k}: ${mime} ${(b.length / 1024).toFixed(0)} kB`); }
   const j = Buffer.from(JSON.stringify(head)), h = Buffer.alloc(8); h.write('FUT1', 0, 'ascii'); h.writeUInt32LE(j.length, 4); const pad = (4 - (8 + j.length) % 4) % 4;
   const raw = Buffer.concat([h, j, Buffer.alloc(pad), ...parts]), z = zlib.gzipSync(raw, { level: 9 }); z[9] = 255;   // (the header's "made on" byte differs between machines)
   fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, name + '.bin'), z);
