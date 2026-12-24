@@ -1346,7 +1346,7 @@ void main() {
   function watch(s) {
     if (s === S.sess) return;
     if (S.on) away(true);
-    S.sess = s || null; F.floor = null; F.kind = ''; lastT = 0; OTHERS.clear(); if (!s) { detach(); return; }
+    S.sess = s || null; F.floor = null; F.kind = ''; lastT = 0; for (const R of OTHERS.values()) if (R.K.g.parent) R.K.g.parent.remove(R.K.g); OTHERS.clear(); if (!s) { detach(); return; }
     try { if (typeof s.requestReferenceSpace === 'function') s.requestReferenceSpace('local-floor').then(sp => { if (S.sess === s) F.floor = sp; }, () => { /* none: the head's height less 1.6 m */ }); } catch (e) { /* a pretend session */ }
   }
   function sense(s, f, ref, dt) {
@@ -1442,7 +1442,7 @@ void main() {
     const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; S.breath = !S.breath; say(S.breath ? 'purr' : 'purrOut', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + (S.breath ? 1090 : 1330); }
   }
   function drawCat(K, B, fade) {
-    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(Math.min(K.other ? Math.min(n, 6) : n, PACE.cap));
+    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.min(n, 6, PACE.cap - 1) : Math.min(n, PACE.cap));
   }
   // the fur gives way first: when frames come late (under 90 a second, or the headset's own slower rate) the cats lose two
   // layers at a time, down to five; once they have been on time for a few seconds one comes back, and stays if it can
