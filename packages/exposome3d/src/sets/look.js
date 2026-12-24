@@ -468,7 +468,7 @@ FX_HEAD
 void main() {
   float x = max(1.0 - vX.x * vX.x, 0.0), g = x * x; vec3 c = vC;
 #ifdef FX_CORE
-  if (x < 0.55 || dot(c, vec3(1.0)) < 0.02 + 0.8 * (1.0 - uAlone)) discard;   // (before another set only what burns brightly keeps the lens's focus: a dim thread's depth would cut a sharp dark line into the blur behind it)
+  if (x < 0.55 || dot(c, vec3(1.0)) < 0.02 + (0.35 + 0.90 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) * (1.0 - uAlone)) discard;   // (before another set only what burns brightly keeps the lens's focus: a dim thread's depth would cut a sharp dark line into the blur behind it. Point by point, not all in one picture: a whole web let go of its focus at once)
 #endif
 #ifdef FX_PULSE
   { float p = fract(vX.y * uPulse.y - uT * uPulse.x + vX.z) - 0.5; c *= 1.0 + uPulse.w * exp2(-p * p * uPulse.z); }

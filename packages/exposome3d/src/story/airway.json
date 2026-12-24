@@ -15,7 +15,7 @@
     {"at": "next+1.6", "on": "labels", "what": "label", "set": "web", "html": "<b>Ozone</b>", "dur": 6, "cls": "amb", "to": "ozone"},
     {"at": "next+5", "on": "web_steps", "what": "ramp", "dur": 3, "to": 1},
     {"at": "next+5", "on": "sound", "what": "cue", "name": "step", "set": "web", "spot": "asthma"},
-    {"at": "tube-1.4", "on": "camera", "what": "cam", "set": "web", "view": "ozone"},
+    {"at": "tube-3.0", "on": "camera", "what": "cam", "set": "web", "view": "ozone"},
     {"at": "tube-0.6", "on": "airway", "what": "show", "dur": 1.1},
     {"at": "tube+0.5", "on": "web", "what": "hide", "dur": 0.6},
     {"at": "tube-0.6", "on": "camera", "what": "cam", "set": "airway", "view": "join"},
