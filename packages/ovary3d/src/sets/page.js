@@ -45,7 +45,7 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
     const own = STAINED(s, SHARE), g = new THREE.Group(); root.add(g); const add = (geo, m, order) => { const e = new THREE.Mesh(geo, m); e.frustumCulled = false; e.renderOrder = order; g.add(e); return e; };
     const flat = { coat: .5, side: THREE.DoubleSide, uniforms: own, head: BENDS + 'varying vec2 vXY;', move: 'vXY = p.xy; n = pgTurn(p.x, n); p = pgBend(p);' };
     const star = P_.star(s), sheet = add(star, FX.solid(set, Object.assign({ geo: star, fhead: PIC, body: VIEW + PANE + ' m.emi += vBk * (1.0 - smoothstep(0.0, 0.9, uLamp.y * 2.9 - length(vXY)));' }, flat)), 1);
-    const rg = P_.round(s), glow = add(rg, glassy(FX.solid(set, Object.assign({ geo: rg, fhead: PIC + 'uniform vec4 uTile; uniform float uSolid;', body: `float lamp = pgLamp(vXY) * mix(0.35, 1.0, uLamp.w), e_ = pgFar(pgEdge(vXY)); vec3 pic = pgDusk(1.0); e_ *= lamp * lamp; ${PANE} pgA = e_ * mix(1.0, 0.45, uSolid) * (1.0 - smoothstep(0.0, 0.30, uTile.x));` }, flat)), () => true), 30);
+    const rg = P_.round(s), glow = add(rg, glassy(FX.solid(set, Object.assign({ geo: rg, fhead: PIC + 'uniform vec4 uTile; uniform float uSolid;', body: `float lamp = pgLamp(vXY) * mix(0.35, 1.0, uLamp.w), e_ = pgFar(pgEdge(vXY)); vec3 pic = pgRound(e_); e_ *= lamp * lamp; ${PANE} pgA = e_ * mix(1.0, 0.45, uSolid) * (1.0 - smoothstep(0.0, 0.30, uTile.x));` }, flat)), () => true), 30);
     const bg = SETS.page.built[s], hue = '(k_ < 0.5 ? uCols[0] : k_ < 1.5 ? uCols[1] : k_ < 2.5 ? uCols[2] : k_ < 3.5 ? uCols[3] : uCols[4])';
     const block = add(bg, FX.solid(set, { geo: bg, uv: true, coat: .7, uniforms: own, head: BENDS + BLOCK + 'varying vec3 vB, vE;', move: `p.z *= uSolid; n = normalize(vec3(n.xy, n.z / max(uSolid, 0.02))); n = pgTurn(p.x, n); p = pgBend(p); vB = p;`, last: 'vE = (eye - W[3].xyz) / W[0].x;', fhead: PIC,
       // color: how far out its hollow goes, its wall's two dyes; aMat: its middle's two dyes, how milky, how large; aUv: its kind, 1 (0: the block's own walls)
@@ -63,9 +63,9 @@ vec2 bkFlat(vec3 q) { return vec2(R_ * atan(q.x, R_ - q.z), q.y); }`;
     vec3 self = pgDusk(lq * mine) * exp(-1.18 * (gel * through * (1.0 - 0.80 * nv * M_.z) + od * (1.0 - 0.62 * same) + lam * keep * mix(0.7, 1.0, same) + side_));
     float key = clamp(dot(N, uKey) * 0.6 + 0.4, 0.0, 1.0), rim = pow(1.0 - nv, 2.5), near = exp2(-1.5 * depth); vec3 tint = mix(vec3(1.0, 0.90, 0.88), ${hue}, 0.45);
     self = self * (0.66 + 0.46 * key) + tint * (lq * mine * (M_.y * (0.03 + 0.10 * key) + 0.24 * rim)); vec3 R = reflect(d, N); self += vec3(1.0, 0.95, 0.9) * (lq * mine * 0.55 * smoothstep(0.93, 0.995, dot(R, uKey)));   // (a soft lamp in its wet skin)
-    pic = mix(glowing, self, mix(0.45, 1.0, near)); edge = max(edge * 0.6, exp2(-zp * zp * 6.0e4) * near * mine);
+    pic = mix(glowing, self, mix(0.45, 1.0, near) * smoothstep(0.02, 0.50, uSolid)); edge = max(edge * 0.6, exp2(-zp * zp * 6.0e4) * near * mine);
   }
-  float line = eE > 0.0 ? smoothstep(0.010, 0.002, eE) : smoothstep(0.010, 0.002, T_ - abs(zE)); pic += vec3(1.0, 0.94, 0.90) * (lq * uSolid * (0.30 * edge + 0.26 * line)); ${PANE} m.n = nE; m.coat *= (smoothstep(0.0, 0.3, uSolid) * 0.6 + 0.4) * (1.0 - 0.65 * sE);` }), 0);
+  float lw = max(0.009, 1.5 * length(fwidth(Q))), line = smoothstep(lw, lw * 0.15, eE > 0.0 ? eE : T_ - abs(zE)) * min(1.0, 0.014 / lw); pic += vec3(1.0, 0.94, 0.90) * (lq * uSolid * (0.30 * edge + 0.26 * line)); ${PANE} m.n = nE; m.coat *= (smoothstep(0.0, 0.3, uSolid) * 0.6 + 0.4) * (1.0 - 0.65 * sE);` }), 0);
     return { g, own, sheet, glow, block };
   }
   const Y = page('y'), O = page('o'), ONE = OVARY3D_DATA.place.square, XRP = { at: [.62, -.04, -2.5], big: 3.6, most: 1.24 }, ONEXR = { at: [0, 0, 0], big: 1, most: 1 };   // (in a headset: the tissue 2.5 m wide, clear of the panel on your left)

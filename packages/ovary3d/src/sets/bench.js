@@ -160,7 +160,7 @@ float bPool(vec2 p, float go, float si, out float since) {
       { base = max(base, vec3(0.002)); vec3 est = fxFin(base), r = fxFin(base * thr) / est; float t = clamp(min(r.x, min(r.y, r.z)), 0.0, 1.0); bS = vec4(max(fxFin(base * thr + more) - est * t, vec3(0.0)), 1.0 - t); }   // (one number says how much of what lies behind is kept: the darkest color's; the others' share is added)
     }
     // turned to the light: the page's own picture before the lamp, and past the tissue the light dying away (sets/page.js: sheet and glow)
-    lamp = pgLamp(vXY); float far_ = pgEdge(vXY); vec3 pic; if (far_ > 0.0) pic = pgPic(vXY, dye, lamp, clear); else { pic = pgDusk(1.0); bA = pgFar(far_) * lamp * lamp; }
+    lamp = pgLamp(vXY); float far_ = pgEdge(vXY); vec3 pic; if (far_ > 0.0) pic = pgPic(vXY, dye, lamp, clear); else { float e_ = pgFar(far_); pic = pgRound(e_); bA = e_ * lamp * lamp; }
     ${PANE} m.coat = 0.5; m.open = 1.0; bW = w;` }), 9);
   swap(FX.over(slide.material), LAST, 'gl_FragColor = mix(bS, uAR > 0.5 ? vec4(fxFin(c), 1.0) * bA : vec4(fxFin(mix(vBk, c, vOn)), 1.0) * bA, bW) * mix(vOn, uAR > 0.5 ? vOn : 1.0, bW);');
   { const m = slide.material, get = (k, g) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: g, set() {} }); get('depthWrite', () => focus); get('depthFunc', () => (high ? THREE.LessEqualDepth : THREE.AlwaysDepth)); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; }   // (alone in the dark, and as the page, it is what the lens looks at)
