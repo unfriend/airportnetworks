@@ -104,10 +104,10 @@ function tabPicked(k) { if (k === 'years') openScene('organ'); else if (k === 'm
 function exploreFrom() {
   const a = k => XS[k + '_a'] || 0, on = SET_ORDER.reduce((b, k) => (a(k) > a(b) ? k : b), X.scene), has = SCENES.some(s => s[0] === on);
   X.store = ''; X.kind = ''; X.look = ''; let tab = 'years', fly = !has;
-  if (on === 'organ') { X.age = Math.round(clamp(XS.organ_age, D3.facts.age0, D3.facts.age1)); if (XS.organ_ripe > .05) { tab = 'month'; X.stage = Math.round(40 * XS.organ_ripe) / 20; if (XS.organ_open < .5) X.look = 'whole'; } }
+  if (on === 'organ') { X.age = clamp(GL.sets.organ.api().age(), D3.facts.age0, D3.facts.age1); if (XS.organ_ripe > .05) { tab = 'month'; X.stage = Math.round(40 * XS.organ_ripe) / 20; if (XS.organ_open < .5) X.look = 'whole'; } }
   else if (on === 'egg') { tab = 'month'; X.stage = 2; X.look = 'egg'; }
   else if (on === 'room') { tab = 'month'; X.stage = XS.room_tear > .3 ? 3 : 2; }
-  else if (on === 'mark') { tab = 'month'; X.stage = XS.mark_white > .4 || XS.mark_diary > .4 || XS.mark_last > .1 ? 5 : 4; flyTo(view('mark', 'all'), 2.6); }
+  else if (on === 'mark') { tab = 'month'; X.stage = XS.mark_white > .4 || XS.mark_diary > .4 ? 5 : 4; flyTo(view('mark', 'all'), 2.6); }
   else if (on === 'page' || on === 'grove' || on === 'bench') tab = 'page';
   roomV = viewNow('room'); showTab(tab); if (fly) { X.scene = on; tabPicked(tab); } renderAll();
 }

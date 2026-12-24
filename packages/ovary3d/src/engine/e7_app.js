@@ -1,7 +1,7 @@
-//#extend -frame -init -applyTheme
+//#extend -frame -init -applyTheme -loadStep -warm
 // The default app (tools/engine/defaults/e7_app.js) with three of its parts as this story's own copies (a change to the engine's parts is brought over by
-// hand), each with its own lines marked: frame, for the light and the lens (engine/e2_scene.js, sets/lens.js) and the page's card; init, for the load steps in
-// which the lens compiles its shaders and every scene is drawn once unseen (SIGHT); applyTheme, for the page's own dark look.
+// hand), each with its own lines marked: frame, for the light and the lens (engine/e2_scene.js, sets/lens.js) and the page's card; applyTheme, for the page's own dark look; init, a load
+// of its own, in steps so small that a headset keeps its frames through it (sets/calm.js, which has loadStep).
 // a frame of the story or of explore mode. The story's hooks: frameLife() (a life-size view, which stands neither further
 // back nor shifted: the PET scanner's), frameLow(vn, ke) (more of explore's view eased: LOW, where the story has it) and
 // frameFloor(S) (passthrough: the story's own floor hidden)
@@ -148,24 +148,32 @@ function applyTheme() {
   if (!GL.renderer) return;
   if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0); else GL.renderer.setClearColor(0x030309, 1);
 }
+// The load (sets/calm.js; src/README.md, "The opening"): the scene; the files on their way, the programs' texts first, and their asking begun (askTexts, askTurn); the light's own pictures; then
+// scene by scene, as soon as its own files are in, its shapes (loadSet) and it to the card (loadSend); then the story, explore mode and the panels; each thing drawn once, as its program comes
+// (loadFirst); the whole story gone through once, unseen (loadThrough). Seeking never builds.
+// A step: [its words, what it does, a failure in it means no WebGL, how long it takes beside the others, it gives the card something to do and waits while a program is on its way there]
 function init() {
-  const S = LOAD.steps, n = SET_ORDER.length;
-  S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
-  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
-  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
-    ['Setting up the camera', () => LENS.warm(GL.renderer) === true, true],   // (this story's own step)
-    ['Getting every scene ready', () => SIGHT.step(), true],   // (this story's own step)
-    ['Writing the story', () => {
-      resize();
-      window.addEventListener('resize', resize);
-      buildDefaults(); Object.assign(XS, DEF);
-      for (const k of SET_ORDER) GL.sets[k].setAlpha(0);
-      buildStory(); buildSetLabels(); buildTimeline();
-      arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
-    }],
+  const S = LOAD.steps, n = SET_ORDER.length, light = 'Setting up the light';
+  S.push(['Setting up the scene', function* () { MODELS.get('shaders'); yield; buildScene($('#gl')); yield LOAD_REST; for (const f of FILES) { MODELS.get(f); yield; } }, true],
+    ['Setting up the scene', function* () { while (!MODELS.done('shaders')) yield LOAD_WAIT; yield* askTexts(); }, true, 2],
+    [light, () => !FX.prep(loadPaced() ? 3 : 12), true, 4], [light, function* () { lookStage(); yield* loadSend(LOOK.back); }, true, 1, true]);
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, function* () { if (SETS[k].prep) while (!SETS[k].prep(loadPaced() ? 3 : 12)) yield LOAD_WAIT; }, true, 2], [l, () => loadSet(k), true, 6], [l, () => loadSend(GL.sets[k].group), true, 3, true]); });
+  S.push(['Putting the scenes together', sceneJoin, true],
+    ['Setting up the camera', () => (HOST.session ? false : LENS.warm(GL.renderer) === true), true],   // (the page's own: a headset draws without it)
+    ['Writing the story', () => { resize(); window.addEventListener('resize', resize); buildDefaults(); Object.assign(XS, DEF); for (const k of SET_ORDER) GL.sets[k].setAlpha(0); }],
+    ['Writing the story', () => { buildStory(); }], ['Writing the story', () => { buildSetLabels(); }],
+    ['Writing the story', () => { buildTimeline(); arrLoad(); }],   // (arrLoad: the story's arrangement, where it has one: tools/engine/SPEC.md)
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); const go = APP.enterExplore; APP.enterExplore = function () { const was = this.mode; go.call(this); if (was !== 'explore') exploreFrom(); }; }],   // (this story's own: the tab that goes with the scene, engine/e4_explore.js)
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
-    ['Making the headset panels', () => { audioInit(); xrSetup(); xrPanelLow(); xrWarm(); pageLook(); LOAD.done = true; initEnd(); }]);
-  if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
-  loadStep();
+    ['Making the headset panels', () => { audioInit(); xrSetup(); xrPanelLow(); btnHold(); }],
+    // (its kinds of material made, and asked for one by one with the rest, loadKinds: not all at once)
+    ['Making the headset panels', () => { const r = GL.renderer, go = r.compile; r.compile = () => {}; try { xrWarm(); } finally { r.compile = go; } }],
+    ['Making the headset panels', () => loadSend(loadKinds()), true, 1, true],
+    ['Making the headset panels', () => { pageLook(); }], ['Making the headset panels', loadPanels, true, 2, true],
+    ['Preparing the graphics', loadFirst, true, 40], ['Preparing the graphics', loadThrough, true, 4, true], ['Preparing the graphics', loadOnce, true, 1, true],
+    ['Opening the diary', function* () { yield LOAD_REST; LOAD.done = true; btnHold(true); initEnd(); loadEnd(); }]);   // (a frame first, for the card's last words)
+  loadSay();
+  if (HOST.session) loadNext(); else loadStep();   // (in a headset the first turn too waits for a frame)
 }
+// (a panel that shows something else by now than what loadPanels painted is painted again)
+function loadEnd() { if (XR.last && XR.on) [XR.main, XR.foot].forEach((P, i) => { P.last = XR.last[i]; }); }

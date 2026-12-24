@@ -13,16 +13,17 @@
 //   people_give  0 .. 1  a spark from each slide goes to the middle of the scene before you, where the ovary comes out of them (sets/organ.js)
 //   people_walk  -1 .. 1, 0 at rest  on the page the ring turns by up to 35 degrees under the low camera (view arc), which so walks along it; in a headset
 //                it stands still: there you look round yourself
-SETS.people = function (K) {
+SETS.people = calmParts(function* (K) {
   const { THREE, clamp, smooth, lerp } = K, set = K.newSet('people'), fx = FX.of(set), M = MODELS.meta('people'), r = K.rng(255), GR = OVARY3D_DATA.groups, N = GR.reduce((s, g) => s + g.n, 0), EYE = 1.35, BACK = 2, D2R = Math.PI / 180;   // (metres; the floor at 0, the group hangs EYE lower. The ring's middle, where you sit in a headset, is BACK behind the middle of the scenes before and after: so those are before you as one hands over to the other, never round your head)
   fx.gain(1, 1, 1, 1).fog(9, 0);
+  yield;
   // ================================================================ where each stands
   // set down one by one, as people would: each where there is most room left in its cluster, on one of four low steps
   const HALF = 160, GAP = 2.6, ROWS = 6, P = [], Y0 = [0, .42, .90, 1.42, 1.96, 2.52], E0 = [0, 3.28, 3.70, 4.10, 4.46, 4.80, 5.35], sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };   // P: x, step, z, turn, order 0 to 1, row
   // the terraces: their height and their edge at an angle from the front; none runs quite level or quite round, and all come down where the ring opens
   const yOf = (k, a) => (k ? (Y0[k] + (.03 + .012 * k) * Math.sin(2 * a + 1.7 * k) + .025 * Math.sin(5 * a + 2.9 * k)) * (1 - .93 * sm(147 * D2R, 181 * D2R, Math.abs(a))) : 0), eOf = (k, a) => E0[k] + (k > 5 ? 0 : .055 * Math.sin(3 * a + 2.3 * k) + .025 * Math.sin(7 * a + 1.1 * k));
   { const all = N + GAP * (GR.length - 1), A = u => (-HALF + 2 * HALF * u / all) * D2R; let u0 = 0;
-    for (const g of GR) { const mine = []; for (let i = 0; i < g.n; i++) { let best = null, far = -1; for (let c = 0; c < 200; c++) { const row = Math.floor(ROWS * r()) % ROWS, a = A(u0 + (g.n + .5) * r() + .9 * Math.sin(row * 2.1 + u0)), R = row ? eOf(row, a) + (row < 3 ? .10 + .15 * r() : .085 + .05 * r()) : 2.86 + .28 * r(); let d = 9; for (let k = Math.max(0, P.length - 46); k < P.length; k++) { const q = P[k]; d = Math.min(d, Math.hypot((a - q.a0) * Math.min(R, q.R), (row - q.row) * .34)); } if (d > far) { far = d; best = { row, R, a0: a }; } } P.push(best); mine.push(best); } mine.sort((p, q) => p.a0 - q.a0).forEach((p, i) => { p.k = (u0 + i + .5) / all; }); u0 += g.n + GAP; }
+    for (const g of GR) { const mine = []; for (let i = 0; i < g.n; i++) { if (!(i & 3)) yield; let best = null, far = -1; for (let c = 0; c < 200; c++) { const row = Math.floor(ROWS * r()) % ROWS, a = A(u0 + (g.n + .5) * r() + .9 * Math.sin(row * 2.1 + u0)), R = row ? eOf(row, a) + (row < 3 ? .10 + .15 * r() : .085 + .05 * r()) : 2.86 + .28 * r(); let d = 9; for (let k = Math.max(0, P.length - 46); k < P.length; k++) { const q = P[k]; d = Math.min(d, Math.hypot((a - q.a0) * Math.min(R, q.R), (row - q.row) * .34)); } if (d > far) { far = d; best = { row, R, a0: a }; } } P.push(best); mine.push(best); } mine.sort((p, q) => p.a0 - q.a0).forEach((p, i) => { p.k = (u0 + i + .5) / all; }); u0 += g.n + GAP; }
     for (const p of P) { p.x = p.R * Math.sin(p.a0); p.z = -p.R * Math.cos(p.a0); p.y = yOf(p.row, p.a0); p.a = -p.a0 + .30 * (r() - .5); p.s = .02 + .98 * r(); p.side = r() < .5 ? -1 : 1; p.lo = p.row ? eOf(p.row, p.a0) + .014 : 0; p.hi = eOf(p.row + 1, p.a0) - .004; p.sl = (yOf(p.row, p.a0 + .02) - yOf(p.row, p.a0 - .02)) / (.04 * p.R); } P.sort((p, q) => p.k - q.k); for (const p of P) p.on = clamp(p.k + .07 * (r() - .5), 0, 1); }
   // the one the gold light goes into, on the first step; and where each stands while they are mixed up: in another's place, some way round
   const FOL = P.reduce((b, p, i) => (p.row === 1 && Math.abs(p.a0 + 116 * D2R) < Math.abs(P[b].a0 + 116 * D2R) || P[b].row !== 1 ? i : b), 0);
@@ -40,13 +41,14 @@ vec2 waveAt(float k) { if (uWave < 0.0) return vec2(mix(1.0, 0.40, smoothstep(-1
 float goAt(float k, float s) { float q = clamp(uGive * 1.9 - 0.55 * k - 0.35 * s, 0.0, 1.0); return q; }
 float breath(float s) { return 1.0 + 0.05 * sin(uT * (0.90 + 0.35 * s) + s * 40.0); }
 `;
+  yield;
   // ================================================================ the terraces, dark polished stone, only just there, and the night over them: one mesh
   { const ns = 180, Q = [], V = [], S = [], I = [], strip = L => { const at = Q.length / 3; L.forEach((f, i) => { for (let j = 0; j < ns; j++) { const a = j / ns * 2 * Math.PI, [R, y, up, lip, kind] = f(a > Math.PI ? a - 2 * Math.PI : a); Q.push(R * Math.sin(a), y, -R * Math.cos(a)); V.push(up ? 0 : -Math.sin(a), up, up ? 0 : Math.cos(a)); S.push(lip, kind); if (i) { const b = at + (i - 1) * ns + j, c = at + (i - 1) * ns + (j + 1) % ns; I.push(b, c, b + ns, c, c + ns, b + ns); } } }); };
     strip([0, 1.4, 2.4, 0].map((R, i) => a => [i === 3 ? eOf(1, a) : R, 0, 1, 0, 0]));   // (kind: 0 the floor, 1 to 5 a terrace, 9 what lies beyond; lip: how far under its edge, or, less than 0, behind it)
     for (let k = 1; k < ROWS; k++) { strip([a => [eOf(k, a), yOf(k - 1, a), 0, yOf(k, a) - yOf(k - 1, a), k], a => [eOf(k, a), yOf(k, a) - .010, 0, .010, k], a => [eOf(k, a) + .010, yOf(k, a), 1, 0, k], a => [eOf(k + 1, a), yOf(k, a), 1, eOf(k, a) - eOf(k + 1, a), k]]); }
     strip([[5.35, 1], [6.6, .86], [9, .4], [12.4, 0]].map(([R, h]) => a => [R, yOf(5, a) * h, 1, 0, 9]).concat([[12.6, 1.5], [12.6, 2.4], [12.4, 3.8], [11.7, 6], [10.2, 8.6], [7.6, 11], [4, 12.6], [0, 13.1]].map(([R, y]) => () => [R, y, 1, 0, 9])));
     // what the flames lay on the stone round each: along a terrace, a picture of how near the next one is
-    const TW = 1024, T = new Float32Array(TW * 8); for (const p of P) { const c = Math.cos(p.a), n = Math.sin(p.a), lx = p.x + c * p.side * (.058 + .014 * p.s) + n * .066, lz = p.z - n * p.side * (.058 + .014 * p.s) + c * .066, la = Math.atan2(lx, -lz), lr = Math.hypot(lx, lz); for (let j = -60; j <= 60; j++) { const i = Math.round((la / (2 * Math.PI) + .5) * TW) + j, d = ((i + .5) / TW - .5 - la / (2 * Math.PI)) * 2 * Math.PI * lr, m = ((i % TW) + TW) % TW; T[p.row * TW + m] += .72 * Math.exp(-d * d * 46) + .28 * Math.exp(-d * d * 420); } }
+    const TW = 1024, T = new Float32Array(TW * 8); for (const p of P) { if (loadLate()) yield; const c = Math.cos(p.a), n = Math.sin(p.a), lx = p.x + c * p.side * (.058 + .014 * p.s) + n * .066, lz = p.z - n * p.side * (.058 + .014 * p.s) + c * .066, la = Math.atan2(lx, -lz), lr = Math.hypot(lx, lz); for (let j = -60; j <= 60; j++) { const i = Math.round((la / (2 * Math.PI) + .5) * TW) + j, d = ((i + .5) / TW - .5 - la / (2 * Math.PI)) * 2 * Math.PI * lr, m = ((i % TW) + TW) % TW; T[p.row * TW + m] += .72 * Math.exp(-d * d * 46) + .28 * Math.exp(-d * d * 420); } }
     const px = new Uint8Array(4 * TW * 8); for (let i = 0; i < TW * 8; i++) px[4 * i] = 255 * Math.min(1, T[i]); const tex = new THREE.DataTexture(px, TW, 8, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I);
     const m = FX.solid(set, { geo: g, side: THREE.FrontSide, uniforms: Object.assign({ uFlames: { value: tex } }, U), head: 'STEP_V\nvarying vec2 vS;\n' + HEAD, fhead: 'uniform sampler2D uFlames;', move: 'vS = aS; if (uAR > 0.5 && (aS.y < 0.5 || aS.y > 8.5)) on = 0.0;', body: `
@@ -65,6 +67,7 @@ float breath(float s) { return 1.0 + 0.05 * sin(uT * (0.90 + 0.35 * s) + s * 40.
     FX.over(m); m.depthWrite = true;   // (it comes in over the place that was before, sets/place.js, and goes from before the next one)
     m.vertexShader = m.vertexShader.replace('STEP_V', 'attribute vec2 aS;'); m.fragmentShader = m.fragmentShader.replace('STEP_V', '');
     const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = -80; set.group.add(e); }
+  yield;
   // ================================================================ the slides, and once more upside down in the floor before them
   const PO = MODELS.arr('people', 'pos'), NO = MODELS.arr('people', 'nrm'), IX = MODELS.arr('people', 'idx'), tiles = Array.from({ length: 256 }, (_, i) => i);   // (which piece lies on which slide: by lot, none twice the same way round, none near its own likeness)
   for (let i = 0; i < 256; i++) { let j = i; for (let q = 0; q < 60; q++) { j = i + Math.floor(r() * (256 - i)); let ok = true; for (let b = Math.max(0, i - 26); b < i; b++) if ((tiles[b] & 63) === (tiles[j] & 63)) { ok = false; break; } if (ok) break; } const t = tiles[i]; tiles[i] = tiles[j]; tiles[j] = t; }
@@ -108,6 +111,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
   { // in the stone: each point where the look at its mirror image meets the terrace it stands on; only what is near its flame, and only on the terraces you look down on
     const m = FX.add(glassy(RING, { side: THREE.BackSide, move: PUT + ' vQ.y = min(vQ.y, 0.17); g.y = vQ.y; vE.y = -vE.y; vec3 mq = vec3(at0.x, st - g.y, at0.z) + vec3(g.x, 0.0, g.z), ey = fxEye(); float ms = (ey.y - st) / max(ey.y - mq.y, 1e-3); p = mix(ey, mq, ms); p.y = st + 0.0015; n.y = -n.y; if (uAR > 0.5 || ey.y < st + 0.12 || q0 < 1.0) on = 0.0; vR.y = iLo;',
       body: 'if (length(vP.xz) < vR.y) discard; float e = 1.0 - max(V.y, 0.0), fr = 0.10 + 0.90 * e * e * e * e, dn = 1.0 - vQ.y / 0.17; vec4 s = fxSlide(vWv.x, vR.x, 0.0); gl_FragColor = vec4(fxFin(s.rgb * (fr * 1.1 * uA * dn * dn)), 0.0); return;' })), e = new THREE.Mesh(RING, m); e.frustumCulled = false; e.renderOrder = 43; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -20; set.group.add(e); }
+  yield;
   // ================================================================ the lights: a drop of glass with a flame's light in it, its glow, the light it lays on the floor
   const LV = Float32Array.from({ length: 4 * N }), FV = new Float32Array(4 * N), at = i => { const p = P[i], c = Math.cos(p.a), s = Math.sin(p.a), x = p.side * (.058 + .014 * p.s), z = .066; return [p.x + c * x + s * z, p.y, p.z - s * x + c * z]; };
   P.forEach((p, i) => { const g = i === FOL, f = g ? from(0) : i && i < FIRST ? from(i) : [0, 0, 0]; FV.set([f[0], f[1], f[2], g ? 2 : i && i < FIRST ? 1 : 0], 4 * i);   // (2: the gold one, out of the white scar)
@@ -128,26 +132,31 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
   { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); const A = new Float32Array(4 * N), C = new Float32Array(3 * N); for (let i = 0; i < N; i++) { const q = at(i); A.set([q[0], q[1], q[2], .22], 4 * i); C.set([P[i].lo - .010, P[i].hi, P[i].sl], 3 * i); } g.setAttribute('iP', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(C, 3)); give(g); g.instanceCount = N;
     const m = FX.add(FX.solid(set, { geo: g, uniforms: U, head: 'LAY_V\n' + HEAD + 'varying vec4 vQ;', move: 'vQ = vec4(position.xz, iR.xy); float lamp = smoothstep(0.90, 1.0, uSort) * waveAt(iL.x).x * (1.0 - 0.8 * goAt(iL.x, iL.y)) * lampAt(iL.x) * breath(iL.y) * (iF.w > 1.5 ? 1.3 * (1.0 - smoothstep(0.0, 0.3, 1.0 - uDim)) : uDim) * (iF.w > 0.5 ? smoothstep(0.80, 1.0, uRing) : 1.0), rr = length(iP.xz); p = iP.xyz + position * iP.w; p.y += 0.002 + iR.z * dot(position.xz * iP.w, vec2(-iP.z, iP.x) / rr); vTint = lamp; if (lamp <= 0.0 || fxEye().y < iP.y + 0.12) on = 0.0;', body: 'float q = dot(vQ.xy, vQ.xy); if (q > 1.0) discard; float R = length(vP.xz); if (R < vQ.z || R > vQ.w) discard; float e = 1.0 - q; e *= e; vec3 c = WARM * (vTint * e * (0.018 * exp2(-q * 2.0) + 0.16 * exp2(-q * 19.0))); gl_FragColor = vec4(fxFin(c * vOn * mix(1.0, 1.6, uAR)), 0.0); return;', side: THREE.DoubleSide }));
     m.vertexShader = m.vertexShader.replace('LAY_V', 'attribute vec4 iP, iL, iF; attribute vec3 iR; varying float vTint;'); m.fragmentShader = m.fragmentShader.replace('LAY_V', 'varying float vTint;'); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -8; const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 42; set.group.add(e); }
+  yield;
   // ================================================================ the one that is followed: a slide of the ring like the others till they go dark; then out to you, its slice fading from the glass, and down to lie where the bench's slide lies
   const bench = typeof GL !== 'undefined' && GL.sets && GL.sets.bench && GL.sets.bench.api ? GL.sets.bench.api() : null, LIE = Object.assign({ at: [.86, -.38, .12], long: .80 }, bench && bench.slide), F = P[FOL], ONE = slab(1, (i, A, B) => { A.fill(0); B.set([0, tiles[FOL], F.s * F.side, 0], 0); });
   const uOne = { uShow: { value: new THREE.Vector4(1, 1, 0, 0) }, uTis: { value: 1 }, uInv: { value: new THREE.Matrix4() } };   // (uShow: how full of light, how bright, how far the wave has passed it, its place in the order)
   const one = new THREE.Mesh(ONE, FX.over(glassy(ONE, { uniforms: uOne, move: `vQ = vec3(position.x, position.y + ${(H / 2).toFixed(4)}, position.z); vL = normal; vI = iS; vR = vec2(uShow.x, 0.0); vWv = uShow.yzw; vE = (uInv * vec4(fxEye(), 1.0)).xyz + vec3(0.0, ${(H / 2).toFixed(4)}, 0.0);`,
     body: 'vec3 nn = normalize(vN); vec4 s = fxSlide(vWv.x, vR.x, 0.0); s.rgb += textureLod(uEnv, reflect(-V, nn), 1.5).rgb * 0.05 * (1.0 - TIS); gl_FragColor = vec4(fxFin(s.rgb * uA), s.a * uA); return;' }))), uShow = uOne.uShow.value; one.frustumCulled = false; one.renderOrder = 47.5; one.matrixAutoUpdate = false; set.group.add(one);
   for (const k of ['vertexShader', 'fragmentShader']) one.material[k] = one.material[k].replace('void main()', 'uniform vec4 uShow; uniform mat4 uInv;\nvoid main()');
-  const UP = new THREE.Vector3(0, 1, 0), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))), QT = new THREE.Quaternion(), E1 = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), hand = glow.material.uniforms.uHand.value;
+  const UP = new THREE.Vector3(0, 1, 0), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))), QT = new THREE.Quaternion(), E1 = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), hand = glow.material.uniforms.uHand.value, Q = { x: 0, y: 0, z: 0, s: 1, q: 1, c: 1, n: 0 };
   // (GL.seat: the tools' pictures from the headset's seat, src/pages.mjs)
   const seated = () => (typeof XR !== 'undefined' && XR.on) || (typeof GL !== 'undefined' && !!GL.seat), sst = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1)), exp2 = x => Math.pow(2, x);
   // k: how far it has gone (people_pick); down: how high your eyes are; turn: how far the ring is turned; sort, wave: the ring's own numbers
-  function take(k, down, turn, sort, wave, on, t) {
+  function pose(k, down, turn, sort) {   // (Q: its place, turn and size in the scene's own frame)
     // in the ring: the same sums as its fellows' (PUT)
     let x = F.x, y = F.y, z = F.z, tw = F.a, q = 1; if (sort < 1) { q = smooth(clamp(sort * 1.7 - .7 * F.j[3], 0, 1)); const A = F.a0 + F.j[0] * (1 - q), up = Math.sin(Math.PI * q), RR = lerp(F.j[1], F.R, q) - .35 * up * ((F.j[3] * 5.3) % 1); x = RR * Math.sin(A); y = lerp(F.j[2], F.y, q) + (.22 + .40 * ((F.j[3] * 9.1) % 1)) * up; z = -RR * Math.cos(A); tw -= F.j[0] * (1 - q) - .9 * up * (F.j[3] - .5); }
     const u = smooth(k), c = Math.cos(turn), n = Math.sin(turn), wx = c * x + n * z, wz = -n * x + c * z;   // (where that is when the ring's turn is taken out: the scene's own frame, which the bench shares)
     const v = 1 - u, a = v * v * v, b = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u, M1 = [wx * .55, down + .10, wz * .55 - .35], M2 = [.35, down + .12, -BACK + .25], A2 = [LIE.at[0], LIE.at[1] + down, LIE.at[2] - BACK];
     const px = a * wx + b * M1[0] + d * M2[0] + e * A2[0], py = a * (y + H / 2) + b * M1[1] + d * M2[1] + e * A2[1], pz = a * wz + b * M1[2] + d * M2[2] + e * A2[2], sc = lerp(1, LIE.long / H, sst(.35, 1, k));
     Q0.setFromAxisAngle(UP, tw + turn); Q1.setFromEuler(E1.set(-.20, .18, .10)); QT.copy(Q0); if (u > 0) { if (u < .5) QT.slerp(Q1, sst(0, .5, u)); else QT.copy(Q1).slerp(Q2, sst(.5, 1, u)); }
+    Q.x = px; Q.y = py; Q.z = pz; Q.s = sc; Q.q = q; Q.c = c; Q.n = n; return Q;
+  }
+  function take(k, down, turn, sort, wave, on, t) {
+    const { x: px, y: py, z: pz, s: sc, q, c, n } = pose(k, down, turn, sort);
     one.position.set(c * px - n * pz, py, n * px + c * pz); one.quaternion.setFromAxisAngle(UP, -turn).multiply(QT); one.scale.setScalar(sc); one.updateMatrix(); uOne.uInv.value.copy(one.matrix).invert();
     const kk = F.on, dw = wave * 1.16 - .05 - kk, wv = wave < 0 ? 1 : lerp(.13, .85 + 2.3 * exp2(-Math.max(dw, 0) * 26), sst(-.012, .016, dw)), fill = clamp((on - kk * .95 - .012) / .075, 0, 1) * sst(.86, 1, uRing.value);
-    uShow.set(fill, (sort < 1 ? lerp(.62, wave < -.5 ? .55 : .13, q) + .75 * Math.sin(Math.PI * q) : wv) * (1 + .05 * Math.sin(t * 1.1)) * (1 + .75 * sst(0, .25, k)), wave < 0 ? 0 : sst(0, .05, dw), kk); uOne.uTis.value = 1 - sst(.42, .80, k);
+    uShow.set(fill, (sort < 1 ? lerp(.62, wave < -.5 ? .55 : .13, q) + .75 * Math.sin(Math.PI * q) : wv) * (1 + .05 * Math.sin(t * 1.1)) * (1 + .75 * sst(0, .25, k)), wave < 0 ? 0 : sst(0, .05, dw), kk); uOne.uTis.value = 1 - sst(.12, .44, k);
     // its gold light stays at its foot, inside the glass
     _p.set(F.side * (.058 + .014 * F.s) * (1 - .6 * sst(0, .3, k)), -H / 2 + .020, .066 * (1 - sst(0, .3, k))).applyQuaternion(one.quaternion).multiplyScalar(sc).add(one.position); hand.set(_p.x, _p.y, _p.z, k > .001 ? Math.max(k, .002) : 0);
   }
@@ -174,7 +183,7 @@ vec4 fxSlide(float lit, float full, float clean) {   // its light laid over what
     xr: { unit: 1, seat: 'seat' },
     controls: [],
     explore: () => ({ people_on: 1, people_ring: 1, people_pick: 0, people_walk: 0, people_sort: 1, people_wave: -1, people_give: 0 }),
-    api: () => ({ n: N, groups: GR.map(g => g.n) }),
+    api: () => ({ n: N, groups: GR.map(g => g.n), stop: (at, q) => { const h = down(), w = seated() ? SEAT : -82 * D2R; pose(.5, h, w, 1); at.set(Q.x, Q.y - h, Q.z + BACK); q.copy(QT); return Q.s * H; } }),   // (stop: where the followed slide stands half way, and how long it is there: the bench takes it from there)
   });
-};
+});
 SETS.people.prep = ms => MODELS.prep('people', ms);

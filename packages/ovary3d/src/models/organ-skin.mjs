@@ -11,15 +11,19 @@ export const SKIN = 1024;
 // a direction as a place in the round picture (equal areas; the edge of the half is at radius 1 of R1), and back
 const R1 = .94, toUV = d => { const k = R1 / Math.sqrt(1 + Math.abs(d[2])); return [.5 + .5 * d[0] * k, .5 - .5 * d[1] * k]; };
 const fromUV = (u, v, s) => { const x = (2 * u - 1) / R1, y = -(2 * v - 1) / R1, q = x * x + y * y, z = 1 - q, k = Math.sqrt(Math.max(0, 2 - q)); return [x * k, y * k, s * z]; };
+// the skin's own unevenness, on top of the shape everything else knows (organ-plan.mjs, radius): low lumps and the little sunk places where eggs have gone out;
+// nothing of it at the cut's edge, where the two halves and the face meet
+const u1 = noise3(181), u2 = noise3(182), PITS = (() => { const r = rng(37), L = []; for (let i = 0; i < 40; i++) { const z = 2 * r() - 1, a = r() * TAU, q = Math.sqrt(1 - z * z), d = [q * Math.cos(a), q * Math.sin(a), z]; if (d[1] > .75) continue; L.push([d, .010 + .020 * r() ** 2, .055 + .075 * r(), r() * 9]); } return L; })();
+const shape = (d, o) => { const [x, y, z] = d, w = smooth(.04, .26, Math.abs(z)); let k = 1 + w * (.024 * fbm(u1, 3.1 * x, 3.1 * y, 3.1 * z, 2) + .008 * u2(9 * x, 9 * y, 9 * z)); for (const [b, a, q, s] of PITS) { const c = 1 - (b[0] * x + b[1] * y + b[2] * z); if (c > q * q * 3) continue; const e = Math.sqrt(2 * c) / q, U = F.cross(b, d), an = Math.atan2(U[0] + U[2], U[1]); k -= w * a * (o ? 1.25 : 1) * (Math.exp(-e * e * 2.4) * (1 + .35 * Math.cos(5 * an + s) * smooth(.15, .7, e)) - .22 * Math.exp(-((e - 1.15) ** 2) * 6)); } return radius(d, o) * k; };
 export function half(s, inner, seed) {   // s: 1 the lid, -1 the back; inner: how far apart its points stand
   const r = rng(seed), P = [], G = new Map(), key = (x, y) => Math.floor(x / inner) * 4096 + Math.floor(y / inner), put = (x, y) => { const k = key(x, y); (G.get(k) || G.set(k, []).get(k)).push([x, y]); P.push(x, y); }, near = (x, y, d) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of G.get(key(x + i * inner, y + j * inner)) || []) if (hyp(q[0] - x, q[1] - y) < d) return true; return false; };
   const OUT = 260; for (let i = 0; i < OUT; i++) { const a = i / OUT * TAU; put(Math.cos(a), Math.sin(a)); } for (let i = 0; i < OUT; i++) { const a = (i + .5) / OUT * TAU; put(.985 * Math.cos(a), .985 * Math.sin(a)); }
   for (let t = 0; t < 400000; t++) { const x = 2 * r() - 1, y = 2 * r() - 1; if (hyp(x, y) > .975 || near(x, y, inner * .86)) continue; put(x, y); }
-  const T = delaunay(P), n = P.length / 2, pos = [], at = (x, y, o) => { const q = x * x + y * y, k = Math.sqrt(Math.max(0, 2 - q)), d = [x * k, y * k, s * (1 - q)], l = hyp(...d), e = d.map(v => v / l), R = radius(e, o); return [e, e.map(v => v * R)]; };
+  const T = delaunay(P), n = P.length / 2, pos = [], at = (x, y, o) => { const q = x * x + y * y, k = Math.sqrt(Math.max(0, 2 - q)), d = [x * k, y * k, s * (1 - q)], l = hyp(...d), e = d.map(v => v / l), R = shape(e, o); return [e, e.map(v => v * R)]; };
   const old = [], uv = []; for (let i = 0; i < n; i++) { const [d, p] = at(P[2 * i], P[2 * i + 1], 0), [, q] = at(P[2 * i], P[2 * i + 1], 1); pos.push(...p); old.push(...q); uv.push(...toUV(d)); }
   const idx = []; for (const [a, b, c] of T) if (s > 0) idx.push(a, b, c); else idx.push(a, c, b);
   // the true normal from the shape itself, so that the two halves meet without a seam
-  const nrmOf = o => { const N = new Float32Array(3 * n), e = 2e-3, W = (d, o) => { const l = hyp(...d); d = d.map(v => v / l); const R = radius(d, o); return d.map(v => v * R); }; for (let i = 0; i < n; i++) { const [d] = at(P[2 * i], P[2 * i + 1], o), [a, b] = F.onb(d), q = (u, k) => W(d.map((v, j) => v + k * e * u[j]), o), A = F.sub(q(a, 1), q(a, -1)), B = F.sub(q(b, 1), q(b, -1)); let c = F.norm(F.cross(A, B)); if (F.dot(c, d) < 0) c = F.mul(c, -1); N.set(c, 3 * i); } return N; };
+  const nrmOf = o => { const N = new Float32Array(3 * n), e = 2e-3, W = (d, o) => { const l = hyp(...d); d = d.map(v => v / l); const R = shape(d, o); return d.map(v => v * R); }; for (let i = 0; i < n; i++) { const [d] = at(P[2 * i], P[2 * i + 1], o), [a, b] = F.onb(d), q = (u, k) => W(d.map((v, j) => v + k * e * u[j]), o), A = F.sub(q(a, 1), q(a, -1)), B = F.sub(q(b, 1), q(b, -1)); let c = F.norm(F.cross(A, B)); if (F.dot(c, d) < 0) c = F.mul(c, -1); N.set(c, 3 * i); } return N; };
   const m = F.mesh(pos, idx, { uv, nrm: nrmOf(0) }), mo = F.mesh(old, idx, { nrm: nrmOf(1) }); m.patched = true; return { m, mo, n };
 }
 // ---- the picture
@@ -29,7 +33,7 @@ export function paintSkin() {
     const [a, b, c] = fromUV((x + .5) / S, (y + .5) / S, 1), k = y * S + x, w = .5 * fbm(n1, 5 * a, 5 * b, 5 * c, 2);
     // low swellings, fine unevenness that breaks the shine, a few pits
     const peel = fbm(n2, 15 * a + w, 15 * b, 15 * c, 3), fine = fbm(n3, 46 * a, 46 * b, 46 * c, 2), pit = smooth(.52, .75, n1(13 * a + 3, 13 * b, 13 * c)) * smooth(-.1, .4, n2(4 * a, 4 * b, 4 * c));
-    H[k] = 10 * w + 5.2 * peel + 1.3 * fine - 6.0 * pit; T[k] = .53 + .07 * fbm(n1, 3 * a + 7, 3 * b, 3 * c, 4) + .03 * peel - .06 * pit;
+    H[k] = 10 * w + 5.2 * peel + .8 * fine - 9.0 * pit; T[k] = .53 + .07 * fbm(n1, 3 * a + 7, 3 * b, 3 * c, 4) + .03 * peel - .06 * pit;
   }
   // vessels: trees that come over the hilum and run out over the skin, dividing, thinner and thinner; some lie deep, some rise and go under
   const dab = (x, y, w, a, soft) => { const R = Math.ceil(w + soft + 1); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const xi = Math.round(x) + i, yi = Math.round(y) + j; if (xi < 0 || yi < 0 || xi >= S || yi >= S) continue; const d = hyp(xi - x, yi - y), g = a * (1 - smooth(w - .5 * soft - .3, w + .5 * soft + .7, d)), k = yi * S + xi; if (g > D[k]) D[k] = g; } };
@@ -65,9 +69,9 @@ if (process.argv[1] && process.argv[1].endsWith('organ-skin.mjs')) {
   // ---- the store: the resting follicles, in the outermost cortex only, uneven, in clusters. First those of the cut, in the order they stay (the last one goes last)
   const N = 9000, r = rng(909), cl = noise3(95), cl2 = noise3(96), pos = new Int16Array(3 * N), more = new Uint8Array(4 * N), L = [];
   while (L.length < N) {
-    const dep = .009 + .080 * r() ** 1.7 * (.5 + .9 * r()), a = r() * TAU, R = rimAt(a), x = Math.cos(a) * (R - dep), y = Math.sin(a) * (R - dep); if (Math.sin(a) > .80 || FEATS.some(f => hyp(x - f.x, y - f.y) < f.r * 1.12 + .004)) continue;
+    const dep = .0215 + .082 * r() ** 1.5 * (.5 + .9 * r()), a = r() * TAU, R = rimAt(a), x = Math.cos(a) * (R - dep), y = Math.sin(a) * (R - dep); if (Math.sin(a) > .80 || FEATS.some(f => hyp(x - f.x, y - f.y) < f.r * 1.12 + .004)) continue;
     const den = smooth(-.42, .30, fbm(cl, 3.4 * x, 3.4 * y, 1, 2)) * (.22 + .78 * smooth(-.25, .30, cl2(17 * x, 17 * y, 2))); if (r() > den) continue;
-    L.push([[x, y, dish(x, y) + .0008], clamp(.5 + (rimAt(a, 1) - R) / .32), .72 + .56 * r(), r(), 1]);
+    L.push([[x, y, dish(x, y) + .0008], clamp(.5 + (rimAt(a, 1) - R) / .32), .50 + .80 * r() ** 1.6, r(), 1]);
   }
   for (let i = 0; i < N; i++) { const j = i + Math.floor(r() * (N - i)), t = L[i]; L[i] = L[j]; L[j] = t; }
   L.forEach(([p, sh, si, tone, out], i) => { for (let k = 0; k < 3; k++) pos[3 * i + k] = Math.round(p[k] * 32000); more.set([Math.round(255 * sh), Math.round(255 * si / 1.3), Math.round(255 * tone), out * 255], 4 * i); });

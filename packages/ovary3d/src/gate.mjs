@@ -2,7 +2,7 @@
 // drawn by themselves over the example package, one at a time, there and back with the empty eye between, each measured.
 //   node packages/ovary3d/src/gate.mjs plan <out.json> [names,...]      then: node tools/bench/bench.mjs run <out.json> --hs <name>
 //   node packages/ovary3d/src/gate.mjs read <record.json>               (bench.mjs show <id> --json > record.json)
-// A script job (tools/bench/SPEC.md 14): look.js without its comments travels in it, so nothing has to be deployed.
+// A script job (tools/bench/SPEC.md 14): away.js and look.js without their comments travel in it, so nothing has to be deployed.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -76,7 +76,7 @@ async function gate(api, args) {
 
 const [cmd, file, names] = process.argv.slice(2);
 if (cmd === 'plan') {
-  const look = bare(fs.readFileSync(path.join(here, 'sets', 'look.js'), 'utf8').replace(/if \(typeof module[^\n]*\n?/, ''));
+  const look = bare(['away.js', 'look.js'].map(f => fs.readFileSync(path.join(here, 'sets', f), 'utf8').replace(/if \(typeof module[^\n]*\n?/, '')).join('\n'));
   const code = look + '\nconst gate = ' + bare(gate.toString()) + ';\nreturn await gate(api, args);';
   new (Object.getPrototypeOf(async function () {}).constructor)('api', 'args', code);
   const N = names ? names.split(',') : ['back', 'solid', 'coat', 'thin', 'grain', 'glass', 'net', 'netnear', 'trisA', 'trisB'];

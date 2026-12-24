@@ -24,9 +24,9 @@ const fail = m => { console.log(m); process.exit(1); };
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md); 'data' is the story's data and the numbers it
 // quotes (sets/data.js, a file that is not a set: first)
 // Here: the study's numbers and their lines from The aging ovary, unchanged (OVARY_DATA; OVARY_TREND, the first part of its look.js), what this
-// story counts from them (data), the light and materials (look), the model files' reader (models), the page's camera effects (lens); then the
+// story counts from them (data), the work a Worker does (away), the light and materials (look), the model files' reader (models), the load in small steps (calm), the page's camera effects (lens); then the
 // eight sets and what stands round them (place).
-const SETS = ['ovary/data', { use: 'ovary/look', upTo: 'const OVARY_LOOK' }, 'data', 'look', 'models', 'lens', 'stain', 'eggk', 'organ', 'egg', 'room', 'mark', 'people', 'bench', 'page', 'grove', 'place'];
+const SETS = ['ovary/data', { use: 'ovary/look', upTo: 'const OVARY_LOOK' }, 'data', 'away', 'look', 'models', 'calm', 'lens', 'stain', 'eggk', 'organ', 'egg', 'room', 'mark', 'people', 'bench', 'page', 'grove', 'place'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
