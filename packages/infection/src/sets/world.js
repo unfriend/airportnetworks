@@ -65,10 +65,10 @@ const TRIP = (() => {
   }
   const turn = (q, v, o) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * tx + y * tz - z * ty; o[1] = v[1] + w * ty + z * tx - x * tz; o[2] = v[2] + w * tz + x * ty - y * tx; return o; };
   const LEVELS = [], sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  // how much of a level is there: its widths, and, where it is said, how near the focus must be (metres)
+  // how much of a level is there: its widths, and, where it is said, how near the focus must be (metres; and view units more, far: 40)
   function share(o, p) {
     const [a, b, c, d] = o.lw; let s = Math.min(a === b ? 1 : sm((a - p.lw) / (a - b)), c === d ? 1 : sm((p.lw - d) / (c - d)));
-    if (o.near) { const r = Math.hypot(p.f[0] - o.at[0], p.f[1] - o.at[1], p.f[2] - o.at[2]); if (r > o.near + 40 * p.w) s = 0; }
+    if (o.near) { const r = Math.hypot(p.f[0] - o.at[0], p.f[1] - o.at[1], p.f[2] - o.at[2]); if (r > o.near + (o.far || 40) * p.w) s = 0; }
     if (o.when && !o.when.some(([x, y]) => p.at >= x && p.at <= y)) s = 0;
     return s;
   }
