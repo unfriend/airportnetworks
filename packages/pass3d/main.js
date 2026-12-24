@@ -837,6 +837,7 @@ void main() {
 }`;
   const cells = new THREE.Mesh(g); cells.name = 'cells'; cells.renderOrder = -2; LK.show(set, cells, soft => LK.mat(set, VS, FS, u, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} }));
   // what lies under them: wet, red, with fibres every way
+  const RB = pts.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) - .04;   // (the layer below ends under the outermost cells)
   const bg = new THREE.PlaneGeometry(7.6, 7.6, 72, 72); bg.rotateX(-Math.PI / 2); const bed = new THREE.Mesh(bg); bed.name = 'the layer below'; bed.renderOrder = -1;
   LK.show(set, bed, soft => LK.mat(set, `uniform vec3 uKey; varying vec3 vN, vP, vK, vY; varying vec2 vO; ${GL_}${LK.GLSL.HAZE} void main() { vec3 p = position; float d = abs(p.z - wv(p.x)); p.y = hill(p.xz) - .045 - .055 * smoothstep(.36, .10, d); vO = p.xz; vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * vec3(0., 1., 0.); vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); }`,
     `uniform float uA; varying vec3 vN, vP, vK, vY; varying vec2 vO; ${LK.GLSL.ROUND}${LK.GLSL.FIN}${LK.GLSL.LIGHT}
@@ -846,7 +847,7 @@ void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  if (length(vO - uRound.xz) > uRound.w * .93) discard;
+  if (length(vO) > ${RB.toFixed(3)} || length(vO - uRound.xz) > uRound.w * .93) discard;
   float f = fb(vO), n = ns(vO * 9.); vec3 N = normalize(vN + (dFdx(f) * normalize(dFdx(vP)) + dFdy(f) * normalize(dFdy(vP))) * -.5), V = normalize(-vP); vec3 alb = mix(vec3(.085, .008, .010), vec3(.30, .075, .060), f * .75) * (.7 + .6 * n); vec3 c = lit(alb, N, V, vK, vY, .55 + .45 * f, .7, .8, .1, .85); gl_FragColor = fin(dusk(veil(c), uA), 1.); }`, u, { defines: soft ? { DISSOLVE: 1 } : {} }));
   // ------------------------------------------------------------------------------------------------ the lights --
   const fly = DOTS.fly(set, { c0: '#ff9a5a', c1: '#ffd9a0', s0: .030, s1: .034, swirl: .30, seed: 23 }), T = fly.to; pts.forEach((p, i) => { T[3 * i] = p[0]; T[3 * i + 1] = hill(p[0], p[1]) + .06; T[3 * i + 2] = p[1]; }); let paired = false;
