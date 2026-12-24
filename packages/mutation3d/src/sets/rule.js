@@ -43,7 +43,7 @@ SETS.rule = function (K) {
       marks.geometry.attributes.aBall.needsUpdate = marks.geometry.attributes.aTint.needsUpdate = true; hal.m.geometry.attributes.aC.needsUpdate = true; hal.put(4, home.x, home.y, home.z, all > .9 && u > .9 ? .5 * sm((u - .9) * 10) : 0, 1.3); hal.done(); ties.userData.ib.needsUpdate = true; ties.visible = n > .5 && all < .99;
     },
     anchors: { A: C[0].clone().add(out[0]).multiplyScalar(1.12).toArray(), C: C[1].clone().add(out[1]).multiplyScalar(1.12).toArray(), G: C[2].clone().add(out[2]).multiplyScalar(1.12).toArray(), T: C[3].clone().add(out[3]).multiplyScalar(1.12).toArray(), home: home.toArray(), big: [0, .84, 0], small: [0, -.90, 0], kA: [-.62, .92, 0], kG: [.62, .92, 0], kC: [-.62, -.98, 0], kT: [.62, -.98, 0] },
-    cam: { default: [-38, 12, 6.0, 0, .16, 0], kin: [0, 4, 3.8, 0, -.05, 0], flow: [-38, 10, 6.0, 0, .16, 0], path: [-44, 14, 6.0, 0, .16, 0], home: [-40, 20, 5.7, home.x * .4, home.y * .4 + .05, home.z * .4] },
+    cam: { default: [-38, 12, 6.4, 0, .22, 0], kin: [0, 4, 3.8, 0, -.05, 0], flow: [-38, 10, 6.5, 0, .24, 0], path: [-44, 14, 6.5, 0, .24, 0], home: [-40, 20, 5.7, home.x * .4, home.y * .4 + .05, home.z * .4] },
     controls: [{ key: 'see', label: 'Show', options: [['kin', 'Big and small'], ['flow', 'The swaps'], ['net', 'All mixes']] }, { key: 't', label: 'Time', options: [['0', 'None'], ['.25', 'A little'], ['.5', 'More'], ['1', 'Long enough']] }, { key: 'all', label: 'Start from', options: [['0', 'A'], ['1', 'All four']] }],
     explore(c) { const k = c.see; return { rule_kin: k === 'kin' ? 1 : 0, rule_flow: k === 'kin' ? 0 : 1, rule_net: k === 'net' ? 1 : 0, rule_t: k === 'net' ? +c.t : 0, rule_all: k === 'net' ? +c.all : 0 }; },
   });

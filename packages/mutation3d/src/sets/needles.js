@@ -43,7 +43,7 @@ SETS.needles = function (K) {
       mb.geometry.attributes.aBall.needsUpdate = true; const tv = clamp(S.needles_tubes, 0, 1); tb.visible = tv > .01; if (tb.visible) names.done(); tb.position.y = -.9 * (1 - sm(tv)); signs.on(0, 1); signs.on(1, 1); signs.on(2, 1); signs.on(3, 1);
     },
     anchors: { n1: [X[0], Y + R + .32, 0], n2: [X[1], Y + R + .32, 0], tubes: [0, T0 + TH + .36, TZ], A: [TX[0], T0 + TH + .30, TZ], C: [TX[1], T0 + TH + .30, TZ], G: [TX[2], T0 + TH + .30, TZ], T: [TX[3], T0 + TH + .30, TZ], word: [0, Y + R + .30, 0] },
-    cam: { default: [-14, 14, 3.7, 0, .10, .1], close: [-10, 6, 2.5, 0, .36, 0], one: [-16, 8, 1.85, X[0] + .16, .30, 0], tubes: [10, 20, 2.6, 0, -.05, .4] },
+    cam: { default: [-14, 14, 3.7, 0, .10, .1], close: [-10, 6, 2.75, -.06, .42, 0], one: [-16, 8, 2.15, X[0] + .10, .40, 0], tubes: [10, 20, 2.6, 0, -.05, .4] },
     controls: [{ key: 'let', label: 'The needles hold', options: [['0', 'A'], ['1', 'C'], ['2', 'G'], ['3', 'T'], ['mix', 'A mix']] }, { key: 'n', label: 'Read it', options: [['0', 'Not yet'], ['1', 'Once'], ['40', '40 times']] }],
     explore(c) { const m = c.let === 'mix', l = +c.let; return { needles_a1: m ? lean[0] : l >> 1, needles_a2: m ? lean[1] : l & 1, needles_n: m ? +c.n : 0, needles_tubes: 1 }; },
   });

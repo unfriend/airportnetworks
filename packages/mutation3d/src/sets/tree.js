@@ -36,7 +36,7 @@ SETS.tree = function (K) {
   // the two tips that are shown to be cousins, and their ways down to the ancestor they share
   const up = i => { const o = []; for (let k = i; k !== TR.root; k = TR.nodes[k].parent) o.push(TR.nodes[k].branch); return o; }, tips = TR.nodes.filter(n => n.tip >= 0).map(n => n.id), ta = tips[0], tb = tips[3], A = up(ta), B = up(tb), PATH = new Set([...A.filter(b => !B.includes(b)), ...B.filter(b => !A.includes(b))]), met = TR.branches[A.filter(b => !B.includes(b)).pop()].from;
   ways.forEach((w, b) => { MP.push(w.getPointAt(UM)); MQ.push(new Q4().setFromUnitVectors(yA, w.getTangentAt(UM))); });
-  const texts8 = LK.words(set, { h: .092, list: [[word(TR.root), [pos(TR.root).x, y0 - .10, pos(TR.root).z]], ...tips.map((t, i) => { const p = pos(t); return [word(t), [p.x, p.y + (i % 2 ? .24 : .13), p.z]]; })] }, G);
+  const texts8 = LK.words(set, { h: .092, list: [[word(TR.root), [pos(TR.root).x, y0 - .10, pos(TR.root).z]], ...tips.map(t => { const p = pos(t); return [word(t), [p.x, p.y + .13, p.z]]; })] }, G);
   const pos0 = pos(TR.root), NR = TR.branches.length + 1, rb = new Float32Array(4 * NR), rt = new Uint8Array(4 * NR), runs = LK.balls(set, { ball: rb, tint: rt, light: new Uint8Array(2 * NR).fill(250), glow: .30 }), rink = LK.inks(set, { n: NR, text: ['A', 'C', 'G', 'T'], h: .10, near: .088 }, G), rgbL = ATOM.LCOL.map(LK.rgb); G.add(runs); runs.geometry.attributes.aTint.setUsage(THREE.DynamicDrawUsage); const rp = new V3();
   // how far along its way a branch is when the letters stand at height y
   const YT = ways.map(w => Array.from({ length: 33 }, (_, k) => w.getPointAt(k / 32).y)), uAt = (b, y) => { const a = YT[b]; for (let k = 1; k < 33; k++) if (a[k] >= y) return (k - 1 + (y - a[k - 1]) / Math.max(1e-6, a[k] - a[k - 1])) / 32; return 1; };
@@ -44,7 +44,7 @@ SETS.tree = function (K) {
   // the letters' names round the swap that is looked at closely
   const CB = [[-.06, .27, 0], [-.05, .36, 0], [-.06, .27, 0], [-.05, .36, 0]].map(a => new V3(...a)), nearS = rows.filter(r => r[8] === star.b + 1 && Math.hypot(r[1] * U - star.p.x, r[2] * U - star.p.y, r[3] * U - star.p.z) < .26), abc = LK.inks(set, { n: nearS.length, text: ['A', 'C', 'G', 'T'], h: .25 * U, near: .68 * U }, G); let abcWas = -1;
   set.uHz.value.set(3.4, .20, .5, 0); set.uEdge.value.set(1.55, 2.1, .0);
-  const anchors = { root: pt(TR.root), met: pt(met), swap: an(star.p) }; tips.forEach((t, i) => { const p = pt(t); anchors['tip' + i] = [p[0], p[1] + (i % 2 ? .36 : .25), p[2]]; });
+  const anchors = { root: pt(TR.root), met: pt(met), swap: an(star.p) }; tips.forEach((t, i) => { const p = pt(t); anchors['tip' + i] = [p[0], p[1] + .25, p[2]]; });
   // which branch a ray (in the set's own space) comes nearest to, and where a branch's middle is
   const mids = ways.map(w => { const p = w.getPointAt(.55); return [p.x, p.y + G.position.y, p.z]; }), dots = []; ways.forEach((w, b) => { const n = Math.ceil(LENS_[b] / .04); for (let k = 0; k <= n; k++) { const p = w.getPointAt(k / n); dots.push([p.x, p.y + G.position.y, p.z, b]); } });
   const branchAt = (O, D) => { let best = -1, near = 1e9; for (const [x, y, z, b] of dots) { const u = (x - O.x) * D.x + (y - O.y) * D.y + (z - O.z) * D.z, a = O.x + D.x * u - x, e = O.y + D.y * u - y, f = O.z + D.z * u - z; if (u > 0 && a * a + e * e + f * f < .0075 && u < near) { near = u; best = b; } } return best; };
@@ -54,7 +54,7 @@ SETS.tree = function (K) {
       const near1 = 1 - .72 * clamp(S.tree_abc, 0, 1), g = clamp(S.tree_grow, 0, 1), y = y0 + g * (top - y0 + .1); nuc.u.uGrow.value = g > .999 ? 1e6 : (y - y0) * yk; nuc.u.uFront.value = g > .999 ? 0 : 1.1; nuc.u.uMark.value = 2.0 * S.tree_mark; G.rotation.y = S.tree_turn;
       const pk = Math.round(S.tree_pick), pa = clamp(S.tree_path, 0, 1), po = clamp(S.tree_only, 0, 1), mc = clamp(S.tree_mach, 0, 1); for (let b = 0; b < 15; b++) who[b] = (1 - .80 * mc) * (1 - .38 * clamp(S.tree_mark, 0, 1)) * (1 - .93 * pa * (b && PATH.has(b - 1) ? 0 : 1) - (pk ? (b === pk ? 0 : .955 * po) : 0));
       swaps.forEach((s, i) => { sparks.put(swaps.length + i, s.p.x, s.p.y, s.p.z, y > s.p.y ? 1.6 * near1 * S.tree_mark * who[s.b + 1] * (1 - mc) : 0, .34); const age = (y - s.p.y) * 2.6, on = age <= 0 ? 0 : 1; sparks.put(i, s.p.x, s.p.y, s.p.z, on * (S.tree_mark * .26 * near1 * who[s.b + 1] * (.8 + .2 * Math.sin(t * 1.7 + i)) + (g < .999 ? 1.1 * Math.exp(-age * 5) : 0)), 1 + (g < .999 ? 1.2 * Math.exp(-age * 5) : 0)); }); sparks.done();
-      const wv = clamp(S.tree_words, 0, 1) * (1 - mc) * (g > .999 ? 1 : 0); texts8.on(0, wv * (1 - .85 * pa)); tips.forEach((n, i) => texts8.on(i + 1, wv * (pa && n !== ta && n !== tb ? 1 - .93 * pa : 1))); texts8.done();
+      const wv = clamp(S.tree_words, 0, 1) * (1 - mc) * (g > .999 ? 1 : 0); texts8.on(0, wv * (1 - .85 * pa)); tips.forEach((n, i) => texts8.on(i + 1, wv * (pa && n !== ta && n !== tb ? 1 - .93 * pa : 1))); texts8.done(); set.lens = 1 - .8 * wv;
       const av = clamp(S.tree_abc, 0, 1); if (av !== abcWas) { abcWas = av; nearS.forEach((r, i) => { rp.copy(CB[r[0]]).applyQuaternion(r[4]); abc.put(i, r[0], r[1] * U + rp.x * U, r[2] * U + rp.y * U, r[3] * U + rp.z * U, av); }); abc.done(av > .01); }
       // the machines come up one after the other, from the root; each turns while its letter is in it
       mach.m.visible = mc > .01; const go = clamp(S.tree_run, 0, 1), yr = y0 + go * (top + .02 - y0); if (mc > .01) { MP.forEach((p, b) => { const f = sm(mc * 2 - (p.y - y0) / (top - y0)); mq.copy(MQ[b]).multiply(mq2.setFromAxisAngle(yA, b * 1.3 + 2.2 * sm((yr - p.y + .35) / .7))); mach.put(b, p.x, p.y, p.z, mq, Math.max(1e-4, f)); }); mach.done(); }
@@ -62,7 +62,7 @@ SETS.tree = function (K) {
           const r = .086 * on * sm(mc * 3); rb[4 * b] = rp.x; rb[4 * b + 1] = rp.y; rb[4 * b + 2] = rp.z; rb[4 * b + 3] = r; for (let k = 0; k < 3; k++) rt[4 * b + k] = 255 * Math.sqrt(rgbL[l][k]); rink.put(b, l, rp.x, rp.y, rp.z, on); } runs.geometry.attributes.aBall.needsUpdate = runs.geometry.attributes.aTint.needsUpdate = true; } rink.done(runs.visible);
     },
     anchors,
-    cam: { default: [-24, 7, 6.2, 0, .02, 0], fork: [-20, 4, 1.25, 0, pt(TR.root)[1] + .05, 0], low: [-30, -8, 3.6, 0, -.1, 0], swap: [-20, 8, .95, ...an(star.p)], crown: [-30, 24, 3.4, 0, .5, 0], path: [-10, 8, 5.2, 0, .10, 0] },
+    cam: { default: [-24, 18, 6.7, 0, .03, 0], fork: [-20, 6, 1.45, 0, pt(TR.root)[1] - .02, 0], low: [-30, -8, 3.6, 0, -.1, 0], swap: [-20, 8, .95, ...an(star.p)], crown: [-30, 24, 3.4, 0, .5, 0], path: [-10, 18, 6.3, 0, .10, 0] },
     controls: [{ key: 'mark', label: 'Swapped letters', options: [['on', 'Glow'], ['off', 'As they are']] }],
     explore(c) { return { tree_grow: 1, tree_mark: c.mark === 'off' ? 0 : 1, tree_path: 0, tree_words: 1 }; },
   });

@@ -18,7 +18,7 @@ function sceneNote() {
   if (k === 'machine') { const l = +cv(k, 'let'), t = cv(k, 't'), len = t === 'br' ? (isBr(X.br) ? TREE3.branches[X.br].len : .45) : +t, p = MM.path(MM.DEFAULT, l, len); return T('x.machine', LET4[l], ...LET4.map((c, i) => c + ' ' + pct(p[i]))); }
   if (k === 'needles') { const m = GL.sets.needles, v = cv(k, 'let'); if (v !== 'mix') return T('x.needles.pure', LET4[+v], +v >> 1, +v & 1); const n = +cv(k, 'n'), c = [0, 0, 0, 0]; for (let i = 0; i < n; i++) c[m.read[i]]++; return n ? T('x.needles.read', n, ...c) : T('x.needles.mix', ...Array.from(m.mix, pct)); }
   if (k === 'stem') { const n = +cv(k, 'n'); return n ? T('x.stem', n, num(MM.combos(n)), MM.qubits(n)) : T('x.stem.none'); }
-  return k === 'tree' || k === 'copy' || k === 'fields' || k === 'rule' ? T('x.' + k) : '';
+  return k === 'tree' || k === 'copy' || k === 'fields' || k === 'rule' || k === 'you' ? T('x.' + k) : '';
 }
 const PANES = {
   tree: () => {

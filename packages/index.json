@@ -1165,7 +1165,7 @@
       "kick": "The mutation machine, remade in 3D",
       "col": "#f0c542",
       "desc": "Watch the enzyme that copies your DNA, atom by atom, and the one wrong letter that slips past it. From there grows a family tree made of DNA, a rule for how letters change, and a machine of brass and glass that follows it with qubits.",
-      "len": "Story 5:43 · DNA atom by atom",
+      "len": "Story 6:07 · DNA atom by atom",
       "page": "One wrong letter: how DNA changes, and how a quantum machine can follow it",
       "brand": "One wrong letter",
       "sub": "how DNA changes, and how a quantum machine can follow it",
@@ -1179,14 +1179,14 @@
       "icon": "mutation3d.helix",
       "needs": 350,
       "engine": 1,
-      "fp": "9c73594d14796346",
-      "bytes": 3309337,
+      "fp": "8d2cabeaf9763202",
+      "bytes": 3508193,
       "files": {
-        "audio/narration.mp3": "28396cfe97108c83",
+        "audio/narration.mp3": "e400abcdaf43721e",
         "data/atoms.bin": "685992b4fada2f33",
-        "main.js": "9206aacefeb3a7d6",
+        "main.js": "e4d66720e077f495",
         "minis.js": "faea6f4b6a2e3896",
-        "story.json": "ae3e630902b1eec9"
+        "story.json": "f5ff0a5a426a3501"
       }
     },
     {

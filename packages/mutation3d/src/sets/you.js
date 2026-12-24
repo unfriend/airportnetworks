@@ -22,7 +22,7 @@ SETS.you = function (K) {
       beads.geometry.attributes.aBall.needsUpdate = true; gl.done();
     },
     anchors: { top: [0, 1.05, -1.2], new: spots.filter(s => s.p.z > .3).sort((a, b) => b.p.y - a.p.y)[0].p.toArray() },
-    cam: { default: [-14, 20, 5.0, .12, -.12, 0], near: [-24, 10, 2.6, -.4, -.2, .4] },
+    cam: { default: [-14, 20, 5.3, -.10, -.06, 0], near: [-46, 26, 4.5, .05, -.16, 0] },
     controls: [{ key: 'new', label: 'The new letters', options: [['1', 'Lit'], ['0', 'Dark']] }],
     explore(c) { return { you_new: c.new === '0' ? 0 : 1 }; },
   });
