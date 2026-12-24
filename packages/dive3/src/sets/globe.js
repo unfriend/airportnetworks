@@ -12,7 +12,7 @@ const EARTH = (() => {
   // the sea as an eye sees it (V: the way to it, n: up): it mirrors the sky, little where one looks down into it and more the flatter one looks
   // uHz: how the air thickens towards the horizon, how much a low sun's way through it reddens, how high the warm part of the limb's glow is. The land
   // lies in the shade of the evening's cloud but for one wide pool of low sun (d3Pool: 1 in it, 0 in the shade, soft and a little uneven, one place on the land): uPl: its middle, 1 / its
-  // half widths, view units; uSh: what is left of the sky's three colours outside it, and of the sun; uReach: how far that reaches. uGl: how far the river's ripples lean (squared; z), how bright the sun is in them (w).
+  // half widths, view units; uSh: what is left of the sky's three colours outside it, and of the sun; uReach: how far that reaches. uGl: how far the river's ripples lean in the mean (x east, y south: nothing but on the page) and either way of that (squared; z), how bright the sun is in them (w).
   // d3Glint: how far a place's ripples would have to lean to throw the sun into this eye, in shares of how far they do: two numbers a corner, so a pixel (exp2 of less their square) has one broad
   // soft lobe. It is the true mirror of the true sun: a glint far down the river in the west, for whoever looks there, and from straight above a dark river
   const WATER = `uniform highp vec4 uEs, uGl, uPl, uSh, uHz; uniform highp vec3 uSun, uAmb, uAir; uniform highp float uReach;
@@ -24,7 +24,7 @@ vec3 d3Water(vec3 V, vec3 n, float s) {
   float nv = max(dot(n, V), 0.0), k = 1.0 - nv, f = k * k; f *= f * k; f = 0.055 + 0.52 * f; float w = max(dot(normalize(-V.xz), normalize(uKey.xz)), 0.0) * k; vec3 sun = uSun * mix(uSh.w, 1.0, s), amb = uAmb * mix(uSh.rgb, vec3(1.0), s);
   return vec3(0.0125, 0.0275, 0.0285) * (amb * 0.75 + sun * (0.25 + 1.6 * max(dot(n, uKey), 0.0))) * (1.0 - f) + (uAir * mix(vec3(0.55, 0.84, 1.28), vec3(1.30, 1.34, 1.38), k * k) + sun * vec3(0.17, 0.10, 0.045) * (w * w)) * f;
 }
-vec2 d3Glint(vec3 V) { vec3 h = V + uKey; return h.xz * (1.2011 / (h.y * sqrt(uGl.z))); }
+vec2 d3Glint(vec3 V) { vec3 h = V + uKey; return (h.xz / h.y - uGl.xy) * (1.2011 / sqrt(uGl.z)); }
 `;
   // uEs: 1 / (the sun's height at Vienna + 0.05), the sheen, the painted lights, how much of the air. uGr: over 0, uDusk holds the
   // tile of real fields instead of the lights, so many tiles a unit of the mesh; how strong the fields are; the sun on the
@@ -98,7 +98,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   vec3 t = d3Tan(n, aBake.w); p += n * (aBake.z * uThickMax * uLift); float d = distance(p, e), side = dot(cross(n, t), (e - p) / d), px = max(uWide.y, sqrt(m2) / (uPx * projectionMatrix[1][1])) * d / max(sqrt(1.0 - side * side), 0.12) / uWide.x, own = 600.0 * vKind.w, W = max(max(own, px) + px, uBand.x * vKind.z);
   vec3 V = normalize(e - p); float air = d3Thick(max(dot(n, V), 0.0));
   float pool = d3Pool(p.xz * sqrt(m2)); vWat = vec4(d3Water(V, n, pool) * ((1.0 - air) * (1.0 + 0.9 * smoothstep(60.0, 200.0, px))), 0.0); vVeil = vec4(uAir * air, 0.0); { vec2 g = d3Glint(V); vWat.a = g.x; vVeil.a = g.y; }
-  vBar = (uAmb * mix(uSh.rgb, vec3(1.0), pool) * vec3(0.020, 0.034, 0.020) + uSun * mix(uSh.w, 1.0, pool) * vec3(0.040, 0.054, 0.018)) * (1.0 - air); vGl = uSun * vec3(1.0, 0.90, 0.74) * (uGl.w * (1.0 - air)); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
+  vBar = (uAmb * mix(uSh.rgb, vec3(1.0), pool) * vec3(0.020, 0.034, 0.020) + uSun * mix(uSh.w, 1.0, pool) * vec3(0.040, 0.054, 0.018)) * (1.0 - air); vGl = uSun * vec3(1.0, 0.83, 0.56) * (uGl.w * (1.0 - air)); float x = (vKind.y * 2.0 - 1.0) * W, l = max(own, px), k = vKind.z * smoothstep(120.0, 60.0, px), b = 0.35 * k * px / (20.0 + 2.5 * px);
   vRiv = vec4(x, l / px + 0.5, 1.0 / px, k); vTell = vec4(vec3(2.0 * uBand.z, 5.0, -uBand.z - 2.5) / px + vec3(0.0, 0.0, 0.5 + 2.5 / px), 0.55 * k); vBank = vec4(1.0 - 0.35 * k - 0.5 * b, b, min(46.0 / px, 6.0), smoothstep(170.0, 50.0, px));
   p += cross(n, t) * (x * uWide.x); p = mix(p, e, uWide.z); vAt = vec4(vUv.x, vUv.y + x / uBand.x * uBand.y, vec2(dot(p.xz, vec2(0.8, 0.6)) * 3.0, dot(p.xz, vec2(-0.6, 0.8))) * uWind); vBank.x = max(vBank.x, 0.5); vUv = vec2(sqrt(own / l), 10.0 / uBand.x);
 }`;
@@ -151,9 +151,15 @@ void d3Body(inout Surf s, vec3 L) {
   // the pool of sun (d3Pool): its middle (metres east and south of the spot), half its width along the sun's way by Z (m) and how much of that across it; SHADY: how much of the sun the shade round it has, SHADE: of the sky's three colours; it ends some 3,500 km off. EMBER: how much more orange than the mood's sun the light of that pool is, from high up, where all of it is one patch
   const POOL = [7000, 1000, .66], WIDE = [[5.9, 330000], [5.0, 150000], [4.2, 110000]], SHADY = [[6.36, 1], [5.9, .66]], SHADE = [.76, .90, 1.03], EMBER = [[6.2, 0], [5.75, .35], [4.9, .35], [3.6, .40], [2.6, 0]];
   // (from Z 5.7 in the tile of fields takes the place of the lights in the one slot: from up there both are their own mean, so nobody sees the change)
-  const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.0], [2, 1.0]], DYE = [[4.2, 1], [3.8, .25]], GLINT = [[6.1, 0], [5.6, 1.5], [3.6, 1.5], [3.1, .3], [2.4, 0]], RIPPLE = .045, WIND = .16, BAND = [[6.4, 1], [5.9, .2], [5.7, .04]], TILE = 5.7;
+  const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.0], [2, 1.0]], DYE = [[4.2, 1], [3.8, .25]], GLINT = [[6.1, 0], [5.6, 1.5], [3.6, 1.5], [3.1, .3], [2.4, 0]], RIPPLE = .045, GOLDEN = [[4.7, 0], [4.3, .5], [3.6, .5], [3.38, 0]], WIND = .008, BAND = [[6.4, 1], [5.9, .2], [5.7, .04]], TILE = 5.7;
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
+  // (where the Danube, up from the place nearest to us, comes to lie x half widths left of the focus on the page, the picture h metres half wide: [east, south], half widths)
+  let up = null; const _glv = new THREE.Vector3(), bend = (x, h, s) => {
+    if (!up) { const d = PL.danube(); let k = 0; d.forEach((p, i) => { if (Math.hypot(p[0], p[1]) < Math.hypot(d[k][0], d[k][1])) k = i; }); up = d.slice(0, k + 1).reverse(); }
+    const l = Math.hypot(s.x, s.z) * h, of = p => (p[0] * s.z + p[1] * s.x) / l; let i = 1; while (i < up.length - 1 && of(up[i]) > -x) i++;
+    const a = up[i - 1], b = up[i], u = of(a), v = of(b), f = Math.min(1, Math.max(0, (u + x) / (u - v || 1))); return [(a[0] + (b[0] - a[0]) * f) / h, -(a[1] + (b[1] - a[1]) * f) / h];
+  };
   function light(Z) {
     if (Z === zU) return; zU = Z; const g = Z < TILE, D = D3.u, k = D.uKeyC.value, y = .3 * k.x + .59 * k.y + .11 * k.z; U.uEs.value.set(1 / (Math.max(D.uKey.value.y, 0) + .05), at(SHEEN, Z), at(LAMPS, Z) * D.uLamps.value, at(VEIL, Z));
     U.uDusk.value = U.uDusk.pics[g ? 1 : 0]; U.uSoft.value = g ? 0 : .35; U.uGr.value.set(g ? ZF('size_region') / 2 / 13000 : 0, g ? at(FIELDS, Z) : 0, at(LIT, Z), at(BAND, Z));
@@ -162,7 +168,9 @@ void d3Body(inout Surf s, vec3 L) {
     // (from Z 5 down the air ends in the sky's own colour at the horizon, so far land goes over into it and no edge stands there)
     { const f = at(HAZE, Z), m = D.uMed.value, v = U.uAir.value; v.set(v.x + (m.x * 1.08 - v.x) * f, v.y + (m.y * 1.08 - v.y) * f, v.z + (m.z * 1.08 - v.z) * f); const h = Math.pow(10, Z) / 2, w = at(WIDE, Z) / h; U.uHz.value.set(at(AIR, Z), at(NEAR, Z), at(REDDEN, Z), at(GLOW, Z)); U.uPl.value.set(POOL[0] / h, POOL[1] / h, 1 / w, 1 / w / POOL[2]);
       const left = at(SHADY, Z), q = (1 - left) / (1 - SHADY[1][1]); U.uSh.value.set(...SHADE.map(c => 1 + (c - 1) * q), left); U.uReach.value = (h / 3500000) ** 2; }
-    U.uGl.value.set(0, 0, D.uSeat.value.length() < 3.7 ? WIND : RIPPLE, at(GLINT, Z));   // (the page looks from so high that no low sun ever mirrors there: its ripples lean more, and the river's west has a soft sheen)
+    // (the page looks from so high that no low sun ever mirrors there: from the plain to the town its ripples lean, as before a wind, just so far that the sun lies on the river a little way up, on the sun's side: a
+    // soft gold on the one reach, beside the text and never behind it)
+    { const page = D.uSeat.value.length() < 3.7, w = U.uGl.value; w.set(0, 0, page ? WIND : RIPPLE, at(GLINT, Z) * (page ? at(GOLDEN, Z) : 1)); if (page && w.w > 0) { const e = D.uSeat.value, b = bend(.28, Math.pow(10, Z) / 2, e), v = _glv.set(e.x - b[0], e.y, e.z - b[1]).normalize().add(D.uKey.value); w.x = v.x / v.y; w.y = v.z / v.y; } }
   }
   // LAID on level ground at the spot, as a painted picture of the town takes it (cityLand, sets/city.js), seen from the seat (w: how much of the air lies before it): for what stands there in the mood's light (sets/park.js)
   // what is left of that light where the sun does not come, f of it: a street under its houses (sets/city.js)

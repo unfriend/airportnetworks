@@ -268,23 +268,25 @@ function* diveSend(s) {
 // headset goes through too (no KHR_parallel_shader_compile there; a Worker's own context holds the frames up as long: measured 23 December 2026).
 // No page can cut that up, and asked for one a frame they piled up to one halt of 1.3 s. So in a session one is asked for, waited for without a call that blocks, and
 // followed by three quiet frames at least before the next; and by more, so that in no second more than a sixth of the frames is lost to them (ASK_LOST): the longest that
-// still fits goes next.
+// still fits goes next. The first three are the shortest: they tell whether the browser has kept them. If it has (askKept: every opening but the first), hardly any costs a frame, and
+// they go in the levels' order, each after a second in which nothing at all was lost, or .6 s after the last: now and then it has not kept one after all, and two of those in one second would be felt.
 // To have the time for that they begin with the load, while the files still come: data/shaders.bin, the first file in, holds the texts of all that the sets
 // will draw with, and how long each takes a Quest 3 (src/shaders.mjs writes it; one it does not know, or knows and nobody uses, costs time, never a fault).
 // ASK.q: what is to ask for, { o, m } (a thing and its material) or { v, f } (a text); cur: the one on its way; k: how long they take, of what the
-// headset's measure says (next to nothing where they are kept: nobody waits then); lost: [when, how many frames], for the last second; went: when the last was asked for (after 1.5 s of waiting for a calmer moment the next goes all the same)
-const ASK_LOST = .17, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
-const askCost = p => p.ms || 20;   // (20: three.js's own)
+// headset's measure says, the middle one of the last three (next to nothing where they are kept: nobody waits then); log: [when, what it should have taken, what it took, ms, k] each, for whoever measures; lost: [when, how many frames], for the last second; went: when the last was asked for (after 1.5 s of waiting for a calmer moment the next goes all the same)
+const ASK_LOST = .17, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, ms: new Map(), ks: [], log: [], went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
+const askCost = p => p.ms || (p.ms = ASK.ms.get(p.v || p.m.vertexShader) || 20);   // (a set's own thing may ask before its text's turn; 20: three.js's own)
 function askFrame(s, t) {
   const A = ASK, gap = t - A.last; A.last = t; if (!(gap > 0 && gap < 5000)) return;
   A.gaps.push(gap); if (A.gaps.length > 15) A.gaps.shift(); A.per = Math.max(A.gaps.slice().sort((a, b) => a - b)[A.gaps.length >> 1], s.frameRate > 0 ? 1000 / s.frameRate : 0);   // (what the frames do, where it is slower than what the session says)
   const n = Math.round(gap / A.per) - 1; if (n > 0) { A.quiet = 0; A.lost.push([t, n]); if (A.cur) A.cur.lost += n; } else A.quiet++;
 }
 // may the next one go: so that no second of what was and what is to come has lost more than its sixth (one that alone takes more: after a whole second without)
+const askKept = () => ASK.ks.length > 2 && ASK.k < .35;
 function askMay(ms, quiet = 3) {
-  const A = ASK, now = performance.now(), n = Math.round(ms / A.per), all = ASK_LOST * 1000 / A.per; if (A.quiet < quiet) return false;
+  const A = ASK, now = performance.now(), n = Math.round(ms / A.per), all = askKept() ? 0 : ASK_LOST * 1000 / A.per; if (A.quiet < quiet) return false;
   while (A.lost.length && A.lost[0][0] < now - 1000) A.lost.shift(); let l = 0; for (const x of A.lost) if (x[0] > now + ms - 1000) l += x[1];
-  return l === 0 || l + n <= all || now - A.went > 1500;
+  return l === 0 || l + n <= all || now - A.went > (all ? 1500 : 600);
 }
 // has the driver linked it: by the extension's own word, or by a mark set after it in the card's list of things to do; neither waits
 function askLinked(c) {
@@ -297,10 +299,11 @@ function askTurn() {
   const A = ASK, r = GL.renderer; if (!r || !loadPaced()) return false; let c = A.cur;
   if (c) {
     if (!c.at) { if (!askLinked(c)) return false; if (c.sync) r.getContext().deleteSync(c.sync); c.at = performance.now(); return false; }   // (the frame after the halt still counts to it)
-    A.k = Math.max(.02, Math.min(3, .5 * A.k + .5 * c.lost * A.per / c.ms)); A.cur = null; askWords(c.q); return true;
+    const took = c.lost * A.per; A.ks.push(Math.max(.02, Math.min(3, took / c.ms))); if (A.ks.length > 3) A.ks.shift(); A.k = A.ks.slice().sort((a, b) => a - b)[A.ks.length >> 1];
+    A.log.push([Math.round(c.t0), Math.round(c.ms), Math.round(took), +A.k.toFixed(2)]); A.cur = null; askWords(c.q); return true;
   }
   while (A.q.length && !diveLate()) {
-    let i = -1; A.q.forEach((p, j) => { if ((i < 0 || askCost(p) > askCost(A.q[i])) && askMay(askCost(p) * A.k)) i = j; }); if (i < 0) return false;
+    const kept = askKept(), way = A.ks.length < 3 ? -1 : 1; let i = -1; if (kept) i = askMay(askCost(A.q[0]) * A.k) ? 0 : -1; else A.q.forEach((p, j) => { if ((i < 0 || way * askCost(p) > way * askCost(A.q[i])) && askMay(askCost(p) * A.k)) i = j; }); if (i < 0) return false;
     const p = A.q.splice(i, 1)[0], ms = askCost(p); if (p.v) A.texts--;
     const n = r.info.programs.length, m = p.m || askOwn(p); sendAsk(p.m ? p : { o: A.o, m }); if (p.o) SEND.draw.push(p); if (r.info.programs.length === n) continue;   // (it was there already)
     const gl = r.getContext(), ext = r.extensions.has('KHR_parallel_shader_compile'), sync = !ext && gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush();
@@ -324,7 +327,7 @@ function askWords(q) {
 }
 // the texts are in: D3 has them to look up, and the asking begins; on a page with all of them, a turn each (a driver there makes them side by side, and nobody waits for one)
 function* askTexts() {
-  const list = FORMS.table('shaders.list'), ms = FORMS.table('shaders.ms') || []; D3.given(list, FORMS.table('shaders.of')); list.forEach(([v, f], i) => ASK.q.push({ v, f, ms: ms[i] })); ASK.texts = list.length;
+  const list = FORMS.table('shaders.list'), ms = FORMS.table('shaders.ms') || []; D3.given(list, FORMS.table('shaders.of')); list.forEach(([v, f], i) => { ASK.ms.set(v, Math.max(ms[i], ASK.ms.get(v) || 0)); ASK.q.push({ v, f, ms: ms[i] }); }); ASK.texts = list.length;
   if (!HOST.session) yield* askRest();
 }
 function* askRest() { while (ASK.q.length) { const p = ASK.q.shift(); if (p.v) ASK.texts--; sendAsk(p.m ? p : { o: ASK.o, m: askOwn(p) }); if (p.o) SEND.draw.push(p); yield true; } }

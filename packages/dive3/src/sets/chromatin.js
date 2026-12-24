@@ -125,7 +125,7 @@ const dnaPart = (L, more) => ({ meshes: L.map(l => l.q), geos: L.flatMap(l => l.
 // till(copy) -> the Z at which something else has taken its place; all: the coarsest too says where it grows from (aFrom), and grows from there (else it is born: uFirst); order; over: how much later it is drawn while it melts over }
 function* dnaCrowd(name, o) {
   const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, four = (a, i) => a.subarray(4 * i, 4 * i + 4), W = [];
-  for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: Math.max(dnaTill(p, o.r), o.till ? o.till(i) : -99) }); }
+  for (let i = 0; i < c.n; i++) { if (i & 1) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: Math.max(dnaTill(p, o.r), o.till ? o.till(i) : -99) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
     yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); m.defines.D3_GROWN = 1; if (l === last && !o.all) m.uniforms.uFirst.value = 1; return m; }, (o.order || 0) + .01 * (last - l), o.over); if (r) L.push(r);
