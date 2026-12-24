@@ -1,5 +1,5 @@
 // ================================================================ EXPLORE ==
-// Explore mode: four views of the same one world, a tab each (src/SPEC.md, section 8).
+// Explore mode: four views of the same one world, a tab each (src/SPEC.md, section 10).
 //   field   the 24 plots from above or one of them from its lane: the day, which wheat, which feed, and what was measured (sets/samples.js holds it up; the leaves are the field's own)
 //   down    the ladder of sizes as a lift, from the field to the enzyme: the story's own way (X.way, story seconds), so everything on it is what the story shows there
 //   relay   a sketch: a hundred grains, and who runs or holds them up (sets/sketch.js)
@@ -12,7 +12,7 @@ const TABS = ['field', 'down', 'relay', 'crowd'].map(k => [k, T('tab.' + k)]);
 const LIFT = [STOPS.field, STOPS.enzyme], WAY_FAST = 24, LIFT_GEAR = 3;   // (the lift's ends; how fast one travels, story seconds a second; how many tenfolds a tenfold by hand is: the whole way in some forty turns of the wheel)
 const SHOW = ['green', 'no3', 'nh4', 'n2o', 'ph', 'water'], CT = SDATA.common, NT = SDATA.net, nodeOf = new Map(Array.from(NT.node, (c, i) => [c, i])), modOf = i => (nodeOf.has(i) ? NT.mod[nodeOf.get(i)] : 255);
 const XDEF = {
-  day: { first: 2, kind: 'int', ok: v => v >= 0 && v < TRIAL.DAYS.length }, show: { first: 'green', kind: 'str', in: SHOW }, wheat: { first: 'both', kind: 'str', in: ['both', 'new', 'old'] }, feed: { first: 'all', kind: 'str', in: ['all', 'none', 'fed', 'brake'] }, plot: { first: -1, kind: 'int', ok: v => v >= -1 && v < 24 },
+  day: { first: 2, kind: 'int', ok: v => v >= 0 && v < TRIAL.DAYS.length }, show: { first: 'no3', kind: 'str', in: SHOW }, wheat: { first: 'both', kind: 'str', in: ['both', 'new', 'old'] }, feed: { first: 'all', kind: 'str', in: ['all', 'none', 'fed', 'brake'] }, plot: { first: -1, kind: 'int', ok: v => v >= -1 && v < 24 },
   way: { first: STOPS.field, kind: 'num', num: { label: T('x.size'), min: STOPS.field, max: Math.ceil(STOPS.cell), step: .01, log: true, text: v => wideText(v) }, set: v => { X.way = v; } },
   rain: { first: false, kind: 'bool' }, hold: { first: false, kind: 'bool' }, dcd: { first: false, kind: 'bool' }, spread: { first: true, kind: 'bool' },
   net: { first: false, kind: 'bool' }, tint: { first: 'kind', kind: 'str', in: ['kind', 'feed', 'two'] }, whose: { first: 'all', kind: 'str', in: ['all', 'new', 'old'] }, mix: { first: false, kind: 'bool' }, light: { first: -1, kind: 'int', ok: v => v >= -1 && v < CT.n },
@@ -93,9 +93,10 @@ function liftTo(v) { X.way = v; sfxAct('whoosh', 'trip', null, { dur: .8 }); ren
 
 // ----------------------------------------------------- where one stands --
 // each view's own place: [what is looked at (metres), metres a view unit, how steeply down, which way], how far one may turn it and widen it; at: the story second it borrows
+const upright = () => !XR.on && !GL.wide && window.innerHeight > window.innerWidth;   // (a phone held upright: a narrow picture over the panel)
 const VIEW = {
-  field: { at: 175, pose: () => (X.plot < 0 ? [[-.2, .6, -9.0], XR.on ? 9.6 : GL.wide ? 11.6 : 15.5, 41, -6] : [[(WORLD.PLOTS[ixOf(X.plot)].x0 + WORLD.PLOTS[ixOf(X.plot)].x1) / 2, 1.25, (WORLD.PLOTS[ixOf(X.plot)].z0 + WORLD.PLOTS[ixOf(X.plot)].z1) / 2], 1.6, 18, -8]), low: () => (X.plot < 0 ? 14 : 17), high: 78, wide: () => (X.plot < 0 ? [.45, 1.5] : [.9, 2.2]) },
-  relay: { at: 185.5, pose: () => (XR.on || GL.wide ? [[.05, .26, 0], 1.24, 18, 10] : [[0, .10, 0], 1.6, 18, 12]), low: () => 18, high: 34, turn: 24, wide: () => [.7, 1.05] },
+  field: { at: 175, pose: () => (X.plot < 0 ? [[-.2, .6, -9.0], XR.on ? 9.6 : upright() ? 15.5 : 11.6, 41, -6] : [[(WORLD.PLOTS[ixOf(X.plot)].x0 + WORLD.PLOTS[ixOf(X.plot)].x1) / 2, 1.25, (WORLD.PLOTS[ixOf(X.plot)].z0 + WORLD.PLOTS[ixOf(X.plot)].z1) / 2], 1.6, 18, -8]), low: () => (X.plot < 0 ? 22 : 17), high: 78, wide: () => (X.plot < 0 ? [.5, 1.5] : [.9, 2.2]) },
+  relay: { at: 185.5, pose: () => (upright() ? [[0, .10, 0], 1.6, 18, 12] : [[.05, .26, 0], 1.24, 18, 10]), low: () => 18, high: 34, turn: 24, wide: () => [.7, 1.05] },
   crowd: { at: 216, pose: () => (X.net ? (X.light >= 0 ? [[-.6, 3.4, -10.4], 5.4, 12, 67] : [[-.6, 4.8, -10.4], 4.3, -2.5, 67]) : X.light >= 0 && modOf(X.light) < 6 ? [[-1.2, 3.1, -10.2], 5.0, 11, 62] : [[-1.2, 4.0, -10.2], 3.6, -2, 62]), low: () => -14, high: 30, turn: 40, wide: () => [.85, 1.5] },
 };
 const ixOf = i => WORLD.PLOTS.findIndex(p => p.i === i), stands = k => !!VIEW[k], REST = [0, 0, 3.6, 0, 0, 0];
@@ -115,24 +116,25 @@ function glide(i, to, dt, T0) { const p = PX.p, v = PX.v, w = 2 / T0, x = w * dt
 
 // --------------------------------------------- what a view shows otherwise --
 const WANT = {
-  field(o) { o.field_day = TRIAL.DAYS[X.day]; o.field_marks = 1; o.trial_tape = 2; o.trial_feed = X.day ? 3 : 2; o.trial_open = 0; o.samples_up = X.show === 'green' ? 0 : 1; o.samples_names = X.plot < 0 ? 1 : 0; },
+  field(o) { o.field_day = TRIAL.DAYS[X.day]; o.field_marks = 1; o.trial_tape = 2; o.trial_feed = X.day ? 3 : 2; o.trial_open = 0; o.samples_up = X.show === 'green' ? 0 : 1; o.samples_names = X.plot < 0 ? 1 : 0; o.samples_tape = 1; },
   relay(o) { o.field_day = 24; o.field_marks = 0; o.trial_open = 0; o.trial_tape = 0; o.sky_rain = X.rain ? 1 : 0; if (X.rain) o.sky_hour = 1.1; o.sketch_on = X.spread ? 1 : 0; o.sketch_glow = X.hold ? 1 : 0; },
   crowd(o) { const l = X.light >= 0 && modOf(X.light) < 6; o.crowd_rise = 1; o.crowd_feed = X.tint === 'feed' ? 1 : 0; o.crowd_two = !X.net && X.tint === 'two' ? 2 : 0; o.crowd_net = X.net ? 1 : 0; o.crowd_mix = X.net && X.mix ? 1 : 0; o.crowd_days = 0; o.crowd_new = X.whose === 'new' ? 1 : 0; o.crowd_old = X.whose === 'old' ? 1 : 0; o.crowd_hold = X.light >= 0 ? 1 : 0; o.samples_fire = l ? 1 : 0; o.trial_tape = l ? 2 : 0; o.field_marks = 0; },
 };
 const SLOW = { field_day: 2.2, crowd_net: 1.1, crowd_mix: 1.0, crowd_feed: 1.1, crowd_two: 1.3, sky_rain: 1.6, sky_hour: 1.6 };
 const ease = (a, b, k) => (Math.abs(b - a) < 1e-4 ? b : a + (b - a) * k);
-const _seat = [0, 0, 0], JARS = Array.from({ length: 24 }, (e, i) => { const p = WORLD.PLOTS[ixOf(i)]; return [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2]; });
+const _seat = [0, 0, 0], _out = [0, 0, 0], JARS = Array.from({ length: 24 }, (e, i) => { const p = WORLD.PLOTS[ixOf(i)]; return [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2]; });
 // what the jars, the fireflies and the names hold just now
 function samplesStep(dt, now) {
   const A = SAMPLES, k = now ? 1 : 1 - Math.exp(-dt * 4), f = PX.tab === 'field', H = TRIAL.height(PX.over.field_day ? PX.over.field_day[0] : TRIAL.DAYS[X.day]); A.at = f ? X.plot : -1; A.size = ease(A.size, X.plot < 0 ? 1.9 : 1, k);
   A.keys.forEach((m, i) => { A.kind[i] = ease(A.kind[i], X.show === m ? 1 : 0, k); });
-  // (no jar stands closer to the seat than half a metre of yours: measured from the seat, never from the head)
-  const L = GL.sets.samples.level, seat = L.on ? L.eye(_seat) : null, room = seat ? 1.25 * Math.pow(10, PX.p[3]) + .55 * A.size : 0;
+  // (no jar stands closer to the seat than half a metre of yours: measured from a headset's seat, on every device alike: 2.79 view units back from what is looked at; never from the head)
+  const w = Math.pow(10, PX.p[3]), seat = stands(PX.tab) ? _seat : null, room = 1.1 * w + .75 * A.size; if (seat) { _out[2] = 2.79 * w; TRIP.back(TRIP.own.q, _out, seat); for (let c = 0; c < 3; c++) seat[c] += PX.p[c]; }
   for (let p = 0; p < 24; p++) { const v = valueAt(X.show, p, X.day), at = JARS[p], free = !f || !seat || Math.hypot(seat[0] - at[0], seat[1] - A.v[4 * p + 2] - .65 * A.size, seat[2] - at[1]) > room; if (X.show !== 'green') A.v[4 * p] = ease(A.v[4 * p], A.share(X.show, X.show === 'water' && v !== null ? v / 100 : v), k); A.v[4 * p + 1] = ease(A.v[4 * p + 1], free && chosen(p) && v !== null && X.show !== 'green' ? 1 : 0, k); A.v[4 * p + 2] = ease(A.v[4 * p + 2], H + .14, k); }
-  for (let g = 0; g < 6; g++) { const l = g < 3 ? 0 : 1, fi = g % 3, m = meanAt(X.show, l, fi, X.day); if (f && A.key !== PX.key) A.words[g] = m === null ? ['', ''] : [reading(X.show, m), T('x.mean')]; A.show[g] = ease(A.show[g], f && X.plot < 0 && m !== null && (XR.on || GL.wide) && chosen(SDATA.plot(l, fi, 3)) ? 1 : 0, k); }
+  for (let g = 0; g < 6; g++) { const l = g < 3 ? 0 : 1, fi = g % 3, m = meanAt(X.show, l, fi, X.day); if (f && A.key !== PX.key) A.words[g] = m === null ? ['', ''] : [reading(X.show, m), T('x.mean')]; A.show[g] = ease(A.show[g], f && X.plot < 0 && m !== null && !upright() && chosen(SDATA.plot(l, fi, 3)) ? 1 : 0, k); }
   if (f && X.plot >= 0) A.words[6] = [T('x.plot', X.plot + 1), reading(X.show, valueAt(X.show, X.plot, X.day))]; A.show[6] = ease(A.show[6], f && X.plot >= 0 ? 1 : 0, k);
   for (let i = 0; i < 3; i++) A.show[7 + i] = ease(A.show[7 + i], f && X.plot < 0 && (X.feed === 'all' || X.feed === FEED_K[i]) ? 1 : 0, k);
   // (a light picked: how its group does in every plot, one sampling day after the other, 1.8 s each)
+  for (let p = 0; p < 24; p++) A.tape[p] = ease(A.tape[p], !f || chosen(p) ? 1 : 0, k);
   const m = X.light >= 0 ? modOf(X.light) : 255; if (X.light !== PX.light) { PX.light = X.light; PX.day = 0; } PX.day += dt; const d = Math.floor(PX.day / 1.8) % 5; if (m < 6) { const c = LIGHTS.tint[m]; for (let i = 0; i < 3; i++) A.tint[i] = c[i] * c[i] / 65025; }
   for (let p = 0; p < 24; p++) { const q = SDATA.ofPlot(p), s = m < 6 ? NT.score(m, SDATA.slot(q.line, q.fert, d, q.rep)) : null; A.fire[p] = ease(A.fire[p], s === null || s === undefined ? 0 : clamp(.5 + .45 * s, 0, 1), k); }
   if (m < 6) A.words[7] = [T('lbl.day', TRIAL.DAYS[d]), '']; A.show[10] = ease(A.show[10], m < 6 && PX.tab === 'crowd' ? 1 : 0, k); if (X.light >= 0) { const w = lightWords(X.light); A.words[8] = [w.name, '']; if (PX.tab === 'crowd') api('lights').at(X.light, A.spot[0]); } A.show[11] = ease(A.show[11], X.light >= 0 && PX.tab === 'crowd' ? 1 : 0, k);
@@ -168,7 +170,7 @@ function wayStep(S, dt) {
   TRIP.wide = stands(PX.tab) ? -1 : 3; const key = [X.show, X.day].join(); PX.key = key; samplesStep(dt, now); if (PX.tab === 'field') SAMPLES.key = key; PX.jump = false;
 }
 // the story takes over again
-function wayLeave() { if (!TRIP.own.u && !TRIP.wide && PX.tab === '') return; TRIP.own.u = 0; TRIP.own.n++; TRIP.wide = 0; PX.tab = ''; PX.dark = 0; PX.turned = ''; if (PX.veil) PX.veil.visible = false; }
+function wayLeave() { if (!TRIP.own.u && !TRIP.wide && PX.tab === '') return; TRIP.own.u = 0; TRIP.own.n++; TRIP.wide = 0; SAMPLES.show.fill(0); SAMPLES.fire.fill(0); PX.tab = ''; PX.dark = 0; PX.turned = ''; if (PX.veil) PX.veil.visible = false; }
 function wayEnter() { const f = APP.enterExplore; APP.enterExplore = function () { if (APP.mode !== 'explore') exploreFrom(storyT(APP.t)); return f.call(APP); }; }
 // explore mode opens on what the story shows: its view, and from there on by itself
 function exploreFrom(ts) {
@@ -187,7 +189,9 @@ function pickWith(rc) {
   if (PX.dark > .2) return null;
   if (PX.tab === 'down') { const z = ladderHit(rc); return z ? { ladder: z } : null; }
   if (PX.tab === 'field') { const g = GL.sets.trial.level; if (!g.on) return null; inLevel(g.g, rc); const h = SAMPLES.v[2] * (X.show === 'green' || X.plot >= 0 ? .7 : 1.4); if (Math.abs(_pd.y) < 1e-4) return null; const t = (h - _po.y) / _pd.y; if (t < 0) return null; const x = _po.x + t * _pd.x, z = _po.z + t * _pd.z, p = WORLD.PLOTS.find(q => x > q.x0 - .1 && x < q.x1 + .1 && z > q.z0 - .1 && z < q.z1 + .1); return p && chosen(p.i) && p.i !== X.plot ? { plot: p.i } : null; }
-  if (PX.tab === 'crowd') { if (X.mix || X.tint === 'two') return null; const L = GL.sets.lights.level; if (!L.on) return null; inLevel(L.g, rc); const i = api('lights').hit([_po.x, _po.y, _po.z], [_pd.x, _pd.y, _pd.z], XR.on ? .02 : .012); return i >= 0 && i !== X.light ? { light: i } : null; }
+  if (PX.tab === 'crowd') { if (X.mix) return null; const L = GL.sets.lights.level; if (!L.on) return null; inLevel(L.g, rc);
+    if (!X.net && X.tint === 'two') { let best = -1, least = .06; for (const c of TRIAL.kinds.line) { api('lights').at(c, _pa); const x = _pa[0] - _po.x, y = _pa[1] - _po.y, z = _pa[2] - _po.z, a = x * _pd.x + y * _pd.y + z * _pd.z, e = Math.sqrt(Math.max(0, x * x + y * y + z * z - a * a)) / Math.max(a, .01); if (a > .5 && e < least) { least = e; best = c; } } return best >= 0 ? { light: best } : null; }
+    const i = api('lights').hit([_po.x, _po.y, _po.z], [_pd.x, _pd.y, _pd.z], XR.on ? .02 : .012); return i >= 0 && i !== X.light ? { light: i } : null; }
   return null;
 }
 const _pp = new THREE.Vector3(), _pa = [0, 0, 0];
@@ -198,7 +202,7 @@ function pickPos(p) {
 const pickText = p => { if (p.ladder) return p.ladder.mark >= 0 ? [SCALE_MARKS[p.ladder.mark].name, ' ' + SCALE_MARKS[p.ladder.mark].size] : [T('x.wide', scaleRound(Math.pow(10, p.ladder.z))), '']; if (p.plot !== undefined) { const q = SDATA.ofPlot(p.plot); return [T('x.plot', p.plot + 1), ` ${T('x.line.' + LINE_K[q.line])}, ${lower(T('x.feed.' + FEED_K[q.fert]))}`]; } const w = lightWords(p.light); return [w.name, ' ' + w.phy]; };
 function choosePick(p) {
   if (!p) return; $('#tip').style.opacity = 0; if (p.ladder) { const L = p.ladder; liftTo(liftZ(L.mark >= 0 ? SCALE_MARKS[L.mark].L : L.z)); return; }
-  if (p.plot !== undefined) { X.plot = p.plot; sfxAct('pick', 'trip', null); renderAll(); return; } X.light = p.light; sfxAct('pick', 'trip', null); renderAll();
+  if (p.plot !== undefined) { X.plot = p.plot; sfxAct('pick', 'trip', null); renderAll(); return; } X.light = p.light; if (X.tint === 'two') X.tint = 'kind'; sfxAct('pick', 'trip', null); renderAll();
 }
 // the ladder of sizes as something to press: a name takes one there, the line itself to its height
 const liftZ = Z => liftAt(((Z - .30103) - LIFTS.z0) / (LIFTS.z1 - LIFTS.z0));

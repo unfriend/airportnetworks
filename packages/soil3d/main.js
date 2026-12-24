@@ -2016,15 +2016,15 @@ SETS.field.world={unit:1,at:[0,0,0],lw:[2.6,2.3,-2.1,-2.5]};
 const TRIAL_FULL=130;
 SETS.trial=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('trial');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.trial.world);if(late())yield;const R=FORM.rng(97);if(late())yield;const{JARS,PIT,PLOTS,PW,PL}=WORLD;if(late())yield;const{noise,fbm,sm,mix}=FORM;if(late())yield;
- const fed=[WORLD.plot(0,1,0),WORLD.plot(1,1,0)];if(late())yield;const no3=fed.map(p=>TRIAL.no3(p.line,1,24));if(late())yield;const LINE=[[.045,.40,.30],[.62,.60,.55]];if(late())yield;const uTape={value:new THREE.Vector2()};if(late())yield;const uFeed={value:0};if(late())yield;
+ const fed=[WORLD.plot(0,1,0),WORLD.plot(1,1,0)];if(late())yield;const no3=fed.map(p=>TRIAL.no3(p.line,1,24));if(late())yield;const LINE=[[.045,.40,.30],[.62,.60,.55]];if(late())yield;const uTape={value:new THREE.Vector2()};if(late())yield;const uOwn={value:new Float32Array(24).fill(1)};if(late())yield;const uFeed={value:0};if(late())yield;
  const tape=[];if(late())yield;for(const p of PLOTS){if(late())yield;
  const x0=p.x0-.02,x1=p.x1+.02,z1=p.z1+(p.rep? .02:-.045),z0=p.z0-.02,all=2*(x1-x0+z1-z0);let s=0;
  for(const[a,b]of[[[x0,z1],[x1,z1]],[[x1,z1],[x1,z0]],[[x1,z0],[x0,z0]],[[x0,z0],[x0,z1]]]){if(late8())yield;
- const l=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=10,P=[],I=[],U=[],s0=s;for(let i=0;i<=n;i++){if(late8())yield;const u=i/n,y=.022+.010*noise(p.i*3+s*2+u*7,1,1),e=i===0?-1:i===n?1:0;for(const k of[-1,1]){if(late8())yield;P.push(a[0]+d[0]*l*u,y,a[1]+d[1]*l*u);U.push(p.line,(s0+l*u)/all,d[0]*e-d[1]*k,d[1]*e+d[0]*k);}if(i){const o=2*i;I.push(o-2,o-1,o,o-1,o+1,o);}}s+=l;
+ const l=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=10,P=[],I=[],U=[],s0=s;for(let i=0;i<=n;i++){if(late8())yield;const u=i/n,y=.022+.010*noise(p.i*3+s*2+u*7,1,1),e=i===0?-1:i===n?1:0;for(const k of[-1,1]){if(late8())yield;P.push(a[0]+d[0]*l*u,y,a[1]+d[1]*l*u);U.push(p.line+2*p.i,(s0+l*u)/all,d[0]*e-d[1]*k,d[1]*e+d[0]*k);}if(i){const o=2*i;I.push(o-2,o-1,o,o-1,o+1,o);}}s+=l;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((v,i)=>i%3===1?1:0),3));g.setIndex(I);tape.push({geo:g,col:LINE[p.line],mat:[.6,0,1,1],more:{aTape:[0,0,0,0]},U});
  }}if(late())yield;
  {const G=FORM.join(tape);if(late())yield;const a=G.attributes.aTape.array;if(late())yield;let i=0;if(late())yield;for(const p of tape){if(late())yield;a.set(p.U,i);i+=p.U.length;}if(late())yield;
- FORM.mesh(set,G,FX.solid(set,{geo:G,thin:.3,wrap:.3,side:THREE.DoubleSide,uniforms:{uTape},vhead:'attribute vec4 aTape; uniform vec2 uTape;',move:'on = step(aTape.y, clamp(uTape.x - aTape.x, 0.0, 1.0) * 1.001) * step(0.001, uTape.x - aTape.x); p.xz += aTape.zw * uTape.y; p.y -= 0.05 * (1.0 - on);'}),'tape',5);}if(late())yield;
+ FORM.mesh(set,G,FX.solid(set,{geo:G,thin:.3,wrap:.3,side:THREE.DoubleSide,uniforms:{uTape,uOwn},vhead:'attribute vec4 aTape; uniform vec2 uTape; uniform float uOwn[24];',move:'float ln = mod(aTape.x, 2.0), has = uOwn[int(aTape.x * 0.5)]; on = step(aTape.y, clamp(uTape.x - ln, 0.0, 1.0) * has * 1.001) * step(0.001, uTape.x - ln) * step(0.004, has); p.xz += aTape.zw * uTape.y; p.y -= 0.05 * (1.0 - on);'}),'tape',5);}if(late())yield;
  const GR=[];if(late())yield;for(const p of PLOTS){if(late())yield;if(p.fert)for(let i=0;i<84;i++){if(late8())yield;GR.push([p.x0+PW*R(),.05,p.z0+PL*R(),.040+.022*R(),p.fert===2&&i%2?1:0,p.fert-1,R()]);}}if(late())yield;
  const FD=FX.beads(set,GR.length,{rough:.5,thin:.3,wrap:.4,minPx:.7,uniforms:{uFeed},head:'uniform float uFeed;',move:'{ float w0 = iAux.w, t0 = clamp((uFeed - iAux.z) * 1.6 - 0.6 * w0, 0.0, 1.0), gone0 = smoothstep(0.0, 1.0, (uFeed - 2.0) * 1.5 - 0.5 * w0); P.y += 2.6 * (1.0 - t0 * t0) - 0.10 * gone0; r *= step(0.001, t0) * (1.0 - gone0); }'});if(late())yield;
  yield*inTurn(GR,function*(g,i){FD.at.iPos.set(g.slice(0,4),4*i);FD.at.iCol.set(g[4]?[236,240,246,0]:[250,172,58,0],4*i);FD.at.iAux.set([255,0,255*g[5],255*g[6]],4*i);});FD.sent();if(late())yield;FD.name='feed';if(late())yield;L.g.add(FD);if(late())yield;
@@ -2091,6 +2091,7 @@ float a0 = (1.0 - exp(-1.10 * ppm * max(thick, 0.0))) * rise; vec3 t0 = normaliz
  return Object.assign(set,N1,{params:{trip_at:0,trial_tape:0,trial_feed:0,trial_open:0,trial_breath:0},cam:{default:[0,0,3.6,0,0,0]},
  update(S){
  if(!L.put(S))return;const t=S.trip_at,dug=t>MARK.trial+5&&t<MARK.night+3;f.fog(150/L.w,L.w/8500);
+ for(let i=0;i<24;i++)uOwn.value[i]=1-(S.samples_tape||0)*(1-SAMPLES.tape[i]);
  uTape.value.set(S.trial_tape,mix(.0065,.036,sm(.4,6,L.w)));uFeed.value=S.trial_feed;uOpen.value=S.trial_open;uHold.value=S.sketch_glow||0;uBr.value=S.trial_breath;
  cloth.visible=S.trial_tape>.002;FD.visible=S.trial_feed>.002&&S.trial_feed<2.999;profile.visible=dug;for(const e of jar)e.visible=t>MARK.dig-1&&t<MARK.night+3;gas.visible=S.trial_breath>.005&&jar[0].visible;
  }});
@@ -2685,7 +2686,7 @@ B = mix(B, A, 0.6 * cut); col = own > 0.5 ? G.rgb : vec3(0.62, 0.70, 0.85); ligh
 SETS.lights.world={unit:1,at:WORLD.MID,lw:[2,1.6,-1,-1.4],when:[[MARK.night,MARK.light+8,.5,3]]};
 const SAMPLES={
  big:8,size:1,full:{no3:160,nh4:400,n2o:1},keys:['no3','nh4','water','n2o','ph'],
- v:new Float32Array(96),kind:new Float32Array(5),fire:new Float32Array(24),tint:[1,1,1],words:Array.from({length:11},()=>['','']),show:new Float32Array(14),at:-1,spot:[[0,0,0],[0,0,0],[0,0,0]],
+ v:new Float32Array(96),kind:new Float32Array(5),fire:new Float32Array(24),tape:new Float32Array(24).fill(1),tint:[1,1,1],words:Array.from({length:11},()=>['','']),show:new Float32Array(14),at:-1,spot:[[0,0,0],[0,0,0],[0,0,0]],
  share:(k,v)=>(v===null||v===undefined?0:k==='ph'?Math.min(1,Math.max(0,(v-4)/3)):k==='water'?v:v/SAMPLES.full[k]),
 };
 SETS.samples=inSlices(function*(K){
@@ -2717,7 +2718,7 @@ float fk = uFin > 0.5 ? 0.12 + 0.50 * a0 : 1.0; m.col = vec3(0.66, 0.47, 0.98) *
  const o3=[0,0,0];if(late())yield;const hangs=i=>()=>{for(let c=0;c<3;c++)o3[c]=SAMPLES.spot[i][c]+WORLD.MID[c];return o3;};if(late())yield;
  const N1=TRIP.names(L,[...Array.from({length:6},(e,i)=>[()=>SAMPLES.words[i],grp(i),0,1]),[()=>SAMPLES.words[6],mine,0,1],...['none','fed','brake'].map((k,i)=>[k,()=>{const p=WORLD.plot(0,i,3),q=WORLD.plot(1,i,3);return[(p.x0+p.x1+q.x0+q.x1)/4-1.2,.5+1.6*full(),Math.min(p.z0,p.z1)-2.2-1.2*full()];},0,1]),[()=>SAMPLES.words[7],[.8,1.15,-6.4],0,1],...[0,1,2].map(i=>[()=>SAMPLES.words[8+i],hangs(i),0,1])]);if(late())yield;
  yield*inTurn(N1.labels,function*(l,i){l.alpha=S=>(L.on?Math.min(1,SAMPLES.show[i]*1.2)*(i<7||i>9?1:S.samples_names):0);});
- return Object.assign(set,N1,{params:{trip_at:0,samples_up:0,samples_fire:0,samples_names:0},cam:{default:[0,0,3.6,0,0,0]},
+ return Object.assign(set,N1,{params:{trip_at:0,samples_up:0,samples_fire:0,samples_names:0,samples_tape:0},cam:{default:[0,0,3.6,0,0,0]},
  update(S){
  const up=S.samples_up>.003,fire=S.samples_fire>.003;if(!up&&!fire&&!(S.samples_names>.003)&&SAMPLES.show[11]+SAMPLES.show[12]<.003){L.g.visible=L.on=false;return;}if(!L.put(S))return;f.fog(150/L.w,L.w/8500);const k=SAMPLES.kind,v=SAMPLES.v;
  stand.visible=earth.visible=glass.visible=up;haze.visible=up&&k[3]>.01;FL.visible=fire;uK.value.set(k[0],k[1],k[2],k[3]);uPh.value=k[4];for(let i=0;i<24;i++){uV.value[i].set(v[4*i],v[4*i+1]*S.samples_up*SAMPLES.size,v[4*i+2],0);uFr.value[i]=SAMPLES.fire[i];}uTi.value.set(SAMPLES.tint[0],SAMPLES.tint[1],SAMPLES.tint[2],S.samples_fire);
@@ -2875,7 +2876,7 @@ const TABS=['field','down','relay','crowd'].map(k=>[k,T('tab.'+k)]);
 const LIFT=[STOPS.field,STOPS.enzyme],WAY_FAST=24,LIFT_GEAR=3;
 const SHOW=['green','no3','nh4','n2o','ph','water'],CT=SDATA.common,NT=SDATA.net,nodeOf=new Map(Array.from(NT.node,(c,i)=>[c,i])),modOf=i=>(nodeOf.has(i)?NT.mod[nodeOf.get(i)]:255);
 const XDEF={
- day:{first:2,kind:'int',ok:v=>v>=0&&v<TRIAL.DAYS.length},show:{first:'green',kind:'str',in:SHOW},wheat:{first:'both',kind:'str',in:['both','new','old']},feed:{first:'all',kind:'str',in:['all','none','fed','brake']},plot:{first:-1,kind:'int',ok:v=>v>=-1&&v<24},
+ day:{first:2,kind:'int',ok:v=>v>=0&&v<TRIAL.DAYS.length},show:{first:'no3',kind:'str',in:SHOW},wheat:{first:'both',kind:'str',in:['both','new','old']},feed:{first:'all',kind:'str',in:['all','none','fed','brake']},plot:{first:-1,kind:'int',ok:v=>v>=-1&&v<24},
  way:{first:STOPS.field,kind:'num',num:{label:T('x.size'),min:STOPS.field,max:Math.ceil(STOPS.cell),step:.01,log:true,text:v=>wideText(v)},set:v=>{X.way=v;}},
  rain:{first:false,kind:'bool'},hold:{first:false,kind:'bool'},dcd:{first:false,kind:'bool'},spread:{first:true,kind:'bool'},
  net:{first:false,kind:'bool'},tint:{first:'kind',kind:'str',in:['kind','feed','two']},whose:{first:'all',kind:'str',in:['all','new','old']},mix:{first:false,kind:'bool'},light:{first:-1,kind:'int',ok:v=>v>=-1&&v<CT.n},
@@ -2954,9 +2955,10 @@ const sOf=(o,v)=>(o===NUM.way?Math.round(1000*liftOf(v)):v),vOf=(o,s)=>(o===NUM.
 function xToggle(n){X[n]=!X[n];sfxAct('step','trip',null);renderAll();}
 const goTo=v=>{X.way=clamp(v,LIFT[0],LIFT[1]);},liftBy=d=>goTo(liftAt(liftOf(X.way)+d*LIFT_GEAR/(LIFTS.z0-LIFTS.z1)));
 function liftTo(v){X.way=v;sfxAct('whoosh','trip',null,{dur:.8});renderAll();}
+const upright=()=>!XR.on&&!GL.wide&&window.innerHeight>window.innerWidth;
 const VIEW={
- field:{at:175,pose:()=>(X.plot<0?[[-.2,.6,-9.0],XR.on?9.6:GL.wide?11.6:15.5,41,-6]:[[(WORLD.PLOTS[ixOf(X.plot)].x0+WORLD.PLOTS[ixOf(X.plot)].x1)/2,1.25,(WORLD.PLOTS[ixOf(X.plot)].z0+WORLD.PLOTS[ixOf(X.plot)].z1)/2],1.6,18,-8]),low:()=>(X.plot<0?14:17),high:78,wide:()=>(X.plot<0?[.45,1.5]:[.9,2.2])},
- relay:{at:185.5,pose:()=>(XR.on||GL.wide?[[.05,.26,0],1.24,18,10]:[[0,.10,0],1.6,18,12]),low:()=>18,high:34,turn:24,wide:()=>[.7,1.05]},
+ field:{at:175,pose:()=>(X.plot<0?[[-.2,.6,-9.0],XR.on?9.6:upright()?15.5:11.6,41,-6]:[[(WORLD.PLOTS[ixOf(X.plot)].x0+WORLD.PLOTS[ixOf(X.plot)].x1)/2,1.25,(WORLD.PLOTS[ixOf(X.plot)].z0+WORLD.PLOTS[ixOf(X.plot)].z1)/2],1.6,18,-8]),low:()=>(X.plot<0?22:17),high:78,wide:()=>(X.plot<0?[.5,1.5]:[.9,2.2])},
+ relay:{at:185.5,pose:()=>(upright()?[[0,.10,0],1.6,18,12]:[[.05,.26,0],1.24,18,10]),low:()=>18,high:34,turn:24,wide:()=>[.7,1.05]},
  crowd:{at:216,pose:()=>(X.net?(X.light>=0?[[-.6,3.4,-10.4],5.4,12,67]:[[-.6,4.8,-10.4],4.3,-2.5,67]):X.light>=0&&modOf(X.light)<6?[[-1.2,3.1,-10.2],5.0,11,62]:[[-1.2,4.0,-10.2],3.6,-2,62]),low:()=>-14,high:30,turn:40,wide:()=>[.85,1.5]},
 };
 const ixOf=i=>WORLD.PLOTS.findIndex(p=>p.i===i),stands=k=>!!VIEW[k],REST=[0,0,3.6,0,0,0];
@@ -2970,21 +2972,22 @@ function ownPut(){const O=TRIP.own,p=PX.p,a=p[4]*D2R/2,b=p[5]*D2R/2,x=Math.sin(a
 const exploreView=()=>(stands(PX.tab)?REST:orbit.cur);
 function glide(i,to,dt,T0){const p=PX.p,v=PX.v,w=2/T0,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=p[i]-to,q=(v[i]+w*c)*dt;v[i]=(v[i]-w*q)*e;p[i]=to+(c+q)*e;}
 const WANT={
- field(o){o.field_day=TRIAL.DAYS[X.day];o.field_marks=1;o.trial_tape=2;o.trial_feed=X.day?3:2;o.trial_open=0;o.samples_up=X.show==='green'?0:1;o.samples_names=X.plot<0?1:0;},
+ field(o){o.field_day=TRIAL.DAYS[X.day];o.field_marks=1;o.trial_tape=2;o.trial_feed=X.day?3:2;o.trial_open=0;o.samples_up=X.show==='green'?0:1;o.samples_names=X.plot<0?1:0;o.samples_tape=1;},
  relay(o){o.field_day=24;o.field_marks=0;o.trial_open=0;o.trial_tape=0;o.sky_rain=X.rain?1:0;if(X.rain)o.sky_hour=1.1;o.sketch_on=X.spread?1:0;o.sketch_glow=X.hold?1:0;},
  crowd(o){const l=X.light>=0&&modOf(X.light)<6;o.crowd_rise=1;o.crowd_feed=X.tint==='feed'?1:0;o.crowd_two=!X.net&&X.tint==='two'?2:0;o.crowd_net=X.net?1:0;o.crowd_mix=X.net&&X.mix?1:0;o.crowd_days=0;o.crowd_new=X.whose==='new'?1:0;o.crowd_old=X.whose==='old'?1:0;o.crowd_hold=X.light>=0?1:0;o.samples_fire=l?1:0;o.trial_tape=l?2:0;o.field_marks=0;},
 };
 const SLOW={field_day:2.2,crowd_net:1.1,crowd_mix:1.0,crowd_feed:1.1,crowd_two:1.3,sky_rain:1.6,sky_hour:1.6};
 const ease=(a,b,k)=>(Math.abs(b-a)<1e-4?b:a+(b-a)*k);
-const _seat=[0,0,0],JARS=Array.from({length:24},(e,i)=>{const p=WORLD.PLOTS[ixOf(i)];return[(p.x0+p.x1)/2,(p.z0+p.z1)/2];});
+const _seat=[0,0,0],_out=[0,0,0],JARS=Array.from({length:24},(e,i)=>{const p=WORLD.PLOTS[ixOf(i)];return[(p.x0+p.x1)/2,(p.z0+p.z1)/2];});
 function samplesStep(dt,now){
  const A=SAMPLES,k=now?1:1-Math.exp(-dt*4),f=PX.tab==='field',H=TRIAL.height(PX.over.field_day?PX.over.field_day[0]:TRIAL.DAYS[X.day]);A.at=f?X.plot:-1;A.size=ease(A.size,X.plot<0?1.9:1,k);
  A.keys.forEach((m,i)=>{A.kind[i]=ease(A.kind[i],X.show===m?1:0,k);});
- const L=GL.sets.samples.level,seat=L.on?L.eye(_seat):null,room=seat?1.25*Math.pow(10,PX.p[3])+.55*A.size:0;
+ const w=Math.pow(10,PX.p[3]),seat=stands(PX.tab)?_seat:null,room=1.1*w+.75*A.size;if(seat){_out[2]=2.79*w;TRIP.back(TRIP.own.q,_out,seat);for(let c=0;c<3;c++)seat[c]+=PX.p[c];}
  for(let p=0;p<24;p++){const v=valueAt(X.show,p,X.day),at=JARS[p],free=!f||!seat||Math.hypot(seat[0]-at[0],seat[1]-A.v[4*p+2]-.65*A.size,seat[2]-at[1])>room;if(X.show!=='green')A.v[4*p]=ease(A.v[4*p],A.share(X.show,X.show==='water'&&v!==null?v/100:v),k);A.v[4*p+1]=ease(A.v[4*p+1],free&&chosen(p)&&v!==null&&X.show!=='green'?1:0,k);A.v[4*p+2]=ease(A.v[4*p+2],H+.14,k);}
- for(let g=0;g<6;g++){const l=g<3?0:1,fi=g%3,m=meanAt(X.show,l,fi,X.day);if(f&&A.key!==PX.key)A.words[g]=m===null?['','']:[reading(X.show,m),T('x.mean')];A.show[g]=ease(A.show[g],f&&X.plot<0&&m!==null&&(XR.on||GL.wide)&&chosen(SDATA.plot(l,fi,3))?1:0,k);}
+ for(let g=0;g<6;g++){const l=g<3?0:1,fi=g%3,m=meanAt(X.show,l,fi,X.day);if(f&&A.key!==PX.key)A.words[g]=m===null?['','']:[reading(X.show,m),T('x.mean')];A.show[g]=ease(A.show[g],f&&X.plot<0&&m!==null&&!upright()&&chosen(SDATA.plot(l,fi,3))?1:0,k);}
  if(f&&X.plot>=0)A.words[6]=[T('x.plot',X.plot+1),reading(X.show,valueAt(X.show,X.plot,X.day))];A.show[6]=ease(A.show[6],f&&X.plot>=0?1:0,k);
  for(let i=0;i<3;i++)A.show[7+i]=ease(A.show[7+i],f&&X.plot<0&&(X.feed==='all'||X.feed===FEED_K[i])?1:0,k);
+ for(let p=0;p<24;p++)A.tape[p]=ease(A.tape[p],!f||chosen(p)?1:0,k);
  const m=X.light>=0?modOf(X.light):255;if(X.light!==PX.light){PX.light=X.light;PX.day=0;}PX.day+=dt;const d=Math.floor(PX.day/1.8)%5;if(m<6){const c=LIGHTS.tint[m];for(let i=0;i<3;i++)A.tint[i]=c[i]*c[i]/65025;}
  for(let p=0;p<24;p++){const q=SDATA.ofPlot(p),s=m<6?NT.score(m,SDATA.slot(q.line,q.fert,d,q.rep)):null;A.fire[p]=ease(A.fire[p],s===null||s===undefined?0:clamp(.5+.45*s,0,1),k);}
  if(m<6)A.words[7]=[T('lbl.day',TRIAL.DAYS[d]),''];A.show[10]=ease(A.show[10],m<6&&PX.tab==='crowd'?1:0,k);if(X.light>=0){const w=lightWords(X.light);A.words[8]=[w.name,''];if(PX.tab==='crowd')api('lights').at(X.light,A.spot[0]);}A.show[11]=ease(A.show[11],X.light>=0&&PX.tab==='crowd'?1:0,k);
@@ -3015,7 +3018,7 @@ function wayStep(S,dt){
  const run=[X.spread,X.rain,X.hold,X.dcd].join();if(PX.tab==='relay'){if(PX.last!==run||now){PX.last=run;PX.run=0;}PX.run+=dt;}S.sketch_run=PX.run;S.sketch_rain=+X.rain;S.sketch_hold=+X.hold;S.sketch_dcd=+X.dcd;if(X.light>=0)PX.shown=X.light;S.crowd_pick=PX.shown===undefined?-1:PX.shown;
  TRIP.wide=stands(PX.tab)?-1:3;const key=[X.show,X.day].join();PX.key=key;samplesStep(dt,now);if(PX.tab==='field')SAMPLES.key=key;PX.jump=false;
 }
-function wayLeave(){if(!TRIP.own.u&&!TRIP.wide&&PX.tab==='')return;TRIP.own.u=0;TRIP.own.n++;TRIP.wide=0;PX.tab='';PX.dark=0;PX.turned='';if(PX.veil)PX.veil.visible=false;}
+function wayLeave(){if(!TRIP.own.u&&!TRIP.wide&&PX.tab==='')return;TRIP.own.u=0;TRIP.own.n++;TRIP.wide=0;SAMPLES.show.fill(0);SAMPLES.fire.fill(0);PX.tab='';PX.dark=0;PX.turned='';if(PX.veil)PX.veil.visible=false;}
 function wayEnter(){const f=APP.enterExplore;APP.enterExplore=function(){if(APP.mode!=='explore')exploreFrom(storyT(APP.t));return f.call(APP);};}
 function exploreFrom(ts){
  const k=ts>=MARK.night&&ts<MARK.light+4?'crowd':ts>=MARK.dig&&ts<MARK.jars?'relay':ts>=MARK.trial&&ts<MARK.night?'field':ts<STOPS.enzyme+4&&ts>LIFT[0]+6?'down':'field';X.tab=k;X.way=k==='down'?clamp(ts,...LIFT):STOPS.field;if(k==='crowd'){X.net=ts>MARK.hang;X.light=-1;X.mix=false;}
@@ -3030,7 +3033,9 @@ function pickWith(rc){
  if(PX.dark>.2)return null;
  if(PX.tab==='down'){const z=ladderHit(rc);return z?{ladder:z}:null;}
  if(PX.tab==='field'){const g=GL.sets.trial.level;if(!g.on)return null;inLevel(g.g,rc);const h=SAMPLES.v[2]*(X.show==='green'||X.plot>=0? .7:1.4);if(Math.abs(_pd.y)<1e-4)return null;const t=(h-_po.y)/_pd.y;if(t<0)return null;const x=_po.x+t*_pd.x,z=_po.z+t*_pd.z,p=WORLD.PLOTS.find(q=>x>q.x0-.1&&x<q.x1+.1&&z>q.z0-.1&&z<q.z1+.1);return p&&chosen(p.i)&&p.i!==X.plot?{plot:p.i}:null;}
- if(PX.tab==='crowd'){if(X.mix||X.tint==='two')return null;const L=GL.sets.lights.level;if(!L.on)return null;inLevel(L.g,rc);const i=api('lights').hit([_po.x,_po.y,_po.z],[_pd.x,_pd.y,_pd.z],XR.on? .02:.012);return i>=0&&i!==X.light?{light:i}:null;}
+ if(PX.tab==='crowd'){if(X.mix)return null;const L=GL.sets.lights.level;if(!L.on)return null;inLevel(L.g,rc);
+ if(!X.net&&X.tint==='two'){let best=-1,least=.06;for(const c of TRIAL.kinds.line){api('lights').at(c,_pa);const x=_pa[0]-_po.x,y=_pa[1]-_po.y,z=_pa[2]-_po.z,a=x*_pd.x+y*_pd.y+z*_pd.z,e=Math.sqrt(Math.max(0,x*x+y*y+z*z-a*a))/Math.max(a,.01);if(a>.5&&e<least){least=e;best=c;}}return best>=0?{light:best}:null;}
+ const i=api('lights').hit([_po.x,_po.y,_po.z],[_pd.x,_pd.y,_pd.z],XR.on? .02:.012);return i>=0&&i!==X.light?{light:i}:null;}
  return null;
 }
 const _pp=new THREE.Vector3(),_pa=[0,0,0];
@@ -3041,7 +3046,7 @@ function pickPos(p){
 const pickText=p=>{if(p.ladder)return p.ladder.mark>=0?[SCALE_MARKS[p.ladder.mark].name,' '+SCALE_MARKS[p.ladder.mark].size]:[T('x.wide',scaleRound(Math.pow(10,p.ladder.z))),''];if(p.plot!==undefined){const q=SDATA.ofPlot(p.plot);return[T('x.plot',p.plot+1),` ${T('x.line.'+LINE_K[q.line])}, ${lower(T('x.feed.'+FEED_K[q.fert]))}`];}const w=lightWords(p.light);return[w.name,' '+w.phy];};
 function choosePick(p){
  if(!p)return;$('#tip').style.opacity=0;if(p.ladder){const L=p.ladder;liftTo(liftZ(L.mark>=0?SCALE_MARKS[L.mark].L:L.z));return;}
- if(p.plot!==undefined){X.plot=p.plot;sfxAct('pick','trip',null);renderAll();return;}X.light=p.light;sfxAct('pick','trip',null);renderAll();
+ if(p.plot!==undefined){X.plot=p.plot;sfxAct('pick','trip',null);renderAll();return;}X.light=p.light;if(X.tint==='two')X.tint='kind';sfxAct('pick','trip',null);renderAll();
 }
 const liftZ=Z=>liftAt(((Z-.30103)-LIFTS.z0)/(LIFTS.z1-LIFTS.z0));
 function ladderHit(rc){

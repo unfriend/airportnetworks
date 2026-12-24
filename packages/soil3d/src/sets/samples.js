@@ -2,11 +2,11 @@
 //   The jars: over each plot, on a post, a jar of its soil, SAMPLES.big times too large, holding what was measured there on the day chosen: nitrate and ammonium as a tint of the water between the crumbs (the
 //     share of the soil that is tinted goes by the milligrams, SAMPLES.full: all of it), the water as how high the soil stands dark, the nitrous oxide as a haze over it, the pH as a band of indicator paper.
 //   The fireflies: over each plot at night as many and as bright as the group of the light one picked does there.
-//   samples_up 0 to 1: the jars are there;  samples_fire 0 to 1: the fireflies.  What each holds is SAMPLES', written by engine/e4_explore.js each frame, already evened out from one choice to the next:
+//   samples_tape 0 to 1: only the plots chosen keep their tapes (SAMPLES.tape, sets/trial.js);  samples_up 0 to 1: the jars are there;  samples_fire 0 to 1: the fireflies.  What each holds is SAMPLES', written by engine/e4_explore.js each frame, already evened out from one choice to the next:
 //   size (they grow when one looks at all of them), v (24 x [share, there or not, the post's height, -]), kind ([nitrate, ammonium, water, nitrous oxide, pH], 0 to 1), fire (24), tint, words ([[bold, rest], ...]: six groups, the plot picked, the day, the light picked, the two that answer the wheat), show (six, one, the three feeds, the last four), spot (where those lights hang)
 const SAMPLES = {
   big: 8, size: 1, full: { no3: 160, nh4: 400, n2o: 1 }, keys: ['no3', 'nh4', 'water', 'n2o', 'ph'],
-  v: new Float32Array(96), kind: new Float32Array(5), fire: new Float32Array(24), tint: [1, 1, 1], words: Array.from({ length: 11 }, () => ['', '']), show: new Float32Array(14), at: -1, spot: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+  v: new Float32Array(96), kind: new Float32Array(5), fire: new Float32Array(24), tape: new Float32Array(24).fill(1), tint: [1, 1, 1], words: Array.from({ length: 11 }, () => ['', '']), show: new Float32Array(14), at: -1, spot: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
   // how much of a jar a reading fills (0 to 1)
   share: (k, v) => (v === null || v === undefined ? 0 : k === 'ph' ? Math.min(1, Math.max(0, (v - 4) / 3)) : k === 'water' ? v : v / SAMPLES.full[k]),
 };
@@ -45,7 +45,7 @@ SETS.samples = function (K) {
   const o3 = [0, 0, 0], hangs = i => () => { for (let c = 0; c < 3; c++) o3[c] = SAMPLES.spot[i][c] + WORLD.MID[c]; return o3; };
   const N1 = TRIP.names(L, [...Array.from({ length: 6 }, (e, i) => [() => SAMPLES.words[i], grp(i), 0, 1]), [() => SAMPLES.words[6], mine, 0, 1], ...['none', 'fed', 'brake'].map((k, i) => [k, () => { const p = WORLD.plot(0, i, 3), q = WORLD.plot(1, i, 3); return [(p.x0 + p.x1 + q.x0 + q.x1) / 4 - 1.2, .5 + 1.6 * full(), Math.min(p.z0, p.z1) - 2.2 - 1.2 * full()]; }, 0, 1]), [() => SAMPLES.words[7], [.8, 1.15, -6.4], 0, 1], ...[0, 1, 2].map(i => [() => SAMPLES.words[8 + i], hangs(i), 0, 1])]);
   N1.labels.forEach((l, i) => { l.alpha = S => (L.on ? Math.min(1, SAMPLES.show[i] * 1.2) * (i < 7 || i > 9 ? 1 : S.samples_names) : 0); });
-  return Object.assign(set, N1, { params: { trip_at: 0, samples_up: 0, samples_fire: 0, samples_names: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
+  return Object.assign(set, N1, { params: { trip_at: 0, samples_up: 0, samples_fire: 0, samples_names: 0, samples_tape: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       const up = S.samples_up > .003, fire = S.samples_fire > .003; if (!up && !fire && !(S.samples_names > .003) && SAMPLES.show[11] + SAMPLES.show[12] < .003) { L.g.visible = L.on = false; return; } if (!L.put(S)) return; f.fog(150 / L.w, L.w / 8500); const k = SAMPLES.kind, v = SAMPLES.v;
       stand.visible = earth.visible = glass.visible = up; haze.visible = up && k[3] > .01; FL.visible = fire; uK.value.set(k[0], k[1], k[2], k[3]); uPh.value = k[4]; for (let i = 0; i < 24; i++) { uV.value[i].set(v[4 * i], v[4 * i + 1] * S.samples_up * SAMPLES.size, v[4 * i + 2], 0); uFr.value[i] = SAMPLES.fire[i]; } uTi.value.set(SAMPLES.tint[0], SAMPLES.tint[1], SAMPLES.tint[2], S.samples_fire);

@@ -10,16 +10,16 @@
 const TRIAL_FULL = 130;   // (milligrams a kilogram that would tint the whole side)
 SETS.trial = function (K) {
   const { THREE } = K, set = K.newSet('trial'), f = FX.of(set), L = TRIP.level(set, SETS.trial.world), R = FORM.rng(97), { JARS, PIT, PLOTS, PW, PL } = WORLD, { noise, fbm, sm, mix } = FORM;
-  const fed = [WORLD.plot(0, 1, 0), WORLD.plot(1, 1, 0)], no3 = fed.map(p => TRIAL.no3(p.line, 1, 24)), LINE = [[.045, .40, .30], [.62, .60, .55]], uTape = { value: new THREE.Vector2() }, uFeed = { value: 0 };
+  const fed = [WORLD.plot(0, 1, 0), WORLD.plot(1, 1, 0)], no3 = fed.map(p => TRIAL.no3(p.line, 1, 24)), LINE = [[.045, .40, .30], [.62, .60, .55]], uTape = { value: new THREE.Vector2() }, uOwn = { value: new Float32Array(24).fill(1) }, uFeed = { value: 0 };
   // ================================================================ on the ground ==
   const tape = []; for (const p of PLOTS) {
     const x0 = p.x0 - .02, x1 = p.x1 + .02, z1 = p.z1 + (p.rep ? .02 : -.045), z0 = p.z0 - .02, all = 2 * (x1 - x0 + z1 - z0); let s = 0;
     for (const [a, b] of [[[x0, z1], [x1, z1]], [[x1, z1], [x1, z0]], [[x1, z0], [x0, z0]], [[x0, z0], [x0, z1]]]) {
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = 10, P = [], I = [], U = [], s0 = s; for (let i = 0; i <= n; i++) { const u = i / n, y = .022 + .010 * noise(p.i * 3 + s * 2 + u * 7, 1, 1), e = i === 0 ? -1 : i === n ? 1 : 0; for (const k of [-1, 1]) { P.push(a[0] + d[0] * l * u, y, a[1] + d[1] * l * u); U.push(p.line, (s0 + l * u) / all, d[0] * e - d[1] * k, d[1] * e + d[0] * k); } if (i) { const o = 2 * i; I.push(o - 2, o - 1, o, o - 1, o + 1, o); } } s += l;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = 10, P = [], I = [], U = [], s0 = s; for (let i = 0; i <= n; i++) { const u = i / n, y = .022 + .010 * noise(p.i * 3 + s * 2 + u * 7, 1, 1), e = i === 0 ? -1 : i === n ? 1 : 0; for (const k of [-1, 1]) { P.push(a[0] + d[0] * l * u, y, a[1] + d[1] * l * u); U.push(p.line + 2 * p.i, (s0 + l * u) / all, d[0] * e - d[1] * k, d[1] * e + d[0] * k); } if (i) { const o = 2 * i; I.push(o - 2, o - 1, o, o - 1, o + 1, o); } } s += l;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); tape.push({ geo: g, col: LINE[p.line], mat: [.6, 0, 1, 1], more: { aTape: [0, 0, 0, 0] }, U });
     } }
   { const G = FORM.join(tape), a = G.attributes.aTape.array; let i = 0; for (const p of tape) { a.set(p.U, i); i += p.U.length; }
-    FORM.mesh(set, G, FX.solid(set, { geo: G, thin: .3, wrap: .3, side: THREE.DoubleSide, uniforms: { uTape }, vhead: 'attribute vec4 aTape; uniform vec2 uTape;', move: 'on = step(aTape.y, clamp(uTape.x - aTape.x, 0.0, 1.0) * 1.001) * step(0.001, uTape.x - aTape.x); p.xz += aTape.zw * uTape.y; p.y -= 0.05 * (1.0 - on);' }), 'tape', 5); }
+    FORM.mesh(set, G, FX.solid(set, { geo: G, thin: .3, wrap: .3, side: THREE.DoubleSide, uniforms: { uTape, uOwn }, vhead: 'attribute vec4 aTape; uniform vec2 uTape; uniform float uOwn[24];', move: 'float ln = mod(aTape.x, 2.0), has = uOwn[int(aTape.x * 0.5)]; on = step(aTape.y, clamp(uTape.x - ln, 0.0, 1.0) * has * 1.001) * step(0.001, uTape.x - ln) * step(0.004, has); p.xz += aTape.zw * uTape.y; p.y -= 0.05 * (1.0 - on);' }), 'tape', 5); }
   // the feed: each grain falls for a moment and lies there; as the days go it sinks into the ground
   const GR = []; for (const p of PLOTS) if (p.fert) for (let i = 0; i < 84; i++) GR.push([p.x0 + PW * R(), .05, p.z0 + PL * R(), .040 + .022 * R(), p.fert === 2 && i % 2 ? 1 : 0, p.fert - 1, R()]);
   const FD = FX.beads(set, GR.length, { rough: .5, thin: .3, wrap: .4, minPx: .7, uniforms: { uFeed }, head: 'uniform float uFeed;', move: '{ float w0 = iAux.w, t0 = clamp((uFeed - iAux.z) * 1.6 - 0.6 * w0, 0.0, 1.0), gone0 = smoothstep(0.0, 1.0, (uFeed - 2.0) * 1.5 - 0.5 * w0); P.y += 2.6 * (1.0 - t0 * t0) - 0.10 * gone0; r *= step(0.001, t0) * (1.0 - gone0); }' });
@@ -103,6 +103,7 @@ SETS.trial = function (K) {
   return Object.assign(set, N1, { params: { trip_at: 0, trial_tape: 0, trial_feed: 0, trial_open: 0, trial_breath: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       if (!L.put(S)) return; const t = S.trip_at, dug = t > MARK.trial + 5 && t < MARK.night + 3; f.fog(150 / L.w, L.w / 8500);
+      for (let i = 0; i < 24; i++) uOwn.value[i] = 1 - (S.samples_tape || 0) * (1 - SAMPLES.tape[i]);   // (explore mode: only the plots chosen keep theirs)
       uTape.value.set(S.trial_tape, mix(.0065, .036, sm(.4, 6, L.w))); uFeed.value = S.trial_feed; uOpen.value = S.trial_open; uHold.value = S.sketch_glow || 0; uBr.value = S.trial_breath;
       cloth.visible = S.trial_tape > .002; FD.visible = S.trial_feed > .002 && S.trial_feed < 2.999; profile.visible = dug; for (const e of jar) e.visible = t > MARK.dig - 1 && t < MARK.night + 3; gas.visible = S.trial_breath > .005 && jar[0].visible;
     } });
