@@ -64,8 +64,8 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [176.8, [-3.0, .5, -3.6], 2.5, ground(17, -6)],   // trial.days +11.2
   [178.53, [-5.875, .62, -1.0], 0.86, ground(9, 0)],   // trial.green +1.2
   [182.35, [-5.875, .60, -.8], 0.76, ground(8, 2)],   // trial.green +5.4
-  [184.16, [-2.1, .45, -.5], 2.7, ground(9, 0)],   // trial.green +7.4
-  [186.58, [1.625, -.05, -.02], 0.66, ground(11, 0)],   // trial.nitrate +2.2
+  [184.16, [-2.1, .45, -.5], 2.7, ground(15, 0)],   // trial.green +7.4
+  [186.58, [1.625, -.05, -.02], 0.66, ground(13, 0)],   // trial.nitrate +2.2
   [190.04, [1.625, -.12, -.02], 0.48, ground(9, 0)],   // trial.nitrate +6
   [192.55, JARS, 0.15, ground(7, 0)],   // trial.jar +0.8
   [200.55, JARS, 0.125, ground(6, 3)],   // trial.jar +9.6

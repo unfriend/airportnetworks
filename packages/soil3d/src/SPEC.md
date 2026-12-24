@@ -1,0 +1,110 @@
+# The one that got away (`soil3d`): the contract its files keep
+
+What becomes of a sack of fertiliser: field, ground, crumb, microbe, enzyme, and back out, **in one shot without a cut**. The bar is the owner's: "at the level of quality where someone who does this
+for a living would be impressed"; "I'll notice small details like if one tree or the water in the background looks fake"; in the headset at least 72 frames a second at all times, 90 the target.
+
+What stands now is the **rough version**: every place at its true size, the whole way, the voice, the panel. The sets are stand-ins to be made good or thrown out (section 9 says what is worst).
+
+## 1. The idea
+
+**One atom.** We follow one atom of nitrogen, the only thing that glows by itself in the ground. In the first half it gets away; in the last minute another one does not.
+
+**One world, in metres.** Nothing is a "scene". The origin is the soil's surface at the foot of our plant; x right, y up, z towards you. **One plane, z = 0, is a clean spade cut**: behind it ground, before it air, so
+one goes down by sinking, never by turning round. `sets/world.js` holds the places (`WORLD`) and the way (`TRIP`); the way is a pure function of `trip_at`, story seconds, so a jump gives the picture that playing gives.
+
+**The one trick.** The dunes are 2.5 km off. In chapter 5 the view goes into a dividing cell of the wild grass's root until one arm of one chromosome is all there is; at `MARK.graft` that same arm is on a wheat chromosome, and
+the view draws back out of a cell of our wheat. From then on the home field lies at `WORLD.JUMP`. A set gets this from its level; whoever works with metres by hand uses `TRIP.pose(t).h` (the home field's own metres).
+
+**Colours that mean something, and nothing else uses them**: ammonium amber, nitrite and nitrate blue, nitrous oxide lilac, the atom warm white, the borrowed piece sea green. In the night: amber who answers the fertiliser.
+
+## 2. The places
+
+Metres, from `sets/world.js`; a set's own unit in its `world` line.
+
+| Place | Where | Size |
+| --- | --- | --- |
+| our plant `PLANT`, its ear `EAR` | [0, 0, -.045], [0, .835, -.045] | .92 tall when ripe |
+| the grain `GRAIN` | [.034, .003, -.0075] | 3.2 mm |
+| the 24 plots `PLOTS`, their middle `MID` | round [1.6, 0, -9.5] | 3 by 4 m, 12 rows .25 apart |
+| the spade cut `PIT` | x -1.75 to 5, z 0 to 4.6, .75 deep; only our plant's own hole until `trial_open` | |
+| the hall and its crumb `SITE` (the crumb's top) | [.030, -.042, -.0016] | hall some 11 mm wide, crumb 2 mm across |
+| the archaeon `ARCH`, second runner `NEXT`, both legs `BOTH` | round SITE | 0.8 micrometres |
+| the enzyme `ENZ` | on the archaeon's top | 10 nanometres |
+| the root tip `TIP`, the dividing cell `CELL` | [.0271, -.0508, -.0017], 0.46 mm above its end | root 0.42 mm, cell 20 micrometres |
+| the jars `JARS` | [3.35, .30, .72], on a crate | |
+| the dunes `DUNE`, their root and cell `DROOT`, `DCELL` | [900, 0, -2300] | grass 1 m |
+
+## 3. Time
+
+`score.mjs` holds every word, the pauses, the way's keys, every param's moves, the sounds, the marks. It writes `timeline.json`, `text.json` (the story's part) and `sets/way.js`: **never edit those three by hand**. A line is timed by its real length
+(`lengths.json`, from `lengths.mjs`); everything else is said as "this line, so many seconds in".
+
+**No set ever types a story second.** It goes by its params, or by a name of `MARK`: cast, land, rain, melt, gone, about, clings, taken, dock, spent, drop, passed, nitrate, wash, lost, gas, out, fly, graft, seep, trial, days, day70, dig, jars,
+night, crowd, feed, wheat, two, hang, mix, light, hair, root, stem, ear, sun (what each is: the comment over `MARK` in `score.mjs`). A new moment gets a new name there. `STOPS` are explore mode's places.
+
+The way's own limits, which `node score.mjs --way` checks: at most 1.25 tens a second in width, 2.4 view units a second across, 14 degrees a second of turn; a level horizon outdoors. One known excess: 2.43 at 127 s, off to the dunes.
+
+## 4. A set
+
+```js
+SETS.x = function (K) {
+  const { THREE } = K, set = K.newSet('x'), f = FX.of(set), L = TRIP.level(set, SETS.x.world);   // hang things in L.g, in the level's own units
+  ...
+  return Object.assign(set, { update(S) { if (!L.put(S)) return; ... } });   // only from S and the time: a jump gives what playing gives
+};
+SETS.x.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
+```
+
+- `lw: [a, b, c, d]`: the set comes in as a view unit falls from 10^a to 10^b metres and goes from 10^c to 10^d. `when`, `near`, `away`, `both`: the head of `sets/world.js`. It comes and goes by melting, never by dimming.
+- `L.w`, `L.lw` how wide the view is, `L.eye()`, `L.focus()` in the set's own units, `L.win(...)` a part's own share.
+- **What nobody sees is hidden** (`e.visible`) from the width or a mark. This is what keeps the triangles down: a set that is "on" costs all of itself.
+- Never name something of yours `late`, `late8` or `inTurn` (`slices.mjs` cuts the build there).
+- **The seat.** Nothing nearer than 0.42 m to the seat, which is .93 of a view unit. In a headset the seat is nearer to the picture than the page's camera, so go by the seat and never by `L.eye`: `near: 1` on `FX.solid` cuts there;
+  `FX.FROM` (in `vhead`, never in `head`) gives `fromSeat(foot, height)` for things that rather lie down, shrink or stay away as a whole.
+- Sheets seen from both sides (leaves): `keep: true`. A set's part that melts over glass: `renderOrder` over the glass's (`root.js`, `skin`).
+
+## 5. Files, and who owns what
+
+| Owner | Files |
+| --- | --- |
+| A: field, sky, land, the seasons | `sets/field.js`, `sets/sky.js`, `sets/land.js` |
+| B: ground, crumbs, root, water, animals | `sets/ground.js`, `sets/crumbs.js`, `sets/root.js` |
+| C: microbes, enzyme, cell, dunes | `sets/microbes.js`, `sets/enzyme.js`, `models/enzyme.mjs`, `sets/cell.js`, `sets/dunes.js` |
+| D: the trial, the lights, explore mode | `sets/trial.js`, `sets/lights.js`, `engine/e4_explore.js`, `sets/data.js` |
+| shared: one person at a time, and say so | `score.mjs`, `sets/world.js`, `sets/look.js` (light, materials, `TILES`), `sets/forms.js` (shapes, noise), `sets/trip.js` (ruler, ladder, names), `sets/atom.js`, `engine/` |
+
+Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s story part, `sets/enzyme-data.js`, `program.json`, `shape.json`. The data come from `packages/soil/src/sets/` through the build (`soil/data`, `soil/sdata`).
+
+## 6. What it may cost (Quest 3)
+
+140,000 triangles, 16 draws, 1.6 shaded layers over the eye, one see-through layer at a time; 200,000 triangles for half a second at a hand-over. A set's `update` under 0.4 ms and without garbage; at most 5 programs a set.
+**Now**: 2,000 to 270,000 triangles and 2 to 33 draws; over 140,000 at 0 to 32 s (worst at 31.8), 160 s, 192 to 203 s, 232 to 256 s and 268 to 280 s, nearly all of it the field (`tris.mjs` names who). By `cost.mjs` the dearest of 15 seconds is 9.2 ms (the enzyme's skin). Never measured on a headset.
+
+## 7. How to look
+
+One browser at a time; small pictures first. `S` is `packages/soil3d/src`.
+
+```
+node S/score.mjs [--times | --way]            after a change of words, way, marks, moves
+node S/build.mjs && node tools/packages/scan.mjs      after any change; --check says whether it is in step
+node S/shot.mjs "10,43,86" --out <dir> --size 640x360 --no-ui --sheet 3      moments, and a contact sheet
+node S/look.mjs <set> --sweep param:0:1:8 --out <dir>       one set alone
+node S/film.mjs 140 152 --out <dir> --fps 15 --size 320x180 --no-ui --lens 0    frame by frame: pops and flicker (report.txt, worst.jpg)
+node S/tris.mjs "2,43,188"        triangles, by drawing
+node S/cost.mjs "2,43,188"        about how long an eye takes on a Quest 3
+node S/seat.mjs --to 280 --every 4        what comes nearest to the face
+node S/test-data.mjs; node S/test-opening.mjs; node tools/packages/check.mjs packages/soil3d
+```
+
+`seat.mjs` sometimes says 0.00 to 0.03 m for `land/plain` or `ground/cut`: a sheet seen edge-on, where its arithmetic gives out. Work out the seat's height over the ground before believing it.
+
+## 8. The voice
+
+After a change of words: `lengths.mjs`, `score.mjs`, `build.mjs`, `tools/packages/scan.mjs`, then `tools/voice/narrate.mjs soil3d` and `tools/voice/check.mjs soil3d` (both as in `tools/voice/README.md`), then `len` in `story.json`. Moves, marks and pictures may change without it; a line's length may not.
+
+## 9. What is worst now
+
+- **A**: from a few metres off, half a metre of row is one sheet and looks it (fins, 3 s and 183 s); the change from one kind to the next pops; the trees are round lumps; from above the rows are broken stripes (118, 164 s).
+- **B**: the cave's steep sides show comb-like stripes where the earth's picture is laid from two sides (37 s, 266 s); the hall reads as a wall with stones stuck to it, few open pores; water in the corners hardly shows; wet ground is very dark (27 to 31 s, 112 s).
+- **C**: the archaeon's threads lie on it like string (78 s); its skin is flat from near; the second runner is a sausage; the cell's walls are boxes; the dunes' grass is thin.
+- **D**: the net is a cloud, its groups hardly to be told apart (243 s); nitrate is dots on a wall; the jars' soil is two stones; explore mode only goes to the twelve places and zooms along the way.

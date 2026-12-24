@@ -126,8 +126,8 @@ const WAY=({ground,GRAIN,SITE,TIP,MID,EAR,ENZ,JARS,at,tip,cell,dune,droot,dcell,
  [176.8,[-3.0,.5,-3.6],2.5,ground(17,-6)],
  [178.53,[-5.875,.62,-1.0],0.86,ground(9,0)],
  [182.35,[-5.875,.60,-.8],0.76,ground(8,2)],
- [184.16,[-2.1,.45,-.5],2.7,ground(9,0)],
- [186.58,[1.625,-.05,-.02],0.66,ground(11,0)],
+ [184.16,[-2.1,.45,-.5],2.7,ground(15,0)],
+ [186.58,[1.625,-.05,-.02],0.66,ground(13,0)],
  [190.04,[1.625,-.12,-.02],0.48,ground(9,0)],
  [192.55,JARS,0.15,ground(7,0)],
  [200.55,JARS,0.125,ground(6,3)],
@@ -166,7 +166,7 @@ const WORLD=(()=>{
  const plot=(line,fert,rep)=>{const x=X0+(fert===1?0:fert===0?-1:1)*STEP+line*(PW+PAIR),z=-rep*(PL+LANE);return{x0:x,x1:x+PW,z0:z-PL,z1:z,i:(line*3+fert)*4+rep,line,fert,rep};};
  const PLOTS=[];for(let l=0;l<2;l++)for(let f=0;f<3;f++)for(let r=0;r<4;r++)PLOTS.push(plot(l,f,r));
  const MID=[1.625,0,-9.5],EAR=[0,.835,-.045];
- return{D,HEADING,dir,ground,GRAIN,SITE,ROOT_R,TIP,PLANT,rootAt,ARCH,ENZ,NEXT,BOTH,CELL,DUNE,DROOT,DCELL,JUMP,PW,PL,PAIR,STEP,LANE,ROW,X0,plot,PLOTS,MID,EAR,JARS:[3.35,.30,.72],PIT:[-1.75,5.0,0,2.3,.75],add};
+ return{D,HEADING,dir,ground,GRAIN,SITE,ROOT_R,TIP,PLANT,rootAt,ARCH,ENZ,NEXT,BOTH,CELL,DUNE,DROOT,DCELL,JUMP,PW,PL,PAIR,STEP,LANE,ROW,X0,plot,PLOTS,MID,EAR,JARS:[3.35,.30,.72],PIT:[-1.75,5.0,0,4.6,.75],add};
 })();
 const TRIP=(()=>{
  const UM=1e-6,NM=1e-9,{ground,SITE,TIP,CELL,DUNE,DROOT,DCELL,JUMP,GRAIN,MID,EAR,ENZ,JARS,add}=WORLD,from=p=>(x,y,z=0)=>[p[0]+x,p[1]+y,p[2]+z];
@@ -1894,7 +1894,7 @@ SETS.ground=inSlices(function*(K){
  const wetU={uWet,uG0:{value:new THREE.Vector3(...G0)}};if(late())yield;const wetH='uniform vec4 uWet; uniform vec3 uG0; varying vec3 vG;';if(late())yield;
  for(const[G,n]of[[W,'cut'],[W2,'top']]){if(late())yield;FORM.mesh(set,G,FX.solid(set,{geo:G,near:1,earth:{tile:0,bump:.85,max:5},uniforms:wetU,head:wetH,move:'vG = p;',body:WET}),n,3);}if(late())yield;
  const box=[];if(late())yield;const q4=(a,b,c,d)=>{const n=14;return FORM.grid(n,6,(u,v)=>[0,1,2].map(i=>(a[i]+(b[i]-a[i])*u)*(1-v)+(d[i]+(c[i]-d[i])*u)*v),true);};if(late())yield;const X0=PIT[0]*CM;if(late())yield;const X1=PIT[1]*CM;if(late())yield;const Z1=PIT[3]*CM;if(late())yield;const Y0=-PIT[4]*CM;if(late())yield;for(const s of[q4([X0,Y0,0],[X1,Y0,0],[X1,Y0,Z1],[X0,Y0,Z1]),q4([X0,Y0,0],[X0,Y0,Z1],[X0,0,Z1],[X0,0,0]),q4([X1,0,0],[X1,0,Z1],[X1,Y0,Z1],[X1,Y0,0]),q4([X0,0,Z1],[X0,Y0,Z1],[X1,Y0,Z1],[X1,0,Z1])]){if(late())yield;box.push({geo:s,col:soil,mat:[.95,0,.8,1]});}if(late())yield;
- const B=FORM.join(box);if(late())yield;FORM.mesh(set,B,FX.solid(set,{geo:B,side:THREE.DoubleSide,earth:{tile:0,bump:.7,max:5}}),'hole',3);if(late())yield;
+ const B=FORM.join(box);if(late())yield;FORM.mesh(set,B,FX.solid(set,{geo:B,side:THREE.DoubleSide,wrap:.2,emi:[.050,.036,.024],earth:{tile:0,bump:.5,max:5}}),'hole',3);if(late())yield;
  const uSt={value:1};if(late())yield;const kinds=[[31,.34,0,2],[32,.42,.3,1],[33,.25,.7,1]].map(([s,l,fa,dt])=>FORM.stone({detail:dt,seed:s,lump:l,facet:fa,squash:[1,.78,.9]}));if(late())yield;const put=[[],[],[]];if(late())yield;
  const tone=()=>{const k=.74+.40*R();return[Math.min(1,.40*k),Math.min(1,.325*k),Math.min(1,.26*k)];};if(late())yield;
  for(let i=0;i<230;i++){if(late())yield;const far=i>120,x=G0[0]+(far?130:9)*(R()-.5)*(far?1:2),z=-(far?60:8)*R()-.1,s=(far? .35+1.5*R()*R()*R():.05+.40*R()*R());if(Math.hypot(x-G0[0],z-G0[2])<s+.28)continue;put[(!far&&s>.20)?0:1].push({p:[x,top(x,z)+.18*s,z],s,q:FORM.turned(R),c:tone()});}if(late())yield;
@@ -1938,7 +1938,8 @@ SETS.root=inSlices(function*(K){
  const N1=TRIP.names(L,[['root',at(rootAt(-.0408)),MARK.clings-8.5,MARK.clings-3.5],['hair',[-.20,.06,-.12],MARK.clings-6.5,MARK.clings-2]]);if(late())yield;
  return Object.assign(set,N1,{params:{trip_at:0,root_seep:0},cam:{default:[0,0,3.6,0,0,0]},
  update(S){if(!L.put(S))return;f.fog(6,.035);uSeep.value=S.root_seep;uSkin.value=S.trip_at>MARK.graft-6&&S.trip_at<MARK.seep?sm(-4.25,-3.75,L.lw):1;
- gl.visible=S.root_seep>.005;for(const e of L.g.children){const t=S.trip_at,dug=t>MARK.dig-1&&t<MARK.jars;if(e.name==='tufts')e.visible=dug;else if(e.name==='others')e.visible=L.w>2e-4&&L.w<.5&&!(t>MARK.jars&&t<MARK.night);else if(e.name==='hairs')e.visible=L.w<.03&&t>MARK.gone&&!(t>MARK.fly&&t<MARK.seep-2.5);}}});
+ gl.visible=S.root_seep>.005;for(const e of L.g.children){const t=S.trip_at,dug=t>MARK.dig-1&&t<MARK.jars;if(e.name==='tufts')e.visible=dug;else if(e.name==='others')e.visible=L.w>2e-4&&L.w<.5&&!(t>MARK.jars&&t<MARK.night);else if(e.name==='skin'){e.visible=uSkin.value>.004;e.renderOrder=uSkin.value<.999?70:2;}
+ else if(e.name==='hairs')e.visible=L.w<.03&&t>MARK.gone&&!(t>MARK.fly&&t<MARK.seep-2.5);}}});
 });
 SETS.root.world={unit:1e-3,at:WORLD.SITE,lw:[-.1,-.35,-6.2,-6.6]};
 const CRUMB=(()=>{

@@ -29,6 +29,7 @@ SETS.root = function (K) {
   const N1 = TRIP.names(L, [['root', at(rootAt(-.0408)), MARK.clings - 8.5, MARK.clings - 3.5], ['hair', [-.20, .06, -.12], MARK.clings - 6.5, MARK.clings - 2]]);
   return Object.assign(set, N1, { params: { trip_at: 0, root_seep: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-4.25, -3.75, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
-      gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'others') e.visible = L.w > 2e-4 && L.w < .5 && !(t > MARK.jars && t < MARK.night); else if (e.name === 'hairs') e.visible = L.w < .03 && t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); } } });
+      gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'others') e.visible = L.w > 2e-4 && L.w < .5 && !(t > MARK.jars && t < MARK.night); else if (e.name === 'skin') { e.visible = uSkin.value > .004; e.renderOrder = uSkin.value < .999 ? 70 : 2; }   // (while it closes it is laid over the cells' glass, not under it)
+        else if (e.name === 'hairs') e.visible = L.w < .03 && t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); } } });
 };
 SETS.root.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };

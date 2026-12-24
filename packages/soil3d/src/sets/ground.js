@@ -18,7 +18,7 @@ SETS.ground = function (K) {
   for (const [G, n] of [[W, 'cut'], [W2, 'top']]) FORM.mesh(set, G, FX.solid(set, { geo: G, near: 1, earth: { tile: 0, bump: .85, max: 5 }, uniforms: wetU, head: wetH, move: 'vG = p;', body: WET }), n, 3);
   // the other sides of the hole, and its floor
   const box = [], q4 = (a, b, c, d) => { const n = 14; return FORM.grid(n, 6, (u, v) => [0, 1, 2].map(i => (a[i] + (b[i] - a[i]) * u) * (1 - v) + (d[i] + (c[i] - d[i]) * u) * v), true); }, X0 = PIT[0] * CM, X1 = PIT[1] * CM, Z1 = PIT[3] * CM, Y0 = -PIT[4] * CM; for (const s of [q4([X0, Y0, 0], [X1, Y0, 0], [X1, Y0, Z1], [X0, Y0, Z1]), q4([X0, Y0, 0], [X0, Y0, Z1], [X0, 0, Z1], [X0, 0, 0]), q4([X1, 0, 0], [X1, 0, Z1], [X1, Y0, Z1], [X1, Y0, 0]), q4([X0, 0, Z1], [X0, Y0, Z1], [X1, Y0, Z1], [X1, 0, Z1])]) box.push({ geo: s, col: soil, mat: [.95, 0, .8, 1] });
-  const B = FORM.join(box); FORM.mesh(set, B, FX.solid(set, { geo: B, side: THREE.DoubleSide, earth: { tile: 0, bump: .7, max: 5 } }), 'hole', 3);
+  const B = FORM.join(box); FORM.mesh(set, B, FX.solid(set, { geo: B, side: THREE.DoubleSide, wrap: .2, emi: [.050, .036, .024], earth: { tile: 0, bump: .5, max: 5 } }), 'hole', 3);
   // ---- stones and crumbs: on the surface, and half in the wall
   const uSt = { value: 1 }, kinds = [[31, .34, 0, 2], [32, .42, .3, 1], [33, .25, .7, 1]].map(([s, l, fa, dt]) => FORM.stone({ detail: dt, seed: s, lump: l, facet: fa, squash: [1, .78, .9] })), put = [[], [], []];
   const tone = () => { const k = .74 + .40 * R(); return [Math.min(1, .40 * k), Math.min(1, .325 * k), Math.min(1, .26 * k)]; };
