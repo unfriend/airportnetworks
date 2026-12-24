@@ -201,7 +201,7 @@ def outside(day):   # 2048 x 512: 84 m of glass and 21 m up, seen from about whe
     for a, d, s_ in ((-13.5, 11, 1), (-6.5, 11, 1), (20, 17, 1)):   # cars at the kerb: a low roof, its lamps
         k = see(d); f_ = far(d); u = (x - a * f_) / f_; v = (y - hz) / f_ + hz; body = np.maximum(sm(2.35, 2.2, np.abs(u)) * sm(.95, .85, v) * sm(.12, .25, v), sm(1.45 - .9 * np.clip(v - .9, 0, 1), 1.25 - .9 * np.clip(v - .9, 0, 1), np.abs(u + .15)) * sm(1.5, 1.42, v) * (v > .8))[..., None] * k; im = im * (1 - body) + body * (np.array([.30, .31, .33]) if day else np.array([.016, .017, .024]))
         for lx, c, w_ in ((2.2, np.array([1., .93, .78]), 1.3), (-2.25, np.array([1., .07, .03]), .8)): R = np.hypot(u - lx, v - .62); im = im + (k * w_ * (.25 if day else 1) * (1.6 * np.exp(-(R / .10) ** 2) + .16 * np.exp(-R / .5)))[..., None] * c
-    return np.clip(im, 0, None)
+    return np.clip(im * (1 if day else .72), 0, None)
 
 
 SCALE = 1.6

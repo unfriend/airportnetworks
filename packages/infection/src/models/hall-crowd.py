@@ -35,7 +35,7 @@ def figure(n):
     R = T.Rays([(m['v'], m['f'])]); t = unit(np.cross(m['n'], [.31, 1, .12])); b2 = np.cross(m['n'], t); hid = np.ones(len(m['v']), bool)
     for x in (m['n'], *(unit(m['n'] + .9 * (np.cos(a_) * t + np.sin(a_) * b2)) for a_ in np.arange(5) * 1.2566)): hid &= R.far(m['v'] + m['n'] * .0008, x) < .05
     m = T.picked(m, m['f'][~hid[m['f']].all(1)]); floor = (np.array([[-6, 0, -6], [6, 0, -6], [6, 0, 6], [-6, 0, 6.]]), np.array([[0, 2, 1], [0, 3, 2]])); R = T.Rays([(m['v'], m['f']), floor]); out = []
-    for target, w in ((1700 if n in NEAR else 1100, .10), (520, .05)):
+    for target, w in ((1450 if n in NEAR else 1000, .10), (470, .05)):
         at = np.concatenate([m['n'], m['paint'] * 2.5], 1).astype(np.float32); d = np.zeros(m['f'].size, np.uint32); c = mo.simplify_with_attributes(d, m['f'].ravel().astype(np.uint32), m['v'].astype(np.float32), at, np.full(6, w, np.float32), target_index_count=3 * target, target_error=.2, options=0); g = d[:c].reshape(-1, 3).astype(int)
         if len(g) > 1.1 * target: u, i = np.unique(m['v'].round(5), axis=0, return_inverse=True); c = mo.simplify_sloppy(d, g.ravel().astype(np.uint32), m['v'].astype(np.float32), target_index_count=3 * target, target_error=.3) if False else c
         q = T.picked(m, g); q['open'], q['sun'] = T.light(R, q['v'], q['n'], 64, 12, .7, .004, .2); q['n'] = unit(q['n']); out.append(q)

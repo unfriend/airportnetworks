@@ -128,6 +128,8 @@ move('hall_day', 0, ['out.you', -1, .1, 1], ['cut.again', .2, 1.8, 0]);
 move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
 move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
 move('hall_air', 0, ['cut.air', 2.2, 4, 1]);
+move('hall_in', 0, ['breath.in', 4.6, 4.5, 1], ['out.you', 0, .1, 0]);
+move('hall_home', 0, ['cut.air', 5, 2.6, 1]);
 move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_air', 0, ['breath.in', 6, 9, 1]);
