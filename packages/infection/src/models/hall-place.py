@@ -172,40 +172,36 @@ def light(R, LP, p, n, k=48, back=False):   # -> what falls on a place: evening,
         c, s = np.cos(w), np.sin(w); d = t * (q[0] * c - q[1] * s)[:, None] + b * (q[0] * s + q[1] * c)[:, None] + n * q[2]; f = R.far(o, d); free = f > 200   # out through the glass, or how near what it meets is
         up = np.clip(d[:, 1], 0, 1)[:, None]; near = np.clip(np.minimum(f, 4) / 4, 0, 1)[:, None] ** .7; far = (d[:, 2] < -.2)[:, None]
         E += np.where(free[:, None], np.array([.022, .040, .080]) * (1 + .6 * far), np.array([.050, .037, .026]) * near) / k; D += np.where(free[:, None], np.array([.66, .69, .74]) * (.55 + .75 * up), np.array([.34, .32, .29]) * near) / k
-    j = np.flatnonzero((n @ SUN > 0) | back); T = unit(np.cross(SUN, [0, 1, 0])); B = np.cross(SUN, T); m = 10
-    for i in range(m): q = .012 * np.sqrt((i + .5) / m); d = unit(SUN + T * q * np.cos(i * 2.4) + B * q * np.sin(i * 2.4)); f = R.far(o[j], np.repeat(d[None], len(j), 0)); y = p[j] + d * ((15.6 - p[j][:, 1]) / d[1])[:, None]; ok = (f > 200) & (np.abs(y[:, 0]) < 42) & (y[:, 2] < 26); D[j] += (ok * np.abs(n[j] @ d) / m)[:, None] * np.array([.95, .72, .44])
+    j = np.flatnonzero((n @ SUN > 0) | back); T = unit(np.cross(SUN, [0, 1, 0])); B = np.cross(SUN, T); m = 14
+    for i in range(m): q = .30 * np.sqrt((i + .5) / m); d = unit(SUN + T * q * np.cos(i * 2.4) + B * q * np.sin(i * 2.4)); f = R.far(o[j], np.repeat(d[None], len(j), 0)); y = p[j] + d * ((15.6 - p[j][:, 1]) / d[1])[:, None]; ok = (f > 200) & (np.abs(y[:, 0]) < 42) & (y[:, 2] < 26); D[j] += (ok * np.abs(n[j] @ d) / m)[:, None] * np.array([.34, .27, .17])
     return E, D
 
 
 # ============================================================ what the window shows ==
-def outside(day):   # 2048 x 512: 84 m of glass and 21 m up, seen from about where the two stand
-    W, H = 2048, 512; y, x = np.mgrid[0:H, 0:W].astype(np.float32); y = (H - .5 - y) / H * 21; x = (x + .5) / W * 84 - 42; hz = 1.8; r = np.random.default_rng(8); u = np.clip((y - hz) / 19, 0, 1)[..., None]; glow = np.exp(-((x + 9) / 26) ** 2)[..., None]
-    n = lambda s, q: (lambda a: (a - a.mean()) / a.std())(gaussian_filter(r.random((H, W)).astype(np.float32), s, mode=('nearest', 'wrap')))[..., None]; cl = .6 * n((5, 90), 0) + .4 * n((2.5, 30), 0)
-    if day: sky = (1 - u) * np.array([1.02, .86, .62]) + u * np.array([.56, .62, .70]); sky = sky * (1 + .07 * cl) + glow * np.exp(-u * 5) * np.array([.35, .22, .06]); ground = np.array([.30, .30, .30])
-    else: sky = np.exp(-u * 9) * (np.array([.085, .052, .050]) + glow * np.array([.20, .078, .030])) + np.array([.014, .040, .110]) * (1 - .66 * u) + np.exp(-u * 3) * np.array([.012, .022, .050]); sky = sky * (1 + .12 * cl * np.exp(-u * 1.5)); ground = np.array([.008, .010, .016])
-    im = sky.copy(); land = hz + .10 + .05 * np.sin(x * .7) + .04 * np.sin(x * 2.1 + 1); k = sm(.03, -.03, y - land)[..., None]; im = im * (1 - k) + ground * (1.15 if day else 1) * k; ga = np.clip((hz - y) / hz, 0, 1)[..., None]
-    if day: im = np.where(y[..., None] < hz, ground * (1.35 - .5 * ga) * (1 + .05 * n((1.5, 60), 0)) + glow * .05, im)
-    else: im = np.where(y[..., None] < hz, ground * (1.6 - .8 * ga) * (1 + .15 * n((1.5, 60), 0)) + glow * np.array([.05, .025, .012]) * (1 - ga), im)
-    S = 4; c = Image.new('L', (W * 2, H * 2), 0); d = ImageDraw.Draw(c); X = lambda a: (a + 42) / 84 * W * 2; Y = lambda b: (1 - b / 21) * H * 2; poly = lambda P, q=255: d.polygon([(X(a), Y(b)) for a, b in P], fill=q)
-    # a parked plane, seen from its side: tail to the right
-    ox, oy, q = -13.5, 2.0, 1.0; body = [(-9.5, 1.55), (-9.2, 1.95), (-8.4, 2.35), (-7, 2.5), (7, 2.5), (11.2, 2.42), (12.6, 2.2), (12.5, 2.05), (9.5, 1.35), (7, 1.05), (-8, 1.0), (-9.2, 1.2)]; poly([(ox + a, oy - .75 + b) for a, b in body], 200); poly([(ox + a, oy - .75 + b) for a, b in ((8.0, 2.45), (10.9, 5.9), (12.4, 5.9), (11.7, 2.4))], 255); poly([(ox + a, oy - .75 + b) for a, b in ((9.6, 2.1), (13.6, 2.65), (13.9, 2.62), (11.6, 1.9))], 150); poly([(ox + a, oy - .75 + b) for a, b in ((-1.5, 1.3), (4.4, .72), (5, .75), (2.6, 1.45))], 120); d.ellipse([X(ox - .6), Y(oy - .1), X(ox + 1.2), Y(oy - .72)], fill=140)
-    for a in (-7.4, 1.6, 2.4): d.line([X(ox + a), Y(oy + .2), X(ox + a), Y(oy - .62)], fill=90, width=5); d.ellipse([X(ox + a) - 9, Y(oy - .55) - 9, X(ox + a) + 9, Y(oy - .55) + 9], fill=60)
-    m = np.asarray(c.resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255; a = np.clip(m * 4, 0, 1); shade = sm(1.2, 4.2, y)[..., None]; paint = (np.array([.80, .80, .80]) * (.55 + .5 * shade) if day else np.array([.10, .11, .145]) * (.4 + 1.0 * shade) + np.array([.10, .06, .03])) * (.55 + .45 * m); fin = ((y > oy + 1.95) & (x > ox))[..., None] * a; paint = paint * (1 - fin) + fin * (np.array([.16, .24, .20]) * (1.5 if day else .42) * (1 + 1.6 * (np.abs((x - ox) * .55 + (y - oy) * .30 - 7.35) < .22)[..., None])); im = im * (1 - a) + paint * a
-    if not day: w = (np.abs(y - (oy + 1.18)) < .07) & (np.abs(((x - ox) * 2.2) % 1 - .5) < .24) & (x > ox - 7) & (x < ox + 8.5); im += w[..., None] * np.array([1.0, .72, .40]) * .9
-    # masts, far halls, lamps
-    c = Image.new('L', (W * 2, H * 2), 0); d = ImageDraw.Draw(c)
-    for a, h in ((-33, 6.6), (6.5, 6.0), (15, 5.2), (27, 6.8), (37, 5.0)): d.line([X(a), Y(1.7), X(a), Y(h)], fill=200, width=3); d.rectangle([X(a - .5), Y(h + .1), X(a + .5), Y(h - .06)], fill=255)
-    for a, b, h in ((17, 25, 2.9), (25.5, 31, 2.5), (-41, -36, 2.7), (8, 11, 2.35)): d.rectangle([X(a), Y(h), X(b), Y(1.6)], fill=150)
-    m = np.asarray(c.resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255; im = im * (1 - .9 * m) + m * (np.array([.40, .41, .42]) if day else np.array([.030, .034, .046]))
-    L = np.zeros((H, W, 3), np.float32); put = lambda a, b, c, r_=1.6: L.__setitem__((slice(max(0, int((1 - b / 21) * H) - 1), int((1 - b / 21) * H) + 1), slice(int((a + 42) / 84 * W) - 1, int((a + 42) / 84 * W) + 1)), np.asarray(c) * r_ * 9)
-    if not day:
-        for a, h in ((-33, 6.6), (6.5, 6.0), (15, 5.2), (27, 6.8), (37, 5.0)): [put(a + o, h, (1.6, 1.25, .8), 3.2) for o in (-.4, 0, .4)]
-        for _ in range(150): a = r.uniform(-42, 42); put(a, hz + .02 + abs(r.normal()) * .22, [(1.2, .72, .30), (1., .85, .6), (.6, .75, 1.)][r.integers(3)], .35 + .8 * r.random() ** 3)
-        for i in range(34): put(-41 + i * 2.5, 1.36, (.25, .45, 1.5), .7)
-        for a, b, h in ((17, 25, 2.9), (25.5, 31, 2.5), (-41, -36, 2.7)): [put(q, h - .45, (1.1, .8, .45), .4) for q in np.arange(a + .5, b, .8)]
-        put(ox + 12.1, oy + 5.1, (1.8, .25, .15), 1.6); put(24.5, 9.4, (1.6, 1.5, 1.4), 1.6); put(25.4, 9.3, (1.5, .2, .1), .7)
-        L = sum(gaussian_filter(L, (s, s, 0)) * w for s, w in ((1.1, 1.2), (4, 1.0), (14, 1.3)))
-    return np.clip(im + L, 0, None)
+def outside(day):   # 2048 x 512: 84 m of glass and 21 m up, seen from about where the two stand: low winter fog, and what stands in it, fainter and softer the further off it is
+    W, H = 2048, 512; y, x = np.mgrid[0:H, 0:W].astype(np.float32); y = (H - .5 - y) / H * 21; x = (x + .5) / W * 84 - 42; hz = 1.8; r = np.random.default_rng(8); up = np.clip((y - hz) / 19, 0, 1)[..., None]; n = lambda s: (lambda a: (a - a.mean()) / a.std())(gaussian_filter(r.random((H, W)).astype(np.float32), s, mode=('nearest', 'wrap')))[..., None]; drift = .6 * n((22, 90)) + .4 * n((9, 40))
+    if day: im = np.array([.80, .80, .79]) * (1 - .10 * up) + np.exp(-((x + 14) / 17) ** 2 - ((y - 9) / 9) ** 2)[..., None] * np.array([.16, .13, .07]); im = im * (1 + .025 * drift); ga = np.clip((hz - y) / hz, 0, 1)[..., None]; im = np.where(y[..., None] < hz, im * (1 - ga ** .7 * .42), im)
+    else: im = np.array([.021, .030, .055]) * (1 - .45 * up) + np.exp(-up * 7) * np.array([.040, .026, .017]); im = im * (1 + .16 * drift); ga = np.clip((hz - y) / hz, 0, 1)[..., None]; im = np.where(y[..., None] < hz, im * (1 - .45 * ga ** .5), im)
+    air = im.copy(); far = lambda d: 38 / (38 + d); at = lambda px, h, d: (px * far(d), hz + (h - hz) * far(d)); see = lambda d: np.exp(-d / (34 if day else 40.))
+    def bare(d, a0, h, seed):   # a bare tree: a few forks
+        q = np.random.default_rng(seed); L = []
+        def grow(x0, y0, an, l, w, k): x1, y1 = x0 + np.sin(an) * l, y0 + np.cos(an) * l; L.append((x0, y0, x1, y1, w)); [grow(x1, y1, an + q.normal() * .16 + s_ * (.22 + .3 * q.random()), l * (.66 + .2 * q.random()), w * .64, k - 1) for s_ in ((-1, 1) if q.random() < .75 else (-1, 0, 1))] if k else None
+        grow(0, 0, .03, h * .27, h * .026, 6); c = Image.new('L', (W * 2, H * 2), 0); g = ImageDraw.Draw(c)
+        for x0, y0, x1, y1, w in L: (X0_, Y0_), (X1_, Y1_) = at(a0 + x0, y0, d), at(a0 + x1, y1, d); g.line([(X0_ + 42) / 84 * W * 2, (1 - Y0_ / 21) * H * 2, (X1_ + 42) / 84 * W * 2, (1 - Y1_ / 21) * H * 2], fill=255, width=max(1, int(w * far(d) / 84 * W * 2)))
+        return gaussian_filter(np.asarray(c.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255, .5 + d / 60)[..., None]
+    # a kerb with lamps, the same again further off; trees between them; two cars waiting
+    lamps_ = [(a, 7.2, d) for d, xs in ((14, (-30, -8, 14, 36)), (34, (-52, -26, 1, 27, 54)), (62, (-70, -40, -12, 18, 48, 78)), (100, (-84, -50, -20, 12, 44, 80))) for a in xs]; trees = [(70, -58, 11, 5), (70, 33, 12, 9), (46, -37, 10, 3), (46, 15, 11, 7), (46, 45, 10, 12), (24, -19, 9.5, 21), (24, 24, 10, 14)]
+    ys, xs = np.mgrid[0:H, 0:W]; items = sorted([(q[2], 0, q) for q in lamps_] + [(q[0], 1, q) for q in trees], key=lambda q: -q[0])
+    for d, kind, q in items:
+        if kind: im = im * (1 - bare(*q) * see(d) * .92) + bare(*q) * see(d) * .92 * (np.array([.20, .20, .20]) if day else np.array([.012, .012, .016])); continue
+        a, h, _ = q; X_, Y_ = at(a, h, d); X2, Y2 = at(a, 0, d); w = .075 * far(d); post = (sm(w + .03, w - .02, np.abs(x - X_)) * (y < Y_) * (y > Y2))[..., None] * see(d); im = im * (1 - post) + post * (np.array([.26, .26, .27]) if day else np.array([.014, .015, .02])); R = np.hypot(x - X_, y - Y_)
+        if day: continue
+        c = np.array([1., .60, .27]) if (int(a) + d) % 5 else np.array([.80, .88, 1.]); k = see(d); im = im + (k * (2.4 * np.exp(-(R / (.13 + .0016 * d)) ** 2) + .42 * np.exp(-R / (.55 + .004 * d)) + .115 * np.exp(-R / (2.6 + .012 * d))))[..., None] * c
+        cone = np.clip((Y_ - y) / max(Y_ - Y2, .1), 0, 1); im = im + (k * .055 * np.exp(-((x - X_) / (.25 + 2.6 * cone * far(d))) ** 2) * (y < Y_) * (y > Y2 - .6 * far(d)) * (1 - .5 * cone))[..., None] * c; pool = np.exp(-((x - X_) / (4.2 * far(d))) ** 2 - ((y - Y2) / (.30 * far(d))) ** 2); im = im + (k * .16 * pool)[..., None] * c + (k * .10 * np.exp(-((x - X_) / .22) ** 2) * np.exp(-np.clip(Y2 - y, 0, 9) / .7) * (y < Y2))[..., None] * c
+    for a, d, s_ in ((-13.5, 11, 1), (-6.5, 11, 1), (20, 17, 1)):   # cars at the kerb: a low roof, its lamps
+        k = see(d); f_ = far(d); u = (x - a * f_) / f_; v = (y - hz) / f_ + hz; body = np.maximum(sm(2.35, 2.2, np.abs(u)) * sm(.95, .85, v) * sm(.12, .25, v), sm(1.45 - .9 * np.clip(v - .9, 0, 1), 1.25 - .9 * np.clip(v - .9, 0, 1), np.abs(u + .15)) * sm(1.5, 1.42, v) * (v > .8))[..., None] * k; im = im * (1 - body) + body * (np.array([.30, .31, .33]) if day else np.array([.016, .017, .024]))
+        for lx, c, w_ in ((2.2, np.array([1., .93, .78]), 1.3), (-2.25, np.array([1., .07, .03]), .8)): R = np.hypot(u - lx, v - .62); im = im + (k * w_ * (.25 if day else 1) * (1.6 * np.exp(-(R / .10) ** 2) + .16 * np.exp(-R / .5)))[..., None] * c
+    return np.clip(im, 0, None)
 
 
 SCALE = 1.6
@@ -220,7 +216,7 @@ def main():
     A = {'hall.index': g.astype(np.uint16) if len(order) < 65536 else g, 'hall.position': np.round((v - lo) / (hi - lo) * 65535).astype(np.uint16)[order], 'hall.aN': np.round(q * 32767).astype(np.int16)[order], 'hall.aCol': np.concatenate([q8(ce), np.full((len(v), 1), 150, np.uint8)], 1)[order], 'hall.aBake': np.concatenate([q8(cd), (own * 255).astype(np.uint8)[:, None]], 1)[order], 'hall.aUv': np.round(uv * 65535).astype(np.uint16)[order], 'lamps': LP.astype(np.float32)}
     W, H = 896, 640; z, x = np.mgrid[0:H, 0:W]; p = np.stack([X0 + (x + .5) / W * 84, np.zeros(x.shape), Z0 + (z + .5) / H * 60], -1).reshape(-1, 3); fe, fd = [], []
     for i in range(0, len(p), 60000): e, d = light(R, LP, p[i:i + 60000], np.tile([0, 1., 0], (len(p[i:i + 60000]), 1)), 32); fe.append(e); fd.append(d)
-    pic = lambda a: gaussian_filter(np.concatenate(a).reshape(H, W, 3), (.8, .8, 0)); fe, fd = pic(fe), pic(fd); print('floor', round(time.time() - t0), 's; evening', fe.mean((0, 1)).round(3), 'day', fd.mean((0, 1)).round(3))
+    pic = lambda a: gaussian_filter(np.concatenate(a).reshape(H, W, 3), (.8, .8, 0)); fe, fd = pic(fe), pic(fd) * .62; print('floor', round(time.time() - t0), 's; evening', fe.mean((0, 1)).round(3), 'day', fd.mean((0, 1)).round(3))
     def webp(a, q): b = io.BytesIO(); Image.fromarray((np.clip(np.sqrt(np.clip(a / SCALE, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8)).save(b, 'WEBP', quality=q, method=6); return b.getvalue()
     # the lamps as the floor and the glass throw them back: the ceiling seen from below, nine metres up
     z, x = np.mgrid[0:300, 0:420]; x, z = X0 + (x + .5) / 5, Z0 + (z + .5) / 5; ce = np.zeros((300, 420, 3), np.float32)
