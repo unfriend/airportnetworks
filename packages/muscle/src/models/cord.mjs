@@ -7,5 +7,5 @@ import { write } from './lib.mjs';
 const OUT = process.env.CORD_OUT; if (!OUT) throw new Error('set CORD_OUT to the folder that cord.py wrote');
 const { files, ...meta } = JSON.parse(fs.readFileSync(path.join(OUT, 'meta.json'), 'utf8')), arrays = {}, images = {}, raw = (k, C) => { const b = fs.readFileSync(path.join(OUT, k + '.raw')); return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 for (const k of files) arrays[k] = raw(k, Uint8Array); arrays.knobs = raw('knobs', Int16Array);
-for (const k of ['cut', 'white', 'felt', 'dots', 'belly', 'arm']) images[k] = fs.readFileSync(path.join(OUT, k + '.webp'));
+for (const k of ['cut', 'white', 'felt', 'dots', 'belly', 'arm', 'tipTone', 'tipRelief']) images[k] = fs.readFileSync(path.join(OUT, k + '.webp'));
 write('cord', { arrays, images, meta });

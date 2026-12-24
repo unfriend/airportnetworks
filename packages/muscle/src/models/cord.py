@@ -584,7 +584,12 @@ def tip():                                                         # the end of 
     c = p[(D[use] > 10) & (D[use] < 22)].mean(0); b = p[nail].mean(0) - c; b = unit(b - a * (a @ b)); R_ = np.stack([np.cross(a, b), a, b]); q = (p - c) @ R_.T; q[:, 1] -= q[:, 1].max(); q = q * (.524 / 13.59); m = mesh(q, to[F]); wide = np.ptp(p[(D[use] > 22) & (D[use] < 27)] @ R_[0]); print(f'  the finger: {wide:.1f} mm wide at its last joint; the nail has {nail.sum()} points; {np.ptp(q[:, 1]):.2f} long')
     m['uv'] = uv; m['c'][:] = .8; m['r'][:] = .5; m['p'] = q * KZ; o = m['p'][m['f']]; 
     if (np.cross(o[:, 1] - o[:, 0], o[:, 2] - o[:, 0]) * (o.mean(1) * [1, 0, 1])).sum() < 0: m['f'] = m['f'][:, ::-1]
-    m['n'] = normals(m); put('tip', m)
+    m['n'] = normals(m); put('tip', m); skin_pics()
+SKIN_AT = (208, 344, 168)                                          # the finger's own piece of the hand's two pictures of its skin, in their 1024 steps: x, y, how wide (sets/cord.js, SK)
+def skin_pics():                                                   # (its own copy: the hand of the set arm is drawn without its skin now)
+    raw = os.path.join(os.path.dirname(os.environ['CORD_HAND']), 'raw'); t, r = (Image.open(os.path.join(raw, f'hand-{k}.webp')).convert('RGB') for k in ('tone', 'relief')); x, y, w = SKIN_AT; o = Image.new('RGB', (2 * w, w))
+    for i in (0, 1): o.paste(r.crop((x + 1024 * i, y, x + 1024 * i + w, y + w)), (i * w, 0))
+    pic('tipTone', t.crop((x, y, x + w, y + w)), 94); pic('tipRelief', o, 94)
 def wall():
     E, O = rim_ring(); n = len(E); R = rng(60); ex = np.array(exit_place())
     Y = np.array([0, -.0007, -.0019, -.0036, -.0062, -.0100, -.0155, -.0235, -.034, -.0425, -.0440, -.0446, -.0461, -.058, -.075, -.102, -.142, -.195, -.27]); Q = np.array([0, .45, .80, 1] + [1] * 6 + [.45, .45] + [1] * 7); part_ = 10; c = O.mean(0); o = unit(O - E); V = []

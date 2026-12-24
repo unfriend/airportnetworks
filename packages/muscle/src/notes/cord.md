@@ -19,7 +19,7 @@ of it at once). Views: `finger` the slice with the finger beside it, `muscle` ne
 | Looked at: teased fibres, sheaths and bare gaps | PMC11036723 |
 | Looked at: nerve ends and the twigs of a nerve in muscle | PMC11728458 and PMC9643545, CC BY; PMC12272245 |
 | **Used**: the outline of the upper arm cut across: skin, both heads of the biceps, brachialis, the three heads of the triceps, humerus, brachial artery, cephalic vein | BodyParts3D 4.0, (c) The Database Center for Life Science, CC BY 4.0, at a height of 1148 mm (the skin and the vein from 1112 mm, set over it) |
-| **Used**: the end of the little finger: the hand of the set `arm`, 13.5 mm wide at its last joint, with that set's two pictures of its skin | MakeHuman, CC0 (`notes/arm.md`) |
+| **Used**: the end of the little finger: the hand of the set `arm`, 13.5 mm wide at its last joint, with its own piece of that hand's two pictures of its skin (the arm's hand is drawn without skin since) | MakeHuman, CC0 (`notes/arm.md`) |
 | Read: how many fibres a man's biceps has, about 253,000 | Klein and others 2003 |
 | Read: how a unit's fibres lie: scattered, very rarely more than three side by side, all of one kind, in a patch thin at its edge | MRI of single human units in the leg, PMC7208543 (CC BY; patches about 10 mm across); older counts in the cat (8 to 76 per cent of the muscle's cut) and the rat; for the biceps ter Haar Romeny and others 1984 (units of its long head less confined than in broad muscles) |
 | Looked at: muscle cut across | PMC13589113; PMC11503405; PMC7208543, the figures of single units |
@@ -65,7 +65,7 @@ three units of the place we look at, every fibre is a real, domed, many-sided en
 
 - The slice is part of its cord until `cord_slice` lets the stump below it (with a cut face of its own) go down: wall, roots and skins move, the slice rises a little. The cells
   come up out of the painted grey as `cord_in` runs (`RISE`), so that none stands there in one frame; our fibre ends at the slice's rim until we go along it.
-- The finger wears two pictures of the set `arm`, so `SETS.cord.prep` waits for that file as well.
+- The finger's two pictures of its skin are its own (`tipTone`, `tipRelief`): cut out of the hand's, as `arm.py` made them up to commit aa4c3463 (`raw/hand-tone.webp`, `raw/hand-relief.webp` beside `CORD_HAND`).
 - One fibre is followed: `ride()` in cord.py works out for 161 steps of the way what is looked at, how it is turned and how large; the set only reads it. The
   timeline eases a ramp; the set takes the easing out of `cord_run`, so that the light keeps its pace.
 - What lies outside a pool of light round the place looked at fades into the backdrop. The parts of the nerve beyond it are not drawn at all.
