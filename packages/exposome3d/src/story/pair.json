@@ -5,7 +5,7 @@
   "gap": {"lock": 0.6, "same": 3.0},
   "ev": [
     {"at": 0, "on": "pair", "what": "show", "dur": 1.2},
-    {"at": 1.1, "on": "genome", "what": "hide", "dur": 0.6},
+    {"at": 0.3, "on": "genome", "what": "hide", "dur": 0.9},
     {"at": 0, "on": "camera", "what": "cam", "set": "pair", "view": "join"},
     {"at": "two+0.5", "on": "camera", "what": "cam", "set": "pair", "view": "join"},
     {"at": "two+3.0", "on": "camera", "what": "cam", "set": "pair", "view": "one"},
@@ -26,7 +26,7 @@
     {"at": "end-1.3", "on": "camera", "what": "cam", "set": "pair", "view": "join"},
     {"at": 0.4, "on": "panel", "what": "line", "line": "pair.title"},
     {"at": "lock", "on": "panel", "what": "line", "line": "pair.credits"},
-    {"at": "two-0.4", "on": "pair_from", "what": "ramp", "dur": 2.2, "to": 1},
+    {"at": "two+0.15", "on": "pair_from", "what": "ramp", "dur": 1.6, "to": 1},
     {"at": "two+0.2", "on": "sound", "what": "cue", "name": "rise", "set": "pair", "spot": "des", "opt": {"dur": 2}},
     {"at": "two+2.4", "on": "labels", "what": "label", "set": "pair", "html": "{lbl.pair.des}", "dur": 4, "to": "des"},
     {"at": "two+6.9", "on": "labels", "what": "label", "set": "pair", "html": "{lbl.pair.zea}", "dur": 4.2, "to": "zea"},
