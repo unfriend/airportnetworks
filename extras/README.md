@@ -94,7 +94,8 @@ hear them, its ray points at nothing and is not sent, the shell's and the storie
 stick it steers with counts only near its middle.
 
 `X.choosing()` (shell 405) is true while the chooser is up (below): an extra that reads its controller itself takes it as at
-rest then (no stick, trigger, grip or button). `X.how()` is how the right stick brings it out, for its words, in lower case:
+rest then (no stick, trigger, grip or button). A button still down after `start('chooser')`, or as `X.choosing()` turns
+false, belonged to the chooser: ignore it until it has been let go. `X.how()` is how the right stick brings it out, for its words, in lower case:
 *click the right stick twice*, or *click the right stick twice and choose it* where others claim it too (`''` when it claims
 no `stick2`). An extra whose `needs` is under 405 asks for both first (`X.how && X.how()`).
 
@@ -107,7 +108,7 @@ The hooks (each called by the slot in a try: a throw is noted once on the consol
 | `frame(s, t, f)` | each frame of a headset session, after the frame is dressed (three.js's poses), before any callback draws. No allocation a frame, no picks or walks (the frame-time rules of `docs/agents/stories.md`) |
 | `input(control, why)` | a control it claims was used: `'stick2'` (the right stick clicked twice, while it alone claims it), `'a'` (A's rising edge), `'b'` (B, a short press), neither while another holds the controllers. A and B are pressed for many things, so their press is quiet: no log line, no menu redraw and, in presenter mode, no notice, unless `input` returns `true` (it acted) |
 | `menu()` | its row: `{ label, on, note }` |
-| `toggle(why)` | its row pressed (`'menu'`), or its plate in the chooser while it runs (`'chooser'`: put away) |
+| `toggle(why)` | its row pressed (`'menu'`), or its plate in the chooser while it runs (`'chooser'`: put away). It returns `false` when it was to start and did not (anything else: it did) |
 | `card()` | (shell 405) what the chooser shows of it, asked as the chooser opens: `{ object, step(dt, t, hot), title, line }`, or `null` ("The chooser" below) |
 | `whyNot()` | why it cannot start now (`''` it can): its row greyed with the words |
 | `start(why)`, `stop(why)` | started or stopped by name (the studio's goggles naming it, its plate in the chooser, `'chooser'`; presenter mode stops it; `'switch'`: another extra comes out in its place, so it goes at once and gives no notice of its own): `start` returns `''` or why not |
@@ -122,7 +123,8 @@ The hooks (each called by the slot in a try: a throw is noted once on the consol
 ### The controls
 
 - The right stick clicked twice: with one extra listed that claims `stick2`, its `input('stick2')`; with two or more, the
-  chooser (below). Of those, one is out at a time: bringing one out stops another first (`stop('switch')`), and `X.busy()`
+  chooser (below). Of those, one is out at a time: once one has started (its `start` gave `''`) another that runs is stopped
+  (`stop('switch')`), so for a moment both are there; refused, the other stays out and keeps the controllers. `X.busy()`
   does not count it.
 - A and B go to the extra that runs and claims them. With none running A goes to the first listed that claims it, B to
   nobody. Nothing is passed on while another holds the controllers or the chooser is up, nor a button already down as its
@@ -142,8 +144,8 @@ line of its controls, which `card()` gives:
 - `object`: a `THREE.Object3D` that fits a box 0.12 m wide and 0.11 m high (it may stand a little out of it), its base's
   middle at the origin, facing +z (towards the wearer). An object of its own, never the one the extra has out: the
   chooser hangs it while it is up and takes it down after. Make it once and give the same one each time (it is asked at
-  every opening, and once unseen early in a session, so that its programs are ready). `null` while it is not ready:
-  `card()` is asked again each frame.
+  every opening, and unseen early in a session, so that its programs are ready). `null` while it is not ready: `card()` is
+  asked again four times a second; not again in that opening when it threw or returned nothing.
 - Its materials are its own too: while it hangs the chooser puts them in the see-through pass (`transparent`) and gives its
   meshes render orders of its own (theirs among themselves, 0 to 20, kept), and puts both back. Lit by its own shader or
   unlit, since the story's lights are not the chooser's; additive glows small, with `depthWrite: false`.

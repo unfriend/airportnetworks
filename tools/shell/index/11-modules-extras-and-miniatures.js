@@ -61,7 +61,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"cc24e5c8f5c96db1","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"5e7a8652fb655585","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"cc24e5c8f5c96db1","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {
@@ -151,12 +151,12 @@ HOST.extras = (function () {
   // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
   // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
   // seen, per controller; said: the console notes given (one an extra); logged: the hooks' throws put in the room's log;
-  // ctl: does any extra here claim a control?
+  // ctl: does any extra here claim a control? by: the one being brought out (bring); threw: a hook of it threw
   // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
   // not scanned again), left out for this page
   // own: the globals HOST already had when the index was first read (a developer tool naming one is refused); goneDev: key ->
   // the global of a developer tool whose files were found gone (tool(name, fresh) forgets that, the bench's start)
-  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, goneDev: {}, own: new Set(), ownRead: false, ctl: false };
+  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, goneDev: {}, own: new Set(), ownRead: false, ctl: false, by: '', threw: false };
   // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
   // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
   const note = (key, why) => {
@@ -287,7 +287,7 @@ HOST.extras = (function () {
       key, title: m.title, api: API, meta: () => Object.assign({}, m),
       url: f => url(key, String(f || '').replace(/^\.?\/+/, '')),
       hold: h => hold(key, h), release: () => release(key),
-      // (v405: another that claims the double click too is no reason: it is put away first, solo)
+      // (v405: another that claims the double click too is no reason: it is put away as this one comes out, bring)
       busy: () => (X.hold && X.hold.key !== key && !both2(X.hold.key, key) ? X.hold.why || 'Not while something else has your controllers.' : ''),
       choosing, how: () => how(key),
       quietly: fn => HOST.quietly(fn),
@@ -348,13 +348,14 @@ HOST.extras = (function () {
   // each extra here, in the index's order (the developer tools passed by: they have no hooks of the slot's)
   const each = fn => { for (const m of X.all) { const E = X.made[m.key]; if (E && !m.dev) fn(E.api, m); } };
   // (a hook of one, its throw noted once and never in the way; nothing made a call: the frame's hooks go through it)
-  const NONE = [], call = (api, name, args, key) => { if (typeof api[name] !== 'function') return undefined; try { return api[name].apply(api, args || NONE); } catch (e) { note(key, name + ' failed: ' + (e && e.message)); return undefined; } };
+  const NONE = [], call = (api, name, args, key) => { if (typeof api[name] !== 'function') return undefined; try { return api[name].apply(api, args || NONE); } catch (e) { X.threw = true; note(key, name + ' failed: ' + (e && e.message)); return undefined; } };
   const runs = key => { const E = X.made[key]; return !!(E && !E.m.dev && call(E.api, 'running', NONE, key)); };
   // ---- the controllers' holder: one at a time (an extra flying, the flight's goggles). h: { claims(src, kind), steers(src),
   // why (said to an extra that asks while this one holds them), let(by) (another took them, or the shell stops it) }
   function hold(key, h) {
     const was = X.hold;
     X.hold = Object.assign({}, h || {}, { key });
+    if (X.by === key && was && both2(was.key, key)) return true;   // (brought out in its place: bring stops it, or gives them back)
     if (was && was.key !== key && typeof was.let === 'function') try { was.let(key); } catch (e) { /* never in the way */ }
     return true;
   }
@@ -449,12 +450,20 @@ HOST.extras = (function () {
       if (on && was === false) press('a', 'button');
     }
   }
-  // only one of those the double click brings out is out at a time: bringing out key puts another away first ('switch': it
-  // goes quietly), unless key cannot come (its own start then says why)
-  function solo(key) {
-    const E = X.made[key];
-    if (!E || runs(key) || call(E.api, 'whyNot', [], key)) return;
-    each((api, m) => { if (both2(m.key, key) && runs(m.key)) call(api, 'stop', ['switch'], m.key); });
+  // brings one out by its hook (start, or the menu row's toggle): '' or why not. Only one of those the double click brings
+  // out is out at a time: once this one has come another is stopped ('switch': it goes quietly); refused (its words, a
+  // toggle's false, a throw), the other stays out and keeps the controllers
+  function bring(key, hook, why) {
+    const api = X.made[key].api, was = X.hold;
+    if (typeof api[hook] !== 'function') return '';   // (it has none: nothing comes, nothing goes)
+    const no = str(call(api, 'whyNot', NONE, key), 300, '');
+    X.by = key; X.threw = false;
+    const r = call(api, hook, [why], key);
+    X.by = '';
+    const not = typeof r === 'string' ? r : no || (r === false || X.threw ? 'It could not start.' : '');
+    if (!not) each((a, m) => { if (both2(m.key, key) && runs(m.key)) call(a, 'stop', ['switch'], m.key); });
+    else if (was && both2(was.key, key) && X.hold && X.hold.key === key) X.hold = was;
+    return not;
   }
   // why an extra cannot be brought out now, in words, or '' (presenter mode, then its own whyNot)
   function whyOf(api, key) {
@@ -463,21 +472,21 @@ HOST.extras = (function () {
     return str(call(api, 'whyNot', [], key), 300, '');
   }
   // what the chooser asks of the slot (chooser.js): the extras to choose from, which runs, why one cannot come, its card
-  // (its card hook: { object, step(dt, t, hot), title, line }), and take(key): brought out, or put away if it runs ('' done,
+  // (its card hook: { object, step(dt, t, hot), title, line }; null: not there yet; false: it has none, or it threw), and take(key): brought out, or put away if it runs ('' done,
   // else why not)
   const FRONT = {
     keys: () => claimants('stick2'), runs, here: key => !!X.made[key], load,
     title: key => { const m = meta(key); return m ? (m.menu && m.menu.label) || m.title : key; },
     why: key => { const E = X.made[key], r = X.ld[key]; return E ? whyOf(E.api, key) : r && r.failed && !r.p ? 'It did not load: check the connection.' : ''; },
-    card: key => { const E = X.made[key], c = E && call(E.api, 'card', [], key); return c && typeof c === 'object' ? c : null; },
+    card: key => { const E = X.made[key]; if (!E) return null; const c = call(E.api, 'card', NONE, key); return c === undefined ? false : c && typeof c === 'object' ? c : null; },
     take(key) {
       const E = X.made[key], L = X.L;
       if (!E) { load(key); return 'Still loading: try again in a moment.'; }
       let r = '';
       if (runs(key)) call(E.api, typeof E.api.toggle === 'function' ? 'toggle' : 'stop', ['chooser'], key);
-      else { solo(key); r = call(E.api, typeof E.api.start === 'function' ? 'start' : 'toggle', ['chooser'], key); }
+      else r = bring(key, typeof E.api.start === 'function' ? 'start' : 'toggle', 'chooser');
       if (L && L.changed) L.changed();
-      return typeof r === 'string' ? r : '';
+      return r;
     },
   };
   // a headset session begins or ends (HOST.session set): each extra here hears it (its session hook), the chooser gone
@@ -515,8 +524,7 @@ HOST.extras = (function () {
       if (m.refused) return say(m.title, m.title + ' needs a newer version of the app.');
       if (L && L.pres && L.pres()) { if (L.presSay) L.presSay(); return 'presenter'; }
       if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else if (X.gone[key] === m.fp) say('Not on this device', 'This headset has no extra called ' + key + '.'); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
-      solo(key);
-      const r = call(X.made[key].api, 'start', [why || ''], key);
+      const r = runs(key) ? call(X.made[key].api, 'start', [why || ''], key) : bring(key, 'start', why || '');
       if (L && L.changed) L.changed();
       return typeof r === 'string' ? r : '';
     },
@@ -565,8 +573,7 @@ HOST.extras = (function () {
       const E = X.made[key], L = X.L;
       if (!E) return false;
       if (L && L.pres && L.pres() && !runs(key)) { if (L.presSay) L.presSay(); return true; }
-      solo(key);
-      call(E.api, 'toggle', [why || 'menu'], key);
+      if (runs(key)) call(E.api, 'toggle', [why || 'menu'], key); else bring(key, 'toggle', why || 'menu');
       if (L && L.changed) L.changed();
       return true;
     },

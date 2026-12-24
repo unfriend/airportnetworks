@@ -47,18 +47,18 @@
 - 3082: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
 - 3218: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
   - 3521: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3596: Extras (`HOST.extras`, `extras/`, v373) (14.6 KB)
-  - 3697: The chooser (`HOST.chooser`, `chooser.js`, v405) (3.9 KB)
-- 3737: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3758: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3847: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3913: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 4031: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4076: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4086: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4107: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4224: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4317: From CLAUDE.md (6.1 KB)
+- 3596: Extras (`HOST.extras`, `extras/`, v373) (15.2 KB)
+  - 3698: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
+- 3742: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3763: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3852: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3918: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 4036: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4081: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4091: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4112: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4229: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4322: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -3632,9 +3632,10 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   extra claims it, or the chooser is up (`wants('b')`), two presses of the right controller's B are no frame-rate
   read-out (the left controller's Y twice still is). No story reads any of them (`AGENTS.md`). The left stick's double
   click stays moving with the sticks.
-- **One of them out at a time.** Of the extras that claim `stick2`, bringing one out (the chooser, the menu's row, `start` by
-  name) puts another that runs away first, its `stop('switch')` (it goes without a notice of its own); not when the new
-  one's `whyNot()` refuses. `X.busy()` counts such another as no reason.
+- **One of them out at a time** (`bring`). Of the extras that claim `stick2`, bringing one out (the chooser, the menu's row,
+  `start` by name) puts another that runs away once the new one has started, by its `stop('switch')` (it goes without a
+  notice of its own). Refused (words from its `start`, a `toggle`'s `false`, a throw), the other stays out and keeps the
+  controllers. `X.busy()` counts such another as no reason.
 - **One holder of the controllers** (`hold(key, h)`, `release(key)`, `holder()`, `claims(src, kind)`, `steers(src)`): an
   extra flying (the spaceship) or the goggles' flight (`flight.js`, key `'flight'`, reserved). Taking them calls the
   previous holder's `let` (a spaceship lands as the goggles go on); an extra asks `X.busy()` before it starts (*Not while
@@ -3708,12 +3709,14 @@ and handed `HOST.shellLink`. It asks the slot for everything about the extras (`
   (`HOST.stage()`, the renderer's space, as the menu and the notices): moving a story's rig carries nothing of it.
 - **Which is picked first**: the one that is out, else the last one chosen here (`extraPick` in `localStorage`, this
   device's), else the first. One that is out says so, and choosing it puts it away (its `toggle`); choosing another swaps
-  them. One that cannot come out says why on its plate (its `whyNot()`), and the plates stay up.
+  them. One that cannot come out says why on its plate (its `whyNot()`, or for four seconds what its `start` gave), and the
+  plates stay up.
 - **Input while it is up.** The right stick left and right: a step a push, again after 0.35 s, no wrap. Its single click,
   A, or either ray's trigger or pinch on a plate chooses; the right stick clicked twice again, B, nine seconds unused, or
-  walking more than 1.1 m from it closes it. A click waits only 0.28 s for a second one there (`QUICK`), never opens the
-  menu, and the third click of a hasty double click is passed by. The right controller is the chooser's meanwhile, over
-  any holder: `claims(src)` and `steers(src)` are true for it (no story, no walking, no extra uses its stick or grip),
+  walking more than 1.1 m from it closes it. A click waits the usual 0.4 s for its second there too (`CLK.gap`), the plate
+  pressed in and the pick held where it was meanwhile (`act('down')`), and counts with the stick pushed over as well; it
+  never opens the menu, not even when the chooser went while it waited (`CLK.ch`), and the third click of a hasty double
+  click is passed by. The right controller is the chooser's meanwhile, over any holder: `claims(src)` and `steers(src)` are true for it (no story, no walking, no extra uses its stick or grip),
   `claims(src, 'select')` false, since its trigger must reach the story's ray, which is the shell's there (`shared.js`'s
   `ray` asks `HOST.chooser.ray(i, o, d)` first, `press` its `press(i)`). `HOST.extras.choosing()`, an extra's
   `X.choosing()`, says it is up: an extra that reads the controller itself takes it as at rest (the ship flies straight on).
@@ -3727,8 +3730,10 @@ and handed `HOST.shellLink`. It asks the slot for everything about the extras (`
   own: all its materials are in the see-through pass, and each plate first writes a far depth over its own patch
   (`punch`), so its parts and the miniature sort among themselves and a miniature may stand out of its frame. Opaque;
   its own light, the same in every story; words drawn once to canvases (B612, mipmaps, anisotropy as the panels') and
-  again only when they change; nothing allocated a frame. Its programs are made unseen about two seconds into a session
-  (`warm`), a part every few frames.
+  again only when they change; nothing allocated a frame. Its programs and the miniatures' are made unseen about two seconds
+  into a session, a part every few frames (`warm`), against the stage's own lights: three.js writes the number of lights
+  into every program, so a stage with others (a change of story) is warmed for again, one with the same is not. Under
+  r128, whose `compile` takes no other scene's lights, the first opening makes them.
 - **Sounds**: the shell's `open`, `close`, `hover` (a change of pick, with a short tick in the hand), `click` (chosen) and
   `toggleOff` (refused).
 - Tests: the smoke block *chooser* (`tools/smoke/25a-chooser.mjs`) with two stand-in extras of its own;

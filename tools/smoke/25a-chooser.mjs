@@ -14,9 +14,9 @@ import { fingerprint } from '../lib/fingerprint.mjs';
 // The stand-in extras. window.__pet notes what each was asked; one that runs holds the right controller, as a cat would
 export const PET = (key, card) => `HOST.extras.register('${key}', function (X) {
   'use strict';
-  let L = null, on = false, o = null; const me = (window.__pet = window.__pet || {}).${key} = { input: [], start: [], stop: [], hot: 0, steps: 0, choosing: 0, why: '' };
+  let L = null, on = false, o = null; const me = (window.__pet = window.__pet || {}).${key} = { input: [], start: [], stop: [], hot: 0, steps: 0, choosing: 0, cards: 0, why: '', refuse: '' };
   const HOLD = { claims: s => !!(on && s && s.handedness === 'right' && !s.hand), steers: s => !!(on && s && s.handedness === 'right'), why: 'Not while ${key} is out.', let: () => { on = false; } };
-  const go = v => { on = v; if (v) X.hold(HOLD); else X.release(); if (L && L.notice) L.notice(X.title, v ? 'Out.' : 'Away: ' + X.how() + '.', 3000); return true; };
+  const go = (v, quiet) => { on = v; if (v) X.hold(HOLD); else X.release(); if (L && L.notice && !quiet) L.notice(X.title, v ? 'Out.' : 'Away: ' + X.how() + '.', 3000); return true; };
   // (a cat of boxes, about 0.1 m long, sitting: only for the pictures and the hanging)
   function make() {
     const g = new THREE.Group(), A = new THREE.MeshBasicMaterial({ color: 0xe8a04c }), B = new THREE.MeshBasicMaterial({ color: 0xc27a2c }), W = new THREE.MeshBasicMaterial({ color: 0xfff3df }), K = new THREE.MeshBasicMaterial({ color: 0x20242c });
@@ -29,9 +29,12 @@ export const PET = (key, card) => `HOST.extras.register('${key}', function (X) {
   return {
     link(l) { L = l; }, running: () => on, whyNot: () => me.why || X.busy(),
     input(c) { me.input.push(c); if (c === 'stick2') { go(!on); return true; } return on && c === 'b'; },
-    toggle(why) { me[on ? 'stop' : 'start'].push(why); return go(!on); }, start(why) { me.start.push(why); if (!on) go(true); return ''; }, stop(why) { me.stop.push(why); if (on) go(false); },
+    toggle(why) { me[on ? 'stop' : 'start'].push(why); return !on && me.refuse ? false : go(!on); },
+    // (refuse: refused though whyNot said nothing, 'throw' by a throw, 'late' with the controllers taken already)
+    start(why) { me.start.push(why); if (me.refuse === 'throw') throw new Error('stand-in'); if (me.refuse) { if (me.refuse === 'late') X.hold(HOLD); return 'Not in the mood.'; } if (!on) go(true); return ''; },
+    stop(why) { me.stop.push(why); if (on) go(false, why === 'switch'); },
     menu: () => ({ label: X.title + (on ? ': put away' : ': bring out'), on }), frame() { if (X.choosing()) me.choosing++; },
-    ${card ? "card() { if (!o) o = make(); return { object: me.late ? null : o, step(dt, t, hot) { me.hot = hot; me.steps++; o.rotation.y = 0.45 + 0.25 * Math.sin(t * 0.8); o.tail.rotation.z = Math.sin(t * (2 + 4 * hot)) * 0.4; }, title: 'Cat', line: 'Stick walks it, A jumps, B meows' }; }," : ''}
+    ${card ? "card() { me.cards++; if (me.late === 'throw') throw new Error('stand-in'); if (!o) o = make(); return { object: me.late ? null : o, step(dt, t, hot) { me.hot = hot; me.steps++; o.rotation.y = 0.45 + 0.25 * Math.sin(t * 0.8); o.tail.rotation.z = Math.sin(t * (2 + 4 * hot)) * 0.4; }, title: 'Cat', line: 'Stick walks it, A jumps, B meows' }; }," : ''}
   };
 });
 `;
@@ -128,6 +131,19 @@ block('chooser', async () => {
   const say = (bad, name) => { if (bad.length) errors.push(...bad.map(b => 'chooser: ' + name + ': ' + b)); };
   // opened and come to rest
   const up = async () => { await tap('R', 3, 2); await pass(700); return st(); };
+  // the stage drawn to the page as a headset's picture is (its programs made); how many programs three.js has, their names
+  const draw = () => cp.evaluate(() => { const r = HOST.renderer, x = r.xr.enabled, c = new THREE.PerspectiveCamera(70, 1.6, 0.05, 100), M = window.__w.headM(); M.decompose(c.position, c.quaternion, c.scale); r.xr.enabled = false; r.setRenderTarget(null); r.render(HOST.stage(), c); r.xr.enabled = x; return r.info.programs.map(p => p.cacheKey); });
+  // opened with a picture every few frames of it: the programs made that were not there before it (0: no hitch of theirs)
+  const fresh = async () => {
+    await draw(); const a = await draw();
+    await tap('R', 3, 2);
+    for (let i = 0; i < 6; i++) { await pass(90); await draw(); }
+    const b = await draw(), n = await cp.evaluate(() => HOST.renderer.info.render.calls);
+    return { was: a.length, more: b.filter(k => !a.includes(k)).map(k => k.replace(/\s+/g, ' ').slice(0, 60)), up: (await st()).on, calls: n };
+  };
+  // the right stick clicked twice, ms from press to press by the page's clock
+  const twice = ms => cp.evaluate(ms => new Promise(r => { const b = window.__w.R.gamepad.buttons[3], t0 = performance.now(), set = v => { b.pressed = v; b.value = v ? 1 : 0; window.__wtick(1); }; set(true); set(false);
+    const go = () => { const d = performance.now() - t0; if (d < ms) { window.__wtick(1); setTimeout(go, 6); return; } set(true); set(false); r(d); }; go(); }), ms);
   const shut = async () => { if ((await now()).hold) { await tap('R', 5, 1); await pass(120); } };
 
   await step('chooser: the right stick clicked twice opens it with two extras to choose from: a plate each before the head, facing it, nothing started and no menu; drawn without an error, over the story', async () => {
@@ -136,10 +152,12 @@ block('chooser', async () => {
     const here = await cp.evaluate(() => ({ here: !!HOST.chooser, cl: HOST.extras.claimants('stick2'), how: HOST.extras.how('pet') }));
     if (!here.here || here.cl.join() !== 'kite,pet') bad.push('as the session began: the chooser here ' + here.here + ', claiming the double click: ' + here.cl);
     if (here.how !== 'click the right stick twice and choose it') bad.push('how(): ' + here.how);
-    await tick(170);
+    await draw(); await tick(170);
     const w = await st();
-    if (!w.warm || w.shown || w.inScene) bad.push('its programs were not made ready, unseen, in the session\'s first seconds: ' + JSON.stringify(w).slice(0, 160));
-    const s = await up(), n = await now();
+    if (!w.warm || w.shown || w.inScene || w.warmed.length !== 1 || !/Light/.test(w.warmed[0])) bad.push('its programs were not made ready, unseen, for the stage\'s lights in the session\'s first seconds: ' + JSON.stringify(w).slice(0, 260));
+    const f = await fresh();
+    if (!f.up || f.more.length) bad.push('opened for the first time it made ' + f.more.length + ' programs more (of ' + f.was + '): ' + f.more.join(' | ') + ', up ' + f.up);
+    const s = await st(), n = await now();
     if (!s.on || !s.shown || !s.inScene || s.plates.length !== 2) bad.push('not up: ' + JSON.stringify(s).slice(0, 300));
     if (n.run || n.menu || !n.hold) bad.push('running ' + n.run + ', the menu ' + n.menu + ', choosing ' + n.hold);
     // (where: 0.62 m from the head along its yaw, a little below the eyes, side by side, each turned to the head)
@@ -179,7 +197,7 @@ block('chooser', async () => {
     await stk(0, 0); await pass(300);
     if (!((await pet()).pet.hot > 0.9)) bad.push('the cat\'s card is not told it is picked: ' + (await pet()).pet.hot);
     await tap('R', 3, 1);
-    const early = (await now()).run; await pass(420);
+    const early = (await now()).run; await pass(520);
     const c = await now(), p = await pet();
     if (early) bad.push('a first click chose at once: the second one of a double click would come too late');
     if (c.run !== 'pet' || p.pet.start.join() !== 'chooser' || c.hold || p.pet.input.length) bad.push('clicked: running ' + c.run + ', ' + JSON.stringify(p.pet));
@@ -187,6 +205,12 @@ block('chooser', async () => {
     const s = await st(), n = await now();
     if (s.shown || s.inScene || n.menu || n.walk) bad.push('after choosing: shown ' + s.shown + ', in the scene ' + s.inScene + ', the menu ' + n.menu);
     if (await cp.evaluate(() => localStorage.getItem('extraPick')) !== 'pet') bad.push('the choice is not kept');
+    // pushed onto a plate and clicked at once, the stick held over: that plate, though the push would go on to a third
+    await cp.evaluate(() => { HOST.extras.stop('test'); localStorage.setItem('extraPick', 'kite'); HOST.chooser.open(['kite', 'pet', 'kite'], 'test'); });
+    await pass(600); await stk(0.95, 0); await tick(2); await tap('R', 3, 1); await pass(520);
+    const h = await now(); await stk(0, 0);
+    if (h.run !== 'pet' || h.hold || h.menu) bad.push('clicked with the stick pushed over: running ' + h.run + ', still up ' + h.hold);
+    await cp.evaluate(() => { for (const k in window.__pet) window.__pet[k].start.length = window.__pet[k].stop.length = 0; });
     say(bad, 'the stick');
   });
 
@@ -208,6 +232,17 @@ block('chooser', async () => {
     // (the headset menu's rows, and by name, as the studio's goggles start one: one out at a time there too)
     const r = await cp.evaluate(() => { const E = HOST.extras, out = []; E.act('pet', 'menu'); out.push(E.running()); out.push(E.rows().map(r => r.key + ':' + r.on + ':' + r.why).join(' ')); E.act('kite', 'menu'); out.push(E.running(), E.get('pet').running()); E.start('pet', 'goggles'); out.push(E.running(), E.get('kite').running(), E.holder()); E.act('pet', 'menu'); out.push(E.running()); return out; });
     if (r.join('|') !== 'pet|kite:false: pet:true:|kite|false|pet|false|pet|') bad.push('by the menu\'s rows and by name: ' + r.join('|'));
+    // refused as it starts (its words, a throw, by the menu's row): the one out stays out, with the controllers
+    await cp.evaluate(() => { HOST.extras.start('kite', 'test'); window.__pet.kite.stop.length = 0; localStorage.setItem('extraPick', 'pet'); });
+    for (const how of ['no', 'late', 'throw']) {
+      await cp.evaluate(how => { window.__pet.pet.refuse = how; }, how);
+      await up(); await stk(0.9, 0); await stk(0, 0); await pass(100); await tap('R', 4, 1); await pass(600);
+      const z = await st(), q = await now(), kp = (await pet()).kite.stop;
+      if (q.run !== 'kite' || q.holder !== 'kite' || kp.length || !z.on || !(z.plates.find(p => p.key === 'pet') || {}).no) bad.push('refused (' + how + '): running ' + q.run + ', held by ' + q.holder + ', the other told ' + kp + ', up ' + z.on + ', ' + JSON.stringify(z.plates.map(p => p.no)));
+      await shut();
+    }
+    const rf = await cp.evaluate(() => { window.__pet.pet.refuse = 'no'; HOST.extras.act('pet', 'menu'); const o = [HOST.extras.running(), HOST.extras.start('pet', 'goggles'), HOST.extras.running(), HOST.extras.holder()]; window.__pet.pet.refuse = ''; HOST.extras.stop('test'); return o; });
+    if (rf.join('|') !== 'kite|Not in the mood.|kite|kite') bad.push('refused by the menu\'s row and by name: ' + rf.join('|'));
     say(bad, 'one out');
   });
 
@@ -216,6 +251,18 @@ block('chooser', async () => {
     await end('B', () => tap('R', 5, 1));
     await end('twice', () => tap('R', 3, 2), 600);
     if ((await now()).menu) bad.push('the double click that closed it opened the menu');
+    // (a slow double click, 330 ms: it closes, never a choice and then the menu)
+    let gap = 0;
+    const tw = await end('twice, slowly', async () => { gap = await twice(330); }, 700);
+    if (gap < 390 && (tw.why !== 'twice' || (await now()).menu)) bad.push('clicked twice ' + Math.round(gap) + ' ms apart: closed by ' + tw.why + ', the menu ' + (await now()).menu);
+    // (a click still waiting for its second as it closes otherwise: no menu; its second then: nothing either)
+    await end('a click, then B', async () => { await tap('R', 3, 1); await pass(60); await tap('R', 5, 1); }, 700);
+    if ((await now()).menu) bad.push('a click, then B: the menu opened');
+    await end('a click, B, a click', async () => { await tap('R', 3, 1); await tap('R', 5, 1); await tap('R', 3, 1); }, 700);
+    if ((await now()).menu) bad.push('a click, B, a click: the menu opened');
+    await up(); await tap('R', 3, 1); await pass(60); await tap('R', 4, 1); await pass(700);
+    const ca = await now(); await cp.evaluate(() => HOST.extras.stop('test'));
+    if (!ca.run || ca.menu || ca.hold) bad.push('a click, then A: running ' + ca.run + ', the menu ' + ca.menu + ', still up ' + ca.hold);
     const s = await up();
     for (let k = 0; k < 5; k++) { await cp.evaluate(() => { window.__w.t += 2000; window.__wtick(1); }); if (k === 1) { await stk(0.9, 0); await stk(0, 0); } if (k === 3 && !(await st()).on) bad.push('closed 8 s after it opened though used at 4'); }
     if (!s.on) bad.push('idle: not open');
@@ -275,12 +322,19 @@ block('chooser', async () => {
     await cp.evaluate(() => { window.__pet.pet.late = true; localStorage.setItem('extraPick', 'pet'); });
     const s = await up(), i = s.plates.findIndex(p => p.key === 'pet');
     if (s.pick !== 'pet' || s.plates[i].mini) bad.push('late: ' + JSON.stringify(s.plates[i]));
-    await cp.evaluate(() => { window.__pet.pet.late = false; window.__pet.pet.why = 'It needs a sofa.'; window.__wtick(2); });
+    const c0 = (await pet()).pet.cards; await pass(1000); const c1 = (await pet()).pet.cards - c0;
+    if (c1 < 2 || c1 > 5) bad.push('a miniature not there yet was asked for ' + c1 + ' times in a second');
+    await cp.evaluate(() => { window.__pet.pet.late = false; window.__pet.pet.why = 'It needs a sofa.'; }); await pass(300);
     if (!(await st()).plates[i].mini) bad.push('the late miniature was not hung');
     await tap('R', 4, 1); await pass(150);
     const z = await st();
     if (!z.on || z.plates[i].no !== 'It needs a sofa.' || (await now()).run) bad.push('refused: ' + JSON.stringify(z.plates[i]) + ', up ' + z.on);
     await cp.evaluate(() => { window.__pet.pet.why = ''; }); await shut();
+    // (a card that throws: asked once an opening, a plain shape in its place)
+    await cp.evaluate(() => { window.__pet.pet.late = 'throw'; window.__pet.pet.cards = 0; });
+    const y = await up(), c2 = (await pet()).pet.cards;
+    if (!y.on || y.plates[i].mini || c2 !== 1) bad.push('a card that throws was asked for ' + c2 + ' times, up ' + y.on);
+    await cp.evaluate(() => { window.__pet.pet.late = false; }); await shut();
     say(bad, 'refusals');
   });
 
@@ -318,6 +372,48 @@ block('chooser', async () => {
     if (!/Not while the goggles are on/.test(await note())) bad.push('the double click then says: ' + await note());
     await cp.evaluate(() => { HOST.extras.release('flight'); HOST.extras.stop('test'); });
     say(bad, 'A and B');
+  });
+
+  await step('chooser: a stage with other lights is made ready for anew; hidden and seen again it is still there, or gone after long; the session\'s end takes it and what was pending with it, and the next one opens it again', async () => {
+    const bad = [];
+    await open(['kite', 'pet']);
+    await cp.evaluate(() => { localStorage.setItem('extraPick', 'pet'); });
+    await tick(170);
+    // (another scene on show, lit by other lights than the story's)
+    await cp.evaluate(() => { const S = new THREE.Scene(); S.add(new THREE.PointLight(0xffffff, 1), new THREE.PointLight(0xffffff, 1)); window.__stage = Object.getOwnPropertyDescriptor(HOST, 'stage'); window.__s0 = HOST.stage(); HOST.stage = () => S; window.__wtick(3); });
+    const w0 = await st(); await draw(); await tick(170);
+    const w = await st(), f = await fresh();
+    if (w0.warm || !w.warm || w.warmed.length !== 2 || w.warmed[0] === w.warmed[1]) bad.push('another stage\'s lights: ready at once ' + w0.warm + ', then ' + w.warm + ', ' + JSON.stringify(w.warmed));
+    if (!f.up || f.more.length) bad.push('opened there it made ' + f.more.length + ' programs more: ' + f.more.join(' | ') + ', up ' + f.up);
+    await cp.evaluate(() => { HOST.extras.detach(); Object.defineProperty(HOST, 'stage', window.__stage); window.__wtick(3); });
+    await tick(130);
+    const w2 = await st();
+    if (!w2.warm || w2.warmed.length !== 2) bad.push('back in the first stage: ' + JSON.stringify([w2.warm, w2.warmed]));
+    // hidden (the headset's own menu, taken off): no frames; seen again soon it is still up and works, after long it goes
+    const see = v => cp.evaluate(v => { const W = window.__w; W.s.visibilityState = v; W.s.fire('visibilitychange', { type: 'visibilitychange', session: W.s }); }, v);
+    await up(); await tap('R', 3, 1); await see('hidden'); await cp.waitForTimeout(700); await see('visible'); await cp.evaluate(() => { window.__w.t += 700; }); await tick(3);
+    await pass(200);
+    const a = await now();
+    if (a.menu || !(a.run === 'pet' && !a.hold)) bad.push('a click, then hidden 0.7 s: running ' + a.run + ', up ' + a.hold + ', the menu ' + a.menu);
+    await cp.evaluate(() => HOST.extras.stop('test'));
+    await up(); await see('hidden'); await cp.evaluate(() => { window.__w.t += 1500; }); await see('visible'); await tick(3);
+    if (!(await st()).on || !(await st()).shown) bad.push('hidden for 1.5 s: gone');
+    await see('hidden'); await cp.evaluate(() => { window.__w.t += 60000; }); await see('visible'); await pass(300);
+    const b = await st(), bn = await now();
+    if (b.on || b.shown || b.why !== 'idle' || bn.run || bn.menu) bad.push('hidden for a minute: ' + JSON.stringify([b.on, b.shown, b.why, bn]));
+    // the session's end, a click still waiting
+    await up(); await tap('R', 3, 1);
+    await cp.evaluate(() => { HOST.session = null; });
+    const e = await cp.evaluate(() => { const S = HOST.chooser.state(), P = HOST.chooser.parts(); return { on: S.on, shown: S.shown, inScene: S.inScene, minis: P.plates.filter(p => p.obj).length, hold: HOST.extras.choosing(), run: HOST.extras.running() }; });
+    if (e.on || e.shown || e.inScene || e.minis || e.hold || e.run) bad.push('the session ended: ' + JSON.stringify(e));
+    await tick(5);
+    await cp.evaluate(() => { HOST.session = window.__w.s; HOST.mode = 'immersive-vr'; }); await pass(700);
+    const n = await now(), z = await st();
+    if (n.menu || n.run || z.on) bad.push('the next session: the menu ' + n.menu + ', running ' + n.run + ', up ' + z.on);
+    const y = await up();
+    if (!y.on || !y.inScene || !y.plates[1].mini) bad.push('the next session: it did not open: ' + JSON.stringify(y).slice(0, 160));
+    await shut();
+    say(bad, 'stages and sessions');
   });
 
   await step('chooser: with one extra alone the double click is its own, as before: no chooser, its words the old ones', async () => {
