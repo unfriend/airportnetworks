@@ -1,6 +1,8 @@
 lbl.europe.endrin = Endrin
 lbl.europe.bowel = Bowel cancer
-lbl.europe.drop = the lining of a bowel, enlarged
+lbl.europe.drop = a short piece of bowel, enlarged
+lbl.europe.steps = Steps in the web,
+lbl.europe.route = not a route
 lbl.europe.gold = gold: what is close is more common there
 ctl.europe.view = View
 ctl.europe.v.all = Europe
