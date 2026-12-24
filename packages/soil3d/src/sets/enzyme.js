@@ -8,6 +8,8 @@ const ENZ_TURN = -.72, ENZ_DOCK = (([x, y, z]) => { const c = Math.cos(ENZ_TURN)
 // Balls with their true depth (sets/cell.js uses them too), so that they go into one another as atoms do; darker where they meet. DEEP.balls(set, n, o): FX.beads' own options; DEEP.ball(balls, i, place, radius,
 // colour (linear), how open 0 to 1, three free numbers 0 to 1): the free ones are iAux.y, z, w in move
 const DEEP = {
+  // (for a solid's move, its copies left out) nothing of it nearer than a view unit to your seat: what would be sinks into a round hollow under it
+  SINK: '{ mat4 W = uSI * modelMatrix; vec3 r = fxSeat() - (W * vec4(p, 1.0)).xyz, u = W[1].xyz; float k = length(u); u /= k; float h = dot(r, u), q = 1.1236 - max(0.0, dot(r, r) - h * h); if (q > 0.0) p.y -= max(0.0, sqrt(q) - h) / k; }',
   balls: (set, n, o = {}) => FX.beads(set, n, Object.assign({ deep: true, rough: .42, wrap: .3, vhead: 'varying vec2 vDz;', fhead: 'varying vec2 vDz;', last: '{ vec4 a = fxClip(P), b = fxClip(P + F * r); vDz = vec2(a.z / a.w, b.z / b.w) * 0.5 + 0.5; }', body: 'gl_FragDepth = mix(vDz.x, vDz.y, z); m.open *= 0.30 + 0.70 * z; m.sun *= 0.55 + 0.45 * z;' }, o)),
   ball(B, i, p, r, c, shade, a = 0, b = 0, d = 0) { const q = v => Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, v)))); B.at.iPos.set([p[0], p[1], p[2], r], 4 * i); B.at.iCol.set([q(c[0]), q(c[1]), q(c[2]), 0], 4 * i); B.at.iAux.set([255 * shade, 255 * a, 255 * b, 255 * d], 4 * i); },
 };
