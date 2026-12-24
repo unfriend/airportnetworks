@@ -65,9 +65,9 @@ if (process.argv[1] && process.argv[1].endsWith('organ-skin.mjs')) {
   // ---- the store: the resting follicles, in the outermost cortex only, uneven, in clusters. First those of the cut, in the order they stay (the last one goes last)
   const N = 9000, r = rng(909), cl = noise3(95), cl2 = noise3(96), pos = new Int16Array(3 * N), more = new Uint8Array(4 * N), L = [];
   while (L.length < N) {
-    const dep = .009 + .080 * r() ** 1.7 * (.5 + .9 * r()), a = r() * TAU, R = rimAt(a), x = Math.cos(a) * (R - dep), y = Math.sin(a) * (R - dep); if (Math.sin(a) > .80 || FEATS.some(f => hyp(x - f.x, y - f.y) < f.r * 1.12 + .004)) continue;
+    const dep = .0215 + .082 * r() ** 1.5 * (.5 + .9 * r()), a = r() * TAU, R = rimAt(a), x = Math.cos(a) * (R - dep), y = Math.sin(a) * (R - dep); if (Math.sin(a) > .80 || FEATS.some(f => hyp(x - f.x, y - f.y) < f.r * 1.12 + .004)) continue;
     const den = smooth(-.42, .30, fbm(cl, 3.4 * x, 3.4 * y, 1, 2)) * (.22 + .78 * smooth(-.25, .30, cl2(17 * x, 17 * y, 2))); if (r() > den) continue;
-    L.push([[x, y, dish(x, y) + .0008], clamp(.5 + (rimAt(a, 1) - R) / .32), .72 + .56 * r(), r(), 1]);
+    L.push([[x, y, dish(x, y) + .0008], clamp(.5 + (rimAt(a, 1) - R) / .32), .50 + .80 * r() ** 1.6, r(), 1]);
   }
   for (let i = 0; i < N; i++) { const j = i + Math.floor(r() * (N - i)), t = L[i]; L[i] = L[j]; L[j] = t; }
   L.forEach(([p, sh, si, tone, out], i) => { for (let k = 0; k < 3; k++) pos[3 * i + k] = Math.round(p[k] * 32000); more.set([Math.round(255 * sh), Math.round(255 * si / 1.3), Math.round(255 * tone), out * 255], 4 * i); });

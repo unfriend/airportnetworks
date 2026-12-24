@@ -1,10 +1,9 @@
 // What holds the ovary in its place (set organ): the tube arching over it with its fringe, the ligament to the womb, the thin sheet
-// between them with its tree of vessels, the vessels of the stalk, and the arteries and veins that run through the marrow of the
-// cut face. It fades out where it is cut off. usage: node organ-place.mjs   -> data/organplace.bin
+// between them with its tree of vessels, the vessels of the stalk. It fades out where it is cut off. usage: node organ-place.mjs   -> data/organplace.bin
 //   aSo   u8 x 4   sways (0 still .. 255), its phase, how much is there (255 all, 0 faded out), how firmly bound to the ovary (it shrinks with it)
 //   aVe   for the vessels: s8 x 4: from the surface to the middle of the vessel (of 0.08), and which goes when: 0 first .. 127 never
 import { F, KEY, write } from './lib.mjs';
-import { FEATS, dish, rimAt, inside, radius, hyp } from './organ-plan.mjs';
+import { rimAt, radius, hyp } from './organ-plan.mjs';
 import { jpg } from './organ-paint.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, mix3, TAU, lin, norm, cross, dot, add, mul, sub, mad } = F;
 const n1 = noise3(101), n2 = noise3(102), n3 = noise3(103);
@@ -48,6 +47,15 @@ const SOFT = mk(); let FRINGE; const OUTER = [];
   Q.forEach((p, i) => { if (i) L += .046; const t = i / 44, [, u, v] = Fr[i]; id.push([]); for (let k = 0; k < S; k++) { const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), r = p[3] * (1 + .12 * n1(1.5 * L, 2.6 * c, 2.6 * s) + .10 * n2(1.0 * L, 5 * c, 5 * s)), q = add(p.slice(0, 3), add(mul(u, c * r), mul(v, s * r * .8))), m = n2(.9 * L, 4.5 * c, 4.5 * s); id[i].push(pt(SOFT, q, mix3(C.lig, C.ligD, smooth(-.3, .5, m)), .42, .1, [.2 + .5 * t, .60 + .16 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(1, .55, t), 255 * smooth(.45, .0, t)])); } });
   for (let i = 0; i < 44; i++) for (let k = 0; k < S; k++) { const l = (k + 1) % S; SOFT.idx.push(id[i][k], id[i][l], id[i + 1][k], id[i][l], id[i + 1][l], id[i + 1][k]); }
 }
+// ================================================ the fold's root at the hilum ==
+// where the sheet that carries the vessels goes over into the ovary: a soft low ridge, uneven, that thins out upwards. It stays when the rest is not shown (aSo.x)
+{
+  const n = 72, prof = [[-1.15, -.012], [-.72, .010], [-.40, .034], [-.16, .062], [.02, .078], [.18, .060], [.40, .030], [.70, .008], [1.1, -.012]], id = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, x = mix(-.56, .50, t), e = Math.sin(Math.PI * t) ** .45, w = (.090 + .030 * n1(5 * x, 2, 1)) * e, zc = -.175 + .03 * n2(3 * x, 1, 5); id.push([]);
+    for (const [u, h] of prof) { const z = zc + u * w, l0 = [x, .50, z]; let y = .5; for (let k = 0; k < 12; k++) { const l = hyp(x, y, z), R = radius([x / l, y / l, z / l], 0); y = Math.sqrt(Math.max(.01, R * R - x * x - z * z)); } const up = h * e * (1 + .55 * n1(9 * x, 3 * u, 4) + .25 * n3(23 * x, 5 * u, 2)), q = [x + .02 * n2(8 * x, 2 * u, 9), y + up, z + .02 * n1(11 * x, u, 7) * e], g = fbm(n2, 7 * x, 3 * u, 3, 3);
+      id[i].push(pt(SOFT, q, mix3(mix3(C.lig, C.ligD, smooth(-.3, .4, g)), C.tubeD, .35 * smooth(.1, .5, n3(6 * x, 2 * u, 8))), .44, .3, [.2 + .55 * t, .62 + .05 * u], [255, 0, 255, 255])); } }
+  for (let i = 0; i < n; i++) for (let k = 0; k + 1 < prof.length; k++) SOFT.idx.push(id[i][k], id[i][k + 1], id[i + 1][k], id[i][k + 1], id[i + 1][k + 1], id[i + 1][k]);
+}
 // ============================================================== vessels ==
 const VES = mk(), VE = [];
 // one vessel along a curve of [x, y, z, r]: go: 0 .. 1, when it goes with age (1 never); bind: how it shrinks with the ovary; show(t)
@@ -62,26 +70,11 @@ const ART = [[2.55, 1.28, -1.02, .030], [2.0, 1.02, -.80, .029], [1.5, .84, -.62
 const fadeEnds = t => smooth(.02, .17, t) * smooth(.98, .80, t), nearO = P => t => { const q = curve(P, 40)[Math.round(40 * t)]; return smooth(1.35, .55, hyp(q[0] - .02, (q[1] - .5))) * .75; };
 vessel(coil(ART, .044, 29, 3, 270), { sides: 6, art: true, bind: nearO(ART), show: fadeEnds });
 for (let k = 0; k < 6; k++) { const Q = ART.map(([x, y, z, q], i) => [x + .10 * (r() - .5), y + [.075, -.05, .02, .10, -.02, .05][k] + .10 * (r() - .5), z + [.05, .02, -.12, -.05, -.10, .09][k] + .08 * (r() - .5), .030 * (.55 + .8 * r()) * (1 - .45 * i / 9)]); vessel(coil(Q, .050, 9 + 6 * r(), 20 + k, 120), { sides: 6, art: false, bind: nearO(Q), show: fadeEnds }); }
-const obst = FEATS.filter(f => f.group !== 3), clear = (x, y, q) => obst.every(f => hyp(x - f.x, y - f.y) > f.r * 1.05 + q);
 const HILS = []; for (let i = 0; i < 17; i++) HILS.push([-.56 + (i + .9 * r()) * .066, true]); for (let i = 0; i < 15; i++) HILS.push([-.54 + (i + .9 * r()) * .074, false]);
 HILS.forEach(([x, art], i) => {
   const top = rimAt(Math.atan2(.52, x)) * Math.sin(Math.atan2(.52, x)), z0 = -.07 - .24 * r(), x1 = x + .34 * (r() - .5), q = (art ? .0075 : .0105) * (.75 + .7 * r()), p = [[x1 + .05 * (r() - .5), .67 - .16 * Math.abs(x) * (x < 0 ? 1.3 : -.2), -.27 - .1 * r(), q * 1.25], [mix(x, x1, .6), .62 - .13 * Math.abs(x) * (x < 0 ? 1.2 : 0), -.20 + .06 * r(), q * 1.15], [x, top + .02, z0, q], [x * .98, top - .11, z0 - .02, q * .9]];
   vessel(coil(p, art ? .010 + .012 * r() : .010, art ? 4 + 4 * r() : 1.5 + 1.5 * r(), 40 + i, art ? 36 : 14), { sides: 5, art, bind: t => mix(.75, 1, smooth(0, .7, t)), go: i % 4 === 1 ? .3 + .5 * r() : 1 });
 });
-// those that run through the marrow: in through the hilum, winding down over the cut, dividing, dipping under it and coming up again
-let runs = 0; const been = []; const walk = (x, y, a, q, art, L, gen, go) => {
-  const P = [], me = runs + 1000 * gen + Math.floor(r() * 1e6); let left = L, ph = r() * 9; const st = .010; for (let i = 0; left > 0; i++, left -= st) {
-    // away from the follicles and scars and from the other vessels, on the whole outwards from the hilum
-    let fx = 0, fy = 0; for (const f of obst) { const dx = x - f.x, dy = y - f.y, d = hyp(dx, dy), g = d - f.r - q; if (g < .09) { const k = Math.exp(-g / .022); fx += dx / d * k; fy += dy / d * k; } }
-    for (const [bx, by, bm] of been) { if (bm === me) continue; const dx = x - bx, dy = y - by, d = hyp(dx, dy); if (d < .08 && d > 1e-5) { const k = .20 * Math.exp(-d / .024); fx += dx / d * k; fy += dy / d * k; } }
-    const want = Math.atan2(y - .62, x - .02), turn = Math.atan2(Math.sin(want - a), Math.cos(want - a)); a += .20 * n1(6 * x + ph, 6 * y, 3) + .05 * turn + clamp(Math.cos(a) * fy - Math.sin(a) * fx, -.8, .8) * .5; x += Math.cos(a) * st; y += Math.sin(a) * st; if ((i > 12 && inside(x, y) > .90) || !clear(x, y, q * .6)) break;
-    const t = 1 - left / L, w = q * (1 - .6 * t), cork = art ? .9 * w * Math.sin(i * st / (6 * q) * TAU * .5 + ph) : .3 * w * Math.sin(i * .3), z = dish(x, y) + w * (-.42 + 1.0 * n2(5.5 * x + ph, 5.5 * y, 8)) - 1.7 * w * smooth(.80, 1, t) - (i < 7 && gen ? w * .6 : 0); P.push([x - Math.sin(a) * cork, y + Math.cos(a) * cork, z, w]); if (i % 2) been.push([x, y, me]);
-    if (gen < 3 && i > 6 && r() < .034 && left > .10) walk(x, y, a + (r() < .5 ? 1 : -1) * (.45 + .4 * r()), w * (.55 + .25 * r()), art, left * (.55 + .4 * r()), gen + 1, go * (.35 + .5 * r()));
-  }
-  if (P.length > 9) { P[P.length - 1][3] *= .35; runs++; vessel(P, { sides: 5, art, go, bind: () => 1, kind: 3 }); }
-};
-for (let i = 0; i < 16; i++) { const x = -.42 + i * .052 + .02 * r(), art = i % 2 === 0, y = rimAt(Math.atan2(.52, x)) * Math.sin(Math.atan2(.52, x)) - .012; walk(x, y, Math.atan2(y - .62, x - .02), (art ? .0066 : .0090) * (.7 + .8 * r()), art, .30 + .55 * r(), 0, [1, .5, .9, 1, .6, .35, .8, 1][i % 8]); }
-console.log(runs, 'vessels run over the cut');
 // ============================================================ the sheet ==
 // from the tube down behind the ovary, out to the left and right, thinner and thinner to nothing. Its picture: arteries (red), veins (green), fibres and fat (blue)
 const VEIL = mk(); {

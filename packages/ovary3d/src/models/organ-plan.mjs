@@ -3,6 +3,7 @@
 // One unit is 20 mm. The middle of the organ is 0, the hilum on top (+y), the uterus to the left (-x), the fringe to the right,
 // the cut z = 0 (the front half, z > 0, is the lid). Sizes: refs/organ.md (37 x 23 x 17 mm at 20).
 import { F } from './lib.mjs';
+import { outline, KIN } from './organ-scar.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F;
 export const AX = [.925, .575, .425], HIL = [.02, .50, -.10];
 const n1 = noise3(21), n2 = noise3(22), n3 = noise3(23), n4 = noise3(24), n5 = noise3(25);
@@ -60,7 +61,7 @@ export function ageShift(x, y) { const a = Math.atan2(y, x), l = hyp(x, y), R = 
 export const inside = (x, y) => hyp(x, y) / rimAt(Math.atan2(y, x));
 
 // ---- outlines: how far out the edge of feature f is at angle a, of its r (the largest 1)
-export function edge(f, a) { let v = 0; for (const [n, k, p] of f.lob) v += k * Math.cos(n * a + p); let e = 1 + v; if (f.sc) { const s = Math.abs(Math.sin(f.sc[0] * (a + .25 * Math.sin(2 * a + f.sc[2])) / 2 + f.sc[2])); e += f.sc[1] * (s - .6); } const q = a - f.turn, x = Math.cos(q), y = Math.sin(q); return Math.max(.3, e / Math.sqrt(x * x + y * y / (f.flat * f.flat)) / f.top); }
+export function edge(f, a) { if (f.kin !== undefined) return outline(f.kin, a - f.turn); let v = 0; for (const [n, k, p] of f.lob) v += k * Math.cos(n * a + p); let e = 1 + v; const q = a - f.turn, x = Math.cos(q), y = Math.sin(q); return Math.max(.3, e / Math.sqrt(x * x + y * y / (f.flat * f.flat)) / f.top); }
 const kindOf = { ripe: 0, antral: 0, small: 0, luteum: 1, scar: 2, artery: 3, vein: 3, cyst: 4 };
 export const FEATS = (() => {
   const r = rng(4242), L = [];
@@ -69,7 +70,7 @@ export const FEATS = (() => {
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
     if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
-    if (kind === 'scar') { f.flat = .52 + .34 * r(); lob(2, .10); lob(3, .13); lob(4, .10); lob(5, .09); lob(7, .05); f.sc = [Math.round(7 + 40 * rad + 3 * r()), .10, r() * 6]; }
+    if (kind === 'scar') { f.kin = (3 * L.filter(g => g.kind === 'scar').length + 1) % 7 % KIN.length; f.turn = r() * TAU; }
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
     if (kind === 'vein') { f.flat = .42 + .4 * r(); lob(2, .06); lob(3, .07); lob(4, .03); }
     if (kind === 'cyst') { f.flat = .8; lob(2, .03); lob(3, .03); }
