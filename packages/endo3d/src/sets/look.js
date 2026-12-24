@@ -34,11 +34,11 @@ ${GRID}
   // the light on one place: colour, normal, towards the eye, the key's way and up (all in the eye's frame), what was baked
   const LIGHT = `uniform vec3 uKeyC, uSkyC, uGndC, uRimC, uThru; uniform vec4 uAir;
 vec3 lit(vec3 alb, vec3 N, vec3 V, vec3 K, vec3 Y, float ao, float sky, float kv, float thin, float gloss) {
-  float nl = dot(N, K), nv = max(dot(N, V), 0.), d = clamp((nl + .22) / 1.22, 0., 1.); d *= d * (1.5 - .5 * d);
+  float nl = dot(N, K), nv = clamp(dot(N, V), 0., 1.), d = clamp((nl + .22) / 1.22, 0., 1.); d *= d * (1.5 - .5 * d);
   vec3 a = alb * (.9 + .1 * alb), occ = max(vec3(ao), ((ao * (2.04 * a - .33) - (4.795 * a - .642)) * ao + (2.755 * a + .69)) * ao);   // (light bounced in the hollows takes the colour)
   vec3 c = alb * (uKeyC * d * kv + mix(uGndC, uSkyC, N.y * Y.y + N.x * Y.x + N.z * Y.z > -2. ? dot(N, Y) * .5 + .5 : 0.) * occ);
   float back = max(dot(V, -K), 0.); c += alb * uThru * thin * (.16 + .5 * back * back + .35 * max(-nl, 0.)) * (.35 + .65 * sky);
-  vec3 H = normalize(K + V); float nh = max(dot(N, H), 0.), f = pow(1. - nv, 5.), s = mix(14., 110., gloss);
+  vec3 H = normalize(K + V); float nh = clamp(dot(N, H), 0., 1.), f = pow(1. - nv, 5.), s = mix(14., 110., gloss);
   float strip = smoothstep(.80, .99, dot(reflect(-V, N), normalize(vec3(.55, .62, .56))));
   c += (uKeyC * pow(nh, s) * (s + 8.) * .0050 * kv * smoothstep(-.05, .15, nl) + uSkyC * strip * .20 * sky) * gloss * (.5 + 2. * f);
   return c + uRimC * f * (.25 + .5 * gloss) * sky * ao;
@@ -102,10 +102,11 @@ void main() {
   float ih = length(vO - uIris.xyz) + .045 * sin(vO.x * 15. + 2.5 * sin(vO.y * 11.)) + .03 * sin(vO.z * 27. + vO.y * 21.) + .012 * sin(vO.x * 61. - vO.y * 53.) - uIris.w; if (ih < 0.) discard;
 #endif
   vec3 V = normalize(-vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  vec4 vl = clamp(vL, 0., 1.);   // (at the rim of a sliver of a triangle what is handed over runs far past its ends: single white points)
   float m = abs(vM.x), w = fwidth(vM.x) * 1.2, line = smoothstep(.42 - w, .52 + w, m) * (1. - smoothstep(.90 - w, .985 + w, m)), mid = 1. - smoothstep(.36 - w, .50 + w, m);
-  vec3 alb = vC * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45; ${ROUGH}
-  vec3 c = lit(alb, N, V, vK, vY, vL.x, vL.y, vL.z, vM.y, vL.w);
-  float q = clamp(vM.z, 0., 1.), over = max(vM.z - 1., 0.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); c += vC * over * (.05 + 1.5 * pow(1. - max(dot(N, V), 0.), 2.));
+  vec3 alb = clamp(vC, 0., 4.) * (1. - uInk * .62 * line) + uInk * mid * (vec3(.62, .54, .46) * (.35 + .65 * vC) - vC) * .45; ${ROUGH}
+  vec3 c = lit(alb, N, V, vK, vY, vl.x, vl.y, vl.z, clamp(vM.y, 0., 1.), vl.w);
+  float q = clamp(vM.z, 0., 1.), over = clamp(vM.z - 1., 0., 6.); c = mix(vec3(dot(c, vec3(.3, .5, .2))) * vec3(.20, .23, .32), c, q); c += vC * over * (.05 + 1.5 * pow(1. - clamp(dot(N, V), 0., 1.), 2.));
 #ifdef IRIS
   c *= mix(vec3(.085, .060, .15), vec3(1.05), smoothstep(-.30, .92, dot(normalize(vO), vec3(-.70, .55, .35))));   // (the closed cell has a lit side and a shaded one)
   c += vec3(1.0, .55, .42) * (exp(-ih * 60.) * .9 + exp(-ih * 14.) * .22) * uIrisG;
@@ -234,6 +235,14 @@ void main() {
   }
   const mask = (i, lo, below, above) => { const q = FD.m[i]; q.G.visible = true; q.u.uLo.value = lo; q.u.uK.value.set(below, above, 0); };
   // (on: not where the page's lens finishes the picture: it reads the depths for its blur, and a computer has the time)
+  // on a page and in VR a set comes and goes by its light alone, all of it drawn, and where two overlap only the one with more of
+  // itself is there (they change over in the dark; what flies from one into the other is the same in both). Points left out one by
+  // one (below) are for your own room, where there is no dark to go into
+  function dark() {
+    let A = null, B = null; for (const k in GL.sets) { const s = GL.sets[k]; if (s.uLum && s.group.visible) { if (!A || s.uA.value > A.uA.value) { B = A; A = s; } else B = s; } }
+    for (const k in GL.sets) { const s = GL.sets[k]; if (!s.uLum) continue; const [lo, hi] = s.lum || LUM, l = Math.min(Math.max((s.uA.value - lo) / (hi - lo), 0), 1); s.uLum.value = l * l * (3 - 2 * l); if (s.uLumF) s.uLumF.value = s.fly ? 1 : s.uLum.value; if (s.uS) s.uS.value = 1; if (s !== A) s.group.visible = false; s.group.renderOrder = 0; if (s.swap && s.soft) { s.soft = false; for (const x of s.swap) x[0].material = x[1]; } if (s.less) { s.less = false; for (const x of s.swap) { const g = x[0].geometry; if (g.userData.full) g.setDrawRange(0, g.userData.full); } } }
+    if (FD.m) for (const q of FD.m) q.G.visible = false; if (BACK.group) BACK.group.renderOrder = 0;
+  }
   function fades(on) {
     if (!FD.m) { if (!GL.scene) return; maskMake(); }
     for (const q of FD.m) q.G.visible = false; let n = 0, A = null, B = null, any = false;
@@ -244,7 +253,7 @@ void main() {
       else { const lo = Math.max(a, 1 - B.uA.value); mask(0, a, -1, 0); mask(1, lo, 0, 1); mask(2, lo, 1, -1); }
     }
     if (BACK.group) BACK.group.renderOrder = one && B ? -40 : 0;   // (behind everything: first while the mask forgets how far away the first set was)
-    for (const k in GL.sets) { const s = GL.sets[k], a = s.uA.value, m = one && !!s.swap, soft = !m && a < .995; if (s.uS) s.uS.value = m ? 1 : a; if (s.uLum) { const [lo, hi] = s.lum || LUM, l = Math.min(Math.max((a - lo) / (hi - lo), 0), 1); s.uLum.value = l * l * (3 - 2 * l); if (s.uLumF) s.uLumF.value = s.fly ? 1 : s.uLum.value; } s.group.renderOrder = !m ? 0 : s === A ? -29 : s === B ? -27 : 0; if (s.swap && s.soft !== soft) { s.soft = soft; for (const x of s.swap) x[0].material = soft ? x[2] : x[1]; }
+    for (const k in GL.sets) { const s = GL.sets[k], a = s.uA.value, m = one && !!s.swap, soft = !m && a < .995; if (s.uS) s.uS.value = m ? 1 : a; if (s.uLum) s.uLum.value = 1; if (s.uLumF) s.uLumF.value = 1; s.group.renderOrder = !m ? 0 : s === A ? -29 : s === B ? -27 : 0; if (s.swap && s.soft !== soft) { s.soft = soft; for (const x of s.swap) x[0].material = soft ? x[2] : x[1]; }
       const less = m && !!B && a < .8; if (s.swap && s.less !== less) { s.less = less; for (const x of s.swap) { const g = x[0].geometry, d = g.userData; if (d.full) if (d.less < d.full) g.setDrawRange(less ? d.full : 0, less ? d.less : d.full); } } }
   }
 
@@ -320,7 +329,7 @@ void main() {
 
   // ============================================================= the frame ==
   // t: the story's time; o: { linear (the lens draws after), half (half the picture's height, px), ar }
-  function frame(t, o) { fades(!o.linear); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
+  function frame(t, o) { if (o.ar) fades(!o.linear); else dark(); U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   return { CROSS, U, rgb, lin, zoom, need, file: n => F[n].head, raw: n => F[n].buf, at: n => F[n].at, array, pics, pic, geo, solid, copies, copyGeo, turned, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, GRAIN, ROUGH, SOLID_F, FADE: ' bool gone(float a) { return a < .995 && 1. - grid(gl_FragCoord.xy) >= a * 1.05; } ' }, V3, drop() { GR.dispose(); for (const k in F) delete F[k]; for (const k in PT) { if (PT[k].t) { PT[k].t.dispose(); if (PT[k].t.image && PT[k].t.image.close) PT[k].t.image.close(); } delete PT[k]; } } };
 })();
 
