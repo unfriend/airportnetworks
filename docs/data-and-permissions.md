@@ -67,6 +67,7 @@ decides on data and privacy questions.
 | The living body (`pet3d`, a package on the Experiments set) | *One scan, one system* (`pet`) remade: a person in points of light, tracer, scanner, organs, networks | `pet`'s data: Geist et al., Med 6, 100881 (2025), CC BY 4.0; Human Reference Atlas, united male v1.10 (HuBMAP, CC BY 4.0); FreeSurfer; Protein Data Bank; OPM | looked up: networks and group numbers. Made up: the person, tumour and crowd; uptakes typical. The scanner is our drawing |
 | The living city (`micro3d`, a package on the Experiments set) | *Tissue and time* (`micro`) remade: the bowel's wall, slides, districts of 29 organs, ageing | `micro`'s data: Buljan, Bago-Horvath, Rendeiro, bioRxiv 2025 (CC BY-NC); tissue: GTEx | looked up: the study's numbers. Drawn: every slice, organ and block |
 | One wrong letter (`mutation3d`, a package on the Experiments set) | *The mutation machine* (`mutation`) remade: the copying enzyme, a tree, qubits, a brass machine, the test | `mutation`'s data (the poster by Sakalli and von Haeseler); Protein Data Bank 6TNY, 2KOC; Jónsson et al., Nature 2017; Bębenek and Ziuzia-Graczyk, Current Genetics 2018; GRCh38 lengths | the authors' test numbers; our stand-in for the link; an example tree and rates; the brass machine is our picture |
+| Faster than the shark (`pass3d`, a package on the Experiments set) | *Pass it on* (`pass`) remade: sardines and a shark, the airports and an outbreak, skin cells, a signal inside a cell, a crowd; English and German | OpenFlights 2014 airports and 18,858 routes (ODbL), through `packages/airports`; NASA Blue Marble, Black Marble and VIIRS clouds, NOAA ETOPO 2022; Protein Data Bank 3NJP, 1NQL, 2M20, 2GS6, 1GRI, 1NVU, 6XI7, 6OIM, 6U2G, 1ERK, 2ERK; facts after Gerlotto et al. 2006, Brockmann and Helbing, Science 2013, Prior, Hood and Hartley, Cancer Research 2020 | real: airports, routes, Earth, protein shapes. A simple model: the outbreak. Computed live: the school. Made up: the illness, the people, how many pass a rumour on; how the proteins stand to one another where no entry shows it |
 
 ### Rebuilding and rights
 
@@ -139,10 +140,11 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
-`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d` and `mutation3d` (the ten
+`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d` and `pass3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
 **TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`, `cdk5`, `pet`,
-`micro`, `mutation`) covers the remake; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
+`micro`, `mutation`, `pass`) covers the remake; `pass3d`: who checked the German text, and whether the open question
+about the German synthetic voice (below) is settled for it too; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
 allowed under "no patient data", and the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
 too (`future` uses that interactome as well); the Human Protein Atlas's terms and the Complex Portal's (the latter to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it

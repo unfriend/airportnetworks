@@ -201,3 +201,8 @@ One wrong letter (#mutation3d, a story package) has packages/mutation3d/audio/na
 at 0:00, 0:34, 1:06, 1:51, 2:30, 3:11, 3:50, 4:38 and 5:18,
 ending at 6:08; its tables are in packages/mutation3d/src/timeline.json
 (then node packages/mutation3d/src/build.mjs).
+
+Faster than the shark (#pass3d, a story package) has packages/pass3d/audio/narration.mp3 (English) and
+packages/pass3d/audio/narration-de.mp3 (German), synthetic voices, on one timeline: the same chapter starts in both, 0:00,
+0:31, 1:05, 1:34, 2:08, 2:48, 3:22, 4:10 and 4:46, ending at 5:34; its tables are in packages/pass3d/src/timeline.json
+(then node packages/pass3d/src/build.mjs).

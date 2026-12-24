@@ -48,7 +48,7 @@ export const LINES = [
   ["door.size", "Ten thousand in a row make a millimetre. About <b>300 hooks</b>, about <b>40 scissors</b>.", "So this is it, our passenger. You could line up ten thousand of them along a single millimetre. And it's studded with little hooks, about three hundred of them.", 0.8, 8.73],
   ["door.sugar", "The hooks hold on to <b>sugars</b> on the skin of your cells.", "Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do.", 0.9, 8.81],
   ["door.carried", "Nobody breaks in. The cell <b>carries it inside</b>.", "And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep.", 1.6, 9.3],
-  ["door.credits", "Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 3TI6. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006).", "", 0, 0],
+  ["door.credits", "Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 4B7R. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006).", "", 0, 0],
   ["ride.title", "The ride", "", 0, 0],
   ["ride.rails", "Motors haul the bubble <b>along rails</b> to the middle of the cell.", "Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along.", 1.2, 10.37],
   ["ride.acid", "On the way the bubble <b>turns sour</b>.", "On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that.", 0.7, 6.74],
@@ -96,15 +96,15 @@ const WAY = [
   ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(30, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(37, -5)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
-  ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(18)'], ['carpet.hairs', 5, 'at(0, 2 * UM)', 3.6e-5, 'ground(17)'], ['carpet.belt', 8, 'at(0, 4 * UM)', 2.2e-5, 'ground(15)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(15)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
-  ['door.size', 1.2, 'at(0, 50 * NM)', 1.0e-7, 'ground(11)'], ['door.sugar', 1, 'at(0, 30 * NM)', 8.5e-8, 'ground(10)'], ['door.carried', 2, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
+  ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(25)'], ['carpet.hairs', 5, 'at(0, 5 * UM)', 3.6e-5, 'ground(25)'], ['carpet.belt', 8, 'at(0, 7 * UM)', 2.2e-5, 'ground(23)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(18)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
+  ['door.size', 1.2, 'at(8 * NM, 88 * NM)', 1.0e-7, 'ground(11)'], ['door.size', 8, 'at(14 * NM, 78 * NM)', 9.4e-8, 'ground(11)'], ['door.sugar', 4, 'at(18 * NM, 64 * NM)', 8.0e-8, 'ground(9)'], ['door.sugar', 8.8, 'at(9 * NM, 60 * NM)', 7.6e-8, 'ground(9)'], ['door.carried', 2.8, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
   ['ride.rails', 2.5, 'at(.15 * UM, -1.6 * UM)', 5.2e-7, 'ground(8)'], ['ride.rails', 10.5, 'at(.8 * UM, -7.2 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 2, 'at(1 * UM, -9 * UM)', 1.25e-7, 'ground(8)'], ['ride.eight', 1.5, 'at(1 * UM, -9.05 * UM)', 1.3e-7, 'ground(8)'],
-  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 6, 'at(1.5 * UM, -13.45 * UM, -2.5 * UM)', 1.5e-7, 'ground(30)'], ['copy.gate', 9.5, 'at(1.5 * UM, -14.0 * UM, -2.8 * UM)', 1.6e-7, 'ground(28)'],
-  ['copy.work', 2.5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.4e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
-  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0)', 4.2e-4, 'ground(46)'],
+  ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 4.6, 'at(1.5 * UM, -13.18 * UM, -2.59 * UM)', 1.5e-7, 'ground(8)'], ['copy.gate', 7.4, 'at(1.5 * UM, -13.2 * UM, -2.6 * UM)', 1.3e-7, 'ground(11)'],
+  ['copy.gate', 9.2, 'at(1.5 * UM, -13.23 * UM, -2.65 * UM)', 1.05e-7, 'ground(34)'], ['copy.gate', 10.4, 'at(1.49 * UM, -13.66 * UM, -3.27 * UM)', 1.05e-7, 'ground(36)'], ['copy.work', 2.9, 'at(1.42 * UM, -17.12 * UM, -4 * UM)', 1.02e-6, 'ground(11)'], ['copy.net', .5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.5e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
+  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
-  ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
+  ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
+  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
   ['cut.time', .8, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(34, 6)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 
@@ -136,16 +136,17 @@ move('head_air', 0, ['breath.in', 6, 9, 1]);
 move('head_catch', 0, ['inside.catch', 0, 5, 1]);
 move('carpet_ring', 0, ['out.ring', 1, 9, 1], ['cut.again', 0, 0, 0], ['cut.alarm', 0, 5, .35]);
 move('carpet_alarm', 0, ['cut.alarm', 1.5, 4.5, 1]);
-move('virus_in', 0, ['carpet.race', 5, 4, .2], ['door.sugar', 2, 5, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
+move('virus_in', 0, ['carpet.race', 5.5, 14.5, .17], ['door.sugar', .4, 5.6, .4], ['door.carried', 1.2, 7, 1], ['cut.again', 0, 0, .1]);
 move('virus_out', 0, ['out.bud', 0, 8.5, 1], ['cut.again', 0, 0, 0]);
-move('virus_anti', 0, ['cut.anti', 1, 4.5, 1]);
+move('virus_anti', 0, ['cut.anti', .2, 5.4, .74], ['cut.anti', 5.6, 3.4, 1]);
 move('cell_ride', 0, ['ride.rails', 1.5, 10, 1]);
 move('cell_acid', 0, ['ride.acid', 0, 5, 1]);
 move('cell_melt', 0, ['ride.spring', .4, 9.5, .7], ['ride.eight', 0, 4, 1]);
 move('cell_go', 0, ['ride.eight', 6, 6, .5], ['copy.gate', 4, 6, 1]);
 move('cell_full', 0, ['copy.hubs', 6, 6, 1]);
-move('core_copy', 0, ['copy.work', 0, 8, 1]);
-move('core_net', 0, ['copy.work', 7.5, 5, 1]);
+move('core_gate', 0, ['copy.gate', 2.694, 13.145, 1]);   // (from story second 254.0, where the ride's threads (cell) end and the core's begin, at the same places)
+move('core_copy', 0, ['copy.work', 1.2, 7, 1]);
+move('core_net', 0, ['copy.work', 8, 7, 1]);
 move('core_grab', 0, ['copy.hubs', 0, 6, 1]);
 
 // ================================================================= sounds ==

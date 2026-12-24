@@ -25,6 +25,7 @@
   "btnSoundIco": "html",
   "btnTakeAll": "html",
   "btnVR": "html",
+  "btnVoice": "html",
   "camera": "shared.js",
   "checksCard": "extras/notebook/notes.js",
   "chtitle": "html",
@@ -52,6 +53,7 @@
   "fcPrev": "html",
   "fcSound": "html",
   "fcText": "html",
+  "fcVoice": "html",
   "gl": "html",
   "hhCard": "html",
   "hhGo": "html",
@@ -141,6 +143,7 @@
   "narrationMuted2",
   "narrationMuted3",
   "narrationOn",
+  "narrationOn2",
   "outMap",
   "outSnd",
   "pageFocus",
@@ -175,6 +178,7 @@
   "xrMuted",
   "xrNarrRoom",
   "xrNarration",
+  "xrNarration2",
   "xrOccl",
   "xrOcclSmooth",
   "xrPanels",
@@ -301,7 +305,7 @@
   "narrationMuted3": [
    "index.html"
   ],
-  "narrationOn": [
+  "narrationOn2": [
    "index.html"
   ],
   "pageFocus": [
@@ -406,7 +410,7 @@
   "xrNarrRoom": [
    "index.html"
   ],
-  "xrNarration": [
+  "xrNarration2": [
    "index.html"
   ],
   "xrOccl": [
@@ -458,6 +462,7 @@
   "camera",
   "cards",
   "dev",
+  "earlier",
   "edit",
   "experiments",
   "explore",
@@ -533,6 +538,7 @@
   "brand",
   "col",
   "desc",
+  "earlier",
   "engine",
   "files",
   "fp",

@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 144**.
+**the next part is 146**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 145 measures the living ovary's new loading on q3x: the first opening 30 s with a worst second of 74 of 90 (it was 63), later ones with no frame over 42 ms (it was 121); the whole story as in part 144 but for its long single frames, which are gone in VR.
 Part 144 measures the joined second pass of *The living ovary* on q3x: 90 Hz held in all eight chapters in AR and in the VR picture, tight in chapter 3 (GPU 98 to 99 % at its most); the very first opening 26 s with 71 late frames, later ones 11 s with 22 to 30 late and 44 of 72 in the worst second.
 
 Part 143 measures the second full pass of *All the way in 3* in five steps on q3x: the opening from 25 s with 54 late frames to 20 s with 44 when no graphics program is kept, from there to 13 s with 2 to 4 late (never under 69 of 72) when they are; the whole fall holds 90 Hz in AR and VR, GPU 42 to 82 %.
@@ -140,6 +141,33 @@ Part 76 measures the aging ovary's cold open before and after the typed shape bu
 Part 75 measures three.js r187's WebGPURenderer on real WebGPU against its WebGLRenderer on q3x and q3u at once (19:25 to 19:47 UTC): WebGPU runs in AR but costs more, 4 to 5 % fewer frames at 200 cubes; r187's WebGLRenderer stays the choice.
 
 Part 74 traces the aging ovary's cold-open stall on q3x and q3u at once (about 17:54 to 18:17 UTC): only a first opening stalls, about 6 s in, most likely the section set's slice-built objects.
+
+## 145. The living ovary: the loading made calm (branch `ovary2-open`, q3x, plan row LO)
+
+On q3x (Quest 3, not worn, 42 to 43 C, GPU level 2) on 24 December 2026, 09:51 to 10:08 UTC, by the main conversation; a trial copy of `1026e05a` (`ovary3d` `58cbe157`, its program texts salted; nothing pushed); settings, *late* and *no program kept* as in part 144. After the push of 09:35 UTC q3x's page did not ask again by itself for ten minutes; `send open --to adb` brought it back at once.
+
+| | part 144 (`d349a7e8`) | now (`1026e05a`) |
+| --- | ---: | ---: |
+| first opening, no program kept, 90 Hz (`20261224-095047-lptg`) | 26.4 s, 71 late, longest 192 ms, worst second 63 | 29.9 s, 54 late, longest 152 ms at 11.2 s, worst second 74 |
+| kept, 72 Hz (`-095049-ald3`, `-095050-swhe`) | 11.4 and 10.5 s; 30 and 22 late; longest 98 and 121 ms; worst second 44 | 10.5 and 10.7 s; 7 and 8 late; longest 42 and 38 ms, both at 0.5 s; worst second 68 and 70 |
+| jumps, explore mode (90 Hz) | at most 3 late; the slides' hall once at 75 | at most 2 late, 26 ms, never under 88; the slides' hall once at 72 (1 late) |
+
+What changed: files fetched, unpacked and decoded in a Worker, the story's program read away from the page's thread, the egg and the hall built in small pieces, shorter programs asked for one after another with calm frames between them, every label made during the load.
+
+**The whole story at 90 Hz**, AR `20261224-095052-yc3z`, VR `-095054-ujs7`:
+
+| Chapter | missed AR / VR | longest ms AR / VR | GPU % AR mean / most | GPU % VR mean / most |
+| --- | ---: | ---: | ---: | ---: |
+| 1 the egg | 2 / 1 | 28 / 24 | 82 / 86 | 82 / 85 |
+| 2 the store | 8 / 6 | 46 / 22 | 78 / 91 | 81 / 92 |
+| 3 one month | 40 / 42 | 25 / 26 | 88 / 98 | 89 / 98 |
+| 4 255 people | 3 / 3 | 27 / 27 | 58 / 85 | 78 / 91 |
+| 5 a thin slice | 4 / 15 | 26 / 25 | 77 / 94 | 82 / 98 |
+| 6 two readers | 1 / 2 | 26 / 22 | 61 / 72 | 72 / 80 |
+| 7 fifty years | 4 / 2 | 22 / 22 | 66 / 76 | 75 / 83 |
+| 8 side by side | 5 / 3 | 26 / 34 | 65 / 83 | 73 / 84 |
+
+The long frames of part 144 (VR 67 ms at 175 s, 35 at 208 s, 34.5 at 42 s; AR 52 at 229 s) did not come back; one new one of 46 ms in AR in the store (31 to 36 s) and one of 34 ms in VR near the end. **The scenes hold 72 everywhere and 90 but for the same five seconds** at about 100 s, coming into the hall of the follicle (26 and 28 refreshes missed): that scene is with its builder. **A later opening is still just short of 72** in its first second. Not measured: worn, a second person in the room.
 
 ## 144. The living ovary, its second pass joined (branch `ovary2-open`, q3x, plan row LO)
 

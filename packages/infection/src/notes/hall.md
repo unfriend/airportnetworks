@@ -9,7 +9,7 @@ Widths 75 to .25 m a view unit, story seconds 94 to 126, 311 to 326 and 343 to 3
 
 Illustrative: the drops are drawn far too large and far too few, and in the story's colour; real breath cannot be seen here. How a jet slows and rises is a simple formula that looks right, not a flow computation and not fitted to a measurement. It was not laid beside pictures of real speech. How much a mask or fresh air holds back is shown as "less", never as a number.
 
-Rebuild (Python with numpy, scipy, trimesh, embree, pillow, meshoptimizer; the MakeHuman folder named by `HALL_SRC`, a scratch folder by `HALL_TMP`, the packer by `FUTURE_SRC`): `hall-two.mjs`, then `hall-two.py`; `hall-crowd.mjs`, then `hall-crowd.py`; `hall-place.py` alone.
+Rebuild (Python with numpy, scipy, numba, embreex, pillow, meshoptimizer; the MakeHuman folder named by `HALL_SRC`, a scratch folder by `HALL_TMP`, the downloads' folder by `FUTURE_SRC`): `hall-two.mjs`, then `hall-two.py`; `hall-crowd.mjs`, then `hall-crowd.py`; `hall-place.py` alone.
 
 Sources: MakeHuman community base mesh, targets, clothes, hair and skins, CC0 (github.com/makehumancommunity/makehuman and the system assets pack of 14 April 2024, fetched 24 December 2026). Everything else is our own. Credit line: "People made from MakeHuman community assets (CC0). Droplets are drawn far too large."
 

@@ -109,13 +109,13 @@ HOST.audio = (function () {
     // ar and vr default to sounds but no narration"). The page's (pmuted) is on until this device turns the sound on
     // (v109's "Default to sound off in all modes", kept for pages; a new key then, so every device started muted once:
     // narrationMuted saved a mute when "Play sound" was pressed in the headset; narrationMuted2, sound on by default). A
-    // session's (xmuted, v124) is off until it is turned off there (the menu's Sound row), kept as xrMuted; the narration in
-    // a session is off by default all the same (HOST.xr.voice)
+    // session's (xmuted, v124) is off until it is turned off there (the menu's Sound row), kept as xrMuted; the narration is
+    // off by default all the same, in a session and (v404) on a page (HOST.xr.voice)
     pmuted: S.load('pageMute'), xmuted: S.load('xrMute'), pref: S.load('engine'), bad: { webaudio: '', media: '' },
     cur: null, session: null, files: new Map(), mediaOn: false, tapped: false, tapAt: -1e9, lastTap: '', ranAt: -1e9,
     tryAt: 0, tryWhy: '', resumeAt: 0, cycleAt: 0, errorAt: 0,
     shown: '', on: 0, checkAt: 0, ct: null, rate: null, stalls: 0, errors: 0, cycling: false, mt: null, mrate: null, mStalls: 0,
-    log: [], t0: performance.now(), beep: '', zone: null, pan: null,
+    log: [], t0: performance.now(), beep: '', zone: null, pan: null, vo: -1,
   };
   HOST.settings.put('narrationMuted', null); HOST.settings.put('narrationMuted2', null);   // (the old mutes, v109 and before)
   // iPhones: play even when the ring switch is on silent
@@ -131,7 +131,7 @@ HOST.audio = (function () {
   // the mute that applies now: a headset session's own, else the page's
   // (v228: quiet too while the performance run runs, perfrun.js: never stored, the setting comes back as it was)
   const muted = () => (HOST.perfRun && HOST.perfRun.hush && HOST.perfRun.hush()) || (HOST.bench && HOST.bench.hush && HOST.bench.hush()) || (HOST.inXR() ? A.xmuted : A.pmuted);   // (v232: and while a bench job runs, unless it asks for sound: bench.js)
-  // the Narration switch (HOST.xr.voice(): in a shared room the room's, else this device's narrationOn) turned off: the
+  // the Narration switch (HOST.xr.voice(): in a shared room this device's own choice there, else the room's; else this device's) turned off: the
   // narration is silent on both engines and the story runs on its own clock, as when muted; the effects and subtitles go on
   const voiceOff = () => !!(HOST.xr && HOST.xr.voice && !HOST.xr.voice());
   // (v304) a take recorded with the narration off quiets the narration while it plays (takes.js, HOST.takes.hush: worked
@@ -569,6 +569,8 @@ HOST.audio = (function () {
     N.sync = (want, t) => {
       N.want = want; N.t = t;
       if (A.cur !== N) return;
+      const v = (voiceOff() ? 1 : 0) + (inRoom() ? 2 : 0);   // (the Narration switch turned elsewhere, or a room joined or left: the bar's buttons say so)
+      if (v !== A.vo) { A.vo = v; changed(); }
       check();
       if (N.state !== 'ok') return;
       if (N.decode === 'idle' && !muted() && !voiceOff() && !away()) startDecode(N);   // (the first time it could be heard: now it is decoded, paused or playing)
@@ -608,6 +610,8 @@ HOST.audio = (function () {
   function label(N) {
     if (!N || N.state === 'none') return '';
     if (muted()) return 'Sound off';   // (also while loading: off is what it is until a press)
+    // (v404: the narration off, the default: the sound is the effects, and nothing is said of a recording nobody asked for)
+    if (voiceOff()) return running() || (engine(N) === 'media' && A.primed && !A.blocked) ? 'Sound on' : 'Play sound';
     if (N.state === 'loading') return 'Sound loading';
     if (engine(N) === 'webaudio') {
       if (A.bad.webaudio && A.pref === 'auto') return 'Sound unavailable'; // both engines are out
@@ -631,9 +635,36 @@ HOST.audio = (function () {
     b.hidden = !l;
     b.textContent = l || 'Sound on';
     b.setAttribute('aria-pressed', l === 'Sound on' ? 'true' : 'false');
-    b.title = muted() ? 'Turn the sound on' : l === 'Sound on' ? 'Turn the sound off (narration and effects)' : 'Start the sound';
+    const has = !!A.cur && A.cur.state !== 'none', what = !has ? '' : voiceOff() ? ' (the effects; the narration has its own button)' : ' (narration and effects)';
+    b.title = muted() ? 'Turn the sound on' + what : l === 'Sound on' ? 'Turn the sound off' + (has && !voiceOff() ? what : '') : 'Start the sound';
+    voiceShown(has, l);
     if (HOST.soundCheckShown) HOST.soundCheckShown();
     if (HOST.focus && HOST.focus.sound) HOST.focus.sound();   // (focus mode's Sound and a narrow bar's icon follow it)
+  }
+  // The bar's Narration button (v404; the owner, 24 December 2026: "please put narration sounds to default off everywhere"),
+  // beside Sound in a story that has a recording: on while the narration is on and the sound with it, so it says what you
+  // hear. Off, a press turns it on, and the sound too where that is off (you hear what you asked for); on, a press turns
+  // the narration alone off and the effects go on. Both saved on and no tap yet (after a reload: Sound says Play sound, or Sound loading),
+  // nothing sounds, so it says off too, and the press only starts the sound, as Sound's own does. In a shared room the press
+  // is this device's alone (HOST.xr.setVoice: an override, never the room's), and the title says so
+  const inRoom = () => !!(HOST.collab && HOST.collab.look && HOST.collab.look());
+  const waiting = l => l === 'Play sound' || (l === 'Sound loading' && !running() && !A.primed);   // (for a tap, the recording still coming in or not)
+  function voiceShown(has, l) {
+    const b = document.getElementById('btnVoice'), off = voiceOff(), wait = !muted() && !off && waiting(l), on = !muted() && !off && !wait;
+    const here = inRoom() ? 'Narration on this device only: turn it ' : '';
+    const t = on ? 'Narration on' : 'Narration off', p = on ? 'true' : 'false';
+    if (b.hidden === has) b.hidden = !has;
+    if (b.textContent !== t) b.textContent = t;
+    if (b.getAttribute('aria-pressed') !== p) b.setAttribute('aria-pressed', p);
+    b.title = wait ? 'Start the sound (narration and effects)' : on ? (here ? here + 'off' : 'Turn the narration off (the effects go on)') :
+      !off ? 'Turn the sound on (narration and effects)' : (here ? here + 'on' : 'Turn the narration on') + (muted() ? ', and the sound' : '');
+  }
+  function voiceToggle() {
+    const on = muted() || voiceOff();
+    if (!on && (waiting(shown()) || performance.now() - A.on < 800)) { unlock(); return; }   // (this press, or the one just now, starts the sound: toggle)
+    if (HOST.xr && HOST.xr.setVoice && voiceOff() === on) HOST.xr.setVoice(on);
+    note(on ? 'narration turned on' : 'narration turned off');
+    if (on && muted()) mute(false); else { if (on) unlock(); changed(); }
   }
   // the Sound button: "Play sound" (or loading) only starts the engines, and so does the press
   // that just started them; "Sound on" turns the sound off, "Sound off" on again (saved: this device's choice).
@@ -731,7 +762,7 @@ HOST.audio = (function () {
   }
   // the lines Sound check shows, on the page and in the headset (why the narration is off: the room's, a headset session's
   // own, or this headset's own in the room until the lobby)
-  const WHY_OFF = { room: ', for everyone in this room', 'room+': ', for everyone in this room', 'own+': ', this headset\'s own', 'mine+': ', this headset\'s own in this room until the lobby' };
+  const WHY_OFF = { room: ', for everyone in this room', mine: ', this device\'s own in this room', 'room+': ', for everyone in this room', 'own+': ', this headset\'s own', 'mine+': ', this headset\'s own in this room until the lobby' };
   function report() {
     const c = A.ctx, el = A.el, N = A.cur, ua = navigator.userActivation, e = engine(N);
     const num = x => (x == null || !isFinite(x) ? '-' : x.toFixed(1));
@@ -762,6 +793,7 @@ HOST.audio = (function () {
   // the narration sounds now, through either engine (the effects duck under it)
   const speaking = () => !!A.cur && !muted() && !voiceOff() && (!!(A.cur.src && running()) || (A.mediaOn && !A.el.paused && A.elFor === A.cur.url));
   document.getElementById('btnSound').addEventListener('click', toggle);
+  document.getElementById('btnVoice').addEventListener('click', voiceToggle);
   // (v227: shown once now, so the start page, with no story yet, has the Sound button with this device's choice; it
   // starts nothing: the context made above stays as it is until a press)
   changed();

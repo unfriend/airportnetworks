@@ -5,7 +5,7 @@ body to a headset alone, each with the tutorial's robot moving as the app's own 
 at the end a robot to wear yourself. Made by `node tools/studio/tracker-guide/make.mjs` (`--check` says whether the
 folder is current; `--sheet <file.png>` a contact sheet of the models' pictures); never edit the folder by hand.
 
-Open it: the Experiments set's card *Tracker guide* (the studio on it, visiting: no editing), or the studio's Scene pane,
+Open it: the card *Tracker guide* under Experiments, Earlier experiments (the studio on it, visiting: no editing), or the studio's Scene pane,
 *Examples*, *Open* beside `tracker-guide`, or `index.html#studio&scenes=examples&scene=tracker-guide`. You start at its
 entrance facing down it (-z).
 
