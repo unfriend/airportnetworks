@@ -35,12 +35,16 @@ def figure(n):
     R = T.Rays([(m['v'], m['f'])]); t = unit(np.cross(m['n'], [.31, 1, .12])); b2 = np.cross(m['n'], t); hid = np.ones(len(m['v']), bool)
     for x in (m['n'], *(unit(m['n'] + .9 * (np.cos(a_) * t + np.sin(a_) * b2)) for a_ in np.arange(5) * 1.2566)): hid &= R.far(m['v'] + m['n'] * .0008, x) < .05
     m = T.picked(m, m['f'][~hid[m['f']].all(1)]); floor = (np.array([[-6, 0, -6], [6, 0, -6], [6, 0, 6], [-6, 0, 6.]]), np.array([[0, 2, 1], [0, 3, 2]])); R = T.Rays([(m['v'], m['f']), floor]); out = []
-    for target, w in ((1450 if n in NEAR else 1000, .10), (470, .05)):
+    for target, w in ((1450 if n in NEAR else 1000, .10), (470, .05), (240, .04)):   # (the third: for when your head stands open and all this is far out of focus)
         at = np.concatenate([m['n'], m['paint'] * 2.5], 1).astype(np.float32); d = np.zeros(m['f'].size, np.uint32); c = mo.simplify_with_attributes(d, m['f'].ravel().astype(np.uint32), m['v'].astype(np.float32), at, np.full(6, w, np.float32), target_index_count=3 * target, target_error=.2, options=0); g = d[:c].reshape(-1, 3).astype(int)
         if len(g) > 1.1 * target: u, i = np.unique(m['v'].round(5), axis=0, return_inverse=True); c = mo.simplify_sloppy(d, g.ravel().astype(np.uint32), m['v'].astype(np.float32), target_index_count=3 * target, target_error=.3) if False else c
         q = T.picked(m, g); q['open'], q['sun'] = T.light(R, q['v'], q['n'], 64, 12, .7, .004, .2); q['n'] = unit(q['n']); out.append(q)
     hip = [X[RIG['head'][IX['upperleg01.' + s_]]].mean(0) for s_ in 'LR']; knee = [X[RIG['head'][IX['lowerleg01.' + s_]]].mean(0) for s_ in 'LR']; sh = [X[RIG['head'][IX['upperarm01.' + s_]]].mean(0) for s_ in 'LR']
     return out, dict(tall=j['tall'], kin=j['kin'], sex=j['who']['sex'], age=j['who']['age'], hip=float(np.mean([h[1] for h in hip])), knee=float(np.mean([h[1] for h in knee])), arm=float(np.mean([h[1] for h in sh])), z=float(np.mean([h[2] for h in hip])))
+
+
+def fewer(m, n):
+    d = np.zeros(m['f'].size, np.uint32); c = mo.simplify_with_attributes(d, m['f'].ravel().astype(np.uint32), m['v'].astype(np.float32), m['n'].astype(np.float32), np.full(3, .05, np.float32), target_index_count=3 * n, target_error=.3, options=0); return T.picked(m, d[:c].reshape(-1, 3).astype(int))
 
 
 def case(w, h, d, r, soft=False):   # a case on four wheels, its handle drawn out; the ribs of its shell
@@ -62,7 +66,7 @@ ps = importlib.util.spec_from_file_location('place', HERE + '/hall-place.py')
 def main():
     t = time.time(); names = sorted(f[2:-5] for f in os.listdir(TMP) if f.startswith('c-') and f.endswith('.json')); F, meta, arrays = {}, dict(figures={}), {}
     for n in names: F[n], meta['figures'][n] = figure(n); print(n, [len(q['f']) for q in F[n]], end='  ')
-    F['cabin'] = [case(.36, .50, .22, .045)]; F['big'] = [case(.48, .70, .29, .055)]; F['duffel'] = [case(.56, .30, .28, .12, True)]; [meta['figures'].__setitem__(k, dict(tall=1, hip=9, knee=9, arm=9, z=0)) for k in ('cabin', 'big', 'duffel')]; print({k: len(F[k][0]['f']) for k in ('cabin', 'big', 'duffel')})
+    F['cabin'] = [case(.36, .50, .22, .045)]; F['big'] = [case(.48, .70, .29, .055)]; F['duffel'] = [case(.56, .30, .28, .12, True)]; [F[k].append(fewer(F[k][0], 170)) for k in ('cabin', 'big', 'duffel')]; [meta['figures'].__setitem__(k, dict(tall=1, hip=9, knee=9, arm=9, z=0)) for k in ('cabin', 'big', 'duffel')]; print({k: len(F[k][0]['f']) for k in ('cabin', 'big', 'duffel')})
     allv = np.concatenate([q['v'] for l in F.values() for q in l]); lo, hi = allv.min(0), allv.max(0); meta['box'] = [lo.tolist(), (hi - lo).tolist()]
     for n, l in F.items(): [packed(q, f'{n}.{i}', arrays, (lo, hi - lo)) for i, q in enumerate(l)]; meta['figures'][n]['tris'] = [len(q['f']) for q in l]
     T.write('hallcrowd', arrays, {}, meta); print(round(time.time() - t), 's')
