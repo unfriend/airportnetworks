@@ -262,8 +262,18 @@ vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * mix(t * (1.15 - .4 * t),
 uniform float uAp, uTh; vec3 way_(float t) { vec3 p = way(t); float r = length(p.xz), q = sqrt(r * r + uAp * uAp); if (p.y > 0.) { p.xz *= q / max(r, .01); p.y += exp(-max(q - uAp, 0.) / 3.2) * smoothstep(0., 6., uAp) * smoothstep(3.1, 1.6, uTh) * 2.6; } return p; }
 #define way way_
 #endif
+#ifdef BALL
+// (what stands in the skin of a bubble that opens: iA its share of the skin from the top down, the way round, which side and its number, iB how far along the skin from and to; see SETS.gap)
+uniform float uTh, uCy, uRc, uIn; vec3 way_(float t) { float cs = 1. - iA.x * (1. + cos(uTh)), sn = sqrt(max(1. - cs * cs, 0.)); vec3 e = vec3(cos(iA.y), 0., sin(iA.y)), n = e * sn + vec3(0., cs, 0.), g = vec3(e.x * cs, -sn, 0.); float arc = uRc * (acos(clamp(-cos(uTh), -1., 1.)) - acos(clamp(cs, -1., 1.))), rim = exp(-max(arc, 0.) / 3.2) * smoothstep(.05, .5, uTh) * smoothstep(3.1, 1.6, uTh);
+  return n * (uRc + iA.z * mix(1.5, .1, t)) + vec3(0., uCy, 0.) + g * mix(iB.x, iB.y, t) + e * rim * 2.4; }
+#define way way_
+#endif
 
-void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
+void main() { float t = position.x;
+#ifdef BALL
+  if (iA.w > uIn) { gl_Position = vec4(2., 2., 2., 1.); return; }
+#endif
+  vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
   a.xyz += s * position.y * ww * sqrt(1. - position.z * position.z) + normalize(b.xyz - a.xyz) * position.z * ww; gl_Position = projectionMatrix * a; vP = a.xyz; vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
 #ifdef QUIET
   vC = quiet(vC, int(uRm + .5));
@@ -278,7 +288,7 @@ void main() {
   function threads(set, arr, o) {
     const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11, row = (t, e) => q.push(t, -1, e, t, 1, e); if (o.cap) { row(0, -1); row(0, -.7); } for (let i = 0; i <= SEG; i++) row(i / SEG, 0); if (o.cap) { row(1, .7); row(1, 1); } for (let i = 0; i < SEG + (o.cap ? 4 : 0); i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
-    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 }, ...o.push }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.push ? { PUSH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 }, ...o.push }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.push ? { [o.ball ? 'BALL' : 'PUSH']: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
@@ -603,7 +613,7 @@ void main() { float i = iP.w, h = fract(i * .618034), t = clamp(uFall * 1.55 - h
       room.value[0] = 1; walk(Math.round(q.garden_one), q.garden_walk);
     },
     anchors: Object.fromEntries([['middle', [0, .9, 0]], ['ground', [0, .06, 0]], ['soil', [.55, -.45, .7]], ['trunk', [0, .45, 0]], ...SD.map((p, i) => ['s' + i, p]), ...H.clouds.map(c => ['e' + c.e, [c.c[0], c.c[1] + c.r * .85, c.c[2]]]), ...FK.map((f, i) => ['f' + i, f.p])]),
-    cam: { default: [-20, 7, 6.2, 0, .57, 0], soil: [-18, 5, 2.6, 0, -.36, 0], roots: [-18, 5, 3.2, 0, -.36, 0], ground: [-24, 20, 3.0, 0, .05, 0], inside: [-24, 8, 2.1, 0, -.32, 0], seed: [-20, 8, 1.05, SD[10][0], SD[10][1], SD[10][2]], tree: [-20, 4, 4.3, 0, 1.06, 0], low: [-26, 3, 4.7, 0, .72, 0], sprout: [-24, 6, 3.0, 0, .10, 0], leaves: [-34, -4, 1.5, -.40, 1.18, .2], crown: [18, -6, 2.6, 0, 1.30, 0], fork: [-14, 6, 1.8, 0, .74, 0], under: [-30, -20, 3.2, 0, .35, 0] },
+    cam: { default: [-20, 7, 6.2, 0, .57, 0], soil: [-18, 5, 2.6, 0, -.36, 0], roots: [-18, 5, 3.2, 0, -.36, 0], ground: [-24, 20, 3.0, 0, .05, 0], inside: [-24, 8, 2.1, 0, -.32, 0], seed: [-20, 8, 1.05, SD[10][0], SD[10][1], SD[10][2]], tree: [-20, 4, 4.75, 0, 1.10, 0], low: [-26, 3, 5.4, 0, .74, 0], sprout: [-24, 6, 3.0, 0, .10, 0], leaves: [-34, -4, 1.5, -.40, 1.18, .2], crown: [18, -6, 2.6, 0, 1.30, 0], fork: [-14, 6, 1.8, 0, .74, 0], under: [-30, -20, 3.2, 0, .35, 0] },
     controls: [{ key: 'view', label: 'View', options: [['default', 'Whole'], ['leaves', 'Leaves'], ['crown', 'From below'], ['ground', 'The ground']] }], explore() { return {}; },
     // a ray (world) to the leaf it passes nearest, or in the soil to the seed
     api: () => ({ clouds: H.clouds, hit(rc, soil) { return NEAREST(set, rc, soil ? NS : leafAt.length / 3, i => (soil ? SD[i] : [leafAt[3 * i], leafAt[3 * i + 1], leafAt[3 * i + 2]]), soil ? .05 : .045, i => ({ kind: soil ? 'seed' : 'leaf', i })); } }),
@@ -722,9 +732,9 @@ SETS.gap = function (K) {
   const M = {}, rec = A('rec'), NR = rec.length / 6, when = [], order = [], need = [];   // (when a receptor opens, its number among them, how full the bubble must be for it to get its two messengers)
   for (let i = 0; i < NR; i++) { const d = Math.hypot(rec[6 * i], rec[6 * i + 2] + 8); when.push(3.35 + d / 62 * .95 + .22 * rnd(i)); order.push(.001 + .999 * rnd(i + 500)); need.push(rnd(i + 1e5)); }
   const hero = H.info.hero; when[hero] = 3.0; order[hero] = 0; need[hero] = 0; G.uHero.value.set(rec[6 * hero], rec[6 * hero + 1] + 3, rec[6 * hero + 2], 0); set.uMark = { value: 0 };
-  const roomOf = { achr: 1, achr_m: 1, achr_f: 1, ache: 2, tail: 2, vacht: 3, pump: 3, snare: 3, gather: 0, nav: 0 };
+  const roomOf = { achr: 1, achr_m: 1, achr_f: 1, ache: 2, tail: 2, vacht: 3, vacht_f: 3, pump: 3, snare: 3, gather: 0, nav: 0 };
   let at = 0; for (const k of H.kinds) {
-    const arr = A(k + 'I').slice(), n = arr.length / 16, o = { nm: NM, live: k === 'vacht' || k === 'pump' || k === 'snare', fine: 1.5 }; if (k.startsWith('achr')) { const e = new Float32Array(3 * n); for (let i = 0; i < n; i++) e.set([when[at + i], order[at + i], need[at + i]], 3 * i); at += n; o.move = { e, u: { uGo: G.uGo, uHold: G.uHold, uHave: G.uHave, uSwing: G.uSwing, uAch: G.uAch, uWorn: G.uWorn } }; }
+    const arr = A(k + 'I').slice(), n = arr.length / 16, o = { nm: NM, live: k.startsWith('vacht') || k === 'pump' || k === 'snare', fine: 1.5 }; if (k.startsWith('achr')) { const e = new Float32Array(3 * n); for (let i = 0; i < n; i++) e.set([when[at + i], order[at + i], need[at + i]], 3 * i); at += n; o.move = { e, u: { uGo: G.uGo, uHold: G.uHold, uHave: G.uHave, uSwing: G.uSwing, uAch: G.uAch, uWorn: G.uWorn } }; }
     for (let i = 0; i < n; i++) arr[16 * i + 14] = k === 'achr' && i === hero ? 1 : 0; const own = { value: 1 }; set.uRest = own; M[k] = LK.mols(set, 'gap', k, arr, o); M[k].userData.rest = own; M[k].userData.arr = arr; M[k].userData.home = A(k + 'I'); }
   // ------------------------------------------------------------- the lipids' heads: skin, wall, the bubble that opens, the others
   // a bubble that opens is a part of a ball on the wall's plane whose skin keeps its area: uTh how far it has opened (0 a whole ball, pi flat),
@@ -756,8 +766,10 @@ void main() { if (uA < .995 && grid(gl_FragCoord.xy) >= uA * 1.05) discard; if (
   sheet('skin sheet', A('skinG').slice(), grid_(65, 13), '#4a2a48', false); sheet('wall sheet', A('wallG').slice(), grid_(111, 32), '#39426a', true);
   { const b = new THREE.SphereGeometry(1, 22, 14), V = H.ves.slice(1), n = b.attributes.position.count, q = new Float32Array(3 * n * V.length), ix = []; V.forEach((v, j) => { for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[3 * (j * n + i) + k] = v[k] + b.attributes.position.array[3 * i + k] * (v[3] + HB - .5); for (const i of b.index.array) ix.push(j * n + i); }); sheet('cores', q, ix, '#46507a', false); }
   // ------------------------------------------------------------- the felt and the struts under the receptors, the threads inside the nerve, the lipids' tails at the cut
-  const thr = (k, w, col, name, seg = 9, wag = .5, push = null) => { const q = A(k), n = q.length / 6, o = new Float32Array(11 * n), c = col.map(LK.rgb); for (let i = 0; i < n; i++) { const u = rnd(i); for (let j = 0; j < 3; j++) { o[11 * i + j] = q[6 * i + j]; o[11 * i + 4 + j] = q[6 * i + 3 + j]; o[11 * i + 8 + j] = c[0][j] + (c[1][j] - c[0][j]) * u; } o[11 * i + 3] = u; o[11 * i + 7] = w; } return LK.threads(set, o, { nm: NM, wag, pin: 1, seg, name, push }); };
-  const felt = thr('felt', .24, ['#35566c', '#55798c'], 'felt', 7), web = thr('web', .24, ['#5d5458', '#857872'], 'web', 6), tails = thr('tails', .15, ['#b9a79a', '#d9cbb8'], 'tails', 2, .1, { uAp: G.uAp, uTh: G.uTh }), strut = thr('strut', .55, ['#8a6a9c', '#b088ac'], 'struts');
+  // (the bubble's own, at its cut: two to a lipid, on both sides of the middle)
+  const cut = () => { const c = A('cap'), o = []; for (let i = 0; i < c.length / 2; i++) { const cs = 1 - 2 * c[2 * i], z = Math.sin(c[2 * i + 1]) * Math.sqrt(1 - cs * cs) * R0; if (z < -2.4) continue; for (const up of [1, -1]) for (const s of [-.24, .24]) o.push(c[2 * i], c[2 * i + 1], up, s, s * 1.5 + .2 * (rnd(i + 31 * s) - .5), 0); } return Float32Array.from(o); };
+  const thr = (k, w, col, name, seg = 9, wag = .5, push = null) => { const q = k === 'capT' ? cut() : A(k), n = q.length / 6, o = new Float32Array(11 * n), c = col.map(LK.rgb); for (let i = 0; i < n; i++) { const u = rnd(i); for (let j = 0; j < 3; j++) { o[11 * i + j] = q[6 * i + j]; o[11 * i + 4 + j] = q[6 * i + 3 + j]; o[11 * i + 8 + j] = c[0][j] + (c[1][j] - c[0][j]) * u; } o[11 * i + 3] = u; o[11 * i + 7] = w; } return LK.threads(set, o, { nm: NM, wag, pin: 1, seg, name, push, ball: name === 'bubble tails' }); };
+  const felt = thr('felt', .24, ['#35566c', '#55798c'], 'felt', 7), web = thr('web', .24, ['#5d5458', '#857872'], 'web', 6), tails = thr('tails', .15, ['#b9a79a', '#d9cbb8'], 'tails', 2, .1, { uAp: G.uAp, uTh: G.uTh }), capT = thr('capT', .15, ['#b9a79a', '#d9cbb8'], 'bubble tails', 2, 0, { uTh: G.uTh, uCy: G.uCy, uRc: G.uRc, uIn: G.uIn }), strut = thr('strut', .55, ['#8a6a9c', '#b088ac'], 'struts');
   // ------------------------------------------------------------- the messengers: 5,000 (half a bubble's ten thousand, for it is cut in half)
   const ND = 5000, sites = H.info.achr.sites, dS = new Float32Array(4 * ND), dG = new Float32Array(4 * ND), dT = new Float32Array(4 * ND), qv = (q, o, v) => { const [x, y, z, w] = [q[o], q[o + 1], q[o + 2], q[o + 3]], tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
   { const heads_ = A('head'), NH = heads_.length / 3, RI = [...A('achrI'), ...A('achr_mI'), ...A('achr_fI')]; for (let i = 0; i < ND; i++) {
@@ -811,7 +823,7 @@ void main() { float t = uGo - aS.w - .15, op = smoothstep(0., .2, t) * (1. - smo
     controls: [{ key: 'view', label: 'View', options: [['whole', 'Whole'], ['bubble', 'The bubble'], ['hero', 'One receptor'], ['pores', 'The receptors'], ['enzyme', 'The enzyme'], ['under', 'From below']] }], explore() { return {}; },
     // open: how many receptors stand open at a moment of the round; hit: the molecule a ray points at
     api: () => ({ receptors: NR, open: go => { let n = 0; for (let i = 0; i < NR; i++) { const t = go - when[i]; if (order[i] <= G.uHave.value && t > .11 && t < .25 + G.uHold.value && need[i] <= G.uAch.value) n++; } return n; },
-      hit: rc => { let best = null, bt = 1e9; const o = rc.ray.origin; for (const k in M) { const r = { achr: 5, achr_m: 5, achr_f: 5, ache: 4, vacht: 3, pump: 8, snare: 4, nav: 4.5, gather: 6 }[k]; if (!r || !M[k].visible) continue; const a = M[k].userData.arr, h = NEAREST(set, rc, a.length / 16, i => [a[16 * i] * NM, a[16 * i + 1] * NM, a[16 * i + 2] * NM], r * NM, () => ({ kind: 'mol', mol: k.startsWith('achr') ? 'achr' : k })); if (!h) continue; const d = LK.V3(h.at).applyMatrix4(set.group.matrixWorld).distanceTo(o); if (d < bt) { bt = d; best = h; } } return best; } }),
+      hit: rc => { let best = null, bt = 1e9; const o = rc.ray.origin; for (const k in M) { const r = { achr: 5, achr_m: 5, achr_f: 5, ache: 4, vacht: 3, vacht_f: 3, pump: 8, snare: 4, nav: 4.5, gather: 6 }[k]; if (!r || !M[k].visible) continue; const a = M[k].userData.arr, h = NEAREST(set, rc, a.length / 16, i => [a[16 * i] * NM, a[16 * i + 1] * NM, a[16 * i + 2] * NM], r * NM, () => ({ kind: 'mol', mol: k.split('_')[0] })); if (!h) continue; const d = LK.V3(h.at).applyMatrix4(set.group.matrixWorld).distanceTo(o); if (d < bt) { bt = d; best = h; } } return best; } }),
   });
 };
 SETS.gap.prep = () => LK.need('gap');

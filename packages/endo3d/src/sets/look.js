@@ -197,8 +197,18 @@ vec3 way(float t) { float s = iA.w * 6.2832, a = uWag * mix(t * (1.15 - .4 * t),
 uniform float uAp, uTh; vec3 way_(float t) { vec3 p = way(t); float r = length(p.xz), q = sqrt(r * r + uAp * uAp); if (p.y > 0.) { p.xz *= q / max(r, .01); p.y += exp(-max(q - uAp, 0.) / 3.2) * smoothstep(0., 6., uAp) * smoothstep(3.1, 1.6, uTh) * 2.6; } return p; }
 #define way way_
 #endif
+#ifdef BALL
+// (what stands in the skin of a bubble that opens: iA its share of the skin from the top down, the way round, which side and its number, iB how far along the skin from and to; see SETS.gap)
+uniform float uTh, uCy, uRc, uIn; vec3 way_(float t) { float cs = 1. - iA.x * (1. + cos(uTh)), sn = sqrt(max(1. - cs * cs, 0.)); vec3 e = vec3(cos(iA.y), 0., sin(iA.y)), n = e * sn + vec3(0., cs, 0.), g = vec3(e.x * cs, -sn, 0.); float arc = uRc * (acos(clamp(-cos(uTh), -1., 1.)) - acos(clamp(cs, -1., 1.))), rim = exp(-max(arc, 0.) / 3.2) * smoothstep(.05, .5, uTh) * smoothstep(3.1, 1.6, uTh);
+  return n * (uRc + iA.z * mix(1.5, .1, t)) + vec3(0., uCy, 0.) + g * mix(iB.x, iB.y, t) + e * rim * 2.4; }
+#define way way_
+#endif
 
-void main() { float t = position.x; vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
+void main() { float t = position.x;
+#ifdef BALL
+  if (iA.w > uIn) { gl_Position = vec4(2., 2., 2., 1.); return; }
+#endif
+  vec4 a = modelViewMatrix * vec4(way(t) * uNm, 1.), b = modelViewMatrix * vec4(way(t + .02) * uNm, 1.); vec3 s = normalize(cross(b.xyz - a.xyz, a.xyz)); float px = -a.z / (uHalf * projectionMatrix[1][1]), w = iB.w * uNm * length(modelViewMatrix[0].xyz), ww = max(w, px * .7);
   a.xyz += s * position.y * ww * sqrt(1. - position.z * position.z) + normalize(b.xyz - a.xyz) * position.z * ww; gl_Position = projectionMatrix * a; vP = a.xyz; vX = position.y; vW = w / ww; vS = s; vC = iC; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.));
 #ifdef QUIET
   vC = quiet(vC, int(uRm + .5));
@@ -213,7 +223,7 @@ void main() {
   function threads(set, arr, o) {
     const g = new THREE.InstancedBufferGeometry(), q = [], ix = [], SEG = o.seg || 14, n = arr.length / 11, row = (t, e) => q.push(t, -1, e, t, 1, e); if (o.cap) { row(0, -1); row(0, -.7); } for (let i = 0; i <= SEG; i++) row(i / SEG, 0); if (o.cap) { row(1, .7); row(1, 1); } for (let i = 0; i < SEG + (o.cap ? 4 : 0); i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
-    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 }, ...o.push }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.push ? { PUSH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
+    const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uRm: { value: o.room || 0 }, ...o.push }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.push ? { [o.ball ? 'BALL' : 'PUSH']: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {

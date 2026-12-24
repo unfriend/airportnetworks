@@ -59,17 +59,17 @@ def tail():
     m = join(ms); m.set(gloss=F(.4), room=F(0), mem=F(1)); bake(m, Scene([m]), KEY, rays=80, reach=4., thick=1, soft=.2); m.set(key=F(1)); m.info = {'ends': np.array(ends).round(2).tolist()}; return m
 def snare(tris=1000):
     X, C, R, K, G = raw('3hd7', lambda c, r, g: c in 'ABCD' and ('Vesicle' in g and r < 95 or 'Syntaxin' in g and r < 266 or 'Synaptosomal' in g)); w = X[(C == 'B') & (R > 255)].mean(0) - X[(C == 'B') & (R < 200)].mean(0); Q = rise(w); X = (X - X.mean(0)) @ Q.T; c = {'A': '#6f9fe0', 'B': '#e07a6a', 'C': '#8fcf7a', 'D': '#a9dc8c'}; m = make(X, C, R, tint(C, G, lambda k, g: c[k]), tris, .34, .18, C); m.info = {'half': float(np.ptp(X[:, 1]) / 2), 'ends': [X[(C == 'A') & (R > 90)].mean(0).round(2).tolist(), X[(C == 'B') & (R > 261)].mean(0).round(2).tolist()]}; say(m.info); return m
-def loader(tris=400):
+def loader(tris=1100, sigma=.32, h=.18):
     X, C, R, K, G = raw('9kkn'); g = np.array(['Vesicular' in x for x in G]); X = X - X[g].mean(0); w = np.linalg.eigh(np.cov(X[g].T))[1]; from_ = None
     # (its helices run through the membrane: their mean way is the axis)
-    ca_ = {r: X[(R == r)].mean(0) for r in np.unique(R[g])}; rs = sorted(ca_); v = np.array([ca_[r + 7] - ca_[r] for r in rs if r + 7 in ca_ and np.linalg.norm(ca_[r + 7] - ca_[r]) > .95]); a = np.linalg.eigh(v.T @ v)[1][:, 2]; Q = rise(a); X = X @ Q.T; m = make(X, C, R, tint(C, G, lambda c, g: '#c79ae0'), tris, .38, .2); m.info = {}; return m
+    ca_ = {r: X[(R == r)].mean(0) for r in np.unique(R[g])}; rs = sorted(ca_); v = np.array([ca_[r + 7] - ca_[r] for r in rs if r + 7 in ca_ and np.linalg.norm(ca_[r + 7] - ca_[r]) > .95]); a = np.linalg.eigh(v.T @ v)[1][:, 2]; Q = rise(a); X = X @ Q.T; m = make(X, C, R, tint(C, G, lambda c, g: '#c79ae0'), tris, sigma, h); m.info = {}; return m
 def pump(tris=2400):
     X, C, R, K, G = raw('6wm2', lambda c, r, g: 'SidK' not in g and len(c) == 1); ring = np.array(['proteolipid' in g for g in G]); head = np.array(['catalytic' in g or 'brain' in g for g in G]); prot = np.array(['ATPase' in g or 'kappa' in g or 'Renin' in g for g in G]); a, b = X[ring].mean(0), X[head].mean(0); Q = rise(b - a); X = (X - a) @ Q.T; X, C, R, G, ring, head = X[prot], C[prot], R[prot], G[prot], ring[prot], head[prot]; f = lambda c, g: '#a9845e' if 'proteolipid' in g or '116' in g else '#d3ab7e' if 'catalytic' in g else '#b98a5c' if 'brain' in g else '#e2c8a4'; m = make(X, C, R, tint(C, G, f), tris, .62, .36); m.info = {}; say('pump', X.min(0).round(1), X.max(0).round(1)); return m
 def gather(tris=2200):
     X, C, R, K, G = raw('8s9p'); c = {'A': '#b98fa8', 'B': '#9a84ac', 'C': '#b7a08c'}; prot = np.isin(C, list('ABC')); w = X[C == 'A'].mean(0) * .5 + X[C == 'B'].mean(0) * .5 - X[C == 'C'].mean(0); Q = rise(w); X = (X - X[C == 'C'].mean(0)) @ Q.T; m = make(X, C, R, tint(C, G, lambda k, g: c.get(k, '#cfe0c0')), tris, .42, .24, np.where(prot, C, 'B')); m.info = {'low': float(X[:, 1].min())}; say('gather', X.min(0).round(1), X.max(0).round(1)); return m
 def channel(tris=1500):
     st, _ = oriented('6agf'); X, C, R, G = atoms((st, {})); b = X[C == 'B'][:, 2].mean(); X = X * (np.array([1, -1, -1], F) if b < 0 else 1); X = np.stack([X[:, 0], X[:, 2], -X[:, 1]], 1); m = make(X.astype(float), C, R, tint(C, G, lambda c, g: '#58b8c8' if c == 'A' else '#a9dce0'), tris, .42, .24, np.where(C == 'B', 'B', 'A')); m.info = {}; say('channel', X.min(0).round(1), X.max(0).round(1)); return m
-MAKE = {'achr': lambda: receptor(4600, .34, .18), 'achr_m': lambda: receptor(1900, .36, .20), 'achr_f': lambda: receptor(900, .44, .26), 'ache': ache, 'tail': tail, 'snare': snare, 'vacht': loader, 'pump': pump, 'gather': gather, 'nav': channel}
+MAKE = {'achr': lambda: receptor(4600, .34, .18), 'achr_m': lambda: receptor(1900, .36, .20), 'achr_f': lambda: receptor(900, .44, .26), 'ache': ache, 'tail': tail, 'snare': snare, 'vacht': loader, 'vacht_f': lambda: loader(400, .38, .2), 'pump': pump, 'gather': gather, 'nav': channel}
 
 # ------------------------------------------------------------------ the stage --
 n1, n2, n3 = Noise(51), Noise(52), Noise(53)
@@ -118,7 +118,7 @@ if __name__ == '__main__':
             a = np.pi * (1.06 + k * .176) if d == 0 else 2 * np.pi * k / 6 + .3; w = np.array([-np.cos(a), -.44, -np.sin(a)]); I.append(('snare', turn_to(norm(w), 1.2 + k), np.array([x, PRE + 6.3, z]) + np.array([np.cos(a), 0, np.sin(a)]) * (P['snare'].info['half'] + 3.4), 2 if d == 0 else 0))
     for v, vs in enumerate(VES):
         for k in range(5 if v else 4):
-            u = norm(r.normal(size=3) * [1, .6, 1] + ([0, .35, -.6] if v == 0 else [0, 0, .7])); u = norm(u); u[2] = min(u[2], -.12) if v == 0 else u[2]; u = norm(u); I.append(('vacht', turn_to(u, r.random() * 6.28), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
+            u = norm(r.normal(size=3) * [1, .6, 1] + ([0, .35, -.6] if v == 0 else [0, 0, .7])); u = norm(u); u[2] = min(u[2], -.12) if v == 0 else u[2]; u = norm(u); I.append(('vacht_f' if v else 'vacht', turn_to(u, r.random() * 6.28), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
         if v in (0, 2, 4, 9): u = norm(np.array({0: [-.62, .62, -.42], 2: [.25, .30, .85], 4: [-.65, .1, .7], 9: [.4, -.2, .8]}[v], float)); I.append(('pump', turn_to(u, 1.), np.array(vs[:3]) + u * vs[3], 1 if v == 0 else 0))
     # light: how open each stands, from which side, and the key
     ms = [Mesh((P[k].pos @ Q.T + p).astype(F), P[k].idx, P[k].nrm) for k, Q, p, _ in I]; low = Mesh(*[None] * 0) if 0 else None
