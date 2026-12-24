@@ -1,14 +1,57 @@
-// The hall between the crumbs, and the one crumb our atom comes to rest on. Unit: a micrometre, round WORLD.SITE, which lies on top of that crumb. The crumb is one body whose rings close in on SITE evenly on a
-// scale of tens, so that it has as much shape at a micrometre as at a millimetre (ROCK); its neighbours are lumps of a few sizes; water stands where they touch; fungus threads (4 micrometres) cross the hall.
-// Animals: a springtail (1.2 mm) and a threadworm (0.7 mm) at MARK's moments.
+// The hall between the crumbs, and the one crumb our atom comes to rest on. Unit: a micrometre, round WORLD.SITE, which lies on top of that crumb (the spade cut is the plane z = 1600). The crumb is one body whose
+// rings close in on SITE evenly on a scale of tens, so that it has as much shape at a micrometre as at a millimetre. All round it a real hollow (HALL): lumps of crumbs that touch, bridge and leave pores between
+// them that run on into the dark, worked out in a grid beside the page (EARTH, sets/ground.js) with the light that reaches them and the water that stays in their corners.
 //   CRUMB.height(x, z)   how high its ground lies at a place near SITE, micrometres (x, z too): what stands on it asks here (sets/microbes.js, sets/atom.js)
+//   HALL.out             { solid, wet, full: meshes; hairs, threads; spots: places on the skin for grains [x, y, z, nx, ny, nz] }, once SETS.root.prep is through
 const CRUMB = (() => {
   // relief: noise at every size from a third of a micrometre up; least: nothing finer than this is asked for. A flat place round SITE, where the archaeon sits
   const height = (x, z, least = .12) => { const r = Math.hypot(x, z); let s = 0, l = 420, a = 46; for (let i = 0; i < 11 && l > least; i++) { const k = FORM.sm(l * .12, l * .9, r); s += a * k * FORM.noise(x / l + i * 5.3, i * 2.7, z / l) * FORM.sm(least, least * 2.5, l); l *= .47; a *= .50; } return s; };
   return { height, R: 1000 };
 })();
+const HALL = (() => {
+  const UM = 1e6, S = WORLD.SITE, at = p => p.map((v, i) => (v - S[i]) * UM), CUT = -S[2] * UM, SUN = FORM.norm([-.52, .66, .56]), { sm, noise, fbm } = FORM, SOFT = 30;
+  // the face of the cut, as sets/ground.js has it too (metres in, micrometres out)
+  const face = (x, y) => 1e4 * EDGE.face((x / UM + S[0]) * 100, (y / UM + S[1]) * 100) - S[2] * UM;
+  const BOX = [[-9200, 12800], [-14200, 11200], [-11600, 3700]], MID = [2300, 2700, -700], TIPP = [-2900, -7600, 300], root = y => at(WORLD.rootAt(S[1] + y / UM));
+  // when one looks into it (seconds from the marks): what is not seen from there is left out
+  const TIMES = [...[-9, -6.5, -5.2, -4, -1.5, 1, 3.5, 5.5, 7, 9, 11].map(v => MARK.about + v), ...[-1.2, .3].map(v => MARK.clings + v), ...[.8, 1.6, 2.8].map(v => MARK.wash + v), ...[-.6, .8, 2.5, 4.2].map(v => MARK.seep + v), ...[.6, 2.2, 3.6, 4.8].map(v => MARK.hair + v)];
+  const OPEN = [[2900, 2500, 500, 2250], [-150, 800, 1100, 1750], [-2700, -7400, 1500, 2100]];   // (nothing stands here: balls of air before what is looked at)
+  function* make() {
+    const E = EARTH, R = FORM.rng(29), G = E.grid(E.axis(74, ...BOX[0], -1500, 1500, 150), E.axis(88, ...BOX[1], -400, 2600, 150), E.axis(47, ...BOX[2], -1800, 600, 160)), { D } = G; G.I = new Uint8Array(D.length); yield;
+    // the ground, hollowed out: the hall, open to the cut; a smaller one round the root's tip; the way of the root between them
+    yield* E.fill(G, (x, y, z) => { const f = face(x, y) + 60 - z - 900 * sm(.80, 1, Math.max(Math.abs(x - 1800) / 11000, Math.abs(y + 1500) / 12700)), n = 1 + .20 * noise(x / 2600, y / 2600, z / 2600) + .10 * noise(x / 1100, y / 1100, z / 1100), h = Math.hypot((x - MID[0]) / 4500, (y - MID[1]) / 4300, (z - MID[2]) / 4900) - n, t = Math.hypot((x - TIPP[0]) / 2300, (y - TIPP[1]) / 3700, (z - TIPP[2]) / 2500) - n; const q = root(Math.max(-9600, Math.min(8200, y))), w = 620 + 170 * noise(y / 900, 3, z / 1500), g = Math.hypot(x - q[0], Math.min(0, z - q[2]), y < -9300 ? y + 9300 : 0) - w; let o = Math.min(f, h * 4300, t * 2400, g); for (const b of OPEN) o = Math.min(o, Math.hypot(x - b[0], y - b[1], z - b[2]) - b[3] * (.92 + .1 * n)); return o; }); yield;
+    // aggregates: each a heap of smaller ones, round the hall's walls, and a few that bridge it at the back
+    const big = [], clear = (p, r) => { if (OPEN.some(o => Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) < o[3] + r)) return false; if (Math.hypot(p[0], p[1] + 1000, p[2]) < 1080 + r && p[1] > -r - 1250) return false; const q = root(Math.max(-9000, Math.min(8000, p[1]))); if (Math.hypot(p[0] - q[0], Math.min(0, p[2] - q[2])) < r + 360) return false; return true; };
+    const heap = (p, r, id) => { big.push([...p, r]); E.lump(G, p, r * .82, SOFT * 2, id, [1, .82 + .2 * R(), .95]); const n = 9 + Math.floor(9 * R()); for (let i = 0; i < n; i++) { const y = 2 * R() - 1, a = 6.2832 * R(), s = Math.sqrt(1 - y * y), k = r * (.20 + .34 * R()), d = r * (.80 + .16 * R()), q = [p[0] + d * s * Math.cos(a), p[1] + d * y * .9, p[2] + d * s * Math.sin(a)]; if (clear(q, k)) E.lump(G, q, k, SOFT, R() < .7 ? id : 1 + Math.floor(3 * R())); } };
+    for (let i = 0, n = 0; i < 4000 && n < 74; i++) { const y = 2 * R() - 1, a = 6.2832 * R(), s = Math.sqrt(1 - y * y), d = [s * Math.cos(a), y, s * Math.sin(a)]; if (d[2] > .45) continue; const r = 380 + 1050 * Math.pow(R(), 1.7), q = 1.0 + .10 * R(), p = [MID[0] + d[0] * 4500 * q, MID[1] + d[1] * 4300 * q, MID[2] + d[2] * 4900 * q]; if (!clear(p, r) || big.some(b => Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) < .62 * (r + b[3]))) continue; heap(p, r, 1 + n % 3); n++; if (n % 6 === 0) yield; }
+    // (each touches one that is there already: they grow out from the walls and meet)
+    for (let i = 0, n = 0; i < 6000 && n < 46; i++) { const p = [MID[0] + 8200 * (R() - .5), MID[1] + 7600 * (R() - .5), -1500 - 4300 * R()], r = 300 + 620 * R() * R(); if (!clear(p, r)) continue; let near = 1e9; for (const b of big) near = Math.min(near, Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) / (r + b[3])); if (near < .74 || near > .97) continue; heap(p, r, 1 + Math.floor(3 * R())); n++; if (n % 6 === 0) yield; }
+    // a bridge before the back wall, for whoever walks there
+    E.ways(G, [[-500, 1100, -2700, 520], [900, 1500, -1900, 400], [2300, 1720, -1350, 330], [3700, 1650, -1200, 350], [5000, 1350, -1500, 460], [6400, 1000, -2300, 620]], 120, true, 1); yield;
+    // our crumb's own seat, and what it leans on
+    heap([200, -2350, -300], 900, 2); heap([1500, -1500, -900], 700, 1); heap([-500, -1700, -1300], 640, 3);
+    // pores that go on into the dark, and small ones everywhere
+    for (const [a, b, c, r] of [[[2100, 3300, -4200], [2900, 3700, -7200], [2300, 2900, -10800], 860], [[4700, 2600, -3000], [7600, 3300, -4600], [9900, 2700, -6900], 680], [[-900, 4300, -3200], [-3600, 5400, -5000], [-5200, 7600, -6600], 620], [[1200, 1300, -4100], [500, 900, -6700], [-1600, 1500, -9800], 640], [[3300, 6200, -1700], [3700, 8200, -2300], [4500, 11000, -2000], 520], [[4600, -200, -1700], [6200, -2100, -3000], [6300, -5400, -4600], 560], [[2300, -1200, -2600], [2500, -4200, -3400], [4300, -8200, -3000], 520]]) { const c1 = new THREE.CatmullRomCurve3([a, b, c].map(v => new THREE.Vector3(...v))), L = []; for (let i = 0; i <= 12; i++) { const v = c1.getPoint(i / 12); L.push([v.x, v.y, v.z, r * (1 + .45 * noise(i * .8, r, 0)) * (1 - .3 * i / 12)]); } E.ways(G, L, 180); yield; }
+    for (let i = 0; i < 260; i++) { const p = [BOX[0][0] + 22000 * R(), BOX[1][0] + 25400 * R(), 1700 - 5200 * R() * R()], r = 150 + 520 * R() * R(); if (Math.hypot(p[0] - MID[0], p[1] - MID[1]) < 3600) continue; E.hollow(G, p, r, 90, [1 + R(), 1, 1 + 1.6 * R()]); if (i % 20 === 19) yield; }
+    // the crumbs of the crumbs: small ones on every skin
+    { const n = D.length; let c = 0; for (let i = 0; i < 90000 && c < 5200; i++) { const o = Math.floor(R() * n); if (D[o] > 60 || D[o] < -90) continue; const a = o % G.nx, b = Math.floor(o / G.nx) % G.nz, d = Math.floor(o / G.nx / G.nz), p = [G.X[a], G.Y[d], G.Z[b]], w = (G.X[Math.min(G.nx - 1, a + 1)] - G.X[Math.max(0, a - 1)]) / 250, r = (110 + 210 * R() * R()) * Math.max(1, w); if (!clear(p, r)) continue; E.lump(G, p, r, 40 * w, R() < .6 ? G.I[o] : 1 + Math.floor(4 * R())); c++; if (c % 200 === 0) yield; } }
+    yield* E.rough(G, 70, (x, y, z) => noise(x / 330, y / 330, z / 330) + .5 * noise(x / 160, y / 160, z / 160));
+    // (nothing of it in our crumb's own place, in the root's, or before it)
+    yield* E.fill(G, (x, y, z, d) => { if (d < -700) return d; const c = y > -1500 ? Math.hypot(x, y + 1000, z) - 1090 - 500 * sm(-300, 200, y) : 1e4, q = root(Math.max(-9400, Math.min(9000, y))), l = Math.hypot(x - q[0], z - q[2]) - 262 - 60 * noise(x / 300, y / 300, z / 300); return Math.min(d, Math.max(c, -900 - y), l, face(x, y) + 280 - z); });
+    const A = yield* E.far(G), seats = E.seats(TIMES, S, 1e-6), solid = yield* E.seen(G, A, yield* E.skin(G, D), seats), B = yield* E.shade(G, A, solid, SUN, { unit: 130, reach: 2800, least: .2, sunny: 9000 });
+    // tones: dark with humus, brown, greyer where there is clay, and the odd rusty one
+    const TONE = [[.100, .070, .049], [.078, .054, .039], [.120, .084, .058], [.138, .110, .084], [.142, .084, .046]]; E.dress(G, solid, B, (x, y, z, i, N, k) => { const n = .86 + .30 * fbm(x / 700, y / 700, z / 700, 2), c = TONE[Math.min(4, k)]; B[2 * i] *= 1 - .75 * sm(-3000, -9000, z); const o = sm(200, 1300, z), e = EDGE.soil((x / UM + S[0]) * 100, (y / UM + S[1]) * 100, 0), q = [1, .84, 1.14, 1.02, 1.24][Math.min(4, k)]; return [0, 1, 2].map(j => c[j] * n * (1 - o) + e[j] * q * o).concat(.92); }); yield;
+    // where water stays: in the corners a ball of a quarter of a millimetre does not reach; and after rain one of twice that
+    const wet = yield* E.water(G, A, () => 270), full = yield* E.water(G, A, (x, y, z) => 430 + 260 * sm(2500, -2500, y)), film = [], eps = 35;
+    for (const [F, name] of [[wet, 'wet'], [full, 'full']]) { for (let o = 0; o < F.length; o++) F[o] = D[o] > 150 ? 1e3 : F[o] - eps; yield; const g = yield* E.seen(G, A, yield* E.skin(G, F, { keep: (x, y, z) => E.pick(G, D, x, y, z) < 150 && z < 1500 && Math.hypot((x - 1000) / 5600, (y - 700) / 6000, (z + 600) / 3600) < 1 }), seats), b = yield* E.shade(G, A, g, SUN, { unit: 130, reach: 5000 }); E.dress(G, g, b, () => [.30, .34, .34, .05]); film.push(g); }
+    // places on the skin for what lies on it
+    const spots = [], P = solid.attributes.position.array, Nn = solid.attributes.normal.array, m = P.length / 3; for (let i = 0; i < 6000 && spots.length < 700; i++) { const j = Math.floor(R() * m), p = [P[3 * j], P[3 * j + 1], P[3 * j + 2]]; if (B[2 * j] < .25 || p[2] > 1300 || Math.hypot(p[0], p[1], p[2]) < 700) continue; spots.push([...p, Nn[3 * j], Nn[3 * j + 1], Nn[3 * j + 2], B[2 * j], B[2 * j + 1]]); }
+    const more = yield* ROOTS.grow(G, A, spots); return Object.assign({ solid, wet: film[0], full: film[1], spots }, more);
+  }
+  const H = { out: null, at, face, CUT, SUN, MID, root }; let job = null; H.prep = ms => { if (H.out) return true; job = job || MODELS.away('root/hall', make)(); const end = performance.now() + Math.max(4, Math.min(20, ms || 8)); while (performance.now() < end) { const r = job.next(); if (r.done) { H.out = r.value; job = null; return true; } } return false; }; H.make = make; return H;
+})();
 SETS.crumbs = function (K) {
-  const { THREE } = K, set = K.newSet('crumbs'), f = FX.of(set), L = TRIP.level(set, SETS.crumbs.world), R = FORM.rng(29), UM = 1e6, { SITE } = WORLD, C = CRUMB.R, sm = FORM.sm, at = p => p.map((v, i) => (v - SITE[i]) * UM);
+  const { THREE } = K, set = K.newSet('crumbs'), f = FX.of(set), L = TRIP.level(set, SETS.crumbs.world), R = FORM.rng(29), foc = [0, 0, 0], UM = 1e6, { SITE } = WORLD, C = CRUMB.R, sm = FORM.sm, at = p => p.map((v, i) => (v - SITE[i]) * UM);
   // ---- our crumb
   const NR = 84, NS = 64, P = [], I = []; for (let i = 0; i <= NR; i++) for (let j = 0; j < NS; j++) {
     const th = i ? 1.1e-4 * Math.pow(Math.PI / 1.1e-4, (i - 1) / (NR - 1)) : 0, a = j / NS * 6.28318 + .5 * (i & 1) * 6.28318 / NS, s = Math.sin(th), x = Math.cos(a) * s, z = Math.sin(a) * s, c = Math.cos(th), flat = C * th; let h = 0;
@@ -16,25 +59,14 @@ SETS.crumbs = function (K) {
     const q = C + h; P.push(x * q, c * q - C, z * q); if (i < NR) { const p = i * NS + j, k = i * NS + (j + 1) % NS, odd = i & 1; if (odd) I.push(p, k, k + NS, p, k + NS, p + NS); else I.push(p, k, p + NS, k, k + NS, p + NS); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const DARK = [.112, .074, .047], mine = FORM.join([{ geo: g, col: (x, y, z) => { const n = 1 + .3 * FORM.fbm(x * .004, y * .004, z * .004, 3); return DARK.map(v => v * n); }, mat: [.8, 0, 1, 1] }]);
-  FORM.mesh(set, mine, FX.solid(set, { geo: mine, near: 1, earth: { tile: 0, bump: .65, min: -4.5 }, coat: .25 }), 'ours', 3);
-  // ---- its neighbours: the hall's walls. Lumps of 0.25 to 1.9 mm on a shell round the hall's middle, open towards you
-  const kinds = [[41, .42, .15, 3], [42, .5, 0, 2], [43, .30, .6, 1]].map(([s, l, fa, dt]) => FORM.stone({ detail: dt, seed: s, lump: l, facet: fa, squash: [1, .85, .95] })), put = [[], [], []], mid = [2300, 3000, -1400], rad = [4700, 4700, 3400], big = [], root = at(WORLD.rootAt(-.0412));
-  for (let i = 0; i < 700 && big.length < 118; i++) {
-    const y = 2 * R() - 1, a = 6.28318 * R(), s = Math.sqrt(1 - y * y), d = [s * Math.cos(a), y, s * Math.sin(a)]; if (d[2] > .28) continue; const r = 260 + 1650 * R() * R() * R(), p = d.map((v, c) => mid[c] + v * (rad[c] + r * .55));
-    if (Math.hypot(p[0], p[1] + C, p[2]) < C * .80 + r || (p[1] > -r - 200 && Math.hypot(p[0], p[2]) < r + 420)) continue; if (Math.hypot(p[0] - root[0], p[2] - root[2]) < r + 260 && p[1] < 5000) continue; if (big.some(b => Math.hypot(p[0] - b.p[0], p[1] - b.p[1], p[2] - b.p[2]) < .72 * (r + b.s))) continue;
-    const k = .78 + .5 * R(), o = { p, s: r, q: FORM.turned(R), c: i % 3 === 2 ? [.47 * k, .41 * k, .335 * k] : [.355 * k, .285 * k, .222 * k] }; big.push(o); put[r > 1150 || (r > 420 && Math.hypot(p[0], p[1], p[2]) < 2600) ? 0 : r > 430 ? 1 : 2].push(o);
-  }
+  FORM.mesh(set, mine, EARTH.solid(set, { geo: mine, near: 1, earth: { min: -4.5, patch: 1.9e-3 } }), 'ours', 3);
+  // ---- the hall
+  FORM.mesh(set, HALL.out.solid, EARTH.solid(set, { geo: HALL.out.solid, uniforms: { uWet: CUTTING.uWet }, head: 'uniform vec4 uWet;', wet: 'wet = smoothstep(-300.0, 900.0, ep.z) * smoothstep(0.0, 1.2, ep.y * 1e-4 - 4.2 - uWet.x + eaH * 0.8);', earth: { patch: 1.9e-4 } }), 'hall', 3);
   // and grit: on our crumb, on theirs
   const grit = []; for (let i = 0; i < 150; i++) { const a = 6.28318 * R(), r = 14 * Math.pow(60, R()), x = r * Math.cos(a), z = r * Math.sin(a), s = r * (.035 + .08 * R()), y = Math.sqrt(Math.max(0, C * C - r * r)) - C + CRUMB.height(x, z, r * .1); if (x > -60 && x < 60 && z > -80 && z < 30 && r < 60) continue; const k = .8 + .6 * R(); grit.push({ p: [x, y + s * .2, z], s, q: FORM.turned(R), c: R() < .22 ? [.66, .62, .56] : [.38 * k, .31 * k, .24 * k] }); }
-  const small = FORM.stone({ detail: 1, seed: 47, lump: .3, facet: .7 }); [...put.map((l, i) => [kinds[i], l, 'lumps' + i]), [small, grit, 'grit']].forEach(([k, l, n]) => { const G = FORM.copies(k, l); FORM.mesh(set, G, FX.solid(set, { geo: G, rough: .8, coat: .2, earth: { tile: n === 'lumps2' || n === 'grit' ? 2 : 0, bump: .6, min: -2 } }), n, 3); });
-  // ---- water where they touch: a collar round the point of contact, hollow as water is there
-  const W = []; for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length && W.length < 36; j++) { const a = big[i], b = big[j], d = b.p.map((v, c) => v - a.p[c]), l = Math.hypot(...d); if (l > 1.06 * (a.s + b.s)) continue; const u = d.map(v => v / l), m = a.p.map((v, c) => v + u[c] * a.s * l / (a.s + b.s)), r = Math.min(a.s, b.s) * (.5 + .16 * R()), h = r * .42, U = FORM.norm(FORM.cross(u, Math.abs(u[1]) > .8 ? [1, 0, 0] : [0, 1, 0])), V = FORM.cross(u, U);
-    W.push({ geo: FORM.grid(14, 4, (s, t) => { const f0 = s * 6.28318, e = 2 * t - 1, q = r * (.80 + .34 * e * e), c = Math.cos(f0), n = Math.sin(f0); return [0, 1, 2].map(k => m[k] + u[k] * h * e + q * (c * U[k] + n * V[k])); }), col: [.35, .42, .45], mat: [.06, 0, 1, 1] }); }
-  if (W.length) { const WG = FORM.join(W); FORM.mesh(set, WG, FX.glass(set, { geo: WG, side: THREE.DoubleSide, rough: .06, cover: .10, edge: .45, shine: 1.5 }), 'water', 45); }
-  // ---- fungus threads
-  const HY = []; for (let i = 0; i < 15; i++) { const a = big[Math.floor(R() * big.length)], b = big[Math.floor(R() * big.length)]; const q = [], s = R() * 50, n = 26; for (let k = 0; k <= n; k++) { const u = k / n; q.push([0, 1, 2].map(c => a.p[c] + (b.p[c] - a.p[c]) * u + 900 * Math.sin(Math.PI * u) * FORM.noise(u * 3.1 + s, c * 5, s))); } if (q.some(p => Math.hypot(p[0], p[1], p[2]) < 260)) continue; HY.push({ geo: FORM.tube(q, 3.6, { sides: 4, caps: false }), col: [.52, .48, .40], mat: [.4, 0, 1, 1] }); }
-  { const q = []; for (let k = 0; k <= 60; k++) { const u = k / 60, x = 420 - 900 * u, z = -150 - 260 * u + 90 * FORM.noise(u * 4, 8, 1); q.push([x, Math.sqrt(Math.max(0, C * C - x * x - z * z)) - C + CRUMB.height(x, z, 30) + 4 + 26 * Math.max(0, FORM.noise(u * 6, 3, 3)), z]); } HY.push({ geo: FORM.tube(q, 2.1, { sides: 7, caps: false }), col: [.72, .68, .58], mat: [.4, 0, 1, 1] }); }
-  const HG = FORM.join(HY); FORM.mesh(set, HG, FX.solid(set, { geo: HG, thin: .7, wrap: .5 }), 'threads', 3);
+  const small = FORM.stone({ detail: 1, seed: 47, lump: .3, facet: .7 }); [[small, grit, 'grit']].forEach(([k, l, n]) => { const G = FORM.copies(k, l); FORM.mesh(set, G, FX.solid(set, { geo: G, rough: .8, coat: .2, earth: { tile: n === 'lumps2' || n === 'grit' ? 2 : 0, bump: .6, min: -2 } }), n, 3); });
+  FORM.mesh(set, HALL.out.wet, FX.glass(set, { geo: HALL.out.wet, rough: .06, cover: .03, edge: .30, shine: 1.4 }), 'water', 45);
+  FORM.mesh(set, HALL.out.threads, FX.solid(set, { geo: HALL.out.threads, thin: .7, wrap: .5 }), 'threads', 3);
   // ---- the springtail: a body of rings, a head with two feelers, six legs, the fork under its tail; it walks across the wall of the hall
   const T = [], tb = (pts, r, sides, col = [.42, .40, .46], mt = [.45, 0, 1, 1]) => T.push({ geo: FORM.tube(pts, r, { sides }), col, mat: mt });
   tb([[-520, 0, 0], [-420, 25, 0], [-250, 55, 0], [-60, 70, 0], [120, 62, 0], [250, 42, 0], [300, 30, 0]], (u, i, a) => 118 * Math.sin(Math.PI * (.07 + .86 * u)) * (1 - .10 * Math.abs(Math.sin(u * 20))), 14); tb([[270, 20, 0], [330, 12, 0], [410, -12, 0], [455, -34, 0]], u => 82 * Math.sin(Math.PI * (.2 + .75 * u)), 12);
@@ -46,9 +78,9 @@ SETS.crumbs = function (K) {
   const N1 = TRIP.names(L, [['tail', () => [tail.position.x, tail.position.y + 190, tail.position.z], MARK.about - .6, MARK.about + 3.4], ['nematode', () => [worm.position.x, worm.position.y - 160, worm.position.z], MARK.about + .2, MARK.about + 3.4], ['water', [2300, 5200, -1500], MARK.about - 6, MARK.about - 1.5], ['air', [4300, 3300, -900], MARK.about - 4, MARK.about - .8]]);
   return Object.assign(set, N1, { params: { trip_at: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
-      if (!L.put(S)) return; f.fog(7, .030); const t = S.trip_at, u = (t - MARK.about) / 5; uTail.value.x = t;
-      tail.visible = t > MARK.about - 5 && t < MARK.about + 9; tail.position.set(2300 + 1500 * u, 2150 + 60 * Math.sin(2 * t), -900 + 500 * u); tail.rotation.set(.1, -.45, .12);
+      if (!L.put(S)) return; f.fog(7, .030); { const g = sm(.012, .0045, L.w); f.gain(1 + .25 * g, 1 + g, 1); } const t = S.trip_at, u = (t - MARK.about) / 5; uTail.value.x = t; 
+      { L.focus(foc); const near = L.w < .02, far = foc[1] * 1e-6 < -.035 && foc[1] * 1e-6 + 4.4 * L.w < .015; for (const e of L.g.children) { const n = e.name; e.visible = n === 'hall' ? !far : near; } } tail.visible = t > MARK.about - 5 && t < MARK.about + 9; tail.position.set(2300 + 1500 * u, 2150 + 60 * Math.sin(2 * t), -900 + 500 * u); tail.rotation.set(.1, -.45, .12);
       worm.visible = tail.visible; worm.position.set(4700 - 500 * u, 1250, -400 + 60 * u); worm.rotation.set(.3, .5, -.35);
     } });
 };
-SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.62, -1.90, -7.0, -7.4] };
+SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.05, -1.2, -7.0, -7.4] };

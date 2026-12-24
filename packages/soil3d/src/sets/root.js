@@ -1,6 +1,57 @@
 // The wheat's roots in and before the cut, and the hairs on the one that passes our crumb. Unit: a millimetre, round WORLD.SITE. That one's way is fixed (WORLD.rootAt): from the crown down past SITE to its
 // tip just under it, where the dividing cell lies. Hairs: 12 micrometres thick, about a millimetre long, none near the tip (they are the youngest there); one of them runs on over our crumb.
-//   root_seep   0 to 1: what the new wheat's root lets out, a faint green-gold haze round it (drawn, not measured)
+// ROOTS.grow: the hairs and the fungus threads, grown in the hall's grid (sets/crumbs.js, HALL; micrometres): each goes its way through the air until it meets a crumb, then lies down on it and runs on along it.
+const ROOTS = (() => {
+  const { noise, norm, cross, sm } = FORM, S = WORLD.SITE, UM = 1e6;
+  // one step after another from p in direction d: { path: [[x, y, z], ...], on: [how far it lies on something, 0 to 1], n: [away from that] }
+  function creep(G, A, p, d, n, step, { near = 30, bend = .25, seed = 0, stick = .0, up = 0 } = {}) {
+    const E = EARTH, path = [p], on = [0], ns = [[0, 1, 0]]; p = p.slice(); d = norm(d); const h = 90, a = (x, y, z) => E.pick(G, A, x, y, z);
+    for (let i = 1; i <= n; i++) {
+      d = norm([d[0] + bend * noise(i * .37 + seed, 1.7, seed), d[1] + bend * noise(i * .37 + seed, 5.1, seed) + up, d[2] + bend * noise(i * .37 + seed, 9.3, seed)]);
+      const q = p.map((v, c) => v + d[c] * step), g = norm([a(q[0] + h, q[1], q[2]) - a(q[0] - h, q[1], q[2]), a(q[0], q[1] + h, q[2]) - a(q[0], q[1] - h, q[2]), a(q[0], q[1], q[2] + h) - a(q[0], q[1], q[2] - h)]), r = a(q[0], q[1], q[2]); let k = 0;
+      if (r < near * 3) { const o = d[0] * g[0] + d[1] * g[1] + d[2] * g[2]; k = sm(near * 3, near, r); if (o < 0) d = norm(d.map((v, c) => v - g[c] * (o * 1.0 + stick) * (.4 + .6 * k))); if (r < near) for (let c = 0; c < 3; c++) q[c] += g[c] * Math.min(step * .6, near - r); }
+      p = q; path.push(q); on.push(k); ns.push(g);
+    }
+    return { path, on, ns };
+  }
+  // a tube along such a way: tapering, flat where it lies on something
+  function pipe(w, r, sides, flat = .5) {
+    const g = FORM.tube(w.path, r, { sides, caps: true }), P = g.attributes.position.array; for (let i = 0; i < w.path.length; i++) { const k = flat * w.on[i]; if (k < .02) continue; const n = w.ns[i], c = w.path[i]; for (let j = 0; j < sides; j++) { const o = 3 * (i * sides + j), v = [P[o] - c[0], P[o + 1] - c[1], P[o + 2] - c[2]], h = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; for (let e = 0; e < 3; e++) P[o + e] = c[e] + (v[e] - n[e] * h) * (1 + .5 * k) + n[e] * h * (1 - k); } } g.computeVertexNormals(); return g;
+  }
+  function* grow(G, A, spots) {
+    const R = FORM.rng(23), at = y => HALL.root(y), r0 = WORLD.ROOT_R * UM, hairs = [], sheath = [];
+    for (let i = 0; i < 250; i++) {
+      const y = -5800 + 11500 * Math.pow(R(), .8), a = 6.2832 * R(), c = at(y), d = [Math.cos(a), .08 + .3 * (R() - .5), Math.sin(a)], young = sm(-6200, -4000, y), len = (600 + 800 * R()) * young + 40; if (d[0] > .72 && Math.abs(y - 600) < 1000) continue;
+      const n = Math.max(3, Math.round(len / 100)), p = c.map((v, k) => v + d[k] * r0 * .95), w = creep(G, A, p, d, n, len / n, { near: 10, bend: .22, seed: i * 3.7, up: .01 }), th = 5.4 + 1.6 * R(); hairs.push({ geo: pipe(w, (u, k) => th * (1.35 - .5 * sm(0, .12, u) - .18 * u) * (u > .97 ? .55 : 1) * (1 + .10 * noise(k * .9, i, 2)), 3), k: .85 + .3 * R(), old: sm(-3000, 5000, y) });
+      // (the soil that sticks to them)
+      for (let k = 1; k < n; k += 1) if (R() < .30 * young) { const q = w.path[k], s = 9 + 34 * R() * R(); sheath.push([q[0] + (R() - .5) * s, q[1] - s * .5, q[2] + (R() - .5) * s, s]); }
+      if (i % 24 === 23) yield;
+    }
+    for (let i = 0; i < 210; i++) { const y = -4600 + 11000 * R(), a = 6.2832 * R(), c = at(y), s = 12 + 52 * R() * R() * R(); sheath.push([c[0] + Math.cos(a) * (r0 + s * .35), y, c[2] + Math.sin(a) * (r0 + s * .35), s]); }
+    // the fungus: threads that part, wander across the pores, and run on over what they meet; here and there a drop on one
+    const threads = [], drops = []; let left = 13; const run = (p, d, n, th, depth, seed) => {
+      const w = creep(G, A, p, d, n, 95, { near: 9, bend: .20, seed, stick: .10 }), K = w.path.length; if (w.path.some(q => Math.hypot(q[0], q[1], q[2]) < 330 || (q[2] > 300 && Math.hypot(q[0] + 200, q[1] - 1000) < 1500))) return;
+      threads.push({ geo: pipe(w, (u, k) => th * (1 - .45 * u) * (1 + .22 * noise(k * .7, seed, 4)), 3, .3), k: .8 + .4 * R() }); if (R() < .35) { const q = w.path[Math.floor(K * (.3 + .6 * R()))]; drops.push([q[0], q[1] - 5, q[2], 9 + 12 * R()]); }
+      if (depth < 3) for (let k = 5; k < K - 4; k++) if (R() < .08) { const t = norm(w.path[k + 1].map((v, c) => v - w.path[k - 1][c])), s = norm(cross(t, [R() - .5, R() - .5, R() - .5])), f = .8 + .5 * R(); run(w.path[k], t.map((v, c) => v + s[c] * f), Math.round((K - k) * (.5 + .7 * R())) + 3, th * .82, depth + 1, seed + k * 1.3); k += 4; } };
+    for (let i = 0; i < 300 && left > 0; i++) { const s = spots[Math.floor(R() * spots.length)]; if (Math.hypot(s[0] - 1500, s[1] - 1800) > 5200) continue; const n = [s[3], s[4], s[5]]; run([s[0] + n[0] * 12, s[1] + n[1] * 12, s[2] + n[2] * 12], n.map(v => v + .7 * (R() - .5)), 18 + Math.floor(26 * R()), 2.0 + 2.2 * R(), 0, i * 7.7); left--; yield; }
+    // written down in the sets' own units: the hairs in millimetres
+    const H = FORM.join(hairs.map(h => ({ geo: h.geo, col: [.54 * h.k * (1 - .25 * h.old), .49 * h.k * (1 - .33 * h.old), .385 * h.k * (1 - .42 * h.old)], mat: [.34, 0, 1, 1] }))), a = H.attributes.position.array; for (let i = 0; i < a.length; i++) a[i] *= 1e-3; yield;
+    return { hairs: H, threads: FORM.join(threads.map(h => ({ geo: h.geo, col: [.56 * h.k, .52 * h.k, .44 * h.k], mat: [.4, 0, 1, 1] }))), sheath, drops };
+  }
+  // the roots in the cut's wall (centimetres; sets/ground.js, CUTTING): from the crown down and out, each through the holes it finds, with side roots; they thin out, and none gets past the dark earth
+  function* wander(front) {
+    const R = FORM.rng(31), T = [];
+    const run = (x, y, a, len, r, depth, seed) => { const n = Math.max(4, Math.round(len / (depth ? .55 : .42))), path = [], on = [], ns = []; let X = x, Y = y, d = a; for (let i = 0; i <= n; i++) { { let z = EDGE.face(X, Y) - .55; for (let e = -2; e <= 2; e++) z = Math.max(z, front(X + Math.cos(d) * e * .12, Y + Math.sin(d) * e * .12)); path.push([X, Y, z]); } on.push(0); ns.push([0, 0, 1]); d += .26 * noise(i * .30 + seed, 2, seed) + .08 * noise(i * .8 + seed, 6, seed) + .10 * (a - d) + .12 * (-1.57 - d); X += Math.cos(d) * len / n; Y += Math.sin(d) * len / n; { const h = EDGE.hall(X, Y); if (h < 1.16 && Y > -7) { X = 3.18 + (X - 3.18) * 1.16 / h; Y = -4.35 + (Y + 4.35) * 1.16 / h; } } if (Y < -24.6 + 1.5 * noise(seed, 1, 1)) break; } if (path.length < 3) return;
+      // (it lies on the wall and spans its holes; now and then it goes in behind a crumb)
+      for (let e = 0; e < 2; e++) { let l = path[0][2]; for (let i = 1; i < path.length - 1; i++) { const c = path[i][2]; path[i][2] = Math.max(c - .02, .25 * l + .5 * c + .25 * path[i + 1][2]); l = c; } } for (let i = 0; i < path.length; i++) path[i][2] += r * .7 - .16 * sm(.45, .7, noise(i * .22, seed, 8)) - (i ? i < 2 ? .16 : 0 : .5) - .10 * sm(path.length - 3, path.length, i);
+      T.push({ geo: pipe({ path, on, ns }, (u, k) => r * (1 - .80 * u) * (1 + .12 * noise(k * .8, seed, 1)), depth ? 3 : 4), k: .8 + .4 * R(), old: r });
+      if (depth < 2) for (let i = 2; i < path.length - 1; i++) if (R() < (depth ? .12 : .42)) { const s = R() < .5 ? -1 : 1; run(path[i][0], path[i][1], d + s * (.7 + .6 * R()), (depth ? 1.2 : 2.6) * (.5 + R()) * sm(-26, -14, path[i][1]) + .4, r * (.34 + .12 * R()), depth + 1, seed + i * 1.9); } };
+    const from = [[-3.2, -.6], [-1.6, -.9], [.4, -.8], [2.4, -1.0], [4.8, -.9], [5.9, -2.6], [7.0, -.7], [9.6, -1.1], [12.4, -.8], [16.0, -1.0], [20.0, -.9], [-6.4, -.8], [-10, -1.0]];
+    for (let i = 0; i < from.length; i++) { const [x, y] = from[i]; run(x, y, -1.57 + .62 * (R() - .5) + (x < 3 ? .12 : 0), 13 + 11 * R(), .034 + .020 * R(), 0, i * 5.3 + 2); yield; }
+    return FORM.join(T.map(t => ({ geo: t.geo, col: [.33 * t.k, .245 * t.k, .150 * t.k], mat: [.6, 0, .7, .75] })));
+  }
+  return { creep, pipe, grow, wander };
+})();
 SETS.root = function (K) {
   const { THREE } = K, set = K.newSet('root'), f = FX.of(set), L = TRIP.level(set, SETS.root.world), R = FORM.rng(23), MM = 1000, { SITE, ROOT_R, TIP, rootAt } = WORLD, sm = FORM.sm, uSeep = { value: 0 }, uSkin = { value: 1 };
   const at = p => p.map((v, i) => (v - SITE[i]) * MM), r0 = ROOT_R * MM, y1 = TIP[1], tipL = .55e-3;
@@ -11,11 +62,10 @@ SETS.root = function (K) {
   const SKIN = '{ float a = atan(vN.z, vN.x), row = a * 11.0 / 6.28318 * 2.0, id = floor(row), v = vR.y * 6.5 + 0.37 * id; vec2 e = vec2(abs(fract(row) - 0.5), abs(fract(v) - 0.5)); float px = max(fwidth(vR.y * 6.5), 1e-4), k = smoothstep(0.36, 0.5, e.x) * 0.6 + smoothstep(0.5 - 0.02 - px, 0.5, e.y) * 0.5 * smoothstep(0.5, 0.1, px); m.col *= 1.0 - 0.38 * k; m.rough += 0.2 * k; }';
   FORM.mesh(set, OUR, FX.solid(set, { geo: OUR, part: uSkin, thin: .45, wrap: .45, grain: { tile: 3, scale: 5, bump: .4, col: .25 }, head: 'varying vec3 vR;', move: 'vR = p;', body: SKIN }), 'skin', 2);
   // ---- the hairs
-  const hair = (o, dir, len, r, bend, sides, n) => { const q = [], s = R() * 99; for (let i = 0; i <= n; i++) { const u = i / n; q.push([0, 1, 2].map(c => o[c] + dir[c] * len * u + bend * u * u * FORM.noise(u * 2.3 + s, c * 7, s))); } return FORM.tube(q, (u, i) => r * (u > .93 ? Math.sqrt(Math.max(.02, 1 - Math.pow((u - .93) / .07, 2))) : 1) * (1 + .5 * Math.exp(-u * 30)), { sides, caps: true }); };
-  const HR = []; for (let i = 0; i < 210; i++) { const y = -.0478 + .0115 * Math.pow(R(), .8), a = 6.28318 * R(), p = at(rootAt(y)), d = FORM.norm([Math.cos(a), .10 + .35 * (R() - .5), Math.sin(a)]), len = (1.25 * R() * .6 + .65) * sm(-.0482, -.0462, y) + .03; if (d[0] > .72 && Math.abs(y + .0414) < .0010) continue; HR.push({ geo: hair(p.map((v, c) => v + d[c] * r0 * .94), d, len, .0062, .28, 3, 6), col: [.56, .51, .40], mat: [.30, 0, 1, 1] }); }
+  const HR = [];
   // the one that runs over our crumb, past SITE, some 45 micrometres to the side and touching the ground behind it
   { const p = at(rootAt(SITE[1] + 1.6e-4)), d0 = FORM.norm([1, .05, .12]), a = p.map((v, c) => v + d0[c] * r0 * .94), q = [a, [-.42, .11, -.30], [-.20, .050, -.12], [-.06, .020, -.062], [.05, .010, -.050], [.20, -.012, -.060], [.34, -.045, -.10]], c = []; const cr = new THREE.CatmullRomCurve3(q.map(v => new THREE.Vector3(...v))); for (let i = 0; i <= 60; i++) { const v = cr.getPoint(i / 60); c.push([v.x, v.y, v.z]); } HR.push({ geo: FORM.tube(c, u => .0062 * (u > .97 ? Math.sqrt(Math.max(.02, 1 - Math.pow((u - .97) / .03, 2))) : 1), { sides: 14 }), col: [.56, .51, .40], mat: [.28, 0, 1, 1] }); }
-  const HG = FORM.join(HR); FORM.mesh(set, HG, FX.solid(set, { geo: HG, thin: .5, wrap: .5 }), 'hairs', 2);
+  const HG = HALL.out.hairs; FORM.mesh(set, HG, FX.solid(set, { geo: HG, thin: .5, wrap: .5 }), 'hairs', 2);
   // ---- the other roots in the cut and before it
   const OT = []; const run = (a, b, bend, r, s, sides) => { const n = sides > 3 ? 18 : 8, o = []; for (let i = 0; i <= n; i++) { const u = i / n; o.push([a[0] + (b[0] - a[0]) * u + bend * FORM.noise(u * 4, s, 0), a[1] + (b[1] - a[1]) * u, Math.min(b[2] + 1.2, a[2] + (b[2] - a[2]) * Math.pow(u, .5) + bend * .4 * FORM.noise(u * 5, s, 7))]); } return { geo: FORM.tube(o, u => r * (1 - .55 * u), { sides }), col: [.36, .295, .20], mat: [.55, 0, 1, 1] }; };
   const o0 = at([0, 0, 0]); for (let i = 0; i < 13; i++) { const x = -260 + 520 * R(), d = -110 - 190 * R(); if (x > 18 && x < 52) continue; OT.push(run([o0[0] + 14 * (R() - .5), o0[1] - 14, o0[2] - 34], [o0[0] + x, o0[1] + d, o0[2] + 1.4], 60, .24 + .14 * R(), i, 5)); }
@@ -29,7 +79,9 @@ SETS.root = function (K) {
   const N1 = TRIP.names(L, [['root', at(rootAt(-.0408)), MARK.clings - 8.5, MARK.clings - 3.5], ['hair', [-.20, .06, -.12], MARK.clings - 6.5, MARK.clings - 2]]);
   return Object.assign(set, N1, { params: { trip_at: 0, root_seep: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-4.25, -3.75, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
-      gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'others') e.visible = L.w > 2e-4 && L.w < .5 && !(t > MARK.jars && t < MARK.night); else if (e.name === 'skin') { e.visible = uSkin.value > .004; e.renderOrder = uSkin.value < .999 ? 70 : 2; }   // (while it closes it is laid over the cells' glass, not under it)
+      gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'others') e.visible = false; else if (e.name === 'skin') { e.visible = uSkin.value > .004; e.renderOrder = uSkin.value < .999 ? 70 : 2; }   // (while it closes it is laid over the cells' glass, not under it)
         else if (e.name === 'hairs') e.visible = L.w < .03 && t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); } } });
 };
+SETS.root.prep = ms => HALL.prep(ms);
+SETS.root.heavy = true;
 SETS.root.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
