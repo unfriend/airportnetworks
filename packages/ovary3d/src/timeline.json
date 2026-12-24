@@ -9,12 +9,12 @@
     { "key": "slice", "name": "A thin slice", "a": 165.02, "b": 213.7 },
     { "key": "readers", "name": "Two readers", "a": 213.7, "b": 272.39 },
     { "key": "years", "name": "Fifty years", "a": 272.39, "b": 316.73 },
-    { "key": "next", "name": "Side by side", "a": 316.73, "b": 358.66 }
+    { "key": "next", "name": "Side by side", "a": 316.73, "b": 362.66 }
   ],
-  "start": { "egg_near": 0, "egg_cloud": 1, "egg_far": 0, "egg_nest": 0, "organ_open": 0, "organ_tube": 1, "organ_age": 20, "organ_store": 1, "organ_ripe": 0, "room_in": 0, "room_turn": 0, "room_go": 0, "room_take": 0, "mark_gold": 0, "people_on": 0, "people_ring": 0, "people_walk": 0, "bench_cut": 0, "bench_float": 0, "bench_on": 0, "bench_dye1": 0, "bench_dye2": 0, "bench_up": 0, "page_kind": -1 },
+  "start": { "egg_near": 0, "egg_cloud": 1, "egg_far": 0, "egg_nest": 0, "egg_last": 0, "organ_open": 0, "organ_tube": 1, "organ_age": 20, "organ_store": 1, "organ_ripe": 0, "room_in": 0, "room_turn": 0, "room_go": 0, "room_take": 0, "mark_gold": 0, "people_on": 0, "people_ring": 0, "people_walk": 0, "bench_cut": 0, "bench_float": 0, "bench_on": 0, "bench_dye1": 0, "bench_dye2": 0, "bench_up": 0, "page_kind": -1 },
   "narration": {
     "about": "Where the voice stands: [seconds in the recording, story seconds], and where each chapter's words end in the recording. Written by node tools/voice/narrate.mjs ovary3d.",
-    "sync": [[0,0],[33.85,30.77],[88.52,80.47],[150.27,136.61],[181.52,165.02],[235.07,213.7],[299.63,272.39],[348.4,316.73],[394.53,358.66]],
+    "sync": [[0,0],[33.85,30.77],[88.52,80.47],[150.27,136.61],[181.52,165.02],[235.07,213.7],[299.63,272.39],[348.4,316.73],[398.93,362.66]],
     "ends": { "egg": 29.75, "store": 86, "month": 146.95, "people": 178, "slice": 232.75, "readers": 297.1, "years": 345.7, "next": 389 }
   },
   "ev": [
@@ -353,12 +353,18 @@
     { "t": 345.62, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 9, "ease": "spin" },
     { "t": 348.7, "on": "panel", "what": "line", "line": "next.e" },
     { "t": 349.67, "on": "organ", "what": "hide", "dur": 1.26 },
-    { "t": 349.9, "on": "panel", "what": "line", "line": "next.credits" },
+    { "t": 350.2, "on": "egg_last", "what": "jump", "from": 0, "to": 1 },
     { "t": 350.95, "on": "camera", "what": "cam", "set": "organ", "view": "closed", "spin": 12 },
     { "t": 351.0, "on": "mark", "what": "show", "dur": 1.6 },
     { "t": 351.0, "on": "camera", "what": "cam", "set": "mark", "view": "all" },
     { "t": 351.7, "on": "mark_last", "what": "ramp", "dur": 3.6, "from": 0, "to": 1 },
     { "t": 352.69, "on": "sound", "what": "cue", "name": "ping", "set": "mark", "at": "center", "opt": { "gain": 0.25, "pitch": 0.7 }, "note": "the one white scar" },
-    { "t": 358.66, "on": "camera", "what": "cam", "set": "mark", "view": "last" }
+    { "t": 353.1, "on": "egg", "what": "show", "dur": 0.8 },
+    { "t": 353.4, "on": "camera", "what": "cam", "set": "mark", "view": "last" },
+    { "t": 353.4, "on": "egg_far", "what": "ramp", "dur": 5.1, "from": 1, "to": 0 },
+    { "t": 353.4, "on": "sound", "what": "cue", "name": "rise", "set": "egg", "at": "center", "opt": { "dur": 5, "gain": 0.4 }, "note": "a light comes out of the scar and opens into the egg" },
+    { "t": 356.1, "on": "egg_near", "what": "ramp", "dur": 2.3, "from": 1, "to": 0 },
+    { "t": 358.5, "on": "camera", "what": "cam", "set": "egg", "view": "end" },
+    { "t": 359.2, "on": "panel", "what": "line", "line": "next.credits" }
   ]
 }
