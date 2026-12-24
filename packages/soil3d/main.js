@@ -2165,7 +2165,8 @@ mat3 M = EAT[int(mod(k, 4.0))]; vec4 g = texture(uVol, M * p * exp2(-k - EA_S) +
  const e=o.earth||{},w=o.wet||'',U={uVol,uEa:{value:new THREE.Vector4(e.bump===undefined?1:e.bump,e.col===undefined?1:e.col,e.min===undefined?-99:e.min,e.max===undefined?99:e.max)},uEa2:{value:new THREE.Vector4(e.pale===undefined? .25:e.pale,e.dark===undefined? .55:e.dark,e.wet||0,0)}},p=Object.assign({},o,{earth:null});
  p.uniforms=Object.assign(U,o.uniforms);p.defines=Object.assign({EA_S:(e.size||-.5).toFixed(2),EA_P:(e.patch||.13).toExponential(3)},o.defines);
  p.head=HEAD+(o.head||'');p.fhead=FHEAD+(o.fhead||'');p.vhead='uniform highp sampler3D uVol;'+(o.vhead||'');p.last='{ vec3 e = p * EA_P; vPa = textureLod(uVol, e + 0.31, 0.7).a + 0.5 * textureLod(uVol, e.zxy * 2.7 + 0.13, 1.2).a - 0.75; } vEp = p; vEa = normalize(A[0]); vEb = normalize(A[1]); vEc = normalize(A[2]);'+(o.last||'');
- p.body=`{ ${o.place||'vec3 ep = vEp;'} eaAt(ep); float pa = vPa, rg = clamp(1.0 + 2.6 * pa, 0.35, 1.45); eaG *= rg; eaH *= mix(1.0, rg, 0.7); vec3 g = vEa * eaG.x + vEb * eaG.y + vEc * eaG.z, n0 = m.n; g -= n0 * dot(g, n0); float wet = 0.0, film = 0.0;
+ p.body=`{ ${o.place||'vec3 ep = vEp;'} eaAt(ep); float pa = vPa, gz = smoothstep(0.02, 0.50, abs(dot(m.n, normalize(vV)))), rg = clamp(1.0 + 2.6 * pa, 0.35, 1.45) * mix(0.22, 1.0, gz); eaG *= rg; eaH *= mix(1.0, rg, 0.7);
+vec3 g = vEa * eaG.x + vEb * eaG.y + vEc * eaG.z, n0 = m.n; g -= n0 * dot(g, n0); float wet = 0.0, film = 0.0;
 float low = clamp(1.0 + 1.7 * min(eaH + 0.03, 0.0), 0.25, 1.0), pale = uEa2.x * smoothstep(0.20, 0.32, eaH);
 m.col *= clamp(1.0 + uEa.y * 1.45 * eaH, 0.4, 1.7) * (1.0 - 0.75 * clamp(pa, -0.35, 0.4)); m.col = mix(m.col, m.col * 1.5 + vec3(0.050, 0.043, 0.034), pale);
 ${o.body||''}
