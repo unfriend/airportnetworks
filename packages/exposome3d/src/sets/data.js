@@ -15,16 +15,18 @@ const EXPO = (() => {
     const say = (w, own) => { const l = w.toLowerCase(); return w.length < 2 || /^[IVX]+[A-D]?$/.test(w) || (w.length < 4 && !small.has(l)) ? w : own && !/^(LIKE|RELATED|TYPE|ASSOCIATED|LINKED)$/.test(w) ? w[0] + l.slice(1) : l; };
     return L.map(s => { s = s.replace(/ \((disorder|finding)\)$/i, ''); if (!/[A-Z]{5}/.test(s) || /[a-z]{2}/.test(s)) return tidy(s);
       const t = s.replace(/[A-Z]+(-[A-Z]+)*/g, c => { const ws = c.split('-'), own = ws.length > 1 && ws[0].length > 3 && !small.has(ws[0].toLowerCase()); return ws.map(w => say(w, own)).join('-'); }); return t[0].toUpperCase() + t.slice(1); }); };
+  // shown by the name used here (the voice's own: paracetamol, oestradiol); looked up by the database's, and found by either
+  const HERE = { Acetaminophen: 'Paracetamol', Estradiol: 'Oestradiol', Estrone: 'Oestrone', Estriol: 'Oestriol', 'Ethinyl Estradiol': 'Ethinylestradiol', Epinephrine: 'Adrenaline', Norepinephrine: 'Noradrenaline', Albuterol: 'Salbutamol', Aluminum: 'Aluminium' };
   // substances (data/subs.bin): each by its number, 0 to N - 1; the first NN are in the network
   const subs = once(() => {
-    const M = MODELS.meta('subs'), g = k => A('subs', k), label = lines(g('label')).map(tidy), low = label.map(s => s.toLowerCase()), net = g('net');
+    const M = MODELS.meta('subs'), g = k => A('subs', k), own = lines(g('label')).map(tidy), low = own.map(s => s.toLowerCase()), label = own.map(s => HERE[s] || s), here = label.map(s => s.toLowerCase()), net = g('net');
     return { N: M.N, NN: M.NN, label, net, at: i => [net[3 * i] / 32767, net[3 * i + 1] / 32767, net[3 * i + 2] / 32767], fam: g('fam'), cls: g('cls'), comm: g('comm'), mid: g('mid'), fine: g('fine'), pat: g('pat'), haz: g('haz'), ngenes: g('ngenes'), nppi: g('nppi'), maxdeg: g('maxdeg'), deg: g('deg'), near: g('near'), close: g('close'), links: g('links'), lw: g('lw'),
       // the substance of this name, whatever its capitals: a name that is not there is a fault of ours, said at once
       called(name) { const i = low.indexOf(name.toLowerCase()); if (i < 0) throw Error('no substance is called ' + name); return i; },
       // the substances nearest to i in the net, by its strongest threads: [which, how strong 0 to 1]
       partners(i, n = 12) { const L = this.links, w = this.lw, o = []; for (let k = 0; k < L.length && o.length < n; k += 2) if (L[k] === i || L[k + 1] === i) o.push([L[k] === i ? L[k + 1] : L[k], w[k / 2] / 255]); return o; },
       // substances whose name holds q, the best studied first
-      find(q, n = 20) { q = ring(String(q || '').trim().toLowerCase()); if (!q) return []; const full = more.names, o = []; for (let i = 0; i < M.N; i++) if (low[i].includes(q) || (full && full[i].toLowerCase().includes(q))) o.push(i); const r = i => (low[i] === q ? 0 : low[i].startsWith(q) ? 1 : 2), N = this.ngenes; return o.sort((a, b) => r(a) - r(b) || N[b] - N[a] || a - b).slice(0, n); } };
+      find(q, n = 20) { q = ring(String(q || '').trim().toLowerCase()); if (!q) return []; const full = more.names, o = []; for (let i = 0; i < M.N; i++) if (low[i].includes(q) || here[i].includes(q) || (full && full[i].toLowerCase().includes(q))) o.push(i); const r = i => (low[i] === q || here[i] === q ? 0 : low[i].startsWith(q) || here[i].startsWith(q) ? 1 : 2), N = this.ngenes; return o.sort((a, b) => r(a) - r(b) || N[b] - N[a] || a - b).slice(0, n); } };
   });
   // genes (data/genes.bin): where each lies, and which substances touch it
   const genes = once(() => {

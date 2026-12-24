@@ -110,7 +110,7 @@ clot.credits = {0} of the {1} touch the gene for prothrombin (F2), {2} the one f
 web.title = Where it hits
 web.hang = Your proteins: <b>{0}</b> drops, <b>{1}</b> contacts.
 web.hang.say = So which disturbances matter most? Picture all your proteins, hanging in a web. Nearly nineteen thousand drops.
-web.order = In the middle the best connected, at the rim the loners.
+web.order = In the middle, the best connected.
 web.order.say = In the middle hang the ones with the most partners. At the rim, the loners.
 web.rim = Touch the rim: a few drops move.
 web.rim.say = Touch one at the rim, and hardly anything moves.
@@ -122,9 +122,9 @@ web.p0 = a group in the middle: <b>crocin</b>, the colour of saffron
 web.p1 = only the hubs: <b>potassium nitrate</b>, a curing salt
 web.p2 = a corner at the rim: <b>gabapentin</b>, a medicine for nerves
 web.p3 = scattered: <b>2,3-pentanedione</b>, in coffee's aroma
-web.harm = A weak trend: a higher hazard score, a hit <b>nearer the middle</b>.
+web.harm = A weak trend: more hazard, <b>nearer the middle</b>.
 web.harm.say = And there's a trend, though a weak one. The higher a substance's hazard score, the nearer the middle it tends to hit.
-web.credits = The human interactome of the authors. Where a protein hangs is ours: its turn of the spiral by how many partners it has, its side near its partners. Hazard: a score from the NORMAN network for {0} substances; it rises with the best connected target, a weak but clear trend here (r = {1}); well studied substances have more of both. The four examples are our pick.
+web.credits = The authors' interactome, its shape our drawing. Hazard: {0} substances, r = {1}.
 
 airway.title = Two neighbours
 airway.place = An illness has a place in the web: <b>asthma</b>, {0} proteins.
@@ -167,7 +167,7 @@ dew.last = Not: what are you made of? <b>Who are your neighbours?</b>
 dew.last.say = But once the next new molecule has had its first few tests, we can ask it a better question. Not, what are you made of. But, who are your neighbours?
 dew.yours = Now the web is yours.
 dew.yours.say = And now, the web is yours. Go on. Touch it.
-dew.credits = Data: the authors' deposit (Zenodo 18793297, CC BY 4.0), built on the Comparative Toxicogenomics Database, DisGeNET, the NORMAN network, the European Environment Agency and the Global Burden of Disease study. Molecules folded with RDKit. The voice is synthetic (Kokoro). Nothing here is medical advice.
+dew.credits = Data: the authors' deposit (Zenodo 18793297, CC BY 4.0), built on the Comparative Toxicogenomics Database, DisGeNET, the NORMAN network, the European Environment Agency and the Global Burden of Disease study. In the web, the hazard score is the NORMAN network's; it rises weakly with a substance's best connected target, and well studied substances have more of both; the four examples there are our pick. Molecules folded with RDKit. The voice is synthetic (Kokoro). Nothing here is medical advice.
 `;
 const X = `
 tab.scenes = Scenes
