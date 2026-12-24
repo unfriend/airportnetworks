@@ -74,7 +74,7 @@
     "door.sugar.say": {"en":"Now, your cells wear sugar. All of them do. And the hooks fit right on to these sugars. One hook alone wouldn't hold. But many of them together do."},
     "door.carried": {"en":"Nobody breaks in. The cell <b>carries it inside</b>."},
     "door.carried.say": {"en":"And then your cell does what it does all day long, with what sits at its door. It wraps it up, and pulls it in. So nobody broke in here. It got carried over the doorstep."},
-    "door.credits": {"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 3TI6. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},
+    "door.credits": {"en":"Hook and scissors: haemagglutinin and neuraminidase, PDB 3LZG and 4B7R. Numbers: Harris et al., <i>PNAS</i> 103:19123 (2006)."},
     "ride.title": {"en":"The ride"},
     "ride.rails": {"en":"Motors haul the bubble <b>along rails</b> to the middle of the cell."},
     "ride.rails.say": {"en":"Inside, there are rails. And on these rails run motors, little walkers on two legs. They haul bubbles from the rim of the cell to its middle. And our stowaway rides along."},
@@ -171,5 +171,11 @@
     "lbl.globe.sydney": {"en":"Sydney"},
     "lbl.globe.saopaulo": {"en":"São Paulo"},
     "lbl.globe.day": {"en":"day {0}"},
-    "mark.fog": {"en":"the fog, its depth"}
+    "mark.fog": {"en":"the fog, its depth"},
+    "lbl.virus.hook": {"en":"Hook"},
+    "lbl.virus.hook.of": {"en":"haemagglutinin"},
+    "lbl.virus.scissors": {"en":"Scissors"},
+    "lbl.virus.scissors.of": {"en":"neuraminidase"},
+    "lbl.virus.sugar": {"en":"Sugar"},
+    "lbl.virus.sugar.of": {"en":"sialic acid at its tips"}
   } }
