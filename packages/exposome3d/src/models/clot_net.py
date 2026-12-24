@@ -7,7 +7,7 @@ is .0016 to .0066. As an electron micrograph shows it: many fine fibres, a few t
 to the many-sided form. The fibres run long and gently bowed, slide along whatever cell they meet, fork at shallow angles and end only on another fibre or out of sight; then all is let go
 TAUT: fibres that run side by side zip together, they wrap the cells, and a cell is dented where a fibre presses and flat where another cell does.
 """
-import sys
+import os, sys
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, diags
@@ -144,8 +144,12 @@ for i, c in enumerate(PL):   # (its feelers go out along the fibres that hold it
     ARMS.append(np.array(a or [[0, 1, 0]])); ARML.append(R.uniform(.7, 1.25, len(ARMS[-1])))
 
 # ------------------------------------------------------------ in pieces, each a bow --
-# when each place is grown: how far it lies from the nearest platelet, along the fibres
-src = np.unique(near.query(np.array(PL), k=3)[1]); g_ = coo_matrix((np.linalg.norm(X[E[:, 0]] - X[E[:, 1]], axis=1) + 1e-4, (E[:, 0], E[:, 1])), (N, N)).tocsr(); B = dijkstra(g_, directed=False, indices=src, min_only=True); B[~np.isfinite(B)] = np.quantile(B[np.isfinite(B)], .9); B = B + .10 * Noise(9).fbm(X.astype(F), 2.2, 2); B = np.clip((B - B.min()) / (np.quantile(B[used], .95) - B.min()), 0, 1) ** .8
+# when each place is grown: how far it lies along the fibres from the nearest of the places where it all begins: the platelets, and four score places between them (from the platelets alone it looked like nerve cells)
+def far_seeds(n):   # (spread out: each the farthest from those before it)
+    c = np.where(used)[0]; c = c[np.linalg.norm(X[c], axis=1) < 1.0]; d = np.full(len(c), 9.); o = []
+    for _ in range(n): k = int(d.argmax()) if o else 0; o.append(c[k]); d = np.minimum(d, np.linalg.norm(X[c] - X[c[k]], axis=1))
+    return np.array(o)
+src = np.unique(np.r_[near.query(np.array(PL), k=3)[1].ravel(), far_seeds(80)]); g_ = coo_matrix((np.linalg.norm(X[E[:, 0]] - X[E[:, 1]], axis=1) + 1e-4, (E[:, 0], E[:, 1])), (N, N)).tocsr(); B = dijkstra(g_, directed=False, indices=src, min_only=True); B[~np.isfinite(B)] = np.quantile(B[np.isfinite(B)], .9); B = B + .10 * Noise(9).fbm(X.astype(F), 2.2, 2); B = np.clip((B - B.min()) / (np.quantile(B[used], .95) - B.min()), 0, 1) ** .8
 def soft(c):
     x = X[CH[c]].copy()
     for _ in range(2): y = x.copy(); y[1:-1] = .25 * x[:-2] + .5 * x[1:-1] + .25 * x[2:]; x = y
@@ -208,4 +212,6 @@ ao, ky = zip(light(BZ[:, 0]), light(BZ[:, 3])); cen = [np.r_[c, 0] for c in C] +
 o = np.argsort(np.argsort(C[:, 1] - .45 * C[:, 2] + .30 * R.random(NC))) / NC
 net = np.round(np.clip(BZ.reshape(-1, 12), -1.35, 1.35) * 24000).astype(np.int16); nb8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
 net2 = np.stack([nb8(wd[:, 0] / .012), nb8(wd[:, 1] / .012), nb8(tm[:, 0]) // 4 * 4 + jn[:, 0], nb8(tm[:, 1]) // 4 * 4 + jn[:, 1], nb8(ao[0]), nb8(ao[1]), nb8(ky[0]), nb8(ky[1])], 1).astype(np.uint8)
-write('clot', meshes=dict(cells=allm, plates=plm), arrays=dict(net=net, net2=net2), meta=dict(D=D, um=UM, cells=[[*np.round(c, 4).tolist(), *np.round(q[:, 2], 3).tolist(), round(float(a), 3)] for c, q, a in zip(C, Q, o)], platelets=[np.round(c, 4).tolist() for c in PL]))
+# what the drop at the end holds, upside down: a picture of this very net (BEHIND: a square one of the view 'mesh', taken with src/look.mjs)
+BH = os.environ.get('BEHIND') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clot_behind.webp')
+write('clot', meshes=dict(cells=allm, plates=plm), images=({'behind': BH} if os.path.exists(BH) else {}), arrays=dict(net=net, net2=net2), meta=dict(D=D, um=UM, cells=[[*np.round(c, 4).tolist(), *np.round(q[:, 2], 3).tolist(), round(float(a), 3)] for c, q, a in zip(C, Q, o)], platelets=[np.round(c, 4).tolist() for c in PL]))
