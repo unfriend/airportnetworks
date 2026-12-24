@@ -9,9 +9,10 @@
 // What is the same for the whole draw or needs no pixel's care is worked out at the corners: the cloth's axes turned (vMx, vMy, vMz),
 // that tenth of the sun (vLit), the wool's brightness (vKind.y), what is added to its colour (vCol: the reverse is hairier and paler; the grass while it grows out of it).
 const BLANKET_WORK = 'flat varying vec3 vMx, vMy, vMz, vLit;\n';
-const BLANKET_MOVE = BLANKET_WORK + `void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * 0.10;
-  float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = vec3(0.075, 0.055, 0.034) * u; vKind.y *= (1.43 + 0.85 * u) * uBorn;
+const BLANKET_MOVE = BLANKET_WORK + `uniform highp float uWoolly;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+  mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
+  float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = mix(vCol.rgb, vec3(0.075, 0.055, 0.034) * u, uWoolly); vKind.y *= (1.43 + 0.85 * u) * uBorn * uWoolly; vKind.w *= uWoolly;
 }`;
 const BLANKET_BODY = BLANKET_WORK + `uniform sampler2D uWool, uLie;
 void d3Body(inout Surf s, vec3 L) {
@@ -19,13 +20,11 @@ void d3Body(inout Surf s, vec3 L) {
   s.alb += texture2D(uWool, vUv * 8.0 + vKind.x * 0.578125).rgb * vKind.y; s.glow = s.alb * vLit;
   s.N = mix(s.N, vMx * h.x + vMy * (1.0 - 0.55 * dot(h, h)) + vMz * h.y, vKind.w); s.ao = mix(s.ao, f.y, vKind.w); s.sun = mix(s.sun, f.w, vKind.w);
 }`;
-// Far off the plain dry material does for the wool: under 60 px, where a tartan is one colour.
+// Far off, under 60 px, a tartan is one colour: there the wool keeps its corners' own colour and light (uWoolly 0), in the same program.
 // (soft: 'whole': in AR its share of a pixel is a share of its samples; no hole and no edge is cut into it, so whatever lies behind it costs nothing)
-const blanketFar = geo => D3.mat('dry', { geo, soft: 'whole', uniforms: { uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 const blanketMat = (geo, l) => {
-  if (l > 2) return blanketFar(geo);
   const wool = FORMS.tex('blanket.wool'), lie = FORMS.tex('blanket.light'); wool.wrapS = wool.wrapT = THREE.RepeatWrapping;
-  return D3.mat('dry', { geo, soft: 'whole', move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
+  return D3.mat('dry', { geo, soft: 'whole', morph: true, move: BLANKET_MOVE, body: BLANKET_BODY, uniforms: { uWool: { value: wool }, uLie: { value: lie }, uWoolly: { value: l > 2 ? 0 : 1 }, uGround: { value: new THREE.Vector4(.108, .176, .042, 1) } } });
 };
 // (the things have the person's material, one program for both: what skin has and wicker has not, light through it and the broad window's reflection, its uniforms take away)
 const blanketThings = geo => bodyWet(geo, { uHow: { value: new THREE.Vector3(1, 0, .28) }, uWrapA: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.x); } }, uWrapB: { v: new THREE.Vector3(), get value() { return this.v.setScalar(D3.u.uWrap.value.y); } }, uThruC: { value: new THREE.Vector3() }, uStrip: { value: new THREE.Vector4(0, 0, 0, 100) },

@@ -95,17 +95,18 @@ const D = run(`(() => {
   world.add(root, sets.scale.group);
   for (const k of DIVE_CHAIN) root.add(sets[k].group);
   diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, sets[k]])), root);
-  return { K, sets, world, root, done: FORMS.load(diveFiles(sets)) };
+  return { K, sets, world, root, done: FORMS.load([${args.includes('--shaders') ? '' : "'shaders', "}...diveFiles(sets)]) };
 })()`);
 { const t0 = Date.now(); while (!D.done()) { if (Date.now() - t0 > 60000) { bad('load', 'the data files are not in after 60 s'); process.exit(1); } await new Promise(r => setTimeout(r, 1)); } }
+// (the texts of data/shaders.bin at hand, as the story's load has them)
+if (!args.includes('--shaders')) run("D3.given(FORMS.table('shaders.list'), FORMS.table('shaders.of'))");
 // (every turn over before it begins: each call is one piece of a scene's build, the shortest a load's turn can be. OPEN: [level, piece, ms])
 const OPEN = []; run('(() => { if (D3.prep) while (!D3.prep()); diveGround(); DIVE_TURN.end = 0; })()');
 for (const k of G('DIVE_CHAIN')) { const step = run(`(K => diveBuild(K, '${k}'))`); for (let n = 0, more = true; more && n < 100000; n++) { const t0 = process.hrtime.bigint(); more = step(D.K); OPEN.push([k, n, Number(process.hrtime.bigint() - t0) / 1e6]); } }
 run('DIVE_TURN.end = Infinity');
 if (args.includes('--pieces')) { fs.writeSync(1, 'PIECES ' + JSON.stringify(OPEN.map(x => +x[2].toFixed(1))) + '\n'); process.exit(0); }   // (check O's own second and third go)
-// the texts of the programs as the card is given them, each once, and which each material's text comes to (src/shaders.mjs writes them to data/shaders.bin)
-const SHADERS = run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } return JSON.stringify({ list, of }); })()`);
-if (args.includes('--shaders')) { fs.writeSync(1, 'SHADERS ' + SHADERS + '\n'); process.exit(0); }
+// --shaders: the texts of the programs as the card is given them, each once, and which each material's text comes to, made here and not looked up (src/shaders.mjs writes them to data/shaders.bin; check R)
+if (args.includes('--shaders')) { fs.writeSync(1, 'SHADERS ' + run(`(() => { const list = [], at = new Map(), of = {}; for (const [k, L] of D3.leaned()) { const x = L.v + '|' + L.f; if (!at.has(x)) { at.set(x, list.length); list.push([L.v, L.f]); } of[k] = at.get(x); } return JSON.stringify({ list, of }); })()`) + '\n'); process.exit(0); }
 D.world.updateMatrixWorld(true);
 const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets, stubs = G('D3_STUBS');
 const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY'), apply = G('diveApply'), drawnAt = G('diveDrawn'), Dv = G('DIVE');
@@ -501,7 +502,7 @@ if (want('N')) {
 
 // ------------------------------------------------------------------------------------------------ O opening --
 if (want('R')) {
-  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(SHADERS), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
+  const f = path.join(pkg, 'data', 'shaders.bin'), b = fs.existsSync(f) ? zlib.gunzipSync(fs.readFileSync(f)) : null, T = b && JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).tables, N = JSON.parse(((spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shaders', '--bundle', bundle, '--pkg', pkg], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 28 }).stdout || '').match(/^SHADERS (.*)$/m) || [0, '{"list":[]}'])[1]), has = new Set(T ? T['shaders.list'].map(x => x.join('|')) : []), now = new Set(N.list.map(x => x.join('|')));
   const miss = [...now].filter(x => !has.has(x)).length, idle = [...has].filter(x => !now.has(x)).length;
   check('R', T && !miss && !idle && JSON.stringify(T['shaders.of']) === JSON.stringify(N.of), T ? `data/shaders.bin has the ${now.size} programs the levels draw with${miss ? `; ${miss} it does not have` : ''}${idle ? `; ${idle} nobody draws with` : ''}${miss || idle ? ': run node packages/dive3/src/shaders.mjs' : ''}` : 'no data/shaders.bin: run node packages/dive3/src/shaders.mjs');
 }

@@ -987,7 +987,7 @@ uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -1063,6 +1063,16 @@ vec3 d3Place(vec3 position) { return uBox0 + position * uBox1; }
 float d3Relief(float r) { return 1.0 - smoothstep(0.8 * uField, uField, r); }
 vec3 d3Ride(vec2 xz, float depth, float s) { return vec3(xz.x * s, uPlane - depth * s * d3Relief(length(xz) * s), xz.y * s); }
 vec3 d3Turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+
+#ifdef D3_CROWD
+vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
+#else
+#ifdef D3_STILL
+vec3 d3As(vec4 q, vec3 v) { return v; }
+#else
+vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
+#endif
+#endif
 `;
  const VMAIN=`
 attribute vec2 aN, aUv;
@@ -1082,7 +1092,7 @@ vec3 p = d3Place(position), n = d3Oct(aN), t = d3Tan(n, aBake.w);
 #ifdef D3_MORPH
 float mo = uMorph;
 #ifdef D3_GROWN
-mo *= smoothstep(0.0, 0.2, iWin.x - uZ);
+mo *= max(uFirst, smoothstep(0.0, 0.2, iWin.x - uZ));
 #endif
 p = mix(d3Place(aFrom), p, mo); n = normalize(mix(d3Oct(aFromN), n, mo) + vec3(1e-5));
 #endif
@@ -1094,7 +1104,7 @@ at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
 on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
 melt.y = max(melt.y, (iWin.y - uZ) / uSwapW);
 #ifdef D3_GROWN
-melt.x = min(melt.x, (iWin.x - uZ) / uSwapW);
+melt.x = min(melt.x, (iWin.x - uZ) / uSwapW + 9.0 * uFirst); b *= max(1.0 - uFirst, smoothstep(0.0, 0.3, iWin.x - uZ));
 #else
 b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
@@ -1109,18 +1119,18 @@ vL = p;
 vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
 #ifdef D3_RIDE
 
-vec3 r = at.xyz + d3Turn(q, p) * at.w, m = d3Turn(q, n), tv = d3Turn(q, t);
+vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
 float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
 vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
 #else
 mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
 #ifdef D3_CROWD
-vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3Turn(q, p) * sc;
+vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3As(q, p) * sc;
 #else
-vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3Turn(q, p) - uFoot) * sc;
+vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3As(q, p) - uFoot) * sc;
 #endif
-b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3Turn(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
-vec3 tv = A * d3Turn(q, t);
+b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3As(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
+vec3 tv = A * d3As(q, t);
 #endif
 vCol.rgb = mix(uGround.rgb, vCol.rgb, mix(1.0, b, uGround.w));
 #ifdef D3_PULL
@@ -1133,7 +1143,7 @@ d3Haze(vP, distance(vP, uSeat));
 { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
 #endif
 vV = eye - vP;
-vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
+vec4 qi = vec4(-q.xyz, q.w); vLV = d3As(qi, vV * A) / sc;
 #ifdef D3_TAN
 vT = tv;
 #endif
@@ -1156,12 +1166,12 @@ vGA = tv; vGB = cross(vN, vGA) * ga; vGA *= ga; vGx.x = 0.0;
 #else
 vec3 an = abs(n); vGx.x = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0);
 vec3 g1 = vGx.x < 0.5 ? vec3(0.0, 1.0, 0.0) : vGx.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-vGA = A * d3Turn(q, g1) * ga; vGB = A * d3Turn(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
+vGA = A * d3As(q, g1) * ga; vGB = A * d3As(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
 #endif
 #endif
 #ifdef D3_STRAND
 
-if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3Turn(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
+if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3As(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
 #endif
 gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
 
@@ -1463,6 +1473,7 @@ gl_FragColor = vec4(c, 1.0);
  if(crowd)is('D3_CROWD');
  if(morph)is('D3_MORPH');
  if(o.move)is('D3_MOVE');
+ if(!crowd&&!/\bq\s*(?:\.\w+\s*)?[-+*\/]?=[^=]/.test(o.move||''))is('D3_STILL');
  if(cut==='ride')is('D3_RIDE');
  if(cut==='plane')is('D3_PLANE');
  if(o.leave)is('D3_LEAVE');
@@ -1484,7 +1495,7 @@ gl_FragColor = vec4(c, 1.0);
  const box=(g&&g.userData.box)||[[0,0,0],[1,1,1]],flat=[box[0].x!==undefined?box[0].toArray():box[0],box[1].x!==undefined?box[1].toArray():box[1]];
  const U=Object.assign({},u,{
  uBox0:v3(...flat[0]),uBox1:v3(...flat[1]),uThickMax:v1((g&&g.userData.thickMax)||1),uFoot:v3(flat[0][0]+flat[1][0]/2,flat[0][1],flat[0][2]+flat[1][2]/2),
- uScale:v1(1),uField:v1(5),uBorn:v1(1),uMorph:v1(1),uSwap:v3(1,0,.03),uShare:v1(0),uGone:v1(1e4),uGround:v4(0,0,0,0),uGrainK:v1(3),uGrainA:v1(.5),uHollow:v2(.35,1/.35),
+ uScale:v1(1),uField:v1(5),uBorn:v1(1),uMorph:v1(1),uSwap:v3(1,0,.03),uShare:v1(0),uFirst:v1(0),uGone:v1(1e4),uGround:v4(0,0,0,0),uGrainK:v1(3),uGrainA:v1(.5),uHollow:v2(.35,1/.35),
  uCap:v4(.8,.7,.6,.22),uCapL:v4(.82,.73,.66,.006),uCapK:v1(cap?grainOf(g):1),uRod:v3(1,0,1),
  },fam==='lamp'?{uDot:v4(.01,1.5,24,1)}:null,own);
  const head=UNI+(F.half?'precision mediump float;\n':''),moveText=t=>t.replace('D3_MOVE_TEXT',()=>tidy(o.move));
@@ -1656,12 +1667,46 @@ gl_FragColor = vec4(c, 1.0);
  const line=w=>{let s='';for(const t of w)s+=(s&&EDGY.test(s[s.length-1])&&EDGY.test(t[0]))||(t[0]==='-'&&s.endsWith('-'))||(t[0]==='+'&&s.endsWith('+'))||(/^\d/.test(t)&&s.endsWith('.'))?' '+t:t;return s;};
  return{text:out.map(w=>line(w)+(w[w.length-1]===';'||w[w.length-1]==='}'?'':';')).join('\n')+'\n',read};
  }
+ const TYPES=/^(?:float|int|bool|[bi]?vec[234]|mat[34]|highp|mediump|lowp|const)$/,SETS_=/^[-+*\/]?=$/;
+ function trim(T,gone){
+ let i=0;const upto=(a,b)=>{const j=i;let d=0;do{if(T[i]===a)d++;else if(T[i]===b)d--;i++;}while(d);return T.slice(j,i);};
+ const block=()=>{i++;const l=[];while(T[i]!=='}')l.push(stmt());i++;return{b:l};};
+ const stmt=()=>{
+ if(T[i]==='{')return block();
+ if(T[i]==='if'||T[i]==='for'){const k=T[i++],c=upto('(',')'),a=stmt();let e=null;if(k==='if'&&T[i]==='else'){i++;e=stmt();}return{k,c,a,e};}
+ const j=i;while(T[i]!==';')i++;i++;const w=T.slice(j,i-1);let q=0;while(TYPES.test(w[q])||(q===0&&/^[A-Z]\w*$/.test(w[0])&&/^\w/.test(w[1]||'')))q++;
+ if(!q){let e=1;while(w[e]==='.'||w[e]==='[')e+=w[e]==='.'?2:w.indexOf(']',e)-e+1;return SETS_.test(w[e])?{w,to:w[0]}:{w};}
+ const l=[];let c=[],d=0;for(const t of w.slice(q)){if(t==='('||t==='[')d++;else if(t===')'||t===']')d--;if(t===','&&!d){l.push(c);c=[];}else c.push(t);}l.push(c);return{q:w.slice(0,q),l};
+ };
+ const P=[];while(i<T.length){const j=i;let d=0;while(T[i]!==';'&&!(T[i]==='{'&&T[j]!=='struct')){if(T[i]==='{'){upto('{','}');continue;}i++;}if(T[i]===';'){i++;P.push({w:T.slice(j,i)});}else{const h=T.slice(j,i);P.push({h,name:h[h.indexOf('(')-1],body:block()});}}
+ const F=P.filter(p=>p.body),names=w=>w.filter((t,k)=>/^[A-Za-z_]/.test(t)&&w[k-1]!=='.');
+ for(let more=true,impure=new Set();more;){
+ more=false;const own=new Map(F.map(f=>[f,new Set(names(f.h))])),walk=(n,f)=>{if(n.b)n.b.forEach(x=>walk(x,f));else if(n.k){f(n);walk(n.a,f);if(n.e)walk(n.e,f);}else f(n);};
+ for(const f of F)walk(f.body,n=>{if(n.l)for(const x of n.l)own.get(f).add(x[0]);});
+ impure=new Set(F.filter(f=>f.name==='main'||/\b(?:in)?out\b/.test(f.h.join(' '))).map(f=>f.name));const does=w=>w.some(t=>impure.has(t));
+ for(let on=true;on;){on=false;for(const f of F)if(!impure.has(f.name))walk(f.body,n=>{if(!impure.has(f.name)&&((n.to&&!own.get(f).has(n.to))||does(n.c||n.w||n.l.flat()))){impure.add(f.name);on=true;}});}
+ for(const f of F){
+ const read=new Set();let see=null;
+ for(const g of F)see=w=>{for(const t of names(w))if(g===f||!own.get(f).has(t))read.add(t);},walk(g.body,n=>{if(n.k)see(n.c);else if(n.l)n.l.forEach(x=>see(x.slice(1)));else see(n.to?n.w.slice(1):n.w);});
+ const args=f.h.slice(f.h.indexOf('(')),dead=t=>!read.has(t)&&!args.includes(t)&&t!=='gl_Position'&&t!=='gl_PointSize'&&(own.get(f).has(t)||gone(t));
+ const cut=n=>{
+ if(n.b){n.b=n.b.map(cut).filter(Boolean);return n.b.length?n:null;}
+ if(n.k){n.a=cut(n.a);if(n.e)n.e=cut(n.e);if(!n.a&&!n.e&&!does(n.c)){more=true;return null;}if(!n.a)n.a={b:[]};return n;}
+ if(n.l){const k=n.l.filter(x=>!(dead(x[0])&&!does(x)));if(k.length<n.l.length)more=true;n.l=k;return k.length?n:null;}
+ if(n.to?dead(n.to)&&!does(n.w):n.w[1]==='('&&F.some(g=>g.name===n.w[0])&&!does(n.w)){more=true;return null;}return n;
+ };
+ f.body=cut(f.body)||{b:[]};
+ }
+ }
+ const say=n=>(n.b?['{',...n.b.flatMap(say),'}']:n.k?[n.k,...n.c,...say(n.a),...(n.e?['else',...say(n.e)]:[])]:n.l?[...n.q,...n.l.flatMap((x,k)=>(k?[',',...x]:x)),';']:[...n.w,';']);
+ return P.flatMap(p=>(p.body?[...p.h,...say(p.body)]:p.w));
+ }
  let half=null;
  function lean(m){
  const d=m.userData.d3;if(!d||d.defs||!m.isRawShaderMaterial)return false;
  const key=sum(JSON.stringify(m.defines)+m.vertexShader+m.fragmentShader);let L=LEAN.get(key);
  if(!L&&!(half&&half.key===key)){half={key,f:shake(words(m.fragmentShader,m.defines))};return true;}
- if(!L){const f=half.f;half=null;LEAN.set(key,L={f:f.text,v:shake(words(m.vertexShader,m.defines),n=>n!=='d3Out'&&!f.read.has(n)).text});}
+ if(!L){const f=half.f;half=null;LEAN.set(key,L={f:f.text,v:shake(trim(words(m.vertexShader,m.defines),n=>!f.read.has(n)),n=>!f.read.has(n)).text});}
  d.defs=m.defines;m.defines={};m.vertexShader=L.v;m.fragmentShader=L.f;return false;
  }
  const WIDTH={float:1,bool:1,int:1,vec2:2,vec3:3,vec4:4,bvec2:2,bvec3:3,mat3:9,mat4:16,void:0,sampler2D:0,sampler2DArray:0};
@@ -2912,9 +2957,10 @@ SETS.picnic=function(K){
  ]});
 };
 const BLANKET_WORK='flat varying vec3 vMx, vMy, vMz, vLit;\n';
-const BLANKET_MOVE=BLANKET_WORK+`void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * 0.10;
-float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = vec3(0.075, 0.055, 0.034) * u; vKind.y *= (1.43 + 0.85 * u) * uBorn;
+const BLANKET_MOVE=BLANKET_WORK+`uniform highp float uWoolly;
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+mat3 A = mat3(uCI) * mat3(modelMatrix); vMx = normalize(A[0]); vMy = normalize(A[1]); vMz = normalize(A[2]); vLit = uKeyC * (0.10 * uWoolly);
+float u = step(abs(vKind.x - 1.0), 0.5); vCol.rgb = mix(vCol.rgb, vec3(0.075, 0.055, 0.034) * u, uWoolly); vKind.y *= (1.43 + 0.85 * u) * uBorn * uWoolly; vKind.w *= uWoolly;
 }`;
 const BLANKET_BODY=BLANKET_WORK+`uniform sampler2D uWool, uLie;
 void d3Body(inout Surf s, vec3 L) {
@@ -2922,11 +2968,9 @@ vec4 f = texture2D(uLie, vUv); vec2 h = f.xz * 2.0 - 1.0;
 s.alb += texture2D(uWool, vUv * 8.0 + vKind.x * 0.578125).rgb * vKind.y; s.glow = s.alb * vLit;
 s.N = mix(s.N, vMx * h.x + vMy * (1.0 - 0.55 * dot(h, h)) + vMz * h.y, vKind.w); s.ao = mix(s.ao, f.y, vKind.w); s.sun = mix(s.sun, f.w, vKind.w);
 }`;
-const blanketFar=geo=>D3.mat('dry',{geo,soft:'whole',uniforms:{uGround:{value:new THREE.Vector4(.108,.176,.042,1)}}});
 const blanketMat=(geo,l)=>{
- if(l>2)return blanketFar(geo);
  const wool=FORMS.tex('blanket.wool'),lie=FORMS.tex('blanket.light');wool.wrapS=wool.wrapT=THREE.RepeatWrapping;
- return D3.mat('dry',{geo,soft:'whole',move:BLANKET_MOVE,body:BLANKET_BODY,uniforms:{uWool:{value:wool},uLie:{value:lie},uGround:{value:new THREE.Vector4(.108,.176,.042,1)}}});
+ return D3.mat('dry',{geo,soft:'whole',morph:true,move:BLANKET_MOVE,body:BLANKET_BODY,uniforms:{uWool:{value:wool},uLie:{value:lie},uWoolly:{value:l>2?0:1},uGround:{value:new THREE.Vector4(.108,.176,.042,1)}}});
 };
 const blanketThings=geo=>bodyWet(geo,{uHow:{value:new THREE.Vector3(1,0,.28)},uWrapA:{v:new THREE.Vector3(),get value(){return this.v.setScalar(D3.u.uWrap.value.x);}},uWrapB:{v:new THREE.Vector3(),get value(){return this.v.setScalar(D3.u.uWrap.value.y);}},uThruC:{value:new THREE.Vector3()},uStrip:{value:new THREE.Vector4(0,0,0,100)},
  uGrainK:{value:46},uGrainA:{value:.45},uGround:{value:new THREE.Vector4(.108,.176,.042,1)}});
@@ -3280,7 +3324,7 @@ const LOB_UM=.01,LOB_V0=.12,LOB_VEIN=.65,LOB_ROWS=3000;
 const LOB_MOVE=LOB_EDGE.glsl+LOB_RIM+LOB_RISE+'uniform vec3 uWall;'+LOB_TONE+`
 uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uPale, uKey, uBodySky, uBodyRim, uBodyA, uBodyB, uKeyC, uFillA, uFillB, uWrapA, uWrapB; uniform vec2 uWrap; uniform vec4 uStrip; uniform sampler2D uSkin; uniform highp vec3 uSeat; uniform float uRoofed; uniform vec3 uLamp;
 varying highp vec4 vUvs; varying vec4 vWay, vLob, vHalf; float lobSeen = 1.0;
-uniform highp vec2 uRing, uRed; uniform float uPlain;
+uniform highp vec2 uRing, uRed; uniform highp float uPlain, uEarly;
 vec3 lobSide(float a, float row) {
 float k = floor(a), y = (row + 0.5) / ${LOB_ROWS.toFixed(1)}; vec4 p = texture(uSides, vec2((k + 0.5) * 0.125, y)), q = texture(uSides, vec2((k + 1.5) * 0.125, y));
 a -= k; vec2 d = q.xy - p.xy; float l = length(d); return vec3(mix(p.xy, q.xy, a), a < 0.5 ? a * l / max(p.z, 0.35) : (1.0 - a) * l / max(q.z, 0.35));
@@ -3317,15 +3361,11 @@ vUvs.xy = vec2(0.25 + 0.5 * (kind - 2.0), 1.25) + (vWay.xz * u.x + vWay.yw * u.y
 }
 vUvs.yw *= ${(1024/1536).toFixed(6)};
 
-#ifdef D3_EARLY
-vUvs = vec4(c * ${(1/560).toFixed(8)} + 0.5, 0.0, 0.0);
-#endif
+if (uEarly > 0.5) vUvs = vec4(c * ${(1/560).toFixed(8)} + 0.5, 0.0, 0.0);
 
 
 vLob.x = lobPx(S, far); float K = own * smoothstep(1.2, 10.0, vLob.x); vLob.y = 0.5 + 0.25 * vLob.x; vLob.z = K; vLob.w = 0.33 * own * smoothstep(1.02, 0.62, t) * (1.0 - K) * uPlain; vWay *= 1.15 * K; vKind.x = (0.12 + 0.88 * own) * (0.35 + 0.65 * K) * uPlain; if (uRoof.x > 0.0) vKind.x *= 0.45;
-#ifdef D3_EARLY
-vWay.x = -0.60 * uPlain; vKind.x = 0.75 * uPlain;
-#endif
+if (uEarly > 0.5) { vWay.x = -0.60 * uPlain; vKind.x = 0.75 * uPlain; }
 vKind.z = 0.5 - 0.5 * vKind.x;
 
 float rim = smoothstep(0.45, 1.0, t), even = lobEven(c), z = r / w, x = clamp(t * 2.2 - 1.2, 0.0, 1.0), y = clamp(1.28 - 0.28 * z, 0.0, 1.0), open = uRoof.x > 0.0 ? 0.0 : smoothstep(1.5, 7.0, vLob.x * w * 3.1), lip = clamp(3.0 - 2.0 * z, 0.0, 1.0) * smoothstep(0.6, 1.0, z) * own * open; vec3 tone = lobTone(c, t, iTint.r, rim, even), n0 = n;
@@ -3340,20 +3380,21 @@ vCol.a = 1.0; vBake.x = 1.0 - 0.22 * g * smoothstep(0.0, 0.5, uForm.x * calm); a
 }`;
 const LOB_THIN=m=>{m.vertexShader=m.vertexShader.replace(/}\s*$/,'  vMelt = min(vMelt, lobSeen);\n}\n');return m;};
 const LOB_BODY=`
-uniform sampler2D uPlan, uSlope, uComb, uRamp; uniform highp vec4 uChan; uniform vec3 uBlood; uniform float uDeepOf; uniform vec4 uGleam;
+uniform sampler2D uPlan, uSlope, uRamp; uniform highp vec4 uChan; uniform vec3 uBlood; uniform highp float uDeepOf, uEarly; uniform vec4 uGleam;
 varying highp vec4 vUvs; varying vec4 vWay, vLob, vHalf;
 void d3Body(inout Surf s, vec3 L) {
 if (vHalf.w < 0.5) discard;
-#ifdef D3_EARLY
-vec4 g = texture(uComb, vUvs.xy), r = texture(uRamp, vec2(vKind.w + 0.35 * g.a, uDeepOf)); s.N.xz += (g.rg - 0.5) * vWay.x;
+vec4 g = texture(uSlope, vUvs.xy);
+if (uEarly > 0.5) {
+vec4 r = texture(uRamp, vec2(vKind.w + 0.35 * g.a, uDeepOf)); s.N.xz += (g.rg - 0.5) * vWay.x;
 s.alb *= (g.baa * vKind.x + vKind.z) * (r.rgb + r.a * vKind.y);
 float h = max(dot(s.N, vHalf.xyz), 0.0); h *= h; h *= h; h *= h; s.glow = s.alb * (h * uGleam.w); h *= h; h *= h; h *= h; s.glow += uGleam.rgb * h;
-#else
-vec4 g = texture(uSlope, vUvs.xy); float c = clamp(vLob.y - g.a * vLob.x, 0.0, 1.0); vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c), r = texture(uRamp, vec2(vKind.w + 0.35 * t.g, uDeepOf));
+} else {
+float c = clamp(vLob.y - g.a * vLob.x, 0.0, 1.0); vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c), r = texture(uRamp, vec2(vKind.w + 0.35 * t.g, uDeepOf));
 s.N.xz += vWay.xy * (g.r - 0.5) + vWay.zw * (g.g - 0.5);
 s.alb = (vec3(t.rg, max(t.r, t.g)) * vKind.x + vKind.z) * mix(s.alb * (r.rgb + r.a * vKind.y), uBlood * clamp(vLob.y - t.a * vLob.x, uChan.w, 0.88), c * vLob.z + vLob.w);
 float h = dot(s.N, vHalf.xyz); h *= h; h *= h; h *= h; s.glow = s.alb * h;
-#endif
+}
 }`;
 const LOB_RAMP={FROM:-1.65,STEP:.1,W:32,H:17,at:Z=>((LOB_RAMP.FROM-Z)/LOB_RAMP.STEP+.5)/LOB_RAMP.H,
  make(){
@@ -3432,11 +3473,11 @@ SETS.lobule=function(K){
  const V2=(x,y)=>({value:new THREE.Vector2(x,y)}),V3=h=>({value:new THREE.Vector3(...D3.lin(h))}),V4=(x,y,z,w)=>({value:new THREE.Vector4(x,y,z,w)});
  const WALLS={value:new THREE.Vector3()},WALLA=new THREE.Vector3(...D3.lin('#944840')),WALLB=new THREE.Vector3(...D3.lin('#9e554c')),WALLC=new THREE.Vector3(...D3.lin('#965249')),BLOOD={value:new THREE.Vector3()},THINB=new THREE.Vector3(...D3.lin('#ae4a48')),DEEPB=new THREE.Vector3(...D3.lin('#74141c')),NEARB=new THREE.Vector3(...D3.lin('#5c1016'));
  const N={uScale:{value:1},uField:{value:1e6},uGone:{value:1e4},uSides:{value:null},uPlan:{value:null},uSlope:{value:null},uPort:{value:null},uForm:V4(0,0,0,0),uCalm:V2(0,1e-3),uRing:V2(-1,1),uCap:V4(1,0,0,0),uCapsule:{value:new THREE.Vector3()},uSkin:{value:null},uPull:{value:0},uGloss:{value:0},uSink:{value:0},uChan:V4(0,0,0,.3),uBox:{value:new THREE.Vector3()},uPix:{value:1},uMed:V4(0,0,0,0),uTop:{value:new THREE.Vector3()},uFront:{value:-1e6},
- uLamp:LOB_GLEAM.uLamp,uGleam:LOB_GLEAM.uGleam,uComb:{value:null},uRamp:{value:LOB_RAMP.make()},uDeepOf:{value:0},uPlain:{value:1},uRoofed:{value:1},uRed:V2(1,0),uWall:WALLS,uBlood:BLOOD,uDeep:V3('#74151f'),uPale:V3('#cf8e82')};
+ uLamp:LOB_GLEAM.uLamp,uGleam:LOB_GLEAM.uGleam,uComb:{value:null},uRamp:{value:LOB_RAMP.make()},uDeepOf:{value:0},uPlain:{value:1},uEarly:{value:0},uRoofed:{value:1},uRed:V2(1,0),uWall:WALLS,uBlood:BLOOD,uDeep:V3('#74151f'),uPale:V3('#cf8e82')};
  {const m={uniforms:{uFillA:1,uFillB:1,uSky:1,uRim:1}};BODY_FAR.own([m]);Object.assign(N,{uBodyA:m.uniforms.uFillA,uBodyB:m.uniforms.uFillB,uBodySky:m.uniforms.uSky,uBodyRim:m.uniforms.uRim});}
  const RED3=new THREE.Vector3(),RED4=new THREE.Vector4();
  const BARE=-3.86,DOWN=new THREE.Vector3(1,-1,1),TUBES=[0,1,2,3,4].map(()=>({value:new THREE.Matrix4()}));
- let field=null,wells=null,groups=null,floor=null,cells=null,roof=null,early=null,late=null;
+ let field=null,wells=null,groups=null,floor=null,cells=null,roof=null,slope=null;
  function*sides(){
  const c=FORMS.crowd('lob.sides'),d=new Float32Array(4*9*LOB_ROWS);
  for(let i=0;i<c.n;i++){if(i%256===255)yield;const row=c.pos[4*i],k=c.pos[4*i+1];for(let j=0;j<2;j++)for(const o of k+j?[k+j]:[0,8]){const at=4*(9*row+o);d[at]=c.quat[4*i+2*j]/32767*14;d[at+1]=c.quat[4*i+2*j+1]/32767*14;d[at+2]=1.6*c.tint[4*i+j]/255;}}
@@ -3459,11 +3500,10 @@ SETS.lobule=function(K){
  return Object.assign(set,{
  L,Lkey,child:diveChild('lobule'),files:['tissue','cells','organs'],far:null,labels:[],prime:[],
  *build(K2,F){
- N.uSides.value=yield*sides();yield;N.uComb.value=plain('organs.comb',THREE.MirroredRepeatWrapping);N.uPlan.value=plain('lob.plan');N.uSlope.value=plain('lob.slope');N.uPort.value=plain('lob.port');{const t=N.uSkin.value=plain('lob.skin');t.wrapS=THREE.ClampToEdgeWrapping;}{const a=FORMS.anchor('lob');N.uBox.value.set(a.x,a.z,a.w);}FORMS.anchor('tubes').v.forEach((l,i)=>TUBES[i].value.fromArray(l.flat()));yield;
+ N.uSides.value=yield*sides();yield;N.uComb.value=plain('organs.comb',THREE.MirroredRepeatWrapping);N.uPlan.value=plain('lob.plan');slope=N.uSlope.value=plain('lob.slope');N.uPort.value=plain('lob.port');{const t=N.uSkin.value=plain('lob.skin');t.wrapS=THREE.ClampToEdgeWrapping;}{const a=FORMS.anchor('lob');N.uBox.value.set(a.x,a.z,a.w);}FORMS.anchor('tubes').v.forEach((l,i)=>TUBES[i].value.fromArray(l.flat()));yield;
  const wide=function*(name,size){const q=lobWide(name,U0,size),c=FORMS.crowd(name),n=c.n,L=FORMS.levels(c.of),w=new Float64Array(n*L);for(let i=0;i<n;i++){if(i%32===31)yield;for(let l=0;l<L;l++)w[L*i+l]=q(i,l);}return(i,l)=>w[L*i+l];};
  const wf=yield*wide('lob.field',i=>(i?1e-3:3e-3));yield*FORMS.sort('lob.field',wf);
  field=lobOne(FORMS.swarm('lob.field',yield*diveMats('lob.field',l=>{const m=D3.mat('dry',{geo:FORMS.geo('lob.tile',l),crowd:true,cut:'ride',move:LOB_MOVE,body:LOB_BODY,uniforms:Object.assign({},N)});set.mats.push(m);return LOB_THIN(LOB_EDGE.on1(m));}),wf));
- late=field.children.map(o=>o.material);early=late.map(a=>{const m=a.clone();m.uniforms=a.uniforms;m.userData=Object.assign({},a.userData,{d3:Object.assign({},a.userData.d3)});m.defines=Object.assign({},a.defines,{D3_EARLY:1});set.mats.push(m);return m;});yield;
  set.group.add(field);field.traverse(o=>{if(o.isMesh)set.prime.push(o.geometry);});yield;
  const ww=yield*wide('lob.wells',i=>2.6e-4*FORMS.crowd('lob.wells').quat[4*i+3]/32767);yield*FORMS.sort('lob.wells',ww);
  wells=lobOne(FORMS.swarm('lob.wells',yield*diveMats('lob.wells',l=>{const m=LOB_FLATV(LOB_EDGE.on1(LOB_PULLED(D3.mat('dry',{geo:FORMS.geo('lob.well',l),crowd:true,cut:'ride',move:LOB_WELL,body:LOB_WELL_BODY,uniforms:Object.assign({},N,{uPale:V3('#99463f')})}))));set.mats.push(m);return m;}),ww));set.group.add(wells);wells.traverse(o=>{if(o.isMesh)set.prime.push(o.geometry);});yield;
@@ -3476,7 +3516,7 @@ SETS.lobule=function(K){
  const I=Array.from({length:c.n},(_,i)=>i).filter(i=>near[i]<250).sort((a,b)=>near[a]-near[b]),n=I.length,A={};yield;
  for(const[k,a,size]of[['iPos',c.pos,4],['iQuat',c.quat,4],['iTint',c.tint,4]]){const like=field.children[0].geometry.attributes[k],o=new a.constructor(size*n);I.forEach((i,j)=>{for(let e=0;e<size;e++)o[size*j+e]=a[size*i+e];});A[k]=new THREE.InstancedBufferAttribute(o,size,like.normalized);}
  A.iWin=new THREE.InstancedBufferAttribute(Float32Array.from({length:2*n},(_,i)=>(i&1?-99:9)),2);yield;
- const u=Object.assign({},N,{uScale:{value:1},uForm:V4(0,0,0,0),uCalm:V2(0,1e-3),uRing:V2(13,1),uCap:V4(1e6,0,0,0),uPix:{value:1},uFront:{value:-1e6},uWall:{value:new THREE.Vector3()},uBlood:{value:new THREE.Vector3()},uDeep:{value:new THREE.Vector3()},uKey:{value:new THREE.Vector3()},uFillB:{value:new THREE.Vector3()},uShare:{value:1},uClose:V2(1e3,2e3),uRoofed:{value:1}});u.uLamp=u.uKey;
+ const u=Object.assign({},N,{uScale:{value:1},uForm:V4(0,0,0,0),uCalm:V2(0,1e-3),uRing:V2(13,1),uCap:V4(1e6,0,0,0),uPix:{value:1},uFront:{value:-1e6},uWall:{value:new THREE.Vector3()},uBlood:{value:new THREE.Vector3()},uDeep:{value:new THREE.Vector3()},uKey:{value:new THREE.Vector3()},uFillB:{value:new THREE.Vector3()},uShare:{value:1},uClose:V2(1e3,2e3),uRoofed:{value:1},uEarly:{value:0}});u.uLamp=u.uKey;
  roof={far:Float64Array.from(I,i=>near[i]),u,bend:{value:new THREE.Vector2(6,13)},all:[],on:null,n:0};
  for(const l of LOB_ROOF.LEVELS){const t=FORMS.geo('lob.tile',l),g=new THREE.InstancedBufferGeometry();{const q=t.index.array.slice();for(let i=0;i<q.length;i+=3){const a=q[i];q[i]=q[i+1];q[i+1]=a;}g.setIndex(new THREE.BufferAttribute(q,1));}
  for(const k in t.attributes)g.setAttribute(k,t.attributes[k]);for(const k in A)g.setAttribute(k,A[k]);g.userData=Object.assign({},t.userData,{leave:null});g.boundingSphere=t.boundingSphere;g.instanceCount=0;
@@ -3495,7 +3535,7 @@ SETS.lobule=function(K){
  BLOOD.value.copy(THINB).lerp(DEEPB,sm(-2.5,-3.15,Z)).lerp(NEARB,sm(-3.0,-3.5,Z));
  {const h=dc+.2*Math.pow(10,Z);{const k=sm(-1.36,-1.6,Z);N.uCapsule.value.set(1-.1*k,1-.3*sm(-1.35,-1.7,Z),(1-.25*k)/(1-.1*k));}N.uCap.value.set(Math.max(1e-3,R),1-sm(-2.3,-2.6,Z),-1.9+5.4*sm(-1.52,-2.04,Z)+60*sm(-1.92,-2.3,Z),.5*Math.pow(10,Z)/h);}
  N.uGloss.value=1-sm(-1.8,-2.2,Z);
- {const e=Z>-1.94;N.uPlain.value=e?1-sm(-1.72,-1.94,Z):sm(-1.94,-2.12,Z);N.uDeepOf.value=LOB_RAMP.at(Z);for(const[i,o]of field.children.entries())o.material=(e?early:late)[i];}
+ {const e=Z>-1.94;N.uPlain.value=e?1-sm(-1.72,-1.94,Z):sm(-1.94,-2.12,Z);N.uEarly.value=e?1:0;N.uSlope.value=e?N.uComb.value:slope;N.uDeepOf.value=LOB_RAMP.at(Z);}
  N.uChan.value.set(0,0,0,.42);N.uRoofed.value=DIVE.ar?1-sm(BARE+.12,BARE,Z):1;
  WALLS.value.copy(WALLA).lerp(WALLB,sm(-2.0,-2.8,Z)).lerp(WALLC,sm(-2.95,-3.4,Z)*(DIVE.xr?1.5:1));N.uPix.value=H/3.86/CELL_WIN.wide(Z);N.uPull.value=Math.min(.05,.006+.05*s);
  N.uRed.value.set(.24-.24*sm(-3.05,-3.4,Z),52360*2.5e-5*t%6.2831853);
@@ -4030,7 +4070,7 @@ function*dnaCrowd(name,o){
  for(let i=0;i<c.n;i++){if(i%8===7)yield;const p=[c.pos[4*i],c.pos[4*i+1],c.pos[4*i+2]];W.push({s:P.map((px,l)=>(o.may&&!o.may(i,l)?-99:o.from?o.from(i,l,p):dnaFrom(p,o.size,px))),out:Math.max(dnaTill(p,o.r),o.till?o.till(i):-99)});}
  for(let l=0;l<=last;l++){
  const I=[];for(let i=0;i<c.n;i++){const w=W[i],a=w.s[l],b=Math.max(w.out,...w.s.slice(0,l));if(a>b&&a>-90)I.push([i,a,b]);}
- yield;const r=yield*dnaRuns(`${name} ${l}`,FORMS.geo(c.of,l),I,{iPos:[4,i=>four(c.pos,i)],iQuat:[4,i=>four(c.quat,i),c.quat.constructor,true],iTint:[4,i=>four(c.tint,i),c.tint.constructor,true],iWin:[2,(i,e)=>[e[1],e[2]]]},g=>{const m=o.mat(l,g);if(l<last||o.all){m.defines.D3_GROWN=1;m.needsUpdate=true;}return m;},(o.order||0)+.01*(last-l),o.over);if(r)L.push(r);
+ yield;const r=yield*dnaRuns(`${name} ${l}`,FORMS.geo(c.of,l),I,{iPos:[4,i=>four(c.pos,i)],iQuat:[4,i=>four(c.quat,i),c.quat.constructor,true],iTint:[4,i=>four(c.tint,i),c.tint.constructor,true],iWin:[2,(i,e)=>[e[1],e[2]]]},g=>{const m=o.mat(l,g);m.defines.D3_GROWN=1;if(l===last&&!o.all)m.uniforms.uFirst.value=1;return m;},(o.order||0)+.01*(last-l),o.over);if(r)L.push(r);
  }
  return dnaPart(L,{of:c.of,P});
 }
@@ -4195,7 +4235,7 @@ function*dnaFar(){
 SETS.chromatin=function(K){
  const S=PL.dna.spools[0];
  return dnaSet(K,'chromatin',{
- parts:()=>[()=>dnaBeads(['dna.spools','dna.more']),()=>dnaLinks(['dna.links']),()=>dnaCrowd('dna.readers',{size:14,r:9,order:1,mat:(l,geo)=>dnaMat(geo,'dry','#define DNA_REST 0.4\n'+DNA_BODY,DNA_PLAIN,null,null,dnaKnobbly())}),dnaFar,()=>dnaAround(dnaBeads(['dna.over'])),()=>dnaAround(dnaLinks(['dna.over.links']))],
+ parts:()=>[()=>dnaBeads(['dna.spools','dna.more']),()=>dnaLinks(['dna.links']),()=>dnaCrowd('dna.readers',{size:14,r:9,order:1,mat:(l,geo)=>dnaMat(geo,'dry','#define DNA_REST 0.4\n'+DNA_BODY,DNA_PLAIN,null,null,{...dnaKnobbly(),morph:true})}),dnaFar,()=>dnaAround(dnaBeads(['dna.over'])),()=>dnaAround(dnaLinks(['dna.over.links']))],
  models(Z,P){
  const at=(p,size,of,name,life)=>{const px=dnaPx(p,size,Z),Q=of.P,gone=Z<dnaTill(p,size/2);return{name,px,level:gone?-1:dnaLevel(px,Q,Q[Q.length-1]),levels:Q.map((q,l)=>({px:q,tris:of.tris?of.tris[l]:FORMS.geo(of.of,l).userData.tris})),here:!gone,life};};
  return[at(S.at,11,P[0],'dna.spool',true),at(PL.dna.reader.at,14,P[2],'dna.reader',true),at([12,-1,-40],2.2,P[1],'dna.chain',true)];

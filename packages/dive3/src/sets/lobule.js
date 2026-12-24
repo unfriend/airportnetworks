@@ -15,7 +15,7 @@ const LOB_UM = .01, LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 3000;
 const LOB_MOVE = LOB_EDGE.glsl + LOB_RIM + LOB_RISE + 'uniform vec3 uWall;' + LOB_TONE + `
 uniform highp sampler2D uSides; uniform highp vec4 uForm; uniform highp vec3 uBox; uniform highp vec2 uCalm; uniform vec3 uPale, uKey, uBodySky, uBodyRim, uBodyA, uBodyB, uKeyC, uFillA, uFillB, uWrapA, uWrapB; uniform vec2 uWrap; uniform vec4 uStrip; uniform sampler2D uSkin; uniform highp vec3 uSeat; uniform float uRoofed; uniform vec3 uLamp;
 varying highp vec4 vUvs; varying vec4 vWay, vLob, vHalf; float lobSeen = 1.0;
-uniform highp vec2 uRing, uRed; uniform float uPlain;
+uniform highp vec2 uRing, uRed; uniform highp float uPlain, uEarly;
 vec3 lobSide(float a, float row) {
   float k = floor(a), y = (row + 0.5) / ${LOB_ROWS.toFixed(1)}; vec4 p = texture(uSides, vec2((k + 0.5) * 0.125, y)), q = texture(uSides, vec2((k + 1.5) * 0.125, y));
   a -= k; vec2 d = q.xy - p.xy; float l = length(d); return vec3(mix(p.xy, q.xy, a), a < 0.5 ? a * l / max(p.z, 0.35) : (1.0 - a) * l / max(q.z, 0.35));   // (z: how far along the border from the nearer island, in its size)
@@ -51,16 +51,12 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     vUvs.xy = vec2(0.25 + 0.5 * (kind - 2.0), 1.25) + (vWay.xz * u.x + vWay.yw * u.y) * ((r < w ? 65.0 * r / w : 65.0 + 455.0 * t) * ${(246 / 520 / 1024).toFixed(8)}); vUvs.zw = (vWay.xz * look.x + vWay.yw * look.y) * (4.55 / (Rc - w) * ${(246 / 520 / 1024).toFixed(8)});
   }
   vUvs.yw *= ${(1024 / 1536).toFixed(6)};
-  // (D3_EARLY: while the pattern is finer than a pixel the ground wears the liver's own marbling, sets/liver.js, the very same as beyond the cut's edge; uPlain: how plain that is, and after it the lobules' own)
-#ifdef D3_EARLY
-  vUvs = vec4(c * ${(1 / 560).toFixed(8)} + 0.5, 0.0, 0.0);
-#endif
+  // (uEarly: while the pattern is finer than a pixel the ground wears the liver's own marbling, sets/liver.js, the very same as beyond the cut's edge; uPlain: how plain that is, and after it the lobules' own)
+  if (uEarly > 0.5) vUvs = vec4(c * ${(1 / 560).toFixed(8)} + 0.5, 0.0, 0.0);
   // (vLob: how many pixels 32 um are, seen along the ground fewer, so that a channel's edge is softer there; its edge's middle; how much of the channels is seen
   // at all: thinner than about two pixels they go over into the colour of all of them together, .w; vKind.x, .z: as much of the cells' tints, and what stands for the rest)
   vLob.x = lobPx(S, far); float K = own * smoothstep(1.2, 10.0, vLob.x); vLob.y = 0.5 + 0.25 * vLob.x; vLob.z = K; vLob.w = 0.33 * own * smoothstep(1.02, 0.62, t) * (1.0 - K) * uPlain; vWay *= 1.15 * K; vKind.x = (0.12 + 0.88 * own) * (0.35 + 0.65 * K) * uPlain; if (uRoof.x > 0.0) vKind.x *= 0.45;
-#ifdef D3_EARLY
-  vWay.x = -0.60 * uPlain; vKind.x = 0.75 * uPlain;
-#endif
+  if (uEarly > 0.5) { vWay.x = -0.60 * uPlain; vKind.x = 0.75 * uPlain; }
   vKind.z = 0.5 - 0.5 * vKind.x;
   // (a low cushion with a dip about its vein, and a rolled lip round that: here only as a tilt of the light)
   float rim = smoothstep(0.45, 1.0, t), even = lobEven(c), z = r / w, x = clamp(t * 2.2 - 1.2, 0.0, 1.0), y = clamp(1.28 - 0.28 * z, 0.0, 1.0), open = uRoof.x > 0.0 ? 0.0 : smoothstep(1.5, 7.0, vLob.x * w * 3.1), lip = clamp(3.0 - 2.0 * z, 0.0, 1.0) * smoothstep(0.6, 1.0, z) * own * open; vec3 tone = lobTone(c, t, iTint.r, rim, even), n0 = n;
@@ -81,20 +77,21 @@ const LOB_THIN = m => { m.vertexShader = m.vertexShader.replace(/}\s*$/, '  vMel
 // lobe of the key as sheen (the wet family would cost 70 more a pixel).
 // uRamp: what a lobule's colour is times, from its middle (darker, redder, unevenly so, and right over its vein a deep red that shines through from below) to its border (paler, by vKind.y, in places): a row a depth (LOB_RAMP)
 const LOB_BODY = `
-uniform sampler2D uPlan, uSlope, uComb, uRamp; uniform highp vec4 uChan; uniform vec3 uBlood; uniform float uDeepOf; uniform vec4 uGleam;
+uniform sampler2D uPlan, uSlope, uRamp; uniform highp vec4 uChan; uniform vec3 uBlood; uniform highp float uDeepOf, uEarly; uniform vec4 uGleam;
 varying highp vec4 vUvs; varying vec4 vWay, vLob, vHalf;
 void d3Body(inout Surf s, vec3 L) {
   if (vHalf.w < 0.5) discard;
-#ifdef D3_EARLY
-  vec4 g = texture(uComb, vUvs.xy), r = texture(uRamp, vec2(vKind.w + 0.35 * g.a, uDeepOf)); s.N.xz += (g.rg - 0.5) * vWay.x;
+  vec4 g = texture(uSlope, vUvs.xy);   // (while uEarly the picture of the liver's marbling hangs there: one read, whichever look it is)
+  if (uEarly > 0.5) {
+  vec4 r = texture(uRamp, vec2(vKind.w + 0.35 * g.a, uDeepOf)); s.N.xz += (g.rg - 0.5) * vWay.x;
   s.alb *= (g.baa * vKind.x + vKind.z) * (r.rgb + r.a * vKind.y);
   float h = max(dot(s.N, vHalf.xyz), 0.0); h *= h; h *= h; h *= h; s.glow = s.alb * (h * uGleam.w); h *= h; h *= h; h *= h; s.glow += uGleam.rgb * h;
-#else
-  vec4 g = texture(uSlope, vUvs.xy); float c = clamp(vLob.y - g.a * vLob.x, 0.0, 1.0); vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c), r = texture(uRamp, vec2(vKind.w + 0.35 * t.g, uDeepOf));
+  } else {
+  float c = clamp(vLob.y - g.a * vLob.x, 0.0, 1.0); vec4 t = texture(uPlan, vUvs.xy + vUvs.zw * c), r = texture(uRamp, vec2(vKind.w + 0.35 * t.g, uDeepOf));
   s.N.xz += vWay.xy * (g.r - 0.5) + vWay.zw * (g.g - 0.5);
   s.alb = (vec3(t.rg, max(t.r, t.g)) * vKind.x + vKind.z) * mix(s.alb * (r.rgb + r.a * vKind.y), uBlood * clamp(vLob.y - t.a * vLob.x, uChan.w, 0.88), c * vLob.z + vLob.w);
   float h = dot(s.N, vHalf.xyz); h *= h; h *= h; h *= h; s.glow = s.alb * h;
-#endif
+  }
 }`;
 // (the ramp: t across, a row each 0.1 of Z from -1.65: how plain it is that each lobule has a darker middle, that some borders are pale: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through)
 const LOB_RAMP = { FROM: -1.65, STEP: .1, W: 32, H: 17, at: Z => ((LOB_RAMP.FROM - Z) / LOB_RAMP.STEP + .5) / LOB_RAMP.H,
@@ -202,11 +199,11 @@ SETS.lobule = function (K) {
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
   const WALLS = { value: new THREE.Vector3() }, WALLA = new THREE.Vector3(...D3.lin('#944840')), WALLB = new THREE.Vector3(...D3.lin('#9e554c')), WALLC = new THREE.Vector3(...D3.lin('#965249')), BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#74141c')), NEARB = new THREE.Vector3(...D3.lin('#5c1016'));   // (NEARB: as dark as the gaps between the cells that stand as solids, where the two meet)
   const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(-1, 1), uCap: V4(1, 0, 0, 0), uCapsule: { value: new THREE.Vector3() }, uSkin: { value: null }, uPull: { value: 0 }, uGloss: { value: 0 }, uSink: { value: 0 }, uChan: V4(0, 0, 0, .3), uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 }, // (how plain it is that each has a darker middle, x; that some borders are pale, y: none is a wall, for a person's lobules have none, and in places two run into one another; how much the vein under it shines through, z)
-    uLamp: LOB_GLEAM.uLamp, uGleam: LOB_GLEAM.uGleam, uComb: { value: null }, uRamp: { value: LOB_RAMP.make() }, uDeepOf: { value: 0 }, uPlain: { value: 1 }, uRoofed: { value: 1 }, uRed: V2(1, 0), uWall: WALLS, uBlood: BLOOD, uDeep: V3('#74151f'), uPale: V3('#cf8e82') };
+    uLamp: LOB_GLEAM.uLamp, uGleam: LOB_GLEAM.uGleam, uComb: { value: null }, uRamp: { value: LOB_RAMP.make() }, uDeepOf: { value: 0 }, uPlain: { value: 1 }, uEarly: { value: 0 }, uRoofed: { value: 1 }, uRed: V2(1, 0), uWall: WALLS, uBlood: BLOOD, uDeep: V3('#74151f'), uPale: V3('#cf8e82') };
   { const m = { uniforms: { uFillA: 1, uFillB: 1, uSky: 1, uRim: 1 } }; BODY_FAR.own([m]); Object.assign(N, { uBodyA: m.uniforms.uFillA, uBodyB: m.uniforms.uFillB, uBodySky: m.uniforms.uSky, uBodyRim: m.uniforms.uRim }); }
   const RED3 = new THREE.Vector3(), RED4 = new THREE.Vector4();
   const BARE = -3.86, DOWN = new THREE.Vector3(1, -1, 1), TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
-  let field = null, wells = null, groups = null, floor = null, cells = null, roof = null, early = null, late = null;
+  let field = null, wells = null, groups = null, floor = null, cells = null, roof = null, slope = null;
   function* sides() {   // the outlines as a picture of numbers: a row a lobule, its eight points (and the first again) from its middle, units, how large the island at it is (0: none), whether the side after it may bend
     const c = FORMS.crowd('lob.sides'), d = new Float32Array(4 * 9 * LOB_ROWS);
     for (let i = 0; i < c.n; i++) { if (i % 256 === 255) yield; const row = c.pos[4 * i], k = c.pos[4 * i + 1]; for (let j = 0; j < 2; j++) for (const o of k + j ? [k + j] : [0, 8]) { const at = 4 * (9 * row + o); d[at] = c.quat[4 * i + 2 * j] / 32767 * 14; d[at + 1] = c.quat[4 * i + 2 * j + 1] / 32767 * 14; d[at + 2] = 1.6 * c.tint[4 * i + j] / 255; } }
@@ -234,13 +231,11 @@ SETS.lobule = function (K) {
   return Object.assign(set, {
     L, Lkey, child: diveChild('lobule'), files: ['tissue', 'cells', 'organs'], far: null, labels: [], prime: [],
     *build(K2, F) {
-      N.uSides.value = yield* sides(); yield; N.uComb.value = plain('organs.comb', THREE.MirroredRepeatWrapping); N.uPlan.value = plain('lob.plan'); N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const t = N.uSkin.value = plain('lob.skin'); t.wrapS = THREE.ClampToEdgeWrapping; } { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); yield;
+      N.uSides.value = yield* sides(); yield; N.uComb.value = plain('organs.comb', THREE.MirroredRepeatWrapping); N.uPlan.value = plain('lob.plan'); slope = N.uSlope.value = plain('lob.slope'); N.uPort.value = plain('lob.port'); { const t = N.uSkin.value = plain('lob.skin'); t.wrapS = THREE.ClampToEdgeWrapping; } { const a = FORMS.anchor('lob'); N.uBox.value.set(a.x, a.z, a.w); } FORMS.anchor('tubes').v.forEach((l, i) => TUBES[i].value.fromArray(l.flat())); yield;
       // (each copy's size is asked for many times over: worked out once, a few at a time)
       const wide = function* (name, size) { const q = lobWide(name, U0, size), c = FORMS.crowd(name), n = c.n, L = FORMS.levels(c.of), w = new Float64Array(n * L); for (let i = 0; i < n; i++) { if (i % 32 === 31) yield; for (let l = 0; l < L; l++) w[L * i + l] = q(i, l); } return (i, l) => w[L * i + l]; };
       const wf = yield* wide('lob.field', i => (i ? 1e-3 : 3e-3)); yield* FORMS.sort('lob.field', wf);
       field = lobOne(FORMS.swarm('lob.field', yield* diveMats('lob.field', l => { const m = D3.mat('dry', { geo: FORMS.geo('lob.tile', l), crowd: true, cut: 'ride', move: LOB_MOVE, body: LOB_BODY, uniforms: Object.assign({}, N) }); set.mats.push(m); return LOB_THIN(LOB_EDGE.on1(m)); }), wf));
-      // (each level's second look, D3_EARLY, with the very numbers of the first but its own mark that it is melting: one of the two is drawn)
-      late = field.children.map(o => o.material); early = late.map(a => { const m = a.clone(); m.uniforms = a.uniforms; m.userData = Object.assign({}, a.userData, { d3: Object.assign({}, a.userData.d3) }); m.defines = Object.assign({}, a.defines, { D3_EARLY: 1 }); set.mats.push(m); return m; }); yield;
       set.group.add(field); field.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
       const ww = yield* wide('lob.wells', i => 2.6e-4 * FORMS.crowd('lob.wells').quat[4 * i + 3] / 32767); yield* FORMS.sort('lob.wells', ww);
       wells = lobOne(FORMS.swarm('lob.wells', yield* diveMats('lob.wells', l => { const m = LOB_FLATV(LOB_EDGE.on1(LOB_PULLED(D3.mat('dry', { geo: FORMS.geo('lob.well', l), crowd: true, cut: 'ride', move: LOB_WELL, body: LOB_WELL_BODY, uniforms: Object.assign({}, N, { uPale: V3('#99463f') }) })))); set.mats.push(m); return m; }), ww)); set.group.add(wells); wells.traverse(o => { if (o.isMesh) set.prime.push(o.geometry); }); yield;
@@ -253,7 +248,7 @@ SETS.lobule = function (K) {
         const I = Array.from({ length: c.n }, (_, i) => i).filter(i => near[i] < 250).sort((a, b) => near[a] - near[b]), n = I.length, A = {}; yield;
         for (const [k, a, size] of [['iPos', c.pos, 4], ['iQuat', c.quat, 4], ['iTint', c.tint, 4]]) { const like = field.children[0].geometry.attributes[k], o = new a.constructor(size * n); I.forEach((i, j) => { for (let e = 0; e < size; e++) o[size * j + e] = a[size * i + e]; }); A[k] = new THREE.InstancedBufferAttribute(o, size, like.normalized); }
         A.iWin = new THREE.InstancedBufferAttribute(Float32Array.from({ length: 2 * n }, (_, i) => (i & 1 ? -99 : 9)), 2); yield;
-        const u = Object.assign({}, N, { uScale: { value: 1 }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(13, 1), uCap: V4(1e6, 0, 0, 0), uPix: { value: 1 }, uFront: { value: -1e6 }, uWall: { value: new THREE.Vector3() }, uBlood: { value: new THREE.Vector3() }, uDeep: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uFillB: { value: new THREE.Vector3() }, uShare: { value: 1 }, uClose: V2(1e3, 2e3), uRoofed: { value: 1 } }); u.uLamp = u.uKey;
+        const u = Object.assign({}, N, { uScale: { value: 1 }, uForm: V4(0, 0, 0, 0), uCalm: V2(0, 1e-3), uRing: V2(13, 1), uCap: V4(1e6, 0, 0, 0), uPix: { value: 1 }, uFront: { value: -1e6 }, uWall: { value: new THREE.Vector3() }, uBlood: { value: new THREE.Vector3() }, uDeep: { value: new THREE.Vector3() }, uKey: { value: new THREE.Vector3() }, uFillB: { value: new THREE.Vector3() }, uShare: { value: 1 }, uClose: V2(1e3, 2e3), uRoofed: { value: 1 }, uEarly: { value: 0 } }); u.uLamp = u.uKey;
         roof = { far: Float64Array.from(I, i => near[i]), u, bend: { value: new THREE.Vector2(6, 13) }, all: [], on: null, n: 0 };
         for (const l of LOB_ROOF.LEVELS) { const t = FORMS.geo('lob.tile', l), g = new THREE.InstancedBufferGeometry(); { const q = t.index.array.slice(); for (let i = 0; i < q.length; i += 3) { const a = q[i]; q[i] = q[i + 1]; q[i + 1] = a; } g.setIndex(new THREE.BufferAttribute(q, 1)); }   // (upside down: each triangle turned round)
           for (const k in t.attributes) g.setAttribute(k, t.attributes[k]); for (const k in A) g.setAttribute(k, A[k]); g.userData = Object.assign({}, t.userData, { leave: null }); g.boundingSphere = t.boundingSphere; g.instanceCount = 0;
@@ -273,7 +268,7 @@ SETS.lobule = function (K) {
             BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
       { const h = dc + .2 * Math.pow(10, Z); { const k = sm(-1.36, -1.6, Z); N.uCapsule.value.set(1 - .1 * k, 1 - .3 * sm(-1.35, -1.7, Z), (1 - .25 * k) / (1 - .1 * k)); } N.uCap.value.set(Math.max(1e-3, R), 1 - sm(-2.3, -2.6, Z), -1.9 + 5.4 * sm(-1.52, -2.04, Z) + 60 * sm(-1.92, -2.3, Z), .5 * Math.pow(10, Z) / h); }
       N.uGloss.value = 1 - sm(-1.8, -2.2, Z);
-      { const e = Z > -1.94; N.uPlain.value = e ? 1 - sm(-1.72, -1.94, Z) : sm(-1.94, -2.12, Z); N.uDeepOf.value = LOB_RAMP.at(Z); for (const [i, o] of field.children.entries()) o.material = (e ? early : late)[i]; }   // (no channel is wider than a pixel till then)
+      { const e = Z > -1.94; N.uPlain.value = e ? 1 - sm(-1.72, -1.94, Z) : sm(-1.94, -2.12, Z); N.uEarly.value = e ? 1 : 0; N.uSlope.value = e ? N.uComb.value : slope; N.uDeepOf.value = LOB_RAMP.at(Z); }   // (no channel is wider than a pixel till then)
       N.uChan.value.set(0, 0, 0, .42); N.uRoofed.value = DIVE.ar ? 1 - sm(BARE + .12, BARE, Z) : 1;
       WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86 / CELL_WIN.wide(Z); N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);

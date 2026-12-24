@@ -120,13 +120,13 @@ const dnaSum = L => { let draws = 0, tris = 0; for (const l of L) if (l.q.visibl
 const dnaPart = (L, more) => ({ meshes: L.map(l => l.q), geos: L.flatMap(l => l.G), at(Z) { for (const l of L) l.at(Z); }, counts: () => dnaSum(L), ...more });
 // a crowd whose every copy takes the level its own size on the screen asks for. crowd: its name; o { size (nm), r (nm, its half
 // height), mat(level, geo), may(copy, level) -> false where a copy never takes that level, from(copy, level, p) -> the Z it takes it at,
-// till(copy) -> the Z at which something else has taken its place; all: the coarsest too says where it grows from (aFrom), so one program draws them all; order; over: how much later it is drawn while it melts over }
+// till(copy) -> the Z at which something else has taken its place; all: the coarsest too says where it grows from (aFrom), and grows from there (else it is born: uFirst); order; over: how much later it is drawn while it melts over }
 function* dnaCrowd(name, o) {
   const c = FORMS.crowd(name), L = [], P = FORMS.stats(c.of).px, last = P.length - 1, four = (a, i) => a.subarray(4 * i, 4 * i + 4), W = [];
   for (let i = 0; i < c.n; i++) { if (i % 8 === 7) yield; const p = [c.pos[4 * i], c.pos[4 * i + 1], c.pos[4 * i + 2]]; W.push({ s: P.map((px, l) => (o.may && !o.may(i, l) ? -99 : o.from ? o.from(i, l, p) : dnaFrom(p, o.size, px))), out: Math.max(dnaTill(p, o.r), o.till ? o.till(i) : -99) }); }
   for (let l = 0; l <= last; l++) {
     const I = []; for (let i = 0; i < c.n; i++) { const w = W[i], a = w.s[l], b = Math.max(w.out, ...w.s.slice(0, l)); if (a > b && a > -90) I.push([i, a, b]); }
-    yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); if (l < last || o.all) { m.defines.D3_GROWN = 1; m.needsUpdate = true; } return m; }, (o.order || 0) + .01 * (last - l), o.over); if (r) L.push(r);
+    yield; const r = yield* dnaRuns(`${name} ${l}`, FORMS.geo(c.of, l), I, { iPos: [4, i => four(c.pos, i)], iQuat: [4, i => four(c.quat, i), c.quat.constructor, true], iTint: [4, i => four(c.tint, i), c.tint.constructor, true], iWin: [2, (i, e) => [e[1], e[2]]] }, g => { const m = o.mat(l, g); m.defines.D3_GROWN = 1; if (l === last && !o.all) m.uniforms.uFirst.value = 1; return m; }, (o.order || 0) + .01 * (last - l), o.over); if (r) L.push(r);
   }
   return dnaPart(L, { of: c.of, P });
 }
@@ -325,7 +325,7 @@ function* dnaFar() {
 SETS.chromatin = function (K) {
   const S = PL.dna.spools[0];
   return dnaSet(K, 'chromatin', {
-    parts: () => [() => dnaBeads(['dna.spools', 'dna.more']), () => dnaLinks(['dna.links']), () => dnaCrowd('dna.readers', { size: 14, r: 9, order: 1, mat: (l, geo) => dnaMat(geo, 'dry', '#define DNA_REST 0.4\n' + DNA_BODY, DNA_PLAIN, null, null, dnaKnobbly()) }), dnaFar, () => dnaAround(dnaBeads(['dna.over'])), () => dnaAround(dnaLinks(['dna.over.links']))],
+    parts: () => [() => dnaBeads(['dna.spools', 'dna.more']), () => dnaLinks(['dna.links']), () => dnaCrowd('dna.readers', { size: 14, r: 9, order: 1, mat: (l, geo) => dnaMat(geo, 'dry', '#define DNA_REST 0.4\n' + DNA_BODY, DNA_PLAIN, null, null, { ...dnaKnobbly(), morph: true }) }), dnaFar, () => dnaAround(dnaBeads(['dna.over'])), () => dnaAround(dnaLinks(['dna.over.links']))],
     models(Z, P) {
       const at = (p, size, of, name, life) => { const px = dnaPx(p, size, Z), Q = of.P, gone = Z < dnaTill(p, size / 2); return { name, px, level: gone ? -1 : dnaLevel(px, Q, Q[Q.length - 1]), levels: Q.map((q, l) => ({ px: q, tris: of.tris ? of.tris[l] : FORMS.geo(of.of, l).userData.tris })), here: !gone, life }; };
       return [at(S.at, 11, P[0], 'dna.spool', true), at(PL.dna.reader.at, 14, P[2], 'dna.reader', true), at([12, -1, -40], 2.2, P[1], 'dna.chain', true)];

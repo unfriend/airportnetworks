@@ -37,7 +37,7 @@ void d3Body(inout Surf s, vec3 L) {
       const c = .2 * sm(-.70, -.95, Z) + .8 * sm(-1.10, -1.52, Z);
       { const s = Math.pow(10, L - Z); N.uRaise.value = .010 * sm(-1.38, -1.5, Z) / s; N.uPlane.value = FLAT + N.uRaise.value * s; }
       { const k = sm(-1.36, -1.6, Z); N.uTone.value.set(1 - .10 * k, 1 - .25 * k, 1 - .12 * k); }
-      N.uNet.value.set(.60 * c, 1.5 * c); LOB_GLEAM.at(Z); N.uWet.value = sm(-.95, -1.35, Z);   // (the very numbers of the ground inside the cut, sets/lobule.js: D3_EARLY)
+      N.uNet.value.set(.60 * c, 1.5 * c); LOB_GLEAM.at(Z); N.uWet.value = sm(-.95, -1.35, Z);   // (the very numbers of the ground inside the cut, sets/lobule.js: uEarly)
       N.uDusk.value.set(sm(-1.35, -1.7, Z), .7, .3 + .7 * bodyOpen(Z));
     },
     load(Z) { return on(Z) ? [{ family: 'wet', share: bodyOpen(Z) * (1 - .8 * sm(-1.3, -1.75, Z)) * Math.min(.8, .20 * Math.pow(10, -2 * (Z + .75))), over: 1.05, ops: D3.ops(mesh.material).f, name: 'liver' }] : []; },

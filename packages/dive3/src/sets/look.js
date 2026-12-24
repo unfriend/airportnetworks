@@ -191,7 +191,7 @@ uniform highp mat4 uCI, uRootW;
 uniform highp vec3 uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW;
+uniform highp float uFin, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -275,11 +275,22 @@ vec3 d3Place(vec3 position) { return uBox0 + position * uBox1; }
 float d3Relief(float r) { return 1.0 - smoothstep(0.8 * uField, uField, r); }
 vec3 d3Ride(vec2 xz, float depth, float s) { return vec3(xz.x * s, uPlane - depth * s * d3Relief(length(xz) * s), xz.y * s); }
 vec3 d3Turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+// (a copy's own turn; a mesh has none, unless its movement gives it one)
+#ifdef D3_CROWD
+vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
+#else
+#ifdef D3_STILL
+vec3 d3As(vec4 q, vec3 v) { return v; }
+#else
+vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
+#endif
+#endif
 `;
   // the vertex head: the file's arrays decoded, a copy placed, born and folded away outside its window, the levels' morph, the
   // set's own movement, then the ride on the plane, the cut's radii, the grain's two directions and the haze. d3Move(p, n, at, q):
   // the point and its normal in the model's own frame, at the copy's place and scale, q its turn (at 0 and 1, q none, for a mesh)
-  // D3_GROWN (FORMS.swarm, every level but the coarsest): a copy is not born again, it grows out of the coarser level's surface
+  // D3_GROWN (FORMS.swarm, every level but the coarsest): a copy is not born again, it grows out of the coarser level's surface. uFirst: 1 for a coarsest level
+  // that shares the others' program: it is born
   const VMAIN = `
 attribute vec2 aN, aUv;
 attribute vec4 aCol, aBake, aKind;
@@ -298,7 +309,7 @@ void main() {
 #ifdef D3_MORPH
   float mo = uMorph;
 #ifdef D3_GROWN
-  mo *= smoothstep(0.0, 0.2, iWin.x - uZ);
+  mo *= max(uFirst, smoothstep(0.0, 0.2, iWin.x - uZ));
 #endif
   p = mix(d3Place(aFrom), p, mo); n = normalize(mix(d3Oct(aFromN), n, mo) + vec3(1e-5));
 #endif
@@ -310,7 +321,7 @@ void main() {
   on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
   melt.y = max(melt.y, (iWin.y - uZ) / uSwapW);
 #ifdef D3_GROWN
-  melt.x = min(melt.x, (iWin.x - uZ) / uSwapW);
+  melt.x = min(melt.x, (iWin.x - uZ) / uSwapW + 9.0 * uFirst); b *= max(1.0 - uFirst, smoothstep(0.0, 0.3, iWin.x - uZ));
 #else
   b *= smoothstep(0.0, 0.3, iWin.x - uZ);
 #endif
@@ -325,18 +336,18 @@ void main() {
   vec3 eye = (uCI * vec4(cameraPosition, 1.0)).xyz;
 #ifdef D3_RIDE
   // (places count down, normals and tangents stand up: the shape as it is seen; a copy turns about the upright alone)
-  vec3 r = at.xyz + d3Turn(q, p) * at.w, m = d3Turn(q, n), tv = d3Turn(q, t);
+  vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
   float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
   vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
 #else
   mat3 A = mat3(uCI) * mat3(modelMatrix); float m = length(A[0]), sc = m * at.w; A /= m;
 #ifdef D3_CROWD
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3Turn(q, p) * sc;
+  vec3 c = (uCI * (modelMatrix * vec4(at.xyz, 1.0))).xyz, o = A * d3As(q, p) * sc;
 #else
-  vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3Turn(q, p) - uFoot) * sc;
+  vec3 c = (uCI * (modelMatrix * vec4(at.xyz + uFoot, 1.0))).xyz, o = A * (d3As(q, p) - uFoot) * sc;
 #endif
-  b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3Turn(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
-  vec3 tv = A * d3Turn(q, t);
+  b = max(b, 0.02); o.y *= b; vP = c + o; vN = A * d3As(q, n); vN = normalize(vec3(vN.x * b, vN.y, vN.z * b));
+  vec3 tv = A * d3As(q, t);
 #endif
   vCol.rgb = mix(uGround.rgb, vCol.rgb, mix(1.0, b, uGround.w));
 #ifdef D3_PULL
@@ -349,7 +360,7 @@ void main() {
   { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
 #endif
   vV = eye - vP;
-  vec4 qi = vec4(-q.xyz, q.w); vLV = d3Turn(qi, vV * A) / sc;
+  vec4 qi = vec4(-q.xyz, q.w); vLV = d3As(qi, vV * A) / sc;
 #ifdef D3_TAN
   vT = tv;
 #endif
@@ -372,12 +383,12 @@ void main() {
 #else
   vec3 an = abs(n); vGx.x = an.x > an.y ? (an.x > an.z ? 0.0 : 2.0) : (an.y > an.z ? 1.0 : 2.0);
   vec3 g1 = vGx.x < 0.5 ? vec3(0.0, 1.0, 0.0) : vGx.x < 1.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-  vGA = A * d3Turn(q, g1) * ga; vGB = A * d3Turn(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
+  vGA = A * d3As(q, g1) * ga; vGB = A * d3As(q, vGx.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vGx.x < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)) * ga;
 #endif
 #endif
 #ifdef D3_STRAND
   // (hair: its strands run along each lock by the mesh's own uv, tan across them; 48 repeats of the tile in 0..1: models/person-hair.mjs, SPAN)
-  if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3Turn(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
+  if (aUv.x > 0.0) { vL = vec3(aUv * D3_UVK * 48.0 / uGrainK, 0.0); vGx.x = 2.0; vGA = A * d3As(q, t) * (uStrand * gk / 7.0); vGB = vec3(0.0); }
 #endif
   gl_Position = on > 0.5 ? projectionMatrix * (viewMatrix * (uRootW * vec4(vP, 1.0))) : vec4(2.0, 2.0, 2.0, 1.0);
   // (the level that comes in stands a hair before the one it takes the place of until that has gone, and the going one steps back once
@@ -722,6 +733,7 @@ void main() {
     if (crowd) is('D3_CROWD');
     if (morph) is('D3_MORPH');
     if (o.move) is('D3_MOVE');
+    if (!crowd && !/\bq\s*(?:\.\w+\s*)?[-+*\/]?=[^=]/.test(o.move || '')) is('D3_STILL');
     if (cut === 'ride') is('D3_RIDE');
     if (cut === 'plane') is('D3_PLANE');
     if (o.leave) is('D3_LEAVE');
@@ -747,7 +759,7 @@ void main() {
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uFirst: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, .22), uCapL: v4(.82, .73, .66, .006), uCapK: v1(cap ? grainOf(g) : 1), uRod: v3(1, 0, 1),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text
@@ -960,6 +972,43 @@ void main() {
     const line = w => { let s = ''; for (const t of w) s += (s && EDGY.test(s[s.length - 1]) && EDGY.test(t[0])) || (t[0] === '-' && s.endsWith('-')) || (t[0] === '+' && s.endsWith('+')) || (/^\d/.test(t) && s.endsWith('.')) ? ' ' + t : t; return s; };
     return { text: out.map(w => line(w) + (w[w.length - 1] === ';' || w[w.length - 1] === '}' ? '' : ';')).join('\n') + '\n', read };
   }
+  // What the corners work out and nobody reads (gone: a value the pixels never ask for): each such statement is left out, and what only it needed after it. A name is
+  // unread when it stands nowhere but where it is made or written; what a function writes to, or gives back through its arguments, keeps every call of it
+  const TYPES = /^(?:float|int|bool|[bi]?vec[234]|mat[34]|highp|mediump|lowp|const)$/, SETS_ = /^[-+*\/]?=$/;
+  function trim(T, gone) {
+    // the text as a tree: a function's body, blocks, ifs and loops down to single statements
+    let i = 0; const upto = (a, b) => { const j = i; let d = 0; do { if (T[i] === a) d++; else if (T[i] === b) d--; i++; } while (d); return T.slice(j, i); };
+    const block = () => { i++; const l = []; while (T[i] !== '}') l.push(stmt()); i++; return { b: l }; };
+    const stmt = () => {
+      if (T[i] === '{') return block();
+      if (T[i] === 'if' || T[i] === 'for') { const k = T[i++], c = upto('(', ')'), a = stmt(); let e = null; if (k === 'if' && T[i] === 'else') { i++; e = stmt(); } return { k, c, a, e }; }
+      const j = i; while (T[i] !== ';') i++; i++; const w = T.slice(j, i - 1); let q = 0; while (TYPES.test(w[q]) || (q === 0 && /^[A-Z]\w*$/.test(w[0]) && /^\w/.test(w[1] || ''))) q++;
+      if (!q) { let e = 1; while (w[e] === '.' || w[e] === '[') e += w[e] === '.' ? 2 : w.indexOf(']', e) - e + 1; return SETS_.test(w[e]) ? { w, to: w[0] } : { w }; }
+      const l = []; let c = [], d = 0; for (const t of w.slice(q)) { if (t === '(' || t === '[') d++; else if (t === ')' || t === ']') d--; if (t === ',' && !d) { l.push(c); c = []; } else c.push(t); } l.push(c); return { q: w.slice(0, q), l };
+    };
+    const P = []; while (i < T.length) { const j = i; let d = 0; while (T[i] !== ';' && !(T[i] === '{' && T[j] !== 'struct')) { if (T[i] === '{') { upto('{', '}'); continue; } i++; } if (T[i] === ';') { i++; P.push({ w: T.slice(j, i) }); } else { const h = T.slice(j, i); P.push({ h, name: h[h.indexOf('(') - 1], body: block() }); } }
+    const F = P.filter(p => p.body), names = w => w.filter((t, k) => /^[A-Za-z_]/.test(t) && w[k - 1] !== '.');
+    for (let more = true, impure = new Set(); more;) {
+      more = false; const own = new Map(F.map(f => [f, new Set(names(f.h))])), walk = (n, f) => { if (n.b) n.b.forEach(x => walk(x, f)); else if (n.k) { f(n); walk(n.a, f); if (n.e) walk(n.e, f); } else f(n); };
+      for (const f of F) walk(f.body, n => { if (n.l) for (const x of n.l) own.get(f).add(x[0]); });
+      impure = new Set(F.filter(f => f.name === 'main' || /\b(?:in)?out\b/.test(f.h.join(' '))).map(f => f.name)); const does = w => w.some(t => impure.has(t));
+      for (let on = true; on;) { on = false; for (const f of F) if (!impure.has(f.name)) walk(f.body, n => { if (!impure.has(f.name) && ((n.to && !own.get(f).has(n.to)) || does(n.c || n.w || n.l.flat()))) { impure.add(f.name); on = true; } }); }
+      for (const f of F) {
+        const read = new Set(); let see = null;
+        for (const g of F) see = w => { for (const t of names(w)) if (g === f || !own.get(f).has(t)) read.add(t); }, walk(g.body, n => { if (n.k) see(n.c); else if (n.l) n.l.forEach(x => see(x.slice(1))); else see(n.to ? n.w.slice(1) : n.w); });   // (a name of its own: where it stands in this function; any other: wherever it stands)
+        const args = f.h.slice(f.h.indexOf('(')), dead = t => !read.has(t) && !args.includes(t) && t !== 'gl_Position' && t !== 'gl_PointSize' && (own.get(f).has(t) || gone(t));
+        const cut = n => {
+          if (n.b) { n.b = n.b.map(cut).filter(Boolean); return n.b.length ? n : null; }
+          if (n.k) { n.a = cut(n.a); if (n.e) n.e = cut(n.e); if (!n.a && !n.e && !does(n.c)) { more = true; return null; } if (!n.a) n.a = { b: [] }; return n; }
+          if (n.l) { const k = n.l.filter(x => !(dead(x[0]) && !does(x))); if (k.length < n.l.length) more = true; n.l = k; return k.length ? n : null; }
+          if (n.to ? dead(n.to) && !does(n.w) : n.w[1] === '(' && F.some(g => g.name === n.w[0]) && !does(n.w)) { more = true; return null; } return n;
+        };
+        f.body = cut(f.body) || { b: [] };
+      }
+    }
+    const say = n => (n.b ? ['{', ...n.b.flatMap(say), '}'] : n.k ? [n.k, ...n.c, ...say(n.a), ...(n.e ? ['else', ...say(n.e)] : [])] : n.l ? [...n.q, ...n.l.flatMap((x, k) => (k ? [',', ...x] : x)), ';'] : [...n.w, ';']);
+    return P.flatMap(p => (p.body ? [...p.h, ...say(p.body)] : p.w));
+  }
   // the material's texts so, in place, once all that is said to it has been said (its set is built: diveLean, dive.js); its defines stay to be read in userData.d3.defs
   // (a text not known yet takes two calls, a stage each: true while there is more)
   let half = null;
@@ -967,7 +1016,7 @@ void main() {
     const d = m.userData.d3; if (!d || d.defs || !m.isRawShaderMaterial) return false;
     const key = sum(JSON.stringify(m.defines) + m.vertexShader + m.fragmentShader); let L = LEAN.get(key);
     if (!L && !(half && half.key === key)) { half = { key, f: shake(words(m.fragmentShader, m.defines)) }; return true; }
-    if (!L) { const f = half.f; half = null; LEAN.set(key, L = { f: f.text, v: shake(words(m.vertexShader, m.defines), n => n !== 'd3Out' && !f.read.has(n)).text }); }
+    if (!L) { const f = half.f; half = null; LEAN.set(key, L = { f: f.text, v: shake(trim(words(m.vertexShader, m.defines), n => !f.read.has(n)), n => !f.read.has(n)).text }); }
     d.defs = m.defines; m.defines = {}; m.vertexShader = L.v; m.fragmentShader = L.f; return false;
   }
 
