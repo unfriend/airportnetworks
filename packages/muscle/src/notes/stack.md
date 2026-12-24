@@ -24,27 +24,28 @@ The chapters "Seventy-one questions", "A walk that keeps coming home" and "Take 
 | What is worn | the authors' visits for the group. For a walk run in explore mode the thirtieth most visited gene and all above it are drawn as full |
 | The module's edge | a height line round the places where its genes stand close; some others stand inside it, a few of its own outside |
 | Which leaf goes when | **drawn**: one fixed lot: 7, then 36, then 62 of the 71; at the end all but two. That the module holds and comes apart near the end is the authors' result, here acted, not computed |
-| The other rows | **drawn**: 22 rows deep, each with other leaves missing by lot; the first four with real leaves, the rest one strip each |
+| The other rows | **drawn**: 23 rows deep, in columns with aisles between them, each with other leaves missing by lot; four near ones of real leaves and threads, the rest one strip each, painted as a round body with its end. The light that goes out over them twice (`wave`) stands for the hours of computing; how fast it runs says nothing |
 
 No patient, variant or donor data. Nothing was downloaded; no outside pictures or models are in the files. Looked at only: electron micrographs of striated muscle, Gabriel Dawe's Plexus, Chiharu Shiota, Dustin Yellin.
 
 ## How it is made
 
-`node packages/muscle/src/models/stack.mjs` (some seconds, the same bytes each time) writes `data/stack.bin`: `ends`, `of`, `bends`, `way`, `thick` (the lines), `ground` and `veins` (two pictures all leaves share; the ground's alpha is the height), `pack`, `bund`, `core` (the fibres), `wgene`, `wslot`, `wkind` (the walk).
+`node packages/muscle/src/models/stack.mjs` (some seconds, the same bytes each time) writes `data/stack.bin`: `ends`, `of`, `bends`, `way`, `where`, `thick` (the lines: how many corners, their places, how far along each stands in 255ths, how crowded it is there), `ground` and `veins` (two pictures all leaves share; the ground's alpha is the height), `pack`, `bund`, `core` (the fibres), `wgene`, `wslot`, `wkind` (the walk).
 
 `update` works out where each leaf stands and hands it over as one float picture, 71 points wide and 5 high (`tLeaf`, sent only when it has changed); the rest is in the vertex shaders. It allocates nothing. What is lit is one point a gene (`tGene`) and one small picture (`tLit`), written by `show` alone.
 
-Parts: `SH` the six leaves with hills, `SR` the other 65, `BD` the lights, `LA` the arcs of the first two, `LR` of the next, `TH` the threads, `FB` the fibres, `WT` the walker's trail, `WF` the lines it may take, `lamp` its glow, the ring at home and the warm places it has been, `WM` the many, `FD`, `FS`, `FC` the other rows.
+Parts: `SH` the six leaves with hills, `SR` the other 65, `BD` the lights, `LA` the arcs of the first two (`L1` the first leaf's alone, until the second lands), `LR` of the next four, `LE` of the last leaf, `TH` the threads, `TM` the module's, `FB` the fibres, `WT` the walker's trail, `WF` the lines it may take, `lamp` its glow, the ring at home and the warm places it has been, `WM` the many, `FD`, `FS`, `FC` the other rows.
 
-Params (all 0 at rest; explore mode leaves the ones marked * at 0): `lay` lights to leaf, `one` the first lines, `two` the heart (to 0.5 it comes down, then the changed lines), `more` 0 to 4 the next floors, `all` all 71, `turn` the tower lies down, `air` room between the leaves (over 1 a longer tower), `line` the threads drawn through, `flesh` the muscle, `flex`* it shortens, `gold` titin, `lift` drawn out of the bundle, `open`* the first three floors apart, `face` the leaves dim, `seeds`, `walk`, `many`*, `worn`, `mod`, `doubt`* the one lucky leaf lights, `few`*, `half`*, `most`*, `last`* or `out` (explore's, 0 to 1) the leaves go, `field`* the other rows, `fall`* the band comes apart, `rope`* the join, `mood` the backdrop and light (0 green, 1 warm brown, 2 plum, 3 slate, 4 the rope's).
+Params (all 0 at rest; explore mode leaves the ones marked * at 0): `lay` lights to leaf, `one` the first lines, `two` the heart (to 0.5 it comes down, then the changed lines), `more` 0 to 4 the next floors, `all` all 71, `turn` the tower lies down, `air` room between the leaves (over 1 a longer tower), `line` the threads drawn through, `flesh` the muscle, `flex`* it shortens, `gold` titin, `lift` drawn out of the bundle, `open`* the first three floors apart, `face` the leaves dim, `seeds`, `walk`, `many`*, `worn`, `mod`, `doubt`* the one lucky leaf lights, `few`*, `half`*, `most`*, `last`* or `out` (explore's, 0 to 1) the leaves go, `field`* the other rows, `wave`* the walker's light over them, once a unit, `fall`* the band comes apart, `rope`* the join, `mood` the backdrop and light (0 green, 1 warm brown, 2 plum, 3 slate, 4 the rope's).
 
 - The lens (page only) reads depth: arcs and threads write theirs in a second draw with a count of its own, only as many as matter. Without it they blur with the wall behind them.
+- An arc's corners stand close where it bends and far apart where it runs straight (the model: no piece further from the curve than `LOW`, `TALL`, `TOP` of the leaf's radius, the finer the higher the arc rises), and a corner's height comes from the same byte as its place, or the long ones tremble. The straight ways of the other floors are cut in one to four parts of five pieces, by their length.
+- As the band falls each thread's nearest corner moves to where it breaks, so no piece spans the gap; the module's threads are then drawn in twice, from the rope on in three times as many pieces (`TM`).
 - A line's piece is off with light 0 at both ends or at neither (`BOTH`): one end alone draws a stray line.
 - `cost.mjs` reads the smallest mip of a picture whose sides are no powers of two: that weights the middle, so many fine lines through the middle count several times. Read as a true mean the same seconds come to 4 to 5.6 ms.
 
 ## Weak
 
 - Only the first six leaves and the last have lines of their own in space; the others are painted.
-- The rows behind the fourth are strips turned to the eye: from right above they would look cut.
-- At the edge of the light the longest arcs show that they are made of straight pieces.
+- The painted rows are strips turned to the eye: from right above they would look cut.
 - Not tried on a headset.
