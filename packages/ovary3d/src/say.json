@@ -1,0 +1,4 @@
+{
+  "about": "How the synthetic voice says this story's own words (tools/voice/narrate.mjs, tools/voice/README.md \"How it is said\"): the shape of tools/voice/say.json's global table (units, words, symbols, patterns). The script (text.json, <line>.say) already spells out what a voice would trip over (AMH, H&E, GTEx, UNI2, SegFormer and the r values stand on the panel only).",
+  "words": {}
+}
