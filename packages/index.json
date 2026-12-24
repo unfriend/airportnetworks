@@ -1224,8 +1224,8 @@
       "icon": "exposome3d.table",
       "needs": 365,
       "engine": 1,
-      "fp": "7f5e5df56da59525",
-      "bytes": 17151993,
+      "fp": "e42f3c1477a94b40",
+      "bytes": 17885219,
       "files": {
         "audio/narration.mp3": "11c80fcbc1c9b464",
         "data/airway.bin": "1178f4ca58f54904",
@@ -1233,6 +1233,7 @@
         "data/clot_brake.bin": "8d21b3bbfb0f36c4",
         "data/entry.bin": "db670e2bd3bc9cb4",
         "data/europe.bin": "d7afbd60c12de981",
+        "data/garden.bin": "11ba1388d33c1cda",
         "data/genes.bin": "fc43a8aca4b96767",
         "data/genome.bin": "2782a6a1e3265f49",
         "data/heroes.bin": "37a7010c3a9399d4",
@@ -1244,7 +1245,7 @@
         "data/table.bin": "ea5b9e99f8ab924e",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "241522f1cb840aa2",
+        "main.js": "1f8cf75c68671eee",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "fbca28c7b5eb7bd6"
       }
