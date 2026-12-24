@@ -171,10 +171,6 @@ dew.credits = Data: the authors' deposit (Zenodo 18793297, CC BY 4.0), built on 
 `;
 const X = `
 tab.scenes = Scenes
-tab.subs = Substances
-tab.groups = Groups
-tab.ill = Illnesses
-tab.lands = Countries
 scene.table = The table
 scene.hall = Shelves and threads
 scene.entry = One molecule
@@ -196,16 +192,14 @@ scene.europe.about = What the factories of {0} countries report, country by coun
 x.view = View
 x.note = What experiments have seen, not advice. Where a protein or a substance stands says whom it is close to, not where it is in you.
 x.clear = Clear
-x.s.search = Search {0} substances
 x.s.miss = Nothing here is called "{0}".
-x.s.empty = Type a name, or take one of these.
 x.s.genes = genes touched
 x.s.links = threads
 x.s.ill = illnesses close by
 x.s.group = It belongs with
 x.s.line = {0} genes, {1}
 kbd.hint = Type a name
-kbd.noun = substance
+kbd.noun = name
 kbd.tip = Point and press to type
 `;
 const strings = {}; for (const l of (W + X).split('\n')) { const m = /^([\w.]+) = (.*)$/.exec(l); if (m) strings[m[1]] = { en: m[2] }; else if (l.trim()) throw new Error('words: ' + l); }

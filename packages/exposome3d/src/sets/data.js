@@ -11,6 +11,8 @@ const EXPO = (() => {
   const subs = once(() => {
     const M = MODELS.meta('subs'), g = k => A('subs', k), label = lines(g('label')), low = label.map(s => s.toLowerCase()), net = g('net');
     return { N: M.N, NN: M.NN, label, net, at: i => [net[3 * i] / 32767, net[3 * i + 1] / 32767, net[3 * i + 2] / 32767], fam: g('fam'), cls: g('cls'), comm: g('comm'), mid: g('mid'), fine: g('fine'), pat: g('pat'), haz: g('haz'), ngenes: g('ngenes'), nppi: g('nppi'), maxdeg: g('maxdeg'), deg: g('deg'), near: g('near'), close: g('close'), links: g('links'), lw: g('lw'),
+      // the substances nearest to i in the net, by its strongest threads: [which, how strong 0 to 1]
+      partners(i, n = 12) { const L = this.links, w = this.lw, o = []; for (let k = 0; k < L.length && o.length < n; k += 2) if (L[k] === i || L[k + 1] === i) o.push([L[k] === i ? L[k + 1] : L[k], w[k / 2] / 255]); return o; },
       // substances whose name holds q, the best studied first
       find(q, n = 20) { q = String(q || '').trim().toLowerCase(); if (!q) return []; const full = more.names, o = []; for (let i = 0; i < M.N; i++) if (low[i].includes(q) || (full && full[i].toLowerCase().includes(q))) o.push(i); const r = i => (low[i] === q ? 0 : low[i].startsWith(q) ? 1 : 2), N = this.ngenes; return o.sort((a, b) => r(a) - r(b) || N[b] - N[a] || a - b).slice(0, n); } };
   });
@@ -26,7 +28,7 @@ const EXPO = (() => {
   const more = { names: null, dis: null, ask() {
     if (!this.names && MODELS.prep('more/names')) this.names = lines(A('more/names', 'full'));
     if (!this.dis && MODELS.prep('more/dis')) { const g = k => A('more/dis', k), name = lines(g('name')), off = g('off'), gene = g('gene'), cs = g('cs'), cd = g('cd'), cz = g('cz'), cc = g('cc'), low = name.map(s => s.toLowerCase()), near = g('near'), by = (key, v, n) => { const o = []; for (let j = 0; j < key.length; j++) if (key[j] === v) o.push({ s: cs[j], d: cd[j], z: cz[j] / 100, cit: cc[j] }); return o.sort((a, b) => a.z - b.z).slice(0, n); };
-      this.dis = { D: name.length, name, near, genes: d => gene.subarray(off[d], off[d + 1]), ofSub: (s, n = 12) => by(cs, s, n), ofDis: (d, n = 12) => by(cd, d, n), find: (q, n = 12) => { q = String(q || '').trim().toLowerCase(); if (!q) return []; const o = []; for (let d = 0; d < name.length; d++) if (low[d].includes(q)) o.push(d); return o.sort((a, b) => (low[a] === q ? 0 : low[a].startsWith(q) ? 1 : 2) - (low[b] === q ? 0 : low[b].startsWith(q) ? 1 : 2) || near[b] - near[a]).slice(0, n); } }; }
+      this.dis = { D: name.length, name, near, genes: d => gene.subarray(off[d], off[d + 1]), ofSub: (s, n = 12) => by(cs, s, n), ofDis: (d, n = 12) => by(cd, d, n), pair: (s, d) => { for (let j = 0; j < cs.length; j++) if (cs[j] === s && cd[j] === d) return { z: cz[j] / 100, cit: cc[j] }; return null; }, find: (q, n = 12) => { q = String(q || '').trim().toLowerCase(); if (!q) return []; const o = []; for (let d = 0; d < name.length; d++) if (low[d].includes(q)) o.push(d); return o.sort((a, b) => (low[a] === q ? 0 : low[a].startsWith(q) ? 1 : 2) - (low[b] === q ? 0 : low[b].startsWith(q) ? 1 : 2) || near[b] - near[a]).slice(0, n); } }; }
     return !!(this.names && this.dis);
   } };
   // where two chapters meet: the same thing in the same place, the same size and colour in both sets (src/SPEC.md, section 5). A place: x, y, z in either set's frame; r: half its size

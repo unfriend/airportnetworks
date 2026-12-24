@@ -3,6 +3,7 @@
 //   const A = STAND(K, set);   A.root the set's own frame (moved and scaled where two chapters meet)
 //   A.solid(geometry, o, parent)   one solid thing          A.copies(geometry, n, o, parent)   many: .put(i, x, y, z, s, col, turn), .sent()
 //   A.beads(n, o, parent)  A.glow(n, o, parent)   .put(i, x, y, z, r, col, light), .sent()      A.links(n, o, parent)   .put(i, a, b, w, col, light)
+//   A.nearest(rc, n, P, step, reach, ok)   which of many points a ray points at, or -1
 //   A.attr(mesh, name, size, array)   one more number a copy, read by the mesh's move          A.moved()   a test: have these params changed?
 const STAND = (K, set) => {
   const { THREE } = K, root = new THREE.Group(), byte = new Map();
@@ -36,6 +37,13 @@ const STAND = (K, set) => {
     e.geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, size)); e.at[name] = array;
     for (const m of [e, ...e.children]) m.material.vertexShader = m.material.vertexShader.replace('void main()', `attribute ${TYPE[size]} ${name};\nvoid main()`);   // (a thread's child is its depth under the lens)
   }
+  // which of n points (P: xyz every `step` numbers, in the set's frame) a ray points at: the one it passes nearest to, no further off than reach and a little more the further away it is; ok(i): it is there at all. -1: none
+  const inv = new THREE.Matrix4(), ro = new THREE.Vector3(), rd = new THREE.Vector3();
+  function nearest(rc, n, P, step, reach, ok) {
+    inv.copy(set.group.matrixWorld).invert(); ro.copy(rc.ray.origin).applyMatrix4(inv); rd.copy(rc.ray.direction).transformDirection(inv); let best = 1, at = -1;
+    for (let i = 0; i < n; i++) { const x = P[step * i] - ro.x, y = P[step * i + 1] - ro.y, z = P[step * i + 2] - ro.z, a = x * rd.x + y * rd.y + z * rd.z; if (a < .05) continue; const d2 = x * x + y * y + z * z - a * a, w = reach + .006 * a, q = d2 / (w * w); if (q < best && (!ok || ok(i))) { best = q; at = i; } }
+    return at;
+  }
   // true when any of up to eight numbers differs from the last call's (no list made: called every frame)
   function moved() {
     const q = new Float64Array(8).fill(NaN);
@@ -51,5 +59,5 @@ const STAND = (K, set) => {
   const at = (x, y, z) => { _p.set(x, y, z).applyMatrix4(root.matrix); return [_p.x, _p.y, _p.z]; };
   // root at a scale s about the point (x, y, z) of its own frame, that point brought to (X, Y, Z)
   const zoom = (s, x, y, z, X, Y, Z) => { root.scale.setScalar(s); root.position.set(X - s * x, Y - s * y, Z - s * z); root.updateMatrix(); };
-  return { root, solid, copies, beads, glow, links, threads, attr, moved, part, at, zoom, lg: (a, b, x) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * x) };
+  return { nearest, root, solid, copies, beads, glow, links, threads, attr, moved, part, at, zoom, lg: (a, b, x) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * x) };
 };
