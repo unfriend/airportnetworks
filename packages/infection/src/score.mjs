@@ -171,6 +171,7 @@ for (const q of [.8, 2.1, 3, 4.4]) snd('inside.catch', q, 'bubble', .12, { pitch
 snd('inside.spot', 0, 'whoosh', .24, { dur: 4.5, pitch: .7 }, 'down to the place');
 snd('carpet.hairs', -.6, 'whoosh', .22, { dur: 4, pitch: .65 }, 'among the hairs');
 snd('carpet.belt', .5, 'rush', .14, { dur: 3, pitch: .8 }, 'the belt');
+for (const [q, k] of [[8.1, 1.3], [9.35, 1.38], [10.4, 1.24], [11.25, 1.45]]) snd('carpet.race', q, 'snap', .16, { pitch: k }, 'a strand is cut');
 snd('door.size', -1, 'whoosh', .2, { dur: 3, pitch: .6 }, 'down to the virus');
 for (const [q, k] of [[2.4, 1], [3.9, 1.12], [5.6, 1.25]]) snd('door.sugar', q, 'step', .2, { pitch: k }, 'a hook takes hold');
 snd('door.carried', 6.4, 'bubble', .24, { pitch: .6 }, 'the pit closes');

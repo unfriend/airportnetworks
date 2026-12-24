@@ -296,4 +296,4 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
     labels: [{ text: () => [T('lbl.virus.hook'), T('lbl.virus.hook.of')], at: 'hook', alpha: named }, { text: () => [T('lbl.virus.scissors'), T('lbl.virus.scissors.of')], at: 'scissors', alpha: named }, { text: () => [T('lbl.virus.sugar'), T('lbl.virus.sugar.of')], at: 'sugar', alpha: named, minor: true }], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.virus.prep = ms => MODELS.prep('virus', ms);
-SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, first: { at: WORLD.CHI, to: MARK.seed }, lw: [-5.6, -5.95, -12, -12], near: 6e-7, far: 3.2 };   // (far: from the slime, 7 um up, and from inside the nucleus, 17 um down, its 107,000 triangles would be paid unseen)
+SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, first: { at: WORLD.CHI, to: MARK.seed }, lw: [-5.72, -5.95, -12, -12], near: 6e-7, far: 3.2 };   // (far: from the slime, 7 um up, and from inside the nucleus, 17 um down, its 107,000 triangles would be paid unseen)
