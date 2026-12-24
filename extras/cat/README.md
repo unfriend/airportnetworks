@@ -69,7 +69,9 @@ What follows what is chance among what fits (`after`): how tired it is, how long
 (`DOES`): `nap` down beside one that lies, `tail` (stalks a tail that twitches), `keeper` (waits for another's ball and
 bats it back), `after` (runs along with one that runs by), `tag` (walks along with one that is walked). So three or four fall into
 heaps, chases and games without anyone directing them. What one does to another shows on every body alike, on each device by
-itself (`felt`: washed, cuffed at, its tail hunted). They never walk through each other (`apart`).
+itself (`felt`: washed, cuffed at, its tail hunted). They never walk through each other (`apart`), nor lie on each other: a
+place is judged by how the cat will lie there, long and curled up (`crowded`); if somebody is quicker, the farther one gives
+way and looks for another (`nap`, `lost`).
 
 ## A real room
 
@@ -100,6 +102,7 @@ back. Without planes, and in VR, there is only the floor. Nothing real hides it 
   through. A spring swallows quick strokes, so licks, scratches, ducks and the rump before a pounce are added after it
   (`W.nu`, `nr`, `ny` the head; `W.bx`, `bz`, `bs`, `br`, `bh` the trunk).
 - **The floor** holds what lies: the chest and the head are kept above it, the back and the neck give way (`rest`, `chin`).
+  The curl's body and legs were found by a search (the whole trunk within a centimetre of the floor, no leg out of the ring).
 - **Its plate** in the chooser (`card`): a cat of its own at 0.27 of the size, sitting; it washes or yawns as you come to it.
 
 ## Sounds
@@ -138,12 +141,13 @@ centimetres); `cat.js` follows it by the eye's size (`eyesGeo`, `whiskGeo`), and
   that slide or sink, and what it did. `node extras/cat/test/shots.mjs <out.png> <plan.json>`: film strips from
   `test/view.html`, the cat without the app (opened by a person: arrow keys walk, A jumps, B meows, S sits).
 - `node extras/cat/test/together.mjs [minutes] [seed] [cats] [--lag s] [--stick] [--list]`: two to four cats, each on a device of its own, with a slow
-  network between them: how far apart two devices have the same cat, and whether any walk through each other.
+  network between them: how far apart two devices have the same cat, whether any walk through each other, have a head in another or hold each other up.
 - `HOST.extras.get('cat')`: `state()` (out, what it does, act, pose, place, speed, jumps, meows, others), `line()` (the Debug tab), `debug`.
 
 ## Known limits
 
 - It knows planes only: no stairs, no clutter, no people but you. Furniture the headset has not listed it walks through.
 - By itself it judges only where it is going: how it gets there is steered as it walks.
-- **Untested on a headset**: how it looks, its fur and its frame cost, its size and place on a real floor, stroking it, the buzz,
-  climbing real furniture, others' cats over Wi-Fi. Its sounds are unheard.
+- **Measured on a headset**: the frame time, one to five cats over a heavy story (`docs/headset-runs.md`, part 152).
+  **Not tried worn**: its size and place on a real floor, stroking it, the buzz, the stick's feel, climbing real furniture,
+  others' cats over Wi-Fi. Its sounds are unheard.

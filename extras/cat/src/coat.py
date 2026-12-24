@@ -176,6 +176,8 @@ ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN)
 col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 5.0, mr)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('6e3b30'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
 b_, R_, Lh = B.ear_frame(); pe = np.stack([ax, y, z], 1) - b_; eu, ev, ew = (pe @ R_).T
 inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 1.78 * B.HS * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
+# (their backs: the coat's own warm ginger, darker to the rim and the tip)
+rimd = np.clip(sm(.35, 1.0, er_) * .5 + sm(.45, 1.0, ev / Lh) * .7, 0, 1); col = mixc(col, mixc(np.tile(GM, (len(P), 1)), np.tile(GD, (len(P), 1)), np.clip(.18 + .75 * rimd + .3 * n2, 0, 1)), np.clip(we * (1 - np.clip(inside * 2, 0, 1)) * sm(-.1, .25, ev / Lh), 0, 1) * .85)
 tuft = np.clip(sm(-.2, -.75, eu / (hw_ + .05)) + sm(.9, .0, ev), 0, 1)
 col = mixc(col, mixc(np.tile(lin('d9938a'), (len(P), 1)), np.tile(lin('f2ddd0'), (len(P), 1)), np.clip(tuft * .9 + .3 * (clump - .5), 0, 1)), inside * sm(1.0, .86, er_)); bare = np.maximum(bare, inside * (1 - tuft) * .9)
 pads = np.clip(wfl + whl, 0, 1) * (Nn[:, 1] < -.72) * (y < 1.0); col = mixc(col, np.tile(lin('c77f78'), (len(P), 1)), pads); bare = np.maximum(bare, pads)

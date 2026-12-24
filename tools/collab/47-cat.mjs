@@ -45,8 +45,11 @@ async function catRound() {
     await both(1200); const a2 = await mine(), b2 = await theirs();
     check('cat: A\'s jump (A on its right controller) is seen by B, and it is down again where A has it', a2.jumps === 1 && up > 0.15 && gap(a2, b2) < 0.08, J({ up, a2, b2, gap: gap(a2, b2) }));
     // B's cat too: A's asks for a greeting, B's says yes (each is thought for by its own device), and nose meets nose where both see it
+    // (neither meets the other by itself before it is asked to: the round once waited out a chase of their own)
+    const alone = H => H.evaluate(() => { const N = HOST.extras.get('cat').debug.S.N; if (N) N.only = 'none'; }); await alone(A);
     const saidB = await B.evaluate(() => HOST.extras.start('cat', 'test')), bid = await B.evaluate(() => HOST.collab.id);
     const pair = (H, id) => H.evaluate(id => { const C = HOST.extras.get('cat'), d = C.debug, N = d.S.N, R = d.OTHERS.get(id); if (!N || !R || !R.B.G.P[0]) return { near: 9 }; const n = B => { const h = B.G.P[d.IX.jaw]; return h; }, a = n(d.S.B), b = n(R.B), s = N.soc; return { near: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), body: Math.hypot(d.S.B.x - R.B.x, d.S.B.z - R.B.z), k: s && s.k, p: s && s.p, ok: s && s.ok, does: N.k, pose: d.S.B.pose, them: R.B.pose }; }, id);
+    await until(B, () => !!HOST.extras.get('cat').debug.S.N, null, 5000); await alone(B);
     for (let k = 0; k < 40 && !(await B.evaluate(() => { const s = HOST.extras.get('cat').state(); return s.does === 'attend' && s.v < 0.02; })); k++) await both(300);
     for (const H of [A, B]) await H.evaluate(() => { HOST.extras.get('cat').debug.S.N.only = 'greet'; });
     let m = {}, best = { near: 9 }; for (let k = 0; k < 60 && !(best.near < 0.12); k++) { if (k % 12 === 0) await A.evaluate(id => { const d = HOST.extras.get('cat').debug, N = d.S.N; if (!N.soc) d.ask(N, { id }, 'greet'); }, bid); await both(200); m = { a: await pair(A, bid), b: await pair(B, aid) }; const near = Math.max(m.a.near, m.b.near); if (m.a.k === 'greet' && m.b.k === 'greet' && near < best.near) best = Object.assign({ near }, m); }

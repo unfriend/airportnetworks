@@ -601,9 +601,9 @@ void main() {
     sphinx: { hy: 0.076, up: 0.08, bend: 0.02, neck: 0.46, f: [0.030, 0.190], h: [0.044, -0.030], fa: 3, ha: 4, out: 0.15, side: true, tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 } },
     crouch: { hy: 0.150, up: -0.24, bend: 0.02, neck: 0.10, f: [0.036, 0.158], h: [0.040, -0.078], fa: 12, ha: 42, out: 0.25, tail: { up: -0.28, curl: 0.05, tip: 0.10 } },
     // asleep, curled up on one side with the nose at the tail
-    // (the back bends in the floor's own plane: roll 1.15, so 2.3 of bend is shared between nose-down and turn)
-    curl: { q: 3.2, hq: 3.6, hy: 0.062, up: 0.08, roll: 0.85, bend: -2.028, turn: 1.782, neck: -0.1, side: true, head: [3.5, 0.05, 0.6], lid: 1, out: 0.1,
-      rel: [{ x: 0, y: -0.055, z: 0.050, a: 150, toe: 40 }, { x: 0, y: -0.061, z: 0.044, a: 150, toe: 40 }, { x: 0, y: -0.088, z: 0.050, a: 10, toe: 5 }, { x: 0, y: -0.092, z: 0.055, a: 10, toe: 5 }], tail: { up: -0.40, curl: 0.03, wrap: -0.76, lie: 1 } },
+    // (found by a search: the loin, the chest and the shoulders all within a centimetre of the floor, the back a flat ring)
+    curl: { q: 3.2, hq: 3.6, hy: 0.051, up: -0.276, roll: 0.969, bend: -1.979, turn: 2.084, twist: 0.124, neck: -0.40, side: true, head: [3.5, 0.05, 0.6], lid: 1, out: 0.1,
+      rel: [{ x: 0, y: -0.035, z: -0.008, a: 177, toe: 41 }, { x: 0, y: -0.116, z: -0.050, a: 180, toe: 0 }, { x: -0.045, y: -0.085, z: -0.004, a: 30, toe: 0 }, { x: 0, y: -0.040, z: 0.019, a: 13, toe: 17 }], tail: { up: -0.40, curl: 0.03, wrap: -0.42, lie: 1 } },   // (the legs by another: every point of them inside that ring, above the floor, out of the head)
     // flat out on its side
     flop: { hy: 0.056, up: 0.0, roll: 1.36, bend: 0.12, turn: 0.18, twist: -0.10, neck: 0.1, side: true, head: [0.30, 0.18, 0.55], out: 0.0,
       rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 } },
@@ -625,7 +625,7 @@ void main() {
   });
   // waking out of the curl: the head comes up first, the forepaws stay under the chest until the back is straight
   POSES.wake = Object.assign({}, POSES.half, { q: 5, hq: 6, lid: 0.25, roll: 0.36, rel: [{ x: -0.006, y: -0.066, z: 0.040, a: 165, toe: 25 }, { x: -0.006, y: -0.068, z: 0.034, a: 165, toe: 25 }, POSES.half.rel[2], POSES.half.rel[3]] });
-  POSES.nest = Object.assign({}, POSES.wake, { q: 3.6, hq: 4, lid: 0.75, roll: 0.50, bend: -1.0, turn: 1.0, head: [1.5, -0.10, 0.2], tail: { up: -0.40, curl: 0.03, wrap: -0.55, lie: 1 } });
+  POSES.nest = Object.assign({}, POSES.wake, { q: 3.6, hq: 4, lid: 0.75, roll: 0.50, bend: -1.0, turn: 1.0, head: [1.5, -0.10, 0.2], tail: { up: -0.40, curl: 0.03, wrap: -0.40, lie: 1 } });
   const LOW = { nest: 1, wake: 1, loaf: 1, sphinx: 1, curl: 1, flop: 1, haunch: 1, tuck: 1, half: 1, lean: 1 };
   const WAYS = {
     sphinx: { up: [['down', 0.42], ['haunch', 0.40]], sit: [['haunch', 0.55]], low: [] },
@@ -1291,10 +1291,20 @@ void main() {
     N.flick -= dt; if (N.flick < 0) N.flick = rnd(1.5, 6) / much; const u = N.flick < 0.7 ? Math.sin(PI * N.flick / 0.7) : 0; B.flick = ease(B.flick || 0, u * 0.5, 0.05, dt);
   }
   const act = (N, k, o) => { const l = N.B.look; N.B.act = Object.assign({ k, t: 0, s: Math.random() < 0.5 ? 1 : -1 }, /^(nose|lick|paddle|bat)$/.test(k) ? { x: l.x, y: l.y, z: l.z } : null, o); };
-  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.32; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); }
+  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.32; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); N.again = 0; }
+  // there, and somebody has lain down there meanwhile: another place, twice at most
+  const lost = N => { if (!N.mates.length || N.again >= 2 || crowded(N, N.B.x, N.B.z, N.B.yaw, false, 1) < 0.01) return false; N.again++; N.t = 0; return true; };
   function settle(N, pose, side) { const B = N.B, lay = B.S.hy - B.y < 0.15; B.pose = pose; B.side = side || (lay ? B.side : Math.random() < 0.5 ? 1 : -1); B.wantV = 0; B.wantYaw = null; }
 
   // each: (N, O, dt) => true when it is done
+  // would it lie on somebody there? (curled up it is one round thing, else a long one; the others as they are now, one that
+  // stands or walks with room for it to lie down too; but: the one it means to lie against)
+  function crowded(N, x, z, yaw, curl, sd, but, only) {
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (a, b) => [x + cs * a + sn * b, z - sn * a + cs * b], me = curl ? [[...at(0.070 * sd, -0.055), 0.125]] : [[...at(0, -0.09), 0.075], [...at(0, 0.03), 0.075], [...at(0, 0.16), 0.055]]; let m = 0;
+    for (const K of N.mates) { if (K === but || only && K !== only || !K.B.G.P[0]) continue; const low = lies(K.B); for (const [n, r] of LAIN) { const p = K.B.G.P[IX[n]]; for (const c of me) m = Math.max(m, c[2] + (low ? r : r + 0.05) - hyp(p[0] - c[0], p[2] - c[1])); } }
+    return m;
+  }
+  const LAIN = [['hips', 0.075], ['loin', 0.075], ['chest', 0.075], ['head', 0.050]];
   const DOES = {
     // waits for you: stands and looks up at you, then sits down
     attend(N, O, dt) { const B = N.B; if (O.ok) { if (N.step === 0 && N.t > 0.8 && face2(B, O.x, O.z)) N.step = 1; lookAt(B, O.x, O.y, O.z); } if (N.step === 1 && N.t > 2.2 && B.pose !== 'sit') settle(N, 'sit'); if (N.t > 3.4 && N.step === 1) { N.step = 2; if (!B.blink) { B.blink = 1e-3; B.slow = true; } } return N.t > N.T; },
@@ -1323,7 +1333,7 @@ void main() {
     },
     // lies down, paws tucked or out before it, eyes half shut
     loaf(N, O, dt) {
-      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.6, 1.1); if (go(N, O, N.sx, N.sz, 0.55, 0.1) || N.t > 12) { N.step = 1; N.t = 0; } return false; }
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.6, 1.1); if (go(N, O, N.sx, N.sz, 0.55, 0.1) || N.t > 12) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
       if (N.step === 1) { if (face2(B, O.x + O.fz, O.z - O.fx) || N.t > 2) { settle(N, 'sit'); N.step = 2; N.t = 0; } return false; }
       if (N.step === 2) { gaze(N, O, dt, false); if (N.t > 2.2) { settle(N, Math.random() < 0.6 ? 'loaf' : 'sphinx', B.side); N.step = 3; N.t = 0; if (B.pose === 'sphinx' && Math.random() < 0.6) N.knead = 1; } return false; }
       gaze(N, O, dt, true); B.lidWant = ease(B.lidWant, 0.42 + 0.30 * sm(-0.2, 0.7, Math.sin(N.t * 0.21)), 1.5, dt); if (N.knead && N.t > 1.4 && !B.act) { N.knead = 0; act(N, 'knead', { T: rnd(4, 8) }); }
@@ -1331,7 +1341,7 @@ void main() {
     },
     // asleep, curled up; wakes slowly
     sleep(N, O, dt) {
-      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.7, 1.2); if (go(N, O, N.sx, N.sz, 0.45, 0.1) || N.t > 12) { N.step = 1; N.t = 0; N.a0 = B.yaw; N.turned = 0; } return false; }
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.7, 1.2); if (go(N, O, N.sx, N.sz, 0.45, 0.1) || N.t > 12) { if (lost(N)) return false; N.step = 1; N.t = 0; N.a0 = B.yaw; N.turned = 0; } return false; }
       if (N.step === 1) { B.wantYaw = wrap(B.yaw + 1.2); B.wantV = 0.10; B.look.on = false; N.turned += Math.abs(wrap(B.yaw - N.a0)); N.a0 = B.yaw; if (N.turned > 6.6 || N.t > 5) { settle(N, 'loaf'); N.step = 2; N.t = 0; } return false; }   // (once round itself first)
       if (N.step === 2) { B.lidWant = sm(0, 2.5, N.t) * 0.9; B.look.on = false; if (N.t > 3) { settle(N, 'curl', B.side); N.step = 3; N.t = 0; } return false; }
       B.look.on = false; B.asleep = true; peek(N, dt); if (Math.random() < dt * 0.10) B.earW[Math.random() < 0.5 ? 0 : 1] = rnd(-0.4, 0.4);
@@ -1339,10 +1349,10 @@ void main() {
     },
     // throws itself on its side before you and rolls over
     flop(N, O, dt) {
-      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { N.step = 1; N.t = 0; } return false; }
+      const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
       if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'loaf'); N.step = 2; N.t = 0; B.side = ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1; } return false; }
       if (N.step === 2) { if (N.t > 0.55) { settle(N, 'flop', B.side); N.step = 3; N.t = 0; N.actT = 1.6; } return false; }
-      gaze(N, O, dt, true); B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
+      gaze(N, O, dt, true); B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
     },
     // its ball: creeps up on it, wiggles, pounces, bats it about, runs after it
     play(N, O, dt) {
@@ -1539,18 +1549,22 @@ void main() {
     },
     // lies down beside one that rests, close up; the heads down together
     nap(N, O, dt) {
-      const B = N.B, M = mateOf(N, N.nid), C = M && M.B; if (N.step < 3 && (!M || !lies(C) || !still(C))) return true;
+      const B = N.B, M = mateOf(N, N.nid), C = M && M.B; if (N.step < 3 && (!M || !lies(C) || !still(C) || C.pose === 'flop')) return true;
       if (N.step === 0) {   // where: against its side or its back, where nobody lies yet
+        if (N.t < 0.05) N.tries = 0; if (++N.tries > 4) return true;
         const cu = C.pose === 'curl', cx = cu ? 0.070 * C.side : 0, cz = cu ? -0.055 : -0.02, sx = Math.sin(C.yaw), cs = Math.cos(C.yaw), mx = C.x + cs * cx + sx * cz, mz = C.z - sx * cx + cs * cz; let best = -9; N.curl = cu || Math.random() < 0.35;
-        for (let i = 0; i < 12; i++) {
-          const a = i / 12 * TAU, ls = Math.abs(Math.sin(a)); if (!cu && ls < 0.8) continue; const rr = cu && N.curl ? 0.245 : cu ? 0.20 : N.curl ? 0.215 : 0.142, ya = N.curl ? C.yaw + a + PI / 2 * (i & 1 ? 1 : -1) : C.yaw + (cu ? a + PI / 2 : 0), px = mx + Math.sin(C.yaw + a) * rr, pz = mz + Math.cos(C.yaw + a) * rr, sd = N.curl ? (i & 1 ? 1 : -1) : Math.random() < 0.5 ? 1 : -1;   // (it lies down along the other's side and curls in towards it)
-          let q = -hyp(px - B.x, pz - B.z) * 0.6 + rnd(0, 0.2); for (const K of N.mates) if (K !== M && hyp(px - K.B.x, pz - K.B.z) < 0.21) q -= 3; if (O.ok && hyp(px - O.x, pz - O.z) < 0.35) q -= 2; if (N.surf.length && solid(N, px, pz, B.y, 0.05)) q -= 4; if (q > best) { best = q; N.nyaw = wrap(ya); N.nsd = sd; const ox = N.curl ? 0.070 * sd : 0, oz = N.curl ? -0.055 : -0.02, sy = Math.sin(ya), cy = Math.cos(ya); N.sx = px - cy * ox - sy * oz; N.sz = pz + sy * ox - cy * oz; }
+        for (let i = 0; i < 28; i++) {
+          const a = (i >> 1) / 14 * TAU, ls = Math.abs(Math.sin(a)); if (!cu && ls < 0.8) continue; const rr = cu && N.curl ? 0.245 : cu ? 0.20 : N.curl ? 0.215 : 0.142, ya = N.curl ? C.yaw + a + PI / 2 * (i & 1 ? 1 : -1) : C.yaw + (cu ? a + PI / 2 : 0), px = mx + Math.sin(C.yaw + a) * rr, pz = mz + Math.cos(C.yaw + a) * rr, sd = N.curl ? (i & 1 ? 1 : -1) : Math.random() < 0.5 ? 1 : -1;   // (it lies down along the other's side and curls in towards it)
+          let q = -hyp(px - B.x, pz - B.z) * 0.6 + rnd(0, 0.2); if (O.ok && hyp(px - O.x, pz - O.z) < 0.35) q -= 2; if (N.surf.length && solid(N, px, pz, B.y, 0.05)) q -= 4; const ox = N.curl ? 0.070 * sd : 0, oz = N.curl ? -0.055 : -0.02, sy = Math.sin(ya), cy = Math.cos(ya), qx = px - cy * ox - sy * oz, qz = pz + sy * ox - cy * oz; if (crowded(N, qx, qz, ya, N.curl, sd, M) > 0.015) q -= 3; q -= 45 * Math.max(0, crowded(N, qx, qz, ya, N.curl, sd, null, M) - 0.012); if (N.curl) q -= 30 * Math.max(0, crowded(N, qx, qz, ya, false, sd) - 0.015);   /* (it lies long for a moment before it curls up) */ if (q > best) { best = q; N.nyaw = wrap(ya); N.nsd = sd; N.sx = qx; N.sz = qz; }
         }
-        N.step = 1; N.t0 = N.t; return best < -2.5;
+        N.step = 1; N.t0 = N.t; N.napAt = N.t; return best < -2.5;
       }
-      const h = C && C.G.P[IX.head]; if (N.step === 1) { lookAt(B, h[0], h[1], h[2]); B.glad = N.t - N.t0 < 2 && hyp(N.sx - B.x, N.sz - B.z) > 0.5; if (go(N, O, N.sx, N.sz, 0.42, 0.035, true) || N.t - N.t0 > 9) { B.glad = false; N.step = 2; N.t0 = N.t; } return false; }
+      const h = C && C.G.P[IX.head]; if (N.step === 1 || N.step === 2) {   // (somebody was quicker: the farther one gives way and looks for another place)
+        if (N.t - N.napAt > 0.35) { N.napAt = N.t; const d = hyp(N.sx - B.x, N.sz - B.z); if (N.mates.some(K => K !== M && K.B.G.P[0] && (lies(K.B) || hyp(N.sx - K.B.x, N.sz - K.B.z) < d)) && crowded(N, N.sx, N.sz, N.nyaw, N.curl, N.nsd, M) > 0.02) { B.glad = false; N.step = 0; return false; } }
+      }
+      if (N.step === 1) { lookAt(B, h[0], h[1], h[2]); B.glad = N.t - N.t0 < 2 && hyp(N.sx - B.x, N.sz - B.z) > 0.5; if (go(N, O, N.sx, N.sz, 0.42, 0.035, true) || N.t - N.t0 > 9) { B.glad = false; N.step = 2; N.t0 = N.t; } return false; }
       if (N.step === 2) { B.look.on = false; const e = wrap(N.nyaw - B.yaw); if (Math.abs(e) > 0.18 && N.t - N.t0 < 3) { B.wantYaw = N.nyaw; B.wantV = 0; } else { settle(N, 'loaf', N.nsd); N.step = 3; N.t0 = N.t; } return false; }
-      if (N.step === 3) { if (h) lookAt(B, h[0], h[1], h[2]); if (N.t - N.t0 > 3.2) { if (N.curl) settle(N, 'curl', N.nsd); N.step = 4; N.t0 = N.t; N.T = N.t + rnd(28, 75); } return false; }
+      if (N.step === 3) { if (h) lookAt(B, h[0], h[1], h[2]); if (N.t - N.t0 > 3.2) { if (N.curl && crowded(N, B.x, B.z, B.yaw, true, N.nsd, M) < 0.02) settle(N, 'curl', N.nsd); N.step = 4; N.t0 = N.t; N.T = N.t + rnd(28, 75); } return false; }
       if (N.curl) { B.look.on = false; B.asleep = N.t - N.t0 > 2.5; peek(N, dt); } else { if (N.t < (N.pk || 0)) peek(N, dt); else { gaze(N, O, dt, true); B.lidWant = ease(B.lidWant, 0.55 + 0.35 * sm(-0.3, 0.6, Math.sin(N.t * 0.17)), 1.5, dt); } }
       if (N.t > N.T) { B.asleep = false; if (B.pose === 'curl') settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
     },
@@ -1628,7 +1642,7 @@ void main() {
     N.top = null; for (const s of N.surf) if (s.y > 0.25 && s.y < 1.15 && s.a > 0.12 && Math.random() < 0.5) { const p = s.p[0]; if (hyp(p[0] - O.x, p[1] - O.z) < 3) { N.top = s; w.climb = 1.3; } }
     // (company: what one does when others are about)
     if (N.mates.length && B.y < 0.05) {
-      const M = near1(N, O, 2.8, M => !M.w && (still(M.B) || M.B.v < 0.6)), R = near1(N, O, 2.8, M => lies(M.B) && still(M.B)), T = near1(N, O, 2.2, M => (lies(M.B) || M.B.pose === 'sit') && still(M.B)), K = near1(N, O, 3, M => M.ball && M.ball.on && M.plays), since = B.t - N.socAt;
+      const M = near1(N, O, 2.8, M => !M.w && (still(M.B) || M.B.v < 0.6)), R = near1(N, O, 2.8, M => lies(M.B) && still(M.B) && M.B.pose !== 'flop'), T = near1(N, O, 2.2, M => (lies(M.B) || M.B.pose === 'sit') && still(M.B)), K = near1(N, O, 3, M => M.ball && M.ball.on && M.plays), since = B.t - N.socAt;
       if (M) { w.meet = since > 18 ? 5 : since > 6 ? 1.6 : 0.2; N.m1 = M; } if (R) { w.nap = 1.6 + N.tired * 3 + (N.alone > 60 ? 1.5 : 0) + (R.B.pose === 'curl' ? 1.5 : 0); N.m2 = R; } if (T && N.tired < 0.6) { w.tail = 1.3; N.m3 = T; } if (K) { w.keeper = 3.4 * (1 - N.tired); N.m4 = K; }
     }
     w[N.k] = 0; if (N.last in w) w[N.last] *= 0.4; let t = 0; for (const k in w) t += Math.max(0, w[k]); let r = Math.random() * t, k = 'sit'; for (const q in w) { r -= Math.max(0, w[q]); if (r <= 0) { k = q; break; } }

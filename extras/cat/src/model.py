@@ -39,6 +39,8 @@ def warp(p):
         return (p - c) * ((s - 1) * w * m)[:, None]
     q += blow(B.H(0, -.6, 2.0), 4.0, 9.5, 1.9, 1.0)
     for S in (1, -1): q += blow(B.H(2.06 * S, 0, 3.0), 1.2, 2.6, 1.7, 1.0)
+    eb, eR, eL = B.ear_frame(); ec = eb + eR[:, 1] * eL * .5
+    for S in (1, -1): q += blow(ec * (S, 1, 1), 1.9, 5.8, 1.75, 1.0)   # (the ears: thin leaves, their rims are seen against the light)
     for j in ('toesFL', 'toesFR', 'toesHL', 'toesHR'): q += blow(B.jt(j) + (0, 0, 1.2), 2.2, 5.0, 1.45, 1.0)
     return q
 vw = warp(v)
