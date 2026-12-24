@@ -31,7 +31,7 @@
     "signal.run": {"en":"Wrapped in <b>myelin</b>, the signal leaps from gap to gap: about <b>{0} metres a second</b>."},
     "signal.run.say": {"en":"Its signal runs down one long fibre, out of the spine and along your arm. The fibre is wrapped up like a cable, and the signal leaps from one gap in the wrapping to the next. Sixty metres in a second."},
     "signal.unit": {"en":"One motor neuron and all its fibres: a <b>motor unit</b>. Estimates for the biceps run from {0} to {1} fibres."},
-    "signal.unit.say": {"en":"At the far end, the fibre branches. And every branch finds a muscle fibre of its own. One nerve cell, and hundreds of muscle fibres, scattered all through your biceps."},
+    "signal.unit.say": {"en":"At the far end, the fibre branches. And every branch finds a muscle fibre of its own. One nerve cell, and hundreds of muscle fibres, scattered through one part of your biceps."},
     "signal.credits": {"en":"Cord outline: Human Reference Atlas (CC BY 4.0). Arm outline: BodyParts3D, © The Database Center for Life Science (CC BY 4.0). Cells, cable and muscle drawn after micrographs, enlarged by different amounts, and slowed down. Fibres of a motor unit: Piasecki et al. (2016); speed of the nerve: Trojaborg (1976)."},
     "gap.title": {"en":"The gap"},
     "gap.where": {"en":"The <b>neuromuscular junction</b>: nerve above, muscle below."},
