@@ -2646,7 +2646,8 @@ const PANES={
 const goTo=v=>{X.way=clamp(v,0,WAY_END);};
 function wayStep(S,dt){
  if(PX.at<0)PX.at=X.way;
- if(!orbit.to&&Math.abs(orbit.cur[2]-3.6)>1e-4){goTo(X.way+WAY_NOTCH*Math.log10(3.6/orbit.cur[2]));orbit.cur[2]=3.6;const n=performance.now();if(n-PX.sent>120){PX.sent=n;syncNums();}}
+ if(!orbit.to&&Math.abs(orbit.cur[2]-3.6)>1e-4){goTo(X.way+(XR.on? .4:1)*WAY_NOTCH*Math.log10(3.6/orbit.cur[2]));
+ orbit.cur[2]=3.6;const n=performance.now();if(n-PX.sent>120){PX.sent=n;syncNums();}}
  const d=X.way-PX.at;PX.at=Math.abs(d)<.002?X.way:PX.at+Math.sign(d)*Math.min(Math.abs(d)*2.6,WAY_FAST)*dt;
  const P=storyState(PX.at,PX.S);for(const n of DEFK)S[n]=P[n];
  const k=1-Math.exp(-dt*2.2);
@@ -2660,10 +2661,12 @@ function wayStep(S,dt){
 //#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip _prc pickMemo pickRay xrController xrLetGo buzz
 //#use rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint xrBallHit xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate
-//#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
+//#use xrExtraAlpha xrClickPick xrMinD xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
 const xrSize=d=>1.25*XR.baseR*clamp(Math.pow(3.6/d,0.85),0.12,10);
+const XR_NEAREST=1.2;
+function xrZoom(f){goTo(X.way-WAY_NOTCH*Math.log10(f));renderAll();}
 //#from e6_panels
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
