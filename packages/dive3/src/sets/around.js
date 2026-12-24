@@ -149,11 +149,12 @@ ${lip ? `  // the opening's edge, a soft thick roll (uLip: its colour, how wide)
   const mix = (a, b, k) => a + (b - a) * k, up = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, even = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x < .2 ? 3.125 * x * x : x > .8 ? 1 - 3.125 * (1 - x) * (1 - x) : 1.25 * x - .125; };   // (even: as fast all the way, but for a soft start and end)
   // a shell at Z: how far off (units), and over which height it shows
   const far = (s, Z) => SHUT * Math.pow(10, s.z - Z), cut = r => (r < MID[0] ? mix(1.02, TALL, up(R0, MID[0], r)) : r < SHUT ? mix(TALL, -.02, up(MID[1], SHUT, r)) : -1);
-  // the liver's air (linear): how much of it stands in for the medium's while the lobules and the cells are round you. The backdrop wears it (air), and what stands before that goes over into the same
+  // the liver's air (linear): how much of it stands in for the medium's while the lobules and the cells are round you. The backdrop wears it (air), over the outdoors' own till then (D3.out: the blue hour, the day in the
+  // opening; from Z -1.8 on that is the medium), and what stands before that goes over into the same
   // (sets/lobule.js, sets/cells.js); from inside our cell, through its window, it is darker, the longer you are in
   const RED = lin('#561d20').map(D3.uncurve), AIR = { uMed: { value: new THREE.Vector4() }, uTop: { value: new THREE.Vector3() } }, dusk = Z => .65 * (DIVE.xr && !DIVE.ar ? up(-2.1, -2.6, Z) : up(-4.32, -4.57, Z)), R3 = new THREE.Vector3(...RED);
   function air(Z) {
-    const m = D3.u.uMed.value, k = m.w || Z < CYTO[1] ? 0 : dusk(Z), l = 1 - .45 * k * up(-4.95, -5.6, Z), a = AIR.uMed.value.copy(m), b = AIR.uTop.value.copy(D3.u.uTop.value).lerp(R3, k).multiplyScalar(l); a.set((m.x + (R3.x - m.x) * k) * l, (m.y + (R3.y - m.y) * k) * l, (m.z + (R3.z - m.z) * k) * l, m.w);
+    const O = D3.out, m = O.uMed.value, k = m.w || Z < CYTO[1] ? 0 : dusk(Z), l = 1 - .45 * k * up(-4.95, -5.6, Z), a = AIR.uMed.value.copy(m), b = AIR.uTop.value.copy(O.uTop.value).lerp(R3, k).multiplyScalar(l); a.set((m.x + (R3.x - m.x) * k) * l, (m.y + (R3.y - m.y) * k) * l, (m.z + (R3.z - m.z) * k) * l, m.w);
     if (DIVE.bg && DIVE.bg.material.uniforms.uMed !== AIR.uMed) Object.assign(DIVE.bg.material.uniforms, AIR); return b;
   }
   function apply(Z) {

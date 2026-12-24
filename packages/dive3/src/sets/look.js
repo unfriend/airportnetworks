@@ -6,7 +6,8 @@
 //   D3.mood(Z)  { aperture, focusHeight, air, keyDir } for the laptop's lens
 //   D3.mat(family, { geo, gloss, cut, inside, grain, morph, crowd, sun, haze, pull, tuck, leave, under, move, side, soft, uniforms, body })
 //               (leave: true, it goes outside in, by its uGone, D3.leave; under: 1, its cut yields to a solid it runs into;
-//               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring)
+//               inside: slab, ball, tube, mixed, own, or for a short rod or a ring, whose size uRod gives, rod and ring;
+//               still: true, a crowd whose movement turns its copies itself and leaves q alone at the end; bare: true, one that gives each corner its normal, colour and shade itself)
 //   D3.melt(m, here, over, w)  a change of level as a true blend   D3.melting(m, on)  a crowd's   D3.meltW(Z)  how long it takes, decades
 //   D3.leave(Z, z0, z1, r0, r1)  that radius   D3.edge(Z)  the radii between which AR lets things go into your room
 //   D3.px(at, size)  D3.lin(hex)  D3.first(z, order)  D3.ops(material)  D3.limit(material)  D3.lean(material)  D3.prep()  D3.curve(x)
@@ -212,7 +213,7 @@ uniform highp mat4 uCI, uRootW, uDraw, uShow;
 uniform highp vec3 uEyeC, uKey, uKeyC, uFillA, uFillB, uSky, uRim, uThruC, uWrapA, uWrapB, uSeat, uBox0, uBox1, uFoot, uTop, uRod;
 uniform highp vec4 uEve, uMead, uMed, uStrip, uHaze, uEdge, uGround, uCap, uCapL;
 uniform highp vec2 uWrap, uClose, uHollow;
-uniform highp float uFin, uNigh, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uField, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst, uDrawK;
+uniform highp float uFin, uNigh, uFarD, uNearD, uExp, uLamps, uPlane, uCut, uLid, uTide, uZ, uT, uShare, uGone, uScale, uThickMax, uBorn, uMorph, uGrainK, uGrainA, uCapK, uPx, uSwapW, uFirst, uDrawK;
 uniform highp vec3 uSwap;
 uniform highp sampler2D uNoise;
 #ifdef D3_ARRAY
@@ -243,16 +244,16 @@ flat varying vec2 vGx;
 #endif
 `;
   const CURVE = 'vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }\n';
-  // what lies behind everything, seen from the placed seat along e: the one text for the backdrop and for the colour every far
+  // what lies behind everything, seen from the placed seat along D, a unit long: the one text for the backdrop and for the colour every far
   // or shut surface goes over into, so where a thing has gone nothing of it is left to see
   const FARC = `
 vec3 d3Look(vec3 D) {
   float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
   return mix(uTop, uMed.rgb, h * h * h) * (0.75 + 0.6 * k * k + 0.25 * D.y);
 }
-vec3 d3Far(vec3 e) {   // (and outdoors the evening: the sun's cream round it and low down, and the lawn's own haze under the level)
-  vec3 D = normalize(e); float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0);
-  return d3Look(D) + uEve.rgb * (k * k * k * k * (0.04 + 0.96 * h * h * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
+vec3 d3Far(vec3 D) {   // (and outdoors the evening: the sun's cream round it and low down, and the lawn's own haze under the level)
+  float k = dot(D, uKey) * 0.5 + 0.5, h = min(1.0 - D.y, 1.0); k *= k; h *= h * h;
+  return mix(uTop, uMed.rgb, h) * (0.75 + 0.6 * k + 0.25 * D.y) + uEve.rgb * (k * k * (0.04 + 0.96 * h)) + uMead.rgb * clamp(-6.0 * D.y, 0.0, 1.0);
 }
 `;
   // haze a vertex (or, with haze: 'pixel', a pixel), measured from the seat, never from your head: vHz.x how much of the colour
@@ -295,18 +296,12 @@ vec3 d3Tan(vec3 n, float b) {
   return cos(a) * vec3(1.0 + s * n.x * n.x * k, s * m, -s * n.x) + sin(a) * vec3(m, s + n.y * n.y * k, -n.y);
 }
 vec3 d3Place(vec3 position) { return uBox0 + position * uBox1; }
-float d3Relief(float r) { return 1.0 - smoothstep(0.8 * uField, uField, r); }
-vec3 d3Ride(vec2 xz, float depth, float s) { return vec3(xz.x * s, uPlane - depth * s * d3Relief(length(xz) * s), xz.y * s); }
 vec3 d3Turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
-// (a copy's own turn; a mesh has none, unless its movement gives it one)
-#ifdef D3_CROWD
-vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
-#else
+// (a copy's own turn; a mesh has none, unless its movement gives it one, nor a copy its movement lays itself: still)
 #ifdef D3_STILL
 vec3 d3As(vec4 q, vec3 v) { return v; }
 #else
 vec3 d3As(vec4 q, vec3 v) { return d3Turn(q, v); }
-#endif
 #endif
 `;
   // the vertex head: the file's arrays decoded, a copy placed, born and folded away outside its window, the levels' morph, the
@@ -328,7 +323,11 @@ attribute vec2 aCut;
 #endif
 D3_MOVE_TEXT
 void main() {
+#ifdef D3_BARE
+  vec3 p = d3Place(position), n = vec3(0.0, 1.0, 0.0), t = n;
+#else
   vec3 p = d3Place(position), n = d3Oct(aN), t = d3Tan(n, aBake.w);
+#endif
 #ifdef D3_MORPH
   float mo = uMorph;
 #ifdef D3_GROWN
@@ -340,7 +339,10 @@ void main() {
   vKind = aKind * D3_KINDK * vec4(1.0, 1.0 / 255.0, 1.0, 1.0 / 255.0);
   vec4 at = vec4(0.0, 0.0, 0.0, 1.0), q = vec4(0.0, 0.0, 0.0, 1.0); float b = uBorn, on = 1.0; vec2 melt = uSwap.xy;
 #ifdef D3_CROWD
-  at = iPos; q = iQuat; vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
+  at = iPos; q = iQuat;
+#ifndef D3_BARE
+  vCol.rgb *= iTint.rgb * iTint.rgb; vBake.x *= iTint.a;
+#endif
   on = step(uZ, iWin.x) * step(iWin.y - uSwapW, uZ);
   melt.y = max(melt.y, (iWin.y - uZ) / uSwapW);
 #ifdef D3_GROWN
@@ -350,8 +352,10 @@ void main() {
 #endif
 #endif
   vMelt = min(2.0 * melt.x, 2.0 - 2.0 * melt.y);
+#ifndef D3_BARE
   // (what light does in a hollow: it goes from wall to wall and takes their colour, so no shade is ever grey or black)
   { vec3 f = 1.0 / (1.0 - 0.9 * (1.0 - vBake.x) * min(vCol.rgb, vec3(0.9))); float g = dot(f, vec3(0.3, 0.5, 0.2)); vBake.x *= g; vCol.rgb *= f / g; }
+#endif
 #ifdef D3_MOVE
   d3Move(p, n, at, q);
 #endif
@@ -360,8 +364,8 @@ void main() {
 #ifdef D3_RIDE
   // (places count down, normals and tangents stand up: the shape as it is seen; a copy turns about the upright alone)
   vec3 r = at.xyz + d3As(q, p) * at.w, m = d3As(q, n), tv = d3As(q, t);
-  float sc = uScale * at.w, k = b * d3Relief(length(r.xz) * uScale); mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
-  vP = d3Ride(r.xz, r.y * b, uScale); vN = normalize(vec3(m.x * k, m.y, m.z * k));
+  float sc = uScale * at.w; mat3 A = mat3(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0);
+  vP = vec3(r.x * uScale, uPlane - r.y * b * uScale, r.z * uScale); vN = normalize(vec3(m.x * b, m.y, m.z * b));
 #else
   mat3 A = mat3(uDraw) / uDrawK; float sc = uDrawK * at.w;
 #ifdef D3_CROWD
@@ -376,11 +380,12 @@ void main() {
 #ifdef D3_PULL
   vP = d3Pull(vP);
 #endif
-#ifdef D3_HAZEV
-  d3Haze(vP, distance(vP, uSeat));
-#endif
 #ifndef D3_HPX
-  { vec3 e = vP - uSeat; vFar = vec4(d3Far(e), length(e)); }
+  { vec3 e = vP - uSeat; float d = length(e); vFar = vec4(d3Far(e / d), d);
+#ifdef D3_HAZEV
+    d3Haze(vP, d);
+#endif
+  }
 #endif
   vV = eye - vP;
   vec4 qi = vec4(-q.xyz, q.w); vLV = d3As(qi, vV * A) / sc;
@@ -688,7 +693,7 @@ ${MELT.soft}
   // trees themselves, so the horizon never lies empty)
   const FBACK = `uniform sampler2D uClouds;
 void main() {
-  vec3 c = d3Far(vV);
+  vec3 c = d3Far(normalize(vV));
   if (uEve.w > 0.0) {
     vec3 D = normalize(vN); vec4 a = texture2D(uClouds, D.xz * (0.47 / (1.0001 + D.y)) + 0.5), g = vec4(5.8, 23.0, 138.0, 1900.0) * (dot(D, uKey) - 1.0);   // (g: the sun's four glows, wide to narrow; the disc's edge is g.w's)
     float low = clamp(9.0 - 36.0 * D.y, 0.0, 1.0), k = 0.86 * uEve.w * a.w, m = uMead.w * low * a.y, r = mix(a.y, 0.6, low), o = 1.0 - m; g.w = clamp(17.4 * g.w + 1.7, 0.0, 1.0) * 14.0 + 6.0 * exp2(g.w); g.xyz = exp2(g.xyz);
@@ -756,7 +761,8 @@ void main() {
     if (crowd) is('D3_CROWD');
     if (morph) is('D3_MORPH');
     if (o.move) is('D3_MOVE');
-    if (!crowd && !/\bq\s*(?:\.\w+\s*)?[-+*\/]?=[^=]/.test(o.move || '')) is('D3_STILL');
+    if (o.still || !crowd && !/\bq\s*(?:\.\w+\s*)?[-+*\/]?=[^=]/.test(o.move || '')) is('D3_STILL');
+    if (o.bare) is('D3_BARE');
     if (cut === 'ride') is('D3_RIDE');
     if (o.leave) is('D3_LEAVE');
     if (cap) is('D3_CAP');
@@ -782,7 +788,7 @@ void main() {
     const box = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], flat = [box[0].x !== undefined ? box[0].toArray() : box[0], box[1].x !== undefined ? box[1].toArray() : box[1]];
     const U = Object.assign({}, u, {
       uBox0: v3(...flat[0]), uBox1: v3(...flat[1]), uThickMax: v1((g && g.userData.thickMax) || 1), uFoot: v3(flat[0][0] + flat[1][0] / 2, flat[0][1], flat[0][2] + flat[1][2] / 2),
-      uScale: v1(1), uField: v1(5), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uFirst: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
+      uScale: v1(1), uBorn: v1(1), uMorph: v1(1), uSwap: v3(1, 0, .03), uShare: v1(0), uFirst: v1(0), uGone: v1(1e4), uGround: v4(0, 0, 0, 0), uGrainK: v1(3), uGrainA: v1(.5), uHollow: v2(.35, 1 / .35),
       uCap: v4(.8, .7, .6, .22), uCapL: v4(.82, .73, .66, .006), uCapK: v1(cap ? grainOf(g) : 1), uRod: v3(1, 0, 1),
     }, fam === 'lamp' ? { uDot: v4(.01, 1.5, 24, 1) } : null, own);
     // the text

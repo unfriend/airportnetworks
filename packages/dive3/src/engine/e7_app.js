@@ -296,9 +296,9 @@ function askLinked(c) {
 }
 // a turn's part of it, at the turn's beginning: true when that was enough for one frame
 function askTurn() {
-  const A = ASK, r = GL.renderer; if (!r || !loadPaced()) return false; let c = A.cur;
+  const A = ASK, r = GL.renderer; if (!HOST.session) askDrop(); if (!r || !loadPaced()) return false; let c = A.cur;   // (out of the headset in the middle of the load: a page waits for no program)
   if (c) {
-    if (!c.at) { if (!askLinked(c)) return false; if (c.sync) r.getContext().deleteSync(c.sync); c.at = performance.now(); return false; }   // (the frame after the halt still counts to it)
+    if (!c.at) { if (!askLinked(c)) return false; askUnmark(c); c.at = performance.now(); return false; }   // (the frame after the halt still counts to it)
     const took = c.lost * A.per; A.ks.push(Math.max(.02, Math.min(3, took / c.ms))); if (A.ks.length > 3) A.ks.shift(); A.k = A.ks.slice().sort((a, b) => a - b)[A.ks.length >> 1];
     A.log.push([Math.round(c.t0), Math.round(c.ms), Math.round(took), +A.k.toFixed(2)]); A.cur = null; askWords(c.q); return true;
   }
@@ -316,7 +316,9 @@ function askOwn({ v, f }) {
   if (!ASK.o) { ASK.o = new THREE.Mesh(new THREE.BufferGeometry()); ASK.o.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); }
   const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: {} }); ASK.own.push(m); return m;
 }
-function askEnd() { for (const m of ASK.own.splice(0)) m.dispose(); ASK.o = null; }
+function askEnd() { askDrop(); for (const m of ASK.own.splice(0)) m.dispose(); ASK.o = null; }
+function askUnmark(c) { if (c.sync) GL.renderer.getContext().deleteSync(c.sync); c.sync = null; }
+function askDrop() { if (ASK.cur) askUnmark(ASK.cur); ASK.cur = null; }   // (the one on its way is waited for no more)
 // a program's uniforms, a few ms of asking and answering: a frame of their own, before its first draw. three.js asks for the driver's words on the program and its two
 // shaders too, 2 to 8 ms each on a Quest 3: while there are frames to keep, only when the driver could not link it
 function askWords(q) {
@@ -330,7 +332,7 @@ function* askTexts() {
   const list = FORMS.table('shaders.list'), ms = FORMS.table('shaders.ms') || []; D3.given(list, FORMS.table('shaders.of')); list.forEach(([v, f], i) => { ASK.ms.set(v, Math.max(ms[i], ASK.ms.get(v) || 0)); ASK.q.push({ v, f, ms: ms[i] }); }); ASK.texts = list.length;
   if (!HOST.session) yield* askRest();
 }
-function* askRest() { while (ASK.q.length) { const p = ASK.q.shift(); if (p.v) ASK.texts--; sendAsk(p.m ? p : { o: ASK.o, m: askOwn(p) }); if (p.o) SEND.draw.push(p); yield true; } }
+function* askRest() { while (ASK.q.length) { const p = ASK.q.shift(), m = p.m || askOwn(p); if (p.v) ASK.texts--; sendAsk(p.m ? p : { o: ASK.o, m }); if (p.o) SEND.draw.push(p); yield true; } }
 // (the target as the headset's own is, four samples a pixel and a depth: a driver makes some of a program for the kind of target, and with a plain
 // one the first jump to chapter 9 still had two frames of 25 ms)
 function sendDraw(o, cam) {
@@ -529,7 +531,7 @@ return {
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
-    LOAD.gone = true; clearTimeout(LOAD.t); SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); if (SEND.put) { SEND.put.geometry.dispose(); SEND.put.material.dispose(); } SEND.rt = SEND.put = null; clearTimeout(xrMsg.t);
+    LOAD.gone = true; clearTimeout(LOAD.t); ASK.q.length = 0; askEnd(); SEND.draw.length = 0; SEND.seen.clear(); if (SEND.rt) SEND.rt.dispose(); if (SEND.put) { SEND.put.geometry.dispose(); SEND.put.material.dispose(); } SEND.rt = SEND.put = null; clearTimeout(xrMsg.t);
     if (PACE.ch) { PACE.ch.port1.onmessage = null; PACE.ch.port1.close(); PACE.ch = null; } btnHold(true);
     // (drawn once in the load, so on the card: xrWarm's shapes, and diveKinds' whole; xrWarm's own materials stay, as in every story, for their programs)
     for (const w of [XR.warmed, XR.warmed2]) if (w) w.traverse(o => { if (o.geometry) o.geometry.dispose(); if (w === XR.warmed2 && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });

@@ -1,8 +1,8 @@
 // The wall round the opening (organs.window): one strip from the skin's edge down to its foot, where the lining of the tent begins (organs-tent.mjs).
-// It leans outward, each layer a soft swell of its own, the two cut ends of the lowest rib standing a little out of the muscle; what lies
+// It leans outward, each layer a soft swell of its own; what lies
 // in the layers is the picture of organs-quilt.mjs. Drawn apart from a line on the opening's own axis: `from` is every point
 // at no distance, at its own height (its top at the skin's there: the skin's piece comes from that one point too).
-import { SIDES, HC, bearing, rim, foot, hat, hskin, skinAt, layers, under, ribAt, mix, smooth, noise3, D2R } from './organs-base.mjs';
+import { SIDES, HC, bearing, rim, foot, hat, hskin, skinAt, layers, under, mix, smooth, noise3, D2R } from './organs-base.mjs';
 import { vOf } from './organs-quilt.mjs';
 
 const wa = noise3(311), wb = noise3(313), wave = (b, k, s) => wa(Math.sin(b * D2R) * k + s, Math.cos(b * D2R) * k, s * 1.7);
@@ -13,7 +13,7 @@ const ROWS = [[0, [0.18, 0.5, 0.85]], [1, [0.05, 0.16, 0.32, 0.5, 0.68, 0.84, 0.
 function spot(b, k, t) {
   const R = rim(b), I = R - foot(b), D = layers(b), T = D[k + 1] - D[k], d = D[k] + t * T, top = hskin(b, R); let x = mix(STEP[k], STEP[k + 1], t) * I - 0.25 + SWELL[k] * Math.sin(Math.PI * t) ** 0.8 * Math.min(1, T / 4);
   if (k === 1) x += 0.8 * wave(b, 9, 3 + d * 0.16) * Math.sin(Math.PI * t);
-  if (k > 2 && k < 6) { x += 0.35 * wave(b, 7, 20 + d * 0.12); const e = ribAt(b, d, D); x += 1.0 * smooth(-0.12, 0.4, e); }
+  if (k > 2 && k < 6) x += 0.35 * wave(b, 7, 20 + d * 0.12);
   if (k === 6) x += 0.5 * wave(b, 5, 31) * t - 1.2 * smooth(0.9, 1, t);
   return [R - x, top - d];
 }

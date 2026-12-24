@@ -31,7 +31,7 @@
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
 //                 only the levels that may be cut are (the lobule rides, cell to chromatin capped; the liver's skin opens and is cut by nothing); the
-//                 slab's numbers in order; and the frame in e7_app.js is the engine's own but for its one line
+//                 slab's numbers in order; the sky keeps the outdoors' light down to the opening; and the frame in e7_app.js is the engine's own but for its one line
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
 //   O opening     no piece of a scene's build (from one yield to the next) runs longer than 8 ms here, the best of up to three goes, since a
@@ -474,6 +474,10 @@ if (want('L')) {
   }
   check('L AR', !arBad.length && plates[0] > plates[1], `${n} Z around you in AR: ${arBad.length ? some(arBad, 4) : 'no backdrop, nothing of sets/around.js, the medium lets the room through'}; the scale's shade ${plates[0]}`);
   check('L VR', !vrBad.length && plates[1] > 0, `around you in VR: ${vrBad.length ? some(vrBad, 4) : 'the backdrop at every Z, or a closed wall of sets/around.js in its place'}, the scale's shade ${plates[1]}`);
+  // (the sky behind the park keeps the outdoors' own light, D3.out, for as long as it shows: the blue hour, then the day in the opening over you; what is within has the body's dark by then)
+  { const bad = [], B = Dv.bg.material.uniforms, O = G('D3').out, hex = v => v.toArray().slice(0, 3).map(x => x.toFixed(3)).join(' '); let far = 9;
+    for (const [name, o] of [['page', PGO], ['VR', XRO]]) for (const z of [-.9, -1.1, -1.3, -1.45, -1.6, -1.75]) { apply(z, diveTAt(z), S, o); for (const k of ['uMed', 'uTop', 'uEve', 'uMead']) if (!B[k].value.equals(O[k].value)) bad.push(`${name} Z ${z} ${k} ${hex(B[k].value)}, not ${hex(O[k].value)}`); if (z === -1.3 || z === -1.6) far = Math.min(far, Math.max(...['x', 'y', 'z'].map(c => Math.abs(O.uMed.value[c] - U.uMed.value[c])))); }
+    check('L sky', !bad.length && far > .01, bad.length ? some(bad, 3) : `the backdrop wears the outdoors' four colours from Z -0.9 to -1.75, page and VR; at -1.3 and -1.6 at least ${far.toFixed(3)} from the body's dark`); }
   check('L slab', !slab.length, slab.length ? some(slab, 3) : 'floor <= cut <= lid <= plane at every Z, the plane 0.4 units over the focus');
   // what is cut, and how
   const MAY = { lobule: ['ride', 'cap'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
@@ -484,7 +488,7 @@ if (want('L')) {
   const fn = s => { const i = s.search(/^function frame\(now, xrFrame\) \{$/m); return s.slice(i, s.indexOf('\n}\n', i) + 3).split('\n'); }, part = eng.slice(eng.indexOf('//#part frame\n')), a = fn(part), b = fn(ours);
   const mine = b.filter(l => !a.includes(l)), gone = a.filter(l => !b.includes(l)), LINE = 'if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);';
   const end = ours.slice(ours.indexOf('\n  dispose() {'));
-  check('L leaving', /\n  dispose\(\) \{/.test(ours) && end.indexOf('FORMS.dispose()') > end.indexOf('GL.scene.traverse'), 'the story\'s dispose lets the models\' pictures and files go, after the scene');
+  check('L leaving', /\n  dispose\(\) \{/.test(ours) && end.indexOf('FORMS.dispose()') > end.indexOf('GL.scene.traverse') && end.includes('askEnd()'), 'the story\'s dispose lets the models\' pictures and files go, after the scene');
   check('L frame', gone.length === 1 && gone[0].trim() === 'GL.renderer.render(GL.scene, GL.camera);' && mine.filter(l => !/^\s*\/\//.test(l)).length === 1 && mine.some(l => l.trim() === LINE), gone.length === 1 ? 'the engine\'s frame, its one render line replaced by the lens\'s, which has the sets\' time' : `the engine's frame has changed: ${gone.length} lines are not in ours (${some(gone.map(l => l.trim().slice(0, 80)), 3)})`);
 }
 

@@ -19,7 +19,7 @@ same recording, every model and picture made anew for a headset at the quality o
   them; the double helix, the spool and the enzyme that reads the gene, from measured structures; the gene's first letters.
 - **Ours**: the small clouds over Central Europe, houses, roofs and windows, the trees, the people (made-up figures, nobody's likeness), the opening in the belly,
   all colours from the liver on, the drawing of the lobules and the cell, how the chromosomes and the thread lie.
-- Every number on the panel comes from `src/sets/facts.js` (its source beside it).
+- Every number on the panel comes from `packages/dive/src/sets/facts.js` (its source beside it).
 
 ## Sources and credits
 

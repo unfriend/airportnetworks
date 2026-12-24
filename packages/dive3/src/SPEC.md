@@ -205,7 +205,8 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
 - **What is left** (a Quest 3, 24 December 2026, the state of ed21c4bd). With the programs kept by the browser, at 72 Hz: 11.7 and 12.2 s, 2 and 6 late frames, the longest 29 and 59 ms, 71 and 69 frames in the worst second.
   **With no program kept** (the very first opening on a device, after an update of the browser, or after many other stories), at 90 Hz: 20.4 s, 43 late frames, the longest 149 ms, 73 frames in the worst second; before, every
   program was asked for at the end: 14 late frames a second for 3 s with the card standing still. The long ones are single programs (the cells, the lobule's cut face, the helix), and no page can cut one up: the driver
-  does all of it as it links (corners' and pixels' texts 1.4 s in all, links 8 s). Only a shorter text helps. Single late frames of 30 to 60 ms, once or twice a fall, at places that change, are collections of the browser's memory:
+  does all of it as it links (corners' and pixels' texts 1.4 s in all, links 8 s). Only a shorter text helps: on 24 December 2026 the three longest took 291, 203 and 169 ms; what a corner works out was cut (a table for the lobules, a direction instead of three points for the bodies in the cells' skins), and the
+  guesses went from 283, 128 and 124 to 124, 113 and 96 (guesses, not measured again; the second had taken 1.6 times its guess). Single late frames of 30 to 60 ms, once or twice a fall, at places that change, are collections of the browser's memory:
   of some 50 to 95 KB a frame 9 to 15 are the story's own, 36 to 75 three.js's (each vector handed to the card), 5 the shell's.
 - **What was late, and what mended it.** The program ran from a Blob, compiled on the page's thread, 26 to 37 ms (`story.json` `aside`: `docs/agents/shell.md`); the ruler's 52 words were
   painted at a turn's end in one go, 36 ms (`scale.js`, `words`: one at a time, each read back at once); a picture's smaller copies were made of the empty room for it, then again of the picture
@@ -218,7 +219,7 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
   (`shaders.ms`: 25.8 ms and 0.0453 for each operation of a corner, 0.072 for each of a pixel; right within a tenth) and the fewest places of the fall at which all of it is used (`shaders.at`). **Run it after any change of a look**, then the
   build and the scan; test R says when it is behind. An old file is no fault, only slower.
 - **The pacer** (`ASK`, `askTurn`): one program at a time, from the load's first second on, asked for without a call that waits. After it at least three quiet frames, and never more than a sixth of a second's frames lost
-  (`ASK_LOST`); the longest that still fits goes next. The first three are the shortest, and tell whether the browser has kept them: if so (`askKept`) they go one after a calm second, or 0.6 s after the last.
+  (`ASK_LOST`); the longest that still fits goes next. Out of the session before the load is done, and at `dispose`, what was asked for is let go (`askDrop`, `askEnd`). The first three are the shortest, and tell whether the browser has kept them: if so (`askKept`) they go one after a calm second, or 0.6 s after the last.
   `ASK.log` has a row for each: when, what it should have taken, what it took, how long they take of what was thought. When one is ready its uniforms are asked for in one frame and it is drawn with in the next, into a small target
   with four samples a pixel as the headset's own (with a plain one the driver made the rest of it at the first jump). So a new look costs an opening 60 to 110 ms: give two things one text with different numbers where that makes
   no pixel dearer.

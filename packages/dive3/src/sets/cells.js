@@ -10,11 +10,12 @@
 //   you as walls with their channels and red cells. How far off it begins, how strongly it bends (one over its radius), up to which slope
 const LOB_EDGE = {
   uPiece: { value: 1e6 }, uEdge: { value: new THREE.Vector4(1, 0, 0, 400) }, uDell: { value: new THREE.Vector3(1e6, 0, 0) }, FROM: -2.12, uFillA: { value: new THREE.Vector3() }, uSky: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
+  warm(o, u, w, r, g, b) { const v = o.value.copy(u.value); v.x *= 1 + (r - 1) * w; v.y *= 1 + (g - 1) * w; v.z *= 1 + (b - 1) * w; },
   at(Z) {
     { const k = DIVE.xr && !DIVE.ar && Z < -4.2 ? Math.min(1, (-4.2 - Z) / .5) : 0, q = k * k * (3 - 2 * k); this.uDell.value.set(k ? Math.max(3.4, 34 * CELL_WIN.wide(Z) * 1e-6 / Math.pow(10, Z)) : 1e6, q / 5, 1.3); }
     this.uEdge.value.copy(D3.u.uEdge.value); const on = DIVE.ar && Z < this.FROM, k = Math.min(1, Math.max(0, (this.FROM - Z) / .5)); this.on = on;
     // (the piece's sides lie away from the lamp, in the light that comes from all round: in the body's own, a cool one, they would be violet)
-    { const w = on ? k : 0, m = (o, r, g, b) => { const v = o.value.copy(D3.u[o === this.uFillA ? 'uFillA' : o === this.uSky ? 'uSky' : 'uRim'].value); v.x *= 1 + (r - 1) * w; v.y *= 1 + (g - 1) * w; v.z *= 1 + (b - 1) * w; }; m(this.uFillA, 2.6, 1.9, 1.05); m(this.uSky, 1.3, 1.1, .8); m(this.uRim, .8, .45, .2); }
+    { const w = on ? k : 0, U = D3.u; this.warm(this.uFillA, U.uFillA, w, 2.6, 1.9, 1.05); this.warm(this.uSky, U.uSky, w, 1.3, 1.1, .8); this.warm(this.uRim, U.uRim, w, .8, .45, .2); }
     if (!on) { this.uPiece.value = 1e6; return; }
     const w = Math.pow(10, Math.max(0, -4.45 - Z)) * CELL_WIN.wide(Z); this.uPiece.value = 14 * Math.pow(2.15 / 14, k * k * (3 - 2 * k)) * w; this.uEdge.value.set(1, 0, 0, 400);
   },
@@ -28,12 +29,12 @@ vec3 lobBent(vec3 P) {
     lobRoll = vec4(c, -t, u); return vec3(u * (uDell.x + a * S + l * c + d * t), uPlane + a * K + l * t - d * c).xzy; }
   return P;
 }
-float lobPast(vec2 m) { return uPiece > 1e5 ? -9.0 : length(m) * uScale - lobOut(m / max(length(m), 1e-4)); }   // (how far past the piece's outline a place is, units)
+float lobPast(vec2 m) { float l = length(m); return uPiece > 1e5 ? -9.0 : l * uScale - lobOut(m / max(l, 1e-4)); }   // (how far past the piece's outline a place is, units)
 vec3 lobStand(vec3 n) { float a = dot(n.xz, lobRoll.zw); return vec3(n.xz + lobRoll.zw * (a * lobRoll.x + n.y * lobRoll.y - a), n.y * lobRoll.x - a * lobRoll.y).xzy; }
 vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw), y = n.y; return vec3(n.xz + lobRoll.zw * (a * lobRoll.x - y * lobRoll.y - a), y * lobRoll.x + a * lobRoll.y).xzy; }
 `,
-  // a material that goes round it: its point and its normal, once they stand in the scene's units
-  on1(m) { const a = m.vertexShader, b = a.replace(/(vN = normalize\(vec3\((?:m\.x \* k, m\.y, m\.z \* k|vN\.x \* b, vN\.y, vN\.z \* b)\)\);)/g, '$1 vP = lobBent(vP); vN = lobStand(vN);'); if (a === b) throw new Error('lobule: the look has moved its line'); m.vertexShader = b.includes('vec3 lobBent(') ? b : b.replace('void main() {', () => this.glsl + 'void main() {'); Object.assign(m.uniforms, { uPiece: this.uPiece, uEdge: this.uEdge, uDell: this.uDell, uFillA: this.uFillA, uSky: this.uSky, uRim: this.uRim }); return m; },
+  // a material that goes round it: its point and its normal, once they stand in the scene's units (asked: its movement has asked already where the place over it in the plane goes, lobOn: how deep it lies goes along with that)
+  on1(m, asked) { const a = m.vertexShader, L = /(vN = normalize\(vec3\((?:m\.x \* b, m\.y, m\.z \* b|vN\.x \* b, vN\.y, vN\.z \* b)\)\);)/g, b = a.replace(L, '$1 ' + (asked ? '{ float d = uPlane - vP.y; vP = lobOn - d * vec3(lobRoll.zw * lobRoll.y, lobRoll.x).xzy; }' : 'vP = lobBent(vP);') + ' vN = lobStand(vN);'); if ((a.match(L) || []).length !== 2) throw new Error('lobule: the look has moved its lines'); m.vertexShader = b.includes('vec3 lobBent(') ? b : b.replace('void main() {', () => this.glsl + 'void main() {'); Object.assign(m.uniforms, { uPiece: this.uPiece, uEdge: this.uEdge, uDell: this.uDell, uFillA: this.uFillA, uSky: this.uSky, uRim: this.uRim }); return m; },
 };
 // LOB_GLEAM: the liver's skin is wet: a lamp behind it glints on it, one sharp light that drifts a little as you breathe (liver.js). uLamp the way to that lamp, which goes over into the key while the skin opens:
 // the lobules' softer sheen has it too
@@ -45,9 +46,9 @@ const LOB_GLEAM = {
 // from there as you come, until it has passed you on all sides: you sink through it. uHole: the hole's middle [x, z] and its radius, units; .w: how high the skin stands over the focus there. Under it, it is a
 // roof: the sun comes through it (lob.sky, lobule.js), and where you came in it stays open, a brighter place behind you
 const LOB_FILM = {
-  uHole: { value: new THREE.Vector4(0, 0, 0, 1) }, OPENS: -1.54, TOP: 6e-3, UNDER: -2.26,
+  uHole: { value: new THREE.Vector4(0, 0, 0, 1) }, OPENS: -1.54, TOP: 6e-3, UNDER: -2.26, EYE: { xr: [0, 1.944, 3.333], page: [-1.95, 2.87, .4] },
   at(Z) {
-    const u = Math.pow(10, Z) / 2, e = DIVE.xr ? [0, 1.944, 3.333] : [-1.95, 2.87, .4], R = PL.body.Rd, x = Math.min(1, Math.max(0, (this.OPENS - Z) / .8)); let k = this.TOP / e[1]; for (let i = 0; i < 3; i++) k = (this.TOP - (e[0] * e[0] + e[2] * e[2]) * k * k / (2 * R)) / e[1];   // (k: metres a unit where the skin is as high as your eyes)
+    const u = Math.pow(10, Z) / 2, e = DIVE.xr ? this.EYE.xr : this.EYE.page, R = PL.body.Rd, x = Math.min(1, Math.max(0, (this.OPENS - Z) / .8)); let k = this.TOP / e[1]; for (let i = 0; i < 3; i++) k = (this.TOP - (e[0] * e[0] + e[2] * e[2]) * k * k / (2 * R)) / e[1];   // (k: metres a unit where the skin is as high as your eyes)
     const r = 3.3 * (1 - (1 - x) * (1 - x)) * (DIVE.ar ? 1 + 5 * Math.min(1, Math.max(0, (-1.9 - Z) / .45)) ** 2 : 1); this.uHole.value.set(e[0] * k / u, e[2] * k / u, r > 0 ? r : Math.max(-1, 10 * (this.OPENS - Z)), (this.TOP - (e[0] * e[0] + e[2] * e[2]) * k * k / (2 * R)) / u);
   },
   // (how far outside the hole's edge a place [x, z] is, units: a soft round, no circle: the length of lobHole less its radius, so that a corner can hand it on; -1 while it is shut)
@@ -139,8 +140,8 @@ function* D3_CELLS(set, K, F, N) {
   yield; const KUP = kupsAt(), hold = { value: null }, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
   // (once you are inside the cell the neighbours go all together: on the page into the air's colour; in a headset behind our cell's own skin, which stands round you by then, sets/cell.js, a little dimmer, as the liver behind them is)
   const share = { value: 0 }, edge = LOB_EDGE.uEdge, leave = Z => { CELL_WIN.fine(Z, u.uFine.value); share.value = DIVE.ar ? 0 : (DIVE.xr ? .45 : 1) * sm(-4.98, -5.19, Z); LOB_EDGE.at(Z); };
-  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 1 }, uPix: N.uPix, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
-  const low = Object.assign({}, u, { uTile: { value: new THREE.Vector2(5.1, 1) }, uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 0 } }), thin = Object.assign({}, u, { uWhole: { value: -1 }, uSink: { value: 0 } }), blood = { uScale: u.uScale, uField: N.uField, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
+  const u = { uUnder: { value: new THREE.Vector4(1e5, 1e5, 1, 1) }, uScale: { value: 1 }, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uFront: N.uFront, uSink: { value: 0 }, uLids: hold, uTile: { value: new THREE.Vector2(1, 1) }, uRed: N.uRed, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 1 }, uPix: N.uPix, uFine: { value: new THREE.Vector4(0, 1, 0, 1) } };
+  const low = Object.assign({}, u, { uTile: { value: new THREE.Vector2(5.1, 1) }, uUnder: { value: new THREE.Vector4(PL.cell.at[0] / U, PL.cell.at[2] / U, U / PL.cell.box[0], U / PL.cell.box[2]) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1), uWhole: { value: 0 } }), thin = Object.assign({}, u, { uWhole: { value: -1 }, uSink: { value: 0 } }), blood = { uScale: u.uScale, uGone: N.uGone, uMed: N.uMed, uTop: N.uTop, uShare: share, uEdge: edge, uWays: { value: null }, uFlow: { value: 0 }, uWide: { value: 0 }, uReach: { value: 0 }, uKup: { value: new THREE.Vector4(...KUP[0].slice(0, 2), ...KUP[1].slice(0, 2)) } };
   const front = Z => 1150 * (FROM - Z);   // (um from the focus: up to there the cells have risen out of the painted ground, ours first)
   const BLOOD = new THREE.Vector3(...D3.lin('#c81a26')).multiplyScalar(.5);
   // a few copies with their numbers given once ([iPos, iQuat, iTint] each): a level a mesh, one of them drawn

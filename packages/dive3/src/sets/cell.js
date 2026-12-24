@@ -18,15 +18,18 @@ highp float cwOut(highp vec2 d) { highp vec2 b = abs(d) / vec2(0.99 - 0.075 * d.
 highp float cwRim(highp vec2 d) { return uWin.x * (0.98 + 0.16 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0) - 0.05 * d.y * (3.0 - 4.0 * d.y * d.y) + 0.05 * d.y); }
 highp float cwLift(highp vec2 d) { return mix(uBowl.x, uBowl.y, 0.5 + 0.5 * d.y); }
 highp float cwOver(highp vec2 d) { return mix(uBowl.z, uOver.x, 0.5 + 0.5 * d.y); }
-struct CwR { highp vec3 foot, rim, t, n; };
-CwR cwWall(highp vec2 d, highp float o, highp float R, highp float y) {
-  CwR w; highp float h = cwLift(d);
+struct CwR { highp vec3 foot, rim, t, n; highp float lift; };
+CwR cwWall(highp vec2 d, highp float end, highp float o, highp float R, highp float y) {   // (end: cwOut(d), the cell's own outline there)
+  CwR w; highp float h = cwLift(d); w.lift = h;
   w.foot = vec3((vec2(NUCX, NUCZ) + d * o) * uWide, -0.5 - 0.7 * smoothstep(0.05, 0.6, h)).xzy; w.rim = vec3((vec2(NUCX, NUCZ) + uMid.xy + d * R) * uWide, y + h).xzy;
   w.rim.xz = mix(w.rim.xz, vec2(0.0, uOver.y) + d * uOver.z * (0.94 + 0.10 * d.x * d.y + 0.07 * d.x * (4.0 * d.x * d.x - 3.0)), cwOver(d));
-  highp vec2 e = -d; highp float l = max(dot(w.rim.xz - (vec2(NUCX, NUCZ) + d * cwOut(d)) * uWide, e), 0.05), x = max(h, 0.0) / (2.5 * l), a = 1.5708 * x * x / (1.0 + x * x);
+  highp vec2 e = -d; highp float l = max(dot(w.rim.xz - (vec2(NUCX, NUCZ) + d * end) * uWide, e), 0.05), x = max(h, 0.0) / (2.5 * l), a = 1.5708 * x * x / (1.0 + x * x);
   w.t = vec3(e * cos(a), sin(a)).xzy; w.n = vec3(-e * sin(a), cos(a)).xzy; return w;
 }
-highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * (u * w.foot + 3.0 * v * (w.foot + vec3(0.0, 0.55 * (w.rim.y - w.foot.y), 0.0))) + v * v * (3.0 * u * (w.rim - w.t * (0.45 * distance(w.rim, w.foot))) + v * w.rim); }
+highp vec3 cwOn(CwR w, highp float v, out highp vec3 up) {   // (up: which way it runs there, a unit long)
+  highp float u = 1.0 - v, j = 0.55 * (w.rim.y - w.foot.y), k = 0.45 * distance(w.rim, w.foot); highp vec3 a = w.foot + vec3(0.0, j, 0.0), b = w.rim - w.t * k;
+  up = normalize(u * u * vec3(0.0, j, 0.0) + (2.0 * u * v) * (b - a) + (v * v * k) * w.t); return u * u * (u * w.foot + 3.0 * v * a) + v * v * (3.0 * u * b + v * w.rim);
+}
 `,
   // (at one pace from soon after its start until shortly before its end: what moves near you should not hurry in the middle)
   steady(a, b, x) { const q = .22, t = Math.min(1, Math.max(0, (x - a) / (b - a))), f = u => (u < q ? u * u / (2 * q) : u - q / 2) / (1 - q); return t > 1 - q ? 1 - f(1 - t) : f(t); },
@@ -63,11 +66,11 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
 const CELL_RIDE = CELL_WIN.glsl + `uniform highp float uRide, uUpto, uSpread; uniform highp vec3 uFold; uniform vec2 uRibo;
 struct CeR { highp float g, y, edge; float lit; highp vec3 dn; };
 CeR ceRide(highp vec2 mc) {
-  CeR R; highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), uSpread) * (1.0 - 0.10 * uBowl.w * smoothstep(0.55, 1.0, o));
+  CeR R; highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5; highp vec2 d1 = a / l; highp float o1 = cwOut(d1), o = l / o1, g = pow(max(o * 2.6, 1.0), uSpread) * (1.0 - 0.10 * uBowl.w * smoothstep(0.55, 1.0, o));
   highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
   R.g = g; R.y = (g - 1.0) * (up1 * (uBowl.w - 1.0) - 0.16); R.lit = 1.0; R.dn = vec3(0.0);
   if (uWin.x < 1.99) { highp float hold = 1.0 - smoothstep(1.6, 1.98, uWin.x);   // (in a headset it is let go of slowly, Z -5.38 to -5.56, as the skin over it has gone: at one stroke the far ridge stood up in a step)
-    highp vec2 d1 = a / l; highp float lift = cwLift(d1), o1 = cwOut(d1), fo = 0.85 * o1 * uWide, ri = mix((dot(uMid.xy, d1) + min(cwRim(d1) - 0.03, 0.85 * o1 - 0.10)) * uWide, dot(vec2(0.0, uOver.y) - vec2(NUCX, NUCZ) * uWide, d1) + 0.97 * uOver.z, cwOver(d1)),
+    highp float lift = cwLift(d1), fo = 0.85 * o1 * uWide, ri = mix((dot(uMid.xy, d1) + min(cwRim(d1) - 0.03, 0.85 * o1 - 0.10)) * uWide, dot(vec2(0.0, uOver.y) - vec2(NUCX, NUCZ) * uWide, d1) + 0.97 * uOver.z, cwOver(d1)),
       f1 = clamp((fo - l * g / uOver.w) / max(fo - ri, 0.05), 0.0, 1.0), cap = mix(-0.9 - 0.3 * smoothstep(0.05, 0.6, lift), uMid.z + lift - 0.16, f1 * (2.0 - f1)) * uOver.w - uRide, q1 = (g - 1.0 + uUpto) * up1 + 0.26 - cap;
     a -= uMid.xy; l = length(a) + 1e-5; highp float in1 = cwRim(a / l) - l - 0.10 * uBowl.w + 0.9 * max(lift, 0.0), up = smoothstep(WLOW0, WLOW1, in1), low = 1.0 - mix(up, 1.0, uBowl.w) * uUpto;
     R.y -= hold * (low * up1 + mix((1.0 - up) * (DROP1 * smoothstep(0.34, 0.66, r) + DROP2 * smoothstep(0.66, 1.0, o)), 0.5 * (q1 + sqrt(q1 * q1 + 0.02)) * smoothstep(0.36, 0.72, r), uBowl.w));
@@ -82,12 +85,12 @@ highp vec3 ceEye() { return (uEyeC - uDraw[3].xyz) * mat3(uDraw) / dot(uDraw[0].
 // uFold: near its last edge (uGone) the ground bends down, so that in AR it ends as the back of a hill and not as a cut
 const ROOM_MOVE = `varying vec3 vHalf; uniform highp vec3 uSweep; uniform highp vec4 uDome; uniform vec4 uCalm;
 highp vec2 ceMid(vec3 p) { if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w); return mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), step(8.5, vKind.x) * step(vKind.x, 9.5)); }   // (what a corner rides with: its own place, or the middle of the opened body it belongs to)
-void ceStill(inout vec3 p, inout vec3 n, highp vec2 mc, CeR R) {
+void ceStill(inout vec3 p, inout vec3 n, highp vec2 mc, CeR R, highp vec3 eye) {
   highp float back = 0.0; if (uSweep.z != 0.0) { highp float a = 2.0 * (uSweep.x - length(p) * uSweep.y); vMelt = uSweep.z > 0.0 ? a : 2.0 - a; back = uSweep.z > 0.0 ? 0.0 : clamp(a, 0.0, 1.0); }   // (the finer size comes in from the focus outwards: SWEEP)
   if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);   // (it sinks into the real one, and is gone in there)
   float er = step(0.5, vKind.x) * step(vKind.x, 1.5), one = step(8.5, vKind.x) * step(vKind.x, 9.5);
   p = p * R.g + vec3(0.0, R.y, 0.0); n = normalize(n + vec3(R.dn.x, 0.0, R.dn.y) * n.y * (1.0 - one)); { float lit = max(R.lit, step(9.5, vKind.x)); vCol.rgb *= mix(vec3(0.62, 0.50, 0.58), vec3(1.0), lit); vBake.xy *= 0.55 + 0.45 * lit; }
-  highp vec3 V = ceEye() - p; highp float far = length(V); float c = max(uCalm.w, max(0.80 * smoothstep(1.6, 0.8, RIBPX * 5.1 / far), uRibo.y * 0.60 * smoothstep(30.0, 9.0, RIBPX * 5.1 / far))) * er;   // (while the sheets are a pixel or two apart they are drawn calm, one soft tone; from a seat, where a pixel is twice as wide and nothing smooths it, they go towards it from 30 on)
+  highp vec3 V = eye - p; highp float far = length(V); float c = max(uCalm.w, max(0.80 * smoothstep(1.6, 0.8, RIBPX * 5.1 / far), uRibo.y * 0.60 * smoothstep(30.0, 9.0, RIBPX * 5.1 / far))) * er;   // (while the sheets are a pixel or two apart they are drawn calm, one soft tone; from a seat, where a pixel is twice as wide and nothing smooths it, they go towards it from 30 on)
   vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.50, c); vBake.y = mix(vBake.y, 0.42, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
   c = one * vKind.w * 0.85 * smoothstep(7.0, 2.4, RIBPX / far); vCol.rgb = mix(vCol.rgb, FOLDC, c); vBake.xy = mix(vBake.xy, vec2(0.72), c);   // (an opened mitochondrion's folds and its double wall while they are a pixel or two wide: one soft line, no blinking)
   { float w = er * smoothstep(-5.55, -6.10, uZ); vBake.x = max(vBake.x, 0.42 * w); vBake.y = max(vBake.y, 0.10 * w); vCol.rgb = max(vCol.rgb, vec3(0.150, 0.066, 0.100) * w); }   // (so near that a gap between two sheets is as wide as your hand: the crowd in it sends light back, it is no black slit)
@@ -95,7 +98,7 @@ void ceStill(inout vec3 p, inout vec3 n, highp vec2 mc, CeR R) {
   V /= far; float h = max(dot(n, normalize(V + uKey)), 0.0), g = 1.0 - max(dot(n, V), 0.0), face = 1.0 - 0.55 * g * uRibo.y; h *= h; h *= h; h *= h; g *= g; vCol.rgb *= 1.0 + (0.30 * h + 0.55 * g * vBake.x) * mix(1.0, smoothstep(1.2, 8.0, RIBPX / far), uRibo.y);
   // (at the edge the ground bends down; sheets bend with it, but a body tips over as one piece about its own middle, and has shrunk into the ground before the edge comes: nothing is cut through)
   mc *= R.g; highp float d = length(vec3(mc.x, p.y * (1.0 - one), mc.y)) * uFold.x, o = max(d - 0.62, 0.0) * 2.5; p.y -= o * o * uFold.y; o = one * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, o); p.y -= 0.075 * one * smoothstep(0.48, 0.95, d) - uRide;
-  if (back > 0.0) p -= 0.03 * back * (ceEye() - p);   // (where the other size leaves it draws back along the ray, behind the finer one)
+  if (back > 0.0) p -= 0.03 * back * (eye - p);   // (where the other size leaves it draws back along the ray, behind the finer one)
   vHalf = V; vKind.w *= er * uRibo.x * smoothstep(2.6, 5.5, RIBPX / far * face); vKind.x = er > 0.5 ? 1.0 : vKind.x > 1.5 && vKind.x < 2.5 ? 2.0 : 0.0; if (er > 0.5) vUv = vec2(vUv.x * 64.0, vUv.y) * RIBN;
 }`;
 const CELL_NUM = (C, t) => { for (const [k, col] of [['LILAC', '#a28fd0'], ['FOLDC', '#d9854f']]) t = t.split(k).join('vec3(' + D3.lin(col).map(v => v.toFixed(4)) + ')'); const k = 12.5, at = C.nucleus.at.map(v => v * 1e6 / k), N = { NUCX: at[0], NUCZ: at[2], RFROM: 4.2 / k, RSOFT: 2.6 / k, RSIDE: .74, RSEAT: .06, RA: .25, RB: .92, RN: 12.5 / 11.6, RS: 12.5 / 16.5, DROP1: 1.3 / k, DROP2: 4.2 / k, WLOW0: -.6 / k, WLOW1: 6.2 / k, SHADE: .10, RIBN: 1 / .040, RIBPX: 1295 * .040 / k }; return (D3.melt ? '' : 'float vMelt;') + t.replace(/\b(NUCX|NUCZ|RFROM|RSOFT|RSIDE|RSEAT|RA|RB|RN|RS|DROP1|DROP2|WLOW0|WLOW1|SHADE|RIBN|RIBPX)\b/g, m => { const v = N[m].toFixed(6); return v[0] === '-' ? '(' + v + ')' : v; }); };
@@ -104,19 +107,19 @@ const CELL_NUM = (C, t) => { for (const [k, col] of [['LILAC', '#a28fd0'], ['FOL
 // round at every size and nothing is spent on its back. iPos: middle, girth; iQuat: along, up, across; iForm: half its line, bow, ess, sag; iLook: kind, seed, from which Z on, a ribosome's w: until which Z.
 // Kinds: 0 mitochondria, 1 lysosomes, 2 peroxisomes, 3 fat, 4 coated bubbles, 5 sugar, 6 the grains in an opened one, 7 ribosomes by the focus
 const TUBE_MOVE = `attribute highp vec4 iForm, iLook; uniform highp vec2 uHood;
-void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q, CeR R) {
+void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, CeR R, highp vec3 eye) {
   highp float kind = iLook.x, born = iLook.z > 150.0 ? 1.0 - 0.56 * smoothstep(0.0, 0.10, iLook.z - 200.0 - uZ) : smoothstep(0.0, 0.10, iLook.z - uZ) * (kind > 6.5 ? smoothstep(iLook.w, iLook.w + 0.06, uZ) : 1.0), h = iForm.x, t = clamp(p.y, -1.0, 1.0), la = 1.570796 * (p.y - t), sl = sin(la), cl = max(cos(la), 1e-4), mito = 1.0 - step(0.5, kind), ph = 6.2832 * iLook.y;
-  vec3 A = d3Turn(iQuat, vec3(1.0, 0.0, 0.0)), U = d3Turn(iQuat, vec3(0.0, 1.0, 0.0)), S = cross(A, U); float tt = t * t - 0.333333;
+  vec3 r = 2.0 * iQuat.xyz, A = vec3(1.0 - r.y * iQuat.y - r.z * iQuat.z, r.x * iQuat.y + r.z * iQuat.w, r.x * iQuat.z - r.y * iQuat.w), U = vec3(r.x * iQuat.y - r.z * iQuat.w, 1.0 - r.x * iQuat.x - r.z * iQuat.z, r.y * iQuat.z + r.x * iQuat.w), S = cross(A, U); float tt = t * t - 0.333333;
   // (iLook.w: on the skin from inside, round the seat: iPos.xy says which way it lies and how far up, z how far off the wall: HOOD_MOVE)
   highp vec3 base, c0 = iPos.xyz; highp float sc, edge = 0.0; float lit = 1.0;
   if (iLook.w > 0.5) {
-    highp float az = 6.2831853 * iPos.x, k; highp vec2 d = vec2(cos(az), sin(az)); k = uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float oo = min(0.87 * cwOut(d), cwRim(d) - 0.09); CwR w = cwWall(d, oo - 0.11, oo, uMid.z); float up = smoothstep(0.10, 0.75, cwLift(d)); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; k *= up;
-    highp vec3 b = normalize(cwOn(w, iPos.y + 0.02) - cwOn(w, iPos.y - 0.02)), a = vec3(-d.y, 0.0, d.x), i = cross(a, b); sc = k * uOver.w; base = cwOn(w, iPos.y) * uOver.w; A = a * A.x + b * A.y + i * A.z; U = a * U.x + b * U.y + i * U.z; S = cross(A, U); c0 = i * iPos.z;
+    highp float az = 6.2831853 * iPos.x, k; highp vec2 d = vec2(cos(az), sin(az)); k = uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float end = cwOut(d), oo = min(0.87 * end, cwRim(d) - 0.09); CwR w = cwWall(d, end, oo - 0.11, oo, uMid.z); float up = smoothstep(0.10, 0.75, w.lift); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; k *= up;
+    highp vec3 b, c = cwOn(w, iPos.y, b), a = vec3(-d.y, 0.0, d.x), i = cross(a, b); sc = k * uOver.w; base = c * uOver.w; A = a * A.x + b * A.y + i * A.z; U = a * U.x + b * U.y + i * U.z; S = cross(A, U); c0 = i * iPos.z;
   } else { sc = R.g; base = vec3(0.0, R.y, 0.0); edge = R.edge; lit = R.lit;
     c0 += step(0.5, kind) * step(kind, 4.5) * 0.0030 * vec3(sin(uT * 0.7 + 7.0 * ph), 0.5 * sin(uT * 0.9 + 3.0 * ph), cos(uT * 0.6 + 5.0 * ph)); }   // (it lives, by the story's own time: small bodies sway a few hundredths of a micrometre, a mitochondrion slowly bends)
   float ess = iForm.z + 0.05 * mito * sin(uT * 0.4 + ph);
   highp vec3 c = c0 + A * (t * h) + S * (h * (iForm.y * tt + ess * sin(3.141593 * t))) + U * (h * iForm.w * tt); vec3 T = normalize(A + S * (2.0 * iForm.y * t + 3.141593 * ess * cos(3.141593 * t)) + U * (2.0 * iForm.w * t));
-  highp vec3 E = (ceEye() - base) / sc - c;
+  highp vec3 E = (eye - base) / sc - c;
   float s = t * h / iPos.w, gi = iPos.w * (1.0 + mito * (0.075 * sin(1.7 * s + ph) + 0.045 * sin(3.1 * s + 2.3 * ph))), dg = mito * (0.1275 * cos(1.7 * s + ph) + 0.1395 * cos(3.1 * s + 2.3 * ph)) * cl;
   // (how far round from the side that faces you a corner of this row may lie before it is out of sight)
   highp float far = length(E); vec3 V = E / far, X = cross(T, V); float lx = length(X); X = lx > 1e-3 ? X / lx : U; vec3 F = cross(X, T); float up = max(dot(F, V), 0.05), w = p.x * min(acos(clamp(-sl * dot(T, V) / (cl * up), -1.0, 1.0)) + 0.12, 3.141593);
@@ -130,15 +133,15 @@ void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q, CeR R) {
   vKind = vec4(-1.0, vKind.yz, kind > 2.5 && kind < 3.5 ? 0.9 : kind > 3.5 ? 0.05 : 0.10);
   { float u = s + sl; vUv = vec2(u * 2.4 + 0.42 * sin(ar * 1.3 + u * 1.9 + ph) + 0.26 * sin(ar * 2.9 - u * 2.7), mito * smoothstep(9.0, 26.0, px) * (0.55 + 0.45 * sin(1.9 * u + 1.6 * ar + 2.0 * ph))); }
   p = p * sc + base; if (iLook.w < 0.5) { highp vec2 mc = iPos.xz * sc; highp float on = step(6.5, kind), d = mix(edge, length(c0 * sc + base) * uFold.x, on), fo = max(d - 0.62, 0.0) * 2.5; p.y -= fo * fo * uFold.y; fo = (1.0 - on) * smoothstep(0.78, 0.94, d); p.xz = mix(p.xz, mc, fo); p.y -= 0.075 * (1.0 - on) * smoothstep(0.48, 0.95, d) - uRide; }   // (a ribosome goes wherever its sheet does, ceStill: it never sinks away from it)
-  at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0);
+  at = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 // ONE PROGRAM FOR ALL THE CELL: the still piece goes to the card as a crowd of one (ONLY: iLook.x under 0). What a pixel adds:
 // the ribosomes: round knobs in rows, every second row half a step on, drawn where they are two pixels and more, by their number and not by a picture (vUv: places in rows). The cytosol: a crowd of
 // round grains at two sizes, one the shared grain has, one a read twice as coarse. What is round: among its neighbours it is in their shade, the more the further down (low); its outer skin is thin:
 // along its edge it is lighter (e), and where you look straight at it the folds of the inner skin show through, dark, soft and uneven, none all round
 const INCELL_MOVE = C => CELL_NUM(C, CELL_RIDE + ROOM_MOVE + TUBE_MOVE + `
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {   // (where it is drawn is asked once, for whichever it is: asked in each of the two, a Quest 3 took 0.2 s over this one program)
-  bool still = iLook.x < -0.5; highp vec2 mc = still ? ceMid(p) : iPos.xz; CeR R = ceRide(mc); if (still) ceStill(p, n, mc, R); else ceRound(p, n, at, q, R);
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {   // (where it is drawn, and from where it is seen, is asked once, for whichever it is: asked in each of the two, a Quest 3 took 0.2 s over this one program)
+  bool still = iLook.x < -0.5; highp vec2 mc = still ? ceMid(p) : iPos.xz; CeR R = ceRide(mc); highp vec3 eye = ceEye(); if (still) ceStill(p, n, mc, R, eye); else ceRound(p, n, at, R, eye);
 }`);
 const INCELL_BODY = () => `varying vec3 vHalf;
 void d3Body(inout Surf s, vec3 L) {
@@ -158,9 +161,9 @@ const cellOnly = g => { for (const k in ONLY) if (!g.attributes[k]) g.setAttribu
 const HOOD_MOVE = CELL_WIN.glsl + `
 uniform highp vec2 uHood;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
-  highp float az = 6.2831853 * vUv.x, v = vUv.y, k; highp vec2 d = vec2(cos(az), sin(az)); k = vKind.x < 0.5 ? 1.0 : uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float o = min(0.87 * cwOut(d), cwRim(d) - 0.09);
-  CwR w = cwWall(d, o - 0.11, o, uMid.z); float up = smoothstep(0.10, 0.75, cwLift(d)); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; if (vKind.x > 0.5) k *= up;
-  highp vec3 c = cwOn(w, v), b = normalize(cwOn(w, v + 0.02) - cwOn(w, v - 0.02)), a = vec3(-d.y, 0.0, d.x), i = cross(a, b);
+  highp float az = 6.2831853 * vUv.x, v = vUv.y, k; highp vec2 d = vec2(cos(az), sin(az)); k = vKind.x < 0.5 ? 1.0 : uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float end = cwOut(d), o = min(0.87 * end, cwRim(d) - 0.09);
+  CwR w = cwWall(d, end, o - 0.11, o, uMid.z); float up = smoothstep(0.10, 0.75, w.lift); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; if (vKind.x > 0.5) k *= up;
+  highp vec3 b, c = cwOn(w, v, b), a = vec3(-d.y, 0.0, d.x), i = cross(a, b);
   p = (c + (a * p.x + b * p.y + i * p.z) * k) * uOver.w; n = a * n.x + b * n.y + i * n.z;
 }`;
 // (the wall wears the picture of the closed cell, which the shells further out wear too: models/around-cell.mjs; WALL of it round you)
@@ -194,13 +197,13 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   s = (ro - r) * c.x / WU; vKind.w = vKind.x < 0.5 ? smoothstep(1.1, 3.4, s) * (1.0 - 0.75 * uWin.y * exp(-max(r - R, 0.0) / WU * 1.1)) : 0.0;
   if (vKind.x < 0.5) vCol.rgb = mix(vCol.rgb * vec3(0.93, 0.92, 0.98), LIPC, max(0.44 * smoothstep(4.2, 1.4, s) * smoothstep(0.1, 0.9, s), 0.8 * uWin.y * exp(-max(r - R, 0.0) / WU * 1.6)));
   float h = 0.12 + 0.88 * uNew.x; highp float base = PLANEC + uUp - uNew.y - uWin.z; { float g = mix(0.46, 1.0, uNew.x); n = normalize(vec3(n.x * g, max(n.y, 0.3 * (1.0 - uNew.x)), n.z * g)); vBake.xy = mix(vec2(1.0), vBake.xy, uNew.x); } h *= uWide;
-  highp float yr = base + cwDome(R + 0.42 * T, ro, c, R) * h; CwR w = cwWall(d, ro, R, mix(yr, uMid.z, uBowl.w));
+  highp float yr = base + cwDome(R + 0.42 * T, ro, c, R) * h, end = cwOut(d); CwR w = cwWall(d, end, ro, R, mix(yr, uMid.z, uBowl.w));
   if (vKind.x > 1.5 && (vKind.x < 2.5 || uBowl.w > 0.5)) {   // (the lip, across the skin's own direction there; in the bowl cell.far is the skin from inside, and the dark behind the lip folds away under it)
     highp float a = r - R, b = base + y * h - yr; if (uBowl.w > 0.5) { if (vKind.x > 2.5) { a = 2.4 * T; b = -max(1.85 * T * h, 0.24 * uWin.y); } a = min(a, 0.5 * T) + 0.3 * max(a - 0.5 * T, 0.0); }
     p = w.rim - w.t * (a * uWide) + w.n * b; { float k1 = dot(n.xz, l); n = normalize(vec3(l - d, 0.0).xzy * k1 - w.t * k1 + w.n * n.y); }
   } else {
     p = vec3((vec2(NUCX, NUCZ) + d * r) * uWide, base + y * h).xzy;
-    if (vKind.x < 0.5) { float f = 1.0 - clamp((r - R) / (ro - R), 0.0, 1.0), g1 = f * f; p += g1 * (w.rim - vec3((vec2(NUCX, NUCZ) + d * R) * uWide, yr).xzy); n = normalize(mix(n, w.n, g1)); if (uBowl.w > 0.5) { float b1 = smoothstep(0.06, 0.5, cwLift(d)); highp float r1 = mix(ro, R - 0.02, min(f / 0.45, 1.0)); highp vec3 p1 = vec3((vec2(NUCX, NUCZ) + d * r1) * uWide, base + cwDome(r1, ro, c, R) * h).xzy; w = cwWall(d, R - 0.02, R, uMid.z); p = mix(p, mix(p1, cwOn(w, clamp(0.35 + 0.65 * (f - 0.45) / 0.55, 0.0, 1.0)), smoothstep(0.36, 0.56, f)), b1); } }
+    if (vKind.x < 0.5) { float f = 1.0 - clamp((r - R) / (ro - R), 0.0, 1.0), g1 = f * f; p += g1 * (w.rim - vec3((vec2(NUCX, NUCZ) + d * R) * uWide, yr).xzy); n = normalize(mix(n, w.n, g1)); if (uBowl.w > 0.5) { float b1 = smoothstep(0.06, 0.5, w.lift); highp float r1 = mix(ro, R - 0.02, min(f / 0.45, 1.0)); highp vec3 p1 = vec3((vec2(NUCX, NUCZ) + d * r1) * uWide, base + cwDome(r1, ro, c, R) * h).xzy; highp vec3 up; w = cwWall(d, end, R - 0.02, R, uMid.z); p = mix(p, mix(p1, cwOn(w, clamp(0.35 + 0.65 * (f - 0.45) / 0.55, 0.0, 1.0), up), smoothstep(0.36, 0.56, f)), b1); } }
   }
   p *= uOver.w;
   vUv = (d * r / (34.0 * WU) + vec2(0.4722, 0.4826)) * vec2(0.25, 0.5); vCol.rgb *= uTone; vKind.y *= uNew.x * min(uTone.x, 1.0);
@@ -267,7 +270,7 @@ SETS.cell = function (K) {
   const keep = m => { set.mats.push(m); return m; };
   const add = p => { set.group.add(p.g); p.g.traverse(o => { if (o.isMesh) { o.renderOrder = p.order || 0; set.prime.push(o.geometry); } }); parts.push(p); return p; };
   function* build() {
-    const place = { uRide, uUpto, uSpread, uWin: uWinR, uBowl, uOver, uMid, uWide, uFold, uRibo, uHood }, MOVE = INCELL_MOVE(C), BODY = INCELL_BODY(), look = (g, k, a, gone = uGone) => keep(D3.mat('dry', { geo: g, crowd: true, morph: false, grain: true, move: MOVE, body: BODY, leave: true, uniforms: { ...place, uGone: gone, uDome, uCalm, uSweep: { value: new THREE.Vector3() }, uGrainK: { value: k }, uGrainA: { value: a } } })), skin = n => l => look(cellOnly(FORMS.geo(n, l)), 18, .4), room = FORMS.figure('cell.room', yield* diveMats('cell.room', skin('cell.room'))), near = FORMS.figure('cell.near', yield* diveMats('cell.near', skin('cell.near'))), rim = FORMS.figure('cell.rim', yield* diveMats('cell.rim', skin('cell.rim')));
+    const place = { uRide, uUpto, uSpread, uWin: uWinR, uBowl, uOver, uMid, uWide, uFold, uRibo, uHood }, MOVE = INCELL_MOVE(C), BODY = INCELL_BODY(), look = (g, k, a, gone = uGone) => keep(D3.mat('dry', { geo: g, crowd: true, still: true, morph: false, grain: true, move: MOVE, body: BODY, leave: true, uniforms: { ...place, uGone: gone, uDome, uCalm, uSweep: { value: new THREE.Vector3() }, uGrainK: { value: k }, uGrainA: { value: a } } })), skin = n => l => look(cellOnly(FORMS.geo(n, l)), 18, .4), room = FORMS.figure('cell.room', yield* diveMats('cell.room', skin('cell.room'))), near = FORMS.figure('cell.near', yield* diveMats('cell.near', skin('cell.near'))), rim = FORMS.figure('cell.rim', yield* diveMats('cell.rim', skin('cell.rim')));
     // SWEEP (with a look.js that has D3.melt; else one step): its two sizes together are more than a frame may hold, so they do not melt over all at once (FORMS.figure): from the place where
     // the finer takes over, a ring runs out from the focus in SW decades; inside it is the finer one, outside the other, and only in the
     // ring, WIDE of the cell's units wide, are both drawn. (Their triangles lie in patches of 32, in the order of how far out each one reaches)

@@ -86,16 +86,17 @@ export function layers(b) {   // the depth each begins, and the last one's end
   const D = hskin(b, rim(b)) - under(b), fat = clamp(0.36 * D, 5, 12.5) + 0.7 * wave(b, 3, 2), d3 = 2.4 + fat + 1.2, M = D - d3;
   return [0, 2.4, 2.4 + fat, d3, d3 + M * (0.27 + 0.035 * wave(b, 4, 5)), d3 + M * (0.57 + 0.04 * wave(b, 4, 8)), d3 + M * (0.79 + 0.025 * wave(b, 5, 11)), D];
 }
-// where the arch of the ribs runs into the opening's border: the two bearings, on the head's side and on the flank's, at which the lowest rib's cartilage is cut through
+// where the arch of the ribs runs into the opening's border: the two bearings, on the head's side and on the flank's, at which the lowest rib is cut through
 export const ribs = (() => { const off = b => { const [x, y] = toP(hat(b, rim(b))); return y + 877 - archH(x - 30) - 4; }, out = []; for (let i = 0; i < 720; i++) { const a = off(i / 2), c = off((i + 1) / 2); if (a * c <= 0) out.push((i + a / (a - c)) / 2); } return out; })();
-// how far one is there: mm along the border from the nearer one's middle; and in the cut face, d mm under the skin: 1 in the rib's middle, 0 on its oval outline
+// how far one is there: mm along the border from the nearer one's middle; and in the cut face, d mm under the skin: how many mm inside its outline, a flat oval 14 x 7 mm that lies along the muscle (outside: under 0),
+// and where the tissue there would lie were there no rib: the layers part before it and close behind it, as round a stone in a stream
 export const ribBy = b => ribs.reduce((m, r) => { const d = over(b - r) * D2R * rim(r) * 1.12; return Math.abs(d) < Math.abs(m) ? d : m; }, 1e3);
-export const ribAt = (b, d, D) => { const M = D[6] - D[3]; return 1 - Math.hypot(ribBy(b) / 9.8, (d - D[3] - 0.47 * M) / Math.min(6.4, 0.47 * M)); };
+export const ribAt = (b, d, D) => { const x = ribBy(b), c = D[3] + 0.47 * (D[6] - D[3]), y = d - c, r = Math.max(1e-3, Math.hypot(x / 7, y / 3.5)); return [(1 - r) * r / Math.hypot(x / 49, y / 12.25, 1e-3), c + y * Math.sqrt(Math.max(0, 1 - r ** -4))]; };
 
 // ---- colours, linear -------------------------------------------------------------------------------------------------------------
 export const COL = Object.fromEntries(Object.entries({
   skin: '#d9a283', cutSkin: '#c98f7c', derm: '#e3bfae', fat: '#e5c386', fatPale: '#f0dcae', fatDeep: '#d8ab69', veil: '#c99a78', sheet: '#dcc9bb', sheath: '#e4d8cc',
-  muscle: '#9a453d', muscleDeep: '#7c3230', muscleLight: '#b0594e', perim: '#c89186', cart: '#dbe3e6', cartWarm: '#e6dccb', dia: '#a65a4e', diaDeep: '#85423b', lining: '#d9b8aa',
+  muscle: '#9a453d', muscleDeep: '#7c3230', muscleLight: '#b0594e', perim: '#c89186', bone: '#e9dcc4', marrow: '#8f3f36', marrowPale: '#d3a08a', dia: '#a65a4e', diaDeep: '#85423b', lining: '#d9b8aa',
   liver: '#79423a', liverDark: '#643430', liverWarm: '#8a5148', gall: '#7f8a5c', gallPale: '#a3a67c', gallBlush: '#b08a78', cord: '#cfa58c', stomach: '#cf9c90', stomachDeep: '#b87e74', colon: '#c39c8a', colonDeep: '#a87a6c', band: '#dcc4b2', fine: '#a2443e',
 }).map(([k, v]) => [k, lin(v)]));
 export { add, mul, mad, clamp, mix, smooth, bell, lin, noise3, norm, cross, sub, dot, mix3, curve, fbm, nz, n2 };

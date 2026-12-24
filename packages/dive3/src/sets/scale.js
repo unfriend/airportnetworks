@@ -326,9 +326,9 @@ void main() {
   }
   function row(Z) {
     const f = tapeAt(Z).x, H = DIVE.sets.helix, B = U.uB.value; if (f < -90 || !H || !H.group.visible) { for (const b of B) b.w = -1; return; }
-    const A = FORMS.anchor('dna.way'), k = 1 / dnaUnit(Z), G = SCALE.lay, [lo, hi] = DIVE.xr ? TAPE.xr : TAPE.page.map(v => v * G.u), e = Math.max(lo, Math.min(hi, 0.36 * k)), first = Math.ceil(f - TAPE.keep - 0.5), at = (s, n) => A[8 * (s - HELIX_FROM) + n];
+    const A = FORMS.anchor('dna.way'), k = 1 / dnaUnit(Z), u = DIVE.xr ? 1 : SCALE.lay.u, ends = DIVE.xr ? TAPE.xr : TAPE.page, e = Math.max(ends[0] * u, Math.min(ends[1] * u, 0.36 * k)), first = Math.ceil(f - TAPE.keep - 0.5);
     _tq.copy(DIVE.root.quaternion).multiply(H.group.quaternion); _tn.copy(_ty).multiplyScalar((DIVE.xr ? -1 : 1) * (1.3 * k + 0.7 * e));   // (round you under it: over it stands the reader, as pale as they are)
-    for (let j = 0; j < TAPE.n; j++) { const s = first + j; _tt.set(at(s, 0), at(s, 1), at(s, 2)).multiplyScalar(k).applyQuaternion(_tq).add(_tn).sub(set.group.position).applyQuaternion(_ti); B[j].set(_tt.x, _tt.y, _tt.z, at(s, 7) % 4); }
+    for (let j = 0; j < TAPE.n; j++) { const o = 8 * (first + j - HELIX_FROM); _tt.set(A[o], A[o + 1], A[o + 2]).multiplyScalar(k).applyQuaternion(_tq).add(_tn).sub(set.group.position).applyQuaternion(_ti); B[j].set(_tt.x, _tt.y, _tt.z, A[o + 7] % 4); }
     U.uRow.value.set(first, e);
   }
   return Object.assign(set, {

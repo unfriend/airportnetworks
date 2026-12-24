@@ -37,18 +37,18 @@ function look(F, n, own, nn, seed, M = measure(n)) {
   };
 }
 // the side of a column, a strip that closes on itself round it (WIDE um) and goes down (z): the same plates seen lengthwise. Cords of cells one above the other, a cell wide, side by side; between them
-// the channels run down as folds, wind, close where two cords touch, and open into one another across a cord here and there
+// the channels run down as long folds that wind together, each much as its neighbours do, two of them now and then drawing together for a long while; one that is shut is so for a long way, and nothing goes across a cord:
+// short pieces, slants and forks as tall as a letter read as writing on a wall
 export const WIDE = BOX[2];
 function sideNet(nn) {
   const N = 34, STEP = WIDE / N, cells = {}, own = i => ((i % N) + N) % N, ring = (x, z, s, k) => { const a = 2 * Math.PI * x / WIDE, r = WIDE / (2 * Math.PI * s); return nn(r * cos(a) + 40 * k, r * sin(a), z / s); };
-  // (a channel's middle and half its width at a depth: under 0 where it is shut)
-  const mid = (i, z) => { const j = own(i), x = (i + 0.5) * STEP; return x + 9 * (hash(j, 61) - 0.5) + 15 * ring(x, z, 95, 3) + 9 * nn(j * 7.7, z / 52, 3) + 3 * nn(j * 5.1, z / 19, 9); };
-  const wide = (i, z) => { const j = own(i), b = nn(j * 3.3, z / 46, 17); return 3.9 + 1.7 * nn(j * 9.1, z / 40, 5) - 10 * smooth(0.02, 0.36, b); };
-  // (how far off is what goes across a cord, aslant, from one channel to the next)
-  const link = (i, x, z, a, b) => { const j = own(i), p = clamp((x - a) / (b - a)), q0 = floor(z / 96); let d = 99; for (let q = q0 - 2; q <= q0 + 2; q++) { const h = k => hash(j * 13 + q, k); if (h(71) > 0.6) continue; const dy = (h(73) < 0.5 ? -1 : 1) * (14 + 34 * h(74)), y = (q + 0.15 + 0.7 * h(72)) * 96 + dy * (p * p * (3 - 2 * p) - 0.5), k = 1.5 * dy * 4 * p * (1 - p) / (b - a); d = min(d, Math.abs(z - y) / sqrt(1 + k * k) - 2.0 - 1.5 * h(75)); } return d; };
+  // (a channel's middle and half its width at a depth: under 0 where it is shut. Now and then it leans over to the next one, or that one to it, till they touch)
+  const near = (j, z) => { const q0 = floor(z / 460); let s = 0; for (let q = q0 - 1; q <= q0 + 1; q++) { const h = k => hash(own(j) * 13 + q, k); if (h(71) < 0.34) s += exp(-(((z - (q + 0.2 + 0.6 * h(72)) * 460) / (95 + 45 * h(73))) ** 2)); } return s; };
+  const mid = (i, z) => { const j = own(i), x = (i + 0.5) * STEP; return x + 9 * (hash(j, 61) - 0.5) + 22 * ring(x, z, 120, 3) + 9 * ring(x, z, 48, 4) + 4 * nn(j * 7.7, z / 60, 3) + 1.6 * nn(j * 5.1, z / 17, 9) + 0.42 * STEP * (min(1, near(i, z)) - min(1, near(i - 1, z))); };
+  const wide = (i, z) => { const j = own(i); return 3.3 + 1.7 * nn(j * 9.1, z / 60, 5) - 8 * smooth(0.46, 0.80, nn(j * 3.3, z / 210, 17)); };
   const cell = (x, z) => {
     let i = floor(x / STEP) - 3; while (mid(i + 1, z) < x) i++; const a = mid(i, z), b = max(mid(i + 1, z), a + 8), ha = wide(i, z), hb = wide(i + 1, z), j = own(i), lean = 0.7 * (hash(j, 63) - 0.5) + 0.5 * nn(j * 2.1, z / 40, 21), y = z + lean * (x - (a + b) / 2);
-    const d = min(x - a - ha, b - x - hb, link(i, x, z, a, b)), seam = min(x - a - max(ha, 0), b - x - max(hb, 0));
+    const d = min(x - a - ha, b - x - hb), seam = min(x - a - max(ha, 0), b - x - max(hb, 0));
     let k = floor(y / 24.5) - 1; const at = q => (q + 0.5 * (hash(j * 57 + q, 64) - 0.5)) * 24.5; while (at(k + 1) < y) k++; const w = j * 4096 + k + 64, up = y - at(k), lo = at(k + 1) - y;
     if (!cells[w]) cells[w] = [(a + b) / 2, (at(k) + at(k + 1)) / 2, j]; const c = cells[w]; if (Math.abs(c[0] - x) > WIDE / 2) cells[w] = [(a + b) / 2, c[1], j];
     return { w, d, q: d < 0 ? d : min(seam, 0.96 * up, 0.96 * lo, d) };

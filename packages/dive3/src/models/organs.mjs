@@ -10,7 +10,7 @@
 //   organs.near    beside its edge: the gallbladder's end, the large bowel's bend, the stomach's shoulder, the apron of fat, coils of the small bowel
 // The first two stand in the body's own frame and move with it over the other two (PL.body.lift, sets/places.js); the light on all four is
 // that of the place where the body comes to rest (LIFT).
-//   organs.comb   a picture: what shows in the liver's skin (red: the lobules from under it, green: its vessels, blue: clouds)
+//   organs.comb   a picture: what shows in the liver's skin (red: the lobules from under it, green: its vessels, blue: clouds, alpha: its relief)
 // One level each: they are there while they fill the view, and never seen from far. The parts: organs-base (places, layers, colours),
 // -quilt (the cut face), -wall, -tent, -liver, -gut and -near.
 import { field } from './tissue-plan.mjs';
@@ -52,7 +52,8 @@ const early = (F, m) => {
 const thin = (F, m, n, w) => { const o = F.decimate(m, n, w); delete o.map; return o; };
 
 // what shows in the liver's skin. Red: the lobules under it, the very ones that stand there when it opens (tissue-plan.mjs), each with a soft dark middle and a paler rim, no two alike: a colour that
-// comes up from the depth, so nothing of it is sharp (half: none); green: the thin vessels in the skin, a few small trees; blue: slow clouds (half: none); alpha: free. It fills its whole square and goes on mirrored over the liver from tip to tip: a round one that ended was an island
+// comes up from the depth, so nothing of it is sharp (half: none); green: the thin vessels in the skin, a few small trees; blue: slow clouds (half: none); alpha: how far the wet skin leans towards the lamp behind it (half: not at all):
+// over each lobule it is a very low cushion, and it has fine creases, so that a light on it breaks up into short thin glints. Seen from afar the smaller pictures even that out to a half, and no light sparkles. It fills its whole square and goes on mirrored over the liver from tip to tip: a round one that ended was an island
 // on a bare liver. The plan ends some 30 mm out; past that others like them are thrown in
 function comb(F) {
   const N = 576, mm = COMB * 100, S = field().S.map(p => [p[0] / 1000, p[1] / 1000]), cell = new Map(), key = (a, b) => a * 1000 + b, r = rng(177), soft = noise3(911), fine = noise3(912);
@@ -63,13 +64,18 @@ function comb(F) {
   for (let k = 0; k < 26; k++) { const a = 2 * Math.PI * (k * 0.618 + 0.1 * r()), q = 1.5 + 24.5 * Math.sqrt((k + 0.3) / 26); twig(q * Math.cos(a), q * Math.sin(a), 2 * Math.PI * r(), 0.10 + 0.05 * r(), 5 + Math.floor(3 * r())); }
   for (let k = 0; k < 12; k++) twig((k & 1 ? 1 : -1) * (21 + 6 * r()), (k & 2 ? 1 : -1) * (21 + 6 * r()), 2 * Math.PI * r(), 0.10 + 0.05 * r(), 5 + Math.floor(3 * r()));   // (the square's corners)
   const ink = new Float32Array(N * N), px = N / mm; for (const [x, y, X, Y, w] of V) { const R = w + 0.10, u = X - x, v = Y - y, i0 = Math.max(0, Math.floor((Math.min(x, X) - R + mm / 2) * px)), i1 = Math.min(N - 1, Math.ceil((Math.max(x, X) + R + mm / 2) * px)), j0 = Math.max(0, Math.floor((Math.min(y, Y) - R + mm / 2) * px)), j1 = Math.min(N - 1, Math.ceil((Math.max(y, Y) + R + mm / 2) * px)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = (i + 0.5) / px - mm / 2 - x, b = (j + 0.5) / px - mm / 2 - y, t = clamp((a * u + b * v) / (u * u + v * v)), d = Math.hypot(a - u * t, b - v * t); ink[j * N + i] = Math.max(ink[j * N + i], smooth(w + 0.05, w - 0.04, d) * Math.min(1, w / 0.07) * clamp(0.75 + 0.6 * soft(x * 0.4, y * 0.4, 5))); } }
-  const out4 = new Uint8Array(4 * N * N), tone = i => { const s = Math.sin(i * 127.1 + 7.7) * 43758.5453; return s - Math.floor(s); };
+  const high = new Float32Array(N * N), out4 = new Uint8Array(4 * N * N), tone = i => { const s = Math.sin(i * 127.1 + 7.7) * 43758.5453; return s - Math.floor(s); };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = ((i + 0.5) / N - 0.5) * mm, y = ((j + 0.5) / N - 0.5) * mm, x1 = x + 0.07 * soft(x * 1.7, y * 1.7, 11), y1 = y + 0.07 * soft(x * 1.7, y * 1.7, 12); let a = 1e9, b = 1e9, w = 0; const ix = Math.floor(x1), iy = Math.floor(y1); for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) for (const k of cell.get(key(ix + p, iy + q)) || []) { const d = (S[k][0] - x1) ** 2 + (S[k][1] - y1) ** 2; if (d < a) { b = a; a = d; w = k; } else if (d < b) b = d; }
     const e = (Math.sqrt(b) - Math.sqrt(a)) / 2, pale = smooth(0.24, 0.02, e) * clamp(0.75 + 0.6 * soft(x * 0.55, y * 0.55, 3)), mid = smooth(0.62, 0.05, Math.sqrt(a)) * (0.55 + 0.75 * tone(w + 900)), k = 4 * (j * N + i);
-    out4[k] = Math.round(255 * clamp(0.5 + 0.42 * pale - 0.34 * mid + 0.16 * (tone(w) - 0.5))); out4[k + 1] = Math.round(255 * clamp(ink[j * N + i])); out4[k + 2] = Math.round(255 * clamp(0.5 + 0.16 * fbm(soft, x * 0.09, y * 0.09, 1, 3) + 0.08 * soft(x * 0.33, y * 0.33, 7))); out4[k + 3] = 255;
+    out4[k] = Math.round(255 * clamp(0.5 + 0.42 * pale - 0.34 * mid + 0.16 * (tone(w) - 0.5))); out4[k + 1] = Math.round(255 * clamp(ink[j * N + i])); out4[k + 2] = Math.round(255 * clamp(0.5 + 0.16 * fbm(soft, x * 0.09, y * 0.09, 1, 3) + 0.08 * soft(x * 0.33, y * 0.33, 7)));
+    // (its relief, mm: long low swells across the way the light comes, the cushion, and two sets of creases that cross aslant, long and few, short and fine)
+    const line = (n, w) => Math.exp(-((n / w) ** 2)), u = 0.93 * x + 0.37 * y + 0.8 * soft(x * 0.2, y * 0.2, 21), v = 0.93 * y - 0.37 * x + 1.6 * soft(x * 0.13, y * 0.13, 22) + 0.45 * soft(x * 0.5, y * 0.5, 25);
+    high[j * N + i] = 0.24 * soft(u * 0.20, v * 0.60 + 1.1 * soft(x * 0.12, y * 0.12, 29), 27) * clamp(0.65 + 0.9 * soft(x * 0.11, y * 0.11, 30)) + 0.030 * smooth(0, 0.34, e) * (0.5 + tone(w + 300)) - 0.045 * line(fine(u * 0.24, v * 0.85, 3), 0.11) * clamp(0.35 + 1.3 * soft(x * 0.28, y * 0.28, 23)) - 0.03 * line(fine(v * 0.55 + 9, u * 1.3, 5), 0.13) * clamp(0.2 + 1.4 * soft(x * 0.33, y * 0.33, 24)) + 0.012 * fine(x * 2.6, y * 2.6, 7);
   }
-  return { col: { w: N, h: N, data: out4 }, q: 0.88 };
+  const at = (i, j) => high[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) out4[4 * (j * N + i) + 3] = Math.round(255 * clamp(0.5 + 1.25 * (0.447 * (at(i + 1, j) - at(i - 1, j)) + 0.894 * (at(i, j + 1) - at(i, j - 1))) * px / 2));
+  return { col: { w: N, h: N, data: out4, alpha: true }, q: 0.88 };
 }
 
 export default {
@@ -78,7 +84,7 @@ export default {
     'organs.window': {
       mat: { family: 'wet' }, close: { px: 1160, seat: 0.6, Z: -1.05 }, outline: [0],
       levels: [{ tris: 9000, px: 60 }],
-      seen: ['skin with a real thickness', 'fat in soft lobules of many sizes', 'a pale sheath', 'three sheets of muscle, the middle one along the wall', 'two cut ends of a rib, ovals of pale cartilage, in its border on the ribs\' side'],
+      seen: ['skin with a real thickness', 'fat in soft lobules of many sizes', 'a pale sheath', 'three sheets of muscle, the middle one along the wall', 'two cut ends of a rib, flat ovals in the muscle, on the ribs\' side: a thin pale rim, red spongy marrow'],
       build(F) { const p = parts(F), m = litThere(F, p.window, p.bvh, { floor: 0.58, glow: 0.40 }); m.patched = false; return { mesh: m, maps: picture(F) }; },
       closed: false,
     },

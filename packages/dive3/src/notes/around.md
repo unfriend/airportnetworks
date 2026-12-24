@@ -9,7 +9,7 @@ a net of tubes with sugar in it, grains between (0.14 MB to fetch, 1.1 MB on the
 which is on the card already. From Z -7.3 also 26 chains, bead against bead, in the hero's own pictures (`dnaCards`).
 
 **In the liver there is no wall** (there was one until 24 December 2026, a tiled dome of flat cells, and it looked like one): the liver's own cells stand round you (`uDell`, S6.md), and behind them is its air. `air(Z)` gives that air to the backdrop: the
-medium's colour and the sky's go over into the liver's dark red (`RED`, as much as `dusk(Z)` says, from Z -2.1 round you), darker again as you go into our cell; what stands before it goes over into the same (`sets/lobule.js`, `cells.js`).
+colours it has by the hour outdoors (`D3.out`: the blue hour, the day in the opening; the medium's own, `D3.u`, from Z -1.8 on) go over into the liver's dark red (`RED`, as much as `dusk(Z)` says, from Z -2.1 round you), darker again as you go into our cell; what stands before it goes over into the same (`sets/lobule.js`, `cells.js`).
 
 **By scale (Z).** The cytoplasm comes in behind the skin
 (`CYTO`, -5.50 to -5.66: as a whole, softly, first what stands high), has closed there, and the skin melts away over it (-5.60 to -5.84, `D3.melt` in `sets/cell.js`), its hung bodies over the

@@ -1,5 +1,5 @@
 // The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wallcut.nrm): skin, fat in lobules of many sizes, a
-// pale sheath, three sheets of muscle, the lowest rib's two cut ends bedded in them, and at the foot the diaphragm or the lining.
+// pale sheath, three sheets of muscle, the lowest rib's two cut ends lying in them (a thin rim of dense bone, red spongy marrow, the fibres closing round it), and at the foot the diaphragm or the lining.
 // Across: once round the opening, even along the way (bearing(t)); down: the layers, each its share of the height (SHARE).
 // A picture and no cushions of triangles: it is evened out by the card itself when it is far, so no thin line ever sparkles.
 import { SHARE, LONG, bearing, layers, ribBy, ribAt, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
@@ -47,13 +47,20 @@ export const vOf = (k, t) => (starts[k] + SHARE[k] * t) / starts[7];
 
 // the picture and its slopes, these half as fine (they are soft, and cost as much on the card): { 'organs.wall', 'organs.wallcut' }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
 export function picture(F, W = 1920, H = 336) {
+  const N1 = (a, d) => fbm(n1, a / 3.2, d / 3.2, 3, 2);
   const col = new Uint8Array(4 * W * H), nrm = new Uint8Array(4 * W * H), hgt = new Float32Array(W * H), hol = new Float32Array(W * H), mm = new Float32Array(W), sRGB = F.toSrgb;
   for (let x = 0; x < W; x++) {
     const t = (x + 0.5) / W, b = bearing(t), D = layers(b), a = t * LONG;
     for (let y = 0; y < H; y++) {
-      const [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], d = D[k] + s * T; let [c, h, w, q] = cut(a, b, k, s, T);
-      // (the rib's cut ends: an oval of cartilage, blue white, a little warmer and darker towards the thin tough skin that holds it)
-      if (k > 1 && Math.abs(ribBy(b)) < 16) { const e = ribAt(b, d, D), z = e * 6, on = smooth(-0.35, 0.35, z), g = 0.5 + 0.5 * fbm(n1, a / 3.2, d / 3.2, 3, 3), skinOf = bell((z - 0.35) / 0.55); if (e > -0.5) { c = mix3(vary(c, -0.16 * bell(z / 0.9)), mix3(mix3(COL.cart, COL.cartWarm, 0.30 + 0.35 * g + 0.45 * smooth(3.2, 0.8, z)), COL.perim, 0.80 * skinOf), on); h = mix(h - 0.35 * bell(z / 0.6), 0.5 + 0.12 * g, on); w = mix(w, 0.20, on); q = mix(q * (1 - 0.22 * bell(z / 0.9)), 1, on); } }
+      let [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], e = -99; const d = D[k] + s * T;
+      if (k > 2 && k < 6 && Math.abs(ribBy(b)) < 30) { const [z, o] = ribAt(b, d, D); e = z + 0.35 * N1(a + 40, d); k = o < D[4] ? 3 : o < D[5] ? 4 : 5; T = D[k + 1] - D[k]; s = clamp((o - D[k]) / T); }
+      let [c, h, w, q] = cut(a, b, k, s, T);
+      // (the rib's cut end, flush with the muscle: a skin of its own round it, a rim of dense bone, thicker here and thinner there, and in it red marrow in a fine sponge of bone)
+      if (e > -1.2) {
+        const g = N1(a, d), rim = 0.68 + 0.4 * g, v = cells(a, d, 0.85, 0.75, 91, { some: 0.5 }), net = 0.85 * bell(v[0] / 0.12) * (0.55 + 0.45 * v[2]), on = smooth(-0.12, 0.12, e), deep = smooth(rim - 0.15, rim + 0.25, e);
+        c = mix3(vary(mix3(c, COL.perim, 0.55 * bell((e + 0.25) / 0.22)), -0.20 * bell((e + 0.05) / 0.16)), mix3(vary(COL.bone, 0.08 * g), mix3(vary(COL.marrow, 0.16 * (v[1] - 0.5) + 0.10 * g), COL.marrowPale, 0.75 * net), deep), on);
+        h = mix(h - 0.12 * bell((e + 0.1) / 0.25), mix(0.42, 0.16 + 0.16 * net, deep), on); w = mix(w, mix(0.22, 0.34, deep), on); q = mix(q, mix(1, 0.80 + 0.20 * net, deep), on);
+      }
       const i = y * W + x; hgt[i] = h; hol[i] = q; for (let e = 0; e < 3; e++) col[4 * i + e] = Math.round(255 * clamp(sRGB(clamp(c[e])))); col[4 * i + 3] = Math.round(255 * clamp(w));
     }
     mm[x] = D[7] / H;   // (about: how many mm a pixel is down)
