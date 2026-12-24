@@ -103,7 +103,7 @@ void main() {
     m = go * .62; alb = mix(alb, vec3(.95, .62, .24), go); r = mix(r, .30 + .12 * abs(g.x), go);
   }
   float ao = back ? 1. : mix(1., .55, smoothstep(0., 3.5, texture2D(uDen, vec2(vU.x / 4., vU.y / 2.)).r)); vec3 c = shade(alb, m, r, N, V, ao, ao, 1., vec3(0.), 0.);
-  c += alb * walkers(vO) * 16. + ed * vec3(1.6, .62, .16) * step(.001, uBall); float mk = uMk.x * exp(-pow((vU.x - 2.) * 46., 2.)) + uMk.y * (exp(-pow((vU.x - 1.) * 46., 2.)) + exp(-pow((vU.x - 3.) * 46., 2.))) + uMk.z * exp(-pow((vU.y - 1.) * 46., 2.)); c += mk * vec3(1.25, .62, .20);
+  c += alb * walkers(vO) * 16. + ed * vec3(1.6, .62, .16) * smoothstep(0., .035, uBall); float mk = uMk.x * exp(-pow((vU.x - 2.) * 46., 2.)) + uMk.y * (exp(-pow((vU.x - 1.) * 46., 2.)) + exp(-pow((vU.x - 3.) * 46., 2.))) + uMk.z * exp(-pow((vU.y - 1.) * 46., 2.)); c += mk * vec3(1.25, .62, .20);
   
 #ifdef OPEN
   gl_FragColor = fin(c, mix(1., max(.46, smoothstep(.2, .6, m)), uGhost));
