@@ -3373,7 +3373,7 @@ function exploreStep(dt,now){
 //#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
 //#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
-//#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrTip _prc pickMemo pickRay xrController xrLetGo buzz
+//#use labelSign dropSprite hideLabelXR placeLabelXR xrTip _prc pickMemo pickRay xrController xrLetGo buzz
 //#use rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint xrBallHit xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
@@ -3387,6 +3387,12 @@ function ovHome(){
  return H;
 }
 function xrLabelH(sp){return 0.021*Math.max(1,sp.position.distanceTo(XR.camLocal)*XR.R)/XR.R;}
+function labelSprite(L){
+ if(L.sprite)return L.sprite;
+ const t=labelTex(L),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t.tex,transparent:true,depthTest:false,depthWrite:false}));
+ sp.renderOrder=t.tip?49.5:49;sp.userData.aspect=t.aspect;sp.center.set(-0.35/t.aspect,0.5);GL.world.add(compileLate(sp));
+ return(L.sprite=sp);
+}
 const xrSize=d=>Math.pow(Math.pow(OV_HOME[3]*XR.baseR*clamp(Math.pow(3.6/d,0.85),0.12,10),-6)+Math.pow(OV_HOME[4],-6),-1/6);
 function xrPlaceLife(v){
  const H=ovHome(),d=Math.max(v[2],0.05),gx=H[0]+XR.globeOff.x,gy=H[1]+XR.globeOff.y,gz=H[2]+XR.globeOff.z;

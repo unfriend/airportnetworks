@@ -38,7 +38,7 @@ node packages/ovary3d/src/test-data.mjs                                      # n
 - Budget, one scene standing: 140,000 triangles, 16 draws, 1.6 layers of shaded surface, one see-through layer; under 200,000 triangles while two scenes hand over; about 10 shader programs; a model file under 2 MB, the package under 14 MB.
 - A solid fades into the place behind it (`vBk`, `fxBack` in `sets/look.js`: nine numbers a color, the place's light by direction, sent by `sets/place.js` each frame), not into air. So a scene goes, then the next comes (timeline.json), but for the joins below that share a picture. Beads and small copies that come in with a set shrink by `uA` instead of darkening.
 - No list, array or object made in `update` (`tools/packages/check.mjs` says where).
-- Draw orders stay under 50: the headset's panel is drawn at 50 with no depth test, and anything see-through at 50 or over would lie on its words. (The backdrop, solid, and the page's lens are the only ones that may.)
+- Draw orders stay under 49: a headset draws the scene's small labels at 49 (`labelSprite`, `engine/e5_xr.js`) and its panel at 50, with no depth test, and anything see-through at or over them would lie on their words. (The backdrop, solid, and the page's lens are the only ones that may.)
 - Where a scene goes before the next comes, a warm light fills the gap (`GLOW` in `sets/look.js`, worked out from what is on show). A set whose own way out is light says `light: 1`, or keeps the scene behind it on show as the hall does: never two flashes.
 - Nothing nude, nothing of a donor, no slide's picture: everything is drawn by rules. The wording rules are the study's story's (`packages/ovary/README.md`).
 

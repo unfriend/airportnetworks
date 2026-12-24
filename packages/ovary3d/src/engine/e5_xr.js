@@ -1,4 +1,4 @@
-//#extend -xrPlaceLife -xrLabelH
+//#extend -xrPlaceLife -xrLabelH -labelSprite
 // The default headset parts (tools/engine/defaults/e5_xr.js), and where and how large each scene stands: a set says so itself (its `xr`, in its own file):
 //   at     where the middle of its view stands, metres from where your head was as the scene was placed [right, up, back] (unless said, as big and most: OVARY3D_DATA.place.xr)
 //   big    how large it is against the shared law      most   the largest it may stand, metres a unit
@@ -17,6 +17,14 @@ function ovHome() {
 }
 // a small label's plate: 2.1 cm at a metre and the same to the eye farther off (the hall's and the ring's stand 3 to 4 m away: 21 mm there is eight pixels)
 function xrLabelH(sp) { return 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal) * XR.R) / XR.R; }
+// the engine's own sprite of a small label, but drawn after all that a scene draws see-through or late (orders up to 48): at the engine's 10 the egg's cells and the hall lay over it.
+// Still under the panel's 50
+function labelSprite(L) {
+  if (L.sprite) return L.sprite;
+  const t = labelTex(L), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t.tex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = t.tip ? 49.5 : 49; sp.userData.aspect = t.aspect; sp.center.set(-0.35 / t.aspect, 0.5); GL.world.add(compileLate(sp));
+  return (L.sprite = sp);
+}
 const xrSize = d => Math.pow(Math.pow(OV_HOME[3] * XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10), -6) + Math.pow(OV_HOME[4], -6), -1 / 6);
 // the engine's own place for a story that places itself: its xrPlace (tools/engine/e5_xr.js) line for line, but for the home place, which is the scene's own
 function xrPlaceLife(v) {
