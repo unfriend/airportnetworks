@@ -71,7 +71,7 @@
     "trial.nitrate.say": {"en":"Under the plots that were fed, on day twenty-four, there's a third less nitrate in the ground."},
     "trial.jar": {"en":"Nitrous oxide from a jar of that soil: <b>{0} against {1}</b> parts per million at the peak. The field's own value shows no clear difference: {2} against {3}, p = {4}."},
     "trial.jar.say": {"en":"And a jar of its soil breathes out less than a third of the laughing gas. Mind you, the other measurement, from the field, doesn't show that. Nobody knows why yet."},
-    "trial.credits": {"en":"The trial is by JIRCAS, Japan; its site, year and plot map are not given, so the layout is ours. 250 kilograms of nitrogen a hectare. Soil from around the roots. Leaf green and the jars are read off the slides, approximately; nitrate and the field's nitrous oxide are the data's group means. The slides star the nitrate only on day 24. Data used with the authors' permission."},
+    "trial.credits": {"en":"The trial is by JIRCAS, Japan; its plot map is not given, so the layout is ours. 250 kilograms of nitrogen a hectare; soil from around the roots. Leaf green and the jars are read off the slides; nitrate and the field's gas are group means. Only day 24 is starred. Used with the authors' permission."},
     "crowd.title": {"en":"The crowd"},
     "crowd.ask": {"en":"Did it change who lives down there?"},
     "crowd.ask.say": {"en":"Did it change who lives down there? Let's ask them. All of them."},
