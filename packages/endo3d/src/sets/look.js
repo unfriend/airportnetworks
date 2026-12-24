@@ -156,11 +156,12 @@ float opens(float t) { return step(iE.z, uAch) * smoothstep(0., .22, uGo - t) * 
 vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
   float ph = iK.y * 6.2832, k = uTum * (iA.w > .5 ? .06 : 1.), an = k * (sin(uT * (.35 + .3 * iK.y) + ph * 3.) + .5 * sin(uT * .83 + ph * 7.)); vec3 ax = normalize(vec3(sin(ph * 5.), cos(ph * 3.), sin(ph * 11.) + .1)); vec4 w = vec4(ax * sin(an * .5), cos(an * .5));
-  vO = aP.xyz * uS + uC; vQ = iQ; float lit_ = 0.;
+  float big = length(iQ); vec4 iq = iQ / max(big, 1e-4);   // (its turn, and by its length how large it is: 1 but for what comes and goes)
+  vO = aP.xyz * uS + uC; vQ = iq; float lit_ = 0.;
 #ifdef MOVES
   float op = opens(iE.x), in_ = 1. - smoothstep(uHave - .04, uHave + .04, iE.y); vO += aX.xyz * uS * op * uSwing; vO *= max(in_, .001); vO.y -= (1. - in_) * 6.; lit_ = op * in_;
 #endif
-  vec3 l = vO, p = rot(iQ, rot(w, l)) + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iQ, rot(w, aN.xyz));
+  vec3 l = vO, p = rot(iq, rot(w, l)) * big + iA.xyz + k * .9 * vec3(sin(uT * .41 + ph * 9.), sin(uT * .37 + ph * 4.), sin(uT * .45 + ph * 13.)), n = rot(iq, rot(w, aN.xyz));
   vec4 mv = modelViewMatrix * vec4(p * uNm, 1.); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * n; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb;
   float o = clamp(iO.w + dot(iO.xyz, n), .05, 1.); float he = iK.z > .9 ? uMark : 0.; o = mix(o, .75, he); vL = vec4(aLit.x * (.18 + .82 * o), o, mix(iK.x * mix(aLit.z, 1., .15), aLit.z * 1.05, he), aLit.w); vM = vec3(1., aCol.a * .8, (iK.z > .9 ? mix(uRest, 1., uMark) : uRest) + lit_ * .42);
 #ifdef MOVES
