@@ -44,7 +44,7 @@ def write(name, meshes=None, arrays=None, images=None, meta=None, quiet=False):
         for i, m in enumerate(L if isinstance(L, (list, tuple)) else [L]):
             h, o = _mesh(m); h['arrays'] = {q: [put(a.tobytes()), int(a.size), T[a.dtype.name]] for q, a in o.items()}; head['meshes'][k].append(h); said.append(f"{k}{'/' + str(i) if i else ''}: {h['tris']} triangles, {len(gzip.compress(b''.join(a.tobytes() for a in o.values()), 6)) // 1024} kB")
     for k, a in (arrays or {}).items(): a = np.ascontiguousarray(a); head['arrays'][k] = [put(a.tobytes()), int(a.size), T[a.dtype.name]]; said.append(f'{k}: {a.size} {T[a.dtype.name]}, {len(gzip.compress(a.tobytes(), 6)) // 1024} kB')
-    for k, f in (images or {}).items(): b = open(f, 'rb').read() if isinstance(f, str) else f; head['images'][k] = [put(b), len(b), 'image/png' if b[0] == 0x89 else 'image/jpeg' if b[0] == 0xff else 'image/webp']; said.append(f'{k}: picture, {len(b) // 1024} kB')
+    for k, f in (images or {}).items(): b = open(f, 'rb').read() if isinstance(f, str) else f; head['images'][k] = [put(b), len(b), 'image/png' if b[0] == 0x89 else 'image/jpeg' if b[0] == 0xff else 'image/avif' if b[4:8] == b'ftyp' else 'image/webp']; said.append(f'{k}: picture, {len(b) // 1024} kB')
     j = json.dumps(head, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-(8 + len(j)) % 4)
     z = gzip.compress(b'FUT1' + struct.pack('<I', len(j)) + j + bytes(buf), 9, mtime=0); f = os.path.join(DATA, name + '.bin'); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(z)
     if not quiet: print('  ' + '\n  '.join(said)); print(f'data/{name}.bin: {len(z) // 1024} kB ({(len(j) + len(buf)) // 1024} open)', flush=True)
