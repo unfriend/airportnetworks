@@ -102,6 +102,38 @@
         "extra.json": "7000e5ef5835649c",
         "takes.js": "ae18a67ec75b6112"
       }
+    },
+    {
+      "key": "cat",
+      "api": 1,
+      "title": "Cat",
+      "desc": "A cat for the room you are in: walk it with the right stick, A jumps, B meows. Left alone it follows you, sits and washes, sleeps, and plays with its ball of wool. Everyone in a shared room sees it.",
+      "entry": "cat.js",
+      "sounds": "sounds.js",
+      "needs": 405,
+      "load": "xr",
+      "controls": [
+        "stick2",
+        "a",
+        "b"
+      ],
+      "menu": {
+        "label": "Cat: call it",
+        "note": "A cat for the room you are in, seen by everyone here. Right stick walks it, A jumps, B meows; leave it be and it does as it likes."
+      },
+      "room": true,
+      "version": "1",
+      "authors": "The app's own (from v405)",
+      "fp": "43b2d8c507c5bab4",
+      "bytes": 1677401,
+      "files": {
+        "cat.bin": "5c135ce3579c2a25",
+        "cat.js": "edb824940190aee0",
+        "coat.webp": "e47eeea56b1eb6ef",
+        "extra.json": "81d6f7bc7f6b4dff",
+        "fur.webp": "559f5e567750a965",
+        "sounds.js": "6b15c8784ac46349"
+      }
     }
   ]
 }
