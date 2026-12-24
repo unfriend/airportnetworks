@@ -66,13 +66,13 @@ def close(kind, q_=1.0):
         d = smin(d, ell(H, (.043, 1.589, .062), (.018, .017, .019)), .020); d = smin(d, cap(H, (.010, 1.6335, .0865), (.045, 1.632, .0685), .0075), .014); d = smax(d, -ell(H, (.0315, 1.6145, .1000), (.0175, .0115, .0165)), .011)
         d = smin(d, cap(h, (0, 1.626, .0880), (0, 1.590, .1055), .0058, .0082), .009); d = smin(d, ell(h, (0, 1.5855, .1080), (.0098, .0090, .0098)), .006); d = smin(d, ell(H, (.0108, 1.5815, .0975), (.0068, .0062, .0090)), .004); d = smax(d, -ell(H, (.0060, 1.5760, .1030), (.0034, .0030, .0050)), .002)
         # the lids, a skin over the ball of the eye, open like an almond
-        t = np.clip((H[:, 0] - EY[0]) / .0142, -1, 1); op = .0046 * (1 - t * t) ** .8; mid = EY[1] + .0010 + .0012 * t; ball = np.linalg.norm(h * [0, 1, 1] + H * [1, 0, 0] - np.array(EY, F), axis=1); lid = smax(ball - .01395, op - np.abs(h[:, 1] - mid), .0012); d = smin(d, lid, .0035)
+        t = np.clip((H[:, 0] - EY[0]) / .0142, -1, 1); op = .0041 * (1 - t * t) ** .8; mid = EY[1] + .0010 + .0012 * t; ball = np.linalg.norm(h * [0, 1, 1] + H * [1, 0, 0] - np.array(EY, F), axis=1); lid = smax(ball - .01395, op - np.abs(h[:, 1] - mid), .0012); d = smin(d, lid, .0035)
         # the lips
         d = smin(d, cap(H, (0, 1.5612, .0885), (.0240, 1.5600, .0765), .0040, .0015), .0035); d = smin(d, cap(H, (0, 1.5530, .0880), (.0200, 1.5572, .0775), .0048, .0018), .0035); d = smax(d, -(np.hypot(h[:, 1] - 1.5572 - 6. * H[:, 0] ** 2, (h[:, 2] - .0945 + 26. * H[:, 0] ** 2) * .5) - .0010), .0016)
         e = smax(ell(H, (.0765, 1.600, -.006), (.0085, .0290, .0170)), -ell(H, (.0850, 1.603, -.001), (.0062, .0190, .0100)), .004); return smin(d, e, .005)
     def head(X): _, Y, h, H = hd(X); return smin(head0(h, H), cap(Y, (0, 1.40, -.005), (0, 1.54, .0), .048), .02) * hs * S
     def eyes(X): _, Y, h, H = hd(X); return (np.linalg.norm(H - np.array(EY, F), axis=1) - .0128) * hs * S
-    def brows(X): _, Y, h, H = hd(X); t = (H[:, 0] - .0125) / .034; return np.maximum(np.maximum(head0(h, H) - .0016 - .0006 * NZ.fbm(X, 300, 1), np.abs(h[:, 1] - 1.6365 - .0032 * np.sin(np.clip(t, 0, 1) * 2.9)) - .0027 * (1 - .62 * np.clip(t, 0, 1))), np.abs(H[:, 0] - .0295) - .0170) * hs * S
+    def brows(X): _, Y, h, H = hd(X); t = (H[:, 0] - .0125) / .034; return np.maximum(np.maximum(head0(h, H) - .0016 - .0006 * NZ.fbm(X, 300, 1), np.abs(h[:, 1] - 1.6368 - .0030 * np.sin(np.clip(t, 0, 1) * 2.9) - .0024 * np.clip(1 - t, 0, 1.2) ** 1.4) - .0027 * (1 - .62 * np.clip(t, 0, 1))), np.abs(H[:, 0] - .0295) - .0170) * hs * S
     def line(H, ks): return np.interp(np.arctan2(H[:, 0], H[:, 2]), [k[0] for k in ks], [k[1] for k in ks])
     def tuft(h, H, up, ks, amp=.0030): a = np.arctan2(h[:, 0], h[:, 2]); n = NZ.fbm(np.stack([np.sin(a) * .09, h[:, 1] * .16 + .02 * h[:, 2], np.cos(a) * .09], 1).astype(F), 150, 2) + .8 * NZ.fbm(np.stack([np.sin(a) * .09, h[:, 1] * .25, np.cos(a) * .09], 1).astype(F), 45, 1); return smax(head0(h, H) - up - amp * n, line(H, ks) + .005 * n - h[:, 1], .004)
     def short(X): _, Y, h, H = hd(X); return tuft(h, H, .0070 + .013 * smoothstep(1.62, 1.72, h[:, 1]), [(0, 1.671), (.35, 1.676), (.75, 1.668), (1.02, 1.640), (1.22, 1.604), (1.34, 1.606), (1.46, 1.636), (1.80, 1.622), (2.15, 1.556), (3.15, 1.536)], .0042) * hs * S
@@ -86,7 +86,7 @@ def close(kind, q_=1.0):
         return smin(d, np.minimum(cap(B, (.0500, 1.146, .259), (.0440, 1.172, .2520), .0118, .0100), cap(B, (.0440, 1.172, .2520), (.0330, 1.194, .2570), .0100, .0082)), .005) * S
     q0 = p(np.zeros((1, 3), F)); W = [w for _, w in q0]; hood, coat = (W.index(1), len(W) - 1 - W[::-1].index(1)); pick = lambda i: (lambda X: p(X)[i][0].astype(F))
     def cloth(X):
-        c = p(X)[coat][0] / S; X = X.astype(F) / S; x, y, z = X[:, 0], X[:, 1] - dy, X[:, 2]; fr = z > .02; c = c - .0035 * smoothstep(.0, .0035, x) * smoothstep(.20, .10, x) * fr * (y < 1.38)
+        q = p(X); c = np.maximum(q[coat][0], .004 * S - q[sc][0]) / S; X = X.astype(F) / S; x, y, z = X[:, 0], X[:, 1] - dy, X[:, 2]; fr = z > .02;   # (the coat gives way to the scarf) c = c - .0035 * smoothstep(.0, .0035, x) * smoothstep(.20, .10, x) * fr * (y < 1.38)
         if not sit: fl = np.maximum(np.maximum(np.abs(np.abs(x) - .118) - .052, np.abs(y - .945 - .14 * (np.abs(x) - .118)) - .0165), -z); c = np.minimum(c, smax(c - .0050, fl, .003))
         return c * S
     def buttons(X): c = p(X)[coat][0] / S; X = X.astype(F) / S; y = X[:, 1] - dy; q = np.min([np.hypot(X[:, 0] - .020, y - k) for k in (1.335, 1.225, 1.010, .905, .800)[:3 if sit else 5]], 0); return np.maximum(np.maximum(c - .0085 + 60. * np.maximum(q - .0065, 0) ** 2, q - .0108), -X[:, 2]) * S
