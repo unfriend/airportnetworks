@@ -97,7 +97,7 @@ const FX = (() => {
     uPlace: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uPlaceK: v4(1, 0, 0, 0),   // (sets/place.js: the light of the place round you in nine numbers a colour, which way it stands, how far it is what lies behind)
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool, uPlace[9]; uniform highp vec4 uPlaceK; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool, uPlace[9]; uniform highp vec4 uPlaceK; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uLeave;
 uniform highp int uThree, uFour;   // (always 3 and 4: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture: on a Quest 3 the egg's ball took 100 ms so, where its rounds one after the other would have been 250)
 vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
@@ -287,16 +287,19 @@ void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0),
+    // uA: how much of it is on show. A set that `goes` (the ovary's, the page's) does so in two ways at once, and comes the same way backwards: all that is on it melts into the tone of what lies
+    // behind (uA, down to .25 of it), and from .62 its shape itself thins out to nothing (uLeave), the place's own picture coming through. In your own room it melts into the room, and that is all
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), goes: false, uAlone: v1(1), uOther: v1(0),
+      uA: { get value() { const a = set.uA.value; return f.goes && u.uAR.value < .5 ? Math.max(0, (a - .25) / .75) : a; } }, uLeave: { of: null, get value() { return f.goes && u.uAR.value < .5 ? Math.min(1, set.uA.value / .62) : 1; } },
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
-    const up = set.group.updateMatrixWorld;
+    f.uLeave.of = f; const up = set.group.updateMatrixWorld;
     set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
     return f;
   }
   const mark = (t, name, by) => t.split(name).join(by || '');
   function shader(set, kind, vs, fs, o, own, def) {
     if (!u.uEnv.value) prep(Infinity);   // (the load asks FX.prep first; a page that does not gets it here, at once)
-    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
+    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: f.uA, uLeave: f.uLeave }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     if (/\bvBk = /.test(o.last || '')) vs = vs.replace(/  vBk = fxBack\([^;]*\);/, ' ');   // (its own backdrop: the look's would be worked out for nothing)
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
@@ -442,6 +445,7 @@ void main() {
   // (a bead too dim to be seen before another set is left out: its depth alone would cut a sharp hole into the lens's blur)
   // over what is there: all of it covered while the set is alone (no blending at all then), none of it while another set is on show
   function lay(m, f) {
+    m.userData.laid = true;
     m.blendEquation = THREE.AddEquation; m.blendSrc = m.blendSrcAlpha = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.OneMinusConstantAlphaFactor; m.blendColor = new THREE.Color(0, 0, 0);
     Object.defineProperty(m, 'blending', { configurable: true, enumerable: true, get: () => (u.uAR.value > .5 || f.uAlone.value > .999 ? THREE.NoBlending : THREE.CustomBlending), set() {} });
     Object.defineProperty(m, 'transparent', { configurable: true, enumerable: true, get: () => u.uAR.value < .5 && f.uAlone.value <= .999, set() {} });   // (drawn then after the other set's sky too: before it they would keep it off, dark specks)
@@ -697,9 +701,19 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   const drawnV = t => t.split('uSI * modelMatrix').join('uDrawS');
   // (what it was stays to be read in userData.was, for the tools: { name, v, f, defines, key }, and `was` gives it as a material again; its name would stand in the program's text)
   const was = m => (m.userData.was ? { isShaderMaterial: true, name: m.userData.was.name, defines: m.userData.was.defines, vertexShader: m.userData.was.v, fragmentShader: m.userData.was.f, uniforms: m.uniforms, extensions: m.extensions, glslVersion: null } : m);
+  // a solid thing of a set that goes: under .62 it is laid over what is there by that share (a number of the blending: its program stays), after the place behind it. It hides what is behind it
+  // in its own set until half of it is gone: all of the set is nearly one tone by then
+  // (goes 2: laid over what is there in your own room too, by its own share, where another set may stand behind it; else it takes the place of what is there)
+  function thins(m, f) {
+    const ar = () => u.uAR.value > .5, out = () => (ar() ? f.goes > 1 && f.uA.value < .999 : f.uLeave.value < 1), d = m.depthWrite, get = (k, g) => Object.defineProperty(m, k, { configurable: true, enumerable: true, get: g, set() {} });
+    m.blendEquation = THREE.AddEquation; m.blendColor = new THREE.Color(0, 0, 0);
+    for (const k of ['blendSrc', 'blendSrcAlpha']) get(k, () => (ar() ? THREE.OneFactor : THREE.ConstantAlphaFactor)); for (const k of ['blendDst', 'blendDstAlpha']) get(k, () => (ar() ? THREE.OneMinusSrcAlphaFactor : THREE.OneMinusConstantAlphaFactor));
+    get('blending', () => (out() ? THREE.CustomBlending : THREE.NoBlending)); get('transparent', out); get('depthWrite', () => d && f.uLeave.value > .5); get('blendAlpha', () => f.uLeave.value);
+  }
   function plain(m, o) {
     if (old && o && m.isShaderMaterial && m.uniforms.uSI && !(o.userData.drawn)) { const was = o.onBeforeRender; o.userData.drawn = 1; o.onBeforeRender = function (r, scene, cam, geo, x) { was.apply(this, arguments); if (x.uniforms && x.uniforms.uDrawS) onDraw(x, cam, o); }; }   // (three.js r128 asks the mesh alone, not its material)
     if (!m.isShaderMaterial || m.userData.was || m.isRawShaderMaterial) return; if (m.uniforms.uSI) { Object.assign(m.uniforms, DU); if (!old) m.onBeforeRender = hook; }
+    { const q = m.uniforms.uLeave && m.uniforms.uLeave.of; if (q && q.goes && m.blending === THREE.NoBlending && !m.transparent && !m.userData.laid && THREE.ConstantAlphaFactor) thins(m, q); }
     const d = Object.keys(m.defines || {}).map(k => `#define ${k} ${m.defines[k]}\n`).join('');
     const v = PLAIN_V + d + drawnV(m.vertexShader), f = PLAIN_F + d + m.fragmentShader, key = sum(v + f), L = LEAN.get(key);
     m.userData.was = { name: m.name, v: m.vertexShader, f: m.fragmentShader, defines: m.defines, key };
@@ -708,7 +722,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     if (L && L.as) { const U = m.uniforms = Object.assign({}, m.uniforms); U.uPick = v1(L.pick); if (L.n.length) U.uN = v1(L.n); for (const k in L.as) U[k] = U[L.as[k]]; for (const k of L.none) if (!U[k]) U[k] = v1(null); }
   }
   // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
-  const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
+  const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: f.uA, uLeave: f.uLeave }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
   return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, hide, prep, moodOf, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

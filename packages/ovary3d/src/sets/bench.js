@@ -25,15 +25,12 @@ SETS.bench = calmParts(function* (K) {
   const SHARE = Object.assign({ uGo, uDye, uRib, uSl, uSi, uGl, uUp, uNite, uCut, uGone: gone, uShade: v1(sh), uTop: undefined, uStone: v1(topT) }, own); delete SHARE.uTop; const HEAD = 'uniform vec4 uGo, uDye, uGl, uCut, uNite; uniform float uRib, uUp, uGone; uniform mat4 uSl, uSi;\n';
   yield;
   // -------------------------------------------------------------- the light
-  const NIGHT = `
-uniform sampler2D uShade, uStone;
+  const NIGHT0 = `
 const vec3 LP = vec3(${LAMP.map(f).join(', ')}), WARM = vec3(1.0, 0.68, 0.37);
 float bBox(vec2 p, vec2 h, float s) { vec2 q = smoothstep(-s, s, h - abs(p)); return q.x * q.y; }
 vec3 bLamp(vec3 P, out vec3 l) { vec3 d = LP - P; float q = dot(d, d); l = d / sqrt(q); return WARM * (3.1 * uNite.x * smoothstep(0.10, 0.40, l.y) / (q + 0.22)); }   // (the shade lets its light out downwards only)
 // what the lit table and the pale things on it send back, a breath of the window, the room
 vec3 bFill(vec3 P, vec3 n, float open) { vec3 d = vec3(0.30, ${f(TY)}, -0.52) - P; float q = dot(d, d), w = 0.5 + 0.5 * dot(n, d / sqrt(q)); vec3 g = vec3(0.10, ${f(TY - .3)}, 1.1) - P; float w2 = 0.5 + 0.5 * dot(n, normalize(g)); return (1.0 + 1.5 * uAR) * (vec3(0.115, 0.070, 0.036) * (w * w / (0.22 + q)) + vec3(0.052, 0.037, 0.024) * w2) * (uNite.x * open) + vec3(0.010, 0.017, 0.034) * (uNite.y * open * (0.35 + 0.65 * clamp(dot(n, vec3(0.55, 0.35, -0.75)), 0.0, 1.0))); }
-vec3 bStone(vec2 q) { vec3 c = texture2D(uStone, vec2((q.x - ${f(SX[0])}) / ${f(SX[1] - SX[0])}, 1.0 - (q.y - ${f(SZ[0])}) / ${f(SZ[1] - SZ[0])})).rgb; return c * c; }
-vec2 bShade(vec2 q) { return texture2D(uShade, vec2((q.x - ${f(SX[0])}) / ${f(SX[1] - SX[0])}, (q.y - ${f(SZ[0])}) / ${f(SZ[1] - SZ[0])})).rg; }
 // what a ray from P along R meets: the lamp under its shade, the table in its light, the window, the dark
 vec3 bNight(vec3 P, vec3 R, float rough) {
   vec2 u_ = P.xz + R.xz * ((2.0 - P.y) / max(R.y, 0.15)) - vec2(0.2, -0.3); vec3 c = vec3(0.0050, 0.0052, 0.0065) + (vec3(0.115, 0.080, 0.049) * smoothstep(0.0, 0.8, R.y) * (0.25 + 1.5 * exp2(-0.9 * dot(u_, u_))) + vec3(0.050, 0.035, 0.022) * smoothstep(-0.1, 0.9, R.z) * smoothstep(-0.8, 0.0, R.y)) * uNite.x;   // (the ceiling and the room behind you, by the table's light)
@@ -43,12 +40,16 @@ vec3 bNight(vec3 P, vec3 R, float rough) {
   if (R.z < -0.05) { float t = (-2.3 - P.z) / R.z; vec2 q = P.xy + R.xy * t; float s = 0.012 + sp * t * 0.5; c += mix(vec3(0.020, 0.045, 0.115), vec3(0.055, 0.075, 0.125), smoothstep(0.9, 0.0, q.y)) * (uNite.y * 2.0 * bBox(q - vec2(1.42, 0.72), vec2(0.50, 0.70), s) * mix(1.0, smoothstep(0.012, 0.03 + s, abs(q.x - 1.42)), 0.85)); }
   return c;
 }
+`, NIGHT = NIGHT0 + `
+uniform sampler2D uShade, uStone;
+vec3 bStone(vec2 q) { vec3 c = texture2D(uStone, vec2((q.x - ${f(SX[0])}) / ${f(SX[1] - SX[0])}, 1.0 - (q.y - ${f(SZ[0])}) / ${f(SZ[1] - SZ[0])})).rgb; return c * c; }
+vec2 bShade(vec2 q) { return texture2D(uShade, vec2((q.x - ${f(SX[0])}) / ${f(SX[1] - SX[0])}, (q.y - ${f(SZ[0])}) / ${f(SZ[1] - SZ[0])})).rg; }
 float bWet(float nv) { float e = 1.0 - nv, e2 = e * e; return 0.02 + 0.98 * e2 * e2 * e; }
 float bSpec(vec3 n, vec3 l, vec3 V, float rough) { vec3 h = normalize(l + V); float a = rough * rough + 0.035, a2 = a * a, nh = clamp(dot(n, h), 0.0, 1.0), d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.1416 * d * d) * 0.25 / max(0.25, 0.5 * (clamp(dot(n, l), 0.0, 1.0) + clamp(dot(n, V), 0.0, 1.0))) * smoothstep(0.0, 0.08, dot(n, l)); }
 // a surface in all this. sun: how much of the lamp is to be seen from there
 vec3 bSurf(vec3 P, vec3 n, vec3 V, vec3 col, float rough, float metal, float open, float sun) {
   vec3 l, E = bLamp(P, l), F0 = mix(vec3(0.04), col, metal); float nv = clamp(dot(n, V), 0.0, 1.0), e = 1.0 - nv, e2 = e * e; vec3 F = F0 + (1.0 - F0) * (e2 * e2 * e * (1.0 - 0.8 * rough));
-  return col * (1.0 - 0.75 * metal) * bFill(P, n, open) * step(0.5, metal) + col * (1.0 - metal) * (E * (max(dot(n, l), 0.0) * sun) + bFill(P, n, open)) + E * F * (bSpec(n, l, V, rough) * sun) + bNight(P, 2.0 * dot(n, V) * n - V, rough) * F * (0.25 + 0.75 * open);
+  return col * bFill(P, n, open) * (step(0.5, metal) * (1.0 - 0.75 * metal) + 1.0 - metal) + col * E * ((1.0 - metal) * max(dot(n, l), 0.0) * sun) + E * F * (bSpec(n, l, V, rough) * sun) + bNight(P, 2.0 * dot(n, V) * n - V, rough) * F * (0.25 + 0.75 * open);
 }
 // what the slide throws on what lies under it: a pale shade, and the colors it holds
 vec3 bCast(vec3 P) {
@@ -58,7 +59,7 @@ vec3 bCast(vec3 P) {
   return mix(vec3(1.0), vec3(0.86, 0.90, 0.90) * mix(vec3(1.0), exp(-(vec3(1.02, 1.20, 0.36) * h + vec3(0.15, 1.02, 0.42) * e) * 0.7), sec) * exp(-vec3(2.2, 2.6, 0.55) * uCut.w * (1.0 - step(0.001, uDye.w)) - vec3(0.10, 2.0, 0.9) * uCut.w * step(0.001, uDye.w)), in_);
 }
 // the lamp through a bottle: dark where its shoulder stands in the way, a burning streak of its color where the dye gathers the light
-vec3 bJar(vec3 P, vec2 c, float top, vec3 ink) { vec2 d = LP.xz - P.xz, e = c - P.xz; float L = length(d); d /= L; float t = dot(e, d), o = abs(e.x * d.y - e.y * d.x); if (t < 0.0) return vec3(1.0); float y = P.y + (LP.y - P.y) * t / L - ${f(TY)}, in_ = smoothstep(0.126, 0.094, o) * smoothstep(0.330, 0.290, y); vec3 c_ = mix(vec3(0.62, 0.66, 0.66), ink * (0.7 + 3.2 * exp2(-o * o * 900.0)), smoothstep(top + 0.012, top - 0.004, y)); return mix(vec3(1.0), c_, in_); }
+vec3 bJar(vec3 P, vec2 c, float top, vec3 ink) { vec2 d = LP.xz - P.xz, e = c - P.xz; float L = length(d); d /= L; float t = dot(e, d), o = abs(e.x * d.y - e.y * d.x); if (t < 0.0 || o > 0.126) return vec3(1.0); float y = P.y + (LP.y - P.y) * t / L - ${f(TY)}, in_ = smoothstep(0.126, 0.094, o) * smoothstep(0.330, 0.290, y); vec3 c_ = mix(vec3(0.62, 0.66, 0.66), ink * (0.7 + 3.2 * exp2(-o * o * 900.0)), smoothstep(top + 0.012, top - 0.004, y)); return mix(vec3(1.0), c_, in_); }
 vec3 bJars(vec3 P) { vec3 c = vec3(1.0); for (int i = 0; i < 2; i++) c *= bJar(P, i == 0 ? vec2(0.72, -0.42) : vec2(1.02, -0.36), i == 0 ? 0.200 : 0.165, i == 0 ? vec3(0.16, 0.08, 0.95) : vec3(1.0, 0.10, 0.28)); return c; }
 `;
   const LIT = 'vec3 c = fxLight(m, V);', LAST = '{ bool ar = uAR > 0.5; gl_FragColor = vec4(fxFin(ar ? c : mix(vBk, c, vOn)), 1.0) * (ar ? vOn : 1.0); }', swap = (m, a, b) => { if (!m.fragmentShader.includes(a)) throw new Error('bench: the look has changed: ' + a.slice(0, 40)); m.fragmentShader = m.fragmentShader.replace(a, b); return m; }, night = m => swap(m, LIT, 'vec3 c = m.emi * uGain.w;');
@@ -119,10 +120,11 @@ vec3 bWay(vec2 s, float k, out float way) {
 `;
   // how a slice looks before it is dyed: wax and tissue as thin as breath, whitish, a little of the colors of a soap film
   const PALE = `
-vec4 bPale(vec2 s, float nv, float thick) {
-  vec2 uv = s + 0.5; uv.y = 1.0 - uv.y; vec2 d = pgDyes(uv); float dens = 1.0 - exp(-1.1 * d.x - 0.9 * d.y), wob = sin(s.x * 7.0 + 2.0 * sin(s.y * 5.0)) + sin(s.y * 9.0 - s.x * 4.0);
+vec4 bPaleQ(vec2 s, vec2 d, float nv, float thick) {   // (d: the two dyes there)
+  float dens = 1.0 - exp(-1.1 * d.x - 0.9 * d.y), wob = sin(s.x * 7.0 + 2.0 * sin(s.y * 5.0)) + sin(s.y * 9.0 - s.x * 4.0);
   vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + 1.15 * nv + 0.16 * wob + 0.5)); vec3 c = mix(vec3(0.70, 0.69, 0.66) * mix(vec3(1.0), film, 0.22), vec3(0.95, 0.80, 0.70) * mix(vec3(1.0), film, 0.08) * (1.12 - 0.42 * min(d.x, 1.3)), smoothstep(0.02, 0.60, dens)); return vec4(c, mix(0.20, 0.80, dens) * thick);
 }
+vec4 bPale(vec2 s, float nv, float thick) { return bPaleQ(s, pgDyes(vec2(s.x + 0.5, 0.5 - s.y)), nv, thick); }
 `;
   // liquid on the glass: poured on its middle it runs out to the edges in a lobed pool and stands there, held by its own skin; tipped, it runs off over the near edge. go: 0 .. 1; since: how long it has been wet there
   const POOL = `
@@ -154,14 +156,15 @@ float bPool(vec2 p, float go, float si, out float since) {
     p = (uSl * vec4(p, 1.0)).xyz; n = normalize(mat3(uSl) * n);`,
     body: `vec2 ed = uGl.zw - abs(vXY - uGl.xy); float cr = mix(0.10, 0.25, uUp), cd = length(max(cr - ed, 0.0)); float rim = min(min(ed.x, ed.y), cr - cd), w = smoothstep(0.05, 0.62, uUp), clear, lampP = pgLamp(vXY), lamp = mix(1.0, lampP, w), far_ = pgEdge(vXY), two = step(0.0005, uDye.w), h = 0.0; vec3 n0 = normalize(vN), n = n0; vec2 dye = mix(uDye.xy, vec2(1.0), smoothstep(0.2, 0.5, uUp));
     if (w < 0.999) {   // on the bench: the stain poured over it
-      float go = mix(uDye.z, uDye.w, two), si = 1.0 - 2.0 * two, since; vec2 g = vec2(0.0); for (int i = 0; i < uThree; i++) { if (i > 0 && h <= 0.001) break; float q_, h_ = bPool(vXY + vec2(i == 1 ? 0.012 : 0.0, i == 2 ? 0.012 : 0.0), go, si, q_); if (i == 0) { h = h_; since = q_; } else if (i == 1) g.x = h_ - h; else g.y = h_ - h; } float took = smoothstep(0.02, 0.30, since) * step(0.0005, go); dye = mix(dye, two > 0.5 ? vec2(1.0, took) : vec2(took, 0.0), 1.0 - smoothstep(0.2, 0.5, uUp));
+      float go = mix(uDye.z, uDye.w, two), si = 1.0 - 2.0 * two, since; h = bPool(vXY, go, si, since); vec2 hx = vec2(dFdx(h), dFdy(h)), ax = dFdx(vXY), ay = dFdy(vXY), g = vec2(hx.x * ay.y - hx.y * ax.y, hx.y * ax.x - hx.x * ay.x) * 0.012; { float de = ax.x * ay.y - ax.y * ay.x; g /= abs(de) < 1e-9 ? 1e-9 : de; }   // (its slope from the pixels beside: the pool itself is dear, once is enough)
+      float took = smoothstep(0.02, 0.30, since) * step(0.0005, go); dye = mix(dye, two > 0.5 ? vec2(1.0, took) : vec2(took, 0.0), 1.0 - smoothstep(0.2, 0.5, uUp));
       if (h > 0.001) { float gl2 = length(g) * 7.0; g *= 7.0 / max(1.0, gl2 / 0.9); n = normalize(n0 - (normalize(vT) * g.x + normalize(vB) * g.y) * (1.0 - vSide)); }
     }
     // the picture on the glass, once for both: on the bench in plain light, turned to the light in the lamp's
-    vec2 sec = vXY / vec2(${f(W)}, ${f(H)}); float on = uGo.w * step(max(abs(sec.x), abs(sec.y)), 0.5); vec3 pic = pgPic(vXY, dye * mix(on, 1.0, w), lamp, clear);
+    vec2 sec = vXY / vec2(${f(W)}, ${f(H)}); float on = uGo.w * step(max(abs(sec.x), abs(sec.y)), 0.5); vec2 uv = pgUV(vXY), dq = pgDyes(uv); vec3 pic = pgPicQ(vXY, uv, dq, dye * mix(on, 1.0, w), lamp, clear);
     if (w < 0.999) {   // how the glass and what is on it look there, over what lies behind
       vec3 D = -V, l, l2; float tt = (${f(TY + .012)} - vP.y) / min(D.y, -0.05); vec3 Q = vP + D * tt, E = bLamp(vP, l); float over = bBox(Q.xz - vec2(${f(X2)}, ${f(Z2)}), vec2(0.465, 0.250), 0.02); vec3 El = bLamp(Q, l2) * max(l2.y, 0.0) + vec3(0.02), base = mix(bStone(Q.xz) * bJars(Q), vec3(0.70, 0.62, 0.50), over) * El * mix(0.35, 1.0, bShade(Q.xz).y * (1.0 - over) + over) * step(abs(vP.y - ${f(Y2)}), 0.12) + 0.002;
-      vec3 T = pic * pgDusk(1.0) / max(pgDusk(mix(1.0, lampP, w)), 0.02); { vec2 d_ = pgDyes(pgUV(vXY)); T *= mix(vec3(1.0), vec3(0.90, 0.86, 0.79), on * (1.0 - exp(-1.4 * (0.6 * d_.x + d_.y)))); } vec4 k = bPale(sec, 0.8, on * mix(0.80, 0.62, smoothstep(0.0, 0.3, max(dye.x, dye.y)) ));
+      vec3 T = pic * pgDusk(1.0) / max(pgDusk(mix(1.0, lampP, w)), 0.02); T *= mix(vec3(1.0), vec3(0.90, 0.86, 0.79), on * (1.0 - exp(-1.4 * (0.6 * dq.x + dq.y)))); vec4 k = bPaleQ(sec, dq, 0.8, on * mix(0.80, 0.62, smoothstep(0.0, 0.3, max(dye.x, dye.y)) ));
       vec3 thr = mix(vec3(1.0), pow(min(T / vec3(0.965, 0.95, 0.925), vec3(1.0)), vec3(1.35)), on) * exp(-(two < 0.5 ? vec3(3.6, 4.2, 1.05) : vec3(0.14, 3.0, 1.45)) * h), film = k.rgb * E * (0.35 + 0.65 * max(dot(n0, l), 0.0)) * 0.55, more = film * k.a * thr; thr *= 1.0 - k.a;   // (thr: what comes through of what lies behind; more: what is laid over it)
       float lab = smoothstep(0.985, 1.0, (vXY.x - uGl.x + uGl.z) / (2.0 * uGl.z - 0.92)) * (1.0 - smoothstep(0.05, 0.35, uUp)), side_ = max(vSide * 0.75, 0.55 * smoothstep(0.030, 0.0, rim)) * (1.0 - uUp); more = mix(more, vec3(0.62, 0.68, 0.68) * (E * (0.30 + 0.70 * max(dot(n0, l), 0.0)) + 0.01) * 0.7, lab * 0.80); thr *= 1.0 - 0.80 * lab; more = mix(more, vec3(0.36, 0.60, 0.50) * (E * 0.42 + 0.008), side_); thr *= 1.0 - side_;
       float nv = clamp(dot(n, V), 0.0, 1.0), wet = step(0.001, h); more += bNight(vP, 2.0 * dot(n, V) * n - V, mix(0.04, 0.02, wet)) * bWet(nv) * (1.4 - 0.5 * wet) * (1.0 - 0.8 * lab) + E * bSpec(n, l, V, 0.12) * 0.05 * wet;
@@ -193,10 +196,12 @@ float bPool(vec2 p, float go, float si, out float since) {
     const t = new THREE.CanvasTexture(cv); t.flipY = false; t.anisotropy = 8; return t;
   })();
   const paper = put(G('paper'), night(FX.solid(set, { geo: G('paper'), uv: true, side: THREE.DoubleSide, uniforms: Object.assign({ uInk: v1(ink) }, SHARE), head: HEAD, fhead: PIC + NIGHT + 'uniform sampler2D uInk;\n', last: GONE, body: 'vec3 t = texture2D(uInk, vUv).rgb; vec3 n0 = normalize(vN); if (dot(n0, V) < 0.0) n0 = -n0; vec3 l, E = bLamp(vP, l); m.emi = t * t * (E * (max(dot(n0, l), 0.0) * m.sun) + bFill(vP, n0, m.open) * 1.6 + E * 0.05);' })), 1);
-  const floor = FX.floor(set, { r: 3.2, y: TY, col: '#404040', rough: .5, gloss: 0, pool: (x, z) => { const q = Math.min(1, Math.hypot(x * .80, z) / 2.5), k = 1 - q * q; return k * k * (3 - 2 * k); }, uniforms: SHARE, head: HEAD + 'float bO = 1.0;', fhead: PIC + NIGHT, last: GONE,
-    body: `vec2 s = bShade(vP.xz); bO = s.x; k = (1.0 - smoothstep(0.55, 1.0, length((vP.xz - vec2(0.0, -0.35)) * vec2(0.80, 1.0)) / 2.05)); vec3 st0 = bStone(vP.xz); float px = 0.004, lum = dot(st0, vec3(0.4)); vec2 dl = vec2(dot(bStone(vP.xz + vec2(px, 0.0)), vec3(0.4)), dot(bStone(vP.xz + vec2(0.0, px)), vec3(0.4))) - lum;
+  const floor = FX.floor(set, { r: 3.2, y: TY, col: '#404040', rough: .5, gloss: 0, pool: (x, z) => { const q = Math.min(1, Math.hypot(x * .80, z) / 2.5), k = 1 - q * q; return k * k * (3 - 2 * k); }, uniforms: SHARE, head: HEAD + 'varying vec3 bFi, bNi, bBk;', fhead: PIC + NIGHT,
+    // (it fills a third of the view: all that changes slowly over it is worked out at its corners, a hand apart: what the table sends back, what it mirrors, dull as it is, the dark behind it, where it ends)
+    last: GONE + ' bFi = bFill(vP, vec3(0.0, 1.0, 0.0), 1.0); { vec3 w = normalize(vV); bNi = bNight(vP, vec3(-w.x, w.y, -w.z), 0.30); bBk = fxBack(normalize(mat3(uS) * -vV)); } vBake.z = 1.0 - smoothstep(0.55, 1.0, length((vP.xz - vec2(0.0, -0.35)) * vec2(0.80, 1.0)) / 2.05);',
+    body: `vBk = bBk; vec2 s = bShade(vP.xz); vec3 st0 = bStone(vP.xz); float lum = dot(st0, vec3(0.4)); vec2 dl; { vec2 h = vec2(dFdx(lum), dFdy(lum)), ax = dFdx(vP.xz), ay = dFdy(vP.xz); float de = ax.x * ay.y - ax.y * ay.x; dl = vec2(h.x * ay.y - h.y * ax.y, h.y * ax.x - h.x * ay.x) * (0.004 / (abs(de) < 1e-12 ? 1e-12 : de)); }
     vec3 n = normalize(vec3(-dl.x * 0.35, 1.0, -dl.y * 0.35)); vec3 thrown = bCast(vP) * bJars(vP); vec3 l, E = bLamp(vP, l); float nv = clamp(dot(n, V), 0.0, 1.0), e_ = 1.0 - nv, F = 0.035 + 0.55 * e_ * e_ * e_ * e_ * e_;
-    c = st0 * (E * l.y * s.y * thrown + bFill(vP, vec3(0.0, 1.0, 0.0), s.x)) + E * thrown * (F * bSpec(n, l, V, 0.34) * s.y) + bNight(vP, 2.0 * dot(n, V) * n - V, 0.30) * F * s.x * s.x; k *= 1.0;` }); set.group.add(floor); floor.frustumCulled = false; floor.renderOrder = 1;
+    c = st0 * (E * l.y * s.y * thrown + bFi * s.x) + E * thrown * (F * bSpec(n, l, V, 0.34) * s.y) + bNi * (F * s.x * s.x);` }); set.group.add(floor); floor.frustumCulled = false; floor.renderOrder = 1; floor.material.vertexShader = floor.material.vertexShader.replace('void main()', NIGHT0.replace('length(fwidth(R))', '0.0') + 'void main()');
   swap(floor.material, 'vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)', 'vec4(fxFin(c), 1.0) * (k * k * vOn)');
   yield;
   // -------------------------------------------------------------- where the slide is: upright in the dark; on its rods; under the slice in the water; up; and before you, as the page

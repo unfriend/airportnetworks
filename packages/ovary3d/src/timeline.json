@@ -42,7 +42,7 @@
     { "t": 23.0, "on": "camera", "what": "cam", "set": "egg", "view": "nest", "spin": 4, "ease": "spin" },
     { "t": 24.41, "on": "egg_far", "what": "ramp", "dur": 5.76, "from": 0, "to": 1 },
     { "t": 24.41, "on": "sound", "what": "cue", "name": "whoosh", "set": "egg", "at": "center", "opt": { "dur": 3, "gain": 0.5 }, "note": "the egg grows small" },
-    { "t": 27.9, "on": "organ", "what": "show", "dur": 2.2 },
+    { "t": 27.9, "on": "organ", "what": "show", "dur": 1.8 },
     { "t": 28.4, "on": "place_go", "what": "ramp", "dur": 3.4, "from": 0, "to": 1 },
     { "t": 30.17, "on": "camera", "what": "cam", "set": "egg", "view": "far" },
     { "t": 30.97, "on": "camera", "what": "cam", "set": "organ", "view": "whole" },

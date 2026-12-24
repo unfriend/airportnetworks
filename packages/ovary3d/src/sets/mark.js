@@ -7,6 +7,7 @@
 //   mark_rise   0 .. 1  that light lifts off the last scar and goes out to where the first slide's lamp is lit (api().lamp); 1 .. 2 it is handed over and goes out
 SETS.mark = calmParts(function* (K) {
   const { THREE, clamp, lerp } = K, A = n => MODELS.arr('mark', n), M = MODELS.meta('mark'), set = K.newSet('mark'), fx = FX.of(set), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v = x => ({ value: x }), V4 = a => new THREE.Vector4(...a), f5 = x => (+x).toFixed(5), v4 = a => `vec4(${a.map(f5).join(', ')})`;
+  fx.goes = true;
   yield;
   // ---- the points (twelve attributes, thirteen at most: the page's own three are counted too): every state's places (three numbers), slopes and shade (two each), kept in the file as small steps
   const n = M.n, S = M.states, geoOf = yield* (function* () {

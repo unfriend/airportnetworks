@@ -29,8 +29,8 @@ vec2 pgDyes(vec2 uv) { return vec2(-log(max(texture2D(uPh, uv).r, 0.012)), -log(
 vec3 pgOD(float h, float e, float x, float b) { return vec3(1.02, 1.20, 0.36) * h + vec3(0.15, 1.02, 0.42) * e + vec3(0.16, 0.55, 1.10) * x + vec3(0.22, 0.50, 0.95) * b; }   // what a depth of each dye takes from the light (x: red cells; b: what macrophages have eaten)
 vec3 pgTint(vec2 q, vec3 m, vec2 dye) { float k = floor(m.g * 5.1); return pgOD(q.x * dye.x, q.y * dye.y, clamp(q.y - 1.1, 0.0, 1.0) * 1.6 * dye.y, smoothstep(0.47, 0.54, m.r) * step(0.5, k) * step(k, 1.5) * (0.16 + 0.30 * smoothstep(0.18, 0.42, q.y)) * dye.y); }
 // what the page looks like at p, as light on a screen. dye: how much of each dye has run in; clear: 1 where there is only glass
-vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
-  vec2 uv = pgUV(p), q = pgDyes(uv); vec3 m = texture2D(uPm, uv).rgb; float k = floor(m.g * 5.1);
+vec3 pgPicQ(vec2 p, vec2 uv, vec2 q, vec2 dye, inout float lamp, out float clear) {   // (uv: its place in the pictures, q: the dyes there, for whoever has them already)
+  vec3 m = texture2D(uPm, uv).rgb; float k = floor(m.g * 5.1);
   clear = exp2(-2.2 * (q.x + q.y)); lamp *= mix(uLamp.w, pgLit(k), smoothstep(0.38, 0.52, m.r)); vec3 pic = pgDusk(lamp) * exp(-1.18 * pgTint(q, m, dye));
   pic = mix(pic, vec3(0.80, 0.50, 0.68) * lamp, clear * min(1.0, dye.x) * (1.0 - smoothstep(0.02, 0.20, pgEdge(p))));   // (at the tissue's own rim no bare lamp: its last thin layer)
   // color wells up in each thing: first through its pale places, a wet brim going before it, the stain's own drawing left to be seen in it
@@ -40,6 +40,7 @@ vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) {
   }
   return pic;
 }
+vec3 pgPic(vec2 p, vec2 dye, inout float lamp, out float clear) { vec2 uv = pgUV(p); return pgPicQ(p, uv, pgDyes(uv), dye, lamp, clear); }
 `;
   const pane = 'm.col = vec3(0.004); m.open = 1.0; m.sun = 0.0; m.rough = 0.22; m.emi = pgShow(pic);';   // (a picture in glass: its light, and the glass's own reflection)
   const tex = (n, red) => { const t = MODELS.tex('page', n); if (red) { t.format = THREE.RedFormat; t.anisotropy = 8; } else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
