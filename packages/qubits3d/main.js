@@ -1229,7 +1229,10 @@ void main() {
   if (grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
 #ifdef FAN
-  float fr = uFanT, on = smoothstep(0., .14, fr) * (1. - smoothstep(.70, 1., fr)); gl_FragColor = vec4(vec3(1., .62, .26) * .30 * on * uA * vX.y * smoothstep(fr * 1.9, fr * 1.9 - .3, vX.w), 0.);
+  float fr = uFanT, on = smoothstep(0., .14, fr) * (1. - smoothstep(.70, 1., fr)); float lit = on * uA * vX.y * smoothstep(fr * 1.9, fr * 1.9 - .3, vX.w); gl_FragColor = vec4(vec3(1., .62, .26) * .30 * lit, 0.);
+#ifdef DEEP
+  if (lit < .06) discard;
+#endif
 #else
 #ifdef OUT
   float dm = uOut;
@@ -1247,6 +1250,8 @@ void main() {
     const m = LK.show(set, new THREE.Mesh(g), soft => { const M = LK.mat(set, THREAD_V.replace('attribute vec3 position; ', ''), THREAD_F, Object.assign({ uWd: { value: wd } }, U), { side: THREE.DoubleSide, cover: !def.FAN, defines: Object.assign({ HUE: def.OUT ? 'vec3(.30, .52, .88)' : 'vec3(1., .68, .28)' }, def, soft && !def.FAN ? { DISSOLVE: 1 } : {}) }); if (def.FAN) { M.transparent = true; M.depthWrite = false; M.blending = THREE.CustomBlending; M.blendSrc = THREE.OneFactor; M.blendDst = THREE.OneFactor; } return M; }); m.name = name; return m;
   };
   const tIn = strand(inner, 6, {}, .00125, 'threads inside'), tOut = strand(outer, 20, { OUT: 1 }, .00062, 'threads between'), all = []; for (let i = 0; i < n; i++) all.push(0, i, r(), 0); const fan = strand(all, 16, { FAN: 1 }, .0011, 'pairs'); fan.renderOrder = 5;
+  // on the page the lens goes by depth, and light leaves none: past the map's edge the threads came out blurred like the dark behind. So their depth is drawn after them
+  const fanM = LK.mat(set, THREAD_V.replace('attribute vec3 position; ', ''), THREAD_F, Object.assign({ uWd: { value: .0011 } }, U), { side: THREE.DoubleSide, defines: { FAN: 1, DEEP: 1, HUE: 'vec3(1.)' } }), fanD = new THREE.Mesh(fan.geometry, fanM); fanM.transparent = true; fanM.colorWrite = false; fanD.renderOrder = 6; fanD.frustumCulled = false; fanD.visible = false; fanD.name = 'pairs, depth'; set.group.add(fanD);
   // ------------------------------------------------------------- the knots ----
   const kg = new THREE.BufferGeometry(), ki = new Float32Array(3 * n); for (let i = 0; i < n; i++) ki.set([i, net.deg[i], r()], 3 * i); kg.setAttribute('position', new THREE.BufferAttribute(ki, 3)); kg.setDrawRange(0, n);
   const KNOT_V = `uniform float uHalf; varying vec3 vO, vE; varying vec2 vS; ${LK.GLSL.EYE}${GP}
@@ -1274,7 +1279,7 @@ void main() {
   return Object.assign(set, {
     params: { map_a: 0, map_f1: 0, map_f2: 0, map_f3: 0, map_roll: 0, map_ball: 0, map_up: 0, map_num: 0, map_mark: 0, map_gap: 0, map_walk: 0, map_fan: 0, map_in: 1, map_out: 1, map_walkA: 1 }, stay, lens: 1,
     update(S) {
-      pose(S.map_f1, S.map_f2, S.map_f3, S.map_roll, S.map_up, S.map_gap); const gap = sm(S.map_gap); U.uGhost.value = gap; U.uBall.value = S.map_ball; const fo = Math.max(S.map_f1, S.map_f2 * .98); U.uLift.value = 1 - (.85 - .45 * gap) * sm(fo * 1.4 - .4); U.uFold.value = Math.min(1, set.creased || 0) > 0 || fo > 0 || S.map_num > 0 ? 1 : 0; U.uIn.value = S.map_in; U.uOut.value = S.map_out * Math.max(1 - sm(S.map_f1 * 3.2 - 2.1), .55 * gap); U.uDig.value = S.map_num; const mk = S.map_mark; U.uMk.value.set(clamp(1 - Math.abs(mk - 1), 0, 1), clamp(1 - Math.abs(mk - 2), 0, 1), clamp(1 - Math.abs(mk - 3), 0, 1)); const fk = S.map_fan * FANS / FAN_S, fi = Math.min(FANS - 1, Math.floor(fk)); U.uFanA.value = fanOf[fi]; U.uFanT.value = clamp(fk - fi, 0, 1); fan.visible = S.map_fan > 0; const op = S.map_ball > 0 || gap > 0; paper.visible = !op; open.visible = op && S.map_ball < .999;
+      pose(S.map_f1, S.map_f2, S.map_f3, S.map_roll, S.map_up, S.map_gap); const gap = sm(S.map_gap); U.uGhost.value = gap; U.uBall.value = S.map_ball; const fo = Math.max(S.map_f1, S.map_f2 * .98); U.uLift.value = 1 - (.85 - .45 * gap) * sm(fo * 1.4 - .4); U.uFold.value = Math.min(1, set.creased || 0) > 0 || fo > 0 || S.map_num > 0 ? 1 : 0; U.uIn.value = S.map_in; U.uOut.value = S.map_out * Math.max(1 - sm(S.map_f1 * 3.2 - 2.1), .55 * gap); U.uDig.value = S.map_num; const mk = S.map_mark; U.uMk.value.set(clamp(1 - Math.abs(mk - 1), 0, 1), clamp(1 - Math.abs(mk - 2), 0, 1), clamp(1 - Math.abs(mk - 3), 0, 1)); const fk = S.map_fan * FANS / FAN_S, fi = Math.min(FANS - 1, Math.floor(fk)); U.uFanA.value = fanOf[fi]; U.uFanT.value = clamp(fk - fi, 0, 1); fan.visible = S.map_fan > 0; fanD.visible = fan.visible && fanM.uniforms.uFin.value < .5; const op = S.map_ball > 0 || gap > 0; paper.visible = !op; open.visible = op && S.map_ball < .999;
       const t = S.map_walk, w = t > 0 ? S.map_walkA * Math.min(1, t * 2) : 0; lights.visible = w > .002; for (let i = 0; i < 2; i++) { if (w > .002) { for (let k = 0; k < TR; k++) { on(i, Math.max(0, t - k * .016), wp); wp.toArray(lp, 3 * (i * TR + k)); if (!k) U.uW.value[i].set(wp.x, wp.y, wp.z, w); } } else U.uW.value[i].w = 0; } if (w > .002) lg.attributes.position.needsUpdate = true;
     },
     anchors: { middle: [0, .1, 0], left: [-.9, .3, 0], right: [.9, .3, 0], w0: () => { const v = U.uW.value[0]; return [v.x, v.y + .03, v.z]; }, w1: () => { const v = U.uW.value[1]; return [v.x, v.y + .03, v.z]; }, top: [0, .62, -.3] },
