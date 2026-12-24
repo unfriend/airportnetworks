@@ -9,8 +9,8 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [85.62, [-600, 300, -350], 1500, ground(34, 26)],   // arrive.nobody +1.2
   [87.62, [-640, 309, -390], 112, ground(17, 24)],   // arrive.nobody +3.4
   [92.35, [-505, 294, -290], 80, ground(14, 14)],   // arrive.nobody +8.6
-  [93.65, [0, 4, 0], 75, ground(24, 5)],   // arrive.you -0.6
-  [96.56, [0, 2, 0], 6, ground(20, 1)],   // arrive.you +2.6
+  [93.65, [0, 4, 0], 75, ground(30, 5)],   // arrive.you -0.6
+  [96.56, [0, 2, 0], 6, ground(37, -5)],   // arrive.you +2.6
   [100.55, [0, 1.2, 0], 1.15, ground(8)],   // breath.friend +0.3
   [104.82, [0, 1.42, 0], 0.52, ground(4)],   // breath.cloud +0
   [116.81, [.03, 1.5, 0], 0.33, ground(3)],   // breath.in +1
@@ -56,7 +56,8 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [336.55, at(0, 0, -45 * UM), 0.00014, ground(46)],   // cut.alarm +1.2
   [342.36, at(0, 0, -60 * UM), 0.00018, ground(46)],   // cut.alarm +7.6
   [344.4, [0, 1.42, 0], 0.6, ground(5)],   // cut.air +1.2
-  [351.49, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +9
+  [350.58, [0, 1.35, 0], 1.5, ground(11)],   // cut.air +8
+  [352.45, [0, 2, 0], 7, ground(43, -5)],   // cut.time -1.8
   [354.82, [0, 200, 0], 900, ground(34, 10)],   // cut.time +0.8
   [357.36, [0, 0, 0], 1400000, face(47, 12)],   // cut.time +3.6
   [360, C, 7000000, face(34, 6)],   // cut.time +6.5
