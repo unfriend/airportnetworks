@@ -124,6 +124,14 @@ function* cityFans(g) {
   g.setIndex(new THREE.BufferAttribute(id, 1)); g.userData.tris = m;
   const e = b[1], v = q => b[0][q] + (lo[q] + hi[q]) / 2 * e[q]; g.userData.reach = [lo, hi].map(L => L.map((v, q) => b[0][q] + v * e[q])); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(v(0), v(1), v(2)), Math.hypot(...[0, 1, 2].map(q => (hi[q] - lo[q]) * e[q])) / 2 + 60 / CITY_U); return g;
 }
+// the landmarks' triangles sorted: first those that lie whole in the finer of the ground's two pictures, then the others; -> how many indices the first are
+const CITY_FINE = [-650, 350, 2400];
+function* cityParted(g) {
+  const I = g.index.array, A = g.attributes.position, b = g.userData.box, n = A.count, fine = new Uint8Array(n), id = new I.constructor(I.length); let w = 0, cut = 0;
+  for (let i = 0; i < n; i++) fine[i] = [0, 1].every(q => Math.abs((b[0][2 * q] + A.array[A.itemSize * i + 2 * q] / 65535 * b[1][2 * q]) * CITY_U - CITY_FINE[q]) < CITY_FINE[2] - 12) ? 1 : 0; yield;
+  for (const k of [1, 0]) { for (let i = 0; i < I.length; i += 3) if ((fine[I[i]] & fine[I[i + 1]] & fine[I[i + 2]]) === k) { id[w++] = I[i]; id[w++] = I[i + 1]; id[w++] = I[i + 2]; } if (k) cut = w; yield; }
+  g.setIndex(new THREE.BufferAttribute(id, 1)); return cut;
+}
 // a mesh of the file, in the set's units
 function cityGeo(name) {
   const g = FORMS.geo(name), b = g.userData.box; if (g.userData.laid) return g; g.userData.laid = true;
@@ -131,7 +139,7 @@ function cityGeo(name) {
 }
 SETS.city = function (K) {
   const set = K.newSet('city'), Lkey = DIVE_LKEY.city, L = ZL(Lkey), U = ZF(Lkey) / 2, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, P = [];
-  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.0, UP = CITY_UP, DOWN = [2.92, 2.62], AWAY = [3.32, 3.04], OUT = [3.55, 3.35], LAST = [2.98, 2.72], high = { value: null }, HAND = REGION_CITY.from;
+  const zAt = r => Math.log10(2 * r / DIVE.air), FINE = 3.0, UP = CITY_UP, DOWN = [2.92, 2.62], AWAY = [3.32, 3.04], OUT = [3.55, 3.35], LAST = [2.98, 2.72], SKYLINE = 1.95, high = { value: null }, HAND = REGION_CITY.from;
   // the ground's height out to 8 km, one picture of 96 x 96, read by every corner
   const heights = function* () { const n = 96, d = new Uint8Array(4 * n * n); for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) { const e = ((i + .5) / n - .5) * 16500, s = ((j + .5) / n - .5) * 16500; d[4 * (j * n + i)] = Math.max(0, Math.min(255, Math.round(255 * PL.ground(e, -s) / 400))); d[4 * (j * n + i) + 3] = 255; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = 'city heights'; return t; };
   function add(name, geo, mat, o) { const m = new THREE.Mesh(geo, mat), f = diveRotP([PL.body.Fo[0], PL.body.Fo[1], 0]); m.name = name; m.position.set(-f[0] / U, (diveFoot() + (o.up || 0)) / U, -f[2] / U); m.visible = false; m.renderOrder = o.order || 0; m.frustumCulled = !!o.cull; set.group.add(m); set.mats.push(mat); set.prime.push(geo); P.push(Object.assign({ name, mesh: m, mat, geo }, o)); }
@@ -149,11 +157,11 @@ SETS.city = function (K) {
   // (the shares below are of what is seen: the ground is drawn after the houses that stand on it)
   const disc = (r, Z) => Math.min(1, .063 * Math.pow(2 * r / Math.pow(10, Z), 2));
   // (the paint's middle and half its width in metres, models/city.mjs: C2 where the whole mesh is in it, else C1)
-  const worn = geo => { const b = geo.userData.reach, C = [[-650, 350, 2400], [0, 0, 5900]], i = b && [0, 1].every(q => Math.max(Math.abs(b[0][2 * q] * CITY_U - C[0][q]), Math.abs(b[1][2 * q] * CITY_U - C[0][q])) < C[0][2]) ? 0 : 1, [x, z, r] = C[i]; return { uWear, uTown: { value: FORMS.tex(i ? 'C1' : 'C2') }, uWin: { value: new THREE.Vector3(CITY_U / 2 / r, .5 - x / 2 / r, .5 - z / 2 / r) } }; };
+  const worn = geo => { const b = geo.userData.reach, C = [CITY_FINE, [0, 0, 5900]], i = b && [0, 1].every(q => Math.max(Math.abs(b[0][2 * q] * CITY_U - C[0][q]), Math.abs(b[1][2 * q] * CITY_U - C[0][q])) < C[0][2]) ? 0 : 1, [x, z, r] = C[i]; return { uWear, uTown: { value: FORMS.tex(i ? 'C1' : 'C2') }, uWin: { value: new THREE.Vector3(CITY_U / 2 / r, .5 - x / 2 / r, .5 - z / 2 / r) } }; };
   const solid = (geo, ground, dirt = [.20, .165, .135], sink = 0) => D3.mat('dry', { geo, pull: true, move: ground ? CITY_GMOVE : CITY_MOVE, body: ground ? CITY_GROUND : CITY_BODY, uniforms: Object.assign({ uHigh: high, uLit, uDusk, uFar, uStreet, uOut }, EARTH.some('uSun', 'uAmb', 'uAir', 'uEs', 'uGr', 'uGl', 'uHz', 'uPl', 'uSh', 'uReach'), ground ? null : Object.assign(worn(geo), { uSink: { value: sink } }), { uGround: { value: new THREE.Vector4(...dirt, 1) } }, { uPic: { value: FORMS.tex(ground || 'crowns') } }, ground ? null : { uRoof: { value: FORMS.tex('roofs') } }, ground ? { uTile: { value: FORMS.tex('earth.grain.r') }, uPi: { value: new THREE.Vector3(1, 0, 0) } } : null) });
   // (the ground goes over the land it lies on: a blend, its depth kept)
   const laid = (geo, pic) => { const m = EARTH.over(solid(geo, pic)); m.depthWrite = true; lay.push(m); return m; }, lay = [];
-  const born = cityBorn, here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count);
+  const born = cityBorn, here = (p, Z) => Z <= (p.from === undefined ? 99 : p.from) && Z > p.to - (p.melt ? D3.meltW(Z) : 0), count = (p, Z) => Math.min(p.geo.drawRange.count, (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) - (p.first ? p.first(Z) : p.geo.drawRange.start));
   // (UP: the houses rise out of the picture of their own roofs as you come; OUT, DOWN: those of the outer and then the middle districts, by then a few
   // pixels high at the skyline, sink into it again and leave, two metres high still: flatter, and it would show through them in spots. LAST: the outer ones in the south, over which the seat hangs meanwhile)
   const built = function* () {
@@ -162,15 +170,19 @@ SETS.city = function (K) {
     { const h = cityGeo('city.land'); yield; add('ground', h, laid(h, 'C1'), { up: .8, from: HAND, to: zAt(2300), order: 8, share: Z => .24 * disc(8000, Z) }); yield; }
     for (const n of ['crowns', 'roofs']) { const t = FORMS.tex(n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; } FORMS.tex('roofs').anisotropy = 8;
     for (const [n, d] of [['mid0', DOWN], ['mid1', AWAY], ['mid2', AWAY], ['outer', OUT], ['south', LAST]]) { const g = yield* cityFans(cityGeo('city.' + n)); add(n, g, solid(g, null, undefined, 1), { from: UP[0], to: d[1], share: Z => .05 * disc(5000, Z), cull: d === LAST, born: Z => born(Z) * (1 - .88 * sm(d[0], d[1], Z)) }); yield; }
-    for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.9, cull: true, share: .05, over: 1.25, melt: true }); yield; }
+    for (let i = 0; FORMS.has('mesh', 'city.near' + i); i++) { const g = yield* cityFans(cityGeo('city.near' + i)); add('near ' + i, g, solid(g), { from: FINE, to: i ? 1.2 : 1.94, cull: true, share: .05, over: 1.25, melt: true }); yield; }
     { const c = yield* cityFans(cityGeo('city.coarse')); add('coarse', c, solid(c), { from: UP[0], to: FINE, share: Z => .15 * disc(3000, Z), born, melt: true }); yield; }
-    for (const n of ['sights', 'marks']) { const g = cityGeo('city.' + n), b = g.userData.box; g.userData.reach = [b[0], b[0].map((v, q) => v + b[1][q])]; yield; add(n, g, solid(g, null, [.055, .085, .04]), { from: UP[0], to: .9, share: Z => .085 * disc(4000, Z), born }); yield; }   // (landmarks, bridges, quays, the canal by the park, the ring's bands, hedges and woods)
+    // (landmarks, bridges, quays, the canal by the park, the ring's bands, hedges and woods: one mesh in two draws, those in the finer picture wearing it, until from the park they are but its skyline)
+    { const g = cityGeo('city.marks'), n = yield* cityParted(g), s = new THREE.BufferGeometry(), o = { from: UP[0], born }, dirt = [.055, .085, .04], r = CITY_FINE[2], at = q => CITY_FINE[q] / CITY_U, b = g.userData.box;
+      for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(g.index); s.setDrawRange(0, n); s.boundingSphere = g.boundingSphere;
+      s.userData = { ...g.userData, reach: [[at(0) - .9 * r / CITY_U, 0, at(1) - .9 * r / CITY_U], [at(0) + .9 * r / CITY_U, 0, at(1) + .9 * r / CITY_U]] }; g.userData.reach = [b[0], b[0].map((v, q) => v + b[1][q])];
+      add('sights', s, solid(s, null, dirt), { ...o, to: SKYLINE, share: Z => .02 * disc(4000, Z) }); yield; add('marks', g, solid(g, null, dirt), { ...o, to: .9, share: Z => .085 * disc(4000, Z), first: Z => (Z > SKYLINE ? n : 0) }); yield; }
   };
   return Object.assign(set, {
     L, Lkey, child: diveChild('city'), files: ['city'], far: 'C1', prime: [], labels: [],
     build() { P.length = 0; return built(); },
     drawn: Z => Z <= HAND && Z > zAt(480),
-    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z);
+    update(S) { const Z = S.dz; light(Z); for (const p of P) { const on = p.mesh.visible = here(p, Z); if (!on) continue; if (p.born) p.mat.uniforms.uBorn.value = p.born(Z); if (p.first) p.geo.setDrawRange(p.first(Z), Infinity);
       // (from afar the middle wears the wide picture too, as the houses that rise out of it do: the same roofs in both, so nothing flickers between them)
       if (p.fine) { const u = p.mat.uniforms, far = Z > 3.72; u.uPic.value = FORMS.tex(far ? 'C1' : 'C2'); if (far) u.uPi.value.set(4800 / 11800, 2850 / 11800, 3850 / 11800); else u.uPi.value.set(1, 0, 0); }
       if (p.melt) D3.melt(p.mat, p.from === FINE ? FINE - Z : Infinity, p.to === FINE ? FINE - Z : -Infinity, D3.meltW(Z), 0);

@@ -67,11 +67,11 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float g = exp2(-uHz.w * h) * (1.0 - 0.85 * uMed.w), day = smoothstep(-0.16, 0.12, mu);
     vOver = vec4((uAir * exp2(X * min(low, 14.0) * g) * mix(vec3(0.55, 0.74, 1.05), vec3(1.20, 1.08, 0.94) + vec3(0.36, 0.08, -0.14) * (1.0 - uHz.w / 34.0), g) * day + band * uAir * (1.6 * g)) * (exp2(-8.5 * h) * (1.0 - h) * uAirR.z * (1.0 - 0.65 * uMed.w)), 0.0);
   } else {
-    ${LAID}    vOver = vec4(lOver, 1.0); vSun = 0.1768 * lSun; vAmb = 0.1768 * lAmb;   // (2^-2.5: the finer half's middle)
+    ${LAID}    vOver = vec4(lOver, 1.0); vSun = lSun; vAmb = lAmb;
     // (far off under the evening's shade the land loses its tan, and its relief two thirds of its height: heights are drawn too tall there for a low sun)
     { float f = (1.0 - exp2(-25.0 * uReach.x * dot(p.xz, p.xz) * m2)) * clamp(1.25 - 1.25 * uSh.w, 0.0, 1.0); vec3 c = mix(vec3(1.0), vec3(0.50, 0.80, 1.12), f); vAmb = (vAmb + 0.17 * f * vSun) * c; vSun *= (1.0 - 0.68 * f) * c; }
     vRef = d3Sky(nv) * T * (1.3 * o); vec3 vHalf = normalize(V + uKey); { float k = 1.0 - max(dot(vHalf, V), 0.0); k = k * k * k * k * k; vLs.x = 3.43 * uEs.y * day * o * (0.02 + 0.98 * k) / max(0.25, 0.35 * (up + nv)); }
-    if (uGr.x > 0.0) { vG = vec4(p.xz, uTi.x * p.x - uTi.y * p.z, uTi.y * p.x + uTi.x * p.z) * uGr.x; float f = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)), near = smoothstep(1.5, 5.0, 8.0 * nv * length(p.xz) / distance(p, e)) * smoothstep(4.9, 4.5, uZ); vLs.z = near; vec2 k = f * vec2(1.0 + near * (0.8 - 1.2 * uTi.z), uTi.z * (1.0 + 1.0 * near)); vQ.xyz = vec3(k, 0.5 * (k.x + k.y)); }   // (near: where a texel of the round picture is many pixels wide, right under a seat that looks down on it) else vQ.w = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;
+    if (uGr.x > 0.0) { vG = vec4(p.xz, uTi.x * p.x - uTi.y * p.z, uTi.y * p.x + uTi.x * p.z) * uGr.x; float f = uGr.y * (0.40 + 0.60 * smoothstep(0.08, 0.18, vUv.y)), near = smoothstep(1.5, 5.0, 8.0 * nv * length(p.xz) / distance(p, e)) * smoothstep(4.9, 4.5, uZ); vLs.zw = near * vec2(1.0, 0.00015); vec2 k = f * vec2(1.0 + near * (0.8 - 1.2 * uTi.z), uTi.z * (1.0 + 1.0 * near)); vQ.xyz = vec3(k, 0.5 * (k.x + k.y)); } else vQ.w = (1.0 - smoothstep(-0.10, 0.06, mu)) * uEs.z * o;   // (near: where a texel of the round picture is many pixels wide, right under a seat that looks down on it)
     vHalf -= n; vLs.y = -24.0 * dot(vHalf, vHalf);
   }
 }`;
@@ -85,9 +85,9 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (vLs.z: how much of that. There the tile moves the place the round picture is read at by a little, and the picture's fine half is drawn as patches with an edge and no more as slopes, or the land right under one is a smear)
   const LAND_BODY = `varying highp vec3 vSun, vAmb, vRef; varying highp vec4 vOver, vG, vQ, vLs; uniform sampler2D uDay, uFine, uDusk; uniform highp vec3 uSun; uniform highp vec4 uTi; uniform highp float uSoft;
 void d3Body(inout Surf s, vec3 L) {
-  float b = texture2D(uDusk, vG.xy).r, c = texture2D(uDusk, vG.zw).r, q = b * vQ.x + c * vQ.y - vQ.z; vec2 u = vUv + (vec2(b, c) - 0.5) * (vLs.z * vec2(0.00018, 0.00012)); vec4 a = texture2D(uDay, u); float d = 5.0 * texture2D(uFine, u, uSoft).r - 2.5;
-  a.rgb *= exp2(2.5 + mix(d, clamp(2.8 * d, -0.7, 0.7), vLs.z) + q * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(3.4, 0.68, -1.81) * (q * uTi.w);
-  s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(vLs.y))) * clamp(a.b / (a.r + 0.0226) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb; d3Hz.x *= vOver.a;
+  float b = texture2D(uDusk, vG.xy).r, c = texture2D(uDusk, vG.zw).r, q = b * vQ.x + c * vQ.y - vQ.z; vec2 u = vUv + (vec2(b, c) - 0.5) * vLs.w; vec4 a = texture2D(uDay, u); float d = 5.0 * texture2D(uFine, u, uSoft).r - 2.5;
+  a.rgb *= exp2(mix(d, clamp(2.8 * d, -0.7, 0.7), vLs.z) + q * clamp(9.0 * a.g, 0.25, 1.0)) + vec3(0.60, 0.12, -0.32) * (q * uTi.w);
+  s.sun = 0.0; s.ao = 0.0; s.glow = a.rgb * (vSun * (a.a * a.a) + vAmb) + (vRef + uSun * (vLs.x * exp2(vLs.y))) * clamp(a.b / (a.r + 0.004) - 1.46, 0.0, 0.77) + vec3(1.0, 0.58, 0.27) * (b * b * vQ.w) + vOver.rgb; d3Hz.x *= vOver.a;
 }`;
   // the river: a ribbon with both edges on its middle line, drawn apart; laid a little nearer to each eye than the ground. Where a pixel is
   // finer than some 80 m and the strip knows the river (vKind.z), it is drawn as it is: the strip says for each place how far it is
@@ -162,7 +162,7 @@ void d3Body(inout Surf s, vec3 L) {
   const FIELDS = [[5.7, .40], [4.9, .42], [4.3, .66], [3.8, .85], [2, .85]], WIDER = [[5.4, 0], [4.9, .7], [4.4, .9], [4.15, 0]], FINER = [[4.15, 0], [3.95, 1.0], [3.7, 1.0], [2, 1.0]], DYE = [[4.2, 1], [3.8, .25]], GLINT = [[6.1, 0], [5.6, 1.5], [3.6, 1.5], [3.1, .3], [2.4, 0]], RIPPLE = .045, GOLDEN = [[6.25, 0], [5.8, 3.4], [5.4, 2.4], [4.9, .95], [4.4, .75], [3.6, .75], [3.38, 0]], WIND = [[5.7, .10], [4.9, .035], [4.4, .0045]], BAND = [[6.4, 1], [5.9, .2], [5.7, .04]], TILE = 5.7;
   // the page's own evening, from the globe's to the town's: it looks straight down, with no far land and no sky in the picture to tell the hour. So there the sun on the land is a lower, warmer one, the light of the sky
   // a bluer one, more of the air lies between, and the pool of sun draws in round the town, the one bright patch in a blue land. DUSK: how much of that; its sun, its sky, its air; the pool's half width, the shade's sun, the pool's middle; DFULL: how bright; PATCH: how much brighter still the town
-  const DUSK = [[6.75, 0], [6.2, 1], [4.6, 1], [3.9, 0]], DSUN = [2.45, 1.64, .90], DSKY = [.40, .90, 1.50], DVEIL = [.42, .98, 1.70], DAIR = [[6.6, 0], [6.0, .12], [5.2, .09], [4.5, .06], [4.0, 0]], DWIDE = [[6.3, 1100000], [5.7, 130000], [5.4, 62000], [5.0, 28000], [4.5, 13000], [4.1, 12000]], DSHADY = .42, DPOOL = [-2600, 900], DFULL = [[6.6, 1], [6.05, 1.6], [5.75, .95], [5.0, 1], [4.6, .85], [4.4, .68], [4.1, .72]], PATCH = [[5.95, 0], [5.55, 3.2], [5.0, 2.4], [4.6, 1.3], [4.1, 0]];
+  const DUSK = [[6.75, 0], [6.2, 1], [4.6, 1], [4.02, 0]], DSUN = [2.45, 1.64, .90], DSKY = [.40, .90, 1.50], DVEIL = [.42, .98, 1.70], DAIR = [[6.6, 0], [6.0, .12], [5.2, .09], [4.5, .06], [4.0, 0]], DWIDE = [[6.3, 1100000], [5.7, 130000], [5.4, 62000], [5.0, 28000], [4.5, 13000], [4.1, 12000]], DSHADY = .42, DPOOL = [-2600, 900], DFULL = [[6.6, 1], [6.05, 1.6], [5.75, .95], [5.0, 1], [4.6, .85], [4.4, .68], [4.1, .72]], PATCH = [[5.95, 0], [5.55, 3.2], [5.0, 2.4], [4.6, 1.3], [4.3, 1.1], [4.03, 0]];
   // (the mood's light, nearer to white by so much: a land under a wholly orange sun is orange)
   const pale = (v, c, k, s) => { const g = .3 * c.x + .59 * c.y + .11 * c.z; return v.set((c.x + (g - c.x) * k) * s, (c.y + (g - c.y) * k) * s, (c.z + (g - c.z) * k) * s); };
   // (where the Danube, up from the place nearest to us, comes to lie x half widths left of the focus on the page, the picture h metres half wide: [east, south], half widths)
