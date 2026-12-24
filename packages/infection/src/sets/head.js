@@ -21,9 +21,10 @@ uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPic
 float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size; return smoothstep(a, b, min(e.x, e.y)); }
 `, BODY = `
   { vec2 u0 = (vCm.xy - uPicB[0].xy) / uPicB[0].zw, u1 = (vCm.xy - uPicB[1].xy) / uPicB[1].zw, u2 = (vCm.xy - uPicB[2].xy) / uPicB[2].zw;
-    vec3 s = mix(vec3(0.5), texture2D(uPic0, u0).rgb, hIn(u0, uPicB[0].zw, 0.0, 1.5));
-    s = mix(s, texture2D(uPic1, u1).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40));
-    s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z)) * uFine); s = s * 2.0 - 1.0;   // (a face steep to the plane takes its picture stretched, and under the lawn's width the picture is past its grain: there the flesh keeps its own colour)
+    float soft = 2.2 * (1.0 - uFine); vec3 s = mix(vec3(0.5), texture2D(uPic0, u0, soft).rgb, hIn(u0, uPicB[0].zw, 0.0, 1.5));
+    s = mix(s, texture2D(uPic1, u1, soft).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2, soft).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40));
+    s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z))); s = s * 2.0 - 1.0;   // (a face steep to the plane takes its picture stretched; under the lawn's width the picture is past its grain: taken softer, with fibres of the flesh's own laid over it, bent as the palate is)
+    if (uFine < 1.0) { vec2 b = vec2(vCm.x, vCm.y + 0.42 * vCm.x * vCm.x); float red = smoothstep(1.5, 2.6, m.col.r / max(m.col.g, 0.01)), f = 0.62 * texture(uGrain, vec3(b.x * 0.35, b.y * 0.9, 1.0)).z + 0.38 * texture(uGrain, vec3(b.x * 1.1 + 0.3, b.y * 3.1, 1.0)).z; s.r += (1.0 - uFine) * red * smoothstep(0.03, 0.01, abs(vCm.z)) * smoothstep(0.80, 0.95, m.n.z) * (f - 0.5) * 0.85; }
     int k = int(vK.x + 0.5); bool hair = k == HAIR; if (hair) s = vec3(0.0);
     m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
     vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (1.0 / 255.0); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
@@ -42,7 +43,7 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
       body: BODY.replace('RELIEF', '0.42') + INTO, grain: { tile: 3, scale: 14, bump: .22, col: .06, rough: .14 } }, o)));
     m.frustumCulled = false; G.add(m); return m;
   };
-  const face = skin(MODELS.geo('head', 'plate'));
+  const face = skin(MODELS.geo('head', 'plate')); face.material.polygonOffsetFactor = 1; face.material.polygonOffsetUnits = 24;   // (round SITE the lawn's cut lies in the same plane: from where it comes in on, this one stands a hair behind it, or the two showed through each other in triangles)
   // the walls, and a plainer cut of the same points for as long as the hall stands round them
   const whole = skin(MODELS.geo('head', 'wall', 0)), light = skin(MODELS.geo('head', 'wall', 1));
 
@@ -70,7 +71,7 @@ float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size
       G.updateMatrix(); at.set(NOSE[0], NOSE[1], NOSE[2]).applyMatrix4(G.matrix);
       open.value.set(at.x, at.y, at.z, 34 * Math.pow(o, 1.25) * L.k);
       whole.visible = L.lw < -1.37; light.visible = !whole.visible;
-      fine.value = L.win(9, 9, -2.00, -2.32);                                   // under about a centimetre the pictures are past their grain: the flesh goes on in its own colours, as the lawn's does
+      fine.value = L.win(9, 9, -2.00, -2.32); face.material.polygonOffset = fine.value < 1;                                   // under about a centimetre the pictures are past their grain: the flesh goes on in its own colours, as the lawn's does
       const a = Math.max(0, Math.min(1, S.head_air)), c = Math.max(0, Math.min(1, S.head_catch)), P = drops.at.iPos, C = drops.at.iCol;
       mist.value = .30 * a * L.win(9, 9, -1.15, -1.45); air.visible = mist.value > .01;
       const front = a * 1.22, soft = .06;                                         // how far into the head the breath has come
