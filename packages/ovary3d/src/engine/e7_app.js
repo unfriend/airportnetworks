@@ -169,7 +169,7 @@ function init() {
     // (its kinds of material made, and asked for one by one with the rest, loadKinds: not all at once)
     ['Making the headset panels', () => { const r = GL.renderer, go = r.compile; r.compile = () => {}; try { xrWarm(); } finally { r.compile = go; } }],
     ['Making the headset panels', () => loadSend(loadKinds()), true, 1, true],
-    ['Making the headset panels', () => { pageLook(); }], ['Making the headset panels', loadPanels, true, 2, true],
+    ['Making the headset panels', () => { pageLook(); }], ['Making the headset panels', loadPanels, true, 2, true], ['Making the headset panels', loadLabels, true, 2, true],
     ['Preparing the graphics', loadFirst, true, 40], ['Preparing the graphics', loadThrough, true, 4, true], ['Preparing the graphics', loadOnce, true, 1, true],
     ['Opening the diary', function* () { yield LOAD_REST; LOAD.done = true; btnHold(true); initEnd(); loadEnd(); }]);   // (a frame first, for the card's last words)
   loadSay();

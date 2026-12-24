@@ -1,7 +1,7 @@
 // Several of the story's programs as one (src/shaders.mjs; in and out: leaned texts, src/lean.mjs). Two materials of one kind say the same but for a statement or two, the set's own paint, and a
 // few numbers: what they share stands once, what only some of them say stands under a branch on uPick (one number a material: the card goes one way for a whole draw, so a pixel does what it
-// did), numbers that differ come from uN. A headset's driver takes 26 ms for any program and then by its length: one text for four materials is four times 26 ms and three times the shared part
-// saved in a first opening.
+// did), numbers that differ come from uN. A headset's driver takes a few ms for any program and then by its length: one text
+// for four materials is three times the shared part saved in a first opening.
 //   merge([[v, f], ..]) -> null, or { t: [v, f], pick: [each one's uPick], of: [{ as: { its name in the merged text: the material's own }, n: [the numbers] }, ..], none: [samplers] }
 //   (none: every sampler of the text; a material without one is given an empty picture, or two kinds of sampler would stand on one unit and the card would refuse to draw)
 // (a program may carry `has`, { name: [kinds] }: what its materials hand over, whether its text asks for it or not)

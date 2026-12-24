@@ -9,11 +9,13 @@ Eight scenes, one file each, on one look and one light. Someone who builds one s
 | `timeline.json` | chapters, lines, labels, sounds, cameras and every param's changes, in story seconds; `narration` is the voice tool's |
 | `sets/data.js` | what this story adds to the study's numbers (`packages/ovary/src/sets/data.js` and the first half of its `look.js`, shared as they are): `OVARY3D_DATA`, the kinds' colors, counts by age, the store, places two scenes share |
 | `sets/look.js`, `lens.js`, `models.js` | the light and materials (`FX`), the page's lens (`LENS`), the reader of `data/*.bin` (`MODELS`); from The future, remade (packages/future) |
-| `engine/` | `e3_story` words and lines, `e4_explore` the three tabs, `e5_xr` sizes and the seat, `e2_scene` and `e7_app` the frame with the light, the lens and the page's card |
+| `sets/calm.js`, `away.js` | the opening: the load in small pieces, the programs one by one (`ASK`), all of it met once unseen; work done in Workers (`AWAY`) |
+| `lean.mjs`, `merge.mjs`, `shaders.mjs` | the programs' texts, made short, several woven into one, and written to `data/shaders.bin` with what each costs a headset: run `shaders.mjs` after any change to a scene's looks or the timeline |
+| `engine/` | `e1_head` the story's function in brackets (below), `e3_story` words and lines, `e4_explore` the three tabs, `e5_xr` sizes and the seat, `e2_scene` and `e7_app` the frame with the light, the lens and the page's card |
 
 ## Work on one scene
 
-From the top of the repository; anything that opens a browser needs Playwright.
+From the top of the repository; anything that opens a browser needs Playwright. In a headset's picture (`--seat`, `--ar`) the small labels stand as a session shows them.
 
 ```
 node packages/ovary3d/src/models/organ.mjs                                   # make data/organ.bin, organskin.bin, organplace.bin again (about 45 s; page.mjs opens a browser)
@@ -82,6 +84,23 @@ in the study's 20 age groups (`OVARY3D_DATA.groups`), clusters, not columns; non
 `grove_climb` 0 .. 1 all the others answer, near and far; `grove_vote` 0 .. 1 the votes gather round the square, which takes the color most have; `grove_kind` 0 .. 3 which kind wins (`OVARY3D_DATA.KEYS`; jumps: STEP), each with its own piece of tissue in the square (`models/grove-square.webp`, two by two: made by `models/grove-paint.mjs` from the page's own).
 Eleven near trees of five builds (`NEAR`: those before the seat come first; a page taller than wide draws only them), bark below and glass above, grown, meshed and lit by `models/place/wood.py`; the far ones are the place's picture, and the mist is the same few lines in both (`gSky`, `gAir` in `sets/grove.js`; `sky`, `air` in `wood.py`): change one, change the other. While they come and go the trees are laid over the place behind, their depth first (three draws of the one mesh take turns: solid, depth, half there). How dark the night is: `OVARY3D_DATA.place.night`.
 Views `default`, `first` (the page's `one`), `way`, `end`, `wide`, `square` (explore mode's), `vote`, `seat`. In a headset you sit among the trees, 1 m a unit. Before and after: the page's `one`, its square where the wood's stands.
+
+**bench** (5). A laboratory at night, one lamp. `bench_in` 0 .. 1 the ring's one slide, upright and alone in the dark, is laid on two rods over the tray and the lamp comes on; `bench_cut` 0 .. 1 four turns of the wheel (a soft sound each, in `timeline.json`: change the ramp and its four times change), four slices in one ribbon, down the blade onto the water;
+`bench_float` 0 .. 1 the first comes loose and spreads flat; `bench_on` 0 .. 1 the glass lifts it out; `bench_dye1`, `bench_dye2` 0 .. 1 blue, then pink: poured, stands, the slide is tipped, it runs off; `bench_up` 0 .. 1 the slide stands up as the page (its `xr` goes over to the page's with it). Bottles: Hematoxylin, Eosin.
+Views `default`, `in`, `cut`, `water`, `dye`, `up`. In your own room it stands without window. The slide's first place is the ring's one slide's, wherever that stands (`api().stop` of the people).
+
+**page** (5, 6, 8). `page_solid` 0 .. 1 the page thickens into the block it was cut from, one body of tissue that lets the light through; `page_net` 0 .. 1 thin light from one follicle to its neighbors, then theirs. `api().light` { level, color, at, wide, high }: the light it throws round it. Never a field `light` on the set itself: `sets/look.js` reads that as a number.
+
+### The opening
+
+The goal in a headset: 72 new pictures in every second, from the first one on; under 25 s the very first time (the driver makes the programs), under 9 s after that. What a story does while it loads is felt, so nothing takes a frame longer than about 4 ms (`tools/bench` tells; on a laptop a trace's thread time does, times four).
+
+- **The story's own text.** `"aside": true` in `story.json`: the shell reads it away from the page's thread. `engine/e1_head.js` holds the whole story in brackets, for a browser reads such a function together with the file and any other only when it is first called, on the page's thread (some 40 ms on a Quest 3).
+- **Work in Workers** (`sets/away.js`). `AWAY.add` / `take`: the big pictures made of numbers (the light and its bands, the grain, the egg's inside, the wall's cells). `AWAY.clerk`: a function that names nothing outside itself is asked there and answers with a promise: the files are fetched, unpacked and their pictures decoded so (`sets/models.js`), and as soon as one is in (`MODELS.when`) the hall's vessels and the page's solid things are worked out of it. Without a Worker the page does the same, a bit a call.
+- **Sets in pieces.** `SETS.egg = calmParts(function* (K) { ... yield; ... })`: the load goes on at a `yield` in the next turn if this one is used up. A new shape of some size stands between two of them.
+- **The programs.** The dearest part. `data/shaders.bin` comes first and holds all the texts; they are asked for one at a time from the first second on, with quiet frames between, so that no second loses more than its share (`askMay`). What one costs is what is written in it: about 5.5 ms for every hundred operations of its corners and 4.8 of its pixels, a loop's inside counted once (`lean.mjs`).
+  So: a repeated function in a loop whose end is a uniform (`uThree`, `uFour` are always 3 and 4; a driver unrolls a number), one `fxFin` in the last line and not one on each branch, work that is the same for a whole copy done here and sent as an attribute (the fringe's bows, `take.bows`). `node packages/ovary3d/src/shaders.mjs --list` tells the price of each; none over 110 ms.
+- **All of it met once.** `loadLabels` draws the small labels, `loadPanels` the two panels, `loadThrough` goes through the story's moments at which something is drawn for the first time, unseen (`at` in the file), so that no scene costs a frame when it comes.
 
 ### The places' painter
 

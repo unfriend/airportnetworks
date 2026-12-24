@@ -4,7 +4,7 @@
 //   const app = await start();   const pg = await app.page({ w, h, noUi, lens, scale });   await pg.at(storySeconds)   await app.end()
 // pg.at(s) draws the story at s (story seconds, not the recording's) and gives { calls, tris, points }; pg.explore(set, ctl, turn) a
 // scene of explore mode; app.page({ seat: 'vr' | 'ar', fov, look }): each picture as an eye at the headset's seat sees it, looking straight ahead or look degrees to
-// the left, with the story's own panel where it hangs (ar: the picture's own see-through parts laid over a plain drawn room, as the headset lays them over yours), without the page's lens; pg.draw(s, dt) one frame and no waiting (film); pg.errors what the page said was wrong
+// the left, with the story's own panel where it hangs and the scene's small labels (ar: the picture's own see-through parts laid over a plain drawn room, as the headset lays them over yours), without the page's lens; pg.draw(s, dt) one frame and no waiting (film); pg.errors what the page said was wrong
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
@@ -25,7 +25,7 @@ const ROOM = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" pres
 export async function start() {
   const srv = await serve(root), b = await launch('soft');
   async function page({ w = 1280, h = 720, noUi = false, lens = 3, scale = 1, seat = '', fov = 84, look = 0, tilt = 0, route = null } = {}) {
-    if (seat) { noUi = true; lens = 0; }
+    const words = !!seat && !noUi; if (seat) { noUi = true; lens = 0; }   // (words: the small labels in the scene, as a headset draws them, unless --no-ui)
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale }), p = await ctx.newPage(), errors = [];
     await setTestPage(ctx); if (route) await route(ctx);   // (route: a trial's own files in place of some, for a tool)
     const say = e => { if (!/favicon|Failed to load resource|GL Driver Message|narration|net::ERR_ABORTED/.test(e) && !errors.includes(e)) errors.push(e.slice(0, 1500)); };
@@ -39,7 +39,7 @@ export async function start() {
     await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' + (noUi ? 'body > *:not(#gl):not(#stage), #labels, #top, #panel, #bar, #tip, #caps, #subs { visibility: hidden !important; } :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card), :is(#labels, #top, #panel, #bar, #tip, #caps, #subs, #card) * { visibility: hidden !important; backdrop-filter: none !important; } #gl { visibility: visible !important; }' : '') });
     if (seat === 'ar') await p.evaluate(r => { const d = document.createElement('div'); d.innerHTML = r; d.setAttribute('style', 'position:fixed;inset:0;z-index:-1;visibility:visible !important'); d.firstChild.setAttribute('style', 'width:100%;height:100%;display:block'); document.body.prepend(d); for (const e of [document.body, document.querySelector('#gl')]) e.style.setProperty('background', 'transparent', 'important'); }, ROOM);
     // the loop is ours: nothing moves between two pictures; the lens keeps its step (no measuring of a slow machine)
-    await p.evaluate(({ noUi, lens, seat, fov, look, tilt, high }) => {
+    await p.evaluate(({ noUi, lens, seat, fov, look, tilt, high, words }) => {
       window.__now = performance.now();
       window.__k = HOST.cur.peek(`(() => {
         GL.renderer.setAnimationLoop(null); APP.playing = false; GL.seat = ${!!seat};   // (GL.seat: a scene that stands otherwise round you in a headset than before the page, as the ring of people does, stands so in these pictures too)
@@ -50,8 +50,11 @@ export async function start() {
         const eye = new THREE.PerspectiveCamera(${fov}, GL.aspect, .02, 200); eye.rotation.set(${tilt} * Math.PI / 180, ${look} * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true);
         // (the panel as the headset hangs it, its words drawn for this moment; the rig stands at the origin on a page)
         const card = () => { if (!${!!seat} || !XR.panelGroup) return; XR.panelGroup.visible = true; for (const P of [XR.main, XR.foot]) { P.want = P.mesh.visible = true; P.last = ''; panelTick(P, performance.now(), true); } };
+        // (the scene's small labels as xrUpdate places them in a session, on top, turned to the eye: a page draws its own in HTML, which these pictures leave out)
+        const names = on => { XR.lm = 'face'; XR.camLocal.set(0, 0, 0); GL.world.worldToLocal(XR.camLocal); const S = LOOK.S || {}, story = APP.mode === 'story', ts = story ? storyT(APP.t) : 0;
+          for (const L of ST.labels) placeLabelXR(L, on && story ? fadeVal(ts, L.tIn, L.tOut, .5) * (S[L.set + '_a'] > .5 ? 1 : 0) : 0, S); for (const L of LBL.sets) placeLabelXR(L, on ? setLabelAlpha(L, S) : 0, S); for (const L of LBL.extra) placeLabelXR(L, on && !story ? xrExtraAlpha(L) : 0, S); };
         const seated = v => { const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()], px = K.U.uPx.value, cc = new THREE.Color(), ca = GL.renderer.getClearAlpha(); GL.renderer.getClearColor(cc);
-          XR.inW = 0; xrPlace(v, 0); w.updateMatrixWorld(true); GL.scene.updateMatrixWorld(true); K.U.uPx.value = ${high} * .5 * XR.R; const at = new THREE.Vector3(); w.localToWorld(at); FX.mix(GL.sets); FX.frame({ t: K.U.uTime.value, eye: new THREE.Vector3(), at, ar: ${seat === 'ar'} }); if (GL.sets.place) GL.sets.place.follow(LOOK.S || {}, APP.mode === 'story' ? '' : X.scene, 0, ${seat === 'ar'}, true, GL.sets); card(); GL.renderer.setClearColor(0x000000, ${seat === 'ar' ? 0 : 1}); GL.renderer.render(GL.scene, eye); XR.panelGroup.visible = false; GL.renderer.setClearColor(cc, ca); K.U.uPx.value = px;
+          XR.inW = 0; xrPlace(v, 0); w.updateMatrixWorld(true); GL.scene.updateMatrixWorld(true); K.U.uPx.value = ${high} * .5 * XR.R; const at = new THREE.Vector3(); w.localToWorld(at); FX.mix(GL.sets); FX.frame({ t: K.U.uTime.value, eye: new THREE.Vector3(), at, ar: ${seat === 'ar'} }); if (GL.sets.place) GL.sets.place.follow(LOOK.S || {}, APP.mode === 'story' ? '' : X.scene, 0, ${seat === 'ar'}, true, GL.sets); card(); if (${words}) names(true); GL.renderer.setClearColor(0x000000, ${seat === 'ar' ? 0 : 1}); GL.renderer.render(GL.scene, eye); if (${words}) names(false); XR.panelGroup.visible = false; GL.renderer.setClearColor(cc, ca); K.U.uPx.value = px;
           w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true); };
         return {
           draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); if (${!!seat}) seated(APP.mode === 'story' ? storyCam(storyT(APP.t)) : orbit.cur); return st(); },
@@ -65,7 +68,7 @@ export async function start() {
           },
         };
       })()`);
-    }, { noUi, lens, seat, fov, look, tilt, high: h * scale });
+    }, { noUi, lens, seat, fov, look, tilt, high: h * scale, words });
     const wait = ms => p.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
     const settle = async s => { let st; for (let i = 0; i < 400; i++) { const o = await p.evaluate(s => { const st = window.__k.draw(s); return { st, busy: window.__k.busy() }; }, s); st = o.st; if (!o.busy && i >= 1) break; await wait(20); } return st; };
     return { p, errors, w, h,

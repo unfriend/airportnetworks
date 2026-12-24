@@ -114,25 +114,25 @@ function* loadSend(root) {
 }
 // ---- the programs, one after the other ----
 // A browser that keeps a program from an earlier opening has it at once. Where it does not (the very first time, after an update, or once other stories' programs have pushed it out) the
-// driver makes it: about 26 ms and 4.5 for every hundred of its corners' operations on a Quest 3, on the one thread that every frame of the headset goes through too (no
+// driver makes it: 2.7 ms and 5.5 for every hundred of its corners' operations and 4.8 for every hundred of its picture's on a Quest 3 (src/lean.mjs; what a loop holds counts once), on the one thread that every frame of the headset goes through too (no
 // KHR_parallel_shader_compile there; a Worker's own context holds the frames up as long: measured 23 December 2026). No page can cut that up, and asked for one a frame they pile up to one
 // halt of a second and more. So in a session one is asked for, waited for without a call that blocks, and followed by three quiet frames at least before the next; and by more, so that in no
-// second more than a sixth of the frames is lost to them (ASK_LOST): the longest that still fits goes next. The first three are the shortest: they tell whether the browser has kept them. If
+// second more than a seventh of the frames is lost to them (ASK_LOST; one takes a frame more or less than was thought, and with a sixth the worst second came under 72 of 90): the longest that still fits goes next. The first three are the shortest: they tell whether the browser has kept them. If
 // it has (askKept: every opening but the first), hardly any costs a frame, and they go in the sets' order, each after a second in which nothing at all was lost, or .6 s after the last: now
 // and then it has not kept one after all, and two of those in one second would be felt.
 // To have the time for that they begin with the load, while the files still come: data/shaders.bin, the first file in, holds the texts of all that the sets will draw with, and how long each
 // takes a Quest 3 (src/shaders.mjs writes it; one it does not know, or knows and nobody uses, costs time, never a fault).
 // ASK.q: what is to ask for, { o, m } (a thing and its material) or { v, f } (a text); cur: the one on its way; k: how long they take, of what the headset's measure says, the middle one of
-// the last three (next to nothing where they are kept: nobody waits then); log: [when, what it should have taken, what it took, ms, k] each, for whoever measures; lost: [when, how many
+// the last five (next to nothing where they are kept: nobody waits then); log: [when, what it should have taken, what it took, ms, k] each, for whoever measures; lost: [when, how many
 // frames], for the last second; went: when the last was asked for (after 1.5 s of waiting for a calmer moment the next goes all the same)
-const ASK_LOST = .17, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, ms: new Map(), ks: [], log: [], went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
+const ASK_LOST = .15, ASK = { q: [], cur: null, own: [], o: null, texts: 0, done: new Set(), k: 1, ms: new Map(), ks: [], log: [], went: 0, last: 0, per: 0, gaps: [], quiet: 0, lost: [] };
 const askCost = p => p.ms || (p.ms = ASK.ms.get(p.v || p.m.vertexShader) || 20);   // (a set's own thing may ask before its text's turn; 20: three.js's own)
 function askFrame(s, t) {
   const A = ASK, gap = t - A.last; A.last = t; if (!(gap > 0 && gap < 5000)) return;
   A.gaps.push(gap); if (A.gaps.length > 15) A.gaps.shift(); A.per = Math.max(A.gaps.slice().sort((a, b) => a - b)[A.gaps.length >> 1], s.frameRate > 0 ? 1000 / s.frameRate : 0);   // (what the frames do, where it is slower than what the session says)
   const n = Math.round(gap / A.per) - 1; if (n > 0) { A.quiet = 0; A.lost.push([t, n]); if (A.cur) A.cur.lost += n; } else A.quiet++;
 }
-// may the next one go: so that no second of what was and what is to come has lost more than its sixth (one that alone takes more: after a whole second without)
+// may the next one go: so that no second of what was and what is to come has lost more than its seventh (one that alone takes more: after a whole second without)
 const askKept = () => ASK.ks.length > 2 && ASK.k < .35;
 function askMay(ms, quiet = 3) {
   const A = ASK, now = performance.now(), n = Math.round(ms / A.per), all = askKept() ? 0 : ASK_LOST * 1000 / A.per; if (A.quiet < quiet) return false;
@@ -150,7 +150,7 @@ function askTurn() {
   const A = ASK, r = GL.renderer; if (!r || !loadPaced()) return false; let c = A.cur;
   if (c) {
     if (!c.at) { if (!askLinked(c)) return false; if (c.sync) r.getContext().deleteSync(c.sync); c.at = performance.now(); return false; }   // (the frame after the halt still counts to it)
-    const took = c.lost * A.per; A.ks.push(Math.max(.02, Math.min(3, took / c.ms))); if (A.ks.length > 3) A.ks.shift(); A.k = A.ks.slice().sort((a, b) => a - b)[A.ks.length >> 1];
+    const took = c.lost * A.per; A.ks.push(Math.max(.02, Math.min(3, took / c.ms))); if (A.ks.length > 5) A.ks.shift(); A.k = A.ks.slice().sort((a, b) => a - b)[A.ks.length >> 1];
     A.log.push([Math.round(c.t0), Math.round(c.ms), Math.round(took), +A.k.toFixed(2)]); A.cur = null; askWords(c.q); return true;
   }
   while (A.q.length && !loadLate()) {
@@ -255,6 +255,11 @@ function* loadPanels() {
     yield LOAD_REST; panelLook(P, performance.now(), true); yield LOAD_REST; yield LOAD_REST; GL.renderer.initTexture(P.tex); XR.last.push(P.last);
     yield LOAD_REST; if (P.back && P.back.t === undefined) panelBackDraw(P.back, true);
   }
+}
+// the small labels in the scene too, each one's picture drawn and sent in a turn of its own (in a session): else that falls on the frame which first shows it
+function* loadLabels() {
+  if (!HOST.session || APP.mode !== 'story' || xrLabelMode() === 'hidden') return;
+  for (const L of ST.labels) { if (L.sprite || L.sign) continue; try { (xrLabelMode() === 'fixed' ? labelSign(L) : labelSprite(L)).visible = false; } catch (e) { hideLabelXR(L); } yield LOAD_REST; }
 }
 // the first frame gone through once, a part a turn and unseen (in a session): most of its first time is the browser compiling what had never run and three.js meeting each thing for the first
 // time. All it sets, the frame itself sets again

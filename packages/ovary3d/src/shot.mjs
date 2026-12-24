@@ -6,7 +6,7 @@
 //   --no-ui           no panel, bars or labels, the view centred
 //   --sheet <n>       also one sheet, n across (sheet.jpg; --name changes it); --only-sheet leaves the single pictures in a temporary folder
 //   --explore <set>   explore mode's scene instead; --ctl again for another picture; --turn <deg> round the view; --tab years|month|page
-//   --seat | --ar     as an eye at the headset's seat sees it, in the dark or over a drawn room, with the panel where it hangs (no lens); --look <deg> turned that far to the left; --tilt <deg> up; --fov 84
+//   --seat | --ar     as an eye at the headset's seat sees it, in the dark or over a drawn room, with the panel where it hangs and the small labels (--no-ui: without them; no lens); --look <deg> turned that far to the left; --tilt <deg> up; --fov 84
 //   --six             (with --seat or --ar) each moment ahead, to the left, right, behind, up and down
 //   --jobs 2          pages side by side (each loads the story once: worth it from about 12 pictures)
 // Prints each picture's draws and triangles and what the page said was wrong; exits 1 on a page error.
