@@ -28,7 +28,7 @@ float hNo(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); v
 #ifdef H_CUT
   if (vWho > 0.5 && CUTS) { fxCov *= fxEdge(max(-hZ, hD));
 #ifdef FX_FRAG
-    if (hD < 0.0 && (!gl_FrontFacing || (hZ < 0.0 && m.n.z > 0.2))) fxCov = 0.0;   // (inside the open head the section's own walls stand: never the far side's own skin, from behind or from within)
+    if (hD < 0.0 && (!gl_FrontFacing || hZ < 0.0)) fxCov = 0.0;   // (inside the open head the section's own walls stand: never the far side's own skin, from behind or from within)
 #endif
     float e = (1.0 - smoothstep(0.0, 0.0035, hD)) * step(0.0, hZ) * step(0.004, uOpen); m.col = mix(m.col, vec3(0.62, 0.16, 0.12), e); m.emi += vec3(0.30, 0.10, 0.07) * e; m.rough = mix(m.rough, 0.3, e); }
 #endif

@@ -2973,7 +2973,11 @@ float hNo(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); v
  const CUT=`
 float hD = length((vMet - vec3(0.162, 1.542, 0.0)) * vec3(1.0, 0.92, 1.0)) - uOpen, hZ = vMet.z;
 #ifdef H_CUT
-if (vWho > 0.5 && CUTS) { fxCov *= fxEdge(max(-hZ, hD)); float e = (1.0 - smoothstep(0.0, 0.0035, hD)) * step(0.0, hZ) * step(0.004, uOpen); m.col = mix(m.col, vec3(0.62, 0.16, 0.12), e); m.emi += vec3(0.30, 0.10, 0.07) * e; m.rough = mix(m.rough, 0.3, e); }
+if (vWho > 0.5 && CUTS) { fxCov *= fxEdge(max(-hZ, hD));
+#ifdef FX_FRAG
+if (hD < 0.0 && (!gl_FrontFacing || hZ < 0.0)) fxCov = 0.0;
+#endif
+float e = (1.0 - smoothstep(0.0, 0.0035, hD)) * step(0.0, hZ) * step(0.004, uOpen); m.col = mix(m.col, vec3(0.62, 0.16, 0.12), e); m.emi += vec3(0.30, 0.10, 0.07) * e; m.rough = mix(m.rough, 0.3, e); }
 #endif
 `;if(late())yield;
  const BODY=`
@@ -3181,21 +3185,43 @@ SETS.hall.prep=()=>MODELS.prep('halltwo hallplace hallcrowd')&&FX.prep();
 SETS.hall.world={unit:1,at:[0,0,0],lw:[1.5,1.2,-1.15,-1.35]};
 SETS.head=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('head');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.head.world);if(late())yield;const G=L.g;if(late())yield;f.fog(5,.09).gain(1,1.35,1.05,1);if(late())yield;
- const KIND='#ifdef attribute\nattribute vec4 aKind;\n#endif\nflat varying vec4 vK;\n';if(late())yield;
- const LAST='vK = aKind; { float s = floor(aKind.z / 32.0) / 7.0; vGx.y = mod(aKind.z, 8.0); vGA *= s; vGB *= s; vL *= aKind.w * (1.0 / 32.0); }';if(late())yield;
- const BODY='m.coat *= vK.y * (1.0 / 255.0); m.rough = max(m.rough, 0.05);';if(late())yield;
- const INTO=BODY+' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.24 + 0.60 * fc); m.sun = max(m.sun, 0.50 * fc * fc); }';if(late())yield;
+ const M=MODELS.meta('head');if(late())yield;const PIC=Object.keys(M.pics);if(late())yield;const v3=a=>new THREE.Vector3(...a);if(late())yield;const v4=a=>new THREE.Vector4(...a);if(late())yield;
+ const fine={value:1};if(late())yield;
+ const U={uPale:{value:M.pale.map(v3)},uDark:{value:M.dark.map(v3)},uPicB:{value:PIC.map(k=>v4(M.pics[k]))},uFine:fine};if(late())yield;
+ yield*inTurn(PIC,function*(k,i){U['uPic'+i]={value:MODELS.tex('head',k)};U['uPic'+i].value.anisotropy=2;});
+ const HEAD=`
+#ifdef attribute
+attribute vec4 aKind;
+#endif
+flat varying vec4 vK; varying vec3 vCm;
+`;if(late())yield;const FHEAD=`
+uniform vec3 uPale[${M.pale.length}], uDark[${M.pale.length}]; uniform vec4 uPicB[3]; uniform sampler2D uPic0, uPic1, uPic2; uniform float uFine;
+float hIn(vec2 u, vec2 size, float a, float b) { vec2 e = min(u, 1.0 - u) * size; return smoothstep(a, b, min(e.x, e.y)); }
+`;if(late())yield;const BODY=`
+{ vec2 u0 = (vCm.xy - uPicB[0].xy) / uPicB[0].zw, u1 = (vCm.xy - uPicB[1].xy) / uPicB[1].zw, u2 = (vCm.xy - uPicB[2].xy) / uPicB[2].zw;
+vec3 s = mix(vec3(0.5), texture2D(uPic0, u0).rgb, hIn(u0, uPicB[0].zw, 0.0, 1.5));
+s = mix(s, texture2D(uPic1, u1).rgb, hIn(u1, uPicB[1].zw, 0.05, 0.9)); s = mix(s, texture2D(uPic2, u2).rgb, hIn(u2, uPicB[2].zw, 0.03, 0.40));
+s = mix(vec3(0.5), s, smoothstep(0.02, 0.26, abs(m.n.z)) * uFine); s = s * 2.0 - 1.0;
+int k = int(vK.x + 0.5); bool hair = k == HAIR; if (hair) s = vec3(0.0);
+m.col *= s.r > 0.0 ? mix(vec3(1.0), uPale[k], s.r) : mix(vec3(1.0), uDark[k], -s.r);
+vec3 g = vec3(s.gb * RELIEF, 0.0); m.n = normalize(m.n - (g - dot(g, m.n) * m.n)); m.coat *= vK.y * (1.0 / 255.0); m.rough = clamp(m.rough * (1.0 - 0.18 * s.r), 0.08, 1.0);
+if (k == PALATE) {
+float d = -vCm.y * 1.0e4, near = (1.0 - smoothstep(0.9, 2.1, abs(vCm.x))) * (1.0 - smoothstep(0.22, 0.45, -vCm.y)) * (1.0 - uFine);
+vec3 lay = mix(vec3(0.80, 0.47, 0.37), vec3(0.42, 0.12, 0.10), smoothstep(900.0, 1150.0, d));
+lay = mix(vec3(0.86, 0.55, 0.42), lay, smoothstep(26.0, 110.0, d)); m.col = mix(m.col, lay * (0.86 + 0.28 * (s.r * 0.5 + 0.5)), near * step(0.0, d));
+m.open = mix(m.open, 0.92, near * 0.9); m.sun = mix(m.sun, 0.45, near * 0.9);
+} }
+`.replace('HAIR',M.hair).replace('PALATE',M.palate);if(late())yield;
+ const INTO=' { float fc = max(dot(m.n, V), 0.0); m.open = max(m.open, 0.46 + 0.42 * fc); m.sun = max(m.sun, 0.34 * fc * fc); m.emi += m.col * 0.09; }   // (the deepest places are a shaded lining, dark red, never black)   // (a deep recess is dark red, never black)';if(late())yield;
  const open={value:new THREE.Vector4(0,0,0,0)};if(late())yield;const NOSE=[-7.5,.6,0];if(late())yield;
- const skin=(name,o)=>{
- const g=MODELS.geo('head',name),m=new THREE.Mesh(g,FX.solid(set,Object.assign({
- geo:g,coat:.5,rough:.4,wrap:.30,head:KIND,last:LAST,body:BODY,gone:open,
- grain:{tile:3,scale:2.6,bump:.55,col:.30,rough:.35}},o)));
+ const skin=(g,o)=>{
+ const m=new THREE.Mesh(g,FX.solid(set,Object.assign({geo:g,coat:.34,rough:.42,wrap:.26,head:HEAD,fhead:FHEAD,last:'vK = aKind; vCm = position * uBox1 + uBox0;',uniforms:U,gone:open,
+ body:BODY.replace('RELIEF','0.42')+INTO,grain:{tile:3,scale:14,bump:.22,col:.06,rough:.14}},o)));
  m.frustumCulled=false;G.add(m);return m;
  };if(late())yield;
- const far={value:1};if(late())yield;const near={value:0};if(late())yield;
- skin('plate',{part:far});if(late())yield;skin('wall',{wrap:.22,body:INTO});if(late())yield;
- skin('fine',{part:near,body:INTO,grain:{tile:3,scale:26,bump:.5,col:.26,rough:.3}});if(late())yield;
- const M=MODELS.meta('head');if(late())yield;const PTS=M.pts;if(late())yield;const BOX=M.box;if(late())yield;const un=(a,i)=>BOX[i%3]+a[i]/65535*BOX[3+i%3];if(late())yield;
+ const face=skin(MODELS.geo('head','plate'));if(late())yield;
+ const whole=skin(MODELS.geo('head','wall',0));if(late())yield;const light=skin(MODELS.geo('head','wall',1));if(late())yield;
+ const PTS=M.pts;if(late())yield;const BOX=M.box;if(late())yield;const un=(a,i)=>BOX[i%3]+a[i]/65535*BOX[3+i%3];if(late())yield;
  const raw=MODELS.arr('head','air_path');if(late())yield;const NS=raw.length/(PTS*3);if(late())yield;const PATH=new Float32Array(raw.length);if(late())yield;
  for(let i=0;i<raw.length;i++){if(late())yield;PATH[i]=un(raw,i);}if(late())yield;
  const cr=MODELS.arr('head','air_catch');if(late())yield;const WHEN=MODELS.arr('head','air_when');if(late())yield;const NC=WHEN.length;if(late())yield;const CAT=new Float32Array(cr.length);if(late())yield;
@@ -3207,9 +3233,9 @@ SETS.head=inSlices(function*(K){
  for(let i=0;i<N;i++){if(late())yield;WHO[i]=Math.floor(rnd()*NS);PH[i]=rnd();RAD[i]=.008+.013*Math.pow(rnd(),2.2);SPD[i]=.42+.16*rnd();}}if(late())yield;
  const veil=[];if(late())yield;for(let s0=0;s0<NS;s0+=Math.max(1,Math.round(NS/34))){if(late())yield;
  const pts=[];for(let k=0;k<PTS;k++){if(late8())yield;pts.push([PATH[(s0*PTS+k)*3],PATH[(s0*PTS+k)*3+1],PATH[(s0*PTS+k)*3+2]]);}
- veil.push({pts,w:[.004,.010],col:'#c9b7b2'});
+ veil.push({pts,w:[.003,.007],col:'#cdbab4'});
  }if(late())yield;
- const mist={value:0};if(late())yield;const air=(yield*FX.threads.bits(set,veil,{light:.09,minPx:.7,part:mist}));if(late())yield;L.g.add(air);if(late())yield;
+ const mist={value:0};if(late())yield;const air=(yield*FX.threads.bits(set,veil,{light:.05,minPx:.6,part:mist}));if(late())yield;L.g.add(air);if(late())yield;
  const at=new THREE.Vector3();if(late())yield;
  return Object.assign(set,{params:{head_open:1,head_air:0,head_catch:0,trip_at:0},mood:{top:'#2c1a1a',low:'#140b0c',pool:'#5a3230',size:.8,up:.1},
  update(S,t){
@@ -3217,9 +3243,10 @@ SETS.head=inSlices(function*(K){
  const o=Math.max(0,Math.min(1,S.head_open));
  G.updateMatrix();at.set(NOSE[0],NOSE[1],NOSE[2]).applyMatrix4(G.matrix);
  open.value.set(at.x,at.y,at.z,34*Math.pow(o,1.25)*L.k);
- far.value=L.win(9,9,-2.05,-2.45);near.value=L.win(-1.75,-2.05);
+ whole.visible=L.lw<-1.37;light.visible=!whole.visible;
+ fine.value=L.win(9,9,-2.00,-2.32);
  const a=Math.max(0,Math.min(1,S.head_air)),c=Math.max(0,Math.min(1,S.head_catch)),P=drops.at.iPos,C=drops.at.iCol;
- mist.value=.72*a*L.win(9,9,-1.95,-2.4);air.visible=mist.value>.01;
+ mist.value=.30*a*L.win(9,9,-1.15,-1.45);air.visible=mist.value>.01;
  const front=a*1.22,soft=.06;
  for(let i=0;i<N;i++){
  const u=(PH[i]+t*SPD[i])%1,j=4*i,on=Math.max(0,Math.min(1,(front-u)/soft));
