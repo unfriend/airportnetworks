@@ -30,10 +30,29 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
   [200.71, at(9 * NM, 60 * NM), 7.6e-8, ground(9)],   // door.sugar +8.8
   [204.58, at(0, 5 * NM), 1.1e-7, ground(11)],   // door.carried +2.8
   [210.67, at(0, -80 * NM), 1.6e-7, ground(10)],   // door.carried +9.5
-  [215.17, at(.15 * UM, -1.6 * UM), 5.2e-7, ground(8)],   // ride.rails +2.5
-  [222.45, at(.8 * UM, -7.2 * UM), 5.6e-7, ground(8)],   // ride.rails +10.5
-  [225.74, at(1 * UM, -9 * UM), 1.25e-7, ground(8)],   // ride.acid +2
-  [242.41, at(1 * UM, -9.05 * UM), 1.3e-7, ground(8)],   // ride.eight +1.5
+  [212.45, at(-0.102 * UM, -0.088 * UM), 1.3e-7, ground(8)],   // ride.rails -0.5
+  [213.72, at(0.048 * UM, -0.157 * UM), 8.6e-8, ground(8)],   // ride.rails +0.9
+  [215.81, at(0.133 * UM, -0.269 * UM), 8.6e-8, ground(8)],   // ride.rails +3.2
+  [217.26, at(0.353 * UM, -0.137 * UM), 1.9e-7, ground(8)],   // ride.rails +4.8
+  [218.72, at(1.625 * UM, -2.954 * UM), 4.4e-7, ground(8)],   // ride.rails +6.4
+  [220.08, at(0.858 * UM, -4.005 * UM), 6.6e-7, ground(8)],   // ride.rails +7.9
+  [221.54, at(1.010 * UM, -5.775 * UM), 6.9e-7, ground(8)],   // ride.rails +9.5
+  [222.72, at(0.743 * UM, -7.099 * UM), 5.6e-7, ground(8)],   // ride.rails +10.8
+  [223.92, at(0.898 * UM, -9.090 * UM), 3.4e-7, ground(8)],   // ride.acid +0
+  [225.01, at(0.957 * UM, -9.082 * UM), 2e-7, ground(8)],   // ride.acid +1.2
+  [226.19, at(0.986 * UM, -8.942 * UM), 1.4e-7, ground(8)],   // ride.acid +2.5
+  [228.01, at(0.997 * UM, -8.994 * UM), 1.2e-7, ground(8)],   // ride.acid +4.5
+  [230.55, at(0.987 * UM, -8.969 * UM), 1e-7, ground(8)],   // ride.spring -0.7
+  [232.18, at(1.006 * UM, -8.986 * UM), 3.6e-8, ground(8)],   // ride.spring +1.1
+  [233.27, at(1.069 * UM, -9.029 * UM), 2.6e-8, ground(8)],   // ride.spring +2.3
+  [235.82, at(1.046 * UM, -9.014 * UM), 2.5e-8, ground(8)],   // ride.spring +5.1
+  [238.55, at(1.058 * UM, -9.022 * UM), 2.5e-8, ground(8)],   // ride.spring +8.1
+  [240.59, at(1.011 * UM, -8.989 * UM), 5.5e-8, ground(8)],   // ride.eight -0.5
+  [242.59, at(1.053 * UM, -9.023 * UM), 1.2e-7, ground(8)],   // ride.eight +1.7
+  [245.14, at(0.993 * UM, -8.954 * UM, 0.008 * UM), 1.6e-7, ground(8)],   // ride.eight +4.5
+  [247.14, at(1.324 * UM, -9.348 * UM, -0.042 * UM), 1.9e-7, ground(8)],   // ride.eight +6.7
+  [248.95, at(1.349 * UM, -10.189 * UM, -0.226 * UM), 2.7e-7, ground(8)],   // ride.eight +8.7
+  [250.68, at(1.723 * UM, -11.322 * UM, -1.302 * UM), 4.8e-7, ground(8)],   // ride.eight +10.6
   [252.46, at(1.2 * UM, -11.2 * UM, -.8 * UM), 9e-7, ground(14)],   // copy.gate +1
   [255.74, at(1.5 * UM, -13.18 * UM, -2.59 * UM), 1.5e-7, ground(8)],   // copy.gate +4.6
   [258.28, at(1.5 * UM, -13.2 * UM, -2.6 * UM), 1.3e-7, ground(11)],   // copy.gate +7.4
@@ -66,4 +85,4 @@ const WAY = ({ C, face, ground, at, UM, NM }) => [
 // how fast time runs, from when
 const TEMPO = [[0, ''], [35.66, 'days'], [73.64, ''], [100.27, 'life'], [146.05, ''], [152.19, 'slow'], [177.36, ''], [193.62, 'half'], [212.9, 'minute'], [253.37, 'ten'], [271.44, ''], [292.76, 'minute'], [302.42, 'hours'], [312.42, 'life'], [321.26, ''], [335.45, 'hours'], [342.73, ''], [344.4, 'life'], [351.49, ''], [357.18, 'days'], [365.07, '']];
 // explore mode's stops on it
-const STOPS = { "globe": 45.31, "map": 67.41, "vienna": 90.44, "hall": 111.18, "nose": 137.76, "lawn": 164.4, "door": 199.07, "ride": 219.26, "nucleus": 289.85, "ring": 307.42 };
+const STOPS = { "globe": 45.31, "map": 67.41, "vienna": 86.53, "hall": 111.18, "nose": 137.76, "lawn": 164.4, "door": 194.53, "ride": 219.26, "nucleus": 289.85, "ring": 307.42 };

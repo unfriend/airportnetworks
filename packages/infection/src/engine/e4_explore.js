@@ -7,8 +7,8 @@ const SCENES = [['trip', T('scene.trip'), T('scene.trip.about')]];
 const TABS = [['way', T('tab.way')], ['cuts', T('tab.cuts')]];
 const WAY_END = STOPS.ring + 4, WAY_FAST = 26, WAY_NOTCH = 60;   // (how far the hand may go; how fast one travels; story seconds a tenfold zoom by hand)
 const PX = { at: -1, cut: {}, S: {}, sent: 0 };   // (each device's own)
-// the cuts: [its field, its param]
-const CUTS = [['mask', 'hall_mask'], ['air', 'hall_air'], ['anti', 'virus_anti'], ['alarm', 'carpet_alarm']];
+// the cuts: [its field, its param, how far it goes: the virus stays, covered, where the story lets it drift off]
+const CUTS = [['mask', 'hall_mask'], ['air', 'hall_air'], ['anti', 'virus_anti', .76], ['alarm', 'carpet_alarm']];
 const setCut = (k, at) => (v, ui) => { X[k] = v; if (ui) { if (v) goTo(STOPS[at]); sfxAct('step', 'trip', null); renderAll(); } };
 const XDEF = {
   way: { first: STOPS.globe, kind: 'num', num: { label: T('x.way'), min: 0, max: Math.round(WAY_END), step: .1, text: v => wideText(v) }, set: v => { X.way = v; } },
@@ -43,6 +43,6 @@ function wayStep(S, dt) {
   const d = X.way - PX.at; PX.at = Math.abs(d) < .002 ? X.way : PX.at + Math.sign(d) * Math.min(Math.abs(d) * 2.6, WAY_FAST) * dt;
   const P = storyState(PX.at, PX.S); for (const n of DEFK) S[n] = P[n];
   const k = 1 - Math.exp(-dt * 2.2);
-  for (const [f, p] of CUTS) { const c = PX.cut[f] = (PX.cut[f] || 0) + ((X[f] ? 1 : 0) - (PX.cut[f] || 0)) * k; if (c > .001) S[p] = Math.max(S[p], c); }
+  for (const [f, p, top = 1] of CUTS) { const c = PX.cut[f] = (PX.cut[f] || 0) + ((X[f] ? 1 : 0) - (PX.cut[f] || 0)) * k; if (c > .001) S[p] = Math.max(S[p], c * top); }
   if (PX.cut.alarm > .001) S.carpet_ring += (.35 - S.carpet_ring) * PX.cut.alarm;
 }

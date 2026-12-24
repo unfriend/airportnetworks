@@ -266,7 +266,8 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
   return Object.assign(set, { params: { virus_in: 0, virus_out: 0, virus_anti: 0, trip_at: 0 }, mood: { top: '#33203a', low: '#0a2224', pool: '#5c3a58', size: .55, up: .42 },
     update(S, t) {
       if (!L.put(S)) return; const at = S.trip_at || 0, out = S.virus_out > 0 || (at > 262 && at < 318), anti = out ? 0 : S.virus_anti, u = out ? 0 : S.virus_in, gone = (at > HAND && at < 318), pull = L.lw;
-      U.uSize.value.x = 1 - sm(-6.15, -5.8, pull); U.uSize.value.y = 1 - sm(-6.1, -5.75, pull); const up = G.position.y, near_ = 1 - sm(2.4, 4.4, up), mine = at < HAND || at > 262 ? 1 : 1 - sm(211, 212.6, at); U.uSize.value.x *= near_; U.uSize.value.z = near_ * mine * (1 - sm(-6.45, -6.15, pull));   // (mine: the ride's own crowd stands there from HAND on)
+      U.uSize.value.x = 1 - sm(-6.15, -5.8, pull); U.uSize.value.y = 1 - sm(-6.1, -5.75, pull); const up = G.position.y, near_ = 1 - sm(2.4, 4.4, up), mine = at < HAND || at > 318 ? 1 : at > 262 ? 0 : 1 - sm(211, 212.6, at); if (gone && at < 262 && up > 1.6) { f.uMelt.value *= 1 - sm(1.6, 2.8, up); if (up >= 2.8) { G.visible = false; return; } }   // (on the ride, the skin well overhead: the set leaves, and its mood with it)
+      U.uSize.value.x *= near_; U.uSize.value.z = near_ * mine * (1 - sm(-6.45, -6.15, pull));   // (mine: the ride's own crowd stands there from HAND on, and on the way out)
       U.uSk.value.w = mix(6000, 450, sm(-6.45, -6.25, pull)); U.uGo.value.set(u, anti, at, sm(0, .8, S.virus_out));
       if (!out) {
         pose(u, t, anti); const [th, rho] = pit(u), free = u > .945 ? 1 : 0; U.uSk.value.x = -1; U.uSk.value.y = R; U.uSk.value.z = 1; const cz = u > .4 || !anti ? mix(-21, 0, sm(.42, .7, u)) : 0;
@@ -286,4 +287,4 @@ if (uKind > 0.5) { at = vec4(0.0, 0.0, 0.0, 1.0); q = vec4(0.0, 0.0, 0.0, 1.0); 
     labels: [{ text: () => [T('lbl.virus.hook'), T('lbl.virus.hook.of')], at: 'hook', alpha: named }, { text: () => [T('lbl.virus.scissors'), T('lbl.virus.scissors.of')], at: 'scissors', alpha: named }, { text: () => [T('lbl.virus.sugar'), T('lbl.virus.sugar.of')], at: 'sugar', alpha: named, minor: true }], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.virus.prep = ms => MODELS.prep('virus', ms);
-SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, lw: [-5.6, -5.95, -12, -12], near: 6e-7 };
+SETS.virus.world = { unit: 1e-9, at: WORLD.SITE, lw: [-5.6, -5.95, -12, -12], near: 6e-7, far: 6 };   // (far: from inside the nucleus, 17 um down, its 107,000 triangles would be paid unseen)
