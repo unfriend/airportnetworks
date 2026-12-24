@@ -12,7 +12,7 @@ SETS.microbes = function (K) {
   const BG = FORM.join([{ geo: ball, at: A, s: sc, col: [.40, .25, .15], mat: [.42, 0, 1, 1] }]);
   // (its lattice: rows of small hills three ways, some 20 nanometres apart: too fine for a far view, so it fades before it shimmers)
   const LAT = '{ vec3 q = normalize(vR), g; vec2 h = vec2(atan(q.z, q.x) * 1.0, q.y) * 19.0; float d = length(fwidth(h)), k = smoothstep(0.8, 0.25, d), a = sin(h.x * 6.283), b = sin((h.x * 0.5 + h.y * 0.866) * 6.283), c = sin((h.x * 0.5 - h.y * 0.866) * 6.283); float w = a * b * c; m.col *= 1.0 + 0.22 * k * w; m.open *= 1.0 + 0.25 * k * w; }';
-  FORM.mesh(set, BG, FX.solid(set, { geo: BG, thin: .15, wrap: .35, coat: .35, grain: { tile: 5, scale: 7, bump: .42, col: .25 }, uniforms: { uC: { value: new THREE.Vector3(...A) } }, head: 'varying vec3 vR; uniform vec3 uC;', move: 'vR = p - uC;', body: LAT }), 'archaeon', 2);
+  FORM.mesh(set, BG, FX.solid(set, { geo: BG, near: 1, thin: .15, wrap: .35, coat: .35, grain: { tile: 5, scale: 7, bump: .42, col: .25 }, uniforms: { uC: { value: new THREE.Vector3(...A) } }, head: 'varying vec3 vR; uniform vec3 uC;', move: 'vR = p - uC;', body: LAT }), 'archaeon', 2);
   const TH = []; for (let i = 0; i < 11; i++) { const a = 6.28 * R(), y = -.35 + .9 * R(), s = Math.sqrt(1 - y * y), d = [s * Math.cos(a), y, s * Math.sin(a)], q = [], l = .5 + .9 * R(), h = R() * 40; for (let k = 0; k <= 12; k++) { const u = k / 12, p = A.map((v, c) => v + d[c] * (.30 + l * u) + .22 * u * FORM.noise(u * 3 + h, c * 4, h)); p[1] = Math.max(p[1] - .5 * u * u * l, H(p[0], p[2], .12) + .02); q.push(p); } TH.push({ geo: FORM.tube(q, .0065, { sides: 5 }), col: [.62, .50, .38], mat: [.4, 0, 1, 1] }); }
   // ---- the second runner: a wound rod; and the heap that runs both legs
   const spiral = (o, len, turns, rad, r, dir, seed) => { const q = [], n = 34, U = FORM.norm(FORM.cross(dir, [0, 1, 0])), V = FORM.cross(U, dir); for (let i = 0; i <= n; i++) { const u = i / n, a = u * turns * 6.28318 + seed; q.push([0, 1, 2].map(c => o[c] + dir[c] * len * (u - .5) + rad * (Math.cos(a) * U[c] + Math.sin(a) * V[c]))); } return FORM.tube(q, u => r * Math.sqrt(Math.max(.03, 1 - Math.pow(Math.abs(2 * u - 1), 9))), { sides: 12 }); };
@@ -33,4 +33,4 @@ SETS.microbes = function (K) {
   return Object.assign(set, N1, { params: { trip_at: 0, microbes_slow: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(9, .03); uTr.value.set(S.trip_at, 1 - .82 * S.microbes_slow, 0, 0); B.visible = L.lw < -4.4 && L.lw > -7.2; } });
 };
-SETS.microbes.world = { unit: 1e-6, at: WORLD.SITE, lw: [-3.5, -3.9, -7.40, -7.70] };
+SETS.microbes.world = { unit: 1e-6, at: WORLD.SITE, when: [[0, MARK.fly, 0, 0], [MARK.seep - .5, 1e4, .4, 0]], lw: [-3.5, -3.9, -7.40, -7.70] };

@@ -51,4 +51,4 @@ SETS.crumbs = function (K) {
       worm.visible = tail.visible; worm.position.set(4700 - 500 * u, 1250, -400 + 60 * u); worm.rotation.set(.3, .5, -.35);
     } });
 };
-SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, lw: [-1.62, -1.90, -7.0, -7.4] };
+SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.62, -1.90, -7.0, -7.4] };

@@ -86,7 +86,7 @@ SETS.field = function (K) {
     update(S, t) {
       if (!L.put(S)) return; L.eye(eye); f.fog(150 / L.w, L.w / 8500); uDay.value.z = FIELD.wind(S); if (S.field_day !== day) colour(day = S.field_day);
       if (Math.hypot(eye[0] - was[0], eye[1] - was[1], eye[2] - was[2]) > .06 * L.w || Math.abs(Math.log(L.w / was[3])) > .02) { was[0] = eye[0]; was[1] = eye[1]; was[2] = eye[2]; was[3] = L.w; choose(L.w); }
-      uFed.value = S.field_fed; uMk.value = S.field_marks; for (const e of L.g.children) if (e.name === 'feed') e.visible = S.field_fed > .002 && L.w < 9 && eye[1] > 0; else if (e.name === 'pegs' || e.name === 'tapes') e.visible = S.field_marks > .002;
+      uFed.value = S.field_fed; uMk.value = S.field_marks; for (const e of L.g.children) if (e.name === 'feed') e.visible = S.field_fed > .002 && L.w < 9 && L.w > .05 && eye[1] > 0; else if (e.name === 'pegs' || e.name === 'tapes') e.visible = S.field_marks > .002;
     } });
 };
 SETS.field.world = { unit: 1, at: [0, 0, 0], lw: [2.6, 2.3, -2.1, -2.5] };

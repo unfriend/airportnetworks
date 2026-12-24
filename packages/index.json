@@ -1710,10 +1710,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "cb72f122cb7e29d3",
-      "bytes": 849467,
+      "fp": "1c78e06d0369fe89",
+      "bytes": 3309474,
       "files": {
-        "main.js": "c8b1a379a9321702",
+        "audio/narration.mp3": "57528b4a47f448cc",
+        "main.js": "c77d1fba15f31a6a",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "12b5ebf9018fa308"
       }
