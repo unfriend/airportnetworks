@@ -3,7 +3,8 @@
 A ginger and white cat for the room you are in, in a headset, over every story and on the Stories screen. The owner, 24
 December 2026: "design a cat pet that can be controlled with the stick, a is jump, b is meow", "make sure that the
 animations are really high level impressive", and "if the cat is not operated for some time it should start doing its own
-thing and chill and play around the player who spawned it". It needs shell 405 (the chooser and the control `b`). The
+thing and chill and play around the player who spawned it"; and "when the cats meet they should interact naturally, two or
+in groups". It needs shell 405 (the chooser and the control `b`). The
 contract it keeps: `extras/README.md`; deleting this folder and running `node tools/packages/scan.mjs` takes it away.
 
 - **The folder.** `extra.json`; `cat.js` (all of it: LOOK, RIG, BODY, MIND, the shell's side); `sounds.js` (its sounds, run
@@ -48,6 +49,28 @@ by chance among what fits (`choose`, `DOES`), within about 2.4 m of you (`REACH`
 
 The ball rolls, slows, bounces, turns back about 2.9 m from you, and can be pushed with a hand (`ballStep`).
 
+## Cats that meet
+
+In a shared room every cat is thought for on its owner's device; the others are known there by what they send, and each keeps
+within 3.3 m of its owner (`LEASH`). A meeting is agreed, not calculated twice: whoever asks sends `w: [whom, what, phase, asked]`,
+the other answers with the same, and the asker leads through the phases (`WK`, `go2`; both ask at once: the lower id leads). One
+that does not answer (asleep, being walked) is still sniffed at, brushed past or lain down beside, on the other's own account.
+
+| `WK` | |
+| --- | --- |
+| `greet` | tails up, nose to nose, a sniff; the first time one stops short and has a look |
+| `brush` | past each other, leaning, cheek first, the tail laid over the other's back; round, and once more |
+| `groom` | one lies down, the other washes its head: five or six strokes, then another place; the head gives way and leans in |
+| `chase` | one runs, the other after it; they stop low, face each other, and it goes the other way round |
+| `tussle` | one throws itself on its side, cuffs, holds on and kicks; the other stands over it, pats, noses, hops back and in |
+| `box` | both up, a paw's length apart, cuffing by turns; the one that is hit ducks |
+
+What follows what is chance among what fits (`after`): how tired it is, how long since the last meeting. Alone one also joins in
+(`DOES`): `nap` down beside one that lies, `tail` (stalks a tail that twitches), `keeper` (waits for another's ball and
+bats it back), `after` (runs along with one that runs by), `tag` (walks along with one that is walked). So three or four fall into
+heaps, chases and games without anyone directing them. What one does to another shows on every body alike, on each device by
+itself (`felt`: washed, cuffed at, its tail hunted). They never walk through each other (`apart`).
+
 ## A real room
 
 In AR, where the session lists its planes (`detectedPlanes`, read every 2.5 s: `planes`), horizontal ones between 0.12 and 1.4 m are
@@ -59,7 +82,7 @@ back. Without planes, and in VR, there is only the floor. Nothing real hides it 
 
 - **The mesh**: one skin of 6,396 triangles and 43 bones, bent in the vertex shader (`SKIN`), not by three.js, so both copies
   of three.js draw it.
-- **The fur**: the skin again as 5 to 11 layers outside it, more the nearer you are (`drawCat`; others' cats at most 6), one
+- **The fur**: the skin again as 4 to 11 layers outside it, more the nearer you are (`drawCat`; others' cats at most 5; as few as 3 when frames come late, `pace`; none on a cat behind you), one
   instanced draw. Each layer keeps only the spots where a hair reaches that far, moved along the lie of the coat (`FUR_V`,
   `FUR_F`). Six coats (`COATS`): the picture's ginger and five dyes, chosen so that no two cats in a room look alike.
 - **Eyes, teeth, tongue, whiskers and shadow** are three small draws more: an iris behind a cornea with a slit that opens; ribbons
@@ -70,9 +93,13 @@ back. Without planes, and in VR, there is only the floor. Nothing real hides it 
   speed. A standing paw stays where it is; a swinging one goes to where the body will need it. Strides and contact times are
   measured cats' (Galvez-Lopez and others, Zoology 114, 2011).
 - **The jump** (`jumpStep`): it gathers, pushes, flies a true curve, reaches down with its forefeet and brings the hinds in behind.
+  One asked of a cat still curled up waits until it has its legs under it (`folded`, `B.jumpQ`); so does walking off.
   What a paw or the back was doing carries over into the next movement and dies away (`carry`, `flow`), so nothing jumps.
-- **The poses** (`POSES`) and the small **acts** (`ACTS`: wash, stretch, yawn, scratch, wiggle, bat, knead, roll, bunt, shake)
-  are springs towards numbers. Nothing is a recording.
+- **The poses** (`POSES`) and the small **acts** (`ACTS`: wash, stretch, yawn, scratch, wiggle, bat, knead, roll, bunt, nose, lick, paddle,
+  shake) are springs towards numbers. Nothing is a recording. Nobody lies down in one piece: `WAYS` says what a change of pose passes
+  through. A spring swallows quick strokes, so licks, scratches, ducks and the rump before a pounce are added after it
+  (`W.nu`, `nr`, `ny` the head; `W.bx`, `bz`, `bs`, `br`, `bh` the trunk).
+- **The floor** holds what lies: the chest and the head are kept above it, the back and the neck give way (`rest`, `chin`).
 - **Its plate** in the chooser (`card`): a cat of its own at 0.27 of the size, sitting; it washes or yawns as you come to it.
 
 ## Sounds
@@ -85,9 +112,10 @@ is stroked or rubs along you), `hop`, `land`, `step` (running only) and `ball` (
 
 Lined up, the cat stands in the room's coordinates, so everyone sees it at the same place; else on the session's own floor.
 `out()` gives its part of the presence, `x.cat`, 15 times a second: when it was called (`lt`), its coat, place and
-heading, where it wants to go, pose, act, look, jump, meows counted and ball. `presIn` moves the same body by it on the others' devices,
+heading, where it wants to go, pose, act, look, jump (with how high, and how long until it leaves the floor), meows counted, ball and
+meeting; at most about 220 bytes. `presIn` moves the same body by it on the others' devices,
 drawn along gently and put there when more than 1.2 m off. At most 6 cats of others; one whose part stops for 5 s fades. The ball of
-someone else's cat is not drawn. The people list says *has a cat out*. Nothing of it is a room key or in a story's state.
+someone else's cat is drawn where that one has it. The people list says *has a cat out*. Nothing of it is a room key or in a story's state.
 
 ## Making its files again
 
@@ -98,7 +126,9 @@ scikit-image, fast-simplification, xatlas and Pillow, `BPY` one with Blender's `
 writes them into `sounds.js` between its two marks. Then `node tools/packages/scan.mjs`.
 
 **What it was made from**: our own sculpture and paint. Its proportions were measured on openly licensed photographs of
-standing cats; none of them is in the repository.
+standing cats, its movements were compared with a film in the public domain (Alexander Hammid's *The Private Life of a Cat*, 1947); none of
+that is in the repository. The head is the sculpture's times `HS` (1.07: `body.py`, and what `model.py` and `coat.py` give in the head's own
+centimetres); `cat.js` follows it by the eye's size (`eyesGeo`, `whiskGeo`), and `NOSE`, `MOUTH` and `CROWN` are to be measured anew after a change.
 
 ## Testing it
 
@@ -107,6 +137,8 @@ standing cats; none of them is in the repository.
 - `node extras/cat/test/life.mjs [minutes, 20] [seed] [--list] [--room]`: minutes of its life without drawing: bones that jump, paws
   that slide or sink, and what it did. `node extras/cat/test/shots.mjs <out.png> <plan.json>`: film strips from
   `test/view.html`, the cat without the app (opened by a person: arrow keys walk, A jumps, B meows, S sits).
+- `node extras/cat/test/together.mjs [minutes] [seed] [cats] [--lag s] [--stick] [--list]`: two to four cats, each on a device of its own, with a slow
+  network between them: how far apart two devices have the same cat, and whether any walk through each other.
 - `HOST.extras.get('cat')`: `state()` (out, what it does, act, pose, place, speed, jumps, meows, others), `line()` (the Debug tab), `debug`.
 
 ## Known limits

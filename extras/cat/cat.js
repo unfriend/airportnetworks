@@ -1851,14 +1851,15 @@ void main() {
     const t = performance.now(); if (N.purr > 0.12 && t > S.purrAt) { const h = B.G.P[IX.chest]; S.breath = !S.breath; say(S.breath ? 'purr' : 'purrOut', h[0], h[1], h[2], clamp(N.purr, 0.2, 1)); S.purrAt = t + (S.breath ? 1090 : 1330); }
   }
   function drawCat(K, B, fade) {
-    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 1.1 ? 11 : d < 1.9 ? 9 : d < 3 ? 7 : 5; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.min(n, 6, PACE.cap - 1) : Math.min(n, PACE.cap));
+    K.U.uPix.value = 1300; put(K, B.G, B.S); K.fade(fade); const d = O.ok ? Math.hypot(O.x - B.x, O.y - B.y - 0.2, O.z - B.z) : 2, q = K.near || 8; let n = d < 0.7 ? 11 : d < 1.2 ? 9 : d < 2 ? 6 : d < 3 ? 5 : 4; if (n !== q && Math.abs(d - (K.nd || 0)) > 0.12) { K.near = n; K.nd = d; } else n = q; K.layers(K.other ? Math.max(3, Math.min(n, 5, PACE.cap - 1)) : Math.min(n, PACE.cap));   // (from a metre off three layers are hard to tell from nine; two show as an outline)
+    if (O.ok) { const x = B.x - O.x, z = B.z - O.z, l = hyp(x, z), f = hyp(O.fx, O.fz); K.fur.visible = K.shells > 0 && !(l > 0.7 && f > 0.5 && (x * O.fx + z * O.fz) / (l * f) < 0.1); }   // (behind you: no fur)
   }
   // the fur gives way first: when frames come late (under 90 a second, or the headset's own slower rate) the cats lose two
-  // layers at a time, down to five; once they have been on time for a few seconds one comes back, and stays if it can
+  // layers at a time, down to three; once they have been on time for a few seconds one comes back, and stays if it can
   const PACE = { cap: FUR_MAX, ms: 0, at: 0, good: 0, hold: 3 };
   function pace(s, ms) {
     if (!(ms > 0) || ms > 60) return; const late = Math.max(11.6, 1160 / (s.frameRate || 72)); PACE.ms = PACE.ms ? PACE.ms + (ms - PACE.ms) * 0.06 : ms; PACE.at += ms / 1000; PACE.good = PACE.ms < late * 0.93 ? PACE.good + ms / 1000 : 0;
-    if (PACE.ms > late && PACE.at > 0.35 && PACE.cap > 5) { if (PACE.cap < FUR_MAX && PACE.at < 2) PACE.hold = Math.min(60, PACE.hold * 2); const n = S.K ? S.K.shells : PACE.cap; PACE.cap = Math.max(5, Math.min(PACE.cap, n) - 2); PACE.at = 0; }
+    if (PACE.ms > late && PACE.at > 0.35 && PACE.cap > 3) { if (PACE.cap < FUR_MAX && PACE.at < 2) PACE.hold = Math.min(60, PACE.hold * 2); const n = S.K ? S.K.shells : PACE.cap; PACE.cap = Math.max(3, Math.min(PACE.cap, n) - 2); PACE.at = 0; }
     else if (PACE.good > PACE.hold && PACE.cap < FUR_MAX) { PACE.cap++; PACE.at = 0; PACE.good = 0; }
   }
   function drawBall(b, fade, o) { const m = o || HOLDR.ball; m.visible = b.on && fade > 0.02; if (!m.visible) return; _p.set(b.x, b.y, b.z); _q.set(b.q[0], b.q[1], b.q[2], b.q[3]); _d.setScalar(fade); m.matrix.compose(_p, _q, _d); m.matrixWorldNeedsUpdate = true; }

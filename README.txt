@@ -940,7 +940,9 @@ rolls over, looks about and plays with its ball of wool. Walk off and it comes
 after you. Hold a hand low and it comes to it; stroke it and it purrs. In AR, where
 the headset knows your room, it goes round a sofa, and climbs onto a table or the
 sofa by itself, or with A when it stands before it. In a shared room everyone in a
-headset sees every cat, each in a coat of its own. Choose it again, or Cat: send it
+headset sees every cat, each in a coat of its own, and the cats see each other:
+they greet nose to nose, brush past, wash one another, chase, wrestle, box and nap
+in a heap, by two or more. Choose it again, or Cat: send it
 home, and it goes. Nothing of it is kept. VR goggles
 (v197): a studio scene may hold a pair (Add, VR goggles). In a headset, with
 editing off, take them with the grip and bring them to your face: you fly a little

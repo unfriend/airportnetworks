@@ -14,7 +14,7 @@
   - 734: `--only <words>` and `--block <id>` (2.8 KB)
   - 760: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 770: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1074: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.5 KB)
+- 1074: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
 - 1200: Other tools (64.1 KB)
 - 1276: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 1288: Known red results on this machine (33.3 KB)
@@ -1175,7 +1175,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--narration` | `narrationRound` (main) | narration in headsets and the welcome (pointable since v182) |
 | `--walk` | `walkRound` (main) | moving with the sticks for a VR headset elsewhere in a room. Its `headAt` crash is fixed (row K): it was the room-on-this-device block walking to an Experiment's station |
 | `--ships` | `shipsRound` (main) | spaceships in a shared room: launch, pilots, pickups, drones (the extra's presence part `x.ships` and effects key `x.ships`, v373). Passed over with one line when the relay's `extras/index.json` does not list it; `--presenter`'s check of the menu's Spaceship row likewise |
-| `--cat` | `catRound` (main) | the cat in a shared room, about 25 s: two pretend AR headsets lined up at one circle. A calls its cat, B draws it at the same place of the room (within 5 cm) and says so in the people list, sees it jump, and sees it go; no room key, no page error. Passed over with one line without `extras/cat/` |
+| `--cat` | `catRound` (main) | the cat in a shared room, about 35 s: two pretend AR headsets lined up at one circle. A calls its cat, B draws it at the same place of the room (within 5 cm) and says so in the people list, sees it jump, and sees it go; B calls its own, A's asks for a greeting, and both devices have the two nose to nose (within 12 cm), neither in the other; no room key, no page error. Passed over with one line without `extras/cat/` |
 | `--extralog` | `extraLogRound` (main) | the extras' log line, 18 December 2026 (the small faults, plan row MR, row 6): two plain pages in a room, the spaceship extra loaded in each. An extra's own hook throwing on every call (the ships' `presIn` on B's presences, then its `fxIn` on B's effects) gives one `extra hook failed` line each with its `hook` and `key`, A's frames go on, no page error; the room's own call into the extras (`HOST.extras.fxIn`, made to throw for keys `t-...`) gives one line for three effects; B stays in the room, hears A and logs no such line; 70 more keys through that call give 64 lines from it in all. The index's own cap of 64 is not tested (it needs 64 extras). A round of its own, not cases of `--ships`, which needs pretend headsets and minutes; this one takes about 15 s. Passed over like `--ships` when no spaceship extra is listed |
 | `--camera` | `cameraRound` (main) | camera mode with a pretend Quest and a pretend Android phone. Its check that the headset's menu lists the phone as *camera (filming)* reads the Circles tab's people list, which since v371's room lock row is shorter than before (the fix of 19 December 2026 gave back the Narration row's label line and the People label's double count): in this round's room of three the list fits with about 4 px to spare, so a new row on the Circles tab above People turns the phone into *and N more* and this check red |
 | `--preview` | `previewRound` (main), about 4 min | the desktop preview camera |

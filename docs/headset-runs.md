@@ -9,7 +9,7 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 152**.
+**the next part is 153**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
@@ -8414,3 +8414,20 @@ Assume the Quest does this work 1.5 to 2 times slower than this machine (q3x's c
 - one system-traced cold open each way.
 
 If the stall stays with the fix, the next step is a browser trace aimed at the open (a manual `send trace --to adb job=<id> step=<open>` after a 12 s wait) to name the work.
+
+## Part 152: the cat over a story, one to five of them (q3u, 24 December 2026)
+
+Script jobs on q3u in a throwaway copy of the story (`catlab`, an overlay, never committed), the cat drawn over *One ordinary
+morning* (`exposome3d`, networks-v404) while it plays, 3 to 6 s a row; ms between frames, 120 Hz. Every cat has a coat, a place and a life of its own.
+
+| what | mean | p95 | worst | note |
+| --- | ---: | ---: | ---: | --- |
+| the story alone | 8.40 to 8.43 | 9.5 to 9.6 | 16 to 20 | three rows of the same job |
+| one cat at 0.8 m, 9 layers of fur | 8.43 | 10.25 | 16.8 | nothing to tell from the story alone |
+| five at 1.2 m | 9.60, then 8.72 | 12.4, 10.3 | 16.9, 16.6 | 104 and 115 frames a second |
+| five at 0.6 m, filling the view | 8.84 | 10.7 | 16.3 | 113 frames a second |
+
+Job `20261224-231701-v3pm`, after the fur was made thinner with the distance (3 to 11 layers, before 5 to 11). Before that, the same five
+in a heavy moment of the story took 14.2 and 13.2 ms (job `20261224-231402-cuwz`), under the 72 the owner asks for, and
+8.6 and 8.8 ms in a light one (`20261224-231527-0qe0`): the story's own moment decides, so rows of different jobs are not compared to a tenth.
+The cat's own code takes about 0.45 ms a frame alone and 0.7 ms with four of others'. Not measured: AR with real planes, a real shared room, wearing it.
