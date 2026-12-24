@@ -137,7 +137,7 @@ vec3 rWay(float u) {
         for (let i = 1; i < ND2; i++) { const h = (i * .618) % 1, y = (i % 2 ? 1 : -1) * (.09 + .95 * ((i * .4142 + .13) % 1)); drop.put(i, y, silk(y, k), silkZ(y, k), (.0045 + .010 * h * h) * st(.45 + .25 * h, .70 + .25 * h, out), C.dew, 0); } drop.sent();
       }
     },
-    anchors: { mesh: () => [0, -.3, 0], brake: () => [P0[0] + B.at[0] - .02, P0[1] + B.at[1] + .14, P0[2] + .05], enzyme: () => [P0[0] + B.th[0] + .10, P0[1] + B.th[1] + .08, P0[2] + .05], chain: () => [P0[0] - .10, P0[1] + .15, P0[2] + .1], gene: () => [DN[0] + .55, DN[1] - .06, DN[2]], four: () => [0, .6, .2], new: () => [N1[0], N1[1] - .17, N1[2]], drop: () => JD.at }, labels: [],
+    anchors: { mesh: () => [0, -.3, 0], brake: () => [P0[0] + B.at[0] - .02, P0[1] + B.at[1] + .14, P0[2] + .05], enzyme: () => [P0[0] + B.th[0] + .10, P0[1] + B.th[1] + .08, P0[2] + .05], chain: () => [P0[0] - .10, P0[1] + .15, P0[2] + .1], gene: () => [DN[0] + .36, DN[1] - .06, DN[2]], four: () => [0, .6, .2], new: () => [N1[0], N1[1] - .17, N1[2]], drop: () => JD.at }, labels: [],
     cam: { default: [0, 12, 3, 0, 0, 0], join: J.four.view, mesh: [12, 7, 3.05, 0, .06, 0], close: [24, 8, 1.5, -.04, -.25, .08], brake: [-20, 11, 1.36, -.02, .05, .24], gene: [-6, 5, 1.95, .10, .27, .15], new: [-10, 6, 2.75, 0, .20, .1], out: J.drop.view },
     controls: [{ key: 'view', label: T('ctl.clot.view'), options: [['mesh', T('ctl.clot.v.mesh')], ['close', T('ctl.clot.v.close')], ['brake', T('ctl.clot.v.brake')], ['gene', T('ctl.clot.v.gene')]] },
       { key: 'show', label: T('ctl.clot.show'), when: c => c.view === 'mesh' || c.view === 'close', options: [['cells', T('ctl.clot.cells')], ['net', T('ctl.clot.net')], ['new', T('ctl.clot.new')]] },
@@ -147,4 +147,4 @@ vec3 rWay(float u) {
 };
 SETS.clot.prep = ms => MODELS.prep('heroes clot clot_brake', ms);
 // (beside the panel: to the right of it, and a little further off; the shift goes where there is no panel, the distance stays, so it is kept small. join: as the hall has its view "four", which it follows)
-SETS.clot.fit = { join: [0, 0, .85, -.22, 0, 0], mesh: [0, 0, .28, -.17, 0, 0], close: [0, 0, 0, -.25, 0, 0], brake: [0, 0, .26, -.18, 0, 0], gene: [0, 0, .34, -.04, 0, 0], new: [0, 0, .20, -.23, 0, 0], default: [0, 0, .28, -.17, 0, 0] };
+SETS.clot.fit = { join: [0, 0, .85, -.22, 0, 0], mesh: [0, 0, .42, -.15, 0, 0], close: [0, 0, 0, -.25, 0, 0], brake: [0, 0, .40, -.10, 0, 0], gene: [0, 0, .46, -.02, 0, 0], new: [0, 0, .36, -.19, 0, 0], default: [0, 0, .28, -.17, 0, 0] };
