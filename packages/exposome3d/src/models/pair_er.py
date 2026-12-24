@@ -99,7 +99,7 @@ if __name__ == '__main__':
         m = solid(fs, Y.min(0) - 1, Y.max(0) + 1, .12, 1500); C_ = np.array([EL[q[1]] for q in a]); m.set(col=C_[tr.query(m.pos)[1]], rough=.42); hold.append(m)
     M['hold'] = join(hold)
     kc = cKDTree(np.array([q[3] for q in at], F))
-    def blur(P): d = kc.query(np.asarray(P, F), k=48, distance_upper_bound=11)[0]; return F(2.2) - np.log(np.maximum(np.exp(-(np.minimum(d, 11) / 3.6) ** 2).sum(1), 1e-6)).astype(F) * F(1.0) - F(1.4)
+    def blur(P): d = kc.query(np.asarray(P, F), k=48)[0]; g = -np.log(np.maximum(np.exp(-(np.minimum(d, 60) / 3.6) ** 2).sum(1), 1e-30)); return (3.6 * (np.sqrt(np.maximum(g + 3.9, 0)) - 1.761)).astype(F)
     if not DRAFT: M['far'] = solid(blur, lo - 2, hi + 2, 1.2, 1900)   # (another such protein, whole, for the dim distance)
     # ---- colours: the skin slate, the pocket's wall deep; the cut face has a picture of its own (what the cut goes through)
     nz = Noise(3); pocket = cKDTree(Y_)

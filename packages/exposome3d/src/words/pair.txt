@@ -1,3 +1,15 @@
 lbl.pair.er = Oestrogen receptor
 lbl.pair.des = Diethylstilbestrol
 lbl.pair.zea = Zearalenone
+ctl.pair.view = View
+ctl.pair.v.lock = In the lock
+ctl.pair.v.genes = Their genes
+ctl.pair.v.both = Side by side
+ctl.pair.key = In the pocket
+ctl.pair.none = Nothing
+ctl.pair.des = Diethylstilbestrol
+ctl.pair.zea = Zearalenone
+ctl.pair.show = Threads
+ctl.pair.all = to every gene they touch
+ctl.pair.same = the 92 they share
+ctl.pair.spun = spun into one

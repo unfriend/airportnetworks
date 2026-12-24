@@ -47,7 +47,7 @@ hin = T(np.array([next(a[4] for a in AT if a[0] == n and a[2] == 'CA') for n in 
 # ------------------------------------------------------------------- the rod --
 A = [a for c in 'ABCDEF' for a in atoms(poly(entry('3GHG'), c))]; X = np.array([a[4] for a in A]); c = X - X.mean(0); _, _, vt = np.linalg.svd(c, full_matrices=False); vt[2] = np.cross(vt[0], vt[1]); X = (c @ vt.T).astype(F); tr = cKDTree(X); say('the rod:', np.ptp(X, axis=0).round().tolist(), 'A,', len(X), 'atoms')
 def rodf(P):
-    d = tr.query(np.asarray(P, F), k=40)[0]; return (-F(2.2) * np.log(np.exp(-((d / F(4.1)) ** 2)).sum(1) + F(1e-9)) + F(.4)).astype(F)
+    d = tr.query(np.asarray(P, F), k=40)[0]; g = -np.log(np.exp(-((d / F(4.1)) ** 2)).sum(1) + F(1e-30)); return (F(4.1) * (np.sqrt(np.maximum(g + F(3.7), 0)) - F(1.876))).astype(F)   # (in angstroms, as the mesher wants it: a field that grows faster than distance leaves holes)
 hr = 2.4 if DRAFT else 1.5; m = solid(rodf, X.min(0) - 13, X.max(0) + 13, hr, 1100 if DRAFT else 2900, e=1.6, least=400); mid = np.exp(-(m.pos[:, 0] / 38) ** 2)[:, None]; end = (1 / (1 + np.exp(-(np.abs(m.pos[:, 0]) - 150) / 12)))[:, None]; m.set(col=lin('#c2b6b4') * (1 - mid) + lin('#a88f9a') * mid, rough=.58); m.at['col'] = (m.at['col'] * (1 - .0 * end) + end * (lin('#d6ccc4') - lin('#c2b6b4'))).astype(F)
 bake(m, Scene([m]), KEY, rays=48 if DRAFT else 128, reach=22, soft=.2, thick=8, eps=.3); m.at['ao'] = np.clip(m.at['ao'], 0, 1) ** 1.4; even(m, 'ao'); even(m, 'key', 2); m.at['key'] = .4 + .6 * m.at['key']; m.pos = (m.pos * U).astype(F); got['rod'] = m
 
@@ -73,4 +73,6 @@ m = join(parts); bake(m, Scene([m]), KEY, rays=48, reach=.12, soft=.2, thick=.02
 # ------------------------------------------------- one that nobody has met --
 import heroes
 heroes.H['new'] = ('Cc1ccc(cc1)C(=O)NC2CCN(CC2)c3ncccn3', '#c9bcaa'); m, mm = heroes.sculpt('new', 5000); m.set(col=np.ones((len(m.pos), 3)) * lin('#cfc3b2') * (.86 + .14 * (m.at['kind'][:, :1] > 1)), rough=.86); got['new'] = m
+for k, m in got.items():   # (a net under the simplifier: no open edge, no face turned inside out)
+    _, w = np.unique(np.round(m.pos, 6), axis=0, return_inverse=True); I = w.reshape(-1)[m.idx]; e = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); _, c = np.unique(e, axis=0, return_counts=True); f_ = np.cross(m.pos[m.idx[:, 1]] - m.pos[m.idx[:, 0]], m.pos[m.idx[:, 2]] - m.pos[m.idx[:, 0]]); say(f'{k}: {(c == 1).sum()} open edges, {((f_ * m.nrm[m.idx].mean(1)).sum(1) < 0).sum()} faces inside out of {m.tris}')
 write('clot_brake', meshes=got, arrays=dict(sugar=np.round(W * 256).astype(np.int16), sugarZ=np.array(el, np.uint8)), meta=dict(U=U, chain=(sug * U).round(4).tolist(), hinge=hin.round(4).tolist(), tip=tip.round(4).tolist(), site=(site * U).round(4).tolist(), rise=round(rise * U, 5), turn=round(float(ang), 4), at=(T(cA) * U).round(4).tolist(), th=(T(cT) * U).round(4).tolist(), rod=round(float(np.ptp(X[:, 0])) * U, 4), gene=at(np.array([.30, .38, .46, .54, .62]) * L).round(4).tolist()))

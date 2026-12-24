@@ -5,7 +5,7 @@
   "gap": {"lock": 0.6, "same": 2.0},
   "ev": [
     {"at": 0, "on": "pair", "what": "show", "dur": 1.2},
-    {"at": 0.3, "on": "genome", "what": "hide", "dur": 1.2},
+    {"at": 1.1, "on": "genome", "what": "hide", "dur": 0.6},
     {"at": 0, "on": "camera", "what": "cam", "set": "pair", "view": "join"},
     {"at": 1.2, "on": "camera", "what": "cam", "set": "pair", "view": "join"},
     {"at": "two+3", "on": "camera", "what": "cam", "set": "pair", "view": "one"},
