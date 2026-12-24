@@ -1,6 +1,6 @@
-# What was measured, laid straight for models/cell.mjs: the walker (dynein with its dynactin on a rail), the hook as it springs, the acid pump, the kinesin, and the rail's own
+# What was measured, laid straight for models/cell.mjs: the walker (dynein with its dynactin on a rail), the hook as it springs, the acid pump, and the rail's own
 # surface as a picture that repeats. Nanometres. Sources and terms: src/notes/cell.md.
-# usage: python -I packages/infection/src/models/cell-atoms.py <folder with the .cif.gz files> <folder to write to> [--only walker,hook,pump,kinesin,rail]
+# usage: python -I packages/infection/src/models/cell-atoms.py <folder with the .cif.gz files> <folder to write to> [--only walker,hook,pump,rail]
 import sys, os, json, math, itertools
 import numpy as np, gemmi
 from scipy.ndimage import gaussian_filter
@@ -70,14 +70,8 @@ if want('hook'):
     save('hook', [np.vstack(rows)], states=states, heads=heads)
 
 # ---- the acid pump (V-ATPase, 6WM2): its foot in the skin (y 0 the skin's middle), its head out in the cell's water (y up)
-if want('pump'):
-    m = model('6WM2'); c = lambda s: np.mean([arr(m, x).mean(0) for x in s], 0); X, R, S, C = atoms(m, [x.name for x in m if len(ca(m, x.name)) > 60]); N = [x.name for x in m if len(ca(m, x.name)) > 60]; ring = c('0123456789'); y = c('ABCDEF') - ring; P = (X - ring) @ frame(y).T * .1; save('pump', [P, R * .1, np.isin([N[k] for k in C], list('ABCDEF')).astype(float) + 2 * np.isin([N[k] for k in C], list('0123456789RQ')).astype(float)])
-# ---- the other motor (kinesin, 4HNA): its two feet 8 nm apart, a stalk of 58 nm that was not measured. x the way it walks, y off the rail
-if want('kinesin'):
-    m = model('4HNA'); t = arr(m, 'B').mean(0) - arr(m, 'A').mean(0); kc = arr(m, 'K').mean(0); y = kc - (arr(m, 'A').mean(0) + arr(m, 'B').mean(0)) / 2; t /= np.linalg.norm(t); y -= t * (y @ t); y /= np.linalg.norm(y); M = np.array([t, y, np.cross(t, y)]); X, R, S, C = atoms(m, ['K']); P = (X - kc) @ M.T * .1; P[:, 1] -= P[:, 1].min(); rows = []
-    for dx, dz in ((-4.1, .4), (4.1, -.4)): rows.append(np.column_stack([P + [dx, 0, dz], R * .1, np.zeros(len(P))]))
-    n = 190; s = np.linspace(0, 1, n); for_ = [np.array([-1 - 16 * w * w + .55 * math.cos(w * 34 + f), 5.5 + 52 * w, .55 * math.sin(w * 34 + f)]) for f in (0, math.pi) for w in s]; rows.append(np.column_stack([for_, np.full(2 * n, .5), np.ones(2 * n)])); save('kinesin', [np.vstack(rows)])
-
+if want('pump'):   # (X, Y, Z: SidK, a germ's protein that was used to hold it still; not ours to show)
+    m = model('6WM2'); c = lambda s: np.mean([arr(m, x).mean(0) for x in s], 0); N = [x.name for x in m if len(ca(m, x.name)) > 60 and x.name not in 'XYZ']; X, R, S, C = atoms(m, N); ring = c('0123456789'); y = c('ABCDEF') - ring; P = (X - ring) @ frame(y).T * .1; save('pump', [P, R * .1, np.isin([N[k] for k in C], list('ABCDEF')).astype(float) + 2 * np.isin([N[k] for k in C], list('0123456789RQ')).astype(float)])
 # ---- the rail's outer face (6DPU, tubulin in its lattice) unrolled: one strand wide, one pair of beads (8.2 nm) long; r g: which way it faces, b: how open it lies, a: 1 on the one kind of bead, 0 on the other
 if want('rail'):
     m = model('6DPU'); X, R, S, C = atoms(m, list('GHIEACFBDJKL')); cc = {c: arr(m, c).mean(0) for c in 'EACFBD'}; p1, p2, p3 = [(cc[a][:2] + cc[b][:2]) / 2 for a, b in ('EF', 'AB', 'CD')]
