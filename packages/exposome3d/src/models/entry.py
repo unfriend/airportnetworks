@@ -185,7 +185,9 @@ def part_grip():
     # where the receptor stands when it comes from its minders: its PAS-B laid on the one of 8QMO (the numbers of the two differ by two)
     H, _ = hold(); ca = lambda S, c: {r: x for r, x in zip(S.r[(S.c == c) & (S.n == 'CA')], S.x[(S.c == c) & (S.n == 'CA')])}; a, b = ca(P['ahrd'], 'B'), ca(H, 'D'); k = [r for r in a if 283 <= r <= 393 and r + 2 in b]; R, t = kabsch(np.array([a[r] for r in k]), np.array([b[r + 2] for r in k])); say('   PAS-B of 8XS8 on that of 8QMO: %.3f nm off, %d residues' % (np.sqrt(((np.array([a[r] for r in k]) @ R.T + t - np.array([b[r + 2] for r in k])) ** 2).sum(1).mean()), len(k)))
     rb, tb = pose(A[A.m == 'W62']); say('   middles', {k: P[k].x.mean(0).round(1) for k in P})
-    return dict(mesh=M, bap=dict(q=quat(rb), p=np.round(tb, 4).tolist()), back=dict(q=quat(R), p=np.round(t, 4).tolist()), up=dict(q=quat(up[0]), p=np.round(up[1], 4).tolist()), down=dict(q=quat(down[0]), p=np.round(down[1], 4).tolist()), unit=round(UNIT * RISE, 4))
+    # (which of its parts the structure with the minders does not show, all before the part that holds the molecule: the third free byte; and the hinge between)
+    q = P['ahrd'][P['ahrd'].n == 'CA']; r = q.r[cKDTree(q.x).query(M['ahrd'].pos, k=3)[1]]; M['ahrd'].at['kind'][:, 2] = 255 * (r < 283).mean(1); hinge = np.round(q.x[(q.r >= 281) & (q.r <= 285)].mean(0), 3).tolist()
+    return dict(mesh=M, hinge=hinge, bap=dict(q=quat(rb), p=np.round(tb, 4).tolist()), back=dict(q=quat(R), p=np.round(t, 4).tolist()), up=dict(q=quat(up[0]), p=np.round(up[1], 4).tolist()), down=dict(q=quat(down[0]), p=np.round(down[1], 4).tolist()), unit=round(UNIT * RISE, 4))
 
 # ================================================================ the gene is read: 5FLM ==
 def part_read():
@@ -275,14 +277,7 @@ def part_nucleus():
     ok = lambda p, R: np.linalg.norm(p) + R * .4 < 11.8 and p[2] < -4.4 - R * .45
     L = fill(K, r, ok, lambda r: np.array([r.uniform(-9.5, 9.5), r.uniform(-9, 9), r.uniform(-10.5, -3)])); return dict(mesh=dict(nuc=nuc), at=L)
 
-def part_pore():
-    """One of the eight spokes of a human nuclear pore's ring (5A9Q, the scaffold as far as it is known there), its axis along z, 0 its middle"""
-    s = gemmi.read_structure(os.path.join(PDB, '5A9Q.cif.gz')); o = list(s.assemblies[0].generators[0].operators); R = np.array(o[1].transform.mat.tolist()); T = np.array(o[1].transform.vec.tolist()) / 10
-    w, v = np.linalg.eig(R); z = np.real(v[:, np.argmin(abs(w - 1))]); A = atoms(s); A = A[A.n == 'CA']; c = np.linalg.lstsq(np.eye(3) - R, T, rcond=None)[0]; c = c + z * ((A.x.mean(0) - c) @ z); u = A.x.mean(0) - c; u = norm(u - z * (u @ z)); A = A.at(np.stack([u, np.cross(z, u), z]), 0, c); q = np.hypot(A.x[:, 0], A.x[:, 1])
-    say('    turn', round(float(np.degrees(np.arccos((np.trace(R) - 1) / 2))), 2), 'reach', q.min().round(1), q.max().round(1), 'z', A.x[:, 2].min().round(1), A.x[:, 2].max().round(1), 'angle', np.degrees(np.arctan2(A.x[:, 1], A.x[:, 0])).min().round(0), np.degrees(np.arctan2(A.x[:, 1], A.x[:, 0])).max().round(0))
-    m = skin(A, 3200, .7, .4, grow=3.4, soft=.35); t = ['#7f8fa6', '#94849f', '#74909a', '#8d8f9c']; k = sorted(set(A.c)); paint(m, A, lambda A: np.array([lin(t[k.index(q) % 4]) for q in A.c]), 3); light(m, [Mesh(m.pos @ B.T, m.idx, m.nrm @ B.T) for B in (np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]) for a in (PI / 4, -PI / 4))], rays=96, reach=14); m.set(key=1.0); return dict(mesh=dict(pore=m))
-
-PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, skin=part_skin, crowd=part_crowd, nucleus=part_nucleus, pore=part_pore)
+PARTS = dict(hold=part_hold, grip=part_grip, read=part_read, skin=part_skin, crowd=part_crowd, nucleus=part_nucleus)
 def get(k, again):
     p = os.path.join(CACHE, f'entry-{k}.pkl')
     if k not in again and os.path.exists(p): return pickle.load(open(p, 'rb'))
