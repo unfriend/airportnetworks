@@ -2810,8 +2810,9 @@ function*cityFans(g){
 const CITY_FINE=[-650,350,2400];
 function*cityParted(g){
  const I=g.index.array,A=g.attributes.position,b=g.userData.box,n=A.count,fine=new Uint8Array(n),id=new I.constructor(I.length);let w=0,cut=0;
- for(let i=0;i<n;i++)fine[i]=[0,1].every(q=>Math.abs((b[0][2*q]+A.array[A.itemSize*i+2*q]/65535*b[1][2*q])*CITY_U-CITY_FINE[q])<CITY_FINE[2]-12)?1:0;yield;
- for(const k of[1,0]){for(let i=0;i<I.length;i+=3)if((fine[I[i]]&fine[I[i+1]]&fine[I[i+2]])===k){id[w++]=I[i];id[w++]=I[i+1];id[w++]=I[i+2];}if(k)cut=w;yield;}
+ const P=A.array,near=(i,q)=>Math.abs((b[0][2*q]+P[A.itemSize*i+2*q]/65535*b[1][2*q])*CITY_U-CITY_FINE[q])<CITY_FINE[2]-12;
+ for(let i=0;i<n;i++){if(i%8192===8191)yield;fine[i]=near(i,0)&&near(i,1)?1:0;}yield;
+ for(const k of[1,0]){for(let i=0;i<I.length;i+=3){if(i%24576===24573)yield;if((fine[I[i]]&fine[I[i+1]]&fine[I[i+2]])===k){id[w++]=I[i];id[w++]=I[i+1];id[w++]=I[i+2];}}if(k)cut=w;yield;}
  g.setIndex(new THREE.BufferAttribute(id,1));return cut;
 }
 function cityGeo(name){
