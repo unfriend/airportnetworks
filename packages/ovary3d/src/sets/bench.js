@@ -10,7 +10,7 @@
 // The picture on the slices and the slide is the page's own, through the page's own shader (sets/stain.js): one picture from the first cut on. All the light here is the lamp's
 // (bLamp: how much of it reaches a place), what the lit table sends back (bFill), and what shows in wet and polished things (bNight: the lamp itself, the table, the window).
 SETS.bench = calmParts(function* (K) {
-  const { THREE, clamp, lerp } = K, set = K.newSet('bench'), fx = FX.of(set), M = MODELS.meta('bench'), G = n => MODELS.geo('bench', n), { W, H, SC, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED } = STAIN();
+  const { THREE, clamp, lerp } = K, set = K.newSet('bench'), fx = FX.of(set), M = MODELS.meta('bench'), G = n => MODELS.geo('bench', n), { W, H, SC, bends: BENDS, glsl: PIC, pane: PANE, own: STAINED, XR: PX } = STAIN();
   const { TY, YE, ZE, X0, X1, Z1, X2, Y2, Z2, FW, FH, SLOPE, WL, LAMP, SX, SZ } = M, OFF = .10, SM = FW / W, TURNS = 4, LS = FH * .93, f = x => x.toFixed(4), v1 = x => ({ value: x }), v4 = (...a) => ({ value: new THREE.Vector4(...a) }), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const own = STAINED('y'), uGo = v4(0, 0, 0, 0), uDye = v4(0, 0, 0, 0), uRib = v1(0), uSl = v1(new THREE.Matrix4()), uSi = v1(new THREE.Matrix4()), uGl = v4(0, 0, 1, 1), uUp = v1(0), uNite = v4(1, 1, 0, 0), uCut = v4(0, 0, 0, 0), gone = v1(0), XF = X1 + .06, ZF = Z1 + .05;
   const sh = new THREE.DataTexture(yield* (function* () { const a = MODELS.arr('bench', 'shade'), d = new Uint8Array(4 * M.NS * M.NT); for (let i = 0; i < M.NS * M.NT; i++) { if (!(i & 8191)) yield; d[4 * i] = a[2 * i]; d[4 * i + 1] = a[2 * i + 1]; d[4 * i + 3] = 255; } return d; })(), M.NS, M.NT, THREE.RGBAFormat); sh.minFilter = sh.magFilter = THREE.LinearFilter; sh.needsUpdate = true;
@@ -204,7 +204,7 @@ float bPool(vec2 p, float go, float si, out float since) {
   // where the ring's followed slide stops, half way through people_pick, is the ring's to say (its api's stop): the bench's slide begins there, the same place, turn and size
   const LIE = { at: [.86, -.38, .12], long: .80 }, S0 = V(0, 0, 0), standQ = new THREE.Quaternion(), upQ = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2);
   const lab = { top: '#0a0c13', low: '#070608', pool: '#17130f', size: 1.3, up: .15 }, page = { top: '#0c0a10', low: '#070609', pool: '#241c24', size: 1.25, up: .02 }, mL = FX.moodOf(lab).slice(), mN = FX.moodOf(page), mE = FX.moodOf({ top: '#04060c', low: '#030408', pool: '#070b15', size: 1.6, up: -.05 }), now = FX.moodOf(lab);   // (page: the page's own; mE: the ring's, which the bench comes after)
-  const BENCH = [deep, body, head, wheel, wax, water, glass, paper, floor, slice], BXR = { at: [.42, -.20, -1.55], big: 1.9, most: 1.0 }, AT0 = [.42, -.20, -1.55], PX = { at: [.62, -.04, -2.5], big: 3.6, most: 1.24 };   // (in a headset: the table a little under your hands, clear of the panel; as the slide comes up, the page's own place)
+  const BENCH = [deep, body, head, wheel, wax, water, glass, paper, floor, slice], BXR = { at: [.42, -.20, -1.55], big: 1.9, most: 1.0 }, AT0 = [.42, -.20, -1.55];   // (in a headset: the table a little under your hands, clear of the panel; as the slide comes up, the page's own place)
   let focus = false, high = true;
   function update(S, t) {
     const inn = clamp(S.bench_in, 0, 1), c = clamp(S.bench_cut, 0, 1), fl = clamp(S.bench_float, 0, 1), on = clamp(S.bench_on, 0, 1), up = clamp(Math.max(S.bench_up, S.bench_lift), 0, 1);
