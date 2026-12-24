@@ -25,16 +25,18 @@ vec4 gAir(vec3 e, vec3 p) { vec3 v = p - e; float d = length(v), ya = max(e.y, 0
   const KEYS = OVARY3D_DATA.KEYS, kindC = KEYS.map(k => { const l = FX.lin(OVARY3D_DATA.col[k]), m = Math.max(...l); return l.map(v => Math.pow(v / m, k === 'albicans' ? 1.1 : 1.45)); });
   // per tree, brought up to date each frame: uJ: the end it chose, how far from the foot its light has come, from where on its light is the kind's, how both ways light up at a fork; uJC: the kind's colour, how bright
   const uJ = { value: Array.from({ length: NT }, () => new THREE.Vector4(-1, 0, 99, 0)) }, uJC = { value: Array.from({ length: NT }, () => new THREE.Vector4(1, 1, 1, 1)) };
+  let trees = null, far = null, half = null, front = Infinity;   // (front: how much of the list stands before the seat)
   // ================================================================ the near trees: one mesh, the night's light worked out once and for all; here only the bark's furrows, the glass, the lamps and the light of the way
   { const g = new THREE.BufferGeometry(), at = new THREE.InterleavedBuffer(MODELS.arr('grove', 'at'), 4), nor = new THREE.InterleavedBuffer(MODELS.arr('grove', 'nor'), 4);
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(at, 3, 0)); g.setAttribute('aS', new THREE.InterleavedBufferAttribute(at, 1, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nor, 3, 0, true)); g.setAttribute('aG', new THREE.InterleavedBufferAttribute(nor, 1, 3, true));
     g.setAttribute('aB', new THREE.BufferAttribute(MODELS.arr('grove', 'uv'), 2)); g.setAttribute('aC', new THREE.BufferAttribute(MODELS.arr('grove', 'col'), 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(MODELS.arr('grove', 'way'), 4)); g.setAttribute('aP', new THREE.BufferAttribute(MODELS.arr('grove', 'up'), 4)); g.setIndex(new THREE.BufferAttribute(MODELS.arr('grove', 'idx'), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-    const m = FX.solid(set, { geo: g, side: THREE.DoubleSide, uniforms: Object.assign({ uJ, uJC, uBark: { value: MODELS.tex('grove', 'bark', { repeat: true }) } }, AIR), head: `GROVE_V
+    { const W = MODELS.arr('grove', 'way'), X = g.index.array, n = I.trees.findIndex(t => t.z > -1.3); front = 0; while (front < X.length && W[4 * X[front]] < n) front += 3; }
+    const bark = fade => { const m = FX.solid(set, { geo: g, side: THREE.DoubleSide, uniforms: Object.assign({ uJ, uJC, uFade: { value: fade }, uBark: { value: MODELS.tex('grove', 'bark', { repeat: true }) } }, AIR), head: `GROVE_V
 ${AIRG}
 varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4 vJ, vJC;
 `, move: `
   { p = position * 0.0004; n = normalize(normal); vec4 J = uJ[int(aW.x + 0.5)]; float way = J.x > aW.y - 0.5 && J.x < aW.z - 0.5 ? 1.0 : J.x > aP.x - 0.5 && J.x < aP.y - 0.5 ? 0.5 : 0.0;
-    vJ = vec4(way, J.yzw); vJC = uJC[int(aW.x + 0.5)]; vB = aB * 0.001; vF = vec2(aP.z / 255.0, aP.w * 0.002); vW = vec4(aS * 0.001, max(aG, 0.0), aC.a, aW.w * 0.001); vLit = aC.rgb * aC.rgb * ${(I.top * NIGHT).toFixed(5)}; }`, last: 'vAir = gAir(eye, vP);', fhead: 'uniform sampler2D uBark;', body: `{
+    vJ = vec4(way, J.yzw); vJC = uJC[int(aW.x + 0.5)]; vB = aB * 0.001; vF = vec2(aP.z / 255.0, aP.w * 0.002); vW = vec4(aS * 0.001, max(aG, 0.0), aC.a, aW.w * 0.001); vLit = aC.rgb * aC.rgb * ${(I.top * NIGHT).toFixed(5)}; if (uAR > 0.5) vLit = vLit * 16.0 + vec3(0.012, 0.011, 0.009) * aC.g; }`, last: 'vAir = gAir(eye, vP);', fhead: 'uniform sampler2D uBark; uniform float uFade;', body: `{
   vec3 N = m.n, q0 = dFdx(vP), q1 = dFdy(vP), b = texture2D(uBark, vB).rgb; vec2 t0 = dFdx(vB), t1 = dFdy(vB); vec3 S = q0 * t1.y - q1 * t0.y, T = q1 * t0.x - q0 * t1.x; float gl = vW.y, k = vF.x * (1.0 - gl) * (1.0 - 0.5 * vW.z), sg = sign(t0.x * t1.y - t1.x * t0.y);
   vec2 sl = (b.rg - 0.5) * 2.0; vec3 N2 = normalize(N - (S * (sl.x / (length(S) + 1e-9)) + T * (sl.y / (length(T) + 1e-9))) * (sg * k * 0.95)); const vec3 M = vec3(-0.1601, 0.1301, -0.9785);
   float l0 = 0.30 + max(dot(N, M) * 0.62 + 0.38, 0.0), l1 = 0.30 + max(dot(N2, M) * 0.62 + 0.38, 0.0), fur = b.b * k, tone = 0.72 + 0.56 * texture2D(uBark, vB * 0.17 + 0.3).b; vec3 c = vLit * (l1 / l0) * (1.0 - 0.80 * fur) * mix(1.0, tone, 1.0 - gl);
@@ -42,18 +44,20 @@ varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4
   // the glass the thin ones are: the night bent through it, its edge a mirror, a thin line of the moon along it
   if (gl > 0.0) { vec3 th = refract(-V, N, 0.70), sk = uAR > 0.5 ? vec3(0.0) : gSky(normalize(th - 0.35 * N)); float sp = pow(max(dot(R, M), 0.0), 26.0); c = mix(c, vLit * 0.5 + sk * (0.22 + 0.60 * nv * nv) + gSky(R) * fr * 1.2 + vec3(0.55, 0.85, 0.85) * sp * 0.24, gl); }
   bool leaf = vW.w < 0.0016 && gl > 0.9; float rib = leaf ? exp2(-abs(vB.x) * 90.0) : 0.0;
-  if (leaf) { vec3 th = uAR > 0.5 ? vec3(0.05, 0.07, 0.07) : gSky(-V); c = (th * 0.75 + vLit * 1.2) * mix(vec3(0.30, 0.86, 0.62), vec3(0.75, 1.0, 0.92), rib) + gSky(R) * fr * 1.6 + vec3(0.55, 0.85, 0.85) * pow(max(dot(R, M), 0.0), 40.0) * 0.5; }
+  if (leaf) { vec3 th = uAR > 0.5 ? vec3(0.20, 0.27, 0.25) : gSky(-V); c = (th * 0.75 + vLit * 1.2) * mix(vec3(0.30, 0.86, 0.62), vec3(0.75, 1.0, 0.92), rib) + gSky(R) * fr * 1.6 + vec3(0.55, 0.85, 0.85) * pow(max(dot(R, M), 0.0), 40.0) * 0.5; }
   c += gSky(R) * (fr * 0.35 * (1.0 - gl) * (1.0 - fur));
   // two lamps: the small square on its way, the large one
   { vec3 al = mix(mix(vec3(0.17, 0.14, 0.11) * (1.0 - 0.75 * fur), vec3(0.05, 0.11, 0.05), vW.z), vec3(0.10), gl), l = uLampA.xyz - vP; float d2 = dot(l, l), i = 1.0 / (d2 + 0.004), nl; l *= inversesqrt(d2); nl = max(dot(N2, l), 0.0) * 0.85 + 0.15 * max(dot(N, l) * 0.5 + 0.5, 0.0); c += uLampC * i * (al * nl + (0.02 + 0.5 * gl) * pow(max(dot(R, l), 0.0), 24.0));
     l = uLampB.xyz - vP; d2 = dot(l, l); i = 1.0 / (d2 + 0.03); l *= inversesqrt(d2); c += uLampD * i * (al * max(dot(N2, l) * 0.8 + 0.2, 0.0) + (0.02 + 0.4 * gl) * pow(max(dot(R, l), 0.0), 18.0)); }
   // the light of the way: out of the bark's furrows, and as a thread in the clear glass; both ways a little at a fork, then one
   if (vJ.x > 0.25) { float s = vW.x, back = vJ.y - s, on = smoothstep(-0.03, 0.01, back), lit = vJ.x > 0.75 ? on * (0.34 + 1.7 * exp(-max(back, 0.0) * 2.4)) : 0.0; lit += vJ.w * exp(-max(-back, 0.0) / 0.26) * step(back, 0.02) * 2.2; vec3 hue = mix(vec3(1.0, 0.60, 0.24), vJC.rgb, smoothstep(-0.12, 0.12, s - vJ.z));
-    float cr = smoothstep(0.30, 0.95, b.b) * mix(1.0, 1.5, vF.x), em = mix(cr * 1.8 + 0.012, leaf ? 0.55 + 1.1 * rib + 0.9 * e * e : pow(nv, 2.5) * 1.5 + 0.30 * e * e + 0.10, gl) * smoothstep(-0.03, 0.16, vP.y); c += mix(hue, vec3(1.0, 0.9, 0.75), 0.25 * gl) * (em * lit * vJC.a); }
+    float cr = smoothstep(0.30, 0.95, b.b) * mix(1.0, 1.5, vF.x), em = mix(cr * 1.8 + 0.012, leaf ? 0.55 + 1.1 * rib + 0.9 * e * e : pow(nv, 2.5) * 0.62 + 0.34 * e * e + 0.10, gl) * smoothstep(-0.03, 0.16, vP.y); c += mix(hue, vec3(1.0, 0.9, 0.75), 0.10 * gl) * (em * lit * vJC.a); }
   if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c) * uA, uA); return; }
-  gl_FragColor = vec4(fxFin(mix(vBk, c * vAir.a + vAir.rgb, uA)), 1.0); return; }` });
-    m.vertexShader = m.vertexShader.replace('GROVE_V', `uniform vec4 uJ[${NT}], uJC[${NT}]; attribute float aS, aG; attribute vec2 aB; attribute vec4 aC, aW, aP;`); m.fragmentShader = m.fragmentShader.replace('GROVE_V', '');
-    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 1; set.group.add(e); }
+  gl_FragColor = vec4(fxFin(c * vAir.a + vAir.rgb), 1.0) * mix(1.0, uA, uFade); return; }` });
+    m.vertexShader = m.vertexShader.replace('GROVE_V', `uniform vec4 uJ[${NT}], uJC[${NT}]; attribute float aS, aG; attribute vec2 aB; attribute vec4 aC, aW, aP;`); m.fragmentShader = m.fragmentShader.replace('GROVE_V', ''); return m; };
+    // while they come and go they are laid over the place behind, which has a picture of its own (a trunk in that place's mean color would stand before it like a cut-out): first how far off each point is, then the nearest alone
+    const add = (m, order) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = order; set.group.add(e); return e; };
+    trees = add(bark(0), 1); far = add(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), -87); far.scale.setScalar(.0004); half = add(FX.over(bark(1)), -86); }
   // ================================================================ who votes for what, for every kind that may win; the way there
   const VOTE = []; { const r = K.rng(5); for (let k = 0; k < 4; k++) { const v = new Uint8Array(NV).fill(k); let left = Math.round(NV * .33); const others = [0, 1, 2, 3].filter(x => x !== k), share = [.45, .33, .22], free = Array.from({ length: NV }, (_, i) => i).filter(i => i).sort(() => r() - .5); let j = 0; others.forEach((o, q) => { for (let m = Math.round(left * share[q]); m > 0; m--) v[free[j++]] = o; }); VOTE.push(v); } }
   const PC = new Float32Array(3);
@@ -116,7 +120,7 @@ varying vec2 vB, vF; varying vec4 vW, vAir; varying vec3 vLit; flat varying vec4
   // your own floor: in a headset the ground lies at your real one, whatever your height
   const down = () => (typeof XR !== 'undefined' && XR.on && GL.world && GL.rig ? clamp(GL.rig.position.y / Math.max(.2, GL.world.scale.y), .8, 2) : EYE);
   function update(S, t) {
-    set.group.position.set(0, -down(), BACK);
+    set.group.position.set(0, -down(), BACK); { const on = S.grove_a === undefined || S.grove_a > .999; trees.visible = on; far.visible = half.visible = !on; trees.geometry.setDrawRange(0, set.tall ? front : Infinity); }   // (a phone held upright looks from further back, from among the trees beside and behind the seat: they would stand before it all)
     const come = clamp(S.grove_in, 0, 1), beads = clamp(S.grove_beads, 0, 1), path = clamp(S.grove_path, 0, 4), climb = clamp(S.grove_climb, 0, 1), vote = clamp(S.grove_vote, 0, 1), kind = clamp(Math.round(S.grove_kind), 0, 3), V = VOTE[kind];
     // the square: it comes from where the page's one square stood, grows and stays, swaying a very little; the way back is the same
     const taken = smooth(clamp((vote - .73) / .22, 0, 1));

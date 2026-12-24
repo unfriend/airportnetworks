@@ -99,21 +99,23 @@ def _seed(s): np.random.seed(s)
 
 
 # ================================================================ the body ==
-# Veils of thin skin, each gathered at a place on the far wall and fanning out from it in folds to a free, wavy edge, as a sheet of bowel's
-# root does (the mesentery); behind them the wall, itself in soft folds; one broad light behind the veils on the left. They hang aslant and
-# lie over one another, no two alike, and nowhere meet in a cleft.
-def fan(S, m, pole, up, a0, a1, t1, r0, r1, folds, amp, seed, nu=420, nv=200, t0=.05, hem=.12, sag=0.):
-    pole = np.array(pole, float); pole /= np.linalg.norm(pole); X = np.cross(up, pole); X /= np.linalg.norm(X); Y = np.cross(pole, X)
-    u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv)); a = np.radians(a0 + (a1 - a0) * u); q = np.stack([np.cos(a) * 1.3, np.sin(a) * 1.3, v * .8], -1)
-    a = a + .20 * noise(q, 1.1, seed, 2) * v; t = t0 + (np.radians(t1) - t0) * v * (1 + hem * noise(np.stack([np.cos(a) * 2, np.sin(a) * 2, 0 * v], -1), 1.1, seed + 3, 1) * v ** 3) * (.80 + .20 * np.sin(np.pi * np.clip(u, 0, 1)) ** .5)
-    n = folds; w = a + .33 * noise(q, 1.6, seed + 5, 2) + .10 * noise(q, 4., seed + 6, 2); own = .55 + .45 * noise(np.stack([a * n / 6.28, 0 * a, 0 * a], -1), 1.1, seed + 7, 1)
-    p = np.sin(w * n) + .45 * np.sin(w * n * 1.83 + 1.3 + 2 * noise(q, 1.3, seed + 8, 1)) * ss(.25, .9, v) + .28 * np.sin(w * n * 3.7 + .4) * ss(.55, 1, v)
-    r = r0 + (r1 - r0) * v ** 1.2 + amp * own * p * (.10 + .90 * v ** .9) * ss(0, .22, v) + .30 * noise(q, 1.2, seed + 9, 2) * v
-    a = a + .35 * amp / r1 * np.cos(w * n) * v   # (a fold leans over: it is no mere wave)
-    D = np.cos(t)[..., None] * pole + np.sin(t)[..., None] * (np.cos(a)[..., None] * X + np.sin(a)[..., None] * Y); V = D * r[..., None]; V[..., 1] -= sag * v ** 2
+# Veils of thin skin that hang from the far wall in folds, as the sheets that hold the bowel do (the mesentery), each with one free, wavy
+# hem; behind them the wall, itself in soft folds; one broad light on the left. They all hang the same way, aslant, and lie over one another
+# as scales do, each at its own distance from you: none cuts through another, no fold runs together to a point and nowhere do two hems meet.
+def veil(S, m, az, el, turn, wide, long, r, folds, amp, seed, nu=520, nv=260):
+    """az, el: where its middle hangs, degrees from ahead to the right and up; turn: how far its way down is turned from plumb"""
+    A, E, T = np.radians([az, el, turn]); c = np.array([np.sin(A) * np.cos(E), np.sin(E), -np.cos(A) * np.cos(E)]); X = np.array([np.cos(A), 0, np.sin(A)]); Y = np.cross(X, c); Y *= np.sign(Y[1] + 1e-9)
+    X, Y = np.cos(T) * X + np.sin(T) * Y, np.cos(T) * Y - np.sin(T) * X
+    u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv)); q = np.stack([u * wide / 40, v * long / 40, u * 0 + seed * 3.1], -1)
+    x = (u - .5) * (.66 + .34 * v) * np.radians(wide) + .16 * noise(q, .9, seed, 2); y = np.radians(long) * (.5 - v) + v ** 3 * (.17 * noise(np.stack([u * wide / 40, 0 * u, 0 * u + seed], -1), 1.1, seed + 3, 2) + .10 * np.sin(2.2 * u * np.pi + seed)); y -= .10 * np.sin(np.pi * u) * v
+    w = (u * folds + .9 * noise(q, .55, seed + 5, 2)) * 2 * np.pi; own = .6 + .4 * noise(np.stack([u * folds, 0 * u, 0 * u], -1), .6, seed + 7, 1)
+    p = np.sin(w) + .42 * np.sin(w * 1.83 + 1.3 + 2 * noise(q, .5, seed + 8, 1)) * ss(.3, .95, v) + .22 * np.sin(w * 3.7 + .4) * ss(.6, 1, v)
+    hold = (ss(0, .20, v) * ss(0, .10, u) * ss(0, .10, 1 - u)) ** .8; R = 9.5 + (r + amp * own * p * (.35 + .65 * v) + .10 * noise(q, .5, seed + 9, 2) - 9.5) * hold
+    x = x + .42 * amp / r * np.cos(w) * (.3 + .7 * v)   # (a fold leans over: it is no mere wave)
+    h = np.hypot(x, y) + 1e-9; V = (np.cos(h)[..., None] * c + (np.sin(h) / h)[..., None] * (x[..., None] * X + y[..., None] * Y)) * R[..., None]
     i = np.arange(nu * nv).reshape(nv, nu); F = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
-    c = 1 + .22 * noise(q, 2.2, seed + 11, 3); edge = ss(.955, .99, v); col = np.stack([c * (1 + .25 * edge), c * (1 + .45 * edge) * (1 + .10 * noise(q, 3, seed + 12, 2)), c * (1 + .40 * edge)], -1)
-    S.add(V.reshape(-1, 3), F, m, col.reshape(-1, 3), np.stack([.5 + .48 * v * np.cos(a), .5 + .48 * v * np.sin(a)], -1).reshape(-1, 2))
+    k = 1 + .20 * noise(q, 1.1, seed + 11, 3); hem = ss(.965, .992, v); col = np.stack([k * (1 + .25 * hem), k * (1 + .45 * hem) * (1 + .10 * noise(q, 1.5, seed + 12, 2)), k * (1 + .40 * hem)], -1)
+    a = seed + (u - .5) * 2.1; S.add(V.reshape(-1, 3), F, m, col.reshape(-1, 3), np.stack([.5 + (.13 + .35 * v) * np.cos(a), .5 + (.13 + .35 * v) * np.sin(a)], -1).reshape(-1, 2))
 
 
 def body():
@@ -121,29 +123,30 @@ def body():
     for k in range(4):
         r = [(.5 + .012 * math.cos(x), .5 + .012 * math.sin(x)) for x in np.random.default_rng(k).random(9) * 6.28]
         tex.append(vessels(40 + k, r, lambda x, y: (x - .5) ** 2 + (y - .5) ** 2 < .235, count=2900))
-    pale, thru, dark = (.43, .215, .205), (.25, .088, .076), (.55, 1.35, 1.2)
+    pale, thru, dark = (.47, .265, .270), (.25, .105, .105), (.55, 1.35, 1.2)
     for k in range(4): S.mat(f'veil{k}', kind=1, col=tuple(np.array(pale) * [.95, 1, 1.05, .9][k]), tau=tuple(np.array(thru) * [1.1, .95, 1., .8][k]), tex=k, dark=dark)
-    S.mat('wall', kind=0, col=(.23, .11, .095))
+    S.mat('wall', kind=0, col=(.22, .095, .100))
     # the wall
     nu, nv = 640, 320; A, E = np.meshgrid(np.linspace(-np.pi, np.pi, nu), np.linspace(-np.pi / 2, np.pi / 2, nv)); D = np.stack([np.sin(A) * np.cos(E), np.sin(E), -np.cos(A) * np.cos(E)], -1)
     q = D + .35 * np.stack([noise(D, 1.4, s, 2) for s in (1, 2, 3)], -1); r = 9.2 * (1 + .10 * noise(q, 1.3, 4, 2)) + .60 * np.sin(9 * (q @ np.array([.5, .55, .67])) + 3 * noise(D, 1.2, 5, 2)) * (.6 + .4 * noise(D, 1.6, 6, 1)) + .10 * noise(q, 7, 7, 2)
     V = D * r[..., None] * np.array([1.05, .80, 1.0]); i = np.arange(nu * nv).reshape(nv, nu); F = np.concatenate([np.stack([i[:-1, :-1], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:]], -1).reshape(-1, 3)])
     uv = np.stack([np.abs((A / (2 * np.pi) + .5) * 4 % 2 - 1), np.abs((E / np.pi + .5) * 2 % 2 - 1)], -1); c = 1 + .25 * noise(D, 2.4, 8, 3); S.add(V.reshape(-1, 3), F, 'wall', np.repeat(c.reshape(-1, 1), 3, 1), uv.reshape(-1, 2))
     # far ones first, each some way before the last
-    fan(S, 'veil3', (-.45, .55, -.95), (0, 1, 0), 90, 300, 96, 9.6, 8.3, 25, .50, 71)            # far off, across the whole front
-    fan(S, 'veil1', (.85, -.50, -.75), (0, 1, 0), 20, 200, 96, 9.4, 7.6, 23, .55, 83)            # far off, up from low on the right
-    fan(S, 'veil2', (-.30, -.95, -.55), (0, 1, 0), -10, 200, 52, 9.0, 7.2, 24, .55, 97)          # under the front, rising to the right
-    fan(S, 'veil0', (.25, -.92, .75), (0, 1, 0), -150, 60, 80, 9.0, 5.6, 22, .55, 101)           # under your feet, from behind
-    fan(S, 'veil1', (.80, .72, -.30), (0, 1, 0), 110, 300, 74, 9.6, 6.6, 19, .62, 23)            # from high on the right
-    fan(S, 'veil0', (-.80, .80, -.05), (0, 1, 0), 40, 260, 100, 9.4, 5.2, 22, .62, 11)           # from high on the left, across the front
-    fan(S, 'veil2', (-.90, -.55, .42), (0, 1, 0), -80, 130, 92, 9.2, 4.7, 21, .55, 31)           # low on the left, rising
-    fan(S, 'veil3', (.95, -.42, .30), (0, 1, 0), 40, 250, 92, 9.2, 4.9, 22, .55, 47)             # on the right and below
-    fan(S, 'veil0', (.35, .75, .85), (0, 1, 0), 60, 300, 84, 9.4, 5.2, 20, .55, 53)              # behind, from above
+    for k, (m, az, el, turn, wide, long, folds, seed) in enumerate([
+        ('veil3', 25, 8, 34, 150, 92, 12, 71), ('veil1', 150, 0, 28, 150, 96, 12, 83), ('veil2', -100, 2, 30, 140, 92, 11, 97), ('veil1', 80, -46, 40, 130, 80, 10, 23), ('veil0', -30, -52, 48, 140, 78, 11, 101),
+        ('veil3', 195, 44, 24, 150, 88, 11, 47), ('veil2', 72, 40, 36, 124, 84, 10, 31), ('veil0', -52, 44, 38, 128, 88, 10, 11), ('veil1', -160, -28, 30, 120, 74, 9, 53)]):
+        r = 8.6 - .50 * k; veil(S, m, az, el, turn, wide, long, r, folds, .034 * r, seed)
     s = S.done(); s['tex'] = np.array(tex)
-    s['lights'] = [dict(at=(-6.6, -.2, -.2), a=(1.0, 0, -3.0), b=(.8, 3.4, .3), cells=(150, 106, 86), both=False), dict(at=(-1.5, 6.0, 1.0), a=(3.0, 0, 0), b=(0, .3, -3), cells=(5, 3.0, 2.9), both=True), dict(at=(6.4, 1.0, -3.6), a=(.8, 0, 3.0), b=(0, 2.4, 0), cells=(6, 3.0, 3.2), both=True)]
-    s['haze'], s['hcol'], s['amb'], s['bounces'] = .03, (1.0, .66, .56), (.0, .0, .0), 3
+    s['lights'] = [dict(at=(-.9, -.9, 2.3), a=(-2.7, 0, -3.1), b=(0, 3.6, .3), cells=(24, 17.2, 16), both=False), dict(at=(-6.6, -.6, -1.8), a=(1.0, 0, -3.0), b=(.8, 3.4, .3), cells=(130, 92, 84), both=True), dict(at=(-1.0, 3.2, 1.0), a=(2.0, 0, 0), b=(0, .2, -2), cells=(3.6, 2.3, 2.5), both=True), dict(at=(2.9, -1.0, -1.2), a=(.4, 0, 2.0), b=(0, 1.6, 0), cells=(2.6, 1.3, 1.6), both=True)]
+    s['haze'], s['hcol'], s['amb'], s['bounces'] = .012, (1.0, .60, .60), (.0, .0, .0), 3
     s['expose'] = .032
     return s
+
+
+def body_air(L, D, d):
+    """what lies between the veils: a rose haze, lit from the left, so the far ones are paler and softer than the near"""
+    l = np.array([-.80, .38, -.46]); c = d @ (l / np.linalg.norm(l)); T = np.exp(-np.maximum(D - 4.0, 0) * .17); H = np.array([.060, .0235, .0235]) * (.16 + 1.25 * np.exp((c - 1) * 1.7))[..., None] + np.array([.0065, .0030, .0026])
+    return L * T[..., None] + H * (1 - T)[..., None]
 
 
 # ======================================================== the reading room ==
@@ -304,7 +307,7 @@ def lab():
 # clear and faint, further than you can reach. Worked out along each line of sight, not by the tracer: light, distance, surface.
 def water(W):
     h, w = W.shape[:2]; r = np.random.default_rng(21); D = W.astype(np.float64); sun = np.array([-.52, .80, .28]); sun /= np.linalg.norm(sun); a = np.cross(sun, [0, 0, 1.]); a /= np.linalg.norm(a); b = np.cross(sun, a)
-    deep, mid, shaft, warm = np.array([.0026, .0052, .0150]), np.array([.0050, .0135, .036]), np.array([.030, .062, .105]), np.array([.130, .062, .024])
+    deep, mid, shaft, warm = np.array([.0026, .0052, .0150]), np.array([.0050, .0135, .036]), np.array([.030, .062, .105]), np.array([.088, .030, .022])
     L = deep + (mid - deep) * ss(-.7, .9, D[..., 1])[..., None]; g = np.zeros((h, w)); n = 40
     for k in range(n):
         t = .8 + 13 * ((k + .5) / n) ** 1.3; P = D * t; q = np.stack([P @ a, P @ b, np.zeros((h, w))], -1); v = ss(.05, .75, noise(q, .34, 3, 2) + .35 * noise(q, 1.1, 5, 2)); g += v * np.exp(-t * .14) * np.exp(np.minimum(P @ sun, 6) * .16 - .5) / n

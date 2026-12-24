@@ -55,6 +55,7 @@ export async function start() {
         return {
           draw(s, dt) { if (s !== null) { if (APP.mode !== 'story') APP.enterStory(0); APP.playing = false; APP.t = narrT(s); } PAGE.wake = 1; window.__now += 1000 * (dt || 0.033); frame(window.__now); if (${!!seat}) seated(APP.mode === 'story' ? storyCam(storyT(APP.t)) : orbit.cur); return st(); },
           busy: () => pageBusy(),
+          turn(l, t) { eye.rotation.set(t * Math.PI / 180, l * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true); },
           explore(set, ctl, turn, tab) {
             if (APP.mode !== 'explore') APP.enterExplore();
             openScene(set, false); X.ctl[set] = {}; for (const k in ctl) { const c = ctlsOf(set).find(x => x.key === k), o = c && c.options.find(o => String(o[0]) === ctl[k] || String(o[1]) === ctl[k]); if (!o) throw Error('no control ' + k + '=' + ctl[k] + ' in ' + set + ': ' + ctlsOf(set).map(c => c.key + '=' + c.options.map(o => o[0]).join('|')).join('  ')); setCtl(set, k, o[0]); }
@@ -67,7 +68,7 @@ export async function start() {
     const wait = ms => p.evaluate(ms => new Promise(r => setTimeout(r, ms)), ms);
     const settle = async s => { let st; for (let i = 0; i < 400; i++) { const o = await p.evaluate(s => { const st = window.__k.draw(s); return { st, busy: window.__k.busy() }; }, s); st = o.st; if (!o.busy && i >= 1) break; await wait(20); } return st; };
     return { p, errors, w, h,
-      at: s => settle(s),
+      at: s => settle(s), turn: (l, t) => p.evaluate(a => window.__k.turn(...a), [l, t]),   // (turn: the headset's eye looks another way)
       async explore(set, ctl = {}, turn = 0, tab = '') { await p.evaluate(a => window.__k.explore(...a), [set, ctl, turn, tab]); return settle(null); },
       close: () => ctx.close() };
   }

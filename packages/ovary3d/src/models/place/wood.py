@@ -20,8 +20,8 @@ BUILD = dict(
     thorn=dict(bole=.95, r=.095, n=38, tall=2.9, gnarl=.52, ang=50, up=.12, droop=.0, tone=(.120, .108, .096), rough=.9),
     willow=dict(bole=1.35, r=.180, n=44, tall=4.4, gnarl=.22, ang=44, up=.22, droop=.55, tone=(.165, .150, .112), rough=.85))
 # the near ones by hand: build, x, z, how large, seed
-NEAR = [('thorn', .98, -2.50, 1., 1), ('beech', -1.95, -3.35, 1.05, 12), ('oak', 2.95, -3.55, 1.0, 13), ('birch', -.42, -4.75, 1.0, 14), ('thorn', -2.75, -1.15, 1.15, 15), ('beech', 2.75, -.55, .92, 16),
-        ('birch', 1.75, -5.6, 1.12, 17), ('oak', -2.35, 2.15, .95, 18), ('birch', 1.45, 2.65, .95, 19), ('willow', -.35, 4.3, .95, 20), ('thorn', 3.3, 1.9, 1.2, 21)]
+NEAR = [('thorn', .98, -2.50, 1., 1), ('beech', -1.95, -3.35, 1.05, 12), ('oak', 2.95, -3.55, 1.0, 13), ('birch', -.42, -4.75, 1.0, 14), ('birch', 1.75, -5.6, 1.12, 17), ('thorn', -2.75, -1.15, 1.15, 15), ('beech', 2.75, -.55, .92, 16),
+        ('oak', -2.35, 2.15, .95, 18), ('birch', 1.45, 2.65, .95, 19), ('willow', -.35, 4.3, .95, 20), ('thorn', 3.3, 1.9, 1.2, 21)]
 
 
 # ================================================================== how one grows ==
@@ -227,8 +227,19 @@ def _open(S, P, N, rays, seed, far, tab, tw, th):
     return O
 
 
+def before(V):
+    """points that would hang before the square (sets/grove.js, SQ), seen from the seat or the page, or within two metres of the seat's eyes"""
+    return int((np.linalg.norm(V - [0, EYE, 0], axis=1) < 2.05).sum()) + int(((np.abs(V[:, 0] + .36) < .60) & (np.abs(V[:, 1] - 1.52) < .50) & (V[:, 2] > -2.15) & (V[:, 2] < 1.6)).sum())
+
+
 def near():
-    return [Tree(b, x, z, s, k, hero=i == 0) for i, (b, x, z, s, k) in enumerate(NEAR)]
+    out = []
+    for i, (b, x, z, s, k) in enumerate(NEAR):   # (those behind the seat a little coarser: all have to fit one u16 list; another is grown in its stead until none of its twigs hangs there)
+        f = .94 if z > 1.5 else 1.
+        t = Tree(b, x, z, s, k, hero=i == 0, fine=f)
+        while i and before(np.concatenate([o['p'] for o in t.pieces])): k += 100; t = Tree(b, x, z, s, k, fine=f)
+        out.append(t)
+    return out
 
 
 def glassy(T, r): return ss(.026, .009, r) if T.build != 'birch' else ss(.020, .007, r)
@@ -236,8 +247,6 @@ def glassy(T, r): return ss(.026, .009, r) if T.build != 'birch' else ss(.020, .
 
 def write_near(out):
     TT = near(); M = [mesh(t) for t in TT]
-    for m in M[1:]:   # (no twig of another tree hangs before the square: sets/grove.js, SQ)
-        q = m['V'][m['F']].mean(1); m['F'] = m['F'][~((np.abs(q[:, 0] + .36) < .62) & (np.abs(q[:, 1] - 1.52) < .52) & (q[:, 2] > -2.2) & (q[:, 2] < -.2))]
     far = scene(); V = np.concatenate([far['V']] + [m['V'] + [0, FLOOR, 0] for m in M]); F = [far['F']]; n = len(far['V'])
     for m in M: F.append(m['F'] + n); n += len(m['V'])
     S = trace.tree(V, np.concatenate(F)); tw, th = 256, 128; a = (np.arange(tw) + .5) / tw * 2 * np.pi - np.pi; e = np.pi / 2 - (np.arange(th) + .5) / th * np.pi; A, E = np.meshgrid(a, e); tab = sky(np.stack([np.sin(A) * np.cos(E), np.sin(E), -np.cos(A) * np.cos(E)], -1)) + np.array([.006, .012, .015]); tab[E < 0] = tab[E < 0] * .35

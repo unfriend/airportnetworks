@@ -26,7 +26,8 @@ def paint(name, w, spp, turns=1, raw=None):
         if f and turns > 1: np.savez(f, **dict(zip('LDNA', [x.astype(np.float16) if i != 1 else x for i, x in enumerate(r)])))
     L, D, N, A = (np.mean([g[i] for g in got], 0, dtype=np.float32) for i in range(4))
     L = trace.smooth(L, D, N, A, own=s.get('own', True)) * s.get('expose', 1.)
-    return (wood.air(L, D, trace.dirs(w, w // 2)[0]) if name[:4] == 'wood' else L), D, N
+    air = wood.air if name[:4] == 'wood' else scenes.body_air if name == 'body' else None
+    return (air(L, D, trace.dirs(w, w // 2)[0]) if air else L), D, N
 
 
 def pack(out, names, size=2048):
@@ -34,13 +35,14 @@ def pack(out, names, size=2048):
     import json
     info = {}
     for n, (q, tris) in names.items():
-        z = np.load(os.path.join(out, n + '.npz')); L, D = np.maximum(z['L'], 0), z['D']; top = float(np.percentile(L.max(-1), 99.8)) * 1.15; v = np.sqrt(np.clip(L / top, 0, None)); v = np.where(v > .8, .8 + .2 * np.tanh((v - .8) / .2), v)
+        z = np.load(os.path.join(out, n + '.npz')); L, D = np.maximum(z['L'], 0) * np.array(GRADE.get(n, (1, 1, 1))), z['D']; top = float(np.percentile(L.max(-1), 99.8)) * 1.15; v = np.sqrt(np.clip(L / top, 0, None)); v = np.where(v > .8, .8 + .2 * np.tanh((v - .8) / .2), v)
         im = Image.fromarray((np.clip(v, 0, 1) * 255 + np.random.default_rng(1).random(v.shape)).clip(0, 255).astype(np.uint8)); im = im if n != 'water' or im.width <= 1024 else im.resize((1024, 512), Image.LANCZOS); im.save(os.path.join(out, n + '.webp'), quality=q, method=6)
         P, F = shell.shell(D, tris); np.round(P * 1000).clip(-32767, 32767).astype('<i2').tofile(os.path.join(out, n + '.pos')); F.astype('<u2').tofile(os.path.join(out, n + '.idx'))
         info[n] = dict(top=round(top, 5), sh=[[round(float(x), 6) for x in r] for r in shell.nine(L)], points=len(P), tris=len(F)); print(n, info[n]['top'], len(P), 'points', len(F), 'triangles', os.path.getsize(os.path.join(out, n + '.webp')) // 1024, 'kB')
     json.dump(info, open(os.path.join(out, 'place.json'), 'w'))
 
 
+GRADE = dict(body=(.86, 1.16, 1.50))   # (rose, not brick)
 PACK = dict(water=(72, 2300), body=(62, 2900), lab=(66, 2900), library=(62, 2900), wood=(60, 2900))   # the picture's quality, the shell's triangles
 if __name__ == '__main__':
     a = sys.argv[1:]; w = int(a[a.index('--w') + 1]) if '--w' in a else 2048; spp = int(a[a.index('--spp') + 1]) if '--spp' in a else 16; turns = int(a[a.index('--turns') + 1]) if '--turns' in a else 1

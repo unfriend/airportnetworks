@@ -10,6 +10,7 @@
 // the motes are drawn, and the scene's light on the floor.
 SETS.place = function (K) {
   const { THREE, clamp, rng } = K, set = K.newSet('place'), META = MODELS.meta('place'), v1 = x => ({ value: x }), v3 = () => ({ value: new THREE.Vector3() }), v4 = (...a) => ({ value: new THREE.Vector4(...a) });
+  const DUSK = '1.12, 0.78, 1.62';   // (what is dark in the old body's light goes to plum, what is lit to ivory)
   const NAMES = ['water', 'body', 'lab', 'library', 'wood'], GO = [0, 1, 2, 3, 4, 3, 1, 3, 1, 0], WALLS = { room: 1, people: 2 }, NM = 90, EYE = 1.35;
   // how each place stands: turn (the picture's own front, degrees), level, the motes' light and size
   const HOW = { water: { level: 1, mote: [.34, .52, .74], size: 1 }, body: { level: 1, mote: [.80, .42, .32], size: .8 }, lab: { level: 1, mote: [.50, .46, .42], size: .5 }, library: { level: 1, mote: [.62, .42, .66], size: .55 }, wood: { level: OVARY3D_DATA.place.night, mote: [.36, .62, .60], size: .8 } };
@@ -36,7 +37,7 @@ void main() {
   vec4 o;
   if (vS.z == 0.0) {
     vec3 d = normalize(vD); float az = atan(d.x, -d.z), h = max(length(d.xz), 1e-4); vec3 t = textureLod(uPic, vec2(0.5 + (az + 0.6 * d.x / h) * 0.15915494, 0.5 - asin(clamp(d.y, -1.0, 1.0)) * 0.31830989), 0.0).rgb;
-    vec3 c = t * t * uTopC; float l = dot(c, vec3(0.42, 0.42, 0.16)); c = mix(c, l * uPale.rgb, uPale.a); if (uFin > 0.5) c = fxCurve(c);
+    vec3 c = t * t * uTopC; float l = dot(c, vec3(0.42, 0.42, 0.16)); c = mix(c, l * mix(vec3(${DUSK}), uPale.rgb, smoothstep(0.03, 0.34, l / uTopC.r)), uPale.a); if (uFin > 0.5) c = fxCurve(c);
     c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * uFin; o = vec4(c, 1.0) * uK;   // (no steps in the dark)
   } else {
     float r = dot(vS.xy, vS.xy); if (r > 1.0) discard; float g = (1.0 - r) * (1.0 - r);
@@ -61,7 +62,7 @@ void main() {
   const mat = (name, first) => new THREE.ShaderMaterial({ name, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, transparent: !first, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: first ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: first ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor,
     uniforms: { uM: { value: new THREE.Matrix4() }, uSpot, uSpotC, uAR: FX.u.uAR, uT: FX.u.uT, uFin: FX.u.uFin, uPic: v1(MODELS.tex('place', first ? 'water' : 'body')), uHow: v4(1, 0, 1, 1), uMote: v4(1, 1, 1, 1), uPale: v4(1, 1, 1, 0), uTopC: v3(), uK: v1(1) } });
   const add = (n, first) => { const m = new THREE.Mesh(g[n], mat(first ? 'fx-place' : 'fx-place-next', first)); m.frustumCulled = false; m.renderOrder = first ? 50 : -90; set.group.add(m); return m; };
-  const A = add('water', true), B = add('body', false), IV = FX.lin('#e9ddc6'), SH = FX.u.uPlace.value, PF = FX.u.uPlaceK.value, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Vector3(), X = { on: '', from: 'water', to: 'water', k: 1 };
+  const A = add('water', true), B = add('body', false), IV = [1.92, 1.30, 1.18], MID = [1.50, 1.00, 1.24], SH = FX.u.uPlace.value, PF = FX.u.uPlaceK.value, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Vector3(), X = { on: '', from: 'water', to: 'water', k: 1 };
   // one mesh as one place: its picture, light, how pale and how dim
   const DIM = [1, 1];
   function dress(m, n, k, L) {
@@ -71,7 +72,7 @@ void main() {
   // nine numbers a colour: the place's light from everywhere, for what fades into it
   function light(n, k, dim, L, start) {
     const s = META[n].sh, pale = n === 'body' ? .82 * L.pale : 0;
-    for (let i = 0; i < 9; i++) { const r = s[i][0] * dim, gg = s[i][1] * dim, b = s[i][2] * dim, l = .42 * r + .42 * gg + .16 * b, v = SH[i]; if (start) v.set(0, 0, 0); v.x += k * (r + (l * IV[0] - r) * pale); v.y += k * (gg + (l * IV[1] - gg) * pale); v.z += k * (b + (l * IV[2] - b) * pale); }
+    for (let i = 0; i < 9; i++) { const r = s[i][0] * dim, gg = s[i][1] * dim, b = s[i][2] * dim, l = .42 * r + .42 * gg + .16 * b, v = SH[i]; if (start) v.set(0, 0, 0); v.x += k * (r + (l * MID[0] - r) * pale); v.y += k * (gg + (l * MID[1] - gg) * pale); v.z += k * (b + (l * MID[2] - b) * pale); }
   }
   // (the wood's near trees are real, sets/grove.js: on the page the painted ones stand where they do, about the seat, through the same glass)
   const stand = (m, n) => { m.uHow.value.x = 1; m.uHow.value.y = n === 'wood' ? 1 : .6; if (n === 'wood') m.uM.value.makeTranslation(0, 0, 2); else m.uM.value.makeTranslation(_p.x, _p.y, _p.z); };
@@ -85,7 +86,7 @@ void main() {
       X.k = Math.min(1, X.k + dt / 1.1); n0 = X.from; n1 = X.to; k = X.k; k = k * k * (3 - 2 * k);
     } else { X.on = ''; const x = clamp(S.place_go || 0, 0, GO.length - 1), i = Math.min(GO.length - 2, Math.floor(x)); n0 = NAMES[GO[i]]; n1 = NAMES[GO[i + 1]]; k = x - i; }
     if (n0 === n1) k = 1;
-    const pg = sets.page, pa = pg && pg.group.visible ? pg.uA.value : 0; L.pale = S.place_pale || 0; L.dim = S.place_dim || 0; L.page = pg && pg.glow !== undefined ? .22 + .78 * pg.glow : .22 + .78 * pa * pa * (3 - 2 * pa);
+    const pg = sets.page, pa = pg && pg.group.visible ? pg.uA.value : 0; L.pale = S.place_pale || 0; L.dim = S.place_dim || 0; L.page = .20 + .80 * pa * pa * (3 - 2 * pa) * (pg && pg.light ? clamp(pg.light.level, 0, 1.2) : 1);
     if (scene) { L.dim = 0; L.pale = scene === 'organ' ? clamp(((S.organ_age || 25) - 38) / 30, 0, 1) : 0; }
     const full = k >= .999, none = k <= .001, main = full ? n1 : n0;
     dress(A, main, 1, L); g[main].setDrawRange(0, g[main].userData.shell);
@@ -102,7 +103,8 @@ void main() {
       const c = GL.camera; _p.copy(c.position).multiplyScalar(.10); const l = _p.length(); if (l > .6) _p.multiplyScalar(.6 / l); _p.subVectors(c.position, _p); _q.identity();
       stand(ua, main); stand(ub, B.userData.n); }
     _e.set(0, 0, -1).applyQuaternion(_q); PF.x = -_e.z; PF.y = _e.x; // (the seat's own turn, for the light)
-    if (ar) { const w = GL.world.position; _e.copy(w).sub(GL.rig.position).applyQuaternion(_q.invert()); uSpot.value.x = _e.x; uSpot.value.z = clamp(_e.z, -3, -.8); const c = FX.u.uPool.value; uSpotC.value.set(c.x, c.y, c.z).multiplyScalar(all * 1.2).addScalar(.012 * all); }
+    if (ar) { const w = GL.world.position; _e.copy(w).sub(GL.rig.position).applyQuaternion(_q.invert()); uSpot.value.x = _e.x; uSpot.value.z = clamp(_e.z, -3, -.8); const c = FX.u.uPool.value; uSpotC.value.set(c.x, c.y, c.z).multiplyScalar(all * Math.min(1.2, .22 / Math.max(.01, c.x, c.y, c.z))).addScalar(.012 * all); }
+    if (sets.grove) sets.grove.tall = !seat && (GL.aspect || 1) < 1;   // (a page taller than wide)
     FX.hide(!ar && A.visible);
   };
   // (the motes alone, when the place's own shell is the first draw: the same lists, another stretch of them)
