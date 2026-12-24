@@ -105,7 +105,7 @@ class Body:
         tip = hd[np.argmax(X1[hd][:, 2])]
         if n == 'you': b.shift = np.array([-X1[tip][0], 0, 0]); X1 = b.level(X, HEADW)
         b.R = R if n != 'you' else np.eye(3); b.Rw = b.Y.as_matrix() @ (Ro.from_rotvec(lvl).as_matrix() @ R); q = b.Y.apply(X1); lips = q[BASE['f'][np.isin(BASE['g'], ['helper-upper-teeth', 'helper-lower-teeth'])].ravel()].mean(0)
-        b.at = (np.array([.162, 1.542, 0]) - q[tip]) if n == 'you' else np.array([-.20, 0, 0]) - np.array([q[tip][0] - .012, 0, lips[2]]); b.dy = b.at[1]; b.X = q + b.at; b.tip = b.X[tip]; b.D = {k: b.s * express(who, k) @ b.Rw.T for k in MORPH}
+        b.at = (np.array([.162, 1.542, 0]) - q[tip]) if n == 'you' else np.array([-.23, 0, 0]) - np.array([q[tip][0] - .012, 0, lips[2]]); b.dy = b.at[1]; b.X = q + b.at; b.tip = b.X[tip]; b.D = {k: b.s * express(who, k) @ b.Rw.T for k in MORPH}
         for k, P_ in (PLAY.items() if n == 'friend' else ()): b.D[k] = b.D[k] + fingers(b.X, 'L', dict(P_)) - b.X
         print(n, 'nose', b.X[tip].round(4), 'crown', b.X[g][:, 1].max().round(3), 'lift', round(float(b.dy), 4), 'lips', (lips + b.at).round(3)); b.N = C.normals(b.X, TF); b.tree = cKDTree(b.X[g]); b.g = g
     def level(b, X, w):
@@ -332,8 +332,9 @@ def person(n, i):
     sk = picked(sk, sk['f'][keep]); chart = sk.pop('chart')
     y_ = b.Y.inv().apply(sk['v'] - np.array([b.at[0], 0, b.at[2]])); w_ = [b.X[RIG['head'][IX['wrist.' + s_]]].mean(0) for s_ in 'LR']; e_ = [b.X[RIG['head'][IX['lowerarm01.' + s_]]].mean(0) for s_ in 'LR']; hid = (sk['rig'][:, 0] < .02) & K.covered(b.coat, y_, .012)
     for w1, e1 in zip(w_, e_): t_ = (sk['v'] - w1) @ unit(e1 - w1); hid |= (t_ > .055) & (np.linalg.norm(sk['v'] - w1, axis=1) < .3) & (sk['rig'][:, 0] < .02) & (np.linalg.norm(sk['v'] - w1 - t_[:, None] * unit(e1 - w1), axis=1) < .08)
-    hid |= (np.abs(y_[:, 0] - b.coat.x0) > .125) & (y_[:, 1] > 1.2); sk = picked(sk, sk['f'][~hid[sk['f']].any(1)])
-    if n == 'friend': sk = thinner(sk, 6400, .3)
+    hid |= (np.abs(y_[:, 0] - b.coat.x0) > .125) & (y_[:, 1] > 1.2) & (y_[:, 2] < .2);   # (the shoulders: a raised hand is further forward)
+    sk = picked(sk, sk['f'][~hid[sk['f']].any(1)])
+    if n == 'friend': sk = thinner(sk, 6700, .3)
     head = [sk]; e = eyes(b); k = len(e['v']); ez = EZ; ex, ey = eyeat(i); head.append(part(b, e['v'], e['f'], EYE, 1, .1, n=e['n'], uv=np.stack([ex + e['uv'][:, 0] * ez, ey + (1 - e['uv'][:, 1]) * ez], 1), rig=allhead(k), D=e['D']))
     e = bound(b, 'teeth/teeth_base/teeth_base.mhclo'); k = len(e['v']); head.append(thinner(part(b, e['v'], e['f'], TEETH, lin('#d9cdb8'), .22, n=e['n'], uv=np.full((k, 2), -1.), rig=allhead(k), D=e['D']), 620)); e = bound(b, 'tongue/tongue01/tongue01.mhclo'); k = len(e['v']); head.append(thinner(part(b, e['v'], e['f'], TEETH, lin('#b0524e'), .3, n=e['n'], uv=np.full((k, 2), -1.), rig=allhead(k), D=e['D']), 260))
     hair = []; W = b.W
