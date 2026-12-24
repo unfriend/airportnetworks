@@ -62,7 +62,7 @@ void main() {
   const mat = (name, first) => new THREE.ShaderMaterial({ name, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, transparent: !first, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: first ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: first ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor,
     uniforms: { uM: { value: new THREE.Matrix4() }, uSpot, uSpotC, uAR: FX.u.uAR, uT: FX.u.uT, uFin: FX.u.uFin, uPic: v1(MODELS.tex('place', first ? 'water' : 'body')), uHow: v4(1, 0, 1, 1), uMote: v4(1, 1, 1, 1), uPale: v4(1, 1, 1, 0), uTopC: v3(), uK: v1(1) } });
   const add = (n, first) => { const m = new THREE.Mesh(g[n], mat(first ? 'fx-place' : 'fx-place-next', first)); m.frustumCulled = false; m.renderOrder = first ? 50 : -90; set.group.add(m); return m; };
-  const A = add('water', true), B = add('body', false), IV = [1.92, 1.30, 1.18], MID = [1.50, 1.00, 1.24], SH = FX.u.uPlace.value, PF = FX.u.uPlaceK.value, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Vector3(), X = { on: '', from: 'water', to: 'water', k: 1 };
+  const A = add('water', true), B = add('body', false), IV = [2.04, 1.26, 1.27], MID = [1.56, .96, 1.28], SH = FX.u.uPlace.value, PF = FX.u.uPlaceK.value, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Vector3(), X = { on: '', from: 'water', to: 'water', k: 1 };
   // one mesh as one place: its picture, light, how pale and how dim
   const DIM = [1, 1];
   function dress(m, n, k, L) {
