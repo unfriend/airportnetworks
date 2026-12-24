@@ -103,7 +103,11 @@ def clouds():
     r = np.random.default_rng(33); H = []; E = AX * .985
     # (free: a way down from the gate, and all along the eye's way out into the open, as wide as it sees near by: the way's keys, src/score.mjs)
     TRAIL = np.array([(0.19, 3.76, 1.42, 0.119), (0.19, 3.67, 1.34, 0.132), (0.19, 3.57, 1.32, 0.157), (0.19, 3.46, 1.36, 0.196), (0.18, 3.32, 1.49, 0.255), (0.18, 3.12, 1.70, 0.337), (0.17, 2.83, 2.01, 0.445), (0.16, 2.44, 2.39, 0.576), (0.15, 1.95, 2.80, 0.721), (0.13, 1.45, 3.19, 0.856), (0.12, 1.03, 3.50, 0.967), (0.11, 0.79, 3.71, 1.042)]); T2 = np.concatenate([TRAIL[:-1] + (TRAIL[1:] - TRAIL[:-1]) * k for k in (0, .5)])
-    def way(p, s): t = max(0, (GATE - p) @ NG); return (t > 1.7 or np.linalg.norm(np.cross(p - GATE, NG)) > .12 + s * .85 + .12 * t) and np.all(np.linalg.norm(T2[:, :3] - p, axis=1) > 1.2 * T2[:, 3] + .66 * s)
+    # (and free before the eye: where the threads fly on ahead of it, and the sight of them. LEAD: every half second from 6.5 s after they are handed over, [s, x, y, z, the view's width], what the set flies them by)
+    PITCH = np.radians([31.6, 32.1, 31.1, 29.0, 26.2, 23.2, 20.1, 17.3, 14.9, 13.1]); AHEAD = [(5.5, .3, -.2), (6, .5, 0), (6.2, .7, .1), (6, .8, .1), (5.6, .85, .1), (5, .8, .05), (4.6, .75, 0), (4.2, .6, -.1), (3.9, .45, -.25), (3.7, .3, -.4)]
+    LEAD = np.array([TRAIL[i, :3] + TRAIL[i, 3] * (np.array([0, -np.sin(a), -np.cos(a)]) * d + np.array([1, 0, 0]) * x + np.array([0, np.cos(a), -np.sin(a)]) * y) for i, (a, (d, x, y)) in enumerate(zip(PITCH, AHEAD))]); np.c_[6.5 + .5 * np.arange(10), LEAD, TRAIL[:10, 3]].astype('f4').tofile(OUT + '/lead.at')
+    SIGHT = np.array([(*(TRAIL[i, :3] * (1 - u) + LEAD[i] * u), TRAIL[i, 3] * (.35 + .35 * u)) for i in range(10) for u in (.25, .4, .55, .7, .85, 1, 1.12)])
+    def way(p, s): t = max(0, (GATE - p) @ NG); return (t > 1.7 or np.linalg.norm(np.cross(p - GATE, NG)) > .12 + s * .85 + .12 * t) and np.all(np.linalg.norm(T2[:, :3] - p, axis=1) > 1.2 * T2[:, 3] + .66 * s) and np.all(np.linalg.norm(SIGHT[:, :3] - p, axis=1) > SIGHT[:, 3] + .60 * s)
     ok = lambda p, s: np.linalg.norm(p / (E - s * .55)) < 1 and np.linalg.norm((p - OPEN[0]) / (OPEN[1] + s * .75)) > 1 and p[2] < .25 + 1.0 * max(0, np.hypot(p[0] / 1.0, p[1] / .8) - 1.8) and np.linalg.norm(p - NUCLEOLUS) > .70 + s * .5 and way(p, s)
     P = np.zeros((0, 3)); S = np.zeros(0)
     def take(p, s, near):

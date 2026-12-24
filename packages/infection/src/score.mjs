@@ -140,7 +140,7 @@ move('cell_acid', 0, ['ride.acid', 0, 5, 1]);
 move('cell_melt', 0, ['ride.spring', .4, 9.5, .7], ['ride.eight', 0, 4, 1]);
 move('cell_go', 0, ['ride.eight', 6, 6, .5], ['copy.gate', 4, 6, 1]);
 move('cell_full', 0, ['copy.hubs', 6, 6, 1]);
-move('core_gate', 0, ['copy.gate', 2.694, 10.5, 1]);   // (from story second 254.0, where the ride's threads (cell) end and the core's begin, at the same places)
+move('core_gate', 0, ['copy.gate', 2.694, 13.145, 1]);   // (from story second 254.0, where the ride's threads (cell) end and the core's begin, at the same places)
 move('core_copy', 0, ['copy.work', 1.2, 7, 1]);
 move('core_net', 0, ['copy.work', 8, 7, 1]);
 move('core_grab', 0, ['copy.hubs', 0, 6, 1]);

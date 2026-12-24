@@ -5,7 +5,7 @@
 SETS.core = function (K) {
   const { THREE } = K, set = K.newSet('core'), f = FX.of(set), L = TRIP.level(set, SETS.core.world), G = L.g, M = MODELS.meta('core'), arr = n => MODELS.arr('core', n), geo = (n, l) => MODELS.geo('core', n, l), lin = FX.lin;
   const v1 = x => ({ value: x }), sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const CARRY = lin(INF_DATA.colours.carry), GATE = M.gate.at, NG = M.gate.n, SECS = 9.55, even = x => .5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, x))) / 3), U = { go: v1(0), copy: v1(0), net: v1(0), grab: v1(0), from: v1(0), far: v1(0), yaw: v1(new THREE.Vector2(1, 0)), boost: v1(1) };
+  const CARRY = lin(INF_DATA.colours.carry), GATE = M.gate.at, NG = M.gate.n, SECS = 11.95, even = x => .5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, x))) / 3), U = { go: v1(0), copy: v1(0), net: v1(0), grab: v1(0), from: v1(0), far: v1(0), yaw: v1(new THREE.Vector2(1, 0)), boost: v1(1) };
   const add = (g, mat, order) => { const e = new THREE.Mesh(g, mat); e.frustumCulled = false; if (order) e.renderOrder = order; G.add(e); return e; };
   // (lines only the corner's program may have: attributes of a set's own)
   const corner = (e, s) => { e.traverse(o => { if (o.material) o.material.vertexShader = o.material.vertexShader.replace('/*own*/', s); }); return e; };
@@ -33,13 +33,16 @@ SETS.core = function (K) {
   const TP = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)), TQ = Array.from({ length: 8 }, () => new THREE.Quaternion()), threadOf = l => add(geo('threads', l), FX.solid(set, { geo: geo('threads', l), rough: .5, wrap: .4, coat: .2, near: NEAR, grain: { tile: 0, scale: .13, bump: .45, col: .2, rough: .15 }, uniforms: { uTP: v1(TP), uTQ: v1(TQ), uCar: v1(new THREE.Vector3(...CARRY)) }, head: 'uniform vec4 uTP[8], uTQ[8]; uniform vec3 uCar;',
     move: 'int ti = int(floor(p.x / 40.0 + 0.5)); p.x -= 40.0 * float(ti); p = uTP[ti].xyz + fxTurn(uTQ[ti], p * (0.001 * uTP[ti].w)); n = fxTurn(uTQ[ti], n); vCol.rgb = mix(vCol.rgb, uCar * (0.10 + 1.25 * dot(vCol.rgb, vec3(0.6))), 0.80);', body: '{ float e = 1.0 - max(dot(m.n, V), 0.0); m.col *= 0.55 + 0.45 * m.open; m.emi = uCar * m.open * (0.035 + 0.30 * e * e * e); }' })), threads = [threadOf(0), threadOf(1)];
   const cq = CARRY.map(c => Math.round(255 * Math.sqrt(c)));
+  const SHOAL = [[.02, .05, 0], [-.42, -.12, .9], [.36, .28, -.6], [-.14, .36, 1.3], [.30, -.24, -1.0], [-.82, .14, .4], [.80, .04, 1.0], [-.28, -.40, -.5]];   // (a loose shoal ahead of the eye, as wide as the view lets it be: across, up, deep; it turns a little as it goes)
   // -- their ways: from where they are handed over, along the gate's axis, down into the room and to rest on a heap
   const cp = arr('copyP'), ca = arr('copyA'), cg = arr('copyG'), cf = arr('copyF'), cn = cf.length, WAYS = [], Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3(), q0 = new THREE.Quaternion();
   for (let i = 0; i < 8; i++) {
     const to = [0, 1, 2].map(c => cp[3 * i + c] / M.place), al = new THREE.Vector3(ca[4 * i], ca[4 * i + 1], ca[4 * i + 2]).normalize(), h0 = .30 + .085 * i, side = [.03 * Math.cos(2.4 * i), 0, .03 * Math.sin(2.4 * i)], lean = new THREE.Vector3(NG[0] + .3 * (hash(i + 11) - .5), NG[1], NG[2] + .3 * (hash(i + 19) - .5)).normalize();
     if (al.dot(D.set(to[0], to[1] - 1, to[2])) > 0) al.negate();
-    const a = GATE, b = GATE.map((v, c) => v - NG[c] * 1.15), m = [to[0] * .55, to[1] + .55, to[2] + .35]; let len = 0, px = a.slice(); for (let k = 1; k <= 24; k++) { const u = k / 24, p = [0, 1, 2].map(c => (1 - u) ** 3 * a[c] + 3 * (1 - u) ** 2 * u * b[c] + 3 * (1 - u) * u * u * m[c] + u ** 3 * to[c]); len += Math.hypot(p[0] - px[0], p[1] - px[1], p[2] - px[2]); px = p; }
-    WAYS.push({ h0, side, lean: new THREE.Quaternion().setFromUnitVectors(Y, lean), t: 2.25 + .47 * i, end: 8.1 + .2 * i, a, b, m, to, len, q: new THREE.Quaternion().setFromUnitVectors(Y, al), go: [0, 1, 2].map(c => cg[4 * i + c] / 127 * 1.2) });
+    const a = GATE, t = 2.25 + .47 * i, v = 1.35 * h0 / t, end = 11.1 + .11 * i, [ox, oy, oz] = SHOAL[i], KT = [t, t + .6], KP = [a, a.map((e, c) => e - NG[c] * v * .6)];
+    for (const l of M.lead) if (l[0] >= 7) { KT.push(l[0]); const c = Math.cos(.35 * (l[0] - 8.5) + .25), s = Math.sin(.35 * (l[0] - 8.5) + .25); KP.push([l[1] + l[4] * .72 * (ox * c - oy * s), l[2] + l[4] * (.72 * (oy * c + ox * s) - .2), l[3] + l[4] * oz]); }
+    KT.push(end); KP.push(to); const KV = KP.map((p, k) => (k === 0 ? NG.map(n => -n * v) : k === KP.length - 1 ? [0, 0, 0] : p.map((e, c) => { const h0 = KT[k] - KT[k - 1], h1 = KT[k + 1] - KT[k]; return (h1 * (e - KP[k - 1][c]) / h0 + h0 * (KP[k + 1][c] - e) / h1) / (h0 + h1); })));
+    WAYS.push({ h0, side, lean: new THREE.Quaternion().setFromUnitVectors(Y, lean), t, end, KT, KP, KV, to, q: new THREE.Quaternion().setFromUnitVectors(Y, al), go: [0, 1, 2].map(c => cg[4 * i + c] / 127 * 1.2) });
   }
 
   // -- the heaps of chromatin: each a picture of one, worn on a net that keeps to its outline and turned to your seat; its light worked out where it lies
@@ -118,13 +121,14 @@ SETS.core = function (K) {
   // where the eight are, sec seconds after they are handed over
   function ride(sec, go, gone) {
     for (let i = 0; i < 8; i++) {
-      const w = WAYS[i], p = TP[i], v = 1.35 * w.h0 / w.t; let tilt = 0;
+      const w = WAYS[i], p = TP[i]; let tilt = 0;
       if (sec <= w.t) { const h = w.h0 * (1 - Math.pow(Math.max(0, sec) / w.t, 1.35)), s = sm((h - .04) / .2); p.set(GATE[0] + NG[0] * h + w.side[0] * s, GATE[1] + NG[1] * h + w.side[1] * s, GATE[2] + NG[2] * h + w.side[2] * s, 1); QV.copy(w.lean).slerp(Q0, 1 - sm((h - .06) / .22)); TQ[i].copy(QV); }
       else {
-        const T = w.end - w.t, u = Math.min(1, (sec - w.t) / T), s = (v * T * (u * u * u - 2 * u * u + u) + w.len * (3 * u * u - 2 * u * u * u)) / w.len, r = 1 - s, a = r * r * r, b = 3 * r * r * s, c = 3 * r * s * s, d = s * s * s, da = 3 * r * r, db = 6 * r * s, dc = 3 * s * s;
-        p.set(a * w.a[0] + b * w.b[0] + c * w.m[0] + d * w.to[0], a * w.a[1] + b * w.b[1] + c * w.m[1] + d * w.to[1], a * w.a[2] + b * w.b[2] + c * w.m[2] + d * w.to[2], 1);
-        P1.set(-da * (w.b[0] - w.a[0]) - db * (w.m[0] - w.b[0]) - dc * (w.to[0] - w.m[0]), -da * (w.b[1] - w.a[1]) - db * (w.m[1] - w.b[1]) - dc * (w.to[1] - w.m[1]), -da * (w.b[2] - w.a[2]) - db * (w.m[2] - w.b[2]) - dc * (w.to[2] - w.m[2])).normalize();
-        QA.setFromUnitVectors(Y, P1); TQ[i].copy(QA).slerp(w.q, sm((s - .6) / .4)); if (go) { p.x += w.go[0] * go; p.y += w.go[1] * go; p.z += w.go[2] * go; } p.w = 1 - gone;
+        const x = Math.min(sec, w.end); let k = 0; while (k < w.KT.length - 2 && x > w.KT[k + 1]) k++;
+        const T = w.KT[k + 1] - w.KT[k], u = (x - w.KT[k]) / T, A = w.KP[k], B = w.KP[k + 1], C = w.KV[k], E = w.KV[k + 1], h1 = u * u * (3 - 2 * u), h2 = T * u * (1 - u) * (1 - u), h3 = -T * u * u * (1 - u), d1 = 6 * u * (1 - u) / T, d2 = (1 - u) * (1 - 3 * u), d3 = u * (3 * u - 2);
+        p.set(A[0] + (B[0] - A[0]) * h1 + C[0] * h2 + E[0] * h3, A[1] + (B[1] - A[1]) * h1 + C[1] * h2 + E[1] * h3, A[2] + (B[2] - A[2]) * h1 + C[2] * h2 + E[2] * h3, 1);
+        P1.set(-(B[0] - A[0]) * d1 - C[0] * d2 - E[0] * d3, -(B[1] - A[1]) * d1 - C[1] * d2 - E[1] * d3, -(B[2] - A[2]) * d1 - C[2] * d2 - E[2] * d3); if (P1.lengthSq() < 1e-8) P1.copy(Y); P1.normalize();
+        QA.setFromUnitVectors(Y, P1); TQ[i].copy(QA).slerp(w.q, sm((sec - w.end + 1.1) / 1)); if (go) { p.x += w.go[0] * go; p.y += w.go[1] * go; p.z += w.go[2] * go; } p.w = 1 - gone;
       }
       tilt = Math.sin(sec * 1.7 + i * 2.1) * .05; QA.setFromAxisAngle(P1.set(1, 0, 0), tilt); TQ[i].multiply(QA);
     }
