@@ -9,6 +9,7 @@
 // All light is worked out in linear light in the shaders here: no three.js lights. A model carries its own baked light, a
 // byte each a corner: how open it lies (ao), how much sky it sees, how much of the key light, how thin it is. On the page the scene is
 // drawn linear into the lens's target (sets/lens.js); in a headset the same shaders end with the film curve themselves (uFin).
+const storyLabels = () => (typeof ST !== 'undefined' && ST.labels) || [];   // (inside LK, ST is its own)
 const LK = (() => {
   const lin = v => (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
   const rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
@@ -161,29 +162,27 @@ void main() {
   gl_FragColor = fin(dusk(veil(c), uA), 1.);
 #endif
 }`;
-  // A surface with a painted cut on it (src/models/paint.py): how much of the blue and of the pink dye each place takes (uH, uE), how high it stands (uZ; 0: a hole)
-  // and what it is (uD: its own kind, and 16 times its district). From these three looks: alive (uLiv, two colours a kind), dyed (uStain 0 to 1: the dyes seep
-  // in; uDye: how much of the blue, of the pink) and as a map of districts (uMap 0 to 1: tile by tile). aN.w: the part of the soft layer below (uLess: what age takes)
+  // A surface with a painted cut on it (src/models/paint.py): its colour (uCo: square roots of linear colours), how high it stands (uZ; 0: a hole)
+  // and what it is (uD: 16 times its district). uMap 0 to 1: the districts take their colours, one after the other. aN.w: the part of the soft layer below (uLess: what age takes)
   const PIC_V = `attribute vec4 aP, aN, aCol, aLit; attribute vec2 aUv; uniform float uS, uLess; uniform vec3 uKey; varying vec2 vU; varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL; ${SWAY}${HAZE}
 void main() { vO = aP.xyz * uS; vU = aUv; vec3 p = vO; p.y -= uLess * aN.w; vec4 mv = modelViewMatrix * vec4(sway(p), 1.); haze(mv); gl_Position = projectionMatrix * mv; vP = mv.xyz; vN = normalMatrix * aN.xyz; vK = normalize(normalMatrix * uKey); vY = normalize(normalMatrix * vec3(0., 1., 0.)); vC = aCol.rgb * aCol.rgb; vL = aLit; }`;
-  const PIC_F = `uniform float uA, uStain, uMap, uBump, uCell; uniform vec2 uDye, uTiles; uniform sampler2D uH, uE, uZ, uD; uniform vec3 uLo[10], uHi[10], uDist[7]; varying vec2 vU; varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL; ${FIN}${LIGHT}
+  const PIC_F = `uniform float uA, uMap, uBump; uniform vec2 uTiles; uniform sampler2D uCo, uZ, uD; uniform vec3 uDist[7]; varying vec2 vU; varying vec3 vO, vN, vP, vC, vK, vY; varying vec4 vL; ${FIN}${LIGHT}
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
 #ifdef DISSOLVE
   if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
 #endif
-  float z = texture2D(uZ, vU).r; if (z < .055) discard; float h = texture2D(uH, vU).r * 1.3, e = texture2D(uE, vU).r * 1.3; int d = int(texture2D(uD, vU).r * 255. + .5), k = d & 15, q = d >> 4;
+  float z = texture2D(uZ, vU).r; if (z < .055) discard; vec3 alb = texture2D(uCo, vU).rgb; alb *= alb;
   vec3 V = normalize(-vP), N = normalize(vN), sx = dFdx(vP), sy = dFdy(vP); if (!gl_FrontFacing) N = -N;
   { vec3 r1 = cross(sy, N), r2 = cross(N, sx); float det = dot(sx, r1), sc = length(vP) / 3.; vec3 g = sign(det) * (dFdx(z) * r1 + dFdy(z) * r2) * uBump; N = normalize(abs(det) * N - g); }
-  float f = smoothstep(.0, .62, e); vec3 live = mix(uLo[k], uHi[k], f) * (1. - .38 * clamp(h, 0., 1.)) * (.74 + .36 * z), alb = live;
-  if (uStain > 0.) { float s = smoothstep(0., .18, uStain * 1.25 - h12(floor(vU * 900.)) * .05 - .5 * vU.y - .02); vec3 t = exp(-(h * uDye.x * vec3(1.22, 1.62, .62) + e * uDye.y * 1.35 * vec3(.075, .56, .33))) * vec3(.93, .90, .92); alb = mix(live, t * .80, s); }
-  if (uMap > 0.) { vec2 c = floor(vU * uTiles); float s = smoothstep(0., .12, uMap * 1.13 - h12(c)); alb = mix(alb, uDist[q] * (.50 + .62 * z) * (1. - .35 * h), s); }
+  alb *= .80 + .26 * z;
+  if (uMap > 0.) { int q = int(texture2D(uD, vU).r * 255. + .5) >> 4; float a = q == 1 ? 0. : q == 4 ? .22 : q == 2 ? .42 : .70, s = smoothstep(a, a + .30, uMap); alb = mix(alb, uDist[q] * (.22 + .95 * dot(alb, vec3(.35, .45, .20))) * 1.25, s * .86); }   // (one district after the other takes its colour; the tissue stays to be seen)
   gl_FragColor = fin(dusk(veil(lit(alb, N, V, vK, vY, vL.x, vL.y, vL.z, .3, vL.w * (.5 + .5 * z))), uA), 1.);
 }`;
   // o: { s, file, pic: the pictures' name, bump, less, look: { stain, map, dye } shared by the parts of a set, tiles: [across, up] }
   // the same with two states side by side in one picture (src/models/aged.py), and when each place turns from the first into the second (uTm: 0 to 1; 1: never): uAge
-  const AGED_F = PIC_F.replace('uniform float uA,', 'uniform sampler2D uTm; uniform float uAge, uFresh; uniform vec3 uNew; uniform float uA,').replace(/float z = texture2D\(uZ, vU\)\.r;/, `float tt = texture2D(uTm, vU).r * 1.0667 - .0167, o = step(tt, uAge * .985); vec2 gx = dFdx(vU) * vec2(.5, 1.), gy = dFdy(vU) * vec2(.5, 1.), vV = vec2(clamp(vU.x, .001, .999) * .5 + .5 * o, vU.y); float z = textureGrad(uZ, vV, gx, gy).r;`).replace('texture2D(uH, vU)', 'textureGrad(uH, vV, gx, gy)').replace('texture2D(uE, vU)', 'textureGrad(uE, vV, gx, gy)').replace('texture2D(uD, vU)', 'textureGrad(uD, vV, gx, gy)').replace('  gl_FragColor', '  if (uFresh > 0.) alb = mix(alb, uNew * (.6 + .5 * z), uFresh * o * smoothstep(.14, .0, uAge - tt));\n  gl_FragColor');
-  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uStain: L.stain, uMap: L.map, uDye: L.dye, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uH: t('h'), uE: t('e'), uZ: t('z'), uD: t('d'), uLo: { value: o.lo }, uHi: { value: o.hi }, uDist: { value: o.dist }, uSway: { value: 0 } }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }); });
+  const AGED_F = PIC_F.replace('uniform float uA,', 'uniform sampler2D uTm; uniform float uAge, uFresh; uniform vec3 uNew; uniform float uA,').replace(/float z = texture2D\(uZ, vU\)\.r;/, `float tt = texture2D(uTm, vU).r * 1.0667 - .0167, o = step(tt, uAge * .985); vec2 gx = dFdx(vU) * vec2(.5, 1.), gy = dFdy(vU) * vec2(.5, 1.), vV = vec2(clamp(vU.x, .001, .999) * .5 + .5 * o, vU.y); float z = textureGrad(uZ, vV, gx, gy).r;`).replace('texture2D(uCo, vU)', 'textureGrad(uCo, vV, gx, gy)').replace('texture2D(uD, vU)', 'textureGrad(uD, vV, gx, gy)').replace('  gl_FragColor', '  if (uFresh > 0.) alb = mix(alb, uNew * (.6 + .5 * z), uFresh * o * smoothstep(.14, .0, uAge - tt));\n  gl_FragColor');
+  const pict = (set, o) => (soft => { const t = c => ({ value: pic(o.file, o.pic + '_' + c) }), L = o.look; return mat(set, PIC_V, o.age ? AGED_F : PIC_F, { ...(o.age ? { uTm: t('t'), uAge: o.age, uFresh: { value: o.fresh || 0 }, uNew: { value: V3(rgb(o.fresh ? '#f3e6d6' : '#ffffff')) } } : {}), uS: { value: o.s || 1 }, uLess: L.less, uMap: L.map, uTiles: { value: new THREE.Vector2(...(o.tiles || [80, 54])) }, uBump: { value: o.bump || .006 }, uCo: t('c'), uZ: t('z'), uD: t('d'), uDist: { value: o.dist }, uSway: { value: 0 }, uRimC: DULL }, { side: o.side, defines: soft ? { DISSOLVE: 1 } : {} }); });
   // balls: a point each, lit as spheres, their edge smoothed by the samples (alphaToCoverage): no depth of their own, so
   // the depth test comes first
   const BALL_V = `attribute vec4 aBall; attribute vec4 aTint; attribute vec2 aLt; uniform float uHalf, uGrow; uniform vec3 uKey; uniform float uRoom[16];
@@ -272,9 +271,10 @@ void main() { vec2 c = gl_PointCoord * 2. - 1.; float d = dot(c, c); if (d > 1.)
   // colour, light and normal are read inside the triangle even where a pixel only touches its edge (centroid): read outside it they give stray blue and black specks.
   // Computers only: in a headset it costs a sixth to a third of the frame (the growth cone 8.6 ms without, 12.3 with; Quest 3, 23 December 2026)
   const INSIDE = ['vC', 'vL', 'vN', 'vQ'], edge = s => !hi() ? s : s.replace(/\bvarying (vec[234]) ([^;]+);/g, (m, t, l) => { const all = l.split(',').map(q => q.trim()), a = all.filter(q => INSIDE.includes(q)), b = all.filter(q => !INSIDE.includes(q)); return (a.length ? `centroid varying ${t} ${a.join(', ')};` : '') + (b.length ? ` varying ${t} ${b.join(', ')};` : ''); });
+  const DULL = { value: V3([.13, .11, .12]) };   // (cut tissue seen along its face: hardly a shine at its edge)
   const mat = (set, v, f, more, o = {}) => { const m = new THREE.ShaderMaterial({ uniforms: uni(set, more), vertexShader: edge(v), fragmentShader: edge(f), defines: o.defines || {}, side: o.side || THREE.FrontSide }); if (o.cover) m.alphaToCoverage = true; if (o.glassy) m.transparent = true; return m; };
   const solid = (set, o = {}) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s || 1 }, uOff: o.off || { value: V3([0, 0, 0]) }, ...o.own, ...o.iris, ...(o.morph ? { uMo: set.uMo } : {}), ...(o.df ? { uDf: { value: o.df } } : {}), ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}), ...(o.pial ? { uPial: { value: o.pial } } : {}), ...(o.fat ? { uFat: { value: o.fat } } : {}), ...(o.grow ? { uGrow: o.grow } : {}) }, { glassy: o.glassy && soft, side: o.side, defines: Object.assign(o.pial ? { PIAL: 1 } : {}, o.grow ? { GROW: 1 } : {}, o.fat ? { FAT: 1 } : {}, o.glassy && soft ? { GLASSY: 1 } : {}, o.iris ? { IRIS: 1 } : {}, o.morph ? { MORPH: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
-  const wallSolid = (set, o) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s }, uOff: { value: V3([0, 0, 0]) }, uLess: o.look.less, uSway: { value: 0 }, uDf: { value: o.df }, uGr: { value: o.grain } }, { defines: soft ? { LESS: 1, DISSOLVE: 1 } : { LESS: 1 } }));
+  const wallSolid = (set, o) => (soft => mat(set, SOLID_V, SOLID_F, { uS: { value: o.s }, uOff: { value: V3([0, 0, 0]) }, uLess: o.look.less, uSway: { value: 0 }, uDf: { value: o.df }, uGr: { value: o.grain }, uRimC: DULL }, { defines: soft ? { LESS: 1, DISSOLVE: 1 } : { LESS: 1 } }));
   const copies = (set, o = {}) => (soft => mat(set, COPY_V, SOLID_F, { uRm: { value: o.room || 0 }, uOff: { value: V3([0, 0, 0]) }, ...o.iris, ...(o.sway === 0 ? { uSway: { value: 0 } } : {}), ...(o.grain !== undefined ? { uGr: { value: o.grain } } : {}) }, { side: o.side, defines: Object.assign(o.bend ? { BEND: 1 } : {}, o.iris ? { IRIS: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) }));
   // file, kind: the molecule; arr: 16 numbers a copy (closeups.py: place 3, group, turn 4, light 4, key, phase, mark, 0); o: { nm (units a nanometre), tum }
   function mols(set, file, kind, arr, o) {
@@ -326,6 +326,34 @@ void main() {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3)); g.setIndex(ix); const ib = new THREE.InstancedInterleavedBuffer(arr, 11); for (const [k, w, at] of [['iA', 4, 0], ['iB', 4, 4], ['iC', 3, 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(ib, w, at)); g.instanceCount = n;
     const u = { uNm: { value: o.nm }, uWag: { value: o.wag === undefined ? 1 : o.wag }, uPin: { value: o.pin || 0 }, uLit: { value: 1 }, uBead: { value: o.bead || 0 } }, m = show(set, new THREE.Mesh(g), soft => mat(set, THR_V, THR_F, u, { side: THREE.DoubleSide, defines: Object.assign(o.bead ? { BEAD: 1 } : {}, o.round ? { ROUND: 1 } : {}, soft ? { DISSOLVE: 1 } : {}) })); m.name = o.name || 'threads'; m.userData.u = u; m.userData.ib = ib; return m;
   }
+  // the app's font, asked for once; true when it is there (or will not come)
+  let fontOk = 0; const font = () => { if (!fontOk) { fontOk = 1; const f = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 40px B612'), document.fonts.load('400 40px B612')]) : Promise.resolve(); f.catch(() => 0).then(() => { fontOk = 2; }); } return fontOk > 1; };
+  // names written into the scene, in light: o: { list: [text, place, how far it leans back (0 upright .. 1 flat)], h: a name's height, col }; on(i, how much)
+  function signs(set, o, par) {
+    const n = o.list.length, CW = 512, CH = 64, cols = 4, rows = Math.ceil(n / cols), cv = document.createElement('canvas'); cv.width = CW * cols; cv.height = CH * rows; const g2 = cv.getContext('2d'); g2.fillStyle = '#000'; g2.fillRect(0, 0, cv.width, cv.height); g2.fillStyle = '#fff'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    o.list.forEach(([t], i) => { let px = 44; g2.font = `700 ${px}px B612, sans-serif`; while (g2.measureText(t).width > CW - 24 && px > 20) g2.font = `700 ${px -= 2}px B612, sans-serif`; g2.fillText(t, (i % cols + .5) * CW, (Math.floor(i / cols) + .53) * CH); });
+    const tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 8; (set.own = set.own || []).push(tx); const A = new Float32Array(4 * n), B = new Float32Array(3 * n), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    o.list.forEach(([, p, l], i) => { A.set([...p, l || 0], 4 * i); B.set([i % cols / cols, Math.floor(i / cols) / rows, 1], 3 * i); }); const bA = new THREE.InstancedBufferAttribute(B, 3); bA.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', bA); g.instanceCount = n;
+    const m = new THREE.Mesh(g, mat(set, `attribute vec4 iA; attribute vec3 iB; uniform vec3 uSz; uniform vec2 uCl; varying vec2 vU; varying float vB; ${HAZE} void main() { float a = iA.w * 1.5708; vec3 p = iA.xyz + vec3(position.x * uSz.x, position.y * uSz.y * cos(a), -position.y * uSz.y * sin(a)); vec4 mv = modelViewMatrix * vec4(p, 1.); haze(mv); gl_Position = projectionMatrix * mv; vU = iB.xy + vec2(position.x + .5, .5 - position.y) * uCl; vB = iB.z * (1. - vHz * .75); if (iB.z < .004) gl_Position = vec4(2., 2., 2., 1.); }`, `uniform float uA; uniform vec3 uCol; uniform sampler2D uTx; varying vec2 vU; varying float vB; ${FIN} void main() { float a = texture2D(uTx, vU).r; if (a < .12) discard; gl_FragColor = vec4(uCol * a * vB * uA * uA, 0.); }`, { uSz: { value: V3([o.h * CW / CH, o.h, 0]) }, uCl: { value: new THREE.Vector2(1 / cols, 1 / rows) }, uCol: { value: V3(rgb(o.col || '#dfe6f4')) }, uTx: { value: tx } }, {})); Object.assign(m.material, ADD, { depthWrite: true }); m.frustumCulled = false; m.renderOrder = 4; m.name = 'names';   // (its depth too: the page's lens would blur it with what lies behind)
+    (par || set.group).add(m);
+    return { m, on(i, v) { B[3 * i + 2] = v; bA.needsUpdate = true; } };
+  }
+  // fine lines that point: from a label's place to what it names, with a dot at the end; drawn out while its label comes, drawn in as it goes. Or a mark of its own (on)
+  //   items: { key: the label's place (anchors), a: from, b: to, dash, dot (its size), w (half its width), col, on: P => 0..1 (else: as the story's label at that place shows) }
+  function pins(set, name, items, par) {
+    const n = items.length, A = new Float32Array(4 * n), B = new Float32Array(4 * n), O = new Float32Array(4 * n), g = new THREE.InstancedBufferGeometry(), q = [0, -1, 0, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], at = [], own = items.map(() => null); let had = -1;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]); items.forEach((e, i) => { A.set([...e.a, e.w || .0016], 4 * i); B.set([...e.b, e.dot === undefined ? .013 : e.dot], 4 * i); O.set([0, ...rgb(e.col || '#e9eef8')], 4 * i); });
+    for (const [k, a] of [['iA', A], ['iB', B], ['iO', O]]) { const t = new THREE.InstancedBufferAttribute(a, 4); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, t); at.push(t); } const D = new Float32Array(items.map(e => e.dash || 0)); g.setAttribute('iD', new THREE.InstancedBufferAttribute(D, 1)); g.instanceCount = n;
+    const m = show(set, new THREE.Mesh(g), soft => mat(set, `attribute vec4 iA, iB, iO; attribute float iD; uniform float uHalf; varying vec3 vC, vD; void main() { vec4 a = modelViewMatrix * vec4(iA.xyz, 1.), b = modelViewMatrix * vec4(iB.xyz, 1.); float o = smoothstep(0., 1., iO.x), sc = length(modelViewMatrix[0].xyz); vC = iO.yzw; vec4 p; if (position.z < .5) { p = mix(b, a, position.x * o); vec3 s = normalize(cross(b.xyz - a.xyz, p.xyz)); p.xyz += s * position.y * max(iA.w * sc, -p.z * .8 / (uHalf * projectionMatrix[1][1])); vD = vec3(position.x * o * length(iB.xyz - iA.xyz) * iD, 0., 0.); } else { p = b; p.xy += position.xy * iB.w * sc * smoothstep(0., .4, o); vD = vec3(position.xy, 1.); } gl_Position = projectionMatrix * p; if (iO.x < .004) gl_Position = vec4(2., 2., 2., 1.); }`, `uniform float uA; varying vec3 vC, vD; ${FIN} void main() { if (vD.z > .5) { float d = length(vD.xy); if (d > 1. || (d > .56 && d < .74)) discard; } else if (vD.x > 0. && fract(vD.x) > .56) discard;
+#ifdef DISSOLVE
+  if (uAr > .5 && grid(gl_FragCoord.xy) >= uA * 1.05) discard;
+#endif
+  gl_FragColor = fin(dusk(vC * .8, uA), 1.); }`, {}, { side: THREE.DoubleSide, defines: soft ? { DISSOLVE: 1 } : {} })); m.name = 'pins'; if (par) par.add(m);
+    // (a place that moves: set its ends with put, then tick)
+    return { m, put(i, a, b) { if (a) A.set(a, 4 * i); if (b) B.set(b, 4 * i); at[0].needsUpdate = at[1].needsUpdate = true; }, tick(P) {
+      const story = typeof APP !== 'undefined' && APP.mode === 'story' && typeof storyT === 'function', ts = story ? storyT(APP.t) : 0; if (story && had !== storyLabels().length) { had = storyLabels().length; items.forEach((e, i) => { own[i] = e.on ? null : storyLabels().filter(L => L.set === name && L.at === e.key); }); }
+      let any = false; for (let i = 0; i < n; i++) { let o = 0; if (items[i].on) o = items[i].on(P); else if (story && own[i]) for (let k = 0; k < own[i].length; k++) { const L = own[i][k]; o = Math.max(o, Math.min(1, Math.max(0, Math.min((ts - L.tIn) / .6, (L.tOut - ts) / .5)))); } O[4 * i] = o; any = any || o > .004; } m.visible = any; if (any) at[2].needsUpdate = true; } };
+  }
   // a mesh of a set that fades: the plain material while the set is whole, the dissolving one between (both compiled at the load)
   function show(set, mesh, make) {
     const a = make(false), b = make(true); mesh.material = a; mesh.userData.alt = [b]; mesh.frustumCulled = false; (set.swap = set.swap || []).push([mesh, a, b]); set.group.add(mesh);
@@ -352,13 +380,13 @@ void main() {
     return ok;
   }
   // pictures packed in a file (WebP), decoded while the story loads (from The living tissue, packages/topo3d on its branch): one number a pixel (R8).
-  // o: { near: numbers that are names, not to be mixed }
+  // o: { near: numbers that are names, not to be mixed; rgb: a colour picture (square roots of linear colours) }
   const PT = {};
   function pics(n, list) {
     let ok = true;
     for (const [k, o] of list) {
       const id = n + '/' + k; let p = PT[id];
-      if (!p) { p = PT[id] = {}; createImageBitmap(new Blob([array(n, k)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.premultiplyAlpha = false; t.format = THREE.RedFormat; t.unpackAlignment = 1; if (o && o.near) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = HI ? 8 : 4; if (o && o.tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; p.t = t; }).catch(e => { p.err = e; }); }
+      if (!p) { p = PT[id] = {}; createImageBitmap(new Blob([array(n, k)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.premultiplyAlpha = false; if (!(o && o.rgb)) t.format = THREE.RedFormat; t.unpackAlignment = 1; if (o && o.near) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; } else t.anisotropy = HI ? 8 : 4; if (o && o.tile) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; p.t = t; }).catch(e => { p.err = e; }); }
       if (p.err) { const e = p.err; delete PT[id]; throw e; }
       if (!p.t) ok = false;
     }
@@ -408,10 +436,10 @@ void main() {
   function frame(t, o) { U.uT.value = t % 5000; U.uFin.value = o.linear ? 0 : 1; U.uAr.value = U.uArV.value = o.ar ? 1 : 0; U.uHalf.value = o.half; U.uExp.value = o.exp === undefined ? 1 : o.exp; U.uDet.value = o.det === undefined ? 1 : o.det; }
   // the finer models are a computer's; a headset and a phone take the lighter ones
   const HI = !/OculusBrowser|Quest|Pico|Wolvic|Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (navigator.deviceMemory || 8) >= 4, hi = () => HI, mol = HI ? 'mols_hi' : 'mols';   // (the molecules' file)
-  return { U, pics, pic, settle, pict, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, wallSolid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; for (const k in PT) { const t = PT[k].t; if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } delete PT[k]; } } };
+  return { U, pics, pic, settle, pict, glows, beams, ADD, OVER, hi, mol, rgb, lin, zoom, need, file: n => F[n].head, array, geo, solid, wallSolid, lamps, copies, copyGeo, turned, sphere, show, mols, row, threads, pins, signs, font, balls, mat, uni, frame, GLSL: { SWAY, FIN, LIGHT, HAZE }, V3, drop() { if (ST.rt) { ST.rt.dispose(); ST.mat.dispose(); ST.rt = null; } ST.list = null; for (const k in F) delete F[k]; for (const k in PT) { const t = PT[k].t; if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } delete PT[k]; } } };
 })();
 // a label that counts along with a set's age: 20 years and the study's share there, the years alone on the way (between the two ends the drawing is no measurement), then 70 and its share
-LK.tell = (set, at, what, domain, age) => { const e = MICRO_DATA.examples.find(x => x.domain === domain), w = (k, ...v) => (typeof T === 'function' ? T(k, ...v) : k); return { at, cls: 'amb', alpha: S => S[set + '_tell'], text: () => { const a = age(); return [w('lbl.years', Math.round((20 + 50 * a) / 5) * 5), ' ' + w('lbl.' + what) + (a < .02 ? ' ' + e.from + ' %' : a > .98 ? ' ' + e.to + ' %' : '')]; } }; };
+LK.tell = (set, at, what, domain, age) => { const e = MICRO_DATA.examples.find(x => x.domain === domain), w = (k, ...v) => (typeof T === 'function' ? T(k, ...v) : k); return { at, cls: 'amb', alpha: S => S[set + '_tell'], text: () => { const a = age(); return [w('lbl.years', Math.round((20 + 50 * a) / 5) * 5), ' ' + w('lbl.' + what) + (a < .02 ? ' ' + Math.round(e.from) + ' %' : a > .98 ? ' ' + Math.round(e.to) + ' %' : '')]; } }; };
 
 // What stands behind: a dark, quiet room. A little cool light high up and far away, warmer and darker towards the floor; in AR (your own room behind it)
 // nothing. k: how much of it shows (a set's `back`).

@@ -9,7 +9,7 @@ from kit import *
 OUT = sys.argv[1] if len(sys.argv) > 1 else '../../data'
 b = open(f'{OUT}/wallpic_hi.bin', 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; H = json.loads(b[8:8 + n]); at = 8 + n
 def pic(k): a = H['arrays'][k]; return np.asarray(Image.open(io.BytesIO(b[at + a['o']:at + a['o'] + a['n']])).convert('L'))
-h, e, d = (pic('front_' + k) for k in 'hed'); NX, NY = 99, 66; cut = lambda a, i, j: a[int(j * a.shape[0] / NY):int((j + 1) * a.shape[0] / NY), int(i * a.shape[1] / NX):int((i + 1) * a.shape[1] / NX)]
+h, e, d = (pic('front_' + k) for k in 'hed'); NX, NY = 103, 70; cut = lambda a, i, j: a[int(j * a.shape[0] / NY):int((j + 1) * a.shape[0] / NY), int(i * a.shape[1] / NX):int((i + 1) * a.shape[1] / NX)]
 D = np.zeros((NY, NX), np.uint8); R = np.zeros((NY, NX), F)
 for j in range(NY):
     for i in range(NX):

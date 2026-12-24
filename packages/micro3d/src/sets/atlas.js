@@ -2,7 +2,7 @@
 // shows (MICRO_DATA.figures.atlas; checked in src/test-data.mjs). They lie roughly as in the body: the head's at the back, the lowest in front.
 //   atlas_up 0 flat slices .. 1 cities; atlas_map: coloured by type of tissue; atlas_type: one type alone (1 to 10, 0 all), atlas_only how much alone; atlas_glow: the streets
 //   atlas_grp: a group of organs stands out: 1 those that change most with age (skin and reproduction), 2 those that change least (nerves and muscles); atlas_lift how much
-//   atlas_pick: one organ (1 to 29, 0 none), atlas_lift how much it stands out; atlas_in: how many of the islands are there (0 to 1, one after another)
+//   atlas_pick: one organ (1 to 29, 0 none), atlas_lift how much it stands out; atlas_names: the names in front of them; atlas_in: how many of the islands are there (0 to 1, one after another)
 const ATLAS = {
   rows: [['Brain', 'Pituitary', 'Minor Salivary Gland', 'Thyroid', 'Esophagus'], ['Lung', 'Heart', 'Artery', 'Breast', 'Skin', 'Spleen'], ['Stomach', 'Liver', 'Pancreas', 'Adrenal Gland', 'Kidney', 'Adipose'], ['Small Intestine', 'Colon', 'Bladder', 'Ovary', 'Fallopian Tube', 'Uterus'], ['Cervix', 'Vagina', 'Prostate', 'Testis', 'Muscle', 'Nerve']],
   // adipose, cardiac muscle, connective, glandular, lining, lymphoid, neuronal, skeletal muscle, smooth muscle, vascular
@@ -29,24 +29,28 @@ SETS.atlas = function (K) {
 #endif
   float r = length(vR); vec3 l = texture2D(uL, vU).rgb, c = vec3(.0065, .0090, .0155) * (1. + .8 * smoothstep(.5, 1., r)) + l * l * uLt * .40; c = mix(c, vec3(.0085, .0115, .0230), vHz); gl_FragColor = fin(dusk(c * vD, uA), 1.); }`, lm, { defines: soft ? { DISSOLVE: 1 } : {} })); disc.name = 'islands'; G.add(disc);
   const pl = Array.from({ length: NO }, (_, i) => { const q = LK.show(set, new THREE.Mesh(LK.copyGeo(base, { iP: Float32Array.of(0, 0, 0), iD: Float32Array.of(0, 1, 0), iS: Float32Array.of(1, .56), iL: Float32Array.of(.9, .9) })), LK.copies(set, { grain: 0, sway: 0 })); q.position.set(home[i][0], home[i][1] - .004, home[i][2]); q.name = 'island'; G.add(q); return q; });
+  // each piece's name in front of it
+  const names = LK.signs(set, { h: .125, list: H.organs.map((o, i) => [typeof T === 'function' ? T('org.' + o.replace(/ /g, '-')) : o, [home[i][0], home[i][1] - .035, home[i][2] + .635], .62]) }, G);
   const GP = ATLAS.grp.map(g => g && H.organs.map(o => g.includes(o))), order = new Uint8Array(NO); ATLAS.rows.flat().forEach((o, i) => (order[H.organs.indexOf(o)] = i)); const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const near = (o, up) => { const h = home[H.organs.indexOf(o)]; return [h[0], h[1] + up, h[2]]; };
+  const HAS = new Uint8Array(NO); let has = -1;   // (which of the organs hold the type of tissue shown alone)
   return Object.assign(set, {
     home, organs: H.organs, doms: H.doms, share: H.share, tiles: n,
     // in how many organs a type of tissue is found
     count: ty => new Set(H.doms.filter(d => d[1] === ty).map(d => d[2])).size,
-    params: { atlas_a: 0, atlas_in: 1, atlas_up: 1, atlas_stain: 1, atlas_map: 1, atlas_type: 0, atlas_only: 0, atlas_glow: 0, atlas_pick: 0, atlas_grp: 0, atlas_lift: 0, atlas_win: 0 },
+    params: { atlas_a: 0, atlas_in: 1, atlas_up: 1, atlas_stain: 1, atlas_map: 1, atlas_type: 0, atlas_only: 0, atlas_glow: 0, atlas_pick: 0, atlas_grp: 0, atlas_lift: 0, atlas_win: 0, atlas_names: 1 },
     update(S) {
       const up = clamp(S.atlas_up, 0, 1), pk = Math.round(S.atlas_pick) - 1, gp = GP[clamp(Math.round(S.atlas_grp), 0, 2)], some = pk >= 0 || gp, li = clamp(S.atlas_lift, 0, 1); u.uUp.value = .36 * up; u.uStain.value = S.atlas_stain; u.uMap.value = clamp(S.atlas_map, 0, 1); u.uGlow.value.set(1.5 * S.atlas_glow, 0, 0); u.uWin.value.x = S.atlas_win * up; u.uType.value.set(Math.round(S.atlas_type), clamp(S.atlas_only, 0, 1));
-      for (let i = 0; i < NO; i++) { const q = ez(S.atlas_in * (NO + 5) / 5 - order[i] / 5), me = i === pk || (gp && gp[i]); g[i].set(q, me ? .12 * li : 0, 1, some && !me ? li * .82 : 0); pl[i].visible = q > .01; pl[i].scale.setScalar(Math.max(q, .01)); ip[4 * i] = home[i][0]; ip[4 * i + 1] = home[i][1] - .002; ip[4 * i + 2] = home[i][2]; ip[4 * i + 3] = q * (some && !me ? 1 - .7 * li : 1); } ia.needsUpdate = true; lm.uLt.value = up * u.uMap.value * (1 - .75 * u.uType.value.y * (u.uType.value.x > 0 ? 1 : 0));
+      if (has !== u.uType.value.x) { has = u.uType.value.x; HAS.fill(0); for (let d = 0; d < H.doms.length; d++) if (H.doms[d][1] === has) HAS[H.doms[d][2]] = 1; }
+      for (let i = 0; i < NO; i++) { const q = ez(S.atlas_in * (NO + 5) / 5 - order[i] / 5), me = i === pk || (gp && gp[i]); g[i].set(q, me ? .16 * li : 0, 1, some && !me ? li * .82 : 0); pl[i].visible = q > .01; pl[i].scale.setScalar(Math.max(q, .01)); ip[4 * i] = home[i][0]; ip[4 * i + 1] = home[i][1] - .002; ip[4 * i + 2] = home[i][2]; ip[4 * i + 3] = q * (some && !me ? 1 - .7 * li : 1); names.on(i, S.atlas_names * q * (some ? (me ? 1 : 1 - .82 * li) : 1) * (u.uType.value.x > 0 && !HAS[i] ? 1 - .85 * u.uType.value.y : 1)); } ia.needsUpdate = true; lm.uLt.value = up * u.uMap.value * (1 - .75 * u.uType.value.y * (u.uType.value.x > 0 ? 1 : 0));
     },
     at: i => { const h = home[i]; return h ? [h[0], h[1] + .52, h[2]] : null; },
     anchors: { ring: near('Artery', .42), layer: near('Skin', .5), one: near('Heart', .5), brain: near('Brain', .5), back: [0, 1.0, -2.2], front: [0, -.5, 2.8] },
-    cam: { ring: [-18, 34, 1.9, ...near('Artery', .06)], layer: [-24, 28, 1.9, ...near('Skin', .10)], one: [-14, 34, 2.0, ...near('Heart', .08)], low: [-30, 14, 4.4, -.8, .05, .6], default: [-10, 34, 8.2, 0, -.1, .25], fly: [-24, 21, 3.6, -.7, 0, .5], right: [22, 22, 3.8, 1.2, 0, .2], top: [0, 66, 8.0, 0, 0, 0], close: [-20, 26, 2.1, 0, .1, 0] },
+    cam: { ring: [-18, 36, 2.2, ...near('Artery', .02)], layer: [-24, 32, 2.2, ...near('Skin', .04)], one: [-14, 36, 2.3, ...near('Heart', .02)], low: [-28, 20, 5.6, -.4, -.05, .6], default: [-10, 34, 9.0, .35, -.1, .25], fly: [-24, 21, 3.6, -.7, 0, .5], right: [22, 22, 3.8, 1.2, 0, .2], top: [0, 66, 8.0, 0, 0, 0], close: [-20, 26, 2.1, 0, .1, 0] },
     // a view of one organ
     near: i => { const h = home[i]; return h ? [-16, 32, 2.0, h[0], h[1] + .08, h[2]] : null; },
     controls: [{ key: 'see', label: 'Show', options: [['map', 'Tissue types'], ['slice', 'Slices'], ['street', 'Streets']] }, { key: 'type', label: 'Tissue', options: [['0', 'All'], ['3', 'Connective'], ['5', 'Lining'], ['4', 'Gland'], ['9', 'Smooth muscle'], ['8', 'Skeletal muscle'], ['2', 'Heart muscle'], ['7', 'Nerve'], ['6', 'Lymph'], ['10', 'Vessels'], ['1', 'Fat']] }],
     explore(c) { const s = c.see === 'slice', t = +c.type; return { atlas_in: 1, atlas_up: s ? 0 : 1, atlas_map: s ? 0 : 1, atlas_glow: c.see === 'street' ? 1 : 0, atlas_type: t, atlas_only: t && !s ? 1 : 0, atlas_win: s ? 0 : .6 }; },
   });
 };
-SETS.atlas.prep = SETS.towers.prep;
+SETS.atlas.prep = () => SETS.towers.prep() && LK.font();

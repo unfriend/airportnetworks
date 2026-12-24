@@ -11,7 +11,7 @@ const XDEF = {
   tow: { first: -1, kind: 'int', ok: i => i === -1 || isTow(i), set: (i, ui) => setTow(i, ui) },
 };
 // the shape of the shared state (the build records it in src/shape.json and refuses a changed shape under the same v)
-const COLLAB_V = 1;
+const COLLAB_V = 2;
 const orgChips = (f = () => true) => ORG.map((o, i) => ({ id: 'org:' + i, label: oName(i), on: X.org === i, col: '#ffb43b', act: () => setOrg(X.org === i ? -1 : i, true) })).filter((c, i) => f(i));
 // an organ's districts, the largest first: [the study's name, its type of tissue, its share of the slice]
 const partsOf = i => { const A = GL.sets.atlas, sh = A && A.share[ORG[i]], n = A && A.organs.indexOf(ORG[i]); return sh ? Object.keys(sh).map(k => [k, A.doms.find(d => d[0] === k && d[2] === n)[1], sh[k]]).sort((a, b) => b[2] - a[2]) : []; };

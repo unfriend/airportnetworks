@@ -30,7 +30,7 @@ def in_a(x, z): return (np.asarray(x) < AX_) & (np.asarray(z) > AZ_)
 def in_b(x, z): return (np.asarray(x) < BX_) & (np.asarray(z) > BZ_)
 
 def _crypts():
-    r = rng(4); P = []; j = 0; dz = PITCH * np.sqrt(3) / 2; z = -ZW - 2 * PITCH
+    r = rng(4); P = []; j = 0; dz = PITCH * np.sqrt(3) / 2; z = ZW - dz * np.ceil((2 * ZW + 2 * PITCH) / dz)
     while z < ZW + 2 * PITCH:
         x = -XW - 2 * PITCH + (j % 2) * PITCH / 2
         while x < XW + 2 * PITCH: P.append((x, z)); x += PITCH
@@ -38,17 +38,19 @@ def _crypts():
     P = np.array(P) + r.normal(0, PITCH * .085, (len(P), 2))
     for _ in range(3):   # (each keeps its distance)
         t = cKDTree(P); d, k = t.query(P, k=2); q = P[k[:, 1]]; v = P - q; P = P + v / np.maximum(d[:, 1:], 1e-6) * np.clip(PITCH * .93 - d[:, 1:], 0, None) * .5
-    n = len(P); lean = r.normal(0, .035, (n, 2)); ph = r.uniform(0, 6.283, (n, 2)); deep = DEEP * r.uniform(.93, 1.03, n); R = R_OUT * r.uniform(.94, 1.05, n); return P, lean, ph, deep, R
+    # (the row in front stands in the cut itself, so that it opens every one of them from the mouth to the foot)
+    front = np.abs(P[:, 1] - ZW) < dz * .4; P[front, 1] = ZW - .0015; n = len(P); lean = r.normal(0, .035, (n, 2)); lean[front] *= [.7, 0]; global AMPZ; AMPZ = np.where(front, .0012, .006); ph = r.uniform(0, 6.283, (n, 2)); deep = DEEP * r.uniform(.93, 1.03, n); R = R_OUT * r.uniform(.94, 1.05, n); return P, lean, ph, deep, R
+AMPZ = None
 CR, LEAN, PHI, LONG, RAD = _crypts()
 CTOP = top(CR[:, 0], CR[:, 1]); FOL = np.array([1.02, 1.70, 1.00]); FR = np.array([.40, .36, .40])   # (the lymph follicle: its middle and its half axes)
 _d = np.hypot((CR[:, 0] - FOL[0]) / .42, (CR[:, 1] - FOL[2]) / .42); LONG = LONG * (1 - .42 * smoothstep(1.05, .25, _d))   # (over it the tubes are short)
 
 def axis(i, y):
     """where tube i's middle is at height y"""
-    u = CTOP[i] - y; return CR[i, 0] + LEAN[i, 0] * u + .006 * np.sin(u * 9 + PHI[i, 0]), CR[i, 1] + LEAN[i, 1] * u + .006 * np.sin(u * 8 + PHI[i, 1])
+    u = CTOP[i] - y; return CR[i, 0] + LEAN[i, 0] * u + .006 * np.sin(u * 9 + PHI[i, 0]), CR[i, 1] + LEAN[i, 1] * u + AMPZ[i] * np.sin(u * 8 + PHI[i, 1])
 def tube(i, y):
     """its outer half width and the half width of its hollow at height y (depth 0 at the mouth)"""
-    u = np.clip(CTOP[i] - y, 0, None) / LONG[i]; R = RAD[i] * (1 + .10 * smoothstep(.7, 1, u)); lum = .0085 + .0045 * (1 - u) + .0205 * np.exp(-(u * LONG[i] / .047) ** 1.35); return R, lum
+    u = np.clip(CTOP[i] - y, 0, None) / LONG[i]; R = RAD[i] * (1 + .10 * smoothstep(.7, 1, u)); lum = .0118 + .0040 * (1 - u) + .0180 * np.exp(-(u * LONG[i] / .047) ** 1.35); return R, lum
 
 CT = cKDTree(CR + LEAN * .3); LIP = .042   # (how round the mouths' lips are)
 HILL = rng(12).normal(0, .0075, len(CR)).clip(-.014, .014)   # (no two hills are of one height)

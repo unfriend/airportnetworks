@@ -41,13 +41,13 @@ class Atlas:
     def add(s, name, w, h):
         if s.x + w > s.w: s.x = 0; s.y += s.h + 4; s.h = 0
         s.P.append((name, s.x, s.y, w, h)); s.x += w + 4; s.h = max(s.h, h); return s
-    def done(s): s.H = int(np.ceil((s.y + s.h) / 16) * 16); s.at = {n: (x, y, w, h) for n, x, y, w, h in s.P}; s.A = [np.zeros((s.H, s.w), F) for _ in range(3)] + [np.zeros((s.H, s.w), np.uint8)]; return s
+    def done(s): s.H = int(np.ceil((s.y + s.h) / 16) * 16); s.at = {n: (x, y, w, h) for n, x, y, w, h in s.P}; s.A = [np.zeros((s.H, s.w), F) for _ in range(3)] + [np.zeros((s.H, s.w), np.uint8), np.zeros((s.H, s.w, 3), F)]; return s
     def paint(s, name, f, rows=64):
         """f(u, v): places for the picture's own 0..1 (v up)"""
         x, y, w, h = s.at[name]; u = (np.arange(w) + .5) / w
         for r in range(0, h, rows):
             v = 1 - (np.arange(r, min(h, r + rows)) + .5) / h; U, V = np.meshgrid(u, v); P = f(U.ravel(), V.ravel()); q = paint.paint(P, s.px[name])
-            for a, b in zip(s.A, q): a[y + r:y + r + len(v), x:x + w] = b.reshape(len(v), w)
+            for a, b in zip(s.A, q): a[y + r:y + r + len(v), x:x + w] = b.reshape((len(v), w) + b.shape[1:])
     def uv(s, name, u, v): x, y, w, h = s.at[name]; e = .5; return np.stack([(x + e + np.clip(u, 0, 1) * (w - 2 * e)) / s.w, (y + e + (1 - np.clip(v, 0, 1)) * (h - 2 * e)) / s.H], 1).astype(F)
 def webp(a, q): b = io.BytesIO(); Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8)).convert('RGB').save(b, 'WEBP', quality=min(q, 100), method=5, lossless=q > 100); return np.frombuffer(b.getvalue(), np.uint8)
 YT = 2.66   # (the pictures' upper edge)
@@ -59,11 +59,6 @@ def rest(name, wmm, hmm, f, kk=None): kk = kk or k; rs[name] = (f, 1 / kk); RS.a
 rest('right', 2 * ZW, YT, P3((XW, 0, ZW), (0, 0, -2 * ZW), (0, YT, 0))); rest('left', 2 * ZW, YT, P3((-XW, 0, -ZW), (0, 0, 2 * ZW), (0, YT, 0)))
 rest('b1', BW := G.BX_ + XW, 1.36, P3((-XW, .62, G.BZ_), (BW, 0, 0), (0, 1.36, 0))); rest('b2', ZW - G.BZ_, 1.36, P3((G.BX_, .62, ZW), (0, 0, -(ZW - G.BZ_)), (0, 1.36, 0)))
 rest('back', 2 * XW, YT, P3((XW, 0, -ZW), (-2 * XW, 0, 0), (0, YT, 0)))
-def skin_top(u, v):   # (just under the surface, down the mouths too)
-    x = (u * 2 - 1) * XW; z = (1 - 2 * v) * ZW; y = G.top(x, z) - .004
-    for _ in range(14): y = np.maximum(y - np.maximum(.0075 - G.air(np.stack([x, y, z], 1))[0], 0) * .9, G.top(x, z) - .16)
-    return np.stack([x, y, z], 1).astype(F)
-rest('top', 2 * XW, 2 * ZW, skin_top)
 rest('a1', AW := G.AX_ + XW, .92, P3((-XW, 1.74, G.AZ_), (AW, 0, 0), (0, .92, 0))); rest('a2', ZW - G.AZ_, .92, P3((G.AX_, 1.74, ZW), (0, 0, -(ZW - G.AZ_)), (0, .92, 0)))
 def fa(u, v): x = -XW + u * AW; z = ZW - v * (ZW - G.AZ_); return np.stack([x, G.floor(x, z) - .012, z], 1).astype(F)
 rest('fa', AW, ZW - G.AZ_, fa); rest('fb', BW, ZW - G.BZ_, lambda u, v: np.stack([-XW + u * BW, np.full(len(u), G.Y_SUB - .045), ZW - v * (ZW - G.BZ_)], 1).astype(F))
@@ -75,19 +70,14 @@ BARE = [i for i in range(len(G.CR)) if (lambda q: G.in_a(q[0] + .012, q[1] - .01
 def half(i): x, z = np.array(G.axis(i, G.Y_MM + .3)); R = float(G.RAD[i]) * 1.15; return i not in BARE and G.in_a(x - R, z + R) and not G.in_b(x - R - .02, z + R + .02) and -XW + R < x < G.AX_ + R and G.AZ_ - R < z < ZW - R
 def cutby(i): x, z = np.array(G.axis(i, G.Y_MM + .3)); R = float(G.RAD[i]) * 1.15; return not G.in_a(x + R, z - R)
 HALF = [i for i in range(len(G.CR)) if half(i)]; say('bare', len(BARE), 'half free', len(HALF), 'cut', sum(map(cutby, BARE)))
-SKINS = [i for i in BARE if G.LONG[i] > .62][:3]
-for n, i in enumerate(SKINS):
-    r_, y_ = profile(i, 60); s_ = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r_), np.diff(y_)))]); s_ /= s_[-1]
-    def skin(u, v, i=i, r_=r_, y_=y_, s_=s_): r = np.interp(v, s_, r_) * .93; y = np.minimum(np.interp(v, s_, y_), G.CTOP[i] - .024); ax, az = G.axis(i, y); t = u * 2 * np.pi; return np.stack([ax + r * np.cos(t), y, az + r * np.sin(t)], 1).astype(F)
-    rest(f'skin{n}', .31, .70, skin, K)
 RS.done(); FR.done(); RS.px = {k_: v[1] for k_, v in rs.items()}
 f_ = f"{TMP}/wall_pics_{'hi' if HI else 'lo'}.npz"
 if KEEP and os.path.exists(f_):
-    z = np.load(f_); FR.A = [z[f'f{i}'] for i in range(4)]; RS.A = [z[f'r{i}'] for i in range(4)]; say('pictures kept')
+    z = np.load(f_); FR.A = [z[f'f{i}'] for i in range(5)]; RS.A = [z[f'r{i}'] for i in range(5)]; say('pictures kept')
 else:
     FR.paint('front', P3((-XW, 0, ZW), (2 * XW, 0, 0), (0, YT, 0))); say('front', FR.w, FR.H)
     for n, (f, px) in rs.items(): RS.paint(n, f)
-    say('the rest', RS.w, RS.H); np.savez(f_, **{f'f{i}': a.astype(np.float16) if i < 3 else a for i, a in enumerate(FR.A)}, **{f'r{i}': a.astype(np.float16) if i < 3 else a for i, a in enumerate(RS.A)})
+    say('the rest', RS.w, RS.H); np.savez(f_, **{f'f{i}': a.astype(np.float16) if i != 3 else a for i, a in enumerate(FR.A)}, **{f'r{i}': a.astype(np.float16) if i != 3 else a for i, a in enumerate(RS.A)})
 
 # ----------------------------------------------------------------- the faces --
 def sheet(name, at, x0, x1, lo, hi, nrm, n=60, atl=RS, rows=3):
@@ -122,7 +112,23 @@ f_ = f"{TMP}/wall_top_{'hi' if HI else 'lo'}.npz"
 if KEEP and os.path.exists(f_): z = np.load(f_); TOPM = Mesh(z['p'], z['i'], z['n'])
 else:
     TOPM = solid(f_top, (-XW - .06, 1.80, -ZW - .06), (XW + .06, 2.70, ZW + .06), .0075 if HI else .0095, 230000 if HI else 74000); np.savez(f_, p=TOPM.pos, i=TOPM.idx, n=TOPM.nrm)
-TOPM = split(TOPM, lambda x, y, z: ~G.in_a(x, z)); TOPM = box(TOPM); p = TOPM.pos; TOPM.set(uv=RS.uv('top', (p[:, 0] + XW) / (2 * XW), (ZW - p[:, 2]) / (2 * ZW))); say('surface', TOPM.tris)
+TOPM = split(TOPM, lambda x, y, z: ~G.in_a(x, z)); TOPM = box(TOPM); p = TOPM.pos; TOPM.set(uv=np.zeros((len(p), 2), F)); say('surface', TOPM.tris)
+
+# ------------------------------------------------- the hollows the cuts open --
+def hollow(i, S, R_):
+    """the inside of a tube from just under its mouth to its foot, seen from within; with it which cuts run through it"""
+    bot = G.CTOP[i] - G.LONG[i]; y0 = bot + G.RAD[i] * 1.1 * .98; y = np.linspace(G.CTOP[i] - .080, y0, R_); r = G.tube(np.full(R_, i), y)[1] * .985; a = np.linspace(0, np.pi / 2, 7)[1:]; y = np.concatenate([y, y0 - r[-1] * np.sin(a)]); r = np.concatenate([r, np.maximum(r[-1] * np.cos(a), 1e-4)]); ax, az = G.axis(np.full(len(y), i), y)
+    w = np.array([(np.abs(az - ZW) < r).any() and ax.mean() > G.AX_ - .02, (np.abs(az + ZW) < r).any(), (np.abs(ax - XW) < r).any(), (np.abs(ax + XW) < r).any() and az.mean() < G.AZ_ + .02, (np.abs(az - G.AZ_) < r).any() and ax.mean() < G.AX_, (np.abs(ax - G.AX_) < r).any() and az.mean() > G.AZ_])
+    if not w.any(): return None
+    t = np.linspace(0, 2 * np.pi, S + 1); c, s_ = np.cos(t), np.sin(t); X = np.stack([ax[:, None] + r[:, None] * c, np.broadcast_to(y[:, None], (len(y), S + 1)), az[:, None] + r[:, None] * s_], -1); N = np.stack([np.broadcast_to(-c, X.shape[:2]), np.zeros(X.shape[:2]), np.broadcast_to(-s_, X.shape[:2])], -1); q = (np.arange(len(y) - 1)[:, None] * (S + 1) + np.arange(S)).ravel(); q2 = S + 1
+    ln = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(y)))]); B = lambda v: np.broadcast_to(v[:, None], X.shape[:2]).ravel(); m = Mesh(X.reshape(-1, 3).astype(F), np.concatenate([np.stack([q, q + 1, q + q2], 1), np.stack([q + 1, q + q2 + 1, q + q2], 1)]), N.reshape(-1, 3).astype(F))
+    if (np.cross(m.pos[m.idx[0, 1]] - m.pos[m.idx[0, 0]], m.pos[m.idx[0, 2]] - m.pos[m.idx[0, 0]]) @ m.nrm[m.idx[0, 0]]) < 0: m.idx = m.idx[:, ::-1]
+    m.set(uv=np.stack([np.broadcast_to(t / (2 * np.pi) * .30, X.shape[:2]).ravel(), B(ln * 1.25 / 1.6)], 1).astype(F), col=np.stack([B(np.clip(.5 + .5 * ln / ln[-1], 0, 1)), B(0 * ln), B(0 * ln + (i * .61803) % 1)], 1).astype(F))
+    if w[4]: m = clip(m, (0, 0, 1), G.AZ_)
+    if w[5]: m = clip(m, (-1, 0, 0), -G.AX_)
+    m = box(m); return m if len(m.idx) else None
+HOL = {i: h_ for i in range(len(G.CR)) for h_ in [hollow(i, 26 if HI else 14, 40 if HI else 14)] if h_ is not None}; say('hollows', len(HOL))
+_, j_, d_, dp_ = G.air(TOPM.pos[TOPM.idx].mean(1)); TOPM.idx = TOPM.idx[~(np.isin(j_, list(HOL)) & (dp_ > .092) & (d_ < .034))]; TOPM = tidy(TOPM)
 
 # --------------------------------------------------------------- free tubes --
 def tower(i, n, S, R_):
@@ -131,7 +137,7 @@ def tower(i, n, S, R_):
     t = np.linspace(0, 2 * np.pi, S + 1); ax, az = G.axis(np.full(len(y), i), y); wob = 1 + .035 * nz(np.stack([np.cos(t)[None] * 2 + i, y[:, None] * 22 + 0 * t[None], np.sin(t)[None] * 2 + 0 * y[:, None]], -1).astype(F) if False else np.stack(np.broadcast_arrays(np.cos(t)[None] * 1.5 + i * 3.1, y[:, None] * 20, np.sin(t)[None] * 1.5), -1).astype(F), 1.)
     X = ax[:, None] + r[:, None] * wob * np.cos(t); Z = az[:, None] + r[:, None] * wob * np.sin(t); pos = np.stack([X, np.broadcast_to(y[:, None], X.shape), Z], -1); dr, dy = np.gradient(r), np.gradient(y); l = np.maximum(np.hypot(dr, dy), 1e-9); nrm = np.stack([(dy / l)[:, None] * np.cos(t), np.broadcast_to((-dr / l)[:, None], X.shape), (dy / l)[:, None] * np.sin(t)], -1); w_ = S + 1; q = (np.arange(len(y) - 1)[:, None] * w_ + np.arange(S)).ravel()
     ln = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), np.diff(y)))]); dep = np.concatenate([0 * s, [0, 0, 0, .04, .14, .42, .80, 1.]]); uu = np.broadcast_to(t / (2 * np.pi), X.shape); B = lambda v: np.broadcast_to(v[:, None], X.shape).ravel(); return Mesh(pos.reshape(-1, 3), np.concatenate([np.stack([q, q + w_, q + 1], 1), np.stack([q + 1, q + w_, q + w_ + 1], 1)]), nrm.reshape(-1, 3)).set(uv=np.stack([uu.ravel(), B(ln / 1.6)], 1).astype(F), col=np.stack([B(dep), B(0 * dep), B(0 * dep + (i * .61803) % 1)], 1).astype(F))   # (once round, and the way along it: its skin of cells, sets/wall.js)
-TOW = join([tower(i, k_ % 3, 22 if HI else 12, 38 if HI else 22) for k_, i in enumerate(BARE + HALF)]); say('tubes', len(BARE), TOW.tris)
+TOW = join([tower(i, k_ % 3, 22 if HI else 12, 38 if HI else 22) for k_, i in enumerate(BARE + HALF)] + list(HOL.values())); say('tubes', len(BARE), TOW.tris)
 
 # ------------------------------------------------- the net of fine vessels --
 r = rng(21); at = np.array([np.array(G.axis(i, np.array(2.2))) for i in range(len(G.CR))]); V = Voronoi(at); FINE = []; S_ = 6 if HI else 4; ok = lambda q: (-XW + .012 < q[0] < G.AX_ - .006) and (G.AZ_ + .006 < q[1] < ZW - .012) and not (q[0] < G.BX_ - .02 and q[1] > G.BZ_ + .02)
@@ -159,7 +165,24 @@ for C, w, kd in G.VES:
     if ((C[:, 0] < G.BX_ + .15) & (C[:, 2] > G.BZ_ - .15)).any(): PIPE.append(pipe(C, w, kd, (22 if HI else 14) if w > .03 else 10 if HI else 6))
     if w > .036: wl = (.30 * w + .006) if kd == 0 else (.085 * w + .005) if kd == 1 else .0035; INN.append(pipe(C, w - wl + .001, kd, 22 if HI else 14, True))
 def inside_b(m): return clip(clip(clip(clip(clip(m, (1, 0, 0), G.BX_ + .001), (0, 0, -1), -G.BZ_ + .001), (-1, 0, 0), XW), (0, 0, 1), ZW), (0, 1, 0), 1.86)
-PIPE = inside_b(join(PIPE)); INN = box(join(INN)); near = lambda v, w: np.abs(v - w) < .16; INN = split(INN, lambda x, y, z: (near(z, ZW) | near(z, -ZW) | near(x, XW) | near(x, -XW) | ((x < G.BX_ + .02) & near(z, G.BZ_)) | ((z > G.BZ_ - .02) & near(x, G.BX_))) & ~G.in_b(x - 1e-3, z + 1e-3)); say('pipes', PIPE.tris, INN.tris)
+# where the step's open sides cut a vessel: the ring of its wall
+def rings(C, w, wl, kd):
+    n = 28 if HI else 16; a, b = (tube(C, r_, n, caps=False).pos.reshape(len(C), -1, 3) for r_ in (w, w - wl)); o = []
+    for ax_, d, nn in ((0, -XW, (-1, 0, 0)), (2, ZW, (0, 0, 1))):
+        L = []
+        for q in (a, b):
+            s = q[:, :, ax_] - d; k = np.argmax(np.sign(s[:-1]) != np.sign(s[1:]), 0); j = np.arange(q.shape[1])
+            if (np.sign(s[k, j]) == np.sign(s[k + 1, j])).any(): break
+            t = (s[k, j] / (s[k, j] - s[k + 1, j]))[:, None]; L.append(q[k, j] * (1 - t) + q[k + 1, j] * t)
+        if len(L) < 2: continue
+        m_ = L[0].mean(0)
+        if not (m_[0] < G.BX_ and m_[2] > G.BZ_): continue
+        for (u0, u1, k_) in ((0, .30, 5.), (.30, 1, 4.)) if kd == 0 else ((0, 1, 5.),):
+            P_ = np.concatenate([L[0] * (1 - u0) + L[1] * u0, L[0] * (1 - u1) + L[1] * u1]); N_ = len(L[0]); i = np.arange(N_); j = (i + 1) % N_; T_ = np.concatenate([np.stack([i, j, i + N_], 1), np.stack([j, j + N_, i + N_], 1)]); m = Mesh(P_, T_, np.tile(F([nn]), (len(P_), 1)))
+            c_n = np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]]) @ np.asarray(nn); m.idx = np.where((c_n < 0)[:, None], m.idx[:, ::-1], m.idx); o.append(m.set(kind=k_))
+    return o
+RING = [m for C, w, kd in G.VES if w > .036 for m in rings(np.asarray(C), w, (.30 * w + .006) if kd == 0 else (.085 * w + .005) if kd == 1 else .0035, kd)]; say('rings', len(RING))
+PIPE = inside_b(join(PIPE)); PIPE = join([PIPE] + RING); INB = split(inside_b(join(INN)), lambda x, y, z: (x < -XW + .5) | (z > ZW - .5)); INN = box(join(INN)); near = lambda v, w: np.abs(v - w) < .16; INN = split(INN, lambda x, y, z: (near(z, ZW) | near(z, -ZW) | near(x, XW) | near(x, -XW) | ((x < G.BX_ + .02) & near(z, G.BZ_)) | ((z > G.BZ_ - .02) & near(x, G.BX_))) & ~G.in_b(x - 1e-3, z + 1e-3)); say('pipes', PIPE.tris, INN.tris)
 # the nerves' net of the soft layer: knots, and strands between them
 r = rng(14); kn = [np.array([r.uniform(-XW + .08, G.BX_), r.uniform(.80, .90), r.uniform(G.BZ_, ZW - .06)]) for _ in range(60)]; kp = []
 for q in kn:
@@ -178,7 +201,7 @@ NERVE = inside_b(join(NV)); say('nerves', len(kp), NERVE.tris)
 # ------------------------------------------------------------------- light --
 # behind what is open: a dark core, so that no hole looks through the block
 def core(x0, x1, y0, y1, z0, z1): p = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], F); q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]); P_ = p[q].reshape(-1, 3); i = np.arange(6)[:, None] * 4; n = np.cross(P_[1::4] - P_[0::4], P_[2::4] - P_[0::4]); return Mesh(P_, np.concatenate([i + [0, 1, 2], i + [0, 2, 3]]), np.repeat(norm(n), 4, 0)).set(kind=3.)
-C_ = .15; CORE = join([core(-XW + C_, XW - C_, C_, G.Y_SUB - .16, -ZW + C_, ZW - C_), core(-XW + C_, XW - C_, C_, 1.70, -ZW + C_, G.BZ_ - C_), core(G.BX_ + C_, XW - C_, C_, 1.70, -ZW + C_, ZW - C_), core(-XW + C_, XW - C_, 1.6, G.TOP - .30, -ZW + C_, G.AZ_ - C_), core(G.AX_ + C_, XW - C_, 1.6, G.TOP - .30, -ZW + C_, ZW - C_)]); INN = join([INN, CORE])
+C_ = .15; CORE = join([core(-XW + C_, XW - C_, C_, G.Y_SUB - .16, -ZW + C_, ZW - C_), core(-XW + C_, XW - C_, C_, 1.70, -ZW + C_, G.BZ_ - C_), core(G.BX_ + C_, XW - C_, C_, 1.70, -ZW + C_, ZW - C_), core(-XW + C_, XW - C_, 1.6, G.TOP - .30, -ZW + C_, G.AZ_ - C_), core(G.AX_ + C_, XW - C_, 1.6, G.TOP - .30, -ZW + C_, ZW - C_)]); INN = join([INN, INB, CORE])
 ALL = {'front': join(FACES), 'rest': join(REST), 'top': TOPM, 'tubes': TOW, 'net': CAGE, 'pipes': PIPE, 'inner': INN, 'nerve': NERVE}
 ground = Mesh(np.array([[-9, -.02, -9], [9, -.02, -9], [9, -.02, 9], [-9, -.02, 9]], F), np.array([[0, 2, 1], [0, 3, 2]])); SC = Scene([m for k_, m in ALL.items()] + [ground]); rays = 128 if HI else 96
 def dense(m, h):
@@ -201,17 +224,19 @@ for n, m in ALL.items():
     if n in ('top', 'tubes'): even(m, 'ao'); even(m, 'key', 2)
     say('light', n, m.tris)
 # ------------------------------------------------------------------ colours --
-C = {k_: lin(v) for k_, v in dict(net='#c9302c', deep='#8e1f2a', art='#b5362f', vein='#5c2c38', lymph='#cfd8c0', nerve='#ecd9a0', inner='#5a0f16', core='#120306').items()}
+C = {k_: lin(v) for k_, v in dict(net='#c9302c', deep='#8e1f2a', art='#b5362f', vein='#5c2c38', lymph='#cfd8c0', nerve='#e6c79a', inner='#8c2b2d', core='#1c0507', media='#cf7462', coat='#eccab9').items()}
 for n in ('front', 'rest', 'top'): ALL[n].set(col=lin('#d9877c'), gloss=.42 if n in ('front', 'rest') else .62)
 TOW.set(gloss=.62)
 # (the inside's surface: down which mouth a place lies and how far, how far it is from its middle, and the mouth's own number: sets/wall.js)
 _, j_, d_, dp = G.air(TOPM.pos); ALL['top'].set(col=np.stack([np.clip(dp / DM, 0, 1), np.clip(d_ / .085, 0, 1), (j_ * .61803) % 1], 1).astype(F))
 p = CAGE.pos; h = smoothstep(1.86, 2.5, p[:, 1])[:, None]; CAGE.set(col=C['deep'] * (1 - h) + C['net'] * h, gloss=.65)
 def by(m, tab): q = np.round(m.at.pop('kind')).astype(int); m.set(col=np.stack([C[t] for t in tab])[np.clip(q, 0, len(tab) - 1)]); return m
-v_ = 1 + .16 * nz(PIPE.pos, 14.)[:, None] + .12 * nz(PIPE.pos * F([4, 1, 4]), 30.)[:, None]; by(PIPE, ('art', 'vein', 'lymph')); PIPE.at['col'] *= v_; PIPE.set(gloss=.7); dark = INN.at['kind'] > 2.5; by(INN, ('inner', 'inner', 'lymph', 'core')); INN.set(gloss=.8); INN.at['gloss'][dark] = 0; INN.at['sky'][dark] = 0; INN.at['key'][dark] = 0; INN.at['col'] = INN.at['col'] * (.35 + .65 * np.clip(INN.at['ao'], 0, 1))[:, None]; NERVE.set(col=C['nerve'] * (1 + .12 * nz(NERVE.pos, 40.)[:, None]), gloss=.5)
+v_ = 1 + .16 * nz(PIPE.pos, 14.)[:, None] + .12 * nz(PIPE.pos * F([4, 1, 4]), 30.)[:, None]; by(PIPE, ('art', 'vein', 'lymph', 'core', 'media', 'coat')); PIPE.at['col'] *= v_; PIPE.set(gloss=.7); dark = INN.at['kind'] > 2.5; by(INN, ('inner', 'inner', 'lymph', 'core')); INN.set(gloss=.35); INN.at['gloss'][dark] = 0; INN.at['sky'][dark] = 0; INN.at['key'][dark] = 0; INN.at['col'] = INN.at['col'] * (.35 + .65 * np.clip(INN.at['ao'], 0, 1))[:, None]; NERVE.set(col=C['nerve'] * (1 + .12 * nz(NERVE.pos, 40.)[:, None]), gloss=.5)
 pic = {}
 for nm, A in (('front', FR), ('rest', RS)):
-    for i, c in enumerate('hez'): pic[nm + '_' + c] = webp(A.A[i].astype(F) / (1.3 if i < 2 else 1) * 255, 84 if HI else 80)
+    for i, c in enumerate('hez'):
+        if c == 'z' or nm == 'front': pic[nm + '_' + c] = webp(A.A[i].astype(F) / (1.3 if i < 2 else 1) * 255, 84 if HI else 80)   # (only the slice is dyed)
+    pic[nm + '_c'] = webp(np.sqrt(A.A[4].astype(F) * paint.LIT) * 255, 86 if HI else 82)
     d = A.A[3][::2, ::2] if HI else A.A[3]; pic[nm + '_d'] = webp(d.astype(F), 101)
 for k_, a_ in zip(('cell_h', 'cell_t'), cells.paint(1024 if HI else 512)): pic[k_] = webp(a_, 90)
 say({k_: round(len(v) / 1e6, 2) for k_, v in pic.items()})
