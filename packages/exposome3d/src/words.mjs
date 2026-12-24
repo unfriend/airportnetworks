@@ -118,10 +118,10 @@ web.mid = Touch the middle: <b>the whole web shakes</b>.
 web.mid.say = Touch one in the middle. And the whole web shakes.
 web.where = Where substances hit:
 web.where.say = Every substance touches this web somewhere. Many hit a tight group, right in the middle. Some hit only the big hubs. A few, one small corner at the rim. And some are scattered all over.
-web.p0 = a group in the middle
-web.p1 = only the hubs
-web.p2 = a corner at the rim
-web.p3 = scattered
+web.p0 = a group in the middle: <b>crocin</b>, the colour of saffron
+web.p1 = only the hubs: <b>potassium nitrate</b>, a curing salt
+web.p2 = a corner at the rim: <b>gabapentin</b>, a medicine for nerves
+web.p3 = scattered: <b>2,3-pentanedione</b>, in coffee's aroma
 web.harm = The most harmful, on average, <b>hit the middle</b>.
 web.harm.say = And the most harmful ones, on average, are the ones that hit the middle.
 web.credits = The human interactome of the authors. Where a protein hangs is ours: its turn of the spiral by how many partners it has, its side near its partners. Hazard: a score from the NORMAN network for {0} substances; harm rises with the best connected target, a weak but clear trend here (r = {1}).

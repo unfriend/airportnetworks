@@ -30,7 +30,7 @@ const PANES = {
 };
 //#use @explore-std -STEP
 //#use statsHtml~2 listHtml itemAttrs searchBox attachSuggest
-const STEP = new Set(['hall_close']);
+const STEP = new Set();
 // ---------------------------------------------------------------- search --
 const matches = (q, limit = 8) => SB().find(q, limit);
 const searchItem = i => [subName(i), T('x.s.line', num(SB().ngenes[i]), subLine(i)), ''];

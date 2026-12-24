@@ -1,6 +1,6 @@
 // Makes data/subs.bin, web.bin, genes.bin and data/more/*.bin, and the numbers in src/sets/data.js, from what the first exposome story holds of the
 // authors' deposit (packages/exposome: EXPO_DATA and data/*.bin; Lombardo, Hütter, Unterlass, Menche, Nat Commun 17, 5754 (2026); Zenodo 18793297,
-// CC BY 4.0), the molecules folded by mols.py, and where each gene lies (UCSC ncbiRefSeqCurated, hg38). Derived numbers only.
+// CC BY 4.0), the molecules folded by mols.py and packed by mols_pack.py, and where each gene lies (UCSC ncbiRefSeqCurated, hg38). Derived numbers only.
 //   EXPO_SRC=<folder with mols.npz's arrays as json+bin, refGene.txt.gz> node packages/exposome3d/src/data/gen.mjs [subs] [web] [genes] [more] [facts]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +47,7 @@ if (on('genes')) {
 // An orb web: the proteins hang on its spiral in the order of how many partners they have, the best connected in the middle (rank 0), those with one at the rim. Which way round the
 // middle a protein hangs is ours: near its partners. The web itself (spokes, the spiral's sag between them) is drawn, not data; the links are.
 export const WEB = { spokes: 44, turns: 30, r0: .085, r1: 1.0, drop: [.0014, .0088] };
+const PICK = ['crocin', 'potassium nitrate', 'Gabapentin', '2,3-pentanedione'];   // (the four chosen by eye from the lists it prints)
 if (on('web')) {
   const P = X.ppi.N, L = X.ppi.links, deg = X.ppi.deg, nb = Array.from({ length: P }, () => []);
   for (let k = 0; k < L.length; k += 2) { nb[L[k]].push(L[k + 1]); nb[L[k + 1]].push(L[k]); }
@@ -75,15 +76,22 @@ if (on('web')) {
   const cnt = w => [1, 2, 3, 4].map(k => w.filter(x => x === k).length); console.log('hub', X.ppi.sym(hub), deg[hub], cnt(wh), 'loner', X.ppi.sym(lone), deg[lone], cnt(wl));
   const ang = new Uint16Array(P); for (let i = 0; i < P; i++) ang[i] = Math.round(65535 * (((th[i] / TAU) % 1 + 1) % 1));
   // the four patterns' examples: their targets among the proteins
-  const pats = X.ex.patterns.map(p => ({ sub: p.sub, t: Array.from(X.targetsPPI(p.sub)) })); console.log(pats.map(p => X.label[p.sub] + ' ' + p.t.length));
+  // (of the substances of each pattern, by the authors' own sorting, those that show it best on this web: enough targets to see and not too many, in the middle or at the rim, together or apart)
+  const seen = i => { const t = Array.from(X.targetsPPI(i) || []), n = t.length; if (!n) return null; let a = 0, b = 0, r = 0; for (const p of t) { a += Math.cos(th[p]); b += Math.sin(th[p]); r += turn[p] / (WEB.turns - 1); } return { t, n, near: Math.hypot(a, b) / n, r: r / n }; };
+  const want = [[18, 60, q => q.near - 1.4 * q.r], [8, 40, q => -q.near - 2.5 * q.r], [7, 30, q => 1.4 * q.near + q.r], [12, 40, q => -1.4 * q.near + .8 * q.r]], pats = want.map(([lo, hi, f], k) => { const all = []; for (let i = 0; i < N; i++) if (X.pattern(i) === k) { const q = seen(i); if (q && q.n >= lo && q.n <= hi) all.push({ sub: i, s: f(q), ...q }); } all.sort((a, b) => b.s - a.s); console.log('pattern', k, all.slice(0, 14).map(q => `${X.label[q.sub]} (${q.n}, ${q.near.toFixed(2)}, ${q.r.toFixed(2)})`).join('; ')); const pick = PICK[k] && all.find(q => X.label[q.sub] === PICK[k]); return pick || all[0]; }); console.log(pats.map(p => X.label[p.sub] + ' ' + p.t.length));
   // the hazard: every substance with a score, where its targets hang on average (as the web's radius) and how harmful
   const hz = []; for (let i = 0; i < N; i++) { const h = X.hazard(i); if (h < 0) continue; const t = X.targetsPPI(i); if (!t || !t.length) continue; hz.push([i, h, X.pattern(i)]); }
   // how harmful the substances are whose best connected target hangs in each turn of the spiral: the mean of their hazard scores, over two turns to each side (0 to 255: from the least to the most)
   const hs = Array.from({ length: WEB.turns }, () => [0, 0]); for (const [i, h] of hz) { const k = turn[Math.min(...X.targetsPPI(i))]; hs[k][0] += h; hs[k][1]++; }
   const hr = hs.map((_, k) => { let a = 0, b = 0; for (let j = Math.max(0, k - 3); j <= Math.min(WEB.turns - 1, k + 3); j++) { const w = 1 / (1 + Math.abs(j - k)); a += w * hs[j][0]; b += w * hs[j][1]; } return b ? a / b : 0; }), h0 = Math.min(...hr), h1 = Math.max(...hr), harm = Uint8Array.from(hr.map(v => 255 * (v - h0) / (h1 - h0)));
   console.log('hazard', hz.length, 'by turn', hs.map(v => v[1]).join(' '), '|', hr.map(v => v.toFixed(3)).join(' '));
-  const oz = X.targetsPPI(X.ex.ozone), oa = X.ex.ozoneAsthma;
-  const flat = a => { const o = [], v = []; for (const p of a) { o.push(p.length); v.push(...p); } return [Uint8Array.from(o), Uint16Array.from(v)]; }, [pn, pv] = flat(oa.paths);
+  // from ozone's targets to asthma's proteins, the fewest steps through the map; of ways with equally few, the one that is shortest on this web. Drawn: for each of asthma's proteins the four that end at it and are the shortest there
+  const ways = (A, Z) => { const d = new Uint8Array(P).fill(255), c = new Float64Array(P).fill(1e9), up = new Int32Array(P).fill(-1), gap = (i, j) => { const a = rad(turn[i]), b = rad(turn[j]); return Math.hypot(a * Math.cos(th[i]) - b * Math.cos(th[j]), a * Math.sin(th[i]) - b * Math.sin(th[j])); };
+    let q = A.slice(); for (const i of q) { d[i] = 0; c[i] = 0; } while (q.length) { const n = new Set(); for (const i of q) for (const j of nb[i]) if (d[j] === 255 || d[j] === d[i] + 1) { d[j] = d[i] + 1; n.add(j); const l = c[i] + gap(i, j); if (l < c[j]) { c[j] = l; up[j] = i; } } q = [...n]; }
+    const by = new Map(); for (const z of Z) if (d[z] > 0 && d[z] < 255) { const p = [z]; while (up[p[p.length - 1]] >= 0) p.push(up[p[p.length - 1]]); const e = p[p.length - 1]; if (!by.has(e)) by.set(e, []); by.get(e).push(p.reverse()); }
+    const o = [...by.values()].flatMap(l => l.sort((p, r) => c[p[p.length - 1]] - c[r[r.length - 1]]).filter(p => c[p[p.length - 1]] > .03 && c[p[p.length - 1]] < .42).slice(0, 5)); const all = Z.filter(z => d[z] < 255); console.log('ways', o.length, 'steps of all', (all.reduce((x, z) => x + d[z], 0) / all.length).toFixed(3), 'drawn', [1, 2, 3, 4].map(k => o.filter(p => p.length === k + 1).length).join(' '), 'longest', Math.max(...o.map(p => c[p[p.length - 1]])).toFixed(2)); return o; };
+  const oz = X.targetsPPI(X.ex.ozone);
+  const flat = a => { const o = [], v = []; for (const p of a) { o.push(p.length); v.push(...p); } return [Uint8Array.from(o), Uint16Array.from(v)]; }, [pn, pv] = flat(ways(aG, Array.from(oz)));
   const patAll = [], patOff = [0]; for (const p of pats) { patAll.push(...p.t); patOff.push(patAll.length); }
   write('web', { arrays: { sym: text(Array.from({ length: P }, (_, p) => X.ppi.sym(p))), deg: Uint16Array.from(deg), turn, ang, links: Uint16Array.from(L), stepHub: wh, stepLone: wl, pat: Uint16Array.from(patAll), asthma: Uint16Array.from(aG), ozone: Uint16Array.from(oz), pathN: pn, path: pv, harm }, meta: { P, web: WEB, first, hub, lone, patOff, patSub: pats.map(p => p.sub) } });
 }
@@ -130,5 +138,8 @@ if (on('mols')) {
   const m = JSON.parse(fs.readFileSync(path.join(SRC, 'mols.json'), 'utf8')), nb = JSON.parse(fs.readFileSync(path.join(SRC, 'mols-nb.json'), 'utf8')), raw = (f, T) => { const b = fs.readFileSync(path.join(SRC, f)); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   // (the three numbers apart, so that they pack better)
   const q = raw('mols-xyz.s8', Int8Array), z = raw('mols-z.u8', Uint8Array), n = z.length, x = new Int8Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q[3 * i + c];
-  write('mols', { arrays: { sub: Uint16Array.from(m.sub), n: Uint8Array.from(m.n.map(v => Math.min(255, v))), r: Float32Array.from(m.r), x, z, nb: Uint16Array.from(nb), b: raw('mols-b.u8', Uint8Array) }, meta: { M: m.sub.length, atoms: n } });
+  // (25 molecules have more than 255 atoms: counts and bonds in two bytes; one count cut short would shift every molecule after it, so the lengths of all bonds are looked at before anything is written)
+  const bo = raw('mols-b.u16', Uint16Array), len = []; { let o = 0, e = 0; for (let k = 0; k < m.n.length; k++) { for (let b = 0; b < nb[k]; b++, e++) { const p = bo[2 * e], r = bo[2 * e + 1]; if (p >= m.n[k] || r >= m.n[k]) throw new Error('a bond out of its molecule: ' + k); len.push(Math.hypot(...[0, 1, 2].map(c => q[3 * (o + p) + c] - q[3 * (o + r) + c])) / 127 * m.r[k]); } o += m.n[k]; }
+    len.sort((a, b) => a - b); const at = f => len[Math.floor(f * (len.length - 1))]; console.log('bonds', len.length, 'Å:', [.01, .5, .99, 1].map(f => at(f).toFixed(2)).join(' ')); if (o !== n || 2 * e !== bo.length || at(.5) < 1.3 || at(.5) > 1.6 || at(.99) > 2.6) throw new Error('the molecules are out of step with their atoms'); }
+  write('mols', { arrays: { sub: Uint16Array.from(m.sub), n: Uint16Array.from(m.n), r: Float32Array.from(m.r), x, z, nb: Uint16Array.from(nb), b: bo }, meta: { M: m.sub.length, atoms: n } });
 }

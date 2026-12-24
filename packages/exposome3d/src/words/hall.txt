@@ -1,0 +1,8 @@
+lbl.sugars = Sugars
+lbl.fats = Fats
+lbl.metals = Metals, salts, gases
+lbl.rings = Rings joined to rings
+lbl.hetero = Rings with a stranger in them
+lbl.immune = The immune system
+lbl.fat = Handling fat
+lbl.drugs = Clearing out drugs
