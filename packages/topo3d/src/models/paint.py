@@ -80,6 +80,7 @@ class Section:
             b = min(px, a + strip); y, x = np.mgrid[a:b, 0:px].astype(F); out[a:b], nuc[a:b], full[a:b] = s._paint(x0 + (x + .5) * side / px, y0 + (y + .5) * side / px, side / px)
         return out, nuc, full
 
+    slits, taper = 34, False      # (of a hundred pairs of liver cells, how many have come apart a little; do the slits run to a point)
     def _paint(s, x, y, pix):
         N = [Noise(s.seed * 100 + i) for i in range(9)]; sh = x.shape
         wx = x + 1.3 * N[0].f(x, y, 9) + .35 * N[1](x, y, 2.2); wy = y + 1.3 * N[2].f(x, y, 9) + .35 * N[3](x, y, 2.2)
@@ -102,7 +103,9 @@ class Section:
         hep = np.isin(k, [HEP, APO, DUCT]); w = nd.gaussian_filter((~hep).astype(F), .5 / pix) if pix < .5 else (~hep).astype(F); w = np.maximum(w, sm(.45, .75, fib) * (k != DUCT)); w = np.maximum(w, 1 - sm(4.5, 7.5, wa)); C = mix(cyt, fibre, w[..., None])
         C = np.where((k == DUCT)[..., None], mix(C, col('#dc9fc0'), .55), C); C = mix(C, col('#c39bd0'), (.55 * (k == LYM) * np.exp(-(D[..., 0] / 5.5) ** 2))[..., None])
         C *= 1 - .10 * (1 - far)[..., None] * (N[7].f(x, y, 28, 2) > 0)[..., None] * 0 + 0; C = C * (1 + .05 * N[7].f(x, y, 60, 2))[..., None]
-        both = (k == HEP) & (K[..., 1] == HEP); pair = (np.minimum(I[..., 0], I[..., 1]).astype(np.int64) * 7919 + np.maximum(I[..., 0], I[..., 1]) * 104729) % 100; gap = both * (pair < 34); sl = 1.05 + .75 * N[7].f(x, y, 11, 2); slit = gap * (1 - sm(sl - .25 - pix, sl + .25 + pix, edge)) * (D[..., 0] > 5.5); full = full * (1 - slit); reach = np.maximum(reach, gap * (.99 - np.clip((edge - sl) * .09, 0, 1)))
+        both = (k == HEP) & (K[..., 1] == HEP); pair = (np.minimum(I[..., 0], I[..., 1]).astype(np.int64) * 7919 + np.maximum(I[..., 0], I[..., 1]) * 104729) % 100; gap = both * (pair < s.slits); sl = 1.05 + .75 * N[7].f(x, y, 11, 2)
+        if s.taper: sl = sl * sm(.5, 7., D[..., 2] - D[..., 1]) - .35 * (1 - sm(0., 4., D[..., 2] - D[..., 1]))      # (a slit runs out before the corner where a third cell joins)
+        slit = gap * (1 - sm(sl - .25 - pix, sl + .25 + pix, edge)) * (D[..., 0] > 5.5); full = full * (1 - slit); reach = np.maximum(reach, gap * (.99 - np.clip((edge - sl) * .09, 0, 1)))
         # the edge of the tissue, a little darker and folded up, then the empty glass
         rim = np.exp(-((reach - .90) / .055) ** 2); C = mix(C, col('#c97a9f'), (.42 * rim)[..., None]); C = mix(C, col('#a9588a'), (.72 * np.exp(-((wa - .75) / .65) ** 2))[..., None]); C = mix(col('#fbf8f8'), C, full[..., None])
         # the nuclei

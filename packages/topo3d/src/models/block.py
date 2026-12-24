@@ -49,7 +49,7 @@ if __name__ == '__main__':
     paint.REACH = paint.REACH * 4; rows = []
     for k, (u, d0) in enumerate((((C[:, 0]), side - C[:, 2]), (C[:, 2], C[:, 0]), (C[:, 0], C[:, 2]), (C[:, 2], side - C[:, 0]))):
         n0 = np.abs(d0) < 9.5; types = list(paint.KIND); inv = {paint.HEP: 'Epithelial', paint.DUCT: 'Epithelial', paint.FIB: 'Fibroblasts', paint.LYM: 'Lymphocytes', paint.NEU: 'Neutrophils', paint.MAC: 'Macrophages', paint.APO: 'Apoptotic Body', paint.RBC: 'Red blood cell'}
-        Z2 = paint.Section({'x': u[n0], 'y': -C[n0, 1], 'type': np.array([types.index(inv[q]) for q in K[n0]]), 'types': types}, seed=30 + k); Z2.wall[:] = 99; w, h = 1600, 275; yy, xx = np.mgrid[0:h, 0:w].astype(F); I, _, _ = Z2._paint((xx + .5) * side / w, (yy + .5) * DEEP / h, side / w); rows.append(I)
+        Z2 = paint.Section({'x': u[n0], 'y': -C[n0, 1], 'type': np.array([types.index(inv[q]) for q in K[n0]]), 'types': types}, seed=30 + k); Z2.wall[:] = 99; Z2.slits, Z2.taper = 20, True; w, h = 1600, 275; yy, xx = np.mgrid[0:h, 0:w].astype(F); I, _, _ = Z2._paint((xx + .5) * side / w, (yy + .5) * DEEP / h, side / w); rows.append(I)
     pic = np.concatenate(rows, 0)
     # the red cells: in the middle of the openings, each with the way its tunnel runs
     ro = np.argwhere(sd > 3.4); w = np.minimum(sd[ro[:, 0], ro[:, 1]], 9) ** -.7; pick = r.choice(len(ro), 9000, p=w / w.sum(), replace=False); P = []
