@@ -4,19 +4,18 @@
 //   'veins' in the golden frame: red the fine vessels along the folds' septa, green the septa themselves, blue the old blood at the inner edge
 //   'old'   over the whole cut: the older scars; blue 0 where there is none, else .35 + .65 x tone
 import { F } from './lib.mjs';
-import { FEATS, inside } from './organ-plan.mjs';
 import { jpg } from './organ-paint.mjs';
-import { UNIT, AT, R0, LOBE } from './mark-grow.mjs';
+import { scar, outline } from './organ-scar.mjs';
+import { LOBE } from './mark-grow.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
 const n1 = noise3(201), n2 = noise3(202), n3 = noise3(203), n4 = noise3(204), b8 = v => Math.max(0, Math.min(255, Math.round(v)));
 export const SIZE = [1024, 1360], BOX = { gold: [0, 0, 1024, 880], clot: [0, 888, 464, 464], scar: [472, 888, 552, 464] };
 
-// the older scars: the organ's own, where they lie in it; the largest is last month's. kind: 0 white and glassy, 1 ivory, 2 sinking into the tissue, 3 with old brown pigment, 4 last month's, still buff
-const KINDS = [0, 1, 3, 0, 2, 1, 0, 2, 0, 3, 1, 0, 2, 0, 1, 2, 3];
-export const OLD = FEATS.filter(f => f.kind === 'scar' || f.kind === 'luteum').map((f, i) => ({ f, x: f.x * UNIT, y: f.y * UNIT, r: +(f.r * UNIT * (f.kind === 'luteum' ? .56 : 1.04)).toFixed(4), kind: f.kind === 'luteum' ? 4 : KINDS[i % KINDS.length], turn: 1.7 * i, seed: 11 + i })).filter(o => hyp(o.x - AT[0], o.y - AT[1]) > R0 + o.r + .06);
-// and a few small old ones more, all but gone into the tissue
-{ const r = rng(29), F0 = FEATS.map(f => [f.x * UNIT, f.y * UNIT, f.r * UNIT]); for (let t = 0; t < 4000 && OLD.length < 23; t++) { const x = (r() - .5) * 3.2, y = (r() - .5) * 1.9, q = .036 + .040 * r(), i = OLD.length; if (inside(x / UNIT, y / UNIT) > .88 || hyp(x - AT[0], y - AT[1]) < R0 + q + .1 || F0.some(e => hyp(e[0] - x, e[1] - y) < e[2] + q + .03) || OLD.some(o => hyp(o.x - x, o.y - y) < o.r + q + .07)) continue; OLD.push({ x, y, r: +q.toFixed(4), kind: [2, 0, 3, 2, 1, 2, 0][i % 7], turn: 6 * r(), seed: 11 + i }); } }
-{ const r = rng(5); OLD.sort((a, b) => hyp(a.x - AT[0], a.y - AT[1]) - hyp(b.x - AT[0], b.y - AT[1]) + .25 * (r() - .5)); OLD.forEach((o, i) => { o.phase = (i + .5) / OLD.length; }); }
+// the older scars: a diary's lines, read from this month's scar: one line to the left, then back below it. Each older one is smaller, denser, sunk
+// deeper and nearer the tissue's own color; the first is last month's. x, y, r in the set's units; kin: whose folds (organ-scar.mjs)
+const LINES = [[.66, .10, .128, 2], [.40, -.30, .120, 4], [.29, .03, .104, 0], [.05, -.14, .106, 5], [-.05, .13, .086, 1], [-.21, -.25, .092, 3], [-.42, .02, .084, 4], [-.55, -.26, .074, 0], [-.75, .10, .070, 5],
+  [-.79, -.17, .062, 1], [-.98, -.43, .058, 2], [-.75, -.51, .054, 4], [-.49, -.44, .048, 3], [-.30, -.61, .045, 0]];
+export const OLD = LINES.map(([x, y, r, kin], i) => ({ x, y, r, kin, turn: 1.7 * i + .4, phase: (i + .5) / LINES.length, age: i / (LINES.length - 1) }));
 export const OBOX = { x: -1.76, y: 1.02, w: 3.44, h: 2.0, px: [2064, 1200] };
 
 // the net's points of the body laid into a picture: at every pixel the place in the wall
@@ -51,13 +50,7 @@ function vessels(g, W, H, win) {
   for (let n = 0; n < 46; n++) { let a = r() * TAU, t = .03 + .10 * r(); const ph = 9 * r(), len = .10 + .25 * r(); let o = X(a, t); for (let l = 0; l < len; l += .01) { a += .01; t = clamp(t + .012 * n1(l * 30, ph, 3), .01, .2); const p = X(a, t), m = Math.max(1, Math.ceil(hyp(p[0] - o[0], p[1] - o[1]) / .5)); for (let q = 0; q < m; q++) dot1(mix(o[0], p[0], q / m), mix(o[1], p[1], q / m), .5, .5 * Math.sin(Math.PI * l / len)); o = p; } }
   return T;
 }
-// soft winding lobes: [how high 0..1, the crease between them 0..1]; the creases are where a bent field changes its sign, so they curve and run out, and never close to a honeycomb
-function lobed(x, y, z, more = 0) {
-  const wx = x + .020 * fbm(n3, 15 * x, 15 * y, z + 1, 2), wy = y + .020 * fbm(n4, 15 * x, 15 * y, z + 1, 2), way = 4 * n3(5 * x, 5 * y, z + 8), cw = Math.cos(way), sw = Math.sin(way);
-  const one = (N, f, q, keep) => { const v = N(f * wx, f * wy, q), gx = N(f * wx + .08, f * wy, q) - v, gy = N(f * wx, f * wy + .08, q) - v, open = smooth(-.55, .35, (gx * cw + gy * sw) / (hyp(gx, gy) + 1e-6)) * keep, a = Math.abs(v); return [open * (1 - clamp(a * 1.9)) ** 2, open * smooth(.20, 0, a)]; };
-  const A = one(n1, 14, z + 3, smooth(-.45 - more, .20 - more, n4(6 * x, 6 * y, z + 2))), B = one(n2, 27, z + 6, .6 * smooth(-.15 - more, .40 - more, n3(8 * x, 8 * y, z + 4)));
-  return [(1 - A[0]) * (1 - .4 * B[0]), Math.max(A[1], B[1])];
-}
+export const NEW = 3, HIGH = .15;   // (this month's scar: whose folds; how high the folds stand, of the scar's radius)
 export function paintBody(g) {
   const px = Buffer.alloc(3 * SIZE[0] * SIZE[1], 128), white = rng(3);
   // golden: soft rays of cells across the wall, velvet; the septa, sunk; the pale lining and the jelly in the middle
@@ -74,20 +67,17 @@ export function paintBody(g) {
     for (let i = 0; i < cnt.length; i++) { vp[3 * i] = b8(255 * clamp(VT[i])); for (let q = 1; q < 3; q++) vp[3 * i + q] = b8(255 * clamp(acc[3 * i + q] / (cnt[i] || 1))); } put(px, SIZE[0], { H: Hh, T }, BOX.gold, .055); g.veins = jpg({ w: VW, h: VH, px: vp }, 82); }
   // the clot: dark jelly, lumped and cracked, a felt of fibrin on it
   { const [, , W, H] = BOX.clot, Hh = new Float32Array(W * H), T = new Float32Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = (i + .5) / W * 2 - 1, v = 1 - (j + .5) / H * 2, w = fbm(n1, 2.6 * u, 2.6 * v, 3, 5), z = fbm(n2, 7 * u + 2 * w, 7 * v, 5, 4), cr = Math.abs(fbm(n3, 3.1 * u + .8 * z, 3.1 * v, 1, 3)), f1 = Math.abs(fbm(n4, 6 * u + 1.1 * w, 6 * v + 1.3 * z, 2, 3)), f2 = Math.abs(fbm(n1, 9 * u - 1.2 * z, 9 * v + w, 8, 2)), web = Math.max(smooth(.030, .004, f1), .7 * smooth(.028, .004, f2)) * smooth(-.15, .25, n2(2.2 * u, 2.2 * v, 6)); const k = j * W + i; Hh[k] = 9 * w + 5 * z - 5 * smooth(.05, 0, cr) + 2.4 * web + .3 * (white() - .5); T[k] = .40 + .24 * w + .20 * z - .16 * smooth(.05, 0, cr) + .34 * web; } put(px, SIZE[0], { H: Hh, T }, BOX.clot, .040); }
-  // the scar: a glassy band in soft winding lobes, the creases between them fine, curved and open-ended; faint waves run along the band
-  { const [, , W, H] = BOX.scar; WIN.scar = window3(g, 4, W, H, .05); const M = lay(g, 4, W, H, WIN.scar), Hh = new Float32Array(W * H), T = new Float32Array(W * H).fill(.6);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const m = M.at(i, j); if (!m) continue; const k = j * W + i, R = hyp(m[0], m[1]), x = WIN.scar[0] + i / W * WIN.scar[2], y = WIN.scar[1] - j / H * WIN.scar[3], di = m[2], do_ = m[3], low = fbm(n1, 7 * x, 7 * y, 2, 3), wob = fbm(n2, 17 * x, 17 * y, 5, 3), [h, cr] = lobed(x, y, 0), wave = Math.sin((Math.min(di, .12) - .35 * do_) * 330 + 7 * wob + 5 * low) * smooth(-.15, .45, n1(9 * x, 9 * y, 9)), cre = smooth(.016, .0, di);
-      if (R > .99) { Hh[k] = 8.5 * h + 5 * low + .30 * wave; T[k] = .70 + .30 * low + .14 * wob + .022 * wave - .07 * cr - .12 * cre + .10 * h; } else { Hh[k] = 2.5 * wob - 2; T[k] = .34 + .2 * wob; } } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .042); }
+  // the scar: the folds every scar of the ovary has (organ-scar.mjs), laid into the outline the sum left it
+  { const [, , W, H] = BOX.scar; WIN.scar = window3(g, 4, W, H, .05); const Hh = new Float32Array(W * H), T = new Float32Array(W * H).fill(.6), ppu = W / WIN.scar[2], { mid, edge } = g.scar;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = WIN.scar[0] + (i + .5) / ppu - mid[0], y = WIN.scar[1] - (j + .5) / ppu - mid[1], a = Math.atan2(y, x), l = hyp(x, y) / edge(a), e = outline(NEW, a), [h, cr, cl, , tn] = scar(NEW, l * e * Math.cos(a), l * e * Math.sin(a)); Hh[k] = HIGH * .20 * ppu * h; T[k] = clamp(.66 + .26 * tn + .10 * h - .40 * cr - .42 * cl); } put(px, SIZE[0], { H: Hh, T }, BOX.scar, .125); }
   return jpg({ w: SIZE[0], h: SIZE[1], px }, 84);
 }
-// an older scar: a band folded on itself round a cleft, in soft lobes; some bent to a crescent, some only a pale trace
+// the older scars: the same folds, each in its own outline; the picture's tone is dark in the creases and the cleft
 export function paintOld() {
   const [W, H] = OBOX.px, px = Buffer.alloc(3 * W * H), Hh = new Float32Array(W * H), T = new Float32Array(W * H), ppu = W / OBOX.w;
-  for (const o of OLD) { const r = rng(o.seed), bend = o.kind === 4 ? .12 : r() < .45 ? .28 + .34 * r() : .15 * r(), asp = bend > .25 ? .54 + .12 * r() : .62 + .3 * r(), c = Math.cos(o.turn), s = Math.sin(o.turn), sd = o.seed * 3.1, R = Math.ceil(o.r * 1.4 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu, fk = clamp(o.r / .10, .75, 1.5), L = Math.round(mix(9, 15, r())), soft = [.22, .27, .50, .34, .30][o.kind];
-    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r; let u = X * c + Y * s, v = -X * s + Y * c; v = (v - bend * (u * u - .35)) / asp; u += .13 * fbm(n1, 2.4 * X, 2.4 * Y, sd, 3); v += .13 * fbm(n2, 2.4 * X, 2.4 * Y, sd, 3);
-      const q = hyp(u, v), z = .24 * fk, th = Math.atan2(v, u), sc = Math.abs(Math.sin(.5 * L * th + 1.3 * n3(1.6 * Math.cos(th), 1.6 * Math.sin(th), sd))), [h, cr] = lobed(u * z, v * z * asp, sd, .15), notch = smooth(.30, 0, sc) * smooth(.25, .75, q) * clamp(.75 + .8 * n4(2 * u, 2 * v, sd)), w = fbm(n4, 3.5 * X, 3.5 * Y, sd, 4), fine = fbm(n2, 13 * X, 13 * Y, sd, 2), edge = .85 + .085 * Math.sqrt(sc) + .06 * h, m = smooth(edge + soft * .6, edge - soft, q); if (m <= 0) continue;
-      const core = smooth(.26, .03, hyp(u, 1.8 * v) + .20 * n4(5 * X, 5 * Y, sd)) * (o.kind === 0 && bend > .25 ? .4 : 1), k = j * W + i, rust = o.kind === 3 ? .45 * smooth(.0, .35, fbm(n3, 4.5 * X, 4.5 * Y, sd, 3)) : 0;
-      const t = clamp(.70 + .30 * w + .12 * fine - .24 * cr - .26 * notch - .50 * core - rust + .08 * h - .22 * smooth(edge - .34, edge, q)), hh = 7.0 * h - 4.0 * notch + 2.4 * w + .9 * fine - 3 * core + 1.5 * Math.sqrt(clamp((edge - q) * 4)); if (m > Hh[k] || T[k] === 0) { T[k] = Math.max(T[k], m * (.35 + .65 * t)); Hh[k] = m * hh; } } }
-  const at = (x, y) => Hh[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))], K = .07; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = 3 * (j * W + i); px[k] = b8(127.5 + 127.5 * K * (at(i + 1, j) - at(i - 1, j))); px[k + 1] = b8(127.5 - 127.5 * K * (at(i, j + 1) - at(i, j - 1))); px[k + 2] = b8(255 * T[j * W + i]); }
+  for (const o of OLD) { const c = Math.cos(o.turn), s = Math.sin(o.turn), R = Math.ceil(o.r * 1.12 * ppu), cx = (o.x - OBOX.x) * ppu, cy = (OBOX.y - o.y) * ppu;
+    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const X = (i + .5 - cx) / ppu / o.r, Y = -(j + .5 - cy) / ppu / o.r, [h, cr, cl, ins, tn] = scar(o.kin, X * c + Y * s, -X * s + Y * c); if (ins <= 0) continue;
+      const k = j * W + i, soft = ins * smooth(0, .16 + .14 * o.age, h + .1); T[k] = soft * (.35 + .65 * clamp(.66 + .28 * tn + .12 * h - (.46 - .10 * o.age) * cr - .50 * cl)); Hh[k] = HIGH * (1 - .35 * o.age) * o.r * ppu * (h * ins - .30 * smooth(1, 0, h)); } }
+  const at = (x, y) => Hh[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))], K = .25; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = 3 * (j * W + i); px[k] = b8(127.5 + 127.5 * K * (at(i + 1, j) - at(i - 1, j))); px[k + 1] = b8(127.5 - 127.5 * K * (at(i, j + 1) - at(i, j - 1))); px[k + 2] = b8(255 * T[j * W + i]); }
   return jpg({ w: W, h: H, px }, 86);
 }

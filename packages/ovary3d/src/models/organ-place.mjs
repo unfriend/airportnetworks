@@ -25,9 +25,9 @@ const SOFT = mk(); let FRINGE; const OUTER = [];
   TUBE.forEach((p, i) => {
     if (i) L += hyp(p[0] - TUBE[i - 1][0], p[1] - TUBE[i - 1][1], p[2] - TUBE[i - 1][2]); const t = i / (n - 1), [T, u, v] = Fr[i], big = smooth(.35, .75, t); id.push([]);
     // it winds a little, swells and narrows unevenly
-    const last = smooth(.99, .86, t), wx = .035 * big * last * n1(2.1 * L, 1, 0), wy = .040 * big * last * n1(2.3 * L, 5, 0);   // (last: at its end it is the mouth's plain ring)
+    const last = smooth(.99, .86, t), wx = (.03 + .055 * big) * last * n1(2.0 * L, 1, 0), wy = (.03 + .075 * big) * last * n1(2.2 * L, 5, 0);   // (last: at its end it is the mouth's plain ring)
     for (let k = 0; k < S; k++) {
-      const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), dir = add(mul(u, c), mul(v, s)); const swell = 1 + last * (.20 * big * fbm(n1, 2.6 * L, .8 * c, .8 * s, 2) + .07 * fbm(n2, 7 * L, 1.8 * c, 1.8 * s, 2)), r = p[3] * swell, q = [p[0] + u[0] * wx + v[0] * wy + dir[0] * r, p[1] + u[1] * wx + v[1] * wy + dir[1] * r, p[2] + u[2] * wx + v[2] * wy + dir[2] * r];
+      const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), dir = add(mul(u, c), mul(v, s)); const swell = 1 + last * ((.10 + .20 * big) * fbm(n1, 2.6 * L, .8 * c, .8 * s, 2) + .09 * fbm(n2, 6 * L, 1.8 * c, 1.8 * s, 2)), r = p[3] * swell, q = [p[0] + u[0] * wx + v[0] * wy + dir[0] * r, p[1] + u[1] * wx + v[1] * wy + dir[1] * r, p[2] + u[2] * wx + v[2] * wy + dir[2] * r];
       const col = skinCol(q, t);
       id[i].push(pt(SOFT, q, col, .44, .12, [.12 + .76 * clamp(L / 5.6), .16 + .30 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(.02, .30, t), 0]));
     }
@@ -42,9 +42,12 @@ const SOFT = mk(); let FRINGE; const OUTER = [];
   FRINGE = { e: e.slice(0, 4), ax, u: U, v: V };
 }
 // ================================================== the ligament to the womb ==
+// a flat firm band, no cord: wide where it goes over into the ovary, thin at its edges, a few strands along it; it lies in the sheet, which goes over it (below)
+const LIG = curve([[-.60, .10, -.14, .20], [-.90, .15, -.21, .125], [-1.30, .25, -.31, .088], [-1.80, .37, -.42, .078], [-2.35, .47, -.54, .080], [-2.75, .53, -.64, .084]], 44);
 {
-  const Q = curve([[-.70, .10, -.10, .105], [-.98, .17, -.17, .072], [-1.35, .27, -.27, .058], [-1.80, .38, -.38, .056], [-2.35, .48, -.50, .060], [-2.75, .54, -.60, .064]], 44), Fr = frames(Q), S = 16, id = []; let L = 0;
-  Q.forEach((p, i) => { if (i) L += .046; const t = i / 44, [, u, v] = Fr[i]; id.push([]); for (let k = 0; k < S; k++) { const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), r = p[3] * (1 + .12 * n1(1.5 * L, 2.6 * c, 2.6 * s) + .10 * n2(1.0 * L, 5 * c, 5 * s)), q = add(p.slice(0, 3), add(mul(u, c * r), mul(v, s * r * .8))), m = n2(.9 * L, 4.5 * c, 4.5 * s); id[i].push(pt(SOFT, q, mix3(C.lig, C.ligD, smooth(-.3, .5, m)), .42, .1, [.2 + .5 * t, .60 + .16 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(1, .55, t), 255 * smooth(.45, .0, t)])); } });
+  const S = 18, id = []; let L = 0;
+  LIG.forEach((p, i) => { if (i) L += .046; const t = i / 44, q0 = LIG[Math.max(0, i - 1)], q1 = LIG[Math.min(44, i + 1)], T = norm(sub(q1.slice(0, 3), q0.slice(0, 3))), v = norm(sub([.10, 0, 1], mul(T, dot([.10, 0, 1], T)))), u = cross(v, T); id.push([]);
+    for (let k = 0; k < S; k++) { const a = k / S * TAU, c = Math.cos(a), s = Math.sin(a), w = p[3] * (1 + .10 * n1(1.5 * L, 2 * s, 3)), st = Math.sin(9 * c + 1.2 * n1(1.4 * L, c, 5)), h = p[3] * (.22 + .12 * smooth(.3, 0, t)) * Math.sign(s) * Math.abs(s) ** 1.4 * (1 + .16 * st), q = add(p.slice(0, 3), add(mul(u, c * w), mul(v, h))), m = .5 * st + .8 * n2(.9 * L, 4.5 * c, 4.5 * s); id[i].push(pt(SOFT, q, mix3(mix3(C.lig, C.tube, .45), C.ligD, .9 * smooth(-.5, .6, m)), .62, .1, [.2 + .5 * t, .60 + .16 * Math.abs(1 - 2 * k / S)], [0, 0, 255 * smooth(1, .55, t), 255 * smooth(.45, .0, t)])); } });
   for (let i = 0; i < 44; i++) for (let k = 0; k < S; k++) { const l = (k + 1) % S; SOFT.idx.push(id[i][k], id[i][l], id[i + 1][k], id[i][l], id[i + 1][l], id[i + 1][k]); }
 }
 // ================================================ the fold's root at the hilum ==
@@ -68,8 +71,10 @@ const r = rng(515);
 // the pair that comes along the upper right (in the fold that hangs the ovary up) and runs along the hilum: a winding artery, veins in a tangle round it
 const ART = [[2.55, 1.28, -1.02, .030], [2.0, 1.02, -.80, .029], [1.5, .84, -.62, .028], [1.08, .72, -.44, .027], [.62, .69, -.34, .026], [.15, .655, -.30, .024], [-.35, .575, -.30, .021], [-.82, .47, -.34, .018], [-1.5, .56, -.45, .015], [-2.3, .60, -.55, .013]];
 const fadeEnds = t => smooth(.02, .17, t) * smooth(.98, .80, t), nearO = P => t => { const q = curve(P, 40)[Math.round(40 * t)]; return smooth(1.35, .55, hyp(q[0] - .02, (q[1] - .5))) * .75; };
-vessel(coil(ART, .044, 29, 3, 270), { sides: 6, art: true, bind: nearO(ART), show: fadeEnds });
-for (let k = 0; k < 6; k++) { const Q = ART.map(([x, y, z, q], i) => [x + .10 * (r() - .5), y + [.075, -.05, .02, .10, -.02, .05][k] + .10 * (r() - .5), z + [.05, .02, -.12, -.05, -.10, .09][k] + .08 * (r() - .5), .030 * (.55 + .8 * r()) * (1 - .45 * i / 9)]); vessel(coil(Q, .050, 9 + 6 * r(), 20 + k, 120), { sides: 6, art: false, bind: nearO(Q), show: fadeEnds }); }
+const DRAPE = [];   // (what the sheet goes over: [x, y, z, how far it stands out])
+vessel(coil(ART, .026, 31, 3, 270), { sides: 6, art: true, bind: nearO(ART), show: fadeEnds });
+for (let k = 0; k < 6; k++) { const Q = ART.map(([x, y, z, q], i) => [x + .10 * (r() - .5), y + [.075, -.05, .02, .10, -.02, .05][k] + .10 * (r() - .5), z + [.05, .02, -.12, -.05, -.10, .09][k] + .08 * (r() - .5), .024 * (.45 + .9 * r()) * (1 - .45 * i / 9)]); vessel(coil(Q, .026, 7 + 5 * r(), 20 + k, 120), { sides: 6, art: false, bind: nearO(Q), show: fadeEnds }); curve(Q, 60).forEach(q => DRAPE.push([q[0], q[1], q[2], q[3] + .034])); }
+curve(ART, 60).forEach(q => DRAPE.push([q[0], q[1], q[2], .062])); LIG.forEach(q => DRAPE.push([q[0], q[1], q[2], q[3] * .26 + .012, q[3] * .7])); for (let i = 0; i <= 24; i++) DRAPE.push([mix(-.56, .50, i / 24), .53, -.17, .02]);
 const HILS = []; for (let i = 0; i < 17; i++) HILS.push([-.56 + (i + .9 * r()) * .066, true]); for (let i = 0; i < 15; i++) HILS.push([-.54 + (i + .9 * r()) * .074, false]);
 HILS.forEach(([x, art], i) => {
   const top = rimAt(Math.atan2(.52, x)) * Math.sin(Math.atan2(.52, x)), z0 = -.07 - .24 * r(), x1 = x + .34 * (r() - .5), q = (art ? .0075 : .0105) * (.75 + .7 * r()), p = [[x1 + .05 * (r() - .5), .67 - .16 * Math.abs(x) * (x < 0 ? 1.3 : -.2), -.27 - .1 * r(), q * 1.25], [mix(x, x1, .6), .62 - .13 * Math.abs(x) * (x < 0 ? 1.2 : 0), -.20 + .06 * r(), q * 1.15], [x, top + .02, z0, q], [x * .98, top - .11, z0 - .02, q * .9]];
@@ -78,15 +83,17 @@ HILS.forEach(([x, art], i) => {
 // ============================================================ the sheet ==
 // from the tube down behind the ovary, out to the left and right, thinner and thinner to nothing. Its picture: arteries (red), veins (green), fibres and fat (blue)
 const VEIL = mk(); {
-  const NU = 56, NV = 30, top = curve(TUBE.filter((_, i) => i % 6 === 0 && i < 118).map(p => [p[0], p[1] - .5 * p[3], p[2] - .03]).concat([[1.95, 1.15, -.60], [2.7, 1.45, -1.05]]), NU), low = curve([[-2.9, -1.35, -.95], [-2.2, -1.35, -.90], [-1.5, -1.30, -.86], [-.8, -1.22, -.82], [0, -1.15, -.80], [.7, -1.05, -.80], [1.3, -.90, -.84], [1.9, -.55, -.95], [2.8, .1, -1.2]], NU), id = [];
+  const NU = 84, NV = 46, top = curve(TUBE.filter((_, i) => i % 6 === 0 && i < 118).map(p => [p[0], p[1] - .5 * p[3], p[2] - .03]).concat([[1.95, 1.15, -.60], [2.7, 1.45, -1.05]]), NU), low = curve([[-2.9, -1.35, -.95], [-2.2, -1.35, -.90], [-1.5, -1.30, -.86], [-.8, -1.22, -.82], [0, -1.15, -.80], [.7, -1.05, -.80], [1.3, -.90, -.84], [1.9, -.55, -.95], [2.8, .1, -1.2]], NU), id = [];
   for (let j = 0; j <= NV; j++) { const t = j / NV; id.push([]); for (let i = 0; i <= NU; i++) { const s = i / NU, a = top[i], b = low[i], hang = Math.sin(Math.PI * t), p = [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t ** 1.3) - .16 * hang * smooth(0, .3, s) + .05 * fbm(n1, 2.2 * s * 3, 2.4 * t, 1, 3) * hang * 2 + .030 * Math.sin(26 * s + 4 * n1(3 * s, 2 * t, 6)) * smooth(.1, .5, t)];
+    // it goes over the band and the vessels and carries them: drawn forward where they lie, let go again beside them
+    { let z = -9; for (const [x, y, zz, h, w = .02] of DRAPE) { const d = Math.max(0, hyp(p[0] - x, p[1] - y) - w); if (d < .8) z = Math.max(z, zz + h - 1.9 * d * d / (.10 + d)); } if (z > -9) { const k = .05, a = p[2], m = Math.max(a, z); p[2] = m + k * Math.log(Math.exp((a - m) / k) + Math.exp((z - m) / k)) * .5; } }
     const e = smooth(0, .17, s) * smooth(.84, .64, s + .05 * n1(4 * t, 3, 8)) * smooth(1, .45, t + .12 * n1(5 * s, 3, 3)), th = .5 + .5 * n2(4 * s, 4 * t, 2); id[j].push(pt(VEIL, p, mix3(C.lig, C.tube, .5 * th), .3, .5, [s, t], [0, 0, 255 * e, 0])); } }
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) VEIL.idx.push(id[j][i], id[j + 1][i], id[j][i + 1], id[j][i + 1], id[j + 1][i], id[j + 1][i + 1]);
 }
 export function paintVeil() {
   const W = 896, H = 512, r = rng(66), A = [new Float32Array(W * H), new Float32Array(W * H)], T = new Float32Array(W * H), k1 = noise3(111), k2 = noise3(112);
   const dab = (L, x, y, w, a) => { const R = Math.ceil(w + 1.5); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const xi = Math.round(x) + i, yi = Math.round(y) + j; if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue; const g = a * (1 - smooth(w - .6, w + .8, hyp(xi - x, yi - y))), k = yi * W + xi; if (g > L[k]) L[k] = g; } };
-  const run = (L, x, y, a, w, left, gen, aim) => { const ph = r() * 9; let turn = 0; const l0 = left; while (left-- > 0 && w > .4) { turn = .9 * turn + (r() - .5) * .10; const want = Math.atan2(Math.sin(aim - a), Math.cos(aim - a)); a += .4 * turn + .030 * want + .022 * Math.sin(ph + left * .05); x += 1.3 * Math.cos(a); y += 1.3 * Math.sin(a); if (x < 0 || y < 0 || x >= W || y >= H) return; dab(L, x, y, w, .95 - .35 * gen / 4); w *= .9982; if (r() < .017 && gen < 3) { const sg = r() < .5 ? 1 : -1; run(L, x, y, a + sg * (.35 + .35 * r()), w * (.45 + .25 * r()), left * (.4 + .4 * r()), gen + 1, aim + sg * .5 * r()); w *= .92; } } };
+  const run = (L, x, y, a, w, left, gen, aim) => { const ph = r() * 9; let turn = 0; const l0 = left; while (left-- > 0 && w > .4) { turn = .9 * turn + (r() - .5) * .10; const want = Math.atan2(Math.sin(aim - a), Math.cos(aim - a)); a += .4 * turn + .030 * want + .022 * Math.sin(ph + left * .05); x += 1.3 * Math.cos(a); y += 1.3 * Math.sin(a); if (x < 0 || y < 0 || x >= W || y >= H) return; dab(L, x, y, w * (gen ? 1 : .3 + .7 * smooth(0, 50, l0 - left)), (.95 - .35 * gen / 4) * (gen ? 1 : smooth(0, 60, l0 - left))); w *= .9982; if (r() < .017 && gen < 3) { const sg = r() < .5 ? 1 : -1; run(L, x, y, a + sg * (.35 + .35 * r()), w * (.45 + .25 * r()), left * (.4 + .4 * r()), gen + 1, aim + sg * .5 * r()); w *= .92; } } };
   // arcades: from the hilum's line (a third of the way down) up to the tube, and down into the broad sheet
   for (let i = 0; i < 10; i++) { const x = W * (.12 + .70 * (i + .6 * r()) / 10), y = H * (.36 + .05 * r()); run(A[0], x, y, -Math.PI / 2 + (r() - .5) * .8, 1.3 + 1.1 * r(), 260, 0, -Math.PI / 2); if (i % 2) run(A[0], x, y + 20, Math.PI / 2 + (r() - .5) * .9, 1.0 + .8 * r(), 330, 0, Math.PI / 2); run(A[1], x + 14 * (r() - .2), y + 6, -Math.PI / 2 + (r() - .5) * .9, 1.4 + 1.2 * r(), 250, 0, -Math.PI / 2); if (i % 2) run(A[1], x + 12, y + 20, Math.PI / 2 + (r() - .5) * .9, 1.2 + 1.0 * r(), 330, 0, Math.PI / 2); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W * 6, v = y / H * 3.4, f = Math.abs(fbm(k1, 1.5 * u + 2 * k2(u, v, 1), 7 * v, 1, 3)); T[y * W + x] = .34 + .30 * fbm(k2, 1.1 * u, 1.1 * v, 4, 4) + .22 * smooth(.16, 0, f); }

@@ -3,7 +3,8 @@
 // takes the points along a smooth way through them. The body and the tissue round it are one net: when the one shrinks the other closes in.
 //   mark_gold   0 the wall fallen into folds round a dark clot, the little torn mouth .. 1 the golden corpus luteum
 //   mark_white  0 .. 1  it shrinks to a third and pales to the glassy white scar
-//   mark_diary  0 .. 1  the older scars in the tissue round it come into light, one after another, the nearest first
+//   mark_diary  0 .. 1  a low light goes over the cut from this scar to the oldest; in it the older scars come up out of the tissue, one after another, newest first
+//   mark_rise   0 .. 1  a small gold light lifts from each scar, in the same order, and goes up: at 1 they stand where set people begins (api().old)
 //   mark_last   0 .. 1  the light draws in on the one white scar, the rest of the ovary goes into the dark: the story's last picture
 SETS.mark = function (K) {
   const { THREE, clamp, lerp } = K, A = n => MODELS.arr('mark', n), M = MODELS.meta('mark'), set = K.newSet('mark'), fx = FX.of(set), st = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, v = x => ({ value: x }), V4 = a => new THREE.Vector4(...a), f5 = x => (+x).toFixed(5), v4 = a => `vec4(${a.map(f5).join(', ')})`;
@@ -43,70 +44,81 @@ vec2 mkShade(float w) { float u = floor(w * 32767.0 + 0.5) + 32768.0, a = floor(
   vec3 half1 = mix(vec3(0.60, 0.20, 0.075), vec3(0.80, 0.36, 0.15), smoothstep(-0.3, 0.4, tone));
   vec3 gold = mix(vec3(0.58, 0.165, 0.016), vec3(0.93, 0.385, 0.050), smoothstep(-0.34, 0.34, tone)); gold = mix(gold, vec3(0.62, 0.37, 0.25), 0.50 * inner + 0.55 * outer);
   vec3 buff = mix(vec3(0.50, 0.270, 0.105), vec3(0.76, 0.515, 0.265), smoothstep(-0.38, 0.38, tone));
-  vec3 white = mix(vec3(0.53, 0.405, 0.325), vec3(0.93, 0.85, 0.735), smoothstep(0.36, 0.86, ts.b)); white *= mix(vec3(1.0), vec3(0.70, 0.60, 0.52), 0.75 * smoothstep(0.10, -0.36, tone)); white = mix(white, vec3(0.70, 0.50, 0.38), 0.62 * smoothstep(0.80, 1.0, wt));   // (the wall's own streaks, drawn close: it is the same tissue)
+  vec3 white = mix(vec3(0.46, 0.205, 0.165), vec3(0.80, 0.625, 0.505), smoothstep(0.08, 0.66, ts.b)) * (0.86 + 0.28 * ts.b); white = mix(white, vec3(0.62, 0.33, 0.26), 0.65 * smoothstep(0.84, 1.0, wt));   // (as every scar: sets/organ.js)
   vec3 c = mix(red, half1, smoothstep(0.0, 0.5, go)); c = mix(c, gold, smoothstep(0.35, 1.0, go)); c = mix(c, buff, kb); c = mix(c, white, ks);
   // the septa and their vessels: they grow in from outside as the wall thickens; in the end white
   float front = 1.08 - 1.25 * uSt.x, seen = smoothstep(front - 0.10, front + 0.06, wt) * smoothstep(0.02, 0.25, uSt.x), gone = 1.0 - smoothstep(0.15, 0.75, uSt.y);
   c = mix(c, mix(vec3(0.62, 0.36, 0.25), vec3(0.88, 0.80, 0.70), kb), ve.g * (0.75 + 0.25 * kb) * go * (1.0 - ks)); c = mix(c, vec3(0.40, 0.030, 0.022), ve.r * 0.85 * seen * gone);
   // the middle: a dark clot with a felt of fibrin; then gray, soft, with a little old blood
   vec3 clot = mix(vec3(0.050, 0.006, 0.007), vec3(0.26, 0.028, 0.022), smoothstep(0.25, 0.62, tc.b)); clot = mix(clot, vec3(0.62, 0.42, 0.31), 0.75 * smoothstep(0.62, 0.86, tc.b)); clot = mix(vec3(0.40, 0.075, 0.055) * (0.6 + 0.8 * tc.b), clot, smoothstep(0.1, 0.6, cl));
-  vec3 jel = mix(vec3(0.36, 0.215, 0.165), vec3(0.66, 0.50, 0.41), smoothstep(-0.25, 0.35, tone)); jel = mix(jel, vec3(0.70, 0.56, 0.42), kb); jel = mix(jel, vec3(0.60, 0.47, 0.375), ks);
+  vec3 jel = mix(vec3(0.36, 0.215, 0.165), vec3(0.66, 0.50, 0.41), smoothstep(-0.25, 0.35, tone)); jel = mix(jel, vec3(0.70, 0.56, 0.42), kb); jel = mix(jel, white, ks);
   float ck = smoothstep(0.30, 0.95, uSt.x + 0.25 * (0.5 - cl)); vec3 mid = mix(clot, jel, ck); c = mix(mid, c, wall);
   c = mix(c, mix(vec3(0.17, 0.014, 0.012), vec3(0.36, 0.17, 0.08), kb), ve.b * 0.85 * go * (1.0 - ks)); { float wo = vM.z * wall * (1.0 - smoothstep(0.25, 0.95, uSt.x)); c = mix(c, vec3(0.42, 0.075, 0.050), 0.8 * smoothstep(0.02, 0.40, wo)); c = mix(c, mix(vec3(0.075, 0.007, 0.007), vec3(0.28, 0.028, 0.020), smoothstep(0.3, 0.7, tc.b)), smoothstep(0.38, 0.72, wo)); }
-  m.col = c; vec2 sl = (tg.rg - 0.498) * (0.35 + 0.65 * go) * (1.0 - 0.55 * ks); sl = mix(sl + (ts.rg - 0.498) * ks, mix(tc.rg - 0.498, sl, ck), 1.0 - wall); vec2 g2 = sl * 1.9; ${BUMP}
-  m.rough = mix(mix(0.30, 0.46, go), 0.40, ks); m.rough = mix(0.37, m.rough, wall); m.coat = mix(1.0, mix(0.55, 1.0, max(ck, 1.0 - cl)), 1.0 - wall) * mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, 1.7, ks); m.thin = 0.10 + 0.25 * go;
+  m.col = c; vec2 sl = (tg.rg - 0.498) * (0.35 + 0.65 * go) * (1.0 - 0.55 * ks); sl = mix(sl * (1.0 - ks), mix(tc.rg - 0.498, sl * (1.0 - ks), ck), 1.0 - wall); vec2 g2 = sl * 1.9 + (ts.rg - 0.498) * (1.8 * ks); ${BUMP}
+  m.rough = mix(mix(0.30, 0.46, go), 0.52, ks); m.rough = mix(mix(0.46, 0.37, ck), m.rough, wall); m.coat = mix(1.0, mix(0.34, 0.8, max(ck, 0.6 * (1.0 - cl))), 1.0 - wall) * mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, 0.22, ks); m.thin = 0.10 + 0.25 * go;
   m.emi = c * (0.05 * go + 0.05 * ks);
   // the last picture: light goes a little way into it: the thick lobes shine through, warm, the clefts between them stay dark
-  m.col *= 1.0 - 0.20 * uLa * ks; m.emi += c * vec3(1.0, 0.86, 0.70) * (uLa * ks * (0.06 + 0.24 * smoothstep(0.50, 0.95, ts.b) * smoothstep(0.0, 0.35, wt)));` }));
+  { float du = smoothstep(0.0, 0.16, uDi) * ks; m.col *= 1.0 - 0.30 * du; m.coat *= 1.0 - 0.5 * du; m.emi += c * vec3(1.0, 0.86, 0.70) * (du * (0.04 + 0.10 * ts.b)); } m.col *= 1.0 - 0.20 * uLa * ks; m.emi += c * vec3(1.0, 0.86, 0.70) * (uLa * ks * (0.06 + 0.24 * smoothstep(0.50, 0.95, ts.b) * smoothstep(0.0, 0.35, wt)));` }));
   const bodyG = geoOf('body'), bM = bodyMat(), body = mesh(bodyG, bM);
   // ---- the tissue round it, and the ovary's back: the organ's own picture; the older scars drawn on it
-  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, mid = o => [o[0] + .072, o[1] - .042, o[2]], KIND = [[.90, .85, .77], [.82, .70, .55], [.70, .56, .44], [.76, .64, .51], [.72, .58, .40]];
-  const uOl = v(OLD.map((o, i) => V4([...KIND[o[5]].map(q => q * lerp(.66, .36, (i + .5) / NO)), o[5] === 2 ? .55 : o[5] === 3 ? 2 : 1])));
+  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, UP = [.02, .26, .20], mid = o => [o[0] + UP[0], o[1] + UP[1], o[2] + UP[2]];
+  const uOl = v(OLD.map((o, i) => { const t = i / (NO - 1), a = FX.lin('#dcc3b2'), b = FX.lin('#b58478'); return V4([...a.map((x, q) => lerp(x, b[q], Math.pow(t, .8))), lerp(1, .82, t)]); }));
   const bed = mesh(geoOf('bed'), more(FX.solid(set, { uv: true, wrap: .5, thin: .5, coat: 1, defines: { FX_UV: 1 }, uniforms: Object.assign({ uPic: v(MODELS.tex('organ', 'face')), uOldP: v(MODELS.tex('mark', 'old')), uVe: v(MODELS.tex('mark', 'veins')), uOl }, own), head: HEAD + 'varying vec2 vG;\n', move: MOVE(`vG = aP2.xy * ${f5(M.scale)};`), fhead: `uniform sampler2D uPic, uOldP, uVe; uniform vec4 uOl[${NO}];`,
     body: `
   vec3 t = texture2D(uPic, vUv).rgb; vec2 r = vec2(${f5(PIC.x0)} + vUv.x * ${f5(PIC.w / PIC.ppu)}, ${f5(PIC.top)} - vUv.y * ${f5(PIC.h / PIC.ppu)}) * 1.7, uo = vec2((r.x - ${f5(OB.x)}) / ${f5(OB.w)}, (${f5(OB.y)} - r.y) / ${f5(OB.h)}); vec3 o = texture2D(uOldP, uo).rgb;
-  float tis = smoothstep(0.85, 1.0, vM.x), k = smoothstep(0.05, 0.60, o.b) * tis, tn = clamp((o.b - 0.35) / 0.65, 0.0, 1.0), pk = mix(0.30, 1.0, smoothstep(0.5, 0.8, vM.x));
-  float skn = smoothstep(0.38, 0.46, vM.x) * smoothstep(0.62, 0.54, vM.x); m.col *= mix(t.b < 0.5 ? mix(vec3(0.56, 0.24, 0.20), vec3(1.0), t.b * 2.0) : mix(vec3(1.0), vec3(1.22, 1.26, 1.30), t.b * 2.0 - 1.0), vec3(1.0), 0.6 * skn);
+  float skn = smoothstep(0.38, 0.46, vM.x) * smoothstep(0.62, 0.54, vM.x), flu = smoothstep(0.345, 0.315, vCol.a) * smoothstep(0.7, 0.75, vM.x), dee = clamp((0.32 - vCol.a) / 0.22, 0.0, 1.0), tis = smoothstep(0.83, 0.85, vM.x) * (1.0 - flu), k = smoothstep(0.02, 0.45, o.b) * tis, tn = clamp((o.b - 0.35) / 0.65, 0.0, 1.0), pk = mix(0.30, 1.0, smoothstep(0.5, 0.8, vM.x)), ves = tis * smoothstep(0.33, 0.20, t.b) * (1.0 - smoothstep(0.0, 0.2, o.b));
+  m.col *= mix(t.b < 0.5 ? mix(vec3(0.50, 0.17, 0.17), vec3(1.0), t.b * 2.0) : mix(vec3(1.0), vec3(1.24, 1.32, 1.38), t.b * 2.0 - 1.0), vec3(1.0), 0.6 * skn);
   // round the wound and the growing body it is full of blood; round the scar it closes in, paler
   float near = vM.w, bl = near * (1.0 - smoothstep(0.1, 0.9, uSt.y)); m.col = mix(m.col, m.col * vec3(0.92, 0.50, 0.42), 0.55 * bl * tis);
   { vec2 uv = ${win(M.win.veins, 'vG')}, eg = min(uv, 1.0 - uv); float ve = texture2D(uVe, uv).r * smoothstep(0.0, 0.06, min(eg.x, eg.y)) * tis, d = length(vG - vec2(${f5(M.at[0])}, ${f5(M.at[1])})), se = smoothstep(0.0, 0.25, uSt.x * 1.3 - 0.5 * max(d - 0.65, 0.0)) * (1.0 - smoothstep(0.15, 0.85, uSt.y)); m.col = mix(m.col, vec3(0.42, 0.060, 0.048), ve * (0.12 + 0.70 * se)); }
   { float wo = vM.y * (1.0 - smoothstep(0.25, 0.95, uSt.x)), wi = smoothstep(0.38, 0.72, wo + 0.35 * (t.b - 0.5)); m.col = mix(m.col, vec3(0.50, 0.115, 0.075), 0.85 * smoothstep(0.02, 0.40, wo)); m.col = mix(m.col, mix(vec3(0.075, 0.007, 0.007), vec3(0.30, 0.030, 0.022), smoothstep(0.35, 0.7, t.b)), wi); m.rough = mix(m.rough, 0.24, wi); float he = vM.y * vM.y * smoothstep(0.3, 1.0, uSt.x) * (1.0 - 0.6 * uSt.y); m.col = mix(m.col, mix(vec3(0.72, 0.40, 0.32), vec3(0.80, 0.64, 0.53), uSt.y), 0.6 * he); }
-  int id = int(clamp(vM.z * ${NO}.0, 0.0, ${NO - 1}.0)); vec4 ol = uOl[id]; float ph = (float(id) + 0.5) / ${NO}.0, on = smoothstep(ph * 0.80, ph * 0.80 + 0.20, uDi);
-  // (a crease and an edge take the tissue's own color, so it lies in the tissue; the oldest blood leaves brown)
-  vec3 od = mix(m.col * vec3(0.92, 0.88, 0.86), ol.rgb, 0.16); if (ol.a > 1.5) od = mix(od, vec3(0.23, 0.115, 0.055), 0.65); vec3 oc = mix(od, ol.rgb * (0.70 + 0.45 * tn), smoothstep(0.10, 0.70, tn)); float rimd = 4.0 * k * (1.0 - k); k *= min(ol.a, 1.0); m.col *= 1.0 - 0.22 * rimd * (0.4 + 0.6 * on); m.col = mix(m.col, mix(mix(m.col, oc, 0.45), oc, on), k);
+  int id = int(clamp(vM.z * ${NO}.0, 0.0, ${NO - 1}.0)); vec4 ol = uOl[id]; float ph = (float(id) + 0.5) / ${NO}.0, on = smoothstep(ph * 0.86, ph * 0.86 + 0.13, uDi);
+  // (a crease and an edge take the tissue's own rose, so it lies in the tissue; till the light finds it, it is hardly more than a paler place)
+  vec3 oc = mix(ol.rgb * vec3(0.60, 0.40, 0.36), ol.rgb, smoothstep(0.05, 0.62, tn)) * (0.86 + 0.30 * tn); float see = mix(0.42, 1.0, on) * ol.a; m.col *= 1.0 - 0.30 * smoothstep(0.0, 0.30, o.b) * smoothstep(0.75, 0.30, o.b) * tis * (0.4 + 0.6 * on); oc *= mix(vec3(1.0), vec3(0.80, 0.70, 0.62), on * smoothstep(0.0, 0.16, uDi)); m.col = mix(m.col, oc, k * see);
   // the tissue is drawn in round the scar: fine folds run towards it
   vec2 q0 = vR.xy - vec2(${f5(M.mid[0])}, ${f5(M.mid[1])}), q1 = q0 / vec2(1.25, 0.9); float qa = atan(q1.y, q1.x), qr = length(q1), pu = uSt.y * uSt.y * smoothstep(0.62, 0.20, qr) * tis * (1.0 - k), ph1 = 17.0 * qa + 2.2 * sin(3.0 * qa + 9.0 * qr) + 1.5 * sin(7.0 * qr), ph2 = 31.0 * qa + 2.0 * sin(5.0 * qa - 14.0 * qr);
   m.col *= 1.0 + pu * (0.10 * sin(ph1) + 0.06 * sin(ph2));
-  vec2 g2 = (t.rg - 0.498) * (2.0 * pk * (1.0 - k)) + (o.rg - 0.498) * (2.0 * k) + vec2(-q0.y, q0.x) / max(qr, 0.05) * (pu * (0.20 * cos(ph1) + 0.13 * cos(ph2))); ${BUMP}
-  m.rough += (0.5 - t.b) * 0.25 - 0.08 * k; m.coat *= smoothstep(0.38, 0.62, t.b) * 0.7 * smoothstep(0.02, 0.30, dot(m.n, V)); m.thin = 0.05;
+  vec2 g2 = (t.rg - 0.498) * (2.0 * pk * (1.0 - 0.85 * k) * (1.0 - 0.6 * flu)) + (o.rg - 0.498) * (k * (1.6 + 0.9 * on)) + vec2(-q0.y, q0.x) / max(qr, 0.05) * (pu * (0.20 * cos(ph1) + 0.13 * cos(ph2))); ${BUMP}
+  m.rough += (0.5 - t.b) * 0.22 * (1.0 - ves) - 0.12 * ves - 0.06 * k; m.coat *= max(smoothstep(0.36, 0.62, t.b), ves) * 0.7 * (1.0 - flu) * smoothstep(0.15, 0.62, dot(m.n, V)); m.thin = 0.05 + 0.25 * k;
+  // a follicle's fluid: straw, warmer the deeper; one still skin over it, bent up at its edge, carries the light (sets/organ.js)
+  if (flu > 0.0) { m.col *= mix(vec3(1.0), exp(vec3(0.02, -0.30, -0.74) * dee), flu); m.rough = mix(m.rough, 0.95, flu); vec3 pn = normalize(vec3(-vN.xy * 0.55, 1.0)); float e = 1.0 - clamp(dot(pn, V), 0.0, 1.0), e2 = e * e; m.emi += textureLod(uEnv, 2.0 * dot(pn, V) * pn - V, 0.6).rgb * (flu * (0.045 + 0.9 * e2 * e2 * e) * (1.0 - uDi * 0.6)); }
   // the skin round the back: smoother, blood under it, never gray on its shaded side
   float sk = skn; m.emi += m.col * vec3(0.15, 0.080, 0.058) * sk; m.col = mix(m.col, m.col * vec3(1.08, 0.88, 0.80), sk);
-  float lit = k * on * smoothstep(0.02, 0.50, tn), dim = 1.0 - uDi * 0.74 * (1.0 - lit); m.col *= dim; m.coat *= dim; m.emi += m.col * (lit * 0.12);
+  float lit = k * on, du = smoothstep(0.0, 0.16, uDi), dim = 1.0 - du * 0.74 * (1.0 - 0.80 * lit);
+  // the light that reads: low, from ahead of where it goes, so every fiber and fold stands out in it; a band that goes over the cut with the reading
+  if (uDi > 0.0) { float go = mix(0.95, -1.25, smoothstep(0.0, 1.0, uDi * 0.55 + 0.45 * uDi * uDi)), u = (r.x + 0.18 * r.y - go), ba = exp(-u * u / (u > 0.0 ? 0.30 : 0.10)) * du * (1.0 - 0.6 * smoothstep(0.86, 1.0, uDi)), lo = pow(clamp(dot(m.n, vec3(-0.857, 0.286, 0.429)), 0.0, 1.0), 1.5); m.emi += m.col * vec3(1.0, 0.80, 0.58) * (ba * lo * (3.0 - 1.1 * k) * smoothstep(-0.1, 0.1, vN.z)); }
+  m.col *= dim; m.coat *= dim; m.emi += m.col * vec3(1.0, 0.86, 0.70) * (lit * du * (0.05 + 0.12 * tn));
   // the last picture: a pool of light on the one scar and the folds that run to it, the rest of the ovary in the dark
   if (uSt.z > 0.0) { float po = exp(-pow(max(qr - 0.16, 0.0) / 0.24, 1.4)), q = mix(1.0, 0.17 + 0.50 * po, uSt.z); m.col *= q; m.coat *= q; m.emi *= q; m.open *= mix(1.0, 0.55 + 0.45 * po, uSt.z); m.sun *= mix(1.0, 0.12 + 0.88 * smoothstep(0.0, 0.5, po), uSt.z); }` })));
+  const c4 = [M.at[0], M.at[1], M.z];
   // ---- threads of fibrin over the clot, while it is fresh
   const fibs = (() => { const F = A('fib'), C = [], w = 1 + 21; for (let i = 0; i < M.fib; i++) { const pts = []; for (let k = 0; k < 7; k++) pts.push([F[w * i + 1 + 3 * k], F[w * i + 2 + 3 * k], F[w * i + 3 + 3 * k]]); C.push({ pts, w: [F[w * i], F[w * i] * .7], col: i % 3 ? '#e2c3a4' : '#c98f73', light: .30 + .5 * (i * 7 % 10) / 10 }); } const g = FX.threads(set, C, { light: .42, minPx: .45, maxPx: 5, order: 40, uniforms: own, head: 'uniform vec4 uSt;\n', move: 'light *= 1.0 - smoothstep(0.03, 0.30, uSt.x);' }); g.frustumCulled = false; set.group.add(g); return g; })();
+  // ---- the lights: one out of each scar, this month's first. They lift off, sway a little, and stand where the people's lights begin (sets/people.js: the same size and color)
+  const uRi = v(0), lights = FX.glow(set, NO + 1, { light: 1, fall: 9, uniforms: { uRi }, head: 'uniform float uRi;\n', move: `
+  float s = iCol.a, u = clamp(uRi * 1.55 - 0.55 * s, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u), h = 1.0 - e; P -= vec3(${UP.map(f5).join(', ')}) * h * vec3(1.0, 1.0, 0.86); P.x += 0.020 * sin(6.0 * u + 40.0 * s) * u * h * 4.0; light = 0.59 * smoothstep(0.0, 0.22, u) * (1.0 + 1.6 * exp(-pow((u - 0.18) * 7.0, 2.0))); r *= mix(0.45, 1.0, smoothstep(0.0, 0.5, u)); P += normalize(fxEye() - P) * 0.03;`,
+    body: 'c = c * 0.55 + vC * vec3(1.0, 0.92, 0.80) * (2.4 * exp2(-q * 260.0) + 0.5 * exp2(-q * 40.0));' }); lights.frustumCulled = false;
+  [mid(c4), ...OLD.map(mid)].forEach((q, i) => { lights.at.iPos.set([...q, .115], 4 * i); lights.at.iCol.set([255, 205, 138, Math.round(255 * i / NO)], 4 * i); }); lights.sent(); set.group.add(lights);
   const DARK = { top: '#080a12', low: '#060506', pool: '#10131f', size: .9, up: .2 }, mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
   const mood0 = { top: '#1a1010', low: '#0a0707', pool: '#46292a', size: 1, up: .05 };
   const NIGHT = { top: '#0a090f', low: '#06060a', pool: '#1a1822', size: .95, up: .1 }, steps = to => Array.from({ length: 25 }, (_, i) => { const t = i / 24; return i ? { top: mixHex(mood0.top, to.top, t), low: mixHex(mood0.low, to.low, t), pool: mixHex(mood0.pool, to.pool, t), size: lerp(1, to.size, t), up: lerp(.05, to.up, t) } : mood0; }), MOODS = steps(DARK), NIGHTS = steps(NIGHT);
-  const c4 = [M.at[0], M.at[1], M.z];
   return Object.assign(set, {
     mood: mood0,
-    params: { mark_gold: 0, mark_white: 0, mark_diary: 0, mark_last: 0 },
+    params: { mark_gold: 0, mark_white: 0, mark_diary: 0, mark_rise: 0, mark_last: 0 },
     update(P, t) {
       const g = clamp(P.mark_gold, 0, 1), w = clamp(P.mark_white, 0, 1), l = clamp(P.mark_last, 0, 1), s = w > 0 ? 2 * w : 2 * g, o0 = w > 0 ? 2 : 0, k = Math.min(1, Math.floor(s)), u = s - k, W = uW.value;
       // a smooth way through the states, three for the growing and three for the shrinking (Catmull-Rom, run on straight past the two ends)
       W.fill(0); const a = u * u * u, b = u * u, w0 = .5 * (-a + 2 * b - u), w1 = .5 * (3 * a - 5 * b + 2), w2 = .5 * (-3 * a + 4 * b + u), w3 = .5 * (a - b);
       if (k) W[o0] += w0; else { W[o0] += 2 * w0; W[o0 + 1] -= w0; } W[o0 + k] += w1; W[o0 + k + 1] += w2; if (k) { W[o0 + 2] += 2 * w3; W[o0 + 1] -= w3; } else W[o0 + 2] += w3;
-      uSt.value.set(g, w, st(0, 1, l) * (1 - .4 * FX.u.uAR.value), t);   // (in your own room it only grows dimmer: nothing there goes dark round it) uDi.value = clamp(P.mark_diary, 0, 1); uLa.value = st(.15, 1, l); fibs.visible = g < .3;
-      set.mood = l > 0 ? MOODS[Math.round(24 * st(0, 1, l))] : NIGHTS[Math.round(24 * st(0, 1, P.mark_diary))];
-      const o = st(.2, 1, l); const y = st(0, 1, P.mark_diary); const ar = FX.u.uAR.value; fx.gain(lerp(1 - .14 * y, .92, o), lerp(1 - .30 * y, .52 + .25 * ar, o), lerp(1, .7, o), 1);
+      uSt.value.set(g, w, st(0, 1, l) * (1 - .4 * FX.u.uAR.value), t);   // (in your own room it only grows dimmer: nothing there goes dark round it)
+      uDi.value = clamp(P.mark_diary, 0, 1); uLa.value = st(.15, 1, l); fibs.visible = g < .3; uRi.value = clamp(P.mark_rise, 0, 1); lights.visible = uRi.value > 0;
+      set.mood = l > 0 ? MOODS[Math.round(24 * st(0, 1, l))] : NIGHTS[Math.round(24 * st(0, .3, P.mark_diary))];
+      const o = st(.2, 1, l); const y = st(0, .3, P.mark_diary); const ar = FX.u.uAR.value; fx.gain(lerp(1 - .14 * y, .92, o), lerp(1 - .30 * y, .52 + .25 * ar, o), lerp(1, .7, o), 1);
     },
-    anchors: { body: [c4[0], c4[1] + .30, c4[2] + .1], scar: [c4[0], c4[1] + .12, c4[2] + .05], clot: [c4[0], c4[1], c4[2] - .1], old: mid(OLD[0]), old2: mid(OLD[1]), center: c4 },
+    anchors: { body: [c4[0], c4[1] + .30, c4[2] + .1], scar: [c4[0], c4[1] + .12, c4[2] + .05], clot: [c4[0], c4[1], c4[2] - .1], old: mid(OLD[0]), old2: mid(OLD[1]), center: [c4[0] + UP[0], c4[1] + UP[1], c4[2] + UP[2] - .08] },
     labels: [],
-    cam: { default: [-4, 5, 4.9, 0, 0, 0], all: [-4, 5, 6.5, 0, 0, 0], near: [10, 10, 3.5, c4[0] - .05, c4[1], c4[2]], scar: [-6, 8, 2.4, c4[0] - .1, c4[1], c4[2]], diary: [-4, 5, 4.9, 0, 0, 0], last: [-8, 7, 2.15, M.mid[0] - .04, M.mid[1] + .02, M.mid[2]] },
+    cam: { default: [-4, 5, 4.9, 0, 0, 0], all: [-4, 5, 6.5, 0, 0, 0], near: [10, 10, 3.5, c4[0] - .05, c4[1], c4[2]], scar: [-6, 8, 2.4, c4[0] - .1, c4[1], c4[2]], diary: [-4, 5, 4.9, 0, 0, 0], read: [-10, 7, 2.35, .42, -.10, c4[2]], reads: [3, 6, 2.35, -.56, -.16, c4[2]], last: [-8, 7, 2.15, M.mid[0] - .04, M.mid[1] + .02, M.mid[2]] },
     controls: [], xr: { most: .85 },
-    explore: () => ({ mark_gold: 1, mark_white: 0, mark_diary: 0, mark_last: 0 }),
+    explore: () => ({ mark_gold: 1, mark_white: 0, mark_diary: 0, mark_rise: 0, mark_last: 0 }),
     api: () => ({ old: i => mid(OLD[((i % NO) + NO) % NO]), n: NO }),
   });
 };
