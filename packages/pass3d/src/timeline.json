@@ -31,6 +31,7 @@
     {"t": 28.7, "on": "panel", "what": "line", "line": "shark.h"},
     {"t": 28.8, "on": "sea_one", "what": "ramp", "dur": 0.8, "from": 1, "to": 0},
     {"t": 28.9, "on": "camera", "what": "cam", "set": "sea", "view": "in", "spin": 6.6, "ease": "spin"},
+    {"t": 28.94, "on": "sea_shark", "what": "jump", "from": 0, "to": 14.9},
     {"t": 29.0, "on": "sea_shark", "what": "ramp", "dur": 0.396993006993007, "from": 14.9, "to": 15.897},
     {"t": 29.2, "on": "sea_foc", "what": "ramp", "dur": 1.2, "from": 0, "to": 1},
     {"t": 29.4, "on": "sea_shark", "what": "ramp", "dur": 0.396993006993007, "from": 15.897, "to": 16.937},
