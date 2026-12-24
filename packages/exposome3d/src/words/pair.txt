@@ -1,0 +1,3 @@
+lbl.pair.er = Oestrogen receptor
+lbl.pair.des = Diethylstilbestrol
+lbl.pair.zea = Zearalenone
