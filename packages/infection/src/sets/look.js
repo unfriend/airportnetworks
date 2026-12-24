@@ -88,7 +88,7 @@ const FX = (() => {
     uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uMelt, uPart, uDeep;
 vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
@@ -263,7 +263,10 @@ void main() {
   m.rough = clamp(m.rough, 0.04, 1.0);
   vec3 c = fxLight(m, V); float cov = uMelt * uPart;
 #ifdef FX_SOFT
-  if (cov < 0.999) cov *= fxCov; else { gl_FragColor = uAR > 0.5 ? vec4(fxFin(c), vOn * fxCov) : vec4(fxFin(mix(vBk, c, vOn)), fxCov); return; }   // (the edge is the samples' share)
+  if (cov < 0.999) cov *= fxCov; else { gl_FragColor = uAR > 0.5 ? vec4(fxFin(mix(c, c * vOn + vBk * (0.4 - 0.4 * vOn), uDeep)), mix(vOn, 1.0, uDeep) * fxCov) : vec4(fxFin(mix(vBk, c, vOn)), fxCov); return; }   // (the edge is the samples' share)
+#endif
+#ifdef FX_FLAT
+  if (uAR > 0.5) { gl_FragColor = vec4(fxFin(c * vOn + vBk * (0.4 - 0.4 * vOn)), 1.0) * cov; return; }
 #endif
   gl_FragColor = (uAR > 0.5 ? vec4(fxFin(c) * vOn, vOn) : vec4(fxFin(mix(vBk, c, vOn)), 1.0)) * cov;
 }
@@ -295,7 +298,7 @@ void main() {
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
     if (set.fx) return set.fx;
-    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uMelt: v1(1),
+    const f = set.fx = { uS: v1(new THREE.Matrix4()), uSI: v1(new THREE.Matrix4()), uGain: v4(1, 1, 1, 1), uFogK: v4(3, 0, 1, 0), uA: set.uA, uAlone: v1(1), uOther: v1(0), uMelt: v1(1), uDeep: v1(0),
       gain(key, fill = 1, shine = 1, exposure = 1) { f.uGain.value.set(key, fill, shine, exposure); return f; }, fog(near, per) { f.uFogK.value.x = near; f.uFogK.value.y = per; return f; } };
     const up = set.group.updateMatrixWorld;
     set.group.updateMatrixWorld = function (force) { up.call(this, force); f.uS.value.copy(this.matrixWorld); f.uSI.value.copy(this.matrixWorld).invert(); };
@@ -313,7 +316,7 @@ void main() {
   const mark = (t, name, by) => t.split(name).join(by || '');
   function shader(set, kind, vs, fs, o, own, def) {
     if (!u.uEnv.value) while (!prep()) { /* (the load asks FX.prep first; a page that does not gets it here, at once) */ }
-    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uMelt: f.uMelt, uPart: o.part || ONE, uA: set.uA }, own, o.uniforms);
+    const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uMelt: f.uMelt, uDeep: f.uDeep, uPart: o.part || ONE, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
     fs = SHARED + LIGHT + mark(mark(fs, 'FX_HEAD', (o.head || '') + '\n' + (o.fhead || '')), 'FX_BODY', o.body);
@@ -331,7 +334,7 @@ void main() {
     if (o.coat) d.FX_COAT = 1;
     if (o.thin) d.FX_THIN = 1;
     if (o.grain) d.FX_GRAIN = 1;
-    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (o.near || o.gone || o.hole || o.soft) d.FX_SOFT = 1;
+    if (o.near) d.FX_NEAR = 1; if (o.gone) d.FX_LEAVE = 1; if (o.hole) d.FX_HOLE = 1; if (o.near || o.gone || o.hole || o.soft) d.FX_SOFT = 1; if (o.flat) d.FX_FLAT = 1;
     return d;
   }
   // o: geo; col (colour over the model's own), rough, metal (plain geometries without aMat), coat 0 to 1, thin (light through),
@@ -339,6 +342,8 @@ void main() {
   // grain: { tile, scale (tiles a unit), bump, col, rough }, side, head, move, last, body, fhead, uniforms, defines
   // part: { value } its own share (see melts). Cuts with a clean edge, a share of the pixel's samples (each stops the card from sorting by depth first: only where needed):
   // near: nothing of it nearer than so many view units to your seat; gone: { value: Vector4 } nothing outside this ball (centre and radius in the set's frame, view units);
+  // f.uDeep 1, and flat: true (no pixel ever left out: hidden ones cost nothing): in a headset the haze sinks things into the dark instead of thinning them out. What thins out
+  // by the samples' share looks different in the sharp middle of the eye's picture and outside it (a box showed), and is shaded even where hidden (hairs 15 deep: 13 ms a frame on a Quest 3)
   // hole: { value: Vector4 } nothing inside this ball; soft: true, a cut of its own: fxCov *= fxEdge(x) in its body, x > 0 where it stays
   function meshOwn(o) {
     const g = o.geo, b = (g && g.userData.box) || [[0, 0, 0], [1, 1, 1]], gr = o.grain || {}, c = o.col === undefined ? [1, 1, 1] : lin(o.col), e = o.emi || [0, 0, 0];

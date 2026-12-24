@@ -69,7 +69,8 @@ const TRIP = (() => {
   function share(o, p) {
     const [a, b, c, d] = o.lw; let s = Math.min(a === b ? 1 : sm((a - p.lw) / (a - b)), c === d ? 1 : sm((p.lw - d) / (c - d)));
     if (o.near) { const r = Math.hypot(p.f[0] - o.at[0], p.f[1] - o.at[1], p.f[2] - o.at[2]); if (r > o.near + (o.far || 40) * p.w) s = 0; }
-    if (o.when && !o.when.some(([x, y]) => p.at >= x && p.at <= y)) s = 0;
+    // (when it is there at all, story seconds: from, to, and how long it takes to come and to go inside them)
+    if (o.when) s *= Math.max(...o.when.map(([x, y, i, u]) => (p.at < x || p.at > y ? 0 : Math.min(i ? sm((p.at - x) / i) : 1, u ? sm((y - p.at) / u) : 1))));
     return s;
   }
   function level(set, o) {
