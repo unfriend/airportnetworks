@@ -253,7 +253,7 @@ vec3 hAbc(vec3 p) { return vec3(sin(p.z) + cos(p.y), sin(p.x) + cos(p.z), sin(p.
       U.uOpen.value = open * .31; you.renderOrder = open > .1 ? -3 : -.5;   // (before the floor only while her feet are out of the picture: what they throw on it is painted over whatever stands there)
       you.material = open > .001 ? TWOM : MY; { const r = YR[+(open > .985)], g = GY.groups; g[0].start = r[0]; g[0].count = r[2] - r[0]; g[1].start = r[2]; g[1].count = r[0] + r[1] - r[2]; }
       // (once your head stands open the eye is on it: everything about it is drawn coarsely, and what the floor throws back, the veils of the breath are let go)
-      const far = +(open > .5), plain = +(open > (FX.u.uAR.value > .5 ? .002 : .5));   // (the people behind her would show it: their coats fall to shreds)
+      const far = +(open > .5), plain = +(open > (FX.u.uHs.value > .5 ? .002 : .5));   // (the people behind her would show it: their coats fall to shreds)
        few(GF, open > .985 ? 1 : here < .999 ? 2 : 0); few(hg, plain); few(cg, far); few(GY, +(open > .985)); few(GC, +(open > .985)); FADE.value = 1 - sm(0, .5, open); touch.visible = FADE.value > .002; B.uLay.value.z = FADE.value;
     }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };

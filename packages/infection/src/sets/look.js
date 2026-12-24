@@ -83,7 +83,7 @@ const FX = (() => {
 
   // ==================================================================== shared ==
   const u = {
-    uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
+    uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uHs: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
     uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
   };
@@ -631,7 +631,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // o: { t, ar, linear, eye, at }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)
   // and the subject are, world
   function frame(o) {
-    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
+    u.uT.value = o.t || 0; u.uAR.value = o.ar ? 1 : 0; u.uHs.value = o.hs ? 1 : 0; u.uFin.value = o.linear ? 0 : 1; u.uNear.value = 1 / (o.back || 1);   // (back: how much further off than the view was made for we stand, on a phone held upright: the haze steps back with us)
     if (o.eye) u.uSeat.value.copy(o.eye);
     if (o.eye && o.at) { _d.subVectors(o.at, o.eye); const l = _d.length() || 1; _d.y += W[10] * l; _d.normalize(); const p = u.uPoolD.value; p.set(_d.x, _d.y, _d.z, p.w); }
   }

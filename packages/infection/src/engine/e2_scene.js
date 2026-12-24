@@ -15,7 +15,8 @@ function lookFrame(t, xr) {
   GL.stars.visible = false;
   if (xr) { LOOK.eye.copy(GL.rig.position); LENS.at.set(0, 0, 0); GL.world.localToWorld(LENS.at); } else { LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld); LENS.at.copy(_vt); for (const k in GL.sets) { const g = GL.sets[k]; if (g.focus && g.group.visible) g.focus(LOOK.eye, LENS.at); } }   // (a set may say what the lens is set to: focus(eye, at) moves at)
   LENS.aperture = 0.25; if (!xr) for (const k in GL.sets) { const g = GL.sets[k]; if (g.stop && g.group.visible) LENS.aperture *= 1 + (g.stop - 1) * g.uA.value; }   // (or how far it is stopped down: stop, 0 to 1)
-  LOOK.o.t = t; LOOK.o.back = xr ? 1 : narrowK(); LOOK.o.ar = !!xr && !XR.clear; LOOK.o.linear = !xr && LENS.step > 0;
+  LOOK.o.t = t; LOOK.o.back = xr ? 1 : narrowK(); LOOK.o.ar = !!xr && !XR.clear; LOOK.o.hs = !!xr;   /* (in full VR too: a headset draws the coarser of two shapes) */
+  LOOK.o.linear = !xr && LENS.step > 0;
   FX.mix(GL.sets); FX.frame(LOOK.o);
 }
 // (in a headset no stars either: the backdrop is the story's own)

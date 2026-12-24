@@ -456,7 +456,7 @@ const FX=(()=>{
  return s;
  })();
  const u={
- uEnv:v1(null),uGrain:v1(null),uFin:v1(1),uAR:v1(0),uT:v1(0),uKey:v3(...KEY),uKeyC:v3(1.02,.93,.80),
+ uEnv:v1(null),uGrain:v1(null),uFin:v1(1),uAR:v1(0),uHs:v1(0),uT:v1(0),uKey:v3(...KEY),uKeyC:v3(1.02,.93,.80),
  uShR:v4(...SH[0]),uShG:v4(...SH[1]),uShB:v4(...SH[2]),
  uTop:v3(.004,.006,.011),uLow:v3(.003,.003,.005),uPool:v3(.018,.022,.034),uPoolD:v4(0,0,-1,7),uPx:v1(400),uNear:v1(1),uSeat:v3(0,0,4),uJoin:v1(0),
  };
@@ -953,7 +953,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  u.uTop.value.set(W[0],W[1],W[2]);u.uLow.value.set(W[3],W[4],W[5]);u.uPool.value.set(W[6],W[7],W[8]);u.uPoolD.value.w=W[9];
  }
  function frame(o){
- u.uT.value=o.t||0;u.uAR.value=o.ar?1:0;u.uFin.value=o.linear?0:1;u.uNear.value=1/(o.back||1);
+ u.uT.value=o.t||0;u.uAR.value=o.ar?1:0;u.uHs.value=o.hs?1:0;u.uFin.value=o.linear?0:1;u.uNear.value=1/(o.back||1);
  if(o.eye)u.uSeat.value.copy(o.eye);
  if(o.eye&&o.at){_d.subVectors(o.at,o.eye);const l=_d.length()||1;_d.y+=W[10]*l;_d.normalize();const p=u.uPoolD.value;p.set(_d.x,_d.y,_d.z,p.w);}
  }
@@ -3332,7 +3332,7 @@ float glow_ = vMi.x > 0.5 ? mix(1.55, 0.72, uLay.y) : mix(0.62, 0.80, uLay.y); g
  if(mine){B.uSrc.value.set(.198,1.503,0);B.uDir.value.set(-.79,.04,-.61);}else{B.uSrc.value.set(-.197+U.uSw.value[0].x,1.548,U.uSw.value[0].z);B.uDir.value.set(.992,-.03,.12);}
  U.uOpen.value=open*.31;you.renderOrder=open>.1?-3:-.5;
  you.material=open>.001?TWOM:MY;{const r=YR[+(open>.985)],g=GY.groups;g[0].start=r[0];g[0].count=r[2]-r[0];g[1].start=r[2];g[1].count=r[0]+r[1]-r[2];}
- const far=+(open>.5),plain=+(open>(FX.u.uAR.value>.5? .002:.5));
+ const far=+(open>.5),plain=+(open>(FX.u.uHs.value>.5? .002:.5));
  few(GF,open>.985?1:here<.999?2:0);few(hg,plain);few(cg,far);few(GY,+(open>.985));few(GC,+(open>.985));FADE.value=1-sm(0,.5,open);touch.visible=FADE.value>.002;B.uLay.value.z=FADE.value;
  },anchors:{origin:[0,0,0]},labels:[],cam:{default:[0,0,3.6,0,0,0]}});
 });
@@ -3700,7 +3700,7 @@ vOn *= smoothstep(160.0, 60.0, uW); uMore.x = soft * (0.12 + 0.30 * top + 0.26 *
  const r=210*S.carpet_ring,a=S.carpet_alarm;R4.set(r,a>0?r+14+(430-r)*a:0,sm(0,.06,a),sm(0,.05,a)*(1-sm(.85,1,a)));
  {const at=S.trip_at||0,no=sm(MARK.slime-1.5,MARK.slime-1.3,at)*(1-sm(MARK.land-.5,MARK.land-.3,at));parts.siteShare.value=Math.max(no,1-L.win(-4.75,-5.05));}
  parts.site.visible=parts.siteShare.value>.003;
- const deep=HOST.bench&&HOST.bench.ab&&HOST.bench.ab('infection.deep',1)===0?0:1-sm(.35,1.1,w),ar=FX.u.uAR.value>.5,dark=ar?1-sm(13,20,w):0,flat=dark>=1;set.fx.uDeep.value=Math.max(deep,dark);
+ const deep=HOST.bench&&HOST.bench.ab&&HOST.bench.ab('infection.deep',1)===0?0:1-sm(.35,1.1,w),ar=FX.u.uHs.value>.5,dark=ar?1-sm(13,20,w):0,flat=dark>=1;set.fx.uDeep.value=Math.max(deep,dark);
  lod('near',w<48?1.12:0,1,1,0);const A=1.12*(1-sm(28,48,w))*(1-deep),fatA=Math.max(1,w/24);lod('near',w<48?mixn(1.12,.62,deep)*(1-sm(30,48,w)):0,1,1,0);uFat.near.value.y=fatA;lod('full',A,fatA,1,0);
  lod('mid',w>.5?1.12*(1-sm(95,210,w)):0,Math.max(1,w/110),sm(27,46,w),27);lod('far',w>48?1.12*(1-sm(330,700,w)):0,Math.max(1,w/190),sm(80,170,w),112);lod('stubs',mixn(mixn(.56,1.12,sm(3,6,w)),.5,deep)*(1-sm(18,44,w)),Math.max(1,w/14),1,0);
  pall.visible=ar&&deep>=1&&Math.abs((S.trip_at||0)-(MARK.slime+MARK.land)/2)<(MARK.land-MARK.slime)/2;ground.visible=!pall.visible;
@@ -4011,10 +4011,10 @@ if (!out_) { if (uSk.x < 0.0) { float R1 = uSize.w; vec3 c = uVP, e = P - c; flo
  v.position.set(pos[0],pos[1],pos[2]);v.quaternion.copy(Q);U.uVP.value.copy(v.position);U.uVQ.value.set(Q.x,Q.y,Q.z,Q.w);
  ax.copy(v.position).applyQuaternion(G.quaternion).multiplyScalar(L.k).add(G.position);U.uVS.value.set(ax.x,ax.y,ax.z,63*L.k);U.uVSz.value.set(gone&&!out?0:1,anti>0?0:1,sm(.43,.8,u),1);
  {const s=q1.copy(G.quaternion).invert();eye.set(-G.position.x,-G.position.y,3.6-G.position.z).applyQuaternion(s);U.uVSz.value.w=eye.y<0?-1:1;}eye.set(-ax.x,-ax.y,3.6-ax.z).normalize();Qi.copy(G.quaternion).multiply(Q).invert();eye.applyQuaternion(Qi);v.visible=!gone||out;if(out){const c=at-SNIP;ax.set(0,1,0).applyQuaternion(Qi.copy(Q).invert());nb[0]=ax.x;nb[1]=ax.y;nb[2]=ax.z;nb[3]=c>BUD[NEAR].free?9:B[NEAR].z;nb[5]=0;CUTS.forEach((k,i)=>{const e=c-k,on=Math.abs(e)<.5;if(on)nb[5]=Math.max(nb[5],.16*Math.exp(-e*e/.006));const l=e>0&&e<.55?sm(0,.07,e)*(1-e/.55)**2:0,p=strands[i]?strands[i].tip:pos;flash.at.iPos.set([p[0],p[1],p[2]+7,14+14*Math.max(0,Math.min(.55,e))],4*i);flash.at.iCol.set([255,244,214,255*l],4*i);});flash.sent();flash.visible=c>-1&&c<.6;}
- else flash.visible=false;if(v.visible)sort(eye.x,eye.y,eye.z,pull>-6.5?20:FX.u.uAR.value>.5&&pull>-7.12?10.25:out?(pull<-6.86? .72+.5*sm(-6.94,-6.86,pull):10):.72+.5*sm(-7.06,-6.92,pull),out?nb:null);env.visible=!out;
+ else flash.visible=false;if(v.visible)sort(eye.x,eye.y,eye.z,pull>-6.5?20:FX.u.uHs.value>.5&&pull>-7.12?10.25:out?(pull<-6.86? .72+.5*sm(-6.94,-6.86,pull):10):.72+.5*sm(-7.06,-6.92,pull),out?nb:null);env.visible=!out;
  {const on=up<4.4&&at<MARK.again&&!anti&&U.uSize.value.x>0;othEn.visible=othS.visible=on;if(on)others(out?1:0,t);}
  {const a=10*HK,b=10*SC;sign(AN.hook,SP[a]*1.29,SP[a+1]*1.29,SP[a+2]*1.29,true);if(out)sign(AN.scissors,DIR[3*SN]*62,DIR[3*SN+1]*62,DIR[3*SN+2]*62,true);else sign(AN.scissors,SP[b]*1.32,SP[b+1]*1.32,SP[b+2]*1.32,true);sign(AN.sugar,88,24,-6,false);}
- ig[0].e.visible=anti>.001;ig[1].e.visible=anti>.001;strand.visible=out;{const h=FX.u.uAR.value>.5;rods[0].visible=out&&!h;rods[1].visible=out&&h;}for(const e of budS)e.visible=out;basket.visible=!out&&u>.43&&!gone;if(gone&&!out){F_[0].y=1;F_[0].x=1e5;}skinGeo.setDrawRange(st[0],(out?st[4]:st[3])-st[0]);crowd.visible=actin.visible=U.uSize.value.z>0;if(out)actin.visible=false;skin.visible=up<14;{const all=stand.length,most=(out?200:at>MARK.again?390:all)*(FX.u.uAR.value>.5? .66*(1-.35*sm(.45,1.2,up)):1),k=1-sm(-6.78,-6.3,pull);lawn.g.setDrawRange(0,lawnN[Math.min(all,Math.round(most*k+(1-k)*Math.min(most,70)))]);}
+ ig[0].e.visible=anti>.001;ig[1].e.visible=anti>.001;strand.visible=out;{const h=FX.u.uHs.value>.5;rods[0].visible=out&&!h;rods[1].visible=out&&h;}for(const e of budS)e.visible=out;basket.visible=!out&&u>.43&&!gone;if(gone&&!out){F_[0].y=1;F_[0].x=1e5;}skinGeo.setDrawRange(st[0],(out?st[4]:st[3])-st[0]);crowd.visible=actin.visible=U.uSize.value.z>0;if(out)actin.visible=false;skin.visible=up<14;{const all=stand.length,most=(out?200:at>MARK.again?390:all)*(FX.u.uHs.value>.5? .66*(1-.35*sm(.45,1.2,up)):1),k=1-sm(-6.78,-6.3,pull);lawn.g.setDrawRange(0,lawnN[Math.min(all,Math.round(most*k+(1-k)*Math.min(most,70)))]);}
  U.uSize.value.w=out?0:92*sm(0,1.3,B[0].z)*(gone?1-sm(HAND+.3,HAND+3.8,at):1);grass.visible=U.uSize.value.x>0;
  },anchors:{origin:[0,0,0],hook:()=>AN.hook,scissors:()=>AN.scissors,sugar:()=>AN.sugar},
  labels:[{text:()=>[T('lbl.virus.hook'),T('lbl.virus.hook.of')],at:'hook',alpha:named},{text:()=>[T('lbl.virus.scissors'),T('lbl.virus.scissors.of')],at:'scissors',alpha:S=>named(S)||sm(SNIP-2.1,SNIP-1.5,S.trip_at||0)*(1-sm(SNIP+.7,SNIP+1.3,S.trip_at||0))},{text:()=>[T('lbl.virus.sugar'),T('lbl.virus.sugar.of')],at:'sugar',alpha:named,minor:true}],cam:{default:[0,0,3.6,0,0,0]}});
@@ -4273,7 +4273,7 @@ else if (vLoc.w > 0.5) { vec3 an = abs(vLn); vec2 c = an.z > max(an.x, an.y) ? v
  for(const o of LOD)o.n=0;
  for(let i=0;i<NS;i++){
  const c=DIR[3*i]*eye.x+DIR[3*i+1]*eye.y+DIR[3*i+2]*eye.z;if(c<-.55&&!spring)continue;if(spring&&W0<.03&&FO[3*i]<20&&heroOf[i]<0)continue;const na=SP[10*i+7],h=heroOf[i];if(cut<40&&FO[3*i+2]>cut+6&&h<0)continue;if(h<0&&FO[3*i]>20&&FO[3*i+2]>cut-15&&Math.abs(FO[3*i+1])<36&&ready>ROLL[2*i+1])continue;
- const o=na?(close&&(c>.8||page)&&LOD[8].n<40?LOD[8]:LOD[(c>.1||page)&&fine?2:3]):h>=0&&ready>0?LOD[W0<.05&&h<3?(FX.u.uAR.value>.5?4:11):close?9:6]:spring?LOD[FO[3*i]>30&&W0<.12||page&&W0<.3?5:6]:close&&c>.88&&LOD[7].n<40?LOD[7]:fine?LOD[c>(page?-.35:.3)?0:c>-.05?10:1]:LOD[c>.2&&W0<.52?10:1],j=4*o.n++;
+ const o=na?(close&&(c>.8||page)&&LOD[8].n<40?LOD[8]:LOD[(c>.1||page)&&fine?2:3]):h>=0&&ready>0?LOD[W0<.05&&h<3?(FX.u.uHs.value>.5?4:11):close?9:6]:spring?LOD[FO[3*i]>30&&W0<.12||page&&W0<.3?5:6]:close&&c>.88&&LOD[7].n<40?LOD[7]:fine?LOD[c>(page?-.35:.3)?0:c>-.05?10:1]:LOD[c>.2&&W0<.52?10:1],j=4*o.n++;
  if(h>=0&&ready>0){const H=HF[h];hp.set(FO[3*i],FO[3*i+1],FO[3*i+2]).lerp(H.p,ready);hq.set(QO[4*i],QO[4*i+1],QO[4*i+2],QO[4*i+3]).slerp(H.q,ready);o.P[j]=hp.x;o.P[j+1]=hp.y;o.P[j+2]=hp.z;o.Q[j]=hq.x;o.Q[j+1]=hq.y;o.Q[j+2]=hq.z;o.Q[j+3]=hq.w;o.T[j]=HERO[h][2];o.T[j+1]=HERO[h][3];o.T[j+2]=1;o.T[j+3]=h===2?0:HERO[h][1]>-1.57?-1:1;}
  else{for(let k=0;k<3;k++)o.P[j+k]=FO[3*i+k];for(let k=0;k<4;k++)o.Q[j+k]=QO[4*i+k];o.T[j]=ROLL[2*i];o.T[j+1]=ROLL[2*i]+2.5+3*ROLL[2*i+1];o.T[j+2]=0;}
  o.P[j+3]=1;for(let k=0;k<4;k++)o.C[j+k]=TINT[4*i+k];
@@ -4465,7 +4465,7 @@ else { vec3 q = N; vec4 g = texture(uGrain, vec3(vec2(atan(q.x, q.z) * 0.62 + vT
  const mood={top:'#22474a',low:'#0d1e21',pool:'#3a7577',size:1.0,up:.26};if(late())yield;
  return Object.assign(set,{params:{cell_ride:0,cell_acid:0,cell_melt:0,cell_go:0,cell_full:0,trip_at:0},mood,
  update(S,t){
- if(!L.put(S))return;f.uDeep.value=1;{const at=S.trip_at||0,on=FX.u.uAR.value>.5&&(at<MARK.gulp-1||at>MARK.out);if(on!==isPlain){isPlain=on;for(const[e,m,q]of PLAIN)e.material=on?q:m;}}
+ if(!L.put(S))return;f.uDeep.value=1;{const at=S.trip_at||0,on=FX.u.uHs.value>.5&&(at<MARK.gulp-1||at>MARK.out);if(on!==isPlain){isPlain=on;for(const[e,m,q]of PLAIN)e.material=on?q:m;}}
  const at=S.trip_at||0,P=TRIP.pose(at),W0=L.w*1e6,fx=(P.f[0]-L.o.at[0])*1e6,fy=(P.f[1]-L.o.at[1])*1e6,fz=(P.f[2]-L.o.at[2])*1e6,u=S.cell_ride,acid=S.cell_acid,melt=S.cell_melt,go=even(c01(S.cell_go*2));
  U.uFoc.value.set(fx,fy,fz,W0);
  const tau=even(u),s=read(way,tau),q=read(legs,tau),M=8.64*even(c01(melt/.7)),x=3.64*even(c01((melt-.7)/.3));
@@ -4488,7 +4488,7 @@ else { vec3 q = N; vec4 g = texture(uGrain, vec3(vec2(atan(q.x, q.z) * 0.62 + vT
  const LA=lights.at;let gone=at>=MARK.gate-8&&at<MARK.out+1.8||at>=MARK.out+1.8;for(let k=0;k<8;k++){
  const R=r0[k],e=c01((x-.15-.36*k)/1.0),a=uRodP(k,R,e,go,t);U.uRp.value[k].set(rp.x,rp.y,rp.z,gone?0:.001*(1+.7*sm(.35,.7,W0)));U.uRq.value[k].set(rq.x,rq.y,rq.z,rq.w);
  const j=4*(NL+k);v.copy(rp).sub(C).applyQuaternion(q2.copy(B.quaternion).invert()).multiplyScalar(1000);LA.iPos[j]=v.x;LA.iPos[j+1]=v.y;LA.iPos[j+2]=v.z;LA.iPos[j+3]=Math.max(30,60*W0)*(1+.6*sm(.35,.7,W0));LA.iCol[j+3]=gone?0:(30+70*sm(.25,.6,W0))*a;}
- lights.geometry.attributes.iPos.needsUpdate=lights.geometry.attributes.iCol.needsUpdate=true;{const on=!gone&&at>MARK.gulp-5.7&&cut<69,l=FX.u.uAR.value>.5?1:W0<.07?2:0;for(let k=0;k<3;k++)rods[k].visible=on&&k===l;}
+ lights.geometry.attributes.iPos.needsUpdate=lights.geometry.attributes.iCol.needsUpdate=true;{const on=!gone&&at>MARK.gulp-5.7&&cut<69,l=FX.u.uHs.value>.5?1:W0<.07?2:0;for(let k=0;k<3;k++)rods[k].visible=on&&k===l;}
  let n=0;for(const T of TRAF){if(n>=24)break;const c=RAILS[T.k],uu=((T.u+T.v*t/c.all)%1+1)%1;c.at(uu*c.all,o6);if(Math.abs(o6[0]-fx)>2.4*W0||Math.abs(o6[1]-fy)>1.5*W0||W0>.95)continue;const dir=T.v>0?1:-1,j=4*n++,l=Math.hypot(o6[3],o6[4]),sx=-o6[4]/l*T.side,sy=o6[3]/l*T.side;v.set(o6[3]*dir,o6[4]*dir,o6[5]*dir);w.set(sx,sy,0).addScaledVector(v,-(v.x*sx+v.y*sy)).normalize();const M4=TM.makeBasis(v,w,eye2.crossVectors(v,w));q1.setFromRotationMatrix(M4);others.P[j]=o6[0]+sx*.0125+v.x*.034;others.P[j+1]=o6[1]+sy*.0125+v.y*.034;others.P[j+2]=o6[2];others.P[j+3]=.001*(1-sm(.6,.95,W0));others.Q[j]=q1.x;others.Q[j+1]=q1.y;others.Q[j+2]=q1.z;others.Q[j+3]=q1.w;others.C[j+3]=255*T.s;}others.n=n;others.sent();
  uFeet.value=at>290?sm(.24,.60,W0):sm(.10,.16,W0);feet.e.visible=feet.n>0&&fy>-2.6-1.2*W0&&uFeet.value>.004;
  if(shut){for(const k in LAY)for(const o of LAY[k])o.e.visible=false;}else lie(fx,fy,W0);parts(S.cell_full,fx,fy,W0,t);const BX=cU.uBx.value;BX[0].w=1-sm(.05,.095,W0);BX[1].w=1-sm(.15,.27,W0);BX[2].w=1-sm(.36,.66,W0);BX[3].w=1-sm(.9,1.6,W0);BX[4].w=1-sm(4,7,W0);{let k=6;for(let i=4;i>=0;i--)if(BX[i].w>.01&&!(i===3&&W0<.045))k=i+1;crowd.geometry.instanceCount=UPTO[k];}ribs.visible=W0>.16&&W0<2.8;cU.uBub.value.set(C.x,C.y,0,near?(rb+10)*.001:0);{const far=W0>.8;if(far){rails.geometry=rgFar;rgFar.setDrawRange(0,rgFar.index.count-(fy>-1-1.2*W0?0:railGeo.jEnd-railGeo.jActin));}else{const h=1+1.7*(3.6*W0+Math.min(4.6,1.2+26*W0)),a=rgBand.userData.find(-fy-h),b=rgBand.userData.find(-fy+h);rails.geometry=rgBand;rgBand.setDrawRange(3*a,3*(b-a));}}{const own=at<MARK.gate-13.4?1:sm(MARK.out,MARK.out+2,at);uNuc.value=sm(mix(2.5,.8,own),mix(4,1.3,own),W0);nucleus.visible=uNuc.value>.003;}
@@ -4629,7 +4629,7 @@ light *= on * mix(1.0, 0.15, smoothstep(0.0, 0.16, uGrab)) * uBoost; if (iAux.z 
  ribos[0].visible=ribos[1].visible=close&&!inside&&!nearIn;ribos[2].visible=!inside&&!nearIn;
  const room=seen;big.visible=small.visible=core.visible=room;U.go.value=net<=0?0:Math.pow(net,1.4);U.copy.value=copy;U.net.value=net;U.grab.value=grab;U.boost.value=FX.u.uFin.value<.5?2.1:1;
  small.geometry.instanceCount=U.go.value>.86?Math.round((hn-1-M.big)*STAY):hn-1-M.big;
- const gone=sm((net-.05)/.35);ride(sec,U.go.value*1,gone);const thr=S.core_gate>0&&gone<1;{const near_=close&&deep<.16,h=FX.u.uAR.value>.5;threads[0].visible=thr&&near_&&!h;threads[1].visible=thr&&near_&&h;threads[2].visible=thr&&!near_;}
+ const gone=sm((net-.05)/.35);ride(sec,U.go.value*1,gone);const thr=S.core_gate>0&&gone<1;{const near_=close&&deep<.16,h=FX.u.uHs.value>.5;threads[0].visible=thr&&near_&&!h;threads[1].visible=thr&&near_&&h;threads[2].visible=thr&&!near_;}
  copies.visible=copy>.15&&net<.97;shine.visible=thr||copies.visible;shine.geometry.instanceCount=copies.visible?cn:8;copies.geometry.instanceCount=Math.max(1,Math.min(cn-8,Math.ceil(8*Math.pow(2,6.02*copy))-8));beads.visible=room&&(inside||deep>-.10);
  links.visible=net>.5;links.geometry.instanceCount=grab>0?np:np0;stars.visible=net>.3;
  const yaw=3.12+.016*((S.trip_at||0)-280);U.yaw.value.set(Math.cos(yaw),Math.sin(yaw));
@@ -4661,7 +4661,8 @@ function lookFrame(t,xr){
  GL.stars.visible=false;
  if(xr){LOOK.eye.copy(GL.rig.position);LENS.at.set(0,0,0);GL.world.localToWorld(LENS.at);}else{LOOK.eye.setFromMatrixPosition(GL.camera.matrixWorld);LENS.at.copy(_vt);for(const k in GL.sets){const g=GL.sets[k];if(g.focus&&g.group.visible)g.focus(LOOK.eye,LENS.at);}}
  LENS.aperture=0.25;if(!xr)for(const k in GL.sets){const g=GL.sets[k];if(g.stop&&g.group.visible)LENS.aperture*=1+(g.stop-1)*g.uA.value;}
- LOOK.o.t=t;LOOK.o.back=xr?1:narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.linear=!xr&&LENS.step>0;
+ LOOK.o.t=t;LOOK.o.back=xr?1:narrowK();LOOK.o.ar=!!xr&&!XR.clear;LOOK.o.hs=!!xr;
+ LOOK.o.linear=!xr&&LENS.step>0;
  FX.mix(GL.sets);FX.frame(LOOK.o);
 }
 const LOAD_REST='rest',LOAD_WAIT='wait';

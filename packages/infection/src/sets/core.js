@@ -152,7 +152,7 @@ SETS.core = function (K) {
       ribos[0].visible = ribos[1].visible = close && !inside && !nearIn; ribos[2].visible = !inside && !nearIn;
       const room = seen; big.visible = small.visible = core.visible = room; U.go.value = net <= 0 ? 0 : Math.pow(net, 1.4); U.copy.value = copy; U.net.value = net; U.grab.value = grab; U.boost.value = FX.u.uFin.value < .5 ? 2.1 : 1;   // (threads of light add up in linear light under the page's lens, and show as less)
       small.geometry.instanceCount = U.go.value > .86 ? Math.round((hn - 1 - M.big) * STAY) : hn - 1 - M.big;
-      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; { const near_ = close && deep < .16, h = FX.u.uAR.value > .5; threads[0].visible = thr && near_ && !h; threads[1].visible = thr && near_ && h; threads[2].visible = thr && !near_; }
+      const gone = sm((net - .05) / .35); ride(sec, U.go.value * 1, gone); const thr = S.core_gate > 0 && gone < 1; { const near_ = close && deep < .16, h = FX.u.uHs.value > .5; threads[0].visible = thr && near_ && !h; threads[1].visible = thr && near_ && h; threads[2].visible = thr && !near_; }
       copies.visible = copy > .15 && net < .97; shine.visible = thr || copies.visible; shine.geometry.instanceCount = copies.visible ? cn : 8; copies.geometry.instanceCount = Math.max(1, Math.min(cn - 8, Math.ceil(8 * Math.pow(2, 6.02 * copy)) - 8)); beads.visible = room && (inside || deep > -.10);   // (specks far in: nobody sees them through the mesh of the gate)
       links.visible = net > .5; links.geometry.instanceCount = grab > 0 ? np : np0; stars.visible = net > .3;
       const yaw = 3.12 + .016 * ((S.trip_at || 0) - 280); U.yaw.value.set(Math.cos(yaw), Math.sin(yaw));
