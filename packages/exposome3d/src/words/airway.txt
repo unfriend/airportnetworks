@@ -1,4 +1,5 @@
 lbl.airway.muscle = Muscle
+lbl.airway.before = Where the wall stood
 lbl.airway.home = Ozone and asthma
 ctl.airway.view = View
 ctl.airway.v.all = The whole piece
