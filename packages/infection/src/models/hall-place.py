@@ -211,7 +211,7 @@ def outside(day):   # 2048 x 512: 84 m of glass and 21 m up, seen from about whe
 
 SCALE = 1.6
 def main():
-    t0 = time.time(); building(); LP = lamps(); furniture(); [tree(*q) for q in ((-12.6, -15.6, 3.6, 1), (12.6, -11.4, 3.3, 2), (-19, 6, 3.4, 3))]; fir(4.6, -26.5, 7.2)
+    t0 = time.time(); building(); LP = lamps(); furniture(); [tree(*q) for q in ((-12.6, -15.6, 3.6, 1), (12.6, -11.4, 3.3, 2), (-19, 6, 3.4, 3))]; fir(6.1, -27, 7.2)
     v, f, col, emi, uv = np.concatenate(V), np.concatenate(F), np.concatenate(COL), np.concatenate(EMI), np.concatenate(UV); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); n = np.zeros_like(v); [np.add.at(n, f[:, k], fn) for k in range(3)]; n = unit(n); print(len(f), 'triangles', len(v), 'points', round(time.time() - t0), 's')
     fl = np.array([[X0, 0, Z1], [X1, 0, Z1], [X1, 0, Z0], [X0, 0, Z0]], float); R = Rays(np.concatenate([v, fl]), np.concatenate([f, np.array([[0, 1, 2], [0, 2, 3]]) + len(v)])); E, D = light(R, LP, v, n)
     # (a leaf is lit from both sides)
