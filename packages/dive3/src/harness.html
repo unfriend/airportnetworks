@@ -19,7 +19,7 @@ canvas { display: block; }
 //   &noscale          no ruler or ladder (the picture tests leave them out)
 //   &sur              around you (a headset's one way): the camera at your eyes (0.7 m over and 1.2 m behind the focus),
 //                     fov 90 (&fov=96); &look=fwd (at the focus, default), up (60 degrees, ahead), down (under your chin),
-//                     back (behind you, 20 degrees down) or level (straight ahead: the bench's fixed view), or eye (the same as the left
+//                     back (behind you, 20 degrees down), left, right (beside you, 17 degrees down) or level (straight ahead: the bench's fixed view), or eye (the same as the left
 //                     eye of a Quest 3 draws it, its own uneven frustum: 1680 x 1760 there, so --size 1680x1760 is its true sharpness)
 //   &ar               with &sur, a pretend AR: a clear, transparent picture over a drawn room (a grey grid, the page's own
 //                     background), no backdrop, far things fade to the room
@@ -62,6 +62,7 @@ if (SUR) {
   camera.position.set(0, hy, hz);
   if (lk === 'up') camera.lookAt(0, hy + Math.sin(1.05), hz - Math.cos(1.05));
   else if (lk === 'down') camera.lookAt(0, hy - Math.sin(1.2), hz - Math.cos(1.2));
+  else if (lk === 'left' || lk === 'right') camera.lookAt((lk === 'left' ? -1 : 1) * Math.cos(0.3), hy - Math.sin(0.3), hz);
   else if (lk === 'back') camera.lookAt(0, hy - Math.sin(0.35), hz + Math.cos(0.35));
   else if (lk !== 'level' && lk !== 'eye') camera.lookAt(0, 0, 0);
   else camera.rotation.set(0, 0, 0);

@@ -10,6 +10,9 @@ is worn), `-make` (the workshop: a clean cut, a hem), `-work` (threads). Data: `
 (`tools/forms/proofs/hand.mjs`); the ear and the lips' rolls began as the picnic story's (`packages/picnic/src/data/head.mjs`).
 All of it is our own; no licence of others is touched by these files beyond the kit's (tools/forms, see its notices).
 
+**Building it.** Body and trunk each take some 95 s of processor time, in four threads. Side by side on a machine that others use too they pass the kit's 90 s
+a model (190 to 200 s once); one after the other they do not (78 and 69 s with ten other jobs running): `node tools/forms/run.mjs packages/dive3/src/models/person.mjs --jobs 1`.
+
 **Meshes.** `person.body` (head, hair, glasses, arms, legs, the jumper; 35,356 / 10,300 / 2,300 / 719 triangles) and
 `person.trunk` (shirt, bare belly, shorts; some 16,550 / 3,700 / 800 / 520) stand side by side and
 change level together, on the whole figure's width: 354, 151, 30 and 10 px, which is Z .55, .92, 1.62 and 2.1 (`DIVE_PX`, 370 px a

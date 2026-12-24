@@ -127,7 +127,7 @@ function buildStory() {
     cells: 'Colours are ours. About a quarter of liver cells have two nuclei, and many carry extra copies of the genome: ours has one nucleus with two copies.',
     nucleus: 'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
     chromatin: 'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017). The spools and the teal enzyme that reads the gene, RNA polymerase II, are drawn from measured structures (PDB 1KX5, 5FLM); where they sit is our sketch.',
-    helix: 'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The narration is a synthetic voice (Kokoro).',
+    helix: 'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code. The narration is a synthetic voice (Kokoro).',
   };
   const html = {};
   CH.forEach((c, i) => {

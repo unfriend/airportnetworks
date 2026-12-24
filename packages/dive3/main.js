@@ -2861,8 +2861,12 @@ D3.u.uLeaf={get value(){return FORMS.has('tex','park.leaf')?FORMS.tex('park.leaf
 D3.u.uWind={value:new THREE.Vector4(.16,.035,.5,.05)};
 const parkGreen=(geo,wind,pic)=>{const m=D3.mat('leaf',{geo,soft:'whole',side:'both',pull:true,crowd:true,move:PARK_LEAF_MOVE,body:PARK_LEAF,uniforms:Object.assign({...PARK_LIGHT,uPx:PARK_PX,uGround:{value:new THREE.Vector4(.108,.176,.042,1)}},wind?{uWind:{value:new THREE.Vector4(...wind)}}:null,pic?{uLeaf:{value:FORMS.tex(pic)}}:null)});m.defines.D3_GROWN=1;return m;};
 const TONED={x:.93,y:.86,z:.88},parkFar=Z=>{const t=Math.min(1,Math.max(0,(Z-2.95)/.5));return t*t*(3-2*t);},parkLand=new THREE.Vector4();
-const parkLight=(k,far=true)=>{const v=new THREE.Vector3();return{get value(){
- const D=D3.u,Z=D.uZ.value,w=far?parkFar(Z):0,c=D[k].value;if(D3.dim.k<1)return v.copy(c).multiply(D3.dim.v);if(!w||!FORMS.has('tex','earth.day'))return c;EARTH.level(Z,parkLand);const q=D.uKeyC.value,a=D.uFillA.value,b=D.uFillB.value,n=Math.min(1,Math.max(0,D.uKey.value.y*D.uWrap.value.x+D.uWrap.value.y)),to=i=>c[i]*(1+w*(TONED[i]*parkLand[i]/(q[i]*n+a[i]+b[i])-1));return v.set(to('x'),to('y'),to('z'));}};};
+const parkLight=(k,far=true)=>{const v=new THREE.Vector3(),c0=new THREE.Vector3(-9,0,0);let z0=99,k0=-1,s0=0,out=v;return{get value(){
+ const U=D3.u,s=U.uKeyC.value.x+3.1*U.uFillA.value.y+7.3*U.uFillB.value.z+1.7*U.uKey.value.y+.3*U.uWrap.value.x+.7*U.uWrap.value.y+(FORMS.has('tex','earth.day')?100:0);
+ if(U.uZ.value!==z0||D3.dim.k!==k0||s!==s0||!c0.equals(U[k].value)){z0=U.uZ.value;k0=D3.dim.k;s0=s;c0.copy(U[k].value);out=light();}
+ return out;}};
+ function light(){
+ const D=D3.u,Z=D.uZ.value,w=far?parkFar(Z):0,c=D[k].value;if(D3.dim.k<1)return v.copy(c).multiply(D3.dim.v);if(!w||!FORMS.has('tex','earth.day'))return c;EARTH.level(Z,parkLand);const q=D.uKeyC.value,a=D.uFillA.value,b=D.uFillB.value,n=Math.min(1,Math.max(0,D.uKey.value.y*D.uWrap.value.x+D.uWrap.value.y)),to=i=>c[i]*(1+w*(TONED[i]*parkLand[i]/(q[i]*n+a[i]+b[i])-1));return v.set(to('x'),to('y'),to('z'));}};
 const parkAir={v:new THREE.Vector4(),get value(){const h=D3.u.uHaze.value,Z=D3.u.uZ.value;return Z>=-.42?h:this.v.set(.001522*Math.pow(10,Z+.42),h.y,h.z,h.w);}};
 const PARK_LIGHT={uKeyC:parkLight('uKeyC'),uFillA:parkLight('uFillA'),uFillB:parkLight('uFillB'),uThruC:parkLight('uThruC',false),uSky:parkLight('uSky',false),uRim:parkLight('uRim',false),uHaze:parkAir,uShare:{get value(){const Z=D3.u.uZ.value,w=parkFar(Z);if(D3.dim.k<1)return Math.pow(1-D3.dim.k,6);return w&&FORMS.has('tex','earth.day')?w*EARTH.level(Z,parkLand).w:0;}}};
 const PARK_R=36/DIVE_PX,PARK_PIN=`uniform highp vec4 uPin, uSlim;
@@ -2900,7 +2904,7 @@ function parkSet(K,key,o){
  return Object.assign(set,{
  L,Lkey,child:diveChild(key),files:o.files||['park'],far:o.far,prime:[],labels:[],drawn:o.drawn,
  build(){const t0=performance.now(),late=()=>(typeof diveLate==='function'?diveLate():performance.now()-t0>4);while(steps.length){if(!run){run=steps[0]();if(!run||typeof run.next!=='function')run=[][Symbol.iterator]();}while(!run.next().done)if(late())return true;run=null;steps.shift();if(steps.length&&late())return true;}return false;},
- update(S){const Z=S.dz;for(const p of P){const n=here(p,Z)&&(!p.on||p.on(Z))?which(p.geo,Z):0;p.mesh.visible=n>0;if(p.twin)p.twin.visible=n<0;if(!n)continue;if(p.twin)(n>0?p.geo:p.twin.geometry).instanceCount=Math.abs(n);if(p.pin)p.mat.uniforms.uPin.value.set(...(p.laid?at(0,0,0):[0,0,0]),Math.pow(Math.min(PARK_R*Math.pow(10,Z-L)*(p.laid?1:U),p.laid?9:120),2));if(p.born)p.mat.uniforms.uBorn.value=p.born(Z);if(p.set)p.set(Z,p.mat.uniforms);if(p.name==='ground')cityUnder(p.mat,Z);if(p.rise)p.mesh.scale.y=Math.max(.01,p.rise(Z))/U;if(p.melt&&D3.melt)D3.melt(p.mat,...p.melt(Z),(p.slow&&p.slow(Z))||soon(Z),p.even?-.0001:p.name==='ground'?0:.03);if(p.crowd&&D3.melting)D3.melting(p.mat,turns(p.geo,Z));{const o=p.mat.userData.d3.melts?p.last:p.order||0;p.mesh.renderOrder=o;if(p.twin)p.twin.renderOrder=o;}if(p.count)p.geo.setDrawRange(0,p.count(Z));}},
+ update(S){const Z=S.dz;for(const p of P){const n=here(p,Z)&&(!p.on||p.on(Z))?which(p.geo,Z):0;p.mesh.visible=n>0;if(p.twin)p.twin.visible=n<0;if(!n)continue;if(p.twin)(n>0?p.geo:p.twin.geometry).instanceCount=Math.abs(n);if(p.pin){const u=p.mat.uniforms.uPin.value,r=Math.pow(Math.min(PARK_R*Math.pow(10,Z-L)*(p.laid?1:U),p.laid?9:120),2);if(p.laid){const o=at(0,0,0);u.set(o[0],o[1],o[2],r);}else u.set(0,0,0,r);}if(p.born)p.mat.uniforms.uBorn.value=p.born(Z);if(p.set)p.set(Z,p.mat.uniforms);if(p.name==='ground')cityUnder(p.mat,Z);if(p.rise)p.mesh.scale.y=Math.max(.01,p.rise(Z))/U;if(p.melt&&D3.melt){const m=p.melt(Z);D3.melt(p.mat,m[0],m[1],(p.slow&&p.slow(Z))||soon(Z),p.even?-.0001:p.name==='ground'?0:.03);}if(p.crowd&&D3.melting)D3.melting(p.mat,turns(p.geo,Z));{const o=p.mat.userData.d3.melts?p.last:p.order||0;p.mesh.renderOrder=o;if(p.twin)p.twin.renderOrder=o;}if(p.count)p.geo.setDrawRange(0,p.count(Z));}},
  load(Z){return P.filter(p=>here(p,Z)&&(!p.on||p.on(Z))&&inWin(p.geo,Z)).map(p=>({family:p.mat.userData.d3.family,share:typeof p.share==='function'?p.share(Z):p.share,over:p.over||1,ops:D3.ops(p.mat).f,name:p.name}));},
  counts(Z){
  const c={draws:0,tris:0,points:0,segs:0,glass:0,models:[]},models={};
@@ -4861,7 +4865,7 @@ function buildStory(){
  cells:'Colours are ours. About a quarter of liver cells have two nuclei, and many carry extra copies of the genome: ours has one nucleus with two copies.',
  nucleus:'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
  chromatin:'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017). The spools and the teal enzyme that reads the gene, RNA polymerase II, are drawn from measured structures (PDB 1KX5, 5FLM); where they sit is our sketch.',
- helix:'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The narration is a synthetic voice (Kokoro).',
+ helix:'The helix is drawn from a measured structure (PDB 1BNA). The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The look follows techniques from Cloud Forest by Robin Witzner (MIT), rewritten in our own code. The narration is a synthetic voice (Kokoro).',
  };
  const html={};
  CH.forEach((c,i)=>{
