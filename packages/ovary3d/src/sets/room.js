@@ -234,11 +234,15 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
   });
 };
 // what is made at the load, a slice a step: the picture of the piled cells and the cube with the vessels
-SETS.room.prep = ms => { if (!(EGGK.prep(ms) && MODELS.prep('room', ms))) return false; if (SETS.room.tile) return true; const g = SETS.room.job || (SETS.room.job = SETS.room.make()), r = g.next(); if (r.done) { SETS.room.tile = r.value[0]; SETS.room.tree = r.value[1]; SETS.room.job = null; } return !!r.done; };
+SETS.room.prep = ms => {
+  if (!(EGGK.prep(ms) && MODELS.prep('room', ms))) return false;
+  if (!SETS.room.tile) { const g = AWAY.take('room cells', ms); if (g) SETS.room.tile = SETS.room.picture(g.d); return false; }
+  if (SETS.room.tree) return true; const g = SETS.room.job || (SETS.room.job = SETS.room.vessels()), r = g.next(); if (r.done) { SETS.room.tree = r.value; SETS.room.job = null; } return !!r.done;
+};
 // The wall's cells: three layers of round cells, no two alike, thrown on a square that closes on itself, seen from above: at each place the topmost
 // cell. Red and green: which way its skin faces; blue: how open the place is (dark between cells, by how far the pile round it stands above it); alpha: the
 // cell's own tint, its nucleus a little darker. 2.2 m of wall a side
-SETS.room.make = function* () {
+AWAY.add('room cells', function* () {
   const N = 2048, m = N - 1, Z = new Float32Array(N * N).fill(-9), I = new Uint16Array(N * N); let sd = 4711; const r = () => { sd = Math.imul(sd, 48271) % 2147483647; if (sd < 0) sd += 2147483647; return sd / 2147483647; };
   // a soft height that closes on itself: where the pile stands in clumps
   const L = [[5, .55], [11, .30], [23, .15]].map(([p, w]) => { const g = new Float32Array(p * p); for (let i = 0; i < g.length; i++) g[i] = r(); return { p, w, g }; }), q3 = t => t * t * (3 - 2 * t);
@@ -274,10 +278,16 @@ SETS.room.make = function* () {
     }
     if (j % 128 === 127) yield 0;
   }
-  const t = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.name = 'room cells';
-  // the vessels: two gray pictures of a cube's six sides, three across, into the red and green of a cube
+  return { d: D };
+});
+SETS.room.picture = d => {
+  const t = new THREE.DataTexture(d, 2048, 2048, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.name = 'room cells';
+  return t;
+};
+// the vessels: two gray pictures of a cube's six sides, three across, into the red and green of a cube
+SETS.room.vessels = function* () {
   const read = k => { const b = MODELS.tex('room', k).image, c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); return [x.getImageData(0, 0, b.width, b.height).data, b.width]; }, [A, W] = read('trunks'), n = W / 3; yield 0; const [E] = read('twigs'), F = []; yield 0;
   for (let f = 0; f < 6; f++) { const d = new Uint8Array(2 * n * n), x0 = (f % 3) * n, y0 = Math.floor(f / 3) * n; for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 2) { const k = 4 * (x0 + x + W * (y0 + y)); d[o] = A[k]; d[o + 1] = E[k]; } const q = new THREE.DataTexture(d, n, n, THREE.RGFormat); q.needsUpdate = true; F.push(q); }
   const cu = new THREE.CubeTexture(F); cu.format = THREE.RGFormat; cu.type = THREE.UnsignedByteType; cu.flipY = false; cu.generateMipmaps = true; cu.minFilter = THREE.LinearMipmapLinearFilter; cu.magFilter = THREE.LinearFilter; cu.needsUpdate = true; cu.name = 'room vessels';
-  return [t, cu];
+  return cu;
 };

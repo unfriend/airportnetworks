@@ -6,7 +6,7 @@ const LOOK = { on: false, back: null, eye: new THREE.Vector3(), o: { t: 0, ar: f
 // (the shared dispose frees what hangs in the scene, so the backdrop's geometry says when)
 function lookStage() {
   if (LOOK.on) return; LOOK.on = true; LOOK.o.eye = LOOK.eye; LOOK.o.at = LENS.at;
-  LOOK.back = FX.stage(GL.scene); FX.plain(LOOK.back.material, LOOK.back); LOOK.back.geometry.addEventListener('dispose', () => { loadGone(); LENS.dispose(); MODELS.dispose(); });
+  LOOK.back = FX.stage(GL.scene); FX.plain(LOOK.back.material, LOOK.back); LOOK.back.geometry.addEventListener('dispose', () => { loadGone(); LENS.dispose(); MODELS.dispose(); AWAY.dispose(); });
 }
 // as a frame of the story at t would set the light, for the load's own unseen frames (sets/calm.js)
 const loadLook = (t, S) => lookFrame(t, true, S, 0);

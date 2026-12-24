@@ -19,45 +19,52 @@ const FX = (() => {
   const curve = c => { const q = 6.2 * c; return c * (q + .5) / (c * (q + 1.7) + .06); };
   const uncurve = v => { v = Math.min(v, .985); const a = 6.2 * (1 - v), b = .5 - 1.7 * v; return (-b + Math.sqrt(b * b + .24 * a * v)) / (2 * a); };
   const back = h => hex(h).map(uncurve);
-  const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
 
   // ================================================================ the studio ==
   // in a set's own frame: x right, y up, z towards your seat. at: where a box of light stands; w, h: half its size, as seen
   // from the middle (tangents); up: its long side's direction; c: its light; soft: its edge; hot: how much brighter its middle
-  const KEY = norm([-.62, .66, .58]);
-  const BOXES = [
-    { at: KEY, up: [.3, 1, 0], w: .46, h: .62, c: [3.1, 2.72, 2.28], soft: .05, hot: .55 },
-    { at: norm([.86, .22, -.52]), up: [0, 1, 0], w: .085, h: 1.25, c: [4.6, 6.0, 8.2], soft: .025, hot: .15 },
-    { at: norm([-.93, .12, -.36]), up: [0, 1, .1], w: .05, h: .95, c: [2.1, 2.3, 2.7], soft: .03, hot: .1 },
-    { at: norm([.12, 1, -.16]), up: [1, 0, 0], w: .42, h: .95, c: [.62, .70, .84], soft: .12, hot: .3 },
-    { at: norm([.62, .1, .78]), up: [0, 1, 0], w: .30, h: .62, c: [.26, .25, .27], soft: .22, hot: 0 },
-  ];
-  for (const b of BOXES) { const d = b.up[0] * b.at[0] + b.up[1] * b.at[1] + b.up[2] * b.at[2]; b.V = norm(b.up.map((x, i) => x - d * b.at[i])); const a = b.at, v = b.V; b.U = [v[1] * a[2] - v[2] * a[1], v[2] * a[0] - v[0] * a[2], v[0] * a[1] - v[1] * a[0]]; }
-  const erf = x => { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + .47047 * x); return s * (1 - ((.7478556 * t - .0958798) * t + .3480242) * t * Math.exp(-x * x)); };
-  const box1 = (x, h, s) => .5 * (erf((x + h) / s) - erf((x - h) / s));
-  // the light from a direction (a unit vector), blurred as a surface this rough sees it; noKey: without the key (its share of
-  // plain, unmirrored light is worked out apart, with its shade)
-  const O = [0, 0, 0];
-  function studio(x, y, z, rough, noKey) {
-    const a = rough * rough, wide = .04 + .9 * a;
-    // the walls: a dark room, a little lighter low down where the floor sends light back up
-    const e = .5 + .5 * Math.max(-1, Math.min(1, y / (.12 + a))), hz = Math.exp(-y * y / (.05 + a * .5));
-    O[0] = .050 + (.030 - .050) * e + .030 * hz; O[1] = .046 + (.040 - .046) * e + .032 * hz; O[2] = .052 + (.062 - .052) * e + .040 * hz;
-    for (let i = noKey ? 1 : 0; i < BOXES.length; i++) {
-      const b = BOXES[i], n = x * b.at[0] + y * b.at[1] + z * b.at[2];
-      if (n < .02 - .3 * a) continue;
-      const m = Math.max(n, .12), p = (x * b.U[0] + y * b.U[1] + z * b.U[2]) / m, q = (x * b.V[0] + y * b.V[1] + z * b.V[2]) / m, s = b.soft + wide;
-      let k = box1(p, b.w, s) * box1(q, b.h, s) * Math.min(1, Math.max(0, (n - (.02 - .3 * a)) / .2));
-      if (k < 1e-4) continue;
-      k *= 1 - b.hot + 2 * b.hot * Math.exp(-(p * p / (b.w * b.w) + q * q / (b.h * b.h)) * .9 / (1 + 3 * a));
-      O[0] += b.c[0] * k; O[1] += b.c[1] * k; O[2] += b.c[2] * k;
+  // (a function that names nothing outside itself: the Worker that makes its picture runs its text, sets/away.js)
+  const room = () => {
+    const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+    const KEY = norm([-.62, .66, .58]);
+    const BOXES = [
+      { at: KEY, up: [.3, 1, 0], w: .46, h: .62, c: [3.1, 2.72, 2.28], soft: .05, hot: .55 },
+      { at: norm([.86, .22, -.52]), up: [0, 1, 0], w: .085, h: 1.25, c: [4.6, 6.0, 8.2], soft: .025, hot: .15 },
+      { at: norm([-.93, .12, -.36]), up: [0, 1, .1], w: .05, h: .95, c: [2.1, 2.3, 2.7], soft: .03, hot: .1 },
+      { at: norm([.12, 1, -.16]), up: [1, 0, 0], w: .42, h: .95, c: [.62, .70, .84], soft: .12, hot: .3 },
+      { at: norm([.62, .1, .78]), up: [0, 1, 0], w: .30, h: .62, c: [.26, .25, .27], soft: .22, hot: 0 },
+    ];
+    for (const b of BOXES) { const d = b.up[0] * b.at[0] + b.up[1] * b.at[1] + b.up[2] * b.at[2]; b.V = norm(b.up.map((x, i) => x - d * b.at[i])); const a = b.at, v = b.V; b.U = [v[1] * a[2] - v[2] * a[1], v[2] * a[0] - v[0] * a[2], v[0] * a[1] - v[1] * a[0]]; }
+    const erf = x => { const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + .47047 * x); return s * (1 - ((.7478556 * t - .0958798) * t + .3480242) * t * Math.exp(-x * x)); };
+    const box1 = (x, h, s) => .5 * (erf((x + h) / s) - erf((x - h) / s));
+    // the light from a direction (a unit vector), blurred as a surface this rough sees it; noKey: without the key (its share of
+    // plain, unmirrored light is worked out apart, with its shade)
+    const O = [0, 0, 0];
+    function studio(x, y, z, rough, noKey) {
+      const a = rough * rough, wide = .04 + .9 * a;
+      // the walls: a dark room, a little lighter low down where the floor sends light back up
+      const e = .5 + .5 * Math.max(-1, Math.min(1, y / (.12 + a))), hz = Math.exp(-y * y / (.05 + a * .5));
+      O[0] = .050 + (.030 - .050) * e + .030 * hz; O[1] = .046 + (.040 - .046) * e + .032 * hz; O[2] = .052 + (.062 - .052) * e + .040 * hz;
+      for (let i = noKey ? 1 : 0; i < BOXES.length; i++) {
+        const b = BOXES[i], n = x * b.at[0] + y * b.at[1] + z * b.at[2];
+        if (n < .02 - .3 * a) continue;
+        const m = Math.max(n, .12), p = (x * b.U[0] + y * b.U[1] + z * b.U[2]) / m, q = (x * b.V[0] + y * b.V[1] + z * b.V[2]) / m, s = b.soft + wide;
+        let k = box1(p, b.w, s) * box1(q, b.h, s) * Math.min(1, Math.max(0, (n - (.02 - .3 * a)) / .2));
+        if (k < 1e-4) continue;
+        k *= 1 - b.hot + 2 * b.hot * Math.exp(-(p * p / (b.w * b.w) + q * q / (b.h * b.h)) * .9 / (1 + 3 * a));
+        O[0] += b.c[0] * k; O[1] += b.c[1] * k; O[2] += b.c[2] * k;
+      }
+      return O;
     }
-    return O;
-  }
-  const SIZE = 128, TOP = 5;   // (the picture's faces; roughness 1 reads level 5, 4 x 4)
-  const FACE = [(s, t) => [1, -t, -s], (s, t) => [-1, -t, s], (s, t) => [s, 1, t], (s, t) => [s, -1, -t], (s, t) => [s, -t, 1], (s, t) => [-s, -t, -1]];
-  function* studioMap() {
-    const half = THREE.DataUtils.toHalfFloat, levels = [];
+    return { KEY, BOXES, studio, norm };
+  };
+  const { KEY, BOXES, studio, norm } = room();
+  // its picture, a cube's six sides, each level softer (roughness 1 reads level TOP, 4 x 4), in half floats (cut as three.js cuts them)
+  const TOP = 5;
+  AWAY.add('studio', function* (room, TOP) {
+    const { studio, norm } = room(), SIZE = 128, levels = [], F1 = new Float32Array(1), B1 = new Uint32Array(F1.buffer);
+    const FACE = [(s, t) => [1, -t, -s], (s, t) => [-1, -t, s], (s, t) => [s, 1, t], (s, t) => [s, -1, -t], (s, t) => [s, -t, 1], (s, t) => [-s, -t, -1]];
+    const half = v => { F1[0] = Math.min(v, 65504); const b = B1[0], e = (b >> 23) - 127, m = b & 0x7fffff; return e < -27 ? 0 : e < -14 ? (0x400 >> -e - 14) + (m >> -e - 1) : (e + 15 << 10) + (m >> 13); };
     for (let l = 0, n = SIZE; n >= 1; l++, n >>= 1) {
       const faces = [];
       for (let f = 0; f < 6; f++) {
@@ -66,10 +73,14 @@ const FX = (() => {
           for (let i = 0; i < n; i++, k += 4) { const v = norm(FACE[f]((2 * i + 1) / n - 1, (2 * j + 1) / n - 1)), c = studio(v[0], v[1], v[2], Math.min(1, l / TOP)); d[k] = half(c[0]); d[k + 1] = half(c[1]); d[k + 2] = half(c[2]); d[k + 3] = 15360; }
           if (n > 32 && j % 16 === 15) yield 0;
         }
-        const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; faces.push(t);
+        faces.push(d);
       }
       levels.push(faces); yield 0;
     }
+    return levels;
+  }, room, TOP);
+  function studioMap(L) {
+    const levels = L.map((faces, l) => faces.map(d => { const t = new THREE.DataTexture(d, 128 >> l, 128 >> l, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; return t; }));
     const c = new THREE.CubeTexture(levels[0]); c.format = THREE.RGBAFormat; c.type = THREE.HalfFloatType; c.generateMipmaps = false; c.flipY = false;
     c.mipmaps = levels.slice(1).map(image => ({ image })); c.minFilter = THREE.LinearMipmapLinearFilter; c.magFilter = THREE.LinearFilter; c.needsUpdate = true; c.name = 'fx studio';
     return c;
@@ -287,7 +298,7 @@ void main() { vBk = fxBack(normalize(mat3(uS) * -vV));
   }
   const mark = (t, name, by) => t.split(name).join(by || '');
   function shader(set, kind, vs, fs, o, own, def) {
-    if (!u.uEnv.value) while (!prep()) { /* (the load asks FX.prep first; a page that does not gets it here, at once) */ }
+    if (!u.uEnv.value) prep(Infinity);   // (the load asks FX.prep first; a page that does not gets it here, at once)
     const f = of(set), U = Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, own, o.uniforms);
     if (typeof K !== 'undefined' && K.U) U.uPx = K.U.uPx;
     vs = SHARED + VSHARED + mark(mark(mark(mark(vs, 'FX_HEAD', o.head), 'FX_MOVE', o.move), 'FX_LAST', o.last), 'FX_GSIZE', o.grainOf || '1.0');
@@ -605,32 +616,32 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   // ============================================================ the grain ==
   // small tiles that repeat, drawn at the load: slope (RG), height (B), gloss (A), about 0.5. 0 moulded plastic, 1 brushed metal, 2 pores
   // and stone, 3 wet tissue, 4 membrane, 5 protein, 6 weave, 7 paper
-  const N = 256, sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); };
-  const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 1911520717); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
-  function vn(x, y, px, py, s) {
-    const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b), i0 = (i % px + px) % px, j0 = (j % py + py) % py, i1 = (i0 + 1) % px, j1 = (j0 + 1) % py;
-    const q = hash(i0, j0, s), r = hash(i1, j0, s), t = hash(i0, j1, s), w = hash(i1, j1, s);
-    return q + (r - q) * f + (t - q) * g + (q - r - t + w) * f * g;
-  }
-  const NR = [0, 0, 0];
-  function near(x, y, p, s, jit) {
-    const i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9, id = 0;
-    for (let dj = -1; dj < 2; dj++) for (let di = -1; di < 2; di++) { const ci = ((i + di) % p + p) % p, cj = ((j + dj) % p + p) % p, px = i + di + .5 + jit * (hash(ci, cj, s) - .5) - x, py = j + dj + .5 + jit * (hash(ci, cj, s + 7) - .5) - y, q = px * px + py * py; if (q < a) { b = a; a = q; id = hash(ci, cj, s + 13); } else if (q < b) b = q; }
-    NR[0] = Math.sqrt(a); NR[1] = Math.sqrt(b); NR[2] = id;
-  }
-  const fbm = (x, y, p, s, n) => { let v = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { v += a * vn(x * p, y * p, p, p, s + i * 31); k += a; a *= .5; p *= 2; } return v / k; };
-  let gloss = 0;
-  const TILES = [
-    (x, y) => { near(x * 44, y * 44, 44, 3, .9); const c = soft((NR[1] - NR[0]) / .5); gloss = .1 * (.5 - c); return .75 * c + .35 * fbm(x, y, 24, 41, 2); },
-    (x, y) => { const v = .6 * vn(x * 5, y * 128, 5, 128, 5) + .3 * vn(x * 9, y * 64, 9, 64, 6) + .25 * vn(x * 3, y * 32, 3, 32, 7); gloss = .5 * (v - .55); return v; },
-    (x, y) => { near(x * 11, y * 11, 11, 23, .95); const pit = NR[2] > .55 ? 1 - soft(NR[0] / (.12 + .16 * NR[2])) : 0; gloss = .3 * pit; return .8 * fbm(x, y, 7, 41, 5) - .5 * pit; },
-    (x, y) => { near((x + .05 * fbm(x, y, 8, 71, 1)) * 8, y * 8, 8, 73, .9); const g = 1 - NR[0] * NR[0] * 1.3; gloss = .22 * (fbm(x, y, 5, 79, 2) - .5) - .1 * g; return .6 * soft(g) + .5 * fbm(x, y, 6, 83, 3); },
-    (x, y) => { const m = fbm(x, y, 5, 91, 2); near(x * 30, y * 30, 30, 97, .8); const b = NR[2] > .3 ? soft(1 - NR[0] / .52) : 0; gloss = -.12 * b; return .9 * m + .28 * b * (.6 + .6 * NR[2]); },
-    (x, y) => { near(x * 13, y * 13, 13, 101, .85); const r = .5 + .2 * NR[2], k = NR[0] / r, a = k < 1 ? Math.sqrt(1 - k * k) * r : 0; near(x * 24, y * 24, 24, 107, .9); const l = NR[0] / .5, c = l < 1 ? Math.sqrt(1 - l * l) * .27 : 0; gloss = a > c + .12 ? -.1 : .15; return Math.max(a, c + .12); },
-    (x, y) => { const X = x * 32, Y = y * 32, i = Math.floor(X), j = Math.floor(Y), a = X - i - .5, b = Y - j - .5, P = Math.PI, w = .5 * Math.cos(P * a) + .3 * Math.cos(P * (b + i + j)), f = .5 * Math.cos(P * b) - .3 * Math.cos(P * (a + i + j)); gloss = .1; return Math.max(w, f) + .15 * vn(x * 128, y * 128, 128, 128, 9); },
-    (x, y) => { let v = 0; for (let i = 0; i < 3; i++) { const p = [14, 23, 41][i]; v += Math.abs(2 * vn((x + .3 * vn(x * 4, y * 4, 4, 4, i)) * p, y * p, p, p, 60 + i) - 1) * [.5, .35, .25][i]; } gloss = .1 * v; return .7 * v + .4 * fbm(x, y, 16, 77, 3); },
-  ];
-  function* grains() {
+  AWAY.add('grain', function* () {
+    const N = 256, sat = x => (x < 0 ? 0 : x > 1 ? 1 : x), soft = x => { x = sat(x); return x * x * (3 - 2 * x); };
+    const hash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 1911520717); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+    function vn(x, y, px, py, s) {
+      const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b), i0 = (i % px + px) % px, j0 = (j % py + py) % py, i1 = (i0 + 1) % px, j1 = (j0 + 1) % py;
+      const q = hash(i0, j0, s), r = hash(i1, j0, s), t = hash(i0, j1, s), w = hash(i1, j1, s);
+      return q + (r - q) * f + (t - q) * g + (q - r - t + w) * f * g;
+    }
+    const NR = [0, 0, 0];
+    function near(x, y, p, s, jit) {
+      const i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9, id = 0;
+      for (let dj = -1; dj < 2; dj++) for (let di = -1; di < 2; di++) { const ci = ((i + di) % p + p) % p, cj = ((j + dj) % p + p) % p, px = i + di + .5 + jit * (hash(ci, cj, s) - .5) - x, py = j + dj + .5 + jit * (hash(ci, cj, s + 7) - .5) - y, q = px * px + py * py; if (q < a) { b = a; a = q; id = hash(ci, cj, s + 13); } else if (q < b) b = q; }
+      NR[0] = Math.sqrt(a); NR[1] = Math.sqrt(b); NR[2] = id;
+    }
+    const fbm = (x, y, p, s, n) => { let v = 0, a = .5, k = 0; for (let i = 0; i < n; i++) { v += a * vn(x * p, y * p, p, p, s + i * 31); k += a; a *= .5; p *= 2; } return v / k; };
+    let gloss = 0;
+    const TILES = [
+      (x, y) => { near(x * 44, y * 44, 44, 3, .9); const c = soft((NR[1] - NR[0]) / .5); gloss = .1 * (.5 - c); return .75 * c + .35 * fbm(x, y, 24, 41, 2); },
+      (x, y) => { const v = .6 * vn(x * 5, y * 128, 5, 128, 5) + .3 * vn(x * 9, y * 64, 9, 64, 6) + .25 * vn(x * 3, y * 32, 3, 32, 7); gloss = .5 * (v - .55); return v; },
+      (x, y) => { near(x * 11, y * 11, 11, 23, .95); const pit = NR[2] > .55 ? 1 - soft(NR[0] / (.12 + .16 * NR[2])) : 0; gloss = .3 * pit; return .8 * fbm(x, y, 7, 41, 5) - .5 * pit; },
+      (x, y) => { near((x + .05 * fbm(x, y, 8, 71, 1)) * 8, y * 8, 8, 73, .9); const g = 1 - NR[0] * NR[0] * 1.3; gloss = .22 * (fbm(x, y, 5, 79, 2) - .5) - .1 * g; return .6 * soft(g) + .5 * fbm(x, y, 6, 83, 3); },
+      (x, y) => { const m = fbm(x, y, 5, 91, 2); near(x * 30, y * 30, 30, 97, .8); const b = NR[2] > .3 ? soft(1 - NR[0] / .52) : 0; gloss = -.12 * b; return .9 * m + .28 * b * (.6 + .6 * NR[2]); },
+      (x, y) => { near(x * 13, y * 13, 13, 101, .85); const r = .5 + .2 * NR[2], k = NR[0] / r, a = k < 1 ? Math.sqrt(1 - k * k) * r : 0; near(x * 24, y * 24, 24, 107, .9); const l = NR[0] / .5, c = l < 1 ? Math.sqrt(1 - l * l) * .27 : 0; gloss = a > c + .12 ? -.1 : .15; return Math.max(a, c + .12); },
+      (x, y) => { const X = x * 32, Y = y * 32, i = Math.floor(X), j = Math.floor(Y), a = X - i - .5, b = Y - j - .5, P = Math.PI, w = .5 * Math.cos(P * a) + .3 * Math.cos(P * (b + i + j)), f = .5 * Math.cos(P * b) - .3 * Math.cos(P * (a + i + j)); gloss = .1; return Math.max(w, f) + .15 * vn(x * 128, y * 128, 128, 128, 9); },
+      (x, y) => { let v = 0; for (let i = 0; i < 3; i++) { const p = [14, 23, 41][i]; v += Math.abs(2 * vn((x + .3 * vn(x * 4, y * 4, 4, 4, i)) * p, y * p, p, p, 60 + i) - 1) * [.5, .35, .25][i]; } gloss = .1 * v; return .7 * v + .4 * fbm(x, y, 16, 77, 3); },
+    ];
     const out = new Uint8Array(N * N * 4 * TILES.length), h = new Float32Array(N * N), gl = new Float32Array(N * N);
     for (let k = 0; k < TILES.length; k++) {
       for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { h[y * N + x] = TILES[k](x / N, y / N); gl[y * N + x] = gloss; } if (y % 8 === 7) yield 0; }
@@ -640,19 +651,17 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
       const s = .30 / Math.sqrt(sum / (2 * N * N)), mean = av / (N * N), r = .5 / Math.max(hi - mean, mean - lo), b8 = v => Math.max(0, Math.min(255, Math.round(255 * v)));
       for (let y = 0, i = k * N * N * 4; y < N; y++) { for (let x = 0; x < N; x++, i += 4) { out[i] = b8(.5 + .5 * s * (at(x + 1, y) - at(x - 1, y))); out[i + 1] = b8(.5 + .5 * s * (at(x, y + 1) - at(x, y - 1))); out[i + 2] = b8(.5 + r * (h[y * N + x] - mean)); out[i + 3] = b8(.5 + gl[y * N + x]); } if (y % 64 === 63) yield 0; }
     }
-    const t = new THREE.DataArrayTexture(out, N, N, TILES.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; t.name = 'fx grain';
+    return { d: out, n: N, k: TILES.length };
+  });
+  function grains({ d, n, k }) {
+    const t = new THREE.DataArrayTexture(d, n, n, k); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; t.name = 'fx grain';
     return t;
   }
-  let job = null, step = 0;
-  // (a call works ms long, about 8; true when both pictures are made)
+  // (ms: how long it may work here where there is no Worker, about 8; true when both pictures are made)
   function prep(ms = 8) {
-    if (u.uGrain.value) return true;
-    const t0 = performance.now();
-    while (performance.now() - t0 < ms) {
-      job = job || (step ? grains() : studioMap()); const r = job.next(); if (!r.done) continue;
-      job = null; if (step) { u.uGrain.value = r.value; return true; } u.uEnv.value = r.value; step = 1;
-    }
-    return false;
+    if (!u.uEnv.value) { const L = AWAY.take('studio', ms); if (!L) return false; u.uEnv.value = studioMap(L); }
+    if (!u.uGrain.value) { const g = AWAY.take('grain', ms); if (!g) return false; u.uGrain.value = grains(g); }
+    return true;
   }
   // for pictures of a set by itself (src/look.mjs, the harness): the backdrop, the moods and the lens round every frame it draws
   function demo(GL, o = {}) {
@@ -702,6 +711,6 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   }
   // for a set's own shader: the pieces every one of these stands on (code.shared for both halves, code.vshared for the vertex half), and the set's uniforms with the studio's
   const code = { shared: SHARED, vshared: VSHARED, light: LIGHT }, own = (set, more) => { const f = of(set); return Object.assign({}, u, { uS: f.uS, uSI: f.uSI, uGain: f.uGain, uFogK: f.uFogK, uAlone: f.uAlone, uOther: f.uOther, uA: set.uA }, typeof K !== 'undefined' && K.U ? { uPx: K.U.uPx } : {}, more); };
-  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, hide, prep, moodOf, TILES, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
+  return { u, code, own, demo, KEY, BOXES, studio, lin, back, curve, uncurve, hex, of, solid, glass, floor, over, add, beads, links, threads, glow, inst, mix, frame, stage, hide, prep, moodOf, plain, given, whole: m => [PLAIN_V, PLAIN_F].map((h, i) => h + Object.keys(m.userData.was.defines || {}).map(k => `#define ${k} ${m.userData.was.defines[k]}\n`).join('') + (i ? m.userData.was.f : drawnV(m.userData.was.v))), was };
 })();
 if (typeof module !== 'undefined') module.exports = { FX };

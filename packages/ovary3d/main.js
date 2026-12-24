@@ -62,6 +62,37 @@ const OVARY3D_DATA=(()=>{
  square:{win:[.335,.545,.40],at:[0,.13,1.55,.275],xr:{at:[.17,-.06,-1],big:2.2,most:1.35}}},
  };
 })();
+const AWAY=(()=>{
+ const jobs=new Map();let w=null,url='',on=false,heard=0;
+ const end=()=>{if(w)w.terminate();w=null;if(url)URL.revokeObjectURL(url);url='';};
+ const run=async(list,post)=>{
+ for(const[name,make,own]of list){
+ const g=make(...own);let r=g.next(),t=performance.now();while(!r.done){if(performance.now()-t>500){t=performance.now();post(0);}r=g.next();}
+ const L=new Set(),see=v=>{if(ArrayBuffer.isView(v))L.add(v.buffer);else if(v&&typeof v==='object')Object.values(v).forEach(see);};see(r.value);post([name,r.value],[...L]);
+ }
+ post(1);
+ };
+ function start(){
+ on=true;if(typeof Worker==='undefined'||typeof Blob==='undefined'||typeof URL==='undefined'||!URL.createObjectURL)return;
+ const list=[...jobs].map(([k,j])=>`[${JSON.stringify(k)}, (${j.make}), [${j.own.map(f=>`(${f})`).join(', ')}]]`).join(',\n');
+ try{
+ url=URL.createObjectURL(new Blob([`postMessage(0);\n(${run})([${list}], (m, own) => postMessage(m, own || [])).catch(e => postMessage(String(e && e.message || e)));`],{type:'text/javascript'}));
+ w=new Worker(url);heard=performance.now();
+ w.onmessage=e=>{const m=e.data;heard=performance.now();if(Array.isArray(m)){const j=jobs.get(m[0]);if(j&&!j.out){j.out=m[1];j.g=null;}}else if(m!==0)end();};
+ w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();end();};w.onmessageerror=end;
+ }catch(e){end();}
+ }
+ return{
+ add(name,make,...own){jobs.set(name,{make,own,g:null,out:null});},
+ take(name,ms=8){
+ const j=jobs.get(name);if(!j)throw new Error(`AWAY: no work '${name}'`);if(!on)start();
+ if(w&&ms<Infinity&&!j.out&&!j.g){if(performance.now()-heard<8000)return null;end();}
+ const t0=performance.now();if(!j.out){j.g=j.g||j.make(...j.own);do{const r=j.g.next();if(r.done)j.out=r.value;}while(!j.out&&performance.now()-t0<ms);}
+ if(j.out)jobs.delete(name);return j.out;
+ },
+ dispose(){end();jobs.clear();},
+ };
+})();
 const FX=(()=>{
  const v1=x=>({value:x}),v3=(x,y,z)=>({value:new THREE.Vector3(x,y,z)}),v4=(x,y,z,w)=>({value:new THREE.Vector4(x,y,z,w)});
  const hex=h=>(Array.isArray(h)?h:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
@@ -70,6 +101,7 @@ const FX=(()=>{
  const curve=c=>{const q=6.2*c;return c*(q+.5)/(c*(q+1.7)+.06);};
  const uncurve=v=>{v=Math.min(v,.985);const a=6.2*(1-v),b=.5-1.7*v;return(-b+Math.sqrt(b*b+.24*a*v))/(2*a);};
  const back=h=>hex(h).map(uncurve);
+ const room=()=>{
  const norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l);};
  const KEY=norm([-.62,.66,.58]);
  const BOXES=[
@@ -98,10 +130,14 @@ const FX=(()=>{
  }
  return O;
  }
- const SIZE=128,TOP=5;
+ return{KEY,BOXES,studio,norm};
+ };
+ const{KEY,BOXES,studio,norm}=room();
+ const TOP=5;
+ AWAY.add('studio',function*(room,TOP){
+ const{studio,norm}=room(),SIZE=128,levels=[],F1=new Float32Array(1),B1=new Uint32Array(F1.buffer);
  const FACE=[(s,t)=>[1,-t,-s],(s,t)=>[-1,-t,s],(s,t)=>[s,1,t],(s,t)=>[s,-1,-t],(s,t)=>[s,-t,1],(s,t)=>[-s,-t,-1]];
- function*studioMap(){
- const half=THREE.DataUtils.toHalfFloat,levels=[];
+ const half=v=>{F1[0]=Math.min(v,65504);const b=B1[0],e=(b>>23)-127,m=b&0x7fffff;return e<-27?0:e<-14?(0x400>>-e-14)+(m>>-e-1):(e+15<<10)+(m>>13);};
  for(let l=0,n=SIZE;n>=1;l++,n>>=1){
  const faces=[];
  for(let f=0;f<6;f++){
@@ -110,10 +146,14 @@ const FX=(()=>{
  for(let i=0;i<n;i++,k+=4){const v=norm(FACE[f]((2*i+1)/n-1,(2*j+1)/n-1)),c=studio(v[0],v[1],v[2],Math.min(1,l/TOP));d[k]=half(c[0]);d[k+1]=half(c[1]);d[k+2]=half(c[2]);d[k+3]=15360;}
  if(n>32&&j%16===15)yield 0;
  }
- const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat,THREE.HalfFloatType);t.needsUpdate=true;faces.push(t);
+ faces.push(d);
  }
  levels.push(faces);yield 0;
  }
+ return levels;
+ },room,TOP);
+ function studioMap(L){
+ const levels=L.map((faces,l)=>faces.map(d=>{const t=new THREE.DataTexture(d,128>>l,128>>l,THREE.RGBAFormat,THREE.HalfFloatType);t.needsUpdate=true;return t;}));
  const c=new THREE.CubeTexture(levels[0]);c.format=THREE.RGBAFormat;c.type=THREE.HalfFloatType;c.generateMipmaps=false;c.flipY=false;
  c.mipmaps=levels.slice(1).map(image=>({image}));c.minFilter=THREE.LinearMipmapLinearFilter;c.magFilter=THREE.LinearFilter;c.needsUpdate=true;c.name='fx studio';
  return c;
@@ -317,7 +357,7 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
  }
  const mark=(t,name,by)=>t.split(name).join(by||'');
  function shader(set,kind,vs,fs,o,own,def){
- if(!u.uEnv.value)while(!prep()){}
+ if(!u.uEnv.value)prep(Infinity);
  const f=of(set),U=Object.assign({},u,{uS:f.uS,uSI:f.uSI,uGain:f.uGain,uFogK:f.uFogK,uAlone:f.uAlone,uOther:f.uOther,uA:set.uA},own,o.uniforms);
  if(typeof K!=='undefined'&&K.U)U.uPx=K.U.uPx;
  vs=SHARED+VSHARED+mark(mark(mark(mark(vs,'FX_HEAD',o.head),'FX_MOVE',o.move),'FX_LAST',o.last),'FX_GSIZE',o.grainOf||'1.0');
@@ -599,6 +639,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  stageMesh=new THREE.Mesh(g,m);stageMesh.frustumCulled=false;stageMesh.renderOrder=50;stageMesh.name='fx-back';scene.add(stageMesh);
  return stageMesh;
  }
+ AWAY.add('grain',function*(){
  const N=256,sat=x=>(x<0?0:x>1?1:x),soft=x=>{x=sat(x);return x*x*(3-2*x);};
  const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1442695041)|0;h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>16,1911520717);return((h^h>>>15)>>>0)/4294967296;};
  function vn(x,y,px,py,s){
@@ -624,7 +665,6 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  (x,y)=>{const X=x*32,Y=y*32,i=Math.floor(X),j=Math.floor(Y),a=X-i-.5,b=Y-j-.5,P=Math.PI,w=.5*Math.cos(P*a)+.3*Math.cos(P*(b+i+j)),f=.5*Math.cos(P*b)-.3*Math.cos(P*(a+i+j));gloss=.1;return Math.max(w,f)+.15*vn(x*128,y*128,128,128,9);},
  (x,y)=>{let v=0;for(let i=0;i<3;i++){const p=[14,23,41][i];v+=Math.abs(2*vn((x+.3*vn(x*4,y*4,4,4,i))*p,y*p,p,p,60+i)-1)*[.5,.35,.25][i];}gloss=.1*v;return .7*v+.4*fbm(x,y,16,77,3);},
  ];
- function*grains(){
  const out=new Uint8Array(N*N*4*TILES.length),h=new Float32Array(N*N),gl=new Float32Array(N*N);
  for(let k=0;k<TILES.length;k++){
  for(let y=0;y<N;y++){for(let x=0;x<N;x++){h[y*N+x]=TILES[k](x/N,y/N);gl[y*N+x]=gloss;}if(y%8===7)yield 0;}
@@ -634,18 +674,16 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  const s=.30/Math.sqrt(sum/(2*N*N)),mean=av/(N*N),r=.5/Math.max(hi-mean,mean-lo),b8=v=>Math.max(0,Math.min(255,Math.round(255*v)));
  for(let y=0,i=k*N*N*4;y<N;y++){for(let x=0;x<N;x++,i+=4){out[i]=b8(.5+.5*s*(at(x+1,y)-at(x-1,y)));out[i+1]=b8(.5+.5*s*(at(x,y+1)-at(x,y-1)));out[i+2]=b8(.5+r*(h[y*N+x]-mean));out[i+3]=b8(.5+gl[y*N+x]);}if(y%64===63)yield 0;}
  }
- const t=new THREE.DataArrayTexture(out,N,N,TILES.length);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;t.name='fx grain';
+ return{d:out,n:N,k:TILES.length};
+ });
+ function grains({d,n,k}){
+ const t=new THREE.DataArrayTexture(d,n,n,k);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;t.name='fx grain';
  return t;
  }
- let job=null,step=0;
  function prep(ms=8){
- if(u.uGrain.value)return true;
- const t0=performance.now();
- while(performance.now()-t0<ms){
- job=job||(step?grains():studioMap());const r=job.next();if(!r.done)continue;
- job=null;if(step){u.uGrain.value=r.value;return true;}u.uEnv.value=r.value;step=1;
- }
- return false;
+ if(!u.uEnv.value){const L=AWAY.take('studio',ms);if(!L)return false;u.uEnv.value=studioMap(L);}
+ if(!u.uGrain.value){const g=AWAY.take('grain',ms);if(!g)return false;u.uGrain.value=grains(g);}
+ return true;
  }
  function demo(GL,o={}){
  const r=GL.renderer,real=r.render.bind(r),eye=new THREE.Vector3(),at=new THREE.Vector3(...(o.at||[0,0,0]));let busy=false;stage(GL.scene);
@@ -683,7 +721,7 @@ vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR * 0.5 * max(o.r, max(o.g, o.b))); 
  if(L&&L.as){const U=m.uniforms=Object.assign({},m.uniforms);U.uPick=v1(L.pick);if(L.n.length)U.uN=v1(L.n);for(const k in L.as)U[k]=U[L.as[k]];for(const k of L.none)if(!U[k])U[k]=v1(null);}
  }
  const code={shared:SHARED,vshared:VSHARED,light:LIGHT},own=(set,more)=>{const f=of(set);return Object.assign({},u,{uS:f.uS,uSI:f.uSI,uGain:f.uGain,uFogK:f.uFogK,uAlone:f.uAlone,uOther:f.uOther,uA:set.uA},typeof K!=='undefined'&&K.U?{uPx:K.U.uPx}:{},more);};
- return{u,code,own,demo,KEY,BOXES,studio,lin,back,curve,uncurve,hex,of,solid,glass,floor,over,add,beads,links,threads,glow,inst,mix,frame,stage,hide,prep,moodOf,TILES,plain,given,whole:m=>[PLAIN_V,PLAIN_F].map((h,i)=>h+Object.keys(m.userData.was.defines||{}).map(k=>`#define ${k} ${m.userData.was.defines[k]}\n`).join('')+(i?m.userData.was.f:drawnV(m.userData.was.v))),was};
+ return{u,code,own,demo,KEY,BOXES,studio,lin,back,curve,uncurve,hex,of,solid,glass,floor,over,add,beads,links,threads,glow,inst,mix,frame,stage,hide,prep,moodOf,plain,given,whole:m=>[PLAIN_V,PLAIN_F].map((h,i)=>h+Object.keys(m.userData.was.defines||{}).map(k=>`#define ${k} ${m.userData.was.defines[k]}\n`).join('')+(i?m.userData.was.f:drawnV(m.userData.was.v))),was};
 })();
 const MODELS=(()=>{
  const files={},geos={},texs={},TYPE={u8:Uint8Array,s8:Int8Array,u16:Uint16Array,s16:Int16Array,u32:Uint32Array,f32:Float32Array};
@@ -1376,8 +1414,8 @@ return pic;
  return{W,H,T,BEND,SC,KIND,COL,bend,bends,glsl,pane,tex,own,rim,star,round,mean:s=>M[s].mean};
 };
 const EGGK=(()=>{
- const N=64;let tex=null,job=null;
- function*make(){
+ const N=64;let tex=null;
+ AWAY.add('egg grain',function*(N){
  const A=new Float32Array(N*N*N*4),M=N-1;let s=20261;const r=()=>{s=Math.imul(s,48271)%2147483647;if(s<0)s+=2147483647;return s/2147483647;};
  const each=(x,y,z,R,f)=>{const e=Math.ceil(R);for(let k=-e;k<=e;k++)for(let j=-e;j<=e;j++)for(let i=-e;i<=e;i++){const X=Math.floor(x)+i,Y=Math.floor(y)+j,Z=Math.floor(z)+k,d=Math.hypot(X-x,Y-y,Z-z);if(d<R)f(4*((X&M)+N*((Y&M)+N*(Z&M))),d/R);}};
  for(let n=0;n<11000;n++){const w=.35+.65*r()*r();each(r()*N,r()*N,r()*N,1.3+1.1*r(),(o,d)=>{A[o]+=w*(1-d*d)*(1-d*d);});if(n%700===0)yield 0;}
@@ -1387,10 +1425,13 @@ const EGGK=(()=>{
  const at=(l,x,y,z)=>{const p=l.p,X=x*p/N,Y=y*p/N,Z=z*p/N,i=Math.floor(X),j=Math.floor(Y),k=Math.floor(Z),q=t=>t*t*(3-2*t),a=q(X-i),b=q(Y-j),c=q(Z-k),g=l.g,v=(e,f,h)=>g[(i+e)%p+p*((j+f)%p+p*((k+h)%p))],m=(u,w,t)=>u+(w-u)*t;return m(m(m(v(0,0,0),v(1,0,0),a),m(v(0,1,0),v(1,1,0),a),b),m(m(v(0,0,1),v(1,0,1),a),m(v(0,1,1),v(1,1,1),a),b),c);};
  for(let z=0,o=0;z<N;z++){for(let y=0;y<N;y++)for(let x=0;x<N;x++,o+=4){A[o+2]=.55*at(L[0],x,y,z)+.3*at(L[1],x,y,z)+.15*at(L[2],x,y,z);let f=0;for(let i=0;i<3;i++)f=Math.max(f,(1-Math.abs(2*at(F[i],x,y,z)-1)*3.2)*[1,.85,.7][i]);A[o+3]=Math.max(0,f);}if(z%4===3)yield 0;}
  const B=new Uint8Array(A.length);let hi=0;for(let i=0;i<A.length;i+=4)hi=Math.max(hi,A[i]);for(let i=0;i<A.length;i++)B[i]=Math.min(255,255*(i%4===0?A[i]/(hi*.62):A[i]));yield 0;
+ return{d:B};
+ },N);
+ function picture(B){
  const t=new THREE.Data3DTexture(B,N,N,N);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.name='egg grain';
  return t;
  }
- function prep(ms=8){if(!FX.prep(ms))return false;const t0=performance.now();while(!tex&&performance.now()-t0<ms){job=job||make();const r=job.next();if(r.done){tex=r.value;job=null;}}return!!tex;}
+ function prep(ms=8){if(!FX.prep(ms))return false;if(!tex){const g=AWAY.take('egg grain',ms);if(g)tex=picture(g.d);}return!!tex;}
  const VS=`
 varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk; uniform float uAhead;
 void main() {
@@ -2024,8 +2065,12 @@ void main() { vec3 a = normalize(cross(uBeam, vec3(0.3, 0.1, 1.0))), b = cross(u
  api:()=>({cells:M.n}),
  });
 };
-SETS.room.prep=ms=>{if(!(EGGK.prep(ms)&&MODELS.prep('room',ms)))return false;if(SETS.room.tile)return true;const g=SETS.room.job||(SETS.room.job=SETS.room.make()),r=g.next();if(r.done){SETS.room.tile=r.value[0];SETS.room.tree=r.value[1];SETS.room.job=null;}return!!r.done;};
-SETS.room.make=function*(){
+SETS.room.prep=ms=>{
+ if(!(EGGK.prep(ms)&&MODELS.prep('room',ms)))return false;
+ if(!SETS.room.tile){const g=AWAY.take('room cells',ms);if(g)SETS.room.tile=SETS.room.picture(g.d);return false;}
+ if(SETS.room.tree)return true;const g=SETS.room.job||(SETS.room.job=SETS.room.vessels()),r=g.next();if(r.done){SETS.room.tree=r.value;SETS.room.job=null;}return!!r.done;
+};
+AWAY.add('room cells',function*(){
  const N=2048,m=N-1,Z=new Float32Array(N*N).fill(-9),I=new Uint16Array(N*N);let sd=4711;const r=()=>{sd=Math.imul(sd,48271)%2147483647;if(sd<0)sd+=2147483647;return sd/2147483647;};
  const L=[[5,.55],[11,.30],[23,.15]].map(([p,w])=>{const g=new Float32Array(p*p);for(let i=0;i<g.length;i++)g[i]=r();return{p,w,g};}),q3=t=>t*t*(3-2*t);
  const soft=(x,y)=>{let s=0;for(const{p,w,g}of L){const X=x/N*p,Y=y/N*p,i=Math.floor(X),j=Math.floor(Y),a=q3(X-i),b=q3(Y-j),v=(e,f)=>g[(i+e)%p+p*((j+f)%p)];s+=w*((v(0,0)*(1-a)+v(1,0)*a)*(1-b)+(v(0,1)*(1-a)+v(1,1)*a)*b);}return s;};
@@ -2059,11 +2104,17 @@ SETS.room.make=function*(){
  }
  if(j%128===127)yield 0;
  }
- const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;t.name='room cells';
+ return{d:D};
+});
+SETS.room.picture=d=>{
+ const t=new THREE.DataTexture(d,2048,2048,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;t.name='room cells';
+ return t;
+};
+SETS.room.vessels=function*(){
  const read=k=>{const b=MODELS.tex('room',k).image,c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);return[x.getImageData(0,0,b.width,b.height).data,b.width];},[A,W]=read('trunks'),n=W/3;yield 0;const[E]=read('twigs'),F=[];yield 0;
  for(let f=0;f<6;f++){const d=new Uint8Array(2*n*n),x0=(f%3)*n,y0=Math.floor(f/3)*n;for(let y=0,o=0;y<n;y++)for(let x=0;x<n;x++,o+=2){const k=4*(x0+x+W*(y0+y));d[o]=A[k];d[o+1]=E[k];}const q=new THREE.DataTexture(d,n,n,THREE.RGFormat);q.needsUpdate=true;F.push(q);}
  const cu=new THREE.CubeTexture(F);cu.format=THREE.RGFormat;cu.type=THREE.UnsignedByteType;cu.flipY=false;cu.generateMipmaps=true;cu.minFilter=THREE.LinearMipmapLinearFilter;cu.magFilter=THREE.LinearFilter;cu.needsUpdate=true;cu.name='room vessels';
- return[t,cu];
+ return cu;
 };
 SETS.mark=calmParts(function*(K){
  const{THREE,clamp,lerp}=K,A=n=>MODELS.arr('mark',n),M=MODELS.meta('mark'),set=K.newSet('mark'),fx=FX.of(set),st=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},v=x=>({value:x}),V4=a=>new THREE.Vector4(...a),f5=x=>(+x).toFixed(5),v4=a=>`vec4(${a.map(f5).join(', ')})`;
@@ -2979,7 +3030,7 @@ const SET_ORDER=['organ','egg','room','mark','people','bench','page','grove','pl
 const LOOK={on:false,back:null,eye:new THREE.Vector3(),o:{t:0,ar:false,linear:false,eye:null,at:null}};
 function lookStage(){
  if(LOOK.on)return;LOOK.on=true;LOOK.o.eye=LOOK.eye;LOOK.o.at=LENS.at;
- LOOK.back=FX.stage(GL.scene);FX.plain(LOOK.back.material,LOOK.back);LOOK.back.geometry.addEventListener('dispose',()=>{loadGone();LENS.dispose();MODELS.dispose();});
+ LOOK.back=FX.stage(GL.scene);FX.plain(LOOK.back.material,LOOK.back);LOOK.back.geometry.addEventListener('dispose',()=>{loadGone();LENS.dispose();MODELS.dispose();AWAY.dispose();});
 }
 const loadLook=(t,S)=>lookFrame(t,true,S,0);
 function lookFrame(t,xr,S,dt){

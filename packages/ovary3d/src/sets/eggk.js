@@ -8,9 +8,9 @@
 // Sizes: refs/life.md of the design (cell about 115 micrometers with its shell's inner edge, shell about 17, gap 5 to 7, no round
 // nucleus in an egg this ripe: it is stopped in its second division, the spindle under the polar body).
 const EGGK = (() => {
-  const N = 64; let tex = null, job = null;
+  const N = 64; let tex = null;
   // r: fine grain, g: vesicles (round, with a rim), b: soft clouds, a: a felt of fibers
-  function* make() {
+  AWAY.add('egg grain', function* (N) {
     const A = new Float32Array(N * N * N * 4), M = N - 1; let s = 20261; const r = () => { s = Math.imul(s, 48271) % 2147483647; if (s < 0) s += 2147483647; return s / 2147483647; };
     const each = (x, y, z, R, f) => { const e = Math.ceil(R); for (let k = -e; k <= e; k++) for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const X = Math.floor(x) + i, Y = Math.floor(y) + j, Z = Math.floor(z) + k, d = Math.hypot(X - x, Y - y, Z - z); if (d < R) f(4 * ((X & M) + N * ((Y & M) + N * (Z & M))), d / R); } };
     for (let n = 0; n < 11000; n++) { const w = .35 + .65 * r() * r(); each(r() * N, r() * N, r() * N, 1.3 + 1.1 * r(), (o, d) => { A[o] += w * (1 - d * d) * (1 - d * d); }); if (n % 700 === 0) yield 0; }
@@ -21,10 +21,13 @@ const EGGK = (() => {
     const at = (l, x, y, z) => { const p = l.p, X = x * p / N, Y = y * p / N, Z = z * p / N, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), q = t => t * t * (3 - 2 * t), a = q(X - i), b = q(Y - j), c = q(Z - k), g = l.g, v = (e, f, h) => g[(i + e) % p + p * ((j + f) % p + p * ((k + h) % p))], m = (u, w, t) => u + (w - u) * t; return m(m(m(v(0, 0, 0), v(1, 0, 0), a), m(v(0, 1, 0), v(1, 1, 0), a), b), m(m(v(0, 0, 1), v(1, 0, 1), a), m(v(0, 1, 1), v(1, 1, 1), a), b), c); };
     for (let z = 0, o = 0; z < N; z++) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4) { A[o + 2] = .55 * at(L[0], x, y, z) + .3 * at(L[1], x, y, z) + .15 * at(L[2], x, y, z); let f = 0; for (let i = 0; i < 3; i++) f = Math.max(f, (1 - Math.abs(2 * at(F[i], x, y, z) - 1) * 3.2) * [1, .85, .7][i]); A[o + 3] = Math.max(0, f); } if (z % 4 === 3) yield 0; }
     const B = new Uint8Array(A.length); let hi = 0; for (let i = 0; i < A.length; i += 4) hi = Math.max(hi, A[i]); for (let i = 0; i < A.length; i++) B[i] = Math.min(255, 255 * (i % 4 === 0 ? A[i] / (hi * .62) : A[i])); yield 0;
+    return { d: B };
+  }, N);
+  function picture(B) {
     const t = new THREE.Data3DTexture(B, N, N, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.name = 'egg grain';
     return t;
   }
-  function prep(ms = 8) { if (!FX.prep(ms)) return false; const t0 = performance.now(); while (!tex && performance.now() - t0 < ms) { job = job || make(); const r = job.next(); if (r.done) { tex = r.value; job = null; } } return !!tex; }
+  function prep(ms = 8) { if (!FX.prep(ms)) return false; if (!tex) { const g = AWAY.take('egg grain', ms); if (g) tex = picture(g.d); } return !!tex; }
 
   const VS = `
 varying vec3 vO, vD; varying float vOn, vNear; varying vec3 vBk; uniform float uAhead;
