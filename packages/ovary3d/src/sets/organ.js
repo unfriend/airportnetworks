@@ -11,7 +11,6 @@
 //   organ_years   0 .. 1  fifty years as one ramp (over organ_age while it is over 0)      organ_number  0 .. 1  the age in figures beside it
 //   organ_doubt   0 .. 1  the macrophages the first reader sees .. only as many as the second does
 //   organ_lamps   0 .. 1  dusk, and the scars as lights behind the closed skin, one after another      organ_one  0 .. 1  they sink back, all but one
-//   organ_lift    0 .. 1  a gold light goes from that one to anchors.risen
 // Models: src/models/organ.mjs. The cut face is one mesh. Every follicle, scar and vessel in it is a patch with a size of its own (uFe); the tissue
 // between is pushed aside by as much as they take up, and closes over them when they go, its picture moving with it. All parts of the organ make
 // room for the ripening follicle by one rule (orgGrow) and shrink round the hilum by another (orgAge).
@@ -213,21 +212,17 @@ vec3 orgLeaf(float t, float s, out float wave) {
   const kindOf = { antral: 'follicle', small: 'follicle', ripe: 'follicle', artery: 'vessel', vein: 'vessel', scar: 'albicans', luteum: 'albicans' }, byte = k => FX.lin(D.col[k]).map(x => Math.round(255 * Math.sqrt(Math.min(1, x)))), pts = [], pair = [], seen = new Set();
   for (let l = 0, q = 7; l < 3; l++) for (const f of FE) { if (!kindOf[f[0]]) continue; q = (q * 16807) % 2147483647; const u = q / 2147483647, a = l * 2.1 + .5 * u, x = l ? .92 * (f[1] * Math.cos(a) - 1.5 * f[2] * Math.sin(a)) : f[1], y = l ? .92 * (f[1] * Math.sin(a) / 1.5 + f[2] * Math.cos(a)) : f[2], d = Math.sqrt(Math.max(0, 1 - (x / .92) ** 2 - (y / .53) ** 2)); if (d > .05 && y < .40 - .12 * x * x && (l < 2 || u > .4)) pts.push([x, y, .42 * d * Math.sin(pts.length * 2.4), byte(kindOf[f[0]]), .5 + .5 * u]); }
   for (const [i, p] of pts.entries()) { if (!(i & 7)) yield; pts.map((q, j) => [(p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, j]).sort((a, b) => a[0] - b[0]).slice(1, 4).forEach(([, j]) => { const k = Math.min(i, j) * 1000 + Math.max(i, j); if (!seen.has(k)) { seen.add(k); pair.push([i, j]); } }); }
-  const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A.xy *= 1.0 - 0.13 * uAgeK.x; B.xy *= 1.0 - 0.13 * uAgeK.x; A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), uLift = v(0), uFrom = v(V3(0, 0, 0)), dots = FX.glow(set, pts.length + 1, { light: 0, fall: 22, uniforms: Object.assign({ uLift, uFrom }, own), head: HEAD + 'uniform float uLift; uniform vec3 uFrom; varying float vGold;', order: 49, move: `
-  // (the last one, of no share: the gold light that leaves the one scar; not the network's)
-  vGold = step(iCol.a, 0.1); if (vGold > 0.5) { float u = uLift, e = u * u * (3.0 - 2.0 * u); P = mix(uFrom, P, vec3(e * e, e, e * e)); P.x += 0.10 * sin(3.14159 * e) * (1.0 - e); light = smoothstep(0.0, 0.14, u); r *= mix(0.42, 1.0, smoothstep(0.0, 0.7, u)); }
-  else { P.xy *= 1.0 - 0.13 * uAgeK.x; P = orgAge(P, 1.0); light *= 0.25 + 0.75 * smoothstep(-0.36, 0.36, P.z); }`,
-    body: 'if (vGold > 0.5) c = vC * vec3(1.0, 0.92, 0.80) * (0.55 * e * e * (0.12 + exp2(-q * 9.0)) + 2.6 * exp2(-q * 260.0) + 0.6 * exp2(-q * 40.0));' })
+  const net = FX.links(set, pair.length, { light: 0, minPx: .55, uniforms: own, head: HEAD, move: 'A.xy *= 1.0 - 0.13 * uAgeK.x; B.xy *= 1.0 - 0.13 * uAgeK.x; A = orgAge(A, 1.0); B = orgAge(B, 1.0); light *= 0.30 + 0.70 * smoothstep(-0.36, 0.36, 0.5 * (A.z + B.z));' }), dots = FX.glow(set, pts.length, { light: 0, fall: 22, uniforms: own, head: HEAD, order: 49, move: 'P.xy *= 1.0 - 0.13 * uAgeK.x; P = orgAge(P, 1.0); light *= 0.25 + 0.75 * smoothstep(-0.36, 0.36, P.z);' });
   pair.forEach(([i, j], k) => { const p = pts[i], q = pts[j]; net.at.iA.set([p[0], p[1], p[2], .0016], 4 * k); net.at.iB.set([q[0], q[1], q[2], .0016], 4 * k); net.at.iCol.set([0, 1, 2].map(c => Math.round(.5 * (p[3][c] + q[3][c]))).concat(255), 4 * k); }); pts.forEach((p, i) => { dots.at.iPos.set([p[0], p[1], p[2], .022 + .016 * p[4]], 4 * i); dots.at.iCol.set([...p[3], 255], 4 * i); }); net.sent(); dots.sent();
   for (const e of [net, dots]) { e.material.depthTest = false; set.group.add(e); } net.renderOrder = 48; const netLight = net.material.uniforms.uLine.value, dotLight = dots.material.uniforms.uLine.value;
 
   yield;
-  // ---- the last picture: the scars in the closed old ovary as lights behind its skin, the newest first; the first is the one that stays, and the gold light comes out of it
+  // ---- the last picture: the scars in the closed old ovary as lights behind its skin, the newest first; the first is the one that stays, and the light of the next egg comes out of it (sets/egg.js)
   const LAN = (() => { const P = lidG.attributes.position, b = lidG.userData.box, L = [], G = 2.39996, zAt = (x, y) => { let m = 9, z = 0; for (let i = 0; i < P.count; i++) { const Z = b[0][2] + P.getZ(i) * b[1][2]; if (Z < .02) continue; const X = b[0][0] + P.getX(i) * b[1][0], Y = b[0][1] + P.getY(i) * b[1][1], d = (X - x) * (X - x) + (Y - y) * (Y - y); if (d < m) { m = d; z = Z; } } return z; };
     for (let i = 0; i < NLAN; i++) { const q = Math.sqrt((i + 1.6) / (NLAN + 1.2)), a = 1.1 + G * i, x = i ? .76 * q * Math.cos(a) - .02 : -.10, y = i ? .42 * q * Math.sin(a) - .03 : -.06; L.push([x, y, zAt(x, y) - .012]); } return L; })();
   LAN.forEach((q, i) => skinU.uLan.value.set([...q, 0], 4 * i));
-  const old1 = [0, 0, 0], RISEN = [-.02, .66, .72], oldAt = (q, y, o) => { const k = 1 - .38 * y; o[0] = .02 + (q[0] - .02) * k; o[1] = .50 - .15 * y + (q[1] - .50) * k; o[2] = -.10 + (q[2] + .10) * k; return o; };
-  dots.at.iPos.set([...RISEN, .17], 4 * pts.length); dots.at.iCol.set([255, 205, 138, 0], 4 * pts.length); dots.sent(); dots.frustumCulled = false;   // (the last of the network's points, below)
+  const oldAt = (q, y, o) => { const k = 1 - .38 * y; o[0] = .02 + (q[0] - .02) * k; o[1] = .50 - .15 * y + (q[1] - .50) * k; o[2] = -.10 + (q[2] + .10) * k; return o; };
+  dots.frustumCulled = false;
 
   yield;
   // ---- the age, in thin figures beside the ovary: two places that turn like a counter's
@@ -273,9 +268,9 @@ vec3 orgLeaf(float t, float s, out float wave) {
     const st = clamp(S.organ_store, 0, 1) * left(age); storeU.uStoreN.value = NS * st; storeU.uMac.value = nM; store.geometry.instanceCount = Math.min(NM + NS, NM + Math.ceil(NS * st));
     net.visible = nt > .003; netLight.y = .85 * nt; dotLight.x = 1.5 * nt; 
     // dusk: the light goes down, the scars come up behind the skin one after another and sink back, all but the one
-    const gl = clamp(S.organ_lamps, 0, 1), one = clamp(S.organ_one, 0, 1), li = clamp(S.organ_lift, 0, 1), du = sm(0, .42, gl), L = skinU.uLan.value; skinU.uLanOn.value = gl > 0 && !inn ? .001 + .999 * du : 0;
+    const gl = clamp(S.organ_lamps, 0, 1), one = clamp(S.organ_one, 0, 1), du = sm(0, .42, gl), L = skinU.uLan.value; skinU.uLanOn.value = gl > 0 && !inn ? .001 + .999 * du : 0;
     for (let i = 0; i < NLAN; i++) { const h = .10 + .058 * i; L[4 * i + 3] = sm(h, h + .22, gl) * (i ? 1 - sm(.045 * i, .045 * i + .36, one) : 1 + .5 * one); }
-    dots.visible = nt > .003 || li > 0; uLift.value = li; if (li > 0) { oldAt(LAN[0], y, old1); uFrom.value.set(old1[0], old1[1], old1[2] + .03); }
+    dots.visible = nt > .003;
     uNum.value.z = clamp(S.organ_number, 0, 1); num.visible = uNum.value.z > .003; if (num.visible) { const w = Math.floor(age + 1e-4), f = sm(.74, 1, age - w), un = w % 10; uNum.value.y = un + f; uNum.value.x = Math.floor(w / 10) + (un === 9 ? f : 0); numAt(y); num.position.set(ageO[0], ageO[1], .05); num.scale.setScalar(.27 - .08 * y); }
     set.mood = DUSK[Math.round(24 * du)]; const q = (1 - .84 * nt) * (1 - .84 * du * (1 - .14 * FX.u.uAR.value)); fx.gain(q, q * (1 - .15 * du), 1 - .9 * Math.max(.67 * nt, du), 1);
   }
@@ -283,12 +278,12 @@ vec3 orgLeaf(float t, float s, out float wave) {
   return Object.assign(set, {
     mood: MOOD,
     xr: XRO,
-    params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_deep: 0, organ_net: 0, organ_tags: 0, organ_years: 0, organ_number: 0, organ_doubt: 0, organ_lamps: 0, organ_one: 0, organ_lift: 0 },
+    params: { organ_open: 0, organ_tube: 1, organ_age: 20, organ_store: .23, organ_kind_vessel: 0, organ_kind_macrophage: 0, organ_kind_albicans: 0, organ_kind_follicle: 0, organ_ripe: 0, organ_deep: 0, organ_net: 0, organ_tags: 0, organ_years: 0, organ_number: 0, organ_doubt: 0, organ_lamps: 0, organ_one: 0 },
     update,
-    anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg, age: () => numAt((cur.age - 20) / 50), one: () => oldAt(LAN[0], (cur.age - 20) / 50, oneO), risen: RISEN },
+    anchors: { center: [0, 0, 0], tube: [.25, 1.62, -.30], fringe: [1.45, .02, .30], cortex: at(-.80, -.24), medulla: at(-.02, .02), follicle: of('antral', 21), resting: at(.02, -.52), tagFollicle: at(-.655, .015), tagScar: at(-.12, -.135), tagVessel: at(.03, .38), tagMacrophage: at(.22, -.33), ripe: [RP[0], RP[1], .06], lutein: of('luteum'), scar: of('scar', 0), vessel: of('vein'), egg: D.place.egg, age: () => numAt((cur.age - 20) / 50), one: () => oldAt(LAN[0], (cur.age - 20) / 50, oneO) },
     labels: [['tagFollicle', 'follicle', 'amb'], ['tagScar', 'albicans', ''], ['tagVessel', 'vessel', 'mag'], ['tagMacrophage', 'macrophage', 'grn']].map(([p, k, cls]) => ({ text: tag(k), at: p, cls, alpha: S => clamp(S.organ_tags, 0, 1) })),
     // (whole, ripe, fringe: where another scene hands over, OVARY3D_DATA.place.view; rim: along the edge where the resting ones lie)
-    cam: { default: [-9, 9, 3.10, 0, .02, 0], whole: D.place.view.whole, face: [-4, 5, 2.75, 0, .01, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, years: [-9, 9, 2.75, 0, -.05, 0], old: [-3, 8, 1.90, .06, -.03, 0], closed: [-16, 12, 3.2, 0, .03, 0], dusk: [-10, 9, 2.02, .02, .06, 0], after: [-6, 5, 5.4, 0, .62, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
+    cam: { default: [-9, 9, 3.10, 0, .02, 0], whole: D.place.view.whole, face: [-4, 5, 2.75, 0, .01, 0], ripe: D.place.view.ripe, fringe: D.place.view.fringe, years: [-9, 9, 2.75, 0, -.05, 0], old: [-3, 8, 1.90, .06, -.03, 0], closed: [-16, 12, 3.2, 0, .03, 0], dusk: [-10, 9, 2.02, .02, .06, 0], rim: [-18, -16, .80, -.14, -.42, -.02] },
     controls: [{ key: 'view', label: T('y.view'), options: [['open', T('y.open')], ['closed', T('y.closed')], ['whole', T('y.tube')]] }],
     explore: c => ({ organ_open: c.view === 'open' || !c.view ? 1 : 0, organ_tube: c.view === 'whole' ? 1 : 0 }),
     api: () => ({ level: k => D.level(k, cur.age), age: () => Math.round(cur.age) }),
