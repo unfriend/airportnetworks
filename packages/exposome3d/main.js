@@ -2407,20 +2407,20 @@ SETS.europe=inSlices(function*(K){
  globe.quaternion.copy(qN);if(edge>0)globe.quaternion.slerp(qE,edge);S1.copy(S0).applyQuaternion(globe.quaternion);
  }
  const map=(n,form)=>{const t=MODELS.tex('europe',n);if(form)t.format=form;return{value:t};};if(late())yield;
- const uns={uSunD:{value:S1},uSunL:{value:S0},uQ:{value:new THREE.Matrix3()},uIt:{value:new THREE.Vector4()},uBall:{value:new THREE.Vector4(0,0,0,1)},tRel:map('rel',THREE.RedFormat),tCld:map('cld',THREE.RedFormat),tLum:map('lum',THREE.RedFormat),tCol:map('col'),tDat:map('dat'),tGco:map('gco'),tGda:map('gda',THREE.RGFormat),tIta:map('ita',THREE.RedFormat)};if(late())yield;
+ const round=n=>{const t=new THREE.CubeTexture([0,1,2,3,4,5].map(i=>MODELS.tex('europe',n+i).image));t.format=THREE.RGFormat;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;t.name='europe/'+n;return{value:t};};if(late())yield;
+ const uns={uSunD:{value:S1},uSunL:{value:S0},uQ:{value:new THREE.Matrix3()},uIt:{value:new THREE.Vector4()},uBall:{value:new THREE.Vector4(0,0,0,1)},tRel:map('rel',THREE.RedFormat),tCld:map('cld',THREE.RedFormat),tLum:map('lum',THREE.RGFormat),tCol:map('col'),tDat:map('dat',THREE.RGFormat),tGco:round('gco'),tGda:round('gda'),tIta:map('ita',THREE.RedFormat)};if(late())yield;
  const AIR=`
-uniform vec3 uSunD, uSunL; uniform mat3 uQ; uniform vec4 uIt, uBall; uniform sampler2D tRel, tCld, tLum, tCol, tDat, tGco, tGda, tIta;
+uniform vec3 uSunD, uSunL; uniform mat3 uQ; uniform vec4 uIt, uBall; uniform sampler2D tRel, tCld, tLum, tCol, tDat, tIta; uniform samplerCube tGco, tGda; const mat3 eCube = mat3(${M.cube.map(v=>v.toFixed(6)).join(', ')});
 vec3 eThrough(float e) { return exp(-vec3(0.045, 0.105, 0.235) / (max(e, 0.0) + 0.055)); }
 vec3 eLit(float e) { float d = smoothstep(-0.20, 0.22, e); return d * d * mix(vec3(0.95, 0.42, 0.20), vec3(0.62, 0.80, 1.10), smoothstep(-0.06, 0.20, e)); }
 vec2 ePlane(vec3 g) { return g.xy * sqrt(2.0 / max(1.0 + g.z, 0.02)); }
 vec2 eUv(vec2 p) { return vec2(p.x * ${(.5/M.half).toFixed(6)} + 0.5, 0.5 - (p.y - ${M.off.toFixed(6)}) * ${(.5/M.half/M.asp).toFixed(6)}); }
-vec2 eFar(vec2 p) { float r = length(p); return 0.5 + vec2(p.x, -p.y) * (0.625 / (r + 0.5)); }
-float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q = min(u, 1.0 - u); float w = smoothstep(0.0, 0.12, min(q.x, q.y)); return mix(texture2D(tGda, eFar(p), bias + 3.0 * smoothstep(1.25, 1.8, length(p))).r, texture2D(tCld, u, bias).r, w); }`;if(late())yield;
+float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q = min(u, 1.0 - u); float w = smoothstep(0.0, 0.12, min(q.x, q.y)); return mix(textureCube(tGda, g * eCube, max(bias - 1.5, 0.0)).r, texture2D(tCld, u, bias).r, w); }`;if(late())yield;
  const ground=`{
 vec3 g = normalize(vG), n = normalize(vP - uBall.xyz), L = uSunD; float mu = max(dot(n, V), 0.0), e = dot(n, L); vec3 Vl = V * uQ, Vt = Vl - g * mu, Lt = uSunL - g * e; float up = sqrt(max(1.0 - e * e, 0.0)); Lt /= max(up, 1e-3);
-vec2 p = ePlane(g), u = eUv(p), qe = min(u, 1.0 - u), gu = eFar(p); float w = smoothstep(0.0, 0.12, min(qe.x, qe.y));
-vec3 dat = texture2D(tDat, u).rgb, gda = texture2D(tGda, gu).rgb, col = texture2D(tCol, u).rgb, gco = texture2D(tGco, gu).rgb; float lm = texture2D(tLum, u).r, rel = (texture2D(tRel, u).r - 0.5) * 2.0;
-col = mix(gco * gco * 0.72, col * col * lm * lm * 3.03, w); float sh = (dat.r - 0.5) * 24.0, fw = max(fwidth(u.x) * 1024.0, 0.35), land = mix(smoothstep(0.05, 0.12, gco.g), smoothstep(-0.5 * fw, 0.5 * fw, sh), w); rel *= w;
+vec2 p = ePlane(g), u = eUv(p), qe = min(u, 1.0 - u); vec3 gu = g * eCube; float w = smoothstep(0.0, 0.12, min(qe.x, qe.y));
+vec3 col = texture2D(tCol, u).rgb; vec2 dat = texture2D(tDat, u).rg, gda = textureCube(tGda, gu).rg, gco = textureCube(tGco, gu).rg, lm2 = texture2D(tLum, u).rg; float lm = lm2.r, rel = (texture2D(tRel, u).r - 0.5) * 2.0;
+col = mix(gco.r * gco.r * 0.72 * (vec3(${M.ground[0].join(', ')}) + vec3(${M.ground[1].join(', ')}) * gco.g), col * col * lm * lm * 3.03, w); float sh = (dat.r - 0.5) * 24.0, fw = max(fwidth(u.x) * 1024.0, 0.35), land = mix(smoothstep(0.05, 0.12, gco.r), smoothstep(-0.5 * fw, 0.5 * fw, sh), w); rel *= w;
 
 float hc = 0.0032; vec3 gc = g + Vt * (hc / max(mu, 0.25)); float c0 = eCloud(gc, 0.0), c1 = eCloud(gc + Lt * 0.0045, 1.6), cb = eCloud(gc, 1.6), b0 = eCloud(gc - Lt * 0.004, 3.4), b1 = eCloud(gc + Lt * 0.012, 3.4), cs = eCloud(g + Lt * min(hc / max(e, 0.05), 0.022), 1.0);
 float cover = smoothstep(0.03, 0.62, c0), shadow = 1.0 - 0.85 * smoothstep(0.10, 0.60, cs);
@@ -2432,11 +2432,11 @@ if (land < 0.999) { float F = 0.02 + 0.98 * pow(1.0 - mu, 5.0), nh = max(dot(n, 
 float dI = (texture2D(tIta, vec2(p.x - ${M.ita[0]}, ${M.ita[3]} - p.y) * ${(1/(M.ita[1]-M.ita[0])).toFixed(5)}).r - 0.5) * ${(64*(M.ita[1]-M.ita[0])/512/(2*M.half/1024)).toFixed(3)}, dE = min(dI + 1.6, max((texture2D(tDat, u, 1.3).r - 0.5) * 24.0, dI - 3.0));
 c = mix(c, c * mix(0.72, 1.16, smoothstep(-1.0, 1.0, dE)), uIt.x * land);
 
-float town = mix(gda.g, dat.b, w); town = pow(town, 2.5) * smoothstep(0.02, -0.10, e); c += mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.80, 0.52), town) * town * 2.6 * (1.0 - 0.85 * cover);
+float town = mix(gda.g, lm2.g, w); town = pow(town, 2.5) * smoothstep(0.02, -0.10, e); c += mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.80, 0.52), town) * town * 2.6 * (1.0 - 0.85 * cover);
 
 float moon = smoothstep(0.06, -0.16, e) * (0.25 + 0.75 * max(dot(n, vec3(0.28, 0.50, 0.82)), 0.0)); c += (mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))), 0.65) * land * (0.55 + 0.5 * rel) + vec3(0.012, 0.018, 0.024)) * vec3(0.120, 0.165, 0.250) * moon;
 
-float ce = e + 0.035, cn = clamp(ce * 1.15 + ((b0 - b1) * 0.95 + (cb - c1) * 0.55) * up * smoothstep(-0.02, 0.16, ce) * (0.4 + 0.6 * c0) + 0.10 * (c0 - cb) * smoothstep(0.02, 0.2, ce), 0.0, 1.0); vec3 cc = vec3(0.86) * (mix(2.9, 1.25, smoothstep(0.10, 0.75, e)) * eThrough(ce + 0.03) * cn * smoothstep(-0.01, 0.04, ce) + sky * 1.5 + vec3(0.0046, 0.0060, 0.0090) + vec3(0.026, 0.035, 0.052) * moon * (0.55 + 0.9 * c0)); c = mix(c, cc, cover * 0.94); c *= 1.0 - 0.45 * uIt.x * (1.0 - smoothstep(-2.0, 1.0, dE)); c *= 1.0 - 0.50 * uIt.z;
+float ce = e + 0.035, cn = clamp(ce * 1.15 + ((b0 - b1) * 0.95 + (cb - c1) * 0.55) * up * smoothstep(-0.02, 0.16, ce) * (0.4 + 0.6 * c0) + 0.10 * (c0 - cb) * smoothstep(0.02, 0.2, ce), 0.0, 1.0); vec3 cc = vec3(0.86) * (mix(2.9, 1.25, smoothstep(0.10, 0.75, e)) * eThrough(ce + 0.03) * cn * smoothstep(-0.01, 0.04, ce) + sky * 1.5 + vec3(0.0046, 0.0060, 0.0090) + vec3(0.026, 0.035, 0.052) * moon * clamp(0.36 + 0.40 * c0 + 1.5 * smoothstep(0.55, 1.05, c0) + 2.4 * (c0 - cb) + 1.4 * (cb - 0.5 * (b0 + b1)), 0.15, 2.4)); c = mix(c, cc, cover * 0.94); c *= 1.0 - 0.45 * uIt.x * (1.0 - smoothstep(-2.0, 1.0, dE)); c *= 1.0 - 0.50 * uIt.z;
 
 float path = 1.0 / (mu + 0.07); vec3 b = vec3(0.022, 0.035, 0.055); c = c * exp(-b * path * 0.8) + (1.0 - exp(-b * path)) * eLit(e) * 0.85 * (1.0 - 0.35 * uIt.z);
 if (uIt.x > 0.001) { float wd = max(fwidth(dE), 0.02), ln = smoothstep(1.35 * wd, 0.25 * wd, abs(dE)), hl = exp(-abs(dE) / (7.0 * wd)), come = smoothstep(0.0, 0.12, uIt.x * 1.12 - (${M.ita[3]} - p.y) * ${(1/(M.ita[3]-M.ita[2])).toFixed(4)}); c += vec3(1.0, 0.74, 0.40) * (ln * 0.8 + 0.05 * hl) * come * w; }
