@@ -70,6 +70,11 @@ export function slices(text, { mark } = {}) {
       const b = over(i + 5); if (!is(b, '{')) throw new Error('slices: a set that is no plain function: ' + T[i + 2].v);
       put(T[i + 4].at, 'inSlices('); put(end(i + 4), '*'); const e = list(b + 1, 0); put(end(e), ')'); i = e; continue;
     }
+    // (SETS.<name> = K => { ... }: the same; written in any other way a set would be built in one go, and nobody would know)
+    if (!d && is(i, 'SETS') && is(i + 1, '.') && T[i + 2] && is(i + 3, '=') && !is(i + 4, '=')) {
+      if (!is(i + 5, '=>') || !is(i + 6, '{')) throw new Error('slices: SETS.' + T[i + 2].v + ' is neither function (K) { ... } nor K => { ... }: it would not be cut');
+      put(T[i + 4].at, 'inSlices(function*('); swap(i + 5, i + 5, ')'); const e = list(i + 7, 0); put(end(e), ')'); i = e; continue;
+    }
     // (function floor(set, o) { ... } of FX, sets/look.js: the same)
     if (is(i, 'function') && T[i + 1] && HELP.includes(T[i + 1].v) && is(i + 2, '(') && look) {
       const b = over(i + 2); swap(i, i + 1, `const ${T[i + 1].v}=inSlices(function*`); const e = list(b + 1, 0); put(end(e), ');'); i = e; continue;
