@@ -1,8 +1,11 @@
-# The signal: a slice of the neck's cord, one nerve cell, its fibre, its motor unit
+# The signal: a slice of the neck's cord, one nerve cell, its fibre, its motor unit in the biceps cut across
 
-The set `cord` (`src/sets/cord.js`), its data `data/cord.bin`, made by `src/models/cord.py` and packed by `src/models/cord.mjs`. Parameters:
+The set `cord` (`src/sets/cord.js`), its data `data/cord.bin`, made by `src/models/cord.py` (the muscle: `cord_belly.py`) and packed by `src/models/cord.mjs`. Parameters:
 `cord_in` (0 the slice at the size of the neck, 1 sunk in to one cell), `cord_fire` (the cell fires), `cord_run` (the light leaps along the fibre
-and we go with it), `cord_unit` (the light goes into every twig and its fibres light); `cord_all` is the set's own (explore mode: all of it at once).
+and we go with it), `cord_unit` (the light goes into every twig and its fibres light, one after another), `cord_wide` (0 the bundles near by, 1 the whole
+biceps cut across in the outline of the arm), `cord_beat` (0 to 3: the cell fires again, three times, and all of its fibres flare together), `cord_end`
+(down on one of them: closer until .5, there in one frame, on a flash, the nerve's ending from the side); `cord_all` is the set's own (explore mode: all
+of it at once). Views: `muscle` near by, `section` the whole cut, `end` the ending. The label *Its fibres* sits on our own fibre near by, on a lit one far out in the whole cut.
 
 ## What was used and looked at
 
@@ -15,7 +18,10 @@ and we go with it), `cord_unit` (the light goes into every twig and its fibres l
 | Looked at: bundles of a nerve cut across | PMC7200696, figs. 1 and 3, CC BY 4.0 |
 | Looked at: teased fibres, sheaths and bare gaps | PMC11036723 |
 | Looked at: nerve ends and the twigs of a nerve in muscle | PMC11728458 and PMC9643545, CC BY; PMC12272245 |
-| Looked at: muscle cut across | PMC13589113 |
+| **Used**: the outline of the upper arm cut across: skin, both heads of the biceps, brachialis, the three heads of the triceps, humerus, brachial artery, cephalic vein | BodyParts3D 4.0, (c) The Database Center for Life Science, CC BY 4.0, at a height of 1148 mm (the skin and the vein from 1112 mm, set over it) |
+| Read: how many fibres a man's biceps has, about 253,000 | Klein and others 2003 |
+| Read: how a unit's fibres lie: scattered, very rarely more than three side by side, all of one kind, in a patch thin at its edge | MRI of single human units in the leg, PMC7208543 (CC BY; patches about 10 mm across); older counts in the cat (8 to 76 per cent of the muscle's cut) and the rat; for the biceps ter Haar Romeny and others 1984 (units of its long head less confined than in broad muscles) |
+| Looked at: muscle cut across | PMC13589113; PMC11503405; PMC7208543, the figures of single units |
 
 None of the pictures is copied, traced or shipped.
 
@@ -23,22 +29,33 @@ None of the pictures is copied, traced or shipped.
 
 The slice's outline and the outline of its grey matter: a cut through the atlas's model at C5 to C6, 13.6 mm wide. Changed: turned straight by 6 degrees,
 smoothed, half of its lopsidedness taken out, and pressed from 9.3 to 8.3 mm front to back, since the atlas has the neck's cord rounder than it is.
+The arm's cut: the outlines of the parts named above, smoothed; the cut of the biceps is 55 by 31 mm, 1,370 square millimetres. Changed: the arm drawn
+leaner than the atlas has it (its fat is thinned towards the muscles), and the skin taken lower down, since at that height the atlas's runs into the trunk.
 The nerve's end over its fibre has the places and sizes of the scene `gap` (`src/models/gap.mjs`), so that the two meet.
 
 ## Drawn, after the references
 
 Everything else: the groove and its vessels, the skins (the outer one drawn back), the rootlets and ganglia, the grain of the white matter and the rings of
-its fibres, the felt between the cells, the cell and its neighbours (grown by a rule: thick branches that fork and taper), the 1,150 knobs, the wrapped
-fibres, the nerve's sheath, the tree of twigs, the muscle fibres and their capillaries.
+its fibres, the felt between the cells, the cell and its neighbours (grown by a rule: thick branches that fork and taper), the 1,250 knobs (crowded in places, bare in
+others, flattened on the skin, a few with their own thin fibre), the wrapped fibres, the nerve's sheath, and in the muscle everything inside its outline: the
+bundles, the mosaic of fibres, the tissue, vessels and fat between them, the nerve's twigs, and which fibres are ours. The other muscles' bundles, the bone's
+marrow and the fat are painted by a rule. The cut is a picture of our own (`belly.webp`; its fourth channel says which fibres are ours); within about
+three units of the place we look at, every fibre is a real, domed, many-sided end.
 
 ## What is larger, shorter, fewer or slower than it is
 
 - The nerve cells are about 3.4 times too large against the slice. There are seven in the horn; a real slice this thick has some hundreds.
 - The wrapped stretches are seven to eight times too short for their thickness (really about a millimetre long); the bare gaps several times too wide.
 - The nerve has 28 fibres; the real one has thousands. The way from the neck to the arm is some 30 cm, here 15 gaps.
-- Five of the 27 muscle fibres belong to our neuron, with ten twigs to be seen. Really the unit has hundreds, spread among those of many
-  others: neighbours of the same unit are rare, and ours are never neighbours.
-- The muscle's stripes are about three times too wide; the nerve's end is too large against its fibre (as in `gap`).
+- The cut shows 9,345 fibres in 113 bundles where a real one has about 253,000: they are about six times too wide (0.4 mm).
+- 420 of them are ours, a number within the 209 to 750 of the panel. So one fibre in 22 is ours; really about one in 600 (in a
+  patch 10 mm across, about one in 45). The patch is drawn as a cloud with uneven lobes over most of both heads (80 per cent within 17 mm of its middle), as the
+  sentence says ("scattered all through your biceps"); single units measured by MRI, in the leg, keep to patches about 10 mm across. Our fibres are all of one kind, and
+  they seldom lie side by side.
+- The twigs run over the cut so that they can be seen; in life they run between the fibres, along the muscle, and end near its middle. What was above the cut is
+  taken away, and so is one bundle beside our fibre, down to a second cut, so that our fibre and its ending lie bare. As we draw back that hollow fills.
+- The biceps stands out of the arm's cut by some millimetres, so that its edge reads.
+- The muscle's stripes are several times too wide; the nerve's end is too large against its fibre (as in `gap`). A fibre does not glow: the light says that it is working.
 - The light is slowed down very much (60 metres a second would pass in a few thousandths of a second), and only one gap is bright at a time;
   really some tens of gaps are active together.
 - The knobs' light running in from the branches stands for the other cells' messages, which make the cell fire.
@@ -49,20 +66,22 @@ fibres, the nerve's sheath, the tree of twigs, the muscle fibres and their capil
   timeline eases a ramp; the set takes the easing out of `cord_run`, so that the light keeps its pace.
 - What lies outside a pool of light round the place looked at fades into the backdrop. The parts of the nerve beyond it are not drawn at all.
 - Muscle and nerve are packed with the nearest first: what they hide is then not worked out (3.3 layers became 0.9).
-- At the end `S.gap_a` is read: our fibre and nerve's end lie a hair over those of `gap` until theirs have light, then under them; the rest of the bed
-  sinks away and the other twigs draw back.
+- Our fibre wears the skin of `gap` (`SETS.gap.skin`), so that at 78.65 s, where `S.gap_a` passes .5 and theirs stands in its place in one frame under the light, the fibre stays
+  what it was.
+- What is hidden is not drawn: the slice's side while we are at the cell, the nerve's far stretches, the hollow's walls in the view of everything.
 
 ## Making it again
 
-Python 3 with numpy, scipy, numba, trimesh, embreex, fast_simplification, scikit-image and Pillow; `CORD_SRC` the folder with the atlas's model, `CORD_OUT` an empty
-folder for the steps:
+Python 3 with numpy, scipy, numba, trimesh, embreex, fast_simplification, scikit-image and Pillow; `CORD_SRC` the folder with the cord's atlas model, `CORD_ARM`
+the file `isa_BP3D_4.0_obj_99.zip` of BodyParts3D 4.0, `CORD_OUT` an empty folder for the steps:
 
-    python cord.py                 (all steps, about 15 minutes; or by name: face tiles striped plan body cutmesh wall nerve muscle tree link finish)
+    python cord.py                 (all steps, about 20 minutes; or by name: face tiles striped plan body cutmesh wall nerve mosaic paint near walls branches arm bulk link finish)
     CORD_OUT=... node packages/muscle/src/models/cord.mjs
 
 ## Weak
 
 - The white matter looks a little like plaster in the first view, and the rootlets a little stiff.
-- The twigs stand in the air over the muscle; in a body they run between the fibres.
+- The far twigs are three-sided threads with some straight stretches; near by in the wide view they look a little like wire.
+- The hollow is a means to show our fibre bare; no dissection looks like it. Its walls are smoother than torn meat is.
 - The light's glow is laid over everything, so from behind the muscle it shows through.
 - Not seen in a headset yet: comfort of the ride (we stand still, the world goes by), how large it stands, the frame rate.
