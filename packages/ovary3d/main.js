@@ -2410,7 +2410,7 @@ c += WARM * (L * (fl * mix(0.105 * exp2(-dn * 15.0) + 0.0140 * exp2(-dn * 3.6), 
 if (uAges > 0.0 && vS.y < 0.5) {
 float go = uAges * 1.12 - 0.06, dl = abs(R - 2.68) / 0.0055, in_ = smoothstep(uAge0.x - 0.004, uAge0.x, k) * smoothstep(uAge0.y + 0.004, uAge0.y, k) * smoothstep(0.0, 0.01, go - k), aw = fwidth(R) / 0.0055; float ink = in_ * (0.34 * (1.0 - smoothstep(1.0, 1.0 + 1.5 * aw, dl)) / max(1.0, 0.45 * aw) + 0.018 * exp2(-dl * 0.10)), run = runAt(k) * exp2(-dl * 0.055);
 for (int i = 0; i < 6; i++) { vec2 d = vP.xz - uNu[i].xy, u = vec2(dot(d, vec2(-uNu[i].w, uNu[i].z)), dot(d, uNu[i].zw)) / uNuS; if (abs(u.x) < 0.5 && abs(u.y) < 0.5) { float on_ = smoothstep(0.0, 0.05, go - uNuK[i]); u += 0.5; vec2 at = vec2((float(i) + clamp(u.x, 0.02, 0.98)) / 6.0, u.y), gx = dFdx(u) * vec2(0.1667, 1.0), gy = dFdy(u) * vec2(0.1667, 1.0); vec2 e2_ = min(u, 1.0 - u); ink += on_ * (0.62 * textureGrad(uNumT, at, gx, gy).r + 0.10 * (textureLod(uNumT, at, 3.0).r + textureLod(uNumT, at, 4.0).r) * smoothstep(0.0, 0.22, min(e2_.x, e2_.y))) * (1.0 + 1.5 * exp2(-max(go - uNuK[i], 0.0) * 14.0) * step(uAges, 0.999)); } }
-vec3 li = vec3(1.0, 0.77, 0.52) * (ink + 0.5 * run) * uDim; c += li; if (uAR > 0.5) { li = fxFin(li) * uA * (1.0 - uFrom.w); gl_FragColor = vec4(li, max(li.r, li.g) * 0.55); return; } }
+vec3 li = vec3(1.0, 0.77, 0.52) * (ink + 0.5 * run) * uDim * (1.0 - smoothstep(0.15, 0.75, uGive)); c += li; if (uAR > 0.5) { li = fxFin(li) * uA * (1.0 - uFrom.w); gl_FragColor = vec4(li, max(li.r, li.g) * 0.55); return; } }
 else if (uAR > 0.5) discard; }
 else {
 float el = (vP.y - uDown) / length(vec2(R, vP.y - uDown)), over = max(el - 0.27, 0.0); c = mix(vec3(0.0050, 0.0092, 0.0205), vec3(0.0022, 0.0038, 0.0094), smoothstep(0.0, 0.80, el));
@@ -2457,7 +2457,7 @@ float full = fillAt(iS.x), q0 = 1.0, tw = iP.w; vec3 at0 = iP.xyz;
 if (uSort < 1.0) { q0 = clamp(uSort * 1.7 - 0.7 * iJ.w, 0.0, 1.0); q0 = q0 * q0 * (3.0 - 2.0 * q0); float A1 = atan(iP.x, -iP.z) + iJ.x * (1.0 - q0), up = sin(3.14159 * q0), RR = mix(iJ.y, length(iP.xz), q0) - 0.35 * up * fract(iJ.w * 5.3); at0 = vec3(RR * sin(A1), mix(iJ.z, iP.y, q0) + (0.22 + 0.40 * fract(iJ.w * 9.1)) * up, -RR * cos(A1)); tw -= iJ.x * (1.0 - q0) - 0.9 * up * (iJ.w - 0.5); }
 { vec2 wv = waveAt(iS.x); vWv = vec3((wv.x + 1.6 * runAt(iS.x)) * breath(abs(iS.z)) * uDim * mix(1.0, 0.42, smoothstep(0.0, 0.5, goAt(iS.x, abs(iS.z)))) * (uSort < 1.0 && uWave < 0.0 ? mix(1.0, mix(0.90, 0.40, q0) + 0.90 * sin(3.14159 * q0), smoothstep(0.0, 1.0, -uWave)) : 1.0), wv.y, iS.x); }
 float ca = cos(tw), sa = sin(tw); vQ = vec3(position.x, position.y + ${(H/2).toFixed(4)}, position.z); vL = normal; vI = iS;
-vec3 g = vec3(ca * vQ.x + sa * vQ.z, vQ.y, -sa * vQ.x + ca * vQ.z); float st = iP.y; n = vec3(ca * normal.x + sa * normal.z, normal.y, -sa * normal.x + ca * normal.z); if (full <= 0.0 || uFrom.w > 0.998) on = 0.0; vR = vec2(full, (1.0 - uFrom.w) * (uAR > 0.5 ? smoothstep(0.02, 0.60, uDim) : 1.0) * (uFrom.z > 0.5 ? smoothstep(1.0, 1.9, distance(fxEye(), at0 + vec3(0.0, 0.25, 0.0))) * sideAt(at0.xz) : 1.0)); { vec3 e = fxEye() - at0; vE = vec3(ca * e.x - sa * e.z, e.y, sa * e.x + ca * e.z); }`;
+vec3 g = vec3(ca * vQ.x + sa * vQ.z, vQ.y, -sa * vQ.x + ca * vQ.z); float st = iP.y; n = vec3(ca * normal.x + sa * normal.z, normal.y, -sa * normal.x + ca * normal.z); if (full <= 0.0 || uFrom.w > 0.998) on = 0.0; vR = vec2(full, (1.0 - uFrom.w) * (uAR > 0.5 ? smoothstep(0.02, 0.60, uDim) : 1.0) * (1.0 - 0.85 * smoothstep(0.55, 1.0, uGive)) * (uFrom.z > 0.5 ? smoothstep(1.0, 1.9, distance(fxEye(), at0 + vec3(0.0, 0.25, 0.0))) * sideAt(at0.xz) : 1.0)); { vec3 e = fxEye() - at0; vE = vec3(ca * e.x - sa * e.z, e.y, sa * e.x + ca * e.z); }`;
  const glassy=(g,o)=>{const m=FX.solid(set,{geo:g,uniforms:Object.assign({},U,ST,o.uniforms),head:'PEOPLE_V\n'+(o.uniforms&&o.uniforms.uTis?'uniform float uTis;\n#define TIS uTis\n':'#define TIS 1.0\n')+HEAD+GLASS,move:o.move,last:o.last,body:o.body,side:o.side});m.vertexShader=m.vertexShader.replace('PEOPLE_V','#define fwidth(x) 0.0\n'+SV);m.fragmentShader=m.fragmentShader.replace('PEOPLE_V','');return m;};
  {const m=FX.over(glassy(RING,{move:PUT+' p = at0 + g;',body:'vec4 s = fxSlide(vWv.x, vR.x, 0.0); gl_FragColor = vec4(fxFin(s.rgb * uA), s.a * uA) * vR.y; return;'})),e=new THREE.Mesh(RING,m);e.frustumCulled=false;e.renderOrder=47;set.group.add(e);ring.push(e);}
  {
@@ -2993,9 +2993,9 @@ gl_FragColor = vec4(fxFin(mix(vBk, c * vOn + vAir, uA)), 1.0); return; }`});
  const FIG=(()=>{const cv=document.createElement('canvas'),x=cv.getContext('2d'),W=40,H=64;cv.width=12*W;cv.height=H;x.fillStyle='#000';x.fillRect(0,0,cv.width,H);x.strokeStyle='#fff';x.lineWidth=11;x.lineCap='round';x.lineJoin='round';
  ['M30 6C10 6 6 28 6 50C6 72 10 94 30 94C50 94 54 72 54 50C54 28 50 6 30 6Z','M14 22L34 6L34 94','M8 29C8 -1 52 -1 52 28C52 50 8 70 8 94L54 94','M9 17C16 2 50 0 50 27C50 43 36 48 25 48C40 48 54 54 54 71C54 98 14 101 7 80','M43 94L43 6L6 67L56 67','M50 6L16 6L12 45C24 33 54 36 54 64C54 98 16 101 7 82','M46 8C22 14 7 42 7 66C7 84 17 94 31 94C45 94 54 84 54 68C54 38 14 40 7 64','M7 6L54 6L24 94','M30 48C10 44 10 7 30 6C50 7 50 44 30 48C4 54 4 94 30 94C56 94 56 54 30 48Z','M14 92C38 86 53 58 53 34C53 16 43 6 29 6C15 6 6 16 6 32C6 62 46 60 53 36','M30 90L30 92'].forEach((d,i)=>{x.save();x.translate(i*W+6,7);x.scale(.47,.50);x.stroke(new Path2D(d));x.restore();});
  const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;})();
- const gA=0,gO=NT,gFar=2*NT,gV=gFar+NF,gQ=gV+NV,gH=gQ+5,gU=gH+4,NG=gU+1,glow=FX.glow(set,NG,{light:1,fall:11,uniforms:AIR,head:AIRG+'varying float vCore;',move:'vCore = r > 0.33 ? 0.0 : 1.0; light *= gAir(fxEye(), P).a; P += normalize(fxEye() - P) * min(r, 0.12) * 0.7;',body:'c += vC * (smoothstep(0.022, 0.006, q) * 1.6 * vCore);'}),gP=glow.at.iPos,gC=glow.at.iCol;set.group.add(glow);
+ const gA=0,gO=NT,gFar=2*NT,gV=gFar+NF,gQ=gV+NV,gH=gQ+5,gU=gH+4,NG=gU+1,glow=FX.glow(set,NG,{light:1,fall:11,uniforms:AIR,head:AIRG+'varying float vCore;',move:'vCore = r > 0.33 ? 0.0 : 1.0; light *= gAir(fxEye(), P).a * (uFin < 0.5 ? smoothstep(1.5, 3.0, distance(fxEye(), P)) : 1.0); P += normalize(fxEye() - P) * min(r, 0.12) * 0.7;',body:'c += vC * (smoothstep(0.022, 0.006, q) * 1.6 * vCore);'}),gP=glow.at.iPos,gC=glow.at.iCol;set.group.add(glow);
  const BEAD={rough:.22,coat:.7,glow:1.5,minPx:1,split:false,last:AIRL,uniforms:Object.assign({uStr,uFoot,uFig:{value:FIG}},AIR),head:AIRG+`varying vec4 vDg; uniform vec4 uStr, uFoot[${NR}];`,fhead:'uniform sampler2D uFig;',move:`
-vDg = vec4(1.0, 0.0, 0.0, 0.0);
+vDg = vec4(1.0, 0.0, 0.0, 0.0); if (uFin < 0.5 && r > 0.0) r *= smoothstep(1.5, 3.0, distance(fxEye(), P));
 if (r < 0.0) {
 float k = P.x, s = uStr.x - P.y * ${GAPF}; vec4 F = uFoot[int(k + 0.5)]; vec3 lane = vec3(0.0, (6.0 - k) * 0.049, 0.0), T;
 float t = (s - ${WHOLE.toFixed(3)}) / F.w, v = 1.0 - t; const vec3 G = vec3(${PART.map(v=>v.toFixed(4)).join(', ')});
@@ -3058,7 +3058,7 @@ float al = max(uA, step(0.001, uSq.x)); if (uAR > 0.5) { gl_FragColor = vec4(fxF
  }
  for(let j=0;j<NF;j++){const c=I.crowns[j],i=NT+j,col=kindC[V[i]],u=clamp((climb-.34*LATE[i])/.60,0,1),d=Math.hypot(c[0],c[2]);if(u<=0){none(gFar+j);continue;}
  const q=smooth(clamp(u/.92,0,1)),h=Math.min(1,q*1.25),open=smooth(clamp((u-.86)/.14,0,1));put(gP,gFar+j,lerp(c[3],c[0],h*h),lerp(.1,c[1],q),lerp(c[4],c[2],h*h),.024*d*(1+1.1*open));MIXC[0]=lerp(WARM[0],col[0],open);MIXC[1]=lerp(WARM[1],col[1],open);MIXC[2]=lerp(WARM[2],col[2],open);tint(gC,gFar+j,MIXC,(.95-.60*smooth(clamp((vote-START[i])/.10,0,1)))*smooth(clamp(u*12,0,1)));}
- heap.visible=vote>0;LANDED.fill(0);{const at=SLOT[kind],bP=heap.at.iPos,bC=heap.at.iCol,rest=smooth(clamp((come-.50)/.40,0,1)),fresh=shown!==kind;shown=kind;
+ heap.visible=vote>0;LANDED.fill(0);{const at=SLOT[kind],bP=heap.at.iPos,bC=heap.at.iCol,rest=smooth(clamp((come-.74)/.22,0,1)),fresh=shown!==kind;shown=kind;
  for(let i=0;i<NV;i++){const u=clamp((vote-START[i])/.26,0,1),k=V[i],j=at[i],S=PILE[k][j],col=kindC[k];if(fresh)heap.at.iAux[4*i]=255*clamp(.30+.12*(S[3]-1)*(k===kind? .55:1.1),.3,1);if(u<=0){none(gV+i);put(bP,i,0,-9,0,0);continue;}
  if(i<NT){const T=I.trees[i],e=T.ends[T.ways[k].end];fall(e[0],e[1],e[2],HEAP[k],S,u);}else{const c=I.crowns[i-NT];fall(c[0],c[1],c[2],HEAP[k],S,u);}
  const on=1-smooth(clamp((vote-START[i]-.26)/.07,0,1));put(bP,i,PC[0],PC[1],PC[2],BR*(.95+.1*((j*.618)%1))*smooth(clamp(u*5,0,1))*rest);tint(bC,i,col,.30+.30*on+(k===kind? .40*win:-.12*win));LANDED[k]+=u>=1?1:0;
@@ -3073,7 +3073,7 @@ float al = max(uA, step(0.001, uSq.x)); if (uAR > 0.5) { gl_FragColor = vec4(fxF
  update,
  anchors:{center:[0,EYE,-2.1],square:[SQ[0],SQ[1]+.34,SQ[2]],tree:[I.spots[0][0]+.20,I.spots[0][1]-.22,I.spots[0][2]],pool:[HEAP[3][0],.66,HEAP[3][2]],numbers:[.42,2.02,-1.9]},
  labels:[],
- cam:{default:[-6,3,3.3,-.10,.14,-.15],square:[-6,4,3.5,.10,.16,-.15],first:OVARY3D_DATA.place.view.one,way:[-5,1,2.95,-.10,.02,-.15],end:[-2,-3,2.6,.02,.30,-.10],wide:[-5,7,5.0,-.05,-.30,-.50],vote:[-3,9,4.7,.0,-.46,-.50],seat:[0,0,.1,0,0,1.9]},
+ cam:{default:[-6,3,3.3,-.10,.14,-.15],square:[-5,8,4.7,.05,-.42,-.50],first:OVARY3D_DATA.place.view.one,way:[-5,1,2.95,-.10,.02,-.15],end:[-2,-3,2.6,.02,.30,-.10],wide:[-5,7,5.0,-.05,-.30,-.50],vote:[-3,9,4.7,.0,-.46,-.50],seat:[0,0,.1,0,0,1.9]},
  xr:XRO,
  controls:[],
  explore:()=>({grove_in:1,grove_beads:1,grove_path:4,grove_climb:1,grove_vote:1}),

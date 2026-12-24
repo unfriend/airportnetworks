@@ -1,6 +1,6 @@
 {
   "about": "What this story's program takes, recorded by its build (tools/engine/story.mjs, the part-reach record): own is a fingerprint of the story's own text, comments and spaces left out, and parts the names it takes. A change to a part's text alone changes no record: node tools/engine/reach.mjs names the stories it reaches. Not part of the package's fingerprint.",
-  "own": "50464c2277200275",
+  "own": "59cacee75dca3999",
   "defaults": ["e1_head"],
   "extends": ["e2_scene","e5_xr","e6_panels","e7_app"],
   "takes": ["ovary/data","ovary/look (cut)"],
