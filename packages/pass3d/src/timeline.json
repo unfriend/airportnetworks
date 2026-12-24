@@ -13,7 +13,7 @@
     {"key": "end", "name": "You", "a": 260.2, "b": 303.8}
   ],
   "start": {"sea_k": 7, "sea_shark": 0, "sea_rate": 1, "sea_warn": 0, "sea_links": 0, "sea_one": 0, "sea_show": 0, "sea_dim": 1, "sea_foc": 0, "world_in": 0, "world_earth": 0, "world_routes": 0, "world_day": -1, "world_out": 0, "world_days": 0, "world_ring": 0, "world_warn": 0, "world_glow": 1, "world_turn": 0, "world_mark": 0, "skin_in": 0, "skin_cut": 0, "skin_h": 0, "skin_msg": 1, "skin_stuck": 0, "skin_mound": 0, "skin_cure": 0, "relay_go": 0, "relay_stuck": 0, "relay_run": 0, "relay_drug": 0, "you_in": 0, "you_red": 0, "you_t": 0, "you_moon": 1},
-  "narration": {"sync": [[0, 0], [303.8, 303.8]], "ends": {}},
+  "narration": {"sync": [[0, 0], [31.02, 28.2], [65.34, 59.4], [94.38, 85.8], [128.48, 116.8], [168.3, 153], [201.63, 183.3], [250.25, 227.5], [286.22, 260.2], [334.18, 303.8]], "ends": {"title": 29.9, "shark": 64.15, "few": 92.3, "world": 127.1, "near": 166.55, "skin": 200.4, "relay": 248.9, "stuck": 284.2, "end": 321.5}},
   "ev": [
     {"t": 0, "on": "camera", "what": "cam", "set": "sea", "view": "wide", "spin": 10.0},
     {"t": 0.1, "on": "sea", "what": "show", "dur": 2.6},
