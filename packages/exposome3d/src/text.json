@@ -185,6 +185,7 @@
     "kbd.noun": {"en":"name"},
     "kbd.tip": {"en":"Point and press to type"},
     "lbl.airway.muscle": {"en":"Muscle"},
+    "lbl.airway.before": {"en":"Where the wall stood"},
     "lbl.airway.home": {"en":"Ozone and asthma"},
     "ctl.airway.view": {"en":"View"},
     "ctl.airway.v.all": {"en":"The whole piece"},
