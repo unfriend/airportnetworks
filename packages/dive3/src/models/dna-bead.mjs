@@ -58,7 +58,7 @@ export function tails(F, sides, rows) {
 }
 // ---- the thread round it, carved. per: rings a letter, sides, lv the letters' own level
 // (cut: that many letters shorter at both ends: in a picture the links bring them, chromatin.js)
-export const coil = (F, per, sides, lv, cut = 0) => [...[0, 1].map(i => ribbon(F, wound, i, rowsOf(cut - 0.6, ON + 0.6 - cut, per), sides, { even: per < 2 })), ...letters(F, wound, Array.from({ length: ON - 2 * cut }, (_, k) => cut + k + 0.5), lv, k => letter(Math.floor(S0 + k)))];
+export const coil = (F, per, sides, lv, cut = 0) => [...[0, 1].map(i => ribbon(F, wound, i, rowsOf(cut - 0.6, ON + 0.6 - cut, per), sides)), ...letters(F, wound, Array.from({ length: ON - 2 * cut }, (_, k) => cut + k + 0.5), lv, k => letter(Math.floor(S0 + k)))];
 export const shaded = (F, m, reach = 2.6, rays = 96, with_ = []) => F.light(m, { reach, rays, thick: 1, ...(with_.length ? { bvh: F.bvh([m, ...with_]) } : {}) });
 
 // ---- the body as a net ------------------------------------------------------------------------------------------------------

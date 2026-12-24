@@ -1,14 +1,18 @@
 // The shared places (sets/places.js, sets/places-data.js) against the plan's numbers (01-look-and-base.md, 02 to 04) and
-// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body lobules cell slab thread data tables
+// dive's own code: node packages/dive3/src/test-places.mjs [part ..]   parts: dive world body opening lobules cell slab thread data tables
 // About 3 s for all. Says every check; ends with 1 if one is bad.
 import fs from 'fs';
 import { PL } from './sets/places.js';
+import * as O from './models/organs-base.mjs';
+import { archH } from './models/person-body.mjs';
+import { TEXT, BLOCK } from './models/seat.mjs';
 import { dive } from './models/dive.mjs';
 import { nearest, inside, length } from './models/town.mjs';
-const { abs, hypot, min, max, PI, sin, cos, sqrt, log10, round } = Math, v = PL.v3, um = 1e6, only = process.argv.slice(2).filter(a => /^[a-z]+$/.test(a));
+const { abs, hypot, min, max, PI, sin, cos, sqrt, log10, round, floor, atan2 } = Math, v = PL.v3, um = 1e6, only = process.argv.slice(2).filter(a => /^[a-z]+$/.test(a));
 let bad = 0, n = 0;
 const ok = (name, yes) => { n++; if (!yes) bad++; console.log(yes ? 'ok  ' : 'BAD ', name); }, near = (a, b, e = 1e-9) => abs(a - b) <= e;
 const same = (a, b, e = 1e-9) => (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i], e)) : typeof a === 'number' ? near(a, b, e) : a && typeof a === 'object' ? !!b && Object.keys(a).every(k => same(a[k], b[k], e)) : a === b);
+const PARK_OUT = +/const PARK_OUT = (-[\d.]+)/.exec(fs.readFileSync(new URL('./sets/park.js', import.meta.url), 'utf8'))[1];
 const part = (name, f) => { if (!only.length || only.includes(name)) { console.log('-- ' + name); f(); } };
 const f1 = (x, d = 1) => x.toFixed(d), least = a => a.reduce((p, q) => min(p, q), Infinity), most = a => a.reduce((p, q) => max(p, q), -Infinity);
 const area = P => P.reduce((s, a, k) => { const b = P[(k + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
@@ -50,22 +54,34 @@ part('world', () => {
 
 part('body', () => {
   const B = PL.body, F = B.Fo;
-  ok(`skin over the focus ${f1(B.skin(F[0], F[1]), 4)} (.1187), the wall ${f1((B.skin(F[0], F[1]) - B.C[2] - B.Rd) * 1000)} mm, its layers 27`, near(B.skin(F[0], F[1]), .1187, 5e-5) && near((B.skin(F[0], F[1]) - B.C[2] - B.Rd) * 1000, 27, .1) && near(Object.values(B.wall).reduce((a, b) => a + b, 0), 27));
+  ok(`skin over the focus ${f1(B.skin(F[0], F[1]), 4)} (.1187), the wall ${f1((B.skin(F[0], F[1]) - B.C[2] - B.Rd) * 1000)} mm`, near(B.skin(F[0], F[1]), .1187, 5e-5) && near((B.skin(F[0], F[1]) - B.C[2] - B.Rd) * 1000, 27, .1));
   ok('Fo = lobule0 = C + Rd - 6 lobules; the dome\'s top .0917; the way in at h 1.122, 63 mm right of the midline', same(B.Fo, [-.0330, .2450, .0857]) && same(B.lobule0, B.Fo) && near(F[2], B.C[2] + B.Rd - .006) && near(B.dome.top, B.C[2] + B.Rd) && same(B.ah(-.063, 1.122, .0857), B.Fo));
   ok('the trunk\'s front at every station over the middle line; NaN beside the trunk', B.stations.every(([h, , front]) => { const p = B.ah(0, h, 0); return near(B.skin(p[0], p[1]), front, 1e-9); }) && Number.isNaN(B.skin(.5, .2)));
   const bones = ['right', 'left'].map(s => { const J = B.joints[s], d = (a, b) => hypot(...v.sub(J[a], J[b])); return [d('shoulder', 'elbow'), d('elbow', 'wrist'), d('hip', 'knee'), d('knee', 'ankle')]; });
   ok(`bones: upper arm ${bones.map(b => f1(b[0], 3))}, forearm ${bones.map(b => f1(b[1], 3))}, thigh ${bones.map(b => f1(b[2], 3))}, shank ${bones.map(b => f1(b[3], 3))} (.324 .255 .407 .400)`, bones.every(b => same(b, [.324, .255, .407, .400], .006)));
-  const T = { skin: [56, 60, 64, 67, 70], fat: [49, 52, 55, 58, 61], muscle: [41, 43, 46, 48, 49], lining: [34, 35, 38, 37, 36] };
-  ok('the rims at 315, 0, 45, 90, 135 as the table has them, the lining 38 on the low side', Object.keys(T).every(k => [315, 0, 45, 90, 135].every((b, i) => near(B.rim(k, b), T[k][i], .006))) && [180, 225, 270].every(b => near(B.rim('lining', b), 38, .006)));
-  const over = (r, b) => { const a = (b - 315) * PI / 180; return (B.skin(F[0] + r / 1000 * sin(a), F[1] + r / 1000 * cos(a)) - F[2]) * 1000; }, all = [...Array(360)].map((_, b) => b);
-  const low = all.filter(b => b >= 180 && b <= 270), r = low.map(b => B.rim('skin', b));
-  ok(`on the low side the skin ends where the cut meets it: r ${f1(least(r))} to ${f1(most(r))} (52 to 58), within ${f1(most(low.map(b => abs(over(B.rim('skin', b), b) - B.low(B.rim('skin', b))))), 2)} mm`, most(low.map(b => abs(over(B.rim('skin', b), b) - B.low(B.rim('skin', b))))) < .5 && least(r) > 51.9 && most(r) < 58.5);
-  ok('the layers keep their order all round: skin 1 mm outside the fat, 7 outside the muscle, 3 outside the lining', all.every(b => B.rim('skin', b) - B.rim('fat', b) > 1 && B.rim('fat', b) - B.rim('muscle', b) > 7 && B.rim('muscle', b) - B.rim('lining', b) > 3));
-  ok('and run smoothly: no more than .7 mm a degree, the same at 0 and 360, at -45 and 315', all.every(b => ['skin', 'fat', 'muscle', 'lining'].every(k => abs(B.rim(k, b + 1) - B.rim(k, b)) < .7)) && near(B.rim('skin', 360), B.rim('skin', 0)) && near(B.rim('fat', -45), B.rim('fat', 315)));
-  const span = [...Array(116)].map((_, i) => 290 + i), g = span.map(b => B.arch(b)); ok(`the rib arch from 290 to 45: ${f1(least(g))} to ${f1(most(g))} mm from the axis (46 to 54), 5 to 8 outside the muscle`, least(g) > 45.9 && most(g) < 54.1 && near(B.arch(290) - B.rim('muscle', 290), 5) && near(B.arch(45) - B.rim('muscle', 45), 8));
-  // nearest to the seat's eyes: the plan says .51 m for the standing part while the window is on show (it goes at Z -1.7)
-  const eye = Z => { const u = 10 ** Z / 2, e = [0, .7 / .36 * u, 1.2 / .36 * u]; return all.filter(b => b >= 290 || b <= 155).map(b => { const a = b * PI / 180, q = B.rim('muscle', b) / 1000, z = over(B.rim('skin', b), b) / 1000; return hypot(q * sin(a) - e[0], z - e[1], -q * cos(a) - e[2]) / u * .36; }); }, gap = [-.34, -.5, -.8, -1, -1.2, -1.4, -1.5, -1.6, -1.7].map(Z => least(eye(Z)));
-  ok(`the standing wall comes no nearer to the seat's eyes than ${f1(least(gap), 2)} m (limit .35)`, least(gap) > .35);
+});
+
+// the opening in the belly and the way through it (models/organs-base.mjs, PL.body.lift): in mm about the focus, [east, up, south]
+part('opening', () => {
+  const B = PL.body, all = [...Array(180)].map((_, i) => 2 * i), th = all.map(b => O.layers(b)), rib = O.ribs, turn = (a, b) => abs(O.over(a - b));
+  ok(`its border runs smoothly round (${f1(most(all.map(b => abs(O.rim(b + 1) - O.rim(b)))), 2)} mm a degree at most) and is longer than wide: ${f1(most(all.map(b => O.rim(b) + O.rim(b + 180))), 0)} by ${f1(least(all.map(b => O.rim(b) + O.rim(b + 180))), 0)} mm`, all.every(b => abs(O.rim(b + 1) - O.rim(b)) < 1.4) && near(O.rim(360), O.rim(0)) && most(all.map(b => O.rim(b) + O.rim(b + 180))) > 1.3 * least(all.map(b => O.rim(b) + O.rim(b + 180))));
+  ok(`its middle lies ${f1(-O.toP(O.hat(0, 0))[0] + 30, 0)} mm right of the midline, under the arch of the ribs, whose lowest cartilage is cut through at two places of its border (${rib.map(b => f1(b, 0))} degrees), both on the head's side and the flank's`, rib.length === 2 && rib.every(b => turn(b, 270) < 60) && O.toP(O.hat(0, 0))[1] + 877 < archH(O.toP(O.hat(0, 0))[0] - 30) - 20);
+  ok(`the wall is ${f1(least(th.map(d => d[7])))} to ${f1(most(th.map(d => d[7])))} mm thick, its fat ${f1(least(th.map(d => d[2] - d[1])))} to ${f1(most(th.map(d => d[2] - d[1])))}; skin, fat, sheath, three muscles and the last layer lie in this order all round`, th.every(d => d.every((v, k) => !k || v > d[k - 1] + .8) && d[7] > 18 && d[7] < 42));
+  // the ways in: the wall's points (its cut face, the skin round it), seen from where your eyes are
+  const P = all.flatMap(b => [0, .5, 1].map(t => { const r = O.rim(b) + (O.foot(b) - O.rim(b)) * t, h = O.hskin(b, O.rim(b)); return O.hat(b, r, h + (O.under(b) - h) * t); }).concat([8, 20, 40, 70].map(d => O.hat(b, O.rim(b) + d, O.hskin(b, O.rim(b) + d))))), EYE = [[0, 1.9444, 3.3333], [-1.86, 2.87, .75]], Zs = [...Array(66)].map((_, i) => -.6 - .02 * i);
+  const gap = Zs.map(Z => { const u = 500 * 10 ** Z, D = B.lift(Z, true, []); return least(P.map(p => hypot(...p.map((v, k) => v + D[k] - EYE[0][k] * u))) ) / u * .36; });
+  ok(`round you the wall goes by ${f1(least(gap), 2)} m off at the nearest, at Z ${Zs[gap.indexOf(least(gap))].toFixed(2)} (limit .35)`, least(gap) > .35);
+  // (seat.mjs' wedges are for what grows about the focus; the wall has a way of its own, so: is a point of it between a head that sways and what hangs there?)
+  const frame = (w, x0, x1, y0, y1) => { const l = hypot(w.at[0], w.at[2]), n = [w.at[0] / l, w.at[2] / l], k = (a, b, t) => a + (b - a) * t; return p => { const t = (p[0] * n[0] + p[2] * n[1]) / l, s = p[2] * n[0] - p[0] * n[1]; return t > .02 && t < 1 && s > k(-w.sway, x0, t) && s < k(w.sway, x1, t) && p[1] > k(-w.sway, w.at[1] + y0, t) && p[1] < k(w.sway, w.at[1] + y1, t); }; };
+  const X = BLOCK.line.map(q => q[0]), Y = BLOCK.line.map(q => q[1]), hangs = [frame(TEXT, -TEXT.hw, TEXT.hw, TEXT.foot, TEXT.top), frame(BLOCK, least(X), most(X), least(Y), most(Y))];
+  const text = Zs.map(Z => { const u = 500 * 10 ** Z, D = B.lift(Z, true, []); return hangs.map(f => P.filter(p => f(p.map((v, k) => (v + D[k] - EYE[0][k] * u) / u * .36))).length); }), hits = [0, 1].map(k => text.reduce((a, b) => a + b[k], 0));
+  ok(`and no point of it comes between your eyes and the text or the block beside it (${hits.join(' and ')} of ${P.length * Zs.length}${hits[0] + hits[1] ? ', at Z ' + Zs.filter((Z, i) => text[i][0] + text[i][1]).map(Z => Z.toFixed(2)).join(' ') : ''})`, hits.every(n => !n));
+  // where the line from an eye to the focus meets the level of the opening: within its border by then, both ways
+  const through = (seat, Z) => { const u = 500 * 10 ** Z, D = B.lift(Z, seat, []), e = EYE[seat ? 0 : 1], h = O.skinAt(...O.HC) + D[1], t = h / (e[1] * u), [b, r] = O.hpolar([e[0] * u * t - D[0], 0, e[2] * u * t - D[2]]); return t >= 1 ? 1 : 1 - r / O.rim(b); }, way = [true, false].map(seat => Zs.filter(Z => Z < -1).map(Z => through(seat, Z)));
+  ok(`the straight way down goes through the opening, never nearer to its border than ${way.map(w => f1(least(w) * 100, 0) + ' %')} of the way out from its middle (the seat, the page)`, way.every(w => least(w) > .1));
+  { const at = Z => B.lift(Z, true, []), fast = Zs.map(Z => hypot(...at(Z - .005).map((v, k) => v - at(Z + .005)[k])) * .36 / (500 * 10 ** Z) / .01 * .0602); ok(`it goes by at ${f1(most(fast), 2)} m a second at most, beside the fall's own motion (at Z ${Zs[fast.indexOf(most(fast))].toFixed(2)}; limit .45)`, most(fast) < .45); }   // (.0602: the fall's rate there, decades a second)
+  const u = 500 * 10 ** PARK_OUT, D = B.lift(PARK_OUT, true, []), sky = Array(36).fill(-90); for (const b of all) for (const k of [1, 1.06, 1.15, 1.3, 1.6]) { const p = O.hat(b, O.rim(b) * k, O.hskin(b, O.rim(b) * k)).map((v, i) => v + D[i] - EYE[0][i] * u), a = floor(((atan2(p[0], -p[2]) / PI * 180 + 360) % 360) / 10); sky[a] = max(sky[a], atan2(p[1], hypot(p[0], p[2])) / PI * 180); }
+  ok(`where the lawn and the person are let go (Z ${PARK_OUT}) the wall stands over the horizon on every side, by ${f1(least(sky))} degrees at least`, least(sky) > 1);
 });
 
 part('lobules', () => {
@@ -162,7 +178,7 @@ const P2 = []; for (let s = PL.dna.ends[0]; s <= PL.dna.ends[1]; s++) P2.push(PL
 if (!only.length || only.includes('data')) {
   await new Promise(r => setTimeout(r, 0)); console.log('-- data');
   const M = await import('./models/layout.mjs'), { KX5 } = await import('./models/kx5.mjs'), file = new URL('./sets/places-data.js', import.meta.url);
-  ok('places-data.js is what layout.mjs writes', fs.readFileSync(file, 'utf8') === M.text({ rim: M.rims(), lob: M.lobules(), world: M.world(), thread: M.dna(KX5) }));
+  ok('places-data.js is what layout.mjs writes', fs.readFileSync(file, 'utf8') === M.text({ lob: M.lobules(), world: M.world(), thread: M.dna(KX5) }));
   const { planOf, net } = await import('./models/lobules.mjs'), N = net(planOf(PL), 0), H = PL.lob.channels; ok('net(planOf(PL), 0), as tissue.mjs calls it, gives our own lobule\'s channels again', N.lines.length === H.length && N.lines.every((l, i) => l.into === H[i].into && l.pts.length === H[i].pts.length && l.pts.every((p, k) => near((p[0] - 342.88) / um, H[i].pts[k][0], 2e-8))));
   const src = fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8') + fs.readFileSync(file, 'utf8'); ok('pasted as the build does (no export line, no THREE, no Math.random) it runs on its own', !/Math\.random|THREE\./.test(src) && (() => { const strip = s => s.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, ''); const f = new Function(strip(fs.readFileSync(file, 'utf8')) + strip(fs.readFileSync(new URL('./sets/places.js', import.meta.url), 'utf8')) + '\nreturn PL;'); return f().lob.seeds.length === PL.lob.seeds.length; })());
 }

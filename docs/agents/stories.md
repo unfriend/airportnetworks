@@ -24,27 +24,27 @@
 - 1617: The living network (`packages/airports3d/`, a story package on the Experiments set) (0.8 KB)
 - 1627: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1654: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1727: All the way in 3 (`packages/dive3/`, a story package on the Experiments set) (3.0 KB)
-- 1760: The future, remade (`packages/future/`, a story package on the Experiments set) (1.2 KB)
-- 1775: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
-- 1791: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
-- 1805: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1819: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
-- 1833: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1847: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.1 KB)
-- 1862: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
-- 1877: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
-- 1891: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
-- 1905: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
-- 1922: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
-- 1948: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 2000: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 2025: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2060: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2081: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2134: A free head (v280 to v282) (6.7 KB)
-- 2199: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2477: From CLAUDE.md (6.4 KB)
+- 1727: All the way in 3 (`packages/dive3/`, a story package on the Experiments set) (3.8 KB)
+- 1765: The future, remade (`packages/future/`, a story package on the Experiments set) (1.2 KB)
+- 1780: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
+- 1796: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
+- 1810: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1824: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
+- 1838: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1852: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.1 KB)
+- 1867: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
+- 1882: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
+- 1896: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
+- 1910: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
+- 1927: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
+- 1953: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 2005: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 2030: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2065: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2086: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2139: A free head (v280 to v282) (6.7 KB)
+- 2204: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2482: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1748,10 +1748,15 @@ chromatin, helix), then explore mode. The contract every file keeps is `packages
   (`docs/agents/packages.md`). `main.js`, `data/*.bin` and `src/program.json` are never edited by hand.
 - **Tools and tests**: `src/shot.mjs` (pictures; `--pass <chapter>` is what every scene must pass) and `src/film.mjs`
   (frames one after another: shimmer, pops, jumps); `src/test-dive3.mjs`, `test-places.mjs`, `test-look.mjs`,
-  `test-lens.mjs`.
+  `test-lens.mjs`. Known red, looked at frame by frame: the pop sweep at Z -4.788, -5.19, -5.3 to -5.37 and -5.88 (a cell's own drift).
 - **Budget** (an eye, headset at 90 Hz; SPEC section 9): 4.5 ms by its cost line (6.0 while two scales show), 150,000
   triangles (170,000), 22 draws, 10 programs (14), one see-through layer (2), 18 MB of data (24 at most), 120 MB of pictures
-  on the card. Measured on q3x: `docs/headset-runs.md` parts 132 to 139.
+  on the card. Measured on q3x: `docs/headset-runs.md` parts 132 to 149.
+- **The opening**: the graphics programs' finished texts lie in `data/shaders.bin`; in a session they are asked for one at a time, from
+  the load's first second on, by how long each takes a Quest 3. After any change of a look: `node packages/dive3/src/shaders.mjs`, then the
+  build and the scan (test R is red with an old file). A program of more than about 80 ms wants a shorter text, never a poorer look.
+- **The person** stands whole until the seat is under the belly's wall; the liver's skin then opens over the lobules (`LOB_FILM`): no level is cut
+  by a plane any more. The outdoors moves as one over the liver (`PL.body.lift`).
 - **Must keep**: Z(t), the bands, words and recording the same as `dive`'s (test A); a set's state a function of Z, t and the
   seat alone; builds yield, at most about 1 ms a piece; nothing within 0.35 m of the eyes; credits in the panel's small print.
 - **Untested**, only a person in the headset can judge it: comfort, stereo, the cut edges in both eyes, a real session, the

@@ -1,8 +1,8 @@
 // The cut face of the belly's wall as a picture (organs.wall, and its slopes organs.wallcut.nrm): skin, fat in lobules of many sizes, a
-// pale sheath, three sheets of muscle, the arch of rib cartilage bedded in them, and at the foot the diaphragm or the lining.
+// pale sheath, three sheets of muscle, the lowest rib's two cut ends lying in them (a thin rim of dense bone, red spongy marrow, the fibres closing round it), and at the foot the diaphragm or the lining.
 // Across: once round the opening, even along the way (bearing(t)); down: the layers, each its share of the height (SHARE).
 // A picture and no cushions of triangles: it is evened out by the card itself when it is far, so no thin line ever sparkles.
-import { SHARE, LONG, bearing, layers, arch, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
+import { SHARE, LONG, bearing, layers, ribBy, ribAt, COL, clamp, mix, smooth, bell, noise3, mix3, fbm, mul, over } from './organs-base.mjs';
 
 const n1 = noise3(501), n2 = noise3(503), n3 = noise3(505), hash = (i, j, s) => { const x = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return x - Math.floor(x); };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -36,26 +36,31 @@ export function cut(a, b, k, t, T) {
     return [mix3(mix3(c, COL.perim, line), COL.sheet, 0.62 * sheet), 0.40 * (1 - Math.exp(-e / 0.5)) + 0.09 * (1 - Math.exp(-f / 0.16)) + 0.3 * edge - 0.1, 0.28, mix(0.82, 1, 1 - Math.exp(-e / 0.35)) * mix(0.86, 1, edge)];
   }
   // the foot: the diaphragm where the liver lies under it, its fibres running down to it; else a little fat under the smooth lining
-  const o = over(b), dia = smooth(-150, -132, o) * smooth(52, 30, o), v = cells(a + 1.6 * N(n1, 9, y / 9), y, 1.35, 9, 71, { some: 0.4 }), rim = smooth(0.66, 0.80, t + 0.05 * N(n2, 4, 2));
+  const o = over(b), dia = smooth(-146, -128, o) * smooth(-28, -46, o), v = cells(a + 1.6 * N(n1, 9, y / 9), y, 1.35, 9, 71, { some: 0.4 }), rim = smooth(0.66, 0.80, t + 0.05 * N(n2, 4, 2));
   const D = [mix3(mix3(COL.diaDeep, COL.dia, 0.35 + 0.65 * v[1]), COL.perim, 0.35 * bell(v[0] / 0.12) + 0.10 * slow), 0.35 * (1 - Math.exp(-v[0] / 0.3)), 0.34, mix(0.75, 1, 1 - Math.exp(-v[0] / 0.25))], g = cells(a + 0.4 * N(n3, 1.5, y / 1.5), y, 3.0, 2.5, 81, { some: 0.4 }), G = [mix3(mix3(COL.fat, COL.fatPale, 0.2 + 0.6 * g[1]), COL.fatDeep, 0.30 * bell(g[0] / 0.25)), 0.6 * Math.max(0, 1 - Math.max(0, g[4] + 0.1) ** 2 * 1.75), 0.22, mix(0.82, 1, 1 - Math.exp(-g[0] / 0.4))];
   const M = i => mix(G[i], D[i], dia), low = [vary(mix3(COL.lining, COL.diaDeep, 0.22 * dia), 0.05 * N(n2, 3, 7)), 0.42, 0.42, 1];
   return [mix3(mix3(G[0], D[0], dia), low[0], rim), mix(M(1), low[1], rim), mix(M(2), low[2], rim), mix(M(3), low[3], rim) * smooth(-0.02, 0.10, t + 0.02)];
 }
-// the arch: over the outer and the middle sheet; how far in from its border, -1 outside to 1 in its middle
-export const ARCH = [0.06, 0.66];   // (from, to: shares of the muscle's three sheets)
-export const archAt = (b, d, D) => { const w = arch(b), m0 = D[3], M = D[6] - D[3], c = m0 + M * (ARCH[0] + ARCH[1]) / 2, h = M * (ARCH[1] - ARCH[0]) / 2 * w; return w < 0.03 ? -1 : 1 - Math.abs(d - c) / Math.max(0.2, h); };
 const starts = SHARE.reduce((a, s) => [...a, a[a.length - 1] + s], [0]);
 export const layerAt = v => { v = clamp(v, 0, 0.99999) * starts[7]; let k = 0; while (k < 6 && v >= starts[k + 1]) k++; return [k, (v - starts[k]) / SHARE[k]]; };
 export const vOf = (k, t) => (starts[k] + SHARE[k] * t) / starts[7];
 
 // the picture and its slopes, these half as fine (they are soft, and cost as much on the card): { 'organs.wall', 'organs.wallcut' }. In the slopes' picture blue is the hollow (shade between lobules), in the colour's alpha the wetness
-export function picture(F, W = 2560, H = 384) {
+export function picture(F, W = 1920, H = 336) {
+  const N1 = (a, d) => fbm(n1, a / 3.2, d / 3.2, 3, 2);
   const col = new Uint8Array(4 * W * H), nrm = new Uint8Array(4 * W * H), hgt = new Float32Array(W * H), hol = new Float32Array(W * H), mm = new Float32Array(W), sRGB = F.toSrgb;
   for (let x = 0; x < W; x++) {
     const t = (x + 0.5) / W, b = bearing(t), D = layers(b), a = t * LONG;
     for (let y = 0; y < H; y++) {
-      const [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], d = D[k] + s * T; let [c, h, w, q] = cut(a, b, k, s, T);
-      if (k > 2 && k < 6) { const e = archAt(b, d, D); if (e > -0.6) { const M = (D[6] - D[3]) * 0.30 * arch(b), z = e * M, there = smooth(0.05, 0.35, arch(b)), on = smooth(-0.30, 0.45, z) * there, g = 0.5 + 0.5 * fbm(n1, a / 9, d / 2.2, 3, 3); c = mix3(vary(c, -0.07 * there * bell(z / 0.7)), mix3(mix3(COL.cartWarm, COL.sheet, 0.6 * bell((z - 0.3) / 0.6)), COL.cart, 0.25 + 0.4 * g), on); h = mix(h - 0.3 * there * bell(z / 0.5), 0.5 + 0.10 * g, on); w = mix(w, 0.26, on); q = mix(q * (1 - 0.08 * there * bell(z / 0.7)), 1, on); } }
+      let [k, s] = layerAt((y + 0.5) / H), T = D[k + 1] - D[k], e = -99; const d = D[k] + s * T;
+      if (k > 2 && k < 6 && Math.abs(ribBy(b)) < 30) { const [z, o] = ribAt(b, d, D); e = z + 0.35 * N1(a + 40, d); k = o < D[4] ? 3 : o < D[5] ? 4 : 5; T = D[k + 1] - D[k]; s = clamp((o - D[k]) / T); }
+      let [c, h, w, q] = cut(a, b, k, s, T);
+      // (the rib's cut end, flush with the muscle: a skin of its own round it, a rim of dense bone, thicker here and thinner there, and in it red marrow in a fine sponge of bone)
+      if (e > -1.2) {
+        const g = N1(a, d), rim = 0.68 + 0.4 * g, v = cells(a, d, 0.85, 0.75, 91, { some: 0.5 }), net = 0.85 * bell(v[0] / 0.12) * (0.55 + 0.45 * v[2]), on = smooth(-0.12, 0.12, e), deep = smooth(rim - 0.15, rim + 0.25, e);
+        c = mix3(vary(mix3(c, COL.perim, 0.55 * bell((e + 0.25) / 0.22)), -0.20 * bell((e + 0.05) / 0.16)), mix3(vary(COL.bone, 0.08 * g), mix3(vary(COL.marrow, 0.16 * (v[1] - 0.5) + 0.10 * g), COL.marrowPale, 0.75 * net), deep), on);
+        h = mix(h - 0.12 * bell((e + 0.1) / 0.25), mix(0.42, 0.16 + 0.16 * net, deep), on); w = mix(w, mix(0.22, 0.34, deep), on); q = mix(q, mix(1, 0.80 + 0.20 * net, deep), on);
+      }
       const i = y * W + x; hgt[i] = h; hol[i] = q; for (let e = 0; e < 3; e++) col[4 * i + e] = Math.round(255 * clamp(sRGB(clamp(c[e])))); col[4 * i + 3] = Math.round(255 * clamp(w));
     }
     mm[x] = D[7] / H;   // (about: how many mm a pixel is down)
