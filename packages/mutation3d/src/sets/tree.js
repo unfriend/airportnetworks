@@ -62,7 +62,7 @@ SETS.tree = function (K) {
           const r = .086 * on * sm(mc * 3); rb[4 * b] = rp.x; rb[4 * b + 1] = rp.y; rb[4 * b + 2] = rp.z; rb[4 * b + 3] = r; for (let k = 0; k < 3; k++) rt[4 * b + k] = 255 * Math.sqrt(rgbL[l][k]); rink.put(b, l, rp.x, rp.y, rp.z, on); } runs.geometry.attributes.aBall.needsUpdate = runs.geometry.attributes.aTint.needsUpdate = true; } rink.done(runs.visible);
     },
     anchors,
-    cam: { default: [-24, 18, 6.7, 0, .03, 0], fork: [-20, 6, 1.45, 0, pt(TR.root)[1] - .02, 0], low: [-30, -8, 3.6, 0, -.1, 0], swap: [-20, 8, .95, ...an(star.p)], crown: [-30, 24, 3.4, 0, .5, 0], path: [-10, 18, 6.3, 0, .10, 0] },
+    cam: { default: [-24, 18, 7.0, 0, -.06, 0], fork: [-20, 6, 1.45, 0, pt(TR.root)[1] - .02, 0], low: [-30, -8, 3.6, 0, -.1, 0], swap: [-20, 8, .95, ...an(star.p)], crown: [-30, 24, 3.4, 0, .5, 0], path: [-10, 18, 6.8, 0, -.02, 0] },
     controls: [{ key: 'mark', label: 'Swapped letters', options: [['on', 'Glow'], ['off', 'As they are']] }, { key: 'mach', label: 'A machine on every branch', options: [['off', 'No'], ['on', 'Running']] }],
     explore(c) { return { tree_grow: 1, tree_mark: c.mark === 'off' || c.mach === 'on' ? 0 : 1, tree_path: 0, tree_words: 1, tree_mach: c.mach === 'on' ? 1 : 0, tree_live: c.mach === 'on' ? 1 : 0 }; },
   });

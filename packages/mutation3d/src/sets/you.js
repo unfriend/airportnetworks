@@ -19,6 +19,7 @@ SETS.you = function (K) {
   const threadAt = (O, D) => { let best = -1, near = 1e9; coils.forEach((c, i) => { const a = D.x * D.x + D.z * D.z, u = ((c.x - O.x) * D.x + (c.z - O.z) * D.z) / Math.max(1e-6, a), x = O.x + D.x * u - c.x, z = O.z + D.z * u - c.z, y = O.y + D.y * u - FY; if (u > 0 && u < near && x * x + z * z < .0058 && y > 0 && y < c.h + .04) { near = u; best = i; } }); return best; };
   return Object.assign(set, { count: N, threads: coils.length, threadAt, thread: i => coils[i], topOf: i => [coils[i].x, FY + coils[i].h + .05, coils[i].z],
     params: { you_a: 0, you_new: 1, you_turn: 0 },
+    lens: .4,   // (forty-six threads, near and far, and every one is counted: a small stop)
     update(S, t) {
       G.rotation.y = S.you_turn; const e = clamp(S.you_new, 0, 1); for (let i = 0; i < N; i++) { const s = spots[i], a = (e * 1.12 - s.o) / .12, v = sm(a); ball[4 * i + 3] = .021 * v; gl.put(i, s.p.x, s.p.y, s.p.z, v * (.42 + .12 * Math.sin(t * 1.3 + i * 2.4)) + (a > 0 && e < 1 ? 1.2 * Math.exp(-a * 2) : 0), 1); }
       beads.geometry.attributes.aBall.needsUpdate = true; gl.done();
