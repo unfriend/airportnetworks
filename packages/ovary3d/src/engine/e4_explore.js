@@ -72,7 +72,7 @@ function exploreMore(tg) {
   else if (k === 'room') { tg.room_thin = st(2.2, 2.7, g); tg.room_tear = st(2.6, 3, g); tg.room_out = .8 * st(2.6, 3.3, g); const v = viewNow('room'); if (v !== roomV) { roomV = v; if (!SWAP.on) flyTo(view('room', v)); } }
   else if (k === 'mark') { tg.mark_gold = st(3.5, 4, g); tg.mark_white = st(4.1, 5, g); tg.mark_diary = st(4.6, 5, g); }
   else if (k === 'page' && X.kind) { tg.page_kind = KINDS5.indexOf(X.kind); if (!tg.page_paint && !tg.page_net && !tg.page_solid) tg.page_rings = 1; }
-  else if (k === 'grove') { const t = (performance.now() - voteT) / 1000; const u = t - .9; tg.grove_kind = u < 0 ? voteWas : voteK; tg.grove_in = clamp(u / 2.4, 0, 1); tg.grove_beads = clamp((u - 1.2) / 3.7, 0, 1); tg.grove_climb = clamp((u - 4.7) / 5.2, 0, 1); tg.grove_vote = clamp((u - 9.9) / 3.6, 0, 1); }
+  else if (k === 'grove') { const t = (performance.now() - voteT) / 1000; const u = t - .9; tg.grove_kind = u < 0 ? voteWas : voteK; tg.grove_in = clamp(u / 2.4, 0, 1); tg.grove_beads = clamp((u - 1.6) / 2.9, 0, 1); tg.grove_path = 4 * clamp((u - 4.4) / 4.8, 0, 1); tg.grove_climb = clamp((u - 9.2) / 1.9, 0, 1); tg.grove_vote = clamp((u - 10.7) / 2.8, 0, 1); }
 }
 // Another scene: the one on show goes first, the camera moves in the dark and the new one comes with a short push in (from The living neuron,
 // packages/cdk5live: two at once would cut into each other). SWAP.on: the camera is still to come
