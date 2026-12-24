@@ -37,8 +37,8 @@
     {"at": "guess+1.2", "on": "camera", "what": "cam", "set": "clot", "view": "new"},
     {"at": "end-3.4", "on": "camera", "what": "cam", "set": "clot", "view": "new", "spin": -5},
     {"at": "end-1.4", "on": "camera", "what": "cam", "set": "clot", "view": "out"},
-    {"at": "blood+0.7", "on": "clot_net", "what": "ramp", "dur": 5.9, "to": 1},
-    {"at": "blood+0.6", "on": "sound", "what": "cue", "name": "grow", "set": "clot", "spot": "mesh", "opt": {"dur": 5}},
+    {"at": "blood-1.4", "on": "clot_net", "what": "ramp", "dur": 7.4, "to": 1},
+    {"at": "blood-1.0", "on": "sound", "what": "cue", "name": "grow", "set": "clot", "spot": "mesh", "opt": {"dur": 6}},
     {"at": "blood+3.0", "on": "clot_cells", "what": "ramp", "dur": 5.4, "to": 1},
     {"at": "blood+3.0", "on": "clot_row", "what": "ramp", "dur": 1.5, "to": 1},
     {"at": "blood+3.4", "on": "sound", "what": "cue", "name": "heart", "set": "clot", "spot": "mesh"},
@@ -57,7 +57,7 @@
     {"at": "point+2.6", "on": "clot_stir", "what": "ramp", "dur": 4.0, "to": 1},
     {"at": "point+2.8", "on": "sound", "what": "cue", "name": "flutter", "set": "clot", "spot": "mesh"},
     {"at": "guess-0.2", "on": "clot_new", "what": "ramp", "dur": 4.2, "to": 1},
-    {"at": "guess+0.2", "on": "labels", "what": "label", "set": "clot", "html": "{lbl.clot.new}", "dur": 4.6, "to": "new"},
+    {"at": "guess+1.8", "on": "labels", "what": "label", "set": "clot", "html": "{lbl.clot.new}", "dur": 3.6, "to": "new"},
     {"at": "guess+2.8", "on": "sound", "what": "cue", "name": "link", "set": "clot", "spot": "new"},
     {"at": "end-3.4", "on": "clot_out", "what": "ramp", "dur": 3.2, "to": 1}
   ]

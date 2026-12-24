@@ -18,7 +18,7 @@ from scipy.spatial.transform import Rotation as AR
 from fut import load
 
 U = .0225                                                         # set units an A
-PDB = os.environ.get('EXPO_PDB', '.'); DRAFT = '--draft' in sys.argv
+PDB = os.environ.get('EXPO_PDB', '.'); DRAFT = '--draft' in sys.argv; CUTC = '#a3a49c'
 def entry(n): return gemmi.make_structure_from_block(gemmi.cif.read(os.path.join(PDB, n + '.cif')).sole_block())
 S1, S2 = entry('3ERD'), entry('5KRC'); POLY = gemmi.EntityType.Polymer
 poly = lambda s, c: [r for ch in s[0] if ch.name == c for r in ch if r.entity_type == POLY]
@@ -79,13 +79,13 @@ if __name__ == '__main__':
     c = M['cover']; w = window(c.pos); keep = (w[c.idx] < 1.2).any(1); c.idx = c.idx[keep]; M['cover'] = c = tidy(c); c.set(kind=np.stack([np.clip(255 * (np.hypot((c.pos[:, 0] + .5) / 21, (c.pos[:, 1] - .5) / 18) + .05 * Noise(8).fbm(c.pos, .12, 2)), 0, 255)], 1))   # (when it goes, from the middle out)
     say('body', M['body'].tris, 'cover', c.tris, 'lid', M['lid'].tris)
     RN = {r.seqid.num: r.name for r in res}; CHG = np.array([{'ASP': 1, 'GLU': 1, 'LYS': -1, 'ARG': -1}.get(RN[q[0]], .25 if RN[q[0]] in ('LEU', 'ILE', 'VAL', 'PHE', 'MET') else 0) for q in at], F)
-    # ---- what the cut goes through: the atoms as a fine grain, a rind where it meets the skin
-    PX = (-22.5, 21.5, 46.0); NP = 512 if DRAFT else 1024; q = (np.arange(NP) + .5) / NP * PX[2]; XY = np.stack(np.meshgrid(PX[0] + q, PX[1] - q), -1).reshape(-1, 2).astype(F); za, zb = np.full(len(XY), -14, F), np.full(len(XY), 26, F)
+    # ---- the cut face: one calm matte tone, a little darker towards the skin (how deep under it the cut lies, blurred), nothing drawn on it
+    PX = (-22.5, 21.5, 46.0); NP = 320; q = (np.arange(NP) + .5) / NP * PX[2]; XY = np.stack(np.meshgrid(PX[0] + q, PX[1] - q), -1).reshape(-1, 2).astype(F); za, zb = np.full(len(XY), -14, F), np.full(len(XY), 26, F)
     for _ in range(18): zm = (za + zb) / 2; w = window(np.c_[XY, zm]); za = np.where(w > 0, zm, za); zb = np.where(w > 0, zb, zm)
-    P = np.c_[XY, (za + zb) / 2].astype(F); allA = np.array([q[3] for q in at], F); kd = cKDTree(allA); dA, iA = kd.query(P, k=6); bead = np.clip(1 - (dA[:, 0] / 1.9) ** 2, 0, 1); gapA = smoothstep(.0, .45, dA[:, 1] - dA[:, 0]); el = np.array([dict(C=0, N=1, O=2, S=3)[q[2]] for q in at])[iA[:, 0]]
-    base = lin('#a98f80'); col = np.tile(base, (len(P), 1))
-    col *= (.86 + .07 * gapA + .10 * bead + .04 * (el == 0) - .04 * (el == 1))[:, None]; fs_ = f0(P); rind = smoothstep(-1.7, -.5, fs_)[:, None]; col = col * (1 - .75 * rind) + lin('#7d8f92') * .75 * rind; col *= (1 + .10 * Noise(21).fbm(P, .22, 3))[:, None]
-    from PIL import Image; import io; im = Image.fromarray((np.sqrt(np.clip(col, 0, 1)).reshape(NP, NP, 3) * 255).round().astype(np.uint8)); bio = io.BytesIO(); im.save(bio, 'webp', quality=82); CUT = bio.getvalue()
+    P = np.c_[XY, (za + zb) / 2].astype(F); kd = cKDTree(np.array([q[3] for q in at], F)); inside = f0(P).reshape(NP, NP) < 0; px = PX[2] / NP
+    deep = ni.distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1] * px; rim = ni.gaussian_filter(smoothstep(.2, 6.5, deep), 1.0 / px); full = ni.gaussian_filter(inside.astype(F), 1.0 / px); rim = np.clip(rim / np.maximum(full, .35), 0, 1).reshape(-1)
+    col = lin(CUTC)[None] * (.52 + .48 * rim)[:, None]
+    from PIL import Image; import io; im = Image.fromarray((np.sqrt(np.clip(col, 0, 1)).reshape(NP, NP, 3) * 255).round().astype(np.uint8)); bio = io.BytesIO(); im.save(bio, 'webp', quality=90); CUT = bio.getvalue()
     # ---- the guests, and the three side chains that hold them
     hold, ring = [], {}
     for r in res:
@@ -106,7 +106,7 @@ if __name__ == '__main__':
     for k, m in M.items():
         if k == 'hold': continue
         n = len(m.pos); cut = smoothstep(1.0, .4, np.abs(window(m.pos))) * smoothstep(-.1, -.6, f0(m.pos)) if k == 'body' else np.zeros(n, F); out = lin('#5a7480' if k != 'lid' else '#93aaa2') * (1 + .16 * nz.fbm(m.pos, .10, 3))[:, None]; ch = CHG[kd.query(m.pos, k=8)[1]].mean(1); out = out * (1 + ch[:, None] * np.array([.30, .02, -.26], F))   # (a breath of warmth where the skin is sour, of blue where it is not: its charges)
-        pk = smoothstep(7.0, 3.6, pocket.query(m.pos)[0]) if k == 'body' else np.zeros(n, F); col = out * (1 - pk[:, None]) + lin('#7a5a5c') * pk[:, None]; col = col * (1 - cut[:, None]) + lin('#a98f80') * cut[:, None]
+        pk = smoothstep(7.0, 3.6, pocket.query(m.pos)[0]) if k == 'body' else np.zeros(n, F); col = out * (1 - pk[:, None]) + lin('#7a5a5c') * pk[:, None]; col = col * (1 - cut[:, None]) + lin(CUTC) * cut[:, None]
         m.set(col=np.clip(col, 0, 1), rough=.60 + .15 * cut)
         if k == 'body': m.set(kind=np.stack([255 * cut], 1), uv=np.stack([(m.pos[:, 0] - PX[0]) / PX[2], (PX[1] - m.pos[:, 1]) / PX[2]], 1))
     B_ = M['body']; sc = Scene([B_]); bake(B_, sc, KEY, rays=64 if DRAFT else 220, reach=16, soft=.16, thick=2.2, eps=.05); a16 = B_.at['ao'].copy(); bake(B_, sc, KEY, rays=48 if DRAFT else 120, reach=3.5, soft=.16, thick=2.2, eps=.05); B_.at['ao'] = a16 * (.35 + .65 * B_.at['ao']); B_.at['thin'] *= .6

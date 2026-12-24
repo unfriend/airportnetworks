@@ -200,7 +200,7 @@
     "lbl.clot.enzyme": {"en":"Thrombin: it spins the threads"},
     "lbl.clot.heparin": {"en":"Heparin"},
     "lbl.clot.brake": {"en":"Antithrombin: the brake"},
-    "lbl.clot.gene": {"en":"The gene for the brake, SERPINC1"},
+    "lbl.clot.gene": {"en":"The gene for antithrombin"},
     "lbl.clot.new": {"en":"A new substance"},
     "ctl.clot.view": {"en":"View"},
     "ctl.clot.v.mesh": {"en":"The clot"},
