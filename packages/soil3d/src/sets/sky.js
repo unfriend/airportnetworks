@@ -6,7 +6,7 @@ const SKY = {
   HOURS: [
     { az: 62, el: 6, sunC: [2.1, 1.56, 1.12], top: '#5d7da6', hor: '#efc79c', low: '#a08c74', pool: '#ffeac4', size: .55, gnd: [.10, .078, .05], sky: [.34, .36, .44], cloud: .50, star: 0, disc: 1 },
     { az: 120, el: 48, sunC: [.50, .52, .55], top: '#89949f', hor: '#b7bec2', low: '#7f8580', pool: '#c2c9cc', size: 1.2, gnd: [.10, .09, .075], sky: [.50, .53, .57], cloud: 1, star: 0, disc: 0 },
-    { az: 140, el: 42, sunC: [2.6, 2.38, 2.02], top: '#3973b6', hor: '#c2d7e4', low: '#a9b3a6', pool: '#e6f0f2', size: .7, gnd: [.15, .13, .09], sky: [.40, .48, .60], cloud: .46, star: 0, disc: 1 },
+    { az: 140, el: 42, sunC: [2.6, 2.38, 2.02], top: '#3973b6', hor: '#c2d7e4', low: '#a9b3a6', pool: '#b9d2df', size: .5, gnd: [.15, .13, .09], sky: [.40, .48, .60], cloud: .46, star: 0, disc: 1 },
     { az: 300, el: 9, sunC: [2.3, 1.25, .70], top: '#4b6592', hor: '#e2b18c', low: '#8c7a6a', pool: '#ffd2a0', size: .8, gnd: [.09, .07, .05], sky: [.26, .29, .38], cloud: .42, star: 0, disc: 1 },
     { az: 109, el: 18, sunC: [.15, .19, .28], top: '#060b19', hor: '#1c2a45', low: '#0b0f17', pool: '#33476a', size: .6, gnd: [.010, .011, .014], sky: [.040, .056, .092], cloud: .30, star: 1, disc: .5 },
     { az: 62, el: 3.7, sunC: [2.35, 1.42, .82], top: '#4d6a9a', hor: '#dca077', low: '#94796a', pool: '#ffc27a', size: .30, gnd: [.10, .078, .05], sky: [.34, .35, .43], cloud: .72, star: 0, disc: 1 },

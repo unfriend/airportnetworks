@@ -78,7 +78,7 @@ Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s st
 ## 6. What it may cost (Quest 3)
 
 140,000 triangles, 16 draws, 1.6 shaded layers over the eye, one see-through layer at a time; 200,000 triangles for half a second at a hand-over. A set's `update` under 0.4 ms and without garbage; at most 5 programs a set.
-**Now**: 2,000 to 270,000 triangles and 2 to 33 draws; over 140,000 at 0 to 32 s (worst at 31.8), 132 s, 160 s, 192 to 203 s, 232 to 256 s and 268 to 280 s, nearly all of it the field (`tris.mjs` names who). By `cost.mjs` the dearest of 15 seconds is 9.2 ms (the enzyme's skin). Never measured on a headset.
+**Now**: over 150,000 triangles at 11 to 17 s, 31.8 s (205,000) and 269 to 275 s; there the field takes 30,000 to 50,000, the land 25,000, and the ground, stones and crumbs the rest (`tris.mjs` names who). In the air the land takes 83,000 and the field nothing. By `cost.mjs` the dearest of 27 seconds of A's stretches is 6.8 ms; the dearest measured elsewhere was 9.2 ms (the enzyme's skin). Never measured on a headset.
 
 ## 7. How to look
 
@@ -104,7 +104,7 @@ After a change of words: `lengths.mjs`, `score.mjs`, `build.mjs`, `tools/package
 
 ## 9. What is worst now
 
-- **A**: from a few metres off, half a metre of row is one sheet and looks it (fins, 3 s and 183 s); the change from one kind to the next pops; the trees are round lumps; from above the rows are broken stripes (118, 164 s).
+- **A**: the wheat's leaves are broad and stiff from under half a metre (21 s, 274 s) and throw no shadow on the soil; the join between two kinds of row shows a little from above (174 s: the near plots are paler than the far ones); the fields from the air are a tidy patchwork, their edges too straight, and trees stand there without a shadow of their own (122 to 126 s); the surf is thin lines. Never seen on a headset. How it is made: six kinds of row piece in `sets/field.js`, each tiller melting from one to the next by its distance; `LAND` in `sets/land.js` says where woods and hamlets lie, for the paint and for what stands on it alike; at the coast the painted dunes give way to `sets/dunes.js` inside 318 m of `WORLD.DUNE` once its sand is in.
 - **B**: the cave's steep sides show comb-like stripes where the earth's picture is laid from two sides (37 s, 266 s); the hall reads as a wall with stones stuck to it, few open pores; water in the corners hardly shows; wet ground is very dark (27 to 31 s, 112 s).
 - **C**: the archaeon's threads lie on it like string (78 s); its skin is flat from near; the second runner is a sausage; the cell's walls are boxes; the dunes' grass is thin.
 - **D**: the net is a cloud, its groups hardly to be told apart (243 s); nitrate is dots on a wall; the jars' soil is two stones; explore mode only goes to the twelve places and zooms along the way.

@@ -1711,11 +1711,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "b429936f49472457",
-      "bytes": 3351251,
+      "fp": "beb06ac30d7281d6",
+      "bytes": 3352257,
       "files": {
         "audio/narration.mp3": "57528b4a47f448cc",
-        "main.js": "8145026e94ca1354",
+        "main.js": "48699e1bab5bc016",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "12b5ebf9018fa308"
       }
