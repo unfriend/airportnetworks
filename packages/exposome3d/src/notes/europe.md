@@ -1,6 +1,6 @@
 # europe: the Earth at dawn
 
-`sets/europe.js`, `models/europe_maps.py`, `models/europe.py`, `data/europe.bin` (1.1 MB zipped).
+`sets/europe.js`, `models/europe_maps.py`, `models/europe.py`, `data/europe.bin` (1.3 MB zipped).
 
 ## What is data
 
@@ -9,6 +9,10 @@
 - **The scores**: a thread for each of the 27 countries that have one; Cyprus, Denmark, Latvia, Slovenia and Switzerland have none in the data. Height over a common base of .05: in step with the authors' score (`risk[3]`). Gold: the illnesses
   close to what is released there are more common than the distant ones, in air or in water, with p < .05: 17 of 24 countries for air and 15 of 23 for water, as the panel says.
 - **Italy**: endrin in water, bowel cancer close to it in the web, 1.14 times the rate of western Europe (the panel's numbers).
+
+- **Two maps**: Europe at 2.3 km a cell; the whole Earth as the six faces of a cube (clouds and towns 416 cells a face, ground 320), even all round, its finest corner turned to 7 N 66 W, the side that faces us at both joins. A flat map of the
+  whole Earth has a far side where everything is drawn out into arcs; this one has none. The white spiral east of the Caribbean is the real hurricane of that day (Lee).
+- Two things are done to the clouds outside Europe: the sun's glitter on tropical seas, smooth grey bands in the satellite's strips, is taken off; and the bands in the white cloud tops are made plainer. Nothing is added.
 
 ## What is drawing
 
@@ -27,4 +31,4 @@ NASA GIBS (VIIRS true colour, 8 September 2023), Blue Marble and Black Marble, N
 
 ## Cost
 
-Counted by `cost.mjs`, not measured on a headset: at most 4.8 ms of 11.1 for an eye (366 s, the plumes), 8 draws, 53,000 triangles; explore mode's view of Italy 10 draws.
+Counted by `cost.mjs`, not measured on a headset: at most 4.8 ms of 11.1 for an eye (366 s, the plumes), 8 draws, 53,000 triangles; pictures on the card 20.8 million bytes; explore mode's view of Italy 10 draws.
