@@ -31,6 +31,8 @@ const EARTH = (() => {
   }
   // ---- the material. The block laid over itself at five sizes that follow the zoom, each turned another way, each coming and going so that there is always something to see and nothing under two pixels
   const HEAD = 'varying float vPa; varying vec3 vEp; flat varying vec3 vEa, vEb, vEc;', turns = [0, 1, 2, 3].map(i => { const a = .9 + i * 1.7, b = .5 + i * 1.1, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b); return `mat3(${[c, s * d, s * e, -s, c * d, c * e, 0, -e, d].map(v => v.toFixed(4)).join(', ')})`; });
+  // where the sun comes through the wheat, at a place in centimetres: about nought, more where it is bright
+  const DAPPLE = (p, t) => `(textureLod(uVol, vec3((${p}).x * 0.017 + 0.004 * sin(${t} * 0.7), (${p}).y * 0.013, 0.37), 2.6).a + 0.5 * textureLod(uVol, vec3((${p}).x * 0.041, (${p}).y * 0.030, 0.81), 2.0).a - 0.75)`;
   const FHEAD = `uniform highp sampler3D uVol; uniform vec4 uEa, uEa2; uniform highp float uZoom; const mat3 EAT[4] = mat3[4](${turns.join(', ')});
 float eaH; vec3 eaG; void eaAt(vec3 p) {
   float b = floor(uZoom) + 2.0; eaH = 0.0; eaG = vec3(0.0);
@@ -141,7 +143,7 @@ float eaH; vec3 eaG; void eaAt(vec3 p) {
   }
   // (what shines in water down here: the open sky over the pit's edge, a bright window up in front of the wall, with a soft rim; the sun beside it)
   const SKYLIT = '{ vec3 v0 = normalize(vV), r0 = 2.0 * dot(m.n, v0) * m.n - v0; float ew = 1.0 - abs(dot(m.n, v0)), w0 = smoothstep(0.10, 0.34, r0.y) * smoothstep(1.0, 0.72, r0.y) * smoothstep(0.62, 0.30, abs(r0.x + 0.12)) * smoothstep(-0.1, 0.35, r0.z); m.emi = vec3(0.62, 0.70, 0.78) * (w0 * (0.10 + 0.5 * ew * ew)) / (ew * ew + 0.1); }';
-  return { SKYLIT, uVol, block, picture, solid, axis, grid, fill, box, lump, hollow, ways, rough, pick, far, water, skin, seen, seats, shade, dress, coarse, stretch, sand, unite };
+  return { SKYLIT, DAPPLE, uVol, block, picture, solid, axis, grid, fill, box, lump, hollow, ways, rough, pick, far, water, skin, seen, seats, shade, dress, coarse, stretch, sand, unite };
 })();
 // The shape of the ground's edge (EDGE; centimetres, round the foot of our plant): the relief of the cut's face, the ways the water and the gas take through it (the atom's own: sets/atom.js), its layers' colours
 const EDGE = (() => {
@@ -163,7 +165,7 @@ const EDGE = (() => {
   const TAB = new Float32Array(640); for (let i = 0; i < 640; i++) TAB[i] = chan(-i * .07); const mid = y => { const u = Math.max(0, Math.min(638.9, -y / .07)), i = u | 0; return TAB[i] + (TAB[i + 1] - TAB[i]) * (u - i); };
   const PORES = [[1.75, -9.6, .80, .62], [-1.95, -13.6, .95, .70], [2.05, -18.4, 1.05, .70], [-1.9, -23.2, .90, .62]].map(p => [chan(p[1]) + p[0], p[1], p[2], p[3]]);
   // where the hall's own piece stands in the wall (sets/crumbs.js): under 1 inside, its rim uneven
-  const hall = (x, y) => Math.pow(Math.pow(Math.abs(x - 3.18) / 1.06, 2.8) + Math.pow(Math.abs(y + 4.35) / 1.22, 2.8), 1 / 2.8) + .09 * noise(x * 1.9, y * 1.9, 6) + .04 * noise(x * 5, y * 5, 2);
+  const hall = (x, y) => Math.pow(Math.pow(Math.abs(x - 3.18) / .90, 2.6) + Math.pow(Math.abs(y + 4.35) / 1.03, 2.6), 1 / 2.6) + .09 * noise(x * 1.9, y * 1.9, 6) + .04 * noise(x * 5, y * 5, 2);
   return { face, DOWN, UP, chan, mid, crack, POCKET, PORES, hall, soil, BORDER, G0, LOWS, X: [-15, 26], Y: [-42, -.25] };
 })();
 // The wall of the cut from the surface down past the last roots, a body worked out in a grid (as the hall is: sets/crumbs.js): crumbs with holes between them above, dense and cracked below, an old worm's channel
@@ -229,7 +231,7 @@ const CUTTING = (() => {
 // bodies (CUTTING, above); the rest of the trench and of the plot are plain sheets that begin behind them. On it: clods, straw, our grain among the others, the rain; in it: sand, and the water that takes our atom down.
 //   ground_... nothing of its own: the rain (sky_rain) wets it, the grain melts by MARK.land, melt, gone; trial_open  0 to 1: how far the long trench before the fed plots stands open (before that the cut is only as wide as our plant's own hole)
 SETS.ground = function (K) {
-  const { THREE } = K, set = K.newSet('ground'), f = FX.of(set), L = TRIP.level(set, SETS.ground.world), R = FORM.rng(17), { PIT, GRAIN } = WORLD, CM = 100, { sm, mix, noise, fbm } = FORM, G0 = EDGE.G0, OUT = CUTTING.out, height = CUTTING.height;
+  const { THREE } = K, set = K.newSet('ground'), f = FX.of(set), L = TRIP.level(set, SETS.ground.world), R = FORM.rng(17), { PIT, GRAIN } = WORLD, CM = 100, { sm, mix, noise, fbm } = FORM, G0 = EDGE.G0, OUT = CUTTING.out, height = CUTTING.height, { DAPPLE } = EARTH;
   // ---- how wet: x how far down the rain has come (cm), y how far the head of the water in the channel has, z how full of water it is all over, w how much of it stands on the crumbs still
   const uWet = CUTTING.uWet, uRain = { value: new THREE.Vector4(0, 0, 0, 0) }, wetU = { uWet, uRain }, wetH = 'uniform vec4 uWet, uRain;', LAG = 'attribute float aLag; varying float vLag;';
   const IN = 'float n1 = eaH * 0.8; wet = max(max(smoothstep(0.0, 1.2, ep.y - uWet.x + n1), smoothstep(0.0, 0.45, ep.y - uWet.y - vLag + n1)), uWet.z); film = wet * uWet.w * smoothstep(0.05, -0.20, eaH);';
@@ -252,7 +254,7 @@ SETS.ground = function (K) {
       m.emi += in0 * (vec3(0.62, 0.70, 0.78) * sky * mix(mix(0.22, 0.9, line), 1.0, run) * (0.10 + 0.55 * ew * ew) + vec3(0.0004, 0.0016, 0.0042) * run * exp(-d * 0.45) * uRun.w * flat0);
       if (k == 4) m.emi += vec3(0.030, 0.018, 0.055) * in0 * (1.0 - run) * (1.0 - uRun.w); } } m.sun *= vDap;`;
   { const m = EARTH.solid(set, { geo: OUT.wall, uniforms: Object.assign({ uRun, uLev }, wetU), head: 'varying float vLag, vDap; varying vec3 vWat; uniform vec4 uWet;', fhead: `uniform vec4 uRun; uniform float uLev[5]; const vec2 PO[5] = vec2[5](${MOUTH});`, vhead: 'attribute float aLag; attribute vec3 aWat; uniform vec4 uRun;', move: `vLag = aLag; vWat = aWat;
-    /* (the sun comes through the wheat: slow patches of light and shade) */ vDap = mix(0.30, 1.12, smoothstep(-0.055, 0.060, textureLod(uVol, vec3(p.x * 0.017 + 0.004 * sin(uRun.x * 0.7), p.y * 0.013, 0.37), 2.6).a + 0.5 * textureLod(uVol, vec3(p.x * 0.041, p.y * 0.030, 0.81), 2.0).a - 0.75));`, wet: IN, over: OVER, earth: { wet: 1 } }); FORM.mesh(set, OUT.wall, m, 'wall', 3); FORM.mesh(set, OUT.small, m, 'small', 3); }
+    /* (the sun comes through the wheat: slow patches of light and shade) */ vDap = mix(0.30, 1.12, smoothstep(-0.055, 0.060, ${DAPPLE('p.xy', 'uRun.x')}));`, wet: IN, over: OVER, earth: { wet: 1 } }); FORM.mesh(set, OUT.wall, m, 'wall', 3); FORM.mesh(set, OUT.small, m, 'small', 3); }
   FORM.mesh(set, OUT.top, EARTH.solid(set, { geo: OUT.top, uniforms: topU, head: wetH + ' uniform vec3 uG0;', wet: ON }), 'top', 3);
   // ---- the rest of the trench's side: a sheet that steps back behind the wall, and the other sides of the hole and its floor; the plot beyond
   const spread = (t, k, a) => a * Math.sinh(t * k) / Math.sinh(k), inside = (x, y) => Math.min(x - EDGE.X[0], EDGE.X[1] - x, y - EDGE.Y[0]), side = FORM.grid(96, 40, (u, v) => { const x = Math.max(PIT[0] * CM, Math.min(PIT[1] * CM, 5.5 + spread(2 * u - 1, 4.4, 560))), y = -75 * Math.pow(v, 1.25), q = inside(x, y); return [x, y - (v < .01 ? -.2 + .1 * noise(x * .7, 1, 1) : 0), EDGE.face(x, y) + .4 * fbm(x * .21, y * .21, 7, 3) - .5 * sm(.5, 1.6, q) - 2.6 * sm(1.4, 3.5, q)]; });
