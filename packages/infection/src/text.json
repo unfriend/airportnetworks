@@ -84,7 +84,7 @@
     "ride.spring.say": {"en":"In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one."},
     "ride.eight": {"en":"<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion."},
     "ride.eight.say": {"en":"And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion."},
-    "ride.credits": {"en":"Dynein, which carries the flu's bubbles in cells in a dish, the acid's spring and the fused skins are drawn after measured structures; the pace is not."},
+    "ride.credits": {"en":"Seen in cells in a dish: Lakadamyali et al., <i>PNAS</i> 100:9280 (2003). The spring: Benton et al., <i>Nature</i> 583:150 (2020). Shapes from the Protein Data Bank; the pace is ours."},
     "copy.title": {"en":"The copy room"},
     "copy.gate": {"en":"The nucleus has <b>gates</b>. The threads carry the right pass."},
     "copy.gate.say": {"en":"They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one."},

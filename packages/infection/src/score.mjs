@@ -54,7 +54,7 @@ export const LINES = [
   ["ride.acid", "On the way the bubble <b>turns sour</b>.", "On the way, the bubble turns sour. That's meant for digesting. But the virus has been waiting for exactly that.", 0.7, 6.74],
   ["ride.spring", "In the acid the hooks <b>spring open</b> and pull the two skins into one.", "In the acid, its hooks spring open, like a pocket knife. They grab the wall of the bubble, fold back, and pull the two skins together, until they're one.", 1.4, 8.9],
   ["ride.eight", "<b>Eight threads</b> slip out: all its genes, {0} letters. Yours: three billion.", "And out slip eight short threads. That's all its genes. The whole plan of a flu virus is about thirteen thousand letters long. Yours has three billion.", 1.4, 9.11],
-  ["ride.credits", "Dynein, which carries the flu's bubbles in cells in a dish, the acid's spring and the fused skins are drawn after measured structures; the pace is not.", "", 0, 0],
+  ["ride.credits", "Seen in cells in a dish: Lakadamyali et al., <i>PNAS</i> 100:9280 (2003). The spring: Benton et al., <i>Nature</i> 583:150 (2020). Shapes from the Protein Data Bank; the pace is ours.", "", 0, 0],
   ["copy.title", "The copy room", "", 0, 0],
   ["copy.gate", "The nucleus has <b>gates</b>. The threads carry the right pass.", "They're heading for the nucleus, where your cell keeps its own genes. It's guarded by gates, and those only let in what carries the right pass. Our eight threads carry one.", 1.6, 9.62],
   ["copy.work", "Inside they are <b>copied</b>, over and over.", "In here, they get copied, over and over. And your cell reads the copies, as if they were its own orders. From now on, it builds viruses.", 1.0, 8.55],

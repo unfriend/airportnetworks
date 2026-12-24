@@ -318,7 +318,7 @@ else { vec3 q = N; vec4 g = texture(uGrain, vec3(vec2(atan(q.x, q.z) * 0.62 + vT
   const mood = { top: '#22474a', low: '#0d1e21', pool: '#3a7577', size: 1.0, up: .26 };
   return Object.assign(set, { params: { cell_ride: 0, cell_acid: 0, cell_melt: 0, cell_go: 0, cell_full: 0, trip_at: 0 }, mood,
     update(S, t) {
-      if (!L.put(S)) return;
+      if (!L.put(S)) return; f.uDeep.value = 1;
       const at = S.trip_at || 0, P = TRIP.pose(at), W0 = L.w * 1e6, fx = (P.f[0] - L.o.at[0]) * 1e6, fy = (P.f[1] - L.o.at[1]) * 1e6, fz = (P.f[2] - L.o.at[2]) * 1e6, u = S.cell_ride, acid = S.cell_acid, melt = S.cell_melt, go = even(c01(S.cell_go * 2));
       U.uFoc.value.set(fx, fy, fz, W0);
       // the walk
