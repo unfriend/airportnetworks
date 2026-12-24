@@ -35,12 +35,23 @@ def grow(S, start, way, line, count, taken, r, gap=11.2, units=2):
 def row(L): return [[round(float(x), 2) for x in c] + quat(R)[:4] for c, R in L]
 def meshes():
     A, S = spool(); H = A[~np.isin(A.c, ['I', 'J'])]; D = A[np.isin(A.c, ['I', 'J'])]; hc = {c: lin(h) for c, h in zip('ABCDEFGH', ['#8d7fbf', '#7a86bd', '#a286b6', '#86759f'] * 2)}; out = {}
-    for k, nh, nd, B in (('nuc', 560, 1240, 1.4), ('nucl', 90, 250, 1.0)):
-        lo = k == 'nucl'; a = skin(H, nh, .8, .10, grow=1.05, nsoft=.5, soft=.2 if lo else .42); paint(a, H, lambda A: np.array([hc[c] for c in A.c]), .5, .6); b = skin(D, nd, B, .1 if lo else .07, grow=1.35 if lo else 1.0, soft=.12 if lo else .42); paint(b, Atoms(D.x, np.where(D.c == 'I', 'C', 'D'), D.r, D.n, D.m, D.e), dna_col, .5, .5); light(a, [b], rays=128); light(b, [a], rays=128); m = join([a, b]); m.set(key=1.0); out[k] = m
+    for k, nh, nd, B in (('nuc', 560, 1240, 1.4),):
+        lo = False; a = skin(H, nh, .8, .10, grow=1.05, nsoft=.5, soft=.2 if lo else .42); paint(a, H, lambda A: np.array([hc[c] for c in A.c]), .5, .6); b = skin(D, nd, B, .1 if lo else .07, grow=1.35 if lo else 1.0, soft=.12 if lo else .42); paint(b, Atoms(D.x, np.where(D.c == 'I', 'C', 'D'), D.r, D.n, D.m, D.e), dna_col, .5, .5); light(a, [b], rays=128); light(b, [a], rays=128); m = join([a, b]); m.set(key=1.0); out[k] = m
     I = ideal()
-    for k, tris, B, h in (('cord', 330, 1.5, .06), ('cordl', 84, 1.0, .09)):
+    for k, tris, B, h in (('cord', 330, 1.5, .06),):
         w = I[(I.r >= -4) & (I.r < UNIT + 4)]; m = skin(w, int(tris * 29 / 21), B, h, soft=.36 if k == 'cord' else .15, grow=1.0 if k == 'cord' else 1.3); paint(m, w, dna_col, .5, .5); light(m, rays=96, reach=1.2); m.set(key=1.0); z = m.pos[:, 2] / RISE; out[k] = cut_mesh(m, (z > -.75) & (z < UNIT - .25)); say(f'   {k}', out[k].tris)
-    return out, S
+    # from further off: a drum with a round cord in its 1.65 turns, and a square rod with a twist
+    hub = tube(np.array([[0, y, 0] for y in (-2.3, -2.1, 2.1, 2.3)]) @ axle(S).T, [.1, 2.9, 2.9, .1], 8, '#8478b4'); out['nucl'] = join([hub, tube(S[2:-2:5], 1.0, 4, '#e0bd84', cap=False)]); L = UNIT * RISE
+    out['cordl'] = tube(np.array([[0, 0, z] for z in np.linspace(-.1, L + .1, 7)]), 1.0, 4, '#e0bd84', twist=2 * np.pi / 3.57, cap=False); say('   from afar', out['nucl'].tris, out['cordl'].tris); return out, S
+def axle(S): c = S - S.mean(0); y = norm(np.linalg.svd(c)[2][2]); x = norm(np.cross(y, [.3, .2, 1])); return np.stack([x, y, np.cross(x, y)], 1)
+def tube(P, r, n, col, twist=0, cap=True):
+    P = np.asarray(P, float); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = norm(np.cross(t[0], [.31, .9, .2])); V, N, I = [], [], []; r = np.broadcast_to(r, len(P)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    for i in range(len(P)):
+        u = norm(u - t[i] * (u @ t[i])); w = np.cross(t[i], u)
+        for j in range(n): a = 2 * np.pi * j / n + twist * s[i]; q = np.cos(a) * u + np.sin(a) * w; V.append(P[i] + r[i] * q * (1 + (.25 * np.cos(2 * np.pi * j / n) if twist else 0))); N.append(q)
+        if i < len(P) - 1:
+            for j in range(n): a, b = i * n + j, i * n + (j + 1) % n; I += [[a, b, a + n], [b, b + n, a + n]]
+    m = Mesh(np.array(V), np.array(I), np.array(N)); m.set(col=np.tile(lin(col), (len(V), 1)), ao=.75, key=1.0); return m
 def threads(S, seed=5):
     """The one in the middle, bare for 30 nm to either side of the gene, and those further off (each a drawn line the chain follows)"""
     r = rng(seed); near = [np.array([0, y, 0.]) for y in range(-34, 35, 8)]; N, D = [], []; unit = UNIT * RISE; BARE = 4
