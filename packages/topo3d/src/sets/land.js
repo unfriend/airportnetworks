@@ -28,13 +28,14 @@ function landOf(K, set, file, pre, H, UM) {
     for (let k = 0; k < nJ; k++) { const a = root(own[joins[5 * k + 1]]), b = root(own[joins[5 * k + 2]]), c = n + k; up[a] = up[b] = c; when[c] = joins[5 * k]; size[c] = size[a] + size[b]; kid[c] = size[a] >= size[b] ? [a, b] : [b, a]; where[2 * c] = joins[5 * k + 3]; where[2 * c + 1] = joins[5 * k + 4]; } }
   const hue = LAND_COL.map(LK.rgb), col = new Uint8Array(n + nJ); { const r = K.rng(4); for (let c = n + nJ - 1; c >= n; c--) { const [a, b] = kid[c]; col[a] = col[c]; col[b] = (col[c] + 1 + Math.floor(r() * (hue.length - 1))) % hue.length; } }
   const lake = Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0));
+  const swell = x => 2.16 * Math.exp(-x) * (1 - Math.exp(-2.86 * x));   // (up in a few frames, then slowly down: at once it was a blink)
   let lakeR = -1, lakeJ = 1;   // (jn: how much two lakes light up as they join: not when the water falls again, where that light would come slowly and go at once)
   function dye(r, jn = 1) {
     if (r === lakeR && jn === lakeJ) return; lakeR = r; lakeJ = jn;
     for (let i = 0; i < n; i++) {
       let q = i, c = hue[col[i]], x = c[0], y = c[1], z = c[2], last = 0;
       while (up[q] >= 0 && when[up[q]] <= r) { q = up[q]; const d = hue[col[q]], k = clamp((r - when[q]) / (.35 + .07 * when[q]), 0, 1), s = k * k * (3 - 2 * k); x += (d[0] - x) * s; y += (d[1] - y) * s; z += (d[2] - z) * s; last = when[q]; }
-      lake[i].set(x, y, z, last ? jn * Math.exp(-(r - last) / (.25 + .05 * last)) : 0);
+      lake[i].set(x, y, z, last ? jn * swell((r - last) / (.25 + .05 * last)) : 0);
     }
   }
 
@@ -128,9 +129,9 @@ void main() {
   vec3 vo = normalize(vV); vec3 T = exp(-max(dep, 0.) * uGrow * (1. + 1. / max(.42, sqrt(1. - (1. - vo.y * vo.y) * .565))) * vec3(.125, .034, .026)); vec3 deep = vLk.rgb * (.030 + .085 * exp(-max(dep, 0.) * .10)) + vec3(.002, .006, .014);
   c = mix(c, c * T + deep * (1. - T.r), wet);
   float gn = exp(-d * .62) * .95, gw = .10 * exp(-d * .16); c += ((mix(vec3(.10, .72, .66), vLk.rgb, uGrow) + .10) * gn + vec3(.24, .46, .62) * gw) * uLamp * mix(mix(.25, .8, uBare), 1., uGrow) * (.35 + .9 * alb) * mix(vec3(1.), T, wet) * (1. + 1.4 * vLk.w * wet);
-  { float tied = (1. - smoothstep(.0, .35, uR - esc)) * (1. - wet) * smoothstep(9., 13., uR) * uIsle; c *= mix(vec3(1.), vec3(.34, .36, .50), tied); }   // (what is dry but still hangs on the edge of the piece lies in dusk)
+  { float tied = (1. - smoothstep(.0, 1.1, uR - esc)) * (1. - wet) * smoothstep(9., 13., uR) * uIsle; c *= mix(vec3(1.), vec3(.34, .36, .50), tied); }   // (what is dry but still hangs on the edge of the piece lies in dusk)
   // an island: what the water has closed round
-  float isl = smoothstep(.0, .35, uR - esc) * (1. - wet) * step(.05, uR) * uIsle; c += isl * vec3(1.0, .46, .10) * (.022 + 1.3 * exp(-(h - uR) / .55) + .20 * exp(-(h - uR) / 3.5) + .5 * exp(-(uR - esc) / .5) * exp(-(h - uR) / 6.)) * (.3 + .7 * alb);
+  float isl = smoothstep(.0, 1.1, uR - esc) * (1. - wet) * step(.05, uR) * uIsle; c += isl * vec3(1.0, .46, .10) * (.022 + 1.3 * exp(-(h - uR) / .55) + .20 * exp(-(h - uR) / 3.5) + .5 * exp(-(uR - esc) / .5) * exp(-(h - uR) / 6.)) * (.3 + .7 * alb);
   if (uPlA > .001) { vec2 ba = uPl.zw - uPl.xy, pa = vO.xz - uPl.xy; float k = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.), e = length(pa - ba * k), pw = max(fx * 1.1, .20), on = step(k, uPlA), ln = 1. - smoothstep(pw, pw * 2.2, e), tk = (1. - smoothstep(pw, pw * 2.2, abs(fract(h / 5. + .5) - .5) * 5.)) * (1. - smoothstep(2., 2.4, e)); c = mix(c, vec3(1.5, .86, .28), max(ln, tk) * on * .92); c += vec3(1., .55, .16) * (.10 * exp(-e * .55) + 1.2 * exp(-e * .7) * exp(-abs(k - uPlA) * 60.) * step(uPlA, .999)) * on; }
   gl_FragColor = fin(dyed(c), 1.);
 }`;
