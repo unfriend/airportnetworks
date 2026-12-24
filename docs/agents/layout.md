@@ -672,6 +672,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/topo3d/` - *The living tissue* (Experiments): `topo` remade; `src/README.md`, `src/models/` (offline).
 - `packages/qubits3d/` - *The coldest map* (Experiments): `qubits` remade; `src/README.md`, `src/test-walk.mjs`.
 - `packages/endo3d/` - *Down to the roots* (Experiments): `endo` remade; `src/README.md`, `src/models/` (offline).
+- `packages/cdk5live/` - *The living neuron* (Experiments): `cdk5` remade; `src/README.md`, `src/models/` (Python, offline).
+- `packages/pet3d/` - *The living body* (Experiments): `pet` remade; `src/README.md`, `src/models/` (offline).
+- `packages/micro3d/` - *The living city* (Experiments): `micro` remade; `src/README.md`, `src/models/` (offline).
+- `packages/mutation3d/` - *One wrong letter* (Experiments): `mutation` remade; `src/README.md`, `src/models/` (offline).
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes

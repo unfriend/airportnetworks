@@ -46,6 +46,10 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `topo3d` | The living tissue | Experiments; a remake of `topo` |
 | `qubits3d` | The coldest map | Experiments; a remake of `qubits`; American spelling |
 | `endo3d` | Down to the roots | Experiments; a remake of `endo` |
+| `cdk5live` | The living neuron | Experiments; a remake of `cdk5` |
+| `pet3d` | The living body | Experiments; a remake of `pet` |
+| `micro3d` | The living city | Experiments; a remake of `micro` |
+| `mutation3d` | One wrong letter | Experiments; a remake of `mutation` |
 | `drawlab` | Draw lab: hidden balls | Experiments |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Experiments; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Experiments |
