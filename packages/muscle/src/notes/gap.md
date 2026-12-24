@@ -31,7 +31,8 @@ be seen; a wedge is cut out of it through both pockets. **Both entries were solv
 land are carbachol's shape in its own two places, drawn 1.8 times too large. "Resting" is the depositors' word for 10VS, not a state without any ligand.
 
 Drawn, after the micrographs: everything else. The folds are grown (slits that keep clear of each other, bend and fork), the bud, its bubbles, bars,
-mitochondria, threads, the felt of the basal lamina, the glial cap, the nerve. The myofibrils, mitochondria and nucleus on the cut face are painted. The
+mitochondria, threads, the felt of the basal lamina, the glial cap, the nerve. The ending seen from outside (twelve flat swellings, 2 to 4 micrometres, each sunk in a bed of its own in the fibre and joined by
+thin branches that lie on it, under a thin film of the glial cell) follows scanning micrographs of junctions; how the branches run is ours. The myofibrils, mitochondria and nucleus on the cut face are painted. The
 double skins (heads and tails of the fats), the beads of the bars and the grain in the bubbles are drawn to be read, not counted. How a bubble's skin joins
 the nerve's (neck, wide mouth, flat) follows the usual picture of fusion; real ones may also close again.
 
@@ -54,17 +55,22 @@ the nerve's (neck, wide mouth, flat) follows the usual picture of fusion; real o
 
 ## How the set works, where it is not plain
 
-- The cut is the plane z = 0 of the model. The knife is `uKnife`: the skins are cut in the shader, the painted face travels with it, the inside is there all along.
+- The cut is the plane z = 0 of the model. It opens out of the front swelling of the ending, the one it goes through: first the raised rim round that bed goes down (`uRim`, until `OPENS`), then the hole
+  grows from it to its last size (`uReach`, `gCut`); the skins are cut in the shader, the painted face travels with it, the inside is there all along. What stands behind and above the open cut goes dark
+  and dull (`uBack`).
+- As we leave (`gap_go`) the nerve, its ending and the parts of the fibre that the next scene's fibre does not have sink into the backdrop, before the next scene stands there (`uEnds`).
 - The set changes its own size (25 times at the cut, 10 times more at one crest), since the camera and the headset's scale do not go that far.
 - The opening bubbles are one sheet shaped in the vertex shader from `gap_let` alone (finer for the three we watch); so is every dot of the messenger. Seeking works.
 - Coarse receptors get their five parts in the pixel shader (`FIVES`), from colours measured on the full one.
 - The joins. From `cord`: nothing is faded across. Both sets draw the same place, cord dims under a bluish light at the ending, and in one frame its things are
-  off and ours on (`shown`, the light `flash`; cord's half is in `sets/cord.js`, `ga`). To `sarco`: the nerve is out of the picture before, and the fibre's
+  off and ours on (`shown`, the light `flash`; cord's half is in `sets/cord.js`, `ga`). To `sarco`: the nerve has faded before (113.0 to 113.7 s), and the fibre's
   right part repeats the stretch 76.8 micrometres back, so that it equals sarco's where the two change over.
 - Made cheap for a view that fills the headset: no pixel works out noise. The fibre's skin is one repeating picture (`SETS.gap.skin`, 1024 x 512, made at the
   load off the page's thread; its slow unevenness, the mint haze and the front of the light are worked out at the mesh's points). At most three texture reads a pixel.
 - The fibre, the painted face and the nerve's outside are each two meshes (`split`): only the triangles that cross the cut's edge throw pixels away, and what a
   finished cut has taken away is not drawn. `renderOrder` runs from the front backwards. The inside's cut edges are a mesh of their own.
+- Only the few triangles round the one channel make room for it by throwing pixels away (`aroundHole`, meshes of their own, drawn while the room is open): the large walls keep the card's early look at
+  depth. While the one channel is before us and the rest is dark (`dark`), the 18 nearest channels are drawn in full and the three bubbles in their coarser sheet; dots that are gone are not drawn (`stays`).
 - The painted face ends on the skin where the skin really is: how far it stands off the cylinder is kept with each point of the face (`skinOff` in the generator).
 
 ## What is weak

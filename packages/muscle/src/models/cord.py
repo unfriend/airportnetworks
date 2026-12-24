@@ -1,7 +1,7 @@
 # The spinal cord, one of its motor neurons, the nerve and (cord_belly.py) the biceps cut across of "The living muscle" (set `cord`): every mesh and picture, offline.
 # Then models/cord.mjs packs them into data/cord.bin. What is measured and what is drawn: notes/cord.md.
 #   python -m venv v && v/bin/pip install numpy scipy scikit-image trimesh embreex numba fast_simplification pillow
-#   CORD_SRC=<folder with 3d-vh-m-spinal-cord.glb> CORD_ARM=<isa_BP3D_4.0_obj_99.zip, see cord_belly.py> CORD_OUT=<a scratch folder> v/bin/python packages/muscle/src/models/cord.py [stage ..]      (no stage: all, about 20 minutes)
+#   CORD_SRC=<folder with 3d-vh-m-spinal-cord.glb> CORD_ARM=<isa_BP3D_4.0_obj_99.zip, see cord_belly.py> CORD_HAND=<parts.pkl, a step of arm.py's> CORD_OUT=<a scratch folder> v/bin/python packages/muscle/src/models/cord.py [stage ..]      (no stage: all, about 20 minutes)
 # 3d-vh-m-spinal-cord.glb: Human Reference Atlas, spinal cord, male, v1.1 (Browne, Schlehlein; HuBMAP), CC BY 4.0, https://purl.humanatlas.io/ref-organ/spinal-cord-male
 #
 # Two sets of lengths. S, the slice: as it stands at the neck (13.4 mm = 0.52), x to the body's front, y up out of the cut, z to its right side, (0, 0, 0) the middle of the
@@ -191,7 +191,7 @@ def face():
     # white matter: warm ivory, a little uneven; the back columns a shade warmer; near the skin rosier
     n1, n2, n3 = fbm(P * 22, 31, 4), fbm(P * 90, 32, 3), fbm(P * 420, 33, 3)
     oi = cKDTree(O).query(P.reshape(-1, 2), workers=2)[1].reshape(NX, NZ); arc = np.r_[0, np.cumsum(np.hypot(*np.diff(O, axis=0).T))][oi]; arc = ndi.gaussian_filter(arc, 2.5); ray = (fbm(np.stack([arc * 150 + 1.5 * n2, do * 26], -1), 41, 4) - .5) * np.exp(-np.maximum(do, 0) / .055); w = np.array([.905, .845, .740]) * (1 + .07 * (n1 - .5) + .04 * (n2 - .5) + .08 * (n3 - .5) + .16 * ray)[..., None]; back = ss(.60, .48, v) * ss(.40, .28, u); w *= 1 - back[..., None] * np.array([.008, .024, .050])
-    y = np.array([.680, .560, .520]) * (1 + .16 * (n1 - .5) + .12 * (n2 - .5) + .12 * (n3 - .5))[..., None]; y = y * (1 - gel[..., None]) + np.array([.775, .665, .630]) * gel[..., None]
+    y = np.array([.625, .500, .468]) * (1 + .16 * (n1 - .5) + .12 * (n2 - .5) + .12 * (n3 - .5))[..., None]; y = y * (1 - gel[..., None]) + np.array([.775, .665, .630]) * gel[..., None]
     # the horns' middle is redder (more vessels), its edge paler (more wrapped fibres)
     core = ss(.002, .016, dg); y *= 1 + (core[..., None] - .5) * np.array([.015, -.10, -.10])
     c = w * (1 - g[..., None]) + y * g[..., None]
@@ -254,9 +254,9 @@ def face():
         if r > .001: L += star(p, r, R, n=4, reach=4)
     small = ndi.gaussian_filter(np.maximum(draw(L), draw([], dots=D)), .5); c = c * (1 - .45 * small[..., None]) + np.array([.90, .73, .60]) * .45 * small[..., None]
     # relief: the white swells a little over the grey as it does in a fresh cut, falls off to the skin; partitions and vessels lie in furrows. Lit once from the studio's key
-    h = -.0022 * ss(-.004, .006, dg) - .0040 * np.exp(-np.maximum(do, 0) / .0035) - .0006 * sept + .00022 * root + .00035 * big + .0016 * (n1 - .5) + .0005 * (n2 - .5) + .00016 * (n3 - .5) + .00012 * felt - .0002 * red + .0007 * ray * (1 - g)
+    h = -.0050 * ss(-.0085, .0085, dg) - .0040 * np.exp(-np.maximum(do, 0) / .0035) - .0010 * sept + .00034 * root + .00035 * big + .0016 * (n1 - .5) + .0005 * (n2 - .5) + .00016 * (n3 - .5) + .00012 * felt - .0002 * red + .0007 * ray * (1 - g)
     px = (PX[1] - PX[0]) / NX; gx, gz = np.gradient(ndi.gaussian_filter(h, .8), px); K = RS.T @ KEY; n = np.stack([-gx, np.ones_like(gx), -gz], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); lit = (n @ K) / K[1]
-    c *= np.clip(1 + .62 * (lit - 1), .45, 1.35)[..., None]; c *= (.80 + .20 * ss(0, .010, do))[..., None]
+    c *= np.clip(1 + .80 * (lit - 1), .40, 1.40)[..., None]; c *= (.80 + .20 * ss(0, .010, do))[..., None]
     # what lies outside the outline takes the colour of the nearest place inside it (the picture is read a little past the edge)
     i = ndi.distance_transform_edt(do < .0006, return_distances=False, return_indices=True); c = c[i[0], i[1]]; g = g[i[0], i[1]]
     c = np.clip(c, 0, 1); save('height', h.astype('f4')); Image.fromarray(np.dstack([(255 * c + .5).astype('u1'), (255 * np.clip(g, 0, 1) + .5).astype('u1')]), 'RGBA').save(os.path.join(OUT, 'cut.png'))
@@ -395,8 +395,9 @@ BETA = 55.0                                                         # how the cu
 def turnW():                                                        # W to the world there: -x along the normal, y (the arm's front) to us and down, z to the left
     b = np.radians(BETA); n = np.array([0, np.sin(b), np.cos(b)]); y = np.array([0, -np.cos(b), np.sin(b)]); return np.stack([-n, y, np.cross(-n, y)], 1)
 KN, PN = .235, np.array([XF, .30, .45])                             # near the bundles: how large, and which place of W is at the world's (0, 0, 0)
-KW, PW = .0172, np.array([XF, -4.6, .3])                             # the whole of the cut
+KW, PW = .0262, np.array([XF, -1.9, 1.0])                            # the biceps' cut face, with the bone over it
 KA, PA_ = .0150, np.array([.14, -.46, .06])                         # and as it stands under the slice of the cord, for the view of everything
+PA_ = PA_ + KA * (turnW() @ (PW - np.array([XF, -4.6, .3])))         # (the arm's middle stands there, whatever place the wide picture draws together round)
 def L2W(q): return OW() + np.asarray(q, float) @ RS.T               # the cut's own frame at W's size: (to the front, up out of the cut, to the right side), from the cell
 @once
 def exitL(): e = exit_place(); return (e[0] - CELL[0]) * KZ, (e[1] - CELL[1]) * KZ
@@ -480,24 +481,46 @@ def body():
     m = flesh(cell_mesh(B, D, .0044, 18500, 81), 82); m['p'] = m['p'] + Q[0]; put('cell', m)
     # knobs of other cells on it: all over the body and the thick branches, thinner further out
     a = .5 * np.linalg.norm(np.cross(m['p'][m['f'][:, 1]] - m['p'][m['f'][:, 0]], m['p'][m['f'][:, 2]] - m['p'][m['f'][:, 0]]), axis=1); T = m['f'][R.choice(len(a), 60000, p=a / a.sum())]; u = R.random((len(T), 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); W = np.c_[1 - u.sum(1), u]; p = (m['p'][T] * W[..., None]).sum(1); n = unit((m['n'][T] * W[..., None]).sum(1)); fa = (m['far'][T] * W).sum(1); out = []; tree = []; rad_ = []
-    crowd = noise(p * 13, 88) * .55 + noise(p * 31, 89) * .45; crowd = np.argsort(np.argsort(crowd)) / len(crowd); size = np.exp(R.normal(0, .54, len(p)))
+    # small swellings strung on fine branches that creep over the skin, several branches together; then crowds of single ones; much of the skin is left bare
+    skin_ = cKDTree(m['p']); ok = lambda q: np.hypot(q[0], q[2]) < .54 and not (q[0] > .10 and np.linalg.norm(q - np.array([.2, -.066, .004])) < .11); strings = []; homes = []
+    def place_(q, nn, r, f, gap_=.9):
+        if tree and np.min(np.linalg.norm(np.array(tree) - q, axis=1) - gap_ * (r + np.array(rad_))) < 0: return False
+        tree.append(q); rad_.append(r); out.append([*(q - nn * r * .18), r, *nn, f]); return True
+    for j in range(4000):
+        if len(homes) >= 24: break
+        if ok(p[j]) and n[j][1] > -.35 and fa[j] < .55 and all(np.linalg.norm(p[j] - h_) > .075 for h_ in homes): homes.append(p[j])
+    for h_ in homes:
+        d0 = unit(R.normal(size=3))
+        for b_ in range(3):
+            q = h_ + R.normal(0, .016, 3); d = unit(d0 + R.normal(0, .45, 3)); P_ = []
+            for t in range(int(R.integers(20, 38))):
+                k = skin_.query(q, 4)[1]; nn = unit(m['n'][k].mean(0)); q = q - nn * ((q - m['p'][k].mean(0)) @ nn); P_.append((q, nn, m['far'][k[0]])); d = d - nn * (d @ nn); d = unit(unit(d) + R.normal(0, .20, 3)); q = q + d * .0060
+            C_ = np.array([v_[0] for v_ in P_]); N_1 = np.array([v_[1] for v_ in P_])
+            for _ in range(3): C_[1:-1] = (C_[:-2] + 2 * C_[1:-1] + C_[2:]) / 4
+            strings.append((C_, N_1)); t = R.integers(1, 3)
+            while t < len(P_):
+                r = float(np.clip(.0030 * np.exp(R.normal(0, .28)), .0019, .0048))
+                if ok(C_[t]): place_(C_[t] + N_1[t] * r * .30, N_1[t], r, P_[t][2])
+                t += int(R.integers(2, 5))
+            for _ in range(5):                                          # (a small crowd at its end)
+                e_ = C_[-1] + R.normal(0, .008, 3); k = skin_.query(e_)[1]; r = float(np.clip(.0032 * np.exp(R.normal(0, .3)), .0019, .0052)); ok(m['p'][k]) and place_(m['p'][k] + m['n'][k] * r * .1, m['n'][k], r, m['far'][k])
+    print('  on strings', len(out)); crowd = noise(p * 15, 88) * .6 + noise(p * 37, 89) * .4; crowd = np.argsort(np.argsort(crowd)) / len(crowd); size = np.exp(R.normal(0, .36, len(p)))
     for j in range(len(p)):
-        c_ = crowd[j]; r = np.clip(.0040 * size[j] * (.70 + .6 * c_), .0015, .0130); gap_ = .92 + 9 * max(0, .60 - c_) ** 1.1 + 1.2 * fa[j]
-        if c_ < .30 or np.hypot(p[j][0], p[j][2]) > .56 or p[j][0] > .10 and np.linalg.norm(p[j] - np.array([.2, -.066, .004])) < .11: continue
-        if tree and np.min(np.linalg.norm(np.array(tree) - p[j], axis=1) - gap_ * .90 * (r + np.array(rad_))) < 0: continue
-        tree.append(p[j]); rad_.append(r); out.append([*(p[j] - n[j] * r * .10), r, *n[j], fa[j]])
-        if len(out) >= 1250: break
+        c_ = crowd[j]; r = float(np.clip(.0025 * size[j] * (.8 + .4 * c_), .0014, .0050))
+        if c_ < .74 and R.random() > .012 or not ok(p[j]): continue
+        place_(p[j], n[j], r, fa[j], .95 + 1.0 * fa[j])
+        if len(out) >= 1400: break
     save('knobs', np.array(out)); print('  knobs', len(out))
     # threads that bring some of them, over the hollow's side and along a branch
     L = []; kn = np.array(out)
-    big = np.flatnonzero((kn[:, 3] > .0046) & (kn[:, 5] > -.2)); take = [big[0]]; skin_ = cKDTree(m['p'])
-    while len(take) < 46: d = np.min(np.linalg.norm(kn[big, None, :3] - kn[take][None, :, :3], axis=2), 1) * (.6 + .8 * R.random(len(big))); take.append(big[np.argmax(d)])
+    big = np.flatnonzero((kn[:, 3] > .0034) & (kn[:, 5] > -.2)); take = [big[0]]
+    while len(take) < 20: d = np.min(np.linalg.norm(kn[big, None, :3] - kn[take][None, :, :3], axis=2), 1) * (.6 + .8 * R.random(len(big))); take.append(big[np.argmax(d)])
     for i, e_ in enumerate(take):
-        if i >= 20:                                                 # a short one, that comes over the skin from beside it and sinks out of sight
-            e = kn[e_]; nn = e[4:7]; t1 = unit(np.cross(nn, R.normal(size=3))); q = e[:3] + nn * e[3] * .7; P_ = np.array([q, q + t1 * .016 + nn * .009, q + t1 * .045 + nn * .016 + R.normal(0, .006, 3), q + t1 * .085 + nn * .012 + R.normal(0, .012, 3), q + t1 * .125 - nn * .02 + R.normal(0, .02, 3)]); tt = np.linspace(0, 1, 15); P_ = cr(P_, 15); i_ = skin_.query(P_)[1]; P_ = m['p'][i_] + m['n'][i_] * (e[3] * .55 * (1 - tt) ** .5 + .0016 - .0060 * np.clip(tt - .8, 0, 1) / .2)[:, None]; P_[0] = q; P_[1:-1] = (P_[:-2] + 2 * P_[1:-1] + P_[2:]) / 4; L.append(loft(P_, np.maximum(.0004, e[3] * (.55 * np.exp(-tt / .06) + .26)) * (1 - .55 * tt), 4, c=np.array([.76, .63, .62]) * R.uniform(.82, 1.05), r=.5)); continue
         e = kn[e_]; h = np.arctan2(e[2], e[0]) + R.normal(0, .5); st = np.array([np.cos(h) * R.uniform(.40, .60), 0, np.sin(h) * R.uniform(.40, .60)]); st[1] = hollow(st[0], st[2]) + .004; w = [st - [0, .02, 0]]; side = unit(np.cross(e[:3] - st, [0, 1, 0])) * R.choice([-1, 1]) * R.uniform(.03, .09)
         for t in (.25, .5, .75): q = st * (1 - t) + e[:3] * t + side * np.sin(np.pi * t) + R.normal(0, .016, 3); q[1] = max(q[1], hollow(q[0], q[2]) + .006); w.append(q)
         w += [e[:3] + e[4:7] * .006 + R.normal(0, .008, 3), e[:3]]; L.append(loft(cr(np.array(w), 26), .0014 * (1 + 1.5 * ((np.arange(26) + i) % 7 == 3)), 5, c=np.array([.74, .62, .60]) * R.uniform(.8, 1.05), r=.5))
+    for i, (C_, N_1) in enumerate(strings):                               # the fine branches the small ones sit on
+        C_ = C_[::2]; N_1 = N_1[::2]; tt = np.linspace(0, 1, len(C_)); L.append(loft(C_ + N_1 * (.0012 - .0040 * np.clip(1 - tt / .10, 0, 1))[:, None], .00125 * (1 - .4 * tt), 3, c=np.array([.74, .62, .60]) * R.uniform(.8, 1.05), r=.5))
     # five others of its group, half in the tissue; each its own shape
     Rn = rng(45); N_ = []; lane = Q[::20][:, [0, 2]]; lane = lane[lane[:, 0] < 1.6]
     for _ in range(6000):
@@ -549,14 +572,28 @@ def cutmesh():
 # ------------------------------------------------------------------ the cord's side, its skins, its vessels, its roots (in the cut's own frame, W's size) --
 def S2L(p): p = np.asarray(p, float); return (p - np.array([CELL[0], 0, CELL[1]])) * KZ
 def rim_ring(): O = cord_shape(); i = load('edge'); return inset(RIM)[i], O[i]
+SLICE = .0443                           # how deep the slice is cut (S: 1.15 mm): what lies under it can sink away from it (sets/cord.js, uSl)
+def cut_apart(m):                                                  # a mesh that goes on through that cut, in two: what crosses it ends there, once on each side
+    p, f = m['p'], m['f']; low = p[f][:, :, 1].mean(1) < -SLICE; n = len(p); use = np.unique(np.r_[f[low].ravel() + n, f[~low].ravel()]); to = np.full(2 * n, -1); to[use] = np.arange(len(use)); g = np.where(low[:, None], f + n, f); o = {k: (np.r_[v, v][use] if isinstance(v, np.ndarray) and len(v) == n and k != 'f' else v) for k, v in m.items()}; o['f'] = to[g]; q = o['p'].copy(); u = use >= n; q[u, 1] = np.minimum(q[u, 1], -SLICE - .0003); q[~u, 1] = np.maximum(q[~u, 1], -SLICE + .0003); o['p'] = q; o['n'] = normals(o); return o
+def lid(ring, y, up, step=.013):                                   # a flat face over a cut, with a few places inside it
+    q = hex_grid([-.17, -.27], [.18, .27], step); q = q[din()(q) > .008]; V = np.r_[ring, q]; T = Delaunay(V).simplices; c = V[T].mean(1); T = T[_sd(np.ascontiguousarray(c), np.ascontiguousarray(ring), np.ascontiguousarray(np.roll(ring, -1, 0))) > 0]; x = V[T]; u, w = x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]; g = u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]; T = np.where(((g > 0) == up)[:, None], T[:, ::-1], T)[np.abs(g) > 1e-12]; return mesh(np.c_[V[:, 0], np.full(len(V), y), V[:, 1]], T, np.tile([0, 1. if up else -1., 0], (len(V), 1)))
+def tip():                                                         # the end of a little finger, as wide as it is (the hand of the set arm: MakeHuman's, CC0): stands beside the slice for its size
+    import pickle; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    d = pickle.load(open(os.environ['CORD_HAND'], 'rb'))['skin']; P, F, w, at_ = np.asarray(d['P'], float)[0], np.asarray(d['F']), np.asarray(d['weld']), np.asarray(d['at'], float); F = F[(at_[F][:, :, 2] < .2).all(1)]; E_ = w[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])]; G = coo_matrix((np.linalg.norm(P[E_[:, 0]] - P[E_[:, 1]], axis=1) + 1e-9, (E_[:, 0], E_[:, 1])), shape=(len(P), len(P))).tocsr(); G = G.maximum(G.T)
+    D = dijkstra(G, indices=w[9553], limit=44)[w]; F = F[np.isfinite(D[F]).all(1)]; a = P[(D > 8) & (D < 16)].mean(0) - P[(D > 24) & (D < 34)].mean(0); a = unit(a); use = np.unique(F); to = np.zeros(len(P), int); to[use] = np.arange(len(use)); p = P[use]; uv = at_[use, :2]; tone = np.asarray(Image.open(os.path.join(os.path.dirname(os.environ['CORD_HAND']), 'raw/hand-tone.webp')).convert('RGB')).astype(float) / 255; nail = tone[np.clip((uv[:, 1] * tone.shape[0]).astype(int), 0, tone.shape[0] - 1), np.clip((uv[:, 0] * tone.shape[1]).astype(int), 0, tone.shape[1] - 1), 1] > .5
+    c = p[(D[use] > 10) & (D[use] < 22)].mean(0); b = p[nail].mean(0) - c; b = unit(b - a * (a @ b)); R_ = np.stack([np.cross(a, b), a, b]); q = (p - c) @ R_.T; q[:, 1] -= q[:, 1].max(); q = q * (.524 / 13.59); m = mesh(q, to[F]); wide = np.ptp(p[(D[use] > 22) & (D[use] < 27)] @ R_[0]); print(f'  the finger: {wide:.1f} mm wide at its last joint; the nail has {nail.sum()} points; {np.ptp(q[:, 1]):.2f} long')
+    m['uv'] = uv; m['c'][:] = .8; m['r'][:] = .5; m['p'] = q * KZ; o = m['p'][m['f']]; 
+    if (np.cross(o[:, 1] - o[:, 0], o[:, 2] - o[:, 0]) * (o.mean(1) * [1, 0, 1])).sum() < 0: m['f'] = m['f'][:, ::-1]
+    m['n'] = normals(m); put('tip', m)
 def wall():
     E, O = rim_ring(); n = len(E); R = rng(60); ex = np.array(exit_place())
-    Y = np.array([0, -.0007, -.0019, -.0036, -.0062, -.0100, -.0155, -.0235, -.035, -.051, -.073, -.102, -.142, -.195, -.27]); Q = np.array([0, .45, .80, 1] + [1] * (len(Y) - 4)); c = O.mean(0); o = unit(O - E); V = []
+    Y = np.array([0, -.0007, -.0019, -.0036, -.0062, -.0100, -.0155, -.0235, -.034, -.0425, -.0440, -.0446, -.0461, -.058, -.075, -.102, -.142, -.195, -.27]); Q = np.array([0, .45, .80, 1] + [1] * 6 + [.45, .45] + [1] * 7); part_ = 10; c = O.mean(0); o = unit(O - E); V = []
     for y, q in zip(Y, Q):
         p = E + (O - E) * q; w = np.c_[p[:, 0] * 40, np.full(n, y * 26), p[:, 1] * 40]; bump = .0020 * (noise(w * .6, 90) - .5) + .0012 * (noise(w * 1.7, 91) - .5); p = p + o * (bump * min(1, -y / .004))[:, None] - (p - c) * (.05 * max(0, -y - .05) / .2); V.append(np.c_[p[:, 0], np.full(n, y), p[:, 1]])
-    V = np.array(V); r = len(Y); i, j = np.meshgrid(np.arange(r - 1), np.arange(n), indexing='ij'); a, b = i * n + j, i * n + (j + 1) % n; f = np.concatenate([np.stack([a, b, a + n], -1).reshape(-1, 3), np.stack([b, b + n, a + n], -1).reshape(-1, 3)]); m = mesh(V.reshape(-1, 3), f)
+    V = np.array(V); r = len(Y); i, j = np.meshgrid(np.r_[0:part_, part_ + 1:r - 1], np.arange(n), indexing='ij'); a, b = i * n + j, i * n + (j + 1) % n; f = np.concatenate([np.stack([a, b, a + n], -1).reshape(-1, 3), np.stack([b, b + n, a + n], -1).reshape(-1, 3)]); m = mesh(V.reshape(-1, 3), f)
     if (m['n'] * (m['p'] - [c[0], 0, c[1]])).sum() < 0: m['f'] = f[:, ::-1]; m['n'] = normals(m)
     p = m['p']; k = fbm(p * 60, 92, 3); m['c'] = np.clip(np.array([.880, .785, .690]) * (1 + .13 * (k - .5) + .10 * (fbm(p * [240, 24, 240], 93, 2) - .5))[:, None] * (1 - .10 * ss(.50, .70, noise(p * 22, 94)))[:, None] ** np.array([.4, 1, 1.1]), 0, 1); m['r'][:] = .34; L = [m]
+    put('cap', lid(V[part_ + 1][:, [0, 2]], Y[part_ + 1], True)); u_ = lid(V[part_][:, [0, 2]], Y[part_], False, .010); g_ = ss(-.002, .002, gin()(u_['p'][:, [0, 2]]))[:, None]; u_['c'] = np.array([.80, .74, .64]) * (1 - g_) + np.array([.56, .44, .41]) * g_; u_['r'][:] = .4; L.append(u_)
     # the vessels in the skin: one down the front groove, two behind, and a net that wanders
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(O, axis=0).T))]; T = s[-1] + np.hypot(*(O[0] - O[-1])); Oc = np.r_[O, O[:1]]; sc = np.r_[s, T]
     def on(u, y, h=0.0): u = np.asarray(u) % T; q = np.stack([np.interp(u, sc, Oc[:, 0]), np.interp(u, sc, Oc[:, 1])], -1); t = np.stack([np.interp((u + .004) % T, sc, Oc[:, 0]) - np.interp((u - .004) % T, sc, Oc[:, 0]), np.interp((u + .004) % T, sc, Oc[:, 1]) - np.interp((u - .004) % T, sc, Oc[:, 1])], -1); nn = unit(np.stack([-t[:, 1], t[:, 0]], -1)); nn *= np.sign((nn * (q - c)).sum(-1, keepdims=True)); q = q + nn * h - (q - c) * (.05 * np.maximum(0, -np.asarray(y) - .05) / .2)[:, None]; return np.stack([q[:, 0], np.asarray(y), q[:, 1]], -1)
@@ -580,7 +617,7 @@ def wall():
             u0 = near(ex[0], q * ex[1]) if not back else near(-.118, q * .165)
             for j in range(9):
                 for w in range(1 if back else 2):
-                    y0 = -.0085 - .0225 * j - R.uniform(0, .008) - (0 if back else .010 * w); u = u0 + (R.normal(0, .0022) if back else (-.009 + .018 * w) * R.uniform(.6, 1.4)); rr = R.uniform(.0034, .0056) * (1.25 if back else 1); a = on([u], [y0], -.0030)[0]; b = on([u], [y0 - .013], .0075)[0]; g = GATE(q, back) + np.array([R.normal(0, .009), R.normal(0, .010) - .0025 * (j - 4), 0]); mid = b * .50 + g * .50 + np.array([R.normal(0, .003), -.012 + .008 * np.sin(j), 0]); P = cr(np.array([a, b, mid, g, g * .55 + OUTW(q, back) * .45, OUTW(q, back)]), 90); pick_ = np.round(np.linspace(0, 1, 18) ** 1.9 * 89).astype(int); pick_ = np.maximum.accumulate(np.maximum(pick_, np.arange(18))); P = P[pick_]; t = pick_ / 89
+                    y0 = -.0560 - .0165 * j - R.uniform(0, .008) - (0 if back else .008 * w); u = u0 + (R.normal(0, .0022) if back else (-.009 + .018 * w) * R.uniform(.6, 1.4)); rr = R.uniform(.0034, .0056) * (1.25 if back else 1); a = on([u], [y0], -.0030)[0]; b = on([u], [y0 - .013], .0075)[0]; g = GATE(q, back) + np.array([R.normal(0, .009), R.normal(0, .010) - .0025 * (j - 4), 0]); mid = b * .50 + g * .50 + np.array([R.normal(0, .003), -.012 + .008 * np.sin(j), 0]); P = cr(np.array([a, b, mid, g, g * .55 + OUTW(q, back) * .45, OUTW(q, back)]), 90); pick_ = np.round(np.linspace(0, 1, 18) ** 1.9 * 89).astype(int); pick_ = np.maximum.accumulate(np.maximum(pick_, np.arange(18))); P = P[pick_]; t = pick_ / 89
                     rad = rr * (.55 * np.exp(-t / .06) + 1) * (1 - .12 * t) * (1 + .10 * np.sin(t * 19 + j)); t_ = loft(P, rad, 6, c=np.array([.905, .840, .740]) * R.uniform(.92, 1.03), r=.36); st = fbm(np.c_[t_['an'] * 9, t_['s'] * 30], 95 + j, 2); t_['c'] *= (1 + .16 * (st - .5))[:, None]; roots.append(t_)
                     if R.random() < .5: roots.append(vessel(P[1:-5] + np.array([0, rr * .92, 0]) + .0008 * np.sin(np.arange(12) * .9)[:, None], .0009, 60 + j, col=(.60, .22, .20), k=4, every=.5))
         ends = [GATE(q, 1), (GATE(q, 1) + OUTW(q, 1)) / 2, OUTW(q, 1)]; P = cr(np.array([ends[0] * .35 + ends[1] * .65, ends[1], ends[2], ends[2] + [0.0, -.05, q * .10]]), 22); t = np.linspace(0, 1, 22); g = loft(P, .020 + .021 * np.exp(-((t - .52) / .24) ** 2), 14, r=.38); g['c'] = np.clip(np.array([.850, .690, .590]) * (1 + .22 * (fbm(g['p'] * 90, 97, 3) - .5))[:, None], 0, 1); roots.append(g)   # (the knot of the back root: the feeling cells)
@@ -595,13 +632,13 @@ def wall():
     for q in range(12): h0 = R.uniform(0, 6.28); P = np.array([[hc[0] + (.185 + .048) * np.cos(h0 + .03 * t + .05 * np.sin(t * .5 + q)), top.mean() - .022 - .0055 * t, hc[1] + (.262 + .048) * np.sin(h0 + .03 * t + .05 * np.sin(t * .5 + q))] for t in range(16)]); L.append(vessel(P, .0011, 80 + q, col=(.55, .24, .24), k=4, every=.5))
     # the toothed band: small white teeth that hold the cord to the hard skin, between front and back roots
     for q in (1, -1):
-        for y0 in (-.045, -.135):
+        for y0 in (-.080, -.155):
             u0 = near(-.02, q * .25); a = on([u0], [y0 + .026], 0)[0]; b = on([u0], [y0 - .026], 0)[0]; e = np.array([-.022, y0 - .035, q * .315]); G = []; nn = 7
             for i in range(nn):
                 t = i / (nn - 1)
                 for j in range(5): v = j / 4; w = (a * (1 - v) + b * v); G.append(w * (1 - t) + e * t + np.array([0, .010 * (t * (1 - t)) * (1 - 2 * v) * -2, 0]))
             G = np.array(G); i, j = np.meshgrid(np.arange(nn - 1), np.arange(4), indexing='ij'); a_ = (i * 5 + j).ravel(); f = np.concatenate([np.c_[a_, a_ + 1, a_ + 5], np.c_[a_ + 1, a_ + 6, a_ + 5]]); N = np.array([1.0, 0, 0]); f0 = f if np.cross(G[f[0, 1]] - G[f[0, 0]], G[f[0, 2]] - G[f[0, 0]]) @ N > 0 else f[:, ::-1]; L += [mesh(G + N * .0012, f0, c=(.87, .82, .74), r=.4), mesh(G - N * .0012, f0[:, ::-1], c=(.87, .82, .74), r=.4)]
-    for name, o in (('wall', join(L)), ('roots', join(roots))):
+    for name, o in (('wall', join([L[0]] + [cut_apart(m_) if m_['p'][:, 1].max() > -SLICE > m_['p'][:, 1].min() else m_ for m_ in L[1:]])), ('roots', join(roots))):
         for q in ('s', 'an'): o.pop(q, None)
         o['p'] = S2L(o['p']); put(name, o)
 
@@ -668,13 +705,17 @@ def nerve():
 
 # ------------------------------------------------------------------ the bare end of a nerve on its fibre (the muscle itself: cord_belly.py) --
 UM = .013125; G0 = np.array([.02, -.0713, .2359]); RF = .105; FA = np.array([-.17, .20])             # the scene `gap`: its micrometre, its place, its fibre's axis (y, z)
-BUDS = [(0, .3490659, 1.42), (-6.9, .46, 1.30), (6.7, .36, 1.20), (-3.4, -.10, 1.45), (2.9, -.14, 1.30), (8.6, -.12, 1.10), (-9.0, .04, 1.05), (.2, -.50, 1.20)]
-def ending():                                                      # the bare end with its knobs, as the scene `gap` has it, in micrometres
-    ya, za, R8 = -7.517540966, -2.736161147, 8.0; at3 = lambda x, a, h: np.array([x, ya + (R8 + h) * np.cos(a), za + (R8 + h) * np.sin(a)]); HEEL = np.array([-5.4, 7.4, -2.6]); top = lambda i: at3(BUDS[i][0], BUDS[i][1], BUDS[i][2] * .95); fork = [-2.0, 3.6, -2.9]; B, D = [], []
-    def mk(P, a, b, f): c = cr(np.array(P, float), 13); w = np.linspace(a, b, 13) * (.80 + .16 * np.sin(np.linspace(0, 11, 13) + P[0][0])); [B.append((c[i], c[i + 1], w[i], w[i + 1], .30)) or D.append((f, f)) for i in range(12)]
-    mk([[-6.6, 9.4, -2.35], HEEL, [-3.9, 5.2, -2.9], fork], .66, .60, .90); mk([fork, [-1.2, 2.5, -2.0], [-.42, 1.72, -.72]], .46, .34, .95); mk([fork, [-3.0, 2.4, -2.4], top(3)], .48, .5, .95); mk([top(3), [-5.2, 1.7, -1.4], top(1)], .40, .36, .98); mk([top(3), [-6.2, 1.9, -3.0], top(6)], .34, .28, .98); mk([fork, [.2, 2.7, -3.2], [1.5, 2.0, -3.4], top(4)], .44, .42, .95); mk([top(4), [4.8, 1.5, -2.3], top(2)], .36, .34, .98); mk([top(4), [5.8, 1.7, -3.8], top(5)], .32, .28, .98); mk([[.2, 2.7, -3.2], [.6, 1.7, -4.6], top(7)], .36, .34, .98)
-    for x, a, r in BUDS: c = at3(x, a, r * .30); t = np.array([0, -np.sin(a), np.cos(a)]); [B.append((c + d * r * (.42 + .16 * np.sin(x * 3)), c - d * r * .40, r * .84, r * .80, .25)) or D.append((1, 1)) for d in (np.array([1., 0, 0]), t)]
-    F, lo, h = soft(B, .16, pad=.6, rough=lambda P: .16 * (noise(P * 1.1, 160) - .5)); m = skin(F, lo, h, 3000); ends = np.array([(b[0] + b[1]) / 2 for b in B]); i = cKDTree(ends).query(m['p'])[1]; d = np.array(D)[i, 0]; m['s'] = d; k = np.maximum(ss(1.6, 6.0, m['p'][:, 1]), .85 * ss(.45, 1.0, np.hypot(m['p'][:, 1] + 7.5175, m['p'][:, 2] + 2.7362) - 8))[:, None]; m['c'] = np.clip((np.array([.56, .60, .66]) * (1 - k) + np.array([.86, .79, .70]) * k) * (1 + .12 * (fbm(m['p'] * 1.2, 161, 2) - .5))[:, None], 0, 1); m['r'][:] = .44; return m
+BUDS = [(0, .3490659, 1.42, 0, 1), (-6.6, .47, 1.45, .5, 1.25), (6.6, .45, 1.40, -.5, 1.28), (-3.5, .04, 1.40, .9, 1.22), (3.3, .03, 1.36, -.2, 1.32), (9.3, .15, 1.12, .4, 1.40), (-9.7, .22, 1.15, -.4, 1.35), (.5, -.33, 1.25, .1, 1.35), (-6.6, -.13, 1.15, .2, 1.35), (6.4, -.19, 1.12, 0, 1.35), (-8.2, .82, 1.12, .9, 1.35), (8.4, .78, 1.10, -.9, 1.35)]
+def ending():                                                      # the bare end with its flat swellings on the fibre, as the scene `gap` has it, in micrometres
+    ya, za, R8 = -7.517540966, -2.736161147, 8.0; at3 = lambda x, a, h: np.array([x, ya + (R8 + h) * np.cos(a), za + (R8 + h) * np.sin(a)]); HEEL = np.array([-5.0, 3.55, -3.7]); fork = at3(-2.1, -.17, .24); B, D = [], []
+    def mk(P, a, b, f): c = cr(np.array(P, float), 13); w = np.linspace(a, b, 13) * (.86 + .14 * np.sin(np.linspace(0, 11, 13) + P[0][0])); [B.append((c[i], c[i + 1], w[i], w[i + 1], .20)) or D.append((f, f)) for i in range(12)]
+    def link(i, j, w=.34, bow=.12): a, b = BUDS[i], BUDS[j]; mk([at3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + (0 if k % 3 == 0 else bow * (1 if k == 1 else .4)), .30 if k % 3 else .2) for k, t in enumerate((0, .33, .67, 1))], w, w * .9, .98)
+    mk([[-5.9, 5.75, -3.28], HEEL, [-4.35, 2.35, -4.0], at3(-3.2, -.18, .85), fork], .60, .38, .90); mk([fork, at3(-2.8, -.07, .2), at3(-3.5, .03, .2)], .42, .38, .95); mk([fork, at3(-1.0, -.27, .2), at3(.5, -.33, .2)], .42, .38, .95); mk([fork, at3(-1.2, -.02, .3), [-.42, .62, -1.48]], .38, .36, .95)
+    for q in ((3, 1, .35, .05), (1, 10, .30, .10), (3, 8, .33, .06), (8, 6, .30, -.08), (7, 4, .34, -.07), (4, 2, .34, .04), (4, 9, .30, -.06), (9, 5, .30, .06), (2, 11, .30, .08)): link(*q)
+    for x, a, r, phi, el in BUDS:
+        t = np.array([0, -np.sin(a), np.cos(a)]); u = np.array([1., 0, 0]) * np.cos(phi) + t * np.sin(phi); v = t * np.cos(phi) - np.array([1., 0, 0]) * np.sin(phi); k = .34 if x == 0 else .12; c = at3(x, a, k * r - .30 * r); q = .60 * r
+        for d, l in ((u, (el - .60) * r), (v, .34 * r)): B.append((c + d * l, c - d * l, q, q * .96, .25)); D.append((1, 1))
+    F, lo, h = soft(B, .16, pad=.6, rough=lambda P: .16 * (noise(P * 1.1, 160) - .5)); m = skin(F, lo, h, 3000); ends = np.array([(b[0] + b[1]) / 2 for b in B]); i = cKDTree(ends).query(m['p'])[1]; d = np.array(D)[i, 0]; m['s'] = d; k = np.maximum(ss(1.6, 6.0, m['p'][:, 1]), .85 * ss(.45, 1.0, np.hypot(m['p'][:, 1] + 7.5175, m['p'][:, 2] + 2.7362) - 8))[:, None]; m['c'] = np.clip((np.array([.52, .53, .54]) * (1 - k) + np.array([.60, .50, .43]) * k) * (1 + .12 * (fbm(m['p'] * 1.2, 161, 2) - .5))[:, None], 0, 1); m['r'][:] = .44; return m
 # ------------------------------------------------------------------ for the whole at one look: one nerve from the slice down to the muscle --
 def link():
     PF = PA_ + KA * (turnW() @ (FORK - PW))
@@ -732,10 +773,14 @@ def pic(name, im, q):
 def finish():
     KL = RS.T @ KEY; M = {}; names = []; P, S = way(); cut, wal, cel, abo, roo = get('cutm'), get('wall'), get('cell'), get('about'), get('roots'); kn = load('knobs'); kb = join([ball(k[:3], k[3], 5, 4) for k in kn if np.hypot(k[0], k[2]) < .5])
     a, b = exitL(); axL = {**get('axon')}; axL['p'] = (axL['p'] - OW()) @ RS; axL['n'] = axL['n'] @ RS; keep = axL['p'][axL['f']].mean(1)[:, 0] < a + .3; axc = only({k: axL[k] for k in ('p', 'n', 'f')}, keep)
-    kc = dict(key=KL, reach=.34, rays=64); cut['p'] = S2L(cut['p']); cut['c'] = np.ones_like(cut['p']) * .8; shade(cut, (cel, abo, axc, kb), **kc); smooth_attr(cut, 'sun', 1); shade(cel, (cut, abo, kb, axc), **{**kc, 'reach': .20}); shade(abo, (cut, cel, axc), **{**kc, 'reach': .20}); shade(wal, (cut, roo), key=KL, reach=2.2, rays=64, lift=.01); shade(roo, (cut, wal), key=KL, reach=2.2, rays=64, lift=.01)
-    names += pack('cut', cut, 2.4e-4, (('h', lambda m: m['p'][:, 1:2] * 0 + 32),), M); 
+    kc = dict(key=KL, reach=.34, rays=64); cut['p'] = S2L(cut['p']); cut['c'] = np.ones_like(cut['p']) * .8; cap = get('cap'); cap['p'] = S2L(cap['p']); cap['c'][:] = .2; away = lambda m: {**m, 'p': m['p'] - np.array([0, .11 * KZ, 0]) * (m['p'][:, 1:2] < -SLICE * KZ)}; walA, rooA, capA = away(wal), away(roo), away(cap)
+    # (the shade of the wall and what hangs on it: as they stand when the slice is out)
+    shade(cut, (cel, abo, axc, kb), **kc); smooth_attr(cut, 'sun', 1); shade(cel, (cut, abo, kb, axc), **{**kc, 'reach': .20}); shade(abo, (cut, cel, axc), **{**kc, 'reach': .20}); shade(walA, (cut, rooA, capA), key=KL, reach=2.2, rays=64, lift=.01, floor=.30); shade(rooA, (cut, walA, capA), key=KL, reach=2.2, rays=64, lift=.01); shade(capA, (cut, walA, rooA), key=KL, reach=2.2, rays=64, lift=.01); tip_ = get('tip'); shade(tip_, (), key=KL, reach=2.2, rays=64, lift=.01)
+    for a_, b_ in ((wal, walA), (roo, rooA), (cap, capA)): b_['p'] = a_['p']; a_.update(b_)
+    cut0 = cut; cut = join([cut, cap])
+    names += pack('cut', cut, 2.4e-4, (), M); names += pack('tip', tip_, 8e-4, (('u', lambda m: m['uv'] * 65535), ('k', lambda m: np.zeros((len(m['p']), 3)))), M)
     names += pack('wall', wal, 8e-4, (), M); names += pack('roots', roo, 8e-4, (), M); names += pack('cell', cel, 1.2e-4, (('d', lambda m: np.c_[m['far'] * 200, np.minimum(m['thick'] * 1500, 250)]),), M); names += pack('about', abo, 2e-4, (), M)
-    ax, ne, li = get('axon'), get('nerve'), get('link'); cutW = {'p': L2W(cut['p']), 'f': cut['f']}; walW = {'p': L2W(wal['p']), 'f': wal['f']}
+    ax, ne, li = get('axon'), get('nerve'), get('link'); cutW = {'p': L2W(cut0['p']), 'f': cut0['f']}; walW = {'p': L2W(wal['p']), 'f': wal['f']}
     sx = float(S[np.argmin(np.linalg.norm(P - EXIT, axis=1))]); kin, kout = KEY, turned(4.0, KEY)
     x1 = dict(ax); shade(x1, (ne, cutW, walW), key=kin, reach=.16); x2 = dict(ax); shade(x2, (ne, walW), key=kout, reach=.16); t = ss(sx - .2, sx + .5, ax['s']); ax['ao'] = x1['ao'] * (1 - t) + x2['ao'] * t; ax['sun'] = x1['sun'] * (1 - t) + x2['sun'] * t; names += pack('axon', ax, 1e-4, (('s', lambda m: m['s'] * 5000),), M)
     shade(ne, (ax, walW), key=kout, reach=.16, floor=.0); from scipy.spatial import cKDTree; near = S[cKDTree(P).query(ne['p'][ne['f']].mean(1))[1]]; cen = ne['p'][ne['f']].mean(1); ch = np.minimum(near / .4, 15).astype(int); az, el = np.radians(18), np.radians(14); eye = np.array([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)]); lev = np.zeros(len(ch))
@@ -751,11 +796,11 @@ def finish():
     M['way'] = dict(L=float(r['L']), nodes=f4(nd), at=f4(at(nd)), exit=sx); M['ride'] = dict(q=f4(r['q'], 6), at=f4(r['at']), k=f4(r['k']), K=f4(r['K']), f=f4(r['f'])); M['C0'] = f4(r['C0'], 6); M['OW'] = f4(OW(), 6); M['RS'] = f4(Rotation.from_matrix(RS).as_quat(), 8); M['KZ'] = KZ; M['K0'] = K0; M['mid'] = f4(CELL, 6); M['tile'] = TILE; M['pic'] = [PX[0], PX[1] - PX[0], PZ[0], PZ[1] - PZ[0]]; M['line'] = f4(load('linkline')[::3]); M['fork'] = f4(FORK); M['xf'] = XF; M['near'] = [KN, *f4(PN)]; M['wide'] = [KW, *f4(PW)]; M['all'] = [KA, *f4(PA_)]; M['QE'] = f4(Rotation.from_matrix(turnW()).as_quat(), 8)
     M['files'] = names; json.dump(M, open(os.path.join(OUT, 'meta.json'), 'w'))
 
-STAGES = [('face', face), ('tiles', tiles), ('striped', striped), ('plan', plan), ('body', body), ('cutmesh', cutmesh), ('wall', wall), ('nerve', nerve), ('link', link), ('finish', finish)]
+STAGES = [('face', face), ('tiles', tiles), ('striped', striped), ('plan', plan), ('body', body), ('cutmesh', cutmesh), ('wall', wall), ('tip', tip), ('nerve', nerve), ('link', link), ('finish', finish)]
 if __name__ == '__main__':
     import time
     import cord_belly as CB                                         # the biceps cut across: stages of its own
-    STAGES[8:8] = [(k, getattr(CB, k)) for k in ('mosaic', 'paint', 'near', 'walls', 'branches', 'arm', 'bulk') if hasattr(CB, k)]
+    STAGES[9:9] = [(k, getattr(CB, k)) for k in ('mosaic', 'paint', 'near', 'walls', 'branches', 'arm', 'bulk') if hasattr(CB, k)]
     want = sys.argv[1:]
     for k, f in STAGES:
         if not want or k in want: t = time.time(); f(); print(f'{k}: {time.time() - t:.0f} s', flush=True)

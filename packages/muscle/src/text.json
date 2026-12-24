@@ -32,7 +32,7 @@
     "signal.run.say": {"en":"Its signal runs down one long fibre, out of the spine and along your arm. The fibre is wrapped up like a cable, and the signal leaps from one gap in the wrapping to the next. Sixty metres in a second."},
     "signal.unit": {"en":"One motor neuron and all its fibres: a <b>motor unit</b>. Estimates for the biceps run from {0} to {1} fibres."},
     "signal.unit.say": {"en":"At the far end, the fibre branches. And every branch finds a muscle fibre of its own. One nerve cell, and hundreds of muscle fibres, scattered through one part of your biceps."},
-    "signal.credits": {"en":"Cord outline: Human Reference Atlas (CC BY 4.0). Arm outline: BodyParts3D, © The Database Center for Life Science (CC BY 4.0). Cells, cable and muscle drawn after micrographs, enlarged by different amounts, and slowed down. Fibres of a motor unit: Piasecki et al. (2016); speed of the nerve: Trojaborg (1976)."},
+    "signal.credits": {"en":"Cord outline: Human Reference Atlas (CC BY 4.0). Arm outline: BodyParts3D, © The Database Center for Life Science (CC BY 4.0). Cells, cable and muscle drawn after micrographs, enlarged by different amounts, and slowed down. Fibres of a motor unit: Piasecki et al. (2016), drawn thicker and fewer, in a patch about a centimetre wide; speed of the nerve: Trojaborg (1976)."},
     "gap.title": {"en":"The gap"},
     "gap.where": {"en":"The <b>neuromuscular junction</b>: nerve above, muscle below."},
     "gap.where.say": {"en":"This is where one branch ends. The nerve is above, the muscle is below. And between the two there's a gap, about a thousand times thinner than a hair."},

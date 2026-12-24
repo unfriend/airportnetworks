@@ -95,22 +95,26 @@ def mosaic():
 # ------------------------------------------------------------------ whose fibre is whose --
 @once
 def light(): l = turnW().T @ KEY; return np.array([-l[0], l[1], l[2]])      # the key light over the cut: along its normal, along y, along z
-UNIT = 420                                                          # fibres of our unit on the cut (the panel: 209 to 750)
+UNIT = 420                                                          # (the panel's words: 209 to 750 fibres; how many of them the cut shows: ours())
+HOME = np.array([-1.35, 1.75]); REACH = np.array([2.10, 2.45])       # the unit's patch: its middle, half its size (a millimetre is .48): 8.5 by 10 mm, in one of the two heads
 @once
 def mos(): return dict(np.load(os.path.join(OUT, 'mosaic.npz')))
 @once
 def kinds():                                                        # three kinds of fibre, mixed as in a chessboard thrown together; a unit's fibres are all of one kind
     M = mos(); R = rng(320); return R.choice(3, len(M['X']), p=[.42, .36, .22])
-def territory(q):                                                   # how likely a fibre here is ours: a wide, lobed cloud round the place where the nerve comes in, thin at its edge
-    q = np.asarray(q, float); u, v = (q[..., 1] - .1) / 10.2, (q[..., 0] + .3) / 6.1; r = np.hypot(u, v) * (1 + .55 * (fbm(q * .16 + 3, 321, 3) - .5)); return np.exp(-(r / .72) ** 2.6) * (.45 + 1.1 * noise(q * .45, 322))
+def territory(q):                                                   # how likely a fibre of the right kind is ours: one patch with a soft, lobed edge, thinning out towards it
+    q = np.asarray(q, float); u = (q - HOME) / REACH; r = np.hypot(u[..., 0], u[..., 1]) * (1 + .50 * (fbm(q * .42 + 3, 321, 3) - .5)); return np.exp(-(r / .86) ** 4.5) * (.62 + .5 * noise(q * .8, 322))
+def inside_(q, p):                                                  # which places lie inside a closed outline
+    o = np.zeros(len(q), bool); j = len(p) - 1
+    for i in range(len(p)): o ^= ((p[i, 1] > q[:, 1]) != (p[j, 1] > q[:, 1])) & (q[:, 0] < (p[j, 0] - p[i, 0]) * (q[:, 1] - p[i, 1]) / (p[j, 1] - p[i, 1] + 1e-12) + p[i, 0]); j = i
+    return o
 @once
-def ours():
-    M = mos(); X = M['X']; R = rng(323); T = cKDTree(X); k = kinds(); zero = int(M['zero']); k[zero] = 1; A = np.bincount(M['who'][M['who'] >= 0], minlength=len(X)); w = territory(X) * (k == 1) * (A > 0) * (M['S'] != pit()); w[zero] = 0; out = [zero]; near = T.query(X, 7)[1][:, 1:]; taken = np.zeros(len(X), bool); taken[zero] = True
-    while len(out) < UNIT:
-        j = int(R.choice(len(X), p=w / w.sum())); w[j] = 0
-        if taken[near[j]].any() and R.random() > .10 or zero in near[j]: continue
-        out.append(j); taken[j] = True
-    return np.array(out)
+def ours():                                                         # chosen fibre by fibre: about one in five in the middle of the patch, seldom two side by side
+    M = mos(); X = M['X']; R = rng(323); T = cKDTree(X); k = kinds(); zero = int(M['zero']); k[zero] = 1; A = np.bincount(M['who'][M['who'] >= 0], minlength=len(X)); w = territory(X) * (k == 1) * (A > 0) * (M['S'] != pit()) * inside_(X, toM(ring('long', ZCUT, 200))); w[zero] = 0; near = T.query(X, 7)[1][:, 1:]; taken = np.zeros(len(X), bool); taken[zero] = True; out = [zero]
+    for j in R.permutation(len(X)):
+        if R.random() > 3.0 * w[j] or zero in near[j] or (taken[near[j]].any() and R.random() > .12): continue
+        out.append(int(j)); taken[j] = True
+    n = int((np.hypot(*((X - HOME) / REACH).T) < .75).sum()); m = int((np.hypot(*((X[out] - HOME) / REACH).T) < .75).sum()); print(f"  ours: {len(out)} fibres; in the patch's middle {m} of {n}"); return np.array(out)
 
 def paint():
     M = mos(); lo, n, k = frame(); who, dep, far, wide, lab, X = (M[q] for q in ('who', 'dep', 'far', 'wide', 'lab', 'X')); G = grid_yz(); L = light(); R = rng(330); kd = kinds(); own = ours(); ownm = np.zeros(len(X) + 1); ownm[own] = 1; f32 = np.float32
@@ -233,7 +237,7 @@ def lit_ends():                                                     # the fibres
         if len(k) >= 4: c = C[k].mean(0); o.append((j, c, unit(c - X[j])))
     return o
 def end_at(E, x, c, lean, k):                                       # the ending, on a fibre whose axis goes through c (y, z), looking the way `lean`; and its stalk's last three places
-    ax = np.array([0, -7.517540966, -2.736161147]); a, b = np.cos(lean), np.sin(lean); T = np.array([[1, 0, 0], [0, a, -b], [0, b, a]]); m = {**E, 'p': (E['p'] - ax) @ T.T * UM * k + [x, *c], 'n': E['n'] @ T.T}; return m, [(np.array(h) - ax) @ T.T * UM * k + [x, *c] for h in ([-9.4, 14.2, -1.5], [-7.4, 10.6, -2.2], [-6.35, 8.95, -2.40])]
+    ax = np.array([0, -7.517540966, -2.736161147]); a, b = np.cos(lean), np.sin(lean); T = np.array([[1, 0, 0], [0, a, -b], [0, b, a]]); m = {**E, 'p': (E['p'] - ax) @ T.T * UM * k + [x, *c], 'n': E['n'] @ T.T}; return m, [(np.array(h) - ax) @ T.T * UM * k + [x, *c] for h in ([-9.2, 13.2, -1.7], [-7.3, 9.0, -2.6], [-5.75, 5.4, -3.35])]
 def less(m, tris):                                                  # fewer triangles, the points' own colours kept
     import fast_simplification as fs
     v, f = fs.simplify(m['p'].astype('f4'), m['f'].astype('i4'), target_count=int(tris), agg=6); i = cKDTree(m['p']).query(v)[1]; o = {k: a[i] for k, a in m.items() if k not in ('p', 'f', 'n')}; o.update(p=v.astype(float), f=f.astype(np.int64)); o['n'] = normals(o)
@@ -250,7 +254,7 @@ def branches():
     T = MCP_Geometric(cost); T.find_costs(land); num, up, leaf = {}, {}, {}; src = set(map(tuple, land))
     for j in own:
         if j == zero: continue
-        t = tuple(np.clip(((X[j] - lo) * k2).astype(int), 0, np.array(who.shape) - 1)); P = T.traceback(t); e = next(a for a in range(len(P)) if who[P[a]] == j); P = P[:e + 3]; leaf[P[-1]] = int(j)
+        t = tuple(np.clip(((X[j] - lo) * k2).astype(int), 0, np.array(who.shape) - 1)); P = T.traceback(t); e = next((a for a in range(len(P)) if who[P[a]] == j), max(0, len(P) - 3)); P = P[:e + 3]; leaf[P[-1]] = int(j)
         for a, p in enumerate(P):
             num[p] = num.get(p, 0) + 1
             if a: up[p] = P[a - 1]
@@ -382,4 +386,4 @@ def finish_belly(M):
     N += pack('hero', he, 1.3e-4, (('s', lambda m: np.c_[m['own'] * (20000 + (m['id'] * 7919) % 40000), np.clip(m['side'], 0, 1) * 200]),), M)
     N += pack('walls', wa, 1.2e-4, (('u', lambda m: (m['uv'] - np.floor(m['uv'].min(0))) * 1000), ('k', lambda m: np.c_[m['kind'] + 8 * m['own'], np.zeros(len(m['p'])), m['kind']])), M)
     N += pack('belly', be, 5e-4, (('s', lambda m: m['kind'] * 65535),), M) + pack('arm', ar, 1e-3, (('s', lambda m: m['kind'] * 65535),), M) + pack('tree', tr, 5e-4, (('s', lane),), M) + pack('twig', tw, 6e-5, (('s', lane),), M) + pack('trunk', tn, 1e-3, (('s', lane),), M)
-    lo, n, k = frame(); M['face'] = [float(v) for v in np.round([lo[0] + OFF[0], n[0] / k, lo[1] + OFF[1], n[1] / k], 5)]; lo, n = aframe(); M['slab'] = [float(v) for v in np.round([lo[0], n[0] / PA, lo[1], n[1] / PA], 5)]; X = mos()['X'] + OFF; M['unit'] = UNIT; M['stubs'] = [[round(XF - h, 4), *X[j].round(4).tolist()] for j, h in stubs().items()]; M['bone'] = (toM(ring('hum', ZCUT, 60)) + OFF).mean(0).round(3).tolist(); M['ours'] = X[ours()].round(2).tolist(); im = Image.open(os.path.join(OUT, 'belly.png')); im.save(os.path.join(OUT, 'belly.webp'), 'WEBP', quality=66, method=6, exact=True); print(f"  belly.webp {os.path.getsize(os.path.join(OUT, 'belly.webp')) / 1024:.0f} kB"); return N
+    lo, n, k = frame(); M['face'] = [float(v) for v in np.round([lo[0] + OFF[0], n[0] / k, lo[1] + OFF[1], n[1] / k], 5)]; lo, n = aframe(); M['slab'] = [float(v) for v in np.round([lo[0], n[0] / PA, lo[1], n[1] / PA], 5)]; X = mos()['X'] + OFF; M['unit'] = len(ours()); M['stubs'] = [[round(XF - h, 4), *X[j].round(4).tolist()] for j, h in stubs().items()]; M['bone'] = (toM(ring('hum', ZCUT, 60)) + OFF).mean(0).round(3).tolist(); M['ours'] = X[ours()].round(2).tolist(); im = Image.open(os.path.join(OUT, 'belly.png')); im.save(os.path.join(OUT, 'belly.webp'), 'WEBP', quality=66, method=6, exact=True); print(f"  belly.webp {os.path.getsize(os.path.join(OUT, 'belly.webp')) / 1024:.0f} kB"); return N
