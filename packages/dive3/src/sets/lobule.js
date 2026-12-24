@@ -15,7 +15,7 @@ const LOB_V0 = .12, LOB_VEIN = .65, LOB_ROWS = 3000;
 // its neighbour is: in terraces, a few beside one another nearly level and then a step, here and there one broken off lower. And the bowl: from where you sit they rise round you (uBowl: to the right,
 // the left, the front, behind you, units a unit; in units of the view, from a column's middle: each keeps a level top)
 const LOB_LAND = `
-uniform highp vec4 uBowl, uForm; uniform highp vec3 uFilm;
+uniform highp vec4 uBowl, uForm, uFilm;
 float lobSp(float v) { return 0.5 * (sqrt(v * v + 1.0) + v) - 0.5; }
 float lobBowl(vec2 P) { return uBowl.x * lobSp(P.x) + uBowl.y * lobSp(-P.x) + uBowl.z * lobSp(-P.y) + uBowl.w * (lobSp(P.y - 6.0) + 0.5); }
 float lobTall(vec2 m) {
@@ -25,8 +25,14 @@ float lobTall(vec2 m) {
 }
 // (in AR: how far a column past the piece's outline has sunk to its foot, 1: gone. Ours never: it is cut along the outline)
 float lobOff(vec2 m) { return uPiece > 1e5 || dot(m, m) < 25.0 ? 0.0 : smoothstep(-0.4, 0.6, lobPast(m) + max(5.0 * uScale - 0.6, 0.0) + 0.22 * sin(1.7 * m.x + 2.3 * m.y)); }
-// (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units; .z: how deep the piece's foot lies)
-float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(min(lobTall(m) * uScale + lobBowl(P) - uForm.x, uFilm.x - uFilm.y * dot(P, P)), -uFilm.z, lobOff(m)) / uScale; }
+// (between your seat and the text or the ladder, models/seat.mjs, whose foot is .3 over the plane at z .85, x -2.6 to 1.95: a column that reaches in there with a part of its top, w, stays under the way from your
+//  eyes to that foot)
+float lobUnder(vec2 P, float h) {
+  float R = 7.8 * uScale, a = max(P.y - R, 0.85), w = smoothstep(-0.35, 0.0, min(min(P.y + R - 0.85, 3.3 - a), min(P.x + R + 2.6, 1.95 + R - P.x))) * uFilm.w;
+  return mix(h, min(h, max(1.52 - 0.66 * (3.333 - a), 0.27)), w);
+}
+// (and nowhere through the skin over them: uFilm, how high that is over the plane above the focus, and how fast it goes down, units; .z: how deep the piece's foot lies; .w: 1 round your seat)
+float lobHigh(vec2 m) { vec2 P = m * uScale; return mix(lobUnder(P, min(lobTall(m) * uScale + lobBowl(P) - uForm.x, uFilm.x - uFilm.y * dot(P, P))), -uFilm.z, lobOff(m)) / uScale; }
 `;
 const LOB_MOVE = LOB_EDGE.glsl + LOB_RISE + LOB_LAND + LOB_FILM.glsl + 'uniform vec3 uWall;' + LOB_TONE + `
 uniform highp sampler2D uSides; uniform highp vec3 uBox; uniform vec3 uLamp;
@@ -127,8 +133,8 @@ varying vec3 vSky;
 void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   p.y = uPlane / uScale - 60.0 + dot(p.xz, p.xz) * ${(1 / 1400).toFixed(8)}; vUv = p.xz * ${(1 / 560).toFixed(8)} + 0.5;
   vec3 D = vec3(p.x * uScale, uPlane - p.y * uScale, p.z * uScale) - uSeat; float d = length(D); D /= d; float k = max(dot(D, uKey), 0.0); vSky = vec3(0.40 + 0.35 * k + 0.9 * k * k * k * k, lobHole(p.xz * uScale));
-  // (just through, it would lie a hand's breadth over your eyes: each place of it stands off along its own line of sight, 2 units at the least, so that it looks the same from there and nothing comes near)
-  D = uSeat + D * sqrt(d * d + 4.0); p = vec3(D.x, uPlane - D.y, D.z) / uScale;
+  // (just through, it would lie a hand's breadth over your eyes: each place of it stands off along its own line of sight, 4.6 units at the least: it looks the same from there, nothing comes near and it stays behind the panel and the ladder)
+  D = uSeat + D * sqrt(d * d + 21.0); p = vec3(D.x, uPlane - D.y, D.z) / uScale;
 }`, LOB_SKY_BODY = `
 uniform sampler2D uComb; uniform highp vec4 uHole; uniform vec3 uThin, uOpen; varying vec3 vSky;
 void d3Body(inout Surf s, vec3 L) {
@@ -196,7 +202,7 @@ SETS.lobule = function (K) {
   const V2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), V3 = h => ({ value: new THREE.Vector3(...D3.lin(h)) }), V4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) });
   // (a channel two pixels wide has the colour of itself and its banks together; it deepens as it widens: thin dark lines would shimmer)
   const WALLS = { value: new THREE.Vector3() }, WALLA = new THREE.Vector3(...D3.lin('#7e463e')), WALLB = new THREE.Vector3(...D3.lin('#8a5048')), WALLC = new THREE.Vector3(...D3.lin('#935246')), BLOOD = { value: new THREE.Vector3() }, THINB = new THREE.Vector3(...D3.lin('#ae4a48')), DEEPB = new THREE.Vector3(...D3.lin('#74141c')), NEARB = new THREE.Vector3(...D3.lin('#5c1016'));   // (NEARB: as dark as the gaps between the cells that stand as solids, where the two meet)
-  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 1), uBowl: V4(0, 0, 0, 0), uFilm: { value: new THREE.Vector3(9, 0, 1) }, uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uPull: { value: 0 }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 },
+  const N = { uScale: { value: 1 }, uField: { value: 1e6 }, uGone: { value: 1e4 }, uSides: { value: null }, uPlan: { value: null }, uSlope: { value: null }, uPort: { value: null }, uForm: V4(0, 0, 0, 1), uBowl: V4(0, 0, 0, 0), uFilm: V4(9, 0, 1, 0), uHole: LOB_FILM.uHole, uThin: { value: new THREE.Vector3() }, uOpen: { value: new THREE.Vector3() }, uPull: { value: 0 }, uBox: { value: new THREE.Vector3() }, uPix: { value: 1 }, uMed: V4(0, 0, 0, 0), uTop: { value: new THREE.Vector3() }, uFront: { value: -1e6 },
     uLamp: LOB_GLEAM.uLamp, uComb: { value: null }, uRamp: { value: LOB_RAMP.make() }, uDeepOf: { value: 0 }, uRed: V2(1, 0), uWall: WALLS, uBlood: BLOOD };
   const RED3 = new THREE.Vector3(), RED4 = new THREE.Vector4();
   const BARE = -3.86, DOWN = new THREE.Vector3(1, -1, 1), TUBES = [0, 1, 2, 3, 4].map(() => ({ value: new THREE.Matrix4() }));
@@ -235,7 +241,7 @@ SETS.lobule = function (K) {
       { const M = N.uMed.value, w = D3.u.uMed.value.w, k = w ? 0 : AROUND.dusk(Z), [r, g, b] = AROUND.RED; M.copy(D3.u.uMed.value).lerp(RED4.set(r, g, b, w), k); N.uTop.value.copy(D3.u.uTop.value).lerp(RED3.set(r, g, b), k); }   // (what is far off goes over into the air the liver's far wall wears, sets/around.js)
       const H = Math.pow(10, Z) / 2 / 370 * 1e6;   // (um a pixel at the focus)
       { const B = DIVE.ar ? [0, 0, 0, 0] : DIVE.xr ? [.36, .36, .17, .34] : [.30, .02, .10, .10], k = sm(-1.8, -2.3, Z), b = N.uBowl.value.set(...B).multiplyScalar(k), sp = v => .5 * (Math.sqrt(v * v + 1) + v) - .5, x = -3.4288 * s; N.uForm.value.set(b.x * sp(x) + b.y * sp(-x), sm(-2.0, -2.45, Z), 13, DIVE.xr && !DIVE.ar ? 1 - sm(-4.2, LAST, Z) : 1); }
-      { const u = Math.pow(10, Z) / 2; LOB_FILM.at(Z); N.uFilm.value.set(Z < -3 ? 1e3 : (Rd - dc - 3e-4) / u - .4 - .04, Z < -3 ? 0 : .54 * u / Rd, 1.1 - .75 * sm(-3.2, -3.8, Z)); }
+      { const u = Math.pow(10, Z) / 2; LOB_FILM.at(Z); N.uFilm.value.set(Z < -3 ? 1e3 : (Rd - dc - 3e-4) / u - .4 - .04, Z < -3 ? 0 : .54 * u / Rd, 1.1 - .75 * sm(-3.2, -3.8, Z), DIVE.xr && !DIVE.ar ? 1 : 0); }
       sky.visible = over(Z); { const a = 1 - sm(-2.35, -3.5, Z), b = sm(-2.3, -2.75, Z) * a; N.uThin.value.set(.92, .13, .032).multiplyScalar(a); N.uOpen.value.set(1.5, .60, .20).multiplyScalar(b).add(RED3.copy(N.uTop.value).multiplyScalar(1 - b)); }
       BLOOD.value.copy(THINB).lerp(DEEPB, sm(-2.5, -3.15, Z)).lerp(NEARB, sm(-3.0, -3.5, Z));
       N.uDeepOf.value = LOB_RAMP.at(Z);
