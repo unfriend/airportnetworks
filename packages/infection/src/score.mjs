@@ -93,7 +93,7 @@ const G = 'C', UM = 1e-6, NM = 1e-9;
 const WAY = [
   ['title', 0, G, 8.4e6, 'face(28, 44)'], ['wave.start', 0, G, 7.9e6, 'face(38, -52)'], ['wave.fold', 0, G, 7.9e6, 'face(38, -52)'], ['wave.vienna', 3, G, 7.9e6, 'face(38, -52)'],
   ['arrive.plane', 0, G, 6.6e6, 'face(44, -30)'], ['arrive.plane', 5, '[0, 0, 0]', 1.3e6, 'face(47.6, 10)'], ['arrive.nobody', 1.2, '[-600, 300, -350]', 1500, 'ground(34, 26)'], ['arrive.nobody', 3.4, '[-640, 309, -390]', 112, 'ground(17, 24)'], ['arrive.nobody', 8.6, '[-505, 294, -290]', 80, 'ground(14, 14)'],
-  ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(24, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(20, 1)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
+  ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(30, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(37, -5)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
   ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(25)'], ['carpet.hairs', 5, 'at(0, 5 * UM)', 3.6e-5, 'ground(25)'], ['carpet.belt', 8, 'at(0, 7 * UM)', 2.2e-5, 'ground(23)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(18)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
@@ -104,7 +104,7 @@ const WAY = [
   ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.8, 'at(72 * NM, 66 * NM)', 2.05e-7, 'ground(16)'], ['out.bud', 8.6, 'at(72 * NM, 92 * NM)', 2.6e-7, 'ground(18)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 78 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 5.4, 'at(4 * NM, 76 * NM)', 9.6e-8, 'ground(11)'], ['cut.anti', 8.7, 'at(24 * NM, 84 * NM)', 1.2e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
+  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 8, '[0, 1.35, 0]', 1.5, 'ground(11)'], ['cut.time', -1.8, '[0, 2, 0]', 7, 'ground(43, -5)'],
   ['cut.time', .8, '[0, 200, 0]', 900, 'ground(34, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(34, 6)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 
@@ -124,12 +124,14 @@ move('globe_fold', 0, ['wave.fold', 3, 5.5, 1], ['arrive.plane', -1.6, 3.4, 0]);
 move('globe_dawn', 0, ['cut.time', 5, 18.5, 1]);
 move('fog_plane', 0, ['arrive.nobody', 1, 10, 1]);
 move('hall_talk', 0, ['breath.cloud', .4, 4, 1], ['out.you', 0, 0, 0], ['out.you', 4.2, 3, 1], ['cut.air', 0, 0, .9]);
-move('hall_day', 0, ['out.you', -1, 0, 1]);
+move('hall_day', 0, ['out.you', -1, .1, 1], ['cut.again', 0, 1.2, 0]);
 move('hall_spread', 0, ['breath.cloud', 5, 6, .3], ['out.you', 0, 0, 0], ['out.you', 5, 4, 1], ['cut.air', 0, 0, 1], ['cut.air', 5, 4, 0]);
 move('hall_mask', 0, ['cut.air', .8, 1.4, 1]);
 move('hall_air', 0, ['cut.air', 2.2, 4, 1]);
-move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
-move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', 1.5, 1.8, 1], ['cut.alarm', 8.2, 2, 0]);
+move('hall_in', 0, ['breath.in', 4.6, 4.5, 1], ['out.you', 0, .1, 0]);
+move('hall_home', 0, ['cut.air', 5.2, 1.8, 1]);
+move('hall_you', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', .7, 1.2, 1], ['cut.alarm', 8.2, 2, 0]);
+move('head_open', 0, ['breath.in', 5.2, 3, 1], ['out.you', .5, 2.5, 0], ['cut.again', .7, 1.2, 1], ['cut.alarm', 8.2, 2, 0]);
 move('head_air', 0, ['breath.in', 6, 9, 1]);
 move('head_catch', 0, ['inside.catch', 0, 5, 1]);
 move('carpet_ring', 0, ['out.ring', 1, 9, 1], ['cut.again', 0, 0, 0], ['cut.alarm', 0, 5, .35]);
