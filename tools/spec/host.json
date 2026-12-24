@@ -1301,6 +1301,7 @@
    "packages/pass/main.js",
    "packages/ppicell/main.js",
    "packages/qubits/main.js",
+   "packages/qubits3d/main.js",
    "packages/soil/main.js",
    "packages/spatial/main.js",
    "packages/zoom/main.js",
@@ -1345,7 +1346,8 @@
    "packages/qubits/main.js"
   ],
   "cubeNet": [
-   "packages/qubits/main.js"
+   "packages/qubits/main.js",
+   "packages/qubits3d/main.js"
   ],
   "curAn": [
    "packages/qubits/main.js"
@@ -1464,7 +1466,8 @@
    "index.html"
   ],
   "setOut": [
-   "packages/pass/main.js"
+   "packages/pass/main.js",
+   "packages/qubits3d/main.js"
   ],
   "setRoom": [
    "packages/nmd/main.js",
