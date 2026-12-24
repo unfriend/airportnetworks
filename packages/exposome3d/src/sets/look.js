@@ -85,13 +85,14 @@ const FX = (() => {
   const u = {
     uEnv: v1(null), uGrain: v1(null), uFin: v1(1), uAR: v1(0), uT: v1(0), uKey: v3(...KEY), uKeyC: v3(1.02, .93, .80),
     uShR: v4(...SH[0]), uShG: v4(...SH[1]), uShB: v4(...SH[2]),
-    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0),
+    uTop: v3(.004, .006, .011), uLow: v3(.003, .003, .005), uPool: v3(.018, .022, .034), uPoolD: v4(0, 0, -1, 7), uPx: v1(400), uNear: v1(1), uSeat: v3(0, 0, 4), uJoin: v1(0), uWood: v1(null), uWoodK: v1(0), uWoodL: v1(1),
   };
   const SHARED = `
-uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther;
+uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uWoodK, uWoodL; uniform highp sampler2D uWood;
 vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
-vec3 fxBack(vec3 d) { return mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); }
+vec3 fxWood(vec3 d) { vec3 c = textureLod(uWood, vec2(atan(d.x, -d.z) * 0.15915494 + 0.5, acos(clamp(d.y, -1.0, 1.0)) * 0.31830989), 0.0).rgb; return 1.2 * c * c; }   // (a mood's wood: a picture all round, sets/web.js)
+vec3 fxBack(vec3 d) { vec3 c = mix(uLow, uTop, smoothstep(-0.55, 0.65, d.y)) + uPool * exp2((dot(d, uPoolD.xyz) - 1.0) * uPoolD.w); if (uWoodK > 0.0) c = mix(c, fxWood(d) * uWoodL, uWoodK); return c; }
 `;
   const VSHARED = `
 uniform highp vec3 uSeat; vec3 fxSeat() { return (uSI * vec4(uSeat, 1.0)).xyz; }   // (the page's camera; in a headset where you sat as the scene was placed: a fade near the eye goes by this, never by your head)
@@ -550,15 +551,15 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   const front = { set: null };
   // =========================================================== the backdrop, the frame ==
   // a mood: { top, low, pool: '#rrggbb' as they show on a screen (pool: the brightest, behind the subject), size (how wide the pool, 1),
-  // up (how far over the subject's middle it lies, 0.1) }
+  // up (how far over the subject's middle it lies, 0.1), wood (1: before the picture of a wood that FX.u.uWood holds, instead of the plain dark) }
   const MOOD0 = { top: '#0e121b', low: '#090a0f', pool: '#2b3448', size: .8, up: .1 };
   const moods = new Map();
   function moodOf(m) {
     if (moods.has(m)) return moods.get(m);
-    const o = Object.assign({}, MOOD0, m), top = back(o.top), low = back(o.low), pk = back(o.pool), r = [...top, ...low, ...pk.map((v, i) => Math.max(0, v - .5 * (top[i] + low[i]))), 7 / (o.size * o.size), o.up];
+    const o = Object.assign({}, MOOD0, m), top = back(o.top), low = back(o.low), pk = back(o.pool), r = [...top, ...low, ...pk.map((v, i) => Math.max(0, v - .5 * (top[i] + low[i]))), 7 / (o.size * o.size), o.up, o.wood || 0];
     moods.set(m, r); return r;
   }
-  const BASE = moodOf(MOOD0), W = new Float64Array(11);
+  const BASE = moodOf(MOOD0), W = new Float64Array(12);
   const _d = new THREE.Vector3(), _e = new THREE.Vector3();
   // sets: the sets on show, each with its mood and uA. Weighted by how far each is faded in; a little of the plain dark where nothing is
   // (uOther: how much of another set is on show with this one; uAlone: 1 while a set has the picture to itself, 0 as it comes or goes before another)
@@ -567,10 +568,10 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; next = first; a1 = a; first = s; } else if (a > a2) { a2 = a; next = s; } }
     u.uJoin.value = next && next.scene && next.scene === first.scene ? 0 : Math.min(1, a2 / .3);   // (1 while two sets hand over: the lens then draws no shade between the one's things and the other's, unless both show one place: `scene`)
     for (const k in sets) { const s = sets[k], f = s.fx; if (!f || !s.group.visible) continue; const o = s === first ? a2 : a1, x = Math.max(0, 1 - o / .5) * Math.min(1, Math.max(0, (s.uA.value - .35) / .6)); f.uOther.value = o; f.uAlone.value = x * x * (3 - 2 * x); }
-    for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 11; i++) W[i] += a * r[i]; }
-    if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 11; i++) W[i] += k * BASE[i]; }
-    for (let i = 0; i < 11; i++) W[i] /= sum;
-    u.uTop.value.set(W[0], W[1], W[2]); u.uLow.value.set(W[3], W[4], W[5]); u.uPool.value.set(W[6], W[7], W[8]); u.uPoolD.value.w = W[9];
+    for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 12; i++) W[i] += a * r[i]; }
+    if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 12; i++) W[i] += k * BASE[i]; }
+    for (let i = 0; i < 12; i++) W[i] /= sum;
+    u.uTop.value.set(W[0], W[1], W[2]); u.uLow.value.set(W[3], W[4], W[5]); u.uPool.value.set(W[6], W[7], W[8]); u.uPoolD.value.w = W[9]; u.uWoodK.value = u.uWood.value ? W[11] : 0;
   }
   // o: { t, ar, linear, eye, at }: the time, whether the room is behind, whether the lens finishes the picture, where you (or your seat)
   // and the subject are, world
