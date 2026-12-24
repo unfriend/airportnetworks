@@ -164,8 +164,8 @@ void main() {
 #endif
   vec3 c = vLt, gl = walkers(vO); if (vG.x > 2.6) { vec3 V = normalize(vE - vO), F = normalize(cross(vS, vT)); if (dot(F, V) < 0.) F = -F; float x = clamp(vX.x, -1., 1.) * smoothstep(2.6, 4.2, vG.x), tw = sin(vX.z * 420. + x * 1.5), near = clamp(vG.x * .5 - 1.3, 0., 1.); vec3 N = normalize(vS * x + F * sqrt(max(1. - x * x, 0.)) + vT * tw * .42 * near); c = max(shade(HUE, 1., mix(.62, .20, smoothstep(1.2, 4., vG.x)), N, V, .85 - .15 * tw * near, .8, 1., vec3(0.), 0.), HUE * .075); }
   c += HUE * gl * 3.2;
-  // finer than a pixel, a thread covers a part of it (alpha to coverage), so far away the threads are a haze, not a black mat; each its own share of the steps
-  float al = mix(${HAZE}, 1., vX.y) * mix(dm, 1., clamp((gl.x + gl.z) * 2., 0., 1.)); if (al < .02) discard; gl_FragColor = fin(c, clamp(al + (vG.y - .5) * min(.25, al) * step(al, .9), 0., 1.));
+  // finer than a pixel, a thread covers a part of it (alpha to coverage), so far away the threads are a haze, not a black mat; each its own share of the steps, and as they fade in or out they come and go one by one
+  float al = mix(${HAZE}, 1., vX.y) * mix(dm, 1., clamp((gl.x + gl.z) * 2., 0., 1.)); if (al < .018 + .06 * vG.y) discard; gl_FragColor = fin(c, clamp(al + (vG.y - .5) * min(.25, al) * step(al, .9), 0., 1.));
 #endif
 }`;
   const strand = (arr, seg, def, wd, name) => {
