@@ -5,8 +5,8 @@ patches each; each wears a window of a relief picture: how open a place lies, ho
 meet, the higher thing covers the lower, so no patch has an edge. A wall comes in by its height, single things first, then it
 closes. From one scale to the next the old wall opens round over you with a soft thick lip, and the new one is there behind it. Only the liver never
 opens: the way into the cell is the window in our own cell's skin (`CELL_WIN`, S7.md), and one way in is enough.
-The picture of the cytoplasm: the single bodies of the opened cell, taken from the story's own model by
-`around-shoot.mjs` and laid out by `around.mjs` (with the liver's 0.21 MB to fetch, 1.6 MB on the card); from the nucleus on the nucleus's own chromatin,
+The picture of the cytoplasm, `around.cell` (448 x 448, no seam, 8.4 um of cell): worked out by `around-cell.mjs` from the same rule that lays the cell's own ER (`cell-weave.mjs`): mitochondria, sheets that hug them,
+a net of tubes with sugar in it, grains between (0.17 MB to fetch with the liver's, 1.6 MB on the card). The cell's skin wears it from inside as well (S7.md). `around-shoot.mjs`, which took pictures of the old cell's bodies for it, has nothing to do any more; from the nucleus on the nucleus's own chromatin,
 which is on the card already. From Z -7.3 also 26 chains, bead against bead, in the hero's own pictures (`dnaCards`).
 
 **The liver's wall is of a piece with the slabs under it**: flat plates with creases between their cells and dark channels, not round balls (second pass, 23 December 2026). **It is a plan, not a picture** (`around-tissue.mjs`): 270 cells in 49 plates that run, up from the horizon to where the wall opens, 411 of their 804

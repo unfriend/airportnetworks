@@ -215,7 +215,7 @@ SETS.nucleus = function (K) {
   // copies of the makes: each wears the net its own width on the screen asks for (px: from where on each is drawn, finest first; nm: how wide
   // one is)
   const clumps = function* (name, nm, px, nets) {
-    const c = FORMS.crowd(name), G = [...nets.map(net), cards(NUC_BEADS), cards(60)], R = [], E = [0, 0, 0], OPEN = [12.2, 9.6].map(v => v * nm / 12.2), hash = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }, W = nm / 4000 * 370, by = c.quat instanceof Float32Array ? 1 : 32767, last = px.length - 1;
+    const c = FORMS.crowd(name), G = [...nets.map(net), cards(NUC_BEADS), cards(60)], R = [], E = [0, 0, 0], OPEN = [10.6, 9.6].map(v => v * nm / 12.2), hash = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }, W = nm / 4000 * 370, by = c.quat instanceof Float32Array ? 1 : 32767, last = px.length - 1;
     for (const xr of [true, false]) {
       const I = G.map(() => []), wide = W * (xr ? .85 * Math.hypot(DNA_SEAT[1], DNA_SEAT[2]) : 3.5);   // (round you a step coarser: there most of them are seen aslant)
       const off = (i, Z) => { const e = nucEye(xr, Z, Math.pow(10, Z) / 2 / NUC_R, E); const d = Math.hypot(e[0] - c.pos[4 * i], e[1] - c.pos[4 * i + 1], e[2] - c.pos[4 * i + 2]); return xr && d > 8.5 * Math.pow(10, Z) / 2 / NUC_R ? -d : d; };   // (the nearest first; but round you those far off before all others and from behind forwards: in AR no ground lies behind their soft edges, and a sample keeps the alpha it was first given)

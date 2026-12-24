@@ -7,7 +7,7 @@ import * as P from './cell-place.mjs';
 
 const n1 = noise3(5), n2 = noise3(83), n3 = noise3(131), { hypot, cos, sin, max, min, abs, exp, sqrt, PI, atan2 } = Math;
 // few hues, many values: a deep warm ground, cool grey-blue sheets over it, gold sugar; what lies by the nucleus takes on its violet
-export const TONE = { er: lin('#62769a'), rim: lin('#a9b7d0'), low: lin('#39324e'), lilac: lin('#7d6cc4'), rimL: lin('#ab9be0'), tube: lin('#7f8caa'), golgi: lin('#b9809c'), golgi2: lin('#edc4cc'), ground: lin('#3e2833'), ground2: lin('#6a4248'), sugar: lin('#76502f') };
+export const TONE = { er: lin('#62769a'), rim: lin('#a9b7d0'), low: lin('#39324e'), lilac: lin('#7d6cc4'), rimL: lin('#ab9be0'), tube: lin('#7f8caa'), golgi: lin('#b9809c'), golgi2: lin('#edc4cc'), ground: lin('#3a2636'), ground2: lin('#643c50'), sugar: lin('#6e4438') };
 // a heap of points and triangles
 export const heap = () => { const h = { pos: [], idx: [], col: [], part: [], wet: [], rough: [], uv: [], move: [], ao: [], sun: [], nrm: [], put(p, col, o = {}) { h.pos.push(p[0], p[1], p[2]); h.col.push(col); h.part.push(o.part || 0); h.wet.push(o.wet === undefined ? 0.25 : o.wet); h.rough.push(o.rough === undefined ? 0.62 : o.rough); h.uv.push(o.u || 0, o.v || 0); h.move.push(o.move || 0); h.ao.push(o.ao === undefined ? 1 : o.ao); h.sun.push(o.sun === undefined ? (o.ao === undefined ? 1 : o.ao) : o.sun); h.nrm.push(o.n || null); return h.part.length - 1; }, tri(a, b, c) { h.idx.push(a, b, c); }, quad(a, b, c, d) { h.idx.push(a, b, c, a, c, d); } }; return h; };
 export function solid(F, h, grain = 6, strength = 0.4) {
@@ -34,9 +34,9 @@ function rows(L, far) {
 }
 const ENDS = [.006, .022, .05, .09], tip = (e, w) => { const a = 1 - clamp(e / (1.3 * w)), b = 1 - clamp(e / .12); return [sqrt(max(.0004, 1 - a * a)), .10 * (1 - sqrt(max(0, 1 - b * b)))]; };   // (how a sheet ends: how thick it still is, how far its rim has come down)
 // how rough it is there: ribosomes in crowds and rows, a bare stretch now and then
-const rough = (x, z) => smooth(-0.42, 0.05, n1(x * 0.85, 4.4, z * 0.85) + 0.35 * n2(x * 2.6, 1, z * 2.6));
-// the ribosomes that lie on the sheets nearest the focus, each a body of its own there, 28 nm wide as they are: rows along the rim and down both sides, every second row half a step on
-const BEADS = 1.1, BEAD = [[0, 0, 0], [-.80, .018, -1], [.80, .018, 1], [-1, .058, -1], [1, .058, 1], [-1, .098, -1], [1, .098, 1]];
+const rough = (x, z) => smooth(-1.05, -0.60, n1(x * 0.85, 4.4, z * 0.85) + 0.35 * n2(x * 2.6, 1, z * 2.6));
+// the ribosomes that lie on the sheets nearest the focus, each a body of its own there, 28 nm wide as they are: rows along the rim and down both sides, every second row half a step on (last: which way its side of the sheet looks, 1 to 16 round the compass, 17 to 32 the lowest row, 0 up: sets/cell.js leaves out those that stand behind their own sheet)
+const BEADS = 1.46, BEAD = [[0, 0, 0], [-.80, .018, -1], [.80, .018, 1], [-1, .058, -1], [1, .058, 1], [-1, .098, -1], [1, .098, 1]];
 export const ribosomes = F => { const b = []; sheets(F, false, undefined, { beads: b }); return b; };
 export const MOST = 7.3;   // (how far from the focus the finer size reaches, um: sets/cell.js, SWEEP)
 export function sheets(F, far, lines = P.sheets().lines, o = {}) {
@@ -51,7 +51,7 @@ export function sheets(F, far, lines = P.sheets().lines, o = {}) {
       const e = min(open[0] ? s : 9, open[1] ? L.long - s : 9), [thick, drop] = tip(e, HALF), d = off(x, z), near = P.nucAway(c), lil = part === 1 ? smooth(2.4, .25, near) : 0;
       const tall = (o.tall || .02) + lift * own + .13 * n2(x * .55, 2.2, z * .55) + .05 * own * n1(x * 1.6, id, z * 1.6) + .07 * smooth(.30, .10, d) - drop - .10 * smooth(.35, .02, P.sheets().room(x, z)) * (part === 1 ? 1 : 0), top = mad(c, D, -tall), w = (o.half || HALF) * thick * (1 + .14 * own * n3(x * 2.6, id, z * 2.6)) * (far ? 1.08 : 1) * (o.swell ? 1 + o.swell * bell((L.long - s < s ? L.long - s : s) / .10) : 1);
       const body = o.col ? o.col(L, s) : mul(mix3(TONE.er, TONE.lilac, lil), tone * (.92 + .16 * n1(x * .8, 3.1, z * .8))), rim = o.rim || mix3(TONE.rim, TONE.rimL, lil), low = mix3(mul(body, .40), TONE.low, .55), shut = part === 1 ? mix(.72, 1, smooth(.03, .16, d)) * mix(.62, 1, smooth(-.30, .02, y - P.carve(x, z))) : 1, ribo = part === 1 ? 255 * rough(x, z) * smooth(0, .1, e) : 0, u = ((s + 5.3 * id) % 60) / 64;
-      if (o.beads) { if (e > .025 && (hypot(...c) < BEADS)) BEAD.forEach(([k, deep, side], j) => { const q = n1(s * 31 + id, j * 7.7, 2.2); if ((i + j) % 2 || q > .62 || rough(x, z) < .3 + .3 * (.5 + .5 * n2(s * 5, id, j))) return; const p = mad(mad(top, G, k * w), D, deep + .006 * n3(s * 40, j, id)), N = side ? mul(G, side) : mul(D, -1), at = mad(p, N, .009); if (hypot(...at) < BEADS) o.beads.push([...at, .0145 * (1 + .12 * q)]); }); continue; }
+      if (o.beads) { if (e > .025 && (hypot(...c) < BEADS)) BEAD.forEach(([k, deep, side], j) => { const q = n1(s * 31 + id, j * 7.7, 2.2); if ((i + j) % 2 || q > .62 || rough(x, z) < .1 + .3 * (.5 + .5 * n2(s * 5, id, j))) return; const p = mad(mad(top, G, k * w), D, deep + .006 * n3(s * 40, j, id)), N = side ? mul(G, side) : mul(D, -1), at = mad(p, N, .009); if (hypot(...at) < BEADS) o.beads.push([...at, .0145 * (1 + .12 * q), side && deep > .03 ? (deep > .08 ? 17 : 1) + (Math.round(Math.atan2(N[2], N[0]) / TAU * 16) + 16) % 16 : 0]); }); continue; }
       const now = [], ahead = before && sub(c, before); before = c;
       const r = S.map(([k, deep, light], j) => { let p = mad(mad(top, G, k * w), D, deep * (o.deep || 1) * (deep > .3 ? 1 + tall : 1)); if (was && dot(sub(p, was[j]), ahead) < 0) p = was[j]; now.push(p); const g = light * shut, tint = deep < .05 ? mix3(body, rim, (o.pale === undefined ? .62 : o.pale) * (far ? .8 : 1)) : deep < .15 ? mix3(body, rim, .12) : mix3(low, body, light); return h.put(p, tint, { u, v: clamp(.5 + (k < 0 ? -.5 : .5) * (deep + .02)), part, move: ribo, ao: .10 + .90 * g, sun: g * g, wet: .15, rough: .6 }); });
       if (row) for (let j = 0; j + 1 < r.length; j++) h.quad(row[j], row[j + 1], r[j + 1], r[j]); row = r; was = now;
@@ -73,11 +73,11 @@ export function buds() { const R = rng(50), out = []; P.GOLGI.forEach((G, g) => 
 
 // ---- smooth ER: what the sheets leave free is netted over with fine tubes, three meeting in a place, most of them round the sugar ----
 export function net(F, far) {
-  if (far) return null; const h = heap();
+  const h = heap();   // (in the coarse size a three-sided thread, a little stouter)
   for (const L of P.sheets().tubes) {
-    let q0 = 99; for (const p of L.p) q0 = min(q0, P.nearness(...p)); if (q0 > 7.2) continue; const [a, b] = [L.p[0], L.p[L.p.length - 1]], step = q0 < 3 ? .065 : q0 < 5 ? .13 : .22, n = max(1, Math.round(L.long / step)), k = q0 < 2.4 ? 5 : 3; let row = null;
+    let q0 = 99; for (const p of L.p) q0 = min(q0, P.nearness(...p)); if (!far && q0 > 7.2) continue; const step = far ? .42 : q0 < 3 ? .065 : q0 < 5 ? .13 : .22, n = max(1, Math.round(L.long / step)), k = q0 < 2.4 ? 5 : 3; let row = null;
     for (let i = 0; i <= n; i++) {
-      const s = L.long * i / n, [x, z] = along(L, s), c = along(L, max(0, s - .03)), d = along(L, min(L.long, s + .03)), l = hypot(d[0] - c[0], d[1] - c[1]) || 1, X = [-(d[1] - c[1]) / l, 0, (d[0] - c[0]) / l], y = P.top(x, z) - .10 + .13 * n2(x * 1.9, 5, z * 1.9), e = min(L.open[0] ? s : 9, L.open[1] ? L.long - s : 9), r = .029 * (1 + .18 * n1(x * 6, 2, z * 6) + .5 * exp(-min(s, L.long - s) / .035) * (e > 8 ? 1 : 0)) * sqrt(clamp(e / .03, .02, 1));
+      const s = L.long * i / n, [x, z] = along(L, s), c = along(L, max(0, s - .03)), d = along(L, min(L.long, s + .03)), l = hypot(d[0] - c[0], d[1] - c[1]) || 1, X = [-(d[1] - c[1]) / l, 0, (d[0] - c[0]) / l], y = P.top(x, z) - .10 + .13 * n2(x * 1.9, 5, z * 1.9), e = min(L.open[0] ? s : 9, L.open[1] ? L.long - s : 9), r = (far ? .036 : .029) * (1 + .18 * n1(x * 6, 2, z * 6) + .5 * exp(-min(s, L.long - s) / .035) * (e > 8 ? 1 : 0)) * sqrt(clamp(e / .03, .02, 1));
       const now = Array.from({ length: k }, (_, j) => { const v = PI * (j / (k - 1) - .5) * 1.2, N = [X[0] * sin(v), cos(v), X[2] * sin(v)], up = smooth(-.3, .9, N[1]); return h.put([x + N[0] * r, y + N[1] * r, z + N[2] * r], mix3(mul(TONE.tube, .7), TONE.tube, up), { part: 4, n: N, ao: .30 + .70 * up, wet: .15, rough: .6 }); }); if (row) for (let j = 0; j + 1 < k; j++) h.quad(row[j], row[j + 1], now[j + 1], now[j]); row = now;
     }
   }

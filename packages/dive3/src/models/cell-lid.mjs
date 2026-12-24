@@ -48,10 +48,10 @@ export function rounds(F) {
   for (const s of small) { const k = key(s[0], s[2]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(s); }
   for (let i = 0, k = 0; i < 60000 && k < 170; i++) { const [x, z] = any(), r = .034 + .03 * Q() ** 2; if (P.inside(x, z) < .5 || E.room(x, z) > .5 || E.off(x, z) < r + .03 || P.nucAway([x, P.top(x, z), z]) < .2 || !clear(x, z, r, .05)) continue; keep([x, P.top(x, z) - .02 - .1 * Q(), z, r, K.coat, Q()]); k++; }
   // sugar: rosettes in clouds, close in the middle of a patch and strewn out from it
-  const field = (x, z) => P.SUGAR.reduce((m, s) => { const q = hypot(x - s.at[0], z - s.at[1]) / (s.r * (1 + .22 * n1(x * 1.1, 4, z * 1.1))); return max(m, q < 1 ? 1 : .45 * smooth(1.9, 1, q)); }, .55);
+  const field = (x, z) => P.SUGAR.reduce((m, s) => { const q = hypot(x - s.at[0], z - s.at[1]) / (s.r * (1 + .22 * n1(x * 1.1, 4, z * 1.1))); return max(m, q < 1 ? 1 : .45 * smooth(1.9, 1, q)); }, .62);
   // (a row is a whole rosette: sets/cell.js lays its grains out, tubeRuns)
   for (let i = 0; i < 60000; i++) { const [x, z] = any(), f = field(x, z); if (Q() > f || P.nearness(x, z) > 9.5) continue; const r = .054 + .024 * Q(); if (P.inside(x, z) < .5 || E.room(x, z) > .35 || E.off(x, z) < r + .02 || !clear(x, z, r, .010)) continue; keep([x, P.top(x, z) - .10 + .09 * n1(x * 1.7, 3, z * 1.7) + .07 * Q(), z, r, K.bead, Q()]); }
   for (const b of P.mito()) if (b.open && P.nearness(b.at[0], b.at[2]) < 7) for (const g of grains(b)) small.push([...g, 6, Q()]);
-  for (const b of R.ribosomes(F)) small.push([...b, K.ribo, Q()]);
+  for (const b of R.ribosomes(F)) small.push([...b.slice(0, 4), K.ribo, b[4] + .99 * Q()]);
   return { big, small };
 }
