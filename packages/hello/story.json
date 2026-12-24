@@ -12,6 +12,7 @@
   "authors": "The app's authors",
   "life": false,
   "list": "experiments",
+  "earlier": true,
   "minis": "minis.js",
   "icon": "hello.ring",
   "needs": 350,

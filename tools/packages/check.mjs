@@ -159,7 +159,7 @@ const mini = v => str(v) && /^[a-z][a-z0-9-]*\.[a-z0-9-]+$/.test(v);   // (a min
 const FIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, version: may(str), title: full, kick: full, col: v => str(v) && COL.test(v), desc: full,
   len: may(str), page: may(full), brand: may(full), sub: may(str), aria: may(full), thing: may(full), loading: may(full),
-  authors: may(str), life: may(v => typeof v === 'boolean'), list: may(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: may(v => Number.isInteger(v) && v >= 1),
+  authors: may(str), life: may(v => typeof v === 'boolean'), list: may(v => ['stories', 'experiments', 'hidden'].includes(v)), earlier: may(v => v === true), needs: may(v => Number.isInteger(v) && v >= 1),
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
   order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
   engine: may(v => Number.isInteger(v) && v >= 1),   // (v276: main.js is put together by the shell when it opens: SPEC.md, "engine")
@@ -185,6 +185,8 @@ if (sj) {
   // one of the app's own stories (an order) names the shell it needs: the shell refuses an unfit package only by it
   if (sj.order !== undefined && sj.needs === undefined) fail(sjf, 'has an order but no needs (the shell release it needs, a whole number)');
   if (sj.order !== undefined && sj.list === 'hidden') warn(sjf, 'a hidden story with an order: the scan leaves it out of the order');
+  // (v404: the set Earlier experiments is behind the Experiments one, so only an experiment's card can be on it)
+  if (sj.earlier !== undefined && sj.list !== 'experiments') fail(sjf, 'earlier without "list": "experiments" (its card is on the set Earlier experiments: tools/packages/SPEC.md, "story.json")');
   if (Number.isInteger(sj.api) && sj.api > 1) warn(sjf, `api ${sj.api}: this app's Story API is 1, so it would refuse it`);
   // (9 December 2026) and a needs above this app's shell: HOST.shell.n, index.html's stamp, never sw.js's VERSION (which can be
   // ahead of it: tools/release.mjs moves the stamp only when a shell file changes); --load fails it at once ("load", below)

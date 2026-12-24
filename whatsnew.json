@@ -1,18 +1,18 @@
 {
-  "version": "networks-v403",
-  "date": "2026-12-23",
+  "version": "networks-v404",
+  "date": "2026-12-24",
   "new": [
-    "All the way in 3 is one whole fall now: the land, the city and the park lie in one evening light with clouds you fall through, the liver opens into real lobules, the wall of liver cells round you is made anew, and you go into the cell through one round window in its skin.",
-    "Nothing crosses the text any more in a headset: the panel, the ruler and the ladder of sizes each keep a free space, and the machine that reads the gene stands beside the panel instead of behind it.",
-    "The first opening of a large story: a story can ask (story.json, \"aside\": true) to have its program read and made ready beside the picture, so that the loading card moves more evenly the first time. Only All the way in 3 asks for it."
+    "Ten new stories under Experiments, each one of our stories told again with every picture new: The future, remade; The living muscle (Muscle and heart); Down to the roots (Endotypes); The living body (One scan, one system); The living city (Tissue and time); The coldest map (Three qubits); One wrong letter (The mutation machine); The living tissue (The shape of tissue); The living neuron (The switch that sticks); The living cell (Back into the cell).",
+    "Experiments is tidier: beside the ten new stories it keeps The living network and All the way in 3. All the others, the starters and the studio's cards now stand behind a new card there, Earlier experiments, on the page and in the headset. Its last card goes back.",
+    "The address #earlier opens the earlier experiments at once, as #experiments opens the Experiments."
   ],
   "test": [
-    "All the way in 3 from the Earth to the DNA, on a laptop, in VR and in AR; look up and behind you among the cells.",
-    "Open it on a device that has never had it: does the loading card stay still in the room?",
-    "Any other story opens as before."
+    "Stories, Experiments, Earlier experiments, and back again by the last card, on a laptop, on a phone and in the headset, by controller and by hand.",
+    "Start a story from Earlier experiments, then open Stories again: the same cards are back.",
+    "In a shared room: switch an earlier experiment off in developer mode, and its card is gone from every device at the circle."
   ],
   "untested": [
-    "How the last seconds of a first opening feel when worn: the card stands still for up to about three seconds while the headset makes the programs ready.",
-    "How near the ladder of sizes feels to the eyes, and shimmer in both eyes."
+    "How the two smaller arcs of cards look when worn, and picking their cards by hand.",
+    "The ten new stories on a headset, except where their own notes say otherwise."
   ]
 }

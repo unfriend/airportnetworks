@@ -335,8 +335,8 @@ body.picking #panel, body.picking #bar { visibility: hidden; }
 #picker .card i.pk.svg { opacity: 1; } #picker .card i.pk.svg svg { display: block; width: 100%; height: 100%; }
 #picker .card.hid { border-style: dashed; }
 #picker .card.menu { background: rgba(70, 217, 255, 0.07); }
-#picker .card.menu[data-story="experiments"] b::after { content: ' \2192'; color: #7f91a8; }
-#picker .card.menu[data-story="stories"] b::before { content: '\2190 '; color: #7f91a8; }
+#picker .card.menu:is([data-story="experiments"], [data-story="earlier"]):not(.back) b::after { content: ' \2192'; color: #7f91a8; }
+#picker .card.menu:is([data-story="stories"], .back) b::before { content: '\2190 '; color: #7f91a8; }
 #picker .card.old em { color: #ffb43b; }
 #picker .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
 #picker .rep { font: inherit; font-size: 14px; color: #e7eef8; background: rgba(10, 19, 34, 0.88); cursor: pointer;
