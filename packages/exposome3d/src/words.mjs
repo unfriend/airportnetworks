@@ -209,6 +209,7 @@ kbd.noun = substance
 kbd.tip = Point and press to type
 `;
 const strings = {}; for (const l of (W + X).split('\n')) { const m = /^([\w.]+) = (.*)$/.exec(l); if (m) strings[m[1]] = { en: m[2] }; else if (l.trim()) throw new Error('words: ' + l); }
-const more = path.join(here, 'words-explore.json'); if (fs.existsSync(more)) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(more, 'utf8')))) strings[k] = { en: v };
+// (a scene's own few words, its labels and controls: src/words/<set>.txt, the same lines)
+const own = path.join(here, 'words'); if (fs.existsSync(own)) for (const f of fs.readdirSync(own).sort()) for (const l of fs.readFileSync(path.join(own, f), 'utf8').split('\n')) { const m = /^([\w.]+) = (.*)$/.exec(l); if (m) strings[m[1]] = { en: m[2] }; else if (l.trim()) throw new Error(f + ': ' + l); }
 fs.writeFileSync(path.join(here, 'text.json'), '{\n  "about": "One ordinary morning: every word, by its key, English only; written by src/words.mjs (edit that).",\n  "langs": ["en"],\n  "strings": {\n' + Object.entries(strings).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n  }\n}\n');
 const said = Object.keys(strings).filter(k => k.endsWith('.say')); console.log(Object.keys(strings).length, 'words;', said.length, 'spoken lines,', said.map(k => strings[k].en.split(/\s+/).length).reduce((a, b) => a + b), 'spoken words');

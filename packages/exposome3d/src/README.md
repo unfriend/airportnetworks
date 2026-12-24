@@ -2,7 +2,7 @@
 
 | File | What |
 | --- | --- |
-| `words.mjs` | every word, readable, a line a key; writes `text.json` |
+| `words.mjs`, `words/<set>.txt` | every word, readable, a line a key (a scene's own labels and controls in its own file); writes `text.json` |
 | `story/<chapter>.json`, `story/voice.json`, `weave.mjs` | each chapter's events, by the spoken line they belong to; how long the voice takes for each line; what weaves them into `timeline.json` |
 | `timeline.json`, `text.json`, `sets/facts.js`, `shape.json`, `program.json`, `state-shape.json` | written by tools: never by hand |
 | `engine/*.js` | the shared program's parts this story takes and extends (`tools/engine/SPEC.md`) |
