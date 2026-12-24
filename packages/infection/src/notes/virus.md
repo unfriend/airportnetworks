@@ -45,7 +45,8 @@ Credit line: "Structures: Protein Data Bank (CC0), 3LZG, 4B7R, 1QU1, 4BBL, 4WSB,
 - **Basket**: `basket` round the bubble's middle, `pins` its corners, `pinOf` the pin of each point.
 - **The moment**: until story second 210.7 (`VIRUS.HAND`) the door draws bubble and virus at (0, -80, 0) nm, from then on it draws neither, and the basket is gone. The turn: `VIRUS.euler(new THREE.Euler(), 1, t, 0)` with the same `t` the set's `update` gets; it trembles by one or two degrees and by .2 nm. The bubble is `VIRUS.R` = 65.5 nm to the middle of its skin, 68 to the outside.
 - **The bubble's skin in section**: `VIRUS.SHEAD`, `VIRUS.ROW`, `VIRUS.SBODY` with `skinGeo`'s rows and the uniforms `uB uF uSk uVS uVSz uVP uVQ` (their meaning is told in `VIRUS.SKIN`): the same shader for the ride's bubble keeps heads, tails and colours the same.
-- After 210.7 the door still draws the skin, the sugars and the crowd near SITE; they shrink away once SITE is 2.4 to 4.4 view units over the middle of the picture. The hole the bubble leaves in the crowd closes by 214.5.
+- After 210.7 the door still draws the skin and the sugars near SITE; the sugars shrink away once SITE is 2.4 to 4.4 view units over the middle of the picture. Its crowd and actin melt away between 211.0 and 212.6 (the ride's own crowd stands there from 210.7 on) and come back for the way out.
+- The ride reads meshes `ha` 0, 1, 3 and `na` 0, 1, 2, the arrays `spikes` and `rods`, the image `tiles` and meta `tiles`: keep those names and units.
 
 ## Rebuild
 
