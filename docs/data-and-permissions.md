@@ -12,7 +12,7 @@ decides on data and privacy questions.
 
 | Rule | Why | Written down in |
 | --- | --- | --- |
-| No patient data and no genetic variants, in any story. | They are personal health data and can identify a person. The app is public and keeps an offline copy on every device that opens it, so nothing shown can be taken back. (The tour's "patient" and its rare variants are invented.) | `AGENTS.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md`, `packages/pet/src/SPEC.md`, `packages/micro/src/SPEC.md`, `packages/lbi/src/SPEC.md` |
+| No patient data and no genetic variants, in any story. | They are personal health data and can identify a person. The app is public and keeps an offline copy on every device that opens it, so nothing shown can be taken back. (The tour's "patient" and its rare variants are invented.) One exception, the owner's (24 December 2026, "Keep it, credited"): `cdk5live`'s nerve cells from the published H01 volume (CC BY 4.0; tissue removed in an operation, the patient not named), said so in the story's credits. | `AGENTS.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md`, `packages/pet/src/SPEC.md`, `packages/micro/src/SPEC.md`, `packages/lbi/src/SPEC.md` |
 | Nothing about zebrafish (muscle and endotype stories). | **TO FILL (owner):** the reason; it is not written down anywhere. | `AGENTS.md`, `packages/nmd/src/README.md`, `packages/nmd/src/SPEC.md`, `packages/endo/src/SPEC.md` |
 | Never use the PET authors' `Network_VR` repository or anything from it: never fetch, copy, publish or commit it. | It holds a real patient's CT surface and PET/CT volume. Its ideas (organs as a network in the body, an organ as a network of patches) were redrawn from scratch. | `packages/pet/src/README.md` |
 | The PET poster's patients only as group summaries. | Single points are single patients. (The story no longer shows the poster's population; its readings stay in `figures.json`, unused.) | `packages/pet/src/data/figures.json` |
@@ -69,6 +69,7 @@ decides on data and privacy questions.
 | One wrong letter (`mutation3d`, a package on the Experiments set) | *The mutation machine* (`mutation`) remade: the copying enzyme, a tree, qubits, a brass machine, the test | `mutation`'s data (the poster by Sakalli and von Haeseler); Protein Data Bank 6TNY, 2KOC; Jónsson et al., Nature 2017; Bębenek and Ziuzia-Graczyk, Current Genetics 2018; GRCh38 lengths | the authors' test numbers; our stand-in for the link; an example tree and rates; the brass machine is our picture |
 | Faster than the shark (`pass3d`, a package on the Experiments set) | *Pass it on* (`pass`) remade: sardines and a shark, the airports and an outbreak, skin cells, a signal inside a cell, a crowd; English and German | OpenFlights 2014 airports and 18,858 routes (ODbL), through `packages/airports`; NASA Blue Marble, Black Marble and VIIRS clouds, NOAA ETOPO 2022; Protein Data Bank 3NJP, 1NQL, 2M20, 2GS6, 1GRI, 1NVU, 6XI7, 6OIM, 6U2G, 1ERK, 2ERK; facts after Gerlotto et al. 2006, Brockmann and Helbing, Science 2013, Prior, Hood and Hartley, Cancer Research 2020 | real: airports, routes, Earth, protein shapes. A simple model: the outbreak. Computed live: the school. Made up: the illness, the people, how many pass a rumour on; how the proteins stand to one another where no entry shows it |
 | The living ovary (`ovary3d`, a package on the Experiments set) | *The aging ovary* (`ovary`) remade in 3D: an egg, the ovary, one month, 255 donors, a slice, two readers, fifty years | as `ovary`'s row: the poster by Chakraborty, Moustafa and Rendeiro (data GTEx), its numbers taken unchanged through `packages/ovary`; textbook figures (follicle numbers, sizes), their sources under "The living ovary: the papers behind its textbook facts" | the study's numbers, the lines read off its figures (approximate). Drawn by rules: every model and every donor slice; no GTEx image, id or donor detail. Illustrative: the network, the decision trees, the ribbon of numbers, which tissue piece lies on which slide. Voice synthetic (Kokoro) |
+| One ordinary morning (`exposome3d`, a package on the Experiments set) | *Invisible threads* (`exposome`) remade: a breakfast, 9,887 substances as real molecules, one molecule's way to a gene, the genome, two strangers with the same genes, a clot, the web of proteins, an airway, Europe | as `exposome`'s row: Lombardo, Hütter, Unterlass and Menche, Nat Commun 17, 5754 (2026), their deposit (Zenodo 18793297, CC BY 4.0), packed anew; the substances' structures from PubChem, folded with RDKit; gene places from UCSC refGene (hg38); Protein Data Bank 8QMO, 8XS8, 7R5J, 5FLM, 7E1Z, 4PYP, 4CSK, 3B97, 1AOI, 2DKO, 3ERD, 5KRC, 1TB6, 1HPN, 1UBQ (CC0); a computed sheet of real fats by Suman Samantray (Zenodo 8331752, **CC BY 4.0: the name stays in the credits**); OPM for how three proteins sit in it; NASA GIBS, Blue Marble and Black Marble, NOAA ETOPO 2022, Natural Earth; Poly Haven and ambientCG pictures (CC0) | the authors' numbers and layout. Drawn: the table, the clot, the airway, the way chromosomes are wound, the web's shape, the plumes (they say that a country reports, not how much), the newcomer in clay. Scales differ between things and say so. Voice synthetic (Kokoro) |
 
 ### Rebuilding and rights
 
@@ -141,12 +142,14 @@ letters and exons are from Ensembl (release 116, public); the rest is drawn by u
 `dive3` (All the way in 3) likewise has its row above and needs none in the record: all its outside data is open, under the terms
 named there, and only derived files are in the repository (`data/*.bin`, `audio/narration.mp3`). Each source, its terms and
 its credit words: `packages/dive3/README.md`, "Sources and credits", and `src/notes/S<n>.md`.
-`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d` and `ovary3d` (the
+`future`, `muscle`, `ppicell3d`, `topo3d`, `qubits3d`, `endo3d`, `cdk5live`, `pet3d`, `micro3d`, `mutation3d`, `pass3d`, `ovary3d` and `exposome3d` (the
 remakes on the Experiments set) have their rows above. Each reuses the first story's data, so that story's row below applies; their packages record no further permission.
-**TO FILL (owner):** whether the permission of each first story's authors (`lbi`, `nmd`, `topo`, `qubits`, `endo`, `cdk5`, `pet`,
-`micro`, `mutation`, `pass`, `ovary`) covers the remake; `pass3d`: who checked the German text, and whether the open question
-about the German synthetic voice (below) is settled for it too; `cdk5live`: whether the H01 nerve cells, from tissue taken at an operation, are
-allowed under "no patient data", and the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
+**The owner's answers, 24 December 2026** (by dialog, before `main`): whether each first story's authors (`lbi`, `nmd`, `topo`, `qubits`,
+`endo`, `cdk5`, `pet`, `micro`, `mutation`, `ovary`) agree to the remake: *Ask the authors first*. A remake goes to `main` once its
+authors have agreed; ten messages were written for the owner to send that day, no answer yet (each one goes into the record above with
+its name and day). `cdk5live`'s H01 nerve cells: *Keep it, credited*; its map's colours, which are ours and not the authors' textures:
+*Ask the authors first*. The German synthetic voice of `pass` and `pass3d`: *Keep it, say so* (below).
+**TO FILL (owner):** `pass3d`: who checked the German text; `cdk5live`: the terms of FreeSurfer's and the MNI's averages and of OPM; `ppicell3d`: whether Jörg Menche's permission for `ppicell`, which its README cites, was asked for the remake
 too (`future` uses that interactome as well); the Human Protein Atlas's terms and the Complex Portal's (the latter to
 confirm before `main`, as for `ppicell`); `future`: whether the CC BY-NC 4.0 table of Guthrie et al. may be shown where it
 is hosted. Each outside source, its terms and its credit words: the package's `src/notes/`, `src/SPEC.md` or `README.md`.
@@ -272,14 +275,14 @@ undone for clones and forks made before (GitHub showed no forks on 22 October 20
   libraries behind the wwiznet export (KEGG never to ship) are outside the app.
 - [x] **The narration's speaker** agreed to `packages/airports/audio/narration.mp3` being published (record above): the owner, its speaker,
   under CC BY 4.0 (20 November 2026).
-- [ ] **The German synthetic voice.** Piper's Thorsten voice (the pass story's German narration) is CC0 by its own data,
+- [x] **The German synthetic voice.** Piper's Thorsten voice (the German narration of `pass` and `pass3d`) is CC0 by its own data,
   but finetuned from Piper's English lessac voice, whose data is under a research licence (no commercial use; see the
-  table). The app is non-commercial outreach; decide whether that is enough before `packages/pass/audio/narration-de.mp3` goes
-  on the site, or ask for a Thorsten voice trained without lessac.
-- [ ] **The exposome story's sources' terms.** Its numbers come from the authors' CC BY 4.0 deposit, which is built on
+  table). The owner, 24 December 2026: *Keep it, say so*, since the site is research and not commercial; both stories' credits
+  name the voice and say "for non-commercial use only". A commercial use of the app would need another German voice.
+- [ ] **The exposome stories' sources' terms** (`exposome` and its remake `exposome3d`). Its numbers come from the authors' CC BY 4.0 deposit, which is built on
   DisGeNET (a non-commercial licence for its academic edition) and the Global Burden of Disease study (IHME's
   non-commercial terms), among others. Check that showing derived numbers from them on the public site is allowed
-  before `main` moves with the story.
+  before `main` moves with either story.
 - [x] **A project licence** (below): MIT and CC BY 4.0 since 20 November 2026; the holder still to clarify.
 - [x] **The web font.** Until v212 `index.html` loaded B612 from Google Fonts, so every visitor's browser contacted
   Google's servers. Closed at v213 (26 November 2026): the font is served with the app from `fonts/` (the same files

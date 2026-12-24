@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 365,
       "engine": 1,
-      "fp": "7bd456b939aa372d",
-      "bytes": 7259642,
+      "fp": "f4ffd94879b279b1",
+      "bytes": 7259707,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "ceeff0a49e7a6008",
+        "main.js": "1d839c40805607e1",
         "minis.js": "a6e63bb2a2c2e402",
         "story.json": "1ff4787e4a95d019"
       }
@@ -950,8 +950,8 @@
       "icon": "cdk5live.neuron",
       "needs": 350,
       "engine": 1,
-      "fp": "03e056d50cef3b6a",
-      "bytes": 56934423,
+      "fp": "1e1d02ab1715da21",
+      "bytes": 56934484,
       "files": {
         "audio/narration.mp3": "9b6bb324db280a7d",
         "data/brain.bin": "e015c047d8949cb1",
@@ -970,7 +970,7 @@
         "data/wood.bin": "5983eb3a2bd83ff3",
         "data/wood_hi.bin": "48ce88b3cfb7761b",
         "icon.png": "c7c87dc3346b0c6f",
-        "main.js": "721fd2f01df97586",
+        "main.js": "024a6870af55331d",
         "minis.js": "848645a8c307ecc1",
         "story.json": "741f60846e9cf17f"
       }
@@ -1201,6 +1201,57 @@
         "audio/narration.mp3": "e6cfcac87e49383e",
         "main.js": "a93a9a073d177b70",
         "story.json": "038bf44a1575fd61"
+      }
+    },
+    {
+      "key": "exposome3d",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "One ordinary morning",
+      "kick": "Chemical exposome, remade in 3D",
+      "col": "#f2c271",
+      "desc": "A breakfast before sunrise, and what it hands you. Follow one molecule from burnt toast to your genes, tie ten thousand substances together by what they do, and see the web that was there all along.",
+      "len": "Story 8:57",
+      "page": "One ordinary morning: the threads between ten thousand chemicals and us",
+      "brand": "One ordinary morning",
+      "sub": "the threads between ten thousand chemicals and us",
+      "aria": "Interactive 3D story of the chemical exposome: a breakfast, ten thousand substances as real molecules, the genes they touch, and the network that ties them together",
+      "thing": "morning",
+      "loading": "Laying the table",
+      "authors": "Salvo Danilo Lombardo, Christiane Hütter, Miriam Unterlass, Jörg Menche (the paper and its data); the Protein Data Bank (the molecules' shapes); Suman Samantray (the cell's skin, CC BY 4.0); the app's authors",
+      "life": false,
+      "list": "experiments",
+      "minis": "minis.js",
+      "icon": "exposome3d.table",
+      "needs": 365,
+      "engine": 1,
+      "fp": "a758387362cf068e",
+      "bytes": 20533373,
+      "files": {
+        "audio/narration.mp3": "3f53fc88e7013430",
+        "data/airway.bin": "210385837c737498",
+        "data/clot.bin": "16d78c6d9bbfaf6c",
+        "data/clot_brake.bin": "566928313ae0a12d",
+        "data/entry.bin": "a5aacfddb41ae55e",
+        "data/entry_gate.bin": "9ffd12b2993ed405",
+        "data/entry_skin.bin": "b522502c427b26ed",
+        "data/europe.bin": "c22ade1f43438951",
+        "data/garden.bin": "11ba1388d33c1cda",
+        "data/genes.bin": "fc43a8aca4b96767",
+        "data/genome.bin": "91db2eeb157f6d63",
+        "data/heroes.bin": "37a7010c3a9399d4",
+        "data/mols.bin": "686f931e856534da",
+        "data/more/dis.bin": "1db938801c4c06d8",
+        "data/more/names.bin": "2ab301f673a4e7fc",
+        "data/pair.bin": "4018722b04b97384",
+        "data/pair_origin.bin": "44c2bab4889061d8",
+        "data/subs.bin": "440e73315a2ffcb9",
+        "data/table.bin": "acb255107c91d9cc",
+        "data/web.bin": "8f4c5fe48b013caf",
+        "icon.png": "239a9d90f5528e98",
+        "main.js": "9e8c1a3c435ac8e0",
+        "minis.js": "692c9f58472f5f8f",
+        "story.json": "0cfade42646940e0"
       }
     },
     {
@@ -1576,8 +1627,8 @@
       "icon": "pass3d.school",
       "needs": 364,
       "engine": 1,
-      "fp": "4bde7b4d0677e6ea",
-      "bytes": 12763895,
+      "fp": "2c1bdd439a8bd35f",
+      "bytes": 12764041,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1604,7 +1655,7 @@
         "data/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/sky1024-5.avif": "c59fa3073660a068",
         "icon.png": "3cab70e458bfd826",
-        "main.js": "0f1fd22fd3bf74e2",
+        "main.js": "5e420efb943962c5",
         "minis.js": "68905de8f4ab2f30",
         "story.json": "30cbbd29fbcdae24"
       }

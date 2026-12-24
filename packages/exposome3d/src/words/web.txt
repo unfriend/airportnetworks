@@ -1,0 +1,4 @@
+lbl.crocin = Crocin
+lbl.nitrate = Potassium nitrate
+lbl.gaba = Gabapentin
+lbl.pent = 2,3-Pentanedione

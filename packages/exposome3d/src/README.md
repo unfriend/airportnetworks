@@ -1,0 +1,24 @@
+# One ordinary morning: how it is made
+
+| File | What |
+| --- | --- |
+| `words.mjs`, `words/<set>.txt` | every word, readable, a line a key (a scene's own labels and controls in its own file); writes `text.json` |
+| `story/<chapter>.json`, `story/voice.json`, `weave.mjs` | each chapter's events, by the spoken line they belong to; how long the voice takes for each line; what weaves them into `timeline.json` |
+| `timeline.json`, `text.json`, `sets/facts.js`, `shape.json`, `program.json`, `state-shape.json` | written by tools: never by hand |
+| `engine/*.js` | the shared program's parts this story takes and extends (`tools/engine/SPEC.md`) |
+| `sets/<name>.js` | a scene each; `look`, `models`, `lens`, `stand`, `mol`, `orb`, `data`: helpers |
+| `data/gen.mjs`, `data/mols.py` | make `../data/*.bin` and `sets/facts.js` from the authors' deposit |
+| `models/*` | make the sculpted and baked models (`../data/*.bin`), offline |
+| `notes/<set>.md` | what is data and what is drawing in a scene, its sources and their licences, what it costs |
+| `shot.mjs`, `film.mjs`, `slices.mjs`, `look.mjs`, `cost.mjs`, `seat.mjs`, `panel.mjs`, `test-opening.mjs` | pictures, films, flicker, cost, how near anything comes to a face, what hides the text panel in a headset, and the opening's test |
+
+Change a word: `words.mjs`, `node src/words.mjs`, `node src/weave.mjs --speak` (Kokoro: `tools/voice/README.md`), build, then `node tools/voice/narrate.mjs exposome3d`.
+
+## When this comes to `dev`
+
+A story's branch touches only its folder and `packages/index.json`; these belong to the release that takes it in:
+
+- `AGENTS.md`'s story table: `exposome3d`, *One ordinary morning*, Experiments, a remake of `exposome`; `README.txt`, `docs/agents/stories.md` and `docs/narration-timings.txt`.
+- `docs/data-and-permissions.md`: the authors' deposit (Zenodo 18793297, CC BY 4.0) and what it is built on, as for `exposome`; the cell's skin (Suman Samantray, Zenodo 8331752,
+  **CC BY 4.0: the name must stay in the credits**); the Protein Data Bank's shapes (CC0); Poly Haven and ambientCG pictures (CC0); NASA and NOAA pictures of the Earth. Each scene's
+  list with its use is in `notes/<set>.md`.
