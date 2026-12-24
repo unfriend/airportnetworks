@@ -175,12 +175,12 @@ const lines = t => t.split('\n');
 }
 
 // ---- every real story and every template: nothing added but to airports, its eight, to airports3d, the same and
-// xrPickSuggestion, to endo3d, qubits3d and topo3d numRow (their one slider), to ppicell3d (the living cell) its search field's
-// three, and to the templates, numRow (F4);
+// xrPickSuggestion, to cdk5live (the living neuron) its search row's, to endo3d, qubits3d and topo3d numRow (their one slider),
+// to ppicell3d (the living cell) its search field's three, and to the templates, numRow (F4);
 // a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does, and a
 // story made by new.mjs from a template (its src/README.md says so in new.mjs's words: the review's exring and exhubs) as
-// its template does. The //#extend files of a story of its own: airports', airports3d's, endo3d's, future's, hello's,
-// muscle's, ppicell3d's, qubits3d's and topo3d's, named here. hello was not made by
+// its template does. The //#extend files of a story of its own: airports', airports3d's, cdk5live's, endo3d's,
+// future's, hello's, micro3d's, muscle's, mutation3d's, pet3d's, ppicell3d's, qubits3d's and topo3d's, named here. hello was not made by
 // new.mjs (it was rebuilt by hand in the template's shape, 20 December 2026) and is the author's guide's worked example of
 // //#extend: its path drawn in its ring's frame (e2_scene.js) and the frame's hooks its own (e7_app.js), where the plain
 // template has none; so it is held by name rather than to its template. future and muscle (23 December 2026) are stories of their own on
@@ -200,7 +200,7 @@ const lines = t => t.split('\n');
     added[k] = F.filter(e => e.added).map(e => `${e.area}: ${e.added.join(' ')}`).join(' ; ');
   }
   const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k) && !made.includes(k)).map(k => `${k} ${added[k]}`);
-  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')} | airports3d e5_xr: xrPickSuggestion ; e6_panels: ${AIR.join(' ')} | endo3d e6_panels: numRow | ppicell3d e6_panels: searchField KROWS drawKeyboard | qubits3d e6_panels: numRow | topo3d e6_panels: numRow` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, to airports3d, the same and xrPickSuggestion, to endo3d, qubits3d and topo3d numRow (their one slider), to ppicell3d its search field\'s three, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
+  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')} | airports3d e5_xr: xrPickSuggestion ; e6_panels: ${AIR.join(' ')} | cdk5live e5_xr: xrPickSuggestion ; e6_panels: searchField KROWS drawKeyboard | endo3d e6_panels: numRow | ppicell3d e6_panels: searchField KROWS drawKeyboard | qubits3d e6_panels: numRow | topo3d e6_panels: numRow` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, to airports3d, the same and xrPickSuggestion, to cdk5live its search row\'s, to endo3d, qubits3d and topo3d numRow (their one slider), to ppicell3d its search field\'s three, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
   const starters = keys.filter(isStarter), odd = starters.filter(k => !isTpl('template-' + k.slice(8)) || added[k] !== added['template-' + k.slice(8)]);
   ok(starters.length > 0 && !odd.length, 'each starter package: the parts the build adds are its template\'s', odd.map(k => `${k}: ${added[k]} (template: ${added['template-' + k.slice(8)]})`).join(' | '));
   const extOf = ([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends);
@@ -208,7 +208,7 @@ const lines = t => t.split('\n');
   const madeOdd = made.filter(k => added[k] !== added[madeFrom(k)] || (ext.has(k) && !ext.has(madeFrom(k))));
   ok(!madeOdd.length, `each story made by new.mjs from a template (${made.join(', ') || 'none now'}): the parts the build adds are its template's, an //#extend file only where its template has one`, madeOdd.map(k => `${k}: ${added[k]}${ext.has(k) ? ' (extends)' : ''} (${madeFrom(k)}: ${added[madeFrom(k)]}${ext.has(madeFrom(k)) ? ' (extends)' : ''})`).join(' | '));
   const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
-  ok(extOwn.join(' ') === 'airports airports3d endo3d future hello muscle ppicell3d qubits3d topo3d' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', airports3d\'s, endo3d\'s, future\'s, hello\'s (the guide\'s worked example), muscle\'s, ppicell3d\'s, qubits3d\'s, topo3d\'s and the globe template\'s (and the other kinds\' templates and their starters alike, and the stories made from them as above)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
+  ok(extOwn.join(' ') === 'airports airports3d cdk5live endo3d future hello micro3d muscle mutation3d pet3d ppicell3d qubits3d topo3d' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', airports3d\'s, cdk5live\'s, endo3d\'s, future\'s, hello\'s (the guide\'s worked example), micro3d\'s, muscle\'s, mutation3d\'s, pet3d\'s, ppicell3d\'s, qubits3d\'s, topo3d\'s and the globe template\'s (and the other kinds\' templates and their starters alike, and the stories made from them as above)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
 }

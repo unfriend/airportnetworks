@@ -1228,7 +1228,8 @@
  ],
  "peekElsewhere": {
   "CDATA": [
-   "packages/cdk5/main.js"
+   "packages/cdk5/main.js",
+   "packages/cdk5live/main.js"
   ],
   "FSY": [
    "packages/flock/main.js",
@@ -1248,13 +1249,15 @@
    "stories/studio.js"
   ],
   "MICRO_DATA": [
-   "packages/micro/main.js"
+   "packages/micro/main.js",
+   "packages/micro3d/main.js"
   ],
   "MOVE_KEYS": [
    "packages/pass/main.js"
   ],
   "NB": [
    "packages/cdk5/main.js",
+   "packages/cdk5live/main.js",
    "packages/crowds/main.js",
    "packages/drawlab/main.js",
    "packages/endo/main.js",
@@ -1267,6 +1270,7 @@
    "packages/ovary/main.js",
    "packages/pass/main.js",
    "packages/pet/main.js",
+   "packages/pet3d/main.js",
    "packages/ppicell/main.js",
    "packages/qubits/main.js",
    "packages/robots/main.js",
@@ -1285,7 +1289,8 @@
    "packages/pet/main.js"
   ],
   "PET_DATA": [
-   "packages/pet/main.js"
+   "packages/pet/main.js",
+   "packages/pet3d/main.js"
   ],
   "Q": [
    "packages/crowds/main.js",
@@ -1298,6 +1303,7 @@
    "packages/lbi/main.js",
    "packages/muscle/main.js",
    "packages/mutation/main.js",
+   "packages/mutation3d/main.js",
    "packages/pass/main.js",
    "packages/ppicell/main.js",
    "packages/qubits/main.js",
