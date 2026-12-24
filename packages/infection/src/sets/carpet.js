@@ -1,13 +1,228 @@
-// STAND-IN. The lining of the soft palate, cut by the same plane as the head: hair cells, goblet cells, slime. Units: 1 um; the surface at y 0.
-// carpet_beat 0 to 1 the hairs beat; carpet_slime 0 to 1 the slime is there; carpet_ring 0 to 1 the infection runs out from the middle; carpet_alarm 0 to 1 the neighbours close (cyan)
+// The lawn: the lining of the soft palate's upper face, cut by the same plane as the head. Cells with hairs, cells full of slime, the loose tissue under
+// them, the slime on top with what sticks in it. Units: 1 um; the skin of the cell at SITE at y 0; what lies at z over 0 is cut away. Sources, sizes and
+// what is illustrative: notes/carpet.md. The numbers it is laid out by: models/carpet.py, models/carpet.mjs, data/carpet.bin.
+// carpet_beat 0 to 1 the hairs beat; carpet_slime 0 to 1 the slime is there; carpet_ring 0 to 1 the infection runs out from the middle (to 210 um); carpet_alarm 0 to 1 the neighbours close (cyan), ahead of it
 SETS.carpet = function (K) {
-  const { THREE } = K, set = K.newSet('carpet'), f = FX.of(set), L = TRIP.level(set, SETS.carpet.world), G = L.g; f.fog(6, .1);
-  const N = 1400, cell = new THREE.CylinderGeometry(3.6, 3, 40, 6), I = FX.inst(cell, N), cells = new THREE.Mesh(I, FX.solid(set, { geo: I, rough: .5, wrap: .4, col: '#d98f86', head: 'uniform vec2 uRing;', move: 'float rr = length(iPos.xz); tint.rgb = mix(tint.rgb, vec3(1.0, 0.1, 0.18), smoothstep(uRing.x, uRing.x * 0.85, rr) * step(1.0, uRing.x));', uniforms: { uRing: { value: new THREE.Vector2(0, 0) } } })); cells.frustumCulled = false; G.add(cells);
-  { const p = I.attributes.iPos.array, q = I.attributes.iQuat.array, c = I.attributes.iTint.array; let n = 0; for (let k = 0; n < N; k++) { const r = 7 * Math.sqrt(k / 3.1416) * (1 + k / 1500), a = k * 2.399963, x = r * Math.cos(a), z = r * Math.sin(a); if (z > 3) continue; p.set([x, -20.5, z - 3, 1 + k / 1500], 4 * n); q.set([0, Math.sin(a), 0, Math.cos(a)], 4 * n); c.set([1, 1, 1, 0], 4 * n); n++; } I.instanceCount = N; for (const k in I.attributes) I.attributes[k].needsUpdate = true; }
-  const H = 9000, hair = new THREE.CylinderGeometry(.11, .13, 6.5, 5, 6); hair.translate(0, 3.25, 0); const J = FX.inst(hair, H), hairs = new THREE.Mesh(J, FX.solid(set, { geo: J, col: '#f0c8b8', rough: .5, head: 'uniform float uBeat;', move: 'float w = uT * 9.0 - iPos.x * 0.35 - iPos.z * 0.12, b = p.y / 6.5; p.x += b * b * (1.6 * sin(w) + 0.5) * uBeat;', uniforms: { uBeat: { value: 1 } } })); hairs.frustumCulled = false; G.add(hairs);
-  { const p = J.attributes.iPos.array, q = J.attributes.iQuat.array, c = J.attributes.iTint.array; for (let k = 0; k < H; k++) { const r = .42 * Math.sqrt(k), a = k * 2.399963, x = r * Math.cos(a), z = -Math.abs(r * Math.sin(a)); p.set([x, -.2, z, 1], 4 * k); q.set([0, 0, 0, 1], 4 * k); c.set([1, 1, 1, 0], 4 * k); } for (const k in J.attributes) J.attributes[k].needsUpdate = true; }
-  return Object.assign(set, { params: { carpet_beat: 1, carpet_slime: 1, carpet_ring: 0, carpet_alarm: 0, trip_at: 0 }, mood: { top: '#3a2024', low: '#1a0d10', pool: '#6a3a38', size: .8, up: .1 },
-    update(S) { if (!L.put(S)) return; cells.material.uniforms.uRing.value.x = 420 * S.carpet_ring; hairs.visible = L.k > .004; }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
+  const { THREE } = K, set = K.newSet('carpet'), f = FX.of(set), L = TRIP.level(set, SETS.carpet.world), G = L.g, M = MODELS, meta = M.meta('carpet'), v1 = x => ({ value: x }), lin = FX.lin;
+  f.fog(4.2, .13); f.gain(1.22, .82, 1.25);
+  const tex = (n, o) => M.tex('carpet', n, Object.assign({ repeat: true }, o));
+  // ------------------------------------------------------------------ the beat --
+  // one turn of a hair: a quick stroke, nearly straight, over to the right (a third of the time), then the way back, low and curled, the bend running from
+  // its foot to its tip. A table of places along it: 96 moments across, 17 places up; in lengths of the hair
+  const NP = 96, NS = 17, tab = new Float32Array(NP * NS * 4), S01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  for (let i = 0; i < NP; i++) {
+    const ph = i / NP; let x = 0, y = 0, z = 0; const sub = 8;
+    for (let j = 0; j < NS; j++) {
+      const o = 4 * (j * NP + i); tab[o] = x; tab[o + 1] = y; tab[o + 2] = z; tab[o + 3] = 1;
+      for (let k = 0; k < sub; k++) {
+        const s = (j + (k + .5) / sub) / (NS - 1), ds = 1 / (sub * (NS - 1)); let th, side = 0;
+        if (ph < .30) { const u = S01(ph / .30); th = -.60 + 1.42 * u - .34 * Math.sin(Math.PI * u) * s; }
+        else { const v = (ph - .30) / .70, sf = -.24 + 1.62 * v, q = S01((sf - s) / .52 + .5); th = .82 - 1.42 * q + .62 * Math.sin(Math.PI * Math.min(1, v * 1.15)) * s * (1 - q); side = -.62 * Math.sin(Math.PI * v) * s; }
+        x += Math.sin(th) * Math.cos(side) * ds; y += Math.cos(th) * Math.cos(side) * ds; z += Math.sin(side) * ds;
+      }
+    }
+  }
+  { const a = tab.slice(), g = [.06, .24, .4, .24, .06]; for (let j = 0; j < NS; j++) for (let i = 0; i < NP; i++) for (let c = 0; c < 3; c++) { let s = 0; for (let k = -2; k <= 2; k++) s += g[k + 2] * a[4 * (j * NP + (i + k + NP) % NP) + c]; tab[4 * (j * NP + i) + c] = s; } }
+  const beatT = new THREE.DataTexture(Uint16Array.from(tab, THREE.DataUtils.toHalfFloat), NP, NS, THREE.RGBAFormat, THREE.HalfFloatType); beatT.wrapS = THREE.RepeatWrapping; beatT.minFilter = beatT.magFilter = THREE.LinearFilter; beatT.needsUpdate = true;
+  // -- what every part of the lawn knows
+  const vec = c => new THREE.Vector3(...lin(c)), COL = INF_DATA.colours;
+  const U = { uW: v1(100), uBeat: v1(1), uCalm: v1(0), uRing: v1(new THREE.Vector4(0, 0, 0, 0)), uCarry: v1(vec(COL.carry)), uShut: v1(vec(COL.shut)), uBeatT: v1(beatT), uCells: v1(tex('cells')), uTeal: v1(0), uGo: v1(0) };
+  const LAWN = `
+uniform highp float uW, uBeat, uCalm, uTeal, uGo; uniform highp vec4 uRing; uniform vec3 uCarry, uShut; uniform sampler2D uBeatT, uCells; const vec3 BEHIND = vec3(-0.25, 0.42, -0.873);   // (a second light, low behind the lawn: it shines through the hairs and lies on the wet)
+// the wave over the lawn at a place: which moment of its turn a hair there is at (turns), and how strongly it beats, in gusts
+vec2 swell(vec2 p) {
+  float a = 0.55 * sin(p.x * 0.0231 + 1.7 * sin(p.y * 0.0173) + 0.6) + 0.35 * sin(p.y * 0.031 + 1.3 * sin(p.x * 0.0137 + 2.0)) + 0.14 * sin(p.x * 0.083 + p.y * 0.057);
+  float g = 0.5 + 0.5 * sin(p.x * 0.019 - uT * 0.31 + 1.4 * sin(p.y * 0.023 + uT * 0.12));
+  return vec2(uT * 1.15 + dot(p, vec2(0.0370, 0.0165)) + 0.42 * a, uBeat * mix(0.66, 1.0, g) * mix(1.0, 0.10 + 0.42 * smoothstep(3.0, 16.0, length(p)), uCalm));
+}
+// how a cell fares, by its middle: at the front of the ring, tired behind it, closed before it; the signal as it passes
+vec4 fate(vec2 c) {
+  if (uRing.x + uRing.y < 0.5) return vec4(0.0);
+  float d = length(c), j = (5.0 * sin(c.x * 0.61 + c.y * 0.37) + 4.5 * sin(c.x * 0.23 - c.y * 0.71 + 2.0) + 9.0 * sin(c.x * 0.051 + c.y * 0.043) * sin(c.y * 0.037 - c.x * 0.021 + 1.0)) * min(1.0, uRing.x * 0.02);
+  float b = uRing.x - d + j, on = smoothstep(0.0, 6.0, b) * step(0.5, uRing.x), a = uRing.y - d + 1.3 * j;
+  return vec4(on * exp2(-max(b - 10.0, 0.0) * 0.085), on * smoothstep(10.0, 60.0, b), (1.0 - on) * smoothstep(0.0, 14.0, a) * uRing.z * (0.10 + 0.90 * exp2(-max(-b - 26.0, 0.0) * 0.045)), exp2(-(a - 8.0) * (a - 8.0) * 0.004) * uRing.w * (1.0 - on));
+}
+vec4 cellAt(vec2 p) { return texture2D(uCells, vec2(p.x, -p.y) / ${meta.P.toFixed(1)}); }
+`;
+  const parts = {}, put = (name, m, order) => { m.frustumCulled = false; m.renderOrder = order || 0; G.add(m); parts[name] = m; return m; };
+  // ------------------------------------------------------------------ the hairs --
+  // each a ribbon turned to the eye and lit as the round rod it stands for, bent by the table. aStrip: across (-1 to 1), up (0 to 1), how wide there
+  function strip(rows) {
+    const P = [], I = []; for (const [s, w] of rows) for (const x of [-1, 1]) P.push(x, s, w);
+    for (let i = 0; i + 1 < rows.length; i++) { const a = 2 * i; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    return [P, I];
+  }
+  const rod = n => Array.from({ length: n + 1 }, (e, i) => [i / n, 1]);
+  const HAIR = LAWN + `
+#ifdef attribute
+attribute vec4 iRoot, iHair; uniform vec4 uLod; uniform float uThick;   // (three.js names the word in a vertex shader alone)
+#endif
+uniform float uTuft; uniform highp sampler2DArray uGrain; float some(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+varying vec3 vSide; varying vec4 vHair; varying vec4 vFate; varying vec2 vRootZ;`;
+  const uFat = {}, hairMat = {};
+  function hairs(name, rows, o) {
+    const [P, I] = strip(rows), root = M.arr('carpet', name), n = root.length / 4, g = new THREE.InstancedBufferGeometry(), lod = uFat[name] = v1(new THREE.Vector4(1, 1, 0, 0));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(.577), 3)); g.setIndex(I);
+    g.setAttribute('iRoot', new THREE.InstancedBufferAttribute(root, 4)); g.setAttribute('iHair', new THREE.InstancedBufferAttribute(M.arr('carpet', name + 'B'), 4, true)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    const m = FX.solid(set, { geo: g, rough: .34, wrap: .4, col: '#ffffff', head: HAIR, uniforms: Object.assign({ uLod: lod, uThick: v1(o.thick || .125), uTuft: v1(o.tuft || 1) }, U), side: THREE.DoubleSide, soft: true,
+      move: 'vCol = vec4(1.0);', last: `
+  { float len = iHair.y * 8.0, s = position.y, stub = step(len, 2.0); vec2 r0 = iRoot.xy, c = iRoot.zw; vec4 ft = fate(c);
+    vec2 sw = swell(mix(r0, c, 0.55)); float ph = sw.x + 0.17 * (iHair.z - 0.5) + 0.05 * (iHair.w - 0.5), k = sw.y * (1.0 - stub) * (1.0 - 0.75 * ft.y) * (1.0 - 0.8 * ft.z);
+    len *= 1.0 - 0.34 * ft.y * (0.5 + 0.5 * iHair.w);
+    // at rest: a slight lean of the cell's own, and away from the spot where we go in
+    vec2 lean = 0.16 * vec2(cos(iHair.z * 37.0), 0.7 * sin(iHair.z * 53.0)) + 0.10 * vec2(cos(iHair.w * 41.0), sin(iHair.w * 77.0)); float rd = length(r0); lean += normalize(r0 + vec2(0.0, -0.6)) * 0.42 * uGo * exp2(-rd * 0.45); lean.y -= 0.10 * exp2(r0.y * 0.8); lean += (c - r0) * (0.055 * ft.z - 0.02);
+    vec3 rest = vec3(lean.x * s * (0.35 + 0.65 * s), s * (1.0 - 0.32 * dot(lean, lean) * s), lean.y * s * (0.35 + 0.65 * s)), rt = vec3(lean.x * (0.35 + 1.3 * s), 1.0, lean.y * (0.35 + 1.3 * s));
+    float v = (s * 16.0 + 0.5) / 17.0; vec3 b = textureLod(uBeatT, vec2(ph, v), 0.0).xyz, b2 = textureLod(uBeatT, vec2(ph, v + 0.03), 0.0).xyz, b1 = textureLod(uBeatT, vec2(ph, v - 0.03), 0.0).xyz;
+    vec3 q = mix(rest, b + vec3(lean.x, 0.0, lean.y) * 0.45 * s, k), T = mix(rt, (b2 - b1) * 16.0, k);
+    q.z = min(q.z, 0.12 - r0.y * 0.10); vec3 P3 = vec3(r0.x, -0.05, r0.y) + q * len;
+    float show = smoothstep(0.0, 0.10, uLod.x - iHair.x), inner = smoothstep(uLod.w * 1.24, uLod.w, abs(r0.x)) * smoothstep(-6.4, -5.0, r0.y); show *= mix(1.0, smoothstep(0.0, 0.12, uLod.z * 1.12 - iHair.w), uLod.w > 0.0 ? inner : 0.0);
+    show *= 1.0 - smoothstep(0.35, 0.65, ft.y * 1.05 - 0.5 * iHair.w);   // (behind the front the lawn is thin)
+    vP = (uSI * modelMatrix * vec4(P3, 1.0)).xyz; vec3 E = fxEye() - vP, Tw = mat3(uSI * modelMatrix) * T, sd = cross(E, Tw); sd /= max(length(sd), 1e-6);
+    float px = fxWide(fxClip(vP)), scale = length((uSI * modelMatrix)[0].xyz), wide = max(uThick * uLod.y * mix(1.0, 0.45, stub) * scale, 0.62 * px) * show * position.z * (1.0 - 0.10 * s);
+    vP += sd * (wide * position.x); vV = fxEye() - vP; vSide = sd; vN = normalize(cross(Tw, sd)); if (dot(vN, vV) < 0.0) vN = -vN;
+    vHair = vec4(position.x, min(P3.y / 6.2, 1.2), iHair.w, stub); vFate = ft; vRootZ = vec2(r0.y, s); on = show > 0.002 ? on : 0.0; }`,
+      body: `
+  { float a = clamp(vHair.x, -1.0, 1.0), h = vHair.y, own = vHair.z;
+    if (uTuft > 1.5) {   // (a tuft: so many hairs side by side on one ribbon, each as long as it likes, gaps between them opening to the tips)
+      float u = (a * 0.5 + 0.5) * uTuft, id = min(floor(u), uTuft - 1.0), fw = max(fwidth(vHair.x) * uTuft, 1e-4), r1 = some(id + floor(vHair.z * 255.0) * 7.0), tip = 1.0 - 0.30 * r1, wd = mix(1.12, 0.74, vRootZ.y), l = 2.0 * (u - id) - 1.0, plain = smoothstep(0.55, 1.4, fw), ft2 = max(fwidth(vRootZ.y), 1e-4);
+      fxCov *= mix(clamp((wd - abs(l)) / fw + 0.5, 0.0, 1.0), min(1.0, wd), plain) * clamp((tip - 0.022 * (1.0 - sqrt(max(1.0 - l * l, 0.0))) - vRootZ.y) / ft2 + 0.5, 0.0, 1.0); a = clamp(l / wd, -1.0, 1.0) * (1.0 - plain); own = mix(some(id * 3.0 + r1), 0.5, plain); }
+    float front = exp2(min(vRootZ.x, 0.0) * 0.42); vec3 T = normalize(cross(vN, vSide)); m.n = normalize(normalize(vN) * sqrt(max(1.0 - a * a, 0.02)) + normalize(vSide) * a);
+    vec3 low = vec3(0.42, 0.090, 0.075), top = vec3(0.97, 0.605, 0.490); m.col = mix(mix(low, top * 0.62, smoothstep(70.0, 220.0, uW)), top, smoothstep(0.0, 1.0, h)) * (0.80 + 0.36 * own);
+    m.open = clamp(mix(0.06 + 0.34 * front, 1.0, h * h), 0.0, 1.0); m.sun = clamp(mix(0.01 + 0.34 * front, 1.0, smoothstep(0.30, 1.0, h)), 0.0, 1.0); { float wide = 0.7 * smoothstep(60.0, 190.0, uW); m.open = mix(m.open, 0.85, wide); m.sun = mix(m.sun, 0.80, wide); }
+    { float y = h * 6.2 + 0.05 * sqrt(max(1.0 - a * a, 0.0)); fxCov *= clamp(y / max(fwidth(h) * 6.2, 1e-5) + 0.5, 0.0, 1.0); h = max(h, 0.0); }
+    if (uTuft < 1.5) fxCov *= clamp((1.0 - mix(0.019, 0.075, vHair.w) * (1.0 - sqrt(max(1.0 - a * a, 0.0))) - vRootZ.y) / max(fwidth(vRootZ.y), 1e-5) + 0.5, 0.0, 1.0);   // (and ends in a round tip)   // (it stands in the skin with a round foot)
+    m.col *= 1.0 - 0.20 * exp2(-a * a * 9.0) * smoothstep(20.0, 8.0, uW);   // (the bundle of rods inside, seen through it)
+    // close to, down between their feet: lit from the open side, a soft skin with its own small grain, dark only where they stand in the ground
+    if (uW < 14.0) { float near = smoothstep(12.0, 2.0, uW), y = h * 6.2, back = exp2(min(vRootZ.x, 0.0) * 1.1); vec4 g = texture(uGrain, vec3(a * 0.075 + own * 7.0, y * 0.62 + own * 3.0, 4.0)), g2 = texture(uGrain, vec3(a * 0.03 + own * 5.0, y * 0.16, 3.0));
+      vec3 S0 = normalize(vSide); m.n = normalize(m.n - near * (S0 * ((g.x - 0.5) * 0.17 + (g2.x - 0.5) * 0.30) + T * ((g.y - 0.5) * 0.15 + (g2.y - 0.5) * 0.12)));
+      m.col = mix(m.col, mix(vec3(0.36, 0.085, 0.072), vec3(0.90, 0.420, 0.315), smoothstep(0.05, 0.95, back)) * (0.72 + 0.34 * own + 0.24 * (g2.z - 0.5)), near * 0.80 * (1.0 - smoothstep(0.25, 0.8, h))); float foot = 1.0 - 0.80 * exp2(-y * 7.0);
+      m.open = mix(m.open, (0.16 + 0.70 * back) * foot, near * (1.0 - h)); m.sun = mix(m.sun, (0.08 + 0.66 * back) * foot, near * (1.0 - h)); m.emi += near * (1.0 - h) * vec3(0.95, 0.36, 0.24) * (0.06 + 0.55 * a * a * a * a) * (0.35 + 0.65 * back) * foot; }
+    float rim = 1.0 - sqrt(max(1.0 - a * a, 0.0)); m.emi = m.col * vec3(1.0, 0.66, 0.56) * ((0.10 + 0.95 * rim) * h * h * m.open); { float th = dot(T, normalize(V + BEHIND)); m.emi += vec3(1.0, 0.80, 0.70) * (0.42 * pow(max(1.0 - th * th, 0.0), 26.0) * smoothstep(0.35, 1.0, h) * (1.0 - a * a)); }   // (light that has gone through it)
+    m.col = mix(m.col, vec3(0.30, 0.15, 0.14), 0.62 * vFate.y); m.emi *= 1.0 - 0.7 * vFate.y;
+    m.col = mix(m.col, uCarry, 0.80 * vFate.x); m.emi += uCarry * (0.50 * vFate.x * (0.35 + 0.65 * h));
+    m.col = mix(m.col, uShut * 0.50 + 0.05, 0.34 * vFate.z); m.emi += uShut * ((0.04 * vFate.z + 0.34 * vFate.w) * h); }` });
+    hairMat[name] = m; return put(name, new THREE.Mesh(g, m), o.order || 1);
+  }
+  hairs('near', rod(11), { order: 0 }); hairs('full', rod(6), { order: 0 });   
+  hairs('mid', [[0, .8], [.42, 1], [.76, 1], [1, 1]], { thick: .92, tuft: 6, order: 1 }); hairs('far', [[0, 1], [.5, 1], [1, 1]], { thick: 1.6, tuft: 8, order: 1 }); hairs('stubs', rod(2), { order: 0 });
+  // -- the ground: rings about the spot, from the skin between the hairs' feet to the lawn as it looks from afar, 60 mm wide
+  const RR = [.0]; for (let r = .45; r < 6e4;) { RR.push(r); r *= r < 3 ? 1.16 : r < 130 ? 1.062 : 1.13; }
+  const NA = 44; { }
+  function half(rad, na, skirt) {
+    const P = [], I = [], nr = rad.length; for (let i = 0; i < nr; i++) for (let j = 0; j <= na; j++) { const u = j / na, a = Math.PI * (u + .035 * Math.sin(2 * Math.PI * u) * -1); P.push(rad[i] * Math.cos(a), i, -rad[i] * Math.sin(a)); }
+    for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g;
+  }
+  const GOB = `float dome(vec4 c, vec2 p) { float e = 1.0 - min(c.z * 1.7, 1.0), r = length(p); return clamp((c.w - 0.58) * 3.0, 0.0, 1.0) * 3.2 * sqrt(max(1.0 - e * e, 0.0)) * smoothstep(3.0, 9.0, r); }`;
+  const ground = put('ground', new THREE.Mesh(half(RR, NA), FX.solid(set, { geo: { attributes: {}, userData: {} }, rough: .5, wrap: .35, col: '#ffffff', coat: .5, side: THREE.DoubleSide, uniforms: Object.assign({ uFur: v1(tex('fur')), uEdge: v1(new THREE.Vector2(2, 6)), uHole: v1(0) }, U),
+    head: LAWN + GOB + 'uniform vec2 uEdge; uniform float uHole; varying vec4 vW;', fhead: 'uniform sampler2D uFur; uniform highp sampler2DArray uGrain;',
+    move: `vec2 g = p.xz; if (p.y < 0.5) g = g; if (length(g) < 0.46) g = p.y < 0.5 ? vec2(0.46 * uHole, 0.0) : g; { float back = -g.y, r = length(g), cn = smoothstep(uEdge.x, uEdge.y, back + 0.0 * r); vec4 c = textureLod(uCells, vec2(g.x, -g.y) / ${meta.P.toFixed(1)}, 0.0); vec2 sw = swell(g); vec3 tp = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).xyz;
+      float gb = clamp((c.w - 0.5) * 2.0, 0.0, 1.0), lawn = mix(6.1, 6.6 * tp.y, sw.y) - mix(1.7, 0.55, smoothstep(26.0, 80.0, max(r, uW))) - 0.9 * (1.0 - smoothstep(0.0, 0.5, c.z)) * smoothstep(400.0, 60.0, r); p = vec3(g.x, mix(dome(c, g) * smoothstep(0.0, 1.6, -g.y), mix(lawn, 3.4, gb * smoothstep(300.0, 60.0, r)), cn), g.y); vW = vec4(p, cn); } n = vec3(0.0, 1.0, 0.0);`,
+    body: `
+  { vec2 p = vW.xz; vec4 cm = cellAt(p - vec2(0.9 * vW.w, 0.0)); vec2 ctr = p + (cm.xy - 0.5) * 16.0, off = (cm.xy - 0.5) * 16.0; float e = cm.z * 3.0, gb = clamp((cm.w - 0.5) * 2.0, 0.0, 1.0), cn = vW.w; vec4 ft = fate(ctr);
+    vec2 sw = swell(p); vec3 tp = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).xyz, tl = textureLod(uBeatT, vec2(sw.x, 0.85), 0.0).xyz; float fine = clamp(1.0 - 2.5 * fwidth(sw.x), 0.0, 1.0), k = sw.y * fine * (1.0 - 0.75 * ft.y) * (1.0 - 0.8 * ft.z);
+    vec2 sh = mix(vec2(1.1, 0.0), vec2(tp.x, tp.z) * 6.4, k); vec4 fu = texture2D(uFur, (p - sh * 0.8) / ${meta.fur.toFixed(1)}); { float away = smoothstep(45.0, 150.0, uW); fu = mix(fu, vec4(0.5, 0.5, ${meta.furTall.toFixed(3)}, 0.62), 0.78 * away); float own = 0.5 + 0.5 * sin(ctr.x * 1.31 + 2.0 * sin(ctr.y * 0.93)) * sin(ctr.y * 1.73 + ctr.x * 0.41); fu.w += 0.42 * (own - 0.5) * (0.35 + 0.65 * away); fu.z += 0.12 * (own - 0.5) * away - 0.20 * away * smoothstep(0.55, 0.0, cm.z) * smoothstep(420.0, 160.0, uW); }
+    float far = smoothstep(150.0, 700.0, uW), rim = smoothstep(0.0, 0.85, e), h = fu.z;
+    h *= mix(1.0, mix(0.55, 1.0, rim), smoothstep(0.62, 0.40, fu.z) * 0.8); h = mix(h, h * smoothstep(0.55, 0.95, h + 0.25 * fu.w), 0.8 * ft.y);
+    vec3 dir = normalize(mix(vec3(0.18, 1.0, 0.0), tp - tl, k) + vec3(0.12, 0.0, 0.0));
+    vec3 low = vec3(0.34, 0.070, 0.058), top = vec3(0.97, 0.590, 0.475); vec3 lawn = mix(low, top, smoothstep(0.22, 0.98, h)) * (0.80 + 0.36 * fu.w);
+    vec3 nf = normalize(vec3((fu.x - 0.5) * 1.5 + dir.x * 0.35, 1.0, (fu.y - 0.5) * 1.5 + dir.z * 0.35));
+    lawn *= mix(0.74, 1.0, smoothstep(24.0, 75.0, max(length(p), uW))); float crest = tp.y; lawn *= mix(1.0, 0.52 + 0.62 * smoothstep(0.50, 0.99, crest), k); lawn = mix(lawn, lawn * vec3(1.0, 0.86, 0.82), k * smoothstep(0.85, 0.5, crest));
+    float crestH = dot(dir, normalize(normalize(vV) + BEHIND)); float shineH = pow(max(1.0 - crestH * crestH, 0.0), 16.0) * smoothstep(0.30, 0.9, h);
+    // a goblet: bald, domed, wet, dark round its rim where the hairs of its neighbours stand over it
+    float bald = gb * smoothstep(0.25, 0.75, cm.z + 0.12); vec3 nd = normalize(vec3(-off.x * 0.22, 1.0, -off.y * 0.22)); vec3 gob = mix(vec3(0.46, 0.17, 0.14), vec3(0.80, 0.50, 0.40), smoothstep(0.3, 1.0, cm.z));
+    // the skin between the feet of the hairs
+    vec3 skin = vec3(0.70, 0.35, 0.26); vec2 gs = vec2(0.0); float pits = 0.5; if (uW < 14.0) { vec4 g = texture(uGrain, vec3(p * 0.42, 4.0)); vec4 g2 = texture(uGrain, vec3(p * 0.13 + 0.3, 3.0)); gs = (g.xy - 0.5) * 0.7 + (g2.xy - 0.5) * 0.5; pits = g.z; float nr = smoothstep(5.0, 1.0, uW); if (nr > 0.0) { vec4 g3 = texture(uGrain, vec3(p.yx * 2.1 + 0.17, 4.0)); gs += nr * (g3.xy - 0.5) * 0.5; pits = mix(pits, 0.5 + 0.3 * (g3.z - 0.5), nr); } }
+    vec3 ns = normalize(vec3(-gs.x, 1.0, -gs.y)); skin *= 0.86 + 0.28 * pits; skin *= mix(1.0, smoothstep(0.0, 0.22, e), 0.45);
+    m.col = mix(mix(skin, gob, bald), mix(lawn, gob, bald), cn); m.n = normalize(mix(mix(ns, nd, bald), mix(nf, nd, bald), cn));
+    float deep = exp2(min(p.y, 0.0) * 0.55); m.open = mix(mix(mix(0.20, 0.75, deep) , 0.85, uCalm * exp2(-length(p) * 0.35)), mix(0.30, 1.0, h), cn); m.sun = mix(mix(0.14 + 0.5 * deep, 0.9, uCalm * exp2(-length(p) * 0.35)), mix(0.35, 1.0, h), cn); m.open = mix(m.open, 0.8, 0.7 * bald); m.sun = mix(m.sun, 0.8, 0.7 * bald);
+    m.rough = mix(mix(0.46, 0.55, cn), 0.24, bald); m.coat *= mix(0.8, 0.30 + 0.70 * far, cn * (1.0 - bald));
+    m.emi = m.col * vec3(1.0, 0.62, 0.52) * (0.22 * cn * h * h) + vec3(1.0, 0.76, 0.66) * (0.20 * cn * (1.0 - bald) * shineH * (0.4 + 0.6 * fu.w));
+    m.col = mix(m.col, vec3(0.30, 0.15, 0.14), 0.60 * ft.y); m.emi *= 1.0 - ft.y;
+    m.col = mix(m.col, uCarry, 0.82 * ft.x); m.emi += uCarry * (ft.x * (0.22 + 0.50 * h));
+    float seam = smoothstep(0.62, 0.10, cm.z); float line = mix(seam, 0.38, smoothstep(180.0, 420.0, uW)); m.col = mix(m.col, uShut * 0.42 + 0.03, ft.z * (0.16 + 0.62 * line)); m.emi *= 1.0 - 0.7 * ft.z; m.emi += uShut * (ft.z * (0.012 + 0.20 * line) + ft.w * (0.16 + 0.34 * h)); }` })), 3);
+  ground.material.side = THREE.FrontSide;
+  // -- the cut face: from the surface down through the cells, the membrane they stand on, the loose tissue, the muscle. x across, y the depth (um)
+  const FACE = `
+uniform sampler2D uTissue; uniform highp sampler2DArray uGrain;`;
+  const faceO = { rough: .40, wrap: .55, col: '#ffffff', coat: .8, uniforms: Object.assign({ uFace: v1(tex('face')), uTissue: v1(tex('tissue')) }, U), head: LAWN + 'uniform sampler2D uFace; varying vec3 vC;', fhead: FACE,
+    move: `{ vec4 c = textureLod(uFace, vec2(p.x / ${meta.P.toFixed(1)} + 0.5, 1.6 / ${meta.faceDeep.toFixed(1)}), 0.0); float e = 1.0 - min(c.x * 1.5, 1.0), H = 3.0 * smoothstep(0.70, 0.90, c.w) * sqrt(max(1.0 - e * e, 0.0)); vC = vec3(p.x, p.y, H); p = vec3(p.x, H * max(1.0 - p.y / 3.0, 0.0) - p.y, 0.0); } n = vec3(0.0, 0.0, 1.0);`,
+    body: `
+  { float d = vC.y, x = vC.x; vec2 px = vec2(length(vec2(dFdx(x), dFdy(x))), length(vec2(dFdx(d), dFdy(d)))); float pix = max(px.x, px.y); vec4 ft = fate(vec2(x, -2.0)); vec3 gr = texture(uGrain, vec3(vec2(x, d) * 0.21, 3.0)).xyz, gf = texture(uGrain, vec3(vec2(x * 0.71 - d * 0.23, d * 0.66 + x * 0.19), 3.0)).xyz, gq = texture(uGrain, vec3(vec2(x * 0.37 + d * 0.11, d * 0.41 - x * 0.07), 2.0)).xyz;
+    float wob = 0.5 * sin(x * 0.21) + 0.35 * sin(x * 0.47 + 1.0) + 1.6 * sin(x * 0.043 + 2.0), D = ${meta.faceDeep.toFixed(1)}, base = 47.4 + wob * 0.0; vec3 col; float hgt = 0.0; vec2 sl = vec2(0.0);
+    vec2 u = vec2(x / ${meta.P.toFixed(1)} + 0.5, d / D), gx = dFdx(u), gy = dFdy(u);
+    if (d < 48.6) {
+      vec4 a = textureGrad(uFace, vec2(u.x, clamp(u.y, 0.004, 0.996)), gx, gy); vec2 st = vec2(max(0.125, pix), max(0.125, pix)); vec4 ax = textureGrad(uFace, vec2(u.x + st.x / ${meta.P.toFixed(1)}, clamp(u.y, 0.004, 0.996)), gx, gy), ay = textureGrad(uFace, vec2(u.x, clamp(u.y + st.y / D, 0.004, 0.996)), gx, gy);
+      vec2 par = vV.xy / max(vV.z, 0.3) * 1.5; float nu = (textureGrad(uFace, vec2(u.x - par.x / ${meta.P.toFixed(1)}, clamp(u.y + par.y / D, 0.004, 0.996)), gx, gy).y - 0.5) * 4.0;
+      float wall = a.x * 2.0, gb = clamp((a.w - 0.5) * 2.0, 0.0, 1.0), soft = 0.20 + pix;
+      sl = vec2(smoothstep(-0.1, 0.8, ax.x) - smoothstep(-0.1, 0.8, a.x), smoothstep(-0.1, 0.8, a.x) - smoothstep(-0.1, 0.8, ay.x)) * 1.7 + vec2(ax.x - a.x, a.x - ay.x) * 1.5 + (vec2(ax.z - a.z, a.z - ay.z)) * 0.35 + clamp(vec2(ax.y - a.y, a.y - ay.y), -0.05, 0.05) * 1.6 * smoothstep(0.42, 0.52, a.y); sl *= 0.125 / st.x;
+      vec3 cy = mix(vec3(0.50, 0.150, 0.130), vec3(0.72, 0.300, 0.250), smoothstep(0.30, 0.72, a.z) * 0.6 + 0.4 * smoothstep(0.1, 1.6, wall)); cy *= 0.72 + 1.4 * (a.w < 0.5 ? 0.5 - a.w : 0.0) + 0.42 * gr.z; cy = mix(cy, vec3(0.80, 0.40, 0.28), 0.45 * smoothstep(0.60, 0.82, a.z) * (1.0 - gb));
+      vec3 teal = mix(vec3(0.012, 0.050, 0.047), vec3(0.030, 0.105, 0.105), a.z) * 1.6; cy = mix(cy, teal, uTeal);
+      vec3 mu = mix(vec3(0.40, 0.140, 0.105), vec3(0.78, 0.47, 0.355), smoothstep(0.52, 1.0, 0.55 * a.z + 0.45 * (0.35 + 0.65 * gq.z))) * (0.66 + 0.6 * gr.z); mu = mix(mu, vec3(0.46, 0.13, 0.11), 0.75 * (1.0 - smoothstep(0.0, 1.5, wall))); cy = mix(cy, mu, gb);
+      float nin = smoothstep(-soft, soft, nu), rim = exp2(-nu * nu * 12.0 / (1.0 + 9.0 * pix)); vec3 nc = mix(vec3(0.225, 0.058, 0.090), vec3(0.40, 0.135, 0.165), smoothstep(0.25, 0.80, 0.6 * gq.z + 0.4 * gr.z)) * (0.85 + 0.35 * smoothstep(0.0, 2.0, nu)); nc = mix(nc, vec3(0.15, 0.12, 0.35), 0.7 * uTeal); cy = mix(cy, nc, nin * 0.86 * (1.0 - gb)); cy = mix(cy, vec3(0.24, 0.07, 0.11), 0.45 * rim * (1.0 - gb));
+      float seam = 1.0 - smoothstep(0.0, 0.07 + 1.0 * pix, wall), lip = exp2(-(wall - 0.24) * (wall - 0.24) * 90.0); cy = mix(cy, vec3(0.88, 0.50, 0.40), 0.22 * lip * (1.0 - smoothstep(0.2, 0.8, pix))); cy = mix(cy, vec3(0.17, 0.045, 0.045), seam * mix(0.90, 0.55, smoothstep(0.1, 0.8, pix)));
+      cy *= mix(vec3(0.62, 0.50, 0.60), vec3(1.06, 1.02, 1.0), smoothstep(0.0, 1.5, wall)); cy *= mix(0.60, 1.0, smoothstep(0.0, 1.8, d)); m.open = mix(0.55, 1.0, smoothstep(0.0, 0.5, wall)); col = cy; m.rough = mix(0.42, 0.22, gb);
+      float bm = smoothstep(47.0, 47.5, d); col = mix(col, vec3(0.86, 0.55, 0.42), bm); col = mix(col, uCarry * 0.9, 0.70 * ft.x * smoothstep(48.0, 20.0, d)); m.emi = uCarry * 0.30 * ft.x * smoothstep(40.0, 0.0, d); col = mix(col, vec3(0.33, 0.15, 0.14), 0.45 * ft.y * smoothstep(50.0, 40.0, d)); col = mix(col, uShut * 0.45, 0.40 * ft.z * smoothstep(48.0, 20.0, d)); m.emi += uShut * (0.10 * ft.z * seam + 0.10 * ft.w);
+    } else {
+      float dd = d - 48.6; vec2 tu = vec2(x / 1024.0 + 0.31 + 0.013 * sin(x * 0.0031 + 1.0), dd / 512.0 + 0.030 * sin(x * 0.0043) + 0.018 * sin(x * 0.0017 + 2.0)), tx = dFdx(tu), ty = dFdy(tu); float row = floor(tu.y); tu.x += 0.373 * row; vec4 a = textureGrad(uTissue, tu, tx, ty), ax = textureGrad(uTissue, tu + vec2(max(0.9, pix) / 1024.0, 0.0), tx, ty), ay = textureGrad(uTissue, tu + vec2(0.0, max(0.9, pix) / 512.0), tx, ty);
+      { float f = fract(tu.y), nx = smoothstep(0.90, 1.0, f); if (nx > 0.0) { a = mix(a, textureGrad(uTissue, tu + vec2(0.373, 0.0), tx, ty), nx); ax = mix(ax, a, nx); ay = mix(ay, a, nx); } }   // (each bed of it lies a little along from the one above)
+      col = a.rgb * a.rgb; sl = vec2(ax.w - a.w, a.w - ay.w) * 1.5; float top = smoothstep(26.0, 0.0, dd); col = mix(col, vec3(0.78, 0.46, 0.36) * (0.8 + 0.4 * gr.z), 0.35 * top); col = mix(col, vec3(0.86, 0.55, 0.42), smoothstep(1.6, 0.2, dd));
+      float mus = smoothstep(900.0, 1150.0, dd + 60.0 * sin(x * 0.0037 + 1.0)); if (mus > 0.0) { vec3 g = texture(uGrain, vec3(vec2(x * 0.0011, dd * 0.0075 + 0.2 * sin(x * 0.0021)), 1.0)).xyz; col = mix(col, mix(vec3(0.30, 0.055, 0.045), vec3(0.62, 0.20, 0.15), g.z), mus); sl = mix(sl, (g.xy - 0.5) * 0.5, mus); }
+      m.open = 0.72 + 0.28 * smoothstep(0.30, 0.75, a.w); m.rough = 0.44; col *= 0.92 + 0.16 * gf.z;
+    }
+    float keep = 1.0 - smoothstep(0.3, 1.2, pix); m.n = normalize(vec3(-sl.x * 1.6 + (gr.x - 0.5) * 0.30 + (gf.x - 0.5) * 0.18 * keep, -sl.y * 1.6 + (gr.y - 0.5) * 0.30 + (gf.y - 0.5) * 0.18 * keep, 1.0));
+    float down = mix(1.0, mix(0.30, 0.55, smoothstep(60.0, 300.0, uW)), smoothstep(-6.0, 34.0, d)); m.col = col; m.sun = 0.80 * down; m.open *= down; m.emi += col * vec3(1.0, 0.45, 0.36) * 0.09 * down; }` };
+  { // (its columns run along the walls of the cell at SITE, whose own face is a part by itself)
+    const left = d => (d = Math.min(d, 32), -3.5 + .45 * Math.sin(.42 * d) - .012 * d), right = d => (d = Math.min(d, 32), 5.5 + .40 * Math.sin(.36 * d + .8) - .40 * Math.sin(.8) - .03 * d), DP = [3]; for (let d = 5; d <= 32; d += 2.7) DP.push(d); const low = [36, 49, 200, 2000, 60000];
+    const fine = [0]; for (let r = .6; r < 6e4;) { fine.push(r); r += r < 48 ? .62 : r < 150 ? 1.6 : r * .3; } const wide = [0, 2, 6, 14, 30, 70, 200, 900, 6e4];
+    const P = [], I = [], sheet = (xs, ds) => { const b = P.length / 3, n = xs.length; for (const d of ds) for (const x of xs) P.push(x(d), d, 0); for (let j = 0; j + 1 < ds.length; j++) for (let i = 0; i + 1 < n; i++) { const a = b + j * n + i, c = a + n; I.push(a, c, a + 1, a + 1, c, c + 1); } };
+    const geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(I.slice()); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); P.length = I.length = 0; return g; };
+    for (const [X, D] of [[fine, [0, 3]], [wide, [...DP, 32, ...low]]]) { sheet([...X].reverse().map(r => d => left(d) - r), D); sheet(X.map(r => d => right(d) + r), D); }
+    const across = u => d => left(d) + (right(d) - left(d)) * u; sheet([0, .25, .5, .75, 1].map(across), [32, ...low]); const g1 = geo(); sheet([0, .12, .25, .4, .55, .7, .85, 1].map(across), [0, 1, ...DP, 32]); const g2 = geo();
+    put('face', new THREE.Mesh(g1, FX.solid(set, Object.assign({ geo: g1 }, faceO))), 2); parts.siteShare = v1(1); put('site', new THREE.Mesh(g2, FX.solid(set, Object.assign({ geo: g2 }, faceO, { part: parts.siteShare }))), 2);
+  }
+  // ------------------------------------------------------------------ the slime --
+  // a thin clear layer over the tips, thicker and thinner, in rafts with rounded edges; it moves one way, to the throat (right), at an even pace
+  const SLIME = `uniform float uSlime; uniform highp sampler2DArray uGrain; const float FLOW = 8.0;
+vec3 raft(vec2 p) { vec2 q = p - vec2(FLOW * uT, 0.0); vec3 a = texture(uGrain, vec3(q * 0.0052, 3.0)).xyz, b = texture(uGrain, vec3(q * 0.0175 + 0.37, 3.0)).xyz; float h = 0.62 * a.z + 0.38 * b.z; return vec3((a.xy - 0.5) * 0.55 + (b.xy - 0.5) * 0.75, h); }
+float thick(vec2 p, float h) { float d = length(p * vec2(1.0, 1.15)); return smoothstep(0.335, 0.47, h) * mix(1.0, smoothstep(5.0, 10.0, d + 2.0 * sin(atan(p.y, p.x) * 5.0)), uGo); }
+`;
+  const uSlime = v1(1), SR = [0]; for (let r = 1.2; r < 3e3;) { SR.push(r); r *= r < 200 ? 1.13 : 1.3; }
+  const slime = put('slime', new THREE.Mesh(half(SR, 40), FX.glass(set, { geo: { attributes: {}, userData: {} }, col: '#ffd9c0', rough: .12, cover: .012, edge: .07, shine: 1.0, uniforms: Object.assign({ uSlime }, U), head: LAWN + 'varying vec3 vW;' + SLIME,
+    move: `{ vec2 g = p.xz; vec3 r = raft(g); float th = thick(g, r.z); vec2 sw = swell(g); float ty = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).y; vW = vec3(g.x, th, g.y); p = vec3(g.x, 6.35 + (ty - 0.8) * 1.1 * sw.y + th * 1.9, g.y); } n = vec3(0.0, 1.0, 0.0);`,
+    body: `
+  vec3 rf = raft(vW.xz); float th = thick(vW.xz, rf.z), lip = th * (1.0 - th) * 4.0; vec2 sw2 = swell(vW.xz); float wv = 6.2832 * sw2.x; vec2 sl2 = rf.xy * (1.5 + 2.6 * lip) + vec2(cos(wv), 0.45 * cos(wv)) * 0.10 * sw2.y; m.n = normalize(vec3(sl2.x, 1.0, sl2.y));
+  float vOn = vOn * smoothstep(0.02, 0.30, th) * uSlime * smoothstep(900.0, 300.0, length(vW.xz)); vec4 uMore = uMore; uMore.x += 0.03 * lip + 0.01 * th; uMore.z *= 0.5 + 0.8 * lip;
+  { vec3 H = normalize(V + BEHIND); float s = max(dot(m.n, H), 0.0), s2 = max(dot(m.n, normalize(V + uKey)), 0.0), e0 = 1.0 - abs(dot(m.n, V)); m.emi = (vec3(1.0, 0.90, 0.82) * (1.1 * smoothstep(260.0, 60.0, uW) * pow(s, 420.0) + 0.24 * pow(s, 40.0) * (0.35 + 0.65 * lip)) + uKeyC * 0.7 * pow(s2, 300.0)) / (e0 * e0 + 0.1); }` })), 20);
+  // -- what sticks in it: each lies where the layer carries it, and goes round again far out of sight
+  const things = [], LANE = 720;
+  function stuck(mesh, lv, list) {
+    const g = FX.inst(M.geo('carpet', mesh, lv), list.length), A = g.attributes; list.forEach((e, i) => { A.iPos.array.set([e.x, e.y || 0, e.z, e.s], 4 * i); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(e.a || 0, e.b || 0, e.c || 0)); A.iQuat.array.set([q.x, q.y, q.z, q.w], 4 * i); const t = e.t || 1; A.iTint.array.set([255 * t, 255 * t, 255 * t, 0], 4 * i); });
+    const m = put(mesh + lv, new THREE.Mesh(g, FX.solid(set, { geo: g, rough: 1, col: '#ffffff', coat: mesh === 'soot' ? .15 : .35, wrap: .35, grain: { tile: 2, scale: mesh === 'soot' ? .5 : .16, bump: .45, col: .35 }, uniforms: Object.assign({ uSlime }, U), head: LAWN + 'uniform float uSlime; const float FLOW = 8.0;',
+      move: `{ float x = mod(at.x + FLOW * uT + ${LANE / 2}.0, ${LANE}.0) - ${LANE / 2}.0; vec2 sw = swell(vec2(x, at.z)); float ty = textureLod(uBeatT, vec2(sw.x, 1.0), 0.0).y; at.x = x + 0.25 * cos(6.2832 * sw.x); at.y += 6.9 + (ty - 0.8) * 0.8 * sw.y; at.w *= smoothstep(${LANE / 2}.0, ${LANE / 2 - 70}.0, abs(x)) * uSlime * mix(1.0, smoothstep(6.0, 14.0, length(at.xz)), uGo); if (at.w < 0.01) on = 0.0; }` })), 4); things.push(m); return m;
+  }
+  { const q = (() => { let s = 77; return () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffffff) / 16777216; }; })(), any = () => [6.28 * q(), 6.28 * q(), 6.28 * q()];
+    const mk = (n, z0, z1, s0, s1, y) => Array.from({ length: n }, (e, i) => { const [a, b, c] = any(); return { x: LANE * ((i + .8 * q()) / n - .5), z: -(z0 + (z1 - z0) * Math.pow(q(), 1.3)), s: s0 + (s1 - s0) * q(), y: y * q(), a, b, c, t: .85 + .15 * q() }; });
+    stuck('hazel', 0, mk(3, 30, 95, .82, 1, 1)); stuck('alder', 1, mk(3, 60, 150, .8, .95, 1)); stuck('soot', 0, mk(4, 7, 60, .55, 1, .6)); stuck('soot', 2, mk(26, 1, 80, .10, .34, .4)); stuck('flake', 1, mk(6, 16, 110, .45, .9, .5).map(e => ({ ...e, a: .3 * Math.sin(e.a), c: .3 * Math.sin(e.c) }))); stuck('fibre', 1, mk(2, 40, 100, .75, 1, 1).map(e => ({ ...e, a: 0, b: .5 * Math.sin(e.b), c: .06 })));
+  }
+  // ------------------------------------------------------------------ a moment --
+  const sm = (a, b, x) => { x = (x - a) / (b - a); return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }, mixn = (a, b, t) => a + (b - a) * t, R4 = U.uRing.value, all = ['near', 'full', 'mid', 'far', 'stubs'], N = {}; for (const k of all) N[k] = parts[k].geometry.instanceCount;
+  const lod = (k, keep, fat, inner, win) => { const u = uFat[k].value; u.set(keep, fat, inner, win); parts[k].visible = keep > .005; parts[k].geometry.instanceCount = Math.min(N[k], Math.ceil(N[k] * Math.min(1, keep))); };
+  return Object.assign(set, {
+    params: { carpet_beat: 1, carpet_slime: 1, carpet_ring: 0, carpet_alarm: 0, trip_at: 0 }, mood: { top: '#3a1b20', low: '#1a0b0e', pool: '#9c5a54', size: 1.25, up: .30 },
+    update(S) {
+      if (!L.put(S)) return; const w = L.w * 1e6;
+      // deep in the cell, close to, the lawn is out of the picture: it goes, and its warm light with it (what is looked at lies over .45 to .7 um under the skin)
+      const under = (WORLD.SITE[1] - TRIP.pose(S.trip_at || 0).f[1]) * 1e6, gone = sm(.45, .7, under) * (1 - sm(1.8, 3.5, w)); if (gone > 0) { set.fx.uMelt.value *= 1 - gone; if (gone >= 1) { G.visible = false; return; } }
+       U.uW.value = w; U.uBeat.value = S.carpet_beat; U.uCalm.value = 1 - sm(2.2, 8, w); U.uGo.value = 1 - sm(4, 13, w); U.uTeal.value = 1 - L.win(-4.7, -5.1) > 0 ? L.win(-4.75, -5.1) : 0;
+      const r = 210 * S.carpet_ring, a = S.carpet_alarm; R4.set(r, a > 0 ? r + 14 + (430 - r) * a : 0, sm(0, .06, a), sm(0, .05, a) * (1 - sm(.85, 1, a)));
+      parts.siteShare.value = 1 - L.win(-4.75, -5.05); parts.site.visible = parts.siteShare.value > .003;
+      lod('near', w < 48 ? 1.12 : 0, 1, 1, 0); const A = 1.12 * (1 - sm(28, 48, w)), fatA = Math.max(1, w / 24); uFat.near.value.x = 1.12 * (1 - sm(30, 48, w)); uFat.near.value.y = fatA; lod('full', A, fatA, 1, 0);
+      lod('mid', w > .5 ? 1.12 * (1 - sm(95, 210, w)) : 0, Math.max(1, w / 110), sm(27, 46, w), 27); lod('far', w > 48 ? 1.12 * (1 - sm(330, 700, w)) : 0, Math.max(1, w / 190), sm(80, 170, w), 112); lod('stubs', 1.12 * (1 - sm(18, 44, w)), Math.max(1, w / 14), 1, 0);
+      const e = ground.material.uniforms.uEdge.value; e.x = w < 30 ? mixn(13, 2.2, sm(5, 30, w)) : mixn(2.2, .5, sm(30, 120, w)); e.y = e.x + (w < 30 ? 9 : mixn(9, 3, sm(30, 120, w))); ground.material.uniforms.uHole.value = L.win(-5.7, -5.8);
+      uSlime.value = S.carpet_slime * sm(2.2, 4.5, w) * (1 - sm(500, 1400, w)); slime.visible = uSlime.value > .003; for (const m of things) m.visible = uSlime.value > .003 && w < 260;
+    },
+    anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
-SETS.carpet.prep = () => FX.prep();
-SETS.carpet.world = { unit: 1e-6, at: WORLD.SITE, lw: [-2.9, -3.3, -6.4, -6.8], near: 1e-3 };
+SETS.carpet.prep = () => MODELS.prep('carpet');
+SETS.carpet.world = { unit: 1e-6, at: WORLD.SITE, lw: [-2.2, -2.6, -12, -12], near: 1e-3 };

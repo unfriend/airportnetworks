@@ -96,15 +96,15 @@ const WAY = [
   ['arrive.you', -.6, '[0, 4, 0]', 75, 'ground(24, 5)'], ['arrive.you', 2.6, '[0, 2, 0]', 6, 'ground(20, 1)'], ['breath.friend', .3, '[0, 1.2, 0]', 1.15, 'ground(8)'],
   ['breath.cloud', 0, '[0, 1.42, 0]', .52, 'ground(4)'], ['breath.in', 1, '[.03, 1.5, 0]', .33, 'ground(3)'], ['breath.in', 7, '[.10, 1.51, 0]', .25, 'ground(3)'],
   ['inside.nose', 1.5, '[.215, 1.50, 0]', .1, 'ground(3)'], ['inside.catch', 2, '[.222, 1.525, 0]', .055, 'ground(5)'], ['inside.spot', 1, 'at(-.008, .004)', .024, 'ground(7)'], ['inside.spot', 4.5, 'at(-.001, .0006)', 4e-3, 'ground(11)'],
-  ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(18)'], ['carpet.hairs', 5, 'at(0, 2 * UM)', 3.6e-5, 'ground(17)'], ['carpet.belt', 8, 'at(0, 4 * UM)', 2.2e-5, 'ground(15)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(15)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
+  ['carpet.hairs', 1, 'at(0, 0)', 1.2e-4, 'ground(25)'], ['carpet.hairs', 5, 'at(0, 5 * UM)', 3.6e-5, 'ground(25)'], ['carpet.belt', 8, 'at(0, 7 * UM)', 2.2e-5, 'ground(23)'], ['carpet.race', 3, 'at(0, 5 * UM)', 9e-6, 'ground(18)'], ['carpet.race', 8.5, 'at(0, 1.2 * UM)', 1.2e-6, 'ground(15)'],
   ['door.size', 1.2, 'at(0, 50 * NM)', 1.0e-7, 'ground(11)'], ['door.sugar', 1, 'at(0, 30 * NM)', 8.5e-8, 'ground(10)'], ['door.carried', 2, 'at(0, 5 * NM)', 1.1e-7, 'ground(11)'], ['door.carried', 9.5, 'at(0, -80 * NM)', 1.6e-7, 'ground(10)'],
   ['ride.rails', 2.5, 'at(.15 * UM, -1.6 * UM)', 5.2e-7, 'ground(8)'], ['ride.rails', 10.5, 'at(.8 * UM, -7.2 * UM)', 5.6e-7, 'ground(8)'], ['ride.acid', 2, 'at(1 * UM, -9 * UM)', 1.25e-7, 'ground(8)'], ['ride.eight', 1.5, 'at(1 * UM, -9.05 * UM)', 1.3e-7, 'ground(8)'],
   ['copy.gate', 1, 'at(1.2 * UM, -11.2 * UM, -.8 * UM)', 9e-7, 'ground(14)'], ['copy.gate', 6, 'at(1.5 * UM, -13.45 * UM, -2.5 * UM)', 1.5e-7, 'ground(30)'], ['copy.gate', 9.5, 'at(1.5 * UM, -14.0 * UM, -2.8 * UM)', 1.6e-7, 'ground(28)'],
   ['copy.work', 2.5, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.4e-6, 'ground(10)'], ['copy.hubs', 9, 'at(1.3 * UM, -17 * UM, -4 * UM)', 1.75e-6, 'ground(10)'],
-  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0)', 4.2e-4, 'ground(46)'],
+  ['out.bud', -.6, 'at(0, -9 * UM)', 1.05e-5, 'ground(12)'], ['out.bud', 2.6, 'at(0, .15 * UM)', 6e-7, 'ground(20)'], ['out.bud', 8.4, 'at(0, .25 * UM)', 7.5e-7, 'ground(20)'], ['out.ring', 3, 'at(0, 0, -40 * UM)', 1.4e-4, 'ground(46)'], ['out.ring', 8.6, 'at(0, 0, -75 * UM)', 2.1e-4, 'ground(46)'],
   ['out.you', 2, '[.10, 1.5, 0]', .33, 'ground(5)'], ['out.you', 7.5, '[0, 1.35, 0]', 1.3, 'ground(9)'],
   ['cut.again', 1.2, '[.06, 1.45, 0]', .8, 'ground(7)'], ['cut.anti', .6, 'at(0, 45 * NM)', 1.0e-7, 'ground(11)'], ['cut.anti', 8.2, 'at(0, 45 * NM)', 1.1e-7, 'ground(11)'],
-  ['cut.alarm', 1.2, 'at(0, 0)', 3.0e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0)', 4.0e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
+  ['cut.alarm', 1.2, 'at(0, 0, -45 * UM)', 1.4e-4, 'ground(46)'], ['cut.alarm', 7.6, 'at(0, 0, -60 * UM)', 1.8e-4, 'ground(46)'], ['cut.air', 1.2, '[0, 1.42, 0]', .6, 'ground(5)'], ['cut.air', 9, '[0, 1.35, 0]', 1.5, 'ground(11)'],
   ['cut.time', .8, '[0, 0, 0]', 900, 'ground(28, 10)'], ['cut.time', 3.6, '[0, 0, 0]', 1.4e6, 'face(47, 12)'], ['cut.time', 6.5, G, 7.0e6, 'face(40, 4)'], ['cut.last', 11.5, G, 8.4e6, 'face(30, 40)'],
 ];
 
