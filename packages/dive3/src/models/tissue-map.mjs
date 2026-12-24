@@ -6,7 +6,7 @@
 //   lob.plan   half as large. Red, green: the cells as a tint (half: none): each plate and each cell a little lighter or darker, a paler rim, a darker
 //              groove, a nucleus or two; in the channels the blood's cells; alpha: d again
 import { place, where, edgeAt, warp, ownNet, srcNet, measure, field, rise, GROUPS, V0, VEIN, DEEP } from './tissue-plan.mjs';
-export const D0 = -8, D1 = 24, W = 1024, OWN = 1024, EACH = 512, H = OWN + EACH, ROUND = 520, PX = 246 / ROUND, BOX = [-928, -585, 1180], SLOPE = 1.25;   // (BOX: where our own picture begins and how wide it is, um)
+export const D0 = -8, D1 = 24, W = 1024, OWN = 1024, EACH = 512, SIDE = 512, H = OWN + EACH + SIDE, ROUND = 520, PX = 246 / ROUND, BOX = [-928, -585, 1180], SLOPE = 1.25;   // (BOX: where our own picture begins and how wide it is, um)
 const { min, max, hypot, floor, sin, cos, sqrt, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = (i, k) => { const s = sin(i * 127.1 + k * 311.7) * 43758.5453; return s - floor(s); };
 // a tint is a colour over the cells' own (WALL), red and green; blue lies between them (sets/lobule.js). RIM: the quiet pale rim; MID: round the vein; RED: beside a great channel
@@ -14,8 +14,8 @@ const tintOf = (F, h) => { const a = F.lin(h), b = F.lin(WALL); return [a[0] / b
 export const WALL = '#ab5c5c', MID = '#92484a', PALE = '#c9938a';
 // everything at one place of a lobule, t of the way from the vein to the border (under nothing: in the vein): depth, distances, tint. A cut face of tissue: each plate stands a little higher or lower than the
 // next and leans its own way, its cells are lumpy, and between plates it goes down into the dark; the blood there is dark along the near bank and lit where the light gets in
-function look(F, n, own, nn, seed) {
-  const M = measure(n), T = { mid: tintOf(F, MID), pale: tintOf(F, PALE) }, mixt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function look(F, n, own, nn, seed, M = measure(n)) {
+  const T = { mid: tintOf(F, MID), pale: tintOf(F, PALE) }, mixt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const isles = own ? GROUPS().filter(g => n.L.at.includes(g.c)) : [];
   return (p, t) => {
     const g = M.cell(...p), near = own ? smooth(230, 120, hypot(...p)) : 0, id = g.w + seed, plate = (M.cells[g.w] || [0, 0, 0])[2] + seed;
@@ -36,17 +36,38 @@ function look(F, n, own, nn, seed) {
     return { y, d, R, G };
   };
 }
+// the side of a column, a strip that closes on itself round it (WIDE um) and goes down (z): the same plates seen lengthwise. Cords of cells one above the other, a cell wide, side by side; between them
+// the channels run down as folds, wind, close where two cords touch, and open into one another across a cord here and there
+export const WIDE = BOX[2];
+function sideNet(nn) {
+  const N = 34, STEP = WIDE / N, cells = {}, own = i => ((i % N) + N) % N, ring = (x, z, s, k) => { const a = 2 * Math.PI * x / WIDE, r = WIDE / (2 * Math.PI * s); return nn(r * cos(a) + 40 * k, r * sin(a), z / s); };
+  // (a channel's middle and half its width at a depth: under 0 where it is shut)
+  const mid = (i, z) => { const j = own(i), x = (i + 0.5) * STEP; return x + 9 * (hash(j, 61) - 0.5) + 15 * ring(x, z, 95, 3) + 9 * nn(j * 7.7, z / 52, 3) + 3 * nn(j * 5.1, z / 19, 9); };
+  const wide = (i, z) => { const j = own(i), b = nn(j * 3.3, z / 46, 17); return 3.9 + 1.7 * nn(j * 9.1, z / 40, 5) - 10 * smooth(0.02, 0.36, b); };
+  // (how far off is what goes across a cord, aslant, from one channel to the next)
+  const link = (i, x, z, a, b) => { const j = own(i), p = clamp((x - a) / (b - a)), q0 = floor(z / 96); let d = 99; for (let q = q0 - 2; q <= q0 + 2; q++) { const h = k => hash(j * 13 + q, k); if (h(71) > 0.6) continue; const dy = (h(73) < 0.5 ? -1 : 1) * (14 + 34 * h(74)), y = (q + 0.15 + 0.7 * h(72)) * 96 + dy * (p * p * (3 - 2 * p) - 0.5), k = 1.5 * dy * 4 * p * (1 - p) / (b - a); d = min(d, Math.abs(z - y) / sqrt(1 + k * k) - 2.0 - 1.5 * h(75)); } return d; };
+  const cell = (x, z) => {
+    let i = floor(x / STEP) - 3; while (mid(i + 1, z) < x) i++; const a = mid(i, z), b = max(mid(i + 1, z), a + 8), ha = wide(i, z), hb = wide(i + 1, z), j = own(i), lean = 0.7 * (hash(j, 63) - 0.5) + 0.5 * nn(j * 2.1, z / 40, 21), y = z + lean * (x - (a + b) / 2);
+    const d = min(x - a - ha, b - x - hb, link(i, x, z, a, b)), seam = min(x - a - max(ha, 0), b - x - max(hb, 0));
+    let k = floor(y / 24.5) - 1; const at = q => (q + 0.5 * (hash(j * 57 + q, 64) - 0.5)) * 24.5; while (at(k + 1) < y) k++; const w = j * 4096 + k + 64, up = y - at(k), lo = at(k + 1) - y;
+    if (!cells[w]) cells[w] = [(a + b) / 2, (at(k) + at(k + 1)) / 2, j]; const c = cells[w]; if (Math.abs(c[0] - x) > WIDE / 2) cells[w] = [(a + b) / 2, c[1], j];
+    return { w, d, q: d < 0 ? d : min(seam, 0.96 * up, 0.96 * lo, d) };
+  };
+  const hs = (i, k) => hash(i % 997, k);
+  return { cell, cells, lift: (w, x, z) => 3.2 * hs(cells[w][2], 3) ** 1.4 + 1.0 * hs(w, 31), lump: (x, z) => 0.55 * ring(x, z, 7.5, 1) + 0.2 * ring(x, z, 2.9, 2), chan: null };
+}
 export function maps(F) {
   const nn = F.noise3(9), b8 = x => Math.round(255 * clamp(x)), N = W * H, Y = new Float32Array(N), D = new Float32Array(N).fill(20), C = new Float32Array(3 * N), share = new Float64Array(24);
-  const fill = (x0, y0, w, h, own, n, at, seed) => { const f = look(F, n, own, nn, seed); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [p, t] = at(x, y), o = f(p, t), i = (y0 + y) * W + x0 + x; Y[i] = o.y; D[i] = o.d; C[3 * i] = o.R; C[3 * i + 1] = o.G; C[3 * i + 2] = 0; if (t >= 0 && t < 1) { const b = 2 * floor(12 * t); share[b]++; share[b + 1] += o.d < 0; } } };
+  const fill = (x0, y0, w, h, own, n, at, seed, M) => { const f = look(F, n, own, nn, seed, M); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [p, t] = at(x, y), o = f(p, t), i = (y0 + y) * W + x0 + x; Y[i] = o.y; D[i] = o.d; C[3 * i] = o.R; C[3 * i + 1] = o.G; C[3 * i + 2] = 0; if (t >= 0 && t < 1) { const b = 2 * floor(12 * t); share[b]++; share[b + 1] += o.d < 0; } } };
   // (inside the vein the pattern runs on: a channel reaches its rim, and its wall asks where)
   const toRim = (m, p, w) => { const r = hypot(p[0] - m[0], p[1] - m[1]) || 1, k = max(1, 0.9 * w / r); return [m[0] + (p[0] - m[0]) * k, m[1] + (p[1] - m[1]) * k]; };
   { const L = field().lob[0]; fill(0, 0, W, OWN, true, ownNet(), (x, y) => { let p = [BOX[0] + (x + 0.5) / W * BOX[2], BOX[1] + (y + 0.5) / OWN * BOX[2]]; const [a, v] = where(L, p); if (v > 1) p = place(L, a, 1); return v < V0 ? [toRim(L.m, p, VEIN), -1] : [p, min(1, (v - V0) / (1 - V0))]; }, 0); }
   for (let k = 0; k < 2; k++) { const s = srcNet(k), L = s.L; fill(k * EACH, OWN, EACH, EACH, false, s, (x, y) => { const u = x + 0.5 - EACH / 2, v = y + 0.5 - EACH / 2, l = hypot(u, v), r = l / PX, t = (r - VEIN) / (ROUND - VEIN), q = t < 0 ? max(r, 0.9 * VEIN) : warp(VEIN, L.wide, edgeAt(L, u / l, v / l), min(1, t)); return [[L.m[0] + u / l * q, L.m[1] + v / l * q], min(1, t)]; }, 1000 * (k + 1)); }
+  { const M = sideNet(nn); fill(0, OWN + EACH, W, SIDE, false, null, (x, y) => [[(x + 0.5) / W * WIDE, (y + 0.5) / W * WIDE], 0.8], 5000, M); }
   console.log('    blood by twelfths of the way to the border:', Array.from({ length: 12 }, (_, i) => (share[2 * i + 1] / share[2 * i]).toFixed(2)).join(' '));
   const slope = { w: W, h: H, data: new Uint8Array(4 * N), alpha: true }, plan = { w: W / 2, h: H / 2, data: new Uint8Array(N), alpha: true };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, own = y < OWN, lx = own ? 0 : x < EACH ? 0 : EACH, hx = own ? W - 1 : lx + EACH - 1, ly = own ? 0 : OWN, hy = own ? OWN - 1 : H - 1, a = max(lx, x - 1), b = min(hx, x + 1), c = max(ly, y - 1), e = min(hy, y + 1), um = own ? BOX[2] / W : 1 / PX;
+    const i = y * W + x, own = y < OWN || y >= OWN + EACH, lx = own ? 0 : x < EACH ? 0 : EACH, hx = own ? W - 1 : lx + EACH - 1, ly = y < OWN ? 0 : own ? OWN + EACH : OWN, hy = y < OWN ? OWN - 1 : own ? H - 1 : OWN + EACH - 1, a = max(lx, x - 1), b = min(hx, x + 1), c = max(ly, y - 1), e = min(hy, y + 1), um = own ? BOX[2] / W : 1 / PX;
     let gx = (Y[y * W + b] - Y[y * W + a]) / ((b - a) * um), gy = (Y[e * W + x] - Y[c * W + x]) / ((e - c) * um); const l = hypot(gx, gy), q = l > SLOPE ? SLOPE / l : 1; gx *= q; gy *= q;
     slope.data[4 * i] = b8(0.5 + 0.5 * gx / SLOPE); slope.data[4 * i + 1] = b8(0.5 + 0.5 * gy / SLOPE); slope.data[4 * i + 2] = b8(0.5 - D[i] / max(1.2, um)); slope.data[4 * i + 3] = b8((D[i] - D0) / (D1 - D0));
   }

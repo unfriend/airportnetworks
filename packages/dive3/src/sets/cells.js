@@ -36,26 +36,34 @@ vec3 lobFlat(vec3 n) { float a = dot(n.xz, lobRoll.zw), y = lobFlip * n.y; retur
   // a material that goes round it: its point and its normal, once they stand in the scene's units
   on1(m, roof = this.uFlat) { const a = m.vertexShader, b = a.replace(/(vN = normalize\(vec3\((?:m\.x \* k, m\.y, m\.z \* k|vN\.x \* b, vN\.y, vN\.z \* b)\)\);)/g, '$1 vP = lobBent(vP); vN = lobStand(vN);'); if (a === b) throw new Error('lobule: the look has moved its line'); m.vertexShader = b.includes('vec3 lobBent(') ? b : b.replace('void main() {', () => this.glsl + 'void main() {'); Object.assign(m.uniforms, { uBend: this.uBend, uEdge: this.uEdge, uRoof: roof, uFillA: this.uFillA, uSky: this.uSky, uRim: this.uRim }); return m; },
 };
-// LOB_GLEAM: the liver's skin is wet: a lamp behind it glints on every little swell that leans to it, broken, and drifts a little as you breathe. The skin (liver.js) and the ground inside the cut in it (lobule.js)
-// have it alike: uLamp the way to that lamp, which goes over into the key while the skin clears; uGleam the glint's own colour, and how far the lobules' softer sheen has come instead (850: its way is given .9 long, and that goes to the 64th)
+// LOB_GLEAM: the liver's skin is wet: a lamp behind it glints on it, one sharp light that drifts a little as you breathe (liver.js). uLamp the way to that lamp, which goes over into the key while the skin opens:
+// the lobules' softer sheen has it too
 const LOB_GLEAM = {
-  uLamp: { value: new THREE.Vector3(-.35, .62, -.70) }, uGleam: { value: new THREE.Vector4() },
-  at(Z) { const f = (a, b) => { const t = Math.min(1, Math.max(0, (Z - a) / (b - a))); return t * t * (3 - 2 * t); }, k = f(-1.75, -2.15), g = .34 * 850 * (1 - f(-1.72, -1.93)); this.uLamp.value.set(-.35, .62, -.70).lerp(D3.u.uKey.value, k); this.uGleam.value.set(g, .93 * g, .86 * g, f(-1.72, -1.93)); },
-  on(m) { m.vertexShader = m.vertexShader.replace('void main() {', 'uniform vec3 uLamp; uniform float uWet; varying vec3 vGleam;\nvoid main() {').replace(/}\s*$/, '  vGleam = normalize(uLamp + normalize(vV) + 0.12 * vec3(sin(uT * 1.309 + 1.9 * vP.z), 0.0, sin(uT * 1.309 + 2.3 * vP.x + 1.0))) * (0.9 * uWet);\n}\n'); return m; },
+  uLamp: { value: new THREE.Vector3(-.35, .62, -.70) },
+  at(Z) { const t = Math.min(1, Math.max(0, (-1.75 - Z) / .4)); this.uLamp.value.set(-.35, .62, -.70).lerp(D3.u.uKey.value, t * t * (3 - 2 * t)); },
 };
-// LOB_RIM: how much of the liver's own skin still lies over a place [x, z] (tenths of a millimetre), 1 along the edge of the cut the plane
-// makes in the dome: there the ground is flat, in the skin's colour and tilted as the dome is, so the cut has no edge. Inside, the skin clears evenly from the
-// middle outwards, a wide soft slope with no shape of its own (uCap: the cut's radius, how far this counts, how far it has cleared, the dome's slope a unit; uCapsule: how light it is, how much of the sun is left, how much green;
-// uGloss: how much of its gloss stays on top of what has cleared)
-const LOB_RIM = `uniform highp vec4 uCap; uniform vec3 uCapsule; uniform float uGloss;
-float lobRim(vec2 m) { float r = length(m) * uScale; return uCap.y * max(smoothstep(0.50, 0.97, r / uCap.x), smoothstep(0.0, 2.4, r - uCap.z)); }`;
-// LOB_TONE: the ground's own colour at a place [x, z] (tenths of a millimetre) in a lobule of this tone, under slow clouds; its darker middle and its paler rims are worked out for each pixel (LOB_BODY)
+// LOB_FILM: how the liver's skin lets you through. The skin (liver.js) is a dome 6 mm over the focus; where the way from your eyes to the focus goes through it it grows thin and opens, and the hole's edge draws back
+// from there as you come, until it has passed you on all sides: you sink through it. uHole: the hole's middle [x, z] and its radius, units; .w: how high the skin stands over the focus there. Under it, it is a
+// roof: the sun comes through it (lob.sky, lobule.js), and where you came in it stays open, a brighter place behind you
+const LOB_FILM = {
+  uHole: { value: new THREE.Vector4(0, 0, 0, 1) }, OPENS: -1.54, TOP: 6e-3, UNDER: -2.26,
+  at(Z) {
+    const u = Math.pow(10, Z) / 2, e = DIVE.xr ? [0, 1.944, 3.333] : [-1.95, 2.87, .4], R = PL.body.Rd, x = Math.min(1, Math.max(0, (this.OPENS - Z) / .8)); let k = this.TOP / e[1]; for (let i = 0; i < 3; i++) k = (this.TOP - (e[0] * e[0] + e[2] * e[2]) * k * k / (2 * R)) / e[1];   // (k: metres a unit where the skin is as high as your eyes)
+    const r = 3.3 * (1 - (1 - x) * (1 - x)) * (DIVE.ar ? 1 + 5 * Math.min(1, Math.max(0, (-1.9 - Z) / .45)) ** 2 : 1); this.uHole.value.set(e[0] * k / u, e[2] * k / u, r, (this.TOP - (e[0] * e[0] + e[2] * e[2]) * k * k / (2 * R)) / u);
+  },
+  // (how far outside the hole's edge a place [x, z] is, units: a soft round, no circle)
+  glsl: `
+uniform highp vec4 uHole;
+float lobOpen(vec2 p) { vec2 q = p - uHole.xy; float r = length(q); vec2 a = q / max(r, 1e-4); return r - uHole.z * (1.0 + 0.09 * a.x * (4.0 * a.x * a.x - 3.0) + 0.05 * a.y * (3.0 - 4.0 * a.y * a.y) + 0.06 * a.x * a.y); }
+`,
+};
+// LOB_TONE: the ground's own colour at a place [x, z] (tenths of a millimetre) in a lobule of this tone, under slow clouds; its darker middle and its paler rims are worked out for each pixel (LOB_BODY). One is browner, the next
+// greyer or rosier, a little lighter or darker, as on any cut of a liver
 const LOB_TONE = `
 float lobEven(vec2 c) { return 0.5 + 0.5 * sin(c.x * 0.41 + 1.9 * sin(c.y * 0.23)) * sin(c.y * 0.37 + 1.7 * sin(c.x * 0.19 + 1.0)); }
-vec3 lobTone(vec2 c, float t, float tone, float rim, float even) {
-  float slow = sin(c.x * 0.063 + 1.7 * sin(c.y * 0.041 + 0.6)) * sin(c.y * 0.055 + 1.4 * sin(c.x * 0.037));
-  vec3 q = uWall * (mix(1.40 + 0.62 * tone, 1.60 + 0.50 * even, rim) * (1.0 + 0.16 * slow));   // (a border is the same for both its sides)
-  q.gb *= mix(vec2(1.05 - 0.10 * tone, 0.95 + 0.12 * fract(tone * 7.0)), vec2(1.0), rim); return q;   // (each lobule's own: some browner, some rosier)
+vec3 lobTone(vec2 c, float tone, float even) {
+  float slow = sin(c.x * 0.063 + 1.7 * sin(c.y * 0.041 + 0.6)) * sin(c.y * 0.055 + 1.4 * sin(c.x * 0.037)), hue = fract(tone * 7.0);
+  return uWall * ((1.36 + 0.52 * tone + 0.24 * even) * (1.0 + 0.14 * slow)) * mix(vec3(0.94, 1.14, 1.10), vec3(1.04, 0.90, 0.90), hue);
 }
 `;
 // The solid cells lie under the painted ones and come through: LOB_RISE says how much of a solid there is at a place [x, z] (um) where 32 um are px pixels wide. It comes with the front
@@ -164,12 +172,9 @@ function* D3_CELLS(set, K, F, N) {
     }
     const t = new THREE.DataTexture(d, 64, CELL_WAYS, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.name = 'the red cells\u2019 ways'; t.needsUpdate = true; blood.uWays.value = t; return [near, far];
   }
-  // (the floor under the lobules wears the same material, so that it costs no program of its own)
   const solo = (name, uniforms, body = CELL_BODY, soft = false, move = CELL_MOVE) => { const g = FORMS.geo(name, 0), m = LOB_EDGE.on1(D3.mat('wet', { geo: g, cut: 'ride', grain: false, move, body, uniforms, soft })), o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; set.mats.push(m); set.group.add(o); set.prime.push(g); return o; };
   { const t = FORMS.tex('cells.lids'); if ('colorSpace' in t) t.colorSpace = THREE.NoColorSpace; else t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; hold.value = t; }
   const block = solo('cells.block', u); yield; const bed = solo('cells.floor', low); yield; const sheet = solo('cells.lining', thin); yield;
-  // (and it is only a colour: drawn first and just under the ground, with no depth, so that no crack or far island's hollow shows what is behind the liver, in AR your room)
-  N.floor = solo('lob.floor', Object.assign({}, u, { uScale: N.uScale, uFront: { value: 1e6 }, uSink: N.uSink, uPaint: { value: 0 }, uRing: N.uRing, uTile: { value: new THREE.Vector2(130, 260) }, uFine: { value: new THREE.Vector4(0, 1, 0, 1) }, uGlow: V(0, 0, 0), uTone: V(1, 1, 1) })); N.floor.renderOrder = -.07; N.floor.material.depthWrite = false;
   yield; const reds = []; for (const l of yield* lay()) reds.push(yield* crowd('cells.red', ...l)); const kup = yield* crowd('cells.kupffer', KUP.map(([x, z, way, tone]) => [[x, 8.8, z, 1], [0, 0, 0, way], [tone, 0, 0, 1]]), KUP.map(k => Math.hypot(k[0], k[1]) - 9)); yield;
   return {
     update(S, t) {
