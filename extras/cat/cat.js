@@ -158,7 +158,7 @@ void main() {
   vec3 v = normalize(vV), n = normalize(vL);
   // the lids, drawn on the ball: almond when open, meeting low in a soft bow
   float m = vS < 0.5 ? 1.0 : -1.0; vec2 e = vec2(vH.x * m - 0.16 * vH.z, vH.y) / uER * 1.2; e = vec2(0.9856 * e.x + 0.1692 * e.y, -0.1692 * e.x + 0.9856 * e.y);
-  float bow = 1.0 - e.x * e.x / 0.94, shut = -0.36 * bow + 0.05, hi = mix(0.86 * bow + 0.06, shut, uLid.x), lo = mix(-0.76 * bow - 0.06, shut, uLid.y), over = max(e.y - hi, lo - e.y);
+  float bow = 1.0 - e.x * e.x / 0.94, shut = -0.36 * bow + 0.05, lx = clamp(uLid.x, 0.0, 1.0), hi = mix(0.86 * bow + 0.06, shut, uLid.x * mix(0.72, 1.0, lx)) - 0.20 * e.x * lx * (1.0 - lx * lx) * 2.6, lo = mix(-0.76 * bow - 0.06, shut, uLid.y), over = max(e.y - hi, lo - e.y);
   // into the eye: bent at the cornea, then on to the iris's plane
   vec3 r = refract(-v, n, 0.75); vec3 p = vL / uER; float zi = 0.52, t = (zi - p.z) / min(r.z, -0.15); vec2 q = (p + r * t).xy;
   float d = length(q), a = atan(q.y, q.x), R = 0.80;
@@ -360,7 +360,7 @@ void main() {
       const f = i < 2, up = (f ? 'arm' : 'thigh') + S, lo = (f ? 'fore' : 'shin') + S, ft = (f ? 'hand' : 'foot') + S, to = (f ? 'toesF' : 'toesH') + S;
       const a = d(up, lo), b = d(lo, ft), c = d(ft, to), n = nrm3(cross3([0, 0, 0], a, b)), alpha = Math.atan2(-c[1], c[2]);
       return { f, up: IX[up], lo: IX[lo], ft: IX[ft], to: IX[to], bl: f ? IX['blade' + S] : -1, l1: len3(a), l2: len3(b), l3: len3(c), F1: frame0(a, n), F2: frame0(b, n), F3: frame0(c, [1, 0, 0]), n0: n, alpha,
-        rest: J(to).slice(), sh: J(up).slice(), s: SIDE[i], far: (len3(a) + len3(b) + len3(c) * 0.62) * 0.985 };
+        rest: J(to).slice(), sh: J(up).slice(), s: SIDE[i], far: (len3(a) + len3(b) + len3(c) * (f ? 0.95 : 0.62)) * 0.985 };
     });
     for (let i = 0; i < 2; i++) SHO[i] = [Z.legs[i].sh[0] - J('chest')[0], Z.legs[i].sh[1] - J('chest')[1], Z.legs[i].sh[2] - J('chest')[2]];
     Z.dir = {}; for (const l of Z.legs) { Z.dir[l.up] = l.F1[0]; Z.dir[l.lo] = l.F2[0]; }
@@ -439,8 +439,11 @@ void main() {
         b = l.bl; child(G, b); T0[0] = 0; T0[1] = 1; T0[2] = 0; app(T2, base, T0); P[b][0] += T2[0] * S.slide[i]; P[b][1] += T2[1] * S.slide[i]; P[b][2] += T2[2] * S.slide[i];
         sub3(T3, T1, TJ); appT(T4, base, T3);
         // (how far it swings fades as the paw comes up level with the shoulder, where 'ahead' loses its meaning)
-        const dn = -T4[1], th = clamp(Math.atan2(T4[2], Math.max(0.03, dn)) + 0.27, -1.2, 1.3) * 0.46, sd = clamp(Math.atan2(T4[0], Math.max(0.05, dn)), -0.7, 0.7) * 0.35;
-        mul(R[b], base, turn(E2, 0, th, sd)); child(G, A);
+        const dn = -T4[1], q = clamp(Math.atan2(T4[2], Math.max(0.03, dn)) + 0.27, -1.2, 1.3), th = 0.50 * q - 0.10 * (Math.sqrt(q * q + 0.04) - 0.2), sd = clamp(Math.atan2(T4[0], Math.max(0.05, dn)), -0.7, 0.7) * 0.35;
+        turn(E2, 0, th, sd); mul(R[b], base, E2);
+        // (as it swings it slides over the ribs, so the shoulder goes forward and back more than up and down)
+        app(T3, E2, Z.off[A]); { const u = (Z.off[A][1] - T3[1]) * 0.75; for (let j = 0; j < 3; j++) P[b][j] += T2[j] * u; }
+        child(G, A);
       }
       const pa = P[A], mx = (l.l1 + l.l2) * 0.992, mn = Math.abs(l.l1 - l.l2) + 0.012, off = () => Math.hypot(T1[0] - pa[0], T1[1] - pa[1], T1[2] - pa[2]);
       // near the end of its reach a leg gives way softly (a knee that snaps straight would jump): the heel comes up first
@@ -451,10 +454,12 @@ void main() {
         if (gain > 0) { for (; k < 12 && off() > tgt && L.a + e < 2.3; k++) { e += 0.07; foot(e); } if (off() <= tgt) { let lo = e - 0.07, hi = e; for (k = 0; k < 9; k++) { e = (lo + hi) / 2; foot(e); if (off() > tgt) lo = e; else hi = e; } e = hi; } e *= gain; }
         foot(e);
       }
+      if (dt && !L.rel) { const k = K.e || 0, m = 13 * dt, w = clamp(e, k - m, k + m); if (w !== e) { e = w; foot(e); } }   // (the heel peels off, it does not snap up)
       K.e = e; if (e) mul(K.ft.last, QF, rx(E2, e));
-      // (a foot on its way past its own hip or shoulder, the body still low, goes round the outside of it)
-      sub3(T3, T1, pa); { const q = 1 - dot3(T3, T3) / (0.055 * 0.055); if (q > 0) { const h = q * q * 0.055 * l.s; T0[0] = h; T0[1] = T0[2] = 0; app(T2, base, T0); for (let j = 0; j < 3; j++) T1[j] += T2[j]; sub3(T3, T1, pa); } }
-      let d = len3(T3), dd = Math.max(Math.min(d, tgt), mn);
+      // (a foot on its way past its own hip or shoulder, the body still low, goes round it, a little to the outside: right at
+      // the joint a leg would have no direction and would whip about)
+      sub3(T3, T1, pa); { const r = 0.070, q = len3(T3); if (q < r) { const h = 0.026 * (1 - q / r) * l.s, n = r / 2 + q * q / (2 * r); T0[0] = h; T0[1] = T0[2] = 0; app(T2, base, T0); for (let j = 0; j < 3; j++) T3[j] += T2[j]; nrm3(T3); for (let j = 0; j < 3; j++) T1[j] = pa[j] + T3[j] * n; const fl = (S.floor || 0) + 0.016; if (T1[1] < fl) T1[1] = fl; sub3(T3, T1, pa); } }
+      let d = len3(T3), dd = Math.max(Math.min(d, d0 <= da ? da : tgt), mn);
       if (dd !== d) { const k = dd / (d || 1); T1[0] = pa[0] + T3[0] * k; T1[1] = pa[1] + T3[1] * k; T1[2] = pa[2] + T3[2] * k; sub3(T3, T1, pa); d = dd; }
       // (folded, its muscles have nowhere to go but out)
       { const q = sm(0.165, 0.055, d); G.fat[A] = (l.f ? 0.16 : 0.42) * q; G.fat[l.lo] = 0.10 * q; }
@@ -473,7 +478,10 @@ void main() {
         const m = K.pole;
         if (m[3] && dt) {
           const w = dot3(m, T3); T0[0] = m[0] - T3[0] * w; T0[1] = m[1] - T3[1] * w; T0[2] = m[2] - T3[2] * w;
-          if (len3(T0) > 0.05) { nrm3(T0); cross3(NN, T0, T4); const an = Math.atan2(dot3(NN, T3), dot3(T0, T4)), lim = 15 * dt; if (Math.abs(an) > lim) { const u = an > 0 ? lim : -lim; cross3(NN, T3, T0); for (let j = 0; j < 3; j++) T4[j] = T0[j] * Math.cos(u) + NN[j] * Math.sin(u); } }
+          if (len3(T0) > 0.05) { nrm3(T0); cross3(NN, T0, T4); let an = Math.atan2(dot3(NN, T3), dot3(T0, T4)); const lim = 15 * dt;
+            // (lying, the long way round is taken where the short one goes through the floor)
+            if (Math.abs(an) > 1.0 && pa[1] - (S.floor || 0) < 0.11) { cross3(NN, T3, T0); const h = an / 2, y = T0[1] * Math.cos(h) + NN[1] * Math.sin(h); if (y < -0.35) an -= Math.sign(an) * TAU; }
+            if (Math.abs(an) > lim) { const u = an > 0 ? lim : -lim; cross3(NN, T3, T0); for (let j = 0; j < 3; j++) T4[j] = T0[j] * Math.cos(u) + NN[j] * Math.sin(u); } }
         }
       }
       K.pole[0] = T4[0]; K.pole[1] = T4[1]; K.pole[2] = T4[2]; K.pole[3] = 1;
@@ -564,17 +572,56 @@ void main() {
     crouch: { hy: 0.150, up: -0.24, bend: 0.02, neck: 0.10, f: [0.036, 0.158], h: [0.040, -0.078], fa: 12, ha: 42, out: 0.25, tail: { up: -0.28, curl: 0.05, tip: 0.10 } },
     // asleep, curled up on one side with the nose at the tail
     // (the back bends in the floor's own plane: roll 1.15, so 2.3 of bend is shared between nose-down and turn)
-    curl: { hy: 0.062, up: 0.08, roll: 0.85, bend: -2.028, turn: 1.782, neck: -0.1, side: true, head: [3.5, 0.05, 0.6], lid: 1, out: 0.1,
+    curl: { q: 3.2, hq: 3.6, hy: 0.062, up: 0.08, roll: 0.85, bend: -2.028, turn: 1.782, neck: -0.1, side: true, head: [3.5, 0.05, 0.6], lid: 1, out: 0.1,
       rel: [{ x: 0, y: -0.055, z: 0.050, a: 150, toe: 40 }, { x: 0, y: -0.061, z: 0.044, a: 150, toe: 40 }, { x: 0, y: -0.088, z: 0.050, a: 10, toe: 5 }, { x: 0, y: -0.092, z: 0.055, a: 10, toe: 5 }], tail: { up: -0.40, curl: 0.03, wrap: -0.76, lie: 1 } },
     // flat out on its side
     flop: { hy: 0.056, up: 0.0, roll: 1.36, bend: 0.12, turn: 0.18, twist: -0.10, neck: 0.1, side: true, head: [0.30, 0.18, 0.55], out: 0.0,
       rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 } },
   };
+  // The ways down and up: nobody lies down in one piece. The chest goes first, then the haunches, a paw is tucked and then
+  // the other, the head goes down last. via: what a change of pose passes through, each for so many seconds
+  Object.assign(POSES, {
+    // chest going down, rump still up, the forelegs walked out in front
+    down: { hy: 0.196, up: -0.42, bend: 0.06, neck: 0.42, f: [0.030, 0.172], h: [0.034, -0.104], fa: 30, ha: 56, out: 0.10, tail: { up: -0.50, curl: 0.09, tip: 0.10 } },
+    // on its elbows, the haunches folding under it, over to one side
+    haunch: { hy: 0.104, up: -0.10, roll: 0.10, bend: 0.0, neck: 0.46, f: [0.030, 0.190], h: [0.042, -0.052], fa: 6, ha: 18, out: 0.18, side: true, tail: { up: -0.42, curl: 0.05, side: 0.05, wrap: 0.14, lie: 0.6 } },
+    // one paw under the chest
+    tuck: { hy: 0.077, up: 0.10, roll: -0.05, bend: -0.10, neck: 0.44, f: [0.028, 0.180], h: [0.041, -0.030], fa: 4, ha: 4, out: 0.13, side: true, rel: [{ x: -0.014, y: -0.070, z: 0.022, a: 176, toe: 20 }, null, null, null], tail: { up: -0.42, curl: 0.03, wrap: 0.55, lie: 1 } },
+    // over on one hip, the back bent, the head still up and looking round for its place
+    half: { q: 4.0, hq: 5, hy: 0.066, up: 0.09, roll: 0.42, bend: -0.72, turn: 0.80, neck: 0.14, side: true, head: [1.15, -0.02, 0.10], lid: 0.45, out: 0.12, f: [0.030, 0.150], fa: 4,
+      rel: [null, null, { x: 0, y: -0.080, z: 0.036, a: 8, toe: 4 }, { x: 0, y: -0.082, z: 0.040, a: 8, toe: 4 }], tail: { up: -0.40, curl: 0.03, wrap: -0.30, lie: 1 } },
+    // leaning on one shoulder, about to go over
+    lean: { hy: 0.074, up: -0.05, roll: 0.62, bend: 0.06, turn: 0.10, twist: 0.34, neck: 0.22, side: true, head: [0.35, -0.05, 0.75], out: 0.05, f: [0.020, 0.185], h: [0.044, -0.045], fa: 10, ha: 8, tail: { up: -0.4, curl: 0.05, side: 0.08, lie: 0.9 } },
+  });
+  // waking out of the curl: the head comes up first, the forepaws stay under the chest until the back is straight
+  POSES.wake = Object.assign({}, POSES.half, { q: 5, hq: 6, lid: 0.25, roll: 0.36, rel: [{ x: -0.006, y: -0.066, z: 0.040, a: 165, toe: 25 }, { x: -0.006, y: -0.068, z: 0.034, a: 165, toe: 25 }, POSES.half.rel[2], POSES.half.rel[3]] });
+  POSES.nest = Object.assign({}, POSES.wake, { q: 3.6, hq: 4, lid: 0.75, roll: 0.50, bend: -1.0, turn: 1.0, head: [1.5, -0.10, 0.2], tail: { up: -0.40, curl: 0.03, wrap: -0.55, lie: 1 } });
+  const LOW = { nest: 1, wake: 1, loaf: 1, sphinx: 1, curl: 1, flop: 1, haunch: 1, tuck: 1, half: 1, lean: 1 };
+  const WAYS = {
+    sphinx: { up: [['down', 0.42], ['haunch', 0.40]], sit: [['haunch', 0.55]], low: [] },
+    loaf: { up: [['down', 0.42], ['haunch', 0.42], ['sphinx', 0.45], ['tuck', 0.50]], sit: [['haunch', 0.55], ['sphinx', 0.40], ['tuck', 0.50]], low: [['sphinx', 0.3], ['tuck', 0.45]], curl: [['wake', 0.9]] },
+    curl: { up: [['down', 0.42], ['haunch', 0.42], ['sphinx', 0.35], ['half', 0.8], ['nest', 0.5]], sit: [['haunch', 0.55], ['half', 0.8], ['nest', 0.5]], low: [['half', 0.85], ['nest', 0.5]] },
+    flop: { up: [['down', 0.38], ['haunch', 0.30], ['lean', 0.30]], sit: [['haunch', 0.45], ['lean', 0.32]], low: [['lean', 0.42]] },
+    sit: { up: [], sit: [], low: [['sphinx', 0.35]], curl: [['wake', 0.8], ['tuck', 0.3], ['sphinx', 0.3]] },
+    stand: { up: [], sit: [], low: [['sphinx', 0.22], ['rise', 0.20]], curl: [['wake', 0.44], ['tuck', 0.20], ['rise', 0.24]] },
+  };
+  WAYS.greet = WAYS.stand; WAYS.crouch = { up: [], sit: [], low: [] };
+  // getting up: the front first, a push of the forelegs
+  POSES.rise = { hy: 0.120, up: 0.34, bend: -0.05, neck: 0.40, f: [0.027, 0.126], h: [0.036, -0.062], fa: 55, ha: 30, out: 0.10, tail: { up: -0.42, curl: 0.06, lie: 0.3 } };
+  function via(B, want, dt) {
+    if (want !== B.vTo) {
+      const from = B.vNow || 'stand', w = WAYS[want], list = w ? ((from === 'curl' || from === 'half' || from === 'wake') && w.curl ? w.curl : LOW[from] ? w.low : from === 'sit' ? w.sit : w.up) : [];
+      let k = 0; for (let i = 0; i < list.length; i++) if (list[i][0] === from) k = i + 1;   // (already part of the way there)
+      B.vL = list; B.vI = k; B.vT = 0; B.vTo = want;
+    }
+    B.vT += dt; while (B.vI < B.vL.length && B.vT >= B.vL[B.vI][1]) { B.vT -= B.vL[B.vI][1]; B.vI++; }
+    return (B.vNow = B.vI < B.vL.length ? B.vL[B.vI][0] : want);
+  }
   const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, tl: 0, sway: 0, sx: 0, q: 5.2, hq: 8.5,
     f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, st: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
-    W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = 5.2; W.hq = 8.5;
+    W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = P.q || 5.2; W.hq = P.hq || 8.5;
     W.hw = P.head ? 1 : 0; W.hyaw = W.hup = W.hroll = 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
     W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
@@ -615,6 +662,8 @@ void main() {
     const S = B.S; B.t += dt; S.t = B.t;
     if (B.jump) jumpStep(B, dt); else walkStep(B, dt);
     if (dt > 0) flow(B, dt);
+    // (landing nose down, the rump stays up over the forelegs until they have caught it: the shoulders never meet the paws)
+    if (B.jump && B.jump.k === 'land' && dt > 0) { const J = B.jump, W = B.fl, m = B.y + mix(0.152, 0.132, sm(0.11, 0.30, J.Tl)) - 0.20 * Math.sin(S.up), w = 0.016, x0 = W.x[0] - W.v[0] * dt; S.hy = mix(S.hy, m + w * Math.log(1 + Math.exp(clamp((S.hy - m) / w, -30, 30))), sm(0, 0.045, J.t)); W.v[0] = (S.hy - x0) / dt; W.x[0] = S.hy; }
     face(B, dt); carry(B, dt);
     // the floor under it (tail and tucked paws stay above it): in a leap the lower one as soon as it is off; a higher one comes up gently
     { const J = B.jump, y = J && J.k === 'air' ? (J.off ? Math.min(J.y0, J.y1) : J.y0) : B.y; B.flr = B.flr === undefined || y <= B.flr || !dt ? y : ease(B.flr, y, 0.07, dt); S.floor = B.flr; }
@@ -678,7 +727,7 @@ void main() {
     f.sw = true; f.pose = true; f.t = 0; f.s = 0; f.T = 0.30; f.fx = f.x; f.fy = f.y; f.fz = f.z; f.fyw = f.yw; if (lie && f.y < B.y + 0.035) f.sw = f.pose = false;
   }
   function walkStep(B, dt) {
-    const S = B.S, sit = POSES[B.pose] || POSES.stand;
+    const S = B.S;
     // the way it goes: turns towards the wanted heading, slows for a sharp turn, speeds up and brakes as a cat can
     let dy = 0, tv = 0; const rise = sm(0.14, 0.185, S.hy - B.y), ask = B.wantV > 0.02 && B.wantYaw !== null;
     if (B.wantV > 0.02 && B.wantYaw !== null) {
@@ -694,7 +743,7 @@ void main() {
     const v = B.v, turning = Math.abs(B.w) > 0.25, going = v > 0.03 || turning, wants = going || ask || !!dy;
     if (ask || dy) { B.pose = 'stand'; B.act = null; }   // (a pose asked for while it still slows down waits its turn)
     B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = B.earBack || 0; B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
-    const W = readPose(B.W, wants ? POSES.stand : sit, B.side); if (B.act && !wants) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
+    const W = readPose(B.W, POSES[via(B, wants ? 'stand' : B.pose, dt)] || POSES.stand, B.side); if (B.act && !wants) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
     W.tt += B.flick || 0; if (B.rub) { W.roll += B.rub; }
     if (B.nose && !wants) { W.up -= 0.10; W.neck -= 0.55; W.hy -= 0.006; }
     if (B.petW) { const p = B.petW; W.sx += (B.petX || 0) * p; W.roll += (B.petR || 0) * 0.12 * p; W.up -= 0.16 * p * (B.petRump || 0); W.neck += 0.16 * p * (B.petHead || 0); if (!W.hw) { W.hw = 1; W.hyaw = 0.10 * Math.sin(B.t * 0.9); W.hup = 0.22 * (B.petHead || 0); W.hroll = (B.petR || 0) * 0.9 + 0.12 * Math.sin(B.t * 1.3); W.hq = 5; } W.lid = Math.max(W.lid, 0.95 * p); W.tu = mix(W.tu, 1.25, B.pose === 'greet' ? p : 0); }
@@ -715,10 +764,10 @@ void main() {
       let toe = 0; const duty = mix(mix(GAIT[0].duty[i], GAIT[1].duty[i], gw[1]), GAIT[2].duty[i], gw[2]), p = frac(B.ph + B.off[i]);
       if (!going && f.sw && !f.pose) { f.pose = true; f.t = 0; f.s = 0; f.T = 0.20; f.fx = f.x; f.fy = f.y; f.fz = f.z; f.fyw = f.yw; }   // (it stops with a paw in the air: that paw steps down where it stands)
       if (going) {
-        const nx = SIDE[i] * mix(w.x, GAIT[gb].nx[j], am), nz = w.z, Tst = duty / B.hz;
+        const nx = SIDE[i] * mix(w.x, GAIT[gb].nx[j], am), nz = w.z + (fr ? 0.007 * am : 0), Tst = duty / B.hz;
         // a paw leaves the floor when its turn comes, or before that when the body has left it too far behind
         if (!f.sw || f.pose) {
-          const h = B.G.P[Z.legs[i].up], dx = f.x - h[0], dz = f.z - h[2], back = -(dx * sy + dz * cy), lim = Z.legs[i].far, dy = h[1] - B.y, late = !f.sw && back > 0 && dx * dx + dz * dz + dy * dy > lim * lim;
+          const h = B.G.P[Z.legs[i].up], dx = f.x - h[0], dz = f.z - h[2], back = -(dx * sy + dz * cy), lim = Z.legs[i].far, dy = h[1] - B.y - (fr ? Z.legs[i].rest[1] : 0), late = !f.sw && back > 0 && dx * dx + dz * dz + dy * dy > lim * lim;
           if (late || (p >= duty && (p - duty) / (1 - duty) < 0.7)) { f.sw = true; f.pose = false; f.fx = f.x; f.fy = f.y; f.fz = f.z; f.fyw = f.yw; f.s = 0; f.over = p < 0.12 || p > duty + 0.7 * (1 - duty); f.pp = p; }
         }
         if (f.sw && !f.pose) {
@@ -734,8 +783,8 @@ void main() {
         if (!f.sw) { const d = wrap(f.yw - B.yaw); if (Math.abs(d) > 0.70) f.yw = B.yaw + (d > 0 ? 0.70 : -0.70); }   // (a paw left behind in a turn turns on its ball)
         // how steep the foot stands: the heel rises as the body passes over it, folds back as it swings, reaches out to land
         let a;
-        if (!f.sw || f.pose) { const q = p < duty ? p / duty : 0; a = a0 + (fr ? mix(-0.16, 0, sm(0, 0.35, q)) + 0.82 * sm(0.55, 1, q) : mix(-0.14, 0, sm(0, 0.35, q)) + 0.72 * sm(0.5, 1, q)) * k; }
-        else { const q = f.s, pk = fr ? 1.75 : 0.92; a = a0 + (q < 0.32 ? mix(fr ? 0.82 : 0.72, pk, sm(0, 0.32, q)) : mix(pk, fr ? -0.16 : -0.14, sm(0.36, 0.97, q))) * k; toe = (a - a0) * 0.85 * sm(0, 0.18, q) * sm(1, 0.80, q) - 0.22 * sm(0.7, 0.92, q) * sm(1, 0.97, q); }
+        if (!f.sw || f.pose) { const q = p < duty ? p / duty : 0; a = a0 + (fr ? mix(-0.16, 0, sm(0, 0.35, q)) + 0.70 * sm(0.72, 1, q) : mix(-0.14, 0, sm(0, 0.35, q)) + 0.72 * sm(0.5, 1, q)) * k; }
+        else { const q = f.s, pk = fr ? 1.75 : 0.92; a = a0 + (q < 0.32 ? mix(fr ? 0.70 : 0.72, pk, sm(0, 0.32, q)) : mix(pk, fr ? -0.16 : -0.14, sm(0.36, 0.97, q))) * k; toe = (a - a0) * 0.85 * sm(0, 0.18, q) * sm(1, 0.80, q) - 0.22 * sm(0.7, 0.92, q) * sm(1, 0.97, q); }
         f.a = spr(B, KA[i], a, 70, dt); toe = spr(B, KT[i], toe, 60, dt);
       } else {
         poseFoot(B, i, f, B.x + cy * SIDE[i] * w.x + sy * wz, B.z - sy * SIDE[i] * w.x + cy * wz, dt, fr && W.hy > 0.12 && S.hy - B.y < 0.125);
@@ -745,7 +794,7 @@ void main() {
     }
     // the trunk over the feet: each end dips as its feet land (walk), both bounce (trot), the back folds and opens (run)
     const c2 = (o, x) => Math.cos(2 * TAU * (x - o)), c1 = (o, x) => Math.cos(TAU * (x - o)), ph = B.ph, Wk = gw[0] * am, Tq = gw[1], Rn = gw[2], lw = B.low = ease(B.low, B.stalk && going ? 1 : 0, 0.2, dt);
-    const dc = -0.0042 * Wk * c2(0.26, ph) - 0.0085 * Tq * c2(0.27, ph) - 0.014 * Rn * c1(0.66, ph), dh = -0.0036 * Wk * c2(0.05, ph) - 0.0080 * Tq * c2(0.25, ph) - 0.012 * Rn * c1(0.12, ph);
+    const dc = -0.0085 * Wk - 0.0050 * Wk * c2(0.26, ph) - 0.0085 * Tq * c2(0.27, ph) - 0.014 * Rn * c1(0.66, ph), dh = -0.0036 * Wk * c2(0.05, ph) - 0.0080 * Tq * c2(0.25, ph) - 0.012 * Rn * c1(0.12, ph);
     const fold = Rn * (-0.10 - 0.36 * c1(0.93, ph)), wq = going ? (B.move ? 13 : 9) : W.q;
     const hy = spr(B, 'hy', W.hy - (going ? 0.008 * Wk + 0.018 * Tq + 0.034 * Rn + 0.062 * lw : 0), wq, dt), up = spr(B, 'up', W.up - 0.10 * lw, wq, dt), bd = spr(B, 'bend', W.bend, wq, dt);
     S.hy = B.y + hy + dh; S.up = up + (dc - dh) / 0.20 - fold * 0.5; S.bend = bd + fold;
@@ -761,8 +810,8 @@ void main() {
     for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.009 + 0.008 * lw) * st * (Wk + Tq) - 0.002 + 0.004 * lw : 0, 22, dt); }
     B.move = going;
     const T = S.tail, wv = Math.sin(TAU * ph + 0.6), gl = B.tailUp = ease(B.tailUp, B.glad && Tq + Rn < 0.6 ? 1 : 0, 0.35, dt);
-    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.35, -0.10, Tq), 0.12, Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt); T.curl = spr(B, 'tc', going ? mix(mix(0.09, 0.05, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt); T.tip = spr(B, 'tt', going ? mix(0.20 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt); T.lie = spr(B, 'tl', going ? 0 : W.tl, 4, dt);
-    T.side = spr(B, 'ts', going ? 0.05 * wv * Wk - B.w * 0.03 : W.ts + (W.lid > 0.9 ? 0 : 0.05 * nz(B.t * 0.5 + 3)), 7, dt);
+    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.66, -0.26, Tq), 0.10 + 0.22 * c1(0.08, ph), Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt); T.curl = spr(B, 'tc', going ? mix(mix(0.155, 0.075, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt); T.tip = spr(B, 'tt', going ? mix(0.26 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt); T.lie = spr(B, 'tl', going ? 0 : W.tl, 4, dt);
+    T.side = spr(B, 'ts', going ? 0.062 * wv * (Wk + 0.5 * Tq) - B.w * 0.03 : W.ts + (W.lid > 0.9 ? 0 : 0.05 * nz(B.t * 0.5 + 3)), 7, dt);
     S.neck = spr(B, 'nk', going ? mix(mix(mix(0.08, 0.0, Tq), -0.14, Rn), -0.30, lw) + 0.25 * gl : W.neck, going ? 8 : 4.5, dt);
   }
   // a foot of a pose: taken to its place in a small step, one at a time
@@ -836,11 +885,11 @@ void main() {
       // the body's middle flies its curve from the moment the legs push; for the first part of it the hinds are still down
       const t = J.t, u = t / J.T, fl = t - J.P, ty = fl < 0 ? J.vy * t * t / (2 * J.P) : J.vy * J.P / 2 + J.vy * fl - 0.5 * G9 * fl * fl, lead = clamp(t / J.P, 0, 1), hi = clamp((J.y1 - J.y0) / 0.3, 0, 1); B.v = mix(J.v0, J.vx, lead);
       B.x += sy * B.v * dt; B.z += cy * B.v * dt;
-      const over = J.dn, pk = mix(J.run ? 0.55 : 0.85, -0.62, over), dn = mix(-0.50, -0.12, hi), pit = u < 0.18 ? mix(J.up0, pk, sm(0, 0.18, u)) : mix(pk, dn, sm(0.20, 0.92, u));
+      const over = J.dn, pk = mix(J.run ? 0.55 : 0.85, -0.62, over), dn = mix(-0.42, -0.12, hi), pit = u < 0.18 ? mix(J.up0, pk, sm(0, 0.18, u)) : mix(pk, dn, sm(0.20, 0.92, u));
       const tuck = mix(-0.42, -0.16, over); S.bend = u < 0.22 ? mix(J.bd0, 0.18, sm(0, 0.20, u)) : u < 0.55 ? mix(0.18, tuck, sm(0.24, 0.54, u)) : mix(tuck, 0.14, sm(0.58, 0.94, u));
       S.up = pit - S.bend * 0.5;
       // (the middle of the trunk: from the crouch to a little higher than standing, so the forelegs have room to reach down)
-      S.hy = J.y0 + mix(J.mid0, 0.225, sm(0, 0.40, u)) + ty - Math.sin(pit) * 0.092; S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.turn = ease(S.turn, 0, 0.1, dt); S.sway = -S.turn * 0.55; S.roll = ease(S.roll, 0, 0.1, dt); S.twist = ease(S.twist, 0, 0.1, dt);
+      S.hy = J.y0 + mix(J.mid0, 0.225, sm(0, 0.40, u)) + 0.020 * sm(0.55, 1, u) + ty - Math.sin(pit) * 0.092; S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.turn = ease(S.turn, 0, 0.1, dt); S.sway = -S.turn * 0.55; S.roll = ease(S.roll, 0, 0.1, dt); S.twist = ease(S.twist, 0, 0.1, dt);
       S.neck = mix(J.nk0, 0.05, sm(0.1, 0.5, u)) + 0.42 * sm(0.60, 1, u);
       const td = mix(-0.80, 0.35, over); T.up = u < 0.5 ? mix(J.tu0, td, sm(0, 0.3, u)) : mix(td, 0.75, sm(0.48, 0.95, u)); T.curl = ease(T.curl, 0.05, 0.1, dt); T.tip = 0.1; T.wrap = ease(T.wrap, 0, 0.05, dt); T.side = ease(T.side, 0, 0.05, dt);
       const upc = S.up + S.bend;   // (how the chest leans: the forelegs' angles are from the world's down)
@@ -869,7 +918,8 @@ void main() {
       // landed on its forefeet: they give, the hips come down behind, then it is up again (in a run it is stiffer: the
       // chest must not touch the floor)
       const Tl = J.Tl, u = J.t / Tl, st = mix(26, 16, sm(0.11, 0.30, Tl)); B.v = ease(B.v, B.wantV > 0.05 ? Math.min(J.vx, Math.max(B.wantV, 0.5)) : 0.0, 0.10, dt); B.x += sy * B.v * dt; B.z += cy * B.v * dt;
-      S.hy = B.y + spr(B, 'hy', u < 0.42 ? 0.176 : 0.206, st, dt); S.up = spr(B, 'up', u < 0.25 ? -0.12 : 0.02, st, dt); S.bend = spr(B, 'bend', u < 0.4 ? -0.36 : -0.05, 17, dt); S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.neck = spr(B, 'nk', 0.25, 12, dt); S.turn = spr(B, 'turn', 0, 10, dt); S.sway = -S.turn * 0.55;
+      S.hy = B.y + spr(B, 'hy', u < 0.42 ? 0.176 : 0.206, st, dt); S.up = spr(B, 'up', u < 0.25 ? -0.12 : 0.02, st, dt);
+      S.bend = spr(B, 'bend', u < 0.4 ? -0.36 : -0.05, 17, dt); S.hx = B.x; S.hz = B.z; S.yaw = B.yaw; S.neck = spr(B, 'nk', 0.25, 12, dt); S.turn = spr(B, 'turn', 0, 10, dt); S.sway = -S.turn * 0.55;
       T.up = spr(B, 'tu', 0.0, 9, dt); T.curl = spr(B, 'tc', 0.08, 8, dt);
       for (let i = 0; i < 4; i++) {
         const f = B.feet[i], L = S.legs[i];
