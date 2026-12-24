@@ -1,0 +1,23 @@
+{
+  "key": "endo3d",
+  "api": 1,
+  "version": "0.1.0",
+  "title": "Down to the roots",
+  "kick": "Endotypes, remade in 3D",
+  "col": "#e3a03c",
+  "desc": "The same tiredness, for quite different reasons. Sow the 35 known genes into the network of our proteins, let them grow roots, and see which tree comes up.",
+  "len": "Story 5:22",
+  "page": "Down to the roots: one tiredness, twelve reasons",
+  "brand": "Down to the roots",
+  "sub": "one tiredness, twelve reasons",
+  "aria": "Interactive 3D story: from the gap between nerve and muscle to a garden in which 35 genes grow roots and a tree, whose twelve boughs are twelve mechanisms of one disease",
+  "thing": "garden",
+  "loading": "Sowing the seeds",
+  "authors": "Chloé Bûcheron, Iker Núñez-Carpintero, Enes Sakalli, Mathilde Meyenberg, Julia Guthrie and Jörg Menche (EndotypY and the endotypes); the app's authors",
+  "life": false,
+  "list": "experiments",
+  "minis": "minis.js",
+  "icon": "endo3d.tree",
+  "needs": 365,
+  "engine": 1
+}
