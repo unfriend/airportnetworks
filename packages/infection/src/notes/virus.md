@@ -44,7 +44,7 @@ Credit line: "Structures: Protein Data Bank (CC0), 3LZG, 4B7R, 1QU1, 4BBL, 4WSB,
 - **Layout**: `MODELS.arr('virus', 'spikes')`, ten numbers each: foot x y z, quaternion x y z w (turns y outwards), kind (0 hook, 1 scissors), two random tints. The 300 hooks come first. Into `iPos` (x, y, z, 1) and `iQuat`.
 - **Tint** (so nothing jumps): the line that fills `TINT` in `sets/virus.js`; `iTint` is in bytes, 255 is 1.
 - **Skin and shell**: `envelope` (1620, 500, 180), `matrix` (5120, 500), both whole, not cut.
-- **Threads**: `rnp0` to `rnp7` along y about their middles, places in `MODELS.arr('virus', 'rods')`, eight numbers each: middle x y z, quaternion, length.
+- **Threads**: `rnp0` to `rnp7` along y about their middles, places in `MODELS.arr('virus', 'rods')`, eight numbers each: middle x y z, quaternion, length. Four levels (3600, 1800, 1000, 260 triangles): the first near on a page, the third near in a headset.
 - **Basket**: `basket` round the bubble's middle, `pins` its corners, `pinOf` the pin of each point.
 - **The moment**: until `MARK.gulp` (`VIRUS.HAND`; every moment the set goes by is a `MARK` in `sets/way.js`, written by `score.mjs`) the door draws bubble and virus at (0, -80, 0) nm, from then on it draws neither, and the basket is gone. The turn: `VIRUS.euler(new THREE.Euler(), 1, t, 0)` with the same `t` the set's `update` gets; it trembles by one or two degrees and by .2 nm. The bubble is `VIRUS.R` = 65.5 nm to the middle of its skin, 68 to the outside.
 - **The bubble's skin in section**: `VIRUS.SHEAD`, `VIRUS.ROW`, `VIRUS.SBODY` with `skinGeo`'s rows and the uniforms `uB uF uG uSk uVS uVSz uVP uVQ` (their meaning is told in `VIRUS.SKIN`): the same shader for the ride's bubble keeps heads, tails and colours the same.

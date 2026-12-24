@@ -52,5 +52,14 @@ With its neighbours: the door ends at `MARK.gulp` (`VIRUS.HAND`); this set's bub
 - Seen very close, while the skins become one, the threads and the hooks' heads are smoother than the proteins round them. In about a second, as the hole opens, the tips swing from the bubble's wall to the virus's side: in life they get there within the skin, round the hole's rim.
 - The walker's tail leaves the picture at the top while the view is closest.
 - The Golgi stack and the sheets are clean, bent plates: no holes, no buds.
-- The triangles of this set are 105,000 to 141,000 on the ride.
-- Nothing of the close walker and the skins fat by fat has been seen in a headset.
+- The triangles of this set are 105,000 to 141,000 on the ride in a headset; a page draws more (finer hooks, and the threads at 9,000 triangles each while a view unit is under 0.07 um).
+- The headset has measured this ride (90 pictures a second), nobody has looked at it there.
+
+## Levels, chosen while it runs
+
+A page may later go into a headset, so both versions are built and one is shown (`FX.u.uAR.value > .5`: a headset).
+
+- Hooks that spring (`hook0` to `hook4`): 4 for the nearest three on a page, 0 the same in a headset, 1 the other four; the rest 2 on a page, 2 or 3 in a headset.
+- Threads (`rods[0]` 3,600 triangles on a page, `rods[1]` 1,600 in a headset, `rods[2]` 9,000 on a page from right in front).
+- The virus's edge in the cut runs in 48 rows from where the ring closes on the one side to where it closes on the other, whatever the depth of the cut. Its lining comes loose with the acid and is gone before the view is close.
+- The hairs' feet melt into the haze under a width of 0.16 um a view unit (`uFeet`).
