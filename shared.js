@@ -6187,6 +6187,7 @@
     }
     kpEnd(null);   // (a keypad waiting for a word: cancelled)
     if (on) askClose('menu');   // (the question whether to go into a circle goes when the menu opens)
+    if (on && HOST.extras && HOST.extras.choosing()) HOST.chooser.close('menu');   // (and what the right stick's double click asks)
     PNL.open = on; PNL.page = 'main'; PNL.code = ''; PNL.pass = ''; PNL.home = false; C.listing.menu = on; PNL.used = performance.now(); FLOAT.placed = false; FLOAT.pinned = false;
     if (!on && MG.src) menuPut();   // (closed while carried)
     PNL.self = on && /^(question|empty|guide|news)$/.test(why || '');   // (opened by itself, for the room: on Circles, and kept open until used; what is new on Debug)
@@ -10122,7 +10123,23 @@
     h.hk = k;
     return { kind: 'shell', point: hh.point, dist: hh.dist };
   }
+  // the chooser (chooser.js, HOST.chooser, v405: which extra the right stick's double click brings out) while it is up: its
+  // answer for controller i's ray, on a plate or, the right one's, short and at nothing; null: not its ray. It is drawn over
+  // everything, so it comes before the menu, a card or a panel in front; not while calibrating. Its hover is kept (HVC):
+  // nothing made a frame
+  const HVC = [0, 1].map(() => ({ target: { kind: 'chooser' }, at: 0, p: null }));
+  function chooserRay(i, o, d) {
+    if (!HOST.extras || !HOST.extras.choosing() || !HVC[i] || CAM.on || tipMode()) return null;
+    const r = HOST.chooser.ray(i, o, d);
+    if (!r) return null;
+    const h = HVC[i], k = C.rays.get(i);
+    if (k) k.hk = '';
+    h.at = performance.now(); h.p = r.point;
+    C.hov.set(i, r.on ? h : null);
+    return r;
+  }
   function ray(i, o, d, near) {
+    { const c = chooserRay(i, o, d); if (c) return c; }
     // a controller the controllers' holder claims (HOST.extras: an extra's right controller while a spaceship flies, or the
     // VR goggles' game, flight.js, steering with it): its ray drawn nowhere and pointing at nothing (taken as the shell's
     // at the controller itself, with nothing to press, as a camera's is), nor sent to the others
@@ -10190,6 +10207,7 @@
   const hovOf = i => { const h = C.hov.get(i); return h && performance.now() - h.at < 250 ? h : null; };
   function press(i) {
     const h = hovOf(i), pb = presBlocked();
+    if (h && h.target.kind === 'chooser') { if (HOST.chooser) HOST.chooser.press(i); return; }   // (v405: a plate of the chooser)
     if (!h || (pb && !PRS_OWN.has(h.target.kind))) { if (pb) presSay(i); return; }   // (presenter mode: its own menu and questions only)
     if (h.target.kind === 'home') { if (HOST.home && typeof HOST.home.press === 'function') HOST.home.press(i); return; }   // (v268: a card of the shell's Stories screen)
     if (h.target.kind === 'mark') { R.mark(i); return; }   // calibrating (the panel's Stop calibrating still works)
@@ -10239,12 +10257,16 @@
   // axes), a stick held down as its controller appears being no click. Since v125 a stick clicked twice within CLK.gap ms
   // turns moving with the sticks on or off (HOST.xr.walk, index.html; the owner, 8 November 2026: "Add Movement in vr
   // mode, maybe with sticks, switchable by double pressing a stick?"); since v132 only the left stick does, the right
-  // stick clicked twice kept for extras (extraPress, HOST.extras: launching or landing a spaceship; nothing without an
-  // extra that claims it, v373). A single click opens or closes the menu only
+  // stick clicked twice kept for extras (extraPress, HOST.extras: launching or landing a spaceship; with two or more to
+  // bring out, the chooser, chooser.js, v405; nothing without an extra that claims it, v373). While the chooser is up the
+  // right stick is its: a single click chooses once HOST.chooser.QUICK ms have passed with no second one (which closes it),
+  // and is no click for the menu; the left stick's is, as ever. A single click opens or closes the menu only
   // once CLK.gap has passed with no second click of that stick (the other stick clicked meanwhile, as both at once, is
   // the same click: one toggle). The frame-rate read-out turns on and off with a double press of B or Y (button 5; the
   // owner, 6 November 2026: "Fps counter should start with a hotkey like double press b or y"; no story uses it): two
-  // presses of one controller's within BY.gap ms, a button held as its controller appears counting nothing
+  // presses of one controller's within BY.gap ms, a button held as its controller appears counting nothing. The right
+  // controller's B is an extra's too (v405, the control 'b': HOST.extras.press): while one that claims it runs, or the
+  // chooser is up, a short press is theirs and two of them are no read-out's (Y's still are)
   // While the controllers' holder steers with a stick (v133: a ship flying; the VR goggles' game) it is pushed hard, so it
   // may click by accident: a press of it counts as a click (the menu's, both at once, the double click that lands) only
   // with the stick within STEERCLK.mid of its middle as it goes down; pushed further it is a steer that clicked, and
@@ -10279,7 +10301,8 @@
   // the right stick clicked twice (v132; the owner, 10 November 2026: "the right stick's double click for the ship and the
   // left stick's for moving with the sticks"; 17 December 2026, the right stick's double click and A "stay for games"):
   // the extra that claims it (HOST.extras.press: a spaceship launched or landed at its next frame; fetched first if it is
-  // not here; presenter mode starts nothing), or nothing at all
+  // not here; presenter mode starts nothing), or nothing at all. Two or more claiming it (v405; the owner, 24 December 2026:
+  // "change the double press stick thing to show a menu where i can select planes or cat"): the chooser, opened or closed
   function extraPress() { if (HOST.extras) HOST.extras.press('stick2', 'stick'); }
   function sticks() {
     STKS.k ^= 1;
@@ -10309,16 +10332,19 @@
         } else clicks.push(src);
       }
       const y = !!(bs && bs[5] && bs[5].pressed), w = BY.m.get(src) || { b: undefined, at: 0, dn: 0, held: false };
+      let tap = false;
       if (HOST.notes && HOST.notes.can && HOST.notes.can(src)) {
         // developer mode (v142, the developer notebook, notes.js): B or Y held 0.45 s records a note and never counts towards the
         // double press; a short press is judged as it is let go (a press that turned into a hold must not have counted)
         if (y && w.b === false) w.dn = t;
         if (HOST.notes.hold(src, y, w.dn, t) && y) w.held = true;
-        if (!y && w.b === true) {
-          if (!w.held) { if (w.at && w.dn - w.at < BY.gap) { twice2 = true; w.at = 0; } else w.at = w.dn; } else w.at = 0;
-          w.held = false;
-        }
-      } else if (y && w.b === false) { if (w.at && t - w.at < BY.gap) { twice2 = true; w.at = 0; } else w.at = t; }
+        if (!y && w.b === true) { if (w.held) w.at = 0; else if (w.dn) tap = true; w.held = false; }
+      } else if (y && w.b === false) { w.dn = t; tap = true; }
+      if (tap) {   // (a short press, begun at w.dn; one down as its controller appeared is none: no w.dn)
+        if (src.handedness === 'right' && HOST.extras && HOST.extras.wants('b')) { w.at = 0; HOST.extras.press('b', 'button'); }
+        else if (w.at && w.dn - w.at < BY.gap) { twice2 = true; w.at = 0; } else w.at = w.dn;
+      }
+      if (!y) w.dn = 0;
       w.b = y; BY.m.set(src, w);
     }
     // in a shared room (v214), both sticks held down together: the staff unlock once they are held HOLD.ms, and nothing
@@ -10346,8 +10372,9 @@
     if (HOLD.eat) { CLK.src = null; clicks.length = 0; }
     // a first click waiting: no second one in time, the menu; the same stick again, moving with the sticks (never the
     // menu); the other stick meanwhile, the same click
-    const wait = !!CLK.src && (t - CLK.at < CLK.gap || (room && STK.get(CLK.src) === true));
-    if (CLK.src && !wait) { CLK.src = null; if (HOST.session) toggleMenu('stick'); }
+    const ch = !!CLK.src && CLK.src.handedness === 'right' && !!HOST.extras && HOST.extras.choosing();   // (the chooser's: it chooses)
+    const wait = !!CLK.src && (t - CLK.at < (ch ? HOST.chooser.QUICK : CLK.gap) || (room && STK.get(CLK.src) === true));
+    if (CLK.src && !wait) { CLK.src = null; if (HOST.session) { if (ch) HOST.chooser.act('click'); else toggleMenu('stick'); } }
     if (wait && clicks.includes(CLK.src)) { const src = CLK.src; CLK.src = null; if (HOST.session) { if (src.handedness === 'right') extraPress(); else walkPress(); } }
     else if (!wait && clicks.length) { CLK.src = clicks[0]; CLK.at = t; }
     if (twice2 && HOST.session && HOST.xr && HOST.xr.setFps) {
@@ -16890,7 +16917,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     code: () => C.code || '', room: () => !!(C.code && R.session && R.aligned), roomM: () => R.m,
     xsend: (key, v) => (C.code && !CAM.on && /^[a-z][a-z0-9-]{1,30}$/.test(key) ? fx('x.' + key, v) : false), notice: (t, x, ms) => notice(t, x, ms), log: (e, o) => log(e, o),
     camera: () => CAM.on, phone: () => phoneDev(), changed: () => changed(), pres: () => presBlocked(), presSay: () => presSay(-1),
-    menu: on => menuOpen(!!on, 'takes'),   // (v304: takes.js opens the menu at a take's Keep or Drop)
+    // (v304: takes.js opens the menu at a take's Keep or Drop; v405: chooser.js closes one that is open as it opens)
+    menu: (on, why) => { if (on || PNL.open) menuOpen(!!on, why || 'takes'); },
   };
   if (HOST.extras) HOST.extras.link(LINK);
   // (the same link for the shell's modules loaded later, on demand: the VR goggles' flight.js, v197)

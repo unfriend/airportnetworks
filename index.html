@@ -958,7 +958,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 404, id: '83de0cc54d438bc5', format: 'networks-80' },
+  shell: { n: 405, id: '81870345109e0a4a', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3825,8 +3825,8 @@ HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
-  const FILES = { occlusion: 'occlusion.js', engine: 'engine.js', globeLand: 'globe-land.js', flight: 'flight.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
-  const HOW = {"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
+  const FILES = { occlusion: 'occlusion.js', engine: 'engine.js', globeLand: 'globe-land.js', flight: 'flight.js', chooser: 'chooser.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
+  const HOW = {"chooser":{"link":"shellLink"},"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
   // (FILES: each module's file, by its name; HOW: what one needs loaded first (after), the global it makes in place of
   // HOST.<name> (makes: ik.js's makeIK) and the HOST.<link> it is handed as it comes (link, linked() below); what each is
   // and when it loads: tools/app-files.mjs's MODULES)
@@ -3854,7 +3854,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"cc24e5c8f5c96db1","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"cc24e5c8f5c96db1","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"5e7a8652fb655585","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {
@@ -3921,8 +3921,9 @@ HOST.flightLoad = () => HOST.mods.load('flight');
 // cache). The spaceships were the first (extras/ships/). HOST.extras is the shell's one slot for them: it reads the index
 // at the boot (a missing or bad file, or entry, means no extra, quietly), loads an extra on demand (as a headset session
 // starts, or someone's is heard in a room) as HOST.mods loads its modules (fetched at <file>?v=<its fingerprint>, hashed,
-// run as inline script only when it is the index's), and gives it: the two controls kept for extras (the right stick
-// clicked twice, 'stick2', and A, 'a': each to the one extra that claims it; nothing without one), the one holder of the
+// run as inline script only when it is the index's), and gives it: the three controls kept for extras (the right stick
+// clicked twice, 'stick2'; A, 'a'; and, for one that runs, B, 'b'; nothing without an extra that claims one; two or more
+// claiming the double click are chosen from: chooser.js, v405), the one holder of the
 // controllers (an extra flying, or the VR goggles' flight: its presses stopped before three.js and the shell, its ray the
 // shell's, its stick no story's), a row in the headset menu, presence and quiet effects under its own key (x.<key>),
 // presenter mode's stop, the Debug tab's line, the people list's words and start and stop by name (the studio's
@@ -3938,16 +3939,17 @@ HOST.flightLoad = () => HOST.mods.load('flight');
 // which does not know dev, lists it refused instead of loading it as a game. Every extra's files come from the app's one
 // root (HOST.appRoot), as the modules' do, on a page under s/<n>/ too.
 HOST.extras = (function () {
-  const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'];
+  const API = 1, AGAIN = 30000, KEY = /^[a-z][a-z0-9-]{1,30}$/, HEX = /^[0-9a-f]{16}$/, SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a', 'b'];
   const GLOBAL = /^[A-Za-z_$][\w$]{0,40}$/, LINKS = ['shell', 'notes'];
   // all: the index's entries; made: the extras registered here, key -> { m, api }; ld: each load; hold: the controllers'
   // holder; L: shared.js's link (HOST.extras.link); wait: a control's press waiting for its extra to come; aWas: A as last
   // seen, per controller; said: the console notes given (one an extra); logged: the hooks' throws put in the room's log;
+  // ctl: does any extra here claim a control?
   // gone: key -> the fingerprint of an entry whose files the server does not have (404: its folder deleted, the index
   // not scanned again), left out for this page
   // own: the globals HOST already had when the index was first read (a developer tool naming one is refused); goneDev: key ->
   // the global of a developer tool whose files were found gone (tool(name, fresh) forgets that, the bench's start)
-  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, goneDev: {}, own: new Set(), ownRead: false };
+  const X = { all: [], tools: '', read: false, fail: false, reading: null, made: {}, ld: {}, hold: null, L: null, wait: {}, aWas: new WeakMap(), said: {}, logged: new Set(), cur: '', gone: {}, goneDev: {}, own: new Set(), ownRead: false, ctl: false };
   // (a hook's throw, 'name failed: ...', also goes into the room's log, window.__collabLog, through shared.js's link: once
   // for each extra's key and hook, at most 64, so one that throws on every frame or message cannot fill its 1000 entries)
   const note = (key, why) => {
@@ -3990,11 +3992,9 @@ HOST.extras = (function () {
       X.reading = null;
       X.fail = !(j && typeof j === 'object' && Array.isArray(j.extras));
       if (X.fail && X.read) return false;   // (offline, or a failed fetch: the list as last read)
-      const all = [], seen = {};
+      const all = [];
       // (two developer tools with one global: the first listed keeps it, as the scan says)
       if (!X.fail) for (const o of j.extras) { const m = entry(o); if (m && X.gone[m.key] !== m.fp && !all.some(x => x.key === m.key || (m.dev && x.dev && x.global === m.global))) all.push(m); }
-      // (a control claimed twice: the first listed keeps it, as the scan says)
-      for (const m of all) m.controls = m.controls.filter(c => !seen[c] && (seen[c] = m.key));
       // (a developer tool whose global HOST already had at the first read that came is taken for the shell's member: the
       // tool refused for this page, one console note, and tool() gives the member as it is; the scan refuses a global the
       // shell sets before it gets here)
@@ -4005,7 +4005,7 @@ HOST.extras = (function () {
       }
       if (!X.fail) X.ownRead = true;
       const was = JSON.stringify(X.all);
-      X.all = all; X.read = true; toolsNow();
+      X.all = all; X.read = true; X.ctl = all.some(m => !m.refused && m.controls.length > 0); toolsNow();
       return was !== JSON.stringify(all);
     })());
   }
@@ -4015,8 +4015,16 @@ HOST.extras = (function () {
   const first = read();
   const meta = key => X.all.find(m => m.key === key) || null;
   const url = (key, f) => { const m = meta(key), fp = m && m.files[f]; return HOST.appRoot() + 'extras/' + key + '/' + f + (fp ? '?v=' + fp : ''); };
-  // the extra that claims a control ('stick2', 'a'), listed and not refused here, or ''
-  const owner = c => { const m = X.all.find(x => !x.refused && x.controls.includes(c)); return m ? m.key : ''; };
+  // the extras that claim a control ('stick2', 'a', 'b'), listed and not refused here, in the index's order (v405: several
+  // may; until then the first listed kept it), and the first of them, or ''
+  const claimants = c => X.all.filter(x => !x.refused && x.controls.includes(c)).map(x => x.key);
+  const owner = c => claimants(c)[0] || '';
+  const both2 = (a, b) => { const x = meta(a), y = meta(b); return !!(x && y && a !== b && x.controls.includes('stick2') && y.controls.includes('stick2')); };
+  // is the chooser up (chooser.js, HOST.chooser: which extra the double click brings out)? The right controller is its then
+  const choosing = () => { const K = HOST.chooser; return !!(K && typeof K.on === 'function' && K.on()); };
+  // how the right stick brings this extra out, for its words ('' when it claims no double click): with others beside it
+  // the double click asks which
+  const how = key => { const ks = claimants('stick2'); return !ks.includes(key) ? '' : ks.length > 1 ? 'click the right stick twice and choose it' : 'click the right stick twice'; };
   // load an extra (its sounds' file first, then its entry, which registers it): resolves to its api, or null. A file
   // that did not come, is not the one the index names (a deploy half done) or ran and registered nothing is tried
   // again AGAIN on at the earliest, with one console note. One the server does not have (404 or 410: its folder gone,
@@ -4056,7 +4064,8 @@ HOST.extras = (function () {
     })());
   }
   // a headset session begins or is asked for (HOST.mods.xr): every listed extra, after the index (no developer tool)
-  const xr = () => first.then(() => Promise.all(X.all.filter(m => !m.refused && !m.dev).map(m => load(m.key))));
+  // (and, where the double click has more than one to choose from, the chooser, chooser.js)
+  const xr = () => first.then(() => Promise.all(X.all.filter(m => !m.refused && !m.dev).map(m => load(m.key)).concat(claimants('stick2').length > 1 ? [HOST.mods.load('chooser')] : [])));
   // the link an extra is given (its link hook): shared.js's (now, rt, id, name, colour, member, room, roomM, code,
   // notice, log, camera, phone, changed), with send(v) for its own effects' key
   function linkFor(key) {
@@ -4071,7 +4080,9 @@ HOST.extras = (function () {
       key, title: m.title, api: API, meta: () => Object.assign({}, m),
       url: f => url(key, String(f || '').replace(/^\.?\/+/, '')),
       hold: h => hold(key, h), release: () => release(key),
-      busy: () => (X.hold && X.hold.key !== key ? X.hold.why || 'Not while something else has your controllers.' : ''),
+      // (v405: another that claims the double click too is no reason: it is put away first, solo)
+      busy: () => (X.hold && X.hold.key !== key && !both2(X.hold.key, key) ? X.hold.why || 'Not while something else has your controllers.' : ''),
+      choosing, how: () => how(key),
       quietly: fn => HOST.quietly(fn),
     };
   }
@@ -4141,8 +4152,12 @@ HOST.extras = (function () {
     return true;
   }
   function release(key) { if (X.hold && X.hold.key === key) X.hold = null; }
-  const claims = (src, kind) => { const H = X.hold; try { return !!(H && src && typeof H.claims === 'function' && H.claims(src, kind)); } catch (e) { return false; } };
-  const steers = src => { const H = X.hold; try { return !!(H && src && (typeof H.steers === 'function' ? H.steers(src) : claims(src))); } catch (e) { return false; } };
+  // While the chooser is up the right controller is the chooser's, whoever holds it: its stick no story's, no walking's and
+  // no extra's, its grip nobody's; its trigger goes on to three.js and the story, whose ray there is the shell's (shared.js's
+  // ray and press), so it presses a plate or nothing. (The left one, and hands, as ever: a ray of theirs on a plate is the shell's)
+  const mine = src => !!src && src.handedness === 'right' && !src.hand;
+  const claims = (src, kind) => { if (mine(src) && choosing()) return kind !== 'select'; const H = X.hold; try { return !!(H && src && typeof H.claims === 'function' && H.claims(src, kind)); } catch (e) { return false; } };
+  const steers = src => { if (mine(src) && choosing()) return true; const H = X.hold; try { return !!(H && src && (typeof H.steers === 'function' ? H.steers(src) : claims(src))); } catch (e) { return false; } };
   // a gamepad's thumbstick: xr-standard's axes 2 and 3, a pad with only two its 0 and 1; missing or not finite, 0
   function axes(gp) {
     const a = gp && gp.axes;
@@ -4150,16 +4165,49 @@ HOST.extras = (function () {
     const i = a.length >= 4 ? 2 : 0, f = v => (Number.isFinite(v) ? v : 0);
     return [f(a[i]), f(a[i + 1])];
   }
-  // ---- the two controls: a press goes to the extra that claims it (fetched first if it is not here: the press answered
+  // ---- the controls: a press goes to the extra that claims it (fetched first if it is not here: the press answered
   // as it comes, if the session still runs; presses meanwhile are that one press; one that cannot come says so, unless
   // its files are gone from the server: then nothing). In presenter mode a headset that is not the presenter starts
-  // nothing (one running may stop). A ('a') is pressed for many things and an extra may want it only while it runs (the
-  // spaceship's boost): its press is quiet (no notice, no log line, no menu redraw) unless the extra's input says it
-  // acted (returns true)
+  // nothing (one running may stop). A ('a') and B ('b') are pressed for many things and an extra may want them only while
+  // it runs (the spaceship's boost): their press is quiet (no notice, no log line, no menu redraw) unless the extra's
+  // input says it acted (returns true).
+  // v405, several may claim one: A and B go to the one that runs; with none running A to the first listed, B to nobody.
+  // The right stick's double click with two or more claiming it opens the chooser, or closes it (askWhich)
+  const goes = c => { const ks = claimants(c); for (const k of ks) if (runs(k)) return k; return c === 'b' ? '' : ks[0] || ''; };
+  function askWhich(keys, why) {
+    const L = X.L, K = HOST.chooser, on = keys.find(runs);
+    if (choosing()) return K.close('twice');
+    // (presenter mode: nothing to choose; one still out is put away by itself, as before)
+    if (L && L.pres && L.pres()) { if (on) return hand('stick2', on, why); if (L.presSay) L.presSay(); return true; }
+    // (something else has the controllers, the VR goggles' flight: it says so and keeps them)
+    if (X.hold && !keys.includes(X.hold.key)) { if (L && L.notice) L.notice('Not now', X.hold.why || 'Something else has your controllers.', 3500); return true; }
+    if (K) { K.open(keys, why); return true; }
+    if (X.wait['?']) return true;   // (no extra's key: its fetch under way)
+    const s = HOST.session;
+    X.wait['?'] = true;
+    HOST.mods.load('chooser').then(M => {
+      X.wait['?'] = false;
+      if (!(HOST.session === s && s)) return;
+      if (M) askWhich(claimants('stick2'), why);
+      else if (L && L.notice) L.notice('What to bring out', 'That did not load: check the connection, or reload the page. The menu\'s Settings tab has each one too.', 4000);
+    });
+    return true;
+  }
   function press(control, why) {
-    const key = owner(control), m = key && meta(key);
+    const two = control === 'stick2' ? claimants(control) : null;
+    if (two && two.length > 1) return askWhich(two, why);
+    if (choosing() && control !== 'stick2') return HOST.chooser.act(control);
+    const key = goes(control);
+    if (!key || (control !== 'stick2' && X.hold && X.hold.key !== key)) return false;
+    return hand(control, key, why);
+  }
+  // is a press of B wanted now (the chooser up, or an extra running that claims it, no other holding the controllers)? The
+  // frame-rate read-out's double press stands back then (shared.js's sticks)
+  const wants = control => { if (choosing()) return true; const k = goes(control); return !!k && !(X.hold && X.hold.key !== k); };
+  function hand(control, key, why) {
+    const m = meta(key);
     if (!m) return false;
-    const L = X.L, quiet = control === 'a';
+    const L = X.L, quiet = control !== 'stick2';
     if (L && L.pres && L.pres() && !runs(key)) { if (!quiet && L.presSay) L.presSay(); return true; }
     if (!X.made[key]) {
       if (X.wait[key]) return true;
@@ -4180,10 +4228,9 @@ HOST.extras = (function () {
     return true;
   }
   // A (the right controller's buttons[4]) pressed, once a frame: its rising edge to the extra that claims it (a button
-  // held as its controller appears counts nothing), never while another holds the controllers
+  // held as its controller appears counts nothing), never while another holds the controllers; to the chooser while it is up
   function aStep(s) {
-    const key = owner('a');
-    if (!key) return;
+    if (!X.ctl) return;
     let list = null;
     try { list = s && s.inputSources; } catch (e) { /* gone */ }
     if (!list) return;
@@ -4192,17 +4239,51 @@ HOST.extras = (function () {
       if (!b) continue;
       const on = !!(b[4] && b[4].pressed), was = X.aWas.get(x);
       X.aWas.set(x, on);
-      if (on && was === false && !(X.hold && X.hold.key !== key)) press('a', 'button');
+      if (on && was === false) press('a', 'button');
     }
   }
-  // a headset session begins or ends (HOST.session set): each extra here hears it (its session hook)
-  if (HOST.xr && HOST.xr.watch) { const w0 = HOST.xr.watch; HOST.xr.watch = function (v) { each((api, m) => call(api, 'session', [v], m.key)); return w0.apply(this, arguments); }; }
+  // only one of those the double click brings out is out at a time: bringing out key puts another away first ('switch': it
+  // goes quietly), unless key cannot come (its own start then says why)
+  function solo(key) {
+    const E = X.made[key];
+    if (!E || runs(key) || call(E.api, 'whyNot', [], key)) return;
+    each((api, m) => { if (both2(m.key, key) && runs(m.key)) call(api, 'stop', ['switch'], m.key); });
+  }
+  // why an extra cannot be brought out now, in words, or '' (presenter mode, then its own whyNot)
+  function whyOf(api, key) {
+    const L = X.L;
+    if (L && L.pres && L.pres()) return 'Not while presenter mode is on: only the presenter acts in the scene.';
+    return str(call(api, 'whyNot', [], key), 300, '');
+  }
+  // what the chooser asks of the slot (chooser.js): the extras to choose from, which runs, why one cannot come, its card
+  // (its card hook: { object, step(dt, t, hot), title, line }), and take(key): brought out, or put away if it runs ('' done,
+  // else why not)
+  const FRONT = {
+    keys: () => claimants('stick2'), runs, here: key => !!X.made[key], load,
+    title: key => { const m = meta(key); return m ? (m.menu && m.menu.label) || m.title : key; },
+    why: key => { const E = X.made[key], r = X.ld[key]; return E ? whyOf(E.api, key) : r && r.failed && !r.p ? 'It did not load: check the connection.' : ''; },
+    card: key => { const E = X.made[key], c = E && call(E.api, 'card', [], key); return c && typeof c === 'object' ? c : null; },
+    take(key) {
+      const E = X.made[key], L = X.L;
+      if (!E) { load(key); return 'Still loading: try again in a moment.'; }
+      let r = '';
+      if (runs(key)) call(E.api, typeof E.api.toggle === 'function' ? 'toggle' : 'stop', ['chooser'], key);
+      else { solo(key); r = call(E.api, typeof E.api.start === 'function' ? 'start' : 'toggle', ['chooser'], key); }
+      if (L && L.changed) L.changed();
+      return typeof r === 'string' ? r : '';
+    },
+  };
+  // a headset session begins or ends (HOST.session set): each extra here hears it (its session hook), the chooser gone
+  if (HOST.xr && HOST.xr.watch) { const w0 = HOST.xr.watch; HOST.xr.watch = function (v) { if (HOST.chooser) HOST.chooser.drop(); each((api, m) => call(api, 'session', [v], m.key)); return w0.apply(this, arguments); }; }
   return {
     api: API, read, ready: ms => Promise.race([first.catch(() => false), new Promise(r => setTimeout(r, ms))]),
     // the listed extras (a copy each), one's entry, the api of one registered here (null: not here)
     list: () => X.all.map(m => Object.assign({}, m)), meta: key => { const m = meta(key); return m ? Object.assign({}, m) : null; },
     get: key => (X.made[key] ? X.made[key].api : null),
     load, xr, register, url, owner, press, tool, why,
+    // (v405) every extra that claims a control; how(key): how the right stick brings it out, in words; is the chooser up;
+    // is a press of B wanted (wants('b')); what the chooser asks of the slot
+    claimants, how, choosing, wants, front: () => FRONT,
     // is a developer tool with this global here to be loaded (listed and not refused), or is HOST.<name> already here (a
     // stand-in, or one a refused tool leaves as it is)? So the shell offers a tool only where it can come: developer mode's
     // cards and the headset menu's buttons offer the performance run only when it is listed (the developer tools as folders,
@@ -4227,21 +4308,23 @@ HOST.extras = (function () {
       if (m.refused) return say(m.title, m.title + ' needs a newer version of the app.');
       if (L && L.pres && L.pres()) { if (L.presSay) L.presSay(); return 'presenter'; }
       if (!X.made[key]) { load(key).then(api => { if (api) HOST.extras.start(key, why); else if (X.gone[key] === m.fp) say('Not on this device', 'This headset has no extra called ' + key + '.'); else say(m.title, m.title + ' did not load: check the connection, or reload the page.'); }); return ''; }
+      solo(key);
       const r = call(X.made[key].api, 'start', [why || ''], key);
       if (L && L.changed) L.changed();
       return typeof r === 'string' ? r : '';
     },
-    stop(why) { each((api, m) => { if (runs(m.key)) call(api, 'stop', [why || ''], m.key); }); },
+    stop(why) { if (choosing()) HOST.chooser.close(why || 'stop'); each((api, m) => { if (runs(m.key)) call(api, 'stop', [why || ''], m.key); }); },
     // once a frame of a headset session (index.html's moving with the sticks, with the frame dressed), before any callback draws
     frame(s, t, f) {
       aStep(s);
+      if (HOST.chooser) try { HOST.chooser.frame(s, t, f); } catch (e) { HOST.chooser.drop(); note('chooser', 'frame failed: ' + (e && e.message)); }   // (first: what it brings out starts this frame)
       for (let i = 0; i < X.all.length; i++) {
         const E = X.all[i].dev ? null : X.made[X.all[i].key];
         if (E && typeof E.api.frame === 'function') try { E.api.frame(s, t, f); } catch (e) { note(E.m.key, 'frame failed: ' + (e && e.message)); }
       }
     },
     // before a story is disposed (HOST.teardown) and as the shell's Stories screen ends (home.js): their objects out of its scene
-    detach() { each((api, m) => call(api, 'detach', [], m.key)); },
+    detach() { if (HOST.chooser) HOST.chooser.drop(); each((api, m) => call(api, 'detach', [], m.key)); },
     // this headset's presence: { <key>: what each puts in it } (shared.js's x), or null
     out() { let o = null; each((api, m) => { if (!m.room) return; const v = call(api, 'out', [], m.key); if (v != null) (o || (o = {}))[m.key] = v; }); return o; },
     // someone's presence (x: their extras', or none: each extra hears undefined, landed) and an effect on x.<key>; an extra
@@ -4263,11 +4346,10 @@ HOST.extras = (function () {
     // the headset menu's rows (Settings): { key, label, on, note, why } for each extra here with a menu entry; act(key)
     // its press (the menu's row)
     rows() {
-      const out = [], L = X.L;
+      const out = [];
       each((api, m) => {
         if (!m.menu) return;
-        const w = call(api, 'menu', [], m.key) || {}, on = !!w.on, pres = !on && !!(L && L.pres && L.pres());
-        const why = on ? '' : pres ? 'Not while presenter mode is on: only the presenter acts in the scene.' : str(call(api, 'whyNot', [], m.key), 300, '');
+        const w = call(api, 'menu', [], m.key) || {}, on = !!w.on, why = on ? '' : whyOf(api, m.key);
         out.push({ key: m.key, label: str(w.label, 60, m.menu.label), on, note: str(w.note, 300, m.menu.note), why });
       });
       return out;
@@ -4276,6 +4358,7 @@ HOST.extras = (function () {
       const E = X.made[key], L = X.L;
       if (!E) return false;
       if (L && L.pres && L.pres() && !runs(key)) { if (L.presSay) L.presSay(); return true; }
+      solo(key);
       call(E.api, 'toggle', [why || 'menu'], key);
       if (L && L.changed) L.changed();
       return true;
