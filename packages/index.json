@@ -1180,8 +1180,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "d7e0beea5259699c",
-      "bytes": 15234035,
+      "fp": "889a37a3f6271953",
+      "bytes": 15255359,
       "files": {
         "audio/narration.mp3": "bc6cf53686852832",
         "data/arm.bin": "91a47c2d851bb0c0",
@@ -1192,7 +1192,7 @@
         "data/heartlet.bin": "563cf1d98c652f64",
         "data/sarco.bin": "547c7825c7641c63",
         "data/stack.bin": "63b430d61e01a79e",
-        "main.js": "a4dbaa1e5de5d439",
+        "main.js": "dd58811fa6fac8fb",
         "minis.js": "d010e33511035151",
         "story.json": "a3dc463229497aea"
       }
