@@ -24,7 +24,7 @@ SETS.atom = function (K) {
   const WARM = [255, 236, 196], LILAC = [205, 160, 250], T0 = [0, 0, 0], sw = [0, 0, 0];
   return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S, tt) {
-      if (!L.put(S)) return; f.fog(400, 0); const t = S.trip_at, P = t < m.graft ? A : B; let on = 0, r = 1;
+      if (!L.put(S)) return; if (TRIP.own.u) { glow.visible = bead.visible = false; return; } f.fog(400, 0); const t = S.trip_at, P = t < m.graft ? A : B; let on = 0, r = 1;
       if (t < m.gone - .4) { TRIP.fall(t, T0); const p = TRIP.last; for (let c = 0; c < 3; c++) d[c] = (T0[c] - p.f[c]) / p.w; TRIP.turn(p.q, d, v); o[0] = v[0]; o[1] = v[1]; o[2] = v[2] + .02; on = ends(t, m.cast + 1.2, m.gone + 9, 1.4, 1); r = .55 + .45 * FORM.sm(m.melt, m.gone, t); }
       else { where(P, t, o); on = P === A ? ends(t, m.gone - 1, m.lost + 2.2, .3, 1.8) : ends(t, m.hair - 1.6, TRIP.END + 20, 1.2, 1); if (P === B) r = 1 + .25 * FORM.sm(m.ear, m.ear + 2, t); }
       if (P === B && t > m.stem) { const H = TRIAL.height(70), up = Math.min(W.EAR[1], W.EAR[1] * (t - m.stem) / (m.ear - m.stem)) / H; FIELD.sway(tt, FIELD.wind(S), H, up, sw); for (let c = 0; c < 3; c++) d[c] = sw[c] / TRIP.last.w; TRIP.turn(TRIP.last.q, d, v); for (let c = 0; c < 3; c++) o[c] += v[c]; }

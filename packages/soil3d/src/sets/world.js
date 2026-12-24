@@ -13,6 +13,7 @@
 //                             Gives { g, put(S), k, lw, w, share, win }: g: the group to hang things in, in the level's own units; put(S): lays it for this moment, says
 //                             whether it shows; k: view units a unit of its own now; eye(o): the seat in its own units; win(a, b, c, d): a part's own share
 //   TRIP.names(L, list)     the names a set shows, at places of its level, for so many story seconds
+//   TRIP.own, TRIP.wide     explore mode's: its own place to stand; the names show so many story seconds longer (below 0: not at all)
 //   TRIP.fall(t, into)      where our grain is as it falls;  TRIP.left(u, d): how much of the way between two places is left
 //   TRIP.drive(S)             says which levels are on for this moment, <set>_a (engine/e7_app.js, frame); a level comes and goes by melting (FX, f.uMelt), never by dimming
 const WORLD = (() => {
@@ -56,9 +57,12 @@ const TRIP = (() => {
   const SOFT = .9, M = 12, P = { at: NaN, f: new Float64Array(3), h: new Float64Array(3), lw: 0, w: 1, q: new Float64Array(4) };
   // between two places as the view goes between them: how much of the way from b back to a is left, u of the time on, d: log10 of how much wider the view is at b (atom.js goes by it too)
   const left = (u, d) => { if (Math.abs(d) < 1e-3) return 1 - u; const e = Math.pow(10, d); return d < 0 ? (Math.pow(10, d * u) - e) / (1 - e) : 1 - (Math.pow(10, -d * (1 - u)) - 1 / e) / (1 - 1 / e); };
+  // (explore mode's own place to stand, engine/e4_explore.js: TRIP.own { u: how much of it holds, 0 in the story; n: counted on at each change; f, lw, q: as a pose's })
+  const own = { u: 0, n: 0, f: [0, 0, 0], lw: 0, q: [0, 0, 0, 1] }; let ownN = 0;
   function pose(t) {
-    if (P.at === t) return P;
-    P.at = t; let s = 0, lw = 0, sw = 0; P.f.fill(0); P.q.fill(0);
+    if (P.at === t && ownN === own.n) return P;
+    P.at = t; ownN = own.n; if (own.u > 0) { const J = t >= MARK.graft; P.lw = own.lw; P.w = Math.pow(10, P.lw); for (let c = 0; c < 3; c++) { P.h[c] = own.f[c]; P.f[c] = own.f[c] + (J ? JUMP[c] : 0); } for (let c = 0; c < 4; c++) P.q[c] = own.q[c]; return P; }
+    let s = 0, lw = 0, sw = 0; P.f.fill(0); P.q.fill(0);
     for (let i = -M; i <= M; i++) {
       const x = i / M * 2.4, k = Math.exp(-x * x / 2); rawAt(t + x * SOFT); s += k; lw += k * raw.lw;
       const v = k * Math.pow(10, -raw.lw); sw += v; for (let c = 0; c < 3; c++) P.f[c] += v * raw.f[c]; for (let c = 0; c < 4; c++) P.q[c] += k * raw.q[c];
@@ -101,10 +105,10 @@ const TRIP = (() => {
   // the names a set shows: [[its words' key (lbl.<key> in text.json) or a function that gives them, where (the level's own units; or a function), from, to (story seconds)], ...]. Gives { anchors, labels }
   function names(L, list) {
     const anchors = { origin: [0, 0, 0] }, v = new THREE.Vector3(), has = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), labels = list.map(([k, at, a, b], i) => { const id = 'n' + i, o = [0, 0, 0]; anchors[id] = () => { const p = typeof at === 'function' ? at() : at; v.set(p[0], p[1], p[2]).multiplyScalar(L.g.scale.x).applyQuaternion(L.g.quaternion).add(L.g.position); o[0] = v.x; o[1] = v.y; o[2] = v.z; return o; };
-      return { text: typeof k === 'function' ? k : () => (has('lbl.' + k + '.is') ? [T('lbl.' + k), T('lbl.' + k + '.is')] : [T('lbl.' + k)]), at: id, alpha: S => { const t = S.trip_at || 0; return L.on ? sm((t - a) / .6) * (1 - sm((t - b + .6) / .6)) : 0; } }; });
+      return { text: typeof k === 'function' ? k : () => (has('lbl.' + k + '.is') ? [T('lbl.' + k), T('lbl.' + k + '.is')] : [T('lbl.' + k)]), at: id, alpha: S => { const t = S.trip_at || 0; const e = TRIP.wide; return L.on && e >= 0 ? sm((t - a + e) / .6) * (1 - sm((t - b - e + .6) / .6)) : 0; } }; });
     return { anchors, labels };
   }
   // (a set's own share of the world is said beside it, SETS.<name>.world: drive works before the sets are made)
   function drive(S) { const p = pose(S.trip_at || 0); S.trip_a = 1; for (const k in SETS) { const o = SETS[k].world; if (o) S[k + '_a'] = share(o, p) > 0 ? 1 : 0; } }
-  return { KEYS: K_, END, last: P, pose, rawAt: t => { rawAt(t); return raw; }, left, fall, names, level, drive, share, turn, back, UM, NM };
+  return { KEYS: K_, END, last: P, own, wide: 0, pose, rawAt: t => { rawAt(t); return raw; }, left, fall, names, level, drive, share, turn, back, UM, NM };
 })();

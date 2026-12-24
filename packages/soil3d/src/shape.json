@@ -1,6 +1,6 @@
 {
   "about": "The shape of this story's shared state (collab.state()), recorded by its build (tools/engine/story.mjs, the v rule): change it only together with COLLAB_V.",
-  "v": 1,
-  "fields": [["way","num"]],
+  "v": 2,
+  "fields": [["day","int"], ["show","str"], ["wheat","str"], ["feed","str"], ["plot","int"], ["way","num"], ["rain","bool"], ["hold","bool"], ["dcd","bool"], ["spread","bool"], ["net","bool"], ["tint","str"], ["whose","str"], ["mix","bool"], ["light","int"]],
   "ctl": {"trip":[]}
 }

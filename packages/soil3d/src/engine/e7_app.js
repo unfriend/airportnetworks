@@ -46,14 +46,15 @@ function frame(now, xrFrame) {
     for (let i = 0; i < 3; i++) EXV[7 + i] += (fs[i] - EXV[7 + i]) * ke;
     frameLow(vn, ke);
     orbitStep(xr ? pn : now);
-    for (let i = 0; i < 6; i++) EXV[i] = orbit.cur[i];
-    if (xr) xrPlace(orbit.cur, dt); else { applyCamera(EXV); keepCamera(S, null); }
+    wayMove(dt); const ov = exploreView();   // (this story's own line: three of explore mode's views turn the world, not the camera, engine/e4_explore.js)
+    for (let i = 0; i < 6; i++) EXV[i] = ov[i];
+    if (xr) xrPlace(ov, dt); else { applyCamera(EXV); keepCamera(S, null); }
   }
   frameFloor(S);   // (in passthrough the room's own floor, where the story has one of its own)
   K.U.uTime.value = tSet;
   GL.camera.updateMatrixWorld();
   updateLight(xr);
-  if (APP.mode === 'explore') wayStep(S, dt);   // (this story's own lines: explore mode's way through the same world, engine/e4_explore.js;
+  if (APP.mode === 'explore') wayStep(S, dt); else wayLeave();   // (this story's own lines: explore mode's way through the same world, engine/e4_explore.js;
   TRIP.drive(S);   // which scales of the one world show now, sets/world.js)
   updateSets(S, tSet, dt, APP.mode === 'story');
   if (HOST.bench && HOST.bench.ab) benchHide(HOST.bench.ab('soil3d.hide', ''));
@@ -323,7 +324,7 @@ function init() {
     })],
     ['Writing the story', step(() => buildStory())], ['Writing the story', step(() => buildSetLabels())], ['Writing the story', step(() => buildTimeline())],
     ['Writing the story', step(() => arrLoad())],   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
-    ['Setting up explore mode', step(() => buildExplore())], ['Setting up explore mode', step(() => bindCanvas())],
+    ['Setting up explore mode', step(() => { buildExplore(); wayEnter(); })], ['Setting up explore mode', step(() => bindCanvas())],
     ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', step(() => audioInit())], ['Making the headset panels', step(() => { xrSetup(); loadHold(); })], ['Making the headset panels', loadKinds],
     ['Sending the scenes to the card', sendFirst, true, 30],

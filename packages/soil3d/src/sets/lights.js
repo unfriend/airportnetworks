@@ -7,6 +7,8 @@
 //   crowd_net  0 to 1: the 1,564 that are linked gather into the net, its links drawn (the strongest LIGHTS.links of them)
 //   crowd_mix  0 to 1: the samples shuffled: no link is left, and the groups fall apart;  back to 0: the samples in their own order again
 //   crowd_days 0 to 5: how the groups fare, the data's own scores (SDATA.net.score) in one plot after the other, evened out between them: it lifts and lowers the light of a whole group
+//   crowd_new, crowd_old (explore mode's) 0 to 1: only those links stay that hold in the new wheat's own network, in the other's;  crowd_pick: the common kind picked, -1 none (it jumps); crowd_hold 0 to 1
+//   api(): hit(o, d): the common kind a ray meets (the level's own metres); at(i, out): where it hangs now
 //   LIGHTS.groups   how many big groups there are; LIGHTS.tint their colours; LIGHTS.fare(m, slot) a group's score in a sample, 0 to 1
 const LIGHTS = {
   links: 9000, groups: 6, tint: [[238, 214, 176], [172, 206, 240], [178, 224, 190], [236, 190, 196], [206, 200, 246], [214, 232, 236], [190, 202, 214]],
@@ -18,7 +20,7 @@ const LIGHTS = {
   fare: (m, s) => { const v = SDATA.net.score(m, s); return v === null || v === undefined ? .5 : Math.min(1, Math.max(0, .5 + .5 * v)); },
 };
 SETS.lights = function (K) {
-  const { THREE } = K, set = K.newSet('lights'), f = FX.of(set), L = TRIP.level(set, SETS.lights.world), C = SDATA.cloud, M = SDATA.common, N = SDATA.net, R = FORM.rng(101), { PLOTS, MID } = WORLD, n = C.n, V4 = () => ({ value: new THREE.Vector4() }), uA = V4(), uB = V4(), uGr = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, NG = LIGHTS.groups;
+  const { THREE } = K, set = K.newSet('lights'), f = FX.of(set), L = TRIP.level(set, SETS.lights.world), C = SDATA.cloud, M = SDATA.common, N = SDATA.net, R = FORM.rng(101), { PLOTS, MID } = WORLD, n = C.n, V4 = () => ({ value: new THREE.Vector4() }), uA = V4(), uB = V4(), uC = V4(), uGr = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, NG = LIGHTS.groups;
   const common = new Int32Array(n).fill(-1), node = new Int32Array(n).fill(-1); for (let i = 0; i < M.n; i++) common[M.idx[i]] = i; for (let i = 0; i < N.n; i++) node[N.cloudOf(i)] = i;
   const two = TRIAL.kinds.line.map(i => M.idx[i]), gauss = () => { let v = 0; for (let i = 0; i < 4; i++) v += R(); return (v - 2) * 1.732; };
   // where you sit as the crowd hangs there, and which way you look (over the ground): the bank is laid out from there (a: away from you, b: to your right)
@@ -35,15 +37,16 @@ vec3 whereTo(vec3 home, float s0, out float up) {
   float gu = uT * 0.23 + 0.16 * home.x + 0.12 * home.z; p += (1.0 - 0.96 * calm) * e * (vec3(0.34, 0.20, 0.26) * sin(gu * vec3(1.0, 1.7, 1.3) + vec3(0.0, 1.0, 2.0) + 0.5 * home.y) + 0.07 * sin(uT * vec3(0.7, 0.9, 0.6) + s0 * 60.0));
   float k = clamp(uB2.x * 1.5 - 0.5 * fract(s0 * 13.7), 0.0, 1.0) * step(0.5, iNet.w); k = k * k * (3.0 - 2.0 * k); vec3 q = loose(iNet.xyz, s0); q += (1.0 - uB2.y) * 0.05 * sin(uT * vec3(0.5, 0.7, 0.4) + iNet.w * 1.9); return mix(p, q, k) + vec3(0.0, 1.1 * k * (1.0 - k), 0.0); }`;
   // iAux (bytes): x: common; y: answers the feed; z: the two (half, whole); w: a chance number. iFrom.w: when the front of the feed reaches it (0 to 1). iNet.w: 1 and its group's number (7: in the net, in no big group)
-  const B = FX.glow(set, n, { light: 1, order: 55, uniforms: { uA2: uA, uB2: uB, uGr }, vhead: HEAD, move: `
+  const B = FX.glow(set, n, { light: 1, order: 55, uniforms: { uA2: uA, uB2: uB, uC2: uC, uGr }, vhead: HEAD + ' uniform vec4 uC2;', move: `
     { float up, s0 = iAux.w, com = iAux.x, ans = iAux.y; P = whereTo(iPos.xyz, s0, up);
       float fd = min(uA2.y, 1.0), out1 = clamp(uA2.y - 1.0, 0.0, 1.0), front = fd * 1.45 - 0.2, w = iFrom.w, hot = smoothstep(w - 0.01, w + 0.09, front) * (1.0 - out1) * step(0.001, fd), fl = exp2(-(front - w) * (front - w) * 260.0) * step(uA2.y, 0.999) * step(0.001, fd);
       float calm = min(uA2.z, 1.0), w2 = iAux.z, lone = w2 > 0.25 ? smoothstep(w2 > 0.75 ? 1.55 : 1.02, w2 > 0.75 ? 1.80 : 1.27, uA2.z) : 0.0, inN = step(0.5, iNet.w), nk = uB2.x; vec4 G = uGr[int(iNet.w + 0.5)];
       light *= smoothstep(0.0, 0.10, up) * (0.80 + 0.20 * sin(uT * (0.8 + 1.7 * fract(s0 * 7.1)) * (1.0 - calm) + s0 * 90.0));
       light *= mix(1.0, mix(0.34, 1.35, ans), hot) + ans * fl * 2.6; col = mix(col, vec3(1.0, 0.43, 0.06), ans * max(hot, 0.7 * fl)); r *= 1.0 + ans * (0.35 * hot + 0.9 * fl); P.y += 0.30 * ans * fl;
       light *= 1.0 - calm * (com > 0.5 ? 0.90 : 0.86) * (1.0 - lone);
-      light *= mix(1.0, inN > 0.5 ? G.a : 0.16, nk); col = mix(col, G.rgb, inN * nk * 0.85);
+      light *= mix(1.0, inN > 0.5 ? G.a : 0.16, nk); col = mix(col, G.rgb, inN * nk * 0.85 * (1.0 - ans * hot));
       light = mix(light, 1.6, lone); col = mix(col, vec3(1.0, 0.92, 0.78), lone); r = mix(r, 0.95, lone);
+      if (uC2.w > 0.001) { float me = abs(float(gl_InstanceID) - uC2.z) < 0.5 ? 1.0 : 0.0; light = mix(light * (1.0 - 0.45 * uC2.w * (1.0 - nk)), max(light, 1.7), me * uC2.w); r *= 1.0 + 1.5 * me * uC2.w; col = mix(col, vec3(1.0, 0.95, 0.86), 0.7 * me * uC2.w); }
       float near = fromSeat(P, 0.0); r *= smoothstep(1.0, 1.7, near); light *= smoothstep(1.0, 1.4, near); vK = vec2(lone, 0.0); }`, head: 'varying vec2 vK;',
     body: '{ float e2 = e * e; c = vC * (e2 * (1.5 * exp2(-24.0 * q) + 0.20 * exp2(-4.5 * q))) + vec3(dot(vC, vec3(0.33))) * (0.7 * e2 * exp2(-40.0 * q)); if (vK.x > 0.01) c = mix(c, vC * e2 * (0.045 * exp2(-3.0 * q) + 0.16 * exp2(-22.0 * q) + 0.8 * exp2(-150.0 * q) + 6.0 * exp2(-1600.0 * q)), vK.x); }' }), G = B.geometry;
   // (one triangle a light, its middle's circle just inside)
@@ -82,19 +85,28 @@ vec3 whereTo(vec3 home, float s0, out float up) {
 
   // ---- the links: the strongest first, as many as an eye can take (the panel says how many there are); between two groups only the first few of each pair, one fine thread each
   const PICK = LIGHTS.pick();
-  const NL = PICK.length, LK = FX.links(set, NL, { minPx: .5, maxPx: 1.4, light: .34, depth: false, order: 54, uniforms: { uA2: uA, uB2: uB, uGr }, vhead: 'uniform vec4 uA2, uB2, uGr[8];', move: `
+  const NL = PICK.length, LK = FX.links(set, NL, { minPx: .5, maxPx: 1.4, light: .34, depth: false, order: 54, uniforms: { uA2: uA, uB2: uB, uC2: uC, uGr }, vhead: 'attribute vec2 iTo; uniform vec4 uA2, uB2, uC2, uGr[8];', move: `
     { vec4 G = uGr[int(iAux.w * 255.0 + 0.5)]; float own = step(0.002, iAux.w), g = clamp(uB2.x * 2.6 - 1.4 - 0.2 * iAux.z, 0.0, 1.0), cut = smoothstep(iAux.z * 0.55, iAux.z * 0.55 + 0.05, uB2.y); vec3 o = (1.0 - uB2.y) * 0.05 * sin(uT * vec3(0.5, 0.7, 0.4) + iAux.w * 255.0 * 1.9) * own; A += o; B += o; Ta = B - A; Tb = Ta;
-      B = mix(B, A, 0.6 * cut); col = own > 0.5 ? G.rgb : vec3(0.62, 0.70, 0.85); light *= g * (1.0 - cut) * (own > 0.5 ? 0.35 + 0.65 * G.a : 0.42); }` });
+      B = mix(B, A, 0.6 * cut); col = own > 0.5 ? G.rgb : vec3(0.62, 0.70, 0.85); light *= g * (1.0 - cut) * (own > 0.5 ? 0.35 + 0.65 * G.a : 0.42) * (1.0 - uC2.x * step(iTo.x, 0.5) - uC2.y * step(iTo.y, 0.5)); }` });
   const many = new Float64Array(256); for (const l of PICK) many[N.mod[N.ij[2 * l]]]++;   // (where many threads cross each is fainter, or the middle burns out)
   PICK.forEach((l, i) => { const a = N.ij[2 * l], b = N.ij[2 * l + 1], pa = N.cloudOf(a), pb = N.cloudOf(b), same = N.mod[a] === N.mod[b] && N.mod[a] < NG; for (let c = 0; c < 3; c++) { LK.at.iA[4 * i + c] = net[4 * pa + c]; LK.at.iB[4 * i + c] = net[4 * pb + c]; } LK.at.iA[4 * i + 3] = LK.at.iB[4 * i + 3] = .0035; for (let c = 0; c < 3; c++) LK.at.iCol[4 * i + c] = 255; LK.at.iCol[4 * i + 3] = same ? 255 * Math.min(1, Math.pow(700 / many[N.mod[a]], .75)) : 255; LK.at.iAux[4 * i + 2] = 255 * R(); LK.at.iAux[4 * i + 3] = same ? 1 + N.mod[a] : 0; }); LK.sent(); LK.name = 'links'; L.g.add(LK);
+  { const to = new Uint8Array(2 * NL); PICK.forEach((l, i) => { to[2 * i] = N.split[l] & 1; to[2 * i + 1] = N.split[l] >> 1 & 1; }); LK.geometry.setAttribute('iTo', new THREE.InstancedBufferAttribute(to, 2)); }   // (whether a link holds in the network of the new wheat's plots alone, of the other's: the data's own bits)
+
+  // ---- where a common kind hangs now (the program's own lines, whereTo, once it is up), and which one a ray meets
+  const now = { t: 0, net: 0, mix: 0, calm: 0 }, q0 = [0, 0, 0], sn = Math.sin;
+  function at(i, o) {
+    const c = M.idx[i], s0 = aux[4 * c + 3] / 255, go = 1 - .96 * now.calm, x = pos[4 * c], y = pos[4 * c + 1], z = pos[4 * c + 2], gu = now.t * .23 + .16 * x + .12 * z, t = now.t; o[0] = x + go * (.34 * sn(gu + .5 * y) + .07 * sn(.7 * t + s0 * 60)); o[1] = y + go * (.20 * sn(1.7 * gu + 1 + .5 * y) + .07 * sn(.9 * t + s0 * 60)); o[2] = z + go * (.26 * sn(1.3 * gu + 2 + .5 * y) + .07 * sn(.6 * t + s0 * 60));
+    if (now.net > .01 && net[4 * c + 3]) { const k = FORM.sm(0, 1, Math.min(1, now.net * 1.5)), g = net[4 * c + 3] * 1.9; for (let a = 0; a < 3; a++) q0[a] = net[4 * c + a] + .05 * sn([.5, .7, .4][a] * t + g); for (let a = 0; a < 3; a++) o[a] += (q0[a] - o[a]) * k; } return o; }
+  const h0 = [0, 0, 0]; function hit(o, d, wide = .012) { let best = -1, least = wide; for (let i = 0; i < M.n; i++) { if (now.net > .5 && !net[4 * M.idx[i] + 3]) continue; at(i, h0); const x = h0[0] - o[0], y = h0[1] - o[1], z = h0[2] - o[2], a = x * d[0] + y * d[1] + z * d[2]; if (a < .5) continue; const e = Math.sqrt(Math.max(0, x * x + y * y + z * z - a * a)) / a; if (e < least) { least = e; best = i; } } return best; }
 
   // ---- the crowd's own light on what stands under it: the night's mood with a little more from above, turned amber with those that burn so
   const mood = new Float64Array(28), H = LIGHTS.way.length, T = LIGHTS.tint.map(c => c.map(v => v * v / 65025)); uGr.value.forEach((v, i) => { const c = T[Math.min(6, Math.max(0, i - 1))]; v.set(c[0], c[1], c[2], i > NG ? .7 : 1); });
-  return Object.assign(set, { params: { trip_at: 0, crowd_rise: 0, crowd_feed: 0, crowd_two: 0, crowd_net: 0, crowd_mix: 0, crowd_days: 0 }, mood, moodK: 1, stop: 1, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
-    update(S) {
+  return Object.assign(set, { params: { trip_at: 0, crowd_rise: 0, crowd_feed: 0, crowd_two: 0, crowd_net: 0, crowd_mix: 0, crowd_days: 0, crowd_new: 0, crowd_old: 0, crowd_pick: -1, crowd_hold: 0 }, mood, moodK: 1, stop: 1, anchors: { origin: [0, 0, 0] }, labels: [], cam: { default: [0, 0, 3.6, 0, 0, 0] },
+    api: () => ({ hit, at }),
+    update(S, t) {
       if (!L.put(S)) return; f.fog(60, 0); const up = S.crowd_rise, fd = Math.min(1, S.crowd_feed) * (1 - Math.min(1, Math.max(0, S.crowd_feed - 1))), calm = Math.min(1, S.crowd_two), d = Math.min(H - 1.001, Math.max(0, S.crowd_days / 5 * (H - 1))), i = Math.floor(d), k = FORM.sm(0, 1, d - i), on = S.crowd_days > .001 ? 1 : 0;
-      uA.value.set(up, S.crowd_feed, S.crowd_two, 0); uB.value.set(S.crowd_net, S.crowd_mix, 0, 0); B.visible = up > .002; LK.visible = S.crowd_net > .5 && S.crowd_mix < .97; set.stop = 1 - .9 * up;
-      for (let m = 0; m < NG; m++) { const v = LIGHTS.fare(m, LIGHTS.way[i]) * (1 - k) + LIGHTS.fare(m, LIGHTS.way[i + 1]) * k; uGr.value[m + 1].w = 1 + on * (1 - S.crowd_mix) * (1.5 * v - .95); }
+      uA.value.set(up, S.crowd_feed, S.crowd_two, 0); uB.value.set(S.crowd_net, S.crowd_mix, 0, 0); const pk = S.crowd_pick >= 0 ? M.idx[S.crowd_pick] : -1, own = pk >= 0 && node[pk] >= 0 && S.crowd_net > .5 ? N.mod[node[pk]] : 255; uC.value.set(S.crowd_new, S.crowd_old, pk, pk < 0 ? 0 : S.crowd_hold); now.t = t; now.net = S.crowd_net; now.mix = S.crowd_mix; now.calm = calm; B.visible = up > .002; LK.visible = S.crowd_net > .5 && S.crowd_mix < .97; set.stop = 1 - .9 * up;
+      for (let m = 0; m < NG; m++) { const v = LIGHTS.fare(m, LIGHTS.way[i]) * (1 - k) + LIGHTS.fare(m, LIGHTS.way[i + 1]) * k; uGr.value[m + 1].w = (1 + on * (1 - S.crowd_mix) * (1.5 * v - .95)) * (own === 255 ? 1 : 1 + S.crowd_hold * (m === own ? .35 : -.72)); }
       const sky = GL.sets.sky && GL.sets.sky.mood; set.moodK = sky && up > .002 ? 1 : 0; if (set.moodK) { mood.set(sky); const a = 2 * up * (1 - .8 * calm) * L.share; mood[25] += a * (.022 + .050 * fd); mood[26] += a * (.030 + .010 * fd); mood[27] += a * (.036 - .020 * fd); }
     } });
 };
