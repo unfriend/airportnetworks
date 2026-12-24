@@ -1022,13 +1022,17 @@ void main() {
     return P.flatMap(p => (p.body ? [...p.h, ...say(p.body)] : p.w));
   }
   // the material's texts so, in place, once all that is said to it has been said (its set is built: diveLean, dive.js); its defines stay to be read in userData.d3.defs
-  // (a text not known yet takes two calls, a stage each: true while there is more)
+  // (a text not known yet takes four calls, two a stage: true while there is more)
   let half = null;
   function lean(m) {
     const d = m.userData.d3; if (!d || d.defs || !m.isRawShaderMaterial) return false;
     const key = sum(JSON.stringify(m.defines) + m.vertexShader + m.fragmentShader); let L = LEAN.get(key);
-    if (!L && !(half && half.key === key)) { half = { key, f: shake(words(m.fragmentShader, m.defines)) }; return true; }
-    if (!L) { const f = half.f; half = null; LEAN.set(key, L = { f: f.text, v: shake(trim(words(m.vertexShader, m.defines), n => !f.read.has(n)), n => !f.read.has(n)).text }); }
+    if (!L) {
+      if (!half || half.key !== key) { half = { key, w: words(m.fragmentShader, m.defines) }; return true; }
+      if (!half.f) { half.f = shake(half.w); half.w = null; return true; }
+      const f = half.f, gone = n => !f.read.has(n); if (!half.w) { half.w = trim(words(m.vertexShader, m.defines), gone); return true; }
+      LEAN.set(key, L = { f: f.text, v: shake(half.w, gone).text }); half = null;
+    }
     d.defs = m.defines; m.defines = {}; m.vertexShader = L.v; m.fragmentShader = L.f; return false;
   }
 

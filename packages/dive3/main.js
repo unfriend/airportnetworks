@@ -1713,8 +1713,12 @@ gl_FragColor = vec4(c, 1.0);
  function lean(m){
  const d=m.userData.d3;if(!d||d.defs||!m.isRawShaderMaterial)return false;
  const key=sum(JSON.stringify(m.defines)+m.vertexShader+m.fragmentShader);let L=LEAN.get(key);
- if(!L&&!(half&&half.key===key)){half={key,f:shake(words(m.fragmentShader,m.defines))};return true;}
- if(!L){const f=half.f;half=null;LEAN.set(key,L={f:f.text,v:shake(trim(words(m.vertexShader,m.defines),n=>!f.read.has(n)),n=>!f.read.has(n)).text});}
+ if(!L){
+ if(!half||half.key!==key){half={key,w:words(m.fragmentShader,m.defines)};return true;}
+ if(!half.f){half.f=shake(half.w);half.w=null;return true;}
+ const f=half.f,gone=n=>!f.read.has(n);if(!half.w){half.w=trim(words(m.vertexShader,m.defines),gone);return true;}
+ LEAN.set(key,L={f:f.text,v:shake(half.w,gone).text});half=null;
+ }
  d.defs=m.defines;m.defines={};m.vertexShader=L.v;m.fragmentShader=L.f;return false;
  }
  const WIDTH={float:1,bool:1,int:1,vec2:2,vec3:3,vec4:4,bvec2:2,bvec3:3,mat3:9,mat4:16,void:0,sampler2D:0,sampler2DArray:0};
@@ -4302,7 +4306,7 @@ SETS.helix=function(K){
  const U={uWay:{value:rows()},uWayN:{value:FORMS.anchor('dna.way').length/8},uLetter:{value:new THREE.Matrix4().fromArray(HELIX_LETTERS.flatMap(h=>[...D3.lin(h),1]))}},P=FORMS.stats('dna.turn').px,Q=FORMS.stats('dna.letter').px;yield;
  const bond=k=>new THREE.Vector3(...FORMS.anchor('dna.bonds').slice(k,k+3)),mat=uAtoms=>(l,geo)=>dnaMat(geo,'dry',HELIX_MOVE,HELIX_BODY,{...U,uAtoms:{value:uAtoms},uBondN:{value:bond(0)},uBondC:{value:bond(3)}},null,{morph:false});
  const W=FORMS.crowd('dna.turns'),E=FORMS.crowd('dna.letters'),at=(c,i)=>[c.pos[4*i],c.pos[4*i+1],c.pos[4*i+2]],kind=s=>(s<-130?6:s<50?1:s<180?7:s<PL.dna.reader.middle?2:s<FORMS.anchor('dna.tail')[0]?4:5),last=Q.length-1;
- const own=new Map(),piece=s=>Math.floor((s-HELIX_FIRST)/21+1e-6),of=i=>own.get(piece(E.pos[4*i+3]));for(let i=0;i<E.n;i++){if(i%8===7)yield;const k=piece(E.pos[4*i+3]);own.set(k,Math.max(own.has(k)?own.get(k):-99,dnaFrom(at(E,i),2.2,Q[last])));}
+ const own=new Map(),piece=s=>Math.floor((s-HELIX_FIRST)/21+1e-6),of=i=>own.get(piece(E.pos[4*i+3]));for(let i=0;i<E.n;i++){if(i%2)yield;const k=piece(E.pos[4*i+3]);own.set(k,Math.max(own.has(k)?own.get(k):-99,dnaFrom(at(E,i),2.2,Q[last])));}
  for(const[k,z]of own)if(z<-8.3)own.delete(k);
  const letters=yield*dnaCrowd('dna.letters',{size:2.2,r:4,order:.05,over:1.1,all:true,may:i=>of(i)!==undefined,from:(i,l,p)=>(l===last?of(i):l?Math.min(of(i),dnaFrom(p,2.2,Q[l])):E.pos[4*i+3]>=HELIX_NEAR[0]&&E.pos[4*i+3]<=HELIX_NEAR[1]?of(i):-99),mat:mat(1)});yield;
  const turns=yield*dnaCrowd('dna.turns',{size:2.2,r:4,order:0,over:1.1,all:true,till:i=>{const z=own.get(piece(W.pos[4*i+3]));return z===undefined?-99:z;},from:(i,l,p)=>{const o=own.has(piece(W.pos[4*i+3]));return l===P.length-1?dnaCarved(kind(W.pos[4*i+3])):l?(o?-99:dnaFrom(p,2.2,HELIX_LATER)):o?dnaFrom(p,2.2,P[0]):-99;},mat:mat(0)});
