@@ -1096,8 +1096,8 @@
       "needs": 321,
       "engine": 1,
       "aside": true,
-      "fp": "4ea8467286b6fbed",
-      "bytes": 22590745,
+      "fp": "7e4253e36dd50dbc",
+      "bytes": 22590768,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
@@ -1116,7 +1116,7 @@
         "data/shaders.bin": "06631d7231e7b601",
         "data/tissue.bin": "67d896ccc887e39c",
         "icon.png": "d0de7d08d51a9cd1",
-        "main.js": "e60f7767ba490c10",
+        "main.js": "be544131770fb2fe",
         "story.json": "fac4f2d0925af60d"
       }
     },
