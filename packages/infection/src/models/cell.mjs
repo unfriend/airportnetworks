@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { F, write, molecule } from './lib.mjs';
-import { open as openMito } from '../../../dive3/src/models/cell-open.mjs';
+import { open as openMito } from './cell-mito.mjs';
 const { lin, clamp, mix, smooth, norm, sub, add, mul, dot, cross, noise3, oct } = F;
 const SRC = process.argv[2], oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null, want = n => !ONLY || ONLY.includes(n);
 const META = JSON.parse(fs.readFileSync(path.join(SRC, 'meta.json'), 'utf8')), t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + ' s', ...a);
@@ -74,12 +74,12 @@ if (want('thread')) {
     for (let k = 0; k < n; k++) for (const [q, d, tag] of [[A, 0, 0], [B, -k0, 1]]) { const t = u.turn * (k + d), c = Math.cos(t), s = Math.sin(t); for (let j = 0; j < q.n; j += 3) { const x = q.f[j * q.w], y = q.f[j * q.w + 1], z = q.f[j * q.w + 2]; R.push([c * x + s * z, y + rise * (k + d), -s * x + c * z, tag]); } }
     const top = R.reduce((m, v) => Math.max(m, v[1]), -1e9); for (let j = 0; j < Pl.n; j += 3) R.push([Pl.f[j * Pl.w], Pl.f[j * Pl.w + 1] + top + 3.8, Pl.f[j * Pl.w + 2], 2]);
     const lo = R.reduce((m, v) => Math.min(m, v[1]), 1e9), hi = R.reduce((m, v) => Math.max(m, v[1]), -1e9); for (const v of R) v[1] -= (lo + hi) / 2;
-    meshes['thread' + id] = body(R, { cell: 4, blur: 5.6, iso: .32, tris: [1600, 480], reach: 6, paint: (p, nn, ao, v) => mul(v[3] === 2 ? pp : v[3] ? pb : pa, grain(p, .10, .35)) });
+    meshes['thread' + id] = body(R, { cell: 4, blur: 5.6, iso: .32, tris: [3600, 1600], reach: 6, paint: (p, nn, ao, v) => mul(v[3] === 2 ? pp : v[3] ? pb : pa, grain(p, .10, .35)) });
   }); say('threads', ['thread0', 'thread6', 'thread7'].map(k => meshes[k].map(F.tris).join('/')).join(', '));
 }
 
 // ================================================================ what fills the cell (in nanometres too; made up here, sizes after section pictures) ==
-if (want('mito')) {   // opened mitochondria: All the way in's own (packages/dive3/src/models/cell-open.mjs), made slimmer, stood up so that the cut looks at you, and in this cell's hues
+if (want('mito')) {   // opened mitochondria: All the way in's own (kept in models/cell-mito.mjs), made slimmer, stood up so that the cut looks at you, and in this cell's hues
   const LV = [{ open: 40, tail: 4, sides: 14, inOpen: 40, inTail: 2, inSides: 10, nu: 9, grains: 8 }, { open: 16, tail: 1, sides: 7, inOpen: 16, inTail: 1, inSides: 5, nu: 4, grains: 0 }], to = lin('#a87258'), dark = lin('#5e3a34'), g = c => .3 * c[0] + .59 * c[1] + .11 * c[2];
   [0, 4, 7].forEach((v, q) => { meshes['mito' + q] = LV.map(L => { const m = openMito(F, v, L), n = F.count(m); for (let i = 0; i < n; i++) { const p = F.at(m.pos, i), N = F.at(m.nrm, i), c = F.at(m.col, i), k = m.kind[4 * i + 3] || 0; F.put(m.pos, i, [p[0] * 560, -p[2] * 560, p[1] * 560]); F.put(m.nrm, i, [N[0], -N[2], N[1]]); const green = c[1] > c[0]; m.col.set(green ? mixc(dark, to, clamp(g(c) * 3.2)) : mul(mixc(c, [g(c) * 1.10, g(c) * .86, g(c) * .66], .45), .92), 3 * i); m.thick[i] = 0; } delete m.uv; m.patched = true; return m; }); });
   const body = (n, sides) => { const T = i => { const u = i / n * 2 - 1; return .25 * u + .75 * Math.sin(u * Math.PI / 2); }, pts = Array.from({ length: n + 1 }, (_, i) => { const t = T(i); return [560 * t, 70 * Math.sin(t * 2.1 + .5), 60 * Math.cos(t * 1.7)]; }), P = [], I = []; pts.forEach((p, i) => { const t = T(i), r = 205 * Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 3.4)) * (1 + .10 * n0(t * 2.2, 1, 3)); for (let k = 0; k < sides; k++) { const a = k / sides * 2 * Math.PI, q = r * (1 + .06 * n0(p[0] * .006, Math.cos(a) * 1.4, Math.sin(a) * 1.4)); P.push(p[0], p[1] + q * Math.cos(a), p[2] + q * Math.sin(a)); } }); for (let i = 0; i < n; i++) for (let k = 0; k < sides; k++) { const a = i * sides + k, b = i * sides + (k + 1) % sides; I.push(a, b, a + sides, b, b + sides, a + sides); } const m = F.mesh(P, I); for (let i = 0; i < F.count(m); i++) { const p = F.at(m.pos, i); m.col.set(mul(mixc(dark, to, .55 + .45 * n0(p[0] * .008, p[1] * .008, p[2] * .008)), .95), 3 * i); m.rough[i] = .6; m.ao[i] = .75 + .25 * smooth(-1, .6, m.nrm[3 * i + 1]); } m.patched = true; return m; };
