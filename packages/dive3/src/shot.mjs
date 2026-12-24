@@ -4,6 +4,8 @@
 // Pictures: for each query writes <out>/<prefix>-<k>.png, printing the draw counts and page errors.
 // usage (from anywhere): node packages/dive3/src/shot.mjs "<query>|<query>|..." <prefix> [--out <dir>] [--size 640x400]
 //                                                         [--sheet <n>] [--bundle <file>]
+//   A page's picture is the REAL page's: a window of 1440 x 810 with the view shifted clear of the story's panel, which is a pale card there (&page), made
+//   as wide as --size asks and 16 : 9. With &bare in the query the picture's middle is the view's and nothing covers it, as the tests below draw it.
 //   each query is the harness's (z=3.2, t=100&noscale, rec=96&sur&ar, z=-5&only=cell,nucleus ...); <dir> defaults to
 //   src/shots/ (git-ignored). --sheet n: also one contact sheet, n across (<prefix>-sheet.png); with --sheet the single
 //   pictures are left out. --bundle <file>: a bundle built elsewhere (build.mjs --harness --out <file>) in place of
@@ -106,10 +108,11 @@ if (turnArg) {
 if (!testing) {
   let k = 0; const tiles = [], n = +sheetArg || 0;
   for (const q of queries.split('|')) {
-    await open(q + more);
+    const laptop = !/(^|&)(sur|model|bare)\b/.test(q + more), W = laptop ? 1440 : w, H = laptop ? 810 : h, k1 = laptop ? Math.min(1, h / Math.round(w * 9 / 16)) : 1, tw = Math.round(w * k1), th = laptop ? Math.round(w * 9 / 16 * k1) : h;
+    await pg.setViewportSize({ width: W, height: H }); await open(q + more + (laptop ? '&page' : ''));
     await pg.waitForTimeout(200);
-    const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n ? {} : { path: f });
-    if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w, h, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) });
+    const st = await pg.evaluate(() => window.__stats) || {}, f = path.join(out, `${prefix}-${k}.png`), png = await pg.screenshot(n || laptop ? {} : { path: f });
+    if (n) tiles.push({ url: 'data:image/png;base64,' + png.toString('base64'), label: `${q.replace(/&?(noscale|nofocus)/g, '')}  Z ${st.Z}`, w: tw, h: th, x: (k % n) * (w + 4), y: Math.floor(k / n) * (h + 4) }); else if (laptop) savePic(await sheet(tw, th, [{ url: 'data:image/png;base64,' + png.toString('base64'), w: tw, h: th, x: 0, y: 0 }]), `${prefix}-${k}.png`);
     k++; console.log(n ? '' : f, q, JSON.stringify(st));
   }
   if (n) { await pg.goto('about:blank'); console.log(savePic(await sheet(n * (w + 4) - 4, Math.ceil(k / n) * (h + 4) - 4, tiles), `${prefix}-sheet.png`)); }
@@ -538,7 +541,7 @@ if (textArg) {
   const [from, to] = args[1] && /:/.test(args[1]) ? args[1].split(':').map(Number) : [7.3, -8.4], n = Math.round((from - to) / textArg), hits = [];
   for (let i = 0; i <= n; i += 25) { const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(from - (from - to) * j / n); for (const r of await pg.evaluate(([zs, b]) => zs.map(z => (b ? __dv.block(z) : __dv.text(z))), [zs, blockArg])) if (r.all) hits.push(r); }
   // (a corner of the panel touched by a thing's edge, a few points of the 5270 looked at, covers no letter: said, no failure)
-  // (of the ladder's block two hundredths: some of the cell's crowd goes by the ruler's right end, Z -4.9 to -5.25, over no word)
+  // (of the ladder's block two hundredths: the cell's skin and some of what is in it go by its lowest edge, Z -4.7 and -6.3 to -6.45, over no word)
   const bad = hits.filter(r => r.all > (blockArg ? .02 : .001)); if (bad.length) fails++;
   // (the runs of Z in which a thing crosses, and how much of the panel it takes at the most)
   const runs = new Map(); for (const r of hits) for (const k in r.who) { const l = runs.get(k) || []; runs.set(k, l); const q = l[l.length - 1]; if (q && q.z1 - r.z < 2.5 * textArg) { q.z1 = r.z; if (r.who[k] > q.most) { q.most = r.who[k]; q.at = r.z; } } else l.push({ z0: r.z, z1: r.z, most: r.who[k], at: r.z }); }

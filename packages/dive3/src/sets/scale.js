@@ -11,7 +11,8 @@
 //   true sizes; of their names at most two show, never on each other: the one the words are at (SCALE_SAID) and, paler, the one
 //   that comes next. A name lights up only while the bead stands at it.
 //   Where: on a page the ladder stands at the right edge and the ruler under the view, clear of the story's panel (layout); in a
-//   headset both are one block 30 degrees to the right of the focus, over the slab, turned to face you where it stands.
+//   headset both are one block well to your right and under the horizon, turned to face you: the spine 35 degrees out, the ruler at its
+//   foot, and one name alone, the one the words are at, large, on the spine's near side. No unit and no other name stands there.
 //
 // One draw, one program, no upload after the load, nothing allocated a frame; everything is placed in the vertex shader
 // from a few uniforms, a pure function of Z (and of the head's place). Every line is a quad whose edge the shader softens over 1.5 real
@@ -26,10 +27,11 @@
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
   win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
-  // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.03 m off as the story's panel is, 9 degrees under
-  // your eyes: the longest name ends 38 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; further out its end was seen by one eye alone),
+  // a headset: the block's middle (view units from the focus: 29 degrees to the right of you, 1.03 m off as the story's panel is, 10 degrees under
+  // your eyes; the spine stands 35 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; the longest name reaches in to 22; the
+  // ladder's top is as high as your eyes, the ruler 24 degrees under them) and how far it leans back,
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
-  xr: { at: [1.296, 1.525, 0.827], win: 0.448, ry: -0.784, lx: -0.176, top: 0.76, bot: -0.336, cell: 0.092, value: 0.112 },
+  xr: { at: [1.368, 1.4444, 0.865], lean: -0.2, win: 0.297, ry: -0.706, lx: 0.297, top: 0.52, bot: -0.434, cell: 0.1, value: 0.106 },
   cell: 26, value: 30, tall: 15,   // (a page's: a line's cell, the ruler's, CSS px, a phone's 19 and 25; how many cells high its ladder is, standing on the ruler's line as the headset's does: as tall as the window it was a thin pole with nothing on it; the letters' size, a name's, is 0.7 of it, a number's 0.86 and a size's 0.8 of that)
   line: [1.6, 2.6], fine: [5, 14],  // (px: a line's least width on a page, in an eye; the least distance of two divisions, and where the finest are in full)
   shade: { page: 0.7, vr: 0.7, ar: 0.85 },   // (how dark the soft shade round lines and letters is, beyond their dark edge)
@@ -70,6 +72,7 @@ const scaleReadout = Z => [diveBandAtZ(Z).name, diveView(Math.pow(10, Z))];
 // The names at Z: SCALE_NAMES[i] = [height, strength, brightness] of landmark i. One hands over to the next in the 1.4 s before the words
 // reach it: the old one goes out, then the next slides from where it waited, clear of the old one, to its own place, then the one after it comes in, faint. By Z alone, so a jump and the walk of explore give the same.
 const SCALE_NAMES = SCALE_MARKS.map(() => new Float64Array(3));
+// In a headset (SCALE.lay.side under 0) there is only ever one: the old one goes out, then the next comes in on its own place.
 const SCALE_WAIT = 0.82, SCALE_GAP = 2;     // (the coming one's strength; how far apart two names stand, cells: one is 1.45 high with its size)
 const SCALE_TURN = (() => {
   const T = []; for (const [key, t] of SCALE_SAID) { const i = SCALE_MARKS.findIndex(m => m.key === key); if (i >= 0) T.push({ i, a: t ? diveZ(t - 1.4) : 99, b: t ? diveZ(t) : 98 }); }
@@ -84,6 +87,7 @@ function scaleNames(Z) {
   const clear = (y, y0) => (Math.abs(y - y0) >= gap ? y : y0 + (y > y0 ? gap : -gap));   // (y, or as near it as leaves y0's name free)
   const me = SCALE_NAMES[T.i], y = scaleLadY(SCALE_MARKS[T.i].L), old = c ? SCALE_TURN[c - 1] : null, nx = SCALE_TURN[c + 1];
   me[0] = y; me[1] = 1; me[2] = scaleLit(Z, T.i);
+  if (G.side < 0) { if (old && u < 1) { const o = SCALE_NAMES[old.i]; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = scaleLit(Z, old.i); me[1] = scaleSs(u, 0.45, 0.9); } return; }
   if (old && u < 1) {
     const y0 = scaleLadY(SCALE_MARKS[old.i].L), o = SCALE_NAMES[old.i], on = scaleSs(u, 0.35, 0.9);
     o[0] = y0; o[1] = 1 - scaleSs(u, 0, 0.45); o[2] = scaleLit(Z, old.i);
@@ -94,12 +98,12 @@ function scaleNames(Z) {
 // what a point of the group's plane lies on: { z, mark } or null: the ladder from its units to its names' far end (loose: any
 // height beside it, while the bead is dragged); mark: the landmark whose shown name is there, or -1
 function scaleHit(x, y, loose) {
-  const G = SCALE.lay, c = G.cell;
-  if (!loose && (x < G.lx - 3 * c || x > G.lx + 7 * c || y < scaleLadY(SCALE.nBot) - c || y > G.top + 2 * c)) return null;
+  const G = SCALE.lay, c = G.cell; x = (x - G.lx) * G.side;   // (from the spine, towards the names)
+  if (!loose && (x < -3 * c || x > 7 * c || y < scaleLadY(SCALE.nBot) - c || y > G.top + 2 * c)) return null;
   let mark = -1;
-  if (x > G.lx + 0.5 * c) { let best = 0.95 * c;   // (a name with its size under it)
+  if (x > 0.5 * c) { let best = 0.95 * c;   // (a name with its size under it)
      for (let i = 0; i < SCALE_MARKS.length; i++) { const n = SCALE_NAMES[i], e = Math.abs(y - n[0] + 0.4 * c); if (n[1] > 0.2 && e < best) { best = e; mark = i; } } }
-  if (!loose && mark < 0 && x > G.lx + 1.5 * c) return null;   // (beside the ladder, where no name stands)
+  if (!loose && mark < 0 && x > 1.5 * c) return null;   // (beside the ladder, where no name stands)
   return { z: scaleLadZ(y), mark };
 }
 
@@ -109,7 +113,7 @@ SETS.scale = function (K) {
   const v3 = c => new THREE.Color(c[0], c[1], c[2]);
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's;
   // uL.w: how strong the landmarks' ticks with no name are; uG: the finest divisions' distance as a share of the ruler, in px, a px of the layout in units, the names' strength;
-  // uT: a line's cell, the ruler's, the shade, a phone; uN: the names; uSharp: how much bolder the letters are, a line's least width and half its soft edge, px)
+  // uT: a line's cell, the ruler's, the shade, 1 a phone (no units), 2 a headset (none either, and the names on the spine's left); uN: the names; uSharp: how much bolder the letters are, a line's least width and half its soft edge, px)
   const U = {
     uZ: DIVE.u.uZ, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() },
     uN: { value: Array.from({ length: NM }, () => new THREE.Vector3()) }, uCol: { value: v3(col) }, uLit: { value: v3(lit) }, uGrey: { value: v3(faint) }, uA: set.uA, uPx: K.U.uPx, uMap: { value: null }, uSharp: { value: new THREE.Vector3(0, SCALE.line[0], 0.75) },
@@ -186,16 +190,17 @@ const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 void main() {
-  float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
+  float k = aK.x, px = uG.z, side = uT.w > 1.5 ? -1.0 : 1.0, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
   if (k > 7.5) {                                      // the texts
     float e = 0.7 * uT.x; vec2 p;   // (e: the letters' size; p: where its line begins)
     if (k < 8.5) {                                    // (over the bar's own end, at zero, where it stands still: letters that slide with a division crawl. One value turns into the next in its place, in a sixth of a second or less: the ruler never stands there without a number)
       float s = pow(10.0, aK.y - uR.w); a = ss(0.0895, 0.0911, s) * (1.0 - ss(0.895, 0.911, s)); e = 0.7 * uT.y; p = vec2(uR.x, uR.y + 21.0 * px);
     } else if (k < 9.5) {
-      a = 1.0 - uT.w; c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
+      a = 1.0 - min(uT.w, 1.0); c = quiet; e *= 0.86; p = vec2(uL.x - 13.0 * px - (aW.x - 2.0 * EDGE.x) * e, ladY(aK.y) - 0.385 * e);
     } else {                                          // (a name on its own height, its size under it)
-      vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
+      vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + side * 21.0 * px, n.x - 0.385 * e);
       if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
+      if (side < 0.0) p.x -= (aW.x - 2.0 * EDGE.x) * e;
     }
     if (a < 0.004) { gl_Position = OUT; return; }
     vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);   // (u: a real pixel here, in units)
@@ -217,12 +222,12 @@ void main() {
     float b = ladY(clamp(uZ, ${SCALE.nBot.toFixed(1)}, ${(NT + 0.3).toFixed(1)}));
     A = vec2(uL.x, aK.y < 0.5 ? ladY(${(NT + 0.3).toFixed(1)}) : b); B = vec2(uL.x, aK.y < 0.5 ? b : ladY(${SCALE.nBot.toFixed(1)})); a = 0.9; if (aK.y > 0.5) c = mix(uGrey, uCol, 0.15);   // (what lies ahead is a quieter colour, no fainter)
   } else if (k < 4.5) {
-    float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2((big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
+    float big = step(abs(mod(aK.y + 9.5, 3.0) - 0.5), 0.1); A = vec2(uL.x, ladY(aK.y)); B = A - vec2(side * (big > 0.5 ? 9.0 : 5.0) * px, 0.0); a = 0.9; if (aK.y < uZ) c = mix(uGrey, uCol, big > 0.5 ? 0.4 : 0.15);
   } else if (k < 5.5) {
-    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
+    vec3 n = uN[int(aK.z + 0.5)]; A = vec2(uL.x, ladY(aK.y)); B = A + vec2(side * 6.0 * px, 0.0); c = mix(aK.y > uZ || n.y > 0.5 ? uCol : quiet, uLit, n.z * n.y); a = max(0.8 * uL.w, 0.9 * n.y);
   } else if (k < 6.5) { A = B = vec2(uL.x, ladY(uZ)); c = uLit; round = 12.0; }
   else {                                              // from the dot to its name, wherever that waits
-    vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
+    vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + side * 5.0 * px, ladY(aK.y)); B = vec2(uL.x + side * 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
   }
   if (a < 0.004) { gl_Position = OUT; return; }
   // the quad: the line, its soft edge and, under it, the shade. u: a real pixel of this picture at this place, in units; a line is as wide
@@ -264,15 +269,15 @@ void main() {
       if (xr) {
         if (typeof XR !== 'undefined' && XR.on && GL.rig && GL.world) { _sm.compose(GL.world.position, GL.world.quaternion, GL.world.scale).premultiply(GL.rig.matrixWorld).invert(); _s0.copy(XR.head).applyMatrix4(_sm); hx = _s0.x; hz = _s0.z; }
         g.position.set(X.at[0], X.at[1], X.at[2]); hx -= X.at[0]; hz -= X.at[2];
-        g.rotation.set(-0.21, hx * hx + hz * hz > 0.02 ? Math.atan2(hx, hz) : 0, 0, 'YXZ');   // (leaning back 12 degrees, square to your look)
+        g.rotation.set(X.lean, hx * hx + hz * hz > 0.02 ? Math.atan2(hx, hz) : 0, 0, 'YXZ');   // (square to your look)
       }
-      G.len = 2 * X.win; G.rx = -X.win; G.ry = X.ry; G.lx = X.lx; G.top = X.top; G.per = (X.top - X.bot) / (NT - SCALE.nBot); G.phone = 0; G.cell = X.cell; G.value = X.value; G.u = X.cell / SCALE.cell;
+      G.len = 2 * X.win; G.rx = -X.win; G.ry = X.ry; G.lx = X.lx; G.top = X.top; G.per = (X.top - X.bot) / (NT - SCALE.nBot); G.phone = xr ? 2 : 0; G.side = xr ? -1 : 1; G.cell = X.cell; G.value = X.value; G.u = X.cell / SCALE.cell;
       return G.len * (typeof XR !== 'undefined' && XR.viewH || 1600) * 0.5 * SCALE.eye[0] / SCALE.eye[1];
     }
     // (the view's edges at the focus's depth, in the group's own units: the focus and a unit right and up projected, with
     // this frame's matrices: the engine has updated the page camera's matrixWorld; a page at rest draws nothing more, so
     // last frame's would leave a resize half done; nothing asked of a headset's eyes: this is the page's branch)
-    g.position.set(0, 0, 0); g.updateWorldMatrix(true, false);
+    G.side = 1; g.position.set(0, 0, 0); g.updateWorldMatrix(true, false);
     _sm.copy(c.matrixWorld).invert().premultiply(c.projectionMatrix).multiply(g.matrixWorld);
     _s0.set(0, 0, 0).applyMatrix4(_sm); _s1.set(1, 0, 0).applyMatrix4(_sm); _s2.set(0, 1, 0).applyMatrix4(_sm);
     const bx = _s1.x - _s0.x, by = _s2.y - _s0.y;

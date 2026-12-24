@@ -17,6 +17,9 @@ canvas { display: block; }
 //   &only=city,park   draw only these levels, and of the parts blanket, inner, cells only those named (none named: all)
 //   &off=trees,cells  do not draw these levels, parts (blanket, inner, cells, back) or meshes (by their name)
 //   &noscale          no ruler or ladder (the picture tests leave them out)
+//   &page             the laptop's page as it is (a window of 1440 x 810: src/shot.mjs opens one): the picture's middle stands 14 % of the width further right, clear of
+//                     the story's panel, which stands there as a pale card with the chapter's name (its place: 22 px from the left, 496 wide, 66 from the top, 84 from the foot).
+//                     Without it the same view stands in the middle and nothing covers it: more to the right than anyone sees, less to the left
 //   &sur              around you (a headset's one way): the camera at your eyes (0.7 m over and 1.2 m behind the focus),
 //                     fov 90 (&fov=96); &look=fwd (at the focus, default), up (60 degrees, ahead), down (under your chin),
 //                     back (behind you, 20 degrees down), left, right (beside you, 17 degrees down) or level (straight ahead: the bench's fixed view), or eye (the same as the left
@@ -33,7 +36,7 @@ canvas { display: block; }
 //   &bundle=<url>     another bundle (src/shot.mjs --bundle <file> routes it here)
 //   &nofocus          no cross at the focus
 //   &probe=<name>     one of the bench's still tests in place of the fall (src/sets/probe.js: dry, wet, loaf.near, tris ..), with &sur
-// The page's camera is the story's: fov 32, 3.5 units from the focus, near 0.05, far 50. window.__stats: the draw counts;
+// The page's camera is the story's (&page: and its place in the window): fov 32, 3.5 units from the focus, near 0.05, far 50. window.__stats: the draw counts;
 // window.__ready once a frame is drawn; window.__errors.
 var GL = { sets: {} }, XR = { on: false, head: new THREE.Vector3(), R: 0.36, viewH: 1600 };
 var pkgUrl = f => new URL('../' + f, location.href).href;   // (the story's own: a file of the package)
@@ -68,6 +71,11 @@ if (SUR) {
   else camera.rotation.set(0, 0, 0);
   // (the tangents of its sides, read off the headset's own pictures by the panel's corners and the ruler's ends)
   if (lk === 'eye') { camera.position.x = -.032 / m; camera.updateProjectionMatrix = () => { const n = camera.near; camera.projectionMatrix.makePerspective(-1.377 * n, .842 * n, .975 * n, -1.446 * n, n, camera.far); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }; camera.updateProjectionMatrix(); }
+}
+const PAGE = !SUR && Q.has('page');
+if (PAGE) {   // (tools/engine/e2_scene.js, resize: the wide page's; #panel as sets/scale.js looks for it, to keep the ruler clear of it)
+  GL.wide = true; camera.setViewOffset(W, H, -0.14 * W, 0, W, H);
+  const p = document.createElement('div'); p.id = 'panel'; p.style.cssText = 'position:fixed;left:22px;top:66px;bottom:84px;width:496px;box-sizing:border-box;padding:56px 28px;border-radius:10px;background:rgba(238,241,245,.93);color:#101a26;font:700 36px B612,system-ui,sans-serif;z-index:1'; p.textContent = diveBandAtZ(Q.has('z') ? +Q.get('z') : diveZ(Q.has('t') ? +Q.get('t') : +(Q.get('rec') || 0) / 1.1)).name; document.body.appendChild(p);
 }
 scene.add(camera);
 const world = new THREE.Group(); scene.add(world);

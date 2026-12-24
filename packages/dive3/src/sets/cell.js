@@ -62,7 +62,7 @@ highp vec3 cwOn(CwR w, highp float v) { highp float u = 1.0 - v; return u * u * 
 // towards the wall), and dim (lit); inside the window it comes up to its place. In the bowl it stands as high as its own hollow goes, but never through the skin round it
 const CELL_RIDE = CELL_WIN.glsl + `uniform highp float uRide, uUpto, uSpread; uniform highp vec3 uFold; uniform vec2 uRibo;
 struct CeR { highp float g, y, edge; float lit; highp vec3 dn; };
-CeR ceRide(highp vec2 mc, float one) {
+CeR ceRide(highp vec2 mc) {
   CeR R; highp vec2 a = mc - vec2(NUCX, NUCZ); highp float l = length(a) + 1e-5, o = l / cwOut(a / l), g = pow(max(o * 2.6, 1.0), uSpread) * (1.0 - 0.10 * uBowl.w * smoothstep(0.55, 1.0, o));
   highp vec2 k = vec2(1.0, a.y < 0.0 ? RN : RS), b = a * k; highp float r = sqrt(sqrt(dot(b * b, b * b))) + 1e-6, e = max(r - RFROM, 0.0), w = mix(RSIDE, RSEAT, smoothstep(RA, RB, mc.y / (length(mc) + 1e-6))), up1 = w * e * e / (e + RSOFT);
   R.g = g; R.y = (g - 1.0) * (up1 * (uBowl.w - 1.0) - 0.16); R.lit = 1.0; R.dn = vec3(0.0);
@@ -81,11 +81,12 @@ highp vec3 ceEye() { return (uEyeC - uDraw[3].xyz) * mat3(uDraw) / dot(uDraw[0].
 // ribosomes stand there. d3Move turns the two into what a pixel needs: x which part's look (1 rough ER, 2 the ground, else 0), w how strong its small things show.
 // uFold: near its last edge (uGone) the ground bends down, so that in AR it ends as the back of a hill and not as a cut
 const ROOM_MOVE = `varying vec3 vHalf; uniform highp vec3 uSweep; uniform highp vec4 uDome; uniform vec4 uCalm;
-void ceStill(inout vec3 p, inout vec3 n) {
+highp vec2 ceMid(vec3 p) { if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w); return mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), step(8.5, vKind.x) * step(vKind.x, 9.5)); }   // (what a corner rides with: its own place, or the middle of the opened body it belongs to)
+void ceStill(inout vec3 p, inout vec3 n, highp vec2 mc, CeR R) {
   float real = uRibo.y * smoothstep(0.112, 0.103, length(p));   // (there every ribosome is a body of its own by now: ribosomes in models/cell-room.mjs)
   highp float back = 0.0; if (uSweep.z != 0.0) { highp float a = 2.0 * (uSweep.x - length(p) * uSweep.y); vMelt = uSweep.z > 0.0 ? a : 2.0 - a; back = uSweep.z > 0.0 ? 0.0 : clamp(a, 0.0, 1.0); }   // (the finer size comes in from the focus outwards: SWEEP)
   if (vKind.x > 9.5) p = mix(p, uDome.xyz, uDome.w);   // (it sinks into the real one, and is gone in there)
-  float er = step(0.5, vKind.x) * step(vKind.x, 1.5), one = step(8.5, vKind.x) * step(vKind.x, 9.5); highp vec2 mc = mix(p.xz, vUv * 2.56 - vec2(1.36, 1.28), one); CeR R = ceRide(mc, one);
+  float er = step(0.5, vKind.x) * step(vKind.x, 1.5), one = step(8.5, vKind.x) * step(vKind.x, 9.5);
   p = p * R.g + vec3(0.0, R.y, 0.0); n = normalize(n + vec3(R.dn.x, 0.0, R.dn.y) * n.y * (1.0 - one)); { float lit = max(R.lit, step(9.5, vKind.x)); vCol.rgb *= mix(vec3(0.62, 0.50, 0.58), vec3(1.0), lit); vBake.xy *= 0.55 + 0.45 * lit; }
   highp vec3 V = ceEye() - p; highp float far = length(V); float c = max(uCalm.w, 0.80 * smoothstep(1.6, 0.8, RIBPX * 5.1 / far)) * er;   // (while the sheets are a pixel or two apart they are drawn calm, one soft tone)
   vCol.rgb = mix(vCol.rgb, uCalm.rgb, c); vBake.x = mix(vBake.x, 0.50, c); vBake.y = mix(vBake.y, 0.42, c); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.8 * c));
@@ -104,7 +105,7 @@ const CELL_NUM = (C, t) => { for (const [k, col] of [['LILAC', '#a28fd0'], ['FOL
 // round at every size and nothing is spent on its back. iPos: middle, girth; iQuat: along, up, across; iForm: half its line, bow, ess, sag; iLook: kind, seed, from which Z on.
 // Kinds: 0 mitochondria, 1 lysosomes, 2 peroxisomes, 3 fat, 4 coated bubbles, 5 sugar, 6 the grains in an opened one, 7 ribosomes by the focus
 const TUBE_MOVE = `attribute highp vec4 iForm, iLook; uniform highp vec2 uHood;
-void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
+void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q, CeR R) {
   highp float kind = iLook.x, born = iLook.z > 150.0 ? 1.0 - 0.56 * smoothstep(0.0, 0.10, iLook.z - 200.0 - uZ) : smoothstep(0.0, 0.10, iLook.z - uZ) * (kind > 6.5 ? smoothstep(-6.36, -6.27, uZ) : 1.0), h = iForm.x, t = clamp(p.y, -1.0, 1.0), la = 1.570796 * (p.y - t), sl = sin(la), cl = max(cos(la), 1e-4), mito = 1.0 - step(0.5, kind), ph = 6.2832 * iLook.y;
   vec3 A = d3Turn(iQuat, vec3(1.0, 0.0, 0.0)), U = d3Turn(iQuat, vec3(0.0, 1.0, 0.0)), S = cross(A, U); float tt = t * t - 0.333333;
   // (iLook.w: on the skin from inside, round the seat: iPos.xy says which way it lies and how far up, z how far off the wall: HOOD_MOVE)
@@ -112,7 +113,7 @@ void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (iLook.w > 0.5) {
     highp float az = 6.2831853 * iPos.x, k; highp vec2 d = vec2(cos(az), sin(az)); k = uHood.x * (1.0 - 0.3 * smoothstep(0.0, 0.8, d.y)); highp float oo = min(0.87 * cwOut(d), cwRim(d) - 0.09); CwR w = cwWall(d, oo - 0.11, oo, uMid.z); float up = smoothstep(0.10, 0.75, cwLift(d)); w.rim -= w.n * mix(uHood.y, 0.15, up) + w.t * 0.15; k *= up;
     highp vec3 b = normalize(cwOn(w, iPos.y + 0.02) - cwOn(w, iPos.y - 0.02)), a = vec3(-d.y, 0.0, d.x), i = cross(a, b); sc = k * uOver.w; base = cwOn(w, iPos.y) * uOver.w; A = a * A.x + b * A.y + i * A.z; U = a * U.x + b * U.y + i * U.z; S = cross(A, U); c0 = i * iPos.z;
-  } else { CeR R = ceRide(iPos.xz, 1.0); sc = R.g; base = vec3(0.0, R.y, 0.0); edge = R.edge; lit = R.lit;
+  } else { sc = R.g; base = vec3(0.0, R.y, 0.0); edge = R.edge; lit = R.lit;
     c0 += step(0.5, kind) * step(kind, 4.5) * 0.0030 * vec3(sin(uT * 0.7 + 7.0 * ph), 0.5 * sin(uT * 0.9 + 3.0 * ph), cos(uT * 0.6 + 5.0 * ph)); }   // (it lives, by the story's own time: small bodies sway a few hundredths of a micrometre, a mitochondrion slowly bends)
   float ess = iForm.z + 0.05 * mito * sin(uT * 0.4 + ph);
   highp vec3 c = c0 + A * (t * h) + S * (h * (iForm.y * tt + ess * sin(3.141593 * t))) + U * (h * iForm.w * tt); vec3 T = normalize(A + S * (2.0 * iForm.y * t + 3.141593 * ess * cos(3.141593 * t)) + U * (2.0 * iForm.w * t));
@@ -137,7 +138,9 @@ void ceRound(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
 // round grains at two sizes, one the shared grain has, one a read twice as coarse. What is round: among its neighbours it is in their shade, the more the further down (low); its outer skin is thin:
 // along its edge it is lighter (e), and where you look straight at it the folds of the inner skin show through, dark, soft and uneven, none all round
 const INCELL_MOVE = C => CELL_NUM(C, CELL_RIDE + ROOM_MOVE + TUBE_MOVE + `
-void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) { if (iLook.x < -0.5) ceStill(p, n); else ceRound(p, n, at, q); }`);
+void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {   // (where it is drawn is asked once, for whichever it is: asked in each of the two, a Quest 3 took 0.2 s over this one program)
+  bool still = iLook.x < -0.5; highp vec2 mc = still ? ceMid(p) : iPos.xz; CeR R = ceRide(mc); if (still) ceStill(p, n, mc, R); else ceRound(p, n, at, q, R);
+}`);
 const INCELL_BODY = () => `varying vec3 vHalf;
 void d3Body(inout Surf s, vec3 L) {
   if (vKind.x < 0.0) {
