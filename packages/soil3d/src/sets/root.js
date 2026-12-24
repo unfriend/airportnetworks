@@ -89,7 +89,7 @@ SETS.root = function (K) {
   return Object.assign(set, N1, { params: { trip_at: 0, root_seep: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) { if (!L.put(S)) return; f.fog(6, .035); uSeep.value = S.root_seep; uSkin.value = S.trip_at > MARK.graft - 6 && S.trip_at < MARK.seep ? sm(-4.25, -3.75, L.lw) : 1;   // (out of the cell and out through the skin: it closes behind us)
       gl.visible = S.root_seep > .005; for (const e of L.g.children) { const t = S.trip_at, dug = t > MARK.dig - 1 && t < MARK.jars; if (e.name === 'tufts') e.visible = dug; else if (e.name === 'skin') { e.visible = uSkin.value > .004; e.renderOrder = uSkin.value < .999 ? 70 : 2; }   // (while it closes it is laid over the cells' glass, not under it)
-        else if (e.name !== 'seep') { const n = e.name, on = t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); e.visible = on && (n === 'hairs' || n === 'sheath' ? L.w < .015 : n === 'slime' ? L.w < .006 && t > MARK.graft : L.w < .0012); } } if (GR.visible) stream(S.trip_at); } });
+        else if (e.name !== 'seep') { const n = e.name, on = t > MARK.gone && !(t > MARK.fly && t < MARK.seep - 2.5); e.visible = on && (n === 'hairs' ? L.w < .0085 : n === 'sheath' ? L.w < .0045 : n === 'slime' ? L.w < .006 && t > MARK.graft : L.w < .0009); } } if (GR.visible) stream(S.trip_at); } });
 };
 SETS.root.prep = ms => HALL.prep(ms);
 SETS.root.heavy = true;
