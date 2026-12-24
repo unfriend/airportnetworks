@@ -4,7 +4,8 @@
 // wander and end. It lies in the tissue, level with it or a touch sunk, never on it, and thins out towards its edge so that the tissue shows through.
 //   KIN[k]            one kind's outline: soft lobes, uneven, with a notch where a cleft comes out (organ-plan.mjs gives it to its scars, turned)
 //                     (0 .. 5 as that; 6 the wall still in its many folds round a wide middle, 7 a long streak, 8 bent like a bean, 9 a plain small
-//                     one with no clefts, 10 two halves with a waist: no two marks in the ovary are alike)
+//                     one with no clefts, 10 two halves with a waist: no two marks in the ovary are alike;
+//                     11 the one that stays at the end, by its outline this month's own, 3)
 //   outline(k, a)     how far out its edge is at angle a (the largest 1)
 //   scar(k, x, y)     at a place of its round frame (edge about 1): writes and gives [height -1 .. 0 (0: level with the cut), cleft 0..1, star 0..1, how thick 0..1, tone about 0]
 import { F } from './lib.mjs';
@@ -22,6 +23,7 @@ export const KIN = [[6, .80, .10, .15], [5, .66, .16, .13], [7, .74, .08, .17], 
     KIN.push({ flat: f.flat, star: f.star, at: [f.off * Math.cos(o), f.off * f.flat * Math.sin(o)], low: [[2, .04 * r(), r() * TAU], [3, .05 + .05 * r(), r() * TAU], [5, .02 + .02 * r(), r() * TAU]], scal: f.scal && c, sc: f.scal || 0,
       notch: [...(f.scal || f.plain ? [] : c.map(a => ({ a, deep: .04 + .12 * r(), wide: .10 + .14 * r() }))), ...(f.bean ? [{ a: 1.45, deep: f.bean, wide: .52 }] : []), ...(f.waist ? [{ a: 1.5, deep: f.waist, wide: .42 }, { a: 4.75, deep: f.waist * .8, wide: .36 }] : [])],
       cleft: f.plain ? [] : f.scal ? c.map(a => ({ a, bend: .5 * (r() - .5), from: .34 + .22 * r(), to: 1.04, deep: .55 + .4 * r(), e: 9 * r() })) : c.map(a => ({ a, bend: 1.0 * (r() - .5), from: r() < .4 ? .3 : 0, to: .7 + .34 * r(), deep: .5 + .5 * r(), e: 9 * r() })) }); }); }
+KIN.push(KIN[3]);
 const raw = (k, a) => { const q = KIN[k]; let e = 1; if (q.scal) { let m = 9; for (const c of q.scal) m = Math.min(m, Math.abs(turnTo(a, c))); e -= q.sc * Math.exp(-m / .10); } for (const [n, v, p] of q.low) e += v * Math.cos(n * a + p); for (const c of q.notch) e -= c.deep * Math.exp(-((turnTo(a, c.a) / c.wide) ** 2)); const x = Math.cos(a), y = Math.sin(a); return Math.max(.3, e / Math.sqrt(x * x + y * y / (q.flat * q.flat))); };
 KIN.forEach((q, k) => { q.top = 1; let m = 0; for (let i = 0; i < 720; i++) m = Math.max(m, raw(k, i / 720 * TAU)); q.top = m; });
 export const outline = (k, a) => raw(k, a) / KIN[k].top;

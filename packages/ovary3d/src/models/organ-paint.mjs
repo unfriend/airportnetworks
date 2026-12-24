@@ -3,14 +3,14 @@
 //   the stroma: short bundles of spindle cells that lie across each other, each with its own way, some seen end on; under the skin they run along it,
 //   round every follicle, scar and vessel they run round it; and the ovary's own vessels, which come in at the hilum and branch, some on the
 //   cut, some just under it (tones under .30 are theirs alone: the set lets them go with age and lights them with the vessels' kind)
-//   under it: the lining of a follicle seen from inside; six scars (organ-scar.mjs); a follicle's wall, a strip from outside to inside; the yellow body; three small follicles, cut through
+//   under it: the lining of a follicle seen from inside; six scars (organ-scar.mjs), under them the other five and the one that stays at the end, three times as fine; a follicle's wall, a strip from outside to inside; the yellow body; three small follicles, cut through
 import { execFileSync } from 'node:child_process';
 import { F } from './lib.mjs';
 import { rimAt, inside, FEATS, edge } from './organ-plan.mjs';
 import { scar, buckle, read, KIN } from './organ-scar.mjs';
 const { rng, noise3, fbm, clamp, smooth, mix, TAU } = F, hyp = Math.hypot;
 // the picture's size, and where its parts lie (in pixels): the stroma x0..x1, y0..y1 of the undisturbed cut; the others in a row under it
-export const PIC = { w: 1920, h: 1744, x0: -1.0, x1: 1.02, ppu: 1920 / 2.02, top: .610, stromaH: 1186, y: 1194, s: 544, cob: [2, 1194], scar: [554, 1194], ss: 180, wall: [554, 1562], wallW: 544, wallH: 178, lut: [1106, 1194], lutW: 660, small: [1772, 1194], sm: 146 };
+export const PIC = { w: 1920, h: 2286, x0: -1.0, x1: 1.02, ppu: 1920 / 2.02, top: .610, stromaH: 1186, y: 1194, s: 544, cob: [2, 1194], scar: [554, 1194], ss: 180, one: [2, 1740], wall: [554, 1562], wallW: 544, wallH: 178, lut: [1106, 1194], lutW: 660, small: [1772, 1194], sm: 146 };
 export const FLAT = [1846 / PIC.w, 1690 / PIC.h];   // (a place where the picture is level and says nothing)
 export const SCAR_E = 1.10, SCAR_W = 4;   // (how far past a scar's edge its picture reaches; how far the tissue round it counts from it, of its radius)
 export const uvStroma = (x, y) => [(x - PIC.x0) * PIC.ppu / PIC.w, (PIC.top - y) * PIC.ppu / PIC.h];
@@ -127,10 +127,19 @@ function smalls() {
 // six scars, each whole in its own round frame. The tone says two things: up to .30 how thick it lies over the tissue, over that its own color
 // (rose in the clefts and the star, ivory on the lobes); mark-paint.mjs says it the same way
 export const scarTone = o => { const t = clamp(.70 + .95 * o[4] - .40 * o[1] - .26 * o[2]); return clamp(o[3]) * (.30 + .70 * t); };
-function scars() {
+function scars(k0, n) {
   const s = PIC.ss, w = PIC.wallW, h = 2 * (s + 2), H = new Float32Array(w * h), T = new Float32Array(w * h);
-  for (let k = 0; k < 6; k++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (k / 3 | 0)) * w + i + (s + 2) * (k % 3); H[q] = 13 * o[0] + 1.2 * o[4] * o[3]; T[q] = scarTone(o); }
+  for (let e = 0; e < n; e++) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const o = scar(k0 + e, ((i + .5) / s * 2 - 1) * SCAR_E, (1 - (j + .5) / s * 2) * SCAR_E), q = (j + (s + 2) * (e / 3 | 0)) * w + i + (s + 2) * (e % 3); H[q] = 13 * o[0] + 1.2 * o[4] * o[3]; T[q] = scarTone(o); }
   return { H, T, k: .050, w, h };
+}
+// the one that is seen close at the end: the same sum, three times as fine, with what shows only from there: deeper clefts between fuller lobes, a breath of strands that run out from the star
+function theOne() {
+  const s = PIC.s, H = new Float32Array(s * s), T = new Float32Array(s * s), a1 = noise3(811), a2 = noise3(812), a3 = noise3(813);
+  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const x = ((i + .5) / s * 2 - 1) * SCAR_E, y = (1 - (j + .5) / s * 2) * SCAR_E, o = scar(11, x, y), q = j * s + i, th = clamp(o[3]), wx = x + .10 * fbm(a1, 3 * x, 3 * y, 1, 2), wy = y + .10 * fbm(a1, 3 * x + 7, 3 * y, 1, 2), l = hyp(wx, wy), a = Math.atan2(wy, wx);
+    // (strands: a noise drawn out along the way they run, outwards from the star; hyaline is smooth: hardly more than a breath of them)
+    const c = Math.cos(a), n = Math.sin(a), st = a2(7 * c + 2 * wx, 7 * n + 2 * wy, 1.6 * l) + .6 * a3(15 * c, 15 * n, 2.4 * l), gr = a1(42 * x, 42 * y, 3), so = fbm(a3, 4.5 * x, 4.5 * y, 4, 3);
+    H[q] = 46 * o[0] + 3 * o[4] * th + th * (1.1 * st * smooth(.1, .3, l) + .22 * gr + 2.6 * so); const t = clamp((scarTone(o) / Math.max(.001, th) - .30) / .70 + .05 * st + .10 * so + .015 * gr + .34 * o[0] + .06); T[q] = th * (.30 + .70 * t); }
+  return { H, T, k: .050, w: s, h: s };
 }
 // the yellow body: its thick wall buckled into broad folds (the scars' own sum, at a wider width), rays of cells across it, thin septa with vessels, a soft pale middle
 export const LUT = { I: a => .36 + .050 * Math.sin(3 * a + 1.1) + .040 * Math.sin(5 * a + 4) + .03 * Math.sin(8 * a + 2) };
@@ -154,7 +163,7 @@ export function paintFace() {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = 3 * ((y + y0) * W + x + x0); px[i] = b8(127.5 + 127.5 * P.k * 4 * .5 * (at(x + 1, y) - at(x - 1, y))); px[i + 1] = b8(127.5 - 127.5 * P.k * 4 * .5 * (at(x, y + 1) - at(x, y - 1))); px[i + 2] = b8(255 * clamp(P.T[y * w + x])); }
   };
   const t0 = Date.now(), say = n => console.log('  painted', n, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
-  if (!process.env.NO_STROMA) put(stroma(), W, PIC.stromaH, 0, 0); say('stroma'); put(lining(), PIC.s, PIC.s, ...PIC.cob); put(wall(), PIC.wallW, PIC.wallH, ...PIC.wall); say('wall'); { const a = scars(); put(a, a.w, a.h, ...PIC.scar); } { const a = smalls(); put(a, a.w, a.h, ...PIC.small); } say('scars'); put(luteum(), PIC.lutW, PIC.s, ...PIC.lut); say('yellow body');
+  if (!process.env.NO_STROMA) put(stroma(), W, PIC.stromaH, 0, 0); say('stroma'); put(lining(), PIC.s, PIC.s, ...PIC.cob); put(wall(), PIC.wallW, PIC.wallH, ...PIC.wall); say('wall'); { const a = scars(0, 6), b = scars(6, 5); put(a, a.w, a.h, ...PIC.scar); put(b, b.w, b.h, PIC.scar[0], PIC.one[1]); } put(theOne(), PIC.s, PIC.s, ...PIC.one); { const a = smalls(); put(a, a.w, a.h, ...PIC.small); } say('scars'); put(luteum(), PIC.lutW, PIC.s, ...PIC.lut); say('yellow body');
   return { w: W, h: H, px };
 }
 export const jpg = ({ w, h, px }, q) => execFileSync('convert', ['-size', `${w}x${h}`, '-depth', '8', 'rgb:-', '-sampling-factor', '4:4:4', '-quality', String(q), '-strip', 'jpg:-'], { input: px, maxBuffer: 1 << 27 });

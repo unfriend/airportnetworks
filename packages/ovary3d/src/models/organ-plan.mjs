@@ -23,10 +23,11 @@ const HAND = [
   ['antral', .700, .130, .068, { egg: 3.4, h: .25, rank: 24 }],
   ['antral', -.755, .125, .030, { egg: 2.0, h: 0, rank: 5 }],
   ['luteum', .345, .150, .200, {}],
-  // scars, in the order they come
-  ['scar', -.120, -.135, .058, {}], ['scar', .520, -.085, .040, {}], ['scar', -.500, .135, .034, {}], ['scar', .130, -.215, .036, {}], ['scar', -.480, -.090, .030, {}],
-  ['scar', -.205, .140, .066, {}], ['scar', .300, -.150, .072, {}], ['scar', -.770, -.120, .034, {}], ['scar', -.030, -.255, .050, {}], ['scar', .020, .055, .056, {}], ['scar', .615, .245, .044, {}],
-  ['scar', -.335, .035, .078, {}], ['scar', .150, -.055, .062, {}], ['scar', -.515, -.330, .040, {}], ['scar', .385, -.225, .034, {}], ['scar', -.255, .330, .048, {}],
+  // scars, in the order they come: five are there at 20, the others follow one another along one way (the light goes with it that writes them, and at the end reads them all: sets/organ.js). kin: which kind
+  // (organ-scar.mjs); the yellow body's own is the twelfth. The last, the largest, is the one that stays in the last picture
+  ['scar', -.120, -.135, .058, 2], ['scar', .520, -.085, .040, 4], ['scar', -.500, .135, .034, 7], ['scar', .130, -.215, .036, 9], ['scar', -.770, -.120, .034, 10],
+  ['scar', -.515, -.330, .040, 3], ['scar', -.480, -.090, .030, 9], ['scar', -.030, -.255, .050, 7], ['scar', .300, -.150, .072, 8], ['scar', .385, -.225, .034, 4], ['scar', .615, .245, .044, 5],
+  ['scar', .150, -.055, .062, 10], ['scar', .020, .055, .056, 0], ['scar', -.205, .140, .066, 1], ['scar', -.255, .330, .048, 8], ['scar', -.335, .035, .078, 11],
 ];
 
 // ---- the outside: how far the surface lies from the middle in a direction
@@ -70,13 +71,13 @@ export const FEATS = (() => {
     const lob = (n, a) => f.lob.push([n, a * (.6 + .8 * r()), r() * TAU]);
     if (kind === 'antral' || kind === 'small' || kind === 'ripe') { f.flat = kind === 'small' ? .8 + .18 * r() : .80 + .16 * r(); lob(2, .015); lob(3, .022); lob(4, .012); if (f.dying) { f.flat = .66; lob(2, .05); lob(3, .07); lob(5, .035); } }
     if (kind === 'luteum') { f.flat = .74; f.turn = .55; lob(3, .03); lob(5, .02); }
-    if (kind === 'scar') { f.kin = (3 * L.filter(g => g.kind === 'scar').length + 1) % 7 % 6; f.turn = r() * TAU; }
+    if (kind === 'scar') f.turn = r() * TAU;
     if (kind === 'artery') { f.flat = .74 + .22 * r(); lob(2, .02); lob(3, .015); }
     if (kind === 'vein') { f.flat = .42 + .4 * r(); lob(2, .06); lob(3, .07); lob(4, .03); }
     if (kind === 'cyst') { f.flat = .8; lob(2, .03); lob(3, .03); }
     f.top = 1; let m = 0; for (let i = 0; i < 90; i++) m = Math.max(m, edge(f, i / 90 * TAU)); f.top = m; f.id = L.length; L.push(f); return f;
   };
-  let sc = 0; for (const [k, x, y, rad, o] of HAND) make(k, x, y, rad, k === 'scar' ? { rank: sc < 11 ? sc++ : 1 + sc++ } : { ...o });   // (rank 11: the yellow body, once it has paled)
+  let sc = 0; for (const [k, x, y, rad, o] of HAND) make(k, x, y, rad, k === 'scar' ? { kin: o, rank: sc < 11 ? sc++ : 1 + sc++ } : { ...o });   // (rank 11: the yellow body, once it has paled)
   // room round a new one: it may not come nearer to another than a share of both
   const free = (x, y, q, gap) => L.every(f => { const d = hyp(f.x - x, f.y - y); return d > f.r * (f.kind === 'scar' ? .8 : 1) + q + gap * (q + Math.min(f.r, .05)) + .004; });
   const N = noise3(311);

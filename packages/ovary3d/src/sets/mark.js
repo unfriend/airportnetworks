@@ -35,9 +35,8 @@ float scarK(float b, float tis, float age, out float tone) { float th = min(b / 
 vec3 scarC(float t, float age, vec3 tis) { vec3 c = mix(vec3(0.56, 0.28, 0.235), vec3(0.80, 0.625, 0.475), smoothstep(0.05, 0.80, t)) * (0.80 + 0.28 * t); return mix(tis * vec3(1.04, 0.98, 0.94), mix(c, vec3(0.64, 0.475, 0.405) * (0.80 + 0.30 * t), 0.62 * age), smoothstep(0.0, 0.26, t)); }`;
   // the light that reads (uRun: where it is, in the set's own frame, and how strong; uGo: how far along its way, 0 .. 1): it goes a finger's breadth over the cut, so
   // every fiber and fold near it stands out in its low light; a scar it has come to (a: when) flares a little and stays lit
-  const RUN = `
-uniform vec4 uRun; uniform float uGo;
-vec3 runs(vec3 c, vec3 n) { vec3 d = uRun.xyz - vP; float q = dot(d, d); d *= inversesqrt(q); float l = clamp(dot(n, d), 0.0, 1.0); return c * vec3(1.0, 0.74, 0.44) * (uRun.w * ((0.12 + l) * 3.0 / (1.0 + 66.0 * q) + 0.42 * l * exp2(-3.6 * q))); }
+  const RUN = ORGAN.RUN + `
+uniform float uGo;
 vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e), step(0.0, e) * exp2(-e * 20.0) * smoothstep(0.0, 0.02, e)); }`;
   yield;
   // ---- the body
@@ -57,7 +56,7 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   vec3 buff = mix(vec3(0.50, 0.270, 0.105), vec3(0.76, 0.515, 0.265), smoothstep(-0.38, 0.38, tone));
   // the scar (models/organ-scar.mjs), glassy, thinning out into the tissue's own fibers, which run in under its edge
   // (the tissue's picture where each place started, as the bed has it: the fibers run on over the border)
-  vec2 og = (vec2(${f5(M.at[0])}, ${f5(M.at[1])}) + dc / max(R, 0.001) * (${f5(M.r0)} * (0.55 * min(R, 1.0) + 0.45 * wt))) / 1.7; vec3 org = texture2D(uOrg, vec2((og.x + 1.0) * ${f5(1920 / 2.02 / 1920)}, (0.610 - og.y) * ${f5(1920 / 2.02 / 1744)})).rgb; float sT, sK = scarK(ts.b, org.b, 0.0, sT); vec3 white = vCol.rgb * (org.b < 0.5 ? mix(vec3(0.50, 0.17, 0.17), vec3(1.0), org.b * 2.0) : mix(vec3(1.0), vec3(1.24, 1.32, 1.38), org.b * 2.0 - 1.0)); white = mix(white, scarC(sT, 0.0, white), sK);
+  vec2 og = (vec2(${f5(M.at[0])}, ${f5(M.at[1])}) + dc / max(R, 0.001) * (${f5(M.r0)} * (0.55 * min(R, 1.0) + 0.45 * wt))) / 1.7; vec3 org = texture2D(uOrg, vec2((og.x + 1.0) * ${f5(1920 / 2.02 / 1920)}, (0.610 - og.y) * ${f5(1920 / 2.02 / MODELS.meta('organ').pic[1])})).rgb; float sT, sK = scarK(ts.b, org.b, 0.0, sT); vec3 white = vCol.rgb * (org.b < 0.5 ? mix(vec3(0.50, 0.17, 0.17), vec3(1.0), org.b * 2.0) : mix(vec3(1.0), vec3(1.24, 1.32, 1.38), org.b * 2.0 - 1.0)); white = mix(white, scarC(sT, 0.0, white), sK);
   vec3 c = mix(red, half1, smoothstep(0.0, 0.5, go)); c = mix(c, gold, smoothstep(0.35, 1.0, go)); c = mix(c, buff, kb); c = mix(c, white, ks);
   // the septa and their vessels: they grow in from outside as the wall thickens; in the end white
   float front = 1.08 - 1.25 * uSt.x, seen = smoothstep(front - 0.10, front + 0.06, wt) * smoothstep(0.02, 0.25, uSt.x), gone = 1.0 - smoothstep(0.15, 0.75, uSt.y);
@@ -70,11 +69,11 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   m.col = c; vec2 sl = (tg.rg - 0.498) * (0.35 + 0.65 * go) * (1.0 - 0.55 * ks); sl = mix(sl * (1.0 - ks), mix(tc.rg - 0.498, sl * (1.0 - ks), ck), 1.0 - wall); vec2 g2 = sl * 1.9 + ((ts.rg - 0.498) * (1.7 * sK) + (org.rg - 0.498) * (2.0 * (1.0 - 0.85 * sK))) * ks; ${BUMP}
   m.rough = mix(mix(0.30, 0.46, go), mix(0.42 + (0.5 - org.b) * 0.22, 0.36, sK), ks); m.rough = mix(mix(0.46, 0.37, ck), m.rough, wall); m.coat = mix(1.0, mix(0.34, 0.8, max(ck, 0.6 * (1.0 - cl))), 1.0 - wall) * mix(0.70, 0.40, go * (1.0 - ks)) * mix(1.0, mix(smoothstep(0.36, 0.62, org.b), 0.42, sK), ks); m.thin = mix(0.10 + 0.25 * go, mix(0.05, 0.55, sK), ks);
   m.emi = c * ((0.05 * go + 0.05 * ks * sK) * (1.0 - 0.8 * smoothstep(0.0, 0.16, uDi) * ks));
-  { float du = smoothstep(0.0, 0.16, uDi) * ks, di = 1.0 - du * 0.74 * (1.0 - 0.60 * sK * mix(0.25, 1.0, smoothstep(0.0, 0.45, sT))); vec2 li = lits(0.0); if (uRun.w > 0.0) m.emi += runs(m.col, m.n) * ks; m.col *= di; m.coat *= di; m.thin *= di; m.emi += c * vec3(1.0, 0.84, 0.66) * (du * sK * (0.03 + (0.20 * li.x + 0.35 * li.y) * smoothstep(0.02, 0.55, sT))); }` }));
+  { float du = smoothstep(0.0, 0.16, uDi) * ks, di = 1.0 - du * 0.74 * (1.0 - 0.60 * sK * mix(0.25, 1.0, smoothstep(0.0, 0.45, sT))); vec2 li = lits(0.0); if (uRun.w > 0.0) m.emi += runs(m.col, m.n, 1.0) * ks; m.col *= di; m.coat *= di; m.thin *= di; m.emi += c * vec3(1.0, 0.84, 0.66) * (du * sK * (0.03 + (0.20 * li.x + 0.35 * li.y) * smoothstep(0.02, 0.55, sT))); }` }));
   const bodyG = geoOf('body'), bM = bodyMat(), body = mesh(bodyG, bM);
   yield;
   // ---- the tissue round it, and the ovary's back: the organ's own picture; the older scars drawn on it
-  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: 1744 }, OB = M.obox, OLD = M.old, NO = OLD.length, UP = [.02, .26, .20], mid = o => [o[0] + UP[0], o[1] + UP[1], o[2] + UP[2]];
+  const PIC = { x0: -1.0, top: .610, ppu: 1920 / 2.02, w: 1920, h: MODELS.meta('organ').pic[1] }, OB = M.obox, OLD = M.old, NO = OLD.length, UP = [.02, .26, .20], mid = o => [o[0] + UP[0], o[1] + UP[1], o[2] + UP[2]];
   const bed = mesh(geoOf('bed'), more(FX.solid(set, { uv: true, wrap: .5, thin: .5, coat: 1, defines: { FX_UV: 1 }, uniforms: Object.assign({ uPic: v(MODELS.tex('organ', 'face')), uOldP: v(MODELS.tex('mark', 'old')), uVe: v(MODELS.tex('mark', 'veins')) }, own), head: HEAD + 'varying vec2 vG;\n', move: MOVE(`vG = aP2.xy * ${f5(M.scale)};`), fhead: 'uniform sampler2D uPic, uOldP, uVe;' + SCAR + RUN,
     body: `
   vec3 t = texture2D(uPic, vUv).rgb; vec2 r = vec2(${f5(PIC.x0)} + vUv.x * ${f5(PIC.w / PIC.ppu)}, ${f5(PIC.top)} - vUv.y * ${f5(PIC.h / PIC.ppu)}) * 1.7, uo = vec2((r.x - ${f5(OB.x)}) / ${f5(OB.w)}, (${f5(OB.y)} - r.y) / ${f5(OB.h)}); vec3 o = texture2D(uOldP, uo).rgb;
@@ -97,7 +96,7 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   // the skin round the back: smoother, blood under it, never gray on its shaded side
   float sk = skn; m.emi += m.col * vec3(0.15, 0.080, 0.058) * sk; m.col = mix(m.col, m.col * vec3(1.08, 0.88, 0.80), sk);
   float lit = k * on * mix(0.25, 1.0, smoothstep(0.02, 0.50, tn)), du = smoothstep(0.0, 0.16, uDi), dim = 1.0 - du * 0.74 * (1.0 - 0.80 * lit);
-  if (uRun.w > 0.0) m.emi += runs(m.col, m.n);
+  if (uRun.w > 0.0) m.emi += runs(m.col, m.n, 1.0);
   vec3 c0 = m.col; m.col *= dim; m.coat *= dim * dim; m.thin *= dim; m.emi += c0 * vec3(1.0, 0.84, 0.66) * (lit * du * (0.05 + (0.15 * li.x + 0.35 * li.y) * smoothstep(0.02, 0.55, tn)));` })));
   const c4 = [M.at[0], M.at[1], M.z];
   yield;
@@ -106,12 +105,11 @@ vec2 lits(float a) { float e = uGo - a; return vec2(smoothstep(-0.010, 0.030, e)
   yield;
   // ---- the light itself: a small bright point and a short tail of what it has just passed. Its way runs through the scars, one after another; at the end it lifts off
   // the last and goes out to where the first slide's lamp is lit (LAMP; sets/people.js: the same size and color)
-  const TAIL = 20, LAMP = [-.62, .30, 1.55], WAY = [[c4[0], c4[1], c4[2] + .01, .2, 0], ...OLD], run = FX.glow(set, TAIL, { light: 1, fall: 9, move: 'light = iCol.a; P += normalize(fxEye() - P) * 0.03;', body: 'c = c * 0.55 + vC * vec3(1.0, 0.92, 0.80) * (2.4 * exp2(-q * 260.0) + 0.5 * exp2(-q * 40.0));' });
-  run.frustumCulled = false; run.renderOrder = 49; set.group.add(run); for (let i = 0; i < TAIL; i++) run.at.iCol.set([255, 205, 138, 255], 4 * i);
+  const TAIL = 20, LAMP = [-.62, .30, 1.55], WAY = [[c4[0], c4[1], c4[2] + .01, .2, 0], ...OLD], run = ORGAN.of(set, TAIL), { spline, lin } = ORGAN;
   // where it is at s of its way (a smooth curve through the scars, a little higher between two than over one)
-  const spline = (a, b, c, d, u) => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a))), wayAt = (s, o) => { let i = 0; while (i < NO - 1 && s > WAY[i + 1][4]) i++; const q = k => WAY[clamp(k, 0, NO)], u = clamp((s - q(i)[4]) / (q(i + 1)[4] - q(i)[4]), 0, 1); for (let k = 0; k < 3; k++) o[k] = spline(q(i - 1)[k], q(i)[k], q(i + 1)[k], q(i + 2)[k], u); o[2] += .085 + .05 * Math.sin(Math.PI * u); return o; };
+  const wayAt = (s, o) => { let i = 0; while (i < NO - 1 && s > WAY[i + 1][4]) i++; const q = k => WAY[clamp(k, 0, NO)], u = clamp((s - q(i)[4]) / (q(i + 1)[4] - q(i)[4]), 0, 1); for (let k = 0; k < 3; k++) o[k] = spline(q(i - 1)[k], q(i)[k], q(i + 1)[k], q(i + 2)[k], u); o[2] += .085 + .05 * Math.sin(Math.PI * u); return o; };
   // (the diary's own ramp is eased: undone, so the light goes at one speed from first to last)
-  const lin = u => .5 - Math.sin(Math.asin(1 - 2 * clamp(u, 0, 1)) / 3), goOf = u => (lin(u) - .06) / .88, W0 = [0, 0, 0], W1 = [0, 0, 0];
+  const goOf = u => (lin(u) - .06) / .88, W0 = [0, 0, 0], W1 = [0, 0, 0];
   const lightAt = (d, r, o) => { const g = goOf(d); wayAt(clamp(g, 0, 1), o); if (r > 0) { const e = st(0, 1, r), a = 1 - e; o[0] = lerp(o[0], LAMP[0], e); o[1] = lerp(o[1], LAMP[1], e) + .42 * Math.sin(Math.PI * e) * a; o[2] = lerp(o[2], LAMP[2], st(0, .9, r)) + .5 * Math.sin(Math.PI * e) * a; } return o; };
   const runTo = (d, r) => { const g = goOf(d), k = st(-.06, 0, g); run.visible = own.uRun.value.w > 0; if (!run.visible) return; for (let i = 0; i < TAIL; i++) { const b = i / TAIL, back = i * .0034; if (r > 0) lightAt(1, Math.max(0, r - .009 * i), W1); else wayAt(clamp(g - back, 0, 1), W1); const on = i ? (r > 0 || g - back > 0 ? .26 * (1 - b) ** 1.4 : 0) : 1; run.at.iPos.set([W1[0], W1[1], W1[2], .115 * (i ? .62 - .42 * b : 1)], 4 * i); run.at.iCol[4 * i + 3] = Math.round(255 * .62 * k * on * (i && r > 0 ? 1 - st(.75, 1, r) : 1)); } run.sent(); };
   const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
