@@ -61,7 +61,7 @@ float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q 
       body: `{ vec3 n = normalize(vT); float e = dot(n, uSunD), h = max(vH, 0.0), H = 0.0030, d = exp(-h / H), cs = max(dot(-V, uSunD), 0.0); vec3 b = vec3(0.16, 0.38, 1.0);
         float shade = max(-e, 0.0); shade = shade * shade * 0.5; float lit = smoothstep(shade - 0.004, shade + 0.006, h + 0.004) * smoothstep(-0.30, -0.02, e);   // (behind the edge of night only the high air is still lit)
         vec3 through = exp(-b * d * (1.1 / (max(e, 0.0) + 0.09))), sc = 1.0 - exp(-b * (d * 4.5 + 0.10 * exp(-h / 0.0075))); vec3 c = sc * through * lit * (1.6 + 1.2 * cs * cs + 14.0 * pow(cs, 90.0)) * 1.5;
-        c += vec3(0.20, 0.30, 0.10) * 0.030 * 0.6 * exp(-pow((h - 0.0148) / 0.0030, 2.0)) * smoothstep(0.02, -0.25, e); c *= smoothstep(-0.0010, 0.0004, vH) * uGain.w * vOn * smoothstep(0.05, 0.30, uBall.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR > 0.5 ? max(o.r, max(o.g, o.b)) : 0.85 * max(o.r, max(o.g, o.b))); return; }` });
+        c += vec3(0.20, 0.30, 0.10) * 0.030 * 0.6 * exp(-pow((h - 0.0148) / 0.0030, 2.0)) * smoothstep(0.02, -0.25, e); c *= smoothstep(-0.0010, 0.0004, vH) * uGain.w * vOn * smoothstep(0.22, 0.60, uBall.w); vec3 o = fxFin(c); gl_FragColor = vec4(o, uAR > 0.5 ? max(o.r, max(o.g, o.b)) : 0.85 * max(o.r, max(o.g, o.b))); return; }` });
     const e = new THREE.Mesh(g, m1); e.frustumCulled = false; e.renderOrder = 55; e.name = 'the air'; A.root.add(e); return e; })();
   // ---- the sun itself, only when it stands on the edge
   const NARC = 11, glare = A.glow(3 + 2 * NARC, { light: 1, fall: 5, order: 63 }), Ez = V3(), Eu = V3(), Ev = V3(), Sp = V3(), Lp = V3();   // (and the light it throws along the edge: a row of soft ones on the edge itself, the Earth before their lower halves)
@@ -126,7 +126,7 @@ float eCloud(vec3 g, float bias) { vec2 p = ePlane(normalize(g)), u = eUv(p), q 
     controls: [{ key: 'view', label: T('ctl.europe.view'), options: [['default', T('ctl.europe.v.all')], ['low', T('ctl.europe.v.low')], ['italy', T('ctl.europe.v.italy')], ['sun', T('ctl.europe.v.sun')]] },
       { key: 'show', label: T('ctl.europe.show'), options: [['all', T('ctl.europe.s.all')], ['smoke', T('ctl.europe.s.smoke')], ['none', T('ctl.europe.s.none')]] },
       { key: 'hour', label: T('ctl.europe.hour'), options: [['day', T('ctl.europe.h.day')], ['dawn', T('ctl.europe.h.dawn')], ['night', T('ctl.europe.h.night')]] }],
-    explore(c) { const it = c.view === 'italy' ? 1 : 0, sun = c.view === 'sun' ? 1 : 0; return { europe_sun: c.hour === 'night' ? 0 : c.hour === 'dawn' ? .62 : 1, europe_edge: sun, europe_italy: it, europe_endrin: it, europe_near: it, europe_all: !it && c.show === 'all' ? 1 : 0, europe_smoke: !it && c.show === 'smoke' ? 1 : 0, europe_go: 0 }; },
+    explore(c) { const it = c.view === 'italy' ? 1 : 0, sun = c.view === 'sun' ? 1 : 0; return { europe_sun: c.hour === 'night' ? 0 : c.hour === 'dawn' ? .62 : 1, europe_edge: sun, europe_italy: it, europe_endrin: it, europe_near: it, europe_all: !it && !sun && c.show === 'all' ? 1 : 0, europe_smoke: !it && !sun && c.show === 'smoke' ? 1 : 0, europe_go: 0 }; },
   });
 };
 SETS.europe.prep = ms => MODELS.prep('heroes europe', ms);
