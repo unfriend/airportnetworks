@@ -289,7 +289,7 @@ block('cat', async () => {
         const R = C.debug.OTHERS.get('ada'), g = W.group(), b = C.debug.S.B; return { n: C.state().others, here: !!(R && g && R.K.g.parent === g), fade: R && R.fade, off: R && Math.hypot(R.B.x - b.x - W.side, R.B.z - b.z), yaw: R && Math.abs(Math.sin(R.B.yaw - b.yaw)), up, gap }; };
     });
     if ((await st()).others) bad.push('broken parts brought out ' + (await st()).others);
-    await choose('cat'); await come();
+    await choose('cat'); await come(); await cp.evaluate(() => { HOST.extras.get('cat').debug.S.N.only = 'none'; });   // (it would go and greet its own echo: how two cats meet is collab.mjs --cat's)
     const w = (s, on) => cp.evaluate(([s, on]) => window.__w.with(s, 60, on), [s, on !== false]);
     const a = await w(1.2);
     if (a.n !== 1 || !a.here || !(a.fade > 0.99) || a.off > 0.05 || a.yaw > 0.1) bad.push('it stands: ' + js(a));

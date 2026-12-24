@@ -1,6 +1,7 @@
 // --cat only the cat in a shared room (catRound, v405, also in the main run: a room of its own, one story circle, a page and
 // two pretend AR headsets lined up in it): A calls its cat (extras/cat/), B sees it where A has it in the room, sees it
-// jump and sees it go; nothing of it is a room key, no page error (about half a minute);
+// jump and sees it go; B calls its own, the two cats greet each other nose to nose, on both devices alike; nothing of it is
+// a room key, no page error (about 45 seconds);
 import { base, check, def, open, ready, roomInfo, until } from './head.mjs';
 import { FLOOR, LOCAL, ROOM, SHARED, frameFor, frames, goRoom, xrInstall } from './kit.mjs';
 
@@ -43,7 +44,14 @@ async function catRound() {
     for (let k = 0; k < 14; k++) { await both(60); if (k === 5) await A.evaluate(() => { const b = window.__xr.R.gamepad.buttons[4]; b.pressed = false; b.value = 0; window.__xr.step(); }); up = Math.max(up, ((await theirs()).hips || 0) - h0); }
     await both(1200); const a2 = await mine(), b2 = await theirs();
     check('cat: A\'s jump (A on its right controller) is seen by B, and it is down again where A has it', a2.jumps === 1 && up > 0.15 && gap(a2, b2) < 0.08, J({ up, a2, b2, gap: gap(a2, b2) }));
-    await A.evaluate(() => HOST.extras.stop('test')); await both(2500);
+    // B's cat too: A's asks for a greeting, B's says yes (each is thought for by its own device), and nose meets nose where both see it
+    const saidB = await B.evaluate(() => HOST.extras.start('cat', 'test')), bid = await B.evaluate(() => HOST.collab.id);
+    const pair = (H, id) => H.evaluate(id => { const C = HOST.extras.get('cat'), d = C.debug, N = d.S.N, R = d.OTHERS.get(id); if (!N || !R || !R.B.G.P[0]) return { near: 9 }; const n = B => { const h = B.G.P[d.IX.jaw]; return h; }, a = n(d.S.B), b = n(R.B), s = N.soc; return { near: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), body: Math.hypot(d.S.B.x - R.B.x, d.S.B.z - R.B.z), k: s && s.k, p: s && s.p, ok: s && s.ok, does: N.k, pose: d.S.B.pose, them: R.B.pose }; }, id);
+    for (let k = 0; k < 40 && !(await B.evaluate(() => { const s = HOST.extras.get('cat').state(); return s.does === 'attend' && s.v < 0.02; })); k++) await both(300);
+    for (const H of [A, B]) await H.evaluate(() => { HOST.extras.get('cat').debug.S.N.only = 'greet'; });
+    let m = {}, best = { near: 9 }; for (let k = 0; k < 60 && !(best.near < 0.12); k++) { if (k % 12 === 0) await A.evaluate(id => { const d = HOST.extras.get('cat').debug, N = d.S.N; if (!N.soc) d.ask(N, { id }, 'greet'); }, bid); await both(200); m = { a: await pair(A, bid), b: await pair(B, aid) }; const near = Math.max(m.a.near, m.b.near); if (m.a.k === 'greet' && m.b.k === 'greet' && near < best.near) best = Object.assign({ near }, m); }
+    check('cat: B calls its cat too; the two greet each other, both devices agreeing on it, nose to nose (within 12 cm) on both, and neither stands in the other', saidB === '' && best.near < 0.12 && best.a.ok && best.b.ok && Math.min(best.a.body, best.b.body) > 0.2, J({ saidB, best, m }));
+    await B.evaluate(() => HOST.extras.stop('test')); await A.evaluate(() => HOST.extras.stop('test')); await both(2500);
     const b3 = await theirs(), a3 = await mine(), wrote = Object.keys((await roomInfo(rc)).keys).filter(k => !keys0[k] && /cat/.test(k));
     check('cat: sent home it goes for B too, nothing of it left in the scene; no room key of it, and no page error', b3.none && !b3.left && !a3.shown && !wrote.length && !perr.length, J({ b3, a3: a3.shown, wrote, perr }));
   } finally {
