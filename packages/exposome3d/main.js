@@ -13,6 +13,7 @@ const EXPO_FACTS={facts:{"N":9887,"NN":9764,"G":25579,touches:573673,bap:16470,m
 const EXPO=(()=>{
  const F=typeof EXPO_FACTS!=='undefined'?EXPO_FACTS:require('./facts.js'),once=f=>{let v;return()=>(v===undefined?(v=f()):v);},A=(f,k)=>MODELS.arr(f,k),lines=u=>new TextDecoder().decode(u).split('\n');
  const colours={thread:'#f2c271',dew:'#dcebf5',bap:'#ff8a3c',caffeine:'#8fd3ff',limonene:'#ffe066',pill:'#f4f1ea',des:'#ff7f9f',zea:'#b79bff',ozone:'#79d2ff',asthma:'#ff9d7a',endrin:'#c3e35a',heparin:'#5fd6c2',ee:'#ff9ec4',dye:'#ffc45c',clobazam:'#9aa8ff',blood:'#c23a34',dna:'#e9c48f'};
+ const SPOKEN={2:'#ffa63d',8:'#ff6488',15:'#52e0cf'};
  const FAM2=['#6fc3ee','#5f8fd0','#ff8a3c','#b9bcc4','#f0b357','#f7d98c','#d9745a','#c14f52','#f3e3c8','#b9627d','#8d9a6b','#7a6bb0'];
  const subs=once(()=>{
  const M=MODELS.meta('subs'),g=k=>A('subs',k),label=lines(g('label')),low=label.map(s=>s.toLowerCase()),net=g('net');
@@ -42,7 +43,7 @@ const EXPO=(()=>{
  ozone:{at:[0,.05,.55],r:.13,view:[0,6,2.6,0,0,0]},
  sun:{at:[-.75,.62,-.35],view:[0,10,3.2,0,.1,0]},
  };
- return{facts:F.facts,ids:F.ids,fams:F.fams.map((f,i)=>Object.assign({},f,{col:FAM2[i]})),groups:F.groups,clot:F.clot,countries:F.countries,endrin:F.endrin,shared:F.shared,sharedIx:F.sharedIx,colours,pats:['#ff8a5c','#ffd166','#7fd0c0','#8f9ac4'],subs,genes,web,more,join,lines};
+ return{facts:F.facts,ids:F.ids,fams:F.fams.map((f,i)=>Object.assign({},f,{col:FAM2[i]})),groups:F.groups.map((g,i)=>(SPOKEN[i]?Object.assign({},g,{col:SPOKEN[i]}):g)),clot:F.clot,countries:F.countries,endrin:F.endrin,shared:F.shared,sharedIx:F.sharedIx,colours,pats:['#ff8a5c','#ffd166','#7fd0c0','#8f9ac4'],subs,genes,web,more,join,lines};
 })();
 const FX=(()=>{
  const v1=x=>({value:x}),v3=(x,y,z)=>({value:new THREE.Vector3(x,y,z)}),v4=(x,y,z,w)=>({value:new THREE.Vector4(x,y,z,w)});
@@ -1294,8 +1295,7 @@ const HALL={
  const Q=rnd(5),clay=FX.lin('#b3a184');for(let k=0;k<clumps;k++){const n=16+Math.floor(12*Q()),P=[];for(let j=0;j<n;j++){const a=Q()*6.2832,h=2*Q()-1,r=4.4*Math.cbrt(Q()),s=Math.sqrt(1-h*h);P.push([r*s*Math.cos(a),r*s*Math.sin(a)*.8,r*h]);}const t=.7+.5*Q();yield*draw(M.M+k,n,(j,c)=>P[j][c],()=>16,5,clay.map(v=>v*t));}
  out.px=px;
  const cloud=new Float32Array(4*N),shelf=new Float32Array(4*N),net=new Float32Array(4*N),cell=new Uint16Array(2*N),fam=new Uint8Array(4*N),aux=new Uint8Array(4*N),tone=new Uint8Array(4*N),R=rnd(77),sq=c=>FX.lin(c).map(v=>Math.round(255*Math.sqrt(v)));
- const SPOKEN={2:'#ffa63d',8:'#ff6488',15:'#52e0cf'};
- const FC=EXPO.fams.map(f=>sq(f.col)),GC=EXPO.groups.map((g,i)=>sq(SPOKEN[i]||g.col)),grey=sq('#7d8088'),sorted=Array.from({length:N},(_,i)=>i).sort((a,b)=>{const na=M.at[a]<0?999:M.n[M.at[a]],nb=M.at[b]<0?999:M.n[M.at[b]];return na-nb||a-b;}),by=H.ORDER.map(()=>[]);for(const i of sorted)by[H.ORDER.indexOf(S.fam[i])].push(i);
+ const FC=EXPO.fams.map(f=>sq(f.col)),GC=EXPO.groups.map(g=>sq(g.col)),grey=sq('#7d8088'),sorted=Array.from({length:N},(_,i)=>i).sort((a,b)=>{const na=M.at[a]<0?999:M.n[M.at[a]],nb=M.at[b]<0?999:M.n[M.at[b]];return na-nb||a-b;}),by=H.ORDER.map(()=>[]);for(const i of sorted)by[H.ORDER.indexOf(S.fam[i])].push(i);
  const cols=by.map(L=>Math.max(3,Math.ceil(L.length/H.ROWS))),gap=.022,wide=cols.reduce((a,b)=>a+b)*H.CW+gap*(cols.length+1),bays=[];let s=-wide/2;
  by.forEach((L,k)=>{const a=s+gap,w=cols[k]*H.CW;bays.push([a/H.R,(a+w)/H.R,H.ORDER[k],L.length]);L.forEach((i,j)=>{const row=Math.floor(j/cols[k]),c=j%cols[k],f=(a+(c+.5)*H.CW)/H.R;shelf[4*i]=H.R*Math.sin(f);shelf[4*i+1]=H.Y0-(row+.5)*H.RH;shelf[4*i+2]=.12-H.R*Math.cos(f);shelf[4*i+3]=Math.min(1,.55*(.5+a/wide)+.30*row/H.ROWS+.15*R());});s=a+w;});
  const clear=Object.values(EXPO.join.three).filter(v=>v.r);
@@ -1439,7 +1439,7 @@ float on = smoothstep(0.0, 0.12, uTell.y * 1.1 - ch), l = length(Ta), g = iAux.w
 };
 SETS.hall.prep=ms=>HALL.prep(ms);
 SETS.hall.heavy=true;
-SETS.hall.fit={wall:[0,0,.75,-.30,0,0],net:[0,0,.25,-.15,0,0],g0:[0,0,.35,-.32,0,0],g1:[0,0,.25,-.16,0,0],g2:[0,0,.25,-.12,0,0],four:[0,0,.40,-.20,0,0]};
+SETS.hall.fit={pair:[0,0,.40,-.20,0,0],wall:[0,0,.75,-.30,0,0],net:[0,0,.75,-.24,0,0],g0:[0,0,.35,-.32,0,0],g1:[0,0,.25,-.16,0,0],g2:[0,0,.25,-.12,0,0],four:[0,0,.85,-.22,0,0]};
 SETS.hall.narrow={wall:1.25,net:1.15,four:1.25};
 SETS.entry=K=>{
  const set=K.newSet('entry'),f=FX.of(set),A=STAND(K,set),C=EXPO.colours,J=EXPO.join,M=MODELS.meta('entry'),geo=n=>MODELS.geo('entry',n),g3=()=>new THREE.Group(),V=(...a)=>new THREE.Vector3(...a),V4=(...a)=>({value:new THREE.Vector4(...a)}),F1=v=>({value:v}),PI=Math.PI;
@@ -1774,7 +1774,7 @@ float u = position.y, wide = uTie2.z; p = pYarn(iBead.xyz, iBead.w, iWay2.x, iWa
  });
 };
 SETS.pair.prep=ms=>MODELS.prep('heroes pair',ms);
-SETS.pair.fit={one:[0,0,.05,-.18,0,0],other:[0,0,.10,0,0,0],receptor:[0,0,.15,-.36,0,0],pocket:[0,0,.08,-.26,0,0],inside:[0,0,.08,-.22,0,0],genes:[0,0,.42,-.15,0,0],twist:[0,0,0,-.14,0,0],spin:[0,0,0,-.10,0,0],default:[0,0,.40,-.15,0,0]};
+SETS.pair.fit={join:[0,0,.40,-.20,0,0],one:[0,0,.05,-.18,0,0],other:[0,0,.10,0,0,0],receptor:[0,0,.15,-.36,0,0],pocket:[0,0,.08,-.26,0,0],inside:[0,0,.08,-.22,0,0],genes:[0,0,.42,-.15,0,0],twist:[0,0,0,-.14,0,0],spin:[0,0,0,-.10,0,0],default:[0,0,.40,-.15,0,0]};
 SETS.clot=K=>{
  const set=K.newSet('clot'),f=FX.of(set),A=STAND(K,set),C=EXPO.colours,J=EXPO.join,st=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},mix=(a,b,x)=>a+(b-a)*x,v4=(...a)=>({value:new THREE.Vector4(...a)}),glsl=c=>`vec3(${FX.lin(c).map(v=>v.toFixed(4)).join(', ')})`;
  const M=MODELS.meta('clot'),H=['heparin5','ee','dye','clobazam'].map(k=>MOL.hero(K,set,k)),J4=[J.four.heparin,J.four.ee,J.four.dye,J.four.clobazam];f.gain(1.14,.46,.32,1);f.fog(3.0,.9);
@@ -1868,7 +1868,7 @@ vec3 hh = normalize(vec3(-0.576, 0.613, 0.539) + V); c += vec3(1.0, 0.95, 0.88) 
  });
 };
 SETS.clot.prep=ms=>MODELS.prep('heroes clot clot_brake',ms);
-SETS.clot.fit={join:[0,0,.40,-.20,0,0],mesh:[0,0,.28,-.17,0,0],close:[0,0,0,-.25,0,0],brake:[0,0,.26,-.18,0,0],gene:[0,0,.34,-.04,0,0],new:[0,0,.20,-.23,0,0],default:[0,0,.28,-.17,0,0]};
+SETS.clot.fit={join:[0,0,.85,-.22,0,0],mesh:[0,0,.28,-.17,0,0],close:[0,0,0,-.25,0,0],brake:[0,0,.26,-.18,0,0],gene:[0,0,.34,-.04,0,0],new:[0,0,.20,-.23,0,0],default:[0,0,.28,-.17,0,0]};
 SETS.web=K=>{
  const set=K.newSet('web'),A=STAND(K,set),D=EXPO.web(),P=D.P,J=EXPO.join,C=EXPO.colours,st=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);},mix=(a,b,x)=>a+(b-a)*x,V4=(...a)=>({value:new THREE.Vector4(...a)});
  FX.of(set).gain(1,1,1,1);

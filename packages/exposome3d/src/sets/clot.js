@@ -114,4 +114,4 @@ SETS.clot = K => {
 };
 SETS.clot.prep = ms => MODELS.prep('heroes clot clot_brake', ms);
 // (beside the panel: to the right of it, and a little further off; the shift goes where there is no panel, the distance stays, so it is kept small. join: as the hall has its view "four", which it follows)
-SETS.clot.fit = { join: [0, 0, .40, -.20, 0, 0], mesh: [0, 0, .28, -.17, 0, 0], close: [0, 0, 0, -.25, 0, 0], brake: [0, 0, .26, -.18, 0, 0], gene: [0, 0, .34, -.04, 0, 0], new: [0, 0, .20, -.23, 0, 0], default: [0, 0, .28, -.17, 0, 0] };
+SETS.clot.fit = { join: [0, 0, .85, -.22, 0, 0], mesh: [0, 0, .28, -.17, 0, 0], close: [0, 0, 0, -.25, 0, 0], brake: [0, 0, .26, -.18, 0, 0], gene: [0, 0, .34, -.04, 0, 0], new: [0, 0, .20, -.23, 0, 0], default: [0, 0, .28, -.17, 0, 0] };

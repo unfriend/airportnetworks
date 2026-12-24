@@ -26,9 +26,7 @@ const HALL = {
     out.px = px;
     // ---- where each stands: in the dust, on the shelves
     const cloud = new Float32Array(4 * N), shelf = new Float32Array(4 * N), net = new Float32Array(4 * N), cell = new Uint16Array(2 * N), fam = new Uint8Array(4 * N), aux = new Uint8Array(4 * N), tone = new Uint8Array(4 * N), R = rnd(77), sq = c => FX.lin(c).map(v => Math.round(255 * Math.sqrt(v)));
-    // (the authors' colours, but for the three groups the story lights: two of theirs are greys)
-    const SPOKEN = { 2: '#ffa63d', 8: '#ff6488', 15: '#52e0cf' };
-    const FC = EXPO.fams.map(f => sq(f.col)), GC = EXPO.groups.map((g, i) => sq(SPOKEN[i] || g.col)), grey = sq('#7d8088'), sorted = Array.from({ length: N }, (_, i) => i).sort((a, b) => { const na = M.at[a] < 0 ? 999 : M.n[M.at[a]], nb = M.at[b] < 0 ? 999 : M.n[M.at[b]]; return na - nb || a - b; }), by = H.ORDER.map(() => []); for (const i of sorted) by[H.ORDER.indexOf(S.fam[i])].push(i);
+    const FC = EXPO.fams.map(f => sq(f.col)), GC = EXPO.groups.map(g => sq(g.col)), grey = sq('#7d8088'), sorted = Array.from({ length: N }, (_, i) => i).sort((a, b) => { const na = M.at[a] < 0 ? 999 : M.n[M.at[a]], nb = M.at[b] < 0 ? 999 : M.n[M.at[b]]; return na - nb || a - b; }), by = H.ORDER.map(() => []); for (const i of sorted) by[H.ORDER.indexOf(S.fam[i])].push(i);
     const cols = by.map(L => Math.max(3, Math.ceil(L.length / H.ROWS))), gap = .022, wide = cols.reduce((a, b) => a + b) * H.CW + gap * (cols.length + 1), bays = []; let s = -wide / 2;
     by.forEach((L, k) => { const a = s + gap, w = cols[k] * H.CW; bays.push([a / H.R, (a + w) / H.R, H.ORDER[k], L.length]); L.forEach((i, j) => { const row = Math.floor(j / cols[k]), c = j % cols[k], f = (a + (c + .5) * H.CW) / H.R; shelf[4 * i] = H.R * Math.sin(f); shelf[4 * i + 1] = H.Y0 - (row + .5) * H.RH; shelf[4 * i + 2] = .12 - H.R * Math.cos(f); shelf[4 * i + 3] = Math.min(1, .55 * (.5 + a / wide) + .30 * row / H.ROWS + .15 * R()); }); s = a + w; });
     const clear = Object.values(EXPO.join.three).filter(v => v.r);
@@ -193,5 +191,5 @@ ${WAYS}
 };
 SETS.hall.prep = ms => HALL.prep(ms);
 SETS.hall.heavy = true;
-SETS.hall.fit = { wall: [0, 0, .75, -.30, 0, 0], net: [0, 0, .25, -.15, 0, 0], g0: [0, 0, .35, -.32, 0, 0], g1: [0, 0, .25, -.16, 0, 0], g2: [0, 0, .25, -.12, 0, 0], four: [0, 0, .40, -.20, 0, 0] };
+SETS.hall.fit = { pair: [0, 0, .40, -.20, 0, 0], wall: [0, 0, .75, -.30, 0, 0], net: [0, 0, .75, -.24, 0, 0], g0: [0, 0, .35, -.32, 0, 0], g1: [0, 0, .25, -.16, 0, 0], g2: [0, 0, .25, -.12, 0, 0], four: [0, 0, .85, -.22, 0, 0] };
 SETS.hall.narrow = { wall: 1.25, net: 1.15, four: 1.25 };

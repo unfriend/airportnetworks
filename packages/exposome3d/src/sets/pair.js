@@ -115,4 +115,4 @@ vec3 pYarn(vec3 bead, float seed, float ph, float rho, float u) {
 };
 SETS.pair.prep = ms => MODELS.prep('heroes pair', ms);
 // (beside the panel: to the right of it, and a little further off; the shift goes where there is no panel, the distance stays, so it is kept small. The join's own view stays as the sets on either side have it)
-SETS.pair.fit = { one: [0, 0, .05, -.18, 0, 0], other: [0, 0, .10, 0, 0, 0], receptor: [0, 0, .15, -.36, 0, 0], pocket: [0, 0, .08, -.26, 0, 0], inside: [0, 0, .08, -.22, 0, 0], genes: [0, 0, .42, -.15, 0, 0], twist: [0, 0, 0, -.14, 0, 0], spin: [0, 0, 0, -.10, 0, 0], default: [0, 0, .40, -.15, 0, 0] };
+SETS.pair.fit = { join: [0, 0, .40, -.20, 0, 0], one: [0, 0, .05, -.18, 0, 0], other: [0, 0, .10, 0, 0, 0], receptor: [0, 0, .15, -.36, 0, 0], pocket: [0, 0, .08, -.26, 0, 0], inside: [0, 0, .08, -.22, 0, 0], genes: [0, 0, .42, -.15, 0, 0], twist: [0, 0, 0, -.14, 0, 0], spin: [0, 0, 0, -.10, 0, 0], default: [0, 0, .40, -.15, 0, 0] };

@@ -6,6 +6,8 @@ const EXPO = (() => {
   // the things we follow keep one colour all through the story; threads are gold, dew is the light of a grey morning
   const colours = { thread: '#f2c271', dew: '#dcebf5', bap: '#ff8a3c', caffeine: '#8fd3ff', limonene: '#ffe066', pill: '#f4f1ea', des: '#ff7f9f', zea: '#b79bff', ozone: '#79d2ff', asthma: '#ff9d7a', endrin: '#c3e35a', heparin: '#5fd6c2', ee: '#ff9ec4', dye: '#ffc45c', clobazam: '#9aa8ff', blood: '#c23a34', dna: '#e9c48f' };
   // a chemical family's colour (by its number in fams), a group's (by its number in groups; the rest: grey)
+  // (the groups' colours are the authors', but for the three the story lights: two of theirs are greys)
+  const SPOKEN = { 2: '#ffa63d', 8: '#ff6488', 15: '#52e0cf' };
   const FAM2 = ['#6fc3ee', '#5f8fd0', '#ff8a3c', '#b9bcc4', '#f0b357', '#f7d98c', '#d9745a', '#c14f52', '#f3e3c8', '#b9627d', '#8d9a6b', '#7a6bb0'];
   // substances (data/subs.bin): each by its number, 0 to N - 1; the first NN are in the network
   const subs = once(() => {
@@ -42,6 +44,6 @@ const EXPO = (() => {
     ozone: { at: [0, .05, .55], r: .13, view: [0, 6, 2.6, 0, 0, 0] },     // web -> airway
     sun: { at: [-.75, .62, -.35], view: [0, 10, 3.2, 0, .1, 0] },         // airway -> europe -> table: light low from the left
   };
-  return { facts: F.facts, ids: F.ids, fams: F.fams.map((f, i) => Object.assign({}, f, { col: FAM2[i] })), groups: F.groups, clot: F.clot, countries: F.countries, endrin: F.endrin, shared: F.shared, sharedIx: F.sharedIx, colours, pats: ['#ff8a5c', '#ffd166', '#7fd0c0', '#8f9ac4'], subs, genes, web, more, join, lines };
+  return { facts: F.facts, ids: F.ids, fams: F.fams.map((f, i) => Object.assign({}, f, { col: FAM2[i] })), groups: F.groups.map((g, i) => (SPOKEN[i] ? Object.assign({}, g, { col: SPOKEN[i] }) : g)), clot: F.clot, countries: F.countries, endrin: F.endrin, shared: F.shared, sharedIx: F.sharedIx, colours, pats: ['#ff8a5c', '#ffd166', '#7fd0c0', '#8f9ac4'], subs, genes, web, more, join, lines };
 })();
 if (typeof module !== 'undefined') module.exports = { EXPO };
