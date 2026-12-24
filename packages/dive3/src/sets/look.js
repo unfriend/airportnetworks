@@ -68,9 +68,10 @@ const D3 = (() => {
   // band, but over the opened body, whose lawn ends as the haze closes. AIR: outdoors, how far off
   // (true units from the seat) the air has taken everything: a ground, a tower and a tree may go once they are past it. HERE: from this
   // Z on that distance stays the same in metres (280 m), so the trees round the lawn do not go under because a belly is looked at.
+  // Down at the person that is a round of turf some five metres across the middle, cut clean (PARK_LAWN, park.js): a lawn that ran on to a far soft rim looked like the top of a ball.
   // DUSK: on the way in the evening goes out round the opened belly, as the eye loses a garden when it looks into a lamp: how much of the park's light, its sky and its air is
   // left, from Z to Z. All of it by the one share, so nothing of it is ever seen through anything; it goes by redder and redder, and what is left at last is the medium's own dark. Not in AR: there it is your room
-  const EDGE = [[-.35, .8 * FAR, FAR], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.33], DAY = -.5, NIGHT = -1.2;
+  const EDGE = [[1.2, .8 * FAR, FAR], [.45, 15.5, 18], [-.35, 12, 14.5], [-.7, 14, 30], [-1, 10, 24], [-1.25, 7, 17], [-1.58, 7, 17], [-1.75, .8 * FAR, FAR], [-3.9, .8 * FAR, FAR], [-4.2, 14, 16.5]], AIR = 400, HERE = .15, DUSK = [-.42, -1.33], DAY = -.5, NIGHT = -1.2;
   const v2 = (x, y) => ({ value: new THREE.Vector2(x, y) }), v3 = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), v4 = (x, y, z, w) => ({ value: new THREE.Vector4(x, y, z, w) }), v1 = x => ({ value: x });
   const w1 = w => 1 / (1 + w), wn = w => w / (1 + w);
   const u = {

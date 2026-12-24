@@ -99,11 +99,16 @@ export function whole(P, deep = 0) {
 // fine 0: walls and one lid; 1: the slope to the street, and behind the ridge the yard as a shallow bowl; from 2 on (near the park) the fronts are cut into their houses, each its own height,
 // with fire walls between, back slopes and a sunken yard; 4: chimney stacks
 export function block(B, b, fine, o = {}) { for (const P of whole(b.P)) closed(B, { ...b, P }, fine, o); return B; }
+// (rows as in the strip, city-roofs.mjs)
+const CASTS = [[[[1, 1, 1], 4], [[.84, .74, .72], 4], [[.78, .84, .82], 3], [[1.16, 1.12, 1.02], 1.5], [[1.08, .88, .80], 2]], [[[.98, .97, .93], 4], [[.72, .82, .86], 3], [[1.10, 1.14, 1.08], 2], [[.86, .74, .70], 2], [[.90, 1.0, 1.0], 1.8]],
+  [[[.72, .81, .94], 3], [[.90, .90, .90], 2], [[.64, .98, .82], 1.7], [[1.08, 1.03, .92], 1.4], [[.94, .80, .70], 1.8]], [[[.88, .87, .84], 3], [[.70, .73, .78], 2], [[1.02, .98, .90], 1.4], [[.70, .88, .58], 1.4]]], GRAND = L([['#cfc4a8', 4], ['#d8cfba', 4], ['#c4bba6', 3], ['#c9b48c', 2]]);
+// a small dome gone green, eight sides over a low drum
+function cupola(B, c, y, R, col) { const K = 8, at = (i, q, h) => V([c[0] + q * cos(i * 2 * PI / K), c[1] + q * sin(i * 2 * PI / K)], h), T = [[y, R], [y + 5, R], [y + 5 + .62 * R, .86 * R], [y + 5 + 1.15 * R, .45 * R], [y + 5 + 1.7 * R, .02]]; for (let j = 1; j < T.length; j++) for (let i = 0; i < K; i++) { const [a, p] = T[j - 1], [b, q] = T[j]; B.face(j === T.length - 1 ? [at(i, p, a), at(i + 1, p, a), V(c, b)] : [at(i, p, a), at(i + 1, p, a), at(i + 1, q, b), at(i, q, b)], j > 1 ? COPPER.map(v => v * 1.25) : col, STONE); } }
 function closed(B, b, fine, o) {
-  const r = rng(b.seed), P = b.P, n = P.length, [be, bn] = b.at || [0, 0], out = smooth(1300, 3800, len([be, bn], HEART)), red = (b.old ? .90 : mix(.38, -.02, out)) + .055 * b.red + .75 * QUARTER(be / 620, bn / 620, 3), q0 = r(), row = b.old ? 0 : q0 < red - .55 ? 0 : q0 < red ? 1 : r() < .62 ? 2 : 3, base = o.base || (b.old ? 16.5 : 18.5), H0 = base + (b.old ? 6 : 5) * r(), rise = RIDGE * (b.old ? .92 : .76), lit = () => 0.35 + 0.65 * r(), T = HOUSES[row];
+  const r = rng(b.seed), P = b.P, n = P.length, [be, bn] = b.at || [0, 0], out = smooth(1300, 3800, len([be, bn], HEART)), red = (b.old ? .90 : mix(.38, -.02, out)) + .055 * b.red + .75 * QUARTER(be / 620, bn / 620, 3), q0 = r(), row = b.ring ? (q0 < .74 ? 2 : 1) : b.old ? (q0 < .88 ? 0 : 2) : q0 < clamp(red, .10, .84) ? 1 : r() < .60 ? 2 : 3, H0 = (o.base ? o.base - 2 : b.ring ? 23 : 14.5) + (b.ring ? 5 : 10) * r(), rise = row === 3 ? 1.2 : RIDGE * (row ? .70 + .16 * r() : .86 + .24 * r()), lit = () => 0.35 + 0.65 * r(), T = HOUSES[row];
   const E = P.map((p, i) => { const q = P[(i + 1) % n], l = len(p, q), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; return { p, q, l, u, d: x => (x[1] - p[1]) * u[0] - (x[0] - p[0]) * u[1], t: x => (x[0] - p[0]) * u[0] + (x[1] - p[1]) * u[1] }; });
-  // (two blocks in five have a cast of their own: all of tin gone green, of dark slate, of old pale tile, of brown, of new tile. Out in the later districts they are paler and greyer than in the old middle)
-  const cast = pick([[[1, 1, 1], 9], [[.74, .98, .86], 1.2], [[.70, .76, .84], 2.4], [[1.16, 1.06, .94], 1.8], [[.80, .78, .76], 1.8], [[1.14, .96, .85], 1.8 - 1.4 * out]], r), shade = .80 * (.82 + .34 * r()) * (1 + .12 * out), tint = (k = .10) => { const f = shade * (1 + k * (2 * r() - 1)), w = .06 * (2 * r() - 1); return [clamp(f * cast[0] * (1 + w)), clamp(f * cast[1]), clamp(f * cast[2] * (1 - w))]; }, wall = wallOf(b, r); let s = 0, high = null; const first = {};
+  // (whole blocks have a cast of their own, by their age: the old town dark red, wine and brown; the streets round it tile red, brown or old pale tile; the great houses slate blue, tin gone green, pale zinc; the new ones gravel, or green)
+  const cast = pick(CASTS[row], r), shade = .80 * (.82 + .34 * r()) * (1 + .12 * out), tint = (k = .10) => { const f = shade * (1 + k * (2 * r() - 1)), w = .06 * (2 * r() - 1); return [clamp(f * cast[0] * (1 + w)), clamp(f * cast[1]), clamp(f * cast[2] * (1 - w))]; }, wall = b.ring ? vary(pick(GRAND, r), r, .08) : wallOf(b, r); let s = 0, high = null; const first = {};
   E.forEach((e, i) => {
     let F = P; for (let j = 0; j < n && F.length > 2; j++) if (j !== i) F = clip(F, x => E[j].d(x) - e.d(x)); if (F.length < 3) return;
     // which houses of the row stand along it: from one on, as many as make up its length
@@ -115,7 +120,7 @@ function closed(B, b, fine, o) {
     }
     const cut = [0]; { let a = 0; for (let m = 0; m < k; m++) { const h = T[(from + m) % T.length]; a += h[1] - h[0]; cut.push(min(1, a / sum)); } cut[k] = 1; } const back = 2 * RIDGE, low = H0 * .52;
     let was = high; for (let m = 0; m < k; m++) {
-      const t0 = cut[m] * e.l, t1 = cut[m + 1] * e.l, h = m === 0 && was ? was : { H: H0 + 1.5 * (floor(4 * r()) - 1.5) + .3 * r(), w: wallOf(b, r), c: tint(.14), lit: lit() }; if (i === n - 1 && m === k - 1 && first.H) Object.assign(h, first); if (!first.H) Object.assign(first, h); const H = h.H, R = H + rise;
+      const t0 = cut[m] * e.l, t1 = cut[m + 1] * e.l, h = m === 0 && was ? was : { H: H0 + (row ? 1.6 : 2.3) * (floor(4 * r()) - 1.5) + .4 * r(), w: b.ring ? wall : wallOf(b, r), c: tint(.10), lit: lit() }; if (i === n - 1 && m === k - 1 && first.H) Object.assign(h, first); if (!first.H) Object.assign(first, h); const H = h.H, R = H + rise;
       const at = t => [e.p[0] + e.u[0] * t, e.p[1] + e.u[1] * t], G = clip(clip(F, x => e.t(x) - (m ? t0 : -99)), x => (m === k - 1 ? 9999 : t1) - e.t(x)); front(at(t0), at(t1), 0, H, H, h.w, h.lit);
       lay(clip(G, x => RIDGE - e.d(x)), d => H + rise * d / RIDGE, h.c); const S = tidy(clip(clip(G, x => e.d(x) - RIDGE), x => back - e.d(x))); if (S) { lay(S, d => R - rise * (d - RIDGE) / RIDGE, h.c); const L = fine < 3 ? [] : S.filter(x => e.d(x) > back - .3).sort((x, y) => e.t(x) - e.t(y)); if (L.length > 1) { const x = L[0], y = L[L.length - 1]; B.face([V(y, low), V(x, low), V(x, H), V(y, H)], h.w.map(v => v * .62), WALL, { uv: [[0, low], [len(x, y), low], [len(x, y), H], [0, H]], lit: h.lit * .7 }); } }
       // (the bare fire wall where a house stands over its neighbour)
@@ -125,6 +130,8 @@ function closed(B, b, fine, o) {
     }
     high = was; lay(clip(clip(F, x => e.d(x) - back), x => DEEP - e.d(x)), () => low, tint()); if (fine > 3 && i === b.seed % n && b.seed % 4 === 0) spire(B, [e.p[0] + (e.u[0] - e.u[1]) * 3.4, e.p[1] + (e.u[1] + e.u[0]) * 3.4], first.H || H0, { w: wall, c: COPPER }, b);
   });
+  // (a green dome over the front of one in three of the great houses along the ring)
+  if (b.ring && b.seed % 3 === 0) { const e = E.reduce((a, c) => (c.l > a.l ? c : a)), x = e.l / 2, m = [e.p[0] + e.u[0] * x - e.u[1] * RIDGE, e.p[1] + e.u[1] * x + e.u[0] * RIDGE]; if (e.l > 34) cupola(B, m, H0 + rise - 3, 6.5 + 2.5 * r(), wall); }
   // what lies deeper than the strip: a garden's crowns, or a hall's flat roof
   let C = P; for (const e of E) { C = clip(C, x => e.d(x) - DEEP); if (C.length < 3) return B; } C = tidy(C); if (C && area(C) > 40) { const y = fine === 0 ? H0 + 1.5 : fine === 1 ? H0 + rise - .30 * (DEEP - RIDGE) : H0 * .52; if (r() < .72) B.face(C.map(p => V(p, y)), [.040, .066, .026], LEAF, { nrm: [0, 1, 0] }); else B.face(C.map(p => V(p, y)), vary(pick(HALL, r), r, .2), FLAT); } return B;
 }

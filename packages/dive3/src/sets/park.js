@@ -34,7 +34,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   if (k.z < 0.0) { vUv.x += vKind.x > 2.5 ? 0.25 : 0.5; p *= vec3(0.85, 0.7, 0.85); }   // (a card of grass that is clover: the same card, other cells of the picture)
   p.xz *= 1.0 + 0.10 * k.x * sin(a * 7.0) + uWind.w * sin(p.y * uWind.z + a + vec2(0.0, 1.7));
 #ifdef D3_CROWD
-  if (uWind.w == 0.0) { float b = smoothstep(0.0, 0.3, iWin.x - uZ); p *= b; }   // (what grows on the lawn comes up out of it; a tree that changes its level does not)
+  if (uWind.w == 0.0) { vec3 o = (uDraw * vec4(at.xyz, 1.0)).xyz; float b = smoothstep(0.0, 0.3, iWin.x - uZ) * smoothstep(0.70, 0.95, uEdge.x - dot(o, o) * uEdge.y); p *= b; }   // (what grows on the lawn comes up out of it, and in AR sinks back before the lawn ends; a tree that changes its level does not)
 #endif
   float g = sin(uT * 0.9 - a * 0.11 + p.y * 0.05), f = sin(uT * 2.3 + a + dot(p, vec3(1.7, 0.9, 1.3)));
   p.xz += vKind.w * (uWind.x * (0.6 + 0.4 * g) * vec2(0.9, 0.3) * g + uWind.y * f * vec2(0.5, 0.8));
@@ -82,6 +82,7 @@ void d3Body(inout Surf s, vec3 L) {
   vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); vec2 q = L.xz * uLie.x; vec3 f = texture2D(uTurf, q).rgb; float g = texture2D(uTurf, q * uLie.z).a, w, t = uLie.y * s.wet, e = clamp(10.0 * c.g / c.r - 8.6, 0.0, 1.0); vec4 k = texture2D(uTuft, q * 2.2);
   w = clamp(50.0 * (0.46 * c.g - c.r) + k.a + g - 0.5, 0.0, 1.0); c.r += 0.034 * w; f = mix(f, k.rgb, w); f.r *= 0.80 + 0.40 * g;   // (e: trodden earth is a good deal redder than green: no turf there, small stones, which are the clover's leaves in grey. Clover: where the lawn has less red than any grass; at a patch's edge its tall leaves first)
   s.alb = mix(s.alb, c.rgb, s.thin) * (mix(vec3(1.6 * k.a - 0.07), f * (8.0 * g - 2.0), e) * t + (1.0 - t)); s.sun = mix(s.sun, c.a * mix(1.0, s.rough, uBorn), s.thin);
+  d3Hz.y = mix(mix(d3Hz.y, clamp(9.0 * d3Hz.y - 6.6, 0.0, 1.0), uLie.y), clamp(16.0 * d3Hz.y - 7.5 + 7.0 * (g - 0.5), 0.0, 1.0), s.thin);   // (in AR the turf ends in a clean cut, ragged by its tussocks, and in no mist; who lies or stands on it is gone just before)
 }
 `;
 // the picture of leaves, for whatever has a body that asks for it (null until the files are in); the wind: how far a tree's top sways (m), its leaves, how lumpy
@@ -114,7 +115,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
     float w = abs((viewMatrix * (uRootW * vec4(c, 1.0))).z) / (length(A[0]) * uPx * projectionMatrix[1][1]), f = smoothstep(0.03, 0.18, w);
     if (uSlim.w > 1.5) { float h = 9.0 * length(e.xz) / (length(e) * w), g = smoothstep(0.9, 1.9, w), o = 1.0 - smoothstep(0.2, 0.6, n.y); vCol.rgb *= mix(1.0, 0.16 / max(dot(vCol.rgb, vec3(0.3, 0.5, 0.2)), 0.01), 0.85 * g); vCol.rgb = mix(vCol.rgb, uSlim.rgb, mix(0.08 * g, 0.7 * (1.0 - smoothstep(2.0, 9.0, h)), o)); }
     else if (vBake.z > 0.5) vCol.a = mix(vCol.a, 0.70, f);
-    else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.30, 0.25, 0.20)), uSlim.rgb, 0.70 * f); }   // (what lies flat a little higher: its own shadow on it is a finger off, too near to tell from there)
+    else { p.xz += n.xz * clamp(w - 0.07, 0.0, 0.16); p.y += (0.1 + 0.2 * step(0.9995, n.y)) * w; vCol.rgb = mix(clamp(vCol.rgb, vec3(0.045), vec3(0.62, 0.56, 0.48)), uSlim.rgb, 0.34 * f); }   // (what lies flat a little higher: its own shadow on it is a finger off, too near to tell from there)
   }
 }`;
 // (P0's place: from 632 m west and 688 m north, 1640 by 1366.7 m: park-ground.mjs; P1 and P2 lie about the spot, `wide` metres)

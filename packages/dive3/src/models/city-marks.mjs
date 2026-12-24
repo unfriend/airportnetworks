@@ -31,9 +31,9 @@ export function cathedral() {   // x: from the west front (-) to the choir (+); 
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = x0 + 9 + i * 11.4; if (x > 6 && x < 22) continue; box(B, x, s * (half + 1.2), 1.8, 2.8, 0, H - 2, ASH, { top: STONE }); spike(B, x, s * (half + 1.2), H - 2, 1.5, 8, ASH);
     // (its steep gables along the eaves)
     const g = x + 5.7; if (i < 5 && !(g > 6 && g < 22)) B.face([V([g - s * -4.6, s * (half + .1)], H - .1), V([g + s * -4.6, s * (half + .1)], H - .1), V([g, s * (half + .1)], H + 9)].reverse(), W, STONE); }
-  // the great roof: zigzags of white, green and gold tiles on dark ones, from the eaves to the ridge
-  const cols = ['#3f4f4d', '#d8d6c4', '#4f8a72', '#bda257'].map(lin);
-  for (const s of [-1, 1]) { const at = (u, v) => V([mix(x0, x1, u), s * half * (1 - v)], H + up * v), K = 5, R = 4, N = (l => [0, half / l, -s * up / l])(hypot(half, up)); for (let r = -1; r < R; r++) for (let k = 0; k < 2 * K; k++) { const u0 = k / 2 / K, u1 = (k + 1) / 2 / K, a = r + (k % 2 ? 1 : 0), b = r + (k % 2 ? 0 : 1), q = v => max(0, min(1, v / R)), F = [at(u0, q(a)), at(u1, q(b)), at(u1, q(b + 1)), at(u0, q(a + 1))]; const c = cols[[0, 1, 2, 0, 3][(r + 1) % 5]]; B.face(s < 0 ? F : F.reverse(), c, STONE, { nrm: N }); } }
+  // the great roof: zigzags of white, green and gold tiles on dark ones, from the eaves to the ridge; four teeth and three bands of them, wider than the real ones, so that one knows them from the air
+  const cols = ['#24332f', '#efe9d2', '#3f9a7c', '#e0b248'].map(lin);
+  for (const s of [-1, 1]) { const at = (u, v) => V([mix(x0, x1, u), s * half * (1 - v)], H + up * v), K = 4, R = 3.4, N = (l => [0, half / l, -s * up / l])(hypot(half, up)); for (let r = -1; r < R; r++) for (let k = 0; k < 2 * K; k++) { const u0 = k / 2 / K, u1 = (k + 1) / 2 / K, a = r + (k % 2 ? 1 : 0), b = r + (k % 2 ? 0 : 1), q = v => max(0, min(1, v / R)), F = [at(u0, q(a)), at(u1, q(b)), at(u1, q(b + 1)), at(u0, q(a + 1))]; if (q(a) === q(a + 1) && q(b) === q(b + 1)) continue; B.face(s < 0 ? F : F.reverse(), cols[(r + 5) % 4], STONE, { nrm: N }); } }
   B.face([V([x0, half], H), V([x0, -half], H), V([x0, 0], H + up)], W, STONE).face([V([x1, -half], H), V([x1, half], H), V([x1, 0], H + up)], W.map(v => v * .9), STONE);
   // the choir, lower, hipped to the east
   const C = [[x1, -15], [x2 - 11, -15], [x2, -7], [x2, 7], [x2 - 11, 15], [x1, 15]]; prism(B, C, 0, 21, W, { lid: false }); const r0 = V([x1, 0], 48), r1 = V([x2 - 13, 0], 48), e = C.map(c => V(c, 21)), cr = lin('#5d6f62'), cg = lin('#a8924e');
