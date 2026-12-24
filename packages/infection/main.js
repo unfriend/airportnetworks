@@ -295,7 +295,7 @@ const WAY=({C,CHI,face,ground,at,UM,NM})=>[
  [381.92,CHI.map((v,i)=>.5*C[i]+.25*v),5500000,face(26,-32)],
  [384.74,C,8300000,face(24,-5)],
 ];
-const TEMPO=[[0,''],[37.23,'days'],[65.54,'week'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[369.15,'week'],[376.55,'']];
+const TEMPO=[[0,''],[37.23,'days'],[53.37,''],[65.54,'week'],[77.04,''],[103.67,'life'],[149.45,''],[155.59,'slow'],[177.13,'half'],[202.04,'half'],[221.32,'minute'],[261.79,'ten'],[279.85,''],[302.45,'minute'],[312.1,'hours'],[322.1,'life'],[330.95,''],[345.14,'hours'],[352.41,''],[354.55,'life'],[361.64,''],[369.15,'week'],[376.55,'']];
 const STOPS={"globe":46.87,"map":70.81,"vienna":89.93,"hall":114.58,"nose":141.16,"lawn":167.8,"door":202.95,"ride":227.68,"nucleus":299.54,"ring":317.1};
 const MARK={"sugar":201.13,"gulp":219.11,"gate":270.42,"out":299.88,"again":327.68,"back":53.37,"front":64.63,"fold":73.4,"fly":80.08,"snap":381.83,"wave":35.23,"seed":16.02,"bare":56.1,"net":280.22};
 const WORLD=(()=>{
@@ -2777,7 +2777,7 @@ void main() {
 float x = vS.y;
 if (uEnd.x < 0.5) { float b = vS.w - vS.x, been = smoothstep(-0.002, 0.004, b), a = vS.z * uA * (exp(-x * x * 0.75) * mix(0.22, 0.45 + 0.5 * exp(-b * 9.0), been) + exp(-x * x * 0.10) * 0.16 * been); if (a < 0.004) discard; gl_FragColor = laid(mix(vec3(1.0, 0.78, 0.6), uCar * 1.5 + 0.12, been), a); return; }
 
-float t = uEnd.y, grown = smoothstep(0.0, 0.03, vS.z * 1.05 - vS.x), swell = t > -1.09 ? exp(-3.0 * (t + 1.09)) : 0.0; if (t > 0.0 && vZ.x > 0.5 - 0.0046 && vZ.x < 0.5 + 0.0046) discard;
+float t = uEnd.y, grown = smoothstep(0.0, 0.03, vS.z * 1.05 - vS.x), swell = smoothstep(-1.15, -0.90, t) * exp(-2.6 * max(t + 0.90, 0.0)); if (t > 0.0 && vZ.x > 0.5 - 0.0046 && vZ.x < 0.5 + 0.0046) discard;
 float cap = t > 0.0 ? smoothstep(0.0, 0.05, vZ.y) : 1.0, a = (exp(-x * x * 0.32) + (0.20 + 0.20 * swell) * cap * exp(-x * x * 0.022)) * grown * (1.0 - smoothstep(0.72, 1.0, vZ.w * step(0.0, t)) ); vec3 c = uCar * (1.35 + 0.8 * swell) + 0.10 + 0.25 * exp(-x * x * 1.2);
 float b = uEnd.w - vS.x, p = t < 0.0 && b > -0.05 ? (b > 0.0 ? exp(-b * 26.0) : exp(-b * b * 9000.0)) * smoothstep(0.0, 0.02, uEnd.w) : 0.0; c = mix(c, vec3(2.6, 1.9, 1.8), p * exp(-x * x * 0.10)); a = max(a, p * exp(-x * x * 0.07));
 float raw = t > 0.0 ? exp(-vZ.y * 32.0) * exp(-1.6 * t) * exp(-x * x * 0.10) : 0.0; c = mix(c, uShut * 2.2 + 0.3, raw); a *= 1.0 + 0.6 * raw; a = min(a, 1.0) * uA; if (a < 0.004) discard; gl_FragColor = shone(c, a, 0.7);
@@ -2954,10 +2954,10 @@ varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2
  if(at>MARK.gate){const w=S.globe_dawn,d=WORLD.dir(-22.5,154-12*Math.min(1,w/.4)-92*Math.max(0,(w-.4)/.6));sun.set(d[0],d[1],d[2]);}
  sky.night=.9-.62*(at>MARK.gate?sm(.40,.95,S.globe_dawn):0);
  uSunL.value.copy(sun);lonlat(sun);
- const eve=sm(0,.55,flat);uFlat.value.set(flat,1-Math.min(1,4*flat),eve,flat>0?1:0);if(flat>0)ROLL.table(flat,SHEET);sky.flat=flat;sky.eve=eve;sky.sheet=SHEET;sky.up=1-sm(.04,.62,fold);
- uTown.value.set((1-sm(.02,.55,fold))*(1-.35*S.globe_net),sm(0,.6,fold),at<MARK.wave||at>MARK.gate?1-sm(5.65,6.1,L.lw):1-sm(6.0,6.45,L.lw),0);sky.lamps=(1-.85*sm(.02,.55,fold))*(at<MARK.wave?1-.72*uTown.value.z:1);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}planet.update(sky,t);
+ const eve=sm(0,.55,flat);uFlat.value.set(flat,1-Math.min(1,4*flat),eve,flat>0?1:0);if(flat>0)ROLL.table(flat,SHEET);sky.flat=flat;sky.eve=eve;sky.sheet=SHEET;const come=at<MARK.wave?sm(4.9,5.5,L.lw):1;sky.up=(1-sm(.04,.62,fold))*come;
+ uTown.value.set(come*(1-sm(.02,.55,fold))*(1-.35*S.globe_net),sm(0,.6,fold),at<MARK.wave||at>MARK.gate?1-sm(5.65,6.1,L.lw):1-sm(6.0,6.45,L.lw),0);sky.lamps=(1-.85*sm(.02,.55,fold))*(at<MARK.wave?1-.72*uTown.value.z:1);{const few=sm(.5,1,S.globe_net)*sm(6.6,6.75,L.lw);uTown.value.w=few;lamps.geometry.instanceCount=uTown.value.z>.01?lamps.geometry.userData.all:few>.999?FEW:FARL;}planet.update(sky,t);
  uDay.value.set(S.globe_day,S.globe_cut,at>MARK.gate?1-s01(S.globe_one*1.4):at>MARK.fold?sm(.55,1,fold):1,sm(-1,0,S.globe_day));uFold.value.set(fold,(S.globe_day-LAG)/PACE/FAR,.16*sm(.96,1,fold)*s01(S.globe_day*.2),Math.min(1,.84/k));{const c=at-MARK.snap;uEnd.value.set(at>MARK.gate?1:0,c,t,.5*sm(-3.6,0,c-.0));snap.visible=at>MARK.gate&&c>-.17&&c<2;}uNet.value.set(S.globe_net,S.globe_one,at>MARK.gate?sm(6.03,6.3,L.lw):sm(5.75,6.35,L.lw),S.globe_plane);uClock.value=t;
- lamps.visible=uTown.value.x>.01;uTown1.value.set(1,0,uTown.value.z,0);streets.visible=at<MARK.wave&&uTown.value.z>.01;planes.visible=S.globe_net>.3&&flat<.4&&S.globe_one<.995&&uNet.value.z>.01;one.visible=S.globe_one>.01&&at<MARK.snap+1.4;jet.visible=one.visible&&at<MARK.gate;rings.visible=flat>.02;words.visible=flat>.7;stars.visible=L.lw>5.6;for(const w of wires){w.visible=S.globe_net>.01&&uNet.value.z>.01&&(S.globe_one<.995||flat>0);const n=w.geometry.userData;w.geometry.instanceCount=flat>.99?n.tree:n.all;}spots.visible=uNet.value.z>.01;
+ lamps.visible=uTown.value.x>.01;uTown1.value.set(come,0,uTown.value.z,0);streets.visible=at<MARK.wave&&uTown.value.z>.01;planes.visible=S.globe_net>.3&&flat<.4&&S.globe_one<.995&&uNet.value.z>.01;one.visible=S.globe_one>.01&&at<MARK.snap+1.4;jet.visible=one.visible&&at<MARK.gate;rings.visible=flat>.02;words.visible=flat>.7;stars.visible=L.lw>5.6;for(const w of wires){w.visible=S.globe_net>.01&&uNet.value.z>.01&&(S.globe_one<.995||flat>0);const n=w.geometry.userData;w.geometry.instanceCount=flat>.99?n.tree:n.all;}spots.visible=uNet.value.z>.01;
  {const a=sun,v=uSunV.value;_s.copy(a).applyQuaternion(q);v.set(_s.x,_s.y,_s.z,at>MARK.snap&&_s.z<-.5?1:0);flash.visible=v.w>0;if(v.w>0){set.group.localToWorld(_s.copy(G.position));uGlobe.value.set(_s.x,_s.y,_s.z,k*1.004*set.group.getWorldScale(_m).x);}}
  now.S=S;now.t=at;for(const m of marks)m(S,at);leaders.visible=flat>.5&&at<MARK.gate;
  },anchors,labels,cam:{default:[0,0,3.6,0,0,0]}});

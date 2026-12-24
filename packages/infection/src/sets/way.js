@@ -96,7 +96,7 @@ const WAY = ({ C, CHI, face, ground, at, UM, NM }) => [
   [384.74, C, 8300000, face(24, -5)],   // cut.last +12
 ];
 // how fast time runs, from when
-const TEMPO = [[0, ''], [37.23, 'days'], [65.54, 'week'], [77.04, ''], [103.67, 'life'], [149.45, ''], [155.59, 'slow'], [177.13, 'half'], [202.04, 'half'], [221.32, 'minute'], [261.79, 'ten'], [279.85, ''], [302.45, 'minute'], [312.1, 'hours'], [322.1, 'life'], [330.95, ''], [345.14, 'hours'], [352.41, ''], [354.55, 'life'], [361.64, ''], [369.15, 'week'], [376.55, '']];
+const TEMPO = [[0, ''], [37.23, 'days'], [53.37, ''], [65.54, 'week'], [77.04, ''], [103.67, 'life'], [149.45, ''], [155.59, 'slow'], [177.13, 'half'], [202.04, 'half'], [221.32, 'minute'], [261.79, 'ten'], [279.85, ''], [302.45, 'minute'], [312.1, 'hours'], [322.1, 'life'], [330.95, ''], [345.14, 'hours'], [352.41, ''], [354.55, 'life'], [361.64, ''], [369.15, 'week'], [376.55, '']];
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
