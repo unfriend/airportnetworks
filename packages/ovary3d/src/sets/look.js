@@ -585,7 +585,7 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
   function mix(sets, between = 1) {
     let sum = 0, a1 = 0, a2 = 0, first = null; W.fill(0);
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a > a1) { a2 = a1; a1 = a; first = s; } else if (a > a2) a2 = a; }
-    u.uJoin.value = Math.min(1, Math.max(a2 / .3, (1 - a1) / .3));   // (1 while two sets hand over or one comes out of the light: the lens then draws no shade round things that are hardly there)
+    u.uJoin.value = Math.min(1, Math.max(a2 / .3, (1 - a1) / .3, first && first.join || 0));   // (1 while two sets hand over or one comes out of the light: the lens then draws no shade round things that are hardly there)
     for (const k in sets) { const s = sets[k], f = s.fx; if (!f || !s.group.visible) continue; const o = s === first ? a2 : a1, x = Math.max(0, 1 - o / .5) * Math.min(1, Math.max(0, (s.uA.value - .35) / .6)); f.uOther.value = o; f.uAlone.value = x * x * (3 - 2 * x); }
     for (const k in sets) { const s = sets[k], a = s.group.visible ? s.uA.value : 0; if (a <= .003) continue; const r = s.mood ? moodOf(s.mood) : BASE; sum += a; for (let i = 0; i < 11; i++) W[i] += a * r[i]; }
     if (sum < .05) { const k = .05 - sum; sum = .05; for (let i = 0; i < 11; i++) W[i] += k * BASE[i]; }

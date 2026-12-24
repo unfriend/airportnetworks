@@ -133,14 +133,14 @@ void main() {
   CELL_MOVE
   mat4 W = uSI * modelMatrix; float s = length(W[0].xyz); ra *= s; rb *= s; P = (W * vec4(P, 1.0)).xyz; ax = normalize(mat3(W) * ax);
   vec3 eye = fxEye(), E = eye - P; float d = length(E); vec3 F = E / max(d, 1e-4), X = ax - F * dot(ax, F); float ls = length(X); X = ls > 1e-3 ? X / ls : normalize(cross(vec3(0.0, 1.0, 0.0), F) + vec3(1e-5, 0.0, 0.0)); vec3 Y = cross(F, X);   // (the card lies along the cell, and is no longer or wider than it looks from here)
-  float big = max(ra, rb) * 1.12, px = fxWide(fxClip(P)); vPxr = ra / px; vec2 hs = max(1.12 * vec2(sqrt(mix(ra * ra, rb * rb, min(ls * ls, 1.0))), ra), vec2(px)); big = max(big, px);
-  vec2 c = position.xy * hs * min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) * (1.0 + 0.7 * px / hs);
+  float big = max(ra, rb) * 1.12, px = fxWide(fxClip(P)); vPxr = ra / px; vec2 hs = 1.12 * vec2(sqrt(mix(ra * ra, rb * rb, min(ls * ls, 1.0))), ra);   // (and half a pixel round it for its soft edge, no more: thousands of cells are a pixel or two wide, and the card's empty rim costs too)
+  vec2 c = position.xy * (hs * min(1.0 / sqrt(max(1.0 - big * big / (d * d), 0.05)), 2.0) + 0.55 * px);
   vec3 q = X * c.x + Y * c.y, D = q - E; float k = ra / rb - 1.0;
   vO = (E + ax * dot(E, ax) * k) / ra; vD = (D + ax * dot(D, ax) * k) / ra; vec3 l = uLit.xyz; vLL = (l + ax * dot(l, ax) * k); vK = k; vAx = ax; vS = S; vCol = col; vNu = iC.a; vN0 = F;
   CELL_BACK vOn = uA * mix(1.0, fxFog(d), uFogK.z) * on;
   CELL_LAST
   vec4 c1 = fxClip(P + q), c2 = fxClip(P + F * min(ra * 0.8 + uAhead, 0.5 * d)); c1.z = c2.z / c2.w * c1.w;
-  gl_Position = on > 0.002 && ra > 1e-5 ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = on > 0.002 && ra > 0.10 * px ? c1 : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
   const FC = `
 precision highp sampler3D;

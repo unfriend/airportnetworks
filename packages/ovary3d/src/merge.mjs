@@ -155,7 +155,7 @@ function finish(M, n, P) {
 
 // the groups worth making: again and again the two that save most, while the merged text takes a driver no longer than `cap` ms (a halt a wearer does not feel) and nobody carries a text much
 // longer than its own (the longer a text, the more of a card's registers it holds, and the fewer pixels are worked on at once: the backdrop, over the whole picture, stays short). -> lists of numbers
-export function groups(T, { cap = 95, cost, ops, far = [2.5, 120, 3, 800] }) {
+export function groups(T, { cap = 106, cost, ops, far = [2.5, 120, 3, 800] }) {
   const own = T.map(t => t.map(x => ops(x).o)), memo = new Map(); let G = T.map((t, i) => ({ l: [i], ms: cost(t) }));
   const pair = (a, b) => { const l = [...a.l, ...b.l], k = l.join(); if (!memo.has(k)) { const r = merge(l.map(i => T[i])); let g = null; if (r) { const o = r.t.map(x => ops(x).o); if (l.every(i => o[1] <= Math.max(far[0] * own[i][1], own[i][1] + far[1]) && o[0] <= Math.max(far[2] * own[i][0], own[i][0] + far[3]))) g = { l, ms: cost(r.t), r }; } memo.set(k, g); } return memo.get(k); };
   for (;;) { let best = null; for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const g = pair(G[i], G[j]); if (!g || g.ms > Math.max(cap, G[i].ms, G[j].ms)) continue; const s = G[i].ms + G[j].ms - g.ms; if (s > 3 && (!best || s > best.s)) best = { s, i, j, g }; } if (!best) return G; G = G.filter((_, i) => i !== best.i && i !== best.j).concat(best.g); }
