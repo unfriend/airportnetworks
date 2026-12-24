@@ -17,7 +17,7 @@ const SCALE = {
 };
 // the landmarks: the key of its name (text.json, mark.*), its size in metres
 let SCALE_MARKS = null, SCALE_NAMES = null, TEMPI = null, RULER = null;   // (made as the load asks for them: the words are not read yet when this file runs)
-const scaleMarks = () => [['earth', 12.742e6], ['hop', 7.6e6], ['vienna', 3e4], ['fog', 300], ['plane', 64], ['person', 1.7], ['nose', .05], ['spit', 2e-5], ['cell', 9e-6], ['hair', 6.5e-6], ['virus', 1.2e-7], ['hook', 1.35e-8]].map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
+const scaleMarks = () => [['earth', 12.742e6], ['hop', 7.6e6], ['vienna', 3e4], ['fog', 300], ['plane', 64], ['person', 1.7], ['nose', .05], ['spit', 2e-5], ['cell', 9e-6], ['virus', 1.2e-7], ['hook', 1.35e-8]].map(([k, m]) => ({ key: k, name: T('mark.' + k), L: Math.log10(m), size: scaleRound(m) }));
 function scaleRound(m) {
   const u = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, '\u00b5m'], [1e-9, 'nm']].find(x => m >= x[0] * .999), v = m / u[0]; return num(+v.toPrecision(v >= 1000 ? 3 : 2) >= 100 ? Math.round(+v.toPrecision(v >= 1000 ? 3 : 2)) : 0) === '0' ? +v.toPrecision(2) + ' ' + u[1] : num(+v.toPrecision(v >= 1000 ? 3 : 2)) + ' ' + u[1];
 }
@@ -39,6 +39,12 @@ function scaleNames(Z) {
 }
 // how fast time runs: [story second from which it holds, its words' key ('': none)], by the score (sets/way.js, TEMPO)
 const scaleTempi = () => [...new Set(TEMPO.map(p => p[1]).filter(Boolean))].map(k => ({ key: k, text: T('pace.' + k) }));
+// how much of it shows: no ruler where nothing has a length (the map folded by days, the net of proteins); on a page the ladder stands in the picture, so it comes as the scale changes and goes
+// once it stands still
+const scaleOn = (t, v, xr) => {
+  const out = (a, b) => Math.min(scaleSs(t, a, a + 1.2), 1 - scaleSs(t, b - 1.2, b)), d = 1 - Math.max(out(MARK.bare, MARK.fly + 2), out(MARK.net, MARK.out)), at = s => TRIP.rawAt(t + s).lw, a = at(-1.6), b = at(-.4), c = at(.9);
+  return v.set(d, xr ? d : d * scaleSs(Math.abs(b - a) + Math.abs(c - b), .1, .4));
+};
 function clockAt(t, v) {
   let i = 0; while (i + 1 < TEMPO.length && TEMPO[i + 1][0] <= t) i++;
   const ix = k => TEMPI.findIndex(p => p.key === k), u = scaleSs(t - TEMPO[i][0], 0, .8), a = i ? TEMPO[i - 1][1] : '', b = TEMPO[i][1];
@@ -121,17 +127,18 @@ SETS.trip = function (K) {
   const { THREE } = K, R = ruler(), set = K.newSet('trip'), v3 = c => { const [r, g, b] = K.rgb(c); return { value: new THREE.Color(r, g, b) }; }; let inXR = false; if (!R.prep(1)) R.all();
   // (uR: the ruler's left end, height, length, log10 of the metres it spans; uL: the ladder's spine, top, a decade, the foot's; uG: the finest divisions; uT: a line's cell, the ruler's, the shade, a phone; uN: the names;
   // uSharp: how much bolder the letters are, a line's least width and half its soft edge, px; uClock: which words of time, how strong, twice)
-  const U = { uZ: { value: 0 }, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() }, uClock: { value: new THREE.Vector4(-1, 0, -1, 0) }, uUp: { value: 0 },
+  const U = { uZ: { value: 0 }, uR: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uT: { value: new THREE.Vector4() }, uClock: { value: new THREE.Vector4(-1, 0, -1, 0) }, uOn: { value: new THREE.Vector2(1, 1) }, uUp: { value: 0 },
     uN: { value: Array.from({ length: R.NM }, () => new THREE.Vector3()) }, uCol: v3('#e8f1ff'), uLit: v3('#ffd27a'), uGrey: v3('#8fa3bd'), uA: set.uA, uPx: K.U.uPx, uMap: { value: R.tex }, uSharp: { value: new THREE.Vector3(0, SCALE.line[0], .75) } };
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(R.aC, 3)); geo.setAttribute('aK', new THREE.BufferAttribute(R.aK, 4)); geo.setAttribute('aW', new THREE.BufferAttribute(R.aW, 2)); geo.setAttribute('uv', new THREE.BufferAttribute(R.uv, 2)); geo.setIndex(R.ix);
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec4 aK; attribute vec2 aW;
-uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform float uUp; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
+uniform float uZ, uPx; uniform vec3 uSharp; uniform vec4 uR, uL, uG, uT, uClock; uniform vec2 uOn; uniform float uUp; uniform vec3 uN[${R.NM}]; uniform vec3 uCol, uLit, uGrey;
 varying vec4 vC, vS; varying vec3 vT;                 // vC: its colour, or -1, a px of the layout in real ones and how far the shade goes: the dark under it; vS: across and along the line, half its width and length, px, or a text's px of its picture in a real one; vT: uv, 1 a text
 const vec2 EDGE = vec2(${(R.RIM / R.EM).toFixed(4)}, ${((R.RIM + R.DOWN) / R.EM).toFixed(4)});   // (a text's own corner: how far left of its first letter and under its line, in its size)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 float ladY(float L) { return uL.y - (${R.NT.toFixed(1)} - L) * uL.z; }
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
+float on(float k) { return k < 2.5 || (k > 7.5 && k < 8.5) ? uOn.x : k > 11.5 ? 1.0 : uOn.y; }   // (the ruler, the ladder; how fast time runs is always said)
 void main() {
   float k = aK.x, px = uG.z, a = 1.0, wide = 0.0, round = 0.0; vec2 A = vec2(0.0), B = vec2(0.0); vec3 c = uCol, quiet = mix(uGrey, uCol, 0.7); vT = vec3(uv, 0.0); vS = vec4(0.0);
   if (k > 7.5) {                                      // the texts
@@ -146,7 +153,7 @@ void main() {
       vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; p = vec2(uL.x + 21.0 * px, n.x - 0.385 * e);
       if (k < 10.5) c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z); else { c = mix(quiet, uLit, 0.8 * n.z); p.y -= 1.12 * e; e *= 0.8; }
     }
-    if (a < 0.004) { gl_Position = OUT; return; }
+    a *= on(k); if (a < 0.004) { gl_Position = OUT; return; }
     vec4 q = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * aW - EDGE), 0.0, 1.0); float u = q.w / (uPx * projectionMatrix[1][1]);   // (u: a real pixel here, in units)
     vS = vec4(u * ${R.EM}.0 / e, 0.0, 0.0, 0.0); vC = aK.w > 0.5 ? vec4(-1.0, px / u, min(5.2 * px / u, ${(R.RIM - 1).toFixed(1)} / vS.x), a) : vec4(c, a); vT.z = 1.0;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p + e * (0.5 * (position.xy + 1.0) * aW - EDGE), 0.0, 1.0); return;
@@ -173,7 +180,7 @@ void main() {
   else {                                              // from the dot to its name, wherever that waits
     vec3 n = uN[int(aK.z + 0.5)]; a = ss(0.0, 0.8, n.y) * uG.w; A = vec2(uL.x + 5.0 * px, ladY(aK.y)); B = vec2(uL.x + 16.5 * px, n.x); c = mix(mix(quiet, uCol, ss(0.82, 1.0, n.y)), uLit, n.z);
   }
-  if (a < 0.004) { gl_Position = OUT; return; }
+  a *= on(k); if (a < 0.004) { gl_Position = OUT; return; }
   // the quad: the line, its soft edge and, under it, the shade. u: a real pixel of this picture at this place, in units; a line is as wide
   // as the layout asks and never under uSharp.y of them
   vec4 q = projectionMatrix * modelViewMatrix * vec4(0.5 * (A + B), 0.0, 1.0);
@@ -247,7 +254,7 @@ void main() {
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);   // (the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart)
       U.uZ.value = Z; U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28)); const w = inXR ? 1 : 0; U.uSharp.value.set(SCALE.grow[w], SCALE.line[w], w ? 1.25 : .75);
       U.uG.value.set(step, step * long, G.u, inXR && XR.lm === 'hidden' ? 0 : 1); U.uT.value.set(G.cell, G.value, inXR ? (ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);
-      clockAt(S.trip_at || 0, U.uClock.value); if (typeof APP !== 'undefined' && APP.mode === 'explore') U.uClock.value.y = U.uClock.value.w = 0;   // (in your own hands the story's time stands still)
+      clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex) U.uClock.value.y = U.uClock.value.w = 0; }   // (in your own hands the story's time stands still)
       U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
     } });
 };

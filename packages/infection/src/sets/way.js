@@ -94,4 +94,4 @@ const TEMPO = [[0, ''], [37.23, 'days'], [77.04, ''], [103.67, 'life'], [149.45,
 // explore mode's stops on it
 const STOPS = { "globe": 46.87, "map": 70.81, "vienna": 89.93, "hall": 114.58, "nose": 141.16, "lawn": 167.8, "door": 202.95, "ride": 227.68, "nucleus": 299.54, "ring": 317.1 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02 };
+const MARK = { "sugar": 201.13, "gulp": 219.11, "gate": 270.42, "out": 299.88, "again": 327.68, "fold": 73.4, "fly": 80.08, "wave": 35.23, "seed": 16.02, "bare": 56.1, "net": 280.22 };
