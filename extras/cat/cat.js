@@ -379,7 +379,7 @@ void main() {
     b = I.neck; child(G, b); mul(R[b], R[I.chest], turn(E2, hy * 0.28, hu * 0.22 + S.neck, 0));
     b = I.neck2; child(G, b); mul(R[b], R[I.neck], turn(E2, hy * 0.34, hu * 0.30 - S.neck * 0.35, 0));
     b = I.head; child(G, b); R[b].set(RH);
-    b = I.jaw; child(G, b); mul(R[b], RH, rx(E2, S.jaw * 0.62 - D.head.open * 1.09 * DEG));
+    b = I.jaw; child(G, b); mul(R[b], RH, rx(E2, S.jaw * 0.62 - (D.head.open * 1.09 + 7) * DEG));
     for (let s = 0; s < 2; s++) {
       const C = s ? 'R' : 'L', q = s ? -1 : 1;
       b = I['ear' + C]; child(G, b); mul(R[b], RH, turn(E2, q * S.ear[s], -S.flat[s] * 0.35, -q * S.flat[s] * 0.95));
@@ -523,9 +523,9 @@ void main() {
   // back (x out, z forward) with their steepness, or held by the body (rel: from the shoulder or hip, in its own frame);
   // where the head goes by itself (head); the tail. A pose with a side (side: true) is mirrored for the other one.
   const POSES = {
-    stand: { hy: 0.214, neck: 0.30, f: [0.026, 0.118], h: [0.030, -0.116], fa: 53, ha: 64, tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
+    stand: { hy: 0.229, neck: 0.30, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [0.007, -0.009, -0.012, 0.010], tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
     // (tail up, its tip bent over: a cat that is glad to see you)
-    greet: { hy: 0.216, neck: 0.42, f: [0.026, 0.118], h: [0.030, -0.116], fa: 53, ha: 64, tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
+    greet: { hy: 0.230, neck: 0.42, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [-0.008, 0.008, 0.010, -0.012], tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
     sit: { hy: 0.083, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.040, 0.028], fa: 62, ha: 5, out: 0.30, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.80, lie: 1 } },
     loaf: { hy: 0.076, up: 0.10, bend: -0.16, neck: 0.42, h: [0.040, -0.030], ha: 4, out: 0.12, side: true, rel: [{ x: -0.014, y: -0.070, z: 0.022, a: 176, toe: 20 }, { x: -0.014, y: -0.070, z: 0.016, a: 176, toe: 20 }], tail: { up: -0.42, curl: 0.03, wrap: 0.80, lie: 1 } },
     sphinx: { hy: 0.076, up: 0.08, bend: 0.02, neck: 0.46, f: [0.030, 0.190], h: [0.044, -0.030], fa: 3, ha: 4, out: 0.15, side: true, tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 } },
@@ -539,7 +539,7 @@ void main() {
       rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 } },
   };
   const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, tl: 0, sway: 0, sx: 0, q: 5.2, hq: 8.5,
-    f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
+    f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, st: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
     W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = 5.2; W.hq = 8.5;
@@ -547,7 +547,7 @@ void main() {
     W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
       const w = W.f[i], fr = i < 2, n = (fr ? P.f : P.h) || POSES.stand[fr ? 'f' : 'h'], r = P.rel && P.rel[k > 0 ? i : i ^ 1];
-      w.x = n[0]; w.z = n[1]; w.a = ((fr ? P.fa : P.ha) || 0) * DEG; w.rel = !!r; w.w = 9; w.toe = 0; w.lift = 0;
+      w.x = n[0]; w.z = n[1]; w.st = P.st ? P.st[i] : 0; w.a = ((fr ? P.fa : P.ha) || 0) * DEG; w.rel = !!r; w.w = 9; w.toe = 0; w.lift = 0;
       if (r) { w.rx = r.x; w.ry = r.y; w.rz = r.z; w.a = r.a * DEG; w.toe = (r.toe || 0) * DEG; }
     }
     return W;
@@ -676,7 +676,7 @@ void main() {
     if (going || busy) B.ph = frac(B.ph + B.hz * dt);
     const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw), am = clamp(v / 0.45, 0, 1), k = mix(0.45, 1, am) * sm(0.09, 0.17, S.hy - B.y);
     for (let i = 0; i < 4; i++) {
-      const f = B.feet[i], fr = i < 2, L = S.legs[i], w = W.f[i], j = fr ? 0 : 1, a0 = Z.legs[i].alpha;
+      const f = B.feet[i], fr = i < 2, L = S.legs[i], w = W.f[i], j = fr ? 0 : 1, a0 = Z.legs[i].alpha + (fr ? 0.14 : 0), wz = w.z + w.st;
       L.out = spr(B, KO[i], going ? 0 : W.out, 8, dt);
       if (w.rel && !wants) { hold(B, i, w.rx, w.ry, w.rz, w.a, w.toe, w.w, dt); continue; }
       if (f.rel) loose(B, i, fr && S.hy - B.y < 0.12 && W.hy > 0.12);
@@ -706,7 +706,7 @@ void main() {
         else { const q = f.s, pk = fr ? 1.75 : 0.92; a = a0 + (q < 0.32 ? mix(fr ? 0.82 : 0.72, pk, sm(0, 0.32, q)) : mix(pk, fr ? -0.16 : -0.14, sm(0.36, 0.97, q))) * k; toe = (a - a0) * 0.85 * sm(0, 0.18, q) * sm(1, 0.80, q) - 0.22 * sm(0.7, 0.92, q) * sm(1, 0.97, q); }
         f.a = spr(B, KA[i], a, 70, dt); toe = spr(B, KT[i], toe, 60, dt);
       } else {
-        poseFoot(B, i, f, B.x + cy * SIDE[i] * w.x + sy * w.z, B.z - sy * SIDE[i] * w.x + cy * w.z, dt, fr && W.hy > 0.12 && S.hy - B.y < 0.125);
+        poseFoot(B, i, f, B.x + cy * SIDE[i] * w.x + sy * wz, B.z - sy * SIDE[i] * w.x + cy * wz, dt, fr && W.hy > 0.12 && S.hy - B.y < 0.125);
         f.a = spr(B, KA[i], w.a, w.w, dt); toe = spr(B, KT[i], w.toe + (f.pose && f.sw ? 0.35 * Math.sin(PI * f.s) : 0), 26, dt);
       }
       L.rel = false; L.x = f.x; L.y = f.y + Z.legs[i].rest[1] + spr(B, KL[i], going || f.pose ? 0 : w.lift, 30, dt); L.z = f.z; L.a = f.a; L.toe = toe; L.yw = f.yw;
@@ -715,7 +715,7 @@ void main() {
     const c2 = (o, x) => Math.cos(2 * TAU * (x - o)), c1 = (o, x) => Math.cos(TAU * (x - o)), ph = B.ph, Wk = gw[0] * am, Tq = gw[1], Rn = gw[2], lw = B.low = ease(B.low, B.stalk && going ? 1 : 0, 0.2, dt);
     const dc = -0.0042 * Wk * c2(0.26, ph) - 0.0085 * Tq * c2(0.27, ph) - 0.014 * Rn * c1(0.66, ph), dh = -0.0036 * Wk * c2(0.05, ph) - 0.0080 * Tq * c2(0.25, ph) - 0.012 * Rn * c1(0.12, ph);
     const fold = Rn * (-0.10 - 0.36 * c1(0.93, ph)), wq = going ? (B.move ? 13 : 9) : W.q;
-    const hy = spr(B, 'hy', W.hy - (going ? 0.006 * Wk + 0.010 * Tq + 0.022 * Rn + 0.062 * lw : 0), wq, dt), up = spr(B, 'up', W.up - 0.10 * lw, wq, dt), bd = spr(B, 'bend', W.bend, wq, dt);
+    const hy = spr(B, 'hy', W.hy - (going ? 0.008 * Wk + 0.018 * Tq + 0.034 * Rn + 0.062 * lw : 0), wq, dt), up = spr(B, 'up', W.up - 0.10 * lw, wq, dt), bd = spr(B, 'bend', W.bend, wq, dt);
     S.hy = B.y + hy + dh; S.up = up + (dc - dh) / 0.20 - fold * 0.5; S.bend = bd + fold;
     // turns: the head and chest lead, the hips follow; a lean into a fast one
     const bn = spr(B, 'turn', clamp(B.w * 0.17 + clamp(dy, -1, 1) * 0.10, -0.85, 0.85), 11, dt), pt = spr(B, 'pt', W.turn, W.q, dt);
