@@ -48,10 +48,12 @@ const BODY_FAR = (() => {
   const AWAY = [[-.35, 26.7, 33.3], [-.7, 14, 30], [-1.0, 10, 24], [-1.25, 7, 14.5], [-1.5, 8, 16], [-1.8, 5.5, 11], [-3, 5.5, 11]], HOLD = [-.62, -.8], AR_BAND = .74;   // (AR_BAND: in your room the way out is as narrow as this, or a head is a ghost for as long as it takes to pass)
   const close = new THREE.Vector2(), edge = new THREE.Vector4(), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; let was = 99, ar = -1;
   // (and the light there: this is a belly lying in the sun, no cave: the sky's blue in the shade is taken half back, or shaded flesh is violet)
-  const SOFT = { uFillA: [.82, 1.09, .98, .87], uFillB: [.82, 1.09, .98, .87], uSky: [.70, 1.06, 1, .92], uRim: [.85, .62, .56, .50] }, soft = Object.fromEntries(Object.keys(SOFT).map(k => [k, new THREE.Vector3()]));
+  const SOFT = { uFillA: [.82, 1.09, .98, .87], uFillB: [.82, 1.09, .98, .87], uSky: [.70, 1.06, 1, .92], uRim: [.85, .62, .56, .50] }, NAMES = Object.keys(SOFT), soft = Object.fromEntries(NAMES.map(k => [k, new THREE.Vector3()])), seen = NAMES.map(() => new THREE.Vector3(-9, 0, 0)); let at = 99;
+  // (asked for at every draw of every piece, for each of the six and for each eye: worked out only when what it is made of has changed, or it leaves 28 KB behind a frame)
   function now() {
-    const Z = D3.u.uZ.value, m = D3.u.uMed.value; { const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1]));
-      for (const n in SOFT) { const v = D3.u[n].value, [a, r, g, b] = SOFT[n], l = v.x * .3 + v.y * .5 + v.z * .2; soft[n].set(v.x + (l * r - v.x) * a * on, v.y + (l * g - v.y) * a * on, v.z + (l * b - v.z) * a * on); } }
+    const Z = D3.u.uZ.value, m = D3.u.uMed.value; let same = Z === at; for (let i = 0; i < NAMES.length; i++) if (!seen[i].equals(D3.u[NAMES[i]].value)) same = false;
+    if (!same) { at = Z; const on = sm((HOLD[0] - Z) / (HOLD[0] - HOLD[1]));
+      for (let i = 0; i < NAMES.length; i++) { const n = NAMES[i], v = seen[i].copy(D3.u[n].value), T = SOFT[n], a = T[0], r = T[1], g = T[2], b = T[3], l = v.x * .3 + v.y * .5 + v.z * .2; soft[n].set(v.x + (l * r - v.x) * a * on, v.y + (l * g - v.y) * a * on, v.z + (l * b - v.z) * a * on); } }
     if (Z === was && m.w === ar) return; was = Z; ar = m.w;
     if (Z >= AWAY[0][0]) { close.copy(D3.u.uClose.value); edge.copy(D3.u.uEdge.value); was = 99; return; }
     let i = 0; while (i < AWAY.length - 2 && Z < AWAY[i + 1][0]) i++; const a = AWAY[i], b = AWAY[i + 1], k = sm((a[0] - Z) / (a[0] - b[0])), y = a[2] * Math.pow(b[2] / a[2], k), x = Math.max(a[1] * Math.pow(b[1] / a[1], k), ar > .5 ? AR_BAND * y : 0), d = 1 / (y * y - x * x);
