@@ -8,15 +8,15 @@ import { Make } from './park-wheel.mjs';
 
 export const FAIR = { tower: [500, 223], coaster: [558, 379], little: [352, 312], tents: [[490, 270, 9], [435, 137, 8.5], [565, 132, 9.5], [485, 376, 8], [467, 235, 6.5], [262, 286, 7]] };
 const area = P => { let a = 0; for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1]; return a / 2; };
-const inFair = (e, n) => e > 170 && e < 660 && n > 40 && n < 420, TILE = lin('#8c5240'), TIN = ['#a8482f', '#c9a24e', '#5f8a8c', '#d9cfb8', '#7f5a72', '#cf7a3c', '#e2dccb', '#4f7f6a'].map(lin), WALL = ['#cbbd9f', '#d6cbb4', '#b9a88c', '#c7b48e', '#b5aa9c'].map(lin), DARK = lin('#3a352f');
+const inFair = (e, n) => e > 170 && e < 660 && n > 40 && n < 420, TILE = lin('#79503f'), TIN = ['#a8482f', '#c9a24e', '#5f8a8c', '#d9cfb8', '#7f5a72', '#cf7a3c', '#e2dccb', '#4f7f6a'].map(lin), WALL = ['#cbbd9f', '#d6cbb4', '#b9a88c', '#c7b48e', '#b5aa9c'].map(lin), DARK = lin('#3a352f');
 const inside = (P, x, y) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < P[i][0] + (y - P[i][1]) / (P[j][1] - P[i][1]) * (P[j][0] - P[i][0])) k = !k; return k; };
 // ears cut one by one: a roof of any outline (counter-clockwise from above)
 function cut(P) { const I = P.map((_, i) => i), T = [], c = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]); for (let g = 0; I.length > 3 && g < 900; g++) { let done = false; for (let k = 0; k < I.length; k++) { const a = I[(k + I.length - 1) % I.length], b = I[k], d = I[(k + 1) % I.length]; if (c(P[a], P[b], P[d]) <= 1e-6) continue; if (I.some(q => q !== a && q !== b && q !== d && c(P[a], P[b], P[q]) >= 0 && c(P[b], P[d], P[q]) >= 0 && c(P[d], P[a], P[q]) >= 0)) continue; T.push([a, b, d]); I.splice(k, 1); done = true; break; } if (!done) break; } if (I.length >= 3) for (let k = 1; k + 1 < I.length; k++) T.push([I[0], I[k], I[k + 1]]); return T; }
 let made = null;
 export function houses() {
-  if (made) return made; const M = new Make(), r = rng(88), at = (p, y) => [p[0], y, -p[1]], o = { wet: 0, rough: 0.9 }, big = [], roofs = [], L = PLAN.houses.map(h => ({ ...h, P: area(h.R[0]) < 0 ? h.R[0].slice().reverse() : h.R[0], a: Math.abs(area(h.R[0])) })).filter(h => h.a > 62).sort((a, b) => b.a - a.a);
-  L.forEach((h, q) => {
-    const { P, a } = h, n = P.length, H = Math.max(2.6, h.h), m = P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), fair = inFair(...m), red = h.c[0] - h.c[2] > 0.09, own = h.c.map(v => v * v * 1.15), pick = (T, k) => T[Math.floor(r() * T.length * 0.999 + k) % T.length];
+  if (made) return made; const M = new Make(), r = rng(88), at = (p, y) => [p[0], y, -p[1]], o = { wet: 0, rough: 0.9 }, roofs = [], L = PLAN.houses.map(h => ({ ...h, P: area(h.R[0]) < 0 ? h.R[0].slice().reverse() : h.R[0], a: Math.abs(area(h.R[0])) })).filter(h => h.a > 62).sort((a, b) => b.a - a.a);
+  L.forEach(h => {
+    const { P, a } = h, n = P.length, H = Math.max(2.6, h.h), m = P.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]), fair = inFair(...m), red = h.c[0] - h.c[2] > 0.09, own = (c => { const g = .3 * c[0] + .59 * c[1] + .11 * c[2]; return c.map(v => v + (g - v) * .28); })(h.c.map(v => v * v * 1.10)), pick = (T, k) => T[Math.floor(r() * T.length * 0.999 + k) % T.length];
     const tin = fair && r() < 0.62, roof = tin ? mix3(pick(TIN, 0), own, 0.25) : red || (!fair && a < 2600 && H > 7 && r() < 0.5) ? mul(TILE, 0.85 + 0.4 * r()) : mul(own, 0.85 + 0.35 * r()), wall = mul(mix3(pick(WALL, 0), fair ? pick(TIN, 0) : own, fair ? 0.35 : 0.15), 0.8), G = M; roofs.push([P, roof]);
     // walls: darker at the foot; a wall's own light is the drawing's
     P.forEach((p, i) => { const s = P[(i + 1) % n]; if (Math.hypot(s[0] - p[0], s[1] - p[1]) < 0.7) return; G.quad(at(p, 0), at(s, 0), at(s, H), at(p, H), v => mul(wall, v[1] > 0.1 ? 1 : 0.55), o); });
@@ -26,11 +26,8 @@ export function houses() {
     else { for (const t of cut(P)) G.tri(...t.map(i => at(P[i], H)), roof, o); }
     // the station and other wide halls: rows of lanterns let into the roof, and what stands on such roofs
     if (a > 900) { const k = len2.indexOf(Math.max(...len2)), d = norm([e[k][0], e[k][1], 0]), v = [-d[1], d[0]], R = 0.5 * Math.hypot(Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1]))), yaw = Math.atan2(d[1], d[0]), step = a > 9000 ? 21 : 13; for (let y = -R; y < R; y += step) for (let x = -R; x < R; x += step * 1.7) { const c = [m[0] + d[0] * x + v[0] * y, m[1] + d[1] * x + v[1] * y], s = step * 0.62, ok = [-1, 1].every(g => [-1, 1].every(f => inside(P, c[0] + d[0] * g * s + v[0] * f * 2.6, c[1] + d[1] * g * s + v[1] * f * 2.6))); if (!ok || r() < 0.18) continue; const tall = 0.9 + 0.8 * r(), box = r() < 0.2; M.box(at(c, H - 0.05), box ? [4, 2.4, 3.4] : [2 * s, tall, 3.2], box ? mul(own, 0.9) : mix3(lin('#c6cac6'), own, 0.35), o, yaw); } }
-    big[q] = M.i.length / 3;
   });
-  // (how many triangles the houses over 260 square metres are)
-  let k = 0; while (k < L.length && L[k].a > 260) k++;
-  return (made = { mesh: M.mesh(), big: big[Math.max(0, k - 1)], roofs });
+  return (made = { mesh: M.mesh(), roofs });
 }
 export function rides() {
   const M = new Make(), o = { wet: 0, rough: 0.7 }, T = lin('#d8d2c4'), RED = lin('#b23a2c'), GOLD = lin('#cfa040'), BLUE = lin('#4c7f96'), STEEL = lin('#7c7f80'), up = (e, n, y) => [e, y, -n];

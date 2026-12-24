@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { bake, vOf, W, H } from './earth-bake.mjs';
 import { MAPS } from './city-plan.mjs';
 const { floor, max, min, hypot, atan2, PI } = Math, s8 = c => max(0, min(255, Math.round(255 * (c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055))));
-function main([earth, city]) {
+async function main([earth, city]) {
   // (level land has the light .88; a third of it is the sky's, which falls on every slope)
-  const B = bake(earth, console.log), [half, k] = MAPS.C1, C = B.day.rgb.map((F, c) => F.subarray(0, W * floor(vOf(9500) * H)).map((v, i) => v * (.28 + .72 * B.day.light[i] / .88))), out = Buffer.alloc(3 * k * k);
+  const B = await bake(earth, console.log), [half, k] = MAPS.C1, C = B.day.rgb.map((F, c) => F.subarray(0, W * floor(vOf(9500) * H)).map((v, i) => v * (.28 + .72 * B.day.light[i] / .88))), out = Buffer.alloc(3 * k * k);
   for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const e = ((x + .5) / k * 2 - 1) * half, n = (1 - (y + .5) / k * 2) * half, v = max(0, vOf(max(2201, hypot(e, n))) * H - .5), u = ((atan2(e, n) / (2 * PI) * W - .5) % W + W) % W, i = floor(u), j = floor(v), a = u - i, b = v - j, p = j * W, q = (i + 1) % W; C.forEach((F, c) => { out[3 * (y * k + x) + c] = s8((F[p + i] * (1 - a) + F[p + q] * a) * (1 - b) + (F[p + W + i] * (1 - a) + F[p + W + q] * a) * b); }); }
   fs.writeFileSync(path.join(city, 'city-land.rgb'), out); console.log('city-land.rgb', k);
 }
