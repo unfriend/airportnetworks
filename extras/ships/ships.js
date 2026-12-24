@@ -91,7 +91,7 @@ HOST.extras.register('ships', function (X) {
   // this headset's ship (in the game's frame: room coordinates in a room, else the renderer's space moved down to the floor)
   const S = { on: false, want: '', sess: null, lt: 0, src: null, p: new V3(), yaw: 0, pitch: 0, bank: 0, speed: 0, q: new Q4(),
     shield: HP.shield, extra: 0, health: HP.health, hitAt: -1e9, boostT: 0, charge: 1, aWas: true, shotAt: -1e9, n: 0,
-    down: 0, downR: 0, killer: '', rapidUntil: 0, boostUntil: 0, gift: '', c: [0, 0], kind: '', floorY: 0, turn: 0, ctrl: false, why: '' };
+    down: 0, downR: 0, killer: '', rapidUntil: 0, boostUntil: 0, gift: '', c: [0, 0], kind: '', floorY: 0, turn: 0, ctrl: false, why: '', hush: false, swap: false };
   const F = { m: new M4(), mi: new M4(), kind: '', floor: null, floorAsked: null };   // the game's frame in the renderer's space
   const RS = new Map();   // others' ships: id -> { s: samples [{ ts, v }], at, lt, last, w: the set's samples }
   const BOLTS = new Map();   // live bolts: key -> { by, dr, o, d, v, t0, mine, hit }
@@ -119,8 +119,10 @@ HOST.extras.register('ships', function (X) {
     const i = a.length >= 4 ? 2 : 0, f = v => (Number.isFinite(v) ? v : 0);
     return [f(a[i]), f(a[i + 1])];
   }
-  // the launch notice's and the menu's words
+  // the launch notice's and the menu's words. How the right stick brings the ship out and puts it away is the slot's to
+  // say (X.how, v405: with another extra beside it the double click asks which): 'click the right stick twice' alone
   const STEER_SAY = 'Right stick: left and right turn, forward dives, back climbs.';
+  const HOW = () => (X.how && X.how()) || 'click the right stick twice', cap = x => x[0].toUpperCase() + x.slice(1), many = () => /choose/.test(HOW());
   const dirOf = (yaw, pitch, out) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const _e = new THREE.Euler(0, 0, 0, 'YXZ');
   const qOf = (yaw, pitch, bank, out) => out.setFromEuler(_e.set(pitch, yaw, -bank, 'YXZ'));
@@ -402,6 +404,11 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
       CTRL.a = !!(b && b[4] && b[4].pressed);
       const ax = axes(S.src.gamepad);
       CTRL.sx = ax[0]; CTRL.sy = ax[1];
+      // (v405: while the slot's chooser is up the controller is its own, and the ship flies straight on; a trigger or A still
+      // down from choosing, or from before the launch, does nothing until it is let go)
+      const ch = !!(X.choosing && X.choosing());
+      if (ch) { S.hush = true; CTRL.grip = 0; CTRL.sx = 0; CTRL.sy = 0; }
+      if (S.hush) { if (!ch && !CTRL.trig && !CTRL.a) S.hush = false; CTRL.trig = false; CTRL.a = false; }
     } else { CTRL.grip = 0; CTRL.trig = false; CTRL.a = false; CTRL.sx = 0; CTRL.sy = 0; }
   }
   const toGame = (v, out) => out.copy(v).applyMatrix4(F.mi);
@@ -436,7 +443,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     const moved = frameStep(f, ref);
     gameHead();
     // a launch or a landing asked for (the right stick twice, the menu's row): here, where the frame is known
-    if (S.want) { const w = S.want; S.want = ''; if (w === 'land') { if (S.on) land('asked'); } else if (!S.on) launch(); }
+    if (S.want) { const w = S.want; S.want = ''; if (w === 'land') { if (S.on) land('asked', S.swap); S.swap = false; } else if (!S.on) launch(); }
     if (moved) { W = null; VW = null; LEAD = ''; BOLTS.clear(); RS.clear(); }   // (another frame: the set and the bolts were in the old one)
     if (S.on && moved) { log('ship frame', { kind: F.kind }); spawn(true); }   // (the room joined or left while flying: anew there)
     if (S.on) shipStep(dt, pt, tn, f, ref);
@@ -454,6 +461,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
   function launch() {
     const why = whyNot();
     if (why) { log('ship refused', { why }); say('Spaceship', why, 4500); return false; }
+    S.hush = true; CTRL.trig = false;   // (a trigger held as it launches fires nothing until it is let go)
     S.on = true; S.lt = Math.round(now()); S.kind = F.kind;   // (S.n never reset: bolt keys stay unique per pilot)
     X.hold(HOLD);   // (the right controller the ship's while it flies; another taking them, the goggles, lands it)
     KILLS.has(me()) || KILLS.set(me(), { ships: 0, bots: 0 });
@@ -462,7 +470,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     spawn(false);
     log('ship launched', { kind: F.kind, c: S.c.map(r3) });
     play('launch', S.p);
-    say('Spaceship', STEER_SAY + ' Trigger: shoot. Grip: brake. A: boost. Right stick clicked twice at its middle: land.', 6000);
+    say('Spaceship', STEER_SAY + ' Trigger: shoot. Grip: brake. A: boost. Right stick clicked twice at its middle: ' + (many() ? 'land, or swap it.' : 'land.'), 6000);
     if (L && L.changed) L.changed();
     return true;
   }
@@ -485,7 +493,8 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     X.release();
     S.on = false; S.down = 0; S.boostT = 0; S.rapidUntil = 0; S.boostUntil = 0; S.extra = 0; S.gift = '';
     log('ship landed', { why });
-    if (!quiet) { play('land', S.p); say('Spaceship landed', 'Click the right stick twice to fly again.', 3000); }
+    if (quiet !== true) play('land', S.p);   // (true: the session's end; 'swap': another extra taking over says its own)
+    if (!quiet) say('Spaceship landed', cap(HOW()) + ' to fly again.', 3000);
     if (L && L.changed) L.changed();
   }
   const rapidOn = t => S.rapidUntil > t, boostUpOn = t => S.boostUntil > t;
@@ -1272,9 +1281,86 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     return (R.last.dn ? 'flying a ship (destroyed, back soon)' : 'flying a ship (shield ' + Math.round(R.last.s + (R.last.x || 0)) + ', health ' + Math.round(R.last.h) + ')') + (k ? ', ' + k : '');
   }
   // the menu's row (HOST.extras.rows: the shell adds presenter mode's and whyNot's words while it cannot launch)
-  const LAND_SAY = ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle.';
+  const LAND_SAY = () => ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle' + (many() ? ' and choose it.' : '.');
   const menu = () => ({ label: S.on ? 'Spaceship: land' : 'Spaceship: launch', on: S.on,
-    note: S.on ? STEER_SAY + LAND_SAY : 'A little ship flown with your right stick, seen by everyone here. Or click the right stick twice.' });
+    note: S.on ? STEER_SAY + LAND_SAY() : 'A little ship flown with your right stick, seen by everyone here. Or ' + HOW() + '.' });
+
+  // ---------------------------------------------------------------------------------------------- its miniature
+  // What the slot's chooser stands on its plate (the card hook, extras/README.md; v405): the ship itself, in the pilot's
+  // colour, about half as large, flying a tight banked circle over the stand, its engine's flame behind it; picked (hot), it
+  // flies faster, its flame grows, the air streaks past it, and as it is picked it rolls over once. Made once, nothing
+  // allocated a frame; the flame and the streaks are small and additive (ADD), moved by their shaders
+  const CARD = { o: null, fly: null, ship: null, jet: null, wind: null, a: 0, age: 0, roll: 1, was: false, r: 0.013, k: 0.54 };
+  const JET_V = `
+uniform float uT, uP; varying float vL; varying vec3 vN;
+void main() {
+  vec3 p = position; vL = uv.y;
+  float w = sin(uT * 61.0) * 0.5 + sin(uT * 97.0 + 1.3) * 0.5;
+  p.z *= uP * (1.0 + 0.10 * w * vL); p.xy *= 1.0 + 0.12 * sin(uT * 43.0 - vL * 9.0) * vL;
+  vN = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+  const JET_F = `
+uniform float uP; uniform vec3 uCol; varying float vL; varying vec3 vN;
+void main() {
+  float f = pow(abs(normalize(vN).z), 1.6) * pow(1.0 - vL, 1.4);
+  gl_FragColor = vec4(mix(uCol, vec3(1.0), pow(1.0 - vL, 6.0)) * f * (0.75 + 0.55 * uP), 1.0);
+}`;
+  // (a streak: a thin cross of two quads along z at its own angle and distance, sweeping back past the ship)
+  const WIND_V = `
+attribute vec4 aS; uniform float uT, uHot; varying float vA;
+void main() {
+  float f = fract(aS.x + uT * aS.w), c = cos(aS.z), s = sin(aS.z);
+  vec3 p = vec3(aS.y * c + position.x, aS.y * s * 0.7 + position.y, mix(-0.085, 0.085, f) + position.z * (0.6 + 0.8 * uHot));
+  vA = sin(f * 3.14159) * uHot * (0.5 + 0.5 * step(0.0, position.z));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+  const WIND_F = 'uniform vec3 uCol; varying float vA; void main() { gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.35) * vA * 0.8, 1.0); }';
+  const _col = new THREE.Color();
+  function cardMake() {
+    const add = (vs, fs, u) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide }, ADD));
+    CARD.o = new THREE.Group(); CARD.fly = new THREE.Group(); CARD.fly.rotation.order = 'YXZ';
+    CARD.ship = inst(shipGeo(), new THREE.ShaderMaterial({ vertexShader: LIT_V, fragmentShader: LIT_F, side: THREE.DoubleSide }), 1, true);
+    CARD.ship.setMatrixAt(0, _m.identity()); CARD.ship.count = 1;
+    const col = { value: new THREE.Color('#6fd8ff') };
+    CARD.jet = new THREE.Mesh(new THREE.ConeGeometry(0.0105, 0.085, 14, 6, true).translate(0, 0.0425, 0).rotateX(Math.PI / 2), add(JET_V, JET_F, { uT: { value: 0 }, uP: { value: 0.6 }, uCol: col }));
+    CARD.jet.position.z = 0.083; CARD.jet.renderOrder = 1;
+    const N = 22, pos = [], seed = [], ix = [], L2 = 0.022, w = 0.0007;
+    for (let i = 0; i < N; i++) {
+      const sd = [(i * 0.618) % 1, 0.045 + 0.065 * ((i * 0.377) % 1), i * 2.399, 1.1 + 0.9 * ((i * 0.741) % 1)];
+      for (const [x, y] of [[w, 0], [0, w]]) {
+        const b = pos.length / 3;
+        pos.push(-x, -y, -L2, x, y, -L2, x, y, L2, -x, -y, L2); for (let k = 0; k < 4; k++) seed.push(...sd);
+        ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(seed), 4)); g.setIndex(ix);
+    CARD.wind = new THREE.Mesh(g, add(WIND_V, WIND_F, { uT: CARD.jet.material.uniforms.uT, uHot: { value: 0 }, uCol: col }));
+    CARD.wind.renderOrder = 2; CARD.wind.frustumCulled = false; CARD.jet.frustumCulled = false;
+    CARD.fly.scale.setScalar(CARD.k); CARD.fly.add(CARD.ship, CARD.jet, CARD.wind);
+    // (its circle leans to you, so you see the wings from above)
+    const lean = new THREE.Group(); lean.position.y = 0.056; lean.rotation.x = 0.42; lean.add(CARD.fly); CARD.o.add(lean);
+  }
+  function cardStep(dt, t, hot) {
+    const C2 = CARD, on = hot > 0.55;
+    C2.age += dt; C2.a += dt * (0.55 + 0.75 * hot);
+    if (on && !C2.was && C2.age > 0.45) { C2.was = true; C2.roll = 0; } else if (!on) C2.was = false;
+    if (C2.roll < 1) C2.roll = Math.min(1, C2.roll + dt / 0.95);
+    const x = C2.roll, e = x * x * x * (x * (x * 6 - 15) + 10), kick = Math.sin(Math.PI * x) * (x < 1 ? 1 : 0), a = C2.a;
+    // (round the circle to the left, its nose along it, leaning in)
+    C2.fly.position.set(Math.cos(a) * C2.r, 0.0035 * Math.sin(t * 1.7) + 0.004 * hot + 0.005 * kick, -Math.sin(a) * C2.r);
+    C2.fly.rotation.set(0.10 + 0.05 * Math.sin(t * 1.1 + 0.6) + 0.10 * kick, a, 0.36 + 0.10 * hot + 0.05 * Math.sin(t * 1.4) + e * Math.PI * 2);
+    const u = C2.jet.material.uniforms;
+    u.uT.value = t % 100; u.uP.value = 0.42 + 0.42 * hot + 0.45 * kick;
+    C2.wind.material.uniforms.uHot.value = clamp(hot * 1.4 - 0.4, 0, 1); C2.wind.visible = hot > 0.3;
+  }
+  function card() {
+    if (!CARD.o) X.quietly(cardMake);
+    CARD.ship.setColorAt(0, _col.set(colOf(me()))); CARD.ship.instanceColor.needsUpdate = true;
+    CARD.a = 3.1; CARD.age = 0; CARD.roll = 1; CARD.was = false;
+    return { object: CARD.o, step: cardStep, title: 'Spaceship', line: 'Stick steers, A boosts, trigger fires' };
+  }
 
   return {
     STEER, FLY, ARENA, GUN, HIT, HP, BOT,
@@ -1286,13 +1372,15 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
     link(o) { L = o || null; },
     // a headset session begins or ends (HOST.session set): its local-floor asked for, and one that ends lands
     session(s) { try { watch(s); } catch (e) { /* never in the way */ } },
-    // the controls its extra.json claims: the right stick clicked twice launches or lands at the next frame (A boosts
+    // the controls its extra.json claims: the right stick clicked twice launches or lands at the next frame, while no other
+    // extra claims it too (then the slot's chooser asks, and starts or stops it by name; card: its miniature there) (A boosts
     // while flying: read from the controller it holds, each frame, so a press here does nothing)
     input(control) { if (control === 'stick2') { log('ship stick', { flying: S.on }); toggle('stick'); } },
     // started or stopped by name (the studio's goggles naming this extra; presenter mode stops it): '' it will, else why not
     start(why) { if (S.on) return ''; return toggle(why || 'start') ? '' : whyNot() || 'refused'; },
-    stop(why) { if (S.on) toggle(why || 'stop'); },
-    running: () => S.on, menu,
+    // (why 'switch': another extra comes out in its place, so it lands without a notice of its own)
+    stop(why) { if (S.on) { S.swap = why === 'switch' ? 'swap' : false; S.want = 'land'; log('ship asked', { want: 'land', by: why || 'stop' }); } },
+    running: () => S.on, menu, card,
     // each frame of a headset session, before any of its callbacks (index.html's moving with the sticks, frame), after
     // the frame is dressed: the frame's poses are three.js's
     frame(s, t, f) { try { frame(s, t, f); } catch (e) { console.warn('Spaceships:', e); } },

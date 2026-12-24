@@ -124,7 +124,9 @@ const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experi
 // same scan, fingerprinted as a package is, so a change inside an extra's folder needs no new shell VERSION. No extras/
 // folder at all (an older tree, a test's copy): nothing written or checked. A folder is left out, with a line saying why,
 // when its extra.json is missing or wrong, its key is reserved or differs from the folder's name, a file it names is not
-// there, or a control it claims is another's (the first by key keeps it). --check also names an entry whose folder is gone.
+// there. Several may claim one control (v405): the shell's slot sorts them out as it runs (HOST.extras). They are listed by
+// their needs (none: 0), then by key: a shell from before v405 gives a control to the first listed that claims it only, a
+// refused one counted too, so the extras such a shell knows come first. --check also names an entry whose folder is gone.
 // A developer tool (dev: true, the developer tools as folders, plan row MR, row 10) names the HOST member its file sets
 // (global) and may name the link it is handed (link); its needs is required, and at least DEV_SINCE, the first shell
 // release that knows dev (a shell from before developer tools then lists it refused, instead of loading it as a game at a
@@ -135,7 +137,7 @@ const xdir = path.join(root, 'extras'), xout = path.join(xdir, 'index.json'), XA
 // (DEV_SINCE: the release that brings developer tools into the extras' slot; if it is released under another number,
 // set it to that one)
 const DEV_SINCE = 377;
-const SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a'], XRESERVED = new Set(['flight', 'index', 'shell', 'story', 'stories', 'none']);
+const SCRIPT = /^[a-z0-9][a-z0-9_-]*\.js$/, CONTROLS = ['stick2', 'a', 'b'], XRESERVED = new Set(['flight', 'index', 'shell', 'story', 'stories', 'none']);
 const XFIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, title: v => full(v) && v.length <= 60, desc: full, entry: v => str(v) && SCRIPT.test(v),
   sounds: opt(v => str(v) && SCRIPT.test(v)), needs: opt(v => Number.isInteger(v) && v >= 1), load: opt(v => v === 'xr'),
@@ -164,7 +166,7 @@ function xfiles(base) {
 }
 const hasX = fs.existsSync(xdir) && fs.statSync(xdir).isDirectory();
 const xdirs = hasX ? fs.readdirSync(xdir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
-const claimed = {}, globals = {};
+const globals = {};
 for (const name of xdirs) {
   const base = path.join(xdir, name), why = w => xleft.push(`left out extras/${name}/: ${w}`);
   if (!KEY.test(name)) { why('a key is a lower-case letter, then 1 to 30 lower-case letters, digits or -'); continue; }
@@ -186,9 +188,6 @@ for (const name of xdirs) {
   } else if (xj.global !== undefined || xj.link !== undefined) { why('global and link are only for a developer tool (dev: true)'); continue; }
   const gone = [xj.entry, xj.sounds].filter(f => f && !fs.existsSync(path.join(base, f)));
   if (gone.length) { why(`extra.json names ${gone.join(' and ')}, not in the folder`); continue; }
-  const taken2 = (xj.controls || []).filter(c => claimed[c]);
-  if (taken2.length) { why(`${taken2.map(c => `${c} is ${claimed[c]}'s`).join('; ')} (one extra a control: the first by key keeps it)`); continue; }
-  for (const c of xj.controls || []) claimed[c] = name;
   if (xj.dev) globals[xj.global] = name;
   const f = xfiles(base);
   for (const r of f.deep) console.log(`extras/${name}/${r} is not listed: at most 4 folders deep`);
@@ -196,6 +195,7 @@ for (const name of xdirs) {
   const bytes = Object.keys(f.all).reduce((n, r) => n + fs.statSync(path.join(base, r)).size, 0);
   xentries.push({ key: name, ...xj, fp, bytes, files: f.all });
 }
+xentries.sort((a, b) => (a.needs || 0) - (b.needs || 0) || (a.key < b.key ? -1 : 1));
 for (const l of xleft) console.log(l);
 const xtext = JSON.stringify({ api: XAPI, extras: xentries }, null, 2) + '\n';
 const xhad = hasX ? (() => { try { return fs.readFileSync(xout, 'utf8'); } catch (e) { return null; } })() : xtext;

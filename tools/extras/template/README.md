@@ -23,6 +23,7 @@ and play with `HOST.sfx.play('<name>-ding', { at: [x, y, z] })` (never an audio 
 starts with your extra's key and a `-`: the shell's sounds and every extra's share one table, and a name already taken
 stays the first one's.
 
-The two controls kept for extras, the right stick clicked twice (`stick2`) and A on the right controller (`a`), are
-claimed in `extra.json`'s `controls`, one extra each: the spaceships (`extras/ships/`) claim both, so a second extra
-claiming one is left out by the scan until the ships' folder goes.
+The three controls kept for extras, the right stick clicked twice (`stick2`), A on the right controller (`a`) and, for one
+that runs, B (`b`), are claimed in `extra.json`'s `controls`. Several extras may claim the same one: where two or more
+claim the double click it asks which to bring out, each with its own little live model (the `card` hook), and A and B go to
+the one that is out. `b`, `card`, `X.choosing()` and `X.how()` need shell 405 (`needs`).
