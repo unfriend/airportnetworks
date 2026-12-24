@@ -14,7 +14,7 @@ const LOB_EDGE = {
     { const k = DIVE.xr && !DIVE.ar && Z < -4.2 ? Math.min(1, (-4.2 - Z) / .5) : 0, q = k * k * (3 - 2 * k); this.uDell.value.set(k ? Math.max(3.4, 34 * CELL_WIN.wide(Z) * 1e-6 / Math.pow(10, Z)) : 1e6, q / 5, 1.3); }
     this.uEdge.value.copy(D3.u.uEdge.value); const on = DIVE.ar && Z < this.FROM, k = Math.min(1, Math.max(0, (this.FROM - Z) / .5)); this.on = on;
     // (the piece's sides lie away from the lamp, in the light that comes from all round: in the body's own, a cool one, they would be violet)
-    { const w = on ? k : 0, m = (o, r, g, b) => { const v = o.value.copy(D3.u[o === this.uFillA ? 'uFillA' : o === this.uSky ? 'uSky' : 'uRim'].value); v.x *= 1 + (r - 1) * w; v.y *= 1 + (g - 1) * w; v.z *= 1 + (b - 1) * w; }; m(this.uFillA, 1.25, .92, .5); m(this.uSky, 1, .84, .62); m(this.uRim, .8, .45, .2); }
+    { const w = on ? k : 0, m = (o, r, g, b) => { const v = o.value.copy(D3.u[o === this.uFillA ? 'uFillA' : o === this.uSky ? 'uSky' : 'uRim'].value); v.x *= 1 + (r - 1) * w; v.y *= 1 + (g - 1) * w; v.z *= 1 + (b - 1) * w; }; m(this.uFillA, 2.6, 1.9, 1.05); m(this.uSky, 1.3, 1.1, .8); m(this.uRim, .8, .45, .2); }
     if (!on) { this.uPiece.value = 1e6; return; }
     const w = Math.pow(10, Math.max(0, -4.45 - Z)) * CELL_WIN.wide(Z); this.uPiece.value = 14 * Math.pow(2.15 / 14, k * k * (3 - 2 * k)) * w; this.uEdge.value.set(1, 0, 0, 400);
   },

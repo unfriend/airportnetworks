@@ -88,7 +88,7 @@ void d3Move(inout vec3 p, inout vec3 n, inout vec4 at, inout vec4 q) {
   // (while the skin still lies over them the sun falls in through the hole in it alone: a round of light that widens, uForm.y how far that is over)
   { vec2 Q = c * uScale + uKey.xz / uKey.y * max(uFilm.x + p.y * uScale, 0.0); vBake.y *= mix(mix(0.52, 1.0, smoothstep(0.35, -0.35, lobOpen(Q))), 1.0, uForm.y);
     // (what the skin hides is not drawn)
-    if (uForm.y < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
+    if (uForm.y < 0.01) { vec3 E = uSeat - vec3(m.x * uScale, uPlane, m.y * uScale); vec2 M = m * uScale, V = M + E.xz * max(uFilm.x, 0.0) / E.y; if (min(lobOpen(V), lobOpen(M)) > 0.15 + 0.18 * max(uHole.z, 0.0) + 9.0 * uScale) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); } } }
   // (it stays whole along the border, round the vein and in the field of fibres round a corner's vessels, where no cell stands: A.z, how large that is)
   if (kind < 1.5) lobSeen *= 1.0 - smoothstep(0.92, 1.2, min(length(m + A.xy - c) / max(A.z, 0.01), length(m + B.xy - c) / max(B.z, 0.01))) * lobRise(c * 100.0, vLob.x) * smoothstep(0.955, 0.90, t) * smoothstep(0.04, 0.10, t) * smoothstep(-0.1, -0.5, lobPast(c));
   lobSeen *= uForm.w;
@@ -239,7 +239,7 @@ SETS.lobule = function (K) {
       N.uDeepOf.value = LOB_RAMP.at(Z);
       WALLS.value.copy(WALLA).lerp(WALLB, sm(-2.0, -2.8, Z)).lerp(WALLC, sm(-2.95, -3.4, Z) * (DIVE.xr ? 1.5 : 1)); N.uPix.value = H / 3.86 / CELL_WIN.wide(Z); N.uPull.value = Math.min(.05, .006 + .05 * s);   // (red-brown as the organ is, rosier from near, and the solid cells' own tone where those stand)
       N.uRed.value.set(.24 - .24 * sm(-3.05, -3.4, Z), 52360 * 2.5e-5 * t % 6.2831853);
-      groups.visible = on && Z < -1.95; const H4 = LOB_FILM.uHole.value, far = Z < -2.2 ? 1e9 : (Math.hypot(H4.x, H4.y) + 1.15 * H4.z + .3) / s + 9; if (on) { lobAt(field, Z, far); if (Z < -2.95) for (let l = 0; l < 2; l++) D3.melting(field.children[l].material, true);   // (it lies over the solid cells and lets them through)
+      groups.visible = on && Z < -1.95; const H4 = LOB_FILM.uHole.value, far = Z < -2.2 ? 1e9 : (Math.hypot(H4.x, H4.y) + 1.35 * H4.z + .3) / s + 9; if (on) { lobAt(field, Z, far); if (Z < -2.95) for (let l = 0; l < 2; l++) D3.melting(field.children[l].material, true);   // (it lies over the solid cells and lets them through)
         if (groups.visible) { for (const o of groups.children) o.material.transparent = !!o.material.userData.d3.melts; lobAt(groups, Z, far); for (const o of groups.children) o.material.transparent = true; } }   // (the islands' soft edges after the ground too, which blends while its levels change: or in AR your room shows in them)
       cells.update(S, t);
     },
