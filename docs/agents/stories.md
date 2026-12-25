@@ -25,29 +25,29 @@
 - 1633: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1660: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1733: All the way in 3 (`packages/dive3/`, a story package on the Experiments set) (3.8 KB)
-- 1771: The future, remade (`packages/future/`, a story package on the Experiments set) (1.4 KB)
-- 1788: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
-- 1804: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
-- 1818: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1832: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
-- 1846: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
-- 1860: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.2 KB)
-- 1876: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
-- 1891: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
-- 1905: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
-- 1919: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
-- 1936: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
-- 1962: One ordinary morning (`packages/exposome3d/`, a story package on the Experiments set) (2.2 KB)
-- 1987: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.3 KB)
-- 2002: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.2 KB)
-- 2017: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 2069: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 2094: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2129: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2150: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2203: A free head (v280 to v282) (6.7 KB)
-- 2268: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2546: From CLAUDE.md (6.4 KB)
+- 1771: The future, remade (`packages/future/`, a story package on the Experiments set) (1.5 KB)
+- 1789: The living muscle (`packages/muscle/`, a story package on the Experiments set) (1.2 KB)
+- 1805: The living cell (`packages/ppicell3d/`, a story package on the Experiments set) (1.1 KB)
+- 1819: The living tissue (`packages/topo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1833: The coldest map (`packages/qubits3d/`, a story package on the Experiments set) (1.1 KB)
+- 1847: Down to the roots (`packages/endo3d/`, a story package on the Experiments set) (1.0 KB)
+- 1861: The living neuron (`packages/cdk5live/`, a story package on the Experiments set) (1.2 KB)
+- 1877: The living body (`packages/pet3d/`, a story package on the Experiments set) (1.0 KB)
+- 1892: The living city (`packages/micro3d/`, a story package on the Experiments set) (1.0 KB)
+- 1906: One wrong letter (`packages/mutation3d/`, a story package on the Experiments set) (1.0 KB)
+- 1920: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
+- 1937: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
+- 1963: One ordinary morning (`packages/exposome3d/`, a story package on the Experiments set) (2.2 KB)
+- 1988: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.3 KB)
+- 2003: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.2 KB)
+- 2018: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 2070: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 2095: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2130: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2151: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2204: A free head (v280 to v282) (6.7 KB)
+- 2269: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2547: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1776,8 +1776,9 @@ machine, a city, a crowd, a body and a tissue). Fourteen chapters (9:53), then e
 
 - Papers: `README.md` (files, build, look), `src/SPEC.md` (the contract), `src/notes/<set>.md` (sources, licences, what
   is weak), `src/notes/skeleton.md` (what each set answers to).
-- Its opening, model reader and lens are the shared film layer (`tools/engine/SPEC.md`), as those of *The living muscle*,
-  *One ordinary morning*, *The stowaway* and *The one that got away*; *The living ovary* takes the lens only. A mend goes there.
+- Its opening, model reader, lens, light and materials (`FX`) are the shared film layer (`tools/engine/SPEC.md`), as those of *The
+  living muscle*, *One ordinary morning*, *The stowaway* and *The one that got away* (which keeps its own daylight); *The living
+  ovary* takes the lens, the light and the materials. A mend goes there.
 - Sets (`src/sets/`): `net`, `mac`, `web`, `dna`, `atp` and more, one file a set; `planet.js` is the living globe's Earth.
 - Data: the interactome of *Back into the cell*, the tour's named groups, and public structures, maps, anatomy and figures
   (`docs/data-and-permissions.md`). No patient data.

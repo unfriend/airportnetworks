@@ -7,7 +7,7 @@
 | `SPEC.md` | the design |
 | `timeline.json`, `text.json` | every timed change; every word. The story's own lines and times come from a generator outside the repository; the words of explore mode, the labels and the controls (`tab. scene. ctl. lbl. kbd. x.`) are written here |
 | `sets/data.js` | `MUSCLE_DATA`: the facts, the genes, layers, links, strands, ropes and the walk, worked out once from `NMD_DATA`; `join`, the places where two scenes meet; the colours that mean something; the heart's beat |
-| `sets/look.js` | the light and the materials (`FX`). The page's camera (`LENS`), the reader of model files (`MODELS`) and the paced opening are shared parts: `tools/engine/SPEC.md`, "The film layer" |
+| `sets/look.js` | the light and the materials (`FX`), one line: the shared ones as they are. They, the page's camera (`LENS`), the reader of model files (`MODELS`) and the paced opening are shared parts: `tools/engine/SPEC.md`, "The film layer" |
 | `sets/<set>.js` | one scene each: `arm cord gap sarco head heart stack twin` |
 | `models/lib.mjs`, `models/<set>.mjs` | what makes `data/<set>.bin` out of public sources, offline |
 | `notes/<set>.md` | how a scene was made: sources, licences, what is illustrative, what is weak |
@@ -16,9 +16,9 @@
 | `test-data.mjs`, `test-opening.mjs` | the numbers and the seams; the opening on a slow device |
 | `shot.mjs`, `film.mjs`, `look.mjs`, `seat.mjs`, `cost.mjs`, `pages.mjs`, `slices.mjs` | pictures, film, one set alone, the seat's distance, the headset's prices, what they share, the build's step that cuts the sets into pieces for the opening |
 
-**Where the kit comes from.** `sets/look.js`, `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
+**Where the kit comes from.** `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
 (`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; its Earth and its team were left out. A mend there is
-taken over by hand. The opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all.
+taken over by hand. The light and the materials, the opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all.
 
 ## Stand-ins
 

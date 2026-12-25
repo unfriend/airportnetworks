@@ -8,7 +8,7 @@
   - 306: The headset's eyes are the shell's (v228) (4.7 KB)
 - 352: The shell's modules on demand (`HOST.mods`, v226) (10.3 KB)
 - 449: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 464: Stories put together when they open (the engine in the shell, v276) (49.1 KB)
+- 464: Stories put together when they open (the engine in the shell, v276) (49.2 KB)
   - 626: What a story states and what it hears (v277) (31.4 KB)
 - 924: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 969: Loading, and taking over a headset session (3.4 KB)
@@ -512,8 +512,8 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   so every story's opening loads and parses less (`tools/engine/SPEC.md`, "The land, a file of its own"). Named once, in
   `tools/app-files.mjs`, as `engine.js` is.
 - `film-layer.js` (25 December 2026, release 407; packed, never edited by hand): the second such file, `HOST.filmLayer`,
-  the module `filmLayer`: the paced load, the model reader and the lens that five film stories share (84 KB, 30 KB gzip;
-  `ovary3d` takes the lens). Everything said of `globe-land.js` here holds for it: fetched beside `engine.js` for a story
+  the module `filmLayer`: the paced load, the model reader, the lens, the light and the materials that the six film stories share
+  (152 KB, 53 KB gzip; `ovary3d` takes the lens and the light). Everything said of `globe-land.js` here holds for it: fetched beside `engine.js` for a story
   whose text names one of its parts, joined, refused, asked for again (`tools/engine/SPEC.md`, "The film layer").
 - The loader (`index.html`): `HOST.load` takes `HOST.loadLate` for a package whose index entry has `engine` (the scan
   copies it from `story.json`; the shell takes a whole number of 1 or more, any other value is refused as a story too

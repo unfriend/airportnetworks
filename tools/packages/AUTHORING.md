@@ -349,11 +349,13 @@ did; a headset is always drawn straight), `frameSets(at, S, t, dt, xr)` works `'
 card beside the scene, as tall as what has been said, is a part: `//#use pageCard` and `const PAGECARD = pageCard({ back:
 0x030309 });` in your `engine/e2_scene.js` ("The film's page card" there). All of these need shell 407 (`needs`).
 
-**A film story's load, model files and lens.** A story with its own light, heavy sets and model files (`data/<name>.bin`) takes
-the film layer: `//#use CARD TURN MODELS LENS` in `engine/e1_head.js` and `//#use loadTurns loadSend loadFilm` in
+**A film story's load, model files, lens and light.** A story with heavy sets and model files (`data/<name>.bin`), lit as a film is,
+takes the film layer: `//#use CARD TURN MODELS LENS FXK fxMakers fxLight` in `engine/e1_head.js` and `//#use loadTurns loadSend loadFilm` in
 `engine/e7_app.js`. It opens in small turns, so a headset's loading card stays still, and has the page's soft focus and glow.
-You state only what is yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`). `tools/engine/SPEC.md`, "The film layer", has the three
-files whole; `packages/muscle` is the plainest story on it.
+Its light and its materials are one line, `const FX = fxLight();` in `sets/look.js`: a set then makes solid things, glass, a floor,
+beads, threads and glows with `FX.solid(set, { .. })` and its fellows, in one studio, with no three.js light. You state only what is
+yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`, the openings of `fxLight`). `tools/engine/SPEC.md`, "The film layer", has the four
+files and a set whole, each maker and each opening; `packages/muscle` is the plainest story on it.
 
 You need no file at all for the parts your pane rows draw with in the headset: the build adds them (a `num` row's
 `numRow`, a `list` row's `drawList`, a `search` row's `searchField KROWS drawKeyboard` and `xrPickSuggestion` ...) to the

@@ -117,6 +117,8 @@ ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
   const V = ownCopies(root, [{ area: 'e7_app', name: 'narrationFile' }, { area: 'e4_explore', name: 'choosePick' }, { area: 'e4_explore', name: 'choosePick~6' }]);
   const all = (V.get('e4_explore choosePick') || []).map(([k]) => k), six = (V.get('e4_explore choosePick~6') || []).map(([k]) => k);
   ok(!V.has('e7_app narrationFile') && six.length > 0 && six.length < all.length && six.every(k => all.includes(k)), `a hook's default changed: nobody named; a variant changed: ${six.length} of the ${all.length} stories with a version of their own`, six.join(' '));
+  // (the film layer's light: what a story does itself in a set's file no declaration shows; hooks.mjs's OWN, e1_head, says it)
+  { const W = ownCopies(root, ['fxLight', 'fxMakers'].map(name => ({ area: 'e1_head', name }))); ok((W.get('e1_head fxLight') || []).map(([k, n]) => `${k} ${n}`).join() === 'soil3d FX' && !W.has('e1_head fxMakers'), 'the film layer\'s light changed: soil3d, which has its own, is named as not reached; its makers changed: nobody, all take them'); }
   const G = clone(P); delete G.parts.e5_xr.xrPlace;
   ok(partsChanged(base, G).parts.some(p => p.name === 'xrPlace' && p.how === 'gone'), 'a part taken out: named as gone');
 }

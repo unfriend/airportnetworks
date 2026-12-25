@@ -43,8 +43,8 @@ meet, the last picture of one becomes the first of the next (section 5).
 
 ## 2. Files
 
-As in *The future, remade* (`packages/future/src/SPEC.md`, section 2, on its branch), from which the kit is copied (commit named in `README.md`): `sets/look.js` (FX),
-`models/lib.mjs`, `slices.mjs` and the picture tools (`shot`, `film`, `look`, `seat`, `cost`, `pages`). MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
+As in *The future, remade* (`packages/future/src/SPEC.md`, section 2, on its branch), from which the kit is copied (commit named in `README.md`):
+`models/lib.mjs`, `slices.mjs` and the picture tools (`shot`, `film`, `look`, `seat`, `cost`, `pages`). FX, MODELS, LENS and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer"). `sets/data.js` holds `MUSCLE_DATA`: what the story quotes, counted from `NMD_DATA`, and
 the few facts from papers, each with its source beside it. `sets/<set>.js` one set each; `models/<set>.mjs` makes `data/<set>.bin` offline; `notes/<set>.md` says sources, licences, what is illustrative, what is weak.
 Raw downloads never go into the repository.
 
@@ -68,7 +68,7 @@ Each set exports `mood` and, where it needs one, `keepClear`.
 
 ## 4. The look
 
-The kit is `FX` (*The future, remade*, SPEC section 4): one studio, a warm key softbox from the upper left behind you, a long cool strip from the right rear, a low fill; no three.js lights, no shadow maps, shade baked into the models. Its own
+The kit is `FX` (*The future, remade*, SPEC section 4; the shared parts `fxLight` and `fxMakers`, which this story takes as they are): one studio, a warm key softbox from the upper left behind you, a long cool strip from the right rear, a low fill; no three.js lights, no shadow maps, shade baked into the models. Its own
 moods, so that chapters differ at a glance: `arm` warm umber; `cord` deep plum; `gap` dark sea green; `sarco` wine; `head` blue ink; `heart` surgical green-black (the red stands against it);
 `stack` and `twin` warm charcoal. Backdrops are deep and soft, never black, never navy.
 

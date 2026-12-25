@@ -14,7 +14,7 @@ How it is built, who owns which file and how to look at it: `src/SPEC.md`.
 | The wheat with the borrowed arm | Subbarao et al., "Enlisting wild grass genes to combat nitrification in wheat farming", PNAS 2021 | cited |
 | The warming effect of nitrous oxide (273 times that of carbon dioxide over 100 years) | IPCC, Sixth Assessment Report | cited |
 | The voice (`audio/narration.mp3`) | synthetic: Kokoro, by `tools/voice/narrate.mjs` | as for the other stories |
-| Light, lens, level system, build | `packages/infection/src` of this repository, copied and adapted | ours |
+| Light (its daylight; the makers of its things and the lens are shared parts), level system, build | `packages/infection/src` of this repository, copied and adapted | ours |
 
 Everything else that is seen is drawn by the code: no photograph, no scan, no picture from the slides.
 

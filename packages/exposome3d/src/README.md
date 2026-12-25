@@ -6,7 +6,7 @@
 | `story/<chapter>.json`, `story/voice.json`, `weave.mjs` | each chapter's events, by the spoken line they belong to; how long the voice takes for each line; what weaves them into `timeline.json` |
 | `timeline.json`, `text.json`, `sets/facts.js`, `shape.json`, `program.json`, `state-shape.json` | written by tools: never by hand |
 | `engine/*.js` | the shared program's parts this story takes and extends (`tools/engine/SPEC.md`) |
-| `sets/<name>.js` | a scene each; `look`, `stand`, `mol`, `orb`, `data`: helpers. The reader of the model files, the page's lens and the opening are shared parts (`tools/engine/SPEC.md`, "The film layer") |
+| `sets/<name>.js` | a scene each; `look`, `stand`, `mol`, `orb`, `data`: helpers. The light and the materials, the reader of the model files, the page's lens and the opening are shared parts (`tools/engine/SPEC.md`, "The film layer") |
 | `data/gen.mjs`, `data/mols.py` | make `../data/*.bin` and `sets/facts.js` from the authors' deposit |
 | `models/*` | make the sculpted and baked models (`../data/*.bin`), offline |
 | `notes/<set>.md` | what is data and what is drawing in a scene, its sources and their licences, what it costs |

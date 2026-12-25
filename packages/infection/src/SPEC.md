@@ -28,7 +28,7 @@ something is wet, woven or dusty; z-fighting, popping, crawling edges, shimmer o
 ## 2. Files, and who owns what
 
 `sets/<set>.js` a scale each, with `models/<set>*.mjs` (offline, makes `../data/<set>.bin`, `models/lib.mjs`), `notes/<set>.md` (sources, licences, what is illustrative, what is weak, how to rebuild). Shared: `sets/world.js` (the world and the way), `sets/epi.js` (the outbreak), `sets/data.js`
-(`INF_DATA`: every number quoted), `sets/look.js` (FX: light and materials, from `packages/muscle` at 80500f925 with cuts and melting added), `sets/planet.js` (from `packages/future`). The reader of the model files, the page's lens and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer").
+(`INF_DATA`: every number quoted), `sets/look.js` (FX: one line, the shared light with cuts and melting: `fxLight({ cuts: FXMELT })`), `sets/planet.js` (from `packages/future`). The light and the materials, the reader of the model files, the page's lens and the paced opening are shared parts (`tools/engine/SPEC.md`, "The film layer").
 `score.mjs` holds every word, the voice's lengths, the way's keys and every param's moves, said by line; it writes `timeline.json`, `text.json` (the story's part) and `sets/way.js`. Never edit those by hand.
 Raw downloads never go into the repository; third-party data only under a licence that allows it, named in the note with its credit line.
 
@@ -108,7 +108,7 @@ What the headset taught (Quest 3, December 2026; a frame has 11.1 ms at 90, 13.9
 - About 2.4 ms for each 100,000 triangles, whatever they show. Count what lies outside the picture too: the cell's rails are sorted from the skin downwards and only the stretch in view is drawn (`rgBand`).
 - **A solid with a soft edge is shaded even where it is hidden** (`soft`, `near`, `gone`, `hole`, `f.panel`: a discard, so the card cannot sort it away early). `flat: true` with `near: 0` costs nothing where hidden. Where nothing can come near, use it; where a set needs both, hang a twin mesh with the plain material (`PLAIN` in `cell.js`): both are compiled at the load, and the change of mesh is no hitch.
 - The nearest solids first (`renderOrder` -2), then what stands behind them.
-- Every program is made at the load, none in the middle of the story. Two things made them late: three.js r187 keys a program by `!!alphaToCoverage`, so a set that melts needed a second one (`melts` in `look.js` gives `1`, which the key takes for on and the card for off); and a material that is only swapped in must be named in its mesh's `userData.alt`.
+- Every program is made at the load, none in the middle of the story. Two things made them late: three.js r187 keys a program by `!!alphaToCoverage`, so a set that melts needed a second one (`melts` in `FXMELT`, `tools/engine/e1_head.js`, gives `1`, which the key takes for on and the card for off); and a material that is only swapped in must be named in its mesh's `userData.alt`.
 - What is small in the picture is drawn coarsely (hairs, sugars, side hooks, rails); a page keeps the fine ones (`FX.u.uAR`).
 - A headset sees further down and up than a page: look at every ground through a headset's wide view before calling it whole.
 

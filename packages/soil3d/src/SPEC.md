@@ -74,7 +74,7 @@ SETS.x.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
 | B: ground, crumbs, root, water, animals | `sets/ground.js`, `sets/crumbs.js`, `sets/root.js` |
 | C: microbes, enzyme, cell, dunes | `sets/microbes.js`, `sets/enzyme.js`, `models/enzyme.mjs`, `sets/cell.js`, `sets/dunes.js` |
 | D: the trial, the lights, explore mode | `sets/trial.js`, `sets/lights.js`, `sets/samples.js`, `sets/sketch.js` (these two only explore mode shows), `engine/e4_explore.js`, `sets/data.js` |
-| shared: one person at a time, and say so | `score.mjs`, `sets/world.js`, `sets/look.js` (light, materials, `TILES`), `sets/forms.js` (shapes, noise), `sets/trip.js` (ruler, ladder, names), `sets/atom.js`, `engine/` |
+| shared: one person at a time, and say so | `score.mjs`, `sets/world.js`, `sets/look.js` (the daylight and what differs in the materials, `TILES`; the makers themselves are shared by six stories: `fxMakers`, `FXMELT` in `tools/engine/e1_head.js`), `sets/forms.js` (shapes, noise), `sets/trip.js` (ruler, ladder, names), `sets/atom.js`, `engine/` |
 
 Built, never edited: `main.js`, `sets/way.js`, `timeline.json`, `text.json`'s story part, `sets/enzyme-data.js`, `program.json`, `shape.json`. The data come from `packages/soil/src/sets/` through the build (`soil/data`, `soil/sdata`).
 

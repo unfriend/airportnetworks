@@ -37,8 +37,8 @@ src/timeline.json      chapters, start values, every timed change (tools/package
 src/text.json          every word (section 15 there)
 src/engine/e1..e7      //#extend files over the engine's defaults (e1 and e7 with parts of the story's own: the opening, section 7)
 src/sets/data.js       FUTURE_DATA: the numbers the story quotes (facts)
-src/sets/look.js       FX: light, materials, threads, beads, glows, the backdrop (section 4)
-(shared)               MODELS, the loader of data/*.bin and the Workers of the opening (section 7), LENS and the opening itself: tools/engine/SPEC.md, "The film layer"
+src/sets/look.js       FX (section 4), in a few lines: what this story states of its own over the shared light
+(shared)               the light and the makers of FX, MODELS, the loader of data/*.bin and the Workers of the opening (section 7), LENS and the opening itself: tools/engine/SPEC.md, "The film layer"
 src/slices.mjs         what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
 src/test-opening.mjs   the opening in a pretend headset on a slowed processor (section 7)
 src/sets/<set>.js      one set each (crowd.js defines crowd and team, from data/crowd.bin and data/team.bin); place.js, what city and crowd share
@@ -75,6 +75,9 @@ of radius 1.1. All params 0 to 1 unless said. Every value between must look righ
 Each set also exports `mood` (section 4) and, where it needs one, `keepClear`.
 
 ## 4. The look (`FX`, `sets/look.js`)
+
+(Since 25 December 2026 `FX` is shared by the six film stories: `fxLight`, `fxMakers` in `tools/engine/e1_head.js`, a mend goes there. This story
+states three things: the object `front` and `behind`, sets drawn before others, and `focus`, threads that say how near they are.)
 
 Light is worked out linear, in the set's own frame (x right, y up, z towards your seat; units: the set's, a ball of radius 1.1), and
 finished by one line (`fxFin`): a film curve and the screen's gamma. No three.js lights, no `toneMapping`, no shadow maps, no render
