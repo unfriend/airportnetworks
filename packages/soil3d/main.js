@@ -330,7 +330,7 @@ c += fxEnv(R, a) * (mix(vec3(0.04), m.col, m.metal) * ab.x + ab.y) * (seen * uGa
 { float e = 1.0 - nv, fr = 0.04 + 0.96 * e * e * e * e * e; c = c * (1.0 - fr * m.coat) + fxEnv(R, 0.12) * (fr * m.coat * seen * uGain.z); }
 #endif
 #ifdef FX_THIN
-{ float t = clamp(dot(V, -uKey) * 0.5 + 0.5, 0.0, 1.0); c += sqrt(m.col) * m.col * uKeyC * (m.thin * (0.15 + 0.85 * t * t) * uGain.x); }
+{ float t = clamp(dot(V, -uKey) * 0.5 + 0.5, 0.0, 1.0); c += sqrt(max(m.col, 0.0)) * m.col * uKeyC * (m.thin * (0.15 + 0.85 * t * t) * uGain.x); }
 #endif
 return (c + m.emi) * uGain.w;
 }

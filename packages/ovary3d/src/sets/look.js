@@ -99,7 +99,7 @@ const FX = (() => {
   const SHARED = `
 uniform highp mat4 uS, uSI; uniform highp vec4 uGain, uFogK, uPoolD, uShR, uShG, uShB; uniform highp vec3 uKey, uKeyC, uTop, uLow, uPool, uPlace[9]; uniform highp vec4 uPlaceK; uniform highp float uA, uFin, uAR, uT, uPx, uNear, uAlone, uOther, uLeave;
 uniform highp int uThree, uFour;   // (always 3 and 4: a slope is one long function at three places, and a loop whose end the driver cannot know holds it once: a shorter program to make, the same picture: on a Quest 3 the egg's ball took 100 ms so, where its rounds one after the other would have been 250)
-vec3 fxCurve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
+vec3 fxCurve(vec3 c) { c = max(c, vec3(0.0)); vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
 vec3 fxFin(vec3 c) { return uFin > 0.5 ? fxCurve(c) : c; }
 // what lies behind, that way: the place round you (sets/place.js), softly; in a scene with walls of its own two colours and a pool of light
 vec3 fxPlace(vec3 d) { d = vec3(uPlaceK.x * d.x + uPlaceK.y * d.z, d.y, uPlaceK.x * d.z - uPlaceK.y * d.x); return max(uPlace[0] + uPlace[1] * d.y + uPlace[2] * d.z + uPlace[3] * d.x + uPlace[4] * (d.x * d.y) + uPlace[5] * (d.y * d.z) + uPlace[6] * (3.0 * d.z * d.z - 1.0) + uPlace[7] * (d.x * d.z) + uPlace[8] * (d.x * d.x - d.y * d.y), 0.0); }
@@ -145,7 +145,7 @@ vec3 fxLight(Mat m, vec3 V) {
   { float e = 1.0 - nv, fr = 0.04 + 0.96 * e * e * e * e * e; c = c * (1.0 - fr * m.coat) + textureLod(uEnv, R, 0.35).rgb * (fr * m.coat * seen * uGain.z); }
 #endif
 #ifdef FX_THIN
-  { float t = clamp(dot(V, -uKey) * 0.5 + 0.5, 0.0, 1.0); c += sqrt(m.col) * m.col * uKeyC * (m.thin * (0.15 + 0.85 * t * t) * uGain.x); }
+  { float t = clamp(dot(V, -uKey) * 0.5 + 0.5, 0.0, 1.0); c += sqrt(max(m.col, 0.0)) * m.col * uKeyC * (m.thin * (0.15 + 0.85 * t * t) * uGain.x); }
 #endif
   return (c + m.emi) * uGain.w;
 }
