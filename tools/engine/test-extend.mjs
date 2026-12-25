@@ -32,7 +32,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -210,6 +210,16 @@ const lines = t => t.split('\n');
   ok(starters.length > 0 && !off.length, 'each starter package: the parts the build adds and its //#extend files are its template\'s', off.map(k => `${k}: ${added[k]}, extends ${exts[k] || 'none'} (template: ${added['template-' + k.slice(8)]}, ${exts['template-' + k.slice(8)] || 'none'})`).join(' | '));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
+}
+
+// (25 December 2026) an extended e7_app.js's own lines stand after the story's return; a stated opening needs its release
+{
+  const end = '//#use initEnd initGo storyReturn\n', bad = needDecl(end + 'const LATE = 1;\nlet later = 2;\nfunction frameDraw() {}\n');
+  ok(bad.length === 2 && /declares LATE after the story's return/.test(bad[0]) && /declares later/.test(bad[1]) && !needDecl('const EARLY = 1;\n' + end + 'function frameDraw() {}\n').length,
+    'a const or a let after the story\'s return is refused by name; a function there, and a const before it, are not', bad.join(' / '));
+  const own = 'function frameDraw(S, t, dt, xr) { return false; }\n';
+  ok(needsBad({ needs: 405 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 406 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 406 && needsFloor('// frameDraw\n').floor < 406,
+    'a stated opening of frame or init needs shell 406 (STATED_FLOOR)', needsBad({ needs: 405 }, own).join(' / '));
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);
