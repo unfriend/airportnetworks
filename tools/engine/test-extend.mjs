@@ -217,6 +217,9 @@ const lines = t => t.split('\n');
   const end = '//#use initEnd initGo storyReturn\n', bad = needDecl(end + 'const LATE = 1;\nlet later = 2;\nfunction frameDraw() {}\n');
   ok(bad.length === 2 && /declares LATE after the story's return/.test(bad[0]) && /declares later/.test(bad[1]) && !needDecl('const EARLY = 1;\n' + end + 'function frameDraw() {}\n').length,
     'a const or a let after the story\'s return is refused by name; a function there, and a const before it, are not', bad.join(' / '));
+  const more = needDecl(end + 'var v1 = 1;\nconst [a, b] = [1, 2];\nAPP.x = 1;\nstart(2);\n{ let q = 1; }\nasync function f() {\n  g(1);\n}\nfunction* h() { yield 1; }\n// (a note)\n});\n');
+  ok(more.length === 5 && /declares v1/.test(more[0]) && /declares \[a, b\]/.test(more[1]) && ['APP.x = 1;', 'start(2);', '{ let q = 1; }'].every((l, i) => more[i + 2].includes(`has the line "${l}" after`)),
+    'so are a var, a list, an assignment, a call and a block there; an async or a generator function, a note and the closing line are not', more.join(' / '));
   const own = 'function frameDraw(S, t, dt, xr) { return false; }\n';
   ok(needsBad({ needs: 405 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 406 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 406 && needsFloor('// frameDraw\n').floor < 406,
     'a stated opening of frame or init needs shell 406 (STATED_FLOOR)', needsBad({ needs: 405 }, own).join(' / '));

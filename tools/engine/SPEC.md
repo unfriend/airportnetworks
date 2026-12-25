@@ -2540,7 +2540,7 @@ function loadMore(at, label, k) {
   headset").
 - They are functions in `engine/e7_app.js`, state in `engine/e2_scene.js` (or `e5_xr.js`): what an `//#extend` `e7_app.js`
   writes stands after the story's `return`, where a function is found and a `const` or a `let` is never set. The build
-  refuses one there (`needDecl`: *declares STAND after the story's return*): with that fault, and `xrStand` stated without
+  refuses one there, a `var` and a statement (an assignment, a call, a block) too (`needDecl`: *declares STAND after the story's return*): with that fault, and `xrStand` stated without
   the part `xrStandIn` that stands you in its view, `packages/pass3d` drew no frame in VR until 406.
 - They need 406 (`STATED_FLOOR`; `needsBad` and `needsFloor` read it): an older shell would open the story and never call
   them, the lens gone without a word.
@@ -2552,7 +2552,8 @@ function loadMore(at, label, k) {
 
 **The watcher.** `hooks.mjs` lists the replacements in `e2_scene` and `e7_app` too (an unlisted one is NEW, a warning: a new
 story adds a line to no list), and `ownCopies()` answers the other way round: for each part that changed, the stories that
-keep their own copy of it. `reach.mjs` and `all.mjs` print them:
+keep their own copy of it (not those that fill a hook, `HOOKS`; and for a variant, `name~2`, only those whose own text is
+nearest to it). `reach.mjs` and `all.mjs` print them:
 
 ```
 not reached: stories with their own copy of a part that changed (look whether the change belongs there too, by hand):

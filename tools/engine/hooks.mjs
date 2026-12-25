@@ -303,7 +303,10 @@ export function replaces(root, key, areas = AREAS) {
 // the stories that keep their own copy of a part: for [{ area, name }] (parts that changed), Map '<area> <name>' ->
 // [[<story>, <the names of the part it declares itself>], ...], the parts with such a story only. A part an //#extend file
 // drops (-name) and no variant of which it takes counts too, with no names where its own version stands elsewhere (a set's
-// file) or it needs none
+// file) or it needs none. Not named: a hook the story fills (HOOKS: its own by design, no copy); and for a variant
+// (name~2) a story whose own text shares no line with it, or more with the part itself or another variant
+const lines = t => new Set(norm(t).split('\n').filter(l => l.length > 12));
+const shared = (A, B) => { let n = 0; for (const l of A) if (B.has(l)) n++; return n; };
 export function ownCopies(root, changed) {
   const out = new Map(), areas = [...new Set(changed.map(c => c.area))];
   for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
@@ -314,7 +317,13 @@ export function ownCopies(root, changed) {
       const f = storyFile(root, k, a), { P } = partsOf(root, a), used = taken(P, f.text), mine = replaces(root, k, [a])[a];
       for (const c of changed) {
         if (c.area !== a || !P.has(c.name)) continue;
-        const names = decls(P.get(c.name)).flatMap(d => d.names), own = names.filter(n => mine.includes(n));
+        const names = decls(P.get(c.name)).flatMap(d => d.names), own = names.filter(n => mine.includes(n)), hooks = HOOKS[a] || {};
+        if (names.length && names.every(n => n in hooks)) continue;
+        const base = c.name.replace(/~\d+$/, '');
+        if (own.length && c.name !== base) {
+          const L = lines(decls(f.text).filter(d => d.names.some(n => own.includes(n))).map(d => d.body).join('\n')), here = shared(L, lines(P.get(c.name)));
+          if (!here || [...P.keys()].some(n => n !== c.name && n.replace(/~\d+$/, '') === base && shared(L, lines(P.get(n))) > here)) continue;
+        }
         if (!own.length && !((f.drops || []).includes(c.name) && !names.some(n => used.has(n)))) continue;
         const id = a + ' ' + c.name; if (!out.has(id)) out.set(id, []); out.get(id).push([k, own]);
       }

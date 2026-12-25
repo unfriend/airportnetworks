@@ -113,6 +113,10 @@ ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
   const said = fs.readdirSync(path.join(root, 'packages')).filter(k => { const f = path.join(root, 'packages', k, 'src', 'engine', 'e7_app.js'); return fs.existsSync(f) && /^function frame\(/m.test(fs.readFileSync(f, 'utf8')); });
   ok(said.length > 0 && JSON.stringify(mine) === JSON.stringify(said.sort()) && !mine.some(k => TF.has(k)) && ownLines(O).some(l => l.includes(`e7_app frame: ${mine[0]}`)),
     `the engine's frame changed: the stories with a frame of their own named as not reached (${mine.join(' ')})`, said.join(' '));
+  // (a hook a story fills is its own by design; a variant is named only for the stories whose own text is nearest to it)
+  const V = ownCopies(root, [{ area: 'e7_app', name: 'narrationFile' }, { area: 'e4_explore', name: 'choosePick' }, { area: 'e4_explore', name: 'choosePick~6' }]);
+  const all = (V.get('e4_explore choosePick') || []).map(([k]) => k), six = (V.get('e4_explore choosePick~6') || []).map(([k]) => k);
+  ok(!V.has('e7_app narrationFile') && six.length > 0 && six.length < all.length && six.every(k => all.includes(k)), `a hook's default changed: nobody named; a variant changed: ${six.length} of the ${all.length} stories with a version of their own`, six.join(' '));
   const G = clone(P); delete G.parts.e5_xr.xrPlace;
   ok(partsChanged(base, G).parts.some(p => p.name === 'xrPlace' && p.how === 'gone'), 'a part taken out: named as gone');
 }

@@ -985,9 +985,11 @@ export function needDecl(own) {
   // (T1, 9 December 2026) a variant taken declares its part's name (hasNarration~2 is a hasNarration)
   const got = new Set(take.flatMap(n => [n, n.replace(/~\d+$/, '')]));
   // (25 December 2026) what an //#extend engine/e7_app.js writes stands after storyReturn's return: a function there is found,
-  // a const or a let never set, and every use of it throws (pass3d's STAND: not one frame drawn in VR)
-  const dead = end < 0 ? [] : [...own.slice(end).matchAll(/^(?:const|let|class)\s+([\w$]+)/gm)]
-    .map(m => `engine/e7_app.js declares ${m[1]} after the story's return, where a const or a let is never set: write it in engine/e2_scene.js or engine/e5_xr.js (a function may stay)`);
+  // a const or a let never set, and every use of it throws (pass3d's STAND: not one frame drawn in VR); a var stays
+  // undefined, and a statement (an assignment, a call, a block) never runs
+  const dead = end < 0 ? [] : [...own.slice(end).matchAll(/^(?:(?:const|let|var|class)\s+([\w$]+|[[{][^=\n]*)|((?!(?:const|let|var|class|function|async)\b)[\w$][\w$.[\]]*\s*(?:[-+*/|&?]*=(?![=>])|\().*|[({].*))/gm)]
+    .map(m => (m[1] ? `engine/e7_app.js declares ${m[1].trim()} after the story's return, where a const, a let or a var is never set`
+      : `engine/e7_app.js has the line "${m[2].trim().slice(0, 60)}" after the story's return, where it never runs`) + ': write it in engine/e2_scene.js or engine/e5_xr.js (a function may stay)');
   return dead.concat([...want].filter(([d]) => (!got.has(d) || late(d)) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
     .map(([d, [n, r]]) => late(d) ? `main.js names ${n}, which reads ${d} as the program starts, but takes ${d} after it (${DECL_HOW[d]})`
       : d === 'SET_ORDER'
@@ -1523,6 +1525,8 @@ export function buildFlags(src, args, more = {}) {
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2), slim = false }) {
   if (String(src).startsWith('file:')) src = path.dirname(fileURLToPath(src));   // (src: the build's folder, or its import.meta.url)
   buildFlags(src, args);
+  // (a warning never goes into the program itself: with --full - the standard output is the program, 25 December 2026)
+  const warn = args[args.indexOf('--full') + 1] === '-' && args.includes('--full') ? console.error : console.log;
   const { pkg, key, sj, late } = storyOf(src);
   if (Array.isArray(sets)) sets = setsText(src, sets);
   // (slice P1-9, step 16: the timeline as data, src/timeline.json, pasted after the sets as const TIMELINE with its
@@ -1534,7 +1538,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // key without one of the story's languages among them, fails every build, naming each)
   let tx = null;
   try { tx = readWords(src); } catch (e) { fail(`packages/${key}: ${e.message}`); }
-  if (tx) { sets += pasteWords(tx.data); for (const w of tx.warn) console.log(`warning: packages/${key}: src/text.json: ${w}`); }
+  if (tx) { sets += pasteWords(tx.data); for (const w of tx.warn) warn(`warning: packages/${key}: src/text.json: ${w}`); }
   // (--uses: what this build takes from other stories, as JSON on one line, and nothing written: tools/engine/uses.mjs)
   if (args.includes('--uses')) {
     const own = USED.filter(u => u.key === key);
@@ -1551,7 +1555,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   sets = withOrder(sets, own0);
   const of = wrote ? orderFaults(own0, setNames(sets)) : [];
   if (of.length) fail(`packages/${key}: ${of.join('\n')}`);
-  if (wrote) for (const w of orderWarnings(own0, setNames(sets))) console.log(`warning: packages/${key}: ${w}`);
+  if (wrote) for (const w of orderWarnings(own0, setNames(sets))) warn(`warning: packages/${key}: ${w}`);
   let T;
   try { T = texts(src, key, sets, engine); } catch (e) { fail(`packages/${key}: ${e.message}`); }
   const { full: all, own, open, files, kit } = T;
@@ -1563,16 +1567,16 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (tl) {
     const sf = storyFaults(tl.data, own, setNames(sets));
     if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
-    for (const w of sf.warn) console.log(`warning: packages/${key}: src/timeline.json: ${w}`);
+    for (const w of sf.warn) warn(`warning: packages/${key}: src/timeline.json: ${w}`);
   }
   // (the second modularity review, row 1) a network's recipe (netGen's options) and the layout numbers the timeline gives it
   const nf = netFaults(src, own, tl && tl.data);
   if (nf.out.length) fail(`packages/${key}: ${nf.out.join('\n')}`);
-  for (const w of nf.warn) console.log(`warning: packages/${key}: ${w}`);
+  for (const w of nf.warn) warn(`warning: packages/${key}: ${w}`);
   // (S4: a zoom's pace: the timeline's ramps of a zoom set's view, <k>_z, faster at their peak than ZOOMK.RATE.max decades a
   // second are said, not failed: a zoom too fast to follow reads as a cut; tools/engine/SPEC.md, "The zoom across scales (S4)")
   if (tl) for (const m of sets.matchAll(/\bzoomSet\(\s*K\s*,\s*[^,()]+,\s*'([a-z][a-z0-9]*)'\s*\)/g))
-    for (const r of ZOOMK.pace(tl.data.ev, m[1] + '_z')) console.log(`warning: packages/${key}: src/timeline.json: the zoom's ramp of ${m[1]}_z at ${r.t} s (${r.from} to ${r.to} in ${r.dur} s) moves ${r.peak} decades a second at its peak, over ZOOMK.RATE.max's ${ZOOMK.RATE.max}: a zoom too fast to follow reads as a cut; give it longer (tools/engine/SPEC.md, "The zoom across scales (S4)")`);
+    for (const r of ZOOMK.pace(tl.data.ev, m[1] + '_z')) warn(`warning: packages/${key}: src/timeline.json: the zoom's ramp of ${m[1]}_z at ${r.t} s (${r.from} to ${r.to} in ${r.dur} s) moves ${r.peak} decades a second at its peak, over ZOOMK.RATE.max's ${ZOOMK.RATE.max}: a zoom too fast to follow reads as a cut; give it longer (tools/engine/SPEC.md, "The zoom across scales (S4)")`);
   // (the narration as data: a file that holds the narration's timing is read by the part tlNarration, which needs it; the
   // one without the other is a story that plays the wrong timing, or none)
   const takesNarr = /^\/\/#use .*\btlNarration\b/m.test(own), hasNarr = !!(tl && tl.data.narration);
@@ -1593,7 +1597,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   if (tx) {
     const wf = wordFaults(tx.data, own, tl && tl.data);
     if (wf.out.length) fail(`packages/${key}: src/text.json:\n${wf.out.map(m => '  ' + m).join('\n')}`);
-    for (const w of wf.warn) console.log(`warning: packages/${key}: src/text.json: ${w}`);
+    for (const w of wf.warn) warn(`warning: packages/${key}: src/text.json: ${w}`);
   }
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
@@ -1607,7 +1611,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   // (F4: XDEF's controls, a slider's, a switch's and a param's parts)
   const cf = ctlFaults(own);
   if (cf.length) fail(`packages/${key}: ${cf.join('\n')}`);
-  for (const w of ctlWarnings(own, tx && tx.data)) console.log(`warning: packages/${key}: ${w}`);
+  for (const w of ctlWarnings(own, tx && tx.data)) warn(`warning: packages/${key}: ${w}`);
   const hc = helperCopies(key, own);
   if (hc.length) fail(`packages/${key}: ${hc.join('\n')}`);
   // (the v rule, slice P1-7: on a write and on --check, not for --full or --sets, which write no record)
@@ -1628,7 +1632,7 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     fs.writeFileSync(f, P.text);
     console.log(`wrote the set program of ${key} to ${path.relative(process.cwd(), f) || f} (${(P.text.length / 1024).toFixed(0)} KB; sets ${setNames(sets).join(' ')}; parts ${P.parts.map(p => p.name).join(' ') || 'none'})`);
     if (P.lazy) console.log('note: the sets call buildMs themselves: a set that builds in its update a slice a frame (crowds\' crowd) shows only part of itself in the first frames; give it time (shot.mjs --sim <s> or --anim <s>)');
-    if (P.missing.length) console.log(`warning: the sets name ${P.missing.map(m => `${m.name} (engine/${m.area}.js)`).join(', ')}, which the story's own engine files declare themselves, not as a part: the set program leaves them out, and a set that reads one stops with "<name> is not defined" (move it into a set file, or make it a part)`);
+    if (P.missing.length) warn(`warning: the sets name ${P.missing.map(m => `${m.name} (engine/${m.area}.js)`).join(', ')}, which the story's own engine files declare themselves, not as a part: the set program leaves them out, and a set that reads one stops with "<name> is not defined" (move it into a set file, or make it a part)`);
     process.exit(0);
   }
   if (fi >= 0 && args[fi + 1] === '-') { writeOut(full); process.exit(0); }   // (--full -: to the standard output, for a test)

@@ -386,7 +386,7 @@ function updateStoryDOM(t) {
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
-  PAGECARD.fit(t);   // (before the lines below ask whether the page has its card: engine/e2_scene.js; the frame's own call then finds nothing new)
+  PAGECARD.fit(t, true);   // (the card alone, before the lines below ask whether the page has one: engine/e2_scene.js; the frame's own call then finds it done, and fits the names)
   // on a phone's sheet (and a window too low for the card), scroll just far enough that a line that has just appeared is
   // not below the fold, the chapter's heading whole or out of sight, never cut in half
   if (fresh && $('#panel').dataset.card === undefined) {
