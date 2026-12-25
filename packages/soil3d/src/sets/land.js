@@ -84,7 +84,18 @@ const LAND = (() => {
       yield* edge(0, -1, -(z1 + 1.8), 3.6, 'lane', 0); yield* edge(0, 1, z0 - 2.4, 4.8, 'own', 0); yield* edge(1, 0, x0 - 1.8, 3.6, 'lane', 0); yield* edge(-1, 0, -(x1 + 1.8), 3.6, 'lane', 0); }
     return { polys, bands, trees, builds, woods, inVale, homeAt, woodAt };
   }
-  return { make, cut, area, mid, ext, line, beside, VALE, DELL, ROAD, HOMES, WOODS, OWN, TRIAL, X0, X1, Z0, Z1 };
+  // what stands near the field, laid out by hand (sets/skyline.js, which paints it as it looks from the ground: the same trees and houses stand there from the air), put to G's; nothing in the valley or on the road. Then the woods' ground as a
+  // picture, its edges ragged: gives which wood (1 oak, 2 cedar, 3 bamboo), and in H, if given, how high it stands, decimetres. For the set, and for the twin that paints the horizon
+  const GX = 1536, GZ = 960, TALL = { oak: 12.5, cedar: 17, bamboo: 11 };
+  function* wooded(G, H = new Uint8Array(GX * GZ)) {
+    const NEAR = SKYLINE.near(), clear = o => G.inVale(o.x, o.z) > 3 && beside(ROAD, o.x, o.z) > 5; for (const k of ['trees', 'builds']) { const were = G[k].concat(NEAR[k]); G[k] = []; let n = 0; for (const o of were) { if (clear(o)) G[k].push(o); if (++n % 40 === 0) yield; } }
+    const R = FORM.rng(5), CX = (X1 - X0) / GX, CZ = (Z1 - Z0) / GZ, LUMP = Float32Array.from({ length: 4096 }, () => 7.6 + 2.4 * R()), WOODK = { oak: 1, cedar: 2, bamboo: 3 }, W = new Uint8Array(GX * GZ);
+    const under = (P, h, kind) => { let x0 = 1e9, x1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); } const i0 = Math.max(0, Math.ceil((x0 - X0) / CX - .5)), i1 = Math.min(GX - 1, Math.floor((x1 - X0) / CX - .5)); for (let i = i0; i <= i1; i++) { const x = X0 + (i + .5) * CX; let a = 1e9, b = -1e9; for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; if ((p[0] <= x) === (q[0] <= x)) continue; const z = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (z < a) a = z; if (z > b) b = z; } const w = 7 * noise(x * .045, 3, a * .03) + 3.5 * noise(x * .17, 5, a * .1), j0 = Math.max(0, Math.ceil((a + w - Z0) / CZ - .5)), j1 = Math.min(GZ - 1, Math.floor((b + w - Z0) / CZ - .5)); for (let j = j0; j <= j1; j++) { const k = i * GZ + j; H[k] = kind ? Math.max(H[k], h * LUMP[(i & 63) * 64 + (j & 63)]) : 0; W[k] = kind; } } };
+    const bed = function* (O, more) { for (let i = 0; i < O.length - 1; i++) { if (i % 6 === 5) yield; const a = O[i], b = O[i + 1], e = (n, s) => [n.x + s * n.nx * (n.h + more), n.z + s * n.nz * (n.h + more)]; under([e(a, -1), e(a, 1), e(b, 1), e(b, -1)], 0, 0); } };
+    for (const w of G.woods) if (!w.slope) { under(w.P, TALL[w.k], WOODK[w.k]); yield; } yield* bed(VALE, 2); yield* bed(DELL, 2);
+    for (const w of G.woods) if (w.slope) { under(w.P, TALL[w.k], WOODK[w.k]); yield; } yield* bed(ROAD, 5); return W;
+  }
+  return { make, wooded, GX, GZ, TALL, cut, area, mid, ext, line, beside, VALE, DELL, ROAD, HOMES, WOODS, OWN, TRIAL, X0, X1, Z0, Z1 };
 })();
 SETS.land = function (K) {
   const { THREE } = K, set = K.newSet('land'), f = FX.of(set), L = TRIP.level(set, SETS.land.world), R = FORM.rng(3), { PIT, DUNE } = WORLD, sm = FORM.sm, mix = FORM.mix, noise = FORM.noise, NRM = FORM.norm, V4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) }), D = WORLD.D;
@@ -93,28 +104,18 @@ SETS.land = function (K) {
   // ---- the country laid out (LAND.make), a piece at a time
   let G = null; for (const it = LAND.make(); !G;) { const r = it.next(); if (r.done) G = r.value; }
 
-  // ---- what stands near the field, laid out by hand (sets/skyline.js, which paints it as it looks from the ground): the same trees and houses stand there from the air
-  const NEAR = SKYLINE.near(); G.trees.push(...NEAR.trees); G.builds.push(...NEAR.builds);
 
   // rows of vinyl tunnels on some of the beds near the hamlets: { x, z, th, l: half its length }
   const TUNNEL = []; for (const p of G.polys) { if (p.k !== 'film' && p.k !== 'beds') continue; const m = LAND.mid(p.P), n = G.homeAt(m[0], m[1]); if (n < 1.02 || n > 2.1 || G.inVale(m[0], m[1]) < 25 || Math.hypot(m[0], m[1]) < 150 || p.r > .55 || TUNNEL.length > 64) continue; const P = p.P, c = Math.cos(p.th), s = Math.sin(p.th), [u0, u1, v0, v1] = LAND.ext(P, p.th), ok = (u, v) => { const x = u * c - v * s, z = u * s + v * c; let o = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], k = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]); if (o && k * o < 0) return false; o = o || k; } return true; };
     for (let u = u0 + 4.6; u < u1 - 4; u += 7.2) for (let k = 0; k < 6; k++) { const a = v0 + 5 + 4 * k, b = v1 - 5 - 4 * k; if (b - a < 16) break; if (!ok(u - 3.4, a) || !ok(u + 3.4, a) || !ok(u - 3.4, b) || !ok(u + 3.4, b)) continue; const v = (a + b) / 2, l = Math.min(26, (b - a) / 2); TUNNEL.push({ x: u * c - v * s, z: u * s + v * c, th: p.th, l }); break; } }
 
-  const clear = o => G.inVale(o.x, o.z) > 3 && LAND.beside(LAND.ROAD, o.x, o.z) > 5, were = [G.trees, G.builds]; G.trees = []; G.builds = [];
-  for (const o of were[0]) if (clear(o)) G.trees.push(o);
-  for (const o of were[1]) if (clear(o)) G.builds.push(o);
 
   // ---- what stands on it throws its shade on it, and on what stands beside: a picture of heights (a decimetre a step), then one of the shade, swept from the sun's side; its second number: how much of the ground lies under leaves
-  const GX = 1536, GZ = 960, CX = (LAND.X1 - LAND.X0) / GX, CZ = (LAND.Z1 - LAND.Z0) / GZ, H = new Uint8Array(GX * GZ), cover = new Uint8Array(2 * GX * GZ);
+  const { GX, GZ } = LAND, CX = (LAND.X1 - LAND.X0) / GX, CZ = (LAND.Z1 - LAND.Z0) / GZ, H = new Uint8Array(GX * GZ), cover = new Uint8Array(2 * GX * GZ);
   const spot = (x, z, r, h) => { const a = (x - LAND.X0) / CX - .5, b = (z - LAND.Z0) / CZ - .5, rx = r / CX, rz = r / CZ, i0 = Math.max(0, Math.ceil(a - rx)), i1 = Math.min(GX - 1, Math.floor(a + rx)), j0 = Math.max(0, Math.ceil(b - rz)), j1 = Math.min(GZ - 1, Math.floor(b + rz)); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const u = (i - a) / rx, v = (j - b) / rz, q = 1 - u * u - v * v; if (q <= 0) continue; const y = 10 * h * (.45 + .55 * Math.sqrt(q)), k = i * GZ + j; if (y > H[k]) H[k] = y; } };
-  // (a wood's ground, its edge ragged)
-  const LUMP = Float32Array.from({ length: 4096 }, () => 7.6 + 2.4 * R()), WOODK = { oak: 1, cedar: 2, bamboo: 3 }, W = new Uint8Array(GX * GZ), under = (P, h, kind) => { let x0 = 1e9, x1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); } const i0 = Math.max(0, Math.ceil((x0 - LAND.X0) / CX - .5)), i1 = Math.min(GX - 1, Math.floor((x1 - LAND.X0) / CX - .5)); for (let i = i0; i <= i1; i++) { const x = LAND.X0 + (i + .5) * CX; let a = 1e9, b = -1e9; for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length]; if ((p[0] <= x) === (q[0] <= x)) continue; const z = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (z < a) a = z; if (z > b) b = z; } const w = 7 * noise(x * .045, 3, a * .03) + 3.5 * noise(x * .17, 5, a * .1), j0 = Math.max(0, Math.ceil((a + w - LAND.Z0) / CZ - .5)), j1 = Math.min(GZ - 1, Math.floor((b + w - LAND.Z0) / CZ - .5)); for (let j = j0; j <= j1; j++) { const k = i * GZ + j; H[k] = kind ? Math.max(H[k], h * LUMP[(i & 63) * 64 + (j & 63)]) : 0; W[k] = kind; } } };
-  const TALL = { oak: 12.5, cedar: 17, bamboo: 11 };
-  for (const w of G.woods) if (!w.slope) under(w.P, TALL[w.k], WOODK[w.k]);
-  const bed = (O, more) => { for (let i = 0; i < O.length - 1; i++) { const a = O[i], b = O[i + 1], e = (n, s) => [n.x + s * n.nx * (n.h + more), n.z + s * n.nz * (n.h + more)]; under([e(a, -1), e(a, 1), e(b, 1), e(b, -1)], 0, 0); } };
-  bed(LAND.VALE, 2); bed(LAND.DELL, 2);
-  for (const w of G.woods) if (w.slope) under(w.P, TALL[w.k], WOODK[w.k]);
-  bed(LAND.ROAD, 5);
+  // (the trees and houses near by put to the country's, and which ground lies under a wood: LAND.wooded)
+  let W = null; for (const it = LAND.wooded(G, H); !W;) { const r = it.next(); if (r.done) W = r.value; }
+  const TALL = LAND.TALL;
   for (const t of G.trees) { if (t.k === 'cedar') { spot(t.x, t.z, 2.3, t.h * .75); spot(t.x, t.z, 1.6, t.h); } else spot(t.x, t.z, t.h * (t.k === 'bush' ? .42 : .40), t.h); }
   for (const b of G.builds) for (const e of [-.62, 0, .62]) spot(b.x + e * b.w * Math.cos(b.th), b.z + e * b.w * Math.sin(b.th), Math.min(b.w, b.d) * 1.15, b.h + 1.6);
   for (const t of TUNNEL) for (let v = -t.l; v < t.l; v += 2) spot(t.x - v * Math.sin(t.th), t.z + v * Math.cos(t.th), 2.7, 2.6);
@@ -349,14 +350,14 @@ vec2 shrubs(vec2 w, float c, float r, float many, float px) { vec2 i = floor(w /
   m.n = normalize(cross(uUp, F) * e.x + uUp * e.y + F * sqrt(max(1.0 - dot(e, e), 0.02))); m.col = c.rgb * c.rgb; m.rough = 0.8; m.wrap = 0.18;
   ${o.body}
   m.col = fxLight(m, V); if (uAR > 0.5) fxCov *= on; else m.col = mix(bk, m.col, on); }` }), name, order); };
-  { let S = null; const woodAt = (x, z) => { const i = Math.floor((x - LAND.X0) / CX), j = Math.floor((z - LAND.Z0) / CZ); return i < 0 || j < 0 || i >= GX || j >= GZ ? 0 : W[i * GZ + j]; }; for (const it = SKYLINE.paint({ trees: G.trees, builds: G.builds, props: NEAR.props, woodAt }); !S;) { const r = it.next(); if (r.done) S = r.value; }
+  { const { S } = SKYLINE.out;
     screen('skyline', 1, (P, U, F, I) => { for (const kind of [0, 1]) S.parts.forEach((q, b) => { const n = b ? 180 : 220, T = S.tops[2 * b + kind]; stand(P, U, F, I, kind ? 900 : 235, q.a0, q.k, kind ? q.hf : q.h, kind ? q.yf : q.y, S.W, S.H, n, S.W, i => { let m = 0; for (let x = Math.max(0, Math.floor(i * S.W / n) - 2); x <= Math.min(S.W - 1, Math.ceil((i + 1) * S.W / n) + 2); x++) m = Math.max(m, T[x]); return m; }, (kind ? .0066 : .0024) * q.k, SKYLINE.LOW, kind); });
       // (windows with a light behind them)
       const q = S.parts[0]; for (const [, a, b] of S.lit) { const c = P.length / 3; for (const [x, y] of [a, [b[0], a[1]], b, [a[0], b[1]]]) { const g = q.a0 + x / q.k; P.push(234.6 * Math.sin(g), SKYLINE.EYE + (SKYLINE.LOW + y / q.k) * 234.6, -234.6 * Math.cos(g)); U.push(x / S.W, (q.y + y) / S.H); F.push(2); } I.push(c, c + 1, c + 2, c, c + 2, c + 3); } }, pic(S.col, S.W, S.H), pic(S.aux, S.W, S.H), { body: `
   float d = 100.0 * exp2(6.5 * t.z), x = max(d - 60.0, 0.0) * uSkyl.z, y = (vH.y - ${SKYLINE.EYE.toFixed(1)}) * d / (vH.x > 0.5 ? 900.0 : 235.0) + ${SKYLINE.EYE.toFixed(1)}; if (vH.x > 1.5) { if (uSkyl.w < 0.02) discard; m.emi = vec3(1.9, 1.05, 0.42) * uSkyl.w; fxCov = 1.0; y = vH.y; }
   on = exp2(-x * sqrt(x)) * (1.0 - uMist.x * (1.0 - exp2(-d / uMist.z)) * exp(-max(y, 0.0) / uMist.y)); bk = mix(bk, PALE * dot(bk, vec3(0.38, 0.52, 0.10)), 0.60 * on * uMist.w);
   m.open = t.w; m.sun = smoothstep(0.10, 0.62, t.w); m.thin = 0.30 * smoothstep(0.5, 0.9, t.w) * step(0.0, m.col.g - 1.12 * m.col.r); if (uSkyl.x < 0.999) fxCov *= clamp(3.0 * (uSkyl.x * 1.5 - 0.25 - texture(uGrain, vec3(vUv * vec2(46.0, 7.0), 0.0)).z), 0.0, 1.0);` }); }
-  { let S = null; for (const it = SKYLINE.mountain((8.2 - WORLD.HEADING) * D); !S;) { const r = it.next(); if (r.done) S = r.value; }
+  { const S = SKYLINE.out.M;
     screen('mountain', 1, (P, U, F, I) => { const n = 40; stand(P, U, F, I, SKYLINE.FAR, S.a0, S.k, S.H, 0, S.W, S.H, n, S.W, i => { let m = 0; for (let x = Math.floor(i * S.W / n); x < (i + 1) * S.W / n; x += 2) { let y = S.H - 1; while (y > 0 && S.col[4 * (y * S.W + x) + 3] < 8) y--; m = Math.max(m, y + 1); } return m; }, 0, 0, 0); }, pic(S.col, S.W, S.H), pic(S.aux, S.W, S.H), { body: `
   on = uHaze.x * mix(0.42, 1.0, smoothstep(0.0, 520.0, vH.y)) * mix(1.25, 0.88, t.z); m.open = t.w; m.sun = smoothstep(0.2, 0.7, t.w); fxCov *= uSkyl.y;` }); }
   // the ground mist one looks through at the foot of the sky: the lower one looks, the more of it lies before one
@@ -373,7 +374,7 @@ vec2 shrubs(vec2 w, float c, float r, float many, float px) { vec2 i = floor(w /
     update(S) { if (!L.put(S)) return; CUTTING.give(L); L.eye(E); if (E[1] < -.012) { L.g.visible = false; return; }   // (in the ground: nothing of it shows over the edge)
       const h = Math.min(4.999, Math.max(0, S.sky_hour || 0)), i = Math.floor(h), k = h - i; for (let c = 0; c < 7; c++) air[c] = AIRS[i][c] + (AIRS[i + 1][c] - AIRS[i][c]) * k;
       // (which of the two countries it is, and how closed the clouds between us and it are: SKY.over)
-      const T = S.trip_at || 0, dry = T >= MARK.over && T < MARK.graft, shut = SKY.over(T)[0] > .995 && E[1] > SKY.DECK + 700, high = dry ? 1 : sm(22, 52, E[1]), a = uAir.value; uEye.value.set(E[0], Math.max(.15, E[1]), E[2], 0);
+      const T = S.trip_at || 0, dry = T >= MARK.over && T < MARK.graft, shut = SKY.over(T)[0] > .995 && E[1] > SKY.DECK + 250 + 1.2 * L.w, high = dry ? 1 : sm(22, 52, E[1]), a = uAir.value; uEye.value.set(E[0], Math.max(.15, E[1]), E[2], 0);
       a.set(sm(5, 11, E[1]), sm(25, 70, E[1]) * Math.max(0, 1 - Math.abs(h - 2)), sm(120, 230, L.w), sm(2.3, 3.3, L.w)); uSink.value.set(E[2] < 0 ? 1 : sm(140, 320, L.w), 1100 + 770 * sm(20, 75, E[1]) + 1130 * sm(190, 340, E[1]));
       uSkyl.value.set(1 - sm(8, 14, E[1]), 1 - sm(60, 210, E[1]), 1 / air[3], sm(2.6, 3.1, h) * (1 - .8 * sm(3.2, 3.9, h)) + .35 * sm(.25, 0, h));
       // (over the dry country there is dust in the air, not mist)
@@ -385,4 +386,6 @@ vec2 shrubs(vec2 w, float c, float r, float many, float px) { vec2 i = floor(w /
       C.visible = dry && !shut; C.geometry.setDrawRange(0, S.dunes_a > .995 && L.w < 240 ? C.ring : C.whole);
       { const e = !up ? 0 : uSink.value.y > 1880 ? GB.I.length : LIM(ZG, -uSink.value.y); Q.setDrawRange(0, e); part.green.visible = home && e > 0; } B.setDrawRange(0, BB.I.length); part.built.visible = home && up; } });
 };
+SETS.land.prep = ms => SKYLINE.prep(ms);
+SETS.land.heavy = true;   // (the horizon is painted in a twin: engine/e2_scene.js)
 SETS.land.world = { unit: 1, at: [0, 0, 0], both: false, late: 8, lw: [9, 9, -1.05, -1.35] };   // (from a hand's height among the stems nobody sees it)
