@@ -45,8 +45,9 @@ jobs:
           - { name: 'contract 1 of 3', tier: '--parts contract --shard 1/3' }
           - { name: 'contract 2 of 3', tier: '--parts contract --shard 2/3' }
           - { name: 'contract 3 of 3', tier: '--parts contract --shard 3/3' }
-          - { name: 'own tests 1 of 2', tier: '--parts own --shard 1/2' }
-          - { name: 'own tests 2 of 2', tier: '--parts own --shard 2/2' }
+          - { name: 'own tests 1 of 3', tier: '--parts own --shard 1/3' }
+          - { name: 'own tests 2 of 3', tier: '--parts own --shard 2/3' }
+          - { name: 'own tests 3 of 3', tier: '--parts own --shard 3/3' }
           - { name: 'opening tests', tier: '--parts opening' }
     # (Ubuntu 24.04, the cloud machine's, not ubuntu-latest: that moved to 26.04 by December 2026, and --with-deps
     # installs the libraries of whichever Ubuntu runs; the tier was proved with 24.04's)

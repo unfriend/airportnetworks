@@ -18,7 +18,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
   `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
 - `.github/workflows/push-tier.yml` (20 December 2026, the push tier of the second modularity review's row 3, plan row
-  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs`, in seven shares, a machine
+  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs`, in eight shares, a machine
   each) on every push to `dev` and `main` and every pull request to them, its last job's check named `push tier` for the branch rule on `main`;
   Ubuntu 24.04 and Node 22.23.5 as on the cloud machine, Playwright 1.63.0 from its lock outside the tree
   (`tools/vendor/playwright.mjs`), the two actions pinned by commit. Not part of the app (never

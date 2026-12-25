@@ -121,8 +121,8 @@ tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one 
 tier on GitHub's runners on every push to `dev` and `main`, every pull request to them and by hand (*Run workflow* on
 the Actions tab), so a branch rule on `main` can require it: `main` then moves only to a commit whose check passed
 (`docs/agents/releases.md`, "Git steps"). Since 25 December 2026 it is split
-over seven machines: each job of its matrix runs a share (`--parts <a,b> [--shard i/n]`: the checks and story rules, the
-contract in three, the own tests in two, the opening tests), and the last job, the verdict, is red when any share is red,
+over eight machines: each job of its matrix runs a share (`--parts <a,b> [--shard i/n]`: the checks and story rules, the
+contract and the own tests in three each, the opening tests), and the last job, the verdict, is red when any share is red,
 stopped or missing. The workflow and that last job are both named `push tier`, the check's name the rule requires:
 renaming the job breaks the rule. The shares must add up to the whole tier (`tools/test-touched.mjs` reads them from the
 file): a new part of the tier needs its share there. The stories opened are counted from the newest commit whose run
