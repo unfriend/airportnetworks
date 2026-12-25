@@ -191,6 +191,8 @@ export function knownTests(app) {
     // (F1, 8 December 2026: check.mjs --load on a made-up package, a minute or two)
     'tools/packages/test-check.mjs': { timeout: 590, browser: '--no-browser' },
     'tools/packages/test-new.mjs': { timeout: 590, browser: '--no-browser' },
+    // (25 December 2026: check.mjs --load on three copies of hello, about a minute and a half)
+    'tools/packages/test-look.mjs': { timeout: 590, browser: '--no-browser' },
     // (three.js stage 1: the compat file on both copies, a minute; its page part in headless Chromium)
     'tools/three/test-compat.mjs': { timeout: 590, browser: '--no-browser' },
   };
