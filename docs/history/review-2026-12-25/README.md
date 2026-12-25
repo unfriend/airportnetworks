@@ -201,6 +201,18 @@ infection's smoke block was red with the faults, but on exactly the step that is
 - **What:** paint the headset panel for every explore scene; print the author's own file and line; refuse unknown views and slider values; warn on a scene never shown, an empty picture and a leaping camera; compare a played moment with a jumped-to one; store a fingerprint of the words with the recording.
 - **Done when:** the ten faults that pass today are refused or warned about, and all 17 stories still pass.
 
+**Built on 25 December** (the same branch; `tools/packages/SPEC.md`, `tools/engine/names.mjs`, `tools/packages/look.mjs`).
+
+- **Refused by the build:** a view, control, value or param by a name no set has, with the file, the line and the nearest right name.
+- **Refused by `--load`:** the same inside an explore scene, a picture that is one colour while the story shows something, a headset panel that throws in any scene.
+- **Warned of:** a set never shown, a view of nothing, a leap and back, a set that looks different when jumped to, a sentence changed since its recording (the voice check refuses that one).
+- All 12 faults of the table are caught now but the three million triangles, which the opening test catches.
+- **Time:** about a tenth more (soil3d 146 to 162 s). The push check gains only the names, about half a second a story.
+- **False alarms:** all 53 stories pass. The review found forms of correct code the names check refused (none in a story today); it now refuses only what it can read for sure.
+- **Found by it (verified):** the voice in *The living muscle* said "scattered all through your biceps", though the text was corrected on 24 December and the commit says "recorded again": the new recording was never committed. Spoken again; only that line differs. And one view by a name that did not exist (muscle, no visible effect).
+- **Open:** pass3d's school of fish looks a little different after a jump. The rule allows that only for four named simulations.
+- One review (one high, four medium, two low, all mended).
+
 ### 8. One tool from script to timeline and camera
 
 - **Needed today by** infection and soil3d (`src/score.mjs`, only 17 % alike) and exposome3d (`src/weave.mjs`, `src/words.mjs`). muscle's generator is not in the repository at all (`packages/muscle/src/README.md:8`), so its timeline can no longer be regenerated.

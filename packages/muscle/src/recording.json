@@ -1,0 +1,19 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): written by tools/voice/narrate.mjs with the recording. Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "341fc1cbc0e25bfa", "lines": {
+      "title": ["740b165582", "ae3ca309f5", "146004df8f"],
+      "signal": ["2f8682979b", "f01e1f0577", "efc0f342da", "b26ae36fff"],
+      "gap": ["3dea50f46c", "955554929c", "7181b96afe"],
+      "engine": ["3aafdbb399", "a2041bd35c", "58d79bd4fd", "dec266b2ca", "61ae26538c", "c1cf501d99"],
+      "heart": ["d657b76d7f", "72035f4358", "852da8e232", "c67b977545"],
+      "breaks": ["e66577ec86", "8640160b5f", "c45f0e9747", "5de099f63c"],
+      "layers": ["5fb564de8c", "54c2472267", "9d529e5c78", "8fc8b59fde", "8345a8863d"],
+      "walk": ["06cf849d7c", "8c45aeb9ac", "8a068c8fd2", "a62afb29fd", "1a26a0782f"],
+      "test": ["ad53ea82b9", "4148ebb52d", "6c7ccb44fe"],
+      "strands": ["8e427bb8d1", "d09bfc4212", "34bd24c010"],
+      "both": ["25d31d92a3", "8ca7dd904e", "bc16e643d5", "f3328ef0f3", "ddd1bc7cfc"],
+      "next": ["0acd3df321", "25849f901c", "52e03112fc"] } }
+  }
+}

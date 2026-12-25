@@ -3,14 +3,17 @@
   "date": "2026-12-25",
   "new": [
     "Faster than the shark draws again in VR. Until now a headset in VR showed only black there; you now stand inside the school of fish, and later in the crowd at night. In passthrough it always worked.",
-    "Behind the scenes: sixteen of the newer 3D stories now share the app's own drawing loop, and seven share one card for the words, instead of a copy each. They look and play as before."
+    "Behind the scenes: sixteen of the newer 3D stories now share the app's own drawing loop, and seven share one card for the words, instead of a copy each. They look and play as before.",
+    "The living muscle: the voice now says what the text says, that the fibres of one nerve cell lie through one part of the biceps, not all through it."
   ],
   "test": [
     "In VR, play Faster than the shark: at the start you stand inside the school, near the end in the snow among the people. Is the size right, is the ground at your feet, does the picture stay steady?",
-    "Open two or three of the newer 3D stories, on a page and in the headset: does everything look as you remember it, and does the card beside the scene still grow with the voice?"
+    "Open two or three of the newer 3D stories, on a page and in the headset: does everything look as you remember it, and does the card beside the scene still grow with the voice?",
+    "In The living muscle, listen from 1:12 to 1:24: does the new line sound like the rest?"
   ],
   "untested": [
     "Faster than the shark worn in VR: where you stand, the size of the fish and the people, comfort, and whether it keeps its frame rate.",
-    "The other stories worn after the change: they were compared picture by picture on a page and in a pretend headset only."
+    "The other stories worn after the change: they were compared picture by picture on a page and in a pretend headset only.",
+    "How the new line in The living muscle sounds: nobody has listened to it yet."
   ]
 }
