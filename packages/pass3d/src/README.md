@@ -25,7 +25,7 @@ one language is changed in the other. The voice speaks RAS, RAF, MEK and ERK as 
 - `dots.js` (`DOTS`, `CTLS`): the lights that fly from one scene into the next, the stars, and the controls in both languages.
 
 In a headset the sea and the crowd are as big as in life and you stand in them; the other scenes float in front of you
-(`engine/e7_app.js`, *standing in it*). In passthrough every scene floats.
+(`engine/e5_xr.js`, *standing in it*). In passthrough every scene floats.
 
 ## The models (`models/`)
 
