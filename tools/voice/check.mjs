@@ -15,14 +15,14 @@
 //   - the words on the panel are the ones the recording was made from (src/recording.json, tools/voice/words.mjs): refused,
 //     naming the sentence that changed; a recording with no record is said, not refused.
 // Whether it sounds right can only be heard.
-// Usage: node tools/voice/check.mjs <key> [base-url] (no base-url: it serves the folder itself, on a free port) [--quick] [--lang de] (--quick: three
-// chapters' slideshow stops instead of all). PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
+// Usage: node tools/voice/check.mjs <key> [base-url] (no base-url: it serves the folder itself, on a free port) [--quick | --words] [--lang de] (--quick: three
+// chapters' slideshow stops instead of all; --words: the words against the recording's alone, in seconds). PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
 const args = process.argv.slice(2);
 const li = args.indexOf('--lang'), LANG = li >= 0 ? args[li + 1] : '';
 const pos = args.filter((a, i) => !a.startsWith('--') && !(li >= 0 && i === li + 1));
 const key = pos.find(a => !/^https?:/.test(a));
 let base = pos.find(a => /^https?:/.test(a));
-if (!key) { console.error('usage: node tools/voice/check.mjs <story key> [base-url] [--quick] [--lang de]'); process.exit(1); }
+if (!key) { console.error('usage: node tools/voice/check.mjs <story key> [base-url] [--quick | --words] [--lang de]'); process.exit(1); }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -90,6 +90,7 @@ console.log(`checking ${key}${CUR ? ` in ${CUR}` : ''}: ${(await probe()).url}${
   if (!rec && !bad) console.log(`note ${key}: no src/${W.RECORD}, so it is not known which words the recording was made from (node tools/voice/words.mjs --help)`);
   else ok(!bad, bad || `the recording was made from the words on the panel (src/${W.RECORD})`);
 }
+if (args.includes('--words')) { await browser.close(); console.log(failed ? `${failed} FAILED` : 'all passed'); process.exit(failed ? 1 : 0); }
 // the longest time between two frames since the last reset (a loaded machine draws software WebGL slowly)
 await page.evaluate(() => { let last = performance.now(); window.__gap = 0; const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, (n - last) / 1000); last = n; requestAnimationFrame(f); }; requestAnimationFrame(f); });
 

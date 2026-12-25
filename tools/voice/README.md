@@ -98,7 +98,8 @@ it. So since 25 December 2026 `narrate.mjs` writes `packages/<key>/src/recording
 fingerprint for each line it read, by language and chapter, and the recording's own. The checks read the words again as
 `narrate.mjs` does (one reader, `tools/voice/words.mjs`) and compare:
 
-- `node tools/voice/check.mjs <key>` **refuses** the story and names the sentence that changed: it is the recording's test.
+- `node tools/voice/check.mjs <key>` **refuses** the story and names the sentence that changed: it is the recording's test
+  (`--words`: this alone, without the timing).
 - `node tools/packages/check.mjs packages/<key> --load` **warns** with the same sentence. It does not refuse, because an
   author without the voice's tools must still be able to show a story; the maintainer can record it afterwards.
 - `node tools/voice/words.mjs <key>` says only this, in about 20 seconds.
