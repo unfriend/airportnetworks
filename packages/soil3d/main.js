@@ -2551,7 +2551,8 @@ m.sun *= 1.0 - max(0.88 * smoothstep(0.003, -0.003, a), 0.34 * smoothstep(0.004,
  return Object.assign(set,N1,{params:{trip_at:0,trial_tape:0,trial_feed:0,trial_open:0,trial_breath:0},cam:{default:[0,0,3.6,0,0,0]},
  update(S){
  if(!L.put(S))return;const t=S.trip_at,up=t>MARK.days&&t<MARK.light?1:FORM.sm(-.95,-.55,L.lw),rising=t<MARK.fly+1,dug=(rising||t>MARK.trial)&&up>0&&t<MARK.crowd+3;f.fog(150/L.w,L.w/8500);for(const e of L.g.children)if(e!==profile)e.visible=!rising;
- const shut=t>MARK.days?1-DIG.open(t,L.lw):0;profile.visible=dug&&L.w<5&&shut<1;uCome.value=up;profile.material=profile.userData.alt[up<1?1:0];uIn.value.set(0,t>MARK.days?0:1,shut);uDamp.value=rising?1-sm(MARK.out+1,MARK.out+5,t):0;if(rising){uNo3.value.x=uNo3.value.y=0;uHold.value=0;return;}
+ const shut=1-DIG.open(t,L.lw);profile.visible=dug&&L.w<5&&shut<1;uCome.value=up;profile.material=profile.userData.alt[up<1?1:0];uIn.value.set(0,t>MARK.days?0:1,t>MARK.days?shut:FORM.sm(.86,.995,shut));
+ uDamp.value=rising?1-sm(MARK.out+1,MARK.out+5,t):0;if(rising){uNo3.value.x=uNo3.value.y=0;uHold.value=0;return;}
  for(let i=0;i<24;i++)uOwn.value[i]=1-(S.samples_tape||0)*(1-SAMPLES.tape[i]);
  uTape.value=S.trial_tape;uFeed.value=S.trial_feed;uNo3.value.x=Math.min(full[0],S.trial_open*full[1]);uNo3.value.y=S.trial_open*full[1];uHold.value=S.sketch_glow||0;uBr.value=S.trial_breath;
  cast.visible=t<MARK.dig&&(S.trial_tape>.002&&S.trial_tape<2.998||S.trial_feed>.002&&S.trial_feed<2.999);FD.visible=t<MARK.dig&&S.trial_feed>.002&&S.trial_feed<1.999;crate.visible=(t>MARK.days||t>MARK.trial&&L.w>.6)&&t<MARK.crowd;for(const e of glass)e.visible=crate.visible&&L.w<4.5;gas.visible=S.trial_breath>.005&&glass[0].visible&&L.w<2;
