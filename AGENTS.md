@@ -362,7 +362,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 There is no unit-test suite. Every suite a change touches runs before `main` moves, the smoke test always; a push to
 `dev` passes the push tier first: `node tools/prepush.mjs` (the cheap checks, every package's story rules, the contract,
-the own tests, the changed stories opened; 6 to 11 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks); GitHub runs it on every push (the check `push tier`). A builder may run its own block or round once (`--only`). Which suite after which change, how to
+the own tests, the changed stories opened; 6 to 16 min, in the background); its hook refuses an unpassed push (docs alone: the docs checks); GitHub runs it on every push (the check `push tier`). A builder may run its own block or round once (`--only`). Which suite after which change, how to
 run each and what each protects: `docs/agents/testing.md`. After a change to `CLAUDE.md`, `AGENTS.md` or a `docs/agents`
 file, `node tools/docs/rules.mjs` warns on the rules a script can check (its test `tools/docs/test-rules.mjs`). Before a
 three.js step or a shell release, `node tools/spec/contract.mjs` (about 1.5 min); read `docs/spec/keep.md` before touching

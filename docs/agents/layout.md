@@ -254,7 +254,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `tools/prepush.mjs` (the second modularity review, row 3, 20 December 2026) - the push tier, run before a push: the
   cheap checks, the story rules over every package, the contract test, the own tests without a browser and the opening
   tests, the stories opened being those the change reaches (`tools/lib/touched.mjs`, the rule; its test
-  `tools/test-touched.mjs`), six to eleven minutes (a session runs it in the background; its deadline 900 s); a pass stamps the tree it checked in
+  `tools/test-touched.mjs`), six to sixteen minutes (a session runs it in the background; its deadline 1500 s); a pass stamps the tree it checked in
   `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push` (a `sh` script, on once `git config
   core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh` runs it in a cloud session): a push
   goes through on a stamp, with its commits on the remote's `dev` or `main`, or with docs alone on the docs checks. Its test

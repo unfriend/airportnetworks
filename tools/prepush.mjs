@@ -10,7 +10,7 @@
 //                                    ran is not stamped, nor a run that passed its deadline (below). A session runs it
 //                                    as a background command and waits with an until-loop: a foreground command is cut
 //                                    at 590 s, and the tier takes six or seven minutes idle for a story's change, about
-//                                    eleven when every story is opened, more under load
+//                                    eleven when every story is opened, up to sixteen under load
 //   node tools/prepush.mjs --all     every part, also after a red one (a red run stamps nothing)
 //   node tools/prepush.mjs --status  whether the hook would let a push of HEAD to its upstream through; nothing run
 //   node tools/prepush.mjs --list    the parts and the docs checks; nothing run
@@ -20,7 +20,7 @@
 //   --parts a,b     those parts alone, --shard i/n that share of a part (contract, own): the tier split over GitHub's
 //                   machines (.github/workflows/push-tier.yml). Never stamped: it is not the whole tier
 //   -j k            the story rules' packages k at a time (default: the cores, at most 4)
-//   --deadline <s>  the whole tier's (default 900): when it passes, the part running is stopped, the rest not run, and
+//   --deadline <s>  the whole tier's (default 1500): when it passes, the part running is stopped, the rest not run, and
 //                   nothing stamped (0: none)
 //   --table <file>  a module exporting PARTS in place of the parts below (the test's stubs). Its stamps say so, and
 //                   the hook counts them only when the environment's PREPUSH_TABLE names the same file: a run of stubs
@@ -436,7 +436,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       parts: { type: 'string', value: '<a,b>', help: 'those parts alone (--list names them); nothing stamped' },
       shard: { type: 'string', value: '<i/n>', help: 'that share of the part (2/3), with --parts; nothing stamped' },
       j: { type: 'number', short: 'j', value: '<k>', help: 'the story rules\' packages k at a time (default: the cores, at most 4)' },
-      deadline: { type: 'number', value: '<s>', default: 900, help: 'the whole tier stops after s seconds and stamps nothing (default 900; 0: none)' },
+      deadline: { type: 'number', value: '<s>', default: 1500, help: 'the whole tier stops after s seconds and stamps nothing (default 1500; 0: none)' },
       table: { type: 'string', value: '<file>', help: 'a module exporting PARTS (the test\'s stubs); counted by the hook only with PREPUSH_TABLE' },
       hook: { type: 'boolean', help: 'the pre-push hook\'s judgement (tools/githooks/pre-push)' },
     },

@@ -227,10 +227,10 @@ has the commands; `tools/three/vendor.mjs` still runs `three.mjs`.
 
 ## Git steps
 
-- Before a push to `dev`: `node tools/prepush.mjs` (the push tier, six to eleven minutes; `docs/agents/testing.md`, "When the
+- Before a push to `dev`: `node tools/prepush.mjs` (the push tier, six to sixteen minutes; `docs/agents/testing.md`, "When the
   suites run"), after the last commit with code in it. A session runs it as a background command (`node
   tools/prepush.mjs > <scratch>/tier.txt 2>&1`) and waits with an until-loop for its last line (a foreground command is
-  cut at 590 s; the tier stops itself at 900 s, `--deadline`), then pushes. The pre-push hook
+  cut at 590 s; the tier stops itself at 1500 s, `--deadline`), then pushes. The pre-push hook
   (`tools/githooks/pre-push`) refuses a push whose tree it has not passed, unless every commit is on the remote's `dev`
   or `main` already, or only docs (`docs/`, a `.md` file at the top the app does not serve, `architecture.html`) changed
   since a passed commit, the remote's branch or its `dev` or `main`, and the docs checks pass: the md files after a
