@@ -156,7 +156,8 @@ edge = 17.4 + 5.5 * n1 + 3.0 * n2 + 1.7 * np.sin(z * .38 + 1.0) + sm(4, 12, z) *
 white = sm(.5, -.5, y - edge)
 bib = sm(-.6, .6, (z - 13.6) - .45 * (y - 21) * 1 - ax * .55 + 3 * n2 + 2 * n1) * sm(26.5, 23.0, y); white = np.maximum(white, bib * (1 - hd))
 cap = sm(.6, -.4, np.linalg.norm((P - (0, 14.2, 9.6)) * (0, .34, .42), axis=1) - 1 + 1.1 * n2) * sm(1.8, 3.0, ax); white *= 1 - cap * (1 - hd)
-hip = sm(.5, -.5, (np.linalg.norm((P - (0, 15.4, -11.0)) * (0, .165, .185), axis=1) - 1) * 1.6 + 1.6 * n2) * sm(1.2, 2.2, ax); white *= 1 - hip
+hip = sm(.5, -.5, (np.linalg.norm((P - (0, 15.2, -9.8)) * (0, .150, .148), axis=1) - 1) * 1.6 + 1.6 * n2) * sm(1.2, 2.2, ax); white *= 1 - hip
+knee = sm(.25, .65, wth) * sm(10.2, 12.0, y + 1.6 * n2) * sm(.8, 2.0, ax); white *= 1 - knee   # (the front of the thigh too: a pale edge there would stand out like a fin when it lies)
 hock = sm(.4, -.2, np.linalg.norm(P - np.array([0, 7.8, -17.2]) * 1.0 - np.stack([x * 0 + x, 0 * y, 0 * z], 1), axis=1) - 1.0 + 1.2 * n2) * (whl > .3); white *= 1 - 0 * hock
 white = np.maximum(white * (1 - wt), wt * sm(.88, .925, tl + .02 * n2))
 blaze = sm(.10, -.10, qx - (.30 + .16 * np.clip(-qy + .5, -2.2, 9) + .10 * np.clip(-qy - 1.2, 0, 9) ** 2 * 2.2 + .55 * (n2 + n3 * .3) ))
