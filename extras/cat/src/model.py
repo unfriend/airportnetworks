@@ -101,6 +101,10 @@ Ad.data[:] = 1; deg = np.asarray(Ad.sum(1)).ravel(); L = sp.diags(1 / deg) @ Ad
 headness = np.clip((vd[:, 2] - 13.5) / 3, 0, 1) * np.clip((vd[:, 1] - 18) / 3, 0, 1)
 for _ in range(7): W = W * (1 - .55 * (1 - headness))[:, None] + (L @ W) * (.55 * (1 - headness))[:, None]
 for _ in range(2): W = W * .75 + (L @ W) * .25
+# (the loose skin over the withers rides on the top edges of the blades: what one sees working over a walking cat's back)
+for S in 'LR':
+    q = 1 if S == 'L' else -1; g = .85 * np.exp(-((vd[:, 0] * q - 1.7) / 1.8) ** 2 - ((vd[:, 1] - 24.4) / 2.4) ** 2 - ((vd[:, 2] - 6.6) / 3.0) ** 2) * np.clip(vd[:, 0] * q / 1.2 + .5, 0, 1)
+    W *= (1 - g)[:, None]; W[:, idx['blade' + S]] += g
 # the lower jaw: what lies under the mouth's slit follows the jaw, by its angle about the hinge
 hj = B.jt('jaw'); y, z = vd[:, 1] - hj[1], vd[:, 2] - hj[2]; ang = np.arctan2(-y, z); rr = np.hypot(y, z)
 front = np.clip((z - .2) / 2.2, 0, 1) * np.clip((9 - rr) / 2, 0, 1) * (vd[:, 1] > 18)
@@ -133,5 +137,25 @@ say('laid flat, how full:', ' '.join('%.2f' % t[0] for t in tries))
 at = max(tries, key=lambda t: t[0])[1]; vm, fu, uv = at[0]
 say('flat: charts', at.chart_count, 'atlas', at.width, at.height, 'use %.2f' % at.utilization, 'corners', len(vm))
 uv = uv * (at.width, at.height) / max(at.width, at.height)
-np.savez(os.path.join(work, 'mesh.npz'), v=vd[vm], n=nrm[vm], uv=uv, f=fu, bi=o4[vm], bw=w4[vm], bones=np.array(B.BONES), weld=vm)
+# (an ear is a thin sheet: at its rim the corners that front and back share are parted, each lit as its own side is, or the
+# rim shades into dark notches)
+nc = nrm[vm].copy(); eb, eR, eL = B.ear_frame(); fa = np.cross(vd[vm][fu[:, 1]] - vd[vm][fu[:, 0]], vd[vm][fu[:, 2]] - vd[vm][fu[:, 0]]); sg = np.where(vd[vm][fu].mean(1)[:, 0] < 0, -1., 1.)
+isear = (W[:, idx['earL']] + W[:, idx['earR']])[vm][fu].min(1) > .55; inn = ((fa * np.stack([sg, sg * 0 + 1, sg * 0 + 1], 1)) @ eR)[:, 2] > 0; fu = fu.copy(); vm = vm.copy(); more = 0
+at_ = {}
+for i in range(len(fu)):
+    for j in range(3): at_.setdefault(int(fu[i, j]), []).append((i, j))
+for c_, l in at_.items():
+    if not all(isear[i] for i, _ in l): continue
+    for sd in (True, False):
+        q = [(i, j) for i, j in l if inn[i] == sd]
+        if not q: continue
+        n_ = sum(fa[i] for i, _ in q); n_ = n_ / (np.linalg.norm(n_) + 1e-12)
+        if len(q) == len(l): to = c_
+        elif sd: to = c_
+        else:
+            to = len(vm); vm = np.append(vm, vm[c_]); uv = np.vstack([uv, uv[c_]]); nc = np.vstack([nc, nc[c_]]); more += 1
+            for i, j in q: fu[i, j] = to
+        o_ = nrm[vm[to]]; k_ = np.clip((.95 - n_ @ o_) / .25, 0, 1) * .85; n_ = n_ * k_ + o_ * (1 - k_); nc[to] = n_ / np.linalg.norm(n_)
+say('the ears\' rims parted at', more, 'corners')
+np.savez(os.path.join(work, 'mesh.npz'), v=vd[vm], n=nc, uv=uv, f=fu, bi=o4[vm], bw=w4[vm], bones=np.array(B.BONES), weld=vm)
 say('written')

@@ -124,14 +124,14 @@
       "room": true,
       "version": "1",
       "authors": "The app's own (from v405)",
-      "fp": "343377de3e8ff126",
-      "bytes": 1889014,
+      "fp": "f53b494b36791492",
+      "bytes": 1890827,
       "files": {
-        "cat.bin": "29231bc1a867c016",
-        "cat.js": "17a4be5f28c31297",
-        "coat.webp": "a6b87b6074df2dd5",
+        "cat.bin": "bf030f91632ddb19",
+        "cat.js": "201ab9c1c8b2ffbc",
+        "coat.webp": "27f9099419fb284f",
         "extra.json": "81d6f7bc7f6b4dff",
-        "fur.webp": "d6d16d092100065b",
+        "fur.webp": "8ee25734c1cc39e2",
         "sounds.js": "04640072e3244a61"
       }
     }
