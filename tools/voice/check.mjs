@@ -12,6 +12,8 @@
 //   - in a story in two languages (LANGS, setLang: the pass story), the language given (--lang de; else the page's
 //     own) is checked with its own recording, and switching to the other language while it plays changes the
 //     recording in place, the sound going on from where the story is, and back again.
+//   - the words on the panel are the ones the recording was made from (src/recording.json, tools/voice/words.mjs): refused,
+//     naming the sentence that changed; a recording with no record is said, not refused.
 // Whether it sounds right can only be heard.
 // Usage: node tools/voice/check.mjs <key> [base-url] (no base-url: it serves the folder itself, on a free port) [--quick] [--lang de] (--quick: three
 // chapters' slideshow stops instead of all). PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
@@ -77,6 +79,16 @@ const CUR = langs ? await page.evaluate(() => HOST.cur.peek('LANG')) : '';
 // switch then put back as it was
 const noStops = await page.evaluate(k => { const was = HOST.slides.on(k); HOST.slides.set(k, true); const has = !!HOST.cur.peek('typeof slidesOn !== "function" || slidesOn()'); HOST.slides.set(k, was); return !has; }, key);
 console.log(`checking ${key}${CUR ? ` in ${CUR}` : ''}: ${(await probe()).url}${noStops ? ' (a story without stops: no slideshow part)' : ''}`);
+// (25 December 2026) the words now against the words the recording was made from, read as narrate.mjs reads them, near the
+// story's start. A failure here (a warning in tools/packages/check.mjs --load): this is the recording's own test
+{
+  const W = await import('./words.mjs'), dir = (await import('node:url')).fileURLToPath(new URL(`../../packages/${key}`, import.meta.url)), l = CUR || 'en';
+  let rec = null, bad = '';
+  try { rec = W.record(dir + '/src'); } catch (e) { bad = e.message; }
+  if (rec && rec.langs[l]) bad = W.sounds(rec, dir).join('; ') || W.told(rec, l, W.spoken(await page.evaluate(W.READ, W.SMALL), l).read, key);
+  if (!rec && !bad) console.log(`note ${key}: no src/${W.RECORD}, so it is not known which words the recording was made from (node tools/voice/words.mjs --help)`);
+  else ok(!bad, bad || `the recording was made from the words on the panel (src/${W.RECORD})`);
+}
 // the longest time between two frames since the last reset (a loaded machine draws software WebGL slowly)
 await page.evaluate(() => { let last = performance.now(); window.__gap = 0; const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, (n - last) / 1000); last = n; requestAnimationFrame(f); }; requestAnimationFrame(f); });
 

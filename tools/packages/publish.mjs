@@ -271,14 +271,16 @@ async function voiceCheck() {
   if (!audio.length) return;
   step('The spoken words');
   const textSrc = exists(P + 'src/engine/e3_story.js') ? P + 'src/engine/e3_story.js' : P + 'main.js';
-  if (!touched(textSrc)) { say(`Not touched (${textSrc} did not change): the recording still matches.`); return; }
+  // (the words as data, src/text.json, and their times: a change there is one of the words too)
+  const from = [textSrc, P + 'src/text.json', P + 'src/timeline.json'].filter(exists), mine = from.find(touched);
+  if (!mine) { say(`Not touched (${from.join(', ')} did not change): the recording still matches.`); return; }
   const rec = git(['log', '-1', '--format=%H', '--', P + 'audio']).out;
   const was = rec ? git(['show', `${rec}:${P}main.js`]).out : '';
   const tell = what => say(`${what}\nThe recording (${P}audio/) then no longer matches the story: the voice says the old words, at the old times.\n` +
     `It is made again with the synthetic voice, on a computer with Kokoro set up (tools/voice/README.md):\n  node tools/voice/narrate.mjs ${key}   (with the folder served), then  node tools/voice/check.mjs ${key} --quick\n` +
     'Or ask the maintainer to do it. Publishing goes on: the test site shows your new text with the old recording.');
   const pw = was ? await playwright() : null;
-  if (!pw) { tell(`${textSrc} changed. If you changed what the voice says (a data-say, a key point, a heading), read on.`); return; }
+  if (!pw) { tell(`${mine} changed. If you changed what the voice says (a data-say, a key point, a heading), read on.`); return; }
   let lines;
   try { lines = await spoken(pw, [Buffer.from(was), fs.readFileSync(abs(P + 'main.js'))]); }
   catch (e) { tell(`The words could not be compared (${String(e.message || e).split('\n')[0]}). If you changed what the voice says, read on.`); return; }

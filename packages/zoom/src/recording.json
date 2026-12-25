@@ -1,0 +1,20 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (b89ff102, 2 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "8bec7509ad52bd09", "lines": {
+      "earth": ["3cb478a486", "a84dc20481", "075f0eb785", "27e14d0674"],
+      "city": ["057b0e5f65", "3d3a2d3d4e", "b76e6747cc", "faad8e3307"],
+      "person": ["af2665fc96", "0748f87e2c", "3075eaf0b7", "c5125d505e"],
+      "liver": ["9134788efe", "4db2d4e0eb"],
+      "tissue": ["72e29fc989", "8f3a7cdedb", "b4b41d582e"],
+      "cell": ["7613f9eb3c", "8c0077d325", "94f9be634e", "0633817f64"],
+      "mito": ["5e2c7d22a0", "1bb705df68", "4bd631a8d8"],
+      "atp": ["2b8aca098f", "e1c0f74d9a", "47e3aab585", "5562c6c82b", "b6948130ad"],
+      "nucleus": ["5ae7860b4a", "46b09aa0df", "f89e8eb6ee", "eb7d8a6354"],
+      "chromatin": ["1892e8fb7c", "07ad39128d"],
+      "gene": ["29b3cb9db2", "75f2a3ef48", "182f02d2c0"],
+      "return": ["10575bacb4", "56c000cada", "ab581e4cc1", "f901ef9aa1"],
+      "out": ["84cd173f52", "c0139ddc84", "2a020f2da5"] } }
+  }
+}

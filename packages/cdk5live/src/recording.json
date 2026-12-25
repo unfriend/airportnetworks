@@ -1,0 +1,20 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (e4827dfc, 23 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "9b6bb324db280a7d", "lines": {
+      "title": ["de62da3120", "043d7320b5", "74ba7614b4", "947d51fe3f"],
+      "cell": ["26e09b6ce7", "903ecfdd7e", "4c89e4da46", "3b4ef3722e"],
+      "switch": ["4aad21795a", "cee609abf3", "6a2ffd245c", "695c3d8e83", "0aa6cc400a", "08452776d6"],
+      "map": ["09e09a8b03", "e6ee19b815", "b03efe1bb5", "c0baa84785"],
+      "grow": ["876a398a3f", "375a55ccb3", "b865f65274", "ec572735b9"],
+      "way": ["41c475b2ba", "6f09bbcf31", "41a8f828be", "d3184cc02a"],
+      "note": ["2079b70bee", "dc9a224f46", "f030b7b0f9", "da7e8200df"],
+      "cut": ["687aa23985", "f022a5c2ef", "d26b7c30d5", "e67a197f15", "bc098fbc5b"],
+      "loose": ["c2229d69a7", "9823c709a9", "d8de1ea1d0"],
+      "tangle": ["2a8b1f9528", "9cfd96d963", "ec80cf5565", "9aaedcdc2e", "9f08f84658"],
+      "free": ["a6b85517b7", "c14c943cfb", "7a079dbbc9", "9030b846a2"],
+      "land": ["a62959bc08", "dd96a83d50", "1e6390c349", "47f6b2d629"],
+      "end": ["7313ad33a3", "cac9d87117", "9432ccae23", "89b8ff7f72"] } }
+  }
+}

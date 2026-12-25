@@ -1,0 +1,17 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (78fef98e, 24 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "6c1cac2d77fc492f", "lines": {
+      "title": ["42fcdac52d", "1808b0c136", "0b2851757d"],
+      "wall": ["7cf26993b7", "fd414ffe45", "69612406db", "b6e4818010"],
+      "slice": ["afb24fa3da", "0c82d79ad6", "f9b851e784", "1e8cafdb95", "5142727cfc"],
+      "towers": ["b260db7c41", "1c1e5d5b08", "135b33a5b5", "63117baa4a"],
+      "city": ["bea3aa945d", "7ad5465029", "916e0060b8", "40ca458287", "b7b9081803"],
+      "atlas": ["2eb1992318", "99d17fbf11", "c4e2473db6", "de43dc9064"],
+      "years": ["a619b23b2c", "0826544942", "a9d6aef12f", "f7d54290e5", "ef86e3647e", "0dd00a878c"],
+      "pipes": ["7eb065479b", "6f7edf98e5", "6e0bc47b3d"],
+      "streets": ["edc8261c64", "3548f31acb", "a6d5d99603", "9f35e28426"],
+      "end": ["fc656da777", "061475f61e"] } }
+  }
+}

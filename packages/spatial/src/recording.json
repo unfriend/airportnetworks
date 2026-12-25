@@ -1,0 +1,17 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (7111ad2c, 3 November 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "00886ba8d141ecf8", "lines": {
+      "title": ["9a094cfc61", "40025e06a9"],
+      "rooms": ["239321344a", "f07eb5a937", "271c481a34", "124795ca2c", "712f21d65a", "3126177101", "ab4e7f5bc3", "c7a463f550", "4f1a65f004", "d24c3530e2", "5b6b77f698", "d4fa2e2cf2", "7f66bfacaf"],
+      "address": ["4978a4f6cd", "e0300e7155", "224e445240", "aa3c06ba4e"],
+      "local": ["9876c19dbc", "7aff214284", "80132cd28f", "630f916ae0", "88ae6747cc"],
+      "multi": ["279dac4f2e", "eb50bf1da5", "d91ca4b58f", "eaec525ea8"],
+      "signal": ["7367d1ca84", "676f0ead91", "72ef1e87f8"],
+      "move": ["9caa9f685e", "e87f1e6d1c", "7b9a685e21", "047b359038", "3d88b5d5b4"],
+      "prox": ["0500d2d65f", "4ba627a7a0", "a6d8f9ea60", "e29b9ed6ac", "b4a1fe8c53"],
+      "disease": ["7c1b26b5b3", "bee7f0a816", "6dbe224077", "2f4b69dcdd"],
+      "outro": ["7702f8b01a", "79f0545c6e", "007a70b9cd"] } }
+  }
+}

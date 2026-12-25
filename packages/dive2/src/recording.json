@@ -1,0 +1,19 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (34fefb0d, 2 December 2026, dive's: the same recording). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "715646de42957a09", "lines": {
+      "earth": ["288d1d97ca", "e5f9a1e5b7"],
+      "river": ["e6438bec95", "5473e89376"],
+      "city": ["58eaa2aa87", "b993b9d5cd"],
+      "park": ["c0fe3ac16e", "cb92533306", "f237b7750a"],
+      "skin": ["fbd46c5d8a", "e606c077fc"],
+      "liver": ["998cacc268", "274cd1064f"],
+      "lobules": ["cb9f104a8d", "9c0db7f24c"],
+      "cells": ["fe590b2a31", "dd11bd95f1"],
+      "cell": ["18a25f9d26", "8e2032ff58"],
+      "nucleus": ["8210997782", "1284eaa9ef", "baccbad7b8"],
+      "chromatin": ["43985752c4", "e7b463819b"],
+      "helix": ["7476e3dbfa", "0ab709b2f4", "5683d8d5e2"] } }
+  }
+}

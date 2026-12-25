@@ -82,7 +82,7 @@ tools/narration.mjs` (it rewrites `docs/narration.md` with the new times).
 `node tools/voice/check.mjs <key>` (about five minutes; `--quick` three slideshow stops instead of all) checks the
 story in headless Chromium with the recording the page decodes: every line's words start 0.3 s after its cue and
 nothing else is spoken, each chapter starts with its heading and its words end where `NARRATION_ENDS` says, before its
-slideshow stop; the clock follows the sound; a jump to a line lands the sound there; the slideshow waits at every
+slideshow stop; the words on the panel are the ones the recording was made from; the clock follows the sound; a jump to a line lands the sound there; the slideshow waits at every
 chapter's end with the voice finished, and Next goes on in step. How it sounds can only be heard.
 
 **After a story's text changes**, run it again: only the lines whose words changed are spoken again (each line is cached
@@ -90,6 +90,31 @@ by a hash of what is said, the engine's voice, the speed and the language), the 
 tables and the MP3s are replaced. `tools/pace.mjs` leaves a story with an MP3 alone, so this is how a narrated story is
 re-timed. The airports story keeps its human recording: the script refuses to replace it (`--dry --out` still tries a
 voice on it).
+
+## The words a recording was made from
+
+A sentence can change and the old recording stay: the panel then says one thing and the voice another, and nothing showed
+it. So since 25 December 2026 `narrate.mjs` writes `packages/<key>/src/recording.json` with every recording: one
+fingerprint for each line it read, by language and chapter, and the recording's own. The checks read the words again as
+`narrate.mjs` does (one reader, `tools/voice/words.mjs`) and compare:
+
+- `node tools/voice/check.mjs <key>` **refuses** the story and names the sentence that changed: it is the recording's test.
+- `node tools/packages/check.mjs packages/<key> --load` **warns** with the same sentence. It does not refuse, because an
+  author without the voice's tools must still be able to show a story; the maintainer can record it afterwards.
+- `node tools/voice/words.mjs <key>` says only this, in about 20 seconds.
+
+Only the words count: another form of a dash, an apostrophe or a quotation mark is the same line, and a change of a
+pronunciation (`say.json`) is not seen. The file is in `src/`, so writing it reaches no device. It is never edited by hand.
+
+For a recording `narrate.mjs` did not make (a person's voice, or one put in by hand), listen to it, and when it says today's
+words write the record: `node tools/voice/words.mjs <key> --record "<how you know>"`.
+
+The recordings that were there before had no record. On 25 December 2026 each story's words were read from the app as it
+was at the commit its recording came with, and again as they are today: where the two agree, today's words were recorded.
+One recording had other words by then: *The living muscle* (the voice says the fibres are *scattered all through your biceps*,
+the panel *through one part of your biceps*). Two cannot be known: `airports`, whose recording is a person's and older than
+the page the words can be read from, and `airports3d`, which plays the same recording to words of its own. For a recording
+with no record `check.mjs` says so in a `note`, and `tools/voice/check.mjs` too.
 
 ## A story package
 

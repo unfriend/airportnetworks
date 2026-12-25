@@ -40,6 +40,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stories as storiesOf } from '../stories.mjs';
 import { read as readTimeline, narrationWrite, narrationLines } from '../engine/timeline.mjs';
+import { READ, spoken, recordOf, write as writeRecord, RECORD } from './words.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -91,60 +92,7 @@ await page.goto(base + 'index.html');
 await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list, null, { timeout: 30000 });
 await page.evaluate(k => HOST.start(k), key);
 await page.waitForFunction(k => HOST.curKey === k && HOST.cur && !HOST.busy && document.querySelector('section.ch'), key, { timeout: 90000 });
-const readStory = () => page.evaluate(skip => {
-  const CH = HOST.cur.peek('CH').map(c => ({ key: c.key, name: c.name, a: c.a, b: c.b }));
-  const lines = [], cues = [];
-  // (F6: a panel line the timeline's data times, data-line="<name>", carries an empty data-at, its time the story's own:
-  // its chapter's timed elements, ST.items, as tlLines and tlBuild set them; Infinity when no event times it, never shown)
-  const timed = new Map();
-  try { for (const it of HOST.cur.peek('typeof ST === "object" && ST && Array.isArray(ST.items) ? ST.items : []')) for (const x of it.els || []) if (x && x.el) timed.set(x.el, x.at - it.ch.a); } catch (e) { /* none */ }
-  const atOf = el => (el.dataset.line && timed.has(el) ? timed.get(el) : +el.dataset.at || 0);
-  for (const sec of document.querySelectorAll('section.ch')) {
-    const c = CH.find(c => c.key === sec.dataset.ch);
-    if (!c) continue;
-    for (const el of sec.querySelectorAll('[data-at]')) cues.push(c.a + atOf(el)); // every cue, words or not
-    const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
-    let last = null;
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const p = n.parentElement;
-      if (!p || p.closest('svg, script, style, button')) continue;
-      const txt = n.textContent.replace(/\s+/g, ' ');
-      if (!txt.trim()) { if (last) last.text += ' '; continue; }
-      const at = p.closest('[data-at]'), cue = at && sec.contains(at) ? at : sec;
-      // a line's own words for the voice (data-say on its cue element: a live number would be read as it stands at the
-      // start, '0 steps'; empty, the line is not read)
-      if (cue !== sec && cue.hasAttribute('data-say')) {
-        if (!(last && last.cue === cue)) {
-          last = { cue, ch: c.key, at: atOf(cue), text: cue.dataset.say || ' ', title: !!cue.closest('h1, h2, h3'), small: !!(skip && cue.closest(skip)) };
-          lines.push(last);
-        }
-        last.p = p;
-        continue;
-      }
-      if (last && last.cue === cue) {
-        // a bold run straight into its text: a figure and its caption ('<b>23</b>chromosomes', a bold that starts with a
-        // number, not a numbered step's '1 · Copy') read on, a name and its text ('<b>Shape</b>A city's layout') with a
-        // colon between; a number straight into its small caption ('12<small>of 16</small>') with a space; the items of
-        // one list ('<li>Proteins</li><li>Hubs</li>') with a comma
-        const b = last.p !== p && /^(B|STRONG)$/.test(last.p.tagName) && /^[\p{L}\p{N}(]/u.test(txt) && /[\p{L}\p{N})%]$/u.test(last.text);
-        const li = !b && last.p !== p && !!p.closest('li') && !!last.p.closest('li') && p.closest('li') !== last.p.closest('li') && !/[,.;:!?]\s*$/.test(last.text);
-        const cap = !b && !li && last.p !== p && p.tagName === 'SMALL' && /^[\p{L}\p{N}(]/u.test(txt) && /[\p{L}\p{N})%]$/u.test(last.text);
-        last.text += b ? (/^\s*\d/.test(last.p.textContent) && !/·/.test(last.p.textContent) ? ' ' : ': ') + txt : li ? ', ' + txt : cap ? ' ' + txt : txt;
-      } else {
-        last = { cue, ch: c.key, at: cue === sec ? 0 : atOf(cue), text: txt,
-          title: !!p.closest('h1, h2, h3'), small: !!(skip && p.closest(skip)) };
-        lines.push(last);
-      }
-      last.p = p;
-    }
-  }
-  let sync = null, ends = null;
-  try { sync = HOST.cur.peek('NARRATION_SYNC'); } catch (e) { /* none */ }
-  try { ends = HOST.cur.peek('typeof NARRATION_ENDS === "object" ? NARRATION_ENDS : null'); } catch (e) { /* none */ }
-  // (a data-line no timed element holds, ST.items unread: read at its chapter's start, said below rather than silently)
-  const lost = [...document.querySelectorAll('section.ch [data-line]')].filter(el => !timed.has(el)).length;
-  return { CH, cues, sync, ends, lost, lines: lines.map(l => ({ ch: l.ch, at: l.at, text: l.text.replace(/\s+/g, ' ').trim(), title: l.title, small: l.small })).filter(l => l.text) };
-}, SKIP);
+const readStory = () => page.evaluate(READ, SKIP);   // (tools/voice/words.mjs: the checks read them the same way)
 // a story in two languages (LANGS, setLang): its words in each, then put back as it was; the first is the main one
 const LANGS = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null'));
 const langs = LANGS || ['en'], stories = {};
@@ -206,35 +154,11 @@ function sayIt(text, rules, said) {
   }
   return s.replace(/\s+/g, ' ').replace(/\s+([,.;:!?)])/g, '$1').replace(/\(\s+/g, '(').trim();
 }
-// a line ending on one of these runs on into the next (it gets a comma, not a full stop)
-const FUNC = {
-  en: /\b(to|of|for|and|or|the|a|an|with|from|by|in|on|at|as|than|is|are|was|were|holds)$/i,
-  de: /(?<!\p{L})(zu|von|für|und|oder|der|die|das|den|dem|des|ein|eine|einen|einem|einer|mit|aus|bei|in|im|an|am|auf|als|um|bis|nach|über|durch|ist|sind|war|hat|wie)$/iu,
-};
 const read = {}, left = {};
 for (const lg of langs) {
-  const rules = rulesOf(lg), func = FUNC[lg] || /$^/;
-  read[lg] = []; left[lg] = [];
-  for (const c of CH) {
-    const ls = stories[lg].lines.filter(l => l.ch === c.key).map(l => Object.assign({}, l, { s: c.a + l.at })).sort((a, b) => a.s - b.s);
-    const out = [];
-    for (const l of ls) {
-      if (l.small) { left[lg].push(l); continue; }
-      if (!isFinite(l.s)) { console.warn(`${key}${multi ? ` (${lg})` : ''}: "${l.text.slice(0, 40)}" never shows (no event of src/timeline.json times its panel line); not read`); left[lg].push(l); continue; }
-      if (l.s >= c.b - 0.05) { console.warn(`${key}${multi ? ` (${lg})` : ''}: "${l.text.slice(0, 40)}" at ${r2(l.s)} is after its chapter's end; not read`); left[lg].push(l); continue; }
-      const p = out[out.length - 1];
-      // a line that carries on the one before ('A glimpse into the future' / 'of network medicine') is read with it
-      if (p && /^\p{Ll}/u.test(l.text) && !/[.!?]$/.test(p.text)) { p.text += ' ' + l.text; p.joined = (p.joined || 0) + 1; continue; }
-      out.push(Object.assign({}, l));
-    }
-    out.forEach((l, i) => {
-      // a line without an end: a heading ends there; one that runs on (into a figure, or ending on 'to') gets a comma
-      if (/[.!?:;,…]$/.test(l.text)) return;
-      const n = out[i + 1];
-      l.text += !l.title && ((n && /^\d/.test(n.text)) || func.test(l.text)) ? ',' : '.';
-    });
-    for (const l of out) read[lg].push(Object.assign(l, { say: sayIt(l.text, rules, said[lg]), lg }));
-  }
+  const rules = rulesOf(lg), r = spoken(stories[lg], lg, m => console.warn(`${key}${multi ? ` (${lg})` : ''}: ${m}`));
+  left[lg] = r.left;
+  read[lg] = r.read.map(l => Object.assign(l, { say: sayIt(l.text, rules, said[lg]), lg }));
 }
 const words = ls => ls.reduce((n, l) => n + l.say.split(/\s+/).length, 0);
 for (const l of langs) console.log(`\n${key}${multi ? ` (${l})` : ''}: ${read[l].length} lines read, ${left[l].length} left out (${SKIP}), ${words(read[l])} words`);
@@ -405,6 +329,12 @@ if (DATA) {
   else src = src.replace(table, `${table}\n// where each chapter's words end in the recording${multi ? 's' : ''} (seconds by chapter key${multi ? '; the later of its languages' : ''}): the slideshow lets the voice finish there\n${endsLine}`);
   fs.writeFileSync(f, src);
   console.log('wrote', srcOf(key));
+}
+// (25 December 2026) the words it was made from, one fingerprint a line, beside the sources: the checks say when they change
+if (S(key) && S(key).src) {
+  const pk = path.join(ROOT, 'packages', key), files = Object.fromEntries(langs.map(l => [l, path.relative(pk, path.join(ROOT, fileOf(key, l))).split(path.sep).join('/')]));
+  writeRecord(path.join(ROOT, S(key).src), recordOf(langs, read, { files, base: pk, how: 'written by tools/voice/narrate.mjs with the recording' }));
+  console.log('wrote', `${S(key).src}/${RECORD}`, '(the words the recording was made from)');
 }
 // (a built story: its build; a package: then the index, which must list the recording before the page plays it)
 if (S(key) && S(key).build) execFileSync(process.execPath, [path.join(ROOT, S(key).build)], { stdio: 'inherit', cwd: ROOT });

@@ -1,0 +1,18 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (e308678e, 23 November 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "84e570cc6556fce4", "lines": {
+      "title": ["bb5a0298f3", "46f05044dc", "25d6eb337c", "b1c482f65e", "6209cad251", "4f0d929a6f", "f7b8bb1e52", "934ad12067"],
+      "activators": ["83620334ca", "a65c512b6b", "65f75554ce", "0a556af634", "ce3ff0b421"],
+      "partners": ["caf7782e5a", "2716506a3b", "ffa9ff8328", "3fc36e78b7"],
+      "ntrk2": ["56d84aaf44", "00ced21909", "db117a2eb5", "1ca612b259", "0fe62b6f09"],
+      "sema": ["a31fe51bc9", "a74beaa5f6", "51dce5d334", "008a0dbd00", "2fff49a226"],
+      "npas4": ["9d883b93da", "45dca33a0a", "8873095237", "03ea7ca234", "1c54ac8456"],
+      "calpain": ["0b832a681c", "61012e2d1b", "3ce092bbd9", "a33f6e2cba", "784d704412"],
+      "reach": ["0aa8aa9cbf", "93255f23b3", "999e254a19", "bcc6c114d7", "4db4cc8a9f"],
+      "alzheimer": ["fc862d1d68", "b9a2df3dca", "91ca7590a9", "f26f01049f", "4091dd2599"],
+      "landscape": ["c7de1c4a79", "ee922e4653", "2ac3d1d562", "beca80ee92", "61892d392b", "7c79d2d85d"],
+      "learn": ["b19ec95c7d", "74361248c3", "ce28629a12"] } }
+  }
+}

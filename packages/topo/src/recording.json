@@ -1,0 +1,15 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (7111ad2c, 3 November 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "02f5bfd8471f8508", "lines": {
+      "title": ["b07cfe302a", "eb434868f5", "1171885f67", "89d00d568a", "2ed251bdd3", "b8219aa0a8", "442ad5cd2f"],
+      "scale": ["58d7db80f7", "5b934abaa1", "abe1b6a59b", "64e7915e98", "74d9920585", "38835c8803", "ae60d57fe2", "dc182f4fce"],
+      "balls": ["f9ab534186", "f929d5f218", "f83bb85268", "5fceb8c861", "67ea14aaa0", "c27d6050f2", "1f8d8ccfd3", "84e74f4551", "201e8a73a6"],
+      "tower": ["175cad6580", "a85c94a8fa", "60595f9c9a", "f87663f443", "d01ac17742", "342dc113f4", "bf3d56fc6a", "ac985ba295", "5356e97d2b", "e47c1508f8"],
+      "cohort": ["7263783ec6", "d21a731d96", "13fbc74626", "65f81311e1", "bfae3cce77", "c02a2ec367", "0408e63b88", "09bdd4fb79", "25599984fc", "1313df0ec4"],
+      "scales": ["6bbf9a0d3e", "2844060be8", "4e1969cbfe", "f6e492a745", "695b0b6cce", "9338e1e378", "3d04e76218", "a8ed73923b", "5faaff744a", "fd11bdffc2", "c1a6a402fd"],
+      "cells": ["0cea962937", "c894dfca5a", "f6a26be16b", "dc6796c30d", "ed55d2f3b2", "a7bc0dd0e3", "426d4fd081", "7d975278ab"],
+      "next": ["5dcd11d908", "62ae540338", "34f78029eb", "6126c609b9", "c6287af54f", "8c7a8d97e3"] } }
+  }
+}

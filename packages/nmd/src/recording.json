@@ -1,0 +1,17 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (7111ad2c, 3 November 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "2f06d429ae2161eb", "lines": {
+      "title": ["e5051a95a1", "dcf582ff16", "793567dbc6"],
+      "motor": ["3e5aad6e23", "462df7b148", "750f38e0af", "1aed33c216", "537fbf85ce", "ddfa52c8d3", "26147213bf", "da5eec1e84", "f2af5af7c1", "f279ea5515"],
+      "why": ["5097eaa016", "802ba71c1b", "700eac844f", "1b85860c21", "0c9495c314", "5b78b6c7f5"],
+      "tower": ["1ad842fb80", "d658d688af", "45d8197d36", "aaac24cd70", "73a229d320", "b224f51d07", "9fe5cf732a", "a804092a27"],
+      "walk": ["3ad7f37dec", "4bca47b699", "620e398f94", "848fba922c", "8f14f9edb9"],
+      "layers": ["2663d26786", "88e441f763", "dc026c5114", "3602966f27", "e6a62cb29a"],
+      "endo": ["4500074a89", "414a917edd", "0f6deedd6e", "e859ef11e8", "c2d77f8b69"],
+      "overlap": ["597d943790", "3848d456bc", "98bd7e471a", "19dc81d669", "94a8d67125"],
+      "stress": ["3be21256ca", "c4e451b3a0", "f2302a3e6b", "78cde9180b"],
+      "next": ["be32fa59ef", "ee6196f711", "de5ea0e6d6", "897192507c"] } }
+  }
+}

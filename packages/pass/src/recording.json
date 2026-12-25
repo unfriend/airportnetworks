@@ -1,0 +1,20 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (7111ad2c, 3 November 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "0c33c976e1f19b54", "lines": {
+      "fish": ["887424e063", "193e5a15d9", "3f223dba6e", "a169d14f70", "76efada15f", "09084ef8c5"],
+      "watch": ["19c9a2c832", "1d7af918b1", "a7464830bf", "7f14725ed4", "c34b83f0a6", "820f168ca5", "c3c0b64b35", "6663782e43", "8c0cacb498"],
+      "links": ["719a7e1584", "f65b9697ea", "d11113096c", "a6c9eb3cfe", "0343fdac21", "4aa5a441b8"],
+      "sky": ["65a3ec9be9", "5af62ed7d4", "02b148762d", "c8b6d81d6f", "d4c2d9882b", "4a6cf73096", "95fdcf2777", "5f135d94f3", "53ec0a2ae3", "1f163e5b9f", "e50f23754e", "3b8e5c129a", "eff623a898"],
+      "cell": ["81b982a99a", "f9e32946c6", "d61d573596", "e31d1cd17b", "145013a440", "eb71017869", "57f9e3cecd", "3525a2d174", "3c6804f149", "318fb99ab1", "d2c73e7af6", "0fc7470ddb"],
+      "med": ["340352ba25", "3ffafaa554", "d1465f5167", "5ddeb67f60", "e4b1eedcba", "a4c314048b", "5caafd9f1a", "3b4601e109"] } },
+    "de": { "file": "audio/narration-de.mp3", "sound": "1d3995bde9711a52", "lines": {
+      "fish": ["f335b64804", "0a215fc461", "fe2ca6febb", "2ca27d5525", "6481cbea59", "4ca7ca1b68"],
+      "watch": ["c9cb1a7f62", "dad5c5e908", "51464696d4", "fb225e3e85", "afa77016dd", "0783c92f32", "298bf11c2c", "531fdb362a", "81588b53d3"],
+      "links": ["b67f1da70a", "d27ba1abc8", "70f4bba637", "11d2318158", "d11da57e38", "06dfd89d6d"],
+      "sky": ["200e7f83ce", "221ad8e660", "9a0a0b70f2", "6e420d6809", "0340b71bec", "3e16611787", "29aee59136", "a68a9a7258", "f15daa4f79", "ea8c939e71", "e91481f1ee", "6724bfc36a", "e5372673ea"],
+      "cell": ["70dad2bc2f", "6f2f80e6c9", "987e37bdbd", "e68f6028ee", "e751f05645", "033b7be15d", "bc2956f9be", "8508f810fd", "bcec85807c", "9f340a90f8", "4ae6e0dca5", "7b6ac37542"],
+      "med": ["23fa4f7175", "1e5dc1642a", "74d30ad47d", "f10d747023", "f3600b329f", "769ef2a6ce", "613c34b3b9", "7584cf7b2a"] } }
+  }
+}
