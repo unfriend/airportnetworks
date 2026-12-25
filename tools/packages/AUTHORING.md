@@ -1415,7 +1415,7 @@ moment it names. Each line names your own file and line where there is one:
 | `warn` ... *the view leaps at 0:41* | everything on show jumps within a moment: in a headset, a jolt | give the move time, or cut while the picture is dark |
 | `warn` ... *the set ring looks different at 1:06 when the story is jumped there and when it is played up to there* | the set keeps something from one frame to the next | work everything out from `S` and `t` in `update`: no flag, no count, no `+= dt` (section 3) |
 | `warn` ... *the update of the set ring reads ring_glwo* | a param's name misspelt in the set | write it as `params` has it |
-| `warn` ... *the set extra is never shown* | the timeline never fades it in and no explore scene opens it | show it, or take it out of `src/build.mjs`'s list |
+| `warn` ... *the set extra is never shown* | the timeline never fades it in and no explore scene opens it (a film: it was never on show while the story played) | show it, or take it out of `src/build.mjs`'s list |
 | `warn` ... *the words changed since the recording was made* | the voice says the old sentence | `node tools/voice/narrate.mjs <key>`, or ask the maintainer (`tools/voice/README.md`) |
 
 Playwright must be where Node finds it from the repository's folder: `npm i --no-save playwright` and

@@ -51,9 +51,9 @@ import { args as parseFlags } from '../lib/args.mjs';
 import { netGen } from '../nets/netgen.mjs';
 import { slim as slimText } from './slim.mjs';
 import { namesOf } from './names.mjs';
-// the files the build imports from beside tools/engine/ (the two above and what they import): a test that copies
+// the files the build imports from beside tools/engine/ (those above, names.mjs's reader, and what they import): a test that copies
 // tools/engine/ alone into a made-up app copies these too (tools/engine/test-uses.mjs, test-bake.mjs)
-export const BESIDE = ['tools/lib/args.mjs', 'tools/nets/netgen.mjs', 'tools/nets/netk.mjs'];
+export const BESIDE = ['tools/lib/args.mjs', 'tools/nets/netgen.mjs', 'tools/nets/netk.mjs', 'tools/packages/lint.mjs'];
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this

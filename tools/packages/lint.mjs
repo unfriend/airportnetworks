@@ -53,7 +53,8 @@ export function strip(src) {
   const put = s => { out += s; bare += s; }, hide = s => { out += s; bare += blank(s); };
   // the last word of the code so far (spaces and blanked comments skipped)
   const lastWord = () => { let e = out.length; while (e > 0 && /\s/.test(out[e - 1])) e--; return out.slice(Math.max(0, e - 12), e); };
-  const regexOk = () => /^$|[(,=:[!&|?{};+\-*%<>~^]$/.test(prev) || /\b(return|typeof|case|in|of|void|delete|new|instanceof|do|else|yield|await)$/.test(lastWord());
+  // (after x++ or x-- a / divides)
+  const regexOk = () => (/^$|[(,=:[!&|?{};+\-*%<>~^]$/.test(prev) && !/(?:\+\+|--)$/.test(lastWord())) || /\b(return|typeof|case|in|of|void|delete|new|instanceof|do|else|yield|await)$/.test(lastWord());
   // a template literal's text from i (just after its backtick) to its closing backtick or a ${
   function template() {
     let s = '';

@@ -213,7 +213,8 @@ export function LOOK(differs) {
     return [...out].filter(t => t > 0.2 && t < end - 0.4).sort((a, b) => a - b).slice(0, 2 * n);
   };
   const seen = new Set();
-  const see = () => { for (const k of shown(0.05)) seen.add(k); };
+  // (on show by its fade, or, of a set the story shows by hand, since its group is there and can be seen)
+  const see = () => { for (const k of shown(0.05)) seen.add(k); for (const k of order()) if (!seen.has(k) && GL.sets[k].group.visible && GL.sets[k].group.children.length) seen.add(k); };
   // ---- one step of the walk, its frame just drawn: what the picture is, every 2.4 s of the story (each step while it is dull);
   // and at a planned moment the sets' numbers and the picture, as the story reached them by playing
   let plan = [], last = -9, dull = false;
@@ -374,7 +375,7 @@ export function looker({ p, name, T, fail, warn, place }) {
       if (r.on.length && oneColour(r) && r.inside) fail(`explore scene ${k}: the picture is one colour, though ${q(r.on)} is on show: nothing is drawn, or something covers it all (#${name}&explore&scene=${k})`);
       else if (r.on.length && (oneColour(r) || r.holds <= 3)) warn(`explore scene ${k}: the view holds nothing: ${q(r.on)} is on show, but no part of it is in the picture. The set's default view (cam: { default: [...] }) looks past it`);
     },
-    async end() { N.ms.walk = await ask('the time', () => __look.took); N.names = await ask('the names the story has', () => __look.names()); N.seen = await ask('the sets', () => [__look.seen(), __look.order()]); return N; },
+    async end() { N.ms.walk = await ask('the time', () => __look.took); N.names = await ask('the names the story has', () => __look.names()); N.seen = await ask('the sets', () => __look.seen()); return N; },
   };
 }
 const SEEN = 0.02;   // (the share of the picture's cells that must differ before a difference counts: less is a detail)

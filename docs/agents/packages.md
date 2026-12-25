@@ -11,13 +11,13 @@
 - 257: The rules a package keeps (0.5 KB)
 - 265: The app's own stories as packages (v185) (3.9 KB)
 - 303: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
-- 390: Writing one (33.9 KB)
+- 390: Writing one (34.1 KB)
   - 402: The template (`tools/packages/template/`) (7.9 KB)
   - 460: The example (`packages/hello/`) (3.5 KB)
   - 498: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 521: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 551: Checking one (`tools/packages/check.mjs`) (12.5 KB)
-  - 673: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
+  - 551: Checking one (`tools/packages/check.mjs`) (12.8 KB)
+  - 675: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -594,8 +594,10 @@ warned of and how each is found is in `tools/packages/SPEC.md`, "The rules a pac
 do, in `AUTHORING.md`, section 10. The parts:
 
 - `tools/engine/names.mjs`: views, controls, values and params named in words, read off the sources; the build refuses one no
-  set has (`namesOf`), `check.mjs` too, and `--load` asks the running story about the sets that work theirs out in code.
-  `NAME_TODO` lists the faults that stood when it came (warned of; the list only shrinks). `unshown`: a set nothing shows.
+  set has (`namesOf`), `check.mjs` too (without `--load` from the built `main.js`), and `--load` asks the running story about
+  the sets that work theirs out in code. What cannot be read for sure is unknown and never refused: the forms are in
+  `test-look.mjs`'s `FORMS`, each with what is refused of it; a new form a story writes gets its row there. `NAME_TODO`:
+  faults known and not yet mended (none now). `unshown`: a set nothing shows (of a film, asked of the running story).
 - `tools/packages/look.mjs`: `LOOK` is put into the running story through its `peek`; the walk measures a picture every 2.4 s
   and, at eight moments or more, the sets' numbers; then the whole story is played again *dry* (its own `frame` with nothing
   drawn and no words written: a story of four minutes in well under a second) to measure how the view moves, and the same

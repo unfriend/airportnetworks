@@ -8,25 +8,30 @@
 // - the words a recording was made from (tools/voice/words.mjs): nothing said while they stand or only a dash's form changes,
 //   the sentence named that changed, one gone, two in another order, a recording put in by hand;
 // - the build (tools/engine/names.mjs) refusing a misspelt view (in the timeline's data and in code), control, value and param, with
-//   the nearest name; check.mjs warning of a set nothing shows; and every package's own names in order.
+//   the nearest name; check.mjs refusing it from the built main.js too, without --load, and warning of a set nothing shows; the forms a
+//   story may write its sets and lookups in, each with what is refused of it: nothing that cannot be read for sure; and every
+//   package's own names in order.
 // In a browser (left out with --no-browser), hello's copy loaded twice, with the faults only the running story shows:
 // - refused: a view of a set that works its views out in code, a control's param no set has, a picture of one colour, a panel that
 //   throws in explore mode's second scene, an explore scene that throws, each with the author's file and line;
 // - warned, never refused: a camera that looks at nothing, a view that leaps and comes back, a set that remembers what it
-//   showed, a sentence changed since the recording was made; a good copy before them: not a word.
+//   showed, a set a film never shows, a sentence changed since the recording was made; a good copy before them: not a word;
+// - tools/voice/check.mjs --words on the tutorial: passed with its record, refused with one line's fingerprint another's.
 // usage: node tools/packages/test-look.mjs [--no-browser] [--each]   (exits 1 on a failure; --each: the browser's faults one at a
 //        time, each message printed: about 20 s each)
 // Playwright with Chromium for the browser part, as the smoke test (PLAYWRIGHT_MODULE).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args } from '../lib/args.mjs';
 import { shellStamp } from '../lib/shell.mjs';
 import { runs, blanks, leaps, differs, unlike, oneColour } from './look.mjs';
 import { sources } from './where.mjs';
-import { bare, declared, nameFaults, nearest, unshown, NAME_TODO } from '../engine/names.mjs';
+import { declared, nameFaults, nearest, unshown, NAME_TODO } from '../engine/names.mjs';
+import { strip } from './lint.mjs';
+import { serve } from '../lib/serve.mjs';
 import { recordOf, write as writeRecord, record, changed, told, sounds, spoken } from '../voice/words.mjs';
 
 const { values: V } = args({ tool: 'tools/packages/test-look.mjs', usage: 'node tools/packages/test-look.mjs [--no-browser] [--each]', flags: {
@@ -105,10 +110,47 @@ try {
   ok(/n\.mp3 is not the recording src\/recording\.json was written for/.test(sounds(rec, rd)[0] || ''), 'words: a recording put in by hand is said');
 
   // ------------------------------------------------------------------ the names, and the build that refuses them
-  ok(bare('a = "// no"; // yes\nb = /[/]\\/*/; /* c */ d').replace(/ +/g, ' ') === 'a = "// no"; \nb = /[/]\\/*/; d', 'names: a text without its comments, a string and a pattern kept', JSON.stringify(bare('a = "// no"; // yes\nb = /[/]\\/*/; /* c */ d')));
+  { const { code, bare } = strip('a = "// no"; // yes\nb = /[/]\\/*/; n = i++ / 2; c = "}"; /* d */ e'), one = x => x.replace(/ +/g, ' ');
+    ok(one(code) === 'a = "// no"; \nb = /[/]\\/*/; n = i++ / 2; c = "}"; e' && one(bare) === 'a = " "; \nb = / ; n = i++ / 2; c = " "; e', 'names: a text without its comments, a string and a pattern kept; a / after i++ divides', JSON.stringify([one(code), one(bare)])); }
   ok(nearest('lwo', ['default', 'low', 'top']) === 'low' && nearest('people', ['ring_rw']) === '' && nearest('ring_glwo', ['ring_rw', 'ring_people']) === '' && nearest('ring_peple', ['ring_rw', 'ring_people']) === 'ring_people', 'names: the nearest name, or none');
-  const D = declared("SETS.a = function (K) { return { cam: { default: [0], 'top': v }, params: { a_a: 1 }, controls: [{ key: 'v', options: [['x', 'X']] }] }; };\nSETS.b = K => ({ cam: { ...base, low: 1 }, params: P });");
-  ok(D.views.get('a').join() === 'default,top' && D.controls.get('a').get('v').join() === 'x' && D.params.get('a').join() === 'a_a' && D.views.get('b') === null && D.params.get('b') === null, 'names: what a set declares, and null where the text does not write it all out');
+  // (each form a story writes a set or a lookup in, made up: how many of its calls are refused)
+  const U = ', update() {} }', A = `SETS.a = K => ({ cam: { default: [0], 'top': v }, params: { a_x: 0 }, controls: [{ key: 'v', label: 'V', options: [['one', '1']] }]${U});\n`;
+  const own = (mid, body = "cam: { default: [0], top: v }, params: { a_x: 0 }, controls: [{ key: 'v', options: [['one', '1']] }]", end = '') => `SETS.a = function (K) {\n  const set = K.newSet('a'), out = Object.assign(set, { ${body}${U}${end});\n  ${mid}\n  return out;\n};\n`;
+  const D = declared(A + 'SETS.b = K => ({ cam: { ...base, low: 1 }, params: P, update() {} });');
+  ok(D.views.get('a').join() === 'default,top' && D.controls.get('a').get('v').join() === 'one' && D.params.get('a').join() === 'a_x' && D.views.get('b') === null && D.params.get('b') === null, 'names: what a set declares, and null where the text does not write it all out');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-look-')); TMPS.push(tmp); fs.mkdirSync(path.join(tmp, 'engine')); fs.mkdirSync(path.join(tmp, 'sets'));
+  const VIEW = "view('a', 'nope');\n", CTL = "setCtl('a', 'w', 'z');\n", VAL = "setCtl('a', 'v', 'two');\n", X = "const XDEF = {\n  g: { param: 'a_glow' },\n};\n", ALL = VIEW + CTL + VAL + X;
+  const cam = "cam: { default: [0] }", make2 = `function make2(K) { return { cam: { default: [0], side: v }, params: {}${U}; }\n`;
+  const FORMS = [
+    // (all four faults, in each way a set is written)
+    [4, 'the plain form', A, ALL], [4, 'Object.assign(set, ...)', own(''), ALL], [4, 'entries only read afterwards', own("const t = set.cam.default, c = set.controls.find(c => c.key === 'v'), p = set.params.a_x;"), ALL],
+    [4, 'views held in a const', own('', 'cam, ' + "params: { a_x: 0 }, controls: [{ key: 'v', options: [['one', '1']] }]").replace("K.newSet('a')", "K.newSet('a'), cam = { default: [0] }"), ALL],
+    // (topo's tables: another control in place of view, controls beside the sets', params beside the sets')
+    [0, 'VIEW_KEY', A, "const VIEW_KEY = { a: 'v' };\nshowView('a', 'one'); if (viewIs('a', 'one')) x();"], [1, 'VIEW_KEY, a value misspelt', A, "const VIEW_KEY = { a: 'v' };\nshowView('a', 'oen');"], [0, 'VIEW_KEY worked out', A, "const VIEW_KEY = Object.fromEntries(L);\nshowView('a', 'oen');"],
+    [0, 'OWN_CTL', A, "const OWN_CTL = { a: [{ key: 'liver', options: [['out', 'Out']] }] };\nsetCtl('a', 'liver', 'out');\nconst r = { ctl: ['a', 'liver'] };"], [1, 'OWN_CTL, a value misspelt', A, "const OWN_CTL = { a: [{ key: 'liver', options: [['out', 'Out']] }] };\nsetCtl('a', 'liver', 'uot');"],
+    [0, 'OWN_CTL worked out, or added to', A, 'const OWN_CTL = { a: LIST };\n' + CTL], [0, 'OWN_CTL added to later', A, 'const OWN_CTL = {};\nOWN_CTL.a = LIST;\n' + CTL],
+    [0, 'DEF_MORE', A, 'const DEF_MORE = { a_glow: 0 };\n' + X], [1, 'DEF_MORE, a param misspelt', A, 'const DEF_MORE = { a_glwo: 0 }, LIN = new Set();\n' + X], [0, 'DEF_MORE added to later', A, 'const DEF_MORE = {};\nObject.assign(DEF_MORE, MORE);\n' + X], [0, 'a param the story reads itself', A, X + 'const frameView = v => v * S.a_glow;'],
+    // (the story's own list of controls, its own setCtl, its own view)
+    [0, 'a ctlsOf that adds', A, 'const ctlsOf = k => [SCENE].concat(GL.sets[k].controls || []);\n' + CTL], [0, 'a ctlsOf with a table of its own', A, 'const ctlsOf = k => CTLS[k] || [];\n' + CTL], [1, 'a ctlsOf that only leaves out', A, 'const ctlsOf = k => (GL.sets[k].controls || []).filter(c => !isAge(c));\n' + CTL],
+    [0, 'a setCtl that takes any value', A, 'function setCtl(k, key, v) { X.ctl[k][key] = v; }\n' + CTL + VAL], [0, 'a view( of a set\'s own', A, '', "const view = (n, w) => TABLE[n + w];\n" + VIEW],
+    // (changed after it is written: that list is unknown, the others stand)
+    ...['set.controls.push(W);', 'out.controls.splice(0, 0, W);', 'set.controls = set.controls.concat(W);', 'set.controls[1] = W;', 'const C = set.controls; C.push(W);', 'more(set.controls);'].map(m => [2, m, own(m), VIEW + CTL + VAL + X]),
+    ...['for (const n of L) set.controls[0].options.push([n, n]);', "set.controls.find(c => c.key === 'v').options = L;"].map(m => [3, m, own(m), ALL]), ...['set.cam.nope = v;', 'out.cam[n] = v;', 'Object.assign(set.cam, MORE);', 'set.params.a_glow = 0;', 'for (const n of L) set.params[n] = 0;'].map(m => [3, m, own(m), ALL]),
+    [0, 'options with more put on', own('', "controls: [{ key: 'v', options: [['one', '1']].concat(L) }]"), VAL], [0, 'options with more spread in', own('', "controls: [{ key: 'v', options: [['one', '1'], ...L] }]"), VAL], [0, 'controls with more put on', own('', "controls: [{ key: 'v', options: [['one', '1']] }].concat(L)"), CTL],
+    [0, 'views spread over afterwards', own('', cam + ', ...MORE'), VIEW], [0, 'a second object assigned over', own('', cam, ', MORE'), VIEW],
+    [3, 'views changed by an engine file', A, ALL + 'GL.sets.a.cam.nope = v;'], [2, 'controls changed by an engine file', A, ALL + 'for (const k of SET_ORDER) GL.sets[k].controls.push(AGE);'], [3, 'options changed by an engine file', A, ALL + "ctlOf('a', 'v').options = L;"],
+    // (where a set's text ends, and what it is put through)
+    [0, 'a helper between two sets', 'SETS.a = K => make(K);\n' + make2 + 'SETS.b = K => make2(K);\n', VIEW], [1, 'a helper after the last set', A + make2, "view('a', 'side');"], [0, 'a set made of a helper\'s list', "SETS.a = K => build(K);\nconst CT = { controls: [{ key: 'q', options: [['1', '1']] }] };\nSETS.b = K => Object.assign(K.newSet('b'), CT);\n", CTL],
+    [0, 'a wrapper that names the views', 'const WRAP = s => { s.cam = more(s.cam); return s; };\n' + own('').replace('Object.assign(set, {', 'WRAP(Object.assign(set, {').replace('} });', '} }));').replace('} }));', '} }));'), VIEW], [1, 'a wrapper that does not', 'const WRAP = s => { s.k = 1; return s; };\n' + own('').replace('Object.assign(set, {', 'WRAP(Object.assign(set, {').replace('update() {} });', 'update() {} }));'), VIEW],
+    [1, 'a wrapped factory', `const slow = f => K => f(K).next().value;\nSETS.a = slow(function* (K) { return { ${cam}${U}; });\n`, VIEW], [0, 'a wrapped factory of no known text', `SETS.a = extended(function* (K) { return { ${cam}${U}; });\n`, VIEW], [0, 'a set given twice', A + 'SETS.a = K => 1;\n', VIEW],
+    // (a call in a string, a template's words, a pattern or a comment is no call; in a template's ${...} it is)
+    [0, 'calls in words', A, "const s = 'call view(\\'a\\', \\'nope\\') here', t = \"setCtl('a','nope','1')\", u = `view('a','nah') ${s}`, r = /view('a','x')/; // view('a', 'nope')"], [1, "a call in a template's code", A, "const u = `x ${view('a', 'nah')} y`;"],
+  ];
+  for (const [want, what, sets, engine, set] of FORMS) {
+    fs.writeFileSync(path.join(tmp, 'engine', 'e4_explore.js'), engine); fs.writeFileSync(path.join(tmp, 'sets', 'a.js'), set || '');
+    const f = nameFaults(tmp, sets, null);
+    ok(f.length === want, `names, ${what}: ${want} refused`, `${f.length}\n${f.join('\n')}`);
+  }
   const TL = 'src/timeline.json', E3 = 'src/engine/e3_story.js', E4 = 'src/engine/e4_explore.js', RING = 'src/sets/ring.js', low = '"set": "ring", "view": "low", "spin": -30';
   const NAMES = [
     ['a view misspelt in the timeline\'s data', [[TL, low, low.replace('"low"', '"lwo"')]], /packages\/hello: src\/timeline\.json:\d+: the camera at 0 s names the view 'lwo' of the set ring, which has none of that name \(did you mean 'low'\?\): its views \(cam\) are default, top, low\./],
@@ -127,11 +169,20 @@ try {
   const UNSHOWN = /^warn \S*hello: src\/sets\/extra\.js:2: the set extra is never shown: no show event of the timeline fades it in \(extra_a\), and no scene of explore mode \(SCENES\) opens it\./m;
   ok(exb.code === 0 && exc.code === 0 && UNSHOWN.test(exc.out), 'names: a set nothing shows is a warning', exb.out.slice(0, 300) + exc.out.slice(0, 600));
   if (V.each) console.log(`-- a set never shown\n   ${(UNSHOWN.exec(exc.out) || [''])[0]}`);
+  {
+    // (check.mjs without --load, as the push tier runs it: the built main.js read, never built; path is the last set, its text followed by the engine's)
+    const d = copy([[TL, low, low.replace('"low"', '"lwo"')], [E3, 'function storyVals() {', "const END = view('path', 'defualt');\nfunction storyVals() {"]]), r = check(d);
+    ok(r.code === 1 && /^FAIL \S*hello: src\/timeline\.json:\d+: the camera at 0 s names the view 'lwo' of the set ring, which has none of that name \(did you mean 'low'\?\)/m.test(r.out), 'names: check.mjs without --load refuses a misspelt view', r.out);
+    ok(/^FAIL \S*hello: src\/engine\/e3_story\.js:\d+: view\('path', 'defualt'\) names the view 'defualt' of the set path, which has none of that name \(did you mean 'default'\?\)/m.test(r.out), 'names: and one of the last set, whose text in main.js runs on into the engine\'s', r.out);
+  }
+  // (a film shows its sets by the way itself: only the running story can say which it never showed)
+  const film = [...extra, [E3, 'function storyVals() {', 'const TRIP = { of: \'a film\' };\nfunction storyVals() {']];
+  { const d = copy(film), t = build(d), r = check(d); ok(t.code === 0 && r.code === 0 && !/never shown/.test(r.out), 'names: of a film, no set is said to be never shown before it runs', t.out.slice(0, 300) + r.out.slice(0, 600)); }
   for (const k of fs.readdirSync(path.join(ROOT, 'packages'))) {
     const src = path.join(ROOT, 'packages', k, 'src'), main = path.join(src, '..', 'main.js'), tf = path.join(src, 'timeline.json');
     if (!fs.existsSync(path.join(src, 'engine')) || !fs.existsSync(main)) continue;
     const text = fs.readFileSync(main, 'utf8'), tl = fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf, 'utf8')) : null;
-    const f = nameFaults(src, text, tl).filter(m => !(NAME_TODO[k] || []).some(t => m.includes(t))), u = unshown(src, text, tl);
+    const f = nameFaults(src, text, tl).filter(m => !(NAME_TODO[k] || []).some(t => m.includes(t))), u = unshown(src, text, tl).filter(x => !x.run);
     ok(!f.length && !u.length, `names: packages/${k} names only what it has, and shows every set`, [...f, ...u.map(x => x.text)].join('\n'));
   }
 
@@ -152,6 +203,7 @@ try {
     ['a view that leaps and comes back', [NEEDS, [E7, '//#extend -frameLife\n', "//#extend -frameLife\nfunction frameView(v) { return APP.mode === 'story' && APP.t > 41 && APP.t < 41.2 ? [v[0], v[1], v[2], v[3] + 0.7, v[4], v[5]] : v; }\n"]], /^warn \S*hello \(loaded\) desktop: the view leaps at 0:4[01] \(4\d\.\d s\): within 0\.\d s everything on show moves by \d+% of its distance/m],
     ['a set that remembers what it showed', [[RING, ringUpdate, ringUpdate + "    if (lv > 0.5) cur.tangled = true;\n    people.scale.setScalar(cur.tangled ? 1.4 : 1);\n"]], /^warn \S*hello \(loaded\) desktop: the set ring looks different at \d:\d\d \([\d.]+ s\) when the story is jumped there and when it is played up to there/m],
     ['a param an update reads and nothing gives', [[RING, 'cur.count = clamp(S.ring_count, 0, 1);', 'cur.count = clamp(S.ring_count, 0, 1); cur.glow = S.ring_glwo;']], /^warn \S*hello \(loaded\) desktop: explore scene ring: the update of the set ring reads ring_glwo, which no set has as a param/m],
+    ['a set a film never shows', film, /^warn \S*hello: src\/sets\/extra\.js:2: the set extra is never shown: at no moment of the story, played through, and in no scene of explore mode was it on show\. Show it on the way \(TRIP\)/m],
     ['a sentence changed since the recording', 'words', /^warn \S*hello: the words changed since the recording was made \(audio\/narration\.mp3\): the voice does not say this line of the story: ring: "How a few shortcuts make a large world small[.,]"; and says 1 line the story no longer has\./m],
   ];
   if (V['no-browser']) console.log('(--no-browser: the faults only a running story shows left out)');
@@ -178,9 +230,21 @@ try {
     };
     if (V.each) { for (const x of REFUSED) trial([x], 1, x[0]); for (const x of WARNED) trial([x], 0, x[0]); } else {
       trial(REFUSED.filter(x => x[0] !== 'an explore scene that throws'), 1, 'four faults that are refused');
-      const c = trial(WARNED, 0, 'five faults that are warned of');
+      const c = trial(WARNED, 0, 'six faults that are warned of');
       ok((c.out.match(/^warn /gm) || []).length === WARNED.length, 'browser: each warned of once, and nothing else', c.out);
     }
+    // the recording's own test (tools/voice/check.mjs), on the tutorial: its record as it is, then with one line's fingerprint another's
+    const v = fs.mkdtempSync(path.join(os.tmpdir(), 'test-look-')), t = path.join(v, 'packages', 'tutorial'), RJ = path.join(t, 'src', 'recording.json'), from = path.join(ROOT, 'packages', 'tutorial'); TMPS.push(v);
+    for (const d of ['tools/voice', 'tools/lib']) fs.cpSync(path.join(ROOT, d), path.join(v, d), { recursive: true, filter: f => !/__pycache__|\.py$/.test(f) });
+    fs.copyFileSync(path.join(ROOT, 'whatsnew.json'), path.join(v, 'whatsnew.json'));
+    fs.mkdirSync(path.join(t, 'src'), { recursive: true }); fs.cpSync(path.join(from, 'audio'), path.join(t, 'audio'), { recursive: true });
+    for (const f of ['story.json', 'src/recording.json']) fs.copyFileSync(path.join(from, f), path.join(t, f));
+    const srv = await serve(ROOT), voice = () => new Promise(res => { const p = spawn(process.execPath, [path.join(v, 'tools', 'voice', 'check.mjs'), 'tutorial', srv.url, '--words'], { cwd: ROOT, timeout: 280000 }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', x => { out += x; }); p.on('close', code => res({ code, out })); });
+    r = await voice(); ok(r.code === 0 && /^ok   the recording was made from the words on the panel/m.test(r.out), 'voice: the tutorial\'s recording passes the check of its words', r.out);
+    const was = JSON.parse(fs.readFileSync(RJ, 'utf8')); was.langs.en.lines.point[1] = '0000000000'; fs.writeFileSync(RJ, JSON.stringify(was));
+    r = await voice(); ok(r.code === 1 && /^FAIL the words changed since the recording was made \(audio\/narration\.mp3\): the voice does not say this line of the story: point: "[^"]{8,}"; and says 1 line the story no longer has\. Make the recording again: node tools\/voice\/narrate\.mjs tutorial/m.test(r.out), 'voice: a changed sentence is refused, and named', r.out);
+    if (V.each) console.log(`-- a changed sentence, by the voice check\n${r.out}`);
+    await srv.close();
   }
 } finally { for (const t of TMPS) fs.rmSync(t, { recursive: true, force: true }); }
 console.log(bad ? `${bad} of ${checks} checks failed` : `ok: ${checks} checks`);

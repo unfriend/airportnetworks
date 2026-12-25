@@ -252,10 +252,18 @@ parts themselves are read by `node tools/packages/check.mjs --engine` (each part
 Since 25 December 2026 it also refuses, as the build does (`tools/engine/names.mjs`), a name written in words that nothing
 declares: a set's view (in `cam(...)`, `view(...)`, `showView(...)` or a camera event of `src/timeline.json`), a control or
 a value of one (`setCtl(...)`, `sceneCtl(...)`, `ctlOf(...)`, a pane row's `ctl: [...]`) and a param an `XDEF` control's
-`param` or `exploreMore` drives. The app would take the default view, or do nothing, without a word. It reads only what the
-set writes out in its text; what a set works out in code is asked of the running story (`--load`). A fault that stood when
-the check came is in `NAME_TODO` there and warned of; the list only shrinks. It warns of a set nothing shows: no fade of the
-timeline, no scene of `SCENES`, no other mention.
+`param` or `exploreMore` drives. The app would take the default view, or do nothing, without a word. What the text does not
+say for sure is unknown, and nothing unknown is refused. So a set's views, controls and params are read only from the object
+it is given (`Object.assign(set, { ..., update })`, or the one its function returns), and count as unknown when something is
+put into them, taken out or assigned later, in the set or by another file; when the object goes through a function that names
+them; and when they are worked out in code. The story's own tables are read with them: `VIEW_KEY` (the control `showView`
+sets), `OWN_CTL` (controls beside the sets'), `DEF_MORE` (params beside the sets'). A `setCtl`, `view`, `ctlsOf` ... of the
+story's own that does something else than the engine's is left alone. What stays unknown is asked of the running story
+(`--load`). A fault known and not yet mended can stand in `NAME_TODO` there, and is then a warning; the list only shrinks.
+
+It warns of a set nothing shows: no fade of the timeline, no scene of `SCENES`, no other mention. A film that shows its sets
+by the way itself (`TRIP`, `wayStep`) cannot be read so: there only `--load` warns, of a set that was on show at no moment of
+the story played through and in no explore scene.
 
 With `--load` it also serves the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load,
 plays every chapter and the end into explore mode, opens every explore scene, and fails on any page error, console error or
@@ -275,7 +283,7 @@ It also looks at the running story (`tools/packages/look.mjs`, on the first page
 | a view that holds nothing for 4 s or more, or in an explore scene: a set is on show and no part of it is in the picture | a warning | the bounds of what is on show against the camera; where that says no, the picture with the sets and without them |
 | a view that leaps: everything on show starts to move at once, is at least an eighth of its distance further within 0.7 s, and stops | a warning | the story played without drawing, 15 frames a second; a move that takes its time never starts so fast, and a cut in the dark, or as another set comes on, does not count |
 | a set that looks different when the story is jumped to a moment and when it is played up to it | a warning | eight moments or more, one for each set: every number of the sets (places, colours, uniforms, arrays) as the walk reached them and again jumped to, the last first; where they differ, the two pictures, and a warning when a fiftieth of the picture does |
-| a param a set's `update` reads that no set declares; a set never on show | a warning | the update asked with a watched list of params; the walk and every scene |
+| a param a set's `update` reads that no set declares; a set never shown | a warning | the update asked with a watched list of params; of the sets the sources show nowhere, and of every set of a film, those that were on show neither in the walk nor in any scene |
 | words that are not the ones the recording was made from | a warning, with the sentence | `src/recording.json` (`tools/voice/README.md`, "The words a recording was made from"); `tools/voice/check.mjs` refuses it |
 
 A refusal is a thing that is never meant. A warning may be: look at the moment it names. The flock, the robots, the pass

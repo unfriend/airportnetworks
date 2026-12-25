@@ -499,7 +499,7 @@ const [NAMES, HIDDEN] = all.includes('main.js') && fs.existsSync(path.join(base,
 // runs no build)
 for (const m of NAMES.out) fail(show, m);
 for (const m of NAMES.warn) warn(show, m);
-if (!V.load) for (const h of HIDDEN) warn(show, h.text);
+if (!V.load) for (const h of HIDDEN) if (!h.run) warn(show, h.text);   // (run: of a film that shows its sets by the way itself, only --load can say it)
 
 // a built story's replacements of the shared headset and panel parts (tools/engine/hooks.mjs): a note, never a failure
 if (path.resolve(base, '..') === path.join(root, 'packages') && fs.existsSync(path.join(base, 'src', 'engine'))) {
@@ -649,7 +649,7 @@ async function load() {
     if (N.names && fs.existsSync(src)) {
       const seen = new Set();
       for (const n of namedIn(src, TLD)) {
-        const m = N.names.V[n.set] ? wrong(n.what === 'value' && n.key === 'view' ? { ...n, key: N.names.view[n.set] || 'view' } : n, N.names.V[n.set], new Map(N.names.C[n.set])) : '';
+        const m = N.names.V[n.set] ? wrong(n.own ? { ...n, key: N.names.view[n.set] || 'view' } : n, N.names.V[n.set], new Map(N.names.C[n.set])) : '';
         if (m && !seen.has(m) && !NAMES.warn.some(w => w.includes(m))) { seen.add(m); (todo.some(t => m.includes(t)) ? warn : fail)(`${show}/${n.file}${n.line ? ':' + n.line : ''}`, m); }
       }
     }
@@ -661,11 +661,7 @@ async function load() {
     const near = n => { const L = (N.names && N.names.params) || [], g = nearest(n, L.filter(x => x.split('_')[0] === n.split('_')[0])); return g ? ` (did you mean ${g}?)` : ''; };
     for (const [who, n, k, sc] of lost.values()) fail(at, `explore scene ${sc}: ${who} drives ${n}, which no set has as a param${near(n)}: the control moves and nothing in the picture follows. Write the param's name as the set's params have it, or add it there`);
     for (const [k, n, sc] of never.values()) warn(at, `explore scene ${sc}: the update of the set ${k} reads ${n}, which no set has as a param${near(n)}: it is undefined there, so what it should move stands still`);
-    if (N.seen) {
-      const [seen, order] = N.seen;
-      for (const h of HIDDEN) if (!seen.includes(h.set)) warn(show, h.text);
-      N.unseen = order.filter(k => !seen.includes(k) && !HIDDEN.some(h => h.set === k));
-    }
+    if (N.seen) for (const h of HIDDEN) if (!N.seen.includes(h.set)) warn(show, h.text);
     if (process.env.CHECK_NUMBERS) fs.writeFileSync(process.env.CHECK_NUMBERS, JSON.stringify({ ...N, words: READ_NOW }));   // (what was measured, for whoever sets the limits)
   };
   // a page's errors, a line each: the moment it first came in, the message, how often and in which other moments (five
