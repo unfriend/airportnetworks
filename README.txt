@@ -113,6 +113,9 @@ picture new:
   - One ordinary morning: Invisible threads remade, from a breakfast before
      sunrise to the substances, genes and proteins it touches; synthetic voice
      (packages/exposome3d/main.js)
+  - The stowaway: how flu travels, one virus followed from the world's airline
+     network into a cell and out again, and where its way can be cut; synthetic
+     voice (packages/infection/main.js)
   - Faster than the shark: Pass it on remade, how a message passes in a school
      of fish, between airports and in your skin; English and German
      (packages/pass3d/main.js)
@@ -1314,6 +1317,7 @@ remakes, built the same way),
 packages/pass3d/src/ (sources of Faster than the shark, built the same way),
 packages/ovary3d/src/ (sources of The living ovary, built the same way),
 packages/exposome3d/src/ (sources of One ordinary morning, built the same way),
+packages/infection/src/ (sources of The stowaway; its words, voice lengths and way in score.mjs, then build.mjs),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

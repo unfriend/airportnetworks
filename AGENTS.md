@@ -53,6 +53,7 @@ copies by hand): `node tools/engine/uses.mjs`, `docs/agents/releases.md` ("Rebui
 | `pass3d` | Faster than the shark | Experiments; a remake of `pass`; English and German |
 | `ovary3d` | The living ovary | Experiments; a remake of `ovary`; American spelling |
 | `exposome3d` | One ordinary morning | Experiments; a remake of `exposome` |
+| `infection` | The stowaway | Experiments; how flu travels, one shot |
 | `drawlab` | Draw lab: hidden balls | Earlier |
 | `starter-net`, `-cell`, `-protein`, `-body`, `-zoom`, `-data` | Starter: ... | Earlier; one from each starter (`tools/packages/template-*/`) |
 | `cellstress`, `hello` | Cell stress test, the example package | Earlier |

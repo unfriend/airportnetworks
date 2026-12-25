@@ -214,3 +214,7 @@ packages/ovary3d/src/timeline.json (then node packages/ovary3d/src/build.mjs).
 One ordinary morning (#exposome3d, a story package) has packages/exposome3d/audio/narration.mp3, a synthetic voice (Kokoro).
 In the recording its chapters start at 0:00, 0:52, 1:31, 2:16, 3:01, 3:43, 4:23, 5:24, 6:12, 6:58 and 8:06, ending at
 8:58; its tables are in packages/exposome3d/src/story/ (then node packages/exposome3d/src/weave.mjs and build.mjs).
+
+The stowaway (#infection, a story package) has packages/infection/audio/narration.mp3, a synthetic voice (Kokoro).
+In the recording its chapters start at 0:00, 0:31, 1:27, 1:53, 2:21, 2:49, 3:30, 4:02, 4:45, 5:32 and 6:02, ending at
+7:03; its words and lengths are in packages/infection/src/score.mjs (then node packages/infection/src/build.mjs).

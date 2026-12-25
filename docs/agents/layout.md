@@ -682,6 +682,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/pass3d/` - *Faster than the shark* (Experiments): `pass` remade, English and German; `audio/` both recordings, `src/README.md`, `src/models/` (offline).
 - `packages/ovary3d/` - *The living ovary* (Experiments): `ovary` remade, its numbers shared; `src/README.md`, `src/models/` (offline), `data/shaders.bin`.
 - `packages/exposome3d/` - *One ordinary morning* (Experiments): `exposome` remade from the same deposit; `src/README.md`, `src/notes/` (a page a scene), `src/models/` (offline).
+- `packages/infection/` - *The stowaway* (Experiments): how flu travels; `src/SPEC.md`, `src/score.mjs` (words, voice lengths, the view's way), `src/notes/` (a page a set), `src/models/` (offline).
 - `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/` (its `README.md` says what is where).
 - `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes

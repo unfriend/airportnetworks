@@ -9,7 +9,7 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 154**.
+**the next part is 155**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
@@ -8470,3 +8470,43 @@ Three layers are next to free, seven are not: so the layers are now shared out b
   An earlier commit on this branch ("With several cats near you each starts with fewer layers of fur") quotes only the good rows of its job
   (2 to 8 late frames); the same job had two rows with 181 and 113 late. That rule was taken out again.
 - Not measured: AR with real planes, a real shared room, wearing it.
+
+## Part 154: The stowaway and The one that got away, whole, on their own branches (q3x, 24 and 25 December 2026)
+
+Run by the session that made them, on each story's last commit; read from the relay's jobs and written up at the merge. The whole
+story from its first second with its voice (`bench.mjs whole`), networks-v404, 90 Hz (a frame has 11.1 ms), eye 1680 x 1760, not worn.
+
+**The stowaway** (`infection`, job `20261224-221743-23xc`, AR as it comes up):
+
+| chapter | pictures a second | ms, p95 | worst frame | refreshes missed (seconds measured) |
+| --- | ---: | ---: | ---: | ---: |
+| Intro | 90.0 | 12.08 | 22.4 | 1 (25 s) |
+| The wave | 89.9 | 12.18 | 25.98 | 2 (45 s) |
+| One link | 89.8 | 11.99 | 26.59 | 3 (20 s) |
+| One breath | 89.9 | 12.31 | 22.84 | 3 (25 s) |
+| The way in | 89.8 | 12.13 | 22.55 | 4 (20 s) |
+| The lawn | 89.7 | 12.82 | 30.2 | 14 (35 s) |
+| The door | 89.8 | 12.39 | 22.82 | 7 (25 s) |
+| The ride | 89.0 | 13 | 26.54 | 16 (35 s) |
+| The copy room | 89.7 | 12.71 | 26.7 | 13 (40 s) |
+| The ring | 89.8 | 12.35 | 22.47 | 4 (25 s) |
+| Cut one link | 89.5 | 13.46 | 26.57 | 11 (50 s) |
+
+**The one that got away** (`soil3d`, job `20261225-041120-rnhn`, drawn as in full VR: `XR.clear` set, which draws the lighter shapes and the sky):
+
+| chapter | pictures a second | ms, p95 | worst frame | refreshes missed (seconds measured) |
+| --- | ---: | ---: | ---: | ---: |
+| Intro | 88.0 | 14.35 | 23.35 | 31 (20 s) |
+| Under the wheat | 89.4 | 12.37 | 22.59 | 21 (35 s) |
+| The relay | 89.6 | 12.31 | 66.25 | 18 (35 s) |
+| Two ways out | 89.1 | 12.79 | 40.79 | 16 (25 s) |
+| Holding on | 89.3 | 14.13 | 22.27 | 12 (30 s) |
+| The trial | 89.4 | 12.43 | 54.07 | 24 (40 s) |
+| The crowd | 89.8 | 12.29 | 56.8 | 10 (40 s) |
+| One that didn't | 87.9 | 14.74 | 45.28 | 25 (30 s) |
+
+- By the headset's own count (VrApi) the soil story's slowest second was 77, its GPU 84 % busy on level 2, 42 C; its first opening took 23 s.
+- That session also reports 83 as the slowest second of The stowaway drawn as in full VR, and 78 for the soil story in AR on the build before
+  its last fixes: no job of the first was found in the relay's last hundred, so the number stands on that session's word.
+- Single frames of 41 to 66 ms remain in the soil story, in five of its eight chapters; their cause is not named.
+- Not measured: worn, controllers in explore mode, two people in a room; voice and sounds unheard.

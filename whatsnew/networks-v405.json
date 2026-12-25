@@ -1,19 +1,22 @@
 {
   "version": "networks-v405",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "new": [
     "The right stick clicked twice in a headset now asks what to bring out: the spaceship or the cat, each as a little model on its own plate. Move the stick left or right and click it once, or press A, or point and pull the trigger.",
     "The cat comes when you call it. The right stick walks it, A jumps, B meows; stroke it and it purrs. Left alone it lives its own life near you: it washes, naps, plays with its ball of wool and climbs on the sofa. In a shared room the cats meet: they greet, wash each other, chase and wrestle.",
-    "What is out can be put away or swapped the same way: click the right stick twice, then choose. B, or the right stick clicked twice again, closes the plates."
+    "What is out can be put away or swapped the same way: click the right stick twice, then choose. B, or the right stick clicked twice again, closes the plates.",
+    "A new story on the Experiments screen: The stowaway follows one flu virus from the world's airline network into a cell and out again, in a single shot."
   ],
   "test": [
     "In VR and in AR: click the right stick twice, choose the spaceship with the stick, then again by pointing and with A. Put it away, and swap it for the other.",
     "While the plates are up, the story behind them does nothing and nothing moves you. Left alone for nine seconds they go by themselves.",
     "Open the headset menu while the plates are up: they go.",
-    "Call the cat, walk it about, jump on to a table with A, meow with B, then leave it alone for a few minutes and watch it. With two headsets in one room: let two cats meet."
+    "Call the cat, walk it about, jump on to a table with A, meow with B, then leave it alone for a few minutes and watch it. With two headsets in one room: let two cats meet.",
+    "Play The stowaway through in the headset: is any stretch uncomfortable, does anything judder, can you read the panel throughout?"
   ],
   "untested": [
     "How the plates look and feel when worn, their distance and size, the little models moving, and their sounds.",
-    "The cat worn: its size and place on a real floor, stroking it, climbing real furniture, its sounds, and cats meeting in a real shared room."
+    "The cat worn: its size and place on a real floor, stroking it, climbing real furniture, its sounds, and cats meeting in a real shared room.",
+    "The stowaway worn: comfort, controllers in explore mode, two people in one room, and how its voice and sounds are."
   ]
 }
