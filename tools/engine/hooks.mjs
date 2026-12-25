@@ -1,12 +1,15 @@
 // What a story fills, states and hears (tools/packages/SPEC.md, "What a story fills, states and hears"; the independence
-// plan, slice S1): for the headset code (e5_xr) and the panel code (e6_panels), which names each built story still declares
-// itself where a shared part declares the same name and the story does not take that part by //#use (it replaces the
-// part), and whether that is meant:
+// plan, slice S1): for the headset code (e5_xr), the panel code (e6_panels) and, since 25 December 2026, the scene (e2_scene)
+// and the app (e7_app: the frame, the load), which names each built story still declares itself where a shared part declares
+// the same name and the story does not take that part by //#use (it replaces the part, and a change to the part does not
+// reach it), and whether that is meant:
 // - HOOKS: the names a story fills in by design (the shared part is the default, a story's own declaration its version);
 // - TODO: story:name pairs still to be shared, a baseline that only shrinks (a pair in TODO is to-do even when the name
 //   is in HOOKS: that story's version does more than the hook means);
 // - OWN: story:name pairs that stay the story's own, each with its reason (the owner's list; later slices add to it);
-// - NEW: anything else, a warning (a replacement nobody listed).
+// - NEW: anything else, a warning (a replacement nobody listed): a new story needs no line in any list here.
+// ownCopies(): the other way round, for a change to the parts: which stories keep their own copy of a part that changed, in
+// every area; tools/engine/reach.mjs and, after its builds, tools/engine/all.mjs name them.
 // And STATED: the names a story may state (a value or a function) that a shared part reads. The rule (binding): a shared
 // part reads a stated name only with `typeof <name>` on the same line, its default inline (`typeof XR_NEAREST ===
 // 'number' ? XR_NEAREST : ...`), because assemble() pastes only the parts a story names (an older story's text meets a
@@ -19,11 +22,11 @@
 //   line of a part in tools/engine/e*.js uses a STATED name without typeof on that line (and does not declare it); NEW is
 //   only a warning; and (S2) when a story takes a variant of VARIANT_NEEDS without declaring a name it needs.
 //   tools/engine/all.mjs --check runs it; tools/packages/check.mjs prints a package's list as a note.
-// exports: decls, norm, replaces, unguarded, needsMissing, table, HOOKS, STATED, TODO, OWN, VARIANT_NEEDS, AREAS
+// exports: decls, norm, replaces, ownCopies, unguarded, needsMissing, table, HOOKS, STATED, TODO, OWN, VARIANT_NEEDS, AREAS
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { engineFile, hasEngine } from './groups.mjs';
+import { engineFile, hasEngine, DEFAULTABLE } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a story's engine file of an area as its build reads it (P1-3, tools/engine/groups.mjs): its own or the default of the
 // checkout (root's tools/engine/defaults/), its //#use @group lines resolved (by this checkout's groups), an //#extend
@@ -31,14 +34,27 @@ const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here
 // (story.mjs storyFiles, which reads this checkout's defaults only, and imports this file): the build adds a part only
 // where the story declares none of its names (else the program would declare one twice and no build passes), and none of
 // those parts is in VARIANT_NEEDS, so replaces() and needsMissing() read the same with them or without
-const storyText = (root, key, a) => {
+const storyFile = (root, key, a) => {
   const src = path.join(root, 'packages', key, 'src'), defaults = path.join(root, 'tools', 'engine', 'defaults');
-  return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, defaults) ? engineFile(src, a, defaults).text : null;
+  return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, defaults) ? engineFile(src, a, defaults) : null;
 };
-export const AREAS = ['e5_xr', 'e6_panels'];
+const storyText = (root, key, a) => { const f = storyFile(root, key, a); return f && f.text; };
+// the names the parts on a text's //#use lines declare (any variant of a part counts as taking its names)
+const taken = (P, text) => {
+  const used = new Set();
+  for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (P.has(n)) for (const d of decls(P.get(n))) d.names.forEach(s => used.add(s));
+  return used;
+};
+export const AREAS = ['e2_scene', 'e5_xr', 'e6_panels', 'e7_app'];
 
 // the names a story fills in by design, with what each means
 export const HOOKS = {
+  e2_scene: {
+    FRAME: 'the sets that stand in another set\'s frame ({ <set>: <the other> }; the part: { SETS })',
+    STRIP_FIT: 'how much of the strip over the panel a scene must fit on a narrow screen held sideways (resize; the part: 0.9)',
+    sceneJoin: 'what joins the sets once all are built (a load step; the part: nothing)',
+    narrowK: 'how much further back a view stands on a phone held upright (applyCamera; the part: GL.nf)',
+  },
   e5_xr: {
     xrPlaceLife: 'places the scene life size round you and says true (the shared xrPlace then returns); false: it floats in front of you',
     xrCap: 'the scene\'s scale from the one the view asks (a story that keeps its scene clear of your head caps it: xrCap~2)',
@@ -77,6 +93,14 @@ export const HOOKS = {
     FLOW_BOLD: 'flow\'s chips each measured in its own font (the part: true; the muscle story false)',
   },
 };
+// (25 December 2026: the app's)
+Object.assign(HOOKS, { e7_app: {
+  narrationFile: 'where the story\'s recording is (the part: audio/narration.mp3)',
+  frameLife: 'a life-size view on the page, which stands neither further back nor shifted (frame; the part: false)',
+  frameLow: 'more of explore mode\'s view eased, a function (vn, ke) (frame; the part: nothing, or LOW)',
+  frameFloor: 'the story\'s own floor hidden in passthrough, a function (S) (frame; the part: nothing)',
+  sfxPos: 'where a sound effect sounds, a place in the scene (the part: a set\'s anchor)',
+} });
 // the names a story may state that a shared part reads (always with typeof on the same line)
 export const STATED = {
   XR_NEAREST: 'a number, the view\'s distance (orbit.cur[2]): xrMinD gives it, the sticks and Zoom stop there, xrPlace places explore mode no nearer',
@@ -146,6 +170,13 @@ export const STATED = {
   exploreMore: 'a function (tg, c): explore mode\'s targets after the scene\'s set gave its own, changed in place (exploreTargets, every frame; unstated: none; an XDEF field carried into a set\'s param)',
   tabPicked: 'a function (k): a tab picked by hand, after it is shown (pickTab; unstated: nothing; airports the look the tab talks about)',
   storyVals: 'a function: the values the timeline\'s data names as "$name" ({ L1 } for "$L1"), once as the story builds (storyRun; unstated: none)',
+  // (25 December 2026: the openings in the engine's frame and init, tools/engine/SPEC.md, "The openings in frame and init":
+  // one meaning each, for any story; what only one story needs goes into one of these, not into a name of its own)
+  frameView: 'a function (v, dt, xr): the view this frame is drawn from, given the story\'s camera or explore mode\'s orbit, which it never writes (frame; unstated: that view; the exposome\'s remake turns a flat sheet in a headset, the soil\'s sets the camera at rest while the world turns)',
+  frameSets: 'a function (at, S, t, dt, xr): the story\'s own work round the sets\' update, called twice a frame: at \'before\' it (S may still be changed) and \'after\' it, every set in its place, before explore mode\'s asked steps and the headset\'s panels (frame; unstated: nothing)',
+  frameDraw: 'a function (S, t, dt, xr): the frame\'s picture drawn the story\'s way, its light set and on the page a lens; true when it drew the picture (frame; unstated or not true: GL.renderer.render; a headset is always drawn straight, whatever it says)',
+  loadMore: 'a function (at, label, k): more load steps, an array as LOAD.steps holds them, or nothing: at \'set\', straight after set k\'s programs are compiled (label: that set\'s), at \'scenes\', before the story is written (init, once for each as the load begins; unstated: none)',
+  PAGECARD: 'an object, const PAGECARD = pageCard({ back, ... }) in engine/e2_scene.js: the film\'s page card (init: look(); frame: fit(t, xr); applyTheme: back; unstated: the shell\'s own card and colours)',
   storyTimed: 'a function: the story\'s own timed changes, worked out from the data rather than placed (storyRun, tlRun\'s code: run again when a copy builds a timeline of its own; unstated: none)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
@@ -166,9 +197,12 @@ export const TODO = {
   // (slice P1-8, step 15: the search parts; airports takes the shared keyboard since step 18, its KBD stated; proteins and
   // spatial since plan row PL, 16 December 2026, theirs stated with their searchItem)
   e6_panels: [],
+  e2_scene: [],
+  // (25 December 2026: the film stories' own load, for the shared film layer: docs/history/review-2026-12-25, change 5)
+  e7_app: ['exposome3d', 'future', 'infection', 'muscle', 'soil3d'].flatMap(k => [k + ':init', k + ':loadStep']).concat('ovary3d:init'),
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
-export const OWN = { e5_xr: {}, e6_panels: {} };
+export const OWN = { e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: {} };
 // a variant part's contract: { 'area:part': ['name the story must declare', ...] }; --check fails on a story that takes the
 // variant (//#use) and does not declare each name at the top of that area's text
 export const VARIANT_NEEDS = {
@@ -253,17 +287,38 @@ export function storyKeys(root = ROOT) {
 }
 // { <area>: [name ...] }: each name the story's own text of that area declares that a part of the area declares and that
 // the story does not take by //#use (any variant of a part counts as taking its names)
-export function replaces(root, key) {
+export function replaces(root, key, areas = AREAS) {
   const out = {};
-  for (const a of AREAS) {
+  for (const a of areas) {
     const text = storyText(root, key, a);
     out[a] = [];
     if (text === null) continue;
-    const { P, bySym } = partsOf(root, a), used = new Set();
-    for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (P.has(n)) for (const d of decls(P.get(n))) d.names.forEach(s => used.add(s));
+    const { P, bySym } = partsOf(root, a), used = taken(P, text);
     // (a STATED name a part also states, globeXR's XR_NEAREST from a globe story's options since 7 December 2026, is no
     // replacement: a story that states it itself, proteins and spatial, still only states it)
     for (const d of decls(text.replace(/^\/\/#use .+$/gm, ''))) for (const s of d.names) if (bySym.has(s) && !used.has(s) && !(s in STATED) && !out[a].includes(s)) out[a].push(s);
+  }
+  return out;
+}
+// the stories that keep their own copy of a part: for [{ area, name }] (parts that changed), Map '<area> <name>' ->
+// [[<story>, <the names of the part it declares itself>], ...], the parts with such a story only. A part an //#extend file
+// drops (-name) and no variant of which it takes counts too, with no names where its own version stands elsewhere (a set's
+// file) or it needs none
+export function ownCopies(root, changed) {
+  const out = new Map(), areas = [...new Set(changed.map(c => c.area))];
+  for (const k of fs.readdirSync(path.join(root, 'packages')).sort()) {
+    const src = path.join(root, 'packages', k, 'src', 'engine');
+    if (!fs.existsSync(src)) continue;
+    for (const a of areas) {
+      if (!DEFAULTABLE.includes(a) && !fs.existsSync(path.join(src, a + '.js'))) continue;
+      const f = storyFile(root, k, a), { P } = partsOf(root, a), used = taken(P, f.text), mine = replaces(root, k, [a])[a];
+      for (const c of changed) {
+        if (c.area !== a || !P.has(c.name)) continue;
+        const names = decls(P.get(c.name)).flatMap(d => d.names), own = names.filter(n => mine.includes(n));
+        if (!own.length && !((f.drops || []).includes(c.name) && !names.some(n => used.has(n)))) continue;
+        const id = a + ' ' + c.name; if (!out.has(id)) out.set(id, []); out.get(id).push([k, own]);
+      }
+    }
   }
   return out;
 }
@@ -334,7 +389,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const root = ri >= 0 ? path.resolve(ARGS[ri + 1]) : ROOT;
   const keys = ARGS.filter((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--root');
   const known = storyKeys(root);
-  for (const k of keys) if (!known.includes(k)) { console.log(`no story ${k} with src/engine/e5_xr.js or e6_panels.js`); process.exit(1); }
+  for (const k of keys) if (!known.includes(k)) { console.log(`no story ${k} with ${AREAS.map(a => a + '.js').join(', ')} in src/engine/ (its own or a default)`); process.exit(1); }
   const { rows, stale } = table(root, keys.length ? keys : known);
   const w = Math.max(...rows.map(r => r.key.length)) + 1, cell = l => l.length ? l.join(' ') : '-';
   let news = 0, todos = 0, hooks = 0, owns = 0;
@@ -344,7 +399,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     hooks += r.hook.length; todos += r.todo.length; owns += r.own.length; news += r.new.length;
     console.log(`${r.key.padEnd(w)}${r.area.padEnd(11)}${cell(r.hook)} | ${cell(r.todo)} | ${cell(r.own)} | ${cell(r.new)}`);
   }
-  console.log(`${hooks} hooks filled, ${todos} to do, ${owns} own, ${news} NEW${news ? ' (a warning: a replacement no list names; share it, or list it in TODO or OWN)' : ''}`);
+  console.log(`${hooks} hooks filled, ${todos} to do, ${owns} own, ${news} NEW${news ? ' (a warning: a replacement no list names, so a change to that part does not reach the story)' : ''}`);
   const ug = unguarded(root);
   for (const u of ug) console.log(`${u.file}:${u.line}: the stated ${u.name} without typeof on its line: ${u.text}`);
   console.log(`stated names (${Object.keys(STATED).join(', ')}): ${ug.length ? ug.length + ' unguarded uses' : 'every use in tools/engine/e*.js has typeof on its line'}`);
