@@ -159,7 +159,7 @@ export function sounds(rec, base) {
 export function told(rec, lang, read, key) {
   const c = changed(rec, lang, read);
   if (!c || !(c.now.length || c.gone || c.moved)) return '';
-  const q = s => JSON.stringify(s.length > 140 ? s.slice(0, 137) + '...' : s), many = Object.keys(rec.langs).length > 1 ? ` (${lang})` : '', n = c.now.length;
+  const q = s => JSON.stringify(s.length > 400 ? s.slice(0, 397) + '...' : s), many = Object.keys(rec.langs).length > 1 ? ` (${lang})` : '', n = c.now.length;
   const what = n ? `the voice does not say ${n === 1 ? 'this line' : `these ${n} lines`} of the story: ${c.now.slice(0, 3).map(x => `${x.ch}: ${q(x.text)}`).join('; ')}${n > 3 ? `; and ${n - 3} more` : ''}${c.gone ? `; and says ${c.gone} line${c.gone > 1 ? 's' : ''} the story no longer has` : ''}`
     : c.gone ? `the voice says ${c.gone} line${c.gone > 1 ? 's' : ''} the story no longer has` : 'the story\'s lines come in another order than the voice says them';
   return `the words changed since the recording${many} was made (${rec.langs[lang].file}): ${what}. Make the recording again: node tools/voice/narrate.mjs ${key} (tools/voice/README.md), or put the words back`;
