@@ -163,7 +163,7 @@ def prim(t, c, R, r, m, x, y, z):
     # the ear: a leaf curled forward at its edges, thin at the rim
     W, Lh, th = r[0], r[1], r[2]
     g = min(max(v / Lh, -.35), 1.0)
-    hw = W * (1.0 - max(g, 0.0) ** 1.75) * (1.0 - 1.1 * max(0.0, -g)) + .02
+    lo = max(0.0, .34 - g) / .69; hw = W * (1.0 - max(g, 0.0) ** 1.95) * (1.0 - (.62 if u > 0 else .42) * lo * lo) + .02   # (widest a third of the way up, and rounded in towards the cheek)
     e = u / max(hw, .05); ec = min(max(e, -1.25), 1.25)
     curl = 1.05 * (1.0 - .55 * max(g, 0.0)) * hw / W * 1.0
     w0 = curl * (ec * ec) - .75 * (1.0 - max(g, 0.0)) ** 1.0 + .25 * max(g, 0.0) ** 2

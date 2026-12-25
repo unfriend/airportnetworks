@@ -40,7 +40,7 @@ def warp(p):
     q += blow(B.H(0, -.6, 2.0), 4.0, 9.5, 1.9, 1.0)
     for S in (1, -1): q += blow(B.H(2.06 * S, 0, 3.0), 1.2, 2.6, 1.7, 1.0)
     eb, eR, eL = B.ear_frame(); ec = eb + eR[:, 1] * eL * .5
-    for S in (1, -1): q += blow(ec * (S, 1, 1), 1.9, 5.8, 1.75, 1.0)   # (the ears: thin leaves, their rims are seen against the light)
+    for S in (1, -1): q += blow(ec * (S, 1, 1), 2.2, 5.6, 1.85, 1.0)   # (the ears: thin leaves, their rims are seen against the light)
     for z in (-15, -8, -1, 6, 12): q += blow(np.array((0, 24.5, z)), 2.0, 7.5, 1.32, 1.0)   # (the back and the rump: when it bends, they are the outline)
     for S in (1, -1): q += blow(np.array((4.6 * S, 16.5, -15.0)), 2.5, 7.0, 1.30, 1.0)   # (the haunches: round when it sits or lies)
     for j in range(1, 8): q += blow(B.jt('tail%d' % j), 1.2, 4.2, 1.30, 1.0)
@@ -58,6 +58,19 @@ kd = cKDTree(vw); dd, ii = kd.query(vd, k=6); w = 1 / (dd + 1e-6); w /= w.sum(1,
 def grad(p, e=.03):
     G = np.stack([B.f(p + e * a) - B.f(p - e * a) for a in np.eye(3)], 1); return G / (np.linalg.norm(G, axis=1, keepdims=True) + 1e-9)
 for _ in range(4): vd -= grad(vd) * np.clip(B.f(vd), -.08, .08)[:, None] * .8
+# (a triangle folded over by the thinning shows as a speck: its corners are eased towards their neighbours, back on the surface)
+def folded():
+    n_ = np.cross(vd[fd[:, 1]] - vd[fd[:, 0]], vd[fd[:, 2]] - vd[fd[:, 0]]); l_ = np.linalg.norm(n_, axis=1); g_ = grad(vd[fd].mean(1)); gm = grad(vd); gm = gm[fd].mean(1)
+    e_ = np.max([np.linalg.norm(vd[fd[:, a]] - vd[fd[:, (a + 1) % 3]], axis=1) for a in range(3)], axis=0)
+    return (np.maximum((n_ * g_).sum(1), (n_ * gm).sum(1)) / (l_ + 1e-12) < .30) | (l_ / (e_ * e_ + 1e-12) < .03)
+for it in range(40):
+    bad = folded()
+    if it == 0: n0 = int(bad.sum())
+    if not bad.any(): break
+    ed = np.concatenate([fd[:, [0, 1]], fd[:, [1, 2]], fd[:, [2, 0]]]); sm_ = np.zeros_like(vd); ct = np.zeros(len(vd)); np.add.at(sm_, ed[:, 0], vd[ed[:, 1]]); np.add.at(ct, ed[:, 0], 1)
+    k = np.unique(fd[bad]); vd[k] += (sm_[k] / np.maximum(ct[k], 1)[:, None] - vd[k]) * .45
+    for _ in range(2): vd[k] -= grad(vd[k]) * np.clip(B.f(vd[k]), -.08, .08)[:, None] * .8
+say('folded triangles', n0, 'then', int(folded().sum()), 'after', it, 'at', np.round(vd[fd[folded()]].mean(1)[:6], 1).tolist())
 used = np.unique(fd); m = -np.ones(len(vd), int); m[used] = np.arange(len(used)); vd, fd = vd[used], m[fd]
 ar = np.linalg.norm(np.cross(vd[fd[:, 1]] - vd[fd[:, 0]], vd[fd[:, 2]] - vd[fd[:, 0]]), axis=1); fd = fd[ar > 1e-6]
 nrm = grad(vd)
@@ -107,11 +120,17 @@ W = np.clip(W, 0, None); o4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(
 say('bound', {b: int((o4[:, 0] == i).sum()) for b, i in idx.items() if (o4[:, 0] == i).sum() < 6})
 
 # ---- laid flat
-at = xatlas.Atlas(); scale = np.where(headness > .5, 1.35, 1.0)
-at.add_mesh((warp_uv := vd * 1.0).astype(np.float32), fd.astype(np.uint32), nrm.astype(np.float32))
-co = xatlas.ChartOptions(); co.max_cost = 6.0; co.normal_deviation_weight = 1.0; co.roundness_weight = .02; co.straightness_weight = 3.0; co.normal_seam_weight = 0; co.max_iterations = 4
-po = xatlas.PackOptions(); po.resolution = 1024; po.padding = 5; po.bilinear = True; po.create_image = False
-at.generate(co, po); vm, fu, uv = at[0]
+# (laid out in a few ways; the one that fills its square best gives the finest hair)
+area = np.linalg.norm(np.cross(vd[fd[:, 1]] - vd[fd[:, 0]], vd[fd[:, 2]] - vd[fd[:, 0]]), axis=1).sum() / 2
+def flat(straight, most, side):
+    at = xatlas.Atlas(); at.add_mesh(vd.astype(np.float32), fd.astype(np.uint32), nrm.astype(np.float32))
+    co = xatlas.ChartOptions(); co.max_cost = 6.0; co.normal_deviation_weight = 1.0; co.roundness_weight = .02; co.straightness_weight = straight; co.normal_seam_weight = 0; co.max_iterations = 4
+    if most: co.max_chart_area = area / most
+    po = xatlas.PackOptions(); po.resolution = side; po.padding = 5; po.bilinear = True; po.create_image = False
+    at.generate(co, po); return at.utilization * min(at.width, at.height) / max(at.width, at.height), at
+tries = [flat(a, b, c) for a in (3.0, 6.0, 9.0) for b in (0, 14, 20) for c in (1024, 1060, 1100)]
+say('laid flat, how full:', ' '.join('%.2f' % t[0] for t in tries))
+at = max(tries, key=lambda t: t[0])[1]; vm, fu, uv = at[0]
 say('flat: charts', at.chart_count, 'atlas', at.width, at.height, 'use %.2f' % at.utilization, 'corners', len(vm))
 uv = uv * (at.width, at.height) / max(at.width, at.height)
 np.savez(os.path.join(work, 'mesh.npz'), v=vd[vm], n=nrm[vm], uv=uv, f=fu, bi=o4[vm], bw=w4[vm], bones=np.array(B.BONES), weld=vm)

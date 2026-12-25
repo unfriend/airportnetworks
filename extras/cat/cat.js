@@ -286,7 +286,7 @@ void main() {
   }
   // the coats: the picture's own (ginger and white), or its ginger dyed: the tabby's dark and pale colours, the eyes'
   const COATS = [[0, 0, 0, 0, 0, 0, 0.42, 0.40, 0.07, 0.40, 0.24, 0.035], [0.035, 0.036, 0.040, 0.30, 0.29, 0.28, 0.22, 0.42, 0.12, 0.35, 0.33, 0.05], [0.008, 0.008, 0.010, 0.030, 0.028, 0.030, 0.55, 0.42, 0.03, 0.50, 0.25, 0.02],
-    [0.045, 0.022, 0.012, 0.36, 0.23, 0.12, 0.30, 0.42, 0.09, 0.40, 0.28, 0.04], [0.42, 0.24, 0.12, 0.78, 0.60, 0.42, 0.10, 0.30, 0.45, 0.20, 0.38, 0.42], [0.16, 0.18, 0.22, 0.34, 0.37, 0.42, 0.55, 0.36, 0.03, 0.50, 0.22, 0.02]];
+    [0.045, 0.022, 0.012, 0.36, 0.23, 0.12, 0.30, 0.42, 0.09, 0.40, 0.28, 0.04], [0.42, 0.24, 0.12, 0.78, 0.60, 0.42, 0.10, 0.30, 0.45, 0.20, 0.38, 0.42], [0.142, 0.150, 0.166, 0.335, 0.348, 0.372, 0.55, 0.36, 0.03, 0.50, 0.22, 0.02]];
   // a cat to look at: its meshes under one group, its uniforms fed from a rig (put below)
   function makeLook(shells) {
     return quiet(() => {
@@ -1292,7 +1292,7 @@ void main() {
   // (another cat in the way: round it, unless it is what it is going to)
   function round(N, d, dx, dz) {
     const B = N.B; let w = 0; for (const M of N.mates) {
-      const C = M.B; if (Math.abs(C.y - B.y) > 0.15 || hyp(C.x - B.x, C.z - B.z) > 1.3) continue; const cx = Math.sin(C.yaw), cz = Math.cos(C.yaw);
+      const C = M.B; if (Math.abs(C.y - B.y) > 0.15 || hyp(C.x - B.x, C.z - B.z) > 1.3 || N.soc && N.soc.k === 'brush' && N.soc.id === M.id) continue; const cx = Math.sin(C.yaw), cz = Math.cos(C.yaw);
       let side = 0, near = 9, tight = 0; for (let k = -1; k < 2; k++) { const ox = C.x + cx * 0.15 * k - B.x, oz = C.z + cz * 0.15 * k - B.z, a = ox * dx + oz * dz, s = ox * -dz + oz * dx, od = hyp(ox, oz); side += s; if (a > -0.02 && a < d - 0.10 && Math.abs(s) < 0.24 && od < 1.05) { near = Math.min(near, od); tight = Math.max(tight, (0.24 - Math.abs(s)) / 0.24); } }
       if (near > 1.05) continue; if (M !== N.rnd1) { N.rnd1 = M; N.rndS = side > 0 ? -1 : 1; } const t = Math.min(1, tight * 1.6) * clamp(1.35 - near, 0.35, 1.15) * 1.5; if (t > Math.abs(w)) w = t * N.rndS;
     }
@@ -1383,7 +1383,7 @@ void main() {
     // sits near you: looks about, washes, scratches, yawns
     sit(N, O, dt) {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.85, 1.5, 0.95); lookAt(B, N.sx, B.y, N.sz); if (go(N, O, N.sx, N.sz, 0.62, 0.1) || N.t > 12) { N.step = 1; N.t = 0; } return false; }
-      if (N.step === 1) { B.look.on = false; if (face2(B, O.x, O.z) || N.t > 2.5) { settle(N, 'sit'); N.step = 2; N.t = 0; } return false; }
+      if (N.step === 1) { const W = N.watch && mateOf(N, N.watch); B.look.on = false; if (W ? face2(B, W.B.x, W.B.z) : face2(B, O.x, O.z) || N.t > 2.5) { settle(N, 'sit'); N.step = 2; N.t = 0; N.watch = ''; } return false; }
       gaze(N, O, dt, false); if (!B.act) N.actT -= dt;
       if (N.actT < 0 && !B.act) { const r = Math.random(); act(N, r < 0.50 ? 'wash' : r < 0.66 ? 'scratch' : r < 0.80 ? 'yawn' : r < 0.88 ? 'shake' : 'wash', r < 0.5 ? { T: rnd(6.5, 13) } : r < 0.66 ? { T: rnd(2.6, 4) } : r >= 0.88 ? { T: 7 } : null); N.actT = rnd(5, 11); }
       return N.t > N.T && !B.act;
@@ -1539,15 +1539,17 @@ void main() {
     brush(N, M, O, dt, s) {
       const B = N.B, C = M.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw), dx = C.x - B.x, dz = C.z - B.z, f = dx * sy + dz * cy, l = dx * cy - dz * sy, d = hyp(dx, dz); B.glad = true; if (B.act && B.act.k === 'nose') B.act = null;
       if (s.p % 2 === 0) {
-        if (s.fresh) { s.a = Math.atan2(dx, dz); s.x = B.x; s.z = B.z; s.sd = s.lead && !s.ok ? (l > 0 ? 1 : -1) : 1; s.d = d; s.w = s.lead && !s.ok ? 0.128 : 0.064; }
-        if (!s.lead && s.t < 0.15) return false; const along = (B.x - s.x) * Math.sin(s.a) + (B.z - s.z) * Math.cos(s.a), end = s.ok ? s.d * 0.5 + 0.34 : s.d + 0.34, g = Math.min(along + 0.32, end), in1 = sm(0, 0.12, along);
+        if (s.fresh) { s.a = Math.atan2(dx, dz); s.x = B.x; s.z = B.z; if (s.lead && s.ok) s.p = s.p % 4 + (wrap(B.yaw - s.a) + wrap(C.yaw - s.a - PI) > 0.4 ? 4 : 0);   // (on the side they are turned to: the asker says which, 4 more is the other one)
+          s.sd = s.lead && !s.ok ? (l > 0 ? 1 : -1) : s.p > 3 ? -1 : 1; s.d = d; s.w = s.lead && !s.ok ? 0.128 : 0.060; }
+        if (!s.lead && s.t < 0.15) return false; const along = (B.x - s.x) * Math.sin(s.a) + (B.z - s.z) * Math.cos(s.a), end = s.ok ? s.d * 0.5 + 0.34 : s.d + 0.34, g = Math.min(along + 0.32, end + 0.40), in1 = sm(-0.02, 0.09, along) + 1.4 * (1 - sm(0.04, 0.30, along));   // (a decided step to the side first, then back in along the other)
+       
         go(N, O, s.x + Math.sin(s.a) * g - s.sd * Math.cos(s.a) * s.w * in1 - 0, s.z + Math.cos(s.a) * g + s.sd * Math.sin(s.a) * s.w * in1, 0.36, 0.03, true); B.look.on = false;
         // (the lean: from when the heads meet until the tails have crossed)
         const by = sm(0.42, 0.24, f) * sm(-0.38, -0.20, f), hd = sm(0.50, 0.36, f) * sm(-0.16, 0.06, f), sd = l > 0 ? 1 : -1; B.rub = ease(B.rub || 0, -sd * 0.20 * by, 0.10, dt); B.tilt = ease(B.tilt || 0, -sd * 0.55 * hd, 0.14, dt); B.tiltY = ease(B.tiltY || 0, sd * 0.34 * hd, 0.14, dt); B.rubT = ease(B.rubT || 0, sd * sm(0.16, -0.06, f) * sm(-0.62, -0.36, f), 0.12, dt); B.lidWant = 0.75 * Math.max(by, hd); N.purr = Math.max(N.purr, 0.35 * by);
         if (s.lead && (along > end - 0.06 || s.t > 6)) { if (!s.ok) { B.lidWant = 0; return true; } go2(s, 'brush', s.p + 1); } return false;
       }
       B.lidWant = 0; B.tilt = ease(B.tilt || 0, 0, 0.2, dt); B.tiltY = ease(B.tiltY || 0, 0, 0.2, dt); B.rubT = ease(B.rubT || 0, 0, 0.3, dt); if (s.t < 0.25) { B.wantV = Math.max(0.2, B.wantV); return false; } const h = C.G.P[IX.head]; lookAt(B, h[0], h[1], h[2]); const at = face2(B, C.x, C.z);
-      if (s.lead && s.t > 1.1 && at && d > 0.50) { if (s.p < 2 && Math.random() < 0.55) go2(s, 'brush', 2); else return after(N, M, O, s); } return s.lead && s.t > 5;
+      if (s.lead && s.t > 1.1 && at && d > 0.50) { if (s.p % 4 < 2 && Math.random() < 0.55) go2(s, 'brush', 2); else return after(N, M, O, s); } return s.lead && s.t > 5;
     },
     // one lies down and has its head washed by the other, eyes shut
     groom(N, M, O, dt, s) {
@@ -1592,8 +1594,8 @@ void main() {
     // both sit up and cuff at each other by turns; whoever is cuffed at pulls its head in
     box(N, M, O, dt, s) {
       const B = N.B, C = M.B, d = hyp(C.x - B.x, C.z - B.z), h = onHead(C, NOSE, P0), mine = s.p > 0 && (s.p % 2 === 1) === !!s.lead; B.glad = false; lookAt(B, h[0], h[1], h[2]); B.pupil = 0.8; B.flick = 0.35 * Math.sin(B.t * 6); if (B.act && B.act.k === 'nose') B.act = null;
-      if (s.p === 0) { if (s.lead && s.fresh) s.up = Math.random() < 0.5; const r = s.up ? 0.495 : 0.465, a = d > r - 0.07 && d < r + 0.03; if (s.lead && B.pose !== 'sit' && d < r - 0.07 && s.t > 0.3 && !s.hop && still(B) && Math.abs(wrap(Math.atan2(C.x - B.x, C.z - B.z) - B.yaw)) < 0.6) { s.hop = 1; jumpAsk(B, { quick: true, gather: 0.16, high: 0.07, far: d - r, yaw: Math.atan2(C.x - B.x, C.z - B.z) }); return false; }   // (too close: a hop back, its face to it)
-        if (B.pose !== 'sit' && !B.jump) { if (!a && s.lead) { if (d > r && (B.wantV || s.t < 5)) go(N, O, C.x - (C.x - B.x) / d * r, C.z - (C.z - B.z) / d * r, 0.3, 0.025, true); } if ((a || !s.lead) && s.t > 0.2 && face2(B, C.x, C.z) && B.v < 0.06 && !s.up) settle(N, 'sit'); } if (s.lead && s.ok && s.t > 1.5 && (s.up ? a && B.v < 0.05 : B.pose === 'sit') && C.pose === 'sit') go2(s, 'box', 1); return s.t > 8; }
+      if (s.p === 0) { if (s.lead && s.fresh) s.up = Math.random() < 0.5; const r = s.up ? 0.495 : 0.465, a = d > r - 0.07 && d < r + 0.03; if (s.lead && B.pose !== 'sit' && d < r - 0.07 && s.t > 0.3 && (s.hop || 0) < 2 && B.v < 0.06) { if (!face2(B, C.x, C.z)) return s.t > 5; s.hop = (s.hop || 0) + 1; jumpAsk(B, { quick: true, gather: 0.16, high: 0.07, far: d - r, yaw: Math.atan2(C.x - B.x, C.z - B.z) }); return false; }   // (too close: a hop back, its face to it)
+        if (B.pose !== 'sit' && !B.jump) { if (!a && s.lead) { if (d > r && (B.wantV || s.t < 5)) go(N, O, C.x - (C.x - B.x) / d * r, C.z - (C.z - B.z) / d * r, 0.3, 0.025, true); } if ((a || !s.lead) && s.t > 0.2 && face2(B, C.x, C.z) && B.v < 0.06 && !s.up) settle(N, 'sit'); } if (s.lead && s.ok && s.t > 1.5 && (s.up ? a && B.v < 0.05 : B.pose === 'sit') && C.pose === 'sit') go2(s, 'box', 1); return s.t > 5; }
       if (s.fresh) { s.hit = 0; s.wt = rnd(0.15, 0.9); } if (mine && !s.hit && s.t > s.wt) { s.hit = 1; act(N, 'bat', { n: Math.random() < 0.4 ? 2 : 1, soft: 1, x: h[0], y: h[1] - 0.012, z: h[2] }); }
       if (s.lead && s.t > (mine ? s.wt + 0.75 : 1.5) && !B.act && !C.act) { if (s.p >= 4 + (s.n0 || (s.n0 = Math.floor(rnd(0, 5))))) return after(N, M, O, s); go2(s, 'box', s.p + 1); } return s.t > 6;
     },
@@ -1613,7 +1615,8 @@ void main() {
     // with another: what they are at, step by step
     mate(N, O, dt) {
       const s = N.soc, B = N.B, M = s && mateOf(N, s.id); if (!s || !M) return parted(N); s.all += dt; const w = M.w, yes = !!(w && w[0] === N.id);
-      if (s.solo) { /* on its own account */ } else if (s.lead) { if (yes) { s.ok = true; s.lost = 0; } else if (s.ok && (s.lost += dt) > 0.8) return parted(N); if (yes && w[3] && M.id < N.id) { s.lead = false; } }
+      if (s.solo) { /* on its own account */ } else if (s.lead) { if (yes) { s.ok = true; s.lost = 0; } else if (s.ok && (s.lost += dt) > 0.8) return parted(N); if (yes && w[3] && M.id < N.id) { s.lead = false; }
+        if (!s.ok && w && !yes && WITH[w[1]]) { const d = hyp(M.B.x - B.x, M.B.z - B.z); if (B.act && B.act.k === 'nose') B.act = null; if (d > 1.6) return parted(N); N.soc = null; N.socAt = B.t; N.gm = M; N.gk = 'mate'; N.gazeT = 6; B.glad = false; begin(N, 'sit', rnd(7, 15)); N.step = 1; N.watch = M.id; return false; } }   // (it is busy with a third: down it sits, and watches the two)
       else if (!yes || !w[3]) { if ((s.lost += dt) > 0.8) return parted(N); } else { s.lost = 0; if (w[1] !== s.k || w[2] !== s.p) go2(s, w[1], w[2]); }
       if (s.all > 80 || !leashed(O, B.x, B.z, LEASH + 0.5)) return parted(N); const f = s.fresh; s.t += dt; const end = WITH[s.k](N, M, O, dt, s); if (f && s.t) s.fresh = false; return end && s === N.soc ? parted(N) : false;
     },

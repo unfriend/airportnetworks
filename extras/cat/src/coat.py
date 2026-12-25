@@ -186,9 +186,9 @@ ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN)
 edge_ = sm(1.10, .72, qx); ins = ins * edge_; lip = lip * (.30 + .70 * edge_)   # (the fold at the mouth's corners is cheek, not mouth)
 col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 3.6, mr) * sm(4.6, 3.9, mr) * sm(1.0, .6, qx)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('4a2a24'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
 b_, R_, Lh = B.ear_frame(); pe = np.stack([ax, y, z], 1) - b_; eu, ev, ew = (pe @ R_).T
-inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 2.15 * B.HS * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
+inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; lo_ = np.clip(.34 - ev / Lh, 0, .69) / .69; hw_ = 2.15 * B.HS * (1 - np.clip(ev / Lh, 0, 1) ** 1.95) * (1 - np.where(eu > 0, .62, .42) * lo_ ** 2); er_ = np.abs(eu) / (hw_ + .05)
 # (their backs: the coat's own warm ginger, darker to the rim and the tip)
-rimd = np.clip(sm(.35, 1.0, er_) * .5 + sm(.45, 1.0, ev / Lh) * .7, 0, 1); col = mixc(col, mixc(np.tile(GM, (len(P), 1)), np.tile(GD, (len(P), 1)), np.clip(.18 + .75 * rimd + .3 * n2, 0, 1)), np.clip(we * (1 - np.clip(inside * 2, 0, 1)) * sm(-.1, .25, ev / Lh), 0, 1) * .85)
+rimd = np.clip(sm(.35, 1.0, er_) * .5 + sm(.45, 1.0, ev / Lh) * .7, 0, 1); col = mixc(col, mixc(np.tile(GM, (len(P), 1)), np.tile(GD, (len(P), 1)), np.clip(.02 + .55 * rimd + .3 * n2, 0, 1)), np.clip(we * (1 - np.clip(inside * 2, 0, 1)) * sm(-.1, .25, ev / Lh), 0, 1) * .85)
 tuft = np.clip(sm(.25, -.55, eu / (hw_ + .05) + .55 * (clump - .5)) * sm(1.0, .72, ev / Lh) + sm(1.2, .0, ev) * sm(.7, .3, eu / (hw_ + .05)), 0, 1)
 col = mixc(col, mixc(np.tile(lin('d9938a'), (len(P), 1)), np.tile(lin('f2ddd0'), (len(P), 1)), np.clip(tuft * .9 + .3 * (clump - .5), 0, 1)), inside * sm(1.0, .86, er_)); bare = np.maximum(bare, inside * (1 - tuft) * .9)
 pads = np.clip(wfl + whl, 0, 1) * (Nn[:, 1] < -.72) * (y < 1.0); col = mixc(col, np.tile(lin('c77f78'), (len(P), 1)), pads); bare = np.maximum(bare, pads)
@@ -200,7 +200,7 @@ col = col * (warm * (1 - bare[:, None]) + bare[:, None]); col *= (1 + .10 * n3[:
 # ---- how long the coat is (0..1 of the shells' reach): short on the face and legs, long on the breast, belly and tail
 length = np.full(len(P), .72); length = np.where(z > 8, .72 + .28 * sm(20, 15, y), length); length += .15 * sm(15, 12, y) * (np.clip(wfl + whl + war + wth, 0, 1) < .4)
 length = length * (1 - .55 * np.clip(wfl + whl, 0, 1)); length = length * (1 - wt) + .9 * wt * sm(1.0, .93, tl * .98)+ .0
-fl = .16 + .55 * sm(1.0, 4.4, np.sqrt(qx ** 2 * .8 + (qz - 5.4) ** 2 * .55 + (qy * .5) ** 2)); length = length * (1 - hd) + fl * hd; length = np.where(we > .3, (.18 + .62 * inside * tuft) * (.25 + .75 * sm(.98, .74, er_)), length)
+fl = .16 + .55 * sm(1.0, 4.4, np.sqrt(qx ** 2 * .8 + (qz - 5.4) ** 2 * .55 + (qy * .5) ** 2)); length = length * (1 - hd) + fl * hd; length = np.where(we > .3, (.24 + .62 * inside * tuft) * (.62 + .38 * sm(.98, .74, er_)), length)
 length *= 1 - bare; toes = np.clip((2.6 - y) / 1.5, 0, 1) * np.clip(wfl + whl, 0, 1); length *= 1 - .45 * toes
 hair = np.clip(.80 * fine + .20 * clump, 0, 1); hair = even(hair)
 say('painted')
