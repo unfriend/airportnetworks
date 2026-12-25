@@ -39,6 +39,12 @@ ok(missing([], "foo.T('zz.method'); new T('zz.ctor'); function T(k, ...a) { retu
 const U = { langs: ['en'], strings: { 'color.red': { en: 'Red' }, 'color.blue': { en: 'Blue' } } };
 ok(unused(U, "obj.T('color.' + v);").sort().join(' ') === 'color.blue color.red' && unused(U, "T('color.' + v);").length === 0 && unused(U, 'T(`color.${v}`);').length === 0,
   'unused: a prefix given to foo.T does not hide unused words; one given to T does (+ and a template literal)', unused(U, "obj.T('color.' + v);").join(' '));
+{
+  // (25 December 2026) the voice's own words of a line, and a prefix a function of the story's own puts before a value
+  const L = { strings: { 'title.a': {}, 'title.a.say': {}, 'ttile.a.say': {}, 'lbl.heart': {} } }, line = "const line = k => `<p data-say=\"${T(k + '.say')}\">${T(k)}</p>`; ['title.a'];";
+  ok(unused(L, line).join(' ') === 'ttile.a.say lbl.heart' && unused(L, "['title.a'];").join(' ') === 'title.a.say ttile.a.say lbl.heart', 'unused: a named line\'s .say is named where T is given k + \'.say\', one of no line is not', unused(L, line).join(' '));
+  ok(!unused(L, line + " const w = k => T(k); w('lbl.' + what);").includes('lbl.heart'), 'unused: a prefix quoted by itself, for the story\'s own function that puts keys together');
+}
 
 // keys put together
 const pw = (keys, text) => storyFaults(words(keys), text, null).warn;

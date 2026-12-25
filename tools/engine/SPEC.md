@@ -3130,7 +3130,8 @@ recording keeps the narration's timing, as the pass story's two do.
   refused, naming the line to write.
 - `PART_FLOOR`: `LANG_PARTS` (the 18 parts above) at 350, so a story taking them states `needs` 350. 350, T1's release (v350).
 - `tools/packages/check.mjs` warns on a key the story names nowhere (`unused`: a key counts as named when it is quoted
-  whole, written `{key}`, begins with a prefix `T` is given with a value after it, `T('color.' + v)`, or is a
+  whole, written `{key}`, begins with a prefix `T` is given with a value after it, `T('color.' + v)`, or one quoted by
+  itself, `'color.'`, is a named key with an ending `T` is given after it, `T(k + '.say')`, or is a
   `ch.`/`tab.`/`scene.` key of a chapter, tab or scene the story names). With `--load` and more than one language it
   finds the page's switch and the headset's `lang:` regions, puts each other language on, checks that the words change
   and that both panels paint in the story and in explore mode, then puts the first back.
