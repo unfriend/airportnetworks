@@ -1,6 +1,6 @@
 // What one eye of a Quest 3 has to draw at story seconds, counted in software, and about how long that takes there. It does not
 // replace the headset (src/gate.mjs measured the prices; bench.mjs whole measures the story), it says early which second is too dear.
-// usage: node packages/future/src/cost.mjs "3,17,60" [--every 4] [--from 0 --to 468] [--json out.json] [--top 12]
+// usage: node packages/future/src/cost.mjs "3,17,60" [--every 4] [--from 0 --to <the story's end>] [--json out.json] [--top 12]
 //        node packages/future/src/cost.mjs --calibrate       the gate's own test scenes counted, beside what the headset took
 // Each kind of drawing is counted in layers, three kinds a pass (red, green, blue; never alpha): how often a pixel is worked on, over the eye's 1680 x 1760. The view is the headset's:
 // the engine's xrPlace, the eye at the seat, about 98 degrees across, 1680 x 1760 pixels. Labels and the panel are in the 3.5 ms.
@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { start, args } from './pages.mjs';
 const { opt, flag, rest } = args, here = path.dirname(fileURLToPath(import.meta.url));
+const END = JSON.parse(fs.readFileSync(new URL('./timeline.json', import.meta.url), 'utf8')).chapters.at(-1).b;   // the story's end, seconds
 // ms a layer (measured 23 December 2026 on q3u: solid 0.9 to 1.15 by what it has; glass 0.5, backdrop 0.35), beads and threads fitted to the
 // calibration below (a thread behind a bead costs what it costs in front, and more the more of the eye the threads are spread over:
 // 1.15 a layer and 0.9 more by the share they cover); ms for 100,000 triangles; the empty eye with its panel
@@ -64,7 +65,7 @@ if (flag('--calibrate')) {
     const o = await gate(api, { sec: 1, names, pics: [] }); return o.segs.slice(0, names.length + 1).map((s, i) => [s.name, seen[i]]).concat([[o.err || '', null]]); })`)(names, window.__cnt), [src.slice(a, b), names]);
   for (const [n, c] of got) if (c) console.log(line(n, c), took[n] !== undefined ? `   headset ${(took[n] + PRICE.empty).toFixed(1)}` : ''); else if (n) console.log('error', n);
 } else {
-  const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', 468), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
+  const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', END), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
   for (const s of T) { await pg.at(s); const c = await pg.p.evaluate(s => window.__cnt(window.__place(s)), s); res.push({ s, ms: +msOf(c).toFixed(2), ...c }); if (!top) console.log(line(s + ' s', c)); }
   if (top) for (const c of [...res].sort((a, b) => b.ms - a.ms).slice(0, top)) console.log(line(c.s + ' s', c));
   if (json) fs.writeFileSync(json, JSON.stringify(res)); const over = res.filter(c => c.ms > .85 * PRICE.frame); console.log(`${res.length} seconds, ${over.length} over 85 % of 11.1 ms${over.length ? ': ' + over.map(c => c.s).join(', ') : ''}; the dearest ${Math.max(...res.map(c => c.ms)).toFixed(1)} ms`);

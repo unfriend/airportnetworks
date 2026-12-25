@@ -1,20 +1,22 @@
 // What one eye of a Quest 3 has to draw at story seconds, counted in software, and about how long that takes there. It does not
 // replace the headset (the prices were measured there by The future, remade: its src/gate.mjs; bench.mjs whole measures the story), it says early which second is too dear.
-// usage: node packages/infection/src/cost.mjs "3,17,60" [--every 4] [--from 0 --to 541] [--json out.json] [--top 12]
+// usage: node packages/infection/src/cost.mjs "3,17,60" [--every 4] [--from 0 --to <the story's end>] [--json out.json] [--top 12]
 // Each kind of drawing is counted in layers, three kinds a pass (red, green, blue; never alpha): how often a pixel is worked on, over the eye's 1680 x 1760. The view is the headset's:
 // the engine's xrPlace, the eye at the seat, about 98 degrees across, 1680 x 1760 pixels. Labels and the panel are in the 3.5 ms.
 import fs from 'fs';
 import { start, args } from './pages.mjs';
 const { opt, rest } = args;
+const END = JSON.parse(fs.readFileSync(new URL('./timeline.json', import.meta.url), 'utf8')).chapters.at(-1).b;   // the story's end, seconds
 // ms a layer (measured 23 December 2026 on q3u: solid 0.9 to 1.15 by what it has; glass 0.5, backdrop 0.35), beads and threads fitted to that
 // story's test scenes (a thread behind a bead costs what it costs in front, and more the more of the eye the threads are spread over:
 // 1.15 a layer and 0.9 more by the share they cover); ms for 100,000 triangles; the empty eye with its panel
-export const PRICE = { 'fx-solid': 1, 'fx-floor': 1, 'fx-glass': .55, 'fx-back': .35, 'fx-beads': 1.9, 'fx-beads-far': 2.1, 'fx-threads': 1.15, 'fx-glow': .5, other: .8, tri: .5, spread: .9, empty: 3.5, frame: 1000 / 90 };
+// (the planet's own: measured on q3u at 1.9 and 1.3 radii off; the middle of the eye costs more than its edges, so this is some 0.6 ms too cheap from two radii off and as much too dear close by)
+export const PRICE = { 'fx-solid': 1, 'fx-floor': 1, 'fx-glass': .55, 'fx-back': .35, 'fx-beads': 1.9, 'fx-beads-far': 2.1, 'fx-threads': 1.15, 'fx-glow': .5, 'planet-ground': 5, 'planet-clouds': 1.2, 'planet-air': .8, other: .8, tri: .5, spread: .9, empty: 3.5, frame: 1000 / 90 };
 
 function counter() {   // (in the page, inside the story: GL, FX, K, THREE, xrPlace, storyCam, storyT)
   const W = 1680, H = 1760, T = 1.15, r = GL.renderer, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cam = new THREE.PerspectiveCamera(); cam.projectionMatrix.makePerspective(-T * .05, T * .05, T * H / W * .05, -T * H / W * .05, .05, 200); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixAutoUpdate = false;
-  const made = new Map(), ch = new THREE.Vector4(), ORDER = Object.keys(PRICES).filter(k => /^fx-|other/.test(k));
+  const made = new Map(), ch = new THREE.Vector4(), ORDER = Object.keys(PRICES).filter(k => /^fx-|^planet-|other/.test(k));
   const kind = m => (PRICES[m.name] !== undefined ? m.name : 'other');
   function twin(m, geo) {
     let o = made.get(m); if (o) return o;
@@ -50,7 +52,7 @@ const line = (label, c) => { const ms = msOf(c); return `${label.padEnd(10)} ${m
 
 const app = await start(), pg = await app.page({ w: 960, h: 540, noUi: true, lens: 0 }); if (pg.dead) { console.log(pg.errors.join('\n')); process.exit(1); }
 await pg.p.evaluate(([src, P]) => { window.__cnt = HOST.cur.peek(`(() => { const PRICES = ${JSON.stringify(P)}, RAW = GL.renderer.render; return (${src})(); })()`); window.__place = HOST.cur.peek('(s => () => { const t = APP.t; xrPlace(storyCam(s), 0); })'); }, [counter.toString(), PRICE]);
-const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', 541), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
+const every = +opt('--every', 0), from = +opt('--from', 0), to = +opt('--to', END), json = opt('--json'), top = +opt('--top', 0), T = every ? Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => from + i * every) : (rest[0] || '').split(',').map(Number), res = [];
 for (const s of T) { await pg.at(s); const c = await pg.p.evaluate(s => window.__cnt(window.__place(s)), s); res.push({ s, ms: +msOf(c).toFixed(2), ...c }); if (!top) console.log(line(s + ' s', c)); }
 if (top) for (const c of [...res].sort((a, b) => b.ms - a.ms).slice(0, top)) console.log(line(c.s + ' s', c));
 if (json) fs.writeFileSync(json, JSON.stringify(res)); const over = res.filter(c => c.ms > .85 * PRICE.frame); console.log(`${res.length} seconds, ${over.length} over 85 % of 11.1 ms${over.length ? ': ' + over.map(c => c.s).join(', ') : ''}; the dearest ${Math.max(...res.map(c => c.ms)).toFixed(1)} ms`);
