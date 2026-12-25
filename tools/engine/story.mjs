@@ -50,6 +50,7 @@ import { ZOOMK } from './zoomk.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
 import { netGen } from '../nets/netgen.mjs';
 import { slim as slimText } from './slim.mjs';
+import { namesOf } from './names.mjs';
 // the files the build imports from beside tools/engine/ (the two above and what they import): a test that copies
 // tools/engine/ alone into a made-up app copies these too (tools/engine/test-uses.mjs, test-bake.mjs)
 export const BESIDE = ['tools/lib/args.mjs', 'tools/nets/netgen.mjs', 'tools/nets/netk.mjs'];
@@ -1569,6 +1570,10 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
     if (sf.out.length) fail(`packages/${key}: src/timeline.json:\n${sf.out.map(m => '  ' + m).join('\n')}`);
     for (const w of sf.warn) warn(`warning: packages/${key}: src/timeline.json: ${w}`);
   }
+  // (25 December 2026: a view, a control, a value or a param named in words that no set has: tools/engine/names.mjs)
+  const nm = namesOf(key, src, sets, tl && tl.data);
+  if (nm.out.length) fail(`packages/${key}: ${nm.out.join('\n')}`);
+  for (const w of nm.warn) warn(`warning: packages/${key}: ${w}`);
   // (the second modularity review, row 1) a network's recipe (netGen's options) and the layout numbers the timeline gives it
   const nf = netFaults(src, own, tl && tl.data);
   if (nf.out.length) fail(`packages/${key}: ${nf.out.join('\n')}`);
