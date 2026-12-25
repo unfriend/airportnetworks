@@ -375,7 +375,7 @@ vec2 shrubs(vec2 w, float c, float r, float many, float px) { vec2 i = floor(w /
       const h = Math.min(4.999, Math.max(0, S.sky_hour || 0)), i = Math.floor(h), k = h - i; for (let c = 0; c < 7; c++) air[c] = AIRS[i][c] + (AIRS[i + 1][c] - AIRS[i][c]) * k;
       // (which of the two countries it is, and how closed the clouds between us and it are: SKY.over)
       const T = S.trip_at || 0, dry = T >= MARK.over && T < MARK.graft, shut = SKY.over(T)[0] > .995 && E[1] > SKY.DECK + 250 + 1.2 * L.w, high = dry ? 1 : sm(22, 52, E[1]), a = uAir.value; uEye.value.set(E[0], Math.max(.15, E[1]), E[2], 0);
-      a.set(sm(5, 11, E[1]), sm(25, 70, E[1]) * Math.max(0, 1 - Math.abs(h - 2)), sm(120, 230, L.w), sm(2.3, 3.3, L.w)); uSink.value.set(E[2] < 0 ? 1 : sm(140, 320, L.w), 1100 + 770 * sm(20, 75, E[1]) + 1130 * sm(190, 340, E[1]));
+      a.set(sm(5, 11, E[1]), sm(25, 70, E[1]) * Math.max(0, 1 - Math.abs(h - 2)), sm(120, 230, L.w), 1 - sm(0, .12, DIG.open(S.trip_at, L.lw))); uSink.value.set(E[2] < 0 ? 1 : sm(140, 320, L.w), 1100 + 770 * sm(20, 75, E[1]) + 1130 * sm(190, 340, E[1]));
       uSkyl.value.set(1 - sm(8, 14, E[1]), 1 - sm(60, 210, E[1]), 1 / air[3], sm(2.6, 3.1, h) * (1 - .8 * sm(3.2, 3.9, h)) + .35 * sm(.25, 0, h));
       // (over the dry country there is dust in the air, not mist)
       if (dry) { uMist.value.set(.26, 90, 3600, .55); uHaze.value.set(0, .30, 0, 0); f.fog(60 / L.w, L.w / 15000); } else { uMist.value.set(air[0] * (1 - .8 * high), air[1], air[2], Math.max(0, 1 - h, h - 4)); uHaze.value.set(air[4], air[5], air[6], sm(45, 210, E[1])); f.fog(60 / L.w, L.w / air[3]); } m.w = L.w;

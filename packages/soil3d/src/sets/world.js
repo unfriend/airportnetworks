@@ -34,7 +34,7 @@ const WORLD = (() => {
   const plot = (line, fert, rep) => { const x = X0 + (fert === 1 ? 0 : fert === 0 ? -1 : 1) * STEP + line * (PW + PAIR), z = -rep * (PL + LANE); return { x0: x, x1: x + PW, z0: z - PL, z1: z, i: (line * 3 + fert) * 4 + rep, line, fert, rep }; };
   const PLOTS = []; for (let l = 0; l < 2; l++) for (let f = 0; f < 3; f++) for (let r = 0; r < 4; r++) PLOTS.push(plot(l, f, r));
   const MID = [1.625, 0, -9.5], EAR = [0, .835, -.045];
-  return { D, HEADING, dir, ground, GRAIN, SITE, ROOT_R, TIP, PLANT, rootAt, ARCH, ENZ, NEXT, BOTH, CELL, DUNE, DROOT, DCELL, JUMP, PW, PL, PAIR, STEP, LANE, ROW, X0, plot, PLOTS, MID, EAR, JARS: [3.35, .30, .72], PIT: [-1.75, 5.0, 0, 4.6, .75], add };
+  return { D, HEADING, dir, ground, GRAIN, SITE, ROOT_R, TIP, PLANT, rootAt, ARCH, ENZ, NEXT, BOTH, CELL, DUNE, DROOT, DCELL, JUMP, PW, PL, PAIR, STEP, LANE, ROW, X0, plot, PLOTS, MID, EAR, JARS: [1.625, .372, -.23], PIT: [-1.75, 5.0, 0, 4.4, 1.15], add };
 })();
 
 const TRIP = (() => {
