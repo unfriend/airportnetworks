@@ -202,7 +202,7 @@ function renderScenes() {
       <button class="btn" type="button" data-act="prev" aria-label="Previous marker">◀</button>
       <button class="btn" type="button" data-act="next" aria-label="Next marker">▶</button>
       <span style="color:var(--muted)">${markWords()}</span></div>
-    ${(s.controls || []).map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, nm]) => `<button type="button" data-ctl="${c.key}" data-v="${v}" aria-pressed="${ctlValue(X.scene, c) === v}"${ctlValue(X.scene, c) === v ? ' style="background:var(--cyan);color:#04131c"' : ''}>${esc(nm)}</button>`).join('')}</div>`).join('')}
+    ${(s.controls || []).map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, nm]) => `<button type="button" data-ctl="${c.key}" data-v="${v}" aria-pressed="${ctlValue(X.scene, c) === v}"${ctlValue(X.scene, c) === v ? ' style="background:var(--cyan);color:var(--panel-solid)"' : ''}>${esc(nm)}</button>`).join('')}</div>`).join('')}
     <div class="actions"><button class="btn primary" type="button" data-act="signal">Send a signal from the hub</button>
       <button class="btn" type="button" data-act="again">Start again</button>${room ? '' : '<button class="btn" type="button" data-act="airports">Start the airports story</button>'}</div>`;
 }

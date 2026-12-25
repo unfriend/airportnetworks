@@ -1035,9 +1035,11 @@ function drawFoot(ctx, P) {
     const x0 = 344, x1 = P.w - 40, ty = 100;
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
-    // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts)
+    // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts), in the story's
+    // language where it has the words, as the page's (slideDOM)
     const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
-    if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
+    const sk = slidesOn() ? 'slides.on' : 'slides.off', sw = typeof T === 'function' ? T(sk) : sk;
+    if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, sw === sk ? 'Slideshow: ' + (slidesOn() ? 'on' : 'off') : sw, slideToggle, { on: slidesOn(), px: 20 });
     // slideshow: waiting at the end of a chapter, Next in the place of the chapter's name (the panel above has it)
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
     else { setFont(ctx, vfont(27, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }

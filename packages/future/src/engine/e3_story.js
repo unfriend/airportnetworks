@@ -3,7 +3,7 @@
 // quotes, each chapter's words. The rest is shared (the group @story-std: tools/engine/SPEC.md, "The standard story and
 // explore mode"). The chapters and every timed change are data, src/timeline.json (tools/packages/AUTHORING.md, section
 // 4), the words src/text.json (section 15), the recording's timing the timeline's narration.
-//#use @story-std -FIT -trackHTML -labelEl
+//#use @story-std -FIT -labelEl
 // a name on a plate over what it names; one of a district's (hd0 to hd9) carries its district's own colour
 const hoodOf = cls => { const m = /^hd(\d)$/.exec(cls || ''); return m ? FUTURE_DATA.mods[+m[1]].col : ''; }, paler = c => '#' + [1, 3, 5].map(i => Math.round(.4 * parseInt(c.slice(i, i + 2), 16) + 153).toString(16).padStart(2, '0')).join('');
 function labelEl(html, cls) {
@@ -63,20 +63,4 @@ function storyTimed() {}
 // the story panel from storyHTML(), then everything timed, built from the data (@story-end)
 function buildStory() {
 //#use @story-end
-}
-// the time bar: fourteen names on a small page would run into each other. One that would touch the last one shown stays away until
-// its chapter plays, and then its neighbours make room
-function trackHTML() {
-  const tr = $('#track'), at = c => (100 * c.na / T_END).toFixed(2);
-  tr.innerHTML = '<style>#track .name.shy { opacity: 0; } #track .name.cur { opacity: 1; } #track .name:has(+ .tick + .name.cur.near), #track .name.cur + .tick + .name.near { opacity: 0; }</style><div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
-    `<div class="tick" data-k="${c.key}" style="left:${at(c)}%"></div><div class="name" data-k="${c.key}" style="left:${at(c)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
-  tr.setAttribute('aria-valuemax', Math.round(T_END));
-  shyNames(); window.addEventListener('resize', shyNames);   // (window. said: the shell takes a story's listeners off by what they were added to)
-}
-function shyNames() {
-  const L = [...$('#track').querySelectorAll('.name')], W = $('#track').clientWidth || innerWidth - 230; let end = -1e9, last = -1e9;
-  for (const e of L) {
-    const x = parseFloat(e.style.left) / 100 * W, w = (e.offsetWidth || 7.2 * e.textContent.length) + 9;
-    e.classList.toggle('near', x < last); e.classList.toggle('shy', x < end); last = x + w; if (x >= end) end = last;
-  }
 }

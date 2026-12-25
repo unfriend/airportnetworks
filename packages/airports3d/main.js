@@ -5401,7 +5401,7 @@ const APP = {
     if (S.world_rnd + S.world_tgt > 0) XS.world_rnd = XS.world_tgt = XS.world_routes = 0;
     X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
-    cardFit(); bigNumber(''); tabsFit();   // (what the story's own page shows goes with it: its card's height, a phone's counter)
+    cardFit(); bigNumber('');   // (what the story's own page shows goes with it: its card's height, a phone's counter)
     GL.sets.world.onPath(X.path);
     GL.sets.world.closed(removed);
     updateExtraLabels();
@@ -5461,7 +5461,6 @@ const PAGE_CSS = `
 }
 @media (prefers-reduced-motion: reduce) { #panel { transition: none !important; } }
 #explore .tabs button { padding-left: clamp(4px, 1.2vw, 10px); padding-right: clamp(4px, 1.2vw, 10px); }
-#explore .tabs.two { display: grid; grid-template-columns: repeat(3, 1fr); }
 #track .name { transform: none; transition: opacity 0.25s; }
 .lbl > .ld { position: absolute; left: 0; top: 50%; height: 1.5px; transform-origin: 0 50%; background: currentColor; opacity: 0.75; border-radius: 1px; pointer-events: none; }
 .lbl > .ld { top: 50%; margin-top: -0.75px; }
@@ -5473,12 +5472,7 @@ function pageLook() {
   el.style.cssText = 'position: absolute; inset: 0; background: linear-gradient(to top, rgba(2, 4, 10, 0.86), rgba(2, 4, 10, 0.74) 44px, rgba(2, 4, 10, 0.32) 92px, rgba(2, 4, 10, 0) 150px), linear-gradient(to bottom, rgba(2, 4, 10, 0.6), rgba(2, 4, 10, 0.34) 40px, rgba(2, 4, 10, 0) 90px)';
   $('#labels').prepend(css, el);
   // (measured in the app's font: again once it is in)
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { NAMES.at = ''; CARD.n = -1; tabsFit(); PAGE.wake = 1; });
-}
-// The six tabs in sight whatever the card's width: in one row where they fit, else in two of three
-function tabsFit() {
-  const tb = $('#explore .tabs'); if (!tb || !tb.clientWidth) return;
-  tb.classList.remove('two'); tb.classList.toggle('two', tb.scrollWidth > tb.clientWidth + 1);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { NAMES.at = ''; CARD.n = -1; PAGE.wake = 1; });
 }
 // The chapters' names under the timeline, none over another: each at its tick, moved left where the next one's needs the
 // room, and left out where there is still none (the chapter on show keeps its name)
@@ -5507,7 +5501,6 @@ function initEnd() {
   const placed = () => {
     renderPane('bar'); renderPane('globe'); keyDraw();
     for (const b of $('#explore .tabs').children) b.style.fontSize = window.innerWidth < 480 || (GL.wide && !GL.bare) ? '13.5px' : '';
-    tabsFit();
   };
   window.addEventListener('resize', placed); placed();
   // the story's path on the globe (explore mode puts its own there: enterExplore)

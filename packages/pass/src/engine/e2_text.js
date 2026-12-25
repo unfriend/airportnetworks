@@ -27,6 +27,8 @@ const STR = {
   // ------------------------------------------------------------------ the story's name and its chapters
   'title': ['Pass it on', 'Weitersagen!'],
   'lede': ['How warnings, viruses and signals spread', 'Wie sich Warnungen, Viren und Signale ausbreiten'],
+  'slides.on': ['Slideshow: on', 'Diashow: an'],   // (the switch at the story's foot, page and headset)
+  'slides.off': ['Slideshow: off', 'Diashow: aus'],
   'ch.fish': ['The school', 'Der Schwarm'],
   'ch.watch': ['Who watches whom', 'Wer sieht wen'],   // (timeline names: short, so the German ones fit the bar)
   'ch.links': ['Other links', 'Andere Links'],
