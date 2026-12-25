@@ -623,17 +623,21 @@ void main() {
     half: { q: 4.0, hq: 5, hy: 0.066, up: 0.09, roll: 0.42, bend: -0.72, turn: 0.80, neck: 0.14, side: true, head: [1.15, -0.02, 0.10], lid: 0.45, out: 0.12,
       rel: [{ x: -0.012, y: -0.068, z: 0.026, a: 174, toe: 22 }, { x: -0.012, y: -0.070, z: 0.022, a: 174, toe: 22 }, { x: 0, y: -0.080, z: 0.036, a: 8, toe: 4 }, { x: 0, y: -0.082, z: 0.040, a: 8, toe: 4 }], tail: { up: -0.40, curl: 0.03, wrap: -0.30, lie: 1 } },
     // leaning on one shoulder, about to go over
+    // throwing itself down: a shoulder dips, the cheek to the floor, the rump still up ...
+    dip: { q: 9, hq: 9, hy: 0.158, up: -0.50, roll: 0.42, bend: 0.0, turn: 0.10, twist: 0.42, neck: -0.10, side: true, head: [0.35, -0.35, 0.80], out: 0.06, f: [0.022, 0.150], h: [0.036, -0.082], fa: 20, ha: 50, tail: { up: -0.30, curl: 0.10, side: 0.05, tip: 0.2 } },
+    // ... and the rest falls after it
+    topple: { q: 10, hq: 8, hy: 0.080, up: -0.06, roll: 1.05, bend: 0.06, turn: 0.14, twist: 0.20, neck: 0.0, side: true, head: [0.35, 0.0, 0.70], out: 0.03, f: [0.020, 0.170], h: [0.040, -0.075], fa: 8, ha: 10, tail: { up: -0.25, curl: 0.08, side: 0.12, lie: 0.5 } },
     lean: { hy: 0.074, up: -0.05, roll: 0.62, bend: 0.06, turn: 0.10, twist: 0.34, neck: 0.22, side: true, head: [0.35, -0.05, 0.75], out: 0.05, f: [0.020, 0.185], h: [0.044, -0.045], fa: 10, ha: 8, tail: { up: -0.4, curl: 0.05, side: 0.08, lie: 0.9 } },
   });
   // waking out of the curl: the head comes up first, the forepaws stay under the chest until the back is straight
   POSES.wake = Object.assign({}, POSES.half, { q: 5, hq: 6, lid: 0.25, roll: 0.36, rel: [{ x: -0.006, y: -0.066, z: 0.040, a: 165, toe: 25 }, { x: -0.006, y: -0.068, z: 0.034, a: 165, toe: 25 }, POSES.half.rel[2], POSES.half.rel[3]] });
   POSES.nest = Object.assign({}, POSES.wake, { q: 3.6, hq: 4, lid: 0.75, roll: 0.50, bend: -1.0, turn: 1.0, head: [1.5, -0.10, 0.2], tail: { up: -0.40, curl: 0.03, wrap: -0.31, hook: 0.8, ring: 0.6, lie: 1 } });
-  const LOW = { nest: 1, wake: 1, loaf: 1, sphinx: 1, curl: 1, flop: 1, haunch: 1, tuck: 1, half: 1, lean: 1 };
+  const LOW = { nest: 1, wake: 1, loaf: 1, sphinx: 1, curl: 1, flop: 1, haunch: 1, tuck: 1, half: 1, lean: 1, topple: 1 };
   const WAYS = {
     sphinx: { up: [['down', 0.42], ['haunch', 0.40]], sit: [['haunch', 0.55]], low: [] },
     loaf: { up: [['down', 0.42], ['haunch', 0.42], ['sphinx', 0.45], ['tuck', 0.50]], sit: [['haunch', 0.55], ['sphinx', 0.40], ['tuck', 0.50]], low: [['sphinx', 0.3], ['tuck', 0.45]], curl: [['wake', 0.9]] },
     curl: { up: [['down', 0.42], ['haunch', 0.42], ['tuck', 0.40], ['half', 0.8], ['nest', 0.5]], sit: [['haunch', 0.50], ['tuck', 0.40], ['half', 0.8], ['nest', 0.5]], low: [['tuck', 0.15], ['half', 0.85], ['nest', 0.5]] },
-    flop: { up: [['down', 0.38], ['haunch', 0.30], ['lean', 0.30]], sit: [['haunch', 0.45], ['lean', 0.32]], low: [['lean', 0.42]] },
+    flop: { up: [['dip', 0.36], ['topple', 0.20]], sit: [['haunch', 0.45], ['lean', 0.32]], low: [['lean', 0.42]] },
     sit: { up: [['gather', 0.40]], sit: [], low: [['sphinx', 0.35]], curl: [['wake', 0.8], ['tuck', 0.3], ['sphinx', 0.3]] },
     stand: { up: [], sit: [], low: [['sphinx', 0.22], ['rise', 0.20]], curl: [['wake', 0.44], ['sphinx', 0.24], ['rise', 0.24]] },
   };
@@ -1408,8 +1412,7 @@ void main() {
     // throws itself on its side before you and rolls over
     flop(N, O, dt) {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
-      if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'loaf'); N.step = 2; N.t = 0; B.side = ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1; } return false; }
-      if (N.step === 2) { if (N.t > 0.55) { settle(N, 'flop', B.side); N.step = 3; N.t = 0; N.actT = 1.6; } return false; }
+      if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'flop', ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1); N.step = 3; N.t = 0; N.actT = rnd(1.3, 2.4); } return false; }
       doze(N, O, dt); if (N.gk !== 'you') B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
     },
     // its ball: creeps up on it, wiggles, pounces, bats it about, runs after it
