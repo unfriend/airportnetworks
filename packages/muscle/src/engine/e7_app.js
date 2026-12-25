@@ -99,7 +99,7 @@ function loadStep() {
   let rest = false, wait = false;
   try {
     // (something to the card first, beside whatever this turn does; not beside a thing that fills it)
-    if (SEND.q.length && !PACE.one) { sendTurn(paced ? 1e6 : 8e6); LOAD.ms.push(['Sending to the card', loadMs(t0)]); }
+    if (SEND.q.length && !PACE.one) { sendTurn(paced ? 1e6 : 8e6); LOAD.ms.push(['Sending to the card', loadMs(t0)]); loadSay(); }
     PACE.one = false;
     while (!LOAD.gone && LOAD.i < S.length && !rest && !late()) {
       const [label, fn] = S[LOAD.i], t1 = performance.now(); let more = false;
@@ -110,6 +110,7 @@ function loadStep() {
       } while (more && !rest && !late() && PACE.run);
       LOAD.ms.push([label, loadMs(t1)]);
       if (!more) { LOAD.i++; PACE.part = 0; }
+      loadSay();   // (a word for every piece of work, as every story's loader gives; in a headset four a second at most)
       if (more && !PACE.run) break;
     }
   } catch (err) {
@@ -119,7 +120,7 @@ function loadStep() {
     $('#loading').classList.add('gone');
     return;
   }
-  TURN.end = Infinity; loadSay();
+  TURN.end = Infinity;
   if (!LOAD.gone && LOAD.i < S.length) loadNext(wait);
 }
 function loadMs(t) { return Math.round(10 * (performance.now() - t)) / 10; }
