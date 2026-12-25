@@ -176,15 +176,16 @@ function routeNames(path) {
 
 // ------------------------------------------------------------------ panes --
 const QUICK = ['TP53', 'BRCA1', 'CTNNB1', 'EGFR', 'MTOR', 'PSMA1'];
+const quickName = s => { const n = INT().core[findProtein(s)].name; return n === s ? s : `${s} ${n}`; };   // (a name that is the symbol is said once)
 const ROUTES = [['TP53', 'BRCA1'], ['EGFR', 'CASP3'], ['PSMA1', 'POLR2A']];
 function buildExplore() {
   $('#explore').innerHTML = `
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane on" id="pane-scenes" role="tabpanel"></div>
     <div class="pane" id="pane-protein" role="tabpanel">
-      ${searchBox('Search a protein, or type TP53 to BRCA1', 'Search proteins or a route')}
+      ${searchBox('Search a protein, or TP53 to BRCA1', 'Search proteins or a route')}
       <div id="pinfo"></div>
-      <h3>Routes</h3><p class="sub">The fewest steps between two proteins, through the whole network.</p>
+      <h3 style="margin-top:22px">Routes</h3><p class="sub">The fewest steps between two proteins, through the whole network.</p>
       <div class="row"><div class="field"><label for="pf">From</label><input id="pf" autocomplete="off" spellcheck="false"><ul class="sugg" id="pfs"></ul></div>
       <div class="field"><label for="pt">To</label><input id="pt" autocomplete="off" spellcheck="false"><ul class="sugg" id="pts"></ul></div></div>
       <div class="actions"><button class="btn primary" type="button" id="pgo">Find route</button>
@@ -232,7 +233,7 @@ function renderProtein(i, q) {
   const C0 = INT().core;
   if (i < 0) {
     pane.innerHTML = `${i === -2 ? `<p class="empty">No protein matches “${esc(q)}”. Try a gene symbol like TP53, or a name like kinase.</p>` : `<p class="empty">Search above, or click a protein in the interactome. The ${fmt(C0.length)} named proteins come from the network-medicine story; the others are drawn to suggest the rest of the map.</p>`}
-      <div class="quick">${QUICK.filter(s => findProtein(s) >= 0).map(s => `<button type="button" data-c="${s}">${s} ${esc(C0[findProtein(s)].name)}</button>`).join('')}</div>`;
+      <div class="quick">${QUICK.filter(s => findProtein(s) >= 0).map(s => `<button type="button" data-c="${s}">${esc(quickName(s))}</button>`).join('')}</div>`;
     pane.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => selectProtein(findProtein(b.dataset.c))));
     return;
   }

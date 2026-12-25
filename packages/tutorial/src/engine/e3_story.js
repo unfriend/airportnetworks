@@ -137,7 +137,16 @@ function buildStory() {
 }
 // the story's own length in story seconds (T_END is the recording's)
 const T_END_STORY = GUIDE.T_END;
-//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 labelText _v labelPos
+//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 labelText _v
+// The guide's own word (Paused, Correcting ...) hangs over its head: on a phone or tablet, where the chapter's title stands at the top of the picture, never higher than just
+// under the title (UNDER_TITLE, CSS px). In a headset and on a wide page as everywhere
+const UNDER_TITLE = 126, _lm = new THREE.Matrix4();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at), g = GL.sets[L.set].group; out.set(p[0], p[1], p[2]).applyMatrix4(g.matrix); if (g.parent === GL.life) out.applyMatrix4(GL.life.matrix);
+  if (XR.on || !GL.bare || APP.mode !== 'story') return out;
+  out.applyMatrix4(GL.world.matrixWorld).project(GL.camera); out.y = Math.min(out.y, 1 - 2 * UNDER_TITLE / window.innerHeight);
+  return out.unproject(GL.camera).applyMatrix4(_lm.copy(GL.world.matrixWorld).invert());
+}
 //#use _placed placeLabels~2 curCh updateStoryDOM~2 trackHTML buildTimeline ICON_PLAY ICON_PAUSE lastTick updateTimeline
 // ------------------------------------------------------------- the narration hold --
 // In a headset narration is off until turned on: once a session, at 7.8 s, the story waits for the voice (the guide

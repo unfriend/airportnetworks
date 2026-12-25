@@ -547,7 +547,7 @@ function renderNet() {
   if (!$('#netBody')) {
     pane.innerHTML = `<div id="netBody"></div>
       <div id="ownBox"><p class="grp-h">Your own network</p><p class="sub">${esc(OWN_FORMAT)}</p><p class="sub">${esc(OWN_PRIVATE)}</p><p class="sub">${esc(OWN_WIZ)}</p>
-      <label id="ownDrop" style="display:block;border:2px dashed var(--line, #567);border-radius:8px;padding:12px;margin:8px 0;cursor:pointer">Drop a file here (.tsv, .csv, .txt), or a wwiznet dataset's files or folder, or <input id="ownFile" type="file" multiple accept=".tsv,.csv,.txt,.json,text/plain,text/tab-separated-values,text/csv"></label>
+      <label id="ownDrop" style="display:block;border:2px dashed var(--line, #567);border-radius:8px;padding:12px;margin:8px 0;cursor:pointer">Drop a file here (.tsv, .csv, .txt), or a wwiznet dataset's files or folder, or <input id="ownFile" style="max-width:100%" type="file" multiple accept=".tsv,.csv,.txt,.json,text/plain,text/tab-separated-values,text/csv"></label>
       <textarea id="ownText" rows="4" style="width:100%;box-sizing:border-box" placeholder="or paste pairs here, one a line: TP53 MDM2" spellcheck="false"></textarea>
       <div class="chips"><button type="button" data-act="ownpaste" data-v="1">Use the text</button><button type="button" data-act="ownex" data-v="1">Try an example</button></div>
       <div id="ownBody"></div></div>`;

@@ -636,8 +636,8 @@ themselves): never in `state()`, kept in `sessionStorage` (wrapped in try/catch)
 
 ### The panes (twins: keep both in step)
 
-- `renderScenes` (HTML) and `drawExplorePane` (canvas): the title "Practice", one line ("Seven small tasks. I nod when
-  you get one."), the seven rows (tick box, task, hint; greyed on a page where they need a headset), then *Network:
+- `renderScenes` (HTML) and `drawExplorePane` (canvas): the title "Practice", one line (`taskIntro`: "Seven small tasks. I nod when
+  you get one."; on a page how many can be done there and how many need a headset), the seven rows (tick box, task, hint; greyed on a page where they need a headset), then *Network:
   Badge | Grown* (the explore control `net`: the 4-node emblem or the 10-node network), *Send a signal from the hub*,
   *Start again*, and outside a room *Start the airports story* (`HOST.go('airports')`, deferred).
 - `drawFootX` (canvas) and the HTML pane's practice bar (a row under the tasks on a page): a big round Play/Pause, the

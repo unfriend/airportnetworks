@@ -13,7 +13,19 @@
 // tools/packages/AUTHORING.md, section 15), each by its key in each of the story's languages ("langs": ["en"]: a language
 // more is a column more, every key in it, and the build refuses a key without it), read here by T('<key>', ...values)
 // ({0}, {1} ... filled in), a chapter's name by ch.<key>, a label's words by {<key>} in the timeline's label
-//#use @story-std
+//#use @story-std -labelPos
+// On a page a cube's name, a corner's tag and a brick's stand over their own cube or corner (or under it: the lower ones), centred on it, and not beside it, where it would lie over the next cube:
+// placeLabels writes a tag 9 px to the right of its point and 11 above, so the point goes that and half the tag to the left. In a headset as everywhere
+const ON_CORNER = /^([chb]\d+|topL?)$/, _lm = new THREE.Matrix4();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at); out.set(p[0], p[1], p[2]).applyMatrix4(GL.sets[L.set].group.matrix);
+  const k = L.on || L.at; if (XR.on || L.set !== 'cube' || !L.el || !ON_CORNER.test(k)) return out;   // (on: explore mode's own tags, updateExtraLabels)
+  if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+  const up = k[0] === 't' || k[0] !== 'b' && QW.corner(+k.slice(1))[1] > 0; if (!up && k[0] !== 'b' && GL.wide) return out;   // (a big cube's lower corners: under one stands the next one's ball)
+  out.applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+  if (out.z < 1) { out.x -= (L.w + 18) / window.innerWidth; out.y += (up ? 1 : -1) * 18 / window.innerHeight; }
+  return out.unproject(GL.camera).applyMatrix4(_lm.copy(GL.world.matrixWorld).invert());
+}
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { map: { default: 1.5, read: 1.5, over: 1.5, hills: 1.3, fold: 1.45, tube: 1.3 }, cube: { default: 1.42, near: 1.85, round: 1.42, side: 1.42, two: 1.75, parts: 1.7 }, chip: { default: 1.3, cubeUp: 1.35, work: 1.35 }, fridge: { default: 1.4 } };
 FIT.map = { default: [0, 0, 0, -.2, 0, 0], read: [0, 0, 0, -.2, 0, 0], over: [0, 0, 0, -.2, 0, 0] }; FIT.cube = { two: [0, 0, 0, -.24, 0, 0], parts: [0, 0, 0, -.12, 0, 0] };   // (beside the page's panel, a little to the right)
