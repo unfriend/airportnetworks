@@ -237,8 +237,8 @@ print of the Earth, the river, the park, the skin, the liver, the chromatin and 
     asked for as `GEO.<entry>`; another story's file (`REUSE`) while something says `DUSE_<name>`. So a stand-in's tools go with the last thing that names them.
     A name asked for only in a string (`eval`, a test's `peek`) is not seen: name it in code.
 - `LOAD.ms` holds each turn's part of a step, ms: the first place to look when an opening is late.
-- The frame is the engine's part `frame`, pasted into `e7_app.js` with one line changed: `LENS.draw` first, on a page, with the sets' time
-  `tSet` (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds the paste to the engine's.
+- The frame is the engine's part `frame` (needs 407); this story states one opening, `frameDraw` in `e7_app.js`: `LENS.draw`, on a page, with the sets' time
+  (the story's in the story, the wall clock in explore, where the grain and the haze so go on). Test L holds it.
 - `dispose` lets the scene go, then the models' pictures and files (`FORMS.dispose`): a picture a set holds outside the scene needs nothing of its own.
 - Bench switches (`HOST.bench.ab`): `dive3.off` (levels and the parts `blanket`, `inner`, `cells`, `back`), `dive3.fill` (a probe of
   so many operations a pixel), `dive3.asvr` (an AR session drawn as VR), `dive3.probe` (what each part of the light costs: one still test in place of the fall: `src/sets/probe.js`,

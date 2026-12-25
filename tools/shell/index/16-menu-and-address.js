@@ -152,8 +152,12 @@ HOST.chrome = function (stories) {
   // (no count of stories anywhere: "just say network stories, no number needed", the owner, 23 November 2026)
   const meta = this.meta(this.curKey), app = stories || !meta, at = this.menu.at;
   document.body.classList.toggle('nostory', !this.curKey);   // (v219: the start page, no story started: nothing to play or explore)
-  document.title = app ? this.menu.title() : meta.page;
-  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${meta.brand}<span>${meta.sub}</span>`;
+  // (a story in another language than story.json's gives its own name: its words hook, null or absent for meta's)
+  let W = null;
+  if (!app && this.cur && typeof this.cur.words === 'function') { try { W = this.cur.words(); } catch (e) { this.storyFault('words', e); } }
+  W = W || meta;
+  document.title = app ? this.menu.title() : W.page;
+  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${W.brand}<span>${W.sub}</span>`;
   document.getElementById('pickTitle').textContent = this.menu.title();
   document.querySelector('#picker .lede').textContent = at === 'earlier' ? 'First tries, short pieces, tests and tools. The last card goes back.'
     : at === 'experiments' ? 'Stories told again with every picture new. The last cards open the earlier experiments and go back.'

@@ -1,6 +1,6 @@
 //#extend
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after it, what the
-// frame does with this story's light (sets/look.js, FX) and lens (sets/lens.js, LENS): engine/e7_app.js calls them.
+// frame does with this story's light (sets/look.js, FX) and lens (LENS, the film layer): engine/e7_app.js calls them.
 const LOOK = { on: false, back: null, eye: new THREE.Vector3(), o: { t: 0, ar: false, linear: false, eye: null, at: null } };
 // once, with the scene made: the studio's backdrop in place of the stars; the story gone, the lens lets go of its targets and the model files of their memory
 // (the shared dispose frees what hangs in the scene, so the backdrop's geometry says when)

@@ -1,7 +1,7 @@
 // ================================================================== STORY ==
 // The story's content: which views shift clear of the side panel, how far back a view stands on a phone, the numbers it quotes, each chapter's words. The rest is shared (the group
 // @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json (woven by src/weave.mjs), the words src/text.json.
-//#use @story-std -FIT -trackHTML
+//#use @story-std -FIT
 // what a set says of its own views, beside itself: SETS.<name>.fit = { <view>: [az, el, dist, x, y, z] }, added where there is a panel (two views that meet at a join take the same: EXPO.join.*.fit);
 // SETS.<name>.narrow = { <view>: 1.4 }, how much further back it stands on a phone held upright
 const said_ = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
@@ -35,19 +35,4 @@ function storyTimed() {}
 // the story panel from storyHTML(), then everything timed, built from the data (@story-end)
 function buildStory() {
 //#use @story-end
-}
-// the time bar: names on a small page would run into each other. One that would touch the last one shown stays away until its chapter plays, and then its neighbours make room
-function trackHTML() {
-  const tr = $('#track'), at = c => (100 * c.na / T_END).toFixed(2);
-  tr.innerHTML = '<style>#track .name.shy { opacity: 0; } #track .name.cur { opacity: 1; } #track .name:has(+ .tick + .name.cur.near), #track .name.cur + .tick + .name.near { opacity: 0; }</style><div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
-    `<div class="tick" data-k="${c.key}" style="left:${at(c)}%"></div><div class="name" data-k="${c.key}" style="left:${at(c)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
-  tr.setAttribute('aria-valuemax', Math.round(T_END));
-  shyNames(); window.addEventListener('resize', shyNames);   // (window. said: the shell takes a story's listeners off by what they were added to)
-}
-function shyNames() {
-  const L = [...$('#track').querySelectorAll('.name')], W = $('#track').clientWidth || innerWidth - 230; let end = -1e9, last = -1e9;
-  for (const e of L) {
-    const x = parseFloat(e.style.left) / 100 * W, w = (e.offsetWidth || 7.2 * e.textContent.length) + 9;
-    e.classList.toggle('near', x < last); e.classList.toggle('shy', x < end); last = x + w; if (x >= end) end = last;
-  }
 }

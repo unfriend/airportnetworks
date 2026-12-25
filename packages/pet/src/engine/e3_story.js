@@ -336,5 +336,15 @@ function buildStory() {
   if (R.cancer) label('organs', at('organs', 'title'), `<b>Healthy ${gD(R.cancer, 0)} · cancer ${gD(R.cancer, 1)}</b>density; no network drawn for them`, C.health.a + 1.5, C.health.a + 7, 'amb');
 }
 //#use MORPH buildCamera setYaw
-//#use smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels setLabelAlpha _v labelPos _placed
+// where a label points (the engine's labelPos); on a phone held sideways the network's title and density stand in the empty
+// picture left of the body, not over its head
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at); out.set(p[0], p[1], p[2]).applyMatrix4(GL.sets[L.set].group.matrix);
+  if (L.set !== 'organs' || (L.at !== 'title' && L.at !== 'measures') || XR.on || !GL.bare || window.innerHeight >= 500 || !(GL.aspect > 1)) return out;
+  out.applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+  out.x -= 2 * ((L.w || 120) + 44) / window.innerWidth; out.y -= 2 * 36 / window.innerHeight;
+  return out.unproject(GL.camera).applyMatrix4(_lpI.copy(GL.world.matrixWorld).invert());
+}
+const _lpI = new THREE.Matrix4();
+//#use smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels setLabelAlpha _v _placed
 //#use placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE lastTick updateTimeline

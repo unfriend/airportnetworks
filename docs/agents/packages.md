@@ -3,21 +3,21 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (2.1 KB)
 - 54: The index: `tools/packages/scan.mjs` (1.8 KB)
-- 75: The shell (`index.html`, `HOST.packages`) (7.8 KB)
-- 140: The service worker (`sw.js`) (8.0 KB)
-- 216: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
-- 227: Shared rooms (1.2 KB)
-- 241: Miniatures (v190) (1.3 KB)
-- 255: The rules a package keeps (0.5 KB)
-- 263: The app's own stories as packages (v185) (3.9 KB)
-- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
-- 388: Writing one (33.9 KB)
-  - 400: The template (`tools/packages/template/`) (7.9 KB)
-  - 458: The example (`packages/hello/`) (3.5 KB)
-  - 496: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 519: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 549: Checking one (`tools/packages/check.mjs`) (12.5 KB)
-  - 671: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
+- 75: The shell (`index.html`, `HOST.packages`) (7.9 KB)
+- 142: The service worker (`sw.js`) (8.0 KB)
+- 218: The relay (`relay/watch.mjs`, `relay/api/files.mjs`) (0.8 KB)
+- 229: Shared rooms (1.2 KB)
+- 243: Miniatures (v190) (1.3 KB)
+- 257: The rules a package keeps (0.5 KB)
+- 265: The app's own stories as packages (v185) (3.9 KB)
+- 303: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
+- 390: Writing one (33.9 KB)
+  - 402: The template (`tools/packages/template/`) (7.9 KB)
+  - 460: The example (`packages/hello/`) (3.5 KB)
+  - 498: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 521: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 551: Checking one (`tools/packages/check.mjs`) (12.5 KB)
+  - 673: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -101,8 +101,10 @@ keeps").
   loaded through `HOST.mods`, the program put together by `HOST.engine.assemble` and run as a script element from a Blob
   URL (`loadSrc`'s path, its `sourceURL` the story's address; with `aside` from the service worker's answer: `shell.md`); `HOST.fp` the own text's fingerprint.
   A few parts are not in `engine.js` but in files of their own beside it (7 December 2026, `tools/engine/pack.mjs`'s
-  `AWAY`, the shell's line of the same name in `HOST.mods`): so far the globe's land, `GLOBE_LAND`, in `globe-land.js`.
-  A text whose `//#use` lines name such a part (airports, pass and the exposome) has that file fetched beside
+  `AWAY`, the shell's line of the same name in `HOST.mods`): the globe's land, `GLOBE_LAND`, in `globe-land.js`
+  (airports, pass and the exposome), and since 25 December 2026 the film stories' layer in `film-layer.js` (`exposome3d`, `future`,
+  `infection`, `muscle`, `soil3d`, `ovary3d`: `tools/engine/SPEC.md`, "The film layer").
+  A text whose `//#use` lines name such a part has that file fetched beside
   `engine.js`, at the same time, and its parts joined to the engine's before the program is put together; nothing to
   write in `story.json` for it. Such a file that did not come is *Could not load the <key> story* and asked for again at
   the next opening; one of another release is refused as a story too new, as `engine.js` is (`docs/agents/shell.md`,

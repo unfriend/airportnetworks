@@ -27,7 +27,7 @@
 //   scaleLadY(L), scaleLadZ(y): the ladder's height of a log10 size, and back. scaleHit(x, y, loose): what a point of the
 //   group's plane lies on (engine/e4_explore.js). scaleReadout(Z): the words of the HTML and canvas twins.
 const SCALE = {
-  win: 0.6, y: -0.76, low: 76, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
+  win: 0.6, y: -0.76, low: [104, 206], nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px, out of the middle: the name that waits under the ladder's foot, 50 px lower, stays over the timeline and the clock, in focus mode over the subtitles)
   // a headset: the block's middle (view units from the focus: 29 degrees to the right of you, 1.03 m off as the story's panel is, 10 degrees under
   // your eyes; the spine stands 35 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; the longest name reaches in to 22; the
   // ladder's top is as high as your eyes, the ruler 24 degrees under them) and how far it leans back,
@@ -309,13 +309,13 @@ void main() {
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
     const cell = SCALE.cell * (phone ? 0.73 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = WIDE * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
-    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
-    G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
+    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? SCALE.y : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low[GL.bare ? 1 : 0] * u);
+    G.lx = Math.min(lying ? 330 * u : xR, right - names - 16 * u);
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
     G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
-    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (NT - SCALE.nBot));
+    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 174) * u : phone ? SCALE.y + 60 * u : G.ry)) / (NT - SCALE.nBot));
     return G.len / u;
   }
   // the focus, and right and up as you look at it (its picture's on a page, from your seat round you), and the row of letters: each straight over its base (or under it), clear of the helix, in the group's own frame

@@ -68,7 +68,8 @@ export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges:
 // a name a story states (hooks.mjs, STATED: a declaration at column 0) that the parts read only from this release: an older
 // shell would open the story and never call it (25 December 2026: the openings in frame and init, tools/engine/SPEC.md; a
 // story whose lens is its frameDraw would be drawn without it, and say nothing)
-export const STATED_FLOOR = { frameView: 406, frameSets: 406, frameDraw: 406, loadMore: 406, PAGECARD: 406 };
+export const STATED_FLOOR = { frameView: 407, frameSets: 407, frameDraw: 407, loadMore: 407, PAGECARD: 407,
+  loadAlso: 407, TWIN_JOBS: 407, DATA_FILES: 407 };
 const statesIt = (own, n) => new RegExp(`^(?:function|const|let|var)\\s+${n}\\b`, 'm').test(own);
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
@@ -131,7 +132,11 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   zoomSig: 'zoomOf', 'pickWith~6': 'zoomOf',
   'choosePick~6': ['xOf', 'xSet', 'renderAll'],
   // (25 December 2026: the film's page card; the engine's frame, init and applyTheme read what it makes by the name PAGECARD)
-  pageCard: ['PAGECARD', 'LANG', 'pageIdle'] };
+  pageCard: ['PAGECARD', 'LANG', 'pageIdle'],
+  // (25 December 2026: the film layer, tools/engine/SPEC.md; LENS reads KEY as the program starts, so its line stands after the story's const KEY; the
+  // rest when called. FX and lookStage: the story's light, its own until the next step)
+  LENS: ['KEY', 'CARD', 'FX'], MODELS: ['KEY', 'pkgUrl'], loadTurns: ['TURN', 'loadSend'], loadSend: ['CARD', 'TURN', 'loadTurns'],
+  loadFilm: ['TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'FX', 'lookStage', 'SETS_END'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -164,7 +169,16 @@ export function helperCopies(key, own) {
   return out;
 }
 // how a story declares each (needDecl's message)
+const FILM_HOW = 'tools/engine/SPEC.md, "The film layer"';
 const DECL_HOW = {
+  // (the film layer)
+  ...Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS'].map(n => [n, `take the part: //#use CARD TURN MODELS LENS in engine/e1_head.js, after const KEY and before //@@SETS@@; ${FILM_HOW}`])),
+  ...Object.fromEntries(['loadTurns', 'loadSend'].map(n => [n, `take the part: //#use loadTurns loadSend loadFilm in engine/e7_app.js; ${FILM_HOW}`])),
+  KEY: `const KEY = '@@KEY@@' in engine/e1_head.js, as tools/engine/defaults/e1_head.js has it; ${FILM_HOW}`,
+  pkgUrl: `const pkgUrl in engine/e1_head.js, as tools/engine/defaults/e1_head.js has it; ${FILM_HOW}`,
+  FX: `const FX, the story's light and materials (sets/look.js, with prep(ms), mix(sets) and u.uEnv, uGrain, uFin, uJoin); ${FILM_HOW}`,
+  lookStage: `function lookStage() in engine/e2_scene.js: the light set up once the sets are there; ${FILM_HOW}`,
+  SETS_END: `const SETS_END = true; in engine/e1_head.js, straight after //@@SETS@@: a twin's program is the story's text up to it; ${FILM_HOW}`,
   XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
   // (T1: the story's words)
   TEXT: 'write src/text.json, the story\'s words by key and language ({ "langs": ["en"], "strings": { "<key>": { "en": "<words>" } } }), which the build pastes as const TEXT; tools/engine/SPEC.md, "Translations as data (T1)"',
@@ -358,8 +372,10 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // here); the data template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
   // these: topo, soil and cdk5 keep their own lookups)
   Object.fromEntries(DATA_PARTS.map(n => [n, 360])),
-  // (25 December 2026: the film's page card; the frame and the init that read what it makes are 406's too: STATED_FLOOR)
-  { pageCard: 406 });
+  // (25 December 2026: the film's page card; the frame and the init that read what it makes are 407's too: STATED_FLOOR)
+  { pageCard: 407 },
+  // (25 December 2026: the film layer, film-layer.js: an older shell has neither the file nor its names)
+  Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),
@@ -991,6 +1007,9 @@ export function needDecl(own) {
   const dead = end < 0 ? [] : [...own.slice(end).matchAll(/^(?:(?:const|let|var|class)\s+([\w$]+|[[{][^=\n]*)|((?!(?:const|let|var|class|function|async)\b)[\w$][\w$.[\]]*\s*(?:[-+*/|&?]*=(?![=>])|\().*|[({].*))/gm)]
     .map(m => (m[1] ? `engine/e7_app.js declares ${m[1].trim()} after the story's return, where a const, a let or a var is never set`
       : `engine/e7_app.js has the line "${m[2].trim().slice(0, 60)}" after the story's return, where it never runs`) + ': write it in engine/e2_scene.js or engine/e5_xr.js (a function may stay)');
+  // (25 December 2026) the film layer's twins are this program's own text, read off its function by the name STORY: without it a headset's load
+  // alone would stop, and no page would say so
+  if (take.includes('loadFilm') && !/^HOST\.register\('[^']*', \(function STORY\(HOST\) \{/m.test(own)) dead.push(`main.js names loadFilm, whose twins read this program's text off STORY, but engine/e1_head.js does not open with HOST.register('@@KEY@@', (function STORY(HOST) { (and engine/e7_app.js end with the line that closes it); ${FILM_HOW}`);
   return dead.concat([...want].filter(([d]) => (!got.has(d) || late(d)) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
     .map(([d, [n, r]]) => late(d) ? `main.js names ${n}, which reads ${d} as the program starts, but takes ${d} after it (${DECL_HOW[d]})`
       : d === 'SET_ORDER'

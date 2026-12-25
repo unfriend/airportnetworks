@@ -51,8 +51,8 @@
   },
   {
    "map": "overview",
-   "says": "index.html, pasted from 28 parts",
-   "value": 28,
+   "says": "index.html, pasted from 29 parts",
+   "value": 29,
    "probe": {
     "count": "tools/shell/index",
     "match": "^[0-9]"
@@ -60,7 +60,7 @@
   },
   {
    "map": "overview",
-   "says": "index.html, pasted from 28 parts",
+   "says": "index.html, pasted from 29 parts",
    "value": true,
    "probe": {
     "exists": "index.html"

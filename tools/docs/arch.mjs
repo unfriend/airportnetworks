@@ -258,7 +258,7 @@ const TILES = [
   ['Sound', 'narration and effects', 'index.html · sfx.js'],
   ['Menu and settings', 'subtitles, placement', 'index.html'],
   ['Shared rooms', 'circles, people, talk', 'shared.js'],
-  ['Story assembly', 'joins parts at opening', 'engine.js · globe-land'],
+  ['Story assembly', 'joins parts at opening', 'engine.js · film-layer'],
   ['Occlusion, extras', 'real walls, spaceships', 'occlusion · extras/'],
   ['Developer tools', 'notes, takes, runs, bench', 'extras/ · bench'],
 ];
@@ -333,7 +333,7 @@ ${T(right + 16, 130, 'puts each named part in place', 'q')}${T(right + 16, 148, 
 function figStories() {
   const rows = PK.slice().sort((a, b) => b.full - a.full || (a.key < b.key ? -1 : 1));
   const top = 84, rh = 24, x0 = 262, x1 = 1000, max = rows[0].full, sc = v => v / max * (x1 - x0);
-  const leg = [['s-shared', `Shared parts from the shell's engine.js (and globe-land.js): ${MB(TOT.shared)}, ${pct(TOT.shared, TOT.full)}`],
+  const leg = [['s-shared', `Shared parts from the shell's engine.js (and globe-land.js, film-layer.js): ${MB(TOT.shared)}, ${pct(TOT.shared, TOT.full)}`],
     ['s-taken', `Sets taken from other stories, pasted at build: ${MB(TOT.taken)}, ${pct(TOT.taken, TOT.full)}`],
     ['s-own', `The story's own code and data: ${MB(TOT.own)}, ${pct(TOT.own, TOT.full)}`]];
   let body = leg.map(([c, s], i) => Rect(16, 12 + i * 20, 14, 14, c, 2) + T(38, 24 + i * 20, s)).join('');

@@ -3,7 +3,7 @@
 // which says why everything in it is as it is), with its own landmarks, the pace of time added, and its letters painted while the story loads.
 //   RULER: what is drawn (made once, before the set), RULER.prep(ms) paints the letters; SCALE: the layout; TRIP drives it (sets/world.js)
 const SCALE = {
-  win: 0.6, y: -0.76, low: 94, nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle)
+  win: 0.6, y: -0.76, low: [94, 186], nTop: 7, nBot: -9, top: 0.82,   // (win: the ruler's half length on a page; y: how far under the focus; low: on a wide page, its place over the window's foot, CSS px: just over the timeline, out of the middle; in focus mode, while the story runs, over the subtitles)
   // a headset: the block's middle (view units from the focus: 27 degrees to the right of you, 1.03 m off as the story's panel is, 9 degrees under
   // your eyes: the longest name ends 38 degrees out, inside the picture of the left eye too, which ends at 40 while you look ahead; further out its end was seen by one eye alone),
   // then in its own plane the ruler's half length and height, the spine, the ladder's top and foot, a letter's cell and the ruler's
@@ -37,6 +37,9 @@ function scaleNames(Z) {
   }
   if (c + 1 < M.length) { const n = SCALE_NAMES[c + 1]; if (Math.abs(n[0] - y) < gap) n[0] = y - gap; n[1] = SCALE_WAIT * (c ? scaleSs(u, .75, 1) : 1); }
 }
+// explore mode on a page: the room the whole Earth has in the picture (wayRoom, engine/e4_explore.js): on: how much of it holds here; k: how much further the view stands back; x, y: how far the picture goes over, CSS px;
+// ry: the ruler's place over the window's foot, CSS px; hide: how far the ladder steps back, where there is no width for both
+TRIP.room = { on: 0, k: 1, x: 0, y: 0, ry: 0, hide: 0, set: false };
 // how fast time runs: [story second from which it holds, its words' key ('': none)], by the score (sets/way.js, TEMPO)
 const scaleTempi = () => [...new Set(TEMPO.map(p => p[1]).filter(Boolean))].map(k => ({ key: k, text: T('pace.' + k) }));
 // how much of it shows: no ruler where nothing has a length (the map folded by days, the net of proteins); on a page the ladder stands in the picture, so it comes as the scale changes and goes
@@ -243,13 +246,15 @@ void main() {
     // width and no height, it stands right of the title, from under the top bar to over the subtitles)
     const phone = w < 640 || h < 500 ? 1 : 0, lying = phone && w > h, xR = (1 - _s0.x) / bx, xL = (-1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
     const cell = SCALE.cell * (phone ? 0.73 : 1) * u, right = xR - (phone ? 6 : 14) * u, names = R.wide() * cell + 5 * u;   // (the longest name's width, and what stands between it and the ladder beside the 16 px below)
-    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; G.ry = phone ? Math.max(SCALE.y, lying ? -9 : (-1 - _s0.y) / by + (panelY(w, h) + 16) * u) : Math.min(SCALE.y + 0.12, (-1 - _s0.y) / by + SCALE.low * u);
-    G.lx = lying ? Math.min(330 * u, right - names) : right - names - 16 * u;
+    G.cell = cell; G.value = SCALE.value * (phone ? 0.83 : 1) * u; G.u = u; G.phone = phone; const ex = typeof APP !== 'undefined' && APP.mode === 'explore', ft = (-1 - _s0.y) / by, O = TRIP.room;
+    G.ry = phone ? Math.max(SCALE.y, lying && !ex ? -9 : ft + ((panelY(w, h) || (ex ? 56 : 0)) + 16) * u) : Math.min(SCALE.y + 0.12, ft + SCALE.low[GL.bare && !ex ? 1 : 0] * u);
+    if (ex && O.on) G.ry += (ft + O.ry * u - G.ry) * O.on;   // (explore mode, the whole Earth: right under it)
+    G.lx = Math.min(lying ? 330 * u : xR, right - names - 16 * u);
     // the ruler: under the focus, as long as leaves the panel and the ladder's units free
     const from = Math.max(xL + 24 * u, phone ? -9 : panelX(w, h) * 2 / (bx * w) + xL + 28 * u), to = phone ? xR - 24 * u : G.lx - 4.6 * cell;
     G.len = Math.min(2 * SCALE.win, Math.max(0.5, to - from)); G.rx = Math.max(from, Math.min(to - G.len, -0.5 * G.len));
-    G.top = lying ? yT - 72 * u : phone ? yT - 128 * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
-    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 150) * u : phone ? SCALE.y + 60 * u : G.ry)) / (R.NT - SCALE.nBot));
+    G.top = lying ? yT - 72 * u : phone ? yT - (ex ? 72 : 128) * u : Math.min(G.ry + SCALE.tall * cell, SCALE.top, yT - 84 * u);
+    G.per = Math.max(0.02, (G.top - (lying ? yT - (h - 174) * u : phone ? G.ry + 60 * u : G.ry)) / (R.NT - SCALE.nBot));
     TRIP.ladder = phone ? 0 : (((G.lx - 3.4 * cell) * bx + _s0.x) * .5 + .5) * w;   // (its left edge with its numbers, CSS px: the labels keep clear of it, e3_story.js)
     return G.len / u;
   }
@@ -259,7 +264,7 @@ void main() {
       const m = Math.ceil(Math.log10(SCALE.fine[0] / long) + lg - 1e-9), step = Math.pow(10, m - lg);   // (the finest divisions that show: the smallest power of ten whose steps stand at least fine[0] px apart)
       U.uZ.value = Z; U.uR.value.set(G.rx, G.ry, G.len, lg); U.uL.value.set(G.lx, G.top, G.per, scaleSs(G.per / G.u, 18, 28)); const w = inXR ? 1 : 0; U.uSharp.value.set(SCALE.grow[w], SCALE.line[w], w ? 1.25 : .75);
       U.uG.value.set(step, step * long, G.u, inXR && XR.lm === 'hidden' ? 0 : 1); U.uT.value.set(G.cell, G.value, inXR ? (ar ? SCALE.shade.ar : SCALE.shade.vr) : SCALE.shade.page, G.phone);
-      clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex) U.uClock.value.y = U.uClock.value.w = 0; }   // (in your own hands the story's time stands still)
+      clockAt(S.trip_at || 0, U.uClock.value); { const ex = typeof APP !== 'undefined' && APP.mode === 'explore'; scaleOn(S.trip_at || 0, U.uOn.value, inXR || ex); if (ex && !inXR) U.uOn.value.y *= 1 - TRIP.room.hide; if (ex) U.uClock.value.y = U.uClock.value.w = 0; }   // (in your own hands the story's time stands still)
       U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
     } });
 };

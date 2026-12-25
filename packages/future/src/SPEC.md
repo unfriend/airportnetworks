@@ -38,10 +38,9 @@ src/text.json          every word (section 15 there)
 src/engine/e1..e7      //#extend files over the engine's defaults (e1 and e7 with parts of the story's own: the opening, section 7)
 src/sets/data.js       FUTURE_DATA: the numbers the story quotes (facts)
 src/sets/look.js       FX: light, materials, threads, beads, glows, the backdrop (section 4)
-src/sets/models.js     MODELS: the loader of data/*.bin, and the Workers of the opening (section 7)
+(shared)               MODELS, the loader of data/*.bin and the Workers of the opening (section 7), LENS and the opening itself: tools/engine/SPEC.md, "The film layer"
 src/slices.mjs         what the build does to SETS.<name> = function (K): cut so that a turn of the load can stop in it (section 7)
 src/test-opening.mjs   the opening in a pretend headset on a slowed processor (section 7)
-src/sets/lens.js       LENS: the page's camera effects (bloom, depth of field, grade); never in a headset
 src/sets/<set>.js      one set each (crowd.js defines crowd and team, from data/crowd.bin and data/team.bin); place.js, what city and crowd share
 src/models/lib.mjs     the writer of data/*.bin, readers for PDB, mmCIF and GLB, and helpers over tools/forms/
 src/models/<set>.mjs   makes data/<set>.bin offline (node packages/future/src/models/<set>.mjs)
@@ -120,7 +119,7 @@ SETS.thing.prep = ms => MODELS.prep('thing', ms);
 Rules. A fade (`_a`) of a solid takes its light down into the backdrop and never makes it see-through, and it still hides what lies behind: so
 two sets that share a place hand over by their params, not by fading. A hot white core only on the few things that matter; glow is small
 and falls off; threads crossing the subject stay darker than its lit side; colour lives in the mid tones. On a page the lens
-(`sets/lens.js`) adds glow, soft focus and grade: the picture must be right without it (`&lens=0`), since a headset has none.
+(the shared part `LENS`) adds glow, soft focus and grade: the picture must be right without it (`&lens=0`), since a headset has none.
 
 ## 5. The chapters: what is seen, and how each hands over
 
@@ -194,7 +193,7 @@ the cloud machine between two cuts (a Quest 3 takes about three times as long; "
 
 In a headset you move your head while the loading card stands there: 12 to 43 frames a second for ten seconds, 159 turns of the load over 8 ms, the longest 86
 (q3u, AR, 120 Hz). Now a turn of the load is 3.5 to 4.5 ms (`PACE.ms`) after each frame of the session, and nothing else of the story runs then. A page without
-a session keeps no frames and works 40 ms at a time, as every story does. The code: `engine/e7_app.js` (its functions), `engine/e2_scene.js` (their state).
+a session keeps no frames and works 40 ms at a time, as every story does. The code is shared (`tools/engine/SPEC.md`, "The film layer": `TURN`, `loadTurns`, `loadSend`, `loadFilm`); this story's own are `loadAlso` in `engine/e7_app.js` (its Earth, its map's names) and `TWIN_JOBS` and `DATA_FILES` in `engine/e2_scene.js`.
 
 - **Twins.** What a set's `prep` works out (most of the load's work; on the headset set 4, `dna`, alone 1.9 s: five generators of its own and the atoms' picture and geometries
   of `atp`) is worked out in up to three Workers. A twin runs this very program up to `const SETS_END` (`engine/e1_head.js`), with three.js; `TWIN_JOBS` says which

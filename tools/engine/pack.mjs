@@ -2,7 +2,7 @@
 // of every tools/engine/e*.js (all variants, name~2 ...) and the kit as the builds paste it, with assemble() from late.mjs
 // here, its source taken as it is (Function.prototype.toString), so the shell and Node put a story together with the same
 // text. engine.js sets HOST.engine = { api, parts, kit, assemble } and nothing else: no listener, no timer.
-// usage (from anywhere): node tools/engine/pack.mjs          -> writes engine.js (and globe-land.js, AWAY) at the app's root
+// usage (from anywhere): node tools/engine/pack.mjs          -> writes engine.js (and globe-land.js and film-layer.js, AWAY) at the app's root
 //                        node tools/engine/pack.mjs --check  -> exits 1 if one of them is out of date
 //                        node tools/engine/pack.mjs --keep   -> adds the names every packages/*/main.js takes to the kept
 //                                                               list (KEPT_FILE; tools/release.mjs runs it at each release)
@@ -14,7 +14,8 @@
 // loaded on demand (HOST.mods, 'engine'): a change to it, so to any tools/engine/e*.js or kit.js, is a release (a VERSION
 // bump in sw.js, then node tools/release.mjs, which stamps its fingerprint into index.html).
 // A few parts are kept out of engine.js, each set in a file of its own beside it (AWAY below; 7 December 2026: the globe's
-// land, globe-land.js, 133 KB of base64 that only the globe stories draw): the shell fetches such a file beside engine.js
+// land, globe-land.js, 133 KB of base64 that only the globe stories draw; 25 December 2026: the film layer, film-layer.js, 83 KB of
+// load, reader and lens that only the film stories run): the shell fetches such a file beside engine.js
 // only for a story whose //#use lines name one of its parts, and adds its parts to HOST.engine.parts (index.html's
 // HOST.mods, whose AWAY lists the same names: checked here). Written and checked with engine.js.
 import fs from 'fs';
@@ -36,8 +37,11 @@ export const ALIAS = {};
 // may be taken out by hand only when no released story ever named it (one added on dev and dropped before a release)
 export const KEPT_FILE = path.join(here, 'kept-names.json');
 // the parts kept out of engine.js, by the name of the shell's module (HOST.mods: HOST.<name>) that holds them: its file and
-// its parts by area. A part's name here is no other area's (the shell finds the file by the names on a story's //#use lines)
-export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } };
+// its parts by area. A part's name here is no other area's (the shell finds the file by the names on a story's //#use lines).
+// Few and large parts here: the shell looks for every one of these names in every story it opens, and none can ever be
+// renamed (contract(): an away part takes no alias)
+export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } },
+  filmLayer: { file: 'film-layer.js', parts: { e1_head: ['CARD', 'TURN', 'MODELS', 'LENS'], e7_app: ['loadTurns', 'loadSend', 'loadFilm'] } } };
 const isAway = (area, n) => Object.values(AWAY).some(m => (m.parts[area] || []).includes(n));
 // a part's name escaped, and the test of a //#use line naming it: index.html's HOST.mods has these two lines as they are
 // here (const esc = ...; const named = ...;), which drift() checks by their text (the smoke block engine also compares

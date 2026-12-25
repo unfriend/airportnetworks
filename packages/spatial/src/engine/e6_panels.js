@@ -55,7 +55,7 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   const i = X.sel, { sym, name, role, pCopies, pDeg } = NET;
   if (i < 0) {
     y += textBlock(ctx, 'Point at any protein in the cell and pull the trigger (or pinch) to see where it works and whom it meets there. Drag the cell to turn it, push the thumbstick to spin and zoom, hold the grip to move it (both grips: resize it).', x, y, W, 28, 41, VC.muted) + 22;
-    chipFlow(ctx, P, QUICK, x, y, W, bottom, c => `${c} ${NET.name[A(c)]}`, c => selectProtein(A(c)), 'quick:');
+    chipFlow(ctx, P, QUICK, x, y, W, bottom, quickName, c => selectProtein(A(c)), 'quick:');
     return;
   }
   const info = proteinInfo(i);
@@ -233,7 +233,7 @@ function drawFootX(ctx, P) {
     for (const [v, n, w] of opts) { vButton(ctx, P, name + ':' + v, x, y, w, 56, n, () => setView(name, v), { on: X[name] === v, px: 22 }); x += w + 8; }
     return x;
   };
-  seg(22, 'Color', 'color', [['place', 'Place', 110], ['multi', 'Addresses', 150], ['deg', 'Partners', 124], ['plain', 'Plain', 100]]);
+  seg(22, 'Colour', 'color', [['place', 'Place', 110], ['multi', 'Addresses', 150], ['deg', 'Partners', 124], ['plain', 'Plain', 100]]);
   let x = seg(96, 'Cell', 'cell', [['on', 'On', 80], ['faint', 'Faint', 100], ['off', 'Off', 80]]) + 22;
   ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Lines', x, 114); x += 64;
   const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, 0, 1.6); $('#rta').value = X.routes; };

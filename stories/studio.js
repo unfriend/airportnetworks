@@ -31865,7 +31865,8 @@ function drawFoot(ctx, P) {
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
     const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
-    if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
+    const sk = slidesOn() ? 'slides.on' : 'slides.off', sw = typeof T === 'function' ? T(sk) : sk;
+    if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, sw === sk ? 'Slideshow: ' + (slidesOn() ? 'on' : 'off') : sw, slideToggle, { on: slidesOn(), px: 20 });
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
     else { setFont(ctx, vfont(27, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
     rr(ctx, x0, ty, x1 - x0, 6, 3); ctx.fillStyle = 'rgba(160,178,202,0.28)'; ctx.fill();
@@ -31931,17 +31932,17 @@ const slideSig = () => (HOST.slides ? HOST.slides.sig() : '') + SLIDE.at;
 function slideDOM() {
   const row = $('#slides');
   if (!row || !HOST.slides) return;
-  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
+  const on = slidesOn(), k = on ? 'slides.on' : 'slides.off', w = typeof T === 'function' ? T(k) : k, s = SLIDE.at + '' + on + w, nb = $('#btnNext'), bar = $('#btnNextBar');
   if (row.dataset.s === s) return;
   row.dataset.s = s; row.hidden = false;
   nb.hidden = SLIDE.at < 0;
   if (bar) bar.hidden = SLIDE.at < 0;
   const b = $('#btnSlides');
-  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = w === k ? 'Slideshow: ' + (on ? 'on' : 'off') : w; b.setAttribute('aria-pressed', on ? 'true' : 'false');
   if (SLIDE.at < 0 || !nb.offsetParent) return;
-  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
-  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - r.top - parseFloat(cs.paddingTop) : 0);
-  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+  const p = $('#panel'), r = p.getBoundingClientRect(), over = row.getBoundingClientRect().bottom - (r.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+  const h = $('#story .ch.on h1, #story .ch.on h2'), q = h && h.getBoundingClientRect(), edge = r.top + p.clientTop + over;
+  if (over > 0) p.scrollTo({ top: p.scrollTop + over + (q && q.top < edge && q.bottom > edge ? q.bottom - edge + 4 : 0), behavior: 'smooth' });
 }
 const SFXQ = { cues: [], spans: [], hi: -1, t: 0, n: 0, log: [], quiet: 0 };
 const sfxCue = (t, name, set, at, o) => { SFXQ.cues.push({ t, n: Math.max(0.05, narrT(t)), name, set, at, o: o || {} }); };
@@ -32218,7 +32219,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '3a654695b8418bb9';
+const STUDIO_BUILD = 'a246cfcf21c423c5';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

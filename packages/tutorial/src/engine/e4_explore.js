@@ -5,7 +5,7 @@
 // point at. The ticks are this device's own (each person practises for themselves): kept in sessionStorage, never in
 // the room's state. The room shares the network's look, the marker it stands at and whether practice runs.
 const SCENES = [
-  ['guide', 'Practice', 'Seven small tasks. I nod when you get one.'],
+  ['guide', 'Practice', 'Seven small tasks'],
 ];
 const TABS = [['scenes', 'Practice']];
 const X = { tab: 'scenes', scene: 'guide', ctl: {}, t0: 0, turn: 'off' };
@@ -73,6 +73,13 @@ function taskWhy(i) {
 const taskName = i => (TASKS[i].id === 'move' && isAR() ? TASKS[i].ar : TASKS[i].name);
 const taskHint = i => (TASKS[i].id === 'move' && isAR() ? TASKS[i].arHint : !inXR() && TASKS[i].page ? TASKS[i].page : TASKS[i].hint);
 const taskCount = () => { let n = 0, d = 0; TASKS.forEach((T, i) => { if (!taskWhy(i)) { n++; if (PR.done[i]) d++; } }); return [d, n]; };
+// what the pane says over the tasks (page and headset): on a page, which of them can be done there at all
+const COUNTS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+function taskIntro() {
+  const [d, n] = taskCount(), k = TASKS.length;
+  return inXR() ? `${SCENES[0][2]}. I nod when you get one. ${d} of ${n} done.`
+    : `${SCENES[0][2]}: ${COUNTS[n]} you can do here, ${COUNTS[k - n]} need a headset. I nod when you get one. ${d} of ${n} done.`;
+}
 // a task done: a tick, the guide's nod and its tag (Task 3 of 7: done), a ping; all of them: its full turn and a wave
 function tick(id) {
   const i = TASKS.findIndex(T => T.id === id);
@@ -188,21 +195,21 @@ const markWords = () => (PR.mk < 0 ? 'At home' : `Marker ${PR.mk + 1} of 5`);
 function renderScenes() {
   const pane = $('#pane-scenes');
   if (!pane || !GL.sets.guide) return;
-  const sc = SCENES[0], s = GL.sets.guide, [d, n] = taskCount();
+  const sc = SCENES[0], s = GL.sets.guide;
   const rows = TASKS.map((T, i) => {
-    const why = taskWhy(i), done = PR.done[i] && !why;
-    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;${why ? 'opacity:0.45' : ''}"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700">${done ? '✓' : ''}</span>
-      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
+    const why = taskWhy(i), done = PR.done[i] && !why;   // (one that cannot be done here: its box pale and its words grey, still easy to read)
+    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700${why ? ';opacity:0.45' : ''}">${done ? '✓' : ''}</span>
+      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b${why ? ' style="font-weight:400;color:var(--muted)"' : ''}>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
   }).join('');
   const room = !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom());
-  pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(sc[2])} ${d} of ${n} done.</p>
+  pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(taskIntro())}</p>
     <ol style="list-style:none;padding:0;margin:0 0 14px">${rows}</ol>
     <div class="actions" style="display:flex;gap:8px;align-items:center;margin-bottom:14px" role="group" aria-label="Practice bar">
       <button class="btn" type="button" data-act="play" aria-label="${PR.run ? 'Pause' : 'Play'}">${PR.run ? 'Pause' : 'Play'}</button>
       <button class="btn" type="button" data-act="prev" aria-label="Previous marker">◀</button>
       <button class="btn" type="button" data-act="next" aria-label="Next marker">▶</button>
       <span style="color:var(--muted)">${markWords()}</span></div>
-    ${(s.controls || []).map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, nm]) => `<button type="button" data-ctl="${c.key}" data-v="${v}" aria-pressed="${ctlValue(X.scene, c) === v}"${ctlValue(X.scene, c) === v ? ' style="background:var(--cyan);color:#04131c"' : ''}>${esc(nm)}</button>`).join('')}</div>`).join('')}
+    ${(s.controls || []).map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, nm]) => `<button type="button" data-ctl="${c.key}" data-v="${v}" aria-pressed="${ctlValue(X.scene, c) === v}"${ctlValue(X.scene, c) === v ? ' style="background:var(--cyan);color:var(--panel-solid)"' : ''}>${esc(nm)}</button>`).join('')}</div>`).join('')}
     <div class="actions"><button class="btn primary" type="button" data-act="signal">Send a signal from the hub</button>
       <button class="btn" type="button" data-act="again">Start again</button>${room ? '' : '<button class="btn" type="button" data-act="airports">Start the airports story</button>'}</div>`;
 }

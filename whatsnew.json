@@ -1,9 +1,9 @@
 {
-  "version": "networks-v406",
+  "version": "networks-v407",
   "date": "2026-12-25",
   "new": [
     "Faster than the shark draws again in VR. Until now a headset in VR showed only black there; you now stand inside the school of fish, and later in the crowd at night. In passthrough it always worked.",
-    "Behind the scenes: fifteen of the newer 3D stories now share the app's own drawing loop, and seven share one card for the words, instead of a copy each. They look and play as before."
+    "Behind the scenes: sixteen of the newer 3D stories now share the app's own drawing loop, and seven share one card for the words, instead of a copy each. They look and play as before."
   ],
   "test": [
     "In VR, play Faster than the shark: at the start you stand inside the school, near the end in the snow among the people. Is the size right, is the ground at your feet, does the picture stay steady?",

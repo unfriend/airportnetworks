@@ -120,6 +120,17 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **What:** openings for "before drawing", "draw the picture" and "one more step while loading". Seven stories also share one film-style page card (`pageLook`, `cardFit`, `namesFit`; five of the seven are nearly line for line the same): bring it in as a second step.
 - **Done when:** the nine Blender stories outside the film group use the engine's `frame` and `init`, with unchanged pictures, and the watcher names any that do not.
 
+**Built on 25 December** (the same branch, networks-v407; `tools/engine/SPEC.md`, "The openings in frame and init" and "The film's page card").
+
+- **Five openings:** `frameView`, `frameSets`, `frameDraw`, `loadMore`, `PAGECARD`. A story states a few lines; the build asks for shell 407 where it does.
+- **Who takes what:** the nine Blender stories outside the film group take the engine's `frame` and `init`. The six film stories and dive3 take `frame`; their load waits for change 5. The card is one part for seven stories (cdk5live, micro3d, mutation3d, pass3d, pet3d, ovary3d, airports3d).
+- **Private copies left, all older stories:** `frame` in six (22 before), `init` in ten (19 before, six of these ten are film stories).
+- **Pictures:** 16 stories at eight moments, each beside a second untouched copy: the same but for the noise the untouched copies show too. In the pretend headset 75 of 75 frames the same (15 stories).
+- **The watcher:** after a change to a shared part, `reach.mjs` and `all.mjs` name the stories that keep their own copy (*not reached*).
+- **A fault found on the way (verified, on `dev` too): Faster than the shark drew nothing in VR.** Where you stand was a constant written after the story's `return`, so it was never set, and every frame threw. Mended, and the build now refuses such a line. Passthrough was always fine. Not yet worn.
+- **A fault of the test (on `dev` too):** the smoke block *engine* was red for nine stories, because a build's warnings were read as part of its program. Mended; the app was never affected.
+- One review (three small findings, all mended). Smoke blocks of all 17 stories green. Frame time in a headset: not measured.
+
 ### 5. One shared film layer
 
 - **Used today by** the six film stories; dive3 is where much of it came from and can stay apart.
@@ -127,6 +138,16 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **Extra reason:** the loader reaches into three.js's internals in seven stories, so the next three.js update has to be repeated in each.
 - **Order:** loader and model reader first, then the lens, then only the common core of the light. Each story keeps its own materials.
 - **Done when:** the six build from shared parts, still pictures match pixel for pixel at agreed moments, opening tests and smoke are green, and one headset run shows no slower frames.
+
+**First half built on 25 December** (the same branch, networks-v407; `tools/engine/SPEC.md`, "The film layer"): the paced load, the model reader and the lens. The light and the materials come next.
+
+- **Who takes what:** muscle, future, infection, soil3d and exposome3d take all seven parts; ovary3d takes the lens and the one way into three.js's internals. Its load asks for one program at a time and its reader answers questions: another design, kept.
+- **Where it lives:** `film-layer.js` (83,625 bytes, 29,696 zipped), fetched beside `engine.js` only for a story that names a part of it. The first film story opened fetches about 10 KB more (zipped), each one after it about 19 KB less. The stories' sources lost 4,892 lines; the engine gained 908.
+- **three.js's internals:** one place in place of six.
+- **Pictures:** six story moments in six stories the same pixel for pixel, on a page and in the pretend headset. In explore mode the pretend clock runs a little differently; an untouched copy given the same shift differs from itself as much.
+- **The load:** the same steps in the same order; the opening tests are green in all five (muscle's was red in 2 of 4 runs before, on a busy machine).
+- **soil3d's red step** is not the loader's: it is the first picture after the load, when the software card builds its programs in one go (3.8 to 5.3 s, before and after alike).
+- One review (nothing high or medium, two gaps in the tests, both closed). **Not measured in a headset**, which this change's "done when" asks for.
 
 #### Are materials shared already, and what else could be? (asked by the owner after reading)
 

@@ -4286,7 +4286,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane" id="pane-endo" role="tabpanel"></div>
     <div class="pane" id="pane-genes" role="tabpanel">
-      ${searchBox('Search a gene of the module, or a cell part', 'Search genes')}
+      ${searchBox('Search a gene, or a cell part', 'Search genes')}
       <div id="ginfo"></div>
     </div>
     <div class="pane" id="pane-method" role="tabpanel"></div>

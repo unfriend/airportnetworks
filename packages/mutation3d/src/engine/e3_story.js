@@ -2,9 +2,19 @@
 // The story's content: how far back a view stands on a phone, the numbers it quotes and each chapter's words. The rest is shared (the group
 // @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and the timed changes are data: timeline.json in this
 // folder; the words are data too: text.json, each line's spoken words beside it (<line>.say). The sets are listed once, in build.mjs.
-//#use @story-std
-// how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = {};
+//#use @story-std -labelPos
+// how much further back a view stands on a phone held upright: { set: { view: factor } } (over: all three dishes, the outer two whole)
+const NARROW = { fields: { over: 1.14 } };
+// On a page a dish's name stands under the middle of its own dish (its point: the rim's nearest to you): placeLabels writes a name 9 px to the right of its point, so the point
+// goes that and half the name to the left. In a headset as everywhere
+const UNDER = { fields: ['f1', 'f2', 'f3'] }, RIM = .78, _lm = new THREE.Matrix4(), _lc = new THREE.Vector3();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at), mid = !XR.on && L.el && UNDER[L.set] && UNDER[L.set].includes(L.at); out.set(p[0], p[1], p[2] - (mid ? .72 : 0)).applyMatrix4(GL.sets[L.set].group.matrix);
+  if (!mid) return out;
+  if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+  _lm.copy(GL.world.matrixWorld).invert(); _lc.copy(GL.camera.position).applyMatrix4(_lm).sub(out).setY(0).setLength(RIM); out.add(_lc); _lm.copy(GL.world.matrixWorld); out.applyMatrix4(_lm).project(GL.camera); if (out.z < 1) out.x -= (L.w + 18) / window.innerWidth;
+  return out.unproject(GL.camera).applyMatrix4(_lm.invert());
+}
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 // the maths (MMATH, packages/mutation/src/sets/mmath.js) on the story's example rule, and the poster's numbers (MUT_DATA): looked up here, never typed into the text
 const MM = MMATH, MD = MUT_DATA, RULE = Math.max(0, MM.MODELS.findIndex(m => m.key === MM.DEFAULT));

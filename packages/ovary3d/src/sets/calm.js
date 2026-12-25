@@ -76,6 +76,7 @@ function* loadSet(k) {
 const calmParts = make => { const f = K => { const g = make(K); for (;;) { const r = g.next(); if (r.done) return r.value; } }; f.parts = make; return f; };
 const calmMats = root => { const L = new Map(); root.traverse(o => { if (o.material) for (const m of [].concat(o.material, o.userData && Array.isArray(o.userData.alt) ? o.userData.alt : [])) if (m && m.isMaterial) L.set(m, o); }); return L; };
 // ---- to the card, before anything shows ----
+// (what this leans on inside three.js: the list at the part CARD, tools/engine/e1_head.js)
 // All a set draws with goes to the card in the load, so its first frame has only drawing to do: its programs asked for, never waited for (in a session from its first second on, one at a
 // time: askTurn), its numbers (at most SEND_MB a frame) and its pictures, a strip at a time; and at the end each thing drawn once with each of its materials (userData.alt: the others it
 // may take), unseen, into a target of its own, when its program is ready: the first use of a program costs a frame's time too, and at most one is first used in a frame.
@@ -98,7 +99,7 @@ function sendAsk({ o, m }) {
   const r = GL.renderer, hid = [], sc = SEND.sc = SEND.sc || new THREE.Scene();
   sc.children = GL.scene.children.filter(x => x.isLight).concat({ traverse: f => {
     const m0 = o.material; o.material = m; try { f(o); } finally { o.material = m0; }
-    const q = r.properties.get(m).currentProgram; if (q && q.getUniforms) { hid.push([q, q.getUniforms]); q.getUniforms = null; }
+    const q = CARD.prog(r, m); if (q && q.getUniforms) { hid.push([q, q.getUniforms]); q.getUniforms = null; }
   }, traverseVisible() {} });
   try { r.compile(sc, GL.camera); } catch (e) { /* made at its first use instead */ } finally { sc.children = []; for (const [q, f] of hid) q.getUniforms = f; }
 }
@@ -158,7 +159,7 @@ function askTurn() {
     const p = A.q.splice(i, 1)[0], ms = askCost(p); if (p.v) A.texts--;
     const n = r.info.programs.length, m = p.m || askOwn(p); sendAsk(p.m ? p : { o: A.o, m }); if (p.o) SEND.draw.push(p); if (r.info.programs.length === n) continue;   // (it was there already)
     const gl = r.getContext(), ext = r.extensions.has('KHR_parallel_shader_compile'), sync = !ext && gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush();
-    A.went = performance.now(); A.cur = { q: r.properties.get(m).currentProgram, ms, t0: performance.now(), at: 0, lost: 0, ext, sync }; return true;
+    A.went = performance.now(); A.cur = { q: CARD.prog(r, m), ms, t0: performance.now(), at: 0, lost: 0, ext, sync }; return true;
   }
   return false;
 }
@@ -201,7 +202,7 @@ function* sendPicture(t) {
   // Told that they come one by one it makes room for them and leaves them alone; they are made below, once the picture is in)
   const small = t.generateMipmaps, had = t.mipmaps; if (small) { t.mipmaps = []; for (let w = im.width, h = im.height, z = t.isData3DTexture ? deep : 1; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1), z = Math.max(1, z >> 1)) { t.mipmaps.push({ width: w, height: h, depth: z }); if (w * h * z === 1) break; } t.generateMipmaps = false; }
   t.source.dataReady = false; try { r.initTexture(t); } finally { t.source.dataReady = true; t.mipmaps = had; t.generateMipmaps = small; }
-  const x = r.properties.get(t).__webglTexture, set = (align, skip) => { S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, align); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, skip); }; yield LOAD_REST;
+  const x = CARD.pic(r, t), set = (align, skip) => { S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, align); S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, skip); }; yield LOAD_REST;
   for (let z = 0; z < deep; z++) for (let y = 0; y < im.height; y += rows) {
     const n = Math.min(rows, im.height - y); S.bindTexture(T, x);
     if (d) { const part = d.subarray(B * im.width * (y + im.height * z), B * im.width * (y + n + im.height * z)); set(B, 0); if (T === gl.TEXTURE_2D) gl.texSubImage2D(T, 0, 0, y, im.width, n, F, gl.UNSIGNED_BYTE, part); else gl.texSubImage3D(T, 0, 0, y, z, im.width, n, 1, F, gl.UNSIGNED_BYTE, part); }
@@ -216,9 +217,9 @@ function* loadFirst() {
   const r = GL.renderer, seen = new Set(), t0 = performance.now(); let n = 0, left = () => SEND.draw.length + ASK.q.length + (ASK.cur ? 1 : 0);
   while (left()) {
     if (!HOST.session) yield* askRest();
-    const ready = p => { const q = r.properties.get(p.m).currentProgram; return !q || !q.isReady || q.isReady(); };
+    const ready = p => { const q = CARD.prog(r, p.m); return !q || !q.isReady || q.isReady(); };
     let i = ASK.cur ? -1 : SEND.draw.findIndex(ready); if (i < 0) { if (loadPaced() ? left() && !(SEND.draw.length && !ASK.q.length && !ASK.cur && performance.now() - t0 > 20000) : performance.now() - t0 < 8000) { yield LOAD_WAIT; continue; } i = 0; if (!SEND.draw.length) break; }
-    const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = r.properties.get(m).currentProgram, fresh = !!q && !seen.has(q); if (q) seen.add(q);
+    const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(r, m), fresh = !!q && !seen.has(q); if (q) seen.add(q);
     if (fresh && askWords(q)) yield LOAD_REST;
     const Kind = o.isPoints ? THREE.Points : o.isLineSegments ? THREE.LineSegments : o.isLine ? THREE.Line : o.isSprite ? THREE.Sprite : THREE.Mesh, st = Kind === THREE.Sprite ? new Kind(m) : new Kind(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount;
     st.frustumCulled = false; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);

@@ -2,8 +2,9 @@
 // Focus mode on a page (the owner, 2 November 2026: "on a mobile device, phone as well as the ipad it needs less of the
 // ui, maybe just a small bar and subtitles so the main focus is on the 3d models"): the story's 3D on its own between a
 // slim bar at the top (the story's title, Stories, Shared and More: the mode button, AR, VR and Install where the bar has
-// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
-// timeline along its top edge, Next at a slideshow stop, Sound, Text), the narration's words in a strip just above the
+// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows, a thin timeline along
+// its top edge, Next at a slideshow stop, Sound, Text: no chapter's name, the owner, 25 December 2026, which was cut to a
+// few letters there; the timeline still says it to a screen reader), the narration's words in a strip just above the
 // foot bar (the headsets' own captions: shared.js, HOST.collab.caption) and each chapter's title for about 3 s as it
 // starts (played into or jumped to). Text brings the story's panel back as it is (a phone's bottom sheet, a wide screen's
 // side panel); in explore mode the view controls stay in the foot bar and Controls pulls the panes up in a drawer (at
@@ -78,20 +79,33 @@ HOST.focus = (function () {
     check();
   }
   function text(open) {
+    const was = F.text;
     F.text = !!open && F.on && !exploring();
     check();
-    if (F.text) requestAnimationFrame(reveal);
+    if (F.text && !was) reveal();
   }
-  function drawer(open) { F.drawer = !!open && F.on && exploring(); check(); }
-  // Text opened mid-chapter: the latest line shown in sight, as the stories keep it on a short panel
+  // (Controls: from the top each time, not where the story's text or the last tab had been left)
+  function drawer(open) { const was = F.drawer; F.drawer = !!open && F.on && exploring(); check(); if (F.drawer && !was) el('panel').scrollTop = 0; }
+  // Text opened: from the panel's top (a chapter that began while it was hidden could not put it there), then on only as
+  // far as the latest line on show needs, as the stories keep it on a short panel (updateStoryDOM): never for the small
+  // print, which shows from the chapter's start below the room kept for the lines to come, and the chapter's heading whole
+  // or out of sight, never cut, below what a story holds at the panel's top (the zoom stories' read-out)
   function reveal() {
     const p = el('panel'), on = p.querySelector('#story .ch.on');
-    if (!F.text || !on) return;
+    p.scrollTop = 0;
+    if (!on) return;
     let last = null;
-    for (const e of on.querySelectorAll('[data-at]')) if (e.style.visibility === 'visible') last = e;
-    if (!last) { p.scrollTop = 0; return; }
-    const over = last.getBoundingClientRect().bottom - (p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0));
-    if (over > 0) p.scrollTop += over;
+    for (const e of on.querySelectorAll('[data-at]')) if (e.style.visibility === 'visible' && !e.closest('.credits') && e.getClientRects().length) last = e;
+    if (!last) return;
+    const px = v => parseFloat(v) || 0, r = p.getBoundingClientRect(), cs = getComputedStyle(p), l = last.getBoundingClientRect(), h = on.querySelector('h1, h2'), q = h && h.getBoundingClientRect();
+    let top = r.top + p.clientTop;
+    for (const e of p.children) { const s = getComputedStyle(e); if (s.position === 'sticky' && e.offsetHeight) top += px(cs.paddingTop) + px(s.top) + e.offsetHeight; }
+    let to = Math.min(l.bottom - r.bottom + px(cs.paddingBottom), l.top - top - 6);   // (a line taller than the panel: from its start)
+    if (to <= 0) return;
+    const cut = y => q && q.top - y < top && q.bottom - y > top;
+    if (cut(to)) to = q.bottom - top + 4;
+    p.scrollTop = to;
+    if (cut(p.scrollTop)) p.scrollTop = Math.max(0, q.top - top - 6);   // (nothing below to scroll it out of sight: whole)
   }
   // More (focus mode's, and a narrow top bar's: HOST.handheld): what the top bar has no room for now (the mode button
   // stays there on a wide screen), then Full screen where the browser has it, Focus view in a story (the Stories
@@ -102,7 +116,7 @@ HOST.focus = (function () {
     if (!open) { if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } return; }
     m.textContent = '';
     const add = (label, data) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; Object.assign(x.dataset, data); m.appendChild(x); return x; };
-    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking));   // (Narration in words here, an icon in the foot bar)
+    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking) && !(x.id === 'btnMode' && !HOST.cur));   // (Narration in words here, an icon in the foot bar; the mode button only with a story open, on show or behind the Stories screen)
     for (const x of left) add(x.textContent, { for: x.id });
     const hh = HOST.handheld, more = [];
     if (hh && hh.fsOK()) more.push([hh.fsOn() ? 'Exit full screen' : 'Full screen', { full: '1' }, hh.fsOn()]);
@@ -172,7 +186,6 @@ HOST.focus = (function () {
     check();
     const A = app(), picking = HOST.picking, story = !!A && A.mode === 'story' && built();
     const ch = story ? chapters() : null, i = ch ? chAt(ch, +A.t || 0) : -1, on = !!ch && value() && !document.hidden;
-    if (ch) { const n = el('fcName'), name = String(ch[i].name || ''); if (n.textContent !== name) n.textContent = name; }
     // a chapter's title as it starts: played into, jumped to, or a story begun from the Stories screen (kept while the
     // story is out of view or swapped in place, so the same chapter after a live update or explore mode shows none)
     const k = ch ? HOST.curKey + ':' + ch[i].key : '';
@@ -247,7 +260,7 @@ HOST.focus = (function () {
 // coarse pointer and a screen whose smaller side is at most 1100 px, never a headset's browser.
 //  - The top bar fits the screen (fit, on any page): under 700 px wide (#top.slim) short labels (AR, VR) and the mode
 //    button and Install in More (focus mode's ⋯, #top.more); then, only while the bar still has no room (its buttons are
-//    never squeezed, and the title keeps 72 px or its own width): VR goes to More, the bar tightens its spacing
+//    never squeezed, and the title keeps 72 px or its own width; the line beside it shows whole or not at all, .short): VR goes to More, the bar tightens its spacing
 //    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Narration, Shared and AR go to More (#top .ovf).
 //    A wide screen's bar as ever.
 //  - AR where the phone or tablet has it (isSessionSupported('immersive-ar'): Android's Chrome with ARCore; never an
@@ -333,7 +346,7 @@ HOST.handheld = (function () {
   function fit() {
     const slim = innerWidth < 700, fcs = body.classList.contains('focus') && !body.classList.contains('picking');
     top.classList.toggle('slim', slim);
-    top.classList.remove('sndico', 'tight');
+    top.classList.remove('sndico', 'tight'); brand.classList.remove('short');
     for (const b of top.querySelectorAll('.ovf')) b.classList.remove('ovf');
     if (slim) for (const id of ['btnMode', 'btnInstall']) el(id).classList.add('ovf');
     top.classList.toggle('more', slim || fcs);
@@ -341,6 +354,7 @@ HOST.handheld = (function () {
       top.classList.add('more');
       for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnVoice').classList.add('ovf'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
     }
+    brand.classList.toggle('short', brand.scrollWidth > brand.clientWidth + 0.5);   // (the line beside the title: whole, or left out)
     if (watch) watch.takeRecords();   // (its own changes)
     if (HOST.focus && HOST.focus.check) HOST.focus.check();   // (More closed once the bar has room: focus mode's check, v218 no longer every frame)
   }

@@ -1954,10 +1954,13 @@ const SET_ORDER = ['copy', 'tree', 'needles', 'rule', 'machine', 'stem', 'fields
 // (SET_ORDER, the sets in the order the story shows them: the build writes it from build.mjs's list, unless the story
 // declares its own; tools/engine/SPEC.md, "One list of sets")
 // on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
-//#use STRIP_FIT frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
+//#use STRIP_FIT frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after it, what the
 // frame does with this story's light (sets/look.js, LK) and lens (sets/lens.js, LENS): engine/e7_app.js calls it.
+// how much further back a view stands on a narrow screen (as the engine has it: GL.nf, NARROW); on a phone held sideways three quarters of the way the page's fit asks for,
+// which leaves the top bar, a title and two lines of subtitles their own room and the scene a third of the height
+const narrowK = () => ((GL.wide && !GL.bare) ? 1 : GL.bare && window.innerHeight < 500 && GL.aspect > 1 ? .76 : GL.nf > 1 ? 1 + (GL.nf - 1) * clamp((1 - (GL.aspect || 1)) / 0.5, 0, 1) : 1);
 // (every set stands alone)
 const FRAME = {};
 const LOOK = { on: false, focus: 3.5, o: { linear: false, half: 400, exp: 1 }, v: new THREE.Vector3(), w: new THREE.Vector3(), sz: new THREE.Vector2() };
@@ -2003,10 +2006,20 @@ const SIGHT = { q: null, rt: null, cam: null, off: false, sc: null,
 //#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-// how much further back a view stands on a phone held upright: { set: { view: factor } }
-const NARROW = {};
+// how much further back a view stands on a phone held upright: { set: { view: factor } } (over: all three dishes, the outer two whole)
+const NARROW = { fields: { over: 1.14 } };
+// On a page a dish's name stands under the middle of its own dish (its point: the rim's nearest to you): placeLabels writes a name 9 px to the right of its point, so the point
+// goes that and half the name to the left. In a headset as everywhere
+const UNDER = { fields: ['f1', 'f2', 'f3'] }, RIM = .78, _lm = new THREE.Matrix4(), _lc = new THREE.Vector3();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at), mid = !XR.on && L.el && UNDER[L.set] && UNDER[L.set].includes(L.at); out.set(p[0], p[1], p[2] - (mid ? .72 : 0)).applyMatrix4(GL.sets[L.set].group.matrix);
+  if (!mid) return out;
+  if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+  _lm.copy(GL.world.matrixWorld).invert(); _lc.copy(GL.camera.position).applyMatrix4(_lm).sub(out).setY(0).setLength(RIM); out.add(_lc); _lm.copy(GL.world.matrixWorld); out.applyMatrix4(_lm).project(GL.camera); if (out.z < 1) out.x -= (L.w + 18) / window.innerWidth;
+  return out.unproject(GL.camera).applyMatrix4(_lm.invert());
+}
 const CYAN = '#46d9ff', AMBER = '#ffb43b', MAGENTA = '#ff5ad9';
 // the maths (MMATH, packages/mutation/src/sets/mmath.js) on the story's example rule, and the poster's numbers (MUT_DATA): looked up here, never typed into the text
 const MM = MMATH, MD = MUT_DATA, RULE = Math.max(0, MM.MODELS.findIndex(m => m.key === MM.DEFAULT));

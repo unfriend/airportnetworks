@@ -442,7 +442,7 @@ vec2 wobble(float x, float q) { return vec2(100.0 * (sin(x / 9000.0 + 6.283 * q)
     for (let i = 0; i < N; i++) { const e = ix[i]; p[3 * i] = P[3 * e]; p[3 * i + 1] = P[3 * e + 1]; p[3 * i + 2] = P[3 * e + 2]; if (!G[e]) stay++; s[4 * i] = G[e] ? Math.max(1, Math.min(255, Math.round(255 * (G[e] - F.lo) / F.span))) : 0; s[4 * i + 1] = 255 * Q[3 * e + 2]; s[4 * i + 2] = 255 * Q[3 * e]; s[4 * i + 3] = 255 * Q[3 * e + 1]; go[i] = rank(e); if (i % 4000 === 0) yield 0; }
     return { p, s, go, stay, back };
   }, litJob = MODELS.away('head/lights', lightsOf);
-  // (both are made beside the page's own thread, in the twin: engine/e2_scene.js)
+  // (both are made beside the page's own thread, in the twin: the film layer, loadTwins)
   const atomJob = MODELS.away('head/atoms', atomsOf), got = {}, jobs = {}, made = (k, make, ms) => { if (got[k]) return got[k]; jobs[k] = jobs[k] || make(); const t0 = performance.now(); while (performance.now() - t0 < ms) { const r = jobs[k].next(); if (r.done) { got[k] = r.value; return got[k]; } } return null; };
   SETS.head.atoms = () => { let r; while (!(r = made('atoms', atomJob, 50))); return r; }; SETS.head.lights = () => { let r; while (!(r = made('lights', litJob, 50))); return r; }; SETS.head.heavy = true;
   SETS.head.deep = () => MODELS.meta('head').atlas.size[2] + TILE + 2; SETS.head.tile = () => new THREE.Vector4(1, 1, MODELS.meta('head').atlas.size[2] + 1, TILE);

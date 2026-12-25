@@ -97,13 +97,14 @@ function setLang(l, keep = true) {
   // snapshot of the story's own words is taken again whenever there is one, the editor's model, even with none applied)
   const A = ARR.A, o = ARR.o;
   if (o && A) CH.forEach((c, i) => { c.a = o.ch[i][0]; c.b = o.ch[i][1]; });
-  buildStoryDOM(); relabel(); trackHTML();
+  buildStoryDOM(); relabel(); trackHTML(); lastTick = -1;   // (the timeline's marks and words again)
   if (o) { arrSnapItems(o); o.labels.forEach((L, i) => { L.T = Object.assign(arrText(ST.labels[i].el), { L: ST.labels[i] }); }); ARR.tx = []; if (A) arrApply(A); }
   for (const L of LBL.sets) { L.tx = ''; labelText(L); }
   if (XR.tip) { dropSprite(XR.tip); XR.tip = null; XR.tipI = -1; }
   exploreHTML();
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
   audioLang();   // (the narration in this language)
+  HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: words below)
 }
 
 //#use lastNow EXV
@@ -234,6 +235,8 @@ return {
   // (plan row PL) its two languages, each named in itself, for the headset menu's buttons once it is built (the shell has
   // no pass-only code); the language stays this device's (setLang keeps it in passLang), never in a room's state
   langs: () => (LOAD.done ? { list: [['en', 'English'], ['de', 'Deutsch']], on: LANG, set: setLang } : null),
+  // its name for the page's top bar and the browser's tab in German (in English story.json's own words)
+  words: () => (de() ? { page: T('title') + ' ' + T('lede'), brand: T('title'), sub: T('lede') } : null),
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the explore panes; the school's swim and the

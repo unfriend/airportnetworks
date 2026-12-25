@@ -256,7 +256,7 @@ function drawFootX(ctx, P) {
     for (const [v, n, w] of opts) { vButton(ctx, P, name + ':' + v, x, y, w, 56, n, () => setView(name, v), { on: X[name] === v, px: 22 }); x += w + 8; }
     return x;
   };
-  seg(22, 'Color', 'color', [['plain', 'Plain', 104], ['deg', 'Partners', 120], ['btw', 'Betweenness', 176], ['comm', 'Module', 130]]);
+  seg(22, 'Colour', 'color', [['plain', 'Plain', 104], ['deg', 'Partners', 120], ['btw', 'Betweenness', 176], ['comm', 'Module', 130]]);
   let x = seg(96, 'Pillars', 'pillars', [['off', 'Off', 80], ['deg', 'Partners', 120], ['btw', 'Betweenness', 176]]) + 22;
   ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Lines', x, 114); x += 64;
   const setRoutes = v => { X.routes = clamp(Math.round(v * 20) / 20, 0, 1.6); $('#rta').value = X.routes; };

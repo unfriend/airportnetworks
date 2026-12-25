@@ -4136,8 +4136,8 @@ SETS.cell = function (K) {
   const lab = (at, cls, en, de, alpha, bold) => ({ text: () => [bold || at.split('@')[0], T(en, de)], at, cls, alpha });
   const mv = (S, k) => S['cell_' + k];
   const labels = [
-    // the organelles, as they appear
-    ...ORG_KEYS.map((k, i) => ({ text: () => [orgName(i), ''], at: 'org_' + k, cls: '', alpha: S => K.prog(S.cell_org - i, 0.4, 1) * K.prog(S.cell_names, 0.5, 1) })),
+    // the organelles, as they appear (on a phone, where the cell is small, only the four the words need: the rest are minor)
+    ...ORG_KEYS.map((k, i) => ({ text: () => [orgName(i), ''], at: 'org_' + k, cls: '', minor: !['pm', 'nuc', 'golgi', 'mito'].includes(k), alpha: S => K.prog(S.cell_org - i, 0.4, 1) * K.prog(S.cell_names, 0.5, 1) })),
     // two proteins meet, and the growth signal passes from hand to hand into the nucleus
     lab('EGF', 'tl', 'growth signal', 'Wachstumssignal', S => Math.max(K.prog(S.cell_ex, 0.2, 0.6), K.prog(S.cell_path, 0.05, 0.4) * S.cell_path_a)),
     lab('EGFR@pm', 'tl', 'receptor', 'Rezeptor', S => Math.max(K.prog(S.cell_ex, 0.5, 0.9), K.prog(S.cell_path, 0.8, 1) * S.cell_path_a), 'EGFR'),
@@ -4437,8 +4437,8 @@ function inFish(p) { GL.world.updateMatrixWorld(true); return p.clone().applyMat
 // {1} ... are filled in). The sets keep their own words the same way (their setLang). The language is per device:
 // German when the device's language is, else English; a choice on the switch (EN | DE, on the story panel and in the
 // explore panes, page and headset) is kept in localStorage (passLang); #pass&lang=de or &lang=en in a link sets it.
-// It is never shared in a room: each person reads their own. The shell's own words (top bar, Stories screen, menu)
-// stay English. British English; German plain and natural for a 12-year-old ("du").
+// It is never shared in a room: each person reads their own. The shell's own words (the top
+// bar's buttons, Stories screen, menu) stay English; the story's name in the bar is its own (words, e7_app). British English; German plain and natural for a 12-year-old ("du").
 const LANGS = ['en', 'de'];
 let LANG = (() => {
   const h = new URLSearchParams(location.hash.slice(1)).get('lang');
@@ -4459,6 +4459,8 @@ const STR = {
   // ------------------------------------------------------------------ the story's name and its chapters
   'title': ['Pass it on', 'Weitersagen!'],
   'lede': ['How warnings, viruses and signals spread', 'Wie sich Warnungen, Viren und Signale ausbreiten'],
+  'slides.on': ['Slideshow: on', 'Diashow: an'],   // (the switch at the story's foot, page and headset)
+  'slides.off': ['Slideshow: off', 'Diashow: aus'],
   'ch.fish': ['The school', 'Der Schwarm'],
   'ch.watch': ['Who watches whom', 'Wer sieht wen'],   // (timeline names: short, so the German ones fit the bar)
   'ch.links': ['Other links', 'Andere Links'],
@@ -5999,13 +6001,14 @@ function setLang(l, keep = true) {
   // snapshot of the story's own words is taken again whenever there is one, the editor's model, even with none applied)
   const A = ARR.A, o = ARR.o;
   if (o && A) CH.forEach((c, i) => { c.a = o.ch[i][0]; c.b = o.ch[i][1]; });
-  buildStoryDOM(); relabel(); trackHTML();
+  buildStoryDOM(); relabel(); trackHTML(); lastTick = -1;   // (the timeline's marks and words again)
   if (o) { arrSnapItems(o); o.labels.forEach((L, i) => { L.T = Object.assign(arrText(ST.labels[i].el), { L: ST.labels[i] }); }); ARR.tx = []; if (A) arrApply(A); }
   for (const L of LBL.sets) { L.tx = ''; labelText(L); }
   if (XR.tip) { dropSprite(XR.tip); XR.tip = null; XR.tipI = -1; }
   exploreHTML();
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
   audioLang();   // (the narration in this language)
+  HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: words below)
 }
 
 //#use lastNow EXV
@@ -6136,6 +6139,8 @@ return {
   // (plan row PL) its two languages, each named in itself, for the headset menu's buttons once it is built (the shell has
   // no pass-only code); the language stays this device's (setLang keeps it in passLang), never in a room's state
   langs: () => (LOAD.done ? { list: [['en', 'English'], ['de', 'Deutsch']], on: LANG, set: setLang } : null),
+  // its name for the page's top bar and the browser's tab in German (in English story.json's own words)
+  words: () => (de() ? { page: T('title') + ' ' + T('lede'), brand: T('title'), sub: T('lede') } : null),
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the explore panes; the school's swim and the

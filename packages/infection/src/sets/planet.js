@@ -213,7 +213,7 @@ void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i}
     if (++bk.f < 6) return false;
     q.geometry.dispose(); m.dispose(); t.dispose(); for (const b of [].concat(t.image)) if (b && b.close) b.close(); L.tex[n] = rt.texture; L.rts.push(rt); bk = null; return true;
   };
-  // the noise, the ground's mesh and its squares: numbers alone, so in the app a twin works them out (MODELS.away, sets/models.js; it has no graphics card)
+  // the noise, the ground's mesh and its squares: numbers alone, so in the app a twin works them out (MODELS.away, the film layer; it has no graphics card)
   function* land() { let b = null; take('ground.bin', r => r.arrayBuffer().then(unzip).then(x => { b = x; }), true); while (!volStep(4)) yield; while (!here()) yield 'wait'; L.ground = b; mesh(); yield; while (!grid(4)) yield; return { vol: L.vol, mesh: L.mesh, grid: L.grid }; }
   let lander = null; const landed = ms => {
     if (MODELS.due('globe')) return false; lander = lander || MODELS.away('planet/land', land)(); const end = performance.now() + ms;

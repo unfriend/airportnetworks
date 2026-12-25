@@ -48,7 +48,6 @@
   "fcHandle": "html",
   "fcMenu": "html",
   "fcMore": "html",
-  "fcName": "html",
   "fcNext": "html",
   "fcPrev": "html",
   "fcSound": "html",
@@ -529,7 +528,7 @@
   "__collabLog": "array"
  },
  "format": "networks-80",
- "shellFloor": 398,
+ "shellFloor": 407,
  "three": "187",
  "entryFields": [
   "api",

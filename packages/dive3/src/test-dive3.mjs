@@ -31,7 +31,7 @@
 //                 those, which load(Z) must say too. --no-browser: load(Z)'s word is taken for all of it
 //   L AR          a headset's AR: no backdrop, the medium's alpha on (uMed.w 1), the scale's shade darker; VR the other way round;
 //                 only the levels that may be cut are (the lobule rides, cell to chromatin capped; the liver's skin opens and is cut by nothing); the
-//                 slab's numbers in order; the sky keeps the outdoors' light down to the opening; and the frame in e7_app.js is the engine's own but for its one line
+//                 slab's numbers in order; the sky keeps the outdoors' light down to the opening; and the frame is the engine's own, the lens in its frameDraw
 //   M costs       no material costs a pixel more than D3.limit allows
 //   N the curve   the output's line is word for word the same in look.js, lens.js and shot.mjs
 //   O opening     no piece of a scene's build (from one yield to the next) runs longer than 8 ms here, the best of up to three goes, since a
@@ -483,13 +483,11 @@ if (want('L')) {
   const MAY = { lobule: ['ride', 'cap'], cell: ['cap'], nucleus: ['cap'], chromatin: ['cap'] }, cutBad = [], used = {};
   for (const k of CHAIN) sets[k].group.traverse(o => { const d = isDraw(o) && o.material.userData && o.material.userData.d3; if (!d) return; if (d.cut && d.cut !== 'none') { (used[k] = used[k] || new Set()).add(d.cut); if (!(MAY[k] || []).includes(d.cut)) cutBad.push(`${k} ${o.name}: ${d.cut}`); } });
   check('L cuts', !cutBad.length, cutBad.length ? `cut where nothing may be: ${some(cutBad)}` : Object.entries(used).map(([k, s]) => `${k} ${[...s].join('+')}`).join(', '));
-  // the frame: the engine's part, but for the lens's line
-  const eng = fs.readFileSync(path.join(root, 'tools', 'engine', 'e7_app.js'), 'utf8'), ours = fs.readFileSync(path.join(here, 'engine', 'e7_app.js'), 'utf8');
-  const fn = s => { const i = s.search(/^function frame\(now, xrFrame\) \{$/m); return s.slice(i, s.indexOf('\n}\n', i) + 3).split('\n'); }, part = eng.slice(eng.indexOf('//#part frame\n')), a = fn(part), b = fn(ours);
-  const mine = b.filter(l => !a.includes(l)), gone = a.filter(l => !b.includes(l)), LINE = 'if (GL.renderer.xr.isPresenting || !LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, tSet, dt)) GL.renderer.render(GL.scene, GL.camera);';
+  // the frame: the engine's part, this story's lens stated in its opening
+  const ours = fs.readFileSync(path.join(here, 'engine', 'e7_app.js'), 'utf8'), LINE = 'function frameDraw(S, t, dt) { return !GL.renderer.xr.isPresenting && LENS.draw(GL.renderer, GL.scene, GL.camera, DIVE.z, t, dt); }';
   const end = ours.slice(ours.indexOf('\n  dispose() {'));
   check('L leaving', /\n  dispose\(\) \{/.test(ours) && end.indexOf('FORMS.dispose()') > end.indexOf('GL.scene.traverse') && end.includes('askEnd()'), 'the story\'s dispose lets the models\' pictures and files go, after the scene');
-  check('L frame', gone.length === 1 && gone[0].trim() === 'GL.renderer.render(GL.scene, GL.camera);' && mine.filter(l => !/^\s*\/\//.test(l)).length === 1 && mine.some(l => l.trim() === LINE), gone.length === 1 ? 'the engine\'s frame, its one render line replaced by the lens\'s, which has the sets\' time' : `the engine's frame has changed: ${gone.length} lines are not in ours (${some(gone.map(l => l.trim().slice(0, 80)), 3)})`);
+  check('L frame', /^\/\/#use (?:.* )?frame(?: |$)/m.test(ours) && !/^function frame\(/m.test(ours) && ours.split('\n').includes(LINE), 'the engine\'s own frame, and the lens in its frameDraw with the sets\' time: on a page only');
 }
 
 // ------------------------------------------------------------------------------------------------ Q around --

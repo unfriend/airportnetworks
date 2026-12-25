@@ -156,7 +156,7 @@ const SKYLINE = (() => {
       if (l >= 0) col[l + 3] = 255 * (hi - Math.floor(hi)); for (; row < MH; row++) { const k = 4 * (row * MW + i); for (let e = 0; e < 4; e++) { if (e < 3 && l >= 0) col[k + e] = col[l + e]; if (l >= 0) aux[k + e] = aux[l + e]; } } if (i % 6 === 5) yield; }
     return { col, aux, W: MW, H: MH, a0: az - .5 * MW / MK, k: MK };
   }
-  // ---- both of them, for SETS.land's prep: in a headset a twin of the program does it beside the page (sets/models.js)
+  // ---- both of them, for SETS.land's prep: in a headset a twin of the program does it beside the page (MODELS, the film layer)
   function* make() {
     let G = null; for (const it = LAND.make(); !G;) { const r = it.next(); if (r.done) G = r.value; else yield; } const M = yield* LAND.wooded(G), { GX, GZ, X0, X1, Z0, Z1 } = LAND, woodAt = (x, z) => { const i = Math.floor((x - X0) / (X1 - X0) * GX), j = Math.floor((z - Z0) / (Z1 - Z0) * GZ); return i < 0 || j < 0 || i >= GX || j >= GZ ? 0 : M[i * GZ + j]; };
     const S = yield* paint({ trees: G.trees, builds: G.builds, props: near().props, woodAt }); return { S, M: yield* mountain((8.2 - WORLD.HEADING) * D) };

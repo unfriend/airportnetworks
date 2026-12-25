@@ -387,5 +387,5 @@ vec2 shrubs(vec2 w, float c, float r, float many, float px) { vec2 i = floor(w /
       { const e = !up ? 0 : uSink.value.y > 1880 ? GB.I.length : LIM(ZG, -uSink.value.y); Q.setDrawRange(0, e); part.green.visible = home && e > 0; } B.setDrawRange(0, BB.I.length); part.built.visible = home && up; } });
 };
 SETS.land.prep = ms => SKYLINE.prep(ms);
-SETS.land.heavy = true;   // (the horizon is painted in a twin: engine/e2_scene.js)
+SETS.land.heavy = true;   // (the horizon is painted in a twin: the film layer, loadTwins)
 SETS.land.world = { unit: 1, at: [0, 0, 0], both: false, late: 8, lw: [9, 9, -1.05, -1.35] };   // (from a hand's height among the stems nobody sees it)

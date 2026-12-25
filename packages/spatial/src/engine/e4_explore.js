@@ -112,10 +112,11 @@ function runQuery(q) {
 const TABS = [['protein', 'Protein'], ['path', 'Paths'], ['places', 'Places'], ['moves', 'Moves'], ['prox', 'Proximity']];
 const PATH_PRESETS = [['EGF', 'SRF', 'EGF to SRF'], ['TNF', 'RELA', 'TNF to NF-κB'], ['SCAP', 'CREBBP', 'SCAP to CBP']];
 const PROX_PRESETS = ['LAMTOR1', 'SEC61B', 'NUP153', 'TOMM20', 'EGFR'];
+const quickName = c => (NET.name[A(c)] === c ? c : `${c} ${NET.name[A(c)]}`);   // (a name that is the symbol is said once)
 const QUICK = ['CTNNB1', 'RELA', 'TP53', 'KPNB1', 'CFTR', 'TARDBP'];
 function buildExplore() {
   $('#explore').innerHTML = `
-    <div class="search"><input id="q" type="search" placeholder="Search a protein, or type EGF to SRF" autocomplete="off" spellcheck="false" aria-label="Search proteins or a path" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
+    <div class="search"><input id="q" type="search" placeholder="Search a protein, or EGF to SRF" autocomplete="off" spellcheck="false" aria-label="Search proteins or a path" role="combobox" aria-expanded="false" aria-controls="qs"><ul class="sugg" id="qs" role="listbox"></ul></div>
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === 'protein'}">${n}</button>`).join('')}</div>
     ${TABS.map(([k]) => `<div class="pane${k === 'protein' ? ' on' : ''}" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
   attachSuggest($('#q'), $('#qs'), (i, text) => {
@@ -146,7 +147,7 @@ function buildExplore() {
   // view controls in the bottom bar
   const seg = (name, opts) => `<div class="seg" data-ctl="${name}" role="group" aria-label="${name}">${opts.map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X[name] === v}">${n}</button>`).join('')}</div>`;
   $('#viewctl').innerHTML = `
-    <div class="grp"><span>Color</span>${seg('color', [['place', 'Place'], ['multi', 'Addresses'], ['deg', 'Partners'], ['plain', 'Plain']])}</div>
+    <div class="grp"><span>Colour</span>${seg('color', [['place', 'Place'], ['multi', 'Addresses'], ['deg', 'Partners'], ['plain', 'Plain']])}</div>
     <div class="grp"><span>Organelles</span>${seg('cell', [['on', 'On'], ['faint', 'Faint'], ['off', 'Off']])}</div>
     <div class="grp opt"><span>Interaction lines</span><input type="range" id="rta" min="0" max="1.6" step="0.05" value="${X.routes}" aria-label="Interaction line brightness"></div>`;
   $('#viewctl [data-v="multi"]').title = 'Number of places a protein is found in: grey one, amber two, teal three';
@@ -179,7 +180,7 @@ function renderProtein(i, q) {
   const pane = $('#pane-protein');
   if (i < 0) {
     pane.innerHTML = `${i === -2 ? `<p class="empty">No protein matches “${esc(q)}”. Try a gene symbol like TP53, or a name like insulin.</p>` : '<p class="empty">Search above, or click any protein in the cell, to see where it works and whom it meets there.</p>'}
-      <div class="quick">${QUICK.map(c => `<button type="button" data-c="${c}">${c} ${esc(NET.name[A(c)])}</button>`).join('')}</div>`;
+      <div class="quick">${QUICK.map(c => `<button type="button" data-c="${c}">${esc(quickName(c))}</button>`).join('')}</div>`;
     pane.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => selectProtein(A(b.dataset.c))));
     return;
   }

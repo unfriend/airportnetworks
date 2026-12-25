@@ -3990,7 +3990,6 @@ const PAGECARD = pageCard({ back: 0x02040a, shade: [0.86, 0.74, 0.32, 0.6, 0.34]
   #story p { margin-bottom: 9px; } #story .big { font-size: 40px; } #story .bars { height: 54px; margin: 3px 0 7px; } #story .legend li { font-size: 13px; padding: 0; } #story .route-mark { height: 34px; } #story .credits { font-size: 11px; line-height: 1.35; }
 }
 #explore .tabs button { padding-left: clamp(4px, 1.2vw, 10px); padding-right: clamp(4px, 1.2vw, 10px); }
-#explore .tabs.two { display: grid; grid-template-columns: repeat(3, 1fr); }
 .lbl > .ld { position: absolute; left: 0; top: 50%; height: 1.5px; transform-origin: 0 50%; background: currentColor; opacity: 0.75; border-radius: 1px; pointer-events: none; }
 .lbl > .ld { top: 50%; margin-top: -0.75px; }
 .lbl > .bk { display: none; } .lbl.off > .bk { display: inline; } .lbl.off { background: rgba(3, 8, 16, 0.5); }
@@ -4197,7 +4196,7 @@ function degColor(x) {
   const k = x < DEG_AT[1] ? 0 : x < DEG_AT[2] ? 1 : 2, s = clamp((x - DEG_AT[k]) / (DEG_AT[k + 1] - DEG_AT[k]), 0, 1);
   return 'rgb(' + DEG_COLS[k].map((v, i) => Math.round(255 * (v + (DEG_COLS[k + 1][i] - v) * s))).join(',') + ')';
 }
-const binName = (b, last) => (b.lo === b.hi ? b.lo : last ? b.lo + '+' : b.lo + '–' + b.hi);
+const binName = (b, last) => (b.lo === b.hi ? b.lo : last ? b.lo + '+' : b.lo + '–<wbr>' + b.hi);   // (on a narrow panel it breaks after the dash: PAGE_CSS)
 // a bar of a chapter's bars: its number, its height (a percentage), its colour, its name, and when it grows (data-grow:
 // seconds into its chapter; updateStoryDOM)
 const barHTML = (v, h, col, name, at) => `<div class="bar"><span class="v">${v}</span>
@@ -5396,7 +5395,7 @@ const APP = {
     if (S.world_rnd + S.world_tgt > 0) XS.world_rnd = XS.world_tgt = XS.world_routes = 0;
     X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
-    PAGECARD.fit(); bigNumber(''); tabsFit();   // (what the story's own page shows goes with it: its card's height, a phone's counter)
+    PAGECARD.fit(); bigNumber('');   // (what the story's own page shows goes with it: its card's height, a phone's counter)
     GL.sets.world.onPath(X.path);
     GL.sets.world.closed(removed);
     updateExtraLabels();
@@ -5416,24 +5415,17 @@ const APP = {
 
 //#use lastNow EXV
 //#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
-// The six tabs in sight whatever the card's width: in one row where they fit, else in two of three
-function tabsFit() {
-  const tb = $('#explore .tabs'); if (!tb || !tb.clientWidth) return;
-  tb.classList.remove('two'); tb.classList.toggle('two', tb.scrollWidth > tb.clientWidth + 1);
-}
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar and the '/' key to the search
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use initStart initKeys initPlay
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tabsFit);   // (measured in the app's font: again once it is in)
   // Back to the story: where it was left (the shared button would begin it again)
   $('#btnMode').addEventListener('click', ev => { if (APP.mode === 'explore' && APP.left) { ev.stopImmediatePropagation(); APP.enterStory(APP.left); } if (ev.detail) $('#btnMode').blur(); }, true);   // (clicked, not pressed: the space bar is play and pause again)
   // (a page turned, or its focus view on or off: the bar's and the Globe tab's controls change places)
   const placed = () => {
     renderPane('bar'); renderPane('globe'); keyDraw();
     for (const b of $('#explore .tabs').children) b.style.fontSize = window.innerWidth < 480 || (GL.wide && !GL.bare) ? '13.5px' : '';
-    tabsFit();
   };
   window.addEventListener('resize', placed); placed();
   // the story's path on the globe (explore mode puts its own there: enterExplore)

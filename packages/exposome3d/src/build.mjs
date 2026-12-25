@@ -23,9 +23,9 @@ const fail = m => { console.log(m); process.exit(1); };
 // story it is a plain constant inside the closure), '<key>/<set>' another story's set taken as it is, 'lbi/body' for lbi's
 // src/sets/body.js (uses: tools/packages/AUTHORING.md; tools/engine/SPEC.md); 'data' is the story's data and the numbers it
 // quotes (sets/data.js, a file that is not a set: first)
-// Here: the numbers it quotes (facts, generated) and where all its data is read (data), the light and materials (look), the model files' reader (models),
-// the page's camera effects (lens), a few lines over the light (stand), the molecules (mol); then the sets.
-const SETS = ['facts', 'data', 'look', 'models', 'lens', 'stand', 'orb', 'mol', 'table', 'hall', 'entry', 'genome', 'pair', 'clot', 'web', 'airway', 'europe'];
+// Here: the numbers it quotes (facts, generated) and where all its data is read (data), the light and materials (look),
+// a few lines over the light (stand), the molecules (mol); then the sets.
+const SETS = ['facts', 'data', 'look', 'stand', 'orb', 'mol', 'table', 'hall', 'entry', 'genome', 'pair', 'clot', 'web', 'airway', 'europe'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {

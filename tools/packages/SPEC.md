@@ -181,6 +181,8 @@ Experiments set, `"earlier": true` too on the one behind it. `version.json` list
 - A story in more than one language returns `langs()` (`{ list, on, set }`, null until it can switch; the engine's return
   gives it from `src/text.json`): the headset's limited menu shows a button a language, named in itself, and the language
   stays the device's (`docs/agents/shell.md`, "The story's languages in the headset's menu"). Not a `story.json` field.
+  It returns `words()` too, its name in the language on show for the page's top bar and the browser's tab (the engine's
+  return gives it from `src/text.json`'s `name` and `name.sub`), and calls `HOST.chrome(HOST.picking)` as the language changes.
 - A story returns `info` and `openStories(inStory)` (the declared hook, the modularity review's row 7; the engine's return
   gives both): `info` is `{ v: 1, chapters, end, chapterEnds, camera, building, inXR, stories, inStory }`, functions read
   when called; `openStories` opens the headset's Stories screen and says whether it is open. The shell reads a story
@@ -331,6 +333,7 @@ The story group (written by `node tools/spec/surface.mjs` from `surface.json`; a
 | `HOST.bench.hold` | only drawlab | hold(): true while a bench job runs or ends: the story holds its own automatic steps. The draw lab only. |
 | `HOST.bench.on` | only crowds, exposome, nmd, studio | on(): true while bench mode is on (the developer's headset bench). |
 | `HOST.bodies` | only tutorial | The people's bodies module (bodies.js, loaded on demand; HOST.needBodies() first). grip(side, wrist, aim, out, k): a hand's grip pose [x, y, z, qx, qy, qz, qw] in out; point(B, name, I, out): a named rest point of a body, or null. The tutorial's guide only. |
+| `HOST.chrome` | every story | chrome(stories): writes the page's top bar and the browser tab's title again: stories true for the Stories screen, false for the story on show, whose words hook (what a story returns) gives its name in another language than story.json's. A story calls it with HOST.picking as its language changes, once it is on show; the page only, nothing in a headset. |
 | `HOST.closePicker` | every story | closePicker(): closes the page's Stories screen (index part 21). Any time; nothing when it is closed. |
 | `HOST.collab` | every story | The shared room's client (shared.js). A story reads only its story members (the table below) and writes nothing but effects, through effect(type, data). |
 | `HOST.curKey` | only flock, pass | The key of the story on show (a string, null before the first). Read only; the flock and the pass story compare it with their own key. |
@@ -489,6 +492,7 @@ What the pass does not see (the review of row 7):
 | `peek` | function | every story | peek(src): src evaluated in the story's scope; for the tests, the bench and the developer modules, never the shell's own reading | the tests, the bench and the developer modules (extras/); the shell's seam legacyInfo for a story without info (index part 14) |
 | `recenter` | function | every story | recenter(): the menu's Recenter (Place again while anchored) for the story's scene and panel | the headset menu (shared.js part 08); the bench |
 | `sticks` | object | optional | the page's own walking with the sticks, { say(on) ... }; a page's (the studio), no story returns it | index part 06; shared.js parts 08, 09, 12 |
+| `words` | function | optional | words(): the story's name in the language on show, { page (the browser's tab), brand and sub (the page's top bar) }, or null where story.json's page, brand and sub are in that language. The engine's storyReturn always returns it (src/text.json's name and name.sub); a story in one language may leave it out | HOST.chrome (index part 16): as the story starts, and as its setLang calls it again |
 | `xrPose` | function | every story | xrPose(): in a headset the rig, scene and panel pose, { rp, rq, off, s, held, pp, pr, rot, pq }, else null | index part 14 at a change of story (HOST.xrPose); the anchors' save (part 08); the room's moves (shared.js part 06); the takes |
 | `collab.APP` | object | every story | the story's clock and mode: { mode, t, playing, seek(), togglePlay(), enterExplore(), enterStory() ... } | shared.js parts 04, 06 and 08 (play, pause and jumps published to the room) |
 | `collab.apply` | function | every story | apply(state): takes a room's state; checks every field, ignores unknown ones, never publishes; apply(state()) gives the same state() back | shared.js part 06 |

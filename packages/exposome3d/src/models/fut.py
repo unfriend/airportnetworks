@@ -1,4 +1,4 @@
-"""Writes data/<name>.bin as src/sets/models.js reads it ('FUT1'; src/models/lib.mjs is the same in node), straight from the sculpting kit's meshes (kit.py).
+"""Writes data/<name>.bin as the film layer's MODELS (tools/engine/e1_head.js) reads it ('FUT1'; src/models/lib.mjs is the same in node), straight from the sculpting kit's meshes (kit.py).
 
   from fut import write, load
   write('table', meshes={'cup': mesh or [finest, .. coarsest]}, arrays={'pos': np.int16 array}, images={'cloth': 'file.webp'}, meta={...})
