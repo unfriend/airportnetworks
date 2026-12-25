@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (15.0 KB)
-- 171: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 232: Which suite after which change (28.3 KB)
-- 311: The contract test (three.js stage 1) (4.4 KB)
-- 349: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 400: Cross-checks with pinned libraries (2.4 KB)
-- 420: Listing the tests and the docs' tools (8.5 KB)
-- 508: Every own test in one run (`tools/test-own.mjs`) (6.2 KB)
-- 564: The smoke test (`tools/smoke.mjs`) (105.7 KB)
-  - 644: Smoke blocks (60.3 KB)
-  - 734: `--only <words>` and `--block <id>` (2.8 KB)
-  - 760: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 770: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1074: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1200: Other tools (64.1 KB)
-- 1276: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1288: Known red results on this machine (33.3 KB)
-- 1353: Traps for a test writer (12.2 KB)
-- 1466: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (17.2 KB)
+- 191: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
+- 252: Which suite after which change (28.3 KB)
+- 331: The contract test (three.js stage 1) (4.6 KB)
+- 370: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 421: Cross-checks with pinned libraries (2.4 KB)
+- 441: Listing the tests and the docs' tools (8.5 KB)
+- 529: Every own test in one run (`tools/test-own.mjs`) (6.3 KB)
+- 586: The smoke test (`tools/smoke.mjs`) (105.7 KB)
+  - 666: Smoke blocks (60.3 KB)
+  - 756: `--only <words>` and `--block <id>` (2.8 KB)
+  - 782: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 792: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1096: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1222: Other tools (64.3 KB)
+- 1298: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1310: Known red results on this machine (32.4 KB)
+- 1374: Traps for a test writer (12.2 KB)
+- 1487: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -50,27 +50,41 @@ guide fail for want of the DejaVu fonts). A red result there is not chased. The 
 
 **The push tier and its hook** (20 December 2026, the second modularity review, row 3; plan row MR2). Nothing ran on a
 push before: `main` and `dev` were 33 releases apart with only the cheap checks between them, when someone remembered.
-`node tools/prepush.mjs` is the tier, run before a push (about four minutes here: 227 s on 20 December 2026, the cheap
-checks 32 s, the story rules 15 s, the contract test 8 s, the own tests 172 s; `-j 2` halves the own tests' 325 s of
-test time; its first runs found two reds on `dev`, the contract test's record lacking the load check's new peeks and
+`node tools/prepush.mjs` is the tier, run before a push (six to seven minutes here for a push of one story, about eleven
+when every story is opened, up to sixteen on a busy machine: 25 December 2026, 53 stories, the own tests 270 to 320 s of it; its first runs found two reds on `dev`, the contract test's record lacking the load check's new peeks and
 `test-extend.mjs` counting the review's two examples as stories of their own, both mended the same day): the cheap
 checks (`node tools/checks.mjs`), the story rules over every package (`node tools/packages/check.mjs packages/<key>` for
 each folder of `packages/` that holds a file git knows of, four at a time, without `--load` or `--build`: `story.json`
 field by field, the key, the code rules, `COLLAB_V`, the sizes; a `main.js` its sources do not build is the cheap
 checks' `stories` row; a git-ignored or empty folder, a local one, is left out with a line saying so), the contract test
-(`node tools/spec/contract.mjs`, headless Chromium; since the second modularity review's row 7 it opens every package
-too, its check `stories`: about 50 to 90 s of the part, the tier about five minutes) and every own test without a browser (`node tools/test-own.mjs
---no-browser -j 2`), cheapest first, a line a part with its seconds, then the total. It stops at the first red part
+(`node tools/spec/contract.mjs`, headless Chromium; its check `stories` opens the stories the change reaches, below:
+about 10 s for one, 217 s for 53), every own test without a browser (`node tools/test-own.mjs --no-browser -j 2`) and the
+opening tests of the stories the change reaches (`node tools/test-own.mjs --opening <keys>`), cheapest first, a line a
+part with its seconds, then the total. It stops at the first red part
 (`--all` runs the rest) and exits 1. On a pass it stamps the tree it checked, the files as they stand (uncommitted
 changes and new files in, git-ignored ones out), in `prepush.json` in the repository's own `.git/` (one for all its
 worktrees; nothing in the tree changes; written under a lock, `prepush.json.lock`, so two runs ending at once each keep
 their stamp); a tree that changed while it ran is not stamped.
 
+**Which stories it opens** (25 December 2026: opening every package had grown to half the tier, and pushes were stopped at
+the time limit with nothing wrong in them). The rule is in one place, `tools/lib/touched.mjs`, and its test is
+`tools/test-touched.mjs`: a story's files open that story and the stories that read the changed file (the uses table); a
+changed entry in `packages/index.json` opens that entry's story; notes, `docs/` and the suites and tools no opened page
+loads (its `QUIET` list) open none; anything else, a file nobody has thought of among it, opens every one. So the engine,
+the shell, three.js, the spec and the check itself always do. The base should be a tree whose own tier passed. On GitHub
+it always is: the newest commit whose check passed, not merely the push before (which may have been red). Here it is a
+stamp or the last commit shared with the remote's `dev` or `main`, whichever leaves the fewest to open, and `dev` and
+`main` are taken as passed without asking: after a red `dev`, GitHub's run opens the broken story again, a session's may
+not, so look at `dev`'s own check before building on it. No such base (a shallow clone,
+history written again, git that cannot say): every story. The tier prints which stories it opens and why, since which
+commit, and names the ones it does not; `--since all` opens every one. A new story needs no line in any list.
+The opening tests are every `packages/<key>/src/test-opening.mjs`, known by that name.
+
 **A session runs the tier in the background** (the review of row 3): a foreground command is cut at 590 s, and the tier
-took 227 to 259 s on a quiet machine, more under load. So a session starts it as a background command, `node
+takes longer than most of that, or more. So a session starts it as a background command, `node
 tools/prepush.mjs > <scratch>/tier.txt 2>&1`, waits with an until-loop under `timeout` (as `CLAUDE.md` asks for long
 jobs: `until grep -qE '^[0-9]+ parts?: |^the push tier stopped' <scratch>/tier.txt; do node -e
-"setTimeout(()=>{},10000)"; done`), reads the file, then pushes. The tier has a deadline of its own, 540 s (`--deadline
+"setTimeout(()=>{},10000)"; done`), reads the file, then pushes. The tier has a deadline of its own, 1500 s (`--deadline
 <s>`, 0 for none): when it passes, the part running is stopped, the rest are not run and nothing is stamped. Each part
 runs in a process group of its own (Linux, macOS): its timeout, the deadline or a stop of the tier (Ctrl-C, `timeout`'s
 SIGTERM) stops what it started too (a Chromium, a worker), and a process a part leaves holding its output after it ends
@@ -108,8 +122,14 @@ tools/test-prepush.mjs` (in `tools/test-own.mjs`; below, "Every own test in one 
 **On GitHub too** (20 December 2026, the owner: *Add it, required*). `.github/workflows/push-tier.yml` runs the same
 tier on GitHub's runners on every push to `dev` and `main`, every pull request to them and by hand (*Run workflow* on
 the Actions tab), so a branch rule on `main` can require it: `main` then moves only to a commit whose check passed
-(`docs/agents/releases.md`, "Git steps"). The workflow and its one job are both named `push tier`, the check's name the
-rule requires: renaming the job breaks the rule. On `ubuntu-24.04`, the cloud machine's Ubuntu, not `ubuntu-latest`
+(`docs/agents/releases.md`, "Git steps"). Since 25 December 2026 it is split
+over eight machines: each job of its matrix runs a share (`--parts <a,b> [--shard i/n]`: the checks and story rules, the
+contract and the own tests in three each, the opening tests), and the last job, the verdict, is red when any share is red,
+stopped or missing. The workflow and that last job are both named `push tier`, the check's name the rule requires:
+renaming the job breaks the rule. The shares must add up to the whole tier (`tools/test-touched.mjs` reads them from the
+file): a new part of the tier needs its share there. The stories opened are counted from the newest commit whose run
+passed (the step that asks the API for them; no answer: every story); a push to `main`, a forced push and *Run workflow*
+open every one. On `ubuntu-24.04`, the cloud machine's Ubuntu, not `ubuntu-latest`
 (26.04 by December 2026: `--with-deps` installs the libraries of whichever Ubuntu runs, and the tier was proved with
 24.04's; 4 cores; the repository is public, so the minutes cost nothing), with a read-only token and no secrets: the
 commit checked out with the whole history (`actions/checkout`, `fetch-depth: 0`, about 220 MB:
@@ -126,9 +146,8 @@ the first run on GitHub, 20 December, failed the contract with *Target.createTar
 most likely after a story slow past its 30 s, and the second passed it in 250.7 s against 69 s here: GitHub's plain
 headless shell obeys the two switches the cloud machine's wrapper drops, so the job sets `TEST_GL=plain` (the test kit,
 below; 93.9 s with GitHub's own browser here), and the contract now ends at once after a browser fault, with its step and
-the browser's last lines), then `node tools/prepush.mjs --deadline 900`, whose exit code is the check's: a
-runner has no 590 s cut and may be slower, so 15 minutes, inside the job's 20, and a tier cut there still ends with its
-own line. A push never cancels a run (each run its own concurrency group): every pushed commit gets its own check, so
+the browser's last lines), then its share, `node tools/prepush.mjs --parts ... --since <commits> --deadline 900`: 15 minutes, inside the job's 20,
+and a share cut there still ends with its own line. A push never cancels a run (each run its own concurrency group): every pushed commit gets its own check, so
 `main` can move to any of them, though a push of several commits checks only its newest; a pull request's newer push
 cancels its run before. A red run that was the runner's, not the code's, the owner re-runs from its page (*Re-run
 jobs*); *Run workflow* checks the newest commit of the branch chosen. What it does not do: its stamp stays on the runner
@@ -147,7 +166,8 @@ empty npm cache and its browser 9 s); only GitHub proves the two actions, the ru
 Reading a commit's result from a session: `gh api repos/unfriend/airportnetworks/commits/<sha>/check-runs --jq
 '.check_runs[] | select(.name == "push tier") | [.status, .conclusion, .id, .html_url] | @tsv'` (`status` queued,
 in_progress or completed; `conclusion` success, failure, cancelled or timed_out; no line yet: the run has not started),
-and the run's log, `gh api repos/unfriend/airportnetworks/actions/jobs/<id>/logs` (the check run's id is its job's; the
+and a share's log, `gh api repos/unfriend/airportnetworks/actions/jobs/<id>/logs` (a check run's id is its job's; the
+verdict's own log holds one line, so take the ids of the red shares: the same call without `select`; the
 tier's lines: `grep -E ' (ok|FAIL) +[a-z-]+ |parts?: '`). Both answered through the session's proxy on 20 December 2026.
 Read only: a session changes no setting and starts no run through the API; the owner does.
 
@@ -299,7 +319,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the sleep step and its plan (the helper's `sleep`, `bench.mjs run --sleep`, `bench/probes/occlsleep.js`, `bench/plans/occl-sleep.json`; plan row OL, `tools/bench/SPEC.md` 45) | `node tools/bench/adb/test.mjs --only sleep` (about 70 s, 10 checks), `node relay/test.mjs --bench`, `node tools/bench/bench.mjs run occl-sleep --dry --sleep 60` (no relay needed); the probe only on a headset |
 | the event's fleet tools (`tools/bench/adb/fleet.mjs`, `console.mjs`, `console/`, the event kit `kit/`; plan row EV) | `node tools/bench/adb/test.mjs --only fleetopen,hold,setup,ready,mirror,console,console2,rooms` and `--only cfglock,arfind,tty,password,relaypw,pwfile,kit,watchpw` (`watchpw`: fleet watch's relay password, SPEC 42.16) (and `fleet,care,open,watch`; `kit` parses the PowerShell launcher when `pwsh` or `PWSH` is there). Rounds are named only with `--only <round,round>`: a bare round name, or one no round has, is refused (exit 2) rather than starting every round |
 | any story's or tool's own test, in one go | `node tools/test-own.mjs` (`--list`, `--only a,b`, `--no-browser`) |
-| `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about a minute, most of it the check `stories`; `--only` the rest in about 8 s; `--list`, `--three <file>`; `--write` after a deliberate change, `--write-states` after a story's new `COLLAB_V`); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
+| `index.html`, `shared.js`, `engine.js`, a shell module, `three.min.js`, any shell release, a `HOST` member, a `story.json` field, a three.js step | `node tools/spec/contract.mjs` (about four minutes, most of it the check `stories`; `--only stories --packages <key,key>` those stories alone, hidden ones too, a few seconds each; `--only` the rest in about 8 s; `--list`, `--three <file>`; `--write` after a deliberate change, `--write-states` after a story's new `COLLAB_V`); after an edit to `tools/spec/scan.mjs` or `contract.mjs`, `node tools/spec/test-contract.mjs` |
 | a map in `docs/maps/` (its svg, `kit.css`, `facts.json`), a file one of its facts reads, `tools/docs/maps.mjs` | `node tools/docs/maps.mjs --check` (Node, one of the cheap checks), after a redraw `--measure` and `--render` (a browser), then `node tools/docs/arch.mjs` and `--measure --page architecture.html`; for a change to the script, `node tools/docs/test-maps.mjs` |
 | `CLAUDE.md`, `AGENTS.md`, a `docs/agents` file, the running pages (`docs/now.md`, `docs/plan.md`), the guard hook's rules, `tools/docs/rules.mjs` | `node tools/docs/rules.mjs` (warnings only; every warning mended or said why not) and, for a change to the script, `node tools/docs/test-rules.mjs` |
 | a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` and, for a change meant to change nothing, the two studio proofs against the state before ("Other tools", below); `tools/engine/all.mjs --check` proves the text the same |
@@ -330,15 +350,16 @@ which accepts the names only one copy's code uses (`R187_ONLY`, `R128_ONLY` in `
 pattern). It waits for the studio's `LOAD.done` before reading it. Its first look at r187 (an IIFE build, 14 December)
 named four dropped three.js names, two renderer members and two page errors in hello (`docs/spec/README.md`). A deliberate change is `--write` plus a commit of the two files. Its own test is
 `tools/spec/test-contract.mjs` (118 checks), which `tools/test-own.mjs` runs. `stories` (the second modularity review's
-row 7, plan row MR2, 20 December 2026) opens every package of `packages/index.json` (34, about 45 s here, 80 s on a busy
-machine) and holds each one's return, `collab` and `info` to the member table (`tools/spec/surface.json`'s
+row 7, plan row MR2, 20 December 2026) opens every package of `packages/index.json`, the hidden ones too (53 in 217 s
+here on 25 December 2026; `--packages <key,key>` those alone, `-` none, `--shard i/n` a share of them; its line says how
+many of how many, and the next the seconds of each) and holds each one's return, `collab` and `info` to the member table (`tools/spec/surface.json`'s
 `returns`, `tools/packages/SPEC.md` "What a story returns") and its `collab.state()`'s shape, read as it opens and in
 explore mode, to `packages/<key>/src/state-shape.json` under its `COLLAB_V`: a changed shape under the same version
 fails (`--write-states` writes a missing record or a new version's; a draft story's again, the drafts named on the
 check's line, unless `main` has it released). It reads the default state only, so a key that appears only once
 something is chosen is not seen, and a value read only as `null` is guarded only where its record names its kinds by
 hand (`"null|string"`; `tools/packages/SPEC.md`, "What a story returns"). A story outside `INFO_TODO` whose `info` is
-the shell's seam (`info.v` 0) fails. The push tier counts its part at 85 s. `groups` (the modularity and code review,
+the shell's seam (`info.v` 0) fails. The push tier gives it the stories a change reaches. `groups` (the modularity and code review,
 plan row MR, row 8) opens no page: each file uses only what its audience may of `tools/spec/surface.json`, which nothing
 rewrites, and a story's code reaching `HOST` in a form it cannot read (`const H = HOST`, `HOST[name]` ...) is refused (`docs/spec/README.md`, "HOST's groups"); it is one of `node tools/checks.mjs`'s cheap checks. Six peek roots are read but declared nowhere
 (`applyUniforms`, `lang`, `pfman`, `pfsave`, `xrPlaceGlobe`, `xrPrep`; read behind guards) and `HOST.globe` is read but
@@ -531,7 +552,8 @@ parsed as what they go into),
   checks, a change after the stamp refused again, a commit only on a fetched `wip/` branch refused, a part that leaves a
   process holding its output, the deadline, six runs stamping at once, a git-ignored folder of `packages/` left out; the
   story rules real on hello alone, the other parts stubs, the docs checks real; a sparse clone of about 20 MB, removed
-  after a failing run too unless `PREPUSH_TEST_KEEP=1`; about 45 s). Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
+  after a failing run too unless `PREPUSH_TEST_KEEP=1`; about 65 s), `tools/test-touched.mjs` (which stories a change
+  opens, and that the shares on GitHub hold the whole tier; a few seconds). Known by name (`knownTests` in `tools/lib/manifest.mjs`, since plan row MR): test-bake given `--app` (a relay of its own for its minute, on a free port), the browser parts,
   the longer timeouts, and pass's `test-sets.mjs`, which reads the cut-out originals a plain build of pass writes into
   `packages/pass/src/gen/` (git-ignored): when they are missing the runner builds pass first, only after the build's
   `--check` passes, so no committed file changes, and says so in a line; the two within the test's own timeout (a build
@@ -1260,7 +1282,7 @@ refused at 337, for `buildExplore`, and taken at 338; 80 at F4, refused at 338 f
 | `node tools/engine/test-timeline.mjs [--keep]` | the timeline as data (step 16, slice P1-9): `tools/engine/timeline.mjs`, `bake.mjs` | no browser, a few seconds, 88 checks (63 before the narration as data, 83 before F6's: the last pair's story time the last chapter's end, a fault's words, both templates' files in their one form with the story's own clock, `narrationWrite`'s dry run, `narrationLines`): `tlNorm` (sorting, fields in their kind's order, defaults, each fault's reason, at most 5000 events, a copy's label words cut down to text with `<b>`, `<i>`, `<br>` unless the story's own: an `<img onerror>` and a script as text), `check`'s faults, the narration as data (airports' file with no fault and in its one form byte for byte; each narration fault: a field, too few pairs, a pair, times that do not rise, an end of a chapter the file lacks; the paste (`about` left out; a file without one pastes as before) and the fingerprint unchanged; the part `tlNarration` run in a vm (copies of their own; no ends, `{}`); airports' `main.js` holding the file's; `narrationWrite` replacing the sync and ends and keeping the rest, a bad table and a file with none refused, the file left; a bake of an airports copy keeping the narration), `storyFaults` (hello none; a panel line the text lacks, a line twice, a set the story lacks; a line no event times a warning), the fingerprint (another key order, event order, about and notes the same; an event moved by a millisecond another), `format` writing hello's file byte for byte with its notes, `pasteText` and `extract`, hello's `main.js` holding its file's print, `read` failing on a fault; the bake on a made-up app (hello's file in the system's temporary folder): the differences printed (moved, added, removed, a longer ramp), `--dry`, `--check` before (1) and after the bake (0), a bake again writing nothing, the file written in its one form with the file's own notes over a copy's stale one, a copy's `layout.json`, arrangement and timeline read, from an in-process relay (the password a header only, never printed; 401 and 404 said; an address with a user or password refused, unprinted), and each refusal (another timeline, an event that is not one, names the story's timeline lacks, a label's markup, a line twice, another story's copy, no timing, a story without the file). Counted at networks-v352: 88 checks. |
 | `node tools/engine/test-bake.mjs [--app <dir>] [--keep]` | the studio's timing and the bake end to end (step 16) | Playwright and a relay of its own (`--static <app> --scenes <temporary folder>`), about a minute, 85 checks (40 before the voice lane, 58 before F6's part: a made-up app with a relay of its own and a story from each template made by `new.mjs`, one with a voice's pairs written by `narrationWrite`; each plays its file's narration, the voiced copy's voice lane shows each spoken line at its line's time and to where its words end, its `step(...)` line among them, the copy on the template's own clock none (no `ends`), the globe template's helper-written lines' words found by their names (`tlArgs`), a panel line dragged and saved, baked, the narration kept byte for byte, built, `--check` holding): a hello copy made by `HOST.arrange.copy`, its Timing button in the studio's pane, the lane view's lanes, moves by known amounts through the view's own paths (`seqViewDrag`, an Alt copy, the arrow keys, the length field and Enter, Delete), Undo and Redo, Save into `layout.json` (the copy's other fields kept), the copy played with nothing dropped, `bake.mjs` from the relay (`--dry` names each amount) into a made-up app built there, the baked `main.js` served in place of the app's: the same `TR`, waypoints, turns, cues, spans, labels, panel lines, chapters, end, state and camera as the copy; `--check` then holds (0) and a bake again writes nothing; the copy on the baked story drops its timing as made on another timeline and plays the same; a copy whose timing was made on an older timeline opens from the story's own with *Save* enabled; a copy's `<img onerror>` label plays as text (no image, no script) and, with the shortcuts' ramp moved past the lane's two others, the snaps follow it (`tlAt` by its values); an airports copy's Timing: the voice lane (at least 25 spoken lines, the title's and a line's words with `${...}` shown as an ellipsis, no silent, credits or button line, each at its line event's time, the intro's last ending at 11.35 s where its words end), the lanes below it, a press on it changing nothing, a drag of a panel line leaving it, the view one lane taller for it, airports' lanes scrolled beneath it by Shift and the wheel and back by the wheel over their names (no hit over it), the words read past braces in strings, nested templates and a tag of the line's own name (airports' `paths.def`); hello's timing with no voice. hello needs 312 and airports 321: until that release, `--app` a scratch copy with `VERSION` and `whatsnew.json` bumped and `node tools/release.mjs` run there |
 | `node tools/engine/test-panes.mjs [--keep]` | the panes and state described once (step 13, slice P1-7): `PANES`, `XDEF`, their parts and the `v` rule; the search parts (step 15) | no browser, a few seconds, 126 checks at step 13, 155 since step 15, 166 since its fix round, 200 at v323 with the new pane rows and the part-reach record, 268 at F4 and 270 since its fix round (8 December 2026: each control described once: `xOf`, `xCtl`, `NUM` from `XDEF`'s `num` with what it leaves out, `TOGGLE`, `xOk~2` and `collabApply` past a slider's ends, `setNum`'s grid, ends, an unchanged drag, an entry of two and `ui`, a log ruler's slider with no grid unless it gives a step, `xSet`, `syncNums`, `xToggle`, `xParams`, `exploreTargets~2`'s text; field and toggle rows on the page and in the headset against twins written by hand, their button and region pressed, `paneInput`, `sigMainX`; the build's `xdefCtls`, `rowKinds` with a field row, `ROW_NEEDS` and `ROW_VARIANT`, the floor 341, every `ctlFaults` refusal and none for a story before F4, `ctlWarnings`) (a `PANES` search row in a fake pane: its head and box escaped, suggestions typed, marked, picked by Enter and by a click, none, Enter with none marked, the box kept across a redraw with the rows round it written again, an open list written again from the matches and a shut one left; in the headset `searchField`, the keyboard while open with no `KBD` (the default hint, a note's own colour, Choose, Close, the keys), a suggestion pressed, a tab whose search row the headset does not draw keeping its pane; `sigMainX` with the keyboard; `needDecl`'s search names, a search row's (`SEARCH_ROW_DECL`), `paneSearch`, `proof`'s `SEARCH_ROW_FLOOR`): each row kind's page HTML written out by hand, every button clicked (its act, a chip's id as `data-act` and `data-v`, a custom row's `acts`, the ctl and scene fallbacks, a click not taken) and `paneInput`; a `head` above a stats row, a sub and a custom row on both sides; ids and values with `&`, `<`, `>` and `"` escaped on the page and their acts found from the decoded `dataset`; `drawPane` against a twin drawn by hand with the same drawing parts (the same calls in the same state and the same regions, at three heights of the panel) and each region pressed; `XDEF`'s `xFirst`, `collabState`'s keys in order, `apply(state())` calling no setter, a full state through the setters in order, every kind, `in`, `ok`, an entry of two taken only whole, unknown, missing and bad fields never read, another `v` ignored, `sigMainX`; the `v` rule on made-up packages built by hello's `build.mjs` (`--root`) in the system's temporary folder (removed at the end; `--keep` leaves them): the first record, a field added under the same `COLLAB_V` refused by the write and `--check`, a raised `COLLAB_V` recorded, a story without one told to add one, a missing record, a kind that is none, an empty `XDEF` accepted, a spread refused, `HIDE_CTL` and `OWN_CTL` in the record, a part that needs `XDEF` or `PANES` in a story without. What it cannot see: a real story's panes (`panelsame` and the builder's state runs). Counted at networks-v352: 279 checks. |
-| `node tools/engine/test-extend.mjs [--keep]` | `//#extend` (F2, 8 December 2026: `extended()` in `tools/engine/groups.mjs`, the row parts the build adds, `rowAdds` and `storyFiles` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "Extending a default" and "The row parts the build adds") | no browser, a few seconds, 50 checks at v352, stories made up from the template in the system's temporary folder (removed at the end; `--keep` leaves them): a default's lines merged with a story's own, `-name` dropping a part, each refusal naming file and line (an `//#extend` on another line, on a file with no default, a word that is no `-name`, a `-name` the default lacks, a part both take), and the duplicate-name check saying to write the `-name` on the `//#extend` line; every template is read, and each `starter-<kind>` package must read as its `template-<kind>` (the parts added, the `//#extend` files), 51 checks at v372 (until then the starters, in since 14 December 2026, left two checks red on a clean checkout). Red in a copy of the checkout that holds a scaffolded story: see the known red results |
+| `node tools/engine/test-extend.mjs [--keep]` | `//#extend` (F2, 8 December 2026: `extended()` in `tools/engine/groups.mjs`, the row parts the build adds, `rowAdds` and `storyFiles` in `tools/engine/story.mjs`; `tools/engine/SPEC.md`, "Extending a default" and "The row parts the build adds") | no browser, a few seconds, 50 checks at v352, stories made up from the template in the system's temporary folder (removed at the end; `--keep` leaves them): a default's lines merged with a story's own, `-name` dropping a part, each refusal naming file and line (an `//#extend` on another line, on a file with no default, a word that is no `-name`, a `-name` the default lacks, a part both take), and the duplicate-name check saying to write the `-name` on the `//#extend` line; every template is read, and each `starter-<kind>` package must read as its `template-<kind>` (the parts added, the `//#extend` files), 51 checks at v372 (until then the starters, in since 14 December 2026, left two checks red on a clean checkout). Since 25 December 2026 no story is named in it: what the build adds to a story is held to that story's rows, each `//#extend` file must change something of its default and be in its story's `src/program.json`, so a new or scaffolded story passes without a line here |
 | `node tools/engine/test-text.mjs` | translations as data (T1, 9 December 2026: `tools/engine/text.mjs`, `storyFaults` and `unused`; `tools/engine/SPEC.md`, "Translations as data (T1)") | no browser, under a second, 19 checks at v352: the keys `T` is given (a whole key, a ternary's two values, a value a property `T` is handed), `foo.T(...)`, `new T(...)` and `function T(` left out, a key put together (a warning, none for the shared parts' own prefixes), and airports' file against its `main.js` with no fault and no unused word |
 | `node tools/engine/test-cell.mjs` | the shared cell (S1, 9 December 2026: `CELLK` in `e1_head.js` and `cellk.mjs`, `BALLD`, `CELLD` and `cellSet` in `e2_scene.js`; `tools/engine/SPEC.md`, "The cell (S1)") | no browser, a few seconds, 71 checks at v352: ppicell's and spatial's cells to the last bit, the template's protein list and spatial's whole list read (each wrong line refused, naming it), every placement by compartment, the moves through a pore, seeking, the pick and the anchors. What it cannot see: the look in a headset, frame time |
 | `node tools/engine/test-body.mjs` | the shared body (S3, 9 December 2026: `BODYK` and `ORGANK` in `e1_head.js` and `bodyk.mjs`, `bodyCloud`, `bodyPrep` and `bodySet` in `e2_scene.js`, `@body-pane` in `e4_explore.js`; `tools/engine/SPEC.md`, "The body (S3)") | no browser, about 2 s, 47 checks: lbi's 52,394 scan points and micro's thirty organ models made again to the last bit (sliced too), the table of thirty organs each inside the figure, the template's lines read and refused, the pick spheres, every pair's first copy on the left, the set's nine params, a pair's mirror and the kidney a right model, seeking in any order, one system alone, an organ brought out and turned, the pick (each kidney from behind, a ghost not met) and its `sig`, views, `keepClear`, labels, the counts and no ghost draw while no organ is a ghost, the anchors (`aorta` kept), `bodyRows` reading a system or organ outside the list as none. What it cannot see: frame time on a Quest (not measured for S3 yet) |
@@ -1295,7 +1317,6 @@ written down in the repository: the first person to chase one writes it here and
 | --- | --- | --- |
 | `tools/packages/test-new.mjs` and `test-check.mjs` (and so `tools/test-own.mjs`) in a tree whose shell (`index.html`'s stamp, `HOST.shell.n`) is below 341 | test-new: *story.json's key, list, engine and needs (341 to 338)* for both templates; test-check's browser part: *FAIL ... numx (loaded): story.json's needs is 341, but the app it is served with runs shell 338 ...* (its `needs` 341 above the shell) | the test's, until networks-v341 is out (F4, 8 December 2026): the templates' controls are 341's parts, so a scaffolded story states 341, which the tests check against the checkout's shell. Run them in a copy whose `sw.js` says 341 (`release.mjs` stamped there only, with the shell changed there): all pass (65 of 65, 96 of 96 on 8 December 2026). Without the browser test-check passes in the tree (93 of 93; 95 since 9 December 2026): its builds state the floor. Until 9 December 2026 both tests took `sw.js`'s `VERSION` for the shell, which release.mjs keeps ahead of the stamp in a release that changes no shell file: on networks-v344 (shell 343) test-check's package stated 344, the page refused it, and `--load` waited out its 180 s (*page.waitForFunction: Timeout 180000ms exceeded*); they read the stamp since, and `check.mjs --load` names a `needs` above it at once |
 | `tools/packages/test-new.mjs` in a tree whose shell (`index.html`'s stamp) is below the network parts' floor (347 until V3's release) | none red: its `--net` story's `check.mjs --load` is left out with *(netx needs 347, this shell is N: its check.mjs --load waits for that release)* | the network template's parts are V3's (9 December 2026): run `check.mjs packages/<a --net story> --load` in a copy whose `sw.js` says the floor (`release.mjs` stamped there only) until the release is out |
-| `tools/engine/test-extend.mjs` (and so `tools/test-own.mjs`) in a copy of the checkout whose `packages/` holds a story scaffolded there (`node tools/packages/new.mjs <key> --globe`) | *the //#extend files: airports' and the globe template's* (the copy's own globe story named too) | the test's, not a fault: it counts every package under `packages/` with an `//#extend` file, and a story scaffolded from the globe template has one (its `e2_scene.js`). In the tree it passes; run it in a copy without scaffolded stories, or read that one line as the copy's (F3, 8 December 2026: 40 of 41 in such a copy, 50 of 50 in the tree). Since 20 December 2026 a story whose `src/README.md` still says, in `new.mjs`'s words, which template it was made from is read as that template (the review's `exring` and `exhubs` had turned this red in the tree; the push tier's first run found it): only a scaffolded story whose README no longer says so is counted as its own |
 | `tools/prepush.mjs`, its own-tests part (`tools/test-own.mjs --no-browser -j 2`): `tools/engine/test-uses.mjs`, *the same whole program, byte for byte, as the four files pasted by hand: 146443 against 357451 characters* | fixed (20 December 2026): once in three tier runs (the protein crowd's fix, networks-v397) and once more in the GitHub workflow's clean-clone proof, beside the other own tests two at a time | the build's `--full -` wrote with one `fs.writeSync(1, ...)` and exited: once `process.stdout` is in use a pipe on it is non-blocking, so a reader starved under load got only what the pipe holds (146451 bytes, 146443 characters) and the exit dropped the rest. `tools/engine/story.mjs`'s `writeOut` now writes every byte (`docs/history/testing.md`, "A build's whole program cut short under load") |
 | `tools/bench/test.mjs --only studio`: *studio-edit (shortened) ... did not change while held*, then move, undo, panel and the measured table | red in most runs on 29 November 2026, at v243 (HEAD, a timing probe added) as at v244 | the machine's: software WebGL stalls 3.8 to 4 s in single renders (programs compiled) about when the job's `edit move` begins; the pretend hand's button events are timed by the frame's clock, one a frame, so after such a stall the grip goes down and up in consecutive frames and the hand never moved (its circle is over by then). Green when the stall falls elsewhere |
 | `tools/bench/test.mjs`, the main flow: *status: a helper asking as adb is shown beside the one headset listening* | no longer (8 December 2026; red on v320 to v324) | the test's, since v251: the relay puts a helper still asking as adb beside a page of its own kind only (a Quest's helper beside a headset's page, a phone's beside a phone's, none beside a desktop's), and the pretend headset is headless Chromium, whose report says desktop. The check (`adbRows`, `--only adb`) now proves all three: the helper listed asking as adb and beside no desktop page; on a relay of its own, beside a page that says hello as a Quest's does, a phone's helper not put, a Quest's helper put (`(as adb)` in its row) |

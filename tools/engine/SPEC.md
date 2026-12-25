@@ -439,9 +439,8 @@ adds them itself where the file is not the story's own whole copy (`tools/engine
   from the build.
 - Every story's `main.js` and `src/program.json` but airports' stayed byte for byte (`node tools/engine/all.mjs --check`):
   none took the default `e6_panels.js` but the templates, whose rows asked for nothing more, and every story's rows had
-  their parts; `tools/engine/test-extend.mjs` proves on every story and both templates that the build adds parts to
-  airports alone, the eight its own panel named before (`numRow searchField KROWS drawKeyboard drawList drawSeg drawPlot
-  drawEnds`); since F4 both templates get `numRow` too (their field rows' sliders); since v372 it reads every template, and each
+  their parts; `tools/engine/test-extend.mjs` proves on every story and template it finds that each part the build adds is
+  one a row of that story draws with; since F4 both templates get `numRow` (their field rows' sliders); since v372 each
   `starter-<kind>` package must take what its `template-<kind>` does. Tools that read a story's engine files as its build does (`takenby.mjs`, the `parts.mjs` report, the
   studio's shared-parts check in `all.mjs`) read the added parts too (`storyFiles`).
 

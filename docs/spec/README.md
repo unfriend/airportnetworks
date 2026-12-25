@@ -41,14 +41,15 @@ does: behaviour is the keep list's and the suites' part, drawing the bench's; wh
   the static half's reading. Each of the four's members is also in the member table (`surface.json`'s `returns`) with
   its type: names and types only here, since a page returns fewer.
 - `stories` (the second modularity review's row 7, plan row MR2, 20 December 2026): every package `packages/index.json`
-  lists (34) opens on a page of its own, one after another (about 45 s here, up to 80 s on a busy machine; a package that
+  lists (hidden ones too; `--packages <key,key>` those alone) opens on a page of its own, one after another (53 in 217 s
+  here on 25 December 2026; a package that
   does not open is said and the page started again). Its return, `collab` and `info` are held to the member table,
   written in `tools/packages/SPEC.md`, "What a story returns": a member of *every story* missing, of another type, or in
   no row fails. Its `collab.state()` is read as it opens and again in explore mode, its shape (keys and value types,
   `null` any) compared with `packages/<key>/src/state-shape.json` under its state version (`COLLAB_V`; none is 0, the 16
   of `STATE_V0` among them): a shape that changed under the same version fails (raise `COLLAB_V`), a record missing or
   of another version fails too, and `--write-states` writes the record (never over a changed shape under the same
-  version). It runs in the push tier with the other checks: the tier's parts add up to about 5 minutes, under its 540 s.
+  version). It runs in the push tier, for the stories a change reaches (`docs/agents/testing.md`, "Which stories it opens").
 - `peek`: the story globals `peek` reads (`XR`, `APP`, `GL`, `LOAD`, `X`, `CH`, `xrStart` ..., 322 over the four) are
   there inside each story with their type, and so are the members `peek` reads of them, one and two deep (462 over the
   four: `APP.seek`, `GL.rig.localToWorld`, `XR.session` ...). A member that was a function stays a function; any other
@@ -197,7 +198,7 @@ never a pass mark.
   that name's `forms`); `node tools/spec/surface.mjs` writes the tables again.
 - A new member of a story's return goes into `surface.json`'s `returns` with the change that first returns or reads it.
 - A story whose state changes shape raises its `COLLAB_V` in the same change, and
-  `node tools/spec/contract.mjs --write-states` writes its record.
+  `node tools/spec/contract.mjs --write-states --packages <key>` writes its record (`publish.mjs` does it too).
 - A check that is wrong (it names something the app does not need) is changed in `tools/spec/contract.mjs` or
   `scan.mjs`, with a line in `test-contract.mjs` when it is parsing.
 - A new fault that no test could have caught becomes a keep row (`keep.md`, "Changing this list"), and, if only a worn

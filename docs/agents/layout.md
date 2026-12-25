@@ -18,8 +18,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
   `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
 - `.github/workflows/push-tier.yml` (20 December 2026, the push tier of the second modularity review's row 3, plan row
-  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs --deadline 900`) on every
-  push to `dev` and `main` and every pull request to them, its check named `push tier` for the branch rule on `main`;
+  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs`, in eight shares, a machine
+  each) on every push to `dev` and `main` and every pull request to them, its last job's check named `push tier` for the branch rule on `main`;
   Ubuntu 24.04 and Node 22.23.5 as on the cloud machine, Playwright 1.63.0 from its lock outside the tree
   (`tools/vendor/playwright.mjs`), the two actions pinned by commit. Not part of the app (never
   in `SHELL`, nor in `tools/app-files.mjs`). `docs/agents/testing.md`, "When the suites run".
@@ -252,8 +252,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `--list`, `<name>`, `--write-doc` for `releases.md`'s "Built files" table, `--docs` the rows that read a doc); its test
   `tools/test-checks.mjs`.
 - `tools/prepush.mjs` (the second modularity review, row 3, 20 December 2026) - the push tier, run before a push: the
-  cheap checks, the story rules over every package, the contract test and the own tests without a browser, about four
-  minutes (a session runs it in the background; its deadline 540 s); a pass stamps the tree it checked in
+  cheap checks, the story rules over every package, the contract test, the own tests without a browser and the opening
+  tests, the stories opened being those the change reaches (`tools/lib/touched.mjs`, the rule; its test
+  `tools/test-touched.mjs`), six to sixteen minutes (a session runs it in the background; its deadline 1500 s); a pass stamps the tree it checked in
   `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push` (a `sh` script, on once `git config
   core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh` runs it in a cloud session): a push
   goes through on a stamp, with its commits on the remote's `dev` or `main`, or with docs alone on the docs checks. Its test
@@ -382,7 +383,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   every review finding), `audit-2026-11/` (the November audit's `findings/` and its two software measurements; its
   README, digest, proposal and run plan stay in `docs/audit-2026-11/`), `dive-look/` (the dive's three look reviews; the
   rest stays in `docs/dive-look/`), `stories-screen/` (design A, the landing package's design; the other plans stay in
-  `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `review-2026-12-20/` (the second modularity review's print-out of 20 December 2026: its own `README.md`, then the findings file cut at its headings, a part a file: the twelve areas, the claims run a second time, the two hands-on parts and the timed checks; the ranked list is in `docs/plan.md`), `cloud-forest-study-2026-12-20.md` (the read-only study of 20 December 2026: could All the way in be redone at the Cloud Forest vivarium's fidelity; plan row CF), `cloud-forest-picnic-design-2026-12-20.md` (its test scene's design: the person on the picnic blanket at that fidelity, a package on the Experiments screen; plan row CF), `cloud-forest-dive-plan-2026-12-21.md` (the plan for All the way in redone at that fidelity, scene by scene, with stages, stops and a cost estimate, read only, before the owner's worn check of the picnic; plan row CF), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
+  `docs/stories-screen/`), `review-2026-12-17/` (the modularity and code review's print-out of 17 December 2026, an area a file: shell, rooms, engine, stories, modules, studio, relay, tools; the ranked list is in `docs/plan.md`), `review-2026-12-20/` (the second modularity review's print-out of 20 December 2026: its own `README.md`, then the findings file cut at its headings, a part a file: the twelve areas, the claims run a second time, the two hands-on parts and the timed checks; the ranked list is in `docs/plan.md`), `review-2026-12-25/` (the review of the newest stories, 25 December 2026: one page, its ten ranked changes and the owner's choices; plan row MR3), `cloud-forest-study-2026-12-20.md` (the read-only study of 20 December 2026: could All the way in be redone at the Cloud Forest vivarium's fidelity; plan row CF), `cloud-forest-picnic-design-2026-12-20.md` (its test scene's design: the person on the picnic blanket at that fidelity, a package on the Experiments screen; plan row CF), `cloud-forest-dive-plan-2026-12-21.md` (the plan for All the way in redone at that fidelity, scene by scene, with stages, stops and a cost estimate, read only, before the owner's worn check of the picnic; plan row CF), `multiview-2026-12.md` (the multiview experiment's Quest numbers, three.js r128 against r187),
   `releases.md`, `decided.md`, `shared-spaces-test-log.md`, `setup-and-release-old.md`, `readme-files-table.md`, `agents-map-2026-12.md` (`AGENTS.md`'s map until 14 December 2026, word for word), `authoring-guide-2026-12.md` (the author's guide's old opening, its section 12 and its dated asides, until 20 December 2026), `steps-<YYYY-MM>.md`
   (the running record's step lines once more than 24 hours old, a month a file, written by `tools/docs/now.mjs`). `docs/history.md`
   is the index of the owner's words behind the rules.

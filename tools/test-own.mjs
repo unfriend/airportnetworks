@@ -1,7 +1,8 @@
 // Every story's and tool's own tests in one run (7 December 2026): each cheap test of its own folder (Node, no relay of
 // its own to keep running, no long browser run), each under its own timeout, a line each as it ends (pass or fail, its
 // seconds, its last line), then one table. Exit 1 when any failed or timed out.
-//   node tools/test-own.mjs [--no-browser] [--only a,b] [-j 2] [--timeout s] [--logs dir] [--app dir] [--list]
+//   node tools/test-own.mjs [--no-browser] [--opening a,b|all|-] [--shard i/n] [--only a,b] [-j 2] [--timeout s]
+//                           [--logs dir] [--app dir] [--list]
 // What runs (found afresh each time, so a new test-*.mjs is in without a word here):
 //   packages/<key>/src/test-*.mjs and packages/<key>/src/data/test-*.mjs   a story's maths, data and sets
 //   tools/engine/test-*.mjs                                                 the shared engine's parts, groups, uses, timeline
@@ -19,6 +20,7 @@
 //   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
 //   tools/test-paste.mjs, tools/test-checks.mjs, tools/test-args.mjs         paste.mjs's rules, the one check command, the
 //                                                                           tools' declared flags (plan row MR)
+//   tools/test-touched.mjs                                                   which stories a change opens (tools/lib/touched.mjs)
 //   tools/test-prepush.mjs                                                   the push tier and its pre-push hook, in a clone
 //                                                                           of their own (the second modularity review, row 3)
 // These and the lists below are in tools/lib/manifest.mjs, with the generators' checks (one table, plan row MR): the
@@ -26,7 +28,8 @@
 // checkout, or --app <dir>: hello needs release 312) and a relay of its own for a minute or two; test-draw, nets' test and
 // test-convert have a browser part (Playwright, headless Chromium in software), which --no-browser skips with their own
 // switch; test-bake, spatial's layout.mjs --check and dive3's test-look and test-lens are browser runs only, so --no-browser leaves them out (said in the
-// table); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
+// table), and so are the stories' opening tests, every packages/<key>/src/test-opening.mjs by its name (OPENING in the
+// manifest; --opening below); pass's test-sets.mjs reads the cut-out originals a plain build of pass writes into its src/gen/ (git-ignored):
 // built first when they are missing, only when the build's --check passes (main.js then comes out byte for byte the
 // same), the two within the test's own timeout (a build past it is stopped and the test reads TIME), and said in a line;
 // so a run may leave packages/pass/src/gen/ behind, and nothing else in the checkout.
@@ -45,6 +48,9 @@
 // tools/logbook/check.mjs <folder>, tools/packages/check.mjs <package> --load), the builds' and docs' checks (node
 // tools/checks.mjs, run by themselves and as the push tier's first part) and the push tier itself (node tools/prepush.mjs,
 // which runs this run).
+// --opening: the opening tests alone, of these stories (all: every one; -: none), the others named as left out: the push
+// tier's part opening gives it the stories a push reaches (tools/lib/touched.mjs). --shard i/n: that share of the tests, by
+// their place in the list, for a tier split over machines; the shards together run each test once.
 // --only: tests whose path holds one of these words (comma-separated). -j k: k at a time (default 1: the browser parts and
 // the builds the engine tests run share the machine's cores). --timeout: seconds a test may take, in place of its own
 // (300 by default, more for a few: KNOWN). --logs: each test's whole output written there (default: none; a failed test's
@@ -56,17 +62,20 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args as parseFlags } from './lib/args.mjs';
-import { knownTests, EXTRA_TESTS, LEFT_TESTS } from './lib/manifest.mjs';
+import { knownTests, EXTRA_TESTS, LEFT_TESTS, OPENING } from './lib/manifest.mjs';
+import { shardOf, inShard } from './lib/touched.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // (the flags declared once, tools/lib/args.mjs, plan row MR: an unknown flag or one without its value exits 2 with the usage)
 const { values: OPT } = parseFlags({
   tool: 'tools/test-own.mjs',
-  usage: 'node tools/test-own.mjs [--no-browser] [--only a,b] [-j 2] [--timeout s] [--logs dir] [--app dir] [--list]',
+  usage: 'node tools/test-own.mjs [--no-browser] [--opening a,b|all|-] [--shard i/n] [--only a,b] [-j 2] [--timeout s] [--logs dir] [--app dir] [--list]',
   about: ['Every story\'s and tool\'s own cheap tests, each under its own timeout, a line each, then one table; exit 1 when one',
     'failed or timed out. What runs and why some are left out: the comment at the top of tools/test-own.mjs, and --list.'],
   flags: {
     'no-browser': { type: 'boolean', help: 'skip the browser parts (the tests\' own switch) and the browser runs' },
+    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (packages/<key>/src/test-opening.mjs, in a browser), of these stories (all: every one; -: none)' },
+    shard: { type: 'string', value: '<i/n>', help: 'that share of the tests (2/3)' },
     only: { type: 'string', value: '<a,b>', help: 'tests whose path holds one of these words' },
     j: { type: 'number', short: 'j', value: '<k>', help: 'k at a time (default 1)' },
     timeout: { type: 'number', value: '<s>', help: 'seconds a test may take, in place of its own' },
@@ -77,6 +86,9 @@ const { values: OPT } = parseFlags({
 });
 const NOBROWSER = OPT['no-browser'], J = Math.max(1, OPT.j || 1), CAP = OPT.timeout || 0;
 const ONLY = OPT.only ? OPT.only.split(',').map(s => s.trim()).filter(Boolean) : null;
+const SHARD = OPT.shard === undefined ? null : shardOf(OPT.shard);
+if (OPT.shard !== undefined && !SHARD) { console.log(`tools/test-own.mjs: --shard ${OPT.shard}: give it as i/n, 2/3`); process.exit(2); }
+if (OPT.opening && NOBROWSER) { console.log('tools/test-own.mjs: --opening runs in a browser: not with --no-browser'); process.exit(2); }
 const LOGS = OPT.logs ? path.resolve(OPT.logs) : null;
 const APP = path.resolve(OPT.app || ROOT);
 const GROUP = process.platform !== 'win32';   // (a process group a test: not on Windows, where p.kill stops the test alone)
@@ -94,15 +106,18 @@ const found = [];
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) found.push(...ls(`packages/${k}/src`, /^test-.*\.mjs$/), ...ls(`packages/${k}/src/data`, /^test-.*\.mjs$/));
 found.push(...ls('tools/engine', /^test-.*\.mjs$/), ...ls('tools/studio', /^test-.*\.mjs$/), ...ls('tools/packages', /^test-.*\.mjs$/), ...ls('tools/spec', /^test-.*\.mjs$/));
 for (const f of EXTRA) if (fs.existsSync(path.join(ROOT, f)) && !found.includes(f)) found.push(f);
-const tests = found.filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f => {
-  const k = KNOWN[f] || {}, t = { file: f, args: [...(k.args || [])], timeout: CAP || k.timeout || 300, skip: '', before: k.before || null };
-  if (k.browser === 'only' && NOBROWSER) t.skip = 'a browser run (--no-browser)';
+// (--opening: every opening test in the list, those of the stories not named left out with a word, so none goes unsaid)
+const OPENS = !OPT.opening ? null : OPT.opening === 'all' ? () => true : (L => f => L.includes(f.split('/')[1]))(OPT.opening.split(',').map(s => s.trim()).filter(s => s && s !== '-'));
+const tests = inShard(found.filter(f => OPENS ? OPENING.is(f) : true), SHARD).filter(f => !ONLY || ONLY.some(w => f.includes(w))).map(f => {
+  const k = KNOWN[f] || (OPENING.is(f) ? OPENING.known : {}), t = { file: f, args: [...(k.args || [])], timeout: CAP || k.timeout || 300, skip: '', before: k.before || null };
+  if (OPENS && !OPENS(f)) t.skip = 'its story is not one of those asked for (--opening)';
+  else if (k.browser === 'only' && NOBROWSER) t.skip = 'a browser run (--no-browser)';
   else if (k.browser && k.browser !== 'only' && NOBROWSER) t.args.push(k.browser);
   if (!t.skip && k.need) t.skip = k.need();
   return t;
 });
 // (the browser runs last: the Node ones say most, soonest)
-const heavy = f => !!(KNOWN[f] && KNOWN[f].browser);
+const heavy = f => !!(KNOWN[f] && KNOWN[f].browser) || OPENING.is(f);
 tests.sort((a, b) => heavy(a.file) - heavy(b.file));
 
 if (OPT.list) {
@@ -112,7 +127,8 @@ if (OPT.list) {
   for (const [f, why] of LEFT) console.log(`  ${f}: ${why}`);
   process.exit(0);
 }
-if (!tests.length) { console.log('no test matches --only ' + ONLY.join(',')); process.exit(1); }
+if (!tests.length && OPENS && !ONLY) { console.log('0 passed: no story here has an opening test'); process.exit(0); }
+if (!tests.length) { console.log('no test matches ' + (ONLY ? '--only ' + ONLY.join(',') : `--shard ${OPT.shard}`)); process.exit(1); }
 if (LOGS) fs.mkdirSync(LOGS, { recursive: true });
 
 // ---- one test: { file, status ok|FAIL|TIME|skip, s, last, first }
@@ -192,7 +208,7 @@ function run(t) {
 }
 
 // ---- k at a time, a line each as it ends, then the table in the list's order
-console.log(`${tests.length} tests${NOBROWSER ? ' (no browser)' : ''}, ${J} at a time${LOGS ? `, logs in ${LOGS}` : ''}:`);
+console.log(`${tests.length} ${OPENS ? 'opening ' : ''}tests${NOBROWSER ? ' (no browser)' : ''}${SHARD ? ` (shard ${SHARD.i} of ${SHARD.n}, of ${found.length})` : ''}, ${J} at a time${LOGS ? `, logs in ${LOGS}` : ''}:`);
 const results = new Array(tests.length), w = Math.max(...tests.map(t => t.file.length));
 let next = 0;
 const line = r => `${r.status.padEnd(5)} ${r.s.toFixed(1).padStart(6)} s  ${r.file.padEnd(w)}  ${r.last}`;
