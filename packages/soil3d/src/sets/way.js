@@ -50,11 +50,11 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [136.94, droot(.0008, -.0085, 0), 0.0115, ground(6, 0)],   // hold.seep +0.8
   [138.03, dcell(1.2e-4, 1e-4, 0), 0.0024, ground(6, 0)],   // hold.seep +2
   [138.75, dcell(1.6e-4, .9e-4, 3e-5), 0.0016, ground(6, 0)],   // hold.seep +2.8
-  [139.66, dcell(2.6e-4, .9e-4, 1.6e-4), 0.00021, ground(8, -4)],   // hold.seep +3.8
-  [140.57, dcell(3.05e-4, 1.2e-4, 2.24e-4), 0.000042, ground(9, -6)],   // hold.seep +4.8
-  [141.35, dcell(3.0e-4, 1.2e-4, 2.2e-4), 0.00004, ground(10, -8)],   // hold.arm -1.6
-  [142.57, dcell(1.7e-4, .6e-4, 1.3e-4), 0.000125, ground(12, -12)],   // hold.arm -0.25
-  [143.53, dcell(0, 0, 0), 0.000055, ground(18, -18)],   // hold.arm +0.8
+  [139.57, dcell(2.4e-4, .9e-4, 1.5e-4), 0.00021, ground(8, -4)],   // hold.seep +3.7
+  [140.3, dcell(2.68e-4, 1.2e-4, 2.0e-4), 0.000031, ground(9, -4)],   // hold.seep +4.5
+  [140.98, dcell(2.62e-4, 1.2e-4, 1.98e-4), 0.00003, ground(10, -6)],   // hold.arm -2
+  [142.12, dcell(1.75e-4, .7e-4, 1.35e-4), 0.00021, ground(12, -11)],   // hold.arm -0.75
+  [143.25, dcell(3e-5, 1e-5, 3e-5), 0.00007, ground(18, -18)],   // hold.arm +0.5
   [144.25, cell(0, 0, 0), 0.000019, ground(24, -22)],   // hold.arm +1.6
   [145.25, cell(1.5e-6, 3e-7, 0), 0.000007, ground(24, -22)],   // hold.arm +2.7
   [146.8, cell(1.5e-6, 3e-7, 0), 0.0000055, ground(24, -20)],   // hold.arm +4.4
