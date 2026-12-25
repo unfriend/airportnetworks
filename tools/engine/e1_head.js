@@ -3779,7 +3779,7 @@ void main() {
   return LENS;
 })();
 //#part FXK
-// (The film layer's light, 26 December 2026: this part and the next three. What each does, what a story states and a whole example: tools/engine/SPEC.md,
+// (The film layer's light, 25 December 2026: this part and the next three. What each does, what a story states and a whole example: tools/engine/SPEC.md,
 // "The film layer". The shaders' texts in them stand at the left edge and hold no comment: they reach the headset as they are written here, and what is to be
 // said of a line stands beside it, in JavaScript. Sets change some of these lines for a thing of their own (m.fragmentShader.replace(..)): a line that is
 // looked for is listed in tools/engine/test-extend.mjs, which says so when one goes.)
@@ -4003,8 +4003,9 @@ gl_FragColor = vec4(o, a) * ${share ? `(vOn${share})` : 'vOn'};
 // u: the light's uniforms; text: { shared, vshared, light, mesh, solid, glass, floor }, its shaders' texts. The rest is what differs from the usual: cuts (FXMELT), set(set, f) (numbers of each
 // set's own, for all its shaders), ask(o) (what a set asks for, before a shader is made of it), shader (the maker of a material itself), defs(d, o), numbers(U, o) (more defines, more uniforms of a
 // mesh), bead(c) (the line that writes a bead's colour c), core (how bright a thread must be before another set to keep its depth), order ({ beads, threads, glow }), focus() (whether threads say
-// under the lens how near they are), ready() (called before the first material)
+// under the lens how near they are), ready() (called before the first material). A name that is none of these throws
 function fxMakers(B) {
+  const KNOWN = ['u', 'text', 'cuts', 'set', 'ask', 'shader', 'defs', 'numbers', 'bead', 'core', 'order', 'focus', 'ready']; for (const k in B) if (!KNOWN.includes(k)) throw new Error(`fxMakers: ${k} is no opening of the makers' (${KNOWN.join(' ')})`);
   const { u, text, cuts } = B, { v1, v3, v4, lin, norm, cut, over8 } = FXK, late1 = () => (typeof late === 'undefined' ? false : late()), order = Object.assign({ beads: 59, threads: 60, glow: 62 }, B.order), share = cuts ? cuts.share : '';
   // each set's own light. The set's matrices are taken as the scene brings them up to date, so never a frame late
   function of(set) {
