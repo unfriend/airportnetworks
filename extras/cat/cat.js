@@ -608,7 +608,7 @@ void main() {
       rel: [{ x: 0, y: -0.035, z: -0.008, a: 177, toe: 41 }, { x: 0, y: -0.116, z: -0.050, a: 180, toe: 0 }, { x: -0.045, y: -0.085, z: -0.004, a: 30, toe: 0 }, { x: 0, y: -0.040, z: 0.019, a: 13, toe: 17 }], tail: { up: -0.40, curl: 0.03, wrap: -0.33, hook: 1, ring: 0.75, lie: 1 } },   // (the legs by another: every point of them inside that ring, above the floor, out of the head)
     // flat out on its side
     flop: { hy: 0.056, up: 0.0, roll: 1.36, bend: 0.12, turn: 0.18, twist: -0.10, neck: 0.1, side: true, head: [0.30, 0.18, 0.55], out: 0.0,
-      rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 }, down: { neck: -0.1, up: -0.42, yaw: 0.25, roll: 1.28 } },
+      rel: [{ x: -0.045, y: -0.105, z: 0.060, a: 125, toe: 40 }, { x: 0.000, y: -0.145, z: 0.085, a: 60, toe: 25 }, { x: -0.030, y: -0.150, z: 0.025, a: 72, toe: 30 }, { x: 0.000, y: -0.165, z: -0.070, a: 95, toe: 20 }], tail: { up: -0.4, curl: 0.04, side: 0.20, tip: 0.2, lie: 0.85 }, down: { neck: -0.1, up: -0.42, yaw: 0.25, roll: 1.28 } },
   };
   // The ways down and up: nobody lies down in one piece. The chest goes first, then the haunches, a paw is tucked and then
   // the other, the head goes down last. via: what a change of pose passes through, each for so many seconds
@@ -865,7 +865,8 @@ void main() {
     { const a = clamp((v - (B.vl === undefined ? v : B.vl)) / Math.max(dt, 1e-3), -6, 6), I = B.iner || (B.iner = [0, 0]); B.vl = v; B.ac = ease(B.ac || 0, a, 0.05, dt); I[1] += (-81 * I[0] - 5.6 * I[1] - 5.2 * B.ac) * dt; I[0] += I[1] * dt; S.up -= 0.30 * I[0]; }
     const T = S.tail, wv = Math.sin(TAU * ph + 0.6), gl = B.tailUp = ease(B.tailUp, B.glad && Tq + Rn < 0.6 ? 1 : 0, 0.35, dt);
     T.wa = ease(T.wa || 0, going ? 0.115 * Wk + 0.05 * Tq + 0.05 * Rn : W.wa, 0.25, dt); T.wp = going ? ph : frac(B.t * W.wf); T.kick = 0.75 * B.iner[0];
-    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.66, -0.26, Tq), 0.10 + 0.22 * c1(0.08, ph), Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt); T.curl = spr(B, 'tc', going ? mix(mix(0.155, 0.075, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt); T.tip = spr(B, 'tt', going ? mix(0.26 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt); T.ring = spr(B, 'tg', W.tg, 3.2, dt); T.hook = spr(B, 'th', W.th, 3.2, dt); T.lie = spr(B, 'tl', going ? 0 : W.tl, 4, dt);
+    T.up = spr(B, 'tu', going ? mix(mix(mix(-0.66, -0.26, Tq), 0.10, Rn), 1.25, gl) : mix(W.tu, 1.25, wants ? gl : 0), 4.5, dt) + (B.tB = ease(B.tB || 0, going ? Rn : 0, 0.12, dt)) * 0.24 * c1(0.10, ph) + (B.tC = ease(B.tC || 0, going ? Tq : 0, 0.12, dt)) * 0.045 * c2(0.10, ph);   // (the beat of the run goes into the tail past its spring, and down it with a lag)
+    T.curl = spr(B, 'tc', going ? mix(mix(0.155, 0.075, Tq + Rn), -0.02, gl) : W.tc, 4.5, dt) + 0.045 * B.tB * c1(0.36, ph) + 0.010 * B.tC * c2(0.24, ph); T.tip = spr(B, 'tt', going ? mix(0.26 * Wk, 0.42, gl) : W.tt, 4, dt); T.wrap = spr(B, 'tw', going ? 0 : W.tw, 3.2, dt); T.ring = spr(B, 'tg', W.tg, 3.2, dt); T.hook = spr(B, 'th', W.th, 3.2, dt); T.lie = spr(B, 'tl', going ? 0 : W.tl, 4, dt);
     T.side = spr(B, 'ts', going ? 0.062 * wv * (Wk + 0.5 * Tq) - B.w * 0.03 + 0.42 * (B.rubT || 0) : W.ts + (W.lid > 0.9 ? 0 : 0.05 * nz(B.t * 0.5 + 3)), 7, dt);
     S.neck = spr(B, 'nk', going ? mix(mix(mix(0.08, 0.0, Tq), -0.14, Rn), -0.30, lw) + 0.25 * gl : W.neck, going ? 8 : 4.5, dt) - 0.35 * B.iner[0];
   }
