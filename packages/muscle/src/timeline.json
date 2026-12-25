@@ -282,7 +282,7 @@
     { "t": 226.1, "on": "arm_heart", "what": "ramp", "dur": 0.2, "from": 0, "to": 1 },
     { "t": 226.2, "on": "heart", "what": "hide", "dur": 0.9 },
     { "t": 226.7, "on": "panel", "what": "line", "line": "breaks.title" },
-    { "t": 226.9, "on": "camera", "what": "cam", "set": "arm", "view": "home" },
+    { "t": 226.9, "on": "camera", "what": "cam", "set": "arm", "view": "default" },
     { "t": 228.4, "on": "panel", "what": "line", "line": "breaks.weak" },
     { "t": 228.4, "on": "arm_grip", "what": "ramp", "dur": 1.1, "from": 0, "to": 1 },
     { "t": 228.9, "on": "camera", "what": "cam", "set": "arm", "view": "weak" },
