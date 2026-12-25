@@ -16,7 +16,7 @@ const ROOTS = (() => {
   }
   // a tube along such a way: tapering, flat where it lies on something
   function pipe(w, r, sides, flat = .5) {
-    const g = FORM.tube(w.path, r, { sides, caps: true }), P = g.attributes.position.array; for (let i = 0; i < w.path.length; i++) { const k = flat * w.on[i]; if (k < .02) continue; const n = w.ns[i], c = w.path[i]; for (let j = 0; j < sides; j++) { const o = 3 * (i * sides + j), v = [P[o] - c[0], P[o + 1] - c[1], P[o + 2] - c[2]], h = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; for (let e = 0; e < 3; e++) P[o + e] = c[e] + (v[e] - n[e] * h) * (1 + .5 * k) + n[e] * h * (1 - k); } } g.computeVertexNormals(); return g;
+    const g = FORM.tube(w.path, r, { sides, caps: true }), P = g.attributes.position.array; for (let i = 0; i < w.path.length; i++) { const k = flat * w.on[i]; if (k < .02) continue; const n = w.ns[i], c = w.path[i]; for (let j = 0; j < sides; j++) { const o = 3 * (i * sides + j), v = [P[o] - c[0], P[o + 1] - c[1], P[o + 2] - c[2]], h = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; for (let e = 0; e < 3; e++) P[o + e] = c[e] + (v[e] - n[e] * h) * (1 + .5 * k) + n[e] * h * (1 - k); } } FORM.normals(g); return g;
   }
   function* grow(G, A, spots) {
     const E = EARTH, R = FORM.rng(23), at = y => HALL.root(y), r0 = WORLD.ROOT_R * UM, hairs = [], sheath = [];

@@ -377,7 +377,7 @@ void main() {
     return m;
   }
   // o: r (its radius), y, col, rough, gloss, shade(x, z) -> [open, sun], pool(x, z) -> its share of light, 0 to 1 (else a soft disc)
-  function floor(set, o = {}) {
+  /*cut*/ function floor(set, o = {}) {
     const R = o.r || 2.2, nr = o.rings || 40, ns = o.sectors || 72, P = [], S = [], I = [], sh = o.shade || (() => [1, 1]), po = o.pool || ((x, z) => { const q = Math.min(1, Math.hypot(x, z) / R), k = 1 - q * q; return k * k * k; });
     for (let i = 0; i <= nr; i++) for (let j = 0; j < ns; j++) { const r = R * Math.pow(i / nr, 1.35), a = j / ns * Math.PI * 2, x = r * Math.cos(a), z = r * Math.sin(a), s = sh(x, z); P.push(x, 0, z); S.push(Math.max(0, s[0]) * 255, Math.max(0, s[1]) * 255, Math.max(0, po(x, z)) * 255, 0); if (i < nr) { const b = i * ns + j, c = i * ns + (j + 1) % ns; I.push(b, c, b + ns, c, c + ns, b + ns); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((e, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aSh', new THREE.BufferAttribute(new Uint8Array(S), 4, true)); g.setIndex(I);
@@ -547,7 +547,7 @@ void main() {
   // (o.own: { iA, iB, iCol, iAux }, the numbers themselves where a set has made them already: taken as they are, not copied)
   const links = (set, n, o = {}) => { const e = line(set, instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1]], o.own), o, {}); const x = e.at.iAux; if (!o.own || !o.own.iAux) for (let i = 0; i < n; i++) x[4 * i + 1] = 255; return e; };
   // curves: [{ pts: [[x, y, z], ...], w (half width) or [w0, w1], col: '#hex' or [r, g, b] linear, light: 0 to 1, seed }]: bent threads. A number: so many pieces, for a set to write itself
-  function threads(set, curves, o = {}) {
+  /*cut*/ function threads(set, curves, o = {}) {
     let n = 0; if (typeof curves === 'number') { n = curves; curves = []; } for (const c of curves) n += c.pts.length - 1;
     const g = instanced(n, quad.a, quad.ix, [['iA', 4], ['iB', 4], ['iCol', 4, 1], ['iAux', 4, 1], ['iTa', 3], ['iTb', 3]]), A = g.attributes, q = v => Math.max(0, Math.min(255, Math.round(255 * v)));
     let i = 0; const r = (() => { let s = 7; return () => { s = Math.imul(s, 48271) % 2147483647; return (s & 0xffff) / 65536; }; })();
@@ -694,11 +694,11 @@ void main() { float q = dot(vQ, vQ), e = max(1.0 - q, 0.0); vec3 c = vC * (e * e
     return t;
   }
   let job = null;
-  // (a call works about 8 ms; true when the picture is made)
-  function prep() {
+  // (a call works about so many ms; true when the picture is made)
+  function prep(ms = 8) {
     if (u.uGrain.value) return true;
     const t0 = performance.now();
-    while (performance.now() - t0 < 8) {
+    while (performance.now() - t0 < ms) {
       job = job || grains(); const r = job.next(); if (!r.done) continue;
       job = null; u.uGrain.value = r.value; return true;
     }

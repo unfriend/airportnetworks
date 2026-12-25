@@ -58,7 +58,10 @@ SETS.x.world = { unit: 1e-3, at: WORLD.SITE, lw: [-.1, -.35, -6.2, -6.6] };
 - `lw: [a, b, c, d]`: the set comes in as a view unit falls from 10^a to 10^b metres and goes from 10^c to 10^d. `when`, `near`, `away`, `both`: the head of `sets/world.js`. It comes and goes by melting, never by dimming.
 - `L.w`, `L.lw` how wide the view is, `L.eye()`, `L.focus()` in the set's own units, `L.win(...)` a part's own share.
 - **What nobody sees is hidden** (`e.visible`) from the width or a mark. This is what keeps the triangles down: a set that is "on" costs all of itself.
-- Never name something of yours `late`, `late8` or `inTurn` (`slices.mjs` cuts the build there).
+- Never name something of yours `late`, `late8`, `inTurn` or `bitsOf` (`slices.mjs` cuts the build there).
+- **What takes over a few ms is cut.** A set's own statements and loops are, by the build. A helper of the set's is one piece until it is marked `/*cut*/`: `/*cut*/ function f(a) { .. }` or `f = /*cut*/ (a) => { .. }`, called as a
+  statement of the set's own or in a loop, not from inside another arrow (`l.map(p => f(p))` runs in one go: write the loop). `FORM.join`, `grid`, `tube`, `stone`, `normals` and `order` (a sort) are cut already. `node
+  packages/soil3d/src/test-opening.mjs --steps` counts what is left (25 December 2026: 14 to 35 turns over 15 ms on a processor six times slowed, where it had been 90 to 168).
 - **The seat.** Nothing nearer than 0.42 m to the seat, which is .93 of a view unit. In a headset the seat is nearer to the picture than the page's camera, so go by the seat and never by `L.eye`: `near: 1` on `FX.solid` cuts there;
   `FX.FROM` (in `vhead`, never in `head`) gives `fromSeat(foot, height)` for things that rather lie down, shrink or stay away as a whole.
 - Sheets seen from both sides (leaves): `keep: true`. A set's part that melts over glass: `renderOrder` over the glass's (`root.js`, `skin`).

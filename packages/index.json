@@ -1829,11 +1829,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "4b6bf22083891b72",
-      "bytes": 3895574,
+      "fp": "8753931ba21bedb2",
+      "bytes": 3907912,
       "files": {
         "audio/narration.mp3": "679caad889abf9c4",
-        "main.js": "3800049bd39fa1b5",
+        "main.js": "a0426d4793b9101d",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "2fdc1135a28e9ffd"
       }

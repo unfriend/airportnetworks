@@ -111,7 +111,7 @@ function loadStep() {
   let rest = false, wait = false;
   try {
     // (something to the card first, beside whatever this turn does; not beside a thing that fills it)
-    if (SEND.q.length && !PACE.one) { sendTurn(paced ? 1e6 : 8e6); LOAD.ms.push(['Sending to the card', loadMs(t0)]); }
+    if (SEND.q.length && !PACE.one) { sendTurn(paced ? 1e6 : 8e6); LOAD.ms.push(['Sending to the card', loadMs(t0)]); loadSay(); }
     PACE.one = false;
     while (!LOAD.gone && LOAD.i < S.length && !rest && !late()) {
       const [label, fn] = S[LOAD.i], t1 = performance.now(); let more = false;
@@ -122,6 +122,7 @@ function loadStep() {
       } while (more && !rest && !late() && PACE.run);
       LOAD.ms.push([label, loadMs(t1)]);
       if (!more) { LOAD.i++; PACE.part = 0; }
+      loadSay();   // (a word for every piece of work, as every story's loader gives; in a headset four a second at most)
       if (more && !PACE.run) break;
     }
   } catch (err) {
@@ -131,7 +132,7 @@ function loadStep() {
     $('#loading').classList.add('gone');
     return;
   }
-  TURN.end = Infinity; loadSay();
+  TURN.end = Infinity;
   if (!LOAD.gone && LOAD.i < S.length) loadNext(wait);
 }
 function loadMs(t) { return Math.round(10 * (performance.now() - t)) / 10; }
@@ -263,7 +264,7 @@ function* loadPrep(i) {
   const N = SET_ORDER, k = N[i], ms = () => (loadPaced() ? Math.max(1, TURN.end - performance.now()) : 25);
   const go = j => { const s = N[j]; if (PACE.ready.has(s)) return true; if (MODELS.due(s)) return false; if (!SETS[s].prep || SETS[s].prep(ms())) { PACE.ready.add(s); return true; } return false; };
   // (the light's two pictures, which the first material asks for)
-  while (MODELS.due('env')) yield LOAD_WAIT; while (!FX.u.uEnv.value) { FX.prep(); yield LOAD_REST; }
+  while (MODELS.due('env')) yield LOAD_WAIT; while (!FX.u.uEnv.value) { FX.prep(ms()); yield LOAD_REST; }
   while (!PACE.ready.has(k)) {
     if (go(i)) break; if (late()) { yield true; continue; }
     let t = performance.now(); for (let j = i + 1; j < N.length && !late(); j++) if (go(j) === false && performance.now() - t > 0.5) break;

@@ -94,7 +94,7 @@ SETS.crumbs = function (K) {
     const th = i ? 1.1e-4 * Math.pow(Math.PI / 1.1e-4, (i - 1) / (NR - 1)) : 0, a = j / NS * 6.28318 + .5 * (i & 1) * 6.28318 / NS, s = Math.sin(th), x = Math.cos(a) * s, z = Math.sin(a) * s, c = Math.cos(th), flat = C * th; let h = 0;
     if (i) { const g = .14 * flat, X = Math.cos(a) * flat, Z = Math.sin(a) * flat; h = th < 1.2 ? CRUMB.height(X, Z, Math.max(.12, g)) * (1 - sm(.7, 1.2, th)) : 0; h += 130 * sm(.35, 1.1, th) * FORM.fbm(x * 2.2 + 4, c * 2.2, z * 2.2, 4); }
     const q = C + h; P.push(x * q, c * q - C, z * q); if (i < NR) { const p = i * NS + j, k = i * NS + (j + 1) % NS, odd = i & 1; if (odd) I.push(p, k, k + NS, p, k + NS, p + NS); else I.push(p, k, p + NS, k, k + NS, p + NS); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); FORM.normals(g);
   const DARK = [.098, .068, .047], mine = FORM.join([{ geo: g, col: (x, y, z) => { const n = 1 + .3 * FORM.fbm(x * .004, y * .004, z * .004, 3); return DARK.map(v => v * n); }, mat: [.8, 0, 1, 1] }]);
   FORM.mesh(set, mine, EARTH.solid(set, { geo: mine, near: 1, earth: { min: -4.5, patch: 1.9e-3, col: .5, dark: .40, bump: .62, pale: .08, fall: .34 } }), 'ours', 2.5);
   // ---- the hall

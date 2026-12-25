@@ -113,5 +113,5 @@ float thick(float a, float b, float big) { float d = a - b; return max(0.5 * (a 
       const w = set.level.w; uR.value.set(S.sky_rain, 9 * Math.min(1.6, .35 / Math.max(w, .02)) * .35, .16, FORM.sm(.05, .02, w)); rain.visible = S.sky_rain > .01 && uR.value.w < 1 && S.sky_under < .5;
     } });
 };
-SETS.sky.prep = () => FX.prep();
+SETS.sky.prep = ms => FX.prep(ms);
 SETS.sky.world = { unit: 1, at: [0, 0, 0] };

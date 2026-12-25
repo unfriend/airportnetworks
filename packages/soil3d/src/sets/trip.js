@@ -263,6 +263,6 @@ void main() {
       U.uUp.value = !inXR && long < 340 ? 26 : 0; scaleNames(Z); for (let i = 0; i < R.NM; i++) { const n = SCALE_NAMES[i]; U.uN.value[i].set(n[0], n[1], n[2]); }
     } });
 };
-SETS.trip.prep = ms => ruler().prep(ms) && FX.prep();
+SETS.trip.prep = ms => { if (!RULER) { ruler(); return false; } return ruler().prep(ms) && FX.prep(ms); };   // (a turn for the ruler alone: a browser's first number in words takes it long)
 // (on a page the picture's middle stands half way between the panel and the ladder: the page's own shift is enough)
 SETS.trip.fit = { default: [0, 0, 0, 0, 0, 0] };
