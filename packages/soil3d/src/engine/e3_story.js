@@ -14,8 +14,10 @@ const FACTS = TRIAL.facts;
 function storyHTML() {
   const F = FACTS, said = k => ` data-line="${k}" data-say="${Object.prototype.hasOwnProperty.call(TEXT.strings, k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : ''}"`;
   const h = (tag, k, cls, ...v) => `<${tag}${cls ? ` class="${cls}"` : ''}${said(k)}>${T(k, ...v)}</${tag}>`, p = (k, ...v) => h('p', k, '', ...v), hot = (k, ...v) => h('p', k, 'amber', ...v), title = k => h('h2', k + '.title'), credits = (k, ...v) => h('p', k + '.credits', 'credits', ...v);
+  // (the crowd's and the trial's chapters are long: on a wide page that is not tall the lines stand a little closer, so the small print ends inside the panel)
+  const close = '<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>';
   return {
-    sack: h('h1', 'sack.title') + h('p', 'sack.lede', 'lede') + p('sack.hungry') + p('sack.sack') + hot('sack.half') + credits('sack'),
+    sack: close + h('h1', 'sack.title') + h('p', 'sack.lede', 'lede') + p('sack.hungry') + p('sack.sack') + hot('sack.half') + credits('sack'),
     under: title('under') + p('under.grain') + p('under.ground') + p('under.about') + p('under.roots') + hot('under.clings') + credits('under'),
     relay: title('relay') + p('relay.else') + p('relay.empty') + p('relay.archaeon') + p('relay.takes') + hot('relay.next') + credits('relay'),
     ways: title('ways') + p('ways.down') + p('ways.up') + hot('ways.again') + credits('ways'),
@@ -27,6 +29,7 @@ function storyHTML() {
 }
 // The labels on the page, as the shared placeLabels puts them (beside their point, nudged down where two would overlap, clear of the panel and the
 // timeline), but a label that would lie over the ladder of sizes stands to the left of its point (TRIP.ladder: its left edge, px)
+const FEED_NAMES = ['n7', 'n8', 'n9'];   // (the trial's feeds, sets/samples.js: over the middle of their plots, not beside it)
 const _box = [], _row = [], _rowBy = (p, q) => p.y - q.y;
 function placeLabels(list, alphaOf) {
   const W = window.innerWidth, H = window.innerHeight, end = GL.wide && TRIP.ladder ? TRIP.ladder : W; let n = 0, m = 0; if (LRECT.f !== (window.__frames || 0)) labelRead(); const pr = LRECT.pr;
@@ -37,7 +40,7 @@ function placeLabels(list, alphaOf) {
     if (o > 0) {
       if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
       if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
-      const sx = (_v.x * .5 + .5) * W; x = sx + 9; y = (-_v.y * .5 + .5) * H - 11; if (x + L.w > end - 8) x = Math.min(sx - 9, end - 8) - L.w;
+      const sx = (_v.x * .5 + .5) * W; x = L.set === 'samples' && FEED_NAMES.includes(L.at) ? sx - L.w / 2 : sx + 9; y = (-_v.y * .5 + .5) * H - 11; if (x + L.w > end - 8) x = Math.min(sx - 9, end - 8) - L.w;
       if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) { if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0; }
       if (y + L.h > LRECT.bar - 4 || y < 50) o = 0; x = Math.max(6, Math.min(x, W - L.w - 6));
     }

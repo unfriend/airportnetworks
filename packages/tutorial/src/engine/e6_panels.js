@@ -17,10 +17,10 @@ const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchore
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 // explore: practice's pane, mirroring the HTML one (renderScenes)
 function drawExplorePane(ctx, P, x, y, W) {
-  const sc = SCENES[0], s = GL.sets.guide, [d, n] = taskCount();
+  const sc = SCENES[0], s = GL.sets.guide;
   ctx.font = vfont(30, 700); ctx.fillStyle = VC.ink; ctx.fillText(sc[1], x, y);
   y += 46;
-  y += textBlock(ctx, `${sc[2]} ${d} of ${n} done.`, x, y, W, 24, 32, VC.muted, 400, 2) + 14;
+  y += textBlock(ctx, taskIntro(), x, y, W, 24, 32, VC.muted, 400, 2) + 14;
   for (let i = 0; i < TASKS.length; i++) {
     const why = taskWhy(i), done = PR.done[i] && !why;
     ctx.globalAlpha = why ? 0.45 : 1;

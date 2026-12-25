@@ -20,4 +20,8 @@ function updateSets(S, t, dt, story) {
   primeStep(dt);
 }
 
-//#use STRIP_FIT _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
+// how much further back a view stands on a narrow screen (the engine's narrowK); on a phone held sideways the organs'
+// network, which the page's fit left half the picture's height, stands nearer (the scanner and the body fill it as they are)
+const narrowK = () => (GL.wide && !GL.bare ? 1 : GL.bare && window.innerHeight < 500 && GL.aspect > 1 ? 1 - .24 * smooth(clamp(APP.mode === 'story' ? evalTrack('organs_net', storyT(APP.t)) : XS.organs_net || 0, 0, 1))
+  : !(GL.nf > 1) ? 1 : 1 + (GL.nf - 1) * clamp((1 - (GL.aspect || 1)) / 0.5, 0, 1));
+//#use STRIP_FIT _vd viewDir lowK applyCamera _yA keepCamera resize LV updateLight

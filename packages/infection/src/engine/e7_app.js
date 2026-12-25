@@ -32,7 +32,7 @@ function frame(now, xrFrame) {
     S = storyState(ts, storyOwn()); tSet = ts;   // (the frame's own object, filled again: M5)
     const v = storyCam(ts);
     GL.nf = v[6];
-    if (xr) xrPlace(v, dt); else { applyCamera(v); keepCamera(S, ts); }
+    if (xr) xrPlace(v, dt); else { const O = wayRoom(S.trip_at || 0, S, true), d = v[2]; wayShift(O.x, O.y); v[2] *= O.k; applyCamera(v); v[2] = d; keepCamera(S, ts); }
     updateStoryDOM(ts);
     updateTimeline(APP.t, APP.playing);
   } else {
@@ -47,7 +47,7 @@ function frame(now, xrFrame) {
     frameLow(vn, ke);
     orbitStep(xr ? pn : now);
     for (let i = 0; i < 6; i++) EXV[i] = orbit.cur[i];
-    if (xr) xrPlace(orbit.cur, dt); else { applyCamera(EXV); keepCamera(S, null); }
+    if (xr) xrPlace(orbit.cur, dt); else { const O = wayRoom(PX.at, PX.S); EXV[2] *= O.k; wayShift(O.x, O.y); applyCamera(EXV); keepCamera(S, null); }   // (this story's own: the whole Earth in the free part of the page, engine/e4_explore.js)
   }
   frameFloor(S);   // (in passthrough the room's own floor, where the story has one of its own)
   K.U.uTime.value = tSet;

@@ -19,17 +19,25 @@ const SEEN = { n: 0, s: 0, id: 0, at: 0, pick: null };
 function sceneNote() {
   const k = X.scene, S = GL.sets[k];
   if (k === 'sea') return SEEN.n && SEEN.n < 300 ? T(SEEN.n === 1 ? 'x.sea.one' : 'x.sea.few', num(SEEN.n)) : SEEN.n ? T('x.sea', num(SEEN.n), num(NALL), SEEN.s.toFixed(1).replace('.', T('x.point'))) : T('x.sea.none');
-  if (k === 'world') { const c = d => num(S.count(d)); return cv(k, 'day') === 'no' ? T('x.world.none') : T('x.world', S.city[S.OUT.start], c(10), c(20), c(30)); }
+  if (k === 'world') { const c = d => num(S.count(d)); return cv(k, 'day') === 'no' ? T('x.world.none') : T('x.world', cityName(S.OUT.start), c(10), c(20), c(30)); }
   if (k === 'you') { const q = S.now(); return isOne(X.who) && q.run ? (q.told ? T('x.you', num(q.run.count), num(NALL)) : T('x.you.wait')) : T(XR.on ? 'x.you.none.xr' : 'x.you.none'); }
   if (k === 'relay' && SEEN.pick) return T('p.' + SEEN.pick) + '. ' + T('p.' + SEEN.pick + '.what');
   return T('x.' + k);
 }
+// the bar under the page's panel (the engine's: Turn, On, Off) in the language on show: written again with the labels, as a tab is shown and as the language changes
+function barWords() {
+  const g = document.querySelector('#viewctl [data-ctl="turn"]'); if (!g) return;
+  g.previousElementSibling.textContent = T('bar.turn'); g.setAttribute('aria-label', T('bar.turn')); g.querySelectorAll('button').forEach(b => { b.textContent = T('bar.' + b.dataset.v); });
+}
+// a city's name in the language on show: the data's are English (the table: packages/pass/src/sets/globe.js, the cities one is likely to pick)
+const CITY_DE = { Vienna: 'Wien', Munich: 'München', Cologne: 'Köln', Rome: 'Rom', Milan: 'Mailand', Prague: 'Prag', Warsaw: 'Warschau', Moscow: 'Moskau', Brussels: 'Brüssel', Copenhagen: 'Kopenhagen', Lisbon: 'Lissabon', Athens: 'Athen', Venice: 'Venedig', Naples: 'Neapel', Belgrade: 'Belgrad', Bucharest: 'Bukarest', Kiev: 'Kiew', Beijing: 'Peking', Cairo: 'Kairo', Tokyo: 'Tokio', Geneva: 'Genf', Zurich: 'Zürich', Florence: 'Florenz', 'Mexico City': 'Mexiko-Stadt', Singapore: 'Singapur', 'Cape Town': 'Kapstadt', Krakow: 'Krakau', 'St. Petersburg': 'Sankt Petersburg', Delhi: 'Delhi', Bangkok: 'Bangkok', Havana: 'Havanna', Tunis: 'Tunis', Tehran: 'Teheran', Bratislava: 'Bratislava', Ljubljana: 'Ljubljana' };
+const cityName = i => { const c = GL.sets.world.city[i]; return (LANG === 'de' && CITY_DE[c]) || c; };
 const FROM = ['VIE', 'JFK', 'DXB', 'PEK', 'SYD', 'GRZ'];
 const PANES = {
   scenes: () => {
     const k = X.scene, W = GL.sets.world, r = sceneRows(), n = sceneNote();
     if (k === 'sea') r.push({ chips: () => [{ id: 'scare', label: T('x.scare'), on: false, act: () => { GL.sets.sea.scare(-1); sfxAct('flutter', 'sea', 'mid', { dur: 1.2 }); } }] });
-    if (k === 'world') r.push({ head: T('x.from'), chips: () => FROM.map(c => { const i = W.find(c); return { id: 'from:' + c, label: W.city[i], on: W.OUT.start === i, act: () => setPort(i, true) }; }) });
+    if (k === 'world') r.push({ head: T('x.from'), chips: () => FROM.map(c => { const i = W.find(c); return { id: 'from:' + c, label: cityName(i), on: W.OUT.start === i, act: () => setPort(i, true) }; }) });
     if (k === 'you') r.push({ chips: () => [{ id: 'light', label: T(cv('you', 'what') === 'rumour' ? 'x.start.rumour' : 'x.start.light'), on: false, act: () => setWho(isOne(X.who) ? X.who : 0, true) }] });
     return [...r, ...(n ? [{ note: n, room: 40, lines: 4 }] : []), ...langRows()];
   },
@@ -112,8 +120,9 @@ function choosePick(h) {
 }
 // the names that stay: where the outbreak started; the protein pressed
 function updateExtraLabels() {
+  barWords();
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = []; const k = X.scene, add = (set, at, b, sub = '', cls = '') => { const el = labelEl(`<b>${esc(b)}</b>${sub}`, cls); LBL.extra.push({ kind: 'extra', el, set, at, o: -1, txt: [b, sub, cls] }); };
-  if (k === 'world' && GL.sets.world) add(k, () => GL.sets.world.at(GL.sets.world.OUT.start, 1.02), GL.sets.world.city[isOne(X.ap) ? X.ap : GL.sets.world.find('VIE')], '', '');
+  if (k === 'world' && GL.sets.world) add(k, () => GL.sets.world.at(GL.sets.world.OUT.start, 1.02), cityName(isOne(X.ap) ? X.ap : GL.sets.world.find('VIE')), '', '');
   if (k === 'relay' && SEEN.pick) add(k, SEEN.pick, T('p.' + SEEN.pick), '', 'amb');
 }
 window.addEventListener('pointermove', ev => { if (ev.target === GL.canvas) { HUNT.x = ev.clientX; HUNT.y = ev.clientY; HUNT.last = performance.now(); } }); window.addEventListener('pointerdown', ev => { if (ev.target === GL.canvas) { HUNT.x = ev.clientX; HUNT.y = ev.clientY; HUNT.last = performance.now(); } });

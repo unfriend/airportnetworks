@@ -13,7 +13,19 @@ const STRIP_FIT = 0;
 // shows them (the edges chapter: the set's prime)
 function sceneJoin() { GL.sets.globe.prime(); }
 // the globe (its land, lakes, surface and glow; the story's set adds the airports and routes: sets/globe.js) and its camera
-// on a page, [lat, lon, height above the surface, tilt, heading] (globePose, applyCamera~2: no narrow factor, FIT or LOW in
-// this story: GL.fit alone); not the plain globe set (the story's own set is the globe)
-//#use @globe -globeSet -globePrep
+// on a page, [lat, lon, height above the surface, tilt, heading] (globePose, applyCamera: no narrow factor, FIT or LOW in
+// this story: GL.fit, and LOWK); not the plain globe set (the story's own set is the globe)
+//#use @globe -globeSet -globePrep -applyCamera~2
+// a phone held sideways: the page's fit (GL.fit) keeps room for a sheet that is not there, and the globe was 150 px of its
+// 390, so it stands nearer: in the story with room for a title and two lines of subtitles, in explore mode for the bars alone
+const LOWK = () => (GL.bare && window.innerHeight < 500 && GL.aspect > 1 ? (APP.mode === 'story' ? .84 : .74) : 1);
+// (the engine's applyCamera~2, times LOWK)
+const _acC = [0, 0, 0, 0, 0];   // (kept: no array a frame)
+function applyCamera(v) {
+  const c = _acC;
+  if (v.length > 16 && v !== EXV) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
+  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] / GLOBE.r - 1; c[3] = v === EXV ? orbit.cur[6] || 0 : 0; c[4] = v === EXV ? orbit.cur[7] || 0 : 0; }
+  const { C, T, up } = globePose(c[0], c[1], (c[2] + 1) * (GL.fit || 1) * LOWK() - 1, c[3], c[4]);
+  GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
+}
 //#use LV updateLight

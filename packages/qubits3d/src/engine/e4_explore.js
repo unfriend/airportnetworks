@@ -73,6 +73,6 @@ function choosePick(h) { if (!h) return; if (h.kind === 'brick') setOut(X.out ^ 
 // the address at the corner a walk starts from, and at the one across
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
-  const add = (set, at, b, rest, cls) => { const el = labelEl(`<b>${esc(b)}</b>${esc(rest)}`, cls); LBL.extra.push({ kind: 'extra', el, set, at, o: -1, txt: [b, rest, cls] }); };
-  if (X.scene === 'cube') { const at = c => GL.sets.cube.anchors['c' + c]; add('cube', at(X.start), QW.bits(X.start), '', 'cyn'); add('cube', at(7 - X.start), QW.bits(7 - X.start), '', ''); if (X.tab === 'bricks') brickRow().forEach((q, k) => add('cube', GL.sets.cube.anchors['b' + k], q.name, '', '')); }
+  const add = (set, on, b, rest, cls) => { const el = labelEl(`<b>${esc(b)}</b>${esc(rest)}`, cls); LBL.extra.push({ kind: 'extra', el, set, on, at: GL.sets[set].anchors[on], o: -1, txt: [b, rest, cls] }); };
+  if (X.scene === 'cube') { add('cube', 'c' + X.start, QW.bits(X.start), '', 'cyn'); add('cube', 'c' + (7 - X.start), QW.bits(7 - X.start), '', ''); if (X.tab === 'bricks') brickRow().forEach((q, k) => add('cube', 'b' + k, q.name, '', '')); }
 }
