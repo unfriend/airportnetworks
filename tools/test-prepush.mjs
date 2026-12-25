@@ -22,6 +22,8 @@
 //   k. the tier's deadline: the part running stopped, the rest not run, nothing stamped
 //   l. the stamps' lock: six runs stamping at once lose none; a stale lock is taken over
 //   m. the story rules over packages/ leave out a git-ignored folder with a line, not a FAIL
+//   n. the stories the change reaches go to the parts that open them, and the tier says which, which not and why; a share
+//      of the tier (--parts, --shard) and a base given by hand stamp nothing (the rule itself: tools/test-touched.mjs)
 // What is real: the story rules are the tier's own part (check.mjs, on packages/hello alone: the part's keys); the cheap
 // checks, the contract test and the own tests are stubs (node -e), since they take minutes; the hook is the real script,
 // and the docs checks it runs are real (node tools/checks.mjs --docs, in a copy of the pushed commit).
@@ -38,14 +40,14 @@ import { DOCS } from './prepush.mjs';
 // the folders the sparse checkout holds (with every file at the top and directly in each folder above them): the story the
 // tier's real part checks, what check.mjs reads and runs for it, the tools the tier and the hook run, the docs the cases
 // edit. The docs checks need no more: the hook runs them on the pushed commit's files written from git
-const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/lowpoly'];
+const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/nets', 'tools/lowpoly'];   // (tools/nets: tools/engine/story.mjs, a build's --uses)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-prepush-')), C = path.join(T, 'clone'), R = path.join(T, 'remote.git');
 let bad = 0, n = 0;
 const ok = (c, what, more = '') => { n++; if (c) console.log('ok   ' + what); else { bad++; console.log('FAIL ' + what + (more ? '\n     ' + String(more).trim().split('\n').slice(0, 14).join('\n     ') : '')); } };
 // (no GIT_DIR or GIT_INDEX_FILE of a git that runs this test reaching the clone's commands)
-const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY)$/.test(k) && k !== 'PREPUSH_TABLE'));
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY)$/.test(k) && k !== 'PREPUSH_TABLE' && k !== 'GITHUB_ACTIONS'));   // (GITHUB_ACTIONS: this test runs there too, its tiers as a session's)
 const run = (cmd, a, o = {}) => spawnSync(cmd, a, { cwd: o.cwd || C, encoding: 'utf8', maxBuffer: 1 << 26, env: { ...ENV, GIT_TERMINAL_PROMPT: '0', ...(o.env || {}) } });
 const git = (a, o) => run('git', ['-c', 'user.name=prepush test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...a], o);
 const out = (a, o) => { const r = git(a, o); if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
@@ -245,6 +247,31 @@ try {
   const T6 = table('rules', [{ name: 'story-rules', what: 'the real part over packages/', check: 'story-rules', s: 2 }]);
   r = run(process.execPath, ['tools/prepush.mjs', '--table', T6]);
   ok(r.status === 0 && /^ok +story-rules .*1 package: 1 ok, 0 failed/m.test(r.stdout) && /\(packages\/local-only left out: git knows no file in it, git-ignored or empty, so it is not in the tree the tier stamps\)/.test(r.stdout), 'm. a git-ignored folder of packages/ is left out with a line; the sparse clone\'s one package checked', both(r));
+
+  // ---- n. the stories to open, handed to the parts that open them
+  fs.writeFileSync(path.join(T, 'echo.mjs'), 'console.log(`given: ${process.argv.slice(2).join(" ")}`);\n');
+  const T7 = table('scoped', [{ name: 'contract', what: 'says its arguments', check: ['../echo.mjs', 'contract'], scoped: 'packages', shards: true, s: 0 }, { name: 'opening', what: 'says its arguments', check: ['../echo.mjs', 'opening'], scoped: 'opening', s: 0 }]);
+  const scoped = (...a) => run(process.execPath, ['tools/prepush.mjs', '--table', T7, ...a]);
+  edit('packages/hello/main.js', t => t + '// a line of the push test\n');
+  const N = commit('hello: a line of its main.js');
+  r = scoped();
+  ok(r.status === 0 && /^ok +contract .*given: contract --packages hello$/m.test(r.stdout) && /^ok +opening .*given: opening --opening hello$/m.test(r.stdout), 'n. one story changed: the parts are given that story', r.stdout);
+  ok(/^stories to open in a browser: 1 of \d+: hello \(its files changed\); since [0-9a-f]{9}, on t\/(dev|main)$/m.test(r.stdout) && /^not opened, as nothing they open with changed since then \(--since all opens every one\): airports, /m.test(r.stdout), 'n. and the tier says which it opens, since when, and names the rest', r.stdout);
+  ok(JSON.stringify((stamped()[treeOf(N)] || {}).opened) === '["hello"]', 'n. the stamp keeps what was opened', JSON.stringify(stamped()[treeOf(N)]));
+  edit('packages/hello/README.md', t => t + 'A line on top of it.\n');
+  r = scoped();
+  ok(/given: contract --packages -$/m.test(r.stdout) && /given: opening --opening -$/m.test(r.stdout) && /in a browser: 0 of \d+; since the tree [0-9a-f]{9} that passed here/.test(r.stdout), 'n. notes alone on top of a tree that passed: none', r.stdout);
+  r = scoped('--since', 'all');
+  ok(/given: contract$/m.test(r.stdout) && /given: opening --opening all$/m.test(r.stdout) && /in a browser: all \d+: asked for/.test(r.stdout), 'n. --since all: every one', r.stdout);
+  edit('tools/engine/e7_app.js', t => t + '// a line of the push test\n');
+  r = scoped('--parts', 'contract', '--shard', '2/3');
+  ok(r.status === 0 && /given: contract --shard 2\/3$/m.test(r.stdout) && !/^ok +opening/m.test(r.stdout) && /in a browser: all \d+: tools\/engine\/e7_app\.js changed/.test(r.stdout) && /Not stamped: --parts contract --shard 2\/3, not the whole tier/.test(r.stdout), 'n. the engine changed: every one, here a share of them; a share is never stamped', r.stdout);
+  r = scoped('--since', N);
+  ok(r.status === 0 && /Not stamped: the base was given by hand \(--since\)/.test(r.stdout), 'n. a base given by hand is not stamped either', r.stdout);
+  fs.writeFileSync(path.join(T, 'broken.mjs'), "console.log('ok   host   3 names\\n     - not a reason\\nFAIL stories   1 of 1 opened\\n     opened: hello\\n     - hello has no state record: write it so\\n1 broken'); process.exitCode = 1;\n");
+  r = run(process.execPath, ['tools/prepush.mjs', '--table', table('reasons', [{ name: 'contract', what: 'a FAIL line with its reason under it', check: ['../broken.mjs'], s: 0 }])]);
+  ok(r.status === 1 && /FAIL stories/.test(r.stdout) && /- hello has no state record: write it so/.test(r.stdout) && !/not a reason/.test(r.stdout), 'n. a red part\'s reasons are shown under it, not its title alone', r.stdout);
+  ok(scoped('--shard', '1/2').status === 2 && scoped('--parts', 'nope').status === 2 && scoped('--parts', 'contract', '--shard', '3/2').status === 2, 'n. a share of a part that has none, a part that is none, a shard that is none: refused');
 
 } catch (e) {
   ok(false, 'the test ran to its end', e.stack || e.message);

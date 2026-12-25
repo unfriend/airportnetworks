@@ -12,6 +12,11 @@
 //   node tools/spec/contract.mjs --write-states  open every package and write its state record (packages/<key>/src/
 //                                                state-shape.json) where it has none or its state version rose; never one
 //                                                whose shape changed under the same version (raise COLLAB_V first)
+//   node tools/spec/contract.mjs --packages a,b  the check stories opens those packages alone (- for none), hidden ones
+//                                                too; with --only stories, or with --write-states, nothing else needs the
+//                                                time: about ten seconds for one. The line says which were opened
+//   node tools/spec/contract.mjs --shard 2/3     that share of the packages (by their place in the index); a shard after
+//                                                the first runs the check stories alone, the rest being the first's
 //   node tools/spec/contract.mjs --url <app>     the page from a served app (the static checks still read this checkout)
 //   node tools/spec/contract.mjs --three <file>  that three.js file in place of three.min.js, through a route of this
 //                                                test's own browser only (stage 1's other copy: three-r128.min.js since
@@ -33,16 +38,21 @@ import { fileURLToPath } from 'node:url';
 import { serve, portArg } from '../lib/serve.mjs';
 import { chromium, launchOptions, browserLog as keepBrowserLog } from '../lib/browser.mjs';
 import * as S from './scan.mjs';
+import { shardOf, inShard } from '../lib/touched.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const HOST_JSON = path.join(HERE, 'host.json'), PAGE_JSON = path.join(HERE, 'page.json');
 const args = process.argv.slice(2);
 const usage = msg => { console.error(msg); process.exit(2); };
+// (an argument this tool does not know is refused: a story's key alone, contract.mjs mystory, ran every check for minutes)
+const VALUED = ['--only', '--url', '--three', '--packages', '--shard', '--port'], PLAIN = ['--write', '--write-states', '--list'];
+args.forEach((a, i) => { if (!PLAIN.includes(a) && !VALUED.includes(a) && !/^--port=/.test(a) && !VALUED.includes(args[i - 1])) usage(`${a}: no such argument (${[...VALUED, ...PLAIN].join(', ')})${a.startsWith('-') ? '' : `; one story's check: --only stories --packages ${a}`}`); });
 // an option's value: null when the option is not given; refused when it is given without one
 const opt = f => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; if (!v || v.startsWith('--')) usage(f + ' needs a value'); return v; };
 const WRITE = args.includes('--write'), LIST = args.includes('--list'), WRITE_STATES = args.includes('--write-states');
 const ONLY_ARG = opt('--only'), ONLY = ONLY_ARG === null ? null : ONLY_ARG.split(',').map(s => s.trim()).filter(Boolean);
-const URL_ARG = opt('--url'), THREE_FILE = opt('--three');
+const URL_ARG = opt('--url'), THREE_FILE = opt('--three'), PKG_ARG = opt('--packages'), SHARD_ARG = opt('--shard'), SHARD = SHARD_ARG === null ? null : shardOf(SHARD_ARG);
+if (SHARD_ARG !== null && !SHARD) usage(`--shard ${SHARD_ARG}: give it as i/n, 2/3`);
 // how long the page may take to start, and a story to open (a story opens in 0.1 to 2 s here)
 const OPEN_S = 30, STORY_S = 30;
 
@@ -109,17 +119,24 @@ if (LIST) { for (const [id, page, what] of CHECKS) console.log(id.padEnd(10) + (
 if (ONLY) { if (!ONLY.length) usage('--only needs check names (--list names them)'); for (const o of ONLY) if (!CHECKS.some(c => c[0] === o)) usage('no such check: ' + o + ' (--list names them)'); }
 if (WRITE && THREE_FILE) usage('--write takes its expectations from the default three.min.js: run it without --three');
 if (WRITE && URL_ARG) usage('--write takes its expectations from this checkout served here: run it without --url');
-if (WRITE_STATES && (WRITE || ONLY || URL_ARG || THREE_FILE)) usage('--write-states runs alone: no --write, --only, --url or --three');
+if (WRITE_STATES && (WRITE || ONLY || URL_ARG || THREE_FILE || SHARD)) usage('--write-states runs alone: no --write, --only, --shard, --url or --three (--packages a,b with it)');
+if (WRITE && (PKG_ARG !== null || SHARD)) usage('--write reads the four stories it always reads: run it without --packages and --shard');
 if (THREE_FILE && !fs.existsSync(THREE_FILE)) usage('--three needs a three.js file: ' + THREE_FILE + ' is not there');
-const on = id => (WRITE_STATES ? id === 'stories' : !ONLY || ONLY.includes(id));
-const needPage = WRITE || CHECKS.some(c => c[1] && on(c[0]));
+const on = id => (WRITE_STATES ? id === 'stories' : (!ONLY || ONLY.includes(id)) && (!SHARD || SHARD.i === 1 || id === 'stories'));
+const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
+// (MR2 row 7) the packages the stories check may open, every one packages/index.json lists; OPEN: those this run opens
+// (--packages, --shard: a push that changes one story opens that one, tools/lib/touched.mjs)
+const PACKAGES = ((readJSON(path.join(ROOT, 'packages', 'index.json')) || {}).packages || []).map(p => p.key).filter(Boolean);
+const NAMED = PKG_ARG === null ? null : PKG_ARG === '-' ? [] : PKG_ARG.split(',').map(s => s.trim()).filter(Boolean);
+for (const k of NAMED || []) if (!PACKAGES.includes(k)) usage(`no package ${k} in packages/index.json (a new one: node tools/packages/scan.mjs first)`);
+const SHARE = inShard(PACKAGES, SHARD), OPEN = SHARE.filter(k => !NAMED || NAMED.includes(k));
+const needPage = WRITE || CHECKS.some(c => c[1] && on(c[0]) && (c[0] !== 'stories' || OPEN.length));
 // the four stories' reads (states, factory, peek): only for the checks that hold them
 const needFour = WRITE || ['host', 'factory', 'peek'].some(on);
 
 const T0 = Date.now();
 const fails = [], results = [];
 const fail = (check, line) => fails.push([check, line]);
-const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const H = WRITE ? {} : readJSON(HOST_JSON), P = WRITE ? {} : readJSON(PAGE_JSON);
 if (!WRITE && (!H || !P)) usage('tools/spec/host.json or page.json is missing or unreadable: run with --write once');
@@ -211,8 +228,7 @@ if (on('storage') && !WRITE) {
   results.push(['storage', `${want.length} keys the tools use, ${Object.keys(settings).length - ownSet.size} keys the shell and the stories keep${goneSaid()}`]);
 }
 
-// (MR2 row 7) the packages the stories check opens: every one packages/index.json lists
-const packageKeys = () => { const j = readJSON(path.join(ROOT, 'packages', 'index.json')); return ((j && j.packages) || []).map(p => p.key).filter(Boolean); };
+// (MR2 row 7) the stories check's packages, OPEN, opened one after the other on one page
 // (a browser fault stops it where it came: out['(stopped)'] = { key, line }, the FAIL page line; the keys after it untried.
 // Each call has a limit (inTime): Playwright's own timeout never came back while the browser's main process hung, here)
 async function openEvery(open) {
@@ -220,7 +236,7 @@ async function openEvery(open) {
   const stop = async (key, at, e) => { await settle(); out['(stopped)'] = { key, line: faultLine(at, e) }; out['(total ms)'] = Date.now() - t0; return out; };
   let p;
   try { p = await open(''); } catch (e) { return stop('', 'the stories check\'s first page', e); }
-  for (const key of packageKeys()) {
+  for (const key of OPEN) {
     const t = Date.now();
     let ok = true;
     try {
@@ -331,8 +347,8 @@ if (needPage) {
       [kindJS, [...new Set([...scan.three, ...Object.keys(H.threeTypes || {})])]]);
     obs.shell = await page.evaluate(() => HOST.shell && { n: HOST.shell.n, id: HOST.shell.id, format: HOST.shell.format });
     obs.ids = await page.evaluate(ids => Object.fromEntries(ids.map(id => [id, !!document.getElementById(id)])), Object.keys(pageScan.ids).concat(Object.keys((P && P.ids) || {})));
-    obs.entries = await page.evaluate(() => { const all = (HOST.stories ? HOST.stories() : HOST.list) || [];
-      return { list: all.filter(m => m && m.pkg).map(m => ({ key: m.key, refused: !!m.refused, fields: Object.keys(m).sort() })) }; });
+    // (every entry the page took, a hidden story's too: HOST.stories() is the cards' alone, and new.mjs writes a new story hidden)
+    obs.entries = await page.evaluate(() => ({ list: HOST.packages.all().map(m => ({ key: m.key, refused: !!m.refused, fields: Object.keys(m).sort() })) }));
     const roots = [...new Set([...Object.keys(scan.peekRoots), ...(H.peekRoots || [])])].sort().filter(r => /^[A-Za-z_$][\w$]*$/.test(r));
     const chains = [...new Set([...scan.peekChains, ...Object.values(H.peekPaths || {}).flatMap(o => Object.keys(o))])].sort();
     for (const key of needFour ? STORIES : []) {
@@ -380,7 +396,7 @@ if (needPage) {
     }
     // (MR2 row 7) every package, on a page of its own: its return's members by kind, its state's shape as it opens and in
     // explore mode, its state version; one that does not open is said, and the page started again for the next
-    if (!pageDead && on('stories') && !WRITE) {
+    if (!pageDead && on('stories') && !WRITE && OPEN.length) {
       step = 'the stories check';
       obs.pkgs = await openEvery(open);
       // (stopped by a browser fault: the four stories' reads stand, the stories check says which packages were not tried)
@@ -592,8 +608,11 @@ const inMain = key => { const sj = gitShow(`packages/${key}/story.json`), sh = s
 // INFO_TODO, read from its text (a script, not a module); null when it cannot be read
 const infoTodo = () => { let t = ''; try { t = read('tools/packages/check.mjs'); } catch (e) { /* none here */ } const m = /\bconst INFO_TODO = (\[[^\]]*\])/.exec(t); try { return m ? JSON.parse(m[1].replace(/'/g, '"')) : null; } catch (e) { return null; } };
 const statesNow = {};   // key -> { v, shape, rec, diff, why }: what --write-states writes
-if (on('stories') && pageOK('stories') && obs.pkgs) {
-  const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = packageKeys(), TODO = infoTodo(), drafts = [];
+// what this run was asked not to open, in words: '' when it opens every one
+const LEFT = PACKAGES.length - OPEN.length, leftSaid = !LEFT ? '' : `; ${LEFT} of the ${PACKAGES.length} not opened here (${[NAMED && (NAMED.length ? '--packages ' + NAMED.join(',') : '--packages -: none asked for'), SHARD && `shard ${SHARD.i} of ${SHARD.n}`].filter(Boolean).join('; ')})`;
+if (on('stories') && !WRITE && !OPEN.length) results.push(['stories', `no package opened${leftSaid || ': packages/index.json lists none'}`]);
+if (on('stories') && !WRITE && OPEN.length && pageOK('stories') && obs.pkgs) {
+  const R = (readJSON(path.join(HERE, 'surface.json')) || {}).returns || {}, keys = OPEN, TODO = infoTodo(), drafts = [];
   let slow = ['', 0], n = 0, v0 = 0, seam = 0;
   const stopped = obs.pkgs['(stopped)'], untried = [];
   if (!TODO) fail('stories', 'tools/packages/check.mjs has no INFO_TODO this check can read (const INFO_TODO = [\'key\', ...])');
@@ -614,17 +633,18 @@ if (on('stories') && pageOK('stories') && obs.pkgs) {
     const shape = o.s.reduce((a, b) => S.shapeMerge(a, b), undefined), rec = readJSON(stateRec(key)), rel = `packages/${key}/src/${STATE_FILE}`;
     if (!o.v) v0++;
     const st = statesNow[key] = { v: o.v, shape, rec, diff: [], why: '' };
-    if (!rec || typeof rec !== 'object' || !rec.shape) { st.why = 'new'; if (!WRITE_STATES) fail('stories', `${key} has no state record (${rel}): node tools/spec/contract.mjs --write-states writes it`); continue; }
-    if (rec.v !== o.v) { st.why = `version ${rec.v} -> ${o.v}`; if (!WRITE_STATES) fail('stories', `${key}'s state version is ${o.v}, its record's ${rec.v}: ${o.v > rec.v ? 'node tools/spec/contract.mjs --write-states writes the new shape' : 'versions only rise (tools/packages/SPEC.md, "What a story returns")'}`); continue; }
+    if (!rec || typeof rec !== 'object' || !rec.shape) { st.why = 'new'; if (!WRITE_STATES) fail('stories', `${key} has no state record (${rel}): node tools/spec/contract.mjs --write-states --packages ${key} writes it (publish.mjs does it too)`); continue; }
+    if (rec.v !== o.v) { st.why = `version ${rec.v} -> ${o.v}`; if (!WRITE_STATES) fail('stories', `${key}'s state version is ${o.v}, its record's ${rec.v}: ${o.v > rec.v ? `node tools/spec/contract.mjs --write-states --packages ${key} writes the new shape` : 'versions only rise (tools/packages/SPEC.md, "What a story returns")'}`); continue; }
     st.diff = S.shapeDiff(rec.shape, shape);
     // (a draft, as the build's src/shape.json has it: a story still hidden, or whose record says draft, reaches no other
     // device yet, so its record is written again under the same version)
     const said = `${st.diff.slice(0, 6).join('; ')}${st.diff.length > 6 ? ` (and ${st.diff.length - 6} more)` : ''}`;
-    if (st.diff.length && draft) { st.why = 'a draft\'s new shape'; if (!WRITE_STATES) fail('stories', `${key}'s state changed shape (${said}); a draft (hidden, or src/shape.json says draft), so node tools/spec/contract.mjs --write-states records it again under the same version`); }
-    else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states (tools/packages/SPEC.md, "What a story returns")${released ? '; it says draft here, but main has it released, so it is no draft' : ''}`);
+    if (st.diff.length && draft) { st.why = 'a draft\'s new shape'; if (!WRITE_STATES) fail('stories', `${key}'s state changed shape (${said}); a draft (hidden, or src/shape.json says draft), so node tools/spec/contract.mjs --write-states --packages ${key} records it again under the same version`); }
+    else if (st.diff.length) fail('stories', `${key}'s state changed shape under the same version ${o.v}: ${said}. Raise COLLAB_V (add it at 1 where the story has none), then node tools/spec/contract.mjs --write-states --packages ${key} (tools/packages/SPEC.md, "What a story returns")${released ? '; it says draft here, but main has it released, so it is no draft' : ''}`);
   }
   if (untried.length) fail('stories', `${untried.length} not tried, the check stopped ${stopped.key ? 'at ' + stopped.key : 'before the first'} (the FAIL page line says why): ${untried.join(', ')}`);
-  results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table (${seam} with info and openStories from the shell's seam, INFO_TODO); ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0; drafts, whose records are written again: ${drafts.join(', ') || 'none'})`]);
+  results.push(['stories', `${n} of ${keys.length} packages opened in ${((obs.pkgs['(total ms)'] || 0) / 1000).toFixed(1)} s (slowest ${slow[0]} ${slow[1]} ms), each held to the ${Object.keys(R).length} rows of the member table (${seam} with info and openStories from the shell's seam, INFO_TODO); ${Object.keys(statesNow).length} state shapes compared with their records (${v0} at version 0; drafts, whose records are written again: ${drafts.join(', ') || 'none'})${leftSaid}`,
+    `opened, seconds each: ${keys.filter(k => obs.pkgs[k]).map(k => `${k} ${(obs.pkgs[k].ms / 1000).toFixed(1)}`).join(', ')}`]);
 }
 
 // the page's own errors (a 404 for a narration MP3 is expected and left out)
@@ -713,6 +733,7 @@ if (WRITE_STATES) {
   for (const [key, st] of Object.entries(statesNow)) {
     if (!st.why) continue;   // (the same version: kept, changed or not; a change is the check's failure above)
     if (st.rec && typeof st.rec.v === 'number' && st.v < st.rec.v) continue;   // (a version that fell: never written)
+    fs.mkdirSync(path.dirname(stateRec(key)), { recursive: true });
     fs.writeFileSync(stateRec(key), JSON.stringify({ about: STATE_ABOUT, v: st.v, shape: st.shape }, null, 1) + '\n');
     console.log(`wrote packages/${key}/src/${STATE_FILE} (${st.why}, v ${st.v})`); wrote++;
   }
@@ -730,10 +751,11 @@ if (!WRITE) {
   for (const [id] of CHECKS) if (on(id)) {
     const f = fails.filter(x => x[0] === id), r = results.find(x => x[0] === id);
     console.log((f.length ? 'FAIL ' : 'ok   ') + id.padEnd(10) + (r ? r[1] : ''));
+    if (r && r[2]) console.log('     ' + r[2]);
     for (const [, line] of f) console.log('     - ' + line);
   }
   for (const [, line] of fails.filter(x => x[0] === 'page')) console.log('FAIL page      - ' + line);
-  console.log(`${fails.length ? fails.length + ' broken' : 'all kept'} (${((Date.now() - T0) / 1000).toFixed(1)} s${THREE_FILE ? ', three.js from ' + THREE_FILE : ''}${URL_ARG ? ', page ' + URL_ARG : ''})`);
+  console.log(`${fails.length ? fails.length + ' broken' : 'all kept'}${on('stories') ? `, ${OPEN.length} of ${PACKAGES.length} packages opened` : ''} (${((Date.now() - T0) / 1000).toFixed(1)} s${THREE_FILE ? ', three.js from ' + THREE_FILE : ''}${URL_ARG ? ', page ' + URL_ARG : ''})`);
   process.exitCode = fails.length ? 1 : 0;
 }
 if (late.length) process.stdout.write('', () => process.exit(process.exitCode || 0));

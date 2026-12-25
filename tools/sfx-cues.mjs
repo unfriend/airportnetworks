@@ -15,6 +15,7 @@
 //    continuous sounds;
 // and prints each story's busiest moment. Fast (no audio): builders run it on their stories while working.
 // Usage: serve the folder, then node tools/sfx-cues.mjs [http://127.0.0.1:8123/] [keys, comma separated, or all]
+// all: every story on a set of cards; a hidden one (new.mjs writes a new story so) by its key.
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs. Exits 1 on a failed check or a page error.
 const { launch } = await import('./lib/browser.mjs');
 const args = process.argv.slice(2);
@@ -34,8 +35,8 @@ let keys;
   // (the app's own on either set of cards: HOST.stories, the Experiments set's too, v188; other people's packages not)
   const all = await p.evaluate(() => (HOST.stories ? HOST.stories().filter(s => !s.pkg || s.app) : HOST.list).map(s => s.key).concat((window.STORY_EXTRA || []).map(s => s.key)));
   keys = which === 'all' ? all : which.split(',').map(s => s.trim()).filter(Boolean);
-  const bad = keys.filter(k => !all.includes(k));
-  if (bad.length) { console.log('unknown keys: ' + bad.join(', ')); process.exit(1); }
+  const known = all.concat(await p.evaluate(() => HOST.packages.all().map(s => s.key))), bad = keys.filter(k => !known.includes(k));
+  if (bad.length) { console.log(`unknown keys: ${bad.join(', ')} (not in packages/index.json as served: node tools/packages/scan.mjs after a new story)`); await browser.close(); process.exit(1); }
   await p.close();
 }
 let failed = false;

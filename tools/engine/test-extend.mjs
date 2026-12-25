@@ -17,21 +17,22 @@
 //   xrPickSuggestion, the list row's drawList, in the parts files' order after the file's last //#use line with its
 //   comment; to a default and to an //#extend file, never to a whole copy (whose build still fails, naming the line); none
 //   for a name the story declares or a variant it takes (stats~3), none on the page's side (e4_explore.js is the story's);
-// - every real story and every template: the build adds nothing but to airports, whose added parts are the eight its own
-//   e6_panels.js named before F2, to airports3d (airports told again on a living globe: the same eight, and
-//   xrPickSuggestion, which airports' own e5_xr.js names), and to the templates numRow (a starter package, starter-<kind>, reads as its
-//   template-<kind> does, the parts added and the //#extend files alike; red since the starters came on 14 December
-//   2026 until v372 counted them so; a story made by new.mjs from a template, as its src/README.md says in new.mjs's
-//   words, takes its template's added parts and an //#extend file only where its template has one: the review's exring
-//   and exhubs, red from 20 December 2026 until the push tier's first run counted them so); template's and template-globe's (F4: their slider is a field row, { field: 'size' } and
-//   { field: 'pinH' }, read as its field's num row); airports' head (an //#extend file) reads as its whole copy did, byte for byte; the
-//   part-reach record names the defaults extended only where there is one.
+// - every real story and every template, found in the tree, none named (25 December 2026; until then two lists of keys by
+//   hand, to which 16 of 17 new stories had to be added): each part the build adds is one a row of that story draws with,
+//   by a table of its own here (ROW_OF; one it lacks, its own build refuses); an //#extend file changes something of its
+//   default (one that does not is a file to take away) and is in its story's own record (src/program.json's extends); a
+//   starter package, starter-<kind>, reads as its template-<kind> does, the parts added and the //#extend files alike;
+//   template's and template-globe's numRow (F4: their slider is a field row, { field: 'size' } and { field: 'pinH' }, read
+//   as its field's num row). That a story new.mjs has just written has its template's engine files:
+//   tools/packages/test-new.mjs; from then on its author may extend what the story needs;
+// - airports' head (an //#extend file) reads as its whole copy did, byte for byte; the part-reach record names the
+//   defaults extended only where there is one.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
-import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { texts, dupes, compiles, needDecl, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -146,6 +147,9 @@ const lines = t => t.split('\n');
   const tpl = story('rows', {}), F = files(tpl);
   let add = rowAdds(own, F);
   ok(sorted(add) === JSON.stringify([['e5_xr', ['xrPickSuggestion']], ['e6_panels', ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList']]]), 'the defaults: numRow, the search row\'s field, keys and keyboard, the list\'s drawList (the parts files\' order) and xrPickSuggestion to e5_xr; stats taken already', sorted(add));
+  // (every row kind that has a part of its own: the parts files' order, whatever the rows')
+  add = rowAdds('HOST.register(\'k\', function (HOST) {\n//#use renderPane drawPane\nconst PANES = { a: [{ ends: [] }, { plot: [] }, { seg: [] }, { list: [] }, { search: \'q\' }, { num: \'n\' }] };\n', F);
+  ok(sorted(add) === JSON.stringify([['e5_xr', ['xrPickSuggestion']], ['e6_panels', ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds']]]), 'a pane with every such row: all nine, in the parts files\' order', sorted(add));
   add = rowAdds(own + 'function numRow() {}\n//#use stats~3\n', F);
   ok(!add.get('e6_panels').includes('numRow'), 'a name the story declares itself: not added');
   ok(rowAdds(own.replace(' drawPane', ''), F).size === 0, 'the page\'s side alone: nothing (its parts are e4_explore.js\'s, the story\'s own)');
@@ -174,41 +178,36 @@ const lines = t => t.split('\n');
   ok(JSON.stringify(P.extends) === '["e6_panels"]' && !('extends' in P0) && P.parts.e6_panels.includes('numRow') && P0.parts.e6_panels.includes('numRow'), 'the part-reach record: extends only where there is one, the added part among the parts');
 }
 
-// ---- every real story and every template: nothing added but to airports, its eight, to airports3d, the same and
-// xrPickSuggestion, to cdk5live (the living neuron) its search row's, to endo3d, infection, qubits3d, soil3d and topo3d numRow (their one slider),
-// to ppicell3d (the living cell) its search field's three, and to the templates, numRow (F4);
-// a starter package (starter-<kind>, written by new.mjs from template-<kind>) reads exactly as its template does, and a
-// story made by new.mjs from a template (its src/README.md says so in new.mjs's words: the review's exring and exhubs) as
-// its template does. The //#extend files of a story of its own: airports', airports3d's, cdk5live's, endo3d's,
-// future's, hello's, infection's, micro3d's, muscle's, mutation3d's, ovary3d's, pass3d's, pet3d's, ppicell3d's, qubits3d's, soil3d's and topo3d's, named here. hello was not made by
-// new.mjs (it was rebuilt by hand in the template's shape, 20 December 2026) and is the author's guide's worked example of
-// //#extend: its path drawn in its ring's frame (e2_scene.js) and the frame's hooks its own (e7_app.js), where the plain
-// template has none; so it is held by name rather than to its template. future and muscle (23 December 2026) are stories of their own on
-// the plain defaults, not made by new.mjs: their scene, headset, panel and app extend them, and their panels name their own parts
+// ---- every real story and every template, found in the tree: what the build adds, and the //#extend files. No story is
+// named, so a new one is held to this without a word here
 {
-  const AIR = ['numRow', 'searchField', 'KROWS', 'drawKeyboard', 'drawList', 'drawSeg', 'drawPlot', 'drawEnds'];
-  const keys = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine', 'e3_story.js')));
-  const tpls = fs.readdirSync(path.join(ROOT, 'tools', 'packages')).sort().filter(t => /^template(-|$)/.test(t) && fs.existsSync(path.join(ROOT, 'tools', 'packages', t, 'engine')));
-  const takers = [...keys.map(k => [k, path.join(ROOT, 'packages', k, 'src')]), ...tpls.map(t => [t, path.join(ROOT, 'tools', 'packages', t)])];
-  const added = {}, isStarter = k => k.startsWith('starter-'), isTpl = k => tpls.includes(k);
-  // (a story made by new.mjs from a template: its src/README.md's line as new.mjs writes it; the template it names, or null)
-  const madeFrom = k => { try { return (/made by `node tools\/packages\/new\.mjs` from the\s+(?:[a-z]+ )?template, `tools\/packages\/(template(?:-[a-z]+)?)\/`/.exec(fs.readFileSync(path.join(ROOT, 'packages', k, 'src', 'README.md'), 'utf8')) || [])[1] || null; } catch (e) { return null; } };
-  const made = keys.filter(k => !isStarter(k) && madeFrom(k) && isTpl(madeFrom(k)));
+  // the row that draws with each part the build may add (the build's own reading is ROW_NEEDS, ROW_DECL and SEARCH_ROW_DECL,
+  // off the text's tokens; this is the plain one beside it: the row's key somewhere in the story's own engine files, or a
+  // part that makes such rows as the story runs)
+  const ROW_OF = { numRow: 'num', searchField: 'search', KROWS: 'search', drawKeyboard: 'search', xrPickSuggestion: 'search', drawList: 'list', drawSeg: 'seg', drawPlot: 'plot', drawEnds: 'ends' };
+  const why = (part, own) => { const k = ROW_OF[part], text = own.replace(/^\s*\/\/.*$/gm, ''); return !!k && (new RegExp(`\\b${k}: `).test(text) || Object.entries(ROWS_MADE).some(([n, R]) => R.some(ks => ks.includes(k)) && new RegExp(`^//#use .*\\b${n}\\b`, 'm').test(own))); };
+  ok(why('numRow', "x = [{ num: 'n' }]") && !why('numRow', "// a num: row\nx = [{ list: [] }]") && !why('drawPlot', "x = [{ num: 'n' }]") && !why('drawPane', 'x'), 'the table here: a part with its row, one without, one in a comment alone, one no row draws with');
+  const pk = path.join(ROOT, 'packages'), tp = path.join(ROOT, 'tools', 'packages');
+  const keys = fs.readdirSync(pk).sort().filter(k => fs.existsSync(path.join(pk, k, 'src', 'engine', 'e3_story.js')));
+  const tpls = fs.readdirSync(tp).sort().filter(t => /^template(-|$)/.test(t) && fs.existsSync(path.join(tp, t, 'engine')));
+  const takers = [...keys.map(k => [k, path.join(pk, k, 'src')]), ...tpls.map(t => [t, path.join(tp, t)])];
+  const added = {}, exts = {}, odd = [], idle = [], unsaid = [], isStarter = k => k.startsWith('starter-'), isTpl = k => tpls.includes(k);
   for (const [k, src] of takers) {
     let F;
     try { F = storyFiles(src, k); } catch (e) { ok(false, `${k}: its engine files read`, e.message); continue; }
+    const own = 'HOST.register(\'k\', function (HOST) {\n' + F.map(e => e.text).join('\n');
     added[k] = F.filter(e => e.added).map(e => `${e.area}: ${e.added.join(' ')}`).join(' ; ');
+    exts[k] = F.filter(e => e.extends).map(e => e.area).join(' ');
+    for (const e of F) for (const n of e.added || []) if (!why(n, own.replace(ADD_NOTE + '\n//#use ' + e.added.join(' '), ''))) odd.push(`${k}: ${n} (${e.area})`);
+    for (const e of F.filter(e => e.extends)) if (engineFile(src, e.area).text === resolve(DEF(e.area), e.area).text) idle.push(`${path.relative(ROOT, src)}/engine/${e.area}.js`);
+    if (!isTpl(k)) { let said = null; try { said = (JSON.parse(fs.readFileSync(path.join(src, 'program.json'), 'utf8')).extends || []).join(' '); } catch (e) { /* said below */ } if (said !== exts[k]) unsaid.push(`${k}: its files ${exts[k] || 'none'}, its record ${said === null ? 'missing' : said || 'none'}`); }
   }
-  const own = Object.keys(added).filter(k => added[k] && !isStarter(k) && !isTpl(k) && !made.includes(k)).map(k => `${k} ${added[k]}`);
-  ok(own.join(' | ') === `airports e6_panels: ${AIR.join(' ')} | airports3d e5_xr: xrPickSuggestion ; e6_panels: ${AIR.join(' ')} | cdk5live e5_xr: xrPickSuggestion ; e6_panels: searchField KROWS drawKeyboard | endo3d e6_panels: numRow | infection e6_panels: numRow | ppicell3d e6_panels: searchField KROWS drawKeyboard | qubits3d e6_panels: numRow | soil3d e6_panels: numRow | topo3d e6_panels: numRow` && added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow', 'the build adds parts to airports, the eight its own panel named before F2, to airports3d, the same and xrPickSuggestion, to cdk5live its search row\'s, to endo3d, infection, qubits3d, soil3d and topo3d numRow (their one slider), to ppicell3d its search field\'s three, and numRow to both templates (F4: their field rows\' sliders), to no other story', own.join(' | ') + ` || template: ${added.template} || template-globe: ${added['template-globe']}`);
-  const starters = keys.filter(isStarter), odd = starters.filter(k => !isTpl('template-' + k.slice(8)) || added[k] !== added['template-' + k.slice(8)]);
-  ok(starters.length > 0 && !odd.length, 'each starter package: the parts the build adds are its template\'s', odd.map(k => `${k}: ${added[k]} (template: ${added['template-' + k.slice(8)]})`).join(' | '));
-  const extOf = ([k, src]) => ['e1_head', 'e2_scene', 'e5_xr', 'e6_panels', 'e7_app'].some(f => fs.existsSync(path.join(src, 'engine', f + '.js')) && engineFile(src, f).extends);
-  const ext = new Set(takers.filter(extOf).map(([k]) => k)), extOwn = [...ext].filter(k => !isStarter(k) && !isTpl(k) && !made.includes(k));
-  const madeOdd = made.filter(k => added[k] !== added[madeFrom(k)] || (ext.has(k) && !ext.has(madeFrom(k))));
-  ok(!madeOdd.length, `each story made by new.mjs from a template (${made.join(', ') || 'none now'}): the parts the build adds are its template's, an //#extend file only where its template has one`, madeOdd.map(k => `${k}: ${added[k]}${ext.has(k) ? ' (extends)' : ''} (${madeFrom(k)}: ${added[madeFrom(k)]}${ext.has(madeFrom(k)) ? ' (extends)' : ''})`).join(' | '));
-  const extOdd = starters.filter(k => ext.has(k) !== ext.has('template-' + k.slice(8)));
-  ok(extOwn.join(' ') === 'airports airports3d cdk5live endo3d exposome3d future hello infection micro3d muscle mutation3d ovary3d pass3d pet3d ppicell3d qubits3d soil3d topo3d' && ext.has('template-globe') && !ext.has('template') && !extOdd.length, 'the //#extend files: airports\', airports3d\'s, cdk5live\'s, endo3d\'s, exposome3d\'s, future\'s, hello\'s (the guide\'s worked example), infection\'s, micro3d\'s, muscle\'s, mutation3d\'s, ovary3d\'s, pass3d\'s, pet3d\'s, ppicell3d\'s, qubits3d\'s, soil3d\'s, topo3d\'s and the globe template\'s (and the other kinds\' templates and their starters alike, and the stories made from them as above)', [...ext].join(' ') + (extOdd.length ? ' ; starters unlike their template: ' + extOdd.join(' ') : ''));
+  ok(keys.length > 0 && Object.values(added).some(Boolean) && !odd.length, `the build adds only parts a row of that story draws with (${Object.keys(added).filter(k => added[k]).length} of ${takers.length} stories and templates get some)`, odd.join(' | '));
+  ok(!idle.length, 'every //#extend file changes something of its default', `${idle.join(', ')}: the same text as the default: take the file away, or write what it is for`);
+  ok(!unsaid.length, 'every story\'s //#extend files are the ones its own record names (src/program.json)', `${unsaid.join(' | ')}: node packages/<key>/src/build.mjs writes it`);
+  ok(added.template === 'e6_panels: numRow' && added['template-globe'] === 'e6_panels: numRow' && !exts.template && !!exts['template-globe'], 'the plain template and the globe\'s get numRow for their slider; the globe\'s extends a default, the plain one none', JSON.stringify([added.template, added['template-globe'], exts.template, exts['template-globe']]));
+  const starters = keys.filter(isStarter), off = starters.filter(k => { const t = 'template-' + k.slice(8); return !isTpl(t) || added[k] !== added[t] || exts[k] !== exts[t]; });
+  ok(starters.length > 0 && !off.length, 'each starter package: the parts the build adds and its //#extend files are its template\'s', off.map(k => `${k}: ${added[k]}, extends ${exts[k] || 'none'} (template: ${added['template-' + k.slice(8)]}, ${exts['template-' + k.slice(8)] || 'none'})`).join(' | '));
   const A1 = engineFile(path.join(ROOT, 'packages', 'airports', 'src'), 'e1_head');
   ok(A1.extends && A1.text === DEF('e1_head').replace('//#use D2R $ fmt esc css K d_smooth_clamp\n', m => m + A1.raw.split('//#use D2R $ fmt esc css K d_smooth_clamp\n')[1].split('// the package\'s key')[0]) && /^\/\/#use MATHS NETG$/m.test(A1.text), 'airports\' head: the default with MATHS and NETG after its //#use line, as its whole copy read');
 }
