@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 153**.
+**the next part is 154**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
 Part 149 measures *All the way in 3* with all five parts of its last round joined on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 84 %; later openings 12.7 s and calm; in the very first opening one graphics program takes 0.3 s near the end (worst second 64 of 90), sent back.
@@ -8431,3 +8432,41 @@ Job `20261224-231701-v3pm`, after the fur was made thinner with the distance (3 
 in a heavy moment of the story took 14.2 and 13.2 ms (job `20261224-231402-cuwz`), under the 72 the owner asks for, and
 8.6 and 8.8 ms in a light one (`20261224-231527-0qe0`): the story's own moment decides, so rows of different jobs are not compared to a tenth.
 The cat's own code takes about 0.45 ms a frame alone and 0.7 ms with four of others'. Not measured: AR with real planes, a real shared room, wearing it.
+
+## Part 153: the cat's final mesh, and how many layers of fur five of them can have (q3u, 25 December 2026)
+
+Script jobs as in part 152 (the overlay `catlab`, cleared afterwards), the cat of 8,000 triangles over *One ordinary morning* (`exposome3d`,
+networks-v404), 5 s a row, 120 Hz, battery 75 %, thermal 0. Mean and p95 are ms between frames.
+
+**What a layer costs** (jobs `20261225-013450-oac8`, `-013545-7tqc`; five cats before the eyes, every cat the same number of layers):
+
+| layers each | mean, four rows | p95 |
+| ---: | --- | --- |
+| 0 | 8.90, 8.72, 8.75, 8.65 | 10.9 to 12.4 |
+| 3 | 8.72, 9.38, 8.66, 8.61 | 10.3 to 11.6 |
+| 7 | 13.29, 14.49, 11.40, 14.37 | 14.3 to 22.0 |
+
+Three layers are next to free, seven are not: so the layers are now shared out by how many cats are within 1.3 m of the eyes
+(`FUR_N`, `FUR_O`), where before each began with many and gave them up as frames came late.
+
+**The state left** (jobs `-014317-5v9f`, `-014411-68co`, `-014507-2z1k`, `-014601-cpof`; four rows each, old and new in turns, the cats side by side):
+
+| what | mean, four rows | on average | p95 |
+| --- | --- | --- | --- |
+| the story alone | 8.33 to 8.35 | 120 a second | 9.2 to 9.8 |
+| one cat at 0.5 m | 8.58, 10.13, 9.17, 9.22 | 108 | 10.8 to 13.2 |
+| five at 1.3 m, new sharing | 8.63, 8.89, 9.44, 11.47 | 104 | 10.3 to 16.1 |
+| five at 1.3 m, before | 8.74, 9.67, 10.53, 10.48 | 101 | 10.6 to 14.1 |
+| five at 0.7 m, new sharing | 13.11, 11.05, 11.39, 12.82 | 83 | 12.8 to 19.0 |
+| five at 0.7 m, before | 11.39, 13.78, 12.22, 11.66 | 82 | 13.1 to 19.4 |
+
+- **New against before is within the spread**: kept because it starts right, not because it was shown to be faster.
+- **Five cats at arm's length over the heaviest story do not hold 90**, and single seconds may fall under 72. Everything else does on average.
+- The headset kept its GPU on level 2 through every run (VrApi), 80 % busy with the story alone, 96 to 99 % with five cats near. On another
+  story, or with the clock raised, there is more room; neither was measured.
+- **Two mistakes of the lab, so nobody repeats them.** The cats are shown before the eyes by a matrix, so the cat's own rule of distance did not know
+  how near they were (rows before `-013800` had 5 or 6 layers, not the many of a near cat). And the others were placed about the lead cat's own
+  heading, so one swung to 17 cm from the eyes whenever it turned: 55 a second for some seconds (jobs `-013800-vn3t` to `-014047-lkf1`, not used).
+  An earlier commit on this branch ("With several cats near you each starts with fewer layers of fur") quotes only the good rows of its job
+  (2 to 8 late frames); the same job had two rows with 181 and 113 late. That rule was taken out again.
+- Not measured: AR with real planes, a real shared room, wearing it.

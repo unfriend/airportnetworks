@@ -36,11 +36,11 @@ by chance among what fits (`choose`, `DOES`), within about 2.4 m of you (`REACH`
 | --- | --- |
 | `attend`, `come` | waits for you and sits down; comes after you, tail up, when you are more than 3 m away |
 | `sit` | sits near you, looks about, washes, scratches, yawns, shakes itself |
-| `loaf` | lies with its paws under it or before it, eyes half shut, sometimes kneading |
+| `loaf` | lies with its paws under it or before it, the back round, eyes half shut, sometimes kneading |
 | `sleep` | turns round once and naps curled up (only after a while in peace) |
-| `flop` | lies down on its side before you and rolls |
+| `flop` | throws itself on its side before you (a shoulder dips, the rest falls after it), rolls, or stretches out full length |
 | `rub` | goes once round your legs, cheek first, purring |
-| `play` | creeps up on its ball of wool, wiggles, pounces, bats it and runs after it |
+| `play` | creeps up on its ball of wool, wiggles, pounces, bats it and runs after it; now and then throws itself down beside it, hugs it and kicks it with both hind feet till it flies off |
 | `explore` | walks here and there, nose down |
 | `zoom` | a few seconds of running round you for no reason |
 | `climb`, `down` | up on a real table or sofa, sits or lies there, looks over the edge and hops down |
@@ -62,16 +62,17 @@ that does not answer (asleep, being walked) is still sniffed at, brushed past or
 | `brush` | past each other, leaning, cheek first, the tail laid over the other's back; round, and once more |
 | `groom` | one lies down, the other washes its head: five or six strokes, then another place; the head gives way and leans in |
 | `chase` | one runs, the other after it; they stop low, face each other, and it goes the other way round |
-| `tussle` | one throws itself on its side, cuffs, holds on and kicks; the other stands over it, pats, noses, hops back and in |
+| `tussle` | one throws itself on its side, cuffs, holds on and kicks full length; the other stands over it, back arched, ears flat, tail lashing, pats, noses, hops back and in |
 | `box` | both up, a paw's length apart, cuffing by turns; the one that is hit ducks |
 
 What follows what is chance among what fits (`after`): how tired it is, how long since the last meeting. Alone one also joins in
 (`DOES`): `nap` down beside one that lies, `tail` (stalks a tail that twitches), `keeper` (waits for another's ball and
 bats it back), `after` (runs along with one that runs by), `tag` (walks along with one that is walked). So three or four fall into
 heaps, chases and games without anyone directing them. What one does to another shows on every body alike, on each device by
-itself (`felt`: washed, cuffed at, its tail hunted). They never walk through each other (`apart`), nor lie on each other: a
+itself (`felt`: washed, cuffed at, its tail hunted). They do not walk through each other (`apart`; whoever has further to where their ways cross waits, `gives`, and one that runs looks
+for the gap, `dodge`), nor lie on each other: a
 place is judged by how the cat will lie there, long and curled up (`crowded`); if somebody is quicker, the farther one gives
-way and looks for another (`nap`, `lost`).
+way and looks for another (`nap`, `lost`). When most of them sleep, one that is up rather stays up, so somebody is always about (`choose`).
 
 ## A real room
 
@@ -82,15 +83,15 @@ back. Without planes, and in VR, there is only the floor. Nothing real hides it 
 
 ## How it is built
 
-- **The mesh**: one skin of 6,396 triangles and 43 bones, bent in the vertex shader (`SKIN`), not by three.js, so both copies
+- **The mesh**: one skin of 8,000 triangles (5,694 corners) and 43 bones, bent in the vertex shader (`SKIN`), not by three.js, so both copies
   of three.js draw it.
-- **The fur**: the skin again as 4 to 11 layers outside it, more the nearer you are (`drawCat`; others' cats at most 5; as few as 3 when frames come late, `pace`; none on a cat behind you), one
+- **The fur**: the skin again as 4 to 11 layers outside it, more the nearer you are (`drawCat`; others' cats at most 5; the more cats within 1.3 m of the eyes, the fewer each, `FUR_N`, `FUR_O`, `closeBy`; as few as 3 when frames come late, `pace`; none on a cat behind you), one
   instanced draw. Each layer keeps only the spots where a hair reaches that far, moved along the lie of the coat (`FUR_V`,
   `FUR_F`). Six coats (`COATS`): the picture's ginger and five dyes, chosen so that no two cats in a room look alike.
 - **Eyes, teeth, tongue, whiskers and shadow** are three small draws more: an iris behind a cornea with a slit that opens; ribbons
   never thinner than a pixel; a soft shadow worked out from 14 balls (`SH_F`). It has its own light (`LIGHT`), not the story's.
 - **The rig** (`solve`): a pose is a few numbers (the hips, the bend of the back, each foot, the look, the tail). The feet are put where
-  they stand and each leg is solved to its foot, the shoulder blade swinging first.
+  they stand and each leg is solved to its foot, the shoulder blade swinging first and standing up over the back as it bears the weight.
 - **The gaits** (`GAIT`, `walkStep`): a clock a stride long; walk (hind, then the same side's fore), trot (diagonal pairs) and run, mixed by the
   speed. A standing paw stays where it is; a swinging one goes to where the body will need it. Strides and contact times are
   measured cats' (Galvez-Lopez and others, Zoology 114, 2011).
@@ -140,14 +141,17 @@ centimetres); `cat.js` follows it by the eye's size (`eyesGeo`, `whiskGeo`), and
 - `node extras/cat/test/life.mjs [minutes, 20] [seed] [--list] [--room]`: minutes of its life without drawing: bones that jump, paws
   that slide or sink, and what it did. `node extras/cat/test/shots.mjs <out.png> <plan.json>`: film strips from
   `test/view.html`, the cat without the app (opened by a person: arrow keys walk, A jumps, B meows, S sits).
-- `node extras/cat/test/together.mjs [minutes] [seed] [cats] [--lag s] [--stick] [--list]`: two to four cats, each on a device of its own, with a slow
+- `node extras/cat/test/together.mjs [minutes] [seed] [cats] [--lag s] [--stick] [--list]`: two to five cats, each on a device of its own, with a slow
   network between them: how far apart two devices have the same cat, whether any walk through each other, have a head in another or hold each other up.
 - `HOST.extras.get('cat')`: `state()` (out, what it does, act, pose, place, speed, jumps, meows, others), `line()` (the Debug tab), `debug`.
 
 ## Known limits
 
+- Five cats in one small place: two that pass may overlap a few centimetres for a moment (0.1 to 1 s in seven minutes).
+- **Five cats at 0.7 m, all in view over the heaviest story, are too much for a steady 90**: 83 frames a second on average, single seconds lower;
+  at 1.3 m 104, one cat at half a metre 108 (`docs/headset-runs.md`, part 153).
 - It knows planes only: no stairs, no clutter, no people but you. Furniture the headset has not listed it walks through.
 - By itself it judges only where it is going: how it gets there is steered as it walks.
-- **Measured on a headset**: the frame time, one to five cats over a heavy story (`docs/headset-runs.md`, part 152).
+- **Measured on a headset**: the frame time, one to five cats over a heavy story (`docs/headset-runs.md`, parts 152 and 153).
   **Not tried worn**: its size and place on a real floor, stroking it, the buzz, the stick's feel, climbing real furniture,
   others' cats over Wi-Fi. Its sounds are unheard.
