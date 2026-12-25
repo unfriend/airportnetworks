@@ -1,6 +1,6 @@
 # The shared engine: arrangements, the story build's groups, defaults and duplicate-name check, blocks as parts, the set harness, the drawing parts, panes and state described once, uses, search, the timeline as data, the narration as data, the globe parts, the part-reach record, the network viewer, the standard story and explore mode, each control described once, network stories, a selection's neighbours' links, translations as data, the cell, proteins, the body and the zoom across scales as standards, data and sources
 
-Nineteen specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
+Twenty specs in one file: *arrangements*, a story's copy on the relay, retimed and rearranged (step 3 of the packages
 plan; from here to "The shell's side"), the story build's part groups (`//#use @xr`, `-name`), default engine files and
 duplicate-name check, with the tables of who takes what that `tools/engine/takenby.mjs` writes (slice P1-3; "Groups,
 defaults and the duplicate-name check"), the blocks and helpers the stories
@@ -34,7 +34,8 @@ zoom from the Earth to a protein on the globe, body, cell and protein parts, a l
 at most, a scale bar always on screen, the Zoom tab and the zoom template (S4, 9 December 2026; "The zoom across scales
 (S4)"), and data and sources as a standard: one lookup of the authors' numbers with each number's source, the Sources tab
 and the data template (S5, 9 December 2026; "Data and sources (S5)"), and the engine contract: no part a story or a
-released story names is dropped without an alias (EC, 17 December 2026; "The engine contract").
+released story names is dropped without an alias (EC, 17 December 2026; "The engine contract"), and the film layer: the paced
+load, the model reader and the lens the film stories share, in a file of their own (25 December 2026; "The film layer").
 
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
@@ -2072,7 +2073,8 @@ for byte what it was (the stories' `main.js` did not change: their `//#use` line
 copy moved: `tools/engine/pack.mjs` writes it into a file of its own beside `engine.js`, and the shell fetches that file
 only for a story whose text names it.
 
-- `pack.mjs`'s `AWAY` (`{ globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } }`): the parts kept
+- `pack.mjs`'s `AWAY` (`{ globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } } }`; since 25 December
+  2026 also `filmLayer`, `film-layer.js`: "The film layer"): the parts kept
   out of `engine.js`, by the name of the shell's module that holds them. `engineText()` leaves them out; `awayText(name)`
   writes the file, `HOST.globeLand = { parts: { e2_scene: { GLOBE_LAND: <text> } } }` and nothing else; `pack.mjs` writes
   and `--check`s both files (so `all.mjs` and `release.mjs --check` do). `packed()` still gives every part, the land too:
@@ -2546,9 +2548,9 @@ function loadMore(at, label, k) {
   them, the lens gone without a word.
 - A need the five do not carry goes into one of them, if it means the same thing for any story; not into a name for one.
 - Who keeps a copy still: `dive3` its load (a layer of its own); `cdk5`, `flock`, `lbi`, `pass`, `robots` and
-  `tutorial` their frame, `dive`, `dive2` and `ovary` their `init`, all older; and `exposome3d`, `future`, `infection`,
-  `muscle`, `soil3d` and `ovary3d` their load (`init`, `loadStep`, `warm`), for a shared one of their own (`TODO` in
-  `tools/engine/hooks.mjs`).
+  `tutorial` their frame, `dive`, `dive2` and `ovary` their `init`, all older; and `ovary3d` its load, another design (`OWN` in
+  `tools/engine/hooks.mjs`). `exposome3d`, `future`, `infection`, `muscle` and `soil3d` take the film layer's load in place of
+  the engine's ("The film layer", below).
 
 **The watcher.** `hooks.mjs` lists the replacements in `e2_scene` and `e7_app` too (an unlisted one is NEW, a warning: a new
 story adds a line to no list), and `ownCopies()` answers the other way round: for each part that changed, the stories that
@@ -4050,3 +4052,132 @@ takes them.
   both tabs).
 - Untested on a headset: the Sources tab with a hand, the pick of a number with a ray, the list's colours read in a
   headset, a shared room.
+
+## The film layer (25 December 2026)
+
+Release 407. Five film stories (`exposome3d`, `future`, `infection`, `muscle`, `soil3d`) held the same load, the same reader
+of model files and the same lens, copied from one to the next, so that a fault found in one had to be mended in five by
+hand. They are parts now, seven of them, and each story states only what is its own. `ovary3d` takes the lens; its load and
+its reader are another design and stay its own.
+
+### Where it is: `film-layer.js`
+
+The seven parts stand in `tools/engine/e1_head.js` and `e7_app.js` like any other, but `pack.mjs` keeps them out of
+`engine.js` (`AWAY`'s `filmLayer`, as it keeps the globe's land: "The land, a file of its own"): they go into
+`film-layer.js` (84 KB, 30 KB gzip), which the shell fetches beside `engine.js`, at the same time, only for a story whose
+`//#use` lines name one of them. The 47 other stories neither fetch nor parse it, and the next step (the light and the
+materials, about as large again) goes into the same file.
+
+- Offline: it is in `sw.js`'s `SHELL`, so an installed app has it from its install, like `engine.js`.
+- It did not come (a first visit whose network fails): *Could not load the muscle story*, and it is asked for again at
+  the next opening. One of another release: *The living muscle story needs a newer version of the app*.
+- An older shell: the parts and the names a story states for them have the floor 407 (`PART_FLOOR`, `STATED_FLOOR`), so
+  the build refuses a lower `needs` in `story.json`, and an older shell holds the story back instead of opening it.
+- Its part names are for ever: the shell finds the file by them, so `pack.mjs` takes no `ALIAS` for one ("The engine
+  contract"), and it looks for each in every story it opens. So they are few and large. A new part of the layer goes into
+  `AWAY` and into the same line of `tools/shell/index/11-modules-extras-and-miniatures.js` (`pack.mjs --check` compares them).
+
+### What each part does
+
+| Part | File | What it is |
+| --- | --- | --- |
+| `CARD` | `e1_head` | the layer's one way into three.js's inside: `CARD.prog(r, m)`, the program a material was given, and `CARD.pic(r, t)`, a texture's own on the card. Its comment lists everything the layer leans on that three.js promises nobody: look there first when three.js takes a step |
+| `TURN` | `e1_head` | turns: `late()` and `late8()` say that this turn is over; `inTurn`, `inSlices` and `bitsOf` make a loop or a set in pieces (`src/slices.mjs` writes them into the sets); and the load's own state: `LOAD_REST`, `LOAD_WAIT`, `PACE`, `SEND` |
+| `MODELS` | `e1_head` | the reader of `data/<name>.bin` (*FUT1*, written by a story's `src/models/lib.mjs`): meshes, arrays, pictures; in the load a Worker reads the files, and twins of the program work out beside the page what a set's `prep` hands to `MODELS.away` |
+| `LENS` | `e1_head` | the page's camera: soft focus, glow, a contact shade, the film curve, grain; never in a headset. `LENS.after`, the groups drawn after it, over everything (none unless a story sets it). This device's choice is kept as `<key>.lens` |
+| `loadTurns` | `e7_app` | the pace: `loadStep`, `loadPaced`, `loadBeat`, `loadNext`, `loadMs`, `loadSay`, `loadHold`. In a headset a turn of 3.5 to 4.5 ms after each frame, so the loading card stays still while you look round; on a page 40 ms at a time |
+| `loadSend` | `e7_app` | everything to the graphics card before the first frame, in strips: `sendFind`, `sendPut`, `sendAttr`, `sendIndex`, `sendTurn`, `sendPicture`, `sendNow`, `askNow`, `sendAsk`, `sendReady`, `sendPlaces`, `sendDraw`, `sendSome`, `sendFirst` |
+| `loadFilm` | `e7_app` | the steps: `init` (in place of the engine's) and `loadTwins`, `loadPrep`, `loadSet`, `loadKinds`, `loadPanels`, `loadOnce`, `loadTidy` |
+
+What was measured on the headset, and why each piece is as it is: `packages/future/src/SPEC.md`, section 7.
+
+### What a story states
+
+| Name | What it is | Who |
+| --- | --- | --- |
+| `loadAlso(at, ms)` | a function in `engine/e7_app.js`: the story's own work at five places of the load. `'files'`, the data files have just been asked for (true: enough for this turn); `'light'`, each time the load waits for the light, with `ms` to spare; `'labels'`, the labels are made; `'explore'`, explore mode is made; `'gone'`, the story is left | `future` (its Earth, its map's names), `soil3d` (`'explore'`) |
+| `TWIN_JOBS` | a const in `engine/e2_scene.js`: what each twin works out, the most wanted first. Unstated: the light, then every set that says `SETS.<name>.heavy = true`, one a twin | `future` |
+| `DATA_FILES` | a const beside it: the files in the order they are wanted. Unstated: every `data/*.bin` the package's index names | `future` |
+| `loadMore`, `PAGECARD` | the engine's own openings ("The openings in frame and init"), read at the same places | none of the five yet |
+
+A set says for itself what the load should know of it, in its own file: `SETS.<name>.prep = ms => ...` (false while it still
+waits or works), `SETS.<name>.heavy = true` (its `prep` works something out: a twin does it), `SETS.<name>.pics = true`
+(it looks into its file's pictures there), a material's other forms in `userData.alt`.
+
+What the parts read of the story, which the build asks for by name (`NEEDS_DECL`): `KEY`, `pkgUrl`, `SETS_END` and the name
+`STORY` in `engine/e1_head.js`; `lookStage()` in `engine/e2_scene.js`; and `FX`, the story's light (`sets/look.js`), of which the
+load calls `prep(ms)` and `mix(sets)` and reads `u.uEnv` and `u.uGrain`, the lens `u.uFin` and `u.uJoin`. A light worked out in
+the shaders has no picture to hand over: its `uEnv` is a number (`soil3d`).
+
+### What a new film story writes
+
+`engine/e1_head.js`, whole (the brackets make the browser compile the program with the script, off the main thread, and the
+name `STORY` lets a twin read its text; the parts stand after `KEY`, which the lens reads at once, and before the sets):
+
+```
+HOST.register('@@KEY@@', (function STORY(HOST) {
+'use strict';
+//#use D2R $ fmt esc css K d_smooth_clamp
+const KEY = '@@KEY@@';
+const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/${file}`);
+const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
+//#use CARD TURN MODELS LENS
+const SETS = {};
+//@@SETS@@
+const SETS_END = true;
+```
+
+`engine/e2_scene.js`: `//#extend`, then the light: `lookStage()`, once the sets are there, and `lookFrame(t, xr)`, each frame
+(`packages/muscle/src/engine/e2_scene.js`, 21 lines).
+
+`engine/e7_app.js`, whole:
+
+```
+//#extend -init -loadStep -warm
+function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.renderer, GL.scene, GL.camera, t, dt); }
+//#use loadTurns loadSend loadFilm
+})), void (function () {
+```
+
+(The last line closes the bracket `e1_head.js` opened; the default's own last line then closes an empty function.) `story.json`:
+`"engine": 1, "needs": 407`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does; `'look'` stands
+in its list of sets, the reader and the lens do not.
+
+- A story may take the lens alone (`//#use CARD LENS`: `ovary3d`), or the reader alone.
+- Nothing here is made anew each frame; a story's openings keep to that too.
+- A twin runs the program's text up to `SETS_END` with a stand-in for the page: what stands before that line may not touch
+  the page as the program starts.
+
+### Who has it, and what is left
+
+- `ovary3d`: the lens, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its reader answers
+  questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`.
+- `dive3`: nothing yet. Its load is the one all of these grew from; its lens is a larger one.
+- `cdk5live`, `endo3d`, `micro3d`, `mutation3d`, `pass3d`, `pet3d`, `ppicell3d`, `qubits3d` and `topo3d`: nothing yet. They read
+  another file format (*CEL1*, in `sets/look.js`) and an older, smaller lens (`LENS.draw(renderer, scene, camera, focus, t)`),
+  and load with the engine's `init` through `loadMore`.
+- The light and the materials (`FX`, `LK`, `sets/look.js`) are the next step.
+
+### The proof (25 December 2026)
+
+Before is `dev` with the openings (cb68e609), after this step; both in software graphics on one machine.
+
+- Pictures, six stories on a page on one held clock, the picture alone: six moments of each story the same pixel for pixel;
+  in two of explore mode the pictures move with the clock and differ a little: as the clock stood at the load's end (the shared
+  load asks it less often), and a copy of the old program with its clock set so differs from itself as much.
+- In a pretend headset (VR; `future` in AR), four moments and explore mode: every frame the same pixel for pixel.
+- The load: the same steps, words and order. `src/test-opening.mjs` of the five, three to five runs each way, in turn: the
+  longest turn 65 to 155 ms before, 40 to 149 after; turns over 15 ms 25 to 67 before, 18 to 76 after (the limit is 90).
+- `test-extend.mjs` (74 checks, sixteen for this layer: it runs `loadFilm` in Node and holds that a story's `loadAlso` is told
+  each of its five names, at its place, *gone* above all); the smoke block `engine` (who asks for `film-layer.js`, what is
+  said when it is a 404, and that the story opens once it is back) and the six stories' blocks; `tools/spec/contract.mjs`. With the network off, a story on the layer opened.
+- A change put into `LENS` in a copy: `reach.mjs` names all six stories; into `TURN` or `loadSend`, the five, and for
+  `loadSend` that `dive3` has a copy of its own.
+- The two files under "What a new film story writes", put in the place of `packages/muscle`'s own in a copy: it builds, opens and
+  plays through (`check.mjs --load`).
+- **One thing the lens's move touched beside it**: `packages/ovary3d/data/shaders.bin` keeps a fingerprint of the files in
+  `src/sets/`; `src/test-data.mjs` was red until `shaders.mjs` had written it again (the same 40 programs).
+- A page draws nothing ahead (`sendFirst`), so its first frame builds the opening's programs in one go: in software 2.3 to 5.3 s,
+  the longest in `soil3d`, before and after alike. The smoke step *loads in steps* counts that frame (its limit is 4 s) and
+  may be red on a busy machine; it is not a step of the load.
+- Untested: a real headset (the opening's frames there, a first opening that fetches one file more, comfort).

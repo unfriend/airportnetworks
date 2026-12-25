@@ -176,6 +176,10 @@ export const STATED = {
   frameSets: 'a function (at, S, t, dt, xr): the story\'s own work round the sets\' update, called twice a frame: at \'before\' it (S may still be changed) and \'after\' it, every set in its place, before explore mode\'s asked steps and the headset\'s panels (frame; unstated: nothing)',
   frameDraw: 'a function (S, t, dt, xr): the frame\'s picture drawn the story\'s way, its light set and on the page a lens; true when it drew the picture (frame; unstated or not true: GL.renderer.render; a headset is always drawn straight, whatever it says)',
   loadMore: 'a function (at, label, k): more load steps, an array as LOAD.steps holds them, or nothing: at \'set\', straight after set k\'s programs are compiled (label: that set\'s), at \'scenes\', before the story is written (init, once for each as the load begins; unstated: none)',
+  // (25 December 2026: the film layer's load, tools/engine/SPEC.md, "The film layer")
+  loadAlso: 'a function (at, ms): the story\'s own work at five places of the film\'s load: at \'files\', the data files just asked for (true: enough for this turn), \'light\', while the load waits for the light, with ms to spare, \'labels\', the labels made, \'explore\', explore mode made, \'gone\', the story left before or after its load (loadFilm; unstated: nothing)',
+  TWIN_JOBS: 'a list of lists of sets, [[\'fx\'], [\'net\', \'mac\'], ...]: what each twin works out in a headset, the most wanted first (loadFilm; unstated: the light, then every set that says SETS.<name>.heavy, one a twin)',
+  DATA_FILES: 'a list of names: the files data/<name>.bin in the order they are asked for (loadFilm; unstated: every one the package\'s index names)',
   PAGECARD: 'an object, const PAGECARD = pageCard({ back, ... }) in engine/e2_scene.js: the film\'s page card (init: look(); frame: fit(t, xr); applyTheme: back; unstated: the shell\'s own card and colours)',
   storyTimed: 'a function: the story\'s own timed changes, worked out from the data rather than placed (storyRun, tlRun\'s code: run again when a copy builds a timeline of its own; unstated: none)',
 };
@@ -198,11 +202,14 @@ export const TODO = {
   // spatial since plan row PL, 16 December 2026, theirs stated with their searchItem)
   e6_panels: [],
   e2_scene: [],
-  // (25 December 2026: the film stories' own load, for the shared film layer: docs/history/review-2026-12-25, change 5)
-  e7_app: ['exposome3d', 'future', 'infection', 'muscle', 'soil3d'].flatMap(k => [k + ':init', k + ':loadStep']).concat('ovary3d:init'),
+  e7_app: [],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
-export const OWN = { e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: {} };
+// (25 December 2026, the film layer: the two stories with a load of their own)
+const OVARY_LOAD = 'its load is another design (sets/calm.js): one program asked for at a time, a file reader that answers questions (AWAY.clerk), its scenes drawn with their own buffers';
+const DIVE_LOAD = 'its load is the one the film layer\'s and the living ovary\'s grew out of, with its own order of programs and levels: not taken over yet';
+export const OWN = { e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: { 'ovary3d:init': OVARY_LOAD,
+  ...Object.fromEntries(['loadPaced', 'loadBeat', 'loadNext', 'loadStep', 'loadSay', 'sendFind', 'sendAsk', 'sendDraw', 'sendPicture', 'init'].map(n => ['dive3:' + n, DIVE_LOAD])) } };
 // a variant part's contract: { 'area:part': ['name the story must declare', ...] }; --check fails on a story that takes the
 // variant (//#use) and does not declare each name at the top of that area's text
 export const VARIANT_NEEDS = {

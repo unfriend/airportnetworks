@@ -8,7 +8,7 @@ Eight scenes, one file each, on one look and one light. Someone who builds one s
 | `text.json` | every word: panel (`<chapter>.<line>`), voice (`.say`), labels (`lbl.`), explore mode. Numbers are `{0}`: `engine/e3_story.js`, `LINE_V`, fills them from the data |
 | `timeline.json` | chapters, lines, labels, sounds, cameras and every param's changes, in story seconds; `narration` is the voice tool's |
 | `sets/data.js` | what this story adds to the study's numbers (`packages/ovary/src/sets/data.js` and the first half of its `look.js`, shared as they are): `OVARY3D_DATA`, the kinds' colors, counts by age, the store, places two scenes share |
-| `sets/look.js`, `lens.js`, `models.js` | the light and materials (`FX`), the page's lens (`LENS`), the reader of `data/*.bin` (`MODELS`); from The future, remade (packages/future) |
+| `sets/look.js`, `models.js` | the light and materials (`FX`) and the reader of `data/*.bin` (`MODELS`); from The future, remade (packages/future). The page's lens (`LENS`) is the shared one (`tools/engine/SPEC.md`, "The film layer") |
 | `sets/calm.js`, `away.js` | the opening: the load in small pieces, the programs one by one (`ASK`), all of it met once unseen; work done in Workers (`AWAY`) |
 | `lean.mjs`, `merge.mjs`, `shaders.mjs` | the programs' texts, made short, several woven into one, and written to `data/shaders.bin` with what each costs a headset: run `shaders.mjs` after any change to a scene's looks or the timeline |
 | `engine/` | `e1_head` the story's function in brackets (below), `e3_story` words and lines, `e4_explore` the three tabs, `e5_xr` sizes and the seat, `e2_scene` and `e7_app` the frame with the light, the lens and the page's card |

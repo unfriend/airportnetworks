@@ -6,6 +6,7 @@ var OVARY3D=(function(HOST){
 const KEY='ovary3d';
 const pkgUrl=file=>(HOST.pkgUrl?HOST.pkgUrl(KEY,file):`packages/${KEY}/${file}`);
 const pkgMeta=()=>(HOST.packages&&HOST.packages.get(KEY))||(HOST.meta&&HOST.meta(KEY))||null;
+//#use CARD LENS
 const SETS={};
 const OVARY_DATA={"source":{"poster":"Chakraborty P, Moustafa S, Rendeiro A. Mapping the histological landscape of human ovarian aging (poster).","title":"Mapping the histological landscape of human ovarian aging","authors":[{"name":"Parijat Chakraborty","aff":[1]},{"name":"Samir Moustafa","aff":[2,3]},{"name":"André Rendeiro","aff":[1,3]}],"affiliations":["Ludwig Boltzmann Institute for Network Medicine at the University of Vienna","CeMM Research Center for Molecular Medicine of the Austrian Academy of Sciences","Faculty of Computer Science, University of Vienna"],"support":["CeMM","the European Research Council (ERC)"],"data":"GTEx (the Genotype-Tissue Expression project)"},"facts":{"donors":255,"ages":[20,70],"data":["H&E histology","bulk RNA-seq","clinical and demographic information"],"scale":{"young":"1.58 mm","old":"791 µm"}},"hist":{"from":21,"width":2.45,"counts":[9,6,10,5,7,6,3,5,13,10,9,25,15,25,15,14,12,21,25,20]},"kinds":[{"key":"vessel","name":"blood vessel","plural":"blood vessels","title":"Blood vessels","color":"#8e9dba","annotated":8706,"rf":{"precision":0.81,"recall":0.88,"f1":0.86},"iou":0.84,"trend":{"rf":{"r":-0.24,"p":0.00021},"seg":{"r":-0.43,"p":8.3e-12}},"compare":{"r":0.78,"p":2.2e-47}},{"key":"macrophage","name":"macrophage","plural":"macrophages","title":"Macrophage","color":"#a4b58a","annotated":5540,"rf":{"precision":0.96,"recall":0.79,"f1":0.87},"iou":0.95,"trend":{"rf":{"r":0.05,"p":0.497},"seg":{"r":-0.29,"p":0.0000078}},"compare":{"r":0.51,"p":3.7e-16}},{"key":"albicans","name":"corpus albicans","plural":"corpora albicantia","title":"Corpus albicans","color":"#ad60bf","annotated":421,"rf":{"precision":0.87,"recall":0.89,"f1":0.88},"iou":0.97,"trend":{"rf":{"r":0.4,"p":5.7e-10},"seg":{"r":0.25,"p":0.00012}},"compare":{"r":0.41,"p":1.2e-10}},{"key":"follicle","name":"follicle","plural":"follicles","title":"Follicle","color":"#402580","annotated":274,"rf":{"precision":0.87,"recall":0.8,"f1":0.83},"iou":0.7,"trend":{"rf":{"r":-0.48,"p":1.5e-14},"seg":{"r":-0.48,"p":1.8e-14}},"compare":{"r":0.94,"p":1.4e-13}},{"key":"cyst","name":"cyst","plural":"cysts","title":"Cyst","color":"#d9a05b","segOnly":true,"iou":0.15}],"chartOrder":["vessel","albicans","follicle","macrophage"],"methods":{"rf":{"key":"rf","short":"RF","name":"random forest","title":"Tile-level classification","dot":"#4078b0","line":"#004898","steps":["tissue tiling","label assignment","feature extraction with UNI2 (a pathology foundation model)","random forest classification","tile prediction"]},"seg":{"key":"seg","short":"Seg","name":"segmentation","title":"Semantic segmentation","dot":"#c87060","line":"#b03828","steps":["label assignment","semantic segmentation with SegFormer","mask prediction"]}},"trends":{"vessel":{"rf":{"line":[[21,1000],[25,967],[30,927.5],[35,889],[40,852.5],[45,817.5],[50,783.99],[55,751.49],[60,720.49],[65,690.99],[70,663.49]],"zeroAge":null,"zero":[0,0,0,0,0]},"seg":{"line":[[21,1094.99],[25,1035.99],[30,967.5],[35,904],[40,843],[45,788],[50,735.5],[55,687],[60,641.5],[65,599],[70,560]],"zeroAge":null,"zero":[0,0,0,0,0]}},"albicans":{"rf":{"line":[[21,74.83],[25,92.39],[30,122.98],[35,147.43],[40,171.97],[45,207.48],[50,235],[55,258.48],[60,277.49],[65,300],[70,322.49]],"zeroAge":null,"zero":[0,0.01,0.01,0,0]},"seg":{"line":[[21,16],[25,17.75],[30,20.24],[35,22.45],[40,24.92],[45,27.93],[50,30.94],[55,32.94],[60,35.47],[65,37.99],[70,39.99]],"zeroAge":null,"zero":[0,0,0.05,0.04,0.08]}},"follicle":{"rf":{"line":[[21,31.5],[25,28.5],[30,23.98],[35,18.89],[40,16.43],[45,12.19],[50,7.6],[55,3.45]],"zeroAge":58.55,"zero":[0.04,0.05,0.2,0.63,0.8]},"seg":{"line":[[21,42.5],[25,36.5],[30,30.67],[35,25.26],[40,21.07],[45,15.87],[50,10.6],[55,5.24]],"zeroAge":59,"zero":[0.03,0.05,0.23,0.6,0.78]}},"macrophage":{"rf":{"line":[[21,63.99],[25,65.5],[30,67.5],[35,69],[40,70],[45,71],[50,72],[55,73.5],[60,74.5],[65,74.99],[70,75.99]],"zeroAge":null,"zero":[0,0,0,0,0.01]},"seg":{"line":[[21,47],[25,42.47],[30,37.95],[35,33.47],[40,28.5],[45,24.98],[50,19.49],[55,16.16],[60,11.4],[65,7.1],[70,2.15]],"zeroAge":null,"zero":[0.18,0.09,0.18,0.4,0.57]}}},"compare":{"vessel":{"slope":0.77,"intercept":75.87},"albicans":{"slope":0.05,"intercept":19.73},"follicle":{"slope":1.26,"intercept":0.49},"macrophage":{"slope":0.27,"intercept":5.33}},"message":{"why":"The ovary is highly susceptible to age-related decline (loss of follicles, profound morphological changes), which shapes female reproductive lifespan.","reserve":"The ovarian reserve cannot be measured directly; AMH and FSH, widely used as indirect markers, cannot accurately reflect the true follicle reserve.","approach":"Histology with deep learning maps the ovary's microanatomy and finds features linked to ovarian fitness.","future":["study the spatial relationships between ovarian features","monitor how age affects the positional distribution of the microanatomical domains","validate in independent cohorts"]},"background":{"stages":["primordial","primary","secondary","antral"],"atBirth":[1000000,2000000],"atPuberty":[300000,400000],"atMenopause":1000,"menopauseAge":51,"notes":["follicles mature from primordial to primary, secondary and antral follicles","after ovulation the follicle becomes a corpus luteum, which shrinks to a pale scar of collagen, the corpus albicans, so scars accumulate over the years","AMH comes from the granulosa cells of growing follicles; FSH rises as the reserve falls"]},"cohort":{"note":"the donors' ages in whole years, filling the poster's histogram bars (it gives only the bars)","age":[21,21,22,22,22,22,23,23,23,24,24,24,25,25,26,26,26,26,27,27,27,28,28,28,28,29,29,29,30,31,31,31,32,32,32,33,33,33,34,34,35,35,36,36,37,38,39,39,40,40,40,41,41,41,41,41,42,42,42,42,42,43,43,43,43,43,44,44,44,44,45,45,45,45,46,46,46,46,47,47,47,47,48,48,48,48,48,48,49,49,49,49,49,49,49,49,49,49,49,50,50,50,50,50,50,50,50,50,51,51,51,51,51,51,51,52,52,52,52,52,52,53,53,53,53,53,53,53,53,54,54,54,54,54,54,54,54,54,54,54,55,55,55,55,55,55,55,55,55,56,56,56,56,56,56,57,57,57,57,57,57,58,58,58,58,58,58,59,59,59,59,59,59,60,60,60,60,60,61,61,61,61,61,61,62,62,62,62,63,63,63,63,63,63,63,63,63,64,64,64,64,64,64,64,64,65,65,65,65,65,65,65,65,65,66,66,66,66,66,66,66,66,66,66,67,67,67,67,67,67,67,67,67,67,68,68,68,68,68,68,68,68,68,69,69,69,69,69,69,69,69,70,70,70,70]},"checks":{"f1":{"vessel":{"printed":0.86,"computed":0.84},"macrophage":{"printed":0.87,"computed":0.87},"albicans":{"printed":0.88,"computed":0.88},"follicle":{"printed":0.83,"computed":0.83}},"histSum":255,"annotated":14941}};
 const OVARY_TREND=(()=>{
@@ -870,7 +871,7 @@ function sendAsk({o,m}){
  const r=GL.renderer,hid=[],sc=SEND.sc=SEND.sc||new THREE.Scene();
  sc.children=GL.scene.children.filter(x=>x.isLight).concat({traverse:f=>{
  const m0=o.material;o.material=m;try{f(o);}finally{o.material=m0;}
- const q=r.properties.get(m).currentProgram;if(q&&q.getUniforms){hid.push([q,q.getUniforms]);q.getUniforms=null;}
+ const q=CARD.prog(r,m);if(q&&q.getUniforms){hid.push([q,q.getUniforms]);q.getUniforms=null;}
  },traverseVisible(){}});
  try{r.compile(sc,GL.camera);}catch(e){}finally{sc.children=[];for(const[q,f]of hid)q.getUniforms=f;}
 }
@@ -913,7 +914,7 @@ function askTurn(){
  const p=A.q.splice(i,1)[0],ms=askCost(p);if(p.v)A.texts--;
  const n=r.info.programs.length,m=p.m||askOwn(p);sendAsk(p.m?p:{o:A.o,m});if(p.o)SEND.draw.push(p);if(r.info.programs.length===n)continue;
  const gl=r.getContext(),ext=r.extensions.has('KHR_parallel_shader_compile'),sync=!ext&&gl.fenceSync?gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0):null;gl.flush();
- A.went=performance.now();A.cur={q:r.properties.get(m).currentProgram,ms,t0:performance.now(),at:0,lost:0,ext,sync};return true;
+ A.went=performance.now();A.cur={q:CARD.prog(r,m),ms,t0:performance.now(),at:0,lost:0,ext,sync};return true;
  }
  return false;
 }
@@ -947,7 +948,7 @@ function*sendPicture(t){
  const gl=r.getContext(),S=r.state,F=red?gl.RED:gl.RGBA,T=t.isData3DTexture?gl.TEXTURE_3D:t.isDataArrayTexture?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,rows=Math.max(1,Math.min(im.height,Math.floor(SEND_MB/4/(im.width*B))));
  const small=t.generateMipmaps,had=t.mipmaps;if(small){t.mipmaps=[];for(let w=im.width,h=im.height,z=t.isData3DTexture?deep:1;;w=Math.max(1,w>>1),h=Math.max(1,h>>1),z=Math.max(1,z>>1)){t.mipmaps.push({width:w,height:h,depth:z});if(w*h*z===1)break;}t.generateMipmaps=false;}
  t.source.dataReady=false;try{r.initTexture(t);}finally{t.source.dataReady=true;t.mipmaps=had;t.generateMipmaps=small;}
- const x=r.properties.get(t).__webglTexture,set=(align,skip)=>{S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);S.pixelStorei(gl.UNPACK_ALIGNMENT,align);S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,skip);};yield LOAD_REST;
+ const x=CARD.pic(r,t),set=(align,skip)=>{S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);S.pixelStorei(gl.UNPACK_ALIGNMENT,align);S.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,skip);};yield LOAD_REST;
  for(let z=0;z<deep;z++)for(let y=0;y<im.height;y+=rows){
  const n=Math.min(rows,im.height-y);S.bindTexture(T,x);
  if(d){const part=d.subarray(B*im.width*(y+im.height*z),B*im.width*(y+n+im.height*z));set(B,0);if(T===gl.TEXTURE_2D)gl.texSubImage2D(T,0,0,y,im.width,n,F,gl.UNSIGNED_BYTE,part);else gl.texSubImage3D(T,0,0,y,z,im.width,n,1,F,gl.UNSIGNED_BYTE,part);}
@@ -961,9 +962,9 @@ function*loadFirst(){
  const r=GL.renderer,seen=new Set(),t0=performance.now();let n=0,left=()=>SEND.draw.length+ASK.q.length+(ASK.cur?1:0);
  while(left()){
  if(!HOST.session)yield*askRest();
- const ready=p=>{const q=r.properties.get(p.m).currentProgram;return!q||!q.isReady||q.isReady();};
+ const ready=p=>{const q=CARD.prog(r,p.m);return!q||!q.isReady||q.isReady();};
  let i=ASK.cur?-1:SEND.draw.findIndex(ready);if(i<0){if(loadPaced()?left()&&!(SEND.draw.length&&!ASK.q.length&&!ASK.cur&&performance.now()-t0>20000):performance.now()-t0<8000){yield LOAD_WAIT;continue;}i=0;if(!SEND.draw.length)break;}
- const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=r.properties.get(m).currentProgram,fresh=!!q&&!seen.has(q);if(q)seen.add(q);
+ const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(r,m),fresh=!!q&&!seen.has(q);if(q)seen.add(q);
  if(fresh&&askWords(q))yield LOAD_REST;
  const Kind=o.isPoints?THREE.Points:o.isLineSegments?THREE.LineSegments:o.isLine?THREE.Line:o.isSprite?THREE.Sprite:THREE.Mesh,st=Kind===THREE.Sprite?new Kind(m):new Kind(g,m),a=g.drawRange.start,b=g.drawRange.count,c=g.instanceCount;
  st.frustumCulled=false;if(g.isInstancedBufferGeometry)g.instanceCount=1;g.setDrawRange(0,96);
@@ -1023,376 +1024,6 @@ function loadGone(){
  if(PACE.ch){PACE.ch.port1.onmessage=null;PACE.ch.port1.close();PACE.ch=null;}btnHold(true);askEnd();
  for(const w of[XR.warmed,XR.warmed2])if(w)w.traverse(o=>{if(o.geometry)o.geometry.dispose();if(w===XR.warmed2&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
 }
-// Method after "Cloud Forest" by Robin Witzner (MIT, src/render/optics.ts: the blur's formula, contact shade by pairs, the glow's and
-const LENS=(()=>{
- const MAXPX=2.35e6,KEY='ovary3d.lens',NAR=32,FAR=22;
- const T={on:false,w:0,h:0,cw:0,ch:0,n:0,spread:1,step:-1,check:0,warm:0,rt:{},ps:{},r:null,tri:null,cam:null,noise:null,xr:null,gl:null};
- const Q={n:0,s:0,low:0,high:0,skip:2.5,up:1e9,wait:0};
- const U={};
- const HEAD=`precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
-uniform sampler2D uPic, uDep, uNoi;
-uniform vec4 uSize, uProj, uCoc;
-uniform vec2 uOff;
-in vec2 vUv;
-float dist(float d) { return uProj.x / (2.0 * d - 1.0 + uProj.y); }
-float coc(float z) { return clamp(uCoc.x * (uCoc.y - z) / max(z, 0.02), uCoc.z, uCoc.w); }
-vec2 noi(vec2 o) { return texelFetch(uNoi, ivec2(mod(gl_FragCoord.xy + o, 128.0)), 0).rg; }
-vec3 clean(vec3 c) { return dot(c, vec3(1.0)) < 1e4 ? clamp(c, 0.0, 16.0) : vec3(0.0); }
-float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-const mat2 GOLD = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
-`;
- const FS={
- air:`layout(location = 0) out vec4 o; uniform float uShade;
-float touch(float z) {
-if (z > 24.0 || uShade <= 0.0) return 1.0;
-float sc = 0.5 * uSize.y * uProj.w, rad = clamp(0.15 * sc / z, 3.0, 0.045 * uSize.y), a = noi(vec2(37.0, 11.0)).g * 6.2831853, occ = 0.0;
-vec2 dir = vec2(cos(a), sin(a));
-for (int i = 0; i < 10; i++) {
-float r = rad * (0.06 + 0.1 * float(i));
-vec2 f = dir * uSize.zw * r;
-float p = z - dist(texture(uDep, vUv + f).r), m = z - dist(texture(uDep, vUv - f).r), h = r * z / sc + 1e-4;
-occ += max(clamp(p / h, -1.0, 1.0) + clamp(m / h, -1.0, 1.0) - 0.16, 0.0) * (1.0 - smoothstep(0.06, 0.36, max(abs(p), abs(m))));
-dir = GOLD * dir;
-}
-return 1.0 - uShade * min(occ * 0.05, 0.45);
-}
-void main() {
-float z = dist(texelFetch(uDep, ivec2(gl_FragCoord.xy * 3.0), 0).r);
-o = vec4(0.0, 0.0, touch(z), z);
-}`,
- join:`layout(location = 0) out vec4 o; uniform sampler2D uAirT;
-void main() {
-ivec2 p = ivec2(gl_FragCoord.xy);
-vec3 c = clean(texelFetch(uPic, p, 0).rgb);
-float z = dist(texelFetch(uDep, p, 0).r);
-{
-vec2 s = vec2(textureSize(uAirT, 0)), q = gl_FragCoord.xy / 3.0; ivec2 m = ivec2(s) - 1; vec3 sum = vec3(0.0); float all = 1e-6;
-for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-ivec2 i = ivec2(q) + ivec2(x, y); vec2 e = max(1.5 - abs(vec2(i) + 0.5 - q), 0.0); vec4 v = texelFetch(uAirT, clamp(i, ivec2(0), m), 0);
-float w = e.x * e.y / (0.03 + abs(v.a - z) / z); sum += v.xyz * w; all += w;
-}
-c *= sum.z / all;
-}
-o = vec4(c, coc(z));
-}`,
- split:`layout(location = 0) out vec4 oFar; layout(location = 1) out vec4 oNear; layout(location = 2) out vec4 oCoc; layout(location = 3) out vec4 oBack;
-void main() {
-ivec2 b = ivec2(gl_FragCoord.xy) * 2 - 1, m = ivec2(uSize.xy) - 1; vec4 s[16];
-for (int i = 0; i < 16; i++) s[i] = texelFetch(uPic, clamp(b + ivec2(i & 3, i >> 2), ivec2(0), m), 0);
-oFar = oNear = oCoc = oBack = vec4(0.0);
-for (int k = 0; k < 4; k++) {
-int i = 5 + (k & 1) + 4 * (k >> 1); vec4 c = s[i];
-float hi = max(max(max(s[i - 5].a, s[i - 4].a), max(s[i - 3].a, s[i - 1].a)), max(max(s[i + 1].a, s[i + 3].a), max(s[i + 4].a, s[i + 5].a)));
-float e = mix(c.a, hi, smoothstep(1.0, 2.5, hi - c.a)), f = smoothstep(0.4, 1.6, -e), g = max(hi, c.a), n = smoothstep(0.6, 2.8, g), a = 1.0 - smoothstep(1.5, 3.0, g);
-oFar += vec4(c.rgb, 1.0) * f; oNear += vec4(c.rgb, 1.0) * n; oCoc += vec4(-e * f, g * n, g * g * n, 0.0); oBack += vec4(c.rgb, 1.0) * a;
-}
-oFar *= 0.25; oNear *= 0.25; oCoc *= 0.25; oBack *= 0.25;
-}`,
- gather:`layout(location = 0) out vec4 oFar; layout(location = 1) out vec4 oNear; layout(location = 2) out vec4 oUnder;
-uniform sampler2D uFar, uNear, uCc, uBack; uniform float uNearOn;
-void main() {
-vec2 px = 2.0 * uSize.zw; ivec2 q = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy * px;
-float turn = noi(vec2(71.0, 3.0)).r * 0.5; vec2 dir = vec2(cos(turn), sin(turn));
-oFar = oNear = oUnder = vec4(0.0);
-vec4 fw = textureLod(uFar, uv, 3.0); float rf = 0.0;
-if (fw.a > 0.001) {
-vec4 f0 = texelFetch(uFar, q, 0); rf = mix(textureLod(uCc, uv, 3.0).r / fw.a, texelFetch(uCc, q, 0).r / max(f0.a, 1e-3), smoothstep(0.0, 0.5, f0.a));
-float foot = max(rf * ${Math.sqrt(Math.PI/FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) + 0.25, 0.0), has = 0.0; vec2 d = dir;
-for (int i = 0; i < ${FAR}; i++) {
-float r = rf * sqrt((float(i) + 0.5) / ${FAR}.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uFar, u, lod); has += s.a;
-if (s.a > 0.0) oFar += s * smoothstep(r - 0.6 * foot - 0.5, r + 0.4 * foot, textureLod(uCc, u, lod).r / s.a);
-d = GOLD * d;
-}
-oFar = oFar.a > 1e-3 ? vec4(oFar.rgb / oFar.a, 1.0) : vec4(fw.rgb / fw.a, 1.0);
-oFar *= smoothstep(0.02, 0.15, has / ${FAR}.0);
-}
-if (uNearOn < 0.5) return;
-float rn = 0.0, top = 0.0;
-for (int i = 0; i < 5; i++) { vec2 e = i == 0 ? vec2(0.0) : vec2(i < 3 ? -16.0 : 16.0, (i & 1) == 0 ? -16.0 : 16.0); vec4 c = textureLod(uCc, uv + e * px, 4.0); if (c.g > 1e-4) { rn = max(rn, c.b / c.g); top = max(top, c.b / c.g * smoothstep(0.0, 0.3, c.g)); } }
-if (rn <= 0.0) return;
-rn = min(rn * 1.15 + 1.0, uCoc.w);
-
-
-vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb / max(oFar.a, 1e-3) * own.a, smoothstep(0.6, 2.8, rf) * oFar.a);
-float c0 = texelFetch(uCc, q, 0).g / max(n0.a, 1e-3);
-if (n0.a > 0.01 && c0 < 0.65 * top) {
-float foot = max(c0 * 0.56, 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0); vec2 d = dir;
-for (int i = 0; i < 10; i++) {
-float r = c0 * sqrt((float(i) + 0.5) / 10.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); d = GOLD * d;
-if (s.a > 0.0) { float c = textureLod(uCc, u, lod).g / s.a; own += s * (smoothstep(r - 0.5 * foot, r + 0.5 * foot, c) * (1.0 - smoothstep(0.35 * top, 0.65 * top, c))); }
-}
-}
-for (int i = 0; i < ${NAR}; i++) {
-float x = (float(i) + 0.5) / ${NAR}.0, r = rn * pow(x, 0.7), da = 1.4 * pow(x, 0.4) / ${NAR}.0, foot = max(rn * sqrt(3.14159 * da), 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0), by = 1.1 - r / rn;
-vec2 u = uv + dir * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); un += textureLod(uBack, u, lod) * by;
-if (s.a > 0.0) {
-float c = max(textureLod(uCc, u, lod).g / s.a, 1.0), on = smoothstep(r - 0.5 * foot, r + 0.5 * foot, c), front = smoothstep(0.35 * top, 0.65 * top, c);
-oNear += s * (front * on * da * rn * rn / (c * c)); un += s * ((1.0 - front) * by);
-}
-dir = GOLD * dir;
-}
-oNear *= 1.06; if (oNear.a > 1.0) oNear /= oNear.a;
-float mine = min(own.a * 2.0, 1.0), k = max(1.0 - mine, smoothstep(0.12, 0.48, oNear.a)) * smoothstep(0.0, 0.6, un.a);
-if (mine + k > 0.0) oUnder = vec4(mix(own.rgb / max(own.a, 1e-3), un.rgb / max(un.a, 1e-3), k), 1.0) * max(mine, k);
-}`,
- down:`layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec4 uStep;
-vec4 tap(vec2 e) {
-vec3 c = clean(textureLod(uSrc, vUv + e * uStep.xy, 0.0).rgb);
-if (uStep.z > 0.5) { float l = max(c.r, max(c.g, c.b)); l *= l * l; c *= l / (l + 1.0); }
-return vec4(c, 1.0);
-}
-vec4 box(vec4 a, vec4 b, vec4 c, vec4 d, float w) { vec4 s = (a + b + c + d) * 0.25; return s * (w * (uStep.z > 0.5 ? 1.0 / (1.0 + 0.3 * luma(s.rgb)) : 1.0)); }
-void main() {
-vec4 m = tap(vec2(0.0)), a = tap(vec2(-2.0, -2.0)), b = tap(vec2(0.0, -2.0)), c = tap(vec2(2.0, -2.0)), d = tap(vec2(-2.0, 0.0)), e = tap(vec2(2.0, 0.0)),
-f = tap(vec2(-2.0, 2.0)), g = tap(vec2(0.0, 2.0)), h = tap(vec2(2.0, 2.0)), i = tap(vec2(-1.0, -1.0)), j = tap(vec2(1.0, -1.0)), k = tap(vec2(-1.0, 1.0)), l = tap(vec2(1.0, 1.0));
-vec4 s = box(i, j, k, l, 0.5) + box(a, b, d, m, 0.125) + box(b, c, m, e, 0.125) + box(d, m, f, g, 0.125) + box(m, e, g, h, 0.125);
-o = vec4(s.rgb / s.a, 1.0);
-}`,
- rise:`layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec4 uStep;
-void main() {
-vec3 s = vec3(0.0);
-for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += textureLod(uSrc, vUv + vec2(x, y) * uStep.xy, 0.0).rgb * float((2 - abs(x)) * (2 - abs(y)));
-o = vec4(s / 16.0, uStep.w);
-}`,
- finish:`layout(location = 0) out vec4 o; uniform sampler2D uFarG, uNearG, uUnder, uGlowT; uniform vec4 uHow, uLook; uniform vec3 uGrain;
-vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
-void main() {
-ivec2 p = ivec2(gl_FragCoord.xy), m = ivec2(uSize.xy) - 1; vec4 C = texelFetch(uPic, p, 0); vec3 col = clean(C.rgb);
-if (uHow.x > 0.5) {
-float c = C.a, w = abs(c); vec3 B = col;
-vec4 n[4]; n[0] = texelFetch(uPic, clamp(p + ivec2(1, 0), ivec2(0), m), 0); n[1] = texelFetch(uPic, clamp(p - ivec2(1, 0), ivec2(0), m), 0);
-n[2] = texelFetch(uPic, clamp(p + ivec2(0, 1), ivec2(0), m), 0); n[3] = texelFetch(uPic, clamp(p - ivec2(0, 1), ivec2(0), m), 0);
-float hi = max(max(max(n[0].a, n[1].a), max(n[2].a, n[3].a)), c);
-if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.01) B = mix(B, f.rgb / f.a, smoothstep(0.6, 2.8, w) * smoothstep(0.02, 0.3, f.a)); }
-float e = hi - c;
-if (c < -1.0 && e > 1.0 && hi > -2.5) {
-vec4 F = vec4(0.0), S = vec4(0.0);
-for (int i = 0; i < 4; i++) { float k = smoothstep(0.4, 0.8, (n[i].a - c) / e), a = smoothstep(0.4, 0.8, (n[i ^ 1].a - c) / e); F += vec4(n[i].rgb, 1.0) * k; S += vec4(n[i ^ 1].rgb, 1.0) * (k * (1.0 - a)); }
-if (F.a > 0.01) {
-F.rgb /= F.a; vec3 g = S.a > 0.3 ? S.rgb / S.a : B, x = F.rgb - g; float a = clamp(dot(col - g, x) / max(dot(x, x), 1e-5), 0.0, 1.0);
-B = mix(B, F.rgb, a * smoothstep(1.0, 2.0, e) * smoothstep(-2.5, -1.0, hi));
-}
-}
-if (uHow.y > 0.5) {
-vec4 N = texture(uNearG, vUv);
-vec4 b = texture(uUnder, vUv);
-vec4 g = b + vec4(N.rgb, N.a) * (1.0 - b.a);
-float h = smoothstep(0.6, 2.8, hi), A = min(N.a, 1.0);
-if (g.a > 1e-3) B = mix(B, g.rgb / g.a, max(max(h - A, 0.0) / (1.001 - A) * min(g.a * 4.0, 1.0), smoothstep(0.12, 0.48, (A - h) / (1.001 - h)) * b.a));
-B = N.rgb + (1.0 - min(N.a, 1.0)) * B;
-}
-col = B;
-}
-vec3 g = texture(uGlowT, vUv).rgb;
-col += 0.1 * g * uLook.x;
-vec2 v = vUv - 0.5; col *= 1.0 + (0.03 - 0.72 * dot(v, v)) * uLook.y;
-col = d3Curve(col);
-col = mix(col, col * vec3(0.99, 0.993, 0.975) + vec3(0.008, 0.0115, 0.0165), uLook.z);
-if (uHow.z > 0.5) { vec2 a = noi(uGrain.xy); col += (a.x + a.y - 1.0) / 255.0 + (a.x - 0.5) * uGrain.z * (0.55 + 1.8 * col * (1.0 - col)); }
-o = vec4(col, 1.0);
-}`,
- up:`layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec3 uGrain;
-void main() {
-vec2 s = uSize.xy, p = vUv * s, c = floor(p - 0.5) + 0.5, f = p - c;
-vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), wm = w1 + w2;
-vec2 a = (c - 1.0) / s, b = (c + w2 / wm) / s, d = (c + 2.0) / s; vec4 k = vec4(0.0);
-k += vec4(texture(uSrc, vec2(b.x, a.y)).rgb, 1.0) * wm.x * w0.y; k += vec4(texture(uSrc, vec2(a.x, b.y)).rgb, 1.0) * w0.x * wm.y;
-k += vec4(texture(uSrc, b).rgb, 1.0) * wm.x * wm.y; k += vec4(texture(uSrc, vec2(d.x, b.y)).rgb, 1.0) * w3.x * wm.y; k += vec4(texture(uSrc, vec2(b.x, d.y)).rgb, 1.0) * wm.x * w3.y;
-vec3 col = clamp(k.rgb / k.a, 0.0, 1.0);
-vec2 n = noi(uGrain.xy); col += (n.x + n.y - 1.0) / 255.0 + (n.x - 0.5) * uGrain.z * (0.55 + 1.8 * col * (1.0 - col));
-o = vec4(col, 1.0);
-}`,
- };
- const VS='out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
- const NAMES=Object.keys(FS);
- const seeded=a=>()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
- function blue(){
- const n=128,N=n*n,d=new Uint8Array(4*N),r=seeded(9241),K=[0.36,0.23,0.07,0.02];
- let a=new Float32Array(N),b=new Float32Array(N);const o=new Uint32Array(N);
- for(let c=0;c<2;c++){
- for(let i=0;i<N;i++)a[i]=r();
- for(let k=0;k<5;k++){
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0;for(let e=-3;e<=3;e++)s+=K[Math.abs(e)]*a[y*n+((x+e)&127)];b[y*n+x]=s;}
- for(let i=0;i<N;i++)o[i]=i;
- const h=new Float32Array(N);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0;for(let e=-3;e<=3;e++)s+=K[Math.abs(e)]*b[((y+e)&127)*n+x];h[y*n+x]=a[y*n+x]-s;}
- o.sort((i,j)=>h[i]-h[j]);for(let i=0;i<N;i++)a[o[i]]=(i+0.5)/N;
- }
- for(let i=0;i<N;i++)d[4*i+c]=a[i]*256;
- }
- for(let i=0;i<N;i++)d[4*i+3]=255;
- const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.needsUpdate=true;return t;
- }
- const PASS={
- air:['uShade'],join:['uAirT'],split:[],gather:['uFar','uNear','uCc','uBack','uNearOn'],
- down:['uSrc','uStep'],rise:['uSrc','uStep'],finish:['uFarG','uNearG','uUnder','uGlowT','uHow','uLook','uGrain'],up:['uSrc','uGrain'],
- };
- function uniforms(){
- const v=(n,x)=>{U[n]={value:x};};
- for(const n of['uPic','uDep','uNoi','uAirT','uFar','uNear','uCc','uFarG','uNearG','uBack','uUnder','uGlowT','uSrc'])v(n,null);
- for(const n of['uSize','uProj','uCoc','uStep','uHow','uLook'])v(n,new THREE.Vector4());
- for(const n of['uGrain'])v(n,new THREE.Vector3());
- v('uOff',new THREE.Vector2());v('uShade',0);v('uNearOn',0);
- }
- function material(k){
- const u={};for(const n of['uPic','uDep','uNoi','uSize','uProj','uCoc','uOff'].concat(PASS[k]))u[n]=U[n];
- return new THREE.ShaderMaterial(Object.assign({name:'lens.'+k,glslVersion:THREE.GLSL3,uniforms:u,vertexShader:VS,fragmentShader:HEAD+FS[k],depthTest:false,depthWrite:false,toneMapped:false},
- k==='rise'?{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor}:{blending:THREE.NoBlending}));
- }
- const _s=new THREE.Vector2(),_v=new THREE.Vector3(),_cc=new THREE.Color(),_cl=new THREE.Color();
- function warm(r){
- if(T.warm>NAMES.length)return false;
- if(!T.warm){
- if(!T.on){uniforms();T.on=true;}
- T.gl=r.getContext();
- if(!r.extensions.has('EXT_color_buffer_float')&&!r.extensions.has('EXT_color_buffer_half_float'))throw Error('no half-float targets');
- T.tri=new THREE.BufferGeometry();T.tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
- T.cam=new THREE.Camera();T.noise=blue();U.uNoi.value=T.noise;
- T.xr=()=>sleep();r.xr.addEventListener('sessionstart',T.xr);T.r=r;
- }else{
- const k=NAMES[T.warm-1],m=new THREE.Mesh(T.tri,material(k));m.frustumCulled=false;m.matrixAutoUpdate=false;T.ps[k]=m;
- r.compile(m,T.cam);
- const p=r.properties.get(m.material).currentProgram;
- if(!p||!T.gl.getProgramParameter(p.program,T.gl.LINK_STATUS))throw Error('its shader "'+k+'" does not compile');
- }
- T.warm++;return true;
- }
- const target=(w,h,o)=>new THREE.WebGLRenderTarget(w,h,Object.assign({type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,generateMipmaps:false},o));
- const MIP={generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter};
- function need(k,on,w,h,o){
- const R=T.rt;
- if(!on){if(R[k]){free(R[k]);R[k]=null;}return;}
- if(R[k]){if(R[k].width!==w||R[k].height!==h){R[k].setSize(w,h);T.check=1;}return;}
- if(k==='scene'){o=Object.assign({depthBuffer:true,samples:Math.min(4,T.r.capabilities.maxSamples)},o);o.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);}
- R[k]=target(w,h,o);T.check=1;
- }
- function free(rt){if(rt.depthTexture)rt.depthTexture.dispose();rt.dispose();}
- function size(cw,ch,step){
- const k=Math.min(1,Math.sqrt(MAXPX/(cw*ch))),w=Math.max(8,Math.round(cw*k)),h=Math.max(8,Math.round(ch*k)),hw=Math.ceil(w/2),hh=Math.ceil(h/2);
- T.w=w;T.h=h;T.cw=cw;T.ch=ch;
- need('scene',true,w,h);need('join',step>1,w,h);need('air',step>1,Math.ceil(w/3),Math.ceil(h/3),{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
- need('split',step>1,hw,hh,Object.assign({count:4},MIP));need('gather',step>1,hw,hh,{count:3});
- need('out',w!==cw||h!==ch,w,h);
- const n=Math.max(3,Math.min(7,Math.round(Math.log2(h/17))));T.spread=Math.min(1.35,h/(17<<n));
- for(let i=0,x=hw,y=hh;i<7;i++,x=Math.max(2,Math.ceil(x/2)),y=Math.max(2,Math.ceil(y/2)))need('g'+i,i<n,x,y);
- T.n=n;
- }
- const cast=(r,k,to)=>{
- r.setRenderTarget(to);
- if(T.check&&to&&T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER)!==T.gl.FRAMEBUFFER_COMPLETE)throw Error('its target for "'+k+'" is not complete');
- r.render(T.ps[k],T.cam);
- };
- const undo=y=>{y=Math.min(y,0.999);const a=6.2*(1-y),b=0.5-1.7*y;return(-b+Math.sqrt(b*b+0.24*a*y))/(2*a);};
- const frac=x=>x-Math.floor(x);
- function passes(r,scene,cam,t,step){
- const R=T.rt,P=cam.projectionMatrix.elements,tn=LENS.tune,w=T.w,h=T.h,S=U.uStep.value;
- const ca=r.getClearAlpha();r.getClearColor(_cc);_cl.setRGB(undo(_cc.r),undo(_cc.g),undo(_cc.b));r.setClearColor(_cl,1);
- try{
- r.autoClear=true;r.setRenderTarget(R.scene);
- if(T.check&&T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER)!==T.gl.FRAMEBUFFER_COMPLETE)throw Error('its target for the scene is not complete');
- r.render(scene,cam);
- }finally{r.setClearColor(_cc,ca);}
- r.info.autoReset=false;r.autoClear=false;
- const I=r.info.render,calls=I.calls,tris=I.triangles,pts=I.points,lns=I.lines;
- const f=Math.max(0.1,-_v.copy(LENS.at).applyMatrix4(cam.matrixWorldInverse).z),ap=LENS.aperture*tn.blur;
- U.uSize.value.set(w,h,1/w,1/h);U.uProj.value.set(P[14],P[10],P[0],P[5]);U.uOff.value.set(P[8],P[9]);
- U.uCoc.value.set(0.034*ap*h,f,-0.016*h,0.032*h);
- U.uDep.value=R.scene.depthTexture;U.uPic.value=R.scene.texture;
- const blur=step>1&&ap>0.004;
- if(step>1){
- U.uShade.value=tn.shade*(1-FX.u.uJoin.value);
- cast(r,'air',R.air);U.uAirT.value=R.air.texture;
- cast(r,'join',R.join);U.uPic.value=R.join.texture;
- if(blur){
- cast(r,'split',R.split);const X=R.split.textures;U.uFar.value=X[0];U.uNear.value=X[1];U.uCc.value=X[2];U.uBack.value=X[3];
- U.uNearOn.value=step>2?1:0;
- cast(r,'gather',R.gather);U.uFarG.value=R.gather.textures[0];U.uNearG.value=R.gather.textures[1];U.uUnder.value=R.gather.textures[2];
- }
- }
- let from=U.uPic.value,fw=w,fh=h;
- for(let i=0;i<T.n;i++){const g=R['g'+i];U.uSrc.value=from;S.set(1/fw,1/fh,i?0:1,0);cast(r,'down',g);from=g.texture;fw=g.width;fh=g.height;}
- for(let i=T.n-2;i>=0;i--){const g=R['g'+(i+1)];U.uSrc.value=g.texture;S.set(T.spread/g.width,T.spread/g.height,0,i?0.7:0.9);cast(r,'rise',R['g'+i]);}
- U.uGlowT.value=R.g0.texture;
- const k=Math.floor(t*5),last=!R.out;
- U.uHow.value.set(blur?1:0,blur&&step>2?1:0,last?tn.grain:0,0);U.uLook.value.set(tn.glow,tn.vignette,tn.grade,0);
- U.uGrain.value.set(Math.floor(frac(k*0.7548777)*128),Math.floor(frac(k*0.5698403)*128),0.012*tn.grain);
- cast(r,'finish',last?null:R.out);
- if(!last){U.uSrc.value=R.out.texture;cast(r,'up',null);}
- if(T.check)tile(r,scene,cam);
- I.calls=calls;I.triangles=tris;I.points=pts;I.lines=lns;
- }
- const _px=new Uint8Array(4*256);
- function middle(){
- const g=T.gl;g.readPixels((g.drawingBufferWidth>>1)-8,(g.drawingBufferHeight>>1)-8,16,16,g.RGBA,g.UNSIGNED_BYTE,_px);
- let m=0;for(let i=0;i<1024;i++)if((i&3)!==3&&_px[i]>m)m=_px[i];return m;
- }
- function tile(r,scene,cam){
- const m=middle(),e=T.gl.getError();if(e)throw Error('the graphics card answered with error '+e);
- if(m<16){
- const u=FX.u.uFin.value;FX.u.uFin.value=1;r.setRenderTarget(null);r.autoClear=true;r.render(scene,cam);r.autoClear=false;FX.u.uFin.value=u;
- if(middle()>2*m+12)throw Error('its picture is black');
- cast(r,T.rt.out?'up':'finish',null);
- }
- T.check=0;
- }
- function draw(r,scene,cam,t,dt){
- if(r.xr.isPresenting)return false;
- const U0=FX.u.uFin,step=LENS.step;
- if(!(step>0)||U0.value>0.5||r.getRenderTarget()){U0.value=1;if(!(step>0))pace(dt);return false;}
- const G=r.getContext();if(G.isContextLost()){fail('the graphics card took its context back');return false;}
- const auto0=r.autoClear,reset0=r.info.autoReset;
- let ok=false,why='';
- try{
- if(T.warm<=NAMES.length){while(G.getError()&&!G.isContextLost());while(warm(r));}
- r.getDrawingBufferSize(_s);if(T.step!==step||T.cw!==_s.x||T.ch!==_s.y){size(_s.x,_s.y,step);T.step=step;}
- if(T.check)while(G.getError()&&!G.isContextLost());
- passes(r,scene,cam,t,step);
- ok=!G.isContextLost();if(!ok)why='the graphics card took its context back';
- }catch(e){why=String(e&&e.message||e);}
- r.setRenderTarget(null);r.autoClear=auto0;r.info.autoReset=reset0;
- if(!ok){fail(why);return false;}
- pace(dt);return true;
- }
- function pace(dt){
- if(!LENS.auto||!(dt>0)||!LENS.top)return;
- dt=Math.min(dt,0.25);Q.up+=dt;if(Q.wait>0)Q.wait-=dt;
- if(Q.skip>0){Q.skip-=dt;return;}
- Q.n++;Q.s+=dt;if(Q.s<0.7)return;
- const f=Q.n/Q.s;Q.low=f<42?Q.low+Q.s:0;Q.high=f>56?Q.high+Q.s:0;Q.n=Q.s=0;
- if(Q.low>=2.1&&LENS.step>0){if(Q.up<6)Q.wait=42;go(LENS.step-1);}
- else if(Q.high>=6.4&&LENS.step<LENS.top&&Q.wait<=0){go(LENS.step+1);Q.up=0;}
- }
- function go(n){LENS.step=n;Q.n=Q.s=Q.low=Q.high=0;Q.skip=0.5;if(!n)sleep();}
- const sleep=()=>{
- for(const k in T.rt)if(T.rt[k]){free(T.rt[k]);T.rt[k]=null;}
- for(const k in U)if(U[k].value&&U[k].value.isTexture&&k!=='uNoi')U[k].value=null;
- T.step=-1;
- };
- function dispose(){
- sleep();for(const k in T.ps){T.ps[k].material.dispose();delete T.ps[k];}
- if(T.tri)T.tri.dispose();if(T.noise)T.noise.dispose();
- if(T.xr)T.r.xr.removeEventListener('sessionstart',T.xr);
- if(T.on)U.uNoi.value=null;
- T.tri=T.noise=T.xr=T.gl=T.r=T.cam=null;T.warm=0;T.check=0;
- }
- function fail(why){
- LENS.why=why;LENS.step=LENS.top=0;if(typeof FX!=='undefined')FX.u.uFin.value=1;
- try{dispose();}catch(e){}
- console.warn('The page\'s lens is off: '+why+'. The picture is drawn without it.');
- }
- const may=()=>!(THREE.COMPAT&&THREE.COMPAT.rev<150)&&!(typeof navigator!=='undefined'&&/OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent))&&
- !(typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches&&innerWidth<900);
- function set(n,keep=true){
- n=Math.max(0,Math.min(3,Math.round(+n)||0));
- if(keep)try{localStorage.setItem(KEY,n);}catch(e){}
- LENS.top=LENS.can?n:0;Q.up=1e9;Q.wait=0;go(LENS.top);
- }
- let first=3;try{const s=localStorage.getItem(KEY);if(/^[0-3]$/.test(s))first=+s;}catch(e){}
- const can=typeof THREE!=='undefined'&&may();if(!can)first=0;
- const LENS={step:first,top:first,can,auto:true,at:new THREE.Vector3(),aperture:0,why:'',tune:{blur:1,glow:1,shade:1,vignette:1,grade:1,grain:1},draw,set,fail,dispose,
- warm:r=>{if(!LENS.step||r.xr.isPresenting)return false;try{return warm(r);}catch(e){fail(String(e&&e.message||e));return false;}},FS};
- return LENS;
-})();
 const STAIN=()=>{
  const M=MODELS.meta('page'),W=M.W,H=M.H,T=M.T,BEND=5.2,SC=.74,HALO=.62,[EW,EH,EX,EY]=M.edge,f3=x=>x.toFixed(4),v1=x=>({value:x}),v4=(...a)=>({value:new THREE.Vector4(...a)}),KIND=[...OVARY3D_DATA.KEYS,'cyst'],COL=KIND.map(k=>FX.lin(OVARY3D_DATA.col[k]));
  const bend=(x,y,z=0)=>{const a=x/BEND;return[Math.sin(a)*(BEND-z),y,BEND-(BEND-z)*Math.cos(a)];};

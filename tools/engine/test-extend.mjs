@@ -33,6 +33,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
 import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { parts as partsMap } from './parts.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -223,6 +224,64 @@ const lines = t => t.split('\n');
   const own = 'function frameDraw(S, t, dt, xr) { return false; }\n';
   ok(needsBad({ needs: 406 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 407 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 407 && needsFloor('// frameDraw\n').floor < 407,
     'a stated opening of frame or init needs shell 407 (STATED_FLOOR)', needsBad({ needs: 406 }, own).join(' / '));
+}
+
+// (25 December 2026) the film layer (SPEC.md): a story that takes its load is told each thing it reads that is not there, by name, and that its twins read its
+// program off the name STORY; whole, it is told nothing; its release is 407; loadFilm's jobs and files are the sets' and the index's unless the story states them
+{
+  const head = "HOST.register('x', (function STORY(HOST) {\n", key = "const KEY = 'x';\nconst pkgUrl = f => f;\n", use = '//#use CARD TURN MODELS LENS\n', rest = 'const FX = {};\nconst SETS_END = true;\nfunction lookStage() {}\n', load = '//#use loadTurns loadSend loadFilm\n';
+  const whole = head + key + use + rest + load, none = needDecl(whole);
+  ok(!none.length, 'a film story with all the layer reads builds', none.join(' / '));
+  const bare = needDecl(load).join('\n');
+  ok(['TURN', 'MODELS', 'LENS', 'CARD', 'FX', 'lookStage', 'SETS_END'].every(n => new RegExp(`(?:takes nor )?declares (?:no )?${n}\\b`).test(bare)) && /off STORY/.test(bare), 'one that takes the load alone is told every name that is missing', bare);
+  ok(needDecl(whole.replace('(function STORY(HOST) {', 'function (HOST) {')).some(m => /off STORY/.test(m)), 'and one whose function has another name, that its twins need STORY');
+  ok(!needDecl(head + key + '//#use CARD LENS\nconst FX = {};\n').length, 'the lens alone needs no load');
+  ok(needsBad({ needs: 406 }, use).some(m => /CARD TURN MODELS LENS/.test(m)) && !needsBad({ needs: 407 }, use).length && needsFloor(use + load).floor === 407, 'its parts need shell 407 (PART_FLOOR)', needsBad({ needs: 407 }, use).join(' / '));
+  { const own = '//#extend\nfunction loadAlso(at) {}\nconst TWIN_JOBS = [];\nconst DATA_FILES = [];\n';
+    ok(['loadAlso', 'TWIN_JOBS', 'DATA_FILES'].every(n => needsBad({ needs: 406 }, own).some(m => m.includes(n))) && needsFloor(own).floor === 407, 'and so do the names a story states for them (STATED_FLOOR)', needsBad({ needs: 406 }, own).join(' / ')); }
+  const P = partsMap('e7_app').get('loadFilm'), fns = n => (new RegExp(`^function ${n}\\(.*$`, 'm').exec(P) || [''])[0];
+  const run = (more, sets, files) => new Function('SETS', 'SET_ORDER', 'pkgMeta', more + fns('loadJobs') + '\n' + fns('loadFiles') + '\nreturn JSON.stringify([loadJobs(), loadFiles()]);')(sets, Object.keys(sets), () => ({ files }));
+  const S = { a: { heavy: true }, b: {}, c: { heavy: true } }, F = { 'main.js': 1, 'data/two.bin': 1, 'data/one-x.bin': 1, 'data/no.json': 1, 'audio/n.mp3': 1 };
+  ok(run('', S, F) === '[[["fx"],["a"],["c"]],["two","one-x"]]', 'the twins\' jobs are the light and every heavy set, the files every data/*.bin of the index', run('', S, F));
+  ok(run("const TWIN_JOBS = [['fx'], ['a', 'c']], DATA_FILES = ['one-x', 'two'];\n", S, F) === '[[["fx"],["a","c"]],["one-x","two"]]', 'unless the story states them');
+}
+// (the same) a story's own work in that load, loadAlso: the whole part run in Node, init and all, its steps gone through one after the other as loadStep does.
+// What the test does not hand in is a thing that does nothing (idle); what it asks about is written down as it happens (told, in order). Until this no test
+// called loadAlso: with loadTell('gone') dropped, future kept its Earth and its map when it was left, and nothing failed
+{
+  const text = partsMap('e7_app').get('loadFilm'), idle = new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : idle), apply: () => idle, construct: () => idle, set: () => true });
+  const film = (loadAlso, session = null) => {
+    const told = [], put = {}, note = (n, f) => (...a) => { told.push(n); return f && f(...a); }, due = { env: 3, fx: 1 }, rt = { dispose: note('target gone') };
+    const env = { HOST: { session }, LOAD: { steps: [], done: false }, SET_ORDER: ['a'], SETS: { a: () => ({ group: {}, setAlpha() {} }) }, K: {}, pkgMeta: () => ({ files: { 'data/a.bin': 1 } }), navigator: { hardwareConcurrency: 2 },
+      LOAD_REST: 'rest', LOAD_WAIT: 'wait', TURN: { end: performance.now() + 5000 }, PACE: { ms: 4, ready: new Set(), ch: null }, SEND: { q: [1], ask: [1], draw: [1], seen: new Set([1]), rt, put: null, put2: null },
+      late: () => false, loadPaced: () => !!session, sendSome: function* () { return false; }, sendFirst: function* () {}, loadNext: () => {}, loadStep: () => {}, FX: { u: { uEnv: { value: 1 } }, prep: () => true, mix() {} }, LENS: { warm: () => false },
+      MODELS: { lazyFX() {}, open: note('files asked for'), due: k => (due[k] || 0) > 0 && due[k]-- > 0, dispose: note('workers gone') }, GL: { stars: { geometry: { addEventListener: (n, f) => { put[n] = f; } } }, sets: {}, world: { add() {} } },
+      buildSetLabels: note('labels made'), buildTimeline: note('timeline made'), buildExplore: note('explore made'), bindCanvas: note('canvas bound'), xrWarm() {}, compileLate() {}, XR: {}, loadMore: undefined, PAGECARD: undefined, TWIN_JOBS: undefined, DATA_FILES: undefined };
+    env.loadAlso = loadAlso && ((at, ms) => { told.push(at === 'light' ? `light ${typeof ms}` : at); return loadAlso(at, ms); });
+    const all = new Proxy(env, { has: (o, k) => typeof k === 'string' && (k in o || !(k in globalThis)), get: (o, k) => (k === Symbol.unscopables ? undefined : k in o ? o[k] : idle) });
+    const part = new Function('env', `with (env) { ${text}\n; return { init, loadTidy, loadTwins }; }`)(all);
+    // a step gone through: a function asked again while it says true, a generator to its end; the turns it gave up
+    const go = f => { let r = f(), n = 0; if (r && typeof r.next === 'function') { for (; !r.next().done;) if (++n > 500) throw new Error('a step without an end'); } else while (r === true && ++n < 500) r = f(); return n; };
+    return { told, env, part, go, leave: () => { if (put.dispose) put.dispose(); else told.push('nothing hangs on the stars'); }, all: () => { part.init(); for (const [, f] of env.LOAD.steps) go(f); } };
+  };
+  const as = l => l.join(', '), F = film(() => {}); let why = ''; try { F.all(); } catch (e) { why = String(e.stack).split('\n').slice(0, 3).join(' '); }
+  const want = 'files asked for, files, light number, light number, light number, labels made, labels, timeline made, explore made, explore, canvas bound';
+  ok(!why && as(F.told) === want, 'loadAlso is called through the whole load, each name at its place: files once they are asked for, light with its ms each time the load waits for it, labels and explore as soon as they are made', why || as(F.told));
+  // left: the scene's stars freed (the shared dispose) is what ends it; what the story made beside its sets goes too, once
+  const at = F.told.length; why = ''; try { F.leave(); } catch (e) { why = String(e.message); }
+  const S = F.env.SEND; ok(!why && as(F.told.slice(at)) === 'workers gone, gone, target gone', 'a story left tells loadAlso gone, once, its Workers ended first', why || as(F.told.slice(at)) || 'nothing told');
+  ok(!S.q.length && !S.ask.length && !S.draw.length && !S.seen.size && S.rt === null, 'and nothing is left to go to the card');
+  const H = film(() => {}); H.part.init(); H.go(H.env.LOAD.steps[0][1]); H.leave(); ok(as(H.told) === 'workers gone, gone, target gone', 'one left after its first step too', as(H.told));
+  // files: true is enough for this turn (one more rest than without)
+  const turns = v => { const f = film(() => v); return f.go(f.part.loadTwins); }; ok(turns(true) === turns(undefined) + 1, 'loadAlso\'s true for files gives the turn up', `${turns(true)} turns against ${turns(undefined)}`);
+  // in a headset the light's ms are what is left of the turn
+  let left = null; const V = film((n, ms) => { if (n === 'light') left = ms; }, {}); V.part.init(); for (const [l, f] of V.env.LOAD.steps.slice(2, 3)) V.go(f); ok(left > 4000 && left <= 5000, 'light is told what is left of a headset\'s turn', String(left));
+  // none stated: the load goes the same way, and ends
+  const N = film(); why = ''; try { N.all(); N.leave(); } catch (e) { why = String(e.message); } ok(!why && as(N.told) === want.replace(/, (?:files|light number|labels|explore)(?=,|$)/g, '') + ', workers gone, target gone', 'a story that states none loads and is left all the same', why || as(N.told));
+  // what a story's loadAlso asks for is a name the load tells (a misspelt one would never be called, and nobody would say so)
+  const names = new Set([...text.matchAll(/loadTell\('(\w+)'/g)].map(m => m[1])), odd = [];
+  for (const k of fs.readdirSync(path.join(ROOT, 'packages'))) { const f = path.join(ROOT, 'packages', k, 'src', 'engine', 'e7_app.js'); if (!fs.existsSync(f)) continue; const b = /^function loadAlso\([\s\S]*?^}/m.exec(fs.readFileSync(f, 'utf8')) || /^function loadAlso\(.*$/m.exec(fs.readFileSync(f, 'utf8')); if (b) for (const m of b[0].matchAll(/\bat === '(\w+)'/g)) if (!names.has(m[1])) odd.push(`${k}: ${m[1]}`); }
+  ok(as([...names].sort()) === 'explore, files, gone, labels, light' && !odd.length, 'the names are these five, and no story\'s loadAlso asks for another', as([...names].sort()) + ' / ' + odd.join(', '));
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);

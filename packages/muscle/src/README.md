@@ -7,18 +7,18 @@
 | `SPEC.md` | the design |
 | `timeline.json`, `text.json` | every timed change; every word. The story's own lines and times come from a generator outside the repository; the words of explore mode, the labels and the controls (`tab. scene. ctl. lbl. kbd. x.`) are written here |
 | `sets/data.js` | `MUSCLE_DATA`: the facts, the genes, layers, links, strands, ropes and the walk, worked out once from `NMD_DATA`; `join`, the places where two scenes meet; the colours that mean something; the heart's beat |
-| `sets/look.js`, `lens.js`, `models.js` | the kit: light and materials (`FX`), the page's camera (`LENS`), the reader of model files (`MODELS`) |
+| `sets/look.js` | the light and the materials (`FX`). The page's camera (`LENS`), the reader of model files (`MODELS`) and the paced opening are shared parts: `tools/engine/SPEC.md`, "The film layer" |
 | `sets/<set>.js` | one scene each: `arm cord gap sarco head heart stack twin` |
 | `models/lib.mjs`, `models/<set>.mjs` | what makes `data/<set>.bin` out of public sources, offline |
 | `notes/<set>.md` | how a scene was made: sources, licences, what is illustrative, what is weak |
-| `engine/e1_head.js` ... `e7_app.js` | this story's own lines over the engine's defaults: `e3` the panel's text and the views' framing, `e4` explore mode, `e2` and `e7` the paced opening |
+| `engine/e1_head.js` ... `e7_app.js` | this story's own lines over the engine's defaults: `e3` the panel's text and the views' framing, `e4` explore mode, `e2` the light, `e7` the frame with the light and the lens, and the shared opening taken |
 | `minis.js` | the card's icon (`node tools/lowpoly/build.mjs --only muscle`) |
 | `test-data.mjs`, `test-opening.mjs` | the numbers and the seams; the opening on a slow device |
 | `shot.mjs`, `film.mjs`, `look.mjs`, `seat.mjs`, `cost.mjs`, `pages.mjs`, `slices.mjs` | pictures, film, one set alone, the seat's distance, the headset's prices, what they share, the build's step that cuts the sets into pieces for the opening |
 
-**Where the kit comes from.** `sets/look.js`, `lens.js`, `models.js`, `engine/e1`, `e2`, `e7`, `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
-(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), with the paced opening, and renamed; its Earth and its team were left out. A mend there is
-taken over by hand. The lens's way of blurring follows a published method under the MIT licence (`packages/dive3/LICENSE-cloud-forest.txt`; the note in `sets/lens.js`).
+**Where the kit comes from.** `sets/look.js`, `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
+(`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; its Earth and its team were left out. A mend there is
+taken over by hand. The opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all.
 
 ## Stand-ins
 
@@ -28,7 +28,7 @@ The eight scenes are rough: right in their params, views, anchors, labels, contr
 - A view that two scenes share is `MUSCLE_DATA.join.<place>.view`, never written out again; what is drawn there stands at the place and in the size `join` gives.
 - The control of the views has the key `view`, and its values are names of `cam`.
 - Beside the set, for the engine: `SETS.<set>.prep = ms => ...` (the load calls it in small turns until it is true: the genes, `MUSCLE_DATA.prep(ms)`, and the set's file, `MODELS.prep('<set>', ms)`); `SETS.<set>.fit = { <view>: [az, el, dist, x, y, z] }`, added to a view beside the page's panel; `SETS.<set>.narrow = { <view>: 1.4 }`, how much
-  further off on a phone held upright; `SETS.<set>.heavy = true`, geometry made off the main thread, and `SETS.<set>.pics = true`, a file with pictures (both as `MODELS.twins` takes them, `engine/e7_app.js`). A `data/<name>.bin` is found through the package's index.
+  further off on a phone held upright; `SETS.<set>.heavy = true`, geometry made off the main thread, and `SETS.<set>.pics = true`, a file with pictures (both as the shared opening takes them, the part `loadFilm`). A `data/<name>.bin` is found through the package's index.
 - A set that comes or goes by its fade (`S.<set>_a`) darkens and stands where it is: it hides what lies behind it from the first moment. What must not hide its neighbour grows out of it, or stays inside it, until it is there (`heart.js` and `sarco.js` do so by `S.<set>_a`).
 - `update(S, t)`: a function of the params and the time alone; nothing is allocated in it, and no `Math.random`. `head_turns`, `arm_run` and `stack_walk` count on without end.
 

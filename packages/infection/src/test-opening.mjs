@@ -1,4 +1,4 @@
-// How the story opens in a headset (engine/e7_app.js, "turns"): the story is started in a session of a pretend one (tools/lib/fakexr.mjs), whose frames
+// How the story opens in a headset (the shared film layer: tools/engine/SPEC.md): the story is started in a session of a pretend one (tools/lib/fakexr.mjs), whose frames
 // a clock of their own asks for, in a browser slowed six times (a Quest 3 is some 3 to 4 times slower than one core here), and every turn of the load is
 // timed. It fails when a turn has grown long, when a twin's work was refused and the page did it after all, and at any error.
 //   PLAYWRIGHT_MODULE=/opt/node22/lib/node_modules/playwright/index.mjs node packages/infection/src/test-opening.mjs [options]

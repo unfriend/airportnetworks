@@ -1283,7 +1283,8 @@ node tools/packages/scan.mjs), stories/ (the studio and list.js; design.js, the 
 version.json (the latest release: running copies pick up new and changed stories from it, written by
 tools/release.mjs), engine.js (the engine in the shell, v276: the shared parts every built story is put
 together with when it opens; packed by node tools/engine/pack.mjs, never edited by hand), globe-land.js
-(v321: the globe's land, kept out of engine.js and fetched beside it only by the three globe stories),
+(v321: the globe's land, kept out of engine.js and fetched beside it only by the three globe stories), film-layer.js
+(v407: the film stories' shared load, model reader and lens, fetched the same way only by the six stories that take them),
 home.js (the headset's Stories screen, v268, built by node tools/home/build.mjs), proteins.html and
 spatial.html (forward to the app), architecture.html (how the app fits together, drawn: a page beside the app, written
 with its figures in docs/architecture/ by node tools/docs/arch.mjs after each release), manifest.webmanifest, sw.js (offline cache), audio/,
