@@ -101,4 +101,4 @@ float wRun(float n, float s, float far) { return n > 7.5 ? 0.0 : exp(-pow((s - 0
     explore(c) { const v = c.show, on = k => (v === k ? 1 : 0); return { web_in: 1, web_rim: 0, web_mid: 0, web_p0: on('p0'), web_p1: on('p1'), web_p2: on('p2'), web_p3: on('p3'), web_harm: on('harm'), web_asthma: on('asthma'), web_ozone: on('asthma'), web_steps: on('asthma'), web_mine: 0, web_ill: 0 }; }, api: () => api,
   });
 };
-SETS.web.prep = ms => MODELS.prep('web mols garden', ms);
+SETS.web.prep = ms => MODELS.prep('web mols garden subs', ms);

@@ -2367,7 +2367,7 @@ col = mix(dew * mix(vec3(1.0), vec3(0.55, 0.62, 0.70), any), c1, on1); lit = on1
  explore(c){const v=c.show,on=k=>(v===k?1:0);return{web_in:1,web_rim:0,web_mid:0,web_p0:on('p0'),web_p1:on('p1'),web_p2:on('p2'),web_p3:on('p3'),web_harm:on('harm'),web_asthma:on('asthma'),web_ozone:on('asthma'),web_steps:on('asthma'),web_mine:0,web_ill:0};},api:()=>api,
  });
 });
-SETS.web.prep=ms=>MODELS.prep('web mols garden',ms);
+SETS.web.prep=ms=>MODELS.prep('web mols garden subs',ms);
 SETS.airway=inSlices(function*(K){
  const set=K.newSet('airway');if(late())yield;const f=FX.of(set);if(late())yield;const A=STAND(K,set);if(late())yield;const C=EXPO.colours;if(late())yield;const J=EXPO.join;if(late())yield;const M=MODELS.meta('airway');if(late())yield;const st=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};if(late())yield;const mix=(a,b,x)=>a+(b-a)*x;if(late())yield;const fl=v=>{const s=String(+(+v).toFixed(6));return/[.e]/.test(s)?s:s+'.0';};if(late())yield;const g3=c=>'vec3('+FX.lin(c).map(v=>v.toFixed(4)).join(', ')+')';if(late())yield;
  f.gain(1,1,1,1);if(late())yield;

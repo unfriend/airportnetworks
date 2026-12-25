@@ -26,7 +26,7 @@ const MODELS = (() => {
   function get(name) {
     if (files[name]) return files[name];
     const f = files[name] = { ready: false, error: null };
-    read(new URL(pkgUrl('data/' + name + '.bin'), location.href).href).then(v => { if (files[name] !== f) { for (const k in v.pics) v.pics[k].close(); return; } Object.assign(f, v); f.ready = true; try { for (const g of then[name] || []) g(); } catch (e) { f.error = e; } }, e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
+    read(new URL(pkgUrl('data/' + name + '.bin'), document.baseURI).href).then(v => { if (files[name] !== f) { for (const k in v.pics) v.pics[k].close(); return; } Object.assign(f, v); f.ready = true; try { for (const g of then[name] || []) g(); } catch (e) { f.error = e; } }, e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
     return f;
   }
   // true once every named file is here (geometries are made as they are asked for; ms: how long the light's own pictures may be worked on, FX.prep)

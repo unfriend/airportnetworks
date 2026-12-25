@@ -1225,8 +1225,8 @@
       "icon": "exposome3d.table",
       "needs": 365,
       "engine": 1,
-      "fp": "a758387362cf068e",
-      "bytes": 20533373,
+      "fp": "c95dcda887219186",
+      "bytes": 20533378,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
         "data/airway.bin": "210385837c737498",
@@ -1249,7 +1249,7 @@
         "data/table.bin": "acb255107c91d9cc",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "9e8c1a3c435ac8e0",
+        "main.js": "b4219046ae37966f",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "0cfade42646940e0"
       }
@@ -1583,8 +1583,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "eb0af6fac35830ff",
-      "bytes": 13969075,
+      "fp": "3e93db082c463aed",
+      "bytes": 13969078,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1598,9 +1598,9 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "539eb453b72471af",
+        "data/shaders.bin": "b2fbb6a5d2901dee",
         "icon.png": "8e628708783cfebf",
-        "main.js": "422b392d44c70b68",
+        "main.js": "3b9eab179d3b749b",
         "minis.js": "35e5689fd3438597",
         "story.json": "58d1796c7d35bd9b"
       }
@@ -1829,11 +1829,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "8753931ba21bedb2",
-      "bytes": 3907912,
+      "fp": "b8796869e32bd634",
+      "bytes": 3907969,
       "files": {
         "audio/narration.mp3": "679caad889abf9c4",
-        "main.js": "a0426d4793b9101d",
+        "main.js": "80cc6fdc8ed5c06d",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "2fdc1135a28e9ffd"
       }

@@ -26,10 +26,7 @@ const [W, H] = one('--size', '900x600').split('x').map(Number), prog = path.join
 fs.mkdirSync(path.dirname(prog), { recursive: true });
 const r = spawnSync(process.execPath, [path.join(here, 'build.mjs'), '--sets', prog], { cwd: root, encoding: 'utf8' }); if (r.status !== 0) { console.log((r.stdout || '') + (r.stderr || '')); process.exit(1); }
 for (const l of (r.stdout || '').split('\n')) if (/^warning/.test(l)) console.log(l);
-// the other sets out of the program: a picture of one set is quicker without them, and does not break on a neighbour's file being written
-{ let P = fs.readFileSync(prog, 'utf8'); const dir = path.join(here, 'sets'), mine = set.split(',').map(k => (k === 'team' ? 'crowd' : k));
-  for (const f of fs.readdirSync(dir)) { const k = f.replace(/\.js$/, ''), src = fs.readFileSync(path.join(dir, f), 'utf8').trim(), names = [...src.matchAll(/^SETS\.(\w+) = /gm)].map(m => m[1]); if (names.length && !mine.includes(k) && P.includes(src)) P = P.replace(src, () => names.map(n => `SETS.${n} = K => K.newSet('${n}');`).join('\n')); }
-  fs.writeFileSync(prog, P); }
+// (the whole set program, as the engine's own tools/engine/shot.mjs takes it: sets share what their files define. The harness makes only the set asked for)
 const demo = { lens: has('--lens'), aperture: +one('--lens', 0) || 0, ar: has('--ar') }; if (demo.ar && /^[0-9a-f]{6}$/i.test(one('--ar', ''))) demo.room = parseInt(one('--ar'), 16);
 const base = { key, set, program: path.relative(root, prog), build: 'finish', info: '0', labels: has('--labels') ? '1' : '0', fov: one('--fov', '32') }, list = [];
 const times = all('--t').length ? all('--t') : ['0'], ps = all('--p').length ? all('--p') : [''], cams = all('--cam').length ? all('--cam') : [''], sw = one('--sweep') && one('--sweep').split(':');

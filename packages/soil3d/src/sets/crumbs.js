@@ -164,4 +164,5 @@ SETS.crumbs = function (K) {
       if (alive) { const v = t - MARK.about + 13, x = 2350 + 640 * (step(v) - 5), y = place(x, 1), dy = place(x + 380, 1) - place(x - 380, 1), dz = place(x + 380, 2) - place(x - 380, 2); uTail.value.set(x / (BIG * STRIDE), 1, t, 0); tail.position.set(x, .5 * y + .25 * (place(x + 260, 1) + place(x - 260, 1)) + 128 * BIG, place(x, 2)); tail.rotation.set(0, -Math.atan2(dz, 760), Math.atan2(dy, 760)); swim(2350 + 70 * (v - 13), t); }
     } });
 };
+SETS.crumbs.prep = ms => !MODELS.due('root') && HALL.prep(ms);   // (the hall is worked out with the root: in its twin, where there is one)
 SETS.crumbs.world = { unit: 1e-6, at: WORLD.SITE, when: [[MARK.gone + 1.2, MARK.fly, .6, 0], [MARK.seep - 1.4, 1e4, .6, 0]], lw: [-1.05, -1.2, -6.95, -7.1] };

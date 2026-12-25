@@ -766,7 +766,7 @@ const MODELS=(()=>{
  function get(name){
  if(files[name])return files[name];
  const f=files[name]={ready:false,error:null};
- read(new URL(pkgUrl('data/'+name+'.bin'),location.href).href).then(v=>{if(files[name]!==f){for(const k in v.pics)v.pics[k].close();return;}Object.assign(f,v);f.ready=true;try{for(const g of then[name]||[])g();}catch(e){f.error=e;}},e=>{f.error=new Error(`the models of '${name}' could not be read: ${e.message}`);});
+ read(new URL(pkgUrl('data/'+name+'.bin'),document.baseURI).href).then(v=>{if(files[name]!==f){for(const k in v.pics)v.pics[k].close();return;}Object.assign(f,v);f.ready=true;try{for(const g of then[name]||[])g();}catch(e){f.error=e;}},e=>{f.error=new Error(`the models of '${name}' could not be read: ${e.message}`);});
  return f;
  }
  function prep(names,ms){let all=true;for(const n of names.split(' ')){const f=get(n);if(f.error)throw f.error;if(!f.ready)all=false;}return all&&(typeof FX==='undefined'||FX.prep(ms));}
