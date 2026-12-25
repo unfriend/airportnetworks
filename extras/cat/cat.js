@@ -1139,6 +1139,12 @@ void main() {
       W.hw = 1; W.hq = 10; W.hyaw = clamp(wrap(Math.atan2(a.x - hp[0], a.z - hp[2]) - B.yaw), -1.3, 1.3) * on; W.hup = clamp(Math.atan2(a.y - hp[1], h), -0.2, 0.75) * 0.8 * on; W.hroll = k * mix(0.55, 0.95 + 0.12 * Math.sin(t * 2.3), on);
       W.twist += 0.16 * Math.sin(t * 2.6) * on; W.bend += (-0.30 - 0.34 * grip) * on; W.up += 0.16 * grip * Math.sin(TAU * 4.0 * t - 0.6) * on; B.earFlat = (0.55 + 0.3 * grip) * on; B.whisk = 0.5 * on; W.wa = 0.20 * on; W.wf = 1.1; B.yawn = 0.34 * grip * on; return false;
     },
+    // on its side: all four legs pushed out as far as they go, the back hollow, the head laid back, a tremble; then loose
+    sprawl(B, W, a, t) {
+      const T = 3.0; if (t > T) return true; const on = hat(t, 0, 0.85, 1.75, 2.7), k = B.side < 0 ? -1 : 1, tr = 0.004 * Math.sin(t * 50) * hat(t, 0.8, 1.05, 1.5, 1.8); W.q = 6;
+      for (let i = 0; i < 4; i++) { const w = W.f[i], f = i < 2, o = (i % 2 ? 1 : -1) * 0.012; if (!w.rel) continue; w.w = 8; w.ry = mix(w.ry, (f ? -0.110 : -0.165) + o, on); w.rz = mix(w.rz, (f ? 0.165 : -0.150) + tr + o, on); w.a = mix(w.a, f ? 0.75 : 2.30, on); w.toe = mix(w.toe, f ? 0.35 : 1.15, on); }
+      W.bend += 0.34 * on; W.twist += k * 0.14 * on; W.neck = mix(W.neck, -0.08, on); W.hw = 1; W.hq = 5; W.hyaw = mix(W.hyaw, k * 0.20, on); W.hup = mix(W.hup, -0.26, on); W.hroll = mix(W.hroll, k * 1.28, on); W.lid = Math.max(W.lid, on); W.tu += 0.25 * on; W.tt -= 0.3 * on; B.earFlat = 0.35 * on; return false;
+    },
     shake(B, W, a, t) { const T = 0.75, k = hat(t, 0, 0.12, T - 0.3, T); W.hw = 1; W.hq = 60; W.hup = -0.12; W.hyaw = 0.12 * k * Math.sin(TAU * 5.4 * t + 1); W.hroll = 0.55 * k * Math.sin(TAU * 5.4 * t); W.lid = k > 0.1 ? 0.9 : 0; B.earFlat = Math.max(0, 0.5 * k); return t > T; },
   };
   function yawnAt(B, W, t) { const k = hat(t, 0.22, 0.85, 1.45, 1.85), u = hat(t, 0, 0.45, 1.5, 2.0); if (t < 0 || t > 2) return; B.yawn = 1.5 * k;   // (the head goes back first, the chin clear of the chest)
@@ -1420,7 +1426,7 @@ void main() {
     flop(N, O, dt) {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
       if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'flop', ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1); N.step = 3; N.t = 0; N.actT = rnd(1.3, 2.4); } return false; }
-      doze(N, O, dt); if (N.gk !== 'you') B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
+      doze(N, O, dt); if (N.gk !== 'you') B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { const r = Math.random() < (N.last2 === 'roll' ? 0.25 : 0.7); N.last2 = r ? 'roll' : 'sprawl'; act(N, N.last2, { T: rnd(3.5, 6.5) }); N.actT = rnd(3.5, 7); N.drow = Math.max(N.drow, 0.55); if (N.gk !== 'mate') N.restT = Math.min(N.restT, 0.5); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
     },
     // its ball: creeps up on it, wiggles, pounces, bats it about, runs after it
     play(N, O, dt) {
