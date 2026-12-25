@@ -38,15 +38,15 @@
 - 1913: Faster than the shark (`packages/pass3d/`, a story package on the Experiments set) (1.3 KB)
 - 1930: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
 - 1956: One ordinary morning (`packages/exposome3d/`, a story package on the Experiments set) (2.2 KB)
-- 1981: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.2 KB)
-- 1995: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
-- 2047: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
-- 2072: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
-  - 2107: The review's two examples (`exring`, `exhubs`) (2.0 KB)
-- 2128: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 2181: A free head (v280 to v282) (6.7 KB)
-- 2246: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
-- 2524: From CLAUDE.md (6.4 KB)
+- 1981: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.3 KB)
+- 1996: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
+- 2048: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
+- 2073: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
+  - 2108: The review's two examples (`exring`, `exhubs`) (2.0 KB)
+- 2129: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 2182: A free head (v280 to v282) (6.7 KB)
+- 2247: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (30.8 KB)
+- 2525: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1989,7 +1989,8 @@ spelling. Eleven chapters (7:03 in the recording); then explore mode.
   (`src/sets/way.js`, written by `src/score.mjs` with `timeline.json` and `text.json`: edit the score, never those three).
 - Sets: `globe` and `planet`, `fog`, `hall`, `head`, `carpet`, `cell`, `virus`, `core`; the outbreak in `epi.js`.
 - Two colours mean something and nothing else uses them: `#ff4d6d` carries the virus, `#46d9ff` is a link that is cut.
-- Measured on q3x, not worn (`docs/headset-runs.md`, part 154): 90 Hz in all eleven chapters. Voice and sounds unheard.
+- Measured, not worn (`docs/headset-runs.md`, parts 154 and 155): 90 Hz in all eleven chapters on q3x; at 120 Hz on q3u 81 to 99
+  from *One breath* on, 63 in the slowest five seconds. Voice and sounds unheard.
 - May not change: the outbreak is a model, no forecast; no patient data; BodyParts3D's credit line travels with the head.
 
 ## Draw lab (`packages/drawlab/`, a test bench on the Experiments set)

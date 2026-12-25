@@ -9,7 +9,7 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 155**.
+**the next part is 156**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
@@ -8510,3 +8510,30 @@ story from its first second with its voice (`bench.mjs whole`), networks-v404, 9
   its last fixes: no job of the first was found in the relay's last hundred, so the number stands on that session's word.
 - Single frames of 41 to 66 ms remain in the soil story, in five of its eight chapters; their cause is not named.
 - Not measured: worn, controllers in explore mode, two people in a room; voice and sounds unheard.
+
+## Part 155: The stowaway and the cat as released, networks-v405 (q3x and q3u, 25 December 2026)
+
+From the test site, not worn. The whole story (`bench.mjs whole`) on q3x at 90 Hz, drawn as in full VR (job `20261225-064929-jezz`), and on
+q3u at 120 Hz in AR (job `20261225-064853-xa2j`); pictures a second, and in the slowest 5 s slice of each chapter.
+
+| chapter | q3x, 90 Hz | its slowest 5 s | q3u, 120 Hz | its slowest 5 s |
+| --- | ---: | ---: | ---: | ---: |
+| Intro | 89.8 | 90 | 118.1 | 117 |
+| The wave | 89.9 | 89 | 118.5 | 117 |
+| One link | 89.9 | 90 | 118.1 | 116 |
+| One breath | 89.7 | 89 | 99.1 | 87 |
+| The way in | 89.7 | 89 | 99.5 | 82 |
+| The lawn | 89.6 | 88 | 88.6 | 64 |
+| The door | 89.3 | 88 | 81.4 | 69 |
+| The ride | 89.0 | 88 | 91.8 | 63 |
+| The copy room | 89.8 | 89 | 84.0 | 71 |
+| The ring | 89.8 | 90 | 94.4 | 80 |
+| Cut one link | 89.6 | 89 | 94.0 | 78 |
+
+- **At 90 Hz, the rate a headset starts with, it holds**: 89 to 90 in every chapter, slowest second 84 by the headset's own count, GPU 81 % on level 2.
+- **At 120 Hz it does not**: from *One breath* on it runs at 81 to 99, with 5 s at 63 to 64 in *The lawn* and *The ride* (a frame that misses 8.3 ms
+  waits for the next refresh, so 60 is what remains) and single seconds at 49. Whoever sets 120 has the app's own ladder step down by itself (`xrAuto`, off here). *One ordinary
+  morning* holds 117 at 120 (part 151), so there is something to win here if 120 is wanted.
+- Its first opening took 18 to 20 s on both.
+- **The released cat** over this story on q3x at 90 Hz (job `20261225-065816-qrws`, called by a script): 11.13 ms a frame without it, 11.16 with it, 5 refreshes missed in 8 s.
+  Not measured: the chooser by hand, the cat in AR with real planes, two people in a room.
