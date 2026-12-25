@@ -103,9 +103,9 @@ const WAY = [
   ['hold.idea', 1.4, 'tip(.0002, .0009, 0)', .0011, 'ground(6, 0)'], ['hold.idea', 3.0, '[.0283, -.0462, -.0017]', .0052, 'ground(8, 0)'], ['hold.idea', 4.9, 'at(-6.5e-4, 1.2e-3, 0)', .0017, 'ground(9, 0)'], ['hold.idea', 8.4, 'at(-7e-5, 6e-5, 0)', .00019, 'ground(16, 0)'],
   // 5 the trial: the 24 plots; the first weeks; the ground under two fed ones; two jars; on to day 70 and the hungry ones
   ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.6, '[1.2, 0, -9.2]', 10.0, 'ground(43, 5)'], ['trial.plots', 8.0, '[1.4, 0, -9.0]', 9.2, 'ground(40, -1)'], ['trial.days', 4.0, '[1.6, 0, -8.4]', 8.3, 'ground(37, -7)'], ['trial.days', 7.0, '[1.7, .2, -5.4]', 5.2, 'ground(29, -4)'],
-  ['trial.nitrate', 1.0, '[1.625, .20, -.5]', 2.0, 'ground(20, 0)'], ['trial.nitrate', 4.2, '[1.625, -.10, 0]', 1.24, 'ground(18, 0)'], ['trial.nitrate', 8.6, '[1.625, -.20, 0]', 1.10, 'ground(15, 2)'],
+  ['trial.nitrate', 1.0, '[1.625, .28, -.3]', 1.7, 'ground(17, 0)'], ['trial.nitrate', 4.2, '[1.625, -.10, 0]', 1.24, 'ground(18, 0)'], ['trial.nitrate', 8.6, '[1.625, -.20, 0]', 1.10, 'ground(15, 2)'],
   ['trial.jar', 2.3, '[1.625, .385, -.22]', .185, 'ground(9, 0)'], ['trial.jar', 9.6, '[1.625, .385, -.22]', .160, 'ground(6, 5)'],
-  ['trial.green', 1.3, '[-1.6, .75, -1.0]', 2.1, 'ground(19, -2)'], ['trial.green', 3.8, '[-5.875, .55, -1.0]', 1.15, 'ground(11, -2)'], ['trial.green', 8.6, '[-5.875, .55, -.9]', 1.0, 'ground(9, 3)'],
+  ['trial.green', 1.3, '[-1.4, .75, -.8]', 2.1, 'ground(17, -2)'], ['trial.green', 3.8, '[-5.875, .55, -1.0]', 1.15, 'ground(11, -2)'], ['trial.green', 8.6, '[-5.875, .55, -.9]', 1.0, 'ground(9, 3)'],
   // 6 the crowd: night; the lights over the plots
   ['crowd.ask', 3.2, '[.6, 1.7, -5.6]', 2.3, 'ground(9, 22)'], ['crowd.ask', 6.4, '[-.6, 2.4, -8.4]', 3.2, 'ground(3, 44)'], ['crowd.lights', 4.0, '[-1.2, 4.0, -10.2]', 3.6, 'ground(-2, 62)'], ['crowd.feed', 3.0, '[-1.0, 4.4, -10.4]', 3.6, 'ground(-3.5, 67)'], ['crowd.two', 0, '[-1.2, 4.3, -10.2]', 3.3, 'ground(-3.5, 69)'], ['crowd.hang', 4.2, '[-.6, 4.8, -10.4]', 4.3, 'ground(-2.5, 67)'], ['crowd.mix', 6.4, '[-.4, 4.7, -10.2]', 4.2, 'ground(-2.5, 60)'],
   // 7 one that didn't: down to our plant, to the hair; up the root and the stem with the atom, into the ear; sunrise
