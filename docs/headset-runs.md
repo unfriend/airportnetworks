@@ -9,13 +9,14 @@ The earlier pages are frozen as of 14 December 2026 and stay where they are, sin
 by part and by line: `docs/headset-runs-2026-12-03.md` (3 and 4 December), `docs/headset-runs-2026-12-06.md`,
 `docs/headset-runs-2026-12-07.md` and `docs/headset-runs-2026-12-08.md` (8 to 14 December, parts 1 to 73; the last,
 part 73, is WebGPU in a headset session on q3x and q2s). The numbering goes on here: part 74 is the first, below, and
-**the next part is 156**.
+**the next part is 157**.
 
 A part says: its headset or headsets by name (q3x, q3u, q2s, q2c; a number is compared only with its own device's
 baseline), the release (`networks-vN`) and the overlay or branch if any, the jobs' ids, what was measured, the numbers,
 and what they found; anything only a person in the headset can judge is said as untested. A Quest 2 result is noted, never
 a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/agents/testing.md`, "The headset bench".
 
+Part 156 measures *The one that got away* as released, with its lighter load: 88 to 90 pictures a second at 90 Hz in every chapter, slowest second 77; an opening from a fresh page is calm (one step over 12 ms, 16 to 19 before), but two of five had 8 s at 13 to 23 near the end (open, as in *The stowaway* and *One ordinary morning*).
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
@@ -8537,3 +8538,45 @@ q3u at 120 Hz in AR (job `20261225-064853-xa2j`); pictures a second, and in the 
 - Its first opening took 18 to 20 s on both.
 - **The released cat** over this story on q3x at 90 Hz (job `20261225-065816-qrws`, called by a script): 11.13 ms a frame without it, 11.16 with it, 5 refreshes missed in 8 s.
   Not measured: the chooser by hand, the cat in AR with real planes, two people in a room.
+
+## Part 156: The one that got away as released, with its lighter load (q3x and q3u, 25 December 2026)
+
+From the test site (`dev` 2427fe1e, package `8753931b`, shell 405), not worn. The whole story (`bench.mjs whole`) on q3x at 90 Hz, drawn as in full VR (job
+`20261225-083910-iwf0`), and at 120 Hz in AR on q3x (`20261225-082927-pq4w`) and q3u (`20261225-082927-pioc`); pictures a second, and in the slowest 5 s slice of
+each chapter.
+
+| chapter | q3x, 90 Hz | its slowest 5 s | q3x, 120 Hz | its slowest 5 s | q3u, 120 Hz | its slowest 5 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Intro | 88.0 | 89 | 93.6 | 80 | 91.6 | 80 |
+| Under the wheat | 89.8 | 90 | 98.2 | 88 | 92.3 | 76 |
+| The relay | 89.8 | 89 | 110.5 | 94 | 107.0 | 94 |
+| Two ways out | 89.0 | 88 | 103.6 | 98 | 98.6 | 78 |
+| Holding on | 89.2 | 86 | 111.1 | 96 | 105.8 | 79 |
+| The trial | 89.4 | 89 | 109.9 | 114 | 105.9 | 78 |
+| The crowd | 89.9 | 90 | 113.9 | 113 | 110.6 | 96 |
+| One that didn't | 87.8 | 88 | 95.6 | 80 | 87.1 | 71 |
+
+(The slowest slice is the one with the most missed refreshes, so its mean can lie a little above its chapter's.)
+
+- **At 90 Hz, the rate a headset starts with, it holds**, as before its load was lightened (part 154): slowest single second 77 by the headset's own count, GPU
+  at most level 2, 42 C. Three single frames of 42 to 66 ms remain; their cause is not named.
+- **At 120 Hz it does not**: 87 to 114, single seconds down to 70 on q3x and 55 on q3u.
+
+**The opening, the old program against the new**, on q3x at 90 Hz, each from a page loaded afresh (the old one, `4b6bf220`, by `bench.mjs overlay`; read from the
+load's own list, `LOAD.ms`):
+
+| job | program | opening | building | steps over 12 ms | longest step | slowest second |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `20261225-084905-qk6n` | new | 20.8 s | 6.3 s | 1 | 15 ms | 76 |
+| `20261225-085055-ooeb` | new | 20.5 s | 6.2 s | 1 | 15 ms | 80 |
+| `20261225-085204-ka8h` | old | 21.0 s | 6.9 s | 19 | 24 ms | 65 |
+| `20261225-085316-wr05` | old | 20.9 s | 6.8 s | 16 | 54 ms | 84 |
+| `20261225-085426-0ooe` | new | 20.9 s | 6.3 s | 1 | 16 ms | 84 |
+
+- The lighter load does what it was made for: no long step is left. The opening is not shorter in time, since each step waits for the headset's next frame.
+- **Open: an opening can still stall.** The two openings before these (jobs `pq4w` and `iwf0` above, and `pioc` on q3u) took 27 to 28 s, about 8 s of them near the
+  end at 13 to 23 pictures a second, with the processor at 40 % and the GPU at 25 %: the wearer sees the loading card judder. *The stowaway* did the same in its first
+  opening on both headsets (part 155's jobs), and *One ordinary morning* in part 151. What fits is the browser making graphics programs it does not have in its
+  store; not shown by a trace. The old program was not caught in such an opening here, so nothing is said about it.
+- After a reload at 08:46 UTC q3u did not come back into its session, its adb helper silent since about the same minute: it needs a look at the laptop.
+- Not measured: worn, controllers in explore mode, two people in a room; voice and sounds unheard.

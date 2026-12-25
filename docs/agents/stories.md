@@ -39,7 +39,7 @@
 - 1931: The living ovary (`packages/ovary3d/`, a story package on the Experiments set) (2.5 KB)
 - 1957: One ordinary morning (`packages/exposome3d/`, a story package on the Experiments set) (2.2 KB)
 - 1982: The stowaway (`packages/infection/`, a story package on the Experiments set) (1.3 KB)
-- 1997: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.1 KB)
+- 1997: The one that got away (`packages/soil3d/`, a story package on the Experiments set) (1.2 KB)
 - 2012: Draw lab (`packages/drawlab/`, a test bench on the Experiments set) (5.9 KB)
 - 2064: On the blanket (`packages/picnic/`, a test scene on the Experiments set) (2.2 KB)
 - 2089: The starters' examples (`packages/starter-*`, on the Experiments set) (5.8 KB)
@@ -2004,7 +2004,7 @@ then explore mode with four views (`src/SPEC.md`, section 10).
   is (`src/score.mjs`), its light, lens and levels copied from there and adapted.
 - Data: `soil`'s `data.js` and `sdata.js`, taken by the build as they are; nothing is worked out anew (`src/test-data.mjs`
   holds it). The soil rules of `AGENTS.md` (Science and wording) hold here too.
-- Measured on q3x, not worn (`docs/headset-runs.md`, part 154): every chapter 88 to 90 pictures a second at 90 Hz, no second
+- Measured on q3x, not worn (`docs/headset-runs.md`, parts 154 and 156): every chapter 88 to 90 pictures a second at 90 Hz, no second
   under 77. `src/test-opening.mjs` holds how long a load step may
   run (14 to 41 of its turns over 15 ms on a processor six times slowed, limit 90; mark a slow helper `/*cut*/`, `src/SPEC.md`,
   section 4). Voice and sounds unheard.
