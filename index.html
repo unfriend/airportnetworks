@@ -958,7 +958,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 406, id: 'ebd0c850658cf6af', format: 'networks-80' },
+  shell: { n: 406, id: 'f52fe55599acbc07', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3825,7 +3825,7 @@ HOST.appRoot = () => new URL(HOST.appGen ? '../../' : './', location.href).href;
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   // (stamped from tools/app-files.mjs by node tools/release.mjs: never edited by hand)
-  const FILES = { occlusion: 'occlusion.js', engine: 'engine.js', globeLand: 'globe-land.js', flight: 'flight.js', chooser: 'chooser.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
+  const FILES = { occlusion: 'occlusion.js', engine: 'engine.js', globeLand: 'globe-land.js', filmLayer: 'film-layer.js', flight: 'flight.js', chooser: 'chooser.js', ik: 'ik.js', bodies: 'bodies.js', out: 'output.js' };
   const HOW = {"chooser":{"link":"shellLink"},"ik":{"makes":"makeIK"},"bodies":{"after":["ik"]}};
   // (FILES: each module's file, by its name; HOW: what one needs loaded first (after), the global it makes in place of
   // HOST.<name> (makes: ik.js's makeIK) and the HOST.<link> it is handed as it comes (link, linked() below); what each is
@@ -3834,10 +3834,11 @@ HOST.mods = (function () {
   // what a module made: HOST.<name>, or the global its HOW names (makes)
   const made = name => (HOW[name] && HOW[name].makes ? self[HOW[name].makes] : HOST[name]);
   // (7 December 2026) Parts engine.js keeps in files of their own, by the module that holds them (tools/engine/pack.mjs's
-  // AWAY, which checks this line): the globe's land, 133 KB that only the globe stories draw. HOST.loadLate fetches such a
+  // AWAY, which checks this line): the globe's land, 133 KB that only the globe stories draw, and (25 December 2026) the
+  // film layer, what only the film stories run: their load, their files' reader and their lens. HOST.loadLate fetches such a
   // file beside engine.js, not after it, only for a story whose //#use lines name one of its parts; its parts then join
   // engine.js's (join), so HOST.engine.assemble puts that story together as its build's whole program
-  const AWAY = {"globeLand":["GLOBE_LAND"]};
+  const AWAY = {"globeLand":["GLOBE_LAND"],"filmLayer":["CARD","TURN","MODELS","LENS","loadTurns","loadSend","loadFilm"]};
   // (a part's name escaped, and the test of a //#use line naming it: these two lines are pack.mjs's word for word, which
   // it checks)
   const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -3854,7 +3855,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"f4ceee506e1df19d","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"f4ceee506e1df19d","globeLand":"84e279caa44e43c0","filmLayer":"a9673672bab5e66c","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {

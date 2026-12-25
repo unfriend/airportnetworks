@@ -31,7 +31,7 @@ export const CHECKS = [
   { name: 'paste', what: 'shared.js and index.html pasted from their parts', writes: ['shared.js', 'index.html'], reads: ['tools/shell/shared/', 'tools/shell/index/'],
     build: 'node tools/paste.mjs', check: ['tools/paste.mjs', '--check'], s: 0.2,
     doc: ['`shared.js`, `index.html` (16 December 2026)', 'their parts: `tools/shell/shared/`, `tools/shell/index/` (`NN-words.ext`, joined in name order byte for byte; no header marks the built file)', '`node tools/paste.mjs` (`--check`; `release.mjs --check` runs it; `--adopt` takes an edit of the built file into the parts, `--where <file>:<line>` finds a built line\'s part)'] },
-  { name: 'pack', what: 'engine.js and globe-land.js, the engine in the shell', writes: ['engine.js', 'globe-land.js'], reads: ['tools/engine/e*.js', 'tools/engine/kit.js', 'tools/engine/late.mjs'],
+  { name: 'pack', what: 'engine.js, globe-land.js and film-layer.js, the engine in the shell', writes: ['engine.js', 'globe-land.js', 'film-layer.js'], reads: ['tools/engine/e*.js', 'tools/engine/kit.js', 'tools/engine/late.mjs'],
     build: 'node tools/engine/pack.mjs', check: ['tools/engine/pack.mjs', '--check'], by: 'stories', s: 0.2,
     doc: ['`engine.js`', '`tools/engine/e*.js`, `kit.js`, `late.mjs`', '`node tools/engine/pack.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it)'] },
   { name: 'spatial-layout', what: 'the spatial cell\'s stored layout', writes: ['packages/spatial/src/sets/model.js (LAYOUT_DATA)'], reads: ['packages/spatial/src/sets/model.js'],

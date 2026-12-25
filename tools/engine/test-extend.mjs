@@ -33,6 +33,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { engineFile, resolve, DEFAULTS } from './groups.mjs';
 import { texts, dupes, compiles, needDecl, needsBad, needsFloor, rowParts, rowAdds, storyFiles, programText, ROWS_MADE, ENGINE, ADD_NOTE, withOrder } from './story.mjs';
+import { parts as partsMap } from './parts.mjs';
 import { read as readTimeline, pasteText } from './timeline.mjs';
 import { read as readWords, pasteText as pasteWords } from './text.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
@@ -223,6 +224,24 @@ const lines = t => t.split('\n');
   const own = 'function frameDraw(S, t, dt, xr) { return false; }\n';
   ok(needsBad({ needs: 405 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 406 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 406 && needsFloor('// frameDraw\n').floor < 406,
     'a stated opening of frame or init needs shell 406 (STATED_FLOOR)', needsBad({ needs: 405 }, own).join(' / '));
+}
+
+// (25 December 2026) the film layer (SPEC.md): a story that takes its load is told each thing it reads that is not there, by name, and that its twins read its
+// program off the name STORY; whole, it is told nothing; its release is 406; loadFilm's jobs and files are the sets' and the index's unless the story states them
+{
+  const head = "HOST.register('x', (function STORY(HOST) {\n", key = "const KEY = 'x';\nconst pkgUrl = f => f;\n", use = '//#use CARD TURN MODELS LENS\n', rest = 'const FX = {};\nconst SETS_END = true;\nfunction lookStage() {}\n', load = '//#use loadTurns loadSend loadFilm\n';
+  const whole = head + key + use + rest + load, none = needDecl(whole);
+  ok(!none.length, 'a film story with all the layer reads builds', none.join(' / '));
+  const bare = needDecl(load).join('\n');
+  ok(['TURN', 'MODELS', 'LENS', 'CARD', 'FX', 'lookStage', 'SETS_END'].every(n => new RegExp(`(?:takes nor )?declares (?:no )?${n}\\b`).test(bare)) && /off STORY/.test(bare), 'one that takes the load alone is told every name that is missing', bare);
+  ok(needDecl(whole.replace('(function STORY(HOST) {', 'function (HOST) {')).some(m => /off STORY/.test(m)), 'and one whose function has another name, that its twins need STORY');
+  ok(!needDecl(head + key + '//#use CARD LENS\nconst FX = {};\n').length, 'the lens alone needs no load');
+  ok(needsBad({ needs: 405 }, use).some(m => /CARD TURN MODELS LENS/.test(m)) && needsFloor(use + load).floor === 406, 'its parts need shell 406 (PART_FLOOR)');
+  const P = partsMap('e7_app').get('loadFilm'), fns = n => (new RegExp(`^function ${n}\\(.*$`, 'm').exec(P) || [''])[0];
+  const run = (more, sets, files) => new Function('SETS', 'SET_ORDER', 'pkgMeta', more + fns('loadJobs') + '\n' + fns('loadFiles') + '\nreturn JSON.stringify([loadJobs(), loadFiles()]);')(sets, Object.keys(sets), () => ({ files }));
+  const S = { a: { heavy: true }, b: {}, c: { heavy: true } }, F = { 'main.js': 1, 'data/two.bin': 1, 'data/one-x.bin': 1, 'data/no.json': 1, 'audio/n.mp3': 1 };
+  ok(run('', S, F) === '[[["fx"],["a"],["c"]],["two","one-x"]]', 'the twins\' jobs are the light and every heavy set, the files every data/*.bin of the index', run('', S, F));
+  ok(run("const TWIN_JOBS = [['fx'], ['a', 'c']], DATA_FILES = ['one-x', 'two'];\n", S, F) === '[[["fx"],["a","c"]],["one-x","two"]]', 'unless the story states them');
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);

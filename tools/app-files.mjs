@@ -37,6 +37,7 @@ export const FILES = [
   { file: 'home.js', cache: true, kind: 'app', shell: 3, scan: true, role: ['the headset Stories screen (<code>HOST.home</code>), built from <code>tools/home/</code>', 'at start'] },
   { file: 'engine.js', cache: true, kind: 'app', shell: 15, scan: true, role: ['the shared parts and the kit; puts a story together when it opens (<code>HOST.engine</code>)', 'when a story opens'] },
   { file: 'globe-land.js', cache: true, kind: 'app', shell: 16, role: ['the globe\'s land, kept out of <code>engine.js</code> (<code>HOST.globeLand</code>)', 'beside <code>engine.js</code>, only for a story whose parts name it'] },
+  { file: 'film-layer.js', cache: true, kind: 'app', shell: 22, role: ['the film stories\' shared layer, kept out of <code>engine.js</code>: the load in turns, the reader of model files and the page\'s lens (<code>HOST.filmLayer</code>)', 'beside <code>engine.js</code>, only for a story whose parts name one of its'] },
   { file: 'ik.js', cache: true, kind: 'app', shell: 18, scan: true, role: ['the mannequin\'s arms and legs (<code>makeIK</code>)', 'by <code>shared.js</code>, when people\'s bodies are shown'] },
   { file: 'bodies.js', cache: true, kind: 'app', shell: 19, scan: true, role: ['people\'s bodies in a room (<code>HOST.bodies</code>)', 'by <code>shared.js</code>, after <code>ik.js</code>'] },
   { file: 'flight.js', cache: true, kind: 'app', shell: 20, scan: true, role: ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'] },
@@ -97,6 +98,7 @@ export const MODULES = [
   { key: 'occlusion', file: 'occlusion.js', dev: false },   // (when a headset session is asked for)
   { key: 'engine', file: 'engine.js', dev: false },   // (the engine in the shell, v276: a story whose index entry says engine)
   { key: 'globeLand', file: 'globe-land.js', dev: false, needs: ['engine'] },   // (parts kept out of engine.js: fetched beside it, joined to its parts)
+  { key: 'filmLayer', file: 'film-layer.js', dev: false, needs: ['engine'] },   // (the same: the film layer's parts, tools/engine/SPEC.md, "The film layer")
   { key: 'flight', file: 'flight.js', dev: false },   // (the VR goggles' game, v197: a page that offers goggles, the studio, by HOST.flightLoad)
   { key: 'chooser', file: 'chooser.js', link: 'shellLink', dev: false },   // (which extra the right stick's double click brings out, v405: the extras' slot, as a headset session begins with two to choose from)
   { key: 'ik', file: 'ik.js', makes: 'makeIK', dev: false },   // (the mannequin's arms and legs: a global function, not a HOST member)

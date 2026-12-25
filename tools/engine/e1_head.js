@@ -3146,3 +3146,635 @@ const DATAK = (() => {
   }
   return { HOW, KINDS, TYPES, bytes, typed, b64, varints, bits, apply, decode, inflate, how, howWords, colour, key, short, cap, fmt, open, check, advice, setZlib: f => { zlib = f; } };
 })();
+//#part CARD
+// (The film layer, 25 December 2026: this part and the next three, and e7_app's loadTurns, loadSend and loadFilm. Kept out of engine.js, in
+// film-layer.js: tools/engine/pack.mjs, AWAY; what each does and what a story states: tools/engine/SPEC.md, "The film layer".)
+// ---- what the film layer knows of three.js's inside, all of it: look here first when three.js takes a step ----
+// CARD.prog(r, m): the program a material was given at its last compile or drawing (renderer.properties.get(m).currentProgram; the layer reads its
+//   program, name, getUniforms() and isReady()). CARD.pic(r, t): the card's own texture (renderer.properties.get(t).__webglTexture)
+// loadSend (e7_app) alone leans on the rest, each on what r187 does and no page says it will:
+//   sendAttr       an attribute goes to the card as the mesh that holds it is drawn, before three.js sees that its material is not visible
+//   sendIndex      an index goes only as it is drawn: a mesh whose drawRange is empty sends it and draws nothing
+//   sendPicture    texture.source.dataReady false, and the context's generateMipmap put away, while initTexture() runs: the picture's room without its
+//                  numbers; then strips by texSubImage2D and 3D, through renderer.state (bindTexture, pixelStorei) so that three.js's own notes stay true
+//   sendAsk        renderer.compile() under a stand-in for a scene (children, traverse, traverseVisible); the program's getUniforms put away meanwhile
+//   sendPlaces     renderer.debug.checkShaderErrors off for one call of getUniforms()
+// (ovary3d's sets/calm.js and dive3's engine/e7_app.js, loads of their own, lean on the same things in copies of their own)
+const CARD = { prog: (r, m) => r.properties.get(m).currentProgram, pic: (r, t) => r.properties.get(t).__webglTexture };
+//#part TURN
+// ---- turns (loadTurns, e7_app) ----
+// Whatever works long at the load does it a turn at a time. late(): whether this turn is over; late8, for loops in loops, asks the clock at every
+// eighth call at most, and at each while the pieces between are long. inSlices: what a build makes of SETS.<name> = function (K) (a story's
+// src/slices.mjs): a set made in one go when it is called, as ever, and by its .bits a turn at a time (loadSet)
+const TURN = { end: Infinity, n: 0, k: 1, at: 0 };
+const late = () => { const t = performance.now(), d = t - TURN.at; TURN.k = d > 0.25 ? 1 : d < 0.06 && TURN.k < 8 ? TURN.k + 1 : TURN.k; TURN.n = TURN.k; TURN.at = t; return t > TURN.end; }, late8 = () => (--TURN.n > 0 ? false : late());
+// bitsOf(f)(..): f's own turns, or f in one go where it has none
+const inSlices = bits => Object.assign((...a) => { const g = bits(...a); let r; do r = g.next(); while (!r.done); return r.value; }, { bits }), bitsOf = f => f.bits || function* (...a) { return f(...a); };
+function* inTurn(l, f) { if (l.length === undefined) { const q = []; l.forEach((v, k) => q.push([v, k])); for (const [v, k] of q) { yield* f(v, k, l); if (late()) yield; } } else for (let i = 0; i < l.length; i++) { if (i in l) yield* f(l[i], i, l); if (late()) yield; } }   // (l.forEach(f), f a generator)
+// (These names stand here and not beside their functions: what an engine/e7_app.js writes itself comes after the story's return, where a const is
+// never set.) What a step of LOAD may give besides true (more to do) and nothing (done): LOAD_REST, enough for one frame (it has
+// sent the card much, or done one thing that cannot be cut): the turn is over where there are frames to keep; LOAD_WAIT, it waits
+// for a file, a twin or the driver. Or a generator, which gives the same at each yield (nothing: true).
+const LOAD_REST = 'rest', LOAD_WAIT = 'wait';
+// ses, at: the session whose frames are kept and when its last came; ms: what of a frame the load takes; ready: the sets whose prep is through;
+// one: the next turn does one thing that cannot be cut, so nothing else is put in it; part: how much of the step is done; btn: the buttons held back
+const PACE = { ses: null, at: -1e9, ms: 4, due: false, said: -1e9, ch: null, run: null, one: false, part: 0, ready: new Set(), btn: [], wait: 0 };
+// what goes to the card: q, pictures and numbers on their way there, a strip a turn; ask, things whose programs are not asked for yet; draw, those
+// that are, each to be drawn once; seen, whatever has been found before; the rest is what they are drawn with, unseen
+const SEND = { q: [], ask: [], draw: [], seen: new Set(), all: 0, sc: null, cam: null, rt: null, put: null, put2: null };
+//#part MODELS
+// Reads the data files the model files make (src/models/lib.mjs, 'FUT1'): data/<name>.bin. A helpers file, not a set.
+//   SETS.<name>.prep = ms => MODELS.prep('<name>', ms);     the load waits for the file, a slice a step; several names in one word: 'atp mac'
+//   MODELS.geo('atp', 'alpha', level = 0)    a mesh, for FX.solid({ geo }) (packed: aN, aCol, aBake; its box in userData.box)
+//   MODELS.levels('atp', 'alpha')            how many levels it has, finest first
+//   MODELS.arr('net', 'pos')                 a named array;   MODELS.meta('net')   its plain numbers and lists
+//   MODELS.tex('mac', 'label', { repeat, srgb })   a picture as a texture (made once)
+//   MODELS.free('atp')                       lets the file's memory go once a set has what it needs
+// The set harness and the app get them the same way (pkgUrl). A file that cannot be had, asked twice, stops the load with a sentence.
+//   MODELS.away('dna/hall', make)            make, a generator that works something out for a set's prep and returns it: the same generator, but
+//                                            in the app a twin of this program in a Worker has done the work and it only hands it over (below)
+//   MODELS.send(texture, renderer)           a texture to the graphics card, for a prep: true once it is there (the app: a strip a frame)
+//   MODELS.ask(object, material)             its program asked for, for a prep that draws with it: true once it can draw at once
+// For the app's load (loadTwins and loadPrep, e7_app): open() asks for every file at once and has a Worker fetch, inflate and read
+// them and decode their pictures; twins(text, ..) starts the twins, one a step; due(set): whether a set's prep would still wait for one of them.
+const MODELS = (() => {
+  const files = {}, geos = {}, texs = {}, TYPE = { u8: Uint8Array, s8: Int8Array, u16: Uint16Array, s16: Int16Array, u32: Uint32Array, f32: Float32Array };
+  const ATTR = { position: [3, true], aN: [2, true], aCol: [4, true], aBake: [4, true], aKind: [4, false], aUv: [2, true] };
+  const unzip = b => { const h = new Uint8Array(b, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; };
+  function get(name) {
+    if (files[name]) return files[name];
+    return byHand(name, files[name] = { ready: false, error: null });
+  }
+  function byHand(name, f) {
+    const ask = again => fetch(pkgUrl('data/' + name + '.bin')).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(unzip).catch(e => (again ? ask(false) : Promise.reject(e)));
+    ask(true).then(ab => {
+      const d = new DataView(ab), u = new Uint8Array(ab, 0, 4); if (String.fromCharCode(...u) !== 'FUT1') throw new Error('not a model file');
+      const n = d.getUint32(4, true); f.head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))); f.base = Math.ceil((8 + n) / 4) * 4; f.ab = ab; f.pics = {};
+      return Promise.all(Object.entries(AW.give && !AW.pics.includes(name) ? {} : f.head.images).map(([k, [o, len, mime]]) => createImageBitmap(new Blob([new Uint8Array(ab, f.base + o, len)], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { f.pics[k] = b; })));
+    }).then(() => { f.ready = true; }, e => { f.error = new Error(`the models of '${name}' could not be read: ${e.message}`); });
+    return f;
+  }
+  // true once every named file is here (ms is not needed: nothing is worked out in it; geometries are made as they are asked for)
+  function prep(names) { let all = true; for (const n of names.split(' ')) { const f = get(n); if (f.error) throw f.error; if (!f.ready) all = false; } return all && (AW.fx || typeof FX === 'undefined' || FX.prep()); }
+  const file = n => { const f = files[n]; if (!f || !f.ready) throw new Error(`MODELS: '${n}' is not read yet (SETS.<name>.prep)`); return f; };
+  const view = (f, [o, len, t]) => new TYPE[t](f.ab, f.base + o, len);
+  function geo(n, mesh, level = 0) {
+    const f = file(n), L = f.head.meshes[mesh]; if (!L) throw new Error(`MODELS: ${n} has no mesh ${mesh} (${Object.keys(f.head.meshes).join(', ')})`);
+    const i = Math.min(level, L.length - 1), k = n + '/' + mesh + '/' + i; if (geos[k]) return geos[k];
+    const l = L[i], g = geos[k] = new THREE.BufferGeometry(), [a, b] = l.box; g.name = k;
+    for (const at in l.arrays) { const v = view(f, l.arrays[at]); if (at === 'index') g.setIndex(new THREE.BufferAttribute(v, 1)); else if (ATTR[at]) g.setAttribute(at, new THREE.BufferAttribute(v, ATTR[at][0], ATTR[at][1] && !(v instanceof Float32Array))); }
+    g.userData = { box: l.box, thickMax: l.thickMax, tris: l.tris };
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(a[0] + b[0], a[1] + b[1], a[2] + b[2])); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    return g;
+  }
+  function tex(n, name, o = {}) {
+    const k = n + '/' + name; if (texs[k]) return texs[k];
+    const b = file(n).pics[name]; if (!b) throw new Error(`MODELS: ${n} has no picture ${name}`);
+    const t = texs[k] = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = o.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.name = k;
+    return t;
+  }
+
+  // ---- off the page's thread (loadTwins): a function's own text run in a Worker, or a twin of the whole program up to here
+  const AW = { crew: new Set(), got: new Map(), no: {}, due: new Map(), fx: false, give: null, pics: [], made: new Map(), sender: null, asker: null };
+  // before: what the Worker's program begins with. work(arg, give, hear): its text may name nothing outside itself; got(what it gives); lost(why):
+  // it could not begin, failed, or has not been heard of for 20 s (it says every 2 s that it lives). Returns what tells it something, or null
+  function worker(before, work, arg, got, lost) {
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+    let w = null, url = '', t = 0, quiet = 0;
+    const end = () => { clearTimeout(t); AW.crew.delete(end); if (w) w.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = ''; }, fail = why => { if (AW.crew.has(end)) { end(); lost(why); } };
+    const look = () => { if (++quiet > 3) fail('it went silent'); else t = setTimeout(look, 5000); };   // (looks, not one long wait: a page put to sleep wakes with its timers due and the Worker's words still on their way)
+    try {
+      url = URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\n`, ...before, `\nPromise.resolve().then(() => (${work})(${JSON.stringify(arg)}, (v, own) => postMessage([v], own || []), f => { onmessage = e => f(e.data); })).catch(e => postMessage(String(e && e.message || e)));`], { type: 'text/javascript' }));
+      w = new Worker(url);
+    } catch (e) { if (url) URL.revokeObjectURL(url); return null; }
+    AW.crew.add(end); t = setTimeout(look, 5000);
+    w.onmessage = e => { const m = e.data; if (!AW.crew.has(end)) return; quiet = 0; if (Array.isArray(m)) got(m[0], end); else if (m !== 0) fail(m); };
+    w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(e && e.message || 'an error'); }; w.onmessageerror = () => fail('a message it could not read');
+    return v => { if (w) w.postMessage(v); };
+  }
+  // (in the Worker) each file as soon as it is there: { name, ab, head, base, pics } or { name, err }
+  async function reader(list, give) {
+    await Promise.all(list.map(async ([name, url]) => {
+      try {
+        const ask = async () => { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); };
+        let ab = await ask().catch(ask); const z = new Uint8Array(ab, 0, 2); if (z[0] === 0x1f && z[1] === 0x8b) ab = await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        const d = new DataView(ab), n = d.getUint32(4, true); if (d.getUint32(0, true) !== 0x31545546) throw new Error('not a model file');
+        const head = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))), base = Math.ceil((8 + n) / 4) * 4, pics = {};
+        await Promise.all(Object.entries(head.images).map(async ([k, [o, len, mime]]) => { pics[k] = await createImageBitmap(new Blob([new Uint8Array(ab, base + o, len)], { type: mime }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
+        give({ name, ab, head, base, pics }, [ab, ...Object.values(pics)]);
+      } catch (e) { give({ name, err: String(e && e.message || e) }); }
+    }));
+  }
+  const whole = f => new URL(pkgUrl(f), document.baseURI).href;   // (a Worker made from text has no folder of its own)
+  // every file at once; where there is no Worker, or its work failed, the page reads them itself, as it would without this
+  function open(names) {
+    const left = new Set(names.filter(n => !files[n])), here = () => { for (const n of left) byHand(n, files[n]); left.clear(); }; for (const n of left) files[n] = { ready: false, error: null };
+    if (!worker([], reader, [...left].map(n => [n, whole('data/' + n + '.bin')]), (v, end) => {
+      const f = files[v.name]; if (!left.delete(v.name) || !f) return; if (v.err) byHand(v.name, f); else { f.ab = v.ab; f.head = v.head; f.base = v.base; f.pics = v.pics; f.ready = true; } if (!left.size) end();
+    }, here)) here();
+  }
+  // what a twin sends of what it made: plain numbers, lists and typed arrays as they are (a copy: it may need its own again), three.js's
+  // geometries, textures, vectors and the like by their numbers. A function among them: it cannot be sent, and the page makes the thing itself
+  const PLAIN = ['wrapS', 'wrapT', 'wrapR', 'minFilter', 'magFilter', 'anisotropy', 'format', 'type', 'generateMipmaps', 'premultiplyAlpha', 'flipY', 'unpackAlignment', 'colorSpace', 'name'];
+  function pack(v, own, seen = new Map()) {
+    if (v === null || typeof v !== 'object') { if (typeof v === 'function') throw new Error('a function'); return v; }
+    if (seen.has(v)) return seen.get(v); const put = o => { seen.set(v, o); return o; }, on = x => pack(x, own, seen);
+    if (ArrayBuffer.isView(v)) { const c = v.slice(); own.push(c.buffer); return put(c); }
+    if (Array.isArray(v)) { const o = [], more = Object.keys(v).filter(k => !/^\d+$/.test(k)), box = put(more.length ? { _: 'list', v: o, and: {} } : o); for (const x of v) o.push(on(x)); for (const k of more) box.and[k] = on(v[k]); return box; }
+    if (v instanceof Map || v instanceof Set) return put({ _: v instanceof Map ? 'Map' : 'Set', v: [...v].map(on) });
+    if (v.isBufferGeometry) { const o = put({ _: 'geo', at: {}, box: null }); o.name = v.name; o.user = on(v.userData); o.inst = v.isInstancedBufferGeometry ? v.instanceCount : -1; if (v.index) o.ix = on(v.index); for (const k in v.attributes) o.at[k] = on(v.attributes[k]); o.box = on(v.boundingBox); o.ball = on(v.boundingSphere); o.from = v.drawRange.start; o.count = v.drawRange.count === Infinity ? -1 : v.drawRange.count; if (v.groups.length) throw new Error('groups'); return o; }
+    if (v.isBufferAttribute) return put({ _: 'at', v: on(v.array), n: v.itemSize, norm: v.normalized, per: v.isInstancedBufferAttribute ? v.meshPerAttribute : 0 });
+    if (v.isTexture) {
+      const o = put({ _: v.isCubeTexture ? 'CubeTexture' : v.isData3DTexture ? 'Data3DTexture' : v.isDataArrayTexture ? 'DataArrayTexture' : v.isDataTexture ? 'DataTexture' : '' }); if (!o._) throw new Error('a picture');
+      for (const k of PLAIN) o[k] = v[k]; const im = i => on(i.isTexture ? i : { data: i.data, width: i.width, height: i.height, depth: i.depth }); o.im = Array.isArray(v.image) ? v.image.map(im) : im(v.image); o.mips = v.mipmaps.map(m => (Array.isArray(m.image) ? { image: m.image.map(im) } : im(m))); return o;
+    }
+    if (v.toArray && v.constructor !== Object) { const k = ['Vector2', 'Vector3', 'Vector4', 'Quaternion', 'Color', 'Matrix3', 'Matrix4', 'Euler'].find(k => v.constructor === THREE[k]); if (k) return put({ _: k, v: v.toArray() }); }
+    if (v.isBox3) return put({ _: 'Box3', a: v.min.toArray(), b: v.max.toArray() }); if (v.isSphere) return put({ _: 'Sphere', a: v.center.toArray(), r: v.radius });
+    if (v.constructor !== Object) throw new Error('a ' + (v.constructor && v.constructor.name)); const o = put({}); for (const k in v) o[k] = on(v[k]); return o;
+  }
+  function unpack(o, seen = new Map()) {
+    if (o === null || typeof o !== 'object' || ArrayBuffer.isView(o)) return o; if (seen.has(o)) return seen.get(o);
+    const put = v => { seen.set(o, v); return v; }, off = x => unpack(x, seen), T = THREE;
+    if (Array.isArray(o)) { put(o); for (let i = 0; i < o.length; i++) if (typeof o[i] === 'object') o[i] = off(o[i]); return o; }
+    switch (o._) {
+      case undefined: put(o); for (const k in o) if (typeof o[k] === 'object') o[k] = off(o[k]); return o;
+      case 'list': { const v = put(off(o.v)); for (const k in o.and) v[k] = off(o.and[k]); return v; }
+      case 'Map': return put(new Map(o.v.map(off))); case 'Set': return put(new Set(o.v.map(off)));
+      case 'geo': { const g = put(o.inst < 0 ? new T.BufferGeometry() : new T.InstancedBufferGeometry()); if (o.inst >= 0) g.instanceCount = o.inst; g.name = o.name; g.userData = off(o.user); if (o.ix) g.setIndex(off(o.ix)); for (const k in o.at) g.setAttribute(k, off(o.at[k])); g.boundingBox = off(o.box); g.boundingSphere = off(o.ball); g.setDrawRange(o.from, o.count < 0 ? Infinity : o.count); return g; }
+      case 'at': return put(o.per ? new T.InstancedBufferAttribute(o.v, o.n, o.norm, o.per) : new T.BufferAttribute(o.v, o.n, o.norm));
+      case 'Box3': return put(new T.Box3(new T.Vector3(...o.a), new T.Vector3(...o.b))); case 'Sphere': return put(new T.Sphere(new T.Vector3(...o.a), o.r));
+      case 'CubeTexture': case 'DataTexture': case 'DataArrayTexture': case 'Data3DTexture': {
+        const im = off(o.im), t = put(o._ === 'CubeTexture' ? new T.CubeTexture(im) : new T[o._](im.data, im.width, im.height, im.depth)); for (const k of PLAIN) t[k] = o[k]; t.mipmaps = off(o.mips); t.needsUpdate = true; return t;
+      }
+      default: { const v = put(new T[o._]()); v.fromArray(o.v); return v; }
+    }
+  }
+  function away(name, make) {
+    return function* () {
+      if (AW.give) { if (!AW.made.has(name)) { const v = yield* make(); AW.made.set(name, v); AW.give(name, v); } return AW.made.get(name); }
+      if (AW.got.has(name)) { const v = AW.got.get(name); AW.got.delete(name); return unpack(v); } return yield* make();
+    };
+  }
+  // the twins: this program's own text up to the end of the sets (a list of its pieces), run in Workers. jobs: [[set, ...], ...], each list one
+  // twin's work from beginning to end, the most wanted first; 'fx' is the light's two pictures. Each set's prep is gone through there, and what
+  // it makes with away() comes back; then the set is no longer due. A twin that fails: its sets are made here, as without it
+  async function twin(A, give, hear) {
+    self.window = self; self.matchMedia = () => ({ matches: false, addEventListener() {} }); self.document = { createElement: t => (t === 'canvas' ? new OffscreenCanvas(1, 1) : {}), documentElement: {}, addEventListener() {} };
+    const jobs = []; let on = null, t = 0; hear(j => { jobs.push(j); if (on) on(); });
+    importScripts(...A.three); const { SETS, MODELS, FX } = STORY({ pkgUrl: (k, f) => A.base + f + (A.tag[f] || ''), register() {} }), rest = ms => new Promise(r => { t = setTimeout(r, ms); });
+    // (a light worked out in the shaders has no picture to hand over: its uEnv is then a number)
+    let env = false; const light = () => { const v = FX.u.uEnv.value; if (v && !env) { env = true; if (v.isTexture) MODELS.gift('fx/env', v); give({ done: 'env' }); } };
+    MODELS.beTwin(A.pics, (name, v) => { const own = []; let p = null, no = ''; try { p = MODELS.pack(v, own); } catch (e) { no = String(e.message || e); } give(no ? { name, no } : { name, v: p }, no ? [] : own); });
+    give({ here: 1 });
+    for (;;) {
+      if (!jobs.length) { await new Promise(r => { on = r; }); on = null; continue; }
+      const sets = jobs.shift();
+      for (const k of sets) { try { while (!(k === 'fx' ? FX.prep() : SETS[k].prep(40))) { if (k === 'fx') light(); await rest(2); } if (k === 'fx') { light(); MODELS.gift('fx/grain', FX.u.uGrain.value); } give({ done: k }); } catch (e) { give({ done: k, no: String(e && e.message || e) }); } }
+      give({ free: 1 });
+    }
+  }
+  // pics: the files whose pictures a set's prep looks into (they are not decoded again for the others)
+  function* twins(text, jobs, n, pics = []) {
+    const queue = jobs.slice(), arg = { three: [...document.scripts].map(s => s.src).filter(s => /\/three[\w.-]*\.js/.test(s)), base: '', tag: {}, pics }, at = pkgUrl('data/net.bin').indexOf('data/net.bin'); arg.base = new URL(pkgUrl('data/net.bin').slice(0, at), document.baseURI).href;
+    const all = (typeof pkgMeta === 'function' && pkgMeta() && pkgMeta().files) || {}; for (const f in all) arg.tag[f] = pkgUrl(f).split(f)[1] || '';
+    for (const j of jobs) for (const k of j) { AW.due.set(k, true); if (k === 'fx') AW.due.set('env', true); }
+    const gone = j => { for (const k of j) { AW.due.delete(k); if (k === 'fx') AW.due.delete('env'); } };
+    for (let i = 0; i < n; i++) {
+      let mine = null; const next = () => { mine = queue.shift() || null; if (mine) tell(mine); else end(); }; let end = () => {};
+      const tell = worker(text, twin, arg, (v, stop) => {
+        end = stop; if (MODELS.log) MODELS.log.push([Math.round(performance.now()), i, v.here ? 'here' : v.free ? 'free' : v.done ? 'done ' + v.done : 'got ' + v.name]); if (v.here || v.free) next(); else if (v.done) { AW.due.delete(v.done); if (v.no) AW.no[v.done] = v.no; } else if (v.no) AW.no[v.name] = v.no; else { if (v.name.startsWith('fx/')) FX.u[v.name === 'fx/env' ? 'uEnv' : 'uGrain'].value = unpack(v.v); else AW.got.set(v.name, v.v); }
+      }, why => { console.warn(KEY + ': a twin was lost (' + why + '); its work is done on the page'); gone(mine || []); if (!--on) queue.splice(0).forEach(gone); });
+      if (tell) on++; yield;
+    }
+    if (!on) AW.due.clear();
+  }
+  let on = 0;
+  const due = k => AW.due.has(k);
+
+  return { open, twins, get twin() { return !!AW.give; }, refused: AW.no, due, away, pack, unpack, end: () => { for (const f of [...AW.crew]) f(); AW.got.clear(); AW.due.clear(); }, beTwin: (pics, give) => { AW.pics = pics; AW.give = give; AW.fx = true; }, gift: (name, v) => AW.give(name, v),
+    lazyFX: v => { AW.fx = v; }, set sender(f) { AW.sender = f; }, set asker(f) { AW.asker = f; }, ask: (o, m) => !AW.asker || AW.asker(o, m), send: (t, r) => { if (!t) return true; if (AW.sender) return AW.sender(t); r.initTexture(t); return true; },
+    get, prep, geo, tex, levels: (n, m) => (file(n).head.meshes[m] || []).length, names: n => Object.keys(file(n).head.meshes), has: (n, m) => !!file(n).head.meshes[m], arr: (n, a) => { const f = file(n), v = f.head.arrays[a]; if (!v) throw new Error(`MODELS: ${n} has no array ${a}`); return view(f, v); }, meta: n => file(n).head.meta, free: n => { const f = files[n]; if (f) f.ab = null; },
+    dispose() { MODELS.end(); for (const k in texs) { const b = texs[k].image; texs[k].dispose(); if (b && b.close) b.close(); delete texs[k]; } for (const k in geos) { geos[k].dispose(); delete geos[k]; } for (const k in files) delete files[k]; } };
+})();
+//#part LENS
+// The page's camera: what a lens adds to the picture, on a page only (a headset is drawn straight). The story draws its scene linear into a
+// target of ours (FX.u.uFin 0); then a shade where things touch, the blur of what is out of focus, a little glow, the film
+// curve, a slight lift, a vignette and a fine grain. Nothing here is needed to read the picture, nothing is made in a headset, and
+// whatever goes wrong the frame is drawn straight. Taken over from All the way in 3 (packages/dive3/src/sets/lens.js), less its air.
+//
+//   LENS.draw(renderer, scene, camera, t, dt)   true: it drew the frame; false: draw it straight (uFin is then 1)
+//   LENS.at (a THREE.Vector3, world), LENS.aperture   where it is focused, and how much blurs (0: all sharp; 0.3 a little, 1 a macro shot)
+//   LENS.after     the groups drawn after the lens, straight to the canvas, over everything (the ruler)
+//   LENS.step      3 full, 2 near things stay sharp, 1 no blur and no shade (glow and grade only), 0 off
+//   LENS.set(n, keep = true)   this device's own choice, the most it may use (kept in this browser unless keep is false)
+//   LENS.auto      false holds the step where it is (pictures, tests); true: steps by the frame rate
+//   LENS.warm(renderer)        one piece of the start a call, true while there is more: for a load step
+//   LENS.tune      how much of each part, 1 as designed; all 0 leaves only the film curve
+//   LENS.fail(why)   LENS.dispose()   LENS.why (what failed last)
+//
+// Method after "Cloud Forest" by Robin Witzner (MIT, src/render/optics.ts: the blur's formula, contact shade by pairs, the glow's and
+// the grade's strengths), written anew; the layers after Jimenez, "Next Generation Post Processing" (2014).
+const LENS = (() => {
+  const MAXPX = 2.35e6, STORE = KEY + '.lens', NAR = 32, FAR = 22;
+  const T = { on: false, w: 0, h: 0, cw: 0, ch: 0, n: 0, spread: 1, step: -1, check: 0, warm: 0, rt: {}, ps: {}, r: null, tri: null, cam: null, noise: null, xr: null, gl: null };
+  const Q = { n: 0, s: 0, low: 0, high: 0, skip: 2.5, up: 1e9, wait: 0 };       // (the quality steps' own clock, all in seconds of drawn frames)
+  const U = {};
+
+  // ------------------------------------------------------------------------------------------------ the shaders --
+  const HEAD = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D;
+uniform sampler2D uPic, uDep, uNoi;
+uniform vec4 uSize, uProj, uCoc;      // px and 1 / px of the scene's target; the lens's own numbers; blur: strength, focus, least, most (px)
+uniform vec2 uOff;
+in vec2 vUv;
+float dist(float d) { return uProj.x / (2.0 * d - 1.0 + uProj.y); }                       // from a depth to the distance along the look
+float coc(float z) { return clamp(uCoc.x * (uCoc.y - z) / max(z, 0.02), uCoc.z, uCoc.w); }
+vec2 noi(vec2 o) { return texelFetch(uNoi, ivec2(mod(gl_FragCoord.xy + o, 128.0)), 0).rg; }
+vec3 clean(vec3 c) { return dot(c, vec3(1.0)) < 1e4 ? clamp(c, 0.0, 16.0) : vec3(0.0); }  // (a bad number in one pixel never spreads)
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+const mat2 GOLD = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
+`;
+  const FS = {
+    // the shade where things touch; alpha: the distance it was worked out for, so that join keeps to edges
+    air: `layout(location = 0) out vec4 o; uniform float uShade;
+float touch(float z) {                                // pairs of depths either side: on a flat face, however it leans, the two cancel
+  if (z > 24.0 || uShade <= 0.0) return 1.0;
+  float sc = 0.5 * uSize.y * uProj.w, rad = clamp(0.15 * sc / z, 3.0, 0.045 * uSize.y), a = noi(vec2(37.0, 11.0)).g * 6.2831853, occ = 0.0;
+  vec2 dir = vec2(cos(a), sin(a));
+  for (int i = 0; i < 10; i++) {
+    float r = rad * (0.06 + 0.1 * float(i));
+    vec2 f = dir * uSize.zw * r;
+    float p = z - dist(texture(uDep, vUv + f).r), m = z - dist(texture(uDep, vUv - f).r), h = r * z / sc + 1e-4;
+    occ += max(clamp(p / h, -1.0, 1.0) + clamp(m / h, -1.0, 1.0) - 0.16, 0.0) * (1.0 - smoothstep(0.06, 0.36, max(abs(p), abs(m))));
+    dir = GOLD * dir;
+  }
+  return 1.0 - uShade * min(occ * 0.05, 0.45);
+}
+void main() {
+  float z = dist(texelFetch(uDep, ivec2(gl_FragCoord.xy * 3.0), 0).r);
+  o = vec4(0.0, 0.0, touch(z), z);
+}`,
+    // the small picture laid over the full one
+    join: `layout(location = 0) out vec4 o; uniform sampler2D uAirT;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 c = clean(texelFetch(uPic, p, 0).rgb);
+  float z = dist(texelFetch(uDep, p, 0).r);
+  {                                                   // nine places of the small picture, those at this distance only
+    vec2 s = vec2(textureSize(uAirT, 0)), q = gl_FragCoord.xy / 3.0; ivec2 m = ivec2(s) - 1; vec3 sum = vec3(0.0); float all = 1e-6;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      ivec2 i = ivec2(q) + ivec2(x, y); vec2 e = max(1.5 - abs(vec2(i) + 0.5 - q), 0.0); vec4 v = texelFetch(uAirT, clamp(i, ivec2(0), m), 0);
+      float w = e.x * e.y / (0.03 + abs(v.a - z) / z); sum += v.xyz * w; all += w;
+    }
+    c *= sum.z / all;
+  }
+  o = vec4(c, coc(z));
+}`,
+    // half size: each of the four pixels goes to the far, the near and the behind picture by its weight, with the alpha that
+    // undoes it. A pixel beside something nearer goes with that: multisampling has mixed the two (or hairs would break into dashes)
+    split: `layout(location = 0) out vec4 oFar; layout(location = 1) out vec4 oNear; layout(location = 2) out vec4 oCoc; layout(location = 3) out vec4 oBack;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * 2 - 1, m = ivec2(uSize.xy) - 1; vec4 s[16];
+  for (int i = 0; i < 16; i++) s[i] = texelFetch(uPic, clamp(b + ivec2(i & 3, i >> 2), ivec2(0), m), 0);
+  oFar = oNear = oCoc = oBack = vec4(0.0);
+  for (int k = 0; k < 4; k++) {
+    int i = 5 + (k & 1) + 4 * (k >> 1); vec4 c = s[i];
+    float hi = max(max(max(s[i - 5].a, s[i - 4].a), max(s[i - 3].a, s[i - 1].a)), max(max(s[i + 1].a, s[i + 3].a), max(s[i + 4].a, s[i + 5].a)));
+    float e = mix(c.a, hi, smoothstep(1.0, 2.5, hi - c.a)), f = smoothstep(0.4, 1.6, -e), g = max(hi, c.a), n = smoothstep(0.6, 2.8, g), a = 1.0 - smoothstep(1.5, 3.0, g);
+    oFar += vec4(c.rgb, 1.0) * f; oNear += vec4(c.rgb, 1.0) * n; oCoc += vec4(-e * f, g * n, g * g * n, 0.0); oBack += vec4(c.rgb, 1.0) * a;
+  }
+  oFar *= 0.25; oNear *= 0.25; oCoc *= 0.25; oBack *= 0.25;
+}`,
+    // half size: the disc of each. far: the average of the far places whose own disc reaches here. near: each place's light
+    // spread over its own disc, so alpha is how much of the view it covers (the nearest things there only: a near ground under a
+    // nearer ball goes under it). under: what shows through that edge, from around it
+    gather: `layout(location = 0) out vec4 oFar; layout(location = 1) out vec4 oNear; layout(location = 2) out vec4 oUnder;
+uniform sampler2D uFar, uNear, uCc, uBack; uniform float uNearOn;
+void main() {
+  vec2 px = 2.0 * uSize.zw; ivec2 q = ivec2(gl_FragCoord.xy); vec2 uv = gl_FragCoord.xy * px;
+  float turn = noi(vec2(71.0, 3.0)).r * 0.5; vec2 dir = vec2(cos(turn), sin(turn));
+  oFar = oNear = oUnder = vec4(0.0);
+  vec4 fw = textureLod(uFar, uv, 3.0); float rf = 0.0;
+  if (fw.a > 0.001) {
+    vec4 f0 = texelFetch(uFar, q, 0); rf = mix(textureLod(uCc, uv, 3.0).r / fw.a, texelFetch(uCc, q, 0).r / max(f0.a, 1e-3), smoothstep(0.0, 0.5, f0.a));
+    float foot = max(rf * ${Math.sqrt(Math.PI / FAR).toFixed(4)}, 1.0), lod = max(log2(foot * 0.5) + 0.25, 0.0), has = 0.0; vec2 d = dir;
+    for (int i = 0; i < ${FAR}; i++) {
+      float r = rf * sqrt((float(i) + 0.5) / ${FAR}.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uFar, u, lod); has += s.a;
+      if (s.a > 0.0) oFar += s * smoothstep(r - 0.6 * foot - 0.5, r + 0.4 * foot, textureLod(uCc, u, lod).r / s.a);
+      d = GOLD * d;
+    }
+    oFar = oFar.a > 1e-3 ? vec4(oFar.rgb / oFar.a, 1.0) : vec4(fw.rgb / fw.a, 1.0);
+    oFar *= smoothstep(0.02, 0.15, has / ${FAR}.0);   // (behind a close comb of hairs there is next to nothing to go by: left sharp, not guessed)
+  }
+  if (uNearOn < 0.5) return;
+  float rn = 0.0, top = 0.0;                          // the largest near disc that may reach here; top comes in softly, or its squares would show
+  for (int i = 0; i < 5; i++) { vec2 e = i == 0 ? vec2(0.0) : vec2(i < 3 ? -16.0 : 16.0, (i & 1) == 0 ? -16.0 : 16.0); vec4 c = textureLod(uCc, uv + e * px, 4.0); if (c.g > 1e-4) { rn = max(rn, c.b / c.g); top = max(top, c.b / c.g * smoothstep(0.0, 0.3, c.g)); } }
+  if (rn <= 0.0) return;
+  rn = min(rn * 1.15 + 1.0, uCoc.w);
+  // under: a place that is itself not of the nearest things keeps its own light, spread over its own disc, and goes over
+  // to what lies round about as the edge covers it; one that is takes that alone. So both sides of an outline meet
+  vec4 n0 = texelFetch(uNear, q, 0), own = texelFetch(uBack, q, 0), un = vec4(0.0); own.rgb = mix(own.rgb, oFar.rgb / max(oFar.a, 1e-3) * own.a, smoothstep(0.6, 2.8, rf) * oFar.a);
+  float c0 = texelFetch(uCc, q, 0).g / max(n0.a, 1e-3);
+  if (n0.a > 0.01 && c0 < 0.65 * top) {
+    float foot = max(c0 * 0.56, 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0); vec2 d = dir;
+    for (int i = 0; i < 10; i++) {
+      float r = c0 * sqrt((float(i) + 0.5) / 10.0); vec2 u = uv + d * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); d = GOLD * d;
+      if (s.a > 0.0) { float c = textureLod(uCc, u, lod).g / s.a; own += s * (smoothstep(r - 0.5 * foot, r + 0.5 * foot, c) * (1.0 - smoothstep(0.35 * top, 0.65 * top, c))); }
+    }
+  }
+  for (int i = 0; i < ${NAR}; i++) {
+    float x = (float(i) + 0.5) / ${NAR}.0, r = rn * pow(x, 0.7), da = 1.4 * pow(x, 0.4) / ${NAR}.0, foot = max(rn * sqrt(3.14159 * da), 1.0), lod = max(log2(foot * 0.5) + 0.5, 0.0), by = 1.1 - r / rn;
+    vec2 u = uv + dir * uSize.zw * r; vec4 s = textureLod(uNear, u, lod); un += textureLod(uBack, u, lod) * by;
+    if (s.a > 0.0) {
+      float c = max(textureLod(uCc, u, lod).g / s.a, 1.0), on = smoothstep(r - 0.5 * foot, r + 0.5 * foot, c), front = smoothstep(0.35 * top, 0.65 * top, c);
+      oNear += s * (front * on * da * rn * rn / (c * c)); un += s * ((1.0 - front) * by);
+    }
+    dir = GOLD * dir;
+  }
+  oNear *= 1.06; if (oNear.a > 1.0) oNear /= oNear.a;
+  float mine = min(own.a * 2.0, 1.0), k = max(1.0 - mine, smoothstep(0.12, 0.48, oNear.a)) * smoothstep(0.0, 0.6, un.a);
+  if (mine + k > 0.0) oUnder = vec4(mix(own.rgb / max(own.a, 1e-3), un.rgb / max(un.a, 1e-3), k), 1.0) * max(mine, k);
+}`,
+    // the glow on its way down: thirteen places, so a small light never jumps from one square to the next. The first time only
+    // what is brighter than a lit surface goes in (a surface's own glow is a veil: the curve is steep near black), and
+    // single bright pixels count less (no sparks)
+    down: `layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec4 uStep;
+vec4 tap(vec2 e) {
+  vec3 c = clean(textureLod(uSrc, vUv + e * uStep.xy, 0.0).rgb);
+  if (uStep.z > 0.5) { float l = max(c.r, max(c.g, c.b)); l *= l * l; c *= l / (l + 1.0); }
+  return vec4(c, 1.0);
+}
+vec4 box(vec4 a, vec4 b, vec4 c, vec4 d, float w) { vec4 s = (a + b + c + d) * 0.25; return s * (w * (uStep.z > 0.5 ? 1.0 / (1.0 + 0.3 * luma(s.rgb)) : 1.0)); }
+void main() {
+  vec4 m = tap(vec2(0.0)), a = tap(vec2(-2.0, -2.0)), b = tap(vec2(0.0, -2.0)), c = tap(vec2(2.0, -2.0)), d = tap(vec2(-2.0, 0.0)), e = tap(vec2(2.0, 0.0)),
+    f = tap(vec2(-2.0, 2.0)), g = tap(vec2(0.0, 2.0)), h = tap(vec2(2.0, 2.0)), i = tap(vec2(-1.0, -1.0)), j = tap(vec2(1.0, -1.0)), k = tap(vec2(-1.0, 1.0)), l = tap(vec2(1.0, 1.0));
+  vec4 s = box(i, j, k, l, 0.5) + box(a, b, d, m, 0.125) + box(b, c, m, e, 0.125) + box(d, m, f, g, 0.125) + box(m, e, g, h, 0.125);
+  o = vec4(s.rgb / s.a, 1.0);
+}`,
+    rise: `layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec4 uStep;
+void main() {
+  vec3 s = vec3(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += textureLod(uSrc, vUv + vec2(x, y) * uStep.xy, 0.0).rgb * float((2 - abs(x)) * (2 - abs(y)));
+  o = vec4(s / 16.0, uStep.w);                        // (blended over the level below by this alpha)
+}`,
+    finish: `layout(location = 0) out vec4 o; uniform sampler2D uFarG, uNearG, uUnder, uGlowT; uniform vec4 uHow, uLook; uniform vec3 uGrain;
+vec3 d3Curve(vec3 c) { vec3 q = 6.2 * c; return c * (q + 0.5) / (c * (q + 1.7) + 0.06); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), m = ivec2(uSize.xy) - 1; vec4 C = texelFetch(uPic, p, 0); vec3 col = clean(C.rgb);
+  if (uHow.x > 0.5) {
+    float c = C.a, w = abs(c); vec3 B = col;
+    vec4 n[4]; n[0] = texelFetch(uPic, clamp(p + ivec2(1, 0), ivec2(0), m), 0); n[1] = texelFetch(uPic, clamp(p - ivec2(1, 0), ivec2(0), m), 0);
+    n[2] = texelFetch(uPic, clamp(p + ivec2(0, 1), ivec2(0), m), 0); n[3] = texelFetch(uPic, clamp(p - ivec2(0, 1), ivec2(0), m), 0);
+    float hi = max(max(max(n[0].a, n[1].a), max(n[2].a, n[3].a)), c);
+    if (c < -0.6) { vec4 f = texture(uFarG, vUv); if (f.a > 0.01) B = mix(B, f.rgb / f.a, smoothstep(0.6, 2.8, w) * smoothstep(0.02, 0.3, f.a)); }
+    float e = hi - c;
+    if (c < -1.0 && e > 1.0 && hi > -2.5) {                      // an edge before a blurred ground: multisampling mixed the two; keep the edge's share
+      vec4 F = vec4(0.0), S = vec4(0.0);              // F: the edge's colour; S: the ground's, on the side away from it
+      for (int i = 0; i < 4; i++) { float k = smoothstep(0.4, 0.8, (n[i].a - c) / e), a = smoothstep(0.4, 0.8, (n[i ^ 1].a - c) / e); F += vec4(n[i].rgb, 1.0) * k; S += vec4(n[i ^ 1].rgb, 1.0) * (k * (1.0 - a)); }
+      if (F.a > 0.01) {
+        F.rgb /= F.a; vec3 g = S.a > 0.3 ? S.rgb / S.a : B, x = F.rgb - g; float a = clamp(dot(col - g, x) / max(dot(x, x), 1e-5), 0.0, 1.0);
+        B = mix(B, F.rgb, a * smoothstep(1.0, 2.0, e) * smoothstep(-2.5, -1.0, hi));
+      }
+    }
+    if (uHow.y > 0.5) {
+      vec4 N = texture(uNearG, vUv);
+      vec4 b = texture(uUnder, vUv);                  // under the edge both sides fade to the same, or the thing's own outline would show
+      vec4 g = b + vec4(N.rgb, N.a) * (1.0 - b.a);   // (deep inside, where nothing else reaches: its own colour)
+      float h = smoothstep(0.6, 2.8, hi), A = min(N.a, 1.0);     // h: how much of this place itself went to the near picture
+      if (g.a > 1e-3) B = mix(B, g.rgb / g.a, max(max(h - A, 0.0) / (1.001 - A) * min(g.a * 4.0, 1.0), smoothstep(0.12, 0.48, (A - h) / (1.001 - h)) * b.a));
+      B = N.rgb + (1.0 - min(N.a, 1.0)) * B;
+    }
+    col = B;
+  }
+  vec3 g = texture(uGlowT, vUv).rgb;
+  col += 0.1 * g * uLook.x;
+  vec2 v = vUv - 0.5; col *= 1.0 + (0.03 - 0.72 * dot(v, v)) * uLook.y;
+  col = d3Curve(col);
+  col = mix(col, col * vec3(0.99, 0.993, 0.975) + vec3(0.008, 0.0115, 0.0165), uLook.z);
+  if (uHow.z > 0.5) { vec2 a = noi(uGrain.xy); col += (a.x + a.y - 1.0) / 255.0 + (a.x - 0.5) * uGrain.z * (0.55 + 1.8 * col * (1.0 - col)); }
+  o = vec4(col, 1.0);
+}`,
+    // larger than the scene's target: a cubic that keeps edges, on finished colours so that no highlight rings
+    up: `layout(location = 0) out vec4 o; uniform sampler2D uSrc; uniform vec3 uGrain;
+void main() {
+  vec2 s = uSize.xy, p = vUv * s, c = floor(p - 0.5) + 0.5, f = p - c;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), wm = w1 + w2;
+  vec2 a = (c - 1.0) / s, b = (c + w2 / wm) / s, d = (c + 2.0) / s; vec4 k = vec4(0.0);
+  k += vec4(texture(uSrc, vec2(b.x, a.y)).rgb, 1.0) * wm.x * w0.y; k += vec4(texture(uSrc, vec2(a.x, b.y)).rgb, 1.0) * w0.x * wm.y;
+  k += vec4(texture(uSrc, b).rgb, 1.0) * wm.x * wm.y; k += vec4(texture(uSrc, vec2(d.x, b.y)).rgb, 1.0) * w3.x * wm.y; k += vec4(texture(uSrc, vec2(b.x, d.y)).rgb, 1.0) * wm.x * w3.y;
+  vec3 col = clamp(k.rgb / k.a, 0.0, 1.0);
+  vec2 n = noi(uGrain.xy); col += (n.x + n.y - 1.0) / 255.0 + (n.x - 0.5) * uGrain.z * (0.55 + 1.8 * col * (1.0 - col));
+  o = vec4(col, 1.0);
+}`,
+  };
+  const VS = 'out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const NAMES = Object.keys(FS);
+
+  // ------------------------------------------------------------------------------------------ made once, at first use --
+  const seeded = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // two pictures of blue noise, 128 x 128: even at every size, with no clumps (white noise less its own blur, ranked, five times)
+  function blue() {
+    const n = 128, N = n * n, d = new Uint8Array(4 * N), r = seeded(9241), K = [0.36, 0.23, 0.07, 0.02];
+    let a = new Float32Array(N), b = new Float32Array(N); const o = new Uint32Array(N);
+    for (let c = 0; c < 2; c++) {
+      for (let i = 0; i < N; i++) a[i] = r();
+      for (let k = 0; k < 5; k++) {
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let e = -3; e <= 3; e++) s += K[Math.abs(e)] * a[y * n + ((x + e) & 127)]; b[y * n + x] = s; }
+        for (let i = 0; i < N; i++) o[i] = i;
+        const h = new Float32Array(N);
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let e = -3; e <= 3; e++) s += K[Math.abs(e)] * b[((y + e) & 127) * n + x]; h[y * n + x] = a[y * n + x] - s; }
+        o.sort((i, j) => h[i] - h[j]); for (let i = 0; i < N; i++) a[o[i]] = (i + 0.5) / N;
+      }
+      for (let i = 0; i < N; i++) d[4 * i + c] = a[i] * 256;
+    }
+    for (let i = 0; i < N; i++) d[4 * i + 3] = 255;
+    const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; return t;
+  }
+  const PASS = {   // each pass's own uniforms beside HEAD's
+    air: ['uShade'], join: ['uAirT'], split: [], gather: ['uFar', 'uNear', 'uCc', 'uBack', 'uNearOn'],
+    down: ['uSrc', 'uStep'], rise: ['uSrc', 'uStep'], finish: ['uFarG', 'uNearG', 'uUnder', 'uGlowT', 'uHow', 'uLook', 'uGrain'], up: ['uSrc', 'uGrain'],
+  };
+  function uniforms() {
+    const v = (n, x) => { U[n] = { value: x }; };
+    for (const n of ['uPic', 'uDep', 'uNoi', 'uAirT', 'uFar', 'uNear', 'uCc', 'uFarG', 'uNearG', 'uBack', 'uUnder', 'uGlowT', 'uSrc']) v(n, null);
+    for (const n of ['uSize', 'uProj', 'uCoc', 'uStep', 'uHow', 'uLook']) v(n, new THREE.Vector4());
+    for (const n of ['uGrain']) v(n, new THREE.Vector3());
+    v('uOff', new THREE.Vector2()); v('uShade', 0); v('uNearOn', 0);
+  }
+  function material(k) {
+    const u = {}; for (const n of ['uPic', 'uDep', 'uNoi', 'uSize', 'uProj', 'uCoc', 'uOff'].concat(PASS[k])) u[n] = U[n];
+    return new THREE.ShaderMaterial(Object.assign({ name: 'lens.' + k, glslVersion: THREE.GLSL3, uniforms: u, vertexShader: VS, fragmentShader: HEAD + FS[k], depthTest: false, depthWrite: false, toneMapped: false },
+      k === 'rise' ? { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : { blending: THREE.NoBlending }));
+  }
+  const _s = new THREE.Vector2(), _v = new THREE.Vector3(), _cc = new THREE.Color(), _cl = new THREE.Color();
+
+  // one piece of the start a call: the noise, then a program at a time, compiled and asked whether it links
+  function warm(r) {
+    if (T.warm > NAMES.length) return false;
+    if (!T.warm) {
+      if (!T.on) { uniforms(); T.on = true; }
+      T.gl = r.getContext();
+      if (!r.extensions.has('EXT_color_buffer_float') && !r.extensions.has('EXT_color_buffer_half_float')) throw Error('no half-float targets');
+      T.tri = new THREE.BufferGeometry(); T.tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      T.cam = new THREE.Camera(); T.noise = blue(); U.uNoi.value = T.noise;
+      T.xr = () => sleep(); r.xr.addEventListener('sessionstart', T.xr); T.r = r;   // (a headset session: every target freed at once)
+    } else {
+      const k = NAMES[T.warm - 1], m = new THREE.Mesh(T.tri, material(k)); m.frustumCulled = false; m.matrixAutoUpdate = false; T.ps[k] = m;
+      r.compile(m, T.cam);
+      const p = CARD.prog(r, m.material);
+      if (!p || !T.gl.getProgramParameter(p.program, T.gl.LINK_STATUS)) throw Error('its shader "' + k + '" does not compile');
+    }
+    T.warm++; return true;
+  }
+  const target = (w, h, o) => new THREE.WebGLRenderTarget(w, h, Object.assign({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }, o));
+  const MIP = { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
+  // the targets this step needs, at this size; made or freed as the step changes (the first check follows)
+  function need(k, on, w, h, o) {
+    const R = T.rt;
+    if (!on) { if (R[k]) { free(R[k]); R[k] = null; } return; }
+    if (R[k]) { if (R[k].width !== w || R[k].height !== h) { R[k].setSize(w, h); T.check = 1; } return; }
+    if (k === 'scene') { o = Object.assign({ depthBuffer: true, samples: Math.min(4, T.r.capabilities.maxSamples) }, o); o.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); }
+    R[k] = target(w, h, o); T.check = 1;
+  }
+  function free(rt) { if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); }
+  function size(cw, ch, step) {
+    const k = Math.min(1, Math.sqrt(MAXPX / (cw * ch))), w = Math.max(8, Math.round(cw * k)), h = Math.max(8, Math.round(ch * k)), hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
+    T.w = w; T.h = h; T.cw = cw; T.ch = ch;
+    need('scene', true, w, h); need('join', step > 1, w, h); need('air', step > 1, Math.ceil(w / 3), Math.ceil(h / 3), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    need('split', step > 1, hw, hh, Object.assign({ count: 4 }, MIP)); need('gather', step > 1, hw, hh, { count: 3 });
+    need('out', w !== cw || h !== ch, w, h);
+    const n = Math.max(3, Math.min(7, Math.round(Math.log2(h / 17)))); T.spread = Math.min(1.35, h / (17 << n));   // (the glow's widest ring: the same share of the picture at any size)
+    for (let i = 0, x = hw, y = hh; i < 7; i++, x = Math.max(2, Math.ceil(x / 2)), y = Math.max(2, Math.ceil(y / 2))) need('g' + i, i < n, x, y);
+    T.n = n;
+  }
+
+  // --------------------------------------------------------------------------------------------------- a frame --
+  const cast = (r, k, to) => {
+    r.setRenderTarget(to);
+    if (T.check && to && T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER) !== T.gl.FRAMEBUFFER_COMPLETE) throw Error('its target for "' + k + '" is not complete');
+    r.render(T.ps[k], T.cam);
+  };
+  // the finished colour whose curve is y, back to linear (the clear colour is a finished one)
+  const undo = y => { y = Math.min(y, 0.999); const a = 6.2 * (1 - y), b = 0.5 - 1.7 * y; return (-b + Math.sqrt(b * b + 0.24 * a * y)) / (2 * a); };
+  const frac = x => x - Math.floor(x);
+  const after = [];
+  function passes(r, scene, cam, t, step) {
+    const R = T.rt, P = cam.projectionMatrix.elements, tn = LENS.tune, w = T.w, h = T.h, S = U.uStep.value;
+    // the scene, linear, without what is drawn after the lens
+    const ca = r.getClearAlpha(); r.getClearColor(_cc); _cl.setRGB(undo(_cc.r), undo(_cc.g), undo(_cc.b)); r.setClearColor(_cl, 1);
+    try {
+      r.autoClear = true; r.setRenderTarget(R.scene);
+      if (T.check && T.gl.checkFramebufferStatus(T.gl.FRAMEBUFFER) !== T.gl.FRAMEBUFFER_COMPLETE) throw Error('its target for the scene is not complete');
+      for (const o of after) o.visible = false; r.render(scene, cam);
+    } finally { r.setClearColor(_cc, ca); for (const o of after) o.visible = true; }
+    r.info.autoReset = false; r.autoClear = false;     // (info keeps the story's own counts: the lens's few draws are taken off again)
+    const I = r.info.render, calls = I.calls, tris = I.triangles, pts = I.points, lns = I.lines;
+    // the lens: focused where the story looks, along the look
+    const f = Math.max(0.1, -_v.copy(LENS.at).applyMatrix4(cam.matrixWorldInverse).z), ap = LENS.aperture * tn.blur;
+    U.uSize.value.set(w, h, 1 / w, 1 / h); U.uProj.value.set(P[14], P[10], P[0], P[5]); U.uOff.value.set(P[8], P[9]);
+    U.uCoc.value.set(0.034 * ap * h, f, -0.016 * h, 0.032 * h);
+    U.uDep.value = R.scene.depthTexture; U.uPic.value = R.scene.texture;
+    const blur = step > 1 && ap > 0.004;
+    if (step > 1) {
+      U.uShade.value = tn.shade * (1 - FX.u.uJoin.value);
+      cast(r, 'air', R.air); U.uAirT.value = R.air.texture;
+      cast(r, 'join', R.join); U.uPic.value = R.join.texture;
+      if (blur) {
+        cast(r, 'split', R.split); const X = R.split.textures; U.uFar.value = X[0]; U.uNear.value = X[1]; U.uCc.value = X[2]; U.uBack.value = X[3];
+        U.uNearOn.value = step > 2 ? 1 : 0;
+        cast(r, 'gather', R.gather); U.uFarG.value = R.gather.textures[0]; U.uNearG.value = R.gather.textures[1]; U.uUnder.value = R.gather.textures[2];
+      }
+    }
+    // the glow: down to a few pixels, and up again, each level a share of the next wider one
+    let from = U.uPic.value, fw = w, fh = h;
+    for (let i = 0; i < T.n; i++) { const g = R['g' + i]; U.uSrc.value = from; S.set(1 / fw, 1 / fh, i ? 0 : 1, 0); cast(r, 'down', g); from = g.texture; fw = g.width; fh = g.height; }
+    for (let i = T.n - 2; i >= 0; i--) { const g = R['g' + (i + 1)]; U.uSrc.value = g.texture; S.set(T.spread / g.width, T.spread / g.height, 0, i ? 0.7 : 0.9); cast(r, 'rise', R['g' + i]); }
+    U.uGlowT.value = R.g0.texture;
+    // together, and to the canvas; the grain changes five times a second of the story
+    const k = Math.floor(t * 5), last = !R.out;
+    U.uHow.value.set(blur ? 1 : 0, blur && step > 2 ? 1 : 0, last ? tn.grain : 0, 0); U.uLook.value.set(tn.glow, tn.vignette, tn.grade, 0);
+    U.uGrain.value.set(Math.floor(frac(k * 0.7548777) * 128), Math.floor(frac(k * 0.5698403) * 128), 0.012 * tn.grain);
+    cast(r, 'finish', last ? null : R.out);
+    if (!last) { U.uSrc.value = R.out.texture; cast(r, 'up', null); }
+    if (T.check) tile(r, scene, cam);
+    I.calls = calls; I.triangles = tris; I.points = pts; I.lines = lns;
+    if (after.length) { r.clearDepth(); for (const o of after) r.render(o, cam); }   // (the ruler, straight to the canvas, over everything)
+  }
+  // new targets: the middle of the canvas read back once. Black, where the frame drawn straight is not: the lens failed
+  const _px = new Uint8Array(4 * 256);
+  function middle() {
+    const g = T.gl; g.readPixels((g.drawingBufferWidth >> 1) - 8, (g.drawingBufferHeight >> 1) - 8, 16, 16, g.RGBA, g.UNSIGNED_BYTE, _px);
+    let m = 0; for (let i = 0; i < 1024; i++) if ((i & 3) !== 3 && _px[i] > m) m = _px[i]; return m;
+  }
+  function tile(r, scene, cam) {
+    const m = middle(), e = T.gl.getError(); if (e) throw Error('the graphics card answered with error ' + e);
+    if (m < 16) {
+      const u = FX.u.uFin.value; FX.u.uFin.value = 1; r.setRenderTarget(null); r.autoClear = true; r.render(scene, cam); r.autoClear = false; FX.u.uFin.value = u;
+      if (middle() > 2 * m + 12) throw Error('its picture is black');
+      cast(r, T.rt.out ? 'up' : 'finish', null);
+    }
+    T.check = 0;
+  }
+  function draw(r, scene, cam, t, dt) {
+    if (r.xr.isPresenting) return false;
+    const U0 = FX.u.uFin, step = LENS.step;
+    // (a step changed between FX.frame and here, or the canvas is not where the frame goes: this one frame straight)
+    if (!(step > 0) || U0.value > 0.5 || r.getRenderTarget()) { U0.value = 1; if (!(step > 0)) pace(dt); return false; }
+    const G = r.getContext(); if (G.isContextLost()) { fail('the graphics card took its context back'); return false; }
+    const auto0 = r.autoClear, reset0 = r.info.autoReset;
+    let ok = false, why = '';
+    try {
+      if (T.warm <= NAMES.length) { while (G.getError() && !G.isContextLost()); while (warm(r)); }
+      r.getDrawingBufferSize(_s); if (T.step !== step || T.cw !== _s.x || T.ch !== _s.y) { size(_s.x, _s.y, step); T.step = step; }
+      if (T.check) while (G.getError() && !G.isContextLost());   // (what others left behind is not the lens's)
+      after.length = 0; for (const o of LENS.after) if (o.visible) after.push(o); passes(r, scene, cam, t, step);
+      ok = !G.isContextLost(); if (!ok) why = 'the graphics card took its context back';
+    } catch (e) { why = String(e && e.message || e); }
+    r.setRenderTarget(null); r.autoClear = auto0; r.info.autoReset = reset0;
+    if (!ok) { fail(why); return false; }
+    pace(dt); return true;
+  }
+
+  // ------------------------------------------------------------------------------------ steps, failure and the end --
+  // under 42 frames a second for 2.1 s: a step down; over 56 for 6.4 s: one up, never over the device's own choice. A step
+  // that fell back within 6 s is not tried again for 42 s. Only drawn frames count (pageIdle's quiet ones never come here)
+  function pace(dt) {
+    if (!LENS.auto || !(dt > 0) || !LENS.top) return;
+    dt = Math.min(dt, 0.25); Q.up += dt; if (Q.wait > 0) Q.wait -= dt;   // (one long pause is no slow machine)
+    if (Q.skip > 0) { Q.skip -= dt; return; }          // (the first seconds, and those after a change, say nothing)
+    Q.n++; Q.s += dt; if (Q.s < 0.7) return;
+    const f = Q.n / Q.s; Q.low = f < 42 ? Q.low + Q.s : 0; Q.high = f > 56 ? Q.high + Q.s : 0; Q.n = Q.s = 0;
+    if (Q.low >= 2.1 && LENS.step > 0) { if (Q.up < 6) Q.wait = 42; go(LENS.step - 1); }
+    else if (Q.high >= 6.4 && LENS.step < LENS.top && Q.wait <= 0) { go(LENS.step + 1); Q.up = 0; }
+  }
+  function go(n) { LENS.step = n; Q.n = Q.s = Q.low = Q.high = 0; Q.skip = 0.5; if (!n) sleep(); }
+  const sleep = () => {                               // the targets go, the programs stay
+    for (const k in T.rt) if (T.rt[k]) { free(T.rt[k]); T.rt[k] = null; }
+    for (const k in U) if (U[k].value && U[k].value.isTexture && k !== 'uNoi') U[k].value = null;
+    T.step = -1;
+  };
+  function dispose() {
+    sleep(); for (const k in T.ps) { T.ps[k].material.dispose(); delete T.ps[k]; }
+    if (T.tri) T.tri.dispose(); if (T.noise) T.noise.dispose();
+    if (T.xr) T.r.xr.removeEventListener('sessionstart', T.xr);
+    if (T.on) U.uNoi.value = null;
+    T.tri = T.noise = T.xr = T.gl = T.r = T.cam = null; T.warm = 0; T.check = 0;
+  }
+  function fail(why) {
+    LENS.why = why; LENS.step = LENS.top = 0; if (typeof FX !== 'undefined') FX.u.uFin.value = 1;
+    try { dispose(); } catch (e) { /* (a lost context: nothing left to free) */ }
+    console.warn('The page\'s lens is off: ' + why + '. The picture is drawn without it.');
+  }
+  // off without asking: in a headset's browser, on three.js r128 (a developer's choice), on small touch screens
+  const may = () => !(THREE.COMPAT && THREE.COMPAT.rev < 150) && !(typeof navigator !== 'undefined' && /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent)) &&
+    !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && innerWidth < 900);
+  function set(n, keep = true) {
+    n = Math.max(0, Math.min(3, Math.round(+n) || 0));
+    if (keep) try { localStorage.setItem(STORE, n); } catch (e) { /* (a private window: this visit only) */ }
+    LENS.top = LENS.can ? n : 0; Q.up = 1e9; Q.wait = 0; go(LENS.top);
+  }
+  let first = 3; try { const s = localStorage.getItem(STORE); if (/^[0-3]$/.test(s)) first = +s; } catch (e) { /* (storage blocked) */ }
+  const can = typeof THREE !== 'undefined' && may(); if (!can) first = 0;
+  const LENS = { step: first, top: first, can, auto: true, at: new THREE.Vector3(), aperture: 0, after: [], why: '', tune: { blur: 1, glow: 1, shade: 1, vignette: 1, grade: 1, grain: 1 }, draw, set, fail, dispose,
+    warm: r => { if (!LENS.step || r.xr.isPresenting) return false; try { return warm(r); } catch (e) { fail(String(e && e.message || e)); return false; } }, FS };
+  return LENS;
+})();

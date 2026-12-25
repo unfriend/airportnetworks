@@ -774,7 +774,8 @@ group('headset settings', { timeout: 1500 }, async () => { if (!((BLOCK || !ONLY
 // said as not run. (7 December 2026) The globe's land is a file of its own, globe-land.js (tools/engine/pack.mjs's AWAY):
 // the start page fetches it not, airports fetches it once beside engine.js, the page finds the same stories needing it as
 // Node does (pack.mjs's awayFor, every story), an engine story without the globe (the tutorial) never fetches it, and one
-// that did not come is said as a failed load of the globe story and asked for again at once. (The declared hook, the
+// that did not come is said as a failed load of the globe story and asked for again at once; and (25 December 2026) the same of
+// the film layer, film-layer.js, which airports does not fetch and only the film stories name. (The declared hook, the
 // modularity review's row 7) airports' info is the engine's (v 1), ppicell's the shell's seam (legacyInfo, v 0); on each
 // building() is false once loaded and follows GL.jobPend set and put back by hand (PRIME's queue likewise on endo and
 // drawlab, the stories of each path that take PRIME), every member is the peek it stands
@@ -802,12 +803,14 @@ block('engine', async () => {
       const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
       if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });   // (HOST is the page's const, never self.HOST)
       const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
+      const askedFilm = pg => (pg || ep).evaluate(() => performance.getEntriesByType('resource').filter(e => /\/film-layer\.js(\?|$)/.test(e.name)).length);
       const askedLand = pg => (pg || ep).evaluate(() => performance.getEntriesByType('resource').filter(e => /\/globe-land\.js(\?|$)/.test(e.name)).length);
       // 1. a story without engine: engine.js neither loaded nor fetched
       const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine }), PLAIN);
       if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. ${PLAIN || 'the start page'} (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
       if (one.plain !== undefined || one.air !== 1) out.push(`1. the index entries' engine: ${PLAIN || '(none)'} ${one.plain}, airports ${one.air} (want none and 1)`);
       if (one.loaded.includes('globeLand') || (await askedLand())) out.push(`1. ${PLAIN || 'the start page'} fetched globe-land.js ${await askedLand()} times`);
+      if (one.loaded.includes('filmLayer') || (await askedFilm())) out.push(`1. ${PLAIN || 'the start page'} fetched film-layer.js ${await askedFilm()} times`);
       console.log(`  engine: step 1 opened ${PLAIN ? PLAIN + ', a story without engine' : 'the start page: no story is left without engine'}`);
       // 2. airports: engine.js loaded, the Blob the loader ran is the whole program
       await ep.evaluate(() => {
@@ -838,13 +841,18 @@ block('engine', async () => {
       if (!two.revoked) out.push('2. the program\'s Blob URL was not revoked after the load');
       const landN = await askedLand();
       if (JSON.stringify(two.away) !== '["globeLand"]' || !two.land || !two.loaded.includes('globeLand') || landN !== 1) out.push(`2. the globe's land: airports names ${JSON.stringify(two.away)}, its parts joined ${two.land}, loaded ${JSON.stringify(two.loaded)}, globe-land.js fetched ${landN} times (want ["globeLand"], true, loaded, once)`);
+      if (two.loaded.includes('filmLayer') || (await askedFilm())) out.push(`2. airports, no film story, fetched film-layer.js ${await askedFilm()} times`);
       console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
       // 2b. every other story in the form (the index's engine entries): its main.js, as the page fetches it, put together
       // by this page's engine.js is the whole program its build writes in Node (opening each is check.mjs --load's)
       const late = (IDX.packages || IDX).filter(o => o && o.engine && o.key !== 'airports').map(o => o.key), wants = {};
       for (const k of late) wants[k] = fpOf(execFileSync(process.execPath, [path.join(ROOT, 'packages', k, 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }));
       const awayWant = {}, globes = [];
-      for (const k of late) { awayWant[k] = awayFor(fs.readFileSync(path.join(ROOT, 'packages', k, 'main.js'), 'utf8')); if (awayWant[k].length) globes.push(k); }
+      for (const k of late) { awayWant[k] = awayFor(fs.readFileSync(path.join(ROOT, 'packages', k, 'main.js'), 'utf8')); if (awayWant[k].includes('globeLand')) globes.push(k); }
+      const films = late.filter(k => awayWant[k].includes('filmLayer'));
+      // (the files of parts kept apart that these stories name, as HOST.loadLate would fetch them beside engine.js)
+      const apart = await ep.evaluate(async ms => { const r = {}; for (const m of ms) r[m] = !!(await HOST.mods.load(m, true)); return r; }, [...new Set(late.flatMap(k => awayWant[k]))]);
+      if (Object.values(apart).includes(false)) out.push(`2b. a file of parts kept apart did not load: ${JSON.stringify(apart)}`);
       const twoB = await ep.evaluate(async keys => {
         const r = {};
         for (const k of keys) {
@@ -865,6 +873,7 @@ block('engine', async () => {
         if (JSON.stringify(g.away) !== JSON.stringify(awayWant[k])) out.push(`2b. ${k}: the page's HOST.mods.away names ${JSON.stringify(g.away)}, Node's awayFor ${JSON.stringify(awayWant[k])}`);
       }
       if (!globes.includes('pass') || !globes.includes('exposome')) out.push(`2b. the stories that take the globe's land: ${globes.join(', ')} (want pass and the exposome among them)`);
+      if (!films.includes('muscle') || !films.includes('future')) out.push(`2b. the stories that take the film layer: ${films.join(', ')} (want the living muscle and the future among them)`);
       console.log(`  engine: ${late.length} more stories put together as their builds' whole programs: ${late.join(', ') || 'none'}`);
       // 3. an engine whose api is below the story's: refused with the sentence, the page usable, airports again once it fits
       const three = await ep.evaluate(async () => {
@@ -927,6 +936,16 @@ block('engine', async () => {
       await p6.unroute(/\/globe-land\.js(\?|$)/);
       await p6.evaluate(() => HOST.start('airports'));
       await p6.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('6. airports did not open at once once globe-land.js came back'));
+      // (and the film layer: the tutorial and airports have not fetched it; a 404 is said as a failed load of the film story, and the file is there for the next try)
+      const filmN = await askedFilm(p6), film = films.includes('exposome3d') ? 'exposome3d' : films[0];
+      if (filmN) out.push(`6. the tutorial and airports fetched film-layer.js ${filmN} times`);
+      await p6.route(/\/film-layer\.js(\?|$)/, r => r.fulfill({ status: 404, body: 'gone' }));
+      const sixC = await p6.evaluate(async k => { await HOST.start(k); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('filmLayer') }; }, film);
+      if (!/^Could not load the .+ story/.test(sixC.line) || sixC.busy || !sixC.failed) out.push(`6. film-layer.js a 404: ${JSON.stringify(sixC)}`);
+      await p6.unroute(/\/film-layer\.js(\?|$)/);
+      const sixD = await p6.evaluate(async () => { const m = await HOST.mods.load('filmLayer', true); return !!(m && HOST.engine.parts.e1_head.MODELS === m.parts.e1_head.MODELS); });
+      if (!sixD) out.push('6. film-layer.js did not come, or its parts did not join the engine\'s, at the next try');
+      console.log(`  engine: film-layer.js a 404 for ${film}: ${JSON.stringify(sixC.line)}; the stories that take the film layer: ${films.join(', ')}`);
       console.log(`  engine: the tutorial fetched globe-land.js ${sixN} times; globe-land.js a 404: ${JSON.stringify(sixB.line)}; the stories that take the land: ${globes.concat('airports').join(', ')}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
