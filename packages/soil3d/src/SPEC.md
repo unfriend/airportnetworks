@@ -42,7 +42,7 @@ Metres, from `sets/world.js`; a set's own unit in its `world` line.
 **No set ever types a story second.** It goes by its params, or by a name of `MARK`: cast, land, rain, melt, gone, about, clings, taken, dock, spent, drop, shed, passed, nitrate, wash, lost, gas, slip, out, fly, over, graft, seep, trial, days, day70, dig, jars,
 night, crowd, feed, wheat, two, hang, mix, light, hair, root, stem, ear, sun (what each is: the comment over `MARK` in `score.mjs`). A new moment gets a new name there. `STOPS` are explore mode's places.
 
-The way's own limits, which `node score.mjs --way` checks: at most 1.25 tens a second in width, 2.4 view units a second across, 14 degrees a second of turn; a level horizon outdoors. One known excess: 2.43 at 127 s, off to the dunes.
+The way's own limits, which `node score.mjs --way` checks: at most 1.25 tens a second in width, 2.4 view units a second across, 14 degrees a second of turn; a level horizon outdoors. Known excesses, all small and evenly taken: width 1.29 at 111.4 to 112.2 s, travel 2.81 at 103.3 to 104.2 s, 2.47 at 109 s and 2.40 at 142.5 s. It also checks that the speed hardly changes from one headset frame to the next (`the way leaps`): when a voice line moves, two keys can end up side by side, and then the picture judders (107.9 s did, until 25 December 2026); such keys are made one. The evening-out takes 32 samples a side (`M` in `sets/world.js`), once a frame: with 12 it rippled.
 
 ## 4. A set
 

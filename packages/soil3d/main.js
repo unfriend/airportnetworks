@@ -95,8 +95,7 @@ const WAY=({ground,GRAIN,SITE,TIP,MID,EAR,ENZ,JARS,at,tip,cell,dune,droot,dcell,
  [100.58,at(2e-5,6e-5,0),0.00016,ground(14,0)],
  [102.58,[.036,-.050,-.003],0.0125,ground(6,0)],
  [105.31,[.047,-.165,-.004],0.029,ground(4,0)],
- [107.85,[.056,-.300,-.004],0.038,ground(5,0)],
- [107.88,[.0555,-.285,-.004],0.062,ground(4,0)],
+ [107.65,[.056,-.290,-.004],0.046,ground(5,0)],
  [108.97,[.047,-.180,-.004],0.15,ground(3,0)],
  [110.06,[.038,-.075,-.003],0.066,ground(3,0)],
  [113.79,at(1.45e-6,5e-7,-4e-7),8e-7,ground(14,0)],
@@ -198,7 +197,7 @@ const TRIP=(()=>{
  for(let c=0;c<4;c++)raw.q[c]=a.q[c]+(b.q[c]-a.q[c])*u;
  const l=Math.hypot(raw.q[0],raw.q[1],raw.q[2],raw.q[3]);for(let c=0;c<4;c++)raw.q[c]/=l;
  }
- const SOFT=.9,M=12,P={at:NaN,f:new Float64Array(3),h:new Float64Array(3),lw:0,w:1,q:new Float64Array(4)};
+ const SOFT=.9,M=32,P={at:NaN,f:new Float64Array(3),h:new Float64Array(3),lw:0,w:1,q:new Float64Array(4)};
  const left=(u,d)=>{if(Math.abs(d)<1e-3)return 1-u;const e=Math.pow(10,d);return d<0?(Math.pow(10,d*u)-e)/(1-e):1-(Math.pow(10,-d*(1-u))-1/e)/(1-1/e);};
  const own={u:0,n:0,f:[0,0,0],lw:0,q:[0,0,0,1]};let ownN=0;
  function pose(t){

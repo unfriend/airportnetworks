@@ -54,7 +54,7 @@ const TRIP = (() => {
     for (let c = 0; c < 4; c++) raw.q[c] = a.q[c] + (b.q[c] - a.q[c]) * u;
     const l = Math.hypot(raw.q[0], raw.q[1], raw.q[2], raw.q[3]); for (let c = 0; c < 4; c++) raw.q[c] /= l;
   }
-  const SOFT = .9, M = 12, P = { at: NaN, f: new Float64Array(3), h: new Float64Array(3), lw: 0, w: 1, q: new Float64Array(4) };
+  const SOFT = .9, M = 32, P = { at: NaN, f: new Float64Array(3), h: new Float64Array(3), lw: 0, w: 1, q: new Float64Array(4) };
   // between two places as the view goes between them: how much of the way from b back to a is left, u of the time on, d: log10 of how much wider the view is at b (atom.js goes by it too)
   const left = (u, d) => { if (Math.abs(d) < 1e-3) return 1 - u; const e = Math.pow(10, d); return d < 0 ? (Math.pow(10, d * u) - e) / (1 - e) : 1 - (Math.pow(10, -d * (1 - u)) - 1 / e) / (1 - 1 / e); };
   // (explore mode's own place to stand, engine/e4_explore.js: TRIP.own { u: how much of it holds, 0 in the story; n: counted on at each change; f, lw, q: as a pose's })
