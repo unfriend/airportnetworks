@@ -47,7 +47,7 @@ const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-prepush-')), C = path.join
 let bad = 0, n = 0;
 const ok = (c, what, more = '') => { n++; if (c) console.log('ok   ' + what); else { bad++; console.log('FAIL ' + what + (more ? '\n     ' + String(more).trim().split('\n').slice(0, 14).join('\n     ') : '')); } };
 // (no GIT_DIR or GIT_INDEX_FILE of a git that runs this test reaching the clone's commands)
-const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY)$/.test(k) && k !== 'PREPUSH_TABLE'));
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY)$/.test(k) && k !== 'PREPUSH_TABLE' && k !== 'GITHUB_ACTIONS'));   // (GITHUB_ACTIONS: this test runs there too, its tiers as a session's)
 const run = (cmd, a, o = {}) => spawnSync(cmd, a, { cwd: o.cwd || C, encoding: 'utf8', maxBuffer: 1 << 26, env: { ...ENV, GIT_TERMINAL_PROMPT: '0', ...(o.env || {}) } });
 const git = (a, o) => run('git', ['-c', 'user.name=prepush test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...a], o);
 const out = (a, o) => { const r = git(a, o); if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
