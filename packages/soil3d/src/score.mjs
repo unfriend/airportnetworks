@@ -97,9 +97,12 @@ const WAY = [
   ['ways.up', .3, '[.054, -.275, -.004]', .056, 'ground(3, 0)'], ['ways.up', 2.2, '[.043, -.120, -.003]', .052, 'ground(2, 0)'], ['ways.up', 3.8, '[.036, -.044, -.003]', .0145, 'ground(2, 0)'], ['ways.up', 5.2, '[.037, .012, -.010]', .045, 'ground(9, 0)'], ['ways.up', 7.2, '[.05, .36, -.25]', .30, 'ground(8, 0)'], ['ways.up', 9.4, '[.5, 2.6, -5]', 3.4, 'ground(22, -4)'], ['ways.up', 13.0, 'MID', 34, 'ground(34, -8)'],
   ['ways.again', .4, 'MID', 46, 'ground(32, -6)'], ['ways.again', 4.4, '[150, 5, -400]', 260, 'ground(27, 5)'],
   // 4 a wheat that holds on: over the hills to the dunes; the wild grass, its root, into a cell of its tip; the borrowed arm; back out of the wheat's own root tip, up along it
-  ['hold.grass', .3, '[520, 20, -1330]', 440, 'ground(25, 14)'], ['hold.grass', 3.0, 'dune(-6, 3, -20)', 44, 'ground(17, 6)'], ['hold.grass', 5.6, 'dune(0, .62, 0)', 1.25, 'ground(7, 0)'], ['hold.seep', -.4, 'dune(.02, .50, 0)', .95, 'ground(7, 0)'],
-  ['hold.seep', 1.8, 'droot(0, .09, 0)', .15, 'ground(6, 0)'], ['hold.seep', 4.6, 'droot(.0006, -.003, 0)', .0105, 'ground(6, 0)'], ['hold.arm', .2, 'dcell(0, 5e-4, 0)', .0021, 'ground(6, 0)'], ['hold.arm', 2.6, 'dcell(0, 0, 0)', 1.15e-5, 'ground(5, 0)'], ['hold.arm', 4.0, 'dcell(1.5e-6, 3e-7, 0)', 2.6e-6, 'ground(5, 0)'],
-  ['hold.arm', 5.6, 'cell(1.5e-6, 3e-7, 0)', 2.5e-6, 'ground(5, 0)'], ['hold.arm', 7.9, 'cell(0, 0, 0)', 9.5e-6, 'ground(6, 0)'], ['hold.idea', -.8, 'cell(0, 2e-6, 0)', 1.35e-5, 'ground(6, 0)'],
+  ['hold.grass', .3, '[520, 20, -1330]', 440, 'ground(25, 14)'], ['hold.grass', 3.0, 'dune(-6, 3, -20)', 44, 'ground(17, 6)'], ['hold.grass', 5.6, 'dune(0, .36, 0)', 1.25, 'ground(8, 0)'], ['hold.grass', 7.0, 'dune(.01, .10, 0)', .92, 'ground(7, 0)'],
+  // (to the slumped edge of the hollow under the tuft, along a bared root to its end; the seep; the grain with the colony; in through the root's side, to the one cell)
+  ['hold.seep', -1.5, 'dune(.03, -.10, 0)', .34, 'ground(6, 0)'], ['hold.seep', -.3, 'droot(0, .030, 0)', .066, 'ground(6, 0)'], ['hold.seep', .8, 'droot(.0008, -.0085, 0)', .0115, 'ground(6, 0)'], ['hold.seep', 2.0, 'dcell(1.2e-4, 1e-4, 0)', .0024, 'ground(6, 0)'], ['hold.seep', 2.8, 'dcell(1.6e-4, .9e-4, 3e-5)', .0016, 'ground(6, 0)'],
+  ['hold.seep', 3.8, 'dcell(2.6e-4, .9e-4, 1.6e-4)', 2.1e-4, 'ground(8, -4)'], ['hold.seep', 4.8, 'dcell(3.05e-4, 1.2e-4, 2.24e-4)', 4.2e-5, 'ground(9, -6)'], ['hold.arm', -1.6, 'dcell(3.0e-4, 1.2e-4, 2.2e-4)', 4.0e-5, 'ground(10, -8)'], ['hold.arm', -.25, 'dcell(1.7e-4, .6e-4, 1.3e-4)', 1.25e-4, 'ground(12, -12)'],
+  ['hold.arm', .8, 'dcell(0, 0, 0)', 5.5e-5, 'ground(18, -18)'], ['hold.arm', 1.6, 'cell(0, 0, 0)', 1.9e-5, 'ground(24, -22)'], ['hold.arm', 2.7, 'cell(1.5e-6, 3e-7, 0)', 7e-6, 'ground(24, -22)'], ['hold.arm', 4.4, 'cell(1.5e-6, 3e-7, 0)', 5.5e-6, 'ground(24, -20)'], ['hold.arm', 6.2, 'cell(0, 0, 0)', 1.5e-5, 'ground(20, -16)'],
+  ['hold.idea', -.8, 'cell(0, 2e-6, 0)', 4.5e-5, 'ground(12, -8)'],
   ['hold.idea', 1.4, 'tip(.0002, .0009, 0)', .0011, 'ground(6, 0)'], ['hold.idea', 3.0, '[.0283, -.0462, -.0017]', .0052, 'ground(8, 0)'], ['hold.idea', 4.9, 'at(-6.5e-4, 1.2e-3, 0)', .0017, 'ground(9, 0)'], ['hold.idea', 8.4, 'at(-7e-5, 6e-5, 0)', .00019, 'ground(16, 0)'],
   // 5 the trial: the 24 plots; the first weeks; the ground under two fed ones; two jars; on to day 70 and the hungry ones
   ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.6, '[1.4, 0, -9.0]', 9.8, 'ground(42, 0)'], ['trial.plots', 8.0, '[1.4, 0, -9.0]', 9.2, 'ground(40, -5)'], ['trial.days', 4.0, '[1.4, 0, -8.6]', 8.6, 'ground(38, -8)'], ['trial.days', 7.0, '[1.9, .2, -5.6]', 5.4, 'ground(30, -4)'],
@@ -116,7 +119,7 @@ const WAY = [
 // how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
 const TEMPO = [['sack', 0, 'life'], ['under.grain', 3, 'minutes'], ['under.ground', 1, ''], ['relay.takes', 1, 'slow'], ['relay.next', 0, ''], ['ways.down', 2, 'days'], ['ways.up', 0, ''], ['trial.days', 6.4, 'week'], ['trial.nitrate', 0, ''], ['trial.green', -.8, 'week'], ['trial.green', 2.2, ''], ['one.next', 3, 'days'], ['one.this', 0, 'life']];
 // where explore mode stops on the way
-const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: ['under.ground', 5], pore: ['under.about', 1], root: ['under.roots', 5], crumb: ['relay.empty', 5], archaeon: ['relay.archaeon', 5], enzyme: ['relay.takes', 4.6], cell: ['hold.arm', 8], plots: ['trial.plots', 7], hungry: ['trial.green', 5], crowd: ['crowd.lights', 6] };
+const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: ['under.ground', 5], pore: ['under.about', 1], root: ['under.roots', 5], crumb: ['relay.empty', 5], archaeon: ['relay.archaeon', 5], enzyme: ['relay.takes', 4.6], cell: ['hold.arm', 6.4], plots: ['trial.plots', 7], hungry: ['trial.green', 5], crowd: ['crowd.lights', 6] };
 // moments the sets go by themselves (story seconds), each named for what happens: never a typed second inside a set
 //   cast: the grains fall; land: ours touches the crumb; rain: the first drops; melt: it begins to melt; gone: it has melted; about: who is about in the hall; clings: the atom rests on our crumb; taken: the archaeon takes it in;
 //   dock, spent, drop: at the enzyme: it sits down, it is worked on, it leaves; passed: the second runner has it; nitrate: it is nitrate; wash: the second rain; lost: the atom is below the last root;
@@ -125,7 +128,7 @@ const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: 
 //   hair, root, stem, ear: the last atom at the hair, in the root, in the stem, in the ear; sun: the sun's rim
 const MARK = {
   cast: ['sack.sack', 2.4], land: ['under.grain', 2.5], rain: ['under.grain', 3.4], melt: ['under.grain', 4.6], gone: ['under.ground', 0], about: ['under.about', 0], clings: ['under.clings', 2.4], taken: ['relay.takes', 0], dock: ['relay.takes', 2.2], spent: ['relay.takes', 3.8], drop: ['relay.takes', 5.6], passed: ['relay.next', 2.2], nitrate: ['relay.next', 4.4],
-  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], out: ['ways.up', 5.0], fly: ['ways.again', 5.0], graft: ['hold.arm', 4.8], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', 2.0], dig: ['trial.nitrate', 1.0], jars: ['trial.jar', 0],
+  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], out: ['ways.up', 5.0], fly: ['ways.again', 5.0], graft: ['hold.arm', 1.0], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', 2.0], dig: ['trial.nitrate', 1.0], jars: ['trial.jar', 0],
   night: ['crowd.ask', 0], crowd: ['crowd.ask', 3.2], feed: ['crowd.feed', 1.0], wheat: ['crowd.wheat', .4], two: ['crowd.two', 0], hang: ['crowd.hang', .2], mix: ['crowd.mix', .8], light: ['one.so', 0], hair: ['one.next', 0], root: ['one.next', 2.2], stem: ['one.next', 7.2], ear: ['one.this', .6], sun: ['one.this', 2.2],
 };
 
@@ -133,7 +136,7 @@ const MARK = {
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
 // the hour (sets/sky.js, HOURS): 0 dawn, 1 rain, 2 noon, 3 evening, 4 night, 5 sunrise; sky_under: how far the eye is in the ground; sky_rain: how hard it rains
 move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.green', 4, 8, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
-move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
+move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.arm', -.8, 1.4, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
 move('sky_rain', 0, ['under.grain', 3.2, 1.6, .7], ['under.ground', 2, 2, .3], ['ways.down', .4, 1.4, 1], ['ways.up', 1, 3, 0]);
 // the field's day (1 to 70; the data's five dates among them) and how far the paths, labels and poles of the trial show
 move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 3.6, 24, 'the nitrate is that of day 24'], ['trial.green', -1.0, 3.4, 70]);
@@ -146,8 +149,8 @@ move('trial_open', 0, ['trial.nitrate', .8, 1.8, 1], ['trial.green', .2, 1.8, 0]
 move('trial_breath', 0, ['trial.jar', .6, 4.5, 1], ['trial.jar', 7.0, 2.4, .8]);
 move('microbes_slow', 0, ['hold.idea', 2.2, 4, 1], ['trial.plots', 3, .1, 0]);
 move('root_seep', 0, ['hold.idea', 2.0, 4.5, 1], ['trial.plots', 3, .1, 0]);
-move('dunes_seep', 0, ['hold.seep', 1.2, 4.0, 1]);
-move('cell_borrowed', 0, ['hold.arm', 2.8, 1.4, 1]);
+move('dunes_seep', 0, ['hold.seep', 1.4, 5.2, 1]);
+move('cell_borrowed', 0, ['hold.arm', 1.9, 1.6, 1]);
 move('crowd_rise', 0, ['crowd.ask', 2.6, 6.5, 1], ['one.so', 0, 4.5, 0]);
 move('crowd_feed', 0, ['crowd.feed', .8, 3.8, 1], ['crowd.wheat', -.3, 1.6, 2, 'the amber goes out again']);
 move('crowd_two', 0, ['crowd.wheat', 1.0, 2.4, 1], ['crowd.two', -.05, 1.3, 2, 'the one, and the other'], ['crowd.hang', 0, 1.6, 0]);
