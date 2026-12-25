@@ -181,9 +181,10 @@ col = mixc(col, np.tile(lin('3a1d14'), (len(P), 1)), rim * .92); bare = np.maxim
 tear = ln((1.18, -.52, 3.7), (.86, -1.05, 4.05), .16); col = mixc(col, np.tile(lin('5a2f20'), (len(P), 1)), np.clip(tear, 0, 1) * .75)
 ring = sm(.46, .22, le) * (1 - rim) * (e3[:, 2] > 0) * (er < 2.1); col = mixc(col, np.tile(lin('f0dcc0'), (len(P), 1)), ring * .38)
 # inside the mouth: what no light reaches from in front
-hj = B.jt('jaw'); ma = np.arctan2(-(y - hj[1]), z - hj[2]); mr = np.hypot(y - hj[1], z - hj[2]) / B.HS
+hj = B.jt('jaw'); ma = np.arctan2(-(y - hj[1]), z - hj[2]) - B.drop(qx); mr = np.hypot(y - hj[1], z - hj[2]) / B.HS
 ins = sm(.05, -.03, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr) - .06) * (hd > .5) * (mr > 1.8) * (qx < 1.55); lip = sm(.16, .06, np.maximum((.325 - ma) * mr, (ma - .325 - np.radians(B.OPEN) * .93) * mr)) * (hd > .5) * (mr > 1.8) * (qx < 1.7) * (1 - ins)
-col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 5.0, mr)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('6e3b30'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
+edge_ = sm(1.10, .72, qx); ins = ins * edge_; lip = lip * (.30 + .70 * edge_)   # (the fold at the mouth's corners is cheek, not mouth)
+col = mixc(col, mixc(np.tile(lin('2c0c0e'), (len(P), 1)), np.tile(lin('b8625c'), (len(P), 1)), sm(2.2, 3.6, mr) * sm(4.6, 3.9, mr) * sm(1.0, .6, qx)), np.clip(ins, 0, 1)); col = mixc(col, np.tile(lin('4a2a24'), (len(P), 1)), lip * .85); bare = np.maximum(bare, np.maximum(ins, lip * .8))
 b_, R_, Lh = B.ear_frame(); pe = np.stack([ax, y, z], 1) - b_; eu, ev, ew = (pe @ R_).T
 inside = we * (np.einsum('ij,j->i', Ng * np.stack([np.sign(x), 0 * x + 1, 0 * x + 1], 1), R_[:, 2]) > .0) ; hw_ = 2.15 * B.HS * (1 - np.clip(ev / Lh, 0, 1) ** 1.75); er_ = np.abs(eu) / (hw_ + .05)
 # (their backs: the coat's own warm ginger, darker to the rim and the tip)

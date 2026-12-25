@@ -91,7 +91,7 @@ for _ in range(2): W = W * .75 + (L @ W) * .25
 # the lower jaw: what lies under the mouth's slit follows the jaw, by its angle about the hinge
 hj = B.jt('jaw'); y, z = vd[:, 1] - hj[1], vd[:, 2] - hj[2]; ang = np.arctan2(-y, z); rr = np.hypot(y, z)
 front = np.clip((z - .2) / 2.2, 0, 1) * np.clip((9 - rr) / 2, 0, 1) * (vd[:, 1] > 18)
-jawy = np.clip((ang - .42) / .16, 0, 1) * front
+jawy = np.clip((ang - B.drop(np.abs(vd[:, 0]) / B.HS) - .42) / .16, 0, 1) * front
 hw = W[:, idx['head']] + W[:, idx['jaw']]; W[:, idx['jaw']] = 0
 sel = front > 0; W[:, idx['head']] = hw
 jw = jawy * np.clip(1 - W[:, idx['neck']] - W[:, idx['neck2']], 0, 1)

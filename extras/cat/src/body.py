@@ -64,7 +64,8 @@ def cone(n, a, b_, ra, rb, k, b, both=False, flat=1.0, side=(1, 0, 0), op=0):
 
 # -- the trunk: ribs, belly, pelvis, the long back
 ell('ribs', (0, 18.4, 6.2), (4.55, 6.0, 8.6), 0, {'chest': 1}, R=rot(4))
-ell('belly', (0, 19.5, -3.2), (4.7, 5.75, 9.0), 3.0, {'back': .6, 'loin': .4}, R=rot(3))
+ell('belly', (0, 19.3, -3.4), (4.75, 6.05, 9.2), 3.0, {'back': .6, 'loin': .4}, R=rot(1))
+ell('pouch', (0, 16.4, -7.4), (3.3, 2.9, 5.2), 2.6, {'back': .2, 'loin': .8}, R=rot(-4))   # (the loose skin under the loins: a cat's belly runs nearly straight, it is no greyhound)
 ell('rump', (0, 21.4, -11.4), (4.2, 5.2, 5.9), 3.0, {'hips': 1})
 cone('spineA', (0, 22.7, 10.5), (0, 24.0, -1), 1.7, 2.2, 2.4, {'chest': .5, 'back': .5})
 cone('spineB', (0, 24.0, -1), (0, 24.4, -11), 2.2, 2.3, 2.4, {'back': .3, 'loin': .5, 'hips': .2})
@@ -140,6 +141,8 @@ def pack():
 PACK = pack()
 EYES = np.array([jt('eyeL'), jt('eyeR')])
 MOUTH = np.array([*jt('jaw'), np.radians(OPEN)])
+DROP = .075   # (the mouth's line runs down a little toward its corners, as a cat's does: it is not a smile. An angle at the hinge, by m = |x| in head units; model.py and coat.py follow it)
+drop = lambda m: DROP * np.minimum(np.asarray(m) / 1.18, 1.15) ** 2
 
 @njit(cache=True, fastmath=True)
 def prim(t, c, R, r, m, x, y, z):
@@ -203,7 +206,7 @@ def sdf(x, y, z, t, c, R, r, k, bs, m, eyes, mouth, face):
         # the mouth: a flat slit from the lips back, open by the jaw's angle
         a = mouth[3]; mx, my, mz = abs(x) / HS, (y - mouth[1]) / HS, (z - mouth[2]) / HS
         ang = np.arctan2(-my, mz); rr = np.sqrt(my * my + mz * mz)
-        lo_, hi_ = .325 - .01 * mx, .325 + a * .93
+        dr = .075 * min(mx / 1.18, 1.15) ** 2; lo_, hi_ = .325 - .01 * mx + dr, .325 + a * .93 + dr
         slit = max((lo_ - ang) * rr, (ang - hi_) * rr); slit = max(slit, mx - 1.18 + .08 * max(0.0, rr - 3.2) ** 2); slit = max(slit, 2.2 - rr) * HS
         d = -smin(-d, slit, .12)
     return d

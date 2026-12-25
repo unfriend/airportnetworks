@@ -483,7 +483,7 @@ void main() {
       K.e = e; if (e) mul(K.ft.last, QF, rx(E2, e));
       // (a foot on its way past its own hip or shoulder, the body still low, goes round it, a little to the outside: right at
       // the joint a leg would have no direction and would whip about)
-      sub3(T3, T1, pa); { const r = 0.070, q = len3(T3); if (q < r) { const h = 0.026 * (1 - q / r) * l.s, n = r / 2 + q * q / (2 * r); T0[0] = h; T0[1] = T0[2] = 0; app(T2, base, T0); for (let j = 0; j < 3; j++) T3[j] += T2[j]; nrm3(T3); for (let j = 0; j < 3; j++) T1[j] = pa[j] + T3[j] * n; const fl = (S.floor || 0) + 0.016; if (T1[1] < fl) T1[1] = fl; sub3(T3, T1, pa); } }
+      sub3(T3, T1, pa); { const r = 0.070, q = len3(T3); if (q < r) { const h = 0.026 * (1 - q / r) * l.s, n = r / 2 + q * q / (2 * r); T0[0] = h; T0[1] = T0[2] = 0; app(T2, base, T0); for (let j = 0; j < 3; j++) T3[j] += T2[j]; nrm3(T3); for (let j = 0; j < 3; j++) T1[j] = pa[j] + T3[j] * n; const fl = (S.floor || 0) + 0.008; if (T1[1] < fl) T1[1] = fl; sub3(T3, T1, pa); } }
       // (and with the body low a folded leg swings round its joint no quicker than a leg can: a run asks for more)
       { appT(T4, base, T3); const n = len3(T4) || 1, D = K.dir || (K.dir = [0, 0, 0, 0]); for (let j = 0; j < 3; j++) T4[j] /= n; const c = dt && D[3] ? clamp(D[0] * T4[0] + D[1] * T4[1] + D[2] * T4[2], -1, 1) : 1, an = Math.acos(c), m = (26 + 120 * sm(0.12, 0.17, S.hy - (S.floor || 0))) * dt;
         if (an > m && n < 0.11) { const k = m / an; for (let j = 0; j < 3; j++) T4[j] = D[j] + (T4[j] - D[j]) * k; if (len3(T4) < 0.2) T4[0] += l.s * 0.5; nrm3(T4); T0[0] = T4[0] * n; T0[1] = T4[1] * n; T0[2] = T4[2] * n; app(T3, base, T0); for (let j = 0; j < 3; j++) T1[j] = pa[j] + T3[j]; }
@@ -593,14 +593,14 @@ void main() {
   // back (x out, z forward) with their steepness, or held by the body (rel: from the shoulder or hip, in its own frame);
   // where the head goes by itself (head); the tail. A pose with a side (side: true) is mirrored for the other one.
   const POSES = {
-    stand: { hy: 0.229, neck: 0.30, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [0.007, -0.009, -0.012, 0.010], tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
+    stand: { hy: 0.229, neck: 0.30, f: [0.026, 0.100], h: [0.030, -0.126], fa: 72, ha: 74, st: [0.010, -0.012, -0.020, 0.014], tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
     // (tail up, its tip bent over: a cat that is glad to see you)
-    greet: { hy: 0.230, neck: 0.42, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [-0.008, 0.008, 0.010, -0.012], tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
+    greet: { hy: 0.230, neck: 0.42, f: [0.026, 0.100], h: [0.030, -0.126], fa: 72, ha: 74, st: [-0.012, 0.010, 0.016, -0.018], tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
     sit: { hy: 0.086, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.053, 0.035], fa: 62, ha: 3, out: 0.18, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.94, hook: 0.66, ring: 0.325, lie: 1 } },
     // (these two by a search too: the chest on the folded forearms, the elbows in, the hind feet flat beside the belly, nothing
     // wider than the trunk)
     loaf: { hy: 0.059, up: 0.268, bend: -0.05, neck: 0.42, out: 0.10, side: true, rel: [{ x: -0.034, y: -0.062, z: -0.010, a: 186, toe: 5 }, { x: -0.034, y: -0.062, z: -0.016, a: 186, toe: 5 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.42, curl: 0.03, wrap: 1.06, hook: 0.68, ring: 0.13, lie: 1 }, down: { neck: -0.9, up: -0.15, yaw: 0.15, roll: 0.12, low: 0.08 } },
-    sphinx: { hy: 0.059, up: 0.255, bend: -0.03, neck: 0.46, out: -0.10, side: true, rel: [{ x: -0.008, y: -0.100, z: 0.072, a: 2, toe: 0 }, { x: -0.010, y: -0.100, z: 0.062, a: 2, toe: 0 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 }, down: { neck: -1.3, up: 0.05, yaw: 0.10, roll: 0.12, low: 0.12 } },
+    sphinx: { hy: 0.059, up: 0.255, bend: -0.03, neck: 0.46, out: -0.10, side: true, rel: [{ x: -0.008, y: -0.100, z: 0.072, a: 2, toe: 0 }, { x: -0.010, y: -0.100, z: 0.062, a: 2, toe: 0 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 }, down: { neck: -1.3, up: 0.05, yaw: 0.10, roll: 0.12, low: 0.12, paw: 0.008 } },
     crouch: { hy: 0.150, up: -0.24, bend: 0.02, neck: 0.10, f: [0.036, 0.158], h: [0.040, -0.078], fa: 12, ha: 42, out: 0.25, tail: { up: -0.28, curl: 0.05, tip: 0.10 } },
     // asleep, curled up on one side with the nose at the tail
     // (found by a search: the loin, the chest and the shoulders all within a centimetre of the floor, the back a flat ring)
@@ -634,10 +634,12 @@ void main() {
     loaf: { up: [['down', 0.42], ['haunch', 0.42], ['sphinx', 0.45], ['tuck', 0.50]], sit: [['haunch', 0.55], ['sphinx', 0.40], ['tuck', 0.50]], low: [['sphinx', 0.3], ['tuck', 0.45]], curl: [['wake', 0.9]] },
     curl: { up: [['down', 0.42], ['haunch', 0.42], ['tuck', 0.40], ['half', 0.8], ['nest', 0.5]], sit: [['haunch', 0.50], ['tuck', 0.40], ['half', 0.8], ['nest', 0.5]], low: [['tuck', 0.15], ['half', 0.85], ['nest', 0.5]] },
     flop: { up: [['down', 0.38], ['haunch', 0.30], ['lean', 0.30]], sit: [['haunch', 0.45], ['lean', 0.32]], low: [['lean', 0.42]] },
-    sit: { up: [], sit: [], low: [['sphinx', 0.35]], curl: [['wake', 0.8], ['tuck', 0.3], ['sphinx', 0.3]] },
+    sit: { up: [['gather', 0.40]], sit: [], low: [['sphinx', 0.35]], curl: [['wake', 0.8], ['tuck', 0.3], ['sphinx', 0.3]] },
     stand: { up: [], sit: [], low: [['sphinx', 0.22], ['rise', 0.20]], curl: [['wake', 0.44], ['sphinx', 0.24], ['rise', 0.24]] },
   };
   WAYS.greet = WAYS.stand; WAYS.crouch = { up: [], sit: [], low: [] };
+  // sitting down: the hind feet step up under the belly first, the back rounds, then the rump goes down on them
+  POSES.gather = { hy: 0.165, up: 0.80, bend: -0.60, neck: 0.42, f: [0.021, 0.090], h: [0.046, -0.010], fa: 66, ha: 40, out: 0.10, q: 6, tail: { up: -0.62, curl: 0.06, side: 0.10, lie: 0.3 } };
   // getting up: the front first, a push of the forelegs
   POSES.rise = { hy: 0.120, up: 0.34, bend: -0.05, neck: 0.40, f: [0.027, 0.126], h: [0.036, -0.050], fa: 55, ha: 30, out: 0.10, tail: { up: -0.42, curl: 0.06, lie: 0.3 } };
   function via(B, want, dt) {
@@ -653,7 +655,7 @@ void main() {
     f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, st: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
-    W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = P.q || 5.2; W.hq = P.hq || 8.5;
+    W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid === undefined ? 0.07 : P.lid; W.sway = 0; W.sx = 0; W.sz = 0; W.q = P.q || 5.2; W.hq = P.hq || 8.5;
     W.nu = W.nr = W.ny = W.floor = 0; W.bx = W.bz = W.bs = W.br = W.bh = 0; W.wa = 0; W.wf = 1.4; W.hw = P.head ? 1 : 0; W.hyaw = W.hup = W.hroll = 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
     W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tg = t.ring === undefined ? 0.33 : t.ring; W.th = t.hook === undefined ? 0.33 : t.hook; W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
@@ -779,9 +781,9 @@ void main() {
     // back. And getting up, they step back only once there is room for a knee)
     if (B.pose !== B.shW) { const a = B.shW, b = B.pose; B.shW = b; const d = a === 'sit' && LOW[b] ? 0.073 : b === 'sit' && (a === 'loaf' || a === 'sphinx') ? -0.073 : 0; B.shift = d ? { d, t: 0, u: 0 } : null; }
     if (B.shift) { const q = B.shift; if (wants) B.shift = null; else { q.t += dt; const u = along(clamp((q.t - 0.08) / 0.62, 0, 1)), m = (u - q.u) * q.d; q.u = u; B.x += Math.sin(B.yaw) * m; B.z += Math.cos(B.yaw) * m; if (u >= 1) B.shift = null; } }
-    B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = B.earBack || 0; B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
+    B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = Math.max(B.earBack || 0, 0.24 * sm(0.70, 0.95, B.lidWant)); B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
     const W = readPose(B.W, POSES[via(B, wants ? 'stand' : B.pose, roll && (told || B.jumpQ) ? dt * 1.5 : dt)] || POSES.stand, B.side); if (roll && (told || B.jumpQ)) W.q *= 1.5; if (B.act && !wants && (B.act.k !== 'stretch' || B.act.t > 0 || S.hy - B.y > 0.205)) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
-    { const dn = !wants && !B.act && POSES[B.pose].down, k = dn ? (B.sink || 0) * (1 - (B.petW || 0)) : 0; B.sk = ease(B.sk || 0, k, k > (B.sk || 0) ? 0.55 : 0.10, dt); if (dn && B.sk > 0.001) { W.neck = mix(W.neck, dn.neck, B.sk); W.up -= (dn.low || 0) * B.sk; } }   // (its head sinks slowly and comes up at once)
+    { const dn = !wants && !B.act && POSES[B.pose].down, k = dn ? (B.sink || 0) * (1 - (B.petW || 0)) : 0; B.sk = ease(B.sk || 0, k, k > (B.sk || 0) ? 0.55 : 0.10, dt); if (dn && B.sk > 0.001) { W.neck = mix(W.neck, dn.neck, B.sk); W.up -= (dn.low || 0) * B.sk; for (let i = 0; i < 2; i++) { W.f[i].ry -= (dn.paw || 0) * B.sk; W.f[i].a += (dn.low || 0) * B.sk; W.f[i].toe += (dn.low || 0) * B.sk; } } }   // (its head sinks slowly and comes up at once)
     // (a tail that is hunted is laid out behind and swept to and fro)
     if (B.teas > 0.01) { const p = B.teas, w = Math.sin(B.t * 2.1) + 0.45 * Math.sin(B.t * 5.2 + 1); W.tw = mix(W.tw, 0.10 * w, p); W.ts = mix(W.ts, 0.17 * w, p); W.tt += 0.35 * Math.sin(B.t * 5.2) * p; }
     W.tt += B.flick || 0; if (B.rub) { W.roll += B.rub; }
@@ -858,7 +860,7 @@ void main() {
     let sz = spr(B, 'sz', W.sz, W.q, dt); if (!going) { const st = B.pose === 'sit'; sx += W.bx; sz += st ? W.bz * 0.2 : W.bz; if (st) S.up -= W.bz * 4.5; S.sway += W.bs; S.roll += W.br; S.hy += st ? W.bh * 0.3 : W.bh; }   // (quick small movements, on top of where the pose is going: the springs would swallow them. Who sits leans from the hips)
     S.hx = B.x + cy * sx + sy * sz; S.hz = B.z - sy * sx + cy * sz;
     // the blades ride up over the leg that bears
-    for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.017 + 0.004 * lw) * st * (Wk + 0.7 * Tq) - 0.004 + 0.004 * lw : -0.013 * sm(0.5, 1.1, S.up), 22, dt); }   // (sitting, their top edges sink between the neck and the back)
+    for (let i = 0; i < 2; i++) { const q = frac(ph + B.off[i]), st = B.feet[i].sw ? 0 : Math.sin(PI * clamp(q / 0.66, 0, 1)); S.slide[i] = spr(B, KS[i], going ? (0.026 + 0.004 * lw) * st * (Wk + 0.7 * Tq) - 0.004 + 0.004 * lw : -0.013 * sm(0.5, 1.1, S.up), 22, dt); }   // (sitting, their top edges sink between the neck and the back)
     B.move = going;
     { const a = clamp((v - (B.vl === undefined ? v : B.vl)) / Math.max(dt, 1e-3), -6, 6), I = B.iner || (B.iner = [0, 0]); B.vl = v; B.ac = ease(B.ac || 0, a, 0.05, dt); I[1] += (-81 * I[0] - 5.6 * I[1] - 5.2 * B.ac) * dt; I[0] += I[1] * dt; S.up -= 0.30 * I[0]; }
     const T = S.tail, wv = Math.sin(TAU * ph + 0.6), gl = B.tailUp = ease(B.tailUp, B.glad && Tq + Rn < 0.6 ? 1 : 0, 0.35, dt);
@@ -1130,8 +1132,8 @@ void main() {
     },
     shake(B, W, a, t) { const T = 0.75, k = hat(t, 0, 0.12, T - 0.3, T); W.hw = 1; W.hq = 60; W.hup = -0.12; W.hyaw = 0.12 * k * Math.sin(TAU * 5.4 * t + 1); W.hroll = 0.55 * k * Math.sin(TAU * 5.4 * t); W.lid = k > 0.1 ? 0.9 : 0; B.earFlat = Math.max(0, 0.5 * k); return t > T; },
   };
-  function yawnAt(B, W, t) { const k = hat(t, 0.22, 0.85, 1.45, 1.85), u = hat(t, 0, 0.45, 1.5, 2.0); if (t < 0 || t > 2) return; B.yawn = 1.1 * k;   // (the head goes back first, the chin clear of the chest)
-    W.lid = Math.max(W.lid, sm(0.15, 0.5, k)); B.whisk = 0.6 * k; B.earFlat = 0.55 * k; W.hup += 0.44 * u; W.neck -= 0.26 * u; }
+  function yawnAt(B, W, t) { const k = hat(t, 0.22, 0.85, 1.45, 1.85), u = hat(t, 0, 0.45, 1.5, 2.0); if (t < 0 || t > 2) return; B.yawn = 1.5 * k;   // (the head goes back first, the chin clear of the chest)
+    W.lid = Math.max(W.lid, sm(0.15, 0.5, k)); B.whisk = 0.6 * k; B.earFlat = 0.55 * k; W.hup += 0.50 * u; W.neck -= 0.28 * u; }
 
   // the face: looks where it is going or at what it watches, blinks, turns its ears, opens its mouth to meow
   function face(B, dt) {
@@ -1377,7 +1379,7 @@ void main() {
     // asleep, curled up; wakes slowly
     sleep(N, O, dt) {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.7, 1.2); if (go(N, O, N.sx, N.sz, 0.45, 0.1) || N.t > 12) { if (lost(N)) return false; N.step = 1; N.t = 0; N.a0 = B.yaw; N.turned = 0; } return false; }
-      if (N.step === 1) { B.wantYaw = wrap(B.yaw + 1.2); B.wantV = 0.10; B.look.on = false; N.turned += Math.abs(wrap(B.yaw - N.a0)); N.a0 = B.yaw; if (N.turned > 6.6 || N.t > 5) { settle(N, 'loaf'); N.step = 2; N.t = 0; } return false; }   // (once round itself first)
+      if (N.step === 1) { B.wantYaw = wrap(B.yaw + 1.2); B.wantV = 0.10; B.look.on = false; N.turned += Math.abs(wrap(B.yaw - N.a0)); N.a0 = B.yaw; if (N.turned > 11 || N.t > 8 || (N.turned > 4.8 && Math.abs(wrap(Math.atan2(B.x - O.x, B.z - O.z) - B.yaw)) < 0.4)) { settle(N, 'loaf'); N.step = 2; N.t = 0; } return false; }   // (round itself first, until it has its back to you: curled up, its face then lies on your side)
       if (N.step === 2) { B.lidWant = sm(0, 2.5, N.t) * 0.9; B.look.on = false; if (N.t > 3) { settle(N, 'curl', B.side); N.step = 3; N.t = 0; } return false; }
       B.look.on = false; B.asleep = true; peek(N, dt); if (Math.random() < dt * 0.10) B.earW[Math.random() < 0.5 ? 0 : 1] = rnd(-0.4, 0.4);
       if (N.t > N.T) { B.asleep = false; settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
@@ -1999,6 +2001,6 @@ void main() {
     line() { const N = S.N; return S.on && N ? 'out, ' + N.k + (S.B.act ? ' (' + S.B.act.k + ')' : '') + ', ' + (S.K ? S.K.shells : 0) + ' layers of fur' + (S.planes ? ', ' + S.planes + ' planes' : '') : D.fail ? 'did not load: ' + D.fail : 'not out'; },
     // for tests and the workshop page (test/view.html)
     state: () => ({ on: S.on, shown: S.shown, does: S.N && S.N.k, step: S.N && S.N.step, act: S.B && S.B.act && S.B.act.k, pose: S.B && S.B.pose, p: S.B && [S.B.x, S.B.y, S.B.z], yaw: S.B && S.B.yaw, v: S.B && S.B.v, jump: !!(S.B && S.B.jump), meows: S.meowN, jumps: S.jumpN, pet: S.N && S.N.pet, fade: S.fade, ball: S.N && [S.N.ball.x, S.N.ball.y, S.N.ball.z], others: OTHERS.size, ready: !!D.ok, layers: S.K && S.K.shells }),
-    debug: { inside, groundAt, D, POSES, GAIT, V, Z, S, O, OTHERS, F, pack, unpack, trail, feelAll, ask, WITH, makeBall, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
+    debug: { inside, groundAt, D, POSES, WAYS, GAIT, V, Z, S, O, OTHERS, F, pack, unpack, trail, feelAll, ask, WITH, makeBall, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
   };
 });
