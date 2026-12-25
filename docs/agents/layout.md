@@ -18,8 +18,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   session's clone is shallow (50 commits), which the line mentions when it says diverged. Before its line it sets
   `core.hooksPath` to `tools/githooks` (20 December 2026), so the push tier's hook is on in every cloud session.
 - `.github/workflows/push-tier.yml` (20 December 2026, the push tier of the second modularity review's row 3, plan row
-  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs --deadline 900`) on every
-  push to `dev` and `main` and every pull request to them, its check named `push tier` for the branch rule on `main`;
+  MR2) - the repository's one GitHub Actions workflow: the push tier (`node tools/prepush.mjs`, in seven shares, a machine
+  each) on every push to `dev` and `main` and every pull request to them, its last job's check named `push tier` for the branch rule on `main`;
   Ubuntu 24.04 and Node 22.23.5 as on the cloud machine, Playwright 1.63.0 from its lock outside the tree
   (`tools/vendor/playwright.mjs`), the two actions pinned by commit. Not part of the app (never
   in `SHELL`, nor in `tools/app-files.mjs`). `docs/agents/testing.md`, "When the suites run".
@@ -252,8 +252,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `--list`, `<name>`, `--write-doc` for `releases.md`'s "Built files" table, `--docs` the rows that read a doc); its test
   `tools/test-checks.mjs`.
 - `tools/prepush.mjs` (the second modularity review, row 3, 20 December 2026) - the push tier, run before a push: the
-  cheap checks, the story rules over every package, the contract test and the own tests without a browser, about four
-  minutes (a session runs it in the background; its deadline 540 s); a pass stamps the tree it checked in
+  cheap checks, the story rules over every package, the contract test, the own tests without a browser and the opening
+  tests, the stories opened being those the change reaches (`tools/lib/touched.mjs`, the rule; its test
+  `tools/test-touched.mjs`), six to eleven minutes (a session runs it in the background; its deadline 900 s); a pass stamps the tree it checked in
   `.git/prepush.json`. `--hook` is the judgement of `tools/githooks/pre-push` (a `sh` script, on once `git config
   core.hooksPath tools/githooks` has run in a clone; `.claude/hooks/session-start.sh` runs it in a cloud session): a push
   goes through on a stamp, with its commits on the remote's `dev` or `main`, or with docs alone on the docs checks. Its test

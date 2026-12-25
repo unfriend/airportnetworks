@@ -10,14 +10,14 @@
 - 241: Miniatures (v190) (1.3 KB)
 - 255: The rules a package keeps (0.5 KB)
 - 263: The app's own stories as packages (v185) (3.9 KB)
-- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.9 KB)
-- 386: Writing one (31.7 KB)
-  - 398: The template (`tools/packages/template/`) (7.9 KB)
-  - 456: The example (`packages/hello/`) (3.5 KB)
-  - 494: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 517: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 547: Checking one (`tools/packages/check.mjs`) (10.3 KB)
-  - 645: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
+- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.1 KB)
+- 388: Writing one (31.7 KB)
+  - 400: The template (`tools/packages/template/`) (7.9 KB)
+  - 458: The example (`packages/hello/`) (3.5 KB)
+  - 496: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 519: Back into the cell (`packages/ppicell/`) (2.9 KB)
+  - 549: Checking one (`tools/packages/check.mjs`) (10.3 KB)
+  - 647: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -347,7 +347,9 @@ In order, stopping with a plain sentence at the first problem:
    relay's `--build` finds readers); runs `src/test-*.mjs`; `node --check` on the built files; the scan (stops if it left
    the package out; since 4 December 2026 no `node tools/release.mjs`: `version.json` holds no package); then the
    build's, the scan's and the release's `--check`, and `tools/packages/check.mjs packages/<key>` (with `--load` when Playwright with Chromium is there; else
-   says it skipped that).
+   says it skipped that), then the record of its shared state (`tools/spec/contract.mjs --write-states --packages <key>`
+   writes a missing `src/state-shape.json` and checks the story as the push tier does; without a browser a missing one
+   stops the run).
 4. The spoken words, for a package with `audio/narration*.mp3`: when its text source (`src/engine/e3_story.js`, else
    `main.js`) changed, it opens the story headless twice (its `main.js` at the commit that last changed `audio/`, then
    now; a server of its own, no service worker) and compares each cue's voice line (`data-say`, else its text; small
