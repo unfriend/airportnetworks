@@ -1093,11 +1093,11 @@
       "authors": "The app's authors",
       "life": true,
       "list": "experiments",
-      "needs": 321,
+      "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "b0ac947feaba884a",
-      "bytes": 22590849,
+      "fp": "ff03ad8364def7f5",
+      "bytes": 22588964,
       "files": {
         "LICENSE-cloud-forest.txt": "cd60c8a2c66d3433",
         "audio/narration.mp3": "715646de42957a09",
@@ -1116,8 +1116,8 @@
         "data/shaders.bin": "06631d7231e7b601",
         "data/tissue.bin": "67d896ccc887e39c",
         "icon.png": "d0de7d08d51a9cd1",
-        "main.js": "3311539af3f80efc",
-        "story.json": "fac4f2d0925af60d"
+        "main.js": "fe5856061d76dbf5",
+        "story.json": "50b88cb6b201e519"
       }
     },
     {

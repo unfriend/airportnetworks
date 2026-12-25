@@ -2514,7 +2514,7 @@ a story replaces a whole thing: the pick stubs (a story with things to pick writ
 
 (25 December 2026, release 406.) The engine's `frame` and `init` (`e7_app`) have five openings, so that a story with a light
 of its own, a lens or more to load states its few lines instead of keeping a copy of either: until then
-twenty-two stories had a private `frame` and nineteen a private `init`, which no fix reached (now seven and ten). Each is a name in `STATED`, read with `typeof` on
+twenty-two stories had a private `frame` and nineteen a private `init`, which no fix reached (now six and ten). Each is a name in `STATED`, read with `typeof` on
 the part's own line; a story that states none has the frame and the load it had. In the order a frame meets them:
 
 | Name | What it is | Called |
@@ -2545,7 +2545,7 @@ function loadMore(at, label, k) {
 - They need 406 (`STATED_FLOOR`; `needsBad` and `needsFloor` read it): an older shell would open the story and never call
   them, the lens gone without a word.
 - A need the five do not carry goes into one of them, if it means the same thing for any story; not into a name for one.
-- Who keeps a copy still: `dive3` (its frame and load are its own layer); `cdk5`, `flock`, `lbi`, `pass`, `robots` and
+- Who keeps a copy still: `dive3` its load (a layer of its own); `cdk5`, `flock`, `lbi`, `pass`, `robots` and
   `tutorial` their frame, `dive`, `dive2` and `ovary` their `init`, all older; and `exposome3d`, `future`, `infection`,
   `muscle`, `soil3d` and `ovary3d` their load (`init`, `loadStep`, `warm`), for a shared one of their own (`TODO` in
   `tools/engine/hooks.mjs`).
@@ -2557,7 +2557,7 @@ nearest to it). `reach.mjs` and `all.mjs` print them:
 
 ```
 not reached: stories with their own copy of a part that changed (look whether the change belongs there too, by hand):
-  e7_app frame: cdk5 dive3 flock lbi pass robots tutorial
+  e7_app frame: cdk5 flock lbi pass robots tutorial
 ```
 
 ### The film's page card
