@@ -28,7 +28,7 @@ export const LINES = [
   ["relay.else", "Somebody else is hungry too.", "But somebody else is hungry too.", 1.2],
   ["relay.empty", "A spoonful of soil holds <b>billions of microbes</b>. They cover less than a hundredth of its surface.", "You have to look for them. A spoonful of soil holds billions of microbes. And still, the place looks empty.", 1.4],
   ["relay.archaeon", "An <b>archaeon</b>, <i>Nitrososphaera viennensis</i>, 0.8 micrometres wide. It lives on ammonium.", "This one's an archaeon. More than a thousand of them, side by side, would make a millimetre. And ammonium is what it lives on.", 1.0],
-  ["relay.takes", "It takes one in, burns it for a little energy, and drops what is left: <b>nitrite</b>.", "It takes one in, burns it for a little energy, and drops what's left: nitrite.", 2.0],
+  ["relay.takes", "It takes one in, burns it for a little energy, and drops what is left: <b>nitrite</b>.", "It takes one in, burns it for a little energy, and drops what's left: nitrite.", 2.6],
   ["relay.next", "The next one turns nitrite into <b>nitrate</b>. A relay, called nitrification; some, the comammox bacteria, run both legs alone.", "The next one's waiting for exactly that. It makes nitrate. A relay, runner to runner. And some run both legs alone.", 1.4],
   ["relay.credits", "First runners: ammonia-oxidising archaea and bacteria (AOA, AOB); second: nitrite-oxidising bacteria (NOB). The enzyme shown is the bacterial one, ammonia monooxygenase of <i>Nitrosomonas europaea</i> (PDB 9CL6), as a stand-in: the archaeal one is not fully known. It only takes the first step; others finish the leg.", "", 0],
   ["ways.title", "Two ways out", "", 0],
@@ -37,23 +37,23 @@ export const LINES = [
   ["ways.again", "So the wheat is hungry again. And the farmer fetches <b>another sack</b>.", "So the wheat's hungry again. And the farmer goes to get another sack.", 1.6],
   ["ways.credits", "Over 100 years nitrous oxide has 273 times the warming effect of carbon dioxide: IPCC, Sixth Assessment Report. Other microbes, which take nitrate apart where air is short, let it out too.", "", 0],
   ["hold.title", "A wheat that holds on", "", 0],
-  ["hold.grass", "A wild grass that grows on <b>sand</b>, <i>Leymus racemosus</i>: a distant cousin of wheat.", "Now, there's a grass that grows on sand, where there's nothing to waste. A distant cousin of wheat.", 1.4],
-  ["hold.seep", "Its roots release substances that <b>slow the first runner down</b>.", "Its roots seep something into the ground, that slows the first runner down.", 1.4],
+  ["hold.grass", "A wild grass that grows on <b>sand</b>, <i>Leymus racemosus</i>: a distant cousin of wheat.", "Now, a long way from here, there's a grass that grows on sand, where there's nothing to waste. A distant cousin of wheat.", 1.6],
+  ["hold.seep", "Its roots release substances that <b>slow the first runner down</b>.", "Its roots seep something into the ground, that slows the first runner down.", 2.2],
   ["hold.arm", "Breeders borrowed <b>one piece of one chromosome</b>, for every cell of an ordinary wheat.", "So breeders borrowed it. One piece of one chromosome, from the wild grass, in every cell of an ordinary wheat.", 2.2],
   ["hold.idea", "Slow the first runner, and the ammonium stays where it is, and the root gets there first. <b>That is the idea.</b>", "The idea's simple. Slow the first runner, and the ammonium stays where it is. And the root gets there first. That's the idea.", 1.6],
   ["hold.credits", "Called biological nitrification inhibition, BNI. Until this trial the evidence was one bacterium in a dish and one day in a field. The wheats are Munal-BNI and Munal-control, the same wheat without the piece: Subbarao et al., <i>PNAS</i> (2021). The dunes are not next door: this grass grows from south-east Europe to Central Asia. Chromosomes and seep are drawn, not measured.", "", 0],
   ["trial.title", "The trial", "", 0],
   ["trial.plots", "<b>{0} plots</b>: half with the new wheat, half with the same wheat without that piece.", "So they tried it, outdoors. Twenty-four plots. Half with the new wheat, half with the same wheat without that piece.", 1.0],
-  ["trial.days", "No fertiliser, fertiliser, or fertiliser and a chemical brake (DCD). <b>70 days</b>, {0} samples of soil from the roots.", "Some got nothing. Some got fertiliser. Some got fertiliser and a chemical brake. And then: seventy days.", 4.2],
-  ["trial.green", "The hungry plots on day 70: <b>{0}</b> for the new wheat's leaves, <b>{1}</b> for the other's (SPAD, a measure of leaf green).", "Look at the hungry plots now. The new wheat's still green. The other one's going yellow.", 2.0],
-  ["trial.nitrate", "Fertilised plots, day 24: <b>{0} against {1}</b> milligrams of nitrate nitrogen a kilogram of soil (p = {2}).", "Under the plots that were fed, on day twenty-four, there's a third less nitrate in the ground.", 1.8],
+  ["trial.days", "No fertiliser, fertiliser, or fertiliser and a chemical brake (DCD). <b>70 days</b>, {0} samples of soil from the roots.", "Some got nothing. Some got fertiliser. Some got fertiliser and a chemical brake. And then: seventy days.", 3.4],
+  ["trial.nitrate", "Fertilised plots, day 24: <b>{0} against {1}</b> milligrams of nitrate nitrogen a kilogram of soil (p = {2}).", "Day twenty-four. Open the ground, under two plots that were fed. Under the new wheat, there's a third less nitrate.", 1.8],
   ["trial.jar", "Nitrous oxide from a jar of that soil: <b>{0} against {1}</b> parts per million at the peak. The field's own value shows no clear difference: {2} against {3}, p = {4}.", "And a jar of its soil breathes out less than a third of the laughing gas. Mind you, the other measurement, from the field, doesn't show that. Nobody knows why yet.", 1.6],
+  ["trial.green", "The hungry plots on day 70: <b>{0}</b> for the new wheat's leaves, <b>{1}</b> for the other's (SPAD, a measure of leaf green).", "And by day seventy? Look at the hungry ones, the plots that got nothing. The new wheat's still green. The other one's going yellow.", 2.0],
   ["trial.credits", "The trial is by JIRCAS, Japan; its plot map is not given, so the layout is ours. 250 kilograms of nitrogen a hectare; soil from around the roots. Leaf green and the jars are read off the slides; nitrate and the field's gas are group means. Only day 24 is starred. Used with the authors' permission.", "", 0],
   ["crowd.title", "The crowd", "", 0],
   ["crowd.ask", "Did it change who lives down there?", "Did it change who lives down there? Let's ask them. All of them.", 1.8],
   ["crowd.lights", "Every light is one kind of microbe: about <b>{0} kinds</b> in this field ({1} drawn).", "Every light is one kind of microbe. This one field has about a hundred thousand.", 1.8],
   ["crowd.feed", "Fertiliser: <b>{0} of the {1}</b> common kinds answer.", "Give them fertiliser, and about half of the common ones answer.", 2.2],
-  ["crowd.wheat", "The wheat: <b>{0}</b> of {1}.", "Now change the wheat instead.", 3.6],
+  ["crowd.wheat", "The wheat: <b>{0}</b> of {1}.", "Now change the wheat instead.", 3.0],
   ["crowd.two", "No clear change from the wheat line.", "Two. Two, out of more than three thousand.", 1.6],
   ["crowd.hang", "{0} kinds, {1} links ({2} drawn): kinds whose numbers rise and fall together. <b>That is not working together.</b>", "We've hung together the ones that come and go together. They share good days, and bad days. It doesn't mean they work together.", 1.4],
   ["crowd.mix", "Shuffle the samples, and <b>not one link</b> is left: the pattern is real. It follows the feed and the plots; the wheat line explains under 1 per cent of any big group's ups and downs.", "Mix up the samples, and it all falls apart. So the pattern's real. It just isn't about the wheat.", 2.0],
@@ -101,10 +101,11 @@ const WAY = [
   ['hold.seep', 1.8, 'droot(0, .09, 0)', .15, 'ground(6, 0)'], ['hold.seep', 4.6, 'droot(.0006, -.003, 0)', .0105, 'ground(6, 0)'], ['hold.arm', .2, 'dcell(0, 5e-4, 0)', .0021, 'ground(6, 0)'], ['hold.arm', 2.6, 'dcell(0, 0, 0)', 1.15e-5, 'ground(5, 0)'], ['hold.arm', 4.0, 'dcell(1.5e-6, 3e-7, 0)', 2.6e-6, 'ground(5, 0)'],
   ['hold.arm', 5.6, 'cell(1.5e-6, 3e-7, 0)', 2.5e-6, 'ground(5, 0)'], ['hold.arm', 7.9, 'cell(0, 0, 0)', 9.5e-6, 'ground(6, 0)'], ['hold.idea', -.8, 'cell(0, 2e-6, 0)', 1.35e-5, 'ground(6, 0)'],
   ['hold.idea', 1.4, 'tip(.0002, .0009, 0)', .0011, 'ground(6, 0)'], ['hold.idea', 3.0, '[.0283, -.0462, -.0017]', .0052, 'ground(8, 0)'], ['hold.idea', 4.9, 'at(-6.5e-4, 1.2e-3, 0)', .0017, 'ground(9, 0)'], ['hold.idea', 8.4, 'at(-7e-5, 6e-5, 0)', .00019, 'ground(16, 0)'],
-  // 5 the trial: the 24 plots; seventy days; the hungry ones; the ground under the fed ones; two jars
-  ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.6, '[1.4, 0, -9.0]', 9.8, 'ground(42, 0)'], ['trial.plots', 8.0, '[1.4, 0, -9.0]', 9.2, 'ground(40, -5)'], ['trial.days', 4.0, '[1.4, 0, -8.6]', 8.6, 'ground(38, -8)'], ['trial.days', 6.6, '[1.2, .3, -7.0]', 6.0, 'ground(27, -8)'], ['trial.days', 11.2, '[-3.0, .5, -3.6]', 2.5, 'ground(17, -6)'],
-  ['trial.green', 1.2, '[-5.875, .62, -1.0]', .86, 'ground(9, 0)'], ['trial.green', 5.4, '[-5.875, .60, -.8]', .76, 'ground(8, 2)'], ['trial.green', 7.4, '[-2.1, .45, -.5]', 2.7, 'ground(15, 0)'], ['trial.nitrate', 2.2, '[1.50, -.08, -.02]', .72, 'ground(13, 0)'], ['trial.nitrate', 6.0, '[1.50, -.14, -.02]', .57, 'ground(9, 0)'],
+  // 5 the trial: the 24 plots; the first weeks; the ground under two fed ones; two jars; on to day 70 and the hungry ones
+  ['trial.plots', .4, '[.034, .02, -.01]', .055, 'ground(24, 0)'], ['trial.plots', 3.6, '[1.4, 0, -9.0]', 9.8, 'ground(42, 0)'], ['trial.plots', 8.0, '[1.4, 0, -9.0]', 9.2, 'ground(40, -5)'], ['trial.days', 4.0, '[1.4, 0, -8.6]', 8.6, 'ground(38, -8)'], ['trial.days', 7.0, '[1.9, .2, -5.6]', 5.4, 'ground(30, -4)'],
+  ['trial.nitrate', 1.0, '[1.46, .02, -.6]', 1.9, 'ground(17, 0)'], ['trial.nitrate', 4.4, '[1.46, -.06, -.02]', 1.25, 'ground(12, 0)'], ['trial.nitrate', 8.6, '[1.46, -.08, -.02]', 1.0, 'ground(9, 0)'],
   ['trial.jar', .8, '[3.332, .303, .72]', .175, 'ground(8, -2)'], ['trial.jar', 9.6, '[3.334, .305, .72]', .155, 'ground(6, 3)'],
+  ['trial.green', .6, '[-.6, .9, -2.2]', 3.0, 'ground(20, -4)'], ['trial.green', 3.6, '[-5.875, .62, -1.0]', .90, 'ground(9, 0)'], ['trial.green', 8.6, '[-5.875, .60, -.8]', .76, 'ground(8, 2)'],
   // 6 the crowd: night; the lights over the plots
   ['crowd.ask', 3.2, '[.6, 1.7, -5.6]', 2.3, 'ground(9, 22)'], ['crowd.ask', 6.4, '[-.6, 2.4, -8.4]', 3.2, 'ground(3, 44)'], ['crowd.lights', 4.0, '[-1.2, 4.0, -10.2]', 3.6, 'ground(-2, 62)'], ['crowd.feed', 3.0, '[-1.0, 4.4, -10.4]', 3.6, 'ground(-3.5, 67)'], ['crowd.two', 0, '[-1.2, 4.3, -10.2]', 3.3, 'ground(-3.5, 69)'], ['crowd.hang', 4.2, '[-.6, 4.8, -10.4]', 4.3, 'ground(-2.5, 67)'], ['crowd.mix', 6.4, '[-.4, 4.7, -10.2]', 4.2, 'ground(-2.5, 60)'],
   // 7 one that didn't: down to our plant, to the hair; up the root and the stem with the atom, into the ear; sunrise
@@ -113,35 +114,35 @@ const WAY = [
 ];
 
 // how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
-const TEMPO = [['sack', 0, 'life'], ['under.grain', 3, 'minutes'], ['under.ground', 1, ''], ['relay.takes', 1, 'slow'], ['relay.next', 0, ''], ['ways.down', 2, 'days'], ['ways.up', 0, ''], ['trial.days', 6.4, 'week'], ['trial.green', 0, ''], ['one.next', 3, 'days'], ['one.this', 0, 'life']];
+const TEMPO = [['sack', 0, 'life'], ['under.grain', 3, 'minutes'], ['under.ground', 1, ''], ['relay.takes', 1, 'slow'], ['relay.next', 0, ''], ['ways.down', 2, 'days'], ['ways.up', 0, ''], ['trial.days', 6.4, 'week'], ['trial.nitrate', 0, ''], ['trial.green', -.8, 'week'], ['trial.green', 2.2, ''], ['one.next', 3, 'days'], ['one.this', 0, 'life']];
 // where explore mode stops on the way
 const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: ['under.ground', 5], pore: ['under.about', 1], root: ['under.roots', 5], crumb: ['relay.empty', 5], archaeon: ['relay.archaeon', 5], enzyme: ['relay.takes', 4.6], cell: ['hold.arm', 8], plots: ['trial.plots', 7], hungry: ['trial.green', 5], crowd: ['crowd.lights', 6] };
 // moments the sets go by themselves (story seconds), each named for what happens: never a typed second inside a set
 //   cast: the grains fall; land: ours touches the crumb; rain: the first drops; melt: it begins to melt; gone: it has melted; about: who is about in the hall; clings: the atom rests on our crumb; taken: the archaeon takes it in;
 //   dock, spent, drop: at the enzyme: it sits down, it is worked on, it leaves; passed: the second runner has it; nitrate: it is nitrate; wash: the second rain; lost: the atom is below the last root;
 //   gas: the lilac rises; out: the gas is out of the ground; fly: off to the dunes; graft: the one arm is in the picture and nothing else: from here on we are in the wheat; seep: the wheat's roots slow the relay;
-//   trial, days, day70: the plots; their seventy days; dig: the ground opens under the fed plots, on day 24; jars; night, crowd: the lights rise; feed: who answers the fertiliser; wheat, two: who answers the wheat; hang: links; mix: shuffled; light: first light
+//   trial, days: the plots; their first weeks; dig: the ground opens under two fed plots, on day 24; jars; day70: the hungry ones on day 70; night, crowd: the lights rise; feed: who answers the fertiliser; wheat, two: who answers the wheat; hang: links; mix: shuffled; light: first light
 //   hair, root, stem, ear: the last atom at the hair, in the root, in the stem, in the ear; sun: the sun's rim
 const MARK = {
   cast: ['sack.sack', 2.4], land: ['under.grain', 2.5], rain: ['under.grain', 3.4], melt: ['under.grain', 4.6], gone: ['under.ground', 0], about: ['under.about', 0], clings: ['under.clings', 2.4], taken: ['relay.takes', 0], dock: ['relay.takes', 2.2], spent: ['relay.takes', 3.8], drop: ['relay.takes', 5.6], passed: ['relay.next', 2.2], nitrate: ['relay.next', 4.4],
-  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], out: ['ways.up', 5.0], fly: ['ways.again', 5.0], graft: ['hold.arm', 4.8], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', -.4], dig: ['trial.green', 6.6], jars: ['trial.jar', 0],
+  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], out: ['ways.up', 5.0], fly: ['ways.again', 5.0], graft: ['hold.arm', 4.8], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', 2.0], dig: ['trial.nitrate', 1.0], jars: ['trial.jar', 0],
   night: ['crowd.ask', 0], crowd: ['crowd.ask', 3.2], feed: ['crowd.feed', 1.0], wheat: ['crowd.wheat', .4], two: ['crowd.two', 0], hang: ['crowd.hang', .2], mix: ['crowd.mix', .8], light: ['one.so', 0], hair: ['one.next', 0], root: ['one.next', 2.2], stem: ['one.next', 7.2], ear: ['one.this', .6], sun: ['one.this', 2.2],
 };
 
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
 // the hour (sets/sky.js, HOURS): 0 dawn, 1 rain, 2 noon, 3 evening, 4 night, 5 sunrise; sky_under: how far the eye is in the ground; sky_rain: how hard it rains
-move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.jar', 6, 7, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
+move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.green', 4, 8, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
 move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
 move('sky_rain', 0, ['under.grain', 3.2, 1.6, .7], ['under.ground', 2, 2, .3], ['ways.down', .4, 1.4, 1], ['ways.up', 1, 3, 0]);
 // the field's day (1 to 70; the data's five dates among them) and how far the paths, labels and poles of the trial show
-move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 4.6, 70], ['trial.nitrate', -1.5, 1.7, 24, 'the nitrate is that of day 24'], ['trial.jar', .4, .1, 24], ['crowd.ask', 0, .1, 70]);
+move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 3.6, 24, 'the nitrate is that of day 24'], ['trial.green', -1.0, 3.4, 70]);
 move('field_fed', 0, ['sack.sack', 3, 6, .4], ['trial.plots', .2, .1, 0], ['trial.days', 1.2, 2.4, 1]);
 move('field_marks', 0, ['trial.plots', 1.2, 2.2, 1], ['crowd.ask', 2, 2, 0]);
 // the tapes round the plots (the new wheat's, then the other's), the feed that falls on them and goes into the ground
 move('trial_tape', 0, ['trial.plots', 3.6, 1.5, 1], ['trial.plots', 5.3, 1.5, 2], ['crowd.ask', 2, 2, 0]);
 move('trial_feed', 0, ['trial.days', 1.0, 1.4, 1], ['trial.days', 2.9, 1.4, 2], ['trial.days', 6.4, 2.6, 3], ['crowd.ask', 0, .1, 0]);
-move('trial_open', 0, ['trial.green', 6.4, 1.6, 1], ['crowd.ask', 1.2, 1.4, 0]);
+move('trial_open', 0, ['trial.nitrate', .8, 1.8, 1], ['trial.green', .2, 1.8, 0]);
 move('trial_breath', 0, ['trial.jar', .6, 4.5, 1], ['trial.jar', 7.0, 2.4, .8]);
 move('microbes_slow', 0, ['hold.idea', 2.2, 4, 1], ['trial.plots', 3, .1, 0]);
 move('root_seep', 0, ['hold.idea', 2.0, 4.5, 1], ['trial.plots', 3, .1, 0]);
@@ -170,8 +171,8 @@ snd('ways.up', 4.6, 'whoosh', .32, { dur: 6, pitch: 1.1 }, 'out of the ground, u
 snd('hold.grass', .4, 'whoosh', .28, { dur: 5, pitch: 1.0 }, 'to the dunes');
 snd('hold.seep', .8, 'whoosh', .2, { dur: 3, pitch: .7 }, 'down its root'); snd('hold.arm', .6, 'whoosh', .2, { dur: 2.6, pitch: .55 }, 'into a cell');
 snd('trial.plots', .2, 'whoosh', .32, { dur: 4, pitch: 1.1 }, 'up over the plots');
-snd('trial.days', 6.2, 'rise', .3, { dur: 5 }, 'seventy days');
-snd('trial.green', 6.4, 'grow', .2, { dur: 2, pitch: .7 }, 'the ground opens');
+snd('trial.days', 6.2, 'rise', .3, { dur: 4 }, 'the first weeks');
+snd('trial.nitrate', .8, 'grow', .2, { dur: 2, pitch: .7 }, 'the ground opens'); snd('trial.green', -.8, 'rise', .24, { dur: 3.4 }, 'on to day seventy');
 snd('crowd.ask', 2.8, 'grow', .3, { dur: 6 }, 'the lights rise');
 snd('crowd.feed', 1, 'patter', .2, { dur: 2.4, pitch: 1.4 }, 'half of them answer');
 snd('crowd.two', 0, 'ping', .2, {}, 'one'); snd('crowd.two', .7, 'ping', .2, { pitch: 1.12 }, 'and one');

@@ -95,16 +95,16 @@ SETS.trial = function (K) {
   // ================================================================ the names ==
   const mg = v => () => [T('lbl.no3', v.toFixed(0)), T('lbl.no3.is')], ppm = v => () => [T('lbl.ppm', v.toFixed(1)), T('lbl.ppm.is')], over = (fert, rep, line) => { const p = WORLD.plot(line === undefined ? 0 : line, fert, rep); return [line === undefined ? p.x1 - .9 : p.x0 + .7, .6, (p.z0 + p.z1) / 2]; };
   const N1 = TRIP.names(L, [['new', over(1, 1, 0), MARK.trial + 4.2, MARK.trial + 8.4], ['old', over(1, 1, 1), MARK.trial + 5.6, MARK.trial + 8.4], ['none', over(0, 2), MARK.trial + 8.6, MARK.days + .6], ['fed', over(1, 1), MARK.trial + 9.4, MARK.days + .6], ['brake', over(2, 2), MARK.trial + 10.9, MARK.days + .6],
-    ['new', [-7.6, 1.1, -.4], MARK.day70 + .8, MARK.dig - .6], ['old', [-4.3, 1.1, -.4], MARK.day70 + .8, MARK.dig - .6],
+    ['new', [-7.6, 1.1, -.4], MARK.day70 + .8, MARK.night - .4], ['old', [-4.3, 1.1, -.4], MARK.day70 + .8, MARK.night - .4],
     ['new', [1.06, .05, 0], MARK.dig + 2.4, MARK.jars - .6], ['old', [1.80, .05, 0], MARK.dig + 2.4, MARK.jars - .6], [mg(no3[0]), [1.06, -.13, .03], MARK.dig + 3.4, MARK.jars - .6], [mg(no3[1]), [1.80, -.13, .03], MARK.dig + 3.4, MARK.jars - .6],
-    ['new', [X[0] - .045, y0 + hn + .020, JZ], MARK.jars + 1.6, MARK.night], ['old', [X[1] - .055, y0 + hn + .020, JZ], MARK.jars + 1.6, MARK.night], [ppm(TRIAL.jar[0]), [X[0] - .045, y0 + .012, JZ + .05], MARK.jars + 3.6, MARK.night], [ppm(TRIAL.jar[1]), [X[1] - .055, y0 + .012, JZ + .05], MARK.jars + 3.6, MARK.night]]);
+    ['new', [X[0] - .045, y0 + hn + .020, JZ], MARK.jars + 1.6, MARK.day70 - 2.6], ['old', [X[1] - .055, y0 + hn + .020, JZ], MARK.jars + 1.6, MARK.day70 - 2.6], [ppm(TRIAL.jar[0]), [X[0] - .045, y0 + .012, JZ + .05], MARK.jars + 3.6, MARK.day70 - 2.6], [ppm(TRIAL.jar[1]), [X[1] - .055, y0 + .012, JZ + .05], MARK.jars + 3.6, MARK.day70 - 2.6]]);
   const at = n => L.g.children.find(e => e.name === n), jar = ['jars', 'soil', 'crate'].map(at), cloth = at('tape');
   return Object.assign(set, N1, { params: { trip_at: 0, trial_tape: 0, trial_feed: 0, trial_open: 0, trial_breath: 0 }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
       if (!L.put(S)) return; const t = S.trip_at, up = FORM.sm(-.95, -.55, L.lw), rising = t < MARK.fly + 1, dug = (rising || t > MARK.trial) && up > 0 && t < MARK.night + 3; uDamp.value = rising ? 1 - sm(MARK.out + 1, MARK.out + 5, t) : 0; for (const e of L.g.children) if (e !== profile) e.visible = !rising; if (rising) { profile.visible = dug; uIn.value = 1 - up; uOpen.value = 0; uHold.value = 0; f.fog(150 / L.w, L.w / 8500); return; }   /* (after the rain only the trench's side is ours, still wet) */ uIn.value = 1 - up;   /* (as we pull back out of the ground it comes forward through the fine wall, which is only a hand wide) */ f.fog(150 / L.w, L.w / 8500);
       for (let i = 0; i < 24; i++) uOwn.value[i] = 1 - (S.samples_tape || 0) * (1 - SAMPLES.tape[i]);   // (explore mode: only the plots chosen keep theirs)
       uTape.value.set(S.trial_tape, mix(.0065, .036, sm(.4, 6, L.w))); uFeed.value = S.trial_feed; uOpen.value = S.trial_open; uHold.value = S.sketch_glow || 0; uBr.value = S.trial_breath;
-      cloth.visible = S.trial_tape > .002; FD.visible = S.trial_feed > .002 && S.trial_feed < 2.999; profile.visible = dug; for (const e of jar) e.visible = t > MARK.dig - 1 && t < MARK.night + 3; gas.visible = S.trial_breath > .005 && jar[0].visible;
+      cloth.visible = S.trial_tape > .002; FD.visible = S.trial_feed > .002 && S.trial_feed < 2.999; profile.visible = dug; for (const e of jar) e.visible = t > MARK.dig - 1 && t < MARK.day70 + .4; gas.visible = S.trial_breath > .005 && jar[0].visible;
     } });
 };
 SETS.trial.world = { unit: 1, at: [0, 0, 0], lw: [1.6, 1.3, -1.6, -1.9], when: [[MARK.out - .5, MARK.fly, 0, 0], [MARK.trial - 1.5, MARK.light + 6, 1.4, 2]] };
