@@ -1031,11 +1031,11 @@ void main() {
       if (t > T - 0.35) { W.hw = 0; return false; }
       if (t < 0.45 || q < LI) {   // (the paw stands before the mouth, the tongue is drawn up over it: five strokes and a pause)
         const go = hat(q, 0.10, 0.26, LI - 0.28, LI - 0.08), l = Math.sin(TAU * 2.9 * q); W.hyaw = s * 0.20; W.hup = -0.50; W.hroll = -s * 0.14; W.nu = 0.15 * l * go; W.nr = -s * 0.05 * l * go; B.lick = (0.55 + 0.45 * l) * go; W.lid = Math.max(W.lid, 0.5); W.neck += -0.34;
-        atHead(B, i, s * 0.006, -0.054, 0.084, w); w.a = pit - 1.45; w.toe = w.a - 0.93 + 0.45; w.tw = -s * 1.15; w.w = 12;
+        atHead(B, i, s * 0.006, -0.030, 0.090, w); w.a = pit - 3.05; w.toe = w.a - 0.93 + 0.72; w.tw = -s * 1.15; w.w = 13;   // (the forearm up, the wrist bent over: the paw hangs before its mouth)
       } else {   // (from behind the ear down over the eye to the nose, each time from further back; the head bows and turns under it)
         const n = 3, x = (q - LI) / (c - LI) * n, k = Math.floor(x), r = x - k, far = [0.45, 0.75, 1][k] || 1, u = 1 - far * (r < 0.36 ? sm(0.0, 0.34, r) : 1 - sm(0.38, 0.95, r)), away = Math.sin(PI * clamp(r / 0.36, 0, 1));
         W.hq = 17; W.hyaw = s * mix(0.34, 0.10, u); W.hup = mix(-0.98, -0.46, u); W.hroll = -s * mix(0.52, 0.06, u); W.lid = 1; W.neck += -0.36;
-        atHead(B, i, s * (mix(0.049, 0.021, Math.pow(u, 1.4)) + 0.014 * away), mix(0.024, -0.036, u), mix(0.024, 0.090, u) + 0.012 * Math.sin(PI * u) + 0.012 * away, w); w.a = pit + mix(-1.10, -1.35, u); w.toe = w.a - 0.93 + 0.50; w.tw = -s * mix(1.75, 1.25, u); w.w = 24; B.earT[i] = -0.6 * (1 - u) * (1 - away); B.pat = 1 - u;
+        atHead(B, i, s * (mix(0.047, 0.011, Math.pow(u, 1.2)) + 0.014 * away), mix(0.024, -0.036, u), mix(0.024, 0.090, u) + 0.012 * Math.sin(PI * u) + 0.012 * away, w); w.a = pit + mix(-1.55, -2.6, u); w.toe = w.a - 0.93 + mix(0.55, 0.70, u); w.tw = -s * 1.18; w.w = 24; B.earT[i] = -0.6 * (1 - u) * (1 - away); B.pat = 1 - u;
       }
       return false;
     },
@@ -1262,13 +1262,32 @@ void main() {
       if (a > -0.1 && a < d + 0.2 && Math.abs(s) < 0.40 && od < 1.3) { const t = (0.40 - Math.abs(s)) / 0.40 * clamp(1.5 - od, 0.3, 1.1) * (s > 0 ? -1.3 : 1.3), ex = dx - dz * t, ez = dz + dx * t, l = hyp(ex, ez); dx = ex / l; dz = ez / l; }
     }
     if (d < 0.45 && !close && N.mates.length && taken(N, x, z, 0.24) && !(TOGETHER[N.k])) { B.wantV = 0; B.wantYaw = null; return true; }   // (someone is there already: here will do)
-    if (N.mates.length) { const t = round(N, d, dx, dz); if (t) { const ex = dx - dz * t, ez = dz + dx * t, l = hyp(ex, ez); dx = ex / l; dz = ez / l; } }
+    if (N.mates.length && v > 1.2 && B.v > 1) { const a = dodge(N, Math.atan2(dx, dz), d); dx = Math.sin(a); dz = Math.cos(a); }
+    else if (N.mates.length) { const t = round(N, d, dx, dz); if (t) { const ex = dx - dz * t, ez = dz + dx * t, l = hyp(ex, ez); dx = ex / l; dz = ez / l; } }
     let a = Math.atan2(dx, dz); const near = Math.min(d, 0.42);
     if (N.surf.length && B.y < 0.05 && !solid(N, B.x, B.z, B.y, 0) && solid(N, B.x + dx * near, B.z + dz * near, B.y, 0.06)) {   // round the sofa: the nearest free way, on the side it has begun with
       const k = N.round || 1; let ok = false; for (let i = 1; i < 7 && !ok; i++) for (const q of [k, -k]) { const t = a + q * i * 0.42; if (!solid(N, B.x + Math.sin(t) * near, B.z + Math.cos(t) * near, B.y, 0.06)) { a = t; N.round = q; ok = true; break; } }
       if (!ok) { B.wantV = 0; B.wantYaw = null; return true; }
     }
-    B.wantYaw = a; B.wantV = Math.min(v, Math.max(0.24, d * 2.2)); return false;
+    B.wantYaw = a; B.wantV = Math.min(v, Math.max(0.24, d * 2.2)); if (N.mates.length && gives(N, dx, dz)) B.wantV = 0; return false;
+  }
+  // (two that walk close together the same way or towards the same place: the one behind waits a step and lets the other through)
+  function gives(N, dx, dz) {
+    const B = N.B; if (B.jump) return false; const hold = N.wt > B.t; for (const M of N.mates) {
+      const C = M.B, ox = C.x - B.x, oz = C.z - B.z, od = hyp(ox, oz); if (C.v < 0.12 || C.jump || od > (hold ? 0.56 : 0.46) || Math.abs(C.y - B.y) > 0.15 || M.id === N.nid || N.soc && M.id === N.soc.id) continue;
+      const cx = Math.sin(C.yaw), cz = Math.cos(C.yaw), a = ox * dx + oz * dz, s = Math.abs(ox * -dz + oz * dx), it = -(ox * cx + oz * cz), turn = cx * dx + cz * dz; if (a < -0.03 || s > 0.27 || turn < -0.35) continue;   // (one that comes towards it is walked round)
+      if (it > a + 0.02 || Math.abs(it - a) <= 0.02 && N.id < M.id) continue; if (!hold) N.wt = B.t + 0.7; return true;
+    }
+    return hold && B.v < 0.1;
+  }
+  // (at a run it looks further ahead: the way nearest to where it wants to go with nobody in it)
+  function dodge(N, a, d) {
+    const B = N.B; let best = 1e9, ba = a; for (let i = 0; i < 17; i++) {
+      const o = (i - 8) * 0.17, t = a + o, sx = Math.sin(t), cz = Math.cos(t); let q = Math.abs(o) + 0.25 * Math.abs(wrap(t - B.yaw));
+      for (const M of N.mates) { const C = M.B; if (Math.abs(C.y - B.y) > 0.15 || N.soc && M.id === N.soc.id || hyp(C.x - B.x, C.z - B.z) > 1.4) continue; const sy = Math.sin(C.yaw) * 0.14, cy = Math.cos(C.yaw) * 0.14, soft = lies(C) ? 5 : 14; for (let r = 0.25; r < Math.min(1.1, d + 0.1); r += 0.2) for (let k = -1; k < 2; k++) { const e = hyp(B.x + sx * r - C.x - sy * k, B.z + cz * r - C.z - cy * k); if (e < 0.30) q += (0.30 - e) * soft; } }
+      if (q < best - 1e-6) { best = q; ba = t; }
+    }
+    return ba;
   }
   // (another cat in the way: round it, unless it is what it is going to)
   function round(N, d, dx, dz) {
@@ -1341,6 +1360,7 @@ void main() {
     for (const K of N.mates) { if (K === but || only && K !== only || !K.B.G.P[0]) continue; const low = lies(K.B); for (const [n, r] of LAIN) { const p = K.B.G.P[IX[n]]; for (const c of me) m = Math.max(m, c[2] + (low ? r : r + 0.05) - hyp(p[0] - c[0], p[2] - c[1])); } }
     return m;
   }
+  const curlSide = (N, sd) => { const B = N.B; for (const k of [sd, -sd]) if (crowded(N, B.x, B.z, B.yaw, true, k) < 0.025) return k; return 0; };   // the side it can curl up on where it lies, or 0
   const LAIN = [['hips', 0.075], ['loin', 0.075], ['chest', 0.075], ['head', 0.050]];
   const DOES = {
     // waits for you: stands and looks up at you, then sits down
@@ -1381,7 +1401,7 @@ void main() {
     sleep(N, O, dt) {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.7, 1.2); if (go(N, O, N.sx, N.sz, 0.45, 0.1) || N.t > 12) { if (lost(N)) return false; N.step = 1; N.t = 0; N.a0 = B.yaw; N.turned = 0; } return false; }
       if (N.step === 1) { B.wantYaw = wrap(B.yaw + 1.2); B.wantV = 0.10; B.look.on = false; N.turned += Math.abs(wrap(B.yaw - N.a0)); N.a0 = B.yaw; if (N.turned > 11 || N.t > 8 || (N.turned > 4.8 && Math.abs(wrap(Math.atan2(B.x - O.x, B.z - O.z) - B.yaw)) < 0.4)) { settle(N, 'loaf'); N.step = 2; N.t = 0; } return false; }   // (round itself first, until it has its back to you: curled up, its face then lies on your side)
-      if (N.step === 2) { B.lidWant = sm(0, 2.5, N.t) * 0.9; B.look.on = false; if (N.t > 3) { settle(N, 'curl', B.side); N.step = 3; N.t = 0; } return false; }
+      if (N.step === 2) { B.lidWant = sm(0, 2.5, N.t) * 0.9; B.look.on = false; if (N.t > 3) { const sd = curlSide(N, B.side); if (sd) settle(N, 'curl', sd); N.step = 3; N.t = 0; } return false; }   // (somebody has lain down close by meanwhile: round the other way, or it stays long)
       B.look.on = false; B.asleep = true; peek(N, dt); if (Math.random() < dt * 0.10) B.earW[Math.random() < 0.5 ? 0 : 1] = rnd(-0.4, 0.4);
       if (N.t > N.T) { B.asleep = false; settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
     },
@@ -1425,7 +1445,7 @@ void main() {
       return false;
     },
     // a mad minute: round and round as fast as it can, for no reason
-    zoom(N, O, dt) { const B = N.B; if (N.step === 0) { N.step = 1; N.a0 = Math.atan2(B.x - O.x, B.z - O.z); N.side = Math.random() < 0.5 ? 1 : -1; N.r = rnd(1.2, 1.9); N.t0 = 0; } B.pupil = 0.9; B.earBack = 0.35; B.look.on = false; if (N.t - N.t0 > rnd(1.2, 2.2)) { N.t0 = N.t; if (Math.random() < 0.35) N.side *= -1; N.r = rnd(1.0, 2.0); } const a = Math.atan2(B.x - O.x, B.z - O.z) + N.side * 0.75; go(N, O, O.x + Math.sin(a) * N.r, O.z + Math.cos(a) * N.r, 2.4, 0.03); return N.t > N.T; },
+    zoom(N, O, dt) { const B = N.B; if (N.step === 0) { N.step = 1; N.a0 = Math.atan2(B.x - O.x, B.z - O.z); N.side = Math.random() < 0.5 ? 1 : -1; N.r = rnd(1.2, 1.9); N.t0 = 0; } B.pupil = 0.9; B.earBack = 0.35; B.look.on = false; if (N.t - N.t0 > rnd(1.2, 2.2)) { N.t0 = N.t; if (Math.random() < 0.35) N.side *= -1; N.r = rnd(1.0, 2.0); } const a = Math.atan2(B.x - O.x, B.z - O.z) + N.side * 0.75; if (over(N, null)) return false; go(N, O, O.x + Math.sin(a) * N.r, O.z + Math.cos(a) * N.r, 2.4, 0.03); return N.t > N.T; },
     stretch(N) { const B = N.B; if (N.step === 0) { settle(N, 'stand'); N.step = 1; } if (N.step === 1 && N.t > 0.9) { act(N, 'stretch'); N.step = 2; } B.look.on = false; return N.step === 2 && !B.act; },
     // a hand held low: comes, sniffs at it, and puts its cheek to it
     hand(N, O, dt) {
@@ -1466,18 +1486,29 @@ void main() {
   function facing(N, M, wide, r, out) { const B = N.B, C = M.B, h = C.G.P[IX.head], a = C.yaw + clamp(wrap(Math.atan2(B.x - h[0], B.z - h[2]) - C.yaw), -wide, wide); out.x = h[0] + Math.sin(a) * r; out.z = h[2] + Math.cos(a) * r; return out; }
   const FP = { x: 0, z: 0 };
   // runs away from it: the way that takes it furthest, not into you, a wall or out of reach, and not straight on for long
+  // at a run, with one lying in its way: it does not slow down, it leaps over it
+  function over(N, M) {
+    const B = N.B; if (B.jump || B.v < 1.15 || B.wantV < 1 || B.t < (N.ovT || 0)) return false; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
+    for (const K of N.mates) {
+      const C = K.B, p = C.G.P[IX.loin]; if (K === M || !p || !lies(C) || !still(C) || C.S.hy - C.y > 0.13 || Math.abs(C.y - B.y) > 0.06) continue;
+      const a = (p[0] - B.x) * sy + (p[2] - B.z) * cy, s = Math.abs((p[0] - B.x) * cy - (p[2] - B.z) * sy); if (a < B.v * 0.36 || a > B.v * 0.50 || s > 0.24) continue;
+      const far = clamp(a - B.v * 0.16 + 0.44, 0.8, 1.30), G1 = { x: B.x + sy * (far + 0.25), z: B.z + cy * (far + 0.25) }, x = G1.x, z = G1.z; clear(N, B.x, B.z, G1); if (hyp(G1.x - x, G1.z - z) > 0.01 || N.surf.length && solid(N, x, z, B.y, 0.10) || N.mates.some(Q => Q !== K && hyp(Q.B.x - x, Q.B.z - z) < 0.34)) continue;
+      N.ovT = B.t + 1.2; N.flT = B.t + 0.8; N.flA = B.yaw; return jumpAsk(B, { quick: true, high: C.pose === 'loaf' ? 0.27 : 0.21, far, yaw: B.yaw });
+    }
+    return false;
+  }
   function flee(N, M, O, v) {
-    const B = N.B; if (B.t > (N.flT || 0)) {
+    const B = N.B; if (over(N, M)) return; if (B.t > (N.flT || 0)) {
       let best = -99, ba = B.yaw; for (let i = 0; i < 15; i++) {
         const a = B.yaw + (i - 7) * 0.36, x = B.x + Math.sin(a) * 0.75, z = B.z + Math.cos(a) * 0.75, o = O.ok ? hyp(x - O.x, z - O.z) : 1.4; let q = 1.3 * Math.min(1.6, hyp(x - M.B.x, z - M.B.z)) - Math.max(0, 0.75 - o) * 4 - Math.max(0, o - 2.2) * 2.6 - Math.abs(i - 7) * 0.075 + rnd(0, 0.28);
-        if (N.surf.length && (solid(N, x, z, B.y, 0.08) || solid(N, B.x + Math.sin(a) * 0.4, B.z + Math.cos(a) * 0.4, B.y, 0.08))) q -= 3; for (const w of N.walls) { const s = ((x - w.x) * w.nx + (z - w.z) * w.nz) * w.in; if (s < 0.3 && Math.abs((x - w.x) * -w.nz + (z - w.z) * w.nx) < w.r + 0.2) q -= 2.5; } for (const K of N.mates) if (K !== M && hyp(x - K.B.x, z - K.B.z) < 0.4) q -= 0.8;
+        if (N.surf.length && (solid(N, x, z, B.y, 0.08) || solid(N, B.x + Math.sin(a) * 0.4, B.z + Math.cos(a) * 0.4, B.y, 0.08))) q -= 3; for (const w of N.walls) { const s = ((x - w.x) * w.nx + (z - w.z) * w.nz) * w.in; if (s < 0.3 && Math.abs((x - w.x) * -w.nz + (z - w.z) * w.nx) < w.r + 0.2) q -= 2.5; } for (const K of N.mates) if (K !== M && Math.min(hyp(x - K.B.x, z - K.B.z), hyp((x + B.x) / 2 - K.B.x, (z + B.z) / 2 - K.B.z)) < 0.36) q -= lies(K.B) && B.v > 1.2 ? 0.5 : 1.6;
         if (q > best) { best = q; ba = a; } }
       N.flA = ba; N.flT = B.t + rnd(0.16, 0.34); }
     B.wantYaw = N.flA; B.wantV = v; B.look.on = false; B.earBack = 0.25; B.pupil = 0.85;
   }
   // runs after it, and now and then throws itself at it
   function hunt(N, M, O, v) {
-    const B = N.B, C = M.B, dx = C.x - B.x, dz = C.z - B.z, d = hyp(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)), l = clamp(d * 0.35, 0.05, 0.4); lookAt(B, C.x, C.y + 0.15, C.z); B.pupil = 0.9; B.whiskT = 0.5; B.earW[0] = B.earW[1] = 0.12;
+    const B = N.B, C = M.B, dx = C.x - B.x, dz = C.z - B.z, d = hyp(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - B.yaw)), l = clamp(d * 0.35, 0.05, 0.4); lookAt(B, C.x, C.y + 0.15, C.z); if (over(N, M)) return d; B.pupil = 0.9; B.whiskT = 0.5; B.earW[0] = B.earW[1] = 0.12;
     if (B.t > (N.pnT || 0) && d > 0.40 && d < 0.85 && a < 0.30) { N.pnT = B.t + rnd(1.4, 3.2); jumpAsk(B, { quick: true, high: rnd(0.10, 0.18), far: clamp(d - 0.30 + C.v * 0.22, 0.2, 0.8), yaw: Math.atan2(dx, dz) }); return d; }
     const gx = C.x + Math.sin(C.yaw) * C.v * l, gz = C.z + Math.cos(C.yaw) * C.v * l, r = hyp(gx - B.x, gz - B.z) || 1, k = Math.max(r, 0.9) / r;
     go(N, O, B.x + (gx - B.x) * k, B.z + (gz - B.z) * k, d > 0.75 ? v : d > 0.42 ? Math.max(C.v * 1.0, 0.7) : Math.max(0.3, C.v * 0.7), 0.05); return d;
@@ -1521,10 +1552,10 @@ void main() {
     // one lies down and has its head washed by the other, eyes shut
     groom(N, M, O, dt, s) {
       const B = N.B, C = M.B, w = onHead(C, CROWN, P0); B.glad = false;
-      if (!s.lead) { B.look.on = false; if (s.fresh && s.p === 0 && !lies(B)) settle(N, 'loaf'); B.lidWant = ease(B.lidWant, s.p ? 0.6 : 0.3, 0.6, dt); N.purr = Math.max(N.purr, s.p ? 0.6 : 0); return s.t > 24; }
+      if (!s.lead) { B.look.on = false; if (!lies(B) && B.pose !== 'loaf' && !B.act) settle(N, 'loaf'); B.lidWant = ease(B.lidWant, s.p ? 0.6 : 0.3, 0.6, dt); N.purr = Math.max(N.purr, s.p ? 0.6 : 0); return s.t > 24; }
       if (s.p === 0) { const h = C.G.P[IX.head]; lookAt(B, h[0], h[1], h[2]); const a0 = wrap(Math.atan2(B.x - h[0], B.z - h[2]) - C.yaw); if (s.fresh) s.sd = a0 > 0 ? 1 : -1; if (s.t < 1.5 && s.ok) return false; const a = C.yaw + s.sd * clamp(a0 * s.sd, 0.35, 1.25); FP.x = w[0] + Math.sin(a) * 0.212; FP.z = w[2] + Math.cos(a) * 0.212;
-        if (go(N, O, FP.x, FP.z, 0.34, 0.035, true) && face2(B, h[0], h[2]) && B.v < 0.05 && (lies(C) || C.pose === 'sit') && C.S.hy - C.y < 0.13) { go2(s, 'groom', 1); s.T = rnd(8, 15); } return s.t > 11; }
-      B.look.on = false; if (s.fresh) act(N, 'lick', { T: s.T }); const q = B.act && B.act.k === 'lick' ? Math.floor(B.act.t / 3.1) : 0; w[0] += 0.018 * Math.sin(q * 2.1 + 0.4); w[2] += 0.018 * Math.cos(q * 2.9); w[1] -= q % 3 === 2 ? 0.022 : 0.004; keep(B, w);
+        if (go(N, O, FP.x, FP.z, 0.34, 0.035, true) && face2(B, h[0], h[2]) && B.v < 0.05 && lies(C) && h[1] - C.y < 0.24) { go2(s, 'groom', 1); s.T = rnd(8, 15); } return s.t > 11; }
+      B.look.on = false; if (s.fresh) act(N, 'lick', { T: s.T }); if (!lies(C)) { B.act = null; return true; } const q = B.act && B.act.k === 'lick' ? Math.floor(B.act.t / 3.1) : 0; w[0] += 0.018 * Math.sin(q * 2.1 + 0.4); w[2] += 0.018 * Math.cos(q * 2.9); w[1] -= q % 3 === 2 ? 0.006 : -0.002; keep(B, w);
       if (B.act && hyp(C.x - B.x, C.z - B.z) > 0.6) { B.act = null; return true; } if (!B.act && s.t > 1) { N.soc = null; N.socAt = B.t; N.nid = M.id; begin(N, 'nap', rnd(30, 70)); return false; } return false;
     },
     // one runs, the other after it; they stop, face each other low down, and it goes the other way round
@@ -1591,19 +1622,19 @@ void main() {
       const B = N.B, M = mateOf(N, N.nid), C = M && M.B; if (N.step < 3 && (!M || !lies(C) || !still(C) || C.pose === 'flop')) return true;
       if (N.step === 0) {   // where: against its side or its back, where nobody lies yet
         if (N.t < 0.05) N.tries = 0; if (++N.tries > 4) return true;
-        const cu = C.pose === 'curl', cx = cu ? 0.070 * C.side : 0, cz = cu ? -0.055 : -0.02, sx = Math.sin(C.yaw), cs = Math.cos(C.yaw), mx = C.x + cs * cx + sx * cz, mz = C.z - sx * cx + cs * cz; let best = -9; N.curl = cu || Math.random() < 0.35;
+        const cu = C.pose === 'curl', cx = cu ? 0.070 * C.side : 0, cz = cu ? -0.055 : -0.02, sx = Math.sin(C.yaw), cs = Math.cos(C.yaw), mx = C.x + cs * cx + sx * cz, mz = C.z - sx * cx + cs * cz; let best = -9; N.cu = cu; N.curl = cu || Math.random() < 0.35;
         for (let i = 0; i < 28; i++) {
           const a = (i >> 1) / 14 * TAU, ls = Math.abs(Math.sin(a)); if (!cu && ls < 0.8) continue; const rr = cu && N.curl ? 0.245 : cu ? 0.20 : N.curl ? 0.215 : 0.142, ya = N.curl ? C.yaw + a + PI / 2 * (i & 1 ? 1 : -1) : C.yaw + (cu ? a + PI / 2 : 0), px = mx + Math.sin(C.yaw + a) * rr, pz = mz + Math.cos(C.yaw + a) * rr, sd = N.curl ? (i & 1 ? 1 : -1) : Math.random() < 0.5 ? 1 : -1;   // (it lies down along the other's side and curls in towards it)
           let q = -hyp(px - B.x, pz - B.z) * 0.6 + rnd(0, 0.2); if (O.ok && hyp(px - O.x, pz - O.z) < 0.35) q -= 2; if (N.surf.length && solid(N, px, pz, B.y, 0.05)) q -= 4; const ox = N.curl ? 0.070 * sd : 0, oz = N.curl ? -0.055 : -0.02, sy = Math.sin(ya), cy = Math.cos(ya), qx = px - cy * ox - sy * oz, qz = pz + sy * ox - cy * oz; if (crowded(N, qx, qz, ya, N.curl, sd, M) > 0.015) q -= 3; q -= 45 * Math.max(0, crowded(N, qx, qz, ya, N.curl, sd, null, M) - 0.012); if (N.curl) q -= 30 * Math.max(0, crowded(N, qx, qz, ya, false, sd) - 0.015);   /* (it lies long for a moment before it curls up) */ if (q > best) { best = q; N.nyaw = wrap(ya); N.nsd = sd; N.sx = qx; N.sz = qz; }
         }
         N.step = 1; N.t0 = N.t; N.napAt = N.t; return best < -2.5;
       }
-      const h = C && C.G.P[IX.head]; if (N.step === 1 || N.step === 2) {   // (somebody was quicker: the farther one gives way and looks for another place)
+      const h = C && C.G.P[IX.head]; if (N.step === 1 || N.step === 2) { if ((C.pose === 'curl') !== N.cu) { B.glad = false; N.step = 0; return false; }   // (somebody was quicker: the farther one gives way and looks for another place)
         if (N.t - N.napAt > 0.35) { N.napAt = N.t; const d = hyp(N.sx - B.x, N.sz - B.z); if (N.mates.some(K => K !== M && K.B.G.P[0] && (lies(K.B) || hyp(N.sx - K.B.x, N.sz - K.B.z) < d)) && crowded(N, N.sx, N.sz, N.nyaw, N.curl, N.nsd, M) > 0.02) { B.glad = false; N.step = 0; return false; } }
       }
       if (N.step === 1) { lookAt(B, h[0], h[1], h[2]); B.glad = N.t - N.t0 < 2 && hyp(N.sx - B.x, N.sz - B.z) > 0.5; if (go(N, O, N.sx, N.sz, 0.42, 0.035, true) || N.t - N.t0 > 9) { B.glad = false; N.step = 2; N.t0 = N.t; } return false; }
       if (N.step === 2) { B.look.on = false; const e = wrap(N.nyaw - B.yaw); if (Math.abs(e) > 0.18 && N.t - N.t0 < 3) { B.wantYaw = N.nyaw; B.wantV = 0; } else { settle(N, 'loaf', N.nsd); N.step = 3; N.t0 = N.t; } return false; }
-      if (N.step === 3) { if (h) lookAt(B, h[0], h[1], h[2]); if (N.t - N.t0 > 3.2) { if (N.curl && crowded(N, B.x, B.z, B.yaw, true, N.nsd, M) < 0.02) settle(N, 'curl', N.nsd); N.step = 4; N.t0 = N.t; N.T = N.t + rnd(28, 75); } return false; }
+      if (N.step === 3) { if (h) lookAt(B, h[0], h[1], h[2]); if (N.t - N.t0 > 3.2) { if (N.curl && crowded(N, B.x, B.z, B.yaw, true, N.nsd, M) < 0.02 && crowded(N, B.x, B.z, B.yaw, true, N.nsd, null, M) < 0.03) settle(N, 'curl', N.nsd); else N.curl = false; N.step = 4; N.t0 = N.t; N.T = N.t + rnd(28, 75); } return false; }
       if (N.curl) { B.look.on = false; B.asleep = N.t - N.t0 > 2.5; peek(N, dt); } else { if (N.t < (N.pk || 0)) peek(N, dt); else doze(N, O, dt); }
       if (N.t > N.T) { B.asleep = false; if (B.pose === 'curl') settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
     },
@@ -2002,6 +2033,6 @@ void main() {
     line() { const N = S.N; return S.on && N ? 'out, ' + N.k + (S.B.act ? ' (' + S.B.act.k + ')' : '') + ', ' + (S.K ? S.K.shells : 0) + ' layers of fur' + (S.planes ? ', ' + S.planes + ' planes' : '') : D.fail ? 'did not load: ' + D.fail : 'not out'; },
     // for tests and the workshop page (test/view.html)
     state: () => ({ on: S.on, shown: S.shown, does: S.N && S.N.k, step: S.N && S.N.step, act: S.B && S.B.act && S.B.act.k, pose: S.B && S.B.pose, p: S.B && [S.B.x, S.B.y, S.B.z], yaw: S.B && S.B.yaw, v: S.B && S.B.v, jump: !!(S.B && S.B.jump), meows: S.meowN, jumps: S.jumpN, pet: S.N && S.N.pet, fade: S.fade, ball: S.N && [S.N.ball.x, S.N.ball.y, S.N.ball.z], others: OTHERS.size, ready: !!D.ok, layers: S.K && S.K.shells }),
-    debug: { inside, groundAt, D, POSES, WAYS, GAIT, V, Z, S, O, OTHERS, F, pack, unpack, trail, feelAll, ask, WITH, makeBall, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
+    debug: { over, inside, groundAt, D, POSES, WAYS, GAIT, V, Z, S, O, OTHERS, F, pack, unpack, trail, feelAll, ask, WITH, makeBall, makeBody, makeLook, makeMind, think, steer, hop, begin, act, meow, ballStep, drawBall, root, DOES, ACTS, eyeOf, put, step, solve, place, jumpAsk, spr, IX, NAMES, REST, load },
   };
 });
