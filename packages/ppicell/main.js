@@ -4483,9 +4483,9 @@ function renderPick() {
   // (the box is built once, so a re-render while typing keeps what is typed)
   if (!$('#pickBody')) {
     pane.innerHTML = `<p class="sub">Click a dot (in a headset: point and press) to pick a protein and see all its links, or pick a place or an example pathway. The same again lets go.</p>
-      <form class="grp" id="pickFind" autocomplete="off"><label for="pickSym">Protein</label> <input id="pickSym" type="text" placeholder="a symbol, such as TP53" size="16" spellcheck="false"> <span class="sub" id="pickMsg"></span></form>
+      <form class="grp" id="pickFind" autocomplete="off"><label for="pickSym">Protein</label> <input id="pickSym" type="text" placeholder="such as TP53" size="16" spellcheck="false"> <span class="sub" id="pickMsg"></span></form>
       <div class="chips" id="pickHits"></div>
-      <form class="grp" id="pickCxFind" autocomplete="off"><label for="pickCx">Complex</label> <input id="pickCx" type="text" placeholder="a name, such as proteasome" size="20" spellcheck="false"></form>
+      <form class="grp" id="pickCxFind" autocomplete="off"><label for="pickCx">Complex</label> <input id="pickCx" type="text" placeholder="such as proteasome" size="20" spellcheck="false"></form>
       <div class="chips" id="pickCxHits"></div>
       <div id="pickBody"></div>`;
     $('#pickFind').addEventListener('submit', ev => { ev.preventDefault(); findProtein($('#pickSym').value); });

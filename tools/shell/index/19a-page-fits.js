@@ -99,10 +99,10 @@
     for (const r of rs) if (r.target === tb) tabs(); else if (r.target.id === 'track') names(); else if (r.target.id === 'viewctl') edges(); else heights();
   });
   for (const id of ['track', 'viewctl', 'bar', 'livebar']) sized.observe(el(id));
-  // (whole, and clear of the panel's last 20 px, where a phone's timeline takes the finger; every panel's own padding there
-  // is more, so scrolled to its end it shows)
+  // (whole, and clear of the panel's last 12 px, where a phone's timeline takes the finger; every panel's own padding there
+  // is more, 14 px at the least (the living stories' on a low window), so scrolled to its end it shows)
   new IntersectionObserver(rs => { const r = rs[rs.length - 1]; r.target.classList.toggle('part', r.intersectionRatio < 0.98); },
-    { root: el('panel'), rootMargin: '0px 0px -20px 0px', threshold: [0, 0.5, 0.98, 1] }).observe(el('slides'));
+    { root: el('panel'), rootMargin: '0px 0px -12px 0px', threshold: [0, 0.5, 0.98, 1] }).observe(el('slides'));
   const all = () => { if (!away()) { names(); tabs(); turned(); edges(); heights(); } };
   new MutationObserver(all).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', all);

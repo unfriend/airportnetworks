@@ -6001,7 +6001,7 @@ function setLang(l, keep = true) {
   // snapshot of the story's own words is taken again whenever there is one, the editor's model, even with none applied)
   const A = ARR.A, o = ARR.o;
   if (o && A) CH.forEach((c, i) => { c.a = o.ch[i][0]; c.b = o.ch[i][1]; });
-  buildStoryDOM(); relabel(); trackHTML();
+  buildStoryDOM(); relabel(); trackHTML(); lastTick = -1;   // (the timeline's marks and words again)
   if (o) { arrSnapItems(o); o.labels.forEach((L, i) => { L.T = Object.assign(arrText(ST.labels[i].el), { L: ST.labels[i] }); }); ARR.tx = []; if (A) arrApply(A); }
   for (const L of LBL.sets) { L.tx = ''; labelText(L); }
   if (XR.tip) { dropSprite(XR.tip); XR.tip = null; XR.tipI = -1; }

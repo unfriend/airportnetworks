@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 365,
       "engine": 1,
-      "fp": "bc30f8be3e90c139",
-      "bytes": 7260368,
+      "fp": "1a845f0272e8e902",
+      "bytes": 7260427,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "5c7ca09a2239a932",
+        "main.js": "9c45a909f7603dc3",
         "minis.js": "a6e63bb2a2c2e402",
         "story.json": "1ff4787e4a95d019"
       }
@@ -549,13 +549,13 @@
       "icon": "spatial.cell",
       "needs": 321,
       "engine": 1,
-      "fp": "47042a615006600d",
-      "bytes": 16713081,
+      "fp": "1dfcbb0b1c96685a",
+      "bytes": 16713063,
       "files": {
         "audio/narration.mp3": "e81b0d96f86c37bd",
         "data/example.txt": "b2dfaa92699cd80d",
         "data/lookup.json": "785c12fae4328469",
-        "main.js": "c4909cfee169ee80",
+        "main.js": "49de1d6790a7cad4",
         "models/actin.mol": "0480e2bdb7510b92",
         "models/b2ar.mol": "797dba67cff0e8c5",
         "models/b2lig.mol": "7a30550ecf5cecd8",
@@ -667,11 +667,11 @@
       "intro": true,
       "needs": 365,
       "engine": 1,
-      "fp": "78dbd8ac058c12ae",
-      "bytes": 1862016,
+      "fp": "180522b9003e0c18",
+      "bytes": 1862083,
       "files": {
         "audio/narration.mp3": "02d8cefbeb8a6a18",
-        "main.js": "b979a4938c28a168",
+        "main.js": "f6c7faf1b3956f76",
         "minis.js": "f3939c2187720bf6",
         "story.json": "bafdde463dd49cda"
       }
@@ -1627,8 +1627,8 @@
       "icon": "pass3d.school",
       "needs": 364,
       "engine": 1,
-      "fp": "1c88f09e01f6add8",
-      "bytes": 12766613,
+      "fp": "9f8c233870033d9a",
+      "bytes": 12766624,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1655,7 +1655,7 @@
         "data/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/sky1024-5.avif": "c59fa3073660a068",
         "icon.png": "3cab70e458bfd826",
-        "main.js": "b19c0d7c0add2543",
+        "main.js": "c52e9024ec3dd8a5",
         "minis.js": "68905de8f4ab2f30",
         "story.json": "30cbbd29fbcdae24"
       }

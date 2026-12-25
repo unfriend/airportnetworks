@@ -1360,7 +1360,7 @@ window.addEventListener('pointermove', ev => { if (ev.target === GL.canvas) { HU
 // The default headset part (tools/engine/defaults/e5_xr.js) with one of its parts as this story's own: the line on show for the subtitles (the page's and a headset's).
 // text.json's .say lines spell four proteins' names as the synthetic voice has to read them; the subtitles show the names themselves. The lines, the recordings and their
 // timings stay as they are: a line with such a name is handed over with a stand-in for its element, which holds the words to show (a line's at and out are its own)
-const SPELT = { Rass: 'RAS', Raff: 'RAF', Meck: 'MEK', Erk: 'ERK' }, _spelt = /\b(?:Rass|Raff|Meck|Erk)\b/g, _shown = new WeakMap();
+const SPELT = { Rass: 'RAS', Raff: 'RAF', Meck: 'MEK', Erk: 'ERK' }, _spelt = /\b(?:Rass|Raff|Meck|Erk)(?![\wÀ-ž])/g, _shown = new WeakMap();
 function shownWords(els) {
   let o = _shown.get(els);
   if (!o) _shown.set(els, o = els.map(e => {

@@ -330,9 +330,9 @@ function updateTimeline(t, playing) {
     $('#track .knob').style.left = p + '%';
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     $('#clock').textContent = m(t) + ' / ' + m(T_END);
-    const c = CH.find(c => t >= c.na && t < c.nb) || CH[CH.length - 1], tr = $('#track'), now = String(Math.round(t));
+    const c = CH.find(c => t >= c.na && t < c.nb) || CH[CH.length - 1], tr = $('#track'), now = String(Math.round(t)), say = c.name + ', ' + m(+now) + ' / ' + m(T_END);
     // (a screen reader's: the second, and in words the chapter on show, whose name a phone's bar does not show)
-    if (tr.getAttribute('aria-valuenow') !== now) { tr.setAttribute('aria-valuenow', now); tr.setAttribute('aria-valuetext', c.name + ', ' + m(t) + ' / ' + m(T_END)); }
+    if (tr.getAttribute('aria-valuetext') !== say) { tr.setAttribute('aria-valuenow', now); tr.setAttribute('aria-valuetext', say); }
     document.querySelectorAll('#track .name').forEach(n => n.classList.toggle('cur', n.dataset.k === c.key));
     lastTick = p;
   }

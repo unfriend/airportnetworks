@@ -6,7 +6,7 @@ import { LAYOUT_AUDIT, NAMES_LOOK, REACH_LOOK, SHEET_LOOK, contrastOf } from '..
 // 1366 and 1024 on a desktop and 390 on a phone, story and explore: no text over text and none cut short, no control
 // covered or past an edge without a hint, the timeline's names apart and, with the clock and the title, readable on the
 // picture, the panel opened by Text showing its heading whole and its newest line, another tab starting at the top, and no
-// "Explore now" in More on the Stories screen with no story open; and the two German stories' names in the bar and the tab. Judged only when it stands still and shows fully; the labels in the 3D are
+// "Explore now" in More on the Stories screen with no story open; the slideshow's row in a low window (airports3d); and the two German stories' names in the bar and the tab. Judged only when it stands still and shows fully; the labels in the 3D are
 // left out (tools/layout.mjs measures those).
 block('layout', async () => {
   const blank = await (await browser.newContext()).newPage();
@@ -74,6 +74,21 @@ block('layout', async () => {
       await explore(p, S, true);
       await ctx.close();
     })()]);
+  });
+  // (the living stories' panel on a low window has its own, smaller foot, and a chapter there can be taller than its card)
+  await step('layout: airports3d in a low window (1280 by 560, 1024 by 500): the slideshow\'s row shows and takes a press with the panel scrolled to its end, in every chapter', async () => {
+    const { ctx, p } = await open('airports3d', { viewport: { width: 1280, height: 560 } }), ch = await chapters(p); let long = 0;
+    for (const [w, h] of [[1280, 560], [1024, 500]]) {
+      await p.setViewportSize({ width: w, height: h });
+      for (const c of ch) {
+        await go(p, c.a + (c.b - c.a) * 0.8); await still(p); await p.evaluate(() => { document.getElementById('panel').scrollTop = 1e5; }); await still(p);
+        const r = await p.evaluate(() => { const q = document.getElementById('panel'), r = document.getElementById('slides'), s = getComputedStyle(r); return { there: r.getClientRects().length > 0, op: +s.opacity, pe: s.pointerEvents, long: q.scrollHeight > q.clientHeight + 1, gap: Math.round(q.getBoundingClientRect().bottom - r.getBoundingClientRect().bottom) }; });
+        if (r.long) long++;
+        if (r.there && (r.op < 0.99 || r.pe === 'none')) errors.push(`layout: airports3d, ${w} by ${h}, ${c.key}: the slideshow's row is unseen with the panel at its end (${r.gap} px from its edge)`);
+      }
+    }
+    if (!long) errors.push('layout: airports3d in a low window: no chapter was taller than its card, so nothing was tried');
+    await ctx.close();
   });
   await step('layout: the Stories screen on a phone: no Explore now in More with no story open, the cards scroll away under a bar of its own ground', async () => {
     const { ctx, p } = await open('', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '');

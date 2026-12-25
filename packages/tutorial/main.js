@@ -1339,7 +1339,7 @@ const T_END_STORY = GUIDE.T_END;
 const UNDER_TITLE = 126, _lm = new THREE.Matrix4();
 function labelPos(L, out) {
   const p = anchorOf(L.set, L.at), g = GL.sets[L.set].group; out.set(p[0], p[1], p[2]).applyMatrix4(g.matrix); if (g.parent === GL.life) out.applyMatrix4(GL.life.matrix);
-  if (XR.on || !GL.bare || APP.mode !== 'story') return out;
+  if (XR.on || !GL.bare || APP.mode !== 'story' || L.at !== 'tag') return out;   // (the guest's and a node's own stay on them)
   out.applyMatrix4(GL.world.matrixWorld).project(GL.camera); out.y = Math.min(out.y, 1 - 2 * UNDER_TITLE / window.innerHeight);
   return out.unproject(GL.camera).applyMatrix4(_lm.copy(GL.world.matrixWorld).invert());
 }
