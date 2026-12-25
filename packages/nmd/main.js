@@ -1138,7 +1138,8 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
       const n = c.ls.length;
       labels.push({ text: [CATN[c.cat] || c.cat, `${n} layer${n === 1 ? '' : 's'}`], cls: CATL[c.cat] || '',
         at: () => { const p = rimAt(c.ls[Math.floor(n / 2)], RIGHT, 1.05); p[1] = lab[k] + (LYC[c.ls[0]] - LY[c.ls[0]]); return p; },
-        alpha: S => prog(S.tower_cats, 0.5, 0.7) * (1 - prog(S.tower_pair, 0.1, 0.4)) * (1 - prog(S.tower_z, 0.1, 0.4)) * (1 - endoOn(S)) * prog(S.tower_rise === undefined ? 1 : S.tower_rise, 0.85, 1) });
+        // (whole at the 0.6 explore mode holds)
+        alpha: S => prog(S.tower_cats, 0.42, 0.58) * (1 - prog(S.tower_pair, 0.1, 0.4)) * (1 - prog(S.tower_z, 0.1, 0.4)) * (1 - endoOn(S)) * prog(S.tower_rise === undefined ? 1 : S.tower_rise, 0.85, 1) });
     }); }
   const selOf = () => cur.group;
   GR.forEach((G, g) => {
@@ -1152,7 +1153,7 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
       alpha: S => endoA(S) * (1 - prog(U('uGrid'), 0.2, 0.6)) }));
     // in the grid they sit just behind their blocks (above them on screen); blocks named in the same row step down a
     // little one after another, so neighbouring names do not run into each other
-    big.forEach((e, k) => labels.push({ text: [String(e.c), '· ' + trunc(e.name || 'Endotype', 17)], cls: '',
+    big.forEach((e, k) => labels.push({ text: [String(e.c), '· ' + trunc(e.name || 'Endotype', 17)], full: e.name || 'Endotype', cls: '',
       at: () => { const a = anchors.endo(g, e.c), C = GRIDC[g] && GRIDC[g][e.c];
         if (!C) return a;
         let j = 0; for (const b of big) { const B = GRIDC[g][b.c]; if (B && B[2] === C[2] && B[0] < C[0]) j++; }   // (counted: no array a frame)
@@ -2986,7 +2987,7 @@ function buildStory() {
   const jump = (n, t, v0, v1) => { key(n, t - 0.01, v0); key(n, t, v1); };
   // ------------------------------------------------------------ panel copy
   const html = {
-    title: `<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--red)"/><circle cx="352" cy="36" r="4.5" fill="var(--red)" id="titleDot" opacity="0"/></svg>
+    title: `${NM}<svg class="route-mark" viewBox="0 0 360 44" aria-hidden="true"><path id="titleArc" d="M8 36 Q180 -16 352 36" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle cx="8" cy="36" r="4.5" fill="var(--red)"/><circle cx="352" cy="36" r="4.5" fill="var(--red)" id="titleDot" opacity="0"/></svg>
       <h1 data-at="1.2">Hidden connections</h1>
       <p class="lede" data-at="2.4">in rare diseases of nerves and muscles</p>
       <p data-at="4">${F.layers} layers of data in one network show how rare muscle diseases share their machinery, and what muscle and heart have in common.</p>
@@ -3218,9 +3219,20 @@ function buildStory() {
 
   // --------------------------------------------------------- story labels
   label('tower', () => T.anchors.group(5), `<b>Congenital myopathies</b>${F.cm.seeds} known genes`, C.walk.a + 2, C.walk.a + 16, 'cyn');
-  label('tower', 'pairMid', `<b>In both</b>${F.shared} genes`, C.overlap.a + 10, C.overlap.a + 30, 'amb');
+  // (on a narrow page the tower's own label under it says the same, so this one stays off the picture there)
+  label('tower', () => (GL.wide || XR.on ? T.anchors.pairMid : [0, 99, 0]), `<b>In both</b>${F.shared} genes`, C.overlap.a + 10, C.overlap.a + 30, 'amb');
 }
-//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label buildSetLabels~2 setLabelAlpha _v labelPos
+//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label setLabelAlpha _v labelPos
+// a set's labels: on a page one with a full name shows it folded over a few lines, whole; a phone's small picture has room
+// for two lines, a phone held sideways for one (a headset's sign keeps the short name)
+const NM = '<style>.lbl .nm { display: inline-block; vertical-align: top; white-space: normal; line-height: 1.15; max-width: 165px; } .lbl .nm.long { max-width: 250px; } ' +
+  '@media (max-width: 899px) { .lbl .nm, .lbl .nm.long { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 150px; font-size: 12px; } } @media (max-height: 499px) { .lbl .nm, .lbl .nm.long { -webkit-line-clamp: 1; } }</style>';
+function buildSetLabels() {
+  for (const k of SET_ORDER) for (const L of GL.sets[k].labels || []) {
+    const [b, r] = L.text, el = labelEl(`<b>${esc(b)}</b>${L.full ? `<span class="nm${L.full.length > 60 ? ' long' : ''}">${esc(L.full)}</span>` : esc(r || '')}`, L.cls);
+    LBL.sets.push({ kind: 'set', el, set: k, at: L.at, alpha: L.alpha, minor: !!L.minor, o: -1, txt: L.full ? [b, r, ''] : null });
+  }
+}
 //#use _placed placeLabels~2 curCh updateStoryDOM~2 trackHTML buildTimeline ICON_PLAY ICON_PAUSE lastTick updateTimeline
 //#from e4_explore
 //#use head
@@ -3494,7 +3506,7 @@ function buildExplore() {
     <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
     <div class="pane" id="pane-groups" role="tabpanel"></div>
     <div class="pane" id="pane-genes" role="tabpanel">
-      ${searchBox('Search a gene, or a process like sarcomere', 'Search genes')}
+      ${searchBox('Search a gene, or a process', 'Search genes')}
       <div id="ginfo"></div>
     </div>
     <div class="pane" id="pane-walk" role="tabpanel"></div>

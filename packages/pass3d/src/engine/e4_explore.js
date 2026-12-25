@@ -24,11 +24,6 @@ function sceneNote() {
   if (k === 'relay' && SEEN.pick) return T('p.' + SEEN.pick) + '. ' + T('p.' + SEEN.pick + '.what');
   return T('x.' + k);
 }
-// the bar under the page's panel (the engine's: Turn, On, Off) in the language on show: written again with the labels, as a tab is shown and as the language changes
-function barWords() {
-  const g = document.querySelector('#viewctl [data-ctl="turn"]'); if (!g) return;
-  g.previousElementSibling.textContent = T('bar.turn'); g.setAttribute('aria-label', T('bar.turn')); g.querySelectorAll('button').forEach(b => { b.textContent = T('bar.' + b.dataset.v); });
-}
 // a city's name in the language on show: the data's are English (the table: packages/pass/src/sets/globe.js, the cities one is likely to pick)
 const CITY_DE = { Vienna: 'Wien', Munich: 'München', Cologne: 'Köln', Rome: 'Rom', Milan: 'Mailand', Prague: 'Prag', Warsaw: 'Warschau', Moscow: 'Moskau', Brussels: 'Brüssel', Copenhagen: 'Kopenhagen', Lisbon: 'Lissabon', Athens: 'Athen', Venice: 'Venedig', Naples: 'Neapel', Belgrade: 'Belgrad', Bucharest: 'Bukarest', Kiev: 'Kiew', Beijing: 'Peking', Cairo: 'Kairo', Tokyo: 'Tokio', Geneva: 'Genf', Zurich: 'Zürich', Florence: 'Florenz', 'Mexico City': 'Mexiko-Stadt', Singapore: 'Singapur', 'Cape Town': 'Kapstadt', Krakow: 'Krakau', 'St. Petersburg': 'Sankt Petersburg', Delhi: 'Delhi', Bangkok: 'Bangkok', Havana: 'Havanna', Tunis: 'Tunis', Tehran: 'Teheran', Bratislava: 'Bratislava', Ljubljana: 'Ljubljana' };
 const cityName = i => { const c = GL.sets.world.city[i]; return (LANG === 'de' && CITY_DE[c]) || c; };
@@ -120,7 +115,6 @@ function choosePick(h) {
 }
 // the names that stay: where the outbreak started; the protein pressed
 function updateExtraLabels() {
-  barWords();
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = []; const k = X.scene, add = (set, at, b, sub = '', cls = '') => { const el = labelEl(`<b>${esc(b)}</b>${sub}`, cls); LBL.extra.push({ kind: 'extra', el, set, at, o: -1, txt: [b, sub, cls] }); };
   if (k === 'world' && GL.sets.world) add(k, () => GL.sets.world.at(GL.sets.world.OUT.start, 1.02), cityName(isOne(X.ap) ? X.ap : GL.sets.world.find('VIE')), '', '');
   if (k === 'relay' && SEEN.pick) add(k, SEEN.pick, T('p.' + SEEN.pick), '', 'amb');

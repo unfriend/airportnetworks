@@ -2220,7 +2220,7 @@ o = vec4(col, 1.0);
 return LENS;
 })();
 const SCALE={
- win:0.6,y:-0.76,low:76,nTop:7,nBot:-9,top:0.82,
+ win:0.6,y:-0.76,low:[104,206],nTop:7,nBot:-9,top:0.82,
  xr:{at:[1.368,1.4444,0.865],lean:-0.2,win:0.297,ry:-0.706,lx:0.297,top:0.52,bot:-0.434,cell:0.1,value:0.106},
  cell:26,value:30,tall:15,
  line:[1.6,2.6],fine:[5,14],
@@ -2460,12 +2460,12 @@ float e = uSharp.z * (vT.z > 0.5 ? 0.7 : 1.0); gl_FragColor = vec4(vC.rgb, vC.a 
  const w=typeof innerWidth==='number'?innerWidth:1280,h=typeof innerHeight==='number'?innerHeight:800,u=2/(by*h);
  const phone=w<640||h<500?1:0,lying=phone&&w>h,xR=(1-_s0.x)/bx,xL=(-1-_s0.x)/bx,yT=(1-_s0.y)/by;
  const cell=SCALE.cell*(phone?0.73:1)*u,right=xR-(phone?6:14)*u,names=WIDE*cell+5*u;
- G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low*u);
- G.lx=lying?Math.min(330*u,right-names):right-names-16*u;
+ G.cell=cell;G.value=SCALE.value*(phone?0.83:1)*u;G.u=u;G.phone=phone;G.ry=phone?SCALE.y:Math.min(SCALE.y+0.12,(-1-_s0.y)/by+SCALE.low[GL.bare?1:0]*u);
+ G.lx=Math.min(lying?330*u:xR,right-names-16*u);
  const from=Math.max(xL+24*u,phone?-9:panelX(w,h)*2/(bx*w)+xL+28*u),to=phone?xR-24*u:G.lx-4.6*cell;
  G.len=Math.min(2*SCALE.win,Math.max(0.5,to-from));G.rx=Math.max(from,Math.min(to-G.len,-0.5*G.len));
  G.top=lying?yT-72*u:phone?yT-128*u:Math.min(G.ry+SCALE.tall*cell,SCALE.top,yT-84*u);
- G.per=Math.max(0.02,(G.top-(lying?yT-(h-150)*u:phone?SCALE.y+60*u:G.ry))/(NT-SCALE.nBot));
+ G.per=Math.max(0.02,(G.top-(lying?yT-(h-174)*u:phone?SCALE.y+60*u:G.ry))/(NT-SCALE.nBot));
  return G.len/u;
  }
  const _tq=new THREE.Quaternion(),_ti=new THREE.Quaternion(),_tt=new THREE.Vector3(),_tn=new THREE.Vector3(),_tx=new THREE.Vector3(),_ty=new THREE.Vector3();

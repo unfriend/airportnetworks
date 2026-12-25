@@ -1,0 +1,21 @@
+{
+  "version": "networks-v406",
+  "date": "2026-12-25",
+  "new": [
+    "The stories read better on a computer and on a phone. Chapter names, the clock and the subtitles stand on a soft shade, so they can be read over bright pictures, and names along the timeline no longer run into each other.",
+    "On a phone, the Text button opens the chapter's words from the top. The bar at the bottom no longer squeezes in the chapter's name, tabs that did not fit now stand in two rows, and every button can be reached.",
+    "The buttons you have chosen are easier to read, and so is the small grey print.",
+    "In many stories the labels now keep clear of the panel, the titles and each other: the rulers in The stowaway and All the way in 3, the chances in One wrong letter, the cubes in The coldest map.",
+    "Networks for everyone and Faster than the shark show their German name, buttons and city names when you choose German, and the subtitles write RAS, RAF, MEK and ERK."
+  ],
+  "test": [
+    "On your phone: open three or four stories, press Text in several chapters, then go to explore mode and through the tabs. Is anything cut off, hidden or unreadable?",
+    "Hold the phone sideways in Airports, One scan, one system and The stowaway: is the picture large enough?",
+    "On a computer: watch the timeline over a bright scene, for example The living tissue. Can you read the chapter names and the clock?",
+    "Choose German in both of the stories that have it, and look at the title, the buttons and the subtitles."
+  ],
+  "untested": [
+    "Everything here was tried in a desktop browser made as small as a phone, not on a real iPhone, iPad or Android phone.",
+    "In a headset: the German buttons under the panel, the subtitles' RAS, RAF, MEK and ERK, and the few names now shown once."
+  ]
+}

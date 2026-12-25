@@ -1333,7 +1333,16 @@ function buildStory() {
 }
 // the story's own length in story seconds (T_END is the recording's)
 const T_END_STORY = GUIDE.T_END;
-//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 labelText _v labelPos
+//#use buildCamera~3 setYaw smoothSeg spinEase storyCam~2 LBL labelEl label sfxSpan buildSetLabels setLabelAlpha~2 labelText _v
+// The guide's own word (Paused, Correcting ...) hangs over its head: on a phone or tablet, where the chapter's title stands at the top of the picture, never higher than just
+// under the title (UNDER_TITLE, CSS px). In a headset and on a wide page as everywhere
+const UNDER_TITLE = 126, _lm = new THREE.Matrix4();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at), g = GL.sets[L.set].group; out.set(p[0], p[1], p[2]).applyMatrix4(g.matrix); if (g.parent === GL.life) out.applyMatrix4(GL.life.matrix);
+  if (XR.on || !GL.bare || APP.mode !== 'story') return out;
+  out.applyMatrix4(GL.world.matrixWorld).project(GL.camera); out.y = Math.min(out.y, 1 - 2 * UNDER_TITLE / window.innerHeight);
+  return out.unproject(GL.camera).applyMatrix4(_lm.copy(GL.world.matrixWorld).invert());
+}
 //#use _placed placeLabels~2 curCh updateStoryDOM~2 trackHTML buildTimeline ICON_PLAY ICON_PAUSE lastTick updateTimeline
 // ------------------------------------------------------------- the narration hold --
 // In a headset narration is off until turned on: once a session, at 7.8 s, the story waits for the voice (the guide
@@ -1363,7 +1372,7 @@ function holdStep(t0, t) {
 // point at. The ticks are this device's own (each person practises for themselves): kept in sessionStorage, never in
 // the room's state. The room shares the network's look, the marker it stands at and whether practice runs.
 const SCENES = [
-  ['guide', 'Practice', 'Seven small tasks. I nod when you get one.'],
+  ['guide', 'Practice', 'Seven small tasks'],
 ];
 const TABS = [['scenes', 'Practice']];
 const X = { tab: 'scenes', scene: 'guide', ctl: {}, t0: 0, turn: 'off' };
@@ -1431,6 +1440,13 @@ function taskWhy(i) {
 const taskName = i => (TASKS[i].id === 'move' && isAR() ? TASKS[i].ar : TASKS[i].name);
 const taskHint = i => (TASKS[i].id === 'move' && isAR() ? TASKS[i].arHint : !inXR() && TASKS[i].page ? TASKS[i].page : TASKS[i].hint);
 const taskCount = () => { let n = 0, d = 0; TASKS.forEach((T, i) => { if (!taskWhy(i)) { n++; if (PR.done[i]) d++; } }); return [d, n]; };
+// what the pane says over the tasks (page and headset): on a page, which of them can be done there at all
+const COUNTS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+function taskIntro() {
+  const [d, n] = taskCount(), k = TASKS.length;
+  return inXR() ? `${SCENES[0][2]}. I nod when you get one. ${d} of ${n} done.`
+    : `${SCENES[0][2]}: ${COUNTS[n]} you can do here, ${COUNTS[k - n]} need a headset. I nod when you get one. ${d} of ${n} done.`;
+}
 // a task done: a tick, the guide's nod and its tag (Task 3 of 7: done), a ping; all of them: its full turn and a wave
 function tick(id) {
   const i = TASKS.findIndex(T => T.id === id);
@@ -1546,14 +1562,14 @@ const markWords = () => (PR.mk < 0 ? 'At home' : `Marker ${PR.mk + 1} of 5`);
 function renderScenes() {
   const pane = $('#pane-scenes');
   if (!pane || !GL.sets.guide) return;
-  const sc = SCENES[0], s = GL.sets.guide, [d, n] = taskCount();
+  const sc = SCENES[0], s = GL.sets.guide;
   const rows = TASKS.map((T, i) => {
     const why = taskWhy(i), done = PR.done[i] && !why;
     return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;${why ? 'opacity:0.45' : ''}"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700">${done ? '✓' : ''}</span>
       <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
   }).join('');
   const room = !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom());
-  pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(sc[2])} ${d} of ${n} done.</p>
+  pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(taskIntro())}</p>
     <ol style="list-style:none;padding:0;margin:0 0 14px">${rows}</ol>
     <div class="actions" style="display:flex;gap:8px;align-items:center;margin-bottom:14px" role="group" aria-label="Practice bar">
       <button class="btn" type="button" data-act="play" aria-label="${PR.run ? 'Pause' : 'Play'}">${PR.run ? 'Pause' : 'Play'}</button>
@@ -1735,10 +1751,10 @@ const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchore
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 // explore: practice's pane, mirroring the HTML one (renderScenes)
 function drawExplorePane(ctx, P, x, y, W) {
-  const sc = SCENES[0], s = GL.sets.guide, [d, n] = taskCount();
+  const sc = SCENES[0], s = GL.sets.guide;
   ctx.font = vfont(30, 700); ctx.fillStyle = VC.ink; ctx.fillText(sc[1], x, y);
   y += 46;
-  y += textBlock(ctx, `${sc[2]} ${d} of ${n} done.`, x, y, W, 24, 32, VC.muted, 400, 2) + 14;
+  y += textBlock(ctx, taskIntro(), x, y, W, 24, 32, VC.muted, 400, 2) + 14;
   for (let i = 0; i < TASKS.length; i++) {
     const why = taskWhy(i), done = PR.done[i] && !why;
     ctx.globalAlpha = why ? 0.45 : 1;

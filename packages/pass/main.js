@@ -4136,8 +4136,8 @@ SETS.cell = function (K) {
   const lab = (at, cls, en, de, alpha, bold) => ({ text: () => [bold || at.split('@')[0], T(en, de)], at, cls, alpha });
   const mv = (S, k) => S['cell_' + k];
   const labels = [
-    // the organelles, as they appear
-    ...ORG_KEYS.map((k, i) => ({ text: () => [orgName(i), ''], at: 'org_' + k, cls: '', alpha: S => K.prog(S.cell_org - i, 0.4, 1) * K.prog(S.cell_names, 0.5, 1) })),
+    // the organelles, as they appear (on a phone, where the cell is small, only the four the words need: the rest are minor)
+    ...ORG_KEYS.map((k, i) => ({ text: () => [orgName(i), ''], at: 'org_' + k, cls: '', minor: !['pm', 'nuc', 'golgi', 'mito'].includes(k), alpha: S => K.prog(S.cell_org - i, 0.4, 1) * K.prog(S.cell_names, 0.5, 1) })),
     // two proteins meet, and the growth signal passes from hand to hand into the nucleus
     lab('EGF', 'tl', 'growth signal', 'Wachstumssignal', S => Math.max(K.prog(S.cell_ex, 0.2, 0.6), K.prog(S.cell_path, 0.05, 0.4) * S.cell_path_a)),
     lab('EGFR@pm', 'tl', 'receptor', 'Rezeptor', S => Math.max(K.prog(S.cell_ex, 0.5, 0.9), K.prog(S.cell_path, 0.8, 1) * S.cell_path_a), 'EGFR'),
