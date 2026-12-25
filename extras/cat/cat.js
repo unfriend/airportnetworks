@@ -1788,7 +1788,7 @@ void main() {
     if (led) { if (!N.led) { begin(N, 'led'); B.act = null; } N.led = true; N.soc = null; N.idle = 0; N.alone = 0; B.look.on = false; B.tilt = 0; if (N.mates.length) { apart(N, dt); const M = B.v < 0.05 && near1(N, O, 0.8); if (M) { const p = M.B.G.P[IX.head]; lookAt(B, p[0], p[1], p[2]); } } return; }
     N.idle += dt; if (N.led) { if (N.idle < 1.1) return; N.led = false; begin(N, 'attend', 5.5); }
     N.alone += dt * (pet ? 0 : 1); if (pet) N.alone = Math.min(N.alone, 20);
-    if (pet) { if (N.k !== 'pet' && N.k !== 'flop' && N.k !== 'loaf' && N.k !== 'sleep' && N.k !== 'hand') { if (B.pose !== 'sit') B.pose = 'greet'; begin(N, 'pet'); } B.wantV = 0; B.wantYaw = null; if (B.act && B.act.k !== 'roll' && B.act.k !== 'knead') B.act = null; B.look.on = false; if (N.k !== 'loaf' && N.k !== 'sleep') return; N.t -= dt; return; }
+    if (pet) { if (N.k !== 'pet' && N.k !== 'hand' && !(N.step > 1 && (N.k === 'flop' || N.k === 'loaf' || N.k === 'sleep'))) { if (B.pose !== 'sit') B.pose = 'greet'; begin(N, 'pet'); } B.wantV = 0; B.wantYaw = null; if (B.act && B.act.k !== 'roll' && B.act.k !== 'knead') B.act = null; B.look.on = false; if (N.k !== 'loaf' && N.k !== 'sleep') return; N.t -= dt; return; }
     if (N.k === 'pet') { if (B.t - N.petAt > 1.6) { if (N.met > 7 && Math.random() < 0.7) { N.met = 0; begin(N, 'flop', 12); N.step = 2; settle(N, 'loaf'); } else begin(N, 'attend', 5); } else { if (O.ok) lookAt(B, O.x, O.y, O.z); return; } }
     if (B.jump || edge(N)) return;
     if (company(N, O, dt)) return;
