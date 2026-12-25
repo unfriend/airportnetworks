@@ -10,8 +10,8 @@ Built from this folder by `node packages/pet3d/src/build.mjs`, then `node tools/
 | File | What it is |
 | --- | --- |
 | `timeline.json`, `text.json`, `say.json` | the chapters, every timed change, the words, and how the voice says a few of them |
-| `engine/e2_scene.js` | the light of a frame (`lookFrame`) and `SIGHT`: every part drawn once, unseen, at the load, so that no scene stalls a headset at its first frame |
-| `engine/e3_story.js`, `e4_explore.js`, `e7_app.js` | the text; explore mode (scenes, any organ, any comparison of networks); the frame, the page's look |
+| `engine/e2_scene.js` | the light of a frame (`lookFrame`) and `SIGHT`: every part drawn once, unseen, at the load, so that no scene stalls a headset at its first frame; the page's card (`PAGECARD`) |
+| `engine/e3_story.js`, `e4_explore.js`, `e7_app.js` | the text; explore mode (scenes, any organ, any comparison of networks); this story's lines in the engine's frame and load |
 | `sets/look.js` (`LK`) | how everything is drawn: baked light in the corners of a mesh, one key light, haze, molecules, balls, threads, soft lights (`glows`), rays (`beams`); the `data/*.bin` reader |
 | `sets/lens.js` | the page's lens: depth of field and a soft glow (never in a headset) |
 | `sets/body.js` | the person: points of light, glass skin, solid organs that step apart, vessels, the needle and how far the sugar has come; `BODY` lends its skin and its points to the scanner, and its glass outlines of single organs (`BODY.ghost`) to the networks |

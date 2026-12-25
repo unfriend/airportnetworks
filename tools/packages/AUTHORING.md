@@ -331,13 +331,23 @@ const XR_TITLE = 'My story';
 The build reads it as the default with your lines in it, so the default's later fixes still reach your story. Your lines
 go straight after the default's last `//#use` line: at the end of `e2_scene.js`, `e5_xr.js` and `e6_panels.js`; in
 `e1_head.js` before `KEY` and the sets (so a part your sets use as they load, `MATHS`, `smin`, goes there); in
-`e7_app.js` before the closing `});`. `-name` on the `//#extend` line drops a part of the default (as on a group's line:
+`e7_app.js` before the closing `});`, after the story's `return`: only functions go there (a `const` or a `let` would never
+be set, and the build refuses one: write it in `e2_scene.js` or `e5_xr.js`). `-name` on the `//#extend` line drops a part of the default (as on a group's line:
 `//#extend -xrCap` in `e5_xr.js` makes its `//#use @xr` a `//#use @xr -xrCap`; a variant by its whole name, as the
 default's line writes it, `-audioInit~2`); then declare your own, or take another variant, among your lines. A part the default takes already may not be named again (drop it first to place it yourself),
 and a name declared twice fails the build, saying to write the `-name` on the `//#extend` line. hello's
 `engine/e2_scene.js` is one: `//#extend -FRAME`, then its own `FRAME`, `{ path: 'ring' }` (its path drawn in its ring's
 frame, so the two turn together). Airports' head and panel are such files (`packages/airports/src/engine/e1_head.js`, `e6_panels.js`); `tools/engine/SPEC.md`, "Extending a
 default", has every rule.
+
+**A light, a lens or a longer load of your own.** The engine's `frame` and `init` have openings, functions you state in your
+`engine/e7_app.js` (`//#extend`), so you never copy either: `frameDraw(S, t, dt, xr)` draws the picture your way (true when it
+did; a headset is always drawn straight), `frameSets(at, S, t, dt, xr)` works `'before'` and `'after'` the sets' update,
+`frameView(v, dt, xr)` gives the view a frame is drawn from, and `loadMore(at, label, k)` adds load steps after a set
+(`'set'`) or once the scenes are together (`'scenes'`). They run every frame: make no object in them.
+`tools/engine/SPEC.md`, "The openings in frame and init", has each one's moment and a whole film story's file. A film's dark
+card beside the scene, as tall as what has been said, is a part: `//#use pageCard` and `const PAGECARD = pageCard({ back:
+0x030309 });` in your `engine/e2_scene.js` ("The film's page card" there). All of these need shell 406 (`needs`).
 
 You need no file at all for the parts your pane rows draw with in the headset: the build adds them (a `num` row's
 `numRow`, a `list` row's `drawList`, a `search` row's `searchField KROWS drawKeyboard` and `xrPickSuggestion` ...) to the
@@ -1316,8 +1326,10 @@ top level, a part you take and your own declaration or two of your own, fails th
 places and says to write `-name` on the group's line (or the `//#extend` line) or to rename yours. Read `node tools/engine/hooks.mjs <key>` too:
 your replacement shows as NEW (a warning, not a failure).
 
-Replace as little as you can. A replaced part no longer gets the shared fixes. No built story replaces a
-part of `e5_xr` or `e6_panels` except to fill a hook.
+Replace as little as you can. A replaced part no longer gets the shared fixes: after a change to a part `node
+tools/engine/all.mjs` names the stories that keep their own copy of it (*not reached*), and someone looks at each by hand.
+Before you replace `frame` or `init`, read what they already open to you (section 2, "A light, a lens or a longer load of
+your own").
 
 To write one part of a group yourself, drop it on the group's line and declare it in that file: `//#use @xr -xrTip`,
 then `function xrTip(...) { ... }`. Name each group once on a line. A block part (section 4) is replaced the same way,

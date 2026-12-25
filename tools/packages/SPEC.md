@@ -608,7 +608,8 @@ shrinks; `OWN`: those that stay a story's own, each with its reason; `VARIANT_NE
 checks it: `node tools/engine/hooks.mjs [key ...] [--check]` prints each story's replaced names as hook, todo, own or NEW;
 `--check` (in `tools/engine/all.mjs --check`) fails on a TODO or OWN pair no longer replaced and on a part's line that reads
 a stated name without `typeof`, and on a story that takes a variant of `VARIANT_NEEDS` without declaring a name it needs;
-a NEW replacement only warns, and `check.mjs` prints a package's list as a note.
+a NEW replacement only warns, and `check.mjs` prints a package's list as a note. Since 25 December 2026 it covers `e2_scene`
+and `e7_app` too, whose `TODO` holds the film stories' own load.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'
