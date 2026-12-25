@@ -1121,7 +1121,7 @@ void main() {
     paddle(B, W, a, t) {
       const T = a.T || 5, on = hat(t, 0, 0.35, T - 0.4, T); if (t > T) return true;
       // (by turns: cuffs with one forepaw and the other, the hind legs drawn up; then holds on with both and kicks)
-      const c = 2.7, q = (t + 0.3) % c, grip = hat(q, 1.45, 1.65, 2.5, 2.7), G = B.G, hp = G.P[IX.head], h = Math.hypot(a.x - hp[0], a.z - hp[2]) || 1e-3, k = Math.sign(W.roll || 1), kick = Math.sin(TAU * 4.0 * t);
+      const c = 2.7, q = (t + 0.3) % c, grip = a.s === 2 ? sm(0.2, 0.5, t) : hat(q, 1.45, 1.65, 2.5, 2.7), G = B.G, hp = G.P[IX.head], h = Math.hypot(a.x - hp[0], a.z - hp[2]) || 1e-3, k = Math.sign(W.roll || 1), kick = Math.sin(TAU * 4.0 * t);
       for (let i = 0; i < 4; i++) {
         const w = W.f[i], f = i < 2; if (!w.rel) continue;
         if (f) {
@@ -1204,7 +1204,7 @@ void main() {
   function knock(N, v, off) { const b = N.ball; let a = N.B.yaw + off; for (const M of N.mates) if (M.keeps === N.id) { const d = hyp(M.B.x - b.x, M.B.z - b.z); a = Math.atan2(M.B.x - b.x, M.B.z - b.z) + off * 0.35; v = clamp(0.35 + d * 0.95, 0.6, 2); break; } b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = rnd(0, 0.7); if (N.say) N.say('ball', b.x, b.y, b.z, clamp(v / 1.6, 0.3, 1)); }
   // the ball: rolls, slows on the carpet, hops a little, turns back at a wall and not far from you
   function ballStep(N, O, dt) {
-    const b = N.ball, B = N.B; if (!b.on) return;
+    const b = N.ball, B = N.B; if (!b.on) return; if (b.held) { if (N.k === 'play' && N.step === 5 && !N.led) return; b.held = false; }   // (in its paws)
     const fl = groundAt(N, b.x, b.z, b.y) + BR, air = b.y > fl + 0.002;
     if (air || b.vy > 0) { b.vy -= 9.81 * dt; b.y += b.vy * dt; if (b.y <= fl) { b.y = fl; if (b.vy < -0.5 && N.say) N.say('ball', b.x, b.y, b.z, clamp(-b.vy / 3, 0.1, 0.8)); b.vy = b.vy < -0.35 ? -b.vy * 0.48 : 0; } } else { b.y = fl; b.vy = 0; }
     let v = hyp(b.vx, b.vz); if (v > 0) { const k = Math.max(0, v - (air ? 0.02 : 0.42 + 0.25 * v) * dt) / v; b.vx *= k; b.vz *= k; v *= k; if (v < 0.012 && !air) b.vx = b.vz = v = 0; }
@@ -1435,8 +1435,17 @@ void main() {
       if (N.step === 0) { B.stalk = d < 1.3; if (d < rnd(0.42, 0.60) && a < 0.35 || N.t0 && N.t - N.t0 > 9) { B.stalk = false; settle(N, 'crouch'); N.step = 1; N.t0 = N.t; } else { if (!N.t0) N.t0 = N.t; go(N, O, b.x, b.z, d > 1.3 ? 1.0 : 0.26 + 0.12 * Math.sin(N.t * 2.2), 0.2); } return false; }
       if (N.step === 1) { if (v > 0.8) { N.step = 3; N.t0 = N.t; return false; } if (N.t - N.t0 > 0.5 && !B.act) { act(N, 'wiggle', { T: rnd(0.9, 1.9) }); N.step = 2; } return false; }
       if (N.step === 2) { if (!B.act) {  jumpAsk(B, { yaw: Math.atan2(dx, dz), quick: true, high: rnd(0.07, 0.12), far: clamp((d - 0.10) * CARRY, 0.12, 0.85) }); N.step = 3; N.t0 = N.t; } return false; }
+      // (now and then it throws itself down beside it, hugs it to its chest and kicks it with both hind feet, till it flies off)
+      if (N.step === 4) { if (!N.t2) { const w = Math.atan2(dx, dz); N.t2 = N.t; B.wantV = 0; B.wantYaw = Math.abs(wrap(w + 1.3 - B.yaw)) < Math.abs(wrap(w - 1.3 - B.yaw)) ? wrap(w + 1.3) : wrap(w - 1.3); } if (B.wantYaw === null || Math.abs(wrap(B.wantYaw - B.yaw)) < 0.25 || N.t - N.t2 > 1.4) { B.wantYaw = null; settle(N, 'flop', dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw) > 0 ? 1 : -1); N.step = 5; N.t2 = N.t; N.actT = rnd(3.2, 5.5); } return false; }
+      if (N.step === 5) {
+        const e = N.t - N.t2, sx = Math.cos(B.yaw) * B.side, sz = -Math.sin(B.yaw) * B.side, c = B.G.P[IX.chest]; if (e < 0.75) return false; P0[0] = c[0] + sx * 0.12 + Math.sin(B.yaw) * 0.035; P0[1] = B.y + 0.115; P0[2] = c[2] + sz * 0.12 + Math.cos(B.yaw) * 0.035;
+        if (e < 0.75 + N.actT) { if (!B.act) act(N, 'paddle', { T: N.actT + 0.5, s: 2 }); const l = B.G.P[IX.toesFL], r = B.G.P[IX.toesFR], k = 1 - Math.exp(-dt / 0.07); if (!b.held) { if (e < 1.45 && Math.min(hyp(l[0] - b.x, l[2] - b.z), hyp(r[0] - b.x, r[2] - b.z)) > 0.042) { P0[0] = b.x; P0[1] = b.y; P0[2] = b.z; keep(B, P0); return false; } b.held = true; } keep(B, P0); b.vx = b.vy = b.vz = 0; b.x = mix(b.x, (l[0] + r[0]) / 2, k); b.y = Math.max(B.y + BR, mix(b.y, (l[1] + r[1]) / 2, k)); b.z = mix(b.z, (l[2] + r[2]) / 2, k); return false; }
+        b.held = false; b.vx = sx * rnd(0.9, 1.6) - Math.sin(B.yaw) * 0.3; b.vz = sz * rnd(0.9, 1.6) - Math.cos(B.yaw) * 0.3; b.vy = rnd(0.7, 1.3); B.act = null; settle(N, 'crouch'); N.step = 3; N.t1 = N.t + 0.8; return false;
+      }
       if (B.jump || B.act) return false;
-      if (d < 0.27 && a < 0.5 && v < 0.5) { B.wantV = 0; B.wantYaw = null; B.pose = 'stand'; if (B.v < 0.1 && N.t - (N.t1 || 0) > 0.25) { act(N, 'bat', { n: Math.random() < 0.45 ? 2 : 1, x: b.x, y: b.y, z: b.z, s: dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw) > 0 ? 1 : -1 }); N.t1 = N.t; } return false; }
+      if (N.t < (N.t1 || 0)) return false;
+      if (d < 0.20 && v < 0.5 && a >= 1.0) { B.wantV = 0; B.wantYaw = Math.atan2(dx, dz); return false; }   // (beside it: round to it)
+      if (d < 0.27 && a < (d < 0.20 ? 1.0 : 0.5) && v < 0.5) { B.wantV = 0; B.wantYaw = null; B.pose = 'stand'; if (B.v < 0.1 && N.t - (N.t1 || 0) > 0.25) { if (N.t2 === 0 && N.t > 4 && B.y < 0.05 && v < 0.12 && Math.random() < (d < 0.18 ? 0.55 : 0.25) && !taken(N, B.x, B.z, 0.45)) { N.step = 4; return false; } act(N, 'bat', { n: Math.random() < 0.45 ? 2 : 1, x: b.x, y: b.y, z: b.z, s: dx * Math.cos(B.yaw) - dz * Math.sin(B.yaw) > 0 ? 1 : -1 }); N.t1 = N.t; } return false; }
       if (d > 0.75 && v < 0.12 && Math.random() < dt * 1.6) { N.step = 0; N.t0 = 0; return false; }
       const lead = clamp(d / 2.2, 0, 0.5); go(N, O, b.x + b.vx * lead, b.z + b.vz * lead, d > 0.7 ? 2.1 : d > 0.35 ? 1.1 : 0.45, 0.17); return false;
     },
@@ -1738,7 +1747,7 @@ void main() {
     w[N.k] = 0; if (N.last in w) w[N.last] *= 0.4; let t = 0; for (const k in w) t += Math.max(0, w[k]); let r = Math.random() * t, k = 'sit'; for (const q in w) { r -= Math.max(0, w[q]); if (r <= 0) { k = q; break; } }
     if (k === 'meet') { ask(N, N.m1, 'greet'); return; } if (k === 'nap' || k === 'tail' || k === 'keeper') N.nid = (k === 'nap' ? N.m2 : k === 'tail' ? N.m3 : N.m4).id;
     begin(N, k, k === 'nap' ? 90 : k === 'keeper' ? rnd(14, 28) : k === 'sit' ? rnd(14, 28) : k === 'loaf' ? rnd(18, 40) : k === 'sleep' ? rnd(40, 90) : k === 'flop' ? rnd(9, 17) : k === 'play' ? rnd(16, 34) : k === 'zoom' ? rnd(4, 7) : 20);
-    N.t0 = 0; N.t1 = 0; N.fresh = -1;
+    N.t0 = 0; N.t1 = 0; N.t2 = 0; N.fresh = -1;
   }
   function hopDown(N) {
     const B = N.B, sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
