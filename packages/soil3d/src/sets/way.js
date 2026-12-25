@@ -40,8 +40,10 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [117.06, [.5, 2.6, -5], 3.4, ground(22, -4)],   // ways.up +9.4
   [120.34, MID, 34, ground(34, -8)],   // ways.up +13
   [121.42, MID, 46, ground(32, -6)],   // ways.again +0.4
-  [125.05, [150, 5, -400], 260, ground(27, 5)],   // ways.again +4.4
-  [127.62, [520, 20, -1330], 440, ground(25, 14)],   // hold.grass +0.3
+  [123.24, [50, 90, -190], 190, ground(28, 0)],   // ways.again +2.4
+  [124.96, [190, 2250, -620], 850, ground(17, 5)],   // ways.again +4.3
+  [126.89, [540, 3000, -1390], 1250, ground(13, 10)],   // hold.grass -0.5
+  [128.53, [800, 420, -2020], 420, ground(23, 10)],   // hold.grass +1.3
   [130.07, dune(-6, 3, -20), 44, ground(17, 6)],   // hold.grass +3
   [132.44, dune(0, .62, 0), 1.25, ground(7, 0)],   // hold.grass +5.6
   [135.85, dune(.02, .50, 0), 0.95, ground(7, 0)],   // hold.seep -0.4
@@ -94,4 +96,4 @@ const TEMPO = [[0, 'life'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [9
 // explore mode's stops on it
 const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 150.07, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.8, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "out": 113.06, "fly": 125.6, "graft": 147.16, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
+const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.8, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "out": 113.06, "fly": 125.6, "over": 126.35, "graft": 147.16, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
