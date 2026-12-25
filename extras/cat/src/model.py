@@ -5,7 +5,7 @@ import sys, os, time
 import numpy as np, body as B
 from skimage.measure import marching_cubes
 import fast_simplification, xatlas
-work = sys.argv[1]; NTRI = int(sys.argv[2]) if len(sys.argv) > 2 else 6400
+work = sys.argv[1]; NTRI = int(sys.argv[2]) if len(sys.argv) > 2 else 7600
 os.makedirs(work, exist_ok=True); t0 = time.time()
 def say(*a): print('%5.1f s' % (time.time() - t0), *a, flush=True)
 
@@ -41,6 +41,9 @@ def warp(p):
     for S in (1, -1): q += blow(B.H(2.06 * S, 0, 3.0), 1.2, 2.6, 1.7, 1.0)
     eb, eR, eL = B.ear_frame(); ec = eb + eR[:, 1] * eL * .5
     for S in (1, -1): q += blow(ec * (S, 1, 1), 1.9, 5.8, 1.75, 1.0)   # (the ears: thin leaves, their rims are seen against the light)
+    for z in (-15, -8, -1, 6, 12): q += blow(np.array((0, 24.5, z)), 2.0, 7.5, 1.32, 1.0)   # (the back and the rump: when it bends, they are the outline)
+    for S in (1, -1): q += blow(np.array((4.6 * S, 16.5, -15.0)), 2.5, 7.0, 1.30, 1.0)   # (the haunches: round when it sits or lies)
+    for j in range(1, 8): q += blow(B.jt('tail%d' % j), 1.2, 4.2, 1.30, 1.0)
     for j in ('toesFL', 'toesFR', 'toesHL', 'toesHR'): q += blow(B.jt(j) + (0, 0, 1.2), 2.2, 5.0, 1.45, 1.0)
     return q
 vw = warp(v)

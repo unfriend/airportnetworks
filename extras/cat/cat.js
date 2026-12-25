@@ -596,7 +596,7 @@ void main() {
     stand: { hy: 0.229, neck: 0.30, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [0.007, -0.009, -0.012, 0.010], tail: { up: -0.55, curl: 0.10, tip: 0.18 } },
     // (tail up, its tip bent over: a cat that is glad to see you)
     greet: { hy: 0.230, neck: 0.42, f: [0.026, 0.100], h: [0.030, -0.118], fa: 72, ha: 62, st: [-0.008, 0.008, 0.010, -0.012], tail: { up: 1.30, curl: -0.02, tip: 0.42 } },
-    sit: { hy: 0.083, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.040, 0.028], fa: 62, ha: 5, out: 0.30, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.94, hook: 0.66, ring: 0.325, lie: 1 } },
+    sit: { hy: 0.086, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.053, 0.035], fa: 62, ha: 3, out: 0.18, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.94, hook: 0.66, ring: 0.325, lie: 1 } },
     // (these two by a search too: the chest on the folded forearms, the elbows in, the hind feet flat beside the belly, nothing
     // wider than the trunk)
     loaf: { hy: 0.059, up: 0.268, bend: -0.05, neck: 0.42, out: 0.10, side: true, rel: [{ x: -0.034, y: -0.062, z: -0.010, a: 186, toe: 5 }, { x: -0.034, y: -0.062, z: -0.016, a: 186, toe: 5 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.42, curl: 0.03, wrap: 1.06, hook: 0.68, ring: 0.13, lie: 1 }, down: { neck: -0.9, up: -0.15, yaw: 0.15, roll: 0.12, low: 0.08 } },
