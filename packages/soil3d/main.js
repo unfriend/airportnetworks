@@ -2771,10 +2771,10 @@ float deep = smoothstep(0.0, 0.42, vUp); m.col = col; m.open = mix(0.42, 1.0, de
  const SEEN=`
 uniform sampler2D uSand, uFace; uniform vec3 uMean; uniform highp vec4 uSeep;
 const vec3 SAP = vec3(0.12, 0.46, 0.30);
-vec3 grit(highp vec2 q, float one, out float hi) { highp vec2 a = q / ${GRIT.WIDE.toFixed(4)}; vec4 t = texture(uSand, a), s = texture(uSand, a * 0.83 + vec2(0.37, 0.61)); float k = (1.0 - one) * smoothstep(-0.10, 0.10, (texture(uGrain, vec3(q * 23.0, 0.0)).z - 0.5) * 1.6 + 0.5 * (s.a - t.a)); t = mix(t, s, k); hi = t.a; return t.rgb * t.rgb * 1.6 / uMean; }
+vec3 grit(highp vec2 q, float one, out float hi) { highp vec2 a = q / ${GRIT.WIDE.toFixed(4)}, ax = dFdx(a), ay = dFdy(a); float l = (texture(uGrain, vec3(q * 23.0, 0.0)).z * 13.0 + texture(uGrain, vec3(q * 5.1 + 0.3, 0.0)).z * 11.0) * (1.0 - one), i = floor(l); l -= i; vec4 t = textureGrad(uSand, a + fract(vec2(0.37, 0.61) * i), ax, ay), s = textureGrad(uSand, a + fract(vec2(0.37, 0.61) * (i + 1.0)), ax, ay); t = mix(t, s, smoothstep(0.42, 0.58, l + 0.35 * (s.a - t.a))); hi = t.a; return t.rgb * t.rgb * 1.6 / uMean; }
 vec3 lit(vec3 n, float sun, float open) { vec4 n1 = vec4(n, 1.0); return uKeyC * (max(dot(n, uKey), 0.0) * sun * uGain.x) + max(vec3(dot(uShR, n1), dot(uShG, n1), dot(uShB, n1)), 0.0) * (open * uGain.y); }`;if(late())yield;const GRAINTEX='\n#ifndef FX_GRAIN\nuniform highp sampler2DArray uGrain;\n#endif\n';if(late())yield;const TIPQ=`vec2(${tip[0].toFixed(5)}, ${tip[1].toFixed(5)})`;if(late())yield;
  const FACE_=`
-{ highp vec2 q = vR.xy; float px = max(length(dFdx(q)), length(dFdy(q))), d = vTop.x, hi, away0 = distance(q, ${TIPQ}); vec3 g = grit(q, 1.0 - smoothstep(0.0035, 0.0060, away0), hi); float kg = 1.0 - smoothstep(1.4e-4, 5.5e-4, px);
+{ highp vec2 q = vR.xy; float px = max(length(dFdx(q)), length(dFdy(q))), d = vTop.x, hi, away0 = distance(q, ${TIPQ}); vec3 g = grit(q, 1.0 - smoothstep(0.0035, 0.0060, away0), hi); float kg = 1.0 - smoothstep(0.8e-4, 3.4e-4, px);
 vec4 c0 = texture(uGrain, vec3(q * 1.7 + 0.2, 0.0)), c1 = texture(uGrain, vec3(q * 7.3, 0.0)), c2 = texture(uGrain, vec3(mat2(0.80, 0.60, -0.60, 0.80) * q * 17.3 + 0.4, 0.0)), c3 = texture(uGrain, vec3(q * 150.0, 0.0)), fc = texture(uFace, (q - vec2(${FX0.toFixed(3)}, ${FY0.toFixed(3)})) / vec2(${(FX1-FX0).toFixed(3)}, ${(FY1-FY0).toFixed(3)}));
 
 float w1 = 0.016 * sin(q.x * 4.1 + 1.0) + 0.007 * sin(q.x * 11.0 + 2.0), hx = q.x + 0.3, s = q.y + w1 > -0.105 ? q.y + 0.10 * q.x - 0.05 * hx * hx : q.y + 0.08 * q.x + w1 > -0.265 ? q.y + 0.03 - 0.30 * hx + 0.20 * hx * hx : q.y + 0.07 * q.x + 0.05 * sin(q.x * 2.6); s += 0.0045 * (c1.x - 0.5) + 0.0020 * (c2.z - 0.5);
@@ -2794,7 +2794,7 @@ c *= 1.0 - 0.28 * smoothstep(0.0024, 0.0010, distance(q, ${TIPQ} + vec2(0.0, 0.0
 m.col = c * uGain.w; }`;if(late())yield;
  const faceMat=FX.solid(set,{geo:faceG,quick:true,vhead:'attribute vec3 aMore;',head:'varying highp vec3 vR; varying vec3 vTop;',move:'vR = p; vTop = aMore;',fhead:GRAINTEX+SEEN,body:FACE_,uniforms:{uSand,uMean,uFace,uSeep}});if(late())yield;FORM.mesh(set,faceG,faceMat,'face',1);if(late())yield;
  const SLEEVE=`
-{ highp vec3 q = vR; float px = max(length(dFdx(q)), length(dFdy(q))), hi, sand = vCol.a, sh = vBake.y; vec3 g = grit(q.xy + q.z * vec2(0.7, 0.3), 0.0, hi); float kg = 1.0 - smoothstep(1.4e-4, 6.0e-4, px); vec4 c3 = texture(uGrain, vec3(q.xy * 190.0, 0.0)); m.n = normalize(m.n - vec3(0.9 * (c3.xy - 0.5) * sand, 0.0));
+{ highp vec3 q = vR; float px = max(length(dFdx(q)), length(dFdy(q))), hi, sand = vCol.a, sh = vBake.y; vec3 g = grit(q.xy + q.z * vec2(0.7, 0.3), 0.0, hi); float kg = 1.0 - smoothstep(0.8e-4, 3.6e-4, px); vec4 c3 = texture(uGrain, vec3(q.xy * 190.0, 0.0)); m.n = normalize(m.n - vec3(0.9 * (c3.xy - 0.5) * sand, 0.0));
 vec3 E = lit(m.n, sh, 0.80), al = mix(vec3(0.44, 0.355, 0.215), vec3(0.205, 0.150, 0.088) * mix(vec3(1.0), g, 0.85 * kg) * (0.75 + 0.5 * c3.z), sand) * vCol.rgb; float rim = 1.0 - clamp(dot(m.n, normalize(vV)), 0.0, 1.0);
 m.col = (al * E + (1.0 - sand) * al * uKeyC * 0.22 * rim * rim * sh) * uGain.w; }`;if(late())yield;
  FORM.mesh(set,RG,FX.solid(set,{geo:RG,quick:true,head:'varying highp vec3 vR;',move:'vR = p;',fhead:GRAINTEX+SEEN,body:SLEEVE,uniforms:{uSand,uMean,uFace,uSeep}}),'roots',0);if(late())yield;
