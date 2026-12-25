@@ -1225,8 +1225,8 @@
       "icon": "exposome3d.table",
       "needs": 406,
       "engine": 1,
-      "fp": "403220bb8b32c52b",
-      "bytes": 20531513,
+      "fp": "4468369f8cde90fb",
+      "bytes": 20479294,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
         "data/airway.bin": "210385837c737498",
@@ -1249,7 +1249,7 @@
         "data/table.bin": "acb255107c91d9cc",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "216de4c07ede32a0",
+        "main.js": "00a350a2b3b83ebb",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "7f8e6d95a3235b61"
       }
@@ -1300,8 +1300,8 @@
       "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "4d00eb657b81c183",
-      "bytes": 25885181,
+      "fp": "3fe9cd374022e039",
+      "bytes": 25833391,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
@@ -1342,7 +1342,7 @@
         "data/tower.bin": "b51452c449d5b9a7",
         "data/web.bin": "b01d4da66b60ad1a",
         "icon.png": "e690f6fb264c6215",
-        "main.js": "f6d5f0d4db02852f",
+        "main.js": "d373ea344328ffbe",
         "minis.js": "d64aec2504112d31",
         "story.json": "a42fb924f469fd07"
       }
@@ -1398,8 +1398,8 @@
       "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "ae5c1760fd7f3fff",
-      "bytes": 18577673,
+      "fp": "eec5b2295832f49d",
+      "bytes": 18525250,
       "files": {
         "audio/narration.mp3": "b04d5e4078ad9a18",
         "data/carpet.bin": "ef4bfde04618127b",
@@ -1437,7 +1437,7 @@
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "fb8c28eb2b8b4c14",
         "icon.png": "39a7a5b6bf11048d",
-        "main.js": "78d534d92f29aa3c",
+        "main.js": "23324c1eab36f145",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "fef8a38b6390c964"
       }
@@ -1506,8 +1506,8 @@
       "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "ec304c95874ebcbe",
-      "bytes": 17376895,
+      "fp": "705b7d66f7dfaac9",
+      "bytes": 17324688,
       "files": {
         "audio/narration.mp3": "bc6cf53686852832",
         "data/arm.bin": "fc3f7a4988d9c19a",
@@ -1522,7 +1522,7 @@
         "data/sarco.bin": "547c7825c7641c63",
         "data/stack.bin": "78c09e55478f8494",
         "icon.png": "0b8b9cd8f9f6d66d",
-        "main.js": "4cbb5a17432f3b50",
+        "main.js": "54a3e2ec9b90a0dd",
         "minis.js": "d010e33511035151",
         "story.json": "977e57349270571e"
       }
@@ -1583,8 +1583,8 @@
       "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "ab7432e6eba771de",
-      "bytes": 13961931,
+      "fp": "668730e617cd03d3",
+      "bytes": 13939824,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1598,9 +1598,9 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "7af2cf3d37dc5979",
+        "data/shaders.bin": "ec0d833cd8dd7a37",
         "icon.png": "8e628708783cfebf",
-        "main.js": "b12ef94423353a05",
+        "main.js": "300bbb9767444f71",
         "minis.js": "35e5689fd3438597",
         "story.json": "3afa31d6dcbe3e33"
       }
@@ -1829,11 +1829,11 @@
       "needs": 406,
       "engine": 1,
       "aside": true,
-      "fp": "f6f92f26880eba3d",
-      "bytes": 3906214,
+      "fp": "e7535548d33de246",
+      "bytes": 3853718,
       "files": {
         "audio/narration.mp3": "679caad889abf9c4",
-        "main.js": "92ff16ba3e7ac63b",
+        "main.js": "7df3bab74e5dc8ef",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "9be8f51ed6404126"
       }

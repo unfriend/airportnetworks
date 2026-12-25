@@ -399,3 +399,4 @@ vec3 lampOf(float warm, float r) { return mix(vec3(0.72, 0.88, 1.0), mix(vec3(1.
   });
 };
 SETS.city.prep = ms => MODELS.prep('city', ms) && MODELS.prep('crowd', ms) && TOWN.prep(ms);   // (the crowd's too: the dive ends at her)
+SETS.city.pics = true;   // (its prep looks into its file's pictures)

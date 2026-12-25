@@ -8,7 +8,8 @@ from what and under which licence `src/notes/<set>.md`.
 - `src/text.json`: every word, English only. Numbers come from `src/sets/data.js` (`FUTURE_DATA.facts`); `src/test-data.mjs`
   counts them again from the data.
 - `src/sets/`: `data.js` (the interactome's layout, the facts, the places where chapters meet), `look.js` (light and
-  materials), `lens.js` (the page's camera), `models.js` (the model files' reader), `planet.js` (the Earth), one file a set.
+  materials), `planet.js` (the Earth), one file a set. The page's camera, the model files' reader and the opening are shared
+  parts (`tools/engine/SPEC.md`, "The film layer").
 - `src/models/`: what makes the model files in `data/` out of the public sources; those sources stay out of the repository.
 - `src/engine/`: this story's own lines over the engine's defaults.
 - `audio/narration.mp3`: a synthetic voice (Kokoro), from the `say` lines of `src/text.json`:
