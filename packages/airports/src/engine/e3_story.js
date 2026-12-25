@@ -27,6 +27,12 @@ const FIT = {}, NARROW = {};
 // the numbers the panel's words quote, worked out once as the story is built (buildStory) and read by its text (storyHTML),
 // which is written again when the language changes
 const FIG = {};
+// a bin of the degrees' chart by its ends. Where the page's panel is narrow (a small laptop, a phone) the wide ones ran into each other: there they break after the dash, and
+// every label keeps two lines' height, so the bars still stand on one line
+const binName = (lo, hi, last) => (lo === hi ? lo : last ? lo + '+' : lo + '–<wbr>' + hi);
+// (a bar's height, f of the tallest: of what the number over it and the label under it leave, or the tall ones all came out alike)
+const barHigh = f => `height:calc((100% - 50px) * ${f.toFixed(4)})`;
+const BIN_CSS = '<style>@media (max-width: 480px), (min-width: 900px) and (max-width: 1240px) { .bars:has(> style) .k { white-space: normal; text-align: center; line-height: 1.15; min-height: 2.3em; } }</style>';
 function buildStory() {
   const { deg, code, city } = NET;
   const ams = A('AMS'), atl = A('ATL'), anc = A('ANC');
@@ -54,12 +60,12 @@ function buildStory() {
   const mx = Math.max(...counts), lmax = Math.log1p(NET.maxDeg);
   const degColor = x => { const c = x < 0.45 ? [[0.12, 0.34, 1], [0.16, 0.86, 1], x / 0.45] : x < 0.78 ? [[0.16, 0.86, 1], [1, 0.72, 0.18], (x - 0.45) / 0.33] : [[1, 0.72, 0.18], [1, 0.42, 0.12], (x - 0.78) / 0.22];
     return 'rgb(' + c[0].map((v, k) => Math.round(255 * (v + (c[1][k] - v) * c[2]))).join(',') + ')'; };
-  FIG.degBars = () => bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
-    <div class="fill" data-grow="${3.2 + 0.24 * k}" style="height:${(100 * counts[k] / mx).toFixed(1)}%;background:${degColor(Math.log1p(Math.sqrt(lo * hi)) / lmax)}"></div>
-    <span class="k">${lo === hi ? lo : k === bins.length - 1 ? lo + '+' : lo + '–' + hi}</span></div>`).join('');
+  FIG.degBars = () => BIN_CSS + bins.map(([lo, hi], k) => `<div class="bar"><span class="v">${num(counts[k])}</span>
+    <div class="fill" data-grow="${3.2 + 0.24 * k}" style="${barHigh(counts[k] / mx)};background:${degColor(Math.log1p(Math.sqrt(lo * hi)) / lmax)}"></div>
+    <span class="k">${binName(lo, hi, k === bins.length - 1)}</span></div>`).join('');
   const hm = Math.max(...HOP_DIST);
   FIG.hopBars = HOP_DIST.slice(0, 10).map((f, k) => `<div class="bar"><span class="v">${f >= 0.01 ? Math.round(f * 100) + '%' : f > 0 ? '<1%' : ''}</span>
-    <div class="fill" data-grow="${22.6 + 0.18 * k}" style="height:${(100 * f / hm).toFixed(1)}%;background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
+    <div class="fill" data-grow="${22.6 + 0.18 * k}" style="${barHigh(f / hm)};background:var(--violet)"></div><span class="k">${k + 1}</span></div>`).join('');
   Object.assign(FIG, { ams, atl, anc, big, touch, small, path, L, base, pathKm: path ? Math.round(km(path[0], path[L]) / 10) * 10 : 0 });
   // the panel's sections and their timed lines from the story's words (panelWrite: storyPanel), then the bars of the
   // degrees and the hops, which grow one after another (storyItems below)

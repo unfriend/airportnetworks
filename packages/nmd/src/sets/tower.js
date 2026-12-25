@@ -1113,7 +1113,8 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
       const n = c.ls.length;
       labels.push({ text: [CATN[c.cat] || c.cat, `${n} layer${n === 1 ? '' : 's'}`], cls: CATL[c.cat] || '',
         at: () => { const p = rimAt(c.ls[Math.floor(n / 2)], RIGHT, 1.05); p[1] = lab[k] + (LYC[c.ls[0]] - LY[c.ls[0]]); return p; },
-        alpha: S => prog(S.tower_cats, 0.5, 0.7) * (1 - prog(S.tower_pair, 0.1, 0.4)) * (1 - prog(S.tower_z, 0.1, 0.4)) * (1 - endoOn(S)) * prog(S.tower_rise === undefined ? 1 : S.tower_rise, 0.85, 1) });
+        // (whole at the 0.6 explore mode holds)
+        alpha: S => prog(S.tower_cats, 0.42, 0.58) * (1 - prog(S.tower_pair, 0.1, 0.4)) * (1 - prog(S.tower_z, 0.1, 0.4)) * (1 - endoOn(S)) * prog(S.tower_rise === undefined ? 1 : S.tower_rise, 0.85, 1) });
     }); }
   const selOf = () => cur.group;
   GR.forEach((G, g) => {
@@ -1127,7 +1128,7 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
       alpha: S => endoA(S) * (1 - prog(U('uGrid'), 0.2, 0.6)) }));
     // in the grid they sit just behind their blocks (above them on screen); blocks named in the same row step down a
     // little one after another, so neighbouring names do not run into each other
-    big.forEach((e, k) => labels.push({ text: [String(e.c), '· ' + trunc(e.name || 'Endotype', 17)], cls: '',
+    big.forEach((e, k) => labels.push({ text: [String(e.c), '· ' + trunc(e.name || 'Endotype', 17)], full: e.name || 'Endotype', cls: '',
       at: () => { const a = anchors.endo(g, e.c), C = GRIDC[g] && GRIDC[g][e.c];
         if (!C) return a;
         let j = 0; for (const b of big) { const B = GRIDC[g][b.c]; if (B && B[2] === C[2] && B[0] < C[0]) j++; }   // (counted: no array a frame)
