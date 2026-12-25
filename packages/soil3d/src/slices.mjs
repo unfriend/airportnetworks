@@ -9,8 +9,8 @@
 // where the loop ends, which held the page up for 30 to 47 ms at a time (a processor six times slowed) in the functions of a thousand lines.
 //   slices(text, { mark })   the text of a sets file, its SETS.<name> functions cut; mark(at): a number to name each place by (measuring)
 import { tokens } from '../../../tools/engine/slim.mjs';
-// the helpers the sets share that take long (each marked /*cut*/ where it is written: sets/look.js, sets/forms.js, sets/ground.js)
-const HELP = { FX: ['floor', 'threads'], FORM: ['join', 'grid', 'tube', 'stone', 'normals', 'order'], EARTH: ['sand'] }, CUT = '/*cut*/';
+// the helpers the sets share that take long (each marked /*cut*/ where it is written: sets/forms.js, sets/ground.js; FX.threads is the film layer's, written in turns there: tools/engine/e1_head.js, fxMakers)
+const HELP = { FX: ['threads'], FORM: ['join', 'grid', 'tube', 'stone', 'normals', 'order'], EARTH: ['sand'] }, CUT = '/*cut*/';
 // what the cuts call (engine/e1_head.js): a set that has a thing of its own by one of these names would be cut with that
 const OURS = ['late', 'late8', 'inTurn', 'bitsOf'];
 export function slices(text, { mark } = {}) {

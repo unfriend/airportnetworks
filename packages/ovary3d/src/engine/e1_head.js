@@ -15,9 +15,9 @@ const KEY = '@@KEY@@';
 const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/${file}`);
 // what the index says about this package (its title, its files), or null
 const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
-// the film layer's lens, and its one way into three.js, which sets/calm.js takes too (tools/engine/SPEC.md, "The film layer"; the load and the
-// reader are this story's own: another design)
-//#use CARD LENS
+// the film layer's lens, its light and makers (sets/look.js), and its one way into three.js, which sets/calm.js takes too (tools/engine/SPEC.md, "The
+// film layer"; the load and the reader are this story's own: another design)
+//#use CARD LENS FXK fxMakers fxLight
 // ================================================================== SETS ==
 // Each set is one 3D scene of the story, centred on the origin. The story fades sets in and out and drives them
 // through their params (see SETS.x.params); the set contract is packages/lbi/src/SPEC.md, "What a set exports".

@@ -14,8 +14,8 @@
 // loaded on demand (HOST.mods, 'engine'): a change to it, so to any tools/engine/e*.js or kit.js, is a release (a VERSION
 // bump in sw.js, then node tools/release.mjs, which stamps its fingerprint into index.html).
 // A few parts are kept out of engine.js, each set in a file of its own beside it (AWAY below; 7 December 2026: the globe's
-// land, globe-land.js, 133 KB of base64 that only the globe stories draw; 25 December 2026: the film layer, film-layer.js, 83 KB of
-// load, reader and lens that only the film stories run): the shell fetches such a file beside engine.js
+// land, globe-land.js, 133 KB of base64 that only the globe stories draw; 25 December 2026: the film layer, film-layer.js, 148 KB
+// of load, reader, lens, light and makers that only the film stories run): the shell fetches such a file beside engine.js
 // only for a story whose //#use lines name one of its parts, and adds its parts to HOST.engine.parts (index.html's
 // HOST.mods, whose AWAY lists the same names: checked here). Written and checked with engine.js.
 import fs from 'fs';
@@ -41,7 +41,7 @@ export const KEPT_FILE = path.join(here, 'kept-names.json');
 // Few and large parts here: the shell looks for every one of these names in every story it opens, and none can ever be
 // renamed (contract(): an away part takes no alias)
 export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } },
-  filmLayer: { file: 'film-layer.js', parts: { e1_head: ['CARD', 'TURN', 'MODELS', 'LENS'], e7_app: ['loadTurns', 'loadSend', 'loadFilm'] } } };
+  filmLayer: { file: 'film-layer.js', parts: { e1_head: ['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight'], e7_app: ['loadTurns', 'loadSend', 'loadFilm'] } } };
 const isAway = (area, n) => Object.values(AWAY).some(m => (m.parts[area] || []).includes(n));
 // a part's name escaped, and the test of a //#use line naming it: index.html's HOST.mods has these two lines as they are
 // here (const esc = ...; const named = ...;), which drift() checks by their text (the smoke block engine also compares
