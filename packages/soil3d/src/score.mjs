@@ -83,7 +83,7 @@ const label = (n, s, dur, set, where, html, cls) => ev.push({ t: at(n, s), on: '
 // Places: sets/world.js. A tenfold change of width takes at least .8 s of the story (--way says where it does not)
 const WAY = [
   // 0 the sack: in the wheat at dawn; the grains fall; along with one
-  ['sack', 0, '[.55, .50, -2.1]', .46, 'ground(5, -9)'], ['sack.hungry', 4.5, '[.40, .47, -1.7]', .44, 'ground(6, -5)'], ['sack.sack', 4.6, '[.26, .40, -1.05]', .36, 'ground(9, 0)'], ['sack.half', 5.0, '[.13, .30, -.42]', .19, 'ground(17, 3)'],
+  ['sack', 0, '[.98, .50, -2.1]', .46, 'ground(5, -9)'], ['sack.hungry', 4.5, '[.80, .47, -1.7]', .44, 'ground(6, -6)'], ['sack.sack', 4.6, '[.34, .40, -1.05]', .36, 'ground(9, -1)'], ['sack.half', 5.0, '[.13, .30, -.42]', .19, 'ground(17, 3)'],
   // 1 under the wheat: it lands, melts, and we go down the cut to a hall between the crumbs, to the root, onto the crumb
   ['under.grain', .6, '[.05, .070, -.06]', .070, 'ground(26, 2)'], ['under.grain', 2.6, '[.034, .006, -.0075]', .020, 'ground(30, 0)'], ['under.grain', 5.6, 'GRAIN', .0125, 'ground(33, 0)'], ['under.ground', -.4, '[.034, .0015, -.006]', .0135, 'ground(30, 0)'],
   ['under.ground', 2.6, '[.040, -.018, -.004]', .026, 'ground(8, 2)'], ['under.ground', 5.2, '[.043, -.028, -.004]', .025, 'ground(5, 0)'], ['under.ground', 8.0, '[.0332, -.0392, -.0028]', .0030, 'ground(5, 0)'], ['under.about', -.4, '[.0334, -.0395, -.0028]', .0021, 'ground(6, -3)'],
@@ -114,7 +114,7 @@ const WAY = [
 ];
 
 // how fast time runs: [line, seconds into it, which words (text.json, pace.*)]
-const TEMPO = [['sack', 0, 'life'], ['under.grain', 3, 'minutes'], ['under.ground', 1, ''], ['relay.takes', 1, 'slow'], ['relay.next', 0, ''], ['ways.down', 2, 'days'], ['ways.up', 0, ''], ['trial.days', 6.4, 'week'], ['trial.nitrate', 0, ''], ['trial.green', -.8, 'week'], ['trial.green', 2.2, ''], ['one.next', 3, 'days'], ['one.this', 0, 'life']];
+const TEMPO = [['sack', 0, 'life'], ['sack.sack', 2.2, 'slow'], ['under.grain', 3, 'minutes'], ['under.ground', 1, ''], ['relay.takes', 1, 'slow'], ['relay.next', 0, ''], ['ways.down', 2, 'days'], ['ways.up', 0, ''], ['trial.days', 6.4, 'week'], ['trial.nitrate', 0, ''], ['trial.green', -.8, 'week'], ['trial.green', 2.2, ''], ['one.next', 3, 'days'], ['one.this', 0, 'life']];
 // where explore mode stops on the way
 const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: ['under.ground', 5], pore: ['under.about', 1], root: ['under.roots', 5], crumb: ['relay.empty', 5], archaeon: ['relay.archaeon', 5], enzyme: ['relay.takes', 4.6], cell: ['hold.arm', 8], plots: ['trial.plots', 7], hungry: ['trial.green', 5], crowd: ['crowd.lights', 6] };
 // moments the sets go by themselves (story seconds), each named for what happens: never a typed second inside a set

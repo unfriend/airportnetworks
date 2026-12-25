@@ -1,8 +1,8 @@
 // The way of the view, written by src/score.mjs (change it there): [story second, what is looked at (metres), metres a view unit, the turn]. Places and turns: sets/world.js
 const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dune, droot, dcell, UM, NM }) => [
-  [0, [.55, .50, -2.1], 0.46, ground(5, -9)],   // sack +0
-  [6.09, [.40, .47, -1.7], 0.44, ground(6, -5)],   // sack.hungry +4.5
-  [11.59, [.26, .40, -1.05], 0.36, ground(9, 0)],   // sack.sack +4.6
+  [0, [.98, .50, -2.1], 0.46, ground(5, -9)],   // sack +0
+  [6.09, [.80, .47, -1.7], 0.44, ground(6, -6)],   // sack.hungry +4.5
+  [11.59, [.34, .40, -1.05], 0.36, ground(9, -1)],   // sack.sack +4.6
   [18.19, [.13, .30, -.42], 0.19, ground(17, 3)],   // sack.half +5
   [23.14, [.05, .070, -.06], 0.07, ground(26, 2)],   // under.grain +0.6
   [24.95, [.034, .006, -.0075], 0.02, ground(30, 0)],   // under.grain +2.6
@@ -90,7 +90,7 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [285.79, [.25, .87, -.40], .365, ground(3, 7)],
 ];
 // how fast time runs, from when
-const TEMPO = [[0, 'life'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [90.36, ''], [101.49, 'days'], [108.52, ''], [175.29, 'week'], [179.56, ''], [198.51, 'week'], [201.24, ''], [269.94, 'days'], [277.48, 'life']];
+const TEMPO = [[0, 'life'], [9.41, 'slow'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [90.36, ''], [101.49, 'days'], [108.52, ''], [175.29, 'week'], [179.56, ''], [198.51, 'week'], [201.24, ''], [269.94, 'days'], [277.48, 'life']];
 // explore mode's stops on it
 const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 150.07, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)

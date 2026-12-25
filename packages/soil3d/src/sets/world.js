@@ -73,7 +73,7 @@ const TRIP = (() => {
   }
   // where our grain is while it falls: with the view, a little off its middle, then on its own crumb of ground (slower than life)
   function fall(t, o) {
-    const p = pose(t), e = sm((t - MARK.land + 2.6) / 2.6), u = sm((t - MARK.cast - .8) / 1.8), up = (1 - u) * (1 - u) * 1.6 * p.w; for (let c = 0; c < 3; c++) o[c] = (p.h[c] + p.w * [.10, .06, 0][c]) * (1 - e) + GRAIN[c] * e; o[1] += up; return o;
+    const p = pose(t), e = sm((t - MARK.land + 2.6) / 2.6), u = sm((t - MARK.cast - .8) / 1.8), up = (1 - u) * (1 - u) * 1.5 * p.w, off = up * .9; for (let c = 0; c < 3; c++) o[c] = (p.h[c] + p.w * [.10, .06, 0][c]) * (1 - e) + GRAIN[c] * e; o[1] += up; o[0] += off; return o;   // (it comes over from the right with the others: sets/sack.js)
   }
   const turn = (q, v, o) => { const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * tx + y * tz - z * ty; o[1] = v[1] + w * ty + z * tx - x * tz; o[2] = v[2] + w * tz + x * ty - y * tx; return o; };
   const back = (() => { const c = new Float64Array(4); return (q, v, o) => { c[0] = -q[0]; c[1] = -q[1]; c[2] = -q[2]; c[3] = q[3]; return turn(c, v, o); }; })();
