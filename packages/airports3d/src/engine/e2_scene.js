@@ -55,7 +55,6 @@ const PAGECARD = pageCard({ back: 0x02040a, shade: [0.86, 0.74, 0.32, 0.6, 0.34]
   #story p { margin-bottom: 9px; } #story .big { font-size: 40px; } #story .bars { height: 54px; margin: 3px 0 7px; } #story .legend li { font-size: 13px; padding: 0; } #story .route-mark { height: 34px; } #story .credits { font-size: 11px; line-height: 1.35; }
 }
 #explore .tabs button { padding-left: clamp(4px, 1.2vw, 10px); padding-right: clamp(4px, 1.2vw, 10px); }
-#explore .tabs.two { display: grid; grid-template-columns: repeat(3, 1fr); }
 .lbl > .ld { position: absolute; left: 0; top: 50%; height: 1.5px; transform-origin: 0 50%; background: currentColor; opacity: 0.75; border-radius: 1px; pointer-events: none; }
 .lbl > .ld { top: 50%; margin-top: -0.75px; }
 .lbl > .bk { display: none; } .lbl.off > .bk { display: inline; } .lbl.off { background: rgba(3, 8, 16, 0.5); }

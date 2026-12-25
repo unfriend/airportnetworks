@@ -434,6 +434,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   work citing it, for plan rows HB, AD and S4): notes, not read by any tool.
 - `tools/perf.mjs` (v145) - measures what each scene costs per frame in a pretend headset (`node tools/perf.mjs [url] [--only
   words] [--json f] [--md f] [--frames N] [--list]`, `--from a.json,b.json --md r.md` merges runs); see "Testing".
+- `tools/layout.mjs` (25 December 2026) - measures how a story's page reads on a desktop and a phone (`node tools/layout.mjs
+  --keys <a,b> [--views desk,phone] [--out <dir>] [-j k]`): every chapter and explore tab, then a few more sizes, a picture
+  a stop; text over text, cut off, off the screen, under a panel, too faint, buttons too small. It exits 0 whatever it
+  finds. The measuring itself is `tools/lib/layout.mjs`, run in the page; it cannot see words drawn on the canvas.
 - `tools/test-own.mjs` (7 December 2026) - every story's and tool's own cheap tests in one run (`packages/*/src/test-*.mjs`,
   `tools/engine/test-*.mjs`, `tools/studio/test-*.mjs` and a few more), each under its own timeout, one table; `--no-browser`,
   `--only`, `-j`, `--list`: "Every own test in one run" in Testing.

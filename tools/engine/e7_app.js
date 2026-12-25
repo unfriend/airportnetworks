@@ -132,22 +132,23 @@ function slideToggle() { if (HOST.slides) HOST.slides.set(XR_HERE, !slidesOn());
 //#part slideSig
 const slideSig = () => (HOST.slides ? HOST.slides.sig() : '') + SLIDE.at;
 //#part slideDOM
-// the page: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
-// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
+// the page: Next while the story waits (index.html's row at the foot of the panel, brought into sight whole, the chapter's
+// heading whole or out of sight; on a phone, beside Play in the bar instead) and the switch, in the story's language where
+// its words have slides.on and slides.off (T gives a key it lacks back), else in English
 function slideDOM() {
   const row = $('#slides');
   if (!row || !HOST.slides) return;
-  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
+  const on = slidesOn(), k = on ? 'slides.on' : 'slides.off', w = typeof T === 'function' ? T(k) : k, s = SLIDE.at + '' + on + w, nb = $('#btnNext'), bar = $('#btnNextBar');
   if (row.dataset.s === s) return;
   row.dataset.s = s; row.hidden = false;
   nb.hidden = SLIDE.at < 0;
   if (bar) bar.hidden = SLIDE.at < 0;
   const b = $('#btnSlides');
-  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.textContent = w === k ? 'Slideshow: ' + (on ? 'on' : 'off') : w; b.setAttribute('aria-pressed', on ? 'true' : 'false');
   if (SLIDE.at < 0 || !nb.offsetParent) return;
-  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
-  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - r.top - parseFloat(cs.paddingTop) : 0);
-  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+  const p = $('#panel'), r = p.getBoundingClientRect(), over = row.getBoundingClientRect().bottom - (r.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+  const h = $('#story .ch.on h1, #story .ch.on h2'), q = h && h.getBoundingClientRect(), edge = r.top + p.clientTop + over;
+  if (over > 0) p.scrollTo({ top: p.scrollTop + over + (q && q.top < edge && q.bottom > edge ? q.bottom - edge + 4 : 0), behavior: 'smooth' });
 }
 
 //#part SFXQ
@@ -450,8 +451,9 @@ function frame(now, xrFrame) {
   const ts = storyT(APP.t); // original story time for this point in the narration
   if (APP.mode === 'story') {
     S = storyState(ts, storyOwn()); tSet = ts;   // (the frame's own object, filled again: M5)
-    const c = storyCam(ts), v = typeof frameView === 'function' ? frameView(c, dt, xr) : c;
-    GL.nf = c[6];
+    const c = storyCam(ts);
+    GL.nf = c[6];   // (before frameView, which may ask for narrowK)
+    const v = typeof frameView === 'function' ? frameView(c, dt, xr) : c;
     if (xr) xrPlace(v, dt); else { applyCamera(v); keepCamera(S, ts); }
     updateStoryDOM(ts);
     updateTimeline(APP.t, APP.playing);
@@ -944,6 +946,13 @@ return {
   // group @lang), the one on show and setLang (kept for this story on this device); null with one language (typeof: a
   // story that takes no @lang)
   langs: () => (typeof LANGS !== 'undefined' && LANGS.length > 1 && LOAD.done ? { list: LANGS, on: LANG, set: setLang } : null),
+  // its name for the page's top bar and the browser's tab, in another language than the first (story.json's words are in
+  // that one): src/text.json's name, with name.sub beside it where the story has one; else null, story.json's own
+  words: () => {
+    if (typeof LANGS === 'undefined' || LANG === LANGS[0]) return null;
+    const b = T('name'), s = T('name.sub'), sub = s === 'name.sub' ? '' : s;
+    return b === 'name' ? null : { page: sub ? b + ': ' + sub : b, brand: b, sub };
+  },
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the story's collabState (its explore mode), and there

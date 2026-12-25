@@ -77,7 +77,7 @@ against `sw.js`, since a map is redrawn when a fact changes, not at every releas
 Each entry of `facts.json` names the map, the exact words on it (the map's texts joined by one space, in the order they
 are drawn), the value it prints, and a probe that reads today's value from the tree without running a test or a browser:
 
-- `count`: the entries of a folder whose names match (`dirs`: folders only). *28 parts*: `tools/shell/index`, `^[0-9]`.
+- `count`: the entries of a folder whose names match (`dirs`: folders only). *29 parts*: `tools/shell/index`, `^[0-9]`.
 - `keys`: the keys of a JSON file that match, with or without a field. *Talk, Trackers, Camera mode, Phone AR*:
   `tools/shell/units.json`, the units with `wrapped` (with `names` and `chip: "closed"`: each name a text in a chip so
   marked).

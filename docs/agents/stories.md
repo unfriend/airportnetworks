@@ -496,7 +496,7 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   `XR_TABS`, the tutorial `sigFootX()`, dive `drawMainFoot()` (its surface buttons), robots `storyElDrawn()` and
   `drawStoryEnd()` (shell.md, "What a story states and what it hears").
 - App (`e7_app`): `narrationFile()` (pass: by language; design has none), `frameLife`, `frameLow`, `frameFloor` (the
-  shared `frame` of pet, micro, ovary, qubits, mutation, topo, soil; nmd and endo share `frame~2`); since 406 `frameView`,
+  shared `frame` of pet, micro, ovary, qubits, mutation, topo, soil; nmd and endo share `frame~2`); since 407 `frameView`,
   `frameSets`, `frameDraw`, `loadMore` and `PAGECARD`, the openings the film stories fill (`tools/engine/SPEC.md`, "The
   openings in frame and init").
 - Story, scene, explore (`e2`–`e4`): `DEF_MORE` (the engine's own params), `LIN`, `LOG`, `FIT` (now in all fourteen:

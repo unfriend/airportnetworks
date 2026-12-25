@@ -3773,7 +3773,7 @@ float fk = uFin > 0.5 ? 0.12 + 0.50 * a0 : 1.0; m.col = vec3(0.66, 0.47, 0.98) *
  {const g=FL.geometry;if(late())yield;const a=new Float32Array(48*N);if(late())yield;yield*(function*(){for(let i=0;i<24*N;i++){if(late())yield;const p=PLOTS[Math.floor(i/N)];FL.at.iPos.set([p.x0+PW*R(),.55-.55*Math.log(1-.9*R()),p.z0+PL*R(),.055+.05*R()],4*i);FL.at.iCol.set([255,255,255,150+105*R()],4*i);a[2*i]=p.i;a[2*i+1]=(i%N+R())/N;}})();if(late())yield;g.setAttribute('iPl',new THREE.InstancedBufferAttribute(a,2));if(late())yield;FL.sent();if(late())yield;FL.name='fireflies';if(late())yield;L.g.add(FL);}if(late())yield;
  const full=()=>{let q=0;for(let i=0;i<5;i++)q+=SAMPLES.kind[i];return Math.min(1,q);};if(late())yield;const top=()=>SAMPLES.v[4*3+2]+B*SAMPLES.size*hn*full()+.35;if(late())yield;const grp=i=>{const p=WORLD.plot(i<3?0:1,i%3,3);return()=>[(p.x0+p.x1)/2-.7,top(),Math.min(p.z0,p.z1)+1.1*full()];};if(late())yield;const mine=()=>{const p=PLOTS[Math.max(0,SAMPLES.at)];return[(p.x0+p.x1)/2-.06,SAMPLES.v[4*p.i+2]*(SAMPLES.v[4*p.i+1]>.1?1:.8)+(SAMPLES.v[4*p.i+1]>.1?B*SAMPLES.size*hn+.03:.35),(p.z0+p.z1)/2];};if(late())yield;
  const o3=[0,0,0];if(late())yield;const hangs=i=>()=>{for(let c=0;c<3;c++)o3[c]=SAMPLES.spot[i][c]+WORLD.MID[c];return o3;};if(late())yield;
- const N1=TRIP.names(L,[...Array.from({length:6},(e,i)=>[()=>SAMPLES.words[i],grp(i),0,1]),[()=>SAMPLES.words[6],mine,0,1],...['none','fed','brake'].map((k,i)=>[k,()=>{const p=WORLD.plot(0,i,3),q=WORLD.plot(1,i,3);return[(p.x0+p.x1+q.x0+q.x1)/4-1.2,.5+1.6*full(),Math.min(p.z0,p.z1)-2.2-1.2*full()];},0,1]),[()=>SAMPLES.words[7],[.8,1.15,-6.4],0,1],...[0,1,2].map(i=>[()=>SAMPLES.words[8+i],hangs(i),0,1])]);if(late())yield;
+ const N1=TRIP.names(L,[...Array.from({length:6},(e,i)=>[()=>SAMPLES.words[i],grp(i),0,1]),[()=>SAMPLES.words[6],mine,0,1],...[...['none','fed'].map(k=>()=>[T('lbl.'+k)]),()=>[T(GL.wide||XR.on?'lbl.brake':'x.feed.brake')]].map((k,i)=>[k,()=>{const p=WORLD.plot(0,i,3),q=WORLD.plot(1,i,3);return[(p.x0+p.x1+q.x0+q.x1)/4-(XR.on?1.2:0),.5+1.6*full(),Math.min(p.z0,p.z1)-2.2-1.2*full()];},0,1]),[()=>SAMPLES.words[7],[.8,1.15,-6.4],0,1],...[0,1,2].map(i=>[()=>SAMPLES.words[8+i],hangs(i),0,1])]);if(late())yield;
  yield*inTurn(N1.labels,function*(l,i){l.alpha=S=>(L.on?Math.min(1,SAMPLES.show[i]*1.2)*(i<7||i>9?1:S.samples_names):0);});
  return Object.assign(set,N1,{params:{trip_at:0,samples_up:0,samples_fire:0,samples_names:0,samples_tape:0},cam:{default:[0,0,3.6,0,0,0]},
  update(S){
@@ -3960,8 +3960,9 @@ const FACTS=TRIAL.facts;
 function storyHTML(){
  const F=FACTS,said=k=>` data-line="${k}" data-say="${Object.prototype.hasOwnProperty.call(TEXT.strings,k+'.say')?T(k+'.say').replace(/"/g,'&quot;'):''}"`;
  const h=(tag,k,cls,...v)=>`<${tag}${cls?` class="${cls}"`:''}${said(k)}>${T(k,...v)}</${tag}>`,p=(k,...v)=>h('p',k,'',...v),hot=(k,...v)=>h('p',k,'amber',...v),title=k=>h('h2',k+'.title'),credits=(k,...v)=>h('p',k+'.credits','credits',...v);
+ const close='<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>';
  return{
- sack:h('h1','sack.title')+h('p','sack.lede','lede')+p('sack.hungry')+p('sack.sack')+hot('sack.half')+credits('sack'),
+ sack:close+h('h1','sack.title')+h('p','sack.lede','lede')+p('sack.hungry')+p('sack.sack')+hot('sack.half')+credits('sack'),
  under:title('under')+p('under.grain')+p('under.ground')+p('under.about')+p('under.roots')+hot('under.clings')+credits('under'),
  relay:title('relay')+p('relay.else')+p('relay.empty')+p('relay.archaeon')+p('relay.takes')+hot('relay.next')+credits('relay'),
  ways:title('ways')+p('ways.down')+p('ways.up')+hot('ways.again')+credits('ways'),
@@ -3971,6 +3972,7 @@ function storyHTML(){
  one:title('one')+p('one.so')+hot('one.hints')+p('one.next')+p('one.this')+credits('one'),
  };
 }
+const FEED_NAMES=['n7','n8','n9'];
 const _box=[],_row=[],_rowBy=(p,q)=>p.y-q.y;
 function placeLabels(list,alphaOf){
  const W=window.innerWidth,H=window.innerHeight,end=GL.wide&&TRIP.ladder?TRIP.ladder:W;let n=0,m=0;if(LRECT.f!==(window.__frames||0))labelRead();const pr=LRECT.pr;
@@ -3981,7 +3983,7 @@ function placeLabels(list,alphaOf){
  if(o>0){
  if(L.nar!==!GL.wide){L.nar=!GL.wide;const sx=L.el.querySelector('.sx');if(sx)sx.style.display=L.nar?'none':'';L.w=0;}
  if(!L.w){L.w=L.el.offsetWidth||120;L.h=L.el.offsetHeight||22;}
- const sx=(_v.x*.5+.5)*W;x=sx+9;y=(-_v.y*.5+.5)*H-11;if(x+L.w>end-8)x=Math.min(sx-9,end-8)-L.w;
+ const sx=(_v.x*.5+.5)*W;x=L.set==='samples'&&FEED_NAMES.includes(L.at)?sx-L.w/2:sx+9;y=(-_v.y*.5+.5)*H-11;if(x+L.w>end-8)x=Math.min(sx-9,end-8)-L.w;
  if(pr.width&&y+L.h>pr.top&&y<pr.bottom&&x<pr.right+6){if(GL.wide&&sx>pr.right-40)x=pr.right+6;else o=0;}
  if(y+L.h>LRECT.bar-4||y<50)o=0;x=Math.max(6,Math.min(x,W-L.w-6));
  }
@@ -4087,7 +4089,7 @@ const goTo=v=>{X.way=clamp(v,LIFT[0],LIFT[1]);},liftBy=d=>goTo(liftAt(liftOf(X.w
 function liftTo(v){X.way=v;sfxAct('whoosh','trip',null,{dur:.8});renderAll();}
 const upright=()=>!XR.on&&!GL.wide&&window.innerHeight>window.innerWidth;
 const VIEW={
- field:{at:175,pose:()=>(X.plot<0?[[-.2,.6,-9.0],XR.on?9.6:upright()?15.5:11.6,41,-6]:[[(WORLD.PLOTS[ixOf(X.plot)].x0+WORLD.PLOTS[ixOf(X.plot)].x1)/2,1.25,(WORLD.PLOTS[ixOf(X.plot)].z0+WORLD.PLOTS[ixOf(X.plot)].z1)/2],1.6,18,-8]),low:()=>(X.plot<0?22:17),high:78,wide:()=>(X.plot<0?[.5,1.5]:[.9,2.2])},
+ field:{at:175,pose:()=>(X.plot<0?[[-.2,.6,-9.0],XR.on?9.6:upright()?15.5:GL.wide?11.6:8.6,41,-6]:[[(WORLD.PLOTS[ixOf(X.plot)].x0+WORLD.PLOTS[ixOf(X.plot)].x1)/2,1.25,(WORLD.PLOTS[ixOf(X.plot)].z0+WORLD.PLOTS[ixOf(X.plot)].z1)/2],1.6,18,-8]),low:()=>(X.plot<0?22:17),high:78,wide:()=>(X.plot<0?[.5,1.5]:[.9,2.2])},
  relay:{at:185.5,pose:()=>(upright()?[[0,.10,0],1.6,18,12]:[[.05,.26,0],1.24,18,10]),low:()=>18,high:34,turn:24,wide:()=>[.7,1.05]},
  crowd:{at:216,pose:()=>(X.net?(X.light>=0?[[-.6,3.4,-10.4],5.4,12,67]:[[-.6,4.8,-10.4],4.3,-2.5,67]):X.light>=0&&modOf(X.light)<6?[[-1.2,3.1,-10.2],5.0,11,62]:[[-1.2,4.0,-10.2],3.6,-2,62]),low:()=>-14,high:30,turn:40,wide:()=>[.85,1.5]},
 };
@@ -4114,7 +4116,7 @@ function samplesStep(dt,now){
  A.keys.forEach((m,i)=>{A.kind[i]=ease(A.kind[i],X.show===m?1:0,k);});
  const w=Math.pow(10,PX.p[3]),seat=stands(PX.tab)?_seat:null,room=1.1*w+.75*A.size;if(seat){_out[2]=2.79*w;TRIP.back(TRIP.own.q,_out,seat);for(let c=0;c<3;c++)seat[c]+=PX.p[c];}
  for(let p=0;p<24;p++){const v=valueAt(X.show,p,X.day),at=JARS[p],free=!f||!seat||Math.hypot(seat[0]-at[0],seat[1]-A.v[4*p+2]-.65*A.size,seat[2]-at[1])>room;if(X.show!=='green')A.v[4*p]=ease(A.v[4*p],A.share(X.show,X.show==='water'&&v!==null?v/100:v),k);A.v[4*p+1]=ease(A.v[4*p+1],free&&chosen(p)&&v!==null&&X.show!=='green'?1:0,k);A.v[4*p+2]=ease(A.v[4*p+2],H+.14,k);}
- for(let g=0;g<6;g++){const l=g<3?0:1,fi=g%3,m=meanAt(X.show,l,fi,X.day);if(f&&A.key!==PX.key)A.words[g]=m===null?['','']:[reading(X.show,m),T('x.mean')];A.show[g]=ease(A.show[g],f&&X.plot<0&&m!==null&&!upright()&&chosen(SDATA.plot(l,fi,3))?1:0,k);}
+ for(let g=0;g<6;g++){const l=g<3?0:1,fi=g%3,m=meanAt(X.show,l,fi,X.day);if(f&&A.key!==PX.key)A.words[g]=m===null?['','']:[reading(X.show,m),T('x.mean')];A.show[g]=ease(A.show[g],f&&X.plot<0&&m!==null&&(GL.wide||XR.on)&&chosen(SDATA.plot(l,fi,3))?1:0,k);}
  if(f&&X.plot>=0)A.words[6]=[T('x.plot',X.plot+1),reading(X.show,valueAt(X.show,X.plot,X.day))];A.show[6]=ease(A.show[6],f&&X.plot>=0?1:0,k);
  for(let i=0;i<3;i++)A.show[7+i]=ease(A.show[7+i],f&&X.plot<0&&(X.feed==='all'||X.feed===FEED_K[i])?1:0,k);
  for(let p=0;p<24;p++)A.tape[p]=ease(A.tape[p],!f||chosen(p)?1:0,k);

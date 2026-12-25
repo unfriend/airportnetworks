@@ -392,6 +392,8 @@ void main() {
   // days]: which way from Chicago (degrees from north), how far (radians along the ground; shares of DISC). A page writes a name to the right of its place: so none lies far to the left
   const now = { S: null, t: 0 }, _p = new THREE.Vector3(), _m = new THREE.Vector3(), anchors = { origin: [0, 0, 0] }, labels = [], RFD = A('RFD');
   const NAMES = { chicago: [ORD, [126, .66], [180, 0]], tokyo: [A('NRT'), [-56, 1.86], [-14, .615]], london: [A('LHR'), [21, .72], [37, .615]], rockford: [RFD, [208, 1.12], [-56, .615]], vienna: [VIE, [44, 1.19], [62, .47]] };
+  // (on a page the names keep off the rings' kilometres, written towards the south-east: on a wide one, on a phone held upright, and on one held sideways, where all of them stand beside the small Earth)
+  const AWAY = [{ chicago: [300, 1.0], rockford: [222, 1.5] }, { chicago: [285, 1.9] }, { chicago: [88, 3.5], tokyo: [38, 3.6], london: [62, 3.5] }], away = (c, km) => (XR.on ? km : AWAY[GL.wide && !GL.bare ? 0 : innerHeight < 500 && innerWidth > innerHeight ? 2 : 1][c] || km);
   const _r = [0, 0, 0, 0], { U: RU, E: RE, N: RN } = HERE, D1 = WORLD.D, uLead = v1(new Float32Array(8 * Object.keys(NAMES).length));
   // a place on the sheet, r from Chicago (an angle), that way (clockwise from north), into o, in the level's units; and what the page needs of it: view units
   const sheetAt = (r, a, h, o) => { ROLL.at(SHEET, r, _r); const s = Math.sin(a), c = Math.cos(a); for (let k = 0; k < 3; k++) { const e = RE[k] * s + RN[k] * c; o[k] = RU[k] * (1 + _r[1] + h * _r[2]) + e * (_r[0] + h * _r[3]); } return o; };
@@ -408,7 +410,7 @@ void main() {
       return S.globe_flat > .01 ? 0 : sm(.25, .45, faces1(i)) * (i === ORD ? sm(-.2, .3, S.globe_day) * (1 - sm(16, 22, S.globe_day)) + sm(.5, .9, S.globe_one) * sm(6.55, 6.7, L.lw) * (1 - sm(.6, 1.1, at - MARK.snap)) : i === VIE ? sm(.5, .9, S.globe_one) * sm(5.75, 5.95, L.lw) * (1 - sm(.6, 1.1, at - MARK.snap)) : 0); } });
     return (S, at) => {
       if (S.globe_flat < .01) { P[0] = x * 1.01; P[1] = y * 1.01; P[2] = z * 1.01; seen(P, V); return; }
-      const e = goneAt(i, S.globe_fold), far = r0 + (run.d[i] / FAR * DISC - r0) * e, m = sm(.25, 1, S.globe_fold), ra = km[1] * (1 - m) + da[1] * DISC * m, aa = (km[0] * (1 - m) + da[0] * m) * D1;
+      const e = goneAt(i, S.globe_fold), far = r0 + (run.d[i] / FAR * DISC - r0) * e, m = sm(.25, 1, S.globe_fold), K0 = away(c, km), ra = K0[1] * (1 - m) + da[1] * DISC * m, aa = (K0[0] * (1 - m) + da[0] * m) * D1;
       sheetAt(far, a0, .02, P); T_[0] = P[0]; T_[1] = P[1]; T_[2] = P[2]; T_[3] = (c === 'rockford' && !GL.wide && !XR.on ? 0 : flatName(c, i, S, at)) * (Math.abs(ra - far) > .02 || Math.abs(aa - a0) > .02 ? 1 : 0); sheetAt(ra, aa, .06, P); T_[4] = P[0]; T_[5] = P[1]; T_[6] = P[2]; seen(P, V);
     };
   });

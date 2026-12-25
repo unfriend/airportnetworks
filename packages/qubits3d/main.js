@@ -1532,8 +1532,20 @@ const narrowK = () => { if (GL.wide && !GL.bare) { const on = k => { const s = G
 //#use FIT narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
+// On a page a cube's name, a corner's tag and a brick's stand over their own cube or corner (or under it: the lower ones), centred on it, and not beside it, where it would lie over the next cube:
+// placeLabels writes a tag 9 px to the right of its point and 11 above, so the point goes that and half the tag to the left. In a headset as everywhere
+const ON_CORNER = /^([chb]\d+|topL?)$/, _lm = new THREE.Matrix4();
+function labelPos(L, out) {
+  const p = anchorOf(L.set, L.at); out.set(p[0], p[1], p[2]).applyMatrix4(GL.sets[L.set].group.matrix);
+  const k = L.on || L.at; if (XR.on || L.set !== 'cube' || !L.el || !ON_CORNER.test(k)) return out;   // (on: explore mode's own tags, updateExtraLabels)
+  if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+  const up = k[0] === 't' || k[0] !== 'b' && QW.corner(+k.slice(1))[1] > 0; if (!up && k[0] !== 'b' && GL.wide) return out;   // (a big cube's lower corners: under one stands the next one's ball)
+  out.applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+  if (out.z < 1) { out.x -= (L.w + 18) / window.innerWidth; out.y += (up ? 1 : -1) * 18 / window.innerHeight; }
+  return out.unproject(GL.camera).applyMatrix4(_lm.copy(GL.world.matrixWorld).invert());
+}
 // how much further back a view stands on a phone held upright: { set: { view: factor } }
 const NARROW = { map: { default: 1.5, read: 1.5, over: 1.5, hills: 1.3, fold: 1.45, tube: 1.3 }, cube: { default: 1.42, near: 1.85, round: 1.42, side: 1.42, two: 1.75, parts: 1.7 }, chip: { default: 1.3, cubeUp: 1.35, work: 1.35 }, fridge: { default: 1.4 } };
 FIT.map = { default: [0, 0, 0, -.2, 0, 0], read: [0, 0, 0, -.2, 0, 0], over: [0, 0, 0, -.2, 0, 0] }; FIT.cube = { two: [0, 0, 0, -.24, 0, 0], parts: [0, 0, 0, -.12, 0, 0] };   // (beside the page's panel, a little to the right)
@@ -1649,8 +1661,8 @@ function choosePick(h) { if (!h) return; if (h.kind === 'brick') setOut(X.out ^ 
 // the address at the corner a walk starts from, and at the one across
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
-  const add = (set, at, b, rest, cls) => { const el = labelEl(`<b>${esc(b)}</b>${esc(rest)}`, cls); LBL.extra.push({ kind: 'extra', el, set, at, o: -1, txt: [b, rest, cls] }); };
-  if (X.scene === 'cube') { const at = c => GL.sets.cube.anchors['c' + c]; add('cube', at(X.start), QW.bits(X.start), '', 'cyn'); add('cube', at(7 - X.start), QW.bits(7 - X.start), '', ''); if (X.tab === 'bricks') brickRow().forEach((q, k) => add('cube', GL.sets.cube.anchors['b' + k], q.name, '', '')); }
+  const add = (set, on, b, rest, cls) => { const el = labelEl(`<b>${esc(b)}</b>${esc(rest)}`, cls); LBL.extra.push({ kind: 'extra', el, set, on, at: GL.sets[set].anchors[on], o: -1, txt: [b, rest, cls] }); };
+  if (X.scene === 'cube') { add('cube', 'c' + X.start, QW.bits(X.start), '', 'cyn'); add('cube', 'c' + (7 - X.start), QW.bits(7 - X.start), '', ''); if (X.tab === 'bricks') brickRow().forEach((q, k) => add('cube', 'b' + k, q.name, '', '')); }
 }
 //#from e5_xr
 //#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode

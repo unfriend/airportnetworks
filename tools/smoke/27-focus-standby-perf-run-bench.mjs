@@ -37,12 +37,12 @@ group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tabl
         const vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
         return { focus: HOST.focus(), on: HOST.focus.on(), body: document.body.classList.contains('focus'), panel: vis('panel'),
           top: document.getElementById('top').getBoundingClientRect().height, bar: document.getElementById('bar').getBoundingClientRect().height,
-          shown: ['play', 'fcPrev', 'fcNext', 'fcName', 'fcText', 'track', 'btnOther', 'btnShared', 'fcMore'].filter(vis),
+          shown: ['play', 'fcPrev', 'fcNext', 'fcText', 'track', 'btnOther', 'btnShared', 'fcMore'].filter(vis),
           gone: ['fcCtl', 'btnSound', 'btnVoice', 'btnVR', 'btnAR', 'btnInstall'].filter(vis), voice: vis('fcVoice') };
       });
       if (!r.focus || !r.on || !r.body || r.panel) errors.push(`${dev}: focus mode not on by default (${JSON.stringify(r)})`);
       if (Math.abs(r.top - 48) > 1 || Math.abs(r.bar - 56) > 1) errors.push(`${dev}: the bars are ${r.top} and ${r.bar} px high, not 48 and 56`);
-      if (r.shown.length !== 9 || r.gone.length) errors.push(`${dev}: the bars show ${r.shown.join(', ')}; and ${r.gone.join(', ') || 'nothing'} that should not show`);
+      if (r.shown.length !== 8 || r.gone.length) errors.push(`${dev}: the bars show ${r.shown.join(', ')}; and ${r.gone.join(', ') || 'nothing'} that should not show`);
       if (!r.voice) errors.push(`${dev}: no Narration button in the foot bar`);
       for (const b of await bars(fp)) errors.push(`${dev}: ${b}`);
       if (dev === 'phone') {
@@ -89,19 +89,22 @@ group('focus mode', async () => { if (!((BLOCK || ['focus mode', 'phones', 'tabl
         A.seek(ch[i].na + 5); document.getElementById('fcPrev').click(); const back = A.t === ch[i].na;
         document.getElementById('fcPrev').click(); const before = A.t === ch[i - 1].na;
         document.getElementById('fcNext').click(); document.getElementById('fcNext').click(); const on = A.t === ch[i + 1].na;
-        return { back, before, on, name: document.getElementById('fcName').textContent };
+        return { back, before, on };
       });
       const want = await ev(() => { const ch = HOST.cur.peek('CH'); return ch[ch.findIndex(c => c.key === 'hubs') + 1].name; });
-      await fp.waitForFunction(w => document.getElementById('fcName').textContent === w, want, { timeout: 10000 }).catch(() => {});
-      const name = await ev(() => document.getElementById('fcName').textContent);
-      if (!arrows.back || !arrows.before || !arrows.on || name !== want) errors.push(`${dev}: the chapter arrows (${JSON.stringify(arrows)}, the bar says ${name}, not ${want})`);
+      // (the bar shows no chapter's name since 25 December 2026, the owner: the timeline still says it to a screen reader)
+      const said = () => String(document.getElementById('track').getAttribute('aria-valuetext'));
+      await fp.waitForFunction(w => String(document.getElementById('track').getAttribute('aria-valuetext')).startsWith(w + ', '), want, { timeout: 10000 }).catch(() => {});
+      const name = await ev(said);
+      if (!arrows.back || !arrows.before || !arrows.on || !name.startsWith(want + ', ')) errors.push(`${dev}: the chapter arrows (${JSON.stringify(arrows)}, the timeline says ${name}, not ${want})`);
     });
     await step(`focus mode on a ${dev}: Next in the bar at a slideshow stop`, async () => {
       await ev(() => { HOST.slides.set('airports', true); const A = HOST.cur.collab.APP; A.seek(HOST.cur.peek('slideStop(2)') - 0.05); A.playing = true; });
       const stopped = await fp.waitForFunction(() => !HOST.cur.peek('APP.playing') && HOST.cur.peek('SLIDE.at') >= 0, null, { timeout: 30000 }).then(() => true, () => false);
       await fp.waitForTimeout(300);
-      const r = await ev(() => ({ next: !!document.getElementById('btnNextBar').offsetParent, name: getComputedStyle(document.getElementById('fcName')).display }));
-      if (!stopped || !r.next || r.name !== 'none') errors.push(`${dev}: at a slideshow stop (${stopped}) Next is not in the bar in the chapter name's place (${JSON.stringify(r)})`);
+      const r = await ev(() => { const b = document.getElementById('btnNextBar'), q = b.getBoundingClientRect(); return { next: !!b.offsetParent, whole: b.scrollWidth <= b.clientWidth + 1 && q.left >= 0 && q.right <= innerWidth }; });
+      if (!stopped || !r.next || !r.whole) errors.push(`${dev}: at a slideshow stop (${stopped}) Next is not in the bar, whole (${JSON.stringify(r)})`);
+      for (const b of await bars(fp)) errors.push(`${dev}, at a slideshow stop: ${b}`);
       await ev(() => document.getElementById('btnNextBar').click());
       if (!await fp.waitForFunction(() => HOST.cur.peek('APP.playing'), null, { timeout: 10000 }).then(() => true, () => false)) errors.push(`${dev}: Next in the bar did not go on`);
       await ev(() => { HOST.cur.collab.APP.playing = false; HOST.slides.set('airports', false); });

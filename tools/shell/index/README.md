@@ -37,6 +37,7 @@ resolution and automatic quality first), and 06, 11 and 13 wrap it in turn. A pa
 | `17-sound-check-and-repeat.js` | Sound check on the page, `HOST.soundCheck`; Repeat, `HOST.repeat`, `setRepeat`, `toggleRepeat` |
 | `18-slideshow-and-panels.js` | the slideshow, `HOST.slides`, and panels per story, `HOST.panels` |
 | `19-focus-phones-and-back-button.js` | focus mode, `HOST.focus`; phones and tablets, `HOST.handheld`; the back button, `HOST.hist` |
+| `19a-page-fits.js` | the page's rows fitted: the timeline's names, explore's tabs, the view controls' faded ends, the bar's and the update notice's heights, the slideshow's row whole or unseen (no `HOST` name of its own) |
 | `20-developer-mode.js` | developer mode and What is new, `HOST.dev` |
 | `21-story-end-and-picker.js` | `HOST.ended` (Repeat at a story's end), `HOST.openPicker`, `HOST.closePicker` |
 | `22-live-updates.js` | hot reload and live updates, `HOST.live`, and a room's story this device lacks, `HOST.unknown` |

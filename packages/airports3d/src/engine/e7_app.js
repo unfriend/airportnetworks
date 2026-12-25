@@ -30,7 +30,7 @@ const APP = {
     if (S.world_rnd + S.world_tgt > 0) XS.world_rnd = XS.world_tgt = XS.world_routes = 0;
     X.t0 = X.pathT = X.selT = performance.now();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
-    PAGECARD.fit(); bigNumber(''); tabsFit();   // (what the story's own page shows goes with it: its card's height, a phone's counter)
+    PAGECARD.fit(); bigNumber('');   // (what the story's own page shows goes with it: its card's height, a phone's counter)
     GL.sets.world.onPath(X.path);
     GL.sets.world.closed(removed);
     updateExtraLabels();
@@ -50,24 +50,17 @@ const APP = {
 
 //#use lastNow EXV
 //#use frameLife pageIdle frame applyTheme LOAD init loadStep warm
-// The six tabs in sight whatever the card's width: in one row where they fit, else in two of three
-function tabsFit() {
-  const tb = $('#explore .tabs'); if (!tb || !tb.clientWidth) return;
-  tb.classList.remove('two'); tb.classList.toggle('two', tb.scrollWidth > tb.clientWidth + 1);
-}
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   // the shared start (initStart, initKeys, initPlay): the theme, the buttons, the space bar and the '/' key to the search
   // (SEARCH_KEY), playing or paused, and hp, the address's fields (&t read)
 //#use @init
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tabsFit);   // (measured in the app's font: again once it is in)
   // Back to the story: where it was left (the shared button would begin it again)
   $('#btnMode').addEventListener('click', ev => { if (APP.mode === 'explore' && APP.left) { ev.stopImmediatePropagation(); APP.enterStory(APP.left); } if (ev.detail) $('#btnMode').blur(); }, true);   // (clicked, not pressed: the space bar is play and pause again)
   // (a page turned, or its focus view on or off: the bar's and the Globe tab's controls change places)
   const placed = () => {
     renderPane('bar'); renderPane('globe'); keyDraw();
     for (const b of $('#explore .tabs').children) b.style.fontSize = window.innerWidth < 480 || (GL.wide && !GL.bare) ? '13.5px' : '';
-    tabsFit();
   };
   window.addEventListener('resize', placed); placed();
   // the story's path on the globe (explore mode puts its own there: enterExplore)

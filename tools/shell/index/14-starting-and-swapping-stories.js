@@ -310,6 +310,7 @@ HOST.run = function (meta, keepHash, place) {
   // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
   // here on the shell reads a story only through HOST.cur.info and openStories
   if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
+  if (this.cur && typeof this.cur.words === 'function') this.chrome(this.picking);   // (its name in the language it starts in: written above in story.json's)
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
   // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was

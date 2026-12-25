@@ -189,7 +189,7 @@ function degColor(x) {
   const k = x < DEG_AT[1] ? 0 : x < DEG_AT[2] ? 1 : 2, s = clamp((x - DEG_AT[k]) / (DEG_AT[k + 1] - DEG_AT[k]), 0, 1);
   return 'rgb(' + DEG_COLS[k].map((v, i) => Math.round(255 * (v + (DEG_COLS[k + 1][i] - v) * s))).join(',') + ')';
 }
-const binName = (b, last) => (b.lo === b.hi ? b.lo : last ? b.lo + '+' : b.lo + '–' + b.hi);
+const binName = (b, last) => (b.lo === b.hi ? b.lo : last ? b.lo + '+' : b.lo + '–<wbr>' + b.hi);   // (on a narrow panel it breaks after the dash: PAGE_CSS)
 // a bar of a chapter's bars: its number, its height (a percentage), its colour, its name, and when it grows (data-grow:
 // seconds into its chapter; updateStoryDOM)
 const barHTML = (v, h, col, name, at) => `<div class="bar"><span class="v">${v}</span>

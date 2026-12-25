@@ -102,7 +102,7 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   const i = X.sel;
   if (i < 0) {
     y += textBlock(ctx, `Point at a named protein in the interactome and pull the trigger (or pinch). The ${fmt(C0.length)} named proteins come from the network-medicine story; the others suggest the rest of the map.`, x, y, W, 27, 40, VC.muted) + 22;
-    chipFlow(ctx, P, QUICK.filter(s => findProtein(s) >= 0), x, y, W, bottom, c => `${c} ${C0[findProtein(c)].name}`, c => selectProtein(findProtein(c)), 'quick:');
+    chipFlow(ctx, P, QUICK.filter(s => findProtein(s) >= 0), x, y, W, bottom, quickName, c => selectProtein(findProtein(c)), 'quick:');
     return;
   }
   const p = C0[i], part = INT().partners ? INT().partners(i) : [];

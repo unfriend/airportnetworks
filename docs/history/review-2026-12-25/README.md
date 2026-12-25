@@ -122,7 +122,7 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 
 **Built on 25 December** (the same branch, networks-v406; `tools/engine/SPEC.md`, "The openings in frame and init" and "The film's page card").
 
-- **Five openings:** `frameView`, `frameSets`, `frameDraw`, `loadMore`, `PAGECARD`. A story states a few lines; the build asks for shell 406 where it does.
+- **Five openings:** `frameView`, `frameSets`, `frameDraw`, `loadMore`, `PAGECARD`. A story states a few lines; the build asks for shell 407 where it does.
 - **Who takes what:** the nine Blender stories outside the film group take the engine's `frame` and `init`. The six film stories and dive3 take `frame`; their load waits for change 5. The card is one part for seven stories (cdk5live, micro3d, mutation3d, pass3d, pet3d, ovary3d, airports3d).
 - **Private copies left, all older stories:** `frame` in six (22 before), `init` in ten (19 before, six of these ten are film stories).
 - **Pictures:** 16 stories at eight moments, each beside a second untouched copy: the same but for the noise the untouched copies show too. In the pretend headset 75 of 75 frames the same (15 stories).

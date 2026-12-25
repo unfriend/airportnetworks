@@ -4551,6 +4551,8 @@ const DATE_OPTS = () => ctlOf('field', 'date').options;
 function guildRows() {
   return D.guilds.keys.map(k => { const G = D.guilds[k]; return [G.name, `${G.byFert.map(v => v.toFixed(2)).join(' · ')} %`, `BNI ${G.byLine[0].toFixed(2)} · control ${G.byLine[1].toFixed(2)}`]; });
 }
+// (on the page each in two lines too: beside its name a guild's five numbers have no room in the panel or on a phone)
+const guildsHtml = () => `<dl class="stats" style="display:block">${guildRows().map(([k, v, more]) => `<dt>${esc(k)}</dt><dd style="margin:0 0 8px;white-space:nowrap;font-variant-numeric:tabular-nums">${esc(v)}<small style="margin-left:12px">${esc(more)}</small></dd>`).join('')}</dl>`;
 // a kind picked, in words (both panels)
 function kindInfo() {
   if (X.kind < 0 || !api('net').info) return null;
@@ -4646,7 +4648,7 @@ const PANES = {
         .concat([{ id: 'crowd', label: 'The crowd', on: X.scene === 'net' && netView() === 'cloud', act: () => showView('net', 'cloud'), attrs: 'data-act="view" data-v="net:cloud"' }]), gap: 12 },
       { head: 'The nitrifiers\' share of reads: not fertilised · fertilised · + DCD' },
       // (the nitrifiers' rows: in the headset each in two lines, drawGuilds)
-      { html: () => statsHtml(guildRows()), draw: drawGuilds },
+      { html: guildsHtml, draw: drawGuilds },
       // (the kind picked: its name, None beside it in the headset, and its numbers)
       { when: () => !!K2, acts: { 'data-act="kind" data-v="none"': () => selectKind(-1) },
         html: () => `<h3>${esc(K2.head)}</h3>${statsHtml(K2.rows)}<div class="chips">${chip('data-act="kind" data-v="none"', 'None', false)}</div>`,

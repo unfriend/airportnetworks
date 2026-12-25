@@ -235,9 +235,9 @@ function curveData() {
 function degBarsHTML(hl) {
   const bins = [[1, 1], [2, 2], [3, 4], [5, 8], [9, 16], [17, 32], [33, 64], [65, 128], [129, 256]];
   const counts = bins.map(([lo, hi]) => Array.from(NET.deg).filter(d => d >= lo && d <= hi).length), mx = Math.max(...counts);
-  return `<div class="bars">${bins.map(([lo, hi], k) => `<div class="bar${hl >= lo && hl <= hi ? ' hl' : ''}"><span class="v">${fmt(counts[k])}</span>
-    <div class="fill" style="height:${(100 * counts[k] / mx).toFixed(1)}%;background:${hl >= lo && hl <= hi ? 'var(--cyan)' : 'var(--amber)'};opacity:${hl >= lo && hl <= hi ? 1 : 0.75}"></div>
-    <span class="k">${lo === hi ? lo : k === 8 ? lo + '+' : lo + '–' + hi}</span></div>`).join('')}</div>`;
+  return `<div class="bars">${BIN_CSS}${bins.map(([lo, hi], k) => `<div class="bar${hl >= lo && hl <= hi ? ' hl' : ''}"><span class="v">${fmt(counts[k])}</span>
+    <div class="fill" style="${barHigh(counts[k] / mx)};background:${hl >= lo && hl <= hi ? 'var(--cyan)' : 'var(--amber)'};opacity:${hl >= lo && hl <= hi ? 1 : 0.75}"></div>
+    <span class="k">${binName(lo, hi, k === 8)}</span></div>`).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ panes --
@@ -383,16 +383,18 @@ function tabPicked(k) {
 // v: the shape of this state (7 December 2026: 1, the first described once; FORMAT networks-68)
 const COLLAB_V = 1;
 //#use xOk~2 xApply collabState collabApply
+const OFF = [0, 99, 0];
 function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
-  const add = (i, html, cls) => {
+  // (few: on a phone held sideways only the first four hubs are named, eight cover the small globe: the point is put off the picture)
+  const add = (i, html, cls, few) => {
     const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
-    LBL.extra.push({ kind: 'extra', el, set: 'globe', i, h: 'deg', at: () => GL.sets.globe.top(i, 'deg', 0.004, p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+    LBL.extra.push({ kind: 'extra', el, set: 'globe', i, h: 'deg', at: () => (few && !XR.on && LOWK() < 1 ? OFF : GL.sets.globe.top(i, 'deg', 0.004, p)), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { code, city, deg } = NET;
-  if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).slice(0, 8).forEach(i => {
-    if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
+  if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).slice(0, 8).forEach((i, k) => {
+    if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn', k > 3);
   });
   if (X.path && X.tab === 'path') X.path.forEach(i => add(i, `<b>${code[i]}</b>${esc(city[i])}`, 'vio'));
   if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.includes(X.sel))) add(X.sel, `<b>${code[X.sel]}</b>${esc(city[X.sel])}`, 'cyn');

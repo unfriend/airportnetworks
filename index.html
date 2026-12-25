@@ -39,7 +39,7 @@
   --panel-solid: #f3f6fb;
   --ink: #0c1626;
   --muted: #4b5b72;
-  --faint: #7a889c;
+  --faint: #596679;
   --line: rgba(12, 22, 38, 0.14);
   --chip: rgba(12, 22, 38, 0.06);
   --cyan: #00799f;
@@ -55,7 +55,7 @@
   :root:not([data-theme="light"]) {
     --bg: #040912; --scene: #040912;
     --panel: rgba(7, 14, 27, 0.80); --panel-solid: #0a1322;
-    --ink: #e7eef8; --muted: #95a6bd; --faint: #6c7d94;
+    --ink: #e7eef8; --muted: #95a6bd; --faint: #7788a0;
     --line: rgba(149, 166, 189, 0.20); --chip: rgba(149, 166, 189, 0.10);
     --cyan: #46d9ff; --magenta: #ff5ad9; --violet: #b3a4ff; --teal: #38e6c7; --amber: #ffb43b; --red: #ff5a4b; --green: #3ee08f; --focus: #46d9ff;
   }
@@ -63,7 +63,7 @@
 :root[data-theme="dark"] {
   --bg: #040912; --scene: #040912;
   --panel: rgba(7, 14, 27, 0.80); --panel-solid: #0a1322;
-  --ink: #e7eef8; --muted: #95a6bd; --faint: #6c7d94;
+  --ink: #e7eef8; --muted: #95a6bd; --faint: #7788a0;
   --line: rgba(149, 166, 189, 0.20); --chip: rgba(149, 166, 189, 0.10);
   --cyan: #46d9ff; --magenta: #ff5ad9; --violet: #b3a4ff; --teal: #38e6c7; --amber: #ffb43b; --red: #ff5a4b; --green: #3ee08f; --focus: #46d9ff;
 }
@@ -81,6 +81,14 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: var(--scene); }
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+/* a quiet shade along the picture's foot and top, so that the timeline, the clock and the title read over a bright scene:
+   under the labels, over the 3D alone (gone with #labels in a headset session). None where the bars have a ground of
+   their own (focus mode), on the Stories screen, or in a story that brings its own shade (a style of its own in #labels) */
+body:not(.focus):not(.picking) #labels:not(:has(> style))::before, body:not(.focus):not(.picking) #labels:not(:has(> style))::after {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0;
+}
+#labels::before { bottom: 0; height: calc(var(--bar-h, 68px) + 44px); background: linear-gradient(to top, rgba(2, 5, 12, 0.74), rgba(2, 5, 12, 0.64) 38%, rgba(2, 5, 12, 0.3) 66%, rgba(2, 5, 12, 0.08) 88%, rgba(2, 5, 12, 0)); }
+#labels::after { top: 0; height: calc(96px + env(safe-area-inset-top, 0px)); background: linear-gradient(to bottom, rgba(2, 5, 12, 0.66), rgba(2, 5, 12, 0.54) 42%, rgba(2, 5, 12, 0.22) 72%, rgba(2, 5, 12, 0)); }
 .lbl {
   position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; line-height: 1;
   padding: 5px 8px 4px; border-radius: 4px; background: rgba(3, 8, 16, 0.78); color: #f2f6fc;
@@ -112,7 +120,8 @@ button { cursor: pointer; }
 #top .btn { white-space: nowrap; flex: none; }
 /* keep the timeline readable over bright scenes */
 #clock, #track .name { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.6); }
-.brand span { font-weight: 400; color: #9fb0c7; margin-left: 8px; }
+.brand span { font-weight: 400; color: #cbd7e6; margin-left: 8px; }
+.brand.short span { display: none; }   /* (no room for the whole line: none of it, never a cut one; HOST.handheld's fit) */
 .spacer { flex: 1; }
 .btn {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px;
@@ -124,11 +133,13 @@ button { cursor: pointer; }
 /* story / explore panel */
 #panel {
   position: fixed; z-index: 3; left: max(22px, env(safe-area-inset-left, 0px));
-  top: calc(66px + env(safe-area-inset-top, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  top: calc(66px + env(safe-area-inset-top, 0px)); bottom: max(calc(84px + env(safe-area-inset-bottom, 0px)), calc(var(--bar-h, 0px) + 16px));   /* (--bar-h: the bar's height, more when its controls take two lines; part 19a) */
   width: min(31rem, 38vw); overflow-y: auto; overscroll-behavior: contain;
   background: var(--panel); border-radius: 10px; padding: 26px 28px 28px;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); scrollbar-width: thin;
 }
+/* (a story whose card is only as tall as its words: no taller than a bar of two lines leaves it) */
+:root.bar-high body:not(.focus):not(.picking):not(.arr-ed) #panel { max-height: calc(100dvh - 82px - env(safe-area-inset-top, 0px) - var(--bar-h, 68px)); }
 #story .ch { display: none; }
 #story .ch.on { display: block; }
 #story [data-at] { opacity: 0; }
@@ -141,6 +152,9 @@ button { cursor: pointer; }
 .route-mark { display: block; width: 100%; max-width: 360px; height: 44px; margin: 0 0 4px; overflow: visible; }
 .big { font-weight: 700; font-size: 64px; line-height: 1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
 .big small { font-size: 22px; font-weight: 400; margin-left: 10px; color: var(--muted); }
+/* (its caption beside it, on lines of its own height where it needs two) */
+div.big:has(> small) { display: flex; align-items: baseline; align-items: last baseline; }
+div.big > small { flex: 1; min-width: 0; line-height: 1.15; text-wrap: balance; }
 .amber { color: var(--amber); } .magenta { color: var(--magenta); } .violet { color: var(--violet); } .teal { color: var(--teal); } .green { color: var(--green); }
 .red { color: var(--red); } .cyan { color: var(--cyan); }
 .bars { display: flex; align-items: flex-end; gap: 6px; height: 150px; margin: 10px 0 6px; }
@@ -157,16 +171,21 @@ button { cursor: pointer; }
 .concepts li { background: var(--chip); border-radius: 4px; padding: 3px 9px; font-size: 14px; }
 .credits { font-size: 13px; color: var(--muted); }
 .facts { display: flex; gap: 14px; margin: 4px 0 18px; }
-.facts > div { flex: 1; min-width: 0; }
+.facts > div { flex: 1; min-width: min-content; }   /* (a long number takes the room it needs) */
 .facts b { display: block; font-size: 24px; line-height: 1.1; color: var(--amber); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .facts small { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
 @media (max-width: 560px) { .facts { gap: 10px; } .facts b { font-size: 20px; } }
 .steps { list-style: none; padding: 0; margin: 4px 0 16px; }
 .steps li { border-left: 3px solid var(--amber); padding: 1px 0 1px 12px; margin-bottom: 10px; font-size: 15px; }
-.steps li b { display: block; color: var(--amber); font-size: 16px; }
+.steps li > b:first-child { display: block; color: var(--amber); font-size: 16px; }   /* (a bold word further on stays in its sentence) */
 /* slideshow (story mode): Next while the story waits at the end of a chapter, and the story's own switch */
 #slides { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
 #slides[hidden], body.exploring #slides { display: none; }
+/* cut by the panel's lower edge it waits, unseen, until it is scrolled into view whole (.part: part 19a), or the keyboard
+   is on it; never while Next is in it */
+#slides { transition: opacity 0.15s; }
+#panel:not([data-card]) #slides.part:not(:focus-within) { opacity: 0; pointer-events: none; }   /* (a story's own card, data-card, holds the row at its foot, always whole) */
+@media (min-width: 900px) { body:not(.focus) #panel:not([data-card]) #slides.part:has(#btnNext:not([hidden])) { opacity: 1; pointer-events: auto; } }
 #btnNext { font-size: 16px; padding: 9px 26px; }
 /* on a phone the panel is short: Next goes beside Play in the bar instead, always in sight */
 #btnNextBar { display: none; flex: none; font-size: 15px; padding: 9px 18px; }
@@ -182,7 +201,8 @@ body.exploring #explore { display: block; }
 .search input, .field input {
   width: 100%; border: 1px solid var(--line); background: var(--panel-solid); border-radius: 6px; padding: 11px 12px; font-size: 16px;
 }
-.search input::placeholder, .field input::placeholder { color: var(--faint); }
+.search input, .field input { text-overflow: ellipsis; }
+.search input::placeholder, .field input::placeholder { color: var(--faint); font-size: 14px; }   /* (the words typed stay at 16 px: under it an iPhone zooms the page) */
 .sugg {
   position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; list-style: none; margin: 0; padding: 4px;
   background: var(--panel-solid); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -195,6 +215,7 @@ body.exploring #explore { display: block; }
 .sugg li span { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sugg li em { font-style: normal; color: var(--faint); font-size: 13px; white-space: nowrap; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+.tabs.two { display: grid; grid-template-columns: repeat(var(--tabs, 3), auto); }   /* (no room for them in one row: two, or more; part 19a, tabs) */
 .tabs button { border: 0; background: none; padding: 9px 10px 10px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--cyan); font-weight: 700; }
 .pane { display: none; }
@@ -236,7 +257,7 @@ dl.stats dd small { color: var(--muted); font-size: 13px; margin-left: 6px; }
 .comm li[aria-pressed="true"] { background: var(--chip); outline: 1px solid var(--line); }
 .comm li em { font-style: normal; color: var(--muted); font-size: 13px; }
 .comm li small { grid-column: 2 / 4; color: var(--faint); font-size: 13px; margin-top: -2px; }
-input[type="range"] { width: 100%; accent-color: var(--red); }
+input[type="range"] { width: 100%; margin-left: 0; margin-right: 0; accent-color: var(--red); }
 .result { font-size: 46px; font-weight: 700; line-height: 1; margin: 16px 0 4px; font-variant-numeric: tabular-nums; }
 .curve { width: 100%; height: 150px; display: block; margin: 12px 0 4px; }
 .closed { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
@@ -281,13 +302,19 @@ input[type="range"] { width: 100%; accent-color: var(--red); }
 #track .rail { position: absolute; left: 0; right: 0; top: 13px; height: 3px; background: rgba(160, 178, 202, 0.28); border-radius: 2px; }
 #track .done { position: absolute; left: 0; top: 13px; height: 3px; background: #46d9ff; border-radius: 2px; }
 #track .tick { position: absolute; top: 9px; width: 1px; height: 11px; background: rgba(160, 178, 202, 0.55); }
-#track .name { position: absolute; top: 24px; font-size: 12px; color: #9fb0c7; white-space: nowrap; transform: translateX(4px); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+#track .name { position: absolute; top: 24px; font-size: 12px; color: #cfdbea; white-space: nowrap; transform: translateX(4px); transition: opacity 0.15s; }
+#track .name.out { opacity: 0; }   /* (no room beside its neighbours: part 19a, names) */
+#track .name.hov { color: #ffffff; }
 #track .name.cur { color: #ffffff; font-weight: 700; }
 #track .knob { position: absolute; top: 8px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: #46d9ff; box-shadow: 0 0 0 3px rgba(70, 217, 255, 0.25); }
-#clock { font-size: 13px; color: #c5d2e3; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.6); }
+#clock { font-size: 13px; color: #dbe5f1; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.6); }
 #viewctl { display: none; flex: 1; gap: 14px; align-items: center; flex-wrap: wrap; }
 body.exploring #play, body.exploring #track, body.exploring #clock { display: none; }
 body.exploring #viewctl { display: flex; }
+/* (more of it to either side, on a phone: it fades out there; part 19a, edges) */
+#viewctl.more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 44px); mask-image: linear-gradient(to left, transparent, #000 44px); }
+#viewctl.more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px); mask-image: linear-gradient(to right, transparent, #000 44px); }
+#viewctl.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px calc(100% - 44px), transparent); mask-image: linear-gradient(to right, transparent, #000 44px calc(100% - 44px), transparent); }
 #viewctl .grp { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c5d2e3; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.6); }   /* readable over bright floors */
 #viewctl .seg { background: var(--panel); backdrop-filter: blur(6px); }
 #viewctl .grp > span { background: rgba(3, 8, 16, 0.5); border-radius: 6px; padding: 2px 7px; }
@@ -304,10 +331,12 @@ body.nostory #btnOther, body.nostory #btnMode { display: none; }
 #ldStep { min-height: 1.3em; font-size: 13px; color: #8d9db4; }
 
 /* start screen: pick a story */
-#picker { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 80px 20px 30px;
+#picker { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: calc(80px + env(safe-area-inset-top, 0px) + var(--live-h, 0px)) 20px 30px; scroll-padding-top: calc(70px + env(safe-area-inset-top, 0px));
   background: radial-gradient(ellipse at center, rgba(5, 10, 20, 0.55), rgba(5, 10, 20, 0.92)); overflow-y: auto; }
 #picker[hidden] { display: none; }
-body.picking #top { z-index: 9; }
+body.picking #top { z-index: 9; pointer-events: auto; }
+/* the bar's own ground there, the cards scroll away under it (a press on it is not one on a card behind it) */
+body.picking #top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -20px; pointer-events: none; background: linear-gradient(to top, rgba(5, 10, 20, 0), rgba(5, 10, 20, 0.97) 28px); }
 body.picking #panel, body.picking #bar { visibility: hidden; }
 #picker .wrap { max-width: 1040px; width: 100%; }
 #picker h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 38px); color: #f2f6fc; font-weight: 700; letter-spacing: -0.01em; }
@@ -454,12 +483,14 @@ body.xr #labels, body.xr #tip { display: none; }
 /* live updates (HOST.live): the question, Reload now or Later, and a note while developing; after a reload that ended a
    headset session, one button to go back in */
 #livebar {
-  position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 12; display: flex;
-  align-items: center; gap: 10px; flex-wrap: wrap; max-width: min(40rem, calc(100vw - 24px)); background: var(--panel-solid); color: var(--ink);
+  position: fixed; left: 12px; right: 12px; width: fit-content; margin: 0 auto; top: calc(66px + env(safe-area-inset-top, 0px)); z-index: 12; display: flex;
+  align-items: center; gap: 10px; flex-wrap: wrap; max-width: 40rem; background: var(--panel-solid); color: var(--ink);
   border: 1px solid var(--cyan); border-radius: 8px; padding: 8px 10px 8px 14px; font-size: 14px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
 }
 #livebar[hidden], #xrgo[hidden] { display: none; }
 #livebar span { flex: 1 1 14rem; }
+/* (beside the story's panel, not over its heading; a chapter's title and the Stories screen's heading make room: --live-h) */
+@media (min-width: 900px) { body:not(.picking):not(.focus) #livebar, body:not(.picking):is(.fc-text, .fc-drawer) #livebar { left: calc(max(22px, env(safe-area-inset-left, 0px)) + min(31rem, 38vw) + 12px); } }
 #livebar .btn.armed { border-color: #ffb43b; color: #ffb43b; }
 #xrgo { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12; font-size: 20px; padding: 16px 28px; }
 /* a story's copy on the relay (HOST.arrange, v170): its tag and buttons on the bar, and the editor's drawer over the
@@ -545,14 +576,13 @@ body.arr-ed #panel { bottom: calc(70px + min(330px, 46vh) + 10px + env(safe-area
   #track .name.cur { display: block; }
   #viewctl .grp.opt { display: none; }
   #viewctl { gap: 8px 12px; }
-  body.exploring #panel { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); height: 46%; }
+  body.exploring #panel { bottom: max(calc(112px + env(safe-area-inset-bottom, 0px)), var(--bar-h, 0px)); height: 46%; }
   /* one group of view controls fits in one row: the pane comes down to the bar (no empty strip) */
   body.exploring:has(#viewctl > .grp:only-child) #panel { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); height: calc(46% + 46px); }
 }
 /* focus mode (HOST.focus: phones and tablets by default, Focus view on the Stories screen elsewhere): the 3D on its own, a
-   slim bar at the top (the story's title, Stories, Shared, More) and one at the foot (play, the chapter arrows and the
-   chapter's name, a thin timeline along its top edge, Next at a slideshow stop, Sound, Text; in explore mode the view
-   controls and Controls), the narration's words in a strip just above the foot bar and a chapter's title as it starts.
+   slim bar at the top (the story's title, Stories, Shared, More) and one at the foot (play, the chapter arrows, a thin
+   timeline along its top edge, Next at a slideshow stop, Sound, Text; in explore mode the view controls and Controls), the narration's words in a strip just above the foot bar and a chapter's title as it starts.
    Text brings the story's panel back as it is; Controls pulls explore's panes up in a drawer. The Stories screen is as
    ever. The scene's safe area is the page less the two bars (--fc-top, --fc-bot) */
 :root { --fc-top: calc(48px + env(safe-area-inset-top, 0px)); --fc-bot: calc(56px + env(safe-area-inset-bottom, 0px)); }
@@ -584,8 +614,8 @@ body.focus:not(.picking) #bar {
 }
 body.focus:not(.picking) #play { order: 1; width: 40px; height: 40px; }
 body.focus:not(.picking) #fcPrev { order: 2; }
-body.focus:not(.picking) #fcNext { order: 3; }
-body.focus:not(.picking) #fcName, body.focus:not(.picking) #btnNextBar { order: 4; margin-right: auto; }
+body.focus:not(.picking) #fcNext { order: 3; margin-right: auto; }
+body.focus:not(.picking) #btnNextBar { order: 4; margin-right: auto; }
 body.focus:not(.picking) #clock { order: 5; font-size: 12px; margin: 0 4px; }
 body.focus:not(.picking) #viewctl { order: 2; }
 body.focus:not(.picking) :is(#fcSound, #fcVoice) { order: 6; }
@@ -593,7 +623,7 @@ body.focus.exploring:not(.picking) #fcVoice { display: none; }   /* (explore mod
 body.focus:not(.picking) #fcText, body.focus:not(.picking) #fcCtl { order: 7; }
 body.focus:not(.picking) .fc.ico { display: grid; place-items: center; flex: none; width: 38px; height: 40px; padding: 0; border: 0; border-radius: 6px; background: none; }
 body.focus:not(.picking) .fc.ico[hidden] { display: none; }
-@media (max-width: 379px) { body.focus:not(.picking) .fc.ico { width: 34px; } }   /* (room for the chapter's name) */
+body.focus:not(.picking):not(.exploring) .fc.ico { flex: 0 1 44px; width: auto; min-width: 34px; height: 44px; }   /* (a finger's width each; less only beside Next on a small phone) */
 .fc.ico svg { width: 16px; height: 16px; fill: #e7eef8; }
 #fcSound svg .w, #fcSound svg .x { fill: none; stroke: #e7eef8; stroke-width: 1.5; stroke-linecap: round; }
 #fcSound[data-s="off"] svg .w, #fcSound:not([data-s="off"]) svg .x { display: none; }
@@ -601,11 +631,6 @@ body.focus:not(.picking) .fc.ico[hidden] { display: none; }
 #fcVoice svg { fill: none; stroke: #e7eef8; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #fcVoice[data-s="off"] svg { opacity: 0.75; }
 #fcVoice[data-s="off"] svg .w, #fcVoice:not([data-s="off"]) svg .x { display: none; }
-body.focus:not(.picking) #fcName {
-  display: block; flex: 1; min-width: 0; padding: 0 4px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 14px; font-weight: 700; color: #f2f6fc;
-}
-body.focus:not(.picking) #bar:has(#btnNextBar:not([hidden])) #fcName { display: none; }
 body.focus:not(.picking):not(.exploring) #btnNextBar:not([hidden]) { display: block; padding: 7px 16px; font-size: 14px; }
 body.focus:not(.picking) #track { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: -9px; height: 18px; flex: none; }
 body.focus:not(.picking) #track .rail, body.focus:not(.picking) #track .done { top: 8px; }
@@ -615,7 +640,7 @@ body.focus:not(.picking) #track .name { display: none; }
 @media (max-width: 599px) { body.focus:not(.picking) #clock { display: none; } }
 body.focus:not(.picking) #fcText, body.focus:not(.picking) #fcCtl { display: block; flex: none; padding: 7px 12px; font-size: 13px; }
 body.focus:not(.picking) #fcText[aria-pressed="true"], body.focus:not(.picking) #fcCtl[aria-pressed="true"] { background: #46d9ff; border-color: transparent; color: #04131c; font-weight: 700; }
-body.focus:not(.picking).exploring :is(#fcPrev, #fcName, #fcNext, #fcText), body.focus:not(.picking):not(.exploring) #fcCtl { display: none; }
+body.focus:not(.picking).exploring :is(#fcPrev, #fcNext, #fcText), body.focus:not(.picking):not(.exploring) #fcCtl { display: none; }
 body.focus:not(.picking).exploring #viewctl { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 10px; overflow-x: auto; scrollbar-width: none; }
 body.focus:not(.picking).exploring #viewctl .grp { flex: none; }
 /* the panel: none while the 3D is on its own; Text open, as ever between the slim bars (a phone's bottom sheet, a wide
@@ -638,7 +663,7 @@ body.focus:not(.picking) #subs { display: block; position: fixed; z-index: 3; le
 }
 #subs > div:empty { display: none; }
 body.focus:not(.picking) #chtitle {
-  display: block; position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--fc-top) + 16px); padding: 0 16px; text-align: center; pointer-events: none; opacity: 0;
+  display: block; position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--fc-top) + 16px + var(--live-h, 0px)); padding: 0 16px; text-align: center; pointer-events: none; opacity: 0;
   color: #fff; font-weight: 700; font-size: clamp(22px, 2.2vmin + 14px, 36px); line-height: 1.15; text-wrap: balance;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.7);
 }
@@ -760,7 +785,6 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
   <span id="arrBar" hidden></span>
   <div id="viewctl"></div>
   <button class="fc ico" id="fcPrev" type="button" aria-label="Previous chapter" title="Previous chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13.5 2.5v11L5.5 8z"/></svg></button>
-  <span class="fc" id="fcName"></span>
   <button class="fc ico" id="fcNext" type="button" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM2.5 2.5v11l8-5.5z"/></svg></button>
   <button class="fc ico" id="fcSound" type="button" data-sfx="none" hidden aria-label="Sound on" title="Sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 5.5h3L8.5 2v12l-4-3.5h-3z"/><path class="w" d="M10.6 5.2a3.6 3.6 0 0 1 0 5.6M12.4 3.3a6.2 6.2 0 0 1 0 9.4"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
   <button class="fc ico" id="fcVoice" type="button" hidden aria-label="Narration off" title="Narration off"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12a.8.8 0 0 1 .8.8v7.4a.8.8 0 0 1-.8.8H7.6L4 14.6v-3.1H2a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8z"/><path class="w" d="M4 5.7h8M4 8.4h5.5"/><path class="x" d="M1.5 14.5l13-13"/></svg></button>
@@ -958,7 +982,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 406, id: 'ebd0c850658cf6af', format: 'networks-80' },
+  shell: { n: 407, id: '45ec8efccc764557', format: 'networks-80' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3854,7 +3878,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"f4ceee506e1df19d","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"752366d8c2bd1770","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {
@@ -5183,6 +5207,7 @@ HOST.run = function (meta, keepHash, place) {
   // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
   // here on the shell reads a story only through HOST.cur.info and openStories
   if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
+  if (this.cur && typeof this.cur.words === 'function') this.chrome(this.picking);   // (its name in the language it starts in: written above in story.json's)
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
   // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was
@@ -5518,8 +5543,12 @@ HOST.chrome = function (stories) {
   // (no count of stories anywhere: "just say network stories, no number needed", the owner, 23 November 2026)
   const meta = this.meta(this.curKey), app = stories || !meta, at = this.menu.at;
   document.body.classList.toggle('nostory', !this.curKey);   // (v219: the start page, no story started: nothing to play or explore)
-  document.title = app ? this.menu.title() : meta.page;
-  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${meta.brand}<span>${meta.sub}</span>`;
+  // (a story in another language than story.json's gives its own name: its words hook, null or absent for meta's)
+  let W = null;
+  if (!app && this.cur && typeof this.cur.words === 'function') { try { W = this.cur.words(); } catch (e) { this.storyFault('words', e); } }
+  W = W || meta;
+  document.title = app ? this.menu.title() : W.page;
+  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${W.brand}<span>${W.sub}</span>`;
   document.getElementById('pickTitle').textContent = this.menu.title();
   document.querySelector('#picker .lede').textContent = at === 'earlier' ? 'First tries, short pieces, tests and tools. The last card goes back.'
     : at === 'experiments' ? 'Stories told again with every picture new. The last cards open the earlier experiments and go back.'
@@ -5652,8 +5681,9 @@ HOST.panels = (function () {
 // Focus mode on a page (the owner, 2 November 2026: "on a mobile device, phone as well as the ipad it needs less of the
 // ui, maybe just a small bar and subtitles so the main focus is on the 3d models"): the story's 3D on its own between a
 // slim bar at the top (the story's title, Stories, Shared and More: the mode button, AR, VR and Install where the bar has
-// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows with the chapter's name, a thin
-// timeline along its top edge, Next at a slideshow stop, Sound, Text), the narration's words in a strip just above the
+// no room for them, Narration in words, and Focus view) and one at the foot (play, the chapter arrows, a thin timeline along
+// its top edge, Next at a slideshow stop, Sound, Text: no chapter's name, the owner, 25 December 2026, which was cut to a
+// few letters there; the timeline still says it to a screen reader), the narration's words in a strip just above the
 // foot bar (the headsets' own captions: shared.js, HOST.collab.caption) and each chapter's title for about 3 s as it
 // starts (played into or jumped to). Text brings the story's panel back as it is (a phone's bottom sheet, a wide screen's
 // side panel); in explore mode the view controls stay in the foot bar and Controls pulls the panes up in a drawer (at
@@ -5728,20 +5758,33 @@ HOST.focus = (function () {
     check();
   }
   function text(open) {
+    const was = F.text;
     F.text = !!open && F.on && !exploring();
     check();
-    if (F.text) requestAnimationFrame(reveal);
+    if (F.text && !was) reveal();
   }
-  function drawer(open) { F.drawer = !!open && F.on && exploring(); check(); }
-  // Text opened mid-chapter: the latest line shown in sight, as the stories keep it on a short panel
+  // (Controls: from the top each time, not where the story's text or the last tab had been left)
+  function drawer(open) { const was = F.drawer; F.drawer = !!open && F.on && exploring(); check(); if (F.drawer && !was) el('panel').scrollTop = 0; }
+  // Text opened: from the panel's top (a chapter that began while it was hidden could not put it there), then on only as
+  // far as the latest line on show needs, as the stories keep it on a short panel (updateStoryDOM): never for the small
+  // print, which shows from the chapter's start below the room kept for the lines to come, and the chapter's heading whole
+  // or out of sight, never cut, below what a story holds at the panel's top (the zoom stories' read-out)
   function reveal() {
     const p = el('panel'), on = p.querySelector('#story .ch.on');
-    if (!F.text || !on) return;
+    p.scrollTop = 0;
+    if (!on) return;
     let last = null;
-    for (const e of on.querySelectorAll('[data-at]')) if (e.style.visibility === 'visible') last = e;
-    if (!last) { p.scrollTop = 0; return; }
-    const over = last.getBoundingClientRect().bottom - (p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0));
-    if (over > 0) p.scrollTop += over;
+    for (const e of on.querySelectorAll('[data-at]')) if (e.style.visibility === 'visible' && !e.closest('.credits') && e.getClientRects().length) last = e;
+    if (!last) return;
+    const px = v => parseFloat(v) || 0, r = p.getBoundingClientRect(), cs = getComputedStyle(p), l = last.getBoundingClientRect(), h = on.querySelector('h1, h2'), q = h && h.getBoundingClientRect();
+    let top = r.top + p.clientTop;
+    for (const e of p.children) { const s = getComputedStyle(e); if (s.position === 'sticky' && e.offsetHeight) top += px(cs.paddingTop) + px(s.top) + e.offsetHeight; }
+    let to = Math.min(l.bottom - r.bottom + px(cs.paddingBottom), l.top - top - 6);   // (a line taller than the panel: from its start)
+    if (to <= 0) return;
+    const cut = y => q && q.top - y < top && q.bottom - y > top;
+    if (cut(to)) to = q.bottom - top + 4;
+    p.scrollTop = to;
+    if (cut(p.scrollTop)) p.scrollTop = Math.max(0, q.top - top - 6);   // (nothing below to scroll it out of sight: whole)
   }
   // More (focus mode's, and a narrow top bar's: HOST.handheld): what the top bar has no room for now (the mode button
   // stays there on a wide screen), then Full screen where the browser has it, Focus view in a story (the Stories
@@ -5752,7 +5795,7 @@ HOST.focus = (function () {
     if (!open) { if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); } return; }
     m.textContent = '';
     const add = (label, data) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; Object.assign(x.dataset, data); m.appendChild(x); return x; };
-    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking));   // (Narration in words here, an icon in the foot bar)
+    const left = ['btnShared', 'btnVoice', 'btnMode', 'btnAR', 'btnVR', 'btnInstall'].map(el).filter(x => x && !x.hidden && getComputedStyle(x).display === 'none' && !(x.id === 'btnVoice' && HOST.picking) && !(x.id === 'btnMode' && !HOST.cur));   // (Narration in words here, an icon in the foot bar; the mode button only with a story open, on show or behind the Stories screen)
     for (const x of left) add(x.textContent, { for: x.id });
     const hh = HOST.handheld, more = [];
     if (hh && hh.fsOK()) more.push([hh.fsOn() ? 'Exit full screen' : 'Full screen', { full: '1' }, hh.fsOn()]);
@@ -5822,7 +5865,6 @@ HOST.focus = (function () {
     check();
     const A = app(), picking = HOST.picking, story = !!A && A.mode === 'story' && built();
     const ch = story ? chapters() : null, i = ch ? chAt(ch, +A.t || 0) : -1, on = !!ch && value() && !document.hidden;
-    if (ch) { const n = el('fcName'), name = String(ch[i].name || ''); if (n.textContent !== name) n.textContent = name; }
     // a chapter's title as it starts: played into, jumped to, or a story begun from the Stories screen (kept while the
     // story is out of view or swapped in place, so the same chapter after a live update or explore mode shows none)
     const k = ch ? HOST.curKey + ':' + ch[i].key : '';
@@ -5897,7 +5939,7 @@ HOST.focus = (function () {
 // coarse pointer and a screen whose smaller side is at most 1100 px, never a headset's browser.
 //  - The top bar fits the screen (fit, on any page): under 700 px wide (#top.slim) short labels (AR, VR) and the mode
 //    button and Install in More (focus mode's ⋯, #top.more); then, only while the bar still has no room (its buttons are
-//    never squeezed, and the title keeps 72 px or its own width): VR goes to More, the bar tightens its spacing
+//    never squeezed, and the title keeps 72 px or its own width; the line beside it shows whole or not at all, .short): VR goes to More, the bar tightens its spacing
 //    (#top.tight), the Sound button's words give way to an icon (#top.sndico), then Narration, Shared and AR go to More (#top .ovf).
 //    A wide screen's bar as ever.
 //  - AR where the phone or tablet has it (isSessionSupported('immersive-ar'): Android's Chrome with ARCore; never an
@@ -5983,7 +6025,7 @@ HOST.handheld = (function () {
   function fit() {
     const slim = innerWidth < 700, fcs = body.classList.contains('focus') && !body.classList.contains('picking');
     top.classList.toggle('slim', slim);
-    top.classList.remove('sndico', 'tight');
+    top.classList.remove('sndico', 'tight'); brand.classList.remove('short');
     for (const b of top.querySelectorAll('.ovf')) b.classList.remove('ovf');
     if (slim) for (const id of ['btnMode', 'btnInstall']) el(id).classList.add('ovf');
     top.classList.toggle('more', slim || fcs);
@@ -5991,6 +6033,7 @@ HOST.handheld = (function () {
       top.classList.add('more');
       for (const f of [() => el('btnVR').classList.add('ovf'), () => top.classList.add('tight'), () => top.classList.add('sndico'), () => el('btnVoice').classList.add('ovf'), () => el('btnShared').classList.add('ovf'), () => el('btnAR').classList.add('ovf')]) { f(); if (fits()) break; }
     }
+    brand.classList.toggle('short', brand.scrollWidth > brand.clientWidth + 0.5);   // (the line beside the title: whole, or left out)
     if (watch) watch.takeRecords();   // (its own changes)
     if (HOST.focus && HOST.focus.check) HOST.focus.check();   // (More closed once the bar has room: focus mode's check, v218 no longer every frame)
   }
@@ -6069,6 +6112,116 @@ HOST.hist = (function () {
     HOST.setUrl(HOST.picking);
   });
   return { replace, push, back, closeOne, state: () => ({ up: H.up, self: H.self, pops: H.pops, len: history.length }) };
+})();
+// ------------------------------------------------------------------ the page's rows fitted --
+// (the owner's review of the pages, 25 December 2026) What no story's page may cut or run together, seen to once for
+// every story, from what stands on its page:
+//  - names: the timeline's chapter names never run into each other. Each stands at its tick, or a little left of it where
+//    the next one needs the room; where there is still none, the later one goes (.out). The chapter on show always keeps
+//    its name, whole; the mouse over a chapter brings that one's (.hov). A story that places its names itself (its own
+//    #track .name { transform: none }) is left alone.
+//  - tabs: explore mode's tabs all in sight: in one row where they fit whichever is picked (its name is bold), else in two
+//    or more (.tabs.two). Another tab picked, by hand or by a room, starts at the panel's top.
+//  - edges: focus mode's view controls, a row that scrolls sideways, fade out at an end that has more (.more-l, .more-r);
+//    a mouse's wheel moves it too.
+//  - heights: the bar's (--bar-h, and .bar-high on the page when its controls take two lines), which the panel ends above;
+//    the update notice's (--live-h: 0 while it is hidden), which a chapter's title and the Stories screen make room for.
+//  - the slideshow's row at the panel's foot: marked while the panel's edge cuts it (.part: unseen until it shows whole).
+// Measured when something changes (the fonts in, a size, a chapter, the row's own words), never a frame; in a headset
+// session nothing is measured, and all of it once after (the body's xr class goes).
+(function () {
+  const el = id => document.getElementById(id), root = document.documentElement, away = () => !!HOST.session;
+  const GAP = 9;   // (px between two names)
+  let mouse = '', tb = null, tab = '';
+
+  function names() {
+    const tr = el('track'), W = away() ? 0 : tr.clientWidth, E = W ? [...tr.querySelectorAll('.name')].filter(e => e.offsetWidth) : [];
+    if (!E.length) return;
+    const f = E[0], t = f.style.transform;
+    f.style.transform = ''; const own = getComputedStyle(f).transform === 'none'; f.style.transform = t;
+    if (own) { for (const e of E) e.classList.remove('out', 'hov'); named.takeRecords(); return; }
+    const n = E.length, w = E.map(e => Math.ceil(e.getBoundingClientRect().width)), x = E.map(e => parseFloat(e.style.left) / 100 * W + 4);
+    const cur = E.findIndex(e => e.classList.contains('cur')), hov = E.findIndex(e => e.dataset.k === mouse), on = E.map(() => true), at = x.slice();
+    for (;;) {
+      // from the last to the first: at its tick, or left of it by what the next one needs: at most two fifths of its own
+      // width (the chapter on show and the mouse's: all of it), never off the track
+      for (let i = n - 1, end = W; i >= 0; i--) if (on[i]) { at[i] = Math.max(0, x[i] - w[i] * (i === cur || i === hov ? 1 : 0.4), Math.min(x[i], end - w[i])); end = at[i] - GAP; }
+      // two that still touch: the later one goes, or the earlier where the later is one of those two (the chapter on show first)
+      let a = -1, b = -1;
+      for (let i = 0, p = -1; i < n && b < 0; i++) if (on[i]) { if (p >= 0 && at[i] < at[p] + w[p] + GAP - 1) { a = p; b = i; } p = i; }
+      if (b < 0) break;
+      on[b === cur || (b === hov && a !== cur) ? a : b] = false;
+    }
+    E.forEach((e, i) => { e.style.transform = `translateX(${(at[i] - x[i] + 4).toFixed(1)}px)`; e.classList.toggle('out', !on[i]); e.classList.toggle('hov', i === hov); });
+    named.takeRecords();   // (its own changes)
+  }
+  const over = k => { if (k !== mouse) { mouse = k; names(); } };
+  el('track').addEventListener('pointermove', ev => {
+    if (ev.pointerType !== 'mouse') return;
+    const r = el('track').getBoundingClientRect(), p = 100 * (ev.clientX - r.left) / (r.width || 1);
+    let k = '';
+    for (const e of el('track').querySelectorAll('.name')) if (parseFloat(e.style.left) <= p) k = e.dataset.k;
+    over(k);
+  });
+  el('track').addEventListener('pointerleave', () => over(''));
+  // (the names written again, another chapter on show, or the ticks moved, when the engine says the track's length again)
+  const named = new MutationObserver(names);
+  named.observe(el('track'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-valuemax'] });
+
+  function tabs() {
+    if (away() || !tb || !tb.clientWidth) return;
+    const B = [...tb.children].filter(b => b.offsetWidth), wide = f => { for (const b of B) b.style.fontWeight = f; return B.map(b => b.getBoundingClientRect().width); };
+    tb.classList.remove('two');
+    const thin = wide('400'), bold = wide('700');
+    if (thin.reduce((a, v) => a + v, 2 * (B.length - 1)) + Math.max(...bold.map((v, i) => v - thin[i])) > tb.clientWidth + 0.5) {
+      tb.classList.add('two');   // (measured with every name bold: the columns that fit then always do)
+      for (let c = Math.ceil(B.length / 2); c > 0; c--) { tb.style.setProperty('--tabs', c); if (tb.scrollWidth <= tb.clientWidth + 1) break; }
+    }
+    wide('');
+    tabbed.takeRecords();
+  }
+  function turned() {
+    const b = tb && tb.querySelector('[aria-selected="true"]'), now = b ? b.dataset.tab || b.textContent : '';
+    if (now !== tab && !away()) { tab = now; el('panel').scrollTop = 0; }
+  }
+  // (the tabs' words, another language's, or one hidden or shown; the tab picked)
+  const tabbed = new MutationObserver(tabs), picked = new MutationObserver(turned);
+  new MutationObserver(() => {   // (explore mode's page written: the tabs are new ones)
+    const now = document.querySelector('#explore .tabs');
+    if (now === tb) return;
+    tabbed.disconnect(); picked.disconnect(); if (tb) sized.unobserve(tb);
+    tb = now;
+    if (tb) { tabbed.observe(tb, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] }); picked.observe(tb, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] }); sized.observe(tb); }
+    tabs(); turned();
+  }).observe(el('explore'), { childList: true });
+
+  function edges() {
+    const v = el('viewctl'), past = away() ? 0 : v.scrollWidth - v.clientWidth;
+    v.classList.toggle('more-l', past > 1 && v.scrollLeft > 2); v.classList.toggle('more-r', past > 1 && v.scrollLeft < past - 2);
+  }
+  el('viewctl').addEventListener('scroll', edges, { passive: true });
+  el('viewctl').addEventListener('wheel', ev => { const v = el('viewctl'); if (!ev.deltaX && v.scrollWidth > v.clientWidth + 1) v.scrollLeft += ev.deltaY; }, { passive: true });
+  new MutationObserver(edges).observe(el('viewctl'), { childList: true, subtree: true });
+
+  const put = (name, px) => { if (root.style.getPropertyValue(name) !== px + 'px') root.style.setProperty(name, px + 'px'); };
+  function heights() {
+    const b = el('bar'), cs = getComputedStyle(b), h = b.offsetHeight, live = el('livebar').offsetHeight;
+    put('--bar-h', h); put('--live-h', live && live + 8);
+    root.classList.toggle('bar-high', h - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) > 50);
+  }
+  const sized = new ResizeObserver(rs => {
+    if (away()) return;
+    for (const r of rs) if (r.target === tb) tabs(); else if (r.target.id === 'track') names(); else if (r.target.id === 'viewctl') edges(); else heights();
+  });
+  for (const id of ['track', 'viewctl', 'bar', 'livebar']) sized.observe(el(id));
+  // (whole, and clear of the panel's last 12 px, where a phone's timeline takes the finger; every panel's own padding there
+  // is more, 14 px at the least (the living stories' on a low window), so scrolled to its end it shows)
+  new IntersectionObserver(rs => { const r = rs[rs.length - 1]; r.target.classList.toggle('part', r.intersectionRatio < 0.98); },
+    { root: el('panel'), rootMargin: '0px 0px -12px 0px', threshold: [0, 0.5, 0.98, 1] }).observe(el('slides'));
+  const all = () => { if (!away()) { names(); tabs(); turned(); edges(); heights(); } };
+  new MutationObserver(all).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', all);
+  all();
 })();
 // ------------------------------------------------------------------ developer mode --
 // Developer mode (v125; the owner, 8 November 2026: "A box at the beginning of a session that tells me the most recent

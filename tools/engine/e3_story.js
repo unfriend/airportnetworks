@@ -255,8 +255,8 @@ function placeLabels(list, alphaOf) {
 let curCh = null;
 //#part updateStoryDOM
 function updateStoryDOM(t) {
-  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
-  if (c !== curCh) {
+  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1], turned = c !== curCh;
+  if (turned) {
     ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
     curCh = c;
     $('#panel').scrollTop = 0;
@@ -265,8 +265,9 @@ function updateStoryDOM(t) {
   let fresh = null;
   for (const e of it.els) {
     const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
+    // (the newest line: one that has just appeared, or of a chapter jumped into, the last one on show)
+    if (o > 0 && (turned || e.o <= 0) && !e.el.classList.contains('credits')) fresh = e.el;
     if (o !== e.o) {
-      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
@@ -327,10 +328,11 @@ function updateTimeline(t, playing) {
   if (p !== lastTick) {
     $('#track .done').style.width = p + '%';
     $('#track .knob').style.left = p + '%';
-    $('#track').setAttribute('aria-valuenow', Math.round(t));
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     $('#clock').textContent = m(t) + ' / ' + m(T_END);
-    const c = CH.find(c => t >= c.na && t < c.nb) || CH[CH.length - 1];
+    const c = CH.find(c => t >= c.na && t < c.nb) || CH[CH.length - 1], tr = $('#track'), now = String(Math.round(t)), say = c.name + ', ' + m(+now) + ' / ' + m(T_END);
+    // (a screen reader's: the second, and in words the chapter on show, whose name a phone's bar does not show)
+    if (tr.getAttribute('aria-valuetext') !== say) { tr.setAttribute('aria-valuenow', now); tr.setAttribute('aria-valuetext', say); }
     document.querySelectorAll('#track .name').forEach(n => n.classList.toggle('cur', n.dataset.k === c.key));
     lastTick = p;
   }
@@ -554,8 +556,8 @@ function placeLabels(list, alphaOf) {
 
 //#part updateStoryDOM~2
 function updateStoryDOM(t) {
-  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
-  if (c !== curCh) {
+  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1], turned = c !== curCh;
+  if (turned) {
     ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
     curCh = c;
     $('#panel').scrollTop = 0;
@@ -564,15 +566,20 @@ function updateStoryDOM(t) {
   let fresh = null;
   for (const e of it.els) {
     const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
+    // (the newest line: one that has just appeared, or of a chapter jumped into, the last one on show)
+    if (o > 0 && (turned || e.o <= 0) && !e.el.classList.contains('credits')) fresh = e.el;
     if (o !== e.o) {
-      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
   // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold
   if (fresh) {
-    const p = $('#panel'), over = fresh.getBoundingClientRect().bottom - (p.getBoundingClientRect().bottom - parseFloat(getComputedStyle(p).paddingBottom));
-    if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+    const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+    if (over > 0) {
+      // (a chapter's heading is shown whole or scrolled out of sight, never cut in half)
+      const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = pr.top + p.clientTop + over;
+      p.scrollTo({ top: p.scrollTop + over + (hr && hr.top < edge && hr.bottom > edge ? hr.bottom - edge + 4 : 0), behavior: 'smooth' });
+    }
   }
   if (c === CH[0]) {   // (the first chapter's title arc, where it has one)
     const arc = $('#titleArc');
@@ -1055,4 +1062,6 @@ function setLang(l, keep = true) {
   for (const P of [XR.main, XR.foot]) if (P) P.last = '';
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
   if (typeof audioLang === 'function') audioLang();
+  if (typeof turnBar === 'function') turnBar();
+  HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: the story's words hook)
 }

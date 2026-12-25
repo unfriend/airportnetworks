@@ -17,19 +17,19 @@ const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchore
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 // explore: practice's pane, mirroring the HTML one (renderScenes)
 function drawExplorePane(ctx, P, x, y, W) {
-  const sc = SCENES[0], s = GL.sets.guide, [d, n] = taskCount();
+  const sc = SCENES[0], s = GL.sets.guide;
   ctx.font = vfont(30, 700); ctx.fillStyle = VC.ink; ctx.fillText(sc[1], x, y);
   y += 46;
-  y += textBlock(ctx, `${sc[2]} ${d} of ${n} done.`, x, y, W, 24, 32, VC.muted, 400, 2) + 14;
+  y += textBlock(ctx, taskIntro(), x, y, W, 24, 32, VC.muted, 400, 2) + 14;
   for (let i = 0; i < TASKS.length; i++) {
     const why = taskWhy(i), done = PR.done[i] && !why;
     ctx.globalAlpha = why ? 0.45 : 1;
     rr(ctx, x, y + 2, 30, 30, 7);
     if (done) { ctx.fillStyle = VC.cyan; ctx.fill(); ctx.fillStyle = '#04131c'; ctx.font = vfont(24, 700); ctx.fillText('✓', x + 6, y + 4); }
     else { ctx.lineWidth = 3; ctx.strokeStyle = VC.muted; ctx.stroke(); }
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
+    ctx.globalAlpha = 1;   // (one that cannot be done here: its box pale, its words grey, as the page's)
+    ctx.font = vfont(25, why ? 400 : 700); ctx.fillStyle = why ? VC.muted : VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
     ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, why ? why[0].toUpperCase() + why.slice(1) : taskHint(i), W - 50), x + 46, y + 33);
-    ctx.globalAlpha = 1;
     y += 76;
   }
   y += 6;

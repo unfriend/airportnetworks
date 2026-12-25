@@ -43,20 +43,11 @@ function storyTimed() {}
 function buildStory() {
 //#use @story-end
 }
-// (.lbl.slim: a lower label, for the thirteen names one under another, which on a phone have 20 pixels each: sets/twin.js)
-// the time bar: twelve names on a small page would run into each other. One that would touch the last one shown stays away until
-// its chapter plays, and then its neighbours make room
+// the time bar, as the engine's (the shell keeps its names apart), with .lbl.slim: a lower label, for the thirteen names one
+// under another, which on a phone have 20 pixels each (sets/twin.js)
 function trackHTML() {
   const tr = $('#track'), at = c => (100 * c.na / T_END).toFixed(2);
-  tr.innerHTML = '<style>.lbl.slim { font-size: 12px; padding: 3px 7px 2px; } #track .name.shy { opacity: 0; } #track .name.cur { opacity: 1; } #track .name:has(+ .tick + .name.cur.near), #track .name.cur + .tick + .name.near { opacity: 0; }</style><div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
+  tr.innerHTML = '<style>.lbl.slim { font-size: 12px; padding: 3px 7px 2px; }</style><div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
     `<div class="tick" data-k="${c.key}" style="left:${at(c)}%"></div><div class="name" data-k="${c.key}" style="left:${at(c)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
   tr.setAttribute('aria-valuemax', Math.round(T_END));
-  shyNames(); window.addEventListener('resize', shyNames);   // (window. said: the shell takes a story's listeners off by what they were added to)
-}
-function shyNames() {
-  const L = [...$('#track').querySelectorAll('.name')], W = $('#track').clientWidth || innerWidth - 230; let end = -1e9, last = -1e9;
-  for (const e of L) {
-    const x = parseFloat(e.style.left) / 100 * W, w = (e.offsetWidth || 7.2 * e.textContent.length) + 9;
-    e.classList.toggle('near', x < last); e.classList.toggle('shy', x < end); last = x + w; if (x >= end) end = last;
-  }
 }

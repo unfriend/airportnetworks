@@ -3,6 +3,12 @@
 // change to the engine's parts is brought over by hand): init and loadStep, and warm left out, for a load that keeps a
 // headset's frames (below, "turns"; The future, remade: its src/SPEC.md, section 7). The frame is the engine's, this story's lines in its openings
 // (tools/engine/SPEC.md, "The openings in frame and init").
+// on a page the whole Earth stands in the part of the picture that is free (wayRoom, wayShift: engine/e4_explore.js); a headset's view is left as it is
+function frameView(v, dt, xr) {
+  if (xr) return v;
+  const O = APP.mode === 'story' ? wayRoom(storyOwn().trip_at || 0, storyOwn(), true) : wayRoom(PX.at, PX.S); wayShift(O.x, O.y); if (O.k === 1) return v;
+  for (let i = 0; i < v.length; i++) _wv[i] = v[i]; _wv.length = v.length; _wv[2] *= O.k; return _wv;
+}
 // before the sets are laid: explore mode's way through the same world (engine/e4_explore.js), and which scales of the one world show
 // now (sets/world.js); after: the bench's switch (benchHide, below)
 function frameSets(at, S, t, dt, xr) {

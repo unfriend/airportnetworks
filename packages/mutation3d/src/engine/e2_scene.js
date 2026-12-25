@@ -1,6 +1,9 @@
-//#extend -FRAME
+//#extend -FRAME -narrowK
 // The default scene (tools/engine/defaults/e2_scene.js, its later changes reaching this story) and, after it, what the
 // frame does with this story's light (sets/look.js, LK) and lens (sets/lens.js, LENS): engine/e7_app.js calls it.
+// how much further back a view stands on a narrow screen (as the engine has it: GL.nf, NARROW); on a phone held sideways three quarters of the way the page's fit asks for,
+// which leaves the top bar, a title and two lines of subtitles their own room and the scene a third of the height
+const narrowK = () => ((GL.wide && !GL.bare) ? 1 : GL.bare && window.innerHeight < 500 && GL.aspect > 1 ? .76 : GL.nf > 1 ? 1 + (GL.nf - 1) * clamp((1 - (GL.aspect || 1)) / 0.5, 0, 1) : 1);
 // (every set stands alone)
 const FRAME = {};
 const LOOK = { on: false, focus: 3.5, o: { linear: false, half: 400, exp: 1 }, v: new THREE.Vector3(), w: new THREE.Vector3(), sz: new THREE.Vector2() };

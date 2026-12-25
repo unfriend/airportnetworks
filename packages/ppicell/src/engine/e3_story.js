@@ -336,7 +336,7 @@ function buildStory() {
   cam(a + 89, 'walls', 'import', 0);
   cam(a + 106, 'walls', 'import', 24, 'spin');   // (held while the protein threads in and the layers light)
   cam(b, 'walls', 'default', 60);
-  SPACES.forEach((k, i) => L('walls', k, `<b>${['The cytosol', 'The nucleoplasm', 'The endoplasmic reticulum and Golgi lumens', 'Mitochondria', 'Lysosomes, endosomes, peroxisomes', 'Outside'][i]}</b>${i === 3 || i === 4 ? ' · each its own space' : ''}`, litAt(i) - 1, litAt(i) + 2.2, 'cyn'));
+  SPACES.forEach((k, i) => L('walls', k, `<b>${['The cytosol', 'The nucleoplasm', 'The endoplasmic reticulum and Golgi lumens', 'Mitochondria', 'Lysosomes, endosomes, peroxisomes', 'Outside'][i]}</b>${i === 3 || i === 4 ? '<span class="sx"> · each its own space</span>' : ''}`, litAt(i) - 1, litAt(i) + 2.2, 'cyn'));
   L('walls', 'recOut', '<b>Outside</b> · a signal in its pocket', a + 32, a + 44, 'amb');
   L('walls', 'recIn', '<b>Inside</b> · its partner, a G protein', a + 34, a + 44, 'grn');
   [['sIn', 'Inside the space', 'calmodulin, in the cytosol', 50], ['sCyto', 'On the cytosol\'s side', 'H-Ras', 51.5], ['sFar', 'On the far side', 'on a lipid anchor', 53],
@@ -464,8 +464,8 @@ function buildStory() {
   cam(a + 129, 'cell', 'default', 75, 'spin');
   cam(b, 'cell', 'default', 100, 'spin', [0, 4, 1.4]);
   L('cell', [0.1, -0.6, 0.45], `<b>Impossible</b> · ${fmt(s2)}`, a + 2, a + 13, 'mag');
-  L('lens', 'yeastTag', `<b>Binary</b> · ${bin.pct} % impossible, of those with both places known`, a + 31, a + 44, 'cyn');
-  L('lens', 'apmsTag', `<b>Complexes</b> · stable machines, gathered by hand · ${cx.pct} % impossible`, a + 55, a + 67, 'amb');
+  L('lens', 'yeastTag', `<b>Binary</b> · ${bin.pct} % impossible<span class="sx">, of those with both places known</span>`, a + 31, a + 44, 'cyn');
+  L('lens', 'apmsTag', `<b>Complexes</b> · <span class="sx">stable machines, gathered by hand · </span>${cx.pct} % impossible`, a + 55, a + 67, 'amb');
   L('lens', 'proxTag', '<b>Proximity</b> · large maps came after this one', a + 76, a + 86, 'grn');
   const RL = [0.1, -0.6, 0.45];
   L('cell', RL, `<b>No sides, inside only</b> · ${fmt(o2)} impossible`, a + 95, a + 99.5, 'mag');

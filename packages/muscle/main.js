@@ -4171,17 +4171,9 @@ function buildStory(){
 }
 function trackHTML(){
  const tr=$('#track'),at=c=>(100*c.na/T_END).toFixed(2);
- tr.innerHTML='<style>.lbl.slim { font-size: 12px; padding: 3px 7px 2px; } #track .name.shy { opacity: 0; } #track .name.cur { opacity: 1; } #track .name:has(+ .tick + .name.cur.near), #track .name.cur + .tick + .name.near { opacity: 0; }</style><div class="rail"></div><div class="done"></div>'+CH.slice(1).map(c=>
+ tr.innerHTML='<style>.lbl.slim { font-size: 12px; padding: 3px 7px 2px; }</style><div class="rail"></div><div class="done"></div>'+CH.slice(1).map(c=>
  `<div class="tick" data-k="${c.key}" style="left:${at(c)}%"></div><div class="name" data-k="${c.key}" style="left:${at(c)}%">${c.name}</div>`).join('')+'<div class="knob"></div>';
  tr.setAttribute('aria-valuemax',Math.round(T_END));
- shyNames();window.addEventListener('resize',shyNames);
-}
-function shyNames(){
- const L=[...$('#track').querySelectorAll('.name')],W=$('#track').clientWidth||innerWidth-230;let end=-1e9,last=-1e9;
- for(const e of L){
- const x=parseFloat(e.style.left)/100*W,w=(e.offsetWidth||7.2*e.textContent.length)+9;
- e.classList.toggle('near',x<last);e.classList.toggle('shy',x<end);last=x+w;if(x>=end)end=last;
- }
 }
 //#from e4_explore
 const about=k=>T('scene.'+k+'.about',num(MUSCLE_DATA.N),MUSCLE_DATA.LN);

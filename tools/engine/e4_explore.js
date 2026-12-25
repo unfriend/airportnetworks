@@ -285,7 +285,7 @@ const ctlValue = (k, c) => (X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k]
 // ----------------------------------------------------------- canvas input --
 const _rc = new THREE.Raycaster(), _m2 = new THREE.Vector2(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _inv = new THREE.Matrix4();
 //#part chip~2
-const chip = (attrs, label, on, col) => `<button type="button" ${attrs} aria-pressed="${!!on}"${on ? ' style="background:var(--cyan);color:#04131c"' : ''}>${col ? `<span class="sw" style="background:${col}"></span>` : ''}${label}</button>`;
+const chip = (attrs, label, on, col) => `<button type="button" ${attrs} aria-pressed="${!!on}"${on ? ' style="background:var(--cyan);color:var(--panel-solid)"' : ''}>${col ? `<span class="sw" style="background:${col}"></span>` : ''}${label}</button>`;
 
 //#part XKEYS
 // ------------------------------------------- the state and the panes described once --
@@ -715,7 +715,7 @@ function buildExplore() {
   document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
   const bar = !!PANES.bar;
   if (!bar) {
-    $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
+    turnBar();
     $('#viewctl').addEventListener('click', ev => {
       const b = ev.target.closest('[data-v]'), seg = b && b.closest('[data-ctl]');
       if (seg && seg.dataset.ctl === 'turn') setTurn(b.dataset.v);
@@ -728,6 +728,13 @@ function buildExplore() {
   if (typeof paneEnter === 'function') $('#explore').addEventListener('keydown', paneEnter);
   renderAll();
   showTab(X.tab);
+}
+// the Turn bar in the language on show: bar.turn, bar.on and bar.off where the story's words have them (T gives a key it
+// lacks back), else in English; written again as the language changes (setLang)
+function turnBar() {
+  if (PANES.bar) return;
+  const w = (k, en) => { const s = typeof T === 'function' ? T(k) : k; return s === k ? en : s; }, t = w('bar.turn', 'Turn');
+  $('#viewctl').innerHTML = `<div class="grp"><span>${t}</span><div class="seg" data-ctl="turn" role="group" aria-label="${t}">${[['on', w('bar.on', 'On')], ['off', w('bar.off', 'Off')]].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
 }
 //#part pickTab
 // a tab picked by hand: shown, then the story's own, where it states a function tabPicked(k) (airports: the look the tab

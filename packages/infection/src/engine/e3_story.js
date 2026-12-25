@@ -32,7 +32,7 @@ function storyHTML() {
 // timeline), but a label that would lie over the ladder of sizes stands to the left of its point (TRIP.ladder: its left edge, px)
 const _box = [], _row = [], _rowBy = (p, q) => p.y - q.y;
 function placeLabels(list, alphaOf) {
-  const W = window.innerWidth, H = window.innerHeight, end = GL.wide && TRIP.ladder ? TRIP.ladder : W; let n = 0, m = 0; if (LRECT.f !== (window.__frames || 0)) labelRead(); const pr = LRECT.pr;
+  const W = window.innerWidth, H = window.innerHeight, end = GL.wide && TRIP.ladder && !(APP.mode === 'explore' && TRIP.room.hide > .5) ? TRIP.ladder : W; let n = 0, m = 0; if (LRECT.f !== (window.__frames || 0)) labelRead(); const pr = LRECT.pr;
   _row.length = 0;
   for (const L of list) {
     let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;

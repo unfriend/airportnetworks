@@ -67,7 +67,7 @@ export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges:
 // a name a story states (hooks.mjs, STATED: a declaration at column 0) that the parts read only from this release: an older
 // shell would open the story and never call it (25 December 2026: the openings in frame and init, tools/engine/SPEC.md; a
 // story whose lens is its frameDraw would be drawn without it, and say nothing)
-export const STATED_FLOOR = { frameView: 406, frameSets: 406, frameDraw: 406, loadMore: 406, PAGECARD: 406 };
+export const STATED_FLOOR = { frameView: 407, frameSets: 407, frameDraw: 407, loadMore: 407, PAGECARD: 407 };
 const statesIt = (own, n) => new RegExp(`^(?:function|const|let|var)\\s+${n}\\b`, 'm').test(own);
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
@@ -357,8 +357,8 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // here); the data template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
   // these: topo, soil and cdk5 keep their own lookups)
   Object.fromEntries(DATA_PARTS.map(n => [n, 360])),
-  // (25 December 2026: the film's page card; the frame and the init that read what it makes are 406's too: STATED_FLOOR)
-  { pageCard: 406 });
+  // (25 December 2026: the film's page card; the frame and the init that read what it makes are 407's too: STATED_FLOOR)
+  { pageCard: 407 });
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),

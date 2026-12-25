@@ -221,8 +221,8 @@ const lines = t => t.split('\n');
   ok(more.length === 5 && /declares v1/.test(more[0]) && /declares \[a, b\]/.test(more[1]) && ['APP.x = 1;', 'start(2);', '{ let q = 1; }'].every((l, i) => more[i + 2].includes(`has the line "${l}" after`)),
     'so are a var, a list, an assignment, a call and a block there; an async or a generator function, a note and the closing line are not', more.join(' / '));
   const own = 'function frameDraw(S, t, dt, xr) { return false; }\n';
-  ok(needsBad({ needs: 405 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 406 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 406 && needsFloor('// frameDraw\n').floor < 406,
-    'a stated opening of frame or init needs shell 406 (STATED_FLOOR)', needsBad({ needs: 405 }, own).join(' / '));
+  ok(needsBad({ needs: 406 }, own).some(m => /states frameDraw/.test(m)) && !needsBad({ needs: 407 }, own).some(m => /frameDraw/.test(m)) && needsFloor(own).floor === 407 && needsFloor('// frameDraw\n').floor < 407,
+    'a stated opening of frame or init needs shell 407 (STATED_FLOOR)', needsBad({ needs: 406 }, own).join(' / '));
 }
 
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);

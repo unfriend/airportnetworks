@@ -1,64 +1,65 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 79: The font, the story list and the cards (8.6 KB)
-- 159: Starting a story: listeners and the renderer (19.3 KB)
-  - 242: What the shell reads of a story (the declared hook) (2.9 KB)
-  - 272: Pages that are not stories: the contract (3.3 KB)
-  - 305: The headset's eyes are the shell's (v228) (4.7 KB)
-- 351: The shell's modules on demand (`HOST.mods`, v226) (10.2 KB)
-- 448: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 463: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
-  - 621: What a story states and what it hears (v277) (31.4 KB)
-- 919: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 964: Loading, and taking over a headset session (3.4 KB)
-- 998: The start screen and the address (26.5 KB)
-- 1231: Repeat and the slideshow (3.6 KB)
-- 1269: Placement in the headset (8.1 KB)
-- 1344: Settings (`HOST.settings`) (5.6 KB)
-- 1398: Labels, cards, free moving and subtitles (3.9 KB)
-- 1435: The frame rate and the refresh rate (4.6 KB)
-- 1477: Automatic quality (11.1 KB)
-- 1579: Sharp text: the modes (4.0 KB)
-- 1619: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
-- 1684: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1710: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1765: Moving with the sticks (5.4 KB)
-- 1815: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1862: The sticks while carrying (v270) (6.8 KB)
-- 1924: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 2011: Focus mode (3.4 KB)
-- 2043: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2111: Panels per story (4.2 KB)
-- 2157: Developer mode (`HOST.dev`) (9.3 KB)
-- 2241: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2322: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
-- 2449: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2498: The two sound switches and the narration switch (4.7 KB)
-- 2553: What plays when, and the background (2.3 KB)
-- 2586: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2619: Sounds inside the stories (phase 2) (4.5 KB)
-- 2660: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2719: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2783: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2842: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2907: Run logs (*Record a run*) (16.1 KB)
-  - 3056: Reading notes in a headset (v148) (2.4 KB)
-- 3082: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3218: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3521: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3596: Extras (`HOST.extras`, `extras/`, v373) (15.4 KB)
-  - 3699: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
-- 3743: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3764: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3853: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3919: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 4037: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4082: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4092: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4113: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4230: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4323: From CLAUDE.md (6.1 KB)
+- 80: The font, the story list and the cards (8.6 KB)
+- 160: Starting a story: listeners and the renderer (19.3 KB)
+  - 243: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 273: Pages that are not stories: the contract (3.3 KB)
+  - 306: The headset's eyes are the shell's (v228) (4.7 KB)
+- 352: The shell's modules on demand (`HOST.mods`, v226) (10.2 KB)
+- 449: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 464: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
+  - 622: What a story states and what it hears (v277) (31.4 KB)
+- 920: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 965: Loading, and taking over a headset session (3.4 KB)
+- 999: The start screen and the address (26.5 KB)
+- 1232: Repeat and the slideshow (3.6 KB)
+- 1270: Placement in the headset (8.1 KB)
+- 1345: Settings (`HOST.settings`) (5.6 KB)
+- 1399: Labels, cards, free moving and subtitles (3.9 KB)
+- 1436: The frame rate and the refresh rate (4.6 KB)
+- 1478: Automatic quality (11.1 KB)
+- 1580: Sharp text: the modes (4.0 KB)
+- 1620: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
+- 1685: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1711: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1766: Moving with the sticks (5.4 KB)
+- 1816: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1863: The sticks while carrying (v270) (6.8 KB)
+- 1925: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 2012: Focus mode (4.0 KB)
+- 2049: The page's rows fitted (`tools/shell/index/19a-page-fits.js`) (2.4 KB)
+- 2075: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2143: Panels per story (4.2 KB)
+- 2189: Developer mode (`HOST.dev`) (9.3 KB)
+- 2273: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2354: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
+- 2481: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2530: The two sound switches and the narration switch (4.7 KB)
+- 2585: What plays when, and the background (2.3 KB)
+- 2618: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2651: Sounds inside the stories (phase 2) (4.5 KB)
+- 2692: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2751: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2815: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2874: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2939: Run logs (*Record a run*) (16.1 KB)
+  - 3088: Reading notes in a headset (v148) (2.4 KB)
+- 3114: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3250: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3553: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3628: Extras (`HOST.extras`, `extras/`, v373) (15.4 KB)
+  - 3731: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
+- 3775: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3796: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3885: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3951: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 4069: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4114: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4124: The story's languages in the headset's menu (`langs`, plan row PL) (2.4 KB)
+- 4150: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4267: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4360: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -70,7 +71,7 @@ byte by `node tools/paste.mjs`: `tools/shell/index/` (the head and style, the pa
 `HOST.<module>` ends and the next begins, each part named for what it holds: the host and renderer, sound, the headset
 session (what a session asks for), the look and narration, the frame rate and quality, the sticks, sharp text, anchors, story loading, packages, modules and extras, the loading card,
 starting and swapping stories, the menu and address, focus and phones, developer mode, live updates, the cards, a
-story's copy, the start page, the boot and offline; 28 parts, 18 for `shared.js`; `tools/shell/index/README.md` and `tools/shell/shared/README.md` list them; the first also holds "From the old parts to the new", the old ten parts' and old part 05's lines) and
+story's copy, the start page, the boot and offline; 29 parts, 18 for `shared.js`; `tools/shell/index/README.md` and `tools/shell/shared/README.md` list them; the first also holds "From the old parts to the new", the old ten parts' and old part 05's lines) and
 `tools/shell/shared/` (cut at its sections, each part named for them: the relay, the hub and peer to peer, stations,
 the room tools, the headset menu in two, the room frame, the setup guide, camera mode and the preview camera, a phone's
 AR and the dialog, talk and live sound; the units: `tools/shell/README.md`, `docs/agents/shared-rooms.md`, "The units of shared.js"). Edit the parts, never the built files; `node tools/paste.mjs --where
@@ -1262,8 +1263,8 @@ design's fix 2, not built.
     Next it stays quiet, the story not following it (`audioFollow`), until the story is back there, so nothing is cut or
     said twice.
   - Re-measure the list when re-recording (ffmpeg's `silencedetect`, then check by ear). Next shows at the foot of the
-    page's panel (`#slides`, with the story's switch, scrolled into sight only as far as the chapter's top stays in
-    view), on a phone (under 900 px) beside Play in the bar instead (`#btnNextBar`), and in the headset's foot panel in
+    page's panel (`#slides`, with the story's switch, scrolled into sight whole, the chapter's heading whole or out of
+    sight), on a phone (under 900 px) beside Play in the bar instead (`#btnNextBar`), and in the headset's foot panel in
     place of the chapter's name (the chapter arrows stay; the switch beside the clock).
 
 ## Placement in the headset
@@ -2022,9 +2023,14 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   `close()` (Escape: More, then Text, then the drawer), `chapter(±1)`, `check()` and `state()` (tests).
   - The top bar (48 px plus the safe area, `--fc-top`): the story's short title, Stories, Shared, AR where the device has it and More (what has no room: the mode button under 700 px, VR, Install, Full screen, Focus view). The foot bar (56 px plus the safe area,
     `--fc-bot`): Play, the chapter arrows (as the headset's foot panel's: back to this chapter's start, or the one before
-    within 2 s of it; on to the next), the chapter's name (Next in its place at a slideshow stop), a thin timeline along
+    within 2 s of it; on to the next), Next beside them at a slideshow stop, a thin timeline along
     its top edge, the clock from 600 px up, Sound (as the top bar's) and Text, which opens the story's panel as it is (the
-    bottom sheet under 900 px, the side panel above) and closes it.
+    bottom sheet under 900 px, the side panel above) and closes it. No chapter's name in the bar (the owner, 25 December
+    2026: on a phone it was cut to a few letters; `#fcName` is gone): the title at a chapter's start says it, and the
+    timeline to a screen reader (`#track`'s `aria-valuetext`, `updateTimeline`: *Hubs, 1:12 / 3:51*).
+  - Opened, the text starts at its top and scrolls on only as far as the newest line needs (`reveal()`), never for the
+    small print (`.credits`), the chapter's heading whole or out of sight, below what a story holds at the panel's top
+    (a `position: sticky` child of `#panel`: the zoom stories' read-out). Controls opens at its top.
   - Subtitles on the page: the narration's words in a strip just above the foot bar (white on a dark rounded band, at
     most two lines, `clamp(18px, 1.6vmin + 14px, 28px)`, smaller down to about 72 % when a caption needs a third line),
     fading between captions, only in story mode with Text closed (Text, explore mode, the Stories screen and a headset
@@ -2039,6 +2045,32 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   - Nothing changes on desktops with it off, in headsets, or in `collab.state()` (no `FORMAT` change). Untested on real
     phones and iPads (Safari's safe areas and URL bar, `:has()`, how readable the strip is over every scene): only in
     headless Chromium with touch emulated.
+
+## The page's rows fitted (`tools/shell/index/19a-page-fits.js`)
+
+- What no story's page may cut or run together (the owner's review of the pages, 25 December 2026), done once in the
+  shell from what stands on the page, so a story has nothing to call and no `HOST` name goes with it. Measured when
+  something changes (observers on the timeline, the tabs, the bars, the fonts), never a frame; nothing in a headset
+  session. The rules are in `01-head-and-style.html`; the smoke block `layout` holds them.
+  - The timeline's names: each at its tick or nudged left where the next one needs the room; where there is still none, the
+    later one is hidden (`.out`). The chapter on show always keeps its name, whole; the mouse over a chapter brings that
+    one's (`.hov`). A story that places its names itself (its own `#track .name { transform: none }`, as airports3d's
+    `namesFit`) is left alone; a story writes only `trackHTML`'s ticks and names.
+  - Explore mode's tabs (`#explore .tabs`): one row where they fit whichever is picked, else two or more (`.tabs.two`,
+    `--tabs` columns), every tab in sight from 360 px up. Another tab picked, by hand or by a room, starts at the
+    panel's top; the same tab written again keeps its place.
+  - Focus mode's view controls (`#viewctl`) fade out at an end that has more (`.more-l`, `.more-r`: a mask); a mouse's
+    wheel moves the row too.
+  - `--bar-h` is the bar's height and `:root.bar-high` a bar of two lines: `#panel` ends above it whatever its height.
+    `--live-h` is the update notice's height while it shows (else 0): a chapter's title and the Stories screen's heading
+    make room for it, and on a wide page it stands beside the panel, not on its heading.
+  - The slideshow's row at the panel's foot is whole or unseen (`#slides.part`), save with Next in it on a wide page; at a
+    stop `slideDOM` brings it into sight whole. Its words follow the story's language where the story has the strings
+    `slides.on` and `slides.off` (`T`; pass, pass3d), on the page and in the headset's foot panel (`drawFoot`).
+- The quiet shade behind the timeline and the title on a wide page is `#labels::before` and `::after` (under the labels, over
+  the 3D alone, gone with `#labels` in a headset): none in focus mode, on the Stories screen, or where a story brings its own
+  (a `<style>` as a child of `#labels`, the remakes' way).
+- The line beside the title (`.brand span`) shows whole or not at all (`.brand.short`, `HOST.handheld`'s fit).
 
 ## Phones and tablets (`HOST.handheld`)
 
@@ -3759,7 +3791,7 @@ A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05
   session asks for, its ladders, `request`, `watch`), and four parts each add one concern with `Object.assign`:
   `05a-look-and-narration.js` (the look, subtitles, sound effects, narration, read-out, my body), `05b-frame-rate-and-quality.js`
   (refresh rate, foveation and resolution, automatic quality; it wraps `watch`), `06-sticks.js` and `07-sharp-text.js`. No
-  member changed name or type; `index.html` has 28 parts (`tools/shell/index/README.md`).
+  member changed name or type; `index.html` has 29 parts (`tools/shell/index/README.md`).
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 
@@ -4109,6 +4141,11 @@ button's code and whether it is lit. Smoke: the `headset settings` block's step 
 (pass's two named and pressed, the state unchanged; none for airports or the flock); `tools/packages/check.mjs --load`
 checks the hook of every story it loads (the same languages as `LANGS`, its `set` both ways; null in one language), and
 `tools/packages/test-new.mjs` runs that on its two-language story.
+
+The page's top bar and the browser's tab follow the language too (25 December 2026): `HOST.chrome` asks the story on show
+for `words()`, `{ page, brand, sub }` in that language or null for `story.json`'s own. It is asked as the story starts
+(`HOST.run`, a second time once the story is made) and again as the story's own `setLang` calls `HOST.chrome(HOST.picking)`.
+The cards of the Stories screen stay in `story.json`'s language.
 
 ## Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`)
 
