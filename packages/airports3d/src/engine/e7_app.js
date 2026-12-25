@@ -68,7 +68,7 @@ const PAGE_CSS = `
 #panel { backdrop-filter: blur(22px) saturate(1.15); -webkit-backdrop-filter: blur(22px) saturate(1.15); }
 #panel, #top .btn, #play { box-shadow: inset 0 0 0 1px rgba(160, 178, 202, 0.1); }
 #top .btn, #play { border-color: transparent; }
-#panel .bars { box-sizing: content-box; height: 114px; padding: 18px 0; margin: 10px 0 6px; } #panel .bar .v, #panel .bar .k { height: 0; margin: 0; padding: 0; line-height: 1; transform: translateY(-15px); } #panel .bar .k { transform: translateY(5px); }
+#panel .bars { box-sizing: content-box; height: 114px; padding: 18px 0; margin: 10px 0 6px; } #panel .bar .v, #panel .bar .k { height: 0; margin: 0; padding: 0; line-height: 1; transform: translateY(-15px); } #panel .bar .k { transform: translateY(5px); } #panel .bar wbr { display: none; }
 #story p { text-wrap: pretty; } #story h2 { text-wrap: balance; }
 @media (min-width: 900px) {
   body:not(.focus) #panel { width: clamp(330px, 29vw, 412px); padding: 20px 22px 20px; font-size: 15.5px; line-height: 1.5; }
@@ -87,6 +87,9 @@ const PAGE_CSS = `
   body:not(.focus) #panel[data-card] #slides { left: 18px; right: 18px; bottom: 8px; }
   #story h1 { font-size: 34px; } #story h2 { font-size: 24px; margin-bottom: 8px; } #story .lede { font-size: 16px; } #story p { margin-bottom: 9px; }
   #story .big { font-size: 40px; } #story .bars { height: 54px; margin: 3px 0 7px; } #story .legend li { font-size: 13px; padding: 0; } #story .route-mark { height: 34px; } #story .credits { font-size: 11px; line-height: 1.35; }
+}
+@media (max-width: 480px), (min-width: 900px) and (max-width: 1240px) {
+  #panel .bars:has(wbr) { margin-bottom: 20px; } #panel .bar wbr { display: inline; } #panel .bars:has(wbr) .k { white-space: normal; text-align: center; line-height: 1.1; }
 }
 @media (prefers-reduced-motion: reduce) { #panel { transition: none !important; } }
 #explore .tabs button { padding-left: clamp(4px, 1.2vw, 10px); padding-right: clamp(4px, 1.2vw, 10px); }

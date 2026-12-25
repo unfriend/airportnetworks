@@ -1062,4 +1062,6 @@ function setLang(l, keep = true) {
   for (const P of [XR.main, XR.foot]) if (P) P.last = '';
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
   if (typeof audioLang === 'function') audioLang();
+  if (typeof turnBar === 'function') turnBar();
+  HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: the story's words hook)
 }

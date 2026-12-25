@@ -1056,15 +1056,18 @@ function drawFoot(ctx, P) {
 }
 //#part drawFootX
 // explore mode's footer: turn, zoom and the whole scene ((S5) the story's xrWhole() where it states one: cdk5 leaves
-// standing inside first and flies to its map's view, lbi clears its side view)
+// standing inside first and flies to its map's view, lbi clears its side view). Its words are the story's bar.turn, bar.on,
+// bar.off and bar.whole where it has them (as the page's turnBar), else in English; a longer word for Turn moves the rest on
 function drawFootX(ctx, P) {
-  setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
-  vButton(ctx, P, 'turn:on', 100, 40, 90, 56, 'On', () => setTurn('on'), { on: X.turn === 'on', px: 22 });
-  vButton(ctx, P, 'turn:off', 198, 40, 90, 56, 'Off', () => setTurn('off'), { on: X.turn === 'off', px: 22 });
-  ctx.fillText('Zoom', 330, 58);
-  vButton(ctx, P, 'z-', 404, 40, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
-  vButton(ctx, P, 'z+', 466, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
-  vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => (typeof xrWhole === 'function' ? xrWhole() : flyTo(view(X.scene, 'default'))), { px: 22 });
+  const w = (k, en) => { const s = typeof T === 'function' ? T(k) : k; return s === k ? en : s; }, t = w('bar.turn', 'Turn');
+  setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(t, 28, 58);
+  const d = t === 'Turn' ? 0 : Math.max(0, Math.ceil(ctx.measureText(t).width) - 58);
+  vButton(ctx, P, 'turn:on', 100 + d, 40, 90, 56, w('bar.on', 'On'), () => setTurn('on'), { on: X.turn === 'on', px: 22 });
+  vButton(ctx, P, 'turn:off', 198 + d, 40, 90, 56, w('bar.off', 'Off'), () => setTurn('off'), { on: X.turn === 'off', px: 22 });
+  ctx.fillText('Zoom', 330 + d, 58);
+  vButton(ctx, P, 'z-', 404 + d, 40, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
+  vButton(ctx, P, 'z+', 466 + d, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
+  vButton(ctx, P, 'home', 560 + d, 40, 230, 56, w('bar.whole', 'Whole scene'), () => (typeof xrWhole === 'function' ? xrWhole() : flyTo(view(X.scene, 'default'))), { px: 22 });
 }
 //#part FLOW_BOLD
 // (flow: each chip measured in its own font, a lit one's bold; false, the muscle story's: in the font of the one before)

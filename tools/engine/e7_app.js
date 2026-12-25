@@ -930,6 +930,13 @@ return {
   // group @lang), the one on show and setLang (kept for this story on this device); null with one language (typeof: a
   // story that takes no @lang)
   langs: () => (typeof LANGS !== 'undefined' && LANGS.length > 1 && LOAD.done ? { list: LANGS, on: LANG, set: setLang } : null),
+  // its name for the page's top bar and the browser's tab, in another language than the first (story.json's words are in
+  // that one): src/text.json's name, with name.sub beside it where the story has one; else null, story.json's own
+  words: () => {
+    if (typeof LANGS === 'undefined' || LANG === LANGS[0]) return null;
+    const b = T('name'), s = T('name.sub'), sub = s === 'name.sub' ? '' : s;
+    return b === 'name' ? null : { page: sub ? b + ': ' + sub : b, brand: b, sub };
+  },
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the story's collabState (its explore mode), and there

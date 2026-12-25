@@ -56,10 +56,10 @@
 - 3951: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
 - 4069: Links out of the app (`HOST.link`, v297) (4.5 KB)
 - 4114: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4124: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4145: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4262: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4355: From CLAUDE.md (6.1 KB)
+- 4124: The story's languages in the headset's menu (`langs`, plan row PL) (2.4 KB)
+- 4150: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4267: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4360: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -71,7 +71,7 @@ byte by `node tools/paste.mjs`: `tools/shell/index/` (the head and style, the pa
 `HOST.<module>` ends and the next begins, each part named for what it holds: the host and renderer, sound, the headset
 session (what a session asks for), the look and narration, the frame rate and quality, the sticks, sharp text, anchors, story loading, packages, modules and extras, the loading card,
 starting and swapping stories, the menu and address, focus and phones, developer mode, live updates, the cards, a
-story's copy, the start page, the boot and offline; 28 parts, 18 for `shared.js`; `tools/shell/index/README.md` and `tools/shell/shared/README.md` list them; the first also holds "From the old parts to the new", the old ten parts' and old part 05's lines) and
+story's copy, the start page, the boot and offline; 29 parts, 18 for `shared.js`; `tools/shell/index/README.md` and `tools/shell/shared/README.md` list them; the first also holds "From the old parts to the new", the old ten parts' and old part 05's lines) and
 `tools/shell/shared/` (cut at its sections, each part named for them: the relay, the hub and peer to peer, stations,
 the room tools, the headset menu in two, the room frame, the setup guide, camera mode and the preview camera, a phone's
 AR and the dialog, talk and live sound; the units: `tools/shell/README.md`, `docs/agents/shared-rooms.md`, "The units of shared.js"). Edit the parts, never the built files; `node tools/paste.mjs --where
@@ -3791,7 +3791,7 @@ A snapshot the owner asked for before the extras (plan row XM; no trials, `wf_05
   session asks for, its ladders, `request`, `watch`), and four parts each add one concern with `Object.assign`:
   `05a-look-and-narration.js` (the look, subtitles, sound effects, narration, read-out, my body), `05b-frame-rate-and-quality.js`
   (refresh rate, foveation and resolution, automatic quality; it wraps `watch`), `06-sticks.js` and `07-sharp-text.js`. No
-  member changed name or type; `index.html` has 28 parts (`tools/shell/index/README.md`).
+  member changed name or type; `index.html` has 29 parts (`tools/shell/index/README.md`).
 
 ## VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197)
 
@@ -4141,6 +4141,11 @@ button's code and whether it is lit. Smoke: the `headset settings` block's step 
 (pass's two named and pressed, the state unchanged; none for airports or the flock); `tools/packages/check.mjs --load`
 checks the hook of every story it loads (the same languages as `LANGS`, its `set` both ways; null in one language), and
 `tools/packages/test-new.mjs` runs that on its two-language story.
+
+The page's top bar and the browser's tab follow the language too (25 December 2026): `HOST.chrome` asks the story on show
+for `words()`, `{ page, brand, sub }` in that language or null for `story.json`'s own. It is asked as the story starts
+(`HOST.run`, a second time once the story is made) and again as the story's own `setLang` calls `HOST.chrome(HOST.picking)`.
+The cards of the Stories screen stay in `story.json`'s language.
 
 ## Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`)
 

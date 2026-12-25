@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 365,
       "engine": 1,
-      "fp": "c59e52f00b505541",
-      "bytes": 7259864,
+      "fp": "e79fa67aac42070a",
+      "bytes": 7260228,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "b5b9622d9c94bbb8",
+        "main.js": "ee13a77464e52407",
         "minis.js": "a6e63bb2a2c2e402",
         "story.json": "1ff4787e4a95d019"
       }
@@ -697,8 +697,8 @@
       "icon": "airports3d.world",
       "needs": 350,
       "engine": 1,
-      "fp": "cec4cd4f00928d0a",
-      "bytes": 30641240,
+      "fp": "8d9cf1daea1e6b5c",
+      "bytes": 30641588,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "data/col1024-0.avif": "2c8989f86d581536",
@@ -923,7 +923,7 @@
         "data/sky2048-4.avif": "36a197721aa9b915",
         "data/sky2048-5.avif": "f3ac3369d2d07831",
         "icon.png": "ebcc54d5f870c3c0",
-        "main.js": "00366c239aedd431",
+        "main.js": "5733ff4664371576",
         "minis.js": "0e5cd1057e4e9a4c",
         "story.json": "d44ca5adf36efce6"
       }
@@ -1627,8 +1627,8 @@
       "icon": "pass3d.school",
       "needs": 364,
       "engine": 1,
-      "fp": "c90165a4760447f8",
-      "bytes": 12764152,
+      "fp": "171dddc94b094a74",
+      "bytes": 12764246,
       "files": {
         "audio/narration-de.mp3": "6f296a7671ef898a",
         "audio/narration.mp3": "33851cce15909184",
@@ -1655,7 +1655,7 @@
         "data/sky1024-4.avif": "69af45d3e3a3fe0e",
         "data/sky1024-5.avif": "c59fa3073660a068",
         "icon.png": "3cab70e458bfd826",
-        "main.js": "b20e66e4c4286688",
+        "main.js": "76edf5db1b39a193",
         "minis.js": "68905de8f4ab2f30",
         "story.json": "30cbbd29fbcdae24"
       }

@@ -6,7 +6,7 @@ import { LAYOUT_AUDIT, NAMES_LOOK, REACH_LOOK, SHEET_LOOK, contrastOf } from '..
 // 1366 and 1024 on a desktop and 390 on a phone, story and explore: no text over text and none cut short, no control
 // covered or past an edge without a hint, the timeline's names apart and, with the clock and the title, readable on the
 // picture, the panel opened by Text showing its heading whole and its newest line, another tab starting at the top, and no
-// "Explore now" in More on the Stories screen with no story open. Judged only when it stands still and shows fully; the labels in the 3D are
+// "Explore now" in More on the Stories screen with no story open; and the two German stories' names in the bar and the tab. Judged only when it stands still and shows fully; the labels in the 3D are
 // left out (tools/layout.mjs measures those).
 block('layout', async () => {
   const blank = await (await browser.newContext()).newPage();
@@ -83,6 +83,18 @@ block('layout', async () => {
     if (!r.more.length || r.more.some(t => /explore|story/i.test(t) && !/stories/i.test(t))) errors.push(`layout: More on the Stories screen offers ${r.more.join(', ') || 'nothing'}`);
     if (!/gradient/.test(r.ground)) errors.push(`layout: the Stories screen's bar has no ground of its own (${r.ground}): the cards show through it`);
     await ctx.close();
+  });
+  await step('layout: a story in German (pass, pass3d) has its German name in the top bar and the browser\'s tab, its own words on the Turn bar, and story.json\'s name again in English', async () => {
+    for (const k of ['pass', 'pass3d']) {
+      const { ctx, p } = await open(k, { viewport: { width: 1366, height: 768 } }, '#' + k + '&lang=de&t=0');
+      const look = () => p.evaluate(() => { const T = HOST.cur.peek('T'), m = HOST.meta(HOST.curKey), b = document.querySelector('#top .brand'), w = (k, en) => (T(k) === k ? en : T(k));
+        return { tab: document.title, brand: b.firstChild.textContent, own: document.title === m.page && b.innerHTML === `${m.brand}<span>${m.sub}</span>`, name: T(HOST.curKey === 'pass' ? 'title' : 'name'),
+          bar: [...document.querySelectorAll('#viewctl .grp:first-child span, #viewctl .grp:first-child button')].map(e => e.textContent).join(' '), want: HOST.curKey === 'pass' ? '' : [w('bar.turn', 'Turn'), w('bar.on', 'On'), w('bar.off', 'Off')].join(' ') }; });
+      const say = (when, r, de) => { if (de ? r.own || r.brand !== r.name || !r.tab.startsWith(r.name) : !r.own) errors.push(`layout: ${k} ${when}: the bar says "${r.brand}", the tab "${r.tab}"`); if (r.want && r.bar !== r.want) errors.push(`layout: ${k} ${when}: the Turn bar says "${r.bar}", not "${r.want}"`); };
+      say('opened in German', await look(), true);
+      for (const l of ['en', 'de']) { await p.evaluate(l => HOST.cur.peek('setLang')(l), l); await still(p); say('changed to ' + l, await look(), l === 'de'); }
+      await ctx.close();
+    }
   });
   await blank.context().close();
 });

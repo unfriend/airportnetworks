@@ -4437,8 +4437,8 @@ function inFish(p) { GL.world.updateMatrixWorld(true); return p.clone().applyMat
 // {1} ... are filled in). The sets keep their own words the same way (their setLang). The language is per device:
 // German when the device's language is, else English; a choice on the switch (EN | DE, on the story panel and in the
 // explore panes, page and headset) is kept in localStorage (passLang); #pass&lang=de or &lang=en in a link sets it.
-// It is never shared in a room: each person reads their own. The shell's own words (top bar, Stories screen, menu)
-// stay English. British English; German plain and natural for a 12-year-old ("du").
+// It is never shared in a room: each person reads their own. The shell's own words (the top
+// bar's buttons, Stories screen, menu) stay English; the story's name in the bar is its own (words, e7_app). British English; German plain and natural for a 12-year-old ("du").
 const LANGS = ['en', 'de'];
 let LANG = (() => {
   const h = new URLSearchParams(location.hash.slice(1)).get('lang');
@@ -6008,6 +6008,7 @@ function setLang(l, keep = true) {
   exploreHTML();
   if (APP.mode === 'story') updateStoryDOM(storyT(APP.t));
   audioLang();   // (the narration in this language)
+  HOST.chrome(HOST.picking);   // (the top bar's title and the tab's: words below)
 }
 
 //#use lastNow EXV
@@ -6138,6 +6139,8 @@ return {
   // (plan row PL) its two languages, each named in itself, for the headset menu's buttons once it is built (the shell has
   // no pass-only code); the language stays this device's (setLang keeps it in passLang), never in a room's state
   langs: () => (LOAD.done ? { list: [['en', 'English'], ['de', 'Deutsch']], on: LANG, set: setLang } : null),
+  // its name for the page's top bar and the browser's tab in German (in English story.json's own words)
+  words: () => (de() ? { page: T('title') + ' ' + T('lede'), brand: T('title'), sub: T('lede') } : null),
   xrPose: () => (XR.on ? { rp: GL.rig.position.clone(), rq: GL.rig.quaternion.clone(), off: XR.globeOff.clone(), s: XR.size, held: XR.ctrls.map(c => (c.grab ? c.grab.target : '')).join(' '),
     pp: XR.panelGroup.position.clone(), pr: yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y), rot: XR.rot.clone(), pq: XR.panelGroup.quaternion.clone() } : null),
   // shared rooms (shared.js): the clock is APP's, the shared state the explore panes; the school's swim and the

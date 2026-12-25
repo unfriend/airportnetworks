@@ -3878,7 +3878,7 @@ HOST.mods = (function () {
       if (L && L.parts) for (const a of Object.keys(L.parts)) Object.assign(E.parts[a] || (E.parts[a] = {}), L.parts[a]);
     }
   }
-  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"6cad4a6c1efdaf9c","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"2a4de9ca4dd31303","engine":"fae8fbfe9b0942ca","globeLand":"84e279caa44e43c0","flight":"591610af20dee0c3","chooser":"bedcfafcbd70b715","ik":"5883262744a51d95","bodies":"9985b46cb6b10b86","out":"28f826f4223064d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   // (a module handed a link, HOW's link: the takes HOST.shellLink; the notebook, HOST.notesLink, is handed its link by the
   // extras' slot, devLink)
   function linked(name) {
@@ -5207,6 +5207,7 @@ HOST.run = function (meta, keepHash, place) {
   // own since MR row 13) is given it here, read through its peek. It goes, with legacyInfo, once INFO_TODO is empty. From
   // here on the shell reads a story only through HOST.cur.info and openStories
   if (this.cur && !this.cur.info && typeof this.cur.peek === 'function') legacyInfo(this.cur);
+  if (this.cur && typeof this.cur.words === 'function') this.chrome(this.picking);   // (its name in the language it starts in: written above in story.json's)
   this.busy = false;
   // (v145: the code of a story is kept for the one on show and the last two; the others' factories go, and with them
   // everything their closures hold (the studio's is megabytes). HOST.fp stays, so a live update still knows a story was
@@ -5542,8 +5543,12 @@ HOST.chrome = function (stories) {
   // (no count of stories anywhere: "just say network stories, no number needed", the owner, 23 November 2026)
   const meta = this.meta(this.curKey), app = stories || !meta, at = this.menu.at;
   document.body.classList.toggle('nostory', !this.curKey);   // (v219: the start page, no story started: nothing to play or explore)
-  document.title = app ? this.menu.title() : meta.page;
-  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${meta.brand}<span>${meta.sub}</span>`;
+  // (a story in another language than story.json's gives its own name: its words hook, null or absent for meta's)
+  let W = null;
+  if (!app && this.cur && typeof this.cur.words === 'function') { try { W = this.cur.words(); } catch (e) { this.storyFault('words', e); } }
+  W = W || meta;
+  document.title = app ? this.menu.title() : W.page;
+  document.querySelector('#top .brand').innerHTML = app ? `Networks<span>${at === 'earlier' ? 'earlier experiments' : at === 'experiments' ? 'experiments' : 'the stories'}</span>` : `${W.brand}<span>${W.sub}</span>`;
   document.getElementById('pickTitle').textContent = this.menu.title();
   document.querySelector('#picker .lede').textContent = at === 'earlier' ? 'First tries, short pieces, tests and tools. The last card goes back.'
     : at === 'experiments' ? 'Stories told again with every picture new. The last cards open the earlier experiments and go back.'

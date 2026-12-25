@@ -3018,6 +3018,11 @@ other story moved but airports, English only.
   LANG, set: setLang }` once the story is built and has more than one language (null otherwise; `typeof LANGS`, as a
   story may take no `@lang`), so the shell's limited menu shows a button a language, each named in itself
   (`docs/agents/shell.md`, "The story's languages in the headset's menu").
+- Words of the engine's own a story in more than one language gives in its `src/text.json` (in English without them):
+  `name` and `name.sub` (its name and the line beside it in the page's top bar and the browser's tab, `storyReturn`'s
+  `words()`, asked for where the language on show is not the first: `story.json`'s words are in that one), `bar.turn`,
+  `bar.on`, `bar.off` and `bar.whole` (Turn, On, Off and Whole scene: `buildExplore`'s `turnBar` on the page, `drawFootX`
+  in the headset, where a longer word for Turn moves the rest on) and `slides.on`, `slides.off` (the slideshow's button).
 - `NUM` (changed in place): a slider's `label` may be a function, `() => T('x.size')`, read each time it is drawn; a
   switch's `toggle` and a pane row's words already could be.
 
