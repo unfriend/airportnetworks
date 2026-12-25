@@ -1762,11 +1762,11 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "0f92068e838f833a",
-      "bytes": 3791329,
+      "fp": "255866ec70c45e74",
+      "bytes": 3791487,
       "files": {
         "audio/narration.mp3": "679caad889abf9c4",
-        "main.js": "1b8ec62a37311c0d",
+        "main.js": "901a684c41e50615",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "2fdc1135a28e9ffd"
       }
