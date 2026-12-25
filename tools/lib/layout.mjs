@@ -17,7 +17,7 @@ export const LAYOUT_AUDIT = (o = {}) => {
     const s = style(e), v = s.display === 'none' ? 0 : show(e.parentElement) * +s.opacity;
     shown.set(e, v); return v;
   };
-  const UNIT = '.lbl, button, a, .name, #clock, #fcName, #chtitle, #subs, h1, h2, h3, h4, p, li, td, th, label, legend, summary, input, select';
+  const UNIT = '.lbl, button, a, .name, #clock, #chtitle, #subs, h1, h2, h3, h4, p, li, td, th, label, legend, summary, input, select';
   const nameOf = e => {
     const id = e.closest('[id]'), c = (typeof e.className === 'string' && e.className.trim().split(/\s+/)[0]) || '';
     return (id ? '#' + id.id : '') + (id === e ? '' : ' ' + e.tagName.toLowerCase() + (c ? '.' + c : ''));
@@ -91,13 +91,14 @@ export const LAYOUT_AUDIT = (o = {}) => {
     if (best >= 0.12 || (best && at[0] >= 6 && at[1] >= 6)) add('overlap', u, { b: nameOf(v.el), other: v.text, px: at.map(Math.round).join('x') });
   }
   // cut off: a box that clips, narrower or lower than its words (an ellipsis says so itself, but the words are gone);
-  // a pane or a bar wider than itself
+  // a pane or a bar wider than itself (not one that fades out at the end that has more: .more-l, .more-r, index.html's
+  // part 19a)
   for (const e of document.querySelectorAll('body *')) {
     if (show(e) < 0.35 || !e.clientWidth || e.closest('svg, canvas')) continue;
     const s = style(e), clipX = s.overflowX === 'hidden' || s.overflowX === 'clip', u = units.get(e.closest(UNIT) || e);
     if (e.textContent.trim() && !e.children.length && clipX && e.scrollWidth > e.clientWidth + 1 && u && !u.gone) add('cut', u, { px: e.scrollWidth - e.clientWidth, other: s.textOverflow === 'ellipsis' ? 'ellipsis' : '' });
     else if (e.tagName === 'BUTTON' && u && !u.gone && e.scrollWidth > e.clientWidth + 1) add('cut', u, { px: e.scrollWidth - e.clientWidth, other: '' });
-    if (/^(panel|explore|story|top|bar|picker|shared|viewctl)$/.test(e.id) && e.scrollWidth > e.clientWidth + 1) finds.push({ kind: 'wide', a: '#' + e.id, text: '', px: e.scrollWidth - e.clientWidth, other: s.overflowX, rect: rnd(box([{ l: e.getBoundingClientRect().left, t: e.getBoundingClientRect().top, r: e.getBoundingClientRect().right, b: e.getBoundingClientRect().bottom }])) });
+    if (/^(panel|explore|story|top|bar|picker|shared|viewctl)$/.test(e.id) && e.scrollWidth > e.clientWidth + 1 && !/\bmore-[lr]\b/.test(e.className)) finds.push({ kind: 'wide', a: '#' + e.id, text: '', px: e.scrollWidth - e.clientWidth, other: s.overflowX, rect: rnd(box([{ l: e.getBoundingClientRect().left, t: e.getBoundingClientRect().top, r: e.getBoundingClientRect().right, b: e.getBoundingClientRect().bottom }])) });
   }
   // a finger's target: under 28 px either way (WCAG 2.2 asks for 24 at least, Apple for 44)
   if (o.touch) for (const e of document.querySelectorAll('button, a[href], select, input:not([type=hidden]), [role=button], [role=tab]')) {
@@ -128,3 +129,44 @@ const CONTRAST = async ({ b64, type, units, scale }) => {
   });
 };
 export const contrastOf = (blank, buf, type, units, scale = 1) => blank.evaluate(CONTRAST, { b64: buf.toString('base64'), type, units, scale });
+
+// What the shell's page itself keeps (index.html's part 19a and its focus mode), each run in the page and giving a list of
+// faults in words, [] when all is well: used by the smoke block layout. Only what is fully shown is judged.
+// The timeline's chapter names: none over another, none past the track's end, the chapter on show named, whole.
+export const NAMES_LOOK = () => {
+  const out = [], tr = document.getElementById('track').getBoundingClientRect(), all = [...document.querySelectorAll('#track .name')].filter(e => e.getClientRects().length);
+  const N = all.filter(e => +getComputedStyle(e).opacity > 0.5).map(e => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return { t: e.textContent, l: q.left, r: q.right }; });
+  N.forEach((n, i) => { if (i && n.l < N[i - 1].r + 3) out.push(`the timeline's names run into each other: ${N[i - 1].t} / ${n.t} (${Math.round(N[i - 1].r - n.l)} px)`); if (n.r > tr.right + 14) out.push(`the timeline's name ${n.t} runs ${Math.round(n.r - tr.right)} px past its end`); });
+  const cur = all.find(e => e.classList.contains('cur')); if (cur && +getComputedStyle(cur).opacity < 0.5) out.push(`the timeline does not show the name of the chapter on show, ${cur.textContent}`);
+  return out;
+};
+// The panel just opened by Text on a phone: something of the chapter in it, its newest line in sight (a line taller than
+// the panel: its start), the heading whole or out of sight, never the small print alone.
+export const SHEET_LOOK = () => {
+  const p = document.getElementById('panel'), on = p.querySelector('#story .ch.on'), r = p.getBoundingClientRect(), out = [];
+  if (!r.height) return ['Text did not open the panel']; if (!on) return ['no chapter in the panel'];
+  let top = r.top + p.clientTop; const bot = r.bottom;
+  for (const e of p.children) { const s = getComputedStyle(e), q = e.getBoundingClientRect(); if (s.position === 'sticky' && q.height && q.bottom < r.top + r.height / 2) top = Math.max(top, q.bottom); }
+  const L = [...on.querySelectorAll('[data-at]')].filter(e => !e.closest('.credits') && e.style.visibility === 'visible' && e.getClientRects().length), last = L[L.length - 1], h = on.querySelector('h1, h2'), H = h && h.getClientRects().length && h.getBoundingClientRect();
+  const ch = on.dataset.ch || '', at = ` (${ch}, scrolled ${Math.round(p.scrollTop)} px)`;
+  if (H && H.top < top - 1.5 && H.bottom > top + 1.5) out.push(`the heading is cut: ${Math.round(top - H.top)} of its ${Math.round(H.height)} px gone` + at);
+  if (last) { const q = last.getBoundingClientRect(); if (q.height > bot - top - 12 ? q.top < top - 1.5 || q.top > bot - 20 : q.top < top - 1.5 || q.bottom > bot + 1.5) out.push(`the newest line is not in sight, "${last.textContent.trim().slice(0, 40)}"` + at); }
+  else if (H && (H.top < top - 1.5 || H.bottom > bot + 1.5)) out.push('no line yet and the heading not in sight' + at);
+  return out;
+};
+// Every control of the bars, explore mode's tabs and view controls: on the page and not under anything, or in a row that
+// says it goes on (.more-l, .more-r); and the slideshow's row at the panel's foot whole or unseen.
+export const REACH_LOOK = () => {
+  const out = [], vw = innerWidth, seen = e => { for (let p = e; p && p !== document.body; p = p.parentElement) if (+getComputedStyle(p).opacity < 0.99) return false; return getComputedStyle(e).visibility === 'visible' && !!e.getClientRects().length; };
+  for (const e of document.querySelectorAll('#top button, #bar button, #bar select, #bar input, #explore .tabs button')) {
+    if (!seen(e) || e.closest('#fcMenu')) continue;
+    const q = e.getBoundingClientRect(), row = e.closest('#viewctl, .tabs'), b = row && row.getBoundingClientRect(), nm = (e.textContent.trim() || e.getAttribute('aria-label') || e.id).slice(0, 24);
+    if (row && (q.left < b.left - 1 || q.right > b.right + 1)) { if (!row.classList.contains(q.right > b.right + 1 ? 'more-r' : 'more-l')) out.push(`${nm}: past the edge of ${row.id ? '#' + row.id : 'the tab row'}, with nothing that says so`); continue; }
+    if (q.left < -1 || q.right > vw + 1) { out.push(`${nm}: off the page`); continue; }
+    const pn = e.closest('#panel'), w = pn && pn.getBoundingClientRect(); if (w && (q.top < w.top || q.bottom > w.bottom)) continue;   // (scrolled away)
+    const t = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); if (t && t !== e && !e.contains(t) && !t.contains(e)) out.push(`${nm}: under ${t.id ? '#' + t.id : t.className || t.tagName}`);
+  }
+  const s = document.getElementById('slides'), p = document.getElementById('panel');
+  if (seen(s) && !p.dataset.card) { const q = s.getBoundingClientRect(), w = p.getBoundingClientRect(); if (q.top < w.bottom - 1 && q.bottom > w.bottom + 1) out.push(`the slideshow's row is cut by the panel's edge, ${Math.round(q.bottom - w.bottom)} of its ${Math.round(q.height)} px gone`); }
+  return out;
+};
