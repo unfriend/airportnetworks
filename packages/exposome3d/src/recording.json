@@ -1,0 +1,18 @@
+{
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (396bdce6, 24 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "v": 1,
+  "langs": {
+    "en": { "file": "audio/narration.mp3", "sound": "3f53fc88e7013430", "lines": {
+      "morning": ["884e64215c", "8c05a2aae6", "c194052810", "ca08211bbb", "0f1e87f47b"],
+      "hall": ["5afe150c26", "f8558b4664", "73ef353ef5", "5e284d70c9", "0bf8553b72"],
+      "entry": ["3b1b3049be", "334659c07c", "cd0e3636e9", "25dda4aa06"],
+      "genome": ["f5bfae939f", "3a68953e37", "8499547492", "66a8931777", "0fb5ca4e03"],
+      "pair": ["f1a9e68fdd", "5092a6fb84", "b82e5b48b3", "716e54c5b8"],
+      "fall": ["e7ad9aa8f2", "1ecf694c09", "fa052811c6", "f93779c613"],
+      "clot": ["14f022a373", "eb46222178", "69213b46d4", "4af733ebdc", "e2eca5c5cd"],
+      "web": ["a2aae4673a", "f1ea28ec4d", "93aa7b95b1", "8116650f42", "fed9b28979", "d907561803"],
+      "airway": ["c6d9683830", "cc0c2ee599", "2e8f0fe7a1", "97a8ad133e", "f2a5777e13"],
+      "europe": ["426aa83dae", "6c4917142c", "e6851c51f4", "e6feff7f77", "fed671ab32", "6ddb1b6edd"],
+      "dew": ["374bc44f22", "69f37b515f", "4d87c0a312", "e05276eab7", "f5e15d5c8d", "db385269b7"] } }
+  }
+}
