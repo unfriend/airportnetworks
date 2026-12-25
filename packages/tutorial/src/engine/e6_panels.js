@@ -27,9 +27,9 @@ function drawExplorePane(ctx, P, x, y, W) {
     rr(ctx, x, y + 2, 30, 30, 7);
     if (done) { ctx.fillStyle = VC.cyan; ctx.fill(); ctx.fillStyle = '#04131c'; ctx.font = vfont(24, 700); ctx.fillText('✓', x + 6, y + 4); }
     else { ctx.lineWidth = 3; ctx.strokeStyle = VC.muted; ctx.stroke(); }
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
+    ctx.globalAlpha = 1;   // (one that cannot be done here: its box pale, its words grey, as the page's)
+    ctx.font = vfont(25, why ? 400 : 700); ctx.fillStyle = why ? VC.muted : VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
     ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, why ? why[0].toUpperCase() + why.slice(1) : taskHint(i), W - 50), x + 46, y + 33);
-    ctx.globalAlpha = 1;
     y += 76;
   }
   y += 6;

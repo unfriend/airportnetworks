@@ -72,7 +72,8 @@ async function measure(browser, blank, name, vn) {
     await p.goto(`${base}index.html?nosw#${key}&t=0${lang ? '&lang=' + lang : ''}`);
     await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && !!HOST.cur && !!HOST.cur.peek('LOAD.done'), key, { timeout: 180000 });
     await run(() => document.fonts.ready);
-    const CH = await run(() => HOST.cur.info.chapters().map(c => ({ key: c.key, name: c.name, a: c.a, b: c.b })));
+    // (on the narration's clock, as enterStory takes it)
+    const CH = await run(() => HOST.cur.info.chapters().map(c => ({ key: c.key, name: c.name, a: c.na ?? c.a, b: c.nb ?? c.b })));
     const go = t => run(t => { const A = HOST.cur.collab.APP; A.enterStory(t); A.playing = false; }, t);
     for (const [i, c] of CH.entries()) for (const f of [0.55, 0.92]) {
       const t = c.a + (c.b - c.a) * f; await go(t); await stop(`${i + 1}.${c.key}.${Math.round(t)}s`);

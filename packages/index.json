@@ -262,11 +262,11 @@
       "icon": "qubits.cube",
       "needs": 365,
       "engine": 1,
-      "fp": "983fdd20be380e0e",
-      "bytes": 4491939,
+      "fp": "d501d79e4b6d14b3",
+      "bytes": 4491945,
       "files": {
         "audio/narration.mp3": "d22fa71e0e837e63",
-        "main.js": "04609562499a8594",
+        "main.js": "fda000863e250fe4",
         "minis.js": "058bf3568393f1d4",
         "story.json": "ebdcb38e6953c7bc"
       }
@@ -667,11 +667,11 @@
       "intro": true,
       "needs": 365,
       "engine": 1,
-      "fp": "180522b9003e0c18",
-      "bytes": 1862083,
+      "fp": "9e9290569bf9dc41",
+      "bytes": 1862341,
       "files": {
         "audio/narration.mp3": "02d8cefbeb8a6a18",
-        "main.js": "f6c7faf1b3956f76",
+        "main.js": "d3d0f2dd6055702b",
         "minis.js": "f3939c2187720bf6",
         "story.json": "bafdde463dd49cda"
       }

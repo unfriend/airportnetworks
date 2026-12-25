@@ -1564,9 +1564,9 @@ function renderScenes() {
   if (!pane || !GL.sets.guide) return;
   const sc = SCENES[0], s = GL.sets.guide;
   const rows = TASKS.map((T, i) => {
-    const why = taskWhy(i), done = PR.done[i] && !why;
-    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;${why ? 'opacity:0.45' : ''}"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700">${done ? '✓' : ''}</span>
-      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
+    const why = taskWhy(i), done = PR.done[i] && !why;   // (one that cannot be done here: its box pale and its words grey, still easy to read)
+    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700${why ? ';opacity:0.45' : ''}">${done ? '✓' : ''}</span>
+      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b${why ? ' style="font-weight:400;color:var(--muted)"' : ''}>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
   }).join('');
   const room = !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom());
   pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(taskIntro())}</p>
@@ -1761,9 +1761,9 @@ function drawExplorePane(ctx, P, x, y, W) {
     rr(ctx, x, y + 2, 30, 30, 7);
     if (done) { ctx.fillStyle = VC.cyan; ctx.fill(); ctx.fillStyle = '#04131c'; ctx.font = vfont(24, 700); ctx.fillText('✓', x + 6, y + 4); }
     else { ctx.lineWidth = 3; ctx.strokeStyle = VC.muted; ctx.stroke(); }
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
+    ctx.globalAlpha = 1;   // (one that cannot be done here: its box pale, its words grey, as the page's)
+    ctx.font = vfont(25, why ? 400 : 700); ctx.fillStyle = why ? VC.muted : VC.ink; ctx.fillText(fitText(ctx, `${i + 1}. ${taskName(i)}`, W - 50), x + 46, y);
     ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, why ? why[0].toUpperCase() + why.slice(1) : taskHint(i), W - 50), x + 46, y + 33);
-    ctx.globalAlpha = 1;
     y += 76;
   }
   y += 6;

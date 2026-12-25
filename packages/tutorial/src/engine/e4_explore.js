@@ -197,9 +197,9 @@ function renderScenes() {
   if (!pane || !GL.sets.guide) return;
   const sc = SCENES[0], s = GL.sets.guide;
   const rows = TASKS.map((T, i) => {
-    const why = taskWhy(i), done = PR.done[i] && !why;
-    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;${why ? 'opacity:0.45' : ''}"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700">${done ? '✓' : ''}</span>
-      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
+    const why = taskWhy(i), done = PR.done[i] && !why;   // (one that cannot be done here: its box pale and its words grey, still easy to read)
+    return `<li style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;border:2px solid ${done ? 'var(--cyan)' : 'var(--muted)'};${done ? 'background:var(--cyan);color:#04131c;' : ''}text-align:center;line-height:18px;font-weight:700${why ? ';opacity:0.45' : ''}">${done ? '✓' : ''}</span>
+      <span aria-label="${done ? 'Done: ' : ''}${esc(taskName(i))}"><b${why ? ' style="font-weight:400;color:var(--muted)"' : ''}>${i + 1}. ${esc(taskName(i))}</b><br><small style="color:var(--muted)">${esc(why ? why[0].toUpperCase() + why.slice(1) : taskHint(i))}</small></span></li>`;
   }).join('');
   const room = !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom());
   pane.innerHTML = `<h3>${esc(sc[1])}</h3><p class="sub">${esc(taskIntro())}</p>
