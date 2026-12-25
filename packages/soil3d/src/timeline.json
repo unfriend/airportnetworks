@@ -104,7 +104,7 @@
     { "t": 198.33, "on": "field_day", "what": "ramp", "dur": 3.09, "from": 24, "to": 70 },
     { "t": 198.51, "on": "sound", "what": "cue", "name": "rise", "set": "trip", "at": "origin", "opt": {"gain": 0.24, "dur": 3.4}, "note": "on to day seventy" },
     { "t": 198.92, "on": "panel", "what": "line", "line": "trial.green" },
-    { "t": 204.33, "on": "sky_hour", "what": "ramp", "dur": 5.82, "from": 2, "to": 3 },
+    { "t": 205.24, "on": "sky_hour", "what": "ramp", "dur": 4.91, "from": 2, "to": 3 },
     { "t": 208.93, "on": "panel", "what": "line", "line": "crowd.ask" },
     { "t": 208.95, "on": "panel", "what": "line", "line": "crowd.title" },
     { "t": 209.23, "on": "trial_feed", "what": "ramp", "dur": 0.09, "from": 3, "to": 0 },
