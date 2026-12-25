@@ -62,6 +62,12 @@ try {
   r = touched({ files: [take.rel], keys: all, entries: [], readers: R });
   ok(!U.errors.length && !r.all && r.open.some(o => o.key === take.key) && r.open.some(o => o.key === taker) && r.shut.length > 0 && r.open.length + r.shut.length === all.length, `b. a file one story takes from another opens both (${take.rel}: ${r.open.map(o => o.key).join(', ')})`, r);
 
+  // (a story that names a file, one that puts the address together, one whose comment names a source file)
+  const P = path.join(T, 'reads'), js = (k, t) => { fs.mkdirSync(path.join(P, 'packages', k), { recursive: true }); fs.writeFileSync(path.join(P, 'packages', k, 'main.js'), t); };
+  js('one', 'x'); js('two', "get('packages/one/data/a.json')"); js('three', "get('packages/one/' + f)"); js('four', '// as packages/one/src/a.js does');
+  const Q = readersIn(P, {}), by = f => Q(f).join(' ');
+  ok(by('packages/one/data/a.json') === 'three two' && by('packages/one/models/b.bin') === 'three' && by('packages/one/src/a.js') === '' && by('packages/one/main.js') === '', 'b. a file another story fetches as it runs: by its address, or by its folder and a name put together; never a source or a main.js', [by('packages/one/data/a.json'), by('packages/one/models/b.bin')]);
+
   // ---- c. the base, in a repository made up here
   const A = path.join(T, 'app'), G = path.join(T, 'remote.git');
   const git = (cwd, ...a) => { const x = spawnSync('git', ['-c', 'user.name=touched test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'protocol.file.allow=always', ...a], { cwd, encoding: 'utf8' }); if (x.status !== 0) throw new Error(`git ${a.join(' ')}: ${x.stderr}`); return x.stdout.trim(); };

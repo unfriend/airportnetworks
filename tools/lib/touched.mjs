@@ -9,7 +9,9 @@
 //      whatever nobody has thought of. A file goes on QUIET only when it can be said why no story opens with it;
 //   5. what changed cannot be told (no files given: no commit known to have passed, a shallow clone, a forced push): every
 //      story.
-// Sound only from a base whose own tier passed: the stories left out were opened there, or before it, as they are now.
+// Sound only from a base whose own tier passed: the stories left out were opened there, or before it, as they are now. On
+// GitHub it is always one; on a session's machine the remote's dev and main are taken as passed without asking (their own
+// run may be red or still going), so GitHub's run is the check that a story broken there is opened again.
 // tools/prepush.mjs finds that base and the files (its scopeOf), and says in the tier's output what is opened, what is not
 // and why. Its test: tools/test-touched.mjs. Node built-ins only.
 import fs from 'node:fs';
@@ -36,12 +38,13 @@ export function entriesChanged(before, after) {
 // f(file) -> the other stories that read this file of a story. table: usesTable()'s (tools/engine/uses.mjs)
 export function readersIn(root, table) {
   const mains = new Map();
-  const main = k => { if (!mains.has(k)) { let t = ''; try { t = fs.readFileSync(path.join(root, 'packages', k, 'main.js'), 'utf8'); } catch (e) { /* none */ } mains.set(k, [...new Set(t.match(/packages\/[a-z][a-z0-9-]*\/[\w./-]+/g) || [])]); } return mains.get(k); };
+  const main = k => { if (!mains.has(k)) { let t = ''; try { t = fs.readFileSync(path.join(root, 'packages', k, 'main.js'), 'utf8'); } catch (e) { /* none */ } mains.set(k, [...new Set(t.match(/packages\/[a-z][a-z0-9-]*\/[\w./-]*/g) || [])]); } return mains.get(k); };
   let keys = [];
   try { keys = fs.readdirSync(path.join(root, 'packages')).filter(k => fs.existsSync(path.join(root, 'packages', k, 'main.js'))); } catch (e) { /* none */ }
   return file => {
     const own = file.split('/')[1], out = new Set();
     for (const [k, U] of Object.entries(table)) if (k !== own && U.some(u => u.rel === file)) out.add(k);
+    // (an address put together, 'packages/<key>/' + file, names the folder: every served file of it counts)
     // (src/ is never served and a main.js only the shell loads: such a path in another story's main.js is a comment's)
     if (!file.startsWith(`packages/${own}/src/`) && file !== `packages/${own}/main.js`) for (const k of keys) if (k !== own && main(k).some(p => file === p || (p.endsWith('/') && file.startsWith(p)))) out.add(k);
     return [...out].sort();

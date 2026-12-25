@@ -40,7 +40,8 @@
 // HEAD holds (GitHub's workflow gives the commits whose check passed, the newest first); else the trees stamped here and
 // the last commit HEAD shares with the remote's dev and main, whichever leaves the fewest stories to open. None (no such
 // commit, a shallow clone), or on a GitHub machine without --since: every story. The tier says which it opens, which not,
-// since when and why.
+// since when and why. The remote's dev and main are taken as passed here, whatever their run on GitHub said or will say: a
+// red dev is that run's to show, and GitHub, which counts from the newest commit that did pass, opens its story again.
 // The hook: tools/githooks/pre-push runs node tools/prepush.mjs --hook <remote> <url>, git's lines on its stdin (local
 // ref, local commit, remote ref, remote commit). Each ref pushed goes through when
 //   1. the tier passed on the pushed commit's tree (a stamp), or

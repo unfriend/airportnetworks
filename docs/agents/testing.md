@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (17.0 KB)
-- 189: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 250: Which suite after which change (28.3 KB)
-- 329: The contract test (three.js stage 1) (4.6 KB)
-- 368: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 419: Cross-checks with pinned libraries (2.4 KB)
-- 439: Listing the tests and the docs' tools (8.5 KB)
-- 527: Every own test in one run (`tools/test-own.mjs`) (6.3 KB)
-- 584: The smoke test (`tools/smoke.mjs`) (105.7 KB)
-  - 664: Smoke blocks (60.3 KB)
-  - 754: `--only <words>` and `--block <id>` (2.8 KB)
-  - 780: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 790: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1094: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1220: Other tools (64.3 KB)
-- 1296: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1308: Known red results on this machine (32.4 KB)
-- 1372: Traps for a test writer (12.2 KB)
-- 1485: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (17.2 KB)
+- 191: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
+- 252: Which suite after which change (28.3 KB)
+- 331: The contract test (three.js stage 1) (4.6 KB)
+- 370: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 421: Cross-checks with pinned libraries (2.4 KB)
+- 441: Listing the tests and the docs' tools (8.5 KB)
+- 529: Every own test in one run (`tools/test-own.mjs`) (6.3 KB)
+- 586: The smoke test (`tools/smoke.mjs`) (105.7 KB)
+  - 666: Smoke blocks (60.3 KB)
+  - 756: `--only <words>` and `--block <id>` (2.8 KB)
+  - 782: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 792: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1096: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1222: Other tools (64.3 KB)
+- 1298: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1310: Known red results on this machine (32.4 KB)
+- 1374: Traps for a test writer (12.2 KB)
+- 1487: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -71,9 +71,11 @@ the time limit with nothing wrong in them). The rule is in one place, `tools/lib
 `tools/test-touched.mjs`: a story's files open that story and the stories that read the changed file (the uses table); a
 changed entry in `packages/index.json` opens that entry's story; notes, `docs/` and the suites and tools no opened page
 loads (its `QUIET` list) open none; anything else, a file nobody has thought of among it, opens every one. So the engine,
-the shell, three.js, the spec and the check itself always do. The base is always a tree whose own tier passed: here the
-stamps and the last commit shared with the remote's `dev` or `main`, whichever leaves the fewest to open; on GitHub the
-newest commit whose check passed, not merely the push before (which may have been red). No such base (a shallow clone,
+the shell, three.js, the spec and the check itself always do. The base should be a tree whose own tier passed. On GitHub
+it always is: the newest commit whose check passed, not merely the push before (which may have been red). Here it is a
+stamp or the last commit shared with the remote's `dev` or `main`, whichever leaves the fewest to open, and `dev` and
+`main` are taken as passed without asking: after a red `dev`, GitHub's run opens the broken story again, a session's may
+not, so look at `dev`'s own check before building on it. No such base (a shallow clone,
 history written again, git that cannot say): every story. The tier prints which stories it opens and why, since which
 commit, and names the ones it does not; `--since all` opens every one. A new story needs no line in any list.
 The opening tests are every `packages/<key>/src/test-opening.mjs`, known by that name.
