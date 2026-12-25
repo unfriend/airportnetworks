@@ -733,6 +733,7 @@ if (WRITE_STATES) {
   for (const [key, st] of Object.entries(statesNow)) {
     if (!st.why) continue;   // (the same version: kept, changed or not; a change is the check's failure above)
     if (st.rec && typeof st.rec.v === 'number' && st.v < st.rec.v) continue;   // (a version that fell: never written)
+    fs.mkdirSync(path.dirname(stateRec(key)), { recursive: true });
     fs.writeFileSync(stateRec(key), JSON.stringify({ about: STATE_ABOUT, v: st.v, shape: st.shape }, null, 1) + '\n');
     console.log(`wrote packages/${key}/src/${STATE_FILE} (${st.why}, v ${st.v})`); wrote++;
   }

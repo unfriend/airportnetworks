@@ -153,6 +153,10 @@ for (const [key, extra, set, data, gone] of [['trialn', ['--title', 'Trial netwo
   ok(key !== 'trialn' || sj.title === 'Trial network', `${key}: --title is story.json's title`, sj.title);
   for (const f of ['README.md', 'src/README.md', 'src/build.mjs', 'src/timeline.json', 'src/engine/e3_story.js', 'src/engine/e4_explore.js', 'src/sets/data.js', `src/sets/${set}.js`, 'src/test-data.mjs', 'main.js'])
     ok(fs.existsSync(path.join(pkg, f)), `${key}: ${f} is there`);
+  // (as written, a new story's engine files are its template's, the //#extend ones among them; its author adds to them from
+  // here on: tools/engine/test-extend.mjs holds what a story extends to what it needs)
+  const tplE = path.join(here, ['template', ...extra.filter(a => a !== '--set' && a !== '--title' && a.startsWith('--')).map(a => a.slice(2))].join('-'), 'engine'), engOf = d => fs.readdirSync(d).sort().map(f => `${f}${/^\/\/#extend.*/.exec(fs.readFileSync(path.join(d, f), 'utf8')) || ''}`).join(' ');
+  ok(engOf(path.join(src, 'engine')) === engOf(tplE), `${key}: its engine files are its template's, extended alike`, `${engOf(path.join(src, 'engine'))} (template: ${engOf(tplE)})`);
   ok(!fs.existsSync(path.join(src, 'sets', gone + '.js')) && !fs.existsSync(path.join(src, 'minis.js')), `${key}: no example set (sets/${gone}.js) and no minis.js left to delete`);
   // (S1: "cell" is also the cell story's subject, in its words and comments: only where the code names the set)
   const goneRe = key === 'cellx' ? /'cell'|"cell"|\bcell_|SETS\.cell\b|sets\/cell\.js|\{ cell: \{|scene\.cell\b|YOURKEY/

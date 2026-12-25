@@ -13,7 +13,10 @@
 //     tools/engine/uses.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
 //     index.json; a change to a package's files needs no new VERSION and, since 4 December 2026, no run of
 //     tools/release.mjs: version.json holds no package; docs/agents/packages.md), then the checks (the build's, the
-//     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed); and each
+//     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed), then the
+//     record of its shared state's shape (src/state-shape.json, which the push tier asks of every story: written where there
+//     is none, or its COLLAB_V rose, or it is still a draft; tools/spec/contract.mjs --write-states; without Playwright a
+//     missing one stops the run, saying how to get it); and each
 //     story that reads its sources is proved too (17 December 2026, plan row IR: tools/engine/readers.mjs): its own tests,
 //     and check.mjs --load where Playwright is installed; the readers with no test of their own are named, and a story
 //     holding a copy by hand of one of its files is a warning (tools/engine/copies.mjs);
@@ -156,7 +159,7 @@ say(!fetched.ok ? 'Not compared with GitHub: whether its dev has moved on is not
 const changedHere = () => new Set(status().map(x => x.f).concat(unsent));
 const touched = f => changedHere().has(f);
 const saved = new Map();   // (for --dry: every file this command may write, as it was)
-for (const f of [P + 'main.js', P + 'minis.js', P + 'src/shape.json', ...GEN]) saved.set(f, readBuf(f));
+for (const f of [P + 'main.js', P + 'minis.js', P + 'src/shape.json', P + 'src/state-shape.json', ...GEN]) saved.set(f, readBuf(f));
 const VERSION = () => (/const VERSION = '([^']+)'/.exec(fs.readFileSync(abs('sw.js'), 'utf8')) || [])[1] || '';
 
 async function playwright() {
@@ -202,6 +205,13 @@ async function buildAndCheck(full, rebuild = []) {
     const pw = await playwright();
     if (!pw) say('(Playwright with Chromium is not installed here: the story is not opened headless; the rules are checked without it.)');
     if (!node('tools/packages/check.mjs', [P, ...(pw ? ['--load'] : [])]).ok) stop(`tools/packages/check.mjs found a problem with your story (the FAIL lines above).`);
+    step('The record of its shared state');
+    if (pw) {
+      if (!node('tools/spec/contract.mjs', ['--write-states', '--packages', key]).ok) stop('the story\'s contract check failed (the line above says what to change); the push tier would refuse it too.');
+    } else if (!exists(P + 'src/state-shape.json')) {
+      stop(`${P}src/state-shape.json is missing: the push tier asks it of every story, and only a browser can write it.`,
+        `Install Playwright (tools/packages/AUTHORING.md, "A first story in five commands") and run this again, or ask the maintainer to run\n  node tools/spec/contract.mjs --write-states --packages ${key}`);
+    } else say(`(Playwright is not installed here: ${P}src/state-shape.json is not compared with the story.)`);
     // (IR: the stories that read this one's sources, proved as well as built: their own tests, and each opened headless)
     const rk = readerList.filter(r => r.pkg).map(r => r.pkg);
     if (rk.length) {

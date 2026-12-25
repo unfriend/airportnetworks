@@ -459,4 +459,4 @@ ${A.includes('--build') ? '' : `  node ${rel(path.join(pkg, 'src', 'build.mjs'))
   node tools/packages/check.mjs ${rel(pkg)} --load
   ${NETT ? `node tools/packages/check.mjs packages/${key} --load --shots <dir>   (pictures; shot.mjs cannot draw a network set alone)` : `node tools/engine/shot.mjs ${key} ${set} --t 3${ROOT === APP ? '' : '   (shot.mjs reads packages/ of the app\'s own folder)'}`}
   node relay/server.mjs --static . --watch --build, then http://localhost:8787/#${key}
-and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);
+${ROOT === APP ? `  node tools/packages/publish.mjs ${key} "<what changed>" --dry   (last: every check a push asks of the story; writes src/state-shape.json, commit it)\n` : ''}and write the fields that say FILL IN in story.json and README.md (check.mjs warns while one does)`);

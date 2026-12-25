@@ -64,9 +64,11 @@ node tools/packages/publish.mjs mystory "A first story" --dry         # 5. publi
    paints the headset's panel on every tab, and fails on any error. It needs Playwright (below).
 4. **Look.** The relay serves the app and builds your story again each time you save a file in `src/`; the open page
    takes the new build by itself. Add `--lan` and open the address it prints in a headset's browser on the same Wi-Fi.
-5. **Publish.** `--dry` does everything but the commit and the push, and puts back what it wrote. Without it, a minute or
-   two later the story is on the test site, `https://stories.lab.lbi-netmed.com/#mystory`. A change to a package needs
-   no release of the app.
+5. **Publish.** `--dry` does everything but the commit and the push, and puts back what it wrote (a new file stays, and is
+   named). It also writes `src/state-shape.json`, the record of what your story shares in a room, which every push is
+   checked against: keep it, it is committed with the story (section 6). Without `--dry`, a minute or two later the story
+   is on the test site, `https://stories.lab.lbi-netmed.com/#mystory`. A change to a package needs no release of the app,
+   and no file outside the story's folder but the index: no list anywhere has to be told of a new story.
 
 Playwright, for `check.mjs --load` and the pictures: Node must find it from the repository's folder. Install it there
 once (`npm i --no-save playwright`, then `npx playwright install chromium`), or link a global copy (git ignores the
@@ -1196,7 +1198,8 @@ The rules:
 - Every story, with `XDEF` or without, also has `src/state-shape.json`: the keys and value types of its `state()` as
   the page reads it when the story opens and in explore mode, under its version (commit it; like `src/shape.json` it
   reaches no device). `node tools/spec/contract.mjs` (in the push tier) fails a changed shape under the same `COLLAB_V`;
-  raise it, then `node tools/spec/contract.mjs --write-states` writes the new record (a new story's first record too;
+  raise it, then `publish.mjs` writes the new record (a new story's first one too; by hand:
+  `node tools/spec/contract.mjs --write-states --packages <key>`, which needs Playwright;
   while the story is a draft, hidden or `"draft": true` in `src/shape.json`, it writes a new shape under the same
   version).
 - Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
@@ -1505,7 +1508,8 @@ node tools/packages/publish.mjs <key> "<what changed, one sentence>" [--test "<w
 
 In order, it stops with a plain sentence at the first problem: it refuses when you are not on `dev` or files outside
 `packages/<key>/` are changed; fetches `dev`; builds your package (and its miniatures, and any build that reads your
-sources); runs your `src/test-*.mjs`, `node --check`, the scan and the checks; says when the spoken words changed since
+sources); runs your `src/test-*.mjs`, `node --check`, the scan and the checks; writes `src/state-shape.json` where it is
+missing; says when the spoken words changed since
 the recording; commits, merges GitHub's `dev` if it moved on, and pushes. It prints the test site's address,
 `https://stories.lab.lbi-netmed.com/#<key>`. `--dry` does everything but the commit and the push, and puts back what it
 wrote. It never deletes, never forces and never rewrites history.

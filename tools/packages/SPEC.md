@@ -409,15 +409,15 @@ row 7, plan row MR2). *Every story* is returned by every package (the engine's `
 stories (the studio) return the same members and some of the optional ones (`docs/agents/shell.md`, "Pages that are not
 stories: the contract").
 
-`node tools/spec/contract.mjs` (its check `stories`, in the push tier) opens every package in `packages/index.json` on
-the page as served and holds each one's return, `collab` and `info` to this table: a member of *every story* missing, a
+`node tools/spec/contract.mjs` (its check `stories`; `--packages <key,key>` those alone; in the push tier the stories a
+change reaches) opens every package in `packages/index.json`, a hidden one too, on the page as served and holds each one's return, `collab` and `info` to this table: a member of *every story* missing, a
 member of another type, or a member in no row fails (add its row, with who reads it, or drop it). The same pass reads
 `collab.state()` as the story opens and again in explore mode and compares its shape (keys and value types, not values;
 `null` matches any type) with the story's record, `src/state-shape.json` (out of the package's fingerprint, as
 `src/shape.json`): a shape that changed under the same state version (`v`, its `COLLAB_V`; none is 0) fails, since a
 room's copies of two shapes under one version would apply each other's state. Raise `COLLAB_V` (add it at 1 where the
-story has none), then `node tools/spec/contract.mjs --write-states` writes the new record; it writes a missing record
-too, and never one whose shape changed under the same version. The stories at version 0 (`STATE_V0` in
+story has none), then `node tools/spec/contract.mjs --write-states --packages <key>` writes the new record (`publish.mjs` runs it); it
+writes a missing record too, and never one whose shape changed under the same version. The stories at version 0 (`STATE_V0` in
 `tools/packages/check.mjs`) are recorded the same way, at `v` 0.
 
 What the pass does not see (the review of row 7):

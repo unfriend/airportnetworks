@@ -9,6 +9,7 @@
 // A story in more than one language (it lists them in LANGS and switches with setLang(l, false), as the pass story
 // does) is read in each, and every stretch takes the reading time of its longer text.
 // Usage: serve the folder, then node tools/pace.mjs http://127.0.0.1:8123/ [--write] [story keys]
+//   without keys every story on a set of cards; a hidden one (new.mjs writes a new story so) by its key; an unknown key: exit 1
 //   prints the tables; --write puts them into the sources (packages/<story>/src/engine/e3_story.js: every story since
 //   December 2026, airports, proteins and spatial among them; never a built main.js; a story whose src/timeline.json holds
 //   its narration, as data there: tools/engine/SPEC.md, "The narration as data") and rebuilds the stories. Run it again after a story's text
@@ -22,14 +23,15 @@ import { read as readTimeline, narrationWrite } from './engine/timeline.mjs';
 import { launch } from './lib/browser.mjs';
 const args = process.argv.slice(2), write = args.includes('--write');
 const base = args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8123/';
-const only = args.filter(a => !a.startsWith('-') && !/^https?:/.test(a));
+const only = args.filter(a => !a.startsWith('-') && !/^https?:/.test(a)).flatMap(a => a.split(',')).map(k => k.trim()).filter(Boolean);   // (with spaces or commas between)
 const PACE = 2.1, SLOW = 1.1, FADE = 0.6; // the airports' words a second; the least a stretch slows down; a line's fade-in
 const browser = await launch('soft');
 const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
 await page.goto(base + 'index.html');
 await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list && (!HOST.packages || HOST.packages.state().read), null, { timeout: 30000 });
-const list = (await page.evaluate(() => HOST.stories().map(s => s.key)))   // both sets of cards
-  .filter(k => !only.length || only.includes(k));
+const { cards, all } = await page.evaluate(() => ({ cards: HOST.stories().map(s => s.key), all: HOST.packages.all().map(s => s.key) }));   // (both sets of cards; every package, a hidden one too)
+const list = !only.length ? cards : [...new Set(cards.concat(all))].filter(k => only.includes(k)), unknown = only.filter(k => !list.includes(k));
+if (unknown.length) { console.log(`unknown keys: ${unknown.join(', ')} (not in packages/index.json as served: node tools/packages/scan.mjs after a new story). Nothing written`); await browser.close(); process.exit(1); }
 // (where each story's recording and story text are: tools/stories.mjs, a story package's in its folder)
 const STORIES = stories(), storyAt = k => STORIES.get(k) || { narration: () => `packages/${k}/audio/narration.mp3`, src: null, file: `packages/${k}/main.js` };
 const fileOf = k => storyAt(k).narration();

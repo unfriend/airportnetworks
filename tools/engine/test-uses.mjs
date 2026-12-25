@@ -10,8 +10,9 @@
 // - the table: uses.mjs's usesTable on the made-up app, reaches() (a change to the taken file reaches the taker, a change to
 //   the taker's own source the taker, a file nobody reads nobody), handReads() (a build that reads another story's file by
 //   hand is named; a comment that names one is not);
-// - the real app: every build's --uses runs, lbi's body.js reaches lbi, micro, ovary, pet, topo and zoom (the stories
-//   AGENTS.md's hand list named before), and no build reads another story's file by hand;
+// - the real app, no story named (25 December 2026; two lists of takers by hand until then): every build's --uses runs;
+//   every set a build's code names ('<key>/<set>') reaches that story, and every taker the table gives names the giver in
+//   its build; no build reads another story's file by hand;
 // - (the fix round) a file taken both whole and cut is recorded once each way; all.mjs and uses.mjs --of refuse a file that
 //   is not there (a misspelt package key).
 import fs from 'fs';
@@ -110,8 +111,18 @@ ok(H.length === 1 && H[0].key === 'taker' && H[0].line > 0 && /'packages', 'give
 // ---- the real app
 const R = await usesTable(ROOT);
 ok(!R.errors.length, 'every real build\'s --uses runs', JSON.stringify(R.errors));
-ok(JSON.stringify(reaches(R.table, 'packages/lbi/src/sets/body.js')) === JSON.stringify(['lbi', 'micro', 'ovary', 'pet', 'topo', 'zoom']), 'lbi\'s body.js reaches lbi, micro, ovary, pet, topo and zoom', reaches(R.table, 'packages/lbi/src/sets/body.js').join(' '));
-ok(JSON.stringify(reaches(R.table, 'packages/airports/src/sets/model.js')) === JSON.stringify(['airports', 'airports3d', 'infection', 'pass']), 'airports\' model.js reaches airports, the living globe, the stowaway and the pass story (the exposome takes the shared globe since 7 December 2026)', reaches(R.table, 'packages/airports/src/sets/model.js').join(' '));
+// (the builds' own words beside the table: build.mjs and the scripts beside it, comments out, then each '<key>/<set>' that is
+// another story's set. A build may name one it pastes only when asked (dive3's): not taken, and its lines not in main.js)
+const codeOf = k => fs.readdirSync(path.join(ROOT, 'packages', k, 'src')).filter(f => f.endsWith('.mjs') && !f.startsWith('test-')).map(f => fs.readFileSync(path.join(ROOT, 'packages', k, 'src', f), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
+const BUILDS = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'build.mjs'))), CODE = new Map(BUILDS.map(k => [k, codeOf(k)]));
+const named = BUILDS.flatMap(k => [...new Set([...CODE.get(k).matchAll(/'([a-z][a-z0-9-]*)\/([A-Za-z0-9_]+)'/g)].filter(m => m[1] !== k).map(m => `packages/${m[1]}/src/sets/${m[2]}.js`))].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => [k, f]));
+const longest = f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l) && l.length < 4000).sort((a, b) => b.length - a.length)[0].trim();
+const pasted = (k, f) => fs.readFileSync(path.join(ROOT, 'packages', k, 'main.js'), 'utf8').includes(longest(f));
+const missed = named.filter(([k, f]) => !reaches(R.table, f).includes(k) && pasted(k, f) || !reaches(R.table, f).includes(f.split('/')[1])).map(([k, f]) => `${f} does not reach ${k}`);
+const both = named.filter(([k, f]) => reaches(R.table, f).includes(k));
+ok(both.length > 0 && both.some(([k, f]) => pasted(k, f)) && !missed.length, `every set of another story that a real build names and pastes reaches both (${both.length} of ${named.length} named)`, missed.join(' | '));
+const strange = Object.entries(R.table).flatMap(([k, L]) => L.filter(u => !new RegExp(`['"/]${u.key}['"/]`).test(CODE.get(k) || '')).map(u => `${k}: ${u.rel}`));
+ok(!strange.length, 'every taker the table gives names the giver in its build', strange.join(' | '));
 ok(handReads(ROOT).length === 0, 'no real build reads another story\'s file by hand', JSON.stringify(handReads(ROOT)));
 // (the fix round) a file that is not there, a misspelt package key: refused by all.mjs and uses.mjs --of, exit 1
 for (const [tool, args] of [['all.mjs', ['--check']], ['uses.mjs', ['--of']]]) {
