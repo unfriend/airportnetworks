@@ -68,6 +68,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   fetched by `HOST.mods` (`globeLand`) beside `engine.js` only for a story whose `//#use` lines name it (airports, pass,
   the exposome), its parts then joined to `HOST.engine.parts`; in `sw.js` `SHELL`, the relay's `APP_FILES` and
   `SHELL_FILES` and the shell's id. `tools/engine/SPEC.md`, "The land, a file of its own".
+- `film-layer.js` - the film stories' shared layer (25 December 2026, `HOST.filmLayer`): the parts `CARD`, `TURN`, `MODELS`,
+  `LENS` (`tools/engine/e1_head.js`), `loadTurns`, `loadSend` and `loadFilm` (`e7_app.js`), kept out of `engine.js` and
+  packed as the land is (`node tools/engine/pack.mjs`; never edit it by hand); fetched by `HOST.mods` (`filmLayer`) only
+  for a story whose `//#use` lines name one (exposome3d, future, infection, muscle, soil3d; ovary3d the lens).
+  `tools/engine/SPEC.md`, "The film layer".
 - `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
   `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
   one function; `--check`; `tools/engine/all.mjs` and `release.mjs --check` run it), `README.md`.
@@ -536,7 +541,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   builds a change to that file reaches), `late.mjs` (v276: `assemble()`,
   which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
   writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools; 7 December 2026: `AWAY`, the parts
-  kept out of `engine.js`, written into `globe-land.js`, `awayFor()`), `story.mjs` (the first batch:
+  kept out of `engine.js`, written into `globe-land.js` and `film-layer.js`, `awayFor()`), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
   `--check` with the proof, `--full`; step 15: `sets` a list, another story's set as `'<key>/<set>'`, `use()` and
   `useFile()` for a build that wraps or cuts one, `--uses` prints what it takes; slice P1-4: `--sets`, the set program `setProgram()` for the set harness, with

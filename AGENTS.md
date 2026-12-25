@@ -76,7 +76,7 @@ A line a part; every file and folder is in `docs/agents/layout.md`.
   `node tools/packages/scan.mjs` (`docs/agents/packages.md`).
 - `stories/` - `list.js` (`STORY_EXTRA`: a page's `room` too) and the studio's three built files, from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`), built from `tools/home/` (`shell.md`).
-- `engine.js`, `globe-land.js` - the engine in the shell (`HOST.engine`): the shared parts a story is put together
+- `engine.js`, `globe-land.js`, `film-layer.js` - the engine in the shell (`HOST.engine`): the shared parts a story is put together
   with when it opens, packed by `node tools/engine/pack.mjs` (`shell.md`, "Stories put together when they open").
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu (`shared-rooms.md`); built
   from `tools/shell/shared/`; its units: `tools/shell/units.json`.
