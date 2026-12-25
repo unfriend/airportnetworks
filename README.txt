@@ -116,6 +116,9 @@ picture new:
   - The stowaway: how flu travels, one virus followed from the world's airline
      network into a cell and out again, and where its way can be cut; synthetic
      voice (packages/infection/main.js)
+  - The one that got away: Holding on to nitrogen remade, one grain of
+     fertiliser followed through a wheat field's soil; synthetic voice
+     (packages/soil3d/main.js)
   - Faster than the shark: Pass it on remade, how a message passes in a school
      of fish, between airports and in your skin; English and German
      (packages/pass3d/main.js)
@@ -1318,6 +1321,7 @@ packages/pass3d/src/ (sources of Faster than the shark, built the same way),
 packages/ovary3d/src/ (sources of The living ovary, built the same way),
 packages/exposome3d/src/ (sources of One ordinary morning, built the same way),
 packages/infection/src/ (sources of The stowaway; its words, voice lengths and way in score.mjs, then build.mjs),
+packages/soil3d/src/ (sources of The one that got away, built as The stowaway is),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

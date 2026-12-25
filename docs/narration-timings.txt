@@ -218,3 +218,7 @@ In the recording its chapters start at 0:00, 0:52, 1:31, 2:16, 3:01, 3:43, 4:23,
 The stowaway (#infection, a story package) has packages/infection/audio/narration.mp3, a synthetic voice (Kokoro).
 In the recording its chapters start at 0:00, 0:31, 1:27, 1:53, 2:21, 2:49, 3:30, 4:02, 4:45, 5:32 and 6:02, ending at
 7:03; its words and lengths are in packages/infection/src/score.mjs (then node packages/infection/src/build.mjs).
+
+The one that got away (#soil3d, a story package) has packages/soil3d/audio/narration.mp3, a synthetic voice (Kokoro).
+In the recording its chapters start at 0:00, 0:24, 1:07, 1:49, 2:19, 2:57, 3:49 and 4:40, ending at 5:14; its words and
+lengths are in packages/soil3d/src/score.mjs (then node packages/soil3d/src/build.mjs).
