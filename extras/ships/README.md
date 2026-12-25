@@ -12,7 +12,9 @@ module `ships.js` (`HOST.ships`, `HOST.mods`) and its sounds were in `sfx.js`.
   sounds, run before `ships.js`), this file. In a page its api is `HOST.extras.get('ships')` (null until it has come).
 
 - **Launch and land.** The right stick clicked twice within 0.4 s (`sticks` in `shared.js` hands the control `stick2` to
-  the extra that claims it, `HOST.extras.press`, here its `input('stick2')`; the left stick's double click is moving with
+  the extra that claims it, `HOST.extras.press`, here its `input('stick2')`; where another extra claims it too, v405, the
+  double click opens the slot's chooser and the ship's plate there launches or lands it, by its `start` and `toggle`: "Its
+  miniature" below; the notices' and the row's words follow, `X.how()`; the left stick's double click is moving with
   the sticks, a single click of either and both at once the menu as before), or the menu's *Spaceship: launch* / *land* row
   (Settings, under Moving with the sticks: the slot's row for its `menu()`, id `extra:ships`); landed again the same way, by the menu's
   Exit and by the session's end. Only in an immersive session (VR or AR) with a tracked controller with a gamepad as the
@@ -34,6 +36,13 @@ module `ships.js` (`HOST.ships`, `HOST.mods`) and its sounds were in `sfx.js`.
   turns right about the vertical (full: 140 degrees a second, round as often as you like), pushed forward (away from you,
   `axes[3]` -1) it dives and pulled back it climbs (full: 60 degrees, the flight pitch eased with 0.25 s; no loops: the owner's rule), as a flight simulator's stick; released, level flight. The ship banks into its turns (up to 50 degrees, eased), which does not change its path. How the controller is held, tilted or pointed counts for nothing (an old Steering setting, `xrShipSteer`, is removed from `localStorage` as `ships.js` loads). The studio's VR goggles (`flight.js`) use the same numbers, a copy of their own.
   The launch notice and the Spaceship row's note say how (`steerWords()`).
+- **Beside another extra** (v405). While the slot's chooser is up (`X.choosing()`) the ship takes its controller as at rest and
+  flies straight on. A trigger or A still down from choosing it, or from before the launch, does nothing until it is let
+  go (`S.hush`). Swapped for another (`stop('switch')`), it lands without its own notice.
+- **Its miniature** on the chooser's plate (`card()`): the ship's own model in the pilot's colour, about half as large, flying
+  a tight banked circle over the stand with its engine's flame (`JET_V`); picked, it flies faster, its flame grows, the air
+  streaks past it (`WIND_V`) and it rolls over once. Three draws, moved by two uniforms and one group's pose: nothing
+  allocated a frame.
 - **Speed** (`FLY`): always forward at 1.2 m/s; the right grip (`buttons[1].value`) brakes, below 0.9 to 1.2 x (1 - 0.8 g),
   from 0.9 slowly backwards (-0.5 m/s); at most 2.5 m/s2. A (`buttons[4]`, its rising edge, read from the controller it holds each frame; the control `a` its `extra.json`
   claims, so no other extra and no story reads it) boosts when its meter is full: 3.2 m/s at once for 0.8 s, then it recharges for 4 s; braking ends

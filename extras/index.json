@@ -2,6 +2,34 @@
   "api": 1,
   "extras": [
     {
+      "key": "ships",
+      "api": 1,
+      "title": "Spaceships",
+      "desc": "A little spaceship for each person in a headset, flown with the right stick in the room's own space and seen by everyone in a shared room: shoot, shield, boost, pickups and drones. Launched from the headset menu or by clicking the right stick twice; A boosts.",
+      "entry": "ships.js",
+      "sounds": "sounds.js",
+      "needs": 373,
+      "load": "xr",
+      "controls": [
+        "stick2",
+        "a"
+      ],
+      "menu": {
+        "label": "Spaceship",
+        "note": "A little ship flown with your right stick, seen by everyone here. Or click the right stick twice."
+      },
+      "room": true,
+      "version": "1",
+      "authors": "The app's own (from v132)",
+      "fp": "6be3b72b9004581c",
+      "bytes": 102261,
+      "files": {
+        "extra.json": "2ee39b697ab177d4",
+        "ships.js": "d2290c3f43f385dc",
+        "sounds.js": "668f1d3bad86bb7a"
+      }
+    },
+    {
       "key": "bench",
       "api": 1,
       "title": "Headset bench",
@@ -57,34 +85,6 @@
       }
     },
     {
-      "key": "ships",
-      "api": 1,
-      "title": "Spaceships",
-      "desc": "A little spaceship for each person in a headset, flown with the right stick in the room's own space and seen by everyone in a shared room: shoot, shield, boost, pickups and drones. Launched from the headset menu or by clicking the right stick twice; A boosts.",
-      "entry": "ships.js",
-      "sounds": "sounds.js",
-      "needs": 373,
-      "load": "xr",
-      "controls": [
-        "stick2",
-        "a"
-      ],
-      "menu": {
-        "label": "Spaceship",
-        "note": "A little ship flown with your right stick, seen by everyone here. Or click the right stick twice."
-      },
-      "room": true,
-      "version": "1",
-      "authors": "The app's own (from v132)",
-      "fp": "92e3269b78495212",
-      "bytes": 95412,
-      "files": {
-        "extra.json": "2ee39b697ab177d4",
-        "ships.js": "ba5ca29bb1e06bf5",
-        "sounds.js": "668f1d3bad86bb7a"
-      }
-    },
-    {
       "key": "takes",
       "api": 1,
       "title": "Takes",
@@ -101,6 +101,38 @@
       "files": {
         "extra.json": "7000e5ef5835649c",
         "takes.js": "ae18a67ec75b6112"
+      }
+    },
+    {
+      "key": "cat",
+      "api": 1,
+      "title": "Cat",
+      "desc": "A cat for the room you are in: walk it with the right stick, A jumps, B meows. Left alone it follows you, sits and washes, sleeps, and plays with its ball of wool. Everyone in a shared room sees it.",
+      "entry": "cat.js",
+      "sounds": "sounds.js",
+      "needs": 405,
+      "load": "xr",
+      "controls": [
+        "stick2",
+        "a",
+        "b"
+      ],
+      "menu": {
+        "label": "Cat: call it",
+        "note": "A cat for the room you are in, seen by everyone here. Right stick walks it, A jumps, B meows; leave it be and it does as it likes."
+      },
+      "room": true,
+      "version": "1",
+      "authors": "The app's own (from v405)",
+      "fp": "0b7b9a03f8130189",
+      "bytes": 1895047,
+      "files": {
+        "cat.bin": "bf030f91632ddb19",
+        "cat.js": "5bc7cafe70ff7fb2",
+        "coat.webp": "27f9099419fb284f",
+        "extra.json": "81d6f7bc7f6b4dff",
+        "fur.webp": "8ee25734c1cc39e2",
+        "sounds.js": "04640072e3244a61"
       }
     }
   ]

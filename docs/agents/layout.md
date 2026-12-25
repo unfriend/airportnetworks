@@ -214,6 +214,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (`HOST.shellLink`), called from the session's frame hook ("Takes: record and play" in shell.md). `tools/takes/make.mjs` -
   synthetic takes: `bench/takes/walk.json` (`--check`), the take `bench/probes/takes.js` plays on the headset, and with
   `--copy <scenes folder>` a copy with two takes for a test relay.
+- `chooser.js` - what the right stick's double click opens while two or more extras claim it (`HOST.chooser`, v405): a plate
+  an extra with its live miniature, loaded on demand by `HOST.mods` (`chooser`) as a headset session begins; "The chooser"
+  in `docs/agents/shell.md`.
 - `flight.js` - the VR goggles' game (`HOST.flight`, v197): a flight through the cell of *Back into the cell*, the
   shell's own, loaded on demand by `HOST.mods` (`flight`; the studio asks by its old name, `HOST.flightLoad()`, for its
   goggles); "VR goggles" in
@@ -770,7 +773,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   entry script, an optional sounds script, its `README.md`) that nothing outside it names, and `extras/index.json`
   (written by `tools/packages/scan.mjs` beside `packages/index.json`, never by hand). `extras/ships/` - the spaceships
   (v132, the shell's `ships.js` until v373): `ships.js` (the game), `sounds.js` (its eleven sounds), `README.md` (how it
-  plays, the shared set, its tests). `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/` - developer
+  plays, the shared set, its tests). `extras/cat/` - the cat (v405): `cat.js` (all of it), `sounds.js`, `cat.bin` (mesh and
+  bones), `coat.webp`, `fur.webp`, `src/` (what makes them), `test/` (`life.mjs`, `shots.mjs`, `view.html`), `README.md`.
+  `extras/notebook/`, `extras/takes/`, `extras/perfrun/` and `extras/bench/` - developer
   tools (`dev: true`, since the developer tools as folders, plan row MR, row 10, steps 3, 4 and 6): the developer notebook
   (`global: "notes"`; its key is not `notes`, since `sw.js` never caches a path holding `/notes/`, the notes page's), the
   takes, the performance run and the headset bench, listed above. Kept like the packages: the service worker's `networks-packages` cache (each listed

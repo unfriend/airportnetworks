@@ -616,8 +616,8 @@ block('developer mode', async () => {
     if (!n0.navShown || n0.older !== true || n0.newer !== false || n0.pos !== `${short(file.version)} · 1 of ${N}` || !n0.got) bad.push('the newest release\'s card: ' + JSON.stringify(n0));
     await dp.click('#devOlder');
     await dp.waitForFunction(v => !HOST.dev.busy() && new RegExp(v).test(document.getElementById('devTitle').textContent), short(idx.versions[1]), { timeout: 15000 });
-    const f1 = await rel(idx.versions[1]), n1 = await nav(), c1 = await card();
-    if (n1.got || !n1.newer || !n1.older || n1.pos !== `${short(idx.versions[1])} · 2 of ${N}` || n1.date !== f1.date || c1.lists.new.join('|') !== f1.new.join('|')) bad.push('Older: ' + JSON.stringify([n1, f1.date]));
+    const f1 = await rel(idx.versions[1]), n1 = await nav(), c1 = await card();   // (the card keeps 500 characters a line: v404's first has 515)
+    if (n1.got || !n1.newer || !n1.older || n1.pos !== `${short(idx.versions[1])} · 2 of ${N}` || n1.date !== f1.date || c1.lists.new.join('|') !== f1.new.map(x => x.slice(0, 500)).join('|')) bad.push('Older: ' + JSON.stringify([n1, f1.date]));
     // (every release in the index reachable: the page kept only the newest 200 until M1, so from v327 the oldest was not,
     // and the wait below timed out)
     const nv = await dp.evaluate(() => HOST.dev.versions().length);

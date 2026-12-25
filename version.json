@@ -1,17 +1,17 @@
 {
   "app": "networks",
-  "version": "networks-v404",
+  "version": "networks-v405",
   "format": "networks-80",
   "shell": {
-    "n": 404,
-    "id": "83de0cc54d438bc5"
+    "n": 405,
+    "id": "6111444f1e209a99"
   },
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "a91ae7f6f0b4e4b0",
-      "needs": 402,
-      "build": "904e9abcb377ce9d"
+      "fp": "dec117c4f23beef1",
+      "needs": 405,
+      "build": "eaa5d69d1289ec2e"
     }
   }
 }

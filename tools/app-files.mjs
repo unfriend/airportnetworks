@@ -40,6 +40,7 @@ export const FILES = [
   { file: 'ik.js', cache: true, kind: 'app', shell: 18, scan: true, role: ['the mannequin\'s arms and legs (<code>makeIK</code>)', 'by <code>shared.js</code>, when people\'s bodies are shown'] },
   { file: 'bodies.js', cache: true, kind: 'app', shell: 19, scan: true, role: ['people\'s bodies in a room (<code>HOST.bodies</code>)', 'by <code>shared.js</code>, after <code>ik.js</code>'] },
   { file: 'flight.js', cache: true, kind: 'app', shell: 20, scan: true, role: ['the VR goggles\' game (<code>HOST.flight</code>)', 'by a page that offers the goggles (the studio)'] },
+  { file: 'chooser.js', cache: true, kind: 'app', shell: 21, scan: true, role: ['what the right stick\'s double click opens where two or more extras claim it (<code>HOST.chooser</code>)', 'as a headset session begins, by the extras\' slot'] },
   { file: 'proteins.html', cache: true, kind: 'app', role: ['old links: a redirect to the story', 'only by an old link'] },   // (with spatial.html: one row on the architecture page)
   { file: 'spatial.html', cache: true, kind: 'app' },
   { stories: true, cache: true, kind: 'app', scan: true, roles: {
@@ -97,6 +98,7 @@ export const MODULES = [
   { key: 'engine', file: 'engine.js', dev: false },   // (the engine in the shell, v276: a story whose index entry says engine)
   { key: 'globeLand', file: 'globe-land.js', dev: false, needs: ['engine'] },   // (parts kept out of engine.js: fetched beside it, joined to its parts)
   { key: 'flight', file: 'flight.js', dev: false },   // (the VR goggles' game, v197: a page that offers goggles, the studio, by HOST.flightLoad)
+  { key: 'chooser', file: 'chooser.js', link: 'shellLink', dev: false },   // (which extra the right stick's double click brings out, v405: the extras' slot, as a headset session begins with two to choose from)
   { key: 'ik', file: 'ik.js', makes: 'makeIK', dev: false },   // (the mannequin's arms and legs: a global function, not a HOST member)
   { key: 'bodies', file: 'bodies.js', after: ['ik'], dev: false },   // (people's bodies, v164: shared.js, as a body is first wanted, or a story's HOST.needBodies)
   { key: 'out', file: 'output.js', dev: false },   // (the output page, v161: shared.js, as output starts)

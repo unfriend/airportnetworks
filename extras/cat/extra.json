@@ -1,0 +1,15 @@
+{
+  "key": "cat",
+  "api": 1,
+  "title": "Cat",
+  "desc": "A cat for the room you are in: walk it with the right stick, A jumps, B meows. Left alone it follows you, sits and washes, sleeps, and plays with its ball of wool. Everyone in a shared room sees it.",
+  "entry": "cat.js",
+  "sounds": "sounds.js",
+  "needs": 405,
+  "load": "xr",
+  "controls": ["stick2", "a", "b"],
+  "menu": { "label": "Cat: call it", "note": "A cat for the room you are in, seen by everyone here. Right stick walks it, A jumps, B meows; leave it be and it does as it likes." },
+  "room": true,
+  "version": "1",
+  "authors": "The app's own (from v405)"
+}

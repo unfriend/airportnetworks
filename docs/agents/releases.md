@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (7.6 KB)
-- 119: Rebuilding dependants (3.6 KB)
-- 154: The logbook and the md files (2.4 KB)
-- 178: Vendoring: the three tiers (2.9 KB)
-- 209: Files a build rewrites (1.6 KB)
-- 227: Git steps (3.6 KB)
+- 71: Built files (8.0 KB)
+- 120: Rebuilding dependants (3.6 KB)
+- 155: The logbook and the md files (2.4 KB)
+- 179: Vendoring: the three tiers (2.9 KB)
+- 210: Files a build rewrites (1.6 KB)
+- 228: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -91,6 +91,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `home` |
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) | `studio` |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) | `lowpoly` |
+| `extras/cat/cat.bin`, `coat.webp`, `fur.webp`; `extras/cat/sounds.js`'s recordings (between its two marks) | `extras/cat/src/` (`body.py`, `model.py`, `thin.py`, `coat.py`, `pack.py`; `voice.py` and two CC0 recordings, `NOTICE.md`) | `extras/cat/src/make.sh <work folder>` (Python and Blender's `bpy`, `extras/cat/README.md`), `python3 extras/cat/src/voice.py <folder>`; then `node tools/packages/scan.mjs` (no `--check`) | none |
 | the who-takes-what tables in `tools/engine/SPEC.md` | the stories' engine files | `node tools/engine/takenby.mjs` (`--check`; `tools/engine/all.mjs` runs it) | `takenby` |
 | `packages/index.json`; `extras/index.json` (v373) | `packages/*/` (the order: each `story.json`'s `order`); `extras/*/extra.json` and each extra's files | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it; `--check` names an extra whose folder is gone) | `scan` |
 | `version.json`, `whatsnew/`, `index.html`'s stamps, `tools/engine/kept-names.json`; the lists stamped from the app's files (text in files edited by hand): `sw.js` `SHELL`, `index.html`'s `HOST.mods` `FILES`, `HOW` and `MODS_FP`, `relay/api/files.mjs`'s `APP_FILES`, `APP_DIRS`, `APP_DEEP` and `SHELL_FILES` | `sw.js` `VERSION`, `whatsnew.json`, the shell's files; `tools/app-files.mjs` (and `stories/list.js` for `SHELL`'s story files) | `node tools/release.mjs` (`--check`) | `release` |

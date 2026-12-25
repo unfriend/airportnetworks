@@ -899,12 +899,20 @@ turn, steer what you carry) and moving you, also while you carry something
 others still see you where you really stand). Turned off,
 you stay where you moved to; a new session starts where you stand. A and X play
 and pause nothing (play and pause are on the story's panels and the menu's Story
-tab); A and the right stick's double click are kept for extras (v373: modules such
-as games, each a folder in extras/ that can be left out or swapped; they do
-nothing without one), and A boosts a spaceship. Spaceships (v132, an extra since
+tab); A, the right controller's B and the right stick's double click are kept for
+extras (v373: modules such as games, each a folder in extras/ that can be left out
+or swapped; they do nothing without one), and A boosts a spaceship. With more than
+one extra to bring out (v405), the right stick clicked twice asks which: a plate
+for each stands before you with a little live model of it. Move the stick left or
+right and click it once, or press A, or point at one and pull the trigger (or
+pinch). Choosing the one that is out puts it away, choosing another swaps them. B,
+the right stick clicked twice again, or nine seconds unused closes the plates.
+While they are up the story, the menu and what is out leave that controller alone.
+Spaceships (v132, an extra since
 v373 in extras/ships/, a small game over every story,
-VR or AR with a controller in your right hand): click the right stick twice (or
-Spaceship: launch on the Settings tab) and a little ship flies from your right
+VR or AR with a controller in your right hand): click the right stick twice (and
+choose it, where there is more to choose from; or Spaceship: launch on the
+Settings tab) and a little ship flies from your right
 controller. Steer it with the right stick (v133): right and left turn, forward
 dives and back climbs, as in a flight simulator (at most 60 degrees: v134's
 loops went again in v137); how you hold the controller does not matter (v132's
@@ -921,7 +929,21 @@ extra shield). In a shared room everyone in a headset sees every ship; the Share
 dialog's people list says who flies and what they destroyed. Click the right stick
 twice again to land. There is no edge (v139): the crystals, drones and
 pickups follow the flying ships about, only the floor and a 3 m ceiling hold a
-ship, and in AR it flies through real walls. Nothing of it is kept. VR goggles
+ship, and in AR it flies through real walls. Nothing of it is kept.
+The cat (v405, an extra in extras/cat/, VR or AR with a controller in your right
+hand): click the right stick twice and choose it (or Cat: call it on the Settings
+tab) and a ginger and white cat comes to you over the floor. The right stick walks
+it the way you push, as you look; further is faster, up to a run. A jumps, held
+longer it jumps higher; B meows. Leave it alone for a moment and it does as it
+likes near you: it sits and washes, yawns, scratches, naps, rubs along your legs,
+rolls over, looks about and plays with its ball of wool. Walk off and it comes
+after you. Hold a hand low and it comes to it; stroke it and it purrs. In AR, where
+the headset knows your room, it goes round a sofa, and climbs onto a table or the
+sofa by itself, or with A when it stands before it. In a shared room everyone in a
+headset sees every cat, each in a coat of its own, and the cats see each other:
+they greet nose to nose, brush past, wash one another, chase, wrestle, box and nap
+in a heap, by two or more. Choose it again, or Cat: send it
+home, and it goes. Nothing of it is kept. VR goggles
 (v197): a studio scene may hold a pair (Add, VR goggles). In a headset, with
 editing off, take them with the grip and bring them to your face: you fly a little
 ship through the cell of Back into the cell, its real proteins in their places,
@@ -1259,7 +1281,7 @@ together with when it opens; packed by node tools/engine/pack.mjs, never edited 
 home.js (the headset's Stories screen, v268, built by node tools/home/build.mjs), proteins.html and
 spatial.html (forward to the app), architecture.html (how the app fits together, drawn: a page beside the app, written
 with its figures in docs/architecture/ by node tools/docs/arch.mjs after each release), manifest.webmanifest, sw.js (offline cache), audio/,
-shared.js (shared rooms), sfx.js (sound effects; tools/sfx.html is its sound board), occlusion.js (real-world occlusion in AR), loaded when a headset session starts, extras/ (v373: modules such as games, each a folder with its extra.json, listed in extras/index.json by node tools/packages/scan.mjs and loaded when a headset session starts; extras/ships/ the spaceships; extras/notebook/, extras/takes/, extras/perfrun/ and extras/bench/ four developer tools, asked for by name: the developer notebook, notes.js, loaded with developer mode, the takes, the performance run and the headset bench; extras/README.md the contract, tools/extras/template/ a starter), flight.js (the VR goggles' flight through the cell, loaded on demand by the studio), notes/ (the developer notebook's notes page), extras/perfrun/perfrun.js (the performance run: every story and some studio scenes played and measured by themselves, and a short hands-on test; developer mode or #perfrun), peerjs.min.js (PeerJS, MIT: peer-to-peer rooms), p2p/ (a test page: do devices link
+shared.js (shared rooms), sfx.js (sound effects; tools/sfx.html is its sound board), occlusion.js (real-world occlusion in AR), loaded when a headset session starts, extras/ (v373: modules such as games, each a folder with its extra.json, listed in extras/index.json by node tools/packages/scan.mjs and loaded when a headset session starts; extras/ships/ the spaceships; extras/notebook/, extras/takes/, extras/perfrun/ and extras/bench/ four developer tools, asked for by name: the developer notebook, notes.js, loaded with developer mode, the takes, the performance run and the headset bench; extras/README.md the contract, tools/extras/template/ a starter), flight.js (the VR goggles' flight through the cell, loaded on demand by the studio), chooser.js (v405: what the right stick's double click asks where there is more than one extra to bring out), notes/ (the developer notebook's notes page), extras/perfrun/perfrun.js (the performance run: every story and some studio scenes played and measured by themselves, and a short hands-on test; developer mode or #perfrun), peerjs.min.js (PeerJS, MIT: peer-to-peer rooms), p2p/ (a test page: do devices link
 directly? Two laptops on a local network did, 29 October 2026), extras/bench/bench.js and bench/ (the headset bench: developer mode's bench mode runs tests the cloud sends; tools/bench/bench.mjs sends them, tools/bench/SPEC.md), relay/ (the shared rooms' server; with --scenes it also serves and saves the studio's scenes; with --trackers it takes the PC's Vive trackers), tools/trackers/ (the trackers' bridge for SteamVR, a fake one for tests, and the plan), docs/ (the shared rooms' plan, the handover notes; since 14 December 2026 where the work stands in docs/now.md, the plan in docs/plan.md and the headset measurements in docs/headset-runs.md, the dated pages before them frozen), HANDOVER.md (start here when taking the project over),
 AGENTS.md and CLAUDE.md (notes for AI coding agents), tools/smoke.mjs (headless test),
 tools/collab.mjs (headless test of shared rooms, peer to peer too: the runner of its rounds in tools/collab/; node relay/test.mjs tests the relay),

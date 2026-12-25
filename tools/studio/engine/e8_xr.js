@@ -858,7 +858,7 @@ function turnSmooth(ax, dt, sign) {
 const xrSelfMove = () => !!(HOST.xr && HOST.xr.walkSelf && HOST.xr.walkSelf());
 // (a controller the shell's slot gives to its holder, HOST.extras: an extra's spaceship flying holds the right one, so its
 // stick turns nothing here)
-const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src));
+const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src, 'stick'));
 // once a frame for each controller, before any carry (xrBegin), so what a hand carries is placed on the scene as it now
 // stands: true when it moved the scene
 function stickMove(c, dt) {

@@ -1,21 +1,19 @@
 {
-  "version": "networks-v404",
+  "version": "networks-v405",
   "date": "2026-12-24",
   "new": [
-    "Eleven new stories under Experiments, each one of our stories told again with every picture new: The future, remade; The living muscle (Muscle and heart); Down to the roots (Endotypes); The living body (One scan, one system); The living city (Tissue and time); The coldest map (Three qubits); One wrong letter (The mutation machine); The living tissue (The shape of tissue); The living neuron (The switch that sticks); The living cell (Back into the cell); Faster than the shark (Pass it on, in English and German).",
-    "Experiments is tidier: beside the eleven new stories it keeps The living network and All the way in 3. All the others, the starters and the studio's cards now stand behind a new card there, Earlier experiments, on the page and in the headset. Its last card goes back.",
-    "The spoken voice is off everywhere until you turn it on with Narration, a new button beside Sound in a story (on a phone the speech bubble at the foot); once on, it stays on for that device.",
-    "The address #earlier opens the earlier experiments at once, as #experiments opens the Experiments."
+    "The right stick clicked twice in a headset now asks what to bring out: the spaceship or the cat, each as a little model on its own plate. Move the stick left or right and click it once, or press A, or point and pull the trigger.",
+    "The cat comes when you call it. The right stick walks it, A jumps, B meows; stroke it and it purrs. Left alone it lives its own life near you: it washes, naps, plays with its ball of wool and climbs on the sofa. In a shared room the cats meet: they greet, wash each other, chase and wrestle.",
+    "What is out can be put away or swapped the same way: click the right stick twice, then choose. B, or the right stick clicked twice again, closes the plates."
   ],
   "test": [
-    "Stories, Experiments, Earlier experiments, and back again by the last card, on a laptop, on a phone and in the headset, by controller and by hand.",
-    "Start a story from Earlier experiments, then open Stories again: the same cards are back.",
-    "In a story on a laptop and on a phone: Sound gives the effects only, Narration the voice, and it is still on after a reload. In the headset the voice is off until you press Narration on the story's panel, also if you had it on before.",
-    "In a shared room, on a laptop or a phone: Narration in the story's bar changes only that device; the Shared dialog's Narration changes everyone's.",
-    "In a shared room: switch an earlier experiment off in developer mode, and its card is gone from every device at the circle."
+    "In VR and in AR: click the right stick twice, choose the spaceship with the stick, then again by pointing and with A. Put it away, and swap it for the other.",
+    "While the plates are up, the story behind them does nothing and nothing moves you. Left alone for nine seconds they go by themselves.",
+    "Open the headset menu while the plates are up: they go.",
+    "Call the cat, walk it about, jump on to a table with A, meow with B, then leave it alone for a few minutes and watch it. With two headsets in one room: let two cats meet."
   ],
   "untested": [
-    "How the two smaller arcs of cards look when worn, and picking their cards by hand.",
-    "The eleven new stories on a headset, except where their own notes say otherwise."
+    "How the plates look and feel when worn, their distance and size, the little models moving, and their sounds.",
+    "The cat worn: its size and place on a real floor, stroking it, climbing real furniture, its sounds, and cats meeting in a real shared room."
   ]
 }

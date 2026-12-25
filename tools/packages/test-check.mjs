@@ -55,6 +55,7 @@
 // - (the developer tools as folders, plan row MR, row 10) the scan on made-up extras: a developer tool (dev: true) listed
 //   with its global, link and needs; left out with controls, a menu row, the room, load 'xr', without needs or global, with a
 //   global the shell sets, as the second with one global, and a global or a link that is wrong or on an extra that is no tool.
+// - (v405) the scan on extras that claim the same controls: all listed, by their needs, then key; a control it does not know.
 // - (the second modularity review, row 1) in copies of exring and exhubs: check.mjs --lood, build.mjs --chek (writing
 //   nothing), build.mjs --root=<dir> (the build reads --root only as the argument after it) and publish.mjs --dyr (a copy
 //   of the tool alone, no git) exit 2, and publish.mjs takes a sentence that starts with a dash ("-5% faster", --test's
@@ -664,6 +665,13 @@ ok(!has(story('    cur = S.a_a;', { after: "const sigMainS = () => APP.tab + X.s
   ok(r.code === 1 && r.keys && !r.keys.length && /global and link are only for a developer tool/.test(r.out), 'scan: a global on an extra that is no developer tool left out', r.out);
   r = scanX({ devtry: tool({ link: 'room' }) });
   ok(r.code === 1 && r.keys && !r.keys.length && /link is wrong/.test(r.out), 'scan: a link other than shell or notes left out', r.out);
+  // (v405) several extras may claim one control, B among them; listed by their needs, then key, so a shell from before v405,
+  // which gives a control to the first listed only, comes to one it can run first
+  const game = o => Object.assign({ api: 1, title: 'A game', desc: 'An extra for the test.', entry: 'main.js', controls: ['stick2', 'a'] }, o);
+  r = scanX({ acat: game({ needs: 405, controls: ['stick2', 'a', 'b'] }), ships: game({ needs: 373 }), zoo: game(), bee: game({ needs: 373 }) });
+  ok(r.code === 0 && r.keys && r.keys.join() === 'zoo,bee,ships,acat' && r.ix.extras[3].controls.join() === 'stick2,a,b', 'scan: several extras claiming the same controls all listed, by their needs, then key', r.out);
+  r = scanX({ odd: game({ controls: ['stick2', 'x'] }) });
+  ok(r.code === 1 && r.keys && !r.keys.length, 'scan: a control that is none of stick2, a and b left out', r.out);
 }
 
 console.log(bad ? `${checks - bad} of ${checks} checks passed, ${bad} FAILED` : `${checks} of ${checks} checks passed`);

@@ -76,6 +76,7 @@
     }
     kpEnd(null);   // (a keypad waiting for a word: cancelled)
     if (on) askClose('menu');   // (the question whether to go into a circle goes when the menu opens)
+    if (on && HOST.extras && HOST.extras.choosing()) HOST.chooser.close('menu');   // (and what the right stick's double click asks)
     PNL.open = on; PNL.page = 'main'; PNL.code = ''; PNL.pass = ''; PNL.home = false; C.listing.menu = on; PNL.used = performance.now(); FLOAT.placed = false; FLOAT.pinned = false;
     if (!on && MG.src) menuPut();   // (closed while carried)
     PNL.self = on && /^(question|empty|guide|news)$/.test(why || '');   // (opened by itself, for the room: on Circles, and kept open until used; what is new on Debug)

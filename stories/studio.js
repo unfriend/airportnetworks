@@ -30578,7 +30578,7 @@ function turnSmooth(ax, dt, sign) {
   return -sign * Math.sign(ax) * MOVE.rate * k * k * dt;
 }
 const xrSelfMove = () => !!(HOST.xr && HOST.xr.walkSelf && HOST.xr.walkSelf());
-const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src));
+const extraHolds = src => !!(HOST.extras && HOST.extras.claims && HOST.extras.claims(src, 'stick'));
 function stickMove(c, dt) {
   const gp = c.src && c.g.visible && c.src.gamepad;
   if (!XR.clear || XR.stories || xrAway() || !xrSelfMove() || REC || gogOn() || !gp || !gp.axes || gp.axes.length < 4) { c.moveArm = false; return false; }
@@ -32218,7 +32218,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '904e9abcb377ce9d';
+const STUDIO_BUILD = 'eaa5d69d1289ec2e';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

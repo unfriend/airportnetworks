@@ -1,63 +1,64 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 78: The font, the story list and the cards (8.6 KB)
-- 158: Starting a story: listeners and the renderer (19.3 KB)
-  - 241: What the shell reads of a story (the declared hook) (2.9 KB)
-  - 271: Pages that are not stories: the contract (3.3 KB)
-  - 304: The headset's eyes are the shell's (v228) (4.7 KB)
-- 350: The shell's modules on demand (`HOST.mods`, v226) (10.1 KB)
-- 446: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 461: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
-  - 619: What a story states and what it hears (v277) (31.4 KB)
-- 917: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 962: Loading, and taking over a headset session (3.4 KB)
-- 996: The start screen and the address (26.5 KB)
-- 1229: Repeat and the slideshow (3.6 KB)
-- 1267: Placement in the headset (8.1 KB)
-- 1342: Settings (`HOST.settings`) (5.6 KB)
-- 1396: Labels, cards, free moving and subtitles (3.9 KB)
-- 1433: The frame rate and the refresh rate (4.6 KB)
-- 1475: Automatic quality (11.1 KB)
-- 1577: Sharp text: the modes (4.0 KB)
-- 1617: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
-- 1682: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1708: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1763: Moving with the sticks (5.4 KB)
-- 1813: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1860: The sticks while carrying (v270) (6.8 KB)
-- 1922: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 2009: Focus mode (3.4 KB)
-- 2041: Phones and tablets (`HOST.handheld`) (7.1 KB)
-- 2109: Panels per story (4.2 KB)
-- 2155: Developer mode (`HOST.dev`) (9.3 KB)
-- 2239: Two copies of three.js (TJ stage 1) (8.6 KB)
-- 2320: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
-- 2447: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
-- 2496: The two sound switches and the narration switch (4.7 KB)
-- 2551: What plays when, and the background (2.3 KB)
-- 2584: The sound board (`tools/sfx.html`) (2.3 KB)
-- 2617: Sounds inside the stories (phase 2) (4.5 KB)
-- 2658: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
-- 2717: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
-- 2781: Real-world occlusion: bias, what it hides, tests (6.1 KB)
-- 2840: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
-  - 2905: Run logs (*Record a run*) (16.1 KB)
-  - 3054: Reading notes in a headset (v148) (2.4 KB)
-- 3080: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
-- 3216: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
-  - 3519: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
-- 3594: Extras (`HOST.extras`, `extras/`, v373) (9.6 KB)
-- 3685: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
-- 3706: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
-- 3795: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 3861: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
-- 3979: Links out of the app (`HOST.link`, v297) (4.5 KB)
-- 4024: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
-- 4034: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
-- 4055: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
-- 4172: Inside a story (all sixteen follow the same pattern) (8.4 KB)
-- 4265: From CLAUDE.md (6.1 KB)
+- 79: The font, the story list and the cards (8.6 KB)
+- 159: Starting a story: listeners and the renderer (19.3 KB)
+  - 242: What the shell reads of a story (the declared hook) (2.9 KB)
+  - 272: Pages that are not stories: the contract (3.3 KB)
+  - 305: The headset's eyes are the shell's (v228) (4.7 KB)
+- 351: The shell's modules on demand (`HOST.mods`, v226) (10.2 KB)
+- 448: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 463: Stories put together when they open (the engine in the shell, v276) (48.7 KB)
+  - 621: What a story states and what it hears (v277) (31.4 KB)
+- 919: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 964: Loading, and taking over a headset session (3.4 KB)
+- 998: The start screen and the address (26.5 KB)
+- 1231: Repeat and the slideshow (3.6 KB)
+- 1269: Placement in the headset (8.1 KB)
+- 1344: Settings (`HOST.settings`) (5.6 KB)
+- 1398: Labels, cards, free moving and subtitles (3.9 KB)
+- 1435: The frame rate and the refresh rate (4.6 KB)
+- 1477: Automatic quality (11.1 KB)
+- 1579: Sharp text: the modes (4.0 KB)
+- 1619: Sharp text: the session, each frame, the menu and the panel (7.3 KB)
+- 1684: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1710: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1765: Moving with the sticks (5.4 KB)
+- 1815: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1862: The sticks while carrying (v270) (6.8 KB)
+- 1924: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 2011: Focus mode (3.4 KB)
+- 2043: Phones and tablets (`HOST.handheld`) (7.1 KB)
+- 2111: Panels per story (4.2 KB)
+- 2157: Developer mode (`HOST.dev`) (9.3 KB)
+- 2241: Two copies of three.js (TJ stage 1) (8.6 KB)
+- 2322: Sound belongs to the shell (`HOST.audio`) (12.6 KB)
+- 2449: Sound effects (`HOST.sfx`, `sfx.js`) (4.2 KB)
+- 2498: The two sound switches and the narration switch (4.7 KB)
+- 2553: What plays when, and the background (2.3 KB)
+- 2586: The sound board (`tools/sfx.html`) (2.3 KB)
+- 2619: Sounds inside the stories (phase 2) (4.5 KB)
+- 2660: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (6.3 KB)
+- 2719: Real-world occlusion: each frame, depth, room and a sleep (7.1 KB)
+- 2783: Real-world occlusion: bias, what it hides, tests (6.1 KB)
+- 2842: The developer notebook (`HOST.notes`, `extras/notebook/notes.js`) (24.9 KB)
+  - 2907: Run logs (*Record a run*) (16.1 KB)
+  - 3056: Reading notes in a headset (v148) (2.4 KB)
+- 3082: The performance run (`HOST.perfRun`, `extras/perfrun/perfrun.js`, v228) (15.2 KB)
+- 3218: The headset bench (`HOST.bench`, `extras/bench/bench.js`, v232) (41.3 KB)
+  - 3521: Rooms on the bench (v293, R1: rooms on the bench headset, `tools/bench/SPEC.md` 32) (8.1 KB)
+- 3596: Extras (`HOST.extras`, `extras/`, v373) (15.4 KB)
+  - 3699: The chooser (`HOST.chooser`, `chooser.js`, v405) (4.4 KB)
+- 3743: How modular things are (read from the code on 17 December 2026, not remeasured) (3.4 KB)
+- 3764: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.6 KB)
+- 3853: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 3919: Takes: record and play (`HOST.takes`, `extras/takes/takes.js`, v304) (12.9 KB)
+- 4037: Links out of the app (`HOST.link`, v297) (4.5 KB)
+- 4082: A page of the headset's menu (`HOST.menuPage`, v339, V2: the network viewer used outside editing) (0.9 KB)
+- 4092: The story's languages in the headset's menu (`langs`, plan row PL) (2.0 KB)
+- 4113: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (10.6 KB)
+- 4230: Inside a story (all sixteen follow the same pattern) (8.4 KB)
+- 4323: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -353,7 +354,8 @@ studio, the only one) has two halves to its contract, since the shell needs some
   spaceships are an extra now, "Extras" below; nor, since the developer tools as folders, plan row MR, row 10, step 3,
   is `notes.js` a module of the table: the notebook is a developer tool in `extras/notebook/`, loaded by the same name). `HOST.mods.load(name)` (`index.html`'s module "modules, extras and
   miniatures") fetches the file once and resolves to the module (or `null`).
-  `HOST.mods.xr()` asks for occlusion and the extras together; `HOST.mods.loaded()` names the ones that came (tests), then
+  `HOST.mods.xr()` asks for occlusion and the extras together (and, where two extras or more claim the right stick's double
+  click, for the chooser, `chooser.js`: "The chooser" below); `HOST.mods.loaded()` names the ones that came (tests), then
   each developer tool the extras' slot gave as `<global>@<its folder's fingerprint>` (`bench@82f19f40120955f6`: the bench's
   report sends this list as `mods`, and `bench.mjs status` shows the bench's in its `bench` column).
 - Of this release only (v226's review): `tools/release.mjs` stamps each file's fingerprint into `index.html`'s
@@ -1766,7 +1768,7 @@ design's fix 2, not built.
   never in `collab.state()` (`HOST.xr.walk()`, `setWalk(on)`, `xrWalk` in `localStorage`, off by default, `#walk=on|off`
   in a link; not in `HOST.xr.sig()`). Turned on and off by the left stick clicked twice within 0.4 s (`sticks` in
   `shared.js`, a notice *Moving with the sticks: on* / *off*; the right stick clicked twice is kept for the extras,
-  launching or landing a spaceship where it is here, and while one flies the right stick's press counts only at its middle: "Extras" below) or by the menu's
+  launching or landing a spaceship where it is here, or asking which of them to bring out ("The chooser" below), and while one flies the right stick's press counts only at its middle: "Extras" below) or by the menu's
   *Moving with the sticks* row (Settings, under Moving and Subtitles). Both clicks must be on the same stick: a click of
   each within 0.4 s (or both at once) counts as one click, which opens or closes the menu; a single click acts only once
   0.4 s have passed with no second click of that stick. While a spaceship flies the right stick's 30 degree turn rests
@@ -3598,7 +3600,8 @@ copying the folder (and running `node tools/packages/scan.mjs`) is the whole cha
 the planes functionality to be independent modules, like the stories they should be easy to remove or swap out without a
 lot of code changes, just removing or replacing the file should be enough"; the folder "extras/<name> since it can be
 anything not just a game"). The first is the spaceships (`extras/ships/`, its `README.md`: the game, the shared set, its
-tests), the shell's module `ships.js` until v373. The contract an extra keeps (`extra.json`, its hooks, sounds, rooms):
+tests), the shell's module `ships.js` until v373; the second the cat (`extras/cat/`, its `README.md`: a pet that the right
+stick walks, and that lives by itself near you). The contract an extra keeps (`extra.json`, its hooks, sounds, rooms):
 `extras/README.md`; a starter to copy: `tools/extras/template/`. The studio's VR goggles (`flight.js`, below) stay the
 studio's feature, not an extra; they hold the controllers through the same slot.
 
@@ -3615,14 +3618,25 @@ studio's feature, not an extra; they hold the controllers through the same slot.
   When: `HOST.mods.xr()` (a headset session asked for or
   begun, and in idle time on a headset) loads every listed extra; a control's press, the menu, the studio's goggles or
   someone's presence or effect loads the one it names.
-- **The two controls kept for extras**: the right stick clicked twice (`stick2`, `shared.js`'s `sticks`: `extraPress`) and
-  A on the right controller (`a`, its rising edge, read once a frame by the slot, never while another holds the
-  controllers). Each goes to the extra whose `extra.json` claims it (`owner(control)`; one extra a control, the first by key),
-  fetched first if it is not here (the press answered as it comes, if the session still runs; one that cannot come says
-  so in a notice, unless its files are gone); with no extra claiming one it does nothing. A's press is quiet (A is
-  pressed for many things; the spaceships want it only while one flies): no log line, no menu redraw, no presenter-mode
-  notice, unless the extra's `input('a')` returns `true`. No story reads either (`AGENTS.md`). The left stick's double
+- **The three controls kept for extras**: the right stick clicked twice (`stick2`, `shared.js`'s `sticks`: `extraPress`),
+  A on the right controller (`a`, its rising edge, read once a frame by the slot) and, since v405, B on the right
+  controller (`b`, a short press, judged in `sticks`). Several extras may claim one (`claimants(control)`, in the index's
+  order; `owner(control)` the first; until v405 one extra a control). The right stick's double click with one claimant is
+  that extra's `input('stick2')`; with two or more it opens the chooser, or closes it (below). A and B go to the claimant
+  that runs; with none running A goes to the first claimant and B to nobody; neither while another holds the
+  controllers, and a button already down as its controller appears counts for nothing. An extra not here yet is
+  fetched first (the press answered as it comes, if the session still runs; one that cannot come says so in a notice,
+  unless its files are gone); with no extra claiming one it does nothing. A's and B's presses are quiet (they are pressed
+  for many things; the spaceships want A only while one flies): no log line, no menu redraw, no presenter-mode notice,
+  unless the extra's `input` returns `true`. **B**: at the press's rising edge, or, where the developer notebook can take
+  that button (developer mode, `HOST.notes.can`), as it is let go before the hold that records a note; while a running
+  extra claims it, or the chooser is up (`wants('b')`), two presses of the right controller's B are no frame-rate
+  read-out (the left controller's Y twice still is). No story reads any of them (`AGENTS.md`). The left stick's double
   click stays moving with the sticks.
+- **One of them out at a time** (`bring`). Of the extras that claim `stick2`, bringing one out (the chooser, the menu's row,
+  `start` by name) puts another that runs away once the new one has started, by its `stop('switch')` (it goes without a
+  notice of its own). Refused (words from its `start`, a `toggle`'s `false`, a throw), the other stays out and keeps the
+  controllers. `X.busy()` counts such another as no reason.
 - **One holder of the controllers** (`hold(key, h)`, `release(key)`, `holder()`, `claims(src, kind)`, `steers(src)`): an
   extra flying (the spaceship) or the goggles' flight (`flight.js`, key `'flight'`, reserved). Taking them calls the
   previous holder's `let` (a spaceship lands as the goggles go on); an extra asks `X.busy()` before it starts (*Not while
@@ -3681,6 +3695,50 @@ studio's feature, not an extra; they hold the controllers through the same slot.
 - For tests: `HOST.extras.state()` (read, failed, listed, loaded, holder, the console notes given, gone), `list()`, `meta(key)`,
   `get(key)` (an extra's api, `null` until it has come), `loaded()`, `ready(ms)`, `running()`.
 - What only a headset shows (the controls' feel, A, the menu row, sounds) is untested until tried there.
+
+### The chooser (`HOST.chooser`, `chooser.js`, v405)
+
+What the right stick clicked twice opens in a headset while two or more extras claim it (the owner, 24 December 2026:
+"change the double press stick thing to show a menu where i can select planes or cat"): one plate an extra, side by side,
+each with the extra's own live miniature on a small stand, its name and a line of its controls. A shell module on demand
+(`tools/app-files.mjs`), fetched as a headset session begins when two claim the control (else at the first double click)
+and handed `HOST.shellLink`. It asks the slot for everything about the extras (`HOST.extras.front()`: `keys()`, `title`,
+`runs`, `why`, `here`, `load`, `card(key)`, `take(key)`), so it names none of them.
+
+- **Where.** Placed once as it opens: 0.62 m ahead of the head along its yaw, 0.10 m below the eyes, the plates (0.17 x
+  0.21 m) on an arc about you, leaning back 8 degrees; laid out for one to five. Then it stays where it is in the scene
+  (`HOST.stage()`, the renderer's space, as the menu and the notices): moving a story's rig carries nothing of it.
+- **Which is picked first**: the one that is out, else the last one chosen here (`extraPick` in `localStorage`, this
+  device's), else the first. One that is out says so, and choosing it puts it away (its `toggle`); choosing another swaps
+  them. One that cannot come out says why on its plate (its `whyNot()`, or for four seconds what its `start` gave), and the
+  plates stay up.
+- **Input while it is up.** The right stick left and right: a step a push, again after 0.35 s, no wrap. Its single click,
+  A, or either ray's trigger or pinch on a plate chooses; the right stick clicked twice again, B, nine seconds unused, or
+  walking more than 1.1 m from it closes it. A click waits the usual 0.4 s for its second there too (`CLK.gap`), the plate
+  pressed in and the pick held where it was meanwhile (`act('down')`), and counts with the stick pushed over as well; it
+  never opens the menu, not even when the chooser went while it waited (`CLK.ch`), and the third click of a hasty double
+  click is passed by. The right controller is the chooser's meanwhile, over any holder: `claims(src)` and `steers(src)` are true for it (no story, no walking, no extra uses its stick or grip),
+  `claims(src, 'select')` false, since its trigger must reach the story's ray, which is the shell's there (`shared.js`'s
+  `ray` asks `HOST.chooser.ray(i, o, d)` first, `press` its `press(i)`). `HOST.extras.choosing()`, an extra's
+  `X.choosing()`, says it is up: an extra that reads the controller itself takes it as at rest (the ship flies straight on).
+  The headset menu opening, presenter mode on a headset that is not the presenter, a story change and the session's end
+  close it; the menu open as it opens is closed.
+- **How it moves.** Every move is a critically damped spring's exact step (`spring`), so nothing overshoots and it looks the
+  same at 72 and 120 frames a second: the plates come in 60 ms apart, each miniature grows out of its stand just after,
+  the picked plate comes 8 mm nearer and grows 6 percent, leans a little with the stick before it steps, gives as the
+  stick is clicked; the chosen one flashes and its miniature leaps off the stand as the plates go.
+- **How it is drawn.** Over the story like the menu (after 52 to 56, before the pointers' rays at 60), yet with depth of its
+  own: all its materials are in the see-through pass, and each plate first writes a far depth over its own patch
+  (`punch`), so its parts and the miniature sort among themselves and a miniature may stand out of its frame. Opaque;
+  its own light, the same in every story; words drawn once to canvases (B612, mipmaps, anisotropy as the panels') and
+  again only when they change; nothing allocated a frame. Its programs and the miniatures' are made unseen about two seconds
+  into a session, a part every few frames (`warm`), against the stage's own lights: three.js writes the number of lights
+  into every program, so a stage with others (a change of story) is warmed for again, one with the same is not. Under
+  r128, whose `compile` takes no other scene's lights, the first opening makes them.
+- **Sounds**: the shell's `open`, `close`, `hover` (a change of pick, with a short tick in the hand), `click` (chosen) and
+  `toggleOff` (refused).
+- Tests: the smoke block *chooser* (`tools/smoke/25a-chooser.mjs`) with two stand-in extras of its own;
+  `HOST.chooser.state()`, `parts()`. How it looks and feels worn, its distance, and its sounds: untested.
 
 ## How modular things are (read from the code on 17 December 2026, not remeasured)
 
