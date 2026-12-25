@@ -90,11 +90,12 @@ const WAY = [
   ['under.about', 2.8, '[.0350, -.0414, -.0026]', .0017, 'ground(7, -4)'], ['under.roots', 2.4, '[.0297, -.0403, -.0018]', .00105, 'ground(8, 0)'], ['under.roots', 7.0, '[.0297, -.0412, -.0017]', .00072, 'ground(12, 2)'], ['under.clings', 2.6, 'at(-6e-5, 6e-5)', .00016, 'ground(17, 2)'], ['under.clings', 7.5, 'at(-1e-5, 1e-5)', 5.2e-5, 'ground(19, 1)'],
   // 2 the relay: over the crumb's skin, mostly empty; the archaeon; into its skin; out again, to the next runner
   ['relay.else', 1.6, 'at(2.2e-5, 6e-6, -3e-5)', 3.6e-5, 'ground(20, 0)'], ['relay.empty', 4.2, 'at(1.0e-5, 3e-6, -1.2e-5)', 1.7e-5, 'ground(21, 0)'], ['relay.empty', 7.6, 'at(1e-6, 8e-7, -1e-6)', 6.0e-6, 'ground(20, -3)'],
-  ['relay.archaeon', 1.0, 'at(1e-7, 4e-7)', 1.05e-6, 'ground(15, 0)'], ['relay.archaeon', 6.4, 'at(0, 4.6e-7)', 7.6e-7, 'ground(14, 3)'], ['relay.takes', 1.4, 'ENZ', 1.6e-8, 'ground(10, 2)'], ['relay.takes', 4.4, 'ENZ', 9.5e-9, 'ground(9, 0)'], ['relay.takes', 7.2, 'ENZ.map((v, i) => v + [0, 3e-9, 0][i])', 1.15e-8, 'ground(10, -2)'],
-  ['relay.next', 1.8, 'at(1.4e-6, 4e-7, -3e-7)', 1.25e-6, 'ground(14, 2)'], ['relay.next', 5.2, 'at(1.0e-6, 4e-7, -6e-7)', 1.9e-6, 'ground(15, 0)'], ['relay.next', 9.0, 'at(-3e-7, 4e-7, -1e-6)', 2.7e-6, 'ground(17, -2)'],
+  ['relay.archaeon', 1.0, 'at(1e-7, 4e-7)', 1.05e-6, 'ground(15, 0)'], ['relay.archaeon', 6.4, 'at(0, 4.6e-7)', 7.6e-7, 'ground(14, 3)'], ['relay.takes', 1.3, 'ENZ.map((v, i) => v + [-1e-9, 2e-9, 0][i])', 1.35e-8, 'ground(10, 2)'], ['relay.takes', 3.6, 'ENZ.map((v, i) => v + [-1.5e-9, 2.4e-9, 0][i])', 7.0e-9, 'ground(9, 0)'], ['relay.takes', 5.4, 'ENZ.map((v, i) => v + [0, .5e-9, 0][i])', 9.5e-9, 'ground(10, -2)'], ['relay.takes', 8.5, 'at(2.5e-7, 4.4e-7, -5e-8)', 9.0e-7, 'ground(13, 1)'],
+  ['relay.next', 1.8, 'at(1.2e-6, 4e-7, -3e-7)', 1.25e-6, 'ground(14, 2)'], ['relay.next', 5.2, 'at(1.0e-6, 4e-7, -6e-7)', 1.9e-6, 'ground(15, 0)'], ['relay.next', 9.0, 'at(-3e-7, 4e-7, -1e-6)', 2.7e-6, 'ground(17, -2)'],
   // 3 two ways out: down with the water past the last root; up again with the gas, through the hall, out between the leaves, over the fields
   ['ways.down', 1.0, 'at(2e-5, 6e-5, 0)', 1.6e-4, 'ground(14, 0)'], ['ways.down', 3.2, '[.036, -.050, -.003]', .0125, 'ground(6, 0)'], ['ways.down', 6.2, '[.047, -.165, -.004]', .029, 'ground(4, 0)'], ['ways.down', 9.0, '[.056, -.300, -.004]', .038, 'ground(5, 0)'],
-  ['ways.up', .3, '[.054, -.275, -.004]', .056, 'ground(3, 0)'], ['ways.up', 2.2, '[.043, -.120, -.003]', .052, 'ground(2, 0)'], ['ways.up', 3.8, '[.036, -.044, -.003]', .0145, 'ground(2, 0)'], ['ways.up', 5.2, '[.037, .012, -.010]', .045, 'ground(9, 0)'], ['ways.up', 7.2, '[.05, .36, -.25]', .30, 'ground(8, 0)'], ['ways.up', 9.4, '[.5, 2.6, -5]', 3.4, 'ground(22, -4)'], ['ways.up', 13.0, 'MID', 34, 'ground(34, -8)'],
+  ['ways.up', -.7, '[.0555, -.285, -.004]', .062, 'ground(4, 0)'], ['ways.up', .5, '[.047, -.180, -.004]', .15, 'ground(3, 0)'], ['ways.up', 1.7, '[.038, -.075, -.003]', .066, 'ground(3, 0)'], ['ways.up', 5.8, 'at(1.45e-6, 5e-7, -4e-7)', 8e-7, 'ground(14, 0)'], ['ways.up', 6.0, 'at(1.5e-6, 6e-7, -4e-7)', 8e-7, 'ground(14, 0)'],
+  ['ways.up', 9.4, '[.0338, -.0388, -.003]', .0068, 'ground(5, 0)'], ['ways.up', 10.2, '[.037, .012, -.010]', .045, 'ground(9, 0)'], ['ways.up', 11.2, '[.05, .36, -.25]', .30, 'ground(8, 0)'], ['ways.up', 12.6, '[.5, 2.6, -5]', 3.4, 'ground(22, -4)'], ['ways.up', 14.1, 'MID', 34, 'ground(34, -8)'],
   ['ways.again', .4, 'MID', 46, 'ground(32, -6)'], ['ways.again', 4.4, '[150, 5, -400]', 260, 'ground(27, 5)'],
   // 4 a wheat that holds on: over the hills to the dunes; the wild grass, its root, into a cell of its tip; the borrowed arm; back out of the wheat's own root tip, up along it
   ['hold.grass', .3, '[520, 20, -1330]', 440, 'ground(25, 14)'], ['hold.grass', 3.0, 'dune(-6, 3, -20)', 44, 'ground(17, 6)'], ['hold.grass', 5.6, 'dune(0, .62, 0)', 1.25, 'ground(7, 0)'], ['hold.seep', -.4, 'dune(.02, .50, 0)', .95, 'ground(7, 0)'],
@@ -124,19 +125,19 @@ const STOPS = { field: ['sack.hungry', 3], grain: ['under.grain', 4.6], ground: 
 //   trial, days: the plots; their first weeks; dig: the ground opens under two fed plots, on day 24; jars; day70: the hungry ones on day 70; night, crowd: the lights rise; feed: who answers the fertiliser; wheat, two: who answers the wheat; hang: links; mix: shuffled; light: first light
 //   hair, root, stem, ear: the last atom at the hair, in the root, in the stem, in the ear; sun: the sun's rim
 const MARK = {
-  cast: ['sack.sack', 2.4], land: ['under.grain', 2.5], rain: ['under.grain', 3.4], melt: ['under.grain', 4.6], gone: ['under.ground', 0], about: ['under.about', 0], clings: ['under.clings', 2.4], taken: ['relay.takes', 0], dock: ['relay.takes', 2.2], spent: ['relay.takes', 3.8], drop: ['relay.takes', 5.6], passed: ['relay.next', 2.2], nitrate: ['relay.next', 4.4],
-  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], out: ['ways.up', 5.0], fly: ['ways.again', 5.0], graft: ['hold.arm', 4.8], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', 2.0], dig: ['trial.nitrate', 1.0], jars: ['trial.jar', 0],
+  cast: ['sack.sack', 2.4], land: ['under.grain', 2.5], rain: ['under.grain', 3.4], melt: ['under.grain', 4.6], gone: ['under.ground', 0], about: ['under.about', 0], clings: ['under.clings', 2.4], taken: ['relay.takes', 0], dock: ['relay.takes', 2.2], spent: ['relay.takes', 3.8], drop: ['relay.takes', 5.0], shed: ['relay.takes', 7.6], passed: ['relay.next', 2.2], nitrate: ['relay.next', 4.4],
+  wash: ['ways.down', 1.4], lost: ['ways.down', 9.4], gas: ['ways.up', .6], slip: ['ways.up', 5.8], out: ['ways.up', 10.2], fly: ['ways.again', 5.0], graft: ['hold.arm', 4.8], seep: ['hold.idea', 2.2], trial: ['trial.plots', 0], days: ['trial.days', 6.2], day70: ['trial.green', 2.0], dig: ['trial.nitrate', 1.0], jars: ['trial.jar', 0],
   night: ['crowd.ask', 0], crowd: ['crowd.ask', 3.2], feed: ['crowd.feed', 1.0], wheat: ['crowd.wheat', .4], two: ['crowd.two', 0], hang: ['crowd.hang', .2], mix: ['crowd.mix', .8], light: ['one.so', 0], hair: ['one.next', 0], root: ['one.next', 2.2], stem: ['one.next', 7.2], ear: ['one.this', .6], sun: ['one.this', 2.2],
 };
 
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
 // the hour (sets/sky.js, HOURS): 0 dawn, 1 rain, 2 noon, 3 evening, 4 night, 5 sunrise; sky_under: how far the eye is in the ground; sky_rain: how hard it rains
-move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.green', 4, 8, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
-move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
+move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 10.2, 4, 2], ['trial.green', 4, 8, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
+move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 8.7, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
 move('sky_rain', 0, ['under.grain', 3.2, 1.6, .7], ['under.ground', 2, 2, .3], ['ways.down', .4, 1.4, 1], ['ways.up', 1, 3, 0]);
 // the field's day (1 to 70; the data's five dates among them) and how far the paths, labels and poles of the trial show
-move('field_day', 1, ['ways.up', 6, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 3.6, 24, 'the nitrate is that of day 24'], ['trial.green', -1.0, 3.4, 70]);
+move('field_day', 1, ['ways.up', 11.2, .1, 6], ['trial.plots', .2, .1, 1], ['trial.days', 6.2, 3.6, 24, 'the nitrate is that of day 24'], ['trial.green', -1.0, 3.4, 70]);
 move('field_fed', 0, ['sack.sack', 3, 6, .4], ['trial.plots', .2, .1, 0], ['trial.days', 1.2, 2.4, 1]);
 move('field_marks', 0, ['trial.plots', 1.2, 2.2, 1], ['crowd.ask', 2, 2, 0]);
 // the tapes round the plots (the new wheat's, then the other's), the feed that falls on them and goes into the ground
@@ -164,10 +165,10 @@ snd('under.grain', 3.6, 'patter', .22, { dur: 5, pitch: .9 }, 'rain');
 snd('under.ground', 6.6, 'whoosh', .22, { dur: 3, pitch: .75 }, 'in between the crumbs');
 snd('under.clings', 1.0, 'whoosh', .18, { dur: 3, pitch: .65 }, 'onto the crumb');
 snd('relay.takes', -.2, 'whoosh', .2, { dur: 3, pitch: .55 }, 'into its skin');
-snd('relay.takes', 2.2, 'step', .16, {}, 'it sits down'); snd('relay.takes', 5.6, 'bubble', .14, { pitch: 1.2 }, 'nitrite leaves');
+snd('relay.takes', 2.2, 'step', .16, {}, 'it sits down'); snd('relay.takes', 7.6, 'bubble', .14, { pitch: 1.2 }, 'nitrite leaves');
 snd('relay.next', 4.4, 'step', .14, { pitch: 1.15 }, 'the second hand-over');
 snd('ways.down', 1.4, 'patter', .24, { dur: 6, pitch: .8 }, 'the next rain');
-snd('ways.up', 4.6, 'whoosh', .32, { dur: 6, pitch: 1.1 }, 'out of the ground, up over the field');
+snd('ways.up', 9.6, 'whoosh', .32, { dur: 6, pitch: 1.1 }, 'out of the ground, up over the field');
 snd('hold.grass', .4, 'whoosh', .28, { dur: 5, pitch: 1.0 }, 'to the dunes');
 snd('hold.seep', .8, 'whoosh', .2, { dur: 3, pitch: .7 }, 'down its root'); snd('hold.arm', .6, 'whoosh', .2, { dur: 2.6, pitch: .55 }, 'into a cell');
 snd('trial.plots', .2, 'whoosh', .32, { dur: 4, pitch: 1.1 }, 'up over the plots');

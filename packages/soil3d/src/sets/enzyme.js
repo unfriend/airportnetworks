@@ -22,7 +22,7 @@ SETS.enzyme = function (K) {
 
   const balls = (n, o = {}) => DEEP.balls(set, n, Object.assign({ minPx: .6, uniforms: { uNear } }, o)), ball = DEEP.ball;
   // ---- the enzyme: its three thirds, the most open atoms first (a headset is given fewer)
-  const CHAIN = [[.45, .300, .110], [.42, .150, .085], [.200, .085, .135], [.23, .225, .13]], ep = un(E.p, Uint8Array), ek = un(E.k, Uint8Array), NA = 3 * E.n, AT = balls(NA + 6), hold = new Set(), key = (x, z) => Math.round(x / .4) * 4096 + Math.round(z / .4);
+  const CHAIN = [[.45, .300, .110], [.42, .150, .085], [.200, .085, .135], [.23, .225, .13]], ep = un(E.p, Uint8Array), ek = un(E.k, Uint8Array), NA = 3 * E.n, uWork = { value: new THREE.Vector4(...ENZ_DOCK, 0) }, AT = balls(NA + 6, { rough: .42, wrap: .3, uniforms: { uWork }, vhead: 'varying vec2 vDz; uniform vec4 uWork;', move: '{ vec3 q = uWork.xyz + vec3(0.0, 0.2, 0.9) - P; P += q * uWork.w * exp(-dot(q, q) / 5.0); }' }), hold = new Set(), key = (x, z) => Math.round(x / .4) * 4096 + Math.round(z / .4);
   for (let i = 0; i < E.n; i++) for (let k = 0; k < 3; k++) {
     const a = ENZ_TURN + k * 2.0943951, c = Math.cos(a), s = Math.sin(a), x = E.lo[0] + E.st * ep[3 * i], y = E.lo[1] + E.st * ep[3 * i + 1], z = E.lo[2] + E.st * ep[3 * i + 2], p = [c * x + s * z, y, -s * x + c * z], q = ek[i], het = q >> 5 & 1, col = CHAIN[q >> 6], v = (.9 + .2 * R()) * (het ? .80 : 1), o = (q & 31) / 31;
     ball(AT, 3 * i + k, p, het ? .155 : .172, [col[0] * v, col[1] * v * (het ? .92 : 1), col[2] * v], .20 + .80 * o); if (Math.abs(y) < 2) for (const u of [-.4, 0, .4]) for (const w of [-.4, 0, .4]) hold.add(key(p[0] + u, p[2] + w));
@@ -107,10 +107,11 @@ SETS.enzyme = function (K) {
   const N1 = TRIP.names(L, [['enzyme', [3.2, 8.2, 0], MARK.dock - .6, MARK.drop + 1], ['membrane', [-8.6, 2.9, -1], MARK.dock - .2, MARK.drop + .8]]);
   return Object.assign(set, N1, { params: { trip_at: 0 }, mood: { sun: [-.5, .72, .5], sunC: [2.0, 1.72, 1.38], top: '#2a1f15', hor: '#33261a', low: '#1a110b', pool: '#5b4330', size: 1.2, at: [0, .1, -1], gnd: [.08, .055, .038], sky: [.25, .21, .18] }, cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S) {
-      if (!L.put(S)) return; f.fog(mix(4.0, 4.4, uNear.value), .10); uNear.value = 1 - sm(-7.12, -6.88, L.lw); const hs = FX.u.uHs.value > .5;
+      if (!L.put(S)) return; f.fog(mix(4.0, 4.4, uNear.value), .10); { const t = S.trip_at; uWork.value.w = .20 * sm(MARK.dock + .05, MARK.dock + .7, t) * (1 - .8 * sm(MARK.spent - .25, MARK.spent + .15, t)) * (1 - sm(MARK.spent + .2, MARK.spent + .8, t)); }   // (it closes a little round what it holds, and opens again)
+       uNear.value = 1 - sm(-7.12, -6.88, L.lw); const hs = FX.u.uHs.value > .5;
       const w = Math.pow(10, L.lw + 9) * (hs ? 4.3 : 2.9);
       AT.geometry.instanceCount = hs || L.lw > -7.35 ? Math.floor(NA * .62) : NA + 6; lipids.geometry.instanceCount = hs ? Math.min(lipids.few, upTo(lipids, w)) : lipids.all; NG.setDrawRange(0, upTo(NG, w)); MG.setDrawRange(0, upTo(MG, w)); CB.geometry.instanceCount = hs ? Math.floor(.66 * beads.length) : beads.length;
       for (const e of L.g.children) e.visible = e.name === 'near' || e.name === 'lipids' ? uNear.value > .003 : e.name === 'more' ? uNear.value > .003 && !hs : e.name === 'atoms' ? L.lw < -6.6 : true;
     } });
 };
-SETS.enzyme.world = { unit: 1e-9, at: WORLD.ENZ, near: 6e-7, when: [[MARK.taken - 2.5, MARK.passed - .45, .3, .2]] };
+SETS.enzyme.world = { unit: 1e-9, at: WORLD.ENZ, near: 6e-7, when: [[MARK.taken - 2.5, MARK.shed + .25, .3, .2]] };
