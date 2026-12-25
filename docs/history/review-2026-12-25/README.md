@@ -120,6 +120,17 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **What:** openings for "before drawing", "draw the picture" and "one more step while loading". Seven stories also share one film-style page card (`pageLook`, `cardFit`, `namesFit`; five of the seven are nearly line for line the same): bring it in as a second step.
 - **Done when:** the nine Blender stories outside the film group use the engine's `frame` and `init`, with unchanged pictures, and the watcher names any that do not.
 
+**Built on 25 December** (the same branch, networks-v406; `tools/engine/SPEC.md`, "The openings in frame and init" and "The film's page card").
+
+- **Five openings:** `frameView`, `frameSets`, `frameDraw`, `loadMore`, `PAGECARD`. A story states a few lines; the build asks for shell 406 where it does.
+- **Who takes what:** the nine Blender stories outside the film group take the engine's `frame` and `init`. The six film stories and dive3 take `frame`; their load waits for change 5. The card is one part for seven stories (cdk5live, micro3d, mutation3d, pass3d, pet3d, ovary3d, airports3d).
+- **Private copies left, all older stories:** `frame` in six (22 before), `init` in ten (19 before, six of these ten are film stories).
+- **Pictures:** 16 stories at eight moments, each beside a second untouched copy: the same but for the noise the untouched copies show too. In the pretend headset 75 of 75 frames the same (15 stories).
+- **The watcher:** after a change to a shared part, `reach.mjs` and `all.mjs` name the stories that keep their own copy (*not reached*).
+- **A fault found on the way (verified, on `dev` too): Faster than the shark drew nothing in VR.** Where you stand was a constant written after the story's `return`, so it was never set, and every frame threw. Mended, and the build now refuses such a line. Passthrough was always fine. Not yet worn.
+- **A fault of the test (on `dev` too):** the smoke block *engine* was red for nine stories, because a build's warnings were read as part of its program. Mended; the app was never affected.
+- One review (three small findings, all mended). Smoke blocks of all 17 stories green. Frame time in a headset: not measured.
+
 ### 5. One shared film layer
 
 - **Used today by** the six film stories; dive3 is where much of it came from and can stay apart.
