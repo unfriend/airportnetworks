@@ -40,7 +40,7 @@ import { DOCS } from './prepush.mjs';
 // the folders the sparse checkout holds (with every file at the top and directly in each folder above them): the story the
 // tier's real part checks, what check.mjs reads and runs for it, the tools the tier and the hook run, the docs the cases
 // edit. The docs checks need no more: the hook runs them on the pushed commit's files written from git
-const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/nets', 'tools/lowpoly'];   // (tools/nets: tools/engine/story.mjs, a build's --uses)
+const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/nets', 'tools/lowpoly', 'tools/voice'];   // (tools/nets: tools/engine/story.mjs, a build's --uses; tools/voice: check.mjs's words of a recording)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-prepush-')), C = path.join(T, 'clone'), R = path.join(T, 'remote.git');
