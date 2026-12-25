@@ -53,7 +53,7 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [139.57, dcell(2.4e-4, .9e-4, 1.5e-4), 0.00021, ground(8, -4)],   // hold.seep +3.7
   [140.3, dcell(2.68e-4, 1.2e-4, 2.0e-4), 0.000031, ground(9, -4)],   // hold.seep +4.5
   [140.98, dcell(2.62e-4, 1.2e-4, 1.98e-4), 0.00003, ground(10, -6)],   // hold.arm -2
-  [142.12, dcell(1.75e-4, .7e-4, 1.35e-4), 0.00021, ground(12, -11)],   // hold.arm -0.75
+  [142.12, dcell(1.75e-4, .7e-4, 1.35e-4), 0.00026, ground(12, -11)],   // hold.arm -0.75
   [143.25, dcell(3e-5, 1e-5, 3e-5), 0.00007, ground(18, -18)],   // hold.arm +0.5
   [144.25, cell(0, 0, 0), 0.000019, ground(24, -22)],   // hold.arm +1.6
   [145.25, cell(1.5e-6, 3e-7, 0), 0.000007, ground(24, -22)],   // hold.arm +2.7
@@ -99,6 +99,6 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
 // how fast time runs, from when
 const TEMPO = [[0, 'life'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [90.36, ''], [101.49, 'days'], [108.52, ''], [175.29, 'week'], [179.56, ''], [198.51, 'week'], [201.24, ''], [269.94, 'days'], [277.48, 'life']];
 // explore mode's stops on it
-const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 148.62, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
+const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 147.35, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
 const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.8, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "out": 113.06, "fly": 125.6, "graft": 143.71, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
