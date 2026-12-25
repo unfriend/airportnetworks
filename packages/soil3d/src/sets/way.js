@@ -43,16 +43,23 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
   [125.05, [150, 5, -400], 260, ground(27, 5)],   // ways.again +4.4
   [127.62, [520, 20, -1330], 440, ground(25, 14)],   // hold.grass +0.3
   [130.07, dune(-6, 3, -20), 44, ground(17, 6)],   // hold.grass +3
-  [132.44, dune(0, .62, 0), 1.25, ground(7, 0)],   // hold.grass +5.6
-  [135.85, dune(.02, .50, 0), 0.95, ground(7, 0)],   // hold.seep -0.4
-  [137.85, droot(0, .09, 0), 0.15, ground(6, 0)],   // hold.seep +1.8
-  [140.39, droot(.0006, -.003, 0), 0.0105, ground(6, 0)],   // hold.seep +4.6
-  [142.98, dcell(0, 5e-4, 0), 0.0021, ground(6, 0)],   // hold.arm +0.2
-  [145.16, dcell(0, 0, 0), 0.0000115, ground(5, 0)],   // hold.arm +2.6
-  [146.44, dcell(1.5e-6, 3e-7, 0), 0.0000026, ground(5, 0)],   // hold.arm +4
-  [147.89, cell(1.5e-6, 3e-7, 0), 0.0000025, ground(5, 0)],   // hold.arm +5.6
-  [149.98, cell(0, 0, 0), 0.0000095, ground(6, 0)],   // hold.arm +7.9
-  [151.35, cell(0, 2e-6, 0), 0.0000135, ground(6, 0)],   // hold.idea -0.8
+  [132.44, dune(0, .36, 0), 1.25, ground(8, 0)],   // hold.grass +5.6
+  [133.71, dune(.01, .10, 0), 0.92, ground(7, 0)],   // hold.grass +7
+  [134.85, dune(.03, -.10, 0), 0.34, ground(6, 0)],   // hold.seep -1.5
+  [135.94, droot(0, .030, 0), 0.066, ground(6, 0)],   // hold.seep -0.3
+  [136.94, droot(.0008, -.0085, 0), 0.0115, ground(6, 0)],   // hold.seep +0.8
+  [138.03, dcell(1.2e-4, 1e-4, 0), 0.0024, ground(6, 0)],   // hold.seep +2
+  [138.75, dcell(1.6e-4, .9e-4, 3e-5), 0.0016, ground(6, 0)],   // hold.seep +2.8
+  [139.57, dcell(2.4e-4, .9e-4, 1.5e-4), 0.00021, ground(8, -4)],   // hold.seep +3.7
+  [140.3, dcell(2.68e-4, 1.2e-4, 2.0e-4), 0.000031, ground(9, -4)],   // hold.seep +4.5
+  [140.98, dcell(2.62e-4, 1.2e-4, 1.98e-4), 0.00003, ground(10, -6)],   // hold.arm -2
+  [142.12, dcell(1.75e-4, .7e-4, 1.35e-4), 0.00026, ground(12, -11)],   // hold.arm -0.75
+  [143.25, dcell(3e-5, 1e-5, 3e-5), 0.00007, ground(18, -18)],   // hold.arm +0.5
+  [144.25, cell(0, 0, 0), 0.000019, ground(24, -22)],   // hold.arm +1.6
+  [145.25, cell(1.5e-6, 3e-7, 0), 0.000007, ground(24, -22)],   // hold.arm +2.7
+  [146.8, cell(1.5e-6, 3e-7, 0), 0.0000055, ground(24, -20)],   // hold.arm +4.4
+  [148.44, cell(0, 0, 0), 0.000015, ground(20, -16)],   // hold.arm +6.2
+  [151.35, cell(0, 2e-6, 0), 0.000045, ground(12, -8)],   // hold.idea -0.8
   [153.35, tip(.0002, .0009, 0), 0.0011, ground(6, 0)],   // hold.idea +1.4
   [154.8, [.0283, -.0462, -.0017], 0.0052, ground(8, 0)],   // hold.idea +3
   [156.53, at(-6.5e-4, 1.2e-3, 0), 0.0017, ground(9, 0)],   // hold.idea +4.9
@@ -92,6 +99,6 @@ const WAY = ({ ground, GRAIN, SITE, TIP, MID, EAR, ENZ, JARS, at, tip, cell, dun
 // how fast time runs, from when
 const TEMPO = [[0, 'life'], [9.41, 'slow'], [25.32, 'minutes'], [31.37, ''], [83.62, 'slow'], [90.36, ''], [101.49, 'days'], [108.52, ''], [175.29, 'week'], [179.56, ''], [198.51, 'week'], [201.24, ''], [269.94, 'days'], [277.48, 'life']];
 // explore mode's stops on it
-const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 150.07, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
+const STOPS = { "field": 4.73, "grain": 26.77, "ground": 35.01, "pore": 42.63, "root": 50.77, "crumb": 70.35, "archaeon": 78.59, "enzyme": 86.89, "cell": 147.35, "plots": 168.18, "hungry": 203.78, "crowd": 220.55 };
 // moments the sets go by themselves, story seconds (named in src/score.mjs)
-const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.8, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "out": 113.06, "fly": 125.6, "graft": 147.16, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
+const MARK = { "cast": 9.59, "land": 24.86, "rain": 25.68, "melt": 26.77, "gone": 30.46, "about": 41.72, "clings": 55.78, "taken": 82.71, "dock": 84.71, "spent": 86.16, "drop": 87.8, "passed": 92.36, "nitrate": 94.36, "wash": 100.95, "lost": 108.22, "gas": 109.06, "out": 113.06, "fly": 125.6, "graft": 143.71, "seep": 154.07, "trial": 161.82, "days": 175.11, "day70": 201.05, "dig": 180.47, "jars": 188.18, "night": 209.23, "crowd": 212.14, "feed": 223.05, "wheat": 228.51, "two": 233.41, "hang": 238.23, "mix": 247.39, "light": 255.2, "hair": 267.21, "root": 269.21, "stem": 273.75, "ear": 278.03, "sun": 279.48 };
