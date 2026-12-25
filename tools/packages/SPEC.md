@@ -245,13 +245,43 @@ box's blur, is left out) and `sig` (the clock or the frame rate in a panel signa
 before or the line that starts the function lets a meant case through (`AUTHORING.md`, section 8). A `main.js` built
 whole (no `engine` in `story.json`) gets a note instead: its own code cannot be told from the engine's. The engine's shared
 parts themselves are read by `node tools/packages/check.mjs --engine` (each part of `tools/engine/e*.js` by itself, and
-`kit.js`; each warning names its file, line and part; exits 0). With `--load` it also serves
-the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
-mode and fails on any console error; since F1 (8 December 2026) it also paints the headset's main panel on the page as a
-headset does (`panelTick(XR.main, now, true)`, and the foot), once during the story and once on each of explore mode's
-tabs (`TABS`, each picked by `pickTab`), and fails on a throw there, naming the tab (`--shots` keeps each panel's picture);
-no panel to paint (no `XR.main` or no `panelTick`) fails a story the engine puts together (`engine: 1`, which always has
-one), once a page, and is a warning for any other.
+`kit.js`; each warning names its file, line and part; exits 0).
+
+Since 25 December 2026 it also refuses, as the build does (`tools/engine/names.mjs`), a name written in words that nothing
+declares: a set's view (in `cam(...)`, `view(...)`, `showView(...)` or a camera event of `src/timeline.json`), a control or
+a value of one (`setCtl(...)`, `sceneCtl(...)`, `ctlOf(...)`, a pane row's `ctl: [...]`) and a param an `XDEF` control's
+`param` or `exploreMore` drives. The app would take the default view, or do nothing, without a word. It reads only what the
+set writes out in its text; what a set works out in code is asked of the running story (`--load`). A fault that stood when
+the check came is in `NAME_TODO` there and warned of; the list only shrinks. It warns of a set nothing shows: no fade of the
+timeline, no scene of `SCENES`, no other mention.
+
+With `--load` it also serves the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load,
+plays every chapter and the end into explore mode, opens every explore scene, and fails on any page error, console error or
+failed file. It paints the headset's main panel on the page as a headset does (`panelTick(XR.main, now, true)`, and the
+foot): once during the story, on each of explore mode's tabs (`TABS`, each picked by `pickTab`), and on every tab in every
+other scene, and fails on a throw there, naming the scene and the tab (`--shots` keeps the pictures of the first ones). No
+panel to paint (no `XR.main` or no `panelTick`) fails a story the engine puts together (`engine: 1`, which always has one),
+once a page, and is a warning for any other. An error is told with the author's own file and line (`tools/packages/where.mjs`:
+the program's line found again in the sources, an engine's line with its part and the author's line that called it).
+
+It also looks at the running story (`tools/packages/look.mjs`, on the first page size only):
+
+| What | Told as | How it is found |
+| --- | --- | --- |
+| a picture of one colour, black or any other, for 4 s or more while a set stands in the view, or in an explore scene | refused | the drawn picture, made small (48 by 30 cells), every 2.4 s of the story |
+| a control's param no set has (a set's `explore()`, `XDEF`'s `param`, `exploreMore`), a view, control or value by a name no set has | refused | the scene's controls asked, against the params and views the sets really have |
+| a view that holds nothing for 4 s or more, or in an explore scene: a set is on show and no part of it is in the picture | a warning | the bounds of what is on show against the camera; where that says no, the picture with the sets and without them |
+| a view that leaps: everything on show starts to move at once, is at least an eighth of its distance further within 0.7 s, and stops | a warning | the story played without drawing, 15 frames a second; a move that takes its time never starts so fast, and a cut in the dark, or as another set comes on, does not count |
+| a set that looks different when the story is jumped to a moment and when it is played up to it | a warning | eight moments or more, one for each set: every number of the sets (places, colours, uniforms, arrays) as the walk reached them and again jumped to, the last first; where they differ, the two pictures, and a warning when a fiftieth of the picture does |
+| a param a set's `update` reads that no set declares; a set never on show | a warning | the update asked with a watched list of params; the walk and every scene |
+| words that are not the ones the recording was made from | a warning, with the sentence | `src/recording.json` (`tools/voice/README.md`, "The words a recording was made from"); `tools/voice/check.mjs` refuses it |
+
+A refusal is a thing that is never meant. A warning may be: look at the moment it names. The flock, the robots, the pass
+story's fish and the tutorial's guide live rather than follow the time (`AGENTS.md`; `LIVE` and `SEEK_MOVING` in
+`tools/packages/lint.mjs`), so a moment that shows one is not compared, and no leap is looked for in the flock and the
+robots, whose things start and stop by themselves. What only a headset shows (a leap of its own placing, a view past the
+wearer's head) is not seen here.
+
 A Playwright it cannot load is a failure that says how to get one (the checkout's `node_modules` link,
 `PLAYWRIGHT_MODULE`). A `story.json` field that still says *FILL IN* (`tools/packages/new.mjs`'s placeholders) is warned.
 

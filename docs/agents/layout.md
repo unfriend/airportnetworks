@@ -521,7 +521,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
   their own section, `de`), lays them out and writes `packages/<key>/audio/narration.mp3`, `NARRATION_SYNC` and
-  `NARRATION_ENDS`; `node tools/voice/check.mjs <key>` checks the result in a browser (`--lang de` a story's German).
+  `NARRATION_ENDS`; `node tools/voice/check.mjs <key>` checks the result in a browser (`--lang de` a story's German);
+  `words.mjs` (25 December 2026) reads the lines and keeps `packages/<key>/src/recording.json`, the words a recording was made from.
   Every story but the airports (which keep their human recording) is narrated so, with the American voice `af_heart`
   (the owner's choice, 29 October 2026): the tour first, the other fourteen in v109 (3 November 2026, after a pass over
   every story's text so that it reads as a person would say it). A story in two
@@ -530,6 +531,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `packages/pass/audio/narration-de.mp3`.
 - `tools/forms/` - the model kit: `run.mjs` builds, checks and packs a story's model files (`packages/<key>/src/models/`) into `data/*.bin`; `render.mjs` pictures them; `proofs/` examples; `test-forms.mjs` (`README.md`). `dive3` uses it.
 - `tools/engine/slim.mjs` - takes comments and needless white space out of a built program (`story.mjs` `build({ slim: true })`, `dive3`); its test `test-slim.mjs`.
+- `tools/engine/names.mjs` - the views, controls, values and params a story names in words against what its sets declare (25 December 2026; the build and `check.mjs` refuse one no set has; `tools/packages/SPEC.md`, "The rules a package keeps").
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them; step 15: `all.mjs <file>` only the
@@ -792,7 +794,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `--engine` the warnings below for the engine's shared parts), `lint.mjs` (7 December 2026: the story rules' warnings that
   `check.mjs` prints and never fails on, read off a story's own code: `random`, `alloc`, `traverse`, `timer`, `sig`; its
   header says what each reads), `test-check.mjs` (its test: a case that warns and one that does not for each, a run of
-  `check.mjs` on a made-up package and of `--engine`; no browser, under a second),
+  `check.mjs` on a made-up package and of `--engine`; no browser, under a second), `look.mjs` (25 December 2026: what
+  `check.mjs --load` sees of the running story besides errors, a black picture, a view that holds nothing or leaps, a set
+  that remembers) and `where.mjs` (a line of the program found again in the author's sources) with `test-look.mjs`,
   `publish.mjs` (v193: a package's author's one command, built, checked, committed and pushed to `dev`;
   `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide: "Start here", a glossary, a first story in five
   commands and a first change, then the reference by section, with hello's examples; its older notes in
@@ -815,7 +819,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   and the parts it takes, written by its build, checked by `--check`, outside the package's fingerprint; commit it with
   the change that moved it (`tools/engine/SPEC.md`, "The part-reach record"). A story whose narration the synthetic voice
   speaks may have `src/say.json`, how the voice says its own words (20 December 2026, the second modularity review, row 5:
-  moved there from `tools/voice/say.json`'s `stories`; `tools/voice/README.md`, "How it is said"). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
+  moved there from `tools/voice/say.json`'s `stories`; `tools/voice/README.md`, "How it is said"), and has `src/recording.json`, the words its recording was made from. (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

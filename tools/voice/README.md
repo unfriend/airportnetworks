@@ -111,10 +111,10 @@ words write the record: `node tools/voice/words.mjs <key> --record "<how you kno
 
 The recordings that were there before had no record. On 25 December 2026 each story's words were read from the app as it
 was at the commit its recording came with, and again as they are today: where the two agree, today's words were recorded.
-One recording had other words by then: *The living muscle* (the voice says the fibres are *scattered all through your biceps*,
-the panel *through one part of your biceps*). Two cannot be known: `airports`, whose recording is a person's and older than
-the page the words can be read from, and `airports3d`, which plays the same recording to words of its own. For a recording
-with no record `check.mjs` says so in a `note`, and `tools/voice/check.mjs` too.
+One recording was made from other words: *The living muscle* (recorded: fibres *scattered all through your biceps*; the
+panel today: *through one part of your biceps*). Two cannot be known: `airports`, whose recording is a person's and older
+than the page its words can be read from, and `airports3d`, which plays the same recording to words of its own. For a
+recording with no record `check.mjs` says so in a `note`, and `tools/voice/check.mjs` too.
 
 ## A story package
 

@@ -1391,12 +1391,26 @@ node tools/packages/check.mjs packages/<key> --load --phone
 ```
 
 `check.mjs --load` serves the app with your package alone, opens it headless (Playwright with Chromium), waits for it to
-load, plays a moment, opens explore mode, checks that `apply(state())` gives the same state back and fails on any
-console error. It also paints the headset's panel on the page as a headset does, once during the story and once on each
-of explore mode's tabs, and fails on a throw there, naming the tab (a slider whose drawing part was missing once passed every
-other check and threw only in a headset), or where there is no panel to paint at all. `--phone` does it again at a phone's size (390 x 844,
-touch); `--shots <dir>` keeps pictures, the panel's among them (`<key>-desktop-panel-<tab>.png`). hello passes with
-`--load --phone`.
+load, plays every chapter, opens every explore scene, checks that `apply(state())` gives the same state back and fails on any
+error. It also paints the headset's panel on the page as a headset does, on each of explore mode's tabs in every scene, and
+fails on a throw there, naming both. `--phone` does it again at a phone's size (390 x 844, touch); `--shots <dir>` keeps
+pictures, the panel's among them (`<key>-desktop-panel-<tab>.png`). hello passes with `--load --phone`.
+
+What it tells you, and what to do. `FAIL` must be mended before the story is shown; `warn` may be meant, so look at the
+moment it names. Each line names your own file and line where there is one:
+
+| It says | It means | What to do |
+| --- | --- | --- |
+| `FAIL` ... *names the view 'lwo' of the set ring* | a view, a control, a control's value or a param by a name the set has not; the app would show the default view, or do nothing, without a word | write the name it suggests, or add it to the set (the build refuses this too) |
+| `FAIL` ... *the set ring's explore() drives ring_rv* | a control moves a param no set reads | the same |
+| `FAIL` ... *the headset's panel throws when painted (explore scene path, tab network)* | a pane that works on the page and breaks in a headset, in that scene | open the line it names |
+| `FAIL` ... *the picture is one colour from 0:50 to 1:08* | nothing is drawn, or something covers it all | open `#<key>&t=50` and look |
+| `warn` ... *the view holds nothing from 0:00 to 0:08* | a set is on show, but the camera looks past it | mend the view's numbers in the set's `cam`; or let the set's parts come in as the set does |
+| `warn` ... *the view leaps at 0:41* | everything on show jumps within a moment: in a headset, a jolt | give the move time, or cut while the picture is dark |
+| `warn` ... *the set ring looks different at 1:06 when the story is jumped there and when it is played up to there* | the set keeps something from one frame to the next | work everything out from `S` and `t` in `update`: no flag, no count, no `+= dt` (section 3) |
+| `warn` ... *the update of the set ring reads ring_glwo* | a param's name misspelt in the set | write it as `params` has it |
+| `warn` ... *the set extra is never shown* | the timeline never fades it in and no explore scene opens it | show it, or take it out of `src/build.mjs`'s list |
+| `warn` ... *the words changed since the recording was made* | the voice says the old sentence | `node tools/voice/narrate.mjs <key>`, or ask the maintainer (`tools/voice/README.md`) |
 
 Playwright must be where Node finds it from the repository's folder: `npm i --no-save playwright` and
 `npx playwright install chromium` there, once (git ignores `node_modules`). With Playwright installed globally, set

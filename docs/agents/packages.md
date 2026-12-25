@@ -10,14 +10,14 @@
 - 241: Miniatures (v190) (1.3 KB)
 - 255: The rules a package keeps (0.5 KB)
 - 263: The app's own stories as packages (v185) (3.9 KB)
-- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.1 KB)
-- 388: Writing one (31.7 KB)
+- 301: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
+- 388: Writing one (33.9 KB)
   - 400: The template (`tools/packages/template/`) (7.9 KB)
   - 458: The example (`packages/hello/`) (3.5 KB)
   - 496: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 519: Back into the cell (`packages/ppicell/`) (2.9 KB)
-  - 549: Checking one (`tools/packages/check.mjs`) (10.3 KB)
-  - 647: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
+  - 549: Checking one (`tools/packages/check.mjs`) (12.5 KB)
+  - 671: What a new story gets by itself (the second modularity review, row 5) (3.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -351,7 +351,7 @@ In order, stopping with a plain sentence at the first problem:
    writes a missing `src/state-shape.json` and checks the story as the push tier does; without a browser a missing one
    stops the run).
 4. The spoken words, for a package with `audio/narration*.mp3`: when its text source (`src/engine/e3_story.js`, else
-   `main.js`) changed, it opens the story headless twice (its `main.js` at the commit that last changed `audio/`, then
+   `main.js`; `src/text.json`, `src/timeline.json`) changed, it opens the story headless twice (its `main.js` at the commit that last changed `audio/`, then
    now; a server of its own, no service worker) and compares each cue's voice line (`data-say`, else its text; small
    print left out). Changed lines are listed with how to record again (`tools/voice/narrate.mjs <key>`, then
    `check.mjs <key> --quick`; Kokoro, `tools/voice/README.md`) or to ask the maintainer. It never fails the run. Without
@@ -585,6 +585,30 @@ build):
   (45), spatial 31, starter-body 34, starter-cell 22, starter-data 13, starter-net 15, starter-protein 21, starter-zoom
   25, topo 55 (35), tutorial 14, zoom 45 to 58 (23 to 33). No package failed; the walk takes about a tenth of a story's
   length, so the longest stories pass 90 s.
+
+**What the load check sees besides errors** (25 December 2026: twelve faults an author makes easily were planted, and ten
+passed; `docs/history/review-2026-12-25/README.md`, "7. A load check that sees more"). The table of what is refused, what is
+warned of and how each is found is in `tools/packages/SPEC.md`, "The rules a package keeps"; the author's own, with what to
+do, in `AUTHORING.md`, section 10. The parts:
+
+- `tools/engine/names.mjs`: views, controls, values and params named in words, read off the sources; the build refuses one no
+  set has (`namesOf`), `check.mjs` too, and `--load` asks the running story about the sets that work theirs out in code.
+  `NAME_TODO` lists the faults that stood when it came (warned of; the list only shrinks). `unshown`: a set nothing shows.
+- `tools/packages/look.mjs`: `LOOK` is put into the running story through its `peek`; the walk measures a picture every 2.4 s
+  and, at eight moments or more, the sets' numbers; then the whole story is played again *dry* (its own `frame` with nothing
+  drawn and no words written: a story of four minutes in well under a second) to measure how the view moves, and the same
+  moments are jumped to, the last first. The verdicts (`blanks`, `leaps`, `differs`, `unlike`) are plain functions of the
+  numbers. `CHECK_NUMBERS=<file>` writes everything measured there, for whoever sets a limit anew.
+- `tools/packages/where.mjs`: a line of the program that runs, found again in the sources, so an error names
+  `packages/<key>/src/...:<line>`.
+- `tools/voice/words.mjs`: the words a recording was made from (`tools/voice/README.md`).
+- The headset's panel is painted on every tab in every explore scene, not in the first scene alone.
+- What it costs, on 25 December 2026, seconds in all, the check before and after in turn on one machine: hello 15 and 16 (then
+  16 and 18), airports 57 and 64 (then 60 and 61), soil3d 146 and 162: a tenth or less. The pictures measured on the way take
+  most of it. The push check (`node tools/prepush.mjs`) runs `check.mjs` without `--load`, so there only the names are new,
+  about half a second a story.
+- Its test: `node tools/packages/test-look.mjs` (the faults planted in copies of hello; `--each` one at a time, each message
+  printed).
 
 Each author's tool refuses a flag it does not know, or one without its value (*--shots needs a value: --shots <dir>*),
 with the usage and exit 2 (`check.mjs --lood`, `src/build.mjs --chek`, which wrote `main.js`, `publish.mjs --dyr`, which
