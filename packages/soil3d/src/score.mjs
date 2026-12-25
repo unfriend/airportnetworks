@@ -132,7 +132,7 @@ const MARK = {
 // ============================================================ what moves ==
 start.trip_at = 0; ev.push({ t: 0, on: 'trip_at', what: 'ramp', dur: end, from: 0, to: end, note: 'the way itself: story seconds, at an even pace' });
 // the hour (sets/sky.js, HOURS): 0 dawn, 1 rain, 2 noon, 3 evening, 4 night, 5 sunrise; sky_under: how far the eye is in the ground; sky_rain: how hard it rains
-move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.green', 4, 8, 3], ['crowd.ask', 1.4, 5, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
+move('sky_hour', 0, ['under.grain', 1.0, 4, 1], ['ways.up', 5.0, 5, 2], ['trial.green', 4, 8, 3], ['crowd.ask', .2, 7.2, 4], ['one.so', .6, 9, 4.7], ['one.next', 7.4, 7, 5]);
 move('sky_under', 0, ['under.ground', 0, 2.6, 1], ['ways.up', 3.4, 1.8, 0], ['hold.seep', .6, 1.6, 1], ['trial.plots', -.6, 1.4, 0], ['one.hints', 1.6, 1.6, 1], ['one.next', 6.8, 1.8, 0]);
 move('sky_rain', 0, ['under.grain', 3.2, 1.6, .7], ['under.ground', 2, 2, .3], ['ways.down', .4, 1.4, 1], ['ways.up', 1, 3, 0]);
 // the field's day (1 to 70; the data's five dates among them) and how far the paths, labels and poles of the trial show

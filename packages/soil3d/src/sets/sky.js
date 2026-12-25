@@ -61,8 +61,11 @@ SETS.sky = function (K) {
     update(S) {
       set.level.put(S); const h = Math.min(4.999, Math.max(0, S.sky_hour)), i = Math.floor(h), k = h - i, a = H[i], b = H[i + 1], d = FORM.sm(0, 1, S.sky_under);
       for (let c = 0; c < n; c++) M[c] = a[c] + (b[c] - a[c]) * k;
+      // (into the night and out of it the sky itself darkens by its share, not by steps: else it stays bright to the last over a field that is long dark. What it gives the field goes evenly)
+      if (i > 2) for (let c = 0; c < 12; c++) M[c] += .85 * (Math.pow(Math.max(a[c], 1e-3), 1 - k) * Math.pow(Math.max(b[c], 1e-3), k) - M[c]);
       // (between the evening and the night the light does not travel along the sky: the sun's goes out where it set, greyer and greyer, and then the moon's comes up where the moon is)
-      if (i === 3) { const m = k < .5 ? a : b, f = Math.abs(2 * k - 1), g = (m[19] + m[20] + m[21]) / 3; for (let c = 9; c < 19; c++) M[c] = m[c] * (c < 12 ? f : 1); for (let c = 19; c < 22; c++) M[c] = f * (g + (m[c] - g) * f); }
+      if (i === 3) { const m = k < .5 ? a : b, f = Math.pow(Math.abs(2 * k - 1), k < .5 ? 1.7 : 1), g = (m[19] + m[20] + m[21]) / 3; for (let c = 9; c < 19; c++) M[c] = m[c] * (c < 12 ? f : 1); for (let c = 19; c < 22; c++) M[c] = f * (g + (m[c] - g) * f); }
+      if (i > 2) for (let c = 0; c < 3; c++) { const g = 4 * k * (1 - k) * M[3 + c]; M[25 + c] += .62 * g; M[22 + c] += .10 * g; }   // (the glow over the horizon, once the sun is under it, is what the field still has)
       if (d) for (let c = 0; c < n; c++) M[c] += (Un[c] - M[c]) * d;
       const p = SKY.HOURS[i], q = SKY.HOURS[i + 1]; u.set(p.cloud + (q.cloud - p.cloud) * k, p.star + (q.star - p.star) * k, p.disc + (q.disc - p.disc) * k, d);
       uSt.value = u.y * (1 - d); stars.visible = uSt.value > .01 && FX.u.uAR.value < .5; { const Q = TRIP.last.q; stars.quaternion.set(Q[0], Q[1], Q[2], Q[3]); stars.position.set(0, 0, 3.6); }
