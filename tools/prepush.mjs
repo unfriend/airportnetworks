@@ -9,12 +9,18 @@
 //                                    its worktrees): nothing in the tree changes. A tree that changed while the tier
 //                                    ran is not stamped, nor a run that passed its deadline (below). A session runs it
 //                                    as a background command and waits with an until-loop: a foreground command is cut
-//                                    at 590 s, and the tier takes four minutes idle, more under load
+//                                    at 590 s, and the tier takes six or seven minutes idle for a story's change, about
+//                                    eleven when every story is opened, more under load
 //   node tools/prepush.mjs --all     every part, also after a red one (a red run stamps nothing)
 //   node tools/prepush.mjs --status  whether the hook would let a push of HEAD to its upstream through; nothing run
 //   node tools/prepush.mjs --list    the parts and the docs checks; nothing run
+//   --since <commits|all>   what the browser parts judge the change from (default: below, "Which stories it opens"): the
+//                   first of these commits, separated by commas, that HEAD's history holds (not stamped then: that it
+//                   passed is the caller's word); all: every story opened
+//   --parts a,b     those parts alone, --shard i/n that share of a part (contract, own): the tier split over GitHub's
+//                   machines (.github/workflows/push-tier.yml). Never stamped: it is not the whole tier
 //   -j k            the story rules' packages k at a time (default: the cores, at most 4)
-//   --deadline <s>  the whole tier's (default 540): when it passes, the part running is stopped, the rest not run, and
+//   --deadline <s>  the whole tier's (default 900): when it passes, the part running is stopped, the rest not run, and
 //                   nothing stamped (0: none)
 //   --table <file>  a module exporting PARTS in place of the parts below (the test's stubs). Its stamps say so, and
 //                   the hook counts them only when the environment's PREPUSH_TABLE names the same file: a run of stubs
@@ -23,11 +29,18 @@
 // tools/packages/check.mjs packages/<key> for each folder of packages/ git knows a file in, without --load or --build:
 // story.json field by field, the folder's key, main.js registering it, the code rules read off the program that runs,
 // the shared state's COLLAB_V, the sizes; a main.js its sources do not build is the cheap checks' stories row); the
-// contract test (node tools/spec/contract.mjs: the names on the page as served, headless Chromium); every own test
-// without a browser (node tools/test-own.mjs --no-browser -j 2). Each part runs in a process group of its own (Linux,
+// contract test (node tools/spec/contract.mjs: the names on the page as served, headless Chromium, and the stories this
+// change reaches, each opened); every own test without a browser (node tools/test-own.mjs --no-browser -j 2); the opening
+// tests of the stories this change reaches (node tools/test-own.mjs --opening ...). Each part runs in a process group of its own (Linux,
 // macOS): its timeout, the deadline or a stop of the tier (Ctrl-C, SIGTERM) stops what it started too (a Chromium, a
 // worker), and a process it leaves holding its output after it exits is stopped with the group, so a part never keeps
 // the tier open.
+// Which stories it opens (25 December 2026; the rule and why: tools/lib/touched.mjs): what changed is the difference
+// between the files as they stand and a base whose own tier passed. The base: with --since the first commit given that
+// HEAD holds (GitHub's workflow gives the commits whose check passed, the newest first); else the trees stamped here and
+// the last commit HEAD shares with the remote's dev and main, whichever leaves the fewest stories to open. None (no such
+// commit, a shallow clone), or on a GitHub machine without --since: every story. The tier says which it opens, which not,
+// since when and why.
 // The hook: tools/githooks/pre-push runs node tools/prepush.mjs --hook <remote> <url>, git's lines on its stdin (local
 // ref, local commit, remote ref, remote commit). Each ref pushed goes through when
 //   1. the tier passed on the pushed commit's tree (a stamp), or
@@ -43,7 +56,7 @@
 // else it is refused with a line saying what to run. A deleted ref goes through. git push --no-verify skips the hook:
 // the owner's call, never a session's (docs/agents/testing.md, "When the suites run").
 // Node built-ins only (the hook imports nothing of the tree but tools/lib/args.mjs and, in a try, tools/app-files.mjs:
-// a broken tool cannot stop a docs-only push); Linux, macOS and Git for Windows.
+// a broken tool cannot stop a docs-only push; the tier's own imports come when it runs); Linux, macOS and Git for Windows.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,12 +68,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE
 const STAMP = 'prepush.json', KEEP = 50, ZERO = /^0+$/;
 
 // ---- the parts, cheapest first: check is [file, ...args] run with node from the root, or 'story-rules' (below); s about
-// how many seconds on the cloud machine (20 December 2026, 4 cores); timeout in seconds (a session's command is cut at 590)
+// how many seconds on the cloud machine (20 December 2026, 4 cores); timeout in seconds; scoped: its
+// arguments for the stories this change reaches (argsOf, below); shards: it takes --shard i/n
 export const PARTS = [
   { name: 'checks', what: 'the cheap checks: the builds\', the release\'s and the docs\' --check, node --check of the changed scripts (node tools/checks.mjs)', check: ['tools/checks.mjs'], s: 32, timeout: 300 },
   { name: 'story-rules', what: 'every package against the story rules (node tools/packages/check.mjs packages/<key>, without --load or --build)', check: 'story-rules', s: 15, timeout: 300 },
-  { name: 'contract', what: 'the names the stories and tools rely on, on the page as served, and every package\'s return and state shape (node tools/spec/contract.mjs, headless Chromium)', check: ['tools/spec/contract.mjs'], s: 110, timeout: 600 },   // (it opens every package, 48 since 24 December 2026: 292 s for 46 of them beside other work)
-  { name: 'own', what: 'every story\'s and tool\'s own tests without a browser, two at a time (node tools/test-own.mjs --no-browser -j 2)', check: ['tools/test-own.mjs', '--no-browser', '-j', '2'], s: 175, timeout: 590 },
+  { name: 'contract', what: 'the names the stories and tools rely on, on the page as served, and the return and state shape of each story the change reaches (node tools/spec/contract.mjs, headless Chromium)', check: ['tools/spec/contract.mjs'], scoped: 'packages', shards: true, s: 40, timeout: 900 },   // (every one of 53 packages: 217 s)
+  { name: 'own', what: 'every story\'s and tool\'s own tests without a browser, two at a time (node tools/test-own.mjs --no-browser -j 2)', check: ['tools/test-own.mjs', '--no-browser', '-j', '2'], shards: true, s: 270, timeout: 900 },
+  { name: 'opening', what: 'the opening test (src/test-opening.mjs, a pretend headset) of each story the change reaches that has one (node tools/test-own.mjs --opening ... -j 2)', check: ['tools/test-own.mjs', '-j', '2'], scoped: 'opening', s: 35, timeout: 900 },   // (all five: about 110 s)
 ];
 // a path a docs-only push may change: under docs/, a .md file at the top (AGENTS.md, CLAUDE.md, HANDOVER.md, README.md),
 // or architecture.html (the public page written from the docs and the maps; the docs check arch holds it byte for byte).
@@ -192,6 +207,64 @@ export function docsChecks(root, sha) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
+// ---- which stories this change reaches (tools/lib/touched.mjs says by what rule)
+// the remote a push of this branch goes to: the branch's own, else origin
+const remoteOf = root => {
+  const br = git(root, ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim(), rc = br ? git(root, ['config', '--get', `branch.${br}.remote`]).stdout.trim() : '';
+  return rc && rc !== '.' ? rc : 'origin';
+};
+// { all, why, open: [{ key, why }], shut: [keys], keys, since }: since: the base in words, '' when there is none. tree: the
+// files as they stand (treeNow). Any fault on the way (a build whose --uses fails, git) opens every story, saying so
+export async function scopeOf(root, { since, tree, table } = {}) {
+  let keys = [];
+  try { keys = JSON.parse(fs.readFileSync(path.join(root, 'packages', 'index.json'), 'utf8')).packages.map(p => p.key); } catch (e) { /* none: the scan's check is red */ }
+  const T = await import('./lib/touched.mjs'), every = why => ({ ...T.touched({ files: null, keys, why }), keys, since: '' });
+  try {
+    if (since === 'all') return every('asked for (--since all)');
+    if (since === undefined && process.env.GITHUB_ACTIONS) return every('no commit whose tier passed was given (--since)');
+    if (!tree) return every('the files as they stand could not be read as a tree');
+    const has = c => git(root, ['merge-base', '--is-ancestor', c, 'HEAD']).status === 0, bases = [];   // [tree-ish, in words]
+    if (since !== undefined) {
+      const L = since.split(',').map(x => x.trim()).filter(Boolean), c = L.find(x => /^[0-9a-f]{7,40}$/.test(x) && has(x));
+      if (!c) return every(`no commit given as passed (${L.length}) is in HEAD's history here`);
+      bases.push([c, `${short(c)}, the newest commit given whose tier passed`]);
+    } else {
+      for (const r of trusted(root, remoteOf(root))) { const m = git(root, ['merge-base', 'HEAD', r]); if (m.status === 0) bases.push([m.stdout.trim(), `${short(m.stdout)}, on ${r.replace(/^refs\/remotes\//, '')}`]); }
+      for (const [t, e] of Object.entries(readStamps(root))) if (fits(e, table) && git(root, ['cat-file', '-e', `${t}^{tree}`]).status === 0) bases.push([t, `the tree ${short(t)} that passed here (${e.at})`]);
+      if (!bases.length) return every('no commit or tree known to have passed (no dev or main of the remote fetched, no stamp)');
+    }
+    const show = t => { const r = git(root, ['show', `${t}:packages/index.json`]); return r.status === 0 ? r.stdout : ''; }, now = show(tree);
+    let readers = null, best = null;
+    for (const [b, words] of bases) {
+      const files = gitOut(root, 'diff', '--name-only', '--no-renames', b, tree).split('\n').filter(Boolean);
+      if (!readers && files.some(f => /^packages\/[^/]+\/./.test(f))) {
+        const { usesTable } = await import('./engine/uses.mjs'), U = await usesTable(root);
+        if (U.errors.length) return every(`who reads whose files cannot be told (packages/${U.errors[0].key}/src/build.mjs --uses failed)`);
+        readers = T.readersIn(root, U.table);
+      }
+      const t = T.touched({ files, keys, entries: files.includes('packages/index.json') ? T.entriesChanged(show(b), now) : [], readers: readers || undefined });
+      if (!best || t.open.length < best.open.length) best = { ...t, keys, since: words };
+    }
+    return best;
+  } catch (e) { return every(`what changed cannot be told (${String(e && e.message || e).split('\n')[0]})`); }
+}
+// the scope in words, for the tier's output: every story named once, opened or not, and why
+export function scopeLines(S) {
+  const n = S.keys.length, by = new Map();
+  if (S.all) return [`stories to open in a browser: all ${n}: ${S.why}${S.since ? ` (since ${S.since})` : ''}`];
+  for (const o of S.open) { if (!by.has(o.why)) by.set(o.why, []); by.get(o.why).push(o.key); }
+  return [`stories to open in a browser: ${S.open.length} of ${n}${S.open.length ? ': ' + [...by].map(([w, L]) => `${L.join(', ')} (${w})`).join('; ') : ''}; since ${S.since}`,
+    `not opened, as nothing they open with changed since then (--since all opens every one): ${S.shut.join(', ') || 'none'}`];
+}
+// a part's command with its stories and its share
+const argsOf = (p, S, shard) => {
+  const a = [...p.check], L = S && S.open.map(o => o.key).join(',') || '-';
+  if (p.scoped === 'packages' && !S.all) a.push('--packages', L);
+  if (p.scoped === 'opening') a.push('--opening', S.all ? 'all' : L);
+  if (shard) a.push('--shard', shard);
+  return a;
+};
+
 // ---- the tier's parts
 const lastLine = out => (out.split('\n').map(l => l.trim()).filter(Boolean).pop() || '').slice(0, 160);
 const firstErrors = out => {
@@ -283,13 +356,15 @@ async function tier(O, parts, table) {
   const end = O.deadline > 0 ? t0 + O.deadline * 1000 : Infinity, dl = `${O.deadline} s, --deadline`;
   print(`the push tier (tools/prepush.mjs): ${parts.length} parts, the cheapest first${about ? `, about ${about < 90 ? about + ' s' : Math.round(about / 60) + ' min'} on the cloud machine` : ''}; a line each as it ends${end < Infinity ? `; it stops after ${O.deadline} s` : ''}`);
   print('(a session runs it as a background command and waits with an until-loop: a foreground command is cut at 590 s)');
-  let tree0 = null, why = '', cut = false;
-  try { tree0 = treeNow(ROOT); } catch (e) { why = `not stamped: ${e.message.split('\n')[0]}`; }
+  let tree0 = null, why = O.part ? `not stamped: ${O.part}, not the whole tier` : O.since !== undefined && O.since !== 'all' ? 'not stamped: the base was given by hand (--since)' : '', cut = false;
+  try { tree0 = treeNow(ROOT); } catch (e) { why = why || `not stamped: ${e.message.split('\n')[0]}`; }
+  const S = parts.some(p => p.scoped) ? await scopeOf(ROOT, { since: O.since, tree: tree0, table }) : null;
+  if (S) for (const l of scopeLines(S)) print(l);
   const res = [];
   for (const p of parts) {
     if (Date.now() >= end) { cut = true; break; }
     const limit = end === Infinity ? null : { s: (end - Date.now()) / 1000, why: dl };
-    const r = p.check === 'story-rules' ? await storyRules(ROOT, p, O.k, end, dl) : await runCmd(ROOT, p, limit);
+    const r = p.check === 'story-rules' ? await storyRules(ROOT, p, O.k, end, dl) : await runCmd(ROOT, { ...p, check: argsOf(p, S, O.shard) }, limit);
     res.push({ name: p.name, ...r });
     print(`${(r.ok ? 'ok' : 'FAIL').padEnd(4)} ${p.name.padEnd(w)} ${r.s.toFixed(1).padStart(6)} s  ${r.last}`);
     for (const l of r.first.filter(l => l.slice(0, 150) !== r.last.slice(0, 150))) print(`        ${l}`);
@@ -310,7 +385,7 @@ async function tier(O, parts, table) {
       const tree1 = treeNow(ROOT), head = gitOut(ROOT, 'rev-parse', 'HEAD'), headTree = gitOut(ROOT, 'rev-parse', 'HEAD^{tree}');
       if (tree1 !== tree0) why = `not stamped: the files changed while the tier ran (tree ${short(tree0)} at the start, ${short(tree1)} at the end): run it again`;
       else {
-        const f = writeStamp(ROOT, tree1, { at: new Date().toISOString(), head, dirty: tree1 !== headTree, table, s: Math.round(secs), parts: Object.fromEntries(res.map(r => [r.name, Math.round(r.s * 10) / 10])) });
+        const f = writeStamp(ROOT, tree1, { at: new Date().toISOString(), head, dirty: tree1 !== headTree, table, s: Math.round(secs), ...(S ? { opened: S.all ? 'all' : S.open.map(o => o.key), since: S.since } : {}), parts: Object.fromEntries(res.map(r => [r.name, Math.round(r.s * 10) / 10])) });
         const rel = path.relative(ROOT, f), where = rel.startsWith('..') ? f : rel;
         why = tree1 === headTree ? `stamped HEAD's tree ${short(tree1)} in ${where}: a push of HEAD (${short(head)}) goes through`
           : `stamped the tree as it stands, ${short(tree1)}, in ${where}: uncommitted changes are in it, so a commit of exactly these files goes through (HEAD's own tree did not pass)`;
@@ -346,15 +421,19 @@ function hookRef(l, stamps, table, docsDone, remote) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const { values: O, positionals: P } = args({
     tool: 'tools/prepush.mjs', positionals: '<remote> <url> (with --hook)',
-    usage: ['node tools/prepush.mjs [--all] [-j k] [--deadline s]   (a session: as a background command)', 'node tools/prepush.mjs --status | --list', 'node tools/prepush.mjs --hook <remote> <url>   (tools/githooks/pre-push; git\'s lines on stdin)'],
-    about: ['The push tier: the cheap checks, the story rules over every package, the contract test and every own test without a',
-      'browser, cheapest first; on a pass, the tree it checked is stamped for the pre-push hook. Exit 1 when a part is red.'],
+    usage: ['node tools/prepush.mjs [--all] [--since <commits|all>] [-j k] [--deadline s]   (a session: as a background command)', 'node tools/prepush.mjs --parts <a,b> [--shard i/n] [...]   (a share of it: GitHub\'s machines)', 'node tools/prepush.mjs --status | --list', 'node tools/prepush.mjs --hook <remote> <url>   (tools/githooks/pre-push; git\'s lines on stdin)'],
+    about: ['The push tier: the cheap checks, the story rules over every package, the contract test, every own test without a browser',
+      'and the opening tests, cheapest first, the stories opened being those the change reaches (tools/lib/touched.mjs); on a',
+      'pass, the tree it checked is stamped for the pre-push hook. Exit 1 when a part is red.'],
     flags: {
       all: { type: 'boolean', help: 'every part, also after a red one' },
       status: { type: 'boolean', help: 'whether the hook would let a push of HEAD to its upstream through; nothing run' },
       list: { type: 'boolean', help: 'the parts and the docs checks; nothing run' },
+      since: { type: 'string', value: '<commits|all>', help: 'open the stories changed since the first of these commits (a,b) HEAD holds; all: every story' },
+      parts: { type: 'string', value: '<a,b>', help: 'those parts alone (--list names them); nothing stamped' },
+      shard: { type: 'string', value: '<i/n>', help: 'that share of the part (2/3), with --parts; nothing stamped' },
       j: { type: 'number', short: 'j', value: '<k>', help: 'the story rules\' packages k at a time (default: the cores, at most 4)' },
-      deadline: { type: 'number', value: '<s>', default: 540, help: 'the whole tier stops after s seconds and stamps nothing (default 540, under a session\'s 590; 0: none)' },
+      deadline: { type: 'number', value: '<s>', default: 900, help: 'the whole tier stops after s seconds and stamps nothing (default 900; 0: none)' },
       table: { type: 'string', value: '<file>', help: 'a module exporting PARTS (the test\'s stubs); counted by the hook only with PREPUSH_TABLE' },
       hook: { type: 'boolean', help: 'the pre-push hook\'s judgement (tools/githooks/pre-push)' },
     },
@@ -384,9 +463,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else if (O.status) {
     const head = gitOut(ROOT, 'rev-parse', 'HEAD'), up = git(ROOT, ['rev-parse', '--verify', '--quiet', '@{u}']);
     const rsha = up.status === 0 ? up.stdout.trim() : '0'.repeat(40), name = up.status === 0 ? gitOut(ROOT, 'rev-parse', '--abbrev-ref', '@{u}') : 'a new branch';
-    // (the upstream's remote, else origin: whose dev and main count as checked)
-    const br = git(ROOT, ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim(), rc = br ? git(ROOT, ['config', '--get', `branch.${br}.remote`]).stdout.trim() : '';
-    const remote = rc && rc !== '.' ? rc : 'origin';
+    const remote = remoteOf(ROOT);   // (whose dev and main count as checked)
     const j = judge(ROOT, { lsha: head, rsha, stamps: readStamps(ROOT), table: process.env.PREPUSH_TABLE ? path.resolve(process.env.PREPUSH_TABLE) : null, remote });
     const says = {
       stamp: `goes through: the push tier passed on HEAD's tree (${j.at})`,
@@ -398,8 +475,20 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     say(`a push of HEAD (${short(head)}) to ${name} ${says[j.how] || j.how}`);
     process.exitCode = j.ok ? 0 : 1;
   } else {
-    const parts = table ? (await import(pathToFileURL(table).href)).PARTS : PARTS;
+    let parts = table ? (await import(pathToFileURL(table).href)).PARTS : PARTS;
+    const refuse = l => { say(`tools/prepush.mjs: ${l}`); process.exit(2); };
+    if (O.parts) {
+      const want = O.parts.split(',').map(x => x.trim()).filter(Boolean), no = want.filter(n => !parts.some(p => p.name === n));
+      if (no.length || !want.length) refuse(`--parts ${O.parts}: no part ${no.join(', ')} (${parts.map(p => p.name).join(', ')})`);
+      parts = parts.filter(p => want.includes(p.name));
+    }
+    if (O.shard) {
+      const { shardOf } = await import('./lib/touched.mjs'), whole = parts.filter(p => !p.shards).map(p => p.name);
+      if (!shardOf(O.shard)) refuse(`--shard ${O.shard}: give it as i/n, 2/3`);
+      if (whole.length) refuse(`--shard: ${whole.join(', ')} cannot be shared out: name the part with --parts`);
+    }
+    const part = [O.parts && `--parts ${O.parts}`, O.shard && `--shard ${O.shard}`].filter(Boolean).join(' ');
     for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => stopAll(s));
-    process.exitCode = await tier({ all: O.all, k, deadline: O.deadline }, parts, table);
+    process.exitCode = await tier({ all: O.all, k, deadline: O.deadline, since: O.since, shard: O.shard, part }, parts, table);
   }
 }

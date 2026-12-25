@@ -180,10 +180,6 @@ export function knownTests(app) {
     // (its light and its laptop lens, each a page of its own in headless Chromium; test-places.mjs runs in Node, unnamed)
     'packages/dive3/src/test-look.mjs': { timeout: 590, browser: 'only' },
     'packages/dive3/src/test-lens.mjs': { timeout: 590, browser: 'only' },
-    // (the future's opening in a pretend headset on a slowed processor, a minute or two)
-    'packages/future/src/test-opening.mjs': { timeout: 590, browser: 'only' },
-    // (the living muscle's opening in a pretend headset on a slowed processor, a minute or two)
-    'packages/muscle/src/test-opening.mjs': { timeout: 590, browser: 'only' },
     // (the model kit: Node alone, about 40 s)
     'tools/forms/test-forms.mjs': { timeout: 590 },
     // (reads the cut-out originals in packages/pass/src/gen/, not committed, which a plain build of pass writes: built first
@@ -202,9 +198,13 @@ export function knownTests(app) {
   for (const c of CHECKS) if (c.test) K[c.check[0]] = { args: c.check.slice(1), timeout: c.timeout || 300, ...(c.browser ? { browser: 'only' } : {}) };
   return K;
 }
+// a story's opening test, known by its file's name, never by a story's: how it opens in a pretend headset on a slowed
+// processor, half a minute to over one. A browser run, so --no-browser leaves it out and --opening <keys> runs it alone (the
+// push tier's part opening: the stories the push reaches)
+export const OPENING = { is: f => /^packages\/[^/]+\/src\/test-opening\.mjs$/.test(f), known: { timeout: 590, browser: 'only' } };
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
 export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
-  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
+  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-touched.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],

@@ -22,6 +22,8 @@
 //   k. the tier's deadline: the part running stopped, the rest not run, nothing stamped
 //   l. the stamps' lock: six runs stamping at once lose none; a stale lock is taken over
 //   m. the story rules over packages/ leave out a git-ignored folder with a line, not a FAIL
+//   n. the stories the change reaches go to the parts that open them, and the tier says which, which not and why; a share
+//      of the tier (--parts, --shard) and a base given by hand stamp nothing (the rule itself: tools/test-touched.mjs)
 // What is real: the story rules are the tier's own part (check.mjs, on packages/hello alone: the part's keys); the cheap
 // checks, the contract test and the own tests are stubs (node -e), since they take minutes; the hook is the real script,
 // and the docs checks it runs are real (node tools/checks.mjs --docs, in a copy of the pushed commit).
@@ -245,6 +247,28 @@ try {
   const T6 = table('rules', [{ name: 'story-rules', what: 'the real part over packages/', check: 'story-rules', s: 2 }]);
   r = run(process.execPath, ['tools/prepush.mjs', '--table', T6]);
   ok(r.status === 0 && /^ok +story-rules .*1 package: 1 ok, 0 failed/m.test(r.stdout) && /\(packages\/local-only left out: git knows no file in it, git-ignored or empty, so it is not in the tree the tier stamps\)/.test(r.stdout), 'm. a git-ignored folder of packages/ is left out with a line; the sparse clone\'s one package checked', both(r));
+
+  // ---- n. the stories to open, handed to the parts that open them
+  fs.writeFileSync(path.join(T, 'echo.mjs'), 'console.log(`given: ${process.argv.slice(2).join(" ")}`);\n');
+  const T7 = table('scoped', [{ name: 'contract', what: 'says its arguments', check: ['../echo.mjs', 'contract'], scoped: 'packages', shards: true, s: 0 }, { name: 'opening', what: 'says its arguments', check: ['../echo.mjs', 'opening'], scoped: 'opening', s: 0 }]);
+  const scoped = (...a) => run(process.execPath, ['tools/prepush.mjs', '--table', T7, ...a]);
+  edit('packages/hello/main.js', t => t + '// a line of the push test\n');
+  const N = commit('hello: a line of its main.js');
+  r = scoped();
+  ok(r.status === 0 && /^ok +contract .*given: contract --packages hello$/m.test(r.stdout) && /^ok +opening .*given: opening --opening hello$/m.test(r.stdout), 'n. one story changed: the parts are given that story', r.stdout);
+  ok(/^stories to open in a browser: 1 of \d+: hello \(its files changed\); since [0-9a-f]{9}, on t\/(dev|main)$/m.test(r.stdout) && /^not opened, as nothing they open with changed since then \(--since all opens every one\): airports, /m.test(r.stdout), 'n. and the tier says which it opens, since when, and names the rest', r.stdout);
+  ok(JSON.stringify((stamped()[treeOf(N)] || {}).opened) === '["hello"]', 'n. the stamp keeps what was opened', JSON.stringify(stamped()[treeOf(N)]));
+  edit('packages/hello/README.md', t => t + 'A line on top of it.\n');
+  r = scoped();
+  ok(/given: contract --packages -$/m.test(r.stdout) && /given: opening --opening -$/m.test(r.stdout) && /in a browser: 0 of \d+; since the tree [0-9a-f]{9} that passed here/.test(r.stdout), 'n. notes alone on top of a tree that passed: none', r.stdout);
+  r = scoped('--since', 'all');
+  ok(/given: contract$/m.test(r.stdout) && /given: opening --opening all$/m.test(r.stdout) && /in a browser: all \d+: asked for/.test(r.stdout), 'n. --since all: every one', r.stdout);
+  edit('tools/engine/e7_app.js', t => t + '// a line of the push test\n');
+  r = scoped('--parts', 'contract', '--shard', '2/3');
+  ok(r.status === 0 && /given: contract --shard 2\/3$/m.test(r.stdout) && !/^ok +opening/m.test(r.stdout) && /in a browser: all \d+: tools\/engine\/e7_app\.js changed/.test(r.stdout) && /Not stamped: --parts contract --shard 2\/3, not the whole tier/.test(r.stdout), 'n. the engine changed: every one, here a share of them; a share is never stamped', r.stdout);
+  r = scoped('--since', N);
+  ok(r.status === 0 && /Not stamped: the base was given by hand \(--since\)/.test(r.stdout), 'n. a base given by hand is not stamped either', r.stdout);
+  ok(scoped('--shard', '1/2').status === 2 && scoped('--parts', 'nope').status === 2 && scoped('--parts', 'contract', '--shard', '3/2').status === 2, 'n. a share of a part that has none, a part that is none, a shard that is none: refused');
 
 } catch (e) {
   ok(false, 'the test ran to its end', e.stack || e.message);

@@ -6,6 +6,11 @@
 # tools use it, from its lock (tools/vendor/playwright-lock.json, npm ci checks every integrity) into the runner's
 # temporary folder (no package.json in the repository), with Chromium's headless shell and the system libraries it
 # needs. No secrets, a read-only token, no expression inside a run script (values go by env).
+# Split over machines since 25 December 2026 (one machine ran out of its 15 minutes three times that week): each job below
+# runs a share of the tier (--parts, --shard), and the last one, push tier, is the verdict: red when any share is red,
+# stopped or missing. A push opens the stories it reaches (tools/lib/touched.mjs), counted from the newest commit whose run
+# of this workflow passed; a push to main, a forced push and a run started by hand open every one. The shares must add up to
+# the whole tier: tools/test-touched.mjs reads them from this file.
 name: push tier
 
 on:
@@ -17,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # (this workflow's own earlier runs: which commits passed)
 
 # (a push never cancels a run, so every pushed commit gets its own result and main can move to any of them, not only
 # dev's newest: each run its own group; a pull request's newer push cancels its run before, only its newest is merged)
@@ -29,9 +35,19 @@ defaults:
     shell: bash
 
 jobs:
-  tier:
-    # (this name is the check the branch rule on main requires: keep it "push tier")
-    name: push tier
+  share:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false   # (every share says what it found, also after a red one)
+      matrix:
+        include:
+          - { name: 'checks and story rules', tier: '--parts checks,story-rules' }
+          - { name: 'contract 1 of 3', tier: '--parts contract --shard 1/3' }
+          - { name: 'contract 2 of 3', tier: '--parts contract --shard 2/3' }
+          - { name: 'contract 3 of 3', tier: '--parts contract --shard 3/3' }
+          - { name: 'own tests 1 of 2', tier: '--parts own --shard 1/2' }
+          - { name: 'own tests 2 of 2', tier: '--parts own --shard 2/2' }
+          - { name: 'opening tests', tier: '--parts opening' }
     # (Ubuntu 24.04, the cloud machine's, not ubuntu-latest: that moved to 26.04 by December 2026, and --with-deps
     # installs the libraries of whichever Ubuntu runs; the tier was proved with 24.04's)
     runs-on: ubuntu-24.04
@@ -71,7 +87,37 @@ jobs:
       - name: The browser opens a page
         run: node tools/vendor/playwright.mjs --probe
 
-      # (--deadline 900: the hook's 540 s is under a session's 590 s cut; a runner has no such cut and may be slower, so
-      # the tier gets 15 minutes and still ends with its own line, saying what it stopped, inside the job's 20)
-      - name: The push tier (node tools/prepush.mjs)
-        run: node tools/prepush.mjs --deadline 900
+      # (no answer: an empty list, and the tier opens every story, saying so)
+      - name: The commits whose push tier passed, newest first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERY: ${{ github.event.forced == true || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' }}
+        run: |
+          since=all
+          if [ "$EVERY" != true ]; then
+            since="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/push-tier.yml/runs?event=push&status=success&per_page=50" --jq '[.workflow_runs[].head_sha] | join(",")')" || since=''
+          fi
+          echo "SINCE=${since:-none}" >> "$GITHUB_ENV"
+
+      # (--deadline 900: a share is stopped after 15 minutes and still ends with its own line, saying what it stopped,
+      # inside the job's 20)
+      - name: This share of the push tier (node tools/prepush.mjs)
+        env:
+          TIER: ${{ matrix.tier }}
+        run: node tools/prepush.mjs $TIER --since "$SINCE" --deadline 900
+
+  verdict:
+    # (this name is the check the branch rule on main requires: keep it "push tier")
+    name: push tier
+    needs: share
+    # (always: a skipped job would count as passed)
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every share passed
+        env:
+          SHARES: ${{ needs.share.result }}
+        run: |
+          echo "the shares of the push tier: $SHARES"
+          [ "$SHARES" = success ]
