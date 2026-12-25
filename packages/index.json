@@ -1300,8 +1300,8 @@
       "needs": 365,
       "engine": 1,
       "aside": true,
-      "fp": "8a4f21b5e9101f21",
-      "bytes": 25887044,
+      "fp": "b5bf9554fe4749e1",
+      "bytes": 25887054,
       "files": {
         "audio/narration.mp3": "3ddddd0a7bd21ec2",
         "data/atp.bin": "00e66aee5642565d",
@@ -1342,7 +1342,7 @@
         "data/tower.bin": "b51452c449d5b9a7",
         "data/web.bin": "b01d4da66b60ad1a",
         "icon.png": "e690f6fb264c6215",
-        "main.js": "a56a104398507d3d",
+        "main.js": "c72caab22d593f20",
         "minis.js": "d64aec2504112d31",
         "story.json": "bda0bc3d154e5921"
       }

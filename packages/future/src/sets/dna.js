@@ -239,7 +239,7 @@ attribute vec4 aC, aB, aW, aT; uniform vec4 uP[13], uQ[13], uC[13]; uniform floa
   // a hair before the next chapter's own, which stand in the same places: those come up unseen behind them, and these then go patch by patch (uGo). The dusk that takes the hall leaves them alone
   thirteen.material.polygonOffset = true; thirteen.material.polygonOffsetFactor = 0; thirteen.material.polygonOffsetUnits = -1500;
 
-  const anchors = { helix: V(0, .2, 0), bp: V(0, 0, 0), chrom1: genePt.clone(), gene: genePt.clone(), field: V(0, .4, -3), hall: V(0, .4, -6) }; FOLD.forEach((q, k) => { anchors['fold' + SLOT(k)] = SEAT[k]; });
+  const anchors = { helix: [0, .2, 0], bp: [0, 0, 0], chrom1: genePt.toArray(), gene: genePt.toArray(), field: [0, .4, -3], hall: [0, .4, -6] }; FOLD.forEach((q, k) => { anchors['fold' + SLOT(k)] = SEAT[k].toArray(); });
   const _s = new THREE.Quaternion(), HQ = new THREE.Quaternion().setFromAxisAngle(V(.2, 1, .1).normalize(), .5), MOODS = [['#15121c', '#0b090e', '#3d3048', .85, .04], ['#131619', '#0b0a0b', '#33424a', .95, .10], ['#0c1318', '#07080a', '#a3bcbc', .46, .15], ['#0c1417', '#130f0d', '#2a3f42', .66, .16]].map(([top, low, pool, size, up]) => FX.moodOf({ top, low, pool, size, up }).slice());
   const mood = { top: '#15121c', low: '#0b090e', pool: '#3d3048', size: .85, up: .04 }, moodNow = FX.moodOf(mood); let away = 0;
   function folds(S, t) {
