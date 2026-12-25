@@ -599,8 +599,8 @@ void main() {
     sit: { hy: 0.083, up: 1.34, bend: -0.80, neck: 0.62, f: [0.019, 0.080], h: [0.040, 0.028], fa: 62, ha: 5, out: 0.30, side: true, tail: { up: -0.42, curl: 0.03, wrap: 0.94, hook: 0.66, ring: 0.325, lie: 1 } },
     // (these two by a search too: the chest on the folded forearms, the elbows in, the hind feet flat beside the belly, nothing
     // wider than the trunk)
-    loaf: { hy: 0.059, up: 0.268, bend: -0.05, neck: 0.42, out: 0.10, side: true, rel: [{ x: -0.034, y: -0.062, z: -0.010, a: 186, toe: 5 }, { x: -0.034, y: -0.062, z: -0.016, a: 186, toe: 5 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.42, curl: 0.03, wrap: 1.06, hook: 0.68, ring: 0.13, lie: 1 } },
-    sphinx: { hy: 0.059, up: 0.255, bend: -0.03, neck: 0.46, out: -0.10, side: true, rel: [{ x: -0.008, y: -0.100, z: 0.072, a: 2, toe: 0 }, { x: -0.010, y: -0.100, z: 0.062, a: 2, toe: 0 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 } },
+    loaf: { hy: 0.059, up: 0.268, bend: -0.05, neck: 0.42, out: 0.10, side: true, rel: [{ x: -0.034, y: -0.062, z: -0.010, a: 186, toe: 5 }, { x: -0.034, y: -0.062, z: -0.016, a: 186, toe: 5 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.42, curl: 0.03, wrap: 1.06, hook: 0.68, ring: 0.13, lie: 1 }, down: { neck: -0.9, up: -0.15, yaw: 0.15, roll: 0.12, low: 0.08 } },
+    sphinx: { hy: 0.059, up: 0.255, bend: -0.03, neck: 0.46, out: -0.10, side: true, rel: [{ x: -0.008, y: -0.100, z: 0.072, a: 2, toe: 0 }, { x: -0.010, y: -0.100, z: 0.062, a: 2, toe: 0 }, { x: 0.004, y: -0.066, z: 0.062, a: 12, toe: 0 }, { x: 0.006, y: -0.066, z: 0.056, a: 13, toe: 0 }], tail: { up: -0.4, curl: 0.04, side: 0.10, wrap: 0.12, lie: 1 }, down: { neck: -1.3, up: 0.05, yaw: 0.10, roll: 0.12, low: 0.12 } },
     crouch: { hy: 0.150, up: -0.24, bend: 0.02, neck: 0.10, f: [0.036, 0.158], h: [0.040, -0.078], fa: 12, ha: 42, out: 0.25, tail: { up: -0.28, curl: 0.05, tip: 0.10 } },
     // asleep, curled up on one side with the nose at the tail
     // (found by a search: the loin, the chest and the shoulders all within a centimetre of the floor, the back a flat ring)
@@ -608,7 +608,7 @@ void main() {
       rel: [{ x: 0, y: -0.035, z: -0.008, a: 177, toe: 41 }, { x: 0, y: -0.116, z: -0.050, a: 180, toe: 0 }, { x: -0.045, y: -0.085, z: -0.004, a: 30, toe: 0 }, { x: 0, y: -0.040, z: 0.019, a: 13, toe: 17 }], tail: { up: -0.40, curl: 0.03, wrap: -0.33, hook: 1, ring: 0.75, lie: 1 } },   // (the legs by another: every point of them inside that ring, above the floor, out of the head)
     // flat out on its side
     flop: { hy: 0.056, up: 0.0, roll: 1.36, bend: 0.12, turn: 0.18, twist: -0.10, neck: 0.1, side: true, head: [0.30, 0.18, 0.55], out: 0.0,
-      rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 } },
+      rel: [{ x: -0.034, y: -0.140, z: 0.070, a: 70, toe: 38 }, { x: 0.000, y: -0.155, z: 0.050, a: 70, toe: 30 }, { x: -0.030, y: -0.158, z: -0.045, a: 80, toe: 30 }, { x: 0.000, y: -0.170, z: -0.015, a: 75, toe: 20 }], tail: { up: -0.4, curl: 0.05, side: 0.12, tip: 0.2, lie: 0.85 }, down: { neck: -0.1, up: -0.42, yaw: 0.25, roll: 1.28 } },
   };
   // The ways down and up: nobody lies down in one piece. The chest goes first, then the haunches, a paw is tucked and then
   // the other, the head goes down last. via: what a change of pose passes through, each for so many seconds
@@ -649,12 +649,12 @@ void main() {
     B.vT += dt; while (B.vI < B.vL.length && B.vT >= B.vL[B.vI][1]) { B.vT -= B.vL[B.vI][1]; B.vI++; }
     return (B.vNow = B.vI < B.vL.length ? B.vL[B.vI][0] : want);
   }
-  const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, tl: 0, sway: 0, sx: 0, q: 5.2, hq: 8.5,
+  const W0 = () => ({ hy: 0, up: 0, roll: 0, bend: 0, turn: 0, twist: 0, neck: 0, out: 0, sz: 0, hw: 0, hyaw: 0, hup: 0, hroll: 0, lid: 0, tu: 0, tc: 0, ts: 0, tt: 0, tw: 0, tl: 0, sway: 0, sx: 0, floor: 0, q: 5.2, hq: 8.5,
     f: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, a: 0, st: 0, rel: false, rx: 0, ry: 0, rz: 0, toe: 0, lift: 0, w: 9 })) });
   function readPose(W, P, side) {
     const k = P.side && side < 0 ? -1 : 1, t = P.tail;
     W.hy = P.hy; W.up = P.up || 0; W.bend = P.bend || 0; W.roll = k * (P.roll || 0); W.turn = k * (P.turn || 0); W.twist = k * (P.twist || 0); W.neck = P.neck; W.out = P.out || 0; W.lid = P.lid || 0; W.sway = 0; W.sx = 0; W.sz = 0; W.q = P.q || 5.2; W.hq = P.hq || 8.5;
-    W.nu = W.nr = W.ny = 0; W.bx = W.bz = W.bs = W.br = W.bh = 0; W.wa = 0; W.wf = 1.4; W.hw = P.head ? 1 : 0; W.hyaw = W.hup = W.hroll = 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
+    W.nu = W.nr = W.ny = W.floor = 0; W.bx = W.bz = W.bs = W.br = W.bh = 0; W.wa = 0; W.wf = 1.4; W.hw = P.head ? 1 : 0; W.hyaw = W.hup = W.hroll = 0; if (P.head) { W.hyaw = k * P.head[0]; W.hup = P.head[1]; W.hroll = k * P.head[2]; }
     W.tu = t.up; W.tc = t.curl || 0; W.ts = k * (t.side || 0); W.tt = t.tip || 0; W.tw = k * (t.wrap || 0); W.tg = t.ring === undefined ? 0.33 : t.ring; W.th = t.hook === undefined ? 0.33 : t.hook; W.tl = t.lie || 0;
     for (let i = 0; i < 4; i++) {
       const w = W.f[i], fr = i < 2, n = (fr ? P.f : P.h) || POSES.stand[fr ? 'f' : 'h'], r = P.rel && P.rel[k > 0 ? i : i ^ 1];
@@ -781,6 +781,7 @@ void main() {
     if (B.shift) { const q = B.shift; if (wants) B.shift = null; else { q.t += dt; const u = along(clamp((q.t - 0.08) / 0.62, 0, 1)), m = (u - q.u) * q.d; q.u = u; B.x += Math.sin(B.yaw) * m; B.z += Math.cos(B.yaw) * m; if (u >= 1) B.shift = null; } }
     B.yawn = 0; B.lick = 0; B.pat = 0; B.earFlat = B.earBack || 0; B.whisk = B.whiskT || 0; B.earT[0] = B.earW[0]; B.earT[1] = B.earW[1];
     const W = readPose(B.W, POSES[via(B, wants ? 'stand' : B.pose, roll && (told || B.jumpQ) ? dt * 1.5 : dt)] || POSES.stand, B.side); if (roll && (told || B.jumpQ)) W.q *= 1.5; if (B.act && !wants && (B.act.k !== 'stretch' || B.act.t > 0 || S.hy - B.y > 0.205)) { if (ACTS[B.act.k](B, W, B.act, B.act.t += dt, dt)) B.act = null; }
+    { const dn = !wants && !B.act && POSES[B.pose].down, k = dn ? (B.sink || 0) * (1 - (B.petW || 0)) : 0; B.sk = ease(B.sk || 0, k, k > (B.sk || 0) ? 0.55 : 0.10, dt); if (dn && B.sk > 0.001) { W.neck = mix(W.neck, dn.neck, B.sk); W.up -= (dn.low || 0) * B.sk; } }   // (its head sinks slowly and comes up at once)
     // (a tail that is hunted is laid out behind and swept to and fro)
     if (B.teas > 0.01) { const p = B.teas, w = Math.sin(B.t * 2.1) + 0.45 * Math.sin(B.t * 5.2 + 1); W.tw = mix(W.tw, 0.10 * w, p); W.ts = mix(W.ts, 0.17 * w, p); W.tt += 0.35 * Math.sin(B.t * 5.2) * p; }
     W.tt += B.flick || 0; if (B.rub) { W.roll += B.rub; }
@@ -852,6 +853,8 @@ void main() {
     B.lean = ease(B.lean, clamp(-B.w * B.v * 0.075, -0.30, 0.30) + (B.rub || 0), 0.10, dt);
     const rl = spr(B, 'rl', W.roll, W.q, dt); let sx = spr(B, 'sx', W.sx, W.q * 1.5, dt) + 0.006 * Wk * Math.sin(TAU * (ph + 0.06));
     S.roll = B.lean + rl + 0.080 * Wk * Math.sin(TAU * (ph + 0.03)); S.twist = spr(B, 'pw', W.twist, W.q, dt) - B.lean * 0.5 - 0.080 * Wk * (0.9 * Math.sin(TAU * (ph + 0.28)) + 0.7 * Math.sin(TAU * (ph + 0.03)));
+    // (on its side or its back: the bends are meant as seen from above, turn along the floor and bend off it, however far round it lies)
+    const fl = B.floor = ease(B.floor || 0, going ? 0 : W.floor, 0.09, dt); if (fl > 0.01) { const m = B.G.R[IX.back], l = hyp(m[3], m[4]) || 1, ux = m[3] / l, uy = m[4] / l, h = S.turn, u = S.bend; S.turn = mix(h, u * ux + h * uy, fl); S.bend = mix(u, u * uy - h * ux, fl); }
     let sz = spr(B, 'sz', W.sz, W.q, dt); if (!going) { const st = B.pose === 'sit'; sx += W.bx; sz += st ? W.bz * 0.2 : W.bz; if (st) S.up -= W.bz * 4.5; S.sway += W.bs; S.roll += W.br; S.hy += st ? W.bh * 0.3 : W.bh; }   // (quick small movements, on top of where the pose is going: the springs would swallow them. Who sits leans from the hips)
     S.hx = B.x + cy * sx + sy * sz; S.hz = B.z - sy * sx + cy * sz;
     // the blades ride up over the leg that bears
@@ -1077,13 +1080,13 @@ void main() {
     // treading: one paw, then the other, eyes half shut
     knead(B, W, a, t) {
       const T = a.T || 6; if (t > T) return true; const on = hat(t, 0.2, 0.8, T - 0.7, T - 0.1);
-      for (let i = 0; i < 2; i++) { const u = Math.sin(TAU * 0.85 * t + (i ? PI : 0)), w = W.f[i]; W.f[i].rel = false; w.lift = Math.max(0, u) * 0.036 * on; w.z -= Math.max(0, u) * 0.012 * on; w.a += (0.50 * Math.max(0, u) - 0.05) * on; w.toe = (u > 0 ? 0.55 * u : 0.25 * u) * on; W.roll += (i ? -1 : 1) * 0.045 * u * on; W.sx += (i ? 1 : -1) * 0.004 * u * on; }
+      for (let i = 0; i < 2; i++) { const u = Math.sin(TAU * 0.85 * t + (i ? PI : 0)), w = W.f[i], up = Math.max(0, u) * on; w.w = 22; if (w.rel) { w.ry += 0.040 * up - 0.004 * on; w.rz += (0.010 - 0.034 * up) * on; } else { w.lift = up * 0.036; w.z -= up * 0.012; } w.a += 0.50 * up - 0.05 * on; w.toe += (u > 0 ? 0.55 * u : 0.25 * u) * on; W.roll += (i ? -1 : 1) * 0.045 * u * on; W.sx += (i ? 1 : -1) * 0.004 * u * on; }
       W.lid = Math.max(W.lid, 0.55 * on); return false;
     },
     // on its back, all four paws in the air, twisting from side to side
     roll(B, W, a, t) {
       const T = a.T || 5.5, s = B.side < 0 ? -1 : 1; if (t > T) return true; const on = hat(t, 0.1, 0.8, T - 0.9, T), p = t * 3.7, wv = Math.sin(p) * on, w2 = Math.sin(p - 1.1) * on;   // (over on its back, and there it squirms: the shoulders one way, the hips after them)
-      W.q = 6.5; W.roll = mix(W.roll, s * 2.75, on) + 0.42 * w2; W.hy = 0.055; W.turn += 0.95 * wv; W.twist = s * -0.40 * on - 0.62 * Math.cos(p) * on; W.bend = -0.12 - 0.16 * Math.sin(p * 0.5) * on; W.hw = 1; W.hyaw = s * 0.40 * on + 0.50 * wv; W.hup = (-0.05 + 0.16 * Math.sin(p * 0.5 + 1)) * on; W.hroll = mix(W.hroll, s * 1.75, on) - 0.30 * w2; W.hq = 7;
+      W.q = 6.5; W.roll = mix(W.roll, s * 2.75, on) + 0.42 * w2; W.hy = 0.055; W.floor = on; W.turn = 0.95 * wv; W.twist = s * -0.40 * on - 0.62 * Math.cos(p) * on; W.bend = 0.04; W.hw = 1; W.hyaw = s * 0.40 * on + 0.50 * wv; W.hup = (-0.05 + 0.16 * Math.sin(p * 0.5 + 1)) * on; W.hroll = mix(W.hroll, s * 1.75, on) - 0.30 * w2; W.hq = 7;
       for (let i = 0; i < 4; i++) { const w = W.f[i], u = Math.sin(p + (i % 2 ? 2.4 : 0) + (i > 1 ? 1.2 : 0)) * on; w.rel = true; w.w = 9; if (i < 2) { w.rx = 0.006; w.ry = -0.092 - 0.038 * u; w.rz = 0.074 + 0.020 * u; w.a = 2.25 - 0.55 * u; w.toe = w.a - 0.93 + mix(1.5, 0.35, 0.5 + 0.5 * u); } else { w.rx = 0.028; w.ry = -0.132 + 0.030 * u; w.rz = 0.042 - 0.034 * u; w.a = 1.15 + 0.15 * u; w.toe = 0.40 + 0.30 * u; } }
       W.lid = Math.max(W.lid, (0.35 + 0.35 * Math.sin(p * 0.5)) * on); W.wa = 0.22 * on; W.wf = 0.8; W.tt = 0.3 * Math.sin(t * 4); return false;
     },
@@ -1139,9 +1142,12 @@ void main() {
       if (Math.abs(yw) > 2.2) { yw = 0; up = 0; }
     } else { yw = B.wantYaw !== null ? clamp(wrap(B.wantYaw - B.yaw), -1, 1) * 0.8 : 0; yw += B.tiltY || 0; up = B.move ? -0.10 : 0; }
     if (B.jump) { yw = 0; const J = B.jump; up = J.k === 'gather' ? 0.35 : J.k === 'air' ? mix(0.35, -0.45, sm(0.2, 0.8, J.t / J.T)) : 0; }
-    const W = B.W, own = !B.jump && !B.move && W.hw > 0, hq = B.jump ? 14 : own ? W.hq : 8.5, hy = own ? W.hyaw : clamp(yw, -1.25, 1.25), hu = own ? W.hup : clamp(up, -0.75, 0.85); if (own) { yw = hy; up = hu; }
+    const W = B.W, own = !B.jump && !B.move && W.hw > 0, hq = B.jump ? 14 : own ? W.hq : 8.5; let hy = own ? W.hyaw : clamp(yw, -1.25, 1.25), hu = own ? W.hup : clamp(up, -0.75, 0.85), hr = own ? W.hroll : B.tilt || 0;
+    // (resting, its head sinks to where it lays it down: on its paws, on the floor)
+    const dn = POSES[B.pose].down, sk = dn ? B.sk || 0 : 0; if (sk > 0.001) { const k = B.side < 0 ? -1 : 1; hy = mix(hy, k * dn.yaw, sk); hu = mix(hu, dn.up, sk); hr = mix(hr, k * dn.roll, sk); }
+    if (own || sk > 0.4) { yw = hy; up = hu; }
     // (the eyes get there first, the head follows)
-    S.look.yaw = spr(B, 'ly', hy, hq, dt); S.look.up = spr(B, 'lu', hu, hq, dt); S.look.roll = spr(B, 'lr', own ? W.hroll : B.tilt || 0, own ? hq : 6, dt);
+    S.look.yaw = spr(B, 'ly', hy, hq, dt); S.look.up = spr(B, 'lu', hu, hq, dt); S.look.roll = spr(B, 'lr', hr, own ? hq : 6, dt);
     if (own || B.flin > 0.01) { S.look.up += W.nu; S.look.roll += W.nr; S.look.yaw += W.ny; }   // (quick small strokes, on top of where the head is going)
     S.eye[0] = ease(S.eye[0], clamp(yw - S.look.yaw, -0.45, 0.45), 0.03, dt); S.eye[1] = ease(S.eye[1], clamp(up - S.look.up, -0.35, 0.35), 0.03, dt);
     // blinks: a quick one now and then; a slow one when it is fond of you
@@ -1165,7 +1171,7 @@ void main() {
   const hyp = (a, b) => Math.sqrt(a * a + b * b);
   function makeMind(B) {
     B.gnd = (x, z, y) => groundAt(N, x, z, y);
-    const N = { B, k: 'attend', t: 0, T: 4, step: 0, last: '', idle: 0, alone: 0, led: false, sx: 0, sz: 0, sy: 0, gazeT: 0, gx: 0, gy: 0, gz: 0, gk: 'you', actT: 3, flick: 0, earT: [1, 2], pet: 0, petAt: 0, purr: 0, side: 1, ball: makeBall(), tired: 0, say: null, buzz: null, surf: [], walls: [], hopT: 0, sniff: 0, met: 0, id: '', mates: [], soc: null, socAt: -99, seen: {}, sees: 0 };
+    const N = { B, k: 'attend', t: 0, T: 4, step: 0, last: '', idle: 0, alone: 0, led: false, sx: 0, sz: 0, sy: 0, gazeT: 0, gx: 0, gy: 0, gz: 0, gk: 'you', actT: 3, flick: 0, earT: [1, 2], pet: 0, petAt: 0, purr: 0, side: 1, ball: makeBall(), tired: 0, say: null, buzz: null, surf: [], walls: [], hopT: 0, sniff: 0, met: 0, id: '', mates: [], soc: null, socAt: -99, seen: {}, sees: 0, restT: 0, drow: 0 };
     B.on = (ev, a) => heard(N, ev, a);
     return N;
   }
@@ -1292,13 +1298,34 @@ void main() {
     if (N.gk === 'mate' && N.gm && N.mates.includes(N.gm)) { const p = N.gm.B.G.P[IX.head]; lookAt(B, p[0], p[1], p[2]); } else if (N.gk === 'you' && O.ok) lookAt(B, O.x, O.y, O.z); else if (N.gk === 'ball') lookAt(B, N.ball.x, N.ball.y, N.ball.z); else lookAt(B, N.gx, N.gy, N.gz);
     B.tilt = ease(B.tilt || 0, N.gk === 'you' && !calm && Math.sin(B.t * 0.37) > 0.8 ? 0.28 : 0, 0.3, dt);
   }
+  // at rest: it looks at nothing in particular, its head and its lids sink, it nods and starts up again, and in the end
+  // the chin goes down on the paws; a glance up at you between, an ear that turns. Whatever moves close by wakes it
+  function doze(N, O, dt) {
+    const B = N.B; N.restT -= dt; N.drow = clamp(N.drow + dt / 30, 0, 1);
+    for (const h of O.hands) if (h.ok && h.v > 0.9 && h.y < O.y - 0.35 && hyp(h.x - B.x, h.z - B.z) < 1.8) { N.gk = 'hand'; N.restT = 0.9; N.gx = h.x; N.gy = h.y; N.gz = h.z; N.drow = Math.min(N.drow, 0.2); }
+    for (const M of N.mates) { const d = hyp(M.B.x - B.x, M.B.z - B.z); if (d < 2.4 && (M.B.v > 1.2 || M.B.jump || M.B.meow > 0) || d < 0.6 && M.B.v > 0.15) { if (N.gk !== 'mate') B.earW[0] = B.earW[1] = 0.10; N.gk = 'mate'; N.gm = M; N.restT = Math.max(N.restT, 1.1); N.drow = Math.min(N.drow, 0.35); } }
+    if (N.restT <= 0) {
+      const r = Math.random(), z = N.drow, M = N.mates.length ? catch1(N, 2.4) : null;
+      if (N.gk === 'down' && r < 0.6) { N.gk = 'ahead'; N.restT = rnd(0.7, 2.2); N.off = rnd(-0.6, 0.6); N.up = rnd(-0.05, 0.08); if (Math.random() < 0.5) B.earW[Math.random() < 0.5 ? 0 : 1] = rnd(0.2, 0.45); }   // (starts up)
+      else if (r < 0.10 + 0.85 * sm(0.25, 0.8, z)) { N.gk = 'down'; N.restT = rnd(3.5, 8) + 4 * z; }
+      else if (r < 0.72 - 0.2 * z && O.ok && N.last1 !== 'you') { N.gk = 'you'; N.restT = rnd(1.5, 3.2); if (Math.random() < 0.6 && !B.blink) { B.blink = 1e-3; B.slow = true; } }
+      else if (M && r < 0.85) { N.gk = 'mate'; N.gm = M; N.restT = rnd(1.5, 3.5); }
+      else { N.gk = 'ahead'; N.restT = rnd(2.5, 6); N.off = rnd(-0.75, 0.75); N.up = rnd(-0.28, 0.02); }
+      N.last1 = N.gk;
+    }
+    const awake = N.gk !== 'down' && N.gk !== 'ahead';
+    if (N.gk === 'mate' && N.gm && N.mates.includes(N.gm)) { const p = N.gm.B.G.P[IX.head]; lookAt(B, p[0], p[1], p[2]); } else if (N.gk === 'you' && O.ok) lookAt(B, O.x, O.y, O.z); else if (N.gk === 'hand') lookAt(B, N.gx, N.gy, N.gz);
+    else { const a = B.yaw + (N.off || 0), h = B.G.P[IX.head]; lookAt(B, B.x + Math.sin(a) * 2.2, (h ? h[1] : B.y + 0.15) + 1.9 * Math.tan(N.up || 0), B.z + Math.cos(a) * 2.2); }
+    B.sink = B.act ? 0 : N.gk === 'down' ? 0.45 + 0.55 * sm(0.45, 0.8, N.drow) : awake ? 0 : 0.35 * N.drow;
+    B.lidWant = ease(B.lidWant, N.gk === 'down' ? 0.62 + 0.38 * sm(0.3, 0.7, N.drow) : awake ? 0.10 : 0.30 + 0.35 * N.drow, awake ? 0.12 : 0.9, dt); B.tilt = ease(B.tilt || 0, 0, 0.3, dt);
+  }
   // ears that turn to things by themselves, a tail tip that will not keep still
   function fidget(N, dt, much) {
     const B = N.B; for (let i = 0; i < 2; i++) { N.earT[i] -= dt; if (N.earT[i] < 0) { B.earW[i] = Math.random() < 0.55 ? 0 : rnd(-0.55, 0.45); N.earT[i] = rnd(0.3, 3.5); } }
     N.flick -= dt; if (N.flick < 0) N.flick = rnd(1.5, 6) / much; const u = N.flick < 0.7 ? Math.sin(PI * N.flick / 0.7) : 0; B.flick = ease(B.flick || 0, u * 0.5, 0.05, dt);
   }
   const act = (N, k, o) => { const l = N.B.look; N.B.act = Object.assign({ k, t: 0, s: Math.random() < 0.5 ? 1 : -1 }, /^(nose|lick|paddle|bat)$/.test(k) ? { x: l.x, y: l.y, z: l.z } : null, o); };
-  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.22; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); N.again = 0; }
+  function begin(N, k, T) { if (k !== 'mate') N.soc = null; N.last = N.k; N.k = k; N.t = 0; N.step = 0; N.T = T || rnd(8, 18); const B = N.B; B.stalk = false; B.glad = false; B.lidWant = 0; B.pupil = 0.22; B.whiskT = 0; B.earBack = 0; N.actT = rnd(2, 5); N.again = 0; B.sink = 0; N.drow = 0; N.restT = 0; N.last1 = ''; }
   // there, and somebody has lain down there meanwhile: another place, twice at most
   const lost = N => { if (!N.mates.length || N.again >= 2 || crowded(N, N.B.x, N.B.z, N.B.yaw, false, 1) < 0.01) return false; N.again++; N.t = 0; return true; };
   function settle(N, pose, side) { const B = N.B, lay = B.S.hy - B.y < 0.15; B.pose = pose; B.side = side || (lay ? B.side : Math.random() < 0.5 ? 1 : -1); B.wantV = 0; B.wantYaw = null; }
@@ -1343,8 +1370,9 @@ void main() {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.8, 1.6, 1.1); if (go(N, O, N.sx, N.sz, 0.55, 0.1) || N.t > 12) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
       if (N.step === 1) { if (face2(B, O.x + O.fz, O.z - O.fx) || N.t > 2) { settle(N, 'sit'); N.step = 2; N.t = 0; } return false; }
       if (N.step === 2) { gaze(N, O, dt, false); if (N.t > 2.2) { settle(N, Math.random() < 0.6 ? 'loaf' : 'sphinx', B.side); N.step = 3; N.t = 0; if (B.pose === 'sphinx' && Math.random() < 0.6) N.knead = 1; } return false; }
-      gaze(N, O, dt, true); B.lidWant = ease(B.lidWant, 0.42 + 0.30 * sm(-0.2, 0.7, Math.sin(N.t * 0.21)), 1.5, dt); if (N.knead && N.t > 1.4 && !B.act) { N.knead = 0; act(N, 'knead', { T: rnd(4, 8) }); }
-      if (N.t > N.T && !B.act) { N.rose = true; return true; } return false;
+      doze(N, O, dt); if (!B.act) N.actT -= dt; if (N.actT < 0 && !B.act) { N.actT = rnd(9, 20); if (N.drow < 0.75 && Math.random() < 0.5) act(N, Math.random() < 0.6 ? 'yawn' : 'shake'); else if (B.pose === 'sphinx' && Math.random() < 0.5) settle(N, 'loaf', B.side); }
+      if (N.knead && N.t > 1.4 && !B.act) { N.knead = 0; act(N, 'knead', { T: rnd(4, 8) }); }
+      if (N.t > N.T && !B.act) { if (N.drow > 0.8 && N.alone > 60 && Math.random() < 0.55 && crowded(N, B.x, B.z, B.yaw, true, B.side) < 0.02) { begin(N, 'sleep', rnd(25, 70)); N.step = 2; return false; } N.rose = true; return true; } return false;   // (nodded off: it curls up where it lies)
     },
     // asleep, curled up; wakes slowly
     sleep(N, O, dt) {
@@ -1359,7 +1387,7 @@ void main() {
       const B = N.B; if (N.step === 0) { if (N.t < dt * 1.5) spot(N, O, 0.7, 1.1, 0.6); B.glad = true; if (go(N, O, N.sx, N.sz, 0.7, 0.1) || N.t > 10) { if (lost(N)) return false; N.step = 1; N.t = 0; } return false; }
       if (N.step === 1) { if (face2(B, O.x + O.fz * 3, O.z - O.fx * 3) || N.t > 2) { settle(N, 'loaf'); N.step = 2; N.t = 0; B.side = ((O.x - B.x) * Math.cos(B.yaw) - (O.z - B.z) * Math.sin(B.yaw)) > 0 ? 1 : -1; } return false; }
       if (N.step === 2) { if (N.t > 0.55) { settle(N, 'flop', B.side); N.step = 3; N.t = 0; N.actT = 1.6; } return false; }
-      gaze(N, O, dt, true); B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
+      doze(N, O, dt); if (N.gk !== 'you') B.look.on = false; if (!B.act) N.actT -= dt; B.flick = 0.4 * Math.sin(N.t * 3); if (N.actT < 0 && !B.act && N.t < N.T - 3 && !taken(N, B.x, B.z, 0.42)) { act(N, 'roll', { T: rnd(3.5, 6.5) }); N.actT = rnd(6, 10); } if (N.t > N.T && !B.act) { N.rose = Math.random() < 0.4; settle(N, 'loaf', B.side); return true; } return false;
     },
     // its ball: creeps up on it, wiggles, pounces, bats it about, runs after it
     play(N, O, dt) {
@@ -1530,7 +1558,8 @@ void main() {
     // both sit up and cuff at each other by turns; whoever is cuffed at pulls its head in
     box(N, M, O, dt, s) {
       const B = N.B, C = M.B, d = hyp(C.x - B.x, C.z - B.z), h = onHead(C, NOSE, P0), mine = s.p > 0 && (s.p % 2 === 1) === !!s.lead; B.glad = false; lookAt(B, h[0], h[1], h[2]); B.pupil = 0.8; B.flick = 0.35 * Math.sin(B.t * 6); if (B.act && B.act.k === 'nose') B.act = null;
-      if (s.p === 0) { if (s.lead && s.fresh) s.up = Math.random() < 0.5; const r = s.up ? 0.495 : 0.465, a = Math.abs(d - r) < 0.03; if (B.pose !== 'sit') { if (!a && s.lead) { if (B.wantV || s.t < 5) go(N, O, C.x - (C.x - B.x) / d * r, C.z - (C.z - B.z) / d * r, 0.3, 0.025, true); } if ((a || !s.lead) && s.t > 0.2 && face2(B, C.x, C.z) && B.v < 0.06 && !s.up) settle(N, 'sit'); } if (s.lead && s.ok && s.t > 1.5 && (s.up ? a && B.v < 0.05 : B.pose === 'sit') && C.pose === 'sit') go2(s, 'box', 1); return s.t > 8; }
+      if (s.p === 0) { if (s.lead && s.fresh) s.up = Math.random() < 0.5; const r = s.up ? 0.495 : 0.465, a = d > r - 0.07 && d < r + 0.03; if (s.lead && B.pose !== 'sit' && d < r - 0.07 && s.t > 0.3 && !s.hop && still(B) && Math.abs(wrap(Math.atan2(C.x - B.x, C.z - B.z) - B.yaw)) < 0.6) { s.hop = 1; jumpAsk(B, { quick: true, gather: 0.16, high: 0.07, far: d - r, yaw: Math.atan2(C.x - B.x, C.z - B.z) }); return false; }   // (too close: a hop back, its face to it)
+        if (B.pose !== 'sit' && !B.jump) { if (!a && s.lead) { if (d > r && (B.wantV || s.t < 5)) go(N, O, C.x - (C.x - B.x) / d * r, C.z - (C.z - B.z) / d * r, 0.3, 0.025, true); } if ((a || !s.lead) && s.t > 0.2 && face2(B, C.x, C.z) && B.v < 0.06 && !s.up) settle(N, 'sit'); } if (s.lead && s.ok && s.t > 1.5 && (s.up ? a && B.v < 0.05 : B.pose === 'sit') && C.pose === 'sit') go2(s, 'box', 1); return s.t > 8; }
       if (s.fresh) { s.hit = 0; s.wt = rnd(0.15, 0.9); } if (mine && !s.hit && s.t > s.wt) { s.hit = 1; act(N, 'bat', { n: Math.random() < 0.4 ? 2 : 1, soft: 1, x: h[0], y: h[1] - 0.012, z: h[2] }); }
       if (s.lead && s.t > (mine ? s.wt + 0.75 : 1.5) && !B.act && !C.act) { if (s.p >= 4 + (s.n0 || (s.n0 = Math.floor(rnd(0, 5))))) return after(N, M, O, s); go2(s, 'box', s.p + 1); } return s.t > 6;
     },
@@ -1572,7 +1601,7 @@ void main() {
       if (N.step === 1) { lookAt(B, h[0], h[1], h[2]); B.glad = N.t - N.t0 < 2 && hyp(N.sx - B.x, N.sz - B.z) > 0.5; if (go(N, O, N.sx, N.sz, 0.42, 0.035, true) || N.t - N.t0 > 9) { B.glad = false; N.step = 2; N.t0 = N.t; } return false; }
       if (N.step === 2) { B.look.on = false; const e = wrap(N.nyaw - B.yaw); if (Math.abs(e) > 0.18 && N.t - N.t0 < 3) { B.wantYaw = N.nyaw; B.wantV = 0; } else { settle(N, 'loaf', N.nsd); N.step = 3; N.t0 = N.t; } return false; }
       if (N.step === 3) { if (h) lookAt(B, h[0], h[1], h[2]); if (N.t - N.t0 > 3.2) { if (N.curl && crowded(N, B.x, B.z, B.yaw, true, N.nsd, M) < 0.02) settle(N, 'curl', N.nsd); N.step = 4; N.t0 = N.t; N.T = N.t + rnd(28, 75); } return false; }
-      if (N.curl) { B.look.on = false; B.asleep = N.t - N.t0 > 2.5; peek(N, dt); } else { if (N.t < (N.pk || 0)) peek(N, dt); else { gaze(N, O, dt, true); B.lidWant = ease(B.lidWant, 0.55 + 0.35 * sm(-0.3, 0.6, Math.sin(N.t * 0.17)), 1.5, dt); } }
+      if (N.curl) { B.look.on = false; B.asleep = N.t - N.t0 > 2.5; peek(N, dt); } else { if (N.t < (N.pk || 0)) peek(N, dt); else doze(N, O, dt); }
       if (N.t > N.T) { B.asleep = false; if (B.pose === 'curl') settle(N, 'loaf', B.side); N.rose = true; return true; } return false;
     },
     // a tail tip that moves: creeps up on it, pounces, bats at it
@@ -1890,7 +1919,7 @@ void main() {
 // (w: whom it is with, at what, how far it has got, whether it asked; h: a ball of theirs it has batted)
   function pack(N, lt, coat) {
     const B = N.B, l = B.look, b = N.ball, J = B.jump, A = B.act, s = N.k === 'mate' && N.soc;
-    const o = { lt, c: coat, p: [r3(B.x), r3(B.y), r3(B.z), r3(B.yaw)], v: [r3(B.wantV), B.wantYaw === null ? null : r3(B.wantYaw)], o: (PKEYS.indexOf(B.pose) + 1) * B.side, g: (B.glad ? 1 : 0) + (B.stalk ? 2 : 0) + (N.led ? 4 : 0) + (B.asleep ? 8 : 0) + (N.k === 'play' ? 16 : 0), m: S.meowN, d: r3(B.lidWant) };
+    const o = { lt, c: coat, p: [r3(B.x), r3(B.y), r3(B.z), r3(B.yaw)], v: [r3(B.wantV), B.wantYaw === null ? null : r3(B.wantYaw)], o: (PKEYS.indexOf(B.pose) + 1) * B.side, g: (B.glad ? 1 : 0) + (B.stalk ? 2 : 0) + (N.led ? 4 : 0) + (B.asleep ? 8 : 0) + (N.k === 'play' ? 16 : 0), m: S.meowN, d: r3(B.lidWant) }; if (B.sink > 0.01) o.n = r3(B.sink);
     if (A) { o.a = [AKEYS.indexOf(A.k), r3(A.t), A.s || 1, r3(A.k === 'bat' ? A.n || 1 : A.T || 0)]; if (Number.isFinite(A.x)) o.t = [r3(A.x), r3(A.y), r3(A.z)]; } if (l.on) o.l = [r3(l.x), r3(l.y), r3(l.z)]; if (J && J.k !== 'land') o.j = [B.jumpN || 0, r3(J.y1), r3(J.H || J.high || 0), r3(J.vx || J.far || 0), J.k === 'air' ? 1 : 0, J.k === 'gather' && !J.held ? r3(Math.max(0, J.min - J.t)) : 0];   // (the last: how long until it takes off) if (b.on) o.b = [r3(b.x), r3(b.y), r3(b.z), r3(b.vx), r3(b.vz)];
     if (s) o.w = [s.id, WK.indexOf(s.k), s.p, s.lead && !s.solo ? 1 : 0]; else if (N.k === 'keeper') o.w = [N.nid, -1, 0, 0]; if (Math.abs(B.tilt || 0) > 0.03 || Math.abs(B.rub || 0) > 0.01) o.r = [r3(B.tilt || 0), r3(B.rub || 0)]; if (N.hit) o.h = N.hit.map((v, i) => (i ? r3(v) : v)); return o;
   }
@@ -1900,7 +1929,7 @@ void main() {
   function unpack(R, o, N) {
     const B = R.B; R.o = o; R.going = 0; R.c = clamp(Math.round(+o.c || 0), 0, COATS.length - 1);
     const pk = PKEYS[Math.abs(Math.round(+o.o || 0)) - 1]; if (pk) { if (B.pose !== pk && !(B.move && pk === 'stand')) B.pose = pk; B.side = o.o < 0 ? -1 : 1; }
-    B.glad = !!(o.g & 1); B.stalk = !!(o.g & 2); R.led = !!(o.g & 4); B.asleep = R.asleep = !!(o.g & 8); R.plays = !!(o.g & 16); B.lidWant = clamp(+o.d || 0, -0.2, 1); if (fin(o.l, 3)) lookAt(B, o.l[0], o.l[1], o.l[2]); else B.look.on = false;
+    B.glad = !!(o.g & 1); B.stalk = !!(o.g & 2); R.led = !!(o.g & 4); B.asleep = R.asleep = !!(o.g & 8); R.plays = !!(o.g & 16); B.lidWant = clamp(+o.d || 0, -0.2, 1); B.sink = clamp(+o.n || 0, 0, 1); if (fin(o.l, 3)) lookAt(B, o.l[0], o.l[1], o.l[2]); else B.look.on = false;
     if (fin(o.a, 4) && AKEYS[o.a[0]]) { const k = AKEYS[o.a[0]], t = fin(o.t, 3) ? o.t : null; if (!B.act || B.act.k !== k || Math.abs(B.act.t - o.a[1]) > 3) B.act = { k, t: Math.max(0, o.a[1]) }; const A = B.act; A.s = o.a[2] < 0 ? -1 : 1; if (k === 'bat') A.n = clamp(Math.round(o.a[3]), 1, 9); else A.T = o.a[3] || undefined; A.x = t ? t[0] : B.x; A.y = t ? t[1] : 0; A.z = t ? t[2] : B.z; } else if (B.act) B.act = null;
     if (fin(o.j, 5) && !B.jump && R.j !== o.j[0]) { R.j = o.j[0]; jumpAsk(B, { quick: true, gather: clamp((+o.j[5] || 0) - 0.05, 0, 0.45), yaw: o.p[3], y: o.j[1], high: o.j[2] > 0 ? clamp(o.j[2], 0.04, 1.6) : 0.35, far: o.j[4] ? 0 : clamp(o.j[3], -1.5, 2) }); if (B.jump) B.jump.vxWant = o.j[4] ? clamp(o.j[3], -1.5, 3) : undefined; }
     R.tilt = fin(o.r, 2) ? clamp(o.r[0], -1, 1) : 0; R.rub = fin(o.r, 2) ? clamp(o.r[1], -0.3, 0.3) : 0;
