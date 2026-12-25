@@ -32,7 +32,7 @@ SETS.field = function (K) {
       vec3 c = p, sd = aSide; float a = aMore.x, u = aLeaf.x, dry = 0.0, e = 1.0, y0;
       if (kd < 0.5) { y0 = a * S; }
       else if (kd < 1.5) { float t0 = (a - 0.45) * 1.25; e = uKind.w > 0.5 ? 1.0 : smoothstep(t0 - 0.32, t0 + 0.06, g0); dry = clamp((pm.y + 0.10 * (r3 - 0.5) - a) * 5.0 + 0.5, 0.0, 1.0); float st = 1.0 - smoothstep(0.35, 1.0, e);
-        c = mix(c, vec3(c.x * 0.12, u * aLeaf.y * 0.94, c.z * 0.12), st) * (0.35 + 0.65 * e) * step(0.02, e); c.y -= dry * dry * 0.55 * length(c.xz) * u; c.xz *= 1.0 - 0.25 * dry; sd *= mix(1.0, 0.5, max(st, dry)) * step(0.02, e); y0 = a * S; }
+        c = mix(c, vec3(c.x * 0.12, u * aLeaf.y * 0.94, c.z * 0.12), st) * (0.35 + 0.65 * e) * step(0.02, e); c.y -= dry * dry * 0.55 * length(c.xz) * u; c.xz *= 1.0 - 0.25 * dry; sd *= mix(1.0, 0.5, max(st, dry)) * step(0.02, e) * mix(0.56, 1.0, clamp(g0 * 1.6, 0.0, 1.0)); y0 = a * S; }
       else if (kd < 3.5) { y0 = S; c *= uDay.x; sd *= uDay.x; }
       else { y0 = a * H; }
       if (kd < 3.5) { float ph = uKind.z * 6.2832 * r2, cs = cos(ph), sn = sin(ph); mat2 M = mat2(cs, sn, -sn, cs); c.xz = M * c.xz; if (kd > -0.5) { sd.xz = M * sd.xz; } n.xz = M * n.xz; float yy = (y0 + c.y) / H; c.xz += uKind.z * vec2(r1 - 0.5, r3 - 0.5) * 0.11 * H * yy * yy; }
@@ -85,7 +85,7 @@ SETS.field = function (K) {
   // an ear, .09 m long: spikelets left and right by turns up a thin rachis, each lying over the foot of the next. fine 3 (ours): a spikelet is two husks and three grains in a fan; 2: one plump body; 1: a knobbly spindle;
   // 0: a flat one. In a body aLeaf.x says how far up it (its foot is dark: it lies in the one below), aMore.z where round it (its ribs)
   const EL = .092;
-  function ear(b, fine, seed, x, z, r, wide = 1) {
+  function ear(b, fine, seed, x, z, r, wide = 1, side = false) {   // (side: one of ours beside the one the atom ends in, plainer)
     const add = (c, s, n, k = 2, ac = .9, u = .6) => vtx(b, c, s, n, [1, k, ac, seed], [u, .1, x, z]), nod = fine > 2 ? .10 : .25 * (r() - .3), over = u => nod * u * u * EL;
     // (a body with its foot at c, along d, l long, w and t its half widths: a foot, one or two rings, a tip)
     const pod = (c, d, l, w, t, sides, rings) => {
@@ -103,7 +103,7 @@ SETS.field = function (K) {
         const u = (i + .15) / n, sd = i % 2 ? 1 : -1, big = .72 + .28 * Math.sin(Math.PI * Math.min(1, .16 + .72 * u)), last = i === n - 1, y = u * EL * .90, X = over(u), jig = .10 * (r() - .5);
         if (fine > 2) {
           const G = [[-.62, .0098, .0022, .0014, 1.25], [.62, .0098, .0022, .0014, 1.25], [-.34, .0128, .0024, .0020, .9], [.34, .0128, .0024, .0020, .9], [0, .0122, .0023, .0021, 1.5]];
-          for (let q = 0; q < 5; q++) { const [f, l, w, t, out] = G[q], d = last ? [f * .5, 1, f * .3] : [sd * (.20 + .13 * out + jig), 1, f * .62], tip = pod([sd * .0010 * out + X, y + (q > 3 ? .0022 : q > 1 ? .0008 : 0), f * .0034], d, l * big, w * big, t * big, 7, [[.12, .62, -.45], [.34, 1, -.05], [.60, .84, .30], [.84, .42, .60]]); if (q > 1 && (q < 4 ? (i + q) % 3 : i % 2)) awn(tip, [d[0] * .45 + .20 * (r() - .5), 1, d[2] * .5 + .24 * (r() - .5)], (.040 + .030 * r()) * (.55 + .5 * big), .00021); }
+          for (let q = 0; q < 5; q++) { const [f, l, w, t, out] = G[q], d = last ? [f * .5, 1, f * .3] : [sd * (.20 + .13 * out + jig), 1, f * .62], tip = pod([sd * .0010 * out + X, y + (q > 3 ? .0022 : q > 1 ? .0008 : 0), f * .0034], d, l * big, w * big, t * big, side ? 5 : 7, side ? [[.24, .92, -.2], [.62, .80, .35]] : [[.12, .62, -.45], [.34, 1, -.05], [.60, .84, .30], [.84, .42, .60]]); if (q > 1 && (q < 4 ? (i + q) % 3 : i % 2)) awn(tip, [d[0] * .45 + .20 * (r() - .5), 1, d[2] * .5 + .24 * (r() - .5)], (.040 + .030 * r()) * (.55 + .5 * big), .00021); }
         } else { const d = last ? [0, 1, 0] : [sd * (.32 + jig), 1, .10 * (r() - .5)], tip = pod([sd * .0012 + X, y, 0], d, .0150 * big, .0040 * wide * big, .0046 * big, 5, [[.22, .85, -.25], [.55, .92, .30]]); awn(tip, [d[0] * .5 + .25 * (r() - .5), 1, .4 * (r() - .5)], (.045 + .028 * r()) * (.55 + .5 * big), .00036); }
       }
     } else if (fine > 0) {   // (one body whose edges go in and out by turns, its spikelets painted: BODY)
@@ -128,6 +128,7 @@ SETS.field = function (K) {
   }
   const heart = (b, len) => { const c = (s, a, j) => vtx(b, [0, 0, 0], [s * (a ? .030 : .024), 0, 0], [0, 1, 0], [a, 4, s, .5], [.5 + (j * (len / 2) + s * .06) / 2, 0, 0, j * (len / 2 - (a ? Math.min(.30, len * .3) : Math.min(.12, len * .14)))]), q = (e, f, g, h) => b.I.push(e, f, g, g, f, h), T = .64, L = [c(-1, 0, -1), c(-1, 0, 1), c(-1, T, -1), c(-1, T, 1)], O = [c(1, 0, -1), c(1, 0, 1), c(1, T, -1), c(1, T, 1)]; q(L[0], L[1], L[2], L[3]); q(O[1], O[0], O[3], O[2]); q(L[1], O[1], L[3], O[3]); q(L[2], L[3], O[2], O[3]); };
   // the picture on them, drawn blade by blade, the back ones first and darker. A blade: from (x, y) it rises by `up` and goes out by `out`, and may hang over; heights in heights of the crop, the rest in metres
+  // (anisotropy 1: more took a Quest 3 two milliseconds and more with the ripe crop before you; the picture's own size takes nothing)
   const uWheat = { value: null };
   { const W = 2048, H = 1024, h2 = H / 2, TW = W / 4, D = new Uint8Array(4 * W * H), r = FORM.rng(301);
     const blade = (tile, x, y, out, up, hang, wide, li, leafy, ear) => { const mx = tile < 0 ? W / 2 : TW / .31, my = h2 / 1.12, L = Math.hypot(out * mx, up * my), N = Math.ceil(L * 1.3) + 2; for (let i = 0; i <= N; i++) { const u = i / N, X = x + out * (.35 * u + .65 * u * u), Y = y + up * u - hang * u * u * u, w = wide * mx * (ear ? Math.sin(3.1416 * Math.min(1, .12 + .85 * u)) : leafy > .5 ? Math.min(1, 2.2 * u + .45) * Math.pow(1 - u, .55) : 1 - .3 * u), px = tile < 0 ? X * mx : TW / 2 + X * mx, py = Math.round(Y * my); if (py < 0 || py >= h2 - 3) continue; const half = Math.max(.55, w / 2) * (ear === 1 ? 1 + .13 * Math.sin(u * 56.5) : 1), a = Math.ceil(px - half), e = Math.floor(px + half); for (let c = a; c <= Math.max(a, e); c++) { if (tile >= 0 && (c < 3 || c > TW - 4)) continue; const s = (c - px) / half, o = 4 * ((tile < 0 ? (c % W + W) % W : tile * TW + c) + W * (tile < 0 ? py : H - 1 - py)), rib = leafy > .5 ? .10 * Math.max(0, 1 - 5 * Math.abs(s)) - .10 * s * s : ear === 1 ? .34 * (((u * 9 + (s > 0 ? .5 : 0) - .75 * Math.abs(s)) % 1 + 1) % 1) - .20 - .10 * s * s : ear ? .05 : -.22 * s * s, l = Math.max(0, Math.min(1, li * (.50 + .55 * Math.min(1, Y * 1.15)) + rib)); D[o] = 255 * l; D[o + 1] = 255 * leafy; D[o + 2] = ear ? 255 : 0; D[o + 3] = 255; } } };
@@ -137,7 +138,7 @@ SETS.field = function (K) {
     for (let k = 0; k < 4; k++) for (let i = 0; i < 22; i++) { const x = .05 * (r() - .5); plant(k, x, x * 2.2 + .07 * (r() - .5), 1 - i / 22); }
     // (what is not there takes the colour of what stands beside it, or the outlines go dark in the small pictures)
     { let sr = 0, sg = 0, n = 0; for (let o = 0; o < D.length; o += 4) if (D[o + 3]) { sr += D[o]; sg += D[o + 1]; n++; } sr /= n; sg /= n; for (let o = 0; o < D.length; o += 4) if (!D[o + 3]) { D[o] = sr * .8; D[o + 1] = sg; } }
-    const t = new THREE.DataTexture(D, W, H, THREE.RGBAFormat); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; uWheat.value = t; set.group.addEventListener('removed', () => t.dispose()); }
+    const t = new THREE.DataTexture(D, W, H, THREE.RGBAFormat); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.needsUpdate = true; uWheat.value = t; set.group.addEventListener('removed', () => t.dispose()); }
   // leaves by themselves, standing out all along a length of row
   function fringe(b, r, n, len, pairs, wide, long) { for (let i = 0; i < n; i++) { const z = ((i + r()) / n - .5) * len, s = r(), a = .22 + .66 * r(); leaf(b, pairs, { a, len: long * (.85 + .35 * r()), wide, seed: s, x: .03 * (r() - .5), z, az: (r() < .5 ? 0 : 3.1416) + 1.9 * (r() - .5), t0: .22 + .35 * r(), t1: .7 + 1.5 * r(), tw: 1.6 * (r() - .5) }); } }
 
@@ -157,7 +158,7 @@ SETS.field = function (K) {
   // near the seat the finest leaves are cut clean as well (a second material, and only while the view is a few hands wide)
   { const k = kinds[0]; k.cut = mat(k.G, [0, 1e6, 1, 0], { near: 1 }); k.cut.uKind = k.mat.uKind; k.cut.uniforms.uKind = k.mat.uniforms.uKind; k.mesh.userData.alt = [k.cut]; }
   // our plant: its first stem stands straight at WORLD.PLANT, so that its ear is where the atom goes (WORLD.EAR)
-  const ob = bag(), or = FORM.rng(77), oS = []; for (const [x, z] of [[0, 0], [-.020, .004], [.019, -.006], [-.007, -.021], [.009, -.034], [-.017, -.045], [.013, -.058]]) { oS.push([tiller(ob, or, { x, z, pairs: [0, .05, .11, .18, .26, .34, .42, .50, .58, .66, .74, .82, .90, .96], rings: 10, sides: 8, sharp: false }), x, z]); } const oY = ob.I.length; for (const [t, x, z] of oS) { ear(ob, 3, t.seed, x, z, or); }
+  const ob = bag(), or = FORM.rng(77), oS = []; for (const [x, z] of [[0, 0], [-.020, .004], [.019, -.006], [-.007, -.021], [.009, -.034], [-.017, -.045], [.013, -.058]]) { oS.push([tiller(ob, or, { x, z, pairs: [0, .06, .14, .23, .32, .41, .50, .59, .68, .78, .88, .95], rings: 8, sides: 7, sharp: false }), x, z]); } const oY = ob.I.length; oS.forEach(([t, x, z], i) => ear(ob, i < 4 ? 3 : 2, t.seed, x, z, or, 1, i > 0));
   for (let i = 0; i < ob.P.length / 3; i++) { const x = ob.L[4 * i + 2], z = ob.L[4 * i + 3], h = ob.M[4 * i] + (ob.M[4 * i + 1] > 1.5 ? ob.P[3 * i + 1] * 1.4 : 0); ob.P[3 * i] += x * 2.6 * h * h; ob.P[3 * i + 2] += z * 2.2 * h * h; }
   const OG = FORM.copies(done(ob), [{ p: WORLD.PLANT, s: 1, w: WORLD.plot(0, 1, 0).i / 255 }]), uLit = { value: V4(0, 0, 0, 0) }, oM = mat(OG, [0, 1e6, 0, 0], { near: 1, lit: true, move: GROW + ' vLp = p;', head: HEAD + ' uniform highp vec4 uLit; varying highp vec3 vLp;', uniforms: { uPlot, uMore0: uMore, uDay, uEyeL, uFwd, uKind: { value: V4(0, 1e6, 0, 0) }, uFar, uLit } }), own = FORM.mesh(set, OG, oM, 'ours', -3);
 
