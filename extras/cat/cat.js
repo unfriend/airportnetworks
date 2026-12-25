@@ -1716,7 +1716,8 @@ void main() {
     // (company: what one does when others are about)
     if (N.mates.length && B.y < 0.05) {
       const M = near1(N, O, 2.8, M => !M.w && (still(M.B) || M.B.v < 0.6)), R = near1(N, O, 2.8, M => lies(M.B) && still(M.B) && M.B.pose !== 'flop'), T = near1(N, O, 2.2, M => (lies(M.B) || M.B.pose === 'sit') && still(M.B)), K = near1(N, O, 3, M => M.ball && M.ball.on && M.plays), since = B.t - N.socAt;
-      if (M) { w.meet = since > 18 ? 5 : since > 6 ? 1.6 : 0.2; N.m1 = M; } if (R) { w.nap = 1.6 + N.tired * 3 + (N.alone > 60 ? 1.5 : 0) + (R.B.pose === 'curl' ? 1.5 : 0); N.m2 = R; } if (T && N.tired < 0.6) { w.tail = 1.3; N.m3 = T; } if (K) { w.keeper = 3.4 * (1 - N.tired); N.m4 = K; }
+      if (M) { w.meet = since > 18 ? 5 : since > 6 ? 1.6 : 0.2; N.m1 = M; } const dz = N.mates.reduce((n, M) => n + (M.B.pose === 'curl' || M.B.pose === 'loaf' ? 1 : 0), 0) / N.mates.length, up = N.mates.length > 1 ? 1 - 0.75 * dz : 1;   // (where most are asleep, somebody is about)
+      w.sleep *= up; if (R) { w.nap = (1.6 + N.tired * 3 + (N.alone > 60 ? 1.5 : 0) + (R.B.pose === 'curl' ? 1.5 : 0)) * up; N.m2 = R; } if (T && N.tired < 0.6) { w.tail = 1.3; N.m3 = T; } if (K) { w.keeper = 3.4 * (1 - N.tired); N.m4 = K; }
     }
     w[N.k] = 0; if (N.last in w) w[N.last] *= 0.4; let t = 0; for (const k in w) t += Math.max(0, w[k]); let r = Math.random() * t, k = 'sit'; for (const q in w) { r -= Math.max(0, w[q]); if (r <= 0) { k = q; break; } }
     if (k === 'meet') { ask(N, N.m1, 'greet'); return; } if (k === 'nap' || k === 'tail' || k === 'keeper') N.nid = (k === 'nap' ? N.m2 : k === 'tail' ? N.m3 : N.m4).id;
