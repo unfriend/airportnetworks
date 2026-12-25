@@ -3,11 +3,11 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
 - 71: Built files (8.0 KB)
-- 120: Rebuilding dependants (3.6 KB)
-- 155: The logbook and the md files (2.4 KB)
-- 179: Vendoring: the three tiers (2.9 KB)
-- 210: Files a build rewrites (1.6 KB)
-- 228: Git steps (3.6 KB)
+- 120: Rebuilding dependants (3.7 KB)
+- 157: The logbook and the md files (2.4 KB)
+- 181: Vendoring: the three tiers (2.9 KB)
+- 212: Files a build rewrites (1.6 KB)
+- 230: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -136,7 +136,9 @@ files kept outside the repository, `src/notes/`).
   renames a part any story's `main.js` names, or a released story named (`tools/engine/kept-names.json`, added to at each
   `node tools/release.mjs`), unless `ALIAS` in `pack.mjs` maps the old name to a part (`tools/engine/SPEC.md`, "The engine
   contract"). A change to a part's text alone rewrites no story's `src/program.json`: `all.mjs` and `node
-  tools/engine/reach.mjs [--since <commit>]` name the stories it reaches (through an alias too) and the proofs to run.
+  tools/engine/reach.mjs [--since <commit>]` name the stories it reaches (through an alias too) and the proofs to run, and
+  those it does not (*not reached*: they keep their own copy of the part; `tools/engine/SPEC.md`, "The openings in frame
+  and init").
   A default (`tools/engine/defaults/`) is the stories' own text: an edit to one still rewrites `main.js` and
   `program.json` of every story that takes it, so it is an integrator's step on `dev`, never in a story's branch.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):

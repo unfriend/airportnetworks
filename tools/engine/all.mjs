@@ -36,7 +36,8 @@
 // story on the headset (bench.mjs whole). Since 17 December 2026 (plan row EC) the record holds no fingerprint of the
 // whole program, so a part's text changed alone rewrites no story's file: the stories it reaches are those whose record
 // names a part whose code differs from engine.js at HEAD (tools/engine/reach.mjs; --since <commit> compares with another),
-// besides those whose own text changed.
+// besides those whose own text changed. (25 December 2026) And it names the stories the change does not reach, since they
+// keep their own copy of the part (hooks.mjs ownCopies): a warning, never a failure.
 // [--since <commit>]: the commit the parts are compared with (default HEAD).
 // 17 December 2026 (plan row IR), a giver's readers tested: with files of packages/ given, after the builds each story that
 // reads one of them (its takers, not the file's own story) is proved too: its own tests (src/test-*.mjs) run and, where
@@ -54,7 +55,7 @@ import { packed } from './pack.mjs';
 import { engineFile, hasEngine, GROUPS, groupNames } from './groups.mjs';
 import { usesTable, reaches } from './uses.mjs';
 import { PROGRAM_MOVED, storyFiles } from './story.mjs';
-import { reachSince } from './reach.mjs';
+import { reachSince, ownLines } from './reach.mjs';
 import { proveReaders } from './readers.mjs';
 import { copiesOf, copyWarnings } from './copies.mjs';
 import { args as parseFlags } from '../lib/args.mjs';
@@ -128,6 +129,8 @@ if (first.size) console.log(`first part-reach records (src/program.json${check ?
 const R = reachSince(since, root), byPart = [...R.stories.keys()].filter(k => !only || only.has(k));
 if (!R.ok) console.log(`(engine.js at ${since} could not be read: the stories a part's change reaches are not named)`);
 else if (R.parts.length || R.kit) console.log(`parts changed since ${since}: ${R.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${R.kit ? (R.parts.length ? ', ' : '') + 'the kit' : ''}; ${byPart.length ? `taken by ${byPart.join(' ')}` : 'no story takes them'}`);
+// (and those it does not reach: a story that keeps its own copy of a part that changed, 25 December 2026)
+for (const l of ownLines(R.own)) console.log(l);
 const ownMoved = [...moved];
 for (const k of byPart) moved.add(k);
 if (moved.size) {

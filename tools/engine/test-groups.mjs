@@ -318,11 +318,14 @@ ok(topLevel('HOST.register(\'k\', function (HOST) {\nconst x = 1;\n', 1).map(d =
 }
 // (every real story: nothing declared twice, its build's own check with its real sets and the kit; --full - writes the
 // whole program to the standard output, read and dropped here, and nothing to a file)
+const warned = [];
 for (const k of fs.readdirSync(path.join(ROOT, 'packages')).sort()) {
   const b = path.join(ROOT, 'packages', k, 'src', 'build.mjs');
   if (!fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine')) || !fs.existsSync(b)) continue;
   const r = spawnSync(process.execPath, [b, '--full', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   ok(r.status === 0, `${k}: its build finds no name declared twice (its engine files, sets and the kit)`, r.status === null ? String(r.error) : (r.stdout.length < 4000 ? r.stdout : '') + r.stderr);
+  if (r.status === 0 && /^warning: /m.test(r.stderr)) warned.push([k, !/^warning: packages\//m.test(r.stdout)]);
 }
+ok(warned.length > 0 && warned.every(w => w[1]), `a build's warnings stay out of the program it writes to the standard output (${warned.length} stories with one)`, warned.filter(w => !w[1]).map(w => w[0]).join(' '));
 console.log(`${checks - fails} of ${checks} checks ${fails ? 'passed, ' + fails + ' FAILED' : 'passed'} (made-up stories in ${TMP}${KEEP ? ', kept' : ', removed'})`);
 process.exit(fails ? 1 : 0);

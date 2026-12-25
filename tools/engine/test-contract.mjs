@@ -17,7 +17,8 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { packed, contract, storyNames, kept, ALIAS, engineText, AWAY } from './pack.mjs';
 import { assemble } from './late.mjs';
-import { engineAt, partsChanged, takers } from './reach.mjs';
+import { engineAt, partsChanged, takers, ownLines } from './reach.mjs';
+import { ownCopies } from './hooks.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 let checks = 0, fails = 0;
 const ok = (c, what, more) => { checks++; if (c) console.log('ok   ' + what); else { fails++; console.log('FAIL ' + what + (more ? '\n     ' + String(more).slice(0, 600) : '')); } };
@@ -106,6 +107,16 @@ ok(who.length > 20, `xrPlace taken by ${who.length} stories`);
   const cr = partsChanged(R, R2), TR = takers(cr.parts, cr.kit, R2, root);
   ok(cr.parts.length === 1 && cr.parts[0].name === pn + 'X' && JSON.stringify([...TR.keys()].sort()) === JSON.stringify([...ks].sort())
     && [...TR.values()].every(h => h.includes(`e2_scene ${pn} (now ${pn}X)`)), `a part aliased (${pn} to ${pn}X), then changed: the stories that name ${pn} reached`, JSON.stringify([...TR]));
+  // (25 December 2026: and those it does not reach, which keep a frame of their own; none of them also takes the engine's)
+  const F = clone(P); F.parts.e7_app.frame += '\nconst zzReach = 1;';
+  const cf = partsChanged(base, F), O = ownCopies(root, cf.parts), TF = takers(cf.parts, cf.kit, F, root), mine = (O.get('e7_app frame') || []).map(([k]) => k);
+  const said = fs.readdirSync(path.join(root, 'packages')).filter(k => { const f = path.join(root, 'packages', k, 'src', 'engine', 'e7_app.js'); return fs.existsSync(f) && /^function frame\(/m.test(fs.readFileSync(f, 'utf8')); });
+  ok(said.length > 0 && JSON.stringify(mine) === JSON.stringify(said.sort()) && !mine.some(k => TF.has(k)) && ownLines(O).some(l => l.includes(`e7_app frame: ${mine[0]}`)),
+    `the engine's frame changed: the stories with a frame of their own named as not reached (${mine.join(' ')})`, said.join(' '));
+  // (a hook a story fills is its own by design; a variant is named only for the stories whose own text is nearest to it)
+  const V = ownCopies(root, [{ area: 'e7_app', name: 'narrationFile' }, { area: 'e4_explore', name: 'choosePick' }, { area: 'e4_explore', name: 'choosePick~6' }]);
+  const all = (V.get('e4_explore choosePick') || []).map(([k]) => k), six = (V.get('e4_explore choosePick~6') || []).map(([k]) => k);
+  ok(!V.has('e7_app narrationFile') && six.length > 0 && six.length < all.length && six.every(k => all.includes(k)), `a hook's default changed: nobody named; a variant changed: ${six.length} of the ${all.length} stories with a version of their own`, six.join(' '));
   const G = clone(P); delete G.parts.e5_xr.xrPlace;
   ok(partsChanged(base, G).parts.some(p => p.name === 'xrPlace' && p.how === 'gone'), 'a part taken out: named as gone');
 }

@@ -10,7 +10,7 @@ mode. The author's guide is `tools/packages/AUTHORING.md`.
 | `text.json` | every word, by its key |
 | `sets/data.js` | the numbers the story quotes, computed from the network (`AIRPORTS3D_DATA`), and where the sun stands at a day and hour |
 | `sets/*.js` | the globe (`SPEC.md`) |
-| `engine/e2_scene.js` | the globe's options (`GLOBE`), the clock the planes and clouds run on, the camera on a page and the middle of the picture beside the panel (`freeMiddle`) |
+| `engine/e2_scene.js` | the globe's options (`GLOBE`), the clock the planes and clouds run on, the camera on a page and the middle of the picture beside the panel (`freeMiddle`), the page's card (`PAGECARD`) |
 | `engine/e3_story.js` | each chapter's words (`storyHTML`), the glide through the camera's and the sun's keys, the long flight (`FLY`), where the labels go (`placeLabels`), and what is worked out rather than placed: the path's flights, the towers' labels, the closures' steps, the sound cues on them (`storyTimed`) |
 | `engine/e4_explore.js` | explore mode: the shared state (`XDEF`, `COLLAB_V`), the six tabs and the bar (`PANES`), picking, a path flown leg by leg (`TOUR`), the key of the colours and towers (`keyDraw`), the globe in hand |
 | `engine/e5_xr.js`, `engine/e6_panels.js` | the headset: the globe's size, a pick by the ray, the panel's rows, the keyboard |
@@ -50,8 +50,9 @@ of the screen on a phone. A label whose place is behind the panel, a caption or 
 ground is seen edge on, fades out; none is pushed to an edge. A tower's label stands beside its top with a fine line to it;
 in a headset, which draws each label by itself, only towers well apart are named.
 
-The card beside the globe is dark glass whichever of the shell's looks a device has (`PAGE_CSS` in `engine/e7_app.js`), as
-what is behind it is space. It is as tall as what the chapter has said so far (`cardFit`) and not there before the first
+The card beside the globe is dark glass whichever of the shell's looks a device has (the engine's part `pageCard`, this story's
+own rules in `PAGECARD`, `engine/e2_scene.js`), as
+what is behind it is space. It is as tall as what the chapter has said so far and not there before the first
 word; every line has its place from the start. A phone shows the picture alone, with the number a chapter counts and the
 communities' names over it (`bigNumber`, `keyDraw`).
 

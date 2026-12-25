@@ -6,8 +6,8 @@ Built from this folder by `node packages/cdk5live/src/build.mjs`, then `node too
 | File | What it is |
 | --- | --- |
 | `timeline.json`, `text.json`, `say.json` | the chapters, every timed change, the words, and how the voice says a few of them |
-| `engine/e2_scene.js` | the light of a frame (`lookFrame`) and `SIGHT`: every part drawn once, unseen, at the load, so that no scene stalls a headset at its first frame |
-| `engine/e3_story.js`, `e4_explore.js`, `e7_app.js` | the text; explore mode (scenes, any protein, any disease); the frame, the page's look |
+| `engine/e2_scene.js` | the light of a frame (`lookFrame`) and `SIGHT`: every part drawn once, unseen, at the load, so that no scene stalls a headset at its first frame; the page's card (`PAGECARD`) |
+| `engine/e3_story.js`, `e4_explore.js`, `e7_app.js` | the text; explore mode (scenes, any protein, any disease); this story's lines in the engine's frame and load |
 | `sets/look.js` (`LK`) | how everything is drawn: baked light in the corners of a mesh, one key light, haze, the dark a scene fades through, molecules, balls, threads, lamps; the `data/*.bin` reader |
 | `sets/lens.js` | the page's lens: depth of field and a soft glow (never in a headset) |
 | `sets/brain.js` ... `track.js` | the eight scenes; each one's header says what its params do |

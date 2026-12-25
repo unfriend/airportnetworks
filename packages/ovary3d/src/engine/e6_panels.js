@@ -2,7 +2,7 @@
 // The default headset panel (tools/engine/defaults/e6_panels.js), and the slider its field rows draw (Age, Its life), named here so that the build adds nothing
 //#use numRow
 // The panel holds the chapter's name and what is said now, nothing else: a paragraph (or a list that comes in point by point, with what belongs to it) goes half
-// a second before the next comes in and takes its place under the heading (partsOf: the same groups on the page's card, engine/e7_app.js, cardFit). Each group's
+// a second before the next comes in and takes its place under the heading (partsOf: the same groups on the page's card, engine/e2_scene.js, PAGECARD). Each group's
 // band of rows lies at the same height, so a change of words paints and sends that band alone, never the whole card. How tall each is is measured once a
 // chapter, by drawing it with nothing showing (the engine's own drawStoryEl).
 function partsOf(it) {

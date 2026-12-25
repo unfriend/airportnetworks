@@ -22,9 +22,15 @@ function lookFrame(t, xr, S, dt) {
   const P = GL.sets.place; P.group.visible = true; LOOK.S = S; P.follow(S, APP.mode === 'story' ? '' : X.scene, dt, LOOK.o.ar, xr || !!GL.seat, GL.sets);   // (what stands round the scenes)
 }
 // (in a headset no stars either: the backdrop is the story's own)
-// the chapters' names under the timeline and the page's card (engine/e7_app.js: namesFit, cardFit)
-const NAMES = { k: '', at: '', els: null, w: null };
-const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '', t: 0 };
+// the page's card and look (the engine's part pageCard): its darkness behind the picture. It says only what is said now: a paragraph that has gone makes room for the
+// next (words: engine/e6_panels.js, partsOf). In a window too low for all of it the card stays as tall as it may be and its text moves up, fading out under its top edge
+//#use pageCard
+const PAGECARD = pageCard({
+  back: 0x030309, low: 'roll',
+  words(it, t) { let moved = false; for (const g of partsOf(it)) { let gone = g.els.length > 0; for (const e of g.els) if (e.o > 0 || t < e.out) gone = false; if (gone !== g.gone) { g.gone = gone; for (const k of g.kids) k.style.display = gone ? 'none' : ''; moved = true; } } return moved; },
+  css: `@media (min-width: 900px) { body:not(.focus) #panel[data-card] #story { scrollbar-width: none; } body:not(.focus) #panel[data-card="low"] #story { overflow-y: auto; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px); mask-image: linear-gradient(to bottom, transparent, #000 22px); } }
+`,
+});
 // the model files, in the order the load wants them (engine/e7_app.js, init)
 const FILES = ['shaders', 'organ', 'organskin', 'organplace', 'room', 'egg', 'mark', 'people', 'bench', 'page', 'grove', 'place'];
 { const go = xrStart; xrStart = mode => (LOAD.done ? go(mode) : undefined); }   // (Enter VR and AR only once the load is through: sets/calm.js, btnHold)

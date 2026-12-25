@@ -15,9 +15,9 @@ function lookFrame(t, xr) {
   if (xr) { let w = 1e-4, bk = 0; for (const k in GL.sets) { const q = GL.sets[k], b = q.group.visible && q.uA ? q.uA.value : 0; w += b; bk += b * (q.back === undefined ? 1 : q.back); } if (w > .01) BACK.k.value += (bk / w - BACK.k.value) * .03; }
   o.ar = xr && !XR.clear; LK.frame(t, o); BACK.frame(t, xr && !XR.clear, xr);
 }
-// (the page's own look, engine/e7_app.js: the chapters' names under the timeline, the card)
-const NAMES = { k: '', at: '', els: null, w: null };
-const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '', t: 0 };
+// the page's card and look (the engine's part pageCard): its darkness behind the picture; low: a low window's card scrolls only once what has been said does not fit
+//#use pageCard
+const PAGECARD = pageCard({ back: 0x030309, low: 'said' });
 LOOK.near = .93; LOOK.ap = 1;
 // Every part of every scene drawn once while the story loads, with both its materials (sets/look.js, show), unseen: into a small target by a camera
 // that looks away. A Quest finishes a program and takes a part's buffers at its first draw: 192 ms at the switch's first frame before this

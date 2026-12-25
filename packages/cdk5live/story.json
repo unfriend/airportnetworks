@@ -18,6 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "cdk5live.neuron",
-  "needs": 350,
+  "needs": 406,
   "engine": 1
 }

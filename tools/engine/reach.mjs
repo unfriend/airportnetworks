@@ -5,15 +5,18 @@
 // the files of parts kept apart, globe-land.js) and the sources now (pack.mjs's packed()), and the stories whose record
 // names one of them. A change to the kit reaches every story that takes the part that brings it (//@@KIT@@, K).
 // usage (from anywhere): node tools/engine/reach.mjs [--since <commit>] [--json]
-//   --since: the commit to compare with (default HEAD: what is not committed yet); --json: { parts, kit, stories }
+//   --since: the commit to compare with (default HEAD: what is not committed yet); --json: { parts, kit, stories, own }
 // tools/engine/all.mjs runs the same (reachSince) after its builds and names the stories with the proofs to run.
-// exports: engineAt, partsChanged, takers, reachSince
+// (25 December 2026) And the stories a change does NOT reach: those that keep their own copy of a part that changed (they
+// declare its names themselves and do not take it, tools/engine/hooks.mjs ownCopies), which a fix is brought over to by
+// hand or not at all: own, ownLines(). Until then a change to the engine's frame was silent about sixteen stories.
+// exports: engineAt, partsChanged, takers, reachSince, ownLines
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
-import { norm } from './hooks.mjs';
+import { norm, ownCopies } from './hooks.mjs';
 import { packed, AWAY } from './pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 const show = (root, ref, f) => { const r = spawnSync('git', ['show', `${ref}:${f}`], { cwd: root, encoding: 'utf8', maxBuffer: 256 << 20 }); return r.status === 0 ? r.stdout : null; };
@@ -62,22 +65,30 @@ export function takers(changed, kit, after, root = ROOT) {
   }
   return out;
 }
-// all of it against a commit: { ok, parts, kit, stories: Map } (ok false: the commit's engine.js could not be read)
+// all of it against a commit: { ok, parts, kit, stories: Map, own: Map } (ok false: the commit's engine.js could not be read;
+// own: a part that changed -> the stories that keep their own copy of it; a part that is new or gone has none to bring over)
 export function reachSince(ref = 'HEAD', root = ROOT) {
   const before = engineAt(ref, root), after = packed();
-  if (!before) return { ok: false, parts: [], kit: false, stories: new Map() };
+  if (!before) return { ok: false, parts: [], kit: false, stories: new Map(), own: new Map() };
   const { parts, kit } = partsChanged(before, after);
-  return { ok: true, parts, kit, stories: takers(parts, kit, after, root) };
+  return { ok: true, parts, kit, stories: takers(parts, kit, after, root), own: ownCopies(root, parts.filter(p => p.how === 'changed')) };
+}
+// own as lines to print, [] when no story keeps a copy
+export function ownLines(own) {
+  if (!own.size) return [];
+  return [`not reached: stories with their own copy of a part that changed (look whether the change belongs there too, by hand):`,
+    ...[...own].map(([id, L]) => `  ${id}: ${L.map(([k, names]) => k + (!names.length ? ' (left out)' : names.length === 1 && names[0] === id.split(' ')[1].replace(/~\d+$/, '') ? '' : ` (${names.join(' ')})`)).join(' ')}`)];
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const A = process.argv.slice(2), si = A.indexOf('--since'), ref = si >= 0 ? A[si + 1] : 'HEAD';
   const r = reachSince(ref);
-  if (A.includes('--json')) { console.log(JSON.stringify({ ok: r.ok, parts: r.parts, kit: r.kit, stories: Object.fromEntries(r.stories) })); process.exit(r.ok ? 0 : 1); }
+  if (A.includes('--json')) { console.log(JSON.stringify({ ok: r.ok, parts: r.parts, kit: r.kit, stories: Object.fromEntries(r.stories), own: Object.fromEntries(r.own) })); process.exit(r.ok ? 0 : 1); }
   if (!r.ok) { console.log(`engine.js at ${ref} could not be read (no such commit, or one from before engine.js, v276)`); process.exit(1); }
   if (!r.parts.length && !r.kit) { console.log(`no part's code changed since ${ref} (comments and spaces aside)`); process.exit(0); }
   console.log(`parts changed since ${ref}: ${r.parts.map(p => `${p.area} ${p.name}${p.how === 'changed' ? '' : ` (${p.how})`}`).join(', ')}${r.kit ? (r.parts.length ? ', ' : '') + 'the kit' : ''}`);
   const K = [...r.stories.keys()];
+  for (const l of ownLines(r.own)) console.log(l);
   if (!K.length) { console.log('no story takes them'); process.exit(0); }
   for (const [k, h] of r.stories) console.log(`  ${k}: ${h.join(', ')}`);
   console.log(`${K.length} stories reached: ${K.join(' ')}\n  prove each the same against a copy at ${ref} (git worktree add <before dir> ${ref}): node tools/engine/progdiff.mjs <before dir> ${K.join(' ')}, then same.mjs, panelsame.mjs and xrsame.mjs <before dir> . --keys ${K.join(',')}; on the headset: node tools/bench/bench.mjs whole ${K.join(' ')}`);

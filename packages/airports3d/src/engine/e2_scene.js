@@ -39,3 +39,24 @@ function applyCamera(v) {
   if (x) { C.addScaledVector(T, HAND.g); T.multiplyScalar(1 + HAND.g); }
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }
+// The page's own look (the engine's part pageCard: dark glass, a card as tall as what its chapter has said so far, the
+// chapters' names), since what stands behind it is always space: nearly black in both of the shell's looks, as in a
+// photograph from orbit. Its own rules here are for its bars, its tabs, its panes and the pointer's tip. (A bar's number
+// and name take no height of their own, so that a bar is as tall as its number says)
+//#use pageCard
+const PAGECARD = pageCard({ back: 0x02040a, shade: [0.86, 0.74, 0.32, 0.6, 0.34], css: `
+#panel .bars { box-sizing: content-box; height: 114px; padding: 18px 0; margin: 10px 0 6px; } #panel .bar .v, #panel .bar .k { height: 0; margin: 0; padding: 0; line-height: 1; transform: translateY(-15px); } #panel .bar .k { transform: translateY(5px); }
+@media (min-width: 900px) {
+  #story p { margin-bottom: 12px; } #story .big { font-size: 52px; } #story .big small { font-size: 19px; } #story .bars { height: 88px; margin: 8px 0 12px; } #panel .bar .k { font-size: clamp(9.5px, 0.74vw, 11.5px); letter-spacing: -0.04em; }
+  #story .legend li { font-size: 14px; padding: 2px 0; } #story .caption { margin-bottom: 8px; }
+  .pane .curve { height: 96px; margin-top: 6px; } .pane .caption:has(+ div > .curve) { margin: 2px 0 0; } .pane h3 { font-size: 23px; } .pane .result { font-size: 38px; margin-top: 12px; }
+}
+@media (min-width: 900px) and (max-height: 730px) {
+  #story p { margin-bottom: 9px; } #story .big { font-size: 40px; } #story .bars { height: 54px; margin: 3px 0 7px; } #story .legend li { font-size: 13px; padding: 0; } #story .route-mark { height: 34px; } #story .credits { font-size: 11px; line-height: 1.35; }
+}
+#explore .tabs button { padding-left: clamp(4px, 1.2vw, 10px); padding-right: clamp(4px, 1.2vw, 10px); }
+#explore .tabs.two { display: grid; grid-template-columns: repeat(3, 1fr); }
+.lbl > .ld { position: absolute; left: 0; top: 50%; height: 1.5px; transform-origin: 0 50%; background: currentColor; opacity: 0.75; border-radius: 1px; pointer-events: none; }
+.lbl > .ld { top: 50%; margin-top: -0.75px; }
+.lbl > .bk { display: none; } .lbl.off > .bk { display: inline; } .lbl.off { background: rgba(3, 8, 16, 0.5); }
+` });

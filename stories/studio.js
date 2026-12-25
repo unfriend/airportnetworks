@@ -32105,7 +32105,7 @@ function renderSplit(q) {
 function applyTheme() {
   if (!GL.renderer) return;
   if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0);
-  else GL.renderer.setClearColor(new THREE.Color(css('--scene') || '#040912'), 1);
+  else GL.renderer.setClearColor(typeof PAGECARD === 'object' ? PAGECARD.back : new THREE.Color(css('--scene') || '#040912'), 1);
 }
 const LOAD = { steps: [], i: 0, t: 0, gone: false, done: false, warm: null, seen: new Set(), ms: [] };
 function init() {
@@ -32218,7 +32218,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'eaa5d69d1289ec2e';
+const STUDIO_BUILD = '3a654695b8418bb9';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

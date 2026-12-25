@@ -342,9 +342,9 @@ and every older shell that opens the stories never see a group, and `node tools/
 | --- | --- | --- | --- | --- |
 | `defaults/e1_head.js` | 22: airports3d, cdk5live, cellstress, crowds, dive, dive2, endo3d, exposome, exring, hello, micro3d, mutation3d, pass3d, pet3d, picnic, ppicell, ppicell3d, proteins, qubits3d, spatial, topo3d, zoom; the template, the globe template | 8: airports, exhubs, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom; the network template, the cell template, the protein template, the body template, the zoom template, the data template | none | none |
 | `defaults/e2_scene.js` | exring; the template | 24: airports3d (`-updateSets~2` `-applyCamera`), cdk5live (`-FRAME`), endo3d, exhubs, exposome3d, future, hello (`-FRAME`), infection, micro3d (`-FRAME`), muscle, mutation3d (`-FRAME`), ovary3d, pass3d (`-FRAME`), pet3d (`-FRAME`), ppicell3d (`-FRAME`), qubits3d (`-narrowK`), soil3d, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom (`-updateSets~2`), topo3d; the globe template, the network template, the cell template, the protein template, the body template, the zoom template (`-updateSets~2`), the data template | none | none |
-| `defaults/e5_xr.js` | 21: cellstress, crowds, exhubs, exring, hello, micro, micro3d, mutation, mutation3d, ovary, pass3d, pet3d, qubits, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | 12: airports3d (`-xrExtraAlpha`), cdk5live, endo3d, exposome3d, future (`-labelWords`), infection (`-xrZoom`), muscle, ovary3d (`-xrPlaceLife` `-xrLabelH` `-labelSprite`), ppicell3d, qubits3d, soil3d (`-xrZoom`), topo3d | none | none |
+| `defaults/e5_xr.js` | 20: cellstress, crowds, exhubs, exring, hello, micro, micro3d, mutation, mutation3d, ovary, pet3d, qubits, soil, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom, topo; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | 13: airports3d (`-xrExtraAlpha`), cdk5live, endo3d, exposome3d, future (`-labelWords`), infection (`-xrZoom`), muscle, ovary3d (`-xrPlaceLife` `-xrLabelH` `-labelSprite`), pass3d, ppicell3d, qubits3d, soil3d (`-xrZoom`), topo3d | none | none |
 | `defaults/e6_panels.js` | 12: exhubs, exring, hello, micro3d, mutation3d, pet3d, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | 14: airports (`-sigMainS` `-XR_TITLE` `-stats` `-drawFootX`), airports3d (`-sigMainS` `-stats` `-drawFootX`), cdk5live, endo3d, exposome3d (`-stats`), future (`-stats`), infection (`-stats`), muscle (`-stats`), ovary3d (`-drawStoryPane`), pass3d, ppicell3d, qubits3d, soil3d (`-stats`), topo3d | none | none |
-| `defaults/e7_app.js` | 9: exhubs, exring, picnic, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | 16: cdk5live (`-frame` `-init` `-applyTheme`), endo3d (`-frame` `-init`), exposome3d (`-frame` `-init` `-loadStep` `-warm`), future (`-frame` `-init` `-loadStep` `-warm`), hello (`-frameLife`), infection (`-frame` `-init` `-loadStep` `-warm`), micro3d (`-frame` `-init` `-applyTheme`), muscle (`-frame` `-init` `-loadStep` `-warm`), mutation3d (`-frame` `-init` `-applyTheme`), ovary3d (`-frame` `-init` `-applyTheme` `-loadStep` `-warm`), pass3d (`-frame` `-init` `-applyTheme`), pet3d (`-frame` `-init` `-applyTheme`), ppicell3d (`-frame` `-init`), qubits3d (`-frame` `-init`), soil3d (`-frame` `-init` `-loadStep` `-warm`), topo3d (`-frame` `-init`) | none | none |
+| `defaults/e7_app.js` | 9: exhubs, exring, picnic, starter-body, starter-cell, starter-data, starter-net, starter-protein, starter-zoom; the template, the globe template, the network template, the cell template, the protein template, the body template, the zoom template, the data template | 16: cdk5live, endo3d, exposome3d (`-init` `-loadStep` `-warm`), future (`-init` `-loadStep` `-warm`), hello (`-frameLife`), infection (`-init` `-loadStep` `-warm`), micro3d, muscle (`-init` `-loadStep` `-warm`), mutation3d, ovary3d (`-init` `-loadStep` `-warm`), pass3d, pet3d, ppicell3d, qubits3d, soil3d (`-init` `-loadStep` `-warm`), topo3d | none | none |
 
 <!-- /takenby -->
 
@@ -2509,6 +2509,75 @@ a story replaces a whole thing: the pick stubs (a story with things to pick writ
 `choosePick` and drops the four, as `packages/hello`), `X` (fields of `X` outside `XDEF`, as airports'), `STEP`, `FIT`,
 `DEF_MORE`, `MORPH`. A variant where a story's version differs by one line no hook would carry cleanly: `renderAll~2`.
 `//#extend` is not for these files (it extends a default, and `e3_story.js` and `e4_explore.js` have none).
+
+### The openings in frame and init
+
+(25 December 2026, release 406.) The engine's `frame` and `init` (`e7_app`) have five openings, so that a story with a light
+of its own, a lens or more to load states its few lines instead of keeping a copy of either: until then
+twenty-two stories had a private `frame` and nineteen a private `init`, which no fix reached (now seven and ten). Each is a name in `STATED`, read with `typeof` on
+the part's own line; a story that states none has the frame and the load it had. In the order a frame meets them:
+
+| Name | What it is | Called |
+| --- | --- | --- |
+| `frameView(v, dt, xr)` | the view this frame is drawn from, given the story's camera or explore mode's orbit (never written) | once a frame, before the camera is placed |
+| `PAGECARD` | what the part `pageCard` makes ("The film's page card", below) | `fit` once a frame, `look` at the load's end, `back` in `applyTheme` |
+| `frameSets(at, S, t, dt, xr)` | the story's own work round the sets' update | twice a frame: `'before'` it (`S` may still be changed), `'after'` it, every set in its place, before explore mode's asked steps and the headset's panels |
+| `frameDraw(S, t, dt, xr)` | the picture drawn the story's way (its light set, on the page a lens); true when it drew it | once a frame, last; a headset is always drawn straight by the engine, whatever it says |
+| `loadMore(at, label, k)` | more load steps, an array as `LOAD.steps` holds them, or nothing | as the load begins: `'set'` once for each set `k` (its steps straight after that set's programs, `label` that set's), `'scenes'` once (before the story is written) |
+
+A film story's whole `engine/e7_app.js` (`packages/cdk5live`):
+
+```
+//#extend
+function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.renderer, GL.scene, GL.camera, LOOK.focus, t); }
+function loadMore(at, label, k) {
+  if (at === 'set') return [[label, () => LK.settle(GL.renderer, GL.sets[k].group)]];
+  return [['Setting up the camera', () => LENS.warm(GL.renderer) === true, true], ['Getting every scene ready', () => SIGHT.step(), true]];
+}
+```
+
+- They run every frame in a headset: no object, array or closure made in them (`docs/agents/stories.md`, "Frame time in a
+  headset").
+- They are functions in `engine/e7_app.js`, state in `engine/e2_scene.js` (or `e5_xr.js`): what an `//#extend` `e7_app.js`
+  writes stands after the story's `return`, where a function is found and a `const` or a `let` is never set. The build
+  refuses one there, a `var` and a statement (an assignment, a call, a block) too (`needDecl`: *declares STAND after the story's return*): with that fault, and `xrStand` stated without
+  the part `xrStandIn` that stands you in its view, `packages/pass3d` drew no frame in VR until 406.
+- They need 406 (`STATED_FLOOR`; `needsBad` and `needsFloor` read it): an older shell would open the story and never call
+  them, the lens gone without a word.
+- A need the five do not carry goes into one of them, if it means the same thing for any story; not into a name for one.
+- Who keeps a copy still: `dive3` (its frame and load are its own layer); `cdk5`, `flock`, `lbi`, `pass`, `robots` and
+  `tutorial` their frame, `dive`, `dive2` and `ovary` their `init`, all older; and `exposome3d`, `future`, `infection`,
+  `muscle`, `soil3d` and `ovary3d` their load (`init`, `loadStep`, `warm`), for a shared one of their own (`TODO` in
+  `tools/engine/hooks.mjs`).
+
+**The watcher.** `hooks.mjs` lists the replacements in `e2_scene` and `e7_app` too (an unlisted one is NEW, a warning: a new
+story adds a line to no list), and `ownCopies()` answers the other way round: for each part that changed, the stories that
+keep their own copy of it (not those that fill a hook, `HOOKS`; and for a variant, `name~2`, only those whose own text is
+nearest to it). `reach.mjs` and `all.mjs` print them:
+
+```
+not reached: stories with their own copy of a part that changed (look whether the change belongs there too, by hand):
+  e7_app frame: cdk5 dive3 flock lbi pass robots tutorial
+```
+
+### The film's page card
+
+(25 December 2026, release 406; the part `pageCard`, `e2_scene`.) The dark glass card beside the scene, as tall as what its
+chapter has said so far, the chapters' names under the timeline with none over another, and the shades along the picture's
+foot and top. Seven stories had it as near copies (`CARD`, `NAMES`, `cardFit`, `namesFit`, `pageLook`, `applyTheme`); now each
+takes the part and states what is its own, both in its `engine/e2_scene.js`:
+
+```
+//#use pageCard
+const PAGECARD = pageCard({ back: 0x030309 });
+```
+
+`back` is the colour behind the picture and of the shades; `shade` how strong those are; `css` the story's own rules after
+the shared ones; `low` what a window too low for the card does (`'all'` scrolls once the whole chapter would not fit,
+`'said'` once what has been said does not, `'roll'` moves the text up); `words(it, t)` what a story does to a chapter's own
+lines each frame (`packages/ovary3d`, whose paragraphs go again). `cdk5live`, `micro3d`, `mutation3d` and `pet3d` state `back`
+alone, `pass3d` `low` too, `airports3d` `shade` and `css`, `ovary3d` `low`, `words` and `css`. Nothing else in a story calls the
+card, but `airports3d`, which fits it before it scrolls its text and as explore mode opens.
 
 ### One list of sets
 
