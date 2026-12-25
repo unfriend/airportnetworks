@@ -4421,7 +4421,7 @@ const APP={
  },
 };
 //#use lastNow EXV
-//#use frameLife pageIdle applyTheme LOAD
+//#use frameLife pageIdle frame applyTheme LOAD
 function initEnd(){
 //#use initStart initKeys initPlay
  if(hp.has('explore')){
@@ -4442,62 +4442,7 @@ function initEnd(){
 LOAD.t=setTimeout(init,40);
 //#use ARR
 //#use storyReturn
-function frame(now,xrFrame){
- const dt=lastNow?Math.min(0.1,Math.max(0,(now-lastNow)/1000)):0;
- lastNow=now;
- const xr=XR.on&&GL.renderer.xr.isPresenting;
- if(xr)xrBegin(xrFrame,dt);
- if(xrIdle(xr,dt))return;
- let S,tSet;
- const t0=APP.t;
- const was=APP.mode==='story'&&APP.playing;
- if(APP.mode==='story'&&APP.playing){
- APP.t+=dt;
- audioFollow();
- arrSkip();
- }
- slideStep(t0);
- sfxStep(was,dt);
- if(APP.mode==='story'&&APP.playing&&APP.t>=T_END){APP.t=T_END;if(HOST.ended())APP.playing=false;else APP.enterExplore();}
- audioSync();
- if(!xr&&pageIdle(now,dt)){window.__frames=(window.__frames||0)+1;return;}
- if(!xr)labelRead();
- const ts=storyT(APP.t);
- if(APP.mode==='story'){
- S=storyState(ts,storyOwn());tSet=ts;
- const v=storyCam(ts);
- GL.nf=v[6];
- if(xr)xrPlace(v,dt);else{applyCamera(v);keepCamera(S,ts);}
- updateStoryDOM(ts);
- updateTimeline(APP.t,APP.playing);
- }else{
- const pn=performance.now();
- S=exploreStep(dt,pn);tSet=pn/1000;
- const vn=viewCam(X.scene)||'default',life=frameLife(),fs=life?[0,0,0]:fitShift(X.scene,vn),ke=1-Math.exp(-dt*3);
- GL.nf+=((life?1:narrowOf(X.scene,vn))-GL.nf)*ke;
- for(let i=0;i<3;i++)EXV[7+i]+=(fs[i]-EXV[7+i])*ke;
- frameLow(vn,ke);
- orbitStep(xr?pn:now);
- for(let i=0;i<6;i++)EXV[i]=orbit.cur[i];
- if(xr)xrPlace(orbit.cur,dt);else{applyCamera(EXV);keepCamera(S,null);}
- }
- frameFloor(S);
- K.U.uTime.value=tSet;
- GL.camera.updateMatrixWorld();
- updateLight(xr);
- updateSets(S,tSet,dt,APP.mode==='story');
- arrPlace();
- if(NEXT.length){const fs=NEXT.splice(0);if(APP.mode==='explore')for(const f of fs)f();}
- if(xr)xrUpdate(S);
- showPicked();walkOn();lookFrame(tSet,xr);
- if(xr||!LENS.draw(GL.renderer,GL.scene,GL.camera,tSet,dt))GL.renderer.render(GL.scene,GL.camera);
- if(!xr){
- GL.world.updateMatrixWorld(true);
- if(APP.mode==='story')placeLabels(LBL.storyAll,L=>(L.kind==='story'?fadeVal(ts,L.tIn,L.tOut,0.5)*(S[L.set+'_a']>0.5?1:0):setLabelAlpha(L,S)));
- else placeLabels(LBL.exploreAll(),L=>(L.kind==='set'?setLabelAlpha(L,S):1));
- }
- window.__frames=(window.__frames||0)+1;
-}
+function frameDraw(S,t,dt,xr){showPicked();walkOn();lookFrame(t,xr);return!xr&&LENS.draw(GL.renderer,GL.scene,GL.camera,t,dt);}
 function loadPaced(){return!!HOST.session&&performance.now()-PACE.at<1000;}
 function loadBeat(s){
  s.requestAnimationFrame(()=>{

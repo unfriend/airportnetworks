@@ -369,32 +369,6 @@ function buildStory() {
   const wp = [];
   tlRun(wp, globeSetCam(wp), {}, storyTimed);
 }
-// The card beside the globe (a wide page's; a phone's sheet and the focus view keep the shell's): as tall as what its
-// chapter has said so far, growing as a line comes in, and not there before the first word. Every line has its place from
-// the start, so nothing already on show ever moves. A window too low for a whole chapter has the shell's scrolling card.
-// Read and set only when a line comes or goes, the chapter, the window or the slideshow's row changes
-const CARD = { on: false, ch: null, n: -1, w: 0, h: 0, s: '', t: 0 };
-function cardFit(it, t) {
-  const p = $('#panel'), on = APP.mode === 'story' && GL.wide && !GL.bare && !document.body.classList.contains('arr-ed'), C = CARD;
-  if (!on) { if (C.on) { C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; } return; }
-  const leap = Math.abs(t - C.t) > 0.6; C.t = t;      // (a jump along the timeline: the new card stands at once)
-  // (the card is half a second ahead of the voice: it has made room by the time a line comes in)
-  const due = e => e.o > 0 || (t > e.at - 0.5 && t < e.at);
-  let n = 0;
-  for (const e of it.els) if (due(e)) n++;
-  const row = $('#slides'), s = (row && row.dataset.s) || '', w = window.innerWidth, h = window.innerHeight;
-  if (C.on && C.ch === it && C.n === n && C.w === w && C.h === h && C.s === s) return;
-  const first = !C.on || leap; Object.assign(C, { on: true, ch: it, n, w, h, s });
-  p.dataset.card = '';
-  const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
-  let to = 0, all = 0;
-  for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (due(e)) to = Math.max(to, y); }
-  if (all + foot > most + 1) delete p.dataset.card;   // (too low a window: it scrolls)
-  if (first) p.style.transition = 'none';
-  if (to) p.style.height = Math.round(Math.min(p.dataset.card === undefined ? all + foot + 40 : to + foot, most)) + 'px';
-  p.style.opacity = to ? 1 : 0;
-  if (first) { void p.offsetHeight; p.style.transition = ''; }
-}
 // the chapter on show, its lines and bars, the flights counted, the share still connected
 function updateStoryDOM(t) {
   const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
@@ -412,7 +386,7 @@ function updateStoryDOM(t) {
       e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
     }
   }
-  cardFit(it, t);
+  PAGECARD.fit(t);   // (before the lines below ask whether the page has its card: engine/e2_scene.js; the frame's own call then finds nothing new)
   // on a phone's sheet (and a window too low for the card), scroll just far enough that a line that has just appeared is
   // not below the fold, the chapter's heading whole or out of sight, never cut in half
   if (fresh && $('#panel').dataset.card === undefined) {
@@ -442,7 +416,7 @@ function updateStoryDOM(t) {
     const el = $('#robPct'), txt = Math.round(s[1] * 100) + '%';
     if (el.textContent !== txt) { el.textContent = txt; el.className = 'big ' + s[2]; }
   }
-  bigNumber(c.key); namesFit();
+  bigNumber(c.key);
 }
 // a phone shows the picture alone, without the panel: the number a chapter counts stands over it there (the flights, the
 // share still connected), as far as its line in the panel is in

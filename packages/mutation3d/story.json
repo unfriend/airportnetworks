@@ -18,6 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "mutation3d.helix",
-  "needs": 350,
+  "needs": 406,
   "engine": 1
 }

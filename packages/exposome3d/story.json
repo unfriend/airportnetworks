@@ -18,6 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "exposome3d.table",
-  "needs": 365,
+  "needs": 406,
   "engine": 1
 }

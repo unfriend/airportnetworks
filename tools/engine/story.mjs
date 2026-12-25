@@ -64,6 +64,11 @@ export const FIRST_SHELL = 276;
 // addUpdateRange and clearUpdateRanges, copyTextureToTexture in r187's order (the name alone is read: robots' own text
 // calls it in r128's order and states 364 until step 4 writes it in r187's)
 export const NEEDS_FLOOR = { textW: 289, addUpdateRange: 364, clearUpdateRanges: 364, copyTextureToTexture: 364 };
+// a name a story states (hooks.mjs, STATED: a declaration at column 0) that the parts read only from this release: an older
+// shell would open the story and never call it (25 December 2026: the openings in frame and init, tools/engine/SPEC.md; a
+// story whose lens is its frameDraw would be drawn without it, and say nothing)
+export const STATED_FLOOR = { frameView: 406, frameSets: 406, frameDraw: 406, loadMore: 406, PAGECARD: 406 };
+const statesIt = (own, n) => new RegExp(`^(?:function|const|let|var)\\s+${n}\\b`, 'm').test(own);
 // the parts of the state and the panes described once (slice P1-7): the name a story must declare for each (XDEF, PANES),
 // which the build checks (needDecl), and each needs step 13's release (PART_FLOOR); and the set order, SET_ORDER, which
 // the default engine/e2_scene.js leaves to the story's own text (7 December 2026: buildDefaults and keepCamera read it)
@@ -123,7 +128,9 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   zoomDraw: 'ZOOMK', zoomMake: 'zoomKit', zoomPrep: 'zoomMake', zoomSet: ['ZOOMK', 'zoomDraw', 'zoomMake'], zoomSelP: 'zoomOf',
   zoomPress: ['zoomOf', 'xOf', 'xSet', 'renderAll'], zoomRows: ['zoomOf', 'zoomPress', 'xOf', 'NUM'], zoomTick: ['zoomOf', 'renderAll'], zoomPanelSig: 'zoomTick',
   zoomSig: 'zoomOf', 'pickWith~6': 'zoomOf',
-  'choosePick~6': ['xOf', 'xSet', 'renderAll'] };
+  'choosePick~6': ['xOf', 'xSet', 'renderAll'],
+  // (25 December 2026: the film's page card; the engine's frame, init and applyTheme read what it makes by the name PAGECARD)
+  pageCard: ['PAGECARD', 'LANG', 'pageIdle'] };
 // a part another part reads as soon as the program runs (not only when called), so it must be pasted before it: the part,
 // and the one to take before it on the //#use lines (needDecl)
 export const PART_BEFORE = { NETK: 'NETG', X: 'xFirst', LANG: 'LANGS', CH: 'LANG' };
@@ -210,6 +217,9 @@ const DECL_HOW = {
   dataSpots: 'take the group: //#use @data in engine/e2_scene.js, after @data-data in engine/e1_head.js; tools/engine/SPEC.md, "Data and sources (S5)"',
   ...Object.fromEntries(['dataLook', 'dataOf', 'dataPress', 'dataSrcPress'].map(n => [n, 'take the group: //#use @data-pane in engine/e4_explore.js, before XDEF; tools/engine/SPEC.md, "Data and sources (S5)"'])),
   // (F3: the standard explore mode, @explore-std, after the story's own)
+  // (the film's page card)
+  PAGECARD: 'const PAGECARD = pageCard({ back: 0x030309 }) in engine/e2_scene.js, after //#use pageCard; tools/engine/SPEC.md, "The film\'s page card"',
+  pageIdle: 'take the part: //#use pageIdle in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it',
   TABS: 'const TABS = [[\'<tab>\', \'<name>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   SCENES: 'const SCENES = [[\'<set>\', \'<name>\', \'<words>\'], ...] in engine/e4_explore.js, before //#use @explore-std; tools/engine/SPEC.md, "The standard story and explore mode"',
   xFirst: 'take the part: //#use xFirst before X in engine/e4_explore.js (the group @explore-std takes both, in order); tools/engine/SPEC.md, "The standard story and explore mode"',
@@ -346,7 +356,9 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   // (S5, 9 December 2026: data and sources, DATA_PARTS, above. 360, the next release (a different release would be changed
   // here); the data template has no story.json (new.mjs writes the floor into a new story's), and no published story takes
   // these: topo, soil and cdk5 keep their own lookups)
-  Object.fromEntries(DATA_PARTS.map(n => [n, 360])));
+  Object.fromEntries(DATA_PARTS.map(n => [n, 360])),
+  // (25 December 2026: the film's page card; the frame and the init that read what it makes are 406's too: STATED_FLOOR)
+  { pageCard: 406 });
 const fail = m => { console.log(m); process.exit(1); };
 // all of a text to the standard output, before an exit: once process.stdout is in use a pipe there is non-blocking, and
 // one fs.writeSync to a reader slow under load writes only what the pipe holds (146451 bytes of hello's whole program),
@@ -498,6 +510,7 @@ export function needsBad(sj, own) {
   const kinds = Object.keys(ROW_DECL).filter(k => paneHas(own.replace(/^\/\/#use .*$/gm, ''), [k]));
   if (kinds.length && !(sj.needs >= ROW_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds ${kinds.join(', ')} rows, which a shell's renderPane and drawPane draw from release ${ROW_FLOOR} (ROW_FLOOR): raise needs to ${ROW_FLOOR} or later`);
   if (/^const SEARCH_KEY\b/m.test(own) && !(sj.needs >= SEARCH_KEY_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but the story states SEARCH_KEY, which a shell's initKeys reads from release ${SEARCH_KEY_FLOOR} (SEARCH_KEY_FLOOR): raise needs to ${SEARCH_KEY_FLOOR} or later`);
+  for (const [n, v] of Object.entries(STATED_FLOOR)) if (statesIt(own, n) && !(sj.needs >= v)) bad.push(`story.json's needs is ${sj.needs}, but the story states ${n}, which a shell's parts read from release ${v} (STATED_FLOOR): raise needs to ${v} or later`);
   if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own) && !(sj.needs >= LIST_KIND_FLOOR)) bad.push(`story.json's needs is ${sj.needs}, but its XDEF has a field of the kind 'int[]', which a shell's xOk takes from release ${LIST_KIND_FLOOR} (LIST_KIND_FLOOR): raise needs to ${LIST_KIND_FLOOR} or later`);
   if (!(sj.needs >= SEARCH_ROW_FLOOR) && paneSearch(own.replace(/^\/\/#use .*$/gm, ''))) bad.push(`story.json's needs is ${sj.needs}, but its PANES holds a search row, which a shell's renderPane and drawPane draw from release ${SEARCH_ROW_FLOOR} (SEARCH_ROW_FLOOR): raise needs to ${SEARCH_ROW_FLOOR} or later`);
   return bad;
@@ -513,6 +526,7 @@ export function needsFloor(own) {
   const kinds = Object.keys(ROW_DECL).filter(k => paneHas(text, [k]));
   if (kinds.length) why.set(`PANES's ${kinds.join(', ')} rows`, ROW_FLOOR);
   if (/^const SEARCH_KEY\b/m.test(own)) why.set('SEARCH_KEY', SEARCH_KEY_FLOOR);
+  for (const [n, v] of Object.entries(STATED_FLOOR)) if (statesIt(own, n)) why.set(n, v);
   if (/kind: *(?:\[[^\]]*)?'int\[\]/.test(own)) why.set('an XDEF field of the kind \'int[]\'', LIST_KIND_FLOOR);
   if (paneSearch(text)) why.set('a PANES search row', SEARCH_ROW_FLOOR);
   const floor = Math.max(...why.values());
@@ -960,7 +974,7 @@ export const paneSearch = text => paneHas(text, ['search']);
 // the names a part the story takes needs it to declare (NEEDS_DECL; with a PANES search row also SEARCH_ROW_DECL): [] or
 // one message a name. A name is there when the story's text declares it at column 0 or a //#use line takes it (a part)
 export function needDecl(own) {
-  const want = new Map(), take = [];
+  const want = new Map(), take = [], end = own.search(/^\/\/#use (?:.* )?storyReturn\b/m);
   for (const m of own.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) take.push(n);
   const text = own.replace(/^\/\/#use .*$/gm, ''), row = paneSearch(text);
   const ask = (n, ds, r) => { for (const d of [].concat(ds || [])) if (!want.has(d)) want.set(d, [n, r]); };
@@ -970,11 +984,15 @@ export function needDecl(own) {
   const late = d => Object.entries(PART_BEFORE).some(([n, b]) => b === d && take.includes(n) && take.indexOf(d) > take.indexOf(n));
   // (T1, 9 December 2026) a variant taken declares its part's name (hasNarration~2 is a hasNarration)
   const got = new Set(take.flatMap(n => [n, n.replace(/~\d+$/, '')]));
-  return [...want].filter(([d]) => (!got.has(d) || late(d)) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
+  // (25 December 2026) what an //#extend engine/e7_app.js writes stands after storyReturn's return: a function there is found,
+  // a const or a let never set, and every use of it throws (pass3d's STAND: not one frame drawn in VR)
+  const dead = end < 0 ? [] : [...own.slice(end).matchAll(/^(?:const|let|class)\s+([\w$]+)/gm)]
+    .map(m => `engine/e7_app.js declares ${m[1]} after the story's return, where a const or a let is never set: write it in engine/e2_scene.js or engine/e5_xr.js (a function may stay)`);
+  return dead.concat([...want].filter(([d]) => (!got.has(d) || late(d)) && !new RegExp(`^(?:const|let|var|function) ${d}\\b`, 'm').test(text))
     .map(([d, [n, r]]) => late(d) ? `main.js names ${n}, which reads ${d} as the program starts, but takes ${d} after it (${DECL_HOW[d]})`
       : d === 'SET_ORDER'
       ? `main.js names ${n}, which reads SET_ORDER, but the story declares no SET_ORDER (const SET_ORDER = ['<set>', ...], the sets in the order the story shows them, in engine/e3_story.js: the default engine/e2_scene.js leaves it to the story; tools/engine/SPEC.md, "Defaults")`
-      : `main.js names ${n}${r ? ` and its PANES holds a ${r === true ? 'search' : r} row` : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`);
+      : `main.js names ${n}${r ? ` and its PANES holds a ${r === true ? 'search' : r} row` : ''}, which reads ${d}, but the story ${/^take the part/.test(DECL_HOW[d]) ? `neither takes nor declares ${d}` : `declares no ${d}`} (${DECL_HOW[d]})`));
 }
 // ---- (F1, 8 December 2026) each pane row's drawing parts, checked at build time
 // A num row (a slider) drew on the page and threw only on a headset's panel (numRow is not defined: the default

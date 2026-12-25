@@ -6047,3 +6047,106 @@ function dataSpots(set, key, n) {
     sig(out) { out.push(ver, set.group.visible); },
   };
 }
+//#part pageCard
+// The page's own look, a film's (25 December 2026; from The living network, packages/airports3d): dark glass and light
+// words whichever of the shell's looks the device has, soft shades along the picture's foot and top, a card beside the
+// scene as tall as what its chapter has said so far, and the chapters' names under the timeline, none over another. A
+// story takes this part and states what it makes, both in its engine/e2_scene.js:
+//   //#use pageCard
+//   const PAGECARD = pageCard({ back: 0x030309 });
+// The engine reads PAGECARD alone: PAGECARD.look() puts the look on the page (init), .fit(t, xr) fits the card and the
+// names (frame), .back is the darkness behind the picture (applyTheme). What a story says of its own:
+//   back    the colour behind the picture, the shades' too (a number, 0x030309)
+//   shade   how strong the shades are: at the foot, 44 px up, 92 px up; at the top, 40 px down ([.86, .7, .28, .6, .32])
+//   css     its own rules, after the shared ones
+//   low     what a window too low for the card does: 'all' (unstated): it scrolls as the shell's card does, once the whole
+//           chapter would not fit; 'said': only once what has been said does not; 'roll': it stays as tall as it may be
+//           and its text moves up, the newest line in view (#panel's data-card is then 'low')
+//   words   a function (it, t), each frame of the story before the card is measured, on every page and in a headset too:
+//           what a story does to a chapter's own lines (paragraphs that go again); true when that changed the card
+function pageCard(o) {
+  const C = { back: o.back, on: false, ch: null, n: -1, w: 0, h: 0, s: '', t: 0 }, N = { k: '', at: '', els: null, w: null };
+  const low = o.low || 'all', A = o.shade || [0.86, 0.7, 0.28, 0.6, 0.32];
+  // (the card is half a second ahead of the voice: it has made room by the time a line comes in)
+  const due = (e, t) => e.o > 0 || (t > e.at - 0.5 && t < e.at), end = el => { const b = el.closest('ul') || el; return b.offsetTop + b.offsetHeight; };
+  const off = () => { const p = $('#panel'); C.on = false; C.n = -1; delete p.dataset.card; p.style.height = p.style.opacity = ''; if (low === 'roll') $('#story').style.height = ''; };
+  // the card: its height the last line's foot, a moment before the voice gets there. Every line has its place from the
+  // start, so nothing on show moves; measured and set only when a line comes or goes, or the chapter, the window or the
+  // slideshow's row changes
+  function card(it, t) {
+    if (o.words && o.words(it, t)) C.n = -1;
+    if (!GL.wide || GL.bare || document.body.classList.contains('arr-ed')) { if (C.on) off(); return; }
+    const leap = Math.abs(t - C.t) > 0.6; C.t = t;   // (a jump along the timeline: the new card stands at once)
+    let n = 0;
+    for (const e of it.els) if (due(e, t)) n++;
+    const row = $('#slides'), s = (row && row.dataset.s) || '', w = window.innerWidth, h = window.innerHeight;
+    if (C.on && C.ch === it && C.n === n && C.w === w && C.h === h && C.s === s) return;
+    const first = !C.on || leap; Object.assign(C, { on: true, ch: it, n, w, h, s });
+    const p = $('#panel'); p.dataset.card = '';
+    const cs = getComputedStyle(p), most = parseFloat(cs.maxHeight) || 1e9, foot = parseFloat(cs.paddingBottom) + (row && !row.hidden ? row.offsetHeight + 10 : 0);
+    let to = 0, all = 0;
+    for (const e of it.els) { const y = end(e.el); all = Math.max(all, y); if (due(e, t)) to = Math.max(to, y); }
+    let tall = to + foot;
+    if (low === 'roll') {
+      const box = $('#story'), over = Math.max(0, Math.ceil(tall - most)); p.dataset.card = over ? 'low' : ''; box.style.height = over ? Math.floor(most - foot - parseFloat(cs.paddingTop)) + 'px' : '';
+      if (over) box.scrollTo({ top: over, behavior: first ? 'instant' : 'smooth' }); else box.scrollTop = 0;   // (it can be scrolled back)
+    } else if ((low === 'said' ? to : all) + foot > most + 1) { delete p.dataset.card; tall = all + foot + 40; }   // (too low a window: it scrolls)
+    if (first) p.style.transition = 'none';
+    if (to) p.style.height = Math.round(Math.min(tall, most)) + 'px';
+    p.style.opacity = to ? 1 : 0;
+    if (first) { void p.offsetHeight; p.style.transition = ''; }
+  }
+  // the chapters' names: each at its tick, moved left where the next one's needs the room, and left out where there is
+  // still none (the chapter on show keeps its name)
+  function names() {
+    const tr = $('#track'), W = tr.clientWidth, cur = (CH.find(c => APP.t >= c.na && APP.t < c.nb) || CH[CH.length - 1]).key;
+    if (!W || CH.length < 2) return;
+    if (cur === N.k && N.at === W + LANG && N.els && N.els[0].isConnected) return;
+    if (N.at !== W + LANG || !N.els || !N.els[0].isConnected) { N.els = [...tr.querySelectorAll('.name')]; N.w = N.els.map(e => e.offsetWidth * 1.06 + 2); }   // (the one on show is bold, a little wider)
+    N.k = cur; N.at = W + LANG;
+    const E = N.els, w = N.w, x = E.map(e => parseFloat(e.style.left) / 100 * W), at = x.map(v => v + 4), on = E.map(() => true), gap = 9;
+    for (let i = E.length - 1, end = W; i >= 0; i--) { at[i] = Math.max(x[i] - w[i] * 0.72, Math.min(at[i], end - w[i])); end = at[i] - gap; }
+    const now = E.findIndex(e => e.dataset.k === cur);
+    for (let i = 0, end = -1e9; i < E.length; i++) { on[i] = i === now || (at[i] >= end - 1 && !(now > i && at[i] + w[i] + gap > at[now] + 1)); if (on[i]) end = at[i] + w[i] + gap; }
+    E.forEach((e, i) => { e.style.transform = `translateX(${(at[i] - x[i]).toFixed(1)}px)`; e.style.opacity = on[i] ? '' : 0; });
+  }
+  // a frame: the story's card and names (a headset's page is behind the headset: its names wait); in explore mode the
+  // shell's own card is back
+  C.fit = (t, xr) => {
+    if (APP.mode !== 'story') { if (C.on) off(); return; }
+    let i = 0; while (i < ST.items.length - 1 && ST.items[i].ch !== curCh) i++;
+    card(ST.items[i], t); if (!xr) names();
+  };
+  // the look: rules and shades in #labels, which the shell empties when the story goes; both measured again once the
+  // app's font is in
+  C.look = () => {
+    const el = document.createElement('div'), st = document.createElement('style'), c = `rgba(${o.back >> 16}, ${o.back >> 8 & 255}, ${o.back & 255}, `; st.textContent = `
+#top, #panel, #bar, #tip { --panel: rgba(9, 14, 24, 0.7); --panel-solid: #0c1420; --ink: #e8eef7; --muted: #a4b3c7; --faint: #76869c; --line: rgba(160, 178, 202, 0.2); --chip: rgba(160, 178, 202, 0.12);
+  --cyan: #46d9ff; --magenta: #ff5ad9; --violet: #b3a4ff; --teal: #38e6c7; --amber: #ffb43b; --red: #ff6a5b; --green: #3ee08f; --focus: #46d9ff; color: var(--ink); color-scheme: dark; }
+#panel { backdrop-filter: blur(22px) saturate(1.15); -webkit-backdrop-filter: blur(22px) saturate(1.15); }
+#panel, #top .btn, #play { box-shadow: inset 0 0 0 1px rgba(160, 178, 202, 0.1); }
+#top .btn, #play { border-color: transparent; }
+#story p { text-wrap: pretty; } #story h2 { text-wrap: balance; }
+@media (min-width: 900px) {
+  body:not(.focus) #panel { width: clamp(330px, 29vw, 412px); padding: 20px 22px 20px; font-size: 15.5px; line-height: 1.5; }
+  body:not(.focus):not(.arr-ed) #panel { bottom: auto; max-height: calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  body:not(.focus):not(.exploring) #panel { transition: height 0.55s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.6s; }
+  body:not(.focus) #panel[data-card] { overflow: hidden; overflow: clip; }   /* (clip: nothing can scroll it; hidden for an old browser) */
+  body:not(.focus) #panel[data-card] #slides { position: absolute; left: 22px; right: 22px; bottom: 14px; margin: 0; padding: 0; border: 0; }
+  #story h1 { font-size: 40px; margin: 4px 0 12px; } #story h2 { font-size: 28px; margin: 0 0 12px; } #story .lede { font-size: 18px; margin-bottom: 14px; }
+  #story .credits { font-size: 12px; margin: 0; }
+  #btnSlides { background: none; border-color: transparent; padding: 4px 0; opacity: 0.8; } #btnSlides:hover, #btnSlides:focus-visible { opacity: 1; color: var(--ink); }
+}
+@media (min-width: 900px) and (max-height: 730px) {
+  body:not(.focus) #panel { padding: 15px 18px 14px; font-size: 14px; line-height: 1.42; }
+  body:not(.focus) #panel[data-card] #slides { left: 18px; right: 18px; bottom: 8px; }
+  #story h1 { font-size: 34px; } #story h2 { font-size: 24px; margin-bottom: 8px; } #story .lede { font-size: 16px; } #story p { margin-bottom: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { #panel { transition: none !important; } }
+#track .name { transform: none; transition: opacity 0.25s; }
+` + (o.css || '');
+    el.style.cssText = `position: absolute; inset: 0; background: linear-gradient(to top, ${c}${A[0]}), ${c}${A[1]}) 44px, ${c}${A[2]}) 92px, ${c}0) 150px), linear-gradient(to bottom, ${c}${A[3]}), ${c}${A[4]}) 40px, ${c}0) 90px)`;
+    $('#labels').prepend(st, el); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { N.at = ''; C.n = -1; PAGE.wake = 1; });
+  };
+  return C;
+}
