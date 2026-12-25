@@ -510,7 +510,7 @@ names a path ending `kit.js`, the studio's too (and the design room's, until its
   programs put together are unchanged byte for byte; `engine.js` went from 750,667 to 616,728 bytes (gzip 270 to 204 KB),
   so every story's opening loads and parses less (`tools/engine/SPEC.md`, "The land, a file of its own"). Named once, in
   `tools/app-files.mjs`, as `engine.js` is.
-- `film-layer.js` (25 December 2026, release 406; packed, never edited by hand): the second such file, `HOST.filmLayer`,
+- `film-layer.js` (25 December 2026, release 407; packed, never edited by hand): the second such file, `HOST.filmLayer`,
   the module `filmLayer`: the paced load, the model reader and the lens that five film stories share (84 KB, 30 KB gzip;
   `ovary3d` takes the lens). Everything said of `globe-land.js` here holds for it: fetched beside `engine.js` for a story
   whose text names one of its parts, joined, refused, asked for again (`tools/engine/SPEC.md`, "The film layer").

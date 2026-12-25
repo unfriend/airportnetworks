@@ -4050,7 +4050,7 @@ takes them.
 
 ## The film layer (25 December 2026)
 
-Release 406. Five film stories (`exposome3d`, `future`, `infection`, `muscle`, `soil3d`) held the same load, the same reader
+Release 407. Five film stories (`exposome3d`, `future`, `infection`, `muscle`, `soil3d`) held the same load, the same reader
 of model files and the same lens, copied from one to the next, so that a fault found in one had to be mended in five by
 hand. They are parts now, seven of them, and each story states only what is its own. `ovary3d` takes the lens; its load and
 its reader are another design and stay its own.
@@ -4066,7 +4066,7 @@ materials, about as large again) goes into the same file.
 - Offline: it is in `sw.js`'s `SHELL`, so an installed app has it from its install, like `engine.js`.
 - It did not come (a first visit whose network fails): *Could not load the muscle story*, and it is asked for again at
   the next opening. One of another release: *The living muscle story needs a newer version of the app*.
-- An older shell: the parts and the names a story states for them have the floor 406 (`PART_FLOOR`, `STATED_FLOOR`), so
+- An older shell: the parts and the names a story states for them have the floor 407 (`PART_FLOOR`, `STATED_FLOOR`), so
   the build refuses a lower `needs` in `story.json`, and an older shell holds the story back instead of opening it.
 - Its part names are for ever: the shell finds the file by them, so `pack.mjs` takes no `ALIAS` for one ("The engine
   contract"), and it looks for each in every story it opens. So they are few and large. A new part of the layer goes into
@@ -4135,7 +4135,7 @@ function frameDraw(S, t, dt, xr) { lookFrame(t, xr); return !xr && LENS.draw(GL.
 ```
 
 (The last line closes the bracket `e1_head.js` opened; the default's own last line then closes an empty function.) `story.json`:
-`"engine": 1, "needs": 406`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does; `'look'` stands
+`"engine": 1, "needs": 407`. `src/build.mjs` cuts the sets with `src/slices.mjs`, as `packages/muscle`'s does; `'look'` stands
 in its list of sets, the reader and the lens do not.
 
 - A story may take the lens alone (`//#use CARD LENS`: `ovary3d`), or the reader alone.
@@ -4163,8 +4163,9 @@ Before is `dev` with the openings (cb68e609), after this step; both in software 
 - In a pretend headset (VR; `future` in AR), four moments and explore mode: every frame the same pixel for pixel.
 - The load: the same steps, words and order. `src/test-opening.mjs` of the five, three to five runs each way, in turn: the
   longest turn 65 to 155 ms before, 40 to 149 after; turns over 15 ms 25 to 67 before, 18 to 76 after (the limit is 90).
-- `test-extend.mjs` (65 checks, seven for this layer); the smoke block `engine` (who asks for `film-layer.js`, and what is
-  said when it is a 404) and the six stories' blocks; `tools/spec/contract.mjs`. With the network off, a story on the layer opened.
+- `test-extend.mjs` (74 checks, sixteen for this layer: it runs `loadFilm` in Node and holds that a story's `loadAlso` is told
+  each of its five names, at its place, *gone* above all); the smoke block `engine` (who asks for `film-layer.js`, what is
+  said when it is a 404, and that the story opens once it is back) and the six stories' blocks; `tools/spec/contract.mjs`. With the network off, a story on the layer opened.
 - A change put into `LENS` in a copy: `reach.mjs` names all six stories; into `TURN` or `loadSend`, the five, and for
   `loadSend` that `dive3` has a copy of its own.
 - The two files under "What a new film story writes", put in the place of `packages/muscle`'s own in a copy: it builds, opens and

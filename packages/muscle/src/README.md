@@ -18,7 +18,7 @@
 
 **Where the kit comes from.** `sets/look.js`, `models/lib.mjs`, `slices.mjs`, `test-opening.mjs` and the picture tools were copied from *The future, remade*
 (`packages/future/src`) as it stood after commit `53410d14134c6d3867aa8a24894d2643445d4b8c` ("The future, remade: the stomach wall after the last critique"), and renamed; its Earth and its team were left out. A mend there is
-taken over by hand. The opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 406), mended once for all.
+taken over by hand. The opening, the reader and the lens came the same way and are shared parts since 25 December 2026 (release 407), mended once for all.
 
 ## Stand-ins
 

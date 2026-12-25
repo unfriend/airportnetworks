@@ -498,7 +498,7 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
 - App (`e7_app`): `narrationFile()` (pass: by language; design has none), `frameLife`, `frameLow`, `frameFloor` (the
   shared `frame` of pet, micro, ovary, qubits, mutation, topo, soil; nmd and endo share `frame~2`); since 406 `frameView`,
   `frameSets`, `frameDraw`, `loadMore` and `PAGECARD`, the openings the film stories fill (`tools/engine/SPEC.md`, "The
-  openings in frame and init"); and `loadAlso`, `TWIN_JOBS` and `DATA_FILES` for the stories on the film layer's load
+  openings in frame and init"); and since 407 `loadAlso`, `TWIN_JOBS` and `DATA_FILES` for the stories on the film layer's load
   (`exposome3d`, `future`, `infection`, `muscle`, `soil3d`: there, "The film layer").
 - Story, scene, explore (`e2`–`e4`): `DEF_MORE` (the engine's own params), `LIN`, `LOG`, `FIT` (now in all fourteen:
   never declare it again), `MORPH`, `FRAME`/`frameOf`, `STRIP_FIT` (0 keeps the older framing in lbi, nmd, endo, flock,

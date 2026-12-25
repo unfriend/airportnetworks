@@ -943,8 +943,10 @@ block('engine', async () => {
       const sixC = await p6.evaluate(async k => { await HOST.start(k); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('filmLayer') }; }, film);
       if (!/^Could not load the .+ story/.test(sixC.line) || sixC.busy || !sixC.failed) out.push(`6. film-layer.js a 404: ${JSON.stringify(sixC)}`);
       await p6.unroute(/\/film-layer\.js(\?|$)/);
-      const sixD = await p6.evaluate(async () => { const m = await HOST.mods.load('filmLayer', true); return !!(m && HOST.engine.parts.e1_head.MODELS === m.parts.e1_head.MODELS); });
-      if (!sixD) out.push('6. film-layer.js did not come, or its parts did not join the engine\'s, at the next try');
+      await p6.evaluate(k => { HOST.start(k); }, film);
+      await p6.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), film, { timeout: 180000 }).catch(() => out.push(`6. ${film} did not open at once once film-layer.js came back`));
+      const sixD = await p6.evaluate(() => { const m = HOST.filmLayer; return !!(m && HOST.engine.parts.e1_head.MODELS === m.parts.e1_head.MODELS); });
+      if (!sixD) out.push('6. film-layer.js did not come, or its parts did not join the engine\'s, at the next opening');
       console.log(`  engine: film-layer.js a 404 for ${film}: ${JSON.stringify(sixC.line)}; the stories that take the film layer: ${films.join(', ')}`);
       console.log(`  engine: the tutorial fetched globe-land.js ${sixN} times; globe-land.js a 404: ${JSON.stringify(sixB.line)}; the stories that take the land: ${globes.concat('airports').join(', ')}`);
     } finally { await ctx.close(); }
