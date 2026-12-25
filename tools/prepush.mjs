@@ -269,7 +269,10 @@ const argsOf = (p, S, shard) => {
 const lastLine = out => (out.split('\n').map(l => l.trim()).filter(Boolean).pop() || '').slice(0, 160);
 const firstErrors = out => {
   const L = out.split('\n').map(l => l.trimEnd()).filter(Boolean);
-  const bad = L.filter(l => /\bFAIL\b|\bTIME\b|Error\b|out of date|out of step|not current|failed\b/i.test(l) && !/\b0 failed\b/.test(l));
+  // (a line that says what is wrong, and the reasons a FAIL line gives under itself: indented, '- ...', the contract test's)
+  let under = false;
+  const why = l => { if (/^FAIL /.test(l)) under = true; else if (!/^\s/.test(l)) under = false; return under && /^\s+- /.test(l); };
+  const bad = L.filter(l => why(l) || /\bFAIL\b|\bTIME\b|Error\b|out of date|out of step|not current|failed\b/i.test(l) && !/\b0 failed\b/.test(l));
   return (bad.length ? bad : L.slice(-3)).slice(0, 6).map(l => l.slice(0, 200));
 };
 // a part's command (node with p.check), in a process group of its own where there are groups (Linux, macOS: detached

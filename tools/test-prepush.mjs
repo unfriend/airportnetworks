@@ -40,7 +40,7 @@ import { DOCS } from './prepush.mjs';
 // the folders the sparse checkout holds (with every file at the top and directly in each folder above them): the story the
 // tier's real part checks, what check.mjs reads and runs for it, the tools the tier and the hook run, the docs the cases
 // edit. The docs checks need no more: the hook runs them on the pushed commit's files written from git
-const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/lowpoly'];
+const SPARSE = ['packages/hello', 'stories', 'docs/agents', 'tools/lib', 'tools/packages', 'tools/docs', 'tools/githooks', 'tools/spec', 'tools/engine', 'tools/nets', 'tools/lowpoly'];   // (tools/nets: tools/engine/story.mjs, a build's --uses)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'test-prepush-')), C = path.join(T, 'clone'), R = path.join(T, 'remote.git');
@@ -268,6 +268,9 @@ try {
   ok(r.status === 0 && /given: contract --shard 2\/3$/m.test(r.stdout) && !/^ok +opening/m.test(r.stdout) && /in a browser: all \d+: tools\/engine\/e7_app\.js changed/.test(r.stdout) && /Not stamped: --parts contract --shard 2\/3, not the whole tier/.test(r.stdout), 'n. the engine changed: every one, here a share of them; a share is never stamped', r.stdout);
   r = scoped('--since', N);
   ok(r.status === 0 && /Not stamped: the base was given by hand \(--since\)/.test(r.stdout), 'n. a base given by hand is not stamped either', r.stdout);
+  fs.writeFileSync(path.join(T, 'broken.mjs'), "console.log('ok   host   3 names\\n     - not a reason\\nFAIL stories   1 of 1 opened\\n     opened: hello\\n     - hello has no state record: write it so\\n1 broken'); process.exitCode = 1;\n");
+  r = run(process.execPath, ['tools/prepush.mjs', '--table', table('reasons', [{ name: 'contract', what: 'a FAIL line with its reason under it', check: ['../broken.mjs'], s: 0 }])]);
+  ok(r.status === 1 && /FAIL stories/.test(r.stdout) && /- hello has no state record: write it so/.test(r.stdout) && !/not a reason/.test(r.stdout), 'n. a red part\'s reasons are shown under it, not its title alone', r.stdout);
   ok(scoped('--shard', '1/2').status === 2 && scoped('--parts', 'nope').status === 2 && scoped('--parts', 'contract', '--shard', '3/2').status === 2, 'n. a share of a part that has none, a part that is none, a shard that is none: refused');
 
 } catch (e) {
