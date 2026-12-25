@@ -76,7 +76,7 @@ export const PARTS = [
   { name: 'story-rules', what: 'every package against the story rules (node tools/packages/check.mjs packages/<key>, without --load or --build)', check: 'story-rules', s: 15, timeout: 300 },
   { name: 'contract', what: 'the names the stories and tools rely on, on the page as served, and the return and state shape of each story the change reaches (node tools/spec/contract.mjs, headless Chromium)', check: ['tools/spec/contract.mjs'], scoped: 'packages', shards: true, s: 40, timeout: 900 },   // (every one of 53 packages: 217 s)
   { name: 'own', what: 'every story\'s and tool\'s own tests without a browser, two at a time (node tools/test-own.mjs --no-browser -j 2)', check: ['tools/test-own.mjs', '--no-browser', '-j', '2'], shards: true, s: 270, timeout: 900 },
-  { name: 'opening', what: 'the opening test (src/test-opening.mjs, a pretend headset) of each story the change reaches that has one (node tools/test-own.mjs --opening ... -j 2)', check: ['tools/test-own.mjs', '-j', '2'], scoped: 'opening', s: 35, timeout: 900 },   // (all five: about 110 s)
+  { name: 'opening', what: 'the opening test (src/test-opening.mjs, a pretend headset) of each story the change reaches that has one (node tools/test-own.mjs --opening ...: one at a time, a failed one once more)', check: ['tools/test-own.mjs'], scoped: 'opening', s: 40, timeout: 900 },   // (all five: about 200 s)
 ];
 // a path a docs-only push may change: under docs/, a .md file at the top (AGENTS.md, CLAUDE.md, HANDOVER.md, README.md),
 // or architecture.html (the public page written from the docs and the maps; the docs check arch holds it byte for byte).

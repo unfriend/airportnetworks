@@ -1,25 +1,25 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 30: When the suites run (17.2 KB)
-- 191: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 252: Which suite after which change (28.3 KB)
-- 331: The contract test (three.js stage 1) (4.6 KB)
-- 370: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 421: Cross-checks with pinned libraries (2.4 KB)
-- 441: Listing the tests and the docs' tools (8.5 KB)
-- 529: Every own test in one run (`tools/test-own.mjs`) (6.3 KB)
-- 586: The smoke test (`tools/smoke.mjs`) (105.7 KB)
-  - 666: Smoke blocks (60.3 KB)
-  - 756: `--only <words>` and `--block <id>` (2.8 KB)
-  - 782: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 792: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1096: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1222: Other tools (64.3 KB)
-- 1298: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1310: Known red results on this machine (32.4 KB)
-- 1374: Traps for a test writer (12.2 KB)
-- 1487: Useful URL hashes and the console (4.8 KB)
+- 30: When the suites run (17.4 KB)
+- 193: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
+- 254: Which suite after which change (28.3 KB)
+- 333: The contract test (three.js stage 1) (4.6 KB)
+- 372: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 423: Cross-checks with pinned libraries (2.4 KB)
+- 443: Listing the tests and the docs' tools (8.5 KB)
+- 531: Every own test in one run (`tools/test-own.mjs`) (6.3 KB)
+- 588: The smoke test (`tools/smoke.mjs`) (105.7 KB)
+  - 668: Smoke blocks (60.3 KB)
+  - 758: `--only <words>` and `--block <id>` (2.8 KB)
+  - 784: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 794: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1098: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1224: Other tools (64.3 KB)
+- 1300: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1312: Known red results on this machine (32.4 KB)
+- 1376: Traps for a test writer (12.2 KB)
+- 1489: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -78,7 +78,9 @@ stamp or the last commit shared with the remote's `dev` or `main`, whichever lea
 not, so look at `dev`'s own check before building on it. No such base (a shallow clone,
 history written again, git that cannot say): every story. The tier prints which stories it opens and why, since which
 commit, and names the ones it does not; `--since all` opens every one. A new story needs no line in any list.
-The opening tests are every `packages/<key>/src/test-opening.mjs`, known by that name.
+The opening tests are every `packages/<key>/src/test-opening.mjs`, known by that name. They count milliseconds, so they run
+one at a time, and one that fails runs once more, which the output says: a machine with other work on it misses a limit now
+and then (`muscle`'s, 99 turns over 15 ms where 90 may be), a load that has grown long fails twice.
 
 **A session runs the tier in the background** (the review of row 3): a foreground command is cut at 590 s, and the tier
 takes longer than most of that, or more. So a session starts it as a background command, `node

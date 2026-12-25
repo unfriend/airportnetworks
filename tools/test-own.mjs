@@ -49,7 +49,8 @@
 // tools/checks.mjs, run by themselves and as the push tier's first part) and the push tier itself (node tools/prepush.mjs,
 // which runs this run).
 // --opening: the opening tests alone, of these stories (all: every one; -: none), the others named as left out: the push
-// tier's part opening gives it the stories a push reaches (tools/lib/touched.mjs). --shard i/n: that share of the tests, by
+// tier's part opening gives it the stories a push reaches (tools/lib/touched.mjs). They are timings: run one at a time
+// whatever -j says, and one that failed runs a second time, said in the output; failed twice is failed. --shard i/n: that share of the tests, by
 // their place in the list, for a tier split over machines; the shards together run each test once.
 // --only: tests whose path holds one of these words (comma-separated). -j k: k at a time (default 1: the browser parts and
 // the builds the engine tests run share the machine's cores). --timeout: seconds a test may take, in place of its own
@@ -74,7 +75,7 @@ const { values: OPT } = parseFlags({
     'failed or timed out. What runs and why some are left out: the comment at the top of tools/test-own.mjs, and --list.'],
   flags: {
     'no-browser': { type: 'boolean', help: 'skip the browser parts (the tests\' own switch) and the browser runs' },
-    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (packages/<key>/src/test-opening.mjs, in a browser), of these stories (all: every one; -: none)' },
+    opening: { type: 'string', value: '<a,b>', help: 'the opening tests alone (packages/<key>/src/test-opening.mjs, in a browser, one at a time, a failed one tried once more), of these stories (all: every one; -: none)' },
     shard: { type: 'string', value: '<i/n>', help: 'that share of the tests (2/3)' },
     only: { type: 'string', value: '<a,b>', help: 'tests whose path holds one of these words' },
     j: { type: 'number', short: 'j', value: '<k>', help: 'k at a time (default 1)' },
@@ -84,7 +85,8 @@ const { values: OPT } = parseFlags({
     list: { type: 'boolean', help: 'what would run and what is left out; nothing run' },
   },
 });
-const NOBROWSER = OPT['no-browser'], J = Math.max(1, OPT.j || 1), CAP = OPT.timeout || 0;
+// (the opening tests time every turn of a load: always one at a time, since two beside each other slow each other down)
+const NOBROWSER = OPT['no-browser'], J = OPT.opening ? 1 : Math.max(1, OPT.j || 1), CAP = OPT.timeout || 0;
 const ONLY = OPT.only ? OPT.only.split(',').map(s => s.trim()).filter(Boolean) : null;
 const SHARD = OPT.shard === undefined ? null : shardOf(OPT.shard);
 if (OPT.shard !== undefined && !SHARD) { console.log(`tools/test-own.mjs: --shard ${OPT.shard}: give it as i/n, 2/3`); process.exit(2); }
@@ -214,7 +216,11 @@ let next = 0;
 const line = r => `${r.status.padEnd(5)} ${r.s.toFixed(1).padStart(6)} s  ${r.file.padEnd(w)}  ${r.last}`;
 await Promise.all(Array.from({ length: Math.min(J, tests.length) }, async () => {
   while (next < tests.length) {
-    const i = next++, r = await run(tests[i]);
+    const i = next++;
+    let r = await run(tests[i]);
+    // (an opening test that failed, once more: its limits are milliseconds, and a machine with other work on it misses them
+    // now and then, muscle's by a few per cent on 25 December 2026. A load that has grown long fails twice. Said either way)
+    if (OPENS && r.status === 'FAIL') { const a = r; r = await run(tests[i]); r.s += a.s; r.notes = [`the second try: the first ${r.status === 'ok' ? 'failed' : 'failed too'} (${a.first.map(l => l.trim()).join('; ')})`, ...(r.notes || [])]; }
     results[i] = r;
     console.log(line(r));
     for (const l of [...r.first, ...(r.notes || [])]) console.log(`        ${l}`);

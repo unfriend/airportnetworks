@@ -83,6 +83,8 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **What:** open only the stories a push changed, and all of them when the engine or shell changed; run that full pass split over several machines. Treat all five opening tests alike.
 - **Done when:** a push that changes one story ends in under 6 minutes on GitHub with 55 stories, and an engine change still opens every one.
 
+**Built on 25 December** (branch `claude/pensive-albattani-fhxyj7`). A push opens the stories it reaches and says which and why (`tools/lib/touched.mjs`); anything not on a short list of files no story opens with opens every one. On GitHub the tier runs in eight shares beside each other, with one verdict still named *push tier*. Here one changed story takes 10 to 21 s in the contract where all 53 took 217. The opening tests of all five stories that have one are in the tier now; they run one at a time, and a failed one once more.
+
 ### 2. Let a new story through without editing shared files
 
 - **Evidence (verified):** the small story made from the guides failed the engine's own test: `FAIL each story made by new.mjs from a template … trialnet: e6_panels: numRow (extends)`. The stories allowed to extend an engine file are typed by hand in `tools/engine/test-extend.mjs:203,211`; no author's guide mentions it. 16 of the 17 stories had to be added to it by hand.
@@ -90,6 +92,8 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **Also (agent-run):** `sfx-cues.mjs` refuses a hidden story, and `pace.mjs --write` writes nothing and reports success.
 - **What:** the tests work their lists out from the files. The contract check takes a story key and accepts hidden stories. `publish.mjs` writes the missing record.
 - **Done when:** `new.mjs`, one added slider and `publish --dry` lead to a green push check with only `packages/<key>/` and the generated index changed.
+
+**Built on 25 December** (the same branch). A trial story with a slider and an override of its own passed the whole tier with changes only in its folder and `packages/index.json`; five faults planted in it were each stopped. Given up for it: an override that really changes something, but that its author did not mean, is no longer caught by a list kept by hand; it shows in the story's committed record (`src/program.json`).
 
 ### 3. Carry over the fixes that did not travel
 
@@ -100,6 +104,14 @@ Size: **S** about 0.3 to 0.5 million agent tokens, **M** 1 to 1.5, **L** 3 to 4,
 - **infection's cost (agent-run, cause verified):** its tool has no price for the planet, so it says 5.4 ms where future's copy says 6.6 ms.
 - **Colour guards (read only for the effect):** a guard against negative light is in four copies of `look.js` but not in future (`:92`) or ovary3d (`:102`); a second one is in future and exposome3d but not in muscle, infection, soil3d or ovary3d. Whether it ever shows is not tested.
 - **Done when:** the smoke blocks of infection, future and muscle are green, and every scene of the six can be drawn alone.
+
+**Built on 25 December** (the same branch): all seven points.
+
+- The smoke blocks of infection, future and muscle are green; every scene of the six can be drawn alone (ovary3d 0 of 9 before, soil3d 6 of 17).
+- **Loading bar, corrected:** no viewer will see a difference. The loader's loop is one task, the browser paints only between tasks, and the last word of each task was given before too. What the fix brings is the report for every piece of work that the smoke test counts.
+- **Colour guards:** they do show, barely. 18 of 228 pictures changed, by 1 to 43 pixels each: wrong black or bright specks are gone (soil3d, infection, future).
+- infection's cost tool knows the planet: 7.2 ms at 20 s where it said 6.1.
+- Left: soil3d's own red step (one task of 4.3 s where 4.0 is allowed) belongs to the shared loader, change 5; dive3's own light curve has no guard either (read only).
 
 ### 4. Three small openings in the engine's frame and start
 
