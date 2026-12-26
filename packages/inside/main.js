@@ -211,6 +211,7 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  hand:-1.0,opens:'skull',turn:-105,face:105,size:{w:.948,m:.954},
  keys:[[-.7,[0,-.012,-.02],8],[-1.0,[0,-.004,-.006],9],[-1.5,B(0,-400),-4],[-2.2,B(20,-1050),-13],[-2.6,B(40,-1000),-19],[-3.2,B(60,-700),-28],[-3.7,B(40,-745),-28],[-4.2,B(88,-768),-28],[-4.7,B(...T),-28],[-6.4,B(...T),-28],[-7.0,B(T[0]-.035,T[1]+.004,.27),-24],[-7.7,B(T[0]-.035,T[1]+.003,.26),-21]],
  marks:[['brain',.16],['layers',3e-3],['cell',2e-5],['thorn',1.2e-6],['bag',4e-8],['receptor',1.3e-8]],stops:{layers:-2.4,cell:-3.75,thorn:-4.9,synapse:-5.95,gap:-7.25},
+ cards:[[-1.9,'brain.layers'],[-3.2,'brain.cell'],[-4.4,'brain.thorn'],[-5.5,'brain.synapse'],[-6.6,'brain.gap']],
  };
 }
 {
@@ -525,8 +526,9 @@ const WINGS=(()=>{
  function*sendPic(t){
  const im=t.isCubeTexture?t.image[0]:t.image,w=im.width,h=im.height,deep=t.isCubeTexture?6:im.depth||1;if(!t.generateMipmaps||t.isData3DTexture||w*h*deep<2.6e5)return yield*sendPicture(t);
  const g=sendPicture(t),r=GL.renderer,gl=r.getContext(),S=r.state;try{for(let q,k=0;!(q=g.next()).done;k++){t.generateMipmaps=false;yield q.value;}}finally{t.generateMipmaps=true;}
- const x=CARD.pic(r,t),T=t.isCubeTexture?gl.TEXTURE_CUBE_MAP:t.isDataArrayTexture?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,F=[gl.createFramebuffer(),gl.createFramebuffer()];let fine=!!x,n=0;
- const at=(to,f,l,z)=>{S.bindFramebuffer(to,f);if(T===gl.TEXTURE_2D_ARRAY)gl.framebufferTextureLayer(to,gl.COLOR_ATTACHMENT0,x,l,z);else gl.framebufferTexture2D(to,gl.COLOR_ATTACHMENT0,t.isCubeTexture?gl.TEXTURE_CUBE_MAP_POSITIVE_X+z:T,x,l);};
+ const x=CARD.pic(r,t),T=t.isCubeTexture?gl.TEXTURE_CUBE_MAP:t.isDataArrayTexture?gl.TEXTURE_2D_ARRAY:gl.TEXTURE_2D,F=[gl.createFramebuffer(),gl.createFramebuffer()],many=T===gl.TEXTURE_2D_ARRAY;let fine=!!x&&!(many&&(t.format!==THREE.RGBAFormat||t.type!==THREE.UnsignedByteType)),n=0,via=null;
+ if(many&&fine){via=gl.createTexture();S.activeTexture(gl.TEXTURE0);S.bindTexture(gl.TEXTURE_2D,via);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(w,h)))+1,t.colorSpace===THREE.SRGBColorSpace?gl.SRGB8_ALPHA8:gl.RGBA8,w,h);}
+ const at=(to,f,l,z)=>{S.bindFramebuffer(to,f);if(via&&(l||to===gl.DRAW_FRAMEBUFFER))gl.framebufferTexture2D(to,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,via,l);else if(many)gl.framebufferTextureLayer(to,gl.COLOR_ATTACHMENT0,x,l,z);else gl.framebufferTexture2D(to,gl.COLOR_ATTACHMENT0,t.isCubeTexture?gl.TEXTURE_CUBE_MAP_POSITIVE_X+z:T,x,l);};
  const back=()=>{S.bindFramebuffer(gl.READ_FRAMEBUFFER,null);r.setRenderTarget(r.getRenderTarget());};
  try{
  for(let z=0;z<deep&&fine;z++)for(let l=1;(w>>(l-1))>1||(h>>(l-1))>1;l++){
@@ -534,12 +536,13 @@ const WINGS=(()=>{
  for(let y=0;y<H1;y+=rows){
  const y1=Math.min(H1,y+rows);at(gl.READ_FRAMEBUFFER,F[0],l-1,z);at(gl.DRAW_FRAMEBUFFER,F[1],l,z);
  if(l===1&&!y&&!z&&(t.type===THREE.FloatType||gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)){fine=false;back();break;}
- S.setScissorTest(false);gl.blitFramebuffer(0,Math.round(y*H0/H1),W0,Math.round(y1*H0/H1),0,y,W1,y1,gl.COLOR_BUFFER_BIT,gl.LINEAR);back();n+=W1*(y1-y);if(n>1.2e5){yield 4*n;n=0;}
+ S.setScissorTest(false);gl.blitFramebuffer(0,Math.round(y*H0/H1),W0,Math.round(y1*H0/H1),0,y,W1,y1,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+ if(via){S.bindFramebuffer(gl.READ_FRAMEBUFFER,F[1]);S.activeTexture(gl.TEXTURE0);S.bindTexture(T,x);gl.copyTexSubImage3D(T,l,0,y,z,0,y,W1,y1-y);}back();n+=W1*(y1-y);if(n>1.2e5){yield 4*n;n=0;}
  }
  if(!fine)break;
  }
  if(!fine&&x){S.bindTexture(T,x);gl.generateMipmap(T);yield 1e6;}
- }finally{for(const f of F)gl.deleteFramebuffer(f);}
+ }finally{for(const f of F)gl.deleteFramebuffer(f);if(via){S.unbindTexture();gl.deleteTexture(via);}}
  }
  const picNow=(t,wing)=>{if(!SEND.seen.has(t)){SEND.seen.add(t);const g=sendPic(t);g.called='a picture a level asked for';g.wing=wing;SEND.q.push(g);t.userData.sending=g;}if(SEND.q.includes(t.userData.sending))return false;delete t.userData.sending;return true;};
  function picsOf(root){
