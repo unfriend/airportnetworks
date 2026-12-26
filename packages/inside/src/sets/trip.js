@@ -1,4 +1,2 @@
-// The way itself (trip_at: story seconds along it) and its ruler: true at what you look at, with a ladder of powers of ten beside it.
-// CHANGE: marks, six to eleven things you know, the largest first, in metres (their names: text.json, mark.<key>); top and bot, the ladder's powers of ten.
-const RULER = wayRuler(TRIP, { marks: [['paper', 1e-4], ['cell', 7.82e-6], ['bug', 1e-6], ['virus', 1.2e-7], ['globin', 6.4e-9], ['haem', 1.4e-9]], tempo: TEMPO, top: -3, bot: -9 });
-SETS.trip = RULER.set;
+// The way itself: its ruler and the ladder of powers of ten beside it (to come). For now a set with nothing in it, whose frame is the picture's own.
+SETS.trip = function (K) { const set = K.newSet('trip'); return Object.assign(set, { params: { trip_at: 0 }, anchors: { origin: [0, 0, 0] }, labels: [], controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] }, update() {} }); };

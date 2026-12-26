@@ -1,0 +1,149 @@
+// The tree of places and the ways between them: a pure file (no three.js, no clock), so test-tree.mjs walks the same ways the story does. A file of helpers, not a set.
+// One world in metres (src/SPEC.md, section 2). A POSE is where the view stands: a Float64Array of
+//   [0..2] f, what is looked at (metres);  3 lw, log10 of the metres a view unit is;  4 pitch, how steeply down, 5 yaw, how far to the right (degrees);
+//   6, 7 tw, tm, how far each figure's base is turned (degrees; the hall never turns);  8, 9 aw, am, how much what is looked at belongs to that figure (1: it turns and rises with it);
+//   10 up, how far both bases are risen (metres: a headset's stop As figurines)
+// A RAIL is one way from the living globe down to one end, a pose for every lw, always narrowing. The rails of a figure share the trunk (TRUNK) down to the hall and part there;
+// ends of one organ share its rail and part where the way file says (src/ways/<organ>.js: WAYS.<organ>).
+//   TREE = treeOf({ fit, ways, xr, eye })  eye: metres from the real floor to what a headset looks at
+//   TREE.rail(end)          the rail to 'w.liver', 'm.nose.nucleus' ... or 'hall' (the trunk alone): { id, who, organ, end, bottom, at(lw, out) }
+//   TREE.path(P0, r0, r1, lw)   the way from a pose on rail r0 to rail r1 at lw and on to r1's bottom: up until the seat is clear of the skin, across (van Wijk and Nuij's shortest way of zooming and panning,
+//                           Proc. IEEE InfoVis 2003), down: { n, s, P, goal, half, rail(s), at(s, out), rate(s, out) }; s is its length: 1 is a tenfold of zoom, 2.3 view units of pan, 60 degrees of turn, or 90 of a plinth
+const WAYS = {};
+const TREE_POSE = 11;
+function treeOf({ fit, ways, xr = false, eye = 1.4 }) {
+  const D = Math.PI / 180, { min, max, abs, log10, hypot, pow, exp, cos, sin } = Math, cl = (v, a, b) => (v < a ? a : v > b ? b : v), sm = x => { x = cl(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
+  const N = TREE_POSE, pose = () => new Float64Array(N), R = 6371000;
+  // ------------------------------------------------------------------- the trunk --
+  // [lw, what is looked at, pitch, yaw]: the living globe about its middle; it turns until Vienna is on top and only then the picture narrows; the meadow, the hall. (the hall looks to bearing 47: with yaw 47 north is up; it comes round at 8 degrees a tenfold, as in
+  // All the way in 3; round a headset's wearer the ground never turns)
+  const yaw = lw => (xr ? 0 : cl(8 * (lw - 1.1), 0, 47)), HALL = xr ? [[0, eye / .45, 0], 0, 0] : [[0, .93, 0], .02, 3.5], HOME = xr ? [[0, eye, .74], -.35, 0] : null;
+  // (in a headset the hall's floor is the real floor at both its stops. As figurines, a view unit a metre: the two stand 75 and 82 cm tall, their bases risen until her head is at your eyes, 20 cm over what is looked at)
+  const RISE = xr ? eye / .45 + .2 / .45 - 1.6 : 0, rise = lw => RISE * sm((lw + .33) / .33) * sm((.55 - lw) / .5);
+  const TRUNK = [[6.95, [0, -R, 0], 42], [6.7, [0, -R, 0], 90], [6.0, [0, 0, 0], 90], [5.7, [0, 0, 0], 90], [3.7, [0, 0, 0], 55], [2.6, [0, 0, 0], 52], [1.5, [0, .4, 0], 42], [.75, [0, xr ? 2 : 1, 0], 29], [.3, [0, xr ? 2.6 : .97, 0], xr ? 8 : 12], [HALL[1], HALL[0], HALL[2]]];
+  const TOP = TRUNK[0][0], CLEAR = -.95;   // (the picture 22 cm wide: the seat is then some 28 cm before the skin in the figure's own measure, more than a metre in yours)
+  const SLOW = [[.75, .28, .6]];   // (through the roof light: edges pass close there)
+
+  // ------------------------------------------------------------------- the rails --
+  const rails = new Map(), fig = w => fit[w], turnY = (v, d, o) => { const c = cos(d * D), s = sin(d * D), x = v[0], z = v[2]; o[0] = c * x + s * z; o[1] = v[1]; o[2] = c * z - s * x; return o; };
+  // where a point of a branch (metres from its SITE, +z out of the body, +y up) is in its figure's own frame (feet at 0): out = the branch's +z in the figure, degrees from the front towards the person's left
+  const intoFig = (w, W, organ, p, o) => { const S = fig(w).site[organ], k = (W.size && W.size[w]) || 1; turnY(p, W.face || 0, o); for (let c = 0; c < 3; c++) o[c] = S[c] + k * o[c]; return o; };
+  // ... and a point of a figure's own frame in the world, its plinth turned by d degrees
+  const intoWorld = (w, p, d, o, up = 0) => { turnY(p, d, o); o[0] += fig(w).x; o[1] += fit.plinth + up; return o; };
+  function rail(id) {
+    let r = rails.get(id); if (r) return r;
+    const [who, organ, fork] = id.split('.'), W = organ && ways[organ], one = who === 'w' || who === 'm';
+    if (one && organ && !W) throw Error('no way to ' + id);
+    const keys = TRUNK.map(k => ({ lw: k[0], f: k[1], p: k[2], y: yaw(k[0]), a: 0 })); if (HOME) keys.push({ lw: HOME[1], f: HOME[0], p: HOME[2], y: 0, a: 0 });
+    const home = keys[keys.length - 1].lw, hand = W ? W.hand : 0, t0 = min(home, .02) - .02, turn = W ? W.turn || 0 : 0, t1 = max(hand + .04, min(t0 - .3, hand + .25, t0 - abs(turn) / 160)), T0 = t0;   // (the base turns from the hall on, and is still before the organ takes over)
+    if (one) {
+      const F = fig(who), at = (q, a) => ({ lw: q[0], l: intoFig(who, W, organ, q[1], [0, 0, 0]), p: q[2], y: q[3] || 0, a });
+      if (!W) keys.push({ lw: xr ? -.36 : -.12, l: xr ? [0, eye - fit.plinth, .74] : [0, .56 * F.tall, 0], p: xr ? 0 : 3, y: 0, a: 1 });
+      else {
+        const f = fork && W.forks && W.forks[fork]; if (fork && !f) throw Error('no way to ' + id);
+        for (const q of W.keys) if (!f || q[0] > f.from) keys.push(at(q, 1)); if (f) for (const q of f.keys) keys.push(at(q, 1));
+      }
+    }
+    // (a key given at the same lw as the one before it is a mistake in a way file: said at once)
+    keys.forEach((k, i) => { if (i && !(k.lw < keys[i - 1].lw)) throw Error(`the way to ${id}: its key at lw ${k.lw} does not narrow (after ${keys[i - 1].lw})`); });
+    const n = keys.length, bottom = keys[n - 1].lw, wt = [0, 0, 0], a3 = [0, 0, 0], b3 = [0, 0, 0], raw = pose();
+    const theta = lw => (W ? turn * sm((T0 - lw) / (T0 - t1)) : 0);
+    // the view at lw between its keys: the width runs evenly and what is looked at follows it, so a place one falls towards stands still in the picture
+    function rawAt(lw) {
+      const x = cl(lw, bottom, TOP), th = theta(x); let i = 0; while (i < n - 2 && keys[i + 1].lw > x) i++;
+      const a = keys[i], b = keys[i + 1], d = b.lw - a.lw, u = (x - a.lw) / d, g = (pow(10, d * u) - pow(10, d)) / (1 - pow(10, d)), A = a.l ? intoWorld(who, a.l, th, a3, rise(x)) : a.f, B = b.l ? intoWorld(who, b.l, th, b3, rise(x)) : b.f;
+      for (let c = 0; c < 3; c++) raw[c] = B[c] + (A[c] - B[c]) * g;
+      raw[4] = a.p + (b.p - a.p) * u; raw[5] = a.y + (b.y - a.y) * u; raw[8] = a.a + (b.a - a.a) * (1 - g); return raw;
+    }
+    const M = 9, SOFT = .1, ks = Array.from({ length: 2 * M + 1 }, (_, i) => { const x = (i - M) / M * 2.4; return [x * SOFT, exp(-x * x / 2)]; });
+    r = { id, who: one ? who : '', organ: W ? organ : '', fork: fork || '', end: id, bottom, home, turn, W, theta,
+      at(lw, o) {
+        lw = cl(lw, bottom, TOP); let s = 0, sw = 0, p = 0, y = 0, a = 0; wt[0] = wt[1] = wt[2] = 0;
+        // (evened out over a quarter of a tenfold, as the film layer's way is; near an end the window closes, so that the end is the key itself)
+        const near = cl(min(lw - bottom, TOP - lw) / (2.4 * SOFT), 0, 1);
+        for (const [dx, k] of ks) { const q = rawAt(lw + dx * near), v = k * pow(10, -(dx * near)); s += k; sw += v; for (let c = 0; c < 3; c++) wt[c] += v * q[c]; p += k * q[4]; y += k * q[5]; a += k * q[8]; }
+        for (let c = 0; c < 3; c++) o[c] = wt[c] / sw; o[3] = lw; o[4] = p / s; o[5] = y / s; const th = theta(lw); o[6] = who === 'w' ? th : 0; o[7] = who === 'm' ? th : 0; o[8] = who === 'w' ? a / s : 0; o[9] = who === 'm' ? a / s : 0; o[10] = rise(lw); return o;
+      } };
+    rails.set(id, r); return r;
+  }
+
+  // ------------------------------------------------------------------- the ways --
+  // how far apart two poses are, by the measure above (between neighbours: the width at their middle)
+  const _r = new Float64Array(4);
+  function apart(a, b, o = _r) { const w = pow(10, (a[3] + b[3]) / 2); o[0] = b[3] - a[3]; o[1] = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / w; o[2] = hypot(b[4] - a[4], b[5] - a[5]); o[3] = max(abs(b[6] - a[6]), abs(b[7] - a[7])); return hypot(o[0], o[1] / 2.3, o[2] / 60, o[3] / 90); }
+  // a pose with its plinths turned otherwise: what it looks at turns with the figure it belongs to
+  const _t = [0, 0, 0], _u = [0, 0, 0];
+  function turned(p, tw, tm, o) {
+    if (o !== p) o.set(p);
+    for (const [w, i, d] of [['w', 8, tw - p[6]], ['m', 9, tm - p[7]]]) if (p[i] > 0 && d) { _t[0] = p[0] - fig(w).x; _t[1] = 0; _t[2] = p[2]; turnY(_t, d, _u); o[0] += p[i] * (_u[0] - _t[0]); o[2] += p[i] * (_u[2] - _t[2]); }
+    o[6] = tw; o[7] = tm; return o;
+  }
+  // van Wijk and Nuij: from width w0 to w1 over d metres (widths and d in one unit); rho: how gladly it zooms out to pan. at(t, out), t 0 to 1: [how far across, width]
+  function over(w0, w1, d, rho = 1.25) {
+    if (d < 1e-6 * min(w0, w1)) { const k = Math.log(w1 / w0); return (t, o) => { o[0] = t; o[1] = w0 * exp(k * t); return o; }; }
+    const r2 = rho * rho, b = i => (w1 * w1 - w0 * w0 + (i ? -1 : 1) * r2 * r2 * d * d) / (2 * (i ? w1 : w0) * r2 * d), r = i => { const x = b(i); return x > 0 ? -Math.log(x + Math.sqrt(x * x + 1)) : Math.log(-x + Math.sqrt(x * x + 1)); }, r0 = r(0), r1 = r(1), S = (r1 - r0) / rho;
+    return (t, o) => { const s = t * S; o[0] = cl(w0 / r2 * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)) / d, 0, 1); o[1] = w0 * Math.cosh(r0) / Math.cosh(rho * s + r0); return o; };
+  }
+  const STEP = .02, H = 2.2;
+  function finish(L, goalAt, halfAt, ra, rb) {
+    // (the poses as one list, and the length up to each)
+    const n = L.length, P = new Float64Array(n * N), s = new Float64Array(n); L.forEach((p, i) => { P.set(p, i * N); s[i] = i ? s[i - 1] + max(1e-7, apart(L[i - 1], p)) : 0; });
+    // (and how sharply it bends there: the change of its direction, all of it by the same measure, a unit of length)
+    const K = new Float64Array(n), U = [2.3, 2.3, 2.3, 1, 60, 60, 90, 90], dirAt = (i, k, o) => { const w = pow(10, (P[i * N + 3] + P[k * N + 3]) / 2), d = s[k] - s[i] || 1; for (let c = 0; c < 8; c++) o[c] = (P[k * N + c] - P[i * N + c]) / (c < 3 ? w : 1) / U[c] / d; return o; }, d0 = new Float64Array(8), d1 = new Float64Array(8);
+    for (let i = 1; i < n - 1; i++) { let a = i - 1, b = i + 1; while (a > 0 && s[i] - s[a] < .03) a--; while (b < n - 1 && s[b] - s[i] < .03) b++; dirAt(a, i, d0); dirAt(i, b, d1); let q = 0; for (let c = 0; c < 8; c++) q += (d1[c] - d0[c]) ** 2; K[i] = Math.sqrt(q) / ((s[b] - s[a]) / 2); }
+    let j = 0; const a = pose(), b = pose();
+    const find = x => { if (!(s[j] <= x && (j >= n - 2 || x < s[j + 1]))) { let i = 0, k = n - 1; while (k - i > 1) { const m = (i + k) >> 1; if (s[m] <= x) i = m; else k = m; } j = i; } return min(j, n - 2); };
+    return { n, s, P, len: s[n - 1], goal: s[goalAt], half: s[halfAt], from: ra, to: rb, rail: x => (x < s[halfAt] ? ra : rb),
+      // (smooth between its poses too, by Hermite's cubic: a way made of straight pieces would shake)
+      at(x, o) {
+        x = cl(x, 0, s[n - 1]); const i = find(x), h = s[i + 1] - s[i], u = (x - s[i]) / h, v = 1 - u, A = i * N, B = A + N, Z = i ? A - N : A, C = i < n - 2 ? B + N : B, hz = s[i + 1] - s[i ? i - 1 : 0], hc = s[i < n - 2 ? i + 2 : i + 1] - s[i];
+        for (let c = 0; c < N; c++) { const a = P[A + c], b = P[B + c], ta = (b - P[Z + c]) / hz * h, tb = (P[C + c] - a) / hc * h, d = b - a; o[c] = a + d * u * u * (3 - 2 * u) + u * v * (ta * v - tb * u); }
+        return o;
+      },
+      bend(x) { const i = find(cl(x, 0, s[n - 1])); return max(K[i], K[i + 1]); },
+      // how fast things change along it, a unit of length: [tenfolds (below 0: narrowing), view units across, degrees of the view, degrees of a plinth]
+      rate(x, o) { const h = .03, x0 = cl(x - h, 0, s[n - 1]), x1 = cl(x + h, 0, s[n - 1]), d = x1 - x0 || 1; this.at(x0, a); this.at(x1, b); apart(a, b, o); for (let c = 0; c < 4; c++) o[c] /= d; return o; },
+      // where on it (from its middle on) the view is lw wide
+      where(lw) { let i = halfAt, k = n - 1; if (P[k * N + 3] >= lw) return s[k]; while (k - i > 1) { const m = (i + k) >> 1; if (P[m * N + 3] > lw) i = m; else k = m; } const x = P[i * N + 3], y = P[k * N + 3]; return s[i] + (s[k] - s[i]) * cl((x - lw) / (x - y || 1), 0, 1); } };
+  }
+  const whole = new Map();
+  // a rail as a way of its own, from the top to its bottom
+  function line(r) { let L = whole.get(r.id); if (L) return L; const P = [], n = Math.ceil((TOP - r.bottom) / STEP); for (let i = 0; i <= n; i++) P.push(r.at(TOP + (r.bottom - TOP) * i / n, pose())); L = finish(P, 0, 0, r, r); L.whole = true; whole.set(r.id, L); return L; }
+  const on = (p, r, most = 1e-3) => { if (p[3] < r.bottom - 1e-6 || p[3] > TOP + 1e-6) return false; const q = r.at(p[3], pose()); return apart(p, q) < most; };
+  // where the ways of two ends of one organ are still in one picture; else where the seat is clear of the skin
+  function clear(ra, rb) {
+    if (ra.organ && ra.who === rb.who && ra.organ === rb.organ) { const a = pose(), b = pose(); for (let lw = max(ra.bottom, rb.bottom); lw < CLEAR; lw += .05) { ra.at(lw, a); rb.at(lw, b); if (apart(a, b) < .35) return lw; } }
+    return CLEAR;
+  }
+  function path(P0, r0, r1, lw) {
+    lw = cl(lw, r1.bottom, TOP); if (r0 !== r1 && on(P0, r0) && !on(P0, r1) && lw >= r0.bottom && on(r1.at(lw, pose()), r0)) r1 = r0;   // (to a place on the way one came by: back up that way)
+    // (as good as on it: the hand lets what is between them die away)
+    if (on(P0, r1, .1)) { const L = line(r1); return Object.assign(Object.create(L), { goal: L.where(lw), start: L.where(P0[3]) }); }
+    const L = [Float64Array.from(P0)], c = clear(r0, r1), up = on(P0, r0) && P0[3] < c ? c : P0[3];
+    if (up > P0[3]) for (let i = 1, n = Math.ceil((up - P0[3]) / STEP); i <= n; i++) L.push(r0.at(P0[3] + (up - P0[3]) * i / n, pose()));
+    const j0 = L.length - 1, A = L[j0], lb = max(lw, min(c, A[3] + 9)), B = r1.at(lb, pose()), t0 = [A[6], A[7]], t1 = [B[6], B[7]], a = pose(), b = pose(), w = [0, 0];
+    // (across: what is looked at goes from A's place to B's, each on its own base while that turns)
+    const go = over(H * pow(10, A[3]), H * pow(10, B[3]), hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2])), m = 160, C = [];
+    for (let i = 0; i <= m; i++) { const t = i / m, e = sm(t), tw = t0[0] + (t1[0] - t0[0]) * e, tm = t0[1] + (t1[1] - t0[1]) * e, q = pose(); go(t, w); turned(A, tw, tm, a); turned(B, tw, tm, b); for (let k = 0; k < N; k++) q[k] = a[k] + (b[k] - a[k]) * (k < 3 ? w[0] : k > 7 ? w[0] : e); q[3] = log10(w[1] / H); q[6] = tw; q[7] = tm; C.push(q); }
+    for (let i = 1; i <= m; i++) L.push(C[i]);
+    const j1 = L.length - 1, more = Math.ceil((lb - r1.bottom) / STEP); for (let i = 1; i <= more; i++) L.push(r1.at(lb + (r1.bottom - lb) * i / more, pose()));
+    const raw = finish(L, j1, (j0 + j1) >> 1, r0, r1), out = round(raw, [raw.s[j0], raw.s[j1]]); out.goal = lw < lb ? out.where(lw) : out.goal; out.start = 0; return out;
+  }
+  // the corners where one part of a way joins the next, rounded: each pose there becomes the middle of its neighbours', over up to half a length either side and less and less further off
+  function round(W, at) {
+    let src = W; const G = 10, D = .02; for (const j of at) {
+      const w = min(.45, j / 2, (W.len - j) / 2); if (w < .02) continue; const L = [], q = pose(); let half = 0, goal = 0; const n = Math.ceil(src.len / D);
+      for (let i = 0; i <= n; i++) {
+        const x = src.len * i / n, u = (x - j) / (2 * w), h = abs(u) < 1 ? w * (1 - u * u) * (1 - u * u) : 0, p = src.at(x, pose()); if (x <= src.half) half = i; if (x <= src.goal) goal = i;
+        if (h > 0) { const lw = p[3]; let g = 0, sw = 0; p.fill(0); for (let k = -G; k <= G; k++) { const y = k / (G + 1), e = (1 - y * y) * (1 - y * y), z = src.at(x + h * y, q), v = e * pow(10, lw - z[3]); g += e; sw += v; for (let c = 0; c < N; c++) p[c] += (c < 3 ? v : e) * z[c]; } for (let c = 0; c < N; c++) p[c] /= c < 3 ? sw : g; }
+        L.push(p);
+      }
+      src = finish(L, goal, half, W.from, W.to);
+    }
+    return src;
+  }
+  // every end there is, and what a place is called for the address: [id, who, organ, fork]
+  const ends = () => { const o = []; for (const w of ['w', 'm']) for (const k in ways) { if (ways[k].figs && !ways[k].figs.includes(w)) continue; o.push(`${w}.${k}`); for (const f in ways[k].forks || {}) o.push(`${w}.${k}.${f}`); } return o; };
+  return { N, TOP, CLEAR, SLOW, HALL, HOME, home: xr ? HOME[1] : HALL[1], figurines: xr ? HALL[1] : null, rise, rail, line, path, turned, apart, over, ends, pose, intoFig, intoWorld, xr, eye };
+}
+if (typeof module !== 'undefined') module.exports = { treeOf, WAYS, TREE_POSE };
