@@ -268,7 +268,7 @@ How to release, push and rebuild: `docs/agents/releases.md`.
 
 ### Science and wording
 
-- Never show patient or variant data (one exception: `cdk5live`'s published H01 cells, credited; the muscle story: nothing
+- Never show patient or variant data (one exception: the published H01 cells, credited, in `cdk5live` and `inside`; the muscle story: nothing
   about zebrafish either); no GTEx ids, donor details or images, no poster pictures (figures are redrawn in 3D).
 - The tissue topology, soil and CDK5 stories compute nothing scientific in the app: they look numbers up
   (`TDATA`, `SDATA`, `CDATA`; CDK5's layouts, colours and links are the authors', never laid out again).

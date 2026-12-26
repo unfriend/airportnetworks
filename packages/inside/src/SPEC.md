@@ -111,8 +111,10 @@ none. The body figure turns to glass while the switch is on.
 
 ## 8. Rules of the work
 
-- True sizes, true places; what is drawn after nothing measured is said on the panel. No patient or variant data; the measured H01 cell is
-  not shown here (its permission names another story): the neuron is grown by us. No placenta, no GTEx.
+- True sizes, true places; what is drawn after nothing measured is said on the panel. No patient or variant data, with one
+  exception the owner allowed here too (26 December 2026: "we can use it here too"): the published H01 nerve cell (Shapson-Coe et al., Science
+  2024, CC BY 4.0), credited, said to be of another person's temporal cortex, its tissue removed in an operation; the cells round it are
+  grown by us and said to be. No placenta, no GTEx.
 - British English on the panel; one card a size: a title of at most four words, two sentences, up to three numbers, one line on what is
   measured and what is drawn.
 - Look, name the worst thing, mend it, look again: at least three rounds a part, at full size and zoomed in; then frames one after the other
