@@ -12,7 +12,7 @@ const WINGS = (() => {
   let give = null, work = null, turn = 0, heard = false;
   // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
   const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
-  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet });
+  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf, NETMAP, NETKIT, NETPROT, NETSHOW, NETDATA, netMapSet, netCellsSet, netSmallSet });
   // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
   const wing = n => { let w = on.get(n); if (!w) on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); return w; };
   function fetchIt(w) {
@@ -94,7 +94,7 @@ const WINGS = (() => {
   // (a place stands in the world as it is: the view is told in the world's own metres)
   function outdoors(w, S, V, dt) {
     const O = TRIP.own, q = w.V || (w.V = { f: O.f, q: O.q, lw: 0, t: 0, dt: 0, netOn: 0 }); let any = false; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = w.D.sets[k].lw; if (O.lw < l[0] && O.lw > l[3]) any = true; }
-    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+    if (w.W.root) w.W.root.visible = any; if (!any) return; w.used = performance.now(); q.f = O.f; q.q = O.q; q.lw = O.lw; q.look = V.look; q.net = V.net; q.nets = V.nets; q.netOn = V.netOn; q.xr = V.xr; q.ar = !!LOOK.o.ar; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
   }
   return API;
 })();

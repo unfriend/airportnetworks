@@ -3,13 +3,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { small } from './net_small.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), pk = path.join(here, '..', '..', '..'), read = (f, name) => new Function(fs.readFileSync(path.join(pk, f), 'utf8') + ';return ' + name)(), json = f => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8'));
 // ---- the body: Geist and others, Med 6, 100881 (2025), CC BY 4.0, Fig 2A; how the cords lie: net_body.py
 const PET = read('pet/src/sets/data.js', 'PET_DATA'), full = PET.nets.find(n => n.id === 'full'), way = json('net_body.json'), name = Object.fromEntries(PET.organs.map(o => [o.id, o.name]));
-const body = { scans: PET.cohort.scans, cancer: PET.cohort.cancer, organs: way.organs, names: way.organs.map(o => name[o]), links: full.edges.map(e => [way.organs.indexOf(e[0]), way.organs.indexOf(e[1]), e[2]]), w: way.w, m: way.m };
+const body = { scans: PET.cohort.scans, cancer: PET.cohort.cancer, male: +PET.cohort.table1.rows.find(r => r[0] === 'Male (%)')[1], organs: way.organs, names: way.organs.map(o => name[o]), links: full.edges.map(e => [way.organs.indexOf(e[0]), way.organs.indexOf(e[1]), e[2]]), w: way.w, m: way.m };
 // ---- the liver's cells: the patch of topo's
-const TOPO = read('topo/src/sets/data.js', 'TOPO_DATA'), p = TOPO.patch, cells = { side: p.side, tile: TOPO.tile.side, patch: TOPO.tile.patch, pts: p.pts, links: p.edges };
-const out = `// Written by node packages/inside/src/models/net_data.mjs (change it there): the numbers of the small networks. body: Geist and others, Med 6, 100881 (2025), CC BY 4.0; cells: HistoPLUS, CC BY 4.0, through packages/topo.\nconst NETDATA = ${JSON.stringify({ body, cells })};\nif (typeof module !== 'undefined') module.exports = { NETDATA };\n`;
+// (the lines the poster draws first: two cells no farther than 13 thousandths of a millimetre apart)
+const near = (E, most) => { const o = []; for (let i = 0; i < E.length; i += 3) if (E[i + 2] <= most) o.push(E[i], E[i + 1], E[i + 2]); return o; };
+const TOPO = read('topo/src/sets/data.js', 'TOPO_DATA'), p = TOPO.patch, cells = { side: p.side, tile: TOPO.tile.side, patch: TOPO.tile.patch, reach: 13, pts: p.pts, links: near(p.edges, 13) };
+// ---- the six machines: net_small.mjs
+const S = small();
+const out = `// Written by node packages/inside/src/models/net_data.mjs (change it there): the numbers of the small networks. body: Geist and others, Med 6, 100881 (2025), CC BY 4.0; cells: HistoPLUS, CC BY 4.0, through packages/topo; small: links Menche and others, Science 2015, places src/models/net_small.json.\nconst NETDATA = ${JSON.stringify({ body, cells, small: S })};\nif (typeof module !== 'undefined') module.exports = { NETDATA };\n`;
 const file = path.join(here, '..', 'sets', 'netdata.js');
 if (process.argv.includes('--check')) { const same = fs.existsSync(file) && fs.readFileSync(file, 'utf8') === out; console.log(same ? 'netdata.js is up to date' : 'netdata.js is out of date: node packages/inside/src/models/net_data.mjs'); process.exit(same ? 0 : 1); }
-fs.writeFileSync(file, out); console.log(`netdata.js ${(out.length / 1024).toFixed(1)} KB: body ${body.organs.length} organs, ${body.links.length} links (${body.links.filter(l => l[2] < 0).length} opposite); cells ${cells.pts.length / 2}, ${cells.links.length / 3} links`);
+fs.writeFileSync(file, out); console.log(`netdata.js ${(out.length / 1024).toFixed(1)} KB: body ${body.organs.length} organs, ${body.links.length} links (${body.links.filter(l => l[2] < 0).length} opposite); cells ${cells.pts.length / 2}, ${cells.links.length / 3} links; ${Object.keys(S).map(k => `${k} ${S[k].nodes.length}/${S[k].links.length}`).join(', ')}`);

@@ -71,7 +71,8 @@ function bodyStep(S, dt) {
   const P = HAND.pose, lw = P[3], O = TRIP.own, V = TRIP.view, r = HAND.rail, a = P[4] * D2R / 2, b = P[5] * D2R / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
   O.u = 1; O.n++; O.f[0] = P[0]; O.f[1] = P[1]; O.f[2] = P[2]; O.lw = lw; O.q[0] = sa * cb; O.q[1] = ca * sb; O.q[2] = sa * sb; O.q[3] = ca * cb;
   V.P = P; V.end = HAND.end; V.who = r.who; V.organ = r.organ; V.fork = r.fork; V.lw = lw; V.xr = BODY.xr; V.ar = !!LOOK.o.ar; V.tip = r.tip(lw); V.look = X.look; V.net = X.net;
-  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' ? 1 : 0, dt / 1.8); BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
+  BODY.open = toward(BODY.open, X.look === 'open' ? 1 : 0, dt / (X.look === 'open' ? 2.4 : 1.8)); BODY.glass = toward(BODY.glass, X.look === 'glass' || (X.net && X.look === 'closed') ? 1 : 0, dt / 1.8);   // (the network shines through glass: on porcelain it would be a smear)
+  BODY.net = toward(BODY.net, X.net ? 1 : 0, dt / 2.2); V.netOn = sm01(BODY.net);
   const kind = r.organ ? r.who + (r.W.opens || 'open') : '', deep = sm01((-.15 - lw) / .4), leave = sm01((-.5 - lw) / .15), glass = sm01(BODY.glass), open = sm01(BODY.open);
   ['w', 'm'].forEach((w, i) => {
     const R = ROOT[w], on = P[8 + i], other = P[9 - i]; R.turn = P[6 + i]; R.y = FITS.plinth + P[10]; R.q[1] = Math.sin(R.turn * D2R / 2); R.q[3] = Math.cos(R.turn * D2R / 2); R.on = 1 - leave * sm01(other * 1.2);

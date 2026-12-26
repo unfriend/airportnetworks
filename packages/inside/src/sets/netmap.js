@@ -83,7 +83,7 @@ const NETMAP = (() => {
     vienna: f => ({ title: 'Vienna\'s own routes', lines: [`${nf(f.direct)} airports are one flight away from Vienna.`], count: '', source: 'OpenFlights, ODbL.' }),
     body: f => ({ title: 'The body\'s network',
       lines: [`Across ${nf(f.scans)} scans, ${nf(f.cancer)} of them of people with cancer: where one organ takes up more sugar, a linked one tends to take up more (blue) or less (red, dashed), the other organs allowed for. Not wires, not signals.`,
-        `One network for both figures: the study compared ${nf(f.women)} women and ${nf(f.men)} men and found no clear difference.`],
+        `One network for both figures: the scans of women and men went into it together (${nf(f.male)} in 100 were men's).`],
       count: `${nf(f.organs)} organs, ${nf(f.links)} links, ${nf(f.less)} of them opposite.`, source: 'Geist and others, Med 2025, CC BY 4.0. The arcs are drawn by us.' }),
     organ: (f, o) => ({ title: `${f.name(o.organ)}: ${many(f.of(o.organ).length, 'link', 'links')}`, lines: f.say(o.organ), count: `${nf(f.of(o.organ).length)} of the body's ${nf(f.links)} links.`, source: 'Geist and others, Med 2025, CC BY 4.0.' }),
     cells: f => ({ title: 'Neighbours in the liver', lines: [`${nf(f.cells)} real cells from a healthy liver, another person's. A line joins near neighbours.`, `They lie on a slice ${nf(f.side)} thousandths of a millimetre wide, laid on our drawn liver like a glass slide.`],

@@ -19,6 +19,28 @@ const LIVER = (() => {
       },
     };
   }
+  // the switch's two networks on this way (sets/net_cells.js, sets/net_map.js), in micrometres: the slice lies in the plane of our lobule's top; the map stands in the cell as that level has it, bent as it is bent
+  const NIGH = 'c1.z = uNigh * (c1.z + c1.w) - c1.w;', um = {}; let lwNow = 0;
+  const hung = k => ({ name: k, world: { unit: 1e-6 }, TRIP: { view: VIEW, level: set => { const g = new THREE.Group(); set.group.add(g); return { g, lw: 0, put() { this.lw = lwNow; g.visible = true; return true; } }; } } }), roomOf = () => { let m = null; sets.cell.group.traverse(o => { if (!m && o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uSpread) m = o; }); return m; };
+  function bend() {
+    const u = roomOf().material.uniforms, own = { uNigh: D3.u.uNigh }; for (const n of ['uWin', 'uBowl', 'uOver', 'uMid', 'uWide', 'uRide', 'uUpto', 'uSpread', 'uFold', 'uRibo']) own[n] = u[n];
+    return { uniforms: own, depth: NIGH, head: CELL_NUM(PL.cell, CELL_RIDE).replace('float vMelt;', '').replace(/highp vec3 ceEye\(\)[^\n]*\n/, '') + ' uniform highp float uNigh;',
+      call: (P, mc) => `{ CeR R = ceRide(${mc} / 12.5); ${P} = ${P} * R.g + vec3(0.0, (R.y + uRide) * 12.5, 0.0); highp float fd = length(vec3(${mc}.x * R.g, ${P}.y, ${mc}.y * R.g)) / 12.5 * uFold.x, fo = max(fd - 0.62, 0.0) * 2.5; ${P}.y -= fo * fo * uFold.y * 12.5; }` };
+  }
+  const NETS = { net_cells: function* () { return netCellsSet(K, Object.assign(hung('net_cells'), { ride: { uniforms: { uNigh: D3.u.uNigh }, depth: NIGH } })); }, net_map: () => netMapSet.bits(K, Object.assign(hung('net_map'), { cell: 'liver', ride: bend() })) };
+  for (const k in NETS) {
+    PARTS.push(k); S[k] = {}; on[k] = 0; const g = um[k] = new THREE.Group(); g.matrixAutoUpdate = false; root.add(g);
+    give[k] = { prep: ms => (k === 'net_map' ? NETPROT.load(ms) && !!up.cell : netCellsSet.prep(ms)), bits: function* () { const s = yield* NETS[k](); g.add(s.group); up[k] = s; return s; } };
+  }
+  // where they hang: the slice by the view's own width (root's unit is ten to the Z metres), the map by the matrix of the giver's own cell
+  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(); let room = null;
+  function nets(V, Z) {
+    lwNow = V.lw; const N = V.nets || {}; for (const k in NETS) { Object.assign(S[k], N); on[k] = up[k] && N[k] > 0 ? 1 : 0; }
+    if (on.net_cells) { const s = Math.pow(10, -6 - Z); um.net_cells.matrix.makeScale(s, s, s).setPosition(0, 3 * s, 0); um.net_cells.matrixWorldNeedsUpdate = true; }
+    if (on.net_map) { room = room || roomOf(); room.updateWorldMatrix(true, false); um.net_map.matrix.multiplyMatrices(M.copy(root.matrixWorld).invert(), room.matrixWorld).multiply(M2.makeScale(1 / 12.5, 1 / 12.5, 1 / 12.5)); um.net_map.matrixWorldNeedsUpdate = true; }
+    // (this story's light is its own: the place falls to 45 % by it)
+    const k = NETSHOW.light(N.net_dim || 0, 1), U = D3.u; if (k < 1) { for (const c of ['uKeyC', 'uSky', 'uRim', 'uThruC', 'uFillA', 'uFillB', 'uTop']) U[c].value.multiplyScalar(k); U.uExp.value *= k; const m = U.uMed.value; m.set(m.x * k, m.y * k, m.z * k, m.w); }
+  }
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z1 = new THREE.Vector3(0, 0, 1), v = new THREE.Vector3(), o = {};
   function drive(V) {
     const xr = !!V.xr, u = UNIT(xr), w = Math.pow(10, V.lw), Z = V.lw + LOG(2 * u), U = D3.u, G = DIVE.light, e = G.eye;
@@ -31,6 +53,7 @@ const LIVER = (() => {
     U.uPx.value = K.U.uPx.value * u; G.az = az; G.xr = xr; G.ar = DIVE.ar; G.linear = FX.u.uFin.value < .5;   // (a page's lens finishes the whole picture)
     G.near = GL.camera.near / u; G.far = GL.camera.far / u; D3.apply(Z, V.t, G);
     let any = false; DIVE_CHAIN.forEach((k, i) => { const l = sets[k], x = up[k] && Z < LOG(2 * u) + FROM && diveOn(i, Z), c = Math.pow(10, l.L - Z); on[k] = x ? 1 : 0; l.group.scale.setScalar(c); l.f = c; if (l.mats) divePx(l, c * u); if (x) { any = true; l.group.visible = true; l.update(P, V.t); } });
+    nets(V, Z);
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar; if (up.around) { AROUND.apply(Z); on.around = AROUND.group.visible ? 1 : 0; }
   }
   const FROM = -1.3;
