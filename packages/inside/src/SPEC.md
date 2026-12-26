@@ -136,3 +136,78 @@ none. The body figure turns to glass while the switch is on.
 - Look, name the worst thing, mend it, look again: at least three rounds a part, at full size and zoomed in; then frames one after the other
   over every hand-over; then a headset's view (`--headset`).
 - Pictures and downloads stay outside the repository.
+
+## 9. How a part hangs in
+
+*(The zoom's builder keeps this section. What stands here runs; `sets/world.js`, `sets/tree.js`, `ways/*.js` and `wings/*.mjs` say the rest in their first lines.)*
+
+**Build and look.** `node packages/inside/src/build.mjs && node tools/packages/scan.mjs`, then pictures, outside the repository:
+
+```
+node packages/inside/src/look.mjs --at w.liver --lw -.9,-1.6 --out <folder>            pictures of a place (--look open|glass, --net, --headset, --ar, --panel, --turn 40 --tilt 10, --size 1280x800)
+node packages/inside/src/look.mjs --way w.liver --back --out <folder>                  a whole way in steps of lw .02, down and up: every frame, sheet.jpg, report.txt (what leaps), worst.jpg
+node packages/inside/src/look.mjs --way m.heart --from -.4 --to -2 --twist 120 --out <folder>   the same with the base turned by 120 degrees and the view with it: the organ must look the same
+node packages/inside/src/look.mjs --ride hall,w.nose.virus --mp4 --out <folder>        a ride as the hand rides it
+```
+
+In the app: `#inside&at=w.liver&lw=-4&look=open&turn=20&pace=quick`. A place is `hall`, or `w` or `m`, a dot and an organ, and a dot and a fork: `m.nose.virus`. Without `lw`: the organ's own size.
+
+**9.1 A set at body size** (`hall`, `shell`, `organs`; ours: `src/sets/<name>.js`, named in `build.mjs`)
+
+- `SETS.<name> = function (K) { const set = K.newSet('<name>'), L = TRIP.level(set, SETS.<name>.world); ... return Object.assign(set, { mood, params, update(S) { if (!L.put(S)) return; ... } }); }` and
+  `SETS.<name>.world = { unit: 1, at: [0, 0, 0], lw: [a, b, c, d] }`: it comes in as lw falls from a to b and goes from c to d. Hang things in `L.g`, in metres of the hall. `L.win(a, b, c, d)`: a part's own share, for `FX.solid({ part: { value } })`.
+  Its model files: `SETS.<name>.prep = ms => MODELS.prep('<file>', ms)`, `MODELS.geo('<file>', '<mesh>')` (`data/<file>.bin`). `near: 1` in every maker's options.
+- The params of section 3 are written **every frame** into `S`; do not ease them again. `w_open`, `m_open` and the rest are 0 to 1, already eased.
+- **Where a figure stands now: `ROOT.w`, `ROOT.m`**: `{ x, y, z, turn, q, on }`: the middle under its feet, its base's turn (degrees, and as a quaternion), and `on`, 1 to 0: how much of it is there (one figure leaves as you go
+  into the other: draw it with `part`, and `visible = on > 0`). `figureAt('w', group)` puts a group whose children stand in the figure's own frame (feet at 0, metres, +x its left, +z its front) there. The base's top is at `ROOT.w.y`: it rises in a headset's *As figurines*.
+- **`TRIP.view`**: `{ P, end, who, organ, fork, lw, xr, look, net, root }`: what the view goes to now (`who` and `organ` empty in the hall). `TRIP.eyeIn`: the seat, metres of the hall.
+- `FITS.w`, `FITS.m`: `{ x, tall, site: { liver: [x, y, z], ... } }`, from `models/fit.json`.
+- Names in the picture: `const N = TRIP.tags(L, [[key, [x, y, z], from, to], ...])`, shown between two lw (from the wider), words `lbl.<key>` and `lbl.<key>.is` in `text.json`; give the set `anchors: N.anchors, labels: N.labels`.
+
+**9.2 A way** (`src/ways/<organ>.js`: `WAYS.<organ> = { ... }`; the builder of the branch owns it)
+
+| Field | What |
+| --- | --- |
+| `hand` | the lw at which the branch's own first level takes over from the figure |
+| `keys` | `[[lw, [x, y, z], pitch, yaw], ...]`, narrowing: what is looked at in the branch's frame (metres from SITE, +z out of the body, +y up), how steeply down (degrees), how far to the right. The view goes evenly between them on a log scale and is evened out over a quarter of a tenfold; the last key is where the way ends |
+| `turn` | how far the figure's base has turned when the organ takes over (degrees); it turns between the hall and `hand` + .04 and then stands still |
+| `face` | which way the branch's +z points in the figure: degrees from its front towards its left (the nose: 90) |
+| `opens` | which param opens the figure on the way there: `open` (as it is), `head`, `skull`, `arm` |
+| `rest` | the lw at which a first press on the organ rests (else `hand` + .22) |
+| `forks` | `{ <name>: { from: lw, keys } }`: another end, leaving the way at `from` |
+| `stops` | `{ <name>: lw }`, `'<fork>/<name>'` for one on a fork: places to rest at, a chip each (`stop.<organ>.<name>` in `text.json`) |
+| `marks` | `[[key, metres], ...]`: names on the ladder (`mark.<key>`) |
+| `cards` | `[[from lw, key, fork], ...]`: which card the panel shows from there down: `card.<key>.title`, `card.<key>.text`, `card.<key>.is` (what is measured, what is drawn) |
+| `look` | `[round, down, up]`: how far one may turn by hand deep inside (degrees; else 32, 20, 20) |
+| `size` | `{ w, m }`: the branch's size in each figure, within 8 % |
+| `on` | `'arm'`: it hangs on the limb's pose, not on the trunk (then SITE and `face` are the resting arm's; the pose comes from `ROOT.<w>.arm`) |
+
+`node packages/inside/src/test-tree.mjs -v` walks every rail and 240 ways between places, and rides them: it fails on a corner, a leap, a rail that widens, and a speed above AUTHORING 21.4's.
+
+**9.3 A wing** (`src/wings/<name>.mjs`; the build writes `wings/<name>.js`). A wing is a small program of its own: the sets of one branch, another story's or ours, in a scope of their own.
+
+```js
+export default {
+  organ: 'heart',                       // the way it belongs to; or place: 'vienna', 'globe' (hung on the world itself)
+  giver: 'muscle',                      // whose src/sets/ the names in files are, and whose data/ MODELS reads ('' or left out: ours)
+  files: ['world', 'own:heartcell', 'soil3d/forms'],   // pasted in this order: the giver's, 'own:<name>' ours (src/sets/), '<key>/<name>' another story's
+  edits: [['world', 'text that stands there once', 'text in its place']],      // the giver's file itself stays as it is; a text that is not there, or is there twice, stops the build
+  sets: {                               // which of the sets, in the order they are drawn
+    heartcell: { lw: [-3.2, -3.5, -5, -5.3] },                    // its widths, in place of its own world.lw
+    head: { lw: [...], at: [[-.6, 141], [-1.3, 150]] },            // at: which second of the giver's story it shows at which lw (a number: always that one)
+  },
+  site: [0, 0, 0],                      // where the giver's world has our SITE (its metres), a list or an expression in its own words: 'WORLD.SITE'
+  turn: [0, 0, 0, 1], unit: 1,          // from the giver's frame into the branch's, and metres of the body a metre of the giver's is
+  light: 'ours',                        // 'own': its levels keep a light of their own (the liver's)
+  params(S, V) { S.heartcell_pull = V.beat; },        // every frame, after the giver's own params at that second; runs in the wing's scope
+};
+```
+
+- In a wing `TRIP` is its own: **metres of the branch's frame** (or the giver's own, by `site`, `turn`, `unit`). A level is `TRIP.level(set, { unit, at, lw })` as in every film story; the machinery says where the view stands.
+- A wing's program is given `K`, `FX`, `THREE`, `HOST`, `GL`, `XR`, `APP`, `late`, a `MODELS` of its own (the giver's files), `TEXT` and `T` (the giver's words), `MARK`, `STOPS`, `FITS`, `ROOT`, `VIEW` (= `TRIP.view`). Nothing else of the story. In the running program a wing's set is `GL.sets['<wing>:<set>']`.
+- `V` in `params`: `{ lw, who, organ, fork, look, net, xr, t, dt, on }`; `t`: seconds since the wing was hung, which goes on at every stop: life (hairs, blood, beat) runs by `t` or by the light's clock `uT`, **never** by the giver's story second, which stands still where the view does.
+- **The view waits**: it never goes narrower than a set's `lw[0]` before that set is built and sent to the card. So give each set its own true `lw`, and keep neighbours' `lw` overlapping by .2 to .3.
+- **Building**: a set function is cut into slices at its loops by the build. Work that cannot be cut and takes over 20 ms on a page (a big sort, one long array function) is written as a `prep(ms)` or taken into the model file.
+- Data stays in the giver's folder. Ours: `packages/inside/data/<name>*.bin`.
+
+**9.4 What is shared** (`state()`): `{ v: 1, who, at, lw, look, net, sel, tw, tm, ts, h }`. A part keeps nothing of its own in it; speed and looking round are each device's own.
