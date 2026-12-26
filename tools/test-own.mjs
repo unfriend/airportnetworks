@@ -20,6 +20,8 @@
 //   tools/vendor/vendor.mjs --check                                          every vendored file against its record (plan row VL)
 //   tools/test-paste.mjs, tools/test-checks.mjs, tools/test-args.mjs         paste.mjs's rules, the one check command, the
 //                                                                           tools' declared flags (plan row MR)
+//   tools/story/test-story-tools.mjs                                         the story tools: what a story declares, no story's name
+//                                                                           in what they share
 //   tools/test-touched.mjs                                                   which stories a change opens (tools/lib/touched.mjs)
 //   tools/test-prepush.mjs                                                   the push tier and its pre-push hook, in a clone
 //                                                                           of their own (the second modularity review, row 3)
