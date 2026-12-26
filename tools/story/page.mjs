@@ -13,8 +13,8 @@
 // hand (tools/engine/e7_app.js, frame), the placing (xrPlace) and the story's own openings with it (frameView, frameSets,
 // frameDraw, called as in a session), so what a story does in a headset alone needs no word here. ar lays the picture's
 // own see-through parts over a plain drawn room, as the headset lays them over yours.
-import fs from 'node:fs';
 import { root } from './lib.mjs';
+import { sheet } from '../lib/sheet.mjs';
 const { serve } = await import('../lib/serve.mjs'), { launch, setTestPage } = await import('../lib/browser.mjs');
 
 // a room to stand in for yours behind an AR picture: a pale wall with a window, a shelf, a wooden floor and a sofa (drawn here, nobody's)
@@ -36,11 +36,13 @@ function KEEPER(o) {
   const st = () => { const r = R.info.render; return Object.assign(r.calls < seen.calls ? { ...seen } : { calls: r.calls, tris: r.triangles, points: r.points }, { lens: has(() => LENS) ? LENS.step : 0 }); };
   // ---- as a headset stands it. seated(ar, high, f): the moment the page has just drawn, placed and lit as for a headset whose eye's picture is
   // high pixels tall, f() called, the page's own place put back. XR.on is true meanwhile: the sets ask it. (GL.seat: a story's own word for the same)
+  // Your head is where the rig stands (XR.head: 1.35 m over the floor, between a sitting and a standing one), so what stands on your own floor finds it.
+  const HEAD = new THREE.Vector3(0, 1.35, 0);
   if (o.headset) { GL.seat = true; if (has(() => xrOnEnter)) xrOnEnter(); }
   const seated = (ar, high, f) => {
-    const w = GL.world, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone()], was = { on: XR.on, clear: XR.clear, mode: XR.mode, viewH: XR.viewH, inW: XR.inW }, px = K.U.uPx.value, stars = GL.stars && [GL.stars.visible, GL.stars.material.size];
+    const w = GL.world, g = GL.rig, keep = [w.position.clone(), w.quaternion.clone(), w.scale.clone(), g.position.clone(), g.quaternion.clone()], was = { on: XR.on, clear: XR.clear, mode: XR.mode, viewH: XR.viewH, inW: XR.inW }, px = K.U.uPx.value, stars = GL.stars && [GL.stars.visible, GL.stars.material.size];
     const story = APP.mode === 'story', t = story ? storyT(APP.t) : performance.now() / 1000, S = story ? storyState(t, has(() => storyOwn) ? storyOwn() : undefined) : XS;
-    Object.assign(XR, { on: true, clear: !ar, mode: ar ? 'immersive-ar' : 'immersive-vr', viewH: high, inW: 0 }); XR.head.set(0, 0, 0); XR.headQ.identity(); if (XR.fit) XR.fit.t = -1e9;
+    Object.assign(XR, { on: true, clear: !ar, mode: ar ? 'immersive-ar' : 'immersive-vr', viewH: high, inW: 0 }); XR.head.copy(HEAD); XR.headQ.identity(); g.position.copy(HEAD); g.quaternion.identity(); g.updateMatrixWorld(true); if (XR.fit) XR.fit.t = -1e9;
     try {
       if (GL.stars && has(() => xrStars)) xrStars(true);
       const v = story ? storyCam(t) : orbit.cur; xrPlace(typeof frameView === 'function' ? frameView(v, 0, true) : v);
@@ -52,18 +54,18 @@ function KEEPER(o) {
       return f(S, t, story);
     } finally {
       Object.assign(XR, was); K.U.uPx.value = px; if (stars) { GL.stars.visible = stars[0]; GL.stars.material.size = stars[1]; }
-      w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); w.updateMatrixWorld(true);
+      w.position.copy(keep[0]); w.quaternion.copy(keep[1]); w.scale.copy(keep[2]); g.position.copy(keep[3]); g.quaternion.copy(keep[4]); XR.head.set(0, 0, 0); g.updateMatrixWorld(true); w.updateMatrixWorld(true);
     }
   };
   // the light of a headset's picture, and nothing drawn: the story's own frameDraw (it draws a page's picture alone)
   const lit = (S, t) => { if (typeof frameDraw === 'function') frameDraw(S, t, 0, true); };
-  const eye = new THREE.PerspectiveCamera(o.fov, GL.aspect, .02, 200), turn = (l, t) => { eye.rotation.set(t * Math.PI / 180, l * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true); };
+  const eye = new THREE.PerspectiveCamera(o.fov, GL.aspect, .02, 200), turn = (l, t) => { eye.position.copy(HEAD); eye.rotation.set(t * Math.PI / 180, l * Math.PI / 180, 0, 'YXZ'); eye.updateMatrixWorld(true); };
   turn(o.look, o.tilt);
   // the panels as the headset hangs them, their words drawn for this moment; the scene's small labels as in a session, on top, turned to the eye (a page
   // draws its own in HTML, which these pictures leave out)
   const cards = on => { if (!XR.panelGroup) return; if (on) XR.panelGroup.visible = true; for (const P of [XR.main, XR.foot]) if (P) { P.want = P.mesh.visible = on; if (on) { P.last = ''; panelTick(P, performance.now(), true); } } if (!on) XR.panelGroup.visible = false; };
   const names = (S, t, story, on) => {
-    XR.lm = 'face'; XR.camLocal.set(0, 0, 0); GL.world.worldToLocal(XR.camLocal);
+    XR.lm = 'face'; XR.camLocal.copy(HEAD); GL.world.worldToLocal(XR.camLocal);
     for (const L of ST.labels) placeLabelXR(L, on && story ? fadeVal(t, L.tIn, L.tOut, .5) * (S[L.set + '_a'] > .5 ? 1 : 0) : 0, S);
     for (const L of LBL.sets) placeLabelXR(L, on ? setLabelAlpha(L, S) : 0, S);
     for (const L of LBL.extra) placeLabelXR(L, on && !story ? xrExtraAlpha(L) : 0, S);
@@ -146,17 +148,5 @@ export async function start() {
       async explore(set, ctl = {}, turn = 0, tab = '') { await p.evaluate(a => window.__k.explore(...a), [set, ctl, turn, tab]); return settle(null); },
       close: () => ctx.close() };
   }
-  // pictures side by side, each with a line of words: tiles [{ file, label }], cols across, each cw wide
-  async function sheet(tiles, file, cols, cw) {
-    const ctx = await b.newContext(), p = await ctx.newPage(); await p.goto(srv.url + 'version.json');
-    const data = tiles.map(t => ({ label: t.label, url: `data:image/${/\.jpe?g$/.test(t.file) ? 'jpeg' : 'png'};base64,` + fs.readFileSync(t.file).toString('base64') }));
-    const url = await p.evaluate(async ([ts, cols, cw]) => {
-      const im = await Promise.all(ts.map(async t => { const i = new Image(); i.src = t.url; await i.decode(); return i; })), ch = Math.round(cw * im[0].height / im[0].width), c = document.createElement('canvas'); c.width = cols * cw; c.height = Math.ceil(ts.length / cols) * ch;
-      const x = c.getContext('2d'); x.fillStyle = '#15171b'; x.fillRect(0, 0, c.width, c.height); x.font = '13px sans-serif'; x.textBaseline = 'top'; x.imageSmoothingQuality = 'high';
-      im.forEach((m, k) => { const X = k % cols * cw, Y = Math.floor(k / cols) * ch; x.drawImage(m, X, Y, cw, ch); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(X, Y, x.measureText(ts[k].label).width + 10, 18); x.fillStyle = '#ffe2a8'; x.fillText(ts[k].label, X + 5, Y + 3); });
-      return c.toDataURL('image/jpeg', .92);
-    }, [data, cols, cw]);
-    fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); await ctx.close(); return file;
-  }
-  return { page, sheet, url: srv.url, browser: b, end: async () => { await b.close(); await srv.close(); } };
+  return { page, sheet: (...a) => sheet(b, ...a), url: srv.url, browser: b, end: async () => { await b.close(); await srv.close(); } };
 }

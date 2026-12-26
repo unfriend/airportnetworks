@@ -29,7 +29,7 @@ export const FIELDS = {
     most: [x => num(x) && x > 0, 'ms'], why: [str, 'a sentence'] },
   seat: { not: [x => list(x, o => !!o && str(o.name) && str(o.why) && Object.keys(o).length === 2), 'a list of { name, why }: a material or a drawing, a sentence'],
     agreed: [x => list(x, o => !!o && num(o.from) && num(o.to) && o.to >= o.from && num(o.least) && o.least >= 0 && str(o.why) && Object.keys(o).length === 4), 'a list of { from, to, least, why }: story seconds, metres, a sentence'] },
-  opening: { most: [x => num(x) && x > 0, 'ms'], over15: [x => num(x) && x >= 0, 'how many turns'], over30: [x => num(x) && x >= 0, 'how many turns'], parts: [x => list(x, str), 'a list of the names of functions'] },
+  opening: { push: [x => x === true, 'true, or left out'], most: [x => num(x) && x > 0, 'ms'], over15: [x => num(x) && x >= 0, 'how many turns'], over30: [x => num(x) && x >= 0, 'how many turns'], parts: [x => list(x, str), 'a list of the names of functions'] },
   gate: { sets: [x => list(x, str), 'a list of the story\'s own set files'] },
 };
 export function readDecl(text, at = 'tools.json') {

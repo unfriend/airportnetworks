@@ -219,7 +219,7 @@ void main() { vec2 q = vQ; vec3 c = ${DIRS.slice(0, 5).map((d, i) => `uF == ${i}
     if (MODELS.due('globe')) return false; lander = lander || MODELS.away('planet/land', land)(); const end = performance.now() + ms;
     do { const r = lander.next(); if (r.done) { Object.assign(L, r.value); lander = null; return true; } if (r.value === 'wait') return false; } while (performance.now() < end); return false;
   };
-  // the air's and the clouds' balls: three.js's IcosahedronGeometry(1, detail), number for number (src/test-opening.mjs), a strip of a face at a time and without what
+  // the air's and the clouds' balls: three.js's IcosahedronGeometry(1, detail), number for number (packages/future/src/test-data.mjs), a strip of a face at a time and without what
   // the planet's programs do not read (its places on a picture): three.js takes 70 ms over the two in one go
   function* ball(d) {
     const t = (1 + Math.sqrt(5)) / 2, V = [-1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, 0, 0, -1, t, 0, 1, t, 0, -1, -t, 0, 1, -t, t, 0, -1, t, 0, 1, -t, 0, -1, -t, 0, 1], X = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];

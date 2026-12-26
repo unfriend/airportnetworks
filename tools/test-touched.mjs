@@ -8,7 +8,7 @@
 //      a tree stamped here; a list of commits (GitHub's); and every story when there is no base: a list HEAD's history does
 //      not hold (a forced push), a shallow clone, a GitHub machine given none
 //   d. the shares: the workflow's jobs together hold every part and every shard once, and its verdict is the check's name;
-//      the shards of the own tests hold every test once; an opening test is known by its file's name
+//      the shards of the own tests hold every test once; the opening tests are the stories' that ask for one
 //   node tools/test-touched.mjs        (Node and git, a few seconds; tools/test-own.mjs runs it)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -126,10 +126,10 @@ try {
   ok(whole.length > 50 && halves.length === whole.length && JSON.stringify([...halves].sort()) === JSON.stringify([...whole].sort()), `d. the own tests' two shards hold each of the ${whole.length} once`, `${halves.length} of ${whole.length}`);
   const nine = [...'abcdefghi'];
   ok(['1/3', '2/3', '3/3'].flatMap(s => inShard(nine, shardOf(s))).sort().join('') === 'abcdefghi' && [null, '0/3', '4/3', '2', 'x/3'].every(s => shardOf(s) === null), 'd. inShard shares a list out whole; shardOf refuses what is no share');
-  const here = fs.readdirSync(path.join(ROOT, 'packages')).filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'test-opening.mjs'))).map(k => `packages/${k}/src/test-opening.mjs`);
-  const alone = list('--opening', here.length ? here[0].split('/')[1] : '-'), every = list('--opening', 'all');
-  ok(here.every(f => OPENING.is(f) && whole.some(l => file(l) === f && /left out: a browser run/.test(l))) && !OPENING.is('packages/x/src/test-data.mjs'), `d. every opening test (${here.length}) is left out of a run without a browser, and said so`, whole.filter(l => /opening/.test(l)));
-  ok(every.length === here.length && every.every(l => !/left out/.test(l)) && alone.length === here.length && alone.filter(l => !/left out/.test(l)).map(file).join() === here.slice(0, 1).join() && list('--opening', '-').every(l => /left out: its story is not one of those asked for/.test(l)), 'd. --opening: all, one story\'s with the others named as left out, or none', alone);
+  const here = OPENING.list(ROOT), named = l => l.split('  (')[0];
+  const alone = list('--opening', here.length ? OPENING.story(here[0]) : '-'), every = list('--opening', 'all');
+  ok(here.length > 0 && here.every(f => OPENING.is(f) && whole.some(l => named(l) === f && /left out: a browser run/.test(l))) && !OPENING.is('packages/x/src/test-data.mjs'), `d. every opening test (${here.length}) is left out of a run without a browser, and said so`, whole.filter(l => /opening/.test(l)));
+  ok(every.length === here.length && every.every(l => !/left out/.test(l)) && alone.length === here.length && alone.filter(l => !/left out/.test(l)).map(named).join() === here.slice(0, 1).join() && list('--opening', '-').every(l => /left out: its story is not one of those asked for/.test(l)), 'd. --opening: all, one story\'s with the others named as left out, or none', alone);
 } catch (e) {
   ok(false, 'the test ran to its end', e.stack || e.message);
 }

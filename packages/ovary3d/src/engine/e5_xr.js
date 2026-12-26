@@ -7,7 +7,7 @@
 //   over   1 while its seat counts whole though another scene is on show with it (the hall comes in inside the ovary's own hollow; unstated: 0)
 // The shared place is 0.3 m to the right at 1.2 m, right for a thing the size of a football. These scenes are windows and boulders: they stand a step
 // further off, 10 degrees right of straight ahead (the panel ends 16 degrees left of it) and nearly twice as large, levelling off at `most` so that a close
-// view brings nothing nearer than 0.35 m to where you sat (src/seat.mjs measures it). While two scenes hand over, both stand at the mix of their places,
+// view brings nothing nearer than 0.35 m to where you sat (tools/story/seat.mjs measures it). While two scenes hand over, both stand at the mix of their places,
 // or, where they share no picture (XR_APART), each at its own.
 const { at: XR_AT, big: XR_BIG, most: XR_MOST } = OVARY3D_DATA.place.xr, OV_HOME = [0, 0, 0, 0, 0];
 function ovHome(only) {

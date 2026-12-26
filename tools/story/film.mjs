@@ -86,5 +86,5 @@ const worst = []; for (const x of bad.slice().sort((x, y) => y.how - x.how)) if 
 const tiles = worst.sort((x, y) => x.i - y.i).flatMap(x => [-1, 0, 1].map(d => Math.max(0, Math.min(N - 1, x.i + d))).map((i, k) => ({ file: file(i), label: `${sec(i)} s${k === 1 ? ' ' + x.kind : ''}` }))).filter(t => fs.existsSync(t.file));
 if (tiles.length) console.log(shown(await app.sheet(tiles, path.join(out, 'worst.jpg'), 3, 480)));
 if (V.mp4) { const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(out, 'f%05d.jpg'), '-frames:v', String(N), '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-movflags', '+faststart', V.mp4], { stdio: 'inherit' }); console.log(r.status === 0 ? V.mp4 : 'ffmpeg did not join them (' + (r.error ? r.error.message : 'code ' + r.status) + ')'); }
-console.log(`${secs(t0)} in all`);
+console.log(`${N} frames in ${secs(t0)}: ${bad.length ? `${bad.length} place${bad.length > 1 ? 's' : ''} to look at (worst.jpg)` : 'no pop and no flicker'}`);
 await quit(0);

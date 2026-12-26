@@ -4,6 +4,8 @@
 // printed into docs/agents/releases.md's "Built files" table (node tools/checks.mjs --write-doc; the check "built-files"
 // fails while the table there and this one differ). A new generator is one row here, then --write-doc.
 // Node built-ins only.
+import fs from 'node:fs';
+import path from 'node:path';
 import { shellStamp } from './shell.mjs';
 //
 // CHECKS, in the order they run (and the order a full rebuild takes: the parts pasted, the engine packed, the stories
@@ -200,10 +202,14 @@ export function knownTests(app) {
   for (const c of CHECKS) if (c.test) K[c.check[0]] = { args: c.check.slice(1), timeout: c.timeout || 300, ...(c.browser ? { browser: 'only' } : {}) };
   return K;
 }
-// a story's opening test, known by its file's name, never by a story's: how it opens in a pretend headset on a slowed
-// processor, half a minute to over one. A browser run, so --no-browser leaves it out and --opening <keys> runs it alone (the
-// push tier's part opening: the stories the push reaches)
-export const OPENING = { is: f => /^packages\/[^/]+\/src\/test-opening\.mjs$/.test(f), known: { timeout: 590, browser: 'only' } };
+// a story's opening test, named with its story ('tools/story/opening.mjs <key>'): how it opens in a pretend headset on a
+// slowed processor, half a minute to over one. A story asks for it itself (opening.push in packages/<key>/src/tools.json:
+// tools/story/README.md). A browser run, so --no-browser leaves it out and --opening <keys> runs it alone (the push tier's
+// part opening: the stories the push reaches)
+export const OPENING = {
+  tool: 'tools/story/opening.mjs', is: f => f.startsWith('tools/story/opening.mjs '), story: f => f.split(' ')[1], known: { timeout: 590, browser: 'only' },
+  list: root => fs.readdirSync(path.join(root, 'packages')).sort().filter(k => { try { return !!JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'src', 'tools.json'), 'utf8')).opening.push; } catch (e) { return false; } }).map(k => 'tools/story/opening.mjs ' + k),
+};
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
 export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
   'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-touched.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];

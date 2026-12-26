@@ -1,3 +1,4 @@
 {
-  "cost": { "prices": { "planet-ground": 5, "planet-clouds": 1.2, "planet-air": 0.8 } }
+  "cost": { "prices": { "planet-ground": 5, "planet-clouds": 1.2, "planet-air": 0.8 } },
+  "opening": { "push": true, "parts": ["PLANET.prep"] }
 }

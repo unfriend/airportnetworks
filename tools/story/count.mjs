@@ -38,6 +38,7 @@ export function COUNTER(k, { prices }) {   // (in the page, inside the story)
     for (const [e, , o] of swap) e.material = o;
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
     const px1 = new Float32Array(4), L3 = [W >> 3, H >> 3], many = new Float32Array(4 * L3[0] * L3[1]), on = new Set(swap.flatMap(s => s[2]).map(o => o.kind));
+    cam.matrix.copy(GL.rig.matrixWorld); cam.updateMatrixWorld(true);   // (your eye is where your head was as the scene was placed; no rig is moved in gate.mjs)
     r.setOpaqueSort(order);
     try {
       for (let j = 0; j < prices.length; j += 3) {

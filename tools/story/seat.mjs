@@ -38,7 +38,7 @@ function LOOKER(k, { not }) {   // (in the page, inside the story)
     const tt = r.getRenderTarget(), auto = r.autoClear, cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0); r.autoClear = true;
     const fx = (() => { try { return FX.u.uSeat.value; } catch (e) { return null; } })();
     const run = (turn = 0) => {
-      let best = { d: 1e3, lone: 1e3 }; if (fx) fx.set(0, 0, 0);
+      let best = { d: 1e3, lone: 1e3 }; if (fx) fx.copy(GL.rig.position); cam.position.copy(GL.rig.position);
       for (const way in WAY) {
         cam.rotation.set((WAY[way][0] + turn) * Math.PI / 180, (WAY[way][1] + .7 * turn) * Math.PI / 180, 0); cam.updateMatrixWorld(true); GL.lensOff = true; r.setRenderTarget(rt); k.raw.call(r, GL.scene, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px);
         for (let i = 0; i < N * N; i++) {

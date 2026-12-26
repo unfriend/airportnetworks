@@ -212,6 +212,6 @@ ao, ky = zip(light(BZ[:, 0]), light(BZ[:, 3])); cen = [np.r_[c, 0] for c in C] +
 o = np.argsort(np.argsort(C[:, 1] - .45 * C[:, 2] + .30 * R.random(NC))) / NC
 net = np.round(np.clip(BZ.reshape(-1, 12), -1.35, 1.35) * 24000).astype(np.int16); nb8 = lambda v: np.clip(np.round(np.asarray(v) * 255), 0, 255).astype(np.uint8)
 net2 = np.stack([nb8(wd[:, 0] / .012), nb8(wd[:, 1] / .012), nb8(tm[:, 0]) // 4 * 4 + jn[:, 0], nb8(tm[:, 1]) // 4 * 4 + jn[:, 1], nb8(ao[0]), nb8(ao[1]), nb8(ky[0]), nb8(ky[1])], 1).astype(np.uint8)
-# what the drop at the end holds, upside down: a picture of this very net (BEHIND: a square one of the view 'mesh', taken with src/look.mjs)
+# what the drop at the end holds, upside down: a picture of this very net (BEHIND: a square one of the view 'mesh', taken with tools/engine/shot.mjs)
 BH = os.environ.get('BEHIND') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clot_behind.webp')
 write('clot', meshes=dict(cells=allm, plates=plm), images=({'behind': BH} if os.path.exists(BH) else {}), arrays=dict(net=net, net2=net2), meta=dict(D=D, um=UM, cells=[[*np.round(c, 4).tolist(), *np.round(q[:, 2], 3).tolist(), round(float(a), 3)] for c, q, a in zip(C, Q, o)], platelets=[np.round(c, 4).tolist() for c in PL]))
