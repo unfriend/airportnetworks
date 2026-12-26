@@ -45,6 +45,8 @@ export async function write(St, A, V) {
       else if (e.what === 'line') { if (!e.line.startsWith(c.key + '.')) put(e, ['line', e.line, ...(e.dur === undefined ? [] : [e.dur])]); else if (late.has(e.i) || e.dur !== undefined) put(e, ['line', ...(hang(e.t)[0] === e.line.slice(c.key.length + 1) && e.dur === undefined ? [] : [e.line.slice(c.key.length + 1)]), ...(e.dur === undefined ? [] : [e.dur])]); }
       else if (e.what === 'ramp' || e.what === 'jump' || e.what === 'key') {
         const v = now[e.on] === undefined ? 0 : now[e.on], more = e.what !== 'key' && v !== e.from ? [{ from: e.from, ...(e.note ? { note: e.note } : {}) }] : note;
+        // (one that runs on past the story's end is no 'move' a script may say: it stays the event it is)
+        if (e.what === 'ramp' && e.t + e.dur > D.chapters[D.chapters.length - 1].b + .05) { const { t, i, ...o } = JSON.parse(JSON.stringify(e)); put(e, ['ev', o]); now[e.on] = e.to; continue; }
         put(e, e.what === 'ramp' ? ['move', e.on, e.dur, e.to, ...more] : e.what === 'jump' ? ['jump', e.on, e.to, ...more] : ['key', e.on, e.v, ...note]); now[e.on] = e.what === 'key' ? e.v : e.to;
       } else if (e.what === 'cam' && e.view) { const { spin, ease, nudge } = e, o = JSON.parse(JSON.stringify({ spin, ease, nudge })); put(e, ['view', where, ...(Object.keys(o).length ? [{ ...o, ...(e.note ? { note: e.note } : {}) }] : note)]); }
       else if (e.what === 'show' || e.what === 'hide') put(e, [e.what, e.on, ...(e.dur === undefined && !e.note ? [] : [e.dur]), ...note]);
@@ -69,11 +71,14 @@ export async function write(St, A, V) {
   const L = lay({ ...S, chapters: S.chapters.map(({ lines, ...c }) => ({ ...c, words: wordsText(lines) })) }, V.lookup(table)), B = TL.canon({ v: 1, ...L });
   fs.writeFileSync(file, printScript(S, `// ${St.sj.title}, line by line: what the panel shows, what the voice says, and what moves while it does (how to write one: tools/story/README.md, "The script").\n// After a change: node tools/story/score.mjs ${St.key} --speak, then node packages/${St.key}/src/build.mjs. Written from timeline.json by --import: which line a movement hangs on\n// was worked out from its time, so hang it elsewhere where it belongs elsewhere.`));
   const vf = path.join(A.out ? path.dirname(file) : St.src, 'voice.json'); fs.writeFileSync(vf, V.voiceText(St.key, table));
-  const diff = ['chapters', 'start', 'ev'].filter(f => !same(B[f], D[f]));
+  // (a script's times have two decimals. A moment or a length the timeline had to the thousandth comes back rounded, up to 0.005 s off: no difference, but said)
+  const TIMES = ['t', 'dur', 'a', 'b'], alike = (x, y) => !!x && !!y && [...new Set([...Object.keys(x), ...Object.keys(y)])].every(k => (TIMES.includes(k) && typeof x[k] === 'number' && typeof y[k] === 'number' ? Math.abs(x[k] - y[k]) <= .0051 : same(x[k], y[k])));
+  const like = (a, b) => (Array.isArray(a) ? a.length === b.length && a.every((x, i) => alike(x, b[i])) : same(a, b)), diff = ['chapters', 'start', 'ev'].filter(f => !like(B[f], D[f]));
+  const rounded = diff.length ? 0 : D.ev.filter((e, i) => !same(e, B.ev[i])).length + D.chapters.filter((c, i) => !same(c, B.chapters[i])).length;
   console.log(`wrote ${shown(file)} and ${shown(vf)}: ${S.chapters.length} chapters, ${spoken.length} spoken lines, ${ev.length} events`);
   if (L.bad.length) console.log(`  faults:\n  ${L.bad.slice(0, 12).join('\n  ')}`);
   for (const w of lost) console.log('  ' + w);
-  if (!diff.length) console.log('the timeline it gives is the same, event for event');
-  else { const n = D.ev.filter((e, i) => !same(e, B.ev[i])).length, i = D.ev.findIndex((e, i) => !same(e, B.ev[i])); console.log(`the timeline it gives is not the same: ${diff.join(', ')}${diff.includes('ev') ? ` (${n} of ${D.ev.length} events; first ${JSON.stringify(D.ev[i])}, now ${JSON.stringify(B.ev[i])})` : ''}${diff.includes('chapters') ? ` ${JSON.stringify(B.chapters.find((c, i) => !same(c, D.chapters[i])))}` : ''}`); }
+  if (!diff.length) console.log(`the timeline it gives is the same, event for event${rounded ? `; ${rounded} of its times had three decimals and are rounded to two, at most 0.005 s off` : ''}`);
+  else { const n = D.ev.filter((e, i) => !alike(e, B.ev[i])).length, i = D.ev.findIndex((e, i) => !alike(e, B.ev[i])); console.log(`the timeline it gives is not the same: ${diff.join(', ')}${diff.includes('ev') ? ` (${n} of ${D.ev.length} events; first ${JSON.stringify(D.ev[i])}, now ${JSON.stringify(B.ev[i])})` : ''}${diff.includes('chapters') ? ` ${JSON.stringify(B.chapters.find((c, i) => !same(c, D.chapters[i])))}` : ''}`); }
   return diff.length || L.bad.length ? 1 : 0;
 }

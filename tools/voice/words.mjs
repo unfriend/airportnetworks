@@ -6,7 +6,8 @@
 //   spoken(story, lang, say)   those lines as they are read out: joined, ended, small print left out: { read, left } (say: told
 //                              of a line that is never read)
 //   record(src)                the record, packages/<key>/src/recording.json, or null
-//   recordOf(langs, read, o)   a new record's text; write(src, text)
+//   recordOf(langs, read, o)   a new record's text (o.story: READ's own, its chapters and the recording's table: the times it was made for); write(src, text)
+//   offTime(rec, lang, read, CH)   what no longer comes when the recording has it: '' (nothing), or the first of it in words; null: the record does not say its times
 //   changed(rec, lang, read)   what changed since the recording: { now: [{ ch, text }], gone, moved }, or null (no record)
 //   told(rec, lang, read, key) the same as one message ('' where nothing changed)
 // usage: node tools/voice/words.mjs <key>                    which sentences changed since the recording was made (exits 1 when any did)
@@ -14,7 +15,8 @@
 //                                                            make (a person's) or an older one: only once you have heard that it says them
 //        node tools/voice/words.mjs <key> --read [--app <dir>]   prints the lines read, as JSON (of another copy of the app)
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in tools/smoke.mjs.
-// The record holds one fingerprint a line, by language and chapter, and the recording's own. It lies in src/, which is out of the
+// The record holds one fingerprint a line, by language and chapter, and the recording's own; since 26 December 2026 also when each line came in the story, where
+// its chapters were, and the table the recording plays by (story seconds: a pause made longer moves the lines and leaves their words as they are). It lies in src/, which is out of the
 // package's fingerprint: writing it reaches no device. A line's fingerprint leaves out what the voice does not say: spaces,
 // and which form a dash, an apostrophe or a quotation mark has. How a word is pronounced (say.json) is not in it.
 import fs from 'node:fs';
@@ -122,16 +124,17 @@ export function record(src) {
   return r;
 }
 // (read: { <lang>: the lines }, files: { <lang>: its recording's path from the package's folder }, base: that folder)
-export function recordOf(langs, read, { files, base, how }) {
-  const L = {};
+export function recordOf(langs, read, { files, base, how, story }) {
+  const L = {}, r2 = x => Math.round(100 * x) / 100, flat = x => JSON.stringify(x).replace(/,/g, ', ').replace(/":/g, '": ');
   for (const l of langs) {
-    const ch = {};
-    for (const x of read[l]) (ch[x.ch] = ch[x.ch] || []).push(lineFp(x.text));
-    L[l] = { file: files[l], sound: soundFp(path.join(base, files[l])), lines: ch };
+    const ch = {}, at = {};
+    for (const x of read[l]) { (ch[x.ch] = ch[x.ch] || []).push(lineFp(x.text)); if (story) (at[x.ch] = at[x.ch] || []).push(r2(x.s)); }
+    L[l] = { file: files[l], sound: soundFp(path.join(base, files[l])), lines: ch, at };
   }
   const about = `The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): ${how}. Never edited by hand: tools/voice/README.md, "The words a recording was made from"`;
-  const rows = Object.entries(L).map(([l, r]) => `    ${JSON.stringify(l)}: { "file": ${JSON.stringify(r.file)}, "sound": ${JSON.stringify(r.sound)}, "lines": {\n${Object.entries(r.lines).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/,/g, ', ')}`).join(',\n')} } }`);
-  return `{\n  "about": ${JSON.stringify(about)},\n  "v": 1,\n  "langs": {\n${rows.join(',\n')}\n  }\n}\n`;
+  const rows = Object.entries(L).map(([l, r]) => `    ${JSON.stringify(l)}: { "file": ${JSON.stringify(r.file)}, "sound": ${JSON.stringify(r.sound)}, "lines": {\n${Object.entries(r.lines).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/,/g, ', ')}`).join(',\n')} }${story ? `,\n      "at": ${flat(r.at)}` : ''} }`);
+  const times = story ? `,\n  "times": {\n    "about": "when each line came in (at, above), where the chapters were, and the table the recording plays by: story seconds, as it was made",\n    "chapters": ${flat(Object.fromEntries(story.CH.map(c => [c.key, [r2(c.a), r2(c.b)]])))},\n    "sync": ${flat(story.sync)},\n    "ends": ${flat(story.ends || {})}\n  }` : '';
+  return `{\n  "about": ${JSON.stringify(about)},\n  "v": 1,\n  "langs": {\n${rows.join(',\n')}\n  }${times}\n}\n`;
 }
 export const write = (src, text) => fs.writeFileSync(path.join(src, RECORD), text);
 export function changed(rec, lang, read) {
@@ -146,6 +149,15 @@ export function changed(rec, lang, read) {
   const gone = [...left.values()].reduce((a, b) => a + b, 0);
   return { now, gone, moved: !now.length && !gone && seq.join('|') !== was.join('|') };
 }
+export function offTime(rec, lang, read, CH) {
+  const R = rec && rec.langs[lang], far = (a, b) => Math.abs(a - b) > .015;
+  if (!R || !R.at || !rec.times) return null;
+  for (const c of CH || []) { const w = rec.times.chapters[c.key]; if (!w) return `chapter ${c.key} is new`; if (far(w[0], c.a) || far(w[1], c.b)) return `chapter ${c.key} runs from ${c.a} to ${c.b} s, in the recording from ${w[0]} to ${w[1]}`; }
+  // (each line against the recording's of the same words, in their order; one whose words changed is told()'s to say)
+  const left = {}; for (const [ch, a] of Object.entries(R.lines)) a.forEach((h, i) => (left[ch + ' ' + h] = left[ch + ' ' + h] || []).push(R.at[ch][i]));
+  const off = read.flatMap(x => { const w = (left[x.ch + ' ' + lineFp(x.text)] || []).shift(); return w !== undefined && far(w, x.s) ? [[x, w]] : []; });
+  return off.length ? `${off.length} line${off.length > 1 ? 's come' : ' comes'} at another moment, first ${off[0][0].ch}'s ${JSON.stringify(off[0][0].text.slice(0, 40))} at ${Math.round(100 * off[0][0].s) / 100} s, in the recording at ${off[0][1]}` : '';
+}
 // (the recordings themselves: one put in by hand since the record was made is said)
 export function sounds(rec, base) {
   const out = [];
@@ -158,8 +170,10 @@ export function sounds(rec, base) {
 }
 export function told(rec, lang, read, key) {
   const c = changed(rec, lang, read);
-  if (!c || !(c.now.length || c.gone || c.moved)) return '';
-  const q = s => JSON.stringify(s.length > 400 ? s.slice(0, 397) + '...' : s), many = Object.keys(rec.langs).length > 1 ? ` (${lang})` : '', n = c.now.length;
+  if (!c) return '';
+  const many = Object.keys(rec.langs).length > 1 ? ` (${lang})` : '', late = offTime(rec, lang, read);
+  if (!(c.now.length || c.gone || c.moved)) return late ? `the times changed since the recording${many} was made (${rec.langs[lang].file}): ${late}. Make the recording again: node tools/voice/narrate.mjs ${key} (tools/voice/README.md), or put the times back` : '';
+  const q = s => JSON.stringify(s.length > 400 ? s.slice(0, 397) + '...' : s), n = c.now.length;
   const what = n ? `the voice does not say ${n === 1 ? 'this line' : `these ${n} lines`} of the story: ${c.now.slice(0, 3).map(x => `${x.ch}: ${q(x.text)}`).join('; ')}${n > 3 ? `; and ${n - 3} more` : ''}${c.gone ? `; and says ${c.gone} line${c.gone > 1 ? 's' : ''} the story no longer has` : ''}`
     : c.gone ? `the voice says ${c.gone} line${c.gone > 1 ? 's' : ''} the story no longer has` : 'the story\'s lines come in another order than the voice says them';
   return `the words changed since the recording${many} was made (${rec.langs[lang].file}): ${what}. Make the recording again: node tools/voice/narrate.mjs ${key} (tools/voice/README.md), or put the words back`;
@@ -176,12 +190,12 @@ export async function readFrom(dir, key) {
     await page.waitForFunction(k => typeof HOST !== 'undefined' && HOST.list && (!HOST.packages || HOST.packages.state().read), key, { timeout: 60000 });
     await page.evaluate(k => { HOST.start(k); }, key);
     await page.waitForFunction(k => HOST.curKey === k && HOST.cur && !HOST.busy && document.querySelector('section.ch'), key, { timeout: 120000 });
-    const LANGS = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null')), langs = LANGS || ['en'], read = {}, left = {};
+    const LANGS = await page.evaluate(() => HOST.cur.peek('typeof LANGS !== "undefined" ? LANGS : null')), langs = LANGS || ['en'], read = {}, left = {}; let story = null;
     for (const l of langs) {
       if (LANGS) await page.evaluate(l => HOST.cur.peek(`setLang('${l}', false)`), l);
-      const r = spoken(await page.evaluate(READ, SMALL), l); read[l] = r.read; left[l] = r.left;
+      story = await page.evaluate(READ, SMALL); const r = spoken(story, l); read[l] = r.read; left[l] = r.left;
     }
-    return { langs, read, left };
+    return { langs, read, left, story };
   } finally { await browser.close(); await SV.close(); }
 }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -203,9 +217,9 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
   if (V.read) { const r = await readFrom(path.resolve(V.app || ROOT), key); console.log(JSON.stringify(r.read)); process.exit(0); }
   const s = stories(ROOT).get(key), base = path.join(ROOT, 'packages', key), src = path.join(base, 'src');
   if (!s || !s.src || !fs.existsSync(path.join(base, 'audio', 'narration.mp3'))) say(`packages/${key} has no recording (audio/narration.mp3)`);
-  const { langs, read } = await readFrom(ROOT, key), files = Object.fromEntries(langs.map((l, i) => [l, `audio/narration${i ? '-' + l : ''}.mp3`]));
+  const { langs, read, story } = await readFrom(ROOT, key), files = Object.fromEntries(langs.map((l, i) => [l, `audio/narration${i ? '-' + l : ''}.mp3`]));
   for (const l of langs.slice()) if (!fs.existsSync(path.join(base, files[l]))) langs.splice(langs.indexOf(l), 1);
-  if (V.record) { write(src, recordOf(langs, read, { files, base, how: V.record })); console.log(`wrote packages/${key}/src/${RECORD} (${langs.map(l => `${l}: ${read[l].length} lines`).join(', ')})`); process.exit(0); }
+  if (V.record) { write(src, recordOf(langs, read, { files, base, how: V.record, story })); console.log(`wrote packages/${key}/src/${RECORD} (${langs.map(l => `${l}: ${read[l].length} lines`).join(', ')})`); process.exit(0); }
   const rec = record(src);
   if (!rec) say(`packages/${key}/src/${RECORD}: none, so it is not known which words the recording was made from (--help: --record)`);
   const bad = [...sounds(rec, base), ...langs.map(l => told(rec, l, read[l], key)).filter(Boolean)];

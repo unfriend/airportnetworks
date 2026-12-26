@@ -2546,7 +2546,7 @@ the part's own line; a story that states none has the frame and the load it had.
 | --- | --- | --- |
 | `frameView(v, dt, xr)` | the view this frame is drawn from, given the story's camera or explore mode's orbit (never written) | once a frame, before the camera is placed |
 | `PAGECARD` | what the part `pageCard` makes ("The film's page card", below) | `fit` once a frame, `look` at the load's end, `back` in `applyTheme` |
-| `frameSets(at, S, t, dt, xr)` | the story's own work round the sets' update | twice a frame: `'before'` it (`S` may still be changed), `'after'` it, every set in its place, before explore mode's asked steps and the headset's panels |
+| `frameSets(at, S, t, dt, xr)` | the story's own work round the sets' update (a story that states none and has a way, `const TRIP = wayPath(..)`, gets `TRIP.drive(S)` before it) | twice a frame: `'before'` it (`S` may still be changed), `'after'` it, every set in its place, before explore mode's asked steps and the headset's panels |
 | `frameDraw(S, t, dt, xr)` | the picture drawn the story's way (its light set, on the page a lens); true when it drew it | once a frame, last; a headset is always drawn straight by the engine, whatever it says |
 | `loadMore(at, label, k)` | more load steps, an array as `LOAD.steps` holds them, or nothing | as the load begins: `'set'` once for each set `k` (its steps straight after that set's programs, `label` that set's), `'scenes'` once (before the story is written) |
 
@@ -3100,6 +3100,9 @@ other story moved but airports, English only.
   story's own `storyHTML()` (one chapter's panel text a key, in the language on show), with `langSwitch` above the
   chapters, then each chapter's timed elements and the story's own `storyItems()` where it has one. The subtitles in a
   headset (`xrCaption`) read the same elements, so they follow.
+- `storyHTML` (26 December 2026; needs 407; no group takes it): that function for a story whose lines come from a script: every line
+  the timeline times, in the order `text.json` has them, `<chapter>.title` a heading, `.go` the button into explore mode,
+  `.credits` small print, the others paragraphs, each with its `.say` for the voice. `tools/story/README.md` has it in use.
 - `langRows()`: the switch as a chips row for `PANES` (`...langRows()` where the story wants it; nothing with one
   language). `drawMainFoot` (`e6_panels`, in the default): the switch at the foot of the headset's story panel, at the
   hint's right, regions `lang:<code>`; a story with one language draws exactly what it drew before.
@@ -4219,17 +4222,17 @@ What comes back, `TRIP`:
 | Name | is |
 | --- | --- |
 | `pose(at)` | `{ f, h, lw, w, q }`: what is looked at, the same without the jump, log10 of a view unit in metres, a view unit, the turn. One object, kept |
-| `level(set, SETS.x.world)` | hangs the set in the world: `.g`, the group for its things, in its own units; `.put(S)` lays it (false: not on show); `.win(a, b, c, d)` a part's own share; `.eye(out)`, `.focus(out)` in its units; `.late(n, parts)` |
+| `level(set, SETS.x.world)` | hangs the set in the world, and gives it what every such set would write alike, unless it writes its own (`params`, `anchors`, `labels`, `controls`, `explore`, the view `default`, an `update` that lays it): `.g`, the group for its things, in its own units; `.put(S)` lays it (false: not on show); `.win(a, b, c, d)` a part's own share; `.eye(out)`, `.focus(out)` in its units; `.late(n, parts)` |
 | `names(L, [[key, where, from, to], ..])` | `{ anchors, labels }` of the names a set shows (`lbl.<key>`, `lbl.<key>.is`), by story seconds: marks |
-| `drive(S)` | says which sets are on, `<set>_a`: call it in `frameSets('before', ..)` |
+| `drive(S)` | says which sets are on, `<set>_a`. The frame calls it; a story with a `frameSets` of its own calls it there, `'before'` |
 | `own`, `wide`, `room` | explore mode's: a place of its own to stand (`{ u, n, f, lw, q }`), how much longer names show, the room beside the panel |
 | `turn(q, v, out)`, `back(q, v, out)`, `wayPath.ground(pitch, yaw)` | a vector turned, turned back; the turn of a view that looks down so many degrees |
 
 A level is `{ unit, at, q, lw: [a, b, c, d], near, far, when, first, away, both, late }`: `unit` metres a unit of its own, `at` its origin; it melts in as
 a view unit falls from 10^a to 10^b metres and goes from 10^c to 10^d. The part's head says the rest. It needs `SETS` and, for
-`names`, `T`. A set on the film layer's makers melts by `FX`'s `uMelt`; another one reads `L.share`.
+`names`, `T`. A set on the film layer's makers melts by `FX`'s `uMelt`; one of the kit's materials (`K.fade`) is faded by `put`.
 
-`wayRuler(TRIP, o)` gives `set`, `prep`, `fit` for the set `trip`, and `round(m)` (a length in words) and `ss` for explore mode. `o`: `marks`
+`wayRuler(TRIP, o)` gives `set` for the set `trip` (`SETS.trip = wayRuler(TRIP, o).set;`, its `prep` and `fit` on it; both by themselves too), and `round(m)` (a length in words) and `ss` for explore mode. `o`: `marks`
 (`[[key, metres], ..]`, the largest first, six to eleven; their names are `mark.<key>`), `tempo` (`TEMPO`; its words are `pace.<word>`), `top` and
 `bot` (the ladder's powers of ten, 7 and -9), `low` (how high it stands over a page's foot, CSS px: `[94, 186]`, as a rule and in
 focus mode over the subtitles), `hide` and `flat` (`[[from, to], ..]`: no ruler and no ladder; no ladder on a page). It is drawn on a page

@@ -249,6 +249,9 @@ export const GROUPS = {
     '//#use pickWith~7 pickPos~7 pickText~7 choosePick~7',
   ].join('\n') },
 };
+// e3_story: the standard story of a film (26 December 2026), 74 parts: @story-std with what the sets say themselves of their views and params (FIT~2, which gives NARROW too, and DEF_MORE~2) and the
+// panel written from the script's lines (storyHTML; what a story may add: panelSays)
+GROUPS['story-film'] = { area: 'e3_story', text: GROUPS['story-std'].text.replace('//#use DEF_MORE C', '//#use DEF_MORE~2 C').replace('//#use FIT narrowOf', '//#use FIT~2 narrowOf') + '\n//#use storyHTML' };
 
 const USE = /^\/\/#use (.+)$/;
 const toks = line => line.trim().split(/\s+/);

@@ -43,6 +43,7 @@
     { "t": 59.05, "on": "sound", "what": "cue", "name": "snap", "set": "trip", "at": "origin", "opt": { "gain": 0.34, "pitch": 1.5 }, "note": "the fourth" },
     { "t": 59.96, "on": "panel", "what": "line", "line": "seats.full" },
     { "t": 62.36, "on": "sound", "what": "cue", "name": "whoosh", "set": "trip", "at": "origin", "opt": { "gain": 0.3, "dur": 5, "pitch": 1.1 }, "note": "back out" },
+    { "t": 71.21, "on": "panel", "what": "line", "line": "seats.go" },
     { "t": 71.21, "on": "panel", "what": "line", "line": "seats.credits" }
   ]
 }

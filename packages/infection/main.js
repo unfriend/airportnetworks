@@ -1555,6 +1555,7 @@ varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2
  },anchors,labels,cam:{default:[0,0,3.6,0,0,0]}});
 });
 SETS.globe.prep=ms=>{const m=MODELS.prep('globe',ms);return PLANET.prep(ms)&&m&&FX.prep();};
+SETS.globe.even=['globe_day'];
 SETS.globe.world={unit:WORLD.R,at:WORLD.C,lw:[9,9,5.4,4.9]};
 SETS.fog=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('fog');if(late())yield;const f=FX.of(set);if(late())yield;const L=TRIP.level(set,SETS.fog.world);if(late())yield;const G=L.g;if(late())yield;const D=Math.PI/180;if(late())yield;const v1=x=>({value:x});if(late())yield;const v3=(x=0,y=0,z=0)=>({value:new THREE.Vector3(x,y,z)});if(late())yield;const v4=(x=0,y=0,z=0,w=0)=>({value:new THREE.Vector4(x,y,z,w)});if(late())yield;const rnd=K.rng?K.rng(11):Math.random;if(late())yield;
@@ -3234,18 +3235,17 @@ function lookMore(o,xr){if(!xr&&APP.mode==='explore')o.back*=TRIP.room.k;}
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 //#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-//#use narrowOf anchorOf API f2 word listOf inkCol swCol
+//#use DEF_MORE~2 C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use FIT~2 narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-//#use FIT~2 panelHTML
-const DEF_MORE={},LIN=new Set(['trip_at','globe_day']),LOG=new Set();
+//#use storyHTML
 const FACTS=INF_DATA.facts;
-function storyHTML(){
+function panelSays(){
  const F=FACTS;
- return panelHTML({
+ return{
  amber:['title.follow','wave.ring','arrive.you','breath.in','inside.spot','carpet.race','door.carried','ride.eight','copy.hubs','out.ring','cut.last'],
  values:{
  'wave.net':[num(F.airports),num(F.routes)],
@@ -3258,7 +3258,7 @@ function storyHTML(){
  'copy.credits':[num(F.partners||0)],
  'cut.time':[F.later],
  },
- });
+ };
 }
 function buildStory(){
 //#use panelWrite

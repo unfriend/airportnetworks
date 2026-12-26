@@ -1004,6 +1004,21 @@ function label(set, at, html, tIn, tOut, cls) {
 // language, its code, pressed for the one on show (a click: setLang, storyPanel's listener)
 const langSwitch = () => (LANGS.length < 2 ? '' : `<div class="seg" data-lang role="group" aria-label="Language" style="float:right;margin:2px 0 6px 10px">${LANGS.map(l =>
   `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${l === LANG}">${l.toUpperCase()}</button>`).join('')}</div>`);
+//#part storyHTML
+// (26 December 2026) each chapter's panel text straight from the script (src/script.mjs, tools/story/README.md): a story that lays its panel out itself writes a storyHTML() of its own instead. Its lines are
+// those the timeline times, in the order text.json has them: <chapter>.title the heading (an h1 in the first chapter), <chapter>.go the button into explore mode, <chapter>.lede and <chapter>.credits with a look
+// of their own (the first sentence under the heading; small print), any other a paragraph; what the voice says with a line is <chapter>.<line>.say (none: it is silent), and a line without words of its own is
+// there for the voice alone. And what a story may state, function panelSays() { return { ... }; }: amber: ['<chapter>.<line>', ...] the lines that stand out, one a chapter; values: { '<chapter>.<line>':
+// [first, second] } the numbers for {0}, {1} in a line's words; head: HTML before the first line (a style of the story's own)
+function storyHTML() {
+  const o = typeof panelSays === 'function' ? panelSays() : {}, own = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), keys = Object.keys(TEXT.strings).filter(k => timed.has(k));
+  const line = (k, name, first) => {
+    const words = T(k, ...((o.values || {})[k] || [])), at = ` data-line="${k}" data-say="${own(k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : ''}"`, tag = name === 'title' ? (first ? 'h1' : 'h2') : words ? 'p' : 'span';
+    const look = name === 'lede' || name === 'credits' ? name : (o.amber || []).includes(k) ? 'amber' : '';
+    return `<${tag}${look ? ` class="${look}"` : ''}${at}>${name === 'go' ? `<button class="btn primary" id="btnGoExplore" type="button">${words}</button>` : words}</${tag}>`;
+  };
+  return Object.fromEntries(TIMELINE.chapters.map((c, i) => [c.key, (i ? '' : o.head || '') + keys.filter(k => k.startsWith(c.key + '.')).map(k => line(k, k.slice(c.key.length + 1), !i)).join('')]));
+}
 //#part storyPanel
 // (T1) the story panel written from the story's words: storyHTML() (the story's own function: one chapter's panel text a
 // key, in the language on show) as a section a chapter in CH's order, the language switch above them, and each chapter's
@@ -1072,18 +1087,6 @@ function setLang(l, keep = true) {
 // (the film layer) what each set says of its own views: SETS.<name>.fit, their shift clear of the side panel (FIT), and SETS.<name>.narrow, how much further back they stand on a phone held upright
 const setSays = p => Object.fromEntries(SET_ORDER.filter(k => SETS[k][p]).map(k => [k, SETS[k][p]]));
 const FIT = setSays('fit'), NARROW = setSays('narrow');
-//#part panelHTML
-// (the film layer) the story panel from the script alone: every line src/script.mjs gives a chapter, in its order, each with what the voice says beside it (data-say) and its name (data-line: its
-// line event in timeline.json says when it comes in). title is the chapter's heading, lede and credits have a look of their own, the others are paragraphs.
-//   function storyHTML() { return panelHTML({ amber: ['crowd.many'], values: { 'crowd.many': [num(F.many)] } }); }
-// amber: the lines that stand out, one a chapter; values: the numbers for {0}, {1} in a line's words. What it gives is a string a chapter, so a story may add to one
-function panelHTML(o = {}) {
-  const amber = o.amber || [], values = o.values || {}, timed = new Set(TIMELINE.ev.filter(e => e.what === 'line').map(e => e.line)), names = Object.keys(TEXT.strings).filter(k => timed.has(k)), out = {};
-  const line = (k, first) => {
-    const n = k.slice(k.indexOf('.') + 1), tag = n === 'title' ? (first ? 'h1' : 'h2') : 'p', cls = n === 'lede' || n === 'credits' ? n : amber.includes(k) ? 'amber' : '';
-    const say = Object.prototype.hasOwnProperty.call(TEXT.strings, k + '.say') ? T(k + '.say').replace(/"/g, '&quot;') : '';
-    return `<${tag}${cls ? ` class="${cls}"` : ''} data-line="${k}" data-say="${say}">${T(k, ...(values[k] || []))}</${tag}>`;
-  };
-  CH.forEach((c, i) => { out[c.key] = names.filter(k => k.startsWith(c.key + '.')).map(k => line(k, !i)).join(''); });
-  return out;
-}
+//#part DEF_MORE~2
+// (the film layer) the params that run at an even pace, not eased (LIN): the way of the view, and those a set names itself, SETS.<name>.even = ['<set>_day']
+const DEF_MORE = {}, LIN = new Set(['trip_at', ...Object.values(SETS).flatMap(s => s.even || [])]), LOG = new Set();

@@ -424,7 +424,8 @@ const frameLow = (vn, ke) => { const lo = lowOf(X.scene, vn); EXV[10] += (lo[0] 
 // frameFloor(S) (passthrough: the story's own floor hidden).
 // And what a story may state, read with typeof where it is called (tools/engine/SPEC.md, "The openings in frame and init"):
 // frameView(v, dt, xr), the view this frame is drawn from, given the story's camera or explore mode's orbit (never written);
-// frameSets(at, S, t, dt, xr), its own work round the sets' update: 'before' it, 'after' it once every set is in its place;
+// frameSets(at, S, t, dt, xr), its own work round the sets' update: 'before' it, 'after' it once every set is in its place
+// (without one, a story with a way, const TRIP = wayPath(...), has its sets shown by it: TRIP.drive);
 // frameDraw(S, t, dt, xr), the picture drawn its own way (a lens), true when it drew it: a headset is always drawn straight,
 // whatever it says; and PAGECARD, the film's page card (the part pageCard), fitted once the page has its words
 function frame(now, xrFrame) {
@@ -477,7 +478,7 @@ function frame(now, xrFrame) {
   K.U.uTime.value = tSet;
   GL.camera.updateMatrixWorld();
   updateLight(xr);
-  if (typeof frameSets === 'function') frameSets('before', S, tSet, dt, xr);
+  if (typeof frameSets === 'function') frameSets('before', S, tSet, dt, xr); else if (typeof TRIP === 'object' && typeof TRIP.drive === 'function') TRIP.drive(S);
   updateSets(S, tSet, dt, APP.mode === 'story');
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
   if (typeof frameSets === 'function') frameSets('after', S, tSet, dt, xr);

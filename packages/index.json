@@ -1398,8 +1398,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "331b5743d051385f",
-      "bytes": 18461609,
+      "fp": "f7eecef2e06e598a",
+      "bytes": 18461569,
       "files": {
         "audio/narration.mp3": "b04d5e4078ad9a18",
         "data/carpet.bin": "ef4bfde04618127b",
@@ -1437,7 +1437,7 @@
         "data/planet/sky1024-5.avif": "c59fa3073660a068",
         "data/virus.bin": "fb8c28eb2b8b4c14",
         "icon.png": "39a7a5b6bf11048d",
-        "main.js": "47c630ee565f4881",
+        "main.js": "856b7b31b038a795",
         "minis.js": "eb53a0d16fa357a9",
         "story.json": "0bab5706ec4b9684"
       }
@@ -1829,12 +1829,12 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "4a326280c49c023d",
-      "bytes": 3929801,
+      "fp": "2f76221f30205422",
+      "bytes": 3929760,
       "files": {
         "audio/narration.mp3": "679caad889abf9c4",
         "icon.png": "68e69b8deb37e714",
-        "main.js": "4eabfe24c8bbb28a",
+        "main.js": "1860da56d3150da7",
         "minis.js": "46924d4d25fa25bc",
         "story.json": "168a0dbc5362a64a"
       }
@@ -1928,11 +1928,11 @@
       "earlier": true,
       "needs": 407,
       "engine": 1,
-      "fp": "08b16bcbe66b8831",
-      "bytes": 543781,
+      "fp": "7ad2ac9fc680baf9",
+      "bytes": 543452,
       "files": {
         "data/blood.bin": "f3925a6f9691b2c3",
-        "main.js": "32a18d07e65eab22",
+        "main.js": "568781f33fed45e6",
         "story.json": "11b81e5f8a390a28"
       }
     },

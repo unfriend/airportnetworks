@@ -22,20 +22,18 @@ const WAY=({CELL,SITE,down})=>[
 const TEMPO=[[22.6,'slow'],[62.56,'']];
 const STOPS={"cell":10.78,"crowd":31.87,"seats":54.45};
 const MARK={"dive":17.87,"bench":39.1,"open":42,"full":61.96};
-const STARTER_FILM_DATA=(()=>{
+const FACTS=(()=>{
  const across=7.82;
  const gram=29e-12,litre=90e-15;
  const weight=64500,mole=6.022e23,sheet=100;
  const many=gram/weight*mole,room=litre*1e24/many;
- return{facts:{across,row:Math.round(sheet/across),millions:10*Math.round(many/1e7),seats:4,room:Math.round(room),apart:Math.cbrt(room)}};
+ return{across,row:Math.round(sheet/across),millions:10*Math.round(many/1e7),seats:4,room:Math.round(room),apart:Math.cbrt(room)};
 })();
 const CELL=[0,0,0],SITE=[0,1.23e-6,2.7e-6];
 const TRIP=wayPath(WAY({CELL,SITE,down:wayPath.ground}),{far:40});
 const FX=fxLight({cuts:FXMELT});
 const RULER=wayRuler(TRIP,{marks:[['paper',1e-4],['cell',7.82e-6],['bug',1e-6],['virus',1.2e-7],['globin',6.4e-9],['haem',1.4e-9]],tempo:TEMPO,top:-3,bot:-9});
-SETS.trip=inSlices(function*(K){return RULER.set(K);});
-SETS.trip.prep=ms=>RULER.prep(ms)&&FX.prep(ms);
-SETS.trip.fit=RULER.fit;
+SETS.trip=RULER.set;
 SETS.cell=inSlices(function*(K){
  const{THREE}=K;if(late())yield;const set=K.newSet('cell');if(late())yield;const L=TRIP.level(set,SETS.cell.world);if(late())yield;const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};if(late())yield;
  FX.of(set).gain(1,1,1).fog(5,.12);if(late())yield;
@@ -50,7 +48,7 @@ SETS.cell=inSlices(function*(K){
  mood:{top:'#1a1420',low:'#0c080b',pool:'#5a3a34',size:1.1},
  params:{cell_a:1},
  update(S){if(!L.put(S))return;full.value=S.globin_o2/4;others.value=L.win(9,9,-6.2,-6.6);rest.visible=others.value>0;},
- anchors:N.anchors,labels:N.labels,cam:{default:[0,0,3.6,0,0,0]},controls:[],explore(){return{};},
+ anchors:N.anchors,labels:N.labels,
  });
 });
 SETS.cell.world={unit:1e-6,at:CELL,lw:[9,9,-7.7,-7.9]};
@@ -89,13 +87,13 @@ SETS.globin=inSlices(function*(K){
  }
  dots.geometry.attributes.iPos.needsUpdate=true;
  },
- anchors:names.anchors,labels:names.labels,cam:{default:[0,0,3.6,0,0,0]},controls:[],explore(){return{};},
+ anchors:names.anchors,labels:names.labels,
  });
 });
 SETS.globin.world={unit:1e-9,at:SITE,lw:[-6.5,-6.8,-12,-12]};
 SETS.globin.prep=ms=>MODELS.prep('blood',ms);
-const TIMELINE={"v":1,"chapters":[{"key":"cell","name":"The ferry","a":0,"b":21},{"key":"crowd","name":"Packed full","a":21,"b":38.5},{"key":"seats","name":"Four seats","a":38.5,"b":73}],"start":{"trip_at":0,"globin_open":0,"globin_o2":0},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0,"on":"trip_at","what":"ramp","dur":73,"from":0,"to":73,"note":"the way itself: story seconds, at an even pace"},{"t":0.3,"on":"panel","what":"line","line":"cell.title"},{"t":0.3,"on":"panel","what":"line","line":"cell.lede"},{"t":1.2,"on":"panel","what":"line","line":"cell.credits"},{"t":1.4,"on":"panel","what":"line","line":"cell.hero"},{"t":8.78,"on":"panel","what":"line","line":"cell.ferry"},{"t":15.87,"on":"panel","what":"line","line":"cell.in"},{"t":17.87,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.3,"dur":5,"pitch":0.9},"note":"down into the cell"},{"t":21.3,"on":"panel","what":"line","line":"crowd.title"},{"t":22.4,"on":"panel","what":"line","line":"crowd.full"},{"t":29.87,"on":"panel","what":"line","line":"crowd.many"},{"t":38.8,"on":"panel","what":"line","line":"seats.title"},{"t":39.9,"on":"panel","what":"line","line":"seats.iron"},{"t":42,"on":"globin_open","what":"ramp","dur":2.6,"from":0,"to":1},{"t":42,"on":"sound","what":"cue","name":"rise","set":"trip","at":"origin","opt":{"gain":0.16},"note":"the body clears"},{"t":49.95,"on":"panel","what":"line","line":"seats.first"},{"t":49.95,"on":"globin_o2","what":"ramp","dur":3.6,"from":0,"to":1},{"t":53.45,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3},"note":"the first seat"},{"t":57.21,"on":"globin_o2","what":"ramp","dur":0.7,"from":1,"to":2,"note":"two"},{"t":57.81,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3,"pitch":1.12},"note":"the second"},{"t":57.96,"on":"globin_o2","what":"ramp","dur":0.5,"from":2,"to":3,"note":"three"},{"t":58.36,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3,"pitch":1.26},"note":"the third"},{"t":58.55,"on":"globin_o2","what":"ramp","dur":0.6,"from":3,"to":4,"note":"four"},{"t":59.05,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1.5},"note":"the fourth"},{"t":59.96,"on":"panel","what":"line","line":"seats.full"},{"t":62.36,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.3,"dur":5,"pitch":1.1},"note":"back out"},{"t":71.21,"on":"panel","what":"line","line":"seats.credits"}],"fp":"c4c2dc43","narration":{"sync":[[0,0],[80.3,73]],"ends":{}}};
-const TEXT={"langs":["en"],"strings":{"ch.cell":{"en":"The ferry"},"ch.crowd":{"en":"Packed full"},"ch.seats":{"en":"Four seats"},"cell.title":{"en":"Four seats for oxygen"},"cell.lede":{"en":"What a red blood cell is full of"},"cell.hero":{"en":"A red blood cell, <b>{0}</b> micrometres across. {1} in a row are as wide as a sheet of paper is thick."},"cell.hero.say":{"en":"This is a red blood cell. Put thirteen of them side by side, and they are just as wide as a sheet of paper is thick."},"cell.ferry":{"en":"It is a <b>ferry</b>, and its passengers are oxygen."},"cell.ferry.say":{"en":"Think of it as a ferry. Its passengers are oxygen. And about once a minute, it sails right round your body."},"cell.in":{"en":"So where do they <b>sit</b>?"},"cell.in.say":{"en":"But where do the passengers sit? Let's go in, and have a look."},"cell.credits":{"en":"The cell's shape: Evans and Fung 1972. Haemoglobin: Protein Data Bank 2DN1. Colours are for telling apart."},"crowd.title":{"en":"Packed with one protein"},"crowd.full":{"en":"Under its skin there is hardly anything but one protein, <b>haemoglobin</b>."},"crowd.full.say":{"en":"Under its thin skin, the cell is packed with one single protein. Haemoglobin. That is what makes your blood red."},"crowd.many":{"en":"About <b>{0} million</b> in this one cell, some {1} nanometres from one to the next."},"crowd.many.say":{"en":"There are about two hundred and seventy million of them in here, shoulder to shoulder. And each of them is a bench, with four seats."},"seats.title":{"en":"A bench with four seats"},"seats.iron":{"en":"In each seat sits one atom of <b>iron</b>. The oxygen holds on to it."},"seats.iron.say":{"en":"Here is one of those benches. Look right through it, and there are the seats. In the middle of each one sits a single atom of iron. That's what the oxygen holds on to."},"seats.first":{"en":"The first one finds it hard. Then the others get in <b>more easily</b>."},"seats.first.say":{"en":"The first passenger finds it hard to get in. But once it sits, the whole bench shifts a little. And now the others get in more easily. Two. Three. Four."},"seats.full":{"en":"{0} million benches, {1} seats each: about <b>a billion</b> oxygens in one cell. Full, it turns bright red."},"seats.full.say":{"en":"Two hundred and seventy million benches, with four seats each. That's about a billion passengers, on one small ferry. And with every seat taken, the whole cell turns a brighter red."},"seats.credits":{"en":"The molecule is drawn full all along; in life its shape shifts as the seats fill, and all of this is over in a blink."},"ch.explore":{"en":"Explore"},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"From a red blood cell down to one of its proteins."},"tab.way":{"en":"The way"},"ctl.cell":{"en":"The cell"},"ctl.crowd":{"en":"The crowd"},"ctl.seats":{"en":"Four seats"},"x.way":{"en":"Along the way"},"x.wide":{"en":"{0} across"},"x.way.page":{"en":"Zoom with the wheel, or pick a place. Drag to look around."},"x.way.xr":{"en":"Zoom with the right stick, or press a place."},"x.o2":{"en":"Seats taken"},"x.of":{"en":"{0} of {1}"},"x.o2.note":{"en":"Empty the seats, then go back to the cell: it turns dark, as blood does on its way back to the lungs."},"mark.paper":{"en":"a sheet of paper"},"mark.cell":{"en":"a red blood cell"},"mark.bug":{"en":"a bacterium"},"mark.virus":{"en":"a flu virus"},"mark.globin":{"en":"haemoglobin"},"mark.haem":{"en":"one seat"},"pace.slow":{"en":"far slower than life"},"lbl.cell":{"en":"Red blood cell"},"lbl.globin":{"en":"Haemoglobin"},"lbl.globin.is":{"en":"one protein, four parts"},"lbl.haem":{"en":"A seat"},"lbl.haem.is":{"en":"a haem, iron in its middle"}}};
+const TIMELINE={"v":1,"chapters":[{"key":"cell","name":"The ferry","a":0,"b":21},{"key":"crowd","name":"Packed full","a":21,"b":38.5},{"key":"seats","name":"Four seats","a":38.5,"b":73}],"start":{"trip_at":0,"globin_open":0,"globin_o2":0},"ev":[{"t":0,"on":"camera","what":"cam","set":"trip","view":"default"},{"t":0,"on":"trip_at","what":"ramp","dur":73,"from":0,"to":73,"note":"the way itself: story seconds, at an even pace"},{"t":0.3,"on":"panel","what":"line","line":"cell.title"},{"t":0.3,"on":"panel","what":"line","line":"cell.lede"},{"t":1.2,"on":"panel","what":"line","line":"cell.credits"},{"t":1.4,"on":"panel","what":"line","line":"cell.hero"},{"t":8.78,"on":"panel","what":"line","line":"cell.ferry"},{"t":15.87,"on":"panel","what":"line","line":"cell.in"},{"t":17.87,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.3,"dur":5,"pitch":0.9},"note":"down into the cell"},{"t":21.3,"on":"panel","what":"line","line":"crowd.title"},{"t":22.4,"on":"panel","what":"line","line":"crowd.full"},{"t":29.87,"on":"panel","what":"line","line":"crowd.many"},{"t":38.8,"on":"panel","what":"line","line":"seats.title"},{"t":39.9,"on":"panel","what":"line","line":"seats.iron"},{"t":42,"on":"globin_open","what":"ramp","dur":2.6,"from":0,"to":1},{"t":42,"on":"sound","what":"cue","name":"rise","set":"trip","at":"origin","opt":{"gain":0.16},"note":"the body clears"},{"t":49.95,"on":"panel","what":"line","line":"seats.first"},{"t":49.95,"on":"globin_o2","what":"ramp","dur":3.6,"from":0,"to":1},{"t":53.45,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3},"note":"the first seat"},{"t":57.21,"on":"globin_o2","what":"ramp","dur":0.7,"from":1,"to":2,"note":"two"},{"t":57.81,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3,"pitch":1.12},"note":"the second"},{"t":57.96,"on":"globin_o2","what":"ramp","dur":0.5,"from":2,"to":3,"note":"three"},{"t":58.36,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.3,"pitch":1.26},"note":"the third"},{"t":58.55,"on":"globin_o2","what":"ramp","dur":0.6,"from":3,"to":4,"note":"four"},{"t":59.05,"on":"sound","what":"cue","name":"snap","set":"trip","at":"origin","opt":{"gain":0.34,"pitch":1.5},"note":"the fourth"},{"t":59.96,"on":"panel","what":"line","line":"seats.full"},{"t":62.36,"on":"sound","what":"cue","name":"whoosh","set":"trip","at":"origin","opt":{"gain":0.3,"dur":5,"pitch":1.1},"note":"back out"},{"t":71.21,"on":"panel","what":"line","line":"seats.go"},{"t":71.21,"on":"panel","what":"line","line":"seats.credits"}],"fp":"5648a509","narration":{"sync":[[0,0],[80.3,73]],"ends":{}}};
+const TEXT={"langs":["en"],"strings":{"ch.cell":{"en":"The ferry"},"ch.crowd":{"en":"Packed full"},"ch.seats":{"en":"Four seats"},"cell.title":{"en":"Four seats for oxygen"},"cell.lede":{"en":"What a red blood cell is full of"},"cell.hero":{"en":"A red blood cell, <b>{0}</b> micrometres across. {1} in a row are as wide as a sheet of paper is thick."},"cell.hero.say":{"en":"This is a red blood cell. Put thirteen of them side by side, and they are just as wide as a sheet of paper is thick."},"cell.ferry":{"en":"It is a <b>ferry</b>, and its passengers are oxygen."},"cell.ferry.say":{"en":"Think of it as a ferry. Its passengers are oxygen. And about once a minute, it sails right round your body."},"cell.in":{"en":"So where do they <b>sit</b>?"},"cell.in.say":{"en":"But where do the passengers sit? Let's go in, and have a look."},"cell.credits":{"en":"The cell's shape: Evans and Fung 1972. Haemoglobin: Protein Data Bank 2DN1. Colours are for telling apart."},"crowd.title":{"en":"Packed with one protein"},"crowd.full":{"en":"Under its skin there is hardly anything but one protein, <b>haemoglobin</b>."},"crowd.full.say":{"en":"Under its thin skin, the cell is packed with one single protein. Haemoglobin. That is what makes your blood red."},"crowd.many":{"en":"About <b>{0} million</b> in this one cell, some {1} nanometres from one to the next."},"crowd.many.say":{"en":"There are about two hundred and seventy million of them in here, shoulder to shoulder. And each of them is a bench, with four seats."},"seats.title":{"en":"A bench with four seats"},"seats.iron":{"en":"In each seat sits one atom of <b>iron</b>. The oxygen holds on to it."},"seats.iron.say":{"en":"Here is one of those benches. Look right through it, and there are the seats. In the middle of each one sits a single atom of iron. That's what the oxygen holds on to."},"seats.first":{"en":"The first one finds it hard. Then the others get in <b>more easily</b>."},"seats.first.say":{"en":"The first passenger finds it hard to get in. But once it sits, the whole bench shifts a little. And now the others get in more easily. Two. Three. Four."},"seats.full":{"en":"{0} million benches, {1} seats each: about <b>a billion</b> oxygens in one cell. Full, it turns bright red."},"seats.full.say":{"en":"Two hundred and seventy million benches, with four seats each. That's about a billion passengers, on one small ferry. And with every seat taken, the whole cell turns a brighter red."},"seats.go":{"en":"Try it yourself"},"seats.credits":{"en":"The molecule is drawn full all along; in life its shape shifts as the seats fill, and all of this is over in a blink."},"ch.explore":{"en":"Explore"},"scene.trip":{"en":"The way"},"scene.trip.about":{"en":"From a red blood cell down to one of its proteins."},"tab.way":{"en":"The way"},"ctl.cell":{"en":"The cell"},"ctl.crowd":{"en":"The crowd"},"ctl.seats":{"en":"Four seats"},"x.way":{"en":"Along the way"},"x.wide":{"en":"{0} across"},"x.way.page":{"en":"Zoom with the wheel, or pick a place. Drag to look around."},"x.way.xr":{"en":"Zoom with the right stick, or press a place."},"x.o2":{"en":"Seats taken"},"x.of":{"en":"{0} of {1}"},"x.o2.note":{"en":"Empty the seats, then go back to the cell: it turns dark, as blood does on its way back to the lungs."},"mark.paper":{"en":"a sheet of paper"},"mark.cell":{"en":"a red blood cell"},"mark.bug":{"en":"a bacterium"},"mark.virus":{"en":"a flu virus"},"mark.globin":{"en":"haemoglobin"},"mark.haem":{"en":"one seat"},"pace.slow":{"en":"far slower than life"},"lbl.cell":{"en":"Red blood cell"},"lbl.globin":{"en":"Haemoglobin"},"lbl.globin.is":{"en":"one protein, four parts"},"lbl.haem":{"en":"A seat"},"lbl.haem.is":{"en":"a haem, iron in its middle"}}};
 const SET_ORDER=['trip','cell','globin'];
 const SETS_END=true;
 //#from e2_scene
@@ -107,22 +105,17 @@ const SETS_END=true;
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 //#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-//#use narrowOf anchorOf API f2 word listOf inkCol swCol
+//#use DEF_MORE~2 C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use FIT~2 narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-//#use FIT~2 panelHTML
-const DEF_MORE={},LIN=new Set(['trip_at']),LOG=new Set();
-const FACTS=STARTER_FILM_DATA.facts;
-function storyHTML(){
- const F=FACTS;
- return panelHTML({
+//#use storyHTML
+const panelSays=()=>({
  amber:['cell.in','crowd.many','seats.full'],
- values:{'cell.hero':[F.across.toFixed(1),F.row],'crowd.many':[F.millions,F.apart.toFixed(0)],'seats.full':[F.millions,F.seats]},
- });
-}
+ values:{'cell.hero':[FACTS.across.toFixed(1),FACTS.row],'crowd.many':[FACTS.millions,FACTS.apart.toFixed(0)],'seats.full':[FACTS.millions,FACTS.seats]},
+});
 function buildStory(){
 //#use panelWrite
 //#use cam storyRun
@@ -130,11 +123,10 @@ function buildStory(){
 //#from e4_explore
 const SCENES=[['trip',T('scene.trip'),T('scene.trip.about')]];
 const TABS=[['way',T('tab.way')]];
-const HAND=wayHand({label:T('x.way'),more(S,dt){PX.o2+=(X.o2-PX.o2)*(1-Math.exp(-3*dt));S.globin_o2=PX.o2;}});
-const PX={o2:0};
+const HAND=wayHand({label:T('x.way')});
 const XDEF={
  way:{first:STOPS.seats,kind:'num',num:HAND.num,set:HAND.set},
- o2:{first:4,kind:'num',num:{label:T('x.o2'),min:0,max:4,step:1,text:v=>T('x.of',v,FACTS.seats)}},
+ o2:{first:4,kind:'num',num:{label:T('x.o2'),min:0,max:4,step:1,text:v=>T('x.of',v,FACTS.seats)},param:'globin_o2'},
 };
 const COLLAB_V=1;
 const PANES={

@@ -182,6 +182,7 @@ export const STATED = {
   loadAlso: 'a function (at, ms): the story\'s own work at five places of the film\'s load: at \'files\', the data files just asked for (true: enough for this turn), \'light\', while the load waits for the light, with ms to spare, \'labels\', the labels made, \'explore\', explore mode made, \'gone\', the story left before or after its load (loadFilm; unstated: nothing)',
   TWIN_JOBS: 'a list of lists of sets, [[\'fx\'], [\'net\', \'mac\'], ...]: what each twin works out in a headset, the most wanted first (loadFilm; unstated: the light, then every set that says SETS.<name>.heavy, one a twin)',
   lookMore: 'a function (o, xr): changes what the frame tells the story\'s light, once a frame before it is mixed: o as FX.frame takes it, back (how much further off than the view was made for one stands) among it (lookFrame, the part LOOK; unstated: nothing)',
+  panelSays: 'a function: { amber, values, head }, which lines of the panel stand out, the numbers in their words, HTML before the first line (storyHTML, the panel from the script\'s lines; unstated: none)',
   labelEnd: 'a function: px, where something stands at the window\'s right that no label on the page may lie over; such a label stands to the left of its point (placeLabels; unstated: nothing there; the film layer\'s part labelEnd: the ladder of sizes)',
   DATA_FILES: 'a list of names: the files data/<name>.bin in the order they are asked for (loadFilm; unstated: every one the package\'s index names)',
   PAGECARD: 'an object, const PAGECARD = pageCard({ back, ... }) in engine/e2_scene.js: the film\'s page card (init: look(); frame: fit(t, xr); applyTheme: back; unstated: the shell\'s own card and colours)',
@@ -213,7 +214,9 @@ export const TODO = {
 const OVARY_LOAD = 'its load is another design (sets/calm.js): one program asked for at a time, a file reader that answers questions (AWAY.clerk), its scenes drawn with their own buffers';
 const DIVE_LOAD = 'its load is the one the film layer\'s and the living ovary\'s grew out of, with its own order of programs and levels: not taken over yet';
 const SOIL_LIGHT = 'its light is a sky with a sun, which every hour and scale of its one world shares, not a studio\'s picture: its own mesh (crumbs of earth, half precision), moods and frame in sets/look.js, on fxMakers and FXMELT';
-export const OWN = { e1_head: { 'soil3d:fxLight': SOIL_LIGHT }, e2_scene: {}, e5_xr: {}, e6_panels: {}, e7_app: { 'ovary3d:init': OVARY_LOAD,
+const OLD_LIGHT = 'its light is of before the film layer (LOOK by moods of its own, the frame\'s share of it in lookFrame): not taken over';
+export const OWN = { e1_head: { 'soil3d:fxLight': SOIL_LIGHT }, e2_scene: { 'ovary3d:lookStage': OLD_LIGHT,
+  ...Object.fromEntries(['cdk5live', 'endo3d', 'micro3d', 'mutation3d', 'ovary3d', 'pass3d', 'pet3d', 'ppicell3d', 'qubits3d', 'topo3d'].flatMap(k => ['LOOK', 'lookFrame'].map(n => [k + ':' + n, OLD_LIGHT]))) }, e5_xr: {}, e6_panels: {}, e7_app: { 'ovary3d:init': OVARY_LOAD,
   ...Object.fromEntries(['loadPaced', 'loadBeat', 'loadNext', 'loadStep', 'loadSay', 'sendFind', 'sendAsk', 'sendDraw', 'sendPicture', 'init'].map(n => ['dive3:' + n, DIVE_LOAD])) } };
 // a variant part's contract: { 'area:part': ['name the story must declare', ...] }; --check fails on a story that takes the
 // variant (//#use) and does not declare each name at the top of that area's text

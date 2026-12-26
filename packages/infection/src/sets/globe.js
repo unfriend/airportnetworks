@@ -438,4 +438,5 @@ varying vec3 vS; void main() { float a = 0.75 * vS.z * uA * exp(-vS.y * vS.y * 2
     }, anchors, labels, cam: { default: [0, 0, 3.6, 0, 0, 0] } });
 };
 SETS.globe.prep = ms => { const m = MODELS.prep('globe', ms); return PLANET.prep(ms) && m && FX.prep(); };
+SETS.globe.even = ['globe_day'];   // (the outbreak's day runs at an even pace, not eased)
 SETS.globe.world = { unit: WORLD.R, at: WORLD.C, lw: [9, 9, 5.4, 4.9] };

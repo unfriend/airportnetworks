@@ -193,15 +193,16 @@ export function LOOK(differs) {
   };
   // ---- what the story names in words, against what it has (tools/engine/names.mjs: wrong)
   const names = () => {
-    const V = {}, C = {};
+    const V = {}, C = {}, A = {};
     for (const k of order()) {
+      A[k] = GL.sets[k].point ? null : Object.keys(GL.sets[k].anchors || {});   // (its places; a set that finds one by itself, point(at), has any)
       V[k] = Object.keys(GL.sets[k].cam || {});
       const L = [...(GL.sets[k].controls || [])];
       if (has(() => ctlsOf)) for (const c of ctlsOf(k) || []) if (!L.some(x => x.key === c.key)) L.push(c);
       if (has(() => OWN_CTL) && OWN_CTL[k]) for (const c of OWN_CTL[k]) if (!L.some(x => x.key === c.key)) L.push(c);
       C[k] = L.map(c => [c.key, (c.options || []).map(o => String(Array.isArray(o) ? o[0] : o))]);
     }
-    return { V, C, params: has(() => DEF) ? Object.keys(DEF) : null, view: has(() => VIEW_KEY) ? VIEW_KEY : {} };
+    return { V, C, A, params: has(() => DEF) ? Object.keys(DEF) : null, view: has(() => VIEW_KEY) ? VIEW_KEY : {} };
   };
   // (the moments of the story worth comparing: up to n, each chapter's middle and each set's, spread over the story)
   const moments = (n, end) => {

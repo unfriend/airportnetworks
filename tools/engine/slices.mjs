@@ -96,7 +96,9 @@ export function slices(text, { helpers = HELPERS, any = false, loops = false, ma
     }
     // (SETS.<name> = K => { ... }: the same; written in any other way a set would be built in one go, and nobody would know)
     if (!d && is(i, 'SETS') && is(i + 1, '.') && T[i + 2] && is(i + 3, '=') && !is(i + 4, '=')) {
-      if (!is(i + 5, '=>') || !is(i + 6, '{')) throw new Error('slices: SETS.' + T[i + 2].v + ' is neither function (K) { ... } nor K => { ... }: it would not be cut');
+      // (a ruler, SETS.trip = RULER.set or wayRuler(..).set: made by the layer's own part, which has nothing here to cut)
+      { const e = is(i + 5, '(') ? over(i + 5) : i + 5; if (T[i + 4].k === 'id' && is(e, '.') && T[e + 1] && T[e + 1].v === 'set' && is(e + 2, ';')) { i = e + 1; continue; } }
+      if (!is(i + 5, '=>') || !is(i + 6, '{')) throw new Error('slices: SETS.' + T[i + 2].v + ' is neither function (K) { ... } nor K => { ... } nor a ruler\'s .set: it would not be cut');
       put(T[i + 4].at, 'inSlices(function*('); swap(i + 5, i + 5, ')'); own = loops; const e = list(i + 7, 0); own = false; put(end(e), ')'); i = e; continue;
     }
     d += deep(i);

@@ -101,8 +101,8 @@ export function storyFaults(d, text, sets) {
   // (a legend's line named by a string: legendHTML writes its data-line from an item's third element, so a quoted word
   // last in a [colour, words, at] item inside legendHTML(...) is a line as the text's own data-line is; a legend given no
   // items written out, a list made elsewhere, counts as a line made by ${...})
-  // (and a story whose panel is the script's own lines, the film layer's panelHTML: every one it has the words of)
-  let made = /data-line="[^"]*\$\{/.test(T) || /^\/\/#use (?:.* )?panelHTML(?= |$)/m.test(T);
+  // (and the part storyHTML writes every line the words have, src/text.json's keys: a line without words is none)
+  let made = /data-line="[^"]*\$\{/.test(T) || /^\/\/#use .*(?<![\w$-])storyHTML(?![\w$~])/m.test(T);
   for (const m of T.matchAll(/legendHTML\(/g)) {
     let i = m.index + m[0].length, d = 1;
     for (; i < T.length && d; i++) d += T[i] === '(' ? 1 : T[i] === ')' ? -1 : 0;

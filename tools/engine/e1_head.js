@@ -4609,11 +4609,12 @@ gl_FragColor = uAR > 0.5 ? vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - vBake.x) * k * vOn)
 //   o: { soft: how many seconds the way is evened out over (1), steps: with how many poses to either side (32; with fewer its speed changes in steps, which a headset shows), far: how many view units more than its near a level is still seen (0),
 //        jump: { at, by }: from story second at on, everything stands by further (a place far off becomes another in one frame), not: (level, pose) => true where a level is not there }
 //   TRIP.pose(at)          { f: what is looked at (float64), h: the same without the jump, lw: log10 of a view unit in metres, w: that, q: the turn }; one object, kept (TRIP.last)
-//   TRIP.level(set, L)     a level: { unit: metres a unit of its own, at: its origin (metres), q: its turn, lw: [a, b, c, d]: it comes in as a view unit falls from 10^a to 10^b and goes from
+//   TRIP.level(set, L)     (also gives the set what every level's would write alike, unless it writes its own: params, anchors, labels, controls, explore, the view default, update) a level: { unit: metres a unit of its own, at: its origin (metres), q: its turn, lw: [a, b, c, d]: it comes in as a view unit falls from 10^a to 10^b and goes from
 //                          10^c to 10^d, near: how close the focus must be (metres), when: [[from, to, comes in over, goes over], ...] (story seconds), first: { at, to }: it stands elsewhere until then,
 //                          away, both: beyond the jump always, or on both sides, late: how much later it is drawn }. Gives { g: the group to hang things in, in the level's own units; put(S): lays it for this
 //                          moment, true where it shows; k: view units a unit of its own now; w, lw; win(a, b, c, d): a part's own share; eye(out), focus(out): in its units; late(n, parts) }
-//   TRIP.drive(S)          says which sets are on, <set>_a, by SETS.<name>.world (their level's options, said beside the set: it works before the sets are made)
+//   TRIP.drive(S)          says which sets are on, <set>_a, by SETS.<name>.world (their level's options, said beside the set: it works before the sets are made). The frame calls it for a story
+//                          whose way is called TRIP and which has no frameSets of its own
 //   TRIP.names(L, list)    the names a set shows, [[lbl.<key> or a function, where, from, to], ...]: { anchors, labels }
 //   TRIP.own               explore mode's own place to stand: { u: 1 while it holds, n: counted on at each change, f, lw, q }; TRIP.wide: the names show so much longer (below 0: not at all);
 //   TRIP.room              explore mode's room for a thing on a page (on, k, x, y, ry, hide: the ruler reads the last three); TRIP.ladder: the ruler's ladder's left edge, CSS px, TRIP.ladderOn: how much of it shows
@@ -4661,10 +4662,12 @@ const wayPath = Object.assign(function (keys, o = {}) {
   }
   function level(set, l) {
     const g = new THREE.Group(), v = new Float64Array(3), d = new Float64Array(3), e = new Float64Array(3), Q = l.q ? new THREE.Quaternion(l.q[0], l.q[1], l.q[2], l.q[3]) : null; set.group.add(g);
+    // (what a set of the kit must have: the story's own Object.assign(set, { ... }) comes after and wins)
+    for (const [k, v] of Object.entries({ params: {}, anchors: { origin: [0, 0, 0] }, labels: [], controls: [], cam: { default: [0, 0, 3.6, 0, 0, 0] }, explore: () => ({}), update(S) { L.put(S); } })) if (set[k] === undefined) set[k] = v;
     if (!l.at) l.at = [0, 0, 0]; if (!l.unit) l.unit = 1;
     const L = { g, o: l, set, k: 1, w: 1, lw: 0, share: 0, on: false, first: false, put(S) {
       const p = pose(S.trip_at || 0); L.w = p.w; L.lw = p.lw; L.k = l.unit / p.w; L.share = share(l, p); L.on = L.share > 0; g.visible = L.on; if (!L.on) return false;
-      if (set.fx) { set.fx.uMelt.value = L.share; if (set.fx.uZoom) set.fx.uZoom.value = Math.log2(p.w / l.unit); }
+      if (set.fx) { set.fx.uMelt.value = L.share; if (set.fx.uZoom) set.fx.uZoom.value = Math.log2(p.w / l.unit); } else if (set.setAlpha) set.setAlpha(L.share);   // (of the kit's materials, K.fade: faded)
       // (thousands of kilometres from the origin a number is good to a nanometre only: what stands at the focus stands there exactly)
       { const A = placeOf(l, p); L.first = !!l.first && A === l.first.at; for (let c = 0; c < 3; c++) { const x = A[c] - p.f[c]; d[c] = Math.abs(x) < 1e-8 && Math.abs(A[c]) > 1e4 ? 0 : x / p.w; } }
       if (l.late) L.late(l.late); turn(p.q, d, v); g.position.set(v[0], v[1], v[2]); g.scale.setScalar(L.k); g.quaternion.set(p.q[0], p.q[1], p.q[2], p.q[3]); if (Q) g.quaternion.multiply(Q); return true;
@@ -4698,7 +4701,8 @@ const wayPath = Object.assign(function (keys, o = {}) {
 // ---- the way's instrument (SETS.trip): a ruler that is true at what you look at, a ladder of powers of ten with a few things at their true sizes on it, and how fast time runs here ----
 // All one fine drawing at the edge of the view: on a page over the window's foot and at its right, in a headset one block beside the scene that turns to face you. (All the way in 3's,
 // packages/dive3/src/sets/scale.js, which says why everything in it is as it is; its letters are painted while the story loads.)
-//   const RULER = wayRuler(TRIP, o);   SETS.trip = K => { return RULER.set(K); };   SETS.trip.prep = ms => RULER.prep(ms) && FX.prep(ms);   SETS.trip.fit = RULER.fit;
+//   SETS.trip = wayRuler(TRIP, o).set;   the whole set, its prep and fit with it. With pictures of the story's own to make on the way: const RULER = wayRuler(TRIP, o);
+//   SETS.trip = K => { return RULER.set(K); };   SETS.trip.prep = ms => RULER.prep(ms) && FX.prep(ms);   SETS.trip.fit = RULER.fit;
 //   o: { marks: [[key, metres], ...] the things on the ladder, the largest first, six to eleven of them (their names: text.json, mark.<key>); tempo: TEMPO (sets/way.js; its words: pace.<word>);
 //        top: 7, bot: -9 the powers of ten the ladder goes from and to (10,000 km to a nanometre; 7 is the most); low: [94, 186] on a wide page its place over the window's foot, CSS px, and in
 //        focus mode while the story runs (over the subtitles); hide: [[from, to], ...] story seconds in which nothing has a length and neither shows; flat: [[from, to], ...] no ladder on a page }
@@ -4971,7 +4975,8 @@ void main() {
   }
   // (a turn for the ruler alone: a browser's first number in words takes it long. On a page the picture's middle stands half way between the panel and the ladder: the page's own shift is enough)
   const prep = ms => { if (!RULER) { ruler(); return false; } return RULER.prep(ms); };
-  return { set: make, prep, fit: { default: [0, 0, 0, 0, 0, 0] }, lay: SCALE.lay, nTop: SCALE.nTop, nBot: SCALE.nBot, get marks() { return SCALE_MARKS; }, get names() { return SCALE_NAMES; }, ladY: scaleLadY, round: scaleRound, ss: scaleSs };
+  const fit = { default: [0, 0, 0, 0, 0, 0] }; Object.assign(make, { prep, fit });
+  return { set: make, prep, fit, lay: SCALE.lay, nTop: SCALE.nTop, nBot: SCALE.nBot, get marks() { return SCALE_MARKS; }, get names() { return SCALE_NAMES; }, ladY: scaleLadY, round: scaleRound, ss: scaleSs };
 }
 //#part wayHand
 // ---- explore mode along the one way of the view (wayPath, wayRuler; tools/engine/SPEC.md, "The film layer") ----
@@ -4980,13 +4985,13 @@ void main() {
 //   from, to      how far the hand may go, story seconds (unstated: the first of STOPS and the last)
 //   label         the slider's words
 //   notch         story seconds a tenfold zoom by hand is (from the one end to the other, by its powers of ten);  fast: one travels at most so many a second (the whole way in six seconds)
-//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise
+//   more(S, dt)   every frame, once S holds each param as the story has it there: what explore mode shows otherwise. (A param that a field of XDEF names, param: '<set>_<param>', is the field's all along)
 // XDEF has  way: { first: STOPS.<name>, kind: 'num', num: HAND.num, set: HAND.set }  (the place alone is the room's: each device travels there by itself), PANES  { chips: HAND.stops }, a chip a
 // place of STOPS (its words: ctl.<name>), and { field: 'way' }, the slider. HAND.go(s), HAND.zoom(times): to a place; a step along the way (the headset's Zoom). HAND.at, HAND.S: where this device
 // has got to, and the params it shows
 function wayHand(o) {
   const L = Object.values(STOPS), from = o.from === undefined ? L[0] : o.from, to = o.to === undefined ? L[L.length - 1] : o.to, tens = Math.abs(TRIP.pose(to).lw - TRIP.pose(from).lw) || 1;
-  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6; let sent = 0;
+  const notch = o.notch || (to - from) / tens, fast = o.fast || (to - from) / 6, own = () => own.of || (own.of = new Set(Object.values(XDEF).map(d => d.param))); let sent = 0;
   const H = {
     at: -1, S: {}, go(s) { X.way = clamp(s, from, to); }, zoom(f) { H.go(X.way - notch * Math.log10(f)); renderAll(); },
     num: { label: o.label, min: from, max: Math.ceil(to * 10) / 10, step: .1, text: v => T('x.wide', RULER.round(2 * TRIP.pose(v).w)) }, set(v) { X.way = v; },
@@ -4997,7 +5002,7 @@ function wayHand(o) {
       if (H.at < 0) H.at = X.way;
       if (!orbit.to && Math.abs(orbit.cur[2] - 3.6) > 1e-4) { H.go(X.way + (XR.on ? .4 : 1) * notch * Math.log10(3.6 / orbit.cur[2])); orbit.cur[2] = 3.6; const n = performance.now(); if (n - sent > 120) { sent = n; syncNums(); } }
       const d = X.way - H.at; H.at = Math.abs(d) < .002 ? X.way : H.at + Math.sign(d) * Math.min(Math.abs(d) * 2.6, fast) * dt;
-      const P = storyState(H.at, H.S); for (const n of DEFK) S[n] = P[n];
+      const P = storyState(H.at, H.S); for (const n of DEFK) if (!own().has(n)) S[n] = P[n];
       if (o.more) o.more(S, dt);
     },
   };

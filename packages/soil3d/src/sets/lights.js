@@ -110,4 +110,5 @@ vec3 whereTo(vec3 home, float s0, out float up) {
       const sky = GL.sets.sky && GL.sets.sky.mood; set.moodK = sky && up > .002 ? 1 : 0; if (set.moodK) { mood.set(sky); const a = 2 * up * (1 - .8 * calm) * L.share; mood[25] += a * (.022 + .050 * fd); mood[26] += a * (.030 + .010 * fd); mood[27] += a * (.036 - .020 * fd); }
     } });
 };
+SETS.lights.even = ['crowd_feed'];   // (the front runs through the crowd at an even pace, not eased)
 SETS.lights.world = { unit: 1, at: WORLD.MID, lw: [2, 1.6, -1, -1.4], when: [[MARK.night, MARK.light + 8, .5, 3]] };

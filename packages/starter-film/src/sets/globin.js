@@ -36,7 +36,7 @@ SETS.globin = function (K) {
       }
       dots.geometry.attributes.iPos.needsUpdate = true;
     },
-    anchors: names.anchors, labels: names.labels, cam: { default: [0, 0, 3.6, 0, 0, 0] }, controls: [], explore() { return {}; },
+    anchors: names.anchors, labels: names.labels,
   });
 };
 // (where it lies: a unit is a nanometre; it comes in as a view unit falls from 10^-6.5 to 10^-6.8 metres, behind the skin of the cell)

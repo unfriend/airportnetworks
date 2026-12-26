@@ -1246,6 +1246,7 @@ vec3 c = vec3(aAt.z, 0.80, aAt.w); p = c + (p - c) * uTp.x; } else if (k > 0.5 &
  uFed.value=S.trip_at>MARK.trial?0:S.field_fed*(1-sm(5,15,S.field_day));uMk.value=S.field_marks;uBd.value=S.trip_at>MARK.trial&&S.trip_at<MARK.feed-2.91?S.field_marks:0;uTp.value.x=1+1.3*sm(3,9,L.w);uTp.value.y=L.w<3.4?1:0;GG.instanceCount=Math.min(gr.length,Math.ceil(gr.length*uFed.value)+8);feed.visible=uFed.value>.002&&L.w<9&&L.w>.05&&eye[1]>0;frames.visible=S.field_marks>.002;
  }});
 });
+SETS.field.even=['field_day'];
 SETS.field.world={unit:1,at:[0,0,0],lw:[2.6,2.3,-2.1,-2.5]};
 const TRIAL_FULL=113;
 SETS.trial=inSlices(function*(K){
@@ -2524,6 +2525,7 @@ B = mix(B, A, 0.6 * cut); col = own > 0.5 ? G.rgb : vec3(0.62, 0.70, 0.85); ligh
  const sky=GL.sets.sky&&GL.sets.sky.mood;set.moodK=sky&&up>.002?1:0;if(set.moodK){mood.set(sky);const a=2*up*(1-.8*calm)*L.share;mood[25]+=a*(.022+.050*fd);mood[26]+=a*(.030+.010*fd);mood[27]+=a*(.036-.020*fd);}
  }});
 });
+SETS.lights.even=['crowd_feed'];
 SETS.lights.world={unit:1,at:WORLD.MID,lw:[2,1.6,-1,-1.4],when:[[MARK.night,MARK.light+8,.5,3]]};
 const SAMPLES={
  big:8,size:1,full:{no3:160,nh4:400,n2o:1},keys:['no3','nh4','water','n2o','ph'],
@@ -2710,18 +2712,17 @@ function lookMore(o){o.turn=TRIP.last.q;o.world=GL.world.matrixWorld;}
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang
 //#use TL_KINDS tlNorm tlChapters~2 TLX CH tlNarration storyT narrT T_END chNarrT
-//#use C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
-//#use narrowOf anchorOf API f2 word listOf inkCol swCol
+//#use DEF_MORE~2 C DEF buildDefaults TR key ramp evalTrack storyState fadeVal ST view fitShift
+//#use FIT~2 narrowOf anchorOf API f2 word listOf inkCol swCol
 //#use MORPH buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label~2 sfxSpan buildSetLabels labelText
 //#use tlLines tlCheck tlBuild tlRun tlAt tlApply
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
-//#use FIT~2 panelHTML
-const DEF_MORE={},LIN=new Set(['trip_at','field_day','crowd_feed']),LOG=new Set();
+//#use storyHTML
 const FACTS=TRIAL.facts;
-function storyHTML(){
+function panelSays(){
  const F=FACTS;
- const H=panelHTML({
+ return{
  amber:['sack.half','under.clings','relay.next','ways.again','hold.idea','trial.jar','crowd.two','one.hints'],
  values:{
  'trial.plots':[F.plots],
@@ -2734,9 +2735,8 @@ function storyHTML(){
  'crowd.wheat':[F.byLine,num(F.common)],
  'crowd.hang':[num(F.nodes),num(F.links),num(LIGHTS.drawn())],
  },
- });
- H.sack='<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>'+H.sack;
- return H;
+ head:'<style>@media (min-width: 900px) and (max-height: 900px) { #story h2 { font-size: 32px; margin-bottom: 10px; } #story p { margin-bottom: 9px; line-height: 1.4; } #story .credits { line-height: 1.28; } #slides { margin-top: 10px; padding-top: 10px; } }</style>',
+ };
 }
 function buildStory(){
 //#use panelWrite

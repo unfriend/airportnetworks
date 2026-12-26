@@ -1,5 +1,5 @@
 {
-  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (2923edcd, 24 December 2026). Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
+  "about": "The words this story's recording was made from, one fingerprint a line (tools/voice/words.mjs): read on 25 December 2026 from the app as it was at the commit the recording came with (2923edcd, 24 December 2026); its times written on 26 December 2026: the lines, the chapters and the table are those of the commit the recording came with. Never edited by hand: tools/voice/README.md, \"The words a recording was made from\"",
   "v": 1,
   "langs": {
     "en": { "file": "audio/narration.mp3", "sound": "005b6c4dde16343a", "lines": {
@@ -10,6 +10,13 @@
       "slice": ["60efd3d18b", "324e164c86", "a1f7c63c46", "b707f04c3d", "1e2e99b4de"],
       "readers": ["8f37e5f162", "c94a4d550e", "650b8fc349", "8001c6e1b7", "bda924409a"],
       "years": ["9f3f482f5f", "17a9455750", "613fca6af2", "9eaecff2b3", "9aa3950ad9"],
-      "next": ["19cf0b5e0e", "53a1385c2b", "5373d12c63", "c9ed1b2325", "26348043d1"] } }
+      "next": ["19cf0b5e0e", "53a1385c2b", "5373d12c63", "c9ed1b2325", "26348043d1"] },
+      "at": {"egg": [2.6, 12.8, 22.74], "store": [31.97, 46.2, 55.55, 66.76], "month": [81.27, 91.29, 102.04, 113.02, 122.77, 127.54], "people": [138.21, 147.52, 157.75], "slice": [166.02, 174.7, 183.96, 193.2, 204.12], "readers": [214.5, 219.43, 231.39, 245.03, 255.98], "years": [273.39, 285.11, 294.76, 300.6, 305.51], "next": [317.53, 322.99, 332.54, 339.69, 348.7]} }
+  },
+  "times": {
+    "about": "when each line came in (at, above), where the chapters were, and the table the recording plays by: story seconds, as it was made",
+    "chapters": {"egg": [0, 30.77], "store": [30.77, 80.47], "month": [80.47, 136.61], "people": [136.61, 165.02], "slice": [165.02, 213.7], "readers": [213.7, 272.39], "years": [272.39, 316.73], "next": [316.73, 362.66]},
+    "sync": [[0, 0], [33.85, 30.77], [88.52, 80.47], [150.27, 136.61], [181.52, 165.02], [235.07, 213.7], [299.63, 272.39], [348.4, 316.73], [398.93, 362.66]],
+    "ends": {"egg": 29.75, "store": 86, "month": 146.95, "people": 178, "slice": 232.75, "readers": 297.1, "years": 345.7, "next": 389}
   }
 }

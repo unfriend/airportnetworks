@@ -42,7 +42,7 @@ export const KEPT_FILE = path.join(here, 'kept-names.json');
 // renamed (contract(): an away part takes no alias)
 export const AWAY = { globeLand: { file: 'globe-land.js', parts: { e2_scene: ['GLOBE_LAND'] } },
   filmLayer: { file: 'film-layer.js', parts: { e1_head: ['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'wayPath', 'wayRuler', 'wayHand'], e2_scene: ['LOOK'],
-    e3_story: ['FIT~2', 'panelHTML'], e5_xr: ['xrZoom~2'], e7_app: ['loadTurns', 'loadSend', 'loadFilm', 'frameSets', 'frameDraw', 'labelEnd', 'benchHide'] } } };
+    e3_story: ['FIT~2', 'DEF_MORE~2'], e5_xr: ['xrZoom~2'], e7_app: ['loadTurns', 'loadSend', 'loadFilm', 'frameSets', 'frameDraw', 'labelEnd', 'benchHide'] } } };
 const isAway = (area, n) => Object.values(AWAY).some(m => (m.parts[area] || []).includes(n));
 // a part's name escaped, and the test of a //#use line naming it: index.html's HOST.mods has these two lines as they are
 // here (const esc = ...; const named = ...;), which drift() checks by their text (the smoke block engine also compares
