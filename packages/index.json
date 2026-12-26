@@ -1225,8 +1225,8 @@
       "icon": "exposome3d.table",
       "needs": 407,
       "engine": 1,
-      "fp": "22c4b67ec15bbe4c",
-      "bytes": 20441109,
+      "fp": "0e4c7fdcdd64527b",
+      "bytes": 20441046,
       "files": {
         "audio/narration.mp3": "3f53fc88e7013430",
         "data/airway.bin": "210385837c737498",
@@ -1249,7 +1249,7 @@
         "data/table.bin": "acb255107c91d9cc",
         "data/web.bin": "8f4c5fe48b013caf",
         "icon.png": "239a9d90f5528e98",
-        "main.js": "e40c847646da4d72",
+        "main.js": "09ea6ba645ea814d",
         "minis.js": "692c9f58472f5f8f",
         "story.json": "7d8c0892b3365f17"
       }
@@ -1361,12 +1361,12 @@
       "len": "1:25",
       "needs": 407,
       "engine": 1,
-      "fp": "fd4d53659ffa921b",
-      "bytes": 1650974,
+      "fp": "9da70af2eb61060c",
+      "bytes": 1650926,
       "files": {
         "audio/narration.mp3": "eaa88efe86275efd",
         "data/leaf.bin": "a70654f0ac9115d7",
-        "main.js": "e8e93cbc3519cefe",
+        "main.js": "e5978a62830e3a50",
         "story.json": "427ef2a5bc27a8c0"
       }
     },
@@ -1606,8 +1606,8 @@
       "needs": 407,
       "engine": 1,
       "aside": true,
-      "fp": "6adb162ced0a88ed",
-      "bytes": 13905192,
+      "fp": "6032c80e6686add1",
+      "bytes": 13905191,
       "files": {
         "audio/narration.mp3": "005b6c4dde16343a",
         "data/bench.bin": "3930b317b51a72a1",
@@ -1621,7 +1621,7 @@
         "data/people.bin": "12ccc1bed1cefcab",
         "data/place.bin": "560c2aedbfbd6904",
         "data/room.bin": "4526a29a3c835ad3",
-        "data/shaders.bin": "8f37456c756f9868",
+        "data/shaders.bin": "122e70a88b2c00d3",
         "icon.png": "8e628708783cfebf",
         "main.js": "f26103dbf97feb2e",
         "minis.js": "35e5689fd3438597",
@@ -1951,11 +1951,11 @@
       "earlier": true,
       "needs": 407,
       "engine": 1,
-      "fp": "d65804d93c30ad38",
-      "bytes": 506704,
+      "fp": "e5929fbed6b87052",
+      "bytes": 506888,
       "files": {
         "data/blood.bin": "0c18be12e8572aea",
-        "main.js": "a3b50382ced63a8a",
+        "main.js": "25f520d67d6150b2",
         "story.json": "3375748676bcbf74"
       }
     },

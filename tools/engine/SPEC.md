@@ -4162,11 +4162,12 @@ What a set asks of it (`FX.of(set)` is the set's own light; colours are written 
 | `FX.solid(set, o)` | every solid thing; never see-through, a set's fade takes its light down into the backdrop | `geo` (a model's own: always give it), `col`, `rough`, `metal`, `coat` (lacquer, wet), `thin` (light through it), `wrap` (soft things), `emi` (its own light), `map`, `grain: { tile, scale, bump, col, rough }`, `side` |
 | `FX.glass(set, o)` | clear shells, laid over by blending; at most one before the subject | the same, and `cover` (tint face on, .04), `edge` (at the rim, .35), `shine` |
 | `FX.floor(set, o)` | the studio's floor, lost in the backdrop at its rim (in the load, a piece a turn) | `r`, `y`, `col`, `rough`, `gloss`, `shade(x, z)` (what is baked on it), `pool(x, z)` (where the light lies) |
-| `FX.beads(set, n, o)` | many lit balls, two triangles each: `at.iPos`, `at.iCol`, `at.iAux` | `rough`, `metal`, `coat`, `thin`, `wrap`, `glow`, `minPx`, `adds` (it comes and goes as light), `deep` (balls that meet; dear), `split` |
+| `FX.beads(set, n, o)` | many lit balls, two triangles each: `at.iPos`, `at.iCol`, `at.iAux` | `rough`, `metal`, `coat`, `thin`, `wrap`, `glow`, `minPx`, `adds` (it comes and goes as light), `deep` (balls that meet; dear), `split`; in a set with `f.panel` a ball before the text panel is drawn smaller, so that it never covers it (`free: true`: not) |
 | `FX.links(set, n, o)` | straight threads of light: `at.iA`, `at.iB`, `at.iCol`, `at.iAux` | `light`, `hot`, `minPx`, `maxPx`, `pulse`, `depth`, `order`, `own` (the arrays themselves) |
 | `FX.threads(set, curves, o)` | bent ones, from lists of points (or a number: so many pieces, for the set to write); in the load, a piece a turn | the same |
 | `FX.glow(set, n, o)` | soft points of light | `light`, `fall`, `order` |
 | `FX.inst(geo, n)` | copies of one model: `iPos`, `iQuat`, `iTint` | |
+| `FX.seen(set, mesh, dist, more)` | a crowd whose far end the haze takes: of a mesh of instances (`FX.inst`, `FX.beads`) only those are drawn that the haze leaves | `dist`: how far each stands from the set's middle, in the mesh's own units, **the nearest first**; `more`: its size and its drift. The haze must be the set's (`.fog`) |
 
 `FX.lin('#hex')` and `FX.hex` are linear light; `FX.back('#hex')` the linear light that shows as that colour once the picture is
 finished. A set says its backdrop in `mood: { top, low, pool, size, .. }` (`FX.moodOf` its defaults) and frames between two sets
@@ -4269,7 +4270,7 @@ Three rules for who changes these parts:
   line. It reads statements, not lines (`patches.mjs`): a `.replace` that goes on over ten lines, words kept in a name, a
   helper's by what each caller hands it. Words that also stand elsewhere (another maker, the story's own text) are listed in its
   `LINES` with the makers that must have them; a new patch that needs a line there is told so. A patch known to find nothing is in
-  `DEAD`, with what it was for, and is printed at each run: today one, in `future`'s `sets/net.js`.
+  `DEAD`, with what it was for, and is printed at each run: today none.
 - **What a set gives wins.** `own` puts a set's numbers after the light's, a thing's after the set's.
 
 ### The way of the view and its ruler
@@ -4326,7 +4327,7 @@ its ruler stands over the subtitles.
 | `loadAlso(at, ms)` | a function in `engine/e7_app.js`: the story's own work at five places of the load. `'files'`, the data files have just been asked for (true: enough for this turn); `'light'`, each time the load waits for the light, with `ms` to spare; `'labels'`, the labels are made; `'explore'`, explore mode is made; `'gone'`, the story is left | `future` (its Earth, its map's names), `soil3d` (`'explore'`) |
 | `TWIN_JOBS` | a const in `engine/e2_scene.js`: what each twin works out, the most wanted first. Unstated: the light, then every set that says `SETS.<name>.heavy = true`, one a twin | `future` |
 | `DATA_FILES` | a const beside it: the files in the order they are wanted. Unstated: every `data/*.bin` the package's index names | `future` |
-| `lookMore(o, xr)` | a function: changes what the light is told this frame. `o.back`: how much further off than its views were made for the page stands (the haze steps back with it) | `exposome3d`, `infection`, `soil3d`, the starter |
+| `lookMore(o, xr)` | a function: changes what the light is told this frame. `o.back`: how much further off than its views were made for the page stands (the haze steps back with it; a small page's own step back, `GL.fit`, is in it already) | `infection`, `soil3d` |
 | `panelSays()` | a function in `engine/e3_story.js`, for the panel from the script's lines (`storyHTML`): `amber`, the lines that stand out; `values`, the numbers for `{0}`, `{1}` in a line's words; `head`, HTML before the first line | `infection`, `soil3d`, the starter |
 | `labelEnd()` | a function: px from the left where the page's labels must end (`placeLabels`). The part of that name keeps them clear of the ladder | the part |
 | `loadMore`, `PAGECARD` | the engine's own openings ("The openings in frame and init"), read at the same places | none of the five yet |

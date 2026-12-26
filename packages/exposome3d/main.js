@@ -1574,7 +1574,6 @@ const SETS_END=true;
 //#use STRIP_FIT FRAME frameOf buildScene buildSet sceneJoin updateSets~2 _vd viewDir narrowK lowK applyCamera _yA keepCamera resize
 //#use LV updateLight
 //#use LOOK
-function lookMore(o,xr){if(!xr)o.back*=Math.max(1,GL.fit||1);}
 //#from e3_story
 //#use head
 //#use LANGS langStart LANG T num chName langSwitch storyPanel langRows setLang

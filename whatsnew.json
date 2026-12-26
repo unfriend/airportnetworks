@@ -1,22 +1,16 @@
 {
-  "version": "networks-v407",
+  "version": "networks-v408",
   "date": "2026-12-26",
   "new": [
-    "Faster than the shark draws again in VR. Until now a headset in VR showed only black there; you now stand inside the school of fish, and later in the crowd at night. In passthrough it always worked.",
-    "Two new small stories under the earlier experiments. Why a leaf is green goes into one cell of a leaf and down to the protein that catches the light. It was made from our guide for authors alone, to try the guide. Starter: a film shows what a new film story starts from: a red blood cell and its four seats for oxygen.",
-    "The living muscle: the voice now says what the text says, that the fibres of one nerve cell lie through one part of the biceps, not all through it.",
-    "Behind the scenes: the newest stories share their drawing, their light, their models and their tools instead of a copy each. They look and play as before; only in The one that got away the ruler stands a little higher on a phone and in focus mode."
+    "Starter: a film runs more smoothly in a headset where the haemoglobin stands close. Most of its crowd is hidden in the haze there, and is no longer drawn.",
+    "In the two small film stories, the balls round you no longer drift in front of the text panel in a headset.",
+    "On a phone held sideways, the haze in the film stories stays as far away as it should and no longer swallows part of the picture."
   ],
   "test": [
-    "Under Experiments, open the earlier ones and play Why a leaf is green: do the voice and the pictures tell you why? At the end, change the lamp to red and go back to the cell.",
-    "In VR, play Faster than the shark: at the start you stand inside the school, near the end in the snow among the people. Is the size right, is the ground at your feet, does the picture stay steady?",
-    "Open two or three of the newer 3D stories, on a page and in the headset: does everything look as you remember it? The first opening after this update may take a little longer.",
-    "In The living muscle, listen from 1:12 to 1:24: does the new line sound like the rest?"
+    "In the headset, play Starter: a film (Experiments, the earlier ones) from 0:35 to 1:05: does the picture stay steady, and does the text panel stay free?",
+    "On a phone held sideways, open The stowaway or The one that got away: is the picture as clear as on a computer?"
   ],
   "untested": [
-    "Why a leaf is green and Starter: a film worn in a headset: comfort of the fall through a skin, sizes, frame rate. No scientist has read the leaf story yet.",
-    "Faster than the shark worn in VR: where you stand, the size of the fish and the people, comfort, and whether it keeps its frame rate.",
-    "The other stories worn after the change: they were compared picture by picture on a page and in a pretend headset only.",
-    "How the voice of the leaf story and the new line in The living muscle sound: nobody has listened to them yet."
+    "Both changes worn in a headset, and the haze on a real phone held sideways."
   ]
 }

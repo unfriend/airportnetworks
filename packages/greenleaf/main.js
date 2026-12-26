@@ -34,7 +34,6 @@ const FACTS=(()=>{
 const CELL=[0,0,0],GRAIN=[1.2e-6,27.9e-6,2.5e-6],SITE=[1.48e-6,28.25e-6,3.34e-6],PILE=[1.45e-6,28.13e-6,3.3e-6];
 const TRIP=wayPath(WAY({CELL,GRAIN,PILE,SITE,down:wayPath.ground}),{far:40});
 const FX=fxLight({cuts:FXMELT});
-function lookMore(o,xr){if(!xr)o.back*=GL.fit;}
 const RULER=wayRuler(TRIP,{marks:[['hair',7e-5],['grain',5.6e-6],['bug',1e-6],['wave',5.3e-7],['virus',1.2e-7],['protein',7.3e-9]],tempo:TEMPO,top:-3,bot:-9});
 SETS.trip=RULER.set;
 const GREEN={uLamp:{value:[1,1,1]},uChl:{value:1},set(S){const l=S.plate_lamp,v=GREEN.uLamp.value;v[0]=l?(l===2? .3:0):1;v[1]=l&&l!==3?0:1;v[2]=l?(l===1? .3:0):1;

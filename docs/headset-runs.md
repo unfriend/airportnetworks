@@ -21,6 +21,8 @@ Part 156 measures *The one that got away* as released, with its lighter load: 88
 Part 157 measures twelve 3D stories whole on networks-v406, at 120 Hz: 112 to 119 pictures a second, the slowest the last chapter of *The one that got away* (105). Set beside it, the software estimate of `tools/story/cost.mjs` has next to nothing in common with the headset.
 
 Part 158 measures networks-v407: old and new in turn on one page are the same in the four heaviest stretches (10.3 to 11.3 ms); the two small new films run at 114 and 107 pictures a second, *Four seats for oxygen* 84 at its haemoglobin.
+
+Part 159 finds what made the haemoglobin of *Four seats for oxygen* slow (11.6 to 16.8 ms: a crowd drawn behind the haze) and mends it: 8.3 to 10 ms.
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
@@ -8670,4 +8672,29 @@ soil3d --root <folder>`), so the shell is v407's in both. Mean ms between frames
 - *Four seats for oxygen*: 107, but **83 to 85 from 47 to 63 s**, where the haemoglobin stands close (12 ms, GPU 98 %): that does not hold 90 either. It is the starter every new film is copied from, so it should be
   made lighter. At 36 s blood cells drift in front of the text panel.
 
-**Not measured:** *Faster than the shark* in VR. The page asked for VR and got no answer: Quest Browser wants a person's leave once. Anything worn, sounds and voices.
+***Faster than the shark* in VR** (black there until v406), after the owner had allowed VR in Quest Browser once: drawn at all nine moments pictured (job `20261226-153751-6fb3`), and whole at 8.38 ms, 119 pictures a
+second, GPU 68 % (job `20261226-153949-s80q`).
+
+**Not measured:** anything worn, sounds and voices.
+
+## Part 159: why the haemoglobin of *Four seats for oxygen* was slow, and what the haze hides (q3x, 26 December 2026)
+
+networks-v407, AR at 120 Hz, eye 1680 x 1760, the story held still. **One drawing hidden at a time at 55 s** (job `20261226-154629-scbe`; mean ms, all of it 11.6): without the 13,659 balls of the far crowd **8.34**, without the
+300 nearer copies 8.91, without the ground 11.25, the glass 11.26, the four seats 11.53. So the subject costs next to nothing and its surroundings everything. Of those balls the haze leaves
+about 350 to be seen: with none of them the picture is the same.
+
+**Only what the haze leaves is drawn** (`FX.seen`, tried by a script on v407 before it was built: job `20261226-155528-mapz`), mean ms without and with it, and how many of the balls are drawn:
+
+| at | without | with | balls |
+| ---: | ---: | ---: | ---: |
+| 36 s | 8.33 | 8.35 | 13,659 |
+| 44 s | 9.31 | 8.33 | 6,765 |
+| 46.5 s | 11.94 | 10.00 | 2,406 |
+| 48.5 s | 16.76 | 8.63 | 451 |
+| 55 s | 11.65 | 8.34 | 376 |
+| 62 s | 12.03 | 8.33 | 341 |
+
+The pictures with and without it differ by 0.5 % at every moment, at 36 s too, where nothing is left out: that is the drift of the crowd.
+
+***Why a leaf is green* at 31 s** (job `20261226-155353-n2b7`, 10.95 ms): no one drawing is to blame. Each of the groups of piles gives back 0.2 to 0.5 ms; the skins between them and the dust were not tried.
+Left as it is.
