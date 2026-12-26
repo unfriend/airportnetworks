@@ -19,6 +19,8 @@ a finding to fix. How to run and read the jobs: `tools/bench/SPEC.md` and `docs/
 Part 156 measures *The one that got away* as released, with its lighter load: 88 to 90 pictures a second at 90 Hz in every chapter, slowest second 77; an opening from a fresh page is calm (one step over 12 ms, 16 to 19 before), but two of five had 8 s at 13 to 23 near the end (open, as in *The stowaway* and *One ordinary morning*).
 
 Part 157 measures twelve 3D stories whole on networks-v406, at 120 Hz: 112 to 119 pictures a second, the slowest the last chapter of *The one that got away* (105). Set beside it, the software estimate of `tools/story/cost.mjs` has next to nothing in common with the headset.
+
+Part 158 measures networks-v407: old and new in turn on one page are the same in the four heaviest stretches (10.5 to 11.3 ms); the two small new films run at 114 and 107 pictures a second, *Four seats for oxygen* 84 at its haemoglobin.
 Part 153 measures the cat's final mesh and how its fur is shared out on q3u: one cat at half a metre 108 pictures a second over a heavy story, five at 1.3 m 104, five at 0.7 m all in view 83 with single seconds lower; the headset's GPU stays on level 2 and the story alone keeps it 80 % busy.
 Part 151 measures *One ordinary morning* before its merge, on q3u at 120 Hz: 117 pictures a second over the whole story, no five seconds under 114; but its very first opening falls to 17 to 42 in its worst second while the loading card shows (open).
 Part 150 measures *All the way in 3* as released on q3x: 90 Hz in all twelve chapters in AR and VR, GPU at most 85 %; the very first opening 23.7 s with never under 72 frames in a second (it was 64), later ones 12.8 s (worst second 70 and 71 of 72).
@@ -8621,3 +8623,51 @@ headset's own GPU share in the 5 s slices of these runs, 726 slices in twelve st
 **Three places nearer than 0.35 m to the face** (`tools/story/seat.mjs`), in pictures from the headset (job `20261226-120206-6blx`): *The living neuron* at 249 to 255 s (the membrane runs
 under the chin), *The living tissue* at 299 to 305 s (the slide, lower right), *The coldest map* at 265 to 271 s (the chip board with its wires, there at once). How they feel, only a worn
 headset can say.
+
+## Part 158: networks-v407 against v406, and the two small new films (q3x, 26 December 2026)
+
+From the test site (`dev` 7f2995fe, networks-v407, r187), not worn, AR at 120 Hz, 41 to 43 C, GPU level 2 throughout.
+
+**Old and new in turn, on one page and at one eye size (1680 x 1760).** The four heaviest stretches; the old packages of `dev` f0b67ad7 put over the new ones (`bench.mjs overlay put infection
+soil3d --root <folder>`), so the shell is v407's in both. Mean ms between frames, old, new, new, old (jobs `20261226-142648-4u7y`, `143148-c8bg`, `143533-d94u`, `143907-a7ae`):
+
+| stretch | old | new | new | old |
+| --- | ---: | ---: | ---: | ---: |
+| *The stowaway*, 213 to 241 s | 10.49 | 10.47 | 10.46 | 10.48 |
+| *The stowaway*, 318 to 344 s | 10.37 | 10.32 | 10.32 | 10.33 |
+| *The one that got away*, 22 to 50 s | 11.27 | 11.30 | 11.29 | 11.28 |
+| *The one that got away*, 287 to 305 s | 11.04 | 11.01 | 11.03 | 11.06 |
+
+- **The shared film layer costs nothing.** The GPU is 97 to 98 % busy in all sixteen, script 0.05 to 0.2 ms less in the new one. The graphics programs of *The stowaway*, read at two moments, differ in a
+  few rewritten lines; drawings and triangles are the same.
+
+**Every story whole** (`bench.mjs whole`). *Before* is part 157, **drawn at 0.9 of the size**, so where the GPU is full the two columns are not to be compared: the new runs have 23 % more pixels.
+
+| story | job | before, at 0.9 | now, pictures a second | missed a second | longest frame, ms | GPU % | weakest chapter |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| *The stowaway* (infection) | `20261226-125340-1cvg` | 115 | 111 | 2.43 | 42 | 90 | chapter 10 (337 s): 9.24 ms, 4.16 missed/s, GPU 93 % |
+| *The one that got away* (soil3d) | `20261226-125341-i0t1` | 112 | 107 | 6.08 | 45 | 91 | chapter 8 (281 s): 10.22 ms, 12.57 missed/s, GPU 98 % |
+| *One ordinary morning* (exposome3d) | `20261226-125343-qnl3` | 119 | 119 | 1.61 | 44 | 75 | chapter 11 (490 s): 8.46 ms, 2.55 missed/s, GPU 85 % |
+| *The living ovary* (ovary3d) | `20261226-125344-gsnm` | 118 | 116 | 1.78 | 48 | 83 | chapter 1 (4 s): 8.61 ms, 2.6 missed/s, GPU 92 % |
+| *The living muscle* (muscle) | `20261226-125346-9ybz` | 117 | 116 | 1.64 | 66 | 79 | chapter 3 (90 s): 8.59 ms, 4.47 missed/s, GPU 80 % |
+| *The future, remade* (future) | `20261226-125347-z6x5` | 116 | 115 | 3.26 | 49 | 78 | chapter 10 (423 s): 8.8 ms, 6.7 missed/s, GPU 80 % |
+| *Faster than the shark* (pass3d) | `20261226-125349-pu99` | 119 | 119 | 1.42 | 133 | 68 | chapter 1 (4 s): 8.54 ms, 3.72 missed/s, GPU 69 % |
+| *The living body* (pet3d) | `20261226-125350-56tt` | 119 | 119 | 0.84 | 142 | 68 | chapter 3 (83 s): 8.4 ms, 1.65 missed/s, GPU 83 % |
+| *The living neuron* (cdk5live) | `20261226-125355-y3xf` | 119 | 119 | 1.31 | 90 | 78 | chapter 8 (225 s): 8.48 ms, 3 missed/s, GPU 82 % |
+| *The living tissue* (topo3d) | `20261226-125356-87ot` | 119 | 119 | 0.85 | 48 | 80 | chapter 9 (261 s): 8.53 ms, 1.47 missed/s, GPU 90 % |
+| *The coldest map* (qubits3d) | `20261226-125358-infd` | 119 | 119 | 1.04 | 34 | 82 | chapter 11 (268 s): 8.4 ms, 1.68 missed/s, GPU 82 % |
+| *The living network* (airports3d) | `20261226-125359-73u0` | 115 | 115 | 5.36 | 149 | 84 | chapter 7 (140 s): 8.78 ms, 6.36 missed/s, GPU 81 % |
+| *Why a leaf is green* (greenleaf) | `20261226-125352-nyn0` | - | 114 | 5.14 | 25 | 82 | chapter 2 (28 s): 9.43 ms, 10.2 missed/s, GPU 93 % |
+| *Four seats for oxygen* (starter-film) | `20261226-125353-13c6` | - | 107 | 8.02 | 25 | 84 | chapter 3 (47 s): 10.47 ms, 15.87 missed/s, GPU 90 % |
+
+- **Seven of the twelve do not notice the larger picture** (pass3d, pet3d, cdk5live, topo3d, qubits3d, airports3d, exposome3d). *The one that got away* and *The stowaway* do, by 4 to 5 pictures a second.
+- **How it was nearly misread.** Set side by side, v407 looked 6 to 10 % slower in the heavy chapters. The reports of the jobs gave the reason: `eyeW` 1512 before, 1680 after. The app draws the next
+  session at 0.9 after a long heavy stretch (`xrAqScale`), and the reload for the release had brought the full size back. `whole --read --against` says so now.
+
+**The two small new films, for the first time in a headset** (pictures: job `20261226-141248-eq9e`).
+
+- *Why a leaf is green*: 114 pictures a second, 106 in its second chapter.
+- *Four seats for oxygen*: 107, but **83 to 85 from 47 to 63 s**, where the haemoglobin stands close (12 ms, GPU 98 %): that does not hold 90 either. It is the starter every new film is copied from, so it should be
+  made lighter. At 36 s blood cells drift in front of the text panel.
+
+**Not measured:** *Faster than the shark* in VR. The page asked for VR and got no answer: Quest Browser wants a person's leave once. Anything worn, sounds and voices.
