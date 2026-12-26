@@ -51,7 +51,7 @@ if (V.at) {
 if (V.way) {
   const a = V.from === undefined ? .02 : V.from, b = V.to === undefined ? await pg.p.evaluate(e => window.__b.end(e), V.way) : V.to, L = []; for (let i = 0, n = Math.round(Math.abs(b - a) / V.step); i <= n; i++) L.push(a + (b - a) * i / n); if (V.back) L.push(...L.slice(0, -1).reverse());
   // (everything the way needs is fetched and built first: the pictures are judged, not the loading)
-  for (const l of L.filter((v, i) => i % 25 === 0).concat(L[0])) { await stand(V.way, l); await settle(); }
+  for (const l of L.filter((v, i) => i % 8 === 0).concat(L[L.length - 1], L[0])) { await stand(V.way, l); await settle(); }
   for (let i = 0; i < L.length; i++) { await stand(V.way, L[i]); const r = await frame(1 / 30, name(i)); r.lw = L[i]; R.push(r); if (i % 50 === 49) console.error(`frame ${i + 1} of ${L.length}`); }
 } else if (V.ride) {
   const S = V.ride.split(',').map(t => { const [e, l] = t.split('@'); return [e, l === undefined ? null : Number(l)]; }); await stand(S[0][0], S[0][1] === null ? .02 : S[0][1]); await settle(); let i = 0;

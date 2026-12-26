@@ -30,11 +30,11 @@ SETS.net_body = function (K) {
   }
   const id = o => D.organs.indexOf(o), touch = (o, l) => D.links[l][0] === o || D.links[l][1] === o;
   // the names of an organ and of those it is linked to, beside them: read on either figure from the side where there is room
-  // (no name lies on another: they give way up and down, by their height at the width one stands at)
-  let told = null, toldAt = 0; const tell = (i, W) => {
-    if (told === i && (i < 0 || Math.abs(Math.log(W / toldAt)) < .22)) return; told = i; toldAt = W; const gap = .052 * W / 2 * 1.02;
+  // (on one figure only: the one whose body it is, or the one pointed at last; no name lies on another: they give way up and down, by their height at the width one stands at)
+  let told = null, toldAt = 0, side = ''; const high = () => (TRIP.view.xr ? .072 : .052), tell = (i, W) => {
+    const V = TRIP.view, at = V.organ ? V.who || 'w' : side || V.who || 'w', key = i < 0 ? -1 : i + at; if (told === key && (i < 0 || Math.abs(Math.log(W / toldAt)) < .22)) return; told = key; toldAt = W; const gap = high() * W / 2 * 1.02;
     for (const w of ['w', 'm']) {
-      const R = i < 0 ? [] : D.organs.map((o, k) => { const p = mm(D[w].at[o][0]); return [D.names[k], p, WIDE[o] * .55, p[0] < 0 ? -1 : 1, k === i ? 1 : .86]; }).filter((_, k) => k === i || D.links.some(l => (l[0] === i && l[1] === k) || (l[1] === i && l[0] === k)));
+      const R = i < 0 || w !== at ? [] : D.organs.map((o, k) => { const p = mm(D[w].at[o][0]); return [D.names[k], p, WIDE[o] * .55, p[0] < 0 ? -1 : 1, k === i ? 1 : .86]; }).filter((_, k) => k === i || D.links.some(l => (l[0] === i && l[1] === k) || (l[1] === i && l[0] === k)));
       for (const s of [-1, 1]) { const C = R.filter(r => r[3] === s).sort((a, b) => a[1][1] - b[1][1]); for (let n = 0; n < 40; n++) for (let j = 1; j < C.length; j++) { const d = gap - (C[j][1][1] - C[j - 1][1][1]); if (d > 0) { C[j][1][1] += d / 2; C[j - 1][1][1] -= d / 2; } } }
       set[w].say.say(R);
     }
@@ -43,14 +43,14 @@ SETS.net_body = function (K) {
     params: { net_body: 0, net_organ: 0, net_node: 0, net_link: 0, net_sel: '' }, U, uOn,
     // the organ a ray meets, on either figure: the one whose middle it passes nearest to, for its size
     hit(ray) {
-      let best = null, least = 1.15; for (const w of ['w', 'm']) { const g = fig[w]; if (!g.visible) continue; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); D.organs.forEach(o => { for (const p of D[w].at[o]) { const v = new THREE.Vector3(...mm(p)).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * WIDE[o]); if (d < least) { least = d; best = { sel: 'body:' + o, at: v }; } } }); }
+      let best = null, least = 1.15; for (const w of ['w', 'm']) { const g = fig[w]; if (!g.visible) continue; g.updateWorldMatrix(true, false); const sc = g.matrixWorld.getMaxScaleOnAxis(); D.organs.forEach(o => { for (const p of D[w].at[o]) { const v = new THREE.Vector3(...mm(p)).applyMatrix4(g.matrixWorld), d = Math.sqrt(ray.distanceSqToPoint(v)) / (sc * WIDE[o]); if (d < least) { least = d; best = { sel: 'body:' + o, at: v }; side = w; } } }); }
       return best;
     },
     update(S, t, dt) {
       const a = S.net_body || 0, o = S.net_organ || 0; if (!L.put(S) || a + o <= 0) { L.g.visible = false; return; }
-      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0); tell(sel, W); const soft = Math.min(1, (dt || .016) * 9); for (const w of ['w', 'm']) set[w].say.uName.z = U.uNet.value.x * a;
+      const V = TRIP.view, near = id(V.organ), sel = /^body:/.test(S.net_sel || '') ? id(S.net_sel.slice(5)) : -1, u = U.uNet.value, b = U.uNetB.value, W = Math.pow(10, V.lw + .30); uLit.value.fill(0); tell(sel, W); const soft = Math.min(1, (dt || .016) * 9); for (const w of ['w', 'm']) { set[w].say.uName.z = U.uNet.value.x * a; set[w].say.uName.x = high(); }
       for (let l = 0; l < D.links.length; l++) { const x = uOn.value[l] += ((a + o * +touch(near, l)) * (sel < 0 || touch(sel, l) ? 1 : .10) - uOn.value[l]) * soft; for (let c = 0; c < 2; c++) { const k = D.links[l][c]; uLit.value[k] = Math.max(uLit.value[k], x); } }
-      uLook.value.set(S.hall_glass || 0, Math.max(S.w_open || 0, S.m_open || 0) * (1 - (S.hall_glass || 0))); u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.5, Math.min(2.6, Math.pow(W / .9, .62))); b.y = Math.max(.5, Math.min(1.5, Math.pow(W / .9, .4))); b.z = 1; b.w = 1.15 + .45 * Math.min(1, W / 1.6);
+      uLook.value.set(S.hall_glass || 0, Math.max(S.w_open || 0, S.m_open || 0) * (1 - (S.hall_glass || 0))); u.x = S.net_node; u.y = S.net_link; b.x = Math.max(.5, Math.min(2.6, Math.pow(W / .9, .62))); b.y = Math.max(.5, Math.min(1.5, Math.pow(W / .9, .4))); b.z = V.xr ? 1.35 : 1; b.w = 1.15 + .45 * Math.min(1, W / 1.6);
       for (const w of ['w', 'm']) { const g = fig[w], r = ROOT[w]; g.visible = r.on > .01; if (g.visible) figureAt(w, g); }
     },
   });
