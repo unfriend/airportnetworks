@@ -78,7 +78,7 @@ const mg = all.filter(i => lhc.name[i] === 'MG'), ys = mg.map(i => lhc.y[i]).sor
 for (const i of all) lhc.y[i] -= zero;
 const seqs = [...new Set(mg.map(i => lhc.seq[i]))].sort((a, b) => a - b), kind = seqs.map(s => lhc.res[mg.find(i => lhc.seq[i] === s)]), yellow = ['LUT', 'XAT', 'NEX'];
 // (blur: how soft; the copies softer, or so few triangles look like splinters)
-const prot = pick(lhc, i => !lhc.het[i]), tone = ['#5f9a3f', '#6da548', '#538d3b'].map(F.lin);
+const prot = pick(lhc, i => !lhc.het[i]), tone = ['#3f8f86', '#4a9d92', '#37817b'].map(F.lin);
 function body(blur, levels) { const m = molecule(prot, { cell: blur * .6, blur }); F.paint(m, (p, n, i) => ({ col: tone[CH.indexOf(prot.chain[m.near[i]])], rough: .5 })); return levels.map(tris => finish(m, { tris, reach: 14, thick: 12 })); }
 // (one third of the pigments is made, the other two thirds are it turned by 120 and 240 degrees about the axis: turn says which way round chain E lies)
 const turn = Math.sign(Math.atan2(-F.dot(F.sub(heart[1], mid), ez), F.dot(F.sub(heart[1], mid), ex))), pigment = (test, tris) => { const m = molecule(pick(lhc, i => lhc.chain[i] === 'C' && test(i)), { cell: .36, blur: .62, col: () => [1, 1, 1] }); m.rough.fill(.35); return finish(m, { tris, reach: 5, thick: 3 }); };

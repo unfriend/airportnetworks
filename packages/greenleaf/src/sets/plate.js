@@ -1,7 +1,8 @@
 // The third scene: the upper plate of that pile, nanometres round SITE: its skin packed with light-harvesting complex II, and one of them with its 42 chlorophylls. Its params, which the
 // script and explore mode move: plate_open 0 to 1, its body turns to glass. plate_rain 0 or 1: light falls on it. plate_blue, plate_red, plate_green 0 to 1: that colour of the light: on
 // the way from 0 to 1 its first one flies in, at 1 they keep coming. plate_hand 0 to 1: the energy runs on from chlorophyll to chlorophyll. Explore mode's: plate_lamp,
-// 0 white, 1 blue, 2 red, 3 green: everything is lit by that colour alone; plate_chl 100 to 0: how much chlorophyll is left, per cent.
+// 0 white, 1 blue, 2 red, 3 green: everything is lit by that colour alone; plate_chl 100 to 0: how much chlorophyll is left, per cent;
+// plate_full 0 to 1: the protein's second state, in full sun: it draws a little together, hands nothing on, and what it catches goes off as warmth.
 SETS.plate = function (K) {
   const { THREE } = K, set = K.newSet('plate'), L = TRIP.level(set, SETS.plate.world), M = MODELS.meta('leaf'), A = .1, hash = i => { const x = Math.sin(i * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); };
   const f = FX.of(set).gain(1, 1, 1).fog(3.4, .3); f.panel = true;                                       // (a scene all round you leaves the headset's text panel free)
@@ -34,7 +35,7 @@ SETS.plate = function (K) {
   const third = (name, o) => { const g = FX.inst(MODELS.geo('leaf', name, 0), 3), B = g.attributes; for (let j = 0; j < 3; j++) { const a = M.turn * j * Math.PI * 2 / 3; B.iPos.setXYZW(j, 0, 0, 0, 1); B.iQuat.setXYZW(j, 0, Math.sin(a / 2), 0, Math.cos(a / 2)); } add(new THREE.Mesh(g, FX.solid(set, { geo: g, rough: .35, wrap: .4, ...o })), name, inner); return B; };
   third('yellow', { col: '#e8a21c' });
   // chlorophyll a is a bluish green, chlorophyll b a yellowish one; what glows is what holds energy (its colour's red says how much)
-  const TONE = { CLA: [66, 150, 104], CHL: [112, 158, 52] }, HOT = [255, 196, 84], chls = M.kind.map((k, i) => third('chl' + i, { body: 'm.emi = m.col * 0.8 * smoothstep(0.2, 0.95, m.col.r);' })), glow = new Float32Array(42), size = new Float32Array(42).fill(1);
+  const TONE = { CLA: [66, 150, 104], CHL: [112, 158, 52] }, HOT = [255, 196, 84], WARM = [255, 92, 48], chls = M.kind.map((k, i) => third('chl' + i, { body: 'm.emi = m.col * 0.8 * smoothstep(0.2, 0.95, m.col.r);' })), glow = new Float32Array(42), size = new Float32Array(42).fill(1);
   // where each is, by number: 14 a third, the thirds one after the other
   const C = [0, 1, 2].flatMap(j => M.centre.map(([x, y, z]) => { const a = M.turn * j * Math.PI * 2 / 3; return [A * (x * Math.cos(a) + z * Math.sin(a)), A * y, A * (z * Math.cos(a) - x * Math.sin(a))]; })), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // the way out: from one to a near one, always nearer to the place where the energy gathers (the chlorophylls a numbered 610 to 612, on the rim), then on to a neighbour protein
@@ -47,27 +48,30 @@ SETS.plate = function (K) {
   const names = TRIP.names(L, [['protein', [0, 3.6, 0], MARK.one, MARK.open], ['chl', C[12].map((v, k) => v + (k === 1 ? .5 : 0)), MARK.open + 1, MARK.meal2]]);
   return Object.assign(set, {
     mood: { top: '#142510', low: '#070f05', pool: '#48682a', size: 1.3 },
-    params: { plate_a: 1, plate_open: 0, plate_rain: 0, plate_blue: 1, plate_green: 1, plate_red: 1, plate_hand: 0, plate_lamp: 0, plate_chl: 100 },
+    params: { plate_a: 1, plate_open: 0, plate_rain: 0, plate_blue: 1, plate_green: 1, plate_red: 1, plate_hand: 0, plate_lamp: 0, plate_chl: 100, plate_full: 0 },
     update(S, t) {
       GREEN.set(S); if (!L.put(S)) return;
       const open = S.plate_open, close = L.win(-7.6, -8.1), wide = 7.2 * ss(0, .8, open), s = L.g.scale.x, o = L.g.position; one.visible = L.lw < -7.2; room.value = 5.2 * open; f.fog(3.4 + .3 * open, .3 + .25 * open);
       hole.value.set(o.x, o.y, o.z, wide * s); edge.visible = fat.visible = low.visible = open > .01; if (open > .01) { const r = Math.sqrt(Math.max(.01, wide * wide - TOP * TOP)); edge.scale.set(r + .1, 1, r + .1); rim.value = r; }
       solid.value = 1 - open; shell.value = open; body.visible = open < 1; glass.visible = inner.visible = open > 0; crowd[3].visible = L.lw > -8.2; crowd[2].visible = L.lw < -7.4 && L.lw > -8.36; crowd[0].visible = crowd[1].visible = L.lw < -7.4; crowd[4].visible = !crowd[0].visible;
       // the light: where each is now, and what it leaves
-      const rain = S.plate_rain, on = rain > .01 && open > .5; line.visible = head.visible = on; run.visible = on && S.plate_hand > .01; glow.fill(0);
+      const full = S.plate_full, tight = 1 - .06 * full; inner.scale.set(tight, 1, tight);
+      const rain = S.plate_rain, on = rain > .01 && open > .5; line.visible = head.visible = on; run.visible = on && S.plate_hand + full > .01; glow.fill(0);
       for (let i = 0; i < LN && on; i++) {
         const l = light[i], amount = S.plate_lamp ? +(LAMP[S.plate_lamp] === l.c) : S['plate_' + l.c], some = l.c === 'green', first = amount > .001 && amount < .999, u = l.lead && first ? amount * (some ? 1 : .5) : first || amount < .5 ? -1 : (t / PER + l.turn) % 1;
         // u: 0 to .5 it flies in, .5 to 1 its energy is there (green: it flies all the time)
         const fly = some ? u * 1.7 : u * 2, there = u >= 0 && fly < (some ? 1.7 : 1), d = DRY * (fly - 1), w = there ? 1 : 0, k = 4 * i, [x, y, z] = l.at, tail = Math.min(5, d + DRY);
         const X = x + sun.x * d, Y0 = y + sun.y * d, Z = z + sun.z * d; line.at.iB.set([X, Y0, Z, .05 * w], k); line.at.iA.set([X - sun.x * tail, Y0 - sun.y * tail, Z - sun.z * tail, .012 * w], k); line.at.iCol[k + 3] = w * 255 * ss(.12, .3, some ? u * .9 : u) * (some ? ss(.99, .85, u) : 1); head.at.iPos.set([X, Y0, Z, .75 * w], k); head.at.iCol[k + 3] = line.at.iCol[k + 3];
         run.at.iPos[k + 3] = 0; if (some || u < .5) continue;
-        const v = (u - .5) * 2, W = l.way, n = W.length, hand = S.plate_hand, h = v * (n + 1.5), a = Math.min(n - 1, Math.floor(h)), still = (1 - hand) * ss(1, .6, v);   // (v: how much of its stay has gone by; h: which one of its way holds it now)
+        const v = (u - .5) * 2, W = l.way, n = W.length, hand = S.plate_hand * (1 - full), h = v * (n + 1.5), a = Math.min(n - 1, Math.floor(h)), still = (1 - hand) * ss(1, .6, v);   // (v: how much of its stay has gone by; h: which one of its way holds it now)
         glow[W[0]] = Math.max(glow[W[0]], still); for (let j = 0; j < n; j++) glow[W[j]] = Math.max(glow[W[j]], hand * ss(1.1, .15, Math.abs(h - j - .4)));
-        if (h > n - .4) { const e = Math.min(1, (h - n + .4) / 1.7), c = C[W[n - 1]], q = 1 + 1.6 * e; run.at.iPos.set([c[0] * q, c[1] * (1 - .5 * e), c[2] * q, 1.1 * hand * ss(0, .2, e) * ss(1, .7, e)], k); }   // (it leaves for the neighbour)
+        if (full > .01) { const c = C[W[0]], q = ss(0, .25, v) * ss(1, .5, v); run.at.iPos.set([c[0] * tight, c[1], c[2] * tight, (1 + 1.6 * v) * full * q], k); }   // (as warmth: a red glow that spreads where it was caught)
+        else if (h > n - .4) { const e = Math.min(1, (h - n + .4) / 1.7), c = C[W[n - 1]], q = 1 + 1.6 * e; run.at.iPos.set([c[0] * q, c[1] * (1 - .5 * e), c[2] * q, 1.1 * hand * ss(0, .2, e) * ss(1, .7, e)], k); }   // (it leaves for the neighbour)
       }
+      for (let i = 0; i < LN; i++) for (let k = 0; k < 3; k++) run.at.iCol[4 * i + k] = HOT[k] + (WARM[k] - HOT[k]) * full;
       line.sent(); head.sent(); run.sent();
       const left = 42 * S.plate_chl / 100; for (let i = 0; i < 42; i++) size[(i * 19) % 42] = ss(i, i + 1, left);
-      for (let i = 0; i < 14; i++) { const B = chls[i], c = TONE[M.kind[i]], T = B.iTint.array; for (let j = 0; j < 3; j++) { const g = glow[14 * j + i]; for (let k = 0; k < 3; k++) T[4 * j + k] = c[k] + (HOT[k] - c[k]) * g; B.iPos.array[4 * j + 3] = size[14 * j + i]; } B.iTint.needsUpdate = B.iPos.needsUpdate = true; }
+      for (let i = 0; i < 14; i++) { const B = chls[i], c = TONE[M.kind[i]], T = B.iTint.array; for (let j = 0; j < 3; j++) { const g = glow[14 * j + i]; for (let k = 0; k < 3; k++) T[4 * j + k] = c[k] + (HOT[k] + (WARM[k] - HOT[k]) * full - c[k]) * g; B.iPos.array[4 * j + 3] = size[14 * j + i]; } B.iTint.needsUpdate = B.iPos.needsUpdate = true; }
     },
     anchors: names.anchors, labels: names.labels,
   });

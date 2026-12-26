@@ -1,6 +1,6 @@
 # Why a leaf is green
 
-A film of a little over a minute: from one cell of a leaf down to the protein that catches the light, and back out. Sunlight
+A film of a minute and a half: from one cell of a leaf down to the protein that catches the light, and back out. Sunlight
 is a meal of all colours; the leaf eats the red and the blue, and green is what it leaves on its plate.
 
 - **Made by**: Claude (Anthropic), as a trial of the author's guide (`tools/packages/AUTHORING.md`). No scientist has read it yet.

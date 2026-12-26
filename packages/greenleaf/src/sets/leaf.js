@@ -36,7 +36,7 @@ SETS.leaf = function (K) {
       for (let c = 0; c < 4; c++) { const k = 4 * i + c, w = c < 3 ? (c - 1) * .8 * split : 0, len = 62; iCol.set([...COL[c], c < 3 ? 130 * (1 - .6 * go) : 255], 4 * k); iAux.set([0, 255, 255 * hash(i + 20), [0, 80, 170, 255][c]], 4 * k); iB.set([x + w, y, z, .09], 4 * k); iA.set([x + w - len * sun.x, y - len * sun.y, z - len * sun.z, .09], 4 * k); if (c === 3) { iA.set([x, y, z, .2], 4 * k); iB.set([x + 46 * go * o[0] / l, y + 46 * go * o[1] / l, z + 46 * go * o[2] / l, .2], 4 * k); } } });
     rays.sent();
   };
-  const n = TRIP.names(L, [['grain', [8.4, 8, 5], MARK.grains, MARK.meal], ['wall', [-9.8, 15, 3], MARK.wall, MARK.meal]]);
+  const n = TRIP.names(L, [['grain', [8.4, 8, 5], MARK.grains, MARK.dive], ['wall', [-9.8, 15, 3], MARK.wall, MARK.dive]]);
   return Object.assign(set, {
     mood: { top: '#3b4f2b', low: '#0b1309', pool: '#8b9850', size: 1.2 },
     params: { leaf_a: 1, leaf_split: 0, leaf_out: 0 },

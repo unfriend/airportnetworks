@@ -17,7 +17,7 @@ finished one".
 
 | | What one sees | What one knows then |
 | --- | --- | --- |
-| 1 | A tall cell, clear as glass, with green grains along its wall; white light falls on it | Only the grains are green, not the leaf |
+| 1 | White light falls on a tall cell, clear as glass, and parts into its colours; the cell's green grains lie along its wall | Light is all colours at once; only the grains are green, not the leaf |
 | 2 | One grain from the inside: piles of flat green plates | There is a great deal of plate for the light to fall on |
 | 3 | One protein of a plate, clear as glass, 42 small green molecules in it | What the green is, and how tightly it is packed |
 | 4 | Blue comes and is gone, red comes and is gone, green goes through | Why green is what is left |
@@ -44,19 +44,23 @@ finished one".
 | Chlorophyll takes up blue and red strongly, green weakly | textbooks |
 | A leaf keeps much of the green too, but lets far more of it go than of red or blue | Terashima et al., Plant Cell Physiol 50:684, 2009 |
 | The energy is handed from chlorophyll to chlorophyll and trapped in well under a billionth of a second; there it splits water, which gives the oxygen | textbooks; trapping times of 0.3 to 0.5 nanoseconds: Broess et al., Biophys J 91:3776, 2006 |
+| In full sun the protein changes its shape a little and lets the spare energy go as heat | Pascal et al., Nature 436:134, 2005; Ruban et al., Nature 450:575, 2007 |
 | Under red light a leaf looks nearly black; without chlorophyll the yellow carotenoids show, as in autumn | textbooks |
 
 **What is illustrative.** What we chose, and where the story says so.
 > Light drawn as balls and lines (a wave of green light is some seventy times as long as this protein); its pace; the colours made stronger; the disc above left out; the
-> neighbours all drawn as this one protein, though the ones that split water stand among them; which chlorophyll takes which light, and the path the glow takes.
+> neighbours all drawn as this one protein, though the ones that split water stand among them; which chlorophyll takes which light, and the path the glow takes; how far the protein draws together in full sun (drawn
+> stronger than it is).
 > Small print of chapters 1 and 3.
 
 **What the viewer does afterwards.** One thing to try, one place to stand.
-> Change the colour of the lamp: under green nothing lights up in the protein, under red the whole cell goes nearly black. Take the chlorophyll away: autumn.
+> Change the colour of the lamp: under green nothing lights up in the protein, under red the whole cell goes nearly black. Take the chlorophyll away: autumn. Turn on full sun: the protein draws together, and what it
+> catches goes off as warmth.
 
 **What is worst now.** A living list, the worst first; the next hour of work goes to its first line.
 
-1. From above, the proteins on the plate read as pebbles on a field: real ones stand closer, nearly touching.
+1. For five seconds after "Now let the light in" nothing comes: the sentence grew, the picture under it did not.
 2. The sheets between the piles are flat rags; real ones wind round each pile like a screw.
 3. The end shows the green leave as thin lines; one has to know to look for them.
-4. Nobody has seen it in a headset or heard it.
+4. From above, the proteins on the plate still stand a little too far apart; real ones nearly touch.
+5. Nobody has seen it in a headset or heard it.

@@ -1357,16 +1357,16 @@
       "desc": "Into one cell of a leaf, down to the protein that catches the light: what it takes, and what it leaves on its plate.",
       "authors": "Claude (Anthropic), a trial of the author's guide",
       "list": "experiments",
-      "len": "1:19",
+      "len": "1:25",
       "needs": 407,
       "engine": 1,
-      "fp": "2906fde3bafe2612",
-      "bytes": 1601688,
+      "fp": "f0433e03e375d236",
+      "bytes": 1650955,
       "files": {
-        "audio/narration.mp3": "b6132188abe25671",
-        "data/leaf.bin": "405abb5eda8b78ac",
-        "main.js": "6f64a545c2be4117",
-        "story.json": "2c53b1f41bc92499"
+        "audio/narration.mp3": "eaa88efe86275efd",
+        "data/leaf.bin": "a70654f0ac9115d7",
+        "main.js": "e8e93cbc3519cefe",
+        "story.json": "eb7a877e888dd2d7"
       }
     },
     {

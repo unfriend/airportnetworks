@@ -10,19 +10,19 @@ export default {
       words: `
         title @ begin+.3 = Why a leaf is green
         lede @ begin+.3 = What it takes from the light, and what it leaves
+        food = Sunlight is a leaf's food. It looks white, but it is <b>all colours at once</b>.
+          say = Sunlight is a leaf's food. It looks white, but it is all colours at once. And a leaf is a picky eater.  [.3]
         inside = One cell of a leaf, {0} micrometres tall. <b>Only its grains are green.</b>
-          say = We are inside a leaf. This is one of its cells, and it's as clear as water. Only the little grains in it are green.  [.3]
-        food = Sunlight is their food. It looks white, but it is <b>all colours at once</b>.
-          say = Sunlight is their food. It looks white, but it is all colours at once. And a leaf is a picky eater.  [.3]
+          say = Here we are inside one. This is one of its cells, and it's as clear as water. Only the little grains in it are green.  [.3]
         in = So what does it <b>leave on the plate</b>?
           say = So what does it leave on the plate? Let's go into one of those grains.
         credits @ begin+1.2 = Drawn to scale. The rays and the strong colours are ours; the cell is round-numbered from textbooks.
       `,
       on: {
         begin: [[0, 'view', 'trip.default'], [0, 'way', 'CELL', 3.6e-5, 'down(20, -34)']],
+        food: [[.5, 'mark', 'meal', 'the light comes'], [':2', 'move', 'leaf_split', 2.6, 1, 'the white rays part into their colours'], [':2', 'sound', 'rise', { gain: .2 }, 'white light parts']],
         inside: [['>', 'way', 'CELL', 3.2e-5, 'down(16, -12)'], [2, 'stop', 'cell'], [':2', 'mark', 'wall', 'the wall is named'], [':3', 'mark', 'grains', 'the grains are named']],
-        food: [[.5, 'mark', 'meal', 'the names go, the light comes'], [':2', 'move', 'leaf_split', 2.6, 1, 'the white rays part into their colours'], [':2', 'sound', 'rise', { gain: .2 }, 'white light parts']],
-        in: [[0, 'way', 'CELL', 3.1e-5, 'down(18, -8)'], [.6, 'mark', 'dive', 'we begin to fall'], [':2', 'sound', 'whoosh', { gain: .3, dur: 5, pitch: .9 }, 'down into the cell']],
+        in: [[0, 'way', 'CELL', 3.1e-5, 'down(18, -8)'], [.6, 'mark', 'dive', 'the names go, we begin to fall'], [':2', 'sound', 'whoosh', { gain: .3, dur: 5, pitch: .9 }, 'down into the cell']],
       },
     },
     {
@@ -47,7 +47,7 @@ export default {
         green = One of them, and in it <b>{0} molecules of chlorophyll</b>: the green of every leaf.
           say = Here is one. Look right through it: forty-two small molecules. Chlorophyll. That's the green of every leaf.  [.3]
         take = Blue: taken. Red: taken. <b>Green goes on.</b>
-          say = Now let the light in. Blue: gone. Red: gone. And green? Green goes straight on. Hardly anyone here has a taste for it.  [.3]
+          say = Now let the light in, just as it falls on every leaf on a summer morning, red and green and blue together. Blue: gone. Red: gone. And green? Green goes straight on. Hardly anyone here has a taste for it.  [.3]
         pass = What stays is the light's <b>energy</b>. It is handed on, to where it splits water.
           say = This food leaves no crumbs, though. The light is gone, and only its energy stays, handed on from one to the next. In the end it pulls water apart. That's how a leaf makes its sugar, and the oxygen you breathe.  [.3]
         left = The green you see is <b>what the leaf leaves on its plate</b>.
