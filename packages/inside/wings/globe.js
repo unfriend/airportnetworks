@@ -3659,6 +3659,8 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  const light=i=>{if(shown===i)return;shown=i;const nb=ok(i)?Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])):null;hl=set.highlight('sel',nb&&nb.map(j=>[i,j]),CYAN,{radius:.0015,spread:.5,seed:i+1});};
  Object.assign(N,{
  pick:ray=>set.pick(ray),at:i=>set.top(i,true,.006),name:i=>[NET.code[i],NET.city[i],NET.country[i],NET.deg[i]],
+ facts:()=>({airports:NET.N,routes:NET.E,shown:NET.E,direct:VIA.ends.length}),find:code=>NET.code.indexOf(code),mates:i=>Array.from(NET.adj.subarray(NET.adjS[i],NET.adjS[i+1])).sort((a,b)=>NET.deg[b]-NET.deg[a]),
+ follow(sel){if(sel===N.asked)return;N.asked=sel;const i=/^air:/.test(sel)?N.find(sel.slice(4)):-1;if(ok(i))N.select(i);else if(N.sel>=0)N.none();},
  select(i){N.none();if(ok(i)){N.sel=i;N.t0=-1;}},none(){N.sel=-1;N.way=null;set.onPath(null);set.highlight('xpath',null);},
  path(i,j){N.none();const r=ok(i)&&ok(j)&&i!==j?bestPath(i,j,null):null;N.way=r&&r.path;if(r){N.t0=-1;set.onPath(r.path);set.highlight('xpath',r.path.slice(0,-1).map((p,k)=>[p,r.path[k+1]]),VIOLET,{radius:.0026,hops:r.path.slice(0,-1).map((_,k)=>k+1)});}return N.way;},
  put(P,net,t){
@@ -3695,7 +3697,7 @@ gl_FragColor.rgb = unCurve(gl_FragColor.rgb);
  };
  const seat=new THREE.Vector3(),_z=new THREE.Vector2(),o={net:0};
  function drive(V){
- const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;o.net=V.netOn||0;K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
+ const P=OUTSIDE.seen(V),px=V.xr?0:2/(Math.max(1,GL.renderer.domElement.clientHeight||800)*GL.camera.projectionMatrix.elements[5]);uPlain.value=FX.u.uFin.value<.5?1:0;o.net=V.netOn||0;NETS.follow(V.nets?V.nets.net_sel:'');K.U.uTime.value=V.t;K.U.uPx.value=V.xr?XR.viewH*.5*XR.R:GL.renderer.getDrawingBufferSize(_z).y*.5;
  {const a=V.ar?0:1-OUTSIDE.on([6.75,6.35],P.Z,OUTSIDE.step);sky.visible=a>0;sky.quaternion.set(P.q[0],P.q[1],P.q[2],P.q[3]);sky.material.uniforms.uA.value=a;sky.material.uniforms.uSize.value=V.xr?4:2.4*GL.renderer.getPixelRatio();}
  root.visible=!!up.world&&P.swapc<1;on.world=root.visible?1:0;if(root.visible)put(P,V.t,o);
  on.flights=up.flights&&VIA.put(P,V.t,o.net,px,seat.set(0,0,V.xr?0:99))?1:0;

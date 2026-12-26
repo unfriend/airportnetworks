@@ -1,0 +1,67 @@
+// The Network switch and its data, asked without a picture.   node packages/inside/src/test-net.mjs [-v]
+// What must hold: at every place and width one network, two that change over, or a reason and a network to go to; the words of the cards keep to what the data say (hedged, every number counted); every link of a machine
+// stands in the published map, none is left out, every protein has a source for its place and stands in it; the body's, the cells' and the map's links are those of their givers.
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url), V = process.argv.includes('-v'), pk = f => path.join(here, '..', '..', f), read = (f, name) => new Function(fs.readFileSync(pk(f), 'utf8') + ';return ' + name)();
+const { NETMAP: N } = require('./sets/netmap.js'), { NETDATA: D } = require('./sets/netdata.js'); let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('NO  ' + t); } else if (V) console.log('ok  ' + t); };
+
+// ---- the switch, at every place and every width
+const PLACES = [['hall'], ['globe'], ['vienna'], ['liver'], ['heart'], ['nose'], ['nose', 'nucleus'], ['nose', 'virus'], ['brain'], ['muscle'], ['muscle', 'nerve'], ['muscle', 'engine'], ['other', '', 'spleen']], BAN = /wiring|crosstalk|communicat|talk to|liver-specific|specific to|interactome|node\b|edge\b/i, met = new Set();
+for (const [at, fork = '', organ = ''] of PLACES) {
+  const p = { at, fork, organ }, id = at + (fork && '.' + fork); let whole = true, off = true, near = true, jump = 0, was = null, count = 0;
+  for (let i = 0; i <= 1700; i++) {
+    const w = 7.5 - i * .01, R = N.at(p, w), sum = R.on.reduce((s, x) => s + x[1], 0), M = Object.fromEntries(R.on); count = Math.max(count, R.on.length);
+    if (sum > 1 + 1e-9 || (!R.off && sum < .5 - 1e-9) || R.on.some(([k, a]) => !N.NETS[k] || !(a > 0 && a <= 1))) whole = false;
+    if (R.off) { if (!R.off.why || R.off.why.length > 130 || BAN.test(R.off.why)) off = false; const n = R.off.near; if (!n || !n.label || !N.at({ at: n.at, fork: n.fork, organ }, n.w).on.some(([k, a]) => k === n.net && a > .99)) near = false; }
+    if (was) for (const k of new Set([...Object.keys(M), ...Object.keys(was)])) jump = Math.max(jump, Math.abs((M[k] || 0) - (was[k] || 0))); was = M; for (const [k, a] of R.on) if (a > .99) met.add(k);
+  }
+  ok(whole, `${id}: one whole network, two that change over, or a reason`); ok(off, `${id}: every reason is said, and short`); ok(near, `${id}: beside a reason a network that is really there`); ok(jump < .07 && count <= 2, `${id}: they change over softly (${jump.toFixed(3)} in a hundredth of a tenfold)`);
+}
+ok(Object.keys(N.NETS).every(k => met.has(k)), 'every network has a place: ' + Object.keys(N.NETS).filter(k => !met.has(k)).join(' '));
+{ const c = [0, .3, .7, 1.4].map(N.come); ok(c[0].dim === 0 && c[3].dim === 1 && c[3].node === 1 && c[3].link === 1 && c[1].node > c[1].link && c[2].node > c[2].link, 'the light falls, then the nodes, then the links, in 1.4 s'); ok(N.go(0) === 1 && N.go(N.OUT) === 0, 'gone in .5 s'); }
+
+// ---- the words: every number in them is one that was handed in
+const F = { airports: 3411, routes: 18913, shown: 907, direct: 163, scans: 641, cancer: 517, male: 59, organs: 13, links: 98123, less: 17, cells: 127, side: 613, reach: 23, fibres: 19, all: 10777, placed: 9811, drawn: 877, held: 1033, name: o => 'Liver', of: () => [['heart', 1]], say: () => ['Together with it (blue): heart.'] };
+for (const k of ['gate', 'gene', 'synapse', 'ending', 'arm', 'heart']) F[k] = { nodes: 29, links: 53 };
+const given = new Set(Object.values(F).flatMap(v => (typeof v === 'number' ? [v] : v.nodes ? [v.nodes, v.links] : [1])));
+for (const k in N.NETS) for (const o of [{ organ: 'liver' }, { organ: 'liver', flu: true }]) {
+  const C = N.card(k, F, o), all = [C.title, ...C.lines, C.count].join(' '), nums = (all.replace(/H01/g, '').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x !== 100);
+  ok(nums.every(x => given.has(x)), `${k}: no number typed by hand (${nums.filter(x => !given.has(x))})`); ok(!BAN.test(all) && !/signals?/i.test(all.replace('not signals', '')), `${k}: its words are hedged`); ok(C.source.length > 5, `${k}: its source is named`); ok(C.lines.join(' ').length < 420, `${k}: short enough for the panel (${C.lines.join(' ').length})`);
+}
+
+// ---- the body and the liver's cells, against their givers
+{
+  const P = read('pet/src/sets/data.js', 'PET_DATA'), full = P.nets.find(n => n.id === 'full'), B = D.body; ok(B.links.length === full.edges.length && full.edges.every(([a, b, r], i) => B.organs[B.links[i][0]] === a && B.organs[B.links[i][1]] === b && B.links[i][2] === r), `the body's ${B.links.length} links are the published ones`);
+  ok(B.organs.every(o => ['w', 'm'].every(w => B[w].at[o] && B[w].at[o].length)), 'every organ has its place in both figures'); ok(['w', 'm'].every(w => B[w].links.length === B.links.length && B[w].links.every(l => l.a.length === l.b.length && l.a.length > 0)), 'every link has its cord in both');
+  const T = read('topo/src/sets/data.js', 'TOPO_DATA'), C = D.cells, key = new Set(); for (let i = 0; i < T.patch.edges.length; i += 3) key.add(T.patch.edges[i] + '-' + T.patch.edges[i + 1]); let real = true; for (let i = 0; i < C.links.length; i += 3) if (!key.has(C.links[i] + '-' + C.links[i + 1])) real = false;
+  ok(real && C.pts.length === T.patch.pts.length, `the liver's ${C.pts.length / 2} cells and ${C.links.length / 3} lines are those of the tissue story`);
+}
+// ---- the six machines, against the map
+{
+  const P = require('../../ppicell/src/sets/pdata.js'), id = new Map(P.sym.map((s, i) => [s, i])), has = new Map(); for (let e = 0; e < P.E; e++) if (P.contact(e)) has.set(Math.min(P.la[e], P.lb[e]) + '-' + Math.max(P.la[e], P.lb[e]), e);
+  const J = JSON.parse(fs.readFileSync(path.join(here, 'models', 'net_small.json'), 'utf8'));
+  for (const k in D.small) {
+    const S = D.small[k], n = S.nodes.length, at = S.nodes.map(q => id.get(q[0])); ok(at.every(i => i !== undefined) && new Set(at).size === n, `${k}: all ${n} proteins are in the map, each once`);
+    const link = (a, b) => Math.min(at[a], at[b]) + '-' + Math.max(at[a], at[b]), mine = new Set(S.links.map(([a, b]) => link(a, b))), no = S.links.filter(([a, b]) => !has.has(link(a, b))); ok(!no.length, `${k}: all ${S.links.length} links are in the map ${no.map(([a, b]) => S.nodes[a][0] + '-' + S.nodes[b][0])}`);
+    let left = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (has.has(link(a, b)) && !mine.has(link(a, b))) left++; ok(!left, `${k}: none of theirs is left out (${left})`);
+    const lone = S.nodes.filter((q, i) => !S.links.some(l => l[0] === i || l[1] === i)).map(q => q[0]); ok(lone.every(s => (J[k].alone || []).includes(s)), `${k}: nobody stands alone unasked: ${lone}`);
+    ok(S.nodes.every(q => /^PubMed \d{5,8}$|^UniProt \w{6,10}$/.test(q[2]) && q[1].length > 20), `${k}: everybody's place has a source and words`);
+    const gap = J[k].gap, tight = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (Math.hypot(S.nodes[a][3] - S.nodes[b][3], S.nodes[a][4] - S.nodes[b][4]) < .45 * gap) tight.push(S.nodes[a][0] + '-' + S.nodes[b][0]); ok(!tight.length, `${k}: nobody stands on another ${tight}`);
+  }
+}
+// ---- the map of proteins
+{
+  const { unpack } = await import('../../../tools/forms/models.mjs').catch(() => ({})), f = path.join(here, '..', 'data', 'net_map.bin'); ok(fs.existsSync(f) && fs.statSync(f).size < 1.2e6, `the map's file is there (${(fs.statSync(f).size / 1024).toFixed(0)} KB)`);
+  if (unpack) {
+    const Z = unpack(fs.readFileSync(f)), M = Z.meta || Z.header || {}, A = Z.arrays || Z; const g = k => { const v = A[k]; return v && v.data ? v.data : v; }, names = new TextDecoder().decode(g('names')).split('|'), links = g('links'), m = g('kinds').length, a = [], b = []; for (let i = 0, p = 0; i < names.length; i++) { let last = i; for (;;) { let d = 0, s = 0, c; do { c = links[p++]; d |= (c & 127) << s; s += 7; } while (c > 127); if (!d) break; last += d; a.push(i); b.push(last); } }
+    const P = require('../../ppicell/src/sets/pdata.js'), id = new Map(); P.sym.forEach((s, i) => { if (P.pl[i] & 8191) id.set(s, i); }); const has = new Set();      // (two names stand for two genes each; only one of either has an address)
+    for (let e = 0; e < P.E; e++) if (P.contact(e)) has.add(Math.min(P.la[e], P.lb[e]) * 1e5 + Math.max(P.la[e], P.lb[e])); const key = i => { const x = id.get(names[a[i]]), y = id.get(names[b[i]]); return Math.min(x, y) * 1e5 + Math.max(x, y); };
+    ok(a.length === m && a.every((_, i) => has.has(key(i))), `the cell's ${m} links are all in the map`); const drawn = g('drawn'), deg = new Map(); for (const i of drawn) { deg.set(a[i], (deg.get(a[i]) || 0) + 1); deg.set(b[i], (deg.get(b[i]) || 0) + 1); } ok(drawn.length <= 900 && Math.max(...deg.values()) <= 9, `${drawn.length} are drawn, nobody with more than ${Math.max(...deg.values())}`);
+    const home = g('home'); ok(names.every((s, i) => P.pl[id.get(s)] >> home[i] & 1), 'every protein stands at one of its own addresses');
+  }
+}
+// ---- the finger
+{
+  const P = [0, 0, -2, .1, 0, -1, 0, .5, -3], G = N.graph(3, [0, 0], [1, 2]); ok(N.pick([0, 0, 0], [0, 0, -1], P, 3) === 0 && N.pick([0, 0, 0], [.1, 0, -1], P, 3) === 1 && N.pick([0, 0, 0], [0, 0, 1], P, 3) === -1, 'the finger finds the nearest, and none behind it'); const p = N.partners(G, 0); ok(p.all === 2 && G.deg[1] === 1, 'partners');
+}
+console.log(bad ? `${bad} wrong` : 'the networks: all as they should be'); process.exit(bad ? 1 : 0);

@@ -22,11 +22,13 @@ const NETPROT = (() => {
 })();
 // a room's own colour, a little brighter than the thing itself in the picture
 const NET_ROOM = ['#a3bcc8', '#b7abf6', '#f0a2d8', '#79d2bd', '#ecd193', '#ff9a68', '#93d884', '#9bd6c4', '#cde07a', '#86c4ef', '#9a8af6', '#ead09a', '#74d0de'];
-function netMapSet(K, o) {
+const netMapSet = (K, o) => { const g = netMapSet.bits(K, o); let r; do r = g.next(); while (!r.done); return r.value; };
+// (built a piece at a time: a wing's own turn between two frames)
+netMapSet.bits = function* (K, o) {
   const { THREE } = K, set = K.newSet(o.name || 'net_map'), L = (o.TRIP || TRIP).level(set, o.world), U = NETKIT.uni(), U2 = NETKIT.uni(), D = NETPROT, SUB = 5, MANY = D.drawn.length * 2, PICK = 300, half = 16.2, q = v => Math.max(0, Math.min(255, Math.round(255 * (v / (2 * half) + .5))));
   FX.of(set).fog(3.2, .10); U2.uNetB = U.uNetB;
   const info = D.meta[o.cell], scale = D.meta.scale, P = MODELS.arr('net_map', o.cell), M = info.mid === false || !o.ride ? null : MODELS.arr('net_map', o.cell + 'Mid'), GA = MODELS.arr('net_map', o.cell + 'Gates'), n = D.n, mid = i => (M ? [q(M[2 * i] * scale), q(M[2 * i + 1] * scale)] : [0, 0]), ball = info.ball, tall = info.tall, UP = info.up;
-  const pos = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) pos[i] = P[i] * scale; const V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
+  const pos = new Float32Array(3 * n); for (let i = 0; i < 3 * n; i++) pos[i] = P[i] * scale; const V = i => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]; yield true;
   // (what lies in the nucleus is seen through its wall: it takes its depth from where the way of looking goes in, and is the dimmer the deeper it lies)
   const uBall = { value: new THREE.Vector4(...ball) }, uTint = { value: new THREE.Vector4(1, .32, .26, 0) }, uMain = { value: new THREE.Vector4(0, 0, 0, 0) }, uBig = { value: 1 }, HEAD = (o.ride ? o.ride.head : '') + `
 uniform vec4 uBall, uTint, uMain; uniform float uBig; vec2 nmMid(vec2 b) { return (b - 0.5) * ${(2 * half).toFixed(3)}; }
@@ -35,39 +37,45 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   // ---- the proteins: as stars are, a few great ones and many small: by how many they are known to meet
   const far = Math.hypot(half, half), mag = i => Math.min(1, Math.log10(1 + D.G.deg[i]) / 2.7), size = i => .024 + .095 * Math.pow(mag(i), 2.8), key = c => (typeof c === 'string' ? FX.lin(c) : c);
   const pe = NETKIT.pearls(set, n, U, { ride: RIDE, key: .9, shine: .45, lit: .95, move: `r *= uBig; { float ch = iAux.y * uNet.w, main = uMain.w * step(distance(iPos.xyz, uMain.xyz), 1e-3); r *= 1.0 + 0.45 * ch + 1.3 * main; lit = max(lit, 0.8 * ch); col = mix(col, uTint.rgb, uTint.w * ch); lit = max(lit, main); vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }`, last: 'vec3 in1 = nmIn(P, F, W); float deep = dot(in1 - P, F); if (deep > 0.0) { D = in1; vS.x *= 1.0 - 0.62 * smoothstep(0.0, 1.5, deep / (uBall.w * length(W[0].xyz))); }' });
-  { const c = info.up[1] ? [0, 0] : [0, 7]; for (let i = 0; i < n; i++) { const m = mid(i), p = V(i), R = Math.hypot(p[0] - c[0], (info.up[1] ? p[2] : p[1]) + c[1]) / far, g = mag(i); NETKIT.pearl(pe, i, p, size(i), NET_ROOM[D.home[i]], .06 + .7 * g * g * g, .02 + .55 * Math.min(1, R) + .04 * (i % 7) / 7, m[0], m[1]); } }
+  { const c = info.up[1] ? [0, 0] : [0, 7]; for (let i = 0; i < n; i++) { const m = mid(i), p = V(i), R = Math.hypot(p[0] - c[0], (info.up[1] ? p[2] : p[1]) + c[1]) / far, g = mag(i); NETKIT.pearl(pe, i, p, size(i), NET_ROOM[D.home[i]], .06 + .7 * g * g * g, .02 + .55 * Math.min(1, R) + .04 * (i % 7) / 7, m[0], m[1]); if (i % 1500 === 1499) yield true; } }
   // ---- a link's way: two bends that meet where it lies in its cord with others that run its way (models/net_map.mjs), or in a gate of the nucleus; its colour goes from the one room's to the other's
   const gates = []; for (let i = 0; i < GA.length; i += 3) gates.push([GA[i] * scale, GA[i + 1] * scale, GA[i + 2] * scale]);
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), dist = (a, b) => len(sub(a, b)), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, on = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], within = i => D.home[i] === 1 || D.home[i] === 2, C = ball, out = p => [p[0] - C[0], (p[1] - C[1]) / tall, p[2] - C[2]], IV = FX.lin('#ffdf9e'), VI = MODELS.arr('net_map', o.cell + 'Via'), RU = MODELS.arr('net_map', o.cell + 'Run');
-  const hue = i => key(NET_ROOM[D.home[i]]).map((v, k) => .8 * (.74 * v + .26 * IV[k])), mean = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+  const EM = FX.lin('#ffbe7d'), hue = i => key(NET_ROOM[D.home[i]]).map((v, k) => (within(i) ? .78 * (.36 * v + .64 * EM[k]) : .8 * (.74 * v + .26 * IV[k]))), mean = (a, b) => a.map((v, k) => (v + b[k]) / 2);
   function lay(e, k, i, j, w, light, when, m, t) {
     const a = V(i), b = V(j), A = mid(i), B = mid(j), ca = hue(i), cb = hue(j), cm = mean(ca, cb), s0 = dist(a, m), s1 = dist(m, b), S = s0 / (s0 + s1), mm = !M ? [0, 0] : within(i) !== within(j) ? [q(ball[0]), q(ball[2])] : [Math.round((A[0] + B[0]) / 2), Math.round((A[1] + B[1]) / 2)];
     const put = (P0, P1, T0, T1, u0, u1, ma, mb, c0, c1, w0, w1) => { const x = 4 * k, E = e.at; E.iA.set([...P0, w0], x); E.iB.set([...P1, w1], x); E.iTa.set([...T0, 0], x); E.iTb.set([...T1, 0], x); E.iOa.set([...c0, 0], x); E.iOb.set([...c1, 0], x); E.iCol.set([255, 255, 255, NETKIT.b8(light)], x); E.iAux.set([u0 * 255, u1 * 255, when * 255, 0], x); E.iSee[k] = 255; E.iMid.set([...ma, ...mb], x); k++; };
     put(a, m, on(on([0, 0, 0], unit(sub(m, a)), 1.25), t, -.35), t, 0, S, A, mm, ca, cm, .55 * w, w); put(m, b, t, on(on([0, 0, 0], unit(sub(b, m)), 1.25), t, -.35), S, 1, mm, B, cm, cb, w, .55 * w); return k;
   }
+  // (between two that stand in the nucleus: round its middle, as a line on a globe runs, not straight through)
+  function round(a, b, m, t) { if (dist(a, b) < .5) return [m, t]; const p = out(a), q = out(b), u = unit(on(on(p, q, 1), UP, .30 * C[3])), r = Math.min(.96 * C[3], Math.max(len(p), len(q), .80 * C[3])), g = [C[0] + u[0] * r, C[1] + u[1] * r * tall, C[2] + u[2] * r], d = sub(b, a), x = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]; return [on(m, sub(g, m), .62), unit(on(d, u, -.9 * x))]; }
   // (a link that is not among the drawn: over what lies between, or by the gate that lies best)
   function free(i, j) {
     const a = V(i), b = V(j), l = dist(a, b), d = unit(sub(b, a)); if (within(i) !== within(j)) { let g = gates[0], s = 1e9; for (const x of gates) { const q = dist(a, x) + dist(x, b); if (q < s) { s = q; g = x; } } return [g, unit(out(g)).map(v => (within(i) ? v : -v))]; }
-    const m = mean(a, b), r = out(m), u = unit(r); if (within(i)) return [on(m, u, -.10 * l), d]; const top = m[0] * UP[0] + m[1] * UP[1] + m[2] * UP[2], h = on(m, UP, Math.max(.05, Math.min(.2 * l, info.lid - top))), o = out(h), q = len(o), need = C[3] + .3; return [q < need ? on(h, [unit(o)[0], unit(o)[1] * tall, unit(o)[2]], need - q) : h, d];
+    const m = mean(a, b), r = out(m), u = unit(r); if (within(i)) return round(a, b, m, d); const top = m[0] * UP[0] + m[1] * UP[1] + m[2] * UP[2], h = on(m, UP, Math.max(.05, Math.min(.2 * l, info.lid - top))), o = out(h), q = len(o), need = C[3] + .3; return [q < need ? on(h, [unit(o)[0], unit(o)[1] * tall, unit(o)[2]], need - q) : h, d];
   }
-  const silk = (n, U, o1) => NETKIT.silk(set, n, U, Object.assign({ ride: RIDE, sub: SUB, sheen: .4, base: .36, lit: .7, move: `A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); ${two}`, last: 'vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); }' }, o1));
+  const silk = (n, U, o1) => NETKIT.silk(set, n, U, Object.assign({ ride: RIDE, sub: SUB, sheen: .4, base: .36, lit: .7, move: `A = iA.xyz; B = iB.xyz; col = mix(iOa.xyz, iOb.xyz, k); ${two}`, last: '{ float mid = sin(3.14159 * s); on *= 1.0 - 0.55 * mid * mid * smoothstep(0.5, 2.5, l); } vec3 in1 = nmIn(P, V, W); float deep = dot(in1 - P, V); if (deep > 0.0) { D = in1; on *= 1.0 - 0.6 * smoothstep(0.0, 1.5, deep / (uBall.w * sc)); }' }, o1));
   // (the best attested come first, and are the strongest)
-  const th = silk(MANY, U, {}); { let k = 0; D.drawn.forEach((l, i) => { const f = i / D.drawn.length; k = lay(th, k, D.a[l], D.b[l], .006 + .012 * Math.pow(1 - f, 2.5), .06 + .5 * Math.pow(1 - f, 2), .02 + .5 * f, [VI[3 * i] * scale, VI[3 * i + 1] * scale, VI[3 * i + 2] * scale], [RU[3 * i] / 127, RU[3 * i + 1] / 127, RU[3 * i + 2] / 127]); }); }
+  const th = silk(MANY, U, {}); { let k = 0; const N = D.drawn.length; for (let i = 0; i < N; i++) { const l = D.drawn[i], f = i / N; let m = [VI[3 * i] * scale, VI[3 * i + 1] * scale, VI[3 * i + 2] * scale], t = [RU[3 * i] / 127, RU[3 * i + 1] / 127, RU[3 * i + 2] / 127]; if (within(D.a[l]) && within(D.b[l])) [m, t] = round(V(D.a[l]), V(D.b[l]), m, t); k = lay(th, k, D.a[l], D.b[l], .006 + .012 * Math.pow(1 - f, 2.5), .06 + .5 * Math.pow(1 - f, 2), .02 + .5 * f, m, t); if (i % 150 === 149) yield true; } }
   // one protein's own links: laid when it is chosen
   const pi = silk(PICK * 2, U2, { lit: 1, order: 60.5 }); pi.name = 'net-chosen'; pi.visible = false; pi.geometry.instanceCount = 0;
-  L.g.add(th, pi, pe); let was = '', grow = 0, tint = 0, kept = 0;
+  // the chosen one's name and its best known partners', beside them
+  const say = NETKIT.names(set, 16, U2, { ride: RIDE, high: .054, move: `r *= uBig; { vec2 mc = nmMid(iAux.zw); ${ride('P', 'mc')} }` });
+  L.g.add(th, pi, pe, say); let was = '', grow = 0, tint = 0, kept = 0;
   function choose(sel) {
-    if (sel === was) return; was = sel; const i = /^map:/.test(sel) ? D.find(sel.slice(4)) : -1, flu = sel === 'flu'; tint = flu ? .7 : 0; kept = i >= 0 || flu ? 1 : 0; uMain.value.w = 0; pi.visible = false;
-    if (i >= 0) { const some = D.partners(i, PICK).some.map(p => p[0]), mine = new Set([i, ...some]); NETKIT.choose(U, pe, th, k => mine.has(k), () => false); let k = 0; for (const j of some) k = lay(pi, k, i, j, .013, .8, 0, ...free(i, j)); pi.geometry.instanceCount = k; pi.sent(); pi.visible = k > 0; grow = 0; uMain.value.set(...V(i), 1); }
+    if (sel === was) return; was = sel; const i = /^map:/.test(sel) ? D.find(sel.slice(4)) : -1, flu = sel === 'flu'; tint = flu ? .7 : 0; kept = i >= 0 || flu ? 1 : 0; uMain.value.w = 0; pi.visible = say.visible = false;
+    if (i >= 0) { const some = D.partners(i, PICK).some.map(p => p[0]), mine = new Set([i, ...some]); NETKIT.choose(U, pe, th, k => mine.has(k), () => false); let k = 0; for (const j of some) k = lay(pi, k, i, j, .013, .8, 0, ...free(i, j)); pi.geometry.instanceCount = k; pi.sent(); pi.visible = k > 0; grow = 0; uMain.value.set(...V(i), 1);
+      // (named: of the twelve the panel lists those whose names do not lie on one another)
+      const c = V(i), put = [[...c]], L1 = [[D.name(i), c, size(i) * 2.6, 1, 1, ...mid(i)]], up = UP[1] ? 2 : 1; for (const [j] of D.partners(i, 12).some) { const p = V(j); if (put.some(o => Math.abs(o[up] - p[up]) < .5 && Math.abs(o[0] - p[0]) < 1.9)) continue; put.push(p); L1.push([D.name(j), p, size(j) * 1.5, p[0] < c[0] ? -1 : 1, .8, ...mid(j)]); } say.say(L1); }
     else if (flu) NETKIT.choose(U, pe, th, k => D.held[k], k => { const l = D.drawn[k >> 1]; return D.held[D.a[l]] || D.held[D.b[l]]; });
   }
   return Object.assign(set, {
     params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world,
     update(S, t, dt) {
       const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = Math.min(FX.of(set).uMelt.value, a); const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1);
-      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); if (kept) uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; pi.visible = pi.geometry.instanceCount > 0 && u.w > 0 && uMain.value.w > 0;
+      choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); if (kept) uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = u.w * grow; say.uName.z = uMain.value.w * u.w; pi.visible = pi.geometry.instanceCount > 0 && u.w > 0 && uMain.value.w > 0;
       // (nearer, things grow on the picture less than the place does)
       uBig.value = Math.pow(W / 14, .55); U.uNetB.value.x = Math.pow(W / 14, .7); if (o.each) o.each(S, U);
     },
   });
-}
+};
