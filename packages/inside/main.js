@@ -312,7 +312,7 @@ function handOf(TREE,o={}){
  H.step=dt=>{
  if(next)work();
  last.set(base);let to=goal;H.held=null;
- if(o.gate&&to>s){const r=W.to,g=W.at(to,_q)[3],gl=o.gate(r,g,base[3]);if(g<gl){const x=max(s,W.where(gl));if(x<to){to=x;H.held=gl;}}}
+ if(o.gate&&to>s){const r=W.to,g=W.at(to,_q)[3],gl=o.gate(r,g,base[3]);if(g<gl){const x=gl===Infinity?s:max(s,W.where(gl));if(x<to){to=x;H.held=gl===Infinity?base[3]:gl;}}}
  if(o.wide&&to!==s){const c=o.wide(base[3]);if(W.at(to,_q)[3]>c&&base[3]<=c){let a=s,b=to;for(let i=0;i<18;i++){const x=(a+b)/2;if(W.at(x,_q)[3]>c)b=x;else a=x;}to=a;H.held=c;}}
  const d=to-s,dir=sign(d),left=abs(d);let ds=0;
  if(dt>0){
@@ -422,6 +422,46 @@ const STALLS=(()=>{
  };
  return API;
 })();
+const LINKS=(()=>{
+ const files=new Map(),known=new Set(),QUIET=20;let cur=null,calm=0;
+ function file(n){
+ let L=files.get(n);if(L)return L;files.set(n,L={name:n,list:null,texts:null});
+ fetch(HOST.pkgUrl(KEY,`data/links_${n}.bin`)).then(r=>{if(!r.ok)throw new Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();}).then(j=>{L.texts=j.texts;L.list=j.list;}).catch(e=>{L.list=[];console.warn(`${KEY}: the programs of ${n} are not made ahead (${e.message||e})`);});
+ return L;
+ }
+ const wants=(n,p,fork,net)=>p.s.some(k=>{const s=WING_LIST[n].sets[k];return!!s&&(!s.net||net)&&(!s.fork||!fork||s.fork===fork);});
+ const KINDS={u1:Uint8Array,i1:Int8Array,u2:Uint16Array,i2:Int16Array,u4:Uint32Array,i4:Int32Array,f4:Float32Array};
+ function stand(L,p){
+ const m=new(p.raw?THREE.RawShaderMaterial:THREE.ShaderMaterial)({name:p.n,vertexShader:L.texts[p.v],fragmentShader:L.texts[p.f],defines:Object.assign({},p.d),uniforms:{}});Object.assign(m,p.m);if(p.x)m.extensions=p.x;
+ const g=p.a.some(a=>a[4])?new THREE.InstancedBufferGeometry():new THREE.BufferGeometry();if(g.isInstancedBufferGeometry)g.instanceCount=1;
+ for(const[name,size,kind,norm,each]of p.a){const l=new KINDS[kind](size*3);g.setAttribute(name,each?new THREE.InstancedBufferAttribute(l,size,norm,each):new THREE.BufferAttribute(l,size,norm));}
+ g.setDrawRange(0,3);const o=p.k==='points'?new THREE.Points(g,m):p.k==='lines'?new THREE.LineSegments(g,m):p.k==='line'?new THREE.Line(g,m):p.k==='many'?new THREE.InstancedMesh(g,m,1):new THREE.Mesh(g,m);o.frustumCulled=false;return o;
+ }
+ const DOT={},dot=t=>{if(DOT[t]!==undefined)return DOT[t];const one=()=>new THREE.DataTexture(new Uint8Array(4),1,1);const x=t===0x8B5E?one():t===0x8B5F?new THREE.Data3DTexture(new Uint8Array(4),1,1,1):t===0x8DC1?new THREE.DataArrayTexture(new Uint8Array(4),1,1,1):t===0x8B60?new THREE.CubeTexture([1,2,3,4,5,6].map(one)):null;if(x){x.format=THREE.RGBAFormat;x.needsUpdate=true;}return DOT[t]=x;};
+ const SAMPLER=t=>(t>=0x8B5D&&t<=0x8B64)||(t>=0x8DC1&&t<=0x8DC5)||(t>=0x8DC9&&t<=0x8DD8);
+ function dots(m,q){let all=true;for(const u of q.getUniforms().seq||[])if(SAMPLER(u.type)){const x=dot(u.type);if(!x)all=false;m.uniforms[u.id]={value:u.size>1?new Array(u.size).fill(x):x};}return all;}
+ function on(){
+ const{L,p,o}=cur,m=o.material,t0=performance.now(),n='program '+p.n+' of '+L.name;
+ if(cur.at===0){sendAsk({o,m});cur.at=1;cur.t=t0;}
+ else if(cur.at===1){if(!sendReady(m)&&t0-cur.t<8000)return false;const q=CARD.prog(GL.renderer,m);if(q){if(known.has(q))calm=QUIET;known.add(q);}if(q&&q.getUniforms)sendPlaces(q);cur.at=2;}
+ else{const q=CARD.prog(GL.renderer,m);try{if(q&&dots(m,q))sendDraw(o);}catch(e){console.warn(`${KEY}: ${n} not drawn ahead`,e);}p.o=o;API.log.push([L.name+' '+p.n,Math.round(performance.now()-cur.t),Math.round(cur.own*10)/10]);cur=null;}
+ const d=performance.now()-t0;if(cur)cur.own+=d;STALLS.did(n,t0);return true;
+ }
+ const pick=(n,ok)=>{const L=file(n),p=L.list&&L.list.find(p=>!p.o&&ok(p));if(p){cur={L,p,o:stand(L,p),at:0,t:0,own:0};}return!!p;};
+ const API={
+ on:false,force:false,missed:[],log:[],file,stand,
+ step(o){
+ calm=STALLS.late?0:calm+1;if(!API.on)return false;if(cur)return on();
+ if(o.now){const[n,fork,net,set]=o.now;if(!pick(n,p=>(set?p.s.includes(set):wants(n,p,fork,net))))return false;}else if(!o.soft||calm<QUIET||!(o.order.some(n=>pick(n,p=>wants(n,p,'',false)))||o.order.some(n=>pick(n,()=>true))))return false;calm=0;return on();
+ },
+ ready(n,fork,net){if(!API.on)return true;const L=file(n);return!!L.list&&!L.list.some(p=>!p.o&&wants(n,p,fork,net));},
+ share(n,fork,net){const L=file(n);let a=0,b=0;if(L.list)for(const p of L.list)if(wants(n,p,fork,net)){b++;if(p.o)a++;}return b?a/b:L.list?1:0;},
+ has(n,k){if(!API.on)return true;const L=file(n);return!!L.list&&!L.list.some(p=>!p.o&&p.s.includes(k));},
+ met(id,m,q){if(API.on&&q&&!known.has(q)&&m.isShaderMaterial&&m.name!=='fx-threads-depth'){known.add(q);if(API.missed.length<60)API.missed.push(id+' '+m.name);}},
+ dispose(){cur=null;API.on=false;for(const L of files.values())for(const p of L.list||[])if(p.o){p.o.geometry.dispose();p.o.material.dispose();p.o=null;}for(const t in DOT)if(DOT[t])DOT[t].dispose();files.clear();known.clear();},
+ };
+ return API;
+})();
 const LADDER=(()=>{
  const W=330,H=1040,X0=208,TOP=7.25,LOW=-8.6,yOf=w=>34+(TOP-w)/(TOP-LOW)*(H-68);
  let o=null,page=null,xr=null,sayEl=null,sig='',size='';
@@ -486,10 +526,10 @@ const WINGS=(()=>{
  function twinOf(w){
  if(!w.D.twin||w.due||typeof Worker==='undefined'||typeof Blob==='undefined')return;w.due=new Set(w.D.twin);const whole=u=>new URL(u,document.baseURI).href,at={},all=(pkgMeta()||{}).files||{};
  for(const f of w.D.files)at[`${w.D.giver}/data/${f}.bin`]=whole(HOST.pkgUrl(w.D.giver,`data/${f}.bin`));for(const f in all)if(f.startsWith('data/'))at[`${KEY}/${f}`]=whole(HOST.pkgUrl(KEY,f));
- let W=null,url='',t=0,quiet=0;const end=why=>{clearTimeout(t);if(W)W.terminate();W=null;if(url)URL.revokeObjectURL(url);url='';w.due.clear();w.apart=null;if(why)console.warn(`${KEY}: the twin of ${w.name} was lost (${why}); its work is done on the page`);},look=()=>{if(++quiet>3)end('it went silent');else t=setTimeout(look,5000);};
+ let W=null,url='',quiet=0;const end=why=>{clearTimeout(w.watch);if(W)W.terminate();W=null;if(url)URL.revokeObjectURL(url);url='';w.due.clear();w.apart=null;if(why)console.warn(`${KEY}: the twin of ${w.name} was lost (${why}); its work is done on the page`);},look=()=>{if(++quiet>3)end('it went silent');else w.watch=setTimeout(look,5000);};
  const arg={three:[...document.scripts].map(s=>s.src).filter(s=>/\/three[\w.-]*\.js/.test(s)),wing:whole(HOST.pkgUrl(KEY,`wings/${w.name}.js`)),at,sets:w.D.twin,key:KEY};
  try{url=URL.createObjectURL(new Blob([`postMessage(0); setInterval(() => postMessage(0), 2000);\nPromise.resolve().then(() => (${apart})(${JSON.stringify(arg)}, (v, own) => postMessage(v, own || []))).catch(e => postMessage({ lost: String(e && e.message || e) }));`],{type:'text/javascript'}));W=new Worker(url);}catch(e){end(e.message);return;}
- w.apart=end;t=setTimeout(look,5000);W.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();end(e&&e.message||'an error');};W.onmessageerror=()=>end('a message it could not read');
+ w.apart=end;w.watch=setTimeout(look,5000);W.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();end(e&&e.message||'an error');};W.onmessageerror=()=>end('a message it could not read');
  W.onmessage=e=>{const m=e.data;quiet=0;if(m===0||!w.apart)return;if(m.lost)end(m.lost);else if(m.name){if(m.no)console.warn(`${KEY}: ${m.name} of ${w.name} cannot be sent from its twin: ${m.no}`);else if(w.W&&w.W.models)w.W.models.hand(m.name,m.v);else(w.gifts=w.gifts||[]).push([m.name,m.v]);}else if(m.done){if(m.no)console.warn(`${KEY}: ${m.done} in the twin of ${w.name}: ${m.no}`);w.due.delete(m.done);if(!w.due.size)end();}};
  }
  async function apart(A,give){
@@ -509,7 +549,7 @@ const WINGS=(()=>{
  const up=s.update,X=W.S[k];s.update=(S,t,dt)=>up.call(s,X,t,dt);s.setAlpha(0);s.wing=w.name;return s;
  }
  function*hang(w,k,s){
- const W=w.W,id=w.name+':'+k;if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
+ const W=w.W,id=w.name+':'+k;w.hangs=k;while(!LINKS.has(w.name,k)){API.at=id+' programs';yield LOAD_WAIT;}w.hangs='';if(!W.root)GL.world.add(s.group);else if(!W.root.parent)GL.world.add(W.root);yield LOAD_REST;
  API.at=id+' sent';sendLarge(s.group);picsOf(s.group);sendFind(s.group);for(const g of SEND.q){g.wing=g.wing||w.name;if(!g.called)g.called=(g.bytes?'numbers of ':'a picture of ')+id;}for(const p of SEND.ask)p.wing=p.wing||w.name;yield*sendAll(id);yield LOAD_REST;
  GL.sets[id]=s;SET_ORDER.push(id);wingLabels(id,s,W.S[k]);w.up[k]=s;w.half.delete(s);w.used=performance.now();yield LOAD_REST;w.mb+=weigh(s.group);
  }
@@ -554,15 +594,18 @@ const WINGS=(()=>{
  while(SEND.ask.length){yield*sendSome();yield LOAD_REST;}while(SEND.q.length)yield LOAD_REST;const seen=new Set(),t0=performance.now();
  while(SEND.draw.length){
  API.at=id+' drawn';let i=SEND.draw.findIndex(p=>sendReady(p.m));if(i<0){if(performance.now()-t0<12000){yield LOAD_WAIT;continue;}i=0;}
- const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(GL.renderer,m);if(q&&seen.has(q))continue;if(q)seen.add(q);API.it=m.name;if(q&&q.getUniforms){API.it='places of '+m.name;sendPlaces(q);yield LOAD_REST;API.it='first drawing of '+m.name;}if(BODY.test)continue;
+ const{o,m}=SEND.draw.splice(i,1)[0],g=o.geometry,q=CARD.prog(GL.renderer,m);if(q&&seen.has(q))continue;if(q){seen.add(q);LINKS.met(id,m,q);}API.it=m.name;if(q&&q.getUniforms){API.it='places of '+m.name;sendPlaces(q);yield LOAD_REST;API.it='first drawing of '+m.name;}if(BODY.test)continue;
  const st=o.isPoints?new THREE.Points(g,m):o.isLineSegments?new THREE.LineSegments(g,m):o.isLine?new THREE.Line(g,m):new THREE.Mesh(g,m),a=g.drawRange.start,b=g.drawRange.count,c=g.instanceCount;st.frustumCulled=false;if(o.onBeforeRender)st.onBeforeRender=o.onBeforeRender;if(g.isInstancedBufferGeometry)g.instanceCount=1;g.setDrawRange(0,96);
  try{sendDraw(st);}catch(e){console.warn(KEY+': not drawn ahead',e);}finally{g.setDrawRange(a,b);if(g.isInstancedBufferGeometry)g.instanceCount=c;}yield LOAD_REST;
  }
  }
  function weigh(root){let b=0;const seen=new Set(),one=t=>{if(t&&t.isTexture&&!seen.has(t)){seen.add(t);const im=Array.isArray(t.image)?t.image[0]:t.image;if(im)b+=(im.width||1)*(im.height||1)*(im.depth||1)*(t.format===THREE.RedFormat?1:4)*1.33;}};root.traverse(o=>{const g=o.geometry;if(g&&!seen.has(g)){seen.add(g);for(const k in g.attributes){const a=g.attributes[k].data||g.attributes[k];if(!seen.has(a)){seen.add(a);b+=a.array.byteLength;}}if(g.index)b+=g.index.array.byteLength;}for(const m of[].concat(o.material||[])){one(m.map);for(const k in m.uniforms||{})one(m.uniforms[k].value);}});return b/1e6;}
- function*bring(w){
+ function*begin(w){
  API.at=w.name+' fetched';while(!w.make){fetchIt(w);if(w.fail)return;yield LOAD_WAIT;}
  if(!w.W){twinOf(w);yield LOAD_REST;API.at=w.name+' program';{const g=w.make(gives());let r;while(!(r=g.next()).done){yield true;API.at=w.name+' program';}w.W=r.value;}yield true;API.at=w.name+' files asked';if(w.gifts){for(const[n,v]of w.gifts)w.W.models.hand(n,v);w.gifts=null;}if(w.W.models){w.W.models.sender=t=>picNow(t,w.name);w.W.models.asker=askNow;w.W.models.lazyFX(true);w.W.models.open(w.D.files);}yield LOAD_REST;}
+ }
+ function*bring(w){
+ yield*begin(w);if(!w.W)return;
  let up=null,next=null;for(;;){
  if(up){const r=up.j.next();if(r.done){up=null;continue;}if(r.value!==LOAD_WAIT){yield r.value;continue;}}
  if(!next){const n=ORDER.next([w],view,up?up.k:'');if(n)next={k:n.set,s:null,j:make(w,n.set)};else if(!up)return;}
@@ -574,7 +617,14 @@ const WINGS=(()=>{
  let own=0,other=3,ease=1,idle=false;function turn(xr,waits,dark){
  const S=STALLS;other+=(Math.min(9,Math.max(0,S.js-own))-other)*.1;own=0;ease=S.late?Math.max(.35,ease*.6):Math.min(1,ease+.015);if(!xr)return dark?30:waits?14:6;return dark?6:Math.max(1,Math.min(4,(waits? .6:.5)*S.ms-other)*ease);
  }
- const view={lw:0,goal:0,organ:'',fork:'',from:'',fromFork:'',skip:false,net:false,hint:'',still:false,big:0,now:0};
+ const NEED=['','',false,''],need=(n,fork,net,set)=>{NEED[0]=n;NEED[1]=fork;NEED[2]=net;NEED[3]=set||'';return NEED;};
+ function unmade(organ,fork,net,goal){
+ if(!LINKS.on)return null;const n=PLACE[organ];if(n&&!LINKS.ready(n,fork||'',net)){const w=wing(n);for(const k in w.D.sets){const s=w.D.sets[k];if(goal<s.lw[0]&&(!s.net||net)&&(!s.fork||s.fork===fork))return need(n,fork||'',net);}}
+ if(goal>.25)for(const o of OUT)if(!LINKS.ready(o,'',net)){const w=wing(o);for(const k in w.D.sets)if(goal>w.D.sets[k].lw[3]&&(!w.D.sets[k].net||net))return need(o,'',net);}
+ return null;
+ }
+ let ahead=[],aheadOf=null;function turnsOf(first){if(first===aheadOf)return ahead;aheadOf=first;const L=Object.keys(PLACE).sort((a,b)=>NAMES.list.indexOf(a)-NAMES.list.indexOf(b)).map(o=>PLACE[o]).concat(OUT.slice().reverse());return ahead=first?[first].concat(L.filter(n=>n!==first)):L;}
+ const view={lw:0,goal:0,organ:'',fork:'',from:'',fromFork:'',skip:false,net:false,hint:'',still:false,big:0,now:0,goes:0,turned:0};
  const miss=lw=>{let n=0,up=0;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(s.net||lw>=s.lw[0]||lw<=s.lw[3])continue;n++;if(w.up[k])up++;}}return up===n?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/n));};
  function drop(w){
  if(w.apart)w.apart();w.due=w.gifts=null;jobs.delete(w.name);for(const L of[SEND.q,SEND.ask,SEND.draw])for(let i=L.length-1;i>=0;i--)if(L[i].wing===w.name)L.splice(i,1);
@@ -583,29 +633,37 @@ const WINGS=(()=>{
  for(const k of w.parts)if(w.up[k])eat(w.up[k].group,all);for(const s of w.half){eat(s.group,all);if(s.group.parent)s.group.parent.remove(s.group);}w.half.clear();for(const id of ids){const s=GL.sets[id],i=SET_ORDER.indexOf(id);if(i>=0)SET_ORDER.splice(i,1);if(s&&!w.W.root)GL.world.remove(s.group);delete GL.sets[id];}if(w.W.root)GL.world.remove(w.W.root);wingLabels(w.name);eat(GL.scene,keep);
  for(const x of all)if(!keep.has(x)){x.dispose();SEND.seen.delete(x);}if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();w.W=null;w.up={};w.size=Math.max(w.size||0,w.mb);w.mb=0;w.fail='';jobs.delete(w.name);
  }
+ const LINK={now:null,soft:false,order:null};
  const API={
  on,PLACE,view,BIG,get plan(){return plan;},get work(){return!!plan&&plan.rank<10;},
  fore(organ){if(PLACE[organ])view.hint=organ;},
  step(dt,xr,waits,dark){
  const t0=performance.now(),V=view,ms=turn(xr,waits,dark),fast=Math.abs(V.lw-lwas)>.05*dt;lwas=V.lw;for(const n in WING_LIST)wing(n);for(const w of list)if(w.W)w.t+=dt;
  rest=Math.abs(V.goal-V.lw)<1e-3&&!V.skip?rest+dt:0;V.now=t0;V.big=BIG[xr?'xr':'page'];V.still=rest>1.2&&!BODY.test&&!(navigator.connection&&navigator.connection.saveData);if(V.organ)V.hint='';if(V.lw>-.6)for(const o of OUT)for(const k of wing(o).parts)if(ORDER.rank(wing(o),k,V)<1.5){wing(o).used=t0;break;}
- plan=ORDER.next(list,V);const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old){const t1=performance.now();drop(old);STALLS.did(old.name+' put away',t1);}if(!w){stuck=0;return;}
+ plan=ORDER.next(list,V);
+ LINKS.on=xr&&(!BODY.test||LINKS.force);if(LINKS.on){
+ let n=waits&&!V.skip?unmade(V.organ,V.fork,V.net,V.goes):null;if(!n&&plan&&plan.rank<10){const h=plan.w.hangs;if(h&&!LINKS.has(plan.w.name,h))n=need(plan.w.name,'',false,h);else if(!LINKS.has(plan.w.name,plan.set))n=need(plan.w.name,'',false,plan.set);}
+ LINK.now=n;LINK.soft=rest>.35&&!waits&&t0-V.turned>500&&V.lw>-1.05&&V.lw<.5;LINK.order=turnsOf(PLACE[V.hint||V.organ]||'');if(LINKS.step(LINK))return;
+ }
+ const w=plan&&plan.w,old=ORDER.drop(list,V,w);if(old){const t1=performance.now();drop(old);STALLS.did(old.name+' put away',t1);}if(!w){stuck=0;return;}
  if(xr&&fast&&!waits&&!dark&&plan.rank>3)return;
  const soft=xr&&!waits&&!dark&&plan.rank>=25;if(soft&&(idle=!idle))return;
  let job=jobs.get(w.name),r=null;if(!job)jobs.set(w.name,job=bring(w));
  const was=PACE.ms;PACE.ms=ms;TURN.end=t0+ms;try{
  if(SEND.q.length){const n0=SEND.q[0].called||(SEND.q[0].bytes?'numbers':'a picture');sendTurn(soft?1:xr&&!dark?5e5:waits?2e6:1e6);STALLS.did(w.name+' to the card: '+n0,t0);if(soft){TURN.end=0;if(SEND.q.length){own=performance.now()-t0;return;}}}do{const t1=performance.now();API.it='';r=job.next();STALLS.did(API.it?API.at+': '+API.it:API.at,t1);}while(!r.done&&r.value===true&&performance.now()<TURN.end);if(r.done)jobs.delete(w.name);
- const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood?stuck+Math.min((t0-ago)/1000,.1):0;stood=at;ago=t0;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
- }catch(e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;if(n<2)setTimeout(()=>{if(w.fail===m)API.again(w.name);},2500);}finally{TURN.end=Infinity;PACE.ms=was;}
+ const at=API.at+'|'+SEND.q.length+'|'+SEND.ask.length+'|'+SEND.draw.length;stuck=r.value===LOAD_WAIT&&at===stood&&!/programs/.test(at)?stuck+Math.min((t0-ago)/1000,.1):0;stood=at;ago=t0;if(stuck>(/files|fetched/.test(API.at)?30:10)){stuck=0;throw new Error('it waits for ever at '+API.at);}
+ }catch(e){console.error(e);const m=String(e.message||e),n=(w.tries||0)+1;drop(w);w.tries=n;w.fail=m;if(n<2){clearTimeout(w.later);w.later=setTimeout(()=>{if(w.fail===m)API.again(w.name);},2500);}}finally{TURN.end=Infinity;PACE.ms=was;}
  const d=own=performance.now()-t0;if(d>API.worst)API.worst=d;if(API.log){API.log.push([d,API.at,r&&(r.done?'done':String(r.value)),API.it]);API.it='';}
  },
  sum(){const by={};for(const[d,what]of API.log||[]){const o=by[what]||(by[what]=[0,0,0]);o[0]++;o[1]+=d;o[2]=Math.max(o[2],d);}return Object.keys(by).map(k=>`${k}: ${by[k][0]} turns, ${by[k][1].toFixed(0)} ms, longest ${by[k][2].toFixed(0)}`);},
  get slow(){return STALLS.slow;},it:'',
  picture:sendPic,
+ *whole(n){const w=wing(n);yield*begin(w);if(w.W)for(const k of w.parts)if(!w.up[k])yield*hang(w,k,yield*make(w,k));},
  worst:0,log:null,at:'',
  ready(organ,fork){const n=PLACE[organ];if(!n)return true;const w=on.get(n);return!!(w&&w.W&&wants(w,fork).every(k=>w.up[k]));},
- gate(r,lw,now){if(now>.25)for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
- wide(now){let c=99;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now<=s.lw[3]+.001)c=Math.min(c,s.lw[3]);}}return c;},
+ gate(r,lw,now){if(unmade(r.organ,r.fork,view.net,lw))return Infinity;if(now>.25)for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now>=s.lw[0])lw=Math.max(lw,s.lw[0]);}}const n=PLACE[r.organ];if(!n)return lw;const w=wing(n);let g=lw;for(const k of wants(w,r.fork))if(!w.up[k])g=Math.max(g,w.D.sets[k].lw[0]);return g;},
+ wide(now){let c=99;if(unmade('','',view.net,view.goes))return now;for(const o of OUT){const w=wing(o);for(const k of w.parts){const s=w.D.sets[k];if(!s.net&&!w.up[k]&&now<=s.lw[3]+.001)c=Math.min(c,s.lw[3]);}}return c;},
+ making(end,lw){const[,o,f]=end.split('.'),n=unmade(o||'',f||'',view.net,lw);return n?Math.max(.01,Math.min(.99,LINKS.share(n[0],n[1],n[2]))):0;},
  busy(end,lw){const[,o,f]=end.split('.'),n=PLACE[o];if(!n||lw>.3)return miss(lw);const w=wing(n),L=wants(w,f||'').filter(k=>lw<w.D.sets[k].lw[0]&&lw>w.D.sets[k].lw[3]),up=L.filter(k=>w.up[k]).length;return up===L.length?0:Math.max(.01,Math.min(.99,(up+.5*PACE.part)/L.length));},
  failed(organ){if(organ){const w=on.get(PLACE[organ]);return w&&w.fail?w.name:'';}for(const o of OUT){const w=on.get(o);if(w&&w.fail)return w.name;}return'';},again(n){const w=on.get(n);if(w){w.fail='';w.asked=w.make?1:0;}},
  drive(S,V,dt){
@@ -616,7 +674,7 @@ const WINGS=(()=>{
  q.lw=O.lw-Math.log10(M.k);q.who=w.who;q.organ=d.organ;q.fork=V.organ===d.organ?V.fork:'';q.look=V.look;q.net=V.net;q.nets=V.nets;q.tip=V.tip||0;q.ar=!!V.ar;q.netOn=V.netOn;q.xr=V.xr;q.end=V.end;q.t=w.t;q.dt=dt;w.W.drive(q);for(const k in w.up)S[w.name+':'+k+'_a']=w.W.on[k];
  }
  },
- dispose(){for(const w of on.values())if(w.apart)w.apart();for(const w of on.values())if(w.W){if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();}on.clear();list.length=0;jobs.clear();},
+ dispose(){LINKS.dispose();for(const w of on.values()){clearTimeout(w.later);clearTimeout(w.watch);if(w.apart)w.apart();}for(const w of on.values())if(w.W){if(w.W.models)w.W.models.dispose();if(w.W.dispose)w.W.dispose();}on.clear();list.length=0;jobs.clear();},
  },_d=[0,0,0];
  function outdoors(w,S,V,dt){
  const O=TRIP.own,q=w.V||(w.V={f:O.f,q:O.q,lw:0,t:0,dt:0,netOn:0});let any=false;for(const k in w.up){S[w.name+':'+k+'_a']=0;const l=w.D.sets[k].lw;if(O.lw<l[0]&&O.lw>l[3])any=true;}
@@ -2048,7 +2106,7 @@ const sm01=x=>(x<=0?0:x>=1?1:x*x*(3-2*x)),toward=(a,b,d)=>(a<b?Math.min(b,a+d):M
 function bodyHand(){
  const xr=!!(XR.on||GL.seat),up=XR.on?GL.rig.position.y:BODY.xr&&BODY.eye||1.6,eye=!xr?0:up>.9&&up<2.1?Math.round(up*20)/20:1.6;
  if(xr===BODY.xr&&eye===BODY.eye)return;
- const end=HAND.end,home=end==='hall'&&Math.abs(HAND.goal-TREE.home)<.02,lw=HAND.goal,pace=HAND.speed;BODY.xr=xr;BODY.eye=eye;TREE=TREES.of(xr,eye);HAND=handOn(TREE);HAND.speed=pace;HAND.jump(end,home?TREE.home:lw);told(true);
+ const end=HAND.end,home=end==='hall'&&Math.abs(HAND.goal-TREE.home)<.02,lw=HAND.goal,pace=HAND.speed,ride=HAND.riding&&!home,now=HAND.lw;BODY.xr=xr;BODY.eye=eye;TREE=TREES.of(xr,eye);HAND=handOn(TREE);HAND.speed=pace;HAND.jump(end,home?TREE.home:ride?now:lw);if(ride)HAND.go(end,lw);told(true);
 }
 function told(quiet){X.at=HAND.end;X.lw=Math.round(1000*HAND.goal)/1000;if(X.at!=='hall')X.who=X.at[0];if(!quiet)paneled();}
 function paneled(){if(XR.on){BODY.unsaid=true;updateExtraLabels();return;}const t0=performance.now();BODY.unsaid=false;renderAll();STALLS.did('the panel told',t0);}
@@ -2079,10 +2137,10 @@ function bodyMove(dt){
  {const r=HAND.rail;BODY.opened=!!r.organ&&HAND.lw<-.3;}
  bodyHand();if(BODY.unsaid&&!XR.on)paneled();const c=orbit.cur;orbit.to=null;
  if(Math.abs(c[2]-3.6)>1e-5&&dt>0){const v=clamp(-Math.log(c[2]/3.6)/(1.5*dt),-1,1);if(v>0)bodyAim(null);HAND.push(v);BODY.pushed=true;c[2]=3.6;}else if(BODY.pushed){BODY.pushed=false;HAND.let();told();}
- if(c[0]||c[1]){HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;if(HAND.lw<.4)X.tw=X.tm=Math.round(HAND.user.azT);
+ if(c[0]||c[1]){WINGS.view.turned=performance.now();HAND.turn(-c[0],c[1]);c[0]=c[1]=0;}c[3]=c[4]=c[5]=0;if(HAND.lw<.4)X.tw=X.tm=Math.round(HAND.user.azT);
  if(!BODY.veil){BODY.veil=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0x05070b,side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,fog:false}));BODY.veil.renderOrder=2000;BODY.veil.frustumCulled=false;BODY.veil.visible=false;GL.scene.add(BODY.veil);}
- const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]),Q=WINGS.view;BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;
- Q.organ=o1||'';Q.fork=f1||'';Q.from=HAND.rail.organ||'';Q.fromFork=HAND.rail.fork||'';Q.lw=HAND.lw;Q.skip=!!BODY.next;Q.net=X.net;Q.goal=BODY.next?to[1]:HAND.held!==null?HAND.held+(HAND.held<HAND.lw+.01?-.4:.4):HAND.riding?HAND.goal:Math.abs(HAND.lw-BODY.lwas)>1e-4?HAND.lw+1.5*Math.sign(HAND.lw-BODY.lwas):HAND.lw;BODY.lwas=HAND.lw;
+ const ar=LOOK.o.ar,to=BODY.next||[HAND.end,HAND.riding?HAND.goal:HAND.lw],[,o1,f1]=endOf(to[0]),Q=WINGS.view;BODY.waits=BODY.next?WINGS.busy(to[0],to[1]):HAND.held!==null?Math.max(.01,WINGS.making(HAND.end,HAND.goal),WINGS.busy(HAND.end,HAND.held-.02),WINGS.busy('hall',HAND.held+.02)):0;
+ Q.organ=o1||'';Q.fork=f1||'';Q.from=HAND.rail.organ||'';Q.fromFork=HAND.rail.fork||'';Q.lw=HAND.lw;Q.skip=!!BODY.next;Q.net=X.net;Q.goes=BODY.next?to[1]:HAND.goal;Q.goal=BODY.next?to[1]:HAND.held!==null?HAND.held+((Math.abs(HAND.held-HAND.lw)<.01?HAND.goal<HAND.lw:HAND.held<HAND.lw)?-.4:.4):HAND.riding?HAND.goal:Math.abs(HAND.lw-BODY.lwas)>1e-4?HAND.lw+1.5*Math.sign(HAND.lw-BODY.lwas):HAND.lw;BODY.lwas=HAND.lw;
  STALLS.part('the shell and the story, before the view');if(!HAND.riding){const t0=performance.now(),t1=t0+(BODY.xr? .7:3);while(TREE.warm(1)&&performance.now()<t1);STALLS.did('ways worked out ahead',t0);}
  WINGS.step(dt,BODY.xr,BODY.waits>0,BODY.dark>=1);
  if(BODY.next&&(BODY.dark>=1||ar)&&!BODY.waits){const[e,lw]=BODY.next;BODY.next=null;bodyJump(e,lw);}
