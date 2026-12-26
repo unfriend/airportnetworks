@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { stories as storiesOf } from '../stories.mjs';
 import { read as readTimeline, narrationWrite, narrationLines } from '../engine/timeline.mjs';
 import { READ, spoken, recordOf, write as writeRecord, RECORD } from './words.mjs';
+import { sayer } from './say.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -125,40 +126,13 @@ const fileOf = (k, l) => { const s = S(k), lg = l && l !== langs[0] ? l : ''; re
 const outOf = (f, l) => (l === langs[0] ? f : f.replace(/(\.mp3)?$/i, `-${l}$1`));
 
 // ------------------------------------------------------------------ what is read, and how it is said
-const SAY = JSON.parse(fs.readFileSync(path.join(HERE, 'say.json'), 'utf8'));
-// the story's own rules, in its folder (packages/<key>/src/say.json: say.json's shape for one story, another language's in
-// its own section, de; the second modularity review, row 5): a new story's words need no line in tools/
-const OWN = (f => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}))(path.join(ROOT, 'packages', key, 'src', 'say.json'));
-const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// say.json's English rules are at its top (global, then stories.<key>), another language's in its own section (de:
-// { global, stories }), so one language's rules never touch another's text; the story's own folder's (OWN) come first
-const tableOf = l => (l === 'en' ? SAY : SAY[l] || {});
-// the table's rules, the story's own first, the longest first: units after a number, words as whole words, symbols anywhere
-function rulesOf(l) {
-  const rules = [], T = tableOf(l);
-  for (const t of [(l === 'en' ? OWN : OWN[l]) || {}, (T.stories || {})[key] || {}, T.global || {}]) {
-    const add = (kind, o, re) => Object.keys(o || {}).sort((a, b) => b.length - a.length).forEach(k => rules.push({ kind, k, re: re(k), to: o[k] }));
-    add('units', t.units, k => new RegExp(`(\\d)\\s*${esc(k)}(?![\\p{L}\\p{N}])`, 'gu'));
-    add('words', t.words, k => new RegExp(`${/^[\p{L}\p{N}]/u.test(k) ? '(?<![\\p{L}\\p{N}])' : ''}${esc(k)}${/[\p{L}\p{N}]$/u.test(k) ? '(?![\\p{L}\\p{N}])' : ''}`, 'gu'));
-    add('symbols', t.symbols, k => new RegExp(esc(k), 'gu'));
-    for (const k of Object.keys(t.patterns || {})) rules.push({ kind: 'patterns', k, re: new RegExp(k, 'gu'), to: t.patterns[k] });
-  }
-  return rules;
-}
-const said = Object.fromEntries(langs.map(l => [l, new Map()]));
-function sayIt(text, rules, said) {
-  let s = text;
-  for (const r of rules) {
-    if (r.kind === 'patterns') { if (r.re.test(s)) said.set(r.k, r.to); r.re.lastIndex = 0; s = s.replace(r.re, r.to); continue; }
-    s = s.replace(r.re, (...m) => { said.set(r.k, r.to); return r.kind === 'units' ? `${m[1]} ${r.to}` : r.to; });
-  }
-  return s.replace(/\s+/g, ' ').replace(/\s+([,.;:!?)])/g, '$1').replace(/\(\s+/g, '(').trim();
-}
+// (say.json's rules and the story's own, src/say.json: tools/voice/say.mjs, which tools/story/score.mjs measures a script's lines by too)
+const say = sayer(ROOT, key), said = Object.fromEntries(langs.map(l => [l, new Map()]));
 const read = {}, left = {};
 for (const lg of langs) {
-  const rules = rulesOf(lg), r = spoken(stories[lg], lg, m => console.warn(`${key}${multi ? ` (${lg})` : ''}: ${m}`));
+  const r = spoken(stories[lg], lg, m => console.warn(`${key}${multi ? ` (${lg})` : ''}: ${m}`));
   left[lg] = r.left;
-  read[lg] = r.read.map(l => Object.assign(l, { say: sayIt(l.text, rules, said[lg]), lg }));
+  read[lg] = r.read.map(l => Object.assign(l, { say: say(l.text, lg, said[lg]), lg }));
 }
 const words = ls => ls.reduce((n, l) => n + l.say.split(/\s+/).length, 0);
 for (const l of langs) console.log(`\n${key}${multi ? ` (${l})` : ''}: ${read[l].length} lines read, ${left[l].length} left out (${SKIP}), ${words(read[l])} words`);

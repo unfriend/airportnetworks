@@ -1,5 +1,5 @@
 {
-  "about": "The living muscle: every word, by its key (tools/packages/AUTHORING.md, section 15), English only. ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it; the rest is explore mode's and the labels'.",
+  "about": "The living muscle: every word, by its key (tools/packages/AUTHORING.md, section 15). ch.<key> a chapter's name, <chapter>.<line> the panel's lines, <chapter>.<line>.say what the voice says with it: those are the script's (src/script.mjs), written here by node tools/story/score.mjs muscle. The rest, explore mode's words and the labels', is written here.",
   "langs": ["en"],
   "strings": {
     "ch.title": {"en":"Intro"},
@@ -279,7 +279,7 @@
     "lbl.lens0": {"en":"One heart cell, {0} times larger"},
     "lbl.lens1": {"en":"One engine in it, {0} times larger"},
     "lbl.layers": {"en":"From sheet to sheet, its fibres turn"},
-    "lbl.muscleLayer": {"en":"Links in muscle"},
+    "lbl.muscleLayer": {"en":"Found together in muscle"},
     "lbl.muscle": {"en":"Muscle"},
     "lbl.heart": {"en":"Heart"},
     "lbl.seeds": {"en":"Known genes"},
@@ -287,7 +287,6 @@
     "lbl.across": {"en":"To another layer"},
     "lbl.homeward": {"en":"Home"},
     "lbl.module": {"en":"The module"},
-    "lbl.muscleLayer": {"en":"Found together in muscle"},
     "lbl.brain": {"en":"Brain"},
     "lbl.kidney": {"en":"Kidney"},
     "lbl.together": {"en":"Switched on together"},

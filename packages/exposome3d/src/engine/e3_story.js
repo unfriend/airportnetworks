@@ -1,6 +1,6 @@
 // ================================================================== STORY ==
 // The story's content: which views shift clear of the side panel, how far back a view stands on a phone, the numbers it quotes, each chapter's words. The rest is shared (the group
-// @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json (woven by src/weave.mjs), the words src/text.json.
+// @story-std: tools/engine/SPEC.md, "The standard story and explore mode"). The chapters and every timed change are data, src/timeline.json (written from src/script.mjs by tools/story/score.mjs), the words src/text.json.
 //#use @story-std -FIT
 // what a set says of its own views, beside itself: SETS.<name>.fit = { <view>: [az, el, dist, x, y, z] }, added where there is a panel (two views that meet at a join take the same: EXPO.join.*.fit);
 // SETS.<name>.narrow = { <view>: 1.4 }, how much further back it stands on a phone held upright

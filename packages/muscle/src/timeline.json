@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "The living muscle: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), pasted by the build as TIMELINE. Times are story seconds. Where two chapters meet both sets are on show for about a second and what is named stands in the same place in both (src/SPEC.md, section 5).",
+  "about": "The living muscle: its chapters and timed changes as data (tools/packages/AUTHORING.md, section 4), laid out by node tools/story/score.mjs muscle from src/script.mjs and the voice's lengths (src/voice.json): change those. Times are story seconds.",
   "chapters": [
     { "key": "title", "name": "Intro", "a": 0, "b": 30 },
     { "key": "signal", "name": "Signal", "a": 30, "b": 79 },

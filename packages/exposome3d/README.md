@@ -12,4 +12,4 @@ health*, Nature Communications 17, 5754 (2026), doi 10.1038/s41467-026-72402-y. 
 - Data: the authors' deposit (Zenodo, doi 10.5281/zenodo.18793297, CC BY 4.0), as the first story derived it, one copy packed anew by `src/data/gen.mjs` into `data/*.bin`; the substances' own structures from
   PubChem, folded with RDKit (`src/data/mols.py`); where each gene lies from UCSC's refGene (hg38). Its record: `docs/data-and-permissions.md` (exposome).
 
-Build: `node packages/exposome3d/src/weave.mjs && node packages/exposome3d/src/build.mjs && node tools/packages/scan.mjs`, then `node tools/packages/check.mjs packages/exposome3d --load`.
+Build: `node tools/story/score.mjs exposome3d && node packages/exposome3d/src/build.mjs && node tools/packages/scan.mjs`, then `node tools/packages/check.mjs packages/exposome3d --load`.
