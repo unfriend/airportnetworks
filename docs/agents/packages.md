@@ -11,7 +11,7 @@
 - 257: The rules a package keeps (0.5 KB)
 - 265: The app's own stories as packages (v185) (3.9 KB)
 - 303: Publishing a package's change (v193: `tools/packages/publish.mjs`) (8.2 KB)
-- 390: Writing one (34.1 KB)
+- 390: Writing one (34.2 KB)
   - 402: The template (`tools/packages/template/`) (7.9 KB)
   - 460: The example (`packages/hello/`) (3.5 KB)
   - 498: The cell stress test (`packages/cellstress/`) (2.7 KB)
@@ -593,7 +593,7 @@ passed; `docs/history/review-2026-12-25/README.md`, "7. A load check that sees m
 warned of and how each is found is in `tools/packages/SPEC.md`, "The rules a package keeps"; the author's own, with what to
 do, in `AUTHORING.md`, section 10. The parts:
 
-- `tools/engine/names.mjs`: views, controls, values and params named in words, read off the sources; the build refuses one no
+- `tools/engine/names.mjs`: views, controls, values, params (those the timeline moves too) and the places of labels and sounds, named in words, read off the sources; the build refuses one no
   set has (`namesOf`), `check.mjs` too (without `--load` from the built `main.js`), and `--load` asks the running story about
   the sets that work theirs out in code. What cannot be read for sure is unknown and never refused: the forms are in
   `test-look.mjs`'s `FORMS`, each with what is refused of it; a new form a story writes gets its row there. `NAME_TODO`:

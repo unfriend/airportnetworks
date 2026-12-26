@@ -1,7 +1,7 @@
 // The names a story writes in words and the app looks up without a word when they are wrong (25 December 2026): a set's
 // view (view() falls back to the set's default view), a control and its value (setCtl leaves an unknown one, a pane row of
-// an unknown control is empty), a param an XDEF control or exploreMore drives (nothing reads it), and a set of the build's
-// list that nothing ever shows. Read off the sources, each with its file and line, nothing run; the same calls are asked
+// an unknown control is empty), a param an XDEF control, exploreMore or the timeline drives (nothing reads it), the place of a
+// label or a sound (anchorOf gives the set's middle for one it has not), and a set of the build's list that nothing ever shows. Read off the sources, each with its file and line, nothing run; the same calls are asked
 // again of the running story by node tools/packages/check.mjs <package> --load, which knows every set's views and controls,
 // also those a set works out in code.
 //   namesOf(key, src, sets, tld)   the build's own call: { out: refused, warn: said }
@@ -9,8 +9,8 @@
 //                                built main.js; tld: src/timeline.json's data (or null)
 //   unshown(src, sets, tld)      the sets nothing shows, { set, text, run } each: a warning (tools/packages/check.mjs); run: only
 //                                the running story can say it, of a film that shows its sets by the way itself
-//   named(src, tld)              every view, control and value the story names in words: [{ what, set, name, key, file, line, call }]
-//   declared(sets)               what the sets' text declares: { views, controls, params }, each a Map(set -> names, or null)
+//   named(src, tld)              every view, control, value and place the story names in words: [{ what, set, name, key, file, line, call }]
+//   declared(sets)               what the sets' text declares: { views, controls, params, anchors }, each a Map(set -> names, or null)
 //   nearest(name, list)          the name of the list a misspelt one is closest to, or ''
 // The rule: what the text does not say for sure is unknown (null), and nothing unknown is refused: a name given by a variable; a
 // set whose object is not the one written out where the set is made (with its update), or goes through a function that names
@@ -19,6 +19,7 @@
 // (which control showView sets), OWN_CTL (controls beside the sets'), DEF_MORE (params beside the sets').
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { strip } from '../packages/lint.mjs';
 
 // a text read: code (its comments blanked) and bare (its strings' and patterns' words blanked too: every bracket and name left is
@@ -83,7 +84,7 @@ function setsOf(T) {
 // out. (Not: a number, new or null given, as a camera's or a list's own fields are)
 const ENTRY = '(?:(?:\\.\\s*(?!length\\b)[\\w$]+|\\[[^\\]\\n]*\\])\\s*)?';
 const changed = n => new RegExp(`${n}(?![\\w$])\\s*(?:${ENTRY}(?:\\|\\||&&|\\?\\?)?=(?![=>])(?!\\s*(?:new|null|true|false)\\b|\\s*-?[\\d.])|\\.\\s*(?:push|splice|unshift|pop|shift)\\s*\\()|\\bObject\\.(?:assign|defineProperty|defineProperties)\\(\\s*(?:[\\w$.[\\]'"]*)${n}\\s*,`, 'g');
-const CHANGED = Object.fromEntries(['cam', 'controls', 'options', 'params'].map(n => [n, changed('\\.\\s*' + n)]));
+const CHANGED = Object.fromEntries(['cam', 'controls', 'options', 'params', 'anchors'].map(n => [n, changed('\\.\\s*' + n)]));
 const hits = (re, t) => { re.lastIndex = 0; return re.test(t); };
 // whether the function F, which a set or its object is put through, leaves its n alone: the engine's own does, and one whose text
 // never names it
@@ -145,16 +146,18 @@ function ctlList(T, i) {
   return C;
 }
 export function declared(sets) {
-  const T = read(sets), views = new Map(), controls = new Map(), params = new Map();
+  const T = read(sets), views = new Map(), controls = new Map(), params = new Map(), anchors = new Map();
   for (const [k, at] of setsOf(T)) {
     const names = n => { const i = at ? written(T, at, n) : -1, F = i >= 0 ? fields(T, i) : null; return F && [...F.keys()]; };
     views.set(k, names('cam'));
     params.set(k, names('params'));
+    // (a set may find a place by itself, point(at): then any name may be one)
+    anchors.set(k, at && !/(?<![\w$])point(?![\w$])/.test(T.bare.slice(...at)) ? names('anchors') : null);
     const i = at ? written(T, at, 'controls') : -1, C = i >= 0 ? ctlList(T, i) : null;
     if (C && hits(CHANGED.options, T.bare.slice(...at))) for (const c of C.keys()) C.set(c, null);
     controls.set(k, C);
   }
-  return { views, controls, params };
+  return { views, controls, params, anchors };
 }
 // ---- the story's own files, as written: [{ file, code, bare }], and what they make of the engine's lookups
 export function ownFiles(src) {
@@ -190,7 +193,7 @@ function known(sets, files) {
   const D = declared(sets), T = read(sets), at = setsOf(T), all = m => { for (const k of m.keys()) m.set(k, null); };
   // (changed from outside the set: GL.sets.<name>.cam.<view> = ... is that set's, any other could be every set's)
   const inside = i => at.some(([, r]) => r && i >= r[0] && i < r[1]);
-  for (const [n, M] of [['cam', D.views], ['controls', D.controls], ['params', D.params], ['options', null]]) for (const [X, sure] of [[T, inside], ...engineOf(files).map(f => [f, () => false])]) {
+  for (const [n, M] of [['cam', D.views], ['controls', D.controls], ['params', D.params], ['anchors', D.anchors], ['options', null]]) for (const [X, sure] of [[T, inside], ...engineOf(files).map(f => [f, () => false])]) {
     const said = [...X.bare.matchAll(CHANGED[n])].filter(m => !sure(m.index)).map(m => (/(?:\bsets|\bSETS)\.([\w$]+)\s*$/.exec(X.bare.slice(0, m.index)) || [])[1]);
     if (n !== 'options') for (const m of X.code.matchAll(new RegExp(`\\bdefineProperty\\([^()]*?(['"])${n}\\1`, 'g'))) if (!sure(m.index)) said.push(undefined);
     for (const k of said) if (!M) for (const C of D.controls.values()) { if (C) all(C); } else if (k) M.set(k, null); else all(M);
@@ -229,23 +232,26 @@ export function named(src, tld, files = ownFiles(src)) {
       if (k && c && more === undefined) out.push({ what: 'control', set: k, name: c, file, line: lineOf(code, m.index), call: oneLine(code.slice(m.index, P.end + 1)) });
     }
   }
-  // (the timeline's data: a camera event's view, at the line of the file that writes it)
-  const tf = path.join(src, 'timeline.json');
+  // (the timeline's data: a camera event's view, a label's and a sound's place, at the line of the file that writes it)
   if (tld && Array.isArray(tld.ev)) {
-    const lines = fs.existsSync(tf) ? fs.readFileSync(tf, 'utf8').split('\n') : [];
-    for (const e of tld.ev) if (e && e.what === 'cam' && typeof e.view === 'string') {
-      const i = lines.findIndex(l => new RegExp(`"t":\\s*${String(e.t).replace('.', '\\.')}\\s*,`).test(l) && l.includes(JSON.stringify(e.view)) && l.includes(JSON.stringify(e.set)));
-      out.push({ what: 'view', set: e.set, name: e.view, file: 'src/timeline.json', line: i + 1, call: `the camera at ${e.t} s` });
-    }
+    const at = lineIn(src);
+    for (const e of tld.ev) if (e && e.what === 'cam' && typeof e.view === 'string') out.push({ what: 'view', set: e.set, name: e.view, file: 'src/timeline.json', line: at(e.t, e.view, e.set), call: `the camera at ${e.t} s` });
+      else if (e && (e.what === 'label' || e.what === 'cue') && typeof e.set === 'string' && typeof e.at === 'string') out.push({ what: 'place', set: e.set, name: e.at, file: 'src/timeline.json', line: at(e.t, e.at, e.set), call: `the ${e.what === 'cue' ? `sound ${e.name}` : 'label'} at ${e.t} s` });
   }
   return out;
 }
+// the line of src/timeline.json that writes the event at t which names these words: 0, none
+function lineIn(src) {
+  const f = path.join(src, 'timeline.json'), lines = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n') : [];
+  return (t, ...words) => lines.findIndex(l => new RegExp(`"t":\\s*${String(t).replace('.', '\\.')}\\s*,`).test(l) && words.every(w => l.includes(JSON.stringify(w)))) + 1;
+}
 const place = (pre, n) => `${pre}${n.file}${n.line ? ':' + n.line : ''}`;
-// what is wrong with one named thing n, given the names there are (views, controls: a set's, or null and undefined where not
+// what is wrong with one named thing n, given the names there are (views, controls, places: a set's, or null and undefined where not
 // known): '' or the message without its place. The build and the load check say it in the same words
-export function wrong(n, views, controls) {
+export function wrong(n, views, controls, places) {
   const say = (kind, list, none) => { const g = nearest(n.name, list); return `${g ? ` (did you mean '${g}'?)` : ''}: ${list.length ? `${kind} ${list.join(', ')}` : none}`; };
   if (n.what === 'view') return views && !views.includes(n.name) ? `${n.call} names the view '${n.name}' of the set ${n.set}, which has none of that name${say('its views (cam) are', views, 'it declares no cam')}. The camera would show the set's default view without a word: write one of these, or add '${n.name}' to the set's cam` : '';
+  if (n.what === 'place') return places && !places.includes(n.name) ? `${n.call} names the place '${n.name}' of the set ${n.set}, which has none of that name${say('its places (anchors) are', places, 'it has no anchors')}. It would be at the set's middle without a word: write one of these, or add '${n.name}' to the set's anchors` : '';
   if (!controls) return '';
   const keys = [...controls.keys()];
   if (n.what === 'control') return controls.has(n.name) ? '' : `${n.call} names the control '${n.name}' of the set ${n.set}, which has none of that name${say('its controls are', keys, 'it has no controls')}. Nothing would happen: write one of these, or add it to the set's controls`;
@@ -265,9 +271,10 @@ export function nameFaults(src, sets, tld, pre = '') {
   const files = ownFiles(src), D = known(sets, files), out = [];
   for (const n of named(src, tld, files)) {
     const key = n.own ? D.viewKey(n.set) : n.key;
-    const w = key === null ? '' : wrong({ ...n, key }, D.views.get(n.set), D.controls.get(n.set));
+    const w = key === null ? '' : wrong({ ...n, key }, D.views.get(n.set), D.controls.get(n.set), D.anchors.get(n.set));
     if (w) out.push(`${place(pre, n)}: ${w}`);
   }
+  out.push(...unread(src, sets, tld, files, D).map(n => `${place(pre, n)}: ${n.text}`));
   // (a param named anywhere else in the story's code is read by something of its own)
   const P = drivenParams(files), said = n => files.reduce((s, f) => s + (f.code.match(new RegExp(`(?<![\\w$])${n}(?![\\w$])`, 'g')) || []).length, 0);
   for (const p of P) {
@@ -275,6 +282,23 @@ export function nameFaults(src, sets, tld, pre = '') {
     if (have && p.name !== p.set + '_a' && !have.includes(p.name) && said(p.name) <= P.filter(q => q.name === p.name).length) out.push(`${place(pre, p)}: ${noParam(p.how, p.name, p.set, have)}`);
   }
   return [...new Set(out)];
+}
+// ---- the params the timeline moves, or starts with, that nothing can read: no set declares one of that name, and it stands nowhere in the story's code or the
+// engine's, whole or put together from a set's name and '_<rest>'. Of a set whose params are not known for sure nothing is said
+let ENGINE = null;
+const engineText = () => (ENGINE = ENGINE || (d => fs.readdirSync(d).filter(f => /^e\d\w*\.js$/.test(f)).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n'))(path.dirname(fileURLToPath(import.meta.url))));
+export function unread(src, sets, tld, files = ownFiles(src), D = known(sets, files)) {
+  if (!tld || !Array.isArray(tld.ev)) return [];
+  const names = [...D.params.keys()], all = [...D.params.values()].flatMap(p => p || []), at = lineIn(src), out = [], done = new Set();
+  const code = [read(sets).code.replace(/^const (?:TIMELINE|TEXT) = .*$/gm, ''), ...files.map(f => f.code), engineText()].join('\n');
+  for (const e of [...tld.ev.filter(e => e && ['ramp', 'jump', 'key'].includes(e.what)), ...Object.keys(tld.start || {}).map(on => ({ on, what: 'start' }))]) {
+    const p = e.on; if (typeof p !== 'string' || done.has(p) || all.includes(p)) continue; done.add(p);
+    const of = names.filter(k => p.startsWith(k + '_')).sort((a, b) => b.length - a.length)[0], rest = p.slice(of ? of.length : p.lastIndexOf('_')), word = x => x.replace(/\$/g, '\\$');
+    if (rest === '_a' && of || of && !D.params.get(of) || new RegExp(`(?<![\\w$])${word(p)}(?![\\w$])`).test(code) || rest !== '_a' && rest.length > 1 && new RegExp(`(?<![\\w$])${word(rest)}(?:['"\`]|(?![\\w$]))`).test(code)) continue;
+    const s = of || nearest(p.slice(0, p.length - rest.length), names), g = nearest(p, all) || (s && nearest(s + rest, D.params.get(s) || []));
+    out.push({ file: 'src/timeline.json', line: e.what === 'start' ? 0 : at(e.t, p), text: `${e.what === 'start' ? `"start" gives ${p} a value` : `the timeline moves ${p} at ${e.t} s`}, which no set has as a param and nothing in the story's code reads${g ? ` (did you mean ${g}?)` : ''}${of ? `: the params of ${of} are ${D.params.get(of).join(', ') || 'none'}` : ''}. Nothing in the picture would follow: write the param's name, or add ${p} to a set's params` });
+  }
+  return out;
 }
 export const noParam = (how, name, set, have) => { const g = nearest(name, have); return `${how} drives ${name}, which the set ${set} has no param of${g ? ` (did you mean ${g}?)` : ''}: its params are ${have.join(', ') || 'none'}. The control would move and nothing in the picture would follow: write one of these, or add ${name} to the set's params and read it in its update`; };
 // the params the explore mode's controls drive: XDEF's param (a string, or the names a function gives) and exploreMore's

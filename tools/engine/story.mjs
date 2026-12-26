@@ -110,7 +110,7 @@ export const NEEDS_DECL = { XKEYS: 'XDEF', xFirst: 'XDEF', xApply: 'XDEF', colla
   // arrangement (ARR, arrApply, arrTimed), the tabs and scenes, the sets, the panes, the story's DOM, the tip's sprite. The
   // group @story-std takes them all; a story that takes @lang alone is told here, not by a throw on its first switch)
   LANGS: 'TEXT', T: 'TEXT', LANG: ['LANGS', 'langStart'], chName: ['TEXT', 'T', 'TIMELINE'], 'tlChapters~2': ['TIMELINE', 'chName', 'LANG'], 'label~2': 'T',
-  storyPanel: ['storyHTML', 'langSwitch', 'setLang'], panelWrite: 'storyPanel', langRows: 'setLang',
+  storyHTML: ['TEXT', 'T', 'TIMELINE'], storyPanel: ['storyHTML', 'langSwitch', 'setLang'], panelWrite: 'storyPanel', langRows: 'setLang',
   setLang: ['LANGS', 'chName', 'storyPanel', 'tlLines', 'tlBuild', 'trackHTML', 'lastTick', 'ARR', 'TABS', 'SCENES', 'SET_ORDER', 'renderAll', 'updateStoryDOM', 'dropSprite'],
   narrationName: 'LANGS', 'narrationFile~2': ['narrationName', 'LANG'], 'hasNarration~2': ['narrationName', 'LANG'], audioLang: 'ARR',
   // (S1, 9 December 2026: the cell; the skins and the set read CELLK and BALLD when called, the Cell tab the cell set and the
@@ -184,7 +184,7 @@ const DECL_HOW = {
   XDEF: 'const XDEF = { <field>: { first, kind, ... } } in engine/e4_explore.js; tools/engine/SPEC.md, "Panes and state described once"',
   // (T1: the story's words)
   TEXT: 'write src/text.json, the story\'s words by key and language ({ "langs": ["en"], "strings": { "<key>": { "en": "<words>" } } }), which the build pastes as const TEXT; tools/engine/SPEC.md, "Translations as data (T1)"',
-  storyHTML: 'function storyHTML() { return { <chapter key>: its panel text, ... }; } in engine/e3_story.js, the words by T(\'<key>\'), in place of buildStory\'s const html; tools/engine/SPEC.md, "Translations as data (T1)"',
+  storyHTML: 'function storyHTML() { return { <chapter key>: its panel text, ... }; } in engine/e3_story.js, the words by T(\'<key>\'), in place of buildStory\'s const html; or the panel straight from the script\'s lines, //#use storyHTML; tools/engine/SPEC.md, "Translations as data (T1)"',
   ...Object.fromEntries(['LANGS', 'langStart', 'LANG', 'chName', 'langSwitch', 'storyPanel', 'setLang', 'narrationName'].map(n => [n,
     `take the part: //#use ${n} in engine/e3_story.js (the group @lang holds it, before CH; narrationName in engine/e7_app.js); tools/engine/SPEC.md, "Translations as data (T1)"`])),
   ARR: 'take the part: //#use ARR in engine/e7_app.js, as tools/engine/defaults/e7_app.js has it (audioLang changes the recording as a copy\'s comes in)',
@@ -376,6 +376,8 @@ export const PART_FLOOR = Object.assign(Object.fromEntries(['chapterSections', '
   Object.fromEntries(DATA_PARTS.map(n => [n, 360])),
   // (25 December 2026: the film's page card; the frame and the init that read what it makes are 407's too: STATED_FLOOR)
   { pageCard: 407 },
+  // (26 December 2026: the panel written from the script's lines, for a story that writes no storyHTML() of its own)
+  { storyHTML: 407 },
   // (25 December 2026: the film layer, film-layer.js: an older shell has neither the file nor its names)
   Object.fromEntries(['CARD', 'TURN', 'MODELS', 'LENS', 'FXK', 'fxMakers', 'FXMELT', 'fxLight', 'wayPath', 'wayRuler', 'loadTurns', 'loadSend', 'loadFilm'].map(n => [n, 407])));
 const fail = m => { console.log(m); process.exit(1); };
