@@ -1477,11 +1477,12 @@
       "list": "hidden",
       "needs": 407,
       "engine": 1,
-      "fp": "889153269210967b",
-      "bytes": 303512,
+      "fp": "486ab59ecddeeb58",
+      "bytes": 594969,
       "files": {
-        "main.js": "f82a5c13cc6b86f9",
+        "main.js": "4a20574ecd12fa59",
         "story.json": "df534b2146023bea",
+        "wings/liver.js": "d8a78ca008ac5c12",
         "wings/nose.js": "427f8d46bdb4a3af"
       }
     },
