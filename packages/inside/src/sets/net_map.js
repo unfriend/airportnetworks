@@ -79,9 +79,9 @@ vec3 nmIn(vec3 P, vec3 F, mat4 W) { const vec3 S = vec3(1.0, ${tall.toFixed(4)},
   }
   yield true; const balls = NETMAP.balls(pos, n, 2.5);
   return Object.assign(set, {
-    balls, most: PICK, params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '' }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world,
+    balls, most: PICK, params: { net_map: 0, net_node: 0, net_link: 0, net_sel: '', net_xr: 0 }, U, pos, pe, th, pi, trip: o.TRIP, world0: o.world,
     update(S, t, dt) {
-      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1);
+      const a = S.net_map || 0; if (!L.put(S) || a <= 0) { L.g.visible = false; return; } FX.of(set).uMelt.value = a; const W = Math.pow(10, L.lw + .30) / (o.world.unit || 1); say.uName.x = S.net_xr ? .074 : .054;
       choose(S.net_sel || ''); const u = U.uNet.value, h = Math.min(.1, dt || .016); u.x = S.net_node; u.y = S.net_link; u.w += Math.max(-h / .3, Math.min(h / .3, kept - u.w)); if (kept) uTint.value.w = tint; grow = Math.min(1, grow + h / .7); U2.uNet.value.y = grow; U2.uNet.value.x = u.w * grow; say.uName.z = uMain.value.w * u.w; pi.visible = pi.geometry.instanceCount > 0 && u.w > 0 && uMain.value.w > 0;
       // (nearer, things grow on the picture less than the place does)
       uBig.value = Math.pow(W / 14, W > 14 ? .75 : .55); { const x = Math.max(0, Math.min(1, (W - 8) / 12)); uFew.value = x * x * (3 - 2 * x); }   // (from farther the little known are dust and the well joined stars)
