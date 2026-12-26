@@ -24,7 +24,11 @@ export const EDITS = {
     ['RIM=[[7.3,1.1],[6.4,.8],[5.4,.28],', 'RIM=[[7.3,1.5],[6.2,1.5],[5.4,.75],'],
     // (the meadow the hall stands on: a picture of ours over all three of the park's grounds, src/models/meadow.mjs; it is as fine as the lawn round the blanket was, so that level is not needed)
     ['uniform sampler2D uLawn, uTurf, uTuft;', 'uniform sampler2D uLawn, uTurf, uTuft, uHall;'],
-    ['vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw);', 'vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 h = L.xz / 144.0 + 0.5, m = abs(h - 0.5); c = mix(c, texture2D(uHall, clamp(h, 0.0, 1.0)), smoothstep(0.497, 0.44, max(m.x, m.y))); }'],
+    ['vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw);', 'vec4 c = texture2D(uLawn, L.xz * uSpan.xy + uSpan.zw); { vec2 m = L.xz - vec2(62.0, -90.0) * clamp(dot(L.xz, vec2(0.00519, -0.00754)), 0.0, 1.0); c = mix(c, texture2D(uHall, clamp((L.xz + vec2(78.0, 134.0)) / 212.0, 0.0, 1.0)), smoothstep(5000.0, 3300.0, dot(m, m))); }'],
+    // (the clover's own leaves only once one is so near that they are more than a pixel)
+    ['w = clamp(50.0 * (0.46 * c.g - c.r)', 'w = t * clamp(50.0 * (0.46 * c.g - c.r)'],
+    // (a copper beech is a dark thing, plum and brown: not red)
+    ['all=FORMS.crowd(name),FOUR', 'all=viennaCopper(FORMS.crowd(name)),FOUR'],
     ['uLawn:{value:FORMS.tex(name)}', "uLawn:{value:FORMS.tex(name)},uHall:{value:FORMS.tex('park.hall')}"],
     ['HAND=1.8,OUT=PARK_OUT', 'HAND=-9,OUT=PARK_OUT'],
     // (and what stood where the house is, and twenty metres round it: trees, people, their blankets)

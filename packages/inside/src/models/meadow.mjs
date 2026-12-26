@@ -1,4 +1,4 @@
-// The meadow the hall stands on, for the wing `vienna` (src/wings/): one picture, 144 m wide about the spot of All the way in 3 (packages/dive3), laid over that story's own three
+// The meadow the hall stands on, for the wing `vienna` (src/wings/): one picture, 212 m wide, from the lawn behind the house to the giant wheel in All the way in 3 (packages/dive3), laid over that story's own three
 // pictures of the park's ground. Its colour is dive3's lawn (its models' park-ground.mjs, our own work), without the path that ran where the house stands now and the litter under the two
 // trees that had to go; new: the gravel along the walls, the slabs before the door, the paths to them. Its alpha is dive3's still evening sun (due west, 22 degrees up): the shadow of every
 // tree that is left, each its own leaves', and of the house. All of it our own; the trees' places farther off are Vienna's ("Datenquelle: Stadt Wien - data.wien.gv.at", CC BY 4.0).
@@ -9,10 +9,12 @@ import { D3_SUN } from '../../../dive3/src/models/park-sun.mjs';
 import { ground, Shade, high } from '../../../dive3/src/models/park-ground.mjs';
 import { coded } from '../../../dive3/src/models/park-meadow.mjs';
 import { cloverAt } from '../../../dive3/src/models/park-ground.mjs';
-import { trees, shrubs, SOLO, WIDE } from '../../../dive3/src/models/park-place.mjs';
+import { trees, shrubs, outside, SOLO, WHEEL, WIDE } from '../../../dive3/src/models/park-place.mjs';
 import { tree, plan, LEVELS } from '../../../dive3/src/models/park-tree.mjs';
+import { wheel } from '../../../dive3/src/models/park-wheel.mjs';
 
-export const HALF = 72, N = 1024;
+export const WIDTH = 212, E0 = -78, N1 = 134, N = 1280;   // (metres east of the spot at its left, north at its top; the shader has them too: src/wings/bundle.mjs)
+const HALF = 136;
 // ---- the hall's frame: x right, z towards you, looking to bearing 47; the house's outside (hall-place.py), a clearing round it
 const B = 47 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B), toHall = (e, n) => [e * c - n * s, -(e * s + n * c)], toPark = (x, z) => [x * c - z * s, -x * s - z * c];
 export const HOUSE = [-16.4, 16.4, -16.4, 18.4], ROOF = 7.72, CLEAR = 20;
@@ -49,6 +51,9 @@ function sun(k) {
   const S = new Shade(HALF, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t1); const near = (e, n, h) => e + 2.6 * h > -HALF && e < HALF + 9 && Math.abs(n) < HALF + 9;
   for (const t of trees()) { if (t.over || (t.deep || 0) > 60 || gone(t) || !near(t.e, t.n, 24 * t.s)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(t.e, t.n, .34 * t.wide, .42); }
   const bush = tree(plan('shrub', 3), LEVELS.bush); for (const t of shrubs()) if (near(t.e, t.n, 3)) { S.cast(bush, t); S.under(t.e, t.n, 1.8 * t.s, .5); }
+  { const b = 215 * Math.PI / 180; S.cast(wheel(0), { e: WHEEL[0], n: WHEEL[1], yaw: -b }); S.under(WHEEL[0], WHEEL[1], 7, .4); } S.soft(1);
+  // (in a wood's shade the coins of sun between the leaves, as dive3 has them)
+  const c3 = noise3(515), m = 2 * HALF / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const o = y * k + x, t = S.T[o]; if (t > .75) continue; const e = (x + .5) * m - HALF, n = HALF - (y + .5) * m; if (outside(e, n) > 6) continue; S.T[o] = t + (.86 - t) * T(.20, .40, .62 * c3(e / .62, n / .40, 3.3) + .38 * c3(e / 1.5, n / 1.1, 8.1) + .30 * c3(e / 5.2, n / 4.1, 1.7)); }
   // the house, a box to the top of its rim
   const [x0, x1, z0, z1] = HOUSE, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = []; for (const y of [0, ROOF]) for (const [e, n] of C) pos.push(e, y, -n);
   const idx = [4, 5, 6, 4, 6, 7]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); S.soft(1); return S;
@@ -57,8 +62,8 @@ export default {
   file: 'meadow', unit: 1, uses: [], sun: D3_SUN,
   models: {
     'park.hall': { closed: false, build(F) {
-      const S = sun(1440), P = F.image(N, N, (u, v) => {
-        const e = 2 * HALF * (u - .5), n = 2 * HALF * (.5 - v), t = .035, g = [0, 0, 0]; let q = 0, a = 0;
+      const S = sun(2176), P = F.image(N, N, (u, v) => {
+        const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
         { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
         // the sky a wall takes from the ground at its foot, half of it at the wall
         const d = Math.max(0, box(...toHall(e, n))), o = 1 - .46 * Math.exp(-d / 2.6), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];

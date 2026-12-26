@@ -12,17 +12,19 @@
 function viennaMood(rows) {
   const T = [[7.3, '#ffe9d0', '#3a5a9c', '#1a2440'], [6.4, '#ffe2bf', '#5c7fb8', '#3c4450'], [6.0, '#ffdfb8', '#6688bc', '#4a5250'], [5.0, '#ffdcb0', '#6d8fc0', '#54584c'], [4.0, '#ffd8a8', '#7494c4', '#5e5c46']];
   // (what lies behind: seen from 1,000 km up it is black, from 100 km nearly; blue only once one is in the air. [Z, low, overhead])
-  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5a789c', '#102448'], [4.6, '#8199b4', '#1d3b70'], [4.0, '#a4b4c6', '#38649f'], [3.6, '#b2bec9', '#4a7cba'], [2.6, '#bec4c8', '#5488c6'], [.4, '#c6c8c4', '#5c90cc']];
+  const S = [[6.0, '#04070f', '#03060d'], [5.6, '#070d1c', '#03060d'], [5.2, '#1b2d4e', '#070d1f'], [4.8, '#5a789c', '#102448'], [4.6, '#8199b4', '#1d3b70'], [4.0, '#a4b4c6', '#38649f'], [3.6, '#b2bec9', '#4a7cba'], [2.6, '#c2ccd6', '#4f86c8'], [.4, '#ced6da', '#5590d2']];
   // (rows of its own where the sky changes faster than the giver's have it)
   { const mid = (a, b, Z) => { const k = (a.Z - Z) / (a.Z - b.Z), n = (p, q) => p + (q - p) * k, c = (p, q) => '#' + new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(), two = (p, q) => p.map((v, i) => (typeof v === 'number' ? n(v, q[i]) : c(v, q[i]))), o = { Z }; for (const j in a) if (j !== 'Z') o[j] = typeof a[j] === 'number' ? n(a[j], b[j]) : typeof a[j] === 'string' ? c(a[j], b[j]) : two(a[j], b[j]); return o; };
     rows = rows.slice(); for (const Z of [5.1, 4.85, 4.2]) { const i = rows.findIndex(m => m.Z < Z); rows.splice(i, 0, mid(rows[i - 1], rows[i], Z)); } }
   const behind = (Z, j) => { if (Z >= S[0][0]) return S[0][j]; let i = 0; while (i < S.length - 2 && Z < S[i + 1][0]) i++; const a = S[i], b = S[i + 1]; return '#' + new THREE.Color(a[j]).lerp(new THREE.Color(b[j]), Math.min(1, (a[0] - Z) / (a[0] - b[0]))).getHexString(); };
   return rows.map(m => {
-    if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); }
+    if (m.Z < .4) return m; const r = Object.assign({}, m, { key: m.key.slice() }); r.key[2] = OUTSIDE.SUN[0]; r.key[3] = OUTSIDE.SUN[1]; { r.med = behind(m.Z, 1); r.top = behind(m.Z, 2); if (m.Z < 3) r.exp = .66; }
     if (m.Z >= 4) { let i = 0; while (i < T.length - 2 && m.Z < T[i + 1][0]) i++; const a = T[i], b = T[i + 1], k = Math.max(0, Math.min(1, (a[0] - m.Z) / (a[0] - b[0]))), mix = (p, q) => new THREE.Color(p).lerp(new THREE.Color(q), k).getHexString(); r.key[0] = '#' + mix(a[1], b[1]); r.fill = ['#' + mix(a[2], b[2]), m.fill[1]]; r.bounce = ['#' + mix(a[3], b[3]), m.bounce[1]]; }
     return r;
   });
 }
+// the red trees of a crowd, their red taken down (once)
+function viennaCopper(c) { const t = c.tint; if (!t || c.plum) return c; c.plum = true; for (let i = 0; i < c.n; i++) { const r = t[4 * i], g = t[4 * i + 1]; if (r > 1.3 * g) { t[4 * i] = r * .56; t[4 * i + 1] = g * .84; t[4 * i + 2] *= .72; } } return c; }
 // a mesh of the park's people without the groups that lay where the house is and round it: each group whole (its corners are its own, so a group is what hangs together). from: where its
 // index begins another part, kept right in userData.whole
 function viennaClear(geo, from = 0) {
