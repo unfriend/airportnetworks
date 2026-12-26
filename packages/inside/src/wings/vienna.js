@@ -39,6 +39,8 @@ const STORY_PX = K.U.uPx;
 const VIENNA = (() => {
   const LEVELS = ['globe', 'region', 'city', 'park'], K = diveKit(makeKit(THREE)), S = { at: {} }, root = new THREE.Group(), sets = {};
   root.name = 'vienna';
+  // (its frame as it is drawn, not as it stood when put() ran: the story may still move what it hangs in, and the air at the Earth's edge is laid by the eye in this frame)
+  { const up = root.updateMatrixWorld; root.updateMatrixWorld = function (f) { up.call(root, f); D3.u.uRootW.value.copy(root.matrixWorld); D3.u.uCI.value.copy(root.matrixWorld).invert(); }; }
   // (every level of the chain has its place, for where the spot lies in each is worked out through them all; only ours are made)
   for (const k of DIVE_CHAIN) { const s = sets[k] = LEVELS.includes(k) ? SETS[k](K) : { L: ZL(DIVE_LKEY[k]), child: diveChild(k), group: new THREE.Group(), uA: { value: 1 } }; s.uA.value = 1; s.group.visible = false; if (LEVELS.includes(k)) root.add(s.group); }
   diveSetup(K, sets, root);

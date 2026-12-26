@@ -17,9 +17,9 @@ const OUTSIDE = (() => {
   const D = Math.PI / 180, R = 6371000, LAT = 48.2155, LON = 16.39464, HEAD = 47;
   // where each thing changes, Z: from, to
   const AT = {
-    top: 7.2, topXR: 7.0,          // the far stop
+    top: 7.2, topXR: 7.05,         // the far stop
     land: [7.3, 6.32],             // what is looked at goes from the ball's middle to its ground
-    level0: [7.0, 6.6],            // in a headset the ball, till then leaning so that Vienna faces you, comes to lie level under you
+    level0: [7.05, 6.36],          // in a headset the ball, till then at the height of your eyes, north up, Vienna facing you, comes to lie level under you
     relief: [6.72, 6.36],          // the mountains, twenty times too high, sink to dive3's
     like: [6.70, 6.34],            // the living Earth's light and clouds become the other's
     life: [6.40, 6.33],            // ships, planes, routes go
@@ -68,12 +68,19 @@ const OUTSIDE = (() => {
   // so that nothing of it comes nearer than .40 m in the room; its roof light is passed in the middle, at lw .46; then to the hall's stop, its floor on the real floor (eye: metres from there to your eyes)
   const OVER = [1.556, 2.42], SEAT = eye => [[0, eye / .45, 2.8], [.25, 2.592, 3.347], [.5, 2.634, 3.217], [.75, 2.715, 2.729], [1, 2.491, 2.423], [1.3, 2.057, 2.249], [1.7, 1.633, 2.24], [2.1, ...OVER]], seats = new Map();
   const seat = eye => { let s = seats.get(eye); if (!s) { const L = SEAT(eye); seats.set(eye, s = [through(L, 1), through(L, 2)]); } return s; };
-  const LEAN = 60;   // (degrees: a headset looks down on the ball from 30 over the level)
+  // (a headset's globe: a ball of about a metre straight ahead, its near side a metre off; [how far off that is, view units, how far under the level its middle hangs, degrees], and how Vienna stands on it: 62 degrees round towards you, north up)
+  const HANG = [2.3, 2], LEAN = 62;
   const BACK = { page: 3.6, xr: 2.8 };   // (how far before the camera what is looked at stands, view units: the film layer's)
   function pose(Z, o = {}) {
-    const xr = !!o.xr, k = on(AT.land, Z), l = lw(Z), w = Math.pow(10, l), pitch = xr ? LEAN * (1 - on(AT.level0, Z)) : tilt(Z), yaw = xr ? 0 : az(Z) - HEAD;
+    const xr = !!o.xr, k = on(AT.land, Z), l = lw(Z), w = Math.pow(10, l), pitch = xr ? LEAN * (1 - on(AT.level0, Z)) : tilt(Z), yaw = xr ? -HEAD * (1 - on(AT.level0, Z)) : az(Z) - HEAD;
     let q = mul(about(1, 0, 0, pitch), about(0, 1, 0, yaw)), f = [0, -R * (1 - k), 0];
-    if (xr) { const [up, back] = seat(o.eye || 1.4), v = rot([-q[0], -q[1], -q[2], q[3]], [0, up(l), back(l) - BACK.xr]); f = f.map((x, i) => x + w * v[i]); } else f[1] += .93 * on([1.6, .32], Z, step);
+    if (xr) {
+      const [up, back] = seat(o.eye || 1.4), t = 1 - on(AT.level0, Z), un = v => rot([-q[0], -q[1], -q[2], q[3]], v); let v;
+      // (still a ball before you: its middle by how far off its near side is and how low it hangs, from the globe's place to where the ground lies under the seat)
+      if (t > 0) { const r = R / w, y = up(l) + r, z0 = back(l), a = Math.atan2(y, z0), b = a + (HANG[1] * D - a) * t, g = Math.hypot(y, z0) - r, d = r + g + (HANG[0] - g) * t; v = un([0, Math.sin(b) * d, Math.cos(b) * d - BACK.xr]); f = [w * v[0], w * v[1] - R, w * v[2]]; }
+      else { v = un([0, up(l), back(l) - BACK.xr]); f = f.map((x, i) => x + w * v[i]); }
+    }
+    else f[1] += .93 * on([1.6, .32], Z, step);
     if (o.held && o.turned < 1) q = slerp(o.held, q, o.turned || 0); if (o.az) q = mul(q, about(0, 1, 0, o.az));
     return { Z, D: xr ? Z - GIVER : Z, lw: l, w, f, q, k, xr, pitch, yaw, az: xr ? HEAD : az(Z) + (o.az || 0), relief: 1 - on(AT.relief, Z, step), life: 1 - on(AT.life, Z, step), like: on(AT.like, Z, step), swap: on(AT.swap, Z, step), swapc: on(AT.swapc, Z, step) };
   }
