@@ -75,7 +75,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
       const bones = new THREE.Mesh(b, FX.glass(set, { geo: b, near, part: F.share, col: '#c3d6ea', rough: .5, cover: .03, edge: .42, shine: .10, emi: [.24, .33, .45], uniforms: U, head: 'varying float vHigh; uniform float uLine;', move: 'vHigh = p.y;', body: 'fxCov *= smoothstep(-2.0, 2.0, vHigh - uLine); { float e = 1.0 - abs(dot(m.n, V)); m.emi *= e * e; }' })); bones.renderOrder = 29;
       F.clear = [body, tree, bones]; ['organs in glass ', 'vessels ', 'bones '].forEach((n, i) => { const m = F.clear[i]; m.name = n + F.k; m.frustumCulled = m.visible = false; F.inn.add(m); });
     }
-    return clear;
+    WINGS.send('organs_glass', set.group); return clear;
   }
   // the organs that come forward whole (lungs, stomach, spleen, womb: between their neighbours they are pressed flat or open at the back), read when one goes up to one of them
   let whole = null; const WHOLE = ['lungs', 'stomach', 'spleen', 'uterus'];
@@ -95,7 +95,7 @@ varying vec3 vQ; varying float vLone, vGl; flat varying float vCalm; flat varyin
       if (!L.put(S)) return; thin.value = Math.min(2.2, .38 * Math.pow(10, TRIP.view.lw)); const pick = Math.round(S.org_pick || 0) - 1, lift = S.org_lift || 0, [sq, at] = pulse(t);
       for (const F of figs) {
         const open = S[F.k + '_open'] || 0, glass = S[F.k + '_glass'] || 0, r = ROOT[F.k]; F.g.visible = r.on > 0 && (open > .001 || glass > .001); if (!F.g.visible) continue;
-        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001) glassy(); F.line.value = 1000 * (glass > .001 ? r.top + .05 - glass * (r.top + .12) : 9); F.body.visible = open > .001 && glass < .999; if (F.clear) for (const m of F.clear) m.visible = glass > .001; F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
+        figureAt(F.k, F.g); F.share.value = r.on; r.top = r.top || FITS[F.k].tall; if (glass > .001) glassy(); F.line.value = 1000 * (glass > .001 ? r.top + .05 - glass * (r.top + .12) : 9); F.body.visible = open > .001 && glass < .999; if (F.clear) for (const m of F.clear) m.visible = glass > .001 && WINGS.sent('organs_glass'); F.U.uState.value.set(open, glass, pick, 0); F.beat.value.set(sq, at, 0, 0);
         const W = F.M.where, P = pick >= 0 && W[D.keys[pick]], V = TRIP.view;
         // the organ one comes for keeps its colour, the others go quiet while one arrives; off the heart the lungs' edges are drawn aside
         const own = V.who === F.k ? D.keys.indexOf(V.organ) : -1, near = own < 0 ? 0 : arrive(V.lw), calm = F.U.uCalm.value; for (let i = 0; i < NK; i++) calm[i] = near * (i === own ? 0 : (WITH[V.organ] || {})[D.keys[i]] || 1);

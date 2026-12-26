@@ -4,7 +4,7 @@
 {
   const B = (x, y, z = .3) => { const a = 40 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * 1e-6, (y * c - z * s) * 1e-6, (y * s + z * c) * 1e-6]; }, T = [110.1, -774.6];
   WAYS.brain = {
-    hand: -1.0, opens: 'skull', turn: -105, face: 105, size: { w: .948, m: .954 },
+    hand: -1.0, rest: -.72, opens: 'skull', turn: -105, face: 105, size: { w: .948, m: .954 },
     keys: [[-.7, [0, -.012, -.02], 8], [-1.0, [0, -.004, -.006], 9], [-1.5, B(0, -400), -4], [-2.2, B(20, -1050), -13], [-2.6, B(40, -1000), -19], [-3.2, B(60, -700), -28], [-3.7, B(40, -745), -28], [-4.2, B(88, -768), -28], [-4.7, B(...T), -28], [-6.4, B(...T), -28], [-7.0, B(T[0] - .035, T[1] + .004, .27), -24], [-7.7, B(T[0] - .035, T[1] + .003, .26), -21]],
     marks: [['brain', .16], ['layers', 3e-3], ['cell', 2e-5], ['thorn', 1.2e-6], ['bag', 4e-8], ['receptor', 1.3e-8]], stops: { layers: -2.4, cell: -3.75, thorn: -4.9, synapse: -5.95, gap: -7.25 },
     cards: [[-1.9, 'brain.layers'], [-3.2, 'brain.cell'], [-4.4, 'brain.thorn'], [-5.5, 'brain.synapse'], [-6.6, 'brain.gap']],

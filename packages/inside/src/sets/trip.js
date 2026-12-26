@@ -6,7 +6,7 @@ const NAMES = { list: Object.keys(WAYS).filter(o => !WAYS[o].short), at: {}, on:
 SETS.trip = function (K) {
   const set = K.newSet('trip'), L = NAMES.list, n = L.length, RING = 28, DOT = 5, Q = n * (1 + DOT), pos = new Float32Array((Q + RING) * 12), col = new Float32Array((Q + RING) * 16).fill(1), geo = new THREE.BufferGeometry(), idx = [], anchors = { origin: [0, 0, 0] }, labels = [], M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 }, c = L.map(() => [0, 0, 0]), ax = [0, 0, 0], y = new Float64Array(n), order = L.map((_, i) => i);
   // (the words: 1.5 degrees in a headset, however far or near the figures are; hers stand right of her, his left of him, and only one figure has them at a time)
-  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50 }), tags = TAGS.make(K, set); let said = ''; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false;
+  const U = NETKIT.uni(), say = NETKIT.names(set, n, U, { cols: 2, order: 50 }), tags = TAGS.make(K, set); let said = ''; U.uNet.value.set(1, 1, 1, 0); set.group.add(say); say.visible = false; say.material.uniforms.uA = { value: 1 };   // (the set's own number stands at nought, see update)
   // (a line and a dot an organ, and the ring, all flat and facing you)
   for (let i = 0; i < Q + RING; i++) idx.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setIndex(idx); geo.attributes.position.setUsage(THREE.DynamicDrawUsage); geo.attributes.color.setUsage(THREE.DynamicDrawUsage);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false }), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false; set.group.add(mesh);
@@ -18,6 +18,7 @@ SETS.trip = function (K) {
   return Object.assign(set, {
     params: { names_w: 0, names_m: 0, names_go: 0, names_lit: 0, names_ring: 0, tags_on: 0 }, anchors, labels, controls: [], explore: () => ({}), cam: { default: [0, 0, 3.6, 0, 0, 0] },
     update(S, t, dt) {
+      set.uA.value = 0;   // (it is no place: it has no part in the air behind the others, nor stands beside them as a second one, FX.mix)
       tags(S, dt);
       const go = Math.abs(S.names_go || 0) - 1, lit = go >= 0 ? S.names_lit || 0 : 0, ring = lit * (S.names_ring || 0), a = Math.max(S.names_w || 0, S.names_m || 0), w = lit > .01 ? (S.names_go < 0 ? 'm' : 'w') : (S.names_w || 0) >= (S.names_m || 0) ? 'w' : 'm', on = S['names_' + w] || 0; NAMES.on.w = S.names_w || 0; NAMES.on.m = S.names_m || 0; NAMES.go = go >= 0 ? w + L[go] : ''; NAMES.lit = lit; mesh.visible = say.visible = a > .01 || lit > .01; if (!mesh.visible) return;
       if (said !== w) { said = w; say.say(L.map(o => [T('organ.' + o), [0, 0, 0], 0, w === 'w' ? 1 : -1, 1])); } say.uName.x = NETKIT.degrees(TRIP.view.xr ? 1.5 : .66); say.uName.z = 1;
