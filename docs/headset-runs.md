@@ -8749,6 +8749,21 @@ seconds, since the shapes come before their pictures.
 **The hall's new materials for a headset** (job `20261226-175924-kfjh`, 120 Hz): with both figures opened **8.81 ms, before 13.74**; closed 8.78, with 16 of 290 frames missed. At the first opening the hall
 stuttered (job `20261226-175417-emz1`: 36 of 223 missed, the longest 92 ms); not at the second.
 
+**The globe, the opened body, the brain and the networks** (seventh join, 26 December, about 18:08 UTC; jobs `20261226-180630-viex`, `20261226-180632-682h`, the older figures and organs still):
+
+| place | log10 m a unit | mean ms | missed | triangles, one eye |
+| --- | ---: | ---: | ---: | ---: |
+| the globe, just arrived | 6.8 | 11.53 | 6 of 219, longest 37 ms | 70k |
+| Europe under one | 6.2 | 11.11 | 0 | 79k |
+| the hall, both opened | home | 11.11 (before the new materials 12.74) | 0 | 197k |
+| the liver in the open body, just arrived | -.55 | 11.67 | 9 of 216 | 196k |
+| the brain: opened head, cortex, cells, finer cells, synapse | -.9, -2.4, -4.1, -5.1, -6 | 11.11 each | 0 | 64k to 182k |
+| the body's network, closed and glass | home | 11.11, 11.16 | 0, 1 | 111k, 261k |
+| the proteins' network in the nose's cell | -5, -5.3 | 11.60, 11.12 | 5 of 221, 0 | 137k, 112k |
+
+What is missed is missed in the first seconds at a place whose parts have just come. Seen: the opened head is empty, the cortex floats as a slab in the dark, and the brain's tissue ends about 25 degrees under
+the level with black below.
+
 **The ride from the hall to the virus in the nose** (job `20261226-172020-zowd`): 29.5 s at about 11.1 ms, 6 frames missed of about 1,550, the longest 21.8 ms; back 21.8 s, 7 missed. The files were
 probably in the headset's cache. First opening: liver 12.8 s, heart 7.5 s, nose 7.8 s.
 
