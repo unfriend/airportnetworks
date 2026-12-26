@@ -32,5 +32,8 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   root = up;
 }
 const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+// the wings, each a program of its own in wings/ (wings.mjs), and what the story knows of them before it fetches one
+const { wingsOf, writeWings } = await import('./wings.mjs'), WINGS = await wingsOf({ here, root }), look = args.includes('--check'); SETS.splice(SETS.indexOf('trip'), 0, { text: WINGS.table }, 'wings');
+if (!args.some(a => ['--full', '--sets', '--uses', '--where'].includes(a))) { const bad = writeWings(here, WINGS, look); if (look && bad.length) fail(`out of date: ${bad.join(' ')} (node packages/inside/src/build.mjs)`); }
 // (slim: no comments in main.js; slices: each set built a short piece at a time while the loading card stands)
 build({ src: here, sets: SETS, args, slim: true, slices: true });

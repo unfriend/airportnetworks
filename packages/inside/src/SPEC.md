@@ -144,9 +144,9 @@ none. The body figure turns to glass while the switch is on.
 **Build and look.** `node packages/inside/src/build.mjs && node tools/packages/scan.mjs`, then pictures, outside the repository:
 
 ```
-node packages/inside/src/look.mjs --at w.liver --lw -.9,-1.6 --out <folder>            pictures of a place (--look open|glass, --net, --headset, --ar, --panel, --turn 40 --tilt 10, --size 1280x800)
+node packages/inside/src/look.mjs --at w.liver --lw=-.9,-1.6 --out <folder>            pictures of a place (--look open|glass, --net, --headset, --ar, --panel, --turn 40 --tilt 10, --size 1280x800)
 node packages/inside/src/look.mjs --way w.liver --back --out <folder>                  a whole way in steps of lw .02, down and up: every frame, sheet.jpg, report.txt (what leaps), worst.jpg
-node packages/inside/src/look.mjs --way m.heart --from -.4 --to -2 --twist 120 --out <folder>   the same with the base turned by 120 degrees and the view with it: the organ must look the same
+node packages/inside/src/look.mjs --way m.heart --from=-.4 --to=-2 --twist 120 --out <folder>   the same with the base turned by 120 degrees and the view with it: the organ must look the same
 node packages/inside/src/look.mjs --ride hall,w.nose.virus --mp4 --out <folder>        a ride as the hand rides it
 ```
 
