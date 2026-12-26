@@ -20,9 +20,11 @@ export async function wingsOf({ here, root, only = null }) {
     const read = f => (f.startsWith('own:') ? fs.readFileSync(path.join(here, 'sets', f.slice(4) + '.js'), 'utf8') : f.startsWith('wing:') ? fs.readFileSync(path.join(dir, f.slice(5) + '.js'), 'utf8') : use(f.includes('/') ? f : giver + '/' + f));
     const edited = (f, t) => (D.edits || []).filter(e => e[0] === f).reduce((s, e) => { seen.add(e); const n = s.split(e[1]).length - 1; if (n !== 1) no(`the text of its edit stands ${n} times in ${f}, not once: ${e[1].slice(0, 90)}`); return s.replace(e[1], () => e[2]); }, t);
     const cut = (f, t) => { try { return slim(slices(t, {})); } catch (e) { return no(`${f}: ${e.message}`); } };
+    // (cuts: { <file>: [names] }: functions inside that file's sets that take long, made a little at a time like the sets themselves, wherever the set calls them by their names: tools/engine/slices.mjs, its mark)
+    const marked = (f, t) => ((D.cuts || {})[f] || []).reduce((s, n) => { let k = 0; const o = s.replace(new RegExp(`(\\bfunction ${n} ?\\()|(\\b${n} = )(?:(\\w+)|(\\([^()]*\\))) => \\{`), (a, fn, name, one, more) => { k++; return fn ? '/*cut*/ ' + fn : `${name}/*cut*/ ${one ? `(${one})` : more} => {`; }); if (!k) no(`cuts names ${n} in ${f}, and no function of that name stands there`); return o; }, t);
     let body = '', tail = '';
     if (D.program) body = edited('program', await D.program({ root, here, read: f => plain(read(f)), slim }));
-    for (const f of D.files || []) body += cut(f, edited(f, plain(read(f))));
+    for (const f of D.files || []) body += cut(f, marked(f, edited(f, plain(read(f)))));
     for (const e of D.edits || []) if (!seen.has(e)) no(`an edit of ${e[0]}, which is not among its files`);
     const has = n => new RegExp(`^(?:const|let|function\\*?|class|var) ${n}\\b`, 'm').test(body), json = v => JSON.stringify(v);
     // what the giver's story does at a second of its own: the params its sets read, as its timeline gives them
