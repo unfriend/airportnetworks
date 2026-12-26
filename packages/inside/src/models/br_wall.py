@@ -4,7 +4,7 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = os.environ.get('BR_WORK') or os.path.join(tempfile.gettempdir(), 'br-work'); os.makedirs(WORK, exist_ok=True)
 THICK = 2900.   # (the cortex here)
 LAYER = [0, .09, .16, .52, .55, .78, 1.]   # (I, II, III, IV hardly there, V, VI: shares of it)
-SOMA = np.array([0., -760., 0.])
+SOMA = np.array([0., -760., .2])
 S_ = smoothstep
 # ------------------------------------------------ the crown's own curve (its skin over the cut) --
 import json
@@ -16,7 +16,7 @@ def down(P):
     x = P[:, 0]; y = P[:, 1]; s = np.array(x, float)
     for _ in range(4): sl = np.interp(s, _x, _sl); s = s + .7 * ((x - s) + sl * (y - np.interp(s, _x, _z))) / (1 + sl * sl)
     sl = np.interp(s, _x, _sl); c = 1 / np.sqrt(1 + sl * sl); d = (np.interp(s, _x, _z) - y) * c + (s - x) * sl * c * -1.; return d + 9 * np.sin(x / 190. + 1) - 9 * np.sin(1.), np.stack([-sl * c, c, np.zeros_like(c)], 1), s
-COL = {k: lin(v) for k, v in dict(sheath='#d8cdbb', felt='#6b4b49', ivory='#f6e3c4', rose='#e2a690', pearl='#c3cbd8', lilac='#b99fc6', sand='#f0c88f', plum='#8a6276', glia='#6d7396', oligo='#7f88a8', vein='#6a1f35', art='#a81a15', cap='#a41d19', wm='#eadcc2', g1='#5b4d60', g2='#5a3e4c', g4='#5f4540', g3='#5d3c40', g5='#6d4a33', g6='#463a4d', gw='#b9a58c', b1='#7f7796', b2='#a07a92', b3='#b5807a', b4='#a5838c', b5='#c4935f', b6='#7d7a9c', bw='#b9b2ad').items()}
+COL = {k: lin(v) for k, v in dict(sheath='#d8cdbb', felt='#6b4b49', ivory='#f6e3c4', rose='#e2a690', pearl='#c3cbd8', lilac='#b99fc6', sand='#f0c88f', plum='#8a6276', glia='#6d7396', oligo='#7f88a8', vein='#6a1f35', art='#8f1611', cap='#86140f', wm='#eadcc2', g1='#5b4d60', g2='#5a3e4c', g4='#5f4540', g3='#5d3c40', g5='#6d4a33', g6='#463a4d', gw='#b9a58c', b1='#7f7796', b2='#a07a92', b3='#b5807a', b4='#a5838c', b5='#c4935f', b6='#7d7a9c', bw='#b9b2ad').items()}
 def bands(d, vals):
     """a number (or colour) a layer, softly from one to the next"""
     x = d / THICK; v = np.array([np.atleast_1d(a) for a in vals], float); o = np.broadcast_to(v[0], (len(x), v.shape[1])).copy()
@@ -86,7 +86,7 @@ def crowd(S, C, tris=300, by=2, sides=5, spines=0., box=None, golgi=1., trunks=1
             if len(T[1]) < 2: continue
             m, p, w, rt, k = points_on(T, np.add.reduceat(np.r_[np.linalg.norm(np.diff(T[0], axis=0), axis=1), 0] * (np.r_[np.diff(np.repeat(np.arange(len(T[1]) - 1), np.diff(T[1]))), 1] == 0), T[1][:-1]) * spines, .06, 1.)
             if box is not None: q = (p[:, 0] > box[0]) & (p[:, 0] < box[1]) & (p[:, 1] > box[2]) & (p[:, 1] < box[3]) & (p[:, 2] > box[4]); m, p, w, rt, k = m[q], p[q], w[q], rt[q], k[q]
-            thorns(S, k, p, w, rt, c_[m], 4)
+            thorns(S, k, p, w, rt, c_[m], 4 if sides < 14 else 9, 6 if sides < 14 else 13)
     return S
 def sway(W, by):
     """a slight waviness along a line, some 90 micrometres long"""
@@ -94,11 +94,13 @@ def sway(W, by):
 def under(T, by=14.):
     """nothing grows out through the skin: what comes nearer than `by` runs along under it"""
     P = T[0]; d, up, _ = down(P); k = np.clip(by * (1 + .8 * np.sin(P[:, 0] / 9.)) - d, 0, None); P -= up * k[:, None]; return T
-def thorns(S, k, p, w, rt, c, sides=5):
+def thorns(S, k, p, w, rt, c, sides=5, m=6):
     n = len(p)
     if not n: return
-    q = norm(np.cross(w, way_(k, 21)) + .35 * w * (2 * u_(k, 22) - 1)[:, None]); l = .7 + 1.2 * u_(k, 23); neck = .09 + .07 * u_(k, 24); head = .24 + .26 * u_(k, 25); u = np.array([0, .3, .62, .8, .95, 1.]); rad = np.stack([neck * 1.5, neck, head * .8, head, head * .7, head * .1], 1); bend = way_(k, 26) * .16
-    P = p[:, None] + q[:, None] * (rt[:, None] * .8 + l[:, None] * u[None])[..., None] + bend[:, None] * (u ** 2)[None, :, None] * l[:, None, None]; V, N, I = tubes(P.reshape(-1, 3), np.arange(n + 1) * 6, rad.ravel(), sides); S.add(V, N, I, np.repeat(np.repeat(c, 6, 0), sides, 0), 1)
+    q = norm(np.cross(w, way_(k, 21)) + .35 * w * (2 * u_(k, 22) - 1)[:, None]); l = .7 + 1.2 * u_(k, 23); neck = .09 + .07 * u_(k, 24); head = .24 + .26 * u_(k, 25); u = np.array([0, .3, .62, .8, .95, 1.]); rad = np.stack([neck * 1.5, neck, head * .8, head, head * .7, head * .1], 1)
+    if m > 6: x = np.linspace(0, 1, m); f = np.maximum(np.interp(x, [0, .12, .5], [1.7, 1.1, .95])[None] * neck[:, None], head[:, None] * np.sqrt(np.clip(1 - ((x[None] - 1 + (head / l)[:, None]) / (head / l)[:, None]) ** 2, 0, 1))); u, rad = x, np.maximum(f, .01)
+    bend = way_(k, 26) * .16
+    P = p[:, None] + q[:, None] * (rt[:, None] * .8 + l[:, None] * u[None])[..., None] + bend[:, None] * (u ** 2)[None, :, None] * l[:, None, None]; V, N, I = tubes(P.reshape(-1, 3), np.arange(n + 1) * m, rad.ravel(), sides); S.add(V, N, I, np.repeat(np.repeat(c, m, 0), sides, 0), 1)
 
 def vessels(box, seed=5, gap=62., cap_r=2.9):
     """The wall's vessels, the same for every plate: straight down from the skin, and between them the fine mesh. A list of lines, each with its colour."""
@@ -146,6 +148,9 @@ def take(k): z = np.load(os.path.join(WORK, f'plate_{k}.npz')); return {q: z[q].
 def shrink(a, W, H):
     """a picture made smaller by the mean of what each new point covers"""
     im = [np.asarray(Image.fromarray(a[..., i].astype(F), 'F').resize((W, H), Image.BOX)) for i in range(a.shape[2])] if a.ndim == 3 else [np.asarray(Image.fromarray(a.astype(F), 'F').resize((W, H), Image.BOX))]; return np.stack(im, -1) if a.ndim == 3 else im[0]
+def edge_of(u, v):
+    """how much of a finer plate shows at a place of it (its middle 0, its sides -.5 and .5): a torn edge, no frame; the set's shader says the same (br_block.js, brIn)"""
+    return S_(1., .80, 2 * (u ** 4 + v ** 4) ** .25 + .075 * np.sin(u * 23 + 1.3 + 2 * np.sin(v * 17)) * np.sin(v * 29 + 2 * np.sin(u * 13)))
 def even_tone(A, B, pa, pb, box):
     i0, i1, j0, j1 = box; w, h = i1 - i0, j1 - j0; H, W = A['h'].shape; z = shrink(B['c'], w, h); on = shrink((B['kind'] != 255).astype(F), w, h) > .98; dep = lambda p, W, H: down(np.stack([(p[0] + ((np.arange(W) + .5) / W - .5) * p[2])[None].repeat(H, 0).ravel(), (p[1] + (.5 - (np.arange(H) + .5) / H) * p[3])[:, None].repeat(W, 1).ravel(), np.zeros(W * H)], 1))[0].reshape(H, W)
     d = dep(pa, W, H); si, sj = np.clip([i0, i1], 0, W), np.clip([j0, j1], 0, H); z = z[sj[0] - j0:h - (j1 - sj[1]), si[0] - i0:w - (i1 - si[1])]; on = on[sj[0] - j0:h - (j1 - sj[1]), si[0] - i0:w - (i1 - si[1])]; q = A['c'][sj[0]:sj[1], si[0]:si[1]]; dd = d[sj[0]:sj[1], si[0]:si[1]]; e = np.linspace(0, THICK * 1.3, 40); r = np.ones((40, 3)); n = np.zeros(40)
@@ -156,9 +161,10 @@ def nest(P):
     """the finer picture set into the coarser one, so that one passes into the other unseen"""
     ks = [k for k in PLATES if k in P]
     for a, b in list(zip(ks, ks[1:]))[::-1]:
+        if b in 'EF': continue   # (there the dark between the cells fills up as we come near: the set lets the finer one in over the coarser's own)
         A, B = P[a], P[b]; xa, ya, wa, ha = PLATES[a]; xb, yb, wb, hb = PLATES[b]; H, W = A['h'].shape; x0 = ((xb - wb / 2 - xa) / wa + .5) * W; x1 = ((xb + wb / 2 - xa) / wa + .5) * W; y0 = (.5 - (yb + hb / 2 - ya) / ha) * H; y1 = (.5 - (yb - hb / 2 - ya) / ha) * H; i0, i1, j0, j1 = [int(round(v)) for v in (x0, x1, y0, y1)]; w, h = i1 - i0, j1 - j0
-        even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
-        u = np.abs((np.arange(w) + .5) / w - .5) * 2; v = np.abs((np.arange(h) + .5) / h - .5) * 2; m = (S_(1., .80, u)[None] * S_(1., .80, v)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1); m = m[max(-j0, 0):, max(-i0, 0):]
+        if a in 'ABC': even_tone(A, B, PLATES[a], PLATES[b], (i0, i1, j0, j1))
+        m = edge_of(((np.arange(w) + .5) / w - .5)[None], ((np.arange(h) + .5) / h - .5)[:, None])[..., None]; si, sj = slice(max(i0, 0), i1), slice(max(j0, 0), j1); m = m[max(-j0, 0):, max(-i0, 0):]
         for q in ('c', 'n', 'h'): z = shrink(B[q], w, h); z = z if z.ndim == 3 else z[..., None]; z = z[max(-j0, 0):, max(-i0, 0):]; t = A[q][sj, si]; t3 = t if t.ndim == 3 else t[..., None]; k = z.shape[0], z.shape[1]; t3 = t3[:k[0], :k[1]]; o = t3 * (1 - m[:t3.shape[0], :t3.shape[1]]) + z[:t3.shape[0], :t3.shape[1]] * m[:t3.shape[0], :t3.shape[1]]; A[q][sj.start:sj.start + o.shape[0], si.start:si.start + o.shape[1]] = o if t.ndim == 3 else o[..., 0]
     return P
 def packed(name, px, qual=(80, 82), npx=None, folder=None):
@@ -181,6 +187,15 @@ def white(P, up, r):   # (the white matter's fibres: along the fold's core, and 
 DARK = lin('#2a1512') * .9
 def mist(z0, by, most=.86):
     def f(c, P, h): t = most * S_(0, 1, (z0 - P[:, 2]) / by)[:, None].astype(F); return c * (1 - t) + DARK * t * (.6 + .8 * c.mean(1, keepdims=True) / (c.mean(1, keepdims=True) + .1))
+    return f
+def skins(S, k):
+    """what a surface has of its own: a cell's skin is mottled, a vessel shows its dark blood through a thin pale wall, with the cells that line it as low swellings"""
+    nu = nuclei(S) if S.hearts else (lambda P, N, C, K: C); nz = Noise(9)
+    def f(P, N, C, K):
+        C = nu(P, N, C, K); b = K == 8; g = K == 1
+        if g.any(): C = C.copy(); q = P[g]; C[g] *= (1 + .16 * nz.fbm(q, .55, 3) + (.14 * nz.fbm(q, 2.6, 2) if k in 'DE' else 0))[:, None]
+        if b.any(): C = C.copy(); q = P[b]; v = np.abs(N[b] @ VIEW); w = (S_(.62, .16, v) * .62 + S_(.35, .75, nz.fbm(q, .055, 2)) * .20)[:, None]; C[b] = C[b] * (.80 + .45 * nz.fbm(q, .30, 2))[:, None] * (1 - w) + lin('#c08a80') * .62 * w
+        return C
     return f
 def nuclei(S):
     """the nucleus shows faintly through a body: a rounder, paler middle with a dark speck in it"""
@@ -209,21 +224,34 @@ def clip_to(P, off, R, j, pl, m):
 def threads(S, pl, z0, z1, n, seed, col, rad=(.16, .30), every=(4, 9), big=(.38, .72), sides=6, length=None, m=30.):
     """thin bare axons with their swellings, the boutons, strung along them"""
     r = rng(seed); O = np.stack([r.uniform(pl.x - pl.w / 2 - m, pl.x + pl.w / 2 + m, n), r.uniform(pl.y - pl.h / 2 - m, pl.y + pl.h / 2 + m, n), r.uniform(z0, z1, n)], 1); D = norm(r.normal(size=(n, 3)) * [1, 1, .35]); L = length or pl.w * 1.2; ra = r.uniform(*rad, n); W = walks(O - D * L / 2, D, L, ra, ra, D, .008, .05, .45 if pl.w < 100 else .8, mix_(np.arange(n), seed), 1); P, off, R, T, key = W; n_ = np.diff(off); st = .45 if pl.w < 100 else .8; k = (np.arange(len(P)) - np.repeat(off[:-1], n_)) * st; ev = np.repeat(r.uniform(*every, n), n_); x = k / ev + np.repeat(r.random(n), n_); j = np.floor(x); f = (x - j - .5 + .5 * (u_(j, np.repeat(key, n_)) - .5)) * ev; b = big[0] + (big[1] - big[0]) * u_(j, np.repeat(key, n_), 3); on = u_(j, np.repeat(key, n_), 4) < .8; R = np.maximum(R, np.where(on, b * np.exp(-(f / (b * 1.25)) ** 2), 0)); P[:, 2] = z1 - np.abs(z1 - P[:, 2]); S.lines((P, off, R, T, key), sides, np.asarray(col) * r.uniform(.7, 1.1, (n, 1)), 5); return W
+TILES = dict(A=(4, 2), B=(2, 2), C=(2, 1))
 def make(k, px, ss=2, **o):
-    pl = plate(k, px); S = Soup(); r = rng(7); C, VS = crew(); side = lambda P, up, r: np.stack([up[:, 1], -up[:, 0] + .25, 0 * up[:, 0]], 1); rise = lambda P, up, r: up + .12 * r.normal(size=up.shape)
-    if k in 'ABCD':
-        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.022, trunks=.07, least=.8), B=dict(tris=300, by=2, sides=4, golgi=.025, trunks=.08, least=.5), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.))[k]
-        q['box'] = (pl.x - pl.w * .53, pl.x + pl.w * .53, pl.y - pl.h * .55, pl.y + pl.h * .55, -90.); q['dim'] = .78; crowd(S, near(C, pl), **q); lay_vessels(S, VS, pl, dict(A=5, B=7, C=12, D=20)[k], dict(A=3, B=2, C=1, D=1)[k])
-        sheaths(S, pl, _held['B'], dict(A=3, B=4, C=6, D=10)[k], dict(A=16, B=6, C=1.6, D=1.6)[k])
+    if k in 'FGH': from br_pil import fine; return fine(k, px, ss)
+    pl = plate(k, px); nx, ny = TILES.get(k, (1, 1))
+    if nx * ny == 1: return tile(k, pl, pl, ss, **o)
+    # (a wide plate piece by piece, each from what may be seen in it: the memory is shared; the pixels of the pieces lie where the whole's would)
+    ex = np.linspace(0, pl.px, nx + 1).round().astype(int); ey = np.linspace(0, pl.py, ny + 1).round().astype(int); rows = []
+    for j in range(ny):
+        row = []
+        for i in range(nx): w, h = ex[i + 1] - ex[i], ey[j + 1] - ey[j]; t = Plate(pl.x + ((ex[i] + ex[i + 1]) / 2 / pl.px - .5) * pl.w, pl.y + (.5 - (ey[j] + ey[j + 1]) / 2 / pl.py) * pl.h, pl.w * w / pl.px, pl.h * h / pl.py, int(w), ZT); t.py = int(h); row.append(tile(k, pl, t, ss, **o))
+        rows.append([np.concatenate([r[q] for r in row], 1) for q in range(4)])
+    return [np.concatenate([r[q] for r in rows], 0) for q in range(4)]
+def tile(k, pl, pt, ss=2, **o):
+    S = Soup(); m_ = dict(A=130, B=70, C=45, D=40, E=12)[k]; S.win = (pt.x - pt.w / 2 - m_, pt.x + pt.w / 2 + m_, pt.y - pt.h / 2 - m_, pt.y + pt.h / 2 + m_); r = rng(7); C, VS = crew(); side = lambda P, up, r: np.stack([up[:, 1], -up[:, 0] + .25, 0 * up[:, 0]], 1); rise = lambda P, up, r: up + .12 * r.normal(size=up.shape)
+    if k in 'ABCDE':
+        q = dict(A=dict(tris=80, by=3, sides=3, golgi=.022, trunks=.07, least=.8), B=dict(tris=300, by=2, sides=4, golgi=.025, trunks=.08, least=.5), C=dict(tris=1500, by=1, sides=7, golgi=.03, trunks=.10, spines=.6), D=dict(tris=4000, by=1, sides=10, golgi=.05, trunks=.12, spines=1.), E=dict(tris=4000, by=1, sides=16, golgi=.05, trunks=.12, spines=1.8))[k]
+        q['box'] = (pt.x - pt.w / 2 - 5, pt.x + pt.w / 2 + 5, pt.y - pt.h / 2 - 20, pt.y + pt.h / 2 + 5, -90.); q['dim'] = .78; crowd(S, near(C, pt), **q); lay_vessels(S, VS, pt, dict(A=5, B=7, C=12, D=20, E=28)[k], dict(A=3, B=2, C=1, D=1, E=1)[k])
+        sheaths(S, pt, _held['B'], dict(A=3, B=4, C=6, D=10, E=16)[k], dict(A=16, B=6, C=1.6, D=1.6, E=1.6)[k])
         wm = lambda d: S_(THICK * .55, THICK * 1.02, d) * .5 + .5 * (d > THICK)
         if k in 'AB': fibres(S, pl, -80, -6, dict(A=26e3, B=60e3)[k], (1.6, 3.6) if k == 'A' else (.8, 1.8), (300, 900), wm, COL['wm'], white, .012, 200, 3, dict(A=6, B=3)[k], 3)
-        if k in 'CD':
-            fibres(S, pl, -90, dict(C=-60, D=-50)[k], dict(C=.6e6, D=1.6e6)[k], (.3, .55) if k == 'C' else (.16, .42), (120, 420), None, COL['felt'], lambda P, up, r: r.normal(size=P.shape) + up * 1.2 * np.sign(r.normal(size=(len(P), 1))), .06, 60, 4, 1, 3 if k == 'C' else 5, .5)
-            threads(S, pl, -48, -8, dict(C=170, D=60)[k], 31, COL['rose'] * .55, sides=4 if k == 'C' else 7); threads(S, pl, -48, -8, dict(C=110, D=40)[k], 33, COL['b6'] * .9, sides=4 if k == 'C' else 7)
-        ground(S, pl, dict(A=70, B=74, C=78, D=84)[k], dict(A=18, B=20, C=20, D=16)[k], r); reach = dict(A=60, B=45, C=30, D=22)[k]; hz = mist(*dict(A=(-30, 110, .5), B=(-16, 80, .8), C=(-12, 68, .88), D=(-10, 68, .9))[k])
-    if k in 'BCD':
-        from br_cell import cell; H = cell('neuron_hi' if k == 'D' else 'neuron')[0]; S.n_seen = sum(len(q) for q in S.I); S.add(H.pos, H.nrm, H.idx, np.tile(COL['sand'], (len(H.pos), 1)), 1)
-    S.done(); S.veil = getattr(S, 'n_seen', 0); S.tint = nuclei(S) if k in 'BCD' else None; say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pl, ss=ss, ao=o.get('ao', 16), reach=reach, keys=o.get('keys', 6), haze=hz, thin=o.get('thin', 4.)); return R
+        if k in 'CDE':
+            fibres(S, pl, -90, dict(C=-60, D=-50, E=-50)[k], dict(C=.6e6, D=1.6e6, E=1.6e6)[k], (.3, .55) if k == 'C' else (.16, .42), (120, 420), None, COL['felt'], lambda P, up, r: r.normal(size=P.shape) + up * 1.2 * np.sign(r.normal(size=(len(P), 1))), .06, 60, 4, 1, 3 if k == 'C' else 5, .5)
+            if k != 'E': threads(S, pl, -48, -8, dict(C=170, D=60)[k], 31, COL['rose'] * .55, sides=4 if k == 'C' else 7); threads(S, pl, -48, -8, dict(C=110, D=40, E=12)[k], 33, COL['b6'] * .9, sides=4 if k == 'C' else 7)
+        if k == 'E': from br_pil import strands, dusk; strands(S, pl)
+        ground(S, pl, dict(A=70, B=74, C=78, D=84, E=84)[k], dict(A=18, B=20, C=20, D=16, E=16)[k], r); reach = dict(A=60, B=45, C=30, D=22, E=1.6)[k]; hz = dusk if k == 'E' else mist(*dict(A=(-30, 110, .5), B=(-16, 80, .8), C=(-12, 68, .88), D=(-10, 68, .9))[k])
+    if k in 'BCDE':
+        from br_cell import cell; H = cell('neuron_hi' if k in 'DE' else 'neuron')[0]; S.n_seen = sum(len(q) for q in S.I); S.add(H.pos, H.nrm, H.idx, np.tile(COL['sand'], (len(H.pos), 1)), 1)
+    S.done(); S.veil = getattr(S, 'n_seen', 0); S.tint = skins(S, k) if k in 'BCDE' else None; say(f'plate {k}: {len(S.I) / 1e6:.1f} M triangles'); R = render(S, pt, ss=ss, ao=o.get('ao', 16), reach=reach, back=pl.w * 2, far=pl.w * .4, keys=o.get('keys', 6), haze=hz, thin=o.get('thin', 4.)); return R
 if __name__ == '__main__':
     px = int(sys.argv[2]); ss = int(sys.argv[3]) if len(sys.argv) > 3 else 2
     for k in sys.argv[1]:
