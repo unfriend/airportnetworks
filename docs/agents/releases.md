@@ -2,12 +2,12 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 19: Releasing (5.3 KB)
-- 71: Built files (8.0 KB)
-- 120: Rebuilding dependants (3.8 KB)
-- 157: The logbook and the md files (2.4 KB)
-- 181: Vendoring: the three tiers (2.9 KB)
-- 212: Files a build rewrites (1.6 KB)
-- 230: Git steps (3.6 KB)
+- 71: Built files (8.3 KB)
+- 121: Rebuilding dependants (3.8 KB)
+- 158: The logbook and the md files (2.4 KB)
+- 182: Vendoring: the three tiers (2.9 KB)
+- 213: Files a build rewrites (1.6 KB)
+- 231: Git steps (3.6 KB)
 <!-- /toc -->
 
 Read on demand; the rules are in `AGENTS.md` ("Releases and files", "Built files and data") and `CLAUDE.md` ("The machine
@@ -87,6 +87,7 @@ the stories' `src/data/gen_*`) are named with the reason in the module's `LEFT_O
 | `packages/spatial/src/sets/model.js`'s `LAYOUT_DATA` | its lists, its cell and `solveLayout()` | `node packages/spatial/src/layout.mjs` (`--check`; a browser), then spatial's build and the pass build | `spatial-layout` |
 | `packages/dive3/src/sets/places-data.js` | `packages/dive3/src/models/layout.mjs` and its helpers beside it | `node packages/dive3/src/models/layout.mjs` (`--check`), then the story's build | `dive3-layout` |
 | `packages/dive3/data/*.bin` (the stand-ins) | `packages/dive3/src/models/standins.mjs` | `node packages/dive3/src/models/standins.mjs --scale .12` (a browser for the pictures; `--check` in Node); it never writes over a real model's file | `dive3-standins` |
+| `packages/<key>/src/timeline.json`, the story part of `src/text.json`, `src/sets/way.js`, of a story with a `src/script.mjs` | `packages/<key>/src/script.mjs` (and `src/script/`), `src/voice.json` | `node tools/story/score.mjs <key>` (`--check`; `--speak` first measures new lines; `tools/story/README.md`, "The script"), then the story's build | `scripts` |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts' dependants: `node tools/engine/all.mjs`) | `stories` |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) | `home` |
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) | `studio` |

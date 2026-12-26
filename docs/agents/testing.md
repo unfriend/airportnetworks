@@ -3,23 +3,23 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 30: When the suites run (17.6 KB)
 - 194: The test kit (`tools/lib/browser.mjs`, `seats.mjs`, `fakexr.mjs`) (5.8 KB)
-- 255: Which suite after which change (29.3 KB)
-- 337: The contract test (three.js stage 1) (4.6 KB)
-- 376: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
-- 427: Cross-checks with pinned libraries (2.4 KB)
-- 447: Listing the tests and the docs' tools (8.5 KB)
-- 535: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
-- 593: The smoke test (`tools/smoke.mjs`) (107.3 KB)
-  - 673: Smoke blocks (61.9 KB)
-  - 764: `--only <words>` and `--block <id>` (2.8 KB)
-  - 790: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 800: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
-- 1104: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1230: Other tools (66.8 KB)
-- 1308: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
-- 1320: Known red results on this machine (32.4 KB)
-- 1384: Traps for a test writer (12.2 KB)
-- 1497: Useful URL hashes and the console (4.8 KB)
+- 255: Which suite after which change (29.9 KB)
+- 339: The contract test (three.js stage 1) (4.6 KB)
+- 378: The two copies of three.js (TJ stage 1, v364) (5.1 KB)
+- 429: Cross-checks with pinned libraries (2.4 KB)
+- 449: Listing the tests and the docs' tools (8.5 KB)
+- 537: Every own test in one run (`tools/test-own.mjs`) (6.4 KB)
+- 595: The smoke test (`tools/smoke.mjs`) (107.3 KB)
+  - 675: Smoke blocks (61.9 KB)
+  - 766: `--only <words>` and `--block <id>` (2.8 KB)
+  - 792: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 802: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
+- 1106: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
+- 1232: Other tools (66.8 KB)
+- 1310: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
+- 1322: Known red results on this machine (32.4 KB)
+- 1386: Traps for a test writer (12.2 KB)
+- 1499: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -295,6 +295,8 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the headset overview (`headsets.html`, `.js`, `.css`; the relay's overview jobs, `renew` and `benchoff`, the helper's new care readings; networks-v361) | `node tools/bench/test-overview.mjs`, `node relay/test.mjs --bench`, `node tools/bench/test.mjs --only overview`, `node tools/bench/adb/test.mjs --only open,care,fleet` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs` (`node tools/test-own.mjs --only packages/<key>/`; every story's and the engine's own tests at once: `node tools/test-own.mjs`, "Every own test in one run"); a changed set: `node tools/engine/shot.mjs <key> <set>` (or the story's own `src/shot.mjs`: dive, flock, pass, tutorial and zoom keep one), then `sweep.mjs`; `dive3`: `test-dive3.mjs` (any set, model or clock), `test-places.mjs` (the shared places, `data/places.bin`), `test-look.mjs` (`sets/look.js`), `test-lens.mjs` (`sets/lens.js`), `node tools/engine/test-slim.mjs` (`tools/engine/slim.mjs`), `node tools/forms/test-forms.mjs` (the model kit), and before a scene is done `src/shot.mjs --pass <chapter>` |
 | what a built story looks like, costs or how near it comes | `node tools/story/all.mjs <key>` (2 to 4 min for a film story, side by side), or the one tool of `tools/story/` the change asks for (`tools/story/README.md`, "Which one after which change") |
+| a story's `src/script.mjs`, `src/script/`, `src/voice.json` | `node tools/story/score.mjs <key>`, then its build and `check.mjs <key> --load`; that its files are what the script says is a cheap check (`node tools/checks.mjs scripts`, under a second for all) |
+| `tools/story/score.mjs`, `script.mjs`, `import.mjs`, `way.mjs`, `typed.mjs` | `node tools/story/test-score.mjs` (Node, a second: made-up stories, 14 faults planted, one sentence made longer, `--import` and back, the README's example; `test-own.mjs` runs it too), then `node tools/story/score.mjs --check` |
 | `tools/story/`, a story's `src/tools.json` | `node tools/story/test-story-tools.mjs` (no browser, under 2 s; `node tools/test-own.mjs` runs it too), then `--browser [key]` by hand (about half a minute) |
 | the picnic test scene (`packages/picnic/`, plan row CF) | `node packages/picnic/src/test-picnic.mjs` (25 checks, about 5 s with its headless page: scene.bin's hash and bakes, the shaders compiled, two updates at one t the same, the caps, the 0.35 m free head; `--no-browser` runs scene.bin's checks alone, which is what the push tier's own-test run does), and `node packages/picnic/src/test-data.mjs` (6 checks) |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |

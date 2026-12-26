@@ -357,6 +357,10 @@ beads, threads and glows with `FX.solid(set, { .. })` and its fellows, in one st
 yours (`loadAlso`, `TWIN_JOBS`, `DATA_FILES`, the openings of `fxLight`). `tools/engine/SPEC.md`, "The film layer", has the four
 files and a set whole, each maker and each opening; `packages/muscle` is the plainest story on it.
 
+**One long shot.** A story that goes from the whole Earth or a field down to a molecule without a cut takes `wayPath` and
+`wayRuler` too: its world in metres, its sets as levels that melt in as the view comes down, a ruler that is always true. The way
+is said in the script, line by line: `tools/story/README.md`, "The way of the view", has every file it needs.
+
 You need no file at all for the parts your pane rows draw with in the headset: the build adds them (a `num` row's
 `numRow`, a `list` row's `drawList`, a `search` row's `searchField KROWS drawKeyboard` and `xrPickSuggestion` ...) to the
 default and to an `//#extend` file, after its last `//#use` line with a comment saying so (`tools/engine/SPEC.md`, "The
@@ -574,6 +578,16 @@ it changes (`all.mjs --check` says when your `main.js` is out of date, naming wh
 
 ## 4. Chapters: the story part
 
+**A story with a voice: write the script, not the timeline.** Where a voice tells the story, everything that moves hangs on what
+it says, and the seconds follow from how long that takes. So write `src/script.mjs`: a chapter's words together, a line
+of the panel beside what the voice says, then what moves on that line (`[':2', 'move', 'pond_ring', 4, 1]`: from its second
+sentence on). `node tools/story/score.mjs <key>` writes `src/timeline.json` and the lines of `src/text.json` from it, and the
+timeline is never edited by hand again: make a sentence longer, and the rest of the story moves along. The guide, with a whole
+script to start from: `tools/story/README.md`, "The script". Leave the example lines of the starter out of `text.json`, or take
+them over into your script; put the lines on the panel as that guide's `storyHTML` does. `--import` makes a script from a timeline
+you have. A story without a voice, or one retimed in the studio, keeps to the timeline as this section describes it, which
+is also what the script turns into.
+
 `engine/e3_story.js` holds the story part's words and `src/timeline.json` its timing. A new story starts on the timeline
 as data: every starter does (`tools/packages/template/timeline.json` and the others'), as hello and airports do. The chapters, the params' start values and every placed change are
 `src/timeline.json`, which the build checks and pastes into `main.js` (so nothing new is fetched), and which you can
@@ -716,7 +730,8 @@ it labels: a set's anchor by name, else a place the set's `point(at)` gives (air
 `sfxCue(t, name, 'globe', 'LHR')`). A story that names its places another way still drops it in its own `e7_app.js`,
 `//#use @audio -sfxPos`, and declares its own `sfxPos(set, at, out)` there.
 
-**Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
+**Narration.** (With a script, `src/script.mjs`, the voice's words are its `say` lines, and a line is as long as the voice takes: the
+start of this section.) None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
 recording's clock (or, with no recording, the reading pace) to story time, and `NARRATION_ENDS` says where each
 chapter's words end in the recording (a slideshow stop waits for them). Both are tables in `engine/e3_story.js`, or, in a
 story on the timeline as data, its `src/timeline.json`'s `narration` (below; a story made from a starter begins with

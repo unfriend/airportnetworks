@@ -182,6 +182,8 @@ if (has('--check')) {
 }
 if (has('--dry')) { console.log(now === text ? `(dry run: ${REL} already holds it)` : `(dry run: ${REL} not written)`); process.exit(0); }
 if (now === text) { console.log(`${REL} already holds it: nothing written`); process.exit(0); }
+// (26 December 2026) a story told by a script: its timeline is written from there, and would lose this at the next change of a word
+if (fs.existsSync(path.join(SRC, 'script.mjs'))) die(`${key} has a script (${path.relative(ROOT, path.join(SRC, 'script.mjs')).split(path.sep).join('/')}), which writes its timeline: nothing baked. Make the changes listed above there, then node tools/story/score.mjs ${key} (tools/story/README.md, "The script")`, 1);
 fs.writeFileSync(path.join(SRC, FILE), text);
 console.log(`wrote ${REL} (fingerprint ${fp(next)})`);
 if (has('--build')) {

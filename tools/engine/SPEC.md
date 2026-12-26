@@ -4072,11 +4072,14 @@ its reader are another design and stay its own.
 The light and the materials (`FX`) came the same day, the same way: four parts more, eleven in all. All six stories make their
 things from them, `ovary3d` too; `soil3d` keeps a light of its own (daylight) over the shared makers.
 
+The day after came the journey, two parts more, thirteen in all: the way of the view through one world (`wayPath`) and its
+ruler (`wayRuler`), which `infection` and `soil3d` had copied one from the other ("The way of the view and its ruler", below).
+
 ### Where it is: `film-layer.js`
 
-The eleven parts stand in `tools/engine/e1_head.js` and `e7_app.js` like any other, but `pack.mjs` keeps them out of
+The thirteen parts stand in `tools/engine/e1_head.js` and `e7_app.js` like any other, but `pack.mjs` keeps them out of
 `engine.js` (`AWAY`'s `filmLayer`, as it keeps the globe's land: "The land, a file of its own"): they go into
-`film-layer.js` (152 KB, 53 KB gzip), which the shell fetches beside `engine.js`, at the same time, only for a story whose
+`film-layer.js` (192 KB, 68 KB gzip), which the shell fetches beside `engine.js`, at the same time, only for a story whose
 `//#use` lines name one of them. The 47 other stories neither fetch nor parse it. It is one file, not two: all six stories
 take parts of both halves, so a second file would be one more fetch for each and spare nobody anything.
 
@@ -4101,6 +4104,8 @@ take parts of both halves, so a second file would be one more fetch for each and
 | `fxMakers` | `e1_head` | the makers over a light: `solid`, `glass`, `floor`, `beads`, `links`, `threads`, `glow`, and what they stand on (`of`, `own`, `shader`, `over`, `add`, `inst`) |
 | `FXMELT` | `e1_head` | for a story that goes from scale to scale: things melt in, are cut with a clean edge, and leave the headset's text panel free |
 | `fxLight` | `e1_head` | the whole light: the studio, the backdrop, a frame's mood, and the makers over them. `const FX = fxLight()` |
+| `wayPath` | `e1_head` | one shot through one world: the pose of the view as a function of one number, the sets as levels of that world, their names. `const TRIP = wayPath(WAY({ .. }), { .. })` |
+| `wayRuler` | `e1_head` | its instrument: a ruler true at what you look at, a ladder of powers of ten with a few things at their true sizes, how fast time runs. `const RULER = wayRuler(TRIP, { .. })` |
 | `loadTurns` | `e7_app` | the pace: `loadStep`, `loadPaced`, `loadBeat`, `loadNext`, `loadMs`, `loadSay`, `loadHold`. In a headset a turn of 3.5 to 4.5 ms after each frame, so the loading card stays still while you look round; on a page 40 ms at a time |
 | `loadSend` | `e7_app` | everything to the graphics card before the first frame, in strips: `sendFind`, `sendPut`, `sendAttr`, `sendIndex`, `sendTurn`, `sendPicture`, `sendNow`, `askNow`, `sendAsk`, `sendReady`, `sendPlaces`, `sendDraw`, `sendSome`, `sendFirst` |
 | `loadFilm` | `e7_app` | the steps: `init` (in place of the engine's) and `loadTwins`, `loadPrep`, `loadSet`, `loadKinds`, `loadPanels`, `loadOnce`, `loadTidy` |
@@ -4175,6 +4180,53 @@ Three rules for who changes these parts:
   `LINES` with the makers that must have them; a new patch that needs a line there is told so. A patch known to find nothing is in
   `DEAD`, with what it was for, and is printed at each run: today one, in `future`'s `sets/net.js`.
 - **What a set gives wins.** `own` puts a set's numbers after the light's, a thing's after the set's.
+
+### The way of the view and its ruler
+
+(26 December 2026) A story told in one shot, from the whole Earth or a field down to a molecule, has no named views. Its world is
+drawn in metres, every scale of it where it really lies, and the view is a pose of that world, a pure function of one param
+(`trip_at`, story seconds): so nothing cuts, and a jump gives the picture playing gives. The keys of the way are written by the
+story's script (`sets/way.js`; `tools/story/README.md`, "The way of the view", has the files a story writes, whole); the places and
+the turns are the story's own (`sets/world.js`).
+
+`wayPath(keys, o)`, keys `[[second, what is looked at [x, y, z], metres a view unit, the turn (a quaternion)], ...]`:
+
+| `o` | is |
+| --- | --- |
+| `soft` | how many seconds the way is evened out over (1) |
+| `steps` | with how many poses to either side (32). With fewer the speed changes in small steps from frame to frame: `infection` still has 12, and `score.mjs --way` names where |
+| `far` | how many view units more than its `near` a level is still on show (0) |
+| `jump: { at, by }` | the view goes to a place far off (`by`: how far, metres), and at that second the home world stands there: one place becomes another in one frame, where both look alike. Keys from then on name places at home |
+| `not(level, pose)` | true where a level is not there, whatever its widths say |
+
+What comes back, `TRIP`:
+
+| Name | is |
+| --- | --- |
+| `pose(at)` | `{ f, h, lw, w, q }`: what is looked at, the same without the jump, log10 of a view unit in metres, a view unit, the turn. One object, kept |
+| `level(set, SETS.x.world)` | hangs the set in the world: `.g`, the group for its things, in its own units; `.put(S)` lays it (false: not on show); `.win(a, b, c, d)` a part's own share; `.eye(out)`, `.focus(out)` in its units; `.late(n, parts)` |
+| `names(L, [[key, where, from, to], ..])` | `{ anchors, labels }` of the names a set shows (`lbl.<key>`, `lbl.<key>.is`), by story seconds: marks |
+| `drive(S)` | says which sets are on, `<set>_a`: call it in `frameSets('before', ..)` |
+| `own`, `wide`, `room` | explore mode's: a place of its own to stand (`{ u, n, f, lw, q }`), how much longer names show, the room beside the panel |
+| `turn(q, v, out)`, `back(q, v, out)`, `wayPath.ground(pitch, yaw)` | a vector turned, turned back; the turn of a view that looks down so many degrees |
+
+A level is `{ unit, at, q, lw: [a, b, c, d], near, far, when, first, away, both, late }`: `unit` metres a unit of its own, `at` its origin; it melts in as
+a view unit falls from 10^a to 10^b metres and goes from 10^c to 10^d. The part's head says the rest. It needs `SETS` and, for
+`names`, `T`. A set on the film layer's makers melts by `FX`'s `uMelt`; another one reads `L.share`.
+
+`wayRuler(TRIP, o)` gives `set`, `prep`, `fit` for the set `trip`, and `round(m)` (a length in words) and `ss` for explore mode. `o`: `marks`
+(`[[key, metres], ..]`, the largest first, six to eleven; their names are `mark.<key>`), `tempo` (`TEMPO`; its words are `pace.<word>`), `top` and
+`bot` (the ladder's powers of ten, 7 and -9), `low` (how high it stands over a page's foot, CSS px: `[94, 186]`, as a rule and in
+focus mode over the subtitles), `hide` and `flat` (`[[from, to], ..]`: no ruler and no ladder; no ladder on a page). It is drawn on a page
+at the window's foot and right edge, in a headset as one block beside the scene.
+
+What stays in the story: the places and turns, the grain's fall and the root (`soil3d`), what the outbreak does to the map
+(`infection`), explore mode's own way. `dive3` has the ruler these two came from, over a world of another kind; it keeps its own.
+
+Before and after, the two stories every tenth of a second: 3,849 and 2,859 poses, each with its levels' shares, places, turns and
+scales, the seat and the focus: the same to the last bit. The two copies of the ruler had drifted apart in where it stands on a page: the
+later one (`soil3d` had the earlier) is the part's, so on a phone `soil3d`'s ladder stands a little otherwise, and in focus mode on a wide page
+its ruler stands over the subtitles.
 
 ### What a story states
 
@@ -4279,7 +4331,7 @@ SETS.thing = function (K) {
 
 ### Who has it, and what is left
 
-- `exposome3d`, `future`, `infection`, `muscle`: all of it (`FXMELT` only `infection`).
+- `exposome3d`, `future`, `infection`, `muscle`: all of it (`FXMELT`, `wayPath` and `wayRuler` only `infection`).
 - `ovary3d`: the lens, `FXK`, `fxMakers`, `fxLight`, and `CARD` in its own load (`sets/calm.js`: one program asked for at a time; its
   reader answers questions, `AWAY.clerk`). `OWN` in `tools/engine/hooks.mjs`. Its shaders are shortened on the way to the headset by its
   own `lean.mjs` and lie ready in `data/shaders.bin`, so a change to a maker or the light needs `node

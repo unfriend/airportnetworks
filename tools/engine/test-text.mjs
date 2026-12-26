@@ -43,6 +43,7 @@ ok(unused(U, "obj.T('color.' + v);").sort().join(' ') === 'color.blue color.red'
   // (25 December 2026) the voice's own words of a line, and a prefix a function of the story's own puts before a value
   const L = { strings: { 'title.a': {}, 'title.a.say': {}, 'ttile.a.say': {}, 'lbl.heart': {} } }, line = "const line = k => `<p data-say=\"${T(k + '.say')}\">${T(k)}</p>`; ['title.a'];";
   ok(unused(L, line).join(' ') === 'ttile.a.say lbl.heart' && unused(L, "['title.a'];").join(' ') === 'title.a.say ttile.a.say lbl.heart', 'unused: a named line\'s .say is named where T is given k + \'.say\', one of no line is not', unused(L, line).join(' '));
+  { const R = { strings: { 'mark.pond': {}, 'mark.lake': {}, 'pace.real': {} } }, by = "const TEMPO = [[0, 'real']]; const R = wayRuler(TRIP, { marks: [['pond', 12]] });"; ok(unused(R, by).join() === 'mark.lake' && unused(R, by.replace('wayRuler', 'other')).length === 3, 'unused: the ruler of a way reads its marks\' and its tempi\'s words by name', unused(R, by).join()); }
   ok(!unused(L, line + " const w = k => T(k); w('lbl.' + what);").includes('lbl.heart'), 'unused: a prefix quoted by itself, for the story\'s own function that puts keys together');
 }
 

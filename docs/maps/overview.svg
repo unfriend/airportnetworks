@@ -73,7 +73,7 @@
   <rect class="panel" x="968" y="360" width="272" height="168" rx="10"/>
   <path class="stripe s-tools" d="M980 360 H1228"/>
   <text class="pt" x="986" y="392">Tools and tests</text>
-  <text class="t" x="986" y="418">One command runs 38 cheap</text>
+  <text class="t" x="986" y="418">One command runs 39 cheap</text>
   <text class="t" x="986" y="438">checks before every push</text>
   <rect class="chip closed" x="986" y="455" width="28" height="14" rx="4"/>
   <text class="s" x="1026" y="467">closed off or done</text>

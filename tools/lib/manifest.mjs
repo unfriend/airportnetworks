@@ -46,8 +46,12 @@ export const CHECKS = [
   { name: 'dive3-standins', what: 'All the way in 3\'s stand-in data files, each read back (a real model\'s file is left alone)', writes: ['packages/dive3/data/*.bin (the stand-ins)'], reads: ['packages/dive3/src/models/standins.mjs'],
     build: 'node packages/dive3/src/models/standins.mjs --scale .12', check: ['packages/dive3/src/models/standins.mjs', '--check'], s: 1,
     doc: ['`packages/dive3/data/*.bin` (the stand-ins)', '`packages/dive3/src/models/standins.mjs`', '`node packages/dive3/src/models/standins.mjs --scale .12` (a browser for the pictures; `--check` in Node); it never writes over a real model\'s file'] },
+  // (26 December 2026) before the builds: what a story's script says, in time
+  { name: 'scripts', what: 'what a story\'s script says: its timeline, its lines, the way of its view (and no story second typed in its sets)', writes: ['packages/<key>/src/timeline.json', 'packages/<key>/src/text.json (chapters, lines, .say)', 'packages/<key>/src/sets/way.js'], reads: ['packages/<key>/src/script.mjs', 'packages/<key>/src/script/', 'packages/<key>/src/voice.json'],
+    build: 'node tools/story/score.mjs <key>', check: ['tools/story/score.mjs', '--check'], s: 0.6,
+    doc: ['`packages/<key>/src/timeline.json`, the story part of `src/text.json`, `src/sets/way.js`, of a story with a `src/script.mjs`', '`packages/<key>/src/script.mjs` (and `src/script/`), `src/voice.json`', '`node tools/story/score.mjs <key>` (`--check`; `--speak` first measures new lines; `tools/story/README.md`, "The script"), then the story\'s build'] },
   { name: 'stories', what: 'every built story\'s main.js and src/program.json, then the rows by it', writes: ['packages/<key>/main.js', 'packages/<key>/src/program.json'], reads: ['packages/<key>/src/', 'tools/engine/'],
-    build: 'node tools/engine/all.mjs', check: ['tools/engine/all.mjs', '--check'], after: ['pack', 'spatial-layout'], s: 17,
+    build: 'node tools/engine/all.mjs', check: ['tools/engine/all.mjs', '--check'], after: ['pack', 'spatial-layout', 'scripts'], s: 17,
     doc: ['`packages/<key>/main.js` of a built story', '`packages/<key>/src/`', '`node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` (all of them, the shared parts\' dependants: `node tools/engine/all.mjs`)'] },
   { name: 'home', what: 'home.js, the shell\'s headset Stories screen', writes: ['home.js'], reads: ['tools/home/', 'tools/engine/e5_xr.js', 'tools/engine/e6_panels.js'],
     build: 'node tools/home/build.mjs', check: ['tools/home/build.mjs', '--check'], after: ['pack'], by: 'stories', s: 0.1,
@@ -212,7 +216,7 @@ export const OPENING = {
 };
 // the tests outside the folders test-own reads (packages/<key>/src, tools/engine, tools/studio, tools/packages, tools/spec)
 export const EXTRA_TESTS = ['tools/forms/test-forms.mjs', 'relay/test-r2.mjs', 'tools/nets/test.mjs', 'tools/nets/test-convert.mjs', 'tools/nets/memes/test.mjs', 'tools/logbook/test-chart.mjs', 'tools/docs/test-now.mjs', 'tools/docs/test-rules.mjs', 'tools/docs/test-maps.mjs', 'tools/three/test-compat.mjs',
-  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-touched.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', 'tools/story/test-story-tools.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
+  'tools/test-paste.mjs', 'tools/test-checks.mjs', 'tools/test-args.mjs', 'tools/test-touched.mjs', 'tools/test-prepush.mjs', 'tools/shell/test-units.mjs', 'tools/story/test-story-tools.mjs', 'tools/story/test-score.mjs', ...CHECKS.filter(c => c.test).map(c => c.check[0])];
 export const LEFT_TESTS = [
   ['relay/test.mjs', 'the relay\'s own suite: relays of its own, many minutes (before main moves, after a change to the relay or shared.js)'],
   ['tools/collab.mjs', 'shared rooms: about 50 minutes, relays and pages of its own'],
