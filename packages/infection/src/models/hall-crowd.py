@@ -1,6 +1,6 @@
 # The people in the hall behind the two friends: hall-crowd.mjs's figures, what nobody sees of them taken away, thinned to two levels, lit by rays (how open, how much of the
 # key), painted a little about eyes, brows and lips, with the weights that let a walker walk. And their cases. Writes data/hallcrowd.bin; MakeHuman CC0 (notes/hall.md).
-#   HALL_SRC=<downloads>/crowd/makehuman HALL_TMP=<folder> python -I hall-crowd.py       (about a minute)
+#   HALL_SRC=<downloads>/crowd/makehuman HALL_TMP=<folder> node tools/forms/python.mjs packages/infection/src/models/hall-crowd.py       (about a minute)
 import sys, os, json, gzip, struct, time, importlib.util
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np

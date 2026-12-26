@@ -15,8 +15,8 @@
   - 792: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 802: The headset bench: testing on the real Quest from the cloud (v232) (33.6 KB)
 - 1106: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (36.7 KB)
-- 1232: Other tools (68.5 KB)
-  - 1310: The model kit by hand (1.6 KB)
+- 1232: Other tools (68.6 KB)
+  - 1310: The model kit by hand (1.7 KB)
 - 1330: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (1.2 KB)
 - 1342: Known red results on this machine (32.4 KB)
 - 1406: Traps for a test writer (12.2 KB)
@@ -1312,8 +1312,8 @@ refused at 337, for `buildExplore`, and taken at 338; 80 at F4, refused at 338 f
 `node tools/forms/test-models.mjs` (Node alone: no network, no Python) holds what can be seen without making a story's models: no
 story keeps a copy of the kit, every script that takes it finds it and writes what its story's reader knows; `python.toml`,
 `python.lock` and the tables of `tools/forms/README.md` name the same libraries at the same versions, each file hashed; the raw
-files' list; the example's cell and a made-up helix packed, read back and read by the engine's own `MODELS`; the ties between the
-stories' scripts. It cannot show that the Python half still makes the same files. After a change to `kit.py`, `models.mjs`,
+files' list, and that a wrong or half file is refused and left where it is; the example's cell and a made-up helix packed, read back
+and read by the engine's own `MODELS`; the ties between the stories' scripts, each way a script can say one (66 checks). It cannot show that the Python half still makes the same files. After a change to `kit.py`, `models.mjs`,
 `python.toml` or `python.lock`, by hand:
 
 ```

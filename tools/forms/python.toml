@@ -21,7 +21,7 @@ xatlas = ["xatlas"]
 
 [tool.uv]
 package = false
-# (meshoptimizer and scikit-fmm come as source alone: what builds them is pinned too)
+# (meshoptimizer and scikit-fmm come as source alone: what builds them is held to a version too, not to a hash)
 build-constraint-dependencies = [
   "setuptools==84.2.1", "setuptools-scm==10.3.4", "vcs-versioning==2.6.0", "wheel==0.48.0", "meson-python==0.22.1", "meson==1.13.1", "ninja==1.13.2",
   "pyproject-metadata==0.12.1", "packaging==26.4", "numpy==2.5.5",

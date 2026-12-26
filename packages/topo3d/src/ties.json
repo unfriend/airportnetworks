@@ -1,13 +1,12 @@
 {
-  "about": "What this story's offline scripts (src/models/, src/data/) read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself.",
+  "about": "What this story's offline scripts read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
   "ties": [
     {
       "file": "models/dump.mjs",
       "from": [
-        "packages/topo/src/sets/data.js",
-        "packages/topo/src/sets/tdata.js"
+        "packages/topo/src/sets"
       ],
-      "what": "the authors' numbers as Tissue topology holds them, decoded by its own tdata.js"
+      "what": "the authors' numbers as Tissue topology holds them, decoded by its own tdata.js (data.js and tdata.js)"
     }
   ]
 }

@@ -53,9 +53,10 @@ export function unpack(data, { magic = MAGIC } = {}) {
 // a story's own folders, from one of its scripts (import.meta.url): write(name, parts) and read(name) its packages/<key>/data/<name>.bin, src(file)
 // a download in the folder $<KEY>_SRC names; $<KEY>_DATA is a trial's own folder in place of data/. env: other first words than <KEY>; magic: the
 // file's first four letters, for a story with a reader of its own
-export function story(url, { env = null, magic = MAGIC } = {}) {
+export function story(url, { env = null, magic = MAGIC, was = null } = {}) {
   const file = fileURLToPath(url).replace(/\\/g, '/'), m = /^(.*\/packages\/([\w-]+))\//.exec(file) || /^(.*\/([\w-]+))\/models\//.exec(file); if (!m) throw new Error(`${file} is in no story's folder (packages/<key>/src/models/)`);
-  const name = env || m[2].toUpperCase().replace(/-/g, '_'), DATA = process.env[name + '_DATA'] || path.join(m[1], 'data'), SRC = process.env[name + '_SRC'] || '';
+  const name = env || m[2].toUpperCase().replace(/-/g, '_'); for (const q of was ? ['_DATA', '_SRC'] : []) if (process.env[was + q] && !process.env[name + q]) throw new Error(`this story reads $${name + q} now, no longer $${was + q}: set that one (or neither, for the story's own data/)`);
+  const DATA = process.env[name + '_DATA'] || path.join(m[1], 'data'), SRC = process.env[name + '_SRC'] || '';
   return {
     DATA,
     write(to, parts) {
@@ -70,15 +71,29 @@ export function story(url, { env = null, magic = MAGIC } = {}) {
   };
 }
 export const RAW = process.env.MODELS_RAW || path.join(os.tmpdir(), 'networks-raw');   // (raw files go outside the repository: here, unless a script says where)
-const rawKey = url => url.toLowerCase().replace(/\.gz$/, '');   // (an address as raw.json has it: the entry is the same, zipped or not)
-// a raw file from its public source, once, held to its sha256 in raw.json (kit.py's fetch does the same; README.md, "Raw files"): the file's path
-export function fetched(url, to = path.join(RAW, path.basename(url)), { list = JSON.parse(fs.readFileSync(new URL('./raw.json', import.meta.url), 'utf8')).files } = {}) {
-  if (fs.existsSync(to)) return to; fs.mkdirSync(path.dirname(to), { recursive: true });
-  try { execFileSync('curl', ['-sSfL', '-m', '600', '--retry', '3', '-o', to + '.part', url], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { throw new Error(`${url} could not be fetched (offline?): ${String(e.stderr || e.message).trim().split('\n')[0]}`); }
-  const b = fs.readFileSync(to + '.part'), is = crypto.createHash('sha256').update(b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).digest('hex');
-  const key = rawKey(url); if (!list[key]) console.log(`new here: put "${key}": "${is}" into tools/forms/raw.json`);
-  else if (list[key] !== is) throw new Error(`${url} is not the file it was (sha256 ${is}, raw.json ${list[key]}): look at ${to}.part and at what the source says has changed; if it is right, put the new number there`);
-  fs.renameSync(to + '.part', to); return to;
+const rawKey = url => url.toLowerCase().replace(/\.gz$/, ''), rawList = () => JSON.parse(fs.readFileSync(new URL('./raw.json', import.meta.url), 'utf8')).files;   // (an address as raw.json has it: the entry is the same, zipped or not)
+// bytes from a public source held to the sha256 raw.json has for their address: true; false where it is new there (the line to add is printed); others: an error that ends
+// with what to do. (An address may carry a "#.." of its own: a piece cut out of a file too large to fetch, muscle's sarco.mjs)
+export function held(url, b, { what = url, then = 'look at what the source says has changed; if it is right, put the new number there', list = rawList(), quiet = false } = {}) {
+  let c = b; if (b[0] === 0x1f && b[1] === 0x8b) try { c = zlib.gunzipSync(b); } catch (e) { /* half a download: its bytes as they are, which are no file's */ }
+  const key = rawKey(url), is = crypto.createHash('sha256').update(c).digest('hex');
+  if (!list[key]) { if (!quiet) console.log(`new here: put "${key}": "${is}" into tools/forms/raw.json`); return false; }
+  if (list[key] !== is) throw new Error(`${what} (sha256 ${is}, raw.json ${list[key]}): ${then}`); return true;
+}
+// is this address's file there already? The right one: true; none: false; another one, or half of it: an error that says so. What lies there is never written over
+export function there(url, to, { list = rawList() } = {}) {
+  if (!fs.existsSync(to)) return false;
+  held(url, fs.readFileSync(to), { list, quiet: true, what: `${to} lies there already, but it is not the file raw.json knows for ${url}`, then: 'half a download, or another version of it. Move it away and run this again: it is then fetched anew' }); return true;
+}
+// a raw file from its public source, once, held to its sha256 in raw.json (kit.py's fetch does the same; README.md, "Raw files"): the file's path. One that lies there
+// already is held to it too
+const seen = new Set();
+export function fetched(url, to = path.join(RAW, path.basename(url)), { list = rawList() } = {}) {
+  if (seen.has(to)) return to; if (there(url, to, { list })) { seen.add(to); return to; }
+  const part = `${to}.${process.pid}.part`; fs.mkdirSync(path.dirname(to), { recursive: true });   // (two runs at once: each its own)
+  try { execFileSync('curl', ['-sSfL', '-m', '600', '--retry', '3', '-o', part, url], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { fs.rmSync(part, { force: true }); throw new Error(`${url} could not be fetched (offline?): ${String(e.stderr || e.message).trim().split('\n')[0]}`); }   // (this run's own half)
+  held(url, fs.readFileSync(part), { list, what: `${url} is not the file it was`, then: `look at ${part} and at what the source says has changed; if it is right, put the new number there` });
+  fs.renameSync(part, to); seen.add(to); return to;
 }
 
 // ====================================================== what was measured ==

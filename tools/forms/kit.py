@@ -357,14 +357,31 @@ def data_file(script, name):
     return os.path.join(os.environ.get(m[2].upper().replace('-', '_') + '_DATA') or os.path.join(m[1], 'data'), name + '.bin')
 _raw = lambda url: url.lower().removesuffix('.gz')   # (an address as raw.json has it: the entry is the same, zipped or not)
 RAW = os.environ.get('MODELS_RAW') or os.path.join(tempfile.gettempdir(), 'networks-raw')   # (raw files go outside the repository: here, unless a script says where)
+_LIST, _SEEN = {}, set()
+def _held(url, path):
+    """The sha256 raw.json has for this address (None: it is new there), and this file's own."""
+    if not _LIST: _LIST.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw.json')))['files'])
+    b = open(path, 'rb').read()
+    if b[:2] == b'\x1f\x8b':
+        try: b = gzip.decompress(b)
+        except (OSError, EOFError): pass   # (half a download: its bytes as they are, which are no file's)
+    return _LIST.get(_raw(url)), hashlib.sha256(b).hexdigest()
 def fetch(url, to=None):
-    """A raw file from its public source, once, held to its sha256 in raw.json (models.mjs's fetched does the same; README.md, "Raw files"): the file's path."""
-    to = to or os.path.join(RAW, os.path.basename(url))
-    if os.path.exists(to): return to
-    os.makedirs(os.path.dirname(to) or '.', exist_ok=True); part = to + '.part'; want = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'raw.json')))['files'].get(_raw(url))
-    try: urllib.request.urlretrieve(url, part)
-    except OSError as e: raise SystemExit(f'{url} could not be fetched (offline?): {e}')
-    b = open(part, 'rb').read(); got = hashlib.sha256(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b).hexdigest()
-    if not want: print(f'new here: put "{_raw(url)}": "{got}" into tools/forms/raw.json', flush=True)
-    elif want != got: raise SystemExit(f'{url} is not the file it was (sha256 {got}, raw.json {want}): look at {part} and at what the source says has changed; if it is right, put the new number there')
-    os.replace(part, to); return to
+    """A raw file from its public source, once, held to its sha256 in raw.json (models.mjs's fetched does the same; README.md, "Raw files"): the file's path.
+    One that lies there already is held to it too; what lies there is never written over."""
+    to = to or os.path.join(RAW, os.path.basename(url)); there = os.path.exists(to)
+    if to in _SEEN: return to
+    at = to if there else f'{to}.{os.getpid()}.part'   # (two runs at once: each its own)
+    if not there:
+        os.makedirs(os.path.dirname(to) or '.', exist_ok=True)
+        try: urllib.request.urlretrieve(url, at)
+        except OSError as e:
+            if os.path.exists(at): os.remove(at)   # (this run's own half)
+            raise SystemExit(f'{url} could not be fetched (offline?): {e}')
+    want, got = _held(url, at)
+    if want and want != got: raise SystemExit(f'{to} lies there already, but it is not the file raw.json knows for {url} (sha256 {got}, raw.json {want}): half a download, or another version of it. Move it away and run this again: it is then fetched anew' if there
+        else f'{url} is not the file it was (sha256 {got}, raw.json {want}): look at {at} and at what the source says has changed; if it is right, put the new number there')
+    if not there:
+        if not want: print(f'new here: put "{_raw(url)}": "{got}" into tools/forms/raw.json', flush=True)
+        os.replace(at, to)
+    _SEEN.add(to); return to

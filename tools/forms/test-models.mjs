@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { story, pack, unpack, fetched, readPDB, F, MAGIC } from './models.mjs';
@@ -28,7 +29,10 @@ const thrown = fn => { try { fn(); return ''; } catch (e) { return e.message; } 
 // ---- one kit
 const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filter(f => /\.(py|mjs)$/.test(f)));
 {
-  const copies = scripts.filter(f => /^(kit|lib)\.(py|mjs)$/.test(path.basename(f)) && /def (field_mesh|cache_order)\b|export function (write|molecule|gridSurface)\b/.test(fs.readFileSync(f, 'utf8')));
+  // (a copy is known by its text, whatever its file is called: whole long lines of the kit; the fifteen old ones had 51 to 122 of them each, no script has more than one)
+  const long = s => new Set(s.split('\n').map(l => l.trim()).filter(l => l.length > 60 && !/^(import|from|#|\/\/)/.test(l))), KIT = { '.py': long(read(HERE, 'kit.py')), '.mjs': long(read(HERE, 'models.mjs')) }, copied = s => e => [...long(s)].filter(l => KIT[e].has(l)).length;
+  const copies = scripts.filter(f => copied(fs.readFileSync(f, 'utf8'))(path.extname(f)) > 5);
+  ok(['.py', '.mjs'].every(e => copied(read(HERE, e === '.py' ? 'kit.py' : 'models.mjs').split('\n').filter((l, i) => i % 3).join('\n').replace(/\bmolecule\b/g, 'blob'))(e) > 20), 'a copy of the kit with a third of its lines gone would be seen');
   ok(!copies.length, 'no story keeps a copy of the kit: take tools/forms/kit.py or models.mjs (README.md)', copies.map(rel).join(', '));
   const py = scripts.filter(f => f.endsWith('.py') && /^(from kit import|import (.*\b)?kit\b)/m.test(fs.readFileSync(f, 'utf8'))), lost = [];
   for (const f of py) { const m = /__file__\)\), '([./]+tools\/forms)'\)\)/.exec(fs.readFileSync(f, 'utf8')); if (!m || path.resolve(path.dirname(f), m[1]) !== HERE) lost.push(f); }
@@ -36,9 +40,12 @@ const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filt
   const js = scripts.filter(f => f.endsWith('.mjs')).flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(/'((?:\.\.\/)+tools\/forms\/[\w./-]+)'/g)].map(m => [f, m[1]])), gone = js.filter(([f, m]) => !fs.existsSync(path.resolve(path.dirname(f), m)));
   ok(js.length > 40 && !gone.length, `the ${js.length} places a Node script takes from the kit are there`, gone.map(([f, m]) => `${rel(f)} ${m}`).join(', '));
   // (CEL1's two ways to write a triangle's corners: a story's reader, sets/look.js, knows steps or it does not; one that does not must have its scripts say so)
-  const says = f => { const seen = new Set(), go = g => { if (seen.has(g) || !fs.existsSync(g)) return false; seen.add(g); const t = fs.readFileSync(g, 'utf8'); return /^(Q\.)?settings\(.*corners='numbers'/m.test(t) || [...t.matchAll(/^\s*(?:import|from) ([\w, ]+?)(?: import .*)?$/gm)].some(m => m[1].split(',').some(n => go(path.join(path.dirname(g), n.trim().split(' ')[0] + '.py')))); }; return go(f); };
+  // (the same four were simplified by their edges: a script that writes says both settings, or, where the reader knows steps, neither)
+  const both = s => /simplify='edges'/.test(s) && /corners='numbers'/.test(s), says = f => { const seen = new Set(), go = g => { if (seen.has(g) || !fs.existsSync(g)) return ''; seen.add(g); const t = fs.readFileSync(g, 'utf8'), m = /^(?:Q\.)?settings\(([^)]*)\)/m.exec(t); if (m) return m[1]; for (const q of t.matchAll(/^\s*(?:import|from) ([\w, ]+?)(?: import .*)?$/gm)) for (const n of q[1].split(',')) { const s = go(path.join(path.dirname(g), n.trim().split(' ')[0] + '.py')); if (s) return s; } return ''; }; return go(f); };
   const wrong = [], packs = py.filter(f => /\bpack\(/.test(fs.readFileSync(f, 'utf8')) && fs.existsSync(path.join(P, rel(f).split('/')[1], 'src/sets/look.js')));
-  for (const f of packs) { const k = rel(f).split('/')[1], steps = /\bcorners = \(f, m\) =>/.test(read(P, k, 'src/sets/look.js')); if (steps === says(f)) wrong.push(`${rel(f)}: ${k}'s reader ${steps ? 'knows steps, but the script sets plain numbers' : "knows no steps: Q.settings(simplify='edges', corners='numbers')"}`); }
+  const fault = (k, steps, s) => (steps ? !!s : !both(s)) && `${k}'s reader ${steps ? `knows steps, but the script says settings(${s})` : `knows no steps: Q.settings(simplify='edges', corners='numbers'), the script says ${s ? `settings(${s})` : 'nothing'}`}`;
+  for (const f of packs) { const k = rel(f).split('/')[1], e = fault(k, /\bcorners = \(f, m\) =>/.test(read(P, k, 'src/sets/look.js')), says(f)); if (e) wrong.push(`${rel(f)}: ${e}`); }
+  ok(!fault('x', false, "simplify='edges', corners='numbers'") && fault('x', false, "corners='numbers'") && fault('x', false, "simplify='edges'") && fault('x', false, '') && fault('x', true, "simplify='edges'") && !fault('x', true, ''), 'one of the two settings left out, or said where none belongs, would be seen');
   ok(packs.length > 15 && !wrong.length, `the ${packs.length} scripts that write a CEL1 file write what their story's reader knows`, wrong.join('; '));
 }
 
@@ -67,6 +74,10 @@ const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filt
   r = run('--setup', '--dir', path.join(ROOT, 'packages', 'x')); ok(r.status === 2 && /outside/.test(r.stdout) && !fs.existsSync(path.join(ROOT, 'packages', 'x')), 'no setup inside the repository', r.status + r.stdout);
   r = run('--check', '--with', 'nosuch'); ok(r.status === 2 && /there is bpy/.test(r.stdout), 'a library it does not know: exit 2, the names it knows', r.status + r.stdout);
   if (spawnSync('uv', ['--version'], { env: { PATH: path.dirname(process.execPath) } }).error) { r = run('--setup'); ok(r.status === 3 && /uv is not here/.test(r.stdout) && !fs.existsSync(path.join(TMP, 'none')), 'without uv: said, exit 3', r.status + r.stdout); }
+  fs.mkdirSync(path.join(TMP, 'none')); fs.writeFileSync(path.join(TMP, 'none', 'set-up.json'), JSON.stringify({ lock: crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'python.lock'))).digest('hex'), with: [] }));
+  r = run(path.join(HERE, 'example/models/first.py')); ok(r.status === 3 && /its Python is gone.*--setup/.test(r.stdout), 'the record there, its Python gone: said, exit 3', r.status + r.stdout);
+  // (another setup in the same folder, as this process: nothing is begun, so no network)
+  fs.writeFileSync(path.join(TMP, 'none', 'setting-up'), String(process.pid)); if (!spawnSync('uv', ['--version']).error) { r = spawnSync(process.execPath, [path.join(HERE, 'python.mjs'), '--setup', '--dir', path.join(TMP, 'none')], { encoding: 'utf8' }); ok(r.status === 3 && r.stdout.includes(`another setup (process ${process.pid})`) && !fs.existsSync(path.join(TMP, 'none', 'uv.lock')), 'two setups at once in one folder: the second one waits its turn, exit 3', r.status + r.stdout); }
 }
 
 // ---- the raw files
@@ -77,7 +88,9 @@ const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filt
   const from = path.join(TMP, 'a.txt'), url = pathToFileURL(from).href, key = url.toLowerCase(); fs.writeFileSync(from, 'a raw file\n');
   if (!spawnSync('curl', ['--version']).error) {
     const sum = '7f0d5b1a'; ok(/is not the file it was/.test(thrown(() => fetched(url, path.join(TMP, 'got', 'b.txt'), { list: { [key]: sum } }))) && !fs.existsSync(path.join(TMP, 'got', 'b.txt')), 'a file with another sha256 is refused, and not left as if it were right');
-    ok(/could not be fetched/.test(thrown(() => fetched(url + '.none', path.join(TMP, 'got', 'c.txt'), { list: {} }))), 'a file that cannot be had: said');
+    ok(/could not be fetched/.test(thrown(() => fetched(url + '.none', path.join(TMP, 'got', 'c.txt'), { list: {} }))) && !fs.readdirSync(path.join(TMP, 'got')).some(n => n.startsWith('c.txt')), 'a file that cannot be had: said, nothing left behind');
+    const half = path.join(TMP, 'got', 'half.txt'), right = crypto.createHash('sha256').update('a raw file\n').digest('hex'); fs.writeFileSync(half, 'a raw'); const e = thrown(() => fetched(url, half, { list: { [key]: right } }));
+    ok(/lies there already.*Move it away and run this again/.test(e) && fs.readFileSync(half, 'utf8') === 'a raw', 'half a file that lies there already is refused, and left as it is', e); ok(fetched(url, path.join(TMP, 'got', 'd.txt'), { list: { [key]: right } }) && !thrown(() => fetched(url, from, { list: { [key]: right } })), 'the right one passes, fetched or there');
   }
 }
 
@@ -129,7 +142,18 @@ const scripts = fs.readdirSync(P).flatMap(k => walk(path.join(P, k, 'src')).filt
   ok(tieFaults(A).length === 2 && tieFaults(A).every(t => /name it in packages\/taker\/src\/ties\.json/.test(t)), 'a tie that is not named is refused', tieFaults(A).join('; '));
   const good = [{ file: 'models/a.mjs', from: ['packages/giver/src/sets/data.js'], what: 'numbers' }, { file: 'models/b.py', from: ['packages/giver/data'], what: 'a file' }]; list(good); ok(!tieFaults(A).length, 'named, it passes', tieFaults(A).join('; '));
   list([...good, { file: 'models/gone.mjs', from: ['packages/giver/data'], what: 'x' }]); ok(/is not there/.test(tieFaults(A).join()), 'a tie of a script that is gone is refused'); list([good[0], { ...good[1], from: ['packages/giver/data', 'packages/giver/data/z.bin'] }]); ok(/z\.bin, which is not there/.test(tieFaults(A).join()), 'and one to a file that is gone');
-  put('packages/taker/src/models/b.py', 'X = 1\n'); list(good); ok(/no longer names packages\/giver\/data/.test(tieFaults(A).join()), 'and one its script no longer has');
+  put('packages/taker/src/models/b.py', 'X = 1   # packages/giver/data/a.bin\n'); list(good); ok(/no longer names packages\/giver\/data in its code/.test(tieFaults(A).join()), 'and one its script has in a comment alone');
+  const given = [good[0], { ...good[1], given: true }]; list(given); ok(!tieFaults(A).length, 'unless it says that it is given the path', tieFaults(A).join('; ')); put('packages/taker/src/models/b.py', 'X = 1\n'); ok(/no longer names packages\/giver\/data: /.test(tieFaults(A).join()), 'and its first lines name it');
+  // each way a script can say it, one after the other in a script of its own: refused, and the path it is refused for
+  const one = (f, text, want, ties = [good[0]]) => { put(`packages/taker/src/${f}`, text); list(ties); const E = tieFaults(A); ok(want ? E.length === 1 && E[0].startsWith(`packages/taker/src/${f}:`) && E[0].includes(want) : !E.length, `${f}: ${text.trim().slice(0, 90)}`, E.join('; ') || 'nothing said'); put(`packages/taker/src/${f}`, ''); };
+  one('models/c.mjs', "const d = root + '/packages/giver';\n", 'reads packages/giver,'); one('models/c.mjs', "import { x } from '../../../giver';\n", 'reads packages/giver,'); one('models/c.mjs', "const d = path.join(root,\n  'packages',\n  'giver');\n", 'reads packages/giver,');
+  one('tables.mjs', "const d = '../../giver/data/a.bin';\n", 'tables.mjs:1 reads packages/giver/data/a.bin'); one('notes/run.sh', '#!/bin/sh\n# packages/giver/data/b.bin\ncat $ROOT/packages/giver/data/a.bin   # and out\n', 'run.sh:3 reads packages/giver/data/a.bin'); one('models/c.py', "p = os.path.join(HERE, '..', '..', '..', 'giver', 'data', 'a.bin')\n", 'reads packages/giver/data/a.bin');
+  for (const [f, text] of [['models/c.py', "open(f'../../../{k}/data/a.bin')\n"], ['models/c.py', "p = os.path.join(HERE, '..', '..', '..', k, 'data', 'a.bin')\n"], ['models/c.mjs', 'read(`${root}/packages/${k}/src/sets/data.js`);\n'], ['models/c.mjs', "path.join(root, 'packages', k, 'src');\n"], ['models/c.mjs', "read('packages/' + k + '/data/a.bin');\n"], ['models/c.mjs', "read('../../../' + k + '/data/a.bin');\n"], ['models/c.sh', 'cat packages/$k/data/a.bin\n']]) one(f, text, 'cannot be told');
+  one('models/c.mjs', "path.join(root, 'packages', k, 'src');\n", '', [good[0], { file: 'models/c.mjs', from: ['packages'], what: 'every story, one after the other' }]); one('models/c.mjs', "const d = 'packages/giver/data/' + name;\n", 'names only a file in it', [good[0], { file: 'models/c.mjs', from: ['packages/giver/data/a.bin'], what: 'x' }]);
+  one('models/c.mjs', "/* as packages/giver/src/sets/data.js\n   and packages/giver/data/a.bin */\n// packages/giver\nconst a = '../../data/a.bin', b = `packages/taker/data/${n}.bin`;\n", ''); one('test-c.mjs', "const d = '../../giver/data/a.bin';\n", ''); one('sets/c.js', "// giver/data/a.bin\nconst d = 'giver/data/a.bin';\n", '');
+  // (what all.mjs --check lets through of uses.mjs's words: every one of these lines)
+  const pass = /filter\(l => \/(.+?)\/\.test\(l\)\)\.join\('\\n'\) \|\| 'uses\.mjs --check failed'/.exec(read(ROOT, 'tools/engine/all.mjs')); put('packages/taker/src/models/c.py', "open('../../../giver/data/a.bin'); open(f'../../../{k}/data/a.bin')\n"); list([{ file: 'models/gone.mjs', from: ['packages/giver/data'], what: 'x' }, { file: 'models/a.mjs', from: ['packages/giver/data/z.bin'], what: '' }]);
+  const E = tieFaults(A); ok(pass && E.length > 5 && E.every(l => new RegExp(pass[1]).test(l)), 'all.mjs --check prints every fault of a tie', E.filter(l => !pass || !new RegExp(pass[1]).test(l)).join('; '));
 }
 fs.rmSync(TMP, { recursive: true, force: true });      // (this run's own temporary folder)
 console.log(`${fails ? fails + ' of ' + checks + ' checks failed' : 'all ' + checks + ' checks passed'}, ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(fails ? 1 : 0);

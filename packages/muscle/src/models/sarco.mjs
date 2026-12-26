@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import v8 from 'node:v8';
-import { F, story } from '../../../../tools/forms/models.mjs';
+import { F, story, held, there } from '../../../../tools/forms/models.mjs';
 const { write, src } = story(import.meta.url);
 import { webps } from '../../../../tools/forms/maps.mjs';
 const { rng, clamp, mix, noise3 } = F, TAU = 2 * Math.PI, hyp = Math.hypot, s01 = x => { x = clamp(x); return x * x * (3 - 2 * x); }, smooth = (a, b, x) => s01((x - a) / (b - a)), arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
@@ -14,18 +14,20 @@ const CACHE = arg('--cache'), FRESH = (arg('--fresh') || '').split(','), kept = 
 
 // ============================================================ the picture ==
 // --fetch: the three slices of the micrograph src/models/sarco-face.py reads (it names the source), out of the published volume: level 1 (16 nm), a corner of 1120 x 1120 points
+// (cut out of a volume of 30 GB, by pieces; each slice as it is written is held to its sha256 in tools/forms/raw.json, as a file fetched whole is)
 if (process.argv.includes('--fetch')) {
   const { default: zlib } = await import('node:zlib'), W = 1120, H = 1120, URL1 = 'https://janelia-cosem-datasets.s3.amazonaws.com/jrc_mus-skel-muscle-1/jrc_mus-skel-muscle-1.zarr/recon-1/em/fibsem-uint8/s1', info = await (await fetch(URL1 + '/zarr.json')).json();
-  const [, sy, sx] = info.shape, sh = info.chunk_grid.configuration.chunk_shape, ch = info.codecs[0].configuration.chunk_shape, x0 = Math.round(.781 * sx - W / 2), y0 = Math.round(.352 * sy - H / 2), per = sh.map((v, i) => v / ch[i]), n = per[0] * per[1] * per[2], idx = new Map();
+  const [, sy, sx] = info.shape, sh = info.chunk_grid.configuration.chunk_shape, ch = info.codecs[0].configuration.chunk_shape, x0 = Math.round(.781 * sx - W / 2), y0 = Math.round(.352 * sy - H / 2), per = sh.map((v, i) => v / ch[i]), n = per[0] * per[1] * per[2], idx = new Map(), got = new Map();   // (got: the three slices lie in the same pieces, each fetched once)
   const get = async (u, r) => { const q = await fetch(u, { headers: { Range: r } }); if (q.status !== 206) throw new Error(u + ' ' + q.status); return Buffer.from(await q.arrayBuffer()); }, index = k => { if (!idx.has(k)) idx.set(k, get(`${URL1}/c/${k}`, `bytes=-${n * 16 + 4}`)); return idx.get(k); };
   const dir = path.join(process.env.MUSCLE_SRC, 'sarco'); fs.mkdirSync(dir, { recursive: true });
   for (const z of [635, 636, 637]) {
+    const to = path.join(dir, `s1_${z}.raw`), url = `${URL1}#slice-${z}-${W}x${H}-${x0}-${y0}`; if (there(url, to)) { console.log(`slice ${z}: there already`); continue; }
     const img = Buffer.alloc(W * H), jobs = []; for (let cy = Math.floor(y0 / ch[1]); cy * ch[1] < y0 + H; cy++) for (let cx = Math.floor(x0 / ch[2]); cx * ch[2] < x0 + W; cx++) jobs.push([cy, cx]);
     const one = async ([cy, cx]) => {
       const cz = Math.floor(z / ch[0]), s = [Math.floor(cz / per[0]), Math.floor(cy / per[1]), Math.floor(cx / per[2])].join('/'), ix = await index(s), k = ((cz % per[0]) * per[1] + (cy % per[1])) * per[2] + (cx % per[2]), off = Number(ix.readBigUInt64LE(16 * k)), len = ix.readBigUInt64LE(16 * k + 8); if (len === 0xffffffffffffffffn) return;
-      const c = await get(`${URL1}/c/${s}`, `bytes=${off}-${off + Number(len) - 1}`), raw = zlib.zstdDecompressSync(c.subarray(0, c.length - 4)), zl = z % ch[0]; for (let y = 0; y < ch[1]; y++) { const Y = cy * ch[1] + y - y0; if (Y < 0 || Y >= H) continue; for (let x = 0; x < ch[2]; x++) { const X = cx * ch[2] + x - x0; if (X >= 0 && X < W) img[Y * W + X] = raw[(zl * ch[1] + y) * ch[2] + x]; } }
+      const id = `${s} ${off}`; if (!got.has(id)) got.set(id, await get(`${URL1}/c/${s}`, `bytes=${off}-${off + Number(len) - 1}`)); const c = got.get(id), raw = zlib.zstdDecompressSync(c.subarray(0, c.length - 4)), zl = z % ch[0]; for (let y = 0; y < ch[1]; y++) { const Y = cy * ch[1] + y - y0; if (Y < 0 || Y >= H) continue; for (let x = 0; x < ch[2]; x++) { const X = cx * ch[2] + x - x0; if (X >= 0 && X < W) img[Y * W + X] = raw[(zl * ch[1] + y) * ch[2] + x]; } }
     };
-    for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(one)); fs.writeFileSync(path.join(dir, `s1_${z}.raw`), img); console.log(`slice ${z}: ${W} x ${H}, from ${x0}, ${y0}`);
+    for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(one)); held(url, img); fs.writeFileSync(to, img); console.log(`slice ${z}: ${W} x ${H}, from ${x0}, ${y0}`);
   }
   process.exit(0);
 }

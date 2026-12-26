@@ -1336,12 +1336,19 @@ airports, proteins and pass (`all.mjs packages/airports/src/sets/graph.js`).
   (`packages/<key>/` or `'packages', '<key>'` outside comments) instead of by `use()`; and when an offline script reads
   another story's file that is not named (next point).
 - **Ties of the model scripts.** A story's offline scripts make its `data/` files; no build runs them, so `--uses` does not see
-  what they read. `tools/engine/ties.mjs` reads every `.mjs`, `.js` and `.py` file of `packages/<key>/src/models/` and `src/data/`
-  and finds each path into another story outside comments. Each must be named in the story's
-  `src/ties.json`: `{ "ties": [{ "file": "models/a.mjs", "from": ["packages/<key>/.."], "what": ".." }] }`, `from` a file or a
-  folder. `uses.mjs` prints them under its table, `uses.mjs --of <file>` the scripts that read the file (nothing rebuilds them: a
-  person decides whether the model is made again), and `uses.mjs --check` refuses a tie that is not named, one the script no longer
-  has and one to a file that is gone. What is plainly general goes into the model kit instead (`tools/forms/README.md`).
+  what they read. `tools/engine/ties.mjs` looks through every `.mjs`, `.cjs`, `.js`, `.py` and `.sh` file of a story's `src/`, comments left
+  out, but what its build reads (`engine/`, `sets/`, `gen/`, `minis.js`, `build.mjs` and the modules it names), its pictures and its
+  `test-*` files. Each path into another story must be named in the story's `src/ties.json`: `{ "ties": [{ "file": "models/a.mjs",
+  "from": ["packages/<key>/.."], "what": ".." }] }`, `from` the file, or the folder where the script puts the file's name together (a tie that
+  names one file does not cover its folder). `uses.mjs` prints them under its table, `uses.mjs --of <file>` the scripts that read the file
+  (nothing rebuilds them: a person decides whether the model is made again), and `uses.mjs --check` (so `all.mjs --check` too, with the
+  file and the line) refuses a tie that is not named, one that stands in the script's comments alone, and one to a file that is gone.
+  What is plainly general goes into the model kit instead (`tools/forms/README.md`).
+- What `ties.mjs` can and cannot see. A path whose story is worked out (`packages/${k}/..`, `f'../../../{k}/data/a.bin'`, `path.join(P,
+  'packages', k)`) names no story, so it cannot be told: it is refused until the key is written out, or named with `"from": ["packages"]`
+  and the stories in `what`. A path handed to a script on its command line stands only in its first lines: `"given": true` in the tie says
+  so, and the check then looks for the story's folder there. Not seen, so named by hand if at all: a folder that comes in under another
+  name (`${FROM}/data/a.bin`), a key alone handed to a function that makes the path (`read('topo')`), a path inside a Python `"""text"""`.
 - `node tools/engine/all.mjs <file> ...` rebuilds only the builds a change to those files reaches (printed, a line a
   file), then the index; a file outside `packages/` rebuilds everything, as without files; a file that is not there is
   refused (exit 1) before anything runs (for a file deleted, run it without files). `all.mjs --check` runs

@@ -36,7 +36,8 @@ node tools/forms/python.mjs --check            # what is there, in a second: exi
 node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments]
 ```
 
-- It installs exactly `python.lock` (every library's version and sha256) with [uv](https://docs.astral.sh/uv/), which must be there
+- It installs exactly `python.lock` (every library below at one version, held to its sha256; the tools that build the two which come as source,
+  setuptools and meson among them, are held to a version only, in `python.toml`) with [uv](https://docs.astral.sh/uv/), which must be there
   (`python3 -m pip install uv`), into a folder outside the repository: `networks-models-<hash of the lock>` in the system's temporary
   folder, or the one `$MODELS_PYTHON` or `--dir` names. A changed lock is a new folder. Numba's compiled code stays there too.
   Python 3.13 is the machine's, or uv fetches it.
@@ -57,34 +58,40 @@ node tools/forms/python.mjs packages/<key>/src/models/<script>.py [its arguments
 | rtree 1.4.1, networkx 3.7 | MIT; BSD-3-Clause | what trimesh leans on |
 | fast-simplification 0.2.0 | MIT | fewer triangles, by the shape |
 | meshoptimizer 0.2.30a0 | MIT | fewer triangles, by the shade; source only |
-| embreex 4.4.0.post1 | MIT (Embree: Apache-2.0) | rays, for the baked light |
+| embreex 4.4.0.post1 | BSD-2-Clause (Embree in it: Apache-2.0) | rays, for the baked light |
 | gemmi 0.7.5 | MPL-2.0 | structure files |
 | pillow 13.0.0 | MIT-CMU | pictures |
-| shapely 2.2.0 | BSD-3-Clause | outlines |
+| shapely 2.2.0 | BSD-3-Clause (GEOS in it: LGPL-2.1) | outlines |
 
 | Asked for by name | Licence | Who needs it |
 | --- | --- | --- |
-| bpy 5.3.1 (0.4 GB) | GPL-3.0 | `exposome3d`: `pair_pills.py`, `table_light.py`, `table_tree.py` |
+| bpy 5.3.1 (0.4 GB) | GPL-3.0 * | `exposome3d`: `pair_pills.py`, `table_light.py`, `table_tree.py` |
 | rdkit 2026.9.3 | BSD-3-Clause | `exposome3d`: `heroes.py`, `entry.py`, `pair_er.py`, `src/data/mols.py` |
 | igraph 1.0.0 | GPL-2.0 or later | `ppicell3d`: `place.py` |
 | nibabel 5.5.0 | MIT | `cdk5live`: `brain.py` |
 | triangle 20250106 | LGPL-3.0; Shewchuk's Triangle in it: free for private, research and institutional use, not to be sold | `qubits3d`: `metal.py` |
 | scikit-fmm 2025.6.23, xatlas 0.0.11 | BSD-3-Clause; MIT | `muscle`: `heart.py` |
 
-They bring with them: llvmlite (BSD-2-Clause, Apache-2.0), imageio (BSD-2-Clause), tifffile, lazy-loader (BSD-3-Clause), packaging
-(Apache-2.0 or BSD-2-Clause); with igraph texttable (MIT); with bpy attrs, cattrs, charset-normalizer, urllib3 (MIT), cython, requests
-(Apache-2.0), idna, zstandard (BSD-3-Clause), typing-extensions (PSF-2.0) and certifi (MPL-2.0). All of it only makes files here; none
-of it is given on with the app.
+They bring with them: llvmlite (BSD-2-Clause, Apache-2.0 with LLVM's exception), imageio (BSD-2-Clause), tifffile, lazy-loader (BSD-3-Clause), packaging
+(Apache-2.0 or BSD-2-Clause); with igraph texttable (MIT); with bpy * attrs, cattrs, charset-normalizer, urllib3 (MIT), cython,
+requests (Apache-2.0), idna, zstandard (BSD-3-Clause), typing-extensions (PSF-2.0) and certifi (MPL-2.0). The licences are read from the
+installed packages' own files (26 December 2026); those with a * only from PyPI's record, since bpy has not been set up with this lock yet:
+look at its files when you first do. All of it only makes files here; none of it is given on with the app.
 
 ## Raw files
 
 Downloads never go into the repository, only the numbers made from them; an author's own data not even as numbers without their word.
 
 - **A script that fetches by itself** does it with `fetch(url, to)` of `kit.py` or `fetched(url, to)` of `models.mjs`: once, held to the
-  file's sha256 in `raw.json`. A file that is no longer the same is refused, with what to look at. An address that is new there is
-  fetched, and the line to add is printed. Without `to` it goes to `$MODELS_RAW`, else `networks-raw` in the system's temporary folder.
+  file's sha256 in `raw.json`. A file that is no longer the same is refused, with what to look at; so is one that lies there already and
+  is another (half a download, an older version): nothing is written over or taken away for you, move it away and run again. An address
+  that is new there is fetched, and the line to add is printed. `muscle`'s `sarco.mjs --fetch` cuts three slices out of a volume of 30 GB
+  and holds each to its hash with `held`. Without `to` it goes to `$MODELS_RAW`, else `networks-raw` in the system's temporary folder.
   The Protein Data Bank mends its entries now and then: look at the entry's revision history, make the model again, look at it, then
   take the new number.
+- **Not held to a hash**, each with a download of its own: `dive3`'s `city-fetch.mjs`, `earth-fetch.mjs` and `park-fetch.mjs`, and
+  generators of older stories in `src/data/` (`cdk5`'s `gen_balls.py`, `ppicell`'s `gen_structs.py` and `gen_sides.py`, `gen_geo.mjs` of
+  `dive` and `dive2`). They take what the source gives that day: look at what comes out. A new script does not follow them.
 - **What is fetched by hand** is told by the story, in the first lines of the script and in its notes, with the source and its licence:
 
 | Story | Where its scripts look | From | Told in |
@@ -125,7 +132,8 @@ const p = molecule(readCIF(fetched('https://files.rcsb.org/download/1CRN.cif')),
 write('first', { meshes: { cell, protein: finish(p, { tris: 9000, reach: 9, thick: 4 }) }, meta: { across: 7.82 } });
 ```
 
-2. `example/models/first.py` makes the same file with the Python kit; copied too, it runs as
+2. `example/models/first.py` makes the same two shapes with the Python kit, by other ways, into a file of the same name and kind that the
+   same set draws (not the same bytes: 0.27 MB for 0.33); copied too, it runs as
    `node tools/forms/python.mjs packages/<key>/src/models/first.py`. Take one of the two.
 3. Copy `example/sets/first.js` into `packages/<key>/src/sets/` and name it in `src/build.mjs`, after `'look'`. It draws both side by side:
    `SETS.first.prep = () => MODELS.prep('first')`, then `MODELS.geo('first', 'cell', 0)` into `FX.solid`. The story stands on the film

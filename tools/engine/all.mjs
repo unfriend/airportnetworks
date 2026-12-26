@@ -194,10 +194,10 @@ if (check && !only) {
   catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /no longer replaced|without typeof|NEW/.test(l)).join('\n') || 'hooks.mjs --check failed'); }
 }
 // the who-takes-what table (--check only; tools/engine/uses.mjs --check: every build's --uses runs, no build names another
-// story's file by hand), its size printed
+// story's file by hand, and no offline script reads one its ties.json does not name: each such line says where), its size printed
 if (check && !only) {
-  try { const out = execFileSync(process.execPath, [path.join(here, 'uses.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim().split('\n'); console.log(`uses.mjs --check: ${out[out.length - 2]}; no build names another story's file by hand`); }
-  catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /by hand|failed|uses --check/.test(l)).join('\n') || 'uses.mjs --check failed'); }
+  try { const out = execFileSync(process.execPath, [path.join(here, 'uses.mjs'), '--check'], { cwd: root, stdio: 'pipe' }).toString().trim().split('\n'); console.log(`uses.mjs --check: ${out[out.length - 2]}; no build names another story's file by hand, every tie of an offline script is named`); }
+  catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /by hand|failed|uses --check|ties\.json/.test(l)).join('\n') || 'uses.mjs --check failed'); }
 }
 // the who-takes-what tables of tools/engine/SPEC.md (tools/engine/takenby.mjs, 7 December 2026: each table between its
 // markers as the builds' sources give it; about two seconds). --check: checked (not with files, as the checks above); a

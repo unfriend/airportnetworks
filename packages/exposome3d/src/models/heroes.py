@@ -2,7 +2,7 @@
 Shapes: RDKit (ETKDG and MMFF) from each one's structure; where the story shows it in a protein, the set takes that structure's own pose and turns this model into it
 (meta.<name>.x: every heavy atom's place in this model, in the order of its SMILES, so that a set can lay it on a pose).
 
-  python heroes.py          (numpy, scipy, scikit-image, numba, embreex, meshoptimizer, fast-simplification, rdkit)
+  node tools/forms/python.mjs --with rdkit packages/exposome3d/src/models/heroes.py
 One unit of a model is its own half size; meta.<name>.r says how many Å that is.
 """
 import sys, os

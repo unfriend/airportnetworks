@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The Python the model scripts run with (tools/forms/README.md, "Setup"): exactly python.lock (every library's version and sha256,
-// uv checks each), in a folder outside the repository, once a lock: networks-models-<hash> in the system's temporary folder, or the
+// The Python the model scripts run with (tools/forms/README.md, "Setup"): exactly python.lock (every library's version and sha256, uv checks
+// each; the tools that build the two that come as source are held to a version alone), in a folder outside the repository, once a lock: networks-models-<hash> in the system's temporary folder, or the
 // one --dir or $MODELS_PYTHON names. Nothing of it reaches the app.
 //   node tools/forms/python.mjs --setup [--with bpy,rdkit]    sets it up (some 20 s on a good line, 0.5 GB); --with: heavy or rare ones too, by name
 //   node tools/forms/python.mjs --check [--with ..]           what is there, in a few seconds: exit 0 all of it, 3 not set up, 1 not as the lock says
@@ -43,7 +43,8 @@ const said = dir => { try { return JSON.parse(fs.readFileSync(note(dir), 'utf8')
 // what is there: { ok, lines, code }
 export function state(dir, extra = []) {
   const s = said(dir), W = wanted(), L = locked(), none = why => ({ ok: false, code: 3, lines: [`${why} (${dir}): node tools/forms/python.mjs --setup${extra.length ? ' --with ' + extra.join(',') : ''}`] });
-  if (!s || !fs.existsSync(python(dir))) return none('not set up');
+  if (!s) return none('not set up');
+  if (!fs.existsSync(python(dir))) return none('not set up: only the record of it is left, its Python is gone');
   if (s.lock !== sha(fs.readFileSync(LOCK))) return none('set up from another lock');
   const lack = extra.filter(x => !s.with.includes(x)); if (lack.length) return none(`${lack.join(', ')} not set up`);
   // (each library's own record of its version, then every one of them taken in once: a library that does not load is found here)
@@ -69,11 +70,26 @@ const NOUV = 'uv is not here (https://docs.astral.sh/uv/, one file; or: python3 
 const lastLines = r => (r.error ? String(r.error.message) + '\n' : '') + String(r.stderr || '').trim().split('\n').filter(l => /error|×|├|╰|failed|hint/i.test(l)).slice(0, 8).join('\n');
 
 export function setup(dir, extra = []) {
-  const W = wanted(), L = locked(), was = said(dir), t = Date.now(), inTree = path.relative(ROOT, dir);
+  const W = wanted(), L = locked(), t = Date.now(), inTree = path.relative(ROOT, dir);
   if (!inTree.startsWith('..') && !path.isAbsolute(inTree)) return { code: 2, lines: [`${dir} is in the repository: give a folder outside it`] };
   if (uv(['--version']).status !== 0) return { code: 3, lines: [`NOT SET UP: ${NOUV}`] };
-  const all = [...new Set([...(was ? was.with : []), ...extra])].sort();   // (what was asked for before stays)
-  fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(TOML, path.join(dir, 'pyproject.toml')); fs.copyFileSync(LOCK, path.join(dir, 'uv.lock'));
+  fs.mkdirSync(dir, { recursive: true }); const other = takeTurn(dir); if (other) return { code: 3, lines: [`NOT SET UP: another setup (process ${other}) is at work in ${dir}: wait until it has ended, then run this again`] };
+  try { return install(dir, extra, L, W, t); } finally { fs.rmSync(turn(dir), { force: true }); }
+}
+// one setup at a time in a folder: a file with the process's number, made only where none is (one that a stopped setup left does not count)
+const turn = dir => path.join(dir, 'setting-up');
+function takeTurn(dir) {
+  for (let i = 0; i < 2; i++) {
+    try { fs.writeFileSync(turn(dir), String(process.pid), { flag: 'wx' }); return 0; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    let pid = 0; try { pid = +fs.readFileSync(turn(dir), 'utf8'); } catch (e) { continue; }
+    let runs = true; try { if (pid) process.kill(pid, 0); else runs = false; } catch (e) { runs = e.code === 'EPERM'; }   // (signal 0: only asks whether it is there)
+    if (runs) return pid; fs.rmSync(turn(dir), { force: true });
+  }
+  return 'unknown';
+}
+function install(dir, extra, L, W, t) {
+  const was = said(dir), all = [...new Set([...(was ? was.with : []), ...extra])].sort();   // (what was asked for before stays)
+  fs.copyFileSync(TOML, path.join(dir, 'pyproject.toml')); fs.copyFileSync(LOCK, path.join(dir, 'uv.lock'));
   // (only the two libraries that come as source alone may run a build of theirs; every other one is a ready wheel or nothing)
   const source = Object.keys(L).filter(n => L[n].wheels === 0 || n === 'scikit-fmm'), ready = Object.keys(L).filter(n => !source.includes(n));
   const r = uv(['sync', '--frozen', '--python', W.python, ...all.flatMap(x => ['--extra', x]), ...ready.flatMap(n => ['--no-build-package', n])], dir, { UV_PROJECT_ENVIRONMENT: path.join(dir, 'venv') });
@@ -90,7 +106,7 @@ export function relock(upgrade) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   const A = process.argv.slice(2), at = A.findIndex(a => a.endsWith('.py')), own = at < 0 ? A : A.slice(0, at), flag = f => own.includes(f), val = f => { const i = own.indexOf(f); return i < 0 ? undefined : own[i + 1]; };
-  const usage = fs.readFileSync(SELF, 'utf8').split('\n').slice(1, 13).map(l => l.replace(/^\/\/ ?/, '')).join('\n'), end = r => { console.log(r.lines.filter(Boolean).join('\n')); process.exit(r.code); };
+  const usage = fs.readFileSync(SELF, 'utf8').split('\nimport ')[0].split('\n').slice(1).map(l => l.replace(/^\/\/ ?/, '')).join('\n'), end = r => { console.log(r.lines.filter(Boolean).join('\n')); process.exit(r.code); };
   const strange = own.find((a, i) => !['--setup', '--check', '--lock', '--upgrade', '--with', '--dir', '--help', '-h'].includes(a) && !['--with', '--dir'].includes(own[i - 1]));
   if (strange || ['--with', '--dir'].some(f => flag(f) && (!val(f) || val(f).startsWith('--')))) { console.log(strange ? `${strange}: unknown` : '--with and --dir need a value'); console.log(usage); process.exit(2); }
   if (flag('--help') || flag('-h') || !A.length) { console.log(usage); process.exit(A.length ? 0 : 2); }
@@ -100,6 +116,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SELF) {
   if (flag('--setup')) end(setup(dir, extra));
   if (flag('--check')) end(state(dir, extra));
   if (at < 0) { console.log(usage); process.exit(2); }
-  const s = said(dir); if (!s || s.lock !== sha(fs.readFileSync(LOCK)) || extra.some(x => !s.with.includes(x))) end(state(dir, extra));
-  const r = spawnSync(python(dir), A.slice(at), { stdio: 'inherit', env: envFor(dir) }); process.exit(r.status === null ? 1 : r.status);
+  const s = said(dir); if (!s || !fs.existsSync(python(dir)) || s.lock !== sha(fs.readFileSync(LOCK)) || extra.some(x => !s.with.includes(x))) end(state(dir, extra));
+  const r = spawnSync(python(dir), A.slice(at), { stdio: 'inherit', env: envFor(dir) }); if (r.error) console.log(`${python(dir)} does not start (${r.error.message}): node tools/forms/python.mjs --setup`); process.exit(r.status === null ? 1 : r.status);
 }

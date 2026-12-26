@@ -20,7 +20,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 async function make(W, virus) {
   console.log(JSON.stringify(numbers), 'best known of the held:', held.slice(0, 24).map(i => P.sym[i] + ' ' + many[i]).join(', '));
   if (!W) return;
-  const { story, KEY } = await import('../../../../tools/forms/models.mjs'), { write } = story(import.meta.url), raw = (n, k, T = Float32Array) => { const b = fs.readFileSync(path.join(W, n + '.' + k)); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const { story, KEY } = await import('../../../../tools/forms/models.mjs'), { write } = story(import.meta.url, { was: 'MUSCLE' }), raw = (n, k, T = Float32Array) => { const b = fs.readFileSync(path.join(W, n + '.' + k)); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   const r = rng(12), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), s16 = a => Int16Array.from(a, v => Math.round(clamp(v, -32767, 32767))), u8 = v => Math.round(255 * clamp(v)), s8 = v => Math.round(127 * clamp(v, -1, 1));
   const mesh = n => { const pos = raw(n, 'pos'), k = pos.length / 3; return { pos, nrm: raw(n, 'nrm'), idx: raw(n, 'idx', Uint32Array), kind: new Uint8Array(k), col: raw(n, 'col'), rough: raw(n, 'rough'), ao: raw(n, 'ao'), sun: raw(n, 'sun'), thick: raw(n, 'thick'), patched: true }; };
   const join = L => { const o = { idx: [] }; let n = 0; for (const m of L) { for (const k of ['pos', 'nrm', 'kind', 'col', 'rough', 'ao', 'sun', 'thick']) (o[k] = o[k] || []).push(...m[k]); for (const i of m.idx) o.idx.push(i + n); n += m.pos.length / 3; } o.patched = true; return o; };

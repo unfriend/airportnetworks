@@ -19,7 +19,7 @@ from fut import write, KEY
 PDB = os.environ.get('EXPO_PDB', 'pdb'); CACHE = os.environ.get('EXPO_CACHE', 'cache'); os.makedirs(CACHE, exist_ok=True)
 def cif(n):
     p = os.path.join(PDB, n + '.cif')
-    if not os.path.exists(p): fetch('https://files.rcsb.org/download/' + n + '.cif', p)
+    fetch('https://files.rcsb.org/download/' + n + '.cif', p)
     s = gemmi.read_structure(p); s.setup_entities(); return s
 class Atoms:
     """x (nm), chain, residue number, atom name, residue name, element"""

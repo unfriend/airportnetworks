@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { F, molecule, story } from '../../../../tools/forms/models.mjs';
-const { write } = story(import.meta.url);
+const { write } = story(import.meta.url, { was: 'MUSCLE' });
 import { open as openMito } from './cell-mito.mjs';
 const { lin, clamp, mix, smooth, norm, sub, add, mul, mad, len, TAU, dot, cross, noise3, oct } = F;
 const SRC = process.argv[2], oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null, want = n => !ONLY || ONLY.includes(n);

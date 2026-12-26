@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { F, KEY, story } from '../../../../tools/forms/models.mjs';
-const { write } = story(import.meta.url);
+const { write } = story(import.meta.url, { was: 'MUSCLE' });
 
 const RAW = process.env.HEAD_RAW; if (!RAW) throw new Error('set HEAD_RAW (see the head of this file)');
 const meta = JSON.parse(fs.readFileSync(path.join(RAW, 'meta.json'), 'utf8'));

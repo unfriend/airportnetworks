@@ -33,4 +33,4 @@ const same = (x, y) => x.replace(/"by":"[^"]*",/, '') === y.replace(/"by":"[^"]*
 if (same(m[0], line)) { console.log(`${NAME} LAYOUT_DATA is current (${by})`); process.exit(0); }
 if (process.argv.includes('--check')) { console.log(`${NAME} LAYOUT_DATA is out of date (${by} makes another layout): run node packages/spatial/src/layout.mjs`); process.exit(1); }
 fs.writeFileSync(file, src.slice(0, m.index) + line + src.slice(m.index + m[0].length));
-console.log(`${NAME} LAYOUT_DATA written by ${by} (${line.length} bytes); rebuild both stories: node packages/spatial/src/build.mjs, node packages/pass/src/build.mjs`);
+console.log(`${NAME} LAYOUT_DATA written by ${by} (${line.length} bytes); rebuild this story and its readers: node tools/engine/all.mjs packages/spatial/src/sets/model.js`);

@@ -22,7 +22,7 @@ def asym():
     global _A
     if _A is not None: return _A
     p = os.path.join(PDB, '7R5J.cif.gz')
-    if not os.path.exists(p): fetch('https://files.rcsb.org/download/7R5J.cif.gz', p)
+    fetch('https://files.rcsb.org/download/7R5J.cif.gz', p)
     s = gemmi.read_structure(p); o = list(s.assemblies[0].generators[0].operators) if len(s.assemblies[0].generators) == 1 else [g.operators[0] for g in s.assemblies[0].generators]
     R = np.array(o[1].transform.mat.tolist())[:2, :2]; c = np.linalg.solve(np.eye(2) - R, np.array(o[1].transform.vec.tolist())[:2]); X, C, N = [], [], []
     for ch in s[0]:

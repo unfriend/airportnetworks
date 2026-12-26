@@ -1,5 +1,5 @@
 {
-  "about": "What this story's offline scripts (src/models/, src/data/) read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself.",
+  "about": "What this story's offline scripts read of another story (tools/engine/ties.mjs; node tools/engine/uses.mjs prints them all, its --check refuses a tie that is not named here). Whoever changes such a file asks whether the script should run again; nothing does it by itself. from: a file, or the folder where the script puts the name together; given: the path is handed to it on its command line.",
   "ties": [
     {
       "file": "models/core.mjs",
@@ -21,7 +21,8 @@
       "from": [
         "packages/future/data/planet/ground.bin"
       ],
-      "what": "The future, remade's ground (given on the command line), thinned again and opened where the flat map tears"
+      "what": "The future, remade's ground (given on the command line), thinned again and opened where the flat map tears",
+      "given": true
     },
     {
       "file": "models/hall-crowd.mjs",

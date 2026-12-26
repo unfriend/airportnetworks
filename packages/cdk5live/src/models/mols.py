@@ -10,8 +10,8 @@ import os, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__f
 from kit import *
 RAW = os.path.expanduser('~/cdk5raw/pdb/'); CACHE = os.path.expanduser('~/cdk5raw/cache-'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/'); arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
 def entry(name, opm=False):
-    ps = [RAW + 'opm/' + name.lower() + '.pdb'] if opm else [RAW + name + '.cif', RAW + name + '.cif.gz']; p = next((q for q in ps if os.path.exists(q)), None)
-    if not p: p = ps[-1]; fetch(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
+    ps = [RAW + 'opm/' + name.lower() + '.pdb'] if opm else [RAW + name + '.cif', RAW + name + '.cif.gz']; p = next((q for q in ps if os.path.exists(q)), ps[-1])
+    fetch(f'https://opm-assets.storage.googleapis.com/pdb/{name.lower()}.pdb' if opm else f'https://files.rcsb.org/download/{name}.cif.gz', p)
     s = gemmi.read_structure(p); s.setup_entities(); return s
 def atoms(st, chains=None):
     X, C, R, A = [], [], [], []

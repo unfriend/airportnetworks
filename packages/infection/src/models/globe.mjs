@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { story } from '../../../../tools/forms/models.mjs';
-const { write } = story(import.meta.url);
+const { write } = story(import.meta.url, { was: 'MUSCLE' });
 const both = ['-far.bin', '-near.bin'].map(x => fs.readFileSync(process.argv[2] + x)), split = b => { const n = b.length / 6, at = new Uint16Array(2 * n), of = new Uint8Array(2 * n); for (let i = 0; i < n; i++) { at[2 * i] = b.readUInt16LE(6 * i); at[2 * i + 1] = b.readUInt16LE(6 * i + 2); of[2 * i] = b[6 * i + 4]; of[2 * i + 1] = b[6 * i + 5]; } return [at, of]; };
 const [lamp, glow] = split(Buffer.concat(both)), [street, streetG] = split(fs.readFileSync(process.argv[2] + '-chicago.bin'));
 const file = fileURLToPath(new URL('../../../airports3d/src/sets/jets.js', import.meta.url)), JETS = new Function(fs.readFileSync(file, 'utf8').replace(/^if \(typeof module.*$/m, '') + '\nreturn JETS;')(), J = JETS.hero(false), m = J.position.length / 3;

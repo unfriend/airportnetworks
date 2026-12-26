@@ -1,6 +1,6 @@
 # The two friends of the arrivals hall: heads, eyes, lips that move, hair, hands, clothes with their folds, and all the light that lies on them. Writes data/halltwo.bin and
 # models/you-profile.json (your outline in the plane z = 0, which the head's model maker reads). First hall-two.mjs (the bodies as they stand, dressed), then
-#   HALL_SRC=<downloads>/crowd/makehuman HALL_TMP=<folder> python -I hall-two.py       (numpy, scipy, numba, embreex, meshoptimizer, pillow; about a minute)
+#   HALL_SRC=<downloads>/crowd/makehuman HALL_TMP=<folder> node tools/forms/python.mjs packages/infection/src/models/hall-two.py       (about a minute)
 # What it is made from and under which terms: src/notes/hall.md. World metres (sets/world.js); no photograph of a person is used but MakeHuman's own CC0 skins.
 import sys, os, json, gzip, struct, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)

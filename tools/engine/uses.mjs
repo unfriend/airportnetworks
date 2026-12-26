@@ -27,7 +27,7 @@ import { execFile } from 'child_process';
 import { fileURLToPath } from 'url';
 import { norm } from './hooks.mjs';
 import { copiesList } from './copies.mjs';
-import { tiesList, tieFaults, tiesOf } from './ties.mjs';
+import { tiesList, tieFaults, tiesOf, buildFiles } from './ties.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a build that ends with story.mjs's build() (or pastes the parts itself), as all.mjs reads it
 const endsWithStory = t => ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`));
@@ -69,9 +69,7 @@ export function reaches(table, file) {
 export function handReads(root = ROOT) {
   const bad = [];
   for (const b of storyBuilds(root)) {
-    const src = path.dirname(b.build), files = [b.build];
-    for (const m of fs.readFileSync(b.build, 'utf8').matchAll(/['"](?:\.\/)?([\w.-]+\.mjs)['"]/g)) { const f = path.join(src, m[1]); if (f !== b.build && fs.existsSync(f) && !files.includes(f)) files.push(f); }
-    for (const f of files) {
+    for (const f of buildFiles(b.build)) {
       fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => {
         const line = norm(raw);
         for (const m of line.matchAll(/packages\/([a-z][a-z0-9-]{1,30})\/|['"]packages['"]\s*,\s*['"]([a-z][a-z0-9-]{1,30})['"]/g)) {

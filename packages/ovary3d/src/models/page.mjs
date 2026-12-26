@@ -1,6 +1,6 @@
 // The page's data (sets/page.js; its young picture is the bench's slice too): the two painted sections of ovary, a younger and an older one, nobody's
 // slide, and the solid things they are cuts through. All of it comes from one layout (models/page/page-layout.py), so picture, solids, rings,
-// squares, paint and threads fit each other. To make it again (Python 3 with numpy, scipy, numba, scikit-image, shapely, Pillow):
+// squares, paint and threads fit each other. To make it again (python: node <the repository>/tools/forms/python.mjs, tools/forms/README.md, "Setup"):
 //   cd packages/ovary3d/src/models/page; export OVARY3D_PAGE=<work>; python page-layout.py; python page-paint.py young --s 2 --out <work>; the same with
 //   old (3 minutes each); python page-cut.py; node packages/ovary3d/src/models/page.mjs        (<work>: any folder outside the tree)
 // Pictures, one channel each: h, e: how much light each of the two dyes lets through; map: R how near an edge (128 on it, more inside), G the kind of the

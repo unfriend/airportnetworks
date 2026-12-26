@@ -1,6 +1,6 @@
 // The places round the wearer (sets/place.js): warm night water, the folds of thin skin inside the body, the laboratory at night, the reading room.
 // Painted by models/place/place.py (its own small path tracer: scenes.py the shapes, trace.py the light, shell.py the shells they are put on); this
-// file only packs them.  usage (Python 3.11 or later with numba, numpy, scipy, pillow and embreex; <work>: any folder outside the tree):
+// file only packs them.  usage (python: node <the repository>/tools/forms/python.mjs, tools/forms/README.md, "Setup"; <work>: any folder outside the tree):
 //   cd packages/ovary3d/src/models/place; python place.py <work> --w 2560 --spp 12 --turns 4; python place.py <work> --pack
 //   OVARY3D_PLACE=<work> node packages/ovary3d/src/models/place.mjs
 // data/place.bin: images <name> (the square root of the light over `top`; u round you, 1.6 times as fine in front as in an even picture, v from above
