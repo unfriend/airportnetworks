@@ -55,7 +55,7 @@ export function unpack(data, { magic = MAGIC } = {}) {
 // file's first four letters, for a story with a reader of its own
 export function story(url, { env = null, magic = MAGIC, was = null } = {}) {
   const file = fileURLToPath(url).replace(/\\/g, '/'), m = /^(.*\/packages\/([\w-]+))\//.exec(file) || /^(.*\/([\w-]+))\/models\//.exec(file); if (!m) throw new Error(`${file} is in no story's folder (packages/<key>/src/models/)`);
-  const name = env || m[2].toUpperCase().replace(/-/g, '_'); for (const q of was ? ['_DATA', '_SRC'] : []) if (process.env[was + q] && !process.env[name + q]) throw new Error(`this story reads $${name + q} now, no longer $${was + q}: set that one (or neither, for the story's own data/)`);
+  at = path.dirname(fileURLToPath(url)); const name = env || m[2].toUpperCase().replace(/-/g, '_'); for (const q of was ? ['_DATA', '_SRC'] : []) if (process.env[was + q] && !process.env[name + q]) throw new Error(`this story reads $${name + q} now, no longer $${was + q}: set that one (or neither, for the story's own data/)`);
   const DATA = process.env[name + '_DATA'] || path.join(m[1], 'data'), SRC = process.env[name + '_SRC'] || '';
   return {
     DATA,
@@ -71,19 +71,24 @@ export function story(url, { env = null, magic = MAGIC, was = null } = {}) {
   };
 }
 export const RAW = process.env.MODELS_RAW || path.join(os.tmpdir(), 'networks-raw');   // (raw files go outside the repository: here, unless a script says where)
-const rawKey = url => url.toLowerCase().replace(/\.gz$/, ''), rawList = () => JSON.parse(fs.readFileSync(new URL('./raw.json', import.meta.url), 'utf8')).files;   // (an address as raw.json has it: the entry is the same, zipped or not)
+const rawKey = url => url.toLowerCase().replace(/\.gz$/, '');   // (an address as raw.json has it: the entry is the same, zipped or not)
+// the hashes: the kit's own raw.json, and beside a story's scripts a raw.json of its own, of the same form, { "files": { address: sha256 } }, for what that story alone fetches
+let at = process.argv[1] ? path.dirname(path.resolve(process.argv[1])) : '';   // (the script that runs; story() says it too)
+const ownRaw = () => (/[\\/](packages[\\/][\w-]+[\\/]src|[\w-]+)[\\/]models$/.test(at) ? path.join(at, 'raw.json') : ''), rawFiles = f => { let J; try { J = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw new Error(`${f}: ${e.message}`); } if (!J.files) throw new Error(`${f}: { "files": { "<address>": "<sha256>" } }`); return J.files; };
+const rawList = () => ({ ...(ownRaw() && fs.existsSync(ownRaw()) ? rawFiles(ownRaw()) : {}), ...rawFiles(fileURLToPath(new URL('./raw.json', import.meta.url))) });
+const rawPut = () => (ownRaw() ? `${path.relative(process.cwd(), ownRaw()) || ownRaw()}${fs.existsSync(ownRaw()) ? '' : ' (a new file, { "files": { ... } })'}` : "your story's src/models/raw.json, { \"files\": { ... } }");
 // bytes from a public source held to the sha256 raw.json has for their address: true; false where it is new there (the line to add is printed); others: an error that ends
 // with what to do. (An address may carry a "#.." of its own: a piece cut out of a file too large to fetch, muscle's sarco.mjs)
 export function held(url, b, { what = url, then = 'look at what the source says has changed; if it is right, put the new number there', list = rawList(), quiet = false } = {}) {
   let c = b; if (b[0] === 0x1f && b[1] === 0x8b) try { c = zlib.gunzipSync(b); } catch (e) { /* half a download: its bytes as they are, which are no file's */ }
   const key = rawKey(url), is = crypto.createHash('sha256').update(c).digest('hex');
-  if (!list[key]) { if (!quiet) console.log(`new here: put "${key}": "${is}" into tools/forms/raw.json`); return false; }
+  if (!list[key]) { if (!quiet) console.log(`new here: put "${key}": "${is}" into ${rawPut()}`); return false; }
   if (list[key] !== is) throw new Error(`${what} (sha256 ${is}, raw.json ${list[key]}): ${then}`); return true;
 }
 // is this address's file there already? The right one: true; none: false; another one, or half of it: an error that says so. What lies there is never written over
 export function there(url, to, { list = rawList() } = {}) {
   if (!fs.existsSync(to)) return false;
-  held(url, fs.readFileSync(to), { list, quiet: true, what: `${to} lies there already, but it is not the file raw.json knows for ${url}`, then: 'half a download, or another version of it. Move it away and run this again: it is then fetched anew' }); return true;
+  held(url, fs.readFileSync(to), { list, what: `${to} lies there already, but it is not the file raw.json knows for ${url}`, then: 'half a download, or another version of it. Move it away and run this again: it is then fetched anew' }); return true;
 }
 // a raw file from its public source, once, held to its sha256 in raw.json (kit.py's fetch does the same; README.md, "Raw files"): the file's path. One that lies there
 // already is held to it too
@@ -152,7 +157,9 @@ export function gridSurface(g, [nx, ny, nz], origin, cell, iso) {
 }
 // atoms' surface: each atom a soft ball, cell the grid's side and blur how soft (Angstrom): 1.0 and 1.1 show side chains, 2 and 2.4 a
 // smooth body. col(i): linear colour of atom i, or null. Returns a mesh in the atoms' own Angstroms; mesh.near: the nearest atom of each point
-export function molecule(a, { cell = 1.2, blur = 1.3, iso = .42, col = null, grow = 0 } = {}) {
+// (a softer body than some 2.2 lies in places over 5.5 Angstrom from every atom, where col has no say and the mesh keeps its light grey: it is said, and far: true gives those points
+// their nearest atoms' colour. Not by itself: models made before it would come out otherwise)
+export function molecule(a, { cell = 1.2, blur = 1.3, iso = .42, col = null, grow = 0, far = false } = {}) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < a.n; i++) [a.x[i], a.y[i], a.z[i]].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); });
   const pad = 4 + 3 * blur, o = lo.map(v => v - pad), n = hi.map((v, k) => Math.ceil((v + pad - o[k]) / cell) + 1), g = new Float32Array(n[0] * n[1] * n[2]), s2 = 1 / (2 * blur * blur);
   for (let q = 0; q < a.n; q++) {
@@ -161,8 +168,14 @@ export function molecule(a, { cell = 1.2, blur = 1.3, iso = .42, col = null, gro
   }
   for (let i = 0; i < g.length; i++) g[i] = g[i] > 0 ? Math.log(g[i] / iso + 1e-6) : -14;   // (its logarithm runs straight through the surface)
   const m = gridSurface(g, n, o, cell, 0), N = m.pos.length / 3, H = new Map(), C = 4, key = (x, y, z) => Math.floor(x / C) + 4096 * (Math.floor(y / C) + 4096 * Math.floor(z / C)); for (let i = 0; i < a.n; i++) { const k = key(a.x[i], a.y[i], a.z[i]), l = H.get(k); if (l) l.push(i); else H.set(k, [i]); }
-  m.near = new Int32Array(N);
-  for (let v = 0; v < N; v++) { const p = F.at(m.pos, v); let b = 1e9, bi = 0; const cs = [0, 0, 0]; let W = 0; for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) for (let h = -1; h < 2; h++) for (const i of H.get(key(p[0] + e * C, p[1] + f * C, p[2] + h * C)) || []) { const d = (p[0] - a.x[i]) ** 2 + (p[1] - a.y[i]) ** 2 + (p[2] - a.z[i]) ** 2; if (d < b) { b = d; bi = i; } if (col && d < 30) { const w = Math.exp(-d / 5), c = col(i); W += w; for (let k = 0; k < 3; k++) cs[k] += w * c[k]; } } m.near[v] = bi; if (col && W) for (let k = 0; k < 3; k++) m.col[3 * v + k] = cs[k] / W; }
+  m.near = new Int32Array(N); const lost = [];
+  for (let v = 0; v < N; v++) { const p = F.at(m.pos, v); let b = 1e9, bi = 0; const cs = [0, 0, 0]; let W = 0; for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) for (let h = -1; h < 2; h++) for (const i of H.get(key(p[0] + e * C, p[1] + f * C, p[2] + h * C)) || []) { const d = (p[0] - a.x[i]) ** 2 + (p[1] - a.y[i]) ** 2 + (p[2] - a.z[i]) ** 2; if (d < b) { b = d; bi = i; } if (col && d < 30) { const w = Math.exp(-d / 5), c = col(i); W += w; for (let k = 0; k < 3; k++) cs[k] += w * c[k]; } } m.near[v] = bi; if (col && W) for (let k = 0; k < 3; k++) m.col[3 * v + k] = cs[k] / W; else if (col) lost.push(v); }
+  if (lost.length && !far) console.log(`  molecule: ${lost.length} of ${N} points lie over 5.5 Angstrom from every atom (blur ${blur}) and keep the mesh's light grey: far: true colours them too`);
+  else for (const v of lost) {   // (rings of the atoms' boxes outwards until one is found, and one ring more: a box further on may hold a nearer one)
+    const p = F.at(m.pos, v), q = p.map(x => Math.floor(x / C)), L = []; for (let R = 0, stop = 1e9; R <= stop && R < 64; R++) for (let e = -R; e <= R; e++) for (let f = -R; f <= R; f++) for (let h = -R; h <= R; h += Math.max(Math.abs(e), Math.abs(f)) === R ? 1 : 2 * R || 1) for (const i of H.get(q[0] + e + 4096 * (q[1] + f + 4096 * (q[2] + h))) || []) { L.push([(p[0] - a.x[i]) ** 2 + (p[1] - a.y[i]) ** 2 + (p[2] - a.z[i]) ** 2, i]); stop = Math.min(stop, R + 1); }
+    if (!L.length) continue; const [b, bi] = L.reduce((x, y) => (y[0] < x[0] ? y : x)); let W = 0; const cs = [0, 0, 0]; for (const [d, i] of L) { const w = Math.exp((b - d) / 5), c = col(i); W += w; for (let k = 0; k < 3; k++) cs[k] += w * c[k]; }
+    m.near[v] = bi; for (let k = 0; k < 3; k++) m.col[3 * v + k] = cs[k] / W;
+  }
   return m;
 }
 // thinner (tris), its shade baked, ready to pack. reach: how far a hollow's walls shade each other; bvh: what else stands near (F.bvh([...]))
