@@ -1,16 +1,13 @@
 {
-  "version": "networks-v408",
+  "version": "networks-v409",
   "date": "2026-12-26",
   "new": [
-    "Starter: a film runs more smoothly in a headset where the haemoglobin stands close. Most of its crowd is hidden in the haze there, and is no longer drawn.",
-    "In the two small film stories, the balls round you no longer drift in front of the text panel in a headset.",
-    "On a phone held sideways, the haze in the film stories stays as far away as it should and no longer swallows part of the picture."
+    "In the headset, the balls round you in the small film stories now really stay out of the text panel. In the version before, a few still stuck out of it as halves."
   ],
   "test": [
-    "In the headset, play Starter: a film (Experiments, the earlier ones) from 0:35 to 1:05: does the picture stay steady, and does the text panel stay free?",
-    "On a phone held sideways, open The stowaway or The one that got away: is the picture as clear as on a computer?"
+    "In the headset, play Starter: a film (Experiments, the earlier ones) from 0:30 to 0:45: does the text panel stay free?"
   ],
   "untested": [
-    "Both changes worn in a headset, and the haze on a real phone held sideways."
+    "Worn in a headset: we saw it only in pictures the headset took by itself."
   ]
 }
