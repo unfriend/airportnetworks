@@ -241,10 +241,10 @@ function treeOf({fit,ways,xr=false,eye=1.6,trunk=null}){
  };
 }
 WAYS.liver={
- hand:-1.5,turn:0,
+ hand:-1.7,melt:[-1.54,-1.72],turn:0,
  keys:[[-.75,[0,0,0],2],[-1.15,[0,0,0],0],[-1.6,[0,0,-.004],0],[-2.5,[0,0,-.006],0],[-8.7,[0,0,-.006],0]],
  marks:[['liver',.16],['lobule',1.1e-3],['cell',2.5e-5],['nucleus',7e-6],['nucleosome',1.1e-8],['helix',2e-9]],
- tip:{page:[-1.45,-2.7,35],xr:[-1.45,-3.35,90]},sink:[-1.45,-3.1,1.556,.133],
+ tip:{page:[-1.6,-2.8,35],xr:[-1.6,-3.4,90]},sink:[-1.6,-3.15,1.556,.133],
  cards:[[-1.9,'liver.lobule'],[-4.05,'liver.cell'],[-5.75,'liver.nucleus'],[-7.9,'liver.helix']],
  stops:{lobule:-3.05,cell:-4.95,nucleus:-5.6,helix:-8.7},
 };
@@ -326,6 +326,7 @@ function handOf(TREE,o={}){
  if(abs(to-s)<1e-4&&abs(v)<4e-3){s=to;v=0;if(to===goal&&!next){H.riding=false;stop=false;if(!pushed)live=false;}}
  if(s<=0||s>=W.len)v=0;pushed=0;
  }
+ if(!v&&s===goal&&!next&&!live&&W.to.id!=='hall'&&base[3]>=TREE.home-1e-6){const L=TREE.line(TREE.rail('hall')),x=L.where(base[3]);if(TREE.apart(L.at(x,_g),W.at(s,_a))<1e-3){const w=pow(10,_g[3]);W=L;s=goal=x;for(let i=0;i<8;i++)drift[i]+=(_a[i]-_g[i])/(i<3?w:1);}}
  W.at(s,base);H.v=v;H.moved=ds;
  if(dt>0){const e=exp(-BACK*dt);for(let i=0;i<8;i++){const c=dv[i]+BACK*drift[i];drift[i]=(drift[i]+c*dt)*e;dv[i]=(dv[i]-BACK*c*dt)*e;}}
  const w0=pow(10,base[3]);for(let i=0;i<8;i++)base[i]+=drift[i]*(i<3?w0:1);
@@ -469,7 +470,7 @@ const LADDER=(()=>{
  };
  return API;
 })();
-const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell","br_fold","br_syn"],"sets":{"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}},"twin":["ht_wall","ht_cell","ht_rods","ht_motor"]},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.25,-1.35,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12],"after":"nucleus"},"net_cells":{"lw":[-3.1,-3.3,-4.6,-4.8],"net":true},"net_map":{"lw":[-4.1,-4.3,-6.35,-6.55],"net":true,"after":"cell"},"net_small":{"lw":[-6.95,-7.15,-8.05,-8.25],"net":true,"after":"chromatin"}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true},"net_small":{"lw":[-6.1,-6.35,-12,-12],"fork":"nucleus","net":true}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,3.1,3]},"region":{"lw":[6,5.95,1.4,1.3]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
+const WING_LIST={"brain":{"organ":"brain","place":"","giver":"inside","files":["br_cell","br_fold","br_syn"],"sets":{"br_fold":{"lw":[-0.92,-1.05,-3.2,-3.35]},"br_block":{"lw":[-0.95,-1.08,-99,-100]},"br_cell":{"lw":[-2.55,-2.95,-5,-5.3]},"br_syn":{"lw":[-6.35,-6.6,-99,-100]},"net_touch":{"lw":[-2.5,-2.72,-5,-5.2],"net":true},"net_small":{"lw":[-6.35,-6.57,-7.45,-7.6],"net":true}}},"globe":{"organ":"","place":"globe","giver":"airports3d","files":["ports","relief"],"sets":{"flights":{"lw":[6.15,6.05,4.65,4.3],"net":true},"world":{"lw":[9,8.9,5.9,5.84]}},"whole":true},"heart":{"organ":"heart","place":"","giver":"muscle","files":["heart","head"],"sets":{"ht_wall":{"lw":[-1.02,-1.2,-5.2,-5.35]},"ht_cell":{"lw":[-3.2,-3.35,-6.58,-6.78]},"ht_rods":{"lw":[-5.3,-5.5,-99,-100]},"ht_motor":{"lw":[-7,-7.18,-99,-100]},"net_small":{"lw":[-5.55,-5.75,-7.45,-7.6],"net":true}},"twin":["ht_wall","ht_cell","ht_rods","ht_motor"]},"liver":{"organ":"liver","place":"","giver":"dive3","files":["places","shaders","organs","tissue","cells","cell","nucleus","dna","around"],"sets":{"liver":{"lw":[-1.42,-1.52,-2.6,-2.8]},"lobule":{"lw":[-1.7,-1.8,-5.3,-5.6]},"cell":{"lw":[-3.6,-3.8,-6.3,-6.6]},"nucleus":{"lw":[-4.3,-4.5,-7.6,-7.9]},"chromatin":{"lw":[-6.2,-6.5,-12,-12]},"helix":{"lw":[-7.1,-7.4,-12,-12]},"around":{"lw":[-5.6,-5.8,-12,-12],"after":"nucleus"},"net_cells":{"lw":[-3.1,-3.3,-4.6,-4.8],"net":true},"net_map":{"lw":[-4.1,-4.3,-6.35,-6.55],"net":true,"after":"cell"},"net_small":{"lw":[-6.95,-7.15,-8.05,-8.25],"net":true,"after":"chromatin"}},"whole":true},"nose":{"organ":"nose","place":"","giver":"infection","files":["head","carpet","virus","cell","core"],"sets":{"head":{"lw":[-0.45,-0.7,-3.2,-3.7]},"carpet":{"lw":[-2.2,-2.6,-12,-12]},"cell":{"lw":[-4.6,-4.7,-12,-12]},"virus":{"lw":[-5.72,-5.95,-12,-12],"fork":"virus"},"core":{"lw":[-5.02,-5.22,-12,-12],"fork":"nucleus"},"net_map":{"lw":[-4.3,-4.55,-6.3,-6.5],"net":true},"net_small":{"lw":[-6.1,-6.35,-12,-12],"fork":"nucleus","net":true}}},"vienna":{"organ":"","place":"vienna","giver":"dive3","files":["places","earth","city","park"],"sets":{"globe":{"lw":[6,5.95,3.1,3]},"region":{"lw":[6,5.95,1.4,1.3]},"city":{"lw":[4.85,4.8,0.5,0.4]},"park":{"lw":[4.85,4.8,0.35,0.3]}},"whole":true}};
 const WINGS=(()=>{
  const on=new Map(),PLACE={},S0={},BIG={page:420,xr:260},list=[];
  for(const n in WING_LIST)if(WING_LIST[n].organ)PLACE[WING_LIST[n].organ]=n;
@@ -2039,7 +2040,7 @@ function bodyNudge(d,at){if(BODY.next||BODY.dark>.3)return;if(d>0)bodyAim(at);HA
 const _ac=[0,0,0],_am={at:[0,0,0],q:[0,0,0,1],k:1};
 function bodyAim(at){
  const lw=HAND.lw,o0=endOf(HAND.end)[1];if(lw>.55||lw<-.28||(o0&&lw<TREE.home-.12))return;let best='',least=1e9;
- if(!at){if(!o0)best=X.who+'.'+(X.sel&&WAYS[X.sel]?X.sel:'heart');}
+ if(!at){if(!o0)best=X.who+'.'+(X.sel&&WAYS[X.sel]?X.sel:BODY.was||'heart');}
  else for(const w of['w','m'])for(const o of DEEP5){mountOf(w,o,_am);seen(_am.at,_ac);const e=w+'.'+o,d=Math.hypot(_ac[0]-at[0],_ac[1]-at[1])*(e===HAND.end? .7:1);if(d<least){least=d;best=e;}}
  if(best&&!HAND.end.startsWith(best)){HAND.aim(best);X.who=best[0];}
 }
@@ -2058,16 +2059,18 @@ function bodyMove(dt){
  BODY.dark=clamp(BODY.dark+(BODY.next&&!BODY.waits?dt/.22:-dt/.5),0,1);BODY.veil.visible=BODY.dark>.002&&!ar;BODY.veil.material.opacity=sm01(BODY.dark);if(BODY.veil.visible){BODY.veil.position.setFromMatrixPosition(GL.camera.matrixWorld);BODY.veil.scale.setScalar(Math.max(1,3*GL.camera.near));}
  {const t0=performance.now();HANDS.till=t0+(BODY.xr?1.5:5);HAND.step(Math.min(dt,.05));STALLS.did('the hand',t0);}
  const n=performance.now();if(BODY.wheel&&n-BODY.wheel>200){BODY.wheel=0;told();}
- const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net?(NETSHOW.off?NETSHOW.off.why:NETCARD.net()+X.sel):'')+'|'+BODY.opened+WINGS.failed(HAND.rail.organ)+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;paneled();}
+ const L=stopsOf(HAND.end);BODY.stop=stopAt(L,HAND.lw);BODY.card=cardNow();const said=HAND.end+'|'+HAND.rail.id+'|'+BODY.stop+'|'+BODY.card+'|'+(X.net?(NETSHOW.off?NETSHOW.off.why:NETCARD.net()+X.sel):'')+'|'+BODY.opened+WINGS.failed(HAND.rail.organ)+'|'+(Math.abs(HAND.v)<.02?(BODY.wide=LADDER.long(Math.pow(10,HAND.lw+.3))):'');if(BODY.told!==said&&n-BODY.sent>150){BODY.sent=n;BODY.told=said;if(X.at!==HAND.end&&!HAND.riding){if(HAND.end==='hall')BODY.was=endOf(X.at)[1]||'';told(true);}paneled();}
  const fail=WINGS.failed(endOf(to[0])[1]),wait=BODY.waits>0&&(BODY.waited+=dt)>.35;if(!(BODY.waits>0))BODY.waited=0;const o=BODY.say;o.stops=L;o.now=BODY.stop;o.end=HAND.end==='hall'?TREE.home:TREE.rail(HAND.end).bottom;o.lw=HAND.lw;o.on=APP.mode==='explore'?1:0;o.say=(fail&&(BODY.next||HAND.held!==null))||wait?T(fail?'x.failed':'x.coming',upper(comes(to))):'';o.share=fail?0:BODY.waits;LADDER.step(o);
  if(APP.mode!==BODY.mode){if(APP.mode==='story'&&BODY.mode){X.look='closed';X.net=false;X.sel='';if(HAND.end!=='hall'||Math.abs(HAND.lw-TREE.home)>.02)bodySkip('hall',TREE.home);}BODY.mode=APP.mode;if(APP.mode==='explore')$('#btnMode').textContent=T('x.again');}
 }
+const MELT=[-1.35,-1.6];
 function bodyStep(S,dt){
  const P=HAND.pose,lw=P[3],O=TRIP.own,V=TRIP.view,r=HAND.rail,a=P[4]*D2R/2,b=P[5]*D2R/2,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);
  O.u=1;O.n++;O.f[0]=P[0];O.f[1]=P[1];O.f[2]=P[2];O.lw=lw;O.q[0]=sa*cb;O.q[1]=ca*sb;O.q[2]=sa*sb;O.q[3]=ca*cb;
  V.P=P;V.end=HAND.end;V.who=r.who;V.organ=r.organ;V.fork=r.fork;V.lw=lw;V.xr=BODY.xr;V.ar=!!LOOK.o.ar;V.tip=r.tip(lw);V.look=X.look;V.net=X.net;
  BODY.open=toward(BODY.open,X.look==='open'?1:0,dt/(X.look==='open'?2.4:1.8));BODY.glass=toward(BODY.glass,X.look==='glass'||(X.net&&X.look==='closed')?1:0,dt/1.8);
  BODY.net=toward(BODY.net,X.net?1:0,dt/2.2);V.netOn=sm01(BODY.net);
+ {const m=r.organ&&r.W.melt||MELT;for(const k of['shell','organs']){const l=SETS[k].world.lw;l[2]=m[0];l[3]=m[1];}}
  const kind=r.organ?r.who+(r.W.opens||'open'):'',deep=sm01((-.15-lw)/.4),leave=sm01((-.5-lw)/.15),glass=sm01(BODY.glass),open=sm01(BODY.open);
  ['w','m'].forEach((w,i)=>{
  const R=ROOT[w],on=P[8+i],other=P[9-i];R.turn=P[6+i];R.y=FITS.plinth+P[10];R.q[1]=Math.sin(R.turn*D2R/2);R.q[3]=Math.cos(R.turn*D2R/2);R.on=lw>1.21?0:1-leave*sm01(other*1.2);

@@ -91,6 +91,8 @@ function handOf(TREE, o = {}) {
       if (abs(to - s) < 1e-4 && abs(v) < 4e-3) { s = to; v = 0; if (to === goal && !next) { H.riding = false; stop = false; if (!pushed) live = false; } }
       if (s <= 0 || s >= W.len) v = 0; pushed = 0;
     }
+    // (come to rest in the hall or wider on the way to an organ, where all ways are one: the hall's own from here on, so that nothing goes on naming the organ one has left)
+    if (!v && s === goal && !next && !live && W.to.id !== 'hall' && base[3] >= TREE.home - 1e-6) { const L = TREE.line(TREE.rail('hall')), x = L.where(base[3]); if (TREE.apart(L.at(x, _g), W.at(s, _a)) < 1e-3) { const w = pow(10, _g[3]); W = L; s = goal = x; for (let i = 0; i < 8; i++) drift[i] += (_a[i] - _g[i]) / (i < 3 ? w : 1); } }
     W.at(s, base); H.v = v; H.moved = ds;
     // (what is left of the last way's speed)
     if (dt > 0) { const e = exp(-BACK * dt); for (let i = 0; i < 8; i++) { const c = dv[i] + BACK * drift[i]; drift[i] = (drift[i] + c * dt) * e; dv[i] = (dv[i] - BACK * c * dt) * e; } }
