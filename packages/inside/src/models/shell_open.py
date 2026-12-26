@@ -82,7 +82,7 @@ def arm(k, S):
     for o in np.linspace(0, 1, NO):
         q = fam(max(o, .004)); C, d, r = at(q); C = soft(C.T, .8).T; e = 2e-3; px, py = at(q + [e, 0])[0] - at(q - [e, 0])[0], at(q + [0, e])[0] - at(q - [0, e])[0]; n = nz(np.cross(px, py)); n *= np.sign((n * d).sum(1))[:, None]; n = nz(soft(n.T, 2).T); t = np.roll(C, -1, 0) - np.roll(C, 1, 0); i3 = nz(np.cross(n, t)); i3 *= np.sign((i3 * (C.mean(0) - C)).sum()); half = min(1, np.ptp(q[:, 0]) / 2 / .016); w = wall(C, n, i3, np.full(NU, .0085 * half), np.full(NU, .0046 + .0052) * max(half, .3), .0042 * (1 + .3 * lump(C, 60)), .0010); out.append(np.c_[w, lit(M, C, w[:, 3:6], -1, G['d0'])])
     def st(p, share):
-        T = np.full(len(p), 2.); v = p - G['s']; t = v @ G['A']; i = np.where((share > .05) & (p[:, 0] < 0) & (t > -.03) & (t < G['tw'] + .03))[0]; v = p[i] - G['mid'](t[i]); ph = np.arctan2(v @ G['e1'], v @ G['d0']); T[i] = stage(np.c_[ph * rb, t[i]], fam); return T
+        T = np.full(len(p), 2.); v = p - G['s']; t = v @ G['A']; i = np.where((share > .45) & (p[:, 0] < 0) & (t > -.03) & (t < G['tw'] + .03) & (np.linalg.norm(p - G['mid'](t), axis=1) < .080))[0]; v = p[i] - G['mid'](t[i]); ph = np.arctan2(v @ G['e1'], v @ G['d0']); T[i] = stage(np.c_[ph * rb, t[i]], fam); return T
     return np.array(out), st, G, (t0, t1, Ma)
 
 
@@ -291,7 +291,7 @@ def parted(S, fns, kit):   # the figure's skin with a corner wherever an edge cr
         if not len(E): continue
         a, b = np.where((T[E[:, 0]] < 1)[:, None], E, E[:, ::-1]).T; lo, hi = np.zeros(len(E)), np.ones(len(E))
         for _ in range(11): u = (lo + hi) / 2; t = f(S.pos[a] + (S.pos[b] - S.pos[a]) * u[:, None], arm[a] + (arm[b] - arm[a]) * u); lo, hi = np.where(t < 1, u, lo), np.where(t < 1, hi, u)
-        u = np.clip((lo + hi) / 2, .01, .99); mix = lambda v: np.concatenate([v, (v[a].T * (1 - u) + v[b].T * u).T]); at = {x: mix(np.asarray(v)) for x, v in S.at.items() if x != 'line'}; ln = np.asarray(S.at['line']) if 'line' in S.at else np.zeros((n, 4)); mid = np.where(ln[a] == ln[b], ln[a], 0); at = {x: np.concatenate([v, v[n:]]) for x, v in at.items()}; go, stay = mid.copy(), mid.copy(); go[:, q], stay[:, q] = .95, 1.05; at['line'] = np.concatenate([ln, go, stay]); h = len(E); two = lambda v: (lambda w: np.concatenate([w, w[n:]]))(mix(v)); no = {(int(x), int(y)): n + i for i, (x, y) in enumerate(E)}; key = lambda x, y: no.get((x, y) if x < y else (y, x)); cut = set(E.ravel().tolist()); m = np.isin(S.idx, E).sum(1) >= 2; out = []
+        u = np.clip((lo + hi) / 2, .01, .99); mix = lambda v: np.concatenate([v, (v[a].T * (1 - u) + v[b].T * u).T]); at = {x: mix(np.asarray(v)) for x, v in S.at.items() if x != 'line'}; ln = np.asarray(S.at['line']) if 'line' in S.at else np.zeros((n, 4)); mid = np.where(ln[a] == ln[b], ln[a], 0); at = {x: np.concatenate([v, v[n:]]) for x, v in at.items()}; go, stay = mid.copy(), mid.copy(); go[:, q], stay[:, q] = .999, 1.05; at['line'] = np.concatenate([ln, go, stay]); h = len(E); two = lambda v: (lambda w: np.concatenate([w, w[n:]]))(mix(v)); no = {(int(x), int(y)): n + i for i, (x, y) in enumerate(E)}; key = lambda x, y: no.get((x, y) if x < y else (y, x)); cut = set(E.ravel().tolist()); m = np.isin(S.idx, E).sum(1) >= 2; out = []
         for tri in S.idx[m].tolist():
             c = [key(tri[i], tri[(i + 1) % 3]) for i in range(3)]; w = [i for i in range(3) if c[i] is None]
             if len(w) == 3: out.append(tri); continue
@@ -304,7 +304,7 @@ def opened(k, forms, kit):   # a figure's openings, as the story's file has them
     for i, (Q, m) in enumerate(zip((R, Rs, Rh, Ra), mids)): Q = Q.copy(); Q[:, :, :3] = (Q[:, :, :3] - m) / .5; Q[:, :, 3:6] /= .1; ring[i] = np.round(np.clip(Q, -1, 1) * 32767)
     sign = [int(np.sign((np.cross(np.roll(Q[-1, :, :3], -1, 0) - np.roll(Q[-1, :, :3], 1, 0), Q[-1, :, 3:6]) @ np.array(d, float)).sum())) for Q, d in ((R, [0, 0, 1]), (Rs, cap['up']), (Rh, R0[:, 0]), (Ra, G['d0']))]; print(k, 'faces', sign)
     st = []
-    for g in forms: t = np.stack([T, sts(g.pos), sth(g.pos), sta(g.pos, np.asarray(g.at['arm']))], 1); t = np.where(ln > 0, ln, np.where(t >= 1, np.maximum(t, 1.05), np.minimum(t, .97))); st.append(np.round(np.clip(t / 2, 0, 1) * 65535).astype(np.uint16))
+    for g in forms: t = np.stack([T, sts(g.pos), sth(g.pos), sta(g.pos, np.asarray(g.at['arm']))], 1); t = np.where(ln > 0, ln, np.where(t >= 1, np.maximum(t, 1.05), np.minimum(t, .999))); st.append(np.round(np.clip(t / 2, 0, 1) * 65535).astype(np.uint16))
     X, I, N, red, ao, uv = muscles(k, G, lim); col = np.array([.56, .42, .35]) * (1 - red[:, None]) + np.array([.27, .046, .034]) * red[:, None]; o = np.zeros(3 * len(I), np.uint32); z = kit.simplify_attr(o, I.astype(np.uint32).ravel(), X.astype(np.float32), np.c_[N, red, ao].astype(np.float32), [.3, .3, .3, .2, .1], 3 * 9000, .5); M = {'arm': kit.cache_order(kit.tidy(kit.Mesh(X, o[:z].reshape(-1, 3), N, uv=uv, col=col, rough=.5 - .1 * red, ao=ao, thin=red * 0)))}; join = []
     halves, pal = plate(k, HF, prof, S)
     for X, I, col, bk, kd, gv in halves:

@@ -7,9 +7,9 @@ SETS.shell = function (K) {
   // each point of the skin has its stage (aStage: when the trunk's, the skull's, the head's, the arm's opening takes it: 0 at the slit, 1 on the last line); uOpen: how far each stands open. vCut over nought: gone
   const HEAD = `uniform vec4 uTurn, uOpen;
 #ifdef attribute
-attribute vec4 aKind, aStage;
+attribute vec4 aKind, aStage; attribute vec2 aLift;
 #endif
-varying vec4 vCut;
+varying vec4 vCut; varying float vFree;
 // (glass: from the crown down to the soles the clay turns clear along a line; uLine: how high it lies)
 uniform float uLine; varying float vLine;
 `, SWAY = `uniform vec3 uEl, uHinge, uFore, uHeadC, uHeadV; uniform vec2 uHeadY, uMove;
@@ -19,13 +19,13 @@ void sway(inout vec3 p, inout vec3 n, float arm) {
   if (uMove.x > 0.0) { vec3 r = uHeadV * (uMove.x * smoothstep(uHeadY.x, uHeadY.y, p.y)); p = uHeadC + fxRot(p - uHeadC, r); n = fxRot(n, r); } }
 `, CUTAT = 'vCut = uOpen - aStage * 2.0 - 0.006; vLine = p.y + 0.010 * sin(p.x * 23.0 + p.z * 11.0); ', CUT = '{ float e = -max(max(vCut.x, vCut.y), max(vCut.z, vCut.w)); fxCov *= clamp(e / clamp(fwidth(e), 1e-6, 0.05) + 0.5, 0.0, 1.0); fxCov *= fxEdge(uLine - vLine); }';
   // how much of the key arrives at a figure turned: eight eighths of a turn were worked out, the two next to where it stands are mixed (aCol, aKind hold them; porcelain has one colour)
-  const KEYED = `{ float a = uTurn.x * 8.0, i = floor(a), f = a - i; vec4 k0 = aCol, k1 = aKind / 255.0; int q = int(i); float s0 = q < 4 ? k0[q] : k1[q - 4]; int r = q == 7 ? 0 : q + 1; float s1 = r < 4 ? k0[r] : k1[r - 4]; vBake.y = mix(s0, s1, f); vCol = vec4(uCol, uRM.x); }
+  const KEYED = `{ float a = uTurn.x * 8.0, i = floor(a), f = a - i; vec4 k0 = aCol, k1 = aKind / 255.0; int q = int(i); float s0 = q < 4 ? k0[q] : k1[q - 4]; int r = q == 7 ? 0 : q + 1; float s1 = r < 4 ? k0[r] : k1[r - 4]; vBake.y = mix(mix(s0, s1, f), aLift.y, uMove.y); vFree = mix(1.0, max(1.0, aLift.x * 3.0), uMove.y); vCol = vec4(uCol, uRM.x); }
 sway(p, n, aBake.y);
 `;
   // the fine cuts: how the sculptor's normal differs from the form's (signed square roots), and how open to the sky it lies there. Light sinks into the clay and comes out warmer: more of it in the folds
   const BODY = `
-{ vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); float ao = t.a / (1.0 - 0.62 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
-  float k = 1.0 - ao, cl = smoothstep(0.44, 0.56, texture2D(uCloth, vUv).r); m.col = mix(m.col, uClothC, cl); m.rough = mix(m.rough, 0.86, cl); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z; m.thin = vBake.z * uMore.y * (1.0 - cl); }
+{ vec4 t = texture2D(uSheet, vUv); vec3 e = t.rgb * 2.0 - 1.0; e *= abs(e); m.n = normalize(m.n + uTurnM * e * uTurn.y); t.a = min(1.0, t.a * vFree); float ao = t.a / (1.0 - 0.50 * (1.0 - t.a)); m.open = min(1.0, ao * 1.04);
+  float k = 1.0 - ao, tn; vec2 ct = texture2D(uCloth, vUv).rg; float cl = smoothstep(0.44, 0.56, ct.r); tn = ct.g * (1.0 - cl); vec3 bare = m.col; m.col = mix(m.col * mix(vec3(1.0), vec3(0.90, 0.74, 0.67), tn), uClothC, cl); m.rough = mix(m.rough + 0.14 * tn, 0.86, cl); float ed = 1.0 - max(dot(m.n, V), 0.0); m.emi += bare * vec3(1.0, 0.96, 0.92) * (ed * ed * ed * ed * 0.20 * m.open * (1.0 - 0.6 * cl)); m.col *= mix(vec3(1.0), vec3(0.93, 0.83, 0.74), k * 0.5); m.wrap = 0.10 + 0.5 * vBake.z * (1.0 - 0.9 * cl); m.thin = vBake.z * uMore.y * (1.0 - cl); }
 ${CUT}
 `;
   // the inside of the skin, seen through an opening: a closed skin of its own, a finger's breadth further in
@@ -121,15 +121,15 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
   const below = (g, y) => { const R = g.userData.rows; let i = 0; while (i < R.length - 1 && R[i][1] > y + .03) i++; g.setDrawRange(3 * R[i][2], Infinity); }, above = (g, y) => { const R = g.userData.rows; let i = R.length; while (i > 1 && R[i - 1][0] < y - .03) i--; g.setDrawRange(0, i < R.length ? 3 * R[i][2] : Infinity); };
   const CLOTH = { value: new THREE.Color('#c9cbcd').convertSRGBToLinear() };
   for (const w of ['w', 'm']) {
-    const g = fig[w] = new THREE.Group(), share = { value: 1 }, turn = v4(), turnM = { value: new THREE.Matrix3() }, open = v4(), line = { value: 9 }, x = X[w], col = w === 'w' ? '#ece6dc' : '#e6e4df'; turn.value.y = 1;
+    const g = fig[w] = new THREE.Group(), share = { value: 1 }, turn = v4(), turnM = { value: new THREE.Matrix3() }, open = v4(), line = { value: 9 }, x = X[w], col = w === 'w' ? '#ece2d6' : '#e8dfd4'; turn.value.y = 1;
     for (const i of [0, 1]) MODELS.geo('shell', w + ['', '_lining'][i]).setAttribute('aStage', new THREE.BufferAttribute(MODELS.arr('shell', w + '_stage' + i), 4, true));
     const near = MODELS.geo('shell', w), hollow = MODELS.geo('shell', w + '_lining'), V = a => ({ value: new THREE.Vector3(...a) }), hm = x.move.head, am = x.move.arm, move = { value: new THREE.Vector2() }, M = { uEl: V(am.slice(0, 3)), uHinge: V(am.slice(3, 6)), uFore: V(am.slice(6, 9)), uHeadC: V(hm.slice(0, 3)), uHeadV: V(hm.slice(3, 6)), uHeadY: { value: new THREE.Vector2(hm[6], hm[7]) }, uMove: move }, U = { uTurn: turn, uTurnM: turnM, uOpen: open, uLine: line, ...M }, VS = '#ifdef attribute\n' + SWAY + '#endif\n';
-    const skin = FX.solid(set, { geo: near, col, rough: .62, thin: .35, wrap: .25, uv: true, near: 1, soft: true, part: share, uniforms: Object.assign({ uSheet: { value: MODELS.tex('shell', w) }, uCloth: { value: MODELS.tex('shell', w + '_cloth') }, uClothC: CLOTH }, U), head: HEAD + VS, fhead: 'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; ', move: KEYED + CUTAT, body: BODY });
+    const skin = FX.solid(set, { geo: near, col, rough: .62, thin: .35, wrap: .25, uv: true, near: 1, soft: true, part: share, grain: { tile: 2, scale: 62, bump: .34, col: .07, rough: .16 }, uniforms: Object.assign({ uSheet: { value: MODELS.tex('shell', w) }, uCloth: { value: MODELS.tex('shell', w + '_cloth') }, uClothC: CLOTH }, U), head: HEAD + VS, fhead: 'uniform sampler2D uSheet, uCloth; uniform mat3 uTurnM; uniform vec3 uClothC; ', move: KEYED + CUTAT, body: BODY });
     const lined = FX.solid(set, { geo: hollow, col: '#a8564c', rough: .6, wrap: .3, near: 1, soft: true, part: share, side: THREE.BackSide, uniforms: U, head: HEAD + VS, move: LINED, body: LINING });
     const mesh = new THREE.Mesh(near, skin), inner = new THREE.Mesh(hollow, lined); g.add(mesh); inner.visible = false; g.add(inner);
     // (each mesh's triangles lie in rows from the crown down; a mesh of its own over the same numbers, so that each draws only the rows on its side of the line)
     const part = (name, hid) => { const g0 = MODELS.geo('shell', w + name), q = new THREE.BufferGeometry(); if (hid !== undefined && !g0.attributes.aHid) g0.setAttribute('aHid', new THREE.BufferAttribute(MODELS.arr('shell', w + '_hid' + hid), 1, true)); for (const n in g0.attributes) q.setAttribute(n, g0.attributes[n]); q.setIndex(g0.index); q.userData = Object.assign({ rows: x.rows[name.slice(1)] }, g0.userData); q.boundingBox = g0.boundingBox; q.boundingSphere = g0.boundingSphere; return q; };
-    const G = { near: 1, part: share, uniforms: { uLine: line } }, back = part('_night'), dark = new THREE.Mesh(back, FX.solid(set, { ...G, geo: back, col: '#080e1a', rough: .95, wrap: .2, soft: true, side: THREE.BackSide, head: GLASSHEAD, move: DARK, body: DARKBODY })), forms = [dark]; dark.userData.form = -1; mesh.geometry = part(''); mesh.geometry.setAttribute('aStage', near.attributes.aStage);
+    const G = { near: 1, part: share, uniforms: { uLine: line } }, back = part('_night'), dark = new THREE.Mesh(back, FX.solid(set, { ...G, geo: back, col: '#080e1a', rough: .95, wrap: .2, soft: true, side: THREE.BackSide, head: GLASSHEAD, move: DARK, body: DARKBODY })), forms = [dark]; dark.userData.form = -1; mesh.geometry = part(''); mesh.geometry.setAttribute('aStage', near.attributes.aStage); mesh.geometry.setAttribute('aLift', new THREE.BufferAttribute(MODELS.arr('shell', w + '_lift'), 2, true));
     // (0: the figure one goes to; 1: the two at home, a third of the triangles)
     for (const [f, sk, bo, h] of [[0, '', '_bones', 0], [1, '_far', '_bones1', 2]]) {
       const a = part(sk, h), b = part(bo, h + 1), clear = new THREE.Mesh(a, FX.glass(set, { ...G, geo: a, col: '#cfe2f6', rough: .30, cover: .03, edge: .40, shine: .2, emi: [.46, .66, .92], head: CLEARHEAD, move: CLEAR, body: CLEARBODY })), bones = new THREE.Mesh(b, FX.glass(set, { ...G, geo: b, col: '#c3d6ea', rough: .5, cover: .05, edge: .62, shine: .12, emi: [.34, .46, .60], head: CLEARHEAD, move: CLEAR, body: CLEARBODY }));
@@ -161,7 +161,7 @@ float nkOval(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; float l = length(q)
         const gl = Math.max(0, Math.min(1, S[w + '_glass'] || 0)); u.line.value = gl > .001 ? u.top + .05 - gl * (u.top + .12) : 9; u.mesh.visible = gl < .999; const own = TRIP.view.who === w && L.lw < (u.near ? -.10 : -.16); u.near = own;
         below(u.mesh.geometry, u.line.value); for (const e of u.forms) { e.visible = gl > .001 && (e.userData.form < 0 || e.userData.form === (own ? 0 : 1)); if (e.visible) above(e.geometry, u.line.value); }
         let any = 0; OPS.forEach((o, i) => { const v = gl < .999 ? Math.max(0, Math.min(1, S[w + '_' + o] || 0)) : 0, W = u.walls[i], is = v > .004;   // (a figure all of glass is whole)
-          u.open.value.setComponent(i, is ? v : -1); W.visible = is; W.userData.at.value.x = v; any = Math.max(any, is ? v : 0); }); u.inner.visible = u.walls[0].visible; const hv = Math.max(0, Math.min(1, S[w + '_head'] || 0)), av = Math.max(0, Math.min(1, S[w + '_arm'] || 0)), e = x => x * x * (3 - 2 * x); u.plate.visible = hv > .004 && gl < .5; u.flesh.visible = av > .004 && gl < .5; u.vault.visible = u.walls[1].visible && gl < .5; u.move.value.set(e(Math.min(1, hv * 2)), e(av));
+          u.open.value.setComponent(i, is ? v + .012 * Math.max(0, (v - .97) / .03) : -1); W.visible = is; W.userData.at.value.x = v; any = Math.max(any, is ? v : 0); }); u.inner.visible = u.walls[0].visible; const hv = Math.max(0, Math.min(1, S[w + '_head'] || 0)), av = Math.max(0, Math.min(1, S[w + '_arm'] || 0)), e = x => x * x * (3 - 2 * x); u.plate.visible = hv > .004 && gl < .5; u.flesh.visible = av > .004 && gl < .5; u.vault.visible = u.walls[1].visible && gl < .5; u.move.value.set(e(Math.min(1, hv * 2)), e(av));
       }
     },
     cam: SETS.shell.cams,
