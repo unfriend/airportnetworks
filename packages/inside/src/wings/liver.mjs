@@ -1,0 +1,39 @@
+// The way into the liver: the levels of All the way in 3 (packages/dive3) from the liver's own skin down to the double helix, with that story's own light. Of its other levels (the Earth to the person)
+// only what these name is taken. A giver like this comes as a whole (program, gives; SPEC 9.3): what drives it is src/wings/liver.js, pasted at its end.
+import { slim, pick, names } from '../../../../tools/engine/slim.mjs';
+import { move } from '../../../dive3/src/tables.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+const LEVELS = ['liver', 'cells', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix', 'around'], MODULES = { places: 'PL', forms: 'FORMS', look: 'D3' };
+// what is changed as it is pasted: [file, its text, the text instead]
+const EDITS = [
+  // (the chain begins at the liver)
+  ['dive', "const DIVE_CHAIN = ['globe', 'region', 'city', 'park', 'picnic', 'body', 'liver',", "const DIVE_CHAIN = ['liver',"], ['dive', "const DIVE_REF = 'region';", "const DIVE_REF = 'liver';"], ['dive', '(i < 4 ? 0.5 : 0.3)', '0.3'],
+  // (the hole in the skin opens where the way from your eyes really goes through it)
+  ['cells', 'e = DIVE.xr ? this.EYE.xr : this.EYE.page, R', 'e = D3.u.uSeat.value.toArray(), R'],
+  ['around', 'for (const m of GL.sets.nucleus.mats)', 'for (const m of DIVE.sets.nucleus.mats)'],
+  // (no evening sky stands over an opened belly here: the dark of the body from the start)
+  ['look', 'HELD = .2, WINDOW = [-1.43, -1.53, .95, -1.6, -1.8]', 'HELD = 0, WINDOW = [-1.43, -1.53, 0, -1.6, -1.8]'],
+  // (the number format by hand, as that story's own build has it)
+  ['dive/facts', "const fmt = n => Math.round(n).toLocaleString('en-GB');", "const fmt = n => String(Math.round(n)).replace(/\\B(?=(?:\\d{3})+$)/g, ',');"],
+];
+export default {
+  organ: 'liver', giver: 'dive3', light: 'own', gives: 'LIVER',
+  // (names the build takes for free ones: each is a loop's own, with an if and an else after it; require stands behind a test for node)
+  allow: ['x', 'g', 'r', 'p', 'require'],
+  data: ['places', 'organs', 'tissue', 'cells', 'cell', 'nucleus', 'dna', 'around'],
+  // where each level is wanted: lw
+  widths: { liver: { lw: [-1.25, -1.35, -2.6, -2.8] }, lobule: { lw: [-1.7, -1.8, -5.3, -5.6] }, cell: { lw: [-3.6, -3.8, -6.3, -6.6] }, nucleus: { lw: [-4.3, -4.5, -7.6, -7.9] }, chromatin: { lw: [-6.2, -6.5, -12, -12] }, helix: { lw: [-7.1, -7.4, -12, -12] }, around: { lw: [-5.6, -5.8, -12, -12] } },
+  program({ root, read }) {
+    const used = new Set(), text = f => EDITS.filter(e => e[0] === f).reduce((s, e) => { used.add(e); if (s.split(e[1]).length !== 2) throw Error(`packages/dive3 no longer has this line once, in ${f}: ${e[1]}`); return s.replace(e[1], () => e[2]); }, read(f));
+    const code = t => slim(t.replace(/^\/\/(?:#|@@).*$/gm, '')), scope = (n, t) => `const ${MODULES[n]} = (function () {\n${t.trimEnd()}\nreturn ${MODULES[n]};\n})();\n`;
+    const places = move(read('places-data'), 'places').program, mods = Object.keys(MODULES).map(n => scope(n, (n === 'places' ? places + '\n' : '') + text(n))), sets = LEVELS.map(text), glue = read('wing:liver');
+    // (of the rest what is named: the places' numbers, the chain, a few helpers of the opened body)
+    const all = [...mods, ...sets, glue], want = new Set(all.flatMap(t => [...names(t)])), some = (t, w) => pick(t, w).text;
+    const body = ['body', 'inner', 'scale'].map(f => text(f).replace(/^SETS\.\w+ = function[\s\S]*?^\};\n/gm, '')).join('\n\n'), help = some(body, want); for (const n of names(help)) want.add(n);
+    const dive = some(text('dive'), want); for (const n of names(dive)) want.add(n); const facts = some(text('dive/facts'), want);
+    for (const e of EDITS) if (!used.has(e)) throw Error(`liver.mjs: an edit of ${e[0]}, which is not read`);
+    const licence = path.join(root, 'packages', 'dive3', 'LICENSE-cloud-forest.txt'); if (!fs.existsSync(licence)) throw Error('dive3\'s licence note is gone');
+    return `// The light follows methods of Cloud Forest by Robin Witzner (MIT), written anew: LICENSE-cloud-forest.txt in packages/dive3\nconst SETS = {};\n` + code([facts, dive.replace(/^/, ''), ...mods, help, ...sets, glue].join('\n\n'));
+  },
+};

@@ -1,0 +1,94 @@
+// The meadow the hall stands on, for the wing `vienna` (src/wings/): one picture, 212 m wide, from the lawn behind the house to the giant wheel in All the way in 3 (packages/dive3), laid over that story's own three
+// pictures of the park's ground. Its colour is dive3's lawn (its models' park-ground.mjs, our own work), without the path that ran where the house stands now and the litter under the two
+// trees that had to go; new: the gravel along the walls, the slabs before the door, the paths to them. Its alpha is dive3's still evening sun (due west, 22 degrees up): the shadow of every
+// tree that is left, each its own leaves', and of the house. All of it our own; the trees' places farther off are Vienna's ("Datenquelle: Stadt Wien - data.wien.gv.at", CC BY 4.0).
+// And a finer picture of the park south-west of it, where a headset's seat hangs on the way down.
+//   node tools/forms/run.mjs packages/inside/src/models/meadow.mjs      -> packages/inside/data/meadow.bin
+import { clamp, mix, mix3, smooth, noise3, fbm, mul } from '../../../../tools/forms/math.mjs';
+import { mesh } from '../../../../tools/forms/mesh.mjs';
+import { D3_SUN } from '../../../dive3/src/models/park-sun.mjs';
+import { ground, Shade, high } from '../../../dive3/src/models/park-ground.mjs';
+import { coded } from '../../../dive3/src/models/park-meadow.mjs';
+import { cloverAt } from '../../../dive3/src/models/park-ground.mjs';
+import { trees, shrubs, outside, SOLO, WHEEL, WIDE } from '../../../dive3/src/models/park-place.mjs';
+import { tree, plan, LEVELS } from '../../../dive3/src/models/park-tree.mjs';
+import { wheel } from '../../../dive3/src/models/park-wheel.mjs';
+import { houses } from '../../../dive3/src/models/park-fair.mjs';
+
+export const WIDTH = 212, E0 = -78, N1 = 134, N = 1280;   // (metres east of the spot at its left, north at its top; the shader has them too: src/wings/bundle.mjs)
+const HALF = 136;
+// ---- the hall's frame: x right, z towards you, looking to bearing 47; the house's outside (hall-place.py), a clearing round it
+const B = 47 * Math.PI / 180, c = Math.cos(B), s = Math.sin(B), toHall = (e, n) => [e * c - n * s, -(e * s + n * c)], toPark = (x, z) => [x * c - z * s, -x * s - z * c];
+export const HOUSE = [-16.4, 16.4, -16.4, 18.4], ROOF = 7.72, CLEAR = 20;
+const box = (x, z, [a, b, d, f] = HOUSE) => { const u = Math.max(a - x, x - b), v = Math.max(d - z, z - f); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
+export const gone = t => box(...toHall(t.e, t.n)) < CLEAR;
+const n3 = noise3(47), f = (x, z, l, o = 2, q = 0) => fbm(n3, x / l + q, z / l, .61 + q, o), T = smooth;
+// ---- ways: from the slabs before the door to dive3's worn paths, west and east; and from the glass front to the giant wheel (as the hall's own windows have it, hall-park.py meadow())
+const line = P => { const L = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 10; k++) { const t = k / 10, q = j => P[clamp(i + j, 0, P.length - 1)]; L.push([0, 1].map(m => .5 * (2 * q(0)[m] + (q(1)[m] - q(-1)[m]) * t + (2 * q(-1)[m] - 5 * q(0)[m] + 4 * q(1)[m] - q(2)[m]) * t * t + (3 * q(0)[m] - q(-1)[m] - 3 * q(1)[m] + q(2)[m]) * t * t * t))); } L.push(P[P.length - 1]); return L; };
+const WAYS = [line([[-1, 21.6], [-9, 23.6], [-17, 27.6], [-25, 29.6], [-38, 32], [-47, 41]]), line([[1, 21.8], [10, 24.6], [20.5, 24], [29, 15], [35, 3], [43, -9], [57.4, -17.6], [76, -26]])];
+const off = (x, z, L) => { let d = 99, w = 0; for (let i = 0; i < L.length - 1; i++) { const [a, b] = [L[i], L[i + 1]], u = b[0] - a[0], v = b[1] - a[1], t = clamp(((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v)), q = Math.hypot(x - a[0] - t * u, z - a[1] - t * v); if (q < d) { d = q; w = (i + t) / (L.length - 1); } } return [d, w]; };
+const front = (x, z) => { if (z > -16) return 99; const k = clamp(-(z + 16) / 112, 0, 1.2); return Math.abs(x - (1.5 - 17 * k - 11 * Math.sin(k * 3.3) * (1 - k * .4))) * .93; };
+// dive3's path as it ran through where the house stands: taken out, the lawn from beside it in its place
+const OLD = line([[-62, 6], [-38, -3], [-17, -6.4], [3, -8.2], [22, -13], [52, -30], [96, -46]]);
+const GRAVEL = [.330, .284, .212], PEBBLE = [.262, .240, .206], SLAB = [.360, .342, .300];
+function lawn(e, n) {   // (dive3's ground, healed)
+  let g = ground(e, n, .5); const [d, w] = off(e, n, OLD), k = T(4.4, 2.2, d + 1.2 * f(e, n, 2.6)) * T(.13, .20, w); if (k > 0) g = mix3(g, ground(e + 5.5, n + 13, .5), k);
+  const q = T(13, 7, Math.hypot(e - SOLO[0], n - SOLO[1]) + 2 * f(e, n, 3)); if (q > 0) g = mix3(g, ground(e - 19, n + 9, .5), q); return g;
+}
+function paint(e, n) {   // [red, green, blue], and how much of the turf's own light and shade there is
+  const [x, z] = toHall(e, n), d = box(x, z), a = f(x, z, 5.5), b = f(x, z, .8, 2, 3), r = f(x, z, .33, 1, 7); let g = lawn(e, n);
+  // mown round the house, shorter and evener than the meadow; the edge of the mowing wanders
+  const mown = T(15, 6, d + 3 * f(x, z, 14)); g = mix3(g, mul([.112, .186, .044], 1 + .16 * a + .10 * b), .55 * mown);
+  // the ways: gravel, trodden pale in the middle, grass creeping in at the rim
+  const lay = (w, half, col, soft = .22) => { const k = T(half + soft, half - soft, w + .26 * a * soft * 4 + .10 * b); if (w < half + 2.6) g = mix3(g, [.196, .188, .086], .30 * T(half + 2.2, half, w + .6 * a)); if (k > 0) g = mix3(g, mul(col, (1 + .10 * a + .10 * b + .14 * r) * (1 + .07 * T(half, 0, w))), k); };
+  WAYS.forEach((L, i) => { const [w, t] = off(x, z, L), far = T(i ? .62 : .60, i ? .94 : .92, t); lay(w + .55 * far * (f(x, z, 1.5) + .3), mix(1.15, .55, far), mix3(GRAVEL, [.226, .192, .130], far), mix(.13, .4, far)); }); lay(front(x, z), 1.15, GRAVEL, .14);
+  // slabs before the door, their joints; a strip of pebbles along the walls, a thin steel edge to the lawn
+  if (box(x, z, [-4, 4, 18.4, 23.2]) < 0) { const u = (x + 4) % 1.6, v = (z - 18.4) % 1.2, j = Math.min(u, 1.6 - u, v, 1.2 - v), q = n3(Math.floor((x + 4) / 1.6), Math.floor((z - 18.4) / 1.2), .5); g = mul(SLAB, (1 + .07 * q + .04 * b) * (j < .05 ? .72 : 1)); }
+  else if (d > -1 && d < .95) g = mul(PEBBLE, (1 + .20 * r + .12 * b) * (d > .84 ? .5 : 1));
+  return g;
+}
+// ---- the light: every tree that is left throws its own leaves' shadow (as dive3's park.mjs, sunOn), and the house
+const AS = { a: ['a', 1, 0], b: ['b', 1, 0], c: ['c', 1, 0], d: ['d', 1, 0], e: ['d', WIDE.e / WIDE.d, .5], f: ['c', WIDE.f / WIDE.c, .9] }, KINDS = { a: ['chestnut', 21], b: ['lime', 8], c: ['poplar', 4], d: ['pine', 6] };
+function sun(k) {
+  const S = new Shade(HALF, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t1); const near = (e, n, h) => e + 2.6 * h > -HALF && e < HALF + 9 && Math.abs(n) < HALF + 9;
+  for (const t of trees()) { if (t.over || (t.deep || 0) > 60 || gone(t) || !near(t.e, t.n, 24 * t.s)) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(t.e, t.n, .34 * t.wide, .42); }
+  const bush = tree(plan('shrub', 3), LEVELS.bush); for (const t of shrubs()) if (near(t.e, t.n, 3)) { S.cast(bush, t); S.under(t.e, t.n, 1.8 * t.s, .5); }
+  { const b = 215 * Math.PI / 180; S.cast(wheel(0), { e: WHEEL[0], n: WHEEL[1], yaw: -b }); S.under(WHEEL[0], WHEEL[1], 7, .4); } S.soft(1);
+  // (in a wood's shade the coins of sun between the leaves, as dive3 has them)
+  const c3 = noise3(515), m = 2 * HALF / k; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const o = y * k + x, t = S.T[o]; if (t > .75) continue; const e = (x + .5) * m - HALF, n = HALF - (y + .5) * m; if (outside(e, n) > 6) continue; S.T[o] = t + (.86 - t) * T(.20, .40, .62 * c3(e / .62, n / .40, 3.3) + .38 * c3(e / 1.5, n / 1.1, 8.1) + .30 * c3(e / 5.2, n / 4.1, 1.7)); }
+  // the house, a box to the top of its rim
+  const [x0, x1, z0, z1] = HOUSE, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(p => toPark(...p)), pos = []; for (const y of [0, ROOF]) for (const [e, n] of C) pos.push(e, y, -n);
+  const idx = [4, 5, 6, 4, 6, 7]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, 4 + j, i, 4 + j, 4 + i); } S.cast(mesh(pos, idx), { e: 0, n: 0, s: 1 }); S.soft(1); return S;
+}
+// the same light on another square of the park, about c
+export const WEST = { e: -640, n: 130, w: 800 };
+function sunOver([ce, cn], half, k) {
+  const S = new Shade(half, k), P = {}; for (const q in KINDS) P[q] = tree(plan(...KINDS[q]), LEVELS.t2 || LEVELS.t1);
+  for (const t of trees()) { const e = t.e - ce, n = t.n - cn, h = 24 * t.s; if (e + 2.6 * h < -half || e > half + 9 || Math.abs(n) > half + 9 || !AS[t.kind]) continue; const [as, w, up] = AS[t.kind]; S.cast(P[as], { ...t, e, n, s: t.s * w, tall: (1 + t.tall) * (1 + up) - 1 }); S.under(e, n, .34 * t.wide, .42); }
+  S.cast(houses().mesh, { e: -ce, n: -cn, s: 1 }); S.soft(1); return S;
+}
+export default {
+  file: 'meadow', unit: 1, uses: [], sun: D3_SUN,
+  models: {
+    'park.hall': { closed: false, build(F) {
+      const S = sun(1700), P = F.image(N, N, (u, v) => {
+        const e = E0 + WIDTH * u, n = N1 - WIDTH * v, t = .041, g = [0, 0, 0]; let q = 0, a = 0;
+        { const p = paint(e, n); for (let j = 0; j < 3; j++) g[j] = p[j]; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e + i * t, n + j * t); q += w[0] / 4; a += w[1] / 4; }
+        // the sky a wall takes from the ground at its foot, half of it at the wall
+        const d = Math.max(0, box(...toHall(e, n))), o = 1 - .46 * Math.exp(-d / 2.6), h = high(e, n) - high(e - .7, n), l = a * o * (1 + .30 * Math.max(0, h) + .45 * Math.min(0, h)), green = d > 1 && g[1] > 1.2 * g[0];
+        return (green ? coded(g, cloverAt(e, n)) : g).map(v => v * l).concat(q);
+      });
+      P.repeat = false; return { maps: { 'park.hall': { col: P, q: .78 } } };
+    } },
+    // the park west and south of the meadow, 800 m of it: somebody in a headset hangs over it, 300 m up, and dive3's picture of the whole park has two metres a texel there. The ground alone, without
+    // the crowns that picture has painted on it (they stand up in the round by then), and every tree's own shadow
+    'park.west': { closed: false, build(F) {
+      const c = [WEST.e + WEST.w / 2, WEST.n - WEST.w / 2], S = sunOver(c, WEST.w / 2 + 6, 2700), M = 1024, P = F.image(M, M, (u, v) => {
+        const e = WEST.e + WEST.w * u, n = WEST.n - WEST.w * v, t = .2, g = [0, 0, 0]; let q = 0, a = 0;
+        for (const [i, j] of [[-1, -1], [1, 1]]) { const p = ground(e + i * t, n + j * t, .7); for (let k = 0; k < 3; k++) g[k] += p[k] / 2; } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const w = S.at(e - c[0] + i * t, n - c[1] + j * t); q += w[0] / 4; a += w[1] / 4; }
+        return g.map(v => v * a).concat(q);
+      });
+      P.repeat = false; return { maps: { 'park.west': { col: P, q: .72 } } };
+    } },
+  },
+};
