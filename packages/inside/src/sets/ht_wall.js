@@ -33,12 +33,13 @@ SETS.ht_wall = function (K) {
     vec2 o = vec2(off * 2.0, (fract(u.y / 2.1 + sd) - 0.5) * 2.1 + 0.5 * (a.a - 0.5)); float hole = length(o * vec2(1.0, 0.8)), pit = 1.0 - smoothstep(0.085, 0.150, hole), brim = smoothstep(0.10, 0.17, hole) * (1.0 - smoothstep(0.17, 0.34, hole)), in_ = exp2(-off * off * 90.0);
     vec3 c9 = mix(vec3(0.150, 0.024, 0.021), vec3(0.285, 0.070, 0.056), 0.55 * a.a + 0.45 * f.b) * vX.x * (1.0 - 0.32 * in_) + vec3(0.07, 0.030, 0.024) * brim; c = mix(c, mix(c9, c, 0.14), uClose); c = mix(c, vec3(0.030, 0.006, 0.008), pit * uClose);
     float flat9 = smoothstep(0.10, 0.45, dot(N, V)); n = mix(n, N + flat9 * (vec3(0.55 * off * 2.0 * in_ * 2.4, 0.0, 0.0) + vec3(o / max(hole, 0.02), 0.0) * (0.45 * brim) + vec3(f.rg - 0.5, 0.0) * 1.1), uClose); }     // (flat9: along its rim the light would sparkle on them)
+    n = mix(n, N, (1.0 - smoothstep(0.10, 0.45, dot(N, V))) * min(uClose * 4.0, 1.0));
   ` + LIT); }
   // (the giver's skin with a hole counts its own share of a pixel, `cov`, before the melt's: the two are one number here)
   root.traverse(m => { const s = m.material; if (s && s.fragmentShader && /float cov = 1\.0; vec3 tk/.test(s.fragmentShader)) s.fragmentShader = s.fragmentShader.replace('float cov = uMelt * uPart;', 'cov *= uMelt * uPart;'); });
   set.update = (S, t) => {
     if (!L.put(S)) return; const lw = L.lw, sm = FLESH.smooth, net = sm((-3.5 - lw) / .5); uPress.value.set(sm((-1.5 - lw) / .5), sm((-2.7 - lw) / .4), 1.7 + .7 * net, 2.8 + 1.0 * net); uRim.value.set(uPress.value.x, sm((-2.55 - lw) / .5), 1.0, 2.1); { const f = sm((-4.05 - lw) / .5); uClose.value = sm((-4.2 - lw) / .6); uSheet.value.set(uPress.value.x, uPress.value.y, uPress.value.z * (1 - f) - 2 * f, uPress.value.w * (1 - f) - f); }
-    const cl = clamp(Math.log(1e-3 / L.w / K0) / BIG, 0, 1); S0.heart_cells = inv(cl); H.curves(B, t, 62); was(S0, t); if (hairs) hairs.visible = hairs.visible && lw > -4.05; if (sheet) sheet.visible = sheet.visible && lw > -4.55;     // (the hairs between the cells, and the wall behind them: gone into the dusk, close by)
+    const cl = clamp(Math.log(1e-3 / L.w / K0) / BIG, 0, 1); S0.heart_cells = inv(cl); H.curves(B, t, 62); was(S0, t); set.mood = lw < -4.1 ? HT.cave : HT.mood; if (hairs) hairs.visible = hairs.visible && lw > -4.05; if (sheet) sheet.visible = sheet.visible && lw > -4.55;     // (the hairs between the cells, and the wall behind them: gone into the dusk, close by)
     // while we are far off the wall goes with the beat; close to it we go with it (as the giver's own zoom does)
     const f = 1 - FLESH.smooth(cl / .5); go(w, FP, G.at); at.copy(w).sub(FP).multiplyScalar(f).applyQuaternion(qh); at.z -= PIT.deep;
     if (tis.visible) {   // (close by, every cell draws together about the place where the fall ends, as what lies within our own does: HT.beat)
