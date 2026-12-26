@@ -3,7 +3,7 @@
 // skins face and how far they stand out. One net of corners before you carries the two plates that fit the width; so the wall costs the same at every size, and where one plate passes into
 // the next there is nothing to see: the finer one was set into the coarser.
 SETS.br_block = function (K) {
-  const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_block'), L = BR.level(set, SETS.br_block.world), F = BR.hi ? 'br_wall' : 'br_wall_s', M = MODELS.meta(F), P = M.plates, N = P.length, D = Math.PI / 180, s = Math.sin(M.pitch * D), c = Math.cos(M.pitch * D);
+  const { THREE } = K, smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, set = K.newSet('br_block'), L = TRIP.level(set, SETS.br_block.world), F = BR.hi ? 'br_wall' : 'br_wall_s', M = MODELS.meta(F), P = M.plates, N = P.length, D = Math.PI / 180, s = Math.sin(M.pitch * D), c = Math.cos(M.pitch * D);
   FX.of(set).gain(1, 1, .9);
   const tex = (k, n) => { const t = MODELS.tex(F, k + P[n].k); t.anisotropy = 8; return t; }, C = P.map((p, i) => tex('c', i)), H = P.map((p, i) => tex('n', i));
   // the net: finer in the middle, as wide as an eye in a headset sees

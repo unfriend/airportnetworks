@@ -23,7 +23,7 @@ const fit = (() => { const o = fitOf(); for (const w of ['w', 'm']) o[w] = { x: 
 // the ways into the organs, a file each (ways/<organ>.js: SPEC.md, section 9), in the order the board lists them
 const WAY_ORDER = ['brain', 'nose', 'heart', 'liver', 'muscle'], ways = fs.readdirSync(path.join(here, 'ways')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort((a, b) => (WAY_ORDER.indexOf(a) + 99) % 99 - (WAY_ORDER.indexOf(b) + 99) % 99);
 // the sets, in the order the story shows them (tools/engine/SPEC.md, "One list of sets"): first the files that are not sets (the script's marks, the numbers, the tree of ways and the hand, the world, the light), then the sets
-const SETS = ['way', 'data', fit, 'tree', ...ways.map(k => ({ text: fs.readFileSync(path.join(here, 'ways', k + '.js'), 'utf8') })), 'hand', 'world', 'look', 'trip', 'hall', 'shell', 'organs', 'br', 'br_block', 'br_cell'];
+const SETS = ['way', 'data', fit, 'tree', ...ways.map(k => ({ text: fs.readFileSync(path.join(here, 'ways', k + '.js'), 'utf8') })), 'hand', 'world', 'look', 'trip', 'hall', 'shell', 'organs'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
 while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
@@ -32,5 +32,8 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   root = up;
 }
 const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
+// the wings, each a program of its own in wings/ (wings.mjs), and what the story knows of them before it fetches one
+const { wingsOf, writeWings } = await import('./wings.mjs'), WINGS = await wingsOf({ here, root }), look = args.includes('--check'); SETS.splice(SETS.indexOf('trip'), 0, { text: WINGS.table }, 'wings');
+if (!args.some(a => ['--full', '--sets', '--uses', '--where'].includes(a))) { const bad = writeWings(here, WINGS, look); if (look && bad.length) fail(`out of date: ${bad.join(' ')} (node packages/inside/src/build.mjs)`); }
 // (slim: no comments in main.js; slices: each set built a short piece at a time while the loading card stands)
 build({ src: here, sets: SETS, args, slim: true, slices: true });

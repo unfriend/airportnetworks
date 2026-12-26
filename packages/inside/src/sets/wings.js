@@ -1,0 +1,101 @@
+// The wings as the story runs: each organ's own program (packages/inside/wings/<name>.js, written by src/wings.mjs), fetched when the view goes to that organ, built and sent to the card a little each
+// frame beside the running picture, and let go again when others need the room. A file of helpers, not a set.
+//   WINGS.step(dt)          each frame (engine/e4_explore.js): the work of those on their way
+//   WINGS.gate(rail, lw)    the narrowest the view may go on this rail just now: never past a level that is not there (sets/hand.js)
+//   WINGS.drive(S, V)       each frame before the sets are laid: tells each wing where the view stands in its branch, and what of it shows
+//   WINGS.busy(end, lw)     what is still missing of what shows at that place: 0 nothing, else how much of it is there, .01 to .99;   WINGS.fail  an organ whose wing could not be had
+// A wing's set is GL.sets['<wing>:<set>'], in SET_ORDER as if it were ours. How a wing is described: src/SPEC.md, section 9.3; WING_LIST: src/build.mjs.
+const WINGS = (() => {
+  const on = new Map(), PLACE = {}, S0 = {}, BIG = { page: 420, xr: 200 }; for (const n in WING_LIST) if (WING_LIST[n].organ) PLACE[WING_LIST[n].organ] = n;
+  let give = null, work = null, turn = 0, heard = false;
+  // what of the shell a wing may use, name by name (src/wings.mjs, HOSTS), and all that its program is handed (GIVES)
+  const shell = { pkgUrl: (k, f) => HOST.pkgUrl(k, f), get session() { return HOST.session; }, get bench() { return HOST.bench; } };
+  const gives = () => give || (give = { K, FX, FXK, THREE, HOST: shell, GL, XR, APP, KEY, T, TEXT, FITS, ROOT, VIEW: TRIP.view, TURN, late, late8, inSlices, bitsOf, inTurn, LENS, LOOK, D2R, clamp, smooth, makeKit, tagsOf });
+  // a wing: what is known of it, what has come of it (make: its program; W: that program's own things; at: how far each set has got), and when it was last wanted
+  const wing = n => { let w = on.get(n); if (!w) on.set(n, w = { name: n, D: WING_LIST[n], make: null, W: null, up: {}, used: 0, mb: 0, t: 0, asked: 0, fail: '', parts: Object.keys(WING_LIST[n].sets) }); return w; };
+  function fetchIt(w) {
+    if (w.asked) return; w.asked = 1; if (!heard) { heard = true; document.addEventListener('inside-wing', e => { const w = on.get(e.detail.name); if (w) w.make = e.detail.make; }); }
+    const s = document.createElement('script'); s.src = HOST.pkgUrl(KEY, `wings/${w.name}.js`); s.onload = () => { s.remove(); if (!w.make) w.fail = 'it said nothing'; }; s.onerror = () => { s.remove(); w.asked = 0; w.fail = 'it could not be fetched'; }; document.head.appendChild(s);
+  }
+  const wants = (w, fork) => w.parts.filter(k => !w.D.sets[k].fork || w.D.sets[k].fork === fork);
+  // a set made, hung, sent and drawn once unseen, a turn at a time
+  function* setUp(w, k) {
+    const W = w.W, id = w.name + ':' + k, d = W.SETS[k], ms = () => Math.max(1, TURN.end - performance.now());
+    while (d.prep && !d.prep(ms())) yield LOAD_WAIT;
+    const g = d.bits ? d.bits(K) : null; let s; if (g) { let r; while (!(r = g.next()).done) yield true; s = r.value; } else s = d(K);
+    s.group.visible = false; if (s.params) for (const p in s.params) if (W.S[k][p] === undefined) W.S[k][p] = s.params[p]; if (W.made) W.made(k, s);
+    const up = s.update, X = W.S[k]; s.update = (S, t, dt) => up.call(s, X, t, dt); s.setAlpha(0); s.wing = w.name; GL.world.add(s.group); yield LOAD_REST;
+    sendFind(s.group); yield* sendAll(); yield LOAD_REST;
+    GL.sets[id] = s; SET_ORDER.push(id); wingLabels(id, s, X); w.up[k] = s; w.mb += weigh(s.group);
+  }
+  // everything of it to the card, and each program's first drawing where nobody sees it, one a frame (the load's own sendFirst draws nothing ahead on a page; here the picture is running)
+  function* sendAll() {
+    while (SEND.ask.length) { yield* sendSome(); yield LOAD_REST; } while (SEND.q.length) yield LOAD_REST; const seen = new Set(), t0 = performance.now();
+    while (SEND.draw.length) {
+      let i = SEND.draw.findIndex(p => sendReady(p.m)); if (i < 0) { if (performance.now() - t0 < 12000) { yield LOAD_WAIT; continue; } i = 0; }
+      const { o, m } = SEND.draw.splice(i, 1)[0], g = o.geometry, q = CARD.prog(GL.renderer, m); if (q && seen.has(q)) continue; if (q) seen.add(q); if (q && q.getUniforms) { sendPlaces(q); yield LOAD_REST; } if (BODY.test) continue;
+      const st = o.isPoints ? new THREE.Points(g, m) : o.isLineSegments ? new THREE.LineSegments(g, m) : o.isLine ? new THREE.Line(g, m) : new THREE.Mesh(g, m), a = g.drawRange.start, b = g.drawRange.count, c = g.instanceCount; st.frustumCulled = false; if (o.onBeforeRender) st.onBeforeRender = o.onBeforeRender; if (g.isInstancedBufferGeometry) g.instanceCount = 1; g.setDrawRange(0, 96);
+      try { sendDraw(st); } catch (e) { console.warn(KEY + ': not drawn ahead', e); } finally { g.setDrawRange(a, b); if (g.isInstancedBufferGeometry) g.instanceCount = c; } yield LOAD_REST;
+    }
+  }
+  // what a set holds of the card, in megabytes, about
+  function weigh(root) { let b = 0; const seen = new Set(), one = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); const im = Array.isArray(t.image) ? t.image[0] : t.image; if (im) b += (im.width || 1) * (im.height || 1) * (im.depth || 1) * (t.format === THREE.RedFormat ? 1 : 4) * 1.33; } }; root.traverse(o => { const g = o.geometry; if (g && !seen.has(g)) { seen.add(g); for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (!seen.has(a)) { seen.add(a); b += a.array.byteLength; } } if (g.index) b += g.index.array.byteLength; } for (const m of [].concat(o.material || [])) { one(m.map); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } }); return b / 1e6; }
+  function* bring(w) {
+    while (!w.make) { fetchIt(w); if (w.fail) return; yield LOAD_WAIT; }
+    if (!w.W) { yield LOAD_REST; w.W = w.make(gives()); if (w.W.models) { w.W.models.sender = sendNow; w.W.models.asker = askNow; w.W.models.lazyFX(true); w.W.models.open(w.D.files); } yield LOAD_REST; }
+    for (;;) { const k = next(w); if (!k) return; yield* setUp(w, k); }
+  }
+  // of what the view will need, first what shows where it stands or is about to be, then the wider before the narrower
+  let want = { name: '', fork: '', lw: 0 };
+  function next(w) { let best = null, least = 1e9; for (const k of wants(w, w.name === want.name ? want.fork : '')) { if (w.up[k]) continue; const l = w.D.sets[k].lw, v = (want.lw < l[0] && want.lw > l[3] ? 0 : 100) - l[0]; if (v < least) { least = v; best = k; } } return best; }
+  function drop(w) {
+    const keep = new Set(), all = new Set(), eat = (root, into) => root.traverse(o => { if (o.geometry) into.add(o.geometry); for (const m of [].concat(o.material || [])) { into.add(m); if (m.map) into.add(m.map); for (const k in m.uniforms || {}) { const v = m.uniforms[k].value; if (v && v.isTexture) into.add(v); } } }), ids = w.parts.map(k => w.name + ':' + k);
+    for (const k of w.parts) if (w.up[k]) eat(w.up[k].group, all); for (const id of ids) { const s = GL.sets[id], i = SET_ORDER.indexOf(id); if (i >= 0) SET_ORDER.splice(i, 1); if (s) GL.world.remove(s.group); delete GL.sets[id]; } wingLabels(w.name); eat(GL.scene, keep);
+    for (const x of all) if (!keep.has(x)) { x.dispose(); SEND.seen.delete(x); } if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); w.W = null; w.up = {}; w.mb = 0; w.fail = '';
+  }
+  const API = {
+    on, PLACE, get work() { return work; },
+    // who is wanted: the organ the view goes to, or stands in
+    ask(organ, fork, lw) { const n = PLACE[organ] || ''; want.name = n; want.fork = fork; want.lw = lw; if (n) wing(n).used = performance.now(); },
+    step(dt, xr, waits) {
+      const t0 = performance.now(), ms = xr ? (waits ? 4 : 2) : waits ? 14 : 6; for (const w of on.values()) if (w.W) w.t += dt;
+      if (work && !work.w.W && work.w.name !== want.name) work = null;
+      if (!work && want.name) { const w = wing(want.name); if (!w.fail && (!w.W || next(w))) { work = bring(w); work.w = w; } }
+      if (!work) { let mb = 0, old = null; for (const w of on.values()) if (w.W) { mb += w.mb; if (w.name !== want.name && (!old || w.used < old.used)) old = w; } if (old && mb > BIG[xr ? 'xr' : 'page']) drop(old); return; }
+      // (something to the card first; then a piece of work, as long as the turn lasts)
+      const was = PACE.ms; PACE.ms = ms; TURN.end = t0 + ms; try {
+        if (SEND.q.length) sendTurn(waits ? 2e6 : 1e6); let r; do { r = work.next(); } while (!r.done && r.value === true && performance.now() < TURN.end); if (r.done) work = null;
+      } catch (e) { console.error(e); work.w.fail = String(e.message || e); work = null; } finally { TURN.end = Infinity; PACE.ms = was; }
+      const d = performance.now() - t0; if (d > API.worst) API.worst = d; if (API.log) API.log.push(d);
+    },
+    worst: 0, log: null,
+    ready(organ, fork) { const n = PLACE[organ]; if (!n) return true; const w = on.get(n); return !!(w && w.W && wants(w, fork).every(k => w.up[k])); },
+    gate(r, lw) { const n = PLACE[r.organ]; if (!n) return lw; const w = wing(n); let g = lw; for (const k of wants(w, r.fork)) if (!w.up[k]) g = Math.max(g, w.D.sets[k].lw[0]); return g; },
+    busy(end, lw) { const [, o, f] = end.split('.'), n = PLACE[o]; if (!n) return 0; const w = wing(n), L = wants(w, f || '').filter(k => lw < w.D.sets[k].lw[0] && lw > w.D.sets[k].lw[3]), up = L.filter(k => w.up[k]).length; return up === L.length ? 0 : Math.max(.01, Math.min(.99, (up + .5 * PACE.part) / L.length)); },
+    failed(organ) { const w = on.get(PLACE[organ]); return w ? w.fail : ''; }, again(organ) { const w = on.get(PLACE[organ]); if (w) { w.fail = ''; w.asked = w.make ? 1 : 0; } },
+    drive(S, V, dt) {
+      for (const w of on.values()) {
+        if (!w.W) continue; const d = w.D; let any = false; if (V.organ === d.organ) w.who = V.who; for (const k in w.up) { S[w.name + ':' + k + '_a'] = 0; const l = d.sets[k].lw; if (V.lw < l[0] && V.lw > l[3]) any = true; }
+        if (!any || !w.who) continue; const M = mountOf(w.who, d.organ, w.M || (w.M = { at: [0, 0, 0], q: [0, 0, 0, 1], k: 1 })), O = TRIP.own, q = w.V || (w.V = { f: [0, 0, 0], q: [0, 0, 0, 1], lw: 0, t: 0, dt: 0, netOn: 0 });
+        // (the view in the branch's own frame: metres from its SITE. On the way to another organ what is left behind goes on standing there, as long as it is near)
+        for (let c = 0; c < 3; c++) _d[c] = (O.f[c] - M.at[c]) / M.k; if (V.organ !== d.organ && Math.hypot(_d[0], _d[1], _d[2]) > 5 * Math.pow(10, O.lw)) continue; wayPath.back(M.q, _d, q.f); const [ax, ay, az, aw] = O.q, [bx, by, bz, bw] = M.q; q.q[0] = aw * bx + ax * bw + ay * bz - az * by; q.q[1] = aw * by - ax * bz + ay * bw + az * bx; q.q[2] = aw * bz + ax * by - ay * bx + az * bw; q.q[3] = aw * bw - ax * bx - ay * by - az * bz;
+        q.lw = O.lw - Math.log10(M.k); q.who = w.who; q.organ = d.organ; q.fork = V.organ === d.organ ? V.fork : ''; q.look = V.look; q.net = V.net; q.netOn = V.netOn; q.xr = V.xr; q.end = V.end; q.t = w.t; q.dt = dt; w.W.drive(q); for (const k in w.up) S[w.name + ':' + k + '_a'] = w.W.on[k];
+      }
+    },
+    dispose() { for (const w of on.values()) if (w.W) { if (w.W.models) w.W.models.dispose(); if (w.W.dispose) w.W.dispose(); } on.clear(); work = null; },
+  }, _d = [0, 0, 0];
+  return API;
+})();
+// names a set shows between two widths, from the wider: [[its words' key (lbl.<key>, and lbl.<key>.is, what it is), where (the level's own units; or a function), from, to], ...]: { anchors, labels }
+function tagsOf(TRIP) {
+  return (L, list) => {
+    const anchors = { origin: [0, 0, 0] }, v = new THREE.Vector3(), sm = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), has = k => Object.prototype.hasOwnProperty.call(TEXT.strings, k), labels = list.map(([k, at, a, b, minor], i) => { const id = 'n' + i, q = [0, 0, 0]; anchors[id] = () => { const p = typeof at === 'function' ? at() : at; v.set(p[0], p[1], p[2]).multiplyScalar(L.g.scale.x).applyQuaternion(L.g.quaternion).add(L.g.position); q[0] = v.x; q[1] = v.y; q[2] = v.z; return q; };
+      return { text: () => (has('lbl.' + k + '.is') ? [T('lbl.' + k), T('lbl.' + k + '.is')] : [T('lbl.' + k)]), at: id, minor: !!minor, alpha: () => (L.on ? sm((a - L.lw) / .08) * sm((L.lw - b) / .08) : 0) }; });
+    return { anchors, labels };
+  };
+}
+// the names a wing's sets give (where our words, text.json, have them): made as the set comes, gone with it
+function wingLabels(id, s, X) {
+  if (!s) { for (let i = LBL.sets.length - 1; i >= 0; i--) if (LBL.sets[i].set.startsWith(id + ':')) { const L = LBL.sets[i]; if (typeof dropSprite === 'function' && L.sp) dropSprite(L); L.el.remove(); LBL.sets.splice(i, 1); } return; }
+  for (const L of s.labels || []) { const fn = typeof L.text === 'function' ? L.text : null, [b, r] = fn ? fn() : L.text; if (!b || /^lbl\./.test(b)) continue; LBL.sets.push({ kind: 'set', el: labelEl(`<b>${esc(b)}</b>${sfxSpan(r || '')}`, L.cls), set: id, at: L.at, alpha: L.alpha ? () => L.alpha(X) : null, minor: !!L.minor, o: -1, fn, tx: fn ? b + '|' + r : '', none: false, cls: L.cls }); }
+}

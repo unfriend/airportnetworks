@@ -3,7 +3,7 @@
 // are drawn at which width, its body and the stretch about the thorn drawn over smoothly: data/br_cell.bin (models/br_cell.py). Everything round it is ours, on the wall (br_block.js).
 //   SETS.br_cell.touch()   the places where others touch it, for the network at a cell's size: Float32Array x, y, z in the block's micrometres (BR.of), 900 of its 10,893 (the giver's array syn)
 SETS.br_cell = function (K) {
-  const { THREE } = K, set = K.newSet('br_cell'), L = BR.level(set, SETS.br_cell.world), G = BR.cel('cdk5live', 'neuron'), H = G.head, A = G.mesh('hero'), M = MODELS.meta('br_cell'), far = MODELS.arr('br_cell', 'far');
+  const { THREE } = K, set = K.newSet('br_cell'), L = TRIP.level(set, SETS.br_cell.world), G = BR.cel('cdk5live', 'neuron'), H = G.head, A = G.mesh('hero'), M = MODELS.meta('br_cell'), far = MODELS.arr('br_cell', 'far');
   FX.of(set).gain(1.05, .62, .95);
   // the giver's frame into the block's: turned half round about its own upright, its body where the generator left room for it
   const put = m => { m.rotation.y = Math.PI; m.scale.setScalar(A.s / H.unit); m.position.set(M.soma[0] + H.at[0] / H.unit, M.soma[1] - H.at[1] / H.unit, M.soma[2] + H.at[2] / H.unit); return m; };
