@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "about": "How long the voice takes over each spoken line: [the words' fingerprint, seconds of the recording, where its second, third ... sentence begins]. Written by node tools/story/score.mjs greenleaf --speak: never by hand.",
+  "lines": {
+    "eater.food": ["1330395935", 5.99, 1.87, 4.49],
+    "eater.inside": ["66d9eaf019", 6.63, 1.63, 4.73],
+    "eater.in": ["24b8bf69f2", 3.56, 1.87],
+    "plates.grain": ["6ecc2ae283", 5.74, 1.63, 3.57],
+    "plates.skin": ["caf9213634", 6.66, 3.6],
+    "bite.green": ["52bd090089", 6.21, 0.95, 3.84, 4.77],
+    "bite.take": ["f3da1e2d35", 12.93, 6.01, 7.37, 7.98, 9.42, 11.01],
+    "bite.pass": ["b761c1a18e", 12.63, 2.28, 7.21, 9.49],
+    "bite.left": ["160e7a36a5", 4.25, 2.82]
+  }
+}
