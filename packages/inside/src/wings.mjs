@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 // what the story hands a wing (sets/wings.js, wingGives): of these a wing's program takes the names it uses
-export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf', 'NETMAP', 'NETKIT', 'NETPROT', 'NETSHOW', 'NETDATA', 'netMapSet'];
+export const GIVES = ['K', 'FX', 'FXK', 'THREE', 'HOST', 'GL', 'XR', 'APP', 'KEY', 'T', 'TEXT', 'FITS', 'ROOT', 'VIEW', 'TURN', 'late', 'late8', 'inSlices', 'bitsOf', 'inTurn', 'LENS', 'LOOK', 'D2R', 'clamp', 'smooth', 'makeKit', 'tagsOf', 'NETMAP', 'NETKIT', 'NETPROT', 'NETSHOW', 'NETDATA', 'netMapSet', 'netCellsSet', 'netSmallSet'];
 export const HOSTS = ['pkgUrl', 'session', 'bench'];
 const PLAIN = new Set(['STORY', 'pkgMeta',   // (in MODELS: the twins', which a wing has none of)
   ...Object.getOwnPropertyNames(globalThis), 'window', 'document', 'navigator', 'location', 'localStorage', 'innerWidth', 'innerHeight', 'matchMedia', 'devicePixelRatio', 'createImageBitmap', 'Worker', 'Image', 'ImageData', 'OffscreenCanvas', 'DecompressionStream', 'requestAnimationFrame', 'getComputedStyle', 'self', 'postMessage', 'onmessage', 'importScripts', 'undefined', 'arguments', 'NaN', 'Infinity']);
@@ -48,7 +48,7 @@ export async function wingsOf({ here, root, only = null }) {
     try { new vm.Script(text, { filename: name }); } catch (e) { const l = (/:(\d+)/.exec(e.stack || '') || [])[1]; no(`does not compile: ${e.message} (${l ? text.split('\n')[l - 1].slice(0, 160) : ''})`); }
     // which data files its sets wait for, read from their preps where the description does not say
     const files = D.data || [...new Set([...body.matchAll(/MODELS\.prep\('([^']+)'/g)].flatMap(m => m[1].split(' ')))]; for (const f of files) if (!fs.existsSync(path.join(root, 'packages', giver, 'data', f + '.bin'))) no(`packages/${giver}/data/${f}.bin is missing`);
-    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}) }])), ...(D.program ? { whole: true } : {}) };
+    out.set(name, text); list[name] = { organ: D.organ || '', place: D.place || '', giver, files, sets: Object.fromEntries(Object.entries(D.sets || D.widths || {}).map(([k, s]) => [k, { lw: s.lw, ...(s.fork ? { fork: s.fork } : {}), ...(s.net ? { net: true } : {}), ...(s.after ? { after: s.after } : {}) }])), ...(D.program ? { whole: true } : {}) };
   }
   return { files: out, table: `// what the wings hold (src/wings.mjs, from src/wings/<name>.mjs): their sets' widths, and the giver whose data they read\nconst WING_LIST = ${JSON.stringify(list)};\n` };
 }

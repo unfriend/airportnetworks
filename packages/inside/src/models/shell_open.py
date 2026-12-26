@@ -132,6 +132,28 @@ def trunk(k, S, tr, org):
     return np.array(out), trunk_stage(S.pos, S, fam, F, M), fam, F
 def trunk_stage(P, S, fam, F, M=None):   # the stage of each point of a form
     M = M or Mesh_(S.pos, S.idx); T = np.full(len(P), 2.); near = (P[:, 0] > F[:, 0].min() - .06) & (P[:, 0] < F[:, 0].max() + .06) & (P[:, 1] > F[:, 1].min() - .06) & (P[:, 1] < F[:, 1].max() + .06); i = np.where(near)[0]; z = 1 - M.hit(np.c_[P[i, :2], np.ones(len(i))], np.tile([0, 0, -1.], (len(i), 1))); i = i[abs(P[i, 2] - z) < .012]; T[i] = stage(P[i, :2], fam); return T
+def lining(k, S, F, fam, kit, st=.0045, deep=.0095, tris=5000):
+    """The hollow of the trunk from within: a closed skin a finger's breadth inside the figure's, over clefts and under arms alike (worked out from how deep each place lies in the body, so it can poke through nowhere and has no hole). Its front goes with the opening."""
+    from skimage.measure import marching_cubes; from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as g, label, binary_dilation as grow
+    a, u = np.asarray(S.at['arm']), np.round(np.asarray(S.at['uv'])[:, 1], 6); w, c = np.unique(u, return_counts=True); band = u == w[c.argmax()]; f = S.idx[~band[S.idx].any(1)]; tr = S.pos[(a < .3) & (S.pos[:, 1] > F[:, 1].min()) & (S.pos[:, 1] < F[:, 1].max())]
+    lo = np.array([tr[:, 0].min() - .03, F[:, 1].min() - .04, tr[:, 2].min() - .02]); hi = np.array([tr[:, 0].max() + .03, F[:, 1].max() + .055, tr[:, 2].max() + .02]); n = np.ceil((hi - lo) / st).astype(int); X, Y = np.meshgrid(lo[0] + (np.arange(n[0]) + .5) * st, lo[1] + (np.arange(n[1]) + .5) * st, indexing='ij'); X, Y = X.ravel(), Y.ravel()
+    def within(T):   # which small cubes lie inside: along each line from the front every skin met counts one in or one out
+        m = Mesh_(S.pos, T); q = S.pos[T]; nz_ = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 2]; z = np.full(len(X), 1.); C = np.zeros((len(X), n[2] + 1)); last = np.zeros(len(X), int); live = np.arange(len(X))
+        for _ in range(20):
+            h = m.tri(np.c_[X[live], Y[live], z[live]], np.tile([0, 0, -1.], (len(live), 1))); i = np.asarray(h); ok = i >= 0; o = np.c_[X[live], Y[live], z[live]][ok]; live = live[ok]
+            if not len(live): break
+            z[live] -= m.hit(o, np.tile([0, 0, -1.], (len(live), 1))); j = np.clip(np.ceil((hi[2] - z[live]) / st - .5), 0, n[2]).astype(int); np.add.at(C, (live, j), np.sign(nz_[i[ok]])); last[live] = j; z[live] -= 2e-5
+        return ((np.cumsum(C, 1)[:, :-1] > .5) & (np.arange(n[2]) < last[:, None])).reshape(n)
+    I = within(f[a[f].max(1) < .55]) & ~grow(within(f[a[f].min(1) > .4]), iterations=1); L, _ = label(I); I = L == np.bincount(L.ravel())[1:].argmax() + 1; I[:, [0, -1]] = False; D = g((edt(I) - edt(~I)) * st, 1.1)
+    V, T, _, _ = marching_cubes(D, deep); P = np.stack([lo[0] + (V[:, 0] + .5) * st, lo[1] + (V[:, 1] + .5) * st, hi[2] - (V[:, 2] + .5) * st], 1); T = T.astype(int); N = np.zeros_like(P); m = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); [np.add.at(N, T[:, i], m) for i in range(3)]; N = nz(N)
+    if (N * (P - P.mean(0))).sum() < 0: T, N = T[:, ::-1], -N
+    o = np.zeros(3 * len(T), np.uint32); z = kit.simplify_attr(o, T.astype(np.uint32).ravel(), P.astype(np.float32), N.astype(np.float32), [.2, .2, .2], 3 * tris, .05); g_ = kit.tidy(kit.Mesh(P, o[:z].reshape(-1, 3), N)); P, N, T = g_.pos, g_.nrm, g_.idx
+    front = 1 - Mesh_(S.pos, S.idx).hit(np.c_[P[:, :2], np.ones(len(P))], np.tile([0, 0, -1.], (len(P), 1))); at = np.full(len(P), 2.); i = np.where((P[:, 2] > front - .040) & (N[:, 2] > .02))[0]; at[i] = np.minimum(stage(P[i, :2], fam), 1.98)
+    M = Mesh_(P, T[(at[T] > 1).any(1)]); e = P - N * .001; x = nz(np.cross(N, np.where(abs(N[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]))); y = np.cross(N, x); ao = np.zeros(len(P))   # (how much of the room each place sees through the opening)
+    for j in range(64): q = (j + .5) / 64; t = j * 2.399963; ao += np.clip(M.hit(e, x * (np.sqrt(q) * np.cos(t)) + y * (np.sqrt(q) * np.sin(t)) - N * np.sqrt(1 - q)) / .5, 0, 1) ** .7
+    print(k, 'lining', len(T), 'triangles, sky', np.round(np.quantile(ao / 64, [.1, .5, .9]), 2)); return kit.Mesh(P, T, N, ao=ao / 64, key=np.zeros(len(P)), thin=np.zeros(len(P))), at
+
+
 def bones():   # packages/future's own model of BodyParts3D: the cage (ribs, gristle, breastbone), its places in its own units
     import gzip, struct, json
     d = gzip.decompress(open(os.path.join(B.HERE, '../../../future/data/body.bin'), 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; h = json.loads(d[8:8 + n]); base = (8 + n + 3) // 4 * 4; TY = {'u8': np.uint8, 's8': np.int8, 'u16': np.uint16, 's16': np.int16, 'u32': np.uint32, 'f32': np.float32}; o = {}
@@ -171,26 +193,81 @@ def brain(k, S, HF):   # how the atlas's brain must shift and nod to lie in this
     for z in (-.01, .005, .015): x0 = np.array([0, .066, z, 0, 1.]); q1 = minimize(f, x0, method='Nelder-Mead', options=dict(maxiter=500, initial_simplex=np.array([x0] + [x0 + np.eye(5)[i] * h for i, h in enumerate((.006, .010, .010, .1, -.03))]))); best = q1 if best is None or q1.fun < best.fun else best
     r = best; x = r.x; d = cover(x); print(k, 'brain in the head', x.round(3), 'cover mm min %.0f 2%% %.0f median %.0f' % (1e3 * d.min(), 1e3 * np.quantile(d, .02), 1e3 * np.median(d)))
     n = x[3]; T = np.array([[1, 0, 0], [0, np.cos(n), -np.sin(n)], [0, np.sin(n), np.cos(n)]]); return {'from': mid.round(5).tolist(), 'turn': (R @ T).round(5).tolist(), 'scale': round(float(x[4]), 4), 'to': (R @ x[:3] + c).round(5).tolist()}
+def buried(S):   # skin that lies inside the body (an arm's inner side in the armpit, a band's underside): nothing in clay, but a bright leaf in glass. 1: hidden
+    u = np.round(np.asarray(S.at['uv'])[:, 1], 6); w, c = np.unique(u, return_counts=True); band = u == w[c.argmax()]; T = S.idx[~band[S.idx].any(1)]; q = S.pos[T]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); m = Mesh_(S.pos, T); vote = np.zeros(len(S.pos))
+    for d in ([.05, .02, 1.], [1., .03, .04], [-1., .04, -.03], [.03, .05, -1.]):
+        d = nz(np.array(d)); p = S.pos + S.nrm * .0012; live = np.arange(len(p)); wind = np.zeros(len(p)); D = lambda: np.tile(d, (len(live), 1))
+        for _ in range(14):
+            i = np.asarray(m.tri(p[live], D())); ok = i >= 0; live, i = live[ok], i[ok]
+            if not len(live): break
+            p[live] += d * (m.hit(p[live], D()) + 2e-5)[:, None]; wind[live] += np.sign(n[i] @ d)
+        vote += wind > .5
+    h = (vote >= 3) * 1.; E = np.concatenate([S.idx[:, [0, 1]], S.idx[:, [1, 2]], S.idx[:, [2, 0]]])
+    return np.where(band, np.maximum(h, .74), np.where(np.asarray(S.at['uv'])[:, 1] > .935, np.maximum(h, .7), h))   # (the clothes' edges only hint at themselves, and her knot does not shine through her face)
+def skeleton(k, S, HF, kit, tris=12000):
+    """What stands in the glass figure besides its organs (the trunk's bones are theirs): skull, arms and legs, BodyParts3D's own bones, each laid by the figure's joints: a piece's two ends go where its two joints are, turned as elbow, thumb and foot say."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc; from scipy.optimize import minimize
+    al = bones(); v, f, K = al['ribs']; f = f[(K[f] == 1).all(1)]; u, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True); G = inv.ravel()[f]; n = len(u); _, l = cc(coo_matrix((np.ones(3 * len(G)), (G.ravel(), np.roll(G, 1, 1).ravel())), (n, n)), directed=False); lab = l[G[:, 0]]; J = B.figure(k)[1]; at = lambda q: np.array(J[q][2], float); sc = B.WHO[k]['tall'] / 2.; out = []
+    def frame(a, b, ref): y = nz(b - a); x = nz(ref - y * (ref @ y)); return np.stack([x, y, np.cross(x, y)])
+    def lay(ids, a, b, ra, ta, tb, rt, rt2=None, wide=None):   # from between a and b (ra: a way to its side) to between ta and tb; rt2: that way at the far end, if the piece is twisted
+        A_, L, Lt = frame(a, b, ra), np.linalg.norm(b - a), np.linalg.norm(tb - ta); w = wide or np.clip(Lt / L, sc * .82, sc * 1.12); T1 = frame(ta, tb, rt); T2 = frame(ta, tb, rt if rt2 is None else rt2); ang = np.arctan2(T2[0] @ T1[2], T2[0] @ T1[0])
+        for i in ids:
+            m = G[lab == i]; p, ix = np.unique(m, return_inverse=True); q = (u[p] - a) @ A_.T; t = ang * np.clip(q[:, 1] / L, 0, 1); x, z = q[:, 0] * w, q[:, 2] * w; c_, s_ = np.cos(t), np.sin(t); out.append((ta + (x * c_ - z * s_)[:, None] * T1[0] + (q[:, 1] / L * Lt)[:, None] * T1[1] + (x * s_ + z * c_)[:, None] * T1[2], ix.reshape(-1, 3)))
+    C = {i: u[np.unique(G[lab == i])] for i in np.unique(lab)}; low = lambda p, e: p[p[:, 1] < p[:, 1].min() + e].mean(0); high = lambda p, e: p[p[:, 1] > p[:, 1].max() - e].mean(0)
+    for g_, q in ((1, '.L'), (-1, '.R')):
+        P = {i: p for i, p in C.items() if p[:, 0].mean() * g_ > .04}; box = lambda y0, y1, x0, x1, size: max((i for i, p in P.items() if abs(p[:, 1].min() - y0) < .03 and abs(p[:, 1].max() - y1) < .03 and x0 < abs(p[:, 0].mean()) < x1), key=lambda i: len(P[i])); side = np.array([1. * g_, 0, 0])
+        hum, rad, uln = box(.29, .646, .16, .28, 0), box(.032, .294, .27, .33, 0), box(.032, .314, .22, .27, 0); sh, el, wr = P[hum][(P[hum][:, 1] > .60)], low(P[hum], .02), (low(P[rad], .015) * .6 + low(P[uln], .015) * .4); sh = sh[abs(sh[:, 0]) < np.median(abs(sh[:, 0]))].mean(0); s_, e_, w_ = at('upperarm01' + q), at('lowerarm01' + q), at('wrist' + q); hinge = -g_ * nz(np.cross(nz(e_ - s_), nz(w_ - e_))); thumb = nz(at('finger1-1' + q) - at('finger5-1' + q)); lay([hum], sh, el, side, s_, e_, hinge); lay([rad, uln], el, wr, side, e_, w_, hinge, thumb)
+        hand = [i for i, p in P.items() if p[:, 1].max() < .045 and p[:, 1].min() > -.2 and abs(p[:, 0].mean()) > .24]; ends = {}
+        for i in hand: m = P[i].mean(0); d = np.linalg.svd(P[i] - m, full_matrices=False)[2][0]; h = (P[i] - m) @ d; a, b = m + d * h.min(), m + d * h.max(); ends[i] = (a, b, np.ptp(h)) if a[1] > b[1] else (b, a, np.ptp(h))
+        mc = sorted([i for i in hand if ends[i][2] > .050 and ends[i][0][1] > -.02], key=lambda i: -abs(ends[i][1][0]))[:5]; used = []   # (from the thumb to the little finger)
+        for nf, i in enumerate(mc):
+            js = [f'finger1-{a}' for a in (1, 2, 3)] if nf == 0 else [f'metacarpal{nf}'] + [f'finger{nf + 1}-{a}' for a in (1, 2, 3)]; T_ = [at(a + q) for a in js]; T_.append(T_[-1] + (T_[-1] - T_[-2]) * .74); c = i
+            for a, b in zip(T_[:-1], T_[1:]):
+                lay([c], ends[c][0], ends[c][1], side, a, b, thumb); used.append(c); nx = [x for x in hand if x not in used and x not in mc and np.linalg.norm(ends[x][0] - ends[c][1]) < .016 and ends[x][1][1] < ends[c][1][1]]
+                if not nx: break
+                c = min(nx, key=lambda x: np.linalg.norm(ends[x][0] - ends[c][1]))
+        lay([i for i in hand if i not in used and P[i][:, 1].mean() > -.01], wr, ends[mc[2]][0], side, w_, at('metacarpal2' + q), thumb, wide=sc)
+        fem, tib, fib, pat = box(-.48, .061, .06, .14, 0), box(-.914, -.475, .06, .11, 0), box(-.935, -.493, .10, .14, 0), box(-.488, -.443, .07, .12, 0); hip = P[fem][P[fem][:, 1] > .0]; hip = hip[abs(hip[:, 0]) < abs(hip[:, 0]).min() + .03].mean(0); kn = (low(P[fem], .02) + high(P[tib], .02)) / 2; an = low(P[tib], .02); h_, k_, a_ = at('upperleg01' + q), at('lowerleg01' + q), at('foot' + q); fw = at('toe2-1' + q) - a_; fw[1] = 0; fw = nz(fw); lat = g_ * np.cross([0, 1., 0], fw); lay([fem, pat], hip, kn, side, h_, k_, lat); lay([tib, fib], kn, an, side, k_, a_, lat)
+        ft = [i for i, p in P.items() if p[:, 1].max() < -.90 and i not in (tib, fib)]; toe = np.array([.13 * g_, 0, .10]) - an * [1, 0, 1]; toe[1] = 0; toe = nz(toe); X1 = np.stack([g_ * np.cross([0, 1., 0], toe), [0, 1., 0], toe]); X2 = np.stack([lat, [0, 1., 0], fw]); sole = min(P[i][:, 1].min() for i in ft)
+        for i in ft: m = G[lab == i]; p, ix = np.unique(m, return_inverse=True); x = (u[p] - an) @ X1.T * sc * .97 @ X2 + a_; x[:, 1] = .008 + (u[p][:, 1] - sole) * (a_[1] - .008) / (an[1] - sole); out.append((x, ix.reshape(-1, 3)))
+    # the skull: as large and as nodding as leaves it under the skin all round
+    R, c0 = HF; v, f, _ = al['core']; m = v[:, 1] > .74; f = f[m[f].all(1)]; u2, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True); G2 = inv.ravel()[f]; _, l2 = cc(coo_matrix((np.ones(3 * len(G2)), (G2.ravel(), np.roll(G2, 1, 1).ravel())), (len(u2), len(u2))), directed=False); w = np.bincount(l2[G2[:, 0]]).argmax(); G2 = G2[l2[G2[:, 0]] == w]; p, ix = np.unique(G2, return_inverse=True); q = u2[p]; mid = (q.min(0) + q.max(0)) / 2; q = q - mid; hd = (S.pos[:, 1] > c0[1] - .09) & (np.asarray(S.at['uv'])[:, 1] < .93); 
+    def go(x, q=q): n = x[2]; T = np.array([[1, 0, 0], [0, np.cos(n), -np.sin(n)], [0, np.sin(n), np.cos(n)]]); return (q * x[3:6] @ T.T + [0, x[0], x[1]]) @ R.T + c0
+    o_ = c0 + R @ np.array([0, .055, .0]); D_ = Mesh_(S.pos, S.idx); g0 = go([.045, .005, 0, sc * .95, sc * .95, sc * .95]) - o_; ra = np.linalg.norm(g0, axis=1); w_ = np.round(g0 / ra[:, None] * 9).astype(int); _, bin_ = np.unique(w_, axis=0, return_inverse=True); bin_ = bin_.ravel(); top = np.zeros(bin_.max() + 1); np.maximum.at(top, bin_, ra); dh = (g0 @ R) / ra[:, None]; few = q[(ra > top[bin_] - .0004) & ((dh[:, 1] > -.2) | (dh[:, 2] > .30))]; dh = dh[(ra > top[bin_] - .0004) & ((dh[:, 1] > -.2) | (dh[:, 2] > .30))]; heavy = 1 + 3. * ((dh[:, 1] < -.45) & (dh[:, 2] > .3)) + 1. * (dh[:, 2] > .75)   # (the chin and the brow say most; what looks down into the neck says nothing)   # (its outermost points, each way from the head's middle)
+    def cover(x, q=few): z = go(x, q) - o_; l_ = np.linalg.norm(z, axis=1); d = z / l_[:, None]; return .5 - D_.hit(o_ + d * .5, -d) - l_   # (how far under the skin along the line from the middle)
+    def cost(x): c_ = cover(x); return (np.maximum(0, .0045 - c_) ** 2).mean() * 4e6 + (heavy * np.maximum(0, c_ - .008)).sum() / heavy.sum() * 500 + 20 * x[2] ** 2 + 12 * ((np.array(x[3:6]) / sc - .97) ** 2).sum() + 60 * (x[3] / x[5] - 1) ** 2
+    best = min((minimize(cost, [y, z, 0, sc, sc, sc], method='Nelder-Mead', options=dict(maxiter=1100, initial_simplex=np.array([[y, z, 0, sc, sc, sc]] * 7) + np.r_[np.zeros((1, 6)), np.diag([-.010, .010, .1, .05, .08, .05])])) for y in (.03, .055) for z in (.0, .02)), key=lambda a: a.fun); x = best.x; d = cover(x); print(k, 'skull', x.round(3), 'of', round(sc, 3), 'cover mm', np.round(1e3 * np.quantile(d, [0, .02, .5, .9]), 1)); out.append((go(x), ix.reshape(-1, 3)))
+    o = np.cumsum([0] + [len(a) for a, _ in out]); V, T = np.concatenate([a for a, _ in out]), np.concatenate([b + n_ for (_, b), n_ in zip(out, o)]); N = np.zeros_like(V); m = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); [np.add.at(N, T[:, i], m) for i in range(3)]; N = nz(N); vol = (np.cross(V[T[:, 0]], V[T[:, 1]]) * V[T[:, 2]]).sum()
+    if vol < 0: T, N = T[:, ::-1], -N
+    dim = np.concatenate([np.full(len(a), .50 if np.ptp(a, 0).max() < .11 else .30 if a[:, 1].mean() > c0[1] - .1 else 0.) for a, _ in out]); D = Mesh_(S.pos, S.idx); inside = D.hit(V, np.tile([0, 0, 1.], (len(V), 1))) < 1; print(k, 'skeleton', len(out), 'pieces', len(T), 'triangles', 'span', V.min(0).round(2), V.max(0).round(2), 'under skin', round(float(inside.mean()), 3)); z = np.zeros(3 * len(T), np.uint32)
+    if len(T) > tris: c_ = kit.simplify_attr(z, T.astype(np.uint32).ravel(), V.astype(np.float32), N.astype(np.float32), [.1, .1, .1], 3 * tris, .1); T = z[:c_].reshape(-1, 3)
+    g_ = kit.cache_order(kit.tidy(kit.Mesh(V, T, N, dim=dim))); return g_, g_.at.pop('dim')
+def balls(k, S, HF):   # what a hand or a pointer meets: a few balls a region, in the closed figure's own metres: [x, y, z, radius]
+    J = B.figure(k)[1]; at = lambda n: np.array(J[n][2], float); R, c = HF; h = lambda *p: c + R @ np.array(p); y0, y1 = at('upperleg01.L')[1], at('neck01')[1]; X = B.bend(k)[0]; tr = S.pos[(np.asarray(S.at['arm']) < .3)]; o = dict(head=[[*h(0, .075, .0), .098], [*h(0, .02, .03), .070]], nose=[[*h(0, .030, .092), .024]])
+    def across(f, g, n):   # places in the trunk's half depth at share f of its height, g of its half width to the left
+        y = y0 + (y1 - y0) * f; q = tr[abs(tr[:, 1] - y) < .02]; m, w = (q[:, 0].max() + q[:, 0].min()) / 2, np.ptp(q[:, 0]) / 2; z = q[abs(q[:, 0] - m - g * w) < .03][:, 2]; return [m + g * w, y, (z.max() * .6 + z.min() * .4), n]
+    o['chest'] = [across(.80, 0, .10), across(.72, .42, .09)]; o['ribs'] = [across(.72, -.45, .09), across(.55, -.48, .085)]; o['belly'] = [across(.42, 0, .10), across(.22, 0, .105)]; s, e, w, f = at('upperarm01.R'), at('lowerarm01.R'), at('wrist.R'), at('finger3-2.R'); o['arm'] = [[*(s * .8 + e * .2), .062], [*(s * .35 + e * .65), .055], [*(e * .75 + w * .25), .050], [*(e * .2 + w * .8), .042], [*(w * .4 + f * .6), .055]]
+    return {n: [[round(float(x), 4) for x in b] for b in v] for n, v in o.items()}
 def turned_(axis, a): x, y, z = nz(np.array(axis, float)); K_ = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + np.sin(a) * K_ + (1 - np.cos(a)) * K_ @ K_
 def opened(k, forms, kit):   # a figure's openings, as the story's file has them: the rings, each form's stages, the picture of the ribs, the arm's muscles, the head's middle
-    S = forms[0]; a = np.asarray(S.at['arm']); tr = a[S.idx].max(1) < .4; HF = head_frame(k); R0, c0 = HF; fit = {}
+    S = forms[0]; gone = buried(S); print(k, 'buried', round(float((gone > .9).mean()), 3)); a = np.asarray(S.at['arm']); tr = a[S.idx].max(1) < .4; HF = head_frame(k); R0, c0 = HF; fit = {}
     R, T, fam, F = trunk(k, S, tr, organs(k)); pic, box = ribs(k, F, S); c = [float(np.interp(1.1, np.arange(41) * B.STEP, B.bend(k)[0])), 1.1, 0.]; Rs, sts, cap, vt = skull(k, S, HF); Rh, sth, prof = middle(k, S, HF); Ra, sta, G, lim = arm(k, S); mids = [c, c0.tolist(), c0.tolist(), G['mid'](np.array([G['te']]))[0].tolist()]; ring = np.zeros((4, NO, NU, 12), np.int16)
     for i, (Q, m) in enumerate(zip((R, Rs, Rh, Ra), mids)): Q = Q.copy(); Q[:, :, :3] = (Q[:, :, :3] - m) / .5; Q[:, :, 3:6] /= .1; ring[i] = np.round(np.clip(Q, -1, 1) * 32767)
     sign = [int(np.sign((np.cross(np.roll(Q[-1, :, :3], -1, 0) - np.roll(Q[-1, :, :3], 1, 0), Q[-1, :, 3:6]) @ np.array(d, float)).sum())) for Q, d in ((R, [0, 0, 1]), (Rs, cap['up']), (Rh, R0[:, 0]), (Ra, G['d0']))]; print(k, 'faces', sign)
     st = []
-    for g in forms: t = np.stack([T if g is S else trunk_stage(g.pos, S, fam, F), sts(g.pos), sth(g.pos), sta(g.pos, np.asarray(g.at['arm']))], 1); st.append(np.round(np.clip(t / 2, 0, 1) * 65535).astype(np.uint16))
+    for g in forms: t = np.stack([T, sts(g.pos), sth(g.pos), sta(g.pos, np.asarray(g.at['arm']))], 1); st.append(np.round(np.clip(t / 2, 0, 1) * 65535).astype(np.uint16))
     X, I, N, red, ao, uv = muscles(k, G, lim); col = np.array([.56, .42, .35]) * (1 - red[:, None]) + np.array([.27, .046, .034]) * red[:, None]; o = np.zeros(3 * len(I), np.uint32); z = kit.simplify_attr(o, I.astype(np.uint32).ravel(), X.astype(np.float32), np.c_[N, red, ao].astype(np.float32), [.3, .3, .3, .2, .1], 3 * 9000, .5); M = {'arm': kit.cache_order(kit.tidy(kit.Mesh(X, o[:z].reshape(-1, 3), N, uv=uv, col=col, rough=.5 - .1 * red, ao=ao, thin=red * 0)))}; join = []
     for X, I, col, bk, kd in plate(k, HF, prof):
         N = np.zeros_like(X); n = np.cross(X[I[:, 1]] - X[I[:, 0]], X[I[:, 2]] - X[I[:, 0]]); [np.add.at(N, I[:, q], n) for q in range(3)]; N = nz(N); first = not join
         if first: N[:] = [1, 0, 0]; I = np.where((n[:, 0] < 0)[:, None], I[:, ::-1], I)
         W = np.concatenate([N * .5, np.sqrt(np.clip(col[:, :3], 0, 1))], 1).astype(np.float32); o = np.zeros(3 * len(I), np.uint32); z = kit.simplify_attr(o, I.astype(np.uint32).ravel(), X.astype(np.float32), W, [.4, .4, .4, .5, .5, .5], 3 * (7000 if first else 3500), .02); join.append(kit.tidy(kit.Mesh(X @ R0.T + c0, o[:z].reshape(-1, 3), N @ R0.T, col=col[:, :3] ** 2, rough=col[:, 3], ao=bk[:, 0])))
-    M['head'] = kit.cache_order(kit.join(join)); M['vault'] = kit.cache_order(kit.Mesh(vt[0], vt[1], vt[2], col=np.tile([.50, .34, .30], (len(vt[0]), 1)), rough=np.full(len(vt[0]), .5), ao=vt[4], key=vt[3] / 2)); print(k, 'plate', len(M['head'].idx), 'triangles; arm', len(M['arm'].idx))
+    ln, at = lining(k, S, F, fam, kit); ln.at['at'] = at; ln = kit.cache_order(ln); at = ln.at.pop('at'); st.append(np.round(np.clip(np.stack([at, at * 0 + 2, at * 0 + 2, at * 0 + 2], 1) / 2, 0, 1) * 65535).astype(np.uint16)); M['lining'] = ln; M['bones'], dim = skeleton(k, S, HF, kit); hid = [np.round(255 * np.asarray(a)).astype(np.uint8) for a in (gone, dim)]; M['head'] = kit.cache_order(kit.join(join)); M['vault'] = kit.cache_order(kit.Mesh(vt[0], vt[1], vt[2], col=np.tile([.50, .34, .30], (len(vt[0]), 1)), rough=np.full(len(vt[0]), .5), ao=vt[4], key=vt[3] / 2)); print(k, 'plate', len(M['head'].idx), 'triangles; arm', len(M['arm'].idx))
     # how head and forearm move: the head straightens as it is cut, the forearm lifts as the arm opens
     ang = np.arccos(np.clip((np.trace(R0) - 1) / 2, -1, 1)); ax = np.array([R0[2, 1] - R0[1, 2], R0[0, 2] - R0[2, 0], R0[1, 0] - R0[0, 1]]) / max(2 * np.sin(ang), 1e-9); J = B.figure(k)[1]; el = G['mid'](np.array([G['te']]))[0]; low = nz(G['J'][2] - G['J'][1]); hinge = nz(np.cross(low, nz(np.array([.22, 0, 1.])))); lift = np.radians(58)
     move = dict(head=[*c0.tolist(), *(-ax * ang).tolist(), float(J['neck01'][2][1]), float(c0[1] - .01)], arm=[*el.tolist(), *(hinge * lift).tolist(), *low.tolist()])
     fit = dict(head=dict(at=c0.round(5).tolist(), turn=R0.round(5).tolist(), about='q = turn * p + at takes a place of the straight head (from its bone; x its left, y up, z its front) into the figure'), brain=brain(k, S, HF), skull=dict(at=np.round(cap['at'], 5).tolist(), up=np.round(cap['up'], 5).tolist(), wall=.0153, about='the opened skull: its rim lies in the plane through at, square to up; the bone wall is so thick with skin and hair'), lifted=dict(elbow=el.round(5).tolist(), axis=hinge.round(5).tolist(), degrees=58, about='w_arm, m_arm at 1: the forearm has turned so far about the elbow'))
     fit['tall'] = round(float(S.pos[:, 1].max()), 3)   # (as they stand, hair and all)
-    return ring, st, pic, M, dict(ribs=box, mid=mids, sign=sign, move=move, front=[[round(float(x), 4) for x in q] for q in F[::8]]), fit
+    return ring, st, hid, pic, M, dict(balls=balls(k, S, HF), ribs=box, mid=mids, sign=sign, move=move, front=[[round(float(x), 4) for x in q] for q in F[::8]]), fit
 if __name__ == '__main__':
     import pickle
     sys.path.insert(0, os.path.join(B.HERE, '../../../../tools/forms'))

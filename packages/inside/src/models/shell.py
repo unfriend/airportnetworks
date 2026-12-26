@@ -44,7 +44,7 @@ def cloth(k, p, n, arm=None):   # how far inside the top (over 0) and the shorts
         a0, a1 = j['upperleg01' + q], j['lowerleg01' + q]; ax = nz(a1 - a0); t = nz(ax + [s * -.06, 0, 0]); r = p - a0 - np.outer((p - a0) @ ax, ax); w = np.arctan2(r[:, 0], r[:, 2]); f = np.linalg.norm(a1 - a0) * c['leg'] - (p - a0) @ t + .0022 * np.sin(3 * w + s) + .0014 * np.sin(5 * w + 2); g = -np.tile(t, (len(p), 1)); L.append(np.where((p[:, 0] - (j['upperleg01.L'][0] + j['upperleg01.R'][0]) / 2) * s < 0, 1, al(f, g, .4)))
     leg = np.min(L, 0); r = np.interp(c['waist'] * h, np.arange(41) * B.STEP, B.bend(k)[1]); w = nz(np.array([-r * .6, 1, .05])); at = np.array([0, c['waist'] * h, 0]); u = round_(k, p)[:, 0] / .135; f = (p - at) @ w + .0032 * np.sin(u * 3 + 1) + .0022 * np.sin(u * 5 + 3) + .0012 * np.sin(u * 9 + 2); return top, leg, al(f, np.tile(w, (len(p), 1)), .4)
 def hem(d, thick, band, loose=0, deep=.00045):   # a cloth's edge: up from what lies under it, a turned-in band with its seam; loose: how far its last centimetres stand off
-    return (thick + loose * np.exp(-np.maximum(d, 0) / .016)) * sm(.0004, .0045, d) - deep * G(d - band - .0010, .0015)
+    return (thick + loose * np.exp(-np.maximum(d, 0) / .016)) * sm(.0028, .0064, d) - deep * G(d - band - .0010, .0015)
 def fold(q, pts, w, a):   # one fold: a soft ridge along a line on the paper, a hollow on its lower side, dying away at both ends
     from scipy.interpolate import PchipInterpolator as P
     L = np.array(pts, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; o = np.zeros(len(q)); tt = np.linspace(0, t[-1], 24); C = P(t, L)(tt) if len(L) > 2 else L[0] + (L[1] - L[0]) * (tt / t[-1])[:, None]; m = np.where(((q > C.min(0) - 5 * w) & (q < C.max(0) + 5 * w)).all(1))[0]
@@ -82,6 +82,20 @@ def across(k, q, on):   # cloth goes straight over from breast to breast and fro
         o[i] = np.interp(a[i], a[H_], z[H_]) - z[i]; return o
     A = np.stack([roof(xs, z) for z in Z]); Z2 = Z + .8 * g(A, 1.5); D = np.stack([roof(ys, z) for z in Z2.T], 1); T = g(np.where(ok, .8 * g(A, 1.5) + dict(w=.42, m=.3)[k] * D, 0), 2.0); e = sm(0, .05, Y - y0) * (1 - sm(.0, .035, Y - y1 + .035)); T = T * e
     d = mc(T, [(q.v[:, 1] - y0) / st, (q.v[:, 0] - x0 + .15) / st], order=1, mode='constant'); d = d * sm(.05, .35, n[:, 2]) * (q.v[:, 2] > z0) * on; q.v = q.v + d[:, None] * np.array([0, 0, 1.]); print(k, 'across the breast: mm', round(1000 * float(d.max()), 1)); return q
+def level(k, q, on):   # over the seat, and in front from thigh to thigh, cloth goes straight across from what stands out furthest: the shirt all of the way, the shorts most of it
+    from scipy.ndimage import gaussian_filter as g, map_coordinates as mc; from scipy.interpolate import griddata
+    j, _ = marks(k); hip = (j['upperleg01.L'] + j['upperleg01.R']) / 2; m = (abs(q.v[:, 0] - hip[0]) < .008) & (abs(q.v[:, 1] - hip[1]) < .2) & (on > .3); low = q.v[m][:, 1].min(); wh = CLOTH[k]['waist'] * B.WHO[k]['tall']; st = .004; xs = np.arange(-.18, .1801, st)
+    for way, y1, much in ((-1, wh + .13, lambda y: .72 + .26 * sm(-.012, .02, y - wh)), (1, hip[1] + .075, lambda y: .60 + 0 * y)):
+        n = B.normals(q.v, q.tris()); z = way * (q.v[:, 2] - hip[2]); ys = np.arange(low, y1, st); m = (way * n[:, 2] > -.1) & (z > .01) & (on > .3) & (q.v[:, 1] > low - .03) & (q.v[:, 1] < y1 + .03); X, Y = np.meshgrid(xs, ys); Z = griddata(np.c_[q.v[m][:, 0] - hip[0], q.v[m][:, 1]], z[m], (X, Y), 'linear'); R = Z.copy()
+        for a, b in zip(Z, R):
+            i = np.where(np.isfinite(a))[0]; H_ = []
+            for t in i:
+                while len(H_) > 1 and (a[H_[-1]] - a[H_[-2]]) * (xs[t] - xs[H_[-2]]) <= (a[t] - a[H_[-2]]) * (xs[H_[-1]] - xs[H_[-2]]): H_.pop()
+                H_.append(t)
+            if len(H_) > 1: b[i] = np.interp(xs[i], xs[H_], a[H_])
+        A_ = g(np.where(np.isfinite(R - Z), R - Z, 0), 1.6); R = np.where(np.isfinite(Z), Z, -1) + A_; c = [(q.v[:, 1] - low) / st, (q.v[:, 0] - hip[0] + .18) / st]; rise = np.clip(mc(R, c, order=1, mode='nearest') - z, 0, .06) * (mc(A_, c, order=1, mode='constant') > .0002); y = q.v[:, 1]
+        d = rise * much(y) * sm(low + .002, low + .045, y) * (1 - sm(y1 - .05, y1 - .005, y)) * (abs(q.v[:, 0] - hip[0]) < .176) * m * on; q.v = q.v + d[:, None] * np.array([0, 0, 1. * way]); print(k, 'across the', 'seat' if way < 0 else 'lap', 'mm', round(1e3 * float(d.max()), 1))
+    return q
 def drape(q, on, n=260, lam=.5):   # the clothes: a skin that pulls itself tight over the body, so it goes straight over every hollow and lies on whatever stands out
     L = B.laplace(q.f, len(q.v)); T = q.tris(); N = B.normals(q.v, T)
     for _ in range(3): N = nz(N - .6 * (L @ N))
@@ -95,7 +109,7 @@ def cagefit(k):   # the posed cage; where the clothes are, it is they
     i = np.linalg.norm(uv - (.38, .565), axis=1).argmin(); at = q.v[i].copy(); q = flat(q, i, .016, .036); q.v = q.v - .0022 * G(np.linalg.norm(q.v - at, axis=1), .011)[:, None] * B.normals(q.v, q.tris())   # (the navel: a hint under the cloth)
     f = (1 - sm(.0, 1., np.linalg.norm((q.v[:, :2] - hip[:2] - [0, dict(w=-.050, m=-.062)[k]]) / dict(w=[.050, .060], m=[.060, .066])[k], axis=1))) * sm(hip[2] + .02, hip[2] + .06, q.v[:, 2]); q.v = q.v + f[:, None] * np.array([0, -.35, 1]) * dict(w=.004, m=.012)[k]
     arm = sh('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal'); n = B.normals(q.v, q.tris()); top, leg, wa = cloth(k, q.v, n, arm); on = np.where(wa > 0, sm(-.004, .030, top), sm(-.004, .035, leg)) * (1 - sm(.3, .6, arm)); c = hip + [0, -.050, .02]
-    q = eased(q, on * (1 - sm(.55, 1.1, ell(q.v, c + [0, .012, 0], [.062, .095, .17]))), 140, 1); q = across(k, q, on); q = drape(q, on)
+    q = eased(q, on * (1 - sm(.55, 1.1, ell(q.v, c + [0, .012, 0], [.062, .095, .17]))), 140, 1); q = level(k, across(k, q, on), on); q = drape(q, on)
     m = q.lines[2]; from scipy.spatial import cKDTree; d = cKDTree(m).query(q.v)[0]; w = 1 - sm(.0008, .0045, d); q = eased(q, w * .7, 2)   # (the lips' parting is soft)
     q.sh = sh; return q
 def relief(k, p, n, more=None):   # what is cut into the skin or laid on it, metres along the normal
@@ -223,7 +237,7 @@ def fine(k):
         if nm == 'ends': d += limbs(k, a.v, n)
         v = a.v + n * d[:, None]; o.update(v0=a.v, n0=n, v=v, n=B.normals(v, T), f=a.f[a.keep], t=a.t, ft=a.ft[a.keep], W=a.W, d=d, third=a.third, of=np.where(m)[0]); out.append(o)
     if k == 'w':
-        P, f, t = H.knot(); Q, tr, _ = _J(k)['head']; d = nz(np.array(H.KNOT)); z = nz(d * [1, .55, 1]); x = np.array([1., 0, 0]); y = np.cross(z, x); s = out[0]; R = np.stack([x, y, z]); at = (s['v'][(nz((s['v'] - Q.apply(c + H.MID[k]) - tr)) @ Q.apply(d)).argmax()]); v = Q.apply(P @ R) + at + Q.apply(z) * .005; T = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); n = B.normals(v, T); out.append(dict(name='knot', v0=v, n0=n, v=v, n=n, f=f, t=t, ft=f, W=np.zeros((len(v), 2)), d=np.zeros(len(v))))
+        P, f, t, ft = H.knot(); Q, tr, _ = _J(k)['head']; d = nz(np.array(H.KNOT)); z = nz(d * [1, .55, 1]); x = np.array([1., 0, 0]); y = np.cross(z, x); s = out[0]; R = np.stack([x, y, z]); at = (s['v'][(nz((s['v'] - Q.apply(c + H.MID[k]) - tr)) @ Q.apply(d)).argmax()]); v = Q.apply(P @ R) + at + Q.apply(z) * .005; T = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); n = B.normals(v, T); out.append(dict(name='knot', v0=v, n0=n, v=v, n=n, f=f, t=t, ft=ft, W=np.zeros((len(v), 2)), d=np.zeros(len(v))))
     out.append(bands(k, q)); return out, q
 def _J(k): return marks(k)[1]
 
@@ -285,26 +299,26 @@ class Rays:   # how open a place is, how much of the key it gets, how thin the t
 
 KEYDIR = nz(np.array([-.62, .66, .58]))
 def turnkey(i): a = i * np.pi / 4; return np.array([KEYDIR[0] * np.cos(a) - KEYDIR[2] * np.sin(a), KEYDIR[1], KEYDIR[0] * np.sin(a) + KEYDIR[2] * np.cos(a)])   # the key as a figure turned by i eighths (to the left, as its plinth goes) sees it
-def made(k, tris=(56000, 14000)):
+def made(k, tris=(56000,)):
     """Both forms of a figure (points, normals, paper, light) and its sheet (RGB: how the fine normal differs from the form's; A: open sky)."""
     import kit as K
     P, q = fine(k); t = sheet(q.t, q.ft); w = F.Quads(q.v, q.f, t, q.ft, q.W)
     for _ in range(3): w = w.finer()
-    d = np.zeros(len(w.v)); T3 = w.tris(); n0 = B.normals(w.v, T3)
+    d, cin = np.zeros(len(w.v)), np.full(len(w.v), -1.); T3 = w.tris(); n0 = B.normals(w.v, T3)
     for p in P:
-        if p['name'] not in ('knot', 'band'): r = (p['of'][:, None] * 64 + np.arange(64)).ravel(); d[w.f[r]] = p['d'][p['third']]
+        if p['name'] not in ('knot', 'band'): r = (p['of'][:, None] * 64 + np.arange(64)).ravel(); d[w.f[r]] = p['d'][p['third']]; cin[w.f[r]] = p['in'][p['third']] if 'in' in p else -1
     L = B.laplace(w.f, len(w.v)); e = d.copy()
     for _ in range(3): e -= .55 * (L @ e)
     v3 = w.v + n0 * e[:, None]; s3 = v3.copy()
     for _ in range(4): s3 -= .5 * (L @ s3)
     n3 = B.normals(s3, T3); V = np.concatenate([p['v'] for p in P]); c = np.cumsum([0] + [len(p['v']) for p in P]); T = np.concatenate([np.concatenate([p['f'][:, [0, 1, 2]], p['f'][:, [0, 2, 3]]]) + a for p, a in zip(P, c)]); R = Rays(V, T); print(k, 'fine', len(T), flush=True)
     # the forms
-    a, b, I = split(w.f, w.ft); pos, nrm, uv, arm = v3[a], n3[a], w.t[b], w.W[a, 0]; hd = sm(j_(k)['neck02'][1] - .02, j_(k)['neck02'][1] + .02, pos[:, 1]); weigh = 1 + 1.6 * hd + 1.3 * sm(.4, .9, w.W[a, 1])
+    a, b, I = split(w.f, w.ft); pos, nrm, uv, arm = v3[a], n3[a], w.t[b], w.W[a, 0]; edge = sm(.0015, .0075, cin)[a] * .8; hd = sm(j_(k)['neck02'][1] - .02, j_(k)['neck02'][1] + .02, pos[:, 1]); weigh = 1 + 1.6 * hd + 1.3 * sm(.4, .9, w.W[a, 1])
     kn = next((p for p in P if p['name'] == 'knot'), None); bd = next(p for p in P if p['name'] == 'band'); forms = []
     for m in tris:
-        S = I.astype(np.uint32).ravel(); o = np.zeros_like(S); part = m - (0 if kn is None else m // 22) - (len(bd['f']) * 2 if m == tris[0] else 0); z = K.simplify_attr(o, S, pos.astype(np.float32), (nrm * weigh[:, None]).astype(np.float32), [.30, .30, .30], part * 3, .05); g = K.tidy(K.Mesh(pos, o[:z].reshape(-1, 3), nrm, uv=uv, arm=arm))
+        S = I.astype(np.uint32).ravel(); o = np.zeros_like(S); part = m - (0 if kn is None else m // 9) - (len(bd['f']) * 2 if m == tris[0] else 0); z = K.simplify_attr(o, S, pos.astype(np.float32), np.c_[nrm * weigh[:, None], edge].astype(np.float32), [.30, .30, .30, .30], part * 3, .05); g = K.tidy(K.Mesh(pos, o[:z].reshape(-1, 3), nrm, uv=uv, arm=arm))
         if kn is not None:
-            c2 = np.arange(0, len(kn['v'])); a2, b2, I2 = split(kn['f'], kn['ft']); S = I2.astype(np.uint32).ravel(); o = np.zeros_like(S); z = K.simplify_attr(o, S, kn['v'][a2].astype(np.float32), kn['n'][a2].astype(np.float32), [.2, .2, .2], m // 22 * 3, .05); g = K.join([g, K.tidy(K.Mesh(kn['v'][a2], o[:z].reshape(-1, 3), kn['n'][a2], uv=KNOT_AT(kn['t'])[b2], arm=np.zeros(len(a2))))])
+            c2 = np.arange(0, len(kn['v'])); a2, b2, I2 = split(kn['f'], kn['ft']); S = I2.astype(np.uint32).ravel(); o = np.zeros_like(S); z = K.simplify_attr(o, S, kn['v'][a2].astype(np.float32), kn['n'][a2].astype(np.float32), [.2, .2, .2], m // 9 * 3, .05); g = K.join([g, K.tidy(K.Mesh(kn['v'][a2], o[:z].reshape(-1, 3), kn['n'][a2], uv=KNOT_AT(kn['t'])[b2], arm=np.zeros(len(a2))))])
         if m == tris[0]: n_ = len(g.pos); g = K.join([g, K.tidy(K.Mesh(bd['v'], np.concatenate([bd['f'][:, [0, 1, 2]], bd['f'][:, [0, 2, 3]]]), bd['n'], uv=np.zeros((len(bd['v']), 2)), arm=np.zeros(len(bd['v']))))]); band = np.arange(len(g.pos)) >= n_
         forms.append(g); print('   form', len(g.idx), 'triangles', len(g.pos), 'points', flush=True)
     # the sheet: fine normals and openness, then how they differ from the near form's
@@ -336,13 +350,13 @@ def pack():   # both figures' forms, sheets and openings into data/shell.bin
     fit = {}; M, I, A, X = {}, {}, {}, {'from': 'MakeHuman base mesh and targets (CC0); the Human Reference Atlas skins (CC BY 4.0) as the bodies they are fitted to; BodyParts3D 4.0 (CC BY 4.0) for the ribs'}
     def web(a, **o): b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', method=6, **o); return b.getvalue()
     for k in 'wm':
-        forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); L = []
+        forms, pic = pickle.load(open(os.path.join(TMP, f'made-{k}.pkl'), 'rb')); forms = forms[:1]; L = []
         R = Rays(forms[0].pos, forms[0].idx)
         for g in forms: q = calm(g, np.stack([R.key(g.pos, g.nrm, turnkey(i), eps=.002) * sm(-.25, .06, g.nrm @ turnkey(i)) for i in range(8)], 1)); L.append(kit.cache_order(kit.Mesh(g.pos, g.idx, g.nrm, uv=g.at['uv'], col=q[:, :3] ** 2, rough=q[:, 3], kind=np.round(q[:, 4:8] * 255), ao=g.at['ao'], key=np.asarray(g.at['arm']) * (g.pos[:, 0] < 0), arm=g.at['arm'], thin=np.exp(-np.maximum(g.at['thick'] - .003, 0) / .011))))
         M[k] = L; src, kept = os.path.join(TMP, f'made-{k}.pkl'), os.path.join(TMP, f'sheet-{k}.webp')
         if not os.path.exists(kept) or os.path.getmtime(kept) < os.path.getmtime(src): open(kept, 'wb').write(web(pic[:, :, :4], quality=88, exact=True, alpha_quality=84))
         I[k + '_cloth'] = web(pic[:, :, 4].reshape(SHEET // 2, 2, SHEET // 2, 2).mean((1, 3)).astype(np.uint8), quality=92)
-        I[k] = open(kept, 'rb').read(); ring, st, rb, more, X[k], fit[k] = O.opened(k, L, kit); M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
+        I[k] = open(kept, 'rb').read(); ring, st, hid, rb, more, X[k], fit[k] = O.opened(k, L, kit); A[k + '_hid0'], A[k + '_hid1'] = hid; M.update({k + '_' + n: g for n, g in more.items()}); A[k + '_ring'] = ring; I[k + '_ribs'] = web(rb, lossless=True, exact=True)
         for i, t in enumerate(st): A[f'{k}_stage{i}'] = t
     I['meat'] = web(O.meat(), quality=88, exact=True, alpha_quality=88); kit.film(kit.data_file(__file__, 'shell'), M, A, I, X, order=lambda m: m); O.A.also(fit)
 if __name__ == '__main__':   # shell.py w | m: a figure worked out (some minutes; kept in SHELL_TMP); shell.py pack: data/shell.bin
