@@ -38,6 +38,7 @@ function* viennaClear(geo, from = 0) {   // (a piece at a time)
 const STORY_PX = K.U.uPx;
 const VIENNA = (() => {
   const LEVELS = ['globe', 'region', 'city', 'park'], K = diveKit(makeKit(THREE)), S = { at: {} }, root = new THREE.Group(), sets = {};
+  const API = { ahead: true };   // (ahead: the next level's files are asked for with this one's, and levels show in their pairs; off, each by itself, as test-outside.mjs has them)
   root.name = 'vienna';
   // (its frame as it is drawn, not as it stood when put() ran: the story may still move what it hangs in, and the air at the Earth's edge is laid by the eye in this frame)
   { const up = root.updateMatrixWorld; root.updateMatrixWorld = function (f) { up.call(root, f); D3.u.uRootW.value.copy(root.matrixWorld); D3.u.uCI.value.copy(root.matrixWorld).invert(); }; }
@@ -51,7 +52,7 @@ const VIENNA = (() => {
     S[k] = {}; on[k] = 0;
     give[k] = {
       // (the pictures and the grain are made in Workers; the next level's files are asked for as soon as this one's are in)
-      prep: ms => { const grain = D3.prep(Math.min(ms, 3), true); if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = LEVELS.find(k => !got[k]); if (n) got[n] = FORMS.load(FILES[n]); return grain; },
+      prep: ms => { const grain = D3.prep(Math.min(ms, 3), true); if (!(got[k] = got[k] || FORMS.load(FILES[k]))(ms)) return false; const n = API.ahead && LEVELS.find(k => !got[k]); if (n) got[n] = FORMS.load(FILES[n]); return grain; },
       bits: function* () {
         if (!DIVE.bg) { D3.given(FORMS.table('sh.list'), FORMS.table('sh.of')); yield; diveGround(); yield; }   // (the programs' texts as shaders.mjs wrote them: worked out here they take a headset some fifty milliseconds each)
         // (its own clock is the story's: a level's build stops where the turn ends)
@@ -73,9 +74,9 @@ const VIENNA = (() => {
     DIVE.az = G.az = xr ? 0 : P.az; G.xr = xr; G.ar = DIVE.ar; G.linear = !!o.linear; G.near = (o.near || .05) / s; G.far = (o.far || 50) / s;
     D3.apply(Z, t, G);
     // (what belongs together shows together: the Earth with the region, the city with its park, which leave room for each other; till those two stand the region is whole)
-    const land = up.globe && up.region, town = land && up.city && up.park; REGION_CITY.alone(!town);
+    const land = API.ahead ? up.globe && up.region : true, town = land && (API.ahead ? up.city && up.park : true); REGION_CITY.alone(!town);
     let any = false;
-    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
+    for (const k of LEVELS) { const l = sets[k], sc = Math.pow(10, l.L - Z), x = (k === 'globe' || k === 'region' ? land : town) && up[k] && P.w < 4e6 && P.lw > AWAY && diveOn(DIVE_CHAIN.indexOf(k), Z); on[k] = x ? 1 : 0; l.group.visible = !!x; l.group.scale.setScalar(sc); l.f = sc; if (l.mats) divePx(l, sc * s); if (x) { any = true; l.update(S.at, t); } }
     if (DIVE.bg) DIVE.bg.visible = any && !DIVE.ar;
     // (a page's lens: all sharp from space, a little depth over the city, the hall's own at its door)
     { let w = .5 * D3.mood(Z).aperture / .25; w += (1 - w) * OUTSIDE.on([2.1, 1.3], P.Z, OUTSIDE.step); for (const k of LEVELS) if (things[k]) { things[k].stop = on[k] ? w : 1; if (on[k]) w = 1; } }
@@ -84,5 +85,5 @@ const VIENNA = (() => {
   const AWAY = .30, CAM = [0, 0, 0], opt = { cam: CAM };
   function drive(V) { CAM[2] = V.xr ? 2.8 : 3.6; const P = OUTSIDE.seen(V); D3.u.uPx.value = STORY_PX.value; opt.ar = V.ar; opt.linear = FX.u.uFin.value < .5; opt.near = GL.camera.near; opt.far = GL.camera.far; if (P.swap <= 0) { for (const k of LEVELS) { on[k] = 0; sets[k].group.visible = false; } if (DIVE.bg) DIVE.bg.visible = false; return; } put(P, V.t, opt); }
   const counts = Z => Object.fromEntries(LEVELS.filter(k => sets[k].group.visible && sets[k].counts).map(k => { const c = sets[k].counts(Z); return [k, [c.draws, Math.round(c.tris)]]; }));
-  return { order: LEVELS, S, on, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } };
+  return Object.assign(API, { order: LEVELS, S, on, SETS: give, models: null, root, drive, put, counts, K, D3, DIVE, PL, FORMS, EARTH, sets, dispose() { if (DIVE.bg) { DIVE.bg.geometry.dispose(); DIVE.bg.material.dispose(); } if (FORMS.dispose) FORMS.dispose(); } });
 })();

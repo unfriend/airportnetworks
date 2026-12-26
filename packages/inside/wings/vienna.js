@@ -9,7 +9,7 @@ const OUTSIDE=(()=>{
  const AT={
  top:7.2,topXR:7.05,
  land:[7.3,6.32],
- level0:[7.05,6.36],
+ level0:[7.05,6.2],
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
@@ -1899,7 +1899,7 @@ SETS.globe=function(K){
  return Object.assign(set,{
  L,Lkey:'size_earth',child:diveChild('globe'),files:['earth'],far:null,prime:[],labels:[],
  *build(){
- EARTH.forget();EARTH.shared();yield;const g=FORMS.geo('earth.globe');yield;const a=FORMS.geo('earth.air');ring=FORMS.anchor('earth.air');yield;ball=EARTH.mesh(set,g,EARTH.ground(g),'ground');
+ EARTH.shared();yield;const g=FORMS.geo('earth.globe');yield;const a=FORMS.geo('earth.air');ring=FORMS.anchor('earth.air');yield;ball=EARTH.mesh(set,g,EARTH.ground(g),'ground');
  yield;const v={uAirR:{value:new THREE.Vector4(.016,1,1,0)}};air=EARTH.mesh(set,a,EARTH.air(a,v),'air',20);
  },
  drawn:Z=>Z>3.3,
@@ -2446,6 +2446,7 @@ function*viennaClear(geo,from=0){
 const STORY_PX=K.U.uPx;
 const VIENNA=(()=>{
  const LEVELS=['globe','region','city','park'],K=diveKit(makeKit(THREE)),S={at:{}},root=new THREE.Group(),sets={};
+ const API={ahead:true};
  root.name='vienna';
  {const up=root.updateMatrixWorld;root.updateMatrixWorld=function(f){up.call(root,f);D3.u.uRootW.value.copy(root.matrixWorld);D3.u.uCI.value.copy(root.matrixWorld).invert();};}
  for(const k of DIVE_CHAIN){const s=sets[k]=LEVELS.includes(k)?SETS[k](K):{L:ZL(DIVE_LKEY[k]),child:diveChild(k),group:new THREE.Group(),uA:{value:1}};s.uA.value=1;s.group.visible=false;if(LEVELS.includes(k))root.add(s.group);}
@@ -2455,7 +2456,7 @@ const VIENNA=(()=>{
  for(const k of LEVELS){
  S[k]={};on[k]=0;
  give[k]={
- prep:ms=>{const grain=D3.prep(Math.min(ms,3),true);if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=LEVELS.find(k=>!got[k]);if(n)got[n]=FORMS.load(FILES[n]);return grain;},
+ prep:ms=>{const grain=D3.prep(Math.min(ms,3),true);if(!(got[k]=got[k]||FORMS.load(FILES[k]))(ms))return false;const n=API.ahead&&LEVELS.find(k=>!got[k]);if(n)got[n]=FORMS.load(FILES[n]);return grain;},
  bits:function*(){
  if(!DIVE.bg){D3.given(FORMS.table('sh.list'),FORMS.table('sh.of'));yield;diveGround();yield;}
  const s=sets[k],go=f=>{DIVE_TURN.end=TURN.end;return f();},b=s.build&&go(()=>s.build(K,DIVE.F[k]));if(b&&b.next)while(!go(()=>b.next()).done)yield;else if(b===true)do yield;while(go(()=>s.build(K,DIVE.F[k]))===true);
@@ -2473,16 +2474,16 @@ const VIENNA=(()=>{
  v0.set(o.cam[0],o.cam[1],o.cam[2]);if(root.parent)root.parent.localToWorld(v0);v0.applyMatrix4(U.uCI.value);e[0]=e.x=v0.x;e[1]=e.y=v0.y;e[2]=e.z=v0.z;
  DIVE.az=G.az=xr?0:P.az;G.xr=xr;G.ar=DIVE.ar;G.linear=!!o.linear;G.near=(o.near||.05)/s;G.far=(o.far||50)/s;
  D3.apply(Z,t,G);
- const land=up.globe&&up.region,town=land&&up.city&&up.park;REGION_CITY.alone(!town);
+ const land=API.ahead?up.globe&&up.region:true,town=land&&(API.ahead?up.city&&up.park:true);REGION_CITY.alone(!town);
  let any=false;
- for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
+ for(const k of LEVELS){const l=sets[k],sc=Math.pow(10,l.L-Z),x=(k==='globe'||k==='region'?land:town)&&up[k]&&P.w<4e6&&P.lw>AWAY&&diveOn(DIVE_CHAIN.indexOf(k),Z);on[k]=x?1:0;l.group.visible=!!x;l.group.scale.setScalar(sc);l.f=sc;if(l.mats)divePx(l,sc*s);if(x){any=true;l.update(S.at,t);}}
  if(DIVE.bg)DIVE.bg.visible=any&&!DIVE.ar;
  {let w=.5*D3.mood(Z).aperture/.25;w+=(1-w)*OUTSIDE.on([2.1,1.3],P.Z,OUTSIDE.step);for(const k of LEVELS)if(things[k]){things[k].stop=on[k]?w:1;if(on[k])w=1;}}
  }
  const AWAY=.30,CAM=[0,0,0],opt={cam:CAM};
  function drive(V){CAM[2]=V.xr?2.8:3.6;const P=OUTSIDE.seen(V);D3.u.uPx.value=STORY_PX.value;opt.ar=V.ar;opt.linear=FX.u.uFin.value<.5;opt.near=GL.camera.near;opt.far=GL.camera.far;if(P.swap<=0){for(const k of LEVELS){on[k]=0;sets[k].group.visible=false;}if(DIVE.bg)DIVE.bg.visible=false;return;}put(P,V.t,opt);}
  const counts=Z=>Object.fromEntries(LEVELS.filter(k=>sets[k].group.visible&&sets[k].counts).map(k=>{const c=sets[k].counts(Z);return[k,[c.draws,Math.round(c.tris)]];}));
- return{order:LEVELS,S,on,SETS:give,models:null,root,drive,put,counts,K,D3,DIVE,PL,FORMS,EARTH,sets,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}};
+ return Object.assign(API,{order:LEVELS,S,on,SETS:give,models:null,root,drive,put,counts,K,D3,DIVE,PL,FORMS,EARTH,sets,dispose(){if(DIVE.bg){DIVE.bg.geometry.dispose();DIVE.bg.material.dispose();}if(FORMS.dispose)FORMS.dispose();}});
 })();
 return VIENNA;
 } } }));

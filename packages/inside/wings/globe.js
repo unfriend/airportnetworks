@@ -8,7 +8,7 @@ const OUTSIDE=(()=>{
  const AT={
  top:7.2,topXR:7.05,
  land:[7.3,6.32],
- level0:[7.05,6.36],
+ level0:[7.05,6.2],
  relief:[6.72,6.36],
  like:[6.70,6.34],
  life:[6.40,6.33],
