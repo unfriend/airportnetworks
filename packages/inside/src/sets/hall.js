@@ -91,6 +91,22 @@ float hChip(vec2 q, float s, float px) { float see = smoothstep(0.55, 0.20, px /
 // (rgb: its colour; a: how the low sun finds it, 1 on a level ground)
 float hLine(float x, float w, float px);
 float hSlab(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return max(d.x, d.y); }
+// the walls from outside: white panels two metres wide between shadow joints on a grey foot, a metal coping with its gutter's dark line, two pipes; in the back wall the door, in the left one the tall
+// panes the evening comes in through (rgb: its colour; a: how much of it is a wall: 0, it is glass and shines by itself)
+vec4 hWall(vec3 p, vec3 n, vec3 d, float px, inout float s, inout vec3 sky) {
+  float u = abs(n.x) > 0.5 ? p.z : p.x, y = p.y + 0.15; vec2 k = vec2(floor((u + 41.0) * 0.5), floor(y / 2.45)); vec3 a = vec3(0.74, 0.735, 0.715) * (0.965 + 0.07 * fract(sin(dot(k, vec2(127.1, 311.7))) * 43758.5453));
+  float j = max(hLine(mod(u + 1.0, 2.0) - 1.0, 0.024, px), max(hLine(y - 2.45, 0.024, px), hLine(y - 4.90, 0.024, px))), foot = smoothstep(0.40 + px, 0.40 - px, y); a *= 1.0 - 0.62 * j * (1.0 - foot); a = mix(a, vec3(0.30, 0.295, 0.28), foot); a *= 1.0 - 0.5 * hLine(y - 0.41, 0.05, px);
+  // what rain and splashed earth leave on every white wall, very little of it
+  a *= 1.0 - 0.07 * smoothstep(0.35, 0.75, hNo(vec2(u * 2.3, 1.0))) * smoothstep(3.5, 7.2, y) - 0.10 * exp(-max(y - 0.4, 0.0) * 1.6) * (0.6 + 0.8 * hNo(vec2(u * 1.1, y * 2.0)));
+  float top = smoothstep(7.40 - px, 7.40 + px, y); a = mix(a, vec3(0.52, 0.53, 0.54), top); float g = hLine(y - 7.36, 0.07, px); a *= 1.0 - 0.6 * g; s *= 1.0 - 0.75 * smoothstep(7.02, 7.30, y) * (1.0 - top);
+  { float x = abs(u - (abs(n.x) > 0.5 ? 1.0 : 0.0)) - 15.0, w = smoothstep(0.055 + px, 0.055 - px, abs(x)) * (1.0 - top); a = mix(a, vec3(0.50, 0.51, 0.52), 0.9 * w); s *= 1.0 - 0.55 * smoothstep(0.10 + px, 0.06, abs(x - 0.13)) * (1.0 - top); }
+  sky *= 1.0 - 0.55 * exp(-y * 1.9);
+  float glass = 0.0, mull = 0.0, etch = 0.0;
+  if (n.z > 0.5) { vec2 q = vec2(abs(p.x) - 2.1, y - 2.85); glass = smoothstep(px, -px, max(q.x, q.y)) * step(0.05, y); mull = max(max(hLine(p.x, 0.05, px), hLine(q.x, 0.09, px)), hLine(q.y, 0.09, px)); }
+  else if (n.x < -0.5) { float t = mod(p.z + 14.0, 4.0), w = p.z > 14.0 ? 2.2 : 1.2, q = abs(p.z - 2.0) - 16.0; glass = smoothstep(px, -px, max(q, max(y - 7.05, 0.15 - y))); etch = smoothstep(w - px, w + px, t) * smoothstep(4.0 + px, 4.0 - px, t); mull = max(max(hLine(t - w, 0.05, px), hLine(min(t, 4.0 - t), 0.05, px)), hLine(y - 7.05, 0.08, px)); }
+  if (glass > 0.0) { vec3 R = reflect(d, n); float up = clamp(R.y, 0.0, 1.0), F = 0.06 + 0.94 * pow(1.0 - max(dot(n, -d), 0.0), 5.0); vec3 c = mix(vec3(0.62, 0.56, 0.46), vec3(0.26, 0.36, 0.52), smoothstep(0.0, 0.5, up)); if (R.y < 0.03) c = vec3(0.075, 0.095, 0.045);
+    vec3 e = mix(vec3(0.035, 0.040, 0.042) + c * (0.22 + F), vec3(0.50, 0.52, 0.49) * (H_WARM * (1.1 * s) + sky) + c * 0.05, etch * 0.92); e = mix(e, vec3(0.42) * (H_WARM * s + sky), mull); return vec4(mix(a * (H_WARM * 1.55 * s + sky), e, glass), 0.0); }
+  return vec4(a, 1.0); }
 vec4 hRoofSkin(vec2 p, float px) {
   vec2 e2 = vec2(16.06, 17.0) - abs(p - vec2(0.0, 1.0)); float e = min(e2.x, e2.y), r = hSlab(p, vec2(0.0, 10.0), vec2(4.2)), box = min(hSlab(p, vec2(-13.9, 16.0), vec2(0.7, 1.0)), hSlab(p, vec2(-10.7, 16.0), vec2(0.7, 1.0)));
   float way = min(min(hSlab(p, vec2(-9.4, 14.0), vec2(5.0, 0.5)), hSlab(p, vec2(0.0, -5.2), vec2(0.5, 9.6))), max(r - 1.25, 0.25 - r)), soft = 0.03 + px;
@@ -155,7 +171,8 @@ vec3 hBoard(vec2 q) { vec3 t = textureGrad(uBoard, vec2(q.x / 1024.0, 1.0 - q.y 
     c *= 1.0 - 0.62 * j; float g = smoothstep(px, -px, vMet.y - 0.045); c = mix(c, c * 0.16 + H_NIGHT * 1.1 * uDim.w, g); c *= 1.0 - 0.10 * exp(-vMet.y * 14.0) * (1.0 - uDim.w);
   } else if (vKind < 9.5) {   // the house from outside, and the roof light's frames
     vec4 roof = vec4(-1.0); float s = max(dot(N, H_SUNO), 0.0); if (s > 0.0 && vMet.y > 7.2 && vKind < 9.0) s *= hRoofSun(vMet, N); vec3 sky = vec3(0.22, 0.28, 0.40) * (0.62 + 0.38 * N.y); if (vKind > 7.5 && vKind < 8.5) { vec2 e = vec2(16.06, 17.0) - abs(vMet.xz - vec2(0.0, 1.0)); vec2 r = max(abs(vMet.xz - vec2(0.0, 10.0)) - 4.2, 0.0); sky *= 1.0 - 0.45 * exp(-max(min(e.x, e.y), 0.0) / 0.20) - 0.40 * exp(-length(r) / 0.16); if (N.y > 0.5) { roof = hRoofSkin(vMet.xz, px); s *= max(roof.a, 0.0); sky *= 0.7 + 0.3 * roof.a; } }
-    c = (roof.a < 0.0 ? vCol.rgb : roof.rgb) * (H_WARM * vec3(1.0, 1.08, 1.25) * 1.55 * s + sky); if (vKind > 8.5) { vec3 e = vCol.rgb * hLit(vLamp); c = N.y < -0.5 ? e : vEye.y < 7.0 ? mix(e, c, 0.5) : c; }
+    vec4 wall = vec4(-1.0); if (vKind < 7.5 && abs(N.y) < 0.5 && vMet.y > -0.2 && vMet.y < 7.76) wall = hWall(vMet, N, D, px, s, sky);
+    c = wall.a == 0.0 ? wall.rgb : (wall.a > 0.0 ? wall.rgb : roof.a < 0.0 ? vCol.rgb : roof.rgb) * (H_WARM * vec3(1.0, 1.08, 1.25) * 1.55 * s + sky); if (vKind > 8.5) { vec3 e = vCol.rgb * hLit(vLamp); c = N.y < -0.5 ? e : vEye.y < 7.0 ? mix(e, c, 0.5) : c; }
   } else if (vKind < 10.5) { vec2 u = (vMet.xz + 70.0) / 140.0; c = hSq(texture2D(uAbove, u).rgb); float gy = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(gy) * vec3(0.95, 1.0, 0.86), c, 0.62) * 0.52; float n1 = hNo(vMet.xz * 3.1), n2 = hNo(vMet.xz * 11.0) * smoothstep(0.12, 0.03, px), n3 = hNo(vMet.xz * 0.45); c *= 0.72 + 0.26 * n1 + 0.24 * n2 + 0.10 * n3; fxCov = 0.0; }
   else { vec3 R = reflect(D, N); float up = clamp(R.y, 0.0, 1.0), k = 0.10 + 0.75 * pow(1.0 - up, 3.0); c = mix(vec3(0.30, 0.34, 0.42), vec3(0.10, 0.16, 0.27), up) * k * 1.6; c += vec3(0.16, 0.165, 0.165) * uDim.z * up * up + vec3(0.010, 0.014, 0.016); c += H_WARM * 0.10 * smoothstep(0.55, 0.8, hNo(R.xz * 5.0 + vMet.xz * 0.05)) * k; }
   m.emi = c * uBack; }` })), house0 = add(pick(form('hall0'), NOT6), house.material);

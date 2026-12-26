@@ -16,10 +16,10 @@ async function theirs() {
   const f = path.join(folder(), 'bake-clear.mjs'); fs.writeFileSync(f, s); return import(pathToFileURL(f).href);
 }
 let made = null;
-const all = () => made || (made = (async () => {
+export const all = () => made || (made = (async () => {
   const E = await theirs(), B = await E.bake(folder(), m => console.log('  ' + m)), { W, H, vOf, blur } = E, a = 2 * Math.round(vOf(RING[0]) * H / 2), b = 2 * Math.round(vOf(RING[1]) * H / 2), P = E.split(B.day), heaps = B.S.heaps, c = new Float32Array(W * H);
   // where the clouds were: the satellite's systems and the giver's heaps, soft (about 14 texels, some 4 % of the way to Vienna)
-  for (let k = 0; k < W * H; k++) c[k] = Math.max(B.cloud[k], k >= heaps.j0 * W && k < heaps.j1 * W ? heaps.cover[k] : 0); return { W, H, a, b, P, cover: blur(c, 14), v0: a / H, v1: b / H };
+  for (let k = 0; k < W * H; k++) c[k] = Math.max(B.cloud[k], k >= heaps.j0 * W && k < heaps.j1 * W ? heaps.cover[k] : 0); return { W, H, a, b, P, E, S: B.S, cover: blur(c, 14), v0: a / H, v1: b / H };
 })());
 export default {
   file: 'clear', unit: 1, uses: [],
