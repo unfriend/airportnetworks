@@ -15,3 +15,6 @@ const hallLight = (() => {
     round(u.uShR.value, base.r, HL.r, q, k); round(u.uShG.value, base.g, HL.g, q, k); round(u.uShB.value, base.b, HL.b, q, k);
   }, { of: HL });
 })();
+// a file wanted only later (glass, a level near an organ): in, or not yet; one that cannot be fetched is said once and left out, and the picture goes on without it (MODELS.prep throws, and a throw in a frame is
+// an empty picture: seen on q3x, 26 December 2026)
+const LATE_BAD = new Set(), lateFile = (name, ms) => { if (LATE_BAD.has(name)) return false; try { return MODELS.prep(name, ms); } catch (e) { LATE_BAD.add(name); console.error(e); return false; } };
