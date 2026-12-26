@@ -13,7 +13,8 @@
 //                                                                           a page run: node tools/spec/contract.mjs)
 //   relay/test-r2.mjs, tools/nets/test.mjs, tools/nets/test-convert.mjs, tools/nets/memes/test.mjs,
 //   packages/spatial/src/layout.mjs --check                                 cheap ones of other folders
-//   tools/forms/test-forms.mjs                                              the model kit (tools/forms/)
+//   tools/forms/test-forms.mjs, tools/forms/test-models.mjs                 the model kit (tools/forms/): its shapes; one kit,
+//                                                                           its setup and its files, the stories' ties
 //   tools/logbook/test-chart.mjs, tools/docs/test-now.mjs                    the logbook's charts, the running record's steps
 //   tools/docs/test-rules.mjs                                                the docs' rules a script can check
 //   tools/three/test-compat.mjs                                              three-compat.js on both three.js copies (stage 1)

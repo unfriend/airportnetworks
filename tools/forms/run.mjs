@@ -50,7 +50,7 @@ export function entries(s) {
 }
 // the kit's files with what each gives and takes
 function kitParts() {
-  const P = {}; for (const f of fs.readdirSync(HERE).filter(n => n.endsWith('.mjs') && !['run.mjs', 'kit.mjs', 'render.mjs', 'test-forms.mjs', 'check.mjs', 'maps.mjs'].includes(n) && !n.startsWith('test'))) { const t = text(path.join(HERE, f)); P[f] = { t, gives: [...t.matchAll(/export (?:async )?(?:function|const|class) ([\w$]+)/g)].map(m => m[1]), takes: [...t.matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map(m => m[1]) }; }
+  const P = {}; for (const f of fs.readdirSync(HERE).filter(n => n.endsWith('.mjs') && !['run.mjs', 'kit.mjs', 'render.mjs', 'test-forms.mjs', 'check.mjs', 'maps.mjs', 'models.mjs', 'python.mjs'].includes(n) && !n.startsWith('test'))) { const t = text(path.join(HERE, f)); P[f] = { t, gives: [...t.matchAll(/export (?:async )?(?:function|const|class) ([\w$]+)/g)].map(m => m[1]), takes: [...t.matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map(m => m[1]) }; }
   const m = text(path.join(HERE, 'maps.mjs')); P['maps.mjs'] = { t: m, gives: ['tile', 'relief', 'image'], takes: ['math.mjs'] }; return P;
 }
 const relative = (f, seen = new Set()) => { if (seen.has(f)) return seen; seen.add(f); for (const m of text(f).matchAll(/(?:from|import)\s*\(?\s*'(\.{1,2}\/[^']+)'/g)) { const g = path.resolve(path.dirname(f), m[1]); if (path.dirname(g) !== HERE && fs.existsSync(g)) relative(g, seen); } return seen; };
